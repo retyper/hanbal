@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/duel-main-j3qH-etC.js","assets/view-BszMUgAQ.js","assets/landscape-6lwIDAXv.js","assets/landscape-DNCWaE7T.css","assets/params-J4fiHtkZ.js","assets/media-guard-3a5D0PdD.js","assets/josa-uZygh2Xu.js","assets/art-CSqGG5jq.js","assets/hit-portrait-CrPSCBs5.js"])))=>i.map(i=>d[i]);
+import{s,_}from"./landscape-6lwIDAXv.js";s(()=>_(()=>import("./duel-main-j3qH-etC.js"),__vite__mapDeps([0,1,2,3,4,5,6,7,8])));
