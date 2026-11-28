@@ -64,9 +64,18 @@ test('mapFor: 첫 조각은 맵이 되고 지어지지 않은 것은 null (대�
   assert.equal(mapFor(meta({ ambush: 'success' }))!.camps[1].asleep, P.field.asleepSec)
   assert.equal(mapFor(meta({ ambush: 'fail' }))!.camps[1].asleep, 0)
   assert.equal(mapFor(meta({ water: true })), null, '수상')
-  assert.equal(mapFor(meta({}, { moat: true })), null, '해자')
-  assert.equal(mapFor(meta({}, { earthwall: true })), null, '토성')
-  assert.equal(mapFor(meta({ ambush: 'success' }, { palisade: true })), null, '겹친 것은 아직 안 지었다')
+  assert.ok(mapFor(meta({}, { moat: true }))?.pieces.some(p=>p.kind==='moat'), '해자 지원')
+  assert.equal(mapFor(meta({}, { earthwall: true }))?.highOwner,1,'토성의 높은 터 지원')
+  for (const defender of [0, 1] as const) {
+    for (const ambush of ['fail','success'] as const) {
+      const river = mapFor(meta({ edgeKind:'reeds', approach:'ford', ambush }, {highland:true}), defender)
+      assert.ok(river?.river && river.highOwner === defender)
+      assert.equal(river.camps[defender].asleep, ambush === 'success' ? P.field.asleepSec : 0)
+      const fort = mapFor(meta({approach:'ridge', ambush}, {palisade:true}), defender)
+      assert.ok(fort && fort.pieces.some(p=>p.kind==='gate'))
+      assert.equal(fort.camps[defender].asleep, ambush === 'success' ? P.field.asleepSec : 0)
+    }
+  }
 })
 
 test('걷기: 지키는 쪽은 제자리 · 깊은 물과 막힘에는 못 들어간다 · 얕은 물에서는 느리다', () => {
@@ -191,16 +200,17 @@ test('높은 터: 위에 선 활이 더 세게 쏘고 올라오는 쪽은 느리
   const hm = highMap()
   assert.ok(dmgOn(hm, true) > dmgOn(hm, false), '터 위 활이 더 센다')
   assert.equal(Math.round(dmgOn(hm, true) * 1000 / dmgOn(hm, false)) / 1000 >= P.realm.tacHeight - 0.02, true, 'P.realm.tacHeight 만큼')
-  const climb = (owner: 0 | 1): number => {
+  const climb = (owner: 0 | 1, down = false): number => {
     const s = createField(plainSetup(1, 1300, false, { ...highMap(), highOwner: owner }))
     const q = s.squads.find(x => x.side === 0 && x.grp === 'front') as Squad
     keepOnly(s, [q])
     const u0 = U(hm.u - P.field.highDepthCells) + 5
-    Object.assign(q, { u: u0, v: U(20), goal: { u: U(hm.u - 2), v: U(20) }, manual: 1 })
+    Object.assign(q, { u: u0, v: U(20), goal: { u: down ? u0 - U(5) : U(hm.u - 2), v: U(20) }, manual: 1 })
     stepField(s)
-    return q.u - u0
+    return Math.abs(q.u - u0)
   }
-  assert.ok(climb(1) < climb(0), '올라오는 쪽(가진 쪽이 아닌 편)이 느리다')
+  assert.equal(climb(1), climb(0))
+  assert.ok(climb(1, true) > climb(1), '같은 자리에서 내리막이 오르막보다 빠르다')
 })
 
 test('기습: 치는 쪽이 옆 가장자리에서 줄지어 시작한다', () => {

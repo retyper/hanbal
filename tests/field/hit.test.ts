@@ -67,3 +67,20 @@ test('버팀(stand)은 범위 안 우리 대만 무기를 치켜들게 한다 (0
   assert.equal(raisedAt(a.id, 1000 + P.field.standRaiseMs + 10), false)
   assert.equal(raisedAt(foe(m).id, 1100), false, '적 대는 아니다')
 })
+
+test('화살을 맞은 대의 일부만 움찔하고 실제 인원 손실은 피격 진영으로 표시한다', async () => {
+  const { drawPops, arrowRecoil } = await import('../../src/field/viewHit.ts')
+  const { forceLang } = await import('../../src/i18n/index.ts')
+  forceLang('ko')
+  resetHit()
+  const m = model(), a = horse(m), b = foe(m)
+  const hits = [{ from:a.id, to:b.id, n:2, how:1 }, { from:b.id, to:a.id, n:1, how:1 }]
+  ingestHits(m, hits, 1000, 1000)
+  const moved = Array.from({length:12}, (_, slot) => arrowRecoil(b.id,slot,1060))
+  assert.ok(moved.some(Boolean) && moved.some(n=>n===0))
+  assert.equal(arrowRecoil(b.id,0,2000),0)
+  const labels: string[] = []
+  const brush = {save(){}, restore(){}, strokeText(){}, fillText(s: string){labels.push(s)}, measureText(s: string){return {width:s.length*9}}}
+  drawPops(brush as unknown as CanvasRenderingContext2D,1060,1,20,{ pieces:new Map() } as Parameters<typeof drawPops>[4])
+  assert.deepEqual(labels.sort(), ['아군 −1명','적군 −2명'].sort())
+})

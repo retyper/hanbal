@@ -17,6 +17,7 @@
  * 시드는 여기(바깥)에서만 시계로 만든다 — 판 안(src/night)은 시계를 못 읽는다 (절대 규칙 1).
  * 숨은 탭에서는 프레임을 예약하지 않는다 (절대 규칙 4).
  */
+import { landscapeBlocked, onGameRotation } from './ui/landscape.ts'
 import { startGfxSafe } from './ui/gfxsafe.ts'
 // 갤럭시 크롬은 부드러운 그러데이션을 못 그린다 — 밤 판의 하늘·불빛도 (형 10-28) · 그림판을 만들기 전에 켠다
 startGfxSafe()
@@ -485,7 +486,7 @@ let shownEnd = false
 
 function frame(now: number): void {
   raf = 0
-  if (document.hidden) return
+  if (document.hidden || landscapeBlocked()) return
   raf = requestAnimationFrame(frame)
   // 그리기 상한 — 90·120Hz 폰에서 두 배로 그리지 않는다. last 를 안 고치니 건너뛴 시간은 다음 dt 에 쌓인다 (결정론 그대로 · 형 11-10: 폰에서 구출이 엄청 느림)
   if (last !== 0 && now - last < 1000 / P.night.maxFps - 1) return
@@ -559,12 +560,13 @@ try {
 } catch { /* 다른 곳에서 띄웠다 */ }
 
 function wake(): void {
-  if (raf === 0 && !document.hidden) {
+  if (raf === 0 && !document.hidden && !landscapeBlocked()) {
     last = 0
     raf = requestAnimationFrame(frame)
   }
 }
 document.addEventListener('visibilitychange', wake)
+onGameRotation(wake)
 addEventListener('resize', () => {
   layoutStage()
   wake()

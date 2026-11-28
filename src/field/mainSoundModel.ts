@@ -14,7 +14,7 @@ import { P } from '../tune/params.ts'
 /** 소리 자리 이름 — 어떤 파일을 붙일지는 mainSound.ts 의 표가 정한다 (여기는 모른다) */
 export type FieldSlot =
   | 'flag_charge' | 'flag_hold' | 'flag_open' | 'flag_move' | 'flag_horse'
-  | 'war_cry' | 'war_drums' | 'horse_start' | 'arrow_volley' | 'arrow_hit' | 'hero_dash' | 'hero_art' | 'clash' | 'impact' | 'gate' | 'rout' | 'end_win' | 'end_lose'
+  | 'war_cry' | 'war_drums' | 'horse_start' | 'arrow_volley' | 'arrow_hit' | 'hero_dash' | 'hero_art' | 'clash' | 'impact' | 'wall_hit' | 'gate' | 'rout' | 'end_win' | 'end_lose'
   | 'step_walk_few' | 'step_walk_mid' | 'step_walk_many' | 'step_run_few' | 'step_run_mid' | 'step_run_many' | 'hoof_walk' | 'hoof_gallop'
 
 /** 이어지는 소리의 종류 — 발소리는 사람 수에 따라 세 단계(few · mid · many) 가운데 하나로 나간다 */
@@ -26,7 +26,7 @@ const tierSlot = (base: LoopBase, tier: number): FieldSlot => (base === 'hoof_wa
 export interface SoundSquad { id: number; side: 0 | 1; grp: 'front' | 'bows' | 'horse'; men: number; u: number; v: number; stance: number; lock: number; target: number; ran: number; flee: number; aim: number; order: number }
 /** 엔진 사건 줄의 한 칸 (src/field/types.ts FieldEvent 에서 소리에 쓰는 것만 · tick 은 사건이 난 틱 = 돌기 전 틱 번호) */
 export interface SoundEngineEvent { tick: number; kind: string; side: number; id: number; u: number; v: number; n: number; to: number; how: number }
-export interface SoundPiece { id: number; kind: 'stake' | 'gate'; hp: number }
+export interface SoundPiece { id: number; kind: 'stake' | 'gate'; hp: number; u?: number; v?: number }
 /** 한 프레임의 읽기 — 좌표는 sim 단위(1칸 = P.field.unit) */
 /** hero = 우리 장수의 투지 (0~1000) · 투지로 한 번 더 쓴 횟수 · 두 장수의 쓰러진 틱(stun) — 투지가 차는 순간·쓰는 순간 · 장수가 쓰러지는 순간에 소리를 낸다 (없으면 안 낸다) */
 export interface SoundFrame { tick: number; squads: readonly SoundSquad[]; pieces: readonly SoundPiece[]; edge: readonly [number, number]; end: string | null; winner: number; events?: readonly SoundEngineEvent[]; hero?: { grit: number; gritN: number; stun: number; foeStun: number } | undefined; morale?: readonly [number, number] | undefined; blade?: readonly [number, number] | undefined }
@@ -36,7 +36,7 @@ export interface SoundCam { x: number; y: number; zoom: number; vpW: number; vpH
 export type FlagKind = 'charge' | 'hold' | 'open' | 'horse' | 'move'
 /** u, v 가 없으면 화면 소리(깃발·끝)라 가운데에서 늘 같은 크기로 난다 */
 export interface SoundEvent {
-  kind: 'impact' | 'impactGood' | 'clash' | 'volley' | 'arrowHit' | 'gateBreak' | 'rout' | 'heroDash' | 'heroSkill' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroDown' | 'gritFull' | 'gritUse' | 'foeNear' | 'bladeWarn' | 'flag' | 'end'
+  kind: 'impact' | 'impactGood' | 'clash' | 'volley' | 'arrowHit' | 'wallHit' | 'gateBreak' | 'rout' | 'heroDash' | 'heroSkill' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroDown' | 'gritFull' | 'gritUse' | 'foeNear' | 'bladeWarn' | 'flag' | 'end'
   u?: number; v?: number
   /** 부딪힘 세기 0~1000 · clash 에서는 맞붙은 대 수 */
   power?: number
@@ -132,6 +132,11 @@ export function eventsFromDiff(prev: SoundFrame | null, cur: SoundFrame): SoundE
       }
     }
   }
+  for (const p of cur.pieces) {
+    const before = prev.pieces.find(old => old.id === p.id)
+    if (!before || before.hp <= p.hp) continue
+    ev.push({ kind: p.hp === 0 ? 'gateBreak' : 'wallHit', ...(p.u === undefined ? {} : {u:p.u}), ...(p.v === undefined ? {} : {v:p.v}) })
+  }
   // 투지: 우리 장수의 투지가 막 찼다 · 투지로 한 번 더 썼다 (화면 소리)
   if (prev.hero !== undefined && cur.hero !== undefined) {
     if (cur.hero.grit >= 1000 && prev.hero.grit < 1000) ev.push({ kind: 'gritFull' })
@@ -170,11 +175,11 @@ const GAP: Readonly<Record<FieldSlot, () => number>> = {
   flag_charge: () => 0, flag_hold: () => 0, flag_open: () => 0, flag_move: () => 0, flag_horse: () => 0,
   war_cry: () => F().soundGapCryMs, war_drums: () => F().soundGapDrumsMs, horse_start: () => F().soundGapCryMs, hero_dash: () => F().soundGapMs, hero_art: () => F().soundGapMs,
   arrow_volley: () => F().soundGapVolleyMs, arrow_hit: () => F().soundGapArrowHitMs, clash: () => F().soundGapClashMs, impact: () => F().soundGapImpactMs,
-  gate: () => F().soundGapMs, rout: () => F().soundGapRoutMs, end_win: () => F().soundGapEndMs, end_lose: () => F().soundGapEndMs,
+  wall_hit: () => F().soundGapImpactMs, gate: () => F().soundGapMs, rout: () => F().soundGapRoutMs, end_win: () => F().soundGapEndMs, end_lose: () => F().soundGapEndMs,
   step_walk_few: () => 0, step_walk_mid: () => 0, step_walk_many: () => 0, step_run_few: () => 0, step_run_mid: () => 0, step_run_many: () => 0, hoof_walk: () => 0, hoof_gallop: () => 0,
 }
 const PRIORITY: Readonly<Record<FieldSlot, number>> = {
-  end_win: 0, end_lose: 0, impact: 1, gate: 2, war_cry: 3, rout: 3,
+  end_win: 0, end_lose: 0, impact: 1, wall_hit: 2, gate: 1, war_cry: 3, rout: 3,
   flag_charge: 4, flag_hold: 4, flag_open: 4, flag_move: 4, flag_horse: 4,
   horse_start: 5, war_drums: 5, hero_dash: 5, hero_art: 5, arrow_volley: 6, arrow_hit: 6, clash: 7, hoof_gallop: 8, step_run_few: 8, step_run_mid: 8, step_run_many: 8,
   hoof_walk: 9, step_walk_few: 9, step_walk_mid: 9, step_walk_many: 9,
@@ -285,7 +290,8 @@ export function stepSound(st: SoundState, frame: SoundFrame, cam: SoundCam, even
       case 'clash': add('clash', 0.3 + 0.5 * Math.min(1, (e.power ?? 1) / f.soundMeleeCountCap), e.u, e.v); break
       case 'volley': add('arrow_volley', 0.5, e.u, e.v); break
       case 'arrowHit': add('arrow_hit', 0.5, e.u, e.v); break
-      case 'gateBreak': add('gate', 0.8, e.u, e.v); break
+      case 'wallHit': add('wall_hit', .91, e.u, e.v, false, .83); break
+      case 'gateBreak': add('gate', 1, e.u, e.v); break
       case 'rout': add('rout', 0.7, e.u, e.v); break
       case 'sideBreak': add('rout', 1, e.u, e.v); break // 편이 무너져 다 달아남: 무너지는 함성을 한 번 크게
       case 'stand': if (e.side === 0) add('war_cry', 0.6, e.u, e.v); break // 버팀: 형이 고른 함성 가운데 우리 편 것

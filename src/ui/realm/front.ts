@@ -1,3 +1,4 @@
+import { titleAsset } from './title-film.ts'
 /**
  * 칠십팔국 — 판의 앞과 끝 (형 2026-10-19: "게임 시작과 자동저장과 종료도 시스테믹하게 잘 만들어야 할텐디.
  * 특히 시작할때는 이 게임 드디어 시작하는구나! 하는 기대감이 들게 … 처음하는사람한테는 오 이런게임이라니 하는 이해과 기대")
@@ -198,7 +199,7 @@ export function slotsHtml(k: FrontKit, slots: readonly SlotInfo[], armed: number
 
 export function titleHtml(k: FrontKit, r: Realm | null, savedAt: string | null, links = '', firstTime = false, more = '', hook = ''): string {
   // 로비 — 산마루에서 내려다본 일흔여덟 나라의 땅 · 로고는 청동 거울과 맥궁의 문장 + 붓글씨 (형: "게임 로고랑 파비콘, 로비 배경은 좀 제대로")
-  let h = `<div class="front title"><div class="kv" style="background-image:url('${k.art}title/title-lobby.jpg')"></div><div class="tv">`
+  let h = `<div class="front title"><div class="kv" style="background-image:url('${titleAsset(k.art+'title/', 'start-16x9.jpg')}')"></div><div class="tv">`
   // 로고 밑엔 단추만 — 설명 글은 걷었다 (형 10-23: "로고 밑에 텍스트 설명 너무 많음. 다른 명작 게임들에서는 그런 거 없잖아")
   h += `<div class="logo"><h1><img class="ltitle${lang() === 'en' ? ' en' : ''}" src="${k.art}logo/${lang() === 'en' ? 'title-en' : 'title'}.png" alt="${t('title.logoAlt')}"></h1></div>`
   h += `<div class="fbtns">`
@@ -712,6 +713,8 @@ export const FRONT_CSS = `
 .ap .front.title .kv::before { content: ''; position: absolute; inset: 0; background: #000; pointer-events: none; animation: kvdark 2.2s ease-out both; }
 @keyframes kvdark { from { opacity: .4; } to { opacity: 0; } }
 @keyframes kv { from { transform: scale(1.08); } to { transform: scale(1); } }
+.ap .front.title .kv:has(video) { animation:none; }
+.ap .front.title .kv video { width:100%; height:100%; object-fit:cover; pointer-events:none; }
 /* 폰 세로 — 가로 그림을 세로로 잘라 쓰면 가운데 한 토막만 보인다. 그림을 제 비율대로 두고 왼쪽 끝에서 오른쪽 끝까지
    천천히 흘렀다가 되돌아온다 (형: "좌에서 우로 흘러가듯 · 천천히 · 우측끝 도달하면 돌아오고"). 어둡게 깔기는 세로 띠로만 — 그림과 함께 움직여도 티가 안 난다 */
 /* 그림 칸은 화면 크기 그대로 두고 그림만 옆으로 민다 — 화면보다 두 배 가까이 넓은 칸을 transform 으로 밀었더니 폰(화소 셋 배)에선 칸이 그래픽 한도를 넘었다 */
@@ -1016,4 +1019,14 @@ export const FRONT_CSS = `
 .ap .lookbar { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 40; display: flex; gap: 8px; align-items: center;
   padding: 6px 10px; border-radius: 12px; background: #17110ce8; border: 1px solid #8a7040; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .ap .front.title .kv, .ap .prologue p, .ap .prologue .way, .ap.opening .map { animation-duration: .01s !important; animation-delay: 0s !important; } }
+@media (orientation: landscape) {
+  .ap .front.title { justify-content:flex-end; }
+  .ap .front.title .tv { margin-right:max(2vw,env(safe-area-inset-right)); width:min(47vw,490px); padding:clamp(6px,3vh,28px) 12px max(8px,env(safe-area-inset-bottom)); }
+  .ap .front.title .tv .logo { width:100%; min-height:0; }
+  .ap .front.title .tv .ltitle { width:100%; max-width:100%; max-height:22vh; object-fit:contain; }
+  .ap .front.title .tv .fbtns { width:100%; max-width:100%; }
+  .ap .front.title .tv .fbtns > :is(.btn,.cont) { width:100%; }
+  .ap .front.title .kv::after,#kstart.ks-under::after { background:linear-gradient(90deg,transparent 30%,#10111442 52%,#101114d9 100%); }
+}
+
 `

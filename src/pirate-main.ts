@@ -6,6 +6,7 @@
  * 물결·목책·궤짝만 이 판의 것이다(src/pirate/). 칠십팔국이 `seed·sev·mu·watch·bow` 를 넘기고,
  * 끝나면 막은 물결 수를 부모(칠십팔국)에 보낸다: `hanbal.pirate.result` · { id, held, won } · 안 쏘고 나오면 { skip }.
  */
+import { landscapeBlocked, onGameRotation } from './ui/landscape.ts'
 import { startGfxSafe } from './ui/gfxsafe.ts'
 // 갤럭시 크롬의 그러데이션 깨짐 — 그림판을 만들기 전에 켠다 (contest-main 과 같다)
 startGfxSafe()
@@ -580,7 +581,7 @@ const FRAME_SLACK_MS = 2
 
 function frame(now: number): void {
   raf = 0
-  if (document.hidden) return
+  if (document.hidden || landscapeBlocked()) return
   raf = requestAnimationFrame(frame)
   // 그리기 상한 — 90·120Hz 폰(갤럭시 플립)에서 두 배로 그리지 않는다. 박자(nextAt)로 세어 90·75Hz 화면에서도 반토막(45·37fps)이 나지 않게 한다.
   // last 를 안 고치니 건너뛴 시간은 다음 dt 에 쌓인다 (결정론 그대로)
@@ -635,12 +636,13 @@ function frame(now: number): void {
 }
 
 function wake(): void {
-  if (raf === 0 && !document.hidden) {
+  if (raf === 0 && !document.hidden && !landscapeBlocked()) {
     last = 0
     raf = requestAnimationFrame(frame)
   }
 }
 document.addEventListener('visibilitychange', wake)
+onGameRotation(wake)
 // ── 세로 폰은 판을 통째로 눕힌다 (형 11-08: "가로로 보게 해야지 활쏘기는. 세로는 너무 작잖아") ──
 // 밤 판(night-main.ts layoutStage)과 같은 길: 판 점 (x, y) → 화면 (innerWidth − y, x) · 오른쪽으로 90°. 폰을 왼쪽으로 눕혀 쥔다.
 // 활터 입력(input/pointer.ts)도 같이 돌려 푼다 (setRotated). 틀 안이면 칠십팔국에 알려 바깥 「닫기」도 같이 눕힌다.

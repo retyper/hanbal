@@ -1,3 +1,4 @@
+import type { CampaignFrame } from '../../realm/field-command.ts'
 import { mountVanguard } from '../../raid/vanguard-bridge.ts'
 import { breakthroughText } from '../../realm/vanguard.ts'
 /**
@@ -41,7 +42,7 @@ import { preloadSkillFx, preloadSkillHero, skillCues, skillCutHtml, type SkSfx, 
 import { ELEM } from './ascend.ts'
 import type { Elem } from '../../realm/elem.ts'
 import { cellColor, lookCells, lookNums, oneChance, pctText, signed, type LookCell } from './lookword.ts'
-import { t as tr, type Key } from '../../i18n/index.ts'
+import { lang, t as tr, type Key } from '../../i18n/index.ts'
 import { nameTable } from '../../i18n/names.ts'
 import { WALK_CYCLE } from '../../raid/walk-cycle.ts'
 import { ensureHitPortraitCss, hitFaceKey, hitKeyPath, hitPortraitHtml, warmHitArt } from '../hit-portrait.ts'
@@ -4015,6 +4016,10 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
 
   const draw = (anim: boolean, endNow = false): void => {
     const l = t.line!
+    if (l.fieldMission && !host.px) {
+      commandField(l)
+      return
+    }
     const shown = upto ?? (l.pending !== undefined ? l.pending.round : (l.rounds ?? []).length)
     const more = l.pending === undefined && shown < (l.rounds ?? []).length
     ov.classList.toggle('slow', anim)
@@ -4098,17 +4103,20 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
       const rs = l.rounds ?? []
       const rd = rs[shown - 1]
       const ourS = l.atkFaction === host.me ? 'a' : 'd'
-      if (rd?.relief !== undefined && rd.relief.side === ourS && !rs.slice(0, shown - 1).some((x) => x.relief?.side === ourS)) {
+      if (rd?.relief !== undefined && rd.relief.side === ourS && (!rd.relief.cavalryOnly || rd.relief.rescue) && !rs.slice(0, shown - 1).some((x) => x.relief?.side === ourS)) {
         ov.querySelector('.wrlc')?.remove()
         const el = document.createElement('div')
         el.className = 'wrlc'
-        el.innerHTML = `<i class="wrlc-img" style="background-image:url('${host.art}event/event-relief-charge.jpg')"></i><i class="wrlc-sweep"></i><div class="wrlc-t"><b>${tr('war.reliefbanner.5')}</b><span>${tr('war.openwar.7', { v1: rd.relief.horse ? `${tr('war.openwar.6')} ` : '', men: rd.relief.men.toLocaleString('ko-KR') })}</span></div>`
+        el.innerHTML = `<i class="wrlc-img" style="background-image:url('${host.art}event/event-relief-charge.jpg')"></i><i class="wrlc-sweep"></i><div class="wrlc-t"><b>${tr(rd.relief.rescue ? 'war.cavalry.chargeCry' : 'war.reliefbanner.5')}</b><span>${tr('war.openwar.7', { v1: rd.relief.horse ? `${tr('war.openwar.6')} ` : '', men: rd.relief.men.toLocaleString('ko-KR') })}</span></div>`
         el.addEventListener('animationend', (e) => { if (e.target === el) el.remove() })
         el.addEventListener('click', (e) => { e.stopPropagation(); el.remove() })
         ov.appendChild(el)
-        at(0, snd('cmd_horse'), 0.55)
-        at(0.35, BATTLE_SFX.cry, 0.5)
-        at(0.7, BATTLE_SFX.charge, 0.45)
+        at(0, snd('cmd_horse'), rd.relief.rescue ? 0.18 : 0.55)
+        if (rd.relief.rescue) afterBeat(() => {
+          if (document.visibilityState === 'visible' && el.isConnected) host.ding(`realm/voice/cavalry-${lang()}.ogg`, P.realm.voiceVol)
+        }, 0.12)
+        else at(0.35, BATTLE_SFX.cry, 0.5)
+        at(rd.relief.rescue ? 1.65 : 0.7, BATTLE_SFX.charge, 0.45)
         buzz(0.35, [30, 40, 60])
       }
     }
@@ -4382,6 +4390,27 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
     morph(ready, `<div class="wrchips">${chips}</div><div class="wrrow"><button class="btn ghost wrauto" data-war="auto">${tr('war.openwar.13', { v1: ryak !== undefined ? `<small>${tr('war.openwar.10', { ryak })}</small>` : '' })}</button><button class="btn pri wrgo" data-war="go"${all ? '' : ' aria-disabled="true"'}>${all ? tr('war.openwar.11') : tr('war.openwar.12', { n, length: tabs.length })}</button></div>`, true)
     ready.hidden = false
   }
+  function commandField(l: BattleLine): void {
+    const mission = l.fieldMission, key = l.key
+    if (!mission || !key || ov.querySelector('iframe[data-campaign]')) return
+    const frame: CampaignFrame = document.createElement('iframe')
+    frame.dataset.campaign = key
+    frame.title = tr('field.campaign.command')
+    frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:#10140d;z-index:100'
+    const foe = l.atkFaction === host.me ? l.defender : l.atkFaction!
+    frame.campaignBattle = {mission,nations:[host.me,foe],finish(orders) {
+      if (!frame.isConnected || t.line?.key !== key) return
+      done[key] = {cmds:[],fieldOrders:orders}
+      delete frame.campaignBattle
+      frame.remove()
+      cur = null; sel = {}; active = undefined; upto = undefined
+      advanceTo()
+    }}
+    clearTimers(); stopChain(); stopStrikes?.()
+    frame.src = new URL('field.html?mvp&campaign&lang='+lang(),location.href).href
+    ov.append(frame); frame.focus()
+  }
+
   let tipKey = ''
   let tipHideT = 0
   const hideTip = (after = 0): void => {

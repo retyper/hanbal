@@ -1,3 +1,4 @@
+import { landscapeBlocked, onGameRotation } from '../ui/landscape.ts'
 /**
  * 입력 → InputFrame (ARCHITECTURE A1 레이어 분리)
  *
@@ -247,6 +248,7 @@ export function createInput(canvas: HTMLCanvasElement, cam: Camera): InputSource
   canvas.addEventListener('contextmenu', onContextMenu)
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
+  const releaseRotation = onGameRotation(() => { if (landscapeBlocked()) onBlur() })
   window.addEventListener('blur', onBlur)
   window.addEventListener('resize', syncRect, { passive: true })
   window.addEventListener('scroll', syncRect, { passive: true })
@@ -319,6 +321,7 @@ export function createInput(canvas: HTMLCanvasElement, cam: Camera): InputSource
       canvas.removeEventListener('contextmenu', onContextMenu)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
+      releaseRotation()
       window.removeEventListener('blur', onBlur)
       window.removeEventListener('resize', syncRect)
       window.removeEventListener('scroll', syncRect)

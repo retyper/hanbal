@@ -5,7 +5,8 @@
  */
 import { t, type Key } from '../i18n/index.ts'
 import { P } from '../tune/params.ts'
-import { LAB_DEFAULT, LAB_MAPS, LAB_PRESETS, LAB_REINF, LAB_SCENES, type LabConfig, type LabSide } from './scenario.ts'
+import { PRACTICES, practiceConfig } from './practice.ts'
+import { PRACTICE_GROUND, LAB_DEFAULT, LAB_MAPS, LAB_PRESETS, LAB_REINF, LAB_SCENES, type LabConfig, type LabSide } from './scenario.ts'
 import { FIELD_SEASONS, type FieldSeason, type LiveReinf } from './types.ts'
 import { LAB_BOTS, type LabBotSum } from './labbots.ts'
 
@@ -74,6 +75,7 @@ export interface Lab {
 const GOLD = '#ffd27a'
 const CSS = `
 #lab-side{position:absolute;left:0;top:60px;bottom:250px;width:300px;max-width:calc(100vw - 48px);overflow:auto;background:#10140df2;border:1px solid ${GOLD}66;border-left:0;border-radius:0 10px 10px 0;padding:10px 12px;box-sizing:border-box;z-index:8;font-size:13px;color:#f3ecd8}
+@media (max-height:540px){#lab-side{bottom:calc(8px + env(safe-area-inset-bottom))}}
 #lab-side[hidden]{display:none}
 #lab-side h3{margin:10px 0 4px;font-size:13px;color:${GOLD}}
 #lab-side h3:first-child{margin-top:0}
@@ -82,6 +84,8 @@ const CSS = `
 #lab-side button,#lab-rec button{font:inherit;color:#f3ecd8;background:#0b1a2ecc;border:1px solid #2f8cff88;border-radius:6px;padding:5px 8px;min-height:30px}
 #lab-side button.on{border-color:${GOLD};color:${GOLD}}
 #lab-side select,#lab-side input{font:inherit;background:#0b1a2e;color:#f3ecd8;border:1px solid #fff4;border-radius:5px;padding:3px 4px}
+#lab-side .lab-links a{color:#eedbae;padding:4px 6px}
+#lab-practice{width:100%;min-height:36px}
 #lab-side input[type=number]{width:70px}
 #lab-side .lab-go{background:${GOLD};color:#1a1305;border:0;font-weight:700}
 #lab-side small{color:#f3ecd8aa}
@@ -124,15 +128,15 @@ export function mountLab(root: HTMLElement, first: LabConfig, firstVisit: boolea
   root.append(side, tab, recBtn, rec)
   let clearArmed = false
 
-  const num = (v: string, lo: number, hi: number): number => { const n = Math.round(Number(v) / 100) * 100; return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo }
+  const num = (v: string, lo: number, hi: number, step = 100): number => { const n = Math.round(Number(v) / step) * step; return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo }
   const sideHtml = (s: 0 | 1): string => {
     const l = cfg.sides[s]
     const opts = (kinds: readonly string[], cur: string): string => kinds.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${t(`lab.kind.${k}` as Key)}</option>`).join('')
     return `<h3>${t(s === 0 ? 'lab.ours' : 'lab.foe')} <small>${total(l)}</small></h3>
 <div class="lab-row">${(Object.keys(LAB_PRESETS) as Array<keyof typeof LAB_PRESETS>).map(p => `<button type="button" data-preset="${p}" data-side="${s}">${t(`lab.preset.${p}` as Key)}</button>`).join('')}</div>
-<div class="lab-row"><span>${t('lab.slot.1')}</span><select data-f="frontKind" data-side="${s}">${opts(FRONT_KINDS, l.front.kind)}</select><input type="number" step="100" min="100" max="${MEN_MAX}" value="${l.front.men}" data-f="frontMen" data-side="${s}"></div>
-<div class="lab-row"><span>${t('lab.slot.2')}</span><select data-f="bowsKind" data-side="${s}">${opts(BOW_KINDS, l.bows.kind)}</select><input type="number" step="100" min="0" max="${MEN_MAX}" value="${l.bows.men}" data-f="bowsMen" data-side="${s}"></div>
-<div class="lab-row"><span>${t('lab.slot.34')}</span><span>${t('lab.kind.horse')}</span><input type="number" step="100" min="0" max="${MEN_MAX}" value="${l.horse}" data-f="horse" data-side="${s}"><small>${t('lab.wingNote')}</small></div>
+<div class="lab-row"><span>${t('lab.slot.1')}</span><select data-f="frontKind" data-side="${s}">${opts(FRONT_KINDS, l.front.kind)}</select><input type="number" step="10" min="100" max="${MEN_MAX}" value="${l.front.men}" data-f="frontMen" data-side="${s}"></div>
+<div class="lab-row"><span>${t('lab.slot.2')}</span><select data-f="bowsKind" data-side="${s}">${opts(BOW_KINDS, l.bows.kind)}</select><input type="number" step="10" min="0" max="${MEN_MAX}" value="${l.bows.men}" data-f="bowsMen" data-side="${s}"></div>
+<div class="lab-row"><span>${t('lab.slot.34')}</span><span>${t('lab.kind.horse')}</span><input type="number" step="10" min="0" max="${MEN_MAX}" value="${l.horse}" data-f="horse" data-side="${s}"><small>${t('lab.wingNote')}</small></div>
 <div class="lab-row"><span>${t('lab.slot.5')}</span><span>${t('lab.hero')}</span></div>
 ${reinfHtml(s)}`
   }
@@ -140,6 +144,7 @@ ${reinfHtml(s)}`
   const reinfHtml = (s: 0 | 1): string => {
     const r = cfg.reinf?.[s] ?? null
     const head = `<div class="lab-row"><label><input type="checkbox" data-f="rOn" data-side="${s}"${r !== null ? ' checked' : ''}> ${t('lab.reinf')}</label>`
+    if (s === 0 && cfg.rescue) return ''
     if (r === null) return head + '</div>'
     const kinds = [...FRONT_KINDS, ...BOW_KINDS, 'horse'].map(k => `<option value="${k}"${k === r.kind ? ' selected' : ''}>${t(`lab.kind.${k}` as Key)}</option>`).join('')
     const when = (s === 0 ? [['call', 'lab.reinf.call'], ['sec', 'lab.reinf.atSec']] : [['sec', 'lab.reinf.atSec']]).map(([v, k]) => `<option value="${v}"${(v === 'call') === (r.sec < 0) ? ' selected' : ''}>${t(k as Key)}</option>`).join('')
@@ -147,11 +152,38 @@ ${reinfHtml(s)}`
     return head + `<select data-f="rKind" data-side="${s}">${kinds}</select><input type="number" step="100" min="100" max="${MEN_MAX}" value="${r.men}" data-f="rMen" data-side="${s}"></div>
 <div class="lab-row"><span>${t('lab.reinf.when')}</span><select data-f="rWhen" data-side="${s}">${when}</select><input type="number" step="5" min="0" max="300" value="${r.sec < 0 ? r.callSec : r.sec}" data-f="rSec" data-side="${s}"><small>${t('lab.sec')}</small><select data-f="rEdge" data-side="${s}">${edges}</select></div>`
   }
+  const fieldUrl = new URL(location.href)
+  let practiceId = fieldUrl.searchParams.get('practice') ?? ''
+  const setPracticeId = (id: string, season?: FieldSeason): void => {
+    practiceId = id
+    const picker = side.querySelector<HTMLSelectElement>('#lab-practice')
+    if (picker) picker.value = id
+    const url = new URL(location.href)
+    if (id) url.searchParams.set('practice', id)
+    else url.searchParams.delete('practice')
+    if (season) url.searchParams.set('season', season)
+    else url.searchParams.delete('season')
+    history.replaceState(null, '', url)
+  }
+  const picker = (): string => {
+    const opts = (['relief','ground','siege','season','tactics'] as const).map(group =>
+      `<optgroup label="${t(`lab.practice.${group}`)}">${PRACTICES.filter(p => p.group === group).map(p =>
+        `<option value="${p.id}"${p.id === practiceId ? ' selected' : ''}>${t(p.label)}</option>`).join('')}</optgroup>`).join('')
+    return `<h3><label for="lab-practice">${t('lab.practice')}</label></h3><select id="lab-practice"><option value="" disabled${practiceId ? '' : ' selected'}>${t('lab.practice.choose')}</option>${opts}</select><div class="lab-row lab-links"><a href="./field.html?seed=4">${t('lab.practice.hero')}</a><a href="./duel.html?seed=4">${t('lab.practice.duel')}</a></div>`
+  }
+  const groundHtml = (): string => {
+    if (cfg.map !== 'site') return ''
+    const g = cfg.ground ?? PRACTICE_GROUND
+    return `<div class="lab-row"><select aria-label="${t('lab.practice.role')}" data-ground="defender"><option value="1">${t('lab.practice.attack')}</option><option value="0"${g.defender === 0 ? ' selected' : ''}>${t('lab.practice.defend')}</option></select></div>
+<div class="lab-row">${(['river','palisade','moat','earthwall','highland','palace'] as const).map(k =>
+      `<label><input type="checkbox" data-ground="${k}"${g[k] ? ' checked' : ''}>${t(`lab.ground.${k}`)}</label>`).join('')}</div>`
+  }
   const paintSide = (): void => {
-    side.innerHTML = `<h3>${t('lab.scene')}</h3><div class="lab-row">${(Object.keys(LAB_SCENES) as Array<keyof typeof LAB_SCENES>).map(k => `<button type="button" data-scene="${k}">${t(`lab.scene.${k}` as Key, { n: Math.round(LAB_SCENES[k].foe / 10) })}</button>`).join('')}</div>
+    side.innerHTML = `${picker()}<h3>${t('lab.scene')}</h3><div class="lab-row">${(Object.keys(LAB_SCENES) as Array<keyof typeof LAB_SCENES>).map(k => `<button type="button" data-scene="${k}">${t(`lab.scene.${k}` as Key, { n: Math.round(LAB_SCENES[k].foe / 10) })}</button>`).join('')}</div>
 <h3>${t('lab.base')}</h3><div class="lab-base" id="lab-base"></div>
 <h3>${t('lab.map')}</h3><div class="lab-row">${LAB_MAPS.map(m => `<button type="button" data-map="${m}" class="${m === cfg.map ? 'on' : ''}">${t(`lab.map.${m}` as Key)}</button>`).join('')}</div>
-<h3>${t('lab.season')}</h3><div class="lab-row">${(['none', ...FIELD_SEASONS] as const).map(s => `<button type="button" data-season="${s}" class="${(cfg.season ?? 'none') === s ? 'on' : ''}">${t(`lab.season.${s}` as Key)}</button>`).join('')}</div>
+${groundHtml()}<h3>${t('lab.season')}</h3><div class="lab-row">${(['none', ...FIELD_SEASONS] as const).map(s => `<button type="button" data-season="${s}" class="${(cfg.season ?? 'none') === s ? 'on' : ''}">${t(`lab.season.${s}` as Key)}</button>`).join('')}</div>
+<div class="lab-row"><label><input type="checkbox" data-f="rescue"${cfg.rescue ? ' checked' : ''}> ${t('lab.practice.reserve')}</label></div>
 ${sideHtml(0)}${sideHtml(1)}
 <h3>${t('lab.foeOpts')}</h3>
 <div class="lab-row"><label><input type="checkbox" data-f="tricks"${cfg.tricks ? ' checked' : ''}> ${t('lab.tricks')}</label></div>
@@ -208,7 +240,21 @@ ${sideHtml(0)}${sideHtml(1)}
   side.addEventListener('change', e => {
     const el = e.target as HTMLInputElement
     const f = el.dataset['f'], s = Number(el.dataset['side']) as 0 | 1
+    if (el.id === 'lab-practice') {
+      const selected = practiceConfig(el.value)
+      if (selected) { cfg = selected; setPracticeId(el.value); apply() }
+      return
+    }
+    const g = el.dataset['ground']
+    if (g) {
+      const ground = { ...(cfg.ground ?? PRACTICE_GROUND) }
+      if (g === 'defender') ground.defender = el.value === '0' ? 0 : 1
+      else if (g === 'river' || g === 'palisade' || g === 'moat' || g === 'earthwall' || g === 'highland' || g === 'palace') ground[g] = el.checked
+      cfg = { ...cfg, ground }; setPracticeId(''); apply(); return
+    }
     if (f === undefined) return
+    setPracticeId('')
+    if (f === 'rescue') { cfg = { ...cfg, rescue: el.checked }; apply(); return }
     if (REINF_FIELDS.includes(f)) {
       const cur = cfg.reinf ?? [null, null]
       let r: LiveReinf | null = cur[s] === null ? null : { ...cur[s]! }
@@ -226,9 +272,9 @@ ${sideHtml(0)}${sideHtml(1)}
     const l: LabSide = structuredClone(cfg.sides[s] ?? cfg.sides[0])
     if (f === 'frontKind') l.front.kind = el.value as LabSide['front']['kind']
     else if (f === 'bowsKind') l.bows.kind = el.value as LabSide['bows']['kind']
-    else if (f === 'frontMen') l.front.men = num(el.value, 100, MEN_MAX)
-    else if (f === 'bowsMen') l.bows.men = num(el.value, 0, MEN_MAX)
-    else if (f === 'horse') l.horse = num(el.value, 0, MEN_MAX)
+    else if (f === 'frontMen') l.front.men = num(el.value, 100, MEN_MAX, 10)
+    else if (f === 'bowsMen') l.bows.men = num(el.value, 0, MEN_MAX, 10)
+    else if (f === 'horse') l.horse = num(el.value, 0, MEN_MAX, 10)
     else if (f === 'tricks') { cfg = { ...cfg, tricks: el.checked }; return }
     else if (f === 'hillHold') { cfg = { ...cfg, hillHold: el.checked }; return }
     else if (f === 'foe') { cfg = { ...cfg, foe: Math.max(300, Math.min(2000, Math.round(Number(el.value) || 1000))) }; return }
@@ -241,10 +287,11 @@ ${sideHtml(0)}${sideHtml(1)}
     const el = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null
     if (el === null) return
     const map = el.dataset['map'], preset = el.dataset['preset'], act = el.dataset['act'], scene = el.dataset['scene']
+    if (map || preset || scene || act === 'newseed') setPracticeId('')
     if (scene !== undefined) { const sc = LAB_SCENES[scene as keyof typeof LAB_SCENES]; cfg = { ...cfg, sides: [structuredClone(sc.sides[0]), structuredClone(sc.sides[1])], foe: sc.foe, spread: sc.spread }; apply(); return }
     if (map !== undefined) { cfg = { ...cfg, map: map as LabConfig['map'] }; apply(); return }
     const season = el.dataset['season']
-    if (season !== undefined) { const { season: _old, ...rest } = cfg; cfg = season === 'none' ? rest : { ...rest, season: season as FieldSeason }; apply(); return }
+    if (season !== undefined) { setPracticeId(season === 'none' && practiceConfig(practiceId)?.season ? '' : practiceId, season === 'none' ? undefined : season as FieldSeason); const { season: _old, ...rest } = cfg; cfg = season === 'none' ? rest : { ...rest, season: season as FieldSeason }; apply(); return }
     if (preset !== undefined) {
       const s = Number(el.dataset['side']) as 0 | 1, l = structuredClone(LAB_PRESETS[preset as keyof typeof LAB_PRESETS])
       cfg = { ...cfg, sides: s === 0 ? [l, cfg.sides[1]] : [cfg.sides[0], l] }; apply(); return
@@ -262,12 +309,24 @@ ${sideHtml(0)}${sideHtml(1)}
     const rows = [...g.entries()].sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `<tr><td>${k}</td><td>${v.n}</td><td>${Math.round(100 * v.w / v.n)}%</td><td>${Math.round(v.sec / v.n)}${t('lab.sec')}</td></tr>`).join('')
     return `<table><tr><th>${head}</th><th>${t('lab.col.games')}</th><th>${t('lab.col.rate')}</th><th>${t('lab.col.avg')}</th></tr>${rows}</table>`
   }
+  function turningPoints(record: LabRecord): string {
+    const events = record.events ?? []
+    const priorities = ['sideBreak','heroDown','gateBreak','reinf','flankHit','rout','regroup']
+    const moments = priorities.map(kind => events.find(e => e[1] === kind))
+      .filter((e): e is LabRecord['events'][number] => e !== undefined)
+      .slice(0,3).sort((a,b) => a[0]-b[0])
+    return moments.map(([tick,kind,side]) => {
+      const time = Math.floor(tick / P.field.hz)
+      return t('lab.moment', {time:`${Math.floor(time/60)}:${String(time%60).padStart(2,'0')}`,
+        side:t(side === 0 ? 'lab.ours' : 'lab.foe'), event:t(`lab.moment.${kind}` as Key)})
+    }).join(' · ')
+  }
   const paintRec = (): void => {
     const recs = load().recs
     const winName = (w: number): string => t(w === 0 ? 'lab.win.0' : w === 1 ? 'lab.win.1' : 'lab.win.draw')
     const p2 = (n: number): string => String(n).padStart(2, '0')
     const when = (iso: string): string => { const d = new Date(iso); return `${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}` }
-    const list = recs.slice().reverse().map(r => `<tr><td>${when(r.at)}</td><td>${t(`lab.map.${r.cfg.map}` as Key)}</td><td>${total(r.cfg.sides[0])} : ${total(r.cfg.sides[1])}</td><td>${r.seed}</td><td>${Math.round(r.sec)}${t('lab.sec')}</td><td>${winName(r.winner)}</td><td>${r.morale.join(' : ')}</td><td>${r.killed} / ${r.lost}</td><td>${r.flankHits}</td><td>${r.orders.reduce((a, b) => a + b, 0)}</td><td>${r.pauses} · ${Math.round(r.pausedSec)}${t('lab.sec')}</td><td style="text-align:left">${r.line ?? ''}</td></tr>`).join('')
+    const list = recs.slice().reverse().map(r => `<tr><td>${when(r.at)}</td><td>${t(`lab.map.${r.cfg.map}` as Key)}</td><td>${total(r.cfg.sides[0])} : ${total(r.cfg.sides[1])}</td><td>${r.seed}</td><td>${Math.round(r.sec)}${t('lab.sec')}</td><td>${winName(r.winner)}</td><td>${r.morale.join(' : ')}</td><td>${r.killed} / ${r.lost}</td><td>${r.flankHits}</td><td>${r.orders.reduce((a, b) => a + b, 0)}</td><td>${r.pauses} · ${Math.round(r.pausedSec)}${t('lab.sec')}</td><td style="text-align:left">${[r.line,turningPoints(r)].filter(Boolean).join('<br>')}</td></tr>`).join('')
     rec.innerHTML = `<div class="lab-bar"><b>${t('lab.records')} · ${t('lab.rec.n', { n: recs.length })}</b><button type="button" data-act="copy">${t('lab.copy')}</button><button type="button" data-act="down">${t('lab.download')}</button><button type="button" data-act="clear">${t(clearArmed ? 'lab.clearSure' : 'lab.clear')}</button><button type="button" data-act="close">${t('lab.close')}</button></div>
 ${recs.length === 0 ? `<p>${t('lab.empty')}</p>` : groupTable(recs, r => t(`lab.map.${r.cfg.map}` as Key), t('lab.sum.map')) + groupTable(recs, r => `${armyLabel(r.cfg.sides[0])} : ${armyLabel(r.cfg.sides[1])}`, t('lab.sum.army'))
   + `<table><tr><th>${t('lab.col.when')}</th><th>${t('lab.map')}</th><th>${t('lab.col.army')}</th><th>${t('lab.seed')}</th><th>${t('lab.col.sec')}</th><th>${t('lab.col.win')}</th><th>${t('lab.col.mor')}</th><th>${t('lab.col.kl')}</th><th>${t('lab.col.flank')}</th><th>${t('lab.col.orders')}</th><th>${t('lab.col.pause')}</th><th>${t('lab.col.line')}</th></tr>${list}</table>`}`

@@ -31,3 +31,16 @@
 - PUBLIC_BASE=/hanbal/ build성공: raw4980.2KB/gzip1553.7KB. 로컬compiled raid.html200/실JS6CSS1·기존PNG2SHA일치. 영상2/JPEG2HTTP200/SHA일치/MP4 Range206각32bytes확인. C local-bundle.json/local-media.json.
 - 이번60단계에는미완55·새스킬트리·치명타홈런코드가포함되지않는다. 그변경들은D작업공간에보존하고따로검수한다.
 - 커밋·즉시push·CI·운영version/실asset SHA는다음배포확인절에추가한다. 현재는commit전검수결과다.
+
+## 배포 확인 · b9dfc63113
+
+## 60 다나 승패 영상 — 배포 완료 (2026-11-21)
+- 사용자 지정 MD ###60 끝줄 적용. **영상 제작은 Claude, Codex는 그림·코드만.** 새 영상 생성·제출0, 승인 MP4 원본 변경0.
+- 제품 커밋 **b9dfc6311323ce6d294a80d6f374b54f4da28a51**, master 즉시 push 완료. CI **44892447157 success**, build/test/budget 및 Pages deploy 성공.
+- 운영 https://retyper.github.io/hanbal/raid.html : HTTP200, version **b9dfc63113**. 실 JS6/CSS1·기존 PNG2 모두200/SHA 일치. 다나 MP42/JPEG2 모두200/원본SHA 일치, 영상 Range206 각32bytes.
+- 다나의 실제 승리·패배만49 연출 뒤 결과에 연결. 4.032초 끝 프레임 유지, 숨은 탭 정지/복귀, 저사양 JPEG만. 로딩 실패 시 정지 그림. 기존 결과 버튼 유지/새 버튼0. 다른 장수·철수는 기존 결과.
+- 실제 UI: 승리25+패배25+저사양22+철수15=**87 PASS**, 6폭×4경로=24사진. 끝 프레임4.1초 추가 관측/hidden 정지·복귀/결과 버튼 실행·미디어 정리 확인. JS오류0. 격리 합성 명부·SHOP fixture이며 HP/time/level/seed/승패 런타임 주입0. 실기기 FPS·사용자 구매 검증 주장0.
+- 격리 작업트리 실제 npm ci, typecheck0, 전체 **1799 / 1797 pass / 0 fail / 기존 skip2**, build **4980.2KB raw / 1553.7KB gzip**. 60 커밋에 미완55·새 트리·홈런 코드 포함0.
+- 정본 결과: D:/flutter/arrow_game_one/docs/realm/production/CODEX60-RESULTS.md. 증거: C:/Users/my/Documents/Codex/2026-11-17/detail-bad-request/outputs/codex60/{production-bundle.json,production-media.json,ci-watch.log,actual-*/report.json}.
+
+- 운영 검증 시각: 2026-11-21T10:25:15.249Z. CI https://github.com/retyper/hanbal/actions/runs/44892447157 .

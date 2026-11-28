@@ -21,7 +21,7 @@ function tintOf(s: FieldSeason): number {
 
 /** 보이는 땅 전체(판 밖 여백까지 · 판 px 사각)에 철 빛깔 한 겹 (바닥 다음 · 병사 앞) */
 export function drawSeasonTint(ctx: CanvasRenderingContext2D, s: FieldSeason, view: { left: number; top: number; right: number; bottom: number }): void {
-  const a = tintOf(s)
+  const a = tintOf(s) * (s === 'autumn' ? 1 : .18)
   if (a <= 0) return
   ctx.globalAlpha = a; ctx.fillStyle = TINT[s]; ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top); ctx.globalAlpha = 1
 }
@@ -50,6 +50,7 @@ export function drawWeather(ctx: CanvasRenderingContext2D, view: { left: number;
 }
 
 const FLOW_COLOR = '#c8d4d4'
+const flowing = (g: number | undefined): boolean => g === 1 || g === 8 || g === 9
 /**
  * 장마의 불어난 개울 물결 — 보이는 물 칸(얕은 물)마다 몇에 짧은 밝은 줄이 흐르는 쪽(폭 방향 = 개울 줄기)으로 미끄러진다 ·
  * 칸 수가 화면에 보이는 만큼만이라 싸다 (한 경로)
@@ -61,11 +62,11 @@ export function drawFlood(ctx: CanvasRenderingContext2D, m: VModel, view: { left
   const run = nowMs / 1000 * F.mvpFlowCellsPerSec / 3, len = cp * 3 // 길게(세 칸) · 성기게(물 칸의 열에 하나) · 옅게
   // 줄마다 물 줄기의 왼쪽 끝(보이는 폭 안 첫 물 칸) → 위아래 세 줄 차이로 기울기 (물결이 개울을 따라 비스듬히 흐르게)
   const first: number[] = []
-  for (let v = v0 - 3; v <= v1 + 3; v++) { let f = -1; if (v >= 0 && v < W) for (let cu = Math.max(0, u0 - 8); cu <= Math.min(U - 1, u1 + 8); cu++) if (m.cells[cu * W + v] === 1) { f = cu; break } first.push(f) }
+  for (let v = v0 - 3; v <= v1 + 3; v++) { let f = -1; if (v >= 0 && v < W) for (let cu = Math.max(0, u0 - 8); cu <= Math.min(U - 1, u1 + 8); cu++) if (flowing(m.cells[cu * W + v])) { f = cu; break } first.push(f) }
   const slopeAt = (v: number): number => { const a = first[v - v0], b = first[v - v0 + 6]; return a !== undefined && b !== undefined && a >= 0 && b >= 0 ? (b - a) / 6 : 0 }
   ctx.beginPath()
   for (let cu = u0; cu <= u1; cu++) for (let v = v0; v <= v1; v++) {
-    if (m.cells[cu * W + v] !== 1) continue
+    if (!flowing(m.cells[cu * W + v])) continue
     const h = hash01(cu * 4099 + v * 131)
     if (h > 0.1) continue
     const k = slopeAt(v), t = (run + h * 70) % 1, x = (cu + 0.15 + 0.7 * hash01(cu * 31 + v * 7) + k * t * 3) * cp, y = (v + t * 3) * cp

@@ -1672,7 +1672,7 @@ function provincesSvg(
   const cvTowns: Array<{ d: string; col: string; a: number }> = []
   for (const [o, d] of [...area].sort((x, y) => (x[0] < y[0] ? -1 : 1))) {
     // 안은 옅게 — 나라는 둘레로 읽힌다. 한 나라의 고을들을 한 패스로 칠해 고을 사이에 이음매가 안 진다
-    const fillA = dim(o) ? 0.05 : focus === o ? 0.34 : o === me ? 0.3 : 0.17
+    const fillA = dim(o) ? 0.05 : focus === o ? 0.26 : o === me ? 0.18 : 0.12
     const fillCol = o === me ? MY_LAND : FACTION_ART[o]?.color ?? '#ccc'
     if (cv) cvFills.push({ d, col: fillCol, a: fillA })
     else fill += `<path d="${d}" fill="${fillCol}" opacity="${fillA}"/>`

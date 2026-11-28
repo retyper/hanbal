@@ -1,11 +1,14 @@
+import { tablelandHeights } from './tableland.ts'
 /**
  * 미니맵 — 싸우는 동안(준비 화면 포함) 오른쪽 위 「다시」 아래에 늘 떠 있는 판 전체 그림.
  * VModel 과 카메라를 읽기만 한다 (sim 을 모른다). 바닥은 한 번 구워 두고 매 프레임 그 위에 대·장수·카메라 상자만 올린다.
  * 누르거나 끌면 그 자리로 카메라가 간다 (onPan) — 돌아오는 것은 field-main 의 몫.
  */
+import { fieldKits, sideColors } from './viewLivery.ts'
 import { P } from '../tune/params.ts'
 import { fieldView, type Cam, type Viewport } from './viewCamera.ts'
 import type { VModel } from './viewRead.ts'
+import { siteFlag } from './viewObjective.ts'
 import { G_HIGH } from './types.ts'
 
 export interface Mini {
@@ -15,10 +18,11 @@ export interface Mini {
 /** onOrder: 시험판의 오른쪽 누름 — 고른 무리를 그 자리(판 px)로 (chain = Shift 로 길 잇기) */
 export interface MiniHandlers { onPan(x: number, y: number): void; onOrder?: ((x: number, y: number, chain: boolean) => void) | undefined }
 
-const GROUND = ['#b49560', '#7aa6b8', '#35607f', '#4a4036', '#dcc583', '#56703c', '#6e5232', '#dbe8f0'] as const
+const GROUND = ['#b49560', '#7aa6b8', '#35607f', '#4a4036', '#dcc583', '#56703c', '#6e5232', '#dbe8f0', '#a1c6bb', '#35607f'] as const
 /** 높은 터의 가장자리 줄 (미니맵에서 언덕이 어디서 시작하는지) */
+const BENCHES = ['#b49560', '#ab9368', '#968665', '#837c64', '#a59b7d', '#bbb39a'] as const
 const HIGH_EDGE = '#3a2a12'
-const MINE = '#2f8cff', FOE = '#d6483a', GOLD = '#ffd27a'
+const GOLD = '#ffd27a'
 const CSS = `
 #fd-mini{position:absolute;right:calc(8px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));z-index:3;border:1px solid #fff5;border-radius:6px;background:#000a;overflow:hidden;touch-action:none;opacity:.92}
 #fd-mini[hidden]{display:none}
@@ -77,26 +81,36 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
     root.style.setProperty('--fd-miniw', `${w}px`)
   }
   function bake(m: VModel): void {
-    const key = `${m.rule}|${m.mapU}|${m.mapW}|${cw}`
+    const key = `${m.rule}|${m.mapU}|${m.mapW}|${cw}|${m.pieces.map(p=>p.hp>0?1:0).join('')}`
     if (ground !== null && groundFor === m.cells && groundKey === key) return
     const c = document.createElement('canvas')
     c.width = Math.max(1, cw); c.height = Math.max(1, chh)
     const x = c.getContext('2d') as CanvasRenderingContext2D
+    const heights = m.tableland === undefined ? m.elevations : tablelandHeights(m.cells,m.mapW,m.tableland)
     const cs = worldW / m.mapU * sc, rs = worldH / m.mapW * sc
     for (let cu = 0; cu < m.mapU; cu++) for (let cv2 = 0; cv2 < m.mapW; cv2++) {
-      x.fillStyle = GROUND[m.cells[cu * m.mapW + cv2] ?? 0] ?? GROUND[0]
+      const at = cu * m.mapW + cv2
+      x.fillStyle = heights && (m.cells[at] === 0 || m.cells[at] === G_HIGH) ? BENCHES[Math.min(5,Math.floor(heights[at]! / 190))]! : GROUND[m.cells[at] ?? 0] ?? GROUND[0]
       x.fillRect(Math.floor(cu * cs), Math.floor(cv2 * rs), Math.ceil(cs) + 1, Math.ceil(rs) + 1)
     }
     // 높은 터 가장자리: 옆이 낮은 칸이면 그쪽 변에 어두운 줄
     x.fillStyle = HIGH_EDGE
     const hi = (cu: number, cv2: number): boolean => cu < 0 || cv2 < 0 || cu >= m.mapU || cv2 >= m.mapW ? true : m.cells[cu * m.mapW + cv2] === G_HIGH
     for (let cu = 0; cu < m.mapU; cu++) for (let cv2 = 0; cv2 < m.mapW; cv2++) {
-      if (m.cells[cu * m.mapW + cv2] !== G_HIGH) continue
+      if (heights || m.cells[cu * m.mapW + cv2] !== G_HIGH) continue
       const X = Math.floor(cu * cs), Y = Math.floor(cv2 * rs)
       if (!hi(cu - 1, cv2)) x.fillRect(X, Y, 2, Math.ceil(rs) + 1)
       if (!hi(cu + 1, cv2)) x.fillRect(X + Math.ceil(cs) - 1, Y, 2, Math.ceil(rs) + 1)
       if (!hi(cu, cv2 - 1)) x.fillRect(X, Y, Math.ceil(cs) + 1, 2)
       if (!hi(cu, cv2 + 1)) x.fillRect(X, Y + Math.ceil(rs) - 1, Math.ceil(cs) + 1, 2)
+    }
+    const fort = m.paintedFort ?? m.seasonalFort
+    if (fort && m.raid && !m.raid.success) {
+      x.strokeStyle = '#f2d69a'; x.lineWidth = 2
+      for (const [a,b] of fort.sidePasses ?? []) {
+        const y = (a+b)*rs/2
+        x.beginPath(); x.moveTo((fort.wall-5)*cs,y); x.lineTo((fort.wall+5)*cs,y); x.stroke()
+      }
     }
     ground = c; groundFor = m.cells; groundKey = key
   }
@@ -118,8 +132,9 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
         if (q.men <= 0) continue
         const r = F.miniBlobMinPx + (F.miniBlobMaxPx - F.miniBlobMinPx) * Math.sqrt(q.men / maxMen)
         g.globalAlpha = q.flee === 1 ? 0.35 : 0.95
-        g.fillStyle = q.side === 0 ? MINE : FOE
+        g.fillStyle = sideColors[q.side]
         g.beginPath(); g.arc(px(q.u), px(q.v), r, 0, Math.PI * 2); g.fill()
+        g.strokeStyle = fieldKits[q.side].c2; g.lineWidth = .8; g.stroke()
       }
       g.globalAlpha = 1
       // 적의 큰 수 예고: 올 길 위의 붉은 화살표
@@ -132,7 +147,7 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
       // 장수: 우리는 금빛 점과 테 · 적장은 붉은 점
       for (const e of m.heroes) {
         const x = px(e.u), y = px(e.v)
-        g.fillStyle = e.side === 0 ? GOLD : FOE
+        g.fillStyle = sideColors[e.side]
         g.beginPath(); g.arc(x, y, F.miniHeroPx, 0, Math.PI * 2); g.fill()
         if (e.side === 0) { g.strokeStyle = GOLD; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, F.miniHeroPx + 3, 0, Math.PI * 2); g.stroke() }
       }
@@ -140,7 +155,7 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
       for (const r of m.reinf) {
         if (r.done || r.tick < 0) continue
         const x = px(r.u), y = px(r.v), s = F.miniArrowPx, left = Math.max(0, Math.ceil((r.tick - m.tick) / F.hz))
-        g.fillStyle = r.side === 0 ? MINE : FOE; g.strokeStyle = '#000'; g.lineWidth = 1
+        g.fillStyle = sideColors[r.side]; g.strokeStyle = '#000'; g.lineWidth = 1
         g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y + s * 0.7); g.lineTo(x - s, y + s * 0.7); g.closePath(); g.fill(); g.stroke()
         g.font = 'bold 11px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = '#fff'
         g.fillText(String(left), x, y - s - 1)
@@ -149,6 +164,10 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
       if (tags !== undefined && tags.length > 0) {
         g.font = 'bold 11px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#000'; g.fillStyle = '#fff'
         for (const k of tags) { const x = px(k.u) - 7, y = px(k.v); g.strokeText(k.label, x, y); g.fillText(k.label, x, y) }
+      }
+      if (m.objective) {
+        const unit = P.field.unit
+        siteFlag(g,px(m.objective.u*unit),px(m.objective.v*unit),6,GOLD)
       }
       // 카메라가 보는 곳: 가는 흰 상자
       const v = fieldView(cam, vp)

@@ -54,7 +54,8 @@ const CSS = `
 #fd-strip>*{pointer-events:auto}
 .fd-cells{display:flex;gap:6px}
 .fd-slot{position:relative}
-.fd-cell{position:relative;width:84px;min-height:var(--fd-bar,64px);box-sizing:border-box;font:inherit;color:#f3ecd8;background:#0b1a2ecc;border:2px solid #2f8cff88;border-radius:10px;padding:4px 4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1px;transition:transform .08s,border-color .08s}
+.fd-cell img.fd-waver{position:absolute;left:2px;bottom:2px;width:19px;height:19px;filter:drop-shadow(0 1px 2px #13100d)}
+.fd-cell{position:relative;width:84px;min-height:var(--fd-bar,64px);box-sizing:border-box;font:inherit;color:#f3ecd8;background:#0b1a2ecc;border:2px solid color-mix(in srgb,var(--fd-side-0) 55%,transparent);border-radius:10px;padding:4px 4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1px;transition:transform .08s,border-color .08s}
 .fd-cell:active{transform:scale(1.12)}
 .fd-cell img{width:30px;height:30px;object-fit:contain;display:block}
 .fd-cell b{font-size:13px;line-height:1}
@@ -69,7 +70,7 @@ const CSS = `
 #fd-lines{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--fd-bar,64px) + 12px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:4}
 #fd-lines[hidden]{display:none}
 .touch #fd-lines{bottom:calc(14px + env(safe-area-inset-bottom))}
-.fd-line{position:relative;width:92px;min-height:76px;box-sizing:border-box;font:inherit;color:#f3ecd8;background:#0b1a2ecc;border:2px solid #2f8cff88;border-radius:10px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .08s}
+.fd-line{position:relative;width:92px;min-height:76px;box-sizing:border-box;font:inherit;color:#f3ecd8;background:#0b1a2ecc;border:2px solid color-mix(in srgb,var(--fd-side-0) 55%,transparent);border-radius:10px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .08s}
 .fd-line:active{transform:scale(1.08)}
 .fd-line svg{width:76px;height:46px;display:block}
 .fd-line b{font-size:13px;line-height:1.1}
@@ -85,7 +86,7 @@ const CSS = `
 .touch #fd-big{left:50%;right:auto;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,54px);gap:3px;padding:3px}
 .touch .fd-opt{min-width:54px;min-height:46px;padding:2px 3px;font-size:11px;gap:0}
 .touch .fd-opt img{width:22px;height:22px}
-.fd-opt{font:inherit;color:#f3ecd8;background:#0b1a2ecc;border:2px solid #2f8cff88;border-radius:8px;min-width:60px;min-height:56px;padding:3px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;font-size:13px;transition:transform .08s}
+.fd-opt{font:inherit;color:#f3ecd8;background:#0b1a2ecc;border:2px solid color-mix(in srgb,var(--fd-side-0) 55%,transparent);border-radius:8px;min-width:60px;min-height:56px;padding:3px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;font-size:13px;transition:transform .08s}
 .fd-opt:active{transform:scale(1.12)}
 .fd-opt img{width:30px;height:30px;object-fit:contain}
 .fd-opt.on{border-color:${GOLD};background:#2a2410d9}
@@ -99,9 +100,9 @@ const CSS = `
 .fd-passive i{font-size:11px}
 .fd-passive.fd-pv-on{border-style:solid;border-color:${GOLD};background:#2a2410d9;box-shadow:0 0 10px ${GOLD}aa}
 .fd-passive.fd-pv-used{opacity:.4}
-#fd-strip.fd-mvp .fd-cell.on{border-color:#fff;background:#1f4c8c;box-shadow:0 0 0 2px #9fd0ff,0 0 14px 3px #6fb4ffcc}
+#fd-strip.fd-mvp .fd-cell.on{border-color:#fff;background:color-mix(in srgb,var(--fd-side-0) 47%,#121614);box-shadow:0 0 0 2px color-mix(in srgb,var(--fd-side-0) 50%,white),0 0 14px 3px color-mix(in srgb,var(--fd-side-0) 75%,transparent)}
 #fd-strip.fd-mvp .fd-cell.on img{transform:scale(1.15)}
-#fd-selname{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(var(--fd-bar,64px) + 12px + var(--fd-bigh,0px) + env(safe-area-inset-bottom));font-size:26px;font-weight:800;line-height:1.1;color:#fff;text-shadow:0 1px 3px #000,0 0 10px #2f8cff;background:#0b1a2ecc;border:2px solid #9fd0ff;border-radius:10px;padding:4px 12px;pointer-events:none;z-index:3;white-space:nowrap}
+#fd-selname{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(var(--fd-bar,64px) + 12px + var(--fd-bigh,0px) + env(safe-area-inset-bottom));font-size:26px;font-weight:800;line-height:1.1;color:#fff;text-shadow:0 1px 3px #000,0 0 10px var(--fd-side-0);background:#0b1a2ecc;border:2px solid color-mix(in srgb,var(--fd-side-0) 50%,white);border-radius:10px;padding:4px 12px;pointer-events:none;z-index:3;white-space:nowrap}
 #fd-selname[hidden]{display:none}
 #fd-selname i{font-style:normal;display:inline-block;min-width:22px;text-align:center;margin-right:8px;padding:0 5px;border:1px solid #f3ecd8;border-bottom-width:3px;border-radius:5px;background:#0b1a2e;font-size:22px}
 .touch #fd-selname{display:none}
@@ -109,6 +110,7 @@ const CSS = `
 .fd-opt i{position:absolute;left:3px;top:2px;font-size:14px;font-weight:700;line-height:1.2;min-width:16px;padding:0 4px;box-sizing:border-box;text-align:center;color:#fff;background:#0b1a2e;border:1px solid #f3ecd8;border-bottom-width:3px;border-radius:4px;font-style:normal}
 @media (pointer:coarse){.fd-opt i{display:none}}
 .fd-go{margin-left:auto;font:inherit;font-size:20px;font-weight:700;color:#1a1305;background:${GOLD};border:0;border-radius:12px;min-height:var(--fd-bar,64px);min-width:132px;padding:0 20px;box-shadow:0 2px 10px #0008;transition:transform .08s}
+.fd-practice{position:absolute;right:calc(8px + env(safe-area-inset-right));bottom:calc(100% + 4px);color:#fff1cc;background:#18251ceb;padding:5px 10px;border:1px solid #ac9868;border-radius:6px;text-decoration:none;font-size:13px}
 .fd-go:active{transform:scale(1.08)}
 .fd-go[hidden]{display:none}
 #fd-say{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--fd-bar,64px) + 22px + env(safe-area-inset-bottom));max-width:90vw;text-align:center;font-size:22px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;white-space:nowrap}
@@ -128,7 +130,7 @@ const LINE_DOTS: readonly (readonly (readonly [number, number, number])[])[] = [
   [[30, 6, 0], [22, 14, 0], [38, 14, 0], [14, 22, 0], [46, 22, 0], [24, 32, 1], [36, 32, 1], [6, 36, 2], [54, 36, 2]],
   [[6, 22, 0], [16, 14, 0], [44, 14, 0], [54, 22, 0], [26, 28, 1], [34, 28, 1], [4, 6, 2], [56, 6, 2]],
 ]
-const LINE_COLORS = ['#7fb8ff', '#9fd39a', '#ffd27a'] as const
+const LINE_COLORS = ['var(--fd-side-0)', '#9fd39a', '#ffd27a'] as const
 export function lineSvg(i: number, front = ''): string {
   const dots = LINE_DOTS[i] ?? LINE_DOTS[0]!
   return `<svg viewBox="0 0 60 42" aria-hidden="true">${dots.map(d => `<circle cx="${d[0]}" cy="${d[1]}" r="${d[2] === 0 ? 3.2 : 2.8}" fill="${front !== '' && d[2] === 0 ? front : LINE_COLORS[d[2]]}"/>`).join('')}</svg>`
@@ -151,9 +153,24 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
   /** 시험판: 고른 무리 이름표 (키 · 이름 · 사람 수) — 큰 수 상자 바로 위 */
   const selName = document.createElement('div'); selName.id = 'fd-selname'; selName.hidden = true
   lines.addEventListener('click', e => { const el = (e.target as HTMLElement).closest('[data-line]') as HTMLElement | null; if (el !== null) h.onLine(Number(el.dataset['line'])) })
-  root.append(hint, say, tip, big, selName, lines, foe, strip)
+  const orders = document.createElement('div')
+  orders.id = 'fd-orders'
+  orders.append(selName, big)
+  root.append(hint, say, tip, orders, lines, foe, strip)
   const cells = strip.querySelector('.fd-cells') as HTMLDivElement
   const go = strip.querySelector('.fd-go') as HTMLButtonElement
+  const practice = document.createElement('a')
+  if (document.documentElement.dataset['lab'] !== '1') {
+    practice.className = 'fd-practice'
+    practice.textContent = t('lab.practice')
+    const url = new URL('./lab.html', location.href)
+    url.searchParams.set('practice', '')
+    const locale = new URLSearchParams(location.search).get('lang')
+    if (locale) url.searchParams.set('lang', locale)
+    practice.href = url.href
+    practice.hidden = true
+    strip.append(practice)
+  }
   go.addEventListener('click', () => h.onGo())
   const wire = (box: HTMLElement): void => box.addEventListener('click', e => {
     const el = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null
@@ -194,22 +211,32 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
       // 시험판: 무리 칸마다 산 사람 수 (장수 칸 빼고)
       const menOf = (g: InputGroup): number => m.squads.reduce((a, q) => a + (q.side === 0 && inGroup(m, q, g) ? q.men : 0), 0)
       const men = mvp ? MVP_GROUPS.map(g => g === 3 ? '' : String(menOf(g))) : []
-      const key = [c.line, c.foeLine, ui.phase, ui.sel.join(''), alive.join(''), c.front, c.volley ? 1 : 0, c.flank ? 1 : 0, c.aiming, c.sentGroup ? 1 : 0, c.touch ? 1 : 0, m.end === null ? 0 : 1, c.cmdG ?? 'x', men.join(','), (c.heroBtns ?? []).map(b => b.sec + (b.passive ?? '')).join(',')].join('|')
+      const wavering = mvp ? MVP_GROUPS.map(g => g !== 3 && m.squads.some(q =>
+        q.side === 0 && q.men > 0 && inGroup(m, q, g) && (q.flee || q.morale * 1000 < q.morale0 * P.field.waverPermille))) : []
+      const fronts = m.squads.filter(q => q.side === 0 && q.grp === 'front')
+      const militia = fronts.length > 0 && fronts.every(q => q.kind === 'militia')
+      const key = [militia, c.line, c.foeLine, ui.phase, ui.sel.join(''), alive.join(''), c.front, c.volley ? 1 : 0, c.flank ? 1 : 0, c.aiming, c.sentGroup ? 1 : 0, c.touch ? 1 : 0, m.end === null ? 0 : 1, c.cmdG ?? 'x', men.join(','), wavering.join(','), (c.heroBtns ?? []).map(b => b.sec + (b.passive ?? '')).join(',')].join('|')
       if (key === sig) return
       sig = key
+      root.classList.toggle('field-mvp', mvp)
+      if (mvp && c.touch && orders.parentElement !== strip) strip.insertBefore(orders, go)
+      else if ((!mvp || !c.touch) && orders.parentElement !== root) root.insertBefore(orders, strip)
       strip.hidden = ui.phase === 'end' || m.end !== null
       go.hidden = ui.phase !== 'ready'
+      practice.hidden = go.hidden
       const shown = pickables(m, ui)
       const mine = mvp ? MVP_CMDS[c.cmdG!] : undefined
       const bigOn = mvp ? ui.phase !== 'end' && m.end === null && mine !== undefined && mine.length > 0 : ui.phase === 'play' && m.end === null
       let html = ''
       // 시험판: 앞줄 · 활 · 위 날개 · 아래 날개 · 장수 (키 1~5 · 화면 차례 그대로)
       ;(mvp ? MVP_GROUPS : [0, 1, 2, 3] as const).forEach((g, k) => {
+        if (mvp && (g === 2 || g === 4) && men[k] === '0' &&
+          !m.reinf.some(r => r.side === 0 && !r.done && r.kind === 'horse')) return
         const live = shown.includes(g)
         const on = ui.sel.includes(g)
-        const name = mvp && (g === 2 || g === 4) ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g === 4 ? 2 : g}` as Key)
+        const name = g === 0 && militia ? t('lab.kind.militia') : mvp && (g === 2 || g === 4) ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g === 4 ? 2 : g}` as Key)
         const kb = mvp ? String(k + 1) : firstKeyLabel(CELL_ACTION[g]!)
-        html += `<div class="fd-slot"><button class="fd-cell${on ? ' on' : ''}${live ? '' : ' no'}" type="button" data-act="cell" data-g="${g}" aria-pressed="${on}" aria-label="${name}"><i class="fd-kb">${kb}</i>${img(CELL_ICON[g === 4 ? 2 : g]!)}<b>${name}</b>${mvp && g !== 3 ? `<u class="fd-men">${men[k]}</u>` : ''}<em class="fd-ck">✓</em></button></div>`
+        html += `<div class="fd-slot"><button class="fd-cell${on ? ' on' : ''}${live ? '' : ' no'}" type="button" data-act="cell" data-g="${g}" aria-pressed="${on}" aria-label="${name}"><i class="fd-kb">${kb}</i><span class="fd-unit-art">${img(g === 0 && militia ? 'icon/unit-militia.png' : CELL_ICON[g === 4 ? 2 : g]!)}</span><b>${name}</b>${mvp && g !== 3 ? `<u class="fd-men">${men[k]}</u>` : ''}${wavering[k] ? `<img class="fd-waver" src="${base}icon/status-morale-down.png" alt="${t('field.morale.wavering')}">` : ''}<em class="fd-ck">✓</em></button></div>`
       })
       cells.innerHTML = html
       big.hidden = !bigOn
@@ -217,7 +244,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
       const opt = (name: string, i: number, key: number): string => `<button class="fd-opt${(i < 2 && c.front === i) || (i === 2 && c.volley) || (i === 3 && c.flank) || c.aiming === i ? ' on' : ''}" type="button" data-act="big" data-i="${i}" data-n="${name}" title="${t(`field.big.${name}` as Key)}"><i>${cap(key)}</i>${img(`flag/flag-${name}.png`)}<span>${t(`war.cmdName.${name}` as Key)}</span></button>`
       // 시험판: 머리에 고른 무리 그림 하나 · 그 무리의 큰 수만 Z X 차례로
       // 장수 칸: 기술 셋을 Z X C 로 (쿨타임은 단추 위 어두운 몫과 남은 초)
-      const hb = (b: HeroBtn, k: number): string => b.passive !== undefined ? `<span class="fd-opt fd-passive fd-pv-${b.passive}" title="${t('field.mvp.stand.tip')}"><i>${t('field.mvp.stand.auto')}</i>${b.icon === '' ? '' : img(b.icon)}<span>${b.label}</span>${b.passive === 'on' ? `<s class="fd-cds">${b.sec}</s>` : ''}</span>` : `<button class="fd-opt" type="button" data-act="hero" data-i="${k}"><i>${cap(k)}</i>${b.icon === '' ? '' : img(b.icon)}<span>${b.label}</span>${b.frac > 0 ? `<b class="fd-cd" style="height:${Math.round(b.frac * 100)}%"></b><s class="fd-cds">${b.sec}</s>` : ''}</button>`
+      const hb = (b: HeroBtn, k: number): string => b.passive !== undefined ? `<span class="fd-opt fd-passive fd-pv-${b.passive}" title="${t('field.mvp.stand.tip')}"><i>${t('field.mvp.stand.auto')}</i>${b.icon === '' ? '' : img(b.icon)}<span>${b.label}</span>${b.passive === 'on' ? `<s class="fd-cds">${b.sec}</s>` : ''}</span>` : `<button class="fd-opt${b.frac > 0 ? ' cooling' : ''}" type="button" data-act="hero" data-i="${k}"><i>${cap(k)}</i>${b.icon === '' ? '' : img(b.icon)}<span>${b.label}</span>${b.frac > 0 ? `<b class="fd-cd" style="height:${Math.round(b.frac * 100)}%"></b><s class="fd-cds">${b.sec}</s>` : ''}</button>`
       if (mvp && c.cmdG === 3 && c.heroBtns !== undefined && ui.phase !== 'end' && m.end === null) { big.hidden = false; big.innerHTML = `<span class="fd-bighead">${img(CELL_ICON[3]!)}</span>` + c.heroBtns.map(hb).join('') }
       else if (mvp) big.innerHTML = !bigOn || mine === undefined ? '' : `<span class="fd-bighead">${img(CELL_ICON[c.cmdG!]!)}</span>` + mine.map((i, k) => opt(BIG_ARTS[i]!, i, k)).join('')
       else big.innerHTML = !bigOn ? '' : BIG_ARTS.map((name, i) => `<button class="fd-opt${(i < 2 && c.front === i) || (i === 2 && c.volley) || (i === 3 && c.flank) || c.aiming === i ? ' on' : ''}" type="button" data-act="big" data-i="${i}" data-n="${name}" title="${t(`field.big.${name}` as Key)}"><i>${firstKeyLabel(CMD_ACTION[i]!)}</i><img class="fd-who" src="${base}${CELL_ICON[BIG_WHO[i]!]!}" alt="">${img(`flag/flag-${name}.png`)}<span>${t(`war.cmdName.${name}` as Key)}</span></button>`).join('')
@@ -228,7 +255,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
       lines.hidden = ui.phase !== 'ready' || mvp; foe.hidden = ui.phase !== 'ready' || mvp
       if (ui.phase === 'ready' && !mvp) {
         lines.innerHTML = [0, 1, 2].map(i => `<button class="fd-line${c.line === i ? ' on' : ''}" type="button" data-line="${i}" title="${t(`field.line.desc.${i}` as Key)}">${lineSvg(i)}<b>${t(`field.line.${i}` as Key)}</b></button>`).join('')
-        foe.innerHTML = `${lineSvg(c.foeLine, '#ff8a7a')}${img('icon/unit-spear.png')}${img('icon/unit-archer.png')}${img('icon/unit-buyeo-cavalry.png')}`
+        foe.innerHTML = `${lineSvg(c.foeLine, 'var(--fd-side-1)')}${img('icon/unit-spear.png')}${img('icon/unit-archer.png')}${img('icon/unit-buyeo-cavalry.png')}`
       }
       if (mvp) {
         // 고른 무리 이름표: 하나만 골랐을 때 · 큰 수 상자가 떠 있으면 그 위로 올린다
@@ -236,7 +263,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
         const g = c.cmdG!, k = MVP_GROUPS.indexOf(g as InputGroup)
         selName.hidden = k < 0 || ui.phase === 'end' || m.end !== null
         if (!selName.hidden) {
-          const name = g === 2 || g === 4 ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g}` as Key)
+          const name = g === 0 && militia ? t('lab.kind.militia') : g === 2 || g === 4 ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g}` as Key)
           selName.innerHTML = `<i>${k + 1}</i>${name}${g === 3 ? '' : ` · ${men[k]}`}`
           root.style.setProperty('--fd-bigh', big.hidden ? '0px' : `${big.offsetHeight + 6}px`)
         }

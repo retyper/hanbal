@@ -492,3 +492,11 @@ test('편이 무너지면(sideBreak) 무너지는 함성이 크게 한 번 · �
   assert.equal(at([ee(0, 'stand', { side: 0 })]).filter(p => p.slot === 'war_cry').length, 1)
   assert.equal(at([ee(0, 'stand', { side: 1 })]).filter(p => p.slot === 'war_cry').length, 0)
 })
+
+test('성문과 목책은 실제 체력 감소 때 타격, 0이 되는 순간에만 붕괴음을 낸다', () => {
+  for (const kind of ['gate', 'stake'] as const) {
+    const withHp = (tick: number, hp: number) => frame(tick, [], { pieces: [{ id: 3, kind, hp, u: cell(41), v: cell(10) }] })
+    const outs = run(newSoundState(), [100, 84, 84, 0, 0].map((hp, i) => ({ f: withHp(i, hp), cam: camAt(41, 10), now: i * 1000 })))
+    assert.deepEqual(outs.map(o => o.plays.map(p => p.slot)), [[], ['wall_hit'], [], ['gate'], []])
+  }
+})

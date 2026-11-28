@@ -6,6 +6,7 @@
  * 붙이자 · 시작이랑 종료시 뜨는 것도 말끔히 정리 · 실제 전투에서 필요한 것만 · 확인 버튼 계속 누르게 만드는 것도 귀찮게 하는 것".
  * 그래서 끝은 「승리 · 패배 · 비김」만 크게 떴다 저절로 닫힌다. 소리는 누른 순간의 반응으로만 — 박자는 눈(고리)으로 잰다.
  */
+import { landscapeBlocked, onGameRotation } from '../ui/landscape.ts'
 import { createDuel, judgeWindows, lateWindow, stepDuel, tierOf, type Cue, type Duel, type DuelEvent, type Outcome, type Tap } from './sim.ts'
 import { P } from '../tune/params.ts'
 import { t as tr, type Key } from '../i18n/index.ts'
@@ -14,7 +15,7 @@ import { AWAKEN_ART, AWAKEN_LOOP, loopFile } from '../realm/data/awaken-art.ts'
 import { SPRITE_PX } from '../realm/data/spritePx.ts'
 import { DUEL_ATLASES, LEGACY_ATLAS, fighterMotion, pxAtlas, type FighterAnim, type FighterAtlas } from './fighter-motion.ts'
 import { HAEBI_KO as KO, HAEBI_END as KO_END } from '../tune/params.ts'
-import { fallCells, fallTime, koSkippable, koTargetZoom, koZoom } from '../raid/ko.ts'
+import { fallCells, fallTime, koSkippable, koZoom } from '../raid/ko.ts'
 import { STRIP_CELLS, usesCompanion } from '../raid/hero-idle.ts'
 import { companionPlace } from '../raid/strip-geom.ts'
 import { haptics } from '../ui/haptics.ts'
@@ -858,12 +859,6 @@ function folded(im: HTMLImageElement, cells: number): Fold | null {
   FOLDS.set(im, { src: im.src, fold })
   return fold
 }
-/** 띠가 실제로 그려지는 키 — 도트 띠는 정수 배율(칸 키 × 배율) · 옛 띠는 h 그대로 (sprite 와 같은 셈) */
-function drawnHeight(im: HTMLImageElement, h: number): number {
-  if (!im.complete || im.naturalWidth === 0 || !sprMeta(im).px) return h
-  const ch = im.naturalHeight
-  return ch * Math.max(1, Math.round(Math.min(W, H) * P.duel.pxFill / ch))
-}
 function sprite(im: HTMLImageElement, frame: number, x: number, base: number, h: number, flip: boolean, tint: string | null): void {
   if (!im.complete || im.naturalWidth === 0) return
   const meta = sprMeta(im), isPx = meta.px
@@ -1303,13 +1298,8 @@ function drawDuel(now: number, fadeIn: number): void {
   const kz = koSide ? koZoom((now - endAt) / 1000 - KO_END.defeat.freeze, calmMotion) : 0
   if (kz > 0) {
     ctx.fillStyle = `rgba(6,4,3,${KO.duelDim * kz})`; ctx.fillRect(0, 0, W, H)
-    // 쓰러진 쪽 누운 몸이 화면 폭의 duelFill 몫이 되게 (그리는 키 = 도트 배율을 반영한 실제 키)
-    const fallen = duel.over === 'ko' ? sprFoe : sprMe, fx = W / 2 + koSide * gap / 2, fy = fbase - fh * 0.25
-    const z = 1 + (koTargetZoom(1, drawnHeight(fallen, fh), W, KO.duelFill, KO.duelMaxZoom) - 1) * kz
-    ctx.save(); ctx.translate(fx + (W / 2 - fx) * kz, fy + (H * 0.55 - fy) * kz); ctx.scale(z, z); ctx.translate(-fx, -fy)
-    fieldFighters(now, fbase, fh, gap, W / 2)
-    ctx.restore()
-  } else fieldFighters(now, fbase, fh, gap, W / 2)
+  }
+  fieldFighters(now, fbase, fh, gap, W / 2)
   pm('fighters')
   // 앞줄 — 등을 보이는 군사들이 장수 앞 맨 아래에서 함성 (치명엔 들썩임 두 배)
   if (crowdReady(crowdFront)) {
@@ -1567,7 +1557,7 @@ function damageTexts(): Array<readonly [string, number, string]> {
 }
 function frame(now: number): void {
   raf = 0
-  if (document.hidden) return
+  if (document.hidden || landscapeBlocked()) return
   frameNo++
   const dt = last === 0 ? 0 : Math.min(100, now - last)
   last = now
@@ -1629,7 +1619,7 @@ function frame(now: number): void {
 }
 let entranceHiddenAt: number | null = null
 function wake(): void {
-  if (document.hidden) {
+  if (document.hidden || landscapeBlocked()) {
     if (mode === 'intro' && entranceHiddenAt === null) entranceHiddenAt = performance.now()
     return
   }
@@ -1644,6 +1634,7 @@ function wake(): void {
   if (raf === 0 && !closed) { last = 0; raf = requestAnimationFrame(frame) }
 }
 onDoc('visibilitychange', wake)
+cleanups.push(onGameRotation(wake))
 let closed = false
 function close(): void {
   if (closed) return

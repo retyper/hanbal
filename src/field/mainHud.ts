@@ -9,6 +9,10 @@
 import { t, type Key } from '../i18n/index.ts'
 import { P } from '../tune/params.ts'
 import type { VModel } from './viewRead.ts'
+import { flagIcon } from '../realm/data/art.ts'
+import { fieldNations } from './viewLivery.ts'
+import { winFxHtml, WINFX_CSS, warmWinLogos } from '../ui/realm/winfx.ts'
+import { fieldGrade } from '../realm/field-grade.ts'
 import { lineSvg } from './mainFlags.ts'
 
 export interface HudHandlers { onZoom(): void; onPause(): void; onAgain(): void; onHelp(): void; /** 결과 한 장에서 우리 진(0~2)을 눌렀다: 그 진으로 곧바로 다음 판 */ onNext(line: number): void; /** 시험판(?mvp)의 빠르기 단추: 0 멈춤 · 1 보통 · 2 두 배 */ onSpeed?(n: 0 | 1 | 2): void }
@@ -89,19 +93,19 @@ const CSS = `
 #fd-hud button.arm{border-color:#ffd27a;color:#1a1305;background:#ffd27a}
 #fd-edge{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:6px;pointer-events:none;font-size:13px;font-weight:700;text-shadow:0 1px 3px #000;z-index:5}
 #fd-edge[hidden]{display:none}
-#fd-edge .fd-mor{width:18px;height:24px;object-fit:contain}
+#fd-edge .fd-mor{width:24px;height:24px;object-fit:contain}
 #fd-hud .fd-spd{display:flex;gap:2px}
 #fd-hud .fd-spd button{min-width:40px;padding:12px 8px;font-size:13px;letter-spacing:-2px}
 #fd-edge>b{min-width:34px;font-size:13px;color:#f3ecd8}
 #fd-edge>b.fd-p0{text-align:right}
-#fd-edge .fd-vs{width:10px}
+#fd-edge .fd-vs{font-size:12px;color:#ffe8b4;white-space:nowrap;text-shadow:0 1px 3px #000}
 #fd-edge .fd-side{position:relative;width:min(19vw,180px);height:16px;background:#1a1f2b;border:1px solid #fff4;border-radius:8px;overflow:hidden}
 #fd-edge .fd-side i{position:absolute;top:0;bottom:0;display:block}
 #fd-edge .fd-s0 i{left:0}
 #fd-edge .fd-s1 i{right:0}
 #fd-edge .fd-side i.gh{background:#fff;opacity:.75;transition:width .35s ease-in}
-#fd-edge .fd-s0 i.fill{background:#2f8cff}
-#fd-edge .fd-s1 i.fill{background:#c43e30}
+#fd-edge .fd-s0 i.fill{background:var(--fd-side-0);box-shadow:inset 0 -2px var(--fd-trim-0)}
+#fd-edge .fd-s1 i.fill{background:var(--fd-side-1);box-shadow:inset 0 -2px var(--fd-trim-1)}
 #fd-edge .fd-bl{position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:0 6px;background:#000c;border-radius:8px;font-size:13px;font-weight:800;line-height:1;color:#fff;z-index:1}
 #fd-edge .fd-s0 .fd-bl{color:#ff8a7a}
 #fd-edge .fd-bl[hidden]{display:none}
@@ -118,18 +122,18 @@ const CSS = `
 #fd-edge .fd-side.gold{box-shadow:0 0 0 2px #ffd27a}
 #fd-edge .fd-side.up{box-shadow:0 0 0 2px #a8dcff}
 #fd-edge .chip{position:absolute;top:8px;width:9px;height:9px;pointer-events:none;animation:fd-fall .3s ease-in forwards}
-#fd-edge .chip.a{background:#2f8cff}
-#fd-edge .chip.b{background:#c43e30}
+#fd-edge .chip.a{background:var(--fd-side-0)}
+#fd-edge .chip.b{background:var(--fd-side-1)}
 #fd-edge .chip.big{width:14px;height:14px}
 #fd-edge .chip.pic{width:auto;height:auto;background:none}
 #fd-edge .chip.pic img{width:18px;height:18px;object-fit:contain;display:block}
 @keyframes fd-fall{to{transform:translateY(26px) rotate(40deg);opacity:0}}
 #fd-edge .chunk{position:absolute;height:16px;pointer-events:none;border-radius:2px;transform-origin:50% 0;animation:fd-chunk .8s cubic-bezier(.5,0,1,1) forwards}
-#fd-edge .chunk.a{background:#2f8cff}
-#fd-edge .chunk.b{background:#c43e30}
+#fd-edge .chunk.a{background:var(--fd-side-0)}
+#fd-edge .chunk.b{background:var(--fd-side-1)}
 @keyframes fd-chunk{to{transform:translateY(52px) rotate(var(--r,16deg));opacity:0}}
-.fd-fly{position:absolute;left:0;top:0;z-index:6;pointer-events:none;font-size:20px;font-weight:800;color:#a8dcff;text-shadow:0 0 3px #000,0 1px 3px #000;transition:transform .45s cubic-bezier(.5,0,.8,1),opacity .45s}
-.fd-fly.b{color:#ffb3a8}
+.fd-fly{position:absolute;left:0;top:0;z-index:6;pointer-events:none;font-size:20px;font-weight:800;color:color-mix(in srgb,var(--fd-side-0) 60%,white);text-shadow:0 0 3px #000,0 1px 3px #000;transition:transform .45s cubic-bezier(.5,0,.8,1),opacity .45s}
+.fd-fly.b{color:color-mix(in srgb,var(--fd-side-1) 60%,white)}
 #fd-end{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none}
 #fd-end[hidden]{display:none}
 #fd-end>div{background:#000d;border:1px solid #fff3;border-radius:10px;padding:10px 22px;text-align:center;pointer-events:auto;max-width:calc(100vw - 24px);box-sizing:border-box}
@@ -142,7 +146,7 @@ const CSS = `
 #fd-end .fd-nx{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 8px}
 #fd-end .fd-nxfoe{display:flex;flex-direction:column;align-items:center;font-size:12px;color:#ff8a7a;line-height:1.1}
 #fd-end .fd-nxfoe svg{width:48px;height:34px;display:block}
-#fd-end .fd-nxl{min-width:84px;min-height:52px;padding:2px 6px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid #2f8cff88;color:#f3ecd8;background:#0b1a2ecc}
+#fd-end .fd-nxl{min-width:84px;min-height:52px;padding:2px 6px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid color-mix(in srgb,var(--fd-side-0) 55%,transparent);color:#f3ecd8;background:#0b1a2ecc}
 #fd-end .fd-nxl svg{width:44px;height:30px;display:block}
 `
 
@@ -150,9 +154,9 @@ const CSS = `
 const SWORD = '<svg viewBox="0 0 16 16"><path d="M8 1 L9.2 3 V10 H6.8 V3 Z" fill="#f3ecd8" stroke="#1a1208" stroke-width=".8"/><rect x="4.5" y="10" width="7" height="1.6" fill="#c9a24a" stroke="#1a1208" stroke-width=".6"/><rect x="7.2" y="11.6" width="1.6" height="3.2" fill="#6b4a2a" stroke="#1a1208" stroke-width=".5"/></svg>'
 
 /** mvp: 시험판(?mvp) — 멈춤 곁에 빠르기 단추 셋(⏸ ▶ ▶▶) · 위 막대 둘 바깥에 사기 그림(북 깃) */
-export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = false): Hud {
+export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = false, campaign = false): Hud {
   const style = document.createElement('style')
-  style.textContent = CSS
+  style.textContent = CSS + WINFX_CSS
   document.head.append(style)
   const hud = document.createElement('div')
   hud.id = 'fd-hud'
@@ -160,12 +164,26 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   const edge = document.createElement('div')
   edge.id = 'fd-edge'
   // 막대 둘: 우리는 왼쪽 끝에서 · 적은 오른쪽 끝에서 줄어든다 (잔상 gh 가 채움 fill 뒤에 있다) · 바깥 끝에 편 사기 %
-  const mor = mvp ? `<img class="fd-mor" src="${base}flag/flag-drum.png" alt="${t('field.mvp.morale')}" title="${t('field.mvp.morale')}">` : ''
-  edge.innerHTML = `${mor}<b class="fd-p0"></b><span class="fd-side fd-s0"><i class="gh"></i><i class="fill"></i><b class="fd-bl" hidden>${SWORD}<span></span></b></span><span class="fd-vs"></span><span class="fd-side fd-s1"><i class="gh"></i><i class="fill"></i><b class="fd-bl" hidden>${SWORD}<span></span></b></span><b class="fd-p1"></b>${mor}`
+  const standard = (side: 0 | 1): string => {
+    if (!mvp) return ''
+    const icon = flagIcon(fieldNations[side])
+    const label = t(side === 0 ? 'lab.ours' : 'lab.foe')
+    return `<img class="fd-mor" src="${base}${icon ? `icon/${icon}.png` : 'flag/flag-drum.png'}" alt="${label}" title="${label}">`
+  }
+  edge.innerHTML = `${standard(0)}<b class="fd-p0"></b><span class="fd-side fd-s0"><i class="gh"></i><i class="fill"></i><b class="fd-bl" hidden>${SWORD}<span></span></b></span><span class="fd-vs">${t('field.mvp.morale')}</span><span class="fd-side fd-s1"><i class="gh"></i><i class="fill"></i><b class="fd-bl" hidden>${SWORD}<span></span></b></span><b class="fd-p1"></b>${standard(1)}`
   const end = document.createElement('div')
   end.id = 'fd-end'; end.hidden = true
   end.innerHTML = `<div><h2 id="fd-endtext"></h2><p class="l1" id="fd-l1"></p><p class="l2" id="fd-l2"></p><div class="st" id="fd-endstats"></div><p class="cz" id="fd-why"></p><div class="fd-nx" id="fd-nx"></div><button id="fd-again2" type="button"></button></div>`
-  root.append(edge, hud, end)
+  const objective=document.createElement('div')
+  objective.id='fd-objective';objective.hidden=true
+
+  const flourish = document.createElement('div')
+  flourish.className = 'ap'
+  flourish.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:5'
+  end.style.zIndex = '6'
+  const logo = base + 'ui/win-logo.png'
+  warmWinLogos(logo)
+  root.append(edge, hud, flourish, end,objective)
   const $ = (id: string): HTMLElement => document.getElementById(id) as HTMLElement
   const q = (sel: string): HTMLElement => edge.querySelector(sel) as HTMLElement
   const zoom = $('fd-zoom'), pause = $('fd-pause'), again = $('fd-again'), again2 = $('fd-again2')
@@ -178,7 +196,9 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   const bladeLeft = [-1, -1]
   const endText = $('fd-endtext'), endL1 = $('fd-l1'), endL2 = $('fd-l2'), endWhy = $('fd-why'), endStats = $('fd-endstats')
   zoom.hidden = true // 시제품: 확대 단추는 뺀다 (51 §2) · 장수 따라가기 한 가지 배율
-  again.textContent = again2.textContent = t('field.again')
+  again.textContent = t('field.again')
+  again.hidden = campaign
+  again2.textContent = t(campaign ? 'field.campaign.return' : 'field.again')
   pause.textContent = t('field.pause')
   let armUntil = 0
   let goldUntil = 0
@@ -243,8 +263,23 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
     setZoom(level) { zoom.textContent = t(`field.zoom.${level}` as Key); zoom.classList.toggle('on', level > 0) },
     setPaused(p) { pause.textContent = t(p ? 'field.resume' : 'field.pause'); pause.classList.toggle('on', p) },
     setSpeed(n) { for (const b of hud.querySelectorAll<HTMLElement>('[data-spd]')) b.classList.toggle('on', Number(b.dataset['spd']) === n) },
-    hide(hidden) { hud.hidden = hidden; edge.hidden = hidden },
+    hide(hidden) { hud.hidden = hidden; edge.hidden = hidden; objective.style.display=hidden?'none':'' },
     sync(m, fx) {
+      const site = m.objective
+      objective.hidden = !site || m.end !== null
+      if (site && !objective.hidden) {
+        const role = site.side === 0 ? 'defend' : 'attack'
+        const progress = Math.floor(site.progress*100)
+        const action = t(`field.site.${role}.${site.status}`, { seconds:P.field.captureSec, p:progress })
+        let opening = ''
+        if (m.raid) {
+          const sleeping = m.squads.filter(q => q.side === m.raid!.defender && q.sleeping && q.men > 0)
+          opening = t(sleeping.length ? 'field.site.sleep' : 'field.site.alert', {n:sleeping.length}) + ' · '
+        }
+        const label = opening + action + ' · ' + t('field.site.clock',{s:Math.ceil(site.left)})
+        if (objective.textContent !== label) objective.textContent = label
+        objective.dataset.status = site.status
+      }
       const thr = P.realm.tacBreakMorale * 1000
       for (const side of [0, 1] as const) {
         const mor = m.morale[side], len = barOf(mor), was = prevMor[side]!
@@ -301,16 +336,22 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
       el.addEventListener('transitionend', () => { if (el.isConnected) { el.remove(); restart(bars[side], 'sh'); bars[side].classList.add('up'); upUntil[side] = performance.now() + P.field.goldFlashMs } })
     },
     showEnd(m, stats, why, next, line) {
-      if (m === null || m.end === null) { end.hidden = true; nxKey = ''; return }
-      end.hidden = false
-      endText.textContent = t(m.winner === 0 ? 'field.end.win' : m.winner === 1 ? 'field.end.lose' : 'field.end.draw')
+      if (m === null || m.end === null) { if (!end.hidden) flourish.replaceChildren(); end.hidden = true; nxKey = ''; return }
+      if (end.hidden) {
+        const grade = fieldGrade(m.winner,m.end,m.squads,m.morale)
+        const keys = {rout:'war.openwar.1',win:'war.openwar.2',routed:'war.openwar.3',lose:'war.openwar.4',draw:'field.end.draw'} as const
+        const title = t(keys[grade])
+        endText.textContent = title
+        end.hidden = false
+        if (grade !== 'draw') flourish.innerHTML = winFxHtml(title,'',0,m.winner === 1,true,grade === 'rout' || grade === 'routed',logo)
+      }
       // 1줄: 어떻게 갈렸나 · 두 편 사기 · 2줄: 아깝다(진 판: 적 무너짐까지) · 남은 몫(이긴 판: 우리 무너짐까지)
       const mor = why?.morale ?? m.morale
       const thr = P.realm.tacBreakMorale * 1000
       // 사기로 끝났는데 진 편 사기가 문턱 위였으면 칼 든 대가 다 달아나서 무너진 판이다 (엔진 breakNoBladesSec · sideBreak n 2)
       const loser = m.winner === 0 ? 1 : 0
       const kind = m.end === 'morale' && m.winner >= 0 && mor[loser] >= thr ? 'blades' : m.end
-      const how = kind === 'morale' || kind === 'men' || kind === 'blades' ? `field.res.head.${m.winner === 0 ? 'win' : 'lose'}.${kind}` : 'field.endwhy.time'
+      const how = kind === 'capture' ? 'field.endwhy.capture' : kind === 'held' ? 'field.endwhy.held' : kind === 'morale' || kind === 'men' || kind === 'blades' ? `field.res.head.${m.winner === 0 ? 'win' : 'lose'}.${kind}` : 'field.endwhy.time'
       endL1.textContent = `${t(how as Key)} · ${t('field.res.pair', { a: barPct(m.morale[0]), b: barPct(m.morale[1]) })}`
       // 이긴 편의 막대에 남은 몫 (위 막대 숫자와 같은 식) · 환산은 그 편 사기가 문턱까지 남은 몫
       const g = Math.max(0, m.morale[m.winner === 0 ? 0 : 1] - thr), gap = barPct(m.morale[m.winner === 0 ? 0 : 1])
@@ -323,7 +364,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
       if (nk !== nxKey) {
         nxKey = nk
         nx.hidden = next === undefined
-        nx.innerHTML = next === undefined ? '' : `<span class="fd-nxfoe">${lineSvg(next.foe, '#ff8a7a')}<span>${t('field.res.next')} ${t(`field.line.${next.foe}` as Key)}</span></span>` + [0, 1, 2].map(i => `<button class="fd-nxl" type="button" data-nl="${i}">${lineSvg(i)}<b>${t(`field.line.${i}` as Key)}</b></button>`).join('')
+        nx.innerHTML = next === undefined ? '' : `<span class="fd-nxfoe">${lineSvg(next.foe, 'var(--fd-side-1)')}<span>${t('field.res.next')} ${t(`field.line.${next.foe}` as Key)}</span></span>` + [0, 1, 2].map(i => `<button class="fd-nxl" type="button" data-nl="${i}">${lineSvg(i)}<b>${t(`field.line.${i}` as Key)}</b></button>`).join('')
       }
       const sp = (k: Key, n: number): string => `<span>${t(k, { n: n.toLocaleString() })}</span>`
       endStats.innerHTML = stats === undefined ? '' : sp('field.res.killed', stats.killed) + sp('field.res.lost', stats.lost)

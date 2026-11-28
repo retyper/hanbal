@@ -54,10 +54,12 @@ const CSS = `
 #fd-help.big.fd-hmvp{inset:calc(58px + env(safe-area-inset-top)) 0 auto 0;align-items:flex-start;padding:0 calc(var(--fd-miniw,0px) + 24px) 0 calc(12px + env(safe-area-inset-left))}
 #fd-help.big.fd-hmvp .card{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;padding:4px 10px;max-width:min(980px,100%);background:#10140dd9}
 #fd-help.big.fd-hmvp .fd-mv{margin:0;font-size:13px;gap:4px}
+@media(max-height:480px){#fd-help.big.fd-hmvp .fd-brief{font-size:12px;line-height:1.25}}
 #fd-help.big.fd-hmvp .fd-mv img{width:24px;height:24px}
 #fd-help.big.fd-hmvp kbd{font-size:12px;padding:0 4px;border-bottom-width:3px}
 #fd-help.big.fd-hmvp .fd-mv.beats{margin:0}
 #fd-help.big .x{display:none}
+#fd-help .fd-brief{flex-basis:100%;color:#ffe5a3;font-size:14px;line-height:1.45}
 @media (max-height:460px){
 #fd-help.big{padding:0 calc(var(--fd-miniw,0px) + 20px) 0 12px}
 #fd-help .card{padding:6px 8px}
@@ -100,7 +102,7 @@ function cardHtml(base: string, touch: boolean): string {
 }
 
 /** 시험판(?mvp)의 조작 그림: 세 줄(키 글자 + 짧은 말) + 상성 그림 한 줄 (창 ▶ 기병 ▶ 활 ▶ 창 · 엔진 KIND_BEATS 그대로) */
-function mvpCardHtml(base: string): string {
+function mvpCardHtml(base: string, touch: boolean): string {
   const row = (body: string): string => `<div class="fd-mv">${body}</div>`
   const img = (p: string): string => `<img src="${base}${p}" alt="">`
   // 1 앞줄 · 2 활 · 3 위 날개 · 4 아래 날개 · 5 장수
@@ -109,10 +111,11 @@ function mvpCardHtml(base: string): string {
   const pause = `<kbd>Space</kbd><span>${t('field.mvp.pause')}</span>`
   const arr = '<b class="arr">▶</b>'
   const beats = img('icon/unit-spear.png') + arr + img('icon/unit-buyeo-cavalry.png') + arr + img('icon/unit-archer.png') + arr + img('icon/unit-spear.png')
+  if (touch) return row(t('field.brief.touch'))
   return row(pick) + row(order) + row(pause) + `<div class="fd-mv beats">${beats}</div>`
 }
 
-export function mountHelp(root: HTMLElement, base: string, mvp = false): Help {
+export function mountHelp(root: HTMLElement, base: string, mvp = false, briefing = () => ''): Help {
   const style = document.createElement('style')
   style.textContent = CSS
   document.head.append(style)
@@ -127,10 +130,11 @@ export function mountHelp(root: HTMLElement, base: string, mvp = false): Help {
   let flyTimer = 0
   const fill = (): void => {
     const touch = root.classList.contains('touch')
-    const key = touch ? 't' : 'p'
+    const brief = briefing()
+    const key = (touch ? 't' : 'p') + brief
     if (key === built) return
     built = key
-    card.innerHTML = `${mvp ? mvpCardHtml(base) : cardHtml(base, touch)}<p class="x">${t('field.help.close', { k: keyLabel(KEYS.help[0] ?? '') })}</p>`
+    card.innerHTML = `${brief ? '<strong class="fd-brief">'+brief+'</strong>' : ''}${mvp ? mvpCardHtml(base, touch) : cardHtml(base, touch)}<p class="x">${t('field.help.close', { k: keyLabel(KEYS.help[0] ?? '') })}</p>`
   }
   const stop = (): void => { clearTimeout(flyTimer); box.classList.remove('fly') }
   box.addEventListener('pointerdown', e => { if (box.classList.contains('big')) return; e.stopPropagation(); box.hidden = true })
@@ -146,7 +150,7 @@ export function mountHelp(root: HTMLElement, base: string, mvp = false): Help {
     isOpen() { return !box.hidden && !box.classList.contains('big') },
     big(show) {
       if (show) {
-        if (!box.hidden) return
+        if (!box.hidden) { fill(); return }
         stop(); fill(); box.classList.add('big'); box.hidden = false
         return
       }

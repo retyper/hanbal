@@ -1,23 +1,13 @@
-/**
- * 처음 한 번 알림 — 배우는 판에 넣지 않은 기능은 본 게임에서 처음 만날 때 그 자리에서 한 번만 짧게 (형 11-01: "그래. 그렇게 해").
- *
- * 화면에 그 단추·칩이 처음 보이면 곁에 말풍선 하나와 숨 쉬는 테두리. 누르거나 글 길이만큼 지나면 걷힌다 (메모리: 알림은 반드시 걷힌다).
- * 본 것은 `hanbal.realm.firsts` 에 남는다 — 기록 지우기(wipe.ts)를 하면 다시 처음부터 알려 준다.
- * 자세한 것은 판마다 있는 「?」 설명(app GUIDE)으로 — 말풍선의 「자세히」가 그것을 연다.
- */
-import { t } from '../../i18n/index.ts'
-import { P } from '../../tune/params.ts'
+import { t, type Key } from '../../i18n/index.ts'
 
 export interface First {
   readonly id: string
-  /** 처음 보일 때 알릴 것 */
+  /** 기능을 실제로 여는 조작 */
   readonly sel: string
   readonly title: string
   readonly text: string
   /** 「자세히」로 열 설명 (app GUIDE 의 열쇠) */
   readonly guide?: string
-  /** 판 처음 이만큼 턴이 지난 뒤에만 (판에 손이 익었을 때) — 없으면 처음부터 */
-  readonly from?: number
 }
 
 export const FIRSTS: readonly First[] = [
@@ -32,11 +22,55 @@ export const FIRSTS: readonly First[] = [
   { id: 'envoy', sel: '[data-act="compose"]', get title() { return t('first.envoy.title') }, get text() { return t('first.envoy.text') }, guide: 'envoy' },
   { id: 'rite', sel: '[data-act="rite"]', get title() { return t('first.rite.title') }, get text() { return t('first.rite.text') } },
   { id: 'plot', sel: '[data-act="plot-open"]', get title() { return t('first.plot.title') }, get text() { return t('first.plot.text') }, guide: 'plot' },
-  // 장수 열전 — 첫 시간 동선에 이름이 없고 장수 탭의 글 없는 금빛 점 하나뿐이었다 (FIRST-HOUR-20261122 TOP 4).
-  // 첫 계절이 지나 판에 손이 익은 뒤 그 점 곁에 한 줄 · 출전 단추를 처음 볼 때 한 줄 더
-  { id: 'raid', sel: '[data-act="tab"][data-tab="heroes"] .rqd', get from() { return P.realm.raidHintFrom }, get title() { return t('first.raid.title') }, get text() { return t('first.raid.text') } },
+  { id: 'raid', sel: '[data-act="raid-bounty"],[data-act="raid-stage"]', get title() { return t('first.raid.title') }, get text() { return t('first.raid.text') } },
   { id: 'raidgo', sel: '[data-act="raid-stage"]', get title() { return t('first.raidgo.title') }, get text() { return t('first.raidgo.text') } },
 ]
+
+/** The same short entry is used at the point of action and in the guide. */
+export const ACTION_LESSONS = [
+  ['look', '[data-act="home"]'], ['march', '.tok[data-army]'],
+  ['council', '[data-act="strat-x"]'], ['persuade', '[data-act="persuade"]'],
+  ['talk', '[data-act="dp-sel"]'], ['draft', '[data-act="draft"],[data-act="nr-draft"],[data-act="tab"][data-tab="draft"]'],
+  ['settle', '[data-act="party"]'], ['scout', '[data-act="scout"]'],
+] as const
+
+export const GUIDE_TABS = ['army', 'people', 'diplo', 'heroes', 'nation', 'palace'] as const
+
+export function lessonText(id: string): {title:string; text:string} | undefined {
+  const tab = GUIDE_TABS.find(name => id === 'tab-' + name)
+  if (tab) return {title:t(`tab.${tab}`), text:t(`tab.${tab}.more`)}
+  if (id === 'field') return {title:t('learn.field'), text:t('learn.fieldTip')}
+  if (id === 'raid') return {title:t('first.raid.title'), text:t('learn.raidTip')}
+  if (ACTION_LESSONS.some(([key]) => key === id)) return {title:t(`tut.${id}.name` as Key), text:t(`learn.${id}` as Key)}
+  return FIRSTS.find(f => f.id === id)
+}
+
+const sessionSeen = new Set<string>()
+export function showFirstUse(id: string, header?: HTMLElement | null): void {
+  const entry = lessonText(id)
+  const key = 'use:' + id
+  const seen = loadFirsts()
+  if (!entry || seen.has(key) || sessionSeen.has(key)) return
+  document.querySelector('[data-first-use]')?.remove()
+  const el = document.createElement('aside')
+  el.dataset['firstUse'] = id
+  el.setAttribute('role', 'status')
+  if (header) {
+    el.className = 'council-lesson'
+    el.textContent = entry.text
+    header.append(el)
+  } else {
+    el.style.cssText = 'position:fixed;z-index:2147483600;left:50%;bottom:clamp(78px,19vh,155px);transform:translateX(-50%);width:max-content;max-width:min(430px,86vw);box-sizing:border-box;padding:10px 15px;border:1px solid #ad9165;border-radius:7px;background:#201d18f5;color:#f6efdf;font:15px/1.5 system-ui;box-shadow:0 3px 16px #0008;pointer-events:none'
+    const title = document.createElement('strong')
+    title.style.cssText = 'display:block;color:#f0cf8d'
+    title.textContent = entry.title
+    el.append(title, document.createTextNode(entry.text))
+    document.body.append(el)
+  }
+  seen.add(key)
+  if (!saveFirsts(seen)) sessionSeen.add(key)
+  window.setTimeout(() => el.remove(), 8500)
+}
 
 const KEY = 'hanbal.realm.firsts'
 
@@ -47,31 +81,6 @@ export function loadFirsts(): Set<string> {
   } catch { return new Set() }
 }
 
-export function saveFirsts(seen: ReadonlySet<string>): void {
-  try { localStorage.setItem(KEY, JSON.stringify([...seen])) } catch { /* 저장 못 하는 곳 — 이번에만 */ }
+export function saveFirsts(seen: ReadonlySet<string>): boolean {
+  try { localStorage.setItem(KEY, JSON.stringify([...seen])); return true } catch { return false }
 }
-
-/** 알릴 때가 됐나 — 판 처음 `from` 턴이 지났나 (`turn` 은 판의 턴) */
-export const firstDue = (f: First, turn: number): boolean => f.from === undefined || turn >= f.from
-
-/** 지금 알릴 것 — 아직 안 본 것 가운데 때가 됐고 화면에 보이는 첫 것 (보이는지는 화면 일이라 `shown` 으로 받는다) */
-export function nextFirst(seen: ReadonlySet<string>, shown: (sel: string) => boolean, turn = Infinity): First | null {
-  return FIRSTS.find((f) => !seen.has(f.id) && firstDue(f, turn) && shown(f.sel)) ?? null
-}
-
-export const FIRST_CSS = `
-.ap .fhint { position: fixed; z-index: 118; max-width: min(80vw, 320px); padding: 9px 13px 10px; border-radius: 12px; background: #1f1710f5; border: 1.5px solid #e8c46a; color: #f3e6c8; font-size: 13.5px; line-height: 1.5; box-shadow: 0 6px 22px #000c, 0 0 0 3px #e8c46a33; cursor: pointer; animation: fhin .28s cubic-bezier(.2,1.4,.4,1) both; }
-.ap .fhint.up { transform: translate(-50%, calc(-100% - 12px)); }
-.ap .fhint.dn { transform: translate(-50%, 12px); }
-.ap .fhint b { display: block; color: #ffd27a; font-size: 15px; margin-bottom: 2px; }
-.ap .fhint .fhmore { margin-top: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid #c9a45a; background: #3a2a16; color: #ffe2a8; font-size: 12.5px; }
-.ap .fhint::after { content: ''; position: absolute; left: var(--ax, 50%); width: 10px; height: 10px; background: inherit; border: inherit; border-width: 0 1.5px 1.5px 0; transform: translateX(-50%) rotate(45deg); }
-.ap .fhint.up::after { bottom: -7px; }
-.ap .fhint.dn::after { top: -7px; transform: translateX(-50%) rotate(225deg); }
-.ap .fhint.out { opacity: 0; transition: opacity .3s ease; }
-/* 말풍선은 누름을 막지 않는다 — 밑의 단추가 그대로 눌린다 (「자세히」만 받는다 · 저절로 걷힌다 · 위원회 11-04 UX ③) */
-.ap .fhint { pointer-events: none; } .ap .fhint .fhmore { pointer-events: auto; }
-.ap .fhon { outline: 3px solid #ffd27a; outline-offset: 3px; border-radius: 10px; animation: fhpulse 1s ease-in-out infinite alternate; }
-@keyframes fhin { from { opacity: 0; scale: .85; } to { opacity: 1; scale: 1; } }
-@keyframes fhpulse { from { outline-color: #ffd27a; } to { outline-color: #ffd27a44; } }
-`

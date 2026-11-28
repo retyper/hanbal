@@ -1,16 +1,14 @@
-/**
- * 처음 한 번 알림 — 안 본 것 가운데 보이는 첫 것 하나만 (형 11-01: 배우는 판에 없는 기능은 처음 만날 때 한 번)
- */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FIRSTS, nextFirst } from '../../src/ui/realm/firsts.ts'
+import { ACTION_LESSONS, FIRSTS, GUIDE_TABS, lessonText } from '../../src/ui/realm/firsts.ts'
 import { wipeable } from '../../src/ui/realm/wipe.ts'
 
-test('보이는 것 가운데 아직 안 본 첫 것', () => {
-  const shown = new Set([FIRSTS[1]!.sel, FIRSTS[2]!.sel])
-  assert.equal(nextFirst(new Set(), (s) => shown.has(s))?.id, FIRSTS[1]!.id)
-  assert.equal(nextFirst(new Set([FIRSTS[1]!.id]), (s) => shown.has(s))?.id, FIRSTS[2]!.id)
-  assert.equal(nextFirst(new Set([FIRSTS[1]!.id, FIRSTS[2]!.id]), (s) => shown.has(s)), null)
+test('첫 이용 안내마다 도감에 제목과 설명이 있다', () => {
+  for (const id of ['field', ...FIRSTS.map(f => f.id), ...ACTION_LESSONS.map(([id]) => id), ...GUIDE_TABS.map(tab => 'tab-' + tab)]) {
+    assert.ok(lessonText(id)?.title, id)
+    assert.ok(lessonText(id)?.text, id)
+  }
+  assert.equal(lessonText('missing'), undefined)
 })
 
 test('본 기록은 기록 지우기로 지워진다 (다시 알려 준다)', () => {

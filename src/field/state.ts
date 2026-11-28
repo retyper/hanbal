@@ -1,10 +1,11 @@
+import { bindElevations } from './bowRange.ts'
 /**
  * 판 상태의 해시와 읽기 복사 — 결정론 시험과 입력 재생 비교가 이것으로 같음을 본다.
  * 정수 필드만, 순서 고정 (fnv-1a 꼴 · 32비트).
  */
 import type { FieldMap, FieldState } from './types.ts'
 
-const END_CODE = { morale: 1, men: 2, time: 3, retreat: 4, invalid: 5 } as const
+const END_CODE = { morale: 1, men: 2, time: 3, retreat: 4, invalid: 5, capture: 6, held: 7 } as const
 
 const hs = (h: number, str: string): number => { for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 0x01000193); return h }
 
@@ -21,8 +22,16 @@ function hashMap(map: FieldMap): number {
   let h = 0x811c9dc5
   h = mix(h, map.u); h = mix(h, map.w); h = mix(h, map.highOwner)
   for (let i = 0; i < map.cells.length; i++) h = mix(h, map.cells[i]!)
+  if (map.elevations) for (const z of map.elevations) h = mix(h,z)
+  if (map.tableland !== undefined) h = mix(h, 120 + map.tableland)
+  if (map.river) { h = mix(h, map.river.lo); h = mix(h, map.river.hi); h = mix(h, map.river.defender); for (const [a,b] of map.river.fords) { h = mix(h,a); h = mix(h,b) } }
+  if(map.defense){h=mix(h,map.defense.side);h=mix(h,map.defense.u);h=mix(h,map.defense.v)}
+  if(map.fort){h=mix(h,map.fort.side);h=mix(h,map.fort.wall);h=mix(h,map.fort.moat??-1);h=mix(h,map.fort.v0);h=mix(h,map.fort.v1)}
+  if (map.fort?.earth) h = mix(h, 101)
+  if (map.fort?.hill) h = mix(h, 102)
+  for (const [a,b] of map.fort?.sidePasses ?? []) { h = mix(h,a); h = mix(h,b) }
   for (const c of map.camps) { h = mix(h, c.u); h = mix(h, c.v); h = mix(h, c.face); h = mix(h, c.spread); h = mix(h, c.axis); h = mix(h, c.hold ? 1 : 0); h = mix(h, c.asleep ?? 0) }
-  for (const p of map.pieces) { h = mix(h, p.id); h = mix(h, p.kind === 'stake' ? 1 : 2); h = mix(h, p.u0); h = mix(h, p.v0); h = mix(h, p.u1); h = mix(h, p.v1); h = mix(h, p.hp); h = mix(h, p.owner); h = mix(h, p.rem ?? 0) }
+  for (const p of map.pieces) { h = mix(h, p.id); h = mix(h, p.kind === 'stake' ? 1 : p.kind === 'gate' ? 2 : 3); h = mix(h, p.u0); h = mix(h, p.v0); h = mix(h, p.u1); h = mix(h, p.v1); h = mix(h, p.hp); h = mix(h, p.owner); h = mix(h, p.rem ?? 0) }
   return h
 }
 
@@ -30,13 +39,15 @@ export function hashField(s: FieldState): string {
   let h = hashMap(s.map)
   h = mix(h, s.tick); h = mix(h, s.seed); h = mix(h, s.end === null ? 0 : END_CODE[s.end])
   // 장부(log.dropped · accepted)는 판 상태가 아니라 해시에 안 넣는다 — 버려진 입력이 있어도 기록 재생이 같은 해시를 낸다
+  if(s.capture!==undefined)h=mix(h,s.capture)
   h = mix(h, s.winner); for (const n of s.used) h = mix(h, n); h = mix(h, s.broken[0]); h = mix(h, s.broken[1])
   // 시험판(mvp)만 섞는다 — 옛 판의 해시는 그대로
   if (s.mvp === 1) h = mix(h, s.mvp)
   if (s.tricks === 1) h = mix(h, 7)
   if (s.hillHold === 1) h = mix(h, 11)
   if (s.season !== undefined) h = mix(h, 101 + s.season)
-  for (const r of s.reinf ?? []) { h = mix(h, r.side); h = hs(h, r.kind); h = mix(h, r.men); h = mix(h, r.edge); h = mix(h, r.callSec); h = mix(h, r.tick); h = mix(h, r.done); h = mix(h, r.u); h = mix(h, r.v); h = mix(h, r.call) }
+  if (s.visualSeason !== undefined) h = mix(h, 110 + s.visualSeason)
+  for (const r of s.reinf ?? []) { h = mix(h, r.side); h = hs(h, r.kind); h = mix(h, r.men); h = mix(h, r.edge); h = mix(h, r.callSec); h = mix(h, r.tick); h = mix(h, r.done); h = mix(h, r.u); h = mix(h, r.v); h = mix(h, r.call); if (r.rescue) { h = mix(h, 1); h = mix(h, r.pressureSince ?? -1) } }
   for (const p of s.anchor) { h = mix(h, p.u); h = mix(h, p.v) }
   for (const r of s.route) { h = mix(h, r.length); for (const p of r) { h = mix(h, p.u); h = mix(h, p.v) } }
   for (const n of s.grpWhy) h = mix(h, n); for (const n of s.grpWhyTick) h = mix(h, n)
@@ -44,6 +55,8 @@ export function hashField(s: FieldState): string {
     const mb = s.stats.moraleBy[k]; h = mix(h, mb.arrows); h = mix(h, mb.melee); h = mix(h, mb.flank); h = mix(h, mb.hero); h = mix(h, mb.domino); h = mix(h, mb.push)
     h = mix(h, s.lineup[k]); h = mix(h, s.breakTick[k]); h = mix(h, s.breakWhy[k]); h = mix(h, s.stood[k]); h = mix(h, s.standTick[k]); h = mix(h, s.bladeTick[k]) }
   for (const q of s.squads) {
+    if(q.wet!==undefined)h=mix(h,q.wet)
+    if (q.slopeMomentum) { h = mix(h, q.slopeMomentum); h = mix(h, q.slopeDir ?? -1) }
     h = hs(h, q.kind); h = hs(h, q.grp); h = mix(h, q.morale0); h = mix(h, q.flank); h = mix(h, q.homeU); h = mix(h, q.homeV)
     h = mix(h, q.id); h = mix(h, q.side); h = mix(h, q.men); h = mix(h, q.menMax); h = mix(h, q.fresh)
     h = mix(h, q.u); h = mix(h, q.v); h = mix(h, q.goal ? q.goal.u : -1); h = mix(h, q.goal ? q.goal.v : -1)
@@ -65,9 +78,13 @@ export function hashField(s: FieldState): string {
 
 /** 그림용 읽기 복사 (그리는 쪽이 sim 배열을 쥐고 있다가 망가뜨리지 않게) — 판의 지도 사본(칸 · 조각)과 broken 도 떼어 낸다 (45 §2-13) */
 export function snapshot(s: FieldState): FieldState {
+  const cells = s.map.cells.slice(), elevations = s.map.elevations?.slice()
+  if (elevations) bindElevations(cells,elevations)
   return {
     ...s,
-    map: { ...s.map, cells: s.map.cells.slice(), pieces: s.map.pieces.map(p => ({ ...p })) },
+    map: { ...s.map, ...(s.map.river?{river:{...s.map.river,fords:s.map.river.fords.map(p=>[...p] as const)}}:{}),
+      ...(s.map.fort?{fort:{...s.map.fort,...(s.map.fort.sidePasses?{sidePasses:s.map.fort.sidePasses.map(p=>[...p] as const)}:{})}}:{}),
+      ...(s.map.defense?{defense:{...s.map.defense}}:{}), cells, ...(elevations ? {elevations} : {}), pieces: s.map.pieces.map(p => ({ ...p })) },
     squads: s.squads.map(q => ({ ...q, goal: q.goal ? { ...q.goal } : null, orderAt: q.orderAt ? { ...q.orderAt } : null })),
     heroes: s.heroes.map(e => ({ ...e, goal: e.goal ? { ...e.goal } : null, hitIds: [...e.hitIds] })),
     stats: { flankHits: [...s.stats.flankHits], artMorale: [...s.stats.artMorale], killed: [...s.stats.killed], lost: [...s.stats.lost], moraleBy: [{ ...s.stats.moraleBy[0] }, { ...s.stats.moraleBy[1] }] } as FieldState['stats'],

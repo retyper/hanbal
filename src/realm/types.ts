@@ -573,7 +573,7 @@ export interface Act {
 export interface RoundLog {
   /** 이 합 처음에 원군이 닿았다 — 그 쪽 · 닿은 사람 · 기병이 있었나 (tactics.fightRounds · 형: "로한의 기병대 같은 쾌감") */
   readonly relief?: {
-    readonly side: 'a' | 'd'; readonly men: number; readonly horse: boolean
+    readonly side: 'a' | 'd'; readonly men: number; readonly horse: boolean; readonly cavalryOnly?: true; readonly rescue?: true
     /** 원군과 함께 닿은 장수 — 이때부터 싸움에 선다(비기·겨루기). chief: 그 쪽에 총대장이 없어 지휘를 맡았다 (형 11-03: "2합 때 도착한 내 장수가 지휘관 되는 게 맞나 · 기술도 생기고") */
     readonly heroes?: readonly string[]; readonly chief?: string
   }
@@ -612,6 +612,7 @@ export interface RoundLog {
  * open 이면 모자란 데서 다음 고를 것을 pending 에 적는다 (전장 화면의 시험 돌림) — 나머지는 맡긴 것으로 끝까지 돈다
  */
 export interface Tactic {
+  readonly fieldOrders?: string
   readonly cmds: readonly (Cmd | RoundOrder)[]
   readonly open?: boolean
   /**
@@ -1071,7 +1072,7 @@ export type Order =
   /** 칠 채비 — 이번 달엔 떠나지 않고 모여, 다음 달 이 길로 친다 (Army.strike · AI 만 낸다 · 달 시계) */
   | { readonly kind: 'poise'; readonly army: string; readonly edge: string; readonly ambush: boolean; readonly est?: number }
   /** 전장에서 직접 내린 명령 — 그 판(key)의 라운드마다 (advance 가 tactics 로 받는다 · 판 기록에 남아 다시 돌려도 같다) */
-  | { readonly kind: 'command'; readonly key: string; readonly cmds: readonly (Cmd | RoundOrder)[]; /** 마지막 때마다 고른 것 (Tactic.dusk) — 옛 기록에는 없다 */ readonly dusk?: readonly Dusk[] }
+  | { readonly kind: 'command'; readonly fieldOrders?: string; readonly key: string; readonly cmds: readonly (Cmd | RoundOrder)[]; /** 마지막 때마다 고른 것 (Tactic.dusk) — 옛 기록에는 없다 */ readonly dusk?: readonly Dusk[] }
   | { readonly kind: 'scout'; readonly faction: string; readonly node: string; readonly hero: string | null }
   /** 나누기 (SYSTEMS §4-5) — `id` 는 새 군대의 이름 (season.newArmyId). `hero` 면 장수가 별동대를 이끈다 */
   | {
@@ -1271,6 +1272,7 @@ export type ReportLine =
       readonly pending?: Pending
       /** 플레이어가 직접 명령을 낸 판인가 */
       readonly led?: boolean
+      readonly fieldMission?: import('./field-command.ts').FieldMission
       readonly start?: BattleStart
       /** 앞선 군대가 걸어온 길의 종류 — 싸움 이름(○○나루 싸움 …)에 쓴다. 들판이면 edge 의 종류 */
       readonly via?: EdgeKind

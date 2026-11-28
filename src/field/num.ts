@@ -2,11 +2,14 @@
  * 정수 수학 (삼각함수·부동소수 누적 없음 — 40-cards.md A-2)
  * 나눗셈은 idiv(= Math.trunc), 길이는 isqrt. 같은 씨앗이 CI 와 폰에서 같은 끝자리를 내려면 이것만 쓴다.
  */
+import { P } from '../tune/params.ts'
 import { HERO_DIR, HERO_DIRS } from './types.ts'
 import type { Point } from './types.ts'
 
 /** 0 쪽으로 자르는 정수 나눗셈 (-0 을 내지 않는다). 2^31 을 넘는 값에서는 `|0`·`>>` 와 다르다 — 그쪽으로 바꾸지 말 것 */
 export const idiv = (a: number, b: number): number => Math.trunc(a / b) + 0
+
+export const volleyDistance = (bowReach: number): number => idiv(bowReach * P.field.volleyReachPermille, 1000)
 
 export const clamp = (n: number, lo: number, hi: number): number => n < lo ? lo : n > hi ? hi : n
 

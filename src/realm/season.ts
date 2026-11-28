@@ -1,3 +1,4 @@
+import { campaignMission, resolveField } from './field-command.ts'
 import { canVanguard } from './vanguard.ts'
 /**
  * 한 계절을 넘긴다 — advance(realm, orders, snipes) → { next, report } (docs/realm/SYSTEMS.md §12 · BUILD §1-2)
@@ -995,6 +996,8 @@ export function fireable(ed: REdge | undefined, node: RNode | undefined, season:
 
 const WATER: ReadonlySet<EdgeKind> = new Set(['ford', 'reeds', 'sea', 'mudflat'])
 export const isWater = (k: EdgeKind | undefined): boolean => k !== undefined && WATER.has(k)
+// Fords, reed beds and ports reached overland can be fought on foot.
+const navalApproach = (k: EdgeKind): boolean => k === 'sea' || k === 'mudflat'
 
 /** 2 — 정찰: 땅을 열고 군세를 a=0 으로 · 들키면 경계 + (SYSTEMS §2-4) · 나라마다 정찰꾼 수(scouts.scoutCap)까지, 같은 곳은 한 번 */
 function resolveScouts(r: Realm, orders: readonly Order[], lines: ReportLine[]): void {
@@ -1387,7 +1390,10 @@ function fieldBattles(r: Realm, tactics: Readonly<Record<string, Tactic>>, lines
       const sa = knowFoe(sideOf(r, atks, atkF, fa, lead.faction, { ...common, seen: true }), knewA)
       const sd = knowFoe(sideOf(r, defs, defF, fd, defs[0]!.faction, { ...common, seen: true, terrain: defTerrain }), knewD)
       markLesson(r, sa, sd)
-      const res = fightRounds(sa, sd, key, r.seed, r.season, tacticFor(tactics, key))
+      const tactic = tacticFor(tactics,key)
+      const mission = tactic && (tactic.open || tactic.fieldOrders !== undefined) ? campaignMission(r,key,sa,sd,{
+        nodeKind:'field',edgeKind:ed.kind,tags:{highland:!!sd.terrain?.height},approach:'march',ambush:'none',water:navalApproach(ed.kind),field:true},0) : undefined
+      const res = resolveField(mission,tactic) ?? fightRounds(sa, sd, key, r.seed, r.season, tactic)
       payFeast(r, sa, res.fedA, lead.faction)
       payFeast(r, sd, res.fedD, defs[0]!.faction)
       payPress(r, res.pressA, lead.faction)
@@ -1430,6 +1436,7 @@ function fieldBattles(r: Realm, tactics: Readonly<Record<string, Tactic>>, lines
         kind: 'battle', node: target, attacker: lead.id, allies: atks.slice(1).map((x) => x.id), pincer: false,
         defender: defs[0]!.faction, ambush: 'none', p, outcome, captured: fateOf.captured, killed: fateOf.killed,
         ...(fateOf.captives.length > 1 ? { captives: fateOf.captives } : {}), ...(fateOf.fallen.length > 1 ? { fallen: fateOf.fallen } : {}),
+        ...(mission && tactic?.open ? {fieldMission:mission} : {}),
         militia: 0, field: true, edge: eid, atkFaction: lead.faction, rounds: res.rounds, key, start: startOf(sa, sd, atkF, defF), via: ed.kind, endWhy: res.endWhy,
         ...(yielded !== undefined ? { yielded } : {}),
         clock: res.clock, ...(res.dusk.length > 0 ? { dusk: res.dusk } : {}),
@@ -1656,7 +1663,12 @@ function fight(
   }), ...reliefD }, lateD), knewD)
   // 해시계 — 기습·야습으로 닿았으면 밤 싸움 (한밤 → 새벽). 먹힌 기습이면 치는 쪽이 첫 때에 세다 (형 10-26: "야습이나 야간전투 같은건 어떻게함?")
   markLesson(r, sa, sd)
-  const res = fightRounds(sa, sd, key, r.seed, r.season, tacticFor(tactics, key), { night: ambush !== 'none', edge: ambush === 'success' })
+  const tactic = tacticFor(tactics,key)
+  const mission = tactic && (tactic.open || tactic.fieldOrders !== undefined) ? campaignMission(r,key,sa,sd,{
+    nodeKind:node.kind,edgeKind:legs[0]!.edge.tags.includes('shallows') ? 'ford' : edgeKind,field:false,water:navalApproach(edgeKind),
+    tags:{highland:highGround,palisade:node.tags.includes('palisade'),earthwall:node.tags.includes('earthwall'),moat:node.tags.includes('moat'),palace:!!node.walled},
+    approach:legs[0]!.ap,ambush:ambush === 'caught' ? 'fail' : ambush},militiaN) : undefined
+  const res = resolveField(mission,tactic) ?? fightRounds(sa, sd, key, r.seed, r.season, tactic, { night: ambush !== 'none', edge: ambush === 'success' })
   payFeast(r, sa, res.fedA, a.faction)
   payFeast(r, sd, res.fedD, defFaction)
   payPress(r, res.pressA, a.faction)
@@ -1743,6 +1755,7 @@ function fight(
     kind: 'battle', node: node.id, attacker: a.id, allies: atks.slice(1).map((x) => x.id),
     pincer: new Set(legs.map((x) => x.edge.id)).size >= 2, defender: defFaction, ambush, p, outcome, captured, killed,
     ...(captives.length > 1 ? { captives } : {}), ...(fallen.length > 1 ? { fallen } : {}),
+    ...(mission && tactic?.open ? {fieldMission:mission} : {}),
     militia: militiaN, field: false, atkFaction: a.faction, rounds: res.rounds, key, approach: approachOf(lead), start: startOf(sa, sd, atkF, defF),
     ...(guard !== null ? { guarded: guard.ap, gwhy: guard.why, ...(guard.ord === true ? { gord: true as const } : {}) } : {}), ...(lead.adviser !== undefined ? { adviser: lead.adviser } : {}),
     via: edgeKind, endWhy: res.endWhy, clock: res.clock, ...(res.dusk.length > 0 ? { dusk: res.dusk } : {}),
@@ -2030,7 +2043,7 @@ export function advance(
   resolveContests(r, orders, lines) // 장의 겨루기 (2장 송양의 활쏘기)
   // 전장에서 내린 명령은 명령 줄로도 온다 (판 기록에 남는다) — 따로 받은 tactics 가 먼저 (시험 돌림)
   const led: Record<string, Tactic> = { ...tactics }
-  for (const o of orders) if (o.kind === 'command' && led[o.key] === undefined) led[o.key] = { cmds: o.cmds, ...(o.dusk !== undefined ? { dusk: o.dusk } : {}) }
+  for (const o of orders) if (o.kind === 'command' && led[o.key] === undefined) led[o.key] = { cmds: o.cmds, ...(o.fieldOrders !== undefined ? {fieldOrders:o.fieldOrders} : {}), ...(o.dusk !== undefined ? { dusk: o.dusk } : {}) }
   const menBefore = menByFaction(r)
   resolveMarches(r, snipes, led, lines, fought) // 3 · 4 · 5
   rallyMerge(r, lines) // 5 끝 — 집결이 닿은 고을의 장수 없는 군대를 하나로

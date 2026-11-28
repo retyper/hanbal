@@ -93,6 +93,9 @@ export async function creditsBodyHtml(base: string): Promise<string> {
     + `<ul class="cr-list"><li>${esc(t('credits.ai.art'))}</li><li>${esc(t('credits.ai.video'))}</li><li>${esc(t('credits.ai.voice'))}</li><li>${esc(t('credits.ai.runtime'))}</li></ul></section>`
     + `<section>${h2(t('credits.sound'))}<p class="cr-lead">${esc(t('credits.sound.lead'))}</p>${sound}`
     + `<p class="cr-note">${esc(t('credits.sound.kogl'))}</p></section>`
+    + `<section>${h2(t('credits.terrain'))}`
+    + row('ESA WorldCover 2021 v200', 'CC BY 4.0', '© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021), processed by ESA WorldCover consortium. Adapted for the campaign and world maps.', 'https://esa-worldcover.org/en/data-access')
+    + row('Mapzen Terrain Tiles', '', 'Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. ETOPO1 courtesy of NOAA. Relief shading adapted for the campaign and world maps.', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md') + '</section>'
     + `<section>${h2(t('credits.fonts'))}${FONTS.map(([n, lic, who, url, use]) => row(n, lic, `${who} · ${t(use)}`, url)).join('')}</section>`
     + `<section>${h2(t('credits.lpc'), `Universal LPC Spritesheet Character Generator · ${LPC.length}`)}<p class="cr-lead">${esc(t('credits.lpc.lead'))}</p>${LPC.map(([n, lic, who]) => row(n, lic, who)).join('')}</section>`
     + `<section>${h2(t('credits.oss'))}${TOOLS.map(([n, lic, url, use]) => row(n, lic, t(use), url)).join('')}</section>`

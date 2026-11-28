@@ -14,6 +14,8 @@
 import { t } from '../../i18n/index.ts'
 import { lang } from '../../i18n/lang.ts'
 import { P } from '../../tune/params.ts'
+import { titleAsset, titleFilmAllowed, titleFilmFile } from './title-film.ts'
+import { landscapeBlocked, onGameRotation } from '../landscape.ts'
 import { quality } from './quality.ts'
 
 /** 이번 접속에서 이미 눌러 지나왔다 */
@@ -67,8 +69,8 @@ export function wantStartGate(search: string): boolean {
 /** 스플래시가 띄우는 동안 미리 받아 둘 정지 그림 (로비 그림이면 스플래시가 이미 받는다) — 띄우지 않을 접속이면 null */
 export function startPreload(base: string): string | null {
   if (!wantStartGate(location.search)) return null
-  const still = pickStartArt(HAVE, innerHeight > innerWidth, false).still
-  return still === START_FALLBACK ? null : `${base}realm/title/${still}`
+  const still = pickStartArt(HAVE, false, false).still
+  return still === START_FALLBACK ? null : titleAsset(base + 'realm/title/', still)
 }
 
 const mq = (q: string): boolean => { try { return matchMedia(q).matches } catch { return false } }
@@ -91,7 +93,8 @@ const CSS = `
 #kstart.ks-under { position: absolute; z-index: 0; cursor: default; pointer-events: none; }
 #kstart.ks-under .ks-press { opacity: 0; }
 #kstart.ks-under::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, #0b0d1000 40%, #0b0d10a6 75%, #0b0d10e6 100%); }
-.ap .front.title.over-gate .kv, .ap .front.title.over-gate .logo { visibility: hidden; }
+.ap .front.title.over-gate .kv { visibility: hidden; }
+#kstart.ks-under .ks-top { visibility: hidden; }
 .ap .front.title.over-gate .tv { animation: ks-rise .8s .05s cubic-bezier(.2, .7, .2, 1) both; }
 @keyframes ks-rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ap .front.title.over-gate .tv { animation: ks-fadein .4s ease both; } @keyframes ks-fadein { from { opacity: 0; } to { opacity: 1; } } }
@@ -123,6 +126,12 @@ const CSS = `
   #kstart .ks-logo, #kstart.ks-go .ks-logo { transform: none; transition: opacity .6s ease; }
   #kstart.ks-go .ks-ghost { animation: none; }
 }
+@media (orientation: landscape) {
+  #kstart .ks-top { inset: auto auto calc(7vh + env(safe-area-inset-bottom)) max(4.5vw,env(safe-area-inset-left)); }
+  #kstart .ks-lw { width: clamp(185px,34vw,470px); }
+  #kstart .ks-press { left: auto; right: max(5vw,env(safe-area-inset-right)); bottom: calc(9vh + env(safe-area-inset-bottom)); }
+}
+
 `
 
 /** 불티 하나 — 화면 아래에서 태어나 흔들리며 오르다 사그라든다 */
@@ -201,9 +210,8 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
   const R = P.realm
   const tier = quality()
   const reduced = mq('(prefers-reduced-motion: reduce)')
-  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true
-  const allowVideo = tier !== 'low' && !reduced && !saveData
-  const url = (name: string): string => `${kit.base}realm/title/${name}`
+  const allowVideo = titleFilmAllowed()
+  const url = (name: string): string => titleAsset(kit.base + 'realm/title/', name)
   const logoSrc = `${kit.base}realm/logo/${lang() === 'en' ? 'title-en' : 'title'}.png`
   const prompt = t(touchFirst() ? 'start.pressTap' : 'start.pressKey')
 
@@ -258,7 +266,7 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
   }
 
   // ───────── 그림 · 영상
-  let pick = pickStartArt(HAVE, innerHeight > innerWidth, allowVideo)
+  let pick = pickStartArt(HAVE, false, allowVideo)
   let img: HTMLImageElement | null = null
   /** 그림이 다 받아진 때 — 늦게 온 그림은 이때부터 스르르 */
   let imgAt = -1
@@ -284,7 +292,7 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
   }
   const playVideo = (): void => {
     const v = video
-    if (v === null || document.visibilityState !== 'visible' || !armed) return
+    if (v === null || document.visibilityState !== 'visible' || landscapeBlocked() || !armed) return
     // 저전력 모드 아이폰 등은 소리 없는 영상도 막는다 — 그러면 정지 그림으로 (다른 까닭으로 끊긴 것은 그대로 둔다)
     void v.play().catch((e: unknown) => { if (e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'NotSupportedError')) dropVideo() })
   }
@@ -300,7 +308,7 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
     v.setAttribute('aria-hidden', 'true')
     v.poster = url(poster)
     v.addEventListener('error', dropVideo, { once: true })
-    v.src = url(name)
+    v.src = url(name === 'start-16x9.mp4' ? titleFilmFile() : name)
     el.insertBefore(v, cv)
     video = v
     playVideo()
@@ -413,7 +421,6 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
     // 한참 아무 움직임이 없으면 멈춘다 (배터리 · quality.ts 의 q-rest 와 같은 뜻) · 마우스가 움직이면 다시
     if (!going && now - lastAct > R.startRestSec * 1000) {
       resting = true
-      video?.pause()
       return
     }
     raf = requestAnimationFrame(frame)
@@ -484,7 +491,7 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
     if (resting && alive && !going) { resting = false; lastDraw = -1; playVideo(); run() }
   }
   const onVis = (): void => {
-    if (document.visibilityState === 'visible') {
+    if (document.visibilityState === 'visible' && !landscapeBlocked()) {
       lastAct = performance.now()
       lastDraw = -1
       resting = false
@@ -499,7 +506,7 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
   }
   const onResize = (): void => {
     fit()
-    const p = pickStartArt(HAVE, innerHeight > innerWidth, allowVideo)
+    const p = pickStartArt(HAVE, false, allowVideo)
     if (p.video !== pick.video || p.still !== pick.still) usePick(p)
     paintIfIdle()
   }
@@ -513,6 +520,7 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
     removeEventListener('pointermove', onMove, true)
     removeEventListener('resize', onResize)
     document.removeEventListener('visibilitychange', onVis)
+    releaseRotation()
     dropVideo()
     el.remove()
     kit.root.style.visibility = ''
@@ -522,6 +530,7 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
   addEventListener('pointermove', onMove, { capture: true, passive: true })
   addEventListener('resize', onResize)
   document.addEventListener('visibilitychange', onVis)
+  const releaseRotation = onGameRotation(onVis)
   el.addEventListener('pointerdown', onDown)
   el.addEventListener('pointerup', onUp)
   el.addEventListener('click', tryGo) // 포인터 이벤트가 없는 옛 브라우저

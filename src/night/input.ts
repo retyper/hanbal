@@ -1,3 +1,4 @@
+import { landscapeBlocked, onGameRotation } from '../ui/landscape.ts'
 /**
  * 밤의 입력 — 당겨 쏘기 (2026-10-18, 형: "찍었을때 뒤로 당겼다가 놓게 하는건 어떤가? 기존에 활쏘기게임들은 어떻게 하는지 참고해서")
  *
@@ -248,6 +249,7 @@ export function createNightInput(canvas: HTMLCanvasElement, opts: NightInputOpts
   canvas.addEventListener('contextmenu', onContext)
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
+  const releaseRotation = onGameRotation(() => { if (landscapeBlocked()) onBlur() })
   window.addEventListener('blur', onBlur)
   window.addEventListener('resize', syncRect, { passive: true })
 
@@ -299,6 +301,7 @@ export function createNightInput(canvas: HTMLCanvasElement, opts: NightInputOpts
       canvas.removeEventListener('contextmenu', onContext)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
+      releaseRotation()
       window.removeEventListener('blur', onBlur)
       window.removeEventListener('resize', syncRect)
     },

@@ -1,5 +1,5 @@
 /**
- * 전장 카메라 — 맵은 늘 가로 띠 (u = 가로 · v = 세로). 판 밖이 안 보이게 가운데를 땅 안에 가둔다.
+ * 전장 카메라 — 실제 맵 경계 (u = 가로 · v = 세로). 판 밖이 안 보이게 가운데를 땅 안에 가둔다.
  * 원본: src/raid/camera.ts (clampCenter · followCam · toField · fieldView) 를 복사하고 1120×720 · HAEBI_* 상수 의존을 인자로 바꿨다.
  * 열전 쪽 앞서 보기(lookAhead)·넓은 맵(WideState)은 떼어 냈다. 화면 쪽 기억만 — sim 은 안 읽는다.
  */

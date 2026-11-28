@@ -9,6 +9,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
+import { existsSync } from 'node:fs'
 import { WORLD_NATIONS } from '../../src/realm/data/nations-world.ts'
 import { WORLD_GEO } from '../../src/realm/data/regions/world-geo.ts'
 import { WORLD_DATA, WORLD_NATION_IDS, startWorld, worldGeo } from '../../src/realm/data/regions/world.ts'
@@ -22,6 +23,15 @@ import { FACTION_ART, nodePos } from '../../src/realm/data/art.ts'
 import { mapHtml } from '../../src/ui/realm/mapview.ts'
 
 describe('삼한과 북녘 판', () => {
+  it('광역 지도는 현지 좌표의 섬으로 항로를 잇는다', () => {
+    const usan = worldGeo('u-usan-cap')!
+    const dokdo = worldGeo('w-dokdo')!
+    assert.ok(usan[0] > 130.8 && usan[0] < 130.92 && usan[1] > 37.46 && usan[1] < 37.55)
+    assert.ok(Math.abs(dokdo[0] - 131.86956) < 0.002 && Math.abs(dokdo[1] - 37.24078) < 0.002)
+    assert.ok(WORLD_GEO.onLand(...usan) && WORLD_GEO.onLand(...dokdo))
+    assert.ok(WORLD_GEO.base && existsSync(new URL('../../public/realm/' + WORLD_GEO.base, import.meta.url)))
+  })
+
   it('나라 쉰 · 고을은 틀 안 뭍 위 · 길은 있는 고을끼리 · id 가 안 겹친다', () => {
     const r = startWorld(1, 'goguryeo')
     assert.equal(WORLD_NATION_IDS.length, 52)

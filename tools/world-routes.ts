@@ -114,6 +114,8 @@ function stepCost(i: number, kind: string, near: (i: number) => number): number 
   if (kind === 'sea') {
     if (isLand[i]) return riverD[i]! < RIVER_W * 1.5 ? 1.3 : near(i) < SEA_LAND ? 3 : 400
     const c = coastD[i]!
+    // Keep one offshore grid cell between the sailing lane and the coast so a smoothed bend clears small islands.
+    if (c === 1 && near(i) >= SEA_LAND) return 3
     return c <= 3 ? 1 : 1 + (c - 3) * 0.25
   }
   if (!isLand[i]) return near(i) < Math.max(0.02 * K, 3 / GY) ? 6 : 600

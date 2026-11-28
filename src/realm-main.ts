@@ -1,3 +1,4 @@
+import { titleAsset } from './ui/realm/title-film.ts'
 /**
  * 칠십팔국 시험판 — 앱 화면의 진입점 (realm.html, docs/realm/FLOW.md)
  *
@@ -425,7 +426,7 @@ function hideSplashWhenReady(): void {
   const mapW = r !== null ? (smalls * R.loadBarMapShare) / (1 - R.loadBarMapShare) : 0
   const fonts = document.fonts.ready.then(() => undefined)
   const ready = Promise.all([
-    lb?.add(fonts, 1, R.loadBarImgExpectMs) ?? fonts, img(`${base}realm/title/title-lobby.jpg`, 1), img(`${base}realm/logo/emblem-dagger.png`, 1),
+    lb?.add(fonts, 1, R.loadBarImgExpectMs) ?? fonts, img(titleAsset(base + 'realm/title/', 'start-16x9.jpg'), 1), img(`${base}realm/logo/emblem-dagger.png`, 1),
     ...(startStill !== null ? [img(startStill, 1)] : []),
     ...game.map((u) => img(u, 1)),
     ...(r !== null ? [(() => { const p = worldMapReady(art, seasonOf(r), r.region ?? 'byeonhan-mini'); return lb?.add(p, mapW, R.loadBarMapExpectMs) ?? p })()] : []),
@@ -488,7 +489,7 @@ const app = mountRealmApp(root, {
     saveGames(games)
     sync.dirty(true)
     app.show(state.realm, null, null, true) // 새 판 — 서막부터
-    if (!openingSeen()) playOpening(import.meta.env.BASE_URL) // 이 기기에서 처음 판을 여는 때 한 번 (끝나면 아래 서막이 그대로 보인다)
+    if (region !== 'tutorial' && !openingSeen()) playOpening(import.meta.env.BASE_URL) // 이 기기에서 처음 판을 여는 때 한 번 (끝나면 아래 서막이 그대로 보인다)
   },
   slots: () => loadSlots().filter((x) => x.seed !== state?.seed),
   onResume(seed) {

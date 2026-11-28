@@ -17,12 +17,14 @@
  * 차례·거울 (45 §1-2·3·6): 고르기(가까운 적 · 돕기 · 겨눔 · 따라갈 앞줄)의 동점은 배열 차례가 아니라 자리와 시작 자리로 가른다.
  * u 를 L-1-u 로 뒤집고 편 이름표를 바꾼 판은 이긴 편이 정확히 뒤집힌다 (칸은 반열림 · 진영 점은 map.ts campPointU 한 규약).
  */
+import {recoverCrossing,inWater,fortGoal,defenseTick,wallCover,objectiveTick,updateFortGates} from './terrainTactics.ts'
 import { roll } from '../core/rng.ts'
 import { P } from '../tune/params.ts'
+import { bindElevations, bowDistance, elevationAt, fieldBowDistance } from './bowRange.ts'
 import { clamp, dist2, idiv, isqrt, nearestDir, stepToward } from './num.ts'
 import { campPointU, groundAt, walkable } from './map.ts'
-import { G_BLOCK, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, FIELD_SEASONS, GRPS, HERO_ART_DEFAULT, HERO_ARTS, HERO_DIR, HERO_DIRS, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_RETREAT, OP_SKILL, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, WHY_NONE, CMD_COUNTER, CMD_HEIGHT, OP_AIM, OP_RALLY, ORD_ATTACK, ORD_CHARGE, ORD_FLANK, ORD_MOVE, ORD_NONE, ORD_VOLLEY, HIT_PLAIN, HIT_GOOD, HIT_BLOCKED, LOSS_ARROW, LOSS_BLADE, KIND_BEATS } from './types.ts'
-import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, OP_CALL, STANCE_NONE } from './types.ts'
+import { G_BLOCK, G_DEEP, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, G_FORD, G_RIVER, FIELD_SEASONS, GRPS, HERO_ART_DEFAULT, HERO_ARTS, HERO_DIR, HERO_DIRS, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_RETREAT, OP_SKILL, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, WHY_NONE, CMD_COUNTER, CMD_HEIGHT, OP_AIM, OP_RALLY, ORD_HOLD, ORD_ATTACK, ORD_CHARGE, ORD_FLANK, ORD_MOVE, ORD_NONE, ORD_VOLLEY, HIT_PLAIN, HIT_GOOD, HIT_BLOCKED, LOSS_ARROW, LOSS_BLADE, KIND_BEATS } from './types.ts'
+import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_CALL, STANCE_NONE } from './types.ts'
 import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, Point, Squad, UnitKind } from './types.ts'
 import { addShock, auraOf, emit, gritTick, heroInput, heroMove, heroStrike, heroTakeHits, pruneEvents, standOf } from './hero.ts'
 import { armyInit, armyInput, armyTick, flankStep, follows, runMul, standing } from './army.ts'
@@ -124,17 +126,25 @@ function invalidSetup(s: LiveSetup): boolean {
 
 export function createField(setup: LiveSetup): FieldState {
   // 목책이 부서지면 칸이 바뀌므로 판은 지도 사본(칸 · 조각)을 쥔다 — 같은 지도로 다시 시작해도 안 변한다
-  const map: FieldMap = { ...setup.map, cells: setup.map.cells.slice(), pieces: setup.map.pieces.map(p => ({ ...p, rem: 0 })) }
+  const map: FieldMap = { ...setup.map, ...(setup.map.elevations ? {elevations:setup.map.elevations.slice()} : {}), cells: setup.map.cells.slice(), pieces: setup.map.pieces.map(p => ({ ...p, rem: 0 })) }
+  if (map.elevations) bindElevations(map.cells,map.elevations)
   const s: FieldState = { tick: 0, seed: setup.seed, map, squads: [], heroes: [], anchor: [], route: [[], [], [], [], [], []], grpWhy: [0, 0, 0], grpWhyTick: [-1, -1, -1], stats: { flankHits: [0, 0], artMorale: [0, 0], killed: [0, 0], lost: [0, 0], moraleBy: [noCause(), noCause()] }, lineup: [0, 0], breakTick: [-1, -1], breakWhy: [0, 0], stood: [0, 0], standTick: [-1, -1], bladeTick: [0, 0], planTick: [-1, -1], ai: [setup.sides?.[0]?.player ? 0 : 1, setup.sides?.[1]?.player ? 0 : 1], frontLockTick: [-1, -1], used: [0, 0, 0, 0], broken: [0, 0], end: null, winner: -1, log: { dropped: 0, accepted: [], events: [] } }
   if (invalidSetup(setup)) { s.end = 'invalid'; return s }
   if (setup.mvp === true) s.mvp = 1
   if (setup.mvp === true && setup.mvpTricks === true) s.tricks = 1
   if (setup.mvp === true && setup.mvpHillHold === true) s.hillHold = 1
-  if (setup.mvp === true && setup.season !== undefined) s.season = FIELD_SEASONS.indexOf(setup.season) as 0 | 1 | 2 | 3
+  if (setup.visualSeason !== undefined) s.visualSeason = FIELD_SEASONS.indexOf(setup.visualSeason) as 0 | 1 | 2 | 3
+  if (setup.season !== undefined) s.season = FIELD_SEASONS.indexOf(setup.season) as 0 | 1 | 2 | 3
   // 원군 (실험실 L2 · 시험판만) — 정한 초에 오거나 부르면 온다
-  if (setup.mvp === true && setup.reinf !== undefined) {
+  if (setup.mvp && (setup.reinf || setup.waves)) {
     s.reinf = []
-    setup.reinf.forEach((r, side) => { if (r !== null && r.men > 0) { const p = reinfAt(s, side as 0 | 1, r.edge); s.reinf!.push({ side: side as 0 | 1, kind: r.kind, men: r.men, edge: r.edge, callSec: r.callSec, tick: r.sec >= 0 ? ticksOf(r.sec) : -1, done: 0, u: p.u, v: p.v, call: r.sec >= 0 ? 0 : 1 }) } })
+    const arrivals = setup.waves ?? setup.reinf!.flatMap((r,side)=>r ? [{...r,side:side as 0|1}] : [])
+    for (const r of arrivals) {
+      if (r.men <= 0) continue
+      const p = reinfAt(s,r.side,r.edge,r.kind)
+      s.reinf.push({...(r.rescue ? {rescue:true} : {}),side:r.side,kind:r.kind,men:r.men,edge:r.edge,callSec:r.callSec,
+        tick:r.sec >= 0 ? ticksOf(r.sec) : -1,done:0,u:p.u,v:p.v,call:r.sec >= 0 ? 0 : 1})
+    }
   }
   const unit = P.field.unit
   const jit = P.field.spawnJitterCells * unit
@@ -147,6 +157,12 @@ export function createField(setup: LiveSetup): FieldState {
     // 진영: 줄은 spread 로 퍼지고 뒷줄(활·기병)은 face 반대쪽으로 rowGap 만큼씩 물러난다 (axis 0 은 u 쪽, axis 1 은 v 쪽)
     const place = (grp: Grp, i: number, n: number): Point => {
       const along = idiv(((2 * i + 1) - n) * cp.spread * unit, 2 * n)
+      if (map.raid?.success && side === map.raid.defender) {
+        // Resting detachments occupy streets behind the gate, in scattered quarters.
+        const lane = ROW[grp], offset = Math.floor(roll(s.seed, i, 'quarters:' + lane) * 8)
+        return { u: bu - cp.face * (4 + offset + lane * 3) * unit,
+          v: bv + along + (lane - 1) * 3 * unit }
+      }
       const back = cp.face * ROW[grp] * P.field.rowGapCells * unit
       return cp.axis === 0 ? { u: bu - back, v: bv + along } : { u: bu + along, v: bv - back }
     }
@@ -180,7 +196,7 @@ export function createField(setup: LiveSetup): FieldState {
   // 목책 체력은 치는 편(주인이 아닌 편) 사람 1,000명마다의 값 — 병력이 달라도 깨는 시간이 같다 (44 §2-3)
   const total = [0, 1].map(side => GRPS.reduce((a, g) => a + setup.sides[side]!.men[g], 0))
   // 시험판·실험실은 목책 체력을 mvpPiecePermille 배로 (문이 판 안에 깨질 만하게)
-  for (const p of map.pieces) p.hp = Math.max(1, idiv(idiv(p.hp * total[1 - p.owner]!, MILLI) * (s.mvp === 1 ? P.field.mvpPiecePermille : MILLI), MILLI))
+  for (const p of map.pieces) { p.hp = Math.max(1, idiv(idiv(p.hp * total[1 - p.owner]!, MILLI) * (s.mvp === 1 ? P.field.mvpPiecePermille : MILLI), MILLI)); p.maxHp=p.hp }
   armyInit(s)
   return s
 }
@@ -258,9 +274,25 @@ function moveGroup(s: FieldState, qs: readonly Squad[], tu: number, tv: number):
 const kindMorale = (morale: number, kind: string): number => kind === 'militia' ? mul(morale, P.field.militiaMoralePermille) : morale
 
 /** 원군이 들어서는 자리 — 0 제 편 뒤 끝 · 1 위 가장자리 · 2 아래 가장자리 (위·아래는 제 진영보다 4칸 뒤) */
-function reinfAt(s: FieldState, side: 0 | 1, edge: 0 | 1 | 2): Point {
+function reinfAt(s: FieldState, side: 0 | 1, edge: 0 | 1 | 2, kind: UnitKind): Point {
   const unit = P.field.unit, L = lastU(s.map), W = lastV(s.map)
   if (edge === 0) return { u: side === 0 ? unit : L - unit, v: idiv(W, 2) }
+  // Flank arrivals use the closest natural crest along the chosen edge.
+  if (kind === 'horse') {
+    let best: Point | undefined
+    let distance = Infinity
+    for (const hill of s.map.hills ?? []) for (const crest of hill.lobes) {
+      const edgeDistance = edge === 1 ? crest.v : s.map.w - crest.v
+      if (edgeDistance > s.map.w / 2) continue
+      const u = crest.u * unit, v = crest.v * unit
+      const d = Math.abs(u - campU(s, side))
+      if (d < distance && groundAt(s.map, u, v) === G_HIGH && elevationAt(s.map.cells, s.map.w, u, v, s.map.tableland) >= 750) {
+        best = { u, v }
+        distance = d
+      }
+    }
+    if (best) return best
+  }
   return { u: clamp(campU(s, side) - fwd(side) * 4 * unit, 0, L), v: edge === 1 ? 2 * unit : W - 2 * unit }
 }
 
@@ -273,14 +305,36 @@ function callReinf(s: FieldState, side: 0 | 1): void {
  * 원군이 오는 틱 — 정한 가장자리(0 제 편 뒤 끝 · 1 위 · 2 아래)에서 대 몇으로 들어선다. 그 무리의 일원이 되어 진 자리로 간다 (시작 자리는 무리 가운데 뒤).
  * 대 수·몸·사기는 처음 판과 같은 규칙 (squadCount · fitBody · 그 편 처음 사기).
  */
+function lineUnderPressure(s: FieldState, side: 0 | 1): boolean {
+  if (s.stats.lost[side] === 0) return false
+  const line = (team: number) => {
+    let initial = 0, holding = 0
+    for (const q of s.squads) {
+      if (q.side !== team || q.grp !== 'front') continue
+      initial += q.menMax
+      if (!q.flee) holding += q.men
+    }
+    return initial > 0 ? idiv(1000 * holding, initial) : 1000
+  }
+  const own = line(side), enemy = line(1 - side)
+  return own <= 850 && enemy - own >= 100
+}
+
 function arriveReinf(s: FieldState): void {
   for (const r of s.reinf ?? []) {
-    if (r.done === 1 || r.tick !== s.tick) continue
+    if (r.done === 1 || r.tick < 0 || s.tick < r.tick) continue
+    if (r.rescue) {
+      if (!lineUnderPressure(s, r.side)) { delete r.pressureSince; continue }
+      r.pressureSince ??= s.tick
+      if (s.tick - r.pressureSince < ticksOf(2)) continue
+    }
     r.done = 1
     const grp = KIND_GRP[r.kind], n = squadCount(r.men), unit = P.field.unit, L = lastU(s.map), W = lastV(s.map), f = fwd(r.side)
     const top = s.squads.reduce((a, q) => q.side === r.side ? Math.max(a, q.morale0) : a, 0)
     const morale0 = kindMorale(top > 0 ? top : MILLI, r.kind)
     const camp = campU(s, r.side), base: Point = { u: r.u, v: r.v }
+    const ridge = r.kind === 'horse' && elevationAt(s.map.cells, s.map.w, base.u, base.v, s.map.tableland) >= 750
+    const first = s.squads.length
     const kin = s.squads.filter(q => q.side === r.side && q.grp === grp)
     const hu = kin.length ? idiv(kin.reduce((a, q) => a + q.homeU, 0), kin.length) : camp, hv = kin.length ? idiv(kin.reduce((a, q) => a + q.homeV, 0), kin.length) : idiv(W, 2)
     for (let i = 0; i < n; i++) {
@@ -291,9 +345,14 @@ function arriveReinf(s: FieldState): void {
       s.squads.push({ id, side: r.side, grp, kind: r.kind, men: cnt, menMax: cnt, fresh: 0, u, v, homeU: clamp(hu - f * 6 * unit, 0, L), homeV: clamp(hv + along, 0, W), lock: -1, sleep: 0, daze: 0, rem: 0, held: 0, flank: 0, stance: STANCE_NONE, morale0, shock: 0, goal: null, manual: 0, target: -1, hp: cnt * MILLI, morale: morale0, foe: -1, calm: 0, form: 0, cmd: -1, reach: grp === 'bows' ? P.field.bowRangeCells * unit : 0, aim: -1,
         order: ORD_NONE, orderTick: -1, orderAt: null, ran: 0, bonus: 0, hitTick: -1, flee: 0,
         bw: 0, bd: 0, face: r.side === 0 ? 0 : HERO_DIRS / 2, pushed: 0, regrouped: 0, countered: 0, shoveU: 0, shoveV: 0, shoveN: 0 })
-      fitBody(s.squads[id]!)
+      const squad = s.squads[id]!
+      fitBody(squad)
+      if (ridge) {
+        const foe = nearestFoe(s, squad, () => true)
+        if (foe) attackGroup(s, [squad], foe.id)
+      }
     }
-    emit(s, { kind: 'reinf', side: r.side, id: -1, u: base.u, v: base.v, n: r.men })
+    emit(s, { kind: 'reinf', side: r.side, id: -1, u: base.u, v: base.v, n: r.men, ...(ridge && (r.rescue || lineUnderPressure(s, r.side)) ? { how: 1, to: first } : {}) })
   }
 }
 
@@ -305,6 +364,10 @@ function inputOk(s: FieldState, i: FieldInput): boolean {
   const unit = P.field.unit
   const inMap = i.u >= 0 && i.v >= 0 && i.u <= s.map.u * unit && i.v <= s.map.w * unit
   switch (i.op) {
+    case OP_BREACH: {
+      const piece = s.map.pieces.find(p => p.id === i.u)
+      return i.v === 0 && i.g !== 1 && !!piece && piece.owner === 1 && piece.hp > 0 && !piece.open && (piece.kind !== 'moat' || i.g === 0)
+    }
     case OP_MOVE: return inMap
     case OP_AUTO: return true
     // 앞줄은 0~2 (STANCE_*) · 활·기병은 0~3 (CMD_*) — 무리마다 뜻이 다르다 (types.ts OP_STANCE)
@@ -331,6 +394,21 @@ function applyInput(s: FieldState, i: FieldInput): void {
   // 정수가 아닌 입력은 기록에 못 들어간다 (기록 전체가 안 읽히므로 받는 쪽에서 버린다)
   if (![i.g, i.op, i.u, i.v].every(Number.isInteger) || !(i.g >= 0 && i.g <= (s.mvp === 1 ? 4 : 3)) || !inputOk(s, i)) { s.log.dropped++; return }
   s.log.accepted.push({ tick: i.tick, g: i.g, op: i.op, u: i.u, v: i.op === OP_DASH ? 0 : i.v })
+  if (i.op === OP_BREACH) {
+    const p = s.map.pieces.find(piece => piece.id === i.u)!, unit = P.field.unit
+    const contact = (q: Point): Point => ({
+      u: q.u < (p.u0 + p.u1) * unit / 2 ? p.u0 * unit - unit : p.u1 * unit + unit - 1,
+      v: clamp(q.v, p.v0 * unit + idiv(unit,2), p.v1 * unit - idiv(unit,2)),
+    })
+    if (i.g === 3) {
+      const h = s.heroes.find(h => h.side === 0)
+      if (h) { heroInput(s, { ...i, op: OP_MOVE, ...contact(h) }); h.breach = p.id }
+    } else for (const q of ordered(s, i.g)) {
+      q.goal = contact(q); q.manual = 1; q.order = ORD_MOVE; q.orderTick = s.tick
+      q.foe = -1; q.target = -1
+    }
+    return
+  }
   if (i.op === OP_STANCE || i.op === OP_AIM || i.op === OP_RALLY) { armyInput(s, i); return }
   if (i.op === OP_CALL) { callReinf(s, 0); return }
   if (i.g === 3) { heroInput(s, i); return }
@@ -441,7 +519,7 @@ export function banks(s: FieldState): [number | null, number | null] {
       const cu = c0 + cp.face * k
       if (cu < 0 || cu >= mp.u) break
       let wet = false
-      for (let cv = 0; cv < mp.w && !wet; cv++) wet = mp.cells[cu * mp.w + cv] === G_SHALLOW
+      for (let cv = 0; cv < mp.w && !wet; cv++) wet = [G_SHALLOW, G_FORD, G_RIVER].includes(mp.cells[cu * mp.w + cv]!)
       if (wet) { out[side] = cp.face > 0 ? cu * unit - 1 : (cu + 1) * unit; break }
     }
   }
@@ -451,6 +529,7 @@ export function banks(s: FieldState): [number | null, number | null] {
 /** 지키는 편(hold)의 목표를 물가 안쪽으로, 시작 자리에서 leashCells 안으로 자른다 (활도 같다 · 정수 제곱근으로 줄여 가까운 점) */
 export function leash(s: FieldState, q: Squad, goal: Point, bank: readonly [number | null, number | null]): Point {
   const cp = s.map.camps[q.side]
+  if (s.map.defense && s.ai[q.side] === 0 && (q.manual === 1 || q.foe >= 0)) return goal
   if (!cp.hold) return goal
   const b = bank[q.side]
   const g = b === null ? goal : { u: cp.face > 0 ? Math.min(goal.u, b) : Math.max(goal.u, b), v: goal.v }
@@ -466,6 +545,7 @@ export function leash(s: FieldState, q: Squad, goal: Point, bank: readonly [numb
 /** 지키는 편이 이 자리로 가도 되나 — 한계(leash)·물가를 넘지 않거나, 넘었어도 더 나가지 않을 때만 (밀어내기·미끄러짐도 이것으로 자른다 · 45 §2-17) */
 export function holdOk(s: FieldState, q: Squad, x: number, y: number, bank: readonly [number | null, number | null]): boolean {
   const cp = s.map.camps[q.side]
+  if (s.map.defense && s.ai[q.side] === 0 && (q.manual === 1 || q.foe >= 0)) return true
   if (!cp.hold) return true
   const r2 = sq(P.field.leashCells * P.field.unit)
   const d = dist2(x, y, q.homeU, q.homeV)
@@ -479,8 +559,24 @@ export function holdOk(s: FieldState, q: Squad, x: number, y: number, bank: read
  * 목책 줄이 둘 사이에 있으면 문으로 돌아간다 (간단한 길 찾기). 줄 칸은 [u0, u1) — 문 바로 너머의 단위 점을 목표로 삼고,
  * v 는 내 자리를 문 폭 안으로 붙여 무리가 한 점에 모이지 않게 한다 (45 §1-3 · 1-6).
  */
-export function detour(s: FieldState, q: Squad, e: Squad): Point {
-  const gate = s.map.pieces.find(p => p.kind === 'gate')
+export function detour(s: FieldState, q: Squad, e: Point): Point {
+  const river = s.map.river, unit = P.field.unit
+  // 적 AI만 자기 줄에서 가까운 여울을 쓴다. 사람이 찍은 이동/공격 경로는 바꾸지 않는다.
+  if (river && s.ai[q.side] === 1 && q.manual === 0 && q.foe < 0) {
+    const lo = river.lo * unit, hi = river.hi * unit
+    const left = q.u < lo, right = q.u >= hi
+    if ((left && e.u >= hi) || (right && e.u < lo) || (!left && !right)) {
+      let v = q.v, distance = Infinity
+      for (const [a,b] of river.fords) {
+        const lane = clamp(q.v, a * unit, b * unit - 1), d = Math.abs(lane - q.v)
+        if (d < distance) { distance = d; v = lane }
+      }
+      // 물에 들어가기 전에 제 여울 줄을 맞춘 뒤 반대 둑으로 건넌다.
+      if ((left || right) && q.v !== v) return {u:left ? lo-unit : hi+unit,v}
+      return {u:e.u >= hi ? hi+unit : lo-unit,v}
+    }
+  }
+  const gate = !s.map.fort && s.map.pieces.find(p => p.kind === 'gate')
   if (gate) {
     const unit = P.field.unit
     const lo = gate.u0 * unit, hi = gate.u1 * unit
@@ -494,19 +590,60 @@ export function detour(s: FieldState, q: Squad, e: Squad): Point {
   return { u: e.u, v: e.v }
 }
 
+/** 사람이 여울을 찍으면 부대가 통로 폭으로 좁혀 건넌 뒤 원래 상대 자리로 펼쳐진다.
+ * 본 물줄기를 찍은 명령이나 적을 직접 찍은 공격은 돌려 보내지 않는다. */
+export function riverMoveGoal(s: FieldState, q: Squad, goal: Point): Point {
+  const r = s.map.river, U = P.field.unit
+  if (!r || s.ai[q.side] !== 0 || q.manual !== 1 || q.order !== ORD_MOVE) return goal
+  const peers = s.squads.filter(p => p.side === q.side && p.grp === q.grp && (q.grp !== 'horse' || wingOf(s,p) === wingOf(s,q)) && p.men > 0 && p.goal !== null && p.order === ORD_MOVE)
+  const v = idiv(peers.reduce((n,p)=>n+p.goal!.v,0),Math.max(1,peers.length))
+  const ford = r.fords.find(([a,b])=>v>=a*U&&v<b*U)
+  if (!ford) return goal
+  const lo = r.lo*U, hi = r.hi*U, pad = idiv(q.bd,2)
+  const right = goal.u >= hi && q.u < hi+pad, left = goal.u < lo && q.u >= lo-pad
+  if (!right && !left) return goal
+  const half = Math.min(idiv(q.bw,2),idiv((ford[1]-ford[0])*U-1,2))
+  const lane = clamp(q.v,ford[0]*U+half,ford[1]*U-1-half)
+  if ((right && q.u<lo && q.v!==lane) || (left && q.u>=hi && q.v!==lane)) return {u:right?lo-U:hi+U,v:lane}
+  return {u:right?hi+pad:lo-pad-1,v:lane}
+}
+
 /** 한 걸음 (1칸 이하) — 얕은 물과 올라가는 높은 터는 느리고, 깊은 물·막힘 칸에는 못 들어간다 (막히면 한 축으로 미끄러진다) */
-function stepOnce(s: FieldState, K: Kit, side: 0 | 1, u: number, v: number, goal: Point, speed: number, horse = false): Point {
-  // 시험판(mvp): 오르막(가진 편이 아닌 쪽이 높은 터 위)은 mvpClimbPermille · 가진 편이 높은 터에서 앞(낮은 쪽)으로 내려가면 mvpDownhillPermille · 숲의 기병은 mvpWoodHorsePermille
+function stepOnce(s: FieldState, K: Kit, _side: 0 | 1, u: number, v: number, goal: Point, speed: number, horse = false): Point {
   const climb = s.mvp === 1 ? P.field.mvpClimbPermille : K.climb
-  const slow = (g: number): number => g === G_SHALLOW ? (s.mvp === 1 ? (s.season === 1 ? P.field.mvpRainWaterPermille : P.field.mvpWaterSpeedPermille) : K.water) : g === G_HIGH && s.map.highOwner !== side ? climb : g === G_WOOD && horse ? P.field.mvpWoodHorsePermille : g === G_MUD ? P.field.mvpMudPermille : MILLI
+  const slow = (g: number): number => g === G_SHALLOW ? (s.mvp === 1 ? (s.season === 1 ? P.field.mvpRainWaterPermille : P.field.mvpWaterSpeedPermille) : K.water) : g === G_RIVER ? P.field.riverWaterSpeedPermille : g === G_FORD ? (s.map.river ? P.field.riverFordSpeedPermille : P.field.mvpWaterSpeedPermille) : g === G_WOOD && horse ? P.field.mvpWoodHorsePermille : g === G_MUD ? P.field.mvpMudPermille : MILLI
   const full = stepToward(u, v, goal.u, goal.v, speed)
-  let f = Math.min(slow(groundAt(s.map, u, v)), slow(groundAt(s.map, full.u, full.v)))
+  const here = groundAt(s.map, u, v), ahead = groundAt(s.map, full.u, full.v)
+  let f = Math.min(slow(here), slow(ahead))
+  const unit = P.field.unit
+  const probe = stepToward(u,v,goal.u,goal.v,unit)
+  const terrain = s.map.tableland
+  const z = (x:number,y:number) => elevationAt(s.map.cells,s.map.w,x,y,terrain)
+  const rise = z(probe.u,probe.v) - z(u,v)
+  const natural = terrain !== undefined || s.map.elevations !== undefined
+  const grade = natural ? Math.abs(rise)/(Math.abs(rise)+P.field.slopeHalfGrade) : Math.min(1,Math.abs(rise)/200)
+  if (rise > 0) f = mul(f,MILLI-Math.round((MILLI-climb)*grade))
+  if (rise < 0 && !horse) f = mul(f,MILLI+Math.round((P.field.mvpDownhillPermille-MILLI)*grade))
   // 철: 장마는 어디서나 느리고(mvpRainSpeedPermille) · 겨울은 눈에 조금 느리다(mvpSnowSpeedPermille)
   if (s.season === 1) f = mul(f, P.field.mvpRainSpeedPermille)
   else if (s.season === 3) f = mul(f, P.field.mvpSnowSpeedPermille)
-  if (s.mvp === 1 && f === MILLI && s.map.highOwner === side && groundAt(s.map, u, v) === G_HIGH && (goal.u - u) * fwd(side) > 0) f = P.field.mvpDownhillPermille
-  const p = f === MILLI ? full : stepToward(u, v, goal.u, goal.v, mul(speed, f))
-  if (walkable(groundAt(s.map, p.u, p.v))) return p
+  const stride = mul(speed,f)
+  const direct = stepToward(u,v,goal.u,goal.v,stride)
+  if (natural && rise && walkable(here) && slow(here) === MILLI && slow(ahead) === MILLI) {
+    const dx = goal.u-u, dy = goal.v-v, distance = isqrt(dx*dx+dy*dy)
+    const gx = z(u+unit,v)-z(u-unit,v), gy = z(u,v+unit)-z(u,v-unit)
+    const norm = isqrt(gx*gx+gy*gy)
+    if (norm && distance > 2*unit) {
+      // Reverse the traverse when retracing a slope. Fade out near the order marker.
+      const hand = s.map.tableland === 0 ? -1 : 1
+      const drift = hand*Math.sign(rise)*grade*Math.min(1,(distance/unit-2)/4)*P.field.slopeTraversePermille/1000
+      const tx = goal.u-Math.round(gy/norm*distance*drift), ty = goal.v+Math.round(gx/norm*distance*drift)
+      const turn = stepToward(u,v,tx,ty,stride)
+      if (walkable(groundAt(s.map,turn.u,turn.v)) && walkable(groundAt(s.map,direct.u,direct.v))) return turn
+    }
+  }
+  const p = direct
+  if (walkable(groundAt(s.map,p.u,p.v))) return p
   const alongU = { u: p.u, v }, alongV = { u, v: p.v }
   const first = Math.abs(p.u - u) >= Math.abs(p.v - v) ? [alongU, alongV] : [alongV, alongU]
   for (const c of first) if ((c.u !== u || c.v !== v) && walkable(groundAt(s.map, c.u, c.v))) return c
@@ -543,8 +680,9 @@ export function walk(s: FieldState, K: Kit, side: 0 | 1, u: number, v: number, g
 /** 막힘 칸이 하나라도 있는 지도인가 (막힘 칸은 늘지 않는다 — 목책이 부서지면 줄 뿐 · 없으면 clearLine 이 늘 참이라 건너뛴다) */
 const blockless = new WeakMap<Uint8Array, boolean>()
 function noBlock(map: FieldMap): boolean {
+  if(map.fort)return false // 출성 뒤 성문이 다시 닫힐 수 있다.
   let v = blockless.get(map.cells)
-  if (v === undefined) { v = !map.cells.includes(G_BLOCK); blockless.set(map.cells, v) }
+  if (v === undefined) { v = !map.cells.includes(G_BLOCK) && !map.cells.includes(G_DEEP); blockless.set(map.cells, v) }
   return v
 }
 function clearLine(map: FieldMap, a: Point, b: Point, gate = false): boolean {
@@ -554,8 +692,9 @@ function clearLine(map: FieldMap, a: Point, b: Point, gate = false): boolean {
   const n = Math.max(4, idiv(2 * span + unit - 1, unit))
   for (let k = 1; k < n; k++) {
     const u = a.u + idiv((b.u - a.u) * k, n), v = a.v + idiv((b.v - a.v) * k, n)
-    if (groundAt(map, u, v) !== G_BLOCK) continue
-    if (gate && map.pieces.some(p => p.kind === 'gate' && p.hp > 0 && u >= p.u0 * unit && u < p.u1 * unit && v >= p.v0 * unit && v < p.v1 * unit)) continue
+    const ground=groundAt(map,u,v)
+    if (ground !== G_BLOCK && ground !== G_DEEP) continue
+    if (gate && !map.fort && map.pieces.some(p => p.kind === 'gate' && p.hp > 0 && u >= p.u0 * unit && u < p.u1 * unit && v >= p.v0 * unit && v < p.v1 * unit)) continue
     return false
   }
   return true
@@ -574,7 +713,7 @@ function kit() {
     triTakeWin: m(R.tacTriTakeWin), triTakeLose: m(R.tacTriTakeLose),
     volleyHold: m(R.tacVolleyHold), volleyCharge: m(R.tacVolleyCharge),
     height: m(R.tacHeight), ford: m(R.tacFordCharge), counterCut: m(R.tacCounterCut), kindUp: m(R.counterUp), kindDown: m(R.counterDown), punchHold: m(R.tacPunchHoldTake), horseBows: m(R.tacFlank2), edge: F.edgeMulPermille, water: F.waterSpeedPermille, climb: F.highClimbPermille,
-    meleeR2: sq(F.meleeRangeCells * F.unit), bowR2: sq(F.bowRangeCells * F.unit), bowR: F.bowRangeCells * F.unit, flankV: F.flankVCells * F.unit,
+    meleeR2: sq(F.meleeRangeCells * F.unit), flankV: F.flankVCells * F.unit,
     /** 틱 나눔: 초당 백만분의 일 → 틱당 천분의 일 */
     perTickDen: MILLI * F.hz,
   }
@@ -593,20 +732,24 @@ const steadied = (lost0: number): number => mul(lost0, MILLI - m(P.realm.tacWall
 function hitPieces(s: FieldState, K: Kit): void {
   const unit = P.field.unit
   for (const p of s.map.pieces) {
-    if (p.hp <= 0) continue
+    if (p.hp <= 0 || p.open) continue
     // 칸은 반열림 [u0, u1) — 닫힌 끝은 u1 × unit - 1 (거울이 맞게)
     const loU = p.u0 * unit, hiU = p.u1 * unit - 1, loV = p.v0 * unit, hiV = p.v1 * unit - 1
     let men = 0
     for (const q of s.squads) {
-      if (q.side === p.owner || q.men <= 0 || q.grp === 'bows' || q.sleep > 0) continue
+      if (q.side === p.owner || q.men <= 0 || q.grp === 'bows' || q.sleep > 0 || q.flee === 1) continue
+      if (p.kind === 'moat' && (q.grp !== 'front' || !q.goal || q.order === ORD_HOLD || !clearLine(s.map,q,{u:clamp(q.u,loU,hiU),v:clamp(q.v,loV,hiV)}))) continue
       if (dist2(q.u, q.v, clamp(q.u, loU, hiU), clamp(q.v, loV, hiV)) <= K.meleeR2) men += q.men
+    }
+    for (const h of s.heroes) {
+      if (h.breach === p.id && h.side !== p.owner && h.hp > 0 && !h.stun && dist2(h.u,h.v,clamp(h.u,loU,hiU),clamp(h.v,loV,hiV)) <= K.meleeR2) men += Math.max(1,h.mu)
     }
     const num = men * P.field.pieceHitPerManPerSec + (p.rem ?? 0)
     const dmg = idiv(num, K.perTickDen)
     p.rem = num - dmg * K.perTickDen
     p.hp = Math.max(0, p.hp - dmg)
     if (p.hp > 0) continue
-    for (let cu = p.u0; cu < p.u1; cu++) for (let cv = p.v0; cv < p.v1; cv++) s.map.cells[cu * s.map.w + cv] = G_PLAIN
+    for (let cu = p.u0; cu < p.u1; cu++) for (let cv = p.v0; cv < p.v1; cv++) s.map.cells[cu * s.map.w + cv] = p.kind === 'moat' ? G_MUD : G_PLAIN
     if (p.kind !== 'gate') continue
     const stillWalled = s.map.pieces.some(o => o.owner === p.owner && o.kind === 'gate' && o.hp > 0)
     for (const q of s.squads) {
@@ -639,6 +782,7 @@ function breakCamps(s: FieldState): void {
  * 지키는 쪽 활만 넘겨 쏘고, 치는 쪽 칼날은 문 앞에서만(clearLine) 닿는다. 문이 부서지면 덮개도 없다.
  */
 function covered(s: FieldState, shooter: Squad, t: Squad): boolean {
+  if(s.map.fort)return false
   const unit = P.field.unit
   for (const g of s.map.pieces) {
     if (g.kind !== 'gate' || g.hp <= 0 || t.side !== g.owner) continue
@@ -651,10 +795,14 @@ function covered(s: FieldState, shooter: Squad, t: Squad): boolean {
 }
 /** 맞붙기 — 모든 대가 한꺼번에 치고 (순서에 안 따른다) 피해와 옆구리 맞음을 모았다가 한 번에 깎는다. 돌려주는 값: 편마다 칼날이 닿았나 (같이 닿기) */
 /** 활 q 가 거리² d 의 적 t 에 닿나 — 시험판(mvp)은 낮은 데서 높은 터 위로 쏘면 mvpBowUpReachPermille 만큼 짧다 */
-function inReach(s: FieldState, q: Squad, t: Squad, d: number): boolean {
-  const up = s.mvp === 1 && groundAt(s.map, t.u, t.v) === G_HIGH && groundAt(s.map, q.u, q.v) !== G_HIGH
-  const r = up ? mul(q.reach, P.field.mvpBowUpReachPermille) : q.reach
+function inReach(s: FieldState, q: Squad, t: Squad, d: number, volley = false): boolean {
+  if (groundAt(s.map, q.u, q.v) === G_RIVER) return false
+  const r = fieldBowDistance(s, q, t, volley)
   return d <= r * r && woodClear(s.map, q, t)
+}
+/** A garrison's called shot uses the same sight, cover and elevation limits as a player's. */
+export function canVolleyAt(s: FieldState, bow: Squad, target: Squad): boolean {
+  return inReach(s, bow, target, dist2(bow.u, bow.v, target.u, target.v), true) && !covered(s, bow, target)
 }
 /** 숲이 있는 지도인가 (숲 칸은 늘거나 줄지 않는다) */
 const woodless = new WeakMap<Uint8Array, boolean>()
@@ -702,7 +850,7 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     if (t) q.lock = t.id
   }
   // 돌격의 쾅 — 도움닫기를 한 대가 겨눈 적에 닿은 순간 (51 §8): 맞은 대가 밀려나고 덤이 붙는다 · 방진에 막힌 기병은 튕겨 나고 사기를 잃는다
-  const struck = runImpacts(s)
+  const struck = runImpacts(s, dmg, hits, K.perTickDen)
   // 처음 맞물린 순간 (세기 = 붙은 사람 수 · 돌격의 쾅으로 이미 적은 대는 빼고)
   for (const q of s.squads) {
     if (q.lock < 0 || lock0[q.id]! >= 0 || struck[q.id]) continue
@@ -712,9 +860,7 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     if (beatsKind(q.kind, e.kind)) counterShock(s, e, 'melee')
   }
   // 활의 닿는 거리 (화면이 읽는 칸 · 높은 터 위면 bowHighReachPermille 배)
-  for (const q of s.squads) if (q.grp === 'bows') q.reach = groundAt(s.map, q.u, q.v) === G_HIGH ? mul(K.bowR, s.mvp === 1 ? P.field.mvpBowHighReachPermille : P.field.bowHighReachPermille) : K.bowR
-  // 장마: 젖은 시위 · 비에 활이 덜 닿는다
-  if (s.season === 1) for (const q of s.squads) if (q.grp === 'bows') q.reach = mul(q.reach, P.field.mvpRainBowPermille)
+  for (const q of s.squads) if (q.grp === 'bows') q.reach = bowDistance(elevationAt(s.map.cells, s.map.w, q.u, q.v, s.map.tableland), 0, s.mvp === 1, s.season === 1, false)
   // 겨눔 — 사거리 안의 가장 가까운 적 (도망치는 대는 안 친다)
   const aim = new Array<number>(n).fill(-1)
   for (const q of s.squads) {
@@ -732,13 +878,13 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     const ok = (t: Squad, d: number): boolean => inReach(s, q, t, d) && !covered(s, q, t)
     let t = nearestFoe(s, q, (t, d) => t.grp === 'bows' && (q.cmd === CMD_COUNTER || first[t.id]! >= 0) && ok(t, d))
     const at = q.order === ORD_VOLLEY ? q.orderAt : null
-    if (at) {
+    if (at && dist2(q.u, q.v, at.u, at.v) <= sq(fieldBowDistance(s, q, at, true))) {
       const r2 = sq(P.field.volleyRadiusCells * P.field.unit)
       let best: Squad | null = null, bd = 0
       for (const e of s.squads) {
         if (e.side === q.side || e.men <= 0) continue
         const d = dist2(at.u, at.v, e.u, e.v)
-        if (d <= r2 && ok(e, dist2(q.u, q.v, e.u, e.v)) && (best === null || d < bd || (d === bd && rankCmp(s, e, best) < 0))) { best = e; bd = d }
+        if (d <= r2 && canVolleyAt(s, q, e) && (best === null || d < bd || (d === bd && rankCmp(s, e, best) < 0))) { best = e; bd = d }
       }
       if (best) { t = best; focus[q.id] = true }
     }
@@ -758,13 +904,18 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     if (q.grp !== 'bows') contact[q.side] = true
     let v = mul(q.men * P.field.powerPerSec, K.grp[q.grp])
     if (q.kind === 'militia') v = mul(v, P.field.militiaPowerPermille)
-    if (q.grp === 'front') v = mul(v, q.stance === STANCE_CHARGE ? K.charge : q.stance === STANCE_HOLD ? K.hold : q.stance === STANCE_OPEN ? K.open : MILLI)
+    if (q.grp === 'front') v = mul(v, q.stance === STANCE_CHARGE && groundAt(s.map, q.u, q.v) !== G_RIVER ? K.charge : q.stance === STANCE_HOLD ? K.hold : q.stance === STANCE_OPEN ? K.open : MILLI)
     if (q.grp === 'bows' && openFront[q.side]) v = mul(v, K.openVolley)
     if (q.grp === 'bows' && groundAt(s.map, q.u, q.v) === G_HIGH) v = mul(v, K.height)
     // 시험판(mvp): 화살은 기병을 잘 잡는다 (말은 큰 과녁) — 활에 정면으로 달려드는 기병은 닿기 전에 깎인다
     if (s.mvp === 1 && q.grp === 'bows' && e.grp === 'horse') v = mul(v, P.field.mvpArrowHorsePermille)
     // 시험판(mvp): 칼날 — 높은 터를 가진 편이 위에서 치면 세고 · 남의 높은 터를 오르며 치면 약하다
-    if (s.mvp === 1 && q.grp !== 'bows' && s.map.highOwner >= 0 && groundAt(s.map, q.u, q.v) === G_HIGH) v = mul(v, q.side === s.map.highOwner ? P.field.mvpHighMeleePermille : P.field.mvpClimbMeleePermille)
+    if (s.mvp === 1 && q.grp !== 'bows' && s.map.highOwner >= 0) {
+      const high = groundAt(s.map, q.u, q.v) === G_HIGH
+      if (s.map.fort?.earth || s.map.fort?.hill) {
+        if (high !== (groundAt(s.map, e.u, e.v) === G_HIGH)) v = mul(v, high ? P.field.mvpHighMeleePermille : P.field.mvpClimbMeleePermille)
+      } else if (high) v = mul(v, q.side === s.map.highOwner ? P.field.mvpHighMeleePermille : P.field.mvpClimbMeleePermille)
+    }
     // 세모 — 이긴 쪽은 세고 진 쪽이 받는 손실은 크다 (본편 tacTriUp/Down · tacTriTakeLose/Win)
     if (q.grp === 'front' && e.grp === 'front') {
       if (beats(q.stance, e.stance)) v = mul(mul(v, K.up), K.triTakeLose)
@@ -778,7 +929,12 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     if (e.grp === 'bows') v = mul(v, K.takenVolley)
     // 맞쏘기 명령 — 우리 활을 쏘는 적 활은 그 세기가 tacCounterCut 으로 꺾인다
     if (q.grp === 'bows' && e.grp === 'bows' && e.cmd === CMD_COUNTER && aim[e.id] === q.id) v = mul(v, K.counterCut)
-    if (groundAt(s.map, q.u, q.v) === G_SHALLOW) v = mul(v, s.mvp === 1 ? P.field.mvpFordPermille : K.ford)
+    if (q.grp === 'bows' && wallCover(s,q,e)) v = mul(v,P.field.fortCoverPermille)
+    if ((q.wet??0)>0 && !inWater(s,q)) v = mul(v,P.field.riverRecoverAttack)
+    if (groundAt(s.map, e.u, e.v) === G_RIVER) v = mul(v, P.field.riverTakenPermille)
+    const gq = groundAt(s.map, q.u, q.v)
+    if (gq === G_RIVER) v = mul(v, P.field.riverAttackPermille)
+    if (gq === G_SHALLOW || gq === G_FORD) v = mul(v, s.mvp === 1 ? P.field.mvpFordPermille : K.ford)
     // 병종 상성 (51 §3) — 창 방진 > 기병 (기병이 방진을 치면 약하고, 방진이 기병을 치면 tacPunchHoldTake 배) · 기병 > 활 (tacFlank2)
     if (q.grp === 'horse' && e.grp === 'front' && e.stance === STANCE_HOLD) v = mul(v, P.field.horseVsHoldPermille)
     if (q.grp === 'front' && q.stance === STANCE_HOLD && e.grp === 'horse') v = mul(v, K.punchHold)
@@ -800,6 +956,7 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
         if (q.grp === 'horse' && s.lineup[q.side] === LINE_WINGS) v = mul(v, P.field.lineWingsFlankPermille)
       }
     }
+    if (q.grp === 'bows' && v <= 0) { aim[q.id] = -1; continue }
     dmg[e.id]! += v
     if (fl) sideV[e.id]! += v
     hits[e.id]!.push(q.id, q.grp === 'bows' ? LOSS_ARROW : LOSS_BLADE, v)
@@ -913,7 +1070,7 @@ function lossEvents(s: FieldState, q: Squad, drop: number, hit: readonly number[
 }
 
 /** 편의 사람 수(남은) · 처음 · 사기(처음 사람 수 가중 평균 — 한 대가 몰살돼도 편 사기가 되오르지 않는다) */
-function sideTotals(s: FieldState, side: 0 | 1): { men: number; menMax: number; morale: number; morale0: number } {
+export function sideTotals(s: FieldState, side: 0 | 1): { men: number; menMax: number; morale: number; morale0: number } {
   let men = 0, menMax = 0, mw = 0, m0 = 0
   for (const q of s.squads) {
     if (q.side !== side) continue
@@ -989,6 +1146,37 @@ function marchSpeed(s: FieldState, side: 0 | 1): number {
   return sp
 }
 
+/** 관성은 진행 방향을 따른다. 직각 이상 틀면 지난 비탈에서 붙은 속도를 쓸 수 없다. */
+function carriedMomentum(q: Squad, toward: Point): number {
+  if (!q.slopeMomentum || q.slopeDir === undefined) return 0
+  const dir = nearestDir(toward.u - q.u, toward.v - q.v)
+  if (dir < 0) return 0
+  const turn = Math.abs(dir - q.slopeDir)
+  const steps = Math.min(turn, HERO_DIRS - turn)
+  return idiv(q.slopeMomentum * Math.max(0, 4 - steps), 4)
+}
+
+function cavalryStep(s: FieldState, q: Squad, p: Point): void {
+  const terrain = groundAt(s.map, p.u, p.v)
+  if (q.flee || q.shoveN > 0 || q.wet || terrain === G_FORD || terrain === G_RIVER || terrain === G_SHALLOW || terrain === G_MUD) {
+    q.slopeMomentum = 0
+    return
+  }
+  const du = p.u - q.u, dv = p.v - q.v
+  const distance = isqrt(du * du + dv * dv)
+  if (!distance) { q.slopeMomentum = 0; return }
+  const from = elevationAt(s.map.cells, s.map.w, q.u, q.v, s.map.tableland), to = elevationAt(s.map.cells, s.map.w, p.u, p.v, s.map.tableland)
+  const previous = carriedMomentum(q, p)
+  if (from === to && !previous) { q.slopeMomentum = 0; return }
+  // On a sustained descent gravity continues to accelerate the horse. The
+  // full coasting drag applies once it reaches level ground or counter-slope.
+  const descending = from > to && (s.map.elevations || s.map.tableland !== undefined)
+  const drag = Math.max(1, idiv(distance * MILLI, P.field.unit * P.field.horseCoastCells * (descending ? 4 : 1)))
+  const remaining = Math.sign(previous) * Math.max(0, Math.abs(previous) - drag)
+  q.slopeMomentum = clamp(remaining + 2 * (from - to), -MILLI, MILLI)
+  q.slopeDir = nearestDir(du, dv)
+}
+
 export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPUTS): void {
   if (s.end !== null) return
   pruneEvents(s)
@@ -1004,8 +1192,11 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
   const retick = s.tick % Math.max(1, idiv(P.field.retargetMs * P.field.hz, MILLI)) === 0
   armyTick(s, retick || s.log.accepted.length > took)
   if (retick) retarget(s)
+  defenseTick(s)
+  updateFortGates(s)
   shoves(s)
   const K = kit()
+  recoverCrossing(s)
   const contact = fight(s, K)
   const bank = banks(s)
   const march = [marchSpeed(s, 0), marchSpeed(s, 1)]
@@ -1022,9 +1213,14 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
     // 장수를 따르는 편은 진 자리로 제 걸음 · 돌격·옆치기 들이침은 달리고 무너진 대는 도망친다 (army.ts runMul)
     const fol = follows(s, q.side)
     const base = q.manual === 0 && q.foe < 0 && !fol && !contact[q.side] ? Math.min(speedPerSec(q.grp), march[q.side]!) : speedPerSec(q.grp)
-    const rm = fol ? runMul(s, q) : MILLI
+    const rm = inWater(s,q) || (q.wet??0)>0 ? MILLI : fol || mvpRider(s, q) ? runMul(s, q) : MILLI
     run[q.id] = rm > MILLI
-    const p = walk(s, K, q.side, q.u, q.v, q.goal, perTickAt(mul(base, rm), s.tick), q.grp === 'horse')
+    const raw = s.map.river ? riverMoveGoal(s, q, detour(s, q, q.goal)) : q.goal
+    const goal = fortGoal(s,q,raw)
+    const horse = q.grp === 'horse'
+    const carry = horse && !q.flee && !q.wet && !q.shoveN ? carriedMomentum(q, goal) : 0
+    const speed = mul(mul(base, rm), MILLI + mul(carry, P.field.horseSlopeSpeedPermille))
+    const p = walk(s, K, q.side, q.u, q.v, goal, perTickAt(speed, s.tick), horse)
     // 몸 — 적 몸 앞 가장자리에서 멈추고 우리 몸과는 겹치지 않게 (틱 처음 자리 기준 · 차례에 안 기댄다)
     return bodyStep(s, q, p)
   })
@@ -1033,19 +1229,23 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
     if (p && holdOk(s, q, p.u, p.v, bank)) {
       // 도움닫기 — 달리는 동안 간 거리 (부딪히면 fight 가 0 으로)
       if (run[q.id]) { const d2 = dist2(q.u, q.v, p.u, p.v); q.ran += isqrt(d2) } else if (q.order !== ORD_CHARGE && q.order !== ORD_FLANK) q.ran = 0
+      if (q.grp === 'horse') cavalryStep(s, q, p)
+      else if (run[q.id] && (s.map.fort?.earth || s.map.fort?.hill) && groundAt(s.map, q.u, q.v) !== G_HIGH && groundAt(s.map, p.u, p.v) === G_HIGH) q.ran = 0
       q.u = p.u; q.v = p.v
-    }
+    } else if (q.slopeMomentum) q.slopeMomentum = 0
   }
   unstack(s, bank)
   turnFaces(s)
   for (const q of s.squads) {
     if (q.sleep > 0) q.sleep--
+    if(inWater(s,q))q.ran=0
     if (q.daze > 0) q.daze--
   }
   heroMove(s, K, side => sideAsleep(s, side))
   gritTick(s, side => sideMorale(s, side))
   s.tick++
   judge(s)
+  objectiveTick(s)
   if (s.end === null && s.tick >= P.field.timesMax * timeTicks()) { s.end = 'time'; judgeTime(s) }
 }
 
@@ -1096,27 +1296,31 @@ function aiHeroGoal(s: FieldState, h: Hero): Point | null {
 
 /** 앞줄 돌격 · 기병 옆치기 들이침인가 (도움닫기 덤을 받는 대) */
 const runner = (s: FieldState, q: Squad): boolean => (q.grp === 'front' && q.order === ORD_CHARGE) || (q.grp === 'horse' && q.order === ORD_FLANK && q.target >= 0 && flankStep(s, q, s.squads[q.target]!).strike) || mvpRider(s, q)
-/** 시험판(mvp)의 사람 편 기병이 「그 적을 쳐라」로 달려드는 중인가 — 있는 자리에서 곧게 달려 도움닫기 · 쾅을 받는다 (닿는 쪽 앞·옆·뒤로 갈린다) */
-export const mvpRider = (s: FieldState, q: Squad): boolean => s.mvp === 1 && still(s, q.side) && q.grp === 'horse' && q.order === ORD_ATTACK && q.foe >= 0
+/** 적을 지정한 기병 돌격은 양쪽 원군과 사람이 내린 공격 명령에 같은 도움닫기를 쓴다. */
+export const mvpRider = (s: FieldState, q: Squad): boolean => s.mvp === 1 && q.grp === 'horse' && q.order === ORD_ATTACK && q.foe >= 0
 
 /**
  * 돌격의 쾅 (51 §8) — 도움닫기(chargeMinRunCells · flankMinRunCells)를 한 대가 겨눈 적의 맞붙는 거리에 들면 한 번:
  * 맞음 → 맞은 대가 pushFrontCells · pushHorseCells 밀려나고 친 대에 덤(chargeBonusSec) · impact how 1 /
  * 기병이 방진에 막힘 → 친 대가 bounceCells 튕겨 나고 사기 blockedShock · impact how 2. 돌려주는 값: 이 틱에 쾅을 적은 대.
  */
-function runImpacts(s: FieldState): boolean[] {
+function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: number): boolean[] {
   const out = new Array<boolean>(s.squads.length).fill(false)
   // 밀어내기는 모두 정한 뒤 한꺼번에 (판 차례에 안 기댄다 — 미는 대·친 대의 시작 자리 차례로)
   const shoves: Array<{ mover: Squad; from: Point; len: number; by: Squad }> = []
   const bank = banks(s)
   for (const q of s.squads) {
-    if (q.men <= 0 || q.flee === 1 || !runner(s, q) || q.target < 0) continue
+    if (inWater(s,q) || (q.wet??0)>0 || q.men <= 0 || q.flee === 1 || !runner(s, q) || q.target < 0) continue
     const e = s.squads[q.target]!
     if (e.men <= 0 || !touching(q, e) || !bladeLine(s.map, q, e)) continue
     const min = (q.grp === 'front' ? P.field.chargeMinRunCells : P.field.flankMinRunCells) * P.field.unit
     // 시험판(mvp): 오르막(남의 높은 터 위)에서는 도움닫기가 안 된다
-    const uphill = s.mvp === 1 && s.map.highOwner >= 0 && q.side !== s.map.highOwner && groundAt(s.map, q.u, q.v) === G_HIGH
-    if (q.ran < min || uphill) { q.ran = 0; continue }
+    const uphill = q.grp !== 'horse' && s.mvp === 1 && s.map.highOwner >= 0 && (s.map.fort?.earth || s.map.fort?.hill
+      ? groundAt(s.map, q.u, q.v) !== G_HIGH && groundAt(s.map, e.u, e.v) === G_HIGH
+      : q.side !== s.map.highOwner && groundAt(s.map, q.u, q.v) === G_HIGH)
+    const momentum = q.grp === 'horse' ? carriedMomentum(q, e) : 0
+    q.slopeMomentum = 0
+    if (q.ran < min || uphill || groundAt(s.map, q.u, q.v) === G_RIVER) { q.ran = 0; continue }
     q.ran = 0
     out[q.id] = true
     // 방진이거나 긴 창이면 기병 들이침이 막힌다 (긴 창은 방진이 아니어도 · C2 병종)
@@ -1125,7 +1329,9 @@ function runImpacts(s: FieldState): boolean[] {
     const blocked = (q.grp === 'horse' && e.grp === 'front' && (e.stance === STANCE_HOLD || e.kind === 'pike')) || (rider && arc === 0 && beatsKind(e.kind, q.kind))
     const mover = blocked ? q : e
     const away = blocked ? e : q
-    const push = (blocked ? P.field.bounceCells : q.grp === 'horse' ? P.field.pushHorseCells : P.field.pushFrontCells) * P.field.unit
+    const downhill = !blocked && momentum >= 200
+    const slopeGain = downhill ? mul(momentum, P.field.mvpDownhillShockPermille - MILLI) : 0
+    const push = mul((blocked ? P.field.bounceCells : q.grp === 'horse' ? P.field.pushHorseCells : P.field.pushFrontCells) * P.field.unit, MILLI + slopeGain)
     shoves.push({ mover, from: { u: away.u, v: away.v }, len: push, by: q })
     if (blocked) {
       addShock(s, q, P.field.blockedShock, 'melee')
@@ -1133,11 +1339,17 @@ function runImpacts(s: FieldState): boolean[] {
       if (rider) for (const o of s.squads) if (o.side === q.side && o.men > 0 && o.flee === 0) addShock(s, o, P.field.mvpRepulseShock, 'domino')
     } else { q.bonus = ticksOf(P.field.chargeBonusSec); const base = q.grp === 'horse' ? (rider && arc > 0 && e.grp === 'bows' ? P.field.mvpBowFlankShock : P.field.flankHitShock) : s.lineup[q.side] === LINE_WEDGE ? mul(P.field.chargeHitShock, P.field.lineWedgeShockPermille) : P.field.chargeHitShock
       // 시험판(mvp): 높은 터에서 낮은 데로 내리치면 쾅이 mvpDownhillShockPermille 배
-      const down = s.mvp === 1 && groundAt(s.map, q.u, q.v) === G_HIGH && groundAt(s.map, e.u, e.v) !== G_HIGH
-      addShock(s, e, down ? mul(base, P.field.mvpDownhillShockPermille) : base, q.grp === 'horse' ? 'flank' : 'melee') }
+      const down = q.grp !== 'horse' && s.mvp === 1 && groundAt(s.map, q.u, q.v) === G_HIGH && groundAt(s.map, e.u, e.v) !== G_HIGH
+      addShock(s, e, mul(base, down ? P.field.mvpDownhillShockPermille : MILLI + slopeGain), q.grp === 'horse' ? 'flank' : 'melee')
+      if (downhill) {
+        const extra = mul(Math.min(q.men, e.men) * P.field.horseImpactLossPermille, momentum) * perTickDen
+        dmg[e.id]! += extra
+        hits[e.id]!.push(q.id, LOSS_IMPACT, extra)
+      }
+    }
     // 시험판(mvp): 기병이 활을 들이치면 그 둘레 mvpBowPanicCells 의 같은 편 활도 사기 mvpBowPanicShock 를 잃는다 (뒷줄이 통째로 흔들린다)
     if (!blocked && rider && arc > 0 && e.grp === 'bows') for (const o of s.squads) if (o !== e && o.side === e.side && o.grp === 'bows' && o.men > 0 && dist2(o.u, o.v, e.u, e.v) <= sq(P.field.mvpBowPanicCells * P.field.unit)) addShock(s, o, P.field.mvpBowPanicShock, 'domino')
-    emit(s, { kind: 'impact', side: q.side, id: q.id, u: idiv(q.u + e.u, 2), v: idiv(q.v + e.v, 2), n: q.men + e.men, to: e.id, how: blocked ? HIT_BLOCKED : HIT_GOOD })
+    emit(s, { kind: 'impact', side: q.side, id: q.id, u: idiv(q.u + e.u, 2), v: idiv(q.v + e.v, 2), n: q.men + e.men, to: e.id, how: blocked ? HIT_BLOCKED : HIT_GOOD, ...(downhill ? { downhill: 1 } : {}) })
     // 옆·뒤로 닿은 쾅은 있는 옆치기 표(flankHit)로 읽힌다
     if (!blocked && rider && arc > 0) { s.stats.flankHits[q.side]++; emit(s, { kind: 'flankHit', side: q.side, id: q.id, u: e.u, v: e.v, n: q.men, to: e.id }) }
   }

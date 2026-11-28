@@ -21,6 +21,14 @@ const side = (mix: Side['mix'], extra: Partial<Side> = {}): Side => ({
 })
 
 describe('원군', () => {
+  it('같은 기병 원군도 교전에서 밀린 쪽에만 구원 연출을 준다', () => {
+    const atk = side({ spear: 300, horse: 100 }, { relief: { mix: { horse: 100 }, at: 2 } })
+    const against = (spear: number) => fightRounds(atk, side({ spear }), 'k', 1, 0).rounds[2]?.relief
+    assert.equal(against(460)?.rescue, true)
+    assert.equal(against(220)?.cavalryOnly, true)
+    assert.equal(against(220)?.rescue, undefined)
+  })
+
   it('원군은 정한 합에 닿는다 · 기병이면 기병 원군 · 첫 합엔 덜 민다', () => {
     const atk = side({ spear: 300, horse: 200 }, { relief: { mix: { horse: 200 }, at: P.realm.reliefRound } })
     const def = side({ spear: 420 })
@@ -29,6 +37,9 @@ describe('원군', () => {
     assert.equal(at, P.realm.reliefRound)
     assert.equal(res.rounds[at]!.relief!.side, 'a')
     assert.equal(res.rounds[at]!.relief!.horse, true)
+    assert.equal(res.rounds[at]!.relief!.cavalryOnly, true)
+    const mixed = side({ spear: 300, horse: 200 }, { relief: { mix: { horse: 199, spear: 1 }, at: P.realm.reliefRound } })
+    assert.equal(fightRounds(mixed, def, 'k', 1, 0).rounds[at]?.relief?.cavalryOnly, undefined)
     const merged = fightRounds(side({ spear: 300, horse: 200 }), def, 'k', 1, 0)
     // 첫 합엔 원군이 없다 — 맞은편이 덜 잃는다
     assert.ok(res.rounds[0]!.nd > merged.rounds[0]!.nd, `${res.rounds[0]!.nd} vs ${merged.rounds[0]!.nd}`)

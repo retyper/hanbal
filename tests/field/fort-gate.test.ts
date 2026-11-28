@@ -1,0 +1,86 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {P} from '../../src/tune/params.ts'
+import {fortMap,groundAt} from '../../src/field/map.ts'
+import {plainSetup} from '../../src/field/scenario.ts'
+import {bladeLine,createField,stepField} from '../../src/field/sim.ts'
+import {G_BLOCK,G_PLAIN,OP_HERO_DIR,OP_MOVE} from '../../src/field/types.ts'
+import {heroInput} from '../../src/field/hero.ts'
+import {readField} from '../../src/field/viewRead.ts'
+import {keepOnly} from './kit.ts'
+
+const U=P.field.unit
+for(const [g,grp] of [[0,'front'],[1,'bows'],[2,'horse'],[3,'hero']] as const){
+  test(`수비 ${grp} 이동 명령으로 성문 출성·복귀 뒤 자동 폐문`,()=>{
+    const s=createField({...plainSetup(7,1200,g===3,fortMap(0,true,true)),mvp:true})
+    const gate=s.map.pieces.find(p=>p.kind==='gate')!,hp=gate.hp
+    const q=s.squads.find(q=>q.side===0&&q.grp===(g===3?'front':grp))!, e=s.squads.find(q=>q.side===1)!
+    keepOnly(s,[q,e])
+    Object.assign(e,{manual:1,goal:null,u:150*U,v:55*U})
+    const actor=g===3?s.heroes[0]!:q
+    if(g===3)Object.assign(q,{manual:1,goal:null,u:2*U,v:2*U})
+    const v=(gate.v0+2)*U
+    actor.u=(gate.u0-6)*U;actor.v=v-6*U
+    for(const to of [gate.u1+8,gate.u0-8]){
+      stepField(s,[{tick:s.tick,g,op:OP_MOVE,u:to*U,v}])
+      let opened=false
+      for(let i=0;i<40*P.field.hz&&Math.abs(actor.u-to*U)>U&&s.end===null;i++){
+        stepField(s)
+        if(groundAt(s.map,gate.u0*U,v)===G_PLAIN){opened=true;assert.equal(readField(s).pieces.find(p=>p.id===gate.id)?.open,true)}
+      }
+      assert.ok(opened,'닫힌 문을 부수지 않고 개방한다')
+      assert.ok(Math.abs(actor.u-to*U)<=U,`목표 ${to}, 실제 ${actor.u/U},${actor.v/U}`)
+      assert.equal(gate.hp,hp);assert.equal(groundAt(s.map,gate.u0*U,v),G_BLOCK)
+    }
+  })
+}
+
+test('반대편 수비 장수가 출성할 때만 공격 장수도 문간을 통과한다',()=>{
+  const s=createField({...plainSetup(3,1200,true,fortMap(1,true,true)),mvp:true})
+  const gate=s.map.pieces.find(p=>p.kind==='gate')!,hp=gate.hp
+  const a=s.heroes[0]!,d=s.heroes[1]!,v=(gate.v0+1)*U
+  for(const q of s.squads)Object.assign(q,{u:(q.side===0?8:150)*U,manual:1,goal:null})
+  Object.assign(a,{u:(gate.u0-2)*U,v});Object.assign(d,{u:(gate.u1+2)*U,v:(gate.v1-1)*U,manual:1,goal:null})
+  stepField(s,[{tick:s.tick,g:3,op:OP_HERO_DIR,u:0,v:1}])
+  for(let i=0;i<2*P.field.hz;i++)stepField(s)
+  assert.ok(a.u<gate.u0*U);assert.equal(groundAt(s.map,gate.u0*U,v),G_BLOCK)
+  const left={u:(gate.u0-1)*U,v},right={u:(gate.u1+1)*U,v}
+  assert.equal(bladeLine(s.map,left,right),false)
+  heroInput(s,{tick:s.tick,g:3,op:OP_MOVE,u:(gate.u0-8)*U,v:d.v},1)
+  let opened=false
+  for(let i=0;i<10*P.field.hz;i++){stepField(s);if(gate.open){opened=true;assert.equal(bladeLine(s.map,left,right),true)}}
+  assert.ok(opened);assert.ok(d.u<gate.u0*U);assert.ok(a.u>gate.u1*U)
+  assert.equal(gate.hp,hp);assert.equal(groundAt(s.map,gate.u0*U,v),G_BLOCK)
+})
+
+for(const index of [0,1] as const){
+  test(`공격 기병이 ${index===0?'북쪽':'남쪽'} 샛길을 따라 해자와 닫힌 성문 옆을 통과한다`,()=>{
+    const s=createField({...plainSetup(5,1200,false,fortMap(1,true,true)),mvp:true})
+    const gate=s.map.pieces.find(p=>p.kind==='gate')!,moat=s.map.pieces.find(p=>p.kind==='moat')!
+    const [top,bottom]=s.map.fort!.sidePasses![index]!,v=(top+bottom)*U/2
+    const q=s.squads.find(q=>q.side===0&&q.grp==='horse')!,e=s.squads.find(q=>q.side===1)!
+    keepOnly(s,[q,e]);Object.assign(e,{manual:1,goal:null,u:150*U,v:32*U})
+    Object.assign(q,{u:(moat.u0-4)*U,v:v+(index===0?4:-4)*U})
+    stepField(s,[{tick:s.tick,g:2,op:OP_MOVE,u:(gate.u1+5)*U,v}])
+    let passed=false
+    for(let i=0;i<30*P.field.hz&&q.u<(gate.u1+2)*U;i++){
+      stepField(s)
+      if(q.u>=moat.u0*U&&q.u<gate.u1*U){passed=true;assert.ok(q.v>=top*U&&q.v<bottom*U)}
+    }
+    assert.ok(passed);assert.ok(q.u>gate.u1*U);assert.equal(groundAt(s.map,gate.u0*U,(gate.v0+1)*U),G_BLOCK)
+  })
+}
+
+test('공격 보병이 문을 실제로 격파하면 문간은 영구히 열린다',()=>{
+  const s=createField({...plainSetup(7,1200,false,fortMap(1,true,true)),mvp:true})
+  const gate=s.map.pieces.find(p=>p.kind==='gate')!,v=(gate.v0+2)*U
+  const q=s.squads.find(q=>q.side===0&&q.grp==='front')!,d=s.squads.find(q=>q.side===1)!
+  keepOnly(s,[q,d]);Object.assign(d,{manual:1,goal:null,u:150*U,v:55*U})
+  Object.assign(q,{u:(gate.u0-3)*U,v})
+  stepField(s,[{tick:s.tick,g:0,op:OP_MOVE,u:(gate.u1+7)*U,v}])
+  for(let i=0;i<60*P.field.hz&&q.u<(gate.u1+2)*U&&s.end===null;i++){
+    if(gate.hp>0){assert.ok(!gate.open);assert.ok(q.u<gate.u0*U)}
+    stepField(s)
+  }
+  assert.equal(gate.hp,0);assert.ok(q.u>gate.u1*U);assert.equal(groundAt(s.map,gate.u0*U,v),G_PLAIN)
+})

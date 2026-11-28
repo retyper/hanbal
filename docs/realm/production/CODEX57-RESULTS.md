@@ -34,3 +34,8 @@ bustOf 우선순위는 기존고유장수→기존live아이→별도복원fallb
 - 실제사용자 운영cold목록 RED3과 실제가문 기존얼굴 y-w-11/y-w-04/y-g-05 로딩을 직접 확인했다. fixture판정과 실사용자 복구 확인은 분리. 후자는 이번57 배포 뒤 확인할 것. 직접localStorage 원문 조회는API미지원, 판load후비교는쓰기부작용때문실행0/clear0.
 - 새 Claude58 fe812e7e/59 0f5362fa 수신(지시MD+58mockup만, 제품0). 58공유10칸얼굴링/가로본편정리/매화걷기재제작,59시작첫화면+쇠비키아트2/10초영상2. 최신작업57 CI/운영확인 뒤55기존순서에수신사항이어처리; 별도우선순위명시시적용. 추가영상은54-V 계정규칙/Flow이전업로드막힘기록유지.
 - 55 renderer C초안 outputs/codex55-render-draft 6GREEN/파괴mutant1fail/원본5SHA동일/제품0, strictTS·실Canvas·성능미검증/입안gapHOLD. engine C첫geometry/13pose/TOI/dedupe초안구현중, root full/build끝알림후작은검사. 55D코드아직0, 새gen0/누적21RAW21(native20/browser1).
+
+
+## 57 운영 검증 확정 · 59 RAW2 수신
+- 57 commit5b4d04c70e8063d07507f86bafcd486ca5a61cb5 / CI44880441042 build+deploy success. 운영version5b4d04c70e/HTML200/실JS6·CSS1·기존PNG2 HTTP200와고정57 dist SHA일치. Coutputs/codex57/production-bundle.json ok:true. 이제57 dist교체허용.
+- **실사용자 운영cold단련터 세 장수 복구3/3**: 마루y-w-11 HD900, 가시y-g-05 base320, 보람y-w-04 base320; nof0/각complete=true, 변경전실가문얼굴3개와동일. 단련level/공 마루7/6·가시4/4·보람2/2 그대로. 실제판load/advance/customstoragewrite·clear0. directlocalStorage 원문은API미지원으로미확인, 실제DOM·이미지로검수. C actual-production-after.json. lazy/offscreen초기completefalse는실검색·그리기후완료로확인했고캡처된가로이마잘림은58-A기존수정큐다.

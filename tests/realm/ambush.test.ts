@@ -9,6 +9,9 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
+import { aiOrders } from '../../src/realm/ai.ts'
+import { startRegion } from '../../src/realm/data/regions/index.ts'
+import { rehearse } from '../../src/realm/warroom.ts'
 import { headcount, hides } from '../../src/realm/battle.ts'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { CONCEAL_LINE } from '../../src/realm/data/prose.ts'
@@ -37,6 +40,26 @@ describe('기습 — 길과 때', () => {
     const small = concealOf(r, 'e19', 40, 'anya-vil')
     assert.ok(big.value < small.value && big.why.includes('bigArmy') && small.why.includes('smallArmy'))
     for (const w of [...forest.why, ...field.why, ...winter.why, ...big.why, ...small.why]) assert.ok(CONCEAL_LINE[w] !== undefined, w)
+  })
+
+  it('창원 여울에서 발각된 골벌군은 본편 다음 달에 육상 전장을 받는다', () => {
+    const r = startRegion('yeongnam', 1, 'golbeol')
+    const edge = r.edges.y13!
+    const attacker = Object.values(r.armies).find(a => a.faction === r.player && a.hero)
+    const defender = Object.values(r.armies).find(a => a.faction === 'us')
+    assert.ok(attacker && defender)
+    r.nodes[edge.a]!.owner = defender.faction
+    defender.at = edge.a
+    attacker.at = edge.b
+    attacker.march = {from:edge.b, to:edge.a, edge:edge.id, left:1, ambush:true, approach:'ford', aim:defender.faction}
+
+    const {line} = rehearse(r, aiOrders(r), {}, null, r.player)
+    assert.equal(line?.node, edge.a)
+    assert.equal(line.ambush, 'caught')
+    assert.ok(line.fieldMission)
+    assert.equal(line.fieldMission.ground.edgeKind, 'ford')
+    assert.equal(line.fieldMission.ground.water, false)
+    assert.equal(line.fieldMission.ground.ambush, 'fail')
   })
 
   /** 갯마을 군대를 안개골에 두고 안야 도읍으로 기습 — `want` 가 되는 시드를 찾는다. 기습은 조건이라(형 11-05) 먹히게 하려면 작은 무리로 방심한 고을을 친다 */

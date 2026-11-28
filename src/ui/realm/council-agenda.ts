@@ -388,14 +388,15 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
   const nSplit = nationSplitFact(r, me)
   const wasThere = stay || !canSplit ? undefined : seats.find((h) => !used.has(h.id) && heroSplitFact(r, h.id) !== null)
   const keepWhy = wasThere !== undefined ? heroSplitFact(r, wasThere.id)!.line : nSplit?.side === 'keep' ? nSplit.line : ''
-  if (th.length > 0 || (!stay && canSplit && keepWhy !== '')) {
+  const firstGarrison = r.region === 'tutorial' && r.season === 0 && a.at === 'tut-galdae' && m.to === 'tut-gaetgol'
+  if (th.length > 0 || (!stay && canSplit && (keepWhy !== '' || firstGarrison))) {
     const t = th[0]
     const keepPct = Math.round((1 - P.realm.cnKeepTake) * 10)
     if (wasThere !== undefined) used.add(wasThere.id)
     const careful = wasThere ?? pickSeat((h) => h.tong + (calm(h) ? 3 : 0) - (bold(h) ? 5 : 0) - (hasTrait(h, 'drinker') ? 3 : 0))
     if (careful !== undefined) {
       const v = { tf: t !== undefined ? r.factions[t.faction]?.name ?? '' : '', tn: t !== undefined ? r.nodes[t.at]?.name ?? '' : '', size: t !== undefined ? sizeWord(t.men, ours) : '', go: tr('chr.men', { n: go.toLocaleString('ko-KR') }), stay: tr('chr.men', { n: (ours - go).toLocaleString('ko-KR') }) }
-      const kline = t !== undefined ? say(careful, 'keepAdvise', v) : sageuk(fill(KEEP_RECALL[pickIdx(`${careful.id}:keepRecall:${r.season}`, KEEP_RECALL.length)]!, { ...base, ...v }))
+      const kline = t !== undefined ? say(careful, 'keepAdvise', v) : firstGarrison ? tr('agenda.s.galdae', { here, there, stay: v.stay }) : sageuk(fill(KEEP_RECALL[pickIdx(`${careful.id}:keepRecall:${r.season}`, KEEP_RECALL.length)]!, { ...base, ...v }))
       const voices: Voice[] = [{ hero: careful, label: tr('agenda.l.take', { n: 10 - keepPct }), move: 'keepAdvise', line: withWhy(keepWhy, kline), opt: { k: 'take', share: P.realm.cnKeepTake } }]
       // 맞서는 말 — 승산이 빠듯하면 「수비가 단단하니 다 데려가자」, 넉넉하면 「빨리 끝내고 돌아오자」 · 지난 떠남이 받치면 그 일을 든다
       const close = m.win === null || m.win[0] < P.realm.cnCloseOdds

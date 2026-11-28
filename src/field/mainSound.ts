@@ -24,7 +24,7 @@ import type { FieldSlot, FlagKind, LoopAction, LoopRun, LoopTarget, Play, SoundC
 export const PICKED: Readonly<Record<FieldSlot, Slot | null>> = {
   flag_charge: 'cmd_charge', flag_hold: 'cmd_hold', flag_open: 'cmd_open', flag_horse: 'cmd_horse', flag_move: 'ui_order',
   war_cry: 'war_cry', war_drums: 'war_drums', horse_start: 'horses', arrow_volley: 'arrow_volley', clash: 'battle_clash',
-  gate: 'cmd_gate', end_win: 'horn_victory', end_lose: 'defeat',
+  wall_hit: null, gate: 'cmd_gate', end_win: 'horn_victory', end_lose: 'defeat',
   // 형이 고른 본편 소리 (11-25 저녁 고르기 판): 부딪힘 쾅 = 본편 필살 맞부딪힘 g3 · 무너지는 함성 = 본편 함성 h1
   impact: 'battle_crit', rout: 'war_cry',
   // 아래는 본편 표에 없는 새 파일이라 FIELD_FILE 에 있다
@@ -46,6 +46,7 @@ export const FIELD_FILE: Readonly<Partial<Record<FieldSlot, string>>> = {
   hoof_walk: 'sfx/field_hoof_loop.ogg', hoof_gallop: 'sfx/field_hoof_loop.ogg',
   // 꽂히는 화살: 형이 고른 「화살 맞는1」 (13254994)
   arrow_hit: 'sfx/field_arrow_hit_b.ogg',
+  wall_hit: 'sfx/cand/sling_impact_3.ogg',
 }
 
 /** 이 자리에서 낼 파일의 주소 (없으면 null = 조용) */
@@ -76,7 +77,7 @@ export function soundFrameOf(s: FieldState, edge: readonly [number, number], mor
   return {
     tick: s.tick,
     squads: s.squads.map(q => ({ id: q.id, side: q.side, grp: q.grp, men: q.men, u: q.u, v: q.v, stance: q.stance, lock: q.lock, target: q.target, ran: q.ran, flee: q.flee, aim: q.aim, order: q.order })),
-    pieces: s.map.pieces.map(p => ({ id: p.id, kind: p.kind, hp: p.hp })),
+    pieces: s.map.pieces.flatMap(p => p.kind==='moat'?[]:[{ id: p.id, kind: p.kind, hp: p.hp, u: (p.u0+p.u1)*P.field.unit/2, v: (p.v0+p.v1)*P.field.unit/2 }]),
     edge, end: s.end, winner: s.winner,
     events: recentEvents(s),
     hero: h === undefined ? undefined : { grit: h.grit, gritN: h.gritN, stun: h.stun, foeStun: foe?.stun ?? 0 },
@@ -90,7 +91,7 @@ export function soundCamOf(cam: Cam, vp: Viewport, bounds: Readonly<Rect>): Soun
 }
 
 const MUTE_KEY = 'hanbal.realm.mute'
-function muted(): boolean {
+export function fieldMuted(): boolean {
   try { if (new URLSearchParams(location.search).has('silent')) return true } catch { /* 주소를 못 읽는 곳 */ }
   try { return localStorage.getItem(MUTE_KEY) === '1' } catch { return false }
 }
@@ -98,6 +99,8 @@ function muted(): boolean {
 export interface FieldSound {
   /** 첫 손짓(누름·키)에서 부른다 — 이 뒤에만 소리가 난다 */
   unlock(): void
+  warmVoice(url: string): void
+  voice(url: string, offset: number): () => void
   /** 매 그리기 프레임에 한 번 — events 를 안 주면 앞뒤 프레임 차이에서 뽑는다 (F2c 사건 줄이 오면 그것을 넘긴다) */
   frame(frame: SoundFrame, cam: SoundCam, events: readonly SoundEvent[] | null, nowMs: number): void
   /** 깃발을 꽂은 순간 (돌격 · 방진 · 길 트기 · 기병 · 이동) */
@@ -112,6 +115,8 @@ export function createFieldSound(base: string = import.meta.env?.BASE_URL ?? '/'
   let st: SoundState = newSoundState()
   let unlocked = false
   let ctx: AudioContext | null = null
+  let effects: GainNode | undefined
+  let foreground: AudioBufferSourceNode | undefined
   let live = 0
   let pending: SoundEvent[] = []
   const buffers = new Map<string, Promise<AudioBuffer | null>>()
@@ -122,6 +127,7 @@ export function createFieldSound(base: string = import.meta.env?.BASE_URL ?? '/'
     const g = globalThis as unknown as { AudioContext?: Ctor; webkitAudioContext?: Ctor }
     const C = g.AudioContext ?? g.webkitAudioContext
     try { ctx = C !== undefined ? new C() : null } catch { ctx = null }
+    if (ctx) { effects = ctx.createGain(); effects.connect(ctx.destination) }
     return ctx
   }
   function bufferOf(c: AudioContext, url: string): Promise<AudioBuffer | null> {
@@ -159,7 +165,7 @@ export function createFieldSound(base: string = import.meta.env?.BASE_URL ?? '/'
         tail = pan
       }
       src.connect(gain)
-      tail.connect(c.destination)
+      tail.connect(effects ?? c.destination)
       src.onended = () => { live--; src.disconnect(); gain.disconnect(); if (tail !== gain) tail.disconnect() }
       try { src.start(0, Math.min(from, Math.max(0, buf.duration - 0.05))) } catch { live--; src.disconnect() }
     })
@@ -215,7 +221,7 @@ export function createFieldSound(base: string = import.meta.env?.BASE_URL ?? '/'
         gain.gain.value = 0
         let pan: StereoPannerNode | null = null, tail: AudioNode = gain
         if (typeof c.createStereoPanner === 'function') { pan = c.createStereoPanner(); pan.pan.value = w.pan; gain.connect(pan); tail = pan }
-        src.connect(gain); tail.connect(c.destination)
+        src.connect(gain); tail.connect(effects ?? c.destination)
         src.start()
         const r: Running = { src, gain, pan }
         running.set(a.slot, r)
@@ -233,13 +239,42 @@ export function createFieldSound(base: string = import.meta.env?.BASE_URL ?? '/'
       // 이어지는 소리 파일을 미리 받아 풀어 둔다 — 단계가 처음 바뀔 때 늦게 나지 않게
       for (const slot of Object.keys(FIELD_FILE) as FieldSlot[]) { const url = fileOf(slot, base); if (url !== null) void bufferOf(c, url) }
     },
+    warmVoice(url) {
+      if (unlocked && ctx) void bufferOf(ctx, url)
+    },
+    voice(url, offset) {
+      const c = ctx
+      let source: AudioBufferSourceNode | undefined, cancelled = false
+      if (unlocked && c && !fieldMuted()) {
+        void bufferOf(c, url).then(buffer => {
+          if (!buffer || cancelled || document.hidden || fieldMuted() || offset >= buffer.duration) return
+          source = c.createBufferSource()
+          source.buffer = buffer
+          const gain = c.createGain()
+          gain.gain.value = soundVolume('voice')
+          source.connect(gain).connect(c.destination)
+          foreground = source
+          if (effects && gain.gain.value > 0) effects.gain.setTargetAtTime(0.08, c.currentTime, 0.025)
+          source.onended = () => {
+            if (foreground === source) {
+              foreground = undefined
+              effects?.gain.setTargetAtTime(1, c.currentTime, 0.15)
+            }
+            source?.disconnect()
+            gain.disconnect()
+          }
+          source.start(0, offset)
+        })
+      }
+      return () => { cancelled = true; source?.stop() }
+    },
     frame(frame, cam, events, nowMs) {
       const hidden = document.hidden
       const ev = hidden ? [] : [...(events ?? eventsFromDiff(st.last, frame)), ...pending]
       pending = []
       const out = stepSound(st, frame, cam, ev, nowMs, hidden)
       st = out.state
-      if (!unlocked || hidden || muted()) { stopLoops(ctx); return }
+      if (!unlocked || hidden || fieldMuted()) { stopLoops(ctx); return }
       const c = audio()
       if (c === null) return
       if (c.state === 'suspended') void c.resume().catch(() => {})

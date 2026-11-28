@@ -1,13 +1,16 @@
+import { bindElevations } from './bowRange.ts'
+import { mountainSample, smoothGrade, tablelandHeights } from './tableland.ts'
 /**
  * 맵 — 바닥 칸 · 진영 · 조각 (docs/realm/battle-study/40-cards.md F2a · 30-integrated.md §3 첫 조각 다섯)
  *
  * 지어진 것: 대로(meet) · 개울(cross) · 목책(stake) · 기습(ambush) · 높은 터(high) + 비교용 hold(평지에서 한 편이 지킴).
- * 공성·수상·해자·토성은 mapFor 가 null 을 돌려 부르는 쪽이 「아직 안 지었다」를 알게 한다 (그림만 있고 지어진 줄 아는 일을 막는다).
+ * 육상 기습은 여울과 방어시설을 보존한다. 바닷길·갯벌은 mapFor가 null을 돌려 수상 전투 경로로 넘긴다.
  * 목책 마디·문은 열전 palisade.ts 의 마디·문 틀을 쓰지 않고 자료(Piece)만 새로 둔다 (열전 파일은 안 건드린다 · 마디 깨기는 F2b).
  * 칸 순서: cells[cu * w + cv]. 해시·기록은 cells 를 직접 훑는다 (JSON 을 거치지 않는다).
  */
 import { P } from '../tune/params.ts'
-import { G_BLOCK, G_DEEP, G_HIGH, G_ICE, G_MUD, G_PLAIN, G_SHALLOW, G_WOOD } from './types.ts'
+import type { RNode, REdge } from '../realm/types.ts'
+import { G_BLOCK, G_DEEP, G_FORD, G_HIGH, G_ICE, G_MUD, G_PLAIN, G_RIVER, G_SHALLOW, G_WOOD } from './types.ts'
 import type { Camp, Deco, FieldMap, FieldSeason, Ground, Hill, MapRule, Piece } from './types.ts'
 import { idiv } from './num.ts'
 import { roll } from '../core/rng.ts'
@@ -42,10 +45,69 @@ export function meetMap(): FieldMap {
   return blank('meet', c0, c1)
 }
 
-/** 시험판(field.html?mvp)의 대로 — 두 진영이 판 끝에서 mvpStartMarginCells 에 서서 더 멀리서 시작하고(생각할 틈) · 판이 mvpMapWidthCells 로 넓어 적 날개 바깥에 기병이 돌 길이 남는다 */
+/** 시험판(field.html?mvp)의 대로 — 두 진영이 판 끝에서 mvpStartMarginCells 에 서서 더 멀리서 시작하고(생각할 틈) · 정사각형 판의 가운데에 mvpMapWidthCells 너비로 전열을 놓는다 */
 export function mvpMap(): FieldMap {
-  const u = P.field.mapLenCells, w = P.field.mvpMapWidthCells, m = P.field.mvpStartMarginCells
-  return { ...blank('meet', camp(m, idiv(w, 2), 1, w), camp(u - m, idiv(w, 2), -1, w)), w, cells: new Uint8Array(u * w) }
+  const u = P.field.mapLenCells, w = u, m = P.field.mvpStartMarginCells
+  const frontage = Math.min(w, P.field.mvpMapWidthCells)
+  return { ...blank('meet', camp(m, idiv(w, 2), 1, frontage), camp(u - m, idiv(w, 2), -1, frontage)), w, cells: new Uint8Array(u * w) }
+}
+
+/** 넓은 얕은 강 도하전. 수비 진영 가까이에 강이 있고, 세 여울 밖도 건널 수 있다. */
+export function riverMap(defender: 0 | 1 = 1): FieldMap {
+  const m = mvpMap(), F = P.field, c = m.camps[defender]
+  const center = c.u + c.face * F.riverBankCells
+  const lo = center - idiv(F.riverWidthCells, 2), hi = lo + F.riverWidthCells
+  const fords: [number, number][] = [1, 2, 3].map(i => { const v = idiv(m.w * i, 4) - idiv(F.riverFordCells, 2); return [v, v + F.riverFordCells] })
+  const deco: Deco[] = []
+  for (let v = 0; v < m.w; v++) {
+    const ford = fords.some(([a,b])=>v>=a&&v<b)
+    for (let u = lo; u < hi; u++) m.cells[u*m.w+v] = ford ? G_FORD : G_RIVER
+    if (v % 4 === 0) for (const u of [lo-1,hi]) deco.push({k:'reeds',u:u+0.5,v:v+0.5})
+  }
+  const camps = m.camps.map((cp,i)=>({...cp,hold:i===defender})) as [Camp,Camp]
+  return {...m,rule:'cross',camps,deco,river:{lo,hi,defender,fords},defense:{side:defender,u:c.u,v:c.v}}
+}
+
+/** 목책과 해자: 가운데 통로, 구간별 돌파, 양 끝 우회가 모두 실제 지형이다. */
+export function fortMap(defender: 0 | 1 = 1, palisade = true, moat = false, river = false, earthwall = false, highland = false, strength = earthwall ? P.realm.fortEarth : 1): FieldMap {
+  const m = river ? riverMap(defender) : mvpMap(), F = P.field, c=m.camps[defender]
+  const wall=c.u+c.face*F.mvpStakeFromCampCells-(defender===0?1:0), v0=0,v1=m.w
+  const gateWidth=Math.min(F.gateCells,m.w-12)
+  const mid=idiv(m.w,2),g0=mid-idiv(gateWidth,2),g1=g0+gateWidth
+  const formationTop = mid - idiv(c.spread, 2)
+  const north=Math.max(1,Math.min(formationTop + F.fortEdgeCells-2,g0-5))
+  const sidePasses: [number,number][]=[[north,north+4],[m.w-north-4,m.w-north]]
+  const pieces:Piece[]=[], trench=moat ? (defender===0?wall+2:wall-F.moatWidthCells-1) : null
+  const put=(kind:Piece['kind'],u:number,a:number,b:number,width:number,hp:number):void=>{
+    if(a>=b)return
+    const p:Piece={id:pieces.length,kind,u0:u,v0:a,u1:u+width,v1:b,hp,owner:defender}
+    pieces.push(p)
+    for(let x=p.u0;x<p.u1;x++)for(let y=a;y<b;y++)m.cells[x*m.w+y]=kind==='moat'?G_DEEP:G_BLOCK
+  }
+  const cuts=[v0,...sidePasses[0]!,g0,g1,...sidePasses[1]!,v1]
+  for(let i=0;i+1<cuts.length;i++){
+    const start=cuts[i]!,end=cuts[i+1]!
+    if(sidePasses.some(([a])=>a===start))continue
+    const gate=start===g0
+    const segments=gate?1:Math.ceil((end-start)/F.fortSegmentCells)
+    for(let j=0;j<segments;j++){
+      const a=start+Math.floor(j*(end-start)/segments),b=start+Math.floor((j+1)*(end-start)/segments)
+      if(palisade || earthwall)put(gate?'gate':'stake',wall,a,b,1,Math.round((gate?F.fortGateHp:F.fortWallHp)*strength))
+      if(trench!==null && !gate)put('moat',trench,a,b,F.moatWidthCells,F.moatWorkHp)
+    }
+  }
+  if (earthwall || highland) for (let u = 0; u < m.u; u++) {
+    const inside = (wall - u) * c.face
+    if (inside < 1) continue
+    for (let v = v0; v < v1; v++) {
+      const opening = (v >= g0 && v < g1) || sidePasses.some(([a,b]) => v >= a && v < b)
+      if (opening && inside <= F.earthCrestCells) continue
+      const crest = earthwall && inside <= F.earthCrestCells
+      if ((crest || highland) && m.cells[u * m.w + v] === G_PLAIN) m.cells[u * m.w + v] = G_HIGH
+    }
+  }
+  return {...m,rule:'stake',pieces,camps:m.camps.map((p,i)=>({...p,hold:i===defender})) as [Camp,Camp],deco:m.deco??[],
+    fort:{side:defender,wall,moat:trench,v0,v1,sidePasses,...(earthwall?{earth:true as const}:{}),...(highland?{hill:true as const}:{})},defense:{side:defender,u:c.u,v:c.v},highOwner:earthwall||highland?defender:m.highOwner}
 }
 
 /** 비교용 — 평지에서 적 편이 제자리를 지킨다 (지형의 몫을 가르는 대조군) */
@@ -103,28 +165,91 @@ export function ambushMap(success: boolean): FieldMap {
   return map
 }
 
+/** A night column has either passed the gate or been intercepted on approach. */
+export function nightRaidMap(m: FieldMap, defender: 0 | 1, success: boolean): FieldMap {
+  const attacker = defender === 0 ? 1 : 0
+  const gate = m.pieces.find(p => p.kind === 'gate')
+  if (!gate) return m
+  const inward = defender === 1 ? 1 : -1
+  const frontage = m.camps[defender].spread, top = idiv(m.w - frontage, 2)
+  const camps: [Camp, Camp] = [{ ...m.camps[0] }, { ...m.camps[1] }]
+  camps[defender] = { ...camps[defender], asleep: success ? P.field.asleepSec : 0,
+    v: success ? top + Math.floor(frontage*.64) : camps[defender].v,
+    spread: Math.floor(frontage / (success ? 3 : 2)), hold: true }
+  camps[attacker] = { ...camps[attacker], u: gate.u0 + inward * (success ? 12 : -18),
+    v: success ? top + Math.floor(frontage / 8) : Math.floor(m.w / 2), spread: 12 }
+  const deco: Deco[] = [...(m.deco ?? [])]
+  for (const [kind, du, dv] of [['smithy',20,11], ['yard',30,16], ['market',33,48], ['yard',17,53]] as const) {
+    deco.push({ k: 'town-'+kind, u: Math.max(2, Math.min(m.u-3,gate.u0+inward*du)), v: top + Math.round(frontage*dv/64) })
+  }
+  return { ...m, rule: 'ambush', camps, deco, raid: { defender, success } }
+}
+
 /** 본편이 이미 가진 값으로 맵을 고른다 (season.ts fight() 의 값 · 22 §2). 본편 연결은 L2 이므로 시나리오가 손으로 만든다 */
 export interface MapMeta {
   edgeKind: string
   nodeKind: string
-  tags: { palisade?: boolean; moat?: boolean; earthwall?: boolean; highland?: boolean }
+  tags: { palisade?: boolean; moat?: boolean; earthwall?: boolean; highland?: boolean; palace?: boolean }
   approach: string
   ambush: 'none' | 'success' | 'fail'
   water: boolean
   field: boolean
 }
 
-/** 지어지지 않은 낱말(공성·수상·해자·토성·둘이 겹친 것)은 null — 대로로 떨어뜨리지 않는다 */
-export function mapFor(meta: MapMeta): FieldMap | null {
+/** A detected column stays on approach. A concealed column deploys on the defender's flank. */
+function landAmbush(map: FieldMap, defender: 0 | 1, success: boolean): FieldMap {
+  const attacker = defender === 1 ? 0 : 1
+  const camps: [Camp, Camp] = [{...map.camps[0]}, {...map.camps[1]}]
+  const guard = camps[defender]
+  guard.asleep = success ? P.field.asleepSec : 0
+  if (success) {
+    const gap = map.fort?.sidePasses?.[0]
+    const flank = gap ? Math.floor((gap[0] + gap[1]) / 2) : Math.max(4, guard.v - Math.floor(guard.spread / 2))
+    camps[attacker] = {...camps[attacker], u:guard.u, v:flank, spread:P.field.ambushSpreadCells, axis:1, face:1}
+  }
+  return {...map, camps}
+}
+
+/** Open water needs naval combat. Land approaches retain their terrain during an ambush. */
+export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
   const t = meta.tags
-  if (meta.water || t.moat || t.earthwall) return null
-  const kinds = [t.palisade === true, t.highland === true, meta.ambush !== 'none', meta.edgeKind === 'ford' || meta.edgeKind === 'reeds'].filter(Boolean).length
-  if (kinds > 1) return null
-  if (t.palisade) return stakeMap()
-  if (t.highland || meta.edgeKind === 'pass' || meta.edgeKind === 'forest') return highMap()
-  if (meta.ambush !== 'none') return ambushMap(meta.ambush === 'success')
-  if (meta.edgeKind === 'ford' || meta.edgeKind === 'reeds') return crossMap()
-  return meetMap()
+  if (meta.water) return null
+  if (t.moat || t.earthwall || t.palisade || t.palace) {
+    const strength = (t.earthwall ? P.realm.fortEarth : 1) * (t.palace ? P.realm.palaceFort : 1)
+    const fort = fortMap(defender,t.palisade===true,t.moat===true,meta.edgeKind==='ford'||meta.edgeKind==='reeds',!!(t.earthwall || t.palace),t.highland===true,strength)
+    if (meta.ambush === 'none') return fort
+    if (meta.approach === 'night' && fort.pieces.some(p => p.kind === 'gate')) return nightRaidMap(fort, defender, meta.ambush === 'success')
+    return landAmbush(fort, defender, meta.ambush === 'success')
+  }
+  const crossing = meta.edgeKind === 'ford' || meta.edgeKind === 'reeds'
+  const upland = t.highland || meta.edgeKind === 'pass' || meta.edgeKind === 'forest'
+  if (crossing || upland) {
+    const map = crossing
+      ? (upland ? fortMap(defender,false,false,true,false,true) : riverMap(defender))
+      : mvpHighMap(defender)
+    const base = map.camps[defender]
+    map.defense ??= {side:defender,u:base.u,v:base.v}
+    return meta.ambush === 'none' ? map : landAmbush(map,defender,meta.ambush === 'success')
+  }
+  if (meta.ambush !== 'none') {
+    const raid = ambushMap(meta.ambush === 'success')
+    if (defender === 0) {
+      const [a,d] = raid.camps
+      raid.camps = [{...d,u:raid.u-d.u,face:1},{...a,u:raid.u-a.u,face:-1}]
+    }
+    return raid
+  }
+  return mvpMap()
+}
+
+/** Built and captured facilities belong to the site. Reading its present tags also handles old campaign saves. */
+export function fieldMapForSite(node: Pick<RNode, 'kind' | 'tags' | 'walled'>, edge: Pick<REdge, 'kind' | 'tags'> | undefined, defender: 0 | 1): FieldMap | null {
+  const approach = edge?.kind ?? 'field'
+  const waterway = edge ? edge.tags.includes('shallows') : node.tags.includes('shallows')
+  return mapFor({ nodeKind: node.kind, edgeKind: waterway ? 'ford' : approach, approach: 'march',
+    ambush:'none', water:approach === 'sea' || approach === 'mudflat', field:true,
+    tags:{ palisade:node.tags.includes('palisade'), moat:node.tags.includes('moat'), earthwall:node.tags.includes('earthwall'),
+      highland:node.tags.includes('high') || node.kind === 'fort' || approach === 'pass', palace:node.walled === true } }, defender)
 }
 
 /**
@@ -149,12 +274,16 @@ export function campPointU(b: number, side: 0 | 1): number {
 export const walkable = (g: Ground): boolean => g !== G_DEEP && g !== G_BLOCK
 export { G_HIGH, G_SHALLOW }
 
-/** 실험실의 높은 터 — 지키는 편이 언덕 위에 선다 (높은 터가 지키는 편 앞줄보다 mvpHillFrontCells 앞에서 판 끝까지 · 옛 highMap 은 지키는 편 뒤에만 있었다) */
-export function mvpHighMap(): FieldMap {
-  const [c0, c1] = holdCamps()
-  const map = blank('high', c0, c1, [], 1)
-  fillCols(map, c1.u - P.field.mvpHillFrontCells, map.u, G_HIGH)
-  return map
+// A field army can hold the upper bench across its full frontage. The lower terraces
+// are traversable too; every position samples its own grade for movement and range.
+export function mvpHighMap(defender: 0 | 1 = 1): FieldMap {
+  const map = mvpMap(), base = map.camps[defender]
+  const heights = tablelandHeights(map.cells, map.w, defender)
+  for (let i = 0; i < heights.length; i++) if (heights[i]! >= 480) map.cells[i] = G_HIGH
+  const camps: [Camp, Camp] = [...map.camps]
+  camps[defender] = { ...base, hold:true }
+  const summit: Hill = { lobes:[{u:base.u,v:base.v,ru:Math.round(map.u*.16),rv:Math.round(map.w*.38)}] }
+  return { ...map, rule:'high', highOwner:defender, tableland:defender, hills:[summit], camps }
 }
 
 /**
@@ -194,13 +323,15 @@ export function mvpStakeDefMap(): FieldMap {
 }
 
 /**
- * 들판(섞임) — 시험판·실험실의 처음 땅 (씨앗마다 다르게 · roll 이름 'mix:*'). 판은 시험판 대로보다 길이 mixLenPermille · 폭 mixWidthPermille 배.
+ * 들판(섞임) — 시험판·실험실의 처음 땅 (씨앗마다 다르게 · roll 이름 'mix:*'). 정사각형 한 변은 대로 길이의 mixLenPermille 배이고, mixWidthPermille는 중앙 전선의 지형 배치를 정한다.
  * 한 옆에 낮은 언덕(누구 것도 아니다 · 오르면 느리고 위의 활은 멀리) · 비스듬한 개울(얕은 물)과 여울 둘 · 숲 두 덩이(기병 느림 · 활 시선 막음) ·
  * 바위 덩이 몇(막힘) · 가운데는 비운다. deco 는 그리는 소품 자리(판은 안 읽는다).
  */
 export function mixMap(seed: number, season?: FieldSeason): FieldMap {
   const F = P.field
-  const U = idiv(F.mapLenCells * F.mixLenPermille, 1000), W = idiv(F.mvpMapWidthCells * F.mixWidthPermille, 1000)
+  const U = idiv(F.mapLenCells * F.mixLenPermille, 1000), W = U
+  const frontage = Math.min(W, idiv(F.mvpMapWidthCells * F.mixWidthPermille, 1000))
+  const flankInset = idiv(W - frontage, 2)
   const gap = F.mapLenCells - 2 * F.mvpStartMarginCells, m = idiv(U - gap, 2)
   const c0 = camp(m, idiv(W, 2), 1, F.mvpMapWidthCells), c1 = camp(U - m, idiv(W, 2), -1, F.mvpMapWidthCells)
   const cells = new Uint8Array(U * W)
@@ -213,13 +344,13 @@ export function mixMap(seed: number, season?: FieldSeason): FieldMap {
   const sx = mid + Math.round((r('shift') * 2 - 1) * F.mixStreamShiftCells)
   const streamU = (cv: number): number => Math.round(sx + (cv - W / 2) * slope)
   for (let cv = 0; cv < W; cv++) for (let k = 0; k < F.mixStreamCells; k++) set(streamU(cv) + k - idiv(F.mixStreamCells, 2), cv, G_SHALLOW)
-  // 여울 둘: 위 반·아래 반에 하나씩 (그 줄은 평지 · 디딤돌)
+  // 여울 둘: 위 반·아래 반에 하나씩 (얕은 물을 유지하고 디딤돌로 구분)
   const fords = [Math.round(W * (0.2 + 0.15 * r('ford0'))), Math.round(W * (0.65 + 0.15 * r('ford1')))]
-  for (const fv of fords) for (let cv = fv; cv < fv + F.mixFordCells; cv++) for (let k = -2; k <= F.mixStreamCells; k++) if (get(streamU(cv) + k - idiv(F.mixStreamCells, 2), cv) === G_SHALLOW) set(streamU(cv) + k - idiv(F.mixStreamCells, 2), cv, G_PLAIN)
+  for (const fv of fords) for (let cv = fv; cv < fv + F.mixFordCells; cv++) for (let k = -2; k <= F.mixStreamCells; k++) if (get(streamU(cv) + k - idiv(F.mixStreamCells, 2), cv) === G_SHALLOW) set(streamU(cv) + k - idiv(F.mixStreamCells, 2), cv, G_FORD)
   // 낮은 언덕: 한 옆(위 또는 아래) · 개울 한쪽에 (타원)
   // 개울에서 언덕 가로 반지름 + 3칸 + 언덕 높이만큼 개울이 비껴가는 몫을 띄운다 (개울이 언덕으로 흘러들지 않게) · 진영 시작 자리와도 띄운다
   const Ru = F.mixHillRuCells, Rv = F.mixHillRvCells
-  const top = r('hillSide') < 0.5, hv = top ? Rv + 1 : W - Rv - 2
+  const top = r('hillSide') < 0.5, hv = top ? flankInset + Rv + 1 : W - flankInset - Rv - 2
   const clear = Ru + 3 + Math.ceil(Math.abs(slope) * Rv)
   const lo = c0.u + F.mixHillCampCells, hi = c1.u - F.mixHillCampCells
   // 처음 자리: 판 가운데에서 한쪽으로 (가로 반지름 + 개울 비킴 끝값) — 개울과 clear 보다 가까우면 개울 반대쪽으로 밀어낸다
@@ -234,9 +365,17 @@ export function mixMap(seed: number, season?: FieldSeason): FieldMap {
     { u: hu, v: hv, ru: Ru, rv: Rv },
     { u: hu + side * Math.round(Ru * (0.35 + 0.2 * r('lobeU'))), v: hv + inward * Math.round(Rv * (0.25 + 0.2 * r('lobeV'))), ru: Math.round(Ru * 0.6), rv: Math.round(Rv * 0.7) },
   ] }
-  for (const l of hill.lobes) for (let cu = l.u - l.ru; cu <= l.u + l.ru; cu++) for (let cv = l.v - l.rv; cv <= l.v + l.rv; cv++) {
-    const du = (cu + 0.5 - l.u) / l.ru, dv = (cv + 0.5 - l.v) / l.rv
-    if (du * du + dv * dv <= 1 && get(cu, cv) === G_PLAIN) set(cu, cv, G_HIGH)
+  // A connected valley wall runs out to the flank. The stream bed stays level in every season.
+  const elevations = new Uint16Array(cells.length)
+  for (let u = 0; u < U; u++) for (let v = 0; v < W; v++) {
+    const bank = (u-streamU(v))*side
+    const bankWidth = Math.max(1,Math.abs(hu-streamU(hv))-F.mixStreamCells)
+    const rise = smoothGrade((Math.abs(bank)-F.mixStreamCells)/bankWidth)
+    const shoulder = smoothGrade(.92-(v-hv)*inward/(Rv*1.15))
+    const sample = mountainSample(side > 0 ? 1-u/U : u/U,top ? v/W : 1-v/W)
+    const z = Math.round(1000*rise*(bank > 0 ? .12+.61*shoulder+.27*sample : .08+.43*sample))
+    elevations[u*W+v] = z
+    if (z >= 720 && get(u,v) === G_PLAIN) set(u,v,G_HIGH)
   }
   // 막지 않을 곳: 두 진영 시작 자리 · 가운데 너른 땅
   const keep = (cu: number, cv: number): boolean => Math.abs(cu - c0.u) < F.mixCampClearCells || Math.abs(cu - c1.u) < F.mixCampClearCells || (Math.abs(cu - mid) < F.mixOpenCells && Math.abs(cv - W / 2) < F.mixOpenCells)
@@ -268,14 +407,16 @@ export function mixMap(seed: number, season?: FieldSeason): FieldMap {
       for (let cu = a - (wide >> 1) - mud; cu <= b + wide - (wide >> 1) + mud; cu++) {
         const g = get(cu, cv), band = cu >= a - (wide >> 1) && cu <= b + wide - (wide >> 1)
         if (g === -1 || g === G_HIGH || g === G_BLOCK) continue
-        const stream = g === G_SHALLOW || (isFord(cv) && cu >= a && cu <= b)
-        if (season === 'summer' && band) set(cu, cv, isFord(cv) ? G_PLAIN : G_SHALLOW)
+        const stream = g === G_SHALLOW || g === G_FORD
+        if (season === 'summer' && band) set(cu, cv, isFord(cv) ? G_FORD : G_SHALLOW)
         else if (season === 'winter' && stream) set(cu, cv, G_ICE)
         else if (season === 'spring' && !band && g === G_PLAIN) set(cu, cv, G_MUD)
       }
     }
   }
   const map: FieldMap = { v: 1, u: U, w: W, cells, camps: [c0, c1], pieces: [], rule: 'meet', highOwner: -1, sidestep: true, hills: [hill], deco: [] }
+  map.elevations = elevations
+  bindElevations(cells,elevations)
   map.deco = mixDeco(map, seed, streamU, fords, season)
   return map
 }
@@ -294,7 +435,7 @@ function mixDeco(map: FieldMap, seed: number, streamU: (cv: number) => number, f
       if (lone || h(`b${key}`) < 0.5) out.push({ k: lone ? pick(['rock-big', 'rock-big', 'rock-moss'], `bk${key}`) : pick(['rock', 'rock-small', 'rock-moss'], `bk${key}`), u: cu + 0.5, v: cv + 0.8 })
     } else if (g === G_HIGH && h(`h${key}`) < 0.035) out.push({ k: pick(['stump', 'grass-dry', 'tree-dead', 'grass-dry', 'pebbles'], `hk${key}`), u: cu + h(`hx${key}`), v: cv + h(`hy${key}`) })
     else if (g === G_PLAIN) {
-      const wet = (g2: number): boolean => g2 === G_SHALLOW || g2 === G_DEEP || g2 === G_ICE
+      const wet = (g2: number): boolean => g2 === G_SHALLOW || g2 === G_DEEP || g2 === G_ICE || g2 === G_FORD
       const wetBy = wet(at(cu - 1, cv)) || wet(at(cu + 1, cv))
       if (wetBy && h(`r${key}`) < 0.3) out.push({ k: pick(['reeds', 'cattail', 'reeds-big', 'iris', 'grass'], `rk${key}`), u: cu + h(`rx${key}`), v: cv + h(`ry${key}`) })
       else if (h(`g${key}`) < F.mixGrassPermille / 1000) out.push({ k: pick(['grass-small', 'grass', 'grass-small', 'flowers', 'flower', 'pebbles', 'grass-dry'], `gk${key}`), u: cu + h(`gx${key}`), v: cv + h(`gy${key}`) })

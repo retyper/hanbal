@@ -32,7 +32,7 @@ export const rebuildOf = (k: BuildKind) => k === 'tower' ? B.tower.rebuild : k =
  */
 export interface Structure { id: number; kind: BuildKind; x: number; y: number; hp: number; max: number; down: number; cd: number; flash: number; push: number; /** 75-WALL 판에서 놓인 무적이던 네 종류 — 체력이 있다 */ w?: true }
 /** items 선 것(놓인 차례) · nextId · jarXp 항아리가 더 얹어 준 기세(기록) */
-export interface BuildState { items: Structure[]; nextId: number; jarXp: number; /** 67-BUILD2 판 (여덟 종류) */ v2?: true; /** 69-BUILDUP 판 (화력·장전 칸) */ up?: true; /** 처음 낸 69-BUILDUP 판(옛 기록) — HAEBI_BUILDUP.v1 수치 */ upV1?: true; /** 75-WALL 판 (항아리·솟대·봉수대·우물도 체력이 있어 부서진다) */ wall?: true; /** 78-GAP 판 (건물끼리 · 건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다) */ gap?: true; /** 79-FIRM 판 (틈 없음 · 네모 몸 · 밀면 그대로 따라옴 · 잔해는 장수가 다시 세운다 · HAEBI_FIRM · 78-GAP 보다 먼저) */ firm?: true }
+export interface BuildState { items: Structure[]; nextId: number; jarXp: number; /** 67-BUILD2 판 (여덟 종류) */ v2?: true; /** 69-BUILDUP 판 (화력·장전 칸) */ up?: true; /** 처음 낸 69-BUILDUP 판(옛 기록) — HAEBI_BUILDUP.v1 수치 */ upV1?: true; /** 75-WALL 판 (항아리·솟대·봉수대·우물도 체력이 있어 부서진다) */ wall?: true; /** 78-GAP 판 (건물끼리 · 건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다) */ gap?: true; /** 79-FIRM 판 (틈 없음 · 네모 몸 · 밀면 그대로 따라옴 · 잔해는 장수가 다시 세운다 · HAEBI_FIRM · 78-GAP 보다 먼저) */ firm?: true; autoRebuild?: true }
 export const newBuild = (): BuildState => ({ items: [], nextId: 1, jarXp: 0 })
 
 /** 그 단계에서 서 있는 수 — 1 + extraAt 에 이른 수 (단계 0 이면 0) · 우물만 늘 하나 (단계가 오르면 개수 대신 채우는 몫·쿨타임이 좋아진다) */

@@ -760,6 +760,11 @@ export function fightRounds(atk0: Side, def0: Side, key: string, seed: number, s
     const s = sd === 'a' ? atk : def
     const f = sd === 'a' ? st.fa : st.fd
     const aw = sd === 'a' ? awayA : awayD
+    const strengthA = aliveShare(g0a, st.fa) / Math.max(0.001, baseA)
+    const strengthD = aliveShare(g0d, st.fd) / Math.max(0.001, baseD)
+    const holding = sd === 'a' ? strengthA : strengthD
+    const opposing = sd === 'a' ? strengthD : strengthA
+    const reliefCharge = !s.water && rounds.length > 0 && holding <= 0.90 && opposing - holding >= 0.05
     for (const g of GRPS) f[g] += aw[g]
     if (sd === 'a') baseA = 1
     else baseD = 1
@@ -786,7 +791,7 @@ export function fightRounds(atk0: Side, def0: Side, key: string, seed: number, s
       else def = ns
       c = { ...c, atk, def }
     }
-    return { side: sd, men: Math.round(men), horse: horse >= 0.3, ...(hs.length > 0 ? { heroes: hs.map((h) => h.id) } : {}), ...(chief !== undefined ? { chief } : {}) }
+    return { side: sd, men: Math.round(men), horse: horse >= 0.3, ...(men > 0 && rg.horse === men ? { cavalryOnly: true, ...(reliefCharge ? { rescue: true as const } : {}) } : {}), ...(hs.length > 0 ? { heroes: hs.map((h) => h.id) } : {}), ...(chief !== undefined ? { chief } : {}) }
   }
   let came: RoundLog['relief'] = undefined
   let captured: 'a' | 'd' | null = null
@@ -803,8 +808,8 @@ export function fightRounds(atk0: Side, def0: Side, key: string, seed: number, s
   for (let i = 0; i < max; i++) {
     // 원군이 닿는 합 — 합을 고르기 전에 와 있다
     came = undefined
-    if (atk.relief !== undefined && baseA < 1 && i >= atk.relief.at) came = arrive('a')
-    if (def.relief !== undefined && baseD < 1 && i >= def.relief.at) came = arrive('d')
+    if (atk.relief !== undefined && baseA < 1 && i >= Math.max(1, atk.relief.at)) came = arrive('a')
+    if (def.relief !== undefined && baseD < 1 && i >= Math.max(1, def.relief.at)) came = arrive('d')
     // 마지막 때가 끝났다 (해질녘 · 밤 싸움이면 새벽) — 두 쪽이 고른다: 진을 친다 · 한 합 더 · 물러난다
     if (i >= slots) {
       const k = i - slots

@@ -1,3 +1,5 @@
+import { fieldKits } from './viewLivery.ts'
+import { uniformMask, dyeUniform } from './viewUniform.ts'
 /**
  * 전장 그림 고르기: 있는 그림만 쓴다.
  *  - 병사·장수 띠: public/realm/anim-px/<열쇠>.png (20컷 한 줄 · 칸 크기·발 줄·몸 키는 같은 폴더 manifest.json)
@@ -103,6 +105,20 @@ export function holdStripFor(art: Art, grp: string, kind: string): Strip | null 
 /** 덧띠가 있는 병종 */
 export const HAS_RUN_STRIP: ReadonlySet<string> = new Set(['spear', 'horse', 'shield'])
 
+function makeStrip(img: CanvasImageSource, e: Entry, n: number, specKey: string, preDyed = false): Strip {
+  const soldier = e.kind === 'soldier'
+  const F = P.field
+  const drawH = F.soldierCells * F.cellPx * (soldier ? 1 : F.heroScale / 100)
+  const wantH = e.cell[1] * drawH / e.bodyPx * F.bakeUpPermille / 1000
+  const lay = bakeLayout(e.cell[0], e.cell[1], n, wantH, F.bakeMaxPx)
+  const r = lay.fh / e.cell[1]
+  const base = bakeSheet(img, e.cell[0], e.cell[1], n, lay, false)
+  const st: Strip = { cw: lay.fw, ch: lay.fh, cols: lay.cols, feet: e.feet * r, bodyPx: e.bodyPx * r, soldier: soldier && !preDyed, shield: specKey === 'shield', plain: [base, bakeSheet(img, e.cell[0], e.cell[1], n, lay, true)], base, tint: [[null, null], [null, null]], n }
+  solidify(base, b => { st.plain[0] = b })
+  solidify(st.plain[1] as HTMLCanvasElement, b => { st.plain[1] = b })
+  return st
+}
+
 function stripFile(art: Art, key: string, specKey: string, n: number): Strip | null {
   const had = art.strips.get(key)
   if (had !== undefined) return had.ready ? had.strip : null
@@ -111,18 +127,9 @@ function stripFile(art: Art, key: string, specKey: string, n: number): Strip | n
   const img = load(`${art.base}anim-px/${key}.png`)
   const slot: { ready: boolean; strip: Strip } = { ready: false, strip: null as unknown as Strip }
   art.strips.set(key, slot)
-  const soldier = e.kind === 'soldier'
   img.addEventListener('load', () => {
-    const F = P.field
-    const drawH = F.soldierCells * F.cellPx * (soldier ? 1 : F.heroScale / 100)
-    const wantH = e.cell[1] * drawH / e.bodyPx * F.bakeUpPermille / 1000
-    const lay = bakeLayout(e.cell[0], e.cell[1], n, wantH, F.bakeMaxPx)
-    const r = lay.fh / e.cell[1]
-    const base = bakeSheet(img, e.cell[0], e.cell[1], n, lay, false)
-    const st: Strip = { cw: lay.fw, ch: lay.fh, cols: lay.cols, feet: e.feet * r, bodyPx: e.bodyPx * r, soldier, shield: specKey === 'shield', plain: [base, bakeSheet(img, e.cell[0], e.cell[1], n, lay, true)], base, tint: [[null, null], [null, null]], n }
-    solidify(base, b => { st.plain[0] = b })
-    solidify(st.plain[1] as HTMLCanvasElement, b => { st.plain[1] = b })
-    slot.strip = st; slot.ready = true
+    slot.strip = makeStrip(img, e, n, specKey)
+    slot.ready = true
   })
   return null
 }
@@ -180,8 +187,57 @@ export function propImg(art: Art, name: string, season: string | null = null): H
   if (i === undefined) { i = load(`${art.base}field-props/${name}.png`); art.pieces.set(key, i) }
   return i.complete && i.naturalWidth > 0 ? i : null
 }
+export function moraleIcon(art: Art, up: boolean): HTMLImageElement | null {
+  return combatImage(art, up ? 'icon/status-morale-up.png' : 'icon/status-morale-down.png')
+}
+
+export function combatImage(art: Art, key: string): HTMLImageElement | null {
+  let img = art.pieces.get(key)
+  if (!img) {
+    if (typeof Image === 'undefined') return null
+    img = load(art.base + key); art.pieces.set(key, img)
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null
+}
+
 export function pieceImg(art: Art, name: string): HTMLImageElement | null {
   let i = art.pieces.get(name)
   if (i === undefined) { i = load(`${art.base}fx/field/${name}.png`); art.pieces.set(name, i) }
   return i.complete && i.naturalWidth > 0 ? i : null
+}
+
+const riverUniform: Entry = { cell: [160, 160], feet: 145, bodyPx: 124, kind: 'soldier' }
+
+/** Includes locally dyed fabric on both teams and the original pose timeline. */
+export function riverFortTroop(art: Art, kind: string, side: number): Strip | null {
+  if (kind !== 'spear' && kind !== 'bow' && kind !== 'horse') return null
+  const key = `riverfort:${kind}-${side}`
+  const cached = art.strips.get(key)
+  if (cached) return cached.strip
+  const blue = riverFortImage(art, `${kind}-0`), red = riverFortImage(art, `${kind}-1`)
+  if (!blue || !red) return null
+  const sheet = document.createElement('canvas')
+  sheet.width = blue.naturalWidth; sheet.height = blue.naturalHeight
+  const brush = sheet.getContext('2d', { willReadFrequently: true })!
+  const pixels = [blue, red].map(source => {
+    brush.clearRect(0, 0, sheet.width, sheet.height)
+    brush.drawImage(source, 0, 0)
+    return brush.getImageData(0, 0, sheet.width, sheet.height)
+  })
+  const mask = uniformMask(pixels[0]!.data, pixels[1]!.data)
+  for (const faction of [0, 1] as const) {
+    const frame = pixels[faction]!
+    dyeUniform(frame.data, mask, sheet.width, fieldKits[faction])
+    brush.putImageData(frame, 0, 0)
+    const strip = makeStrip(sheet, riverUniform, CELLS, kind, true)
+    art.strips.set(`riverfort:${kind}-${faction}`, { ready: true, strip })
+  }
+  return art.strips.get(key)!.strip
+}
+
+export function riverFortImage(art: Art, name: string): HTMLImageElement | null {
+  const key = `riverfort:${name}`
+  let img = art.pieces.get(key)
+  if (!img) { img = load(`${art.base}field-riverfort/${name}.webp`); art.pieces.set(key, img) }
+  return img.complete && img.naturalWidth > 0 ? img : null
 }

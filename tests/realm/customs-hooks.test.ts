@@ -8,6 +8,7 @@
  *  - 나라 고르기 · 서막 둘째 장의 카드에 고리와 군대의 결이 보인다
  */
 import { describe, it } from 'node:test'
+import { fieldMapForSite } from '../../src/field/map.ts'
 import assert from 'node:assert/strict'
 
 import { CUSTOMS, LAND_OF, customDef, customsOf, hasCustom, kyeolOf, nativeCustoms, type CustomId } from '../../src/realm/data/customs.ts'
@@ -203,6 +204,12 @@ describe('나라 고리 — 판에서 걸린다', () => {
     const before = fortMul(r.nodes['y-dabeol-cap']!, 'spring')
     const { next, report } = advance(r, [{ kind: 'build', faction: 'dabeol', node: 'y-dabeol-cap', what: 'earthwall' }])
     assert.ok(next.nodes['y-dabeol-cap']!.tags.includes('earthwall'))
+    const fieldBefore = fieldMapForSite(r.nodes['y-dabeol-cap']!, undefined, 0)!
+    const fieldAfter = fieldMapForSite(next.nodes['y-dabeol-cap']!, undefined, 0)!
+    assert.equal(fieldBefore.fort?.earth, undefined)
+    assert.equal(fieldAfter.fort?.earth, true)
+    assert.equal(fieldAfter.river, undefined)
+    assert.equal(fieldAfter.pieces.find(p => p.kind === 'stake')!.hp, Math.round(fieldBefore.pieces.find(p => p.kind === 'stake')!.hp * P.realm.fortEarth))
     assert.ok(Math.abs(fortMul(next.nodes['y-dabeol-cap']!, 'spring') - before * P.realm.fortEarth) < 1e-9)
     assert.equal(customLines(report.lines, 'dalbeol').length, 1)
     // 쌓는 동안(계획판) — 그 도읍에서 못 뽑는다

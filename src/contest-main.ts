@@ -9,6 +9,7 @@
  * 활의 단계는 밤 판과 같은 몫 (night/sim tierBow) — 칠십팔국이 `bow=` 로 넘긴다.
  * 결과는 밤 판과 같은 말로 부모(칠십팔국)에 보낸다: `hanbal.night.result` · id · dead(이김) / fled(짐) / skip(안 겨룸).
  */
+import { landscapeBlocked, onGameRotation } from './ui/landscape.ts'
 import { startGfxSafe } from './ui/gfxsafe.ts'
 // 갤럭시 크롬은 부드러운 그러데이션을 못 그린다 — 하늘·언덕이 깨졌다 (형 10-28: "그래픽도 깨져 있고") · 그림판을 만들기 전에 켠다
 startGfxSafe()
@@ -188,7 +189,7 @@ let acc = 0
 
 function frame(now: number): void {
   raf = 0
-  if (document.hidden) return
+  if (document.hidden || landscapeBlocked()) return
   raf = requestAnimationFrame(frame)
   const realDt = last === 0 ? 0 : (now - last) / 1000
   last = now
@@ -228,12 +229,13 @@ function frame(now: number): void {
 }
 
 function wake(): void {
-  if (raf === 0 && !document.hidden) {
+  if (raf === 0 && !document.hidden && !landscapeBlocked()) {
     last = 0
     raf = requestAnimationFrame(frame)
   }
 }
 document.addEventListener('visibilitychange', wake)
+onGameRotation(wake)
 // 세로 폰이면 판을 통째로 옆으로 눕힌다 — 활은 늘 가로로 쏜다 (형 11-12: 「제천대회 활쏘기가 세로로 과녁 맞히기 · 활쏘기는 다 가로로」)
 // 해적 판(pirate-main.ts layoutStage)·밤 판과 같은 길: 판 점 (x, y) → 화면 (innerWidth − y, x) · 오른쪽으로 90°. 폰을 왼쪽으로 눕혀 쥔다.
 const stageEl = document.getElementById('stage') as HTMLDivElement

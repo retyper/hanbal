@@ -1,0 +1,16 @@
+@media (orientation: portrait) {
+  html:not([data-landscape-ready])::after {
+    content: ''; position: fixed; inset: 0; z-index: 2147483647; background: #151713;
+  }
+}
+#landscape-required {
+  box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; border: 0; inset: 0; padding: 24px; text-align: center;
+  background: #151713; color: #f5ebd8; font: 16px/1.55 system-ui, sans-serif;
+}
+#landscape-required[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#landscape-required:not([open]) { display: none; }
+#landscape-required::backdrop { background: #151713; }
+#landscape-required h2 { margin: 18px 0 4px; font-size: 21px; color: inherit; }
+#landscape-required p { margin: 0; color: #c4bcac; font: inherit; }
+.landscape-device { display: block; width: 55px; height: 30px; border: 2px solid #c7a668; border-radius: 6px; }

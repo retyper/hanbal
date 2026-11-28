@@ -11,9 +11,10 @@
  */
 import { roll } from '../core/rng.ts'
 import { P } from '../tune/params.ts'
+import { fieldBowDistance } from './bowRange.ts'
 import { clamp, dist2, idiv, isqrt, stepToward } from './num.ts'
 import { emit, trySkill } from './hero.ts'
-import { sideMorale, alarmed, avgU, banks, campU, detour, fwd, fitBody, lastU, lastV, leash, m, members, mul, mvpRider, nearestFoe, perTickAt, rankCmp, still, ticksOf } from './sim.ts'
+import { sideMorale, alarmed, avgU, banks, campU, canVolleyAt, detour, fwd, fitBody, lastU, lastV, leash, m, members, mul, mvpRider, nearestFoe, perTickAt, rankCmp, still, ticksOf } from './sim.ts'
 import { ORD_MOVE, ORD_ATTACK, CMD_FIRE, CMD_HEIGHT, FORM_AUTO, FORM_CHARGE, FORM_HOLD, FORM_OPEN, GRPS, OP_RALLY, OP_STANCE, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_NONE, ORD_VOLLEY, STANCE_CHARGE, STANCE_HOLD, WHY_NO_MEN, WHY_NONE, WHY_NOT_YET } from './types.ts'
 import { LINE_SHIELD, LINE_WEDGE, LINE_WINGS, STANCE_NONE, STANCE_OPEN } from './types.ts'
 import type { FieldInput, FieldState, Grp, Hero, Point, Squad } from './types.ts'
@@ -206,10 +207,31 @@ export function armyTick(s: FieldState, full: boolean): void {
   // 진 자리·목표는 retargetMs 마다(입력이 들어온 틱에는 곧바로) · 예고·명령 끝은 틱마다
   // 시험판(mvp)의 적은 큰 수(예고 옆치기 · 알아서 방진·돌격·큰 외침)를 안 쓴다 — 다가와 정면으로 싸우고 기병은 날개를 지킨다
   const tricks = s.mvp !== 1 || s.tricks === 1
-  for (const side of [0, 1] as const) if (follows(s, side)) { if (tricks) enemyPlan(s, side); expire(s, side) }
+  const guard = s.map.fort?.side
+  for (const side of [0, 1] as const) {
+    const led = follows(s, side)
+    if (tricks && led) enemyPlan(s, side)
+    if (led || (side === guard && s.ai[side] === 1)) expire(s, side)
+  }
+  if (full && guard !== undefined && s.ai[guard] === 1) garrisonVolley(s, guard)
   // 적 AI 의 수는 두 편 다 같은 틱 상태로 먼저 정하고 나서 건다 (한 편이 먼저 건 수를 다른 편이 같은 틱에 읽으면 거울 판이 어긋난다)
   if (full && tricks) { const acts = ([0, 1] as const).flatMap(side => follows(s, side) ? aiTactics(s, side) : []); for (const a of acts) a() }
   for (const side of [0, 1] as const) if (follows(s, side)) { moveAnchor(s, side); if (full) { place(s, side); holdCamp(s, side) } }
+}
+
+/** A defending commander designates a visible approach for the same timed area volley as a player. */
+function garrisonVolley(s: FieldState, side: 0 | 1): void {
+  const bows = live(groupOf(s, side, 'bows'))
+  if (s.breakTick[side] >= 0 || !bows.length || bows.some(q => q.order !== ORD_NONE || q.manual || q.foe >= 0)) return
+  const ready = bows.filter(q => !q.flee && !q.sleep)
+  if (!ready.length) return
+  const targets = s.squads.filter(e => e.side !== side && e.men > 0 && !e.flee && ready.some(q => canVolleyAt(s, q, e)))
+  const centre = centerOf(ready)
+  // A firing bow takes precedence; otherwise cover the nearest approach.
+  const firing = (q: Squad) => Number(q.grp === 'bows' && q.aim >= 0)
+  targets.sort((a, b) => firing(b) - firing(a) || dist2(centre.u, centre.v, a.u, a.v) - dist2(centre.u, centre.v, b.u, b.v) || rankCmp(s, a, b))
+  const target = targets[0]
+  if (target) setOrder(s, side, 'bows', ORD_VOLLEY, target)
 }
 
 /** 입력 없는 편의 큰 수 하나 — planTick 에 적 앞줄 가운데 사람이 가장 많은 대에 옆치기 · omenSec 전에 예고 (올 길) */
@@ -272,7 +294,7 @@ function expire(s: FieldState, side: 0 | 1): void {
     if (!q0 || q0.order === ORD_NONE) continue
     const age = s.tick - q0.orderTick
     // 시험판의 사람 편: 찍은 자리가 아직 닿지 않으면(걸어가는 중) 화살비 시계를 멈춰 둔다 — 닿은 때부터 volleySec
-    if (q0.order === ORD_VOLLEY && q0.orderAt && still(s, side) && !volleyInReach(qs, q0.orderAt)) { for (const q of qs) q.orderTick = s.tick }
+    if (q0.order === ORD_VOLLEY && q0.orderAt && still(s, side) && !volleyInReach(s, qs, q0.orderAt)) { for (const q of qs) q.orderTick = s.tick }
     else if (q0.order === ORD_VOLLEY && age >= ticksOf(P.field.volleySec)) done(s, side, qs)
     else if (q0.order === ORD_FLANK) {
       const t = q0.target >= 0 ? s.squads[q0.target]! : null
@@ -320,9 +342,19 @@ function place(s: FieldState, side: 0 | 1): void {
     if (q0.order === ORD_VOLLEY && q0.orderAt) {
       // 화살비 — 찍은 자리가 닿는 거리(의 volleyReachPermille) 안에 들 때까지 다가간다 · 들면 선다
       // 시험판의 사람 편: 활 대 하나라도 닿으면 선다 (화면의 「닿는 땅」 = 대마다 닿는 원의 합 그대로)
-      const c = centerOf(qs), r = mul(qs[0]!.reach, P.field.volleyReachPermille)
-      const near = still(s, side) ? volleyInReach(qs, q0.orderAt) : dist2(c.u, c.v, q0.orderAt.u, q0.orderAt.v) <= r * r
-      anchor = !near ? stepPoint(c, q0.orderAt, r) : c
+      const c = centerOf(qs), at = q0.orderAt
+      anchor = c
+      if (!volleyInReach(s, qs, at)) {
+        let closestGap = Infinity
+        for (const q of qs) {
+          const r = fieldBowDistance(s, q, at, true)
+          const gap = isqrt(dist2(q.u, q.v, at.u, at.v)) - r
+          if (gap >= closestGap) continue
+          closestGap = gap
+          const next = stepPoint(q, at, Math.max(0, r - 1))
+          anchor = {u: c.u + next.u - q.u, v: c.v + next.v - q.v}
+        }
+      }
     }
     if (q0.order === ORD_FLANK) {
       // 옆치기 — 대마다 제 쪽 바깥으로 돌아 (날개 둘이면 양쪽에서 집게로) 뒤에서 들이친다 · 단계는 자리로 가른다 (flankStep)
@@ -353,12 +385,12 @@ function place(s: FieldState, side: 0 | 1): void {
       if (q.order === ORD_HOLD) { q.target = -1; q.goal = slot; return }
       if (q.grp === 'bows') {
         // 활은 진 자리로 가되 적이 닿는 거리(bowStandoffCells 덜)에 들면 그 자리에 서서 쏜다 (맞붙는 줄 안으로 따라 들어가지 않는다)
-        const r = Math.max(0, q.reach - cells(P.field.bowStandoffCells))
         q.target = -1
         // 칼날 든 적이 bowsBackoffCells 안에 오면 (앞줄이 깨져 활이 맨 앞이 되면) 뒤로 물러나 거리를 벌린다 · 아니면 서서 쏜다
         const close = nearestFoe(s, q, (t, d) => t.grp !== 'bows' && t.flee === 0 && d <= sq(cells(P.field.bowsBackoffCells)))
         if (close) { q.goal = { u: clamp(q.u - f * cells(P.field.bowsBackoffCells + 2), 0, lastU(s.map)), v: q.v }; return }
-        q.goal = nearestFoe(s, q, (_t, d) => d <= r * r) ? null : slot
+        if (q.order === ORD_VOLLEY && q.orderAt) { q.goal = slot; return }
+        q.goal = nearestFoe(s, q, (t, d) => d <= sq(Math.max(0, fieldBowDistance(s, q, t) - cells(P.field.bowStandoffCells)))) ? null : slot
         return
       }
       // 기본 행동 — 닿는 적과 알아서 맞붙는다 · 기병은 무너지는(사기가 tacPursueMorale 아래) 적을 쫓는다
@@ -388,10 +420,10 @@ function place(s: FieldState, side: 0 | 1): void {
 
 /** a 에서 b 쪽으로, b 에서 r 만큼 덜 간 점 */
 /** 시험판: 찍은 화살비 자리가 산 활 대 하나라도의 닿는 거리(대마다 reach 의 volleyReachPermille) 안인가 */
-function volleyInReach(qs: readonly Squad[], at: Point): boolean {
+function volleyInReach(s: FieldState, qs: readonly Squad[], at: Point): boolean {
   for (const q of qs) {
     if (q.men <= 0 || q.flee === 1) continue
-    const r = mul(q.reach, P.field.volleyReachPermille)
+    const r = fieldBowDistance(s, q, at, true)
     if (dist2(q.u, q.v, at.u, at.v) <= r * r) return true
   }
   return false
@@ -414,7 +446,7 @@ export function runMul(s: FieldState, q: Squad): number {
   const striking = (q.grp === 'horse' && q.order === ORD_FLANK && q.target >= 0 && flankStep(s, q, s.squads[q.target]!).strike) || mvpRider(s, q)
   if (!charging && !striking) return MILLI
   // 시험판의 사람 편: 누른 때부터 달린다 (거리 문턱 없음) — 제 걸음의 mvpRunPermille 배까지 mvpRunAccelSec 안에 붙고, mvpRunSec 이 지나면 걷는다(도움닫기도 끝)
-  if (still(s, q.side) && (charging || mvpRider(s, q))) {
+  if ((still(s, q.side) && charging) || mvpRider(s, q)) {
     const age = s.tick - q.orderTick, accT = Math.max(1, ticksOf(P.field.mvpRunAccelSec))
     if (age >= ticksOf(P.field.mvpRunSec)) return MILLI
     // 겨울: 눈밭에서 기병 도움닫기가 약하다 (더 붙는 몫에 mvpSnowRunPermille)
@@ -472,7 +504,7 @@ function moveAnchor(s: FieldState, side: 0 | 1): void {
 function formUp(s: FieldState): void {
   for (const side of [0, 1] as const) {
     const h = heroOf(s, side)
-    if (!h || !follows(s, side) || s.map.camps[side].axis !== 0) continue
+    if (s.map.raid || !h || !follows(s, side) || s.map.camps[side].axis !== 0) continue
     const F = frontAnchor(s, h)
     s.anchor[side * 3] = F
     const fqs = sorted(s, live(groupOf(s, side, 'front')))

@@ -59,6 +59,7 @@ export const OP_AIM = 8
 export const OP_RALLY = 9
 /** 원군 부르기 (g 3 · 시험판·실험실만 · 판에 한 번) — 편의 원군이 「부르면 옴」이면 callSec 초 뒤에 온다 */
 export const OP_CALL = 10
+export const OP_BREACH = 11
 
 /** 방향 번호의 수 */
 export const HERO_DIRS = 16
@@ -106,12 +107,14 @@ export const ORD_NONE = 0, ORD_CHARGE = 1, ORD_HOLD = 2, ORD_VOLLEY = 3, ORD_FLA
 /** impact 사건의 how — 0 보통 · 1 상성이 맞음(돌격 덤·옆치기·기병이 활을 침) · 2 막힘(방진에 막힌 기병·돌격 — 친 쪽이 튕겨 난다) */
 export const HIT_PLAIN = 0, HIT_GOOD = 1, HIT_BLOCKED = 2
 
-export type EndWhy = 'morale' | 'men' | 'time' | 'retreat' | 'invalid'
+export type EndWhy = 'morale' | 'men' | 'time' | 'retreat' | 'invalid' | 'capture' | 'held'
 
 export interface Point { u: number; v: number }
 
 /** 대 = 몸. 무리마다 4개 이하로 고정하고 대당 사람 수가 바뀐다 (한 편 사람 수 p90 1,305 · 최대 2,097) */
 export interface Squad {
+  /** 도하 뒤 진형을 회복하는 남은 틱. 마른 땅에서만 줄어든다. */
+  wet?: number
   id: number
   side: 0 | 1
   grp: Grp
@@ -172,6 +175,9 @@ export interface Squad {
   orderAt: Point | null
   /** 돌격·옆치기: 달린 거리 (단위 · 도움닫기 · 맞붙으면 0) · 돌격 덤이 남은 틱 · 옆치기가 처음 닿은 틱(-1) */
   ran: number
+  /** 경사를 지나며 쌓인 기병 속도 변화 −1000..1000, 마지막 진행 방향 0..15 */
+  slopeMomentum?: number
+  slopeDir?: number
   bonus: number
   hitTick: number
   /** 사기가 꺾여(무너짐 문턱 아래) 도망치는 중이면 1 — 치지 않고 제 진영 쪽으로 달리며, 지나가는 곁의 우리 대 사기를 깎는다 (도미노) */
@@ -195,6 +201,7 @@ export interface Squad {
 
 /** 장수 (C2: 플레이어가 직접 조종 · 입력이 없으면 임시 AI) */
 export interface Hero {
+  breach?: number
   side: 0 | 1
   id: string
   u: number
@@ -287,6 +294,8 @@ export interface FieldEvent {
   /** loss: 맞은 대 id · 종류 (LOSS_*) */
   to?: number
   how?: number
+  /** 기병이 내리막에서 얻은 관성으로 성공한 첫 충돌 */
+  downhill?: 1
   /** heroSkill 의 비기 종류 */
   art?: HeroArt
   /** omen(적 큰 수 예고 · omenSec 전): 올 길의 점들 · id = 올 대 하나 */
@@ -325,9 +334,9 @@ export interface LiveSide {
   form?: 0 | 1 | 2
 }
 
-/** 바닥 종류 — 0 평지 · 1 얕은 물(느림) · 2 깊은 물(못 걸음) · 3 막힘(못 걸음) · 4 높은 터(위에 선 활이 세고, 올라오는 적은 느리다) · 5 숲(시험판: 기병 느림 · 활 시선을 막음) · 6 진흙(봄 개울가 · 느림) · 7 얼음(겨울 개울 · 어디로든 건넌다) */
-export type Ground = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
-export const G_PLAIN = 0, G_SHALLOW = 1, G_DEEP = 2, G_BLOCK = 3, G_HIGH = 4, G_WOOD = 5, G_MUD = 6, G_ICE = 7
+/** 바닥 종류 — 0 평지 · 1 얕은 물(느림) · 2 깊은 물(못 걸음) · 3 막힘(못 걸음) · 4 높은 터(위에 선 활이 세고, 올라오는 적은 느리다) · 5 숲(시험판: 기병 느림 · 활 시선을 막음) · 6 진흙(봄 개울가 · 느림) · 7 얼음(겨울 개울 · 어디로든 건넌다) · 8 여울(얕은 물) · 9 도하 가능한 본 물줄기 */
+export type Ground = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+export const G_PLAIN = 0, G_SHALLOW = 1, G_DEEP = 2, G_BLOCK = 3, G_HIGH = 4, G_WOOD = 5, G_MUD = 6, G_ICE = 7, G_FORD = 8, G_RIVER = 9
 /** 시험판의 철 (본편 calendar 의 SeasonOfYear 와 같은 낱말 · 여름은 장마) — 0 봄 · 1 여름 · 2 가을(기준) · 3 겨울 */
 export type FieldSeason = 'spring' | 'summer' | 'autumn' | 'winter'
 export const FIELD_SEASONS: readonly FieldSeason[] = ['spring', 'summer', 'autumn', 'winter']
@@ -354,16 +363,23 @@ export interface Camp {
  * 맵의 hp 는 치는 편(주인이 아닌 편) 사람 1,000명마다의 체력이고, 판을 만들 때 치는 편 사람 수를 곱한다 (F2c-1).
  * rem 은 판 사본에서만 쓰는 깎다 남은 몫이다 (맵을 지을 때는 없다).
  */
-export interface Piece { id: number; kind: 'stake' | 'gate'; u0: number; v0: number; u1: number; v1: number; hp: number; owner: 0 | 1; rem?: number }
+export interface Piece { id: number; kind: 'stake' | 'gate' | 'moat'; u0: number; v0: number; u1: number; v1: number; hp: number; owner: 0 | 1; rem?: number; maxHp?: number; open?: boolean }
 
 /** 맵의 규칙 이름 — 지어진 것만 (공성·수상은 mapFor 가 null) · hold 는 평지에서 한 편이 지키는 비교용 */
 export type MapRule = 'meet' | 'cross' | 'stake' | 'ambush' | 'high' | 'hold'
 
 /** 지도 — cells[cu * w + cv] 가 칸마다 바닥 종류 (u, w 는 칸 수). JSON 을 거치지 않는다(Uint8Array) */
 export interface FieldMap {
+  raid?: { defender: 0 | 1; success: boolean }
+  /** 공수전의 목표: 지키는 편 진영을 점령하거나 제한 시간까지 지킨다. */
+  defense?: { readonly side: 0 | 1; readonly u: number; readonly v: number }
+  /** 구간별 방어시설. 기존 시험용 목책과 구분해 실제 통로·엄폐를 계산한다. */
+  fort?: { readonly side: 0 | 1; readonly wall: number; readonly moat: number | null; readonly v0: number; readonly v1: number; readonly sidePasses?: ReadonlyArray<readonly [number, number]>; readonly earth?: true; readonly hill?: true }
   v: 1
   u: number
   w: number
+  elevations?: Uint16Array
+  tableland?: 0 | 1
   cells: Uint8Array
   camps: readonly [Camp, Camp]
   pieces: readonly Piece[]
@@ -376,6 +392,8 @@ export interface FieldMap {
   sidestep?: boolean
   /** 그리는 소품 자리 (들판 섞임 · 없으면 없음) — 판은 안 읽고 해시에도 안 든다 */
   deco?: readonly Deco[]
+  /** 도하전: [lo,hi) 강 폭 · 지키는 편 · 여울의 세로 구간. 물 밖에서는 기존 전투 규칙. */
+  river?: { readonly lo: number; readonly hi: number; readonly defender: 0 | 1; readonly fords: readonly (readonly [number, number])[] }
 }
 
 export interface LiveSetup {
@@ -393,13 +411,16 @@ export interface LiveSetup {
   mvpHillHold?: boolean
   /** 시험판의 철 (없으면 가을 = 기준 · 시험판만) */
   season?: FieldSeason
+  /** Calendar season when the battle rules use another season's weather (clear June). */
+  visualSeason?: FieldSeason
   /** 원군 (실험실 L2) — 편마다 하나 또는 없음 */
+  waves?: readonly (LiveReinf & {side:0|1})[]
   reinf?: readonly [LiveReinf | null, LiveReinf | null]
 }
 /** 원군 하나 — kind 가 무리를 정한다(KIND_GRP) · sec ≥ 0 이면 그 초에 · -1 이면 대장의 원군 부르기(OP_CALL) 뒤 callSec 초에 · edge 0 뒤 · 1 위 · 2 아래 가장자리 */
-export interface LiveReinf { kind: UnitKind; men: number; sec: number; callSec: number; edge: 0 | 1 | 2 }
+export interface LiveReinf { rescue?: true; kind: UnitKind; men: number; sec: number; callSec: number; edge: 0 | 1 | 2 }
 /** 판 위의 원군 — tick: 오는 틱(-1 아직 안 부름) · done: 왔으면 1 · (u, v): 들어서는 자리 (판을 만들 때 정한다 · 화면이 예고 화살표를 여기에) */
-export interface ReinfState { side: 0 | 1; kind: UnitKind; men: number; edge: 0 | 1 | 2; callSec: number; tick: number; done: 0 | 1; u: number; v: number; /** 부르면 오는 원군이면 1 */ call: 0 | 1 }
+export interface ReinfState { rescue?: true; pressureSince?: number; side: 0 | 1; kind: UnitKind; men: number; edge: 0 | 1 | 2; callSec: number; tick: number; done: 0 | 1; u: number; v: number; /** 부르면 오는 원군이면 1 */ call: 0 | 1 }
 
 export interface FieldLog {
   /** 버린 입력 수 (틀린 꼴 · 한 틱 입력 상한 inputPerTickMax 를 넘은 것) */
@@ -411,6 +432,8 @@ export interface FieldLog {
 }
 
 export interface FieldState {
+  /** 적 진영 안에서 방해받지 않고 점령한 틱 수 */
+  capture?: number
   tick: number
   seed: number
   map: FieldMap
@@ -461,4 +484,5 @@ export interface FieldState {
   reinf?: ReinfState[]
   /** 시험판의 철 번호 (FIELD_SEASONS 차례 · LiveSetup.season 이 있을 때만) */
   season?: 0 | 1 | 2 | 3
+  visualSeason?: 0 | 1 | 2 | 3
 }

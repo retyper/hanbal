@@ -1,3 +1,4 @@
+import { startTutorial } from '../../src/realm/data/regions/tutorial.ts'
 /**
  * 전략 회의의 안건과 말 (src/ui/realm/council-agenda.ts · council-says.ts · 형 10-29: "대사 점검 · 장수 인물 특성과의 적절성 · 대사 다양하게 · 의도대로 작동")
  *
@@ -86,6 +87,19 @@ function agendasOf(r: Realm, army: string, edge: string, canLead: (id: string) =
   const m = movesOf(r, r.player, a).find((x) => x.edge.id === edge)!
   return councilAgendas(r, r.player, a, m, approachMoves(r, r.player, a, m), { ...CTX, canLead })
 }
+
+it('갯골 첫 출정은 갈대울 수비대를 남기거나 전군을 보내는 실제 선택이다', () => {
+  const r = startTutorial(1)
+  const troops = () => agendasOf(r, 'a-us', 't01').find(item => item.id === 'keep')
+  const army = r.armies['a-us']!
+  const counts = troops()?.voices.map(voice => voice.opt.k === 'take' ? takeCount(army, voice.opt.share) : 0)
+  const total = takeCount(army, 1)
+  assert.equal(counts?.length, 2)
+  assert.ok(counts![0]! > 0 && counts![0]! < total)
+  assert.equal(counts![1], total)
+  r.armies['reserve'] = { ...army, id: 'reserve', hero: null }
+  assert.equal(troops(), undefined)
+})
 
 describe('전략 회의의 말', () => {
   it('결마다 처지마다 두 마디 넘게 · 모두 높임 · 시키는 말 없음', () => {

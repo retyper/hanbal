@@ -1,1 +1,5 @@
-<!doctype html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>장수 열전</title><link rel="stylesheet" href="fonts/fonts.css" /></head><body><div id="raid"></div><script type="module" src="/src/raid-main.ts"></script></body></html>
+<!doctype html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>장수 열전</title><link rel="stylesheet" href="fonts/fonts.css" /><link rel="stylesheet" href="/src/ui/landscape.css" />
+  </head><body><div id="raid"></div><script type="module">
+      import { startInLandscape } from '/src/ui/landscape.ts'
+      startInLandscape(() => import('/src/raid-main.ts'))
+    </script></body></html>

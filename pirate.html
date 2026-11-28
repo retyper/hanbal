@@ -17,6 +17,7 @@
       #stage { position: fixed; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; overflow: hidden; }
       #night { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
     </style>
+  <link rel="stylesheet" href="/src/ui/landscape.css" />
   </head>
   <body>
     <!-- 바다도적 막기 — 사건 카드 「바다 도적」의 맞선다 (src/pirate-main.ts · docs/realm/SNIPE.md §0-9) -->
@@ -24,6 +25,9 @@
       <canvas id="night"></canvas>
       <div id="night-ui"></div>
     </div>
-    <script type="module" src="/src/pirate-main.ts"></script>
+    <script type="module">
+      import { startInLandscape } from '/src/ui/landscape.ts'
+      startInLandscape(() => import('/src/pirate-main.ts'))
+    </script>
   </body>
 </html>

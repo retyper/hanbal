@@ -6,7 +6,8 @@
  */
 import type { Cam, Viewport } from './viewCamera.ts'
 import { P } from '../tune/params.ts'
-import { TEAM_RGB } from './viewTint.ts'
+import { bowDistance, elevationAt } from './bowRange.ts'
+import { sideColors } from './viewLivery.ts'
 
 export type MarkShape = 'move' | 'charge' | 'hold' | 'open'
 export interface Mark { g: number; x: number; y: number; shape: MarkShape; sel: boolean }
@@ -14,14 +15,13 @@ export interface Mark { g: number; x: number; y: number; shape: MarkShape; sel: 
 export interface Box { x0: number; y0: number; x1: number; y1: number }
 /** 발밑 고리 (판 px · 반지름은 가로 rx · 세로 ry) — sel 은 고른 것(늘 떠 있다) · nudge 는 한 번 퍼지며 사라지는 「눌러 봐」 (phase 0~1) */
 /** w·h 가 있으면 타원이 아니라 몸 네모를 감싸는 둥근 네모 테 (판 px · 가운데 x, y) */
-export interface Ring { w?: number; h?: number; x: number; y: number; rx: number; ry: number; kind: 'sel' | 'dim' | 'hover' | 'nudge' | 'foe' | 'aura' | 'auraDim' | 'glow'; phase: number }
+export interface Ring { w?: number; h?: number; x: number; y: number; rx: number; ry: number; kind: 'sel' | 'dim' | 'hover' | 'nudge' | 'foe' | 'aura' | 'glow'; phase: number }
 
 /** 활 사거리 띠: 활 한 대의 사거리 반원 (판 px) · lit 은 적 대가 그 안에 든 것 · sel 은 고른 것 · 겨눈 줄은 (x, y) → (tx, ty) */
 export interface Band { x: number; y: number; r: number; face: 1 | -1; sel: boolean; lit: boolean; tx: number; ty: number; aim: boolean }
 
 const GOLD = '#ffd27a'
 const BAND_COLOR = '#cfe6ff'
-const MINE = `rgb(${TEAM_RGB[0]![0]},${TEAM_RGB[0]![1]},${TEAM_RGB[0]![2]})`
 const FULL_TURN = 6.2832
 const SEL_POLE_SCALE = 1.35
 const RING_FILL_ALPHA = 0.14
@@ -34,7 +34,7 @@ function pennant(ctx: CanvasRenderingContext2D, x: number, y: number, h: number,
   const w = h * 0.55, top = y - h
   ctx.lineWidth = Math.max(1, (sel ? 2.4 : 1.6) / z)
   ctx.strokeStyle = sel ? GOLD : '#f3ecd8'
-  ctx.fillStyle = MINE
+  ctx.fillStyle = sideColors[0]
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, top); ctx.stroke()
   ctx.beginPath()
   if (shape === 'charge') { ctx.moveTo(x, top); ctx.lineTo(x + w * 1.2, top + h * 0.25); ctx.lineTo(x, top + h * 0.5) }
@@ -76,11 +76,10 @@ export function drawMarks(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       ctx.roundRect(r.x - w / 2, r.y - h / 2, w, h, Math.min(w, h) * 0.2)
     } else ctx.ellipse(r.x, r.y, r.rx * grow, r.ry * grow, 0, 0, FULL_TURN)
     ctx.strokeStyle = GOLD
-    if (r.kind === 'foe') { ctx.strokeStyle = '#ff6a3c'; ctx.globalAlpha = 1 - r.phase; ctx.lineWidth = Math.max(2, 3.6 / z) }
-    else if (r.kind === 'dim') { ctx.strokeStyle = MINE; ctx.globalAlpha = 0.7; ctx.lineWidth = Math.max(1.5, 2.4 / z) }
+    if (r.kind === 'foe') { ctx.strokeStyle = sideColors[1]; ctx.globalAlpha = 1 - r.phase; ctx.lineWidth = Math.max(2, 3.6 / z) }
+    else if (r.kind === 'dim') { ctx.strokeStyle = sideColors[0]; ctx.globalAlpha = 0.7; ctx.lineWidth = Math.max(1.5, 2.4 / z) }
     else if (r.kind === 'hover') { ctx.strokeStyle = '#f3ecd8'; ctx.globalAlpha = 0.8; ctx.lineWidth = Math.max(1, 1.5 / z) }
     else if (r.kind === 'aura') { ctx.strokeStyle = '#9cc8ff'; ctx.globalAlpha = r.phase > 0 ? 0.85 : 0.28; ctx.lineWidth = Math.max(1, (r.phase > 0 ? 3 : 2) / z) }
-    else if (r.kind === 'auraDim') { ctx.strokeStyle = '#9cc8ff'; ctx.globalAlpha = 0.45; ctx.lineWidth = Math.max(1.5, 2 / z); ctx.setLineDash([8 / z, 6 / z]) }
     else if (r.kind === 'glow') { ctx.fillStyle = GOLD; ctx.globalAlpha = 0.35; ctx.fill(); ctx.globalAlpha = 0.6; ctx.lineWidth = Math.max(1, 1.6 / z) }
     else if (r.kind === 'sel' && r.w !== undefined) { ctx.globalAlpha = 0.7; ctx.lineWidth = Math.max(1.5, 1.5 / z) }
     else if (r.kind === 'sel') {
@@ -88,7 +87,6 @@ export function drawMarks(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       ctx.globalAlpha = 0.9; ctx.lineWidth = Math.max(1.5, 2.6 / z)
     } else { ctx.globalAlpha = 1 - r.phase; ctx.lineWidth = Math.max(1.5, 3.4 / z) }
     ctx.stroke()
-    if (r.kind === 'auraDim') ctx.setLineDash([])
   }
   ctx.globalAlpha = 1
   for (const k of marks) {
@@ -192,34 +190,75 @@ export interface VolleyPath { x0: number; y0: number; x1: number; y1: number }
 /** ok 닿는 땅 안(초록) · 아니면 붉은 고리와 X · path 가 있으면 활이 걸어갈 점선 */
 export interface Volley { x: number; y: number; r: number; ok: boolean; placed: boolean; frac: number; path?: VolleyPath | null }
 const VOLLEY_COLOR = '#7fe07a', VOLLEY_FAR = '#ff6a4a', VOLLEY_PLACED = '#cfe6ff'
-/** 시험판(?mvp): 활 한 대가 화살비를 퍼부을 수 있는 원 (판 px) */
-export interface Reach { x: number; y: number; r: number }
-const ZONE_FILL = '#9fd0ff', ZONE_EDGE = '#dff0ff', ZONE_FILL_ALPHA = 0.2, ZONE_EDGE_ALPHA = 0.9
-let zoneCv: HTMLCanvasElement | null = null
-/**
- * 시험판(?mvp): 활 무리의 닿는 땅 — 대마다 닿는 원의 합. 겹친 곳이 진해지지 않게 화면 밖 캔버스에 한 색으로 칠한 뒤 옅게 얹고,
- * 바깥 테는 같은 캔버스에 원 r 을 칠하고 원 r − 테 를 지워 합집합의 둘레 띠만 남겨 진하게 얹는다
- */
-export function drawVolleyZone(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, cs: readonly Reach[], dpr: number): void {
-  if (cs.length === 0) return
-  const W = Math.max(1, Math.round(vp.w * dpr)), H = Math.max(1, Math.round(vp.h * dpr))
-  if (zoneCv === null) zoneCv = document.createElement('canvas')
-  if (zoneCv.width !== W || zoneCv.height !== H) { zoneCv.width = W; zoneCv.height = H }
-  const g = zoneCv.getContext('2d')
-  if (g === null) return
-  const z = cam.zoom, edge = P.field.mvpZoneEdgePx / z
-  const disks = (shrink: number): void => { g.beginPath(); for (const c of cs) { const r = Math.max(0, c.r - shrink); g.moveTo(c.x + r, c.y); g.arc(c.x, c.y, r, 0, FULL_TURN) } }
-  const put = (alpha: number): void => { ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(zoneCv!, 0, 0, vp.w, vp.h); ctx.restore() }
-  const world = (): void => g.setTransform(dpr * z, 0, 0, dpr * z, dpr * (vp.w / 2 - cam.x * z), dpr * (vp.h / 2 - cam.y * z))
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H)
-  world(); disks(0); g.fillStyle = ZONE_FILL; g.fill()
-  put(ZONE_FILL_ALPHA)
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H)
-  world(); disks(0); g.fillStyle = ZONE_EDGE; g.fill()
-  g.globalCompositeOperation = 'destination-out'; disks(edge); g.fill(); g.globalCompositeOperation = 'source-over'
-  put(ZONE_EDGE_ALPHA)
+export interface Reach { x: number; y: number; height: number; mvp: boolean; rain: boolean; volley: boolean }
+
+export function reachRadius(c: Reach, targetHeight: number): number {
+  return bowDistance(c.height, targetHeight, c.mvp, c.rain, c.volley) * P.field.cellPx / P.field.unit
 }
 
+const samplesPerCell = 3
+let zone: { canvas: HTMLCanvasElement; cells: Readonly<Uint8Array>; key: string; x: number; y: number; width: number; height: number } | null = null
+
+/** Sample the union in world space, including disconnected patches beyond a ridge. The
+ * camera can pan and zoom without rebuilding this texture. Its feather straddles the true cutoff. */
+export function drawVolleyZone(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, cs: readonly Reach[], cells: Readonly<Uint8Array>, rows: number, tableland?: 0 | 1): void {
+  if (!cs.length) return
+  const f = P.field, step = f.cellPx / samplesPerCell, unit = f.unit
+  const key = [rows, unit, f.cellPx, f.bowRangeCells, f.bowHighReachPermille, f.mvpBowHighReachPermille,
+    f.mvpBowUpReachPermille, f.mvpRainBowPermille, f.volleyReachPermille, f.mvpZoneEdgePx,
+    ...cs.flatMap(c => [c.x, c.y, c.height, +c.mvp, +c.rain, +c.volley])].join(',')
+  if (!zone || zone.cells !== cells || zone.key !== key) {
+    const feather = f.cellPx / 2 + f.mvpZoneEdgePx * 2
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity
+    const profiles = new Map<number, Float32Array>()
+    const radii = cs.map(c => {
+      const max = reachRadius(c, 0) + feather
+      left = Math.min(left, c.x - max); right = Math.max(right, c.x + max)
+      top = Math.min(top, c.y - max); bottom = Math.max(bottom, c.y + max)
+      let profile = profiles.get(c.height)
+      if (!profile) {
+        profile = Float32Array.from({length: 1001}, (_, h) => reachRadius(c, h))
+        profiles.set(c.height, profile)
+      }
+      return profile
+    })
+    const x0 = Math.max(0, Math.floor(left / step)), y0 = Math.max(0, Math.floor(top / step))
+    const x1 = Math.min(cells.length / rows * samplesPerCell, Math.ceil(right / step))
+    const y1 = Math.min(rows * samplesPerCell, Math.ceil(bottom / step))
+    const w = x1 - x0, h = y1 - y0
+    if (w <= 0 || h <= 0) return
+    const canvas = zone?.canvas ?? document.createElement('canvas')
+    if (canvas.width !== w) canvas.width = w
+    if (canvas.height !== h) canvas.height = h
+    const g = canvas.getContext('2d')
+    if (!g) return
+    const img = g.createImageData(w, h)
+    for (let iy = 0; iy < h; iy++) for (let ix = 0; ix < w; ix++) {
+      const col = (x0 + ix + .5) / samplesPerCell, row = (y0 + iy + .5) / samplesPerCell
+      const targetHeight = elevationAt(cells, rows, Math.round(col * unit), Math.round(row * unit), tableland)
+      const px = col * f.cellPx, py = row * f.cellPx
+      let depth = -Infinity
+      for (let i = 0; i < cs.length; i++) {
+        const c = cs[i]!, dx = px - c.x, dy = py - c.y
+        depth = Math.max(depth, radii[i]![targetHeight]! - Math.sqrt(dx * dx + dy * dy))
+        if (depth >= feather) break
+      }
+      if (depth <= -feather) continue
+      const rim = Math.max(0, 1 - Math.abs(depth) / feather)
+      const j = 4 * (iy * w + ix)
+      img.data[j] = 159 + 58 * rim; img.data[j+1] = 208 + 31 * rim; img.data[j+2] = 255
+      img.data[j+3] = 50 * rim*rim
+    }
+    g.putImageData(img, 0, 0)
+    zone = {canvas, cells, key, x:x0*step, y:y0*step, width:w*step, height:h*step}
+  }
+  ctx.save()
+  ctx.translate(vp.w / 2, vp.h / 2)
+  ctx.scale(cam.zoom, cam.zoom)
+  ctx.imageSmoothingEnabled = true
+  ctx.drawImage(zone.canvas, zone.x - cam.x, zone.y - cam.y, zone.width, zone.height)
+  ctx.restore()
+}
 export function drawVolley(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, vs: readonly Volley[]): void {
   if (vs.length === 0) return
   const z = cam.zoom
@@ -281,7 +320,7 @@ export function drawHeroHp(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam
     ctx.lineWidth = Math.max(3, 4 / z)
     ctx.strokeStyle = '#0008'
     ctx.beginPath(); ctx.ellipse(hh.x, hh.y, r, r * 0.45, 0, 0, FULL_TURN); ctx.stroke()
-    ctx.strokeStyle = hh.frac < 1 / 3 ? '#ff5a3c' : hh.side === 0 ? MINE : '#e0473a'
+    ctx.strokeStyle = hh.frac < 1 / 3 ? '#ff5a3c' : sideColors[hh.side]
     ctx.beginPath(); ctx.ellipse(hh.x, hh.y, r, r * 0.45, 0, -HALF_TURN / 2, -HALF_TURN / 2 + FULL_TURN * Math.max(0, Math.min(1, hh.frac))); ctx.stroke()
   }
   ctx.restore()

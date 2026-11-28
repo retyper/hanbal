@@ -54,9 +54,13 @@
       }
       /* 스플래시/로고 없음 — 탭 복귀 즉시 플레이 (제약 C1) */
     </style>
+  <link rel="stylesheet" href="/src/ui/landscape.css" />
   </head>
   <body>
     <canvas id="game"></canvas>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module">
+      import { startInLandscape } from '/src/ui/landscape.ts'
+      startInLandscape(() => import('/src/main.ts'))
+    </script>
   </body>
 </html>

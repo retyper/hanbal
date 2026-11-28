@@ -8,8 +8,8 @@ import { createHaebi, stepHaebi, KIT_RULES, MAP_RULES, BUILD_RULES, BUILD2_RULES
 import { standing, rebuildOf, boxGap, type BuildKind, type Structure } from '../src/raid/build.ts'
 import { goldenRun } from './raid-golden-kit.ts'
 
-function quiet(firm = true) {
-  const s = createHaebi(5, 'stage', 'axe', { stage: 'forest', simRules: '56B', kitRules: KIT_RULES, mapRules: MAP_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, wallRules: WALL_RULES, gapRules: GAP_RULES, ...(firm ? { firmRules: FIRM_RULES } : {}) })
+function quiet(firm = true, autoRebuild = false) {
+  const s = createHaebi(5, 'stage', 'axe', { stage: 'forest', simRules: '56B', kitRules: KIT_RULES, mapRules: MAP_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, wallRules: WALL_RULES, gapRules: GAP_RULES, ...(firm ? { firmRules: FIRM_RULES } : {}), ...(autoRebuild ? { autoRebuild: true } : {}) })
   s.spawn = s.nextElite = s.nextBarrage = 1e9
   for (const k of Object.keys(s.cool) as (keyof typeof s.cool)[]) s.cool[k] = 1e9
   s.ranks.beacon = 1; s.ranks.tower = 1
@@ -79,4 +79,30 @@ test('79-FIRM 같은 씨앗은 같은 판 · 78-GAP 판과는 다르다', () => 
   const firm = { wallRules: WALL_RULES, gapRules: GAP_RULES, firmRules: FIRM_RULES }
   assert.equal(h(firm), h(firm))
   assert.notEqual(h(firm), h({ wallRules: WALL_RULES, gapRules: GAP_RULES }))
+})
+
+test('근접 자동 수리는 가까운 잔해 하나씩 진행하고 범위를 벗어나면 멈춘다', () => {
+  const s = quiet(true, true)
+  const first = put(s, 'beacon', 600, 500)
+  const second = put(s, 'beacon', 642, 500)
+  s.x = 600; s.y = 600
+  first.hp = second.hp = -1
+  step(s, .1)
+  const full = first.down
+  assert.ok(full > 0 && second.down === full)
+  s.x = 606; s.y = 500
+  step(s, FM.fix * .5)
+  const partial = first.down
+  assert.ok(partial > 0 && partial < full)
+  assert.equal(second.down, full)
+  s.y = 650
+  step(s, FM.fix + .1)
+  assert.equal(first.down, partial)
+  assert.equal(second.down, full)
+  s.y = 500
+  step(s, FM.fix * .5 + .1)
+  assert.ok(standing(first) && first.hp === first.max)
+  s.x = second.x; s.y = second.y
+  step(s, FM.fix + .1)
+  assert.ok(standing(second) && second.hp === second.max)
 })

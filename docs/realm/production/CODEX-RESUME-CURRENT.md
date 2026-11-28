@@ -1,39 +1,34 @@
+<!--61CURRENT-->
+## 61 최신 진행 · 2026-11-21 23:23 KST
+- **역할과 현재**: 65번까지 확인. Codex는 그림만, 코드·영상·게임 등록은 Claude. 64번 예외였던 마지막 전투 소개 v2는 배포 완료. 이후 src/tests/tools.ts 변경 0.
+- **마지막 코드**: dd457cc40c35d65d1d9f2fe53c47f3fc63702696 / CI44911597146 success. 운영 dd457cc40c, 실자산9개200/SHA일치. 운영 실제 소개844 추가7검사 PASS/JS0/sourceStable/정리. 정확한 소개-only type0, 1893/1891pass/0fail/기존skip2, build5050.4KB raw/1575.6KB gzip. 3가로+4세로 소개 overflow0/wheel0/필수정보 밖0/12px. 거부된 compact333945 보존·배포금지.
+- **65 최신 원화**: D:/에셋창고/aw2_w-30-guya-soebi_hammer-v1.png 900×900 및 -320.jpg 320×320. 긴 자루·쇠사슬 망치를 내려친 자세. 키 아트 최신은 59-soebi-keyart-16x9-02.png / 59-soebi-keyart-9x16-02.png: 65 옷깃·어깨 +63 활내림·하늘·찰갑. 앞서 만든02-native는 이전63판으로 보존. 전부 후보이며 형 판정·등록은 Claude. 1차 각성·기존 게임 그림 교체0.
+- **기타 그림**: D:/에셋창고/codex56/에 여울/목책 바탕2장, 목책 정상마디/파손마디/닫힌문3장. 각 PNG 옆 JSON에 prompt·SHA·크기·QA. 바탕 RAW1672×941라 게임용1440×810 내보내기 필요. 대비·접합·발선·약한alpha 가장자리는 Claude가 실제 크기로 확인. 게임 파일 교체0.
+- **시험 보류**: D:/에셋창고/codex62/haebi-walk8-01-native.png 는 8걷기 시험/HOLD. 9번칸 alpha1 점184개, 바닥403~407/418, 1/5 반대 디딤·8위상·실제크기 루프 검수 전. QA.md 참조. 기존 띠/manifest 교체0, 같은 생성 자동반복0.
+- **Claude 인수인계**: D:/flutter/arrow_game_one/docs/realm/production/CODEX-TO-CLAUDE-20261121-HANDOFF.md. 58-B 글자 후보3파일+최종font삽입은 C:/Users/my/Documents/Codex/2026-11-17/detail-bad-request/outputs/codex61-landscape2/CLAUDE-font-candidates/. 62-A 준비·descriptor·50ms도구는 같은 작업루트 outputs/codex62/의 PREP.md·DESCRIPTOR-INVENTORY.json·MOTION-TOOL.md·TOOL-FIRST-QA.md. 다나 before는 도구QA로 최종3명 전후 증거 아님. 65가63의 무기 판정대기를 대체함.
+- **다음 그림**: 62-B 시험 루프 검수 후 4칸24명→8칸/공격8칸 →58-C 매화 →56-C 필요 추가 부품 →55 흑룡/구미호/불의 무녀/불가사리 부위 →53-B/51 →47·48. 최신65/기존HOLD 중복 생성 금지. 모든 활 문안에 시위 당김 금지.
+- **원본과 사용량**: 이번 native11회, 누적34calls/34RAW(이전23+11). 실패 재시도0, 65는 새 명령의 수정. D:/에셋창고/codex65/에 RAW·65-PROMPTS.md·retired-source 옛aw2 보존. 각 JSON에 실제 prompt/원SHA/크기. 모델 토큰·절감률은 측정값이 없어 주장하지 않음.
+- **기존 완료·보존**: 홈런7314614c, 스킬트리edc07df4, 이무기33f12d31+CI교정47e28b2b, 가로지도77936bdb는 dd배포에 포함. 사용자 기존 문서·미추적 산출물 보존. C격리 HEAD efc375e7와 staged3파일은 dd 검수 스냅샷이라 다시 commit하지 말 것. 이미 쓴 prepare/install/finalize/commit 카드 재실행 금지. 상세 증거는 outputs/codex61-landscape2/와 outputs/codex65-art/.
+<!--/61CURRENT-->
 
-## 57 최종 검수 완료 · 커밋/운영 확인 전
-- 전체1789/1787pass/0fail/2기존skip,116.998초; typecheck0·dash/josa 각0. build4975.5raw/1552.3gzip KB·여유24.5/47.7KB. compiled localHTML2·JS/CSS7·PNG2 HTTP200/SHA일치.
-- 열전 실제 출전/레벨업/스킬트리/일시정지 폰4폭+가로15사진/18검사 PASS·overflow0/JS0/소스불변. cold 옛단련+index없는정식수동저장 fixture는 판열기0·3얼굴원본일치/필터폰4폭·실결과/닫기입력/두저장원문불변 포함11검사 PASS·JS0·소스불변·fresh프로필cleanup. source8 SHA동결.
-- 실제사용자 운영cold목록 RED3과 실제가문 기존얼굴 y-w-11/y-w-04/y-g-05 로딩을 직접 확인했다. fixture판정과 실사용자 복구 확인은 분리. 후자는 이번57 배포 뒤 확인할 것. 직접localStorage 원문 조회는API미지원, 판load후비교는쓰기부작용때문실행0/clear0.
-- 새 Claude58 fe812e7e/59 0f5362fa 수신(지시MD+58mockup만, 제품0). 58공유10칸얼굴링/가로본편정리/매화걷기재제작,59시작첫화면+쇠비키아트2/10초영상2. 최신작업57 CI/운영확인 뒤55기존순서에수신사항이어처리; 별도우선순위명시시적용. 추가영상은54-V 계정규칙/Flow이전업로드막힘기록유지.
-- 55 renderer C초안 outputs/codex55-render-draft 6GREEN/파괴mutant1fail/원본5SHA동일/제품0, strictTS·실Canvas·성능미검증/입안gapHOLD. engine C첫geometry/13pose/TOI/dedupe초안구현중, root full/build끝알림후작은검사. 55D코드아직0, 새gen0/누적21RAW21(native20/browser1).
+## 60 다나 승패 영상 — 배포 완료 (2026-11-21)
+- 사용자 지정 MD ###60 끝줄 적용. **영상 제작은 Claude, Codex는 그림·코드만.** 새 영상 생성·제출0, 승인 MP4 원본 변경0.
+- 제품 커밋 **b9dfc6311323ce6d294a80d6f374b54f4da28a51**, master 즉시 push 완료. CI **44892447157 success**, build/test/budget 및 Pages deploy 성공.
+- 운영 https://retyper.github.io/hanbal/raid.html : HTTP200, version **b9dfc63113**. 실 JS6/CSS1·기존 PNG2 모두200/SHA 일치. 다나 MP42/JPEG2 모두200/원본SHA 일치, 영상 Range206 각32bytes.
+- 다나의 실제 승리·패배만49 연출 뒤 결과에 연결. 4.032초 끝 프레임 유지, 숨은 탭 정지/복귀, 저사양 JPEG만. 로딩 실패 시 정지 그림. 기존 결과 버튼 유지/새 버튼0. 다른 장수·철수는 기존 결과.
+- 실제 UI: 승리25+패배25+저사양22+철수15=**87 PASS**, 6폭×4경로=24사진. 끝 프레임4.1초 추가 관측/hidden 정지·복귀/결과 버튼 실행·미디어 정리 확인. JS오류0. 격리 합성 명부·SHOP fixture이며 HP/time/level/seed/승패 런타임 주입0. 실기기 FPS·사용자 구매 검증 주장0.
+- 격리 작업트리 실제 npm ci, typecheck0, 전체 **1799 / 1797 pass / 0 fail / 기존 skip2**, build **4980.2KB raw / 1553.7KB gzip**. 60 커밋에 미완55·새 트리·홈런 코드 포함0.
+- 정본 결과: D:/flutter/arrow_game_one/docs/realm/production/CODEX60-RESULTS.md. 증거: C:/Users/my/Documents/Codex/2026-11-17/detail-bad-request/outputs/codex60/{production-bundle.json,production-media.json,ci-watch.log,actual-*/report.json}.
 
+## 보존한 작업 / 다음 행동 (미배포)
+- D master 작업공간의55 이무기·새 기술 나무·치명타 홈런 변경 및 사용자 ART-VIDEO-STATUS.md 보존. 무차별 stage/clean 금지. 현재 index는60 커밋 뒤 비어 있음. 각 상세 원본·이전 기록은 아래 archive에 보존했다.
+- 기술 나무: 세 갈래 tier/이름·조건·랭크 인접/짧은 선, 새 버튼0/실제 해금 규칙 불변. D skill-tree-view.ts/css/test와 main 연결. 실제 UI6폭 **156 PASS**, JS0/sourceStable/cleanup, 최소12px. root PC·가로·폰 top 확인, combo/bottom 추가 눈검수 대기. 실제 장수는 검 아라, 단검 풀판 증거로 주장하지 않는다. C outputs/skill-tree-visibility/actual-ui-01.
+- 홈런: 실제 primary 치명 막타 일반몹만, boss/elite/보조/궁/DOT 제외. WeakMap cosmetic 출처, 기존4 replay exact SHA 유지. D critical-finish.ts/haebi/view/params/main. 실제 bow01 11 PASS 후 짧은 이동을 한 번 수정: distance420/lift84/spin1.9, life.24/hold.035 유지. **bow02 ACTUAL_CRITICAL_UI_PASS /11검사/23JPEG/sourceStable/cleanup** 확인, 새 사진 눈검수 및 sword/low-bow 실제 UI는 대기. 수정 뒤 focused10/10 PASS. C outputs/codex60-critical-finish/.
+- D 합본: 최신 시각 숫자 수정 전 전체 **1885 /1883pass/0fail/skip2**, typecheck0. Vite 성공 뒤 raw budget5035.8>5000으로 빌드 exit1(gzip1572.2<=1600). raw guard/GDD의 품질우선 방침 검토 후 조정 및 최신 합본 재검수 필요. 예산 수정은 아직0.
+- 55: 몸/관절·부위파괴·이동경계·예고시간 교정 완료/관련 검사 통과. 새 seed7 axe SHOP.4 normal deepA 전체판 **won1308.667/HP360/360/sourceStable** 한 표본. 실UI 풀판과 최종 balanced matrix는 미완. 초기 순환참조/RangeError 실패 로그 보존. 최종 source freeze부터 다시 측정하되 immutable56B baseline 재사용 가능. C outputs/codex55-{engine,balance,balance-tools,visual,ui,final}/.
+- 실제55 native framed28 fixture root 눈검수:6패턴/부위파괴 연결 확인. 이는 합성 gallery이며 실제 조작/프레임률 증거가 아님. root만 full test/build/Chrome/commit/push/CI, Chrome 동시1개. 마지막 bow02 종료 확인, 새 Chrome 중복 실행 금지.
+- 59 키아트2장은 D:/에셋창고/59-soebi-keyart-16x9-01-native.png 와 59-soebi-keyart-9x16-01-native.png 및 JSON. 가로는 로고 여백/가로 크롭 HOLD, 세로는 후보/로고 배치 미검수, 제품0. Claude 영상 담당이므로 Codex 영상 제출0. 누적 이미지23calls/23RAW 유지.
+- 후속 순서:55 실제 완료/검증/commit·push·CI 후 다른 거대보스(흑룡→구미호→무당장군 등)/56-C/58/59/51/47·48 남은 것. 한국 설화 괴물·귀신·영물 방향은 BOSS.md에 기록. 완료하지 않은 것을 완료로 보고하지 않는다.
+- C worktrees/dana60(dist/node_modules 실제 설치)는60 운영 SHA 비교까지 완료한 상태로 아직 보존. 정리 시 우리 작업트리 절대 경계를 확인하고 필요한 증거를 먼저 보존한다. 기존 D dev5174 및 fixture5197/기타 실행 작업 보존.
 
-## 56-B 운영 배포 확정 · 57 수신
-- 56-B commit5bb213a98420334d0698d3401f800429b8db6264 / CI44878209738 build+deploy success. 운영version5bb213a984/HTML200/실JS6·CSS1·기존PNG2·새FX7 모두HTTP200 및 고정B dist SHA일치. C outputs/codex56B-final/production-bundle.json ok:true, production-fx.json7/7. 이제 B dist교체 가능.
-- CI가 Pages artifact1,453,335,993bytes/1GB경고를 냈지만 해당배포성공·위실파일검증완료. JS예산과별도인전체미디어양이며 다음미디어추가때실측주의, 원본삭제0.
-- Claude57(aaea88e4) 수신: 현재B단계완료직후57-A단련터아이얼굴복원→57-B일반게임UI표기→55기존순서. 사용자실운영cold단련터108명에서마루kid-bihwa-1-guya-3/가시kid-byeokjin-1-wander-12/보람kid-anya-ruler-bihwa-ruler 모두 dyart.nof·images0 실제DOM RED3 확인. directlocalStorage는브라우저읽기API미지원/5173미가동; 실제판load/advance/쓰기·clear발행0. 판load후증거아직0.
-- 57-A source원인: engrave/look만·traits누락, loadDrill도버림, rawkid bustOf는livecache밖경로없음. readonly구저장증거복원+신기록face재료보존수정중/별도fallback map으로나중live판우선. root app paint noteFaces→hydrate접점 연결예정/미배포.
-- 57-B dy.filter필터/숙련공격속도2곳+root main9문구 스킬트리·배속·일시정지·리롤·레벨업 적용/기존관련20green·lints0/0, 실제폰5뷰는검수준비. docs/realm/production/CODEX57-TERMS.md 적용·유지·애매표. 57전체검사·build·commit아직0.
-
-# Codex 현재 인수인계 · 2026-11-21
-
-## 완료·현재 단계
-- 52 e184fe3e / 이름26 c9d0d9a6 / 53-A f6cc0b11 / 53-B dbe8ad3091: 배포·CI·운영 확인 완료.
-- 56-A 13c1fa0c3509ec37e47827bb2ea102c07a853d12: CI44871022820 성공, 운영version13c1fa0c35·HTTP200·실JS/CSS6/PNG2 SHA 일치. 저장3사례81검사/사용자저장 clear0. 상세 CODEX56A-RESULTS.md.
-- **56-B 구현·검수 완료/단계 커밋·즉시push 준비, 운영 미확인.** typecheck0/전체1778(1776pass/0fail/2기존skip), build4972.4raw/1551.1gzip KB·여유27.6/48.9KB. compiled localHTML2·JS6/CSS1/PNG2 200/SHA 일치. 상세 CODEX56B-RESULTS.md.
-- B 시간 신규0.4초/각성첫1.8/후속·짧게0.9; 옛56A/53B replay 보존. 실제 아라0.3978/1.8119/0.9187/0.9041초(rAF부분프레임 보정, 후속정지0.630제외). 개인음성은 기존 art.ogg 재사용/신규녹음0. fullJPG 변경0/runtime alpha 캐시/초상 fallback 실검수.
-- 연속사진24장·목표0.2초/오차최대17.77ms. D:/에셋창고/56B-아라-연속사진-20261121/. 실제입력/격리합성import/사용자실소유·실목책clear·실폰FPS 증거0. 숨김 실제 AudioContext·전신pose 정지 확인. 7FX×4 정적renderer28장/JS0, 활·술법 공중투영 최종 시각PASS/다른5draw동일.
-
-## 다음 순서·완료 조건
-최신 Claude56 MD: 56-B 커밋 즉시push→CI·운영version/SHA→55 이무기 하나 완결→흑룡→구미호→무녀장군→56-C 실제목책/배경→불가사리→51→47·48 잔여. 새 MD 변경 시 다시 끝부분 확인.
-- root만 full/build/commit/push/CI. B dist는 운영 대조 완료까지 고정. branch master/현재 HEAD13c1fa0c35. Node22.19.0/npm10.9.3/PUBLIC_BASE=/hanbal/. git -c safe.directory=D:/flutter/arrow_game_one; gh --repo retyper/hanbal. D쓰기/git/build/gh는 기허가범위 require_escalated.
-- 55: docs/realm/BOSS.md 5보스6수 표·공식연구·C core6검사 준비. 제품 이무기0. 기존 boss 약600초 mid/상자/계속, giant1140·분노180·전투상한240→최장1380은 초기 제안/실표 필요. 준비된 stage만 전환, 나머지 기존final 보존. 13parts/parentMob1/7무기 geometry·swept·dedup/replay경계부터. SHOP0·중간·많이 × 비각성/각성 실제 전후표·폰4폭/가로/종료·이탈까지 확인한 뒤 “여울에서 해볼 수 있음” 보고.
-- 55 기존 pilot/head/neck/jaw/tail RAW5 보존. oldrig33PNG/HOLD. C outputs/codex55-rig-uv1 revision1은 연속UV 새방법 후보: root0/25도 직접봄/연속몸 개선, 접힌UV0이나 최대56%가장자리변형/입안검정gap 한계. 제품PASS아님/추가자동교정·같은실패생성 금지. engine/render 각각 C계획 병렬 준비 중, D쓰기 아직0.
-
-## 이미지·보류
-- 누적21calls/21RAW=native20+oldbrowser1. 이번 B7개 각1회/재생성0, D창고56B-{kit}-particle-01-native.png/json. RAW·참조SHA·검수 C outputs/codex56B-art/. 형식패딩5미달 공개/core잘림미발견. 원본삭제0.
-- 54 다나 승리4초무음96프레임 파생 D창고victory_w-102-garak-dana.mp4 SHA0084047c312cc29442695b46514d1469a703c74eb4e705416e71d8921249f112; 제품연결0. defeat오류2/반환0·동일추가요청0. Cending초안12green/실autoplay미확인. Flow시내 native선택창 자동입력불가/claim0·제출0·반환0/사용자수동경로 답변대기, 잔액50은옛관측. **waitForEvent(filechooser/download) 전면금지**.
-- 51카드3 RAW/WebP/meta 창고후보/폰fixture조건부PASS·제품설치0. forest3회HOLD/Pirate2HOLD 동일실패재발주0. 나머지정예4/일반15미생성. HERO217/HIT420실파일/각성173은자기basefallback, 가짜missing생성금지. 47기수신23·협보/너울2HOLD.
-
-## 도구·기록
-Ctask=C:/Users/my/Documents/Codex/2026-11-17/detail-bad-request / Dproject=D:/flutter/arrow_game_one / warehouse=D:/에셋창고. C outputs/codex56B-final에 이전4인수인계 보존·sourcefreeze29·전체로그·local-bundle. C outputs/codex56B-qa 실제프로브/실패원로그 보존.
-서버5174(dev),5184(preview),5196(Cfixture MIME custom). Chromeprobe동시1개/전용lock/격리프로필만정리. 실제사용자storageclear0. python대신py -3, UTF8한국어스크립트 파일로실행; 옛 outputs/codex53/save-current.py 실행금지. user ART-VIDEO-STATUS.md/olduntracked 보존·stage제외. 불필요삭제·재검사·생성0, 전체완료 후 자동감시·대기없이종료.
+이전 상세 기록: C:/Users/my/Documents/Codex/2026-11-17/detail-bad-request/outputs/codex60/handoff-archive/20261121-192656/0-CODEX-RESUME-CURRENT.md

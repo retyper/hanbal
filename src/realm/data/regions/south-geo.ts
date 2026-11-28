@@ -94,4 +94,4 @@ export function onSouthLand(lon: number, lat: number): boolean {
 }
 
 /** 삼한 남부 판의 땅 묶음 — 화면이 읽는다 */
-export const SOUTH_WORLD: WorldGeo = makeWorldGeo({ proj: SOUTH_PROJ, tiles: SOUTH_TILES, lands: SOUTH_LANDS, isles: SOUTH_ISLES, rivers: SOUTH_RIVERS, scale: 1 })
+export const SOUTH_WORLD: WorldGeo = makeWorldGeo({ proj: SOUTH_PROJ, tiles: SOUTH_TILES, lands: SOUTH_LANDS, isles: SOUTH_ISLES, rivers: SOUTH_RIVERS, scale: 1, base: 'map-world/south-relief.webp' })

@@ -1,8 +1,9 @@
+import { isMonsoon, seasonOf, type Clocked } from '../realm/calendar.ts'
 /**
  * 시험·벤치용 시작 판 (본편 Side 에서 LiveSetup 을 짓는 liveSetupOf 는 L 카드가 만든다).
  * 한 편 사람 수 men 을 앞줄 절반 · 활 4분의 1 · 기병 4분의 1 로 나눈 같은 두 편. 맵은 기본 대로(meet).
  */
-import { ambushMap, crossMap, meetMap, mixMap, mvpHighMap, mvpMap, mvpStakeDefMap, mvpStakeMap } from './map.ts'
+import { meetMap, mixMap, mvpHighMap, mvpMap, fortMap, riverMap, mapFor } from './map.ts'
 import { roll } from '../core/rng.ts'
 import { P } from '../tune/params.ts'
 import type { FieldMap, FieldSeason, LiveReinf, LiveSetup, LiveSide } from './types.ts'
@@ -10,7 +11,7 @@ import type { FieldMap, FieldSeason, LiveReinf, LiveSetup, LiveSide } from './ty
 export function plainSetup(seed: number, men: number, withHero = true, map: FieldMap = meetMap()): LiveSetup {
   const front = Math.trunc(men / 2), bows = Math.trunc(men / 4), horse = men - front - bows
   const side = (): LiveSide => ({ men: { front, bows, horse }, F: 0, morale: 700, hero: withHero ? { id: 'hero', mu: 50 } : null, player: false, seen: true })
-  return { v: 1, key: `${map.rule}:${seed}:${men}`, seed, map, sides: [{ ...side(), player: true }, side()], night: false }
+  return { v: 1, key: `${map.rule}:${seed}:${men}`, seed, map, sides: [{ ...side(), player: true }, side()], night: map.raid !== undefined }
 }
 
 /**
@@ -26,13 +27,35 @@ export function mvpSetup(seed: number, men: number, season?: FieldSeason): LiveS
   return { ...su, sides: [kinds(su.sides[0]), kinds({ ...su.sides[1], men: { front, bows, horse } })], mvp: true, ...(season !== undefined ? { season } : {}) }
 }
 
+/** Hold a quarter of the allied force in reserve for the ridge relief battle. */
+export function prepareCavalryRescue(setup: LiveSetup): void {
+  const ours = setup.sides[0]
+  const total = ours.men.front + ours.men.bows + ours.men.horse
+  const reserve = Math.min(300, Math.floor(total / 4))
+  if (reserve === 0) return
+  const main = total - reserve, front = Math.floor(main / 2), bows = Math.floor(main / 4)
+  const horse = main - front - bows
+  ours.men = { front, bows, horse }
+  ours.kinds = { spear: front, bow: bows, horse }
+  const map = setup.map, crest = map.hills?.[0]?.lobes[0]
+  const edge = crest && crest.v > map.w / 2 ? 2 : 1
+  if (crest && !map.defense) {
+    const camp = map.camps[0], enemy = map.camps[1]
+    const u = Math.min(crest.u - 15, enemy.u - 30)
+    if (u > camp.u && map.cells[u * map.w + camp.v] === 0) map.camps = [{ ...camp, u }, enemy]
+  }
+  setup.reinf = [{ kind: 'horse', men: reserve, sec: 0, callSec: 0, edge, rescue: true }, null]
+}
+
 /** 실험실(lab.html)의 땅 — 평지(시험판 대로) · 높은 터 · 개울 · 목책 · 밤 기습 먹힘 · 기습 들킴 (map.ts 에 있는 것 그대로) */
-export type LabMap = 'mix' | 'meet' | 'high' | 'cross' | 'stake' | 'stakeDef' | 'ambushOk' | 'ambushBad'
-export const LAB_MAPS: readonly LabMap[] = ['mix', 'meet', 'high', 'cross', 'stake', 'stakeDef', 'ambushOk', 'ambushBad']
+export type PracticeGround = { defender: 0 | 1; river: boolean; palisade: boolean; moat: boolean; earthwall: boolean; highland: boolean; palace: boolean }
+export const PRACTICE_GROUND: PracticeGround = { defender: 1, river: false, palisade: false, moat: false, earthwall: false, highland: false, palace: false }
+export type LabMap = 'site' | 'mix' | 'meet' | 'high' | 'cross' | 'river' | 'riverDef' | 'stake' | 'stakeDef' | 'moat' | 'moatDef' | 'fort' | 'fortDef' | 'riverFort' | 'riverFortDef' | 'ambushOk' | 'ambushBad'
+export const LAB_MAPS: readonly LabMap[] = ['mix', 'meet', 'high', 'cross', 'river', 'riverDef', 'stake', 'stakeDef', 'moat', 'moatDef', 'fort', 'fortDef', 'riverFort', 'riverFortDef', 'ambushOk', 'ambushBad', 'site']
 /** 실험실의 한 편 — 자리 1 가운데(앞줄 병종) · 2 뒷줄(활 병종) · 3·4 날개(기병 · 사람 수는 둘이 반씩) · 5 대장(장수) */
 export interface LabSide { front: { kind: 'spear' | 'pike' | 'shield' | 'militia'; men: number }; bows: { kind: 'bow' | 'crossbow'; men: number }; horse: number }
 /** 실험실 판 짜임 (기록에 그대로 남는다) — foe: 적 사람 수 배(천분율 · 짠 적 군에 곱한다) · spread: 그 배가 씨앗으로 흔들리는 폭(천분율) */
-export interface LabConfig { v: 1; map: LabMap; sides: [LabSide, LabSide]; tricks: boolean; foe: number; spread: number; seed: number; reinf: [LiveReinf | null, LiveReinf | null]; /** 높은 터: 적이 높은 곳을 지킴(참) / 거리가 닿으면 내려와 침(거짓) */ hillHold: boolean; /** 철 (없으면 기준 = 가을 · 들판은 개울 둘레와 소품이 바뀐다) */ season?: FieldSeason }
+export interface LabConfig { v: 1; map: LabMap; ground?: PracticeGround; rescue?: boolean; sides: [LabSide, LabSide]; tricks: boolean; foe: number; spread: number; seed: number; reinf: [LiveReinf | null, LiveReinf | null]; /** 높은 터: 적이 높은 곳을 지킴(참) / 거리가 닿으면 내려와 침(거짓) */ hillHold: boolean; /** 철 (없으면 기준 = 가을 · 들판은 개울 둘레와 소품이 바뀐다) */ season?: FieldSeason }
 /** 묶음 단추 — 고른 군 · 보병 많은 군 · 기병 많은 군 · 수가 적은 군(800) · 장정 군(앞줄이 장정) */
 export const LAB_PRESETS: Readonly<Record<'even' | 'foot' | 'horse' | 'small' | 'militia', LabSide>> = {
   militia: { front: { kind: 'militia', men: 600 }, bows: { kind: 'bow', men: 300 }, horse: 300 },
@@ -51,14 +74,29 @@ export const LAB_SCENES: Readonly<Record<'mvp' | 'duel', Pick<LabConfig, 'sides'
   duel: { sides: [LAB_PRESETS.even, LAB_PRESETS.even], foe: 1000, spread: 0 },
 }
 
-export function labMap(m: LabMap, seed = 0, season?: FieldSeason): FieldMap {
+export function labMap(m: LabMap, seed = 0, season?: FieldSeason, ground = PRACTICE_GROUND): FieldMap {
   switch (m) {
+    case 'site':
+      // Same land-route resolver used when entering a settlement from the campaign.
+      return mapFor({ edgeKind: ground.river ? 'ford' : 'field', nodeKind: 'field', tags: ground,
+        approach: 'march', ambush: 'none', water: false, field: true }, ground.defender)!
     case 'high': return mvpHighMap()
-    case 'cross': return crossMap()
-    case 'stake': return mvpStakeMap()
-    case 'stakeDef': return mvpStakeDefMap()
-    case 'ambushOk': { const m = ambushMap(true); return { ...m, camps: [m.camps[0], { ...m.camps[1], asleep: P.field.mvpAsleepSec }] } }
-    case 'ambushBad': return ambushMap(false)
+    case 'cross': return riverMap(1)
+    case 'river': return riverMap(1)
+    case 'riverDef': return riverMap(0)
+    case 'stake': return fortMap(1)
+    case 'stakeDef': return fortMap(0)
+    case 'moat': return fortMap(1,false,true)
+    case 'moatDef': return fortMap(0,false,true)
+    case 'fort': return fortMap(1,true,true)
+    case 'fortDef': return fortMap(0,true,true)
+    case 'riverFort': return fortMap(1,true,true,true)
+    case 'riverFortDef': return fortMap(0,true,true,true)
+    case 'ambushOk': case 'ambushBad': {
+      const battlefield = mapFor({ edgeKind:'road', nodeKind:'town', tags:{palisade:true}, approach:'night', ambush:m === 'ambushOk' ? 'success' : 'fail', water:false, field:false })!
+      if (battlefield.raid?.success) battlefield.camps[1].asleep = P.field.mvpAsleepSec
+      return battlefield
+    }
     case 'meet': return mvpMap()
     default: return mixMap(seed, season)
   }
@@ -66,7 +104,7 @@ export function labMap(m: LabMap, seed = 0, season?: FieldSeason): FieldMap {
 
 /** 실험실 판 — 짠 대로 두 편을 세우고 시험판 규칙(고르고 오른쪽 누름 · 명령 없으면 제자리)으로 · 적 사람 수는 씨앗으로 ± spread 천분율 */
 export function labSetup(cfg: LabConfig, seed: number = cfg.seed): LiveSetup {
-  const su = plainSetup(seed, 1200, true, labMap(cfg.map, seed, cfg.season))
+  const su = plainSetup(seed, 1200, true, labMap(cfg.map, seed, cfg.season, cfg.ground))
   // 시험판과 같은 굴림 열쇠·같은 나눔(사람 수를 배로 곱한 뒤 앞줄·활은 내림 · 나머지는 기병) — 처음 짜임이면 시험판과 똑같은 판이 선다
   const k = (cfg.foe ?? 1000) + Math.round((roll(seed, 0, 'mvp:foe') * 2 - 1) * cfg.spread)
   const side = (base: LiveSide, l: LabSide, mul: number): LiveSide => {
@@ -74,7 +112,14 @@ export function labSetup(cfg: LabConfig, seed: number = cfg.seed): LiveSetup {
     const front = all > 0 ? Math.trunc(n * l.front.men / all) : 0, bows = all > 0 ? Math.trunc(n * l.bows.men / all) : 0, horse = Math.max(0, n - front - bows)
     return { ...base, form: 0, men: { front, bows, horse }, kinds: { [l.front.kind]: front, [l.bows.kind]: bows, horse } }
   }
-  return { ...su, key: `lab:${cfg.map}:${seed}`, sides: [side(su.sides[0], cfg.sides[0], 1000), side(su.sides[1], cfg.sides[1], k)], mvp: true, mvpTricks: cfg.tricks, reinf: cfg.reinf ?? [null, null], ...(cfg.map === 'high' && cfg.hillHold !== false ? { mvpHillHold: true } : {}), ...(cfg.season !== undefined ? { season: cfg.season } : {}) }
+  const setup: LiveSetup = { ...su, key: `lab:${cfg.map}:${seed}`, sides: [side(su.sides[0], cfg.sides[0], 1000), side(su.sides[1], cfg.sides[1], k)], mvp: true, mvpTricks: cfg.tricks, reinf: cfg.reinf ?? [null, null], ...(cfg.map === 'high' && cfg.hillHold !== false ? { mvpHillHold: true } : {}), ...(cfg.season !== undefined ? { season: cfg.season } : {}) }
+  if (cfg.rescue) {
+    prepareCavalryRescue(setup)
+    const { men } = setup.sides[0]
+    setup.sides[0].kinds = { [cfg.sides[0].front.kind]: men.front, [cfg.sides[0].bows.kind]: men.bows, horse: men.horse }
+    setup.reinf = [setup.reinf?.[0] ?? null, cfg.reinf?.[1] ?? null]
+  }
+  return setup
 }
 
 /**
@@ -83,4 +128,13 @@ export function labSetup(cfg: LabConfig, seed: number = cfg.seed): LiveSetup {
  */
 export function fieldSeason(season: FieldSeason, monsoon: boolean): FieldSeason {
   return season === 'summer' && !monsoon ? 'autumn' : season
+}
+
+/** World battles keep their calendar scenery during a clear June. A selected practice
+ * season uses the same default weather as the lab's explicit season selection. */
+export function siteSeasons(clock?: Clocked, override?: FieldSeason): Pick<LiveSetup,'season'|'visualSeason'> {
+  if (override) return {season:override}
+  if (!clock || !Number.isSafeInteger(clock.season)) return {}
+  const visible=seasonOf(clock), weather=fieldSeason(visible,isMonsoon(clock))
+  return visible===weather ? {season:weather} : {season:weather,visualSeason:visible}
 }

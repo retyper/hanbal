@@ -3639,7 +3639,7 @@ export const SPEC = {
     heroVanguardCells: k(14, 4, 40, 1, '선봉 내닫기 길이 (적 대를 뚫고 지나간다)', '칸'),
     heroVanguardSpeedPermille: k(3800, 1500, 8000, 100, '선봉 내닫기 빠르기 — 장수 걸음의 이 배'),
     heroVanguardHitPermillePerSec: k(200, 0, 2000, 10, '선봉: 지나가는 동안 곁(맞붙는 거리)의 적 대가 1초에 잃는 몫 (지금 사람의 천분율 · 본편 tacArtVanguard 앞줄 힘 1.35배의 자리)'),
-    bowHighReachPermille: k(1000, 1000, 2000, 50, '높은 터 위에 선 활의 닿는 거리 배수 (천분율 · 지금 높은 터는 세기 tacHeight 만 · 1000 이면 거리는 그대로)'),
+    bowHighReachPermille: k(1250, 1000, 2000, 50, '높은 터에서 낮은 칸으로 쏘는 거리 배수 (천분율)'),
     eventKeepSec: k(10, 2, 60, 1, '사건 줄을 남기는 시간 — 이보다 오래된 줄은 지운다 (화면은 읽은 마지막 틱 뒤의 줄만 읽는다)', '초'),
     volleyEventSec: k(1, 1, 5, 1, '활이 쏜 사건(volley)을 대마다 적는 간격', '초'),
     /** 무리의 기본 행동 · 큰 수 · 상성 · 돌격의 쾅 · 도미노 · 적의 큰 수 (src/field/army.ts · C2 묶음 2 · 51 시제품 §2·§3·§7·§8) — 시작값 */
@@ -3659,7 +3659,7 @@ export const SPEC = {
     routPanicPerSec: k(10, 0, 300, 5, '(C2 묶음 3: 40 → 10 · 도미노 틈 5~10초) ' + '도미노: 그 곁에 있는 동안 1초에 깎이는 사기 (천분율 · 장수 곁의 기운이 덜어 준다)'),
     waverPermille: k(700, 300, 1000, 10, '흔들림 문턱 — 사기가 처음의 이 몫 아래면 흔들린다 (화면: 깃이 기운 채 · 무너짐은 P.realm.tacBreakMorale)'),
     volleySec: k(8, 2, 20, 1, '화살비(찍은 자리)가 이어지는 시간', '초'),
-    volleyReachPermille: k(900, 300, 1000, 50, '화살비: 찍은 자리가 닿는 거리의 이 몫 안에 들 때까지 활이 다가간다 (천분율)'),
+    volleyReachPermille: k(2000, 1000, 3000, 50, '지정 화살비 사거리 (궁병의 지형·날씨 적용 사거리 대비 천분율)'),
     volleyRadiusCells: k(5, 1, 15, 1, '화살비: 찍은 자리 둘레 이 안의 적 대에 몰아 쏜다', '칸'),
     volleyFocusPermille: k(1300, 1000, 3000, 50, '화살비: 찍은 자리에 몰아 쏘는 동안 화살 세기 배수 (천분율)'),
     flankWideCells: k(2, 0, 30, 1, '옆치기: 적 무리 몸 가장자리에서 이만큼 더 바깥(기병 몸의 반은 따로 더한다)으로 돌아 나간다 (10 이면 판 폭 40칸을 넘어 판 끝에서 맴돌았다)', '칸'),
@@ -3735,18 +3735,23 @@ export const SPEC = {
     mvpBowFlankShock: k(300, 0, 700, 10, '시험판(field.html?mvp)만: 기병 옆치기 들이침에 맞은 「활」 대가 잃는 사기 (천분율 · 한 번 · 옛 판은 flankHitShock)'),
     mvpBowPanicCells: k(16, 0, 40, 1, '시험판(field.html?mvp)만: 기병이 활을 들이치면 이 안의 같은 편 활도 놀란다', '칸'),
     mvpBowPanicShock: k(0, 0, 700, 10, '시험판(field.html?mvp)만: 그때 곁의 활이 잃는 사기 (천분율 · 들이칠 때마다)'),
-    mvpMapWidthCells: k(64, 20, 120, 2, '시험판(field.html?mvp)만: 판의 폭 (넓으면 적 날개 기병 바깥에 우리 기병이 돌 길이 남는다)', '칸'),
+    mvpMapWidthCells: k(64, 20, 120, 2, '정사각형 실시간 전장에서 초기 전열이 차지하는 폭', '칸'),
     mvpFoeMenPermille: k(890, 500, 1500, 10, '시험판(field.html?mvp)만: 적 사람 수 (우리의 천분율 · 판마다 씨앗으로 ± mvpFoeMenSpreadPermille)'),
     mvpFoeMenSpreadPermille: k(100, 0, 400, 10, '시험판(field.html?mvp)만: 적 사람 수가 판마다 흔들리는 폭 (천분율)'),
     mvpFleeCountPermille: k(650, 0, 1000, 50, '시험판(field.html?mvp)만: 편 사기에서 달아나는 대의 사기를 이만큼만 센다 (옛 판은 fleeCountPermille)'),
     mvpClimbPermille: k(600, 200, 1000, 50, '시험판·실험실만: 남의 높은 터를 오르는 걸음 (천분율 · 오르막에서는 도움닫기도 안 된다)'),
     mvpDownhillPermille: k(1150, 1000, 1500, 50, '시험판·실험실만: 높은 터를 가진 편이 앞(낮은 쪽)으로 내려가는 걸음 (천분율)'),
     mvpDownhillShockPermille: k(1500, 1000, 3000, 50, '시험판·실험실만: 높은 터에서 낮은 데로 내리친 돌격·들이침의 쾅 배 (천분율)'),
-    mvpBowHighReachPermille: k(1250, 1000, 2000, 50, '시험판·실험실만: 높은 터 위에 선 활의 닿는 거리 배 (천분율)'),
-    mvpBowUpReachPermille: k(850, 500, 1000, 50, '시험판·실험실만: 낮은 데서 높은 터 위의 적을 쏠 때 닿는 거리 배 (천분율)'),
+    horseSlopeSpeedPermille: k(350, 0, 700, 25, '기병이 비탈에서 얻거나 잃는 최대 속도 (천분율)'),
+    horseCoastCells: k(10, 2, 20, 1, '기병이 평지에서 최대 경사 관성을 소진하는 거리', '칸'),
+    horseImpactLossPermille: k(35, 0, 100, 5, '최대 내리막 충돌 때 양측 중 작은 대의 인원에 비례한 첫 피해 (천분율)'),
+    mvpBowHighReachPermille: k(1250, 1000, 2000, 50, '시험판·실험실: 높은 터에서 낮은 칸으로 쏘는 거리 배 (천분율)'),
+    mvpBowUpReachPermille: k(850, 500, 1000, 50, '낮은 데서 높은 터 위의 적을 쏠 때 닿는 거리 배 (천분율)'),
     mvpHighMeleePermille: k(1000, 1000, 2000, 50, '시험판·실험실만: 높은 터를 가진 편이 위에서 칼날로 치는 세기 배 (천분율)'),
     mvpClimbMeleePermille: k(1000, 300, 1000, 50, '시험판·실험실만: 남의 높은 터를 오르며 칼날로 치는 세기 배 (천분율)'),
     mvpStakeFromCampCells: k(10, 3, 30, 1, '실험실 목책: 지키는 편 진영 자리에서 목책 줄까지 (앞줄이 목책 안쪽에 서게)', '칸'),
+    slopeHalfGrade: k(18, 1, 120, 1, '한 칸 고도 변화가 이 값이면 최대 경사 속도 효과의 절반'),
+    slopeTraversePermille: k(365, 0, 600, 5, '경사 이동 시 등고선을 따르는 보폭 비율'),
     mvpHillFrontCells: k(10, 0, 40, 1, '실험실 높은 터: 지키는 편 앞줄보다 이만큼 앞에서 높은 터가 시작한다 (지키는 군이 다 언덕 위에 선다)', '칸'),
     militiaMoralePermille: k(800, 300, 1000, 50, '장정(농민군 · 실험실): 처음 사기 — 편 사기의 이 몫 (천분율)'),
     militiaPowerPermille: k(800, 300, 1000, 50, '장정(농민군 · 실험실): 치는 세기 배 (천분율 · 갑옷·무기 없음)'),
@@ -3754,12 +3759,35 @@ export const SPEC = {
     mvpPiecePermille: k(300, 50, 1000, 50, '실험실 목책: 마디·문 체력 배 (천분율 · 문이 판 안에 깨질 만하게)'),
     mvpWaterSpeedPermille: k(950, 300, 1000, 50, '시험판·실험실만: 얕은 물에서 걸음 (천분율 · 옛 waterSpeedPermille)'),
     mvpFordPermille: k(900, 300, 1000, 50, '시험판·실험실만: 얕은 물 안에서 치는 세기 배 (천분율 · 옛 tacFordCharge)'),
+    riverWidthCells: k(10, 6, 16, 1, '강 건너기: 강 너비', '칸'),
+    riverBankCells: k(22, 16, 40, 1, '강 건너기: 수비 진영에서 강 가운데까지', '칸'),
+    riverFordCells: k(12, 3, 14, 1, '강 건너기: 여울 하나의 통로 너비', '칸'),
+    riverFordSpeedPermille: k(600, 100, 1000, 50, '강 건너기: 여울 걸음'),
+    riverWaterSpeedPermille: k(300, 100, 1000, 50, '강 건너기: 본 물줄기 걸음'),
+    riverAttackPermille: k(850, 100, 1000, 50, '강 건너기: 물속에서 근접 공격 세기'),
+    riverTakenPermille: k(1150, 1000, 2000, 50, '강 건너기: 물속 부대가 받는 피해'),
+    riverFordSubmerge: k(140, 0, 500, 10, '여울에서 잠기는 병사 그림의 몫'), /*vfx*/
+    riverDeepSubmerge: k(400, 0, 700, 10, '본 물줄기에서 잠기는 병사 그림의 몫'), /*vfx*/
+    riverRecoverSec: k(5, 0, 15, 1, '도하 뒤 마른 땅에서 진형 회복', '초'),
+    riverRecoverAttack: k(900, 500, 1000, 50, '도하 직후 정돈 중 공격 세기'),
+    fortSegmentCells: k(6, 3, 12, 1, '목책·해자 한 구간 너비', '칸'),
+    fortEdgeCells: k(8, 4, 12, 1, '방어진 끝의 우회로', '칸'),
+    earthCrestCells: k(4, 2, 6, 1, '토성 목책 안쪽에서 병사가 설 수 있는 둑마루 너비', '칸'),
+    moatWidthCells: k(3, 2, 6, 1, '해자 폭', '칸'),
+    fortWallHp: k(240, 50, 1500, 10, '구간별 목책 체력'),
+    fortGateHp: k(160, 50, 1500, 10, '전술 목책의 문 체력'),
+    moatWorkHp: k(120, 50, 1500, 10, '해자 한 구간을 메우는 작업량'),
+    fortCoverPermille: k(650, 200, 1000, 50, '실제로 목책에 가려진 부대의 화살 피해'),
+    defenseReactCells: k(18, 8, 30, 1, '수비군이 요격하는 거리', '칸'),
+    captureCells: k(9, 4, 15, 1, '진영 점령 반경', '칸'),
+    captureSec: k(10, 3, 30, 1, '방해받지 않고 진영 점령', '초'),
+    defenseLimitSec: k(150, 60, 240, 10, '공수전 수비 제한 시간', '초'),
     mvpArrowHorsePermille: k(1500, 1000, 4000, 50, '시험판·실험실만: 화살이 기병에게 주는 피해 배 (천분율 · 말은 큰 과녁)'),
     mvpRallyClearCells: k(10, 0, 40, 1, '시험판·실험실만: 달아난 대는 적이 이 안에 없어야 장수 곁에서 다시 선다 (싸움에서 빠져나온 뒤에만)', '칸'),
     mvpRepulseShock: k(60, 0, 300, 10, '시험판·실험실만: 기병 들이침이 창에 정면으로 막혀 튕기면 그 편 산 대마다 잃는 사기 (천분율 · 들이친 대마다)'),
     mvpStartMarginCells: k(35, 2, 60, 1, '시험판(field.html?mvp)만: 판 끝에서 앞줄까지 거리 (작을수록 두 편이 멀리서 시작 · 명령 없이 첫 접촉 30초 넘게)', '칸'),
     mixLenPermille: k(1500, 1000, 2500, 50, '들판(섞임): 판 길이 = 시험 판 길이의 이만큼 (두 진영 사이는 시험판 그대로 · 남는 땅은 뒤와 옆으로)'),
-    mixWidthPermille: k(1300, 1000, 2000, 50, '들판(섞임): 판 폭 = 시험판 폭의 이만큼'),
+    mixWidthPermille: k(1300, 1000, 2000, 50, '들판(섞임): 중앙 전선의 지형 배치 폭 = 초기 전열 폭의 이만큼'),
     mixStreamSlopePermille: k(450, 0, 1000, 50, '들판(섞임): 개울 기울기 끝값 (폭 한 칸에 길이로 · 씨앗마다 60~100%)'),
     mixStreamShiftCells: k(10, 0, 30, 1, '들판(섞임): 개울이 판 가운데에서 비켜 서는 거리 끝값', '칸'),
     mixStreamCells: k(3, 1, 8, 1, '들판(섞임): 개울 너비', '칸'),
@@ -3928,7 +3956,7 @@ export const SPEC = {
     mvpWheelZoomPermille: k(120, 20, 400, 10, '시험판(?mvp): 휠 한 칸(100)에 당기고 미는 몫 (천분율 · e 지수)'),
     mvpSpeedSlowPermille: k(750, 250, 1000, 50, '시험판(?mvp): ▶ 빠르기 (판 시간 천분율 · 틱은 통째로만 돈다)'),
     mvpSpeedFastPermille: k(1500, 1000, 3000, 50, '시험판(?mvp): ▶▶ 빠르기 (판 시간 천분율)'),
-    mvpZoneEdgePx: k(4, 1, 10, 0.5, '시험판(?mvp): 활 무리를 고르면 칠하는 닿는 땅의 바깥 테 굵기 (화면)', 'px'),
+    mvpZoneEdgePx: k(4, 1, 10, 0.5, '시험판(?mvp): 활 무리를 고르면 칠하는 사거리 경계의 번짐 폭 (판 좌표)', 'px'),
     oddsMarkPx: k(14, 6, 40, 1, '시험판(?mvp): 적 대 머리 위 상성 세모(초록 ▲ 이김 · 빨강 ▼ 짐)의 화면 크기 (마우스를 올린 적·겨눈 적은 1.8배)', 'px'),
     foeMarkCells: k(0.9, 0.4, 2, 0.1, '적장 머리 위 표적(작은 세모)의 크기', '칸'),
     attackHitFrame: k(3, 0, 5, 1, '공격 띠 여섯 칸 가운데 칼이 맞히는 칸 번호 — 맞은 병사는 치는 병사가 이 칸에 닿는 순간에 쓰러진다'),
@@ -4034,7 +4062,7 @@ export const SPEC = {
     depthBows: k(2, 1, 5, 1, '활 대의 열(깊이) 수'), /*vfx*/
     depthHorse: k(2, 1, 5, 1, '기병 대의 열(깊이) 수'), /*vfx*/
     bowsSpaceMul: k(1.3, 1, 3, 0.1, '활은 앞줄과 구분되게 줄·열 간격을 이만큼 벌린다'), /*vfx*/
-    groundVeilPct: k(40, 0, 80, 5, '바닥 위에 덮는 옅은 단색의 진하기 (얼룩 대비를 낮춘다 · 한 번 칠함)', '%'), /*vfx*/
+    groundVeilPct: k(22, 0, 80, 5, '바닥 위에 덮는 옅은 단색의 진하기 (얼룩 대비를 낮춘다 · 한 번 칠함)', '%'), /*vfx*/
     heroRingPx: k(2.5, 1, 8, 0.5, '장수 발밑 편 색 고리의 굵기 (장수는 늘 맨 위 층)', 'px'), /*vfx*/
     /** 싸움 그림 (src/field/viewForm·viewMelee·viewFlag·viewFx*.ts · 51 시제품 §2·§4·§5·§8) — 그리는 쪽만 읽는다 */ /*vfx*/
     lineRows: k(3, 1, 5, 1, '대의 기본 서기: 병사가 서는 열(깊이) 수 상한 (점이 적으면 줄어든다)'), /*vfx*/
@@ -6149,8 +6177,8 @@ export const HAEBI_GAP = { gap: 90, rate: 120 } as const
  * 78-GAP 틈을 없앤다 — 건물끼리 · 건물과 땅 끝 · 고체 사이가 몸이 맞닿을 때까지 붙는다.
  * 몸은 그림의 바닥 모양대로 네모다 (둥근 몸 r 대신): body[종류] = { w 가로 반폭 · d 세로 반깊이 · lift 가운데가 발밑(it.y)보다 위로 뜬 px } — 그림 발치를 재어 잡았다(브라우저에서 그림 알파로).
  *   장수가 밀면 그 걸음 그대로 따라온다 (민 방향이 몸 쪽이면 장수가 간 만큼 같은 방향으로 · 모서리에 걸려 옆으로 빠지지 않는다 · 걸음은 HAEBI_BUILD.pushShare 로 줄어든 그대로).
- * 무너진 것은 잔해로 남고 저절로 서지 않는다 — 장수 몸 가장자리가 잔해 몸에서 reach px 안일 때 다시 세우기(키 F · 폰은 잔해 위 단추)를 누르고 있으면 fix 초에 다시 선다 (떼면 찬 만큼 남는다 · 가장 가까운 잔해 하나씩).
- * view (화면만): 손이 닿는 잔해의 고리 빛 near · 숨쉬는 빠르기 pulse(Hz) · 부푸는 몫 grow · 바깥 빛 두께 glow · 폰 단추 지름 btn(css px · 고리 자리 위로 뜬다)
+ * 무너진 것은 잔해로 남고 저절로 서지 않는다 — 장수 몸 가장자리가 잔해 몸에서 reach px 안일 때 머무르면 fix 초에 다시 선다 (멀어지면 찬 만큼 남는다 · 가장 가까운 잔해 하나씩).
+ * view (화면만): 손이 닿는 잔해의 고리 빛 near · 숨쉬는 빠르기 pulse(Hz) · 부푸는 몫 grow · 바깥 빛 두께 glow
  */
 export const HAEBI_FIRM = {
   reach: 30, fix: 1.5,
@@ -6158,5 +6186,5 @@ export const HAEBI_FIRM = {
     tower: { w: 30, d: 12, lift: 18 }, fence: { w: 40, d: 8, lift: 4 }, jar: { w: 13, d: 7, lift: 6 },
     totem: { w: 14, d: 8, lift: 6 }, sotdae: { w: 8, d: 6, lift: 4 }, beacon: { w: 22, d: 12, lift: 12 }, catapult: { w: 44, d: 14, lift: 10 }, well: { w: 32, d: 18, lift: 6 },
   },
-  view: { near: '#fff2b0', pulse: 2.2, grow: .18, glow: 7, btn: 46 },
+  view: { near: '#fff2b0', pulse: 2.2, grow: .18, glow: 7 },
 } as const

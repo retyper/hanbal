@@ -45,7 +45,7 @@ const NEW_NODES: RNode[] = [
   // ── 부여 (송화강의 들 — 사출도)
   node('b-buyeo-cap', '부여 도읍', 'capital', ['palisade', 'shallows'], 'buyeo', 650, [126.45, 43.85]), // 길림 [설]
   node('b-maga-cap', '마가 읍락', 'capital', ['pasture'], 'maga', 300, [125.5, 44.6]), // 사출도 [설]
-  node('b-uga-cap', '우가 읍락', 'capital', ['pasture'], 'uga', 300, [125.35, 43.6]),
+  node('b-uga-cap', '우가 읍락', 'capital', ['pasture'], 'uga', 300, [125.37, 43.6]),
   node('b-jeoga-cap', '저가 읍락', 'capital', ['pines'], 'jeoga', 280, [127.3, 44.2]),
   node('b-guga-cap', '구가 읍락', 'capital', ['pasture'], 'guga', 280, [126.4, 45.05]),
   // ── 옥저 (동해 바닷가)
@@ -92,10 +92,10 @@ const NEW_NODES: RNode[] = [
   wild('w-tumen-mouth', '두만강 어귀', ['shallows'], 150, [130.5, 42.5]),
   wild('w-khanka', '흥개호 들', ['shallows'], 180, [131.9, 44.5]),
   // ── 동해 — 우산국 (『삼국사기』 신라본기 지증왕 13년 이사부 · 시대는 뒤) · 독도는 우산국의 바위섬 (『세종실록』 지리지 "우산·무릉 두 섬")
-  // 자리는 조각 그림(m12b)에 그려진 섬에 맞췄다
+  // 우산 도읍은 울릉도 안의 게임 거점, 독도는 국가지도집의 동도 좌표.
   // 우산국 — 섬나라라 도읍이 곧 포구다 (우해왕 이야기 · 이사부가 배로 쳤다). 포구라야 뱃길의 문이 열린다 (paths.seaGate — 철과 뱃길)
-  node('u-usan-cap', '우산 도읍', 'port', ['palisade', 'high'], 'usan', 160, [130.68, 37.92]),
-  wild('w-dokdo', '독도', ['high'], 20, [132.15, 37.26]),
+  node('u-usan-cap', '우산 도읍', 'port', ['palisade', 'high'], 'usan', 160, [130.88, 37.49]),
+  wild('w-dokdo', '독도', ['high'], 20, [131.86956, 37.24078]),
 ]
 
 const e = (id: string, a: string, b: string, kind: REdge['kind'], tags: REdge['tags'] = []): REdge => ({ id, a, b, kind, tags })

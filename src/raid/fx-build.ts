@@ -87,5 +87,3 @@ function barTop(it: Structure, img?: HTMLImageElement) {
   const rubble = it.down > 0, sq = rubble ? V.rubbleSquash : 1
   return isBuild2Kind(it.kind) ? it.y - B2.view.h[it.kind as keyof typeof B2.view.h] * sq - V.hpLift : it.kind === 'tower' ? it.y - V.towerH * sq - V.hpLift : it.kind === 'jar' ? it.y - V.jarH * sq - V.hpLift : it.y + V.fenceLift - (img ? V.fenceW * img.height / img.width : V.fenceW) - V.hpLift
 }
-/** 79-FIRM 잔해의 다시 서기 고리 자리 (판 자리) — 화면의 다시 세우기 단추가 고리 위에 겹쳐 뜬다 */
-export const rebuildRingAt = (images: Map<string, HTMLImageElement>, it: Structure) => barTop(it, it.kind === 'fence' ? images.get(ART.rubble) : undefined)

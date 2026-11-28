@@ -1,3 +1,4 @@
+import { drawDamageDigits } from './damage-digits.ts'
 import { criticalFinishFrames, criticalFinishFocus, criticalFinishHandled, drawCriticalFinishFrames } from './critical-finish.ts'
 import {drawImugiParent,drawImugiThreats,drawImugiWater} from './imugi-view.ts'
 import { drawTiger, drawTigerFall, drawTigerGround, drawTigerThreats } from './tiger-view.ts'
@@ -359,9 +360,7 @@ const artHeight = (mob: string, stage: StageId) => mobHeight(mob) * (stageArt(mo
 /** 피해 숫자 — H32 글꼴 (위 줄 보통 · 아래 줄 급소·쓰러뜨림) · 그림이 없으면 글자로 */
 function digits(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, text: string, x: number, y: number, h: number, hot: boolean) {
   const img = images.get('raid/digits.png'); if (!img) return false
-  const cw = img.width / 10, ch = img.height / 2, w = h * cw / ch * .78
-  let px = x - text.length * w / 2
-  for (const c of text) { ctx.drawImage(img, Number(c) * cw, hot ? ch : 0, cw, ch, px - w * .11, y - h / 2, w / .78, h); px += w }
+  drawDamageDigits(ctx, img, text, x, y, h, hot)
   return true
 }
 export function impactFrame(age: number) { return Math.min(7, Math.max(0, Math.floor(age * 8))) }

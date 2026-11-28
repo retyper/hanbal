@@ -13,6 +13,7 @@
  * 렌더 쪽 분업: renderer.draw 안에서 pumpEvents·updateCamera·updateFx가 실시간(dtReal)으로 돈다.
  * 루프는 이벤트를 **비우는 것**만 책임진다 — scene.ts / effects.ts / audio 가 읽되 비우지 않기로 했다.
  */
+import { landscapeBlocked, onGameRotation } from '../ui/landscape.ts'
 import { armArrow, armBow, cancelDraw, createWorld, isSettled, sandboxAdd, requireFreshPress, resetWorld, restArcher, step } from '../sim/world.ts'
 import type { ArrowKindId } from '../sim/types.ts'
 import { createInput } from '../input/pointer.ts'
@@ -754,7 +755,7 @@ export function createLoop(canvas: HTMLCanvasElement, deps: LoopDeps): GameLoop 
   const tick = (now: number): void => {
     raf = 0
     // 숨은 탭에서는 다음 프레임을 예약하지 않는다 (제약 C3). 이 게임의 최우선 규칙이다.
-    if (!wanted || document.hidden) return
+    if (!wanted || document.hidden || landscapeBlocked()) return
     // 본문보다 먼저 예약해 둔다. 렌더에서 예외가 나도 루프가 통째로 죽지는 않게.
     raf = requestAnimationFrame(tick)
 
@@ -966,7 +967,7 @@ export function createLoop(canvas: HTMLCanvasElement, deps: LoopDeps): GameLoop 
   }
 
   const schedule = (): void => {
-    if (raf !== 0 || !wanted || document.hidden) return
+    if (raf !== 0 || !wanted || document.hidden || landscapeBlocked()) return
     // 복귀 첫 프레임의 realDt를 0으로 만든다. 자리를 비운 실시간을 sim으로 몰아 돌리지 않는다 (A3).
     last = 0
     acc = 0
@@ -1047,6 +1048,10 @@ export function createLoop(canvas: HTMLCanvasElement, deps: LoopDeps): GameLoop 
   /** 이 세션에서 판을 한 번이라도 시작했는가. 첫 start()에서만 드래프트를 연다. */
   let opened = false
 
+  const releaseRotation = onGameRotation(() => {
+    if (landscapeBlocked()) { cancelDraw(w); halt() }
+    else schedule()
+  })
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('pagehide', onHidden)
   // 캡처 단계 — 버튼이 이벤트를 멈춰도 첫 제스처는 반드시 여기 먼저 닿는다.
@@ -1262,6 +1267,7 @@ export function createLoop(canvas: HTMLCanvasElement, deps: LoopDeps): GameLoop 
       wanted = false
       halt()
       unsubscribe()
+      releaseRotation()
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pagehide', onHidden)
       window.removeEventListener('pointerdown', onFirstGesture, true)

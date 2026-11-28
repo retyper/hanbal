@@ -25,10 +25,10 @@ const CSS = `
 #fd-pad{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(var(--fd-bar,64px) + 14px + env(safe-area-inset-bottom));display:flex;gap:10px;z-index:6}
 #fd-pad[hidden]{display:none}
 .touch #fd-pad{bottom:calc(14px + env(safe-area-inset-bottom))}
-.fd-arw{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px solid #4aa3ff;background:#0b1a2ee6;padding:0;z-index:6;display:flex;align-items:center;justify-content:center}
+.fd-arw{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px solid var(--fd-side-0);background:#0b1a2ee6;padding:0;z-index:6;display:flex;align-items:center;justify-content:center}
 .fd-arw[hidden]{display:none}
 .fd-arw img{width:26px;height:26px;object-fit:contain;pointer-events:none}
-.fd-arw s{position:absolute;left:50%;top:50%;width:0;height:0;border:6px solid transparent;border-left:10px solid #4aa3ff;margin:-6px 0 0 -5px;pointer-events:none;text-decoration:none}
+.fd-arw s{position:absolute;left:50%;top:50%;width:0;height:0;border:6px solid transparent;border-left:10px solid var(--fd-side-0);margin:-6px 0 0 -5px;pointer-events:none;text-decoration:none}
 .fd-pb{position:relative;width:64px;height:64px;border-radius:50%;box-sizing:border-box;font:inherit;color:#f3ecd8;background:#0b1a2ee6;border:2px solid ${GOLD};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;transition:transform .08s}
 .fd-pb:active{transform:scale(1.12)}
 .fd-pb img{width:26px;height:26px;object-fit:contain;pointer-events:none}

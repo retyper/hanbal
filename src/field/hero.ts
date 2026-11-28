@@ -7,6 +7,7 @@
  * sim 쪽 파일이다: 난수·시계·DOM·삼각함수·** 없음 (tests/field/purity.test.ts). 사건 줄은 읽기용이다(셈에 되먹이지 않는다).
  */
 import { P } from '../tune/params.ts'
+import { passageGoal } from './terrainTactics.ts'
 import { clamp, dist2, idiv, isqrt, nearestDir } from './num.ts'
 import { banks, bladeLine, heroGap2, hitArc, m, mul, perTickAt, rankCmp, shove, ticksOf, walk, type Kit } from './sim.ts'
 import { HERO_DIR, HIT_GOOD, LOSS_ART, LOSS_HERO, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_SKILL, WHY_BUSY, WHY_COOL, WHY_DOWN, WHY_FAR, WHY_NO_ART, WHY_NO_TARGET, WHY_NONE } from './types.ts'
@@ -76,16 +77,20 @@ export function heroInput(s: FieldState, i: FieldInput, side: 0 | 1 = 0): void {
   if (!h) return
   switch (i.op) {
     case OP_MOVE:
+      delete h.breach
       h.manual = 1; h.dir = -1; h.foe = -1
       h.goal = { u: clamp(i.u, 0, lastU(s)), v: clamp(i.v, 0, lastV(s)) }
       return
     case OP_AUTO:
+      delete h.breach
       h.manual = 0; h.dir = -1; h.foe = -1; h.goal = null
       return
     case OP_ATTACK:
+      delete h.breach
       h.manual = 1; h.dir = -1; h.foe = i.u; h.goal = null
       return
     case OP_HERO_DIR:
+      delete h.breach
       h.manual = 1; h.foe = -1; h.goal = null; h.dir = i.v === 1 ? i.u : -1
       return
     case OP_DASH: tryDash(s, h, i.u); return
@@ -305,7 +310,8 @@ export function heroMove(s: FieldState, K: Kit, asleep: (side: 0 | 1) => boolean
     // 도움닫기 (3차-나) — 손으로 몰아 걸은 거리를 1초 걸음까지 쌓고, 안 걸으면 1초에 다 뺀다
     const drain = (): void => { h.runIn = Math.max(0, h.runIn - perTickAt(heroSpeed(), s.tick)) }
     if (!goal || asleep(h.side)) { drain(); continue }
-    const p = walk(s, K, h.side, h.u, h.v, goal, perTickAt(heroSpeed(), s.tick))
+    const next=h.dir>=0?goal:passageGoal(s,h,goal)
+    const p = walk(s, K, h.side, h.u, h.v, next, perTickAt(heroSpeed(), s.tick))
     if (blocked(s, h, p)) { wallBang(s, h, p); drain(); continue }
     const f = nearestDir(p.u - h.u, p.v - h.v)
     if (f >= 0) h.face = f

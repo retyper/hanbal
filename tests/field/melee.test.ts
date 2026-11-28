@@ -9,7 +9,7 @@ import { OP_MOVE, type FieldInput } from '../../src/field/types.ts'
 import type { Art } from '../../src/field/viewArt.ts'
 
 /** 아무것도 안 그리는 판 (점의 상태만 본다) */
-const noop = new Proxy({}, { get: () => () => undefined, set: () => true }) as unknown as CanvasRenderingContext2D
+const noop = new Proxy({}, { get: (_, key) => key === 'measureText' ? (text: string) => ({ width: text.length * 8 }) : () => undefined, set: () => true }) as unknown as CanvasRenderingContext2D
 const art = { base: '', manifest: null, strips: new Map(), ground: { complete: false, naturalWidth: 0 }, pieces: new Map() } as unknown as Art
 const vp = { w: 800, h: 360 }
 const cam = { level: 0, zoom: 0.4, x: 1800, y: 480 }

@@ -3,6 +3,19 @@
  * 움직임은 CSS 전환뿐이다 (rAF·타이머 없음 — 절대 규칙 4).
  */
 export const APP_CSS = `
+.realm-book { color:#f3e6cb; background:#25221d; border:1px solid #b39865; border-radius:9px; padding:0; width:min(680px,92vw); max-height:86dvh; box-shadow:0 16px 60px #000b; }
+.realm-book::backdrop { background:#080906b8; }
+.realm-book[open] { display:flex; flex-direction:column; }
+.realm-book header { display:flex; align-items:center; justify-content:space-between; padding:10px 18px; border-bottom:1px solid #6c5d45; }
+.realm-book h2,.realm-book h3 { margin:0; color:#efd39d; }
+.realm-book h2 { font-size:21px; }
+.realm-book h3 { font-size:15px; margin:16px 0 5px; }
+.realm-book button { cursor:pointer; font:inherit; color:inherit; background:#38332a; border:1px solid #786b52; border-radius:5px; padding:6px 12px; }
+.realm-book .bookpages { overflow:auto; padding:0 18px 18px; overscroll-behavior:contain; }
+.realm-book details { border-bottom:1px solid #524a3d; }
+.realm-book summary { cursor:pointer; padding:8px 2px; }
+.realm-book p { line-height:1.55; margin:0 0 10px; color:#e3d8c6; }
+
 html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; overscroll-behavior: none; }
 @supports (height: 100dvh) { html, body { height: 100dvh; } } /* 주소창이 보일 때의 실제 높이 — 첫 화면 맨 밑 「더 보기」가 잘렸다 (형 10-28: 갤럭시도 아이폰도) */
 .ap { --gold: #d9b36a; --ink: #e9e2d4; --mute: #8f887b; --card: #2a1f16; --line: #4d3b26; --good: #8fd07a; --bad: #e08a74;
@@ -901,6 +914,16 @@ html.duel-open .ap * { animation-play-state: paused !important; }
   border: 10px solid transparent; border-image: url(__ART__ui/card.png?v=1) 24 fill / 10px stretch; background: none; }
 .ap .cnsr span { font-size: 12.5px; color: #cbbf9f; } .ap .cnsr b { grid-column: 1; font-size: 15.5px; color: #ffe0a0; } .ap .cnsr i { grid-column: 2; grid-row: 1 / 3; font-style: normal; font-size: 12.5px; color: #c9a45a; } .ap .cnsr.off { opacity: .45; }
 @media (prefers-reduced-motion: reduce) { .ap .cnspk, .ap .cnsub, .ap .cnopt { animation-duration: .01s; } }
+@media (orientation: landscape) {
+  .ap .stov .stbox.cnx:has(.cnopts:not(.n3)) { width: 100%; border: 0; background-size: cover; background-position: center 38%; }
+  .ap .stov .stbox.cnx:has(.cnopts:not(.n3))::before { opacity: 1; background: linear-gradient(0deg,#120d09ed,transparent 80%); }
+  .ap .cnq:has(.cnopts:not(.n3)) { justify-content: flex-end; gap: clamp(5px,1.6vh,14px); }
+  .ap .cnopts:not(.n3) { width: min(94%,960px); gap: clamp(8px,2vw,24px); }
+  .ap .cnopts:not(.n3) .cnopt { flex-direction: row; justify-content: flex-start; text-align: left; min-height: 0; gap: clamp(8px,1.6vw,20px); padding: 5px; }
+  .ap .cnopts:not(.n3) .cot { align-items: flex-start; }
+  .ap .cnopts:not(.n3) .cof { flex: none; width: clamp(60px,15vh,120px); height: clamp(72px,18vh,144px); }
+}
+.ap .sthd .council-lesson { margin-top: 4px; color: #dfc99e; font-size: 13px; line-height: 1.4; }
 .ap .cnnone { margin: 6px 0 10px; color: #cbbf9f; font-size: 13px; }
 .ap .stman { display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 16px 0 6px; padding: 0 4px; font: inherit; font-weight: 700; color: #d8cdb4; cursor: pointer;
   border: 6px solid transparent; border-image: url(__ART__ui/btn-dark.png?v=2) 30 33 fill / 6px 8px stretch; background: none; }

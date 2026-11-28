@@ -17,6 +17,7 @@
       #stage { position: fixed; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; overflow: hidden; }
       #night { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
     </style>
+  <link rel="stylesheet" href="/src/ui/landscape.css" />
   </head>
   <body>
     <!-- 2장 송양과의 활쏘기 겨루기 — 활터의 낮 과녁판 (src/contest-main.ts) -->
@@ -24,6 +25,9 @@
       <canvas id="night"></canvas>
       <div id="night-ui"></div>
     </div>
-    <script type="module" src="/src/contest-main.ts"></script>
+    <script type="module">
+      import { startInLandscape } from '/src/ui/landscape.ts'
+      startInLandscape(() => import('/src/contest-main.ts'))
+    </script>
   </body>
 </html>
