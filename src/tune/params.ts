@@ -4891,7 +4891,7 @@ export const SPEC = {
     startFadeMs: k(620, 200, 1500, 20, '시작 화면: 걷히며 로비가 드러나는 시간(ms)', 'ms'),
     startExitZoom: k(0.08, 0, 0.3, 0.01, '시작 화면: 걷히는 동안 그림이 더 다가가는 몫 (화면이 열리듯)'),
     startRestSec: k(90, 15, 600, 5, '시작 화면: 아무 움직임 없이 이만큼 지나면 그리기를 멈춘다(초 · 배터리) · 마우스를 움직이면 다시 돈다', 's'),
-    openingSceneSec: [5, 6, 6, 5, 5, 6, 8, 5] as readonly number[], // 오프닝: 여덟 장면 각각의 길이(초) · 합 46초 (docs/realm/OPENING.md 표)
+    openingSceneSec: [8, 8, 6, 8, 8, 6, 8, 5] as readonly number[], // 오프닝: 여덟 장면 각각의 길이(초) · 합 57초 · 영상 장면(1·2·4·5)은 8초 (11-30) (docs/realm/OPENING.md 표)
     openingFadeMs: k(500, 100, 2000, 50, '오프닝: 덮개가 걷히는 시간, 장면 안에서 그림이 바뀌는 이음(ms)', 'ms'),
     openingSceneFadeMs: k(700, 100, 2000, 50, '오프닝: 장면과 장면 사이 이음(ms)', 'ms'),
     openingFirstFadeMs: k(2500, 500, 5000, 100, '오프닝: 첫 장면이 어둠에서 밝아지는 시간(ms) · 1번 장면 「어둠에서 서서히」', 'ms'),

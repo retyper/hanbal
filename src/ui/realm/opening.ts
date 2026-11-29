@@ -44,18 +44,25 @@ interface Scene {
   readonly imgs: readonly string[]
   readonly motion: Motion
   readonly extra: Extra
+  /**
+   * 움직이는 영상(public/realm/opening/film/) — 있으면 그림 대신 이것을 튼다(그림은 받기 전 포스터)
+   * 형 11-30: 「무슨 아무도 안보는 30년전영화같아... 10초를 여러개 만들어서 잇던지 해서 만들어와」 — 정지 그림 패닝 대신 장면마다 10초 영상
+   */
+  readonly film?: string
 }
 /** 장면 목록 — 길이는 P.realm.openingSceneSec (같은 차례) · 글은 opening.1…8 */
 const SCENES: readonly Scene[] = [
-  { imgs: ['event/event-golden-egg.jpg'], motion: 'in', extra: '' },
-  { imgs: ['event/event-egg-birth.jpg', 'keyart/gujibong.jpg'], motion: 'panR', extra: '' },
+  { imgs: ['event/event-golden-egg.jpg'], motion: 'in', extra: '', film: 'op1-egg.mp4' },
+  { imgs: ['event/event-egg-birth.jpg', 'keyart/gujibong.jpg'], motion: 'panR', extra: '', film: 'op2-birth.mp4' },
   { imgs: [], motion: 'drift', extra: 'flags' },
-  { imgs: ['opening/op-forge.jpg', 'event/event-iron-trade.jpg'], motion: 'panL', extra: '' },
-  { imgs: ['opening/op-drums.jpg', 'film/film-win-field.jpg'], motion: 'rush', extra: 'shake' },
-  { imgs: ['event/event-capture.jpg', 'event/event-captive-persuade.jpg'], motion: 'in', extra: 'jitter' },
+  { imgs: ['opening/op-forge.jpg', 'event/event-iron-trade.jpg'], motion: 'panL', extra: '', film: 'op4-forge.mp4' },
+  { imgs: ['opening/op-drums.jpg', 'film/film-win-field.jpg'], motion: 'rush', extra: 'shake', film: 'op5-drums.mp4' },
+  { imgs: ['event/event-capture.jpg', 'event/event-captive-persuade.jpg'], motion: 'in', extra: 'jitter', film: 'op6-capture.mp4' },
   { imgs: [], motion: 'in', extra: 'awaken' },
   { imgs: [], motion: 'in', extra: 'logo' },
 ]
+/** 받아 둔 오프닝 영상 — 파일을 넣으면 여기에도 적는다(없는 파일을 더듬지 않게) */
+const OP_FILMS: ReadonlySet<string> = new Set(['op1-egg.mp4', 'op2-birth.mp4', 'op4-forge.mp4', 'op5-drums.mp4'])
 const AWAKEN_PICK = ['w-30-guya-soebi', 'l-L2-soseono', 'w-102-garak-dana'] as const
 /** 깃발이 서로 덮지 않게 겹친 쌍만 살살 밀어낸다(영남 쪽은 도읍이 빽빽하다) — 제자리에서 한 깃발 폭 안쪽으로만 움직인다 */
 function spreadOut(pts: ReadonlyArray<readonly [number, number]>, gap: number): Array<[number, number]> {
@@ -97,6 +104,7 @@ const CSS = `
 #opening .opsc.on { opacity: 1; }
 #opening .opimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--opfade) ease; transform: var(--kf); transform-origin: 50% 50%; animation: opkb var(--opdur) linear forwards; will-change: transform; }
 #opening .opimg.on { opacity: 1; }
+#opening .opfilm { animation: none; transform: none; }
 #opening .opband { position: absolute; inset: 0; margin: auto; width: 100%; height: min(100%, calc(100vw * 9 / 16)); overflow: hidden; } /* 영화관 띠 — 세로 폰이면 위아래가 검다 · 가로 화면은 꽉 */
 @keyframes opkb { from { transform: var(--kf); } to { transform: var(--kt); } }
 #opening .opscrim { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background: linear-gradient(transparent, #000000d0); pointer-events: none; }
@@ -248,6 +256,11 @@ function buildScene(base: string, sc: Scene, n: number, dur: number): HTMLElemen
     if (worldBgUrl !== '') showWorldBg(root)
     return root
   }
+  if (sc.film !== undefined && OP_FILMS.has(sc.film)) {
+    // 영상 장면 — 첫 그림을 포스터로, 소리 없이 한 번. 패닝·흔들기는 영상 안의 카메라가 대신한다
+    root.innerHTML = `<div class="opband"><video class="opimg opfilm on" muted playsinline preload="auto" data-live="1" poster="${base}realm/${sc.imgs[0] ?? ''}" src="${base}realm/opening/film/${sc.film}"></video></div>` + cap
+    return root
+  }
   root.innerHTML = `<div class="opband">${sc.imgs.map((p) => `<img class="opimg" src="${base}realm/${p}" alt="" decoding="async">`).join('')}</div>` + cap
   return root
 }
@@ -314,6 +327,8 @@ export function playOpening(base: string, onDone?: () => void, hooks?: OpeningHo
   })
   // 그림은 미리 받아 둔다 (첫 장면이 늦으면 시계가 그만큼 늦게 시작한다)
   const pre = SCENES.flatMap((s) => s.imgs).map((p) => { const im = new Image(); im.src = `${base}realm/${p}`; return im })
+  // 영상도 미리 받아 둔다 — 장면이 바뀔 때 버벅이지 않게 (브라우저 캐시에 담긴다)
+  for (const sc of SCENES) if (sc.film !== undefined && OP_FILMS.has(sc.film)) void fetch(`${base}realm/opening/film/${sc.film}`).catch(() => {})
   const first = pre[0]!
   let cur = -1
   let sceneEl: HTMLElement | null = null
@@ -327,6 +342,8 @@ export function playOpening(base: string, onDone?: () => void, hooks?: OpeningHo
     stage.el.insertBefore(sceneEl, stage.el.querySelector('.opskip'))
     const mine = sceneEl
     requestAnimationFrame(() => { mine.classList.add('on'); showImg(0) })
+    const film = mine.querySelector<HTMLVideoElement>('video.opfilm')
+    if (film !== null) { film.muted = true; void film.play().catch(() => { /* 포스터가 남는다 */ }) }
     if (old !== null) { old.classList.remove('on'); window.setTimeout(() => old.remove(), P.realm.openingSceneFadeMs + 80) }
     // 내레이션 — 파일이 있으면 깔고 없으면 조용히
     release(audio)
@@ -364,9 +381,10 @@ export function playOpening(base: string, onDone?: () => void, hooks?: OpeningHo
     const el = sceneEl
     if (el !== null) {
       const once = (k: string, at: number, f: () => void): void => { if (sl >= at && !fired.has(k)) { fired.add(k); f() } }
-      if (sc.imgs.length > 1) showImg(Math.min(sc.imgs.length - 1, Math.floor((sl / secs[i]!) * sc.imgs.length)))
-      if (sc.extra === 'shake') once('s', P.realm.openingShakeAt, () => pulse(el, 'opshake'))
-      if (sc.extra === 'jitter') P.realm.openingJitterAt.forEach((at, k) => once(`j${k}`, at, () => pulse(el, 'opjit')))
+      const filmed = sc.film !== undefined && OP_FILMS.has(sc.film)
+      if (!filmed && sc.imgs.length > 1) showImg(Math.min(sc.imgs.length - 1, Math.floor((sl / secs[i]!) * sc.imgs.length)))
+      if (!filmed && sc.extra === 'shake') once('s', P.realm.openingShakeAt, () => pulse(el, 'opshake'))
+      if (!filmed && sc.extra === 'jitter') P.realm.openingJitterAt.forEach((at, k) => once(`j${k}`, at, () => pulse(el, 'opjit')))
       if (sc.extra === 'awaken') {
         const boxes = [...el.querySelectorAll<HTMLElement>('.opimg')]
         const k = Math.min(boxes.length - 1, Math.floor((sl / secs[i]!) * boxes.length))
