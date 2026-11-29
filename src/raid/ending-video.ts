@@ -37,6 +37,8 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  'w-94-mokji-dallae':BOTH,'w-77-sabeol-malgalgi':['victory'],
  // 둘째 줄 본보기 (11-29 밤): 쇠돌 · 마루 승패 · 소리 · 진왕 진하는 승리만 (패배는 다시 그리는 중)
  'g-08-veteran':BOTH,'g-04-jinhan-giant':BOTH,'w-11-assassin':['victory'],'g-76-mokji-jinha':['victory'],
+ // 영상이 있던 장수 가운데 그림이 온 셋 — 이제 그림을 쓴다 (옛 영상 끝 장면 jpg 는 D:/에셋창고/ending-video-posters-20261129)
+ 'l-L2-soseono':BOTH,'g-71-baekje-onjo':BOTH,'w-27-mokji-jinha':BOTH,
 }
 /** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
 const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)
@@ -58,9 +60,10 @@ export function createEndingVideo(base:string,makeVideo=(host:HTMLElement)=>host
  const sync=(input:EndingVideoInput)=>{
   const{host,run,portraitKey,kind,visible}=input,low=!!input.lowGraphics
   const result=kind==='victory'||kind==='defeat'?kind:null
-  const clip=result?clips[portraitKey]?.[result]:undefined
-  // 영상이 없는 장수: 승패 전용 그림이 있으면 그것, 없으면 초상 — 결과 화면에 얼굴이 비는 장수가 없게 (11-29)
-  const still=result&&!clip&&stills[portraitKey]?.includes(result)?result+'_'+portraitKey:undefined
+  // 승패 전용 그림이 먼저다 (형 11-29: 「승리 패배는 영상 쓰지 말고 지금처럼 만든 이미지로 가자」).
+  // 영상은 아직 그림이 없는 장수에게만 남는다(그림이 오면 stills 에 올리고 영상은 걷는다). 둘 다 없으면 초상 — 얼굴이 비는 장수가 없게.
+  const still=result&&stills[portraitKey]?.includes(result)?result+'_'+portraitKey:undefined
+  const clip=result&&!still?clips[portraitKey]?.[result]:undefined
   const portrait=!!result&&!clip&&!still&&safeKey(portraitKey)
   if(!run||!result||!(clip||still||portrait)){clear();return}
   if(current&&(current.run!==run||current.kind!==result||current.low!==low))clear()
