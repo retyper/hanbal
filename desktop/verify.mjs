@@ -1,7 +1,7 @@
 // 데스크톱 포장 시험. 숨긴 창으로 두 번 띄워(저장 유지 확인) 제목 화면·mp4·오디오·localStorage·종료를 검사한다.
 // 사용: node verify.mjs [--packed]   (--packed 면 dist/win-unpacked 의 실행 파일을, 아니면 개발용 electron 을 쓴다)
 import { spawn } from 'node:child_process'
-import { mkdtempSync, rmSync, existsSync, mkdirSync } from 'node:fs'
+import { mkdtempSync, rmSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
@@ -16,14 +16,14 @@ function run(phase) {
   return new Promise((resolve) => {
     let cmd, args
     const env = { ...process.env, SAMHAN_USER_DATA: userData, SAMHAN_OUT: outDir }
-    if (packed) { cmd = join(here, 'dist', 'win-unpacked', '삼한열전.exe'); args = []; env.SAMHAN_VERIFY_PHASE = phase }
+    if (packed) { const dir = join(here, 'dist', 'win-unpacked'); cmd = join(dir, readdirSync(dir).find((n) => n.endsWith('.exe') && !/^(elevate|crashpad)/i.test(n)) ?? '열국군웅전.exe'); args = []; env.SAMHAN_VERIFY_PHASE = phase }
     else { cmd = createRequire(import.meta.url)('electron'); args = [join(here, 'verify-main.cjs'), phase] }
     const t0 = Date.now()
     const p = spawn(cmd, args, { cwd: here, env })
     let out = ''
     p.stdout.on('data', (d) => (out += d))
     p.stderr.on('data', () => {})
-    const kill = setTimeout(() => { p.kill(); resolve({ timeout: true, out }) }, 90000)
+    const kill = setTimeout(() => { p.kill(); resolve({ timeout: true, out }) }, 150000)
     p.on('exit', (code, sig) => { clearTimeout(kill); const m = out.match(/VERIFY_RESULT (.*)/); resolve({ code, sig, ms: Date.now() - t0, result: m ? JSON.parse(m[1]) : null }) })
   })
 }
@@ -36,6 +36,7 @@ const rows = [
   ['제목 화면 렌더(스플래시 걷힘, PNG>200KB)', c1.title?.bytes > 200000 && r1.result?.splash === 'gone'],
   ['mp4(H.264) 재생', !!c1.video?.ok],
   ['AudioContext 생성', !!c1.audio?.ok],
+  ['실시간 전장 열림·개전·대가 움직임 (app:// iframe)', !!c1.field?.ok],
   ['localStorage 쓰기', c1.lsWrite === 'persist-42'],
   ['재실행 뒤 localStorage 유지', c2.lsRead === 'persist-42'],
   ['시험 키 제거', c2.lsAfterRemove === null],

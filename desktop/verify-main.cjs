@@ -50,6 +50,27 @@ app.whenReady().then(async () => {
       })`)
       // 3) AudioContext
       res.checks.audio = await ev(`(async () => { const C = window.AudioContext || window.webkitAudioContext; const c = new C(); try { await c.resume() } catch(e){}; const r = { ok: !!c, state: c.state, sampleRate: c.sampleRate }; await c.close(); return r })()`)
+      // 3-2) 실시간 전장 (11-29 · 본편 육상 싸움이 field.html 을 iframe 으로 연다) — app:// 에서 열리고 · 전투 개시가 눌리고 · 대가 실제로 움직이는가
+      res.checks.field = await ev(`new Promise((resolve) => {
+        const f = document.createElement('iframe'); f.id = 'verify-field'; f.src = 'field.html?mvp&seed=4&lang=ko'
+        f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:99999;border:0'
+        const errs = [], t0 = Date.now(); document.body.appendChild(f)
+        const snap = (w) => { try { return JSON.stringify(w.__fieldSquads()) } catch (e) { return 'x:' + e } }
+        f.addEventListener('load', () => {
+          const w = f.contentWindow, d = f.contentDocument
+          w.addEventListener('error', (e) => errs.push(String(e.message)))
+          const tick = setInterval(() => {
+            const go = [...d.querySelectorAll('button')].find((b) => /전투 개시/.test(b.textContent) && b.getBoundingClientRect().width > 0)
+            if (go) {
+              clearInterval(tick); const before = snap(w); go.click()
+              setTimeout(() => { const ff = [...d.querySelectorAll('button')].find((b) => b.textContent.trim() === '▶▶'); if (ff) ff.click() }, 500)
+              setTimeout(() => { const cv = d.querySelector('canvas'), after = snap(w); resolve({ ok: errs.length === 0 && !!cv && before !== after && !before.startsWith('x:'), canvas: cv ? cv.width + 'x' + cv.height : null, moved: before !== after, errs, ms: Date.now() - t0 }) }, 8000)
+            } else if (Date.now() - t0 > 30000) { clearInterval(tick); resolve({ ok: false, timeout: true, errs }) }
+          }, 300)
+        })
+      })`)
+      fs.writeFileSync(path.join(OUT, 'desktop-field.png'), (await wc.capturePage()).toPNG())
+      await ev(`document.getElementById('verify-field')?.remove()`)
       // 4) localStorage 쓰기
       res.checks.lsWrite = await ev(`(()=>{ localStorage.setItem(${JSON.stringify(KEY)}, 'persist-' + 42); return localStorage.getItem(${JSON.stringify(KEY)}) })()`)
     } else {

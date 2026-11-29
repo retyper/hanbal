@@ -16,11 +16,17 @@ set ELECTRON_BUILDER_CACHE=D:\tmp-node\electron-cache\builder
 cd desktop && npm install
 npm run build:game     # 웹판 → desktop/game → 미디어 줄이기 (약 4분 + 줄이기 첫 회 약 10분, 캐시 뒤엔 해시 계산뿐)
 npm start              # 개발 실행   (루트에서는 npm run desktop)
-npm run pack           # dist/win-unpacked/삼한열전.exe
+npm run pack           # dist/win-unpacked/열국군웅전.exe
 node verify.mjs            # 개발 실행 검수
 node verify.mjs --packed   # 포장본 검수
 ```
 저장 위치를 바꾸려면 `SAMHAN_USER_DATA=경로`. localStorage 는 userData 의 `app://game` 출처에 남는다.
+
+## 검수한 것 (2026-11-29 · 같은 PC · Electron 33.4.11 · 형 「니 제안대로 가고」 — 엔진은 안 옮기고 이 포장 판으로 스팀에 낸다)
+개발 실행과 포장본(`dist/win-unpacked/열국군웅전.exe`) 모두 **9개 전부 통과**. 11-11 의 여덟에 하나를 더했다:
+- **실시간 전장**: `field.html?mvp&seed=4` 를 iframe 으로 열어(본편 육상 싸움이 여는 꼴 그대로) 「전투 개시」→ ▶▶ → 8초 뒤 대가 실제로 움직였는가 · 오류 0 · 캡처 `D:\tmp-node\desktop-field.png`
+- 크기: `desktop/game` 1.79GB(영상·소리 308개 1882MB → 483MB) · 포장본 2.06GB. 11-11(1.06GB · 1.33GB)보다 늘었다 — 그 뒤 들어온 그림·영상 몫.
+- 여전히 안 본 것: Steam Deck · 컨트롤러 · F11 전체화면 · 단일 실행 잠금 · steamworks(업적·클라우드 저장) · 본편 → 전장 → 결과 복귀의 온 흐름(검수는 전장 화면만 따로 연다).
 
 ## 검수한 것 (2026-11-11, Windows 10, Electron 33.4)
 개발 실행과 포장본 모두 8개 전부 통과.
