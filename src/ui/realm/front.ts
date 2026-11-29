@@ -755,6 +755,7 @@ export const FRONT_CSS = `
 .ap .front.title .tv.tight .fmore { margin-top: 8px; }
 .ap .front.title .tv.tight2 .ltitle { max-height: 15vh; } .ap .front.title .tv.tight2 .fbtns { gap: 5px; } .ap .front.title .tv.tight2 .fbtns > .btn.big { font-size: 14px; padding-top: 1px; padding-bottom: 1px; }
 .ap .front.title .tv.tight2 .cont small { display: none; }
+.ap .front.title .tv.tight3 .ltitle { max-height: 10vh; } .ap .front.title .tv.tight3 .fbtns { gap: 4px; } .ap .front.title .tv.tight3 .cont { padding: 3px 10px; } .ap .front.title .tv.tight3 .cont .cface { width: 34px; height: 34px; } .ap .front.title .tv.tight3 .fmore { margin-top: 4px; }
 /* 낮은 가로 화면(폰 눕힘) — 단추를 두 칸씩 나란히 · 이어 하기 카드가 있으면 한 줄로 쌓은 단추에 「더 보기」가 화면 아래로 잘렸다 (740×360 · 가로 화면 점검 11-22) */
 @media (orientation: landscape) and (max-height: 500px) {
   .ap .front.title .tv .fbtns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(560px, 76vw); }
@@ -1024,7 +1025,7 @@ export const FRONT_CSS = `
 @media (orientation: landscape) {
   .ap .front.title { justify-content:flex-end; }
   .ap .front.title .tv { margin-right:max(2vw,env(safe-area-inset-right)); width:min(47vw,490px); padding:clamp(6px,3vh,28px) 12px max(8px,env(safe-area-inset-bottom)); }
-  .ap .front.title .tv .logo { width:100%; min-height:0; }
+  .ap .front.title .tv .logo { width:100%; min-height:0; flex-shrink:0; } /* 줄어들면 로고가 아래 이어하기 칸 위로 넘쳐 겹친다(형 11-30 폰 가로) · 안 줄게 두고 fitTitle 이 tight 로 줄인다 */
   .ap .front.title .tv .ltitle { width:100%; max-width:100%; max-height:22vh; object-fit:contain; }
   .ap .front.title .tv .fbtns { width:100%; max-width:100%; }
   .ap .front.title .tv .fbtns > :is(.btn,.cont) { width:100%; }

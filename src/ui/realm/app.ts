@@ -6953,10 +6953,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (tv === null) return
     const logo = tv.querySelector<HTMLImageElement>('img.ltitle')
     if (logo !== null && !logo.complete) logo.addEventListener('load', fitTitle, { once: true }) // 로고가 다 받아진 뒤 다시 잰다
-    tv.classList.remove('tight', 'tight2')
+    tv.classList.remove('tight', 'tight2', 'tight3')
     const over = (): boolean => tv.scrollHeight > tv.clientHeight + 1
     if (over()) tv.classList.add('tight')
     if (over()) tv.classList.add('tight2')
+    if (over()) tv.classList.add('tight3') // 폰 가로 · 이어하기 칸이 세 줄일 때 (형 11-30)
   }
   window.addEventListener('resize', () => { if (front?.kind === 'title') fitTitle() })
   // 크롬이 설치를 권할 수 있게 된 때(beforeinstallprompt — realm.html 이 받아 둔다)는 첫 화면이 그려진 뒤일 때가 많다 — 그때 다시 그려

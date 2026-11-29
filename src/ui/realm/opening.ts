@@ -278,19 +278,34 @@ export function playOpening(base: string, onDone?: () => void, hooks?: OpeningHo
     bed.volume = 0
     void bed.play().catch(() => { /* 손을 대기 전이면 조용히 */ })
   }
+  /**
+   * 음악 요소를 멈추기만 하면 폰(크롬) 알림창에 「재생 중」으로 남는다 — 파일을 떼어 낸다 (형 11-30: "백그라운드에 이렇게 무슨 음악처럼 남는거는 없애야").
+   * 가려질 때·오프닝이 끝날 때 둘 다. 돌아오면 같은 자리부터 다시 붙인다
+   */
+  let bedAt = -1
+  const release = (a: HTMLAudioElement | null): void => { if (a === null) return; a.pause(); a.removeAttribute('src'); a.load() }
   const onHide = (): void => {
-    if (document.hidden) { bed?.pause(); audio?.pause() } else if (bed !== null && !bed.ended) void bed.play().catch(() => {})
+    if (document.hidden) {
+      if (bed !== null && bedAt < 0 && !bed.ended) { bedAt = bed.currentTime; release(bed) }
+      release(audio)
+    } else if (bed !== null && bedAt >= 0) {
+      const at = bedAt
+      bedAt = -1
+      bed.src = `${base}realm/sfx/${sndFile('bgm_title', 'g1')}`
+      bed.addEventListener('loadedmetadata', () => { try { bed!.currentTime = at } catch { /* 길이를 모른다 */ } }, { once: true })
+      void bed.play().catch(() => {})
+    }
   }
   document.addEventListener('visibilitychange', onHide)
   const stage = makeStage(() => {
     cancelAnimationFrame(raf)
-    audio?.pause()
+    release(audio)
     document.removeEventListener('visibilitychange', onHide)
     const b = bed
     if (b !== null) { // 건너뛰어도 뚝 끊지 않고 덮개가 걷히는 동안 잦아든다
       const v0 = b.volume
       let n = 0
-      const iv = window.setInterval(() => { n++; b.volume = clamp01(v0 * (1 - n / 10)); if (n >= 10) { window.clearInterval(iv); b.pause() } }, 50)
+      const iv = window.setInterval(() => { n++; b.volume = clamp01(v0 * (1 - n / 10)); if (n >= 10) { window.clearInterval(iv); release(b) } }, 50)
     }
   }, () => { hooks?.hush?.(false); onDone?.() })
   void worldMapReady(`${base}realm/`, 'spring', 'world').then((u) => {
@@ -314,7 +329,7 @@ export function playOpening(base: string, onDone?: () => void, hooks?: OpeningHo
     requestAnimationFrame(() => { mine.classList.add('on'); showImg(0) })
     if (old !== null) { old.classList.remove('on'); window.setTimeout(() => old.remove(), P.realm.openingSceneFadeMs + 80) }
     // 내레이션 — 파일이 있으면 깔고 없으면 조용히
-    audio?.pause()
+    release(audio)
     audio = null
     const vol = soundVolume('voice')
     if (vol > 0 && !silent()) {

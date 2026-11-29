@@ -311,6 +311,28 @@ export function playOnce(url0: string, vol: number, rate = 1, dur = 0, at = 0): 
 /** 한 줄로 도는 소리 하나 (음악 · 바람). 곡마다 요소를 하나씩 두고 다시 쓴다 — 싸움 뒤 지도 음악은 멈춘 자리에서 잇는다 */
 function track(base: string, vol: () => number): { prime(slot: Slot): void; want(slot: Slot | null): void; pause(): void; resume(): void; reset(): void; refreshVolume(): void } {
   const els = new Map<Slot, { el: HTMLAudioElement; gain: GainNode | null }>()
+  /**
+   * 탭이 가려지면 음악 요소의 파일을 아예 떼어 둔다 — 멈추기만 하면 폰(크롬)이 알림창에 「재생 중인 음악」을 계속 남긴다
+   * (형 11-30: "백그라운드에 이렇게 무슨 음악처럼 남는거는 없애야"). 돌아오면 같은 파일·같은 자리로 다시 붙인다.
+   */
+  const asleep = new Map<HTMLAudioElement, { src: string; at: number }>()
+  const sleepAll = (): void => {
+    for (const { el } of els.values()) {
+      if (asleep.has(el) || !el.src) continue
+      asleep.set(el, { src: el.src, at: el.currentTime })
+      el.pause()
+      el.removeAttribute('src')
+      el.load()
+    }
+  }
+  const wake = (el: HTMLAudioElement): void => {
+    const z = asleep.get(el)
+    if (z === undefined) return
+    asleep.delete(el)
+    el.src = z.src
+    const seek = (): void => { try { el.currentTime = z.at } catch { /* 아직 길이를 모른다 */ } }
+    if (el.readyState >= 1) seek(); else el.addEventListener('loadedmetadata', seek, { once: true })
+  }
   let cur: Slot | null = null
   /** 바로 앞에 틀던 곡 — 새 곡 파일이 없으면 이리로 돌아간다 */
   let prev: Slot | null = null
@@ -339,6 +361,7 @@ function track(base: string, vol: () => number): { prime(slot: Slot): void; want
         })
       }
       el.addEventListener('error', () => {
+        if (asleep.has(el) || !el.src) return // 일부러 떼어 낸 것 — 없는 파일이 아니다
         missing.add(slot)
         if (cur === slot) { cur = null; if (prev !== null && !missing.has(prev)) { cur = prev; start() } }
       })
@@ -353,6 +376,7 @@ function track(base: string, vol: () => number): { prime(slot: Slot): void; want
     window.clearTimeout(fading.get(cur))
     fading.delete(cur)
     const n = node(cur)
+    wake(n.el)
     if (n.gain === null) n.el.volume = vol()
     void n.el.play().then(() => {
       if (n.gain !== null && ctx) n.gain.gain.setTargetAtTime(vol(), ctx.currentTime, FADE_S)
@@ -400,7 +424,7 @@ function track(base: string, vol: () => number): { prime(slot: Slot): void; want
       cur = null
       prev = null
     },
-    pause() { stop(cur) },
+    pause() { stop(cur); sleepAll() },
     resume() { if (cur !== null && els.get(cur)?.el.paused !== false) start() },
     refreshVolume() {
       for (const [slot, n] of els) {
