@@ -62,8 +62,10 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  'g-02-goguryeo-archer-prince':BOTH,'g-10-buyeo-horse-lord':BOTH,'g-12-silla-youth':BOTH,'g-16-goguryeo-gaema-commander':BOTH,'g-17-saro-isageum':BOTH,'g-18-daegaya-king':BOTH,'g-19-sabeol-veteran':BOTH,'g-20-samul-sea-lord':BOTH,
  // 남장수 열넷째·열다섯째 줄 (11-30)
  'g-21-baekje-onnuri':BOTH,'g-22-ungcheon-gomnae':BOTH,'g-23-sangdang-soedal':BOTH,'g-24-wansan-onsan':BOTH,'g-25-balla-keunmoe':BOTH,'g-26-gampyeong-gaetbeol':BOTH,'g-27-maek-maekdol':BOTH,'g-29-yeonna-myeongsol':BOTH,'g-30-gwanna-soemoe':BOTH,'g-31-buyeo-geumha':BOTH,'g-32-uga-sodu':BOTH,'g-33-jeoga-metdol':BOTH,'g-34-bukokjeo-duman':BOTH,'g-35-dabeol-dalgu':BOTH,'g-36-gammun-gamdol':BOTH,'g-37-eumjeup-jeup':BOTH,
- // 남장수 열여섯째 줄 (11-30) — 압록 패배는 웃는 얼굴이라 다시
- 'g-38-chopal-palmae':BOTH,'g-40-anya-adan':BOTH,'g-41-goja-bau':BOTH,'g-42-dokro-garam':BOTH,'g-44-maga-malgup':BOTH,'g-45-dabeol-deulgae':BOTH,'g-46-uga-nureongso':BOTH,'g-43-hwanna-amnok':['victory'],
+ // 남장수 열여섯째 줄 (11-30) — 압록 패배는 다시 그린 판(v2)
+ 'g-38-chopal-palmae':BOTH,'g-40-anya-adan':BOTH,'g-41-goja-bau':BOTH,'g-42-dokro-garam':BOTH,'g-44-maga-malgup':BOTH,'g-45-dabeol-deulgae':BOTH,'g-46-uga-nureongso':BOTH,'g-43-hwanna-amnok':BOTH,
+ // 남장수 열일곱째·열여덟째 줄 (11-30)
+ 'g-47-guga-sanyanggae':BOTH,'g-48-gwanna-musoe':BOTH,'g-49-goguryeo-sona':BOTH,'g-50-bullae-gwaha':BOTH,'g-51-biryuna-mulgyeol':BOTH,'g-52-tamna-oreum':BOTH,'g-53-baekje-haeru':BOTH,'g-54-mokji-mahan':BOTH,'g-55-saro-bakdal':BOTH,'g-56-haseulla-gwahama':BOTH,'g-57-bihwa-neup':BOTH,'g-58-usan-uhae':BOTH,'g-59-yangmaek-maekson':BOTH,'g-60-eupcha-hangyeol':BOTH,'g-60-golbeol-golgae':BOTH,'g-61-apdok-ap':BOTH,
  // 열한째·열두째 줄 (11-30) — 신천간 패배 19세 원본은 assets_r19 · 단비(변한) 패배는 다시 그린 판이 거절돼 승리만
  'w-76-gampyeong-baetsagong':BOTH,'w-78-wansan-wan':BOTH,'w-79-yangmaek-solmae':BOTH,'w-80-usan-gangchi':BOTH,'w-81-byeokjin-byeolbit':BOTH,'w-82-ungcheon-gom':BOTH,'w-84-salhae-dallae':BOTH,'w-92-saro-dallae':BOTH,'w-93-saro-beomi':BOTH,'w-96-haengin-neoul':BOTH,'w-99-garak-yucheongan':BOTH,'w-101-garak-singwigan':BOTH,
  'w-83-gyeonji-beodeul':BOTH,'w-85-sinji-neoul':BOTH,'w-98-byeonhan-danbi':['victory'],'w-100-garak-sincheongan':BOTH,'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,'w-10-pirate-captain':['victory'],
