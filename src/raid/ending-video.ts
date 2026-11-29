@@ -36,14 +36,14 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  // 달래: 승리 v4 · 패배 v5 (배꼽 하나 확인) · 말갈기: 승리만 — 패배는 노출이 모자라 다시 그리는 중(형 11-29)
  'w-94-mokji-dallae':BOTH,'w-77-sabeol-malgalgi':BOTH,
  // 둘째 줄 본보기 (11-29 밤): 쇠돌 · 마루 승패 · 소리 · 진왕 진하는 승리만 (패배는 다시 그리는 중)
- 'g-08-veteran':BOTH,'g-04-jinhan-giant':BOTH,'w-11-assassin':['victory'],'g-76-mokji-jinha':BOTH,
+ 'g-08-veteran':BOTH,'g-04-jinhan-giant':BOTH,'w-11-assassin':BOTH,'g-76-mokji-jinha':BOTH,
  // 영상이 있던 장수 가운데 그림이 온 셋 — 이제 그림을 쓴다 (옛 영상 끝 장면 jpg 는 D:/에셋창고/ending-video-posters-20261129)
  'l-L2-soseono':BOTH,'g-71-baekje-onjo':BOTH,'w-27-mokji-jinha':BOTH,
  // 11-30 둘째·셋째 줄 (Claude 가 원본 확대표로 손·배꼽·이어짐을 보고 넣음) — 남장수 열: 승패 · 협보: 승리만
  'g-01-master-smith':BOTH,'g-03-sea-trader':BOTH,'g-05-mahan-chieftain':BOTH,'g-07-drunk-warrior':BOTH,'g-15-shaman-man':BOTH,
  'g-64-jumong':BOTH,'g-94-golpo-maenun':BOTH,'g-11-gaya-iron-general':BOTH,'g-82-saro-hojin':BOTH,'g-75-saro-hogong':BOTH,'g-06-strategist':BOTH,
  // 여장수 승리 일곱 (패배는 문안을 써서 받는 중 · 그때까지 패배는 영상이 있으면 영상, 없으면 초상)
- 'w-01-silla-princess':BOTH,'w-08-mahan-warrior':BOTH,'w-12-court-dancer':['victory'],'w-18-jinhan-salt-widow':BOTH,'w-20-gaya-smith-daughter':['victory'],'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,'w-10-pirate-captain':['victory'],
+ 'w-01-silla-princess':BOTH,'w-08-mahan-warrior':BOTH,'w-12-court-dancer':BOTH,'w-18-jinhan-salt-widow':BOTH,'w-20-gaya-smith-daughter':BOTH,'w-04-gaya-swordswoman':BOTH,'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,'w-10-pirate-captain':['victory'],
 }
 /** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
 const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)
