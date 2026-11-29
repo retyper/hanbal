@@ -1680,6 +1680,14 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) .sheet :is(h3, .grip) { flex-shrink: 0; }
   .ap:not(.choosing) .back { right: calc(var(--rail) + env(safe-area-inset-right)); bottom: 0; }
 }
+/* 11-29 낮은 가로 화면의 고른 말 띠: 지도 한가운데(아래에서 70px)에 78px 높이로 떠서 첫 출정의 「갯골 마을」 이름표를 덮었다
+   → 얇게 해서 맨 아래 줄(확대 단추와 「다음 달」 사이)에 글만큼만 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .ap:not(.choosing) .selbar { left: calc(env(safe-area-inset-left) + 52px); right: auto; bottom: calc(env(safe-area-inset-bottom) + 8px); padding: 0 2px; gap: 4px; border-width: 9px; border-image-width: 9px;
+    max-width: calc(100% - var(--rail) - env(safe-area-inset-left) - env(safe-area-inset-right) - 210px); }
+  .ap:not(.choosing) .selbar .sbface { width: 30px; height: 30px; }
+  .ap:not(.choosing) .selbar .sbt { min-width: 0; margin-left: 8px; } .ap:not(.choosing) .selbar .sbt b { font-size: 13.5px; }
+}
 /* 낮은 가로 화면의 아래 판 (형 11-21: 「너무 좁아 보임」) — 손잡이는 얇게, 장수 목록은 두 줄로, 군대가 둘 이상이면 두 칸,
    징병은 머리(징병·철 알림·알아서 뽑기)를 한 줄로, 장수 자세히는 얼굴·이름·능력치 왼쪽 · 나머지 오른쪽.
    폭 900 이상이면 아래 판이 오른쪽 440px 곁판이라(위 min-width: 900px) 두 칸이 비좁다 → 그때는 예전 그대로 */
