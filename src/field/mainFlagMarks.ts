@@ -4,7 +4,8 @@
  * 돌격 = 뾰족한 세모 · 방진 = 네모 · 길 트기 = 제비꼬리 · 이동 = 가는 세모. 고른 깃은 금빛 테두리에 더 크다.
  * 빨간 원이 든 흰 바탕은 쓰지 않는다 (일장기 결 금지) — 내 편은 MY_LAND 파랑.
  */
-import type { Cam, Viewport } from './viewCamera.ts'
+import { fieldView, type Cam, type Viewport } from './viewCamera.ts'
+import { compactCombatMarks, reserveCombatMark } from './viewCombatMarks.ts'
 import { P } from '../tune/params.ts'
 import { bowDistance, elevationAt } from './bowRange.ts'
 import { sideColors } from './viewLivery.ts'
@@ -126,7 +127,9 @@ export function drawOdds(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, 
   if (odds.length === 0) return
   const z = cam.zoom
   // 화면에서 같은 크기 (멀리 봐도 읽히게)
-  const base = P.field.oddsMarkPx / z
+  const F = P.field, compact = compactCombatMarks(vp)
+  const view = compact ? fieldView(cam, vp) : null
+  const base = F.oddsMarkPx * (view ? F.compactMarksScalePermille / 1000 : 1) / z
   ctx.save()
   ctx.translate(vp.w / 2, vp.h / 2)
   ctx.scale(z, z)
@@ -134,8 +137,16 @@ export function drawOdds(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, 
   ctx.lineJoin = 'round'
   ctx.lineWidth = Math.max(1, 1.5 / z)
   ctx.strokeStyle = '#0b0f08'
-  for (const o of odds) {
+  const distance = (o: Odds): number => (o.x - cam.x) ** 2 + (o.y - cam.y) ** 2
+  const marks = view ? [...odds].sort((a, b) => Number(b.big) - Number(a.big) || distance(a) - distance(b)) : odds
+  let count = 0
+  for (const o of marks) {
     const h = o.big ? base * ODDS_BIG : base, w = h * 0.62
+    if (view) {
+      if (count >= F.compactOddsMax) break
+      if (!reserveCombatMark({ left: o.x - w, right: o.x + w + (o.slope ? h : 0), top: o.y - h, bottom: o.y }, view, z)) continue
+      count++
+    }
     if (o.up !== null) {
       ctx.fillStyle = o.up ? ODDS_UP : ODDS_DOWN
       ctx.beginPath()

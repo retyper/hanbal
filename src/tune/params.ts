@@ -4102,6 +4102,16 @@ export const SPEC = {
     flagTiltDeg: k(15, 0, 45, 1, '깃이 꺾일 때 기울어지는 각도 (상성이 맞은 무리 · 막힌 쪽은 뒤로 젖혀짐)', '도'), /*vfx*/
     flagLeanDeg: k(8, 0, 30, 1, '사기가 흔들림 문턱 아래인 무리의 깃이 기운 채 있는 각도', '도'), /*vfx*/
     flagShakeMs: k(400, 100, 1500, 50, '깃이 꺾인 뒤 흔들리는 시간', 'ms'), /*vfx*/
+    compactMarksHeightPx: k(480, 360, 620, 10, '터치 전장 교전 표지를 줄이는 화면 높이', 'px'), /*vfx*/
+    compactMarksGapPx: k(4, 0, 12, 1, '작은 화면 교전 표지 사이의 최소 여백', 'px'), /*vfx*/
+    compactMarksLiftPx: k(8, 0, 20, 1, '작은 화면 피해 숫자를 대열 위로 더 띄우는 거리', 'px'), /*vfx*/
+    compactMarksScalePermille: k(680, 500, 1000, 10, '작은 화면 교전 숫자·상성 표지 크기', '‰'), /*vfx*/
+    compactLossMs: k(480, 200, 800, 10, '작은 화면 피해 숫자 노출 시간', 'ms'), /*vfx*/
+    compactLossMergeMs: k(380, 150, 480, 10, '작은 화면에서 같은 대의 인원 손실을 더하는 시간', 'ms'), /*vfx*/
+    compactLossMax: k(4, 1, 10, 1, '작은 화면 피해 숫자 최대 노출 수'), /*vfx*/
+    compactMoraleMs: k(520, 200, 900, 10, '작은 화면 사기 숫자 노출 시간', 'ms'), /*vfx*/
+    compactMoraleMax: k(2, 1, 8, 1, '작은 화면 사기 숫자 최대 노출 수'), /*vfx*/
+    compactOddsMax: k(5, 1, 12, 1, '작은 화면 상성·비탈 표지 최대 노출 수'), /*vfx*/
     moraleNumPx: k(22, 10, 48, 1, '깃에서 튀는 사기 숫자의 화면 크기 (보통 피해 숫자의 2배)', 'px'), /*vfx*/
     moralePopMs: k(900, 300, 2500, 50, '사기 숫자가 떠 있는 시간', 'ms'), /*vfx*/
     moralePopMax: k(12, 2, 40, 1, '사기 숫자를 한꺼번에 그리는 수 상한'), /*vfx*/

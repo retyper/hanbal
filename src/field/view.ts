@@ -20,6 +20,7 @@ import { FORM_HOLD, FORM_SCATTER, FORM_WALL, ORD_VOLLEY, moraleOf } from './view
 import { drawRain, resetRain } from './viewRain.ts'
 import { drawDash, queueDash, resetDash } from './viewDash.ts'
 import { FLAG_FALLEN, arrowRecoil, bashDirOf, bashPoseOf, knockOf, knockSide, bracedAt, drawOmens, drawRegroupZone, drawShouts, drawStands, isShouting, liftOf, noteShouts, raisedAt, riseTilt, standingAt, drawPops, noteOmens, flagTilt, ingestHits, kickOf, resetHit, scatterOf, sc, shake, shakeAt, viewClock } from './viewHit.ts'
+import { compactCombatMarks } from './viewCombatMarks.ts'
 import { computePairs, coolPress, notePush, dotMelee, drawParticles, flinchOf, isFront, maxFwdOf, minFwdOf, mo, noteLoss, partnerOf, resetMelee, spawn, swingChance, swings } from './viewMelee.ts'
 import { drawRaidPasses, drawRestingGuards, drawSiteGround, drawSiteName } from './viewObjective.ts'
 import { drawTerrain, drawRelief } from './viewTerrain.ts'
@@ -635,7 +636,7 @@ function drawShadows(ctx: CanvasRenderingContext2D, count: number, low: boolean,
  * heroPick: 주소의 ?hero= (없으면 null)
  */
 export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, cur: VModel, prev: VModel | null, alpha: number, realMs: number, art: Art, low: boolean, heroPick: string | null = null, hits: readonly VLoss[] = cur.loss): number {
-  const F = P.field
+  const F = P.field, compact = compactCombatMarks(vp)
   if (cur.tick < fx.tick) resetFx()
   const nowMs = viewClock(realMs)
   drawNow = nowMs
@@ -644,7 +645,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   fx.tick = cur.tick
   fx.nowMs = nowMs; fx.attackers = 0
   for (const h of hits) { fx.lastHit.set(h.to, { src: h.from, how: h.how }); noteLoss(h, nowMs) }
-  if (tickNew) { coolPress(1000 / F.hz); ingestHits(cur, hits, nowMs, realMs, prev); noteOmens(cur, nowMs); noteShouts(cur, prev, nowMs, realMs) }
+  if (tickNew) { coolPress(1000 / F.hz); ingestHits(cur, hits, nowMs, realMs, prev, compact); noteOmens(cur, nowMs); noteShouts(cur, prev, nowMs, realMs) }
   shakeAt(realMs)
   const world = worldSize(cur)
   const view = fieldView(cam, vp)
@@ -981,7 +982,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   // 장수는 깃보다 위에 (적 깃이 우리 장수 머리 위에 서서 적 깃을 든 것처럼 읽히던 것)
   for (const d of order) if (d.hero) drawItem(ctx, d, cur)
   drawDash(ctx, nowMs)
-  drawPops(ctx, nowMs, cam.zoom, flagH, art)
+  drawPops(ctx, nowMs, cam.zoom, flagH, art, compact ? view : null)
 
   // 화살: 낱낱의 짧은 선 (호를 그리며 난다) — 몸은 크림색 한 경로, 꼬리 3분의 1 은 쏜 편 색으로 편마다 한 경로 (누구 화살인지 읽히게)
   if (arrows.length > 0) {

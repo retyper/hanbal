@@ -11,6 +11,8 @@ import { hash2 } from './viewDots.ts'
 import { HIT_BLOCKED, HIT_GOOD, LOSS_ARROW, LOSS_IMPACT, eventsOf, moraleOf } from './viewFxRead.ts'
 import { combatImage, moraleIcon, type Art } from './viewArt.ts'
 import { spawn } from './viewMelee.ts'
+import { reserveCombatMark, resetCombatMarkSpace } from './viewCombatMarks.ts'
+import type { Rect } from './viewCamera.ts'
 import type { VLoss, VModel, VSquad } from './viewRead.ts'
 
 /** 이 값이면 깃이 떨어진 것 */
@@ -21,7 +23,7 @@ interface Tilt { at: number; amp: number; sgn: number }
 interface Scat { at: number; dir: number }
 interface Kick { at: number; dir: number; cells: number }
 /** plus = 되오른 사기 (「+N」 · 다시 섬) */
-export interface Pop { side: 0 | 1; x: number; y: number; at: number; n: number; gold: boolean; plus?: boolean }
+export interface Pop { squad: number; side: 0 | 1; x: number; y: number; at: number; n: number; gold: boolean; plus?: boolean }
 interface Pend { at: number; id: number; base: number; gold: boolean }
 
 interface CasualtyMark { side: 0 | 1; x: number; y: number; n: number; heavy: boolean; born: number; last: number }
@@ -111,7 +113,7 @@ function pend(id: number, q: VSquad, clk: number, gold: boolean): void {
 }
 
 /** 한 틱 한 번: 사건 줄과 이번에 쌓인 깎임을 읽어 효과를 건다 */
-export function ingestHits(cur: VModel, hits: readonly VLoss[], clk: number, real: number, prev: VModel | null = null): void {
+export function ingestHits(cur: VModel, hits: readonly VLoss[], clk: number, real: number, prev: VModel | null = null, compact = false): void {
   const F = P.field
   const hero = cur.heroes.find(h => h.side === 0)
   pending.length = 0
@@ -121,7 +123,7 @@ export function ingestHits(cur: VModel, hits: readonly VLoss[], clk: number, rea
     const shooter = cur.squads[hit.from]
     if (hit.how === LOSS_ARROW && shooter) noteArrow(q, shooter, clk, cur.tick)
     const old = casualties.get(q.id), heavy = hit.how === LOSS_IMPACT
-    if (old && clk - old.born < 300) {
+    if (old && clk - old.born < (compact ? Math.min(F.compactLossMergeMs, F.compactLossMs) : 300)) {
       old.n += hit.n; old.heavy ||= heavy; old.last = clk
     } else {
       casualties.set(q.id, { ...flagPos(q), side: q.side, n: hit.n, heavy, born: clk, last: clk })
@@ -148,7 +150,7 @@ export function ingestHits(cur: VModel, hits: readonly VLoss[], clk: number, rea
       noteHeroDown(cur, prev, e.side, e.u, e.v, clk, real)
     } else if (e.kind === 'artHit' && e.to >= 0) {
       const v = cur.squads[e.to]
-      if (v !== undefined) { good(cur, undefined, v, clk); const sh = cur.heroes.find(x => x.side === e.side); kicks.set(e.to, { at: clk, dir: sh !== undefined && v.u < sh.u ? -1 : 1, cells: F.kickFrontCells }); pops.push({ at: clk, n: Math.round(e.n / 10), gold: true, side: v.side, ...flagPos(v) }); if (pops.length > F.moralePopMax) pops.shift() }
+      if (v !== undefined) { good(cur, undefined, v, clk); const sh = cur.heroes.find(x => x.side === e.side); kicks.set(e.to, { at: clk, dir: sh !== undefined && v.u < sh.u ? -1 : 1, cells: F.kickFrontCells }); pops.push({ squad: v.id, at: clk, n: Math.round(e.n / 10), gold: true, side: v.side, ...flagPos(v) }); if (pops.length > F.moralePopMax) pops.shift() }
     }
   }
   // 부딪힘 loss 가 사건 없이 오는 경우(옛 엔진·누락된 틱)도 받는다 — 같은 대의 첫 접촉 간격이 중복을 막는다
@@ -167,7 +169,7 @@ export function ingestHits(cur: VModel, hits: readonly VLoss[], clk: number, rea
     const raw = (p.base - moraleOf(q)) * 100
     // 상성이 맞은 일은 작아도 「−1」 로 보인다 (깎이지 않았으면 안 띄운다)
     const drop = p.gold && raw > 0 ? Math.max(1, Math.round(raw)) : Math.round(raw)
-    if (drop >= 1) { pops.push({ at: clk, n: drop, gold: p.gold, side: q.side, ...flagPos(q) }); if (pops.length > F.moralePopMax) pops.shift() }
+    if (drop >= 1) { pops.push({ squad: q.id, at: clk, n: drop, gold: p.gold, side: q.side, ...flagPos(q) }); if (pops.length > F.moralePopMax) pops.shift() }
   }
   pends.length = w
 }
@@ -261,19 +263,33 @@ export function scatterOf(id: number, k: number, clk: number): void {
 }
 
 /** 사기 숫자(「−N」)를 낱낱 그린다: 위로 떠오르며 옅어진다 (screen px 로 크기 고정) */
-export function drawPops(ctx: CanvasRenderingContext2D, clk: number, zoom: number, baseH: number, art: Art): void {
-  const F = P.field
+export function drawPops(ctx: CanvasRenderingContext2D, clk: number, zoom: number, baseH: number, art: Art, compactView: Rect | null = null): void {
+  const F = P.field, scale = compactView ? F.compactMarksScalePermille / 1000 : 1
+  const life = compactView ? F.compactLossMs : 800
   const labels: Array<{ x: number; y: number; half: number }> = []
-  for (const [id, hit] of casualties) {
-    const age = (clk - hit.born) / 800
-    if (age >= 1) { casualties.delete(id); continue }
+  resetCombatMarkSpace()
+  let lossCount = 0
+  const hitting = compactView ? [...casualties].sort((a, b) => Number(b[1].heavy) - Number(a[1].heavy) || b[1].last - a[1].last) : casualties
+  for (const [id, hit] of hitting) {
+    const age = (clk - hit.born) / life
+    if (clk - hit.born >= 800) { casualties.delete(id); continue }
+    if (compactView && (age >= 1 || lossCount >= F.compactLossMax)) continue
     const dir = hit.side === 0 ? -1 : 1
-    const size = (hit.heavy ? 16 : 13) / zoom
+    const size = (hit.heavy ? 16 : 13) * scale / zoom
     const kick = 1 + .24 * Math.max(0, 1 - (clk - hit.last) / 125)
     const x = hit.x + dir * age * 9 / zoom
-    let y = hit.y - baseH * .55 - (24 * age - 10 * age * age) / zoom
+    let y = hit.y - baseH * .55 - (24 * age - 10 * age * age + (compactView ? F.compactMarksLiftPx : 0)) / zoom
     ctx.save()
     ctx.globalAlpha = Math.min(1, (1 - age) * 4)
+    const text = translate(hit.side === 0 ? 'field.loss.ally' : 'field.loss.enemy', { n: hit.n })
+    ctx.font = `bold ${size * kick}px sans-serif`
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'
+    const half = ctx.measureText(text).width / 2
+    if (compactView) {
+      const h = size * kick / 2
+      if (!reserveCombatMark({ left: x - half, right: x + half, top: y - h, bottom: y + h }, compactView, zoom)) { ctx.restore(); continue }
+      lossCount++
+    }
     if (hit.heavy && age < .29) {
       const burst = combatImage(art, 'raid/impact-strip.png')
       if (burst) {
@@ -281,12 +297,8 @@ export function drawPops(ctx: CanvasRenderingContext2D, clk: number, zoom: numbe
         ctx.drawImage(burst, frame * 256, 0, 256, 256, hit.x-side/2, hit.y-side*.65, side, side)
       }
     }
-    const text = translate(hit.side === 0 ? 'field.loss.ally' : 'field.loss.enemy', { n: hit.n })
-    ctx.font = `bold ${size * kick}px sans-serif`
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'
-    const half = ctx.measureText(text).width / 2
     // Keep simultaneous losses legible when two formations occupy the same frontage.
-    for (const other of labels.slice().sort((a, b) => b.y - a.y)) {
+    if (!compactView) for (const other of labels.slice().sort((a, b) => b.y - a.y)) {
       if (Math.abs(other.x - x) < half + other.half + 3 / zoom && Math.abs(other.y - y) < 17 / zoom)
         y = other.y - 18 / zoom
     }
@@ -296,22 +308,36 @@ export function drawPops(ctx: CanvasRenderingContext2D, clk: number, zoom: numbe
     ctx.restore()
   }
   let w = 0
+  const moraleLife = compactView ? F.compactMoraleMs : F.moralePopMs
   for (const p of pops) if (clk - p.at < F.moralePopMs) pops[w++] = p
   pops.length = w
   if (w === 0) return
-  const px = F.moraleNumPx / zoom
+  const px = F.moraleNumPx * scale / zoom
   ctx.font = `bold ${px}px sans-serif`
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'
-  for (const p of pops) {
-    const t = (clk - p.at) / F.moralePopMs
+  const seen = compactView ? new Set<number>() : null
+  let moraleCount = 0
+  for (let i = 0; i < pops.length; i++) {
+    const p = pops[compactView ? pops.length - 1 - i : i]!
+    if (clk - p.at >= moraleLife) continue
+    if (seen) {
+      if (moraleCount >= F.compactMoraleMax) break
+      if (seen.has(p.squad)) continue
+      seen.add(p.squad)
+    }
+    const t = (clk - p.at) / moraleLife
     const y = p.y - baseH * 2.2 - px * 0.4 - t * px * 1.6
     ctx.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3
     const s = translate(p.side === 0 ? 'field.morale.ally' : 'field.morale.enemy', { n: (p.plus ? '+' : '−') + p.n })
     const icon = moraleIcon(art, p.plus === true)
-    if (icon) {
-      const size = Math.max(px, 17 / zoom)
-      ctx.drawImage(icon, p.x - ctx.measureText(s).width / 2 - size, y - size / 2, size, size)
+    const size = Math.max(px, 17 * scale / zoom), iconWidth = icon ? size : 0
+    const half = icon || compactView ? ctx.measureText(s).width / 2 : 0
+    if (compactView) {
+      const h = (icon ? size : px) / 2
+      if (!reserveCombatMark({ left: p.x - half - iconWidth, right: p.x + half, top: y - h, bottom: y + h }, compactView, zoom)) continue
+      moraleCount++
     }
+    if (icon) ctx.drawImage(icon, p.x - half - size, y - size / 2, size, size)
     ctx.lineWidth = Math.max(2, px * 0.18); ctx.strokeStyle = '#1a1208'; ctx.strokeText(s, p.x, y)
     ctx.fillStyle = p.plus === true ? PLUS_COLOR : p.gold ? '#ffd45a' : '#f4ead0'; ctx.fillText(s, p.x, y)
   }
@@ -451,7 +477,7 @@ export function noteHeroDown(cur: VModel, prev: VModel | null, side: 0 | 1, u: n
     const pq = prev?.squads[q.id]
     if (pq === undefined || q.morale0 <= 0) { pend(q.id, q, clk, true); continue }
     const drop = Math.round((pq.morale - q.morale) * 100 / q.morale0)
-    if (drop >= 1) { pops.push({ at: clk, n: drop, gold: true, side: q.side, ...flagPos(q) }); if (pops.length > F.moralePopMax) pops.shift() }
+    if (drop >= 1) { pops.push({ squad: q.id, at: clk, n: drop, gold: true, side: q.side, ...flagPos(q) }); if (pops.length > F.moralePopMax) pops.shift() }
   }
   const x = px(u), y = px(v)
   for (let i = 0; i < F.slainDust; i++) {
@@ -480,7 +506,7 @@ export function noteBash(cur: VModel, side: 0 | 1, to: number, u: number, v: num
   addTilt(q.id, F.flagTiltDeg * DEG, dir, clk)
   bashAt[side] = clk; bashDir[side] = dir
   const n = Math.round(F.heroBangShock / 10)
-  if (n >= 1) { pops.push({ at: clk, n, gold: true, side: q.side, ...flagPos(q) }); if (pops.length > F.moralePopMax) pops.shift() }
+  if (n >= 1) { pops.push({ squad: q.id, at: clk, n, gold: true, side: q.side, ...flagPos(q) }); if (pops.length > F.moralePopMax) pops.shift() }
   const x = px(u), y = px(v)
   for (let i = 0; i < F.heroBashDust; i++) {
     const hh = hash2((clk | 0) + i, 17), ang = (hh % 628) / 100, sp = 30 + (hh >>> 9) % 50

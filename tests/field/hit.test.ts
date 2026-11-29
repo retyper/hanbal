@@ -84,3 +84,71 @@ test('화살을 맞은 대의 일부만 움찔하고 실제 인원 손실은 피
   drawPops(brush as unknown as CanvasRenderingContext2D,1060,1,20,{ pieces:new Map() } as Parameters<typeof drawPops>[4])
   assert.deepEqual(labels.sort(), ['아군 −1명','적군 −2명'].sort())
 })
+
+
+const smallScreen = { left: -1000, top: -1000, right: 2000, bottom: 2000 }
+const visibleLabels = async () => {
+  const { drawPops } = await import('../../src/field/viewHit.ts')
+  const { forceLang } = await import('../../src/i18n/index.ts')
+  forceLang('ko')
+  const labels: { text: string; x: number; y: number }[] = []
+  const brush = {
+    save() {}, restore() {}, strokeText() {},
+    fillText(text: string, x: number, y: number) { labels.push({ text, x, y }) },
+    measureText(text: string) { return { width: text.length * 9 } },
+  } as unknown as CanvasRenderingContext2D
+  return (clk: number, compact = true) => {
+    labels.length = 0
+    drawPops(brush, clk, 1, 20, { pieces: new Map() } as Parameters<typeof drawPops>[4], compact ? smallScreen : null)
+    return labels.slice()
+  }
+}
+
+test('작은 터치 전장은 같은 대 피해를 더 오래 묶고 표시 상한과 짧은 수명을 적용한다', async () => {
+  const { compactCombatMarks, reserveCombatMark } = await import('../../src/field/viewCombatMarks.ts')
+  assert.equal(compactCombatMarks({ w: 844, h: 390 }, true), true)
+  assert.equal(compactCombatMarks({ w: 844, h: 390 }, false), false)
+  assert.equal(compactCombatMarks({ w: 1280, h: 720 }, true), false)
+  const draw = await visibleLabels()
+  resetHit()
+  let m = model()
+  const target = foe(m)
+  target.u = 20 * P.field.unit
+  target.v = 10 * P.field.unit
+  const foeId = target.id
+  ingestHits(m, [{ from: -1, to: foeId, n: 2, how: 1 }], 1000, 1000, null, true)
+  ingestHits(m, [{ from: -1, to: foeId, n: 3, how: 1 }], 1330, 1330, null, true)
+  assert.equal(draw(1380)[0]?.text, '적군 −5명')
+  assert.deepEqual(draw(1490), [])
+  assert.equal(draw(1490, false)[0]?.text, '적군 −5명', '기기를 바꾸면 원래 PC 노출 시간은 유지한다')
+
+  resetHit()
+  m = model()
+  const hits = m.squads.slice(0, 8).map((q, i) => {
+    q.u = (i + 1) * P.field.unit * 7
+    q.v = P.field.unit * 5
+    return { from: -1, to: q.id, n: 1, how: 1 }
+  })
+  assert.ok(hits.length > P.field.compactLossMax)
+  ingestHits(m, hits, 2000, 2000, null, true)
+  const labels = draw(2020)
+  assert.equal(labels.length, P.field.compactLossMax)
+  const { x, y } = labels[0]!
+  assert.equal(reserveCombatMark({ left: x - 4, right: x + 4, top: y - 6, bottom: y + 6 }, smallScreen, 1), false, '상성 표지는 피해 숫자 위에 겹치지 않는다')
+  assert.equal(draw(2020, false).length, hits.length)
+})
+
+test('같은 대의 사기 숫자는 최신 한 건만 그리고 다른 대와 합해 작은 화면 상한을 지킨다', async () => {
+  const draw = await visibleLabels()
+  resetHit()
+  for (const [squad, time, n] of [[0, 1000, 1], [2, 1025, 4], [1, 1050, 2], [0, 1100, 3]] as const) {
+    pops.push({ squad, at: time, n, side: 0, x: squad * 200, y: 300, gold: false })
+  }
+  const labels = draw(1150).map(mark => mark.text)
+  assert.equal(labels.length, P.field.compactMoraleMax)
+  assert.ok(labels.some(text => text.includes('−3')))
+  assert.ok(labels.every(text => !text.includes('−1')))
+  assert.equal(draw(1150, false).length, 4)
+  assert.deepEqual(draw(1700), [])
+  assert.equal(draw(1700, false).length, 4)
+})
