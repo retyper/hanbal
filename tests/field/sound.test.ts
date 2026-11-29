@@ -301,14 +301,7 @@ test('형이 고른 일곱 자리가 모두 파일로 이어진다 (본편 표 �
   assert.equal(FIELD_FILE.arrow_hit, 'sfx/field_arrow_hit_b.ogg')
 })
 
-test('고르기 판이 가리키는 소리 파일이 모두 있고 0바이트가 아니다', () => {
-  const root = path.resolve(import.meta.dirname, '../../public/realm')
-  const html = fs.readFileSync(path.join(root, 'field-sounds.html'), 'utf8')
-  const names = new Set<string>()
-  for (const m of html.matchAll(/(?:N|E)\('[^']*', '([^']+)'/g)) names.add(m[1]!)
-  assert.ok(names.size >= 25)
-  for (const n of names) assert.ok(fs.statSync(path.join(root, 'sfx', n)).size > 1000, n)
-})
+// 고르기 판(field-sounds.html)과 안 쓰는 후보 음원은 11-29 에 저장소에서 걷었다 (형 「개발 선택용 후보고르기는 유저가 쓰는 게 아니면 지워」 · 보관 D:/에셋창고/dev-pickers-20261129)
 
 /** 한 줄로 걷는 보병 한 대 (men 명) 가 두 틱 걸은 프레임 쌍 */
 function walkers(men: number, stance = 1, n = 1) {
