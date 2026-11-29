@@ -341,7 +341,7 @@ export const G_PLAIN = 0, G_SHALLOW = 1, G_DEEP = 2, G_BLOCK = 3, G_HIGH = 4, G_
 export type FieldSeason = 'spring' | 'summer' | 'autumn' | 'winter'
 export const FIELD_SEASONS: readonly FieldSeason[] = ['spring', 'summer', 'autumn', 'winter']
 /** 그리는 소품 하나 (칸 · 소수) — k 는 public/realm/field-props 의 그림 이름 · 판(sim)은 읽지 않는다 */
-export interface Deco { k: string; u: number; v: number }
+export interface Deco { k: string; u: number; v: number; heightCells?: number }
 /** 언덕 하나 = 타원(가운데 u·v · 반지름 ru·rv · 칸) 몇 개의 합 */
 export interface Hill { lobes: readonly { u: number; v: number; ru: number; rv: number }[] }
 

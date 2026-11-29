@@ -477,7 +477,8 @@ function addTallProps(m: VModel, art: Art, view: ReturnType<typeof fieldView>): 
     if (!inView(view, x, y, cp * 8)) continue
     const img = propImg(art, d.k, m.season)
     if (img === null) continue
-    const w = img.naturalWidth / 2, h = img.naturalHeight / 2
+    const h = d.heightCells === undefined ? img.naturalHeight / 2 : d.heightCells * cp
+    const w = h * img.naturalWidth / img.naturalHeight
     let hide = false
     for (const q of m.squads) {
       if (q.men <= 0) continue

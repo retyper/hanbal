@@ -292,5 +292,17 @@
   "w": 50,
   "h": 41,
   "only": "autumn"
+ },
+ "village-hut.webp": {
+  "w": 150,
+  "h": 132
+ },
+ "village-granary.webp": {
+  "w": 134,
+  "h": 150
+ },
+ "village-jars.webp": {
+  "w": 124,
+  "h": 114
  }
 }

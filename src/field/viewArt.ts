@@ -184,7 +184,11 @@ export function propImg(art: Art, name: string, season: string | null = null): H
   }
   const key = `fp:${name}`
   let i = art.pieces.get(key)
-  if (i === undefined) { i = load(`${art.base}field-props/${name}.png`); art.pieces.set(key, i) }
+  if (i === undefined) {
+    const file = name.endsWith('.webp') ? name : `${name}.png`
+    i = load(`${art.base}field-props/${file}`)
+    art.pieces.set(key, i)
+  }
   return i.complete && i.naturalWidth > 0 ? i : null
 }
 export function moraleIcon(art: Art, up: boolean): HTMLImageElement | null {

@@ -239,7 +239,19 @@ export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
     }
     return raid
   }
-  return mvpMap()
+  const plain = mvpMap()
+  if (meta.nodeKind === 'village' || meta.nodeKind === 'capital') {
+    // The Gaetgol placement table is authored against the flat campaign map in cells.
+    // These anchors affect scenery only. They clear both camps and the middle approach.
+    plain.deco = [
+      { k: 'village-hut.webp', u: 56.33, v: 73.24, heightCells: 5.6 },
+      { k: 'village-granary.webp', u: 63.89, v: 72.32, heightCells: 5.2 },
+      { k: 'village-jars.webp', u: 63.20, v: 75.19, heightCells: 2.8 },
+      { k: 'sotdae', u: 68.59, v: 74.73, heightCells: 4.25 },
+      { k: 'watchtower', u: 110.53, v: 74.84, heightCells: 4.85 },
+    ]
+  }
+  return plain
 }
 
 /** Built and captured facilities belong to the site. Reading its present tags also handles old campaign saves. */
