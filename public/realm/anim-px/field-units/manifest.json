@@ -1,0 +1,72 @@
+{
+  "spear": {
+    "cell": [
+      438,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "shield": {
+    "cell": [
+      438,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "bow": {
+    "cell": [
+      503,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "militia": {
+    "cell": [
+      256,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "crossbow": {
+    "cell": [
+      438,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "pike": {
+    "cell": [
+      438,
+      192
+    ],
+    "feet": 186,
+    "bodyPx": 160.26415094339623,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "horse": {
+    "cell": [
+      356,
+      160
+    ],
+    "feet": 153,
+    "bodyPx": 127.0,
+    "kind": "soldier",
+    "cells": 20
+  }
+}

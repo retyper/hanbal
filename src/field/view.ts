@@ -19,7 +19,7 @@ import { dotDied, dotsOf, offU, offV, peekDots, resetForm, rowCount, rowOfDot, s
 import { FORM_HOLD, FORM_SCATTER, FORM_WALL, ORD_VOLLEY, moraleOf } from './viewFxRead.ts'
 import { drawRain, resetRain } from './viewRain.ts'
 import { drawDash, queueDash, resetDash } from './viewDash.ts'
-import { FLAG_FALLEN, arrowRecoil, bashDirOf, bashPoseOf, knockOf, knockSide, bracedAt, drawOmens, drawRegroupZone, drawShouts, drawStands, isShouting, liftOf, noteShouts, raisedAt, riseTilt, standingAt, drawPops, noteOmens, flagTilt, ingestHits, kickOf, resetHit, scatterOf, sc, shake, shakeAt, viewClock } from './viewHit.ts'
+import { FLAG_FALLEN, arrowHitProgress, arrowRecoil, bashDirOf, bashPoseOf, knockOf, knockSide, bracedAt, drawOmens, drawRegroupZone, drawShouts, drawStands, isShouting, liftOf, noteShouts, raisedAt, riseTilt, standingAt, drawPops, noteOmens, flagTilt, ingestHits, kickOf, resetHit, scatterOf, sc, shake, shakeAt, viewClock } from './viewHit.ts'
 import { compactCombatMarks } from './viewCombatMarks.ts'
 import { computePairs, coolPress, notePush, dotMelee, drawParticles, flinchOf, isFront, maxFwdOf, minFwdOf, mo, noteLoss, partnerOf, resetMelee, spawn, swingChance, swings } from './viewMelee.ts'
 import { drawRaidPasses, drawRestingGuards, drawSiteGround, drawSiteName } from './viewObjective.ts'
@@ -27,7 +27,8 @@ import { drawTerrain, drawRelief } from './viewTerrain.ts'
 import { bowDistance, elevationAt } from './bowRange.ts'
 import { drawRiverFort, drawSeasonFort } from './viewRiverFort.ts'
 import { drawFortDamage, noteFortDamage, resetFortDamage, wallStrikeDirection } from './viewFortDamage.ts'
-import { riverFortImage, riverFortTroop } from './viewArt.ts'
+import { casualtyFrame, hitFrame, knockFrame, RUN_START, HOLD_START } from './viewUnitMotion.ts'
+import { fieldUnitStrip, riverFortImage, riverFortTroop } from './viewArt.ts'
 import { drawFlood, drawSeasonTint, drawWeather } from './viewSeason.ts'
 import { fieldKits, sideColors as SIDE_COLOR } from './viewLivery.ts'
 import type { VLoss, VModel, VSquad } from './viewRead.ts'
@@ -89,7 +90,7 @@ function drawHighMarks(ctx: CanvasRenderingContext2D, at: readonly number[], zoo
 }
 
 /** born 이 앞날이면 아직 서 있다가 그때 맞음 칸 → 쓰러짐 칸으로 간다 (치는 쪽이 맞히는 순간에 맞춘다) · ph 는 서 있는 동안의 걸음 몫 */
-interface Corpse { x: number; y: number; side: 0 | 1; flip: boolean; strip: Strip | null; h: number; born: number; ph: number; stained: boolean }
+interface Corpse { x: number; y: number; side: 0 | 1; flip: boolean; strip: Strip | null; extra: Strip | null; h: number; born: number; ph: number; stained: boolean }
 /** 대마다 점 자리(칸) 수와 쓰러진 자리 — 줄어들 점은 아무 데서나가 아니라 적과 맞닿은 쪽에서 고른다 */
 interface Slots { N: number; dead: Set<number> }
 /** 활이 쏜 한 대 — 맞는 점이 쓰러지는 순간(t0 + 나는 시간)에 닿는다 */
@@ -172,7 +173,7 @@ function strikeDelay(foe: VSquad, vx: number, vy: number, how: number, nowMs: nu
 }
 
 /** 점 수를 판의 사람 수에 맞춘다: 늘면 쓰러진 자리부터 살리고 · 줄면 적과 맞닿은 쪽 점이 쓰러진다 (쓰러짐은 strikeDelay 만큼 뒤) */
-function settleDots(q: VSquad, n: number, N0: number, cur: VModel, nowMs: number, qu: number, qv: number, strip: Strip | null, flip: boolean, baseH: number, worldH: number): Slots {
+function settleDots(q: VSquad, n: number, N0: number, cur: VModel, nowMs: number, qu: number, qv: number, strip: Strip | null, extra: Strip | null, flip: boolean, baseH: number, worldH: number): Slots {
   let sl = fx.slots.get(q.id)
   if (sl === undefined) { sl = { N: N0, dead: new Set() }; fx.slots.set(q.id, sl) }
   let alive = sl.N - sl.dead.size
@@ -192,7 +193,7 @@ function settleDots(q: VSquad, n: number, N0: number, cur: VModel, nowMs: number
     const pd = peekDots(q.id)
     if (pd !== undefined) dotDied(pd, bk, nowMs)
     const delay = hit !== undefined && foe !== undefined && foe.men > 0 ? strikeDelay(foe, x, y, hit.how, nowMs) : 0
-    fx.corpses.push({ x, y, side: q.side, flip, strip, h: baseH, born: nowMs + delay, ph: dotPh(q.id, bk), stained: false })
+    fx.corpses.push({ x, y, side: q.side, flip, strip, extra, h: baseH, born: nowMs + delay, ph: dotPh(q.id, bk), stained: false })
   }
   return sl
 }
@@ -573,7 +574,7 @@ function drawItem(ctx: CanvasRenderingContext2D, d: Item, m: VModel): void {
     const ripple = m.riverFort ? 0.91 + 0.12 * Math.sin(drawNow / 420 + d.x * 0.3) : 1
     ctx.ellipse(d.x, waterY, d.h * 0.3 * ripple, d.h * 0.06 * ripple, 0, 0, m.riverFort ? Math.PI * 1.13 : FULL_TURN)
     ctx.strokeStyle = m.riverFort ? 'rgba(224,235,211,0.58)' : '#c8d4d4'; ctx.lineWidth = 1; ctx.stroke()
-    if (m.riverFort && d.kind === 0 && d.frame >= WALK0 && d.frame < ATTACK0) {
+    if (m.riverFort && d.kind === 0 && (s.n === 22 ? d.frame >= RUN_START && d.frame < HOLD_START : d.frame >= WALK0 && d.frame < ATTACK0)) {
       const dir = d.flip ? -1 : 1, reach = d.h * (.47 + .08 * Math.cos(phase))
       ctx.beginPath()
       for (const sign of [-1,1]) {
@@ -740,21 +741,23 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       const face = hitWall !== 0 ? (hitWall > 0 ? 1 : -1) : fx.face.get(q.id) ?? (side === 0 ? 1 : -1)
       const qu = pq === undefined ? q.u : mix(pq.u, q.u, alpha), qv = pq === undefined ? q.v : mix(pq.v, q.v, alpha)
       const kk = stripKey(art, q.grp, q.kind)
-      const uniform = cur.riverFort || cur.paintedFort ? riverFortTroop(art, q.kind, side) : null
+      const unit = fieldUnitStrip(art, q.kind, side)
+      const extra = unit ? fieldUnitStrip(art, q.kind, side, true) : null
+      const uniform = unit ?? (cur.riverFort || cur.paintedFort ? riverFortTroop(art, q.kind, side) : null)
       const strip = uniform ?? stripFor(art, q.grp, q.kind)
       const brkT = cur.breakTick[side], broken = brkT >= 0
       const oBrk = cur.breakTick[side === 0 ? 1 : 0], winRaise = oBrk >= 0 && (cur.tick - oBrk) / F.hz < F.winRaiseSec
       const fleeing = q.flee === 1 || broken
       const running = moving && (q.ran > 0 || fleeing) && (cur.end === null || broken)
-      const holdStrip = !uniform && form0Hold(q) ? holdStripFor(art, q.grp, q.kind) : null
+      const holdStrip = form0Hold(q) ? extra ?? (!uniform ? holdStripFor(art, q.grp, q.kind) : null) : null
       const braced = holdStrip !== null && bracedAt(q.id, nowMs)
-      const runStrip = !uniform && running ? runStripFor(art, q.grp, q.kind) : null
+      const runStrip = running ? extra ?? (!uniform ? runStripFor(art, q.grp, q.kind) : null) : null
       // 버팀(stand) 중인 장수 곁 대: 앞 열은 버팀 칸으로 낮추고 뒤 열은 무기를 치켜든 채 선다 (엔진 standing 과 같은 셈)
       const standing = standingAt(cur, q) && !running
-      const standHold = !uniform && standing && q.grp === 'front' ? holdStripFor(art, q.grp, q.kind) : null
+      const standHold = standing && q.grp === 'front' ? extra ?? (!uniform ? holdStripFor(art, q.grp, q.kind) : null) : null
       if (standing) standBuf.push(unitsToPx(qu), unitsToPx(qv), q.bd > 0 ? unitsToPx(q.bd) : 2 * F.cellPx, q.bw > 0 ? unitsToPx(q.bw) : 2 * F.cellPx, side)
       const sH = q.grp === 'horse' ? baseH * F.horseBodyPermille / 1000 : baseH
-      const sl = settleDots(q, n, N0, cur, nowMs, qu, qv, strip, face === -1, sH, world.h)
+      const sl = settleDots(q, n, N0, cur, nowMs, qu, qv, strip, extra, face === -1, sH, world.h)
       if (n === 0) continue
       const form = fleeing || q.sleeping ? FORM_SCATTER : q.grp === 'front' ? q.form : 0
       const wall = kk === 'shield' && form === FORM_HOLD
@@ -832,14 +835,14 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
         oy -= liftOf(q.id, nowMs)
         if (sc.turn) flipDot = !flipDot
         d.kind = 0; d.x = x + ox; d.y = y + oy; d.strip = strip; d.side = side; d.flip = flipDot; d.h = sH; d.sel = selShow.ids.has(q.id)
-        if (uniform && q.grp !== 'horse' && row >= 0 && row % 2 === 1) d.y = Math.min(world.h, Math.max(0, d.y + F.cellPx * .22))
+        if ((cur.riverFort || cur.paintedFort) && uniform && q.grp !== 'horse' && row >= 0 && row % 2 === 1) d.y = Math.min(world.h, Math.max(0, d.y + F.cellPx * .22))
         d.frame = pose(nowMs, ph, moving || gathering || (melee && mo.back === 1), fighting && front && swing)
         if ((winRaise || raisedAt(q.id, nowMs)) && !moving && !fighting) d.frame = ATTACK0 // 이긴 편·버팀·다시 섬을 받은 대는 무기를 치켜든다 (공격 첫 칸)
         else if (standing && !moving && !(fighting && front)) {
-          if (row === 0 && !fighting && standHold !== null) { d.strip = standHold; d.frame = 0; d.h = sH * F.holdDropPermille / 1000 } else d.frame = ATTACK0
+          if (row === 0 && !fighting && standHold !== null) { d.strip = standHold; d.frame = extra ? HOLD_START : 0; d.h = sH * F.holdDropPermille / 1000 } else d.frame = ATTACK0
         }
         if (running && !fighting) {
-          if (runStrip !== null) { d.strip = runStrip; d.frame = Math.floor(nowMs / F.runCellMs + ph * RUN_N) % RUN_N }
+          if (runStrip !== null) { d.strip = runStrip; d.frame = (extra ? RUN_START : 0) + Math.floor(nowMs / F.runCellMs + ph * RUN_N) % RUN_N }
           else {
             // 달리기 띠가 아직 없으면: 걷기 칸을 빠르게 + 몸 숙임 + 큰 출렁임
             d.frame = WALK0 + Math.floor(nowMs / (F.animWalkMs / F.runWalkMul) + ph * WALK_N) % WALK_N
@@ -854,7 +857,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
         // 방진: 창을 앞으로 내민 채(공격 첫 칸 고정) 몸을 살짝 낮춘다
         if (form === FORM_HOLD && !gathering && !fighting) {
           // 방진: 맨 앞 열은 버팀 칸(부딪히면 더 낮춰) · 뒤 열은 서기 칸에 창을 세운 채
-          if (row === 0) { if (holdStrip !== null) { d.strip = holdStrip; d.frame = braced ? 1 : 0 } else d.frame = ATTACK0 }
+          if (row === 0) { if (holdStrip !== null) { d.strip = holdStrip; d.frame = (extra ? HOLD_START : 0) + (braced ? 1 : 0) } else d.frame = ATTACK0 }
           d.h = sH * F.holdDropPermille / 1000
         } else if (kk === 'pike' && !moving && !gathering && !fighting && !running) d.frame = ATTACK0 // 긴 창: 뒤 열 창도 앞 열 어깨 위로 숲처럼
         if (hitWall && front) {
@@ -862,16 +865,23 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
           d.frame = pose(nowMs, ph, false, true)
         }
         if (kk === 'crossbow') d.h *= F.crossbowDropPermille / 1000
-        const recoil = arrowRecoil(q.id, k, nowMs)
+        const hitProgress = arrowHitProgress(q.id, k, nowMs)
+        const recoil = arrowRecoil(q.id, k, nowMs, hitProgress)
         if (recoil) {
-          d.strip = strip; d.frame = HIT
+          d.strip = extra ?? strip; d.frame = extra ? hitFrame(hitProgress) : HIT
           d.x += recoil * F.cellPx; d.rot = recoil * .20
           d.h *= 1 - Math.abs(recoil) * .18
         }
         // 장수에게 밀친 대: 몇이 뒤로 넘어졌다가(맞음 → 누움) 일어난다
         const kn = knockOf(q.id, k, nowMs)
-        if (kn >= 0 && kn < 0.85) { d.frame = kn < 0.2 ? HIT : DOWN; d.x += knockSide.dir * F.heroBashKnockCells * F.cellPx * Math.min(1, kn * 4) }
+        if (kn >= 0 && (extra || kn < .85)) {
+          d.strip = extra ?? strip
+          d.frame = extra ? knockFrame(kn) : kn < .2 ? HIT : DOWN
+          const retreat = kn < .65 ? 1 : Math.max(0, (1 - kn) / .35)
+          d.x += knockSide.dir * F.heroBashKnockCells * F.cellPx * Math.min(1, kn * 4) * retreat
+        }
         if (q.sleeping) {
+          d.strip = strip
           d.frame = STAND0
           d.rot = (d.flip ? -1 : 1)*.19
           d.h *= .80
@@ -909,7 +919,8 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     const lyingMs = nowMs - c.born
     const d = nextItem()
     if (age < 0) { d.kind = 0; d.x = c.x; d.y = c.y; d.strip = c.strip; d.side = c.side; d.flip = c.flip; d.h = c.h; d.frame = pose(nowMs, c.ph, false, false); continue }
-    d.kind = 1; d.x = c.x; d.y = c.y; d.strip = c.strip; d.side = c.side; d.flip = c.flip; d.h = c.h; d.frame = nowMs - c.born < F.hitFrameMs ? HIT : DOWN
+    d.kind = 1; d.x = c.x; d.y = c.y; d.strip = c.extra ?? c.strip; d.side = c.side; d.flip = c.flip; d.h = c.h
+    d.frame = c.extra ? casualtyFrame(lyingMs, F.hitFrameMs, F.corpseMs / 3) : lyingMs < F.hitFrameMs ? HIT : DOWN
     // 쓰러진 병사는 그림 그대로 눕고 어둡게(옅게) 남다가 끝에서 사라진다 (자국)
     d.alpha = lyingMs < F.corpseMs ? 1 : lyingMs < F.stainMs * 0.85 ? Math.max(0.5, 1 - (lyingMs - F.corpseMs) / 600) : Math.max(0, 0.5 * (F.stainMs - lyingMs) / (F.stainMs * 0.15))
   }

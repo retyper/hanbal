@@ -45,6 +45,7 @@ export interface Strip {
 export interface Art {
   base: string
   manifest: Record<string, Entry> | null
+  fieldUnits?: Record<string, Entry>
   strips: Map<string, { ready: boolean; strip: Strip }>
   ground: HTMLImageElement
   pieces: Map<string, HTMLImageElement>
@@ -56,6 +57,7 @@ const load = (src: string): HTMLImageElement => { const i = new Image(); i.decod
 
 export function loadArt(base: string): Art {
   const art: Art = { base, manifest: null, strips: new Map(), ground: load(`${base}raid/ground-forest.webp`), pieces: new Map() }
+  fetch(`${base}anim-px/field-units/manifest.json`).then(r => r.json()).then((units: Record<string, Entry>) => { art.fieldUnits = units }).catch(() => {})
   fetch(`${base}anim-px/manifest.json`).then(r => r.json()).then((m: Record<string, Entry>) => { art.manifest = m }).catch(() => { art.manifest = {} })
   return art
 }
@@ -105,7 +107,7 @@ export function holdStripFor(art: Art, grp: string, kind: string): Strip | null 
 /** 덧띠가 있는 병종 */
 export const HAS_RUN_STRIP: ReadonlySet<string> = new Set(['spear', 'horse', 'shield'])
 
-function makeStrip(img: CanvasImageSource, e: Entry, n: number, specKey: string, preDyed = false): Strip {
+function makeStrip(img: CanvasImageSource, e: Entry, n: number, specKey: string, preDyed = false, dye?: { mask: CanvasImageSource; side: 0 | 1 }): Strip {
   const soldier = e.kind === 'soldier'
   const F = P.field
   const drawH = F.soldierCells * F.cellPx * (soldier ? 1 : F.heroScale / 100)
@@ -113,10 +115,48 @@ function makeStrip(img: CanvasImageSource, e: Entry, n: number, specKey: string,
   const lay = bakeLayout(e.cell[0], e.cell[1], n, wantH, F.bakeMaxPx)
   const r = lay.fh / e.cell[1]
   const base = bakeSheet(img, e.cell[0], e.cell[1], n, lay, false)
-  const st: Strip = { cw: lay.fw, ch: lay.fh, cols: lay.cols, feet: e.feet * r, bodyPx: e.bodyPx * r, soldier: soldier && !preDyed, shield: specKey === 'shield', plain: [base, bakeSheet(img, e.cell[0], e.cell[1], n, lay, true)], base, tint: [[null, null], [null, null]], n }
+  if (dye) {
+    const maskSheet = bakeSheet(dye.mask, e.cell[0], e.cell[1], n, lay, false)
+    const ctx = base.getContext('2d')!
+    const pixels = ctx.getImageData(0, 0, base.width, base.height)
+    const data = maskSheet.getContext('2d')!.getImageData(0, 0, base.width, base.height).data
+    const weights = new Uint8Array(data.length / 4)
+    for (let i = 0; i < weights.length; i++) weights[i] = data[i * 4]!
+    dyeUniform(pixels.data, weights, base.width, fieldKits[dye.side])
+    ctx.putImageData(pixels, 0, 0)
+  }
+  const st: Strip = { cw: lay.fw, ch: lay.fh, cols: lay.cols, feet: e.feet * r, bodyPx: e.bodyPx * r, soldier: soldier && !preDyed && !dye, shield: specKey === 'shield', plain: [base, mirrorAtlas(base, lay.fw, lay.fh, lay.cols, n)], base, tint: [[null, null], [null, null]], n }
   solidify(base, b => { st.plain[0] = b })
   solidify(st.plain[1] as HTMLCanvasElement, b => { st.plain[1] = b })
   return st
+}
+
+function mirrorAtlas(src: HTMLCanvasElement, cw: number, ch: number, cols: number, n: number): HTMLCanvasElement {
+  const mirror = document.createElement('canvas')
+  mirror.width = src.width; mirror.height = src.height
+  const ctx = mirror.getContext('2d')!
+  for (let i = 0; i < n; i++) {
+    const x = (i % cols) * cw, y = Math.floor(i / cols) * ch
+    ctx.setTransform(-1, 0, 0, 1, x + cw, y)
+    ctx.drawImage(src, x, y, cw, ch, 0, 0, cw, ch)
+  }
+  return mirror
+}
+
+/** Each field regiment uses the same source paintings for both armies. */
+export function fieldUnitStrip(art: Art, kind: string, side: 0 | 1, extra = false): Strip | null {
+  const entry = art.fieldUnits?.[kind]
+  if (!entry) return null
+  const path = `anim-px/field-units/${kind}${extra ? '-extra' : ''}`
+  const kit = fieldKits[side]
+  const key = `${path}:${kit.c}:${kit.c2}`
+  const cached = art.strips.get(key)
+  if (cached) return cached.strip
+  const source = combatImage(art, path + '.png'), mask = combatImage(art, path + '-mask.png')
+  if (!source || !mask) return null
+  const strip = makeStrip(source, entry, extra ? 22 : CELLS, kind, false, { mask, side })
+  art.strips.set(key, { ready: true, strip })
+  return strip
 }
 
 function stripFile(art: Art, key: string, specKey: string, n: number): Strip | null {

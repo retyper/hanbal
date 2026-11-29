@@ -35,13 +35,17 @@ function noteArrow(victim: VSquad, shooter: VSquad, clk: number, tick: number): 
   arrowHits.set(victim.id, { at: clk, dir: victim.u >= shooter.u ? 1 : -1, file: (tick + victim.id) % 3 })
 }
 
-/** Signed recoil in cells for soldiers in the struck files. */
-export function arrowRecoil(id: number, slot: number, clk: number): number {
+export function arrowHitProgress(id: number, slot: number, clk: number): number {
   const hit = arrowHits.get(id)
-  if (!hit || (slot + hit.file) % 3 !== 0) return 0
+  if (!hit || (slot + hit.file) % 3 !== 0) return -1
   const t = (clk - hit.at - (slot % 4) * 11) / 215
-  if (t <= 0 || t >= 1) return 0
-  return hit.dir * .55 * Math.min(1, t / .18) * (1 - t)
+  return t > 0 && t < 1 ? t : -1
+}
+
+/** Signed recoil in cells for soldiers in the struck files. */
+export function arrowRecoil(id: number, slot: number, clk: number, t = arrowHitProgress(id, slot, clk)): number {
+  if (t < 0) return 0
+  return arrowHits.get(id)!.dir * .55 * Math.min(1, t / .18) * (1 - t)
 }
 
 const casualties = new Map<number, CasualtyMark>()
