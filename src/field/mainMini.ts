@@ -6,7 +6,7 @@ import { tablelandHeights } from './tableland.ts'
  */
 import { fieldKits, sideColors } from './viewLivery.ts'
 import { P } from '../tune/params.ts'
-import { fieldView, type Cam, type Viewport } from './viewCamera.ts'
+import { fieldView, toField, type Cam, type Rect, type Viewport } from './viewCamera.ts'
 import type { VModel } from './viewRead.ts'
 import { siteFlag } from './viewObjective.ts'
 import { G_HIGH } from './types.ts'
@@ -23,9 +23,32 @@ const GROUND = ['#b49560', '#7aa6b8', '#35607f', '#4a4036', '#dcc583', '#56703c'
 const BENCHES = ['#b49560', '#ab9368', '#968665', '#837c64', '#a59b7d', '#bbb39a'] as const
 const HIGH_EDGE = '#3a2a12'
 const GOLD = '#ffd27a'
+// Leave a little room before reappearing so a formation on the edge does not flicker the map.
+const PHONE_MINI_CLEARANCE_PX = 6
+
+type MiniEnemy = Pick<VModel['squads'][number], 'side' | 'men' | 'u' | 'v' | 'bd' | 'bw'>
+
+export function phoneMiniOccludesEnemy(
+  squads: readonly MiniEnemy[], cam: Cam, vp: Viewport, rect: Readonly<Rect>, clearancePx = 0,
+): boolean {
+  const from = toField(cam, vp, rect.left - clearancePx, rect.top - clearancePx)
+  const to = toField(cam, vp, rect.right + clearancePx, rect.bottom + clearancePx)
+  const F = P.field, scale = F.cellPx / F.unit
+  // Cover the drawn rank plus the flag and its pole just behind and above the formation.
+  const flag = Math.max(F.flagBaseCells * F.cellPx, F.flagMinPx / cam.zoom)
+  return squads.some(q => {
+    if (q.side !== 1 || q.men <= 0) return false
+    const x = q.u * scale, y = q.v * scale
+    const dx = q.bd > 0 ? q.bd * scale / 2 : F.spreadUCells * F.cellPx
+    const dy = q.bw > 0 ? q.bw * scale / 2 : F.spreadVCells * F.cellPx
+    return x + dx + flag > from.x && x - dx - flag < to.x &&
+      y + dy > from.y && y - dy - flag < to.y
+  })
+}
 const CSS = `
 #fd-mini{position:absolute;right:calc(8px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));z-index:3;border:1px solid #fff5;border-radius:6px;background:#000a;overflow:hidden;touch-action:none;opacity:.92}
 #fd-mini[hidden]{display:none}
+#fd-mini.fd-mini-covered{visibility:hidden;pointer-events:none}
 #fd-mini canvas{display:block}
 `
 
@@ -47,6 +70,13 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
   /** 살아 있는 적의 큰 수 예고: 길(판 px)과 뜬 시각 */
   let omen: { pts: { x: number; y: number }[]; at: number } | null = null
   let down = false
+  let covered = false, reportedWidth = -1
+  let phoneRect: { w: number; h: number; rect: Rect } | null = null
+  const setWidth = (w: number): void => {
+    if (w === reportedWidth) return
+    reportedWidth = w
+    root.style.setProperty('--fd-miniw', `${w}px`)
+  }
   const toWorld = (ev: PointerEvent): { x: number; y: number } => {
     const r = cv.getBoundingClientRect()
     return { x: (ev.clientX - r.left - ox) / sc, y: (ev.clientY - r.top - oy) / sc }
@@ -60,7 +90,7 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
   cv.addEventListener('contextmenu', ev => ev.preventDefault())
   cv.addEventListener('pointermove', ev => { if (down) pan(ev) })
   const up = (): void => { down = false }
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up)
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up)
 
   function layout(m: VModel): void {
     const F = P.field
@@ -76,9 +106,9 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
       cv.style.width = `${w}px`; cv.style.height = `${hh}px`
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
       ground = null
+      phoneRect = null
     }
     ox = 0; oy = 0
-    root.style.setProperty('--fd-miniw', `${w}px`)
   }
   function bake(m: VModel): void {
     const key = `${m.rule}|${m.mapU}|${m.mapW}|${cw}|${m.pieces.map(p=>p.hp>0?1:0).join('')}`
@@ -118,11 +148,27 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
   return {
     sync(m, cam, vp, show, nowMs, tags) {
       if (box.hidden === show) box.hidden = !show
-      if (!show) { root.style.setProperty('--fd-miniw', '0px'); return }
+      if (!show) { setWidth(0); phoneRect = null; return }
       const F = P.field
-      layout(m); bake(m)
+      layout(m)
+      const phone = root.classList.contains('touch') && vp.w > vp.h
+      if (phone && (phoneRect === null || phoneRect.w !== vp.w || phoneRect.h !== vp.h)) {
+        phoneRect = { w: vp.w, h: vp.h, rect: box.getBoundingClientRect() }
+      }
+      // Visibility keeps the rectangle measurable and leaves the field reachable by touch.
+      // An ongoing drag remains available until its pointer is released.
+      const hide = phone && phoneRect !== null && !down && phoneMiniOccludesEnemy(
+        m.squads, cam, vp, phoneRect.rect, covered ? PHONE_MINI_CLEARANCE_PX : 0,
+      )
+      if (covered !== hide) {
+        covered = hide
+        box.classList.toggle('fd-mini-covered', hide)
+      }
+      setWidth(hide ? 0 : cw)
       for (const e of m.events) if (e.kind === 'omen' && e.side === 1 && e.pts.length >= 2) { omen = { pts: e.pts.map(p => ({ x: px(p.u), y: px(p.v) })), at: nowMs } }
       if (omen !== null && nowMs - omen.at > F.omenMs) omen = null
+      if (hide) return
+      bake(m)
       g.clearRect(0, 0, cw, chh)
       if (ground !== null) g.drawImage(ground, 0, 0, cw, chh)
       // 대: 사람 수에 비례하는 덩어리 (달아나는 대는 흐리게)
