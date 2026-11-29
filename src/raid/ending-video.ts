@@ -35,6 +35,8 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  'w-95-michuhol-haebi':BOTH,
  // 달래: 승리 v4 · 패배 v5 (배꼽 하나 확인) · 말갈기: 승리만 — 패배는 노출이 모자라 다시 그리는 중(형 11-29)
  'w-94-mokji-dallae':BOTH,'w-77-sabeol-malgalgi':['victory'],
+ // 둘째 줄 본보기 (11-29 밤): 쇠돌 · 마루 승패 · 소리 · 진왕 진하는 승리만 (패배는 다시 그리는 중)
+ 'g-08-veteran':BOTH,'g-04-jinhan-giant':BOTH,'w-11-assassin':['victory'],'g-76-mokji-jinha':['victory'],
 }
 /** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
 const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)
