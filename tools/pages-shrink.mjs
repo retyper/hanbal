@@ -118,6 +118,13 @@ const drop = (p, why) => { dropped.push([rel(p), statSync(p).size, why]); rmSync
     const dir = join(DIST, 'realm', d)
     if (existsSync(dir)) for (const p of walk(dir)) if (p.endsWith('.mp4') && !keep.has(rel(p))) drop(p, '등록 안 된 각성 영상')
   }
+  // 자리 때문에 Pages 판에서만 빼는 각성 영상 (11-29 · tools/pages-skip-loops.json 의 까닭 참고).
+  // 이것만은 「코드가 주소를 못 만드는 파일」이 아니다 — 게임은 그 영상을 부르고, 없으면 <video poster> 의 정지 그림이 보인다.
+  const skipFile = join(ROOT, 'tools', 'pages-skip-loops.json')
+  if (existsSync(skipFile)) for (const id of JSON.parse(readFileSync(skipFile, 'utf8')).loops ?? []) {
+    const p = join(DIST, 'realm', 'awaken-loop', `${id}.mp4`)
+    if (existsSync(p)) drop(p, '자리 때문에 Pages 에서만 뺀 각성 영상 (정지 그림으로 뜬다)')
+  }
   // 세로 타이틀(start-9x16.*): 11-28 게임이 가로 고정이 된 뒤 startgate.ts 는 pickStartArt(HAVE, false, …) 로만 부른다 → 세로 꼴은 고를 수 없다.
   // 누가 세로 인수를 다시 넘기면(그 줄에 false 가 아니면) 빼지 않는다.
   {

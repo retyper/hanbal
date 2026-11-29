@@ -1,0 +1,13 @@
+{
+  "why": "GitHub Pages 는 사이트 하나를 1GB 까지만 받는다(tools/pages-shrink.mjs 한도 950MB). 11-29 에 등록한 남자 1차 각성 영상 서른일곱을 다 실으면 26MB 쯤 넘는다. 여기 적힌 영상은 Pages 판에서만 빼고(게임은 poster 의 정지 그림을 보여 준다) 원본과 스팀 판에는 그대로 든다. 자리가 나면 이 목록에서 지우면 다음 배포부터 실린다.",
+  "loops": [
+    "g-106-garak-ocheongan", "g-107-garak-musoe", "g-24-wansan-onsan", "g-26-gampyeong-gaetbeol", "g-27-maek-maekdol",
+    "g-29-yeonna-myeongsol", "g-30-gwanna-soemoe", "g-31-buyeo-geumha", "g-32-uga-sodu", "g-33-jeoga-metdol",
+    "g-36-gammun-gamdol", "g-37-eumjeup-jeup", "g-38-chopal-palmae", "g-40-anya-adan", "g-41-goja-bau",
+    "g-42-dokro-garam", "g-43-hwanna-amnok", "g-44-maga-malgup", "g-46-uga-nureongso", "g-47-guga-sanyanggae",
+    "g-48-gwanna-musoe", "g-50-bullae-gwaha", "g-51-biryuna-mulgyeol", "g-52-tamna-oreum", "g-53-baekje-haeru",
+    "g-54-mokji-mahan", "g-55-saro-bakdal", "g-56-haseulla-gwahama", "g-57-bihwa-neup", "g-59-yangmaek-maekson",
+    "g-60-eupcha-hangyeol", "g-60-golbeol-golgae", "g-61-apdok-ap", "g-61-heomcheuk-bawi", "g-62-gammun-gamnamu",
+    "g-64-jumong", "g-64-michuhol-sogeumkkun"
+  ]
+}

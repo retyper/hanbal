@@ -268,6 +268,18 @@ export const AWAKEN_LOOP: ReadonlySet<string> = new Set([
   'g-78-saro-alpyeong', // 11-24 저녁 두 판 모두
   'g-68-mujin-bitgoeul', // 11-24 저녁 Claude Flow u/4 hepastosian (다시 만들기 1회) · 남자 · 칼 하나 끝까지 손에 · 얼굴 그대로·입 다묾 · .2 = 제미나이 판(2.9초 뒤 멈춤 · 판 수에 안 넣음)
   'g-73-baekje-eureum', // 11-24 밤 Claude 제미나이 Jay Neon · crop916 입력 · 얼굴 그대로·두루마리 끝까지 왼손·손짓·독수리 흐름
+  // 11-29 형 「영상작업 할게 한참 많지 않아?」 → 11-16~18 에 받아 「판정 때 확인」으로 쌓아 둔 남자 영상 마흔다섯을 여덟 칸씩 펼쳐 봄(tools/out/veo-triage).
+  // 서른일곱 등록(얼굴·든 물건 이어짐 · 남자는 비정상만 아니면 넣는다 — 형 11-11·11-24). Pages 판에서는 자리 때문에 빠진다(tools/pages-skip-loops.json · 정지 그림으로 뜬다).
+  // 여덟은 그대로 미등록: g-25 큰뫼(지팡이가 나타남) · g-28 다물(망치 모양 바뀜) · g-34 두만(창이 화면 밖) · g-35 달구(지팡이가 나타났다 사라짐)
+  //   · g-45 들개(입의 고기가 사라졌다 나타남) · g-58 우해(갑옷이 열려 맨가슴) · g-63 여울(창 사라짐·끊김) · g-63 버금(카메라가 크게 물러남)
+  'g-106-garak-ocheongan', 'g-107-garak-musoe', 'g-24-wansan-onsan', 'g-26-gampyeong-gaetbeol', 'g-27-maek-maekdol',
+  'g-29-yeonna-myeongsol', 'g-30-gwanna-soemoe', 'g-31-buyeo-geumha', 'g-32-uga-sodu', 'g-33-jeoga-metdol',
+  'g-36-gammun-gamdol', 'g-37-eumjeup-jeup', 'g-38-chopal-palmae', 'g-40-anya-adan', 'g-41-goja-bau',
+  'g-42-dokro-garam', 'g-43-hwanna-amnok', 'g-44-maga-malgup', 'g-46-uga-nureongso', 'g-47-guga-sanyanggae',
+  'g-48-gwanna-musoe', 'g-50-bullae-gwaha', 'g-51-biryuna-mulgyeol', 'g-52-tamna-oreum', 'g-53-baekje-haeru',
+  'g-54-mokji-mahan', 'g-55-saro-bakdal', 'g-56-haseulla-gwahama', 'g-57-bihwa-neup', 'g-59-yangmaek-maekson',
+  'g-60-eupcha-hangyeol', 'g-60-golbeol-golgae', 'g-61-apdok-ap', 'g-61-heomcheuk-bawi', 'g-62-gammun-gamnamu',
+  'g-64-jumong', 'g-64-michuhol-sogeumkkun',
   'g-75-saro-hogong', // 11-29 Claude Flow u/0 (Omni 1.1 · 10초) · crop916 입력 · 남자 · 얼굴 그대로·패 하나 끝까지 오른손·호리병 그대로 · 움직임 좋음
   'g-84-wander-seoneul', // 11-29 Claude Flow u/0 · crop916 입력 · 남자 · 얼굴 그대로·칼 하나 끝까지 오른손 · 움직임 좋음
   'g-95-goguryeo-daemusin', // 11-29 Claude Flow u/1 retyper92 · crop916 입력 · 남자 · 얼굴 그대로·두루마리 하나 끝까지 오른손 · 처음 자세로 돌아옴 (송양·솔개는 카메라가 물러나 미등록)
