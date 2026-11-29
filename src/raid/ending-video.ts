@@ -27,7 +27,13 @@ const clips:Record<string,Partial<Record<'victory'|'defeat',string>>>={
  * 승패 전용 그림만 있는 장수 (영상 없음 · realm/raid/ending/<victory|defeat>_<그림 id>.jpg).
  * 11-29 형: 「승패는 영상 대신 전용 그림 — 승리는 성격대로 정말 이긴 모습 · 패배는 옷이 찢기고 정말 진 모습」. 그림이 오면 여기에 그림 id 를 더한다.
  */
-const stills:ReadonlySet<string>=new Set<string>([])
+const BOTH=['victory','defeat'] as const
+const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
+ // 11-29 Codex ES 묶음 · 체험판 남장수 여섯 (패배는 사람마다 다른 자세 · 옷이 뜯겨 웃통이 드러남)
+ 'g-13-baekje-general':BOTH,'g-89-baekje-maryeo':BOTH,'g-28-goguryeo-damul':BOTH,'g-86-mokji-geumbawi':BOTH,'g-73-baekje-eureum':BOTH,'g-83-mokji-keundol':BOTH,
+ // 해비: 승리만 (v2 본보기) · 패배는 형 판정 뒤 — 그때까지 패배는 초상으로 물러난다
+ 'w-95-michuhol-haebi':['victory'],
+}
 /** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
 const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)
 export function createEndingVideo(base:string,makeVideo=(host:HTMLElement)=>host.ownerDocument.createElement('video'),makeImage=(host:HTMLElement)=>host.ownerDocument.createElement('img')){
@@ -50,7 +56,7 @@ export function createEndingVideo(base:string,makeVideo=(host:HTMLElement)=>host
   const result=kind==='victory'||kind==='defeat'?kind:null
   const clip=result?clips[portraitKey]?.[result]:undefined
   // 영상이 없는 장수: 승패 전용 그림이 있으면 그것, 없으면 초상 — 결과 화면에 얼굴이 비는 장수가 없게 (11-29)
-  const still=result&&!clip&&stills.has(portraitKey)?result+'_'+portraitKey:undefined
+  const still=result&&!clip&&stills[portraitKey]?.includes(result)?result+'_'+portraitKey:undefined
   const portrait=!!result&&!clip&&!still&&safeKey(portraitKey)
   if(!run||!result||!(clip||still||portrait)){clear();return}
   if(current&&(current.run!==run||current.kind!==result||current.low!==low))clear()
