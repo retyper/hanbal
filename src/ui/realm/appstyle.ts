@@ -764,6 +764,28 @@ html.duel-open .ap * { animation-play-state: paused !important; }
   .ap .mcard.fulld .cardc .copt, .ap .mcard.fulld .cardc.n3 .copt { min-height: 0; padding: 6px 8px; }
   .ap .mcard.fulld .cardc .copt .cof, .ap .mcard.fulld .cardc.n3 .copt .cof { width: 44px; height: 44px; }
 }
+/* 폰 가로 고르는 사건 카드 다시 (형 11-30 「폰 가로게임 스크린에서 ui배치가 영 마음에안듦」 — 넓은 상자에 작은 그림 · 물음이 오른쪽 가운데 둥둥 · 빈 칸)
+   위: 그림을 왼쪽에 크게 · 오른쪽에 이름과 물음(왼쪽 맞춤) / 아래: 답을 화면 폭 한 줄에 나란히 (셋이어도 굴리지 않게) */
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .ap .mcard.fulld .rdecide.full > .cardc:not(.story) { width: min(100%, 920px); }
+  .ap .mcard.fulld .cardc:not(.story) { grid-template-columns: minmax(0, 38%) minmax(0, 1fr); grid-template-rows: auto 1fr auto; align-items: start; gap: 6px 18px; padding: 10px 12px 12px; }
+  .ap .mcard.fulld .cardc:not(.story) .cimg { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; width: 100%; height: min(40dvh, 210px); aspect-ratio: auto; object-fit: cover; object-position: center 35%; border-radius: 10px; }
+  .ap .mcard.fulld .cardc:not(.story) .cb > b { font-size: 19px; margin-top: 4px; }
+  .ap .mcard.fulld .cardc:not(.story) .cask { align-self: start; text-align: left; font-size: 17px; line-height: 1.5; color: #f3dfae; margin: 4px 0 0; white-space: normal; }
+  .ap .mcard.fulld .cardc:not(.story) .copts, .ap .mcard.fulld .cardc.n3:not(.story) .copts { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 8px; }
+  .ap .mcard.fulld .cardc:not(.story) .copt, .ap .mcard.fulld .cardc.n3:not(.story) .copt { flex-direction: row; justify-content: flex-start; align-items: center; text-align: left; gap: 8px; padding: 7px 10px; min-height: 58px; }
+  .ap .mcard.fulld .cardc:not(.story) .copt .cot { align-items: flex-start; }
+  .ap .mcard.fulld .cardc:not(.story) .copt .cfx { justify-content: flex-start; flex-wrap: wrap; }
+  .ap .mcard.fulld .cardc:not(.story) .copt .cof { width: 40px; height: 40px; }
+}
+@media (max-height: 390px) and (min-aspect-ratio: 4/3) {
+  .ap .mcard.fulld .cardc:not(.story) .cimg { height: min(32dvh, 150px); }
+  .ap .mcard.fulld .cardc:not(.story) .cb > b { font-size: 17px; } .ap .mcard.fulld .cardc:not(.story) .cask { font-size: 15px; line-height: 1.4; }
+  .ap .mcard.fulld .cardc:not(.story) .copt, .ap .mcard.fulld .cardc.n3:not(.story) .copt { padding: 5px 8px; min-height: 0; }
+  .ap .mcard.fulld .cardc:not(.story) .copt .cot > b { font-size: 14.5px; }
+  .ap .mcard.fulld .cardc:not(.story) .copt .cfx { font-size: 11.5px; gap: 2px; }
+  .ap .mcard.fulld .cardc:not(.story) .copt .cof { width: 32px; height: 32px; }
+}
 .ap .cardc .csub { margin: 8px 0 4px; padding: 12px 14px; min-height: calc(2 * 1.5em + 24px); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16.5px; line-height: 1.5; color: #fff4dc; background: #0008; border-radius: 10px; animation: csubin .25s ease-out; }
 .ap .cardc .csub.csay { justify-content: flex-start; gap: 12px; text-align: left; padding: 10px 14px 10px 10px; }
 .ap .cardc .csay .cwho { flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
