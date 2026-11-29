@@ -199,9 +199,10 @@ export function slotsHtml(k: FrontKit, slots: readonly SlotInfo[], armed: number
 
 export function titleHtml(k: FrontKit, r: Realm | null, savedAt: string | null, links = '', firstTime = false, more = '', hook = ''): string {
   // 로비 — 산마루에서 내려다본 일흔여덟 나라의 땅 · 로고는 청동 거울과 맥궁의 문장 + 붓글씨 (형: "게임 로고랑 파비콘, 로비 배경은 좀 제대로")
-  let h = `<div class="front title"><div class="kv" style="background-image:url('${titleAsset(k.art+'title/', 'start-16x9.jpg')}')"></div><div class="tv">`
+  let h = `<div class="front title nx"><div class="kv" style="background-image:url('${titleAsset(k.art+'title/', 'start-16x9.jpg')}')"></div>`
+  // 로고는 차림표 칸 밖 — 그림 위 왼쪽 위에 크게 (11-30 다시 그림). 차림표 칸(.tv)은 들어올 때 움직여서(transform) 그 안에 두면 자리가 그 칸에 묶인다
   // 로고 밑엔 단추만 — 설명 글은 걷었다 (형 10-23: "로고 밑에 텍스트 설명 너무 많음. 다른 명작 게임들에서는 그런 거 없잖아")
-  h += `<div class="logo"><h1><img class="ltitle${lang() === 'en' ? ' en' : ''}" src="${k.art}logo/${lang() === 'en' ? 'title-en' : 'title'}.png" alt="${t('title.logoAlt')}"></h1></div>`
+  h += `<div class="logo nxl"><h1><img class="ltitle${lang() === 'en' ? ' en' : ''}" src="${k.art}logo/${lang() === 'en' ? 'title-en' : 'title'}.png" alt="${t('title.logoAlt')}"></h1></div><div class="tv">`
   h += `<div class="fbtns">`
   if (r !== null && (!r.outcome || (r.endless === true && r.outcome.kind === 'win'))) {
     const me = r.player
@@ -786,6 +787,54 @@ export const FRONT_CSS = `
 .ap .front .cont .ct span { font-size: 13px; color: #d8d0c0; } .ap .front .cont small { font-size: 11px; color: #8f8778; }
 .ap .front .cont .chook { font-style: normal; font-size: 13px; color: #f0b98a; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .ap .front img.cem { width: 22px; height: 22px; vertical-align: middle; }
+/*
+ * 첫 화면 다시 그림 (11-30 형 「저거 시작화면 ui 너무 올드하고 감각없지 않냐? 요즘 시작화면 ui 에도 힘준 게임들 얼마나 많은데」)
+ * 상자 단추 두 줄 대신 — 그림 위에 큰 로고(왼쪽 위) · 오른쪽에 글자 목록(금빛 마름모 · 가는 금줄 · 고른 줄에 빛 띠).
+ * 요즘 명작들(원신·명조·엘든 링·클레르 옵스퀴르)의 첫 화면처럼 그림이 주인공이고 차림표는 얇게.
+ */
+.ap .front.title.nx .fbtns { display: flex !important; flex-direction: column; align-items: stretch; gap: 0; width: 100%; max-width: 100%; }
+.ap .front.title.nx .fbtns > .btn { position: relative; width: 100%; justify-content: flex-start; gap: 8px; margin: 0; padding: 10px 16px 10px 34px; border: 0; border-image: none; border-radius: 0;
+  background: none; box-shadow: none; filter: none; color: #e6dcc6; font-size: 17px; font-weight: 600; letter-spacing: .16em; text-shadow: 0 2px 8px #000, 0 0 2px #000;
+  transition: color .18s ease, padding-left .18s ease, background-color .18s ease; animation: nxin .5s cubic-bezier(.2,.7,.2,1) both; }
+.ap .front.title.nx .fbtns > .btn::before { content: ''; position: absolute; left: 14px; top: 50%; width: 7px; height: 7px; margin-top: -4px; transform: rotate(45deg); border: 1px solid #c9a45aaa; background: transparent; transition: background-color .18s ease, box-shadow .18s ease; }
+.ap .front.title.nx .fbtns > .btn::after { content: ''; position: absolute; left: 10px; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, #c9a45a66, #c9a45a00 75%); pointer-events: none; }
+.ap .front.title.nx .fbtns > .btn:is(:hover, :focus-visible) { color: #fff1cf; padding-left: 40px; background-color: #c9a45a1f; outline: none; }
+.ap .front.title.nx .fbtns > .btn:is(:hover, :focus-visible)::before { background: #e8c374; box-shadow: 0 0 10px #e8c374; }
+.ap .front.title.nx .fbtns > .btn.pri { color: #ffe1a0; font-size: 19px; background: linear-gradient(90deg, #c9a45a40, #c9a45a10 60%, #c9a45a00); }
+.ap .front.title.nx .fbtns > .btn.pri::before { background: #e8c374; box-shadow: 0 0 10px #e8c374aa; }
+.ap .front.title.nx .fbtns > .btn .ldn { display: inline; margin: 0 0 0 auto; font-size: 11px; font-weight: 500; letter-spacing: .04em; color: #bfae8a; }
+.ap .front.title.nx .fbtns > .btn > .recst { position: static; margin-left: 6px; }
+.ap .front.title.nx .fbtns > .cont { position: relative; width: 100%; margin: 0 0 6px; padding: 8px 12px; border: 0; border-image: none; border-left: 2px solid #e0bd78; border-radius: 0;
+  background: linear-gradient(90deg, #0c0906e8, #0c0906b0 70%, #0c090600); box-shadow: none; animation: nxin .5s cubic-bezier(.2,.7,.2,1) both; }
+.ap .front.title.nx .fbtns > .cont:is(:hover, :focus-visible) { background: linear-gradient(90deg, #2a1f10f0, #1a130cc0 70%, #1a130c00); outline: none; }
+.ap .front.title.nx .fbtns > .cont .cface { width: 48px; height: 48px; border-width: 1px; box-shadow: 0 0 12px #c9a45a66; }
+.ap .front.title.nx .fbtns > :nth-child(2) { animation-delay: .05s; } .ap .front.title.nx .fbtns > :nth-child(3) { animation-delay: .1s; } .ap .front.title.nx .fbtns > :nth-child(4) { animation-delay: .15s; }
+.ap .front.title.nx .fbtns > :nth-child(5) { animation-delay: .2s; } .ap .front.title.nx .fbtns > :nth-child(6) { animation-delay: .25s; } .ap .front.title.nx .fbtns > :nth-child(n+7) { animation-delay: .3s; }
+@keyframes nxlogo { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes nxin { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+.ap .front.title.nx .fmore { margin: 8px 0 0; text-align: left; width: 100%; }
+.ap .front.title.nx .fmore > summary { border: 0; border-image: none; background: none; padding: 6px 16px 6px 34px; color: #a99c82; font-size: 13px; letter-spacing: .14em; text-shadow: 0 1px 4px #000; }
+.ap .front.title.nx .fmore > summary:hover { color: #e6dcc6; }
+.ap .front.title.nx .tv.tight .fbtns > .btn { padding-top: 7px; padding-bottom: 7px; font-size: 16px; }
+.ap .front.title.nx .tv.tight2 .fbtns > .btn { padding-top: 5px; padding-bottom: 5px; font-size: 15px; } .ap .front.title.nx .tv.tight2 .fbtns > .btn.pri { font-size: 16px; }
+.ap .front.title.nx .tv.tight3 .fbtns > .btn { padding-top: 3px; padding-bottom: 3px; font-size: 14px; }
+@media (orientation: landscape) {
+  /* 로고는 그림 위 왼쪽 위로 — 차림표 칸에서 빼서 그림이 크게 보이게 */
+  .ap .front.title.nx .tv { position: static; justify-content: center; width: min(40vw, 420px); }
+  .ap .front.title.nx > .nxl { position: absolute; left: max(3.5vw, env(safe-area-inset-left)); top: max(5vh, env(safe-area-inset-top)); width: min(44vw, 620px); z-index: 2; pointer-events: none; margin: 0; animation: nxlogo 1.1s ease-out both; }
+  .ap .front.title.nx > .nxl .ltitle { width: 100%; max-width: 100%; max-height: 26vh; object-fit: contain; object-position: left top; }
+  .ap .front.title.nx .kv::after { background: linear-gradient(90deg, #0b0d1066 0%, transparent 28%, transparent 48%, #0b0d10b0 70%, #0b0d10ee 100%), linear-gradient(to bottom, #0b0d1080, transparent 30%); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .ap .front.title.nx .tv .fbtns { display: flex !important; width: 100%; }
+}
+@media (orientation: portrait) {
+  .ap .front.title.nx > .nxl { position: absolute; left: 0; right: 0; top: max(4vh, env(safe-area-inset-top)); display: flex; justify-content: center; pointer-events: none; z-index: 2; }
+  .ap .front.title.nx > .nxl .ltitle { width: min(86vw, 560px); }
+  .ap .front.title.nx .fbtns { width: min(82vw, 420px); margin: 0 auto; }
+  .ap .front.title.nx .fmore { text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .ap .front.title.nx .fbtns > * { animation: none; } }
 /* 판 고르기 */
 .ap .front .bcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; padding: 10px 14px 24px; max-width: 1180px; margin: 0 auto; }
 .ap .front .bcard { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }

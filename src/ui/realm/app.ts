@@ -6951,7 +6951,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   function fitTitle(): void {
     const tv = root.querySelector<HTMLElement>('.front.title .tv')
     if (tv === null) return
-    const logo = tv.querySelector<HTMLImageElement>('img.ltitle')
+    const logo = root.querySelector<HTMLImageElement>('.front.title img.ltitle')
     if (logo !== null && !logo.complete) logo.addEventListener('load', fitTitle, { once: true }) // 로고가 다 받아진 뒤 다시 잰다
     tv.classList.remove('tight', 'tight2', 'tight3')
     const over = (): boolean => tv.scrollHeight > tv.clientHeight + 1
