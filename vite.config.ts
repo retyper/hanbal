@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs'
+import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -39,12 +40,44 @@ const buildStamp = (): Plugin => ({
 const START_ART = ['start-16x9.mp4', 'start-9x16.mp4', 'start-16x9.jpg', 'start-9x16.jpg']
   .filter((f) => existsSync(fileURLToPath(new URL(`./public/realm/title/${f}`, import.meta.url))))
 
+/**
+ * 19세 판으로 플레이하기 — 형 PC 의 개발 서버에서만 (형 11-30: 「개발도중에 플레이하는건 내가 별도로 요청하면 19세용으로도 할수있게」).
+ * `npm run dev:r19` 일 때만 켜진다: /realm/… 요청에 assets_r19/realm/… 같은 길의 파일이 있으면 그것을 대신 보낸다.
+ * apply: 'serve' 라 빌드·배포판에는 절대 들어가지 않는다 (assets_r19 는 .gitignore · docs/realm/R19.md).
+ */
+const R19_DIR = fileURLToPath(new URL('./assets_r19/', import.meta.url))
+const R19_TYPES: Readonly<Record<string, string>> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', mp4: 'video/mp4', ogg: 'audio/ogg' }
+const r19Overlay = (on: boolean): Plugin => ({
+  name: 'hanbal-r19-overlay',
+  apply: 'serve',
+  configureServer(server) {
+    if (!on) return
+    server.middlewares.use((req, res, next) => {
+      const path = decodeURIComponent((req.url ?? '').split('?')[0]!.split('#')[0]!)
+      if (!path.startsWith('/realm/') || path.includes('..')) return next()
+      const file = join(R19_DIR, path)
+      if (!existsSync(file) || !statSync(file).isFile()) return next()
+      res.setHeader('Content-Type', R19_TYPES[path.slice(path.lastIndexOf('.') + 1).toLowerCase()] ?? 'application/octet-stream')
+      res.setHeader('Cache-Control', 'no-store')
+      createReadStream(file).pipe(res)
+    })
+  },
+})
+/** 19세 판에만 있는 열전 승패 그림 이름(victory_<id> · defeat_<id>) — 개발 서버 19세 모드에서만 채운다 (src/raid/ending-video.ts) */
+const r19Stills = (): string[] => {
+  const dir = join(R19_DIR, 'realm', 'raid', 'ending')
+  return existsSync(dir) ? readdirSync(dir).filter((f) => /^(victory|defeat)_[A-Za-z0-9-]+\.jpg$/.test(f)).map((f) => f.slice(0, -4)) : []
+}
+
 // base는 GitHub Pages 서브경로 배포를 위해 빌드 시 주입한다.
 // 로컬 dev/preview는 '/' 로 동작.
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, mode }) => ({
   base: process.env.PUBLIC_BASE ?? '/',
-  plugins: [stripTuneLabels(), buildStamp()],
-  define: { __BUILD_ID__: JSON.stringify(command === 'build' ? BUILD_ID : 'dev'), __START_ART__: JSON.stringify(START_ART) },
+  plugins: [stripTuneLabels(), buildStamp(), r19Overlay(command === 'serve' && mode === 'r19')],
+  define: {
+    __BUILD_ID__: JSON.stringify(command === 'build' ? BUILD_ID : 'dev'), __START_ART__: JSON.stringify(START_ART),
+    __R19_STILLS__: JSON.stringify(command === 'serve' && mode === 'r19' ? r19Stills() : []),
+  },
   build: {
     target: 'es2022',
     // 칠십팔국 시험판(realm.html)은 활터와 번들을 나눈다 — 시험판이 활터의 첫 화면을 건드리지 않게

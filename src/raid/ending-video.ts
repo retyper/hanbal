@@ -67,7 +67,9 @@ export function createEndingVideo(base:string,makeVideo=(host:HTMLElement)=>host
   const result=kind==='victory'||kind==='defeat'?kind:null
   // 승패 전용 그림이 먼저다 (형 11-29: 「승리 패배는 영상 쓰지 말고 지금처럼 만든 이미지로 가자」).
   // 영상은 아직 그림이 없는 장수에게만 남는다(그림이 오면 stills 에 올리고 영상은 걷는다). 둘 다 없으면 초상 — 얼굴이 비는 장수가 없게.
-  const still=result&&stills[portraitKey]?.includes(result)?result+'_'+portraitKey:undefined
+  // 19세 개발 서버(npm run dev:r19)에서는 19세 판에만 있는 그림도 쓴다 — 빌드에서는 늘 빈 목록 (vite.config.ts)
+  const r19=typeof __R19_STILLS__!=='undefined'?__R19_STILLS__:[]
+  const still=result&&(stills[portraitKey]?.includes(result)||r19.includes(result+'_'+portraitKey))?result+'_'+portraitKey:undefined
   const clip=result&&!still?clips[portraitKey]?.[result]:undefined
   const portrait=!!result&&!clip&&!still&&safeKey(portraitKey)
   if(!run||!result||!(clip||still||portrait)){clear();return}
