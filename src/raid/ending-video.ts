@@ -31,8 +31,8 @@ const BOTH=['victory','defeat'] as const
 const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  // 11-29 Codex ES 묶음 · 체험판 남장수 여섯 (패배는 사람마다 다른 자세 · 옷이 뜯겨 웃통이 드러남)
  'g-13-baekje-general':BOTH,'g-89-baekje-maryeo':BOTH,'g-28-goguryeo-damul':BOTH,'g-86-mokji-geumbawi':BOTH,'g-73-baekje-eureum':BOTH,'g-83-mokji-keundol':BOTH,
- // 해비: 승리만 (v2 본보기) · 패배는 형 판정 뒤 — 그때까지 패배는 초상으로 물러난다
- 'w-95-michuhol-haebi':['victory'],
+ // 해비: 승리 v2 · 패배 v9 (형 11-29 「해비나 소서노 정도는 합격」)
+ 'w-95-michuhol-haebi':BOTH,
 }
 /** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
 const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)
