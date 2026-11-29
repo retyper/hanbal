@@ -1,7 +1,7 @@
 export interface EndingVideoInput {
  host:HTMLElement;run:object|null;portraitKey:string;kind:'victory'|'defeat'|'retreat'|null;visible:boolean;lowGraphics?:boolean
 }
-type Entry={host:HTMLElement;run:object;kind:string;low:boolean;visible:boolean;poster:HTMLImageElement|null;video:HTMLVideoElement|null;posterReady:boolean;posterFailed:boolean;frame:boolean;played:boolean;held:boolean;pending:boolean;attempt:number;off:(()=>void)[]}
+type Entry={host:HTMLElement;run:object;kind:string;low:boolean;visible:boolean;marks:string[];poster:HTMLImageElement|null;video:HTMLVideoElement|null;posterReady:boolean;posterFailed:boolean;frame:boolean;played:boolean;held:boolean;pending:boolean;attempt:number;off:(()=>void)[]}
 /** Only approved clips. Identity is the actual portrait key, not the campaign ID. */
 const clips:Record<string,Partial<Record<'victory'|'defeat',string>>>={
  'w-102-garak-dana':{victory:'victory_w-102-garak-dana',defeat:'defeat_w-102-garak-dana'},
@@ -23,6 +23,13 @@ const clips:Record<string,Partial<Record<'victory'|'defeat',string>>>={
 'g-82-saro-hojin':{victory:'victory_g-82-saro-hojin',defeat:'defeat_g-82-saro-hojin'},
 'g-75-saro-hogong':{victory:'victory_g-75-saro-hogong',defeat:'defeat_g-75-saro-hogong'},
 }
+/**
+ * 승패 전용 그림만 있는 장수 (영상 없음 · realm/raid/ending/<victory|defeat>_<그림 id>.jpg).
+ * 11-29 형: 「승패는 영상 대신 전용 그림 — 승리는 성격대로 정말 이긴 모습 · 패배는 옷이 찢기고 정말 진 모습」. 그림이 오면 여기에 그림 id 를 더한다.
+ */
+const stills:ReadonlySet<string>=new Set<string>([])
+/** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
+const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)
 export function createEndingVideo(base:string,makeVideo=(host:HTMLElement)=>host.ownerDocument.createElement('video'),makeImage=(host:HTMLElement)=>host.ownerDocument.createElement('img')){
  let current:Entry|null=null
  const alive=(e:Entry)=>current===e
@@ -31,7 +38,7 @@ export function createEndingVideo(base:string,makeVideo=(host:HTMLElement)=>host
   e.host.classList.toggle('ending-video-ready',e.visible&&e.frame&&e.played)
  }
  const removeVideo=(e:Entry)=>{e.attempt++;e.pending=false;const v=e.video;e.video=null;if(v){v.pause();v.removeAttribute('src');v.load();v.remove()}e.frame=e.played=false;present(e)}
- const detach=(e:Entry)=>{e.off.forEach(off=>off());e.off=[];removeVideo(e);e.poster?.removeAttribute('src');e.poster?.remove();e.poster=null;e.host.classList.remove('ending-video-host','ending-media-ready','ending-video-ready')}
+ const detach=(e:Entry)=>{e.off.forEach(off=>off());e.off=[];removeVideo(e);e.poster?.removeAttribute('src');e.poster?.remove();e.poster=null;e.host.classList.remove('ending-video-host','ending-media-ready','ending-video-ready',...e.marks)}
  const clear=()=>{const old=current;current=null;if(old)detach(old)}
  const play=(e:Entry)=>{
   const v=e.video;if(!alive(e)||!v||!e.visible||e.held||e.pending||e.played&&!v.paused)return
@@ -40,19 +47,26 @@ export function createEndingVideo(base:string,makeVideo=(host:HTMLElement)=>host
  }
  const sync=(input:EndingVideoInput)=>{
   const{host,run,portraitKey,kind,visible}=input,low=!!input.lowGraphics
-  const clip=kind==='victory'||kind==='defeat'?clips[portraitKey]?.[kind]:undefined
-  if(!run||!clip||!kind){clear();return}
-  if(current&&(current.run!==run||current.kind!==kind||current.low!==low))clear()
+  const result=kind==='victory'||kind==='defeat'?kind:null
+  const clip=result?clips[portraitKey]?.[result]:undefined
+  // 영상이 없는 장수: 승패 전용 그림이 있으면 그것, 없으면 초상 — 결과 화면에 얼굴이 비는 장수가 없게 (11-29)
+  const still=result&&!clip&&stills.has(portraitKey)?result+'_'+portraitKey:undefined
+  const portrait=!!result&&!clip&&!still&&safeKey(portraitKey)
+  if(!run||!result||!(clip||still||portrait)){clear();return}
+  if(current&&(current.run!==run||current.kind!==result||current.low!==low))clear()
   if(!current){
    if(!visible)return
-   const poster=makeImage(host),video=low?null:makeVideo(host)
-   const e:Entry={host,run,kind,low,visible,poster,video,posterReady:false,posterFailed:false,frame:false,played:false,held:false,pending:false,attempt:0,off:[]};current=e;host.classList.add('ending-video-host')
+   const poster=makeImage(host),video=low||!clip?null:makeVideo(host)
+   const marks=['ending-'+result,...(portrait?['ending-portrait']:still?['ending-still']:[])]
+   const e:Entry={host,run,kind:result,low,visible,marks,poster,video,posterReady:false,posterFailed:false,frame:false,played:false,held:false,pending:false,attempt:0,off:[]};current=e;host.classList.add('ending-video-host',...marks)
    const listen=(target:EventTarget,type:string,fn:()=>void)=>{target.addEventListener(type,fn);e.off.push(()=>target.removeEventListener(type,fn))}
    poster.className='ending-poster';poster.alt='';poster.setAttribute('aria-hidden','true')
    listen(poster,'load',()=>{if(alive(e)&&poster.naturalWidth>0){e.posterReady=true;present(e)}})
-   listen(poster,'error',()=>{if(alive(e)){e.posterFailed=true;e.posterReady=false;poster.remove();present(e)}})
-   const root=(base.endsWith('/')?base:base+'/')+'realm/raid/ending/'
-   poster.src=root+clip+'.jpg';host.appendChild(poster)
+   const home=base.endsWith('/')?base:base+'/',root=home+'realm/raid/ending/'
+   // 초상은 큰 그림(bust-hd)이 없는 장수가 있다 → 한 번만 작은 그림(bust)으로 물러난다
+   let small=!portrait
+   listen(poster,'error',()=>{if(!alive(e))return;if(!small){small=true;poster.src=home+'realm/bust/'+portraitKey+'.jpg';return}e.posterFailed=true;e.posterReady=false;poster.remove();present(e)})
+   poster.src=portrait?home+'realm/bust-hd/'+portraitKey+'.jpg':root+(clip??still)+'.jpg';host.appendChild(poster)
    if(video){
     const frame=()=>{if(alive(e)&&e.video===video&&video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0){e.frame=true;present(e)}}
     listen(video,'loadeddata',frame);listen(video,'error',()=>{if(alive(e)&&e.video===video)removeVideo(e)})
@@ -65,7 +79,7 @@ export function createEndingVideo(base:string,makeVideo=(host:HTMLElement)=>host
    return
   }
   const e=current
-  if(e.host!==host){e.host.classList.remove('ending-video-host','ending-media-ready','ending-video-ready');e.host=host;host.classList.add('ending-video-host');if(e.poster)host.appendChild(e.poster);if(e.video)host.appendChild(e.video)}
+  if(e.host!==host){e.host.classList.remove('ending-video-host','ending-media-ready','ending-video-ready',...e.marks);e.host=host;host.classList.add('ending-video-host',...e.marks);if(e.poster)host.appendChild(e.poster);if(e.video)host.appendChild(e.video)}
   if(e.visible&&!visible){e.attempt++;e.pending=false;e.video?.pause()}
   e.visible=visible;present(e);play(e)
  }
