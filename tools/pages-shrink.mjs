@@ -10,6 +10,7 @@
  *    - 진각성(2차 각성) 묶음: src/realm/dlc.ts 의 DLC.trueWake 가 꺼진 빌드에서만 (켜면 다음 배포부터 다시 올라간다)
  * 2) 같은 형식 안에서 다시 굽기 (KINDS)
  *    - video: 각성 숨 영상·열전 승패 영상 · 세로 960 이하 · H.264 crf 30 · 소리 aac 64k (11-17 부터 각성 영상에 쓰던 값)
+ *    - title: 본편 타이틀 영상 둘 · 세로 900 이하 · H.264 crf 26 · 소리 없음 (11-29)
  *    - png: 256색 팔레트 + 오차 확산 (libimagequant 품질 100) · 원본과 견주어 문턱을 못 넘으면 원본 그대로
  *    - jpg: 원본과 같은 표준 양자화 표로 품질만 2 낮춰 다시 (트렐리스 · 프로그레시브) · 문턱을 못 넘으면 원본 그대로 · 비기 전신은 그대로
  *    - webp: 맞은 초상(hit)·비기 컷인 띠(cut) · 잠깐 번쩍 뜨는 그림만 품질 70
@@ -49,6 +50,13 @@ const KINDS = {
   video: {
     test: (r) => /^realm\/(awaken-loop|awaken2-loop|raid\/ending)\/[^/]+\.mp4$/.test(r),
     set: ['-vf', "scale=-2:'min(960,ih)'", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '64k'],
+    guard: { ratio: 1 },
+  },
+  // 본편 타이틀 영상(11-29): 가로 1600×900 은 크기 그대로 crf 26, 세로 1080×1920 은 세로 900 으로 (게임이 가로 고정이라 세로 판은 거의 안 뜬다).
+  // 둘이 14.5MB → 4.7MB · 이것 없이는 판이 958MB 로 한도 950MB 를 넘어 배포가 멈췄다. 가벼운 판(-lite)은 그대로.
+  title: {
+    test: (r) => /^realm\/title\/start-(16x9|9x16)\.mp4$/.test(r),
+    set: ['-vf', "scale=-2:'min(900,ih)'", '-c:v', 'libx264', '-preset', 'medium', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an'],
     guard: { ratio: 1 },
   },
   png: {
@@ -200,6 +208,7 @@ const ffOut = async (path, tmp, args) => { await run(FFMPEG, ['-hide_banner', '-
 /** 갈래마다 굽기 · 후보(out)와 잰 값(m)을 돌려준다 (굽지 않을 것이면 null) */
 const BAKE = {
   async video(path, src, tmp) { return ffOut(path, tmp, KINDS.video.set) },
+  async title(path, src, tmp) { return ffOut(path, tmp, KINDS.title.set) },
   async png(path, src) {
     const c = pngChunks(src)
     if (c.has('acTL') || c.has('iCCP') || c.has('gAMA') || c.has('cHRM')) return null
