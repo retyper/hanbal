@@ -630,7 +630,9 @@ export function endingHtml(k: FrontKit, r: Realm, history: History, keep = '', f
     ? (all ? HEAD_ALL[region] : (path !== undefined ? PATH_WIN[path] : undefined) ?? HEAD[region])
     : (path !== undefined ? PATH_LOSE[path] : undefined) ?? t('end.fall')
   // 마지막 장 그림 — 이긴 길마다 한 장 (맹주·쇠의 바다·큰 제사·통일) · 지면 무너진 목책 (realm/end · 10-24 제미나이 Argon — 아래 30% 는 제목 자리로 어둡게)
-  const lastArt = win ? `end-${path === 'suzerain' || path === 'ironsea' || path === 'rite' ? path : 'unify'}` : 'end-lose'
+  // 배우는 판·1장은 그 판의 끝 그림 (11-29 · 미추홀을 얻다 · 마한을 아우르다)
+  const regionEnd = region === 'tutorial' || region === 'mahan' ? region : 'unify'
+  const lastArt = win ? `end-${path === 'suzerain' || path === 'ironsea' || path === 'rite' ? path : regionEnd}` : 'end-lose'
   let h = `<div class="mcard end front-end" data-act="rep-fast"><div class="clg film${win ? '' : ' lose'}" style="--n:${shots.length + 1}">`
   shots.forEach((e, i) => {
     // 홀수 장은 반대로 천천히 민다 (켄 번스)

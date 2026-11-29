@@ -231,7 +231,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
   // ── 장마다 사서의 한 장면 (위원회 11-04 역사 ③ · events.chapterCard 가 정해진 계절에 · 자유 판에는 안 온다)
   // 1장 마한 — 『삼국사기』 백제본기 온조왕 24년 「王慙 遂壞其柵」
   mhscold: {
-    name: '마한왕의 꾸짖음', kind: 'outside', bad: false, icon: 'mood-angry', art: 'event-outside-envoy',
+    name: '마한왕의 꾸짖음', kind: 'outside', bad: false, icon: 'mood-angry', art: 'event-mahan-scold',
     line: '마한왕이 사신을 보내 꾸짖는다.',
     beats: ['마한왕이 사신을 보내 꾸짖는다.', '「땅을 내주었더니 목책을 세워 우리를 막는가.」'],
     ask: '어찌 답할까?',
@@ -242,7 +242,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
   },
   // 1장 마한 — 온조왕 26년 「陽言田獵 潛襲馬韓」
   mhhunt: {
-    name: '사냥을 나간다', kind: 'people', bad: false, icon: 'unit-scouts', art: 'event-goguryeo-hunt',
+    name: '사냥을 나간다', kind: 'people', bad: false, icon: 'unit-scouts', art: 'event-mahan-hunt',
     line: '가을 사냥 철이 되었다.',
     beats: ['가을 사냥 철이 되었다.', '장수들이 군사를 모아 들로 나갈 채비를 한다.'],
     ask: '사냥을 어찌할까?',

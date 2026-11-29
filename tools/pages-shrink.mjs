@@ -118,6 +118,13 @@ const drop = (p, why) => { dropped.push([rel(p), statSync(p).size, why]); rmSync
     const dir = join(DIST, 'realm', d)
     if (existsSync(dir)) for (const p of walk(dir)) if (p.endsWith('.mp4') && !keep.has(rel(p))) drop(p, '등록 안 된 각성 영상')
   }
+  // 세로 타이틀(start-9x16.*): 11-28 게임이 가로 고정이 된 뒤 startgate.ts 는 pickStartArt(HAVE, false, …) 로만 부른다 → 세로 꼴은 고를 수 없다.
+  // 누가 세로 인수를 다시 넘기면(그 줄에 false 가 아니면) 빼지 않는다.
+  {
+    const calls = readFileSync(join(ROOT, 'src/ui/realm/startgate.ts'), 'utf8').match(/pickStartArt\(HAVE,[^,]*,/g) ?? []
+    if (calls.length === 0 || calls.some((c) => !/^pickStartArt\(HAVE,\s*false,$/.test(c))) say('세로 타이틀을 고르는 코드가 있어 start-9x16 을 그대로 둔다')
+    else for (const n of ['start-9x16.mp4', 'start-9x16.jpg']) { const p = join(DIST, 'realm', 'title', n); if (existsSync(p)) drop(p, '가로 고정 뒤 고를 수 없는 세로 타이틀') }
+  }
   // 진각성 비기 전신 jpg: aw2SkillBody 를 부르는 곳이 없어 번들에 `skill-body/aw2/…jpg` 틀이 없다 (컷인 띠는 skill-body/aw2/cut/*.webp 만 쓴다).
   // 누가 그 함수를 쓰기 시작하면 번들에 cut/ 아닌 skill-body/aw2/ 가 생긴다 → 그때는 빼지 않는다.
   const aw2 = join(DIST, 'realm', 'skill-body', 'aw2')
