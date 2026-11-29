@@ -56,8 +56,8 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  'w-67-buyeo-haedal':BOTH,'w-69-jeoga-eomni':BOTH,'w-70-bukokjeo-mulbeom':BOTH,'w-73-samul-sagong':BOTH,'w-66-saro-noeul':BOTH,'w-68-maek-beombal':BOTH,'w-71-yeonna-neoul':BOTH,'w-72-eumjeup-beol':BOTH,
  // 아홉째 줄 (11-30) — 궁수·해녀·털옷 공주·독무덤 승리는 다시(뒤에 지도 탁자·투구가 끼었다) · 잔치 첩자 패배 거절
  'w-25-bihwa-priestess':BOTH,'w-63-us-haesol':BOTH,'w-75-daegaya-soemoe':BOTH,'w-03-goguryeo-archer':BOTH,'w-17-mahan-pearl-diver':BOTH,'w-19-buyeo-fur-princess':BOTH,'w-74-balla-dokmudeom':BOTH,
- // 열째 줄 (11-30) — 잔물·시내 패배는 19세급이라 assets_r19 에만(15세 덮기 편집 중) · 무늬·물가 패배 거절 · 무등·물가·시내·첩자 승리 다시
- 'w-26-iseo-tomboy-general':BOTH,'w-39-gosaburi-galmae':BOTH,'w-52-biryuna-songbi':BOTH,'w-29-golpo-janmul':['victory'],'w-40-mujin-munui':['victory'],'w-48-mujin-mudeung':['defeat'],'w-14-feast-spy':['defeat'],'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,'w-10-pirate-captain':['victory'],
+ // 열째 줄 (11-30) — 잔물·시내 패배는 19세 원본을 assets_r19 에 · 게임은 덮기 편집 15세 판
+ 'w-26-iseo-tomboy-general':BOTH,'w-39-gosaburi-galmae':BOTH,'w-52-biryuna-songbi':BOTH,'w-29-golpo-janmul':BOTH,'w-40-mujin-munui':BOTH,'w-48-mujin-mudeung':BOTH,'w-14-feast-spy':BOTH,'w-50-siljik-mulga':BOTH,'w-61-iseo-sinae':BOTH,'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,'w-10-pirate-captain':['victory'],
 }
 /** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
 const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)
