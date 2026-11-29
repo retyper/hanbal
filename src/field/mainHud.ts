@@ -136,6 +136,12 @@ const CSS = `
 .fd-fly.b{color:color-mix(in srgb,var(--fd-side-1) 60%,white)}
 #fd-end{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none}
 #fd-end[hidden]{display:none}
+body.fd-campend :is(#fd-edge,#fd-hud,#fd-mini,#fd-strip,#fd-orders,#fd-selname,#fd-objective,#fd-say,#fd-tip,#fd-big,#fd-hint,#fd-lines,#fd-foeline,#fd-stick,#fd-goal,#fd-step){display:none!important}
+body.fd-campend::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 45%,#0006,#000c);z-index:4;pointer-events:none;animation:fdveil .6s ease-out both}
+@keyframes fdveil{from{opacity:0}to{opacity:1}}
+body.fd-campend #fd-end>div{background:none;border:0;padding:0}
+body.fd-campend #fd-end :is(#fd-endtext,.l1,.l2,.st,.cz){display:none}
+body.fd-campend #fd-end button{font-size:18px;padding:12px 40px;background:#e8c374;color:#2a1a08;border-color:#ffe2a0;font-weight:800}
 #fd-end>div{background:#000d;border:1px solid #fff3;border-radius:10px;padding:10px 22px;text-align:center;pointer-events:auto;max-width:calc(100vw - 24px);box-sizing:border-box}
 #fd-end h2{margin:0 0 4px;font-size:24px}
 #fd-end .l1{margin:0 0 2px;font-size:16px;font-weight:700;color:#fff}
@@ -373,6 +379,13 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
         + ((stats.grit ?? 0) > 0 ? sp('field.res.grit', stats.grit ?? 0) : '') + ((stats.bash ?? 0) > 0 ? sp('field.res.bash', stats.bash ?? 0) : '')
       const top = why === undefined ? null : topCause(why.by)
       endWhy.textContent = line !== undefined ? line : top === null || why === undefined ? '' : t(`field.cause.${why.won ? 'win' : 'lose'}.${top}` as Key)
+      // 본편(전역)에서 연 전장 — 끝나면 옛 전투처럼 큰 「승리·패배」 한 방 + 복귀 단추만. 사기·막대·쓰러뜨린 수 같은 시험장 정보와
+      // 위 막대·미니맵·깃발 줄은 걷는다 (형 11-30: "ui 여전히 꼬이면서 불필요한 게임 종료정보들있음. 이거 기존전투에서 어떻게 잘 해결했던거같은데")
+      if (campaign) {
+        endText.textContent = ''; endL1.textContent = ''; endL2.textContent = ''; endStats.innerHTML = ''; endWhy.textContent = ''
+        nx.hidden = true
+        document.body.classList.add('fd-campend')
+      }
     },
     frame(nowMs) {
       const now = performance.now()

@@ -3857,8 +3857,8 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
   }
 
   /** 싸움이 열린다 — 이름 띠 · 북 두 번 · 종 (계절 띠와 같은 길: 애니메이션이 끝나면 지운다) */
-  const band = (l: BattleLine): void => {
-    if (named === l.key) return
+  const band = (l: BattleLine, after?: () => void): void => {
+    if (named === l.key) { after?.(); return }
     named = l.key
     host.music?.('war')
     // 여는 화면엔 장수 대답(「네」)을 내지 않는다 — 부른 적 없는데 대답하는 꼴 (형 10-27: "전투 개시할 때 시작 화면에서 「네」 소리 — 필요 없지 않나") · 기술 외침은 그대로
@@ -3893,7 +3893,8 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
     const vis = (): void => { if (document.visibilityState === 'visible') run(); else stop() }
     document.addEventListener('visibilitychange', vis)
     run()
-    const gone = (): void => { stop(); document.removeEventListener('visibilitychange', vis); el.remove() }
+    let left = after
+    const gone = (): void => { stop(); document.removeEventListener('visibilitychange', vis); el.remove(); const f = left; left = undefined; f?.() }
     el.addEventListener('animationend', (e) => { if (e.target === el) gone() })
     el.addEventListener('click', (e) => { e.stopPropagation(); gone() })
     root.appendChild(el)
@@ -4017,7 +4018,10 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
   const draw = (anim: boolean, endNow = false): void => {
     const l = t.line!
     if (l.fieldMission && !host.px) {
-      commandField(l)
+      // 실시간 전장도 먼저 VS 들머리(10 9 8 … · 장수·병력·땅) — 다 세거나 누르면 전장이 열린다
+      // (형 11-30: "전투시작할때 vs 뜨면서 10초동안 준비되는거랑 그런게 없어졌네" — 실시간 전장을 붙이며 들머리를 건너뛰었다)
+      if (!anim && !endNow) band(l, () => commandField(l))
+      else commandField(l)
       return
     }
     const shown = upto ?? (l.pending !== undefined ? l.pending.round : (l.rounds ?? []).length)
