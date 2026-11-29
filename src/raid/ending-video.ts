@@ -33,6 +33,8 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  'g-13-baekje-general':BOTH,'g-89-baekje-maryeo':BOTH,'g-28-goguryeo-damul':BOTH,'g-86-mokji-geumbawi':BOTH,'g-73-baekje-eureum':BOTH,'g-83-mokji-keundol':BOTH,
  // 해비: 승리 v2 · 패배 v9 (형 11-29 「해비나 소서노 정도는 합격」)
  'w-95-michuhol-haebi':BOTH,
+ // 달래: 승리 v4 · 패배 v5 (배꼽 하나 확인) · 말갈기: 승리만 — 패배는 노출이 모자라 다시 그리는 중(형 11-29)
+ 'w-94-mokji-dallae':BOTH,'w-77-sabeol-malgalgi':['victory'],
 }
 /** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
 const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)
