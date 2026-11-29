@@ -41,9 +41,9 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  'l-L2-soseono':BOTH,'g-71-baekje-onjo':BOTH,'w-27-mokji-jinha':BOTH,
  // 11-30 둘째·셋째 줄 (Claude 가 원본 확대표로 손·배꼽·이어짐을 보고 넣음) — 남장수 열: 승패 · 협보: 승리만
  'g-01-master-smith':BOTH,'g-03-sea-trader':BOTH,'g-05-mahan-chieftain':BOTH,'g-07-drunk-warrior':BOTH,'g-15-shaman-man':BOTH,
- 'g-64-jumong':BOTH,'g-94-golpo-maenun':BOTH,'g-11-gaya-iron-general':BOTH,'g-82-saro-hojin':BOTH,'g-75-saro-hogong':BOTH,'g-06-strategist':['victory'],
+ 'g-64-jumong':BOTH,'g-94-golpo-maenun':BOTH,'g-11-gaya-iron-general':BOTH,'g-82-saro-hojin':BOTH,'g-75-saro-hogong':BOTH,'g-06-strategist':BOTH,
  // 여장수 승리 일곱 (패배는 문안을 써서 받는 중 · 그때까지 패배는 영상이 있으면 영상, 없으면 초상)
- 'w-01-silla-princess':['victory'],'w-08-mahan-warrior':['victory'],'w-12-court-dancer':['victory'],'w-18-jinhan-salt-widow':['victory'],'w-20-gaya-smith-daughter':['victory'],'w-102-garak-dana':['victory'],'w-30-guya-soebi':['victory'],
+ 'w-01-silla-princess':['victory'],'w-08-mahan-warrior':['victory'],'w-12-court-dancer':['victory'],'w-18-jinhan-salt-widow':BOTH,'w-20-gaya-smith-daughter':['victory'],'w-102-garak-dana':['victory'],'w-30-guya-soebi':['victory'],'w-05-baekje-queen':['victory'],'w-10-pirate-captain':['victory'],
 }
 /** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
 const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)
