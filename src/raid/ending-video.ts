@@ -43,7 +43,10 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  'g-01-master-smith':BOTH,'g-03-sea-trader':BOTH,'g-05-mahan-chieftain':BOTH,'g-07-drunk-warrior':BOTH,'g-15-shaman-man':BOTH,
  'g-64-jumong':BOTH,'g-94-golpo-maenun':BOTH,'g-11-gaya-iron-general':BOTH,'g-82-saro-hojin':BOTH,'g-75-saro-hogong':BOTH,'g-06-strategist':BOTH,
  // 여장수 승리 일곱 (패배는 문안을 써서 받는 중 · 그때까지 패배는 영상이 있으면 영상, 없으면 초상)
- 'w-01-silla-princess':BOTH,'w-08-mahan-warrior':BOTH,'w-12-court-dancer':BOTH,'w-18-jinhan-salt-widow':BOTH,'w-20-gaya-smith-daughter':BOTH,'w-04-gaya-swordswoman':BOTH,'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,'w-10-pirate-captain':['victory'],
+ 'w-01-silla-princess':BOTH,'w-08-mahan-warrior':BOTH,'w-12-court-dancer':BOTH,'w-18-jinhan-salt-widow':BOTH,'w-20-gaya-smith-daughter':BOTH,'w-04-gaya-swordswoman':BOTH,
+ // 넷째 줄 (11-30 · 형 통과) — 압독 여왕 · 감실 · 마루는 패배가 생성 도구에서 거절돼 승리만
+ 'w-09-byeonhan-smith':BOTH,'w-22-dongye-tiger-huntress':BOTH,'w-23-usisan-whale-queen':BOTH,'w-28-michuhol-bira':BOTH,'w-38-sangdang-bulmae':BOTH,
+ 'w-24-apdok-queen':['victory'],'w-33-gammun-gamsil':['victory'],'w-46-geonma-maru':['victory'],'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,'w-10-pirate-captain':['victory'],
 }
 /** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
 const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)
