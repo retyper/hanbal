@@ -1,3 +1,10 @@
+## 2026-11-29 오후 Claude · Codex 납품 검수 · 그림 넷 넣음 · 영상 여섯 편 직접 만듦
+- **★ 배포는 푸시하면 GitHub Actions 가 한다.** `gh api repos/…/pages` 의 build_type 이 workflow 다 — gh-pages 가지로 올리는 tools/deploy-local.sh 는 지금 사이트에 닿지 않는다(오늘 내가 세 번 돌린 로컬 배포는 헛일이었고 배포본은 Actions 가 올렸다). 푸시마다 15분쯤 · 실패하면 `gh run list` 에 빨간불. 판 크기 한도 950MB 는 Actions 에서도 같다 — 지금 947MB, 영상 셋을 더하면 여유 0.9MB.
+- Codex 11-29 납품(D:/에셋창고/codex1129/) 검수: 소품 열둘 합격(넣지 않음) · 창병 장수 결 한 벌은 그림체 합격·동작 불합격(Codex 판정과 같음: 걷기·달리기 발 교대 · 쓰러짐 3→4 머리 방향 · 일어남 빈칸) · 해비 승패 둘은 사람이 작아 넣지 않음 · 전장 점검표는 대부분 코드 일(미니맵 · 피해 숫자 겹침 · 소품 배치).
+- Q29 답에서 Claude·Codex 의견이 같았던 것만 진행: 1장 사건 둘(event-mahan-scold · event-mahan-hunt) · 끝 그림 둘(end-tutorial · end-mahan)을 넣음(67bbfac30). 생포 다섯은 지금 연출(옥 액자 초상)과 사람이 겹쳐 연출을 새로 짜야 해서 미룸 · 성 바탕 셋은 육상 싸움이 실시간 전장으로 가서 뜨는 일이 드물어 미룸.
+- 영상(형 「너가 jay 계정이나 flow 로 만들어야 하는거아님?」): Flow 로 남자 각성 고리 다섯 · 타이틀 가로 후보 하나. 등록 셋(호공 · 서늘 · 대무신) · 미등록 둘(송양 · 솔개) · 타이틀은 지금 편집본 유지. 자세한 것과 올리는 길은 docs/realm/production/ART-VIDEO-STATUS.md 맨 위.
+- 고쳐 둘 것(내 앞 보고의 틀린 점): 「미니맵이 개전 전에 적을 덮는다」는 PC 에서 폰 크기로 본 것이라 그랬다 — 실제 폰(터치)은 준비 화면에서 미니맵이 이미 숨는다(field-main.ts:1192). 개전 직후에 덮는 것은 Codex 점검표에 있다.
+
 ## 2026-11-29 Claude 이어받음 · 푸시 · 배포 · 가로 폰 띠 고침
 - Codex 본편 커밋 6514c141b · 5436a377a 를 origin/master 로 올리고 tools/deploy-local.sh 로 배포했다. 배포본 d6f493c7f4 (https://retyper.github.io/hanbal/realm.html · 배포본에서 가로 폰 띠 고침 확인). Codex 전체 테스트 로그는 2538개 중 2536 통과 · 0 실패 · 건너뜀 2 (full-tests.log 끝).
 - 첫 배포는 실패했다: 새 그림·영상 24MB 로 Pages 판이 958MB 가 되어 한도 950MB 를 넘음. tools/pages-shrink.mjs 에 타이틀 영상 둘을 다시 굽는 갈래(title)를 더해 948MB. **여유가 2MB 뿐이라 다음에 그림·영상을 게임에 넣으면 또 넘는다** — 넣기 전에 줄일 곳을 먼저 정할 것(후보: realm/sfx/cand 61MB · 세로 타이틀 영상은 가로 고정 뒤 거의 안 뜸).

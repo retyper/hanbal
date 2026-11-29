@@ -268,6 +268,9 @@ export const AWAKEN_LOOP: ReadonlySet<string> = new Set([
   'g-78-saro-alpyeong', // 11-24 저녁 두 판 모두
   'g-68-mujin-bitgoeul', // 11-24 저녁 Claude Flow u/4 hepastosian (다시 만들기 1회) · 남자 · 칼 하나 끝까지 손에 · 얼굴 그대로·입 다묾 · .2 = 제미나이 판(2.9초 뒤 멈춤 · 판 수에 안 넣음)
   'g-73-baekje-eureum', // 11-24 밤 Claude 제미나이 Jay Neon · crop916 입력 · 얼굴 그대로·두루마리 끝까지 왼손·손짓·독수리 흐름
+  'g-75-saro-hogong', // 11-29 Claude Flow u/0 (Omni 1.1 · 10초) · crop916 입력 · 남자 · 얼굴 그대로·패 하나 끝까지 오른손·호리병 그대로 · 움직임 좋음
+  'g-84-wander-seoneul', // 11-29 Claude Flow u/0 · crop916 입력 · 남자 · 얼굴 그대로·칼 하나 끝까지 오른손 · 움직임 좋음
+  'g-95-goguryeo-daemusin', // 11-29 Claude Flow u/1 retyper92 · crop916 입력 · 남자 · 얼굴 그대로·두루마리 하나 끝까지 오른손 · 처음 자세로 돌아옴 (송양·솔개는 카메라가 물러나 미등록)
   'g-65-goguryeo-damul', // 11-23 Claude 제미나이 Jay(Neon) · 남자 · 얼굴·칼·깃털 관 그대로 · 움직임 좋음
   'g-101-garak-adogan', // 11-22 Claude 제미나이 Jay(Neon) · 남자 · 얼굴·지팡이 그대로 · 움직임 좋음
   'g-102-garak-yeodogan', // 11-22 Claude Flow u/0 (Omni 1.1 · 10초) · 남자 · 얼굴·볏단 그대로 · 움직임 좋음
