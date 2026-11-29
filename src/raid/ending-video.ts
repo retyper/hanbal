@@ -46,7 +46,9 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  'w-01-silla-princess':BOTH,'w-08-mahan-warrior':BOTH,'w-12-court-dancer':BOTH,'w-18-jinhan-salt-widow':BOTH,'w-20-gaya-smith-daughter':BOTH,'w-04-gaya-swordswoman':BOTH,
  // 넷째 줄 (11-30 · 형 통과) — 압독 여왕 · 감실 · 마루는 패배가 생성 도구에서 거절돼 승리만
  'w-09-byeonhan-smith':BOTH,'w-22-dongye-tiger-huntress':BOTH,'w-23-usisan-whale-queen':BOTH,'w-28-michuhol-bira':BOTH,'w-38-sangdang-bulmae':BOTH,
- 'w-24-apdok-queen':['victory'],'w-33-gammun-gamsil':['victory'],'w-46-geonma-maru':['victory'],'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,'w-10-pirate-captain':['victory'],
+ 'w-24-apdok-queen':BOTH,'w-33-gammun-gamsil':['victory'],'w-46-geonma-maru':BOTH,
+ // 다섯째 줄 (11-30 · 형 통과) — 오디는 패배가 거절돼 승리만 · 달빛은 다시 그리는 중
+ 'w-32-golbeol-budeul':BOTH,'w-34-chopal-deulme':BOTH,'w-36-baekje-maena':BOTH,'w-37-michuhol-gaennae':BOTH,'w-41-hwanna-beodeul':BOTH,'w-42-gwanna-soenun':BOTH,'w-35-jomun-odi':['victory'],'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,'w-10-pirate-captain':['victory'],
 }
 /** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
 const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)
