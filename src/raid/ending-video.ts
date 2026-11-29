@@ -51,9 +51,11 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  'w-32-golbeol-budeul':BOTH,'w-34-chopal-deulme':BOTH,'w-36-baekje-maena':BOTH,'w-37-michuhol-gaennae':BOTH,'w-41-hwanna-beodeul':BOTH,'w-42-gwanna-soenun':BOTH,'w-35-jomun-odi':['victory'],
  // 여섯째·일곱째 줄 (11-30) — 소금(다리 셋)·활미(활이 홀로 섬) 패배는 다시 그리는 중 · 박달 승리 거절
  'w-31-dabeol-dalbit':BOTH,'w-45-tamna-oreumbi':BOTH,'w-47-gosaburi-baram':BOTH,'w-51-haseulla-dangung':BOTH,'w-54-maga-dalli':BOTH,'w-58-tamna-halla':BOTH,'w-59-jomun-irang':BOTH,'w-60-golbeol-beom':BOTH,'w-62-byeokjin-byeol':BOTH,'w-64-miri-dallae':BOTH,
- 'w-43-uga-nuri':BOTH,'w-44-okjeo-sogeumbi':BOTH,'w-49-goryong-gureum':BOTH,'w-53-hwanna-gabi':BOTH,'w-56-dongokjeo-sogeum':['victory'],'w-65-goguryeo-hwalmi':BOTH,'w-57-bullae-bakdal':BOTH,
+ 'w-43-uga-nuri':BOTH,'w-44-okjeo-sogeumbi':BOTH,'w-49-goryong-gureum':BOTH,'w-53-hwanna-gabi':BOTH,'w-56-dongokjeo-sogeum':BOTH,'w-65-goguryeo-hwalmi':BOTH,'w-57-bullae-bakdal':BOTH,
  // 여덟째 줄 (11-30) — 노을 패배 보류(활이 홀로 섬) · 범발·너울·벌 패배 거절 · 소금 패배는 19세 판에만(assets_r19)
- 'w-67-buyeo-haedal':BOTH,'w-69-jeoga-eomni':BOTH,'w-70-bukokjeo-mulbeom':BOTH,'w-73-samul-sagong':BOTH,'w-66-saro-noeul':['victory'],'w-68-maek-beombal':['victory'],'w-71-yeonna-neoul':['victory'],'w-72-eumjeup-beol':['victory'],'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,'w-10-pirate-captain':['victory'],
+ 'w-67-buyeo-haedal':BOTH,'w-69-jeoga-eomni':BOTH,'w-70-bukokjeo-mulbeom':BOTH,'w-73-samul-sagong':BOTH,'w-66-saro-noeul':BOTH,'w-68-maek-beombal':BOTH,'w-71-yeonna-neoul':BOTH,'w-72-eumjeup-beol':BOTH,
+ // 아홉째 줄 (11-30) — 궁수·해녀·털옷 공주·독무덤 승리는 다시(뒤에 지도 탁자·투구가 끼었다) · 잔치 첩자 패배 거절
+ 'w-25-bihwa-priestess':BOTH,'w-63-us-haesol':BOTH,'w-75-daegaya-soemoe':BOTH,'w-03-goguryeo-archer':['defeat'],'w-17-mahan-pearl-diver':['defeat'],'w-19-buyeo-fur-princess':['defeat'],'w-74-balla-dokmudeom':['defeat'],'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,'w-10-pirate-captain':['victory'],
 }
 /** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
 const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)
