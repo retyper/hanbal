@@ -34,7 +34,7 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  // 해비: 승리 v2 · 패배 v9 (형 11-29 「해비나 소서노 정도는 합격」)
  'w-95-michuhol-haebi':BOTH,
  // 달래: 승리 v4 · 패배 v5 (배꼽 하나 확인) · 말갈기: 승리만 — 패배는 노출이 모자라 다시 그리는 중(형 11-29)
- 'w-94-mokji-dallae':BOTH,'w-77-sabeol-malgalgi':['victory'],
+ 'w-94-mokji-dallae':BOTH,'w-77-sabeol-malgalgi':BOTH,
  // 둘째 줄 본보기 (11-29 밤): 쇠돌 · 마루 승패 · 소리 · 진왕 진하는 승리만 (패배는 다시 그리는 중)
  'g-08-veteran':BOTH,'g-04-jinhan-giant':BOTH,'w-11-assassin':['victory'],'g-76-mokji-jinha':['victory'],
  // 영상이 있던 장수 가운데 그림이 온 셋 — 이제 그림을 쓴다 (옛 영상 끝 장면 jpg 는 D:/에셋창고/ending-video-posters-20261129)
