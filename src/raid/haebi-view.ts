@@ -290,7 +290,9 @@ export function warmHeroSprites(images: Map<string, HTMLImageElement>, density: 
 const calmMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 /** 띠의 서기 계획 (hero-idle.ts · 없으면 undefined — 예전 서기) */
 const idleOf = (path: string) => { const plan = planOf(path); return plan ? { plan, seed: idleSeed(spriteName(path)) } : undefined }
-const poseOptions = (s: HaebiRun) => ({ stride: C.walkStride * C.heroPx * heroArt.body, cells: WALK_CYCLE[heroSprite(s)] ?? 8, idle: idleOf(heroSprite(s)), calm: calmMotion })
+/** 12-01 띠마다 그린 보폭 (params walkStrideBy · 없으면 1) */
+const strideBy = (file: string) => C.walkStrideBy[/gen-(.+?)(?:_hd)?[.]png$/.exec(file)?.[1] ?? ""] ?? 1
+const poseOptions = (s: HaebiRun) => ({ stride: C.walkStride * C.heroPx * heroArt.body * strideBy(heroArt.base), cells: WALK_CYCLE[heroSprite(s)] ?? 8, idle: idleOf(heroSprite(s)), calm: calmMotion })
 /** 장수 칸 — 초상(portrait)은 판 상태만으로(걷지 않음 · 기억 없음) · 판 위는 heroPose 와 같다 */
 export function heroFrame(s: HaebiRun, portrait = false, menuTime = 0) {
   if (!portrait) return heroPose(s, poseOptions(s)).frame
