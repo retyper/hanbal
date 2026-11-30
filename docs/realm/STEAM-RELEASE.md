@@ -38,6 +38,7 @@
 - **판매 가능한 빌드:** 데스크톱 패키징 선택, 지원 OS, 설치·기동·저장/복구·영상/소리 재생·종료, 배포 용량/성능을 Steam용 환경에서 검증하지 않았다.
 - **정식/앞서 해보기 선택:** Early Access도 구매 시점에 실제 플레이 가능한 알파/베타와 현재 가격에 맞는 가치가 필요하다. 미래 완성 약속만으로 개발비를 먼저 받는 제도가 아니다. 지금 빌드가 이 수준인지 판매 준비 검수는 아직 하지 않았다. [Early Access](https://partner.steamgames.com/doc/store/earlyaccess)
 - **한국 판매 등급·표시·사업 주체:** 확인한 게임산업법 제21조는 유통 전 등급분류를 원칙으로 하고 예외를 따로 두며, 제33조는 제작/배급자 상호·등급·내용정보 표시를 규정한다. 조회한 조문 버전은 제21조2025-10-23시행, 제33조2024-10-22시행이었다. 유료 판매 계획이므로 비영리 예외를 자동 적용하지 않는다. 이 게임에 맞는 신청 경로·등급·비용·지원/감면·사업자 관련 자격은 미확정이다. Steam 개인 가입 허용과 한국의 사업/세무 요건을 혼동하지 않는다. [제21조](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1025570237), [제33조](https://www.law.go.kr/LSW/lsSideInfoP.do?docCls=jo&joBrNo=00&joNo=0033&lsiSeq=265811&urlMode=lsScJoRltInfoR), [GCRB 공식 안내](https://www.gcrb.or.kr/English/Enforcement/Enforcement.aspx)
+- **한국 등급 준비는 [RATING-KR.md](RATING-KR.md) (11-30) — 스팀은 자체등급분류사업자가 아니라 직접 신청.**
 - **한국 등급의 자동 처리 여부:** Steam 콘텐츠 설문만으로 한국 등급 취득까지 완료된다는 공식 근거는 당시 확인하지 못했다. 국내 판매 전 GCRB/GRAC에 PC 유료 배급 방식과 실제 콘텐츠를 제시해 확인해야 한다. 총 출시비를$100뿐이라고 확정하지 않는다.
 - **AI 소재의 판매 권리:** 플레이어가 소비할 게임 내 AI 이미지·Veo 영상/소리는 개발 중 미리 만든 **Pre-Generated** 콘텐츠 신고 범주로 정리한다. 저장된 MP4 재생은 게임 실행 중 생성하는 Live-Generated와 구분한다. 신고만으로 권리가 생기지는 않는다. 입력 이미지·도구/모델·생성 당시 이용 조건·폰트/음악/효과음 출처와 이용 범위를 확인해야 한다. 기존 모든 소재의 상업 이용권을 검증 완료한 상태는 아니다. 성인/폭력 콘텐츠도 실제 포함 내용대로 신고한다. [Content Survey](https://partner.steamgames.com/doc/gettingstarted/contentsurvey), [배포 가이드라인](https://partner.steamgames.com/steamdirect)
 
