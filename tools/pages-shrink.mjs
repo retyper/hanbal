@@ -131,6 +131,26 @@ const drop = (p, why) => { dropped.push([rel(p), statSync(p).size, why]); rmSync
     const p = join(DIST, 'realm', 'awaken-loop', `${id}.mp4`)
     if (existsSync(p)) drop(p, '자리 때문에 Pages 에서만 뺀 각성 영상 (정지 그림으로 뜬다)')
   }
+  // 2배 띠(_hd): 주소를 만드는 곳은 haebi-view 의 HERO_HD[본 띠] 뿐이다(12-01 조사 tools/out/pages-audit) — 값에 없는 _hd 는 부를 수 없다
+  // (새 길로 다시 그린 장수의 옛 2배 띠 · 다시 구워 HERO_HD 에 이으면 저절로 다시 실린다). 표를 못 읽으면 빼지 않는다.
+  try {
+    const hd = await import(pathToFileURL(join(ROOT, 'src/raid/hero-hd.ts')).href)
+    const keepHd = new Set(Object.values(hd.HERO_HD ?? {}).map((x) => 'realm/' + x))
+    const dir = join(DIST, 'realm', 'anim-px')
+    if (keepHd.size === 0 || !existsSync(dir)) say('HERO_HD 를 못 읽어 2배 띠를 그대로 둔다')
+    else for (const p of readdirSync(dir).filter((n) => n.endsWith('_hd.png')).map((n) => join(dir, n))) if (!keepHd.has(rel(p))) drop(p, '연결 안 된 2배 띠 (HERO_HD 에 없음)')
+  } catch (e) { say('2배 띠 규칙을 건너뛴다: ' + (e?.message ?? e)) }
+  // 옛 겨루기 띠(duel/sprites): duel/view.ts 는 PX_DUEL 에 든 장수면 anim-px 띠를 쓰고 duel/sprites 를 부르지 않는다(그 폴더를 부르는 곳은 그 한 줄뿐).
+  // 그 한 줄의 꼴이 바뀌었거나 목록을 못 읽으면 빼지 않는다.
+  try {
+    const view = readFileSync(join(ROOT, 'src/duel/view.ts'), 'utf8')
+    const guard = view.includes('DUEL_ATLASES[s] !== undefined && !PX_DUEL.has(s) ? img(' + '`realm/duel/sprites/gen-${s}.png`')
+    const list = /const PX_DUEL: ReadonlySet<string> = new Set\(\[([^\]]*)\]\)/.exec(view)
+    const px = new Set((list?.[1] ?? '').split(',').map((x) => x.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean))
+    const dir = join(DIST, 'realm', 'duel', 'sprites')
+    if (!guard || px.size === 0 || !existsSync(dir)) say('PX_DUEL 을 못 읽어 옛 겨루기 띠를 그대로 둔다')
+    else for (const n of readdirSync(dir)) { const m = /^gen-(.+)\.png$/.exec(n); if (m && px.has(m[1])) drop(join(dir, n), '옛 겨루기 띠 (PX_DUEL 장수는 anim-px 띠를 쓴다)') }
+  } catch (e) { say('옛 겨루기 띠 규칙을 건너뛴다: ' + (e?.message ?? e)) }
   // 세로 타이틀(start-9x16.*): 11-28 게임이 가로 고정이 된 뒤 startgate.ts 는 pickStartArt(HAVE, false, …) 로만 부른다 → 세로 꼴은 고를 수 없다.
   // 누가 세로 인수를 다시 넘기면(그 줄에 false 가 아니면) 빼지 않는다.
   {
