@@ -137,8 +137,9 @@ const CSS = `
 #fd-end{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none}
 #fd-end[hidden]{display:none}
 body.fd-campend :is(#fd-edge,#fd-hud,#fd-mini,#fd-strip,#fd-orders,#fd-selname,#fd-objective,#fd-say,#fd-tip,#fd-big,#fd-hint,#fd-lines,#fd-foeline,#fd-stick,#fd-goal,#fd-step){display:none!important}
-body.fd-campend::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 45%,#0006,#000c);z-index:4;pointer-events:none;animation:fdveil .6s ease-out both}
-@keyframes fdveil{from{opacity:0}to{opacity:1}}
+body.fd-campend::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 45%,#0006,#000c);z-index:4;pointer-events:none;animation:fdveil 3.6s ease-out both}
+/* 어두워졌다가 승패가 보이는 동안 머물고 다시 밝아진다 — 계속 어두우면 끝난 판을 못 본다 (형 11-30) */
+@keyframes fdveil{0%{opacity:0}15%{opacity:1}60%{opacity:1}100%{opacity:0}}
 body.fd-campend #fd-end>div{background:none;border:0;padding:0}
 body.fd-campend #fd-end :is(#fd-endtext,.l1,.l2,.st,.cz){display:none}
 body.fd-campend #fd-end button{font-size:18px;padding:12px 40px;background:#e8c374;color:#2a1a08;border-color:#ffe2a0;font-weight:800}

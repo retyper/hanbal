@@ -178,6 +178,8 @@ function newSetup() {
   return su
 }
 let state = createField(newSetup())
+/** 처음 선 대의 수 — 이 번호부터는 원군 (sim arriveReinf 가 뒤에 덧붙인다) */
+let baseSquads = state.squads.length
 let cur: VModel = readField(state)
 let prev: VModel | null = null
 /** 아직 그림이 못 읽은 깎임 사건 (한 프레임에 틱이 여럿 돌아도 안 빠진다) · 위쪽 숫자를 늦춰 보이려는 판 기록 */
@@ -340,8 +342,11 @@ function followTarget(dt: number, snap = false): void {
   if (MVP) {
     // 시험판(?mvp): 두 편의 산(안 달아나는) 대를 다 담는 네모에 맞춘다 — 멀리 떨어진 처음은 넓게, 다가올수록 당겨 든다 (배율은 판을 채우는 배율 ~ mvpZoomMax)
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+    // 우리 원군은 저절로 담는 네모에서 뺀다 — 멀리서 오는 원군과 본대 사이 빈 땅을 비추던 것 (형 11-30) · 본대가 다 쓰러지면 원군도 담는다
+    const mainAlive = cur.squads.some(q => q.side === 0 && q.id < baseSquads && q.men > 0 && q.flee !== 1)
     for (const q of cur.squads) {
       if (q.men <= 0 || q.flee === 1) continue
+      if (mainAlive && q.side === 0 && q.id >= baseSquads) continue
       const x = pxOf(q.u), y = pxOf(q.v)
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y)
     }
@@ -429,7 +434,7 @@ function restart(): void {
   // 실험실의 「다시」는 같은 판 (씨앗은 판 짜기에서 바꾼다)
   if (!LAB) { foeLine = nextFoeLine(); foeHist.push(foeLine); seed++ }
   labRec = newLabRec(); res = newRes()
-  state = createField(newSetup()); cur = readField(state); prev = null; acc = 0
+  state = createField(newSetup()); baseSquads = state.squads.length; cur = readField(state); prev = null; acc = 0
   resetFx()
   introLeft = P.field.introMs
   fsnd.stop(); soundTick = -1; soundEpoch = markEpoch
@@ -878,7 +883,7 @@ function padBtns(): { dash: PadBtn; skill: PadBtn; rally: PadBtn } {
 function pickLine(i: number): void {
   if (ui.phase !== 'ready' || i === lineChoice) return
   lineChoice = i
-  state = createField(newSetup()); cur = readField(state); prev = null; acc = 0
+  state = createField(newSetup()); baseSquads = state.squads.length; cur = readField(state); prev = null; acc = 0
   resetFx(); lossAcc = []; hist.length = 0
   markEpoch++
 }
