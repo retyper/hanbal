@@ -78,8 +78,9 @@ test('65-BUILD: 고르면 장수 앞에 하나 서서 예전 수명이 지나도
   for (const p of items(s)) for (const q of items(s)) if (p !== q) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) >= bodyR(p) + bodyR(q) - .5, '설치물끼리 겹치지 않는다')
 })
 
-test('목책은 치지 못하는 대신 단계마다 하나씩 — 5단계에 다섯 (형 11-30)', () => {
-  const s = quiet()
+test('목책은 치지 못하는 대신 단계마다 하나씩 — 5단계에 다섯 (80-FENCE5 판 · 형 11-30)', () => {
+  const s = createHaebi(5, 'stage', 'axe', { stage: 'forest', simRules: '56B', kitRules: KIT_RULES, buildRules: BUILD_RULES, fenceRules: '80-FENCE5' })
+  s.spawn = 1e9; s.nextElite = 1e9; s.nextBarrage = 1e9
   for (let r = 1; r <= B.max; r++) { pick(s, 'fence'); assert.equal(items(s, 'fence').length, r, `${r}단계에 ${r}개`) }
   for (const p of items(s)) for (const q of items(s)) if (p !== q) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) >= bodyR(p) + bodyR(q) - .5, '목책끼리 겹치지 않는다')
 })
