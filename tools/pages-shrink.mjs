@@ -65,6 +65,12 @@ const KINDS = {
     guard: { ratio: 0.9, psnr: 35, psnrAlpha: 38, worst: 0.6 },
   },
   // 비기 전신(skill-body/*.jpg)은 열전 컷인이 화면에서 바탕 판을 색 거리로 오려 낸다(raid/cutin-plate.ts) · 다시 구우면 가장자리 알파가 바뀌어 그대로 둔다
+  // 열전 승패 그림(11-30 · 720×1280 · 431장 211MB)은 큰 품질 그대로라 이것 하나로 판이 957MB 가 돼 배포가 멈췄다 → 사이트 판만 품질 80 으로
+  ending: {
+    test: (r) => /^realm\/raid\/ending\/[^/]+\.jpe?g$/.test(r),
+    set: { quality: 80, mozjpeg: true, trellisQuantisation: true, overshootDeringing: true, optimiseScans: true, optimiseCoding: true, progressive: true, chromaSubsampling: '4:2:0' },
+    guard: { ratio: 0.9, psnr: 33 },
+  },
   jpg: {
     test: (r) => /\.jpe?g$/.test(r) && !r.startsWith('realm/skill-body/'),
     set: { offset: -2, quantisationTable: 0, mozjpeg: true, trellisQuantisation: true, overshootDeringing: true, optimiseScans: true, optimiseCoding: true, progressive: true, chromaSubsampling: '4:2:0' },
@@ -227,6 +233,10 @@ const BAKE = {
     const c = pngChunks(src)
     if (c.has('acTL') || c.has('iCCP') || c.has('gAMA') || c.has('cHRM')) return null
     const out = await sharp(src).png(KINDS.png.set).toBuffer()
+    return { out, m: await measured(src, out) }
+  },
+  async ending(path, src) {
+    const out = await sharp(src).jpeg(KINDS.ending.set).toBuffer()
     return { out, m: await measured(src, out) }
   },
   async jpg(path, src) {
