@@ -3481,7 +3481,7 @@ export const en: Partial<Record<Key, string>> = {
   'lore.8': 'Dongye made offerings to Heaven in the tenth month and called it Mucheon. 『Records of the Three Kingdoms』, Dongijeon',
   'lore.9': 'No one could drag away a person who had fled to the Sodo of Mahan. 『Records of the Three Kingdoms』, Dongijeon',
   'lore.10': 'In Dongye, whoever crossed into another village\'s bounds paid in oxen and horses. This was the Chaekhwa. 『Records of the Three Kingdoms』, Dongijeon',
-  'lore.11': 'Hyeokgeose came out of an egg and became king at thirteen. 『Samguk Sagi』',
+  'lore.11': 'Hyeokgeose came out of an egg and grew up to become king. 『Samguk Sagi』',
   'lore.12': 'In the Buyeo tongue, one who shoots well is called Jumong. 『Samguk Sagi』',
   'lore.13': 'Heo Hwang-ok came by ship from Ayuta and became Suro\'s queen. 『Samguk Yusa』',
   'lore.14': 'In Goguryeo, after marriage the bridegroom stayed in a small house behind the bride\'s home. This was the Seook. 『Records of the Three Kingdoms』, Dongijeon',
