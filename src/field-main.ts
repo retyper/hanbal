@@ -42,7 +42,8 @@ import { advance } from './field/viewLoop.ts'
 import { readField, type VLoss, type VModel } from './field/viewRead.ts'
 import { clampCenter, clusterCenter, fitZoom, followCam, frameBox, newCam, nextLevel, toField, toScreen, wholeZoom, type Rect, type Viewport } from './field/viewCamera.ts'
 import { loadArt } from './field/viewArt.ts'
-import { bannerSpot, drawField, focusPoints, resetFx, setFieldSel, worldSize } from './field/view.ts'
+import { bannerSpot, drawField, focusPoints, ownFlagTip, resetFx, setFieldSel, worldSize } from './field/view.ts'
+import { setDecalSeed } from './field/viewDecals.ts'
 
 startGfxSafe()
 guardMedia()
@@ -1190,7 +1191,8 @@ function paint(now: number, alpha: number): void {
   if (!blocked && !same) {
     drawnMaterialVersion = materialVersion
     // 시험판: 고른 무리만 밝힌다 (병사마다 발밑 테 · 깃이 커지고 빛남) · 안 고른 무리는 아무 표시 없음
-    if (MVP) setFieldSel(ui.sel.flatMap(g => g === 3 ? [] : squadsOf(g).map(q => q.id)), ui.sel.includes(3), [ui.sel.includes(0), ui.sel.includes(1), ui.sel.includes(2)])
+    if (MVP) setFieldSel(ui.sel.flatMap(g => g === 3 ? [] : squadsOf(g).map(q => q.id)), ui.sel.includes(3), [ui.sel.includes(0), ui.sel.includes(1), ui.sel.includes(2), ui.sel.includes(4)])
+    setDecalSeed(seed)
     drawField(ctx, vp, cam, cur, prev, alpha, viewMs, art, low, heroPick, lossAcc)
     lossAcc = []
     if (MVP) drawPaths(ctx, vp, cam, mvpPaths())
@@ -1202,7 +1204,7 @@ function paint(now: number, alpha: number): void {
       // 흰 깃: 달아나는 대 (두 편) · 장수 체력 고리 (두 편)
       drawWhiteFlags(ctx, vp, cam, cur.squads.filter(q => q.men > 0 && q.flee === 1).map(q => ({ x: pxOf(q.u), y: pxOf(q.v) - bodyRect(q).h / 2 })))
       drawHeroHp(ctx, vp, cam, cur.heroes.map(e => ({ x: pxOf(e.u), y: pxOf(e.v), frac: e.hp / P.field.heroHp, side: e.side })))
-      drawKeyTags(ctx, vp, cam, keyTags().map(k => ({ x: pxOf(k.u), y: pxOf(k.v), label: k.label, sel: ui.sel.includes(k.g) })))
+      drawKeyTags(ctx, vp, cam, keyTags().map(k => ({ x: pxOf(k.u), y: pxOf(k.v), label: k.label, sel: ui.sel.includes(k.g), tip: ownFlagTip(k.g) })), viewMs)
     }
     k.x = cam.x; k.y = cam.y; k.z = cam.zoom; k.sel = selKey; k.epoch = markEpoch
   }
@@ -1502,6 +1504,8 @@ function frame(now: number): void {
     soundTick = state.tick; soundEpoch = markEpoch
     fsnd.frame(soundFrameOf(state, cur.edge, cur.morale, [bladeLeftOf(cur, 0), bladeLeftOf(cur, 1)]), soundCamOf(cam, vp, bounds()), null, now)
   }
+  // 멈춤(일시정지·도움말)에서는 이어지는 소리를 끈다 — 형 12-01 「일시정지 되어있는데도 말달리는 소리 겁나들려서 개거슬림」
+  if (paused || blocked) fsnd.hush()
   if (ui.phase === 'play' && !paused && !helpOpen) playMs += Math.min(dtMs, 100)
   if (LAB) labFrame(Math.min(dtMs, 100))
   if (!blocked && ui.phase === 'play' && introLeft > 0) introLeft = Math.max(0, introLeft - Math.min(dtMs, 100))
@@ -1638,15 +1642,15 @@ addEventListener('keyup', e => {
 
 if (query.has('bench')) {
   /** 그리기 재기: ticks 틱 진행한 판을 draws 번 그리는 데 걸린 평균 ms. whole 이면 판 전체가 한 화면에 드는 배율(점이 다 든다) */
-  ;(window as unknown as Record<string, unknown>)['__fieldBench'] = (ticks: number, draws: number, whole = false): { ms: number; dots: number } => {
+  ;(window as unknown as Record<string, unknown>)['__fieldBench'] = (ticks: number, draws: number, whole = false, alt?: typeof drawField): { ms: number; worst: number; dots: number } => {
     for (let i = 0; i < ticks && state.end === null; i++) { stepField(state); prev = cur; cur = readField(state) }
     if (whole) { const b = bounds(); followCam(cam, (b.left + b.right) / 2, (b.top + b.bottom) / 2, 0, vp, b, true, wholeZoom(vp, b)) }
     else { followTarget(0, true) }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    let dots = 0
+    let dots = 0, worst = 0
     const t0 = performance.now()
-    for (let i = 0; i < draws; i++) dots = drawField(ctx, vp, cam, cur, prev, 0.5, i * 16, art, low, heroPick)
-    return { ms: (performance.now() - t0) / draws, dots }
+    for (let i = 0; i < draws; i++) { const a = performance.now(); dots = (alt ?? drawField)(ctx, vp, cam, cur, prev, 0.5, i * 16, art, low, heroPick); worst = Math.max(worst, performance.now() - a) }
+    return { ms: (performance.now() - t0) / draws, worst, dots }
   }
 }
 

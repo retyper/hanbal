@@ -138,14 +138,19 @@ export function addStain(x: number, y: number, at: number): void {
   if (stains.length >= P.field.stainMax) stains.shift()
   stains.push({ x, y, at })
 }
+/** 다 산 입자 — 새로 만들지 않고 다시 쓴다 (프레임마다 객체를 쏟지 않게) */
+const spare: Particle[] = []
 export function spawn(kind: number, x: number, y: number, vx: number, vy: number, at: number, life: number, r: number): void {
   if (parts.length >= P.field.particleMax) return
-  parts.push({ x, y, vx, vy, at, life, kind, r })
+  const p = spare.pop()
+  if (p === undefined) { parts.push({ x, y, vx, vy, at, life, kind, r }); return }
+  p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.at = at; p.life = life; p.kind = kind; p.r = r
+  parts.push(p)
 }
 /** 입자를 줄이고 낱낱 그린다 (먼지 알파 세 단계 한 경로씩 · 불똥 한 경로) */
 export function drawParticles(ctx: CanvasRenderingContext2D, nowMs: number, zoom: number): void {
   let w = 0
-  for (const p of parts) if (nowMs - p.at < p.life) parts[w++] = p
+  for (const p of parts) { if (nowMs - p.at < p.life) parts[w++] = p; else if (spare.length < P.field.particleMax) spare.push(p) }
   parts.length = w
   if (w === 0) return
   for (let bin = 0; bin < 3; bin++) {

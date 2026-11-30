@@ -9,6 +9,8 @@ import type { Point, Shape } from './giant-core.ts'
 import { BULGASARI_ART, BULGASARI_SOCKETS as S, BULGASARI_SOURCE, bakedPerSource, bakedPoint, type BulgasariPiece } from './bulgasari-art.ts'
 import { bulgasariHpOf, legRest, makeBulgasariPose, type BulgasariHp, type BulgasariPose, type BulgasariState, type LegId } from './bulgasari.ts'
 import { drawImugiThreats } from './imugi-view.ts'
+import { drawTellShapes, giantTell } from './tell-fill.ts'
+import { noteHeroBehind } from './boss-feel.ts'
 
 const K = B.rig.scale, V = B.view, TAU = Math.PI * 2
 const point = (x: number, y: number): Point => ({ x, y })
@@ -106,7 +108,9 @@ export interface BulgasariViewOptions { readonly heroX: number; readonly heroY: 
 export function drawBulgasari(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTMLImageElement>, g: BulgasariState, o: BulgasariViewOptions): boolean {
   if (g.state === 'dead' || g.pose.sink >= 1) return false
   const b = bulgasariVisualBounds(g), behind = !!b && o.heroY < g.pose.anchor.y - V.behindPad && o.heroX > b.left && o.heroX < b.right && o.heroY > b.top
-  if (!drawPose(ctx, images, g, g.pose, behind ? V.behindAlpha : 1)) return false
+  // 12-01 몸을 옅게 하지 않는다 — 다 그린 뒤 판이 장수를 하늘빛 실루엣으로 한 번 더 (boss-feel.ts)
+  if (behind) noteHeroBehind()
+  if (!drawPose(ctx, images, g, g.pose, 1)) return false
   drawBreaks(ctx, images, g)
   drawPartBars(ctx, g)
   return true
@@ -268,7 +272,7 @@ export function drawBulgasariThreats(ctx: CanvasRenderingContext2D, g: Bulgasari
   if (g.state === 'dead') return
   const a = g.attack
   if (g.state !== 'entry') drawImugiThreats(ctx, g.environment.shapes)
-  if (a && (g.state === 'tell' || g.state === 'strike')) drawImugiThreats(ctx, a.shapes)
+  if (a && (g.state === 'tell' || g.state === 'strike')) { const t = giantTell(g); drawTellShapes(ctx, a.shapes, t.progress, t.left) }   // 12-01 차오르는 원
   if (g.state === 'entry') {
     // 문 쇠붙이를 씹을 때 입에서 불티 (머리 판정의 끝이 입이다)
     const k = 1 - g.timer / B.entrySeconds, mouth = g.pose.parts.find(p => p.id === 'head')?.end

@@ -104,7 +104,7 @@ export async function creditsBodyHtml(base: string): Promise<string> {
 const CSS = `
 .cr-wrap { position: fixed; inset: 0; z-index: 9990; display: flex; flex-direction: column; background: #14110d; color: #e8dcc0; font-family: 'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; }
 .cr-wrap * { box-sizing: border-box; }
-.cr-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #14110df0; border-bottom: 1px solid #3a2f22; }
+.cr-head { display: flex; align-items: center; gap: 12px; padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); background: #14110df0; border-bottom: 1px solid #3a2f22; }
 .cr-head h1 { margin: 0; font-size: 18px; color: #e0bd78; letter-spacing: .06em; }
 .cr-back { padding: 8px 14px; border-radius: 10px; border: 1px solid #6a5236; background: #1f1710; color: #e8dcc0; font: inherit; font-size: 14px; cursor: pointer; }
 .cr-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
@@ -119,7 +119,7 @@ const CSS = `
 .cr-who { color: #9a8f7c; font-size: 12.5px; min-width: 0; }
 .cr-lic { grid-row: span 2; align-self: center; font-size: 11.5px; color: #c9e0b0; max-width: 40vw; text-align: right; }
 .cr-row:not(:has(.cr-lic)) { grid-template-columns: 1fr; }
-.cr-row a { color: #bcd3f0; font-size: 12px; }
+.cr-row a { color: #bcd3f0; font-size: 12px; display: inline-block; padding: 10px 0; margin: -10px 0; } /* 누르는 자리만 위아래로 넓힌다 (12-01 landscape-audit d · 17px 였다) */
 .cr-note { margin-top: 20px; padding: 12px 14px; border-radius: 12px; background: #1d2418; color: #c9d8b8; font-size: 12.5px; line-height: 1.7; }
 @media (max-width: 480px) { .cr-row { grid-template-columns: 1fr; } .cr-lic { grid-row: auto; text-align: left; max-width: none; } }
 .cr-roll .cr-main { text-align: center; }

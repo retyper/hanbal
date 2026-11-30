@@ -156,7 +156,7 @@ import { haptics } from '../haptics.ts'
 import { loadTip, tipHtml, tipReadMs } from './loadtips.ts'
 import { worldMapReady } from './worldmap.ts'
 import { loadBar } from './loadbar.ts'
-import { WORKS, clearBlocked, clearCost, lotCap, lotOf, lvGain, lvOf, sitesOf, workBlocked, workCost, workEffect, workOptions, worksOf, type WorkWhat } from '../../realm/works.ts'
+import { WORKS, clearBlocked, clearCost, houseRoomShare, lotCap, lotOf, lvGain, lvOf, sitesOf, workBlocked, workCost, workEffect, workOptions, worksOf, type WorkWhat } from '../../realm/works.ts'
 import { PALACE_NAME, SEATS, SEAT_DEFS, autoDraftOn, canPalace, heroSeat, palaceBlocked, palaceCost, palaceTier, seatBlocked, seatDraftMul, seatFx, seatHero, seatOpen, type PalaceTier, type Seat } from '../../realm/palace.ts'
 import { WONDERS, WONDER_ORDER, canWonder, feastBlocked, feastNext, feastOdds, feastPour, greatOpen, rivalWonders, wonderBlocked, wonderEffect, wonderNode, wonderStageCost, wonderWorkOf, type FeastGot, type WonderId } from '../../realm/wonders.ts'
 import { postGain } from '../../realm/postgain.ts'
@@ -3638,9 +3638,21 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     el.className = 'dnpop'
     el.textContent = why
     const life = noticeMs(why, P.realm.denyPopMs)
-    el.style.cssText = `left:${Math.round(Math.min(innerWidth - 12, Math.max(12, b.left + b.width / 2)))}px;top:${Math.round(Math.max(8, b.top - 8))}px;animation-duration:${life}ms`
+    // 화면 안에 들게 재서 놓는다 — 가로 화면의 오른쪽 탭 띠에선 단추 가운데에 두면 오른쪽 끝 22px 폭에 갇혀 글이 한 자씩 세로로 서고 위로 잘렸다 (12-01 landscape-audit)
+    //   위에 자리가 있으면 단추 위 가운데 · 가운데로는 오른쪽에 안 들어가면 단추 왼쪽 옆 · 위가 모자라면 단추 아래
+    el.classList.add('fit')
+    el.style.cssText = `left:0;top:0;visibility:hidden;animation-duration:${life}ms`
     el.addEventListener('click', () => el.remove())
     root.append(el)
+    const w = el.offsetWidth
+    const h = el.offsetHeight
+    const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v))
+    const side = b.left + b.width / 2 + w / 2 > innerWidth - 8 && b.left - w - 8 >= 8
+    const x = side ? b.left - 8 - w : clamp(b.left + b.width / 2 - w / 2, 8, innerWidth - 8 - w)
+    const y = side ? clamp(b.top + b.height / 2 - h / 2, 8, innerHeight - 8 - h) : b.top - 8 - h >= 8 ? b.top - 8 - h : clamp(b.bottom + 8, 8, innerHeight - 8 - h)
+    el.style.left = `${Math.round(x)}px`
+    el.style.top = `${Math.round(y)}px`
+    el.style.visibility = ''
     window.setTimeout(() => el.remove(), life)
   }
 
@@ -6016,6 +6028,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       h += fold('stat', tr('node.status', { hh: Math.floor(n.hh).toLocaleString('ko-KR'), n: militiaMen(r, id), men }), status)
       h += fold('yield', tr('node.yields'), nodeYieldHtml(r, id))
       h += `<h4 class="nsec">${tr('node.todo')}</h4>`
+      // 꽉 찬 고을 — 움집 마을로 품을 늘리는 길을 바로 보인다 · 누르면 마을 안(짓기 판)으로 (형 12-01 · works.housing)
+      // 지을 길이 남았을 때만 — 빈 터 · 올릴 수 있는 움집 마을 · 짓는 중 · 닦을 터
+      const houseWay = (): boolean => { const hb = workBlocked(r, me(), id, 'housing'); return hb === null || hb === '짓는 중이다' || sitesOf(n).length < lotCap(n) || clearBlocked(r, me(), id) === null }
+      if (homeRoom(n) > 0 && n.hh >= homeRoom(n) && houseRoomShare(n) < P.realm.workHouseRoomMax && houseWay()) h +=`<div class="btns"><button class="btn home wide wrapb" data-act="town-in" data-node="${id}" data-what="housing">${icon(WORKS.housing.icon)}${tr('node.houseGo')}</button></div>`
       const guarded = guards.includes(id)
       // 개척단 꾸리기 — 지도에 개척단이 서고 군대처럼 빈땅으로 보낸다. 배우는 판에서는 빈땅 판의 단추로 한다
       for (const p of n.kind !== 'wild' ? partiesOf(realm!, me()).filter((x) => x.at === id && (joining(x.id) || joinHere(id).includes(x))) : []) {
@@ -7640,6 +7656,14 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const dx = l < w.left + pad ? l - (w.left + pad) : rgt > w.right - pad ? rgt - (w.right - pad) : 0
     // 둘레가 보이는 칸보다 크면 위를 맞춘다 (아래를 맞추면 위가 잘린다) · 밀어도 둘레 높이만큼까지만
     const dy = t < top ? t - top : btm > bottom ? Math.min(btm - bottom, Math.max(0, t - top)) : 0
+    // 지도가 끝까지 밀려 더 못 밀면 곁 카드를 안쪽으로 뒤집는다 — 가로 화면 오른쪽 위 빈 땅 카드가 위 띠·탭 띠에 잘려 「자세히」를 못 눌렀다 (12-01 landscape-audit)
+    const card = root.querySelector<HTMLElement>('.nring.card')
+    if (card !== null && card.dataset['flip'] === undefined) {
+      const sx = Math.max(0, Math.min(wrap.scrollWidth - wrap.clientWidth, wrap.scrollLeft + dx)) - wrap.scrollLeft
+      const sy = Math.max(0, Math.min(wrap.scrollHeight - wrap.clientHeight, wrap.scrollTop + dy)) - wrap.scrollTop
+      const flip = [dy - sy < -1 ? 'dn' : '', dx - sx > 1 ? 'rt' : dx - sx < -1 ? 'lf' : ''].filter((x) => x !== '')
+      if (flip.length > 0) { card.dataset['flip'] = flip.join(' '); card.classList.remove('lf', 'rt'); card.classList.add(...flip); requestAnimationFrame(ringIntoView); return }
+    }
     if (dx !== 0 || dy !== 0) wrap.scrollBy({ left: dx, top: dy, behavior: 'smooth' })
   }
 
@@ -9575,6 +9599,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         // 마을 안으로 — 카메라가 지도 속 그 고을로 파고든다: 지도가 그 고을을 축으로 커지며 끝 무렵 어두워지고(townZoomMs),
         // 그 끝에 마을 판이 다가오며 밝아진다 (형 11-05: "카메라가 마을로 들어가는 연출이어야지 마을 혼자 커지는 연출이어선 안 돼")
         const id = d['node']!
+        const pre = d['what']
         const el = root.querySelector<HTMLElement>(`.nd[data-node="${id}"]`)
         const b = el?.getBoundingClientRect()
         root.querySelector('.tvveil')?.remove()
@@ -9593,6 +9618,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
           palaceOn = false
           townFresh = true
           townPick = null
+          // 꽉 찬 고을의 「움집 마을」 단추로 들어왔으면 그 일터를 골라 둔다 — 빈 터면 새로, 없으면 서 있는 움집 마을 터 (형 12-01)
+          if (pre === 'housing') { const hn = realm?.nodes[id]; const hs = sitesOf(hn); const hi = hs.findIndex((s) => s.what === 'housing'); townPick = hs.length < lotCap(hn) ? { lot: hs.length, what: 'housing' } : hi >= 0 ? { lot: hi, what: null } : null }
           ring = ''
           paint()
           // 막은 마을 안이 밝아진 뒤 걷는다 (그 사이 지도가 비치지 않게) · 늘린 지도도 그때 제 크기로

@@ -14,6 +14,7 @@
 import { HAEBI_SOUND as V, HAEBI_IMPACT as IMPACT, HAEBI_FEEL_TIERS as F, HAEBI_ULT as U, HAEBI_AWAKEN_ULT as AC, HAEBI_JACKPOT as JP, HAEBI_KO as KO, HAEBI_BOSS_VOICE as BV, HAEBI_BOSS_BEAST as BB, type FeelTier } from '../tune/params.ts'
 import type { HaebiRun, Kit } from './haebi.ts'
 import { slamWatcher } from './slam-watch.ts'
+import { bossBeatWatcher } from './boss-beat.ts'
 import { criticalFinishEvent } from './critical-finish.ts'
 import { NO_GROAN, newVoiceMemory, voiceCalls, type VoiceBoss, type VoiceFx, beastKind } from './boss-voice.ts'
 
@@ -284,6 +285,8 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
   /** 이미 소리를 낸 투사체·이펙트 (새로 생긴 것만 낸다) */
   const seen = new WeakSet<object>()
   const slams = slamWatcher()
+  /** 12-01 보스 박자 (boss-beat.ts): 준비 상승음 · 큰 보스 땅 치는 수의 「쿵」 · 돌 튐(30ms 늦게) — 이미 있는 소리만 겹친다 */
+  const beats = bossBeatWatcher()
   /** 지난 프레임에 판에 있던 기세 알 (사라진 수 = 주운 수 · 새 판이면 비운다) */
   let known = new WeakSet<object>(), dropsWere = 0, xpWas = 0, chestsWere = 0
   const prev = { attack: 0, hurt: 0, kills: 0, skillCd: 0, offers: 0, level: 1, wakes: 0, barrage: 0, elites: 0, boss: false, state: 'playing' as HaebiRun['state'], run: null as HaebiRun | null }
@@ -398,6 +401,10 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       if (finishes > 0 && room(3)) finish(bigFinish)
       if (bigFinish && ctx && room()) critHit(IMPACT.criticalFinish.bigHold)   // 치명 「핑」+ 형이 고른 치명 소리는 풀리는 순간에
       const slam = slams(s); if (slam.length && room(2)) quake(slam.some(q => q.boss))
+      for (const b of beats(s)) {
+        if (b.kind === 'tell') { if (b.heavy && room()) sfx('whirl', V.whirl * .5, .3, 1.35) }
+        else if (room()) { if (b.heavy && !b.champion && !slam.length && room(2)) quake(true); sfx(b.heavy ? 'stone' : 'wind', b.heavy ? V.stone : V.magic * .7, V.stoneGap, b.heavy ? .8 : .9, .03) }
+      }
       // 비기가 터짐(한 프레임에 하나 · 가장 높은 계단) · 크리티컬 「핑」은 한 프레임 한 번 · crit.gap 틈 · 소리 수 한도면 버린다
       if (skill) impact(skill)
       if (crits > 0 && ctx && ctx.currentTime - critAt >= F.crit.gap && room()) { critAt = ctx.currentTime; critHit() }

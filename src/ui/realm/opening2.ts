@@ -17,8 +17,8 @@ import { MY_LAND } from './mapview.ts'
 import { soundVolume } from './sound.ts'
 import { flagMap, flagMapHtml, makeStage, paintWorldBg, type FlagMap, type OpeningHooks } from './opening.ts'
 import {
-  DRONE, HAVE, LIGHTS_TOTAL, SHOTS, SILENT, SND, TOTAL_BEATS, V5_DIR, VARY, VOICE, beatSec, droneEdges, droneOn, fireSpots, hitBeats, shotAt, silentBeat, vary,
-  type Ease, type Fade, type Film, type Layer, type Move, type Pic, type Shot, type Xf,
+  DRONE, HAVE, LIGHTS_TOTAL, MUSIC, SHOTS, SILENT, SND, TOTAL_BEATS, V5_DIR, VARY, VOICE, beatSec, cueTiming, droneEdges, droneOn, fireSpots, hitBeats, shotAt, silentBeat, vary,
+  type Ease, type MusicPart, type Fade, type Film, type Layer, type Move, type Pic, type Shot, type Xf,
 } from './opening-score.ts'
 
 const OP2_KEY = 'hanbal.opening2'
@@ -639,23 +639,36 @@ interface Grid {
 type EvKind = 'cue' | 'voice' | 'mute' | 'unmute' | 'drone' | 'fourth' | 'octave' | 'dip'
 interface Ev {
   readonly t: number; readonly kind: EvKind; readonly name: string
-  readonly file?: string; readonly vol?: number; readonly len?: number; readonly off?: number; readonly rate?: number
+  readonly file?: string; readonly vol?: number; readonly off?: number; readonly rate?: number
+  /** 울리는 길이(초 · 빼면 파일 끝까지) · loop: 고리로 돌림(dur 까지) · fadeIn: 차오르는 시간(초) */
+  readonly dur?: number; readonly loop?: boolean; readonly fadeIn?: number
+  /** 박에 맞는 시각(초 · 스웰 정점 · 합창 들어옴 · 그 밖엔 t 와 같다) */
+  readonly mark?: number
+  /** 음악 재료 — 파일을 늦게 받았거나 시계를 옮겼으면 버리지 않고 end 전까지 제자리(그만큼 뒤)에서 끼어든다 */
+  readonly late?: boolean; readonly end?: number
   readonly bus?: 'music' | 'sfx' | 'voice'; readonly on?: boolean
 }
+type MusicMap = Readonly<Record<MusicPart, string | null>>
 /** 늦게 와도 버리지 않고 곧바로 적용하는 상태 사건 (놓치면 그 뒤가 내내 틀린다 — 무음이 안 풀리는 등) */
 const STATE_EV: ReadonlySet<EvKind> = new Set<EvKind>(['mute', 'unmute', 'drone', 'fourth', 'octave'])
-/** 장면표의 소리 신호를 초 단위 사건 목록으로 (없는 소리는 뺀다) */
-function gridEvents(base: string, bs: number): Ev[] {
+/** 장면표의 소리 신호를 초 단위 사건 목록으로 (없는 소리는 뺀다 · 음악 재료는 music 판으로 · 스웰·합창은 정점/들어옴이 박에 오게 앞당겨 건다) */
+function gridEvents(base: string, bs: number, music: MusicMap = MUSIC): Ev[] {
   const O = P.opening2
   const ev: Ev[] = []
   for (const sh of SHOTS) {
     for (const c of sh.cues ?? []) {
       const s = SND[c.snd]
-      if (s.f === null) continue
+      const tm = cueTiming(c, bs, music)
+      if (tm.file === null) continue
       let vol = c.vol ?? 1
       let rate = 1
       if (VARY.has(c.snd)) { const v = vary(c.at, O.varyDb, O.varyCents, O.varySeed); vol *= 10 ** (v.db / 20); rate = 2 ** (v.cents / 1200) }
-      ev.push({ t: c.at * bs, kind: 'cue', name: c.snd, file: `${base}realm/sfx/${s.f}`, vol, rate, bus: s.bus, ...(c.len !== undefined ? { len: c.len } : {}), ...(c.off !== undefined ? { off: c.off } : {}) })
+      ev.push({
+        t: tm.start, mark: tm.mark, kind: 'cue', name: c.snd, file: `${base}realm/sfx/${tm.file}`, vol, rate, bus: s.bus,
+        ...(tm.dur !== undefined ? { dur: tm.dur } : {}), ...(tm.off !== undefined ? { off: tm.off } : {}),
+        ...(c.loop === true ? { loop: true, fadeIn: O.musicFadeSec } : {}),
+        ...(tm.end !== undefined ? { late: true, end: tm.end } : {}),
+      })
     }
     // 낭독 — 숏 하나에 파일 하나 · 숏 시작 박에
     if (VOICE.has(sh.id)) ev.push({ t: sh.b0 * bs, kind: 'voice', name: `voice ${sh.id}`, file: `${base}realm/voice/opening2/${sh.id}.ogg`, vol: 1, bus: 'voice' })
@@ -693,7 +706,7 @@ interface Drone {
  * 드론 — 으뜸음 두 겹(±droneDetuneCents) + 5도 위 옅게 + (octaveAt 부터) 옥타브 위 → 저역 통과 → 아주 느린 음량 숨 → 비킴 → 켜고 끔 → 음악 버스.
  * 톱니파를 저역 통과로 눌러 낮고 둥글게. 파일 없음.
  */
-function makeDrone(ac: BaseAudioContext, out: AudioNode): Drone {
+function makeDrone(ac: BaseAudioContext, out: AudioNode, vol: number): Drone {
   const O = P.opening2
   const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = O.droneLpHz; lp.Q.value = 0.7
   const breath = ac.createGain(); breath.gain.value = 1
@@ -718,14 +731,14 @@ function makeDrone(ac: BaseAudioContext, out: AudioNode): Drone {
   const freqs = (k: number, when: number, tau: number): void => { for (const { o, mult } of oscs) o.frequency.setTargetAtTime(O.droneHz * mult * k, when, tau) }
   const dipLin = 10 ** (-O.droneDipDb / 20)
   return {
-    set(on, when) { level.gain.setTargetAtTime(on ? O.droneVol : 0, when, on ? O.droneFadeSec / 3 : 0.008) },
+    set(on, when) { level.gain.setTargetAtTime(on ? vol : 0, when, on ? O.droneFadeSec / 3 : 0.008) },
     fourth(when) { freqs(4 / 3, when, O.droneShiftSec / 3) },
     octave(when) { oct.gain.setTargetAtTime(O.droneOctave, when, 0.1) },
     dip(when) { dipG.gain.setTargetAtTime(dipLin, when, 0.01); dipG.gain.setTargetAtTime(1, when + O.droneDipSec / 3, O.droneDipSec / 6) },
     jump(beat, now) {
       const ps = [level.gain, oct.gain, dipG.gain, ...oscs.map(({ o }) => o.frequency)]
       for (const p of ps) p.cancelScheduledValues(now)
-      level.gain.setValueAtTime(droneOn(beat) ? O.droneVol : 0, now)
+      level.gain.setValueAtTime(droneOn(beat) ? vol : 0, now)
       oct.gain.setValueAtTime(beat >= DRONE.octaveAt ? O.droneOctave : 0, now)
       dipG.gain.setValueAtTime(1, now)
       const k = beat >= DRONE.fourthAt ? 4 / 3 : 1
@@ -735,7 +748,8 @@ function makeDrone(ac: BaseAudioContext, out: AudioNode): Drone {
 }
 
 /** 오프라인으로 그릴 때(개발 시험) — 한 버스만 듣기 · 낭독 때 음악 줄이기 끄기 */
-interface OfflineOpt { readonly solo?: 'music' | 'sfx' | 'voice' | 'novoice'; readonly noDuck?: boolean }
+/** music: 음악 재료 판을 바꿔 그림(전후 비교 · null = 그 재료 없이) · droneMul: 드론 크기 곱을 바꿔 그림 · keep: 그린 소리를 남겨 __op2.wavPart 로 꺼냄 */
+interface OfflineOpt { readonly solo?: 'music' | 'sfx' | 'voice' | 'novoice'; readonly noDuck?: boolean; readonly music?: Partial<MusicMap>; readonly droneMul?: number; readonly keep?: boolean }
 interface GridCore extends Grid {
   /** 모든 사건을 제 시각에 한꺼번에 건다 (OfflineAudioContext 용) */
   scheduleAll(): void
@@ -774,8 +788,10 @@ function makeGrid(base: string, bs: number, muted: boolean, given?: { readonly a
   send(duck, room, O.verbMusic); send(bus.sfx, room, O.verbSfx); send(bus.voice, roomV, O.verbVoice)
   const duckTo = given?.opt.noDuck === true ? 1 : O.duck
   // 드론 — 소리를 끈 판이나 음악 크기 0 이면 만들지 않는다
-  const drone = !muted && bus.music.gain.value > 0 ? makeDrone(ac, bus.music) : null
-  const events = gridEvents(base, bs)
+  const music: MusicMap = { ...MUSIC, ...given?.opt.music }
+  // 재료 pad 가 있으면 드론은 dronePadMul 배로 밑에 깐다 (둘을 합친 저역이 넘치지 않게)
+  const drone = !muted && bus.music.gain.value > 0 ? makeDrone(ac, bus.music, O.droneVol * (given?.opt.droneMul ?? (music.pad === null ? 1 : O.dronePadMul))) : null
+  const events = gridEvents(base, bs, music)
   const bufs = new Map<string, AudioBuffer | null>()
   const files = [...new Set(events.map((e) => e.file).filter((f): f is string => f !== undefined))]
   const ready = Promise.all(files.map((f) => fetch(f).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then((b) => ac.decodeAudioData(b)).then((b) => { bufs.set(f, b) }, () => { bufs.set(f, null) })))
@@ -795,16 +811,22 @@ function makeGrid(base: string, bs: number, muted: boolean, given?: { readonly a
       const buf = bufs.get(e.file!)
       if (buf === undefined) return false
       if (buf === null) return true
+      // 늦게 끼어드는 음악 재료 — 늦은 만큼 파일 안으로 더 들어가 시작하고 그만큼 짧게 (고리는 한 바퀴 안으로 접음)
+      const lateBy = e.late === true ? Math.max(0, sec - e.t) : 0
+      const off0 = e.off === undefined ? 0 : e.off < 0 ? Math.max(0, buf.duration + e.off) : Math.min(e.off, buf.duration)
+      const off = e.loop === true ? (off0 + lateBy) % buf.duration : off0 + lateBy
+      const dur = (e.dur ?? (buf.duration - off0) / (e.rate ?? 1)) - lateBy
+      if (lateBy > 0 && (off >= buf.duration || dur <= 0.05)) return true
       const src = ac.createBufferSource()
       const gain = ac.createGain()
       gain.gain.value = e.vol ?? 1
+      if (e.fadeIn !== undefined) { gain.gain.setValueAtTime(0, when); gain.gain.setTargetAtTime(e.vol ?? 1, when, e.fadeIn / 3) }
       src.buffer = buf
       src.playbackRate.value = e.rate ?? 1
+      src.loop = e.loop === true
       src.connect(gain).connect(bus[e.bus ?? 'sfx'])
-      const off = e.off === undefined ? 0 : e.off < 0 ? Math.max(0, buf.duration + e.off) : Math.min(e.off, buf.duration)
       src.start(when, off)
-      const dur = e.len !== undefined ? e.len * bs : (buf.duration - off) / (e.rate ?? 1)
-      if (e.len !== undefined) { gain.gain.setTargetAtTime(0, when + dur - 0.06, 0.02); src.stop(when + dur) }
+      if (e.dur !== undefined) { gain.gain.setTargetAtTime(0, when + dur - 0.06, 0.02); src.stop(when + dur) }
       if (e.kind === 'voice') {
         if (when < duckEnd) duck.gain.cancelScheduledValues(when)
         duck.gain.setTargetAtTime(duckTo, when, 0.05)
@@ -817,7 +839,7 @@ function makeGrid(base: string, bs: number, muted: boolean, given?: { readonly a
     }
     if (import.meta.env.DEV) {
       const beat = e.t / bs
-      SCHED_LOG.push({ name: e.name, sec: +e.t.toFixed(3), beat: +beat.toFixed(2), shot: SHOTS[shotAt(beat)]?.id ?? '-', clock: +sec.toFixed(3), ctxWhen: +when.toFixed(3), ctxNow: +ac.currentTime.toFixed(3), offline: offline ? 1 : 0 })
+      SCHED_LOG.push({ name: e.name, sec: +e.t.toFixed(3), ...(e.mark !== undefined && e.mark !== e.t ? { mark: +e.mark.toFixed(3), markWhen: +(when + e.mark - e.t).toFixed(3) } : {}), beat: +beat.toFixed(2), shot: SHOTS[shotAt(beat)]?.id ?? '-', clock: +sec.toFixed(3), ctxWhen: +when.toFixed(3), ctxNow: +ac.currentTime.toFixed(3), offline: offline ? 1 : 0 })
     }
     return true
   }
@@ -830,8 +852,9 @@ function makeGrid(base: string, bs: number, muted: boolean, given?: { readonly a
       events.forEach((e, i) => {
         if (done.has(i) || e.t - sec > ahead) return
         const state = STATE_EV.has(e.kind)
-        if (ac.state !== 'running') { if (!state) done.add(i); return } // 소리를 못 내는 때 — 몰아서 내지 않는다 (상태 사건은 풀린 뒤 곧바로)
-        if (e.t - sec < -0.08 && !state) { done.add(i); return } // 늦었다 — 버린다
+        const bed = e.late === true && (e.end ?? 0) > sec // 음악 재료는 끝나기 전이면 풀린 뒤·받은 뒤 제자리로 끼어든다
+        if (ac.state !== 'running') { if (!state && !bed) done.add(i); return } // 소리를 못 내는 때 — 몰아서 내지 않는다 (상태 사건은 풀린 뒤 곧바로)
+        if (e.t - sec < -0.08 && !state && !bed) { done.add(i); return } // 늦었다 — 버린다
         if (fire(e, ac.currentTime + Math.max(0, e.t - sec), sec)) done.add(i)
       })
     },
@@ -839,7 +862,7 @@ function makeGrid(base: string, bs: number, muted: boolean, given?: { readonly a
       for (const s of live) { try { s.stop() } catch { /* 이미 멈춤 */ } }
       live.clear()
       done.clear()
-      events.forEach((e, i) => { if (e.t < sec) done.add(i) })
+      events.forEach((e, i) => { if (e.t < sec && !(e.late === true && (e.end ?? 0) > sec)) done.add(i) })
       const now = ac.currentTime
       for (const gn of [master.gain, duck.gain]) gn.cancelScheduledValues(now)
       master.gain.setValueAtTime(silentBeat(sec / bs) ? 0 : lvl, now)
@@ -871,6 +894,7 @@ async function renderOffline(base: string, opt: OfflineOpt & { readonly win?: nu
   await grid.ready
   grid.scheduleAll()
   const out = await ac.startRendering()
+  if (opt.keep === true) lastRender = out
   const L = out.getChannelData(0), R = out.getChannelData(1)
   const win = opt.win ?? 0.5
   const step = Math.round(rate * win)
@@ -889,6 +913,22 @@ async function renderOffline(base: string, opt: OfflineOpt & { readonly win?: nu
     rms.push(v > 0 ? +(20 * Math.log10(v)).toFixed(1) : -200)
   }
   return { rms, peakDb: peak > 0 ? +(20 * Math.log10(peak)).toFixed(2) : -200, peakAt: +(peakI / rate).toFixed(3), win }
+}
+/** 개발 시험 — renderOffline({ keep: true }) 로 남긴 소리 (wav 로 내보내 ffmpeg 로 통합 음량을 잴 때) */
+let lastRender: AudioBuffer | null = null
+/** 남긴 소리를 n 조각으로 나눈 i 번째 — 16비트 두 채널 섞어 담은 PCM 의 base64 (rate·length 는 맨 앞 조각에서 같이) */
+function wavPart(i: number, n: number): { rate: number; frames: number; b64: string } | null {
+  const b = lastRender
+  if (b === null) return null
+  const L = b.getChannelData(0), R = b.getChannelData(1)
+  const per = Math.ceil(b.length / n), s = i * per, e = Math.min(b.length, s + per)
+  const u8 = new Uint8Array(Math.max(0, e - s) * 4)
+  const dv = new DataView(u8.buffer)
+  const q = (v: number): number => Math.max(-32768, Math.min(32767, Math.round(v * 32767)))
+  for (let k = s; k < e; k++) { dv.setInt16((k - s) * 4, q(L[k]!), true); dv.setInt16((k - s) * 4 + 2, q(R[k]!), true) }
+  let bin = ''
+  for (let k = 0; k < u8.length; k += 0x8000) bin += String.fromCharCode(...u8.subarray(k, k + 0x8000))
+  return { rate: b.sampleRate, frames: b.length, b64: btoa(bin) }
 }
 
 // ── 재생 ─────────────────────────────────────────────
@@ -1037,6 +1077,7 @@ if (import.meta.env.DEV) {
     voiceLog: VOICE_LOG,
     schedLog: SCHED_LOG,
     renderOffline: (opt: OfflineOpt & { win?: number } = {}) => renderOffline(import.meta.env.BASE_URL, opt),
+    wavPart,
     shots: SHOTS.map((s) => s.id),
   }
 }

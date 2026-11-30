@@ -3504,7 +3504,7 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
   .ap .wr .wrh > .mute { order: 4; flex: none; margin: 0; font-size: 12px; }
   .ap .wr .wrh .wlogb { order: 5; margin-left: 0; }
   .ap .wr .wrh .wspeed { order: 6; margin-left: 0; }
-  .ap .wr .wrh .wspeed button { min-width: 32px; min-height: 28px; }
+  .ap .wr .wrh .wspeed button { min-width: 36px; min-height: 28px; } /* 12-01 32 → 36 (landscape-audit d) */
   .ap .wr .wclk ol { gap: 2px; }
   .ap .wr .wclk li { padding: 0 6px; font-size: 12px; line-height: 1.45; }
   /* 양옆 칸 — 초상은 칸 폭만큼, 남는 높이(이름·나라·막대 둘 ≈ 141px 를 뺀)가 모자라면 그만큼 작게 */
@@ -3588,7 +3588,13 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
   .ap .wr .wfpop.lead.side .wcmd.mini .wct > b { max-width: 100%; font-size: 12px; line-height: 1.2; }
   .ap .wr .wfpop.lead.side .wcmd.mini .wct > .wodd { font-size: 12px; line-height: 1.1; }
   .ap .wr .wfpop.lead.side .wcmd.mini .wct > em.rec { position: absolute; right: 2px; top: 2px; }
+  /* 좁은 가로(667)에선 무리 칩 줄이 왼쪽 화면 밖으로 5px 밀렸다 — 칩 사이를 좁히고, 넘쳐도 앞(왼쪽)이 잘리지 않게 */
+  .ap .wr .wrchips { justify-content: safe flex-end; }
 }
+@media ${WAR_LAND_MQ} and (max-width: 720px) { .ap .wr .wready { gap: 6px; } .ap .wr .wrchips { gap: 3px; } }
+/* 12-01 위 띠의 「상성」·「기록」(24px)·빠르기(28~32px)가 엄지로 누르기 좁았다 — 그림은 그대로, 누르는 자리만 36px (landscape-audit d · 가로 폰과 PC 모두) */
+.ap .wr .wrh :is(.wlogb, .wsgb) { position: relative; } .ap .wr .wrh :is(.wlogb, .wsgb)::after { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+.ap .wr .wrh .wspeed button { position: relative; } .ap .wr .wrh .wspeed button::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
 @keyframes b0pointd { from { transform: translateY(0); } to { transform: translateY(-8px); } }
 @keyframes wrpinland { from { opacity: 0; } to { opacity: 1; } }
 @keyframes wrpoutland { to { opacity: 0; visibility: hidden; } }

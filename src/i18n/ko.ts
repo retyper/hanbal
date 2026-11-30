@@ -714,6 +714,7 @@ export const ko = {
   'node.todo': '할 일',
   'node.ptOn': '{home} 개척단 {hh}가구가 여기 자리 잡는다 · 누르면 거둔다',
   'node.ptGo': '{home} 개척단 {hh}가구를 여기 자리 잡게 한다 · 이주',
+  'node.houseGo': '집이 꽉 찼습니다 · 움집 마을을 지으면 품이 늘어납니다',
   'node.partyMade': '개척단을 꾸렸다 · 누르면 거둔다',
   'node.partySend': '{to|으로/로} 개척단 보내기',
   'node.partyHH': ' · 백성 {k}가구',

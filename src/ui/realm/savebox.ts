@@ -81,7 +81,7 @@ export const SAVE_CSS = `
 .ap .saveov { position: absolute; inset: 0; z-index: 92; display: flex; align-items: center; justify-content: center; padding: 16px; background: #000b; }
 .ap .saveov .svbox { position: relative; width: min(560px, 100%); max-height: 90%; overflow-y: auto; padding: 16px 16px 14px; border-radius: 16px; border: 1px solid #c9a45a; background: #1f1710f8; box-shadow: 0 10px 40px #000c; color: #f0e2c0; }
 .ap .saveov h3 { margin: 0 0 10px; font-size: 19px; }
-.ap .saveov .bx { position: absolute; right: 10px; top: 8px; border: 0; background: none; color: #cbbf9f; font-size: 18px; cursor: pointer; }
+.ap .saveov .bx { position: absolute; right: 4px; top: 2px; min-width: 40px; min-height: 40px; border: 0; background: none; color: #cbbf9f; font-size: 18px; cursor: pointer; }
 .ap .saveov .svn { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; } .ap .saveov .svn span { flex: none; font-size: 13px; color: #cbbf9f; }
 .ap .saveov .svname { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid #6a5236; background: #120d08; color: #f0e2c0; font: inherit; }
 .ap .saveov .svlist { display: flex; flex-direction: column; gap: 6px; }

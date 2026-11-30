@@ -10,7 +10,7 @@
  * AI 는 예전처럼 맞닿은 빈땅에 곧바로 보낸다 (settle 명령) — 판의 결정론은 이 모듈도 같은 길을 밟는다 (A1).
  */
 import { P } from '../tune/params.ts'
-import { foundCost, freeSite, goodOf, stockOf } from './economy.ts'
+import { foundCost, freeSite, goodOf, homeRoom, stockOf } from './economy.ts'
 import { blockedWhy } from './calendar.ts'
 import { marchTurns } from './season.ts'
 import type { Order, Party, Realm, ReportLine } from './types.ts'
@@ -46,7 +46,7 @@ export function partyCost(r: Realm, faction: string, n: number, site = false): {
 /** 마을을 열 수 있는 땅인가 — 빈땅이고 아무도 안 쥐었거나 제 땅이며 품이 남았거나 · 주인 없는 철광·포구 (개척으로 편입 · 형 11-05) */
 export function foundable(r: Realm, faction: string, node: string): boolean {
   const n = r.nodes[node]
-  return n !== undefined && (freeSite(n) || (n.kind === 'wild' && (n.owner === null || n.owner === faction) && (n.room ?? 0) - n.hh > 0))
+  return n !== undefined && (freeSite(n) || (n.kind === 'wild' && (n.owner === null || n.owner === faction) && homeRoom(n) - n.hh > 0))
 }
 
 /** 적 군대가 머문다 — 개척단이 서면 흩어진다 */

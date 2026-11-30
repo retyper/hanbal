@@ -2,7 +2,7 @@
 //   붉은 것 = 적이 나를 때릴 자리 · 금빛·하늘빛 = 내 것 · 오라는 낱낱 입자(시계와 번호로만 셈) · 폰을 느리게 하는 것은 쓰지 않는다
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { HAEBI_RUN as C, HAEBI_MOBS as M, HAEBI_FX as K, FX_AURA as P, HAEBI_ULT as U, HAEBI_CHAMPION as CH } from '../src/tune/params.ts'
+import { HAEBI_RUN as C, HAEBI_MOBS as M, HAEBI_FX as K, FX_AURA as P, HAEBI_ULT as U, HAEBI_CHAMPION as CH, RAID_BOSS_FEEL as BF } from '../src/tune/params.ts'
 import { createHaebi, stepHaebi, spawnMob, gaugeNeed, awakenedLook, type HaebiRun, type Kit, type Missile, type Mob } from '../src/raid/haebi.ts'
 import { drawField, imagePaths } from '../src/raid/haebi-view.ts'
 import { AURA_ART, auraCount, auraSparks, auraWisps, drawAura, drawAuraBurst, drawAuraGround, setAuraDensity, type AuraAt, type AuraKind, type Mote } from '../src/raid/fx-aura.ts'
@@ -13,15 +13,16 @@ const images = new Map(imagePaths.map(p => [p, { width: 5120, height: 256, path:
 const img = (p: string) => images.get(p)!
 /** 가짜 붓 — 칠한 빛 · 찍은 그림(그때 짙기) · 그린 원을 적는다. save/restore 는 진짜처럼 되돌린다 */
 function fakeCtx() {
-  const log = { styles: new Set<string>(), banned: [] as string[], images: [] as { img: unknown; alpha: number }[], arcs: [] as { x: number; y: number; r: number; span: number }[] }
+  let seq = 0
+  const log = { styles: new Set<string>(), banned: [] as string[], images: [] as { img: unknown; alpha: number; seq: number }[], arcs: [] as { x: number; y: number; r: number; span: number; seq: number }[] }
   const state: Record<string, unknown> = { globalAlpha: 1, globalCompositeOperation: 'source-over', imageSmoothingEnabled: true, fillStyle: '#000000', strokeStyle: '#000000', lineWidth: 1 }
   const stack: Record<string, unknown>[] = []
   const api: Record<string, unknown> = {
     canvas: { width: C.width, height: C.height },
     save() { stack.push({ ...state }) },
     restore() { const s = stack.pop(); if (s) Object.assign(state, s) },
-    drawImage(image: unknown) { log.images.push({ img: image, alpha: state['globalAlpha'] as number }) },
-    arc(x: number, y: number, r: number, a0: number, a1: number) { log.arcs.push({ x, y, r, span: a1 - a0 }) },
+    drawImage(image: unknown) { log.images.push({ img: image, alpha: state['globalAlpha'] as number, seq: seq++ }) },
+    arc(x: number, y: number, r: number, a0: number, a1: number) { log.arcs.push({ x, y, r, span: a1 - a0, seq: seq++ }) },
     createRadialGradient() { return { addColorStop() {} } },
   }
   const ctx = new Proxy(api, {
@@ -134,7 +135,8 @@ test('오라 그리기: 가닥·불티를 낱낱이 찍는다 · 판 밖이면 �
   for (const kind of ['grit', 'awake'] as const) { drawAuraGround(ctx, kind, at()); drawAura(ctx, kind, false, at()); drawAura(ctx, kind, true, at()); drawAuraBurst(ctx, kind, at(), .1) }
 })
 
-test('적이 나를 때릴 자리: 돌·불 던지기 · 일제 사격 · 내려찍기가 모두 같은 붉은 테 · 맞는 범위 그대로의 원 · 고리는 가운데로 줄어든다', () => {
+// 12-01 「차오르는 원」 (tell-fill.ts · 형 「의미 없이 땅에 불이 붙는 기분」): 용암 테 그림·빗금·줄어드는 고리 대신 가운데에서 차오르는 채움
+test('적이 나를 때릴 자리: 돌·불 던지기 · 일제 사격 · 내려찍기가 모두 같은 붉은 테 · 맞는 범위 그대로의 원 · 채움은 가운데에서 차오른다', () => {
   const s = field('axe'), { ctx, log, clear } = fakeCtx()
   const boss = place(s, 'elite', -260, -40, { wind: CH.slamWind * .5, aimX: s.x - 220, aimY: s.y + 30 })
   boss.champion!.mode = 'tell'; boss.pattern = 'slam'
@@ -142,32 +144,31 @@ test('적이 나를 때릴 자리: 돌·불 던지기 · 일제 사격 · 내려
   s.shots.push(shot('stone', s.x + 150, s.y + 200, M.lobDelay * .5, { radius: M.lobRadius, gen: 1 }))
   s.shots.push(shot('barrage', s.x - 100, s.y - 220, C.barrageDelay * .5))
   drawField(ctx, images, s, null)
-  assert.ok(log.styles.has(K.foe.rim) && red(K.foe.rim) && red(K.foe.fill), '붉은 테 · 붉은 바닥')
+  assert.ok(log.styles.has(BF.tell.rim) && red(BF.tell.rim), '붉은 테 · 붉은 채움')
   const spots = [[boss.aimX, boss.aimY, CH.slamRadius], [s.x + 150, s.y, M.lobRadius], [s.x + 150, s.y + 200, M.lobRadius], [s.x - 100, s.y - 220, C.barrageRadius]] as const
-  const slam = log.images.filter(d => d.img === img('raid/ui/mark-slam.png'))
-  assert.equal(slam.length, spots.length, '자리마다 같은 용암 테 그림 하나')
+  assert.equal(log.images.filter(d => d.img === img('raid/ui/mark-slam.png')).length, 0, '용암 테 그림은 쓰지 않는다')
   for (const [x, y, r] of spots) {
     const rings = log.arcs.filter(a => a.x === x && a.y === y)
     assert.ok(rings.some(a => a.r === r && Math.abs(a.span - TAU) < 1e-9), `맞는 범위 그대로의 원 (${r})`)
-    assert.ok(rings.some(a => Math.abs(a.r - r * .5) < 1e-6), '남은 시간만큼 줄어든 고리 (반쯤 남았으면 반지름의 반)')
+    assert.ok(rings.some(a => Math.abs(a.r - r * .5) < 1e-6), '진행도만큼 차오른 채움 (반쯤 지났으면 반지름의 반)')
   }
-  // 시간이 가면 고리가 가운데로 줄어든다
+  // 시간이 가면 채움이 바깥 테 쪽으로 커진다
   const inner = () => Math.min(...log.arcs.filter(a => a.x === s.x + 150 && a.y === s.y).map(a => a.r))
   const before = inner()
   clear(); s.shots[0]!.life = M.lobDelay * .2; drawField(ctx, images, s, null)
-  assert.ok(inner() < before)
+  assert.ok(inner() > before)
   assert.deepEqual(log.banned, [])
 })
 
 test('내 발밑 표식은 적의 표식 아래 · 맞을 자리 안에 서면 옅게 물러난다 (예전엔 금빛 표식이 돌 떨어질 자리를 덮었다)', () => {
   const s = field('axe'), { ctx, log, clear } = fakeCtx()
-  const mine = () => log.images.findIndex(d => d.img === img('raid/ui/mark-hero.png')), foe = () => log.images.findIndex(d => d.img === img('raid/ui/mark-slam.png'))
+  const mine = () => log.images.findIndex(d => d.img === img('raid/ui/mark-hero.png')), heroSeq = () => log.images[mine()]!.seq, foe = () => log.arcs.find(a => a.x === s.shots[0]!.x && a.y === s.shots[0]!.y)?.seq ?? -1
   drawField(ctx, images, s, null)
   assert.equal(log.images[mine()]!.alpha, K.own.heroMark); assert.equal(foe(), -1)
   for (const danger of [shot('stone', s.x, s.y, M.lobDelay * .6, { radius: M.lobRadius }), shot('barrage', s.x + 10, s.y, 1), shot('flame', s.x, s.y + 20, 2, { radius: M.flameRadius })]) {
     clear(); s.shots = [danger]; drawField(ctx, images, s, null)
     assert.equal(log.images[mine()]!.alpha, K.own.heroMarkDim, danger.kind)
-    if (danger.kind !== 'flame') assert.ok(mine() < foe(), `${danger.kind}: 내 표식 먼저(아래) → 적의 표식`)
+    if (danger.kind !== 'flame') assert.ok(heroSeq() < foe(), `${danger.kind}: 내 표식 먼저(아래) → 적의 표식`)
   }
   // 옆에 떨어지는 것은 내 표식을 건드리지 않는다
   clear(); s.shots = [shot('stone', s.x + 200, s.y, 1, { radius: M.lobRadius })]; drawField(ctx, images, s, null)

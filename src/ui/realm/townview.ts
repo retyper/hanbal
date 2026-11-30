@@ -722,6 +722,12 @@ ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k} { --ar: ${v.ar.toFixed(4)}; } .ap 
   .ap .tvtiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ap .tvtile .tveff, .ap .tvtile small .cost, .ap .tvtile small .cost .cg { font-size: 12px; }
 }
+/* 12-01 노치 — 가로로 들면 왼쪽 노치가 마을·궁전의 위 띠 제목(「궁전」)과 「큰 공사」 단추를 가렸다 (landscape-audit --notch) */
+@media (orientation: landscape) {
+  .ap .tvtop { padding-left: max(10px, env(safe-area-inset-left, 0px)); }
+  .ap .pal2-ui { padding-left: max(10px, env(safe-area-inset-left, 0px)); }
+  .ap .tvpband { padding-left: max(12px, env(safe-area-inset-left, 0px)); }
+}
 @media (prefers-reduced-motion: reduce) { .ap .tvf, .ap .tvf u, .ap .tvf s, .ap .tvveil, .ap .map.tvdive, .ap .map.tvrise, .ap .townv.fresh, .ap .townv.fresh .tvboard, .ap .townov.out .tvboard, .ap .tvarrow, .ap .tvlot2.sel .tvart, .ap .tvmark, .ap .tvmark polygon, .ap .tvmark u, .ap .tvstamp, .ap .tvpuff { animation: none !important; } }
 .ap.q-low .tvf u, .ap.q-low .tvf s, .ap.q-low .tvf.walk, .ap.q-low .tvf.walkv { animation-play-state: paused; }
 `

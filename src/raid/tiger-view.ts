@@ -7,6 +7,8 @@ import type { Point } from './giant-core.ts'
 import { TIGER_ART, TIGER_SOCKETS as S, TIGER_SOURCE, bakedPoint, type TigerPiece } from './tiger-art.ts'
 import { makeTigerPose, tigerHpOf, type TigerPose, type TigerState, type TigerHp, type LegId } from './tiger.ts'
 import { drawImugiThreats } from './imugi-view.ts'
+import { drawTellShapes, giantTell } from './tell-fill.ts'
+import { noteHeroBehind } from './boss-feel.ts'
 
 const RK = T.rig.scale, V = T.view, TAU = Math.PI * 2
 const point = (x: number, y: number): Point => ({ x, y })
@@ -86,7 +88,9 @@ export interface TigerViewOptions { readonly heroX: number; readonly heroY: numb
 export function drawTiger(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTMLImageElement>, g: TigerState, o: TigerViewOptions): boolean {
   if (g.state === 'dead' || g.pose.sink >= 1) return false
   const b = tigerVisualBounds(g), behind = !!b && o.heroY < g.pose.anchor.y - V.behindPad && o.heroX > b.left && o.heroX < b.right && o.heroY > b.top
-  if (!drawPose(ctx, images, g, g.pose, behind ? V.behindAlpha : 1)) return false
+  // 12-01 몸을 옅게 하지 않는다 — 다 그린 뒤 판이 장수를 하늘빛 실루엣으로 한 번 더 (boss-feel.ts)
+  if (behind) noteHeroBehind()
+  if (!drawPose(ctx, images, g, g.pose, 1)) return false
   drawBreaks(ctx, images, g)
   drawPartBars(ctx, g)
   return true
@@ -227,7 +231,7 @@ export function drawTigerThreats(ctx: CanvasRenderingContext2D, g: TigerState): 
   if (g.state === 'dead') return
   const a = g.attack
   if (g.state !== 'entry') drawImugiThreats(ctx, g.environment.shapes)
-  if (a && (g.state === 'tell' || g.state === 'strike')) drawImugiThreats(ctx, a.shapes)
+  if (a && (g.state === 'tell' || g.state === 'strike')) { const t = giantTell(g); drawTellShapes(ctx, a.shapes, t.progress, t.left) }   // 12-01 차오르는 원
   if (!a || g.state !== 'strike') return
   const p = g.motion.progress
   ctx.save(); ctx.fillStyle = V.snowRim; ctx.strokeStyle = V.snowRim

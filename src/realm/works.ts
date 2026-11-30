@@ -18,7 +18,7 @@ import { goodOf, isCoast, isRiverside, isWoody, stockOf } from './economy.ts'
 import type { Good, Realm, RNode } from './types.ts'
 import { josa } from './data/prose.ts'
 
-export type WorkWhat = 'paddy' | 'saltpan' | 'smelter' | 'lumber' | 'ranch' | 'yard' | 'market' | 'smithy' | 'jeotgal'
+export type WorkWhat = 'paddy' | 'saltpan' | 'smelter' | 'lumber' | 'ranch' | 'yard' | 'market' | 'smithy' | 'jeotgal' | 'housing'
 
 export interface WorkDef {
   readonly name: string
@@ -46,9 +46,18 @@ export const WORKS: Readonly<Record<WorkWhat, WorkDef>> = {
   yard: { name: '장정 마을', does: '이 고을에서 군사를 더 뽑는다', icon: 'settle-yard', land: (_r, n) => village(n) && n.kind !== 'wild' },
   smithy: { name: '대장간', does: '나라 전체 무장 올리기에 쇠가 덜 든다', icon: 'settle-forge', land: (_r, n) => village(n) && n.kind !== 'wild', needs: 'smelter' },
   jeotgal: { name: '젓갈 창고', does: '밖에 나간 군사의 소금이 반만 든다 · 군대가 더 오래 밖을 돈다', icon: 'settle-jeotgal', land: (r, n) => village(n) && isCoast(r, n.id), needs: 'saltpan' },
+  // 움집 마을 — 고을이 품는 집(economy.homeRoom)을 늘린다 (형 12-01: "고을이 꽉차는 경우가 많은데 주거시설 늘리는 건물도 추가해줘") ·
+  // 플레이어만 짓는다: AI 가 지으면 옛 판·같은 씨앗의 흐름(골든)이 달라진다 (ai.builds 가 거른다) · 그림은 임시로 개척 마을 그림
+  housing: { name: '움집 마을', does: '이 고을이 품는 집이 는다 (단마다)', icon: 'settle-housing', land: (_r, n) => village(n) },
 }
 
-export const WORK_ORDER: readonly WorkWhat[] = ['paddy', 'saltpan', 'smelter', 'lumber', 'ranch', 'yard', 'market', 'smithy', 'jeotgal']
+export const WORK_ORDER: readonly WorkWhat[] = ['paddy', 'saltpan', 'smelter', 'lumber', 'ranch', 'yard', 'market', 'smithy', 'jeotgal', 'housing']
+
+/** 움집 마을이 품(homeRoom)에 더하는 몫 — 터마다 단의 몫(lvGain)을 더해 workHouseRoom 배, 한 고을 끝 workHouseRoomMax */
+export function houseRoomShare(n: RNode | undefined): number {
+  const g = gainOf(n, 'housing')
+  return g > 0 ? Math.min(P.realm.workHouseRoomMax, P.realm.workHouseRoom * g) : 0
+}
 
 /**
  * 짓는 값 — 곡식·나무 + 그 일터가 쓰는 특산 (둘째 줄은 첫째 줄의 열매를 먹는다: 대장간은 쇠, 젓갈 창고는 소금).
@@ -65,6 +74,8 @@ export function workCost(what: WorkWhat, lv = 1): Partial<Record<Good, number>> 
   if (what === 'market') return scale({ grain: R.workMarketGrain, wood: R.workWood })
   if (what === 'smithy') return scale({ ...base, iron: R.workSmithyIron })
   if (what === 'jeotgal') return scale({ ...base, salt: R.workJeotgalSalt })
+  // 움집 마을 — 나무는 workHouseWood (0 이면 곡식만 · 나무가 늘 모자란 들판 나라도 꽉 찬 고을을 풀 수 있게)
+  if (what === 'housing') return scale(R.workHouseWood > 0 ? { grain: R.workGrain, wood: R.workHouseWood } : { grain: R.workGrain })
   return scale(base)
 }
 
@@ -190,6 +201,7 @@ export function workEffect(what: WorkWhat, lv: number): string {
     case 'market': return `상단 ${Math.round((1 - Math.pow(R.workMarketEvery, lv)) * 100)}% 더 자주 · 물건 +${lv}`
     case 'smithy': return `무장 올리는 쇠 ${cut(R.workSmithyArm)}`
     case 'jeotgal': return `원정 소금 ${cut(R.workJeotgalSalt2)}`
+    case 'housing': return `품 +${Math.round(Math.min(R.workHouseRoomMax, R.workHouseRoom * lvGain(lv)) * 100)}%`
   }
 }
 

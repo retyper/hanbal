@@ -1,13 +1,19 @@
 /**
  * 55 구미호 그리기 — 판 상태를 읽기만 한다 (관절 · 고정 붉은 예고 · 판 시각 age). 화면 시계·난수 없음.
- * 판정과 같은 관절 자리(gumiho.ts gumihoSkeleton) 위에 자세 그림을 얹는다: 뒤 꼬리 → 몸(자세 섞기 · 여인↔반여우 섞기 · 옷자락 물결) → 앞 꼬리.
+ * 판정과 같은 관절 자리(gumiho.ts gumihoSkeleton) 위에 자세 그림을 얹는다: 뒤 꼬리 → 몸(옷자락 물결) → 앞 꼬리.
+ * 12-01 (형 「보스전 퀄리티 최악」 · tools/out/boss-study/DESIGN.md §2~4): 두 장을 반투명으로 섞지 않고 칸을 바로 넘긴다 · 넘기는 순간 공격 쪽으로 밀리며 가로로 늘었다 돌아오고
+ * 부채 끝에 궤적 입자 · 꼬리 아홉은 칸이 바뀔 때마다 스프링으로 출렁 · 수마다 「준비 → 순간 → 따라감」 그림 (새 자세 그림이 없으면 옛 네 자세로 대신) ·
+ * 장수가 몸 뒤에 서도 몸을 옅게 하지 않는다(판이 장수를 하늘빛 실루엣으로 한 번 더) · 여우불 띠는 꼬리가 낳은 불 (꼬리 튕김 → 불 솟음 · 기울기 · 빨려 가는 빛).
  * 환영은 진짜와 같은 자세를 푸른 빛으로 옅게 · 그림자가 없다(진짜만 땅에 그림자) · 붉은 예고는 진짜 앞에만 있다.
  */
 import { HAEBI_GUMIHO as F, HAEBI_GIANT as G, HAEBI_FX as FX, HAEBI_RUN as C } from '../tune/params.ts'
 import type { Point, Shape } from './giant-core.ts'
-import { GUMIHO_ART, GUMIHO_GROGGY, GUMIHO_SOURCE, GUMIHO_TAIL_ART, GUMIHO_TAIL_BONE, type GumihoPoseArt } from './gumiho-art.ts'
+import { GUMIHO_ART, GUMIHO_GROGGY, GUMIHO_NEW, GUMIHO_SOURCE, GUMIHO_TAIL_ART, GUMIHO_TAIL_BONE, HAVE, gumihoNewPath, type GumihoNewPose, type GumihoPoseArt } from './gumiho-art.ts'
 import { GUMIHO_TAILS, gumihoAngle, gumihoSkeleton, gumihoSquash, gumihoWorld, type GumihoFrame, type GumihoHp, type GumihoPoseId, type GumihoSkeleton, type GumihoState, type GumihoTail } from './gumiho.ts'
 import { drawImugiThreats } from './imugi-view.ts'
+import { drawTellShapes, giantTell, shapePath, tellRimColor } from './tell-fill.ts'
+import { bossFeelNow, bossFeelLow, noteHeroBehind } from './boss-feel.ts'
+import { RAID_BOSS_FEEL as BF } from '../tune/params.ts'
 
 const V = F.view, R = F.rig, K = R.scale, TAU = Math.PI * 2
 const point = (x: number, y: number): Point => ({ x, y })
@@ -29,12 +35,71 @@ function tintOf(img: HTMLImageElement, color: string): CanvasImageSource {
   x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height)
   m.set(color, c); return c
 }
+// ── 12-01 수별 칸 배치 (DESIGN §3 · 준비 → 순간 → 따라감) — 자세 이름 → 그림 · 새 그림이 아직 없으면 옛 네 자세(0 서기 · 1 부채 뒤로 · 2 찌르기 · 3 부채 폄)로 대신 ──
+const GB = BF.gumiho
+type Look = 'stand' | 'back' | 'thrust' | 'open' | 'gale' | 'veil' | 'crouch' | 'air' | 'land' | 'hit' | 'laugh' | 'raise' | 'tailsweep' | 'gather' | 'burst' | 'slash' | 'clawup' | 'point'
+/** 자세 이름 → [여인 새 그림, 반여우 새 그림, 없을 때 옛 자세, 없을 때 세로 몫] */
+const LOOKS: Readonly<Record<Look, readonly [GumihoNewPose | null, GumihoNewPose | null, GumihoPoseId, number]>> = {
+  stand: [null, null, 0, 1], back: [null, null, 1, 1], thrust: [null, null, 2, 1], open: [null, null, 3, 1],
+  gale: ['w1-gale-end', 'f1-gale-end', 3, 1], veil: ['w2-veil', 'f2-veil', 3, 1], crouch: ['w3-crouch', 'f3-crouch', 0, GB.crouch.v], air: ['w4-air', 'f4-air', 0, 1],
+  land: ['w5-land', 'f5-land', 0, GB.crouch.v], hit: ['w6-hit', 'f6-hit', 0, 1], laugh: ['w-laugh', null, 0, 1], raise: ['w-raise', null, 1, 1],
+  tailsweep: [null, 'f7-tailsweep', 1, 1], gather: [null, 'f8-gather', 0, 1], burst: [null, 'f9-burst', 3, 1], slash: [null, 'f-slash', 2, 1], clawup: [null, 'f-clawup', 3, 1], point: [null, 'f-point', 2, 1],
+}
+/** 수마다 [준비, 순간(판정 전), 순간(판정 뒤), 따라감] */
+const MOVE_LOOKS: Readonly<Record<string, readonly [Look, Look, Look, Look]>> = {
+  thrust: ['back', 'thrust', 'thrust', 'stand'],
+  gale: ['raise', 'gale', 'gale', 'open'],
+  illusion: ['veil', 'thrust', 'thrust', 'stand'],
+  sweep: ['crouch', 'tailsweep', 'tailsweep', 'stand'],
+  leap: ['crouch', 'air', 'slash', 'land'],
+  ninetail: ['gather', 'burst', 'burst', 'open'],
+}
+const SIM_LOOK: readonly Look[] = ['stand', 'back', 'thrust', 'open']
+/** 지금 그릴 자세 이름 — 판 상태(준비·순간·회복·포효·맞음)를 읽기만 한다 */
+function lookOf(g: GumihoState, f: GumihoFrame): Look {
+  const sim = SIM_LOOK[f.mix < .5 ? f.pose : f.pose2]!
+  if (g.stagger > 0) return 'hit'
+  if (g.state === 'roar') {
+    const k = 1 - g.timer / (g.phase === 2 ? F.transformSeconds : F.roarSeconds)
+    if (g.phase === 2) return k < F.motion.transform.fox ? 'laugh' : k < F.motion.transform.fox + (1 - F.motion.transform.fox) * .5 ? 'clawup' : 'point'
+    return 'burst'
+  }
+  const a = g.attack, move = a?.move ?? (g.state === 'recover' ? g.last : null), row = move ? MOVE_LOOKS[move] : undefined
+  if (!row) return sim
+  if (g.state === 'body' || g.state === 'hold' || g.state === 'tell') return row[0]
+  if (g.state === 'strike') return a && g.motion.progress >= a.impactAt ? row[2] : row[1]
+  if (g.state === 'recover') return row[3]
+  return sim
+}
+/** 그릴 그림 하나: 경로 · 크기 · 발 · 옷자락 물결의 엉덩이 줄(옛 자세 id) · 세로 몫 · 새 그림인가 */
+interface Art { path: string; size: readonly [number, number]; feet: readonly [number, number]; hip: GumihoPoseId; squash: number; fresh: boolean }
+const ART: Art = { path: '', size: [1, 1], feet: [0, 0], hip: 0, squash: 1, fresh: false }
+function artOf(images: ReadonlyMap<string, HTMLImageElement>, look: Look, fox: boolean): Art {
+  const L = LOOKS[look], key = fox ? L[1] : L[0]
+  if (key && HAVE.has(key) && images.has(gumihoNewPath(key))) { const m = GUMIHO_NEW[key]; ART.path = gumihoNewPath(key); ART.size = m.size; ART.feet = m.feet; ART.hip = L[2]; ART.squash = 1; ART.fresh = true; return ART }
+  const piece = posePiece(fox, L[2]), S = GUMIHO_SOURCE[piece]
+  ART.path = GUMIHO_ART[piece]; ART.size = S.size; ART.feet = S.feet!; ART.hip = L[2]; ART.squash = L[3]; ART.fresh = false
+  return ART
+}
+/** 칸이 바뀐 순간 (구미호마다 · 판 자리 번호로) — 즉시 넘김의 변형 · 꼬리 스프링 충격이 이 시각에서 센다 */
+const snaps = new Map<number, { path: string; at: number }>()
+function snapAge(id: number, path: string): number {
+  const now = bossFeelNow(), m = snaps.get(id)
+  if (!m) { snaps.set(id, { path, at: -9 }); return 9 }
+  if (m.path !== path) { m.path = path; m.at = now }
+  return now - m.at
+}
 /** 자세 그림 하나를 몸 변환(gumihoWorld 와 같은 차례)으로 — 엉덩이 위는 한 장 · 아래 옷자락은 가로 띠로 물결 (발은 그대로) */
-function poseImage(ctx: CanvasRenderingContext2D, src: CanvasImageSource, piece: GumihoPoseArt, f: GumihoFrame, pose: GumihoPoseId, t: number) {
-  const S = GUMIHO_SOURCE[piece], [fx, fy] = S.feet!, [w, h] = S.size, Y = V.sway, n = Y.strips
+function poseImage(ctx: CanvasRenderingContext2D, src: CanvasImageSource, art: Art, f: GumihoFrame, t: number, snap: number) {
+  const [fx, fy] = art.feet, [w, h] = art.size, Y = V.sway, n = Y.strips, pose = art.hip
   const top = Math.max(1, Math.min(fy - 1, Math.round(fy + R.poses[pose].hip[1]))), span = fy - top
+  // 칸이 바뀐 순간: snap 초 동안 공격 쪽으로 밀리고 가로로 늘었다 돌아온다
+  const sk = snap < GB.snap.v ? 1 - snap / GB.snap.v : 0
   ctx.save()
-  ctx.translate(f.x, f.y - f.lift); ctx.scale(f.facing * gumihoSquash(f), 1); ctx.transform(1, 0, -f.lean, 1, 0, 0); ctx.scale(K, K * (1 - f.crouch * R.crouch))
+  ctx.translate(f.x + f.facing * GB.snapPush.v * sk, f.y - f.lift); ctx.scale(f.facing * gumihoSquash(f) * (1 + (GB.snapStretch.v - 1) * sk), 1)
+  // 새 그림은 그 자체가 자세라 판의 웅크림·기울임을 덧대지 않는다
+  if (art.fresh) ctx.scale(K, K)
+  else { ctx.transform(1, 0, -f.lean, 1, 0, 0); ctx.scale(K, K * (1 - f.crouch * R.crouch) * art.squash) }
   const lean = Math.sin(t * TAU * Y.hz * .7) * Y.amp * Y.upper / K
   ctx.drawImage(src, 0, 0, w, top + 1, -fx + lean, -fy, w, top + 1)
   for (let k = 0; k < n; k++) {
@@ -46,17 +111,13 @@ function poseImage(ctx: CanvasRenderingContext2D, src: CanvasImageSource, piece:
   ctx.restore()
 }
 /**
- * 몸 — 섞이는 동안은 앞 그림을 (1−k²) 로 옅게 깔고 다음 그림을 k 로 위에 얹는다 (가운데가 거의 비치지 않고 · 끝에 튀지 않게).
- * 변신 중엔 같은 자세로 여인 → 반여우 · 아니면 자세 pose → pose2.
+ * 몸 — 12-01 반투명 섞기 없음: 지금 칸 하나를 바로 (여인↔반여우도 반을 넘는 순간 바뀐다 · 그 순간은 변신의 흰 빛이 덮는다).
+ * look 이 있으면 수별 칸 배치표의 그림 · 없으면(환영·쓰러짐) 판의 자세 그대로.
  */
-function drawBody(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTMLImageElement>, f: GumihoFrame, t: number, tint: string | null): boolean {
-  const img = (x: boolean, p: GumihoPoseId) => { const i = images.get(GUMIHO_ART[posePiece(x, p)]); return i ? tint ? tintOf(i, tint) : i : null }
-  const layer = (x: boolean, p: GumihoPoseId, alpha: number) => { const src = img(x, p); if (!src) return false; if (alpha <= .01) return true; ctx.save(); ctx.globalAlpha *= Math.min(1, alpha); poseImage(ctx, src, posePiece(x, p), f, p, t); ctx.restore(); return true }
-  const lead = f.mix < .5 ? f.pose : f.pose2
-  if (f.fox > .01 && f.fox < .99) return layer(false, lead, 1 - f.fox * f.fox) && layer(true, lead, f.fox)
-  const fox = f.fox >= .5
-  if (f.pose !== f.pose2 && f.mix > .01 && f.mix < .99) return layer(fox, f.pose, 1 - f.mix * f.mix) && layer(fox, f.pose2, f.mix)
-  return layer(fox, lead, 1)
+function drawBody(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTMLImageElement>, f: GumihoFrame, t: number, tint: string | null, look: Look | null, snap: number): boolean {
+  const fox = f.fox >= .5, art = artOf(images, look ?? SIM_LOOK[f.mix < .5 ? f.pose : f.pose2]!, fox), i = images.get(art.path)
+  if (!i) return false
+  poseImage(ctx, tint ? tintOf(i, tint) : i, art, f, t, snap); return true
 }
 /** 꼬리만 (그로기 동안 몸 뒤에 옅게) */
 function drawFigureTails(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTMLImageElement>, f: GumihoFrame, sk: GumihoSkeleton, partHP: Readonly<Record<GumihoHp, number>>) {
@@ -67,14 +128,14 @@ function drawFigureTails(ctx: CanvasRenderingContext2D, images: ReadonlyMap<stri
   }
 }
 /** 꼬리 하나 — 그림의 뿌리→끝 줄을 꼬리 뼈에 맞춘다 (왼쪽을 보면 그 줄을 따라 뒤집는다) */
-function drawTail(ctx: CanvasRenderingContext2D, src: CanvasImageSource, i: number, t: GumihoTail, facing: 1 | -1) {
+function drawTail(ctx: CanvasRenderingContext2D, src: CanvasImageSource, i: number, t: GumihoTail, facing: 1 | -1, extra = 0) {
   const bone = GUMIHO_TAIL_BONE[GUMIHO_TAIL_ART[i]!], [bx, by] = bone.base, [tx, ty] = bone.tip, chord = Math.hypot(tx - bx, ty - by)
   if (t.length < 1) return
   const k = t.length / chord
-  ctx.save(); ctx.translate(t.base.x, t.base.y); ctx.rotate(t.angle); ctx.scale(1, facing); ctx.rotate(-Math.atan2(ty - by, tx - bx)); ctx.scale(k, k)
+  ctx.save(); ctx.translate(t.base.x, t.base.y); ctx.rotate(t.angle + extra); ctx.scale(1, facing); ctx.rotate(-Math.atan2(ty - by, tx - bx)); ctx.scale(k, k)
   ctx.drawImage(src, -bx, -by); ctx.restore()
 }
-interface FigureOpts { readonly alpha: number; readonly tint: string | null; readonly partHP: Readonly<Record<GumihoHp, number>>; readonly front: ReadonlySet<number>; readonly t: number }
+interface FigureOpts { readonly alpha: number; readonly tint: string | null; readonly partHP: Readonly<Record<GumihoHp, number>>; readonly front: ReadonlySet<number>; readonly t: number; readonly look?: Look | null; readonly snap?: number; readonly sway?: (i: number) => number }
 /** 한 몸 (진짜 · 환영 · 쓰러짐이 같이 쓴다) */
 function drawFigure(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTMLImageElement>, f: GumihoFrame, sk: GumihoSkeleton, o: FigureOpts): boolean {
   ctx.save(); ctx.globalAlpha *= o.alpha
@@ -82,10 +143,10 @@ function drawFigure(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, H
     const tail = (i: number) => {
       const tt = sk.tails[i]!, img = images.get(GUMIHO_ART[GUMIHO_TAIL_ART[i]!])
       if (tt.shown <= 0 || o.partHP[GUMIHO_TAILS[i]!] <= 0 || !img) return
-      ctx.save(); ctx.globalAlpha *= Math.min(1, tt.shown * 2); drawTail(ctx, o.tint ? tintOf(img, o.tint) : img, i, tt, f.facing); ctx.restore()
+      ctx.save(); ctx.globalAlpha *= Math.min(1, tt.shown * 2); drawTail(ctx, o.tint ? tintOf(img, o.tint) : img, i, tt, f.facing, o.sway?.(i) ?? 0); ctx.restore()
     }
     for (let i = GUMIHO_TAILS.length - 1; i >= 0; i--) if (!o.front.has(i)) tail(i)
-    const drew = drawBody(ctx, images, f, o.t, o.tint)
+    const drew = drawBody(ctx, images, f, o.t, o.tint, o.look ?? null, o.snap ?? 9)
     for (const i of o.front) tail(i)
     return drew
   } finally { ctx.restore() }
@@ -109,11 +170,14 @@ function flame(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, p
   ctx.quadraticCurveTo(x + r * .95, y - r * .7, x + r * .9, y)
   ctx.arc(x, y, r * .9, 0, Math.PI); ctx.fill()
 }
+/** 여우불 띠의 불꽃 꼴 — 기울기(라디안 · 밑동을 축으로) · 세로 늘림 (drawEnvironment 가 잠깐 바꾸고 되돌린다) */
+let wispTilt = 0, wispStretch = 1
 /** 여우불 한 점 — 옅은 빛무리 · 푸른(또는 보랏) 겉불 · 흰 속불 (더하기 빛 · 혀가 일렁인다) */
 function wisp(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, alpha: number, violet = false) {
   if (alpha <= .01 || r <= .5) return
   const ph = clock * 9 + x * .07 + y * .05, glow = violet ? V.fire.violet : V.fire.glow
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = glow
+  if (wispTilt || wispStretch !== 1) { ctx.translate(x, y); ctx.rotate(wispTilt); ctx.scale(1, wispStretch); ctx.translate(-x, -y) }
   ctx.globalAlpha *= unit(alpha) * .12; ctx.beginPath(); ctx.arc(x, y - r * .6, r * 1.8, 0, TAU); ctx.fill()
   ctx.globalAlpha *= 4; flame(ctx, x, y, r, ph)
   ctx.globalAlpha *= 1.5; ctx.fillStyle = V.fire.core; flame(ctx, x, y + r * .2, r * .5, ph + 1.3)
@@ -166,6 +230,9 @@ export function drawGumiho(ctx: CanvasRenderingContext2D, images: ReadonlyMap<st
   if (g.state === 'dead') return false
   clock = g.age
   const f = g.pose.frame, b = gumihoVisualBounds(g), behind = !!b && o.heroY < f.y - V.behindPad && o.heroX > b.left && o.heroX < b.right && o.heroY > b.top
+  // 12-01 몸을 옅게 하지 않는다 — 다 그린 뒤 판이 장수를 하늘빛 실루엣으로 한 번 더 (boss-feel.ts)
+  if (behind) noteHeroBehind()
+  const look = lookOf(g, f), art = artOf(images, look, f.fox >= .5), snap = snapAge(g.pose.ownerId, art.path)
   drawIllusions(ctx, images, g)
   drawGhostTail(ctx, images, g)
   drawChange(ctx, g, false)
@@ -177,7 +244,7 @@ export function drawGumiho(ctx: CanvasRenderingContext2D, images: ReadonlyMap<st
     if (!dazed) groggyAt.delete(g)
     const groggy = dazed && drawGroggyBody(ctx, g, f, o.daze!)
     if (groggy) { ctx.save(); ctx.globalAlpha *= V.groggy.tailAlpha; drawFigureTails(ctx, images, f, g.pose.sk, g.partHP); ctx.restore() }
-    else drew = drawFigure(ctx, images, f, g.pose.sk, { alpha: behind ? V.behindAlpha : 1, tint: null, partHP: g.partHP, front: frontTails(g), t: g.age })
+    else { drew = drawFigure(ctx, images, f, g.pose.sk, { alpha: 1, tint: null, partHP: g.partHP, front: frontTails(g), t: g.age, look, snap, sway: i => tailSway(g, i, snap) }); drawTrail(ctx, g, snap) }
     // 11-23 형 「구미호 상체에 검게 그림자」: 부서진 팔 둘레를 어둡게 덧칠하던 것(shadeArms)이 가슴·어깨까지 덮었다 → 뺌 · 부위 파괴는 글자·그로기 별·(옷 찢김 그림 86)으로
     ctx.restore()
   }
@@ -185,6 +252,25 @@ export function drawGumiho(ctx: CanvasRenderingContext2D, images: ReadonlyMap<st
   drawBreaks(ctx, images, g)
   drawPartBars(ctx, g)
   return drew
+}
+/** 꼬리 하나의 더 도는 각 — 칸이 바뀔 때 ±tailKick 충격 스프링 (꼬리마다 tailLag 늦게) + 여우불 띠가 물기 직전 바깥으로 튕김 */
+function tailSway(g: GumihoState, i: number, snap: number): number {
+  const tau = snap - i * GB.tailLag.v
+  let a = tau > 0 && tau < 2 ? -g.pose.facing * GB.tailKick.v * Math.exp(-GB.tailDamp.v * tau) * Math.sin(Math.PI * 2 * GB.tailHz.v * tau) : 0
+  const flick = bandFlick(g)
+  if (flick > 0) { const tt = g.pose.sk.tails[i]!, mid = g.pose.sk.tails[4]!; a += Math.sign(Math.sin(tt.angle - mid.angle) || (i - 4) || 1) * GB.band.flickAngle.v * flick }
+  return a
+}
+/** 부채·소매 끝 궤적 — 칸이 바뀐 순간 trailLife 초 동안 호를 따라 낱 입자 trail 개 */
+function drawTrail(ctx: CanvasRenderingContext2D, g: GumihoState, snap: number) {
+  if (snap >= GB.trailLife.v) return
+  const u = snap / GB.trailLife.v, tip = g.pose.sk.fanTip, n = bossFeelLow() ? Math.ceil(GB.trail.v / 2) : GB.trail.v, f = g.pose.facing, r = GB.trailR.v, a0 = f > 0 ? -Math.PI * .5 : -Math.PI * .5
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = GB.trailColor
+  for (let k = 0; k < n; k++) {
+    const v = k / Math.max(1, n - 1), a = a0 - f * (GB.trailArc.v * (v - .5)) + f * u * .6, x = tip.x - f * r * .4 + Math.cos(a) * r * f, y = tip.y + r * .3 + Math.sin(a) * r * .55
+    ctx.globalAlpha = (1 - u) * (.35 + .65 * v); ctx.beginPath(); ctx.arc(x, y, 1.5 + 2.5 * v * (1 - u), 0, TAU); ctx.fill()
+  }
+  ctx.restore()
 }
 /** 환영 둘 — 진짜와 같은 자세 · 푸른 빛으로 옅게 깜빡인다 · 맞지도 때리지도 않는다 (진짜 자리가 정해진 몸 예고 blinkAt 부터 타격이 끝날 때까지) */
 function drawIllusions(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTMLImageElement>, g: GumihoState) {
@@ -289,8 +375,10 @@ export function drawGumihoGround(ctx: CanvasRenderingContext2D, _images: Readonl
   if (g.state === 'dead') return
   clock = g.age
   const f = g.pose.frame, S = V.shadow, a = g.attack
-  ctx.save(); ctx.globalAlpha = S.alpha * f.fade * (1 - Math.min(.6, f.lift * S.lift)); ctx.fillStyle = '#0b1014'
-  ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, S.width * (1 - Math.min(.4, f.lift * S.lift)), S.height, 0, 0, TAU); ctx.fill(); ctx.restore()
+  // 12-01 도약: 그림자가 고도에 반비례해 작고 옅어진다 (떠 있는 높이가 읽히게)
+  const high = 1 / (1 + Math.max(0, f.lift) * GB.shadowLift.v)
+  ctx.save(); ctx.globalAlpha = S.alpha * f.fade * high; ctx.fillStyle = '#0b1014'
+  ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, S.width * high, S.height * high, 0, 0, TAU); ctx.fill(); ctx.restore()
   if (g.state === 'entry') {
     const k = 1 - g.timer / F.entrySeconds, E = F.motion.entry, n = V.entry.wisps, from = g.motion.from, cx = from.x, cy = from.y - E.rise - 200 * K
     const gather = unit(k / E.step), out = 1 - unit((k - E.step) / (1 - E.step) * 2)
@@ -300,17 +388,72 @@ export function drawGumihoGround(ctx: CanvasRenderingContext2D, _images: Readonl
   const leapt = a?.move === 'leap' && g.state === 'strike' ? (g.motion.progress - a.impactAt) * a.strike : g.state === 'recover' && g.last === 'leap' ? (1 - F.moves.leap.impactAt) * F.moves.leap.strike + g.motion.recoverSeconds - g.timer : -1
   if (leapt >= 0) burst(ctx, f.x, f.y, leapt / V.land.life, V.land.size)
 }
+/** 여우불 띠가 물기 직전 꼬리 튕김 (0~1) — 판의 1초 박자(nextHit · 없으면 띠가 선 때부터)를 읽기만 · 막 2·3 */
+function bandFlick(g: GumihoState): number {
+  const e = g.environment; if (e.phase < 2 || !e.active) return 0
+  const left = bandLeft(g), w = GB.band.flick.v
+  return left > 0 && left <= w ? Math.sin(Math.PI * (1 - left / w) * .5) : 0
+}
+/** 다음 물기까지 남은 초 · 막 물고 지난 초 (박자는 판의 environmentEvery) */
+function bandLeft(g: GumihoState) { const e = g.environment, every = G.environmentEvery, anchor = e.nextHit > 0 ? e.nextHit : G.environmentTell; return ((anchor - e.age) % every + every) % every }
+function bandSince(g: GumihoState) { const e = g.environment, every = G.environmentEvery, anchor = e.nextHit > 0 ? e.nextHit : G.environmentTell; return ((e.age - anchor) % every + every) % every }
+/** 띠 위 불 자리 (모양마다 고르게 · 그림 전용) */
+function bandSpot(s: Shape, v: number): Point | null {
+  if (s.kind === 'arc') { const a = s.angle - s.halfAngle + v * s.halfAngle * 2, r = (s.inner + s.outer) / 2; return point(s.center.x + Math.cos(a) * r, s.center.y + Math.sin(a) * r) }
+  if (s.kind === 'line') return point(lerp(s.from.x, s.to.x, v), lerp(s.from.y, s.to.y, v))
+  if (s.kind === 'box') return point(s.center.x, s.center.y - s.halfY + v * s.halfY * 2)
+  if (s.kind === 'union') { const n = s.shapes.length; if (!n) return null; const k = Math.min(n - 1, Math.floor(v * n)); return bandSpot(s.shapes[k]!, v * n - k) }
+  return null
+}
+const allSpot = (g: GumihoState, v: number) => { const sh = g.environment.shapes, n = sh.length; if (!n) return null; const k = Math.min(n - 1, Math.floor(v * n)); return bandSpot(sh[k]!, v * n - k) }
+/** 막 2·3 첫 점화: 꼬리 끝 아홉 → 포물선 → 띠에 꽂힘 (판의 띠 예고 초 끝 igniteFly 초 동안) · 꽂힌 자리 불꽃 */
+function drawIgnite(ctx: CanvasRenderingContext2D, g: GumihoState) {
+  const e = g.environment, B = GB.band, fly = B.igniteFly.v, k = (e.age - (G.environmentTell - fly)) / fly
+  if (e.phase < 2 || k < 0 || k > 1.6) return
+  const tails = g.pose.sk.tails
+  for (let i = 0; i < 9; i++) {
+    const to = allSpot(g, (i + .5) / 9); if (!to) continue
+    const t = tails[i], from = t && t.shown > 0 ? t.tip : g.pose.sk.hip
+    if (k <= 1) { const u = k * k * (3 - 2 * k), x = lerp(from.x, to.x, u), y = lerp(from.y, to.y, u) - Math.sin(Math.PI * u) * B.igniteArc.v; wisp(ctx, x, y, B.igniteSize.v, 1, i % 3 === 0) }
+    else { const u = (k - 1) / .6; for (let j = 0; j < B.igniteSparks.v; j++) { const a = j * TAU / B.igniteSparks.v + i, d = 6 + 30 * u; wisp(ctx, to.x + Math.cos(a) * d, to.y + Math.sin(a) * d * .5 - 10 * u, 3 * (1 - u) + 1, 1 - u, j % 2 === 0) } }
+  }
+}
 /** 환경 결 — 숲바람 띠엔 잎 · 꼬리 호와 꼬리선엔 여우불 (판 시각으로 몇 개만 · 판정은 붉은 모양 그대로) */
 function drawEnvironment(ctx: CanvasRenderingContext2D, g: GumihoState) {
-  const e = g.environment, on = e.active ? 1 : unit(e.age / G.environmentTell) * .5
+  const e = g.environment, fox = e.phase >= 2, on = e.active ? 1 : fox ? 0 : unit(e.age / G.environmentTell) * .5
+  if (fox) drawIgnite(ctx, g)
   if (on <= 0) return
+  // 막 2·3: 불꽃이 보스 쪽으로 기울고 · 물 때 세로로 솟고 · 보스가 다른 수를 치는 동안은 옅게 (주의를 공격에)
+  const B = GB.band, busy = g.state === 'body' || g.state === 'hold' || g.state === 'tell' || g.state === 'strike', since = fox ? bandSince(g) : 9
+  const surge = fox && since < B.surgeLife.v ? 1 + (B.surge.v - 1) * Math.sin(Math.PI * since / B.surgeLife.v) : 1, dim = fox && busy ? B.dim.v : 1, bx = g.pose.frame.x
+  ctx.save(); ctx.globalAlpha *= dim
   const leaf = (s: Shape, k: number) => {
     if (s.kind === 'box') { for (let i = 0; i < 9; i++) { const v = (i * .31 + g.age * .35 + k * .5) % 1, x = s.center.x + Math.sin(i * 2.7 + g.age * 2) * s.halfX * .7, y = s.center.y - s.halfY + v * s.halfY * 2; ctx.save(); ctx.globalAlpha = .7 * on; ctx.fillStyle = i % 3 ? '#8fb55a' : '#c9a24a'; ctx.beginPath(); ctx.ellipse(x, y, 7, 3.5, g.age * 3 + i, 0, TAU); ctx.fill(); ctx.restore() } }
-    else if (s.kind === 'arc') { for (let i = 0; i < 9; i++) { const a = s.angle - s.halfAngle + ((i / 9 + g.age * .12) % 1) * s.halfAngle * 2, r = (s.inner + s.outer) / 2; wisp(ctx, s.center.x + Math.cos(a) * r, s.center.y + Math.sin(a) * r, V.fire.size * .8, .55 * on, i % 3 === 0) } }
-    else if (s.kind === 'line') { for (let i = 0; i < 6; i++) { const v = (i / 6 + g.age * .2) % 1; wisp(ctx, lerp(s.from.x, s.to.x, v), lerp(s.from.y, s.to.y, v), V.fire.size * .7, .55 * on, i % 2 === 0) } }
+    else if (s.kind === 'arc') { for (let i = 0; i < 9; i++) { const a = s.angle - s.halfAngle + ((i / 9 + g.age * .12) % 1) * s.halfAngle * 2, r = (s.inner + s.outer) / 2, x = s.center.x + Math.cos(a) * r; tilt(x); wisp(ctx, x, s.center.y + Math.sin(a) * r, V.fire.size * .8, .55 * on, i % 3 === 0) } }
+    else if (s.kind === 'line') { for (let i = 0; i < 6; i++) { const v = (i / 6 + g.age * .2) % 1, x = lerp(s.from.x, s.to.x, v); tilt(x); wisp(ctx, x, lerp(s.from.y, s.to.y, v), V.fire.size * .7, .55 * on, i % 2 === 0) } }
     else if (s.kind === 'union') s.shapes.forEach((c, i) => leaf(c, i))
   }
+  const tilt = (x: number) => { wispTilt = fox ? Math.sign(bx - x) * B.lean.v : 0; wispStretch = surge }
   e.shapes.forEach((s, i) => leaf(s, i))
+  wispTilt = 0; wispStretch = 1
+  ctx.restore()
+  // 막 2·3: 불에서 moteEvery 초마다 빛 입자 하나가 꼬리 끝으로 빨려 간다 (moteLife 초 비행 · 판 나이로 셈)
+  if (fox) {
+    const tails = g.pose.sk.tails, every = B.moteEvery.v, life = B.moteLife.v
+    for (let k = Math.max(0, Math.floor((e.age - life) / every)); k * every <= e.age; k++) {
+      const u = (e.age - k * every) / life; if (u < 0 || u >= 1) continue
+      const from = allSpot(g, (k * .618) % 1), t = tails[k % 9]; if (!from || !t || t.shown <= 0) continue
+      const w = u * u, x = lerp(from.x, t.tip.x, w), y = lerp(from.y, t.tip.y, w) - Math.sin(Math.PI * u) * 30
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = dim * Math.sin(Math.PI * u); ctx.fillStyle = V.fire.core; ctx.beginPath(); ctx.arc(x, y, B.moteSize.v, 0, TAU); ctx.fill(); ctx.restore()
+    }
+  }
+}
+/** 막 2·3 여우불 띠의 판정 테 — 붉은 채움 없이 2px 테만 (불이 판정을 보인다) · 첫 점화의 불덩이가 꽂힌 뒤에 나타난다 */
+function drawBandRim(ctx: CanvasRenderingContext2D, shapes: readonly Shape[]) {
+  ctx.save(); ctx.beginPath()
+  const rim = (s: Shape): void => { if (s.kind === 'union') { for (const c of s.shapes) rim(c); return } shapePath(ctx, s) }
+  for (const s of shapes) rim(s)
+  ctx.globalAlpha *= BF.tell.envRimAlpha.v; ctx.strokeStyle = tellRimColor(undefined); ctx.lineWidth = BF.tell.rimWidth.v; ctx.stroke(); ctx.restore()
 }
 /** 붉은 예고(판의 고정 모양 그대로) · 막 환경 · 그 위 타격 빛 (찌르기 줄 · 곡풍 · 베기 · 꼬리 훑기 · 꼬리 찌르기) */
 export function drawGumihoThreats(ctx: CanvasRenderingContext2D, g: GumihoState): void {
@@ -320,8 +463,8 @@ export function drawGumihoThreats(ctx: CanvasRenderingContext2D, g: GumihoState)
   // 판 밖(체력 막대 아래 · 테두리 너머)으로 나간 붉은 예고는 자른다 — 판정도 판 안의 장수만 잰다
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, C.width, C.height); ctx.clip()
   try {
-    if (g.state !== 'entry') { drawImugiThreats(ctx, g.environment.shapes); drawEnvironment(ctx, g) }
-    if (a && (g.state === 'tell' || g.state === 'strike')) drawImugiThreats(ctx, a.shapes)
+    if (g.state !== 'entry') { if (g.environment.phase < 2) drawImugiThreats(ctx, g.environment.shapes); else if (g.environment.active) drawBandRim(ctx, g.environment.shapes); drawEnvironment(ctx, g) }
+    if (a && (g.state === 'tell' || g.state === 'strike')) { const t = giantTell(g); drawTellShapes(ctx, a.shapes, t.progress, t.left) }   // 12-01 차오르는 원
     if (!a || g.state !== 'strike') return
     const p = g.motion.progress, k = unit(p / Math.max(a.impactAt, 1e-6)), fade = 1 - unit((p - a.impactAt) / (1 - a.impactAt)), S = V.streak
     ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = V.fire.core; ctx.lineCap = 'round'; ctx.globalAlpha = S.alpha * fade

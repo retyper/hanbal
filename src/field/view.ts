@@ -3,6 +3,8 @@ import { drawSeasonGateRoad, drawSeasonRiver, groundSeason, seasonScenery } from
 import { drawUplandApproach, drawUplandScenery } from './viewUpland.ts'
 import { groundOverlap } from './viewGroundPeriod.ts'
 import { groundMaterial } from './viewGroundMaterial.ts'
+import { addCloth, clothMid, flagDims } from './viewBanner.ts'
+import { drawDecals, drawGroundTile, drawVignette, groundTilePending } from './viewDecals.ts'
 /**
  * 전장 그리기: VModel(viewRead.ts)만 읽는다. sim 상태를 모른다 (규칙 2).
  * 판 좌표 = 칸 × P.field.cellPx. u = 가로 · v = 세로. 우리 편(0)은 오른쪽을 보고 적(1)은 왼쪽을 보는 것이 처음 방향이고,
@@ -28,7 +30,7 @@ import { bowDistance, elevationAt } from './bowRange.ts'
 import { drawRiverFort, drawSeasonFort } from './viewRiverFort.ts'
 import { drawFortDamage, noteFortDamage, resetFortDamage, wallStrikeDirection } from './viewFortDamage.ts'
 import { casualtyFrame, hitFrame, knockFrame, RUN_START, HOLD_START } from './viewUnitMotion.ts'
-import { fieldUnitStrip, riverFortImage, riverFortTroop } from './viewArt.ts'
+import { fieldUnitStrip, riverFortImage, riverFortPending, riverFortTroop } from './viewArt.ts'
 import { drawFlood, drawSeasonTint, drawWeather } from './viewSeason.ts'
 import { fieldKits, sideColors as SIDE_COLOR } from './viewLivery.ts'
 import type { VLoss, VModel, VSquad } from './viewRead.ts'
@@ -46,7 +48,7 @@ const FULL_TURN = 6.2832
 const STAKE_VARIANTS = 17
 
 type Kind = 0 | 1 | 2 // 0 병사 · 1 쓰러진 병사 · 2 소품(목책 말뚝·문)
-interface Item { y: number; x: number; kind: Kind; strip: Strip | null; frame: number; flip: boolean; side: 0 | 1; h: number; img: HTMLImageElement | null; alpha: number; hero: boolean; rot: number; lift: number; grit: number; ready: boolean; sel: boolean; openGate?: 'roof'|'palisade'|undefined }
+interface Item { y: number; x: number; kind: Kind; strip: Strip | null; frame: number; flip: boolean; side: 0 | 1; h: number; img: HTMLImageElement | null; alpha: number; hero: boolean; rot: number; lift: number; grit: number; ready: boolean; sel: boolean; flash: boolean; openGate?: 'roof'|'palisade'|undefined }
 const pool: Item[] = []
 const order: Item[] = []
 let used = 0
@@ -55,19 +57,19 @@ let used = 0
 const arrowBuf: number[] = [], flagBuf: number[] = [], trimBuf: number[] = [], standBuf: number[] = [], mine: VModel['squads'] = []
 const byY = (a: Item, b: Item): number => a.y - b.y
 function nextItem(): Item {
-  if (used === pool.length) pool.push({ y: 0, x: 0, kind: 0, strip: null, frame: 0, flip: false, side: 0, h: 0, img: null, alpha: 1, hero: false, rot: 0, lift: 0, grit: 0, ready: false, sel: false })
+  if (used === pool.length) pool.push({ y: 0, x: 0, kind: 0, strip: null, frame: 0, flip: false, side: 0, h: 0, img: null, alpha: 1, hero: false, rot: 0, lift: 0, grit: 0, ready: false, sel: false, flash: false })
   const d = pool[used++]!
   d.openGate=undefined
-  d.img = null; d.strip = null; d.alpha = 1; d.hero = false; d.rot = 0; d.lift = 0; d.grit = 0; d.ready = false; d.sel = false
+  d.img = null; d.strip = null; d.alpha = 1; d.hero = false; d.rot = 0; d.lift = 0; d.grit = 0; d.ready = false; d.sel = false; d.flash = false
   return d
 }
 
 /** 시험판: 고른 것 (우리 대 번호 · 장수 · 무리 깃 앞줄/활/위 날개) — 그 병사마다 발밑에 밝은 테 · 깃은 커지고 빛난다 (그리는 쪽 기억만 · 판은 안 건드린다) */
-const selShow = { ids: new Set<number>(), hero: false, flags: [false, false, false] }
+const selShow = { ids: new Set<number>(), hero: false, flags: [false, false, false, false] }
 export function setFieldSel(ids: readonly number[], hero: boolean, flags: readonly boolean[]): void {
   selShow.ids.clear(); for (const id of ids) selShow.ids.add(id)
   selShow.hero = hero
-  for (let g = 0; g < 3; g++) selShow.flags[g] = flags[g] === true
+  for (let g = 0; g < 4; g++) selShow.flags[g] = flags[g] === true
 }
 /** 고른 무리 깃의 자리 (at 의 첫 칸 번호) */
 const glowBuf: number[] = []
@@ -198,15 +200,22 @@ function settleDots(q: VSquad, n: number, N0: number, cur: VModel, nowMs: number
   return sl
 }
 
-function drawGround(ctx: CanvasRenderingContext2D, art: Art, view: ReturnType<typeof fieldView>, model: VModel): void {
+function drawGround(ctx: CanvasRenderingContext2D, art: Art, view: ReturnType<typeof fieldView>, model: VModel): boolean {
   const g = art.ground
-  ctx.fillStyle = GROUND_FALLBACK
+  // 바닥 그림을 받기 전에는 어두운 바탕 (옛 초록 단색이 준비 화면에서 다른 땅처럼 번져 보였다 · 12-01)
+  ctx.fillStyle = g.complete && g.naturalWidth > 0 ? GROUND_FALLBACK : BACKDROP
   ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top)
-  if (!(g.complete && g.naturalWidth > 0)) return
+  if (!(g.complete && g.naturalWidth > 0)) return false
   // Keep the authored landscape at the same world scale in plains, ford approaches and relief battles.
-  const meadow = riverFortImage(art, groundSeason(model.season) ?? (model.hills.length ? 'upland-grass' : 'meadow'))
+  const meadowKey = groundSeason(model.season) ?? (model.hills.length ? 'upland-grass' : 'meadow')
+  const meadow = riverFortImage(art, meadowKey)
+  // 기준 들판: 준비 화면과 접전 화면이 같은 땅 타일 한 장 (받기 전에는 아래 들판 그림 → 그것도 받는 중이면 어두운 바탕)
+  const tiled = !groundSeason(model.season) && !model.hills.length && P.field.groundTileOn === 1
+  if (tiled && drawGroundTile(ctx, art.base, view)) return true
+  // 받는 중인 바닥 그림 대신 숲 바닥(초록)이 잠깐 깔려 준비 화면이 다른 땅처럼 보였다 (12-01 아트 판정) — 받는 동안은 어두운 바탕
+  if ((tiled && groundTilePending()) || (!meadow && riverFortPending(art, meadowKey))) { ctx.fillStyle = BACKDROP; ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top); return false }
   if (meadow) {
-    if (groundSeason(model.season)) { drawSeasonQuilt(ctx, meadow, view); return }
+    if (groundSeason(model.season)) { drawSeasonQuilt(ctx, meadow, view); return true }
     const surface = groundMaterial(meadow)
     const width = Math.min(model.mapU * P.field.cellPx, meadow.naturalWidth)
     const height = width * meadow.naturalHeight / meadow.naturalWidth
@@ -219,12 +228,13 @@ function drawGround(ctx: CanvasRenderingContext2D, art: Art, view: ReturnType<ty
         ctx.drawImage(surface,0,0,sw,sh,left+x*periodX,top+y*periodY,periodX,periodY)
       }
     }
-    return
+    return true
   }
   const th = GROUND_TILE_CELLS * P.field.cellPx, tw = th * g.naturalWidth / g.naturalHeight
   const x0 = Math.floor(view.left / tw), x1 = Math.ceil(view.right / tw)
   const y0 = Math.floor(view.top / th), y1 = Math.ceil(view.bottom / th)
   for (let ty = y0; ty < y1; ty++) for (let tx = x0; tx < x1; tx++) ctx.drawImage(g, tx * tw, ty * th, tw + 1, th + 1)
+  return true
 }
 
 /** 목책 말뚝·문을 소품으로 모은다 (있는 그림 · 안 왔으면 건너뛴다) */
@@ -273,22 +283,23 @@ function addProps(m: VModel, art: Art, view: ReturnType<typeof fieldView>, paint
  * 크기는 화면 px 로 하한을 둔다 (멀리서도 읽히게). 장수 깃(kind 1)은 더 크고 쓰러진 동안(kind 2)은 속이 빈 테두리만.
  * 빨간 원·햇살 모양은 쓰지 않는다.
  */
-function drawBanners(ctx: CanvasRenderingContext2D, at: readonly number[], zoom: number, flagH: number, trim: readonly number[] = [], glow: readonly number[] = []): void {
+function drawBanners(ctx: CanvasRenderingContext2D, at: readonly number[], zoom: number, flagH: number, nowMs: number, trim: readonly number[] = [], glow: readonly number[] = []): void {
   const F = P.field, gm = F.flagGroupPermille / 1000
+  ownTips.clear()
   if (at.length === 0) return
   ctx.lineJoin = 'round'
   ctx.strokeStyle = ARROW_COLOR
   ctx.lineWidth = Math.max(1, 1.4 / zoom)
-  /** 한 깃: 장대 밑 (x, by) · 기울기 tilt 만큼 꼭대기가 옆으로 간다 · 떨어진 깃(FLAG_FALLEN)은 땅에 누운 장대 */
-  const geom = (i: number): { bx: number; by: number; tx: number; ty: number; sz: number; hero: boolean; fall: boolean } => {
-    const kd = at[i + 3]!, hero = kd > 0, grp = kd >= 3, tilt = at[i + 4]!
-    const baseH = (grp ? flagH * gm : flagH) * (glow.length > 0 && glow.includes(i) ? F.mvpSelFlagPermille / 1000 : 1)
-    const sz = Math.max(baseH * (hero ? 0.4 : 0.3), (hero ? F.heroFlagMinPx : F.flagMinPx) * (grp ? gm : 1) / zoom)
-    const y = at[i + 1]!, bx = at[i]!, by = y - baseH * (hero ? 1.5 : 1.1)
-    const len = baseH * (hero ? 1.9 : 1.5) + sz * 1.2 - baseH * (hero ? 1.5 : 1.1)
+  /** 한 깃: 장대 밑 (bx, by) · 꼭대기 (tx, ty) · 천 w × h · 기울기 tilt 만큼 꼭대기가 옆으로 간다 · 떨어진 깃(FLAG_FALLEN)은 땅에 누운 장대 */
+  const geom = (i: number): typeof gq => {
+    const kd = at[i + 3]!, big = kd === 1 || kd === 2, grp = kd >= 3, tilt = at[i + 4]!
+    const sel = glow.length > 0 && glow.includes(i) ? F.mvpSelFlagPermille / 1000 : 1
+    const d = flagDims(zoom, grp ? flagH * gm * 0.9 : flagH * 1.3, big, sel)
     const fall = Math.abs(tilt) >= FLAG_FALLEN - 0.5
     const a = fall ? (tilt < 0 ? -1.35 : 1.35) : tilt
-    return { bx, by: fall ? y - baseH * 0.15 : by, tx: bx + Math.sin(a) * len, ty: (fall ? y - baseH * 0.15 : by) - Math.cos(a) * len, sz, hero, fall }
+    gq.bx = at[i]!; gq.by = at[i + 1]!; gq.tx = gq.bx + Math.sin(a) * d.pole; gq.ty = gq.by - Math.cos(a) * d.pole
+    gq.w = d.w; gq.h = d.h; gq.fall = fall; gq.ph = i * 0.37
+    return gq
   }
   // 장대: 한 경로
   ctx.beginPath()
@@ -301,7 +312,7 @@ function drawBanners(ctx: CanvasRenderingContext2D, at: readonly number[], zoom:
       const g = geom(i)
       if (g.fall) continue
       ctx.moveTo(g.bx, g.by); ctx.lineTo(g.tx, g.ty)
-      ctx.rect(g.tx, g.ty, g.sz, g.sz * 0.8)
+      addCloth(ctx, g.tx, g.ty, g.w, g.h, at[i + 2] === 1, nowMs, g.ph)
     }
     ctx.globalAlpha = 0.85; ctx.strokeStyle = SEL_RING_COLOR; ctx.lineWidth = Math.max(4, P.field.mvpSelGlowPx / zoom); ctx.stroke()
     ctx.globalAlpha = 1; ctx.strokeStyle = ARROW_COLOR; ctx.lineWidth = Math.max(1, 1.4 / zoom)
@@ -310,17 +321,14 @@ function drawBanners(ctx: CanvasRenderingContext2D, at: readonly number[], zoom:
   if (trim.length > 0) {
     ctx.beginPath()
     for (const i of trim) {
-      const g = geom(i), x = g.tx, top = g.ty, sz = g.sz
+      const g = geom(i)
       if (g.fall) continue
-      ctx.moveTo(x, top)
-      if (at[i + 2] === 0) { ctx.lineTo(x + sz, top); ctx.lineTo(x + sz, top + sz * 0.8); ctx.lineTo(x, top + sz * 0.8) }
-      else { ctx.lineTo(x + sz, top); ctx.lineTo(x + sz * 0.62, top + sz * 0.4); ctx.lineTo(x + sz, top + sz * 0.8); ctx.lineTo(x, top + sz * 0.8) }
-      ctx.closePath()
+      addCloth(ctx, g.tx, g.ty, g.w, g.h, at[i + 2] === 1, nowMs, g.ph)
     }
     ctx.strokeStyle = TRIM_COLOR; ctx.lineWidth = Math.max(5, 7 / zoom); ctx.stroke()
     ctx.strokeStyle = ARROW_COLOR; ctx.lineWidth = Math.max(1, 1.4 / zoom)
   }
-  // 깃: 편마다 채우는 것(성한 것) 한 경로 · 속 빈 것(쓰러진 장수) 한 경로 · 떨어진 깃은 옅게 따로
+  // 천: 편마다 채우는 것(성한 것) 한 경로 · 속 빈 것(쓰러진 장수) 한 경로 · 떨어진 깃은 옅게 따로 — 우리 = 네모 · 적 = 제비꼬리
   for (const side of [0, 1] as const) {
     for (const mode of [0, 1, 2]) {
       ctx.beginPath()
@@ -329,12 +337,14 @@ function drawBanners(ctx: CanvasRenderingContext2D, at: readonly number[], zoom:
         if (at[i + 2] !== side) continue
         const g = geom(i), m = at[i + 3] === 2 ? 1 : g.fall ? 2 : 0
         if (m !== mode) continue
-        const x = g.tx, top = g.ty, sz = g.sz
         any = true
-        ctx.moveTo(x, top)
-        if (side === 0) { ctx.lineTo(x + sz, top); ctx.lineTo(x + sz, top + sz * 0.8); ctx.lineTo(x, top + sz * 0.8) }
-        else { ctx.lineTo(x + sz, top); ctx.lineTo(x + sz * 0.62, top + sz * 0.4); ctx.lineTo(x + sz, top + sz * 0.8); ctx.lineTo(x, top + sz * 0.8) }
-        ctx.closePath()
+        addCloth(ctx, g.tx, g.ty, g.w, g.h, side === 1, nowMs, g.ph)
+        // 우리 깃의 천 끝 자리 — 맵 위 부대 번호(1~5)를 그 곁에 붙인다 (시험판 키 차례: 앞줄 0 · 활 1 · 위 날개 2 · 장수 3 · 아래 날개 4)
+        const kd = at[i + 3]!
+        if (side === 0 && mode === 0) {
+          const key = kd === 1 ? 3 : kd === 6 ? 4 : kd >= 3 ? kd - 3 : -1
+          if (key >= 0) { let t = tipPool[key]; if (t === undefined) { t = { x: 0, y: 0, h: 0 }; tipPool[key] = t } t.x = g.tx + g.w; t.y = g.ty; t.h = g.h; ownTips.set(key, t) }
+        }
       }
       if (!any) continue
       if (mode === 2) ctx.globalAlpha = 0.55
@@ -344,18 +354,25 @@ function drawBanners(ctx: CanvasRenderingContext2D, at: readonly number[], zoom:
       ctx.globalAlpha = 1
     }
   }
-  // 무리 그림: 깃 면에 창(앞줄)·활·말 실루엣을 흰 가는 선으로 — 어느 무리 깃인지 읽히게
+  // 무리 그림: 천 면에 창(앞줄)·활·말 실루엣을 흰 가는 선으로 — 어느 무리 깃인지 읽히게 (천 물결을 따라간다)
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.2, 1.3 / zoom); ctx.beginPath()
   for (let i = 0; i < at.length; i += 5) {
     const kd = at[i + 3]!
     if (kd < 3) continue
-    const g = geom(i), x = g.tx, y = g.ty, s = g.sz
+    const g = geom(i), s = Math.min(g.w, g.h * 1.25), x = g.tx + (g.w - s) * (at[i + 2] === 1 ? 0.25 : 0.5), y = g.ty + (g.h - s * 0.8) / 2 + clothMid(g.h, nowMs, g.ph)
     if (kd === 3) { ctx.moveTo(x + s * 0.5, y + s * 0.74); ctx.lineTo(x + s * 0.5, y + s * 0.1); ctx.moveTo(x + s * 0.38, y + s * 0.26); ctx.lineTo(x + s * 0.5, y + s * 0.06); ctx.lineTo(x + s * 0.62, y + s * 0.26) }
     else if (kd === 4) { ctx.moveTo(x + s * 0.34, y + s * 0.08); ctx.quadraticCurveTo(x + s * 0.78, y + s * 0.4, x + s * 0.34, y + s * 0.72); ctx.moveTo(x + s * 0.34, y + s * 0.08); ctx.lineTo(x + s * 0.34, y + s * 0.72) }
     else { ctx.moveTo(x + s * 0.28, y + s * 0.72); ctx.lineTo(x + s * 0.3, y + s * 0.3); ctx.lineTo(x + s * 0.46, y + s * 0.1); ctx.lineTo(x + s * 0.62, y + s * 0.2); ctx.lineTo(x + s * 0.78, y + s * 0.46); ctx.lineTo(x + s * 0.62, y + s * 0.5); ctx.lineTo(x + s * 0.5, y + s * 0.4); ctx.lineTo(x + s * 0.46, y + s * 0.72) }
   }
   ctx.stroke()
 }
+/** geom 이 다시 쓰는 칸 (프레임마다 객체를 만들지 않는다) */
+const gq = { bx: 0, by: 0, tx: 0, ty: 0, w: 0, h: 0, fall: false, ph: 0 }
+/** 우리 깃의 천 끝 자리 (판 px · 시험판 키 차례 번호 → 자리) — 지난 그리기의 것 */
+const ownTips = new Map<number, { x: number; y: number; h: number }>()
+const tipPool: { x: number; y: number; h: number }[] = []
+/** 맵 위 표시(field-main)가 부대 번호를 깃 곁에 붙일 자리 — 그 무리 깃이 없으면 undefined */
+export function ownFlagTip(key: number): { x: number; y: number; h: number } | undefined { return ownTips.get(key) }
 
 /** 기병이 도는 길: 낱낱 점선 (길이 새로 정해진 뒤 routeMs 동안 · 끝에서 옅어져 걷힌다) */
 function drawRoutes(ctx: CanvasRenderingContext2D, m: VModel, nowMs: number, zoom: number): void {
@@ -394,17 +411,17 @@ const heroX = [0, 0], heroY = [0, 0]
  * 앞줄 = 위에서 둘째 대 · 활 = 위에서 둘째 대 · 기병 = 위쪽 날개의 앞 대 (그 대가 없어지면 살아 있는 다음 대로).
  * 대의 몸(bd)이 오기 전에는 2칸으로 본다. 살아 있는 대가 없으면 false.
  */
-export function bannerSpot(m: VModel, side: 0 | 1, grp: string, out: { u: number; v: number; id: number }): boolean {
+export function bannerSpot(m: VModel, side: 0 | 1, grp: string, out: { u: number; v: number; id: number }, wing = -1): boolean {
   const F = P.field
   spotBuf.length = 0
-  for (const q of m.squads) if (q.side === side && q.grp === grp && q.men > 0) spotBuf.push(q)
+  for (const q of m.squads) if (q.side === side && q.grp === grp && q.men > 0 && (wing < 0 || q.wing === wing)) spotBuf.push(q)
   if (spotBuf.length === 0) return false
   spotBuf.sort((x, y) => x.v - y.v)
   const enemyDir = side === 0 ? m.face : -m.face
   let q: VSquad
   if (grp === 'horse') {
     // 위쪽 날개 (위 절반) 가운데 적에 가까운 앞 대
-    const half = Math.max(1, Math.ceil(spotBuf.length / 2))
+    const half = wing >= 0 ? spotBuf.length : Math.max(1, Math.ceil(spotBuf.length / 2))
     q = spotBuf[0]!
     for (let i = 1; i < half; i++) if (spotBuf[i]!.u * enemyDir > q.u * enemyDir) q = spotBuf[i]!
   } else q = spotBuf[Math.min(1, spotBuf.length - 1)]!
@@ -420,24 +437,27 @@ export function bannerSpot(m: VModel, side: 0 | 1, grp: string, out: { u: number
 const spot = { u: 0, v: 0, id: 0 }
 /** trim = 금빛 테를 두를 깃의 자리 (at 의 첫 칸 번호) — 버티는 무리 · 대가 방금 다시 선 무리 */
 function addGroupFlags(m: VModel, at: number[], nowMs: number, trim: number[]): void {
-  const GRPS = ['front', 'bows', 'horse']
+  const GRPS = ['front', 'bows', 'horse', 'horse']
   const dt = flagLast < 0 || nowMs < flagLast ? 1000 : Math.min(200, nowMs - flagLast)
   flagLast = nowMs
   const ease = 1 - Math.exp(-dt / 100)
+  // 시험판은 기병이 날개 둘(위 0 · 아래 1)로 갈린다 — 날개마다 깃 하나 (부대마다 깃발이 서게 · 12-01)
+  const groups = m.mvp ? 4 : 3
   for (const side of [0, 1] as const) {
     const enemyDir = side === 0 ? m.face : -m.face
-    for (let g = 0; g < 3; g++) {
-      const grp = GRPS[g]!
-      if (!bannerSpot(m, side, grp, spot)) { flagSpot.delete(side * 3 + g); continue }
+    for (let g = 0; g < groups; g++) {
+      const grp = GRPS[g]!, wing = m.mvp && g >= 2 ? g - 2 : -1
+      const isIn = (q: VSquad): boolean => q.side === side && q.grp === grp && (wing < 0 || q.wing === wing)
+      if (!bannerSpot(m, side, grp, spot, wing)) { flagSpot.delete(side * 4 + g); continue }
       let men = 0, mor = 0
-      for (const q of m.squads) if (q.side === side && q.grp === grp && q.men > 0) { men += q.men; mor += moraleOf(q) * q.men }
+      for (const q of m.squads) if (isIn(q) && q.men > 0) { men += q.men; mor += moraleOf(q) * q.men }
       mor /= men
       // 버티는 무리(장수 곁 · 버팀 시간 안)는 깃이 곧추선다: 70% 아래의 기운 채를 풀고 금빛 테 (무너짐 문턱 아래면 그대로 떨어진다)
       let stand = false
-      for (const q of m.squads) if (q.side === side && q.grp === grp && standingAt(m, q)) { stand = true; break }
+      for (const q of m.squads) if (isIn(q) && standingAt(m, q)) { stand = true; break }
       const morFlag = stand && mor >= P.realm.tacBreakMorale ? Math.max(mor, P.field.waverPermille / 1000) : mor
       let tilt = 0, rise = NaN
-      for (const q of m.squads) if (q.side === side && q.grp === grp && q.men > 0) {
+      for (const q of m.squads) if (isIn(q) && q.men > 0) {
         const v = flagTilt(q.id, morFlag, enemyDir, nowMs, P.realm.tacBreakMorale); if (Math.abs(v) > Math.abs(tilt)) tilt = v
         // 이 무리의 대가 방금 다시 섰으면 무리 깃이 한 번 일어서고 금빛 테 (깃은 무리마다 하나 · 대마다 따로 세우지 않는다)
         if (q.flee === 0 && Number.isNaN(rise)) rise = riseTilt(q.id, nowMs, enemyDir >= 0 ? -1 : 1)
@@ -445,8 +465,8 @@ function addGroupFlags(m: VModel, at: number[], nowMs: number, trim: number[]): 
       if (!Number.isNaN(rise) && Math.abs(tilt) < FLAG_FALLEN - 0.5) tilt = rise
       if (m.breakTick[side] >= 0 && (m.tick - m.breakTick[side]) / P.field.hz >= g * P.field.breakFlagSec) tilt = FLAG_FALLEN * (enemyDir >= 0 ? -1 : 1)
       const tx = unitsToPx(spot.u), ty = unitsToPx(spot.v)
-      let s = flagSpot.get(side * 3 + g)
-      if (s === undefined) { s = { x: tx, y: ty }; flagSpot.set(side * 3 + g, s) } else { s.x += (tx - s.x) * ease; s.y += (ty - s.y) * ease }
+      let s = flagSpot.get(side * 4 + g)
+      if (s === undefined) { s = { x: tx, y: ty }; flagSpot.set(side * 4 + g, s) } else { s.x += (tx - s.x) * ease; s.y += (ty - s.y) * ease }
       if (stand || !Number.isNaN(rise)) trim.push(at.length)
       if (side === 0 && selShow.flags[g] === true) glowBuf.push(at.length)
       at.push(s.x, s.y, side, 3 + g, tilt)
@@ -568,7 +588,13 @@ function drawItem(ctx: CanvasRenderingContext2D, d: Item, m: VModel): void {
     ctx.drawImage(sheet, sxp, syp, s.cw, s.ch, -dw / 2, -s.feet * sc, dw, dh)
     ctx.restore()
   } else ctx.drawImage(sheet, sxp, syp, s.cw, s.ch, d.x - dw / 2, d.y - d.lift - s.feet * sc, dw, dh)
-  if (d.alpha < 1) ctx.globalAlpha = 1
+  if (d.flash) {
+    // 맞은 순간: 같은 칸을 밝게 한 번 더 (짧게 · 몇 명뿐이라 합성 바꿈이 싸다)
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = P.field.hitFlashAlphaPct / 100
+    ctx.drawImage(sheet, sxp, syp, s.cw, s.ch, d.x - dw / 2, d.y - d.lift - s.feet * sc, dw, dh)
+    ctx.globalCompositeOperation = 'source-over'
+  }
+  if (d.alpha < 1 || d.flash) ctx.globalAlpha = 1
   if (wet) {
     ctx.restore(); ctx.beginPath()
     const ripple = m.riverFort ? 0.91 + 0.12 * Math.sin(drawNow / 420 + d.x * 0.3) : 1
@@ -586,49 +612,76 @@ function drawItem(ctx: CanvasRenderingContext2D, d: Item, m: VModel): void {
   }
 }
 
-/** 병사 그림자: 편마다 한 경로로 모아 한 번에 칠한다 (점마다 칠하면 호출이 점 수에 그대로 비례한다) */
-function drawShadows(ctx: CanvasRenderingContext2D, count: number, low: boolean, zoom: number, baseH: number, painted: boolean, m: VModel): void {
-  // 아주 멀리서는(타원 짧은 반지름이 화면 1.5px 아래) 타원 대신 작은 네모로 — 모양이 안 보이는 크기라 같은 점으로 읽히고 훨씬 싸다
-  const tiny = baseH * 0.08 * zoom < P.field.shadowRectPx
-  // 멀리서 병사가 작게 보이면 발밑 편 색을 넓고 진하게 — 대가 편 색 덩이로 읽히게 (형 11-30 「왜 유닛들이 잘 안보이는거같지 · 여름이라서 그런가」)
-  const far = painted ? 0 : Math.max(0, Math.min(1, (P.field.farBasePx - baseH * zoom) / P.field.farBasePx))
-  const kx = 1 + far * P.field.farBaseGrowPermille / 1000, ky = 1 + far * P.field.farBaseGrowPermille * 1.4 / 1000
+/**
+ * 부대 발밑 원판: 편 색 타원 (편마다 한 경로 · 고른 대는 더 진하게 + 테) — 편은 이 원판과 깃발로 읽는다 (병사 옷 물들임은 낮췄다).
+ * 멀리서 병사가 작게 보이면 원판을 넓고 진하게 — 대가 편 색 덩이로 읽히게 (형 11-30 「왜 유닛들이 잘 안보이는거같지」 · 옛 발밑 편 색 넓힘과 같은 값)
+ */
+const discBuf: number[] = []
+function drawDiscs(ctx: CanvasRenderingContext2D, zoom: number, baseH: number, painted: boolean): void {
+  if (discBuf.length === 0) return
+  const F = P.field
+  const far = painted ? 0 : Math.max(0, Math.min(1, (F.farBasePx - baseH * zoom) / F.farBasePx))
+  const kx = 1 + far * F.farBaseGrowPermille / 1000 * 0.25, ky = 1 + far * F.farBaseGrowPermille / 1000 * 0.35
   for (const side of [0, 1] as const) {
-    ctx.beginPath()
-    let any = false
-    for (let i = 0; i < count; i++) {
-      const d = pool[i]!
-      if (d.kind !== 0 || d.hero || d.side !== side) continue
-      if (painted) {
-        const cell = m.cells[Math.floor(d.x / P.field.cellPx) * m.mapW + Math.floor(d.y / P.field.cellPx)]
-        if (cell === 8 || cell === 9 || cell === 2) continue
+    for (const sel of [0, 1]) {
+      ctx.beginPath()
+      let any = false
+      for (let i = 0; i < discBuf.length; i += 6) {
+        if (discBuf[i + 4] !== side || discBuf[i + 5] !== sel) continue
+        const x = discBuf[i]!, y = discBuf[i + 1]!, rx = discBuf[i + 2]! * kx, ry = discBuf[i + 3]! * ky
+        ctx.moveTo(x + rx, y); ctx.ellipse(x, y, rx, ry, 0, 0, FULL_TURN); any = true
       }
-      const rx = d.h * 0.26 * kx, ry = d.h * 0.08 * ky
-      if (painted) {
-        const x = d.x + d.h * 0.09, y = d.y + d.h * 0.025
-        ctx.moveTo(x + rx, y); ctx.ellipse(x, y, rx * 1.15, d.h * 0.075, 0.19, 0, FULL_TURN)
-      } else if (tiny) ctx.rect(d.x - rx, d.y - ry, rx * 2, ry * 2)
-      else { ctx.moveTo(d.x + rx, d.y); ctx.ellipse(d.x, d.y, rx, ry, 0, 0, FULL_TURN) }
-      any = true
+      if (!any) continue
+      ctx.fillStyle = SIDE_COLOR[side]!
+      ctx.globalAlpha = Math.min(0.85, (sel ? F.squadDiscSelAlphaPct : F.squadDiscAlphaPct) / 100 + far * F.farBaseAlphaPct / 100)
+      ctx.fill()
+      if (sel) { ctx.globalAlpha = 0.9; ctx.strokeStyle = SIDE_COLOR[side]!; ctx.lineWidth = F.squadDiscRingPx / zoom; ctx.stroke() }
     }
-    if (!any) continue
-    ctx.fillStyle = painted ? '#29221a' : SIDE_COLOR[side]!
-    ctx.globalAlpha = painted ? 0.38 : Math.min(0.85, (low ? P.field.shadowAlphaLow : P.field.shadowAlpha) / 100 + far * P.field.farBaseAlphaPct / 100)
+  }
+  ctx.globalAlpha = 1
+}
+/** 병사 그림자: 검은 타원을 한 경로로 모아 한 번에 칠한다 (점마다 칠하면 호출이 점 수에 그대로 비례한다) */
+function drawShadows(ctx: CanvasRenderingContext2D, count: number, low: boolean, zoom: number, baseH: number, painted: boolean, m: VModel): void {
+  const F = P.field
+  // 세로 반지름은 화면 하한(soldierShadowMinPx)을 둔다 — 멀리서도 흑백으로 바꿔 보이게
+  const ryMin = F.soldierShadowMinPx / zoom
+  // 아주 멀리서는(타원 짧은 반지름이 화면 shadowRectPx 아래) 타원 대신 작은 네모로 — 모양이 안 보이는 크기라 같은 점으로 읽히고 훨씬 싸다
+  const tiny = Math.max(baseH * 0.07, ryMin) * zoom < F.shadowRectPx
+  ctx.beginPath()
+  let any = false
+  for (let i = 0; i < count; i++) {
+    const d = pool[i]!
+    if (d.kind !== 0 || d.hero) continue
+    if (painted) {
+      const cell = m.cells[Math.floor(d.x / F.cellPx) * m.mapW + Math.floor(d.y / F.cellPx)]
+      if (cell === 8 || cell === 9 || cell === 2) continue
+      const rx = d.h * 0.26, x = d.x + d.h * 0.09, y = d.y + d.h * 0.025
+      ctx.moveTo(x + rx * 1.15, y); ctx.ellipse(x, y, rx * 1.15, d.h * 0.075, 0.19, 0, FULL_TURN)
+    } else {
+      const rx = d.h * F.soldierShadowWPermille / 1000, ry = Math.max(d.h * 0.07, ryMin), y = d.y + ry * 0.45, sx = d.x + d.h * 0.05
+      if (tiny) ctx.rect(sx - rx, y - ry, rx * 2, ry * 2)
+      else { ctx.moveTo(sx + rx, y); ctx.ellipse(sx, y, rx, ry, 0, 0, FULL_TURN) }
+    }
+    any = true
+  }
+  if (any) {
+    ctx.fillStyle = painted ? '#29221a' : '#000'
+    ctx.globalAlpha = painted ? 0.38 : (low ? Math.max(F.soldierShadowAlphaPct, F.shadowAlphaLow * 0.8) : F.soldierShadowAlphaPct) / 100
     ctx.fill()
   }
   ctx.globalAlpha = 1
   // 시험판: 고른 대의 병사마다 발밑에 밝은 테 (한 경로)
   if (selShow.ids.size === 0 && !selShow.hero) return
   ctx.beginPath()
-  let any = false
+  let anySel = false
   for (let i = 0; i < count; i++) {
     const d = pool[i]!
     if (d.kind !== 0 || !d.sel) continue
     const rx = d.h * P.field.mvpSelRingPermille / 1000
     ctx.moveTo(d.x + rx, d.y); ctx.ellipse(d.x, d.y, rx, rx * 0.36, 0, 0, FULL_TURN)
-    any = true
+    anySel = true
   }
-  if (!any) return
+  if (!anySel) return
   ctx.fillStyle = SEL_RING_COLOR; ctx.globalAlpha = P.field.mvpSelFillPermille / 1000; ctx.fill(); ctx.globalAlpha = 1
   ctx.strokeStyle = SEL_RING_COLOR; ctx.lineWidth = Math.max(1, P.field.mvpSelRingPx / zoom)
   ctx.stroke()
@@ -660,8 +713,9 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   ctx.scale(cam.zoom, cam.zoom)
   ctx.translate(-cam.x, -cam.y)
   const painted = drawRiverFort(ctx, art, cur, view, nowMs)
-  if (!painted) {
-    drawGround(ctx, art, view, cur)
+  // 바닥 그림을 받는 동안은 어두운 바탕에 병사만 (언덕 그늘·강·물 띠를 맨바닥 위에 얹으면 다른 땅처럼 보였다 · 12-01)
+  const groundReady = painted || drawGround(ctx, art, view, cur)
+  if (!painted && groundReady) {
     if (cur.hills.length) {
       drawUplandApproach(ctx, art, cur)
       if (!groundSeason(cur.season)) drawUplandScenery(ctx, art, cur)
@@ -674,7 +728,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     drawSeasonGateRoad(ctx, art, cur)
     drawSeasonFort(ctx, art, cur)
   }
-  if (!painted && !cur.seasonalFort && !cur.hills.length) drawRelief(ctx, cur, world.w, world.h)
+  if (!painted && groundReady && !cur.seasonalFort && !cur.hills.length) drawRelief(ctx, cur, world.w, world.h)
   if (cur.raid) {
     ctx.fillStyle = 'rgba(10,24,59,.53)'
     ctx.fillRect(0, 0, world.w, world.h)
@@ -688,9 +742,10 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   }
   drawRaidPasses(ctx,cur,cam.zoom)
   if (cur.objective) drawSiteGround(ctx,cur.objective,cam.zoom)
-  if (cur.season !== null) drawSeasonTint(ctx, cur.season, view) // 판 밖 여백까지 (판 둘레에 네모 테가 서지 않게)
-  if (!painted && !cur.seasonalRiver && (cur.monsoon || cur.cells.includes(9))) drawFlood(ctx, cur, view, nowMs, cam.zoom)
-  if (!painted) drawFlatProps(ctx, cur, art, view)
+  if (cur.season !== null && groundReady) drawSeasonTint(ctx, cur.season, view) // 판 밖 여백까지 (판 둘레에 네모 테가 서지 않게)
+  if (!painted && groundReady && !cur.seasonalRiver && (cur.monsoon || cur.cells.includes(9))) drawFlood(ctx, cur, view, nowMs, cam.zoom)
+  if (!painted && groundReady) drawFlatProps(ctx, cur, art, view)
+  if (!painted && groundReady && !cur.raid) drawDecals(ctx, cur, art.base, view, cam.zoom)
 
   // The ground painting extends beyond the simulation. Mark the playable edge at every zoom.
   ctx.fillStyle = 'rgba(11,17,18,.88)'
@@ -711,6 +766,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   const rainRing = fx.rainRing; rainRing.length = 0
   /** 대 깃 자리 (x · y · 편 · 장수면 1) — 끝에서 한꺼번에 그린다 */
   const flagsAt = flagBuf; flagsAt.length = 0
+  discBuf.length = 0
   standBuf.length = 0
   let drawn = 0
   for (const side of [0, 1] as const) {
@@ -810,9 +866,21 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
           }
         }
       }
+      // 걷는 부대: 발밑 흙먼지 2~3알 (낱 입자 · 저사양에서는 안 일어난다)
+      if (!low && moving && !running && !fighting && nowMs - (fx.dustAt.get(-9000 - q.id) ?? -1e9) > F.walkDustMs) {
+        fx.dustAt.set(-9000 - q.id, nowMs)
+        const h0 = hash2(q.id * 29 + 5, Math.floor(nowMs / F.walkDustMs)), cnt = 2 + (h0 & 1)
+        for (let j = 0; j < cnt; j++) {
+          const hh = hash2(h0, j), kk = hh % dd.N
+          if (sl.dead.has(kk)) continue
+          spawn(0, unitsToPx(qu) + dd.cu[kk]! * F.cellPx - face * F.cellPx * 0.3, unitsToPx(qv) + dd.cv[kk]! * F.cellPx, -face * (3 + hh % 5), -2 - (hh >>> 8) % 4, nowMs, F.runDustLife, F.cellPx * 0.13)
+        }
+      }
+      let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity
       for (let k = 0; k < sl.N; k++) {
         if (sl.dead.has(k)) continue
         const x = unitsToPx(qu) + dd.cu[k]! * F.cellPx, y = Math.min(world.h, Math.max(0, unitsToPx(qv) + dd.cv[k]! * F.cellPx))
+        if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y
         if (!inView(view, x, y, pad)) continue
         const ph = dotPh(q.id, k)
         const d = nextItem()
@@ -899,6 +967,11 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
           }
         }
       }
+      // 부대 발밑 원판 (그 대 병사들의 둘레 · 화면 밖 대는 뺀다 · 흩어져 달아나는 대는 진이 없으니 안 깐다)
+      if (!fleeing && !q.sleeping && bx1 >= bx0 && inView(view, (bx0 + bx1) / 2, (by0 + by1) / 2, pad + (bx1 - bx0) + (by1 - by0))) {
+        const dp = F.squadDiscPadCells * F.cellPx
+        discBuf.push((bx0 + bx1) / 2, (by0 + by1) / 2 - sH * 0.05, (bx1 - bx0) / 2 + dp, (by1 - by0) / 2 + dp * 0.7, side, selShow.ids.has(q.id) ? 1 : 0)
+      }
     }
   }
   // 점 하나가 쓰러지는 순간에 닿는 화살
@@ -924,6 +997,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     if (age < 0) { d.kind = 0; d.x = c.x; d.y = c.y; d.strip = c.strip; d.side = c.side; d.flip = c.flip; d.h = c.h; d.frame = pose(nowMs, c.ph, false, false); continue }
     d.kind = 1; d.x = c.x; d.y = c.y; d.strip = c.extra ?? c.strip; d.side = c.side; d.flip = c.flip; d.h = c.h
     d.frame = c.extra ? casualtyFrame(lyingMs, F.hitFrameMs, F.corpseMs / 3) : lyingMs < F.hitFrameMs ? HIT : DOWN
+    d.flash = lyingMs < F.hitFlashMs
     // 쓰러진 병사는 그림 그대로 눕고 어둡게(옅게) 남다가 끝에서 사라진다 (자국)
     d.alpha = lyingMs < F.corpseMs ? 1 : lyingMs < F.stainMs * 0.85 ? Math.max(0.5, 1 - (lyingMs - F.corpseMs) / 600) : Math.max(0, 0.5 * (F.stainMs - lyingMs) / (F.stainMs * 0.15))
   }
@@ -967,6 +1041,8 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       if (hk !== null && me !== undefined && queueDash(art.base, hk.slice(4), x, y, d.flip, d.h, me.bodyPx, nowMs)) { used--; continue }
     }
     if (e.stun > 0) flagsAt.push(x, y - d.h * 0.2, e.side, 2, 0)
+    // 장수 깃: 장수 등 뒤에 조금 큰 깃 하나 (장수는 깃보다 나중에 그려 장대가 몸 뒤로 간다)
+    else flagsAt.push(x + (d.flip ? 1 : -1) * d.h * 0.22, y - d.h * 0.04, e.side, 1, 0)
   }
 
   order.length = 0
@@ -978,6 +1054,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     for (let i = 0; i < rainRing.length; i += 3) { ctx.moveTo(rainRing[i]! + rr, rainRing[i + 1]!); ctx.arc(rainRing[i]!, rainRing[i + 1]!, rr, 0, FULL_TURN) }
     ctx.stroke(); ctx.globalAlpha = 1
   }
+  drawDiscs(ctx, cam.zoom, baseH, painted)
   drawShadows(ctx, used, low, cam.zoom, baseH, painted, cur)
   drawStands(ctx, cur, heroX, heroY, standBuf, nowMs, cam.zoom, SIDE_COLOR)
   drawRegroupZone(ctx, cur, heroX[0]!, heroY[0]!, nowMs, cam.zoom, SIDE_COLOR[0]!)
@@ -990,7 +1067,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   trimBuf.length = 0; glowBuf.length = 0
   addGroupFlags(cur, flagsAt, nowMs, trimBuf)
   drawParticles(ctx, nowMs, cam.zoom)
-  drawBanners(ctx, flagsAt, cam.zoom, flagH, trimBuf, glowBuf)
+  drawBanners(ctx, flagsAt, cam.zoom, flagH, nowMs, trimBuf, glowBuf)
   drawHighMarks(ctx, highBuf, cam.zoom)
   highBuf.length = 0
   // 장수는 깃보다 위에 (적 깃이 우리 장수 머리 위에 서서 적 깃을 든 것처럼 읽히던 것)
@@ -1027,5 +1104,6 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   drawRestingGuards(ctx,cur,cam.zoom)
   if (cur.objective) drawSiteName(ctx,cur.objective,cam.zoom)
   ctx.restore()
+  drawVignette(ctx, vp.w, vp.h)
   return drawn
 }

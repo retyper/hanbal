@@ -169,6 +169,9 @@ export function attachZoom(wrap: HTMLElement): MapZoom {
     const zl = tierOf(m)
     const g = gauge(m) // 단계 속성을 쓰기 전에 — 쓴 뒤 재면 배치를 또 한다
     if (m.dataset['zl'] !== zl) m.dataset['zl'] = zl
+    // 아주 크게 볼 때 — 이름표 칸의 그림을 다 보인다 (평소엔 가장 중요한 하나 · mapview trayItems · 아트 검토 12-01)
+    const zx = z / cover() >= P.realmMap.trayAllAt
+    if ((m.dataset['zx'] !== undefined) !== zx) { if (zx) m.dataset['zx'] = ''; else delete m.dataset['zx'] }
     cull(true, g)
     declutterSoon(wrap) // 배율이 바뀌면 글씨가 말·숫자와 겹칠 수 있다 — 그린 뒤 비킨다
     wrap.dispatchEvent(new CustomEvent('mapzoomed')) // 땅·길 캔버스가 굳은 배율에 맞춰 다시 그린다 (mapcanvas.ts · 잠깐 기다린 뒤 한 번)

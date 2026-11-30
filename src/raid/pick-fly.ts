@@ -15,7 +15,28 @@ export function pickFrom(card: HTMLElement): PickFrom {
   const im = card.querySelector<HTMLImageElement>('.rune img')
   const q = (im ?? card).getBoundingClientRect()
   const cs = getComputedStyle(card)
-  return { box: { left: q.left, top: q.top, width: q.width, height: q.height }, img: im?.getAttribute('src') ?? null, cls: im?.className ?? '', color: cs.getPropertyValue('--c').trim() || cs.getPropertyValue('--accent').trim(), after: takeAfterimage(card.closest('.panel'), card) }
+  return { box: { left: q.left, top: q.top, width: q.width, height: q.height }, img: im?.getAttribute('src') ?? null, cls: im?.className ?? '', color: cs.getPropertyValue('--c').trim() || cs.getPropertyValue('--accent').trim(), after: markPicked(takeAfterimage(card.closest('.panel'), card)) }
+}
+
+/**
+ * 잔상 속 고른 카드를 다시 보이게 하고 표를 단다 (12-01 「셋 중 하나를 고르는 쾌감」) — 고른 카드는 1.08배로 부풀며 금빛 테가 번쩍,
+ * 나머지 카드는 150ms 에 사라진다 (raid/levelup.css 의 .lv-after · .lv-picked · .lv-flash). 룬은 날아가니 카드 속 룬만 비운다.
+ * 판 상태는 읽지도 쓰지도 않는다 — 이미 닫힌 판을 뜬 잔상(복제)만 꾸민다.
+ */
+function markPicked(after: Afterimage | null): Afterimage | null {
+  if (after === null) return null
+  after.node.classList.add('lv-after')
+  for (const b of after.node.querySelectorAll<HTMLElement>('.choices>button')) {
+    if (b.style.visibility !== 'hidden') continue
+    b.style.visibility = ''
+    b.classList.add('lv-picked')
+    const rune = b.querySelector<HTMLElement>('.rune img')
+    if (rune !== null) rune.style.visibility = 'hidden'
+    const flash = b.ownerDocument.createElement('i')
+    flash.className = 'lv-flash'
+    b.appendChild(flash)
+  }
+  return after
 }
 
 /**

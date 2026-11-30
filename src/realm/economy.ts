@@ -25,7 +25,7 @@ import { TIERS, kitOf, lowestTier, nextTier, scaleMen, upgradeKind } from './kit
 import { wonderHarvestMul, wonderIronMul } from './wonders.ts'
 import { seatDraftMul } from './palace.ts'
 import type { Army, BuildWhat, Good, Goods, Order, ReportLine, Realm, RNode, SeasonOfYear, Stock } from './types.ts'
-import { bestWorkLv, canClear, canWork, clearCost, cutMul, lotCap, lotOf, lvOf, sitesOf, targetLv, withSite, workCost, workMulAt } from './works.ts'
+import { bestWorkLv, canClear, canWork, clearCost, cutMul, houseRoomShare, lotCap, lotOf, lvOf, sitesOf, targetLv, withSite, workCost, workMulAt } from './works.ts'
 
 function menIn(mix: Readonly<Partial<Record<string, number>>>): number {
   let n = 0
@@ -585,7 +585,7 @@ export function settleLimit(r: Realm, faction: string, from: string, to: string)
   if (Object.values(r.armies).some((x) => x.at === to && x.march === null && x.faction !== faction)) return 0
   const sent = spentThisSeason(r, a.settledOut) // 달 시계 — 이번 계절에 이미 떠나보낸 집
   const share = Math.floor((a.hh + sent) * R.settleShare * shareOpen(r)) - sent
-  const room = Math.max(0, (b.kind === 'wild' ? b.room ?? 0 : homeRoom(b)) - b.hh)
+  const room = Math.max(0, homeRoom(b) - b.hh)
   // 새 마을이면(아직 아무도 안 쥔 빈땅) 새 마을 값을 먼저 치르고 남는 것으로 — 이미 연 우리 마을에 더 보내는 건 가구 몫만
   const left = b.owner === null ? afterFound(r, faction, freeSite(b)) : Infinity
   const grain = Math.min(left, R.settleGrain > 0 ? Math.floor(stockOf(r, faction).grain / R.settleGrain) : Infinity)
@@ -595,8 +595,15 @@ export function settleLimit(r: Realm, faction: string, from: string, to: string)
 
 // ───────── 이주 (형: "집 분배하는거 자동으로 분배하기 · 그게 디폴트이고 자동안하면 본인이 직접 이주 · 전방에 강제이주시키거나 수도에 집중")
 
-/** 고을이 편히 품는 집 — 빈땅은 품(room), 그 밖은 고을 종류마다. 소도는 0 */
+/** 고을이 편히 품는 집 — 빈땅은 품(room), 그 밖은 고을 종류마다. 소도는 0 · 움집 마을이 서 있으면 그 몫만큼 더 (works.houseRoomShare) */
 export function homeRoom(n: RNode): number {
+  const base = baseRoom(n)
+  const add = houseRoomShare(n)
+  return add > 0 ? Math.round(base * (1 + add)) : base
+}
+
+/** 일터 없이 땅이 품는 집 */
+function baseRoom(n: RNode): number {
   const R = P.realm
   switch (n.kind) {
     case 'wild': return n.room ?? 0
@@ -1122,7 +1129,7 @@ export function hhGrowth(r: Realm, node: string): { per: number; why: string[] }
   if (growMul(r, node) > 1) why.push('post')
   if (crowded) why.push('crowded')
   if (n.kind === 'wild') {
-    const room = n.room ?? 0
+    const room = homeRoom(n) // 품 (움집 마을이 서면 더)
     if (n.hh <= 0) return { per: 0, why }
     if (n.hh >= room) return { per: 0, why: [...why, 'full'] }
     const next = Math.min(room, Math.max(n.hh + 1, Math.round(n.hh * (1 + R.settleGrow * g))))
@@ -1251,7 +1258,7 @@ export function stepEconomy(r: Realm, season: number, fought: ReadonlySet<string
       else if (fought.has(n.id)) continue
       else if ((n.uprooted ?? -1) >= r.season) continue // 억지로 옮긴 고을 — 자리 잡는 동안 안 는다
       else if (n.kind === 'wild') {
-        const room = n.room ?? 0
+        const room = homeRoom(n) // 품 (움집 마을이 서면 더)
         if (n.hh > 0 && n.hh < room) n.hh = Math.min(room, Math.max(n.hh + 1, Math.round(n.hh * (1 + R.settleGrow * growMul(r, n.id)))))
       } else n.hh = Math.round(n.hh * (1 + R.hhGrowth * growMul(r, n.id) * (crowdOf(n) > 1 ? R.crowdGrowMul : 1))) // 붐비면 덜 는다
     }

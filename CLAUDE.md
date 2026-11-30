@@ -72,6 +72,7 @@ TypeScript + Vite + Canvas2D. **런타임 의존성 0개.** 게임 엔진 없음
 - 물리·손맛을 바꿨으면 `npm test`로 결정론이 안 깨졌는지 확인한다
 - 밸런스 주장은 `npm run balance` 출력을 근거로 한다. "느낌상 쉬운 것 같다"는 근거가 아니다
 - 커밋 메시지는 한글로 짧게. 무엇을 왜 바꿨는지.
+- 화면(UI)을 바꿨으면 커밋 전에 `node --experimental-strip-types tools/landscape-audit.ts` 를 돌려 걸린 곳 0 을 확인한다 — 형은 폰을 가로로 든다(가장 넓은 1000×428 포함).
 
 ## 리뷰 렌즈
 

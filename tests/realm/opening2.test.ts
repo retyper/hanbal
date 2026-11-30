@@ -5,8 +5,8 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
-import { SHOTS, SND, SILENT, TOTAL_BEATS, HAVE, VOICE, V5_DIR, LIGHTS_TOTAL, DRONE, VARY, beatSec, droneEdges, droneOn, fireSpots, hitBeats, shotAt, silentBeat, vary } from '../../src/ui/realm/opening-score.ts'
+import { existsSync, statSync } from 'node:fs'
+import { SHOTS, SND, SILENT, TOTAL_BEATS, HAVE, VOICE, V5_DIR, LIGHTS_TOTAL, DRONE, VARY, MUSIC, MUSIC_FILES, beatSec, cueTiming, isMusic, droneEdges, droneOn, fireSpots, hitBeats, shotAt, silentBeat, vary } from '../../src/ui/realm/opening-score.ts'
 import { P } from '../../src/tune/params.ts'
 import { ko } from '../../src/i18n/ko.ts'
 import { en } from '../../src/i18n/en.ts'
@@ -120,9 +120,10 @@ test('낭독은 숏 하나에 파일 하나 · 이름은 숏 id · 낭독 없는
   assert.equal(SHOTS.find((s) => s.id === 'M5b')!.cues!.find((c) => c.snd === 'roll')!.at * b, 31.5)
 })
 
-test('소리 대응표: 비어 있는 것은 드론(코드가 만든다)·파도뿐이고 적은 파일은 다 있다 · 소리마다 신호가 하나 이상', () => {
+test('소리 대응표: 비어 있는 것은 드론(코드가 만든다)·파도 · 끈 음악 재료뿐이고 적은 파일은 다 있다 · 소리마다 신호가 하나 이상', () => {
   const empty = Object.entries(SND).filter(([, v]) => v.f === null).map(([k]) => k).sort()
-  assert.deepEqual(empty, ['drone', 'waves'])
+  const offMusic = (Object.keys(MUSIC) as Array<keyof typeof MUSIC>).filter((k) => MUSIC[k] === null)
+  assert.deepEqual(empty, ['drone', 'waves', ...offMusic].sort())
   for (const [id, v] of Object.entries(SND)) if (v.f !== null) assert.ok(existsSync(`${PUB}sfx/${v.f}`), `소리 ${id} 파일 없음: ${v.f}`)
   const used = new Set(SHOTS.flatMap((s) => (s.cues ?? []).map((c) => c.snd)))
   for (const id of Object.keys(SND)) assert.ok(used.has(id as keyof typeof SND), `소리 ${id} 를 부르는 숏이 없다`)
@@ -157,4 +158,66 @@ test('되풀이 소리 흔들림은 박 번호에서 나와 늘 같고 범위 �
     seen.add(`${v.db.toFixed(3)}/${v.cents.toFixed(3)}`)
   }
   assert.ok(seen.size >= 10, '박마다 다른 값이어야 한다')
+})
+
+test('음악 재료(제미나이): 판 표의 파일이 다 있고 고른 넷은 합쳐 1.5MB 안쪽 · MUSIC 의 값은 판 표에 있다', () => {
+  for (const id of Object.keys(MUSIC_FILES)) assert.ok(existsSync(`${PUB}sfx/${id}.ogg`), `음악 재료 파일 없음: ${id}.ogg`)
+  let bytes = 0
+  for (const v of Object.values(MUSIC)) {
+    if (v === null) continue
+    assert.ok(MUSIC_FILES[v] !== undefined, `MUSIC 의 ${v} 가 MUSIC_FILES 에 없다`)
+    bytes += statSync(`${PUB}sfx/${v}.ogg`).size
+  }
+  assert.ok(bytes < 1.5 * 1024 * 1024, `고른 음악 재료 합 ${bytes} 바이트`)
+  for (const k of Object.keys(MUSIC) as Array<keyof typeof MUSIC>) assert.equal(SND[k].bus, 'music', `${k} 는 음악 버스로`)
+})
+
+test('음악 재료 자리: 대금 4.5초~33.0 전 · pad 8.25~60.75 고리 · 스웰 정점과 합창 들어옴이 34.5·58.5 (58.5 스웰은 55.5 부터 오르막) · 로고 전 무음 넘어 울리지 않음', () => {
+  const b = beatSec(80)
+  const tm = (snd: string) => SHOTS.flatMap((s) => (s.cues ?? []).filter((c) => c.snd === snd).map((c) => ({ c, t: cueTiming(c, b) })))
+  for (const [k, v] of Object.entries(MUSIC)) if (v !== null) assert.ok(tm(k).length > 0, `${k} 신호 없음`)
+  const close = (x: number, y: number): boolean => Math.abs(x - y) < 1e-9
+  if (MUSIC.daegeum !== null) {
+    const [d] = tm('daegeum')
+    assert.ok(close(d!.t.start, 4.5))
+    assert.ok(d!.t.start + MUSIC_FILES[MUSIC.daegeum]!.dur <= 33.0, '대금이 33.0 무음에 닿는다')
+    assert.ok(close(d!.t.end!, d!.t.start + MUSIC_FILES[MUSIC.daegeum]!.dur), '늦게 끼어들 끝 시각')
+  }
+  if (MUSIC.pad !== null) {
+    const [p] = tm('pad')
+    assert.equal(p!.c.loop, true)
+    assert.ok(close(p!.t.start, 8.25) && close(p!.t.start + p!.t.dur!, 60.75))
+  }
+  if (MUSIC.swell !== null) {
+    const s = tm('swell')
+    assert.deepEqual(s.map((x) => x.t.mark), [34.5, 58.5])
+    const mark = MUSIC_FILES[MUSIC.swell]!.mark
+    // 34.5: 정점 0.2초 앞부터 걸어도 33.0~34.5 무음 문 뒤라 들리는 것은 정점부터 · 58.5: 3초 오르막
+    assert.ok(close(s[0]!.t.start, 34.3) && close(s[0]!.t.off!, mark - 0.2))
+    assert.ok(close(s[1]!.t.start, 55.5) && close(s[1]!.t.off!, mark - 3))
+    assert.ok(close(s[1]!.t.start + s[1]!.t.dur!, 60.75))
+  }
+  if (MUSIC.choir !== null) {
+    const c = tm('choir')
+    assert.deepEqual(c.map((x) => x.t.mark), [34.5, 58.5])
+    assert.ok(close(c[0]!.t.start, 34.5 - MUSIC_FILES[MUSIC.choir]!.mark) && close(c[0]!.t.off!, 0))
+    assert.ok(close(c[1]!.t.start + c[1]!.t.dur!, 60.75))
+  }
+  // 끝 시각: 어느 재료도 로고 전 무음(60.75)을 넘어 울리지 않는다 · 무음 구간 안에서 「들리기 시작」하는 재료 없음: 시작이 무음 안이면 박(mark)은 그 무음의 끝이어야 한다
+  for (const k of Object.keys(MUSIC)) for (const { t } of tm(k)) assert.ok(t.end! <= 60.75 + 1e-9, `${k} 가 ${t.end}초까지 울린다`)
+  for (const k of Object.keys(MUSIC)) for (const { c, t } of tm(k)) {
+    const sil = SILENT.find(([x, y]) => t.start >= x * b && t.start < y * b)
+    if (sil !== undefined) assert.ok(close(c.at, sil[1]), `${k} 가 무음 구간(${sil[0] * b}초)에서 시작해 무음 끝에 박이 없다`)
+  }
+})
+
+test('MUSIC 이 모두 null 이어도 돈다: 음악 재료 신호는 파일 없음으로 건너뛰고 다른 소리는 그대로', () => {
+  const none = { pad: null, daegeum: null, swell: null, choir: null }
+  const b = beatSec(80)
+  let skipped = 0
+  for (const s of SHOTS) for (const c of s.cues ?? []) {
+    const off = cueTiming(c, b, none)
+    if (isMusic(c.snd)) { assert.equal(off.file, null); skipped++ } else assert.deepEqual(off, cueTiming(c, b))
+  }
+  assert.equal(skipped, 6)
 })

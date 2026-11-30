@@ -9,6 +9,7 @@ import { compactCombatMarks, reserveCombatMark } from './viewCombatMarks.ts'
 import { P } from '../tune/params.ts'
 import { bowDistance, elevationAt } from './bowRange.ts'
 import { sideColors } from './viewLivery.ts'
+import { drawFlagAt, flagDims } from './viewBanner.ts'
 
 export type MarkShape = 'move' | 'charge' | 'hold' | 'open'
 export interface Mark { g: number; x: number; y: number; shape: MarkShape; sel: boolean }
@@ -337,18 +338,30 @@ export function drawHeroHp(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam
   ctx.restore()
 }
 
-/** 시험판(?mvp): 우리 무리 깃 곁의 키 번호 (판 px · 1~5 · 그 키로 고르는 무리가 판 어디 있는지) */
-export interface KeyTag { x: number; y: number; label: string; sel: boolean }
-export function drawKeyTags(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, tags: readonly KeyTag[]): void {
+/**
+ * 시험판(?mvp): 우리 무리 깃 곁의 키 번호 (1~5 · 그 키로 고르는 무리가 판 어디 있는지 · 아래 명령 판 번호와 같다).
+ * 깃은 판 그림(view.ts)이 세운다 — tip 이 그 깃 천 끝 자리 (판 px). 깃이 없는 무리(원군)는 여기서 같은 모양의 깃을 세운다.
+ * 노란 숫자 딱지 대신 깃 곁에 작은 번호 (고른 무리는 금빛) — 12-01 아트 판정
+ */
+export interface KeyTag { x: number; y: number; label: string; sel: boolean; tip?: { x: number; y: number; h: number } | undefined }
+const tagTip = { x: 0, y: 0 }
+export function drawKeyTags(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, tags: readonly KeyTag[], nowMs: number): void {
   if (tags.length === 0) return
-  const z = cam.zoom, r = P.field.keyTagPx / 2
+  const z = cam.zoom, fs = P.field.flagNumPx / z
   ctx.save()
   ctx.translate(vp.w / 2, vp.h / 2); ctx.scale(z, z); ctx.translate(-cam.x, -cam.y)
-  ctx.font = `bold ${Math.round(P.field.keyTagPx * 0.72 / z)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   for (const k of tags) {
-    ctx.fillStyle = k.sel ? GOLD : '#0b1a2e'; ctx.strokeStyle = k.sel ? '#1a1305' : '#f3ecd8'; ctx.lineWidth = Math.max(1, 1.5 / z)
-    ctx.beginPath(); ctx.roundRect(k.x - r / z, k.y - r / z, 2 * r / z, 2 * r / z, 4 / z); ctx.fill(); ctx.stroke()
-    ctx.fillStyle = k.sel ? '#1a1305' : '#fff'; ctx.fillText(k.label, k.x, k.y + 0.5 / z)
+    let x: number, y: number
+    if (k.tip !== undefined) { x = k.tip.x; y = k.tip.y + k.tip.h * 0.5 }
+    else {
+      const d = flagDims(z, P.field.flagBaseCells * P.field.cellPx, false, k.sel ? P.field.mvpSelFlagPermille / 1000 : 1)
+      drawFlagAt(ctx, k.x, k.y + d.pole, d, false, sideColors[0], '#f3ecd8', nowMs, k.x * 0.01, z, k.sel, tagTip)
+      x = tagTip.x; y = tagTip.y + d.h * 0.5
+    }
+    ctx.font = `800 ${fs}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
+    ctx.lineJoin = 'round'; ctx.lineWidth = 3 / z; ctx.strokeStyle = '#140f08'
+    ctx.strokeText(k.label, x + 3 / z, y)
+    ctx.fillStyle = k.sel ? GOLD : '#fff7e6'; ctx.fillText(k.label, x + 3 / z, y)
   }
   ctx.restore()
 }

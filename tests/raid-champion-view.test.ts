@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createHaebi, spawnMob, type HaebiRun } from '../src/raid/haebi.ts'
 import { drawField, imagePaths } from '../src/raid/haebi-view.ts'
 import { championFanAngles, type ChampionPattern } from '../src/raid/champion.ts'
-import { HAEBI_RUN as C, HAEBI_CHAMPION as B, HAEBI_FX as K, HAEBI_STAGES as ST } from '../src/tune/params.ts'
+import { HAEBI_RUN as C, HAEBI_CHAMPION as B, HAEBI_FX as K, HAEBI_STAGES as ST, RAID_BOSS_FEEL as BF } from '../src/tune/params.ts'
 import { fieldView } from '../src/raid/camera.ts'
 
 type Call = { method: string; args: unknown[]; path: { method: string; args: number[] }[]; width: number; color: unknown }
@@ -42,12 +42,14 @@ function paint(s: HaebiRun, cam?: { x: number; y: number; zoom: number }) {
   const x = canvas(); drawField(x.ctx, assets(), s, null, cam); return x.calls
 }
 const arcsAt = (calls: Call[], x: number, y: number) => calls.filter(c => c.method === 'arc' && c.args[0] === x && c.args[1] === y)
-const lanes = (calls: Call[], width: number) => calls.filter(c => c.method === 'stroke' && c.width === width && [K.foe.line, K.foe.rim, K.foe.hot].includes(c.color as typeof K.foe.line))
+/** 12-01 차오르는 원 문법 (tell-fill.ts): 띠 예고는 판정 너비(반지름 width/2) 그대로의 알약 테 — 시작 둘레 반원 · 끝 둘레 반원을 잇는 길 */
+const lanes = (calls: Call[], width: number) => calls.filter(c => c.method === 'stroke' && c.color === BF.tell.rim && c.path.some(p => p.method === 'arc' && Math.abs(p.args[2]! - width / 2) < 1e-9))
+const laneEnds = (c: Call) => c.path.filter(p => p.method === 'arc').map(p => ({ x: p.args[0]!, y: p.args[1]! }))
 
 test('53B drawField: dash/fan/summon never collect the legacy slam circle; guard has no red zone', () => {
   for (const pattern of ['dash', 'fan', 'summon', 'guard'] as const) {
     const { s, e } = champion(pattern), calls = paint(s)
-    assert.equal(arcsAt(calls, e.aimX, e.aimY).length, 0, `${pattern}: fake circle at ${e.aimX},${e.aimY}`)
+    assert.equal(arcsAt(calls, e.aimX, e.aimY).filter(c => c.args[2] === B.slamRadius || c.args[2] === C.bossRadius).length, 0, `${pattern}: fake circle at ${e.aimX},${e.aimY}`)   // 12-01 돌진 길의 알약 끝 반원(반지름 dashWidth)은 원 예고가 아니다
   }
 })
 
@@ -59,19 +61,19 @@ test('53B drawField: champion slam uses locked aim and champion radius120, not l
 
 test('53B drawField: dash lane uses frozen start/end and exact collision width', () => {
   const { s, e } = champion('dash'); e.x += 30; e.y += 10
-  const band = lanes(paint(s), B.dashWidth * 2).find(c => c.path.some(p => p.method === 'lineTo' && p.args[0] === e.aimX && p.args[1] === e.aimY))
+  const band = lanes(paint(s), B.dashWidth * 2).find(c => laneEnds(c).some(p => p.x === e.aimX && p.y === e.aimY))
   assert.ok(band, 'red48px damage band must exist')
-  assert.ok(band.path.some(p => p.method === 'moveTo' && p.args[0] === e.champion!.startX && p.args[1] === e.champion!.startY))
+  assert.ok(laneEnds(band).some(p => p.x === e.champion!.startX && p.y === e.champion!.startY))
 })
 
 test('53B drawField: fan is exactly five projectile corridors, not a filled cone between gaps', () => {
   const { s, e } = champion('fan'), calls = paint(s), distance = B.fanSpeed * B.fanLife
-  const band = lanes(calls, B.fanHitRadius * 2).find(c => c.path.filter(p => p.method === 'lineTo').length === B.fanCount)
+  const band = lanes(calls, B.fanHitRadius * 2).find(c => c.path.filter(p => p.method === 'arc').length === B.fanCount * 2)
   assert.ok(band, 'five40px missile corridors must exist')
-  const ends = band.path.filter(p => p.method === 'lineTo')
+  const ends = laneEnds(band).filter(p => p.x !== e.champion!.startX || p.y !== e.champion!.startY)
   championFanAngles(e).forEach((a, i) => {
-    assert.ok(Math.abs(ends[i]!.args[0]! - (e.champion!.startX + Math.cos(a) * distance)) < 1e-8)
-    assert.ok(Math.abs(ends[i]!.args[1]! - (e.champion!.startY + Math.sin(a) * distance)) < 1e-8)
+    assert.ok(Math.abs(ends[i]!.x - (e.champion!.startX + Math.cos(a) * distance)) < 1e-8)
+    assert.ok(Math.abs(ends[i]!.y - (e.champion!.startY + Math.sin(a) * distance)) < 1e-8)
   })
   assert.ok(!calls.some(c => c.method === 'fill' && c.color === K.foe.fill && c.path.some(p => p.method === 'lineTo')), 'no filled fan wedge')
 })
@@ -123,7 +125,7 @@ test('53B actual field is readonly, keeps53A DPR2xzoom and paints red tells on t
   const transforms = calls.filter(c => c.method === 'setTransform').map(c => c.args)
   assert.deepEqual(transforms[0], [2, 0, 0, 2, 0, 0]); assert.equal(transforms[1]![0], 3.6); assert.equal(transforms.at(-1)![0], 2)
   const ray = calls.findIndex(c => c.method === 'drawImage' && (c.args[0] as { path?: string })?.path === 'arrow')
-  const band = lanes(calls, 2 * B.dashWidth).find(c => c.path.some(p => p.method === 'lineTo' && p.args[0] === e.aimX))
+  const band = lanes(calls, 2 * B.dashWidth).find(c => laneEnds(c).some(p => p.x === e.aimX))
   // 11-23 형 「패턴이 인물 위로 그려지는 건 이상하다 · 던파·테일즈위버도 그렇게 안 한다」 → 붉은 예고는 땅 표식 차례 (몸·내 효과가 그 위)
   assert.ok(band); assert.ok(calls.indexOf(band) < ray, 'red telegraph lies on the ground, under later player FX')
 })

@@ -51,3 +51,14 @@ test('archer awakening keeps ranged animation; a hero without an installed awake
   // 알영: 11-14 판은 보류였다 · 새 판이 통과해 들어오기 전에는 비각성 띠 그대로
   if(AWAKENED_BY_BASE.aryeong===undefined)assert.equal(generalSprite(hero('sr-aryeong',true)),'aryeong')
 })
+
+test('AWR 3rd batch: heroes without an awakened strip now switch to the new strip; the two Neoul stay on the base strip',()=>{
+  // 12-01 tools/out/aw1-line/install/awr3-install.py · 산지기 너울(hneoul)·뱃사람 너울(tneoul)은 활·공격 칸이 비각성 옷 임시라 넣지 않았다
+  for(const base of ['beom','aryeong','danbi','mulsae','beomi','songbi','mulbeom','base-w-102-garak-dana','yucheongan','darae','haesol','base-w-64-miri-dallae','base-w-17-mahan-pearl-diver','base-w-10-pirate-captain','soebi','base-w-23-usisan-whale-queen','base-w-24-apdok-queen','areum']){
+    const key=AWAKENED_BY_BASE[base]
+    assert.equal(key,`aw1-${base}`)
+    assert.ok(idlePlan(`anim-px/gen-${key}.png`)!==null,`${key}: 계획 줄`)
+    assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
+  }
+  for(const base of ['hneoul','tneoul'])assert.equal(AWAKENED_BY_BASE[base],undefined)
+})

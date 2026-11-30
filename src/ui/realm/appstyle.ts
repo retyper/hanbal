@@ -37,6 +37,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap h3 { margin: 4px 0 10px; font-size: 19px; color: var(--gold); } .ap h4 { margin: 14px 0 6px; font-size: 14px; color: var(--mute); font-weight: 600; }
 .ap p { margin: 6px 0; } .ap .mute { color: var(--mute); font-size: 13px; }
 .ap img.ic { width: 22px; height: 22px; vertical-align: -6px; margin-right: 2px; }
+/* 일터 아이콘(wki)의 바탕 크기 — 크기 규칙이 없는 자리(전군 집결 · 장터 저울 · 목책 두르기 단추 · 곳간 알림)에선 256px 원본 그대로 나와
+   가로 화면 고을 판에 북 치는 병사가 판 가득, 글이 판 밖으로 잘렸다 (형 12-01). :where 로 낮춰 자리마다의 규칙이 그대로 이긴다 */
+:where(.ap) img.wki { width: 30px; height: 30px; object-fit: contain; flex: none; vertical-align: middle; }
 .ap img.em { width: 20px; height: 20px; vertical-align: -5px; margin-right: 4px; }
 
 /* 위 상태 줄 */
@@ -615,7 +618,9 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .scoutbox .ssic { width: 20px; height: 20px; vertical-align: -5px; object-fit: contain; }
 /* 「?」 — 판 이름 옆 작은 동그라미 · 누르면 설명 */
 .ap .qh { display: flex; align-items: center; gap: 8px; }
-.ap .qi { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #c9a45a; background: #241a0e; color: #f3d48a; font: inherit; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; padding: 0; }
+.ap .qi { position: relative; width: 24px; height: 24px; border-radius: 50%; border: 1px solid #c9a45a; background: #241a0e; color: #f3d48a; font: inherit; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; padding: 0; }
+/* 12-01 「?」 그림은 24px 그대로, 누르는 자리만 36px (landscape-audit d) */
+.ap .qi::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
 .ap .guidebox { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: #000a; }
 .ap .guidebox .gbx { max-width: 440px; width: 100%; padding: 16px 18px; border-radius: 14px; background: #1f1710; border: 1px solid #c9a45a; box-shadow: 0 10px 40px #000c; }
 .ap .guidebox .gbx > b { display: block; font-size: 17px; color: var(--gold); margin-bottom: 6px; }
@@ -983,7 +988,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .homebtn { position: absolute; left: 12px; top: calc(var(--toph) + var(--legh) + 8px); z-index: 6; padding: 6px 12px; border-radius: 12px;
   border: 1px solid #6a5236; background: #1f1710e6; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 0 0 1px #0006; }
 .ap.sheet-open .homebtn, .ap.choosing .homebtn { display: none; }
-.ap .roadkey > button { padding: 6px 10px; border-radius: 12px; border: 1px solid #6a5236; background: #1f1710e6; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.ap .roadkey > button { min-width: 36px; min-height: 36px; padding: 6px 10px; border-radius: 12px; border: 1px solid #6a5236; background: #1f1710e6; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
 .ap .roadkey .rk { margin-top: 6px; padding: 10px 12px; border-radius: 14px; background: #1f1710f2; border: 1px solid #6a5236; width: min(78vw, 300px); box-sizing: border-box; }
 .ap .roadkey .rk div { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 3px 0; }
 .ap .roadkey .rk { max-height: calc(100dvh - var(--toph) - var(--legh) - 120px); overflow-y: auto; }
@@ -1534,6 +1539,8 @@ export const UI_CSS = `
    고른 것과 갈 곳만 남는다. opacity 만 (폰 그래픽 한도) */
 .ap .legend, .ap .zbtns, .ap .roadkey, .ap .todo, .ap .goalb { transition: opacity .2s ease; }
 .ap.sel-open .legend, .ap.sel-open .roadkey, .ap.sel-open .todo, .ap.sel-open .goalb { opacity: .12; pointer-events: none; } /* 보기·＋·－ 는 남긴다 — 먼 갈 곳을 고르려면 당겨 봐야 한다 */
+/* 할 일 말풍선은 글이라 12% 로 남기면 지도 위 「유령 글씨」로 읽혔다 (아트 검토 12-01 · 03 오른쪽 「…약한 이웃을 친다」) — 고르는 동안은 아예 걷는다 */
+.ap.sel-open .todo { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
 /* 지도를 미는 동안에도 할 일 띠는 비킨다 — 밑의 남해안 고을을 띠 위로 끌어올려 누르게 (위원회 11-04 UX ②) */
 .ap:has(.mapwrap.panning) .todo { opacity: .12; pointer-events: none; transition: opacity .15s; }
 @media (prefers-reduced-motion: reduce) { .ap .legend, .ap .zbtns, .ap .roadkey, .ap .todo, .ap .goalb { transition: none; } }
@@ -1559,6 +1566,9 @@ export const UI_CSS = `
 /* 못 하는 단추를 눌렀다 — 까닭 한 줄이 위로 튀어 올랐다 걷힌다 · 단추는 도리질 (형 11-01: "아무 반응 없는 게 미비함") */
 .ap .dnpop { position: fixed; z-index: 120; transform: translate(-50%, -100%); max-width: min(78vw, 320px); padding: 7px 12px; border-radius: 10px; background: #2a0f0cf2; border: 1px solid #e0705a; color: #ffe2d6; font-size: 13.5px; font-weight: 700; line-height: 1.4; text-align: center; box-shadow: 0 4px 14px #000b; animation: dnpop 1.8s ease-out both; cursor: pointer; }
 @keyframes dnpop { 0% { opacity: 0; transform: translate(-50%, -80%) scale(.8); } 10% { opacity: 1; transform: translate(-50%, -100%) scale(1.06); } 18%, 80% { opacity: 1; transform: translate(-50%, -100%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -120%); } }
+/* 12-01 재서 놓는 꼴(tipPop) — 자리를 JS 가 정하니 옮김 없이 커졌다 사라진다 */
+.ap .dnpop.fit { transform: none; animation-name: dnpopfit; }
+@keyframes dnpopfit { 0% { opacity: 0; transform: scale(.8); } 10% { opacity: 1; transform: scale(1.06); } 18%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-12px); } }
 .ap .dnshake { animation: dnshake .35s ease-out; }
 @keyframes dnshake { 0%, 100% { translate: 0 0; } 20% { translate: -5px 0; } 40% { translate: 5px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
 /* 「다음 달」을 넘긴 직후 잠깐 — 흐리고 안 눌린다 (형 11-01: 두세 번 눌러 두세 달이 넘어갔다) */
@@ -1693,6 +1703,10 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) .tabs .rqd::after { inset: -2px; }
 
   .ap:not(.choosing) .zbtns { left: calc(env(safe-area-inset-left) + 8px); bottom: calc(env(safe-area-inset-bottom) + 10px); gap: 4px; }
+  /* 12-01 왼쪽 위 「우리 땅으로」·목표 띠·배우는 판 띠도 노치를 비켜 선다 (landscape-audit --notch) */
+  .ap:not(.choosing) :is(.homebtn, .goalb) { left: calc(12px + env(safe-area-inset-left)); } .ap:not(.choosing) .tutband { left: calc(8px + env(safe-area-inset-left)); right: calc(8px + var(--rail) + env(safe-area-inset-right)); }
+  .ap:not(.choosing) .lsn-pin { right: calc(var(--rail) + env(safe-area-inset-right) + 12px); } /* 「이기는 법」 칩이 탭 띠에 걸렸다 */
+  .ap.ap.ap .mcard.fulld { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); } /* 사건 카드 아래 글이 노치에 걸렸다 */
   .ap:not(.choosing) .zbtns button { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; }
   .ap:not(.choosing) .zbtns .lyb { font-size: 18px; }
   .ap:not(.choosing) .next { right: calc(var(--rail) + env(safe-area-inset-right) + 10px); bottom: calc(env(safe-area-inset-bottom) + 10px); padding: 7px 10px; font-size: 14px; }
@@ -1705,6 +1719,14 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) .sheet { right: calc(var(--rail) + env(safe-area-inset-right) + 6px); bottom: env(safe-area-inset-bottom); max-height: calc(100% - var(--toph) - 12px); }
   .ap:not(.choosing) .sheet :is(h3, .grip) { flex-shrink: 0; }
   .ap:not(.choosing) .back { right: calc(var(--rail) + env(safe-area-inset-right)); bottom: 0; }
+  /* 12-01 가로 위 띠(34px)의 날짜·나라·깃발 칩은 눌리는 자리가 20~30px 였다 (landscape-audit d) — 그림은 그대로, 보이지 않는 누름 자리만 36px 로 */
+  .ap:not(.choosing) .top :is(.tl, .stat.nat) { position: relative; }
+  .ap:not(.choosing) .top .tl::after { content: ''; position: absolute; left: -2px; right: -2px; top: -6px; bottom: -12px; }
+  .ap:not(.choosing) .top .stat.nat::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: -7px; }
+  .ap:not(.choosing) .legend { top: env(safe-area-inset-top); height: 36px; }
+  .ap:not(.choosing) .legend .lg { overflow: visible; }
+  .ap:not(.choosing) .legend .lg::after { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+  .ap:not(.choosing) .legend .lg .lgwin { border-radius: 0 0 0 12px; }
 }
 /* 11-29 낮은 가로 화면의 고른 말 띠: 지도 한가운데(아래에서 70px)에 78px 높이로 떠서 첫 출정의 「갯골 마을」 이름표를 덮었다
    → 얇게 해서 맨 아래 줄(확대 단추와 「다음 달」 사이)에 글만큼만 */
@@ -1712,12 +1734,20 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) .selbar { left: calc(env(safe-area-inset-left) + 52px); right: auto; bottom: calc(env(safe-area-inset-bottom) + 8px); padding: 0 2px; gap: 4px; border-width: 9px; border-image-width: 9px;
     max-width: calc(100% - var(--rail) - env(safe-area-inset-left) - env(safe-area-inset-right) - 210px); }
   .ap:not(.choosing) .selbar .sbface { width: 30px; height: 30px; }
+  /* 12-01 얼굴 단추·✕ 가 30px 남짓이라 엄지로 누르기 좁았다 (landscape-audit d) — 띠 높이(36px) 만큼 */
+  .ap:not(.choosing) .selbar .sbfb { min-width: 36px; min-height: 36px; } .ap:not(.choosing) .selbar .sbx { min-width: 36px; min-height: 36px; }
   .ap:not(.choosing) .selbar .sbt { min-width: 0; margin-left: 8px; } .ap:not(.choosing) .selbar .sbt b { font-size: 13.5px; }
 }
 /* 낮은 가로 화면의 아래 판 (형 11-21: 「너무 좁아 보임」) — 손잡이는 얇게, 장수 목록은 두 줄로, 군대가 둘 이상이면 두 칸,
    징병은 머리(징병·철 알림·알아서 뽑기)를 한 줄로, 장수 자세히는 얼굴·이름·능력치 왼쪽 · 나머지 오른쪽.
    폭 900 이상이면 아래 판이 오른쪽 440px 곁판이라(위 min-width: 900px) 두 칸이 비좁다 → 그때는 예전 그대로 */
 /* 11-22 가로 낮은 화면 징병: 「군사 N명 뽑기」가 창 아래로 잘려 굴려야 보였다 → 창 아래에 붙여 둔다(완료 단추는 하단 붙박이) */
+/* 12-01 낮은 가로 화면은 폭과 상관없이 손잡이를 얇게 — 폭 900 이상(오른쪽 곁판)에선 22px 빈 갈색 띠가 판 머리에 남았다 (형 12-01 스크린샷) */
+@media (orientation: landscape) and (max-height: 600px) { .ap:not(.choosing) .sheet .grip { height: 12px; margin-bottom: 2px; } .ap:not(.choosing) .sheet .grip::after { top: 4px; } }
+/* 징병 판의 −/＋ (34px)와 쇠 장비 칸(23px) — 엄지로 누르기 좁았다 (landscape-audit d) · 가로(PC 포함)만, 세로 폰의 칸 폭은 그대로 */
+@media (orientation: landscape) { .ap .stepper button { width: 36px; height: 36px; } .ap .draftc label.chk { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+  /* 같은 까닭: 군대 「해산」(35px) · 소리 크기 줄(20px) · 놀이 도감의 접는 제목(17~21px) */
+  .ap .btns.dis .btn, .ap .hback { min-height: 36px; } .ap .volumes .volrow { min-height: 36px; } .realm-book summary { min-height: 36px; box-sizing: border-box; } }
 @media (orientation: landscape) and (max-height: 600px) { .ap .btns.dgo { position: sticky; bottom: 0; z-index: 3; margin: 4px 0 0; padding: 2px 0; background: #1e150e; } .ap .btns.dgo .btn { min-height: 46px; padding-top: 6px; padding-bottom: 6px; } }
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 899px) {
   .ap:not(.choosing) .sheet .grip { height: 12px; margin-bottom: 2px; } .ap:not(.choosing) .sheet .grip::after { top: 4px; }

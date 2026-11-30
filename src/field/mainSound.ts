@@ -109,6 +109,8 @@ export interface FieldSound {
   end(win: boolean): void
   /** 새 판 · 나갈 때 — 기억을 지운다 */
   stop(): void
+  /** 멈춘 동안: 이어지는 소리(발소리·말발굽)만 끈다 — 상태는 그대로라 다시 돌면 이어서 난다 */
+  hush(): void
 }
 
 export function createFieldSound(base: string = import.meta.env?.BASE_URL ?? '/'): FieldSound {
@@ -284,5 +286,6 @@ export function createFieldSound(base: string = import.meta.env?.BASE_URL ?? '/'
     order(kind) { pending.push(flagEvent(kind)) },
     end(win) { pending.push({ kind: 'end', win }) },
     stop() { st = newSoundState(); pending = []; stopLoops(ctx) },
+    hush() { if (running.size > 0 || want.size > 0) stopLoops(ctx) },
   }
 }

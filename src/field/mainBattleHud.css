@@ -179,3 +179,26 @@
 #field.touch.field-mvp #fd-big .fd-opt img { width: 23px; height: 23px; }
 #field.touch.field-mvp .fd-go { min-width: 98px; min-height: 46px; padding-inline: 14px; font-size: 17px; }
 
+
+/* 12-01 명령 판 격상: 둥근 명령 그림 · 큰 그림(단추의 60%) · 무리 이름은 한 줄 · 테 굵기 1px 로 통일 · 고른 칸은 금테 + 옅은 빛 */
+#field .fd-opt .fd-kit {
+  display: block; width: 32px; height: 32px; border-radius: 50%;
+  background-size: 200% 200%; background-repeat: no-repeat; font-style: normal;
+  box-shadow: 0 1px 3px #000a;
+}
+#field.field-mvp .fd-opt img, #field.touch.field-mvp #fd-big .fd-opt img { width: 30px; height: 30px; }
+#field.touch.field-mvp .fd-opt .fd-kit { width: 30px; height: 30px; }
+#field.field-mvp .fd-slot .fd-cell { width: auto; min-width: clamp(63px,6vw,83px); }
+#field.field-mvp .fd-cell b { white-space: nowrap; }
+#field.field-mvp .fd-slot .fd-cell, #field.field-mvp .fd-opt, #field.field-mvp .fd-passive { border-width: 1px; }
+#field.field-mvp .fd-slot .fd-cell.on, #field.field-mvp .fd-opt.on, #field.field-mvp .fd-pv-on {
+  border-color: #f0d394; box-shadow: 0 0 10px rgba(240,211,148,.6), inset 0 0 0 1px rgba(240,211,148,.3);
+}
+/* 낮은 화면: 명령 판이 무리 칸과 한 줄 (mainFlags 가 #fd-orders 를 띠 안으로 옮긴다) · 고른 무리 이름표는 칸이 이미 말한다 */
+#field.field-mvp #fd-strip #fd-orders { position: static; flex: 0 0 auto; transform: none; padding: 3px 4px; }
+#field.field-mvp #fd-strip #fd-selname { display: none; }
+@media (max-height: 500px) {
+  #field.field-mvp:not(.touch) .fd-slot .fd-cell { min-height: 52px; }
+  #field.field-mvp:not(.touch) .fd-opt { min-height: 46px; min-width: 52px; padding: 3px 4px; }
+  #field.field-mvp:not(.touch) .fd-go { min-height: 46px; }
+}

@@ -35,6 +35,11 @@ export interface MapCanvasData {
   readonly myLand: string
   readonly myDark: string
   readonly myCore: string
+  /**
+   * 편 국경(mapsmooth · 아트 검토 12-01)이면 그 둘레 꼴 — 우리 땅 둘레는 아래 넓고 옅은 선 + 위 또렷한 선 하나 (옛 남색·파랑·흰 심 세 겹 대신).
+   * 없으면 옛 꼴
+   */
+  readonly soft?: { readonly myLine: string; readonly underPx: number; readonly underA: number; readonly linePx: number; readonly lineA: number }
   readonly rivers: readonly RiverOp[]
   readonly riverPaint: { readonly ink: string; readonly wash: string; readonly inkOp: number; readonly washOp: number }
   /** 안개 — 흰 곳이 덮이는 가림막(그림판) · 한지 · 겹쳐 깐 한지 한 조각의 크기 */
@@ -162,17 +167,23 @@ export function drawMapCanvas(cv: HTMLCanvasElement, data: MapCanvasData, view: 
   if (!view.hideTerr) {
     g.save()
     if (data.land !== '') g.clip(path(data.land))
-    for (const f of data.fills) { g.globalAlpha = f.a; g.fillStyle = f.col; g.fill(path(f.d)) }
+    // evenodd — 편 국경의 고리는 돌아가는 쪽이 제각각이고 땅 속 섬(남의 땅)이 구멍이다 (곧은 구역 조각은 겹치지 않아 결과가 같다)
+    for (const f of data.fills) { g.globalAlpha = f.a; g.fillStyle = f.col; g.fill(path(f.d), 'evenodd') }
     if (data.band !== null) { g.globalAlpha = 1; g.drawImage(data.band, 0, 0, W, H) }
     for (const x of data.rims) {
       g.save()
-      g.clip(path(x.own))
+      g.clip(path(x.own), 'evenodd')
       line(x.rim, x.col, data.px.border * u, 0.9)
       g.restore()
     }
     if (view.near) for (const t of data.towns) line(t.d, t.col, data.px.town * u, t.a, [data.px.townDash * u, data.px.townDash * 0.8 * u])
     for (const k of data.inks) line(k.d, '#1a120a', data.px.ink * u, k.a)
-    if (data.gold !== '') {
+    if (data.gold !== '' && data.soft !== undefined) {
+      // 아래 넓고 옅은 우리 빛 + 위 또렷한 짙은 파랑 한 줄 (내 땅은 늘 파랑 · 메모리 show-not-read)
+      const s = data.soft
+      line(data.gold, data.myLand, s.underPx * u, s.underA)
+      line(data.gold, s.myLine, s.linePx * u, s.lineA)
+    } else if (data.gold !== '') {
       const w = data.px.myEdge * u
       // 숨 쉬던 빛 대신 가만한 번짐 한 겹 — 움직임이 없어도 우리 땅이 도드라진다
       line(data.gold, data.myLand, w * 2.2, 0.16)

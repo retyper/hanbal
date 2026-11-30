@@ -398,4 +398,13 @@ export const TALK_CSS = `
 .ap .dp-go { flex: none; margin: 0 -12px; padding: clamp(6px, 1.2dvh, 10px) 12px calc(clamp(6px, 1.2dvh, 10px) + env(safe-area-inset-bottom)); display: flex; gap: 8px; background: #120d08f2; border-top: 1px solid #6a5236; }
 .ap .dp-go .btn { flex: 1; min-height: clamp(40px, 6dvh, 48px); font-size: clamp(14px, 2dvh, 16px); } .ap .dp-go .btn.ghost { flex: 0 0 34%; }
 .ap .dpov.talk { padding: 0; align-items: stretch; } @media (min-height: 780px) { .ap .dpov.talk { align-items: center; padding: 10px; } }
+/* 12-01 가로 낮은 화면(형은 폰을 가로로 든다): 세로 한 줄로 쌓으면 「말할 거리를 고르세요」·「맡긴다」가 화면 아래로 잘렸다 →
+   두 칸 — 왼쪽은 얼굴과 마음의 벽, 오른쪽은 주고받은 말과 말할 거리 · 단추 띠는 아래 붙박이로 두 칸에 걸쳐 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .ap .dp-tk { max-width: min(880px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'th th' 'fr talk' 'tw talk' 'tw apps' 'go go'; column-gap: 12px; row-gap: 6px; --dpf: clamp(40px, 11dvh, 56px); }
+  .ap .dp-tk.deep { --dpf: clamp(38px, 10dvh, 50px); }
+  .ap .dp-th { grid-area: th; } .ap .dp-fr { grid-area: fr; } .ap .dp-tw { grid-area: tw; min-height: 0; } .ap .dp-talk { grid-area: talk; align-self: end; max-height: 100%; }
+  .ap .dp-tk > :is(.dp-apps, .dp-end) { grid-area: apps; } .ap .dp-go { grid-area: go; }
+}
 `

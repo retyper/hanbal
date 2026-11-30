@@ -71,6 +71,7 @@ import { raidShortcut, keyHints } from './raid/keyboard.ts'
 import './raid/keyboard.css'
 import './raid/card-skins.css'
 import './raid/skill-tree-view.css'
+import './raid/levelup.css'   // 레벨업 카드 고르기 재질·크기·등장·고름 (12-01 · 맨 뒤에 읽혀 앞의 규칙을 덮는다)
 import { nodeOpen, kitPowers } from './raid/haebi.ts'
 import { warmDom, type WarmLayer } from './raid/warm-dom.ts'
 import { HAEBI_WARM as WARM } from './tune/params.ts'
@@ -1203,5 +1204,5 @@ updateHud(); schedule()
 // 개발 검수 손잡이 — 헤드리스 시험(tools/raid-*-probe.ts)이 판 상태를 읽고 체력을 깎아 본다 · 배포 빌드엔 없음
 if (import.meta.env.DEV) Object.assign(window, { __raid: () => run, __raidEnd: () => ({ kind: ending.kind, elapsed: ending.elapsed, duration: ending.duration, active: ending.active, ready: ending.ready, stampAt: ending.stampAt, effectTime: ending.effectTime, overlayVisible: !$('overlay').hidden }), __raidFeel: () => ({ time: feel.time, stopRemaining: feel.stopRemaining, shake: feel.shake }), __raidSound: sound, __raidCutin: (wake: boolean, tru = false) => showSkillCutin(wake, tru), __raidWarm: () => firstViewsWarm, __chestShow: chestShow })
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('review')) {
-  import('./raid/haebi-review.ts').then(({ installReview }) => installReview(root, s => { if (s.giantFlow && s.stage === 'snow') void prewarmTigerArt('snow', images, base).then(() => schedule()); if (s.giantFlow && s.stage === 'palisade') void prewarmBulgasariArt('palisade', images, base).then(() => schedule()); if (s.giantFlow && s.stage === 'forest') void prewarmGumihoArt('forest', images, base).then(() => schedule()); if (s.giantFlow && s.stage === 'fortress') void prewarmShamanArt('fortress', images, base).then(() => schedule()); notifyVanguardStart(); run = s; live = true; paused = !s.offers.length; shown = ''; loadoutKey = ''; resetInput(); $('menu').hidden = true; $('play').hidden = false; warmCutinInArena(); $<HTMLButtonElement>('pause').disabled = false; layoutTrial(); showOverlay(); updateHud(); schedule() }, mode, kit))
+  import('./raid/haebi-review.ts').then(({ installReview }) => installReview(root, s => { if (s.giantFlow && s.stage === 'snow') void prewarmTigerArt('snow', images, base).then(() => schedule()); if (s.giantFlow && s.stage === 'palisade') void prewarmBulgasariArt('palisade', images, base).then(() => schedule()); if (s.giantFlow && s.stage === 'forest') void prewarmGumihoArt('forest', images, base).then(() => schedule()); if (s.giantFlow && s.stage === 'ford') void prewarmImugiArt('ford', images, base).then(() => schedule()); if (s.giantFlow && s.stage === 'fortress') void prewarmShamanArt('fortress', images, base).then(() => schedule()); notifyVanguardStart(); run = s; live = true; paused = !s.offers.length; shown = ''; loadoutKey = ''; resetInput(); $('menu').hidden = true; $('play').hidden = false; warmCutinInArena(); $<HTMLButtonElement>('pause').disabled = false; layoutTrial(); showOverlay(); updateHud(); schedule() }, mode, kit))
 }

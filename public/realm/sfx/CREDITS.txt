@@ -420,3 +420,12 @@ field_hoof_loop.ogg  본편 말 소리 horses_m.wav 의 끝 0.3초를 앞에 겹
 op2_creak.ogg  공유마당 · 「활시위당길때끼익1」 · 김용배 · CC BY(저작자 표시) · https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13255006 · 0.65~4.45초를 잘라 모노 · -20 LUFS 맞춤 (시위 삐걱 · 줄 삐걱)
 op2_crack.ogg  공유마당 · 「화살이 과녁에 맞을때 나는 나무 부서지는 소리」 · 한국저작권위원회 · CC BY(저작자 표시) · https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13221015 · 0.42~1.92초를 잘라 모노 · -18 LUFS 맞춤 (알 깨짐 대신)
 op2_twang.ogg  Freesound · ID 394179 (https://freesound.org/s/394179/) · "Longbow Release 2" · saturdaysoundguy · CC0 · 활터 public/sfx/shot_longbow.ogg 를 그대로 옮김 (시위 놓음 「탕」)
+# 새 오프닝 v5 음악 재료 (2026-12-01 · 제미나이로 만들어 잘라 구움 · 굽기 tools/out/opening2/music/cut/bake.ts · 고르는 판은 장면표 MUSIC · _alt 는 안 고른 판)
+op2_pad.ogg  Google Gemini 음악 만들기 · 2026-12-01 생성 · 문안은 tools/out/opening2/music/raw/prompts.json · 원본 raw/pad-r1 의 12~42초 + 42~44초를 앞 2초에 겹쳐 고리로 · -24 LUFS
+op2_daegeum.ogg  Google Gemini 음악 만들기 · 2026-12-01 생성 · 문안은 tools/out/opening2/music/raw/prompts.json · 원본 raw/daegeum-r1 의 31.0~59.0초 · -20 LUFS
+op2_swell.ogg  Google Gemini 음악 만들기 · 2026-12-01 생성 · 문안은 tools/out/opening2/music/raw/prompts.json · 원본 raw/swell-r2 의 0~7초 · -16 LUFS
+op2_choir.ogg  Google Gemini 음악 만들기 · 2026-12-01 생성 · 문안은 tools/out/opening2/music/raw/prompts.json · 원본 raw/choir-r2 의 1.5~9.5초 · -16 LUFS
+op2_pad_alt.ogg  Google Gemini 음악 만들기 · 2026-12-01 생성 · 문안은 tools/out/opening2/music/raw/prompts.json · 원본 raw/pad-r2 의 13.75~43.75초 고리 · -24 LUFS
+op2_daegeum_alt.ogg  Google Gemini 음악 만들기 · 2026-12-01 생성 · 문안은 tools/out/opening2/music/raw/prompts.json · 원본 raw/daegeum-r2 의 1.9~29.9초 · -20 LUFS
+op2_swell_alt.ogg  Google Gemini 음악 만들기 · 2026-12-01 생성 · 문안은 tools/out/opening2/music/raw/prompts.json · 원본 raw/swell-r1 의 3.2~12.2초 · -16 LUFS
+op2_choir_alt.ogg  Google Gemini 음악 만들기 · 2026-12-01 생성 · 문안은 tools/out/opening2/music/raw/prompts.json · 원본 raw/choir-r1 의 0.8~8.8초 · -16 LUFS

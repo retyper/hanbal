@@ -1623,6 +1623,51 @@ export const HAEBI_IDLE = {
     'aw1-goeun': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'aw1-dallae2': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'aw1-sinneoul': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    // 12-01 AWR 스물다섯 — 옛 각성 띠(20칸)를 새 방식(본 띠 20 + 덧 띠)으로 갈아 끼움 (tools/out/aw1-line/install/awr-install.py) · 박자·맞히는 칸은 비각성 줄 그대로 · 소리는 새 띠에 개성 동작이 있어 22~25 · 달리는 덧 띠가 쓰러짐+맞음 여섯 칸(명활 달래 꼴)
+    'aw1-haebi': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-malgalgi': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .22, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-sori': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-06-buyeo-huntress': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-08-mahan-warrior': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-sdallae': { cells: 26, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], hurt: [22, 23], rise: [24, 25] },
+    'aw1-heo': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-sincheongan': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .3, .25], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-29-golpo-janmul': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-ara': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-13-young-archer': { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], hurt: [26, 27], rise: [28, 29] },
+    'aw1-base-w-02-goguryeo-lady': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-25-bihwa-priestess': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .3, .25], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-irang': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.08, .09, .09, .05, .15, .08, .09, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-byeol': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-72-eumjeup-beol': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-31-dabeol-dalbit': { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .42, .3, .25], hurt: [26, 27], rise: [28, 29] },
+    'aw1-budeul': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-bira': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .22, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-gom': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-beombal': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-38-sangdang-bulmae': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-53-hwanna-gabi': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-dalli': { cells: 26, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], hurt: [22, 23], rise: [24, 25] },
+    'aw1-base-w-56-dongokjeo-sogeum': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    // 12-01 AWR 3차 (tools/out/aw1-line/install/awr3-install.py · 박자·맞히는 칸은 비각성 줄 그대로 · 범은 넓은 칸 할퀴기 새 판이라 xGeom 이 생김)
+    'aw1-beom': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .3, .38, .25], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.08, .07, .05, .07, .06, .07, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-aryeong': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-danbi': { cells: 26, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25] },
+    'aw1-mulsae': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-beomi': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-songbi': { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], hurt: [26, 27], rise: [28, 29] },
+    'aw1-mulbeom': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-102-garak-dana': { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], hurt: [26, 27], rise: [28, 29] },
+    'aw1-yucheongan': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-darae': { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], hurt: [26, 27], rise: [28, 29] },
+    'aw1-haesol': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-64-miri-dallae': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-17-mahan-pearl-diver': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-10-pirate-captain': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-soebi': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-23-usisan-whale-queen': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-base-w-24-apdok-queen': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'aw1-areum': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
   },
 } as const
 export const HAEBI_ANIM = {
@@ -1718,6 +1763,91 @@ export const HAEBI_SCORCH = {
   minR: 18, maxR: 140, dirtAlpha: .55,
   dirtCore: 'rgba(40,30,20,.75)', dirtMid: 'rgba(70,52,34,.45)', dirtRim: 'rgba(150,120,80,.28)',
 } as const
+/**
+ * 보스전 연출 (12-01 형 「보스전 퀄리티 최악 · 보스가 공격하는 게 아니라 의미 없이 땅에 불이 붙는 기분」 · tools/out/boss-study/DESIGN.md) — 그리기만.
+ * 판(sim)의 tell·strike 길이·모양·피해는 그대로 · 연출은 판이 내주는 상태·남은 초에 매단다 · 시간은 그리기 시계(RaidFeel.time · 판 멈춤과 따로).
+ * 길이는 판 좌표 px · 각은 라디안 · 빛은 '#rrggbb'.
+ */
+export const RAID_BOSS_FEEL = {
+  /** 붉은 예고 「차오르는 원」 — 바깥 테가 실제 판정 · 안쪽이 진행도만큼 차오르고 차는 순간이 곧 타격 · 마지막에 테가 희게 깜빡 */
+  tell: {
+    rim: '#e0312b', flashColor: '#ffffff',
+    rimWidth: k(2, 1, 4, .5, '예고 테 굵기', 'px'), rimAlpha: k(.9, .3, 1, .05, '예고 테 짙기'),
+    fillFrom: k(.15, 0, .5, .05, '차오름 처음 짙기'), fillTo: k(.35, .1, .7, .05, '차오름 끝 짙기'),
+    flash: k(.15, .05, .4, .01, '테가 흰 빛으로 깜빡이는 마지막 초', 's'), flashes: k(2, 1, 4, 1, '마지막 흰 깜빡 수'),
+    envRimAlpha: k(.5, .2, 1, .05, '여우불 띠 테 짙기 (채움 없음)'),
+  },
+  /** 타격감 묶음 — 보스 strike 순간: 멈칫(그림만) · 흔들림 · 먼지·돌 낱 입자 · 그을음 · 장수 피격 */
+  hit: {
+    stop: k(.07, 0, .15, .01, '히트스톱 (보스·타격 이펙트·맞은 장수 그림만 · 판은 계속)', 's'),
+    shakeHeavyPhone: k(5, 0, 12, 1, '내려찍기·착지 세로 흔들림 (폰)', 'px'), shakeHeavyPc: k(8, 0, 14, 1, '내려찍기·착지 세로 흔들림 (PC)', 'px'),
+    shakeHeavyLife: k(.18, .05, .4, .01, '내려찍기 흔들림 길이 (지수 감쇠)', 's'),
+    shakeLight: k(3, 0, 8, 1, '찌르기·곡풍 흔들림 (공격 방향)', 'px'), shakeLightLife: k(.1, .03, .3, .01, '찌르기 흔들림 길이', 's'),
+    shakeDecay: k(4, 1, 8, .5, '흔들림 감쇠 (길이 안에서 e^-n)'), shakeHz: k(38, 10, 80, 1, '흔들림 떨림 빠르기', 'Hz'),
+    dust: k(14, 0, 30, 1, '먼지 입자 수'), dustLow: k(6, 0, 20, 1, '저사양 먼지 입자 수'),
+    dustSpeedMin: k(120, 20, 400, 10, '먼지 빠르기 최소', 'px/s'), dustSpeedMax: k(220, 40, 500, 10, '먼지 빠르기 최대', 'px/s'),
+    dustLife: k(.4, .1, 1, .05, '먼지 수명', 's'), dustFrom: k(5, 1, 20, 1, '먼지 처음 반지름', 'px'), dustTo: k(16, 4, 40, 1, '먼지 끝 반지름', 'px'),
+    dustAlpha: k(.55, .1, 1, .05, '먼지 짙기'), dustColor: '#b8a07a',
+    rocks: k(6, 0, 16, 1, '돌 파편 수'), rocksLow: k(3, 0, 10, 1, '저사양 돌 파편 수'),
+    rockLift: k(30, 5, 80, 1, '돌 파편 포물선 높이', 'px'), rockLife: k(.45, .1, 1, .05, '돌 파편 수명', 's'),
+    rockSpeed: k(110, 20, 300, 10, '돌 파편 옆 빠르기', 'px/s'), rockSize: k(4, 1, 10, 1, '돌 파편 크기', 'px'), rockColor: '#4e3f31',
+    scorch: k(1, .2, 3, .1, '그을음이 사라지는 초', 's'), scorchR: k(70, 20, 160, 5, '그을음 반지름', 'px'), scorchAlpha: k(.6, .1, 1, .05, '그을음 짙기'),
+    lightDust: k(.4, 0, 1, .05, '찌르기·곡풍의 먼지 몫 (내려찍기 대비)'),
+    heroFlash: k(.08, 0, .2, .01, '맞은 장수 흰 섬광', 's'), heroPush: k(10, 0, 30, 1, '맞은 장수 그림 밀림', 'px'), heroBack: k(.12, .03, .4, .01, '밀린 그림이 돌아오는 초', 's'),
+    edge: k(.3, .1, .8, .05, '화면 가장자리 붉은 띠 초', 's'), edgeAlpha: k(.35, .05, .8, .05, '붉은 띠 처음 짙기'), edgeWidth: k(.07, .02, .2, .01, '붉은 띠 폭 (화면 짧은 변 몫)'), edgeColor: '#c8160e',
+    number: k(1.5, 1, 3, .1, '장수 피해 숫자 크기 배수'), numberLife: k(.9, .3, 2, .05, '장수 피해 숫자 머무는 초', 's'), numberRise: k(46, 0, 120, 2, '장수 피해 숫자 떠오르는 높이', 'px'), numberColor: '#ff4636',
+    window: k(.35, .1, 1, .05, '타격 뒤 이 초 안에 장수 체력이 줄면 그 타격에 맞은 것으로', 's'),
+    /** 찌르기·곡풍처럼 몸 앞으로 내지르는 수 (흔들림이 공격 방향 · 땅 먼지 적게) — 나머지는 땅을 치는 수 */
+    lightMoves: ['thrust', 'gale', 'illusion', 'swipe', 'ram', 'dash'],
+  },
+  /** 장수가 큰 몸 뒤에 들어가면 몸을 옅게 하지 않고 · 몸을 그린 뒤 장수를 단색 하늘빛으로 한 번 더 */
+  behind: { color: '#9fe8ff', alpha: k(.55, .2, 1, .05, '몸 뒤 장수 실루엣 짙기') },
+  /** 중간 보스(각 스테이지 champion 의 대두목) — 몸 키우기 · 정예 표식 · 내려찍기 칸 · 땅금 · 낙하 등장 */
+  warlord: {
+    scale: k(1.8, 1, 2.5, .05, '대두목 그림 배수 (화면 높이의 28% 안팎)'),
+    shadowAlpha: k(.5, .1, .9, .05, '발밑 그림자 짙기'), shadowWidth: k(.24, .1, .6, .02, '그림자 가로 반지름 (그림 키 몫)'), shadowSquash: k(.28, .1, .6, .02, '그림자 세로 눌림'),
+    ring: '#d0322a', ringWidth: k(1.5, .5, 4, .5, '정예 고리 굵기', 'px'), ringAlpha: k(.75, .2, 1, .05, '정예 고리 짙기'), ringShare: k(1.3, .8, 2, .05, '정예 고리 지름 (몸 너비 몫)'),
+    bodyShare: k(.36, .2, .7, .02, '몸 너비 (그림 키 몫)'),
+    lift: k(.25, .05, .6, .01, '든다(칸 12) 초', 's'), swing: k(.1, .03, .3, .01, '내려친다(칸 14) 초 · tell 끝에서', 's'), glint: k(.2, .05, .5, .01, '반짝임이 tell 끝 이 초 전에', 's'),
+    glintLife: k(.15, .05, .4, .01, '반짝임 길이', 's'), glintSize: k(9, 3, 24, 1, '반짝임 크기', 'px'), jitter: k(1, 0, 3, .5, '머리 위 정지 떨림', 'px'), jitterHz: k(31, 5, 60, 1, '떨림 빠르기', 'Hz'),
+    strike: k(.3, .1, .6, .05, '땅 침(칸 15) 초 · 회복 시작부터', 's'),
+    weaponLift: k(.92, .5, 1.2, .01, '무기 끝 높이 (그림 키 몫 · 반짝임 자리)'), weaponReach: k(.12, -.3, .5, .01, '무기 끝 앞쪽 (그림 키 몫)'),
+    crack: {
+      segsMin: k(6, 3, 10, 1, '땅금 마디 최소'), segsMax: k(8, 4, 12, 1, '땅금 마디 최대'), bend: k(.44, 0, .8, .02, '땅금 꺾임 (±25°)'),
+      widthFrom: k(3, 1, 6, .5, '땅금 굵기 (발 쪽)', 'px'), widthTo: k(1, .5, 4, .5, '땅금 굵기 (끝)', 'px'),
+      color: '#3a2414', edge: '#d0322a', edgeWidth: k(1, .5, 3, .5, '땅금 붉은 가장자리 굵기', 'px'),
+      grow: k(.9, .5, 1, .05, '땅금이 끝까지 닿는 tell 진행도'), dirtEvery: k(.05, .02, .2, .01, '끝머리 흙 입자 간격', 's'), dirtLife: k(.3, .1, .8, .05, '흙 입자 수명', 's'), dirtHop: k(14, 2, 40, 1, '흙 입자 튐 높이', 'px'),
+      glow: k(.1, .03, .3, .01, 'strike 순간 붉게 빛나는 초', 's'), glowColor: '#ff5a3c', fade: k(1, .3, 2, .1, '금이 사라지는 초', 's'),
+    },
+    entry: {
+      fall: k(.35, .1, .8, .05, '낙하 초', 's'), drop: k(420, 100, 900, 10, '낙하 시작 높이', 'px'), shake: k(6, 0, 12, 1, '착지 흔들림', 'px'), shakeLife: k(.2, .05, .5, .05, '착지 흔들림 길이', 's'),
+      dust: k(16, 0, 32, 1, '착지 먼지 입자 수'), ring: k(100, 30, 200, 5, '착지 먼지 고리 반지름', 'px'), flinch: k(6, 0, 20, 1, '졸개 움찔', 'px'), flinchLife: k(.2, .05, .5, .05, '졸개 움찔 초', 's'),
+      flinchReach: k(170, 60, 400, 10, '졸개 움찔이 닿는 거리', 'px'),
+    },
+    /** 스테이지 두목 띠의 칸 뜻이 다르다 (tools/out/boss-study/champion-cells-12-19.png): 여울·목책·설원의 16 은 주먹 든 포효 · 칸 15 가 내지른 자세 */
+    stages: {
+      forest: { lift: 12, hold: 13, swing: 14, strike: 15, recover: [16, 17], land: 15 },
+      ford: { lift: 12, hold: 13, swing: 14, strike: 15, recover: [17, 17], land: 12 },
+      palisade: { lift: 12, hold: 13, swing: 14, strike: 15, recover: [17, 17], land: 12 },
+      snow: { lift: 12, hold: 13, swing: 14, strike: 15, recover: [17, 17], land: 12 },
+      fortress: { lift: 12, hold: 13, swing: 14, strike: 15, recover: [17, 17], land: 15 },
+    },
+  },
+  /** 구미호 — 칸 즉시 전환 + 전환 순간 변형 · 꼬리 스프링 · 여우불 띠 */
+  gumiho: {
+    snap: k(.06, .02, .15, .01, '칸이 바뀐 순간 변형 길이', 's'), snapPush: k(4, 0, 12, 1, '공격 방향으로 밀림', 'px'), snapStretch: k(1.06, 1, 1.2, .01, '가로 늘어남'),
+    trail: k(8, 0, 16, 1, '부채·소매 끝 궤적 입자 수'), trailLife: k(.2, .05, .5, .05, '궤적 입자 수명', 's'), trailArc: k(1.1, .2, 2.5, .05, '궤적 호의 폭', 'rad'), trailR: k(46, 10, 120, 2, '궤적 호 반지름', 'px'), trailColor: '#fff3e6',
+    crouch: k(.9, .7, 1, .01, '웅크림(새 그림이 없을 때 서기를 세로로 누름)'),
+    tailKick: k(.21, 0, .5, .01, '칸 전환 때 꼬리 충격 (±12°)', 'rad'), tailLag: k(.04, 0, .1, .01, '꼬리마다 위상차', 's'), tailHz: k(3.2, 1, 8, .1, '꼬리 스프링 떨림', 'Hz'), tailDamp: k(5, 1, 12, .5, '꼬리 스프링 감쇠'),
+    shadowLift: k(.006, 0, .03, .001, '도약 그림자 (고도에 반비례하는 몫)'),
+    band: {
+      lean: k(.175, 0, .5, .01, '여우불이 보스 쪽으로 기우는 각 (10°)', 'rad'), flick: k(.15, .05, .4, .01, '피해 전 꼬리가 튕기는 초', 's'), flickAngle: k(.26, 0, .6, .01, '꼬리 튕김 각 (+15°)', 'rad'),
+      surge: k(1.4, 1, 2.5, .05, '피해 순간 불 세로 배수'), surgeLife: k(.12, .05, .4, .01, '불 솟음 길이', 's'), dim: k(.5, .1, 1, .05, '보스가 다른 수를 칠 때 띠 불 짙기'),
+      moteEvery: k(.5, .2, 2, .05, '빛 입자가 꼬리로 빨려 가는 간격', 's'), moteLife: k(1.2, .4, 3, .1, '빛 입자 비행 초', 's'), moteSize: k(3, 1, 8, .5, '빛 입자 크기', 'px'),
+      igniteFly: k(.5, .2, 1, .05, '첫 점화 불덩이 비행 초', 's'), igniteArc: k(80, 20, 200, 5, '불덩이 포물선 높이', 'px'), igniteSparks: k(8, 0, 16, 1, '꽂힌 자리 불꽃 수'), igniteSize: k(9, 3, 20, 1, '불덩이 크기', 'px'),
+    },
+  },
+}
 /**
  * 타격 섬광 (raid/fx-flare.ts · GAP §15-1 · pixelfx Hit spark·Crit hit 를 보고 새로 씀) — 화면 전용.
  * 시간은 효과 나이(초) · 길이는 판 좌표(px) · px = 도트 한 칸 크기.
@@ -3361,6 +3491,24 @@ export const SPEC = {
     crowdStepMax: k(0.8, 0.4, 1.2, 0.05, '겨루기 군사 줄: 다음 군사까지 간격 최대 (군사 폭 비율)'),
     crowdJitterY: k(0.08, 0, 0.3, 0.01, '겨루기 군사 줄: 군사마다 서 있는 높이 들쭉날쭉 (군사 키 비율)'),
     crowdBob: k(2, 0, 10, 0.5, '겨루기 앞줄 군사: 함성 들썩임 (px · 치명엔 두 배)'),
+    // 12-01 아트 판정: 군중이 같은 도장을 줄줄이 찍은 꼴 → 사람마다 키·짙기·들썩임 위상이 다르게 (view crowdRow · drawCrowd)
+    crowdHeightPx: k(6, 0, 20, 1, '겨루기 군사 줄: 사람마다 키 들쭉날쭉 (± px)', 'px'),
+    crowdAlphaMin: k(0.5, 0.1, 1, 0.05, '겨루기 군사 줄: 사람마다 짙기 최소'),
+    crowdAlphaMax: k(0.8, 0.1, 1, 0.05, '겨루기 군사 줄: 사람마다 짙기 최대'),
+    crowdBobMs: k(1200, 300, 3000, 50, '겨루기 군사 줄: 함성에 한 번 뛰어오르는 주기 (사람마다 위상이 다르다)', 'ms'),
+    crowdShadeBack: k(1, 0, 1, 0.05, '겨루기 뒷줄 군사: 흙빛 그림자로 칠하는 정도 (1 = 실루엣 · 흰 옷이 하얀 도장처럼 떠 보였다)'),
+    crowdShadeFront: k(1, 0, 1, 0.05, '겨루기 앞줄 군사: 역광 그림자로 칠하는 정도 (1 = 실루엣)'),
+    crowdFarH: k(0.085, 0.02, 0.2, 0.005, '겨루기 먼 줄 군사(창병·깃발·방패·북 옆모습): 창병 키 (화면 높이 비율)'),
+    crowdFarLift: k(0.06, -0.05, 0.15, 0.005, '겨루기 먼 줄 군사: 발이 들판 윗선보다 위에 서는 정도 (화면 높이 비율 · 뒷줄 너머)'),
+    crowdFarAlpha: k(1, 0.2, 1, 0.05, '겨루기 먼 줄 군사: 짙기 배수 (사람마다 짙기에 곱함)'),
+    // 12-01 아트 판정: 화면 한가운데 빈 검은 상자 「적장 빈틈」 → 초상이 오기 전엔 액자를 안 그리고 · 빈틈이 열리는 순간 금빛으로 터진다
+    panelFadeMs: k(260, 0, 1000, 20, '겨루기 적장 액자: 초상이 늦게 왔을 때 떠오르는 시간', 'ms'),
+    breakRingMs: k(520, 100, 1500, 20, '겨루기 빈틈 열림: 액자에서 금빛 고리가 퍼지는 시간', 'ms'),
+    breakRingGrow: k(0.22, 0, 0.6, 0.02, '겨루기 빈틈 열림: 금빛 고리가 퍼지는 거리 (액자 크기 비율)'),
+    breakSparks: k(26, 0, 60, 1, '겨루기 빈틈 열림: 액자에서 튀는 금빛 불티 수'),
+    breakSparkSpeed: k(10, 2, 20, 0.5, '겨루기 빈틈 열림: 불티 빠르기'),
+    endPanelFadeMs: k(300, 0, 1000, 20, '겨루기 끝: 승리·패배 글이 뜨면 적장 액자·체간 막대가 물러나는 시간', 'ms'),
+    artWaitMs: k(4000, 0, 10000, 250, '겨루기 등장 컷: 두 장수 띠·적장 초상이 아직 안 왔으면 싸움을 열기 전에 기다리는 최대 시간 (느린 폰)', 'ms'),
     length: k(2400, 600, 7200, 60, '겨루기: 한 판 길이 (틱 · 2400 = 40초 · 형 11-09: 60초는 길다)'),
     // 난이도 — 판의 세기(촌장 0 ~ 천손 6)에 따라 사이를 고르게 잇는다 (형 11-09: "난이도에 따라 바뀌어야 · 지금 너무 쉬움")
     tierLead0: k(1.1, 0.5, 1.6, 0.05, '겨루기 난이도: 촌장일 때 고리 시간 배수'),
@@ -4265,6 +4413,42 @@ export const SPEC = {
     farBasePx: k(34, 10, 80, 2, '병사 키가 화면에서 이보다 작으면 발밑 편 색을 넓히고 진하게 (작을수록 더) · 멀리서 대가 편 색 덩이로 읽히게', 'px'),
     farBaseGrowPermille: k(900, 0, 2000, 50, '가장 멀 때 발밑 편 색 타원이 커지는 몫 (천분율 · 세로는 1.4 배)'),
     farBaseAlphaPct: k(30, 0, 60, 5, '가장 멀 때 발밑 편 색이 더 진해지는 몫', '%'),
+    /* 전장 그림 격상 12-01: 병사 그림자 · 부대 원판 · 깃발 · 땅 꾸밈 · 살아 있는 전장 (그리는 쪽 값만 · 판정과 상관없다) */
+    soldierShadowAlphaPct: k(32, 0, 80, 2, '병사마다 발밑 검은 그림자 진하기 (모든 그림자를 한 경로로 먼저)', '%'), /*vfx*/
+    soldierShadowWPermille: k(280, 100, 500, 10, '병사 그림자 가로 반지름 (병사 키의 천분율 · 그림 폭 × 0.8 쯤)'), /*vfx*/
+    soldierShadowMinPx: k(1.6, 0.5, 4, 0.1, '병사 그림자 세로 반지름의 화면 하한 (멀리서도 3px 안팎으로 보이게)', 'px'), /*vfx*/
+    squadDiscAlphaPct: k(18, 0, 60, 2, '부대 발밑 편 색 원판 진하기', '%'), /*vfx*/
+    squadDiscSelAlphaPct: k(35, 0, 80, 5, '고른 부대 발밑 원판 진하기 (2px 테를 두른다)', '%'), /*vfx*/
+    squadDiscRingPx: k(2, 1, 5, 0.5, '고른 부대 원판 테 굵기 (화면)', 'px'), /*vfx*/
+    squadDiscPadCells: k(0.7, 0, 3, 0.1, '부대 원판이 병사들 둘레보다 넓은 몫', '칸'), /*vfx*/
+    uniformDyePct: k(35, 0, 100, 5, '병사 옷의 편 색 물들임 몫 (나머지는 무명 바탕색 · 편은 원판·깃발로 읽는다)', '%'), /*vfx*/
+    flagPolePx: k(28, 12, 60, 1, '부대 깃 장대 길이의 화면 하한', 'px'), /*vfx*/
+    flagClothWPx: k(14, 8, 40, 1, '부대 깃 천 가로의 화면 하한', 'px'), /*vfx*/
+    flagClothHPx: k(18, 6, 40, 1, '부대 깃 천 세로의 화면 하한', 'px'), /*vfx*/
+    heroFlagPermille: k(1250, 1000, 2000, 50, '장수가 이끄는 깃은 이만큼 크게 (천분율)'), /*vfx*/
+    flagWaveMs: k(1100, 300, 4000, 50, '깃 천이 한 번 펄럭이는 시간 (그리기 시계)', 'ms'), /*vfx*/
+    flagWavePermille: k(160, 0, 500, 10, '깃 천 끝이 위아래로 흔들리는 폭 (천 세로의 천분율)'), /*vfx*/
+    flagNumPx: k(12, 8, 20, 1, '깃 곁 부대 번호(1~5) 글자 크기 (화면)', 'px'),
+    groundTileOn: k(1, 0, 1, 1, '기준 들판(철 없는 평지)의 바닥을 땅 타일(ui/kit/ground.jpg)로 깐다 (0 이면 옛 들판 그림)'), /*vfx*/
+    groundTileCells: k(24, 6, 80, 1, '전장 땅 타일(ui/kit/ground.jpg) 한 장의 크기', '칸'), /*vfx*/
+    decalMin: k(40, 0, 96, 2, '땅 장식(풀 무더기·돌·바퀴 자국·창·화살) 최소 수'), /*vfx*/
+    decalMax: k(80, 0, 96, 2, '땅 장식 최대 수'), /*vfx*/
+    decalCellsPer: k(110, 20, 600, 10, '땅 장식 하나당 판 넓이 (칸²)'), /*vfx*/
+    decalAlphaPct: k(85, 20, 100, 5, '땅 장식 진하기', '%'), /*vfx*/
+    decalJitterPct: k(20, 0, 50, 5, '땅 장식 크기 흔들림 (±)', '%'), /*vfx*/
+    decalGrassCells: k(2.2, 0.3, 4, 0.1, '풀 무더기 폭', '칸'), /*vfx*/
+    decalStoneCells: k(1.4, 0.3, 4, 0.1, '돌 폭', '칸'), /*vfx*/
+    decalRutCells: k(5, 1, 10, 0.2, '바퀴 자국 폭', '칸'), /*vfx*/
+    decalSpearCells: k(2.8, 0.5, 5, 0.1, '부러진 창 폭', '칸'), /*vfx*/
+    decalArrowCells: k(2.2, 0.5, 5, 0.1, '흩어진 화살 폭', '칸'), /*vfx*/
+    vignetteAlphaPct: k(45, 0, 80, 5, '화면 가장자리 어둠 진하기 (미리 구운 그러데이션 한 장)', '%'), /*vfx*/
+    walkDustMs: k(200, 60, 800, 10, '걷는 부대 발밑 먼지가 일어나는 간격 (부대마다 2~3알 · 저사양에서는 안 일어남)', 'ms'), /*vfx*/
+    hitFlashMs: k(60, 0, 200, 10, '맞아 쓰러지는 병사가 밝게 번쩍이는 시간', 'ms'), /*vfx*/
+    hitFlashAlphaPct: k(60, 0, 100, 5, '맞은 병사 번쩍임 세기 (같은 그림을 lighter 로 한 번 더)', '%'), /*vfx*/
+    endCardDelayMs: k(2300, 0, 4000, 100, '결과 판이 들어오기까지 (큰 승리·패배 그림이 걷히는 때에 맞춘다 · 비김은 곧바로)', 'ms'),
+    endPopMs: k(320, 100, 800, 20, '결과 판 큰 글자(승리·패배)가 1.35배에서 내려앉는 시간', 'ms'),
+    endCountMs: k(700, 200, 2000, 50, '결과 판 큰 숫자 셋이 0 에서 차오르는 시간', 'ms'),
+    endCountGapMs: k(120, 0, 400, 10, '결과 판 큰 숫자 셋이 차례로 시작하는 사이', 'ms'),
     dprMax: k(2, 1, 3, 0.5, '캔버스 화면 배율(dpr) 상한'),
     canvasPixelsMax: k(4200000, 1000000, 16000000, 100000, '캔버스 화소 수 상한 (넘으면 배율을 낮춘다)', '화소'),
     lowLongMs: k(33, 20, 100, 1, '저사양 판정: 이보다 긴 프레임을 긴 프레임으로 센다', 'ms'),
@@ -4338,6 +4522,8 @@ export const SPEC = {
     varyDb: k(2, 0, 6, 0.5, '새 오프닝: 되풀이되는 북·테 소리의 음량 흔들림(±dB · 박 번호에서 나온 값)', 'dB'),
     varyCents: k(15, 0, 50, 1, '새 오프닝: 되풀이되는 북·테 소리의 음높이 흔들림(±센트 · 박 번호에서 나온 값)', '센트'),
     varySeed: k(5, 1, 9999, 1, '새 오프닝: 흔들림 씨앗'),
+    dronePadMul: k(0.4, 0, 1, 0.05, '새 오프닝 드론: 음악 재료 pad(장면표 MUSIC.pad)가 있을 때 코드 드론 크기에 곱함 (둘을 합친 저역이 넘치지 않게 · pad 가 null 이면 1)'),
+    musicFadeSec: k(0.6, 0.05, 3, 0.05, '새 오프닝: 고리로 도는 음악 재료(pad)가 들어올 때 차오르는 시간(초)', 's'),
     masterTrim: k(0.68, 0.1, 1, 0.01, '새 오프닝: 맨 끝 크기 (모든 소리 · 낭독 포함) · 겹친 순간(9c 탕·쉭·낭독 · L2 박·북·섬광음)이 -1dBFS 를 넘지 않게 (0.68 = -3.3dB · 오프라인 그리기로 잼)'),
   },
   /**
@@ -5272,6 +5458,9 @@ export const SPEC = {
     workYardMul: k(1.3, 1, 3, 0.05, '장정 마을: 그 고을 한 계절 징병 몫 곱'),
     workSmithyArm: k(0.7, 0.2, 1, 0.05, '대장간: 나라 전체 무장 올리는 쇠 곱'),
     workJeotgalSalt2: k(0.5, 0.1, 1, 0.05, '젓갈 창고: 밖에 나간 군사의 소금 곱'),
+    workHouseRoom: k(0.25, 0, 2, 0.05, '움집 마을: 그 고을 품(편히 품는 집)에 더하는 몫 (1단 · 2단·3단은 workLv2Gain·workLv3Gain 배 · 형 12-01 "고을이 꽉 찬다")'),
+    workHouseRoomMax: k(1.5, 0, 5, 0.1, '움집 마을: 한 고을이 움집 마을로 늘릴 수 있는 품의 끝 (몫 · 여러 터를 더해도)'),
+    workHouseWood: k(8, 0, 200, 1, '움집 마을 짓기: 나무 (곡식은 workGrain · 0 이면 곡식만)'),
     ranchPlainShare: k(0.5, 0, 1, 0.05, '말 목장: 너른벌이 아닌 들판 마을에 연 목장이 내는 말 — 너른벌 몫 대비 (그 위에 일터 곱)'),
     // 떠돌이 상단 (merchant.ts · 형 11-03 "쇼핑") — 비싸게, 한정 개수로
     merchantEvery: k(4, 2, 12, 1, '상단: 몇 턴(달)마다 들르나'),
@@ -6173,6 +6362,52 @@ export const SPEC = {
     gfxUpAfterS: k(600, 60, 3600, 30, '그래픽 자동: 내린 뒤 이만큼 지나야 다시 올려 본다 (오르내림 막기)', 's'),
     gfxRememberH: k(3, 0, 48, 1, '그래픽 자동: 낮춘 단계를 다음에 켤 때도 이만큼 기억', '시간'),
     gfxRestS: k(45, 10, 600, 5, '배터리: 아무것도 안 누른 채 이만큼 지나면 꾸밈 움직임(눈·깃발·불티…)을 멈춘다 · 싸움 중엔 안 멈춤', '초'),
+  },
+  /**
+   * 본편 지도 다듬기 (아트 검토 12-01 · tools/out/screens-1201/MEGAHIT-PLAN ③·5) — 둥근 국경 · 계절 덮개 · 구름 그림자 · 밥 짓는 연기 · 흐르는 전선.
+   * 그리는 곳: ui/realm/mapsmooth.ts(국경 펴기) · mapcanvas.ts(국경 선) · mapfx.ts(움직이는 겹)
+   */
+  realmMap: {
+    borderPasses: k(2, 0, 4, 1, '국경: 모서리 깎기(Chaikin) 횟수 — 0 이면 옛 곧은 꺾은선'),
+    borderWobbleSeg: k(46, 10, 200, 2, '국경: 긴 변을 이 길이(지도 좌표)마다 나눠 살짝 굽힌다 — 손으로 그은 결'),
+    borderWobbleAmp: k(2.6, 0, 10, 0.2, '국경: 굽힘의 크기(지도 좌표) — 0 이면 곧게'),
+    myFillA: k(0.1, 0, 0.4, 0.01, '국경: 우리 땅 안쪽 칠의 짙기'),
+    otherFillA: k(0.07, 0, 0.4, 0.01, '국경: 남의 땅 안쪽 칠의 짙기'),
+    myUnderPx: k(14, 2, 24, 0.5, '국경: 우리 땅 둘레 아래 넓고 옅은 선의 굵기(화면 px)', 'px'),
+    myUnderA: k(0.38, 0, 1, 0.02, '국경: 우리 땅 둘레 아래 넓은 선의 짙기'),
+    myLinePx: k(3, 1, 6, 0.1, '국경: 우리 땅 둘레 위 또렷한 선의 굵기(화면 px)', 'px'),
+    myLineA: k(0.92, 0.2, 1, 0.02, '국경: 우리 땅 둘레 위 또렷한 선의 짙기'),
+    otherLinePx: k(2, 1, 6, 0.1, '국경: 남의 땅 둘레 또렷한 선이 제 땅 안쪽으로 보이는 굵기(화면 px)', 'px'),
+    frontPx: k(2.6, 1, 6, 0.1, '전선: 적(전쟁 중)과 맞닿은 우리 땅 둘레의 붉은 점선 굵기(화면 px)', 'px'),
+    frontDashPx: k(6, 2, 20, 1, '전선: 붉은 점선 한 마디와 틈(화면 px)', 'px'),
+    frontFlowPx: k(10, 0, 40, 1, '전선: 붉은 점선이 흐르는 빠르기(화면 px/초)', 'px/s'),
+    fxFps: k(30, 10, 60, 5, '지도 움직이는 겹: 초당 그리는 장 수 (계절 덮개·구름·연기·전선)', 'fps'),
+    fxDprCap: k(1.5, 1, 3, 0.25, '지도 움직이는 겹: 그림판 배율 한도(기기 픽셀 비) — 높을수록 또렷하고 무겁다'),
+    cloudN: k(3, 0, 6, 1, '구름 그림자: 개수'),
+    cloudRMin: k(300, 100, 800, 10, '구름 그림자: 가장 작은 반지름(화면 px)', 'px'),
+    cloudRMax: k(500, 100, 900, 10, '구름 그림자: 가장 큰 반지름(화면 px)', 'px'),
+    cloudSpeed: k(6, 0, 40, 1, '구름 그림자: 동쪽으로 흐르는 빠르기(화면 px/초)', 'px/s'),
+    cloudA: k(0.1, 0, 0.4, 0.01, '구름 그림자: 한가운데 짙기'),
+    smokeMax: k(3, 0, 6, 1, '밥 짓는 연기: 고을 하나에 한꺼번에 떠 있는 입자 수 (여름엔 1)'),
+    smokeLifeS: k(2.5, 0.5, 8, 0.1, '밥 짓는 연기: 입자 하나가 사는 시간', 's'),
+    smokeRise: k(10, 0, 40, 1, '밥 짓는 연기: 오르는 빠르기(화면 px/초)', 'px/s'),
+    smokeR0: k(3, 1, 12, 0.5, '밥 짓는 연기: 처음 반지름(화면 px)', 'px'),
+    smokeR1: k(8, 2, 24, 0.5, '밥 짓는 연기: 끝 반지름(화면 px)', 'px'),
+    smokeA: k(0.25, 0, 1, 0.01, '밥 짓는 연기: 처음 짙기 (끝은 0)'),
+    capBreathS: k(2.6, 0.8, 8, 0.1, '우리 도읍: 숨 쉬는 한 주기', 's'),
+    capBreathScale: k(1.05, 1, 1.2, 0.01, '우리 도읍: 숨 쉴 때 가장 커지는 배'),
+    trayAllAt: k(2, 1, 4, 0.1, '이름표: 배율이 cover 의 이 배 이상이면 칸의 그림을 다 보인다 (그 밑에선 가장 중요한 하나 · 고른 고을은 늘 다)'),
+    /** 계절 덮개 — 지도 위에 한 겹 (source-over 반투명 · 폰에서 값싼 섞기). 겨울은 그 위에 옅은 흰 덮개를 한 번 더 (채도 낮춤) */
+    tintSpring: 'rgba(255,236,200,.10)',
+    tintSummer: 'rgba(255,214,150,.12)',
+    tintAutumn: 'rgba(230,170,110,.14)',
+    tintWinter: 'rgba(170,195,230,.22)',
+    tintWinterVeil: 'rgba(225,230,238,.18)',
+    /** 구름 그림자 한가운데 빛 (짙기는 cloudA) · 연기 빛 (겨울은 더 희게) */
+    cloudRgb: '30,25,20',
+    smokeRgb: '236,230,218',
+    smokeRgbWinter: '252,252,255',
+    frontColor: '#c8402a',
   },
 } as const
 

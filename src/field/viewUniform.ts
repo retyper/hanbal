@@ -1,6 +1,9 @@
 import { rgbOf, type NationKit } from '../ui/realm/kitcolor.ts'
+import { P } from '../tune/params.ts'
 
 type Rgb = readonly [number, number, number]
+/** 물들이기 전 무명 바탕색 (흙빛이 도는 생베) */
+const LINEN: Rgb = [178, 164, 136]
 const luma = (r: number, g: number, b: number) => .2126*r + .7152*g + .0722*b
 
 // Both paintings use the same silhouettes, lighting, metal, skin and horses.
@@ -36,7 +39,10 @@ function shades(color: Rgb): Uint8ClampedArray {
 
 /** The secondary dye follows a narrow lower hem of the original colored fabric. */
 export function dyeUniform(pixels: Uint8ClampedArray, mask: Uint8Array, width: number, kit: NationKit): void {
-  const primary = shades(rgbOf(kit.c)), secondary = shades(rgbOf(kit.c2))
+  // 옷은 무명 바탕에 편 색을 uniformDyePct 만큼만 (몸 전체가 편 색 막대로 읽히던 것 · 12-01 아트 판정) — 편은 발밑 원판과 깃발로 읽는다
+  const k = P.field.uniformDyePct / 100
+  const mute = (c: Rgb): Rgb => [LINEN[0] + (c[0] - LINEN[0]) * k, LINEN[1] + (c[1] - LINEN[1]) * k, LINEN[2] + (c[2] - LINEN[2]) * k]
+  const primary = shades(mute(rgbOf(kit.c))), secondary = shades(mute(rgbOf(kit.c2)))
   for (let p = 0; p < mask.length; p++) {
     const amount = mask[p]! / 255
     if (!amount) continue

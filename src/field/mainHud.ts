@@ -134,7 +134,7 @@ const CSS = `
 @keyframes fd-chunk{to{transform:translateY(52px) rotate(var(--r,16deg));opacity:0}}
 .fd-fly{position:absolute;left:0;top:0;z-index:6;pointer-events:none;font-size:20px;font-weight:800;color:color-mix(in srgb,var(--fd-side-0) 60%,white);text-shadow:0 0 3px #000,0 1px 3px #000;transition:transform .45s cubic-bezier(.5,0,.8,1),opacity .45s}
 .fd-fly.b{color:color-mix(in srgb,var(--fd-side-1) 60%,white)}
-#fd-end{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none}
+#fd-end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,7,4,.62);pointer-events:auto;animation:fdendin .25s ease-out var(--fd-ed,0ms) both}
 #fd-end[hidden]{display:none}
 body.fd-campend :is(#fd-edge,#fd-hud,#fd-mini,#fd-strip,#fd-orders,#fd-selname,#fd-objective,#fd-say,#fd-tip,#fd-big,#fd-hint,#fd-lines,#fd-foeline,#fd-stick,#fd-goal,#fd-step){display:none!important}
 body.fd-campend::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 45%,#0006,#000c);z-index:4;pointer-events:none;animation:fdveil 3.6s ease-out both}
@@ -143,19 +143,44 @@ body.fd-campend::after{content:'';position:fixed;inset:0;background:radial-gradi
 body.fd-campend #fd-end>div{background:none;border:0;padding:0}
 body.fd-campend #fd-end :is(#fd-endtext,.l1,.l2,.st,.cz){display:none}
 body.fd-campend #fd-end button{font-size:18px;padding:12px 40px;background:#e8c374;color:#2a1a08;border-color:#ffe2a0;font-weight:800}
-#fd-end>div{background:#000d;border:1px solid #fff3;border-radius:10px;padding:10px 22px;text-align:center;pointer-events:auto;max-width:calc(100vw - 24px);box-sizing:border-box}
-#fd-end h2{margin:0 0 4px;font-size:24px}
-#fd-end .l1{margin:0 0 2px;font-size:16px;font-weight:700;color:#fff}
-#fd-end .l2{margin:0 0 8px;font-size:15px;color:#f3ecd8cc}
-#fd-end .st{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;margin:0 0 6px;font-size:14px;color:#f3ecd8cc}
-#fd-end .cz{margin:0 0 10px;font-size:13px;color:#f3ecd899}
-#fd-end #fd-again2{min-width:180px;min-height:56px;font-size:20px;font-weight:700;border-color:#ffd27a;color:#1a1305;background:#ffd27a}
+#fd-end>div{display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:auto;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 16px}
+#fd-end h2{margin:0;font-family:'Song Myung','Gowun Batang','Batang',serif;font-weight:400;font-size:clamp(54px,17vh,96px);line-height:1.05;letter-spacing:.04em;color:#f0d394;text-shadow:2px 0 #3a250e,-2px 0 #3a250e,0 2px #3a250e,0 -2px #3a250e,0 4px 10px #000c,0 0 22px #f0d39466;animation:fdpop var(--fd-pop,320ms) cubic-bezier(.34,1.56,.64,1) var(--fd-ed,0ms) both}
+#fd-end.lose h2{color:#c4523f;text-shadow:2px 0 #2a0f0a,-2px 0 #2a0f0a,0 2px #2a0f0a,0 -2px #2a0f0a,0 4px 10px #000c}
+@keyframes fdpop{from{opacity:0;transform:scale(1.35)}to{opacity:1;transform:none}}
+#fd-end .l1{margin:2px 0 8px;font-size:15px;font-weight:700;color:#f3ecd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(560px,90vw)}
+#fd-end .l1:empty,#fd-end .cz:empty{display:none}
+#fd-end .l2{display:none}
+#fd-end .fd-big3{display:flex;gap:clamp(18px,5vw,44px);justify-content:center;margin:0 0 6px}
+#fd-end .fd-big3[hidden]{display:none}
+#fd-end .fd-n{display:flex;flex-direction:column;align-items:center;gap:0;min-width:72px}
+#fd-end .fd-n i{font-style:normal;font-size:12px;color:#c9b996;letter-spacing:.02em}
+#fd-end .fd-n b{font:700 32px/1.1 'Barlow Condensed','Gowun Dodum',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff4dc;text-shadow:0 2px 4px #000a}
+#fd-end .fd-n b small{font-size:13px;font-weight:600;color:#c9b996;margin-left:2px}
+#fd-end .fd-n b.fd-cnt::before{content:counter(fdn);counter-reset:fdn var(--fd-n);animation:fdcount var(--fd-cms,700ms) cubic-bezier(.2,.7,.3,1) var(--fd-cd,0ms) both}
+@keyframes fdcount{from{--fd-n:0}to{--fd-n:var(--fd-to)}}
+#fd-end .st{display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:center;margin:0 0 6px;font-size:12px;color:#f3ecd8aa}
+#fd-end .st:empty{display:none}
+#fd-end .cz{margin:2px 0 10px;font-size:15px;font-weight:700;color:#f3ecd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(560px,90vw)}
+#fd-end #fd-again2{min-width:180px;min-height:48px;font-size:19px;font-weight:700;border:1px solid #f4dfa6;color:#2b1a09;background:linear-gradient(180deg,#e7c47d,#c08a3e 55%,#8d5f26);box-shadow:0 3px 0 #5a3a14,0 6px 14px #0008}
+#fd-end.lose{background:rgba(32,16,12,.7)}
+@keyframes fdendin{from{opacity:0}to{opacity:1}}
+body.fd-campend #fd-end{background:none;align-items:flex-end;padding-bottom:calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;pointer-events:none;animation:none}
+body.fd-campend #fd-end .fd-big3{display:none}
 #fd-end .fd-nx{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 8px}
 #fd-end .fd-nxfoe{display:flex;flex-direction:column;align-items:center;font-size:12px;color:#ff8a7a;line-height:1.1}
 #fd-end .fd-nxfoe svg{width:48px;height:34px;display:block}
 #fd-end .fd-nxl{min-width:84px;min-height:52px;padding:2px 6px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid color-mix(in srgb,var(--fd-side-0) 55%,transparent);color:#f3ecd8;background:#0b1a2ecc}
 #fd-end .fd-nxl svg{width:44px;height:30px;display:block}
 `
+
+/**
+ * 결과 판 숫자가 0 에서 차오르게: 정수 CSS 변수(--fd-n)를 등록해 CSS 애니메이션으로만 센다 (타이머·rAF 없음 · 숨은 탭에서는 안 돈다).
+ * 등록을 못 하는 브라우저는 숫자를 그대로 쓴다.
+ */
+const COUNT_OK = ((): boolean => {
+  try { globalThis.CSS.registerProperty({ name: '--fd-n', syntax: '<integer>', inherits: false, initialValue: '0' }); return true }
+  catch { const css = globalThis.CSS; return typeof css !== 'undefined' && typeof css.registerProperty === 'function' && css.supports('counter-reset', 'fdn var(--fd-n)') }
+})()
 
 /** 작은 칼 (곧은 날 · 코등이 · 자루) — 칼 든 대가 없다는 표시 */
 const SWORD = '<svg viewBox="0 0 16 16"><path d="M8 1 L9.2 3 V10 H6.8 V3 Z" fill="#f3ecd8" stroke="#1a1208" stroke-width=".8"/><rect x="4.5" y="10" width="7" height="1.6" fill="#c9a24a" stroke="#1a1208" stroke-width=".6"/><rect x="7.2" y="11.6" width="1.6" height="3.2" fill="#6b4a2a" stroke="#1a1208" stroke-width=".5"/></svg>'
@@ -180,7 +205,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   edge.innerHTML = `${standard(0)}<b class="fd-p0"></b><span class="fd-side fd-s0"><i class="gh"></i><i class="fill"></i><b class="fd-bl" hidden>${SWORD}<span></span></b></span><span class="fd-vs">${t('field.mvp.morale')}</span><span class="fd-side fd-s1"><i class="gh"></i><i class="fill"></i><b class="fd-bl" hidden>${SWORD}<span></span></b></span><b class="fd-p1"></b>${standard(1)}`
   const end = document.createElement('div')
   end.id = 'fd-end'; end.hidden = true
-  end.innerHTML = `<div><h2 id="fd-endtext"></h2><p class="l1" id="fd-l1"></p><p class="l2" id="fd-l2"></p><div class="st" id="fd-endstats"></div><p class="cz" id="fd-why"></p><div class="fd-nx" id="fd-nx"></div><button id="fd-again2" type="button"></button></div>`
+  end.innerHTML = `<div><h2 id="fd-endtext"></h2><p class="l1" id="fd-l1"></p><p class="l2" id="fd-l2"></p><div class="fd-big3" id="fd-big3" hidden></div><div class="st" id="fd-endstats"></div><p class="cz" id="fd-why"></p><div class="fd-nx" id="fd-nx"></div><button id="fd-again2" type="button"></button></div>`
   const objective=document.createElement('div')
   objective.id='fd-objective';objective.hidden=true
 
@@ -201,7 +226,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   /** 칼 그림 (칼 든 대가 다 달아난 편 막대 위 · 무너지기까지 남은 초) · 직전 남은 초(-1 안 뜸) */
   const blades = [q('.fd-s0 .fd-bl'), q('.fd-s1 .fd-bl')] as const
   const bladeLeft = [-1, -1]
-  const endText = $('fd-endtext'), endL1 = $('fd-l1'), endL2 = $('fd-l2'), endWhy = $('fd-why'), endStats = $('fd-endstats')
+  const endText = $('fd-endtext'), endL1 = $('fd-l1'), endL2 = $('fd-l2'), endWhy = $('fd-why'), endStats = $('fd-endstats'), endBig = $('fd-big3')
   zoom.hidden = true // 시제품: 확대 단추는 뺀다 (51 §2) · 장수 따라가기 한 가지 배율
   again.textContent = t('field.again')
   again.hidden = campaign
@@ -265,6 +290,17 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   nx.addEventListener('click', e => { const el = (e.target as HTMLElement).closest('[data-nl]') as HTMLElement | null; if (el !== null) h.onNext(Number(el.dataset['nl'])) })
   let nxKey = ''
   let key = ''
+  /** 결과 판 큰 숫자 칸 (같은 숫자면 다시 안 그린다 — 차오르는 움직임이 처음부터 다시 돌지 않게) */
+  let bigKey = ''
+  /** 큰 숫자 하나: 낱말은 숫자 문장(「쓰러뜨린 적 {n}명」)을 숫자 자리에서 갈라 위 이름 · 뒤 단위로 쓴다 (말뭉치는 그대로) */
+  const bigNum = (k: Key, n: number, i: number): string => {
+    const [head = '', tail = ''] = t(k, { n: '\u0001' }).split('\u0001')
+    const unit = tail.trim() === '' ? '' : `<small>${tail.trim()}</small>`
+    const delay = `--fd-cd:calc(var(--fd-ed,0ms) + var(--fd-pop,320ms) + ${i * P.field.endCountGapMs}ms);--fd-cms:${P.field.endCountMs}ms`
+    return COUNT_OK
+      ? `<span class="fd-n"><i>${head.trim()}</i><b class="fd-cnt" style="--fd-to:${Math.max(0, Math.round(n))};${delay}">${unit}</b></span>`
+      : `<span class="fd-n"><i>${head.trim()}</i><b>${n.toLocaleString()}${unit}</b></span>`
+  }
 
   return {
     setZoom(level) { zoom.textContent = t(`field.zoom.${level}` as Key); zoom.classList.toggle('on', level > 0) },
@@ -343,12 +379,16 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
       el.addEventListener('transitionend', () => { if (el.isConnected) { el.remove(); restart(bars[side], 'sh'); bars[side].classList.add('up'); upUntil[side] = performance.now() + P.field.goldFlashMs } })
     },
     showEnd(m, stats, why, next, line) {
-      if (m === null || m.end === null) { if (!end.hidden) flourish.replaceChildren(); end.hidden = true; nxKey = ''; return }
+      if (m === null || m.end === null) { if (!end.hidden) flourish.replaceChildren(); end.hidden = true; nxKey = ''; bigKey = ''; return }
       if (end.hidden) {
         const grade = fieldGrade(m.winner,m.end,m.squads,m.morale)
         const keys = {rout:'war.openwar.1',win:'war.openwar.2',routed:'war.openwar.3',lose:'war.openwar.4',draw:'field.end.draw'} as const
         const title = t(keys[grade])
         endText.textContent = title
+        // 큰 승리·패배 그림(winfx)이 걷힐 때 결과 판이 들어온다 (비김·전역 복귀는 곧바로) · 진 판은 붉은 글자에 빛 없음
+        end.classList.toggle('lose', m.winner === 1)
+        end.style.setProperty('--fd-ed', `${campaign || grade === 'draw' ? 0 : P.field.endCardDelayMs}ms`)
+        end.style.setProperty('--fd-pop', `${P.field.endPopMs}ms`)
         end.hidden = false
         if (grade !== 'draw') flourish.innerHTML = winFxHtml(title,'',0,m.winner === 1,true,grade === 'rout' || grade === 'routed',logo)
       }
@@ -374,12 +414,17 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
         nx.innerHTML = next === undefined ? '' : `<span class="fd-nxfoe">${lineSvg(next.foe, 'var(--fd-side-1)')}<span>${t('field.res.next')} ${t(`field.line.${next.foe}` as Key)}</span></span>` + [0, 1, 2].map(i => `<button class="fd-nxl" type="button" data-nl="${i}">${lineSvg(i)}<b>${t(`field.line.${i}` as Key)}</b></button>`).join('')
       }
       const sp = (k: Key, n: number): string => `<span>${t(k, { n: n.toLocaleString() })}</span>`
-      endStats.innerHTML = stats === undefined ? '' : sp('field.res.killed', stats.killed) + sp('field.res.lost', stats.lost)
-        + (stats.flank > 0 ? sp('field.res.flank', stats.flank) : '') + (stats.art > 0 ? sp('field.res.art', stats.art) : '')
-        + ((stats.stand ?? 0) > 0 ? sp('field.res.stand', stats.stand ?? 0) : '') + ((stats.regroup ?? 0) > 0 ? sp('field.res.regroup', stats.regroup ?? 0) : '')
+      // 큰 숫자 셋 (쓰러뜨린 적 · 잃은 병사 · 다시 선 대): 0 에서 차례로 차오른다 · 나머지는 작은 글로
+      const big = stats === undefined ? '' : ([['field.res.killed', stats.killed], ['field.res.lost', stats.lost], ['field.res.regroup', stats.regroup ?? 0]] as const)
+        .map(([k, n], i) => bigNum(k, n, i)).join('')
+      if (big !== bigKey) { bigKey = big; endBig.innerHTML = big; endBig.hidden = big === '' }
+      endStats.innerHTML = stats === undefined ? '' : (stats.flank > 0 ? sp('field.res.flank', stats.flank) : '') + (stats.art > 0 ? sp('field.res.art', stats.art) : '')
+        + ((stats.stand ?? 0) > 0 ? sp('field.res.stand', stats.stand ?? 0) : '')
         + ((stats.grit ?? 0) > 0 ? sp('field.res.grit', stats.grit ?? 0) : '') + ((stats.bash ?? 0) > 0 ? sp('field.res.bash', stats.bash ?? 0) : '')
       const top = why === undefined ? null : topCause(why.by)
       endWhy.textContent = line !== undefined ? line : top === null || why === undefined ? '' : t(`field.cause.${why.won ? 'win' : 'lose'}.${top}` as Key)
+      // 문장은 한 줄: 무엇이 먹혔나(있으면) · 없으면 어떻게 갈렸나
+      endL1.hidden = endWhy.textContent !== ''
       // 본편(전역)에서 연 전장 — 끝나면 옛 전투처럼 큰 「승리·패배」 한 방 + 복귀 단추만. 사기·막대·쓰러뜨린 수 같은 시험장 정보와
       // 위 막대·미니맵·깃발 줄은 걷는다 (형 11-30: "ui 여전히 꼬이면서 불필요한 게임 종료정보들있음. 이거 기존전투에서 어떻게 잘 해결했던거같은데")
       if (campaign) {

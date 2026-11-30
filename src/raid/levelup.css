@@ -1,0 +1,86 @@
+/* 레벨업 · 보물 상자 카드 고르기 (12-01 아트 판정 「다른 게임 UI 를 붙여 넣은 느낌 · 셋 중 하나를 고르는 쾌감이 0」)
+   판은 다른 화면과 같은 어두운 갈색·금빛 재질 · 열전의 청록은 판 안쪽 가는 테 하나로만.
+   카드: 아이콘 크게(무대 빛 위 72px 안팎) · 이름 17px · 설명 12px · 단계는 작은 원 · 아이콘 무대가 남는 높이를 채운다(빈칸 없이).
+   등장: 아래에서 40px 올라오며 200ms · 카드마다 90ms 간격 / 고름: 고른 카드 1.08배 + 금빛 테 번쩍 · 나머지 150ms 에 사라짐 (pick-fly.ts 의 잔상).
+   움직임은 transform·opacity 만 · 판 전체 filter·blur 없음 (폰 GPU). 이 파일은 combat.css · card-skins.css 뒤에 읽힌다 (#overlay 로 이긴다). */
+#overlay:has(.panel.upgrade){background:#0b0806d9;backdrop-filter:none;padding:4px}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:18px;row-gap:0;max-width:1060px;padding:6px 10px;background:#1b140f;box-shadow:inset 0 0 0 1px #3fae9a59,inset 0 0 40px #000a,0 20px 80px #000c;max-height:calc(100dvh - 8px)}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.lv-head,:is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.choices{flex:0 0 100%}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) h2.lvup{margin:0;color:#f0d394;text-shadow:0 0 14px #c9a45c88,0 2px 0 #1a1008}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .lv-have .have{background:#120d09e6}
+/* 카드 속 배치는 가로 화면·넓은 화면만 — 세로 폰은 카드가 가로 줄 배치(card-skins.css)라 그대로 둔다 */
+@media(orientation:landscape),(min-width:701px){
+/* 카드 줄 */
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices{gap:10px;margin:18px 0 8px}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button{justify-content:flex-start;gap:4px;padding:4px 8px 6px;--s:.1}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button.branch-card{background:radial-gradient(ellipse 80% 46% at 50% 26%,color-mix(in srgb,var(--c) 22%,transparent),transparent 72%),#17110c;background-clip:padding-box}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button.combo-card{background:radial-gradient(ellipse 80% 46% at 50% 26%,#f2c45a3a,transparent 72%),#1d150a}
+/* 아이콘 무대 — 남는 높이를 이것이 먹는다 (아래 절반이 빈칸이던 것) */
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices .rune{flex:1 1 auto;display:grid;place-items:center;width:100%;height:auto;min-height:var(--lv-ic);margin:0}
+/* 아이콘은 무대 높이만큼 커진다 (최소 --lv-ic · 최대 그림 제 크기 96px — 더 키우면 흐려진다) */
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices .rune{position:relative}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices .rune img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;height:min(100%,96px);min-height:var(--lv-ic);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 3px 6px #000c)}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after){--lv-ic:72px}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button>b{font-size:17px;line-height:1.2;color:#fbe9c4}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button>span:not(.rune){font-size:12px;line-height:1.4;color:#e6dcc6;text-wrap:pretty}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button>em{padding-top:4px;gap:3px;font-size:11px;border-top-color:#8a6a3e44}
+/* 「획득」 — 셋이 똑같던 알약 → 카드 왼쪽 위 작은 표 (갈래 빛) */
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices small.gain{position:absolute;top:2px;left:4px;z-index:2;margin:0;padding:1px 7px;font-size:11px;line-height:1.35;border-radius:7px}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices small.gain.new{background:var(--c,var(--accent));color:#120c06}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices .combo-card small.gain{left:auto;right:28px}
+/* 단계 — 작은 원 */
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices .lv-pips{gap:3px}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices .lv-pips>i:not(.lv-num){width:7px;height:7px;border-radius:50%;border-color:#8a6a3e;background:#0d0a07}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices .lv-pips>i.on{background:#e6d6ae;border-color:#e6d6ae}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices .lv-num{font-size:11px}
+}
+/* 아래 줄 — 리롤과 자동 선택을 한 줄에 (세 카드와 단추가 굴림 없이 다 보이게) */
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>#reroll{margin:0;padding:6px 16px;font-size:14px;color:#f0d394;background:#2a2017;border:1px solid #8a6a3e;box-shadow:0 2px 0 #0008}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>#reroll:disabled{color:#a89a80;border-color:#5a4630}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.autopick{margin:0;min-height:34px}
+/* 등장 */
+@keyframes lvup-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button{animation:lvup-rise .2s cubic-bezier(.2,.8,.3,1) backwards}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button:nth-child(2){animation-delay:90ms}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button:nth-child(3){animation-delay:180ms}
+:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button:nth-child(4){animation-delay:270ms}
+/* 고름 — 닫힌 판의 잔상(pick-fly.ts 가 .lv-after · .lv-picked · .lv-flash 를 단다) */
+@keyframes lvup-pick{0%{transform:scale(1)}45%{transform:scale(1.08)}100%{transform:scale(1.08)}}
+@keyframes lvup-fade{to{opacity:0}}
+@keyframes lvup-flash{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+.lv-after .choices>button{animation:lvup-fade .15s ease-in forwards!important}
+.lv-after .choices>button.lv-picked{animation:lvup-pick .22s cubic-bezier(.3,1.5,.5,1) forwards!important;z-index:3}
+.lv-after .lv-flash{position:absolute;inset:-6px;z-index:4;pointer-events:none;border:3px solid #ffe08a;border-radius:8px;box-shadow:0 0 18px #ffd36a,inset 0 0 14px #ffd36a99;opacity:0;animation:lvup-flash .22s ease-out forwards}
+@media(prefers-reduced-motion:reduce){:is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button,.lv-after .choices>button,.lv-after .choices>button.lv-picked,.lv-after .lv-flash{animation:none!important}}
+/* 낮은 가로 폰 (844×390 · 667×375 · 1000×428) */
+@media(orientation:landscape) and (max-height:600px){
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after){--lv-ic:clamp(56px,17vh,72px);padding:4px 8px}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) h2.lvup{font-size:22px}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices{gap:8px;margin:12px 0 2px}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button{padding:2px 6px 4px;--s:.085}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button>b{font-size:17px}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button>span:not(.rune){font-size:12px;line-height:1.35}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button>em{font-size:11px;padding-top:3px}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .recipe .need{width:22px;height:22px}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .recipe .combo img{width:24px;height:24px}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .recipe .combo small{font-size:10px}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>#reroll{padding:4px 14px;font-size:13px}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.autopick{min-height:30px;font-size:12px}
+}
+/* 좁은 가로 폰 (667×375 등) — 카드 폭이 좁아 설명이 길게 접히니 조합 셈 줄을 납작하게 · 테를 얇게 */
+@media(orientation:landscape) and (max-height:600px) and (max-width:760px){
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after){--lv-ic:52px}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices{gap:6px;margin:12px 0 2px}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button{--s:.07;padding:2px 4px 3px}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .recipe .combo{flex-direction:row;gap:3px}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button>em{gap:2px}
+}
+/* 낮은 가로 폰은 판이 화면 높이를 다 쓰고, 남는 높이는 카드(→ 아이콘 무대)가 먹는다 — 카드 아래 빈칸 대신 아이콘이 커진다 */
+@media(orientation:landscape) and (max-height:600px){
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after){display:grid;grid-template-columns:1fr auto auto 1fr;grid-template-rows:auto minmax(0,1fr) auto;column-gap:18px;height:calc(100dvh - 8px)}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.lv-head,:is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.choices{grid-column:1/-1}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.choices{grid-template-rows:minmax(0,1fr);align-self:stretch;min-height:0}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>#reroll{grid-column:2;grid-row:3}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.autopick{grid-column:3;grid-row:3}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after):not(:has(>#reroll))>.autopick{grid-column:2/4}
+}

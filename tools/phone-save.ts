@@ -117,8 +117,8 @@ if (kind === 'great') {
   } else next.wonderWorks = [{ faction: next.player, node: cap, what: 'sotdae', stage: process.env.GREAT === 'next' ? 3 : 2, ...(process.env.GREAT === 'next' ? { busy: next.season } : {}), poured: { grain: 4000, good: 100 } }] // GREAT=next — 이번 달 끝에 다 선다 (다음 달을 누르면 획득 팝)
   if (next.known?.[next.player] !== undefined && !next.known[next.player]!.includes(other2[0]!)) next.known[next.player]!.push(other2[0]!) // 짓는 나라를 알아야 범위가 보인다
   next.wonderWorks = [...(next.wonderWorks ?? []), { faction: other2[0]!, node: next.factions[other2[0]!]!.capital, what: 'furnace', stage: 1, busy: next.season + 1, poured: { grain: 900, good: 30 } }]
-  const o2 = next.factions[other2[1]!]!.capital
-  next.nodes[o2] = { ...next.nodes[o2]!, wonder: 'dolmen' }
+  // 나라가 둘뿐인 판(규칙이 바뀌어 작은 판의 나라 수가 줄 수 있다)이면 남이 다 지은 큰 무덤은 건너뛴다
+  if (other2[1] !== undefined) { const o2 = next.factions[other2[1]]!.capital; next.nodes[o2] = { ...next.nodes[o2]!, wonder: 'dolmen' } }
   console.log('great', cap)
 }
 // 도읍 궁궐·조정 (palace.ts · CAPITAL §2) — PALACE=1 처음(1단) · 2 큰 마루 집 + 재상 앉음 · build 3단 쌓는 중(비계) · 4 토성 궁성 + 세 자리 + 대신 뽑기 · done 지난 달 막 3단 완공(보고 줄 · 도장)

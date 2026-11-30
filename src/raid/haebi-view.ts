@@ -7,7 +7,10 @@ import { drawGumiho, drawGumihoFall, drawGumihoGround, drawGumihoThreats } from 
 import { drawShaman, drawShamanFall, drawShamanGround, drawShamanThreats } from './shaman-view.ts'
 import { fieldTransform, heroCacheHeight, wantsHeroHd } from './surface.ts'
 import { HERO_HD, HERO_HD_SHEETS } from './hero-hd.ts'
-import { championLaneContains, championPose, championFacing, championRecovery, drawChampionTells, drawChampionOverlays, drawGroundChests } from './champion-view.ts'
+import { championLaneContains, championPose, championFacing, championRecovery, drawChampionTells, drawChampionOverlays, drawGroundChests, isWarlord, warlordLook, drawWarlordGlint, drawWarlordGround, drawWarlordCrack } from './champion-view.ts'
+import { drawTellCircles, drawTellShapes, giantTell } from './tell-fill.ts'
+import { beginBossFeel, bossShake, drawBossAir, drawBossGround, drawBossScreen, flinchOf, heldGiant, heroHitLook, landingActive, takeHeroBehind } from './boss-feel.ts'
+import { RAID_BOSS_FEEL as BFEEL } from '../tune/params.ts'
 import { HAEBI_RUN as C, HAEBI_MOBS as M, HAEBI_CHAMPION as B, HAEBI_STAGES as ST, HAEBI_ULT as U, HAEBI_FX as K, HAEBI_PALISADE as WL } from '../tune/params.ts'
 import { genArtOf } from '../realm/data/art.ts'
 import { areaScale, awakenedLook, barrageArcher, charge, missileLife, slamRadius, slamWindup, type HaebiRun, type Kit, type Missile, type Mob, type StageId } from './haebi.ts'
@@ -120,7 +123,7 @@ function whiteStrip(src: CanvasImageSource, width: number, height: number) {
 }
 /** 덧 띠 자리 계산(strip-geom.ts)에 쓰는 본 띠 정보 — 본 띠 칸 높이 · 발 줄 (SPRITE_PX) · 덧 띠 규격 (둘 다 있어야 · 없으면 예전 자리) */
 function xGeomOf(path: string) { const xg = idlePlan(path)?.xGeom, main = SPRITE_PX[`gen-${spriteName(path)}`]; return xg && main ? { xg, ch: main.cell[1], feet: main.feet } : null }
-export function sprite(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, path: string, x: number, y: number, height: number, frame: number, face = 1, flash: boolean | 'white' = false, density?: number, rim = 0, at?: { left: number; top: number }) {
+export function sprite(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, path: string, x: number, y: number, height: number, frame: number, face = 1, flash: boolean | 'white' | 'sky' = false, density?: number, rim = 0, at?: { left: number; top: number }) {
   // 20 칸부터는 덧 띠(gen-X-x.png)에서 — 아직 없으면 누운 칸 19 (빈 칸을 그리지 않는다 · 부르는 쪽은 usablePlan 으로 미리 거른다)
   if (frame >= STRIP_CELLS && !isCompanion(path)) {
     const cp = companionOf(path)
@@ -153,7 +156,9 @@ export function sprite(ctx: CanvasRenderingContext2D, images: Map<string, HTMLIm
       ctx.globalAlpha = a
     }
   }
-  ctx.drawImage(src, sx, sy, sw, sh, dx, top, dw, dh)
+  // 'sky': 큰 몸 뒤에 든 장수 — 단색 하늘빛 실루엣만 (RAID_BOSS_FEEL.behind)
+  if (flash === 'sky') { const sky = tintStrip(src, b ? b.cols * b.fw : img.width, b ? Math.ceil(n / b.cols) * b.fh : img.height, BFEEL.behind.color); if (sky) ctx.drawImage(sky, sx, sy, sw, sh, dx, top, dw, dh) }
+  else ctx.drawImage(src, sx, sy, sw, sh, dx, top, dw, dh)
   if (flash === 'white') {
     const white = whiteStrip(src, b ? b.cols * b.fw : img.width, b ? Math.ceil(n / b.cols) * b.fh : img.height)
     if (white) ctx.drawImage(white, sx, sy, sw, sh, dx, top, dw, dh)
@@ -299,6 +304,8 @@ export function heroFrame(s: HaebiRun, portrait = false, menuTime = 0) {
  * 장수 몸 (62-A) — 몸놀림의 변형(런지 dx · 가로/세로 늘임 · 기울기)을 발 자리에 한 번 걸고 잔상 → 몸 → 각성 빛을 같은 변형으로 그린다.
  * 판 좌표·발밑 표식·그림자는 그대로 s.x/s.y. 변형이 없으면 예전처럼 곧바로 찍는다(save/restore 없이).
  */
+/** 12-01 보스에게 맞은 순간 (boss-feel.ts) — 흰 섬광 · 히트스톱 동안 붙든 칸 */
+let heroWhite = false, heldHeroFrame = 0
 function drawHero(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, path: string, density: number, pose: HeroPose) {
   const h = heroH(s), plain = pose.sx === 1 && pose.sy === 1 && !pose.lean
   const x = Math.round(s.x + pose.dx), y = Math.round(s.y), ox = plain ? x : 0, oy = plain ? y : 0
@@ -310,7 +317,7 @@ function drawHero(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageEl
   }
   const dash = s.dash > 0 ? dashReady(images, path) : null   // 대시 칸이 있는 장수는 대시하는 동안 그 한 칸
   if (dash) { drawDashDust(ctx, s); drawDashCell(ctx, images, dash, ox, oy, h, s.face, 1 + (DASH.stretch - 1) * (s.dash / C.dashTime), DASH.hop * (s.dash / C.dashTime)) }
-  else sprite(ctx, images, path, ox, oy, h, pose.frame, pose.face, s.hurt > 0, density, s.inv > 0 ? C.heroRim : 0)   // 11-23 형 「던파 슈퍼아머도 아닌데 왜 상시 노란 테두리」 → 무적(회피) 동안만
+  else sprite(ctx, images, path, ox, oy, h, pose.frame, pose.face, heroWhite ? 'white' : s.hurt > 0, density, s.inv > 0 ? C.heroRim : 0)   // 11-23 형 「던파 슈퍼아머도 아닌데 왜 상시 노란 테두리」 → 무적(회피) 동안만
   if (awakenedLook(s) && !dash) {
     // 각성: 몸이 금빛으로 맥박친다 (같은 그림을 빛으로 한 번 더)
     const op = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .16 + .12 * Math.sin(s.t * 7)
@@ -677,56 +684,25 @@ function unionRim(ctx: CanvasRenderingContext2D, list: readonly Missile[]) {
   }
 }
 /**
- * 적이 나를 때릴 자리 — 한 가지 꼴 (맞는 범위 그대로의 원): 붉은 테(검붉은 받침) · 맥박치는 붉은 바닥에 흐르는 빗금 · 가운데로 줄어드는 고리(남은 시간) ·
- * 떨어지기 직전 한 번 번쩍. 타는 불바닥은 불 그림 둘레에 같은 붉은 바닥과 테(빗금·고리 없이 = 지금 타는 중). 꽉 찬 붉은 동그라미로는 그리지 않는다.
- * 폰 프레임: 자리가 몇이든 길 하나에 모아 한 번씩만 칠한다(바닥 · 빗금 · 테 둘 · 고리 둘) — 자리마다 따로 그리는 건 용암 테 그림과 마지막 번쩍뿐.
+ * 적이 나를 때릴 자리 — 12-01 「차오르는 원」 (tell-fill.ts · 형 「의미 없이 땅에 불이 붙는 기분」): 맞는 범위 그대로의 2px 붉은 테 ·
+ * 가운데에서 진행도만큼 커지는 채움(옅게 → 짙게 · 다 차는 순간이 떨어지는 순간) · 마지막 0.15초 테가 희게 두 번 깜빡. 용암 테 그림·빗금·맥박은 없다.
+ * 타는 불바닥은 그대로: 불 그림 둘레에 붉은 바닥과 겉 테 (지금 타는 중).
  */
 function drawThreats(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun) {
   const F = K.foe, a = ctx.globalAlpha, beat = 1 - F.pulseDepth * (.5 + .5 * Math.sin(s.t * F.pulse))
   if (!zoneN && !flames.length) return
   if (flames.length) {
-    // 타는 불바닥: 붉은 바닥(겹쳐도 한 번만 칠해진다) 위에 불 그림
+    // 타는 불바닥: 붉은 바닥(겹쳐도 한 번만 칠해진다) 위에 불 그림 · 겉 테
     ctx.beginPath()
     for (const b of flames) { ctx.moveTo(b.x + b.radius, b.y); ctx.arc(b.x, b.y, b.radius, 0, TAU) }
     ctx.fillStyle = F.fill; ctx.globalAlpha = a * F.flameFill * beat; ctx.fill(); ctx.globalAlpha = a
     const fire = images.get('raid/fire-strip.png')
     if (fire) for (const b of flames) { const r = b.radius * 1.1; ctx.drawImage(fire, impactFrame((s.t * 1.7 + b.x * .01) % 1) * 256, 0, 256, 256, b.x - r, b.y - 10 - r, r * 2, r * 2) }
+    ctx.beginPath(); unionRim(ctx, flames)
+    ctx.strokeStyle = F.rimDark; ctx.lineWidth = F.rimDarkWidth; ctx.stroke()
+    ctx.strokeStyle = F.rim; ctx.lineWidth = F.rimWidth; ctx.stroke()
   }
-  if (zoneN) {
-    // 바닥: 붉은빛이 맥박친다 (겹친 자리도 한 번만 칠해져 진해지지 않는다)
-    ctx.beginPath()
-    for (let i = 0; i < zoneN; i++) { const z = zones[i]!; ctx.moveTo(z.x + z.r, z.y); ctx.arc(z.x, z.y, z.r, 0, TAU) }
-    ctx.fillStyle = F.fill; ctx.globalAlpha = a * F.fillAlpha * beat; ctx.fill()
-    // 용암 테 그림: 떨어질 때가 가까울수록 진하게
-    const art = images.get('raid/ui/mark-slam.png')
-    if (art) for (let i = 0; i < zoneN; i++) { const z = zones[i]!, d = z.r * F.artScale; ctx.globalAlpha = a * (F.artFrom + (F.artTo - F.artFrom) * z.k); ctx.drawImage(art, z.x - d, z.y - d, d * 2, d * 2) }
-    // 빗금: 왼쪽 아래에서 오른쪽 위로 긋고 천천히 흐른다
-    const slide = s.t * F.hatchSlide % F.hatchGap
-    ctx.beginPath()
-    for (let i = 0; i < zoneN; i++) {
-      const z = zones[i]!
-      for (let o = slide - z.r; o < z.r; o += F.hatchGap) { const h = Math.sqrt(z.r * z.r - o * o) * Math.SQRT1_2, cx = z.x + o * Math.SQRT1_2, cy = z.y + o * Math.SQRT1_2; ctx.moveTo(cx - h, cy + h); ctx.lineTo(cx + h, cy - h) }
-    }
-    ctx.strokeStyle = F.rim; ctx.lineWidth = F.hatchWidth; ctx.lineCap = 'butt'; ctx.globalAlpha = a * F.hatchAlpha; ctx.stroke()
-  }
-  // 테: 검붉은 받침 위에 붉은 줄 (떨어질 자리 + 불바닥)
-  ctx.beginPath()
-  for (let i = 0; i < zoneN; i++) { const z = zones[i]!; ctx.moveTo(z.x + z.r, z.y); ctx.arc(z.x, z.y, z.r, 0, TAU) }
-  unionRim(ctx, flames)
-  ctx.globalAlpha = a; ctx.strokeStyle = F.rimDark; ctx.lineWidth = F.rimDarkWidth; ctx.stroke()
-  ctx.strokeStyle = F.rim; ctx.lineWidth = F.rimWidth; ctx.stroke()
-  if (zoneN) {
-    // 가운데로 줄어드는 고리 = 남은 시간
-    ctx.beginPath()
-    for (let i = 0; i < zoneN; i++) { const z = zones[i]!, r = z.r * (1 - z.k); if (r > 1) { ctx.moveTo(z.x + r, z.y); ctx.arc(z.x, z.y, r, 0, TAU) } }
-    ctx.strokeStyle = F.rim; ctx.lineWidth = F.closeRim; ctx.stroke(); ctx.strokeStyle = F.hot; ctx.lineWidth = F.closeWidth; ctx.stroke()
-    for (let i = 0; i < zoneN; i++) {
-      const z = zones[i]!
-      // 내가 그 안에 서 있다: 테가 한 겹 더 빠르게 뛴다 · 떨어지기 직전: 한 번 번쩍
-      if (z.on) { ctx.globalAlpha = a * F.onAlpha * (.5 + .5 * Math.sin(s.t * F.onPulse)); ctx.strokeStyle = F.hot; ctx.lineWidth = F.onWidth; ctx.beginPath(); ctx.arc(z.x, z.y, z.r + F.rimWidth, 0, TAU); ctx.stroke() }
-      if (z.left < F.flash) { ctx.globalAlpha = a * F.flashAlpha * (1 - Math.max(0, z.left) / F.flash); ctx.fillStyle = F.hot; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, TAU); ctx.fill() }
-    }
-  }
+  drawTellCircles(ctx, zones, zoneN)
   ctx.globalAlpha = a
 }
 /** 내 기술이 떨어질 자리 (화살비) — 가는 금빛 테와 안으로 모이는 빛 알뿐: 피할 필요가 없으니 적의 표식보다 덜 눈에 띄게 · 붉은빛은 쓰지 않는다. 길 둘로 모아 칠한다 */
@@ -900,7 +876,10 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   if (!s.wide) { ctx.fillStyle = '#273c35'; ctx.fillRect(0, 0, W, H) }   // 59-WIDE 는 바닥이 화면을 다 덮는다 (한 번 덜 칠한다)
   const endShake = ending?.active ? END.shake * Math.max(0, 1 - ending.elapsed / END.shakeLife) : 0
   const quake = Math.max(endShake, Math.min(FEEL.shakeMax, Math.max(shakeOf(s), feel?.shake ?? 0, s.palisade ? palisadeQuake(s) : 0))), time = ending?.active ? ending.elapsed : feel?.time ?? s.t
-  const qx = quake ? Math.round(Math.sin(time * FEEL.shakeXHz) * quake) : 0, qy = quake ? Math.round(Math.cos(time * FEEL.shakeYHz) * quake * FEEL.shakeYShare) : 0
+  // 12-01 보스 타격감 (boss-feel.ts · 그리기 시계) — 이미 있는 흔들림과 견주어 큰 쪽 하나만 (두 번 울리지 않게)
+  beginBossFeel(s, feel?.time ?? s.t, criticalLow)
+  const bossQ = bossShake(), bossWins = bossQ.amp > quake
+  const qx = bossWins ? Math.round(bossQ.x) : quake ? Math.round(Math.sin(time * FEEL.shakeXHz) * quake) : 0, qy = bossWins ? Math.round(bossQ.y) : quake ? Math.round(Math.cos(time * FEEL.shakeYHz) * quake * FEEL.shakeYShare) : 0
   const z = cam?.zoom ?? 1, density = z * Math.max((ctx.canvas?.width ?? W) / W, (ctx.canvas?.height ?? H) / H)
   // 카메라가 1배·판 가운데가 아니면 그 변환으로 그린다 — 확대 중 · 59-WIDE 넓은 맵은 1배에서도 장수를 따라간다 (한 장짜리 판의 1배는 예전 그대로 변환 없음)
   const camOn = !!cam && (z !== 1 || cam.x !== W / 2 || cam.y !== H / 2), bz0 = camOn ? z : 1
@@ -917,8 +896,8 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
     bz = bz0 * focus.k; bx = sx - (sx - bx0) * focus.k; by = sy - (sy - by0) * focus.k
     if (!s.wide) { bx = Math.min(0, Math.max(W - W * bz, bx)); by = Math.min(0, Math.max(H - H * bz, by)) }
   }
-  let heroRedraw: (() => void) | null = null
-  if (camOn || quake || focus) fieldTransform(ctx, bz, bx, by)
+  let heroRedraw: (() => void) | null = null, heroSilhouette: (() => void) | null = null
+  if (camOn || quake || bossWins || focus) fieldTransform(ctx, bz, bx, by)
   const bg = images.get('raid/' + ST[s.stage].bg) ?? images.get('raid/forest.webp')
   // 59-WIDE: 지금 화면(판 좌표)에 걸친 것만 그린다 · 한 장짜리 판은 거르지 않는다(null)
   const view = s.wide ? WIDE_VIEW : null
@@ -936,7 +915,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   trackFoeBlasts(s)
   const aura = heroAura(s, images), danger = collectThreats(s)
   // 그을린 자국 (홍련 부적·뇌화 폭발 자리 · 11-23) — 땅에 먼저
-  trackScorch(s, f => (blastOf.get(f) ?? 0) !== 0); drawScorch(ctx, s)
+  trackScorch(s, f => (blastOf.get(f) ?? 0) !== 0); drawScorch(ctx, s); drawBossGround(ctx)
   // 내 발밑 표식 — 맞을 자리 안에 서 있으면 옅게 물러난다
   if (!decal(ctx, images, 'mark-hero', s.x, s.y, 72, 32, danger ? K.own.heroMarkDim : K.own.heroMark)) { ctx.strokeStyle = '#f9d89788'; ctx.fillStyle = '#ffd97726'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(s.x, s.y, 29, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke() }
   if (aura) drawAuraGround(ctx, aura, auraAt)
@@ -944,8 +923,9 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   drawBuildGround(ctx, s)   // 65-BUILD 항아리 둘레
   drawBuild2Ground(ctx, s)   // 67-BUILD2 솟대·우물 둘레 · 혼줄 · 봉수대 표식
   // 적이 나를 때릴 자리 · 거대 두목의 패턴 — 땅에 깐다 (몸·효과는 그 위에 선다 · 11-23)
+  for (const e of s.enemies) if (isWarlord(e) && e.hp > 0) drawWarlordCrack(ctx, e)   // 12-01 땅금: 두목 발 → 붉은 원 가운데
   drawThreats(ctx, images, s); drawChampionTells(ctx, s)
-  for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.attack&&(e.giant.state==='tell'||e.giant.state==='strike'))drawImugiThreats(ctx,e.giant.attack.shapes)
+  for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.attack&&(e.giant.state==='tell'||e.giant.state==='strike')){const t=giantTell(e.giant);drawTellShapes(ctx,e.giant.attack.shapes,t.progress,t.left)}
   for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.environment&&e.giant.state!=='entry'&&e.giant.state!=='dead')drawImugiThreats(ctx,e.giant.environment.shapes)
   for(const e of s.enemies)if(e.giant?.kind==='tiger')drawTigerThreats(ctx,e.giant);else if(e.giant?.kind==='bulgasari')drawBulgasariThreats(ctx,e.giant);else if(e.giant?.kind==='gumiho')drawGumihoThreats(ctx,e.giant);else if(e.giant?.kind==='shaman')drawShamanThreats(ctx,images,e.giant)
   // 창돌격꾼·범 돌진 · 투창 사냥꾼 겨눔 예고: 겨눈 줄이 점점 진해진다 (투창은 가늘게)
@@ -962,8 +942,10 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   if (destination) decal(ctx, images, 'mark-move', destination.x, destination.y, 30, 26, .85)
   // 발밑 그림자는 길 하나로 한 번에 칠한다 (적마다 fill 하던 것 · 폰 프레임 11-17) — 땅이라 모든 몸보다 먼저 그려도 된다
   ctx.fillStyle = '#07181655'; ctx.beginPath()
-  for (const e of s.enemies) { if(e.giant)continue; if (view && !inView(view, e.x, e.y, 30)) continue; const rx = e.kind === 'boss' || e.kind === 'elite' ? 24 : 16; ctx.moveTo(e.x + rx, e.y + 2); ctx.ellipse(e.x, e.y + 2, rx, 6, 0, 0, Math.PI * 2) }
+  for (const e of s.enemies) { if(e.giant||isWarlord(e))continue; if (view && !inView(view, e.x, e.y, 30)) continue; const rx = e.kind === 'boss' || e.kind === 'elite' ? 24 : 16; ctx.moveTo(e.x + rx, e.y + 2); ctx.ellipse(e.x, e.y + 2, rx, 6, 0, 0, Math.PI * 2) }
   ctx.fill()
+  // 12-01 대두목: 발밑 어두운 타원 + 얇은 붉은 고리 (정예 표식 · 낙하 중엔 작고 옅게)
+  for (const e of s.enemies) if (isWarlord(e) && e.hp > 0) drawWarlordGround(ctx, e, artHeight(e.kind, s.stage) * BFEEL.warlord.scale.v, warlordLook(e, s.stage, time).dy)
   // 백두 대호의 큰 그림자 · 잠행 눈 더미 (땅 표식 차례) · 이긴 막 내림 동안 쓰러지는 몸 (판에서는 이미 사라졌다)
   for (const e of s.enemies) if (e.giant?.kind === 'tiger') drawTigerGround(ctx, images, e.giant); else if (e.giant?.kind === 'bulgasari') drawBulgasariGround(ctx, e.giant); else if (e.giant?.kind === 'gumiho') drawGumihoGround(ctx, images, e.giant); else if (e.giant?.kind === 'shaman') drawShamanGround(ctx, images, e.giant)
   const fallen = ending?.kind === 'victory' ? s.giantFlow?.finalOwner?.giant : undefined
@@ -981,11 +963,11 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   // 적 몸을 그린 뒤 판 변환(위에서 건 카메라·흔들림 그대로)으로 되돌린다 — 적마다 save/restore 하지 않는다
   // (11-22 · 11-17 sprite 와 같은 길: 목책 거대 두목 판은 적이 200명 넘어 save 가 틀마다 200번 넘었다)
   for (const e of order) {
-    if (e === false) { drawPalisade(ctx, images, s, time); continue }
+    if (e === false) { drawPalisade(ctx, images, s, time); if (takeHeroBehind()) heroSilhouette?.(); continue }
     if (e && 'sprite' in e) { drawWideProp(ctx, images, e, s.x, s.y); continue }
     if (e && 'push' in e) { drawStructure(ctx, images, s, e); continue }
     if (e) {
-      if(e.giant){if(e.giant.kind==='tiger')drawTiger(ctx,images,e.giant,{heroX:s.x,heroY:s.y});else if(e.giant.kind==='bulgasari')drawBulgasari(ctx,images,e.giant,{heroX:s.x,heroY:s.y});else if(e.giant.kind==='gumiho')drawGumiho(ctx,images,e.giant,{heroX:s.x,heroY:s.y,daze:e.daze});else if(e.giant.kind==='shaman')drawShaman(ctx,images,e.giant,{heroX:s.x,heroY:s.y});else drawImugiParent(ctx,images,e.giant,{bounds:cam?fieldView(cam):{left:0,top:0,right:W,bottom:H},density});drawGroggy(ctx, s, e);continue}   // 64-BREAK 그로기 별
+      if(e.giant){const g=heldGiant(e.giant);if(g.kind==='tiger')drawTiger(ctx,images,g,{heroX:s.x,heroY:s.y});else if(g.kind==='bulgasari')drawBulgasari(ctx,images,g,{heroX:s.x,heroY:s.y});else if(g.kind==='gumiho')drawGumiho(ctx,images,g,{heroX:s.x,heroY:s.y,daze:e.daze});else if(g.kind==='shaman')drawShaman(ctx,images,g,{heroX:s.x,heroY:s.y});else drawImugiParent(ctx,images,g,{bounds:cam?fieldView(cam):{left:0,top:0,right:W,bottom:H},density});drawGroggy(ctx, s, e);if(takeHeroBehind())heroSilhouette?.();continue}   // 64-BREAK 그로기 별
       const big = e.kind === 'boss' || e.kind === 'elite', h = mobHeight(e.kind)
       const target = s.mode === 'vanguard' && e.kind === 'boss'
       const wave = ending?.kind === 'victory' && e.kind !== 'boss' ? (ending.elapsed - ending.freeze - Math.hypot(e.x - ending.boss.x, e.y - ending.boss.y) * END.waveDelay) / END.mobFallLife : -1
@@ -999,13 +981,16 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       const jitter = recoil * FEEL.mobJitter * Math.sin(time * FEEL.mobJitterHz + e.id)
       const a0 = ctx.globalAlpha
       if (ko) ctx.globalAlpha = a0 * (1 - ko * KO.fadeNear * Math.max(0, 1 - Math.hypot(e.x - s.x, e.y - s.y) / KO.fadeR))
-      ctx.translate(e.x + jitter - lag, e.y)
+      const warlordOn = isWarlord(e), look = warlordOn ? warlordLook(e, s.stage, time) : null, flinch = !warlordOn && landingActive() ? flinchOf(e.x, e.y) : null
+      ctx.translate(e.x + jitter - lag + (look?.jx ?? 0) + (flinch?.x ?? 0), e.y + (look?.dy ?? 0) + (flinch?.y ?? 0))
       if (wave >= 0) { ctx.globalAlpha = a0 * (1 - wave); ctx.translate(Math.sign(e.x - ending!.boss.x) * wave * FEEL.deathDistance, -Math.sin(wave * Math.PI) * FEEL.deathLift); ctx.rotate(Math.sign(e.x - ending!.boss.x) * wave * FEEL.deathSpin) }
       const recovery = championRecovery(e)
-      if (recovery > 0) ctx.rotate((s.x < e.x ? -1 : 1) * B.view.recoveryLean * recovery)
+      if (recovery > 0 && !look?.slam) ctx.rotate((s.x < e.x ? -1 : 1) * B.view.recoveryLean * recovery)
       ctx.scale(1 + (FEEL.squashX - 1) * recoil, 1 + (FEEL.squashY - 1) * recoil)
-      sprite(ctx, images, warlord(e.kind, s.stage), 0, 0, artHeight(e.kind, s.stage), wave >= 0 || white ? 18 : championPose(e) ?? (e.wind > 0 ? 13 : archerFrame(s, e) ?? 4 + Math.floor(s.t * 8 + e.id) % 8), championFacing(e, s.x < e.x ? -1 : 1), white ? 'white' : e.flash > 0)
+      const drawH = artHeight(e.kind, s.stage) * (warlordOn ? BFEEL.warlord.scale.v : 1), face = look?.facing ?? championFacing(e, s.x < e.x ? -1 : 1)
+      sprite(ctx, images, warlord(e.kind, s.stage), 0, 0, drawH, wave >= 0 || white ? 18 : look?.frame ?? championPose(e) ?? (e.wind > 0 ? 13 : archerFrame(s, e) ?? 4 + Math.floor(s.t * 8 + e.id) % 8), face, white ? 'white' : e.flash > 0)
       fieldTransform(ctx, bz, bx, by); ctx.globalAlpha = a0
+      if (look && look.glint > 0) drawWarlordGlint(ctx, e, drawH, face, look.glint)
       if (e === archer) {
         // 적대 공격의 주체: 머리 위 붉은 화살촉. 원형 붉은 고리는 쓰지 않는다.
         const x = e.x, y = e.y - h - C.barrageMarkLift, w = C.barrageMarkWidth / 2, mh = C.barrageMarkHeight
@@ -1015,7 +1000,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       // 진탕격: 머리 위를 도는 별 둘
       if (e.daze > 0) for (let i = 0; i < 2; i++) { const a = s.t * 7 + i * Math.PI; stamp(ctx, images, 'raid/hit.png', e.x + Math.cos(a) * 14, e.y - h - 4 + Math.sin(a) * 4, 14, a) }
       if (target) decal(ctx, images, 'mark-arrow', e.x, e.y - h - 26 + Math.sin(s.t * 4) * 4, 22, 39)
-      const hasBar = big && !(e.champion && e.kind === 'elite')
+      const hasBar = big && !(e.champion && e.kind === 'elite') && !warlordOn   // 12-01 대두목은 위쪽 띠 하나만 (머리 위 막대 없음)
       if (hasBar) { ctx.fillStyle = '#111c'; ctx.fillRect(e.x - 28, e.y - h, 56, 5); ctx.fillStyle = '#ef9873'; ctx.fillRect(e.x - 28, e.y - h, 56 * e.hp / e.max, 5) }
       if (s.buffs) drawFoeStatus(ctx, s, e, h, hasBar ? { left: e.x - 28 } : null)   // 74-BUFF 디버프 줄 (체력 띠 위 왼쪽 · 띠 없는 잡졸은 몸 위)
     } else {
@@ -1032,8 +1017,16 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       // 오라: 뒤 겹(몸 뒤 빛 · 뒤 가닥) → 몸 → 앞 겹(앞 가닥 · 불티) · 발밑 고리와 표식은 땅 표식 차례에 이미 그렸다
       if (aura) drawAura(ctx, aura, false, auraAt)
       drawCast(ctx, s)
+      const hit = heroHitLook()
+      if (hit.hold) pose.frame = heldHeroFrame; else heldHeroFrame = pose.frame
+      heroWhite = hit.white
+      if (hit.dx || hit.dy) ctx.translate(hit.dx, hit.dy)
       drawHero(ctx, images, s, heroPath, density, pose)
+      if (hit.dx || hit.dy) ctx.translate(-hit.dx, -hit.dy)
+      heroWhite = false
       heroRedraw = () => drawHero(ctx, images, s, heroPath, density, pose)
+      // 큰 몸·목책 뒤에 들어가면 그 몸을 그린 뒤 단색 하늘빛으로 한 번 더 (몸을 옅게 하지 않는다 · 12-01)
+      heroSilhouette = () => { const a = ctx.globalAlpha; ctx.globalAlpha = a * BFEEL.behind.alpha.v; sprite(ctx, images, heroPath, Math.round(s.x + pose.dx), Math.round(s.y), heroH(s), pose.frame, pose.face, 'sky', density); ctx.globalAlpha = a }
       if (aura) { drawAura(ctx, aura, true, auraAt); drawAuraBurst(ctx, aura, auraAt, s.t - auraMem.burst) }
     }
   }
@@ -1190,6 +1183,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
     } else stamp(ctx, images, 'raid/hit.png', f.x, f.y, 30 * (1 - age * .5))
     ctx.restore()
   }
+  drawBossAir(ctx)   // 12-01 보스 타격 먼지·돌 파편·장수 피해 숫자
   drawCriticalFinishFrames(ctx, finishFrames, (mob, face, white) => sprite(ctx, images, warlord(mob, s.stage), 0, 0, artHeight(mob, s.stage), 18, face, white ? 'white' : false), { size: FEEL.criticalFinish.starSize, color: FEEL.criticalFinish.starColor }, criticalLow ? undefined : { hero: heroRedraw ?? undefined, view: view ?? { left: -W, top: -H, right: 2 * W, bottom: 2 * H }, p: FEEL.criticalFinish })
   // 붉은 예고(공격이 떨어질 자리)는 이제 땅 표식 차례에 깐다 (형 11-23 「패턴이 인물 위로 그려지는 건 이상하다 · 던파·테일즈위버도 그렇게 안 한다」) — 여기는 실제로 터지는 물줄기만
   for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.attack&&e.giant.state==='strike')drawImugiWater(ctx,e.giant.attack)
@@ -1206,6 +1200,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
     else { const mob = kind === 'elite' ? 'elite' : 'boss', h = artHeight(mob, s.stage); sprite(ctx, images, warlord(mob, s.stage), x, y + h * WD.view.arrow.face, h, 4, 1) }
   })
   if (s.hurt > 0) { ctx.strokeStyle = '#ff735a99'; ctx.lineWidth = 12; ctx.strokeRect(0, 0, W, H) }
+  drawBossScreen(ctx, W, H)
   const boss = s.enemies.find(e => e.kind === 'boss' && !e.giant)
   if (boss) {
     // Upper-right lane beneath the clock, clear of the DOM health/loadout HUD.

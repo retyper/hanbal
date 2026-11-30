@@ -96,12 +96,22 @@ const img = (src: string, fallback?: string): HTMLImageElement => {
 }
 const bg = img(cfg.bg ?? 'realm/battle/battle-field.jpg')
 /** 흥분한 군사 줄 (형 11-11: 전쟁통 한가운데니 군중은 군사 · 누끼로 바탕 위에) — 뒤쪽은 카메라를 보는 줄 · 앞줄은 등을 보이는 줄 */
-const crowdBack = [1, 2, 3, 4, 5, 6].map((i) => img(`realm/duel/crowd/f${i}.png`)) // 정면(소리치는) 군사 낱장
-const crowdFront = [1, 2, 3, 4, 5, 6].map((i) => img(`realm/duel/crowd/b${i}.png`)) // 등을 보이는 군사 낱장
-const crowdReady = (set: HTMLImageElement[]): boolean => set.every((im) => im.complete && im.naturalWidth > 0)
+const crowdBack = [1, 2, 3, 4, 5, 6].map((i) => [img(`realm/duel/crowd/f${i}.png`)]) // 정면(소리치는) 군사 낱장
+const crowdFront = [1, 2, 3, 4, 5, 6].map((i) => [img(`realm/duel/crowd/b${i}.png`)]) // 등을 보이는 군사 낱장
+/** 먼 줄 — 뒷줄 너머에 늘어선 창병·깃발·방패·북 (12-01 Codex UK-8b 옆모습 실루엣 · 한 명씩 자름 · 창병 키 128 기준 같은 배율) */
+const crowdFar = [
+  ...[1, 2, 3].flatMap((i) => [[img(`realm/duel/crowd/far-spear-${i}.png`)], [img(`realm/duel/crowd/far-banner-${i}.png`)], [img(`realm/duel/crowd/far-shield-${i}.png`)]]),
+  [img('realm/duel/crowd/far-drummer.png'), img('realm/duel/crowd/far-drum.png')],
+]
+const FAR_REF_H = 128
+const crowdReady = (set: readonly (readonly HTMLImageElement[])[]): boolean => set.every((u) => u.every((im) => im.complete && im.naturalWidth > 0))
+/** 군사 빛깔 — 흰 옷이 하얀 도장처럼 떠 보였다 (12-01) · 먼 줄은 안개 낀 흙빛 · 뒷줄은 흙빛 그림자 · 앞줄은 더 어둡게 역광으로 */
+const CROWD_SHADE_FAR = 'rgba(48,38,28,1)'
+const CROWD_SHADE_BACK = `rgba(40,29,20,${P.duel.crowdShadeBack})`
+const CROWD_SHADE_FRONT = `rgba(14,10,7,${P.duel.crowdShadeFront})`
 const pxMode = cfg.px !== false && params.get('px') !== '0'
 /** 겨루기 전용 옛 띠(duel/sprites) 대신 열전과 같은 도트 띠(anim-px)를 쓰는 장수 — 두 판에서 같은 모습 · 서기 계획·쓰러지는 칸도 같다 (11-23 범 · 매화 · 달빛 · 11-24 해비 · 아룸) */
-const PX_DUEL: ReadonlySet<string> = new Set(['beom', 'maehwa', 'base-w-31-dabeol-dalbit', 'haebi', 'areum', 'base-w-13-young-archer', 'base-w-10-pirate-captain', 'base-w-17-mahan-pearl-diver', 'base-w-06-buyeo-huntress', 'base-w-64-miri-dallae', 'ara', 'base-w-22-dongye-tiger-huntress', 'noeul', 'sagong', 'sinneoul', 'heo', 'base-w-08-mahan-warrior', 'base-w-23-usisan-whale-queen', 'base-w-26-iseo-tomboy-general', 'base-w-72-eumjeup-beol', 'tneoul', 'odi', 'base-w-76-gampyeong-baetsagong', 'base-w-34-chopal-deulme', 'base-w-102-garak-dana', 'base-w-36-baekje-maena', 'base-w-56-dongokjeo-sogeum', 'budeul', 'base-w-53-hwanna-gabi', 'base-w-18-jinhan-salt-widow', 'beombal', 'irang', 'sogeumbi', 'baram', 'byeol', 'base-w-71-yeonna-neoul', 'base-w-39-gosaburi-galmae', 'base-w-41-hwanna-beodeul', 'base-w-79-yangmaek-solmae', 'base-w-46-geonma-maru', 'base-w-48-mujin-mudeung', 'base-w-80-usan-gangchi', 'base-w-81-byeokjin-byeolbit', 'beomi', 'danbi', 'dalli', 'gureum', 'haesol', 'soenun', 'eomni', 'mulbeom', 'mulsae', 'bakdal', 'darae', 'sori', 'base-w-12-court-dancer', 'hwalmi', 'gaennae', 'dokmudeom', 'base-w-14-feast-spy', 'base-w-25-bihwa-priestess', 'sincheongan', 'base-w-40-mujin-munui', 'halla', 'yucheongan', 'base-w-02-goguryeo-lady', 'gaon', 'base-w-24-apdok-queen', 'base-w-61-iseo-sinae', 'goeun', 'base-w-05-baekje-queen', 'mdallae', 'nuri', 'base-w-75-daegaya-soemoe', 'soebi', 'base-w-38-sangdang-bulmae', 'gom', 'songbi', 'malgalgi', 'dallae2', 'hneoul', 'sdallae', 'mir', 'aryeong', 'base-w-29-golpo-janmul', 'bira', 'base-w-27-mokji-jinha', 'base-w-43-uga-nuri', 'aw1-jinha', 'aw1-mdallae', 'aw1-base-w-18-jinhan-salt-widow', 'aw1-base-w-12-court-dancer', 'aw1-gaon', 'aw1-base-w-22-dongye-tiger-huntress', 'aw1-base-w-05-baekje-queen', 'aw1-base-w-21-baekje-court-dancer', 'aw1-base-w-14-feast-spy', 'aw1-goeun', 'aw1-dallae2', 'aw1-sinneoul'])
+const PX_DUEL: ReadonlySet<string> = new Set(['beom', 'maehwa', 'base-w-31-dabeol-dalbit', 'haebi', 'areum', 'base-w-13-young-archer', 'base-w-10-pirate-captain', 'base-w-17-mahan-pearl-diver', 'base-w-06-buyeo-huntress', 'base-w-64-miri-dallae', 'ara', 'base-w-22-dongye-tiger-huntress', 'noeul', 'sagong', 'sinneoul', 'heo', 'base-w-08-mahan-warrior', 'base-w-23-usisan-whale-queen', 'base-w-26-iseo-tomboy-general', 'base-w-72-eumjeup-beol', 'tneoul', 'odi', 'base-w-76-gampyeong-baetsagong', 'base-w-34-chopal-deulme', 'base-w-102-garak-dana', 'base-w-36-baekje-maena', 'base-w-56-dongokjeo-sogeum', 'budeul', 'base-w-53-hwanna-gabi', 'base-w-18-jinhan-salt-widow', 'beombal', 'irang', 'sogeumbi', 'baram', 'byeol', 'base-w-71-yeonna-neoul', 'base-w-39-gosaburi-galmae', 'base-w-41-hwanna-beodeul', 'base-w-79-yangmaek-solmae', 'base-w-46-geonma-maru', 'base-w-48-mujin-mudeung', 'base-w-80-usan-gangchi', 'base-w-81-byeokjin-byeolbit', 'beomi', 'danbi', 'dalli', 'gureum', 'haesol', 'soenun', 'eomni', 'mulbeom', 'mulsae', 'bakdal', 'darae', 'sori', 'base-w-12-court-dancer', 'hwalmi', 'gaennae', 'dokmudeom', 'base-w-14-feast-spy', 'base-w-25-bihwa-priestess', 'sincheongan', 'base-w-40-mujin-munui', 'halla', 'yucheongan', 'base-w-02-goguryeo-lady', 'gaon', 'base-w-24-apdok-queen', 'base-w-61-iseo-sinae', 'goeun', 'base-w-05-baekje-queen', 'mdallae', 'nuri', 'base-w-75-daegaya-soemoe', 'soebi', 'base-w-38-sangdang-bulmae', 'gom', 'songbi', 'malgalgi', 'dallae2', 'hneoul', 'sdallae', 'mir', 'aryeong', 'base-w-29-golpo-janmul', 'bira', 'base-w-27-mokji-jinha', 'base-w-43-uga-nuri', 'aw1-jinha', 'aw1-mdallae', 'aw1-base-w-18-jinhan-salt-widow', 'aw1-base-w-12-court-dancer', 'aw1-gaon', 'aw1-base-w-22-dongye-tiger-huntress', 'aw1-base-w-05-baekje-queen', 'aw1-base-w-21-baekje-court-dancer', 'aw1-base-w-14-feast-spy', 'aw1-goeun', 'aw1-dallae2', 'aw1-sinneoul', 'aw1-haebi', 'aw1-malgalgi', 'aw1-sori', 'aw1-base-w-06-buyeo-huntress', 'aw1-base-w-08-mahan-warrior', 'aw1-sdallae', 'aw1-heo', 'aw1-sincheongan', 'aw1-base-w-29-golpo-janmul', 'aw1-ara', 'aw1-base-w-13-young-archer', 'aw1-base-w-02-goguryeo-lady', 'aw1-base-w-25-bihwa-priestess', 'aw1-irang', 'aw1-byeol', 'aw1-base-w-72-eumjeup-beol', 'aw1-base-w-31-dabeol-dalbit', 'aw1-budeul', 'aw1-bira', 'aw1-gom', 'aw1-beombal', 'aw1-base-w-38-sangdang-bulmae', 'aw1-base-w-53-hwanna-gabi', 'aw1-dalli', 'aw1-base-w-56-dongokjeo-sogeum', 'aw1-beom', 'aw1-aryeong', 'aw1-danbi', 'aw1-mulsae', 'aw1-beomi', 'aw1-songbi', 'aw1-mulbeom', 'aw1-base-w-102-garak-dana', 'aw1-yucheongan', 'aw1-darae', 'aw1-haesol', 'aw1-base-w-64-miri-dallae', 'aw1-base-w-17-mahan-pearl-diver', 'aw1-base-w-10-pirate-captain', 'aw1-soebi', 'aw1-base-w-23-usisan-whale-queen', 'aw1-base-w-24-apdok-queen', 'aw1-areum'])
 /** 띠 그림 — 기본은 anim-px(도트 규격) 먼저, 없으면 옛 띠로 (img 의 onerror 가 갈아 끼운다) */
 const strip = (s: string): HTMLImageElement => pxMode
   ? DUEL_ATLASES[s] !== undefined && !PX_DUEL.has(s) ? img(`realm/duel/sprites/gen-${s}.png`, `realm/anim-px/gen-${s}.png`)
@@ -294,6 +304,10 @@ let mode: Mode = cfg.standalone === true ? 'field' : 'duel'
 let modeAt = 0
 let entranceSource: HTMLVideoElement | HTMLImageElement | null = null
 let entrancePending = false
+/** 등장 컷을 넘기려 한 때 — 그림이 오기를 기다리는 중이면 그 시각 (-1 = 아님) · 매 틀 다시 넘겨 본다 */
+let fightWantAt = -1
+const loaded = (im: HTMLImageElement | null): boolean => im === null || (im.complete && im.naturalWidth > 0)
+const fightArtReady = (): boolean => loaded(sprMe) && loaded(sprFoe) && loaded(foeArt)
 let entranceShade: CanvasGradient | null = null
 let duel: Duel = createDuel({ seed, muMe, muFoe, tier })
 /** 적장 체력 끝 (맞은 초상 세기 셈) */
@@ -323,6 +337,10 @@ const judges: { x: number; y: number; t0: number; kind: 'perfect' | 'good' | 'mi
 let critAt = -1e9
 /** 연타가 먹힌 때 — 액자가 아주 빠르게 좌우로 떤다 */
 let rushKickAt = -1e9
+/** 빈틈이 열린 때(break) — 적장 액자에서 금빛 고리가 퍼지고 불티가 튄다 (12-01 · 그리기만) */
+let breakAt = -1e9
+/** 적장 초상이 처음 그려진 때 — 그림이 늦게 오면 빈 액자 대신 아무것도 안 그리다가 이때부터 옅게 떠오른다 (12-01 · 화면에 빈 검은 상자) */
+let panelInAt = -1
 let hurtAt = -1e9
 let foeHurtAt = -1e9
 /** 아래 들판 장수들이 하는 짓 — 그리기만 */
@@ -482,46 +500,64 @@ function watchLoad(dt: number): void {
 }
 /**
  * 군사 한 줄 — 낱장 군사(누끼)를 시드 고정 난수로 한 명씩 세운다 (형 11-11: 통짜 그림은 몸이 붙고 목이 돌아갔다).
- * 칸마다 그림·좌우 뒤집기·크기·간격·세로 들쭉날쭉을 정해 한 번 굽고, 매 프레임은 drawImage 하나.
- * 반환 캔버스는 폭 w · 높이 soldierH * P.duel.crowdRowRoom — 군사 발은 맨 아래선에 닿는다.
+ * 사람마다 그림·좌우 뒤집기·키(±crowdHeightPx)·짙기(crowdAlphaMin~Max)·들썩임 위상을 한 번 정해 두고,
+ * 매 틀 한 명씩 찍는다 — 같은 도장을 줄줄이 찍은 꼴이었다 (12-01 아트 판정: 한 줄이 통째로 같은 박자로 들썩였다).
+ * 한 칸(unit)은 그림 하나 또는 붙어 서는 둘(북잡이 + 북 · 북은 들썩이지 않는다).
+ * refH 가 있으면 그림 높이를 그 기준으로 맞춰 줄인다(먼 줄 — 깃발·방패·북이 사람과 제 크기 비율) · 없으면 모두 soldierH.
+ * faceCenter 면 화면 가운데(두 장수)를 바라보게 뒤집는다(먼 줄은 옆모습) · 아니면 반반.
+ * 그림은 크기·빛깔(shade)마다 한 번 줄여 구운 판(scaled)을 쓴다. 발은 바닥선(feet)에 닿는다.
  */
-const ROWS = new Map<string, HTMLCanvasElement>()
-function crowdRow(set: HTMLImageElement[], w: number, soldierH: number, salt: number): HTMLCanvasElement {
-  const rowH = soldierH * P.duel.crowdRowRoom
-  const key = `${salt}|${Math.round(w)}x${Math.round(soldierH)}@${dpr}`
-  let cv = ROWS.get(key)
-  if (cv === undefined) {
-    cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(rowH * dpr))
-    const c = cv.getContext('2d') as CanvasRenderingContext2D
-    c.imageSmoothingQuality = 'high'
+interface Soldier { readonly tile: HTMLCanvasElement; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly flip: boolean; readonly alpha: number; readonly phase: number; readonly bob: number }
+interface CrowdOpts { readonly refH?: number; readonly faceCenter?: boolean }
+const ROWS = new Map<string, Soldier[]>()
+function crowdRow(units: readonly (readonly HTMLImageElement[])[], x0: number, w: number, feet: number, soldierH: number, salt: number, shade: string, o: CrowdOpts = {}): Soldier[] {
+  const R = P.duel
+  const key = `${salt}|${Math.round(x0)},${Math.round(w)},${Math.round(feet)}x${Math.round(soldierH)}@${dpr}|${shade}`
+  let row = ROWS.get(key)
+  if (row === undefined) {
+    row = []
     const rng = makeRng((cfg.seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0)
     let prev = -1
-    for (let x = -soldierH * 0.15; x < w; ) {
-      let i = rng.int(0, set.length - 1)
-      if (i === prev) i = (i + 1) % set.length
+    for (let x = x0 - soldierH * 0.15; x < x0 + w; ) {
+      let i = rng.int(0, units.length - 1)
+      if (i === prev) i = (i + 1) % units.length
       prev = i
-      const im = set[i] as HTMLImageElement
-      const dh = soldierH * rng.range(P.duel.crowdScaleMin, P.duel.crowdScaleMax)
-      const dw = dh * im.naturalWidth / im.naturalHeight
-      const y = rowH - dh - rng.range(0, soldierH * P.duel.crowdJitterY)
-      const flip = rng.chance(0.5)
-      const tile = scaled(im, dw, dh)
-      c.save()
-      c.translate((flip ? x + dw : x) * dpr, y * dpr); c.scale(flip ? -1 : 1, 1)
-      c.drawImage(tile, 0, 0)
-      c.restore()
-      x += dw * rng.range(P.duel.crowdStepMin, P.duel.crowdStepMax)
+      const unit = units[i] as readonly HTMLImageElement[]
+      const s = 1 + rng.range(-R.crowdHeightPx, R.crowdHeightPx) / soldierH
+      const y0 = feet - rng.range(0, soldierH * R.crowdJitterY)
+      const flip = o.faceCenter === true ? x > W / 2 : rng.chance(0.5)
+      const alpha = rng.range(R.crowdAlphaMin, R.crowdAlphaMax), phase = rng.range(0, Math.PI * 2)
+      const members = flip ? [...unit].reverse() : unit
+      let ux = x
+      for (const im of members) {
+        const dh = Math.max(4, Math.round((o.refH !== undefined ? soldierH * im.naturalHeight / o.refH : soldierH) * s))
+        const dw = Math.max(1, Math.round(dh * im.naturalWidth / im.naturalHeight))
+        row.push({ tile: scaled(im, dw, dh, shade), x: ux, y: y0 - dh, w: dw, h: dh, flip, alpha, phase, bob: im === unit[0] ? 1 : 0 })
+        ux += dw * 0.9
+      }
+      x += (ux - x) * rng.range(R.crowdStepMin, R.crowdStepMax)
     }
-    ROWS.set(key, cv)
+    ROWS.set(key, row)
   }
-  return cv
+  return row
+}
+/** 한 줄을 이 틀에 찍는다 — 사람마다 다른 위상으로 crowdBobMs 마다 한 번 뛰어오른다 (amp px) · 짙기는 사람마다 × mul */
+function drawCrowd(row: readonly Soldier[], now: number, amp: number, mul: number): void {
+  const k = Math.PI / P.duel.crowdBobMs
+  for (const s of row) {
+    const dy = calmMotion ? 0 : -Math.abs(Math.sin(now * k + s.phase)) * amp * s.bob
+    ctx.globalAlpha = s.alpha * mul
+    if (s.flip) { ctx.save(); ctx.translate(s.x + s.w, s.y + dy); ctx.scale(-1, 1); ctx.drawImage(s.tile, 0, 0, s.w, s.h); ctx.restore() }
+    else ctx.drawImage(s.tile, s.x, s.y + dy, s.w, s.h)
+  }
+  ctx.globalAlpha = 1
 }
 /** 바탕(전장 그림 + 어둡게 덮는 그라디언트)은 크기가 바뀔 때만 한 번 굽는다 — 화면 가득 큰 그림을 매 프레임 늘려 그리던 것 */
 let bgBaked: HTMLCanvasElement | null = null
 let bgKey = ''
 function bakedBg(): HTMLCanvasElement | null {
   if (!bg.complete || bg.naturalWidth === 0) return null
-  const key = `${W}x${H}@${dpr}${crowdReady(crowdBack) ? 'c' : ''}`
+  const key = `${W}x${H}@${dpr}`
   if (bgBaked !== null && bgKey === key) return bgBaked
   const cv = bgBaked ?? document.createElement('canvas')
   if (cv.parentNode === null) host.insertBefore(cv, canvas) // 바탕은 밑 판에 — 위 판은 투명으로 비워 두고 매 프레임 바탕을 다시 그리지 않는다
@@ -530,13 +566,7 @@ function bakedBg(): HTMLCanvasElement | null {
   c.setTransform(dpr, 0, 0, dpr, 0, 0)
   const s = Math.max(W / bg.naturalWidth, H / bg.naturalHeight)
   c.drawImage(bg, (W - bg.naturalWidth * s) / 2, (H - bg.naturalHeight * s) / 2, bg.naturalWidth * s, bg.naturalHeight * s)
-  if (crowdReady(crowdBack)) { // 장수 띠 바로 뒤 — 카메라를 보는 군사들이 소리친다
-    const sh = H * P.duel.crowdBackH
-    c.globalAlpha = P.duel.crowdBackAlpha
-    const row = crowdRow(crowdBack, W, sh, 1)
-    c.drawImage(row, 0, fieldTop() + H * P.duel.crowdBackFeet - row.height / dpr, W, row.height / dpr)
-    c.globalAlpha = 1
-  }
+  // 뒷줄 군사는 여기 굽지 않는다 — 사람마다 따로 들썩이게 위 판에 매 틀 (drawDuel · 12-01)
   const shade = c.createLinearGradient(0, 0, 0, H)
   shade.addColorStop(0, 'rgba(8,5,3,.7)'); shade.addColorStop(0.55, 'rgba(8,5,3,.5)'); shade.addColorStop(0.82, 'rgba(8,5,3,.2)'); shade.addColorStop(1, 'rgba(8,5,3,.35)')
   c.fillStyle = shade; c.fillRect(0, 0, W, H)
@@ -604,9 +634,9 @@ function begin(): void {
   seen = 0; queued = null
   pops.length = 0; sparks.length = 0; slashes.length = 0; marks.length = 0; judges.length = 0
   freezeUntil = 0; acc = 0; last = 0; shake = 0; flash = null
-  critAt = -1e9; rushKickAt = -1e9; hurtAt = -1e9; foeHurtAt = -1e9; meHit.reset(); foeHit.reset()
+  critAt = -1e9; rushKickAt = -1e9; breakAt = -1e9; hurtAt = -1e9; foeHurtAt = -1e9; meHit.reset(); foeHit.reset()
   meAnim = { kind: 'idle', t0: 0 }; foeAnim = { kind: 'idle', t0: 0 }
-  mode = 'intro'; modeAt = performance.now(); endAt = 0
+  mode = 'intro'; modeAt = performance.now(); endAt = 0; fightWantAt = -1
   entranceSource = foeLoop === null ? foeArt : null
   entrancePending = foeLoop !== null
   skipBtn.hidden = false
@@ -620,6 +650,13 @@ function begin(): void {
 /** 등장 컷을 보는 동안에는 셈이 멈춘다. 넘기는 탭이 첫 공격 입력으로 새지 않는다. */
 function fight(): void {
   if (mode !== 'intro') return
+  // 두 장수 띠·적장 초상이 아직 안 왔으면 등장 컷에 조금 더 머문다 — 판이 열렸는데 상대가 안 보이고 가운데 액자가 비었다 (12-01 아트 판정 · 느린 폰) · 셈은 아직 안 돈다
+  const now = performance.now()
+  if (!fightArtReady()) {
+    if (fightWantAt < 0) fightWantAt = now
+    if (now - fightWantAt < P.duel.artWaitMs) return
+  }
+  fightWantAt = -1
   foeLoop?.pause()
   skipBtn.hidden = true
   queued = null; acc = 0; last = 0
@@ -638,7 +675,7 @@ function drawEntrance(now: number): void {
   }
   const age = now - modeAt, fadeMs = P.duel.loopFadeMs, source = entranceSource
   ctx.save()
-  ctx.globalAlpha = Math.max(0, Math.min(1, age / fadeMs, (P.duel.loopIntroMs - age) / fadeMs))
+  ctx.globalAlpha = Math.max(0, Math.min(1, age / fadeMs, fightWantAt >= 0 ? 1 : (P.duel.loopIntroMs - age) / fadeMs)) // 그림을 기다리는 동안은 어두워지지 않고 머문다
   if (source !== null) {
     const sw = source instanceof HTMLVideoElement ? source.videoWidth : source.naturalWidth
     const sh = source instanceof HTMLVideoElement ? source.videoHeight : source.naturalHeight
@@ -653,12 +690,14 @@ function drawEntrance(now: number): void {
   }
   ctx.fillStyle = entranceShade; ctx.fillRect(0, H * 0.48, W, H * 0.52)
   const fs = Math.round(Math.min(W * 0.052, 22))
-  putText(textSprite(tr('duel.challenger'), fs, 700, '#e3c394', null, '#1b100a', 3, false), W / 2, H * 0.68, 'center')
-  putText(textSprite(cfg.foe.name, fs * 2.1, 900, '#fff3ce', '#e6b258', '#1b100a', 5, false), W / 2, H * 0.75, 'center')
+  // 줄은 위 줄의 글자 크기만큼 내려 쌓는다 — 화면 높이 몫으로 박아 두니 낮은 폰에서 「맞서는 장수」와 이름이 겹쳤다 (12-01)
+  const chY = H * 0.66, nameY = chY + fs * 2.1 * 0.86 + 4, guideY = nameY + fs * 1.35, detailY = guideY + fs * 0.78 * 1.3
+  putText(textSprite(tr('duel.challenger'), fs, 700, '#e3c394', null, '#1b100a', 3, false), W / 2, chY, 'center')
+  putText(textSprite(cfg.foe.name, fs * 2.1, 900, '#fff3ce', '#e6b258', '#1b100a', 5, false), W / 2, nameY, 'center')
   const guide = textSprite(tr('duel.guide'), fs, 800, '#fff0cb', null, '#1b100a', 3, false)
   const detail = textSprite(tr('duel.guideHeavy'), fs * 0.78, 600, '#dbc9b2', null, '#1b100a', 3, false)
-  putText(guide, W / 2, H * 0.85, 'center', Math.min(1, (W - 30) / guide.w))
-  putText(detail, W / 2, H * 0.89, 'center', Math.min(1, (W - 30) / detail.w))
+  putText(guide, W / 2, guideY, 'center', Math.min(1, (W - 30) / guide.w))
+  putText(detail, W / 2, detailY, 'center', Math.min(1, (W - 30) / detail.w))
   ctx.restore()
   if (age >= P.duel.loopIntroMs) fight()
 }
@@ -769,8 +808,9 @@ function onEvent(e: DuelEvent, now: number): void {
       meAnim = { kind: 'attack', t0: now }; foeAnim = { kind: 'hit', t0: now }
       break
     case 'break':
-      SFX.break()
+      SFX.break(); breakAt = now
       flash = { rgb: '255,200,90', t0: now, ms: 300, a: 0.35 }
+      if (panelInAt >= 0) { const pn = panel(); burst(pn.x + pn.s / 2, pn.y + pn.s / 2, R.breakSparks, '#ffd98a', R.breakSparkSpeed, now) }
       foeAnim = { kind: 'stagger', t0: now }
       break
     case 'rushHit':
@@ -931,8 +971,11 @@ function drawField(now: number, k: number): void {
   ctx.restore()
   if (k > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, k * 1.15)})`; ctx.fillRect(0, 0, W, H) }
   if (k === 0) {
-    ctx.textAlign = 'center'; ctx.fillStyle = '#f3e3c0'; ctx.font = '700 18px "Gowun Batang", serif'
-    ctx.fillText(`${cfg.me.name}  ⚔  ${cfg.foe.name}`, W / 2, H * 0.36)
+    // 두 이름 — 등장 때와 같은 굵은 테 글(구운 판)로 · 기본 글꼴 18px 한 줄은 자리표시처럼 보였다 (12-01)
+    const fs = introFs(), y = H * 0.22 // 장수 머리 위 (0.36 이면 도트 장수 머리와 겹쳤다)
+    putText(introSprite(cfg.me.name, '#ffe9b8'), W / 2 - fs * 0.9, y, 'right')
+    putText(introSprite(cfg.foe.name, '#ffb3a6'), W / 2 + fs * 0.9, y, 'left')
+    putText(introSprite('⚔', '#ffd98a', Math.round(fs * 1.2)), W / 2, y, 'center')
   }
 }
 
@@ -1198,6 +1241,12 @@ function drawDuel(now: number, fadeIn: number): void {
   pm('pre')
   bakedBg()
   pm('bg')
+  // 뒷줄 — 장수 띠 바로 뒤에서 카메라를 보는 군사들이 소리친다 (먼 줄이라 흙빛으로 가라앉힌다 · 사람마다 따로 들썩임)
+  const cheer = now - critAt < 400 ? 2 : 1
+  // 먼 줄 — 그 너머에 늘어선 창병·깃발·방패·북 · 옆모습이라 두 장수 쪽(가운데)을 바라본다 · 안개 낀 흙빛으로 작게
+  if (crowdReady(crowdFar)) drawCrowd(crowdRow(crowdFar, 0, W, ft - H * R.crowdFarLift, H * R.crowdFarH, 3, CROWD_SHADE_FAR, { refH: FAR_REF_H, faceCenter: true }), now, R.crowdBob * 0.4 * cheer, R.crowdFarAlpha)
+  if (crowdReady(crowdBack)) drawCrowd(crowdRow(crowdBack, 0, W, ft + H * R.crowdBackFeet, H * R.crowdBackH, 1, CROWD_SHADE_BACK), now, R.crowdBob * 0.6 * cheer, R.crowdBackAlpha)
+  pm('crowdBack')
   // 초상 판 — 모서리 둥근 정사각 · 초상은 살짝 비친다. 맞으면 흔들리고 붉게, 비틀거리면 기운다
   const pn = panel()
   const sinceCrit = now - critAt
@@ -1212,21 +1261,38 @@ function drawDuel(now: number, fadeIn: number): void {
   ctx.scale(zoom, zoom)
   const pb = panelBake(pn.s)
   const fr = art('panel-frame')
+  // 초상이 아직 안 왔으면 액자를 아예 그리지 않는다 — 빈 검은 상자가 화면 한가운데 떠 「자리표시」로 보였다 (12-01 아트 판정) · 오면 panelFadeMs 에 걸쳐 떠오른다
+  if (pb !== null && panelInAt < 0) panelInAt = now
+  // 끝 글(승리·패배)이 뜨면 액자·체간 막대는 물러난다 — 큰 글 뒤에 초상이 겹쳐 둘 다 안 읽혔다 (12-01)
+  const endFade = mode === 'end' ? Math.max(0, 1 - (now - endAt - koMs()) / R.endPanelFadeMs) : 1
+  const pIn = pb === null ? 0 : Math.min(1, (now - panelInAt) / R.panelFadeMs) * fadeIn * endFade
   // 가만히 있는 판(안 맞고 · 안 떨리고 · 다 밝아진 뒤)은 초상+테두리를 화면 화소 자리 그대로 구운 한 장을 1:1 로 (11-22 · 폰 GPU: 큰 그림 둘을 매 틀 겹쳐 칠하던 것)
-  if (pb !== null && fr !== null && fadeIn >= 1 && sinceCrit >= 500 && sinceRush >= 90 && fhit === null && now - foeHurtAt >= 120 && shakeX === 0 && shakeY === 0) {
+  if (pb === null) { /* 초상 없음 — 그리지 않는다 */ } else if (fr !== null && pIn >= 1 && sinceCrit >= 500 && sinceRush >= 90 && fhit === null && now - foeHurtAt >= 120 && shakeX === 0 && shakeY === 0) {
     const rest = panelRest(pn, pb, fr)
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(rest, restAt.x, restAt.y)
   } else {
-    if (pb !== null) { ctx.globalAlpha = fadeIn; ctx.drawImage(pb, -pn.s / 2, -pn.s / 2, pn.s, pn.s); ctx.globalAlpha = 1 }
-    else { roundRect(-pn.s / 2, -pn.s / 2, pn.s, pn.s, pn.s * 0.06); ctx.fillStyle = 'rgba(10,7,5,.55)'; ctx.fill() }
+    ctx.globalAlpha = pIn; ctx.drawImage(pb, -pn.s / 2, -pn.s / 2, pn.s, pn.s); ctx.globalAlpha = 1
     if (now - foeHurtAt < 120) { roundRect(-pn.s / 2, -pn.s / 2, pn.s, pn.s, pn.s * 0.06); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,240,220,${0.28 * (1 - (now - foeHurtAt) / 120)})`; ctx.fill(); ctx.globalCompositeOperation = 'source-over' } // 맞으면 초상이 잠깐 하얗게 번쩍
-    if (fhit !== null) { ctx.globalAlpha = fadeIn; hitArtDraw(foePanelHitArt, fhit, -pn.s / 2, -pn.s / 2, pn.s, pn.s, false); drawHitPortrait(ctx, fhit, -pn.s / 2, -pn.s / 2, pn.s, pn.s, 'rect', pn.s * 0.06, artReady(foePanelHitArt)); ctx.globalAlpha = 1 } // 맞은 초상: 붉게 · 빛 빠짐 · 피격 그림이 없을 때만 금
+    if (fhit !== null) { ctx.globalAlpha = pIn; hitArtDraw(foePanelHitArt, fhit, -pn.s / 2, -pn.s / 2, pn.s, pn.s, false); drawHitPortrait(ctx, fhit, -pn.s / 2, -pn.s / 2, pn.s, pn.s, 'rect', pn.s * 0.06, artReady(foePanelHitArt)); ctx.globalAlpha = 1 } // 맞은 초상: 붉게 · 빛 빠짐 · 피격 그림이 없을 때만 금
+    ctx.globalAlpha = pIn
     if (fr !== null) { const F = pn.s / 0.89, Fh = pn.s / 0.877; ctx.drawImage(scaled(fr, F, Fh), -pn.s / 2 - 0.055 * F, -pn.s / 2 - 0.061 * Fh, F, Fh) } // 테두리 안쪽 창 = 그림의 5.5~94.5% · 6.1~93.8%
     else { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(214,170,90,.85)'; roundRect(-pn.s / 2, -pn.s / 2, pn.s, pn.s, pn.s * 0.06); ctx.stroke() }
+    ctx.globalAlpha = 1
   }
   ctx.restore()
   pm('panel')
-  if (d.phase === 'rush') {
+  // 빈틈이 열린 순간 — 액자에서 금빛 고리가 바깥으로 퍼지며 초상이 한 번 환해진다 (불티는 onEvent 'break')
+  const sinceBreak = now - breakAt
+  if (pb !== null && sinceBreak < R.breakRingMs) {
+    const k = sinceBreak / R.breakRingMs, grow = pn.s * R.breakRingGrow * (1 - (1 - k) ** 3)
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    roundRect(pn.x, pn.y, pn.s, pn.s, pn.s * 0.06); ctx.fillStyle = `rgba(255,214,130,${0.45 * (1 - k)})`; ctx.fill()
+    ctx.lineWidth = 3 + 5 * (1 - k); ctx.strokeStyle = `rgba(255,222,140,${1 - k})`
+    roundRect(pn.x - grow, pn.y - grow, pn.s + grow * 2, pn.s + grow * 2, pn.s * 0.06 + grow); ctx.stroke()
+    ctx.restore()
+  }
+  if (d.phase === 'rush' && pb !== null) {
     // 비틀거림 — 판 둘레가 금빛으로 맥박
     const a = 0.4 + 0.3 * Math.sin(now / 90)
     ctx.save()
@@ -1303,16 +1369,14 @@ function drawDuel(now: number, fadeIn: number): void {
   pm('fighters')
   // 앞줄 — 등을 보이는 군사들이 장수 앞 맨 아래에서 함성 (치명엔 들썩임 두 배)
   if (crowdReady(crowdFront)) {
-    const cw = W * P.duel.crowdFrontW, sh = H * P.duel.crowdFrontH
-    const bob = Math.sin(now / 180) * R.crowdBob * (now - critAt < 400 ? 2 : 1)
-    const row = crowdRow(crowdFront, cw, sh, 2), rh = row.height / dpr
-    ctx.drawImage(row, (W - cw) / 2, H + sh * R.crowdFrontDrop - rh + bob, cw, rh)
+    const cw = W * R.crowdFrontW, sh = H * R.crowdFrontH
+    drawCrowd(crowdRow(crowdFront, (W - cw) / 2, cw, H + sh * R.crowdFrontDrop, sh, 2, CROWD_SHADE_FRONT), now, R.crowdBob * cheer, 1)
   }
   pm('crowd')
   // 체간 — 판 아래 가운데, 가운데서 양쪽으로 차오른다 (세키로처럼)
   const pk = d.phase === 'rush' ? 1 : d.foe.posture / R.posture
   const pw = Math.min(W * 0.7, pn.s * 0.9), px = (W - pw) / 2, py = Math.min(ft - 22, pn.y + pn.s + 10)
-  if (d.phase !== 'rush') bar(px, py, pw, 10, pk, pk > 0.8 ? '#ffb347' : '#e9c46a', 'center', 'hud-posture')
+  if (d.phase !== 'rush') { if (endFade > 0) { ctx.globalAlpha = endFade; bar(px, py, pw, 10, pk, pk > 0.8 ? '#ffb347' : '#e9c46a', 'center', 'hud-posture'); ctx.globalAlpha = 1 } }
   else rushCue(now, d)
   if (mode === 'duel') {
     let next: Cue | undefined
@@ -1581,6 +1645,7 @@ function frame(now: number): void {
   } else if (mode === 'intro') {
     acc = 0
     drawEntrance(now)
+    if (fightWantAt >= 0) fight()
   } else {
     if (mode === 'duel' && duel.over === null && now >= freezeUntil) {
       acc += dt

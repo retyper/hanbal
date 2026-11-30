@@ -52,6 +52,8 @@ const pending = new WeakMap<Map<string, HTMLImageElement>, Promise<boolean>>()
 export const gumihoArtReady = (images: ReadonlyMap<string, HTMLImageElement>) => GUMIHO_PIECES.every(key => { const i = images.get(GUMIHO_ART[key]), d = GUMIHO_SOURCE[key].size; return !!i && i.complete && (i.naturalWidth || i.width) === d[0] && (i.naturalHeight || i.height) === d[1] })
 /** 숲 산길 출전 전에 미리 데운다. 실패하면 false 이고 일부만 넣지 않는다. */
 export function prewarmGumihoArt(stage: string, images: Map<string, HTMLImageElement>, base: string, make: () => HTMLImageElement = () => new Image()): Promise<boolean> {
+  // 12-01 새 자세 스무 장은 따로 (실패해도 옛 여덟 장으로 싸움은 그대로 · 출전을 막지 않는다 · 브라우저에서만)
+  if (stage === 'forest' && typeof document !== 'undefined') void prewarmGumihoPoses(stage, images, base, make)
   if (stage !== 'forest' || gumihoArtReady(images)) return Promise.resolve(true)
   const prior = pending.get(images); if (prior) return prior
   const job = Promise.all(GUMIHO_PIECES.map(key => new Promise<readonly [string, HTMLImageElement]>((resolve, reject) => {
@@ -60,4 +62,50 @@ export function prewarmGumihoArt(stage: string, images: Map<string, HTMLImageEle
     img.onerror = () => reject(Error('gumiho-art-load')); img.src = base + path
   }))).then(items => { for (const [path, img] of items) images.set(path, img); return true }, () => false).finally(() => pending.delete(images))
   pending.set(images, job); return job
+}
+
+/**
+ * 12-01 새 자세 스무 장 (보스전 개편 DESIGN §3 · 검은 바탕 2×2 판 다섯 D:/에셋창고/gumiho-poses/GP-1~5 → tools/bake-gumiho-poses.mjs · 원본 0.8 몫 = 옛 여덟 장과 같은 축척).
+ * 파일 이름 = 자세 키 (raid/giants/gumiho/<키>.png) · 여인 w* · 반여우 f* · 공중 자세(w4·f4)의 발 자리는 몸 가운데(땅에 닿은 데가 없어서).
+ * 그림 일꾼이 새 자세를 더 넣으면: 같은 폴더에 <키>.png · 아래 표에 한 줄 (crop·size·feet 는 굽는 도구가 찍는다) → HAVE 에 저절로 든다.
+ */
+export const GUMIHO_NEW = {
+  'w1-gale-end': { crop: [38,46,620,574], size: [496,459], feet: [236,454] },
+  'w2-veil': { crop: [686,7,468,611], size: [374,489], feet: [197,484] },
+  'w3-crouch': { crop: [7,791,575,443], size: [460,354], feet: [230,349] },
+  'w4-air': { crop: [569,636,664,469], size: [531,375], feet: [250,371] },
+  'w5-land': { crop: [42,125,531,474], size: [425,379], feet: [212,375] },
+  'w6-hit': { crop: [639,34,517,562], size: [414,450], feet: [229,446] },
+  'w-laugh': { crop: [59,632,480,610], size: [384,488], feet: [217,483] },
+  'w-raise': { crop: [597,615,542,627], size: [434,502], feet: [224,497] },
+  'f1-gale-end': { crop: [30,22,606,599], size: [485,479], feet: [214,475] },
+  'f2-veil': { crop: [644,8,495,612], size: [396,490], feet: [204,485] },
+  'f3-crouch': { crop: [24,811,564,445], size: [451,356], feet: [236,352] },
+  'f4-air': { crop: [570,635,666,495], size: [533,396], feet: [250,391] },
+  'f5-land': { crop: [32,114,547,490], size: [438,392], feet: [219,388] },
+  'f6-hit': { crop: [632,11,531,589], size: [425,471], feet: [226,466] },
+  'f7-tailsweep': { crop: [82,633,500,613], size: [400,490], feet: [197,485] },
+  'f8-gather': { crop: [632,634,509,611], size: [407,489], feet: [210,484] },
+  'f9-burst': { crop: [45,11,522,575], size: [418,460], feet: [228,455] },
+  'f-slash': { crop: [617,123,594,463], size: [475,370], feet: [238,365] },
+  'f-clawup': { crop: [64,603,512,636], size: [410,509], feet: [219,504] },
+  'f-point': { crop: [604,599,552,640], size: [442,512], feet: [219,508] },
+} as const satisfies Record<string, { readonly crop: readonly number[]; readonly size: readonly [number, number]; readonly feet: readonly [number, number] }>
+export type GumihoNewPose = keyof typeof GUMIHO_NEW
+/** 들어온 새 자세 (표에 있는 것만 받는다 · 없는 파일은 더듬지 않는다 — 404 없음) */
+export const HAVE: ReadonlySet<string> = new Set(Object.keys(GUMIHO_NEW))
+export const gumihoNewPath = (key: GumihoNewPose) => `${DIR}${key}.png`
+const pendingNew = new WeakMap<Map<string, HTMLImageElement>, Promise<boolean>>()
+/** 새 자세는 따로 데운다 — 하나가 실패해도 옛 여덟 장으로 싸움은 그대로 (그 칸만 옛 자세로 대신) */
+export function prewarmGumihoPoses(stage: string, images: Map<string, HTMLImageElement>, base: string, make: () => HTMLImageElement = () => new Image()): Promise<boolean> {
+  if (stage !== 'forest') return Promise.resolve(true)
+  const prior = pendingNew.get(images); if (prior) return prior
+  const keys = [...HAVE].filter(k => !images.has(gumihoNewPath(k as GumihoNewPose))) as GumihoNewPose[]
+  if (!keys.length) return Promise.resolve(true)
+  const job = Promise.all(keys.map(key => new Promise<boolean>(resolve => {
+    const img = make(), path = gumihoNewPath(key)
+    img.onload = () => { void (async () => { try { await img.decode?.(); const d = GUMIHO_NEW[key].size; if ((img.naturalWidth || img.width) === d[0] && (img.naturalHeight || img.height) === d[1]) { images.set(path, img); resolve(true) } else resolve(false) } catch { resolve(false) } })() }
+    img.onerror = () => resolve(false); img.src = base + path
+  }))).then(r => r.every(Boolean)).finally(() => pendingNew.delete(images))
+  pendingNew.set(images, job); return job
 }

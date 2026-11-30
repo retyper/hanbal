@@ -11,6 +11,28 @@ import type { Key } from '../../i18n/ko.ts'
 import { makeRng } from '../../core/rng.ts'
 import { WORLD_GEO } from '../../realm/data/regions/world-geo.ts'
 
+// ── 음악 재료 (판 바꾸기는 이 한 덩이) ─────────────────────────────────────────────
+
+export type MusicPart = 'pad' | 'daegeum' | 'swell' | 'choir'
+/**
+ * 제미나이 「음악 만들기」로 만든 재료를 잘라 구운 것 (public/realm/sfx/<이름>.ogg · 출처 CREDITS.txt · 굽기 tools/out/opening2/music/cut/bake.ts).
+ * 판 바꾸기: 값을 MUSIC_FILES 의 다른 이름으로 (…_alt = 안 고른 판) · 빼려면 null (그 재료 없이 돈다 · pad 가 null 이면 코드 드론이 제 크기로 돌아온다).
+ */
+export const MUSIC: Readonly<Record<MusicPart, string | null>> = {
+  pad: 'op2_pad', // pad-a 12~42초 고리 · 다른 판 op2_pad_alt = pad-b
+  daegeum: 'op2_daegeum', // daegeum-a 31~59초 · 다른 판 op2_daegeum_alt = daegeum-b
+  swell: 'op2_swell', // swell-b 0~7초 · 다른 판 op2_swell_alt = swell-a
+  choir: 'op2_choir', // choir-b 1.5~9.5초 · 다른 판 op2_choir_alt = choir-a
+}
+/** 구운 파일마다 — mark: 박에 맞출 자리(파일 안 초 · 스웰은 정점 · 합창은 들어옴 · 나머지는 0) · dur: 길이(초) */
+export const MUSIC_FILES: Readonly<Record<string, { readonly mark: number; readonly dur: number }>> = {
+  op2_pad: { mark: 0, dur: 30 }, op2_pad_alt: { mark: 0, dur: 30 },
+  op2_daegeum: { mark: 0, dur: 28 }, op2_daegeum_alt: { mark: 0, dur: 28 },
+  op2_swell: { mark: 4.0, dur: 7 }, op2_swell_alt: { mark: 6.0, dur: 9 },
+  op2_choir: { mark: 0.035, dur: 8 }, op2_choir_alt: { mark: 0.02, dur: 8 },
+}
+const musicFile = (p: MusicPart): string | null => (MUSIC[p] === null ? null : `${MUSIC[p]}.ogg`)
+
 /** public/realm/opening/v5/ 에 들어온 파일 — Codex 그림·Flow 영상이 오면 이름을 여기에 적는다 */
 export const HAVE: ReadonlySet<string> = new Set<string>([
   // 11-30 밤: 주 담당이 원본 크기로 검수한 그림(D:/에셋창고/opening-v5/OP-*.png)을 굽고, 겹 둘(궤 · 신인)은 원래 그림(keyart)에서 오림 · a1.jpg·arrow.png 는 주 담당이 넣음 (a1 은 영상 없음)
@@ -106,10 +128,35 @@ export const SND = {
   tick: { f: 'ui_order_b.ogg', bus: 'music', what: '8분 테 (딱따기를 작게)' },
   twang: { f: 'op2_twang.ogg', bus: 'sfx', what: '시위 놓음 「탕」 (활터 shot_longbow · 0.3초)' },
   whoosh: { f: 'arrow_volley_c3.ogg', bus: 'sfx', what: '화살 「쉭」 (Arrow Flyby)' },
+  // 음악 재료 (파일은 맨 위 MUSIC 이 정한다 · null 이면 건너뜀)
+  pad: { f: musicFile('pad'), bus: 'music', what: '지속음 (아쟁 드론 · 30초 고리 · 코드 드론은 dronePadMul 배로 밑에)' },
+  daegeum: { f: musicFile('daegeum'), bus: 'music', what: '대금 독주 (4.5~32.5초 · 끝 1.5초 페이드)' },
+  swell: { f: musicFile('swell'), bus: 'music', what: '현 스웰 (정점이 박에 · 34.5 는 정점부터 · 58.5 는 3초 오르막)' },
+  choir: { f: musicFile('choir'), bus: 'music', what: '남성 합창 한 음 (들어옴이 박에 · 8초)' },
 } as const satisfies Readonly<Record<string, { readonly f: string | null; readonly bus: 'music' | 'sfx'; readonly what: string }>>
 export type SndId = keyof typeof SND
-/** 소리 하나 — at 박(절대)에 · vol 크기 · len 박만큼만 울리고 끊음 · off 초부터(파일 앞을 건너뜀 · 음수면 끝에서부터) */
-export interface Cue { readonly at: number; readonly snd: SndId; readonly vol?: number; readonly len?: number; readonly off?: number }
+/**
+ * 소리 하나 — at 박(절대)에 · vol 크기 · len 박만큼만 울리고 끊음(at 부터 셈) · off 초부터(파일 앞을 건너뜀 · 음수면 끝에서부터) ·
+ * 음악 재료만: pre = 박(at) 앞에 미리 낼 파일 머리(초 · 빼면 머리 전부 → 파일의 mark 가 at 에 온다) · loop = 고리로 돌림(len 까지)
+ */
+export interface Cue { readonly at: number; readonly snd: SndId; readonly vol?: number; readonly len?: number; readonly off?: number; readonly pre?: number; readonly loop?: boolean }
+export const isMusic = (id: SndId): id is MusicPart => id === 'pad' || id === 'daegeum' || id === 'swell' || id === 'choir'
+/**
+ * 신호 하나가 실제로 울리는 자리 (초) — file: sfx 아래 파일(null = 없음 · 건너뜀) · start: 소리 시계에 거는 시각 ·
+ * off: 파일 안 시작(음수면 끝에서부터) · dur: 울리는 길이(undefined = 파일 끝까지) · mark: 박에 맞는 시각(정점·들어옴) ·
+ * end: 음악 재료만 · 끝나는 시각(늦게 받은 재료는 그 사이 어디서든 제자리로 끼어든다).
+ * music 을 바꿔 넣으면 그 판으로 셈한다(시험 · 오프라인 그리기).
+ */
+export function cueTiming(c: Cue, bs: number, music: Readonly<Record<MusicPart, string | null>> = MUSIC): { readonly file: string | null; readonly start: number; readonly off?: number; readonly dur?: number; readonly mark: number; readonly end?: number } {
+  const at = c.at * bs
+  if (!isMusic(c.snd)) return { file: SND[c.snd].f, start: at, mark: at, ...(c.off !== undefined ? { off: c.off } : {}), ...(c.len !== undefined ? { dur: c.len * bs } : {}) }
+  const id = music[c.snd]
+  if (id === null) return { file: null, start: at, mark: at }
+  const m = MUSIC_FILES[id]?.mark ?? 0
+  const pre = Math.max(0, Math.min(m, c.pre ?? m))
+  const len = c.len !== undefined ? c.len * bs + pre : (MUSIC_FILES[id]?.dur ?? 0) - (m - pre)
+  return { file: `${id}.ogg`, start: at - pre, off: m - pre, mark: at, end: at - pre + len, ...(c.len !== undefined ? { dur: len } : {}) }
+}
 
 // ── 숏 ─────────────────────────────────────────────
 
@@ -186,7 +233,7 @@ export const SHOTS: readonly Shot[] = [
       { k: 'glow', x: 0.36, y: 0.12, r: 0.5, w: 0.22, color: '#fff3c8', a: { from: 0, to: 0.9, b0: 9, b1: 9.5 }, only: 'fb' },
     ],
     cap: [p('opening2.M1', 6)],
-    cues: [{ at: 6, snd: 'clap' }, { at: 6, snd: 'wind', vol: 0.45, len: 8 }, { at: 6, snd: 'boom', vol: 0.5 }],
+    cues: [{ at: 6, snd: 'clap' }, { at: 6, snd: 'wind', vol: 0.45, len: 8 }, { at: 6, snd: 'boom', vol: 0.5 }, { at: 6, snd: 'daegeum', vol: 1.2 }],
   },
   // 2 하늘의 자손이 신단수 아래로 내려와 — 빛기둥 자리부터 밤 → 새벽 · 빛 띠가 훑음 · 하늘·땅 두 겹
   {
@@ -202,7 +249,7 @@ export const SHOTS: readonly Shot[] = [
       { k: 'sweep', color: '#fff0c8', b0: 11.5, b1: 14.5 },
     ],
     cap: [p('opening2.M2a', 11)],
-    cues: [{ at: 11, snd: 'drone' }],
+    cues: [{ at: 11, snd: 'drone' }, { at: 11, snd: 'pad', vol: 1, loop: true, len: 70 }],
   },
   // 아사달에 첫 나라를 열었다 — 가까이(사람들 뒷모습) · 테두리빛 차오름
   {
@@ -298,7 +345,8 @@ export const SHOTS: readonly Shot[] = [
   {
     id: 'M6', b0: 44, b1: 52, kind: 'map', lightAt: 46, fireAt: 50, push: [46],
     cap: [p('opening2.M6', 44), p('opening2.M6.2', 46)],
-    cues: [{ at: 46, snd: 'hit' }, { at: 46, snd: 'gong', vol: 0.8 }, { at: 46, snd: 'drum' }, { at: 50, snd: 'drum', vol: 0.6 }],
+    // 첫 터짐: 스웰은 정점 0.2초 앞부터(33.0~34.5 무음 문 뒤라 들리는 건 34.5 정점부터) · 합창은 들어옴이 박에
+    cues: [{ at: 46, snd: 'hit' }, { at: 46, snd: 'gong', vol: 0.8 }, { at: 46, snd: 'drum' }, { at: 50, snd: 'drum', vol: 0.6 }, { at: 46, snd: 'swell', vol: 1.2, pre: 0.2 }, { at: 46, snd: 'choir', vol: 1.2 }],
   },
   // 7 쇠 두드리는 소리와 — 망치가 39.0(52박)에 닿음
   {
@@ -357,7 +405,8 @@ export const SHOTS: readonly Shot[] = [
   {
     id: '10', b0: 74, b1: 81, kind: 'map', allLit: true, unifyAt: 78, push: [78],
     cap: [p('opening2.10', 74), p('opening2.10.2', 78)],
-    cues: [{ at: 74, snd: 'drum', vol: 0.6 }, { at: 78, snd: 'hit' }, { at: 78, snd: 'drum' }],
+    // 둘째 최고조: 스웰 3초 오르막(55.5~)이 58.5 정점에 · 합창 들어옴도 58.5 · 둘 다 로고 전 무음(60.75)에서 끊음
+    cues: [{ at: 74, snd: 'drum', vol: 0.6 }, { at: 78, snd: 'hit' }, { at: 78, snd: 'drum' }, { at: 78, snd: 'swell', vol: 1.2, pre: 3, len: 3 }, { at: 78, snd: 'choir', vol: 1.2, len: 3 }],
   },
   { id: 'L1', b0: 81, b1: 82, kind: 'black' },
   // 제목 로고 — 같은 금빛 섬광 → 로고 · 0.5% 밀기 · 박 + 큰북 잔향

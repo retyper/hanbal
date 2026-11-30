@@ -701,6 +701,7 @@ export const en: Partial<Record<Key, string>> = {
   'node.todo': 'To do',
   'node.ptOn': 'The {home} settler party of {hh|household|households} settles here · Tap to recall',
   'node.ptGo': 'Settle the {home} party of {hh|household|households} here · Migrate',
+  'node.houseGo': 'This town is full · Build pit houses (움집 마을) here to make room',
   'node.partyMade': 'Settler party raised · Tap to recall',
   'node.partySend': 'Send settlers to {to}',
   'node.partyHH': ' · {k|household|households}',

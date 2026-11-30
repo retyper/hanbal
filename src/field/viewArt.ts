@@ -279,6 +279,11 @@ export function riverFortTroop(art: Art, kind: string, side: number): Strip | nu
   return art.strips.get(key)!.strip
 }
 
+/** 그 그림을 아직 받는 중인가 (받다 실패했으면 false — 그때는 옛 바닥으로 그린다) */
+export function riverFortPending(art: Art, name: string): boolean {
+  const img = art.pieces.get(`riverfort:${name}`)
+  return img === undefined || !img.complete
+}
 export function riverFortImage(art: Art, name: string): HTMLImageElement | null {
   const key = `riverfort:${name}`
   let img = art.pieces.get(key)

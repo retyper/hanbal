@@ -9,6 +9,8 @@ import type { Point, Shape } from './giant-core.ts'
 import { SHAMAN_ART, SHAMAN_SOURCE, SHAMAN_FLAMES, bakedPoint, shamanBody, shamanGlow, type ShamanPiece } from './shaman-art.ts'
 import { makeShamanPose, shamanCollisionBounds, shamanPoint, shamanSx, shamanSy, shamanHpOf, type ShamanState, type ShamanFrame, type ShamanHp, type ShamanKey } from './shaman.ts'
 import { drawImugiThreats } from './imugi-view.ts'
+import { drawTellShapes, giantTell } from './tell-fill.ts'
+import { noteHeroBehind } from './boss-feel.ts'
 import { AURA_ART } from './fx-aura.ts'
 
 const V = S.view, K = S.rig.scale, TAU = Math.PI * 2, H = C.height
@@ -164,7 +166,9 @@ export function drawShaman(ctx: CanvasRenderingContext2D, images: Images, g: Sha
   const f = g.pose.frame, b = shamanVisualBounds(g), behind = !!b && o.heroY < f.y - V.behindPad && o.heroX > b.left && o.heroX < b.right && o.heroY > b.top
   const since = g.age - g.keyAt, prev = since < V.keyFade && g.keyFrom !== f.key ? { key: g.keyFrom, alpha: 1 - since / V.keyFade } : undefined
   // 등장: 먼저 불로 된 몸이 타오르고 → 그 속에서 몸이 드러난다
-  const entry = g.state === 'entry', look = behind ? V.behindAlpha : 1, alpha = look * (entry ? smooth((f.rise - .3) / .6) : 1), fire = entry ? look * smooth(f.rise / .25) * (1 - smooth((f.rise - .45) / .55)) : 0
+  // 12-01 몸을 옅게 하지 않는다 — 다 그린 뒤 판이 장수를 하늘빛 실루엣으로 한 번 더 (boss-feel.ts)
+  if (behind) noteHeroBehind()
+  const entry = g.state === 'entry', look = 1, alpha = look * (entry ? smooth((f.rise - .3) / .6) : 1), fire = entry ? look * smooth(f.rise / .25) * (1 - smooth((f.rise - .45) / .55)) : 0
   if (!drawBody(ctx, images, g, f, alpha, fire, prev)) return false
   drawHemFlames(ctx, images, g, f, alpha)
   drawSmear(ctx, images, g, f)
@@ -290,7 +294,7 @@ export function drawShamanThreats(ctx: CanvasRenderingContext2D, images: Images,
   const a = g.attack, fl = images.get(FLAME)
   if (g.state !== 'entry') { drawImugiThreats(ctx, g.environment.shapes); drawEnvFire(ctx, fl, g) }
   if (!a) return
-  if (g.state === 'tell' || g.state === 'strike') drawImugiThreats(ctx, a.shapes)
+  if (g.state === 'tell' || g.state === 'strike') { const t = giantTell(g); drawTellShapes(ctx, a.shapes, t.progress, t.left) }   // 12-01 차오르는 원
   // 몸 예고 동안엔 바닥이 없다 · 붉은 바닥이 뜬 뒤에야 다음 타(연타)의 자리를 점선으로
   if (g.state === 'tell' || g.state === 'strike') outline(ctx, a.subs.slice(a.sub + 1).flatMap(s => s.shapes))
   if (g.state !== 'strike') return

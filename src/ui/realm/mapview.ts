@@ -16,7 +16,7 @@ import { strikeLive } from '../../realm/ai.ts'
 import { relationOf } from '../../realm/diplomacy.ts'
 import { met } from '../../realm/discovery.ts'
 import { postHero, rulerOf } from '../../realm/heroes.ts'
-import { crowdOf, freeSite, soilOf, inboundOf, isCoast, nodeHarvest, nodeSpecials, nodeYield } from '../../realm/economy.ts'
+import { crowdOf, freeSite, homeRoom, soilOf, inboundOf, isCoast, nodeHarvest, nodeSpecials, nodeYield } from '../../realm/economy.ts'
 import { visibleRange } from '../../realm/intel.ts'
 import { customMarks } from '../../realm/hooks.ts'
 import { blockedWhy, forceOf, seasonOf } from '../../realm/season.ts'
@@ -33,6 +33,8 @@ import { crownTargets } from './crowns.ts'
 import { wonderMark } from './wondermap.ts'
 import { leagueRopeSvg } from './league.ts'
 import { redrawMapCanvases, registerMapCanvas, type CloudSpec, type MapCanvasData, type RoadOp } from './mapcanvas.ts'
+import { smoothArea, smoothLines } from './mapsmooth.ts'
+import { registerMapFx } from './mapfx.ts'
 
 /** 미리 받아 둔 다음 계절 지도 그림 — 붙잡아 두어야 브라우저가 풀어 둔 그림을 버리지 않는다 */
 const warm = new Map<string, HTMLImageElement>()
@@ -630,6 +632,25 @@ export const MAP_CSS = `
   background: radial-gradient(ellipse at 45% 50%, #2a1d10cc 0, #2a1d1088 45%, #2a1d1000 72%); }
 .map .rumor small { display: block; font-size: .7em; font-weight: 500; opacity: .8; }
 @media (prefers-reduced-motion: reduce) { .map .fogc { animation: none; } }
+/* ───── 아트 검토 12-01 (tools/out/screens-1201/MEGAHIT-PLAN ③) ───── */
+/* 움직이는 겹 (mapfx.ts) — 보이는 칸만 덮는 그림판 둘 (밑: 땅·길 그림판 밑 · 위: 그 위, 고을·말·이름표 밑) · 크기·자리는 mapfx 가 단다 */
+.map :is(canvas.mapfx, canvas.mapfx2) { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 0; }
+/* 이름표 칸은 평소 하나만 — 그 고을을 골랐거나(.sel) 크게 볼 때(data-zx · zoom.ts) 전부 (trayItems) */
+.map .lb .lbg .lbx { display: none; }
+.map .lb.sel .lbg .lbx, .map[data-zx] .lb .lbg .lbx { display: contents; }
+/* 「개척단 필요」 — 초록 알약 대신 작은 깃발 하나 · 고른 고을에서만 글 (뜻은 title 로도) */
+.map .nd .stl { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; padding: 0; border-radius: 50%; }
+.map .nd .stl b { display: none; font: inherit; }
+.map .nd.sel .stl { display: inline-flex; align-items: center; gap: .25em; width: auto; padding: 0 6px 0 4px; border-radius: 9px; }
+.map .nd.sel .stl b { display: inline; }
+.map .nd .stl .stlf { position: relative; display: block; width: .78em; height: .92em; }
+.map .nd .stl .stlf::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: .14em; border-radius: .07em; background: #f4ffe8; }
+.map .nd .stl .stlf::after { content: ''; position: absolute; left: .14em; top: .04em; border-left: .62em solid #f4ffe8; border-top: .25em solid transparent; border-bottom: .25em solid transparent; }
+/* 우리 도읍이 숨 쉰다 (scale 만 · transform 과 따로라 다른 움직임과 안 부딪친다) — 저사양·쉬는 때는 quality.ts 가 멈춘다 */
+@media (prefers-reduced-motion: no-preference) {
+  .map .nd.mycap img.st { transform-origin: 50% 85%; animation: capbr var(--capT, 2.6s) ease-in-out infinite alternate; }
+}
+@keyframes capbr { from { scale: 1; } to { scale: var(--capS, 1.05); } }
 `
 
 export interface MapMarch {
@@ -991,6 +1012,8 @@ export function mapHtml(
   const lordAway = capOf != null && lord !== null && postHero(r, capOf)?.id !== lord.id
   // 결승선 — 이기는 데 남은 도읍마다 왕관이 떠 있다 (위원회 11-08 loop L4 · 정복이 반을 넘으면)
   const crowns = crownTargets(r, me)
+  /** 밥 짓는 연기가 오를 고을 (지도 0~1 자리 · 고을 그림 너비 몫) — mapfx 가 낱알로 그린다 */
+  const smokeAt: Array<{ x: number; y: number; w: number }> = []
   for (const n of Object.values(r.nodes).sort((x, y) => (x.id < y.id ? -1 : 1))) {
     if (!seen(n.id)) continue
     const p = pos(n.id)
@@ -1018,6 +1041,8 @@ export function mapHtml(
     const kcls = (cap ? ' k-cap' : owner === null || n.kind === 'sodo' ? ' k-free' : '') + (n.kind === 'port' ? ' k-port' : '') + (n.kind === 'sodo' ? ' k-sodo' : '')
     // 살아 있는 지도 (형: "화면들이 너무 정적… 어딘가는 계속 움직이거나") — 사람 사는 고을엔 밥 짓는 연기, 박자는 고을마다 다르게
     const lived = owner !== null && n.hh > 0 && n.kind !== 'sodo'
+    // 캔버스 판은 연기를 움직이는 겹(mapfx)이 낱알로 그린다 — 불탄·막 차지한 고을은 제 연기가 따로 있다
+    if (lived && cvMode && !fxOff() && !burning.has(n.id) && !taken.has(n.id)) smokeAt.push({ x: p[0], y: p[1], w: ICON_W * RA.nodeScale * sizeOf(n.hh) * (cap ? CAP_ICON : 1) })
     const yl = (Object.entries(nodeYield(r, n.id, season)) as Array<[keyof typeof GOOD_NAME, number]>).filter(([, v]) => v > 0).map(([g, v]) => `${GOOD_NAME[g]} ${v}`)
     const hv = nodeHarvest(r, n.id)
     const more = owner === null ? '' : [yl.length > 0 ? `이번 계절 · ${yl.join(' · ')}` : '', hv > 0 ? `가을걷이 곡식 약 ${hv}` : ''].filter((x) => x !== '').join(' / ')
@@ -1030,7 +1055,7 @@ export function mapHtml(
     const tg = target.get(n.id)
     const go = tg !== undefined && !tg.off ? ` data-act="${tg.act ?? 'go'}" data-edge="${tg.edge}"${tg.goal !== undefined ? ` data-goal="${tg.goal}"` : ''}` : ''
     const tcls = (tg === undefined ? '' : tg.off ? ' tgt off' : tg.on ? ' tgt on' : ' tgt') + (tg?.act === 'ptgo' ? ' pp' : '') + (tg?.goal !== undefined ? ' farg' : '')
-    nodes += `<div class="nd${kcls}${tg === undefined && settleable.has(n.id) && !settling.has(n.id) ? ' stlok' : ''}${selected === n.id ? ' sel' : ''}${dim(owner) && tg === undefined ? ' dim' : ''}${tcls}${far}${thr}${fr}"${go} data-node="${n.id}" style="left:${p[0] * 100}%;top:${p[1] * 100}%;--c:${color};--s:${sizeOf(n.hh).toFixed(2)};--d:${(-beat(n.id) * 7).toFixed(2)}s" title="${n.name} · ${NODE_KIND_NAME[n.kind]} · ${who}"${more !== '' ? ` data-more="${more}"` : ''}>`
+    nodes += `<div class="nd${kcls}${ours && n.id === capOf ? ' mycap' : ''}${tg === undefined && settleable.has(n.id) && !settling.has(n.id) ? ' stlok' : ''}${selected === n.id ? ' sel' : ''}${dim(owner) && tg === undefined ? ' dim' : ''}${tcls}${far}${thr}${fr}"${go} data-node="${n.id}" style="left:${p[0] * 100}%;top:${p[1] * 100}%;--c:${color};--s:${sizeOf(n.hh).toFixed(2)};--d:${(-beat(n.id) * 7).toFixed(2)}s" title="${n.name} · ${NODE_KIND_NAME[n.kind]} · ${who}"${more !== '' ? ` data-more="${more}"` : ''}>`
     // 특산 — 사람이 살면 나는 것 (쇠·소금·나무·말). 빈땅도 보여 "일구면 말이 난다"를 미리 안다
     const sp = nodeSpecials(r, n.id)
     // 땅의 결 — 특산 그림에 ▲(잘 난다)·▼(덜 난다) · 쌀이 좋고 나쁜 땅은 벼 그림도 (economy.soilOf · 형 11-05 · 메모리 rules-visible-on-map)
@@ -1044,7 +1069,7 @@ export function mapHtml(
     // 붐빔 — 우리 고을이 품에 가까우면 노란 띠, 넘치면 붉은 「붐빈다」 (집이 더디게 는다)
     const cr = ours && n.kind !== 'sodo' ? crowdOf(n) : 0
     // 넘칠 때만 글자로 — 뜻 모를 노란 막대(곧 붐빔)는 걷었다 (형 10-23: "개마 들머리 마을 위에 노란색 바가 하나 생겼는데 이거 뭐임")
-    const crowd = cr > 1 ? '<span class="crw full" title="집이 품을 넘쳐 더디게 늘고, 남는 백성은 저절로 이웃 고을로 옮겨 간다">붐빈다</span>' : ''
+    const crowd = cr > 1 ? '<span class="crw full" title="집이 품을 넘쳐 더디게 늘고, 남는 백성은 저절로 이웃 고을로 옮겨 간다 · 움집 마을을 지으면 품이 늘어납니다">붐빈다</span>' : ''
     // 계절따라 걸리는 규칙도 그림으로 — 봄·가을 안개(숨기 좋다) · 겨울 언 해자(못 막는다) (prose.tagNow 와 같은 것)
     const now = n.tags.map((t) => tagNow(t, season)).filter((x) => x !== null).join(' ')
     const mist = n.tags.includes('fog') && now !== '' ? `<span class="mist" title="${now}"><img src="${art}map-world/cloud-3.webp" alt=""></span>` : ''
@@ -1054,11 +1079,12 @@ export function mapHtml(
     // 풍습이 이 고을에 걸려 있다 — 쇠 곱 · 쇠뇌 틀 · 불씨 · 고갯목 … (규칙은 지도에 보이게 · GAP §11 · hooks.customMarks)
     const cms = customMarks(r, n.id, me)
     // 짓는 중 — 무엇을 · 몇 달 남았나 · 얼마나 됐나 둥근 눈금 (형 11-01: "목책 짓는 거랑 해자 파는 것도 시간이 안 나와서 문제")
-    const bld = (r.builds ?? []).filter((b) => b.node === n.id && b.faction === me).map((b) => {
+    const bldL = (r.builds ?? []).filter((b) => b.node === n.id && b.faction === me).map((b) => {
       const left = Math.max(1, b.done - r.season + 1)
       const p = Math.min(1, Math.max(0, 1 - left / seasons(r, 1)))
       return `<b class="bld" style="--p:${p.toFixed(2)}" title="${DEF_NAME[b.what]} 짓는 중 · ${turnsLabel(r, left)} 뒤 선다"><img src="${art}icon/settle-${b.what === 'moat' ? 'moat' : 'palisade'}.png" alt="">${turnsLabel(r, left)}</b>`
-    }).join('')
+    })
+    const bld = bldL.join('')
     // 특산·지은 것은 이름표 옆 어두운 칸에 — 고을 그림 위에 흰 동그라미로 떠 있으면 이웃 고을 것인지 헷갈리고 지도가 어지럽다
     // (형 10-24: "지역에서 생산되는 품목도 우상단 동그라미가 아니라 더 효과적이게" — 문명 6 도시 배너처럼 이름에 붙인다)
     // 고을 일터 — 이름표 칸 맨 앞에 금테 그림 하나 (works.ts · 규칙은 지도에 보이게)
@@ -1066,13 +1092,20 @@ export function mapHtml(
     // 같은 일터가 여러 터면 그림표 하나에 ×수 (형 11-09: 논 넷도 된다)
     const wkN = new Map<WorkWhat, number>()
     for (const [w] of worksOf(n)) wkN.set(w, (wkN.get(w) ?? 0) + 1)
-    const wk = [...wkN].map(([w, c]) => `<img class="lbw" src="${art}icon/${WORKS[w].icon}.png" alt="${WORKS[w].name}" title="${WORKS[w].name}${c > 1 ? ` ${c}곳` : ''}: ${WORKS[w].does}">${c > 1 ? `<i class="lbwn">×${c}</i>` : ''}`).join('')
+    const wkL = [...wkN].map(([w, c]) => `<img class="lbw" src="${art}icon/${WORKS[w].icon}.png" alt="${WORKS[w].name}" title="${WORKS[w].name}${c > 1 ? ` ${c}곳` : ''}: ${WORKS[w].does}">${c > 1 ? `<i class="lbwn">×${c}</i>` : ''}`)
+    const wk = wkL.join('')
     // 주인 없는 철광·포구에 쌓인 것 — 군대가 밟으면 그 나라가 거둔다 (형 11-05 · 규칙은 지도에 보이게)
     // 쌓인 것 — 1 이 안 돼도 보인다: 숫자 + 아래에 차오르는 띠 (형 11-05: "쌓이는 것도 안 보이고 · 유저는 이거 모른다고")
-    const stash = freeSite(n) ? (Object.entries(n.stash ?? {}) as Array<[keyof typeof GOOD_NAME, number]>).filter(([, v]) => v > 0.01).map(([g, v]) => `<span class="lbst" title="쌓인 ${GOOD_NAME[g]} · 군사가 머물면 달마다 거둔다 · 우리 땅으로는 개척단" style="--f:${(v - Math.floor(v + 1e-9)).toFixed(2)}"><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}">${Math.floor(v + 1e-9)}</span>`).join('') : ''
+    const stashL = freeSite(n) ? (Object.entries(n.stash ?? {}) as Array<[keyof typeof GOOD_NAME, number]>).filter(([, v]) => v > 0.01).map(([g, v]) => `<span class="lbst" title="쌓인 ${GOOD_NAME[g]} · 군사가 머물면 달마다 거둔다 · 우리 땅으로는 개척단" style="--f:${(v - Math.floor(v + 1e-9)).toFixed(2)}"><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}">${Math.floor(v + 1e-9)}</span>`) : []
+    const stash = stashL.join('')
     const tray = stash !== '' || mkt !== '' || wk !== '' || sp.length > 0 || riceSoil !== undefined || fish !== '' || dfs.length > 0 || cms.length > 0 || bld !== ''
-      ? `<span class="lbg${n.owner === null || n.hh <= 0 ? ' idle' : ''}">${stash}${mkt}${wk}${[...(riceSoil !== undefined ? [spImg('grain', '')] : []), ...sp.map((g) => spImg(g, `${GOOD_NAME[g]}: 사람이 살면 난다`))].join('')}${fish}${dfs.map((t) => `<i class="${t}" title="${DEF_TITLE[t]}">${DEF_NAME[t]}</i>`).join('')}`
-        + `${bld}${cms.map((m) => `<i class="cmk${m.hot === true ? ' hot' : ''}" title="${m.tip}"${m.hot === true ? ` data-l="${m.label}"` : ''}>${m.label}</i>`).join('')}</span>`
+      ? `<span class="lbg${n.owner === null || n.hh <= 0 ? ' idle' : ''}">${trayItems([
+        ...stashL.map((h) => [1, h] as const), ...(mkt !== '' ? [[2, mkt] as const] : []), ...wkL.map((h) => [6, h] as const),
+        ...(riceSoil !== undefined ? [[riceSoil.up ? 4 : 10, spImg('grain', '')] as const] : []),
+        ...sp.map((g) => [soil.get(g) === undefined ? 5 : soil.get(g)!.up ? 4 : 9, spImg(g, `${GOOD_NAME[g]}: 사람이 살면 난다`)] as const),
+        ...(fish !== '' ? [[9, fish] as const] : []), ...dfs.map((t) => [7, `<i class="${t}" title="${DEF_TITLE[t]}">${DEF_NAME[t]}</i>`] as const), ...bldL.map((h) => [3, h] as const),
+        ...cms.map((m) => [m.hot === true ? 0 : 8, `<i class="cmk${m.hot === true ? ' hot' : ''}" title="${m.tip}"${m.hot === true ? ` data-l="${m.label}"` : ''}>${m.label}</i>`] as const),
+      ])}</span>`
       : ''
     labels.push({
       // 나라 많은 판은 지금 지명 줄을 빼 이름표를 한 줄로 — 작아야 제 고을 곁에 붙는다 (형 10-26: "마을 텍스트 바가 너무 큼 · 줄여서 제대로 그 마을의 텍스트라는 게 보이게")
@@ -1101,7 +1134,7 @@ export function mapHtml(
     // 주인 없이 사람만 사는 고을 — 군대가 닿으면 철광·포구는 쌓인 것을 거두고(편입은 개척단 · 형 11-05) 그 밖은 싸움 없이 우리 땅 (season.walkIn · 형 10-31: "문명6 촌락처럼")
     const freeTake = owner === null && n.kind !== 'wild' && n.kind !== 'sodo' && n.hh > 0 && !Object.values(r.armies).some((a) => a.at === n.id && a.march === null)
       ? `<span class="frtb" title="주인 없는 터: 군사가 닿으면 쌓인 것을 거두고, 머무는 동안 달마다 거둡니다 · 우리 땅으로는 개척단">${nodeSpecials(r, n.id).slice(0, 2).map((g) => `<i class="frtp"><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}"></i>`).join('')}<i class="frts"><img src="${art}icon/unit-spear.png" alt=""></i></span>` : ''
-    nodes += `${crowns.has(n.id) ? `<i class="crownm"><img src="${art}icon/crown-gold.png" alt=""></i>` : ''}${wonderMark(r, me, n, art)}${holy}<span class="base"></span><img class="st" src="${art}icon/${nodeIcon(n)}.png" alt="">${holyFront}<span class="ring"></span>${selected === n.id ? GEM : ''}${sct}${rb}${rpac}${taken.has(n.id) ? `<img class="burnsm won" src="${art}fx/smoke.png" alt=""><span class="plant"><i class="pole"></i><i class="cloth" style="--fc:${FACTION_ART[me]?.color ?? '#c9a45a'}"><img src="${art}icon/${FACTION_ART[me]?.emblem ?? 'emblem-shell'}.png" alt=""></i></span><i class="wonring"></i><span class="wonchip">점령</span>` : burning.has(n.id) ? `<img class="burnsm" src="${art}fx/smoke.png" alt=""><img class="burnfx" src="${art}fx/fire.png" alt="">` : lived ? '<i class="smk"></i>' : ''}${held.has(n.id) ? '<span class="heldchip">🛡 지켜 냈다</span>' : ''}${hauled.has(n.id) ? `<span class="haulchip">${(Object.entries(hauled.get(n.id)!) as Array<[Good, number]>).map(([g, v]) => `<b>+${v}</b><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}">`).join('')}</span>` : ''}${mist}${ice}${gface}${badge}${thr !== '' ? '<i class="thr">⚔</i>' : ''}${poisedAt.has(n.id) ? '<span class="strk"><i>⚔</i>다음 달 친다</span>' : ''}${tg !== undefined ? (tg.chip !== '' ? `<span class="tchip">${tg.chip}</span>` : '') : settleable.has(n.id) ? (settling.has(n.id) ? '' : '<span class="stl">개척단 필요</span>') : freeTake !== '' ? freeTake : crowd}</div>`
+    nodes += `${crowns.has(n.id) ? `<i class="crownm"><img src="${art}icon/crown-gold.png" alt=""></i>` : ''}${wonderMark(r, me, n, art)}${holy}<span class="base"></span><img class="st" src="${art}icon/${nodeIcon(n)}.png" alt="">${holyFront}<span class="ring"></span>${selected === n.id ? GEM : ''}${sct}${rb}${rpac}${taken.has(n.id) ? `<img class="burnsm won" src="${art}fx/smoke.png" alt=""><span class="plant"><i class="pole"></i><i class="cloth" style="--fc:${FACTION_ART[me]?.color ?? '#c9a45a'}"><img src="${art}icon/${FACTION_ART[me]?.emblem ?? 'emblem-shell'}.png" alt=""></i></span><i class="wonring"></i><span class="wonchip">점령</span>` : burning.has(n.id) ? `<img class="burnsm" src="${art}fx/smoke.png" alt=""><img class="burnfx" src="${art}fx/fire.png" alt="">` : lived && (!cvMode || fxOff()) ? '<i class="smk"></i>' : ''}${held.has(n.id) ? '<span class="heldchip">🛡 지켜 냈다</span>' : ''}${hauled.has(n.id) ? `<span class="haulchip">${(Object.entries(hauled.get(n.id)!) as Array<[Good, number]>).map(([g, v]) => `<b>+${v}</b><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}">`).join('')}</span>` : ''}${mist}${ice}${gface}${badge}${thr !== '' ? '<i class="thr">⚔</i>' : ''}${poisedAt.has(n.id) ? '<span class="strk"><i>⚔</i>다음 달 친다</span>' : ''}${tg !== undefined ? (tg.chip !== '' ? `<span class="tchip">${tg.chip}</span>` : '') : settleable.has(n.id) ? (settling.has(n.id) ? '' : '<span class="stl" title="개척단 필요"><i class="stlf"></i><b>개척단 필요</b></span>') : freeTake !== '' ? freeTake : crowd}</div>`
   }
   // 우리 군대의 말 — 고을 밑에 나란히. 누르면 고르고, 갈 곳이 지도에 밝아진다
   const byNode = new Map<string, MapToken[]>()
@@ -1212,16 +1245,24 @@ export function mapHtml(
     for (const o of roadOps) if (o.d !== lastD) { lastD = o.d; rk += `${o.d.length}.${hashStr(o.d)},` }
     const key = hashStr(`${region}|${W}|${H}|${art}|${pv?.key ?? ''}|${rk}|${fogCv?.key ?? ''}|${landD.length}`)
     const st = cvStatic(region, W, H)
+    const RM = P.realmMap
+    const soft = softBorders()
+      ? { myLine: mixHex(MY_LAND, MY_EDGE_DARK, 0.55), underPx: RM.myUnderPx, underA: RM.myUnderA, linePx: RM.myLinePx, lineA: RM.myLineA } : undefined
+    const cvKey = soft !== undefined ? `${key}s${RM.myUnderPx},${RM.myUnderA},${RM.myLinePx},${RM.myLineA},${RM.otherLinePx}` : key
     registerMapCanvas({
-      key, W, H, land: landD, fills: pv?.fills ?? [], band: pv?.band ?? null, rims: pv?.rims ?? [], towns: pv?.towns ?? [], inks: pv?.inks ?? [],
-      gold: pv?.gold ?? '', myLand: MY_LAND, myDark: MY_EDGE_DARK, myCore: MY_EDGE_CORE,
+      key: cvKey, W, H, land: landD, fills: pv?.fills ?? [], band: pv?.band ?? null, rims: pv?.rims ?? [], towns: pv?.towns ?? [], inks: pv?.inks ?? [],
+      gold: pv?.gold ?? '', myLand: MY_LAND, myDark: MY_EDGE_DARK, myCore: MY_EDGE_CORE, ...(soft !== undefined ? { soft } : {}),
       rivers: st.rivers, riverPaint: RIVER_PAINT, fog: fogCv?.fog ?? null, roads: roadOps, clouds: fogCv?.clouds ?? [],
-      px: { border: T.mapBorderPx, ink: T.mapBorderInkPx, town: T.mapTownLinePx, townDash: T.mapTownDashPx, myEdge: T.mapMyEdgePx },
+      // 편 국경의 남의 나라 선은 제 땅 안쪽 반만 보인다 — 보이는 굵기 otherLinePx 의 두 배로 긋는다
+      px: { border: soft !== undefined ? RM.otherLinePx * 2 : T.mapBorderPx, ink: T.mapBorderInkPx, town: T.mapTownLinePx, townDash: T.mapTownDashPx, myEdge: T.mapMyEdgePx },
     })
-    cvTag = `<canvas class="mapcv" aria-hidden="true" data-cvkey="${key}"></canvas>`
+    cvTag = `<canvas class="mapcv" aria-hidden="true" data-cvkey="${cvKey}"></canvas>`
+    // 움직이는 겹 (mapfx.ts) 둘 — 밑(계절 덮개 · 구름 그림자)은 지도 그림 바로 위·국경 밑이라 덮개가 국경을 흐리지 않는다 ·
+    // 위(흐르는 전선 · 밥 짓는 연기)는 국경·길 위, 고을·말 밑
+    if (!fxOff()) cvTag = `<canvas class="mapfx" aria-hidden="true" data-fxkey="${registerMapFx({ W, H, season, front: pv?.front ?? '', towns: smokeAt })}"></canvas>${cvTag}<canvas class="mapfx2" aria-hidden="true"></canvas>`
   }
   const fogWordsHtml = (fog ?? fogCv)?.words ?? ''
-  return `<div class="map" data-live="style data-zl" data-seen="${seenBox}" data-region="${region}"${cvMode ? ' data-cv' : ''}${CROWDED.has(region) ? ' data-dense' : ''}${world ? ` data-world="${season}"` : ''} data-aspect="${W / H}" data-zmax="${RA.zmax}" style="${bg}aspect-ratio:${W} / ${H};--ns:${RA.nodeScale};--ls:${RA.labelScale}">${cvTag}${svg}${cvMode ? '' : '<div class="clsh"></div>'}${fogWordsHtml}${nodes}${walkSvg}${toks}${placeLabels(labels, byNode, W, H, RA.nodeScale, RA.labelScale)}${names}${arrowSvg}</div>`
+  return `<div class="map" data-live="style data-zl data-zx" data-seen="${seenBox}" data-region="${region}"${cvMode ? ' data-cv' : ''}${CROWDED.has(region) ? ' data-dense' : ''}${world ? ` data-world="${season}"` : ''} data-aspect="${W / H}" data-zmax="${RA.zmax}" style="${bg}aspect-ratio:${W} / ${H};--ns:${RA.nodeScale};--ls:${RA.labelScale};--capT:${P.realmMap.capBreathS}s;--capS:${P.realmMap.capBreathScale}">${cvTag}${svg}${cvMode ? '' : '<div class="clsh"></div>'}${fogWordsHtml}${nodes}${walkSvg}${toks}${placeLabels(labels, byNode, W, H, RA.nodeScale, RA.labelScale)}${names}${arrowSvg}</div>`
 }
 
 /** 지도 위 우리 군대의 말 — 머무는 군대 하나에 하나 */
@@ -1279,6 +1320,8 @@ export interface MapTarget {
 
 /** 고을 그림의 너비 — 지도 너비의 몫 (CSS .nd width 8.5% 와 같은 값) */
 const ICON_W = 0.085
+/** 도읍 그림은 이만큼 크다 — MAP_CSS 의 .nd.k-cap --cs 와 같은 값 */
+const CAP_ICON = 1.45
 /** 고을에 머무는 말 줄(.toks)이 고을 한가운데서 오른쪽으로 비켜 서는 몫 — 지도 너비의 몫 (turnplay 가 걷는 군대를 같은 자리에 세운다) */
 export const tokAnchorDx = (region: RegionId): number => ICON_W * REGION_ART[region].nodeScale * 0.5
 /** 이름 글자 크기 — 지도 높이의 몫 (CSS 2.1cqh 와 같은 값) */
@@ -1301,6 +1344,17 @@ function relChip(r: Realm, me: string, owner: string | null): string {
   if (rel.state === 'ally') return '<i class="lbr ally" title="동맹">동맹</i>'
   if (rel.state === 'truce') return '<i class="lbr tru" title="화친">화친</i>'
   return ''
+}
+
+/**
+ * 이름표 칸의 그림들 — 평소엔 가장 중요한 하나만, 나머지는 .lbx 에 싸 둔다 (그 고을을 골랐거나 크게 볼 때 보인다 · 아트 검토 12-01 「딱지가 지도보다 먼저 보인다」).
+ * 값이 작을수록 중요하다: 0 불붙은 풍습 · 1 쌓인 것(지금 거둔다) · 2 머무는 상단 · 3 짓는 중 · 4 잘 나는 특산 · 5 특산 · 6 일터 · 7 지은 것 · 8 풍습 · 9 고기잡이·덜 나는 특산 · 10 덜 나는 곡식.
+ * 차례는 원래대로 두고 고른 하나만 싸지 않는다 — 고르면 지금과 같은 줄이 그대로 보인다
+ */
+function trayItems(items: ReadonlyArray<readonly [number, string]>): string {
+  let pick = 0
+  for (let i = 1; i < items.length; i++) if (items[i]![0] < items[pick]![0]) pick = i
+  return items.map(([, h], i) => (i === pick ? h : `<span class="lbx">${h}</span>`)).join('')
 }
 
 interface LabelIn {
@@ -1546,7 +1600,7 @@ function bakeBand(items: readonly BandItem[], W: number, H: number, blur: number
     g.lineJoin = 'round'
     for (const x of items) {
       g.save()
-      g.clip(new Path2D(x.own))
+      g.clip(new Path2D(x.own), 'evenodd') // 편 국경 고리의 땅 속 섬은 구멍 (mapcanvas 와 같은 규칙)
       g.globalAlpha = x.a
       g.strokeStyle = x.col
       g.lineWidth = x.w
@@ -1576,6 +1630,10 @@ function bakeBand(items: readonly BandItem[], W: number, H: number, blur: number
  * 나라 빛(FACTION_ART)에는 이만큼 짙고 맑은 파랑이 없다 — 남의 땅과 섞이지 않는다
  */
 export const MY_LAND = '#2f8cff'
+/** 둥근 국경을 쓰는가 — ?mapsoft=0 이면 옛 곧은 꺾은선 (전후 비교 · 아트 검토 12-01) */
+/** 움직이는 겹(mapfx)을 안 쓰는가 — ?mapfx=0 이면 옛 CSS 연기 · 계절 덮개 없음 (전후 비교) */
+const fxOff = (): boolean => typeof location !== 'undefined' && /[?&]mapfx=0/.test(location.search)
+const softBorders = (): boolean => P.realmMap.borderPasses > 0 && !(typeof location !== 'undefined' && /[?&]mapsoft=0/.test(location.search))
 const MY_EDGE_DARK = '#0a1a3a'
 const MY_EDGE_CORE = '#eaf4ff'
 
@@ -1590,7 +1648,7 @@ const MY_EDGE_CORE = '#eaf4ff'
 let provKey = ''
 let provOut = ''
 /** 캔버스 판이 쓸 땅빛 그림감 — provincesSvg(…, cv=true) 가 채운다 */
-interface ProvCv { key: string; fills: MapCanvasData['fills']; band: HTMLCanvasElement | null; rims: MapCanvasData['rims']; towns: MapCanvasData['towns']; inks: MapCanvasData['inks']; gold: string }
+interface ProvCv { key: string; fills: MapCanvasData['fills']; band: HTMLCanvasElement | null; rims: MapCanvasData['rims']; towns: MapCanvasData['towns']; inks: MapCanvasData['inks']; gold: string; front: string }
 let provCv: ProvCv | null = null
 /** 짧은 지문 — 캔버스 키용 (FNV-1a) */
 function hashStr(s: string): string {
@@ -1628,7 +1686,12 @@ function provincesSvg(
   if (z === undefined) { if (cv) provCv = null; return '' }
   const ids = Object.keys(r.nodes).sort()
   const ownerOf = (id: string): string | null => (id === '' ? null : r.nodes[id]?.owner ?? null)
-  const key = `${cv ? 'c' : 's'}|${region}|${W}|${me}|${focus ?? ''}|${clipped ? 1 : 0}|${P.realm.mapBorderPx},${P.realm.mapBorderInkPx},${P.realm.mapTownLinePx},${P.realm.mapTownDashPx},${P.realm.mapMyEdgePx}|${ids.map((id) => `${ownerOf(id) ?? ''}${seen(id) ? '' : '?'}`).join(',')}`
+  // 캔버스 판은 국경을 둥글게 편다 (mapsmooth.ts · 아트 검토 12-01) — 전쟁 중인 나라와 맞닿은 우리 둘레는 따로 꺼내 붉은 점선으로 흘린다(mapfx)
+  const RM = P.realmMap
+  const smooth = cv && softBorders()
+  const atWar = (o: string | null): boolean => o !== null && o !== me && r.factions[o] !== undefined && met(r, me, o) && relationOf(r, me, o).state === 'war'
+  const smKey = smooth ? `${RM.borderPasses},${RM.borderWobbleSeg},${RM.borderWobbleAmp},${RM.myFillA},${RM.otherFillA}|${Object.keys(r.factions).sort().filter(atWar).join(',')}` : ''
+  const key = `${cv ? 'c' : 's'}|${smKey}|${region}|${W}|${me}|${focus ?? ''}|${clipped ? 1 : 0}|${P.realm.mapBorderPx},${P.realm.mapBorderInkPx},${P.realm.mapTownLinePx},${P.realm.mapTownDashPx},${P.realm.mapMyEdgePx}|${ids.map((id) => `${ownerOf(id) ?? ''}${seen(id) ? '' : '?'}`).join(',')}`
   if (key === provKey) return provOut
   const clip = clipped ? ' clip-path="url(#rm-land)"' : ''
   const k = Math.max(1, W / 1100) // 안쪽 띠 굵기 — 그림 폭에 맞춘다 (띠는 땅빛의 일부라 지도와 함께 커진다)
@@ -1670,17 +1733,43 @@ function provincesSvg(
   const cvFills: Array<{ d: string; col: string; a: number }> = []
   const cvRims: Array<{ own: string; rim: string; col: string }> = []
   const cvTowns: Array<{ d: string; col: string; a: number }> = []
-  for (const [o, d] of [...area].sort((x, y) => (x[0] < y[0] ? -1 : 1))) {
+  // 나라마다 본 땅의 둘레를 이은 고리 — 칠·안쪽 띠·선이 다 이 고리 하나 (못 닫히는 나라는 null → 옛 곧은 모양)
+  const sopt = { seg: RM.borderWobbleSeg, amp: RM.borderWobbleAmp, passes: RM.borderPasses }
+  const ringOf = new Map<string, { ring: string; front: string }>()
+  if (smooth) {
+    const mine = new Map<string, Set<string>>()
+    for (const id of ids) { const o = ownerOf(id); if (o !== null && z.fill[id] !== undefined && seen(id)) mine.set(o, (mine.get(o) ?? new Set()).add(id)) }
+    for (const [o, set] of mine) {
+      const es: Array<{ d: string; lab: number }> = []
+      for (const [a, b, d] of z.edge) {
+        const ia = set.has(a)
+        const ib = b !== '' && set.has(b)
+        if (ia === ib) continue
+        const other = ia ? b : a
+        // 꼬리표 2 = 전선 (우리 땅 둘레 가운데 전쟁 중인 나라의 본 땅과 맞닿은 변)
+        es.push({ d, lab: o === me && other !== '' && seen(other) && atWar(ownerOf(other)) ? 2 : 1 })
+      }
+      const sm = smoothArea(es, sopt)
+      if (sm !== null) ringOf.set(o, { ring: sm.ring, front: sm.parts.get(2) ?? '' })
+    }
+  }
+  let front = ''
+  for (const [o, d0] of [...area].sort((x, y) => (x[0] < y[0] ? -1 : 1))) {
+    const sm = ringOf.get(o)
+    const d = sm?.ring ?? d0
+    if (o === me && sm !== undefined) front = sm.front
     // 안은 옅게 — 나라는 둘레로 읽힌다. 한 나라의 고을들을 한 패스로 칠해 고을 사이에 이음매가 안 진다
-    const fillA = dim(o) ? 0.05 : focus === o ? 0.26 : o === me ? 0.18 : 0.12
+    const fillA = dim(o) ? 0.05 : focus === o ? 0.26 : smooth ? (o === me ? RM.myFillA : RM.otherFillA) : o === me ? 0.18 : 0.12
     const fillCol = o === me ? MY_LAND : FACTION_ART[o]?.color ?? '#ccc'
     if (cv) cvFills.push({ d, col: fillCol, a: fillA })
     else fill += `<path d="${d}" fill="${fillCol}" opacity="${fillA}"/>`
-    const rd = rim.get(o)
-    if (rd === undefined) continue
+    const rd0 = rim.get(o)
+    if (rd0 === undefined) continue
+    const rd = sm?.ring ?? rd0
     const col = o === me ? MY_LAND : nationKit(o).c
     if (cv) {
-      cvRims.push({ own: d, rim: rd, col })
+      // 우리 땅의 또렷한 선은 둘레(gold) 이중선이 맡는다 — 안쪽 선을 또 그으면 세 겹이 된다
+      if (!(smooth && o === me && sm !== undefined)) cvRims.push({ own: d, rim: rd, col })
       bake.push({ own: d, rim: rd, col, w: (o === me ? 24 : 18) * k, a: o === me ? 0.45 : 0.36 })
       continue
     }
@@ -1697,15 +1786,18 @@ function provincesSvg(
   let lines = ''
   for (const [o, d] of [...town].sort((x, y) => (x[0] < y[0] ? -1 : 1))) {
     const col = o === me ? MY_LAND : FACTION_ART[o]?.color ?? '#ccc'
-    cvTowns.push({ d, col: mixHex(col, '#2a1d10', 0.45), a: dim(o) ? 0.05 : 0.5 })
+    cvTowns.push({ d: smooth ? smoothLines(d, sopt) : d, col: mixHex(col, '#2a1d10', 0.45), a: dim(o) ? 0.05 : 0.5 })
     lines += `<path class="tw" d="${d}" stroke="color-mix(in srgb, ${col} 45%, #2a1d10)" stroke-width="${T.mapTownLinePx}" stroke-dasharray="${T.mapTownDashPx} ${(T.mapTownDashPx * 0.8).toFixed(1)}" ${NS} opacity="${dim(o) ? 0.05 : 0.5}"/>`
   }
   if (ink !== '') lines += `<path d="${ink}" stroke="#1a120a" stroke-width="${T.mapBorderInkPx}" ${NS} opacity=".7"/>`
   if (inkDim !== '') lines += `<path d="${inkDim}" stroke="#1a120a" stroke-width="${T.mapBorderInkPx}" ${NS} opacity=".1"/>`
   // 띠를 미리 구운 그림으로 — 흐림 거르개는 확대·축소 때마다 다시 그려 무거웠다 (형 10-29) · 구울 수 없는 곳(시험)만 옛 거르개
   if (cv) {
+    // 편 국경에서는 나라 사이 먹선을 긋지 않는다 — 곧은 변 위의 먹선이 둥근 둘레 곁에 두 줄로 남는다 (둘레는 제 빛 선이 맡는다)
+    const myRing = ringOf.get(me)?.ring
     provCv = { key, fills: cvFills, band: bandCanvas(bake, W, H, 3 * k, true), rims: cvRims, towns: cvTowns,
-      inks: [...(ink !== '' ? [{ d: ink, a: 0.7 }] : []), ...(inkDim !== '' ? [{ d: inkDim, a: 0.1 }] : [])], gold }
+      inks: smooth ? [] : [...(ink !== '' ? [{ d: ink, a: 0.7 }] : []), ...(inkDim !== '' ? [{ d: inkDim, a: 0.1 }] : [])],
+      gold: smooth && myRing !== undefined ? myRing : gold, front }
     provKey = key
     provOut = ''
     return ''
@@ -2053,7 +2145,7 @@ function fogWords(r: Realm, me: string, region: RegionId, W: number, H: number, 
  */
 export function noReachWhy(r: Realm, me: string, id: string): string {
   const n = r.nodes[id]
-  if (n !== undefined && !freeSite(n) && (n.room ?? 0) - n.hh <= 0) return '더 들어설 자리 없음' // 주인 없는 철광·포구는 사람이 이미 산다 — 자리 셈이 아니다
+  if (n !== undefined && !freeSite(n) && (n.kind === 'wild' ? homeRoom(n) : n.room ?? 0) - n.hh <= 0) return '더 들어설 자리 없음' // 주인 없는 철광·포구는 사람이 이미 산다 — 자리 셈이 아니다
   // 개척단은 다른 나라 군대가 머문 땅에 못 선다 — 보이는 군대일 때만 그렇게 말한다 (11-01 형: "적의 군대가 없는 마을인데 적군 있다고")
   const vis = visibleNodes(r, me)
   if (vis.has(id) && Object.values(r.armies).some((a) => a.at === id && a.march === null && a.faction !== me)) return '다른 나라 군대가 머묾'
