@@ -8,6 +8,8 @@ import { createRequire } from 'node:module'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const packed = process.argv.includes('--packed')
+// --demo: 체험판 포장(dist-demo) 을 띄운다
+const distDir = process.argv.includes('--demo') ? 'dist-demo' : 'dist'
 const outDir = process.env.SAMHAN_OUT || 'D:/tmp-node'
 mkdirSync(outDir, { recursive: true })
 const userData = mkdtempSync(join(outDir, 'samhan-ud-'))
@@ -16,7 +18,7 @@ function run(phase) {
   return new Promise((resolve) => {
     let cmd, args
     const env = { ...process.env, SAMHAN_USER_DATA: userData, SAMHAN_OUT: outDir }
-    if (packed) { const dir = join(here, 'dist', 'win-unpacked'); cmd = join(dir, readdirSync(dir).find((n) => n.endsWith('.exe') && !/^(elevate|crashpad)/i.test(n)) ?? '열국군웅전.exe'); args = []; env.SAMHAN_VERIFY_PHASE = phase }
+    if (packed) { const dir = join(here, distDir, 'win-unpacked'); cmd = join(dir, readdirSync(dir).find((n) => n.endsWith('.exe') && !/^(elevate|crashpad)/i.test(n)) ?? '열국군웅전.exe'); args = []; env.SAMHAN_VERIFY_PHASE = phase }
     else { cmd = createRequire(import.meta.url)('electron'); args = [join(here, 'verify-main.cjs'), phase] }
     const t0 = Date.now()
     const p = spawn(cmd, args, { cwd: here, env })
