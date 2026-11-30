@@ -32,7 +32,7 @@ export type Tone = 'ok' | 'why'
 /** cmdG: 시험판(?mvp)이면 고른 무리 번호(0~2 · 장수나 없으면 -1) — 큰 수 줄은 그 무리의 것만 Z X 차례로 · 진 고르기·안내 줄은 숨는다 · 옛 판은 undefined */
 export interface FlagsCtx { line: number; foeLine: number; front: number; volley: boolean; flank: boolean; aiming: number; sentGroup: boolean; touch: boolean; cmdG?: number; heroBtns?: readonly HeroBtn[] }
 /** 시험판(?mvp): 무리마다 제 큰 수 (BIG_ARTS 번호 · 무리 번호 g 자리) — 앞줄 돌격·방진 · 활 화살비 · 날개 둘·장수는 없음 (기병 길은 사람이 오른쪽 누름으로 그린다) */
-export const MVP_CMDS: readonly (readonly number[])[] = [[0, 1], [2], [], [], []]
+export const MVP_CMDS: readonly (readonly number[])[] = [[0, 1], [2], [], [], [], []]
 export interface FlagsView {
   sync(m: VModel, ui: UiState, c: FlagsCtx): void
   say(text: string, tone: Tone, nowMs: number): void
@@ -40,6 +40,8 @@ export interface FlagsView {
 }
 
 const CELL_ICON = ['icon/unit-spear.png', 'icon/unit-archer.png', 'icon/unit-buyeo-cavalry.png', 'icon/unit-general.png']
+/** 원군 칸 그림 — 온 원군의 병종 (원군은 한 병종씩 온다) */
+const lateIcon = (m: VModel): string => { const q = m.squads.find(x => x.late === true && x.men > 0) ?? m.squads.find(x => x.late === true); return CELL_ICON[Math.max(0, ['front', 'bows', 'horse'].indexOf(q?.grp ?? 'horse'))]! }
 const CELL_ACTION: readonly ActionName[] = ['pickFront', 'pickBows', 'pickHorse', 'pickHero']
 /** 큰 수가 누구의 수인가: Z·X 앞줄 · C 활 · V 기병 (단추 귀퉁이 그림) */
 const BIG_WHO = [0, 0, 1, 2] as const
@@ -206,7 +208,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
 
   return {
     sync(m, ui, c) {
-      const alive = [0, 1, 2, 3, 4].map(g => cellWhy(m, g as InputGroup) === null ? 1 : 0)
+      const alive = [0, 1, 2, 3, 4, 5].map(g => cellWhy(m, g as InputGroup) === null ? 1 : 0)
       const mvp = c.cmdG !== undefined
       // 시험판: 무리 칸마다 산 사람 수 (장수 칸 빼고)
       const menOf = (g: InputGroup): number => m.squads.reduce((a, q) => a + (q.side === 0 && inGroup(m, q, g) ? q.men : 0), 0)
@@ -230,13 +232,15 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
       let html = ''
       // 시험판: 앞줄 · 활 · 위 날개 · 아래 날개 · 장수 (키 1~5 · 화면 차례 그대로)
       ;(mvp ? MVP_GROUPS : [0, 1, 2, 3] as const).forEach((g, k) => {
+        // 원군 칸은 원군이 온 뒤에만 (형 11-30 「원군은 따로 컨트롤」)
+        if (g === 5 && !m.squads.some(q => q.late === true)) return
         if (mvp && (g === 2 || g === 4) && men[k] === '0' &&
           !m.reinf.some(r => r.side === 0 && !r.done && r.kind === 'horse')) return
         const live = shown.includes(g)
         const on = ui.sel.includes(g)
-        const name = g === 0 && militia ? t('lab.kind.militia') : mvp && (g === 2 || g === 4) ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g === 4 ? 2 : g}` as Key)
+        const name = g === 0 && militia ? t('lab.kind.militia') : mvp && (g === 2 || g === 4 || g === 5) ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g === 4 ? 2 : g}` as Key)
         const kb = mvp ? String(k + 1) : firstKeyLabel(CELL_ACTION[g]!)
-        html += `<div class="fd-slot"><button class="fd-cell${on ? ' on' : ''}${live ? '' : ' no'}" type="button" data-act="cell" data-g="${g}" aria-pressed="${on}" aria-label="${name}"><i class="fd-kb">${kb}</i><span class="fd-unit-art">${img(g === 0 && militia ? 'icon/unit-militia.png' : CELL_ICON[g === 4 ? 2 : g]!)}</span><b>${name}</b>${mvp && g !== 3 ? `<u class="fd-men">${men[k]}</u>` : ''}${wavering[k] ? `<img class="fd-waver" src="${base}icon/status-morale-down.png" alt="${t('field.morale.wavering')}">` : ''}<em class="fd-ck">✓</em></button></div>`
+        html += `<div class="fd-slot"><button class="fd-cell${on ? ' on' : ''}${live ? '' : ' no'}" type="button" data-act="cell" data-g="${g}" aria-pressed="${on}" aria-label="${name}"><i class="fd-kb">${kb}</i><span class="fd-unit-art">${img(g === 0 && militia ? 'icon/unit-militia.png' : (g === 5 ? lateIcon(m) : CELL_ICON[g === 4 ? 2 : g])!)}</span><b>${name}</b>${mvp && g !== 3 ? `<u class="fd-men">${men[k]}</u>` : ''}${wavering[k] ? `<img class="fd-waver" src="${base}icon/status-morale-down.png" alt="${t('field.morale.wavering')}">` : ''}<em class="fd-ck">✓</em></button></div>`
       })
       cells.innerHTML = html
       big.hidden = !bigOn
@@ -263,7 +267,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
         const g = c.cmdG!, k = MVP_GROUPS.indexOf(g as InputGroup)
         selName.hidden = k < 0 || ui.phase === 'end' || m.end !== null
         if (!selName.hidden) {
-          const name = g === 0 && militia ? t('lab.kind.militia') : g === 2 || g === 4 ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g}` as Key)
+          const name = g === 0 && militia ? t('lab.kind.militia') : g === 2 || g === 4 || g === 5 ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g}` as Key)
           selName.innerHTML = `<i>${k + 1}</i>${name}${g === 3 ? '' : ` · ${men[k]}`}`
           root.style.setProperty('--fd-bigh', big.hidden ? '0px' : `${big.offsetHeight + 6}px`)
         }

@@ -289,6 +289,7 @@ function aiTactics(s: FieldState, side: 0 | 1): Array<() => void> {
 function expire(s: FieldState, side: 0 | 1): void {
   // 시험판(mvp)의 사람 편: 기병은 날개 둘이 따로 명령을 받는다 · 「적을 쳐라」는 그 적이 달아나도 끝
   const groups = GRPS.flatMap(g => g === 'horse' && still(s, side) ? [members(s, side, 2), members(s, side, 4)] : [groupOf(s, side, g)])
+  if (still(s, side) && s.base !== undefined) groups.push(members(s, side, 5))
   for (const qs of groups) {
     const q0 = qs[0]
     if (!q0 || q0.order === ORD_NONE) continue

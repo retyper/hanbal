@@ -212,7 +212,7 @@ let queue: FieldInput[] = []
 /** 시작 화면에서 꽂아 둔 입력 (같은 무리·같은 갈래를 다시 꽂으면 바뀐다) */
 let plan: FieldInput[] = []
 /** 무리마다(0 앞줄 · 1 활 · 2 기병 · 3 장수) 마지막으로 보낸 자리와 깃발 모양 */
-const lastGoal: Array<{ u: number; v: number } | null> = [null, null, null, null, null]
+const lastGoal: Array<{ u: number; v: number } | null> = [null, null, null, null, null, null]
 const lastShape: MarkShape[] = ['move', 'move', 'move', 'move', 'move']
 /** 앞줄 자세 단추의 지금 값 (알아서면 -1) · 무리를 한 번이라도 보냈나 · 장수를 한 번이라도 보냈나 */
 const cmdNow: number[] = [-1, -1, -1]
@@ -259,7 +259,7 @@ const lastGrpWhyTick = [0, 0, 0]
 let heroOrdered = false
 /** 장수가 처음 선 자리 (움직였는지 보려고) · 무리 곁을 지날 때 튀는 고리의 시작 시각 */
 let heroStart: { u: number; v: number } | null = null
-const nudgeAt = [0, 0, 0, 0, 0]
+const nudgeAt = [0, 0, 0, 0, 0, 0]
 /** 카메라: 장수를 따라가는 것이 기본 · Tab 은 싸움을 따라감 · Y 는 풀기(화살표·가장자리·휠로 옮긴다) */
 let camFree = false
 /** 미니맵을 눌러 옮긴 카메라가 풀려 돌아오는 때를 가리는 장수 자리 (장수가 움직이면 곧바로 돌아온다) */
@@ -515,7 +515,7 @@ function pickCands(): PickCand[] {
     // 시험판: 달아나는 대(흰 깃)는 못 고른다
     if (q.side !== 0 || q.men <= 0 || (MVP && q.flee === 1)) continue
     const s = toScreen(cam, vp, pxOf(q.u), pxOf(q.v))
-    out.push({ g: (MVP && q.grp === 'horse' && q.wing === 1 ? 4 : GRP_OF.indexOf(q.grp)) as InputGroup, x: s.x, y: s.y, reach })
+    out.push({ g: (q.late === true ? 5 : MVP && q.grp === 'horse' && q.wing === 1 ? 4 : GRP_OF.indexOf(q.grp)) as InputGroup, x: s.x, y: s.y, reach })
   }
   const h = heroNow()
   if (h !== undefined) { const s = toScreen(cam, vp, pxOf(h.u), pxOf(h.v)); out.push({ g: 3, x: s.x, y: s.y, reach: 0 }) }
@@ -592,7 +592,7 @@ function sendAt(px: number, py: number, now: number, chain = false): void {
 /** 시험판(?mvp)의 길 한 마디 — 땅(그리로) 또는 적 대(그 대를 친다) */
 type Task = { kind: 'breach'; id: number } | { kind: 'move'; u: number; v: number } | { kind: 'attack'; id: number }
 /** 무리마다(g 0~4) 길 — 맨 앞이 지금 하는 것 · Shift 로 잇는다 (mvpPathMax 까지) */
-const tasks: Task[][] = [[], [], [], [], []]
+const tasks: Task[][] = [[], [], [], [], [], []]
 /** 한 마디를 입력으로 (기병·앞줄·활·장수 모두 같은 문법 · 기병은 있는 자리에서 곧게 달려든다) */
 function issue(g: InputGroup, k: Task): void {
   const ic = inputCtx()
@@ -1358,7 +1358,7 @@ function offscreenArrows(): { g: number; x: number; y: number; rot: number; icon
 /** 기록에 남기는 사건 종류 (impact 는 막힌 것만 「blocked」 로) */
 const LAB_EVENTS: ReadonlySet<string> = new Set(['flankHit', 'rout', 'regroup', 'heroDown', 'sideBreak', 'gateBreak', 'reinf'])
 interface LabRun { samples: number[][]; events: LabRecord['events']; orders: number[]; pauses: number; pausedMs: number; fastMs: number; wasPaused: boolean }
-const newLabRec = (): LabRun => ({ samples: [], events: [], orders: [0, 0, 0, 0, 0], pauses: 0, pausedMs: 0, fastMs: 0, wasPaused: false })
+const newLabRec = (): LabRun => ({ samples: [], events: [], orders: [0, 0, 0, 0, 0, 0], pauses: 0, pausedMs: 0, fastMs: 0, wasPaused: false })
 let labRec: LabRun = newLabRec()
 let lab: Lab | null = null
 /** 틱마다 (판이 도는 동안) — 5초마다 두 편 사기·사람 · 사건 */
@@ -1412,11 +1412,11 @@ function syncReinfMarks(): void {
 }
 // ---- 시험판 결과 한 줄: 무엇이 먹혔나 / 왜 졌나 (판 동안 사건으로 모은다 · 엔진 셈은 안 바꾼다) ----
 /** 우리 대가 어느 자리(무리 번호)인가 — 0 가운데 · 1 뒷줄 · 2 위 날개 · 4 아래 날개 */
-const slotOf = (q: VModel['squads'][number]): number => q.grp === 'front' ? 0 : q.grp === 'bows' ? 1 : q.wing === 1 ? 4 : 2
-const slotName = (g: number): string => g === 2 || g === 4 ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g}` as Key)
+const slotOf = (q: VModel['squads'][number]): number => q.late === true ? 5 : q.grp === 'front' ? 0 : q.grp === 'bows' ? 1 : q.wing === 1 ? 4 : 2
+const slotName = (g: number): string => g === 2 || g === 4 || g === 5 ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g}` as Key)
 const grpName = (grp: string): string => t(`field.g.${GRP_OF.indexOf(grp)}` as Key)
 interface ResRun { flank: { g: number; t: string } | null; kills: number[]; lost: Array<Record<string, number>> }
-const newRes = (): ResRun => ({ flank: null, kills: [0, 0, 0, 0, 0], lost: [{}, {}, {}, {}, {}] })
+const newRes = (): ResRun => ({ flank: null, kills: [0, 0, 0, 0, 0, 0], lost: [{}, {}, {}, {}, {}, {}] })
 let res: ResRun = newRes()
 function noteRes(ev: VModel['events'][number]): void {
   const by = ev.id >= 0 ? cur.squads[ev.id] : undefined, to = ev.to >= 0 ? cur.squads[ev.to] : undefined
@@ -1438,7 +1438,7 @@ function resLine(): string {
     return t('field.mvp.res.win', { g: slotName(g) })
   }
   let worst = -1, share = 0
-  for (const g of [0, 1, 2, 4]) {
+  for (const g of [0, 1, 2, 4, 5]) {
     const max = cur.squads.filter(q => q.side === 0 && slotOf(q) === g).reduce((a, q) => a + q.menMax, 0)
     const lost = Object.values(res.lost[g]!).reduce((a, b) => a + b, 0)
     if (max > 0 && lost / max > share) { share = lost / max; worst = g }
@@ -1588,6 +1588,8 @@ addEventListener('keydown', e => {
   // 시험판: 준비 화면의 조작표는 Esc 로 ? 단추에 접힌다
   if (MVP && bigNow && e.code === 'Escape') { e.preventDefault(); helpFolded = true; return }
   if (MVP && e.code === 'Digit5') { e.preventDefault(); if (!e.repeat) pickGroup(3); return }
+  // 6: 원군 (온 뒤에만 · 형 11-30)
+  if (MVP && e.code === 'Digit6') { e.preventDefault(); if (!e.repeat && cur.squads.some(q => q.late === true)) pickGroup(5); return }
   // 시험판: 고른 부대의 깃발은 Q W E R (롤처럼) · Tab 은 보통/두 배 빠르기 · WASD·Z X C V 는 안 쓴다
   if (MVP && MVP_FLAG_KEYS.includes(e.code)) { e.preventDefault(); if (!e.repeat && ui.phase !== 'end') mvpCmd(MVP_FLAG_KEYS.indexOf(e.code)); return }
   if (MVP && e.code === 'Tab') { e.preventDefault(); if (!e.repeat) speed = speed === 1 ? 2 : 1; return }

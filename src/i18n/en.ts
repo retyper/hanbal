@@ -3882,6 +3882,7 @@ export const en: Partial<Record<Key, string>> = {
   'field.spd.2': 'Fast speed (1.5x)',
   'field.mvp.g.2': 'Upper wing',
   'field.mvp.g.4': 'Lower wing',
+  'field.mvp.g.5': 'Reinforcements',
   'field.mvp.chain': 'add a waypoint',
   'field.mvp.flags': 'its orders',
   'field.mvp.order': 'Right-click: ground = move · enemy = attack',

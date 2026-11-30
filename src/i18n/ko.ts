@@ -3862,6 +3862,7 @@ export const ko = {
   'field.spd.2': '빠르게 (1.5배)',
   'field.mvp.g.2': '위 날개',
   'field.mvp.g.4': '아래 날개',
+  'field.mvp.g.5': '원군',
   'field.mvp.chain': '길 잇기',
   'field.mvp.flags': '그 부대의 깃발',
   'field.mvp.order': '오른쪽 누름: 땅 = 이동 · 적 = 공격',

@@ -17,7 +17,8 @@ export const KIND_GRP: Readonly<Record<UnitKind, Grp>> = { spear: 'front', pike:
 export const KIND_BEATS: Readonly<Record<UnitKind, readonly UnitKind[]>> = { spear: ['horse', 'shield'], bow: ['spear'], pike: ['horse'], shield: ['bow'], horse: ['bow'], crossbow: ['shield'], militia: [] }
 
 /** 입력의 g: 0 앞줄 · 1 활 · 2 기병 · 3 장수 · 4 아래 날개(시험판 ?mvp 만 · 그때 2 는 위 날개) */
-export type InputGroup = 0 | 1 | 2 | 3 | 4
+/** 0 앞줄 · 1 활 · 2 기병(시험판은 위 날개) · 3 장수 · 4 아래 날개(시험판) · 5 우리 원군(시험판 · 원군이 온 뒤 · 형 11-30 「원군은 따로 컨트롤」) */
+export type InputGroup = 0 | 1 | 2 | 3 | 4 | 5
 /** 입력의 op: 0 = 그 무리를 (u, v) 로 보냄(손으로 몰기) · 1 = 손을 떼고 임시 AI 에 맡김 (자세·비기 같은 갈래는 뒤 카드가 더한다) */
 export const OP_MOVE = 0
 export const OP_AUTO = 1
@@ -432,6 +433,8 @@ export interface FieldLog {
 }
 
 export interface FieldState {
+  /** 처음 선 대의 수 — 이 번호부터는 원군 (첫 원군이 닿을 때 적는다 · 시험판의 무리 5) */
+  base?: number
   /** 적 진영 안에서 방해받지 않고 점령한 틱 수 */
   capture?: number
   tick: number

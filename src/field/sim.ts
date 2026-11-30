@@ -236,9 +236,13 @@ export function nearestFoe(s: FieldState, q: Squad, ok: (t: Squad, d: number) =>
 export const wingOf = (s: FieldState, q: Squad): 0 | 1 => q.homeV * 2 > lastV(s.map) ? 1 : 0
 /** 입력의 무리 g 에 드는 side 편 대 — 0 앞줄 · 1 활 · 2 기병(시험판 mvp 는 위 날개만) · 4 아래 날개(시험판만) */
 export function members(s: FieldState, side: 0 | 1, g: number): Squad[] {
+  // 시험판의 사람 편: 원군(base 뒤 번호)은 제 무리 5 로만 부린다 — 본대 무리 명령에 딸려 가지 않는다 (형 11-30)
+  if (g === 5) return s.squads.filter(q => q.side === side && lateSquad(s, q))
   const grp = GRPS[g === 4 ? 2 : g]
-  return s.squads.filter(q => q.side === side && q.grp === grp && (q.grp !== 'horse' || s.mvp !== 1 || wingOf(s, q) === (g === 4 ? 1 : 0)))
+  return s.squads.filter(q => q.side === side && q.grp === grp && !lateSquad(s, q) && (q.grp !== 'horse' || s.mvp !== 1 || wingOf(s, q) === (g === 4 ? 1 : 0)))
 }
+/** 시험판에서 사람이 쥔 편의 원군 대인가 (무리 5) */
+export const lateSquad = (s: FieldState, q: Squad): boolean => s.base !== undefined && q.id >= s.base && still(s, q.side)
 
 /** 명령을 받는 우리 대 — 시험판(mvp)은 달아나는 대(흰 깃)를 빼고 (장수가 다시 세우기 전에는 못 부린다) */
 const ordered = (s: FieldState, g: number): Squad[] => members(s, 0, g).filter(q => s.mvp !== 1 || q.flee === 0)
@@ -329,6 +333,7 @@ function arriveReinf(s: FieldState): void {
       if (s.tick - r.pressureSince < ticksOf(2)) continue
     }
     r.done = 1
+    s.base ??= s.squads.length
     const grp = KIND_GRP[r.kind], n = squadCount(r.men), unit = P.field.unit, L = lastU(s.map), W = lastV(s.map), f = fwd(r.side)
     const top = s.squads.reduce((a, q) => q.side === r.side ? Math.max(a, q.morale0) : a, 0)
     const morale0 = kindMorale(top > 0 ? top : MILLI, r.kind)
@@ -392,7 +397,7 @@ function applyInput(s: FieldState, i: FieldInput): void {
     return
   }
   // 정수가 아닌 입력은 기록에 못 들어간다 (기록 전체가 안 읽히므로 받는 쪽에서 버린다)
-  if (![i.g, i.op, i.u, i.v].every(Number.isInteger) || !(i.g >= 0 && i.g <= (s.mvp === 1 ? 4 : 3)) || !inputOk(s, i)) { s.log.dropped++; return }
+  if (![i.g, i.op, i.u, i.v].every(Number.isInteger) || !(i.g >= 0 && i.g <= (s.mvp === 1 ? (s.base !== undefined ? 5 : 4) : 3)) || !inputOk(s, i)) { s.log.dropped++; return }
   s.log.accepted.push({ tick: i.tick, g: i.g, op: i.op, u: i.u, v: i.op === OP_DASH ? 0 : i.v })
   if (i.op === OP_BREACH) {
     const p = s.map.pieces.find(piece => piece.id === i.u)!, unit = P.field.unit
