@@ -394,10 +394,9 @@ const SPLASH_MIN_MS = 2600 // 형 10-28: 조금 더 길게 — 고지문도 읽�
 const SPLASH_MAX_MS = 6000
 /** 하던 판이 있으면 그 판의 지도까지 받는다 — 느린 폰에서도 이만큼은 기다린다 */
 const SPLASH_MAX_GAME_MS = 15000
-function hideSplashWhenReady(): void {
+function hideSplashWhenReady(bootDone: Promise<void>): void {
   const el = document.getElementById('splash')
   if (el === null) return
-  const t0 = performance.now()
   const bar = el.querySelector<HTMLElement>('.lbar')
   const fill = bar?.querySelector<HTMLElement>('i') ?? null
   // 받은 만큼 + 기다린 만큼 점점 찬다 — 무거운 지도 바탕이 막대의 큰 몫 (ui/realm/loadbar.ts · 형 11-04: "95% 에서 멈춰 있다가 100")
@@ -435,10 +434,7 @@ function hideSplashWhenReady(): void {
   // 가운데 한 줄 — 도움말 · 옛 기록 · 읽을 만큼 머문다 (형 11-03: "스플래시 좀 더 길게 · 읽을 수 있을 정도로") · 다 받았으면 누르면 바로 걷힌다
   const tip = loadTip()
   const tipEl = el.querySelector<HTMLElement>('.sptip')
-  if (tipEl !== null) { tipEl.innerHTML = tipHtml(tip, (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)); tipEl.classList.add('on') }
   const minMs = Math.max(SPLASH_MIN_MS, tipReadMs(tip, P.realm.loadTipMinMs, P.realm.loadTipPerCharMs, P.realm.loadTipMaxMs))
-  // 읽힐 시간도 막대의 몫 — 다 받고도 100% 에서 몇 초 멈춰 있지 않게, 걷히는 때에 100% 가 되게 (받는 일들과 같은 무게)
-  lb?.add(new Promise<void>((ok) => setTimeout(ok, minMs)), smalls + mapW, minMs, true)
   const gone = (): void => {
     if (el.classList.contains('out')) return
     lb?.finish()
@@ -446,14 +442,21 @@ function hideSplashWhenReady(): void {
     el.addEventListener('transitionend', () => el.remove(), { once: true })
     startGate?.arm()
   }
-  void Promise.race([ready, late]).then(() => {
-    el.addEventListener('click', gone)
-    setTimeout(gone, Math.max(0, minMs - (performance.now() - t0)))
+  // 부팅 카드(제작사 · 로고)가 다 걷힌 뒤부터 도움말을 띄우고 읽힐 시간을 센다 — 카드 밑에서 시간이 먼저 흘러 문장 화면이 잠깐 비쳤다 사라지던 것 (형 11-30)
+  void bootDone.then(() => {
+    const t0 = performance.now()
+    if (tipEl !== null) { tipEl.innerHTML = tipHtml(tip, (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)); tipEl.classList.add('on') }
+    // 읽힐 시간도 막대의 몫 — 다 받고도 100% 에서 몇 초 멈춰 있지 않게, 걷히는 때에 100% 가 되게 (받는 일들과 같은 무게)
+    lb?.add(new Promise<void>((ok) => setTimeout(ok, minMs)), smalls + mapW, minMs, true)
+    return Promise.race([ready, late]).then(() => {
+      el.addEventListener('click', gone)
+      setTimeout(gone, Math.max(0, minMs - (performance.now() - t0)))
+    })
   })
 }
-if (new URLSearchParams(location.search).get('credits') === '1') void openCredits(import.meta.env.BASE_URL)
-else showBoot(import.meta.env.BASE_URL)
-hideSplashWhenReady()
+const credits = new URLSearchParams(location.search).get('credits') === '1'
+if (credits) { document.documentElement.classList.remove('booting'); void openCredits(import.meta.env.BASE_URL) }
+hideSplashWhenReady(credits ? Promise.resolve() : showBoot(import.meta.env.BASE_URL))
 
 const app = mountRealmApp(root, {
   onCheckpoint(next) {

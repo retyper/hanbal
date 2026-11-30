@@ -30,10 +30,17 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { #bootcards, #bootcards .bc { transition: none; } }
 `
 
-/** 부팅 카드를 연다. 보였으면 true. 이미 본 탭 · 숨은 탭이면 아무것도 안 한다 */
-export function showBoot(base: string): boolean {
-  if (seenThisSession() || document.hidden) return false
+/**
+ * 부팅 카드를 연다. 카드가 다 걷히면(또는 안 보이면 곧바로) 풀리는 약속을 돌려준다 — 스플래시는 그 뒤부터 제 시간을 센다.
+ * 카드가 뜨는 동안 스플래시 안(문장·도움말·막대)은 realm.html 의 html.booting 이 가린다 — 전엔 문장 → 카드 → 문장(잠깐) → 첫 화면으로
+ * 화면이 오락가락했다 (형 11-30: "스플래시 화면이 뜨다 갑자기 다른거 뜨다 하던데 이거 꼬인거같으니")
+ */
+export function showBoot(base: string): Promise<void> {
+  const unveil = (): void => document.documentElement.classList.remove('booting')
+  if (seenThisSession() || document.hidden) { unveil(); return Promise.resolve() }
   shown = true
+  let release = (): void => {}
+  const over = new Promise<void>((ok) => { release = () => { unveil(); ok() } })
   try { sessionStorage.setItem(SEEN_KEY, '1') } catch { /* 못 남겨도 이 로드에서는 한 번뿐 */ }
   const cards: string[] = []
   if (STUDIO_NAME.trim() !== '') cards.push(`<div class="bc"><p class="bcname">${esc(STUDIO_NAME)}</p><p class="bcsub">${esc(t('boot.presents'))}</p></div>`)
@@ -56,9 +63,10 @@ export function showBoot(base: string): boolean {
     document.removeEventListener('visibilitychange', onVis)
     removeEventListener('keydown', end, true)
     el.classList.add('out')
+    release()
     setTimeout(() => el.remove(), P.realm.bootFadeMs + 60)
   }
-  const onVis = (): void => { if (document.hidden) { el.remove(); done = true; timers.forEach((x) => clearTimeout(x)) } }
+  const onVis = (): void => { if (document.hidden) { el.remove(); done = true; timers.forEach((x) => clearTimeout(x)); release() } }
   document.addEventListener('visibilitychange', onVis)
   el.addEventListener('pointerdown', end)
   addEventListener('keydown', end, true)
@@ -73,5 +81,5 @@ export function showBoot(base: string): boolean {
     timers.push(window.setTimeout(() => c.classList.remove('on'), at + fade + card))
   })
   timers.push(window.setTimeout(end, els.length * span))
-  return true
+  return over
 }
