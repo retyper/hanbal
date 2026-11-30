@@ -358,7 +358,7 @@ export function openMap(): FieldMap {
   for (const [gu, gv, r] of groves) for (let cu = gu - r - 2; cu <= gu + r + 2; cu++) for (let cv = gv - r - 2; cv <= gv + r + 2; cv++) {
     if (cu < 0 || cv < 0 || cu >= U || cv >= W || Math.abs(cv - cv0) <= keepHalf) continue
     const h = (k: string): number => roll(0, 0, `grove:${k}:${cu}:${cv}`)
-    const d = Math.hypot(cu - gu, (cv - gv) * 1.2) + (h('e') * 2 - 1) * 1.6
+    const dv12 = (cv - gv) * 1.2, d = Math.sqrt((cu - gu) * (cu - gu) + dv12 * dv12) + (h('e') * 2 - 1) * 1.6
     if (d > r) continue
     map.cells[cu * W + cv] = G_WOOD
     if (h('t') < .42) deco.push({ k: trees[Math.floor(h('k') * trees.length) % trees.length]!, u: cu + h('x'), v: cv + h('y') })
