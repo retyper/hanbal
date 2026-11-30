@@ -916,7 +916,9 @@ html.duel-open .ap * { animation-play-state: paused !important; }
   .ap .cnstage .cnav { margin-top: auto; }
 }
 @keyframes cnpop { from { opacity: 0; transform: translateY(16px) scale(.88); } to { opacity: 1; transform: none; } }
-.ap .cnq { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 14px 14px calc(16px + env(safe-area-inset-bottom)); }
+.ap .cnq { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 14px 14px calc(16px + env(safe-area-inset-bottom)); }
+/* 가운데 맞춤은 justify-content 대신 첫·끝 칸의 auto 여백으로 — 넘치면 위가 잘려 굴려도 맨 위 고름에 못 닿던 것 (형 11-30 폰 가로 「맨위선택지로 스크롤안올라감」) */
+.ap .cnq > :first-child { margin-top: auto; } .ap .cnq > :last-child { margin-bottom: auto; }
 .ap .cnask { margin: 0; font-family: 'Gowun Batang', serif; font-size: 22px; line-height: 1.35; color: #ffe0a0; text-align: center; text-shadow: 0 2px 6px #000; word-break: keep-all; }
 .ap .cnopts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; width: min(100%, 620px); align-self: center; }
 .ap .cnopt { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; min-height: 170px; justify-content: center; padding: 2px; text-align: center; font: inherit; color: #efe3c6; cursor: pointer;
@@ -939,7 +941,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 @media (orientation: landscape) {
   .ap .stov .stbox.cnx:has(.cnopts:not(.n3)) { width: 100%; border: 0; background-size: cover; background-position: center 38%; }
   .ap .stov .stbox.cnx:has(.cnopts:not(.n3))::before { opacity: 1; background: linear-gradient(0deg,#120d09ed,transparent 80%); }
-  .ap .cnq:has(.cnopts:not(.n3)) { justify-content: flex-end; gap: clamp(5px,1.6vh,14px); }
+  .ap .cnq:has(.cnopts:not(.n3)) { gap: clamp(5px,1.6vh,14px); } .ap .cnq:has(.cnopts:not(.n3)) > :last-child { margin-bottom: 0; }
   .ap .cnopts:not(.n3) { width: min(94%,960px); gap: clamp(8px,2vw,24px); }
   .ap .cnopts:not(.n3) .cnopt { flex-direction: row; justify-content: flex-start; text-align: left; min-height: 0; gap: clamp(8px,1.6vw,20px); padding: 5px; }
   .ap .cnopts:not(.n3) .cot { align-items: flex-start; }
