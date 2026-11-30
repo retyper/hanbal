@@ -12,7 +12,7 @@
  */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { tmpdir } from './tmp-root.ts'
 import { join } from 'node:path'
 
 const URL0 = process.argv[2] ?? 'http://localhost:5174/night.html?kind=rescue&seed=7&arrows=20&bow=0&guard=1&who=x'

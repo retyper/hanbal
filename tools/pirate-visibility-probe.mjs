@@ -1,6 +1,8 @@
 import { spawn, execFileSync } from 'node:child_process'
 import { existsSync,mkdtempSync,rmSync,writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync as tmpRootExists } from 'node:fs'
+import { tmpdir as osTmpdir } from 'node:os'
+const tmpdir = () => (tmpRootExists('D:/에셋창고/tmp') ? 'D:/에셋창고/tmp' : osTmpdir()) // C SSD 고장 중 (11-30)
 import { join } from 'node:path'
 const out=process.argv[2], port=9773, profile=mkdtempSync(join(tmpdir(),'pir-vis-')); const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const exe=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find(existsSync);

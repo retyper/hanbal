@@ -29,7 +29,7 @@
  */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { tmpdir } from './tmp-root.ts'
 import { join } from 'node:path'
 
 const SCENE = process.argv[2] === 'trial' ? 'trial' : process.argv[2] === 'giant' ? 'giant' : process.argv[2] === 'raid' ? 'raid' : process.argv[2] === 'crowd' ? 'crowd' : 'duel'

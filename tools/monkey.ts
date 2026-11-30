@@ -15,7 +15,7 @@
  */
 import { spawn } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { tmpdir } from './tmp-root.ts'
 import { join } from 'node:path'
 
 const STEPS = Number(process.argv[2] ?? 1500)

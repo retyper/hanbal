@@ -6,7 +6,7 @@
  */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { tmpdir } from './tmp-root.ts'
 import { join } from 'node:path'
 
 const THROTTLE = Number(process.argv[2] ?? 4), SEC = Number(process.argv[3] ?? 6), SHOTS = Number(process.argv[4] ?? 4), PNG = process.argv[5]

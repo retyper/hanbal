@@ -7,7 +7,7 @@
  */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { tmpdir } from './tmp-root.ts'
 import { dirname, join } from 'node:path'
 
 const OUT = process.argv[2] ?? 'D:/tmp-node/raid-zoom/for-hyung.jpg'

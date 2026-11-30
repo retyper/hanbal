@@ -12,7 +12,10 @@
  * 런타임 의존성 없음 — tools/png.mjs 로 읽고 쓴다 (jpg 는 윈도 PowerShell 의 System.Drawing 으로 PNG 로 바꿔 읽는다).
  */
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { homedir } from 'node:os'
+import { existsSync as tmpRootExists } from 'node:fs'
+import { tmpdir as osTmpdir } from 'node:os'
+const tmpdir = () => (tmpRootExists('D:/에셋창고/tmp') ? 'D:/에셋창고/tmp' : osTmpdir()) // C SSD 고장 중 (11-30)
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { decodePng, encodePng, boxResize } from './png.mjs'

@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'
 import { createWriteStream, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { tmpdir } from 'node:os'
+import { tmpdir } from './tmp-root.ts'
 
 const out = process.argv[2], url = process.argv[3] ?? 'http://127.0.0.1:5188/'
 if (!out) throw new Error('출력 폴더가 필요합니다')

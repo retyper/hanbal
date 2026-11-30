@@ -6,7 +6,7 @@
  */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { tmpdir } from './tmp-root.ts'
 import { join } from 'node:path'
 
 const THROTTLE = Number(process.argv[2] ?? 4), SEC = Number(process.argv[3] ?? 8), VARIANT = process.argv[4] ?? 'none', UNTIL = process.argv[5] ?? '300'

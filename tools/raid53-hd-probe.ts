@@ -4,7 +4,8 @@
  */
 import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync, openSync, closeSync, unlinkSync, readFileSync, statfsSync, rmSync, realpathSync, lstatSync } from 'node:fs'
-import { tmpdir, freemem, totalmem, loadavg, cpus } from 'node:os'
+import { freemem, totalmem, loadavg, cpus } from 'node:os'
+import { tmpdir } from './tmp-root.ts'
 import { join, resolve, sep } from 'node:path'
 import { createHash } from 'node:crypto'
 

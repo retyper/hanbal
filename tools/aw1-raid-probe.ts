@@ -7,7 +7,7 @@
  */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { tmpdir } from './tmp-root.ts'
 import { join } from 'node:path'
 import { SPRITE_PX } from '../src/realm/data/spritePx.ts'
 import { AWAKENED_BY_BASE } from '../src/realm/data/awakenedSpritesGenerated.ts'

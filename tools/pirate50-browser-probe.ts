@@ -1,7 +1,7 @@
 /** 50-5 정상 막는다→native touch. sim/meta/perf 값은 읽기만 한다. 출력은 저장소 밖. */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { tmpdir } from './tmp-root.ts'
 import { join, resolve } from 'node:path'
 
 const out = process.argv[2]

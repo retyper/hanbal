@@ -5,7 +5,9 @@
  */
 import { execFileSync } from 'node:child_process'
 import { writeFileSync, mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync as tmpRootExists } from 'node:fs'
+import { tmpdir as osTmpdir } from 'node:os'
+const tmpdir = () => (tmpRootExists('D:/에셋창고/tmp') ? 'D:/에셋창고/tmp' : osTmpdir()) // C SSD 고장 중 (11-30)
 import { join } from 'node:path'
 import { decodePng, encodePng, boxResize } from './png.mjs'
 
