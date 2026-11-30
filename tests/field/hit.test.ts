@@ -68,7 +68,7 @@ test('버팀(stand)은 범위 안 우리 대만 무기를 치켜들게 한다 (0
   assert.equal(raisedAt(foe(m).id, 1100), false, '적 대는 아니다')
 })
 
-test('화살을 맞은 대의 일부만 움찔하고 실제 인원 손실은 피격 진영으로 표시한다', async () => {
+test('화살을 맞은 대의 일부만 움찔하고 실제 인원 손실은 대마다 숫자 하나로 표시한다 (편은 색 · 글 없음)', async () => {
   const { drawPops, arrowRecoil } = await import('../../src/field/viewHit.ts')
   const { forceLang } = await import('../../src/i18n/index.ts')
   forceLang('ko')
@@ -82,7 +82,7 @@ test('화살을 맞은 대의 일부만 움찔하고 실제 인원 손실은 피
   const labels: string[] = []
   const brush = {save(){}, restore(){}, strokeText(){}, fillText(s: string){labels.push(s)}, measureText(s: string){return {width:s.length*9}}}
   drawPops(brush as unknown as CanvasRenderingContext2D,1060,1,20,{ pieces:new Map() } as Parameters<typeof drawPops>[4])
-  assert.deepEqual(labels.sort(), ['아군 −1명','적군 −2명'].sort())
+  assert.deepEqual(labels.sort(), ['−1','−2'].sort())
 })
 
 
@@ -104,7 +104,7 @@ const visibleLabels = async () => {
   }
 }
 
-test('작은 터치 전장은 같은 대 피해를 더 오래 묶고 표시 상한과 짧은 수명을 적용한다', async () => {
+test('같은 대 피해는 떠 있는 동안 한 숫자로 더하고 · 작은 터치 전장은 더 적게 띄운다', async () => {
   const { compactCombatMarks, reserveCombatMark } = await import('../../src/field/viewCombatMarks.ts')
   assert.equal(compactCombatMarks({ w: 844, h: 390 }, true), true)
   assert.equal(compactCombatMarks({ w: 844, h: 390 }, false), false)
@@ -118,9 +118,9 @@ test('작은 터치 전장은 같은 대 피해를 더 오래 묶고 표시 상�
   const foeId = target.id
   ingestHits(m, [{ from: -1, to: foeId, n: 2, how: 1 }], 1000, 1000, null, true)
   ingestHits(m, [{ from: -1, to: foeId, n: 3, how: 1 }], 1330, 1330, null, true)
-  assert.equal(draw(1380)[0]?.text, '적군 −5명')
-  assert.deepEqual(draw(1490), [])
-  assert.equal(draw(1490, false)[0]?.text, '적군 −5명', '기기를 바꾸면 원래 PC 노출 시간은 유지한다')
+  assert.equal(draw(1380)[0]?.text, '−5')
+  assert.equal(draw(1380, false)[0]?.text, '−5', '큰 화면도 같은 숫자 하나다')
+  assert.deepEqual(draw(1330 + P.field.lossMs + 20), [], '노출 시간이 지나면 걷힌다')
 
   resetHit()
   m = model()
@@ -132,10 +132,10 @@ test('작은 터치 전장은 같은 대 피해를 더 오래 묶고 표시 상�
   assert.ok(hits.length > P.field.compactLossMax)
   ingestHits(m, hits, 2000, 2000, null, true)
   const labels = draw(2020)
-  assert.equal(labels.length, P.field.compactLossMax)
+  assert.equal(labels.length, Math.min(P.field.compactLossMax, P.field.lossMax))
   const { x, y } = labels[0]!
   assert.equal(reserveCombatMark({ left: x - 4, right: x + 4, top: y - 6, bottom: y + 6 }, smallScreen, 1), false, '상성 표지는 피해 숫자 위에 겹치지 않는다')
-  assert.equal(draw(2020, false).length, hits.length)
+  assert.equal(draw(2020, false).length, Math.min(hits.length, P.field.lossMax), '큰 화면도 상한을 지킨다')
 })
 
 test('같은 대의 사기 숫자는 최신 한 건만 그리고 다른 대와 합해 작은 화면 상한을 지킨다', async () => {
