@@ -745,7 +745,8 @@ export const HAEBI_BREAK = { spill: .4, partScale: .7, groggy: 2.5, groggyMinor:
 export const HAEBI_BUILD = {
   kinds: 3, max: 5, flash: .35, extraAt: [3, 5], spread: .75, pushShare: .35, pushDust: .2, shove: 420, settlePasses: 6,
   tower: { ahead: 95, r: 36, range: 380, fire: 1.3, fireStep: .08, share: .4, shareStep: .1, speed: 620, life0: 1, radius: 10, hp: 260, hpStep: 90, rebuild: 10, aggroR: 140, aggroEvery: 3, touch: 6, bite: 1 },
-  fence: { ahead: 85, r: 30, touch: 6, hp: 220, hpStep: 80, bite: 1, rebuild: 8 },
+  // perRank: 목책은 치지 못하는 대신 단계마다 하나씩 (5단계 다섯 · 형 11-30 「목책은 공격하는게 없는대신 5개 최대」)
+  fence: { ahead: 85, r: 30, touch: 6, hp: 220, hpStep: 80, bite: 1, rebuild: 8, perRank: 1 },
   jar: { ahead: 60, r: 16, radius: 190, radiusStep: 12, bonus: 1, bonusStep: .25 },
   view: { towerH: 104, arrow: 34, fenceW: 96, fenceLift: 12, jarH: 46, ring: '#ffd77a', ringAlpha: .32, ringFill: .07, glow: '#ffe7a0', glowAlpha: .8, glowAt: { tower: [.72, .14], jar: [.82, .32] }, shadow: { tower: .32, fence: .5, jar: .45, h: 7 }, dash: [10, 8], hpBar: 44, hpH: 5, hpLift: 8,
     dust: { n: 4, spread: 18, size: 7, color: '#c9a27a', alpha: .45 }, rebuildR: 16, rebuildW: 3, rebuildColor: '#ffd77a', rubbleAlpha: .45, rubbleSquash: .55 },
@@ -1744,6 +1745,8 @@ export const HAEBI_FX_ART = {
 
 export const SPEC = {
   raid: {
+    autoPickSec: k(30, 5, 120, 1, '열전 레벨업·상자 카드를 이 시간 안에 안 고르면 하나를 아무거나 저절로 고른다 (형 11-30)', 's'),
+    autoPickOnSec: k(0.8, 0, 5, 0.1, '「자동 선택」을 켜 두면 카드가 뜬 뒤 이만큼 보여 주고 저절로 고른다', 's'),
     duration: k(90, 30, 300, 5, '토벌 제한 시간', 's'),
     bossAt: k(55, 10, 240, 5, '토벌 두목 등장', 's'),
     speed: k(155, 60, 300, 5, '토벌 이동 속도'),

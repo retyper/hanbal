@@ -36,7 +36,7 @@ export interface BuildState { items: Structure[]; nextId: number; jarXp: number;
 export const newBuild = (): BuildState => ({ items: [], nextId: 1, jarXp: 0 })
 
 /** 그 단계에서 서 있는 수 — 1 + extraAt 에 이른 수 (단계 0 이면 0) · 우물만 늘 하나 (단계가 오르면 개수 대신 채우는 몫·쿨타임이 좋아진다) */
-export const buildUnits = (rank: number, kind?: BuildKind) => rank > 0 ? (kind === 'well' ? 1 : 1 + B.extraAt.filter(r => rank >= r).length) : 0
+export const buildUnits = (rank: number, kind?: BuildKind) => rank > 0 ? (kind === 'well' ? 1 : kind === 'fence' ? Math.min(B.max, rank * B.fence.perRank) : 1 + B.extraAt.filter(r => rank >= r).length) : 0
 /** 망루 화살 한 발이 그때 잡졸 체력의 몇 몫을 깎나 */
 export const towerShare = (rank: number) => B.tower.share + B.tower.shareStep * (rank - 1)
 /** 망루가 다시 쏘기까지 (맹공을 나누기 전) */
@@ -94,7 +94,8 @@ export const bodyR = (it: Structure) => KP[it.kind].r
  * 판 밖·장애물·다른 설치물은 부르는 쪽이 다시 맞춘다.
  */
 export function buildSpot(kind: BuildKind, i: number, x: number, y: number, aim: number, out: { x: number; y: number }) {
-  const a = aim + (i === 0 ? 0 : i === 1 ? -B.spread : B.spread)
+  // 넷째·다섯째(목책)는 한 칸 더 벌려 장수 앞을 반달로 두른다
+  const a = aim + (i === 0 ? 0 : (i % 2 === 1 ? -1 : 1) * B.spread * Math.ceil(i / 2))
   out.x = x + Math.cos(a) * KP[kind].ahead; out.y = y + Math.sin(a) * KP[kind].ahead
   return out
 }

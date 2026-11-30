@@ -465,3 +465,9 @@ img.coin{display:inline-block;width:1.5em;height:1.5em;vertical-align:-.38em;mar
 #raid { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #raid img { -webkit-user-drag: none; }
 #raid :is(input, textarea, [contenteditable="true"]) { -webkit-user-select: text; user-select: text; }
+
+/* 레벨업·상자 카드 자동 선택 (형 11-30) — 리롤 아래 작은 한 줄 */
+.panel.upgrade .autopick{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:6px;font-size:13px;color:#d8c8a4}
+.panel.upgrade .autopick label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.panel.upgrade .autopick input{width:18px;height:18px;accent-color:#e0b25c}
+.panel.upgrade .autopick span{color:#b9a988;font-variant-numeric:tabular-nums}

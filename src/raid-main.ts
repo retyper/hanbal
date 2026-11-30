@@ -250,6 +250,11 @@ paintZoom()
  * 걸음 크기는 그대로 두고 한 프레임에 더 돌린다 (raid/speed.ts runFrame) · 레벨업 카드·멈춤·결과 창에서는 판이 원래대로 서 있다
  */
 const SHORT_CUTIN_KEY = 'hanbal.raid.shortCutin'
+/** 레벨업·상자 카드 자동 선택 (형 11-30 「30초내에 랜덤으로 알아서 선택 · 자동선택 켜기」) — 켜 두면 곧바로, 꺼 두면 P.raid.autoPickSec 뒤 */
+const AUTO_PICK_KEY = 'hanbal.raid.autoPick'
+let autoPick = (() => { try { return localStorage.getItem(AUTO_PICK_KEY) === '1' } catch { return false } })()
+/** 지금 카드 창이 떠 있은 시간(초 · 탭이 보일 때만 센다) · 어느 카드 창인가 */
+let offerWait = 0, offerShown = '', offerLeftShown = -1
 let shortCutin = (() => { try { return localStorage.getItem(SHORT_CUTIN_KEY) === '1' } catch { return false } })()
 const SPEED_KEY = 'hanbal.raid.speed'
 let speed = speedLevel((() => { try { return localStorage.getItem(SPEED_KEY) } catch { return 0 } })())
@@ -831,7 +836,12 @@ function upgradeHtml(chest: Chest | undefined, offers: readonly Pick[], rerollTe
   // 중간 보스 상자 (60-JACKPOT) — 안 연 조합을 조건 없이 여는 큰 창 (금테) · 다 열었으면 한 단계
   const boss = chest?.boss === true, free = boss && offers.every(k => isCombo(k) && !comboRank(run, k))
   const title = boss ? t('raid.chest.boss.title') : '보물 상자', note = boss ? t(bossLootOpen(run) ? 'raid.chest.boss.loot' : free ? 'raid.chest.boss.open' : 'raid.chest.boss.up') : chest ? `남은 선택 ${run.chestChoice!.left}회` : ''
-  return `<div class="panel upgrade${chest ? ' chest-reward' + (chest.large ? ' large' : '') + (boss ? ' boss-chest' : '') : ''}"${chest ? ` data-chest-id="${chest.id}" data-choice-left="${run.chestChoice!.left}"` : ''}><div class="lv-head">${haveRow()}<h2 class="lvup">${chest ? `<img class="chest-open" src="${import.meta.env.BASE_URL}realm/raid/chest-open.png" alt="">${title}<small>${note}</small>${chestBurst(chest.id)}` : '레벨업!'}</h2>${treeButton}</div><div class="choices">${offers.map(k => card(k, free)).join('')}</div>${chest ? '' : `<button id="reroll" ${run.rerolls ? '' : 'disabled'}>${rerollText}</button>`}</div>`
+  return `<div class="panel upgrade${chest ? ' chest-reward' + (chest.large ? ' large' : '') + (boss ? ' boss-chest' : '') : ''}"${chest ? ` data-chest-id="${chest.id}" data-choice-left="${run.chestChoice!.left}"` : ''}><div class="lv-head">${haveRow()}<h2 class="lvup">${chest ? `<img class="chest-open" src="${import.meta.env.BASE_URL}realm/raid/chest-open.png" alt="">${title}<small>${note}</small>${chestBurst(chest.id)}` : '레벨업!'}</h2>${treeButton}</div><div class="choices">${offers.map(k => card(k, free)).join('')}</div>${chest ? '' : `<button id="reroll" ${run.rerolls ? '' : 'disabled'}>${rerollText}</button>`}<div class="autopick"><label><input id="autopick" type="checkbox" ${autoPick ? 'checked' : ''}>자동 선택</label><span id="autopick-left"></span></div></div>`
+}
+/** 카드 하나를 아무거나 고른다 — 사람이 누른 것과 같은 길(기록·날아가기·소리) */
+function autoChoose(): void {
+  const cards = [...$('overlay').querySelectorAll<HTMLButtonElement>('[data-up]')].filter(b => !b.disabled)
+  cards[Math.floor(Math.random() * cards.length)]?.click()
 }
 function showOverlay() {
   if (run.state !== 'playing') { rotationBlocked = false; $('rotate-guide').hidden = true }
@@ -861,6 +871,8 @@ function showOverlay() {
       $('reroll').onclick = () => { const log = logging(); if (reroll(run)) { if (log) recReroll(rec!); shown = ''; showOverlay() } }
     }
     $('tree-open').onclick = openTree
+    const ap = $<HTMLInputElement>('autopick')
+    ap.onchange = () => { autoPick = ap.checked; offerLeftShown = -1; try { localStorage.setItem(AUTO_PICK_KEY, autoPick ? '1' : '0') } catch { /* 이번 창만 */ } }
   } else if (state === 'pause') {
     const reason = '폰을 가로로 돌리면 전투를 계속할 수 있습니다.'
     overlay.innerHTML = `<div class="panel pause-panel" role="dialog" aria-labelledby="pause-title"><div class="pause-heading"><small>장수 열전</small><h2 id="pause-title">일시정지</h2><p id="pause-note" role="status">${rotationBlocked ? reason : '성장과 전투는 그대로 기다립니다.'}</p></div><div class="pause-actions">${treeButton}${run.jackpots ? `<button id="chest-odds"><img src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt="">${t('raid.chest.odds')}</button>` : ''}<button id="quit" title="이번 출전을 마칩니다">출전 화면으로</button></div><label class="pause-short-cutin"><input id="short-cutin" type="checkbox" ${shortCutin ? 'checked' : ''}>연출 짧게</label><div class="pause-confirm"><button id="resume" class="primary" aria-disabled="${rotationBlocked}" title="${rotationBlocked ? reason : '멈춘 곳에서 계속 싸웁니다'}">계속 싸우기</button></div></div>`
@@ -1103,6 +1115,15 @@ function frame(now: number) {
   const dt = Math.min(.1, wallDt); last = now
   const endWasActive = ending.active
   feel.observe(run)
+  // 카드 창 — 안 고르고 두면 P.raid.autoPickSec 뒤(자동 선택이면 autoPickOnSec 뒤) 하나를 아무거나 고른다 · 나무를 펼쳐 보는 동안은 안 센다
+  if (live && run.offers.length && run.state === 'playing' && !chestShow.active && !inspecting && !ending.active) {
+    if (offerShown !== shown) { offerShown = shown; offerWait = 0; offerLeftShown = -1 }
+    offerWait += Math.min(wallDt, .25)
+    const limit = autoPick ? P.raid.autoPickOnSec : P.raid.autoPickSec, left = Math.max(0, Math.ceil(limit - offerWait))
+    const el = document.getElementById('autopick-left')
+    if (el && left !== offerLeftShown) { offerLeftShown = left; el.textContent = autoPick ? '' : `${left}초 뒤 저절로 고릅니다` }
+    if (offerWait >= limit) { offerWait = 0; offerShown = ''; autoChoose() }
+  } else if (!run.offers.length) { offerWait = 0; offerShown = '' }
   feel.advance(wallDt, live && !paused && !inspecting && !rotationBlocked && !run.offers.length && !chestShow.active)
   if (live && !paused && !inspecting && !rotationBlocked && !feel.stopped && run.state === 'playing' && !run.offers.length && !chestShow.active) {
     // 빠르기 ×2·×3 은 한 프레임에 걸음을 더 돌린다 (걸음은 늘 STEP · raid/speed.ts) · 시전·컷인 동안은 ×1
