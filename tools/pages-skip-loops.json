@@ -1,1 +1,1 @@
-{ "why": "11-29: 개발용 후보 음원·고르기 화면 132MB 를 걷어 자리가 났다 — 지금은 빼는 영상이 없다. 다시 자리가 모자라면 여기에 각성 영상 id 를 적으면 Pages 판에서만 빠지고 정지 그림으로 뜬다(tools/pages-shrink.mjs).", "loops": [] }
+{ "why": "12-01 새벽: 밤샘 묶음(새 방식 각성 전투 띠 60여 장 · 구미호 새 자세 · 오프닝 그림)으로 Pages 판이 한도(950MB)에 닿을 듯해(지난 배포 927MB + 새 그림 약 30MB) 남장수 1차 각성 영상 다섯을 Pages 판에서만 뺀다 — 게임은 정지 그림을 보여 준다(원본·스팀 판은 그대로). 자리가 나면 다시 비운다. 11-29: 개발용 후보 음원·고르기 화면 132MB 를 걷어 한때 비웠었다(tools/pages-shrink.mjs).", "loops": ["g-49-goguryeo-sona", "g-43-hwanna-amnok", "g-58-usan-uhae", "g-67-gosaburi-buri", "g-65-sangdang-soemangchi"] }
