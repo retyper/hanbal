@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { SHOTS, SND, SILENT, TOTAL_BEATS, HAVE, VOICE, V5_DIR, LIGHTS_TOTAL, beatSec, fireSpots, shotAt } from '../../src/ui/realm/opening-score.ts'
+import { SHOTS, SND, SILENT, TOTAL_BEATS, HAVE, VOICE, V5_DIR, LIGHTS_TOTAL, DRONE, VARY, beatSec, droneEdges, droneOn, fireSpots, hitBeats, shotAt, silentBeat, vary } from '../../src/ui/realm/opening-score.ts'
 import { P } from '../../src/tune/params.ts'
 import { ko } from '../../src/i18n/ko.ts'
 import { en } from '../../src/i18n/en.ts'
@@ -118,4 +118,43 @@ test('낭독은 숏 하나에 파일 하나 · 이름은 숏 id · 낭독 없는
   assert.equal(m3.cues!.find((c) => c.snd === 'gong')!.at * b, 18)
   assert.equal((m3.cap![1]!.at - m3.b0) * b, 2.25)
   assert.equal(SHOTS.find((s) => s.id === 'M5b')!.cues!.find((c) => c.snd === 'roll')!.at * b, 31.5)
+})
+
+test('소리 대응표: 비어 있는 것은 드론(코드가 만든다)·파도뿐이고 적은 파일은 다 있다 · 소리마다 신호가 하나 이상', () => {
+  const empty = Object.entries(SND).filter(([, v]) => v.f === null).map(([k]) => k).sort()
+  assert.deepEqual(empty, ['drone', 'waves'])
+  for (const [id, v] of Object.entries(SND)) if (v.f !== null) assert.ok(existsSync(`${PUB}sfx/${v.f}`), `소리 ${id} 파일 없음: ${v.f}`)
+  const used = new Set(SHOTS.flatMap((s) => (s.cues ?? []).map((c) => c.snd)))
+  for (const id of Object.keys(SND)) assert.ok(used.has(id as keyof typeof SND), `소리 ${id} 를 부르는 숏이 없다`)
+})
+
+test('콘티 소리 규칙: 박(딱따기)은 4.5·61.5초 · 징은 M3(18.0)·M6(34.5) 한 번씩 · 무음 구간 안에서 시작하는 소리 없음', () => {
+  const b = beatSec(80)
+  const at = (snd: string): number[] => SHOTS.flatMap((s) => (s.cues ?? []).filter((c) => c.snd === snd).map((c) => c.at * b)).sort((x, y) => x - y)
+  assert.deepEqual(at('clap'), [4.5, 61.5])
+  assert.deepEqual(at('gong'), [18, 34.5])
+  assert.deepEqual(SILENT.map(([a, c]) => [a * b, c * b]), [[3.75, 4.5], [33, 34.5], [46.5, 47.25], [60.75, 61.5]])
+  for (const s of SHOTS) for (const c of s.cues ?? []) assert.ok(!silentBeat(c.at), `${s.id} 의 ${c.snd} 가 무음 구간(${c.at * b}초)에서 시작`)
+})
+
+test('드론: 8.25초에 켜고 · 무음 구간과 L1 부터는 0 · 37.5초 4도 · 58.5초 옥타브 · 큰 타격 박', () => {
+  const b = beatSec(80)
+  assert.deepEqual([DRONE.from * b, DRONE.fourthAt * b, DRONE.octaveAt * b, DRONE.to * b], [8.25, 37.5, 58.5, 60.75])
+  assert.deepEqual(droneEdges().map((e) => [e.at * b, e.on]), [[8.25, true], [33, false], [34.5, true], [46.5, false], [47.25, true], [60.75, false]])
+  for (let x = 0; x < TOTAL_BEATS; x += 0.25) if (silentBeat(x) || x >= DRONE.to || x < DRONE.from) assert.equal(droneOn(x), false, `${x * b}초`)
+  const hits = hitBeats().map((x) => x * b)
+  for (const s of [18, 26.25, 34.5, 58.5, 61.5]) assert.ok(hits.includes(s), `큰 타격 ${s}초가 빠짐`)
+})
+
+test('되풀이 소리 흔들림은 박 번호에서 나와 늘 같고 범위 안이다', () => {
+  assert.ok(VARY.has('drum'))
+  const seen = new Set<string>()
+  for (const s of SHOTS) for (const c of s.cues ?? []) {
+    if (!VARY.has(c.snd)) continue
+    const v = vary(c.at, P.opening2.varyDb, P.opening2.varyCents, P.opening2.varySeed)
+    assert.deepEqual(v, vary(c.at, P.opening2.varyDb, P.opening2.varyCents, P.opening2.varySeed))
+    assert.ok(Math.abs(v.db) <= P.opening2.varyDb && Math.abs(v.cents) <= P.opening2.varyCents)
+    seen.add(`${v.db.toFixed(3)}/${v.cents.toFixed(3)}`)
+  }
+  assert.ok(seen.size >= 10, '박마다 다른 값이어야 한다')
 })

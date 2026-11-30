@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { GEN_OWN, genArtOf, generalSprite } from '../../src/realm/data/art.ts'
 import { AWAKENED_BY_BASE, AWAKENED_ANIM } from '../../src/realm/data/awakenedSpritesGenerated.ts'
 import { DUEL_ATLASES, fighterMotion } from '../../src/duel/fighter-motion.ts'
+import { idlePlan } from '../../src/raid/hero-idle.ts'
 
 const hero=(id:string,ascended?:boolean)=>({id,...(ascended===undefined?{}:{ascended}),look:'w' as const,traits:[],mu:5,tong:5,ryak:5,chi:5,deok:5})
 
@@ -22,7 +23,10 @@ test('awakened variants use complete private battle and duel sheets with interru
   for(const key of Object.values(AWAKENED_BY_BASE)){
     const art=genArtOf(key), atlas=DUEL_ATLASES[key]!
     assert.equal(art.kind,key);assert.ok(existsSync('public/realm/'+art.file))
-    const png=readFileSync(`public/realm/duel/sprites/gen-${key}.png`)
+    // 새 방식 띠(본 띠 20 + 덧 띠 · 서기 계획 있음 · 11-30 AWL)는 겨루기도 도트 띠(anim-px · duel/view.ts PX_DUEL)를 쓴다 → 그 띠를 잰다
+    const planned=idlePlan(`anim-px/gen-${key}.png`)!==null
+    if(planned)assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
+    const png=readFileSync(planned?`public/realm/anim-px/gen-${key}.png`:`public/realm/duel/sprites/gen-${key}.png`)
     assert.equal(png.readUInt32BE(16),Math.round(art.ar*160)*20)
     assert.equal(png.readUInt32BE(20),160)
     // 서기 그림: 옛 열 명은 셋(0·1·2·1) · 띠 차례로 받은 판(aw1-intake)은 넷

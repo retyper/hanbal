@@ -367,6 +367,49 @@ export function openMap(): FieldMap {
   return map
 }
 
+/** 고갯길 벼랑·돌무더기·쓰러진 나무 (그림만 · 칸·길 찾기·판정은 건드리지 않는다) — 길 양옆 숲 가장자리에 놓고, 마루 앞뒤는 큰 벼랑, 길가 한 곳에 서낭당 */
+function passScenery(map: FieldMap, campU: number, face: number): Deco[] {
+  const F = P.field, U = map.u, W = map.w, cv0 = idiv(W, 2), out: Deco[] = []
+  const wood = (cu: number, cv: number): boolean => cu >= 0 && cv >= 0 && cu < U && cv < W && map.cells[cu * W + cv] === G_WOOD
+  // 길 가장자리: 가운데에서 바깥으로 첫 숲 칸 (side -1 위쪽 · 1 아래쪽)
+  const edge = (cu: number, side: number): number => { let cv = cv0; while (cv >= 0 && cv < W && !wood(cu, cv)) cv += side; return cv }
+  // 그림 키(칸) 만큼 길 쪽으로 덮으니, 아래쪽은 그만큼 숲 안쪽에 세운다
+  const clear: Record<string, number> = { 'cliff-pine': 5, 'cliff-tall': 6, 'cliff-wide': 2, 'fallen-pine': 1, cairn: 3, 'pine-curved': 4 }
+  const put = (k: string, cu: number, side: number, key: string): boolean => {
+    const e = edge(cu, side), cv = side > 0 ? e + clear[k]! : e - 1
+    if (!wood(cu, cv)) return false
+    out.push({ k, u: cu + 0.5, v: cv + 0.5 + roll(0, 0, `passd:y:${key}`) * 0.4 })
+    return true
+  }
+  const ahead = (cu: number): number => (cu - campU) * face
+  const s0 = F.passSaddleCells + F.passCliffSaddleFromCells, s1 = s0 + F.passCliffSaddleLenCells
+  const big = ['cliff-pine', 'cliff-wide', 'cliff-pine', 'cliff-tall'], small = ['cliff-tall', 'pine-curved', 'cliff-wide', 'pine-curved']
+  let cairnAt = -1
+  for (const side of [-1, 1]) {
+    let cu = 4
+    while (cu < U - 4) {
+      const key = `${side}:${cu}`, h = (n: string): number => roll(0, 0, `passd:${n}:${key}`)
+      const a = ahead(cu), inSaddle = a >= s0 && a <= s1
+      if (h('p') * 1000 < F.passCliffPermille) {
+        const list = inSaddle ? big : small
+        put(list[Math.floor(h('k') * list.length) % list.length]!, cu, side, key)
+      }
+      cu += F.passCliffGapCells + Math.floor(h('g') * 4)
+    }
+  }
+  // 서낭당: 마루 바로 앞 길가에 하나 (진영 터를 벤 자리가 끝나 길이 좁아지는 곳 · 위쪽 숲 가장자리)
+  for (let d = 0; d < 6 && cairnAt < 0; d++) for (const sgn of [1, -1]) {
+    const cu = campU + face * (F.forestCampClearCells + 1 + d * sgn)
+    if (cairnAt < 0 && wood(cu, edge(cu, -1)) && put('cairn', cu, -1, 'cairn')) cairnAt = cu
+  }
+  // 쓰러진 큰 나무: 길가 몇 곳
+  for (let i = 0; i < F.passFallenCount; i++) {
+    const cu = 10 + Math.floor(roll(0, 0, `passd:f:${i}`) * (U - 20)), side = roll(0, 0, `passd:fs:${i}`) < 0.5 ? -1 : 1
+    if (Math.abs(cu - cairnAt) > 3) put('fallen-pine', cu, side, `f${i}`)
+  }
+  return out
+}
+
 /**
  * 고갯길 — 숲 사이 좁은 길(passRoadCells · 빈터 없음)이고, 지키는 편 진영 터가 고개 마루(높은 터)다.
  * 치는 편은 좁은 길로 몰리거나 숲으로 흩어져 오르고, 지키는 편 활은 마루 위에서 멀리 쏜다 (본편 「좁은 고갯길」 · 형 11-30 「산길 … 반영 다 해야」)
@@ -381,6 +424,7 @@ export function passMap(defender: 0 | 1 = 1): FieldMap {
     const ahead = (cu - c.u) * c.face
     for (let cv = 0; cv < W; cv++) if (ahead <= F.passSaddleCells + edge[cv]! && map.cells[cu * W + cv] === G_PLAIN) map.cells[cu * W + cv] = G_HIGH
   }
+  map.deco = [...(map.deco ?? []), ...passScenery(map, c.u, c.face)]
   const camps: [Camp, Camp] = [...map.camps]
   camps[defender] = { ...c, hold: true }
   return { ...map, rule: 'high', highOwner: defender, camps }

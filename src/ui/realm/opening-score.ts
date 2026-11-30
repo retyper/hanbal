@@ -83,20 +83,20 @@ export interface Phrase { readonly key: Key; readonly at: number }
  */
 export const SND = {
   boom: { f: 'duel/intro_a.ogg', bus: 'sfx', what: '저음 웅 (Very low frequency impact)' },
-  creak: { f: null, bus: 'sfx', what: '시위 삐걱' },
-  breath: { f: null, bus: 'sfx', what: '숨' },
+  creak: { f: 'op2_creak.ogg', bus: 'sfx', what: '시위 삐걱 (공유마당 「활시위당길때끼익1」 · 3.8초)' },
+  breath: { f: 'raid/hurt_f_1.ogg', bus: 'sfx', what: '숨 (여자 들숨 Shock Gasp Female · 0.65초 · 후보)' },
   draw: { f: 'duel/riser_h.mp3', bus: 'sfx', what: '시위 긴장 (형이 고른 riser 를 끝이 놓는 박에 닿게)' },
   clap: { f: 'ui_order_b.ogg', bus: 'music', what: '박 (나무 딱따기 · Claves)' },
   wind: { f: 'amb_winter_b.ogg', bus: 'sfx', what: '바람 (Howling Wind)' },
-  drone: { f: null, bus: 'music', what: '드론 (음악 바닥)' },
-  murmur: { f: null, bus: 'sfx', what: '군중 웅성' },
-  rope: { f: null, bus: 'sfx', what: '줄 삐걱' },
+  drone: { f: null, bus: 'music', what: '드론 (음악 바닥 · 파일 없이 opening2.ts 가 만든다 · 박은 DRONE)' },
+  murmur: { f: 'capt_lock_g4.wav', bus: 'sfx', what: '군중 (웅성 대신 멀리서 남자 20명 환호 · 3.5초 · 후보)' },
+  rope: { f: 'op2_creak.ogg', bus: 'sfx', what: '줄 삐걱 (시위 삐걱과 같은 파일 · 뒤쪽부터)' },
   gong: { f: 'war_bell_c5.ogg', bus: 'music', what: '징 (징소리B)' },
   snort: { f: 'envoy_b.ogg', bus: 'sfx', what: '콧김 대신 말 울음 (짧게)' },
   water: { f: 'cmd_ford_c5.ogg', bus: 'sfx', what: '물소리 (water splash)' },
-  crack: { f: null, bus: 'sfx', what: '알 깨짐' },
+  crack: { f: 'op2_crack.ogg', bus: 'sfx', what: '알 깨짐 (나무 부서지는 소리로 대신 · 1.5초)' },
   drum: { f: 'tap_drum_g1.wav', bus: 'music', what: '큰북 (북 치다 느린속도 · 한 번)' },
-  waves: { f: null, bus: 'sfx', what: '파도' },
+  waves: { f: null, bus: 'sfx', what: '파도 (없음 · 받아 둔 소리에 바다·파도 녹음이 없다)' },
   rumble: { f: 'raid/earth_1.ogg', bus: 'sfx', what: '땅울림 (Earth Magic)' },
   roll: { f: 'cmd_drum_c1.ogg', bus: 'music', what: '북 굴림 (북 치다 빠른속도)' },
   hit: { f: 'ax_flash_g3.mp3', bus: 'music', what: '터짐 · 섬광음 (Trailer Hit)' },
@@ -104,7 +104,7 @@ export const SND = {
   cry: { f: 'war_cry_h1.mp3', bus: 'sfx', what: '함성' },
   steps: { f: 'field_step_run_many.ogg', bus: 'sfx', what: '발소리 (많이 뜀)' },
   tick: { f: 'ui_order_b.ogg', bus: 'music', what: '8분 테 (딱따기를 작게)' },
-  twang: { f: null, bus: 'sfx', what: '시위 놓음 「탕」' },
+  twang: { f: 'op2_twang.ogg', bus: 'sfx', what: '시위 놓음 「탕」 (활터 shot_longbow · 0.3초)' },
   whoosh: { f: 'arrow_volley_c3.ogg', bus: 'sfx', what: '화살 「쉭」 (Arrow Flyby)' },
 } as const satisfies Readonly<Record<string, { readonly f: string | null; readonly bus: 'music' | 'sfx'; readonly what: string }>>
 export type SndId = keyof typeof SND
@@ -164,12 +164,12 @@ const p = (key: Key, at: number): Phrase => ({ key, at })
 
 /** 콘티 표 스물네 숏 (★ = 예고편 판에서 플레이 화면으로 갈아 끼울 숏) */
 export const SHOTS: readonly Shot[] = [
-  { id: 'H1', b0: 0, b1: 1, kind: 'black', cues: [{ at: 0, snd: 'boom', vol: 0.9 }, { at: 0, snd: 'creak' }] },
+  { id: 'H1', b0: 0, b1: 1, kind: 'black', cues: [{ at: 0, snd: 'boom', vol: 0.9 }, { at: 0, snd: 'creak', vol: 0.7 }] },
   // ★ 여궁수(해달) 옆얼굴 초근접 · 만작 — 정지 그림(a1.jpg) + 코드 시위·화살 · 아주 느린 숨(0.4%)만
   {
     id: 'H2', b0: 1, b1: 5, kind: 'plate', base: HAEDAL, layers: A1_DRAWN,
     move: { from: { s: 1 }, to: { s: 1.004 }, ease: 'lin' },
-    cues: [{ at: 1, snd: 'breath' }, { at: 1, snd: 'draw', vol: 0.55, off: 1.9, len: 4 }],
+    cues: [{ at: 1, snd: 'breath', vol: 0.5 }, { at: 1, snd: 'draw', vol: 0.55, off: 1.9, len: 4 }],
   },
   { id: 'H3', b0: 5, b1: 6, kind: 'black' },
   // 1 아득한 옛날, 하늘이 열렸다 — 구름 두 덩이가 벌어지고 「열렸다」에 빛기둥
@@ -216,7 +216,7 @@ export const SHOTS: readonly Shot[] = [
       { k: 'motes', n: 14, seed: 214, color: '#ffe2a0', px: 3, vy: 0.02, vx: 0.01, x0: 0.25, x1: 0.75, y0: 0.55, y1: 0.85, only: 'v5' },
     ],
     cap: [p('opening2.M2b', 15)],
-    cues: [{ at: 15, snd: 'murmur' }],
+    cues: [{ at: 15, snd: 'murmur', vol: 0.35, len: 4 }],
   },
   // 3 자줏빛 줄이 드리우고, / 금빛 알 여섯이 내려왔다 — 궤가 감속하며 내려와 18.0(24박) 멈춤 · 징
   {
@@ -232,7 +232,7 @@ export const SHOTS: readonly Shot[] = [
       { k: 'motes', n: 16, seed: 318, color: '#ffe6a8', px: 3, vy: -0.05, vx: 0, x0: 0.24, x1: 0.44, y0: 0.05, y1: 0.45, only: 'v5' },
     ],
     cap: [p('opening2.M3', 19), p('opening2.M3.2', 22)],
-    cues: [{ at: 19, snd: 'rope' }, { at: 24, snd: 'gong', vol: 0.8 }],
+    cues: [{ at: 19, snd: 'rope', vol: 0.6, off: 1.1, len: 4 }, { at: 24, snd: 'gong', vol: 0.8 }],
   },
   // 4 흰 말이 지키던 자줏빛 알에서 — 알 빛 맥동 · 안개
   {
@@ -268,7 +268,7 @@ export const SHOTS: readonly Shot[] = [
     flash: [35],
     push: [35],
     cap: [p('opening2.M4c', 33)],
-    cues: [{ at: 35, snd: 'crack' }, { at: 35, snd: 'drum' }, { at: 35, snd: 'hit', vol: 0.85 }],
+    cues: [{ at: 35, snd: 'crack', vol: 0.9 }, { at: 35, snd: 'drum' }, { at: 35, snd: 'hit', vol: 0.85 }],
   },
   // 5 바다를 건너온 궤짝에서도 — 파도 물빛 · 틈새빛 (자리 채움: 삼성혈 그림 왼쪽의 바닷가 궤짝)
   {
@@ -357,7 +357,7 @@ export const SHOTS: readonly Shot[] = [
   {
     id: '10', b0: 74, b1: 81, kind: 'map', allLit: true, unifyAt: 78, push: [78],
     cap: [p('opening2.10', 74), p('opening2.10.2', 78)],
-    cues: [{ at: 74, snd: 'drum', vol: 0.6 }, { at: 78, snd: 'hit' }, { at: 78, snd: 'gong', vol: 0.9 }, { at: 78, snd: 'drum' }],
+    cues: [{ at: 74, snd: 'drum', vol: 0.6 }, { at: 78, snd: 'hit' }, { at: 78, snd: 'drum' }],
   },
   { id: 'L1', b0: 81, b1: 82, kind: 'black' },
   // 제목 로고 — 같은 금빛 섬광 → 로고 · 0.5% 밀기 · 박 + 큰북 잔향
@@ -366,6 +366,42 @@ export const SHOTS: readonly Shot[] = [
 
 /** 완전 무음 구간 [시작 박, 끝 박) — H3 · 터지기 전 · 「한 박 비움」 · 로고 전 */
 export const SILENT: readonly (readonly [number, number])[] = [[5, 6], [44, 46], [62, 63], [81, 82]]
+/** 이 박이 완전 무음 구간 안인가 */
+export const silentBeat = (beat: number): boolean => SILENT.some(([a, b]) => beat >= a && beat < b)
+
+/**
+ * 드론(음악 바닥의 낮은 지속음 · 파일 없이 opening2.ts 가 WebAudio 로 만든다)의 박.
+ * from(M2a 8.25초)에 켜고 · fourthAt(37.5초 · 음악 최고조 뒤)에 4도 위로 · octaveAt(58.5초 「하나로」)에 으뜸음 한 옥타브 위 겹을 더하고 ·
+ * to(L1 60.75초)부터 끝까지 0. 무음 구간(SILENT)에서도 0.
+ */
+export const DRONE = { from: 11, fourthAt: 50, octaveAt: 78, to: 81 } as const
+/** 이 박에 드론이 울리나 */
+export const droneOn = (beat: number): boolean => beat >= DRONE.from && beat < DRONE.to && !silentBeat(beat)
+/** 드론이 켜지고 꺼지는 박 (무음 구간 끝에서 다시 켠다) */
+export function droneEdges(): Array<{ readonly at: number; readonly on: boolean }> {
+  const pts = new Set<number>([DRONE.from, DRONE.to])
+  for (const [a, b] of SILENT) { pts.add(a); pts.add(b) }
+  const out: Array<{ at: number; on: boolean }> = []
+  let prev = false
+  for (const at of [...pts].sort((x, y) => x - y)) { const on = droneOn(at); if (on !== prev) out.push({ at, on }); prev = on }
+  return out
+}
+/** 큰 타격 박 — 큰북·징·섬광음 신호와 금빛 섬광 (드론이 그 순간 잠깐 비켜 준다) */
+export function hitBeats(): number[] {
+  const s = new Set<number>()
+  for (const sh of SHOTS) {
+    for (const c of sh.cues ?? []) if (c.snd === 'drum' || c.snd === 'gong' || c.snd === 'hit') s.add(c.at)
+    for (const f of sh.flash ?? []) s.add(f)
+  }
+  return [...s].sort((a, b) => a - b)
+}
+/** 같은 샘플이 되풀이되는 소리 — 칠 때마다 음량·음높이를 조금씩 흔든다 */
+export const VARY: ReadonlySet<SndId> = new Set<SndId>(['drum', 'tick'])
+/** 박 번호에서 나온 흔들림 — 음량 ±db · 음높이 ±cents (같은 박이면 늘 같은 값 · 다시 틀어도 같다) */
+export function vary(at: number, db: number, cents: number, seed: number): { readonly db: number; readonly cents: number } {
+  const r = makeRng(seed + Math.round(at * 2) * 7919)
+  return { db: (r.next() * 2 - 1) * db, cents: (r.next() * 2 - 1) * cents }
+}
 /** 오프닝 전체 박 수 (85박 = 63.75초) */
 export const TOTAL_BEATS = SHOTS[SHOTS.length - 1]!.b1
 

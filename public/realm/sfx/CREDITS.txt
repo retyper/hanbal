@@ -416,3 +416,7 @@ field_step_run_c.ogg  공유마당 · 「발_흙길_고무신_어린이_달리�
 field_arrow_hit_b.ogg  공유마당 · 「화살 맞는1」 · 김용배 · CC BY(저작자 표시) · https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13254994 · 잘라 냄 · 형이 고름(11-25)
 field_hoof_loop.ogg  본편 말 소리 horses_m.wav 의 끝 0.3초를 앞에 겹쳐 물린 고리(출처는 horses_m 을 따른다)
 전장 소리 후보(고르는 중): sfx/field_*.ogg 중 위에 적지 않은 것 · 공유마당 공공누리 제1유형 · CC BY · 제목·저작자·원본 주소는 realm/field-sounds.html (형이 안 고른 후보는 바꿔 고를 수 있어 남겨 둔다)
+# 새 오프닝 v5 소리 (2026-11-30 밤 · 이미 받아 둔 소리에서 찾아 붙임 · 형이 귀로 고를 것) — 장면표 src/ui/realm/opening-score.ts SND
+op2_creak.ogg  공유마당 · 「활시위당길때끼익1」 · 김용배 · CC BY(저작자 표시) · https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13255006 · 0.65~4.45초를 잘라 모노 · -20 LUFS 맞춤 (시위 삐걱 · 줄 삐걱)
+op2_crack.ogg  공유마당 · 「화살이 과녁에 맞을때 나는 나무 부서지는 소리」 · 한국저작권위원회 · CC BY(저작자 표시) · https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13221015 · 0.42~1.92초를 잘라 모노 · -18 LUFS 맞춤 (알 깨짐 대신)
+op2_twang.ogg  Freesound · ID 394179 (https://freesound.org/s/394179/) · "Longbow Release 2" · saturdaysoundguy · CC0 · 활터 public/sfx/shot_longbow.ogg 를 그대로 옮김 (시위 놓음 「탕」)

@@ -42,5 +42,8 @@
  "_1122": "11-22 형 「키 기준은 정수리」: 217명 머리를 확대해 관·깃털·모자 높이를 눈으로 잼(Claude) · 옛 값보다 크면 큰 값",
  "gen-base-g-44-maga-malgup": 10,
  "gen-duman": 9,
- "_1126": "11-26 형 「어떤 것은 키도 너무 작아」: 남장수 머리뼈 정수리를 손으로 읽어(tools/out/male-fix/marks.json · 모자 속은 눈썹-0.94×(턱-눈썹)) 남 기준 셋(g-40·g-38·g-20) 정수리~발 가운데에 맞춤 · 털모자·관이 큰데 0~4 로 적혀 6% 넘게 작던 넷(maga-malgup·duman·eureum·bullae-gwaha)"
+ "_1126": "11-26 형 「어떤 것은 키도 너무 작아」: 남장수 머리뼈 정수리를 손으로 읽어(tools/out/male-fix/marks.json · 모자 속은 눈썹-0.94×(턱-눈썹)) 남 기준 셋(g-40·g-38·g-20) 정수리~발 가운데에 맞춤 · 털모자·관이 큰데 0~4 로 적혀 6% 넘게 작던 넷(maga-malgup·duman·eureum·bullae-gwaha)",
+ "_awl1130": "11-30 AWL 열둘(새 방식 각성 띠): 고은은 큰 관, 동예 범 사냥꾼은 머리 위로 세운 창 끝이 칸 맨 위라 몸이 비각성보다 7% 작게 그려짐 → 정수리(눈썹-0.94×(턱-눈썹))~발을 비각성과 같은 몫으로 · 겨루기 화면에서 나란히 세워 확인(tools/out/aw1-line/install)",
+ "gen-aw1-goeun": 9,
+ "gen-aw1-base-w-22-dongye-tiger-huntress": 10
 }
