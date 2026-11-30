@@ -1174,6 +1174,8 @@ export const ko = {
   'fr.campaign': '캠페인',
   'fr.campaignSub': '삼국의 새벽, 사서에 남은 일을 그 사람이 되어',
   'fr.wip': '짓는 중: 곧 열린다',
+  'fr.demoLocked': '정식판에서 열립니다',
+  'end.demo': '체험판은 여기까지입니다. 이어지는 이야기는 정식판에서 만나실 수 있습니다. 스팀에서 찜해 주세요.',
   'fr.prevWin': '앞 장 「{name}」에서 이기면 열린다',
   'fr.cleared': '깼다',
   'fr.building': '🛠 짓는 중',

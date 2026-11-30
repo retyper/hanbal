@@ -7,6 +7,7 @@ import { josa } from '../../realm/data/prose.ts'
 import type { RegionId } from '../../realm/types.ts'
 import { CHAPTERS } from '../../realm/data/campaign.ts'
 import { TIER_MAX } from '../../realm/tier.ts'
+import { demoLocked } from '../../realm/edition.ts'
 
 export const BOARD_ORDER: readonly RegionId[] = ['tutorial', 'byeonhan-mini', 'yeongnam', 'south', 'world']
 const KEY = 'hanbal.realm.unlock'
@@ -44,7 +45,10 @@ function save(r: Rec): void {
 /** 열린 판 — `playing` 은 지금 저장된 판의 판 (없으면 null) */
 export function unlockedBoards(playing: RegionId | null): Set<RegionId> {
   const r = load()
-  return unlockedFrom(r.won, r.tutorial !== undefined, playing)
+  const out = unlockedFrom(r.won, r.tutorial !== undefined, playing)
+  // 체험판은 배우는 판과 1장만 (edition.ts)
+  for (const id of [...out]) if (demoLocked(id)) out.delete(id)
+  return out
 }
 
 /** 순수한 셈 — 시험이 쓴다 */

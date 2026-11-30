@@ -15,6 +15,7 @@ import { titleOf } from '../../realm/title.ts'
 import type { NationInfo } from '../../realm/data/nations.ts'
 import { badgeRank, lockWhy } from './unlock.ts'
 import { CHAPTERS, chapterOfRegion, chapterTag } from '../../realm/data/campaign.ts'
+import { DEMO, demoLocked } from '../../realm/edition.ts'
 import { placeOf } from '../../realm/data/regions/index.ts'
 import { seasonOf, yearOf } from '../../realm/calendar.ts'
 import { lazyTable, t, t as tr, tk } from '../../i18n/index.ts'
@@ -243,7 +244,7 @@ export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<
     const prev = CHAPTERS[i - 1]
     const ready = c.region !== null
     const open = ready && (unlocked === undefined || unlocked.has(c.region!))
-    const why = !ready ? t('fr.wip') : prev !== undefined ? t('fr.prevWin', { name: prev.name }) : lockWhy(c.region!, names)
+    const why = ready && demoLocked(c.region) ? t('fr.demoLocked') : !ready ? t('fr.wip') : prev !== undefined ? t('fr.prevWin', { name: prev.name }) : lockWhy(c.region!, names)
     const peek = `<span class="peek"><small>${chapterTag(c.n)} · ${k.esc(c.era)}</small><b>${k.esc(c.name)}</b><span class="ph">${k.esc(c.hook)}</span>`
       + `<span class="pp">${k.esc(c.hero)}: ${k.esc(c.goal)}</span></span>`
     h += `<button class="bcard chap${open ? '' : ' locked'}" ${open ? `data-act="fr-board" data-v="${c.region}"` : 'data-act="fr-locked"'} data-peek><span class="bth" style="background-image:url('${k.art}${c.art}')">`
@@ -272,7 +273,7 @@ export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<
     const peek = `<span class="peek"><small>${k.esc(b.era)}</small><b>${k.esc(b.name)}</b><span class="ph">${k.esc(b.hook)}</span><span class="pp">${k.esc(b.play)}</span>`
       + `<span class="pm"><i>${t('fr.nationsPm', { n: nn })}</i><i>${goal}</i><i>${t('fr.runLen', { len: b.length })}</i>${won}</span></span>`
     h += `<button class="bcard${open ? '' : ' locked'}" data-act="${open ? 'fr-board' : 'fr-locked'}" data-v="${b.id}" data-peek><span class="bth" style="background-image:url('${k.art}${b.art}')">`
-    h += `${badge !== undefined && open ?`<i class="bbadge${nextUp ? ' upnext' : ''}">${k.esc(badge)}</i>` : ''}<i class="bnum"><b>${nn}</b>${t('fr.nationUnit')}${nn === 2 ? t('fr.oneOnOne') : ''}</i>${open ? '' : '<i class="lock">🔒</i>'}<span class="btitle"><small>${k.esc(b.era)}</small><b>${k.esc(b.name)}</b>${open ? '' : `<em>${k.esc(lockWhy(b.id, names))}</em>`}</span></span>${peek}</button>`
+    h += `${badge !== undefined && open ?`<i class="bbadge${nextUp ? ' upnext' : ''}">${k.esc(badge)}</i>` : ''}<i class="bnum"><b>${nn}</b>${t('fr.nationUnit')}${nn === 2 ? t('fr.oneOnOne') : ''}</i>${open ? '' : '<i class="lock">🔒</i>'}<span class="btitle"><small>${k.esc(b.era)}</small><b>${k.esc(b.name)}</b>${open ? '' : `<em>${k.esc(demoLocked(b.id) ? t('fr.demoLocked') : lockWhy(b.id, names))}</em>`}</span></span>${peek}</button>`
   }
   const free = h.slice(f0) + '</div>'
   h = h.slice(0, f0)
@@ -663,12 +664,15 @@ export function endingHtml(k: FrontKit, r: Realm, history: History, keep = '', f
   if (pickd.length > 0) h += `<details class="chron"><summary>${t('end.chron')} <small>${pickd.length}</small></summary>${pickd.map((e) => `<p class="${e.big ? 'big' : ''}"><i>${k.esc(seasonLabel(r, e.s))}</i>${k.esc(e.t)}</p>`).join('')}</details>`
   // 이야기 장을 이겼다 — 사서의 한 줄과 다음 장으로 가는 단추 (점검 10-25: 다음 장은 새 게임 → 판 고르기로만 갔다)
   const ch = chapterOfRegion(region)
-  const nextCh = win && ch !== undefined ? CHAPTERS.find((c) => c.n === ch.n + 1 && c.region !== null) : undefined
+  // 체험판: 0장 다음은 1장 · 1장 다음은 없다(체험판 끝 안내)
+  const nextCh = win && ch !== undefined ? CHAPTERS.find((c) => c.n === ch.n + 1 && c.region !== null && !demoLocked(c.region)) : undefined
   if (win && ch !== undefined) h += `<blockquote class="srcline">${k.esc(ch.source)}</blockquote>`
   // 단추 — 큰 것(다음 장 · 새 게임) 한 줄씩, 작은 것은 두 칸씩 · 기록 내보내기 같은 것은 맨 밑에 작게
   h += `<div class="btns endbtns"><div class="ebmain">`
   // 튜토리얼 다음은 캠페인 1장이 아니라 1:1 자유 판 (형 11-04: "캠페인 대신 1:1 일반게임을 시켜야 할 거 같은데")
-  if (win && region === 'tutorial') h += `<button class="btn pri nextch" data-act="fr-board" data-v="byeonhan-mini">${t('end.nextDuel', { name: k.esc(BOARDS.find((b) => b.id === 'byeonhan-mini')?.name ?? '') })}</button>`
+  if (DEMO && win && region !== 'tutorial') h += `<p class="demoend">${t('end.demo')}</p>`
+  if (win && region === 'tutorial' && DEMO && nextCh !== undefined) h += `<button class="btn pri nextch" data-act="fr-board" data-v="${nextCh.region}">${t('end.nextCh', { tag: chapterTag(nextCh.n), name: k.esc(nextCh.name) })}</button>`
+  else if (win && region === 'tutorial') h += `<button class="btn pri nextch" data-act="fr-board" data-v="byeonhan-mini">${t('end.nextDuel', { name: k.esc(BOARDS.find((b) => b.id === 'byeonhan-mini')?.name ?? '') })}</button>`
   else if (nextCh !== undefined) h += `<button class="btn pri nextch" data-act="fr-board" data-v="${nextCh.region}">${t('end.nextCh', { tag: chapterTag(nextCh.n), name: k.esc(nextCh.name) })}</button>`
   // 새 게임이 맨 앞 — 무한 모드는 하고 싶은 사람만 고르는 곁길 (형 10-24: "무한모드를 1번 선택하게 되면 안 돼")
   h += `<button class="btn${nextCh !== undefined ? '' : ' pri'}" data-act="fr-new">${t('title.new')}</button></div><div class="ebsub">`
@@ -678,6 +682,7 @@ export function endingHtml(k: FrontKit, r: Realm, history: History, keep = '', f
 }
 
 export const FRONT_CSS = `
+.ap .front .demoend { margin: 10px 0 4px; padding: 10px 14px; border: 1px solid #c9a45a88; border-radius: 6px; background: #1d150c; color: #f0dca8; font-size: 15px; line-height: 1.5; text-align: center; }
 /* 장을 이긴 끝 화면 — 사서의 한 줄 · 다음 장 */
 .ap .front .srcline { max-width: 520px; margin: 10px auto 4px; padding: 8px 14px; border-left: 3px solid #c9a45a; color: #e8dcc0; font-family: var(--display); font-size: 15px; line-height: 1.6; background: #1a140ccc; border-radius: 0 10px 10px 0; text-align: left; }
 .ap .front .btn.nextch { font-size: 16px; padding: 10px 18px; }

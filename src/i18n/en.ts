@@ -1162,6 +1162,8 @@ export const en: Partial<Record<Key, string>> = {
   'fr.campaign': 'Campaign',
   'fr.campaignSub': 'The dawn of the Three Kingdoms: relive events from the chronicles as the one who lived them',
   'fr.wip': 'Under construction: opens soon',
+  'fr.demoLocked': 'Available in the full game',
+  'end.demo': 'This is the end of the demo. The story continues in the full game. Please wishlist it on Steam.',
   'fr.prevWin': 'Opens when you win the previous chapter, "{name}"',
   'fr.cleared': 'Cleared',
   'fr.building': '🛠 In progress',
