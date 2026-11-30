@@ -75,6 +75,8 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  'l-L1-yuhwa':BOTH,'l-L4-bari-gongju':BOTH,'l-L5-seonyeo':['victory'],'l-L6-jeonggyeon-moju':BOTH,'l-L7-aryeong':BOTH,'l-L8-nangnang-princess':BOTH,'l-L9-ungnyeo':BOTH,'l-L10-pyeonggang':BOTH,
  // 스물넷째 줄 여장수 다섯 (11-30) — 연이·단비(18)는 그리지 않는다
  'w-06-buyeo-huntress':BOTH,'w-55-guga-nuri':BOTH,'w-97-goguryeo-mir':BOTH,'w-103-tahae-neoul':BOTH,'w-104-buyeo-darae':BOTH,
+ // 스물다섯째 줄 (11-30 · 형 「최소나이 전부 20살」 뒤 빼 뒀던 여섯)
+ 'l-L3-heo-hwangok':BOTH,'w-21-baekje-court-dancer':BOTH,'w-90-saro-danbi':BOTH,'g-74-saro-hyeokgeose':BOTH,'g-96-garak-suro':BOTH,'g-09-farmer-conscript':BOTH,
  'g-98-goguryeo-gwaeyu':BOTH,'g-99-goguryeo-maro':BOTH,'g-100-buyeo-old-daeso':BOTH,'g-101-garak-adogan':BOTH,'g-102-garak-yeodogan':BOTH,'g-103-garak-pidogan':BOTH,'g-104-garak-odogan':BOTH,'g-105-garak-yusugan':BOTH,'g-106-garak-ocheongan':BOTH,'g-107-garak-musoe':BOTH,
  // 열한째·열두째 줄 (11-30) — 신천간 패배 19세 원본은 assets_r19 · 단비(변한) 패배는 다시 그린 판이 거절돼 승리만
  'w-76-gampyeong-baetsagong':BOTH,'w-78-wansan-wan':BOTH,'w-79-yangmaek-solmae':BOTH,'w-80-usan-gangchi':BOTH,'w-81-byeokjin-byeolbit':BOTH,'w-82-ungcheon-gom':BOTH,'w-84-salhae-dallae':BOTH,'w-92-saro-dallae':BOTH,'w-93-saro-beomi':BOTH,'w-96-haengin-neoul':BOTH,'w-99-garak-yucheongan':BOTH,'w-101-garak-singwigan':BOTH,
