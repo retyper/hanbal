@@ -59,7 +59,7 @@ try {
   // 답이 길 수 있어 스트리밍으로 받고 끝난 말만 모은다(SDK 의 finalMessage)
   res = await client.beta.messages.stream({
     model: MODEL,
-    max_tokens: 32000,
+    max_tokens: Number(opt.max) || 64000, // 생각이 길면 32000 에서 답이 잘렸다(11-30)
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
     output_config: { effort: opt.effort || 'high' },
