@@ -237,3 +237,20 @@ test('숲길: 본편 숲 길은 숲길 전장 · 가운데 길과 진영 터는 
     assert.equal(hashField(a), hashField(b))
   }
 })
+
+test('고갯길: 본편 고갯길은 좁은 숲길 + 지키는 편 고개 마루 · 끝까지 돌고 같은 해시', () => {
+  for (const defender of [0, 1] as const) {
+    const m = mapFor(meta({ edgeKind: 'pass' }), defender)!
+    assert.equal(m.rule, 'high'); assert.equal(m.highOwner, defender)
+    assert.ok(m.cells.includes(G_WOOD), '숲')
+    const c = m.camps[defender], o = m.camps[defender === 1 ? 0 : 1]
+    assert.equal(groundAt(m, U(c.u), U(c.v)), G_HIGH, '지키는 진영은 마루')
+    assert.equal(groundAt(m, U(o.u), U(o.v)), G_PLAIN, '치는 진영은 아래')
+    assert.equal(groundAt(m, U(Math.floor(m.u / 2)), U(Math.floor(m.w / 2) - P.field.passRoadCells)), G_WOOD, '길 옆은 숲')
+  }
+  for (let seed = 1; seed <= 3; seed++) {
+    const a = runField(plainSetup(seed, 1300, true, mapFor(meta({ edgeKind: 'pass' }))!)), b = runField(plainSetup(seed, 1300, true, mapFor(meta({ edgeKind: 'pass' }))!))
+    assert.ok(a.end !== null && a.end !== 'invalid')
+    assert.equal(hashField(a), hashField(b))
+  }
+})

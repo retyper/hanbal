@@ -231,10 +231,11 @@ export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
   const crossing = meta.edgeKind === 'ford' || meta.edgeKind === 'reeds'
   const upland = t.highland || meta.edgeKind === 'pass'
   const woods = meta.edgeKind === 'forest' && !upland && !crossing
+  const pass = meta.edgeKind === 'pass' && !crossing
   if (crossing || upland || woods) {
     const map = crossing
       ? (upland ? fortMap(defender,false,false,true,false,true) : riverMap(defender))
-      : woods ? forestMap() : mvpHighMap(defender)
+      : pass ? passMap(defender) : woods ? forestMap() : mvpHighMap(defender)
     const base = map.camps[defender]
     map.defense ??= {side:defender,u:base.u,v:base.v}
     return meta.ambush === 'none' ? map : landAmbush(map,defender,meta.ambush === 'success')
@@ -247,8 +248,10 @@ export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
     }
     return raid
   }
-  const plain = mvpMap()
-  if (meta.nodeKind === 'village' || meta.nodeKind === 'capital') {
+  const settled = meta.nodeKind === 'village' || meta.nodeKind === 'capital'
+  // 마을·도읍 앞은 집·곳간이 서는 맨 들판 · 그 밖의 들길은 옆에 작은 숲이 있는 개활지
+  const plain = settled ? mvpMap() : openMap()
+  if (settled) {
     // The Gaetgol placement table is authored against the flat campaign map in cells.
     // These anchors affect scenery only. They clear both camps and the middle approach.
     plain.deco = [
@@ -311,10 +314,10 @@ export function mvpHighMap(defender: 0 | 1 = 1): FieldMap {
  * 길 위의 대는 화살을 그대로 맞고, 숲에 든 대는 덜 맞는 대신 약하게 친다 (sim fight · woodArrowTaken · woodAttack).
  * 숲 두 칸 안쪽은 활 시선이 닿지 않는다(woodClear). 가장자리 흔들림은 굴림이라 씨앗 없이도 늘 같은 꼴이다.
  */
-export function forestMap(): FieldMap {
+export function forestMap(road = P.field.forestRoadCells, glade = P.field.forestGladeCells): FieldMap {
   const F = P.field, map = mvpMap(), U = map.u, W = map.w
   const [c0, c1] = map.camps, mid = idiv(c0.u + c1.u, 2), cv0 = idiv(W, 2)
-  const roadHalf = idiv(F.forestRoadCells, 2), lineHalf = idiv(F.mvpMapWidthCells, 2) + 3
+  const roadHalf = idiv(road, 2), lineHalf = idiv(F.mvpMapWidthCells, 2) + 3
   // 길 가장자리 흔들림 (-3~3칸) — 굴림을 이웃 다섯 칸으로 고르게
   const raw = Array.from({ length: U }, (_, cu) => Math.round((roll(0, 0, `forest:${cu}`) * 2 - 1) * 4))
   const off = raw.map((_, cu) => { let t = 0; for (let k = -2; k <= 2; k++) t += raw[Math.max(0, Math.min(U - 1, cu + k))]!; return Math.round(t / 5) })
@@ -322,7 +325,8 @@ export function forestMap(): FieldMap {
     const dv = Math.abs(cv - cv0)
     if (dv <= roadHalf + off[cu]!) return true
     for (const c of [c0, c1]) if (Math.abs(cu - c.u) < F.forestCampClearCells && dv <= lineHalf + off[cu]!) return true
-    const gu = (cu - mid) / Math.max(1, F.forestGladeCells), gv = dv / Math.max(1, roadHalf + F.forestGladeCells)
+    if (glade <= 0) return false
+    const gu = (cu - mid) / glade, gv = dv / Math.max(1, roadHalf + glade)
     return gu * gu + gv * gv < 1
   }
   for (let cu = 0; cu < U; cu++) for (let cv = 0; cv < W; cv++) if (!open(cu, cv)) map.cells[cu * W + cv] = G_WOOD
@@ -339,6 +343,47 @@ export function forestMap(): FieldMap {
   }
   map.deco = deco
   return map
+}
+
+/**
+ * 들길(개활지) — 트인 들판이되 두 전열 바깥 옆에 작은 숲 덩이 몇 (말 길을 조금 막고 숨을 곳이 된다).
+ * 전열 폭(mvpMapWidthCells) 안과 두 진영 터는 비운다 — 맞붙는 들판은 그대로 트였다
+ */
+export function openMap(): FieldMap {
+  const F = P.field, map = mvpMap(), U = map.u, W = map.w, cv0 = idiv(W, 2), mid = idiv(U, 2)
+  const keepHalf = idiv(F.mvpMapWidthCells, 2) + 6
+  const groves: [number, number, number][] = [[mid - 22, cv0 - keepHalf - 12, 7], [mid + 18, cv0 + keepHalf + 11, 8], [mid + 34, cv0 - keepHalf - 16, 5], [mid - 30, cv0 + keepHalf + 17, 5]]
+  const trees = ['pine', 'pine-big', 'oak', 'pine-small'] as const
+  const deco: Deco[] = []
+  for (const [gu, gv, r] of groves) for (let cu = gu - r - 2; cu <= gu + r + 2; cu++) for (let cv = gv - r - 2; cv <= gv + r + 2; cv++) {
+    if (cu < 0 || cv < 0 || cu >= U || cv >= W || Math.abs(cv - cv0) <= keepHalf) continue
+    const h = (k: string): number => roll(0, 0, `grove:${k}:${cu}:${cv}`)
+    const d = Math.hypot(cu - gu, (cv - gv) * 1.2) + (h('e') * 2 - 1) * 1.6
+    if (d > r) continue
+    map.cells[cu * W + cv] = G_WOOD
+    if (h('t') < .42) deco.push({ k: trees[Math.floor(h('k') * trees.length) % trees.length]!, u: cu + h('x'), v: cv + h('y') })
+  }
+  map.deco = deco
+  return map
+}
+
+/**
+ * 고갯길 — 숲 사이 좁은 길(passRoadCells · 빈터 없음)이고, 지키는 편 진영 터가 고개 마루(높은 터)다.
+ * 치는 편은 좁은 길로 몰리거나 숲으로 흩어져 오르고, 지키는 편 활은 마루 위에서 멀리 쏜다 (본편 「좁은 고갯길」 · 형 11-30 「산길 … 반영 다 해야」)
+ */
+export function passMap(defender: 0 | 1 = 1): FieldMap {
+  const F = P.field, map = forestMap(F.passRoadCells, 0), U = map.u, W = map.w, c = map.camps[defender]
+  // 마루 끝은 굽이친다 (줄마다 ±4칸 · 이웃 일곱 칸으로 고르게) — 곧은 금이면 자로 그은 둑처럼 보였다
+  const raw = Array.from({ length: W }, (_, cv) => (roll(0, 0, `saddle:${cv}`) * 2 - 1) * 6)
+  const edge = raw.map((_, cv) => { let t = 0; for (let k = -3; k <= 3; k++) t += raw[Math.max(0, Math.min(W - 1, cv + k))]!; return Math.round(t / 7) })
+  for (let cu = 0; cu < U; cu++) {
+    // 마루: 지키는 진영 터에서 뒤쪽 끝까지 (앞쪽은 passSaddleCells 만큼 내려온다)
+    const ahead = (cu - c.u) * c.face
+    for (let cv = 0; cv < W; cv++) if (ahead <= F.passSaddleCells + edge[cv]! && map.cells[cu * W + cv] === G_PLAIN) map.cells[cu * W + cv] = G_HIGH
+  }
+  const camps: [Camp, Camp] = [...map.camps]
+  camps[defender] = { ...c, hold: true }
+  return { ...map, rule: 'high', highOwner: defender, camps }
 }
 
 /**

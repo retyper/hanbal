@@ -15,7 +15,7 @@ import { missionSetup, type CampaignFrame } from './realm/field-command.ts'
 import { labSetup, LAB_DEFAULT, mvpSetup, prepareCavalryRescue, plainSetup, siteSeasons, type LabConfig } from './field/scenario.ts'
 import { practiceConfig } from './field/practice.ts'
 import { mountLab, savedLabConfig, type Lab, type LabRecord } from './field/mainLab.ts'
-import { mvpHighMap, nightRaidMap, mvpMap, fortMap, riverMap, fieldMapForSite, forestMap } from './field/map.ts'
+import { mvpHighMap, nightRaidMap, mvpMap, fortMap, riverMap, fieldMapForSite, forestMap, passMap, openMap } from './field/map.ts'
 import { battleNations, fieldKits, setFieldNations } from './field/viewLivery.ts'
 import type { Saved } from './ui/realm/saves.ts'
 import { beatsKind, createField, stepField } from './field/sim.ts'
@@ -130,6 +130,8 @@ const makeMap = () => {
     case 'riverFort': case 'earthFort': return fortMap(def,true,true,query.get('map')==='riverFort',query.get('map')==='earthFort' || query.get('relief')==='earth' || query.get('relief')==='both',query.get('relief')==='hill' || query.get('relief')==='both')
     case 'high': return mvpHighMap()
     case 'forest': return forestMap()
+    case 'pass': return passMap(def)
+    case 'open': return openMap()
     case 'ambush': return nightRaidMap(fortMap(def), def, query.get('ambush') !== '0')
     default: return mvpMap()
   }

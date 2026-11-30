@@ -8,7 +8,7 @@ import { G_HIGH } from '../../src/field/types.ts'
 
 test('the high battlefield has a broad upper shelf and intermediate traversable benches, mirrored in campaign', () => {
   const map = mvpHighMap()
-  const opposite = mapFor({ edgeKind:'pass', nodeKind:'field', tags:{highland:true}, approach:'march', ambush:'none', water:false, field:true }, 0)!
+  const opposite = mapFor({ edgeKind:'field', nodeKind:'field', tags:{highland:true}, approach:'march', ambush:'none', water:false, field:true }, 0)!
   assert.equal(map.tableland, 1)
   assert.equal(opposite.tableland, 0)
   const zones = [0, 0, 0], unit = P.field.unit
