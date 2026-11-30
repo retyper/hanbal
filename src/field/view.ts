@@ -590,6 +590,9 @@ function drawItem(ctx: CanvasRenderingContext2D, d: Item, m: VModel): void {
 function drawShadows(ctx: CanvasRenderingContext2D, count: number, low: boolean, zoom: number, baseH: number, painted: boolean, m: VModel): void {
   // 아주 멀리서는(타원 짧은 반지름이 화면 1.5px 아래) 타원 대신 작은 네모로 — 모양이 안 보이는 크기라 같은 점으로 읽히고 훨씬 싸다
   const tiny = baseH * 0.08 * zoom < P.field.shadowRectPx
+  // 멀리서 병사가 작게 보이면 발밑 편 색을 넓고 진하게 — 대가 편 색 덩이로 읽히게 (형 11-30 「왜 유닛들이 잘 안보이는거같지 · 여름이라서 그런가」)
+  const far = painted ? 0 : Math.max(0, Math.min(1, (P.field.farBasePx - baseH * zoom) / P.field.farBasePx))
+  const kx = 1 + far * P.field.farBaseGrowPermille / 1000, ky = 1 + far * P.field.farBaseGrowPermille * 1.4 / 1000
   for (const side of [0, 1] as const) {
     ctx.beginPath()
     let any = false
@@ -600,17 +603,17 @@ function drawShadows(ctx: CanvasRenderingContext2D, count: number, low: boolean,
         const cell = m.cells[Math.floor(d.x / P.field.cellPx) * m.mapW + Math.floor(d.y / P.field.cellPx)]
         if (cell === 8 || cell === 9 || cell === 2) continue
       }
-      const rx = d.h * 0.26
+      const rx = d.h * 0.26 * kx, ry = d.h * 0.08 * ky
       if (painted) {
         const x = d.x + d.h * 0.09, y = d.y + d.h * 0.025
         ctx.moveTo(x + rx, y); ctx.ellipse(x, y, rx * 1.15, d.h * 0.075, 0.19, 0, FULL_TURN)
-      } else if (tiny) ctx.rect(d.x - rx, d.y - d.h * 0.08, rx * 2, d.h * 0.16)
-      else { ctx.moveTo(d.x + rx, d.y); ctx.ellipse(d.x, d.y, rx, d.h * 0.08, 0, 0, FULL_TURN) }
+      } else if (tiny) ctx.rect(d.x - rx, d.y - ry, rx * 2, ry * 2)
+      else { ctx.moveTo(d.x + rx, d.y); ctx.ellipse(d.x, d.y, rx, ry, 0, 0, FULL_TURN) }
       any = true
     }
     if (!any) continue
     ctx.fillStyle = painted ? '#29221a' : SIDE_COLOR[side]!
-    ctx.globalAlpha = painted ? 0.38 : (low ? P.field.shadowAlphaLow : P.field.shadowAlpha) / 100
+    ctx.globalAlpha = painted ? 0.38 : Math.min(0.85, (low ? P.field.shadowAlphaLow : P.field.shadowAlpha) / 100 + far * P.field.farBaseAlphaPct / 100)
     ctx.fill()
   }
   ctx.globalAlpha = 1

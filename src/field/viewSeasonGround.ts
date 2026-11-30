@@ -106,11 +106,41 @@ export function drawSeasonGateRoad(g:CanvasRenderingContext2D, art:Art, m:VModel
   g.drawImage(cached.tile,cached.x*cell,cached.y*cell)
 }
 
+/**
+ * 철 강의 물가 — 칸(lo~hi)은 곧지만 그림의 둑은 굽이친다 (사인 셋을 섞은 흔들림 · 칸 경계에서 한 칸 안쪽까지만).
+ * 형 11-30: 「강 너무 어색하지 않냐... 초등학생이만든게임도 이거보단 자연스럽겠다」 — 전엔 자로 자른 띠 하나였다.
+ * 둑 모양은 강마다 한 번 굽는다 (그리는 쪽 값 · 판은 안 읽는다)
+ */
+const banks = new WeakMap<object, { water: Path2D; left: Path2D; right: Path2D }>()
+function bankPaths(river: NonNullable<VModel['seasonalRiver']>, mapW: number, cp: number): { water: Path2D; left: Path2D; right: Path2D } {
+  const hit = banks.get(river)
+  if (hit) return hit
+  const wob = (v: number, k: number): number => .55 * Math.sin(v * .13 + k) + .3 * Math.sin(v * .31 + 2.1 * k) + .15 * Math.sin(v * .77 + 3.7 * k)
+  const ford = (v: number): number => { let s = 0; for (const [a, b] of river.fords) s = Math.max(s, 1 - Math.min(1, Math.max(0, Math.max(a - v, v - b)) / 3)); return s }
+  const pts: [number, number, number][] = []
+  const half = (river.hi - river.lo) / 2
+  for (let v = -34; v <= mapW + 34; v += .5) {
+    const f = ford(v)
+    // 물줄기 전체가 느리게 휘고(굽이) · 두 둑이 따로 들고 나며(폭이 바뀜) · 여울 자리는 넓게 벌어진다 (모래톱)
+    // 굽이는 칸 폭의 1/3 안 — 물에 든 칸과 그림이 크게 어긋나지 않게
+    const bend = Math.min(1.3, half * .38) * (Math.sin(v * .045 + .7) * .7 + Math.sin(v * .11 + 2) * .3)
+    pts.push([v, (river.lo + .35 + bend + .8 * wob(v, .4) - .7 * f) * cp, (river.hi - .35 + bend - .8 * wob(v, 1.9) + .7 * f) * cp])
+  }
+  const water = new Path2D(), left = new Path2D(), right = new Path2D()
+  pts.forEach(([v, l], i) => { const y = v * cp; if (i === 0) { water.moveTo(l, y); left.moveTo(l, y) } else { water.lineTo(l, y); left.lineTo(l, y) } })
+  for (let i = pts.length - 1; i >= 0; i--) water.lineTo(pts[i]![2], pts[i]![0] * cp)
+  water.closePath()
+  pts.forEach(([v, , r], i) => { const y = v * cp; if (i === 0) right.moveTo(r, y); else right.lineTo(r, y) })
+  const out = { water, left, right }
+  banks.set(river, out)
+  return out
+}
+
 export function drawSeasonRiver(ctx:CanvasRenderingContext2D, art:Art, m:VModel,
     view:{left:number;right:number;top:number;bottom:number}, time:number):void {
   const river=m.seasonalRiver
   if (!river) return
-  const cp=P.field.cellPx, x=river.lo*cp, w=(river.hi-river.lo)*cp
+  const cp=P.field.cellPx, x=(river.lo-2)*cp, w=(river.hi-river.lo+4)*cp
   if (x >= view.right || x+w <= view.left) return
   const flow=riverFortImage(art,'flow'), gravel=riverFortImage(art,'ford-gravel'), pool=riverFortImage(art,'ford-pool')
   if (!flow || !gravel || !pool) return
@@ -118,18 +148,32 @@ export function drawSeasonRiver(ctx:CanvasRenderingContext2D, art:Art, m:VModel,
   const frame=Math.floor(time/(monsoon ? 62 : winter ? 120 : 84))%32
   const sw=flow.naturalWidth/8, sh=flow.naturalHeight/4, step=cp*8
   const top=Math.max(-32*cp,view.top), bottom=Math.min((m.mapW+32)*cp,view.bottom)
+  const b=bankPaths(river,m.mapW,cp)
   ctx.save()
-  ctx.beginPath();ctx.rect(x,top,w,bottom-top);ctx.clip()
-  const wash=ctx.createLinearGradient(x,0,x+w,0)
-  wash.addColorStop(0,winter ? '#bdd2d7' : monsoon ? '#998260' : '#94ab8a')
-  wash.addColorStop(.24,monsoon ? '#756548' : winter ? '#435e65' : '#52766d')
-  wash.addColorStop(.65,monsoon ? '#695d46' : winter ? '#324f59' : '#385e58')
-  wash.addColorStop(1,winter ? '#c5d8dc' : monsoon ? '#a48d69' : '#9ba78b')
+  // 물가: 마른 모래 → 젖은 흙 띠를 굵은 선 여러 겹으로 (흐리기 필터 없이 부드럽게)
+  ctx.lineJoin='round'; ctx.lineCap='round'
+  const shore: [string, number][] = winter ? [['rgba(236,242,244,.35)',3.4],['rgba(170,186,190,.45)',1.9],['rgba(92,104,106,.5)',.8]]
+    : monsoon ? [['rgba(150,128,88,.28)',3.6],['rgba(104,84,52,.45)',2.1],['rgba(58,46,28,.6)',.9]]
+    : [['rgba(178,164,118,.26)',3.4],['rgba(120,104,70,.38)',2],['rgba(62,54,36,.42)',.85]]
+  for (const [c, wcell] of shore) { ctx.strokeStyle=c; ctx.lineWidth=wcell*cp; ctx.stroke(b.left); ctx.stroke(b.right) }
+  ctx.clip(b.water)
+  const wash=ctx.createLinearGradient(river.lo*cp,0,river.hi*cp,0)
+  wash.addColorStop(0,winter ? '#bdd2d7' : monsoon ? '#998260' : '#7f9a7c')
+  wash.addColorStop(.22,monsoon ? '#756548' : winter ? '#435e65' : '#4a6f68')
+  wash.addColorStop(.6,monsoon ? '#695d46' : winter ? '#324f59' : '#2f5550')
+  wash.addColorStop(1,winter ? '#c5d8dc' : monsoon ? '#a48d69' : '#86977c')
   ctx.fillStyle=wash; ctx.fillRect(x,top,w,bottom-top)
-  ctx.globalAlpha=monsoon ? .66 : .93
+  // 장마 흙탕물 위의 여울은 푸른 바닥 그림이 따로 떠 보여 옅게
+  ctx.globalAlpha=monsoon ? .38 : .93
   drawFordBeds(ctx,river,m.seasonalFort,gravel,pool,cp,top,bottom)
   ctx.globalAlpha=monsoon ? .62 : winter ? .42 : .56
   for (let y=Math.floor(top/step)*step; y<bottom; y+=step)
     ctx.drawImage(flow,frame%8*sw,Math.floor(frame/8)*sh,sw,sh,x,y,w,step)
+  // 물 안쪽 가장자리 그늘과 물빛 한 줄 — 둑 밑이 깊어 보이게
+  ctx.globalAlpha=1
+  ctx.strokeStyle=winter ? 'rgba(40,60,70,.25)' : 'rgba(16,30,26,.24)'; ctx.lineWidth=.7*cp
+  ctx.stroke(b.left); ctx.stroke(b.right)
+  ctx.strokeStyle='rgba(226,238,228,.22)'; ctx.lineWidth=.12*cp
+  ctx.translate(.55*cp,0); ctx.stroke(b.left); ctx.translate(-1.1*cp,0); ctx.stroke(b.right)
   ctx.restore()
 }

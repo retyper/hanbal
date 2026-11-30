@@ -51,7 +51,9 @@ function paint(m: VModel, soft = false): HTMLCanvasElement {
   // 여름 장마의 불은 개울도 칸이 아니라 매끈한 모양으로 따로 그린다 (floodLayer)
   const flood = soft && m.monsoon
   const hasFace = m.hills.length > 0 || m.seasonalFort?.earth || m.seasonalFort?.hill
-  const cells = hasFace || flood ? m.cells.map(g => (g === HIGH && hasFace) || ((g === SHALLOW || g === FORD) && flood) ? 0 : g) : m.cells
+  // 철 강(seasonalRiver)은 drawSeasonRiver 가 굽이치는 둑으로 따로 그린다 — 여기서 칸대로 칠하면 그 밑에 자로 자른 띠가 비친다
+  const ownRiver = m.seasonalRiver !== undefined
+  const cells = hasFace || flood || ownRiver ? m.cells.map(g => (g === HIGH && hasFace) || ((g === SHALLOW || g === FORD) && flood) || ((g === RIVER || g === FORD) && ownRiver) ? 0 : g) : m.cells
   const at = (cu: number, cv2: number): number => cu < 0 || cv2 < 0 || cu >= U || cv2 >= W ? -1 : cells[cu * W + cv2]!
   for (let cu = 0; cu < U; cu++) for (let v = 0; v < W; v++) {
     const g = cells[cu * W + v]!

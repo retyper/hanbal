@@ -62,7 +62,14 @@ export function riverMap(defender: 0 | 1 = 1): FieldMap {
   for (let v = 0; v < m.w; v++) {
     const ford = fords.some(([a,b])=>v>=a&&v<b)
     for (let u = lo; u < hi; u++) m.cells[u*m.w+v] = ford ? G_FORD : G_RIVER
-    if (v % 4 === 0) for (const u of [lo-1,hi]) deco.push({k:'reeds',u:u+0.5,v:v+0.5})
+    // 갈대는 덤불로 듬성듬성 — 네 칸마다 한 줄로 세우면 자로 그은 듯했다 (형 11-30 「강 너무 어색」) · 여울 앞은 비운다
+    if (ford) continue
+    for (const [side, u0] of [[0, lo - 1], [1, hi]] as const) {
+      const h = (k: string): number => roll(0, 0, `reed:${side}:${v}:${k}`)
+      if (h('on') > 0.34) continue
+      const n = 1 + Math.floor(h('n') * 3)
+      for (let i = 0; i < n; i++) deco.push({ k: h(`k${i}`) < 0.6 ? 'reeds' : h(`k${i}`) < 0.85 ? 'reeds-big' : 'cattail', u: u0 + 0.5 + (h(`u${i}`) * 2 - 1) * 0.9 + (side === 0 ? -0.4 : 0.4), v: v + h(`v${i}`) })
+    }
   }
   const camps = m.camps.map((cp,i)=>({...cp,hold:i===defender})) as [Camp,Camp]
   return {...m,rule:'cross',camps,deco,river:{lo,hi,defender,fords},defense:{side:defender,u:c.u,v:c.v}}
