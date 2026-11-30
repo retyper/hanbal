@@ -17,6 +17,7 @@ import { worldMapReady } from './worldmap.ts'
 import { WORLD_DATA, worldGeo } from '../../realm/data/regions/world.ts'
 import { WORLD_GEO } from '../../realm/data/regions/world-geo.ts'
 import { flagIcon } from '../../realm/data/art.ts'
+import { opening2Wanted, playOpening2 } from './opening2.ts'
 
 const SEEN_KEY = 'hanbal.opening.seen'
 
@@ -83,8 +84,8 @@ function spreadOut(pts: ReadonlyArray<readonly [number, number]>, gap: number): 
 /** 삼한과 북녘 판 바탕 그림 한 장의 세로/가로 — 조각 눈금(1024×765 = 경도 2.9° × 위도 2.0°)과 판의 틀(proj)에서 */
 const WORLD_ASPECT = ((WORLD_GEO.proj.lat1 - WORLD_GEO.proj.lat0) * (765 / 2.0)) / ((WORLD_GEO.proj.lon1 - WORLD_GEO.proj.lon0) * (1024 / 2.9))
 /** 깃발이 앉을 지도 위 비율 자리 — 나라마다 도읍 한 곳 · 남쪽(아래)부터 */
-interface Spot { readonly id: string; readonly x: number; readonly y: number }
-function flagSpots(): readonly Spot[] {
+export interface Spot { readonly id: string; readonly x: number; readonly y: number }
+export function flagSpots(): readonly Spot[] {
   const out: Spot[] = []
   for (const n of WORLD_DATA.STARTS) {
     const ll = worldGeo(n.faction.capital)
@@ -94,6 +95,35 @@ function flagSpots(): readonly Spot[] {
     out.push({ id: ic, x, y })
   }
   return out.sort((a, b) => b.y - a.y || a.x - b.x)
+}
+
+/** 깃발 지도의 짜임 — 판을 vw×vh 틀에 맞춘 자리(px)와 겹치지 않게 편 깃발 자리(판 위 비율). 옛 3번 장면과 새 오프닝(opening2 M6·10)이 같이 쓴다 */
+export interface FlagMap {
+  readonly left: number
+  readonly top: number
+  readonly w: number
+  readonly h: number
+  /** 편 뒤의 깃발 자리 (판 위 비율) · 남쪽부터 */
+  readonly flags: readonly Spot[]
+  /** 도읍 그대로의 자리 (편 앞) */
+  readonly raw: readonly Spot[]
+}
+export function flagMap(vw: number, vh: number): FlagMap {
+  // 실제 삼한과 북녘 판의 땅 위에 나라 깃발이 남에서 북으로 물결처럼 켜진다 — 자리는 도읍의 경위도
+  const spots = flagSpots()
+  const x0 = Math.min(...spots.map((p) => p.x)), x1 = Math.max(...spots.map((p) => p.x))
+  const y0 = Math.min(...spots.map((p) => p.y)), y1 = Math.max(...spots.map((p) => p.y))
+  const w = Math.min((vw * 0.9) / (x1 - x0), (vh * 0.76) / ((y1 - y0) * WORLD_ASPECT))
+  const h = w * WORLD_ASPECT
+  const left = vw / 2 - ((x0 + x1) / 2) * w
+  const top = vh * 0.44 - ((y0 + y1) / 2) * h
+  const pts = spreadOut(spots.map((p) => [p.x * w, p.y * h] as const), P.realm.openingFlagPx * 0.92)
+  return { left, top, w, h, raw: spots, flags: spots.map((p0, i) => ({ id: p0.id, x: pts[i]![0] / w, y: pts[i]![1] / h })) }
+}
+/** 짜임을 글로 — fd(i): 깃발 i 가 켜지는 때(초 · CSS 지연) · inner: 판 안에 더 넣을 것 */
+export function flagMapHtml(base: string, m: FlagMap, fd: (i: number) => number, inner = ''): string {
+  const flags = m.flags.map((p, i) => `<i class="opfl" style="left:${(p.x * 100).toFixed(2)}%;top:${(p.y * 100).toFixed(2)}%;--fd:${fd(i).toFixed(2)}s"><img src="${base}realm/icon/${p.id}.png" alt=""></i>`).join('')
+  return `<div class="opmap" style="left:${m.left.toFixed(1)}px;top:${m.top.toFixed(1)}px;width:${m.w.toFixed(1)}px;height:${m.h.toFixed(1)}px;--flpx:${P.realm.openingFlagPx}px"><i class="opmapbg"></i>${flags}${inner}</div>`
 }
 
 const CSS = `
@@ -148,14 +178,14 @@ const CSS = `
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 const pulse = (el: Element, cls: string): void => { el.classList.remove(cls); void (el as HTMLElement).offsetWidth; el.classList.add(cls) }
 
-interface Stage {
+export interface Stage {
   readonly el: HTMLElement
   /** 끝내기 (건너뛰기도 같은 길) */
   readonly end: () => void
 }
 
-/** 겉틀 — 덮개 하나 · 누르거나 키를 누르면 end · 탭이 숨으면 멈춤 (rAF 가 같이 멈춘다). stop: 끝내기 시작 즉시, onEnd: 걷힌 뒤 */
-function makeStage(stop: () => void, onEnd: () => void): Stage {
+/** 겉틀 — 덮개 하나 · 누르거나 키를 누르면 end · 탭이 숨으면 멈춤 (rAF 가 같이 멈춘다). stop: 끝내기 시작 즉시, onEnd: 걷힌 뒤 · 새 오프닝(opening2)도 이 틀을 쓴다 */
+export function makeStage(stop: () => void, onEnd: () => void): Stage {
   document.getElementById('opening')?.remove()
   const el = document.createElement('div')
   el.id = 'opening'
@@ -213,6 +243,14 @@ function showWorldBg(host: ParentNode): void {
     requestAnimationFrame(() => b.classList.add('on'))
   })
 }
+/** host 안의 .opmapbg 에 지도 바탕을 깐다 — 이미 지은 적이 있으면 곧바로, 아니면 지은 뒤 (새 오프닝의 M6·10) */
+export function paintWorldBg(base: string, host: ParentNode): void {
+  if (worldBgUrl !== '') { showWorldBg(host); return }
+  void worldMapReady(`${base}realm/`, 'spring', 'world').then((u) => {
+    worldBgUrl = u
+    if (u !== '') showWorldBg(host)
+  })
+}
 /** 장면 하나를 짓는다 */
 function buildScene(base: string, sc: Scene, n: number, dur: number): HTMLElement {
   const root = document.createElement('div')
@@ -234,25 +272,12 @@ function buildScene(base: string, sc: Scene, n: number, dur: number): HTMLElemen
     return root
   }
   if (sc.extra === 'flags') {
-    // 실제 삼한과 북녘 판의 땅 위에 나라 깃발이 남에서 북으로 물결처럼 켜진다 — 자리는 도읍의 경위도
-    const spots = flagSpots()
-    const x0 = Math.min(...spots.map((p) => p.x)), x1 = Math.max(...spots.map((p) => p.x))
-    const y0 = Math.min(...spots.map((p) => p.y)), y1 = Math.max(...spots.map((p) => p.y))
-    const vw = window.innerWidth, vh = window.innerHeight
-    const w = Math.min((vw * 0.9) / (x1 - x0), (vh * 0.76) / ((y1 - y0) * WORLD_ASPECT))
-    const h = w * WORLD_ASPECT
-    const left = vw / 2 - ((x0 + x1) / 2) * w
-    const top = vh * 0.44 - ((y0 + y1) / 2) * h
-    const pts = spreadOut(spots.map((p) => [p.x * w, p.y * h] as const), P.realm.openingFlagPx * 0.92)
+    const m = flagMap(window.innerWidth, window.innerHeight)
     const span = dur * P.realm.openingFlagSpan
     const waves = P.realm.openingFlagWaves
-    const flags = spots.map((p0, i) => {
-      const p = { id: p0.id, x: pts[i]![0] / w, y: pts[i]![1] / h }
-      const wave = Math.floor((i * waves) / spots.length)
-      const at = 0.5 + (wave * span) / waves + ((i % 4) * 0.05)
-      return `<i class="opfl" style="left:${(p.x * 100).toFixed(2)}%;top:${(p.y * 100).toFixed(2)}%;--fd:${at.toFixed(2)}s"><img src="${base}realm/icon/${p.id}.png" alt=""></i>`
-    }).join('')
-    root.innerHTML = `<div class="opmapw"><div class="opmap" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;--flpx:${P.realm.openingFlagPx}px"><i class="opmapbg"></i>${flags}</div></div><div class="opmapshade"></div>${cap}`
+    const n = m.flags.length
+    const html = flagMapHtml(base, m, (i) => 0.5 + (Math.floor((i * waves) / n) * span) / waves + ((i % 4) * 0.05))
+    root.innerHTML = `<div class="opmapw">${html}</div><div class="opmapshade"></div>${cap}`
     if (worldBgUrl !== '') showWorldBg(root)
     return root
   }
@@ -276,6 +301,7 @@ const clamp01 = (n: number): number => Math.max(0, Math.min(1, n))
 export function playOpening(base: string, onDone?: () => void, hooks?: OpeningHooks): boolean {
   if (document.hidden) return false
   markSeen()
+  if (opening2Wanted()) return playOpening2(base, onDone, hooks) // 새 오프닝 v5 — ?op=2 또는 저장 칸 hanbal.opening2 = '1' 일 때만 (그림이 다 들어오면 갈아 끼운다)
   hooks?.hush?.(true)
   const secs = P.realm.openingSceneSec
   const starts: number[] = []
