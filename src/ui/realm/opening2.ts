@@ -61,9 +61,11 @@ function resolve(base: string, pic: Pic | undefined): Resolved | null {
   if (pic.fb !== undefined) return { src: `${base}realm/${pic.fb}`, ar: pic.ar ?? 16 / 9, fx: pic.fx ?? 0.5, fy: pic.fy ?? 0.5, s: pic.s ?? 1, v5: false }
   return null
 }
-function filmSrc(base: string, f: Film | undefined): string | null {
+/** v5Still: 이 숏의 정지 그림이 새 그림이다 — 그러면 새 영상이 아직 없을 때 옛 영상(fb)이 새 그림을 덮지 않게 영상 없이 간다 (7b) */
+function filmSrc(base: string, f: Film | undefined, v5Still = false): string | null {
   if (f === undefined) return null
   if (f.v5 !== undefined && HAVE.has(f.v5)) return `${base}realm/${V5_DIR}${f.v5}`
+  if (v5Still && f.v5 !== undefined) return null
   if (f.fb !== undefined) return `${base}realm/${f.fb}`
   return null
 }
@@ -92,6 +94,11 @@ const CSS = `
 #opening .op2-mapw { position: absolute; inset: 0; transform-origin: 50% 44%; }
 #opening .op2-mapw .opfl { animation: none; opacity: var(--o, 0); transform: scale(var(--s, .3)); }
 #opening .op2-mapw .opfl::after { animation: none; opacity: var(--ro, 0); transform: scale(var(--rs, .6)); }
+#opening .op2-mapw .opmap { background: none; }
+#opening .op2-mapw .opmap::before, #opening .op2-mapw .opmap::after { display: none; }
+#opening .op2-mapw .opmap > .opmapbg { -webkit-mask-image: radial-gradient(ellipse 64% 60% at 50% 50%, #000 72%, #0000 100%); mask-image: radial-gradient(ellipse 64% 60% at 50% 50%, #000 72%, #0000 100%); }
+#opening .op2-mapback { right: auto; bottom: auto; }
+#opening .op2-mapdim { position: absolute; inset: -60%; background: #07080a; pointer-events: none; }
 #opening .op2-bloom { position: absolute; left: -130%; top: -130%; width: 360%; height: 360%; border-radius: 50%; background: radial-gradient(circle closest-side, #ffe7a3d0, #ffd27a50 45%, #ffd27a00); opacity: 0; mix-blend-mode: screen; pointer-events: none; }
 #opening .op2-u { position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; border-radius: 50%; background: radial-gradient(circle closest-side, #dcebff 0, ${MY_LAND} 30%, ${MY_LAND}d0 62%, ${MY_LAND}00 100%); opacity: 0; z-index: 2; pointer-events: none; }
 #opening .op2-fire { position: absolute; z-index: 1; width: var(--fpx); height: var(--fpx); margin: calc(var(--fpx) / -2) 0 0 calc(var(--fpx) / -2); }
@@ -102,13 +109,24 @@ const CSS = `
 #opening .op2-cell > img, #opening .op2-cell > video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; }
 #opening .op2-cell > video { height: 108%; object-position: 50% 0; opacity: 0; }
 #opening .op2-cell > video.op2-live { opacity: 1; }
+#opening .op2-str { position: absolute; transform-origin: 0 50%; border-radius: 9px; background: #d9cdb0; box-shadow: 0 1px 0 #241b12; pointer-events: none; }
+#opening .op2-nock { position: absolute; height: 0; transform-origin: 0 0; pointer-events: none; }
+#opening .op2-nock > img { position: absolute; left: 0; top: 0; width: 100%; height: auto; transform: translateY(-50%) scaleY(var(--sq, 1)); }
+#opening .op2-shaft { position: absolute; left: 0; right: 2.5%; top: calc(var(--th) / -2); height: var(--th); background: #b48d5c; box-shadow: 0 1px 0 #241b12; }
+#opening .op2-fletch { position: absolute; left: .6%; width: 7%; top: calc(var(--th) * -2.2); height: calc(var(--th) * 4.4); background: #ece3cf; clip-path: polygon(0 18%, 100% 46%, 100% 54%, 0 82%, 14% 50%); }
+#opening .op2-head { position: absolute; right: 0; width: 3.2%; top: calc(var(--th) * -1.6); height: calc(var(--th) * 3.2); background: #9a9ca0; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 #opening .op2-arw { position: absolute; left: 0; top: 0; height: 2px; margin-top: -1px; transform-origin: 100% 50%; border-radius: 2px; background: #fff3cf; pointer-events: none; }
 #opening .op2-logo { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, #1d1812 0, #0a0907 70%); }
 #opening .op2-logo img { position: absolute; left: 50%; top: 47%; transform-origin: 50% 50%; }
 `
 
 /** 한 숏의 화면 — 지을 때 한 번, 그 뒤엔 update(박, 초)만 */
-interface View { update(beat: number, sec: number): void; readonly el: HTMLElement }
+interface View {
+  update(beat: number, sec: number): void
+  readonly el: HTMLElement
+  /** 이 숏에서 자막을 둘 자리(띠 안 px) — 없으면 아래 가운데 */
+  readonly cap?: { readonly left: number; readonly width: number } | null
+}
 interface Ctx { readonly base: string; readonly bw: number; readonly bh: number; readonly bs: number; readonly vids: Vids }
 
 // ── 금빛 섬광 (M4c · 9a · L2 가 똑같이 쓴다) ─────────────────
@@ -277,6 +295,45 @@ function layer(ctx: Ctx, sh: Shot, ly: Layer, fr: HTMLElement, host: HTMLElement
         }
       }
     }
+    case 'string': {
+      // 활시위 — 활 끝 둘에서 시위 손으로 가는 두 토막. 토막마다 활 끝을 축으로 아주 조금 돌려 시위 손 점만 떨게 한다 (transform 만)
+      const [top, hand, bot] = ly.pts.map(([x, y]) => [x * frW, y * frH] as const) as [readonly [number, number], readonly [number, number], readonly [number, number]]
+      const th = Math.max(1, ctx.bh * P.opening2.stringPxH)
+      const segs = [top, bot].map((a) => {
+        const dx = hand[0] - a[0], dy = hand[1] - a[1]
+        const len = Math.max(1, Math.hypot(dx, dy)), ang = Math.atan2(dy, dx)
+        const d = document.createElement('i')
+        d.className = 'op2-str'
+        d.style.cssText = `left:${a[0].toFixed(1)}px;top:${(a[1] - th / 2).toFixed(1)}px;width:${len.toFixed(1)}px;height:${th.toFixed(2)}px;transform:rotate(${ang.toFixed(5)}rad)`
+        fr.appendChild(d)
+        return { d, len, ang }
+      })
+      const amp = ctx.bh * P.opening2.stringJitterH
+      const w = Math.PI * 2 * P.opening2.stringJitterHz
+      return (_beat, sec) => {
+        // 시위 손이 당기는 쪽(가로)으로 j px 흔들림 — 그 토막에 수직인 몫만큼 돌린다
+        const j = amp * (0.6 * Math.sin(sec * w) + 0.4 * Math.sin(sec * w * 2.37 + 1))
+        for (const s of segs) s.d.style.transform = `rotate(${(s.ang - (j * Math.sin(s.ang)) / s.len).toFixed(5)}rad)`
+      }
+    }
+    case 'arrow': {
+      // 메긴 화살 — 오늬(시위 손)에서 촉까지 · 그림이 있으면 그 그림을 이 길이로, 없으면 곧은 선 + 깃 세모 + 촉
+      const ax = ly.from[0] * frW, ay = ly.from[1] * frH
+      const len = Math.hypot(ly.to[0] * frW - ax, ly.to[1] * frH - ay), ang = Math.atan2(ly.to[1] * frH - ay, ly.to[0] * frW - ax)
+      const box = document.createElement('div')
+      box.className = 'op2-nock'
+      box.style.cssText = `left:${ax.toFixed(1)}px;top:${ay.toFixed(1)}px;width:${len.toFixed(1)}px;transform:rotate(${ang.toFixed(5)}rad)`
+      if (HAVE.has('arrow.png')) {
+        box.innerHTML = `<img src="${ctx.base}realm/${V5_DIR}arrow.png" alt="" decoding="async">`
+        box.style.setProperty('--sq', String(P.opening2.arrowImgSq))
+      } else {
+        const th = Math.max(1.5, ctx.bh * P.opening2.arrowPxH)
+        box.style.setProperty('--th', `${th.toFixed(2)}px`)
+        box.innerHTML = '<i class="op2-shaft"></i><i class="op2-fletch"></i><i class="op2-head"></i>'
+      }
+      fr.appendChild(box)
+      return () => { /* 움직이지 않는다 — 바탕 틀과 같이 밀린다 */ }
+    }
   }
 }
 
@@ -290,7 +347,7 @@ function buildPlate(ctx: Ctx, sh: Shot, held: () => boolean): View {
   const fr = frame(ctx, r)
   if (r.src !== '') fr.insertAdjacentHTML('beforeend', `<img src="${r.src}" alt="" decoding="async">`)
   // 영상 — 받아 둔 것을 이 틀에 붙인다. 못 받으면(또는 아직) 밑의 정지 그림이 보인다
-  const fsrc = filmSrc(ctx.base, sh.film)
+  const fsrc = filmSrc(ctx.base, sh.film, r.v5)
   const vid = fsrc !== null ? videoFor(ctx.vids, fsrc) : null
   if (vid !== null) { vid.classList.remove('op2-live'); fr.appendChild(vid) }
   el.appendChild(fr)
@@ -354,24 +411,44 @@ function firesOf(flags: ReadonlyArray<{ readonly x: number; readonly y: number }
   if (fireMemo === null || fireMemo.key !== key) fireMemo = { key, spots: fireSpots(flags, n, P.opening2.fireSeed, gap, aspect, P.opening2.fireLatMax) }
   return fireMemo.spots
 }
-/** 지도 짜임 — 옛 오프닝의 깃발 지도를 띠 높이의 mapFit 안에 맞추고, 깃발은 띠 높이에 맞춰 줄이고, 화톳불은 깃발 사이 빈 뭍에 */
-function mapLayout(bw: number, bh: number): { m: FlagMap; flpx: number; fires: Array<{ x: number; y: number }> } {
-  const fit = P.opening2.mapFit
-  const m0 = flagMap(bw, bh * fit)
-  const m: FlagMap = { ...m0, top: m0.top + (bh * (1 - fit)) / 2 }
+/**
+ * 지도 짜임 — 옛 오프닝의 깃발 지도(판 그림 + 깃발 자리)를 깃발이 띠 높이 가득(위아래 mapMargin · 다가가기·밀기를 더해도 띠 안) 차게 키우고,
+ * 깃발 무리 가운데를 가로 mapCx 자리에 둔다. 판 그림은 띠보다 조금 커져도 된다(가장자리가 스며들고 둘레엔 같은 지도를 깐다).
+ * 깃발은 띠 높이에 맞춰 줄이고, 화톳불은 깃발 사이 빈 뭍에. 깃발 무리 왼쪽 빈 곳은 자막 자리(cap) · o 는 다가가기의 축(깃발 무리 가운데)
+ */
+function mapLayout(bw: number, bh: number): { m: FlagMap; flpx: number; fires: Array<{ x: number; y: number }>; cap: { left: number; width: number } | null; ox: number; oy: number } {
+  const m0 = flagMap(bw, bh)
   const flpx = Math.round(Math.max(14, Math.min(P.realm.openingFlagPx, bh * P.opening2.flagPxH)))
+  const ys = m0.flags.map((f) => f.y), xs = m0.flags.map((f) => f.x)
+  const fy0 = Math.min(...ys), fy1 = Math.max(...ys), fx0 = Math.min(...xs), fx1 = Math.max(...xs)
+  // 깃발 무리 위아래 끝(깃발 반 폭 + 튀어 오름 여유)이 다가가기·밀기 뒤에도 띠 안에 남는 높이
+  const grow = P.opening2.mapDrift * (1 + P.opening2.pushPct / 100)
+  const span = (2 * (bh * (0.5 - P.opening2.mapMargin) - flpx * 0.7)) / grow
+  const h = span / Math.max(0.05, fy1 - fy0)
+  const w = (m0.w / m0.h) * h
+  const ox = bw * P.opening2.mapCx, oy = bh / 2
+  const left = ox - ((fx0 + fx1) / 2) * w
+  const top = oy - ((fy0 + fy1) / 2) * h
+  const m: FlagMap = { ...m0, w, h, left, top }
+  // 깃발 무리 왼쪽이 넉넉하면 자막을 그 가운데로 (아래 가운데에 두면 남녘 깃발과 겹친다) · 좁은 화면이면 늘 자리
+  const capW = left + fx0 * w - flpx - bw * 0.04
+  const cap = capW >= bw * P.opening2.mapCapMinW ? { left: bw * 0.02, width: capW } : null
   // 깃발 반지름 + 불 반지름만큼은 떨어져야 불이 깃발 밑에 숨지 않는다 (판 가로 몫으로) · 그래도 자리가 없으면 fireSpots 가 스스로 줄인다
   const gap = Math.max(P.opening2.fireGap, (flpx * 0.55 + P.opening2.firePx * 0.6) / m.w)
-  return { m, flpx, fires: firesOf(m.flags, Math.max(0, LIGHTS_TOTAL - m.flags.length), m.h / m.w, gap) }
+  return { m, flpx, fires: firesOf(m.flags, Math.max(0, LIGHTS_TOTAL - m.flags.length), m.h / m.w, gap), cap, ox, oy }
 }
 /** 빛 78 (깃발 + 화톳불) — M6 은 켜지고, 10 은 다 켜진 채 화살 끝점부터 한 색으로 */
 function buildMap(ctx: Ctx, sh: Shot): View {
   const { base, bw, bh, bs } = ctx
   const el = document.createElement('div')
   el.className = 'op2-shot'
-  const { m, flpx, fires } = mapLayout(bw, bh)
+  const { m, flpx, fires, cap, ox: zx, oy: zy } = mapLayout(bw, bh)
   const fireHtml = fires.map((f) => `<b class="op2-fire" style="left:${(f.x * 100).toFixed(2)}%;top:${(f.y * 100).toFixed(2)}%"><i></i><b class="op2-u"></b></b>`).join('')
-  el.innerHTML = `<div class="op2-mapw">${flagMapHtml(base, m, () => 0, fireHtml)}</div><div class="opmapshade"></div>`
+  // 판 둘레의 빈 곳 — 같은 판 그림을 판 가운데를 축으로 크게 늘려 어둡게 깐다(검은 띠 없이) · 판 가장자리는 둥글게 스며든다
+  const cx = m.left + m.w / 2, cy = m.top + m.h / 2
+  const kb = 1.08 * Math.max((2 * Math.max(cx, bw - cx)) / m.w, (2 * Math.max(cy, bh - cy)) / m.h, P.opening2.mapBackMin)
+  const back = `<i class="opmapbg op2-mapback" style="left:${(cx - (m.w * kb) / 2).toFixed(1)}px;top:${(cy - (m.h * kb) / 2).toFixed(1)}px;width:${(m.w * kb).toFixed(1)}px;height:${(m.h * kb).toFixed(1)}px"></i><i class="op2-mapdim" style="opacity:${P.opening2.mapBackDim}"></i>`
+  el.innerHTML = `<div class="op2-mapw" style="transform-origin:${zx.toFixed(1)}px ${zy.toFixed(1)}px">${back}${flagMapHtml(base, m, () => 0, fireHtml)}</div><div class="opmapshade"></div>`
   const mapw = el.querySelector<HTMLElement>('.op2-mapw')!
   const mapEl = mapw.querySelector<HTMLElement>('.opmap')!
   mapEl.style.setProperty('--fpx', `${P.opening2.firePx}px`)
@@ -395,6 +472,7 @@ function buildMap(ctx: Ctx, sh: Shot): View {
   const lit = sh.allLit === true
   return {
     el,
+    cap,
     update(beat, sec) {
       const local = (beat - sh.b0) / (sh.b1 - sh.b0)
       mapw.style.transform = `scale(${(lerp(1, P.opening2.mapDrift, local) * pushAt(sh.push, beat, bs, P.opening2.pushPct)).toFixed(4)})`
@@ -435,8 +513,9 @@ function buildCards(ctx: Ctx, sh: Shot): View {
   el.appendChild(row)
   const who = sh.who ?? []
   const gap = bw * 0.012
-  const cw = Math.min((bw * 0.92 - gap * (who.length - 1)) / Math.max(1, who.length), (bh * 0.86) / 1.3)
-  const ch = cw * 1.3
+  // 세로로 긴 살(띠 높이 가득) — 작은 카드 넷이 검은 바탕에 떠 보이던 것(11-30)을 9a 세 칸과 같은 키로
+  const ch = bh * P.opening2.cardsH
+  const cw = Math.min((bw * 0.92 - gap * (who.length - 1)) / Math.max(1, who.length), ch * P.opening2.cardsWMax)
   const x0 = (bw - (cw * who.length + gap * (who.length - 1))) / 2
   const cards = who.map((id, k) => {
     const c = document.createElement('div')
@@ -689,7 +768,7 @@ export function playOpening2(base: string, onDone?: () => void, hooks?: OpeningH
     if (r !== null) want(r.src)
     for (const ly of sh.layers ?? []) if (ly.k === 'pic') { const lr = resolve(base, ly.pic); if (lr !== null) want(lr.src) }
     for (const id of sh.who ?? []) { want(`${base}realm/bust-hd/${id}.jpg`); if (sh.kind === 'tri') { want(`${base}realm/awaken-hd/${id}.jpg`); if (AWAKEN_LOOP.has(id)) videoFor(vids, `${base}realm/${loopFile(id)}`) } }
-    const fs = filmSrc(base, sh.film)
+    const fs = filmSrc(base, sh.film, r?.v5 === true)
     if (fs !== null) videoFor(vids, fs)
   }
   let cur = -1
@@ -708,6 +787,8 @@ export function playOpening2(base: string, onDone?: () => void, hooks?: OpeningH
     view = buildShot(ctxOf(), SHOTS[i]!, isHeld)
     if (old !== null) band.replaceChild(view.el, old) // 하드 컷 — 디졸브 없음
     else band.insertBefore(view.el, capEl)
+    const cb = view.cap ?? null
+    capEl.style.cssText = cb === null ? '' : `left:${cb.left.toFixed(1)}px;right:auto;width:${cb.width.toFixed(1)}px;padding:0`
   }
   const render = (sec: number): void => {
     const beat = sec / bs

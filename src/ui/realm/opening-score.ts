@@ -12,7 +12,11 @@ import { makeRng } from '../../core/rng.ts'
 import { WORLD_GEO } from '../../realm/data/regions/world-geo.ts'
 
 /** public/realm/opening/v5/ 에 들어온 파일 — Codex 그림·Flow 영상이 오면 이름을 여기에 적는다 */
-export const HAVE: ReadonlySet<string> = new Set<string>([])
+export const HAVE: ReadonlySet<string> = new Set<string>([
+  // 11-30 밤: 주 담당이 원본 크기로 검수한 그림(D:/에셋창고/opening-v5/OP-*.png)을 굽고, 겹 둘(궤 · 신인)은 원래 그림(keyart)에서 오림 · a1.jpg·arrow.png 는 주 담당이 넣음 (a1 은 영상 없음)
+  'a1.jpg', 'arrow.png', 'a2.jpg', 'a3.jpg', 'a4.jpg', 'a3-last.jpg', 'a2.mp4', 'a3.mp4', 'a4.mp4', 'n1.jpg', 'n1-night.jpg', 'm4b.jpg', 'gujibong-plate.jpg', 'samseong-plate.jpg',
+  'cloud-l.png', 'cloud-r.png', 'shaft.png', 'flash.png', 'casket.png', 'sinin.png',
+])
 /** public/realm/voice/opening2/<숏 id>.ogg 로 들어온 낭독 — 숏 하나에 파일 하나 · 그 숏 시작 박에 튼다 (11-30 주 담당이 뽑은 열아홉 · 원본은 tools/out/opening2/voice/shot) */
 export const VOICE: ReadonlySet<string> = new Set<string>(['M1', 'M2a', 'M2b', 'M3', 'M4a', 'M4b', 'M4c', 'M5a', 'M5b', 'M6', '7a', '7b', '7c', '8b', '8c', '9a', '9b', '9c', '10'])
 /** 새 그림이 올 자리 (public/realm 아래) */
@@ -50,11 +54,20 @@ export type Layer =
   /** 빛 — 틀 위 (x, y) 에 반지름 r(틀 높이의 몫) · pulse 박마다 한 번 숨 쉰다 · w 는 가로/세로 몫(빛기둥은 가늘고 길게) */
   | { readonly k: 'glow'; readonly x: number; readonly y: number; readonly r: number; readonly color: string; readonly a: Fade; readonly pulse?: number; readonly w?: number; readonly only?: Only }
   /** 화면 전체 막 — 밤빛(어둠이 걷힘) */
-  | { readonly k: 'shade'; readonly color: string; readonly a: Fade }
+  | { readonly k: 'shade'; readonly color: string; readonly a: Fade; readonly only?: Only }
   /** 빛 띠가 왼쪽에서 오른쪽으로 훑음 */
   | { readonly k: 'sweep'; readonly color: string; readonly b0: number; readonly b1: number }
   /** 알갱이 — 작은 빛 점 n 개 (씨앗 고정) · vy: 1초에 틀 높이의 몫만큼 오름(음수면 내림) · 자리는 x0~x1 · y0~y1 안 */
-  | { readonly k: 'motes'; readonly n: number; readonly seed: number; readonly color: string; readonly px: number; readonly vy: number; readonly vx: number; readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly a?: Fade }
+  | { readonly k: 'motes'; readonly n: number; readonly seed: number; readonly color: string; readonly px: number; readonly vy: number; readonly vx: number; readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly a?: Fade; readonly only?: Only }
+  /**
+   * 활시위 — 세 점(활 위 끝 → 시위 손 → 활 아래 끝)을 잇는 꺾인 선 · 점은 그림 위 0~1 (끝점은 그림 밖이어도 된다) · 바탕 틀 안이라 밀기·확대와 같이 움직인다.
+   * 굵기·떨림은 params opening2.string* · 가운데(시위 손) 점이 시계에 따라 아주 조금 떤다
+   */
+  | { readonly k: 'string'; readonly pts: readonly [Pt, Pt, Pt]; readonly only?: Only }
+  /** 메긴 화살 — from(시위 손 · 오늬) → to(촉) · opening/v5/arrow.png(가로로 누운 화살 · 촉이 오른쪽)이 HAVE 에 있으면 그 그림을 그 길이로, 없으면 곧은 선 + 깃 세모 */
+  | { readonly k: 'arrow'; readonly from: Pt; readonly to: Pt; readonly only?: Only }
+/** 그림 위 자리 [가로, 세로] (0~1) */
+export type Pt = readonly [number, number]
 
 export type ShotKind = 'black' | 'film' | 'plate' | 'map' | 'cards' | 'tri' | 'arrow' | 'logo'
 /** 영상 구간 — from~to 초(음수면 끝에서부터) · still 이면 from 의 한 장에 멈춤 · 속도는 안 바꾼다 */
@@ -129,17 +142,33 @@ export interface Shot {
 }
 
 const W = '#ffe7a3' // 금빛
+/**
+ * Flow 영상(a2·a3·a4 · 1280×720)과 그 포스터의 자리 — 오른쪽 아래 생성기 표시(✦ 중심 (1160,600) · 약 48px)를 지우지 않고 띠 밖으로 밀어낸다:
+ * 왼쪽 끝을 축으로 1.16배라 표시 왼쪽 끝(1136)이 1318 로 가서 띠 오른쪽 밖 (띠는 늘 16:9 보다 넓거나 같아 가로가 다 보이는 틀이다)
+ */
+const FLOW_FIT = { fx: 0, fy: 0.3, s: 1.16 } as const
 const FB_N1: Pic = { v5: 'n1.jpg', fb: 'keyart/gujibong.jpg', ar: 16 / 9, fx: 0.36, fy: 0, s: 1.25 }
-const HAEDAL: Pic = { v5: 'a1.jpg', fb: 'bust-hd/w-67-buyeo-haedal.jpg', ar: 1, fx: 0.52, fy: 0.24, s: 1.55 }
+// a1: 여궁수 만작 정지 그림(시위·화살 없이 다시 그린 판 · 영상 없음) + 코드로 얹는 화살·시위. 구도는 그림 전체(확대 없음) · 아주 느린 밀기만
+// ★ 그림을 바꾸면 고칠 곳: 아래 HAEDAL.v5fit(자리) 와 A1_* 좌표(1672×941 그림 px 기준 · a1px 가 0~1 로 바꾼다)
+const HAEDAL: Pic = { v5: 'a1.jpg', v5fit: { fx: 0.5, fy: 0.4 }, fb: 'bust-hd/w-67-buyeo-haedal.jpg', ar: 1, fx: 0.52, fy: 0.24, s: 1.55 }
+const a1px = (x: number, y: number): Pt => [x / 1672, y / 941]
+/** 11-30 주 담당이 a1.jpg 를 보고 잰 값 — 시위 손(엄지 고리 · 시위와 오늬가 여기서 나옴) · 활 위/아래 끝(화면 밖) · 화살 오늬 → 촉(활 쥔 손을 조금 지남) */
+const A1_STRING_HAND = a1px(425, 425), A1_BOW_TOP = a1px(1241, -157), A1_BOW_BOTTOM = a1px(1241, 1007) // 활 끝: 줌통에서 28cm 뒤 · 위아래 45cm 로 셈한 자리(활채가 화면을 나가는 x≈1300 과 이어진다) · 윗가닥은 눈 아래 광대를 지난다(실제 만작 옆모습이 그렇다)
+const A1_NOCK = a1px(425, 428), A1_ARROW_TIP = a1px(1575, 405)
+/** H2 · 9b 가 같이 쓰는 겹 — 그림 → 화살 → 시위(맨 위) · 만작으로 버티는 상태만 (놓는 동작 없음 · 9b 끝 54.0초가 곧 9c 로 컷) */
+const A1_DRAWN: readonly Layer[] = [
+  { k: 'arrow', from: A1_NOCK, to: A1_ARROW_TIP, only: 'v5' },
+  { k: 'string', pts: [A1_BOW_TOP, A1_STRING_HAND, A1_BOW_BOTTOM], only: 'v5' },
+]
 const p = (key: Key, at: number): Phrase => ({ key, at })
 
 /** 콘티 표 스물네 숏 (★ = 예고편 판에서 플레이 화면으로 갈아 끼울 숏) */
 export const SHOTS: readonly Shot[] = [
   { id: 'H1', b0: 0, b1: 1, kind: 'black', cues: [{ at: 0, snd: 'boom', vol: 0.9 }, { at: 0, snd: 'creak' }] },
-  // ★ 여궁수(해달) 옆얼굴 초근접 · 만작 — A1 앞 구간. 영상이 오기 전엔 초상을 가까이 잘라 아주 조금 다가간다
+  // ★ 여궁수(해달) 옆얼굴 초근접 · 만작 — 정지 그림(a1.jpg) + 코드 시위·화살 · 아주 느린 숨(0.4%)만
   {
-    id: 'H2', b0: 1, b1: 5, kind: 'film', film: { v5: 'a1.mp4', from: 0, to: 3 }, base: HAEDAL,
-    move: { from: { s: 1 }, to: { s: 1.04 }, ease: 'lin' },
+    id: 'H2', b0: 1, b1: 5, kind: 'plate', base: HAEDAL, layers: A1_DRAWN,
+    move: { from: { s: 1 }, to: { s: 1.004 }, ease: 'lin' },
     cues: [{ at: 1, snd: 'breath' }, { at: 1, snd: 'draw', vol: 0.55, off: 1.9, len: 4 }],
   },
   { id: 'H3', b0: 5, b1: 6, kind: 'black' },
@@ -148,10 +177,12 @@ export const SHOTS: readonly Shot[] = [
     id: 'M1', b0: 6, b1: 11, kind: 'plate', base: { ...FB_N1, v5: 'n1-night.jpg', v5fit: { fy: 0, s: 1.2 } },
     move: { from: { s: 1.0 }, to: { s: 1.03, y: 0.6 }, ease: 'out' },
     layers: [
-      { k: 'shade', color: '#060b1c', a: { from: 0.55, to: 0.42 } },
+      { k: 'shade', color: '#060b1c', a: { from: 0.55, to: 0.42 }, only: 'fb' },
+      // 구름 두 덩이(검은 바탕 · 화면에 더함)가 좌우로 벌어진다 · 구름 몸이 그림 바깥 가장자리에서 잘려 있어 안쪽으로 당기면 세로 금이 보인다 → 제자리(0)에서 바깥으로만
       { k: 'pic', pic: { v5: 'cloud-l.png' }, add: true, only: 'v5', move: { from: { x: 0 }, to: { x: -14 }, ease: 'out' } },
       { k: 'pic', pic: { v5: 'cloud-r.png' }, add: true, only: 'v5', move: { from: { x: 0 }, to: { x: 14 }, ease: 'out' } },
-      { k: 'pic', pic: { v5: 'shaft.png' }, add: true, only: 'v5', a: { from: 0, to: 1, b0: 9, b1: 9.5 } },
+      // 「열렸다」(9박) — 빛기둥이 신단수(그림 가로 0.62 · 바탕 1.2배라 화면 0.64) 위로 내려온다
+      { k: 'pic', pic: { v5: 'shaft.png' }, add: true, only: 'v5', a: { from: 0, to: 1, b0: 9, b1: 9.5 }, move: { from: { x: 14, y: -30 }, to: { x: 14, y: 0 }, b0: 9, b1: 10, ease: 'out' } },
       { k: 'glow', x: 0.36, y: 0.12, r: 0.5, w: 0.22, color: '#fff3c8', a: { from: 0, to: 0.9, b0: 9, b1: 9.5 }, only: 'fb' },
     ],
     cap: [p('opening2.M1', 6)],
@@ -165,7 +196,9 @@ export const SHOTS: readonly Shot[] = [
       // 하늘 = 바탕 틀이 흐르고(-2%), 땅 = 같은 그림을 아래 둥근 가림으로 한 겹 더 얹어 덜 흐른다(-1%) · 그 차이가 깊이 · 이음매는 높게(사람 머리 위)
       { k: 'pic', pic: { ...FB_N1, s: 1.08, fy: 0.2, v5fit: { fy: 0.3 } }, half: 'land', move: { from: { x: 0 }, to: { x: -1 }, ease: 'out' } },
       { k: 'shade', color: '#060b1c', a: { from: 0.7, to: 0, b0: 11, b1: 14, ease: 'inout' } },
-      { k: 'glow', x: 0.36, y: 0.12, r: 0.42, color: '#ffe9b8', a: { from: 0.8, to: 0.35 } },
+      { k: 'glow', x: 0.36, y: 0.12, r: 0.42, color: '#ffe9b8', a: { from: 0.8, to: 0.35 }, only: 'fb' },
+      // 새 그림: 빛기둥이 닿았던 신단수 우듬지에서 새벽빛이 남는다
+      { k: 'glow', x: 0.62, y: 0.16, r: 0.36, color: '#ffe9b8', a: { from: 0.75, to: 0.3 }, only: 'v5' },
       { k: 'sweep', color: '#fff0c8', b0: 11.5, b1: 14.5 },
     ],
     cap: [p('opening2.M2a', 11)],
@@ -173,23 +206,30 @@ export const SHOTS: readonly Shot[] = [
   },
   // 아사달에 첫 나라를 열었다 — 가까이(사람들 뒷모습) · 테두리빛 차오름
   {
-    id: 'M2b', b0: 15, b1: 19, kind: 'plate', base: { v5: 'n1.jpg', v5fit: { fx: 0.5, fy: 0.8, s: 1.6 }, fb: 'keyart/gujibong.jpg', ar: 16 / 9, fx: 0.36, fy: 0.62, s: 1.6 },
+    id: 'M2b', b0: 15, b1: 19, kind: 'plate', base: { v5: 'n1.jpg', v5fit: { fx: 0.5, fy: 0.97, s: 1.9 }, fb: 'keyart/gujibong.jpg', ar: 16 / 9, fx: 0.36, fy: 0.62, s: 1.6 },
     move: { from: { s: 1 }, to: { s: 1.025 }, ease: 'lin' },
     layers: [
-      { k: 'glow', x: 0.4, y: 0.32, r: 0.55, color: '#ffd88a', a: { from: 0.1, to: 0.65, ease: 'in' } },
-      { k: 'motes', n: 14, seed: 214, color: '#ffe2a0', px: 3, vy: 0.03, vx: 0.01, x0: 0.15, x1: 0.7, y0: 0.2, y1: 0.7 },
+      { k: 'glow', x: 0.4, y: 0.32, r: 0.55, color: '#ffd88a', a: { from: 0.1, to: 0.65, ease: 'in' }, only: 'fb' },
+      { k: 'motes', n: 14, seed: 214, color: '#ffe2a0', px: 3, vy: 0.03, vx: 0.01, x0: 0.15, x1: 0.7, y0: 0.2, y1: 0.7, only: 'fb' },
+      // 새 그림: 사람들 머리 너머(산마루 · 신단수 쪽)에서 테두리빛이 차오른다
+      { k: 'glow', x: 0.52, y: 0.58, r: 0.4, w: 1.8, color: '#ffd88a', a: { from: 0.1, to: 0.6, ease: 'in' }, only: 'v5' },
+      { k: 'motes', n: 14, seed: 214, color: '#ffe2a0', px: 3, vy: 0.02, vx: 0.01, x0: 0.25, x1: 0.75, y0: 0.55, y1: 0.85, only: 'v5' },
     ],
     cap: [p('opening2.M2b', 15)],
     cues: [{ at: 15, snd: 'murmur' }],
   },
   // 3 자줏빛 줄이 드리우고, / 금빛 알 여섯이 내려왔다 — 궤가 감속하며 내려와 18.0(24박) 멈춤 · 징
   {
-    id: 'M3', b0: 19, b1: 25, kind: 'plate', base: { v5: 'gujibong-plate.jpg', fb: 'event/event-golden-egg.jpg', ar: 3 / 2, fx: 0.55, fy: 0.25 },
+    id: 'M3', b0: 19, b1: 25, kind: 'plate', base: { v5: 'gujibong-plate.jpg', v5fit: { fx: 0.4, fy: 0.3 }, fb: 'event/event-golden-egg.jpg', ar: 3 / 2, fx: 0.55, fy: 0.25 },
     move: { from: { s: 1.06, y: -1.2 }, to: { s: 1.0, y: 0 }, b0: 19, b1: 24, ease: 'out' },
     layers: [
-      { k: 'pic', pic: { v5: 'casket.png' }, only: 'v5', box: { x: 0.5, y: 0.3, w: 0.18 }, move: { from: { y: -160 }, to: { y: 0 }, b0: 19, b1: 24, ease: 'out' } },
+      // 궤 겹(casket.png 120×755 · 원래 구지봉 그림 자리에서 오림 · 줄은 위로 길게 이어 붙임) — 원래 자리(가로 0.335 · 세로 0.2)에 1.3배로.
+      // 처음엔 궤 밑까지 틀 위로 숨었다가(제 높이의 -30%) 감속하며 내려와 24박(18.0초)에 멈춘다
+      { k: 'pic', pic: { v5: 'casket.png' }, only: 'v5', box: { x: 0.2883, y: -0.751, w: 0.0933 }, move: { from: { y: -30 }, to: { y: 0 }, b0: 19, b1: 24, ease: 'out' } },
       { k: 'glow', x: 0.58, y: 0.25, r: 0.32, color: W, a: { from: 0.35, to: 0.8, b0: 19, b1: 24 }, pulse: 2, only: 'fb' },
-      { k: 'motes', n: 18, seed: 318, color: '#ffe6a8', px: 3, vy: -0.05, vx: 0, x0: 0.45, x1: 0.72, y0: 0.05, y1: 0.6 },
+      { k: 'glow', x: 0.335, y: 0.2, r: 0.14, color: W, a: { from: 0, to: 0.55, b0: 22, b1: 24 }, pulse: 2, only: 'v5' },
+      { k: 'motes', n: 18, seed: 318, color: '#ffe6a8', px: 3, vy: -0.05, vx: 0, x0: 0.45, x1: 0.72, y0: 0.05, y1: 0.6, only: 'fb' },
+      { k: 'motes', n: 16, seed: 318, color: '#ffe6a8', px: 3, vy: -0.05, vx: 0, x0: 0.24, x1: 0.44, y0: 0.05, y1: 0.45, only: 'v5' },
     ],
     cap: [p('opening2.M3', 19), p('opening2.M3.2', 22)],
     cues: [{ at: 19, snd: 'rope' }, { at: 24, snd: 'gong', vol: 0.8 }],
@@ -207,10 +247,13 @@ export const SHOTS: readonly Shot[] = [
   },
   // 강가의 여인이 품은 큰 알에서 — 새 그림 · 물빛 반짝 (자리 채움은 강가 그림)
   {
-    id: 'M4b', b0: 29, b1: 33, kind: 'plate', base: { v5: 'm4b.jpg', fb: 'keyart/jumong.jpg', ar: 16 / 9, fx: 0.25, fy: 0.55, s: 1.3 },
+    id: 'M4b', b0: 29, b1: 33, kind: 'plate', base: { v5: 'm4b.jpg', v5fit: { fx: 0.55, fy: 0.4 }, fb: 'keyart/jumong.jpg', ar: 16 / 9, fx: 0.25, fy: 0.55, s: 1.3 },
     move: { from: { s: 1 }, to: { s: 1.025, x: -0.5 }, ease: 'lin' },
     layers: [
-      { k: 'motes', n: 22, seed: 428, color: '#fff6d8', px: 3, vy: 0, vx: 0.015, x0: 0, x1: 0.6, y0: 0.42, y1: 0.75 },
+      { k: 'motes', n: 22, seed: 428, color: '#fff6d8', px: 3, vy: 0, vx: 0.015, x0: 0, x1: 0.6, y0: 0.42, y1: 0.75, only: 'fb' },
+      // 새 그림: 오른쪽 강물 반짝 · 품은 알의 빛이 숨 쉰다
+      { k: 'motes', n: 22, seed: 428, color: '#fff6d8', px: 3, vy: 0, vx: 0.015, x0: 0.64, x1: 1, y0: 0.3, y1: 0.5, only: 'v5' },
+      { k: 'glow', x: 0.58, y: 0.66, r: 0.2, color: '#ffe3a0', a: { from: 0.3, to: 0.55 }, pulse: 2, only: 'v5' },
     ],
     cap: [p('opening2.M4b', 29)],
     cues: [{ at: 29, snd: 'water', vol: 0.6 }],
@@ -240,10 +283,11 @@ export const SHOTS: readonly Shot[] = [
   },
   // 땅을 가르고 솟은 세 신인에게서도 — 신인 겹이 솟음 · 땅빛 · 흙먼지 · 31.5(42박) 북 굴림
   {
-    id: 'M5b', b0: 39, b1: 44, kind: 'plate', base: { v5: 'samseong-plate.jpg', fb: 'keyart/samseonghyeol.jpg', ar: 16 / 9, fx: 0.72, fy: 0.4, s: 1.12 },
+    id: 'M5b', b0: 39, b1: 44, kind: 'plate', base: { v5: 'samseong-plate.jpg', v5fit: { fx: 0.72, fy: 0.4, s: 1.12 }, fb: 'keyart/samseonghyeol.jpg', ar: 16 / 9, fx: 0.72, fy: 0.4, s: 1.12 },
     move: { from: { s: 1.0, y: 0.6 }, to: { s: 1.04, y: 0 }, ease: 'out' },
     layers: [
-      { k: 'pic', pic: { v5: 'sinin.png' }, only: 'v5', box: { x: 0.45, y: 0.15, w: 0.5 }, move: { from: { y: 22 }, to: { y: 0 }, b0: 39, b1: 43, ease: 'out' } },
+      // 신인 겹(sinin.png 900×360 · 원래 삼성혈 그림의 같은 자리에서 오림 · 아래는 땅에 묻히듯 사라짐) — 제 높이의 5.2% = 틀 높이 2% 아래에서 솟는다
+      { k: 'pic', pic: { v5: 'sinin.png' }, only: 'v5', box: { x: 0.4366, y: 0.1169, w: 0.5383 }, move: { from: { y: 5.2 }, to: { y: 0 }, b0: 39, b1: 43, ease: 'out' } },
       { k: 'glow', x: 0.72, y: 0.5, r: 0.38, w: 2.2, color: '#ffcf8a', a: { from: 0.15, to: 0.7, ease: 'in' } },
       { k: 'motes', n: 26, seed: 538, color: '#d9c3a0', px: 4, vy: 0.04, vx: 0.005, x0: 0.45, x1: 0.98, y0: 0.4, y1: 0.62 },
     ],
@@ -264,21 +308,22 @@ export const SHOTS: readonly Shot[] = [
   },
   // 싸움의 북소리는 — 큰 북과 고수(낮은 각도) · 그림의 북 = 격자 큰북
   {
-    id: '7b', b0: 54, b1: 56, kind: 'film', film: { v5: 'a2.mp4', fb: 'opening/film/op5-drums.mp4', from: 0, to: 1.5 }, base: { v5: 'a2.jpg', fb: 'opening/op-drums.jpg', ar: 16 / 9, fx: 0.3, fy: 0.3, s: 1.18 },
+    id: '7b', b0: 54, b1: 56, kind: 'film', film: { v5: 'a2.mp4', fb: 'opening/film/op5-drums.mp4', from: 0, to: 1.5 }, base: { v5: 'a2.jpg', v5fit: FLOW_FIT, fb: 'opening/op-drums.jpg', ar: 16 / 9, fx: 0.3, fy: 0.3, s: 1.18 },
+    push: [54], // 영상의 첫 내려침(영상 0.083초 · 숏 머리 = 40.5초)에 맞춘 1.5% 밀기 한 번
     cap: [p('opening2.7b', 54)],
     cues: [{ at: 54, snd: 'drum' }, { at: 55, snd: 'drum' }],
   },
   // 그칠 날이 없었다 — 역광 먼지 속 돌격 · 왼→오 (A3 · 자리 채움은 들판 싸움 그림)
   {
-    id: '7c', b0: 56, b1: 59, kind: 'film', film: { v5: 'a3.mp4', from: 0, to: 2.25 }, base: { v5: 'a3.jpg', fb: 'film/film-win-field.jpg', ar: 16 / 9 },
+    id: '7c', b0: 56, b1: 59, kind: 'film', film: { v5: 'a3.mp4', from: 0, to: 2.25 }, base: { v5: 'a3.jpg', v5fit: FLOW_FIT, fb: 'film/film-win-field.jpg', ar: 16 / 9 },
     move: { from: { s: 1.02, x: -1 }, to: { s: 1.06, x: 1 }, ease: 'lin' },
     cap: [p('opening2.7c', 56)],
     cues: [{ at: 56, snd: 'cry', vol: 0.8 }, { at: 56, snd: 'steps', vol: 0.7, len: 3 }, { at: 56, snd: 'drum' }],
   },
   // ★ 8 큰 뜻을 품은 군주의 명 아래, / 영웅들이 모여들었다 — 군주 어깨 너머 · 두 손에 얹은 각궁 · 무릎 꿇은 해달 · 46.5(62박) 한 박 비움
   {
-    id: '8b', b0: 59, b1: 65, kind: 'film', film: { v5: 'a4.mp4', from: 0, to: 4.5 }, base: { v5: 'a4.jpg', fb: 'event/event-capture.jpg', ar: 3 / 2, fx: 0.5, fy: 0.45 },
-    move: { from: { s: 1 }, to: { s: 1.04 }, ease: 'lin' },
+    id: '8b', b0: 59, b1: 65, kind: 'film', film: { v5: 'a4.mp4', from: 0, to: 4.5 }, base: { v5: 'a4.jpg', v5fit: { fx: 0, fy: 0.4, s: 1.14 }, fb: 'event/event-capture.jpg', ar: 3 / 2, fx: 0.5, fy: 0.45 },
+    move: { from: { s: 1 }, to: { s: 1.02 }, ease: 'lin' }, // 해달 얼굴이 오른쪽 끝에 있어 다가가기는 2%만 (생성기 표시를 오른쪽 밖으로 미느라 1.14배 · 표시 왼쪽 끝 1136 → 1295)
     cap: [p('opening2.8b', 59), p('opening2.8b.2', 62)],
     cues: [{ at: 59, snd: 'drum', vol: 0.5 }],
   },
@@ -296,14 +341,14 @@ export const SHOTS: readonly Shot[] = [
   },
   // 그대의 이름으로 — H2 와 같은 숏 · 54.0(72박)에 놓음 (A1 뒤 구간)
   {
-    id: '9b', b0: 70, b1: 72, kind: 'film', film: { v5: 'a1.mp4', from: -1.5 }, base: HAEDAL,
-    move: { from: { s: 1.04 }, to: { s: 1.07 }, ease: 'lin' },
+    id: '9b', b0: 70, b1: 72, kind: 'plate', base: HAEDAL, layers: A1_DRAWN,
+    move: { from: { s: 1.004 }, to: { s: 1.006 }, ease: 'lin' },
     cap: [p('opening2.9b', 70)],
     cues: [{ at: 70, snd: 'draw', vol: 0.7, off: -1.5 }],
   },
   // ★ 싸우리라 — 7c 마지막 프레임 + 화살 궤적 왼→오 · 궤적 끝점 = 10 의 물결 시작점
   {
-    id: '9c', b0: 72, b1: 74, kind: 'arrow', film: { v5: 'a3.mp4', from: -0.05, still: true }, base: { v5: 'a3.jpg', fb: 'film/film-win-field.jpg', ar: 16 / 9 },
+    id: '9c', b0: 72, b1: 74, kind: 'arrow', base: { v5: 'a3-last.jpg', v5fit: FLOW_FIT, fb: 'film/film-win-field.jpg', ar: 16 / 9 },
     move: { from: { s: 1.06, x: 1 }, to: { s: 1.06, x: 1 } },
     cap: [p('opening2.9c', 72)],
     cues: [{ at: 72, snd: 'twang' }, { at: 72, snd: 'whoosh', vol: 0.9 }],
