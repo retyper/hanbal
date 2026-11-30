@@ -171,14 +171,16 @@ function flame(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, p
   ctx.arc(x, y, r * .9, 0, Math.PI); ctx.fill()
 }
 /** 여우불 띠의 불꽃 꼴 — 기울기(라디안 · 밑동을 축으로) · 세로 늘림 (drawEnvironment 가 잠깐 바꾸고 되돌린다) */
-let wispTilt = 0, wispStretch = 1
+let wispTilt = 0, wispStretch = 1, wispBase = 0, wispGlow = 1
 /** 여우불 한 점 — 옅은 빛무리 · 푸른(또는 보랏) 겉불 · 흰 속불 (더하기 빛 · 혀가 일렁인다) */
 function wisp(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, alpha: number, violet = false) {
   if (alpha <= .01 || r <= .5) return
   const ph = clock * 9 + x * .07 + y * .05, glow = violet ? V.fire.violet : V.fire.glow
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = glow
   if (wispTilt || wispStretch !== 1) { ctx.translate(x, y); ctx.rotate(wispTilt); ctx.scale(1, wispStretch); ctx.translate(-x, -y) }
-  ctx.globalAlpha *= unit(alpha) * .12; ctx.beginPath(); ctx.arc(x, y - r * .6, r * 1.8, 0, TAU); ctx.fill()
+  // 막 2·3 띠: 'lighter' 만으로는 밝은 흙 위에서 바랜다 → 밑에 짙은 푸른 불씨 한 겹 (source-over)
+  if (wispBase > 0) { const a0 = ctx.globalAlpha; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = GB.band.fireBase; ctx.globalAlpha = a0 * unit(alpha) * wispBase; flame(ctx, x, y, r * 1.1, ph); ctx.globalAlpha = a0; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = glow }
+  ctx.globalAlpha *= unit(alpha) * .12 * wispGlow; ctx.beginPath(); ctx.arc(x, y - r * .6, r * 1.8, 0, TAU); ctx.fill()
   ctx.globalAlpha *= 4; flame(ctx, x, y, r, ph)
   ctx.globalAlpha *= 1.5; ctx.fillStyle = V.fire.core; flame(ctx, x, y + r * .2, r * .5, ph + 1.3)
   ctx.restore()
@@ -411,12 +413,14 @@ function drawIgnite(ctx: CanvasRenderingContext2D, g: GumihoState) {
   const e = g.environment, B = GB.band, fly = B.igniteFly.v, k = (e.age - (G.environmentTell - fly)) / fly
   if (e.phase < 2 || k < 0 || k > 1.6) return
   const tails = g.pose.sk.tails
+  wispBase = B.fireBaseAlpha.v   // 밝은 흙 위에서 불덩이가 바래지 않게 (띠 불과 같은 푸른 불씨)
   for (let i = 0; i < 9; i++) {
     const to = allSpot(g, (i + .5) / 9); if (!to) continue
     const t = tails[i], from = t && t.shown > 0 ? t.tip : g.pose.sk.hip
     if (k <= 1) { const u = k * k * (3 - 2 * k), x = lerp(from.x, to.x, u), y = lerp(from.y, to.y, u) - Math.sin(Math.PI * u) * B.igniteArc.v; wisp(ctx, x, y, B.igniteSize.v, 1, i % 3 === 0) }
     else { const u = (k - 1) / .6; for (let j = 0; j < B.igniteSparks.v; j++) { const a = j * TAU / B.igniteSparks.v + i, d = 6 + 30 * u; wisp(ctx, to.x + Math.cos(a) * d, to.y + Math.sin(a) * d * .5 - 10 * u, 3 * (1 - u) + 1, 1 - u, j % 2 === 0) } }
   }
+  wispBase = 0
 }
 /** 환경 결 — 숲바람 띠엔 잎 · 꼬리 호와 꼬리선엔 여우불 (판 시각으로 몇 개만 · 판정은 붉은 모양 그대로) */
 function drawEnvironment(ctx: CanvasRenderingContext2D, g: GumihoState) {
@@ -429,13 +433,15 @@ function drawEnvironment(ctx: CanvasRenderingContext2D, g: GumihoState) {
   ctx.save(); ctx.globalAlpha *= dim
   const leaf = (s: Shape, k: number) => {
     if (s.kind === 'box') { for (let i = 0; i < 9; i++) { const v = (i * .31 + g.age * .35 + k * .5) % 1, x = s.center.x + Math.sin(i * 2.7 + g.age * 2) * s.halfX * .7, y = s.center.y - s.halfY + v * s.halfY * 2; ctx.save(); ctx.globalAlpha = .7 * on; ctx.fillStyle = i % 3 ? '#8fb55a' : '#c9a24a'; ctx.beginPath(); ctx.ellipse(x, y, 7, 3.5, g.age * 3 + i, 0, TAU); ctx.fill(); ctx.restore() } }
-    else if (s.kind === 'arc') { for (let i = 0; i < 9; i++) { const a = s.angle - s.halfAngle + ((i / 9 + g.age * .12) % 1) * s.halfAngle * 2, r = (s.inner + s.outer) / 2, x = s.center.x + Math.cos(a) * r; tilt(x); wisp(ctx, x, s.center.y + Math.sin(a) * r, V.fire.size * .8, .55 * on, i % 3 === 0) } }
-    else if (s.kind === 'line') { for (let i = 0; i < 6; i++) { const v = (i / 6 + g.age * .2) % 1, x = lerp(s.from.x, s.to.x, v); tilt(x); wisp(ctx, x, lerp(s.from.y, s.to.y, v), V.fire.size * .7, .55 * on, i % 2 === 0) } }
+    else if (s.kind === 'arc') { for (let i = 0; i < 9; i++) { const a = s.angle - s.halfAngle + ((i / 9 + g.age * .12) % 1) * s.halfAngle * 2, r = (s.inner + s.outer) / 2, x = s.center.x + Math.cos(a) * r; tilt(x); wisp(ctx, x, s.center.y + Math.sin(a) * r, V.fire.size * .8 * fsz, fal * on, i % 3 === 0) } }
+    else if (s.kind === 'line') { for (let i = 0; i < 6; i++) { const v = (i / 6 + g.age * .2) % 1, x = lerp(s.from.x, s.to.x, v); tilt(x); wisp(ctx, x, lerp(s.from.y, s.to.y, v), V.fire.size * .7 * fsz, fal * on, i % 2 === 0) } }
     else if (s.kind === 'union') s.shapes.forEach((c, i) => leaf(c, i))
   }
   const tilt = (x: number) => { wispTilt = fox ? Math.sign(bx - x) * B.lean.v : 0; wispStretch = surge }
+  const fsz = fox ? B.fireSize.v : 1, fal = fox ? B.fireAlpha.v : .55
+  wispBase = fox ? B.fireBaseAlpha.v : 0; wispGlow = 1 + (surge - 1) / Math.max(1e-6, B.surge.v - 1) * B.surgeGlow.v * (fox ? 1 : 0)
   e.shapes.forEach((s, i) => leaf(s, i))
-  wispTilt = 0; wispStretch = 1
+  wispTilt = 0; wispStretch = 1; wispBase = 0; wispGlow = 1
   ctx.restore()
   // 막 2·3: 불에서 moteEvery 초마다 빛 입자 하나가 꼬리 끝으로 빨려 간다 (moteLife 초 비행 · 판 나이로 셈)
   if (fox) {
@@ -444,7 +450,7 @@ function drawEnvironment(ctx: CanvasRenderingContext2D, g: GumihoState) {
       const u = (e.age - k * every) / life; if (u < 0 || u >= 1) continue
       const from = allSpot(g, (k * .618) % 1), t = tails[k % 9]; if (!from || !t || t.shown <= 0) continue
       const w = u * u, x = lerp(from.x, t.tip.x, w), y = lerp(from.y, t.tip.y, w) - Math.sin(Math.PI * u) * 30
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = dim * Math.sin(Math.PI * u); ctx.fillStyle = V.fire.core; ctx.beginPath(); ctx.arc(x, y, B.moteSize.v, 0, TAU); ctx.fill(); ctx.restore()
+      ctx.save(); ctx.globalAlpha = dim * Math.sin(Math.PI * u); ctx.fillStyle = B.fireBase; ctx.beginPath(); ctx.arc(x, y, B.moteSize.v * 1.4, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = V.fire.core; ctx.beginPath(); ctx.arc(x, y, B.moteSize.v, 0, TAU); ctx.fill(); ctx.restore()
     }
   }
 }

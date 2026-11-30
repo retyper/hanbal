@@ -62,3 +62,16 @@ test('AWR 3rd batch: heroes without an awakened strip now switch to the new stri
   }
   for(const base of ['hneoul','tneoul'])assert.equal(AWAKENED_BY_BASE[base],undefined)
 })
+
+test('AWR 5th batch: twelve heroes switch to the new strip with the base plan; Galmae and Hyemi stay on the base strip',()=>{
+  // 12-01 tools/out/aw1-line/install/awr5-install.py · 갈매·혜미는 활 칸이 비각성 옷 임시라 넣지 않았다
+  for(const base of ['base-w-40-mujin-munui','nuri','bakdal','halla','base-w-71-yeonna-neoul','eomni','base-w-41-hwanna-beodeul','soenun','base-w-43-uga-nuri','sogeumbi','base-w-79-yangmaek-solmae','base-w-80-usan-gangchi']){
+    const key=AWAKENED_BY_BASE[base]
+    assert.equal(key,`aw1-${base}`)
+    const plan=idlePlan(`anim-px/gen-${key}.png`), basePlan=idlePlan(`anim-px/gen-${base}.png`)
+    assert.ok(plan!==null&&basePlan!==null,`${key}: 계획 줄`)
+    assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)
+    assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
+  }
+  for(const base of ['base-w-39-gosaburi-galmae','hwalmi'])assert.equal(AWAKENED_BY_BASE[base],undefined)
+})

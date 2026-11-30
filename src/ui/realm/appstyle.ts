@@ -124,10 +124,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap.sheet-open .back { opacity: 1; pointer-events: auto; }
 .ap .sheet { position: absolute; left: 0; right: 0; bottom: var(--tabh); max-height: 72%; overflow-y: auto; overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch; background: #1f1710; border-radius: 18px 18px 0 0; border-top: 1px solid #54412a;
-  padding: 0 14px 18px; box-sizing: border-box; z-index: 7; transform: translateY(105%); transition: transform .22s ease-out;
+  padding: 0 14px 18px; box-sizing: border-box; z-index: 7; transform: translateY(105%); transition: transform var(--fx-pin, 160ms) ease-out;
   box-shadow: 0 -8px 24px #0009; }
 .ap.sheet-open .sheet { transform: none; }
-.ap:not(.sheet-open) .sheet { visibility: hidden; transition: transform .22s ease-out, visibility 0s .22s; }
+/* 열림 fxPanelInMs · 닫힘 fxPanelOutMs (12-01 ⑤ — 값만 맞춤 · 올라오는 판은 원래 아래에서 미끄러져 올라온다) */
+.ap:not(.sheet-open) .sheet { visibility: hidden; transition: transform var(--fx-pout, 100ms) ease-in, visibility 0s var(--fx-pout, 100ms); }
+@media (prefers-reduced-motion: reduce) { .ap .sheet, .ap:not(.sheet-open) .sheet { transition: none; } }
 @media (min-width: 900px) { .ap .sheet { left: auto; right: 12px; width: 440px; bottom: calc(var(--tabh) + 8px); border-radius: 16px; max-height: calc(100% - var(--tabh) - var(--toph) - 20px); } }
 .ap .grip { position: sticky; top: 0; height: 22px; margin: 0 -14px 4px; background: #1f1710; cursor: pointer; z-index: 1; }
 .ap .grip::after { content: ''; position: absolute; left: 50%; top: 9px; width: 42px; height: 4px; margin-left: -21px; border-radius: 2px; background: #6a5236; }
@@ -689,6 +691,9 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 /* 보고 카드 */
 .ap .modal { position: absolute; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; padding: 16px; background: #000b; }
 .ap.modal-open .modal { display: flex; }
+/* 닫히는 상자의 사본 (app.modalGhost) — 누름은 지나가고, 안의 등장 애니메이션은 끝난 모습 그대로 (12-01 ⑤) */
+.ap .modal.fx-mout { display: flex; pointer-events: none; }
+.ap .fx-mout *, .ap .fx-mout *::before, .ap .fx-mout *::after { animation-delay: -60s !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 .ap .mcard { width: min(100%, 520px); max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 14px; border-radius: 18px;
   background: #1f1710; border: 1px solid #4a4030; box-shadow: 0 16px 40px #000c; }
 .ap .mt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 18px; margin-bottom: 8px; }
@@ -1198,21 +1203,30 @@ html.duel-open .ap * { animation-play-state: paused !important; }
   box-shadow: inset 0 1px 3px #000, 0 0 0 1px #c9a45a, 0 0 0 3px #2a1c0e, 0 0 0 4px #8a6a3a, 0 6px 16px #000a; }
 .ap .loadcov .lbar i { display: block; height: 100%; width: 0; background: url(__ART__ui/dancheong-tile.jpg) 0 50% / auto 100% repeat-x;
   box-shadow: 0 0 10px #ffd27a55, inset -2px 0 0 #fff4c8aa; transition: width .3s cubic-bezier(.3, .8, .4, 1); }
-/* 위 띠 수가 바뀔 때 — 늘면 위로 톡, 줄면 붉게 한 번 흔들 · 곁에 +/− 가 떠올랐다 사라진다 */
+/* 위 띠 수가 바뀔 때 — 수가 fxBumpScale 에서 제 크기로 톡(fxBumpMs) · 곁에 +/− 가 fxPopRisePx 떠오르며 fxPopMs 에 사라진다 (12-01 ⑤ · 값은 params realm.fx*)
+   여러 자원이 한꺼번에 바뀌면 --fxd 만큼 늦게 (fxStaggerMs 씩 엇갈림) */
 .ap .top .stat { position: relative; }
-.ap .top .stat.bump b { animation: statbump .45s cubic-bezier(.3, 1.6, .5, 1); }
-.ap .top .stat.dent b { animation: statdent .4s ease-out; }
-@keyframes statbump { 0% { transform: scale(1); } 35% { transform: scale(1.22); color: #b6f09a; } 100% { transform: scale(1); } }
-@keyframes statdent { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); color: #ff8a6a; } 60% { transform: translateX(2px); color: #ff8a6a; } }
-/* 줄면 붉은 수가 수 위에서 튕겨 나가고, 늘면 초록 수가 위에서 튀어 들어온다 (형 10-23: "감소 숫자가 너무 밑에서 발생하느라 없어져 버렸어") */
+.ap .top .stat.bump b { animation: statbump var(--fx-bump, 200ms) cubic-bezier(.3, 1.4, .5, 1) var(--fxd, 0ms); }
+.ap .top .stat.dent b { animation: statdent var(--fx-bump, 200ms) ease-out var(--fxd, 0ms); }
+@keyframes statbump { 0% { transform: scale(var(--fx-bs, 1.15)); color: #b6f09a; } 100% { transform: scale(1); } }
+@keyframes statdent { 0% { transform: scale(var(--fx-bs, 1.15)); color: #ff8a6a; } 100% { transform: scale(1); } }
+/* 늘면 초록 · 줄면 붉게 — 수 바로 아래에서 떠올라 수 자리에서 사라진다(위 띠가 화면 맨 위라 위로 더 가면 화면 밖 · 형 10-23: "감소 숫자가 … 없어져 버렸어") */
 .ap .top .tr { overflow-x: clip; overflow-y: visible; }
 .ap .top .dpop { position: absolute; left: 60%; top: 50%; font-style: normal; font-size: 13px; font-weight: 900; pointer-events: none; white-space: nowrap;
   text-shadow: 0 1px 2px #000, 0 0 6px #000, 0 0 2px #000; z-index: 5; }
-.ap .top .dpop.down { color: #ff7a5a; animation: dpopout .9s cubic-bezier(.2, .7, .4, 1) both; }
-.ap .top .dpop.up { color: #9ff07a; animation: dpopin .9s cubic-bezier(.3, 1.4, .5, 1) both; }
-@keyframes dpopout { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.35); } 30% { opacity: 1; transform: translate(-20%, -130%) rotate(10deg) scale(1.1); } 100% { opacity: 0; transform: translate(20%, -240%) rotate(18deg) scale(.9); } }
-@keyframes dpopin { 0% { opacity: 0; transform: translate(-50%, -260%) scale(.8); } 45% { opacity: 1; transform: translate(-50%, -50%) scale(1.35); } 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
+.ap .top .dpop.down { color: #ff7a5a; animation: fxrise var(--fx-pop, 700ms) linear both; }
+.ap .top .dpop.up { color: #9ff07a; animation: fxrise var(--fx-pop, 700ms) linear both; }
+@keyframes fxrise { 0% { opacity: 0; transform: translate(-50%, calc(-50% + 22px)) scale(1.25); } 12% { opacity: 1; } 50% { opacity: 1; } 90% { opacity: 0; } 100% { opacity: 0; transform: translate(-50%, calc(-50% + 22px - var(--fx-rise, 24px))) scale(1); } }
+/* 다음 달 — 밀려 나가는 옛 날짜 (app.rollDate · WAAPI 가 움직인다) */
+.ap .top .tl { position: relative; }
+.ap .top .tl .fx-dgo { position: absolute; font-style: normal; font-weight: 700; font-family: var(--serif); pointer-events: none; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .ap .top .stat b, .ap .top .dpop { animation: none !important; } }
+/* 눌린 채인데 ✓ 가 없던 것들 — 모서리에 금빛 ✓ (12-01 ⑤ · 기억 wwe: 눌린 채 = 금빛 + ✓ · .btn.on · .nrb.on 은 원래 있다) */
+.ap .row.on, .ap .row.prs, .ap .hw.on, .ap .cardc .copt.on, .ap .cjpk.on, .ap .pal2-auto.on, .ap .tvgo.on { position: relative; }
+.ap .row.on::after, .ap .row.prs::after, .ap .hw.on::after, .ap .cardc .copt.on::after, .ap .cjpk.on::after, .ap .tvgo.on::after {
+  content: "✓"; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #ffd98a; color: #2a1a08;
+  font-size: 11px; font-weight: 900; line-height: 16px; text-align: center; box-shadow: 0 1px 3px #000a; pointer-events: none; }
+.ap .pal2-auto.on::before { content: "✓"; color: #ffe08a; font-weight: 900; }
 /* 백성 배치 — 모아 둔 백성 통 · 고을 카드마다 −/+ */
 .ap .plpool { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 6px 0 8px; padding: 10px 14px; border-radius: 10px;
   background: linear-gradient(#2a2216f2, #1c160ef2); border: 1px solid #6a5434; box-shadow: 0 4px 12px #0008; }

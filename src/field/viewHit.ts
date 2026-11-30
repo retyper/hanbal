@@ -14,6 +14,22 @@ import { spawn } from './viewMelee.ts'
 import { reserveCombatMark, resetCombatMarkSpace } from './viewCombatMarks.ts'
 import type { Rect } from './viewCamera.ts'
 import type { VLoss, VModel, VSquad } from './viewRead.ts'
+import { sideColors } from './viewLivery.ts'
+
+/** 전장 HUD 와 같은 글꼴 (field-main body · .fd-fly 의 굵기 800) */
+const HUD_FONT = 'system-ui,sans-serif'
+/** 편 색을 밝게 (흰빛 40% · 어두운 외곽선 위에서 읽히게) — 같은 색은 한 번만 셈 */
+const tints = new Map<string, string>()
+function tintOf(hex: string): string {
+  let t = tints.get(hex)
+  if (t) return t
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex)
+  const mix = (v: string) => Math.round(parseInt(v, 16) * .6 + 255 * .4).toString(16).padStart(2, '0')
+  t = m ? '#' + mix(m[1]!) + mix(m[2]!) + mix(m[3]!) : '#fff4dc'
+  tints.set(hex, t)
+  return t
+}
+const lossLife = () => P.field.lossMs
 
 /** 이 값이면 깃이 떨어진 것 */
 export const FLAG_FALLEN = 9
@@ -117,7 +133,7 @@ function pend(id: number, q: VSquad, clk: number, gold: boolean): void {
 }
 
 /** 한 틱 한 번: 사건 줄과 이번에 쌓인 깎임을 읽어 효과를 건다 */
-export function ingestHits(cur: VModel, hits: readonly VLoss[], clk: number, real: number, prev: VModel | null = null, compact = false): void {
+export function ingestHits(cur: VModel, hits: readonly VLoss[], clk: number, real: number, prev: VModel | null = null, _compact = false): void {
   const F = P.field
   const hero = cur.heroes.find(h => h.side === 0)
   pending.length = 0
@@ -127,7 +143,8 @@ export function ingestHits(cur: VModel, hits: readonly VLoss[], clk: number, rea
     const shooter = cur.squads[hit.from]
     if (hit.how === LOSS_ARROW && shooter) noteArrow(q, shooter, clk, cur.tick)
     const old = casualties.get(q.id), heavy = hit.how === LOSS_IMPACT
-    if (old && clk - old.born < (compact ? Math.min(F.compactLossMergeMs, F.compactLossMs) : 300)) {
+    // 떠 있는 동안 같은 대의 손실은 한 숫자로 더한다 (「−1」 줄이 쌓이지 않게 · 12-01)
+    if (old && clk - old.born < lossLife()) {
       old.n += hit.n; old.heavy ||= heavy; old.last = clk
     } else {
       casualties.set(q.id, { ...flagPos(q), side: q.side, n: hit.n, heavy, born: clk, last: clk })
@@ -269,46 +286,42 @@ export function scatterOf(id: number, k: number, clk: number): void {
 /** 사기 숫자(「−N」)를 낱낱 그린다: 위로 떠오르며 옅어진다 (screen px 로 크기 고정) */
 export function drawPops(ctx: CanvasRenderingContext2D, clk: number, zoom: number, baseH: number, art: Art, compactView: Rect | null = null): void {
   const F = P.field, scale = compactView ? F.compactMarksScalePermille / 1000 : 1
-  const life = compactView ? F.compactLossMs : 800
-  const labels: Array<{ x: number; y: number; half: number }> = []
+  const life = lossLife()
+  const labels: Array<{ x: number; y: number; half: number; h: number }> = []
   resetCombatMarkSpace()
   let lossCount = 0
-  const hitting = compactView ? [...casualties].sort((a, b) => Number(b[1].heavy) - Number(a[1].heavy) || b[1].last - a[1].last) : casualties
+  // 급한 것(부딪혀 크게 잃음 · 많이 잃음 · 막 잃음)부터 — 자리가 겹치면 쌓지 않고 덜 급한 쪽을 뺀다 · 수 상한
+  const hitting = [...casualties].sort((a, b) => Number(b[1].heavy) - Number(a[1].heavy) || b[1].n - a[1].n || b[1].last - a[1].last)
+  const most = compactView ? Math.min(F.compactLossMax, F.lossMax) : F.lossMax
   for (const [id, hit] of hitting) {
     const age = (clk - hit.born) / life
-    if (clk - hit.born >= 800) { casualties.delete(id); continue }
-    if (compactView && (age >= 1 || lossCount >= F.compactLossMax)) continue
-    const dir = hit.side === 0 ? -1 : 1
-    const size = (hit.heavy ? 16 : 13) * scale / zoom
+    if (age >= 1) { casualties.delete(id); continue }
+    if (lossCount >= most) continue
+    const px = (hit.heavy ? F.lossHeavyPx : F.lossPx) * scale / zoom
     const kick = 1 + .24 * Math.max(0, 1 - (clk - hit.last) / 125)
-    const x = hit.x + dir * age * 9 / zoom
-    let y = hit.y - baseH * .55 - (24 * age - 10 * age * age + (compactView ? F.compactMarksLiftPx : 0)) / zoom
+    const y = hit.y - baseH * .55 - (F.lossRisePx * (1 - (1 - age) * (1 - age)) + (compactView ? F.compactMarksLiftPx : 0)) / zoom
+    const text = '−' + hit.n
     ctx.save()
-    ctx.globalAlpha = Math.min(1, (1 - age) * 4)
-    const text = translate(hit.side === 0 ? 'field.loss.ally' : 'field.loss.enemy', { n: hit.n })
-    ctx.font = `bold ${size * kick}px sans-serif`
+    ctx.font = `800 ${px * kick}px ${HUD_FONT}`
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'
-    const half = ctx.measureText(text).width / 2
+    const half = ctx.measureText(text).width / 2, h = px * kick / 2
+    // 깃대 왼쪽에 (깃 오른쪽의 대 번호 「1」과 「−1」이 붙어 읽히지 않게)
+    const x = hit.x - half - 3 / zoom
     if (compactView) {
-      const h = size * kick / 2
       if (!reserveCombatMark({ left: x - half, right: x + half, top: y - h, bottom: y + h }, compactView, zoom)) { ctx.restore(); continue }
-      lossCount++
-    }
+    } else if (labels.some(o => Math.abs(o.x - x) < half + o.half + 2 / zoom && Math.abs(o.y - y) < h + o.h + 1 / zoom)) { ctx.restore(); continue }
+    labels.push({ x, y, half, h })
+    lossCount++
+    ctx.globalAlpha = age < .75 ? 1 : (1 - age) / .25
     if (hit.heavy && age < .29) {
       const burst = combatImage(art, 'raid/impact-strip.png')
       if (burst) {
-        const frame = Math.min(7, Math.floor(age / .29 * 8)), side = size * 1.65
+        const frame = Math.min(7, Math.floor(age / .29 * 8)), side = px * 2.2
         ctx.drawImage(burst, frame * 256, 0, 256, 256, hit.x-side/2, hit.y-side*.65, side, side)
       }
     }
-    // Keep simultaneous losses legible when two formations occupy the same frontage.
-    if (!compactView) for (const other of labels.slice().sort((a, b) => b.y - a.y)) {
-      if (Math.abs(other.x - x) < half + other.half + 3 / zoom && Math.abs(other.y - y) < 17 / zoom)
-        y = other.y - 18 / zoom
-    }
-    labels.push({ x, y, half })
-    ctx.lineWidth = 3 / zoom; ctx.strokeStyle = '#20180f'; ctx.strokeText(text, x, y)
-    ctx.fillStyle = hit.heavy ? '#ffdb92' : '#fff4dc'; ctx.fillText(text, x, y)
+    ctx.lineWidth = Math.max(2 / zoom, px * .26); ctx.strokeStyle = '#140e08'; ctx.strokeText(text, x, y)
+    ctx.fillStyle = hit.heavy ? '#ffdb92' : tintOf(sideColors[hit.side]); ctx.fillText(text, x, y)
     ctx.restore()
   }
   let w = 0
@@ -317,7 +330,7 @@ export function drawPops(ctx: CanvasRenderingContext2D, clk: number, zoom: numbe
   pops.length = w
   if (w === 0) return
   const px = F.moraleNumPx * scale / zoom
-  ctx.font = `bold ${px}px sans-serif`
+  ctx.font = `800 ${px}px ${HUD_FONT}`
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'
   const seen = compactView ? new Set<number>() : null
   let moraleCount = 0

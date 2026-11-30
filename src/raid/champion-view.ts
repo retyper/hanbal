@@ -2,6 +2,7 @@ import { HAEBI_CHAMPION as B, HAEBI_RUN as C, HAEBI_STAGES as ST, HAEBI_FX as K,
 import { championFanAngles, championWindup, segmentDistance, type SpawnView } from './champion.ts'
 import type { HaebiRun, Mob, StageId } from './haebi.ts'
 import { drawTellLanes } from './tell-fill.ts'
+import { entryShift } from './boss-feel.ts'
 
 const TAU = Math.PI * 2
 const wholeField: SpawnView = { left: 0, top: 0, right: C.width, bottom: C.height }
@@ -120,20 +121,22 @@ export function drawWarlordCrack(ctx: CanvasRenderingContext2D, e: Mob) {
   try {
     if (telling) {
       const t = B.slamWind - e.wind, grow = Math.min(1, t / B.slamWind / CR.grow.v), upto = grow * n
-      ctx.globalAlpha = a0 * .9; strokeCrack(ctx, n, upto, CR.color, 1)
+      ctx.globalAlpha = a0 * CR.halo.v; strokeCrack(ctx, n, upto, CR.edge, CR.haloWidth.v)   // 붉은 번짐 (갈색 땅 위에서 금이 뜨게)
+      ctx.globalAlpha = a0 * .95; strokeCrack(ctx, n, upto, CR.color, 1)
       ctx.translate(0, -CR.widthFrom.v * .5); ctx.globalAlpha = a0 * .85; strokeCrack(ctx, n, upto, CR.edge, CR.edgeWidth.v / CR.widthFrom.v); ctx.translate(0, CR.widthFrom.v * .5)
       // 끝머리 흙: dirtEvery 초마다 하나씩 튀어 dirtLife 초 동안 포물선
-      ctx.fillStyle = '#7b5e3e'
+      ctx.fillStyle = CR.dirtColor; const ds = CR.dirtSize.v
       for (let k = Math.max(0, Math.floor((t - CR.dirtLife.v) / CR.dirtEvery.v)); k * CR.dirtEvery.v <= t; k++) {
         const born = k * CR.dirtEvery.v, u = (t - born) / CR.dirtLife.v; if (u < 0 || u >= 1) continue
         const at = Math.min(1, born / B.slamWind / CR.grow.v) * n, i = Math.min(n - 1, Math.floor(at)), f = at - i, p = crackPts[i]!, q = crackPts[i + 1]!
         const x = p.x + (q.x - p.x) * f + (hashOf(k, 7) - .5) * 14 * u, y = p.y + (q.y - p.y) * f - 4 * CR.dirtHop.v * u * (1 - u)
-        ctx.globalAlpha = a0 * (1 - u); ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3)
+        ctx.globalAlpha = a0 * (1 - u); ctx.fillRect(Math.round(x - ds / 2), Math.round(y - ds / 2), ds, ds)
       }
     } else {
       // strike: 금 전체가 한 번 붉게 빛나고(glow) · 그 뒤 fade 초에 걸쳐 사라진다
       const glow = r < CR.glow.v, k = glow ? 1 : 1 - (r - CR.glow.v) / CR.fade.v
-      ctx.globalAlpha = a0 * .9 * k; strokeCrack(ctx, n, n, CR.color, 1)
+      ctx.globalAlpha = a0 * CR.halo.v * k; strokeCrack(ctx, n, n, CR.edge, CR.haloWidth.v)
+      ctx.globalAlpha = a0 * .95 * k; strokeCrack(ctx, n, n, CR.color, 1)
       ctx.globalAlpha = a0 * k; ctx.globalCompositeOperation = glow ? 'lighter' : 'source-over'; strokeCrack(ctx, n, n, glow ? CR.glowColor : CR.edge, glow ? 1.4 : CR.edgeWidth.v / CR.widthFrom.v)
     }
   } finally { ctx.restore() }
@@ -160,7 +163,8 @@ export function drawChampionOverlays(ctx: CanvasRenderingContext2D, images: Map<
     if (c.mode === 'roar' || c.mode === 'enter') {
       const progress = Math.max(0, Math.min(1, 1 - c.t / (c.mode === 'enter' ? B.entrySeconds : B.roarSeconds))), rings = c.mode === 'roar' ? Math.max(1, (e.phase ?? 1) - 1) : 1
       ctx.globalAlpha = V.roarRingAlpha * (1 - progress)
-      for (let i = 1; i <= rings; i++) { ctx.beginPath(); ctx.arc(e.x, e.y - h / 2, V.roarRingRadius * progress * i / rings, 0, TAU); ctx.stroke() }
+      const sh = c.mode === 'enter' && isWarlord(e) ? entryShift(e) : null
+      for (let i = 1; i <= rings; i++) { ctx.beginPath(); ctx.arc(e.x + (sh?.x ?? 0), e.y + (sh?.y ?? 0) - h / 2, V.roarRingRadius * progress * i / rings, 0, TAU); ctx.stroke() }
     }
     ctx.restore()
     if (e.kind !== 'elite' || e.x < bounds.left || e.x > bounds.right || e.y < bounds.top || e.y > bounds.bottom) continue

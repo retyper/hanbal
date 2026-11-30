@@ -275,8 +275,9 @@ export function growthHtml(r: Realm, h: Hero): string {
     const max = v >= 10
     const p = max ? 100 : Math.min(100, ((h.xp?.[k] ?? 0) / growNeed(h, k)) * 100)
     const up = h.grown?.[k] ?? 0
-    s += `<div class="gr"><span class="gn">${STAT_NAME[k]}</span><span class="gbar"><i style="width:${Math.max(2, p)}%"></i></span>`
-    s += `<span class="gx">${max ? tr('hv.maxed') : up > 0 ? `+${up}` : ''}</span><span class="mute gh">${GROW_HOW[k]}</span></div>`
+    // 우리 장수의 능력 수와 다음 단계까지 몇 % (기억 realm-no-numbers-record-all: 우리 것은 숫자로 · 12-01 UI 키트)
+    s += `<div class="gr"><span class="gn">${STAT_NAME[k]}<b>${v}</b></span><span class="gbar"><i style="width:${Math.max(2, p)}%"></i></span>`
+    s += `<span class="gx">${max ? tr('hv.maxed') : `${Math.floor(p)}%`}${!max && up > 0 ? `<small>+${up}</small>` : ''}</span><span class="mute gh">${GROW_HOW[k]}</span></div>`
   }
   return s + `</div>`
 }

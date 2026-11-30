@@ -1,8 +1,6 @@
-// 자동 생성 — tools/sprite-kit/dash-install.mjs (손으로 고치지 말 것) · 135명
+// 자동 생성 — tools/sprite-kit/dash-install.mjs (손으로 고치지 말 것) · 132명
 // 대시 칸이 있는 장수(띠 열쇠 gen-<열쇠>) → 그리는 배율 (그림 파일: public/realm/anim-px/dash/gen-<열쇠>.png · 한 칸 240×224)
 export const DASH_CELLS: Readonly<Record<string, number>> = {
-  adogan: 1,
-  alpyeong: 1,
   ara: 1,
   areum: 1,
   aryeong: 1,
@@ -95,7 +93,6 @@ export const DASH_CELLS: Readonly<Record<string, number>> = {
   budeul: 1,
   byeol: 1,
   daemusin: 1,
-  daeso: 1,
   dallae2: 1,
   dalli: 1,
   danbi: 1,

@@ -92,7 +92,7 @@ import { BOND_CSS, endBondsHtml } from './bonds.ts'
 import { DEX_CSS, clanHeroes, dexHtml, dexToastHtml, loadDex, recordDex, toggleDexAwake, type DexBoard } from './dex.ts'
 import { recBurst, recCss, recDot, recsOf, syncBook, visitRec, workRec, yardRecs, type Rec } from './recommend.ts'
 import { SHOP, loadMeta, shopCost, shopMax } from '../../raid/meta.ts'
-import { DEX_AWOKE, DEX_SERVED, dexCatalog } from '../../realm/dex.ts'
+import { DEX_AWOKE, DEX_SERVED, dexCatalog, heroGrade } from '../../realm/dex.ts'
 import { DRILL_CSS, drillLevel, engraveRun, hasDrill, hydrateDrillFaces, loadDrill, raiseHero, yardAct, yardAfterPaint, yardBack, yardHtml, yardRaised, yardReset, yardSearch, yardStripHtml, yardBeforePaint, type DrillKit } from './drill.ts'
 import { applyDrill, earnedOf } from '../../realm/drill.ts'
 import { RELIC_CSS, loadRelics, openRunTomb, pickRunRelic, putRelic, relicChips, takeOffRelic, tombHtml, tombRun, tombStripHtml, wornBy, type RelicKit } from './relics.ts'
@@ -105,6 +105,7 @@ import { wooKneelLine, wooLordLine, wooNotYetLine, wooOpenLine, wooPitchLine, wo
 import { talkAuto, talkRun, talkWhy } from '../../realm/woo.ts'
 import { GROW_CSS, HERO_CSS, TITLE_MEAN, artChip, bondChip, growthHtml, heroRadar, nameHtml, roleLine, splitTitle, traitChips } from './heroview.ts'
 import { APP_CSS, CLOUD_CSS, SEASONP_CSS, UI_CSS, LANDSCAPE_MAP_CSS } from './appstyle.ts'
+import { UIKIT_CSS } from './uikit.ts'
 import { installMapLandscape } from './map-landscape.ts'
 import { GOAL_CSS, goalBandHtml, goalRowsHtml } from './goalband.ts'
 import { contestOpen } from '../../realm/scenario.ts'
@@ -265,6 +266,8 @@ const MUTE_KEY = 'hanbal.realm.mute'
  * 크롬이 설치를 권할 수 있으면(beforeinstallprompt — realm.html 이 받아 둔다) 설정에 「앱으로 설치」 단추가 뜬다.
  */
 type InstallPrompt = { prompt(): Promise<void> }
+/** 위 띠를 다시 그리기 직전의 날짜 글과 계절 아이콘 주소 — 다음 달 연출(rollDate)이 옛것과 견준다 */
+type TopWas = { readonly text: string; readonly season: string }
 const installPrompt = (): InstallPrompt | null => (window as unknown as { __bip?: InstallPrompt }).__bip ?? null
 /** 「앱으로 설치」 카드를 다시 보지 않기 — 이 기기에만 · 숨겨도 작은 단추는 남는다 */
 const INSTALL_HIDE_KEY = 'hanbal.installHide'
@@ -760,7 +763,7 @@ type Front = { kind: 'title' } | { kind: 'boards' } | { kind: 'nations'; region:
 
 export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm | null, before: Realm | null, report: Report | null, fresh?: boolean): void; cloudChanged(): void } {
   const style = document.createElement('style')
-  style.textContent = FIT_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + recCss() + LANDSCAPE_MAP_CSS + TURNPLAY_CSS
+  style.textContent = FIT_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + recCss() + LANDSCAPE_MAP_CSS + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART)
   document.head.appendChild(style)
   root.classList.add('ap')
   // 그래픽 단계 저사양 · 보통 · 고사양 (quality.ts · 형 10-29: 폰 절전 모드에서 그림이 다 깨졌다)
@@ -1958,7 +1961,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // 계절 이름을 누르면 지난 기록 — 따로 있던 「지난 기록」 단추를 대신한다 (형 10-28: 그 자리만큼 목표 띠를 올려 지도를 넓게)
     return `<button class="tl" data-act="log-open" aria-label="${tr('top.logAria')}">${icon(SEASON_ICON[season], 'sic')}<b>${esc(dateLabel(r))}</b><i class="tlx">📜</i></button>`
       + `<div class="tr">${(['grain', 'iron', 'salt', 'wood', 'horse'] as const).filter((g) => g === 'grain' || g === 'iron' || goodOf(st, g) > 0).map((g) => goodStat(r, g, goodOf(st, g))).join('')}`
-      + `<span class="stat" data-tip="${tr('top.men')}">${icon('unit-spear')}<b>${men}</b></span>`
+      + `<span class="stat" data-fx="men" data-tip="${tr('top.men')}">${icon('unit-spear')}<b>${men}</b></span>`
       + `<button class="stat nat" data-act="tab" data-tab="nation" aria-label="${esc(nation?.name ?? '')}" data-tip="${esc(nation?.name ?? '')}">${bust(r.heroes[r.factions[me()]?.ruler ?? rulerId(me())], 'tface')}${emblem(me())}<b>${esc(nation?.name ?? '')}</b></button></div>`
   }
 
@@ -1987,13 +1990,32 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
    */
   const lastTop = new Map<string, number>()
   let lastTopSeason = -1
-  function rollTop(season: number): void {
+  /**
+   * blank: 이번 그리기 전 위 띠가 비어 있었다(첫 화면·판 불러오기에서 막 돌아옴) — 그때는 뜨지 않는다.
+   * 여러 자원이 한꺼번에 바뀌면 fxStaggerMs 씩 엇갈려 하나씩 (12-01 ⑤ 전역 반응) · 떠 있는 수는 fxPopMax 까지
+   */
+  /** 전역 반응의 시간·크기 — CSS 가 읽는 변수로 한 번 (값은 params realm.fx*) */
+  let fxVarsSet = false
+  function fxVars(): void {
+    if (fxVarsSet) return
+    fxVarsSet = true
+    const v: ReadonlyArray<readonly [string, string]> = [
+      ['--fx-pop', `${P.realm.fxPopMs}ms`], ['--fx-rise', `${P.realm.fxPopRisePx}px`], ['--fx-bump', `${P.realm.fxBumpMs}ms`], ['--fx-bs', String(P.realm.fxBumpScale)],
+      ['--fx-pin', `${P.realm.fxPanelInMs}ms`], ['--fx-pout', `${P.realm.fxPanelOutMs}ms`], ['--fx-prise', `${P.realm.fxPanelRisePx}px`],
+      ['--fx-sin', `${P.realm.fxScreenInMs}ms`], ['--fx-srise', `${P.realm.fxScreenRisePx}px`], ['--fx-ord', `${P.realm.fxOrderMs}ms`],
+    ]
+    for (const [k, x] of v) root.style.setProperty(k, x)
+  }
+  function rollTop(season: number, blank: boolean, date: TopWas | null): void {
+    fxVars()
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
     const turn = lastTopSeason !== -1 && season !== lastTopSeason
-    const fresh = lastTopSeason === -1 || Math.abs(season - lastTopSeason) > 1
+    const fresh = lastTopSeason === -1 || Math.abs(season - lastTopSeason) > 1 || blank
     lastTopSeason = season
-    for (const el of root.querySelectorAll<HTMLElement>('.top .stat[data-g]')) {
-      const g = el.dataset['g']!
+    if (turn && !fresh && !still && date !== null) rollDate(date)
+    let n = 0
+    for (const el of root.querySelectorAll<HTMLElement>('.top .stat[data-g], .top .stat[data-fx]')) {
+      const g = el.dataset['g'] ?? el.dataset['fx']!
       const b = el.querySelector('b')
       if (b === null) continue
       const to = Number(b.textContent)
@@ -2001,23 +2023,61 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       lastTop.set(g, to)
       if (from === undefined || from === to || fresh || still) continue
       const d = to - from
-      const pop = document.createElement('i')
-      pop.className = `dpop ${d > 0 ? 'up' : 'down'}`
-      pop.textContent = `${d > 0 ? '+' : '−'}${Math.abs(d)}`
-      el.appendChild(pop)
-      pop.addEventListener('animationend', () => pop.remove())
+      const wait = n++ * P.realm.fxStaggerMs
+      if (root.querySelectorAll('.top .dpop').length < P.realm.fxPopMax) {
+        const pop = document.createElement('i')
+        pop.className = `dpop ${d > 0 ? 'up' : 'down'}`
+        pop.textContent = `${d > 0 ? '+' : '−'}${Math.abs(d)}`
+        pop.style.animationDelay = `${wait}ms`
+        el.appendChild(pop)
+        pop.addEventListener('animationend', () => pop.remove())
+        // 숨은 탭에선 animationend 가 늦게 온다 — 늦어도 걷힌다 (알림은 반드시 걷힌다)
+        window.setTimeout(() => pop.remove(), wait + P.realm.fxPopMs * 3)
+      }
+      el.style.setProperty('--fxd', `${wait}ms`)
       el.classList.remove('bump', 'dent')
       void el.offsetWidth
       el.classList.add(d > 0 ? 'bump' : 'dent')
       const dur = turn ? P.realm.uiRollMs : P.realm.uiRollPlanMs
-      const t0 = performance.now()
+      b.textContent = String(from)
+      const t0 = performance.now() + wait
       const step = (now: number): void => {
-        const k = Math.min(1, (now - t0) / dur)
+        const k = Math.max(0, Math.min(1, (now - t0) / dur))
         const e = 1 - (1 - k) ** 3
         b.textContent = String(Math.round(from + d * e))
         if (k < 1 && b.isConnected) requestAnimationFrame(step)
+        else b.textContent = String(to)
       }
       requestAnimationFrame(step)
+    }
+  }
+
+  /**
+   * 다음 달 — 위 띠의 날짜가 위로 밀려 나가고 새 달이 아래에서 올라온다 (fxDateMs) · 계절이 바뀌면 계절 아이콘이 한 번 반짝.
+   * WAAPI 로 — 위 띠는 morph 로 다시 그려 클래스가 걷히기 때문 (애니메이션이 중간에 끊기지 않게). 밀려 나가는 옛 날짜는 잠깐 붙인 낱글자
+   */
+  function rollDate(was: TopWas): void {
+    const b = root.querySelector<HTMLElement>('.top .tl b')
+    if (b === null || b.textContent === was.text) return
+    const ms = P.realm.fxDateMs
+    const tl = b.parentElement!
+    const g = document.createElement('i')
+    g.className = 'fx-dgo'
+    g.textContent = was.text
+    g.style.left = `${b.offsetLeft}px`
+    g.style.top = `${b.offsetTop}px`
+    tl.appendChild(g)
+    const out = g.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-40%)', opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.5, 0, .75, 0)', fill: 'forwards' })
+    out.finished.then(() => g.remove(), () => g.remove())
+    window.setTimeout(() => g.remove(), ms * 3)
+    b.animate([{ transform: 'translateY(80%)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.2, .8, .3, 1)' })
+    const ic = tl.querySelector<HTMLElement>('img.sic')
+    if (ic !== null && was.season !== '' && ic.getAttribute('src') !== was.season) {
+      ic.animate([
+        { transform: 'scale(1) rotate(0deg)', filter: 'drop-shadow(0 0 0 #ffd27a00)' },
+        { transform: 'scale(1.35) rotate(-10deg)', filter: 'drop-shadow(0 0 8px #ffd27a)', offset: 0.35 },
+        { transform: 'scale(1) rotate(0deg)', filter: 'drop-shadow(0 0 0 #ffd27a00)' },
+      ], { duration: P.realm.fxSeasonGlowMs, easing: 'ease-out' })
     }
   }
 
@@ -4647,7 +4707,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const keeps = h.post != null || Object.values(r.armies).some((a) => a.hero === h.id)
     const work = h.faction !== me() || h.status !== 'free' ? '' : orderedByMe(h.id) ? ` <i class="hwk me">${tr('hero.cmdMark')}</i>`
       : !ours ? '' : job === null && !mine && realm !== null && autoIdle(realm) && (chan !== null || keeps) ? ` <i class="hwk au">${tr('hero.autoMark')}</i>` : ''
-    return `<button class="hrow${isRuler(r, h.id) ? ' ruler' : ''}${job !== null ? ' busy' : ''}${rqMark ? ' rq-row' : ''}" data-act="hero" data-id="${h.id}">${rqMark ? recDot(tr('rec.badge')) : ''}${bust(h)}${job !== null ? `<i class="hbz">⏳</i>` : ''}<span class="hb">`
+    return `<button class="hrow${isRuler(r, h.id) ? ' ruler' : ''}${job !== null ? ' busy' : ''}${rqMark ? ' rq-row' : ''}" data-act="hero" data-id="${h.id}"${seen ? ` style="--uk-rar:${GRADE_COLOR[heroGrade(h)]}"` : ''}>${rqMark ? recDot(tr('rec.badge')) : ''}${bust(h)}${job !== null ? `<i class="hbz">⏳</i>` : ''}<span class="hb">`
       + `<b>${nameHtml(h.name)}${isRuler(r, h.id) ? ` <span class="mute">${tr('hero.ruler')}</span>` : ''}${h.drill !== undefined && h.drill.lv > 0 && h.faction === me() ? ` <span class="dlv">${tr('hero.drill', { n: h.drill.lv })}</span>` : ''}${h.faction === me() ? relicChips(ART, esc, h.relics, h.relicLv ?? {}) : ''}${mine ? ` <span class="jsm">${tr('hero.manual')}</span>` : ''}${work}${h.faction === me() && raidUsed(r, h.id) > 0 ? ` <i class="hwk rd" role="img" aria-label="이번 ${turnWord(r)} 열전 출전함">⚔<small>🌙</small></i>` : ''}${seen ? '' : ` <span class="heard">${tr('hero.heard')}</span>`}</b>`
       + (job !== null ? `<span class="hdo">⏳ ${esc(job[1])}</span>` : `<span class="mute">${esc(roleLine(r, h))}</span>`)
       + (chan !== null ? `<span class="jsd">${chanJobHtml(h.id)}</span>` : '')
@@ -5306,7 +5366,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const hero = seatHero(p, me(), s)
       const chosen = musters.some((o) => o.kind === 'seat' && o.seat === s)
       h += `<div class="pal2-spot">`
-      if (!open) h += `<button class="pal2-seat lock" data-act="seat-open" data-seat="${s}"${noBtn(tr('pal.seatLock', { n: d.tier }))}><span class="pal2-face"><img src="${ART}icon/${d.icon}.png" alt=""><i>🔒</i></span><b>${d.name}</b><small>${tr('pal.tier', { n: d.tier })}</small></button>`
+      if (!open) h += `<button class="pal2-seat lock" data-act="seat-open" data-seat="${s}"${noBtn(tr('pal.seatLock', { n: d.tier }))}><span class="pal2-face"><img src="${ART}icon/${d.icon}.png" alt=""><img class="uk-lock" src="${ART}ui/kit/lock.png" alt=""></span><b>${d.name}</b><small>${tr('pal.tier', { n: d.tier })}</small></button>`
       else h += `<button class="pal2-seat${hero !== null ? ' has' : ' empty'}${chosen ? ' chosen' : ''}${seatPick === s ? ' open' : ''}${seatJust === s ? ' pop' : ''}" data-act="seat-open" data-seat="${s}"><span class="pal2-face">${hero !== null ? bust(hero, 'cjface') : `<img src="${ART}icon/${d.icon}.png" alt="">`}</span><b>${d.name}</b><small>${hero !== null ? esc(hero.name) : tr('pal.vacant')}</small>${hero !== null ? `<i class="cjfx">${esc(seatFx(s, hero)[0] ?? '')}</i>` : ''}${chosen ? '<em class="pal2-ok">✓</em>' : ''}</button>`
       if (s === 'general') h += auto
       h += `</div>`
@@ -7725,8 +7785,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     root.classList.remove('choosing')
     $('.seasonp').dataset['s'] = seasonOf(realm)
     const r = plan()
-    morph($('.top'), topHtml(r)) // 바뀐 곳만 — 통째로 갈면 그림이 깜빡인다 (형 10-24)
-    rollTop(realm.season)
+    const topEl = $('.top')
+    const topBlank = topEl.childElementCount === 0
+    const topWas: TopWas | null = topBlank ? null : { text: topEl.querySelector('.tl b')?.textContent ?? '', season: topEl.querySelector('.tl img.sic')?.getAttribute('src') ?? '' }
+    morph(topEl, topHtml(r)) // 바뀐 곳만 — 통째로 갈면 그림이 깜빡인다 (형 10-24)
+    rollTop(realm.season, topBlank, topWas)
     const wrap = $('.mapwrap')
     const keep = [wrap.scrollLeft, wrap.scrollTop] as const
     const first = wrap.querySelector('.map') === null
@@ -7781,6 +7844,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       }
     } else [wrap.scrollLeft, wrap.scrollTop] = keep
     paintTut(r)
+    selPop(wrap)
     const sb = selBarHtml(r)
     morph($('.selbar'), sb)
     $('.selbar').classList.toggle('pp', partySel !== '' && armySel.length === 0) // 개척단 띠는 작게 — 가린 고을을 누를 수 있게
@@ -7851,6 +7915,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // 같은 보고를 다시 그리면 싸움 카드가 처음부터 다시 돈다 — 바뀔 때만 갈아 끼우고, 답을 누른 뒤에는 바로 끝까지 보인다
     if (box.dataset['html'] !== modal) {
       const keepScroll = box.querySelector('.mcard')?.scrollTop ?? 0
+      const wasOpen = (box.dataset['html'] ?? '') !== '' && root.classList.contains('modal-open')
+      if (wasOpen && modal === '') modalGhost(box)
       box.innerHTML = modal
       box.dataset['html'] = modal
       // 판을 이겼다 — 「승리」가 박힐 때 폰을 파바방 (그 때는 그림의 --wd)
@@ -7868,8 +7934,77 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       box.classList.toggle('late', !fastNext && (!tpJust || root.querySelector('.seasonfx') !== null))
       const card = box.querySelector('.mcard')
       if (card !== null && fastNext) card.scrollTop = keepScroll
+      if (!wasOpen && modal !== '' && !box.classList.contains('late')) modalIn(box)
     }
     root.classList.toggle('modal-open', modal !== '')
+  }
+
+  const stillMotion = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+  /**
+   * 지도에서 새로 고른 것(군대 말 · 고을 · 둘레 단추가 열린 고을)이 한 번 톡 튄다 — fxSelScale → 1 · fxSelMs (12-01 ⑤).
+   * 개별 속성 scale 을 WAAPI 로 — 고을·말이 제 자리 transform 을 쓰고, 지도를 다시 그려도(morph) 끊기지 않게
+   */
+  /**
+   * 이번 달 명령에 넣은 단추 — 눌러서 눌린 채(on · prs)가 되면 금빛 테가 한 번 번쩍 (fxOrderMs · 12-01 ⑤ · 기억 wwe: 눌린 채 = 금빛 + ✓).
+   * 그리기가 끝난 다음 그림에서 본다 — 같은 단추(또는 되돌리기 단추로 바뀐 것)가 눌린 채면. WAAPI 라 다시 그려도 끊기지 않는다
+   */
+  const ORDER_FLIP: Readonly<Record<string, string>> = { envoy: 'unenvoy', party: 'party-undo', cohabit: 'uncohabit' }
+  function orderFlashLater(t: HTMLElement): void {
+    const act = t.dataset['act']!
+    if (act === 'tab' || stillMotion() || P.realm.fxOrderMs <= 0 || t.classList.contains('on') || t.classList.contains('prs')) return
+    const kebab = (k: string): string => k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)
+    const keys = Object.entries(t.dataset).filter(([k]) => k !== 'act' && k !== 'tip' && k !== 'more' && k !== 'why')
+    const sel = (a: string): string => `[data-act="${a}"]${keys.map(([k, v]) => `[data-${kebab(k)}="${CSS.escape(v ?? '')}"]`).join('')}`
+    requestAnimationFrame(() => {
+      const flip = ORDER_FLIP[act]
+      const el = (t.isConnected ? t : null) ?? root.querySelector<HTMLElement>(sel(act)) ?? (flip !== undefined ? root.querySelector<HTMLElement>(sel(flip)) : null)
+      if (el === null || !(el.classList.contains('on') || el.classList.contains('prs'))) return
+      el.animate([
+        { boxShadow: '0 0 0 0 #ffd27a00' },
+        { boxShadow: '0 0 0 3px #ffd27a, 0 0 16px 4px #ffd27acc', offset: 0.3 },
+        { boxShadow: '0 0 0 0 #ffd27a00' },
+      ], { duration: P.realm.fxOrderMs, easing: 'ease-out' })
+    })
+  }
+  let selWas = new Set<string>()
+  function selPop(wrap: HTMLElement): void {
+    const now = new Map<string, HTMLElement>()
+    for (const el of wrap.querySelectorAll<HTMLElement>('.tok.sel[data-army]')) now.set(`t:${el.dataset['army']}`, el)
+    for (const el of wrap.querySelectorAll<HTMLElement>('.nd.sel[data-node]')) now.set(`n:${el.dataset['node']}`, el)
+    if (ring !== '') { const el = wrap.querySelector<HTMLElement>(`.nd[data-node="${ring}"]`); if (el !== null) now.set(`n:${ring}`, el) }
+    const was = selWas
+    selWas = new Set(now.keys())
+    if (stillMotion() || P.realm.fxSelMs <= 0) return
+    for (const [k, el] of now) if (!was.has(k)) el.animate([{ scale: String(P.realm.fxSelScale) }, { scale: '1' }], { duration: P.realm.fxSelMs, easing: 'cubic-bezier(.3, 1.5, .5, 1)' })
+  }
+  /**
+   * 상자가 열릴 때 — 아래에서 fxPanelRisePx 올라오며 밝아진다(fxPanelInMs). WAAPI 라 상자 안의 제 애니메이션(차례로 올라오는 줄)을 덮지 않고,
+   * 누름도 막지 않는다 (12-01 ⑤). 늦게 뜨는 보고판(.late)은 제 페이드가 있어 건너뛴다
+   */
+  function modalIn(box: HTMLElement): void {
+    if (stillMotion() || P.realm.fxPanelInMs <= 0) return
+    const o = { duration: P.realm.fxPanelInMs, easing: 'cubic-bezier(.2, .8, .3, 1)' }
+    box.animate([{ opacity: 0 }, { opacity: 1 }], o)
+    box.firstElementChild?.animate([{ translate: `0 ${P.realm.fxPanelRisePx}px` }, { translate: '0 0' }], o)
+  }
+  /**
+   * 상자가 닫힐 때 — 걷힌 상자의 사본이 fxPanelOutMs 에 사라진다(누름은 지나간다). 진짜 상자는 곧바로 비우니 판의 흐름은 그대로.
+   * 영상·캔버스가 든 상자는 사본이 비어 보이니 건너뛴다 · 사본 안의 등장 애니메이션은 끝난 모습으로 (.fx-mout · 다시 돌면 깜빡인다)
+   */
+  function modalGhost(box: HTMLElement): void {
+    if (stillMotion() || P.realm.fxPanelOutMs <= 0 || box.querySelector('video, canvas, iframe') !== null) return
+    const g = box.cloneNode(true) as HTMLElement
+    g.classList.remove('late', 'fast')
+    g.classList.add('fx-mout')
+    delete g.dataset['html']
+    for (const e of g.querySelectorAll('[id]')) e.removeAttribute('id')
+    root.appendChild(g)
+    const sc = box.querySelector('.mcard')?.scrollTop ?? 0
+    const gc = g.querySelector('.mcard')
+    if (gc !== null && sc > 0) gc.scrollTop = sc
+    const done = (): void => g.remove()
+    g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: P.realm.fxPanelOutMs, easing: 'ease-in', fill: 'forwards' }).finished.then(done, done)
+    window.setTimeout(done, P.realm.fxPanelOutMs * 4)
   }
 
   function openSheet(s: Sheet | null): void {
@@ -8497,6 +8632,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       else if (feature) showFirstUse(feature.id)
     }
     // 누른 것이 먹었다는 작은 소리 — 누른 것의 바탕대로 (책장은 종이 · 군사는 쇠 · 교역은 엽전 …)
+    if (d['act'] !== undefined && t.tagName === 'BUTTON') orderFlashLater(t)
     const tap = d['act'] !== undefined && d['act'] !== 'next' ? tapSlot(d['act']) : null
     if (tap !== null) ding(snd(tap), 0.2)
     freshArmy = ''

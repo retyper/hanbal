@@ -43,6 +43,9 @@ const holds = new WeakMap<object, { until: number; pose: unknown }>()
 /** 중간 보스 낙하 등장 (내린 때 · 자리) */
 const lands = new WeakMap<Mob, number>()
 let landing = { x: 0, y: 0, at: -9 }
+/** 낙하 등장 그림 자리 — 판이 화면 가장자리에 낳으면 그림만 화면 안(tx,ty)에 내려앉히고 settle 초에 걸쳐 판 자리로 (rx,ry: 내려앉은 때의 판 자리) */
+const entries = new WeakMap<Mob, { tx: number; ty: number; rx: number; ry: number; at: number }>()
+export interface ViewRect { left: number; top: number; right: number; bottom: number }
 const beatsSeen: BossBeat[] = []
 
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
@@ -86,7 +89,7 @@ function impact(b: BossBeat, who: Mob | undefined) {
 }
 
 /** drawField 맨 앞에서 한 번 — 박자를 찾고 이펙트를 켠다 (판은 읽기만) */
-export function beginBossFeel(s: HaebiRun, now: number, low: boolean) {
+export function beginBossFeel(s: HaebiRun, now: number, low: boolean, view?: ViewRect) {
   if (state.run !== s || now < state.now - 1) {
     state.run = s; state.hp = s.hp; state.shakeAt = state.impactAt = state.heroAt = -9; landing.at = -9
     for (const p of dusts) p.on = false; for (const p of rocks) p.on = false; for (const p of soots) p.on = false; for (const p of heroNums) p.on = false
@@ -101,10 +104,16 @@ export function beginBossFeel(s: HaebiRun, now: number, low: boolean) {
   for (const e of s.enemies) {
     const c = e.champion; if (!c || e.kind !== 'boss' || e.giant || c.mode !== 'enter') continue
     if (lands.has(e)) continue
+    let spot = entries.get(e)
+    if (!spot) {
+      const v = view ?? { left: 0, top: 0, right: C.width, bottom: C.height }, w = v.right - v.left, h = v.bottom - v.top
+      const tx = Math.max(v.left + w * E.viewX.v, Math.min(v.right - w * E.viewX.v, e.x)), ty = Math.max(v.top + h * E.viewTop.v, Math.min(v.bottom - h * E.viewBottom.v, e.y))
+      spot = { tx, ty, rx: e.x, ry: e.y, at: -1 }; entries.set(e, spot)
+    }
     if (B.entrySeconds - c.t >= E.fall.v) {
-      lands.set(e, now); landing = { x: e.x, y: e.y, at: now }
+      lands.set(e, now); spot.at = now; spot.rx = e.x; spot.ry = e.y; landing = { x: spot.tx, y: spot.ty, at: now }
       startShake(E.shake.v, E.shakeLife.v, 0, 1)
-      spawnDust(e.x, e.y, state.low ? Math.round(E.dust.v / 2) : E.dust.v, .6, E.ring.v * .35)
+      spawnDust(spot.tx, spot.ty, state.low ? Math.round(E.dust.v / 2) : E.dust.v, .6, E.ring.v * .35)
     }
   }
   // 장수가 보스 타격 직후에 맞았다
@@ -153,6 +162,18 @@ export function flinchOf(x: number, y: number): { x: number; y: number } {
 }
 const FLINCH = { x: 0, y: 0, amp: 0 }
 export const landingActive = () => state.now - landing.at < E.flinchLife.v
+/** 낙하 등장 동안 그림을 옮길 만큼 (판 px) — 내려앉기 전엔 화면 안 자리 그대로 · 뒤엔 settle 초에 걸쳐 0 으로 (판 자리로 걸어 들어간다) */
+export function entryShift(e: Mob): { x: number; y: number } {
+  const v = entries.get(e)
+  if (!v) return NO_SHAKE
+  if (v.at < 0) { SHIFT.x = v.tx - e.x; SHIFT.y = v.ty - e.y; return SHIFT }
+  const u = unit((state.now - v.at) / E.settle.v)
+  if (u >= 1) return NO_SHAKE
+  const k = 1 - u * u * (3 - 2 * u)
+  SHIFT.x = (v.tx - v.rx) * k; SHIFT.y = (v.ty - v.ry) * k
+  return SHIFT
+}
+const SHIFT = { x: 0, y: 0, amp: 0 }
 /** 큰 몸 뒤에 장수가 섰다 — 몸을 그린 쪽이 부르고 (옅게 하지 않는다) · 다 그린 뒤 판이 실루엣을 한 번 더 */
 export function noteHeroBehind() { state.behind = true }
 export function takeHeroBehind() { const b = state.behind; state.behind = false; return b }
@@ -182,14 +203,13 @@ export function drawBossAir(ctx: CanvasRenderingContext2D) {
     const ease = 1 - (1 - u) * (1 - u), x = d.x + d.vx * d.life * ease, y = d.y + d.vy * d.life * ease - u * 10
     ctx.globalAlpha = a0 * H.dustAlpha.v * (1 - u); ctx.beginPath(); ctx.arc(x, y, d.r0 + (d.r1 - d.r0) * ease, 0, TAU); ctx.fill()
   }
-  ctx.fillStyle = H.rockColor
   const z = H.rockSize.v
   for (const r of rocks) {
     if (!r.on) continue
     const age = Math.max(0, state.now - r.born), u = age / r.life; if (u >= 1) { r.on = false; continue }
     const x = r.x + r.vx * age, y = r.y + r.vy * age - 4 * r.lift * u * (1 - u)
     ctx.globalAlpha = a0 * (u < .8 ? 1 : (1 - u) / .2)
-    ctx.translate(x, y); ctx.rotate(r.spin * age); ctx.fillRect(-z / 2, -z / 3, z, z * .66); ctx.rotate(-r.spin * age); ctx.translate(-x, -y)
+    ctx.translate(x, y); ctx.rotate(r.spin * age); ctx.fillStyle = H.rockColor; ctx.fillRect(-z / 2, -z / 3, z, z * .66); ctx.fillStyle = H.rockLight; ctx.fillRect(-z / 2, -z / 3, z, z * .22); ctx.rotate(-r.spin * age); ctx.translate(-x, -y)   // 윗면 밝은 줄 (갈색 땅 위에서 돌로 읽히게)
   }
   ctx.globalAlpha = a0
   drawHeroNumbers(ctx)

@@ -3289,6 +3289,8 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
 @keyframes woout { 0%, 94% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 /* 그림을 다 풀 때까지 첫 장면에 세워 둔다 (artwait.ts · 11-30 깜빡임) — 검은 바탕 그대로, 풀리면 원래 들머리가 처음부터 */
 .ap .wopen.wohold, .ap .wopen.wohold *, .ap .wopen.wohold *::before, .ap .wopen.wohold *::after, .ap .wopen.wohold::before { animation-play-state: paused !important; }
+/* 먹 번짐으로 열기 전(그림을 받는 동안) — 지도가 그대로 보인다 (inkOpen · 12-01 ⑤) */
+.ap .wopen.fx-inkw { visibility: hidden; }
 .ap .wopen .wocol { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: max(4vh, env(safe-area-inset-top)) 0 max(3vh, env(safe-area-inset-bottom)); overflow-y: auto; }
 .ap .wopen .wocol > .wohead, .ap .wopen .wocol > .woin, .ap .wopen .wocol > .wofoot { position: relative; inset: auto; top: auto; bottom: auto; }
 .ap .wosd .womix { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 6px; margin-top: 2px; max-width: 42vw; }
@@ -3658,6 +3660,25 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
  * 전장을 연다 — 이번 계절에 우리가 낄 싸움이 없으면 false (부른 쪽이 바로 넘긴다).
  * 싸움마다 시험 돌림으로 판을 찾고, 다 끝나면 host.done(tactics).
  */
+/**
+ * 전투 들머리를 먹 번짐으로 연다 (12-01 메가히트 ⑤ 화면 전환) — 그림이 다 준비된 뒤에만 부른다(깜빡임 금지 · artwait).
+ * 들머리 판에 먹 번짐 모양(inkmask · 흰 알파)을 mask 로 씌우고 그 크기를 가운데에서 키워 fxInkMs 안에 화면을 다 덮게 한다 — 덮인 곳이 들머리다.
+ * 저사양 단계는 단순 페이드 · 다 펼치면 mask 를 걷는다. WAAPI 라 quality 의 애니메이션 멈춤 쌍둥이 규칙에 걸리지 않는다
+ */
+function inkOpen(el: HTMLElement, root: HTMLElement, url: string): void {
+  el.classList.remove('fx-inkw')
+  const ms = P.realm.fxInkMs
+  if (root.matches('.q-low, .q-calm, .q-rest')) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-out' }); return }
+  const m = `url("${url}") 50% 50% / 45% auto no-repeat`
+  el.style.setProperty('-webkit-mask', m)
+  el.style.setProperty('mask', m)
+  const a = el.animate([{ maskSize: '45% auto', webkitMaskSize: '45% auto' }, { maskSize: '700% auto', webkitMaskSize: '700% auto' }], { duration: ms, easing: 'cubic-bezier(.2, .6, .4, 1)', fill: 'forwards' })
+  let done = false
+  const clear = (): void => { if (done) return; done = true; el.style.removeProperty('mask'); el.style.removeProperty('-webkit-mask'); a.cancel() }
+  a.finished.then(clear, clear)
+  window.setTimeout(clear, ms * 3)
+}
+
 export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[], host: WarHost): boolean {
   const done: Record<string, Tactic> = {}
   /** 지금 고르는 판 — 합마다의 깃발 · 마지막 때마다의 고름 (해시계) */
@@ -3920,14 +3941,18 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
     el.addEventListener('click', (e) => { e.stopPropagation(); gone(true) })
     // 그림(바탕·초상·깃발)을 다 받아 풀기 전에는 움직임을 세워 둔다 — 빈 액자가 먼저 날아들고 초상이 늦게 박히던 것 (11-30 깜빡임 · artwait.ts)
     el.classList.add('wohold')
+    // 그림을 기다리는 동안은 지도 그대로 — 다 받으면 먹 번짐이 가운데에서 퍼지며 들머리를 연다 (inkOpen · 12-01 ⑤)
+    const ink = P.realm.fxInkMs > 0 && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true
+    if (ink) el.classList.add('fx-inkw')
     root.appendChild(el)
     rateAnimations(el)
-    const arts = [...artUrls(el.innerHTML), `${host.art}fx/vig-edge.png`, `${host.art}fx/flash-red.png`]
+    const arts = [...artUrls(el.innerHTML), `${host.art}fx/vig-edge.png`, `${host.art}fx/flash-red.png`, ...(ink ? [`${host.art}ui/kit/inkmask.png`] : [])]
     // 뒤의 판(실시간 전장 틀)은 들머리 그림이 다 온 뒤에 받기 시작한다 — 먼저 받으면 길을 차지해 초상이 더 늦었다 (늦어도 fieldHoldMaxMs)
     if (shown !== undefined) void artReady(arts, P.realm.fieldHoldMaxMs).then(shown)
     void artReady(arts, P.realm.warOpenArtWaitMs).then(() => {
       if (!el.isConnected) return
       el.classList.remove('wohold')
+      if (ink) inkOpen(el, root, `${host.art}ui/kit/inkmask.png`)
       if (document.visibilityState === 'visible') {
         at(0, BATTLE_SFX.openDrum, 0.5)
         at(0.38, BATTLE_SFX.openDrum, 0.5)
