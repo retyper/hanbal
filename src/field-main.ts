@@ -1051,12 +1051,23 @@ function mvpPaths(): Path[] {
 // ---- 포인터: 한 손가락/왼쪽 = 고르기 · 오른쪽(PC) · 땅 누름(폰) = 보내기 · 두 손가락 = 둘러보기 ----
 const ptrs = new Map<number, { x: number; y: number }>()
 let drag: { id: number; x0: number; y0: number; x: number; y: number; mouse: boolean; box: boolean; moved: boolean } | null = null
-let two: { sx: number; sy: number; cx: number; cy: number } | null = null
+let two: { sx: number; sy: number; cx: number; cy: number; d0: number; z0: number } | null = null
 
 function midOf(): { x: number; y: number } {
   let sx = 0, sy = 0
   for (const p of ptrs.values()) { sx += p.x; sy += p.y }
   return { x: sx / ptrs.size, y: sy / ptrs.size }
+}
+/** 두 손가락 사이 거리 (화면 px) */
+function spanOf(): number {
+  const [a, b] = [...ptrs.values()]
+  return a === undefined || b === undefined ? 0 : Math.hypot(a.x - b.x, a.y - b.y)
+}
+/** 시험판: 손 배율(휠·두 손가락) — 판 전체가 보이는 데부터 저절로 담는 배율의 mvpUserZoomMaxPermille 배까지 */
+function setUserZoom(z: number): void {
+  const auto = cam.zoom / userZoom
+  userZoom = Math.max(wholeZoom(vp, bounds()) / auto, Math.min(P.field.mvpUserZoomMaxPermille / 1000, z))
+  paintKey.x = NaN
 }
 function onDown(e: PointerEvent): void {
   if (blocked || ui.phase === 'end' || cur.end !== null || helpOpen) return
@@ -1071,7 +1082,7 @@ function onDown(e: PointerEvent): void {
   if (e.pointerType !== 'mouse' && ptrs.size >= 2) {
     drag = null
     const m = midOf()
-    two = { sx: m.x, sy: m.y, cx: pan?.x ?? tgt?.x ?? cam.x, cy: pan?.y ?? tgt?.y ?? cam.y }
+    two = { sx: m.x, sy: m.y, cx: pan?.x ?? tgt?.x ?? cam.x, cy: pan?.y ?? tgt?.y ?? cam.y, d0: spanOf(), z0: userZoom }
     return
   }
   if (e.pointerType === 'mouse' && e.button === 2) { sendAt(e.clientX, e.clientY, e.timeStamp, e.shiftKey); return }
@@ -1086,6 +1097,9 @@ function onMove(e: PointerEvent): void {
   if (two !== null) {
     const m = midOf()
     pan = { x: two.cx - (m.x - two.sx) / cam.zoom, y: two.cy - (m.y - two.sy) / cam.zoom, until: Infinity }
+    // 두 손가락을 벌리면 당기고 오므리면 민다 (시험판 · 본편 전장)
+    const d = spanOf()
+    if (MVP && two.d0 > 0 && d > 0 && !blocked) setUserZoom(two.z0 * d / two.d0)
     return
   }
   if (drag !== null && drag.id === e.pointerId) {
@@ -1105,7 +1119,10 @@ function onUp(e: PointerEvent): void {
   drag = null
   const cands = pickCands()
   if (d.moved) return
-  const hit = pickAt(cands, d.x, d.y, P.field.pickRadiusPx, P.field.heroPickPermille)
+  // 폰에서 무엇을 골라 둔 채면 우리 무리 곁 누름은 보내기 — 몸 바로 위를 눌렀을 때만 다른 무리로 바꾼다
+  // (형 11-30: "아군 가까이로는 이동 선택이 잘 안됨" · 넓은 잡힘 반경이 우리 진 둘레를 다 덮었다)
+  const tight = !d.mouse && ui.sel.length > 0 ? P.field.pickSelectedPermille / 1000 : 1
+  const hit = pickAt(tight === 1 ? cands : cands.map(c => ({ ...c, reach: c.reach * tight })), d.x, d.y, P.field.pickRadiusPx * tight, P.field.heroPickPermille)
   if (hit !== -1) { setSel([hit]); return }
   if (d.mouse) { setSel(MVP ? [] : [3]); return }
   // 폰: 고른 채로 땅을 누르면 그 자리로 보낸다 (무리는 한 번 보내면 장수로 돌아온다)
@@ -1531,10 +1548,8 @@ cv.addEventListener('wheel', e => {
   if (!(camFree || ui.phase === 'ready' || MVP) || blocked) return
   // 시험판: 휠은 당기고 밀기 (판 전체가 보이는 데까지 민다)
   if (MVP) {
-    const b = bounds(), auto = cam.zoom / userZoom
-    // 밀기만: 저절로 담는 배율(1)에서 판 전체(wholeZoom)까지 — 더 당기면 두 편 가운데 빈 땅만 커지므로 저절로 담는 배율이 끝
-    userZoom = Math.max(wholeZoom(vp, b) / auto, Math.min(1, userZoom * Math.exp(-e.deltaY * P.field.mvpWheelZoomPermille / 1e5)))
-    paintKey.x = NaN
+    // 판 전체(wholeZoom)에서 저절로 담는 배율의 mvpUserZoomMaxPermille 배까지 (형 11-30: "확대 축소가 자유롭지 못하고")
+    setUserZoom(userZoom * Math.exp(-e.deltaY * P.field.mvpWheelZoomPermille / 1e5))
     return
   }
   const base = pan ?? { x: tgt?.x ?? cam.x, y: tgt?.y ?? cam.y }
