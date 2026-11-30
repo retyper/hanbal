@@ -83,6 +83,7 @@ test('fixture 3 palisade clear: named person gets exactly one grant and survives
   assert.ok(mergeAwakeningProofs(kv, []).ok)
   const result = checkpointCampaignAwakening(saved.realm, readAwakeningProfile(kv), next => { kv.setItem('hanbal.realm.v2', JSON.stringify({ ...saved, realm: next })); return null })
   assert.equal(result.changed, true); assert.notEqual(result.next, saved.realm)
+  assert.deepEqual(result.lines, [{ kind: 'ascend', hero: h.id }], '열전에서 깬 장수는 본편이 각성 연출(ascendShow)을 띄울 줄을 한 번 돌려준다')
   assert.equal(h.ascended, undefined, 'original is unchanged until adoption')
   for (const stat of STATS) assert.equal(result.next.heroes[h.id]![stat], old[stat] + P.realm.ascendBonus)
   const loaded = roundTrip(kv, { ...saved, realm: result.next })

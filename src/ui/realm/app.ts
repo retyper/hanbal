@@ -4490,7 +4490,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (!merged.ok) { goToast(merged.why ?? '각성 기록을 보존했습니다.'); return false }
     const result = checkpointCampaignAwakening(realm, readAwakeningProfile(awakeningKV), next => host.onCheckpoint ? host.onCheckpoint(next) : '각성 보상을 저장할 수 없습니다.')
     if (result.why) { goToast(result.why); return false }
-    if (result.changed) realm = result.next
+    if (result.changed) { realm = result.next; queueAscend(realm, result.lines) } // 열전에서 깨어난 장수도 본편에서 각성 연출을 한 번 본다
     return result.changed
   }
   function syncRaidLink(): boolean {
@@ -8129,7 +8129,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const tick = (): void => {
       if (realm === null || realm.season !== season) return
       if (document.visibilityState !== 'visible') { document.addEventListener('visibilitychange', tick, { once: true }); return }
-      if (!warOn && scenesLeft === 0 && !root.classList.contains('war-open') && root.querySelector('.cere, .wr') === null) { ascendShow(realm, lines); return }
+      if (!warOn && scenesLeft === 0 && !root.classList.contains('war-open') && !(activeRaid?.overlay.isConnected || activeTrial?.overlay.isConnected) && root.querySelector('.cere, .wr') === null) { ascendShow(realm, lines); return }
       window.setTimeout(tick, P.realm.gainWaitMs)
     }
     window.setTimeout(tick, P.realm.gainWaitMs) // 전장이 이 다음에 열린다 — 한 박자 뒤부터 본다
