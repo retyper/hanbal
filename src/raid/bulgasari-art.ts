@@ -25,22 +25,22 @@ type XY = readonly [number, number]
 /**
  * 관절 자리 (원본 px · 그림 메타데이터)
  *  pin: 한 점에 붙는 조각 — pivot 이 뼈 점에 · scale 은 원본 1px 의 뼈대 단위(× rig.scale) · turn 은 그림 자체의 기울기
- *  leg: 다리 한 장 — from 이 어깨·엉덩이 소켓 · to 가 발바닥 (뼈 길이에 맞춰 다리 축으로만 줄고 늘며 굵기는 width 배)
+ *  leg: 다리 한 장 — from 이 어깨·엉덩이 소켓 · to 가 발 뼈 자리(쉬는 자세의 크기·기울기를 정한다) · sole 발톱 끝(쉬는 자세에서 가장 낮은 점 · tools/out/bulga/sole.ts)
+ *       다른 자세에서는 from→sole 축으로만 줄고 늘어 발톱 끝이 늘 발 뼈에서 쉬는 자세와 같은 자리에 온다(발이 뜨거나 묻히지 않게) · 굵기는 width 배
  *  tail: from 꼬리 뿌리 · to 꼬리 끝 (뼈 길이에 맞춰 고르게)
- *  head.lip: 턱을 벌릴 때 머리 그림에서 지우는 아랫입술 다각형 (그 자리에 아래턱 그림이 내려온다)
+ *  head.lip: 아랫입술 다각형(입 선 아래 · 엄니는 윗턱에 남는다) — 턱을 벌리면 머리 그림의 이 자리만 떼어 경첩(rig.head.hinge)에서 돌려 아래턱으로 쓴다(같은 그림이라 다문 입과 이음매가 없다)
+ *  head.mouth: 입 선(입꼬리 → 입 안 앞 끝) — 벌린 입 안은 이 선과 돌아간 아래턱의 같은 선 사이 · head.throat: 떼어 낸 자리 가운데 입 안 빛으로 메우는 곳(입 안 앞 끝보다 앞은 비워 두 턱 사이가 열려 보이게)
  */
 export const BULGASARI_SOCKETS = {
   body: { pivot: [770, 520] as XY, scale: .3, turn: 0 },
   back: { pivot: [760, 470] as XY, scale: .33, turn: 0 },
-  head: { pivot: [470, 560] as XY, scale: .27, turn: 0, lip: [[960, 762], [1045, 770], [1052, 648], [1135, 648], [1142, 770], [1372, 768], [1378, 688], [1452, 688], [1452, 965], [930, 965], [955, 860]] as readonly XY[] },
-  /** 아래턱은 머리 그림의 아랫입술보다 굵게 그려졌다 — 엄니 둘로 맞춘 몫(.89)과 자리: 아래턱 (x, y) = 머리 (.89x + 204, .89y + 366) · 다물면 그리지 않는다 */
-  jaw: { pivot: [360, 330] as XY, scale: .24, turn: 0, lipFront: [1400, 470] as XY, lipBack: [850, 470] as XY },
+  head: { pivot: [470, 560] as XY, scale: .27, turn: 0, lip: [[950, 770], [1460, 770], [1460, 975], [925, 975], [938, 860]] as readonly XY[], mouth: [[952, 770], [1360, 770]] as readonly XY[], throat: [[950, 770], [1360, 770], [1360, 975], [925, 975], [938, 860]] as readonly XY[] },
   'shoulder-near': { pivot: [760, 520] as XY, scale: .19, turn: 0 },
   'shoulder-far': { pivot: [760, 520] as XY, scale: .18, turn: 0 },
-  'fore-near': { from: [560, 300] as XY, to: [1060, 950] as XY, width: 1 },
-  'fore-far': { from: [520, 330] as XY, to: [880, 1090] as XY, width: 1 },
-  'hind-near': { from: [700, 300] as XY, to: [1000, 950] as XY, width: 1 },
-  'hind-far': { from: [560, 320] as XY, to: [700, 1080] as XY, width: 1 },
+  'fore-near': { from: [560, 300] as XY, to: [1060, 950] as XY, sole: [1247, 944] as XY, width: 1 },
+  'fore-far': { from: [520, 330] as XY, to: [880, 1090] as XY, sole: [1114, 1086] as XY, width: 1 },
+  'hind-near': { from: [700, 300] as XY, to: [1000, 950] as XY, sole: [1205, 950] as XY, width: 1 },
+  'hind-far': { from: [560, 320] as XY, to: [700, 1080] as XY, sole: [926, 1095] as XY, width: 1 },
   tail: { from: [1340, 520] as XY, to: [140, 520] as XY },
 } as const
 /** 원본 px → 구운 그림 px */

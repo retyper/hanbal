@@ -1,4 +1,6 @@
 <!doctype html><html lang="ko"><head><link rel="icon" type="image/png" sizes="32x32" href="realm-favicon-32.png"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>전장 시험장</title><link rel="stylesheet" href="/src/ui/landscape.css" />
+    <!-- 본편 틀 안에서 처음 뜰 때 흰 바탕이 0.5초 넘게 비쳤다 (11-30 깜빡임 · 바탕빛은 field-main 이 받아진 뒤에야 깔렸다) — 스크립트보다 먼저 전장 바탕빛으로 -->
+    <style>html, body { margin: 0; height: 100%; background: #10140d; }</style>
   </head><body><div id="field"></div><script type="module">
       import { startInLandscape } from '/src/ui/landscape.ts'
       startInLandscape(() => import('/src/field-main.ts'))

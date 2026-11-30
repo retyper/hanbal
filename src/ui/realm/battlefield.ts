@@ -47,6 +47,7 @@ import { nameTable } from '../../i18n/names.ts'
 import { WALK_CYCLE } from '../../raid/walk-cycle.ts'
 import { ensureHitPortraitCss, hitFaceKey, hitKeyPath, hitPortraitHtml, warmHitArt } from '../hit-portrait.ts'
 import { haptics } from '../haptics.ts'
+import { artReady, artUrls } from './artwait.ts'
 import { HAPTICS } from '../../tune/params.ts'
 /** 걷기 띠가 6·4칸이면 그 칸까지만 돈다 (8칸으로 돌리면 한 바퀴마다 같은 두 걸음이 거듭 나와 턱 걸림 · 형 11-16) · 20칸 띠의 칸 k 는 k/19 */
 const walkVars = (file: string): string => { const n = WALK_CYCLE[file]; return n === undefined ? '' : `;--w1:${((4 + n) / 19 * 100).toFixed(4)}%;--gwn:${n}` }
@@ -3286,6 +3287,8 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
    히어로즈·토탈워의 싸움 앞 화면처럼 — 누가 누구와 어디서, 세기는 막대로 */
 .ap .wopen { position: fixed; inset: 0; z-index: 70; overflow: hidden; background: #000; cursor: pointer; animation: woout 3.4s ease-in forwards; }
 @keyframes woout { 0%, 94% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+/* 그림을 다 풀 때까지 첫 장면에 세워 둔다 (artwait.ts · 11-30 깜빡임) — 검은 바탕 그대로, 풀리면 원래 들머리가 처음부터 */
+.ap .wopen.wohold, .ap .wopen.wohold *, .ap .wopen.wohold *::before, .ap .wopen.wohold *::after, .ap .wopen.wohold::before { animation-play-state: paused !important; }
 .ap .wopen .wocol { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: max(4vh, env(safe-area-inset-top)) 0 max(3vh, env(safe-area-inset-bottom)); overflow-y: auto; }
 .ap .wopen .wocol > .wohead, .ap .wopen .wocol > .woin, .ap .wopen .wocol > .wofoot { position: relative; inset: auto; top: auto; bottom: auto; }
 .ap .wosd .womix { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 6px; margin-top: 2px; max-width: 42vw; }
@@ -3857,8 +3860,8 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
   }
 
   /** 싸움이 열린다 — 이름 띠 · 북 두 번 · 종 (계절 띠와 같은 길: 애니메이션이 끝나면 지운다) */
-  const band = (l: BattleLine, after?: () => void): void => {
-    if (named === l.key) { after?.(); return }
+  const band = (l: BattleLine, after?: (held: boolean) => Promise<void> | void, shown?: () => void): void => {
+    if (named === l.key) { void after?.(false); return }
     named = l.key
     host.music?.('war')
     // 여는 화면엔 장수 대답(「네」)을 내지 않는다 — 부른 적 없는데 대답하는 꼴 (형 10-27: "전투 개시할 때 시작 화면에서 「네」 소리 — 필요 없지 않나") · 기술 외침은 그대로
@@ -3894,18 +3897,39 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
     document.addEventListener('visibilitychange', vis)
     run()
     let left = after
-    const gone = (): void => { stop(); document.removeEventListener('visibilitychange', vis); el.remove(); const f = left; left = undefined; f?.() }
-    el.addEventListener('animationend', (e) => { if (e.target === el) gone() })
-    el.addEventListener('click', (e) => { e.stopPropagation(); gone() })
+    // 누르고 걷을 때는(아직 다 보이는 동안) 뒤의 판이 준비될 때까지 이 화면을 붙들 수 있다 — 실시간 전장 틀이 첫 그림을 그리기 전에
+    // 들머리를 걷으면 빈 바탕이 0.5초 넘게 비쳤다 (11-30 깜빡임) · 다 세고 사라진 뒤(animationend)는 붙들지 않는다
+    let shut = false
+    const gone = (held: boolean): void => {
+      if (shut) return
+      shut = true
+      stop(); document.removeEventListener('visibilitychange', vis)
+      const f = left; left = undefined
+      const wait = f?.(held)
+      if (wait === undefined) { el.remove(); return }
+      el.style.pointerEvents = 'none'
+      void wait.then(() => el.remove())
+    }
+    el.addEventListener('animationend', (e) => { if (e.target === el) gone(false) })
+    el.addEventListener('click', (e) => { e.stopPropagation(); gone(true) })
+    // 그림(바탕·초상·깃발)을 다 받아 풀기 전에는 움직임을 세워 둔다 — 빈 액자가 먼저 날아들고 초상이 늦게 박히던 것 (11-30 깜빡임 · artwait.ts)
+    el.classList.add('wohold')
     root.appendChild(el)
     rateAnimations(el)
-    if (document.visibilityState === 'visible') {
-      at(0, BATTLE_SFX.openDrum, 0.5)
-      at(0.38, BATTLE_SFX.openDrum, 0.5)
-      at(0.9, BATTLE_SFX.openBell, 0.45)
-      at(0.95, BATTLE_SFX.cry, 0.4)
-      buzz(0.9, [40, 30, 90])
-    }
+    const arts = [...artUrls(el.innerHTML), `${host.art}fx/vig-edge.png`, `${host.art}fx/flash-red.png`]
+    // 뒤의 판(실시간 전장 틀)은 들머리 그림이 다 온 뒤에 받기 시작한다 — 먼저 받으면 길을 차지해 초상이 더 늦었다 (늦어도 fieldHoldMaxMs)
+    if (shown !== undefined) void artReady(arts, P.realm.fieldHoldMaxMs).then(shown)
+    void artReady(arts, P.realm.warOpenArtWaitMs).then(() => {
+      if (!el.isConnected) return
+      el.classList.remove('wohold')
+      if (document.visibilityState === 'visible') {
+        at(0, BATTLE_SFX.openDrum, 0.5)
+        at(0.38, BATTLE_SFX.openDrum, 0.5)
+        at(0.9, BATTLE_SFX.openBell, 0.45)
+        at(0.95, BATTLE_SFX.cry, 0.4)
+        buzz(0.9, [40, 30, 90])
+      }
+    })
   }
 
   /** 그린 차례 — 다음 틀에 미룬 되감기가 그 사이 또 그렸으면 걷히게 */
@@ -4020,8 +4044,10 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
     if (l.fieldMission && !host.px) {
       // 실시간 전장도 먼저 VS 들머리(10 9 8 … · 장수·병력·땅) — 다 세거나 누르면 전장이 열린다
       // (형 11-30: "전투시작할때 vs 뜨면서 10초동안 준비되는거랑 그런게 없어졌네" — 실시간 전장을 붙이며 들머리를 건너뛰었다)
-      if (!anim && !endNow) band(l, () => commandField(l))
-      else commandField(l)
+      // 들머리가 도는 동안 전장 틀을 뒤에서 가린 채 미리 연다 — 들머리가 걷힌 뒤에야 틀을 열어 흰·빈 바탕이 비치던 것 (11-30 깜빡임)
+      // 들머리 그림을 다 받은 뒤에 연다 — 함께 받으면 전장 코드·그림이 길을 차지해 초상이 1초 넘게 늦었다 (같은 날 잼)
+      if (!anim && !endNow) band(l, (held) => commandField(l, held ? 'hold' : 'now'), () => void commandField(l, 'early'))
+      else void commandField(l)
       return
     }
     const shown = upto ?? (l.pending !== undefined ? l.pending.round : (l.rounds ?? []).length)
@@ -4394,13 +4420,24 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
     morph(ready, `<div class="wrchips">${chips}</div><div class="wrrow"><button class="btn ghost wrauto" data-war="auto">${tr('war.openwar.13', { v1: ryak !== undefined ? `<small>${tr('war.openwar.10', { ryak })}</small>` : '' })}</button><button class="btn pri wrgo" data-war="go"${all ? '' : ' aria-disabled="true"'}>${all ? tr('war.openwar.11') : tr('war.openwar.12', { n, length: tabs.length })}</button></div>`, true)
     ready.hidden = false
   }
-  function commandField(l: BattleLine): void {
+  /**
+   * 실시간 전장 틀. how — 'early': VS 들머리 뒤에서 가린 채(투명 · 누름 없음) 미리 연다 · 'now': 곧바로 보인다 ·
+   * 'hold': 틀이 첫 그림을 그리면(field-main 의 fieldready) 보인다 — 그때 풀리는 약속을 돌려준다(들머리가 그때까지 남는다 · 늦어도 fieldHoldMaxMs)
+   */
+  function commandField(l: BattleLine, how: 'early' | 'now' | 'hold' = 'now'): Promise<void> | undefined {
     const mission = l.fieldMission, key = l.key
-    if (!mission || !key || ov.querySelector('iframe[data-campaign]')) return
+    if (!mission || !key) return undefined
+    const made = ov.querySelector<CampaignFrame>('iframe[data-campaign]')
+    if (made !== null) {
+      if (how === 'early' || made.dataset['shown'] === '1') return undefined
+      return showField(made, how)
+    }
     const frame: CampaignFrame = document.createElement('iframe')
     frame.dataset.campaign = key
     frame.title = tr('field.campaign.command')
     frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:#10140d;z-index:100'
+    if (how !== 'now') { frame.style.opacity = '0'; frame.style.pointerEvents = 'none' }
+    frame.addEventListener('fieldready', () => { frame.dataset['ready'] = '1' }, { once: true })
     const foe = l.atkFaction === host.me ? l.defender : l.atkFaction!
     frame.campaignBattle = {mission,nations:[host.me,foe],finish(orders) {
       if (!frame.isConnected || t.line?.key !== key) return
@@ -4410,9 +4447,21 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
       cur = null; sel = {}; active = undefined; upto = undefined
       advanceTo()
     }}
-    clearTimers(); stopChain(); stopStrikes?.()
     frame.src = new URL('field.html?mvp&campaign&lang='+lang(),location.href).href
-    ov.append(frame); frame.focus()
+    ov.append(frame)
+    return how === 'early' ? undefined : showField(frame, how)
+  }
+  /** 가려 둔 전장 틀을 보인다 — 'hold' 면 첫 그림을 그린 뒤(이미 그렸으면 곧바로) */
+  function showField(frame: CampaignFrame, how: 'now' | 'hold'): Promise<void> | undefined {
+    frame.dataset['shown'] = '1'
+    clearTimers(); stopChain(); stopStrikes?.()
+    const show = (): void => { frame.style.opacity = ''; frame.style.pointerEvents = ''; frame.focus() }
+    if (how === 'now' || frame.dataset['ready'] === '1') { show(); return undefined }
+    return new Promise((done) => {
+      const go = (): void => { window.clearTimeout(cap); frame.removeEventListener('fieldready', go); show(); done() }
+      const cap = window.setTimeout(go, P.realm.fieldHoldMaxMs)
+      frame.addEventListener('fieldready', go, { once: true })
+    })
   }
 
   let tipKey = ''

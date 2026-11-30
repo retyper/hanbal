@@ -363,6 +363,9 @@ export function townCheer(board: HTMLElement, lot: HTMLElement): void {
   }
 }
 
+/** 마을 판 CSS 가 쓰는 그림(마을 사람·일꾼 걷기 띠) — 들어가기 전에 미리 받는다 (app.ts town-in · artwait.ts) */
+export const TOWN_CSS_ART: readonly string[] = [...VILLAGER_ANIM.map((v) => v.file), BUILDER_ANIM.file]
+
 export const TOWN_CSS = `
 .ap .tvveil { position: fixed; inset: 0; z-index: 60; pointer-events: none; background: radial-gradient(circle at var(--x) var(--y), #0b090699 0, #0b0906 45vmax); opacity: 0; animation: tvveil var(--tz, .56s) ease-in forwards; }
 @keyframes tvveil { 0%, 40% { opacity: 0; } to { opacity: 1; } }

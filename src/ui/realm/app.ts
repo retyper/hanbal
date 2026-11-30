@@ -80,7 +80,8 @@ import { LEGACY_CSS, bringHtml, clearBring, loadBring, toggleBring } from './leg
 import { HRING_CSS, mountRing, ringCard, ringHtml as heroRingHtml, type RingHandle, type RingOpts } from './hero-ring.ts'
 import { calmMotion, swayCards } from '../fx/sway.ts'
 import { personOf } from '../../realm/person.ts'
-import { TOWN_CSS, townCheer, townVeilHtml, townViewHtml, type TownSlot } from './townview.ts'
+import { TOWN_CSS, TOWN_CSS_ART, townCheer, townVeilHtml, townViewHtml, type TownSlot } from './townview.ts'
+import { artReady, artUrls } from './artwait.ts'
 import { townFort, townGround, townSprite } from '../../realm/data/town-art.ts'
 import { RISE_CSS, riseGraphHtml } from './risegraph.ts'
 import { BOOK_CSS, bookHtml, bookSwipe, bookTurn, shelfHtml, type Book } from './bookshelf.ts'
@@ -119,7 +120,7 @@ import { paintMapCanvas } from './mapcanvas.ts'
 import { declutter } from './declutter.ts'
 import { rehearse, type BattleLine } from '../../realm/warroom.ts'
 import { BATTLE_CSS, battleCard } from './battlecard.ts'
-import { AP_CHIP, APPROACH_DOES, APPROACH_NAME as APPROACH_NAME_KO, HARD_LINE, WAR_CSS, openWar } from './battlefield.ts'
+import { AP_CHIP, APPROACH_DOES, APPROACH_NAME as APPROACH_NAME_KO, HARD_LINE, WAR_CSS, openHtml, openWar } from './battlefield.ts'
 import { SKFX_CSS } from './skillfx.ts'
 import { MEM_CSS, memRowHtml } from './memrow.ts'
 import { attachZoom } from './zoom.ts'
@@ -7418,15 +7419,18 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
    * 마을 안 (TOWN.md 1단계 · 11-08 폰 UX) — 열린 고을이 있으면 덮개에 그린다 · 우리 고을이 아니게 됐으면 걷는다.
    * 터마다 무엇이 서나(선 일터 · 짓는 중 · 빈 터 · 잠긴 터)를 townview 에 넘긴다 — 값·까닭은 workCardHtml 과 같은 셈 (workCost · workBlocked · shortOf)
    */
-  function townPaint(): void {
+  function townPaint(peek?: string): string {
     let ov = root.querySelector<HTMLElement>('.townov')
     const r = realm
-    const n = townIn !== null && r !== null ? r.nodes[townIn] : undefined
+    // peek — 그 고을의 마을 판 글만 돌려준다(덮개는 건드리지 않는다) · 들어가기 전에 그림을 미리 받으려고 (town-in · artwait.ts)
+    const at = peek ?? townIn
+    const n = at !== null && r !== null ? r.nodes[at] : undefined
     if (r === null || n === undefined || n.owner !== me() || warOn || front !== null) {
+      if (peek !== undefined) return ''
       if (ov !== null && !ov.classList.contains('out')) ov.remove()
       townIn = null
       townPick = null
-      return
+      return ''
     }
     const R = P.realm
     // 바탕 — 물가 · 숲 · 들판 (비스듬히 내려다본 빈 터 · town-art.ts)
@@ -7531,11 +7535,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       ? { on: palaceOn, html: palaceBodyHtml(hallH, greatH), tier: palaceTier(leftPlan(), me()), building: pp?.busy !== undefined || musters.some((o) => o.kind === 'palace'), pips: palacePips(leftPlan()), seatBox: seatPickHtml(leftPlan()) }
       : undefined
     const html = townViewHtml({ id: n.id, name: n.name, hh: n.hh, bg, art: ART, fresh: townFresh, slots, lots: cap, pick: townPick, stamp, stock, ...(palace !== undefined ? { palace } : {}) })
+    if (peek !== undefined) return html
     if (ov === null) {
       root.insertAdjacentHTML('beforeend', `<div class="townov" style="--tf:${P.realm.townFadeMs}ms;--bf:${P.realm.townBoardFrom}"></div>`)
       ov = root.querySelector<HTMLElement>('.townov')!
     }
-    ov.innerHTML = html
+    // 같은 판이면 다시 깔지 않는다 — 판 밖 일로 paint() 가 돌 때마다 바탕·일터 그림이 새로 만들어졌다 (11-30 깜빡임)
+    if (ov.dataset['html'] !== html) { ov.innerHTML = html; ov.dataset['html'] = html }
     townFresh = false
     if (stamp !== null) {
       townStamped.add(stampKey)
@@ -7543,6 +7549,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       buzz([12, 40, 24])
       window.setTimeout(() => townStampOut(), R.townStampMs)
     }
+    return html
   }
   /** 「완공!」 도장을 걷는다 — 저절로든 눌러서든 (메모리 notices-must-dismiss) */
   function townStampOut(): void {
@@ -7703,7 +7710,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const rg = r.region ?? 'byeonhan-mini'
       const next = seasonOf(r, r.season + 1)
       // 「다음 달」 지도 연출 중이면 그 뒤로 — 큰 그림을 푸느라 걷는 군대가 끊겼다 (폰 4배 느림 180ms · turnplay.ts)
-      const warm = (): void => { if (tp !== null) { window.setTimeout(warm, WARM_MS); return } warmNextSeason(ART, rg, next) }
+      // 위 띠·「다음 달」 단추의 계절 그림도(넷 다 작다) — 달을 넘기면 새 계절 칸이 0.4초 비었다가 찼다 (11-30 깜빡임 · artwait.ts)
+      const warm = (): void => { if (tp !== null) { window.setTimeout(warm, WARM_MS); return } warmNextSeason(ART, rg, next); if (document.visibilityState === 'visible') void artReady(Object.values(SEASON_ICON).map((s) => `${ART}icon/${s}.png`), 0) }
       window.setTimeout(warm, WARM_MS)
     }
     // 둘레 단추 — 지도 판 안에 (끌고 당기면 고을과 함께 간다). 지도를 다시 깔지 않고 이것만 갈아 끼운다 · 새 고을을 열 때만 퐁
@@ -8823,7 +8831,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         }
         // 쳐들어왔으면 곧장 전장이 아니라 먼저 「어디에 누가 쳐들어왔다」 — 확인을 눌러야 싸움 (형 10-24)
         let inv: BattleLine | null = null
-        try { const t = rehearse(prev, [...orders, ...ai], {}, null, me()).line; if (t !== null && t.defender === me() && t.atkFaction !== undefined && t.atkFaction !== me()) inv = t } catch { inv = null }
+        try {
+          const rh = rehearse(prev, [...orders, ...ai], {}, null, me())
+          const t = rh.line
+          if (t !== null && t.defender === me() && t.atkFaction !== undefined && t.atkFaction !== me()) inv = t
+          // VS 들머리 그림을 지금부터 받는다 — 전장을 짜는 동안(폰에서 몇 백 ms) 함께 받아 들머리가 검은 채 오래 서 있지 않게 (11-30 깜빡임 · battlefield band)
+          if (t !== null) void artReady([...artUrls(openHtml(prev, rh.after, t, me(), ART, 0, 0)), `${ART}fx/vig-edge.png`, `${ART}fx/flash-red.png`], 0)
+        } catch { inv = null }
         if (inv !== null) { invasionSplash(prev, inv, startWar); return }
         startWar()
         return
@@ -9557,7 +9571,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const veil = root.querySelector<HTMLElement>('.tvveil')
         veil?.style.setProperty('--tz', `${P.realm.townZoomMs}ms`)
         const dive = townCam(el, 'tvdive')
-        window.setTimeout(() => {
+        // 파고드는 동안 마을 그림(바탕·일터·사람 띠)을 받아 푼다 — 바탕 없는 판이 0.7초 먼저 뜨고 그림이 하나씩 들어찼다 (11-30 깜빡임 · artwait.ts)
+        // 덜 됐으면 어두운 막 그대로 조금 더 (늦어도 누른 때부터 townArtWaitMs)
+        townPick = null
+        palaceOn = false
+        const art = artReady([...artUrls(townPaint(id)), ...TOWN_CSS_ART.map((f) => `${ART}${f}`)], P.realm.townArtWaitMs)
+        window.setTimeout(() => void art.then(() => {
           townIn = id
           palaceOn = false
           townFresh = true
@@ -9566,7 +9585,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
           paint()
           // 막은 마을 안이 밝아진 뒤 걷는다 (그 사이 지도가 비치지 않게) · 늘린 지도도 그때 제 크기로
           window.setTimeout(() => { veil?.remove(); dive?.classList.remove('tvdive') }, P.realm.townFadeMs)
-        }, b !== undefined ? P.realm.townZoomMs : 0)
+        }), b !== undefined ? P.realm.townZoomMs : 0)
         return
       }
       case 'town-out': {

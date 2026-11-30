@@ -1037,19 +1037,21 @@ export const HAEBI_BULGASARI = {
     body: { pivot: [0, -186], from: [-150, -158], to: [146, -170], radius: 76 },
     back: { from: [-172, -232], to: [96, -258], radius: 62, lift: 40 },
     shoulder: { center: [118, -236], radii: [72, 56], raise: .5 },
-    /** 다리: socket 어깨·엉덩이(가까운 쪽) · paw 쉬는 발 자리 · radius 캡슐 · far 먼 쪽 다리가 옮겨 서는 몫 · tuckMin·stretch 발을 들고 뻗을 때 다리 길이 몫 한계 */
+    /** 다리: socket 어깨·엉덩이(가까운 쪽) · paw 쉬는 발 자리 · radius 캡슐 · far 먼 쪽 다리가 옮겨 서는 몫 · tuckMin·stretch 발을 들고 뻗을 때 다리 길이 몫 한계
+     *  (11-30 그림 맞춤: far 24→70 먼 다리가 가까운 다리 그림 뒤에 숨어 다리가 둘로 보였다 · stretch 1.04→1.3 몸을 들면 앞발이 땅에서 떴다) */
     fore: { socket: [118, -168], paw: [150, 0], radius: 34 },
     hind: { socket: [-126, -162], paw: [-150, 0], radius: 34 },
-    far: [24, -16], tuckMin: .74, stretch: 1.04,
-    /** neck 머리가 붙는 점 · head 머리 판정 타원(목 점 기준 · 머리 각으로 돈다) · hinge 턱 관절 · mouth 입 · jaw 턱 캡슐(length · 기본 각 · 벌림 라디안 · 부서지면 dangle) · tail 꼬리 캡슐 */
+    far: [70, -16], tuckMin: .74, stretch: 1.3,
+    /** neck 머리가 붙는 점 · head 머리 판정 타원(목 점 기준 · 머리 각으로 돈다) · hinge 턱 관절 · mouth 입 · jaw 턱 캡슐(length · 기본 각 · 벌림 라디안 · 부서지면 dangle) · tail 꼬리 캡슐
+     *  (11-30 hinge [14.6, 27]→[128, 58] 입꼬리 · jaw length 259→143 · angle .27→.3: 머리 그림의 아랫입술을 입꼬리에서 돌려 아래턱으로 쓴다 · 턱 캡슐이 그 아랫입술에 겹친다) */
     neck: [160, -198],
-    head: { center: [197, 27], radii: [68, 62], hinge: [14.6, 27], mouth: [262, 54] },
-    jaw: { length: 259, angle: .27, open: .5, radius: 30, dangle: .42 },
+    head: { center: [197, 27], radii: [68, 62], hinge: [128, 58], mouth: [262, 54] },
+    jaw: { length: 143, angle: .3, open: .5, radius: 30, dangle: .42 },
     tail: { root: [-192, -184], length: 170, angle: Math.PI - .32, radius: 30 },
   },
   motion: {
     rest: { lift: 0, pitch: 0, shift: 0, head: 0, jaw: 0, swell: 0, shoulder: 0, plates: 0, tail: 0, paw: [0, 0, 0, 0, 0, 0, 0, 0], sink: 0 },
-    recover: { lift: 18, pitch: -.06, shift: 6, head: .32, jaw: .3, swell: 0, shoulder: 0, plates: 0, tail: .12, paw: [8, 0, 6, 0, 0, 0, 0, 0], sink: 0 },
+    recover: { lift: 18, pitch: -.06, shift: 6, head: .28, jaw: .3, swell: 0, shoulder: 0, plates: 0, tail: .12, paw: [8, 0, 6, 0, 0, 0, 0, 0], sink: 0 },
     suction: {
       prepare: { lift: -8, pitch: .1, shift: -16, head: -.2, jaw: 1, swell: 1, shoulder: .2, plates: .1, tail: -.15, paw: [16, 0, 12, 0, -8, 0, -6, 0], sink: 0 },
       impact: { lift: -2, pitch: .05, shift: -28, head: -.12, jaw: 1, swell: .55, shoulder: .2, plates: .1, tail: -.25, paw: [18, 0, 14, 0, -10, 0, -8, 0], sink: 0 },
@@ -1076,7 +1078,7 @@ export const HAEBI_BULGASARI = {
       prepare: { lift: 24, pitch: -.08, shift: -32, head: .14, jaw: .4, swell: -.7, shoulder: .6, plates: 0, tail: .35, paw: [-26, 0, -22, 0, 18, 0, 16, 0], sink: 0 },
       impact: { lift: 10, pitch: -.1, shift: 30, head: .18, jaw: .5, swell: .1, shoulder: .6, plates: 0, tail: -.3, paw: [30, 0, 24, 0, -14, 0, -12, 0], sink: 0 },
     },
-    roar: { lift: -16, pitch: .22, shift: -10, head: -.42, jaw: 1, swell: .6, shoulder: .5, plates: .5, tail: -.35, paw: [10, 0, 8, 0, 0, 0, 0, 0], sink: 0 },
+    roar: { lift: -16, pitch: .16, shift: -10, head: -.42, jaw: 1, swell: .6, shoulder: .5, plates: .5, tail: -.35, paw: [10, 0, 8, 0, 0, 0, 0, 0], sink: 0 },
     /** 등장: 문 쇠붙이를 씹는 자세 (머리를 문 위로 숙인다) */
     chomp: { lift: 16, pitch: -.1, shift: 14, head: .26, jaw: 0, swell: .3, shoulder: .4, plates: .2, tail: .2, paw: [14, 0, 10, 0, 0, 0, 0, 0], sink: 0 },
     limp: { lift: -42, back: -14, sag: .05 },
@@ -1088,7 +1090,7 @@ export const HAEBI_BULGASARI = {
    * 그리기만: behind* 장수가 몸 뒤(발보다 위)에 서면 옅게 · brokenShade 부서진 다리·머리 덧칠 · exposedPulse* 벗겨진 살이 붉게 숨쉼(빠르기 · 세기)
    * plate* 부서진 철갑 조각(초 · 조각 수 · 날아가는 px · 솟음 · 무게 · 도는 빠르기) · spark* 쇠 불티 · dust* 흙먼지 · land* 땅을 울린 먼지
    * suck* 흡수에 빨려 드는 쇠 부스러기(수 · 크기) · shard* 회전 살포 철편 · trench* 지하 질주 흙 두둑 · shadow* 발밑 그림자 · sinkDepth·sinkClip 땅속으로 잠기는 깊이·땅 가림
-   * mouth* 입 안 · fall* 쓰러짐(승리 막 내림)
+   * mouth* 입 안(mouthShade 떼어 낸 아랫입술 자리를 덮는 빛) · farShoulder 먼 어깨 철판이 가까운 어깨에서 떨어진 자리(rig · 11-30 rig.far 를 옮기며 철판 자리는 그대로 두려고 뗐다) · fall* 쓰러짐(승리 막 내림)
    */
   view: {
     behindAlpha: .5, behindPad: 10, brokenShade: 'rgba(36,26,22,.45)', exposedPulseHz: 1.3, exposedPulse: .22, exposedTint: '#ff5a3c',
@@ -1097,7 +1099,7 @@ export const HAEBI_BULGASARI = {
     dustLife: .7, dustSize: 150, landLife: .6, landSize: 190, landSpan: 1.6,
     suckBits: 14, suckSize: 7, shardSize: 18, trenchWidth: 46, trenchAlpha: .75, moundSize: 70,
     shadowAlpha: .32, shadowShift: 10, shadowWidth: 260, shadowHeight: 36,
-    sinkDepth: 420, sinkClip: 8, turnSquash: .75, mouthColor: '#2a0d0b',
+    sinkDepth: 420, sinkClip: 8, turnSquash: .75, mouthColor: '#2a0d0b', mouthShade: 'rgba(42,13,11,.9)', farShoulder: [33.6, -25.6],
     fallSeconds: 2.8, fallHold: .45, fall: { lift: 110, pitch: -.16, head: .6, jaw: .5, paw: [40, 0, 30, 0, -26, 0, -18, 0], tail: .4 },
   },
 } as const
@@ -4860,6 +4862,9 @@ export const SPEC = {
     mapRoadStubOp: k(0.8, 0, 1, 0.05, '지도: 한 끝만 아는 길의 진하기 (흐린 꼬리는 이것의 반)'),
     townZoomMs: k(560, 100, 2000, 10, '마을 안: 카메라가 지도 속 그 고을로 파고드는 시간 — 지도가 그 고을을 축으로 커지며 어두워지고, 그 끝에 마을 안이 다가온다 (형 11-05: "카메라가 마을로 들어가는 연출 · 마을 혼자 커지면 안 된다")', 'ms'),
     townFadeMs: k(380, 50, 1500, 10, '마을 안: 마을 판이 다가오며 밝아지는 시간 · 나갈 때 지도가 그 고을에서 물러나는 시간', 'ms'),
+    townArtWaitMs: k(1200, 0, 4000, 50, '마을 안: 누른 때부터 마을 그림(바탕·일터)을 받아 풀기를 기다리는 가장 긴 시간 — 파고드는 동안(townZoomMs) 함께 받고, 덜 됐으면 어두운 막 그대로 조금 더 기다린다 (11-30 깜빡임: 바탕 없는 판이 0.7초 비쳤다)', 'ms'),
+    warOpenArtWaitMs: k(900, 0, 3000, 50, '싸움: VS 들머리 그림(바탕·초상·깃발)을 받아 풀 때까지 첫 장면(검은 바탕)에 세워 두는 가장 긴 시간 (11-30 깜빡임: 빈 액자가 먼저 날아들었다)', 'ms'),
+    fieldHoldMaxMs: k(2500, 0, 8000, 100, '싸움: VS 들머리를 눌러 걷을 때 실시간 전장 틀이 첫 그림을 그릴 때까지 들머리를 붙드는 가장 긴 시간 (11-30 깜빡임: 흰 바탕이 0.5초 넘게 비쳤다)', 'ms'),
     townDiveScale: k(5, 1.5, 12, 0.5, '마을 안: 파고들 때 지도가 그 고을을 축으로 커지는 배율 (나갈 땐 이 배율에서 물러난다)', '배'),
     townBoardFrom: k(0.84, 0.5, 1, 0.01, '마을 안: 마을 판이 다가올 때의 첫 크기 — 1 이면 다가오지 않고 밝아지기만', '배'),
     townHHPerWalker: k(30, 5, 200, 1, '마을 안: 집 몇 채에 일하는 사람 하나가 보이나 (가구 수에 맞춰 일손이 저절로 · 형 11-04)'),

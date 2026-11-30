@@ -203,6 +203,7 @@ let hitStopUntil = 0
 let acc = 0
 let last = 0
 let raf = 0
+let firstPainted = false
 let blocked = false
 let introLeft = P.field.introMs
 /** 시작 화면(ready)에서는 판 전체를 보며 깃발을 꽂고 · 전투 개시를 누르면 play. 처음부터 장수가 골라져 있다 */
@@ -1524,6 +1525,8 @@ function frame(now: number): void {
   // 시험판·실험실: 판이 돌지 않을 때(준비 화면 · 멈춤)는 카메라를 늦추지 않고 곧바로 맞춘다 — 판이 돌 때만 부드럽게
   followTarget(dt / 1000, MVP && (ui.phase !== 'play' || paused))
   paint(now, blocked ? 1 : Math.min(1, acc / stepMs))
+  // 본편 틀 안이면 첫 그림을 그렸다고 알린다 — 본편은 그때까지 VS 들머리를 띄워 두고 이 틀을 가려 둔다 (11-30 깜빡임 · battlefield.ts commandField)
+  if (!firstPainted) { firstPainted = true; if (campaign) { try { window.frameElement?.dispatchEvent(new Event('fieldready')) } catch { /* 틀 밖 */ } } }
 }
 
 function wake(): void {

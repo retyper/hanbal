@@ -1,7 +1,7 @@
 /**
  * 57 불가사리 그리기 — 판 상태를 읽기만 한다 (뼈 · 고정 붉은 예고 · 판 시각 age). 화면 시계·난수 없음.
  * 판정과 같은 뼈(bulgasari.ts bulgasariSkeleton) 위에 부위 그림을 얹는 컷아웃 인형:
- * 먼 뒷다리 → 먼 앞다리 → 꼬리 → 먼 어깨 철판 → 몸통 살 → 등 철갑 → 가까운 뒷다리 → 가까운 앞다리 → 가까운 어깨 철판 → 아래턱 → (입 안) → 머리.
+ * 먼 뒷다리 → 먼 앞다리 → 꼬리 → 먼 어깨 철판 → 몸통 살 → 등 철갑 → 가까운 뒷다리 → 가까운 앞다리 → 가까운 어깨 철판 → (입 안) → 아래턱(머리 그림의 아랫입술) → 머리.
  * 조각마다 몸 쪽 좌표의 2×3 행렬 하나 — 그림·카메라 경계·검수 도구가 같은 행렬을 쓴다.
  */
 import { HAEBI_BULGASARI as B, HAEBI_GIANT as G, HAEBI_FX as FX } from '../tune/params.ts'
@@ -21,27 +21,38 @@ const T = (x: number, y: number): Mat => [1, 0, 0, 1, x, y]
 const Rm = (a: number): Mat => [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]
 const Sm = (x: number, y: number): Mat => [x, 0, 0, y, 0, 0]
 export const apply = (m: Mat, x: number, y: number): Point => point(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5])
-/** 그릴 조각 하나 — 몸 쪽 좌표 행렬 · 부서져 어둡게 · 지울 다각형(구운 그림 px) · 짙기 */
-export interface Item { readonly piece: BulgasariPiece; readonly m: Mat; readonly shade: boolean; readonly clip?: readonly XY[]; readonly alpha?: number }
+/** 그릴 조각 하나 — 몸 쪽 좌표 행렬 · 부서져 어둡게 · 지울 다각형(구운 그림 px) · 이 안만 남길 다각형 · 짙기 · 그림(없으면 piece 그림) */
+export interface Item { readonly piece: BulgasariPiece; readonly m: Mat; readonly shade: boolean; readonly clip?: readonly XY[]; readonly keep?: readonly XY[]; readonly alpha?: number; readonly src?: BulgasariPiece }
+/** 그 조각이 쓰는 그림 */
+export const artOf = (it: Item): BulgasariPiece => it.src ?? it.piece
 /** 원본 1px 의 몸 쪽 크기 → 구운 그림 1px 의 크기 */
 const worldPerBaked = (piece: BulgasariPiece, scale: number) => scale * K / bakedPerSource(piece)
-type Pin = 'body' | 'back' | 'head' | 'jaw' | 'shoulder-near' | 'shoulder-far'
+type Pin = 'body' | 'back' | 'head' | 'shoulder-near' | 'shoulder-far'
 function pinMat(piece: Pin, at: Point, angle: number, sy = 1): Mat {
   const s = S[piece], k = worldPerBaked(piece, s.scale), p = bakedPoint(piece, s.pivot)
   return mul(mul(mul(T(at.x, at.y), Rm(angle + s.turn)), Sm(k, k * sy)), T(-p[0], -p[1]))
 }
-/** 다리 한 장 — 소켓→발 축으로만 줄고 늘며(무릎을 굽히는 듯) 굵기는 쉬는 길이 그대로 */
+/** 그림 축 a→b 를 뼈 root→end 에 — 축으로만 줄고 늘며(무릎을 굽히는 듯) 굵기는 쉬는 길이(rest) 그대로 */
+function axisMat(a: XY, b: XY, root: Point, end: Point, rest: number, width: number): Mat {
+  const img = Math.hypot(b[0] - a[0], b[1] - a[1]), now = Math.hypot(end.x - root.x, end.y - root.y)
+  return mul(mul(mul(mul(T(root.x, root.y), Rm(Math.atan2(end.y - root.y, end.x - root.x))), Sm(now / img, rest / img * width)), Rm(-Math.atan2(b[1] - a[1], b[0] - a[0]))), T(-a[0], -a[1]))
+}
+/** 쉬는 자세에서 발톱 끝(sole)이 발 뼈에서 떨어진 자리 (몸 쪽 좌표 · 다리마다 고정) */
+const SOLE = Object.fromEntries((['fore-near', 'fore-far', 'hind-near', 'hind-far'] as const).map(id => {
+  const s = S[id], r = legRest(id), p = apply(axisMat(bakedPoint(id, s.from), bakedPoint(id, s.to), r.socket, r.paw, Math.hypot(r.paw.x - r.socket.x, r.paw.y - r.socket.y), s.width), ...bakedPoint(id, s.sole))
+  return [id, point(p.x - r.paw.x, p.y - r.paw.y)]
+})) as Record<LegId, Point>
+/** 다리 한 장 — 소켓→발톱 끝 축으로 줄고 늘어 발톱 끝이 늘 발 뼈 + SOLE 에 온다 (쉬는 자세는 to 로 맞춘 그대로 · 발이 뜨거나 묻히지 않게) */
 function legMat(id: LegId, root: Point, paw: Point): Mat {
-  const s = S[id], a = bakedPoint(id, s.from), b = bakedPoint(id, s.to), img = Math.hypot(b[0] - a[0], b[1] - a[1])
-  const r = legRest(id), rest = Math.hypot(r.paw.x - r.socket.x, r.paw.y - r.socket.y), now = Math.hypot(paw.x - root.x, paw.y - root.y)
-  return mul(mul(mul(mul(T(root.x, root.y), Rm(Math.atan2(paw.y - root.y, paw.x - root.x))), Sm(now / img, rest / img * s.width)), Rm(-Math.atan2(b[1] - a[1], b[0] - a[0]))), T(-a[0], -a[1]))
+  const s = S[id], r = legRest(id), o = SOLE[id], end = point(paw.x + o.x, paw.y + o.y)
+  return axisMat(bakedPoint(id, s.from), bakedPoint(id, s.sole), root, end, Math.hypot(r.paw.x + o.x - r.socket.x, r.paw.y + o.y - r.socket.y), s.width)
 }
 function tailMat(root: Point, tip: Point): Mat {
   const s = S.tail, a = bakedPoint('tail', s.from), b = bakedPoint('tail', s.to), k = Math.hypot(tip.x - root.x, tip.y - root.y) / Math.hypot(b[0] - a[0], b[1] - a[1])
   return mul(mul(mul(T(root.x, root.y), Rm(Math.atan2(tip.y - root.y, tip.x - root.x) - Math.atan2(b[1] - a[1], b[0] - a[0]))), Sm(k, k)), T(-a[0], -a[1]))
 }
-const LIP = S.head.lip.map(p => bakedPoint('head', p))
-/** 이만큼 벌어져야 아래턱 그림으로 바꾼다 (그 아래는 머리 그림의 다문 입) */
+const LIP = S.head.lip.map(p => bakedPoint('head', p)), MOUTH = S.head.mouth.map(p => bakedPoint('head', p)), THROAT = S.head.throat.map(p => bakedPoint('head', p))
+/** 이만큼 벌어져야 아랫입술을 떼어 돌린다 (그 아래는 머리 그림의 다문 입 그대로) */
 const JAW_SHOW = .06
 /** 그릴 조각 차례 (몸 쪽 좌표) — 그림과 카메라 경계와 검수 도구가 같은 것을 쓴다 */
 export function bulgasariLayout(pose: BulgasariPose, partHP: Readonly<Record<BulgasariHp, number>>): Item[] {
@@ -50,19 +61,20 @@ export function bulgasariLayout(pose: BulgasariPose, partHP: Readonly<Record<Bul
   const swell = 1 + sk.body.swell * .06
   leg('hind-far'); leg('fore-far')
   items.push({ piece: 'tail', m: tailMat(sk.tail.at, sk.tail.tip), shade: false })
-  if (!broken('shoulder')) items.push({ piece: 'shoulder-far', m: pinMat('shoulder-far', point(sk.shoulder.at.x + B.rig.far[0] * K * 1.4, sk.shoulder.at.y + B.rig.far[1] * K * 1.6), sk.shoulder.angle), shade: false })
+  if (!broken('shoulder')) items.push({ piece: 'shoulder-far', m: pinMat('shoulder-far', point(sk.shoulder.at.x + V.farShoulder[0] * K, sk.shoulder.at.y + V.farShoulder[1] * K), sk.shoulder.angle), shade: false })
   items.push({ piece: 'body', m: pinMat('body', sk.body.at, sk.body.angle, swell), shade: false })
   if (!broken('back')) items.push({ piece: 'back', m: pinMat('back', sk.back.at, sk.body.angle), shade: false })
   leg('hind-near'); leg('fore-near')
   if (!broken('shoulder')) items.push({ piece: 'shoulder-near', m: pinMat('shoulder-near', sk.shoulder.at, sk.shoulder.angle), shade: false })
-  // 다문 입은 머리 그림의 아랫입술 그대로 · 벌리면 그 입술을 지우고 아래턱 그림이 경첩에서 돌아 내려온다
-  const open = sk.jaw.open > JAW_SHOW
-  if (open) items.push({ piece: 'jaw', m: pinMat('jaw', sk.jaw.at, sk.jaw.angle - B.rig.jaw.angle), shade: broken('jaw') })
-  items.push({ piece: 'head', m: pinMat('head', sk.head.at, sk.head.angle), shade: broken('head'), ...(open ? { clip: LIP } : {}) })
+  // 다문 입은 머리 그림 그대로 · 벌리면 머리 그림의 아랫입술(head.lip)만 떼어 경첩(턱 뼈 sk.jaw.at)에서 돌린다 —
+  // 같은 그림이라 아래턱이 하나로 읽히고 다물 때 이음매가 없다 (11-30 따로 그린 아래턱 그림은 머리보다 크게 처져 「주둥이가 둘」로 보였다)
+  const open = sk.jaw.open > JAW_SHOW, head = pinMat('head', sk.head.at, sk.head.angle)
+  if (open) { const h = sk.jaw.at, turn = sk.jaw.angle - B.rig.jaw.angle - sk.head.angle; items.push({ piece: 'jaw', src: 'head', keep: LIP, m: mul(mul(mul(T(h.x, h.y), Rm(turn)), T(-h.x, -h.y)), head), shade: broken('jaw') }) }
+  items.push({ piece: 'head', m: head, shade: broken('head'), ...(open ? { clip: LIP } : {}) })
   return items
 }
 function corners(it: Item): Point[] {
-  const [w, h] = BULGASARI_SOURCE[it.piece].size
+  const [w, h] = BULGASARI_SOURCE[artOf(it)].size
   return [[0, 0], [w, 0], [w, h], [0, h]].map(([u, v]) => apply(it.m, u!, v!))
 }
 const squash = (pose: BulgasariPose) => 1 - pose.turn * V.turnSquash
@@ -117,22 +129,30 @@ function drawItem(ctx: CanvasRenderingContext2D, img: HTMLImageElement, it: Item
   ctx.save(); ctx.transform(it.m[0], it.m[1], it.m[2], it.m[3], it.m[4], it.m[5])
   if (it.alpha !== undefined) ctx.globalAlpha *= it.alpha
   if (it.clip) {
-    const [w, h] = BULGASARI_SOURCE[it.piece].size
+    const [w, h] = BULGASARI_SOURCE[artOf(it)].size
     ctx.beginPath(); ctx.rect(0, 0, w, h); it.clip.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.clip('evenodd')
   }
+  if (it.keep) { ctx.beginPath(); it.keep.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.clip() }
   ctx.drawImage(src, 0, 0)
   ctx.restore()
 }
-/** 턱이 벌어지면 윗입술과 아래턱 사이를 입 안 빛으로 메운다 (머리 그림의 아랫입술은 지운다) */
+/** 벌린 입 안 (몸 쪽 좌표) — 윗입술 선(head.mouth)과 돌아간 아래턱의 같은 선 사이 */
 function mouthCavity(items: readonly Item[]): Point[] | null {
   const head = items.find(i => i.piece === 'head'), jaw = items.find(i => i.piece === 'jaw')
   if (!head?.clip || !jaw) return null
-  const lip = S.head.lip, j = S.jaw, top = [lip[0]!, lip[1]!].map(p => bakedPoint('head', p)), low = [j.lipFront, j.lipBack].map(p => bakedPoint('jaw', p))
-  return [apply(head.m, top[0]![0], top[0]![1]), apply(head.m, top[1]![0], top[1]![1]), apply(jaw.m, low[0]![0], low[0]![1]), apply(jaw.m, low[1]![0], low[1]![1])]
+  const [b, f] = [MOUTH[0]!, MOUTH[1]!]
+  return [apply(head.m, b[0], b[1]), apply(head.m, f[0], f[1]), apply(jaw.m, f[0], f[1]), apply(jaw.m, b[0], b[1])]
 }
-function drawPose(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTMLImageElement>, g: BulgasariState, pose: BulgasariPose, alpha: number): boolean {
+/** 입 안을 아래턱보다 먼저 — 떼어 낸 아랫입술 자리(입 안 앞 끝까지)는 같은 그림을 입 안 빛으로 · 윗입술과 아래턱 사이는 입 안 빛 */
+function drawMouth(ctx: CanvasRenderingContext2D, img: HTMLImageElement, items: readonly Item[]) {
+  const cave = mouthCavity(items), head = items.find(i => i.piece === 'head'); if (!cave || !head) return
+  drawItem(ctx, img, { piece: 'jaw', src: 'head', keep: THROAT, m: head.m, shade: false }, V.mouthShade)
+  ctx.fillStyle = V.mouthColor; ctx.beginPath(); cave.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fill()
+}
+/** 한 자세를 그린다 (검수 도구도 이것을 그대로 쓴다 — tools/out/bulga/probe.html) */
+export function drawPose(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTMLImageElement>, g: Pick<BulgasariState, 'partHP' | 'state' | 'age'>, pose: BulgasariPose, alpha: number): boolean {
   const items = bulgasariLayout(pose, g.partHP)
-  if (items.some(it => !images.get(BULGASARI_ART[it.piece]))) return false
+  if (items.some(it => !images.get(BULGASARI_ART[artOf(it)]))) return false
   ctx.save()
   try {
     ctx.globalAlpha *= alpha
@@ -141,8 +161,8 @@ function drawPose(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTM
     const exposed = (['back', 'shoulder'] as const).some(id => g.partHP[id] <= 0) && g.state !== 'dead'
     const pulse = exposed ? V.exposedPulse * (.55 + .45 * Math.sin(g.age * TAU * V.exposedPulseHz)) : 0
     for (const it of items) {
-      const img = images.get(BULGASARI_ART[it.piece])!
-      if (it.piece === 'head') { const cave = mouthCavity(items); if (cave) { ctx.fillStyle = V.mouthColor; ctx.beginPath(); cave.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fill() } }
+      const img = images.get(BULGASARI_ART[artOf(it)])!
+      if (it.piece === 'jaw') drawMouth(ctx, img, items)
       drawItem(ctx, img, it)
       // 철갑이 벗겨진 살 — 같은 몸 그림을 붉게 구워 한 번 더 (숨쉬듯 · 약점이 드러났다)
       if (it.piece === 'body' && pulse > 0) drawItem(ctx, img, { ...it, alpha: pulse }, V.exposedTint)

@@ -453,7 +453,7 @@ test('부위 그림: 열한 장이 있고 구운 크기가 표와 같다 · 원�
   assert.equal(BULGASARI_PIECES.length, 11); assert.ok(!(BULGASARI_PIECES as readonly string[]).includes('reference'))
 })
 
-test('그림은 판을 읽기만 한다: 다문 입은 아래턱 그림 없이 · 벌리면 아랫입술을 지우고 아래턱 · 모든 상태에서 그려진다', () => {
+test('그림은 판을 읽기만 한다: 다문 입은 머리 그림 그대로 · 벌리면 아랫입술을 떼어 아래턱으로 · 모든 상태에서 그려진다', () => {
   const { e, g } = ready('suction')
   assert.ok(!bulgasariLayout(g.pose, g.partHP).some(i => i.piece === 'jaw'), '다문 입')
   assert.ok(beginBulgasariMove(g, e, targetFor(e, 'suction'), 'suction', 2))
@@ -467,5 +467,7 @@ test('그림은 판을 읽기만 한다: 다문 입은 아래턱 그림 없이 �
   assert.equal(drawBulgasari(ctx, images, g, { heroX: 0, heroY: 0 }), true)
   drawBulgasariGround(ctx, g); drawBulgasariThreats(ctx, g)
   assert.equal(JSON.stringify(g), before, '그림이 판을 바꿨다')
-  assert.ok(['body', 'back', 'head', 'jaw', 'fore-near', 'hind-far', 'tail'].every(p => drawn.includes(p)), drawn.join())
+  assert.ok(['body', 'back', 'head', 'fore-near', 'hind-far', 'tail'].every(p => drawn.includes(p)), drawn.join())
+  // 벌린 아래턱은 머리 그림의 아랫입술을 떼어 돌린 것 (따로 그린 아래턱 그림은 머리보다 크게 처져 「주둥이가 둘」로 보였다 · 11-30) — 머리 그림이 입 안 · 아래턱 · 머리 세 번
+  assert.equal(drawn.filter(p => p === 'head').length, 3, drawn.join()); assert.ok(!drawn.includes('jaw'), drawn.join())
 })

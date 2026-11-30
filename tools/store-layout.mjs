@@ -12,7 +12,7 @@
 export const ASSETS = [
   {
     key: 'header', w: 920, h: 430, bake: 'capsule_header.png', ratio: '3:2 가로 (1536×1024)',
-    focus: [0.5, 0.4], logo: { w: 0.6, cx: 0.5, bottom: 0.04 }, scrim: { from: 0.58, alpha: 0.6 },
+    focus: [0.5, 0.4], logo: { w: 0.4, cx: 0.225, cy: 0.52 },
     note: '가로 3:2 로 받아 위아래를 잘라 2.14:1 로 만든다 (위쪽 40% 기준). 장수 둘 얼굴은 위 60% 안, 아래 40% 는 로고 자리.',
   },
   {
@@ -22,14 +22,19 @@ export const ASSETS = [
   },
   {
     key: 'main', w: 1232, h: 706, bake: 'capsule_main.png', ratio: '3:2 가로 (1536×1024)',
-    focus: [0.5, 0.42], logo: { w: 0.52, cx: 0.5, bottom: 0.05 }, scrim: { from: 0.66, alpha: 0.6 },
+    focus: [0.5, 0.42], logo: { w: 0.37, cx: 0.785, cy: 0.17 },
     fallback: 'public/realm/event/event-capture.jpg',
     note: '3:2 → 1.75:1 로 자른다. 굽지 않아도 된다 — 파일이 없으면 있는 그림 public/realm/event/event-capture.jpg (생포 장면) 로 만든다.',
   },
   {
     key: 'vertical', w: 748, h: 896, bake: 'capsule_vertical.png', ratio: '세로 2:3 (1024×1536)',
-    focus: [0.5, 0.36], logo: { w: 0.82, cx: 0.5, bottom: 0.04 }, scrim: { from: 0.74, alpha: 0.65 },
+    focus: [0.5, 0.36], logo: { w: 0.86, cx: 0.5, bottom: 0.04 }, scrim: { from: 0.74, alpha: 0.65 },
     note: '세로 2:3 → 0.83:1 로 아래를 조금 자른다 (위쪽 36% 기준). 머리는 위, 몸은 78% 높이에서 어둠에 잠기고 아래 22% 는 로고 자리.',
+  },
+  {
+    key: 'libcap', file: 'library-capsule', w: 600, h: 900, bake: 'capsule_library.png', ratio: '세로 2:3 (1024×1536)',
+    focus: [0.5, 0.5], logo: { w: 0.8, cx: 0.5, bottom: 0.05 }, scrim: { from: 0.74, alpha: 0.65 },
+    note: '스팀 라이브러리 세로 캡슐 600×900 (2:3 그대로 줄인다). 아래 1/4 은 어둡게 비워 둔 로고 자리.',
   },
   {
     key: 'hero', w: 3840, h: 1240, bake: 'capsule_hero.png', ratio: '3:2 가로 (1536×1024) — 가운데 가로 띠만 쓴다',

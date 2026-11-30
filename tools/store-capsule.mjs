@@ -4,7 +4,7 @@
  *   node tools/store-capsule.mjs [--src ~/Downloads] [--only header,main,..] [--lang ko|en|both] [--out D:/tmp-node/store/capsule]
  *
  * 받은 그림 이름 (tools/store-pack.mjs 꾸러미가 정해 준다 · png 또는 jpg):
- *   capsule_header · capsule_main · capsule_vertical · capsule_hero
+ *   capsule_header · capsule_main · capsule_vertical · capsule_hero · capsule_library (600×900 세로 라이브러리)
  * 나가는 것 (--out 과 tools/out/store-final/ 두 곳):
  *   header 920×430 · small 462×174 · main 1232×706 · vertical 748×896 · library-hero 3840×1240 (로고 없음) · library-logo 1280×720 (투명)
  *   로고가 들어가는 것은 <이름>.ko.png · <이름>.en.png 둘씩 (한국어 · 영어 상점)
@@ -169,7 +169,7 @@ for (const a of ASSETS) {
       if (a.dim !== undefined) dimAll(px, px.length, a.dim)
       if (a.scrim !== undefined) scrim(px, a.w, a.h, a.scrim)
       if (lg !== null) overlayLogo(px, a.w, a.h, LOGOS[lg], a.logo)
-      const name = a.key === 'hero' ? 'library-hero.png' : a.key === 'logo' ? `library-logo.${lg}.png` : `${a.key}.${lg}.png`
+      const name = a.file !== undefined ? `${a.file}.${lg}.png` : a.key === 'hero' ? 'library-hero.png' : a.key === 'logo' ? `library-logo.${lg}.png` : `${a.key}.${lg}.png`
       save(name, a.w, a.h, px)
       done.push(name)
     }
