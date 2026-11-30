@@ -93,10 +93,8 @@ export interface TownViewIn {
     readonly on: boolean; readonly html: string
     /** 궁궐 단 (1~4) — 머리 그림이 단마다 바뀐다 (town/palace-hall-<단>.jpg · 없으면 palace-hall.jpg) */
     readonly tier: number
-    /** 쌓는 중 — 머리 그림에 비계 (어둡게 + 단 구슬) */
+    /** 쌓는 중 — 궁궐 그림의 건물 자리에 비계 */
     readonly building: boolean
-    /** 단 구슬 HTML */
-    readonly pips: string
     /** 앉힐 장수 고르기 상자 (열려 있으면) */
     readonly seatBox: string
   }
@@ -315,10 +313,13 @@ export function townViewHtml(t: TownViewIn): string {
     : ''
   const pal = t.palace
   if (pal?.on === true) {
+    // 궁전 한 장면 (궁전 A안 · 형 11-30) — 궁궐 그림이 판 전체 바탕 · 그 위에 조정 자리·궁궐 올리기·큰 공사 단추 (굴리지 않는다)
+    // 위 띠: 이름 · 가진 것 한 줄 · 마을 안 보기(작게) · 나가기
     return `<div class="townv pal" role="dialog" aria-label="${tr('town.capitalAria', { name: esc(t.name) })}">`
-      + `<div class="tvtop"><b>${tr('town.palace')}</b><button class="tvx" data-act="town-out" aria-label="${tr('town.exit')}">✕</button></div>`
-      + `<div class="tvpal"><div class="tvhall${pal.building ? ' building' : ''}" style="--hall:url(${t.art}town/palace-hall-${Math.max(1, Math.min(4, pal.tier))}.jpg)"><b>${tr('town.capitalHead', { name: esc(t.name) })}</b><small>${tr('town.tier', { n: pal.tier })}</small>${pal.building ? pal.pips : ''}</div><div class="tvpbody">${pal.html}</div></div>`
-      + `<div class="tvbar"><div class="tvhave">${t.stock}</div><button class="tvgo" data-act="palace-tab" data-v="0">${ic(t.art, 'settle-hamlet')}${tr('town.seeInside')}</button></div>${pal.seatBox}${stamp}</div>`
+      + `<div class="tvtop pal2-top"><b>${tr('town.palace')}</b><small class="pal2-cap">${tr('town.capitalHead', { name: esc(t.name) })}</small><div class="tvhave pal2-have">${t.stock}</div>`
+      + `<button class="pal2-tin" data-act="palace-tab" data-v="0">${ic(t.art, 'settle-hamlet')}<span>${tr('town.seeInside')}</span></button><button class="tvx" data-act="town-out" aria-label="${tr('town.exit')}">✕</button></div>`
+      + `<div class="pal2-scene t${Math.max(1, Math.min(4, pal.tier))}${pal.building ? ' building' : ''}"><img class="pal2-bg" src="${t.art}town/palace-hall-${Math.max(1, Math.min(4, pal.tier))}.jpg" alt=""><div class="pal2-ui">${pal.html}</div></div>`
+      + `${pal.seatBox}${stamp}</div>`
   }
   const palBand = pal !== undefined ? `<button class="tvpband" data-act="palace-tab" data-v="1">${ic(t.art, 'treasure-silla-crown')}<b>${tr('town.palace')}</b><span>${tr('town.palaceBand')}</span><i>➜</i></button>` : ''
   return `<div class="townv${t.fresh ? ' fresh' : ''}${pal !== undefined ? ' hascap' : ''}" role="dialog" aria-label="${tr('town.insideAria', { name: esc(t.name) })}">`
@@ -396,48 +397,125 @@ export const TOWN_CSS = `
 .ap .tvpband { grid-area: band; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px; border: 0; border-bottom: 1px solid #c9a45a; background: url(__ART__town/palace-hall.jpg) center/cover, #2a1f14; color: #ffe2a0; font: inherit; font-size: 16px; cursor: pointer; text-shadow: 0 1px 3px #000; -webkit-tap-highlight-color: transparent; }
 .ap .tvpband img { width: 30px; height: 30px; object-fit: contain; }
 .ap .tvpband span { font-size: 13px; color: #f3e6c8; margin-right: auto; }
-.ap .townv.pal { grid-template-areas: "top" "pal" "bar"; grid-template-rows: auto 1fr auto; grid-template-columns: 100%; /* 넓은 가로 화면의 두 기둥 틀이 새어 들어와 궁전이 왼쪽 64%에 몰렸다 (스팀 스크린샷 11-11) */ }
-.ap .tvpal { grid-area: pal; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #1c1610; }
-.ap .tvhall { position: relative; flex: none; height: min(26vw, 14dvh); display: flex; align-items: flex-end; gap: 8px; padding: 8px 12px; background: linear-gradient(0deg, #1c1610cc, transparent 60%), var(--hall, none) center/cover, url(__ART__town/palace-hall.jpg) center/cover, #2a1f14; color: #f3d48a; font-size: 20px; text-shadow: 0 2px 6px #000; }
-.ap .tvhall small { font-size: 13px; padding: 1px 8px; border-radius: 10px; border: 1px solid #c9a45a; background: #1c1610cc; color: #ffe2a0; margin-bottom: 3px; }
-/* 쌓는 중 — 머리 그림이 어두워지고 비계 줄이 선다 (정지 그림 위 겹침 · 필터 애니 없음) */
-.ap .tvhall.building::before { content: ''; position: absolute; inset: 0; background: linear-gradient(#0008, #000a), repeating-linear-gradient(135deg, #0000 0 14px, #c9a45a55 14px 17px), repeating-linear-gradient(45deg, #0000 0 14px, #c9a45a33 14px 16px); pointer-events: none; }
-.ap .tvhall.building > * { position: relative; }
-.ap .tvhall .palpips { margin-left: auto; margin-bottom: 4px; }
-/* 궁궐 띠 · 조정 세 칸 · 대신 뽑기 (CAPITAL §2) */
-.ap .palsub { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 6px; }
-.ap .palsub button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; padding: 4px 6px; border-radius: 10px; border: 1px solid #5a4630; background: #1f1810; color: #c9b99a; font: inherit; font-size: 14px; cursor: pointer; }
-.ap .palsub button.on { border-color: #e8c15a; background: #3a2c12; color: #ffe08a; box-shadow: 0 0 0 1px #e8c15a55 inset; }
-.ap .palsub .wki { width: 22px; height: 22px; object-fit: contain; }
-.ap .palstrip { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin: 2px 0 8px; border-radius: 12px; border: 1px solid #c9a45a; background: #261d12; }
-.ap .palstrip.building { border-style: dashed; }
-.ap .palnow { display: flex; align-items: center; gap: 8px; }
-.ap .palnow .wki { width: 38px; height: 38px; object-fit: contain; flex: none; }
-.ap .palnow b { display: block; font-size: 17px; color: #ffe2a0; }
-.ap .palnow small { font-size: 12.5px; color: #c9b99a; }
-.ap .palgo { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "pips btn" "open open"; align-items: center; gap: 4px 10px; }
-.ap .palgo .palpips { grid-area: pips; }
-.ap .palgo .btn, .ap .palgo .wbusy { grid-area: btn; min-height: 44px; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; font-size: 14px; padding: 4px 8px; }
-.ap .palgo .wbusy { color: #ffe2a0; font-size: 14px; }
-.ap .palgo .btn .cost { display: inline-flex; flex-wrap: wrap; gap: 2px; }
-.ap .palgo .palopen { grid-area: open; font-size: 12.5px; color: #9fd18b; }
-.ap .palking { display: flex; align-items: center; gap: 8px; color: #ffe2a0; font-size: 15px; }
-.ap .palking .cjface { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #e8c15a; }
+/* 궁전 한 장면 (궁전 A안 · 형 11-30) — 위 띠 + 궁궐 그림 한 판 · 그 위에 조정 자리 셋(앞마당) · 궁궐 올리기(오른쪽 아래) · 큰 공사 단추(왼쪽 아래) · 굴리지 않는다
+   (넓은 가로 화면의 두 기둥 틀이 새어 들어오지 않게 한 기둥 · 스팀 스크린샷 11-11) */
+.ap .townv.pal { grid-template-areas: "top" "pal"; grid-template-rows: auto 1fr; grid-template-columns: 100%; }
+.ap .pal2-top { gap: 8px; }
+.ap .pal2-top > b { margin-right: 0; flex: none; }
+.ap .pal2-cap { flex: none; font-size: 13px; color: #c9b99a; white-space: nowrap; }
+.ap .pal2-have { flex: 1; min-width: 0; margin: 0; gap: 10px; overflow: hidden; }
+.ap .pal2-tin { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 12px 0 8px; border-radius: 19px; border: 1px solid #c9a45a; background: #3a2c12; color: #ffe2a0; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ap .pal2-tin .tvi { width: 24px; height: 24px; }
+.ap .pal2-tin:active { translate: 0 1px; }
+.ap .pal2-scene { grid-area: pal; position: relative; min-height: 0; overflow: hidden; background: #2a1f14; }
+.ap .pal2-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; display: block; }
+.ap .pal2-scene.t1 .pal2-bg { object-position: 50% 95%; } /* 1단 집은 낮다 — 하늘을 덜고 앞마당을 더 */
+/* 가장자리만 어둡게 — 위 띠 밑 작은 그림자 하나 · 글은 저마다 어두운 판·글자 그림자로 읽힌다 (온 화면 띠·그라디언트·거르개 없음) */
+.ap .pal2-top { position: relative; z-index: 2; box-shadow: 0 2px 6px #000b; }
+/* 쌓는 중 — 그림의 건물 자리가 어두워지고 비계 줄이 선다 (정지 그림 위 겹침 · 애니 없음) */
+.ap .pal2-scene.building .pal2-ui::before { content: ''; position: absolute; left: 28%; right: 28%; top: 3%; height: 52%; border-radius: 6px; background: repeating-linear-gradient(135deg, #0000 0 14px, #c9a45a66 14px 17px), repeating-linear-gradient(45deg, #0000 0 14px, #c9a45a44 14px 16px), #0006; pointer-events: none; }
+.ap .pal2-ui { position: absolute; inset: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; grid-template-areas: "fest fest fest" ". . ." "great court raise"; gap: 6px 10px; padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+.ap .pal2-ui > * { pointer-events: auto; }
+.ap .pal2-fest { grid-area: fest; justify-self: center; width: min(100%, 460px); }
+.ap .pal2-fest .festband { min-height: 36px; margin: 0; padding: 3px 10px; background: #1f1810e6; }
+.ap .pal2-fest .festband .wki { width: 26px; height: 26px; }
+.ap .pal2-fest .festband span { flex-direction: row; align-items: baseline; gap: 8px; } .ap .pal2-fest .festband b { font-size: 14px; white-space: nowrap; } .ap .pal2-fest .festband small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap .pal2-fest .festband.now { background: #4a3612; }
+/* 조정 자리 셋 — 앞마당에 큰 둥근 초상 · 자리 이름 판 · 앉힌 장수 이름 */
+.ap .pal2-court { grid-area: court; align-self: end; display: flex; justify-content: center; align-items: flex-start; gap: 6px; min-width: 0; }
+.ap .pal2-spot { --pf: clamp(54px, 17dvh, 88px); flex: 0 1 130px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.ap .pal2-seat { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0; border: 0; background: none; color: #f3e6c8; font: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ap .pal2-face { position: relative; display: grid; place-items: center; width: var(--pf); height: var(--pf); box-sizing: border-box; border-radius: 50%; border: 3px solid #c9a45a; background: #1c1610d9; box-shadow: 0 3px 8px #000b; overflow: hidden; }
+.ap .pal2-face .cjface { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ap .pal2-face > img:not(.cjface) { width: 66%; height: 66%; object-fit: contain; }
+.ap .pal2-face > i { position: absolute; font-style: normal; font-size: calc(var(--pf) * .34); line-height: 1; }
+.ap .pal2-seat.empty .pal2-face { border-style: dashed; border-color: #e0bd78; background: #1c1610b3; }
+.ap .pal2-ui .pal2-court button.pal2-seat.lock[aria-disabled="true"] { opacity: 1; cursor: default; } /* 잠김은 아래 꼴로 어둡게 — 온통 흐리면 그림 위에서 안 읽혔다 */
+.ap .pal2-ui .pal2-court button.pal2-auto[aria-disabled="true"] { opacity: .75; }
+.ap .pal2-seat.lock .pal2-face { border-color: #5a4630; background: #0b0906d9; }
+.ap .pal2-seat.lock .pal2-face > img { opacity: .45; }
+.ap .pal2-seat > b { position: relative; margin-top: -9px; padding: 0 9px; border-radius: 9px; border: 1px solid #c9a45a; background: #1c1610f0; color: #ffe2a0; font-size: 13.5px; line-height: 1.45; white-space: nowrap; }
+.ap .pal2-seat.lock > b { border-color: #5a4630; color: #a3957a; }
+.ap .pal2-seat > small { max-width: 100%; font-size: 12.5px; font-weight: 700; color: #fff4dc; text-shadow: 0 1px 2px #000, 0 0 4px #000; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap .pal2-seat .cjfx { max-width: 100%; padding: 0 6px; border-radius: 8px; background: #0b0906b3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap .pal2-seat.chosen .pal2-face, .ap .pal2-seat.open .pal2-face { border-color: #ffe08a; box-shadow: 0 0 0 2px #e8c15a, 0 0 12px #f2c14ecc; }
+.ap .pal2-seat.chosen > b, .ap .pal2-seat.open > b { border-color: #ffe08a; background: #4a3612; }
+.ap .pal2-ok { position: absolute; top: 0; left: calc(50% + var(--pf) / 2 - 18px); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #e8c15a; color: #1c1610; font-style: normal; font-weight: 700; font-size: 14px; box-shadow: 0 1px 3px #000a; }
+.ap .pal2-seat:not(.lock):active .pal2-face { transform: scale(.95); }
+/* 방금 앉혔다 — 초상이 한 번 톡 튀고 금빛 테가 번쩍 (transform·opacity 만) */
+.ap .pal2-seat.pop .pal2-face { animation: pal2pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.ap .pal2-seat.pop .pal2-face::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 5px #fff4c8, inset 0 0 14px #ffe08a; opacity: 0; animation: pal2flash .7s ease-out both; }
+@keyframes pal2pop { 0% { transform: scale(1); } 40% { transform: translateY(-7px) scale(1.16); } 100% { transform: none; } }
+@keyframes pal2flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+/* 대신 뽑기 — 대장군 자리 곁의 작은 토글 */
+.ap .pal2-auto { display: inline-flex; align-items: center; gap: 3px; min-height: 26px; max-width: 100%; padding: 1px 8px; border-radius: 13px; border: 1px solid #5a4630; background: #1c1610e6; color: #e8dcc0; font: inherit; font-size: 11.5px; white-space: nowrap; cursor: pointer; }
+.ap .pal2-auto b { font-weight: 700; }
+.ap .pal2-auto.on { border-color: #e8c15a; background: #3a2c12; color: #ffe08a; }
+.ap .pal2-auto em { font-style: normal; font-weight: 700; color: #ffe08a; }
+/* 궁궐 올리기 — 오른쪽 아래 한 덩이 */
+.ap .pal2-raise { grid-area: raise; align-self: end; width: clamp(186px, 26vw, 250px); box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px 8px; border-radius: 12px; border: 1px solid #c9a45a; background: #1c1610eb; box-shadow: 0 3px 10px #000a; }
+.ap .pal2-raise.building { border-style: dashed; }
+.ap .pal2-rnow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ap .pal2-rnow .wki { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.ap .pal2-rnow b { display: block; font-size: 15px; color: #ffe2a0; white-space: nowrap; }
+.ap .pal2-rnow small { display: block; font-size: 12px; color: #c9b99a; white-space: nowrap; }
+.ap .pal2-raise .palpips { align-self: center; }
+.ap .pal2-raise .btn { min-height: 40px; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; font-size: 13px; padding: 3px 6px; }
+.ap .pal2-raise .btn .cost { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin: 0; max-width: 100%; }
+.ap .pal2-raise .btn .cost .cg { padding: 0 4px 0 2px; font-size: 12.5px; } .ap .pal2-raise .btn .cost .cg i { display: none; } .ap .pal2-raise .btn .cost .cgi { width: 16px; height: 16px; } /* 값 칩 셋이 좁은 덩이 밖으로 삐져나갔다 (667 폭) */
+.ap .pal2-raise .wbusy { padding: 6px 0; text-align: center; font-size: 14px; font-weight: 700; color: #ffe2a0; }
+.ap .pal2-raise .wdone { font-size: 14px; font-weight: 700; color: #ffe08a; }
+.ap .pal2-open { font-size: 12px; color: #9fd18b; text-align: center; }
+.ap .pal2-king { display: flex; align-items: center; gap: 6px; color: #ffe2a0; font-size: 14px; }
+.ap .pal2-king .cjface { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid #e8c15a; }
+/* 큰 공사 · 큰 잔치 — 왼쪽 아래 단추 하나 → 같은 판 위 떴다 사라지는 상자 */
+.ap .pal2-gbtn { grid-area: great; align-self: end; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 88px; padding: 6px 4px; border-radius: 12px; border: 1px solid #c9a45a; background: #1c1610eb; color: #ffe2a0; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.2; text-align: center; cursor: pointer; box-shadow: 0 3px 10px #000a; -webkit-tap-highlight-color: transparent; }
+.ap .pal2-gbtn .wki { width: 40px; height: 40px; object-fit: contain; }
+.ap .pal2-gbtn.on { border-color: #ffe08a; background: #4a3612; }
+.ap .pal2-gbtn:active { translate: 0 1px; }
+.ap .pal2-gov { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 8px; background: #000b; animation: cjin .16s ease-out both; }
+.ap .pal2-gbox { width: min(100%, 900px); max-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 6px 10px 8px; border-radius: 14px; border: 2px solid #c9a45a; background: #1c1610; box-shadow: 0 8px 30px #000c; overflow: hidden; animation: cjpop .22s cubic-bezier(.2, 1.4, .4, 1) both; }
+.ap .pal2-ghd { display: flex; align-items: center; gap: 8px; }
+.ap .pal2-ghd .wki { width: 28px; height: 28px; object-fit: contain; }
+.ap .pal2-ghd b { font-size: 17px; color: #ffe2a0; }
+.ap .pal2-x { margin-left: auto; width: 36px; height: 36px; flex: none; border-radius: 50%; border: 1px solid #c9a45a; background: #1c1610; color: #f3e6c8; font-size: 17px; cursor: pointer; }
+.ap .pal2-gbody { min-height: 0; }
+.ap .pal2-gbody h3 { margin: 2px 0; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.ap .pal2-gbody h3 .wki { width: 22px; height: 22px; object-fit: contain; }
+.ap .pal2-gbody .wgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 2px 0 4px; }
+.ap .pal2-gbody .wcard { padding: 4px 4px; gap: 2px; }
+.ap .pal2-gbody .wcard .wpic, .ap .pal2-gbody .wcard .wimg { width: 48px; height: 48px; }
+.ap .pal2-gbody .wcard .wname { font-size: 13px; }
+.ap .pal2-gbody .wcard .wgfx { font-size: 11.5px; line-height: 1.2; }
+.ap .pal2-gbody .wcard .btn { min-height: 36px; }
+.ap .pal2-gbody .wfeast { flex-direction: row; align-items: center; margin: 2px 0 0; padding: 4px 8px; gap: 8px; }
+.ap .pal2-gbody .wfeast .fodds { flex: 1; }
+.ap .pal2-gbody .wfeast .btn { min-height: 42px; }
+.ap .pal2-solo { position: absolute; inset: 0; overflow: auto; padding: 8px 12px; background: #1c1610e6; }
 .ap .palpips { display: inline-flex; gap: 5px; font-style: normal; }
 .ap .palpips u { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #c9a45a99; background: #2a2016; text-decoration: none; }
 .ap .palpips u.on { background: #e8c15a; border-color: #ffe08a; box-shadow: 0 0 6px #e8c15a88; }
 .ap .palpips u.go { background: #6a5420; animation: wgpulse 1.2s ease-in-out infinite alternate; }
-.ap .cjgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 6px; }
-.ap .cjseat { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 104px; padding: 6px 4px; border-radius: 12px; border: 1px dashed #5a4630; background: #1f1810; color: #f3e6c8; font: inherit; cursor: pointer; text-align: center; min-width: 0; -webkit-tap-highlight-color: transparent; }
-.ap .cjseat.has { border-style: solid; border-color: #c9a45a; background: #261d12; }
-.ap .cjseat.lock { opacity: .6; cursor: default; }
-.ap .cjseat.chosen, .ap .cjseat.open { border-style: solid; border-color: #e8c15a; background: #3a2c12; box-shadow: 0 0 0 1px #e8c15a66 inset, 0 0 10px #e8c15a44; }
-.ap .cjseat b { font-size: 14px; color: #ffe2a0; }
-.ap .cjseat small { font-size: 12px; color: #c9b99a; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ap .cjic { font-size: 30px; line-height: 1; } .ap .cjic img { width: 44px; height: 44px; object-fit: contain; display: block; filter: drop-shadow(0 2px 3px #000a); } .ap .cjseat.empty .cjic img { opacity: .75; } /* 조정 자리 아이콘 (제미나이 11-11) */
-.ap .cjseat .cjface { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #c9a45a; }
+/* 세로 폰 — 자리 셋이 한 줄 · 그 밑에 큰 공사 단추와 궁궐 올리기 */
+@media (max-width: 559px), (orientation: portrait) {
+  .ap .pal2-ui { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; grid-template-areas: "fest fest" ". ." "court court" "great raise"; }
+  .ap .pal2-raise { width: auto; justify-self: stretch; }
+  .ap .pal2-cap { display: none; }
+  .ap .pal2-gbody .wgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ap .pal2-gbox { max-height: 100%; overflow-y: auto; }
+}
+@media (max-width: 760px) { .ap .pal2-cap { display: none; } .ap .pal2-have { gap: 6px; } }
+/* 넓은 PC 화면 — 자리·올리기 덩이를 조금 크게 (그림은 그대로 판 가득) */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .ap .pal2-spot { --pf: clamp(84px, 14dvh, 120px); flex-basis: 170px; }
+  .ap .pal2-seat > b { font-size: 16px; } .ap .pal2-seat > small { font-size: 14px; } .ap .pal2-seat .cjfx { font-size: 13px; }
+  .ap .pal2-raise { width: 300px; padding: 10px 12px; gap: 6px; } .ap .pal2-rnow b { font-size: 18px; } .ap .pal2-rnow small, .ap .pal2-open { font-size: 13.5px; } .ap .pal2-raise .btn { min-height: 48px; font-size: 15px; }
+  .ap .pal2-gbtn { width: 110px; font-size: 14px; } .ap .pal2-gbtn .wki { width: 52px; height: 52px; }
+  .ap .pal2-auto { min-height: 30px; font-size: 13px; }
+}
+/* 조정 자리 아이콘 (제미나이 11-11) — 앉힐 장수 고르기 상자 머리에 */
+.ap .cjic { font-size: 30px; line-height: 1; } .ap .cjic img { width: 44px; height: 44px; object-fit: contain; display: block; filter: drop-shadow(0 2px 3px #000a); }
 .ap .cjfx { font-style: normal; font-size: 11.5px; color: #9fd18b; line-height: 1.2; }
-.ap .cjok { position: absolute; top: 4px; right: 6px; font-style: normal; font-weight: 700; color: #ffe08a; }
 .ap .festband { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin: 0 0 6px; padding: 6px 12px; border-radius: 12px; border: 1px solid #7a6238; background: #1f1810; color: #f3e6c8; font: inherit; font-size: 14px; text-align: left; -webkit-tap-highlight-color: transparent; }
 .ap .festband .wki { width: 34px; height: 34px; object-fit: contain; flex: none; }
 .ap .festband span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .ap .festband b { font-size: 15px; color: #ffe2a0; } .ap .festband small { font-size: 12px; color: #c9b99a; } .ap .festband i { font-style: normal; font-size: 18px; color: #ffe2a0; }
@@ -445,9 +523,6 @@ export const TOWN_CSS = `
 .ap .festband.now:active { transform: scale(.97); }
 @keyframes festBreath { 50% { box-shadow: 0 0 20px #f2c14ecc; border-color: #ffe08a; } }
 @media (prefers-reduced-motion: reduce) { .ap .festband.now { animation: none; } }
-.ap .cjauto { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 0 0 6px; padding: 4px 10px; border-radius: 12px; border: 1px solid #5a4630; background: #1f1810; color: #f3e6c8; font: inherit; font-size: 14px; cursor: pointer; }
-.ap .cjauto.on { border-color: #e8c15a; background: #3a2c12; color: #ffe08a; box-shadow: 0 0 0 1px #e8c15a55 inset; }
-.ap .cjauto .cjok { position: static; }
 /* 앉힐 장수 고르기 — 떴다 사라지는 상자 (바깥을 누르면 닫힌다) */
 .ap .cjov { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 12px; background: #000b; animation: cjin .16s ease-out both; }
 @keyframes cjin { from { opacity: 0; } to { opacity: 1; } }
@@ -467,32 +542,24 @@ export const TOWN_CSS = `
 .ap .cjnum s { text-decoration: none; font-size: 20px; font-weight: 700; color: #ffe08a; }
 .ap .cjwhy { font-style: normal; font-size: 11px; color: #e8a08a; line-height: 1.2; }
 .ap .cjtag { font-style: normal; font-size: 11px; color: #ffe08a; }
-@media (prefers-reduced-motion: reduce) { .ap .cjov, .ap .cjbox, .ap .palpips u.go { animation: none !important; } }
-.ap .tvpbody { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 8px; }
-.ap .tvpbody h3 { margin: 4px 0; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-.ap .tvpbody .wgrid { gap: 6px; margin: 2px 0 6px; }
-.ap .tvpbody .wcard { padding: 5px 4px; gap: 2px; }
-.ap .tvpbody .wcard .wpic, .ap .tvpbody .wcard .wimg { width: 44px; height: 44px; }
-.ap .tvpbody .wcard .wname { font-size: 13px; }
-.ap .tvpbody .wcard .wgfx { font-size: 11.5px; }
-.ap .tvpbody .wcard .btn { min-height: 36px; }
-.ap .tvpbody .wfeast { margin: 2px 0 4px; padding: 6px 8px; gap: 6px; }
-.ap .tvpbody .wfeast .btn { min-height: 44px; }
-/* 낮은 폰(640 높이)에서도 큰 공사 넷이 한 화면에 — 머리 그림·그림·설명 줄을 줄인다 (슬라이드 금지) */
-@media (max-height: 880px) {
-  .ap .tvhall { height: min(18vw, 9dvh); font-size: 16px; padding: 4px 10px; }
-  .ap .tvpbody { padding: 2px 8px 4px; } .ap .tvpbody h3 { margin: 2px 0; font-size: 13px; }
-  .ap .tvpbody .wgrid { gap: 4px; } .ap .tvpbody .wcard { padding: 3px 3px; }
-  .ap .tvpbody .wcard .wpic, .ap .tvpbody .wcard .wimg { width: 30px; height: 30px; }
-  .ap .tvpbody .wcard .wgfx { display: none; } .ap .tvpbody .wcard .wname { font-size: 12px; }
-  .ap .tvpbody .wcard .btn { min-height: 30px; font-size: 12px; padding: 2px 4px; }
-  .ap .tvpbody .wfeast { padding: 4px 6px; } .ap .tvpbody .wfeast .btn { min-height: 36px; }
-  /* 값 칩이 글자와 한 줄에 들게 — 두 줄로 꺾여 단추가 61px 이 되고 큰 잔치가 밑으로 잘렸다 */
-  .ap .tvpbody .wcard .btn { flex-wrap: nowrap; gap: 2px 3px; } .ap .tvpbody .wcard .btn .cost { margin: 0; gap: 2px; } .ap .tvpbody .wcard .btn .cost .cg { padding: 0 3px 0 1px; font-size: 11px; } .ap .tvpbody .wcard .btn .cost .cg i { display: none; } .ap .tvpbody .wcard .btn .cost .cgi { width: 14px; height: 14px; }
-  .ap .tvpbody .wcard { gap: 1px; } .ap .tvpbody .wcard .wpips { margin: 0; }
-  .ap .palsub button { min-height: 36px; }
+/* 가로로 눕힌 폰 — 장수 고르기 상자를 넓게 펴서 한 화면에 (세 칸 두 줄이면 아래가 화면 밖으로 잘렸다 · 궁전 A안 11-30) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .ap .cjov { padding: 8px; }
+  .ap .cjbox { box-sizing: border-box; width: min(100%, 860px); gap: 6px; padding: 6px 10px 8px; }
+  .ap .cjlist { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .ap .cjpk { min-height: 0; padding: 4px 3px; gap: 1px; }
+  .ap .cjpk .cjpf { width: 40px; height: 40px; }
+  .ap .cjnum s { font-size: 17px; }
+  .ap .cjbox > .btn { min-height: 38px; }
 }
-@media (max-height: 680px) { .ap .tvhall { height: min(13vw, 7dvh); } .ap .tvpbody .wcard .wname { line-height: 1.1; } .ap .tvpbody .wfeast { margin: 0; } .ap .tvpbody .wcard .btn { min-height: 28px; } }
+@media (prefers-reduced-motion: reduce) { .ap .cjov, .ap .cjbox, .ap .palpips u.go, .ap .pal2-gov, .ap .pal2-gbox, .ap .pal2-seat.pop .pal2-face, .ap .pal2-seat.pop .pal2-face::after { animation: none !important; } }
+/* 낮은 화면 — 큰 공사 상자의 카드가 한 화면에 들게 (값 칩이 글자와 한 줄에 · 슬라이드 금지) */
+@media (max-height: 520px) {
+  .ap .pal2-gbody .wcard .wpic, .ap .pal2-gbody .wcard .wimg { width: 36px; height: 36px; }
+  .ap .pal2-gbody .wcard .btn { min-height: 32px; font-size: 12px; padding: 2px 4px; flex-wrap: nowrap; gap: 2px 3px; }
+  .ap .pal2-gbody .wcard .btn .cost { margin: 0; gap: 2px; } .ap .pal2-gbody .wcard .btn .cost .cg { padding: 0 3px 0 1px; font-size: 11px; } .ap .pal2-gbody .wcard .btn .cost .cg i { display: none; } .ap .pal2-gbody .wcard .btn .cost .cgi { width: 14px; height: 14px; }
+  .ap .pal2-gbody .wcard .wpips { margin: 0; }
+}
 /* ② 판 — 바탕 그림 한 장(1376×768)을 폭에 꽉 차게 · 양옆 풀밭(터는 가로 14~86%)을 잘라 크게 · 세로가 모자라면 위아래를 24% 까지 잘라 맞추고, 세로가 남으면(가로 화면 기둥) 위아래에 띠를 둔다 */
 .ap .tvstage { grid-area: stage; position: relative; overflow: hidden; background: #2c3a1e; min-height: 0; container-type: size; height: min(calc(100vw * 0.7344), 46dvh); }
 .ap .tvboard { isolation: isolate; --bw: min(100cqw / 0.76, 100cqh * 1376 / 768 / 0.76); position: absolute; left: 50%; top: 50%; width: var(--bw); aspect-ratio: 1376 / 768; margin-left: calc(var(--bw) / -2); margin-top: calc(var(--bw) * 768 / 1376 / -2); }
@@ -644,6 +711,11 @@ ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k} { --ar: ${v.ar.toFixed(4)}; } .ap 
   .ap .tvx { position: fixed; top: 12px; right: 14px; z-index: 70; width: auto; height: 44px; padding: 0 18px 0 14px; border-radius: 22px; border-width: 2px; font-size: 16px; font-weight: 700; box-shadow: 0 4px 14px #000c; }
   .ap .tvx::after { content: ' ${tr('town.exit')}'; }
   .ap .tvdock { padding-top: 64px; }
+  /* 궁전 판은 위 띠 안에 둔다 (마을 안 보기 곁) · 장수 고르기 상자의 ✕ 는 상자 머리에 그대로 (화면 구석으로 떠 「나가기」로 보였다) */
+  .ap .pal2-top .tvx { position: static; height: 38px; padding: 0 14px 0 10px; border-width: 1px; font-size: 14px; box-shadow: none; }
+  .ap .cjhd .tvx { position: static; width: 38px; height: 38px; padding: 0; border-radius: 50%; border-width: 1px; font-size: 18px; font-weight: 400; box-shadow: none; }
+  .ap .cjhd .tvx::after { content: none; }
+  .ap .pal2-top { border-right: 0; }
 }
 /* 가로로 눕힌 폰 — 오른쪽 기둥이 좁아 타일 넷이면 효과 글·값이 11px 로 여러 줄이었다 · 셋씩 놓고 12px (가로 화면 점검 11-22) */
 @media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {

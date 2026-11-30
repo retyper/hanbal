@@ -965,8 +965,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   let townFresh = false
   /** 도읍(궁전) 판을 펼쳤나 — 큰 공사·큰 잔치가 선다 */
   let palaceOn = false
-  /** 도읍 판의 쪽 — 궁궐·조정 / 큰 공사·큰 잔치 (한 쪽이 한 화면 · 구르지 않는다) */
-  let palaceSub: 'hall' | 'works' = 'hall'
+  /** 도읍 판 위에 큰 공사·큰 잔치 상자를 띄웠나 (떴다 사라지는 상자 · 바깥을 누르면 닫힌다 · 궁전 A안 11-30) */
+  let palGreat = false
+  /** 방금 장수를 앉힌 자리 — 그 초상이 한 번 튀고 금빛 테가 번쩍 (한 번 그리면 지운다) */
+  let seatJust: Seat | null = null
   /** 앉힐 장수를 고르는 떴다 사라지는 상자 — 어느 자리 (없으면 닫힘) */
   let seatPick: Seat | null = null
   /** 마을 안에서 고른 터와(빈 터면) 지을 일터 — 화면 고르기일 뿐 판은 「work」 명령으로만 바뀐다 (TOWN.md 11-08) */
@@ -5242,15 +5244,20 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const go = st?.busy !== undefined
     return `<i class="palpips">${Array.from({ length: stages }, (_, i) => `<u class="${i < stage ? 'on' : i === stage && go ? 'go' : ''}"></u>`).join('')}</i>`
   }
-  /** 도읍 판의 쪽 고르기 + 그 쪽 */
+  /**
+   * 궁전 한 장면 (궁전 A안 · 형 11-30 「스크롤되고 이미지는 안보이고 엉망」) — 궁궐 그림 위에 조정 자리 셋·궁궐 올리기·큰 공사 단추가 선다.
+   * 큰 공사·큰 잔치는 탭 대신 왼쪽 아래 단추 하나 → 같은 판 위 떴다 사라지는 상자 (바깥을 누르면 닫힌다)
+   */
   function palaceBodyHtml(hall: string, great: string): string {
-    const sub = hall === '' ? 'works' : palaceSub
-    const tabs = hall !== '' && great !== ''
-      ? `<div class="palsub"><button class="${sub === 'hall' ? 'on' : ''}" data-act="palace-sub" data-v="hall">${icon('treasure-silla-crown', 'wki')}${tr('pal.tabHall')}</button><button class="${sub === 'works' ? 'on' : ''}" data-act="palace-sub" data-v="works">${icon('wonder-feast', 'wki')}${tr('pal.tabWorks')}</button></div>`
+    if (hall === '') return great !== '' ? `<div class="pal2-solo">${great}</div>` : ''
+    if (great === '') return hall
+    const btn = `<button class="pal2-gbtn${palGreat ? ' on' : ''}" data-act="pal-great">${icon('wonder-feast', 'wki')}<span>${tr('pal.tabWorks').split(' · ').map(esc).join('<br>')}</span></button>`
+    const box = palGreat
+      ? `<div class="pal2-gov" data-act="pal-great-x"><div class="pal2-gbox" data-act="pal-stay"><div class="pal2-ghd">${icon('wonder-feast', 'wki')}<b>${tr('pal.tabWorks')}</b><button class="pal2-x" data-act="pal-great-x" aria-label="${tr('more.closeAria')}">✕</button></div><div class="pal2-gbody">${great}</div></div></div>`
       : ''
-    return tabs + (sub === 'hall' ? hall : great !== '' ? great : `<p class="mute">${icon('treasure-silla-crown', 'wki')} ${tr('pal.later')}</p>`)
+    return hall + btn + box
   }
-  /** 궁궐 띠 + 조정 세 칸 + 대신 뽑기 — 배우는 판에는 없다 */
+  /** 궁궐 올리기 덩이(오른쪽 아래) + 조정 자리 셋(앞마당) + 대신 뽑기(대장군 곁) + 제천 띠(위) — 배우는 판에는 없다 */
   function palaceHtml(r: Realm): string {
     const f = r.factions[me()]
     if (f === undefined || r.region === 'tutorial') return ''
@@ -5264,31 +5271,35 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const why = queued ? null : palaceBlocked(p, me()) ?? (canPalace(p, me()) ? null : shortOf({ grain: c.grain, wood: c.wood, iron: c.iron }))
     const label = tier >= 4 ? tr('pal.top') : busy ? tr('pal.building', { when: turnsLabel(r, Math.max(1, (st!.busy ?? r.season) - r.season + 1)) }) : (st?.stage ?? 0) > 0 ? tr('pal.nth', { n: (st?.stage ?? 0) + 1 }) : tr('pal.raise', { name: PALACE_NAME[to] })
     const opens: Record<number, string> = { 2: tr('pal.open2'), 3: tr('pal.open3'), 4: tr('pal.open4') }
-    let h = `<div class="palstrip${queued || busy ? ' building' : ''}"><div class="palnow">${icon('treasure-silla-crown', 'wki')}<div><b>${esc(PALACE_NAME[tier])}</b><small>${tr('pal.tier', { n: tier })}${tier < 4 ? ` ➜ ${esc(PALACE_NAME[to])}` : ''}</small></div></div>`
+    // 제천 대회 띠 — 위 띠 아래 얇게
+    const fest = festStripHtml(r)
+    let h = fest !== '' ? `<div class="pal2-fest">${fest}</div>` : ''
+    // 궁궐 올리기 — 오른쪽 아래 한 덩이 (지금 단 이름 · 구슬 · 올리기 단추 · 다음 단에서 열리는 것)
+    h += `<div class="pal2-raise${queued || busy ? ' building' : ''}"><div class="pal2-rnow">${icon('treasure-silla-crown', 'wki')}<div><b>${esc(PALACE_NAME[tier])}</b><small>${tr('pal.tier', { n: tier })}${tier < 4 ? ` ➜ ${esc(PALACE_NAME[to])}` : ''}</small></div></div>`
     if (tier < 4) {
-      h += `<div class="palgo">${palacePips(p)}`
+      h += palacePips(p)
       h += busy && !queued ? `<span class="wbusy">${label}</span>` : `<button class="btn${queued ? ' on' : ''}" data-act="palace"${why === null ? '' : noBtn(why)}>${label}${costHtml({ grain: c.grain, wood: c.wood, iron: c.iron })}</button>`
-      h += `<small class="palopen">${opens[to] ?? ''}</small></div>`
-    } else h += `<span class="wdone">${tr('pal.done', { n: tier })}</span>${f.ruler !== undefined && r.heroes[f.ruler] !== undefined ? `<span class="palking">${bust(r.heroes[f.ruler], 'cjface')}<b>${tr('pal.king', { name: esc(r.heroes[f.ruler]!.name) })}</b></span>` : ''}`
-    h += `</div><div class="cjgrid">`
+      h += `<small class="pal2-open">${opens[to] ?? ''}</small>`
+    } else h += `<span class="wdone">${tr('pal.done', { n: tier })}</span>${f.ruler !== undefined && r.heroes[f.ruler] !== undefined ? `<span class="pal2-king">${bust(r.heroes[f.ruler], 'cjface')}<b>${tr('pal.king', { name: esc(r.heroes[f.ruler]!.name) })}</b></span>` : ''}`
+    h += `</div><div class="pal2-court">`
+    // 대장군의 대신 뽑기 — 켜면 계절마다 「알아서 뽑기」와 같은 셈으로 징병 (봄은 쉰다) · 대장군이 있어야 · 대장군 자리 곁의 작은 토글
+    const on = autoDraftOn(p, me())
+    const general = seatHero(p, me(), 'general')
+    const pend = musters.some((o) => o.kind === 'autoDraft')
+    const auto = `<button class="pal2-auto${on ? ' on' : ''}" data-act="autodraft"${general === null ? noBtn(seatOpen(p, me(), 'general') ? tr('pal.needGeneral') : tr('pal.needGeneralTier', { n: SEAT_DEFS.general.tier })) : ''} data-tip="${tr('pal.autoTip')}">${tr('pal.auto')} <b>${on ? tr('pal.on') : tr('pal.off')}</b>${pend ? '<em>✓</em>' : ''}</button>`
+    // 조정 자리 셋 — 앞마당에 나란히 큰 둥근 초상 (빈 자리는 그 자리 그림 · 잠긴 자리는 어둡게 🔒)
     for (const s of SEATS) {
       const d = SEAT_DEFS[s]
       const open = seatOpen(p, me(), s)
       const hero = seatHero(p, me(), s)
       const chosen = musters.some((o) => o.kind === 'seat' && o.seat === s)
-      if (!open) {
-        h += `<button class="cjseat lock" data-act="seat-open" data-seat="${s}"${noBtn(tr('pal.seatLock', { n: d.tier }))}><span class="cjic">🔒</span><b>${d.name}</b><small>${tr('pal.tier', { n: d.tier })}</small></button>`
-        continue
-      }
-      h += `<button class="cjseat${hero !== null ? ' has' : ' empty'}${chosen ? ' chosen' : ''}${seatPick === s ? ' open' : ''}" data-act="seat-open" data-seat="${s}">${hero !== null ? bust(hero, 'cjface') : `<span class="cjic"><img src="${ART}icon/${d.icon}.png" alt=""></span>`}<b>${d.name}</b><small>${hero !== null ? esc(hero.name) : tr('pal.vacant')}</small>${hero !== null ? `<i class="cjfx">${esc(seatFx(s, hero)[0] ?? '')}</i>` : ''}${chosen ? '<em class="cjok">✓</em>' : ''}</button>`
+      h += `<div class="pal2-spot">`
+      if (!open) h += `<button class="pal2-seat lock" data-act="seat-open" data-seat="${s}"${noBtn(tr('pal.seatLock', { n: d.tier }))}><span class="pal2-face"><img src="${ART}icon/${d.icon}.png" alt=""><i>🔒</i></span><b>${d.name}</b><small>${tr('pal.tier', { n: d.tier })}</small></button>`
+      else h += `<button class="pal2-seat${hero !== null ? ' has' : ' empty'}${chosen ? ' chosen' : ''}${seatPick === s ? ' open' : ''}${seatJust === s ? ' pop' : ''}" data-act="seat-open" data-seat="${s}"><span class="pal2-face">${hero !== null ? bust(hero, 'cjface') : `<img src="${ART}icon/${d.icon}.png" alt="">`}</span><b>${d.name}</b><small>${hero !== null ? esc(hero.name) : tr('pal.vacant')}</small>${hero !== null ? `<i class="cjfx">${esc(seatFx(s, hero)[0] ?? '')}</i>` : ''}${chosen ? '<em class="pal2-ok">✓</em>' : ''}</button>`
+      if (s === 'general') h += auto
+      h += `</div>`
     }
     h += `</div>`
-    // 대장군의 대신 뽑기 — 켜면 계절마다 「알아서 뽑기」와 같은 셈으로 징병 (봄은 쉰다) · 대장군이 있어야
-    const on = autoDraftOn(p, me())
-    const general = seatHero(p, me(), 'general')
-    const pend = musters.some((o) => o.kind === 'autoDraft')
-    h += festStripHtml(r)
-    h += `<button class="cjauto${on ? ' on' : ''}" data-act="autodraft"${general === null ? noBtn(seatOpen(p, me(), 'general') ? tr('pal.needGeneral') : tr('pal.needGeneralTier', { n: SEAT_DEFS.general.tier })) : ''} data-tip="${tr('pal.autoTip')}">${tr('pal.auto')} <b>${on ? tr('pal.on') : tr('pal.off')}</b>${pend ? '<em class="cjok">✓</em>' : ''}</button>`
     return h
   }
   /** 제천 대회 띠 — 달이 다가오면 「다음 제천 대회: N달 뒤」 · 그 달이면 금빛으로 숨 쉰다(누르면 카드로) */
@@ -7532,10 +7543,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const greatH = isCap ? greatHtml(r) : ''
     const pp = leftPlan().factions[me()]?.palace
     const palace = hallH !== '' || greatH !== ''
-      ? { on: palaceOn, html: palaceBodyHtml(hallH, greatH), tier: palaceTier(leftPlan(), me()), building: pp?.busy !== undefined || musters.some((o) => o.kind === 'palace'), pips: palacePips(leftPlan()), seatBox: seatPickHtml(leftPlan()) }
+      ? { on: palaceOn, html: palaceBodyHtml(hallH, greatH), tier: palaceTier(leftPlan(), me()), building: pp?.busy !== undefined || musters.some((o) => o.kind === 'palace'), seatBox: seatPickHtml(leftPlan()) }
       : undefined
     const html = townViewHtml({ id: n.id, name: n.name, hh: n.hh, bg, art: ART, fresh: townFresh, slots, lots: cap, pick: townPick, stamp, stock, ...(palace !== undefined ? { palace } : {}) })
     if (peek !== undefined) return html
+    seatJust = null // 앉힌 자리의 번쩍은 한 번만
     if (ov === null) {
       root.insertAdjacentHTML('beforeend', `<div class="townov" style="--tf:${P.realm.townFadeMs}ms;--bf:${P.realm.townBoardFrom}"></div>`)
       ov = root.querySelector<HTMLElement>('.townov')!
@@ -8685,7 +8697,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
           // 궁전 탭 = 도읍 판을 궁전 쪽으로 곧바로 (palace-go 와 같은 길)
           const cap = realm?.factions[me()]?.capital
           if (cap === undefined || realm?.nodes[cap]?.owner !== me()) return
-          sheet = null; townIn = cap; palaceOn = true; townFresh = true; townPick = null; ring = ''
+          sheet = null; townIn = cap; palaceOn = true; palGreat = false; townFresh = true; townPick = null; ring = ''
           break
         }
         if (d['tab'] === 'heroes' && realm !== null) {
@@ -9632,9 +9644,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         townPick = { lot: i, what: null }
         break
       }
-      case 'palace-tab': palaceOn = d['v'] === '1'; seatPick = null; break
+      case 'palace-tab': palaceOn = d['v'] === '1'; seatPick = null; palGreat = false; break
       case 'fest-go': townIn = null; paint(); break // 제천 대회 띠 — 도읍 판을 닫고 카드로
-      case 'palace-sub': palaceSub = d['v'] === 'works' ? 'works' : 'hall'; seatPick = null; break
+      // 큰 공사·큰 잔치 — 궁전 판 위에 떴다 사라지는 상자 (탭 대신 · 궁전 A안 11-30)
+      case 'pal-great': palGreat = !palGreat; seatPick = null; break
+      case 'pal-great-x': palGreat = false; break
       // 궁궐 한 번 붓기 — 한 번에 하나 · 다시 누르면 거둔다 (큰 공사와 같은 꼴)
       case 'palace': musters = musters.some((o) => o.kind === 'palace') ? musters.filter((o) => o.kind !== 'palace') : [...musters, { kind: 'palace', faction: me() }]; break
       case 'seat-open': seatPick = seatPick === d['seat'] ? null : (d['seat'] as Seat); break
@@ -9647,6 +9661,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const has = realm?.factions[me()]?.seats ?? {}
         if (has[seat] !== id) musters = [{ kind: 'seat', faction: me(), seat, hero: id }, ...musters]
         seatPick = null
+        seatJust = seat
         bark(id)
         break
       }
@@ -9666,7 +9681,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'palace-go': {
         const cap = realm?.factions[me()]?.capital
         if (cap === undefined || realm?.nodes[cap]?.owner !== me()) return
-        townIn = cap; palaceOn = true; townFresh = true; townPick = null; ring = ''
+        townIn = cap; palaceOn = true; palGreat = false; townFresh = true; townPick = null; ring = ''
         break
       }
       case 'town-what': townPick = { lot: townPick?.lot ?? 0, what: d['what'] as WorkWhat }; break
