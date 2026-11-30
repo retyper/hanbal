@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ambushMap, crossMap, groundAt, highMap, holdMap, mapFor, meetMap, stakeMap, walkable } from '../../src/field/map.ts'
+import { ambushMap, crossMap, forestMap, groundAt, highMap, holdMap, mapFor, meetMap, stakeMap, walkable } from '../../src/field/map.ts'
 import type { MapMeta } from '../../src/field/map.ts'
 import { createField, runField as runFieldRaw, stepField } from '../../src/field/sim.ts'
 import { hashField } from '../../src/field/state.ts'
 import { plainSetup } from '../../src/field/scenario.ts'
-import { G_BLOCK, G_HIGH, G_PLAIN, G_SHALLOW } from '../../src/field/types.ts'
+import { G_BLOCK, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD } from '../../src/field/types.ts'
 import type { FieldMap, Squad } from '../../src/field/types.ts'
 import { P } from '../../src/tune/params.ts'
 import { assertInts, keepOnly, U as UK } from './kit.ts'
@@ -219,4 +219,21 @@ test('기습: 치는 쪽이 옆 가장자리에서 줄지어 시작한다', () =
   assert.ok(att.every(q => q.v < U(P.field.ambushEdgeCells + 2 * P.field.rowGapCells + 3)), '가장자리 곁')
   assert.ok(att.filter(q => q.grp === 'front').every(q => q.u > U(60)), '지키는 쪽 가까이')
   assert.ok(s.map.camps[1].asleep === P.field.asleepSec)
+})
+
+test('숲길: 본편 숲 길은 숲길 전장 · 가운데 길과 진영 터는 트이고 옆은 숲 · 끝까지 돌고 같은 해시', () => {
+  const m = mapFor(meta({ edgeKind: 'forest' }))!
+  assert.ok(m.cells.includes(G_WOOD), '숲 칸이 있다')
+  assert.equal(m.highOwner, -1, '높은 터가 아니다')
+  const mid = Math.floor(m.w / 2)
+  for (let cu = 0; cu < m.u; cu++) assert.notEqual(m.cells[cu * m.w + mid], G_WOOD, '가운데 길은 트였다')
+  for (const c of m.camps) assert.equal(groundAt(m, U(c.u), U(c.v)), G_PLAIN, '진영 터는 트였다')
+  assert.equal(groundAt(m, U(Math.floor(m.u / 2) - 25), U(4)), G_WOOD, '옆은 숲')
+  assert.ok((m.deco ?? []).length > 200, '나무 그림')
+  assert.equal(mapFor(meta({ edgeKind: 'forest' }, { highland: true }))!.rule, 'high', '높은 터 숲은 높은 터')
+  for (let seed = 1; seed <= 4; seed++) {
+    const a = runField(plainSetup(seed, 1300, true, forestMap())), b = runField(plainSetup(seed, 1300, true, forestMap()))
+    assert.ok(a.end !== null && a.end !== 'invalid')
+    assert.equal(hashField(a), hashField(b))
+  }
 })

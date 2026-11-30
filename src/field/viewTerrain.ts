@@ -26,7 +26,7 @@ const WATER_FORD = 'rgba(128,182,168,0.55)'
 /** 봄 개울가 진흙 · 겨울 언 개울 */
 const MUD_FILL = 'rgba(92,64,34,0.5)', ICE_FILL = 'rgba(214,232,242,0.85)', ICE_EDGE = 'rgba(255,255,255,0.7)'
 /** 숲 칸: 짙은 풀빛 그늘 (나무 소품이 그 위에 선다) */
-const WOOD_FILL = 'rgba(46,70,30,0.42)'
+const WOOD_FILL = 'rgba(28,50,20,0.62)'
 
 /** 칸 배열마다 한 번 칠해 둔다. 칸 내용이나 부서진 조각이 바뀌면(목책이 깨지면) 서명이 달라져 다시 칠한다 */
 const cache = new WeakMap<Readonly<Uint8Array>, { sig: string; cv: HTMLCanvasElement | null }>()

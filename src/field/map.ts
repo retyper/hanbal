@@ -222,11 +222,12 @@ export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
     return landAmbush(fort, defender, meta.ambush === 'success')
   }
   const crossing = meta.edgeKind === 'ford' || meta.edgeKind === 'reeds'
-  const upland = t.highland || meta.edgeKind === 'pass' || meta.edgeKind === 'forest'
-  if (crossing || upland) {
+  const upland = t.highland || meta.edgeKind === 'pass'
+  const woods = meta.edgeKind === 'forest' && !upland && !crossing
+  if (crossing || upland || woods) {
     const map = crossing
       ? (upland ? fortMap(defender,false,false,true,false,true) : riverMap(defender))
-      : mvpHighMap(defender)
+      : woods ? forestMap() : mvpHighMap(defender)
     const base = map.camps[defender]
     map.defense ??= {side:defender,u:base.u,v:base.v}
     return meta.ambush === 'none' ? map : landAmbush(map,defender,meta.ambush === 'success')
@@ -296,6 +297,41 @@ export function mvpHighMap(defender: 0 | 1 = 1): FieldMap {
   camps[defender] = { ...base, hold:true }
   const summit: Hill = { lobes:[{u:base.u,v:base.v,ru:Math.round(map.u*.16),rv:Math.round(map.w*.38)}] }
   return { ...map, rule:'high', highOwner:defender, tableland:defender, hills:[summit], camps }
+}
+
+/**
+ * 숲길 — 본편 길(edge)이 숲인 싸움. 두 진영 터와 가운데 길·빈터만 트였고 나머지는 숲이다.
+ * 길 위의 대는 화살을 그대로 맞고, 숲에 든 대는 덜 맞는 대신 약하게 친다 (sim fight · woodArrowTaken · woodAttack).
+ * 숲 두 칸 안쪽은 활 시선이 닿지 않는다(woodClear). 가장자리 흔들림은 굴림이라 씨앗 없이도 늘 같은 꼴이다.
+ */
+export function forestMap(): FieldMap {
+  const F = P.field, map = mvpMap(), U = map.u, W = map.w
+  const [c0, c1] = map.camps, mid = idiv(c0.u + c1.u, 2), cv0 = idiv(W, 2)
+  const roadHalf = idiv(F.forestRoadCells, 2), lineHalf = idiv(F.mvpMapWidthCells, 2) + 3
+  // 길 가장자리 흔들림 (-3~3칸) — 굴림을 이웃 다섯 칸으로 고르게
+  const raw = Array.from({ length: U }, (_, cu) => Math.round((roll(0, 0, `forest:${cu}`) * 2 - 1) * 4))
+  const off = raw.map((_, cu) => { let t = 0; for (let k = -2; k <= 2; k++) t += raw[Math.max(0, Math.min(U - 1, cu + k))]!; return Math.round(t / 5) })
+  const open = (cu: number, cv: number): boolean => {
+    const dv = Math.abs(cv - cv0)
+    if (dv <= roadHalf + off[cu]!) return true
+    for (const c of [c0, c1]) if (Math.abs(cu - c.u) < F.forestCampClearCells && dv <= lineHalf + off[cu]!) return true
+    const gu = (cu - mid) / Math.max(1, F.forestGladeCells), gv = dv / Math.max(1, roadHalf + F.forestGladeCells)
+    return gu * gu + gv * gv < 1
+  }
+  for (let cu = 0; cu < U; cu++) for (let cv = 0; cv < W; cv++) if (!open(cu, cv)) map.cells[cu * W + cv] = G_WOOD
+  // 나무 그림 — 트인 땅 가까운 숲은 빽빽이, 깊은 숲은 듬성듬성 (그리는 수를 줄인다)
+  const deco: Deco[] = []
+  const trees = ['pine', 'pine', 'pine-big', 'pine-small', 'oak'] as const
+  for (let cu = 0; cu < U; cu++) for (let cv = 0; cv < W; cv++) {
+    if (map.cells[cu * W + cv] !== G_WOOD) continue
+    let near = false
+    for (let k = 1; k <= 10 && !near; k++) near = (cv + k < W && map.cells[cu * W + cv + k] !== G_WOOD) || (cv - k >= 0 && map.cells[cu * W + cv - k] !== G_WOOD) || (cu + k < U && map.cells[(cu + k) * W + cv] !== G_WOOD) || (cu - k >= 0 && map.cells[(cu - k) * W + cv] !== G_WOOD)
+    const h = (k: string): number => roll(0, 0, `forestd:${k}:${cu}:${cv}`)
+    if (h('t') * 1000 >= (near ? F.forestTreePermille : idiv(F.forestTreePermille, 3))) continue
+    deco.push({ k: trees[Math.floor(h('k') * trees.length) % trees.length]!, u: cu + h('x'), v: cv + h('y') })
+  }
+  map.deco = deco
+  return map
 }
 
 /**
