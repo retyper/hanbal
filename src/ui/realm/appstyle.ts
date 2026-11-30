@@ -1679,6 +1679,8 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) :is(.mapwrap, .seasonp) { left: env(safe-area-inset-left); right: calc(var(--rail) + env(safe-area-inset-right)); top: var(--toph); bottom: 0; }
   .ap:not(.choosing) .tabs { left: auto; right: 0; top: var(--toph); bottom: 0; width: calc(var(--rail) + env(safe-area-inset-right)); height: auto; padding: 4px env(safe-area-inset-right) calc(4px + env(safe-area-inset-bottom)) 0; flex-direction: column; align-items: flex-start; gap: 4px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; border: 0; border-image: none; box-shadow: inset 1px 0 #3a2c1e; background: #120d09ed; }
   .ap:not(.choosing) .tabs::-webkit-scrollbar { display: none; }
+  /* 단추 띠도 위 띠처럼 HUD 판으로 — 바탕이 없어 지도 밖 검은 여백에 떠 보였다 (형 11-30 「우측 끝에있는 ui가 너무 게임 바깥에있는것처럼」) · 맨 위까지 올려 오른쪽 위 모서리도 메운다 */
+  .ap:not(.choosing) .tabs { top: 0; padding-top: calc(var(--toph) + 4px); background: #211910 url(__ART__ui/bar.png?v=1) center / 400% 100%; box-shadow: inset 2px 0 0 #b8944f, inset 3px 0 0 #3a2a14, -6px 0 12px #000a; z-index: 3; }
   .ap:not(.choosing) .tabs button { position: relative; flex: none; width: var(--rail); height: 44px; box-sizing: border-box; padding: 0; gap: 0; font-size: 12px !important; border: 1px solid #8e7b54; border-radius: 5px; background: linear-gradient(#514b37, #332f24); }
   .ap:not(.choosing) .tabs button.on { border-color: #e8c887; background: #5a4930; }
   .ap:not(.choosing) .tabs button.locked { opacity: 1; border-color: #77785f; background: #35372d; }
