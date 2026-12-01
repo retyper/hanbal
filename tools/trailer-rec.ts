@@ -40,7 +40,7 @@ const CLOCK = `(() => {
   if (window.__rec) return
   const R = { raf: window.requestAnimationFrame.bind(window), caf: window.cancelAnimationFrame.bind(window), now: performance.now.bind(performance), dnow: Date.now.bind(Date), st: window.setTimeout.bind(window), ct: window.clearTimeout.bind(window), si: window.setInterval.bind(window), ci: window.clearInterval.bind(window), play: HTMLMediaElement.prototype.play, pause: HTMLMediaElement.prototype.pause }
   let frozen = false, t = 0, dOff = 0, qid = 1, tid = 1e7
-  const q = new Map(), timers = new Map(), want = new WeakMap(), ran = new WeakSet()
+  const q = new Map(), timers = new Map(), want = new WeakMap(), ran = new WeakSet(), decoded = new WeakSet(), bgs = new Map()
   window.requestAnimationFrame = (cb) => { if (!frozen) return R.raf(cb); const k = qid++; q.set(k, cb); return k }
   window.cancelAnimationFrame = (k) => { if (q.has(k)) q.delete(k); else R.caf(k) }
   performance.now = () => (frozen ? t : R.now())
@@ -87,6 +87,33 @@ const CLOCK = `(() => {
     now: () => t,
     /** 지금까지 src 를 받은 그림이 다 왔나 (안 온 수) */
     pending: () => imgs.map((r) => r.deref()).filter((i) => i && i.src && !i.complete).length,
+    /** 화면의 그림이 다 왔나 — <img> 는 받고 디코드까지 · CSS 배경 그림은 같은 주소를 받아 둔다 · 안 왔으면 시계를 얼린 채 기다린다 (남은 수를 돌려준다)
+     *  12-01: 등용 연출의 금빛 액자(연출이 뜬 뒤 innerHTML 로 붙는 그림)가 반만 뜬 채 찍혔다 — JS 로 넣은 그림만 세던 pending() 으로는 못 잡았다 */
+    async ready(max = 15000) {
+      const t0 = R.now()
+      for (;;) {
+        let pend = 0
+        for (const im of document.images) {
+          if (!im.getAttribute('src') && !im.currentSrc) continue
+          if (!im.complete) { pend++; continue }
+          if (im.naturalWidth === 0) continue
+          if (!decoded.has(im)) { try { await im.decode() } catch {} decoded.add(im) }
+        }
+        for (const el of document.querySelectorAll('body *')) {
+          const b = getComputedStyle(el).backgroundImage
+          if (!b || b === 'none' || !b.includes('url(')) continue
+          for (const m of b.matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
+            const u = m[1]
+            if (u.startsWith('data:')) continue
+            let im = bgs.get(u)
+            if (!im) { im = new Image(); im.src = u; bgs.set(u, im); im.decode().catch(() => {}) }
+            if (!im.complete) pend++
+          }
+        }
+        if (pend === 0 || R.now() - t0 > max) return pend
+        await new Promise((r) => R.st(r, 100))
+      }
+    },
     wait: (ms) => new Promise((r) => R.st(r, ms)),
     freeze() {
       if (frozen) return t
@@ -101,6 +128,7 @@ const CLOCK = `(() => {
         stepAnims(ms)
         const cbs = [...q.values()]; q.clear()
         for (const cb of cbs) { try { cb(t) } catch (e) { console.error(e) } }
+        stepAnims(0) // 이 칸에 새로 생긴 CSS 애니메이션도 곧바로 멈춰 둔다 (그림을 기다리는 동안 진짜 시간으로 흐르지 않게)
         const s = stepVideos(ms)
         if (s.length && !quick) await Promise.race([Promise.all(s), new Promise((r) => R.st(r, 1500))])
         await Promise.resolve()
@@ -148,6 +176,8 @@ interface Scene {
   /** 판 저장 (phone-save.ts 갈래) · 환경 */
   save?: string
   saveEnv?: Record<string, string>
+  /** 판 저장을 고쳐 넣는다 (판 json 을 제자리에서 · 헤드리스 임시 프로필에만 들어간다) */
+  patch?: (j: any) => void
   /** 저장 칸에 더 넣을 것 */
   ls?: Record<string, string>
   /** 판 저장을 넣었으면 이어하기를 눌러 들어간다 */
@@ -197,6 +227,19 @@ function walkCircle(period = 45): (c: Ctx, f: number) => Promise<void> {
   }
 }
 
+
+/** 옥의 적장을 바꾼다 — phone-save 의 woo/woo0 판에서 갇힌 장수 자리를 id 장수에게 넘긴다 (그 장수는 본디 나라 faction 의 장수로 되돌려 가둔다 · 원래 갇혔던 장수는 제 나라 도읍으로 풀어 준다) */
+function captiveIs(id: string, faction: string): (j: any) => void {
+  return (j) => {
+    const r = j.realm, x = r.heroes[id]
+    const old = Object.values<any>(r.heroes).find((h) => h.status === 'captive' && h.captor === r.player)
+    if (x === undefined || old === undefined || old.id === id) throw new Error('옥 바꾸기 실패 ' + id)
+    for (const a of Object.values<any>(r.armies)) if (a.hero === id) a.hero = null
+    x.faction = faction
+    for (const k of ['status', 'captor', 'at', 'post', 'caughtAt', 'persuade']) x[k] = old[k]
+    old.status = 'free'; delete old.captor; delete old.persuade; delete old.caughtAt; old.at = r.factions[old.faction]?.capital ?? null
+  }
+}
 const SPLASH = `new Promise((res) => { const t0 = Date.now(); const f = () => { const sp = document.getElementById('splash'); const lc = document.querySelector('.loadcov'); if (lc) lc.click(); if (((!sp || sp.classList.contains('out') || getComputedStyle(sp).visibility === 'hidden') && !lc) || Date.now() - t0 > 60000) setTimeout(res, 600); else setTimeout(f, 200) }; f() })`
 
 export const SCENES: Scene[] = [
@@ -207,7 +250,7 @@ export const SCENES: Scene[] = [
   },
   {
     name: 'raid-boss', note: '20~25 열전 숲 — 거대 두목 구미호와 싸움 (검수 재생 → 1138초로 뛰기)',
-    url: '/raid.html?review&stage=forest&silent', setup: RAID_SETUP('forest', true),
+    url: '/raid.html?review&stage=forest&silent', setup: RAID_SETUP('forest', true, `q('#zoom')?.click()`),
     prerollUntil: { expr: `(() => { ${RAID_KEEP}; const g = __raid().giantFlow?.finalOwner?.giant; return !!g && g.state !== 'entry' && g.state !== 'roar' })()`, max: 60 * 60 },
     perFrame: RAID_KEEP, act: walkCircle(40), sec: 6, zoom: 1.5,
   },
@@ -290,6 +333,40 @@ export const SCENES: Scene[] = [
     setup: `await until(() => typeof window.__ascend === 'function', 300, 250); window.__ascend(window.__who ?? 'jm-songbi'); await w(300)`, sec: 7,
   },
   {
+    name: 'field-cav', note: '0~9 실시간 전장(토탈워형) — 시드 4 · 예비 기병 원군 · 무입력이면 29초 무렵 「To the King!」 컷 (HANDOFF 11-27 · field.html?mvp&seed=4&reinforcements=cavalry)',
+    url: '/field.html?mvp&seed=4&reinforcements=cavalry',
+    setup: `const go = await until(() => q('.fd-go:not([hidden])'), 300, 250); await w(2500); go.click(); await w(30)`,
+    sec: 36,
+  },
+  {
+    name: 'joined-f', note: '여장수 등용 — 주몽 판(고구려)에서 비류나의 송비를 옥에 두고(woo0 판을 고침) 담판 → 손 → 다음 달 → 등용 연출 Recruited',
+    url: '/realm.html', save: 'woo0', saveEnv: { REGION: 'jumong', NATION: 'goguryeo' }, patch: captiveIs('jm-songbi', 'biryuna'), cont: true,
+    setup: `const t = q('[data-act="dp-talk"]'); if (t) { t.click(); await w(2500) }
+      for (let i = 0; i < 3; i++) { const s = document.querySelectorAll('[data-act="dp-sel"]'); (s[2] ?? s[0])?.click(); await w(700); q('[data-act="dp-say"]')?.click(); await w(2600) }
+      q('[data-act="dp-hand"]')?.click(); await w(3500); q('[data-act="dp-ok"]')?.click(); await w(1500)
+      q('[data-act="next"]')?.click(); await w(1300); if (!q('.cere') && !q('[data-act="rep-close"]')) q('[data-act="next"]')?.click(); await w(60)`,
+    sec: 9,
+  },
+  {
+    name: 'jail-f', note: '여장수 사로잡힘 — 같은 판의 옥중 담판 첫 화면(쇠창살 속 송비) · 담판을 열고 3초',
+    url: '/realm.html', save: 'woo0', saveEnv: { REGION: 'jumong', NATION: 'goguryeo' }, patch: captiveIs('jm-songbi', 'biryuna'), cont: true,
+    setup: `await until(() => q('[data-act="dp-talk"]'), 300, 250); await w(1500)`, perFrame: `if (window.__f === 15) document.querySelector('[data-act="dp-talk"]')?.click()`,
+    sec: 5,
+  },
+  {
+    name: 'capture-f', note: '여장수 사로잡음 — 본편 사로잡음 장면(쇠창살이 내려와 닫힘 · ceremonyFx 와 같은 그림)을 개발 손잡이 __capScene 으로 · 송비 · 비류 도읍',
+    url: '/realm.html', save: 'none@2', saveEnv: { REGION: 'jumong', NATION: 'goguryeo' }, cont: true,
+    setup: `await until(() => typeof window.__capScene === 'function', 300, 250); await w(800); window.__capScene(window.__who ?? 'jm-songbi', 'jm-biryu-cap'); await w(30)`,
+    sec: 6,
+  },
+  {
+    name: 'field-cav2', note: 'v2.1 실시간 전장 — 적 대장을 송비로(foehero=songbi) · 1.5초 넓은 샷 뒤 게임 카메라를 휠로 끝까지 당김(병사 키 60px 넘게) · 기병 컷은 wheel 에 닫히니 컷 전에 당긴다',
+    url: '/field.html?mvp&seed=4&reinforcements=cavalry&foehero=songbi',
+    setup: `const go = await until(() => q('.fd-go:not([hidden])'), 300, 250); await w(2500); go.click(); await w(30)`,
+    perFrame: `if (window.__f === (window.__zoomAt ?? 45)) { const cv = document.querySelector('canvas'); for (let i = 0; i < 6; i++) cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true, cancelable: true, clientX: innerWidth / 2, clientY: innerHeight / 2 })) }`,
+    sec: 50,
+  },
+  {
     name: 'capture', note: '3~8 옛 오프닝 6번 장면 — 생포 · 포승줄 떨림 (판 오프닝 열기)',
     url: '/realm.html', setup: `await clk('.fmore summary', 600); await clk('[data-act="opening-open"]', 100); await w(26500)`,
     hideCss: '#opening .opskip { display: none !important }', sec: 5,
@@ -332,16 +409,16 @@ async function main(): Promise<number> {
       await call('Page.navigate', { url: `${BASE}/realm.html?lang=${LANG}` })
       await sleep(1500)
       await ev(`localStorage.removeItem('hanbal.realm.v2'); localStorage.setItem('hanbal.realm.mute', '1'); 1`).catch(() => 0)
-      if (sc.save !== undefined) await ev(`localStorage.setItem('hanbal.realm.v2', ${JSON.stringify(ensureSave(sc.save, sc.saveEnv))}); 1`)
+      if (sc.save !== undefined) { let txt = ensureSave(sc.save, sc.saveEnv); if (sc.patch !== undefined) { const j = JSON.parse(txt); sc.patch(j); txt = JSON.stringify(j) } await ev(`localStorage.setItem('hanbal.realm.v2', ${JSON.stringify(txt)}); 1`) }
       for (const [k, v] of Object.entries(sc.ls ?? {})) await ev(`localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(v)}); 1`)
-      await call('Page.navigate', { url: `${BASE}${sc.url}${sep(sc.url)}lang=${LANG}` })
+      await call('Page.navigate', { url: `${BASE}${sc.url}${sep(sc.url)}lang=${LANG}${opt('q') !== undefined ? '&' + opt('q') : ''}` })
       await sleep(800)
       if (sc.url.startsWith('/realm.html')) await ev(SPLASH)
       if (sc.cont === true) await ev(`(async () => { ${HELP} const b = document.querySelector('[data-act="fr-continue"], [data-act="continue"], [data-act="resume"]'); if (b) { b.click(); await w(2500) } const rc = q('[data-act="rep-close"]'); if (rc) { rc.click(); await w(900) } })()`)
       if (sc.cont === true) { await sleep(500); await ev(SPLASH) }
       // 스크롤 막대는 늘 숨긴다 (판 오른쪽 끝에 회색 띠가 찍혔다)
       await ev(`(() => { const st = document.createElement('style'); st.textContent = ${JSON.stringify('html, body { scrollbar-width: none !important } ::-webkit-scrollbar { display: none !important } ' + (sc.hideCss ?? ''))}; document.head.appendChild(st); return 1 })()`)
-      for (const [k, v] of Object.entries({ seek: opt('seek'), who: opt('who'), seed: opt('seed'), sparDuelOn: flag('duel') ? '1' : undefined })) if (v !== undefined) await ev(`window.__${k} = ${JSON.stringify(Number.isFinite(Number(v)) ? Number(v) : v)}; 1`)
+      for (const [k, v] of Object.entries({ seek: opt('seek'), who: opt('who'), seed: opt('seed'), zoomAt: opt('zoomAt'), sparDuelOn: flag('duel') ? '1' : undefined })) if (v !== undefined) await ev(`window.__${k} = ${JSON.stringify(Number.isFinite(Number(v)) ? Number(v) : v)}; 1`)
       await ev(`(async () => { ${HELP} ${sc.setup} })()`, 300000)
       say(sc.name, '연 데 걸린 초', ((Date.now() - t0) / 1000).toFixed(1))
       // 얼린다 — 여기부터 영상 속 시간은 우리가 넘긴다 (그림을 기다리는 동안 판이 혼자 돌지 않게 먼저 얼린다)
@@ -349,6 +426,14 @@ async function main(): Promise<number> {
       // 그림이 다 올 때까지 (개발 서버는 띠 수백 장을 받는 데 수십 초 · 덜 오면 몸이 안 그려진다 · 받기는 얼려도 진짜 시간으로 돈다)
       for (let i = 0; i < 240; i++) { const p = await ev('window.__rec.pending()'); if (p === 0) break; if (i % 20 === 0) say(sc.name, '그림 기다림', p); await sleep(500) }
       const dt = 1000 / FPS
+      // --find "<식>" : 찍지 않고 칸을 밀며 그 식이 처음 참이 되는 칸 번호를 알린다 (그 뒤 --pre 로 그 앞부터 찍는다)
+      if (opt('find') !== undefined) {
+        let k = 0, hit = -1
+        for (; k < Number(opt('max') ?? 3600) && hit < 0; k += 15) hit = await ev(`(async () => { for (let i = 0; i < 15; i++) { if (${opt('find')}) return ${k} + i; await window.__rec.tick(${dt}, 1, true) } return -1 })()`)
+        say(sc.name, '찾음', hit < 0 ? '못 찾음' : `${hit}칸 (${(hit / FPS).toFixed(2)}초)`)
+        throw new Error('--find 끝 (찍지 않음)')
+      }
+      if (opt('pre') !== undefined) await ev(`window.__rec.tick(${dt}, ${Number(opt('pre'))}, true)`)
       if (sc.preroll) await ev(`window.__rec.tick(${dt}, ${sc.preroll}, true)`)
       if (sc.prerollUntil) {
         let ok = false
@@ -368,6 +453,7 @@ async function main(): Promise<number> {
         await ev(`window.__f = ${f}; (() => { ${sc.perFrame ?? ''} })(); 1`)
         if (sc.act) await sc.act({ call, ev, key }, f)
         await ev(`window.__rec.tick(${dt})`)
+        const left = await ev('window.__rec.ready()', 60000); if (left > 0 && f % 30 === 0) say(sc.name, f, '칸 · 그림이 끝내 안 옴', left)
         const s = await call('Page.captureScreenshot', { format: 'jpeg', quality: 93 })
         const buf = Buffer.from(s.data, 'base64')
         if (keepDir) writeFileSync(`${keepDir}/${String(f).padStart(5, '0')}.jpg`, buf)

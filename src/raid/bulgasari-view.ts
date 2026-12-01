@@ -271,8 +271,8 @@ export function drawBulgasariGround(ctx: CanvasRenderingContext2D, g: BulgasariS
 export function drawBulgasariThreats(ctx: CanvasRenderingContext2D, g: BulgasariState): void {
   if (g.state === 'dead') return
   const a = g.attack
-  if (g.state !== 'entry') drawImugiThreats(ctx, g.environment.shapes)
-  if (a && (g.state === 'tell' || g.state === 'strike')) { const t = giantTell(g); drawTellShapes(ctx, a.shapes, t.progress, t.left) }   // 12-01 차오르는 원
+  if (g.state !== 'entry') drawImugiThreats(ctx, g.environment.shapes, 'iron')
+  if (a && (g.state === 'tell' || g.state === 'strike')) { const t = giantTell(g); drawTellShapes(ctx, a.shapes, t.progress, t.left, 'iron', t.hit) }   // 12-01 차오르는 원
   if (g.state === 'entry') {
     // 문 쇠붙이를 씹을 때 입에서 불티 (머리 판정의 끝이 입이다)
     const k = 1 - g.timer / B.entrySeconds, mouth = g.pose.parts.find(p => p.id === 'head')?.end

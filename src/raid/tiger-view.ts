@@ -230,8 +230,8 @@ export function drawTigerGround(ctx: CanvasRenderingContext2D, images: ReadonlyM
 export function drawTigerThreats(ctx: CanvasRenderingContext2D, g: TigerState): void {
   if (g.state === 'dead') return
   const a = g.attack
-  if (g.state !== 'entry') drawImugiThreats(ctx, g.environment.shapes)
-  if (a && (g.state === 'tell' || g.state === 'strike')) { const t = giantTell(g); drawTellShapes(ctx, a.shapes, t.progress, t.left) }   // 12-01 차오르는 원
+  if (g.state !== 'entry') drawImugiThreats(ctx, g.environment.shapes, 'claw')
+  if (a && (g.state === 'tell' || g.state === 'strike')) { const t = giantTell(g); drawTellShapes(ctx, a.shapes, t.progress, t.left, 'claw', t.hit) }   // 12-01 차오르는 원
   if (!a || g.state !== 'strike') return
   const p = g.motion.progress
   ctx.save(); ctx.fillStyle = V.snowRim; ctx.strokeStyle = V.snowRim

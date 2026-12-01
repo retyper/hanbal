@@ -2,6 +2,8 @@
 import {HAEBI_GIANT as G,HAEBI_FX as K} from '../tune/params.ts'
 import type {Point,PartId,PartPose,ImugiPose,Shape} from './giant-core.ts'
 import {IMUGI_ART} from './imugi-art.ts'
+import {drawGroundSteady,type GroundSkin} from './tell-fill.ts'
+import {RAID_BOSS_FEEL as BF} from '../tune/params.ts'
 export interface WorldRect {readonly left:number;readonly top:number;readonly right:number;readonly bottom:number}
 export interface View {readonly bounds:WorldRect;readonly density:number}
 export interface RibbonQuad {readonly from:PartId;readonly to:PartId;readonly world:readonly Point[];readonly uv:readonly Point[]}
@@ -57,11 +59,13 @@ export function drawImugiParent(ctx:CanvasRenderingContext2D,images:ReadonlyMap<
  }}finally{ctx.restore()}return true
 }
 
-/** Render exactly the frozen sim geometry; no attack-specific guessed radii or renderer clock. */
-export function drawImugiThreats(ctx:CanvasRenderingContext2D,shapes:readonly Shape[]):void {
- const TAU=Math.PI*2
+/** Render exactly the frozen sim geometry; no attack-specific guessed radii or renderer clock.
+ * 12-01 낮 (형 「땅바닥 피격지역 너무 허접」): 늘 서 있는 환경 위험에도 땅의 결 — 모양 안 자국 · 안쪽 빛 · 테 위 낱 알 (tell-fill drawGroundSteady · skin 보스마다) · 테 밑 어두운 줄. 칠·테는 그대로. */
+export function drawImugiThreats(ctx:CanvasRenderingContext2D,shapes:readonly Shape[],skin:GroundSkin='earth'):void {
+ const TAU=Math.PI*2,GR=BF.ground
  const paint=(s:Shape):void=>{
   if(s.kind==='union'){for(const child of s.shapes)paint(child);return}
+  drawGroundSteady(ctx,s,skin)
   ctx.beginPath()
   if(s.kind==='ellipse')ctx.ellipse(s.center.x,s.center.y,s.rx,s.ry,s.angle,0,TAU)
   else if(s.kind==='circle')ctx.arc(s.center.x,s.center.y,s.radius,0,TAU)
@@ -81,7 +85,9 @@ export function drawImugiThreats(ctx:CanvasRenderingContext2D,shapes:readonly Sh
    if(inner){ctx.lineTo(s.center.x+Math.cos(end)*inner,s.center.y+Math.sin(end)*inner);ctx.arc(s.center.x,s.center.y,inner,end,start,true)}else ctx.lineTo(s.center.x,s.center.y)
    ctx.closePath()
   }
-  ctx.save();ctx.globalAlpha*=K.foe.fillAlpha;ctx.fillStyle=K.foe.line;ctx.fill('evenodd');ctx.restore();ctx.strokeStyle=K.foe.line;ctx.lineWidth=K.foe.rimWidth;ctx.stroke()
+  ctx.save();ctx.globalAlpha*=K.foe.fillAlpha*GR.steadyFill.v;ctx.fillStyle=K.foe.line;ctx.fill('evenodd');ctx.restore()
+  if(GR.under.v>0){ctx.save();ctx.globalAlpha*=GR.underAlpha.v;ctx.strokeStyle=GR.underColor;ctx.lineWidth=K.foe.rimWidth+GR.under.v*2;ctx.stroke();ctx.restore()}
+  ctx.strokeStyle=K.foe.line;ctx.lineWidth=K.foe.rimWidth;ctx.stroke()
  }
  ctx.save();try{for(const s of shapes)paint(s)}finally{ctx.restore()}
 }

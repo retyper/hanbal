@@ -4,7 +4,10 @@
  * 12-01 (형 「보스전 퀄리티 최악」 · tools/out/boss-study/DESIGN.md §2~4): 두 장을 반투명으로 섞지 않고 칸을 바로 넘긴다 · 넘기는 순간 공격 쪽으로 밀리며 가로로 늘었다 돌아오고
  * 부채 끝에 궤적 입자 · 꼬리 아홉은 칸이 바뀔 때마다 스프링으로 출렁 · 수마다 「준비 → 순간 → 따라감」 그림 (새 자세 그림이 없으면 옛 네 자세로 대신) ·
  * 장수가 몸 뒤에 서도 몸을 옅게 하지 않는다(판이 장수를 하늘빛 실루엣으로 한 번 더) · 여우불 띠는 꼬리가 낳은 불 (꼬리 튕김 → 불 솟음 · 기울기 · 빨려 가는 빛).
- * 환영은 진짜와 같은 자세를 푸른 빛으로 옅게 · 그림자가 없다(진짜만 땅에 그림자) · 붉은 예고는 진짜 앞에만 있다.
+ * 12-01 낮 (형 「분신술할때 파란색으로 너무 분신이 티나잖아」): 분신은 진짜와 같은 그림·색·짙기·자세 칸·꼬리 출렁임·부채 궤적 (푸른 빛·반투명·깜빡임·머리 위 여우불 없음) ·
+ * 단서는 하나 — 분신은 발밑 그림자가 없다(BF.gumiho.illusion.clue · 0 이면 분신도 그림자) · 갈라질 때 세 자리 모두 여우불이 터지고 연기가 핀다(진짜도 같이) ·
+ * 진짜가 치는 순간 분신은 연기와 여우불로 흩어진다 (그때 가짜였다는 게 읽힌다) · 붉은 예고는 진짜 앞에만 있다(판 규칙 그대로).
+ * 예고 테는 여우불 결(tell-ground fox) · 테를 따라 여우불이 선다.
  */
 import { HAEBI_GUMIHO as F, HAEBI_GIANT as G, HAEBI_FX as FX, HAEBI_RUN as C } from '../tune/params.ts'
 import type { Point, Shape } from './giant-core.ts'
@@ -12,6 +15,7 @@ import { GUMIHO_ART, GUMIHO_GROGGY, GUMIHO_NEW, GUMIHO_SOURCE, GUMIHO_TAIL_ART, 
 import { GUMIHO_TAILS, gumihoAngle, gumihoSkeleton, gumihoSquash, gumihoWorld, type GumihoFrame, type GumihoHp, type GumihoPoseId, type GumihoSkeleton, type GumihoState, type GumihoTail } from './gumiho.ts'
 import { drawImugiThreats } from './imugi-view.ts'
 import { drawTellShapes, giantTell, shapePath, tellRimColor } from './tell-fill.ts'
+import { rimPoint, type RimPt } from './tell-ground.ts'
 import { bossFeelNow, bossFeelLow, noteHeroBehind } from './boss-feel.ts'
 import { RAID_BOSS_FEEL as BF } from '../tune/params.ts'
 
@@ -235,7 +239,7 @@ export function drawGumiho(ctx: CanvasRenderingContext2D, images: ReadonlyMap<st
   // 12-01 몸을 옅게 하지 않는다 — 다 그린 뒤 판이 장수를 하늘빛 실루엣으로 한 번 더 (boss-feel.ts)
   if (behind) noteHeroBehind()
   const look = lookOf(g, f), art = artOf(images, look, f.fox >= .5), snap = snapAge(g.pose.ownerId, art.path)
-  drawIllusions(ctx, images, g)
+  drawIllusions(ctx, images, g, look, snap)
   drawGhostTail(ctx, images, g)
   drawChange(ctx, g, false)
   let drew = true
@@ -253,6 +257,7 @@ export function drawGumiho(ctx: CanvasRenderingContext2D, images: ReadonlyMap<st
   drawChange(ctx, g, true)
   drawBreaks(ctx, images, g)
   drawPartBars(ctx, g)
+  { const a = g.attack, now = illusionNow(g); if (a?.spots && a.spotFacing && a.real !== undefined && now.show > 0) a.spots.forEach((s, i) => { if (i !== a.real) drawPartBars(ctx, g, { x: s.x, y: s.y, m: a.spotFacing![i]! * f.facing }) }) }
   return drew
 }
 /** 꼬리 하나의 더 도는 각 — 칸이 바뀔 때 ±tailKick 충격 스프링 (꼬리마다 tailLag 늦게) + 여우불 띠가 물기 직전 바깥으로 튕김 */
@@ -274,26 +279,90 @@ function drawTrail(ctx: CanvasRenderingContext2D, g: GumihoState, snap: number) 
   }
   ctx.restore()
 }
-/** 환영 둘 — 진짜와 같은 자세 · 푸른 빛으로 옅게 깜빡인다 · 맞지도 때리지도 않는다 (진짜 자리가 정해진 몸 예고 blinkAt 부터 타격이 끝날 때까지) */
-function drawIllusions(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTMLImageElement>, g: GumihoState) {
-  const a = g.attack; if (!a || a.move !== 'illusion' || !a.spots || !a.spotFacing || a.real === undefined) return
-  const q = F.moves.illusion, I = V.illusion
-  const show = g.state === 'body' ? unit((1 - g.timer / (a.windup.body || 1) - q.blinkAt) / q.blinkFade) : g.state === 'hold' || g.state === 'tell' ? 1 : g.state === 'strike' ? 1 - g.motion.progress : 0
-  if (show <= 0) return
-  const f = g.pose.frame
-  a.spots.forEach((spot, i) => {
-    if (i === a.real) return
-    const fi: GumihoFrame = { ...f, x: spot.x, y: spot.y, facing: a.spotFacing![i]!, fade: 1, lift: 0 }, flick = 1 - I.depth * (.5 + .5 * Math.sin(g.age * TAU * I.flicker + i * 2.1))
-    drawFigure(ctx, images, fi, gumihoSkeleton(fi), { alpha: I.alpha * show * flick, tint: I.tint, partHP: g.partHP, front: NONE, t: g.age + i })
-    for (let k = 0; k < 3; k++) wisp(ctx, spot.x + Math.sin(g.age * 2 + k * 2.1 + i) * 70, spot.y - 120 - k * 90 + Math.sin(g.age * 3 + k) * 10, V.fire.size * .8, show * .5)
+// ── 분신 (12-01 낮 형 「파란색으로 너무 분신이 티나잖아 · 분신 의미가 없지」) ──
+// 분신은 진짜와 같은 그림·색·짙기 · 같은 자세 칸(look) · 같은 꼬리 출렁임 · 같은 부채 궤적 · 같은 부위 체력 막대. 맞지도 때리지도 않는다(판 규칙 그대로).
+// 단서 하나: 분신은 발밑 그림자가 없다 (GI.clue · 0 이면 분신도 그림자). 갈라짐·흩어짐만 분명히.
+const GI = GB.illusion
+const hsh = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) }
+/** 진짜가 친 순간의 분신 자리 (구미호마다 · 수마다 한 번) — 수가 끝난 뒤에도 pop 초 동안 흩어지는 그림을 그린다 (그림 전용 기억 · 판은 읽기만) */
+interface Pop { seq: number; at: number; spots: readonly Point[]; facing: readonly (1 | -1)[]; real: number; frame: GumihoFrame; look: Look }
+const pops = new WeakMap<GumihoState, Pop>()
+const NOW = { show: 0, since: 9 }
+/** 분신이 지금 서 있는 짙기(0~1 · 진짜가 사라졌다 나타나는 fade 와 같은 곡선) · 갈라진 지 몇 초(몸 예고 동안만 · 아니면 9) */
+function illusionNow(g: GumihoState): typeof NOW {
+  const a = g.attack, q = F.moves.illusion
+  NOW.show = 0; NOW.since = 9
+  if (!a || a.move !== 'illusion' || !a.spots || !a.spotFacing || a.real === undefined) return NOW
+  if (g.state === 'body') { const p = 1 - g.timer / (a.windup.body || 1); NOW.show = unit((p - q.blinkAt) / q.blinkFade); NOW.since = (p - q.blinkAt) * a.windup.body }
+  else if (g.state === 'hold' || g.state === 'tell') NOW.show = 1
+  else if (g.state === 'strike') NOW.show = g.motion.progress >= a.impactAt ? 0 : 1
+  return NOW
+}
+/** 분신 하나 — 진짜와 같은 그리기(몸·꼬리·부채 궤적) · 자리와 얼굴 방향만 다르다 */
+function drawDecoy(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTMLImageElement>, g: GumihoState, f: GumihoFrame, spot: Point, facing: 1 | -1, alpha: number, look: Look, snap: number, rise: number) {
+  const fi: GumihoFrame = { ...f, x: spot.x, y: spot.y - rise, facing, fade: 1 }, m = facing * f.facing
+  ctx.save(); ctx.globalAlpha *= alpha
+  drawFigure(ctx, images, fi, gumihoSkeleton(fi), { alpha: 1, tint: null, partHP: g.partHP, front: frontTails(g), t: g.age, look, snap, sway: i => tailSway(g, i, snap) })
+  ctx.translate(spot.x, spot.y - rise); ctx.scale(m, 1); ctx.translate(-f.x, -f.y); drawTrail(ctx, g, snap)
+  ctx.restore()
+}
+/** 연기 덩이 n 개 (몸 둘레 · 커지며 옅어진다) — 갈라짐·흩어짐이 같이 쓴다 */
+function smoke(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, u: number, seed: number, n: number, alpha: number) {
+  if (alpha <= 0 || n <= 0) return
+  ctx.save(); ctx.fillStyle = GI.smokeColor
+  for (let j = 0; j < n; j++) {
+    const px = x + (hsh(j, seed) - .5) * w, py = y - hsh(seed, j + 3) * h - u * 30 * (.5 + hsh(j, 9)), r = GI.smokeR.v * (.35 + .65 * smooth(u)) * (.6 + .7 * hsh(j + 5, seed))
+    ctx.globalAlpha = alpha * GI.smokeAlpha.v * (1 - u) * .5; ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill()
+    ctx.globalAlpha = alpha * GI.smokeAlpha.v * (1 - u); ctx.beginPath(); ctx.arc(px + r * .15, py - r * .1, r * .62, 0, TAU); ctx.fill()
+  }
+  ctx.restore()
+}
+/** 분신 · 갈라짐 · 흩어짐 (진짜를 그리기 전에) */
+function drawIllusions(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTMLImageElement>, g: GumihoState, look: Look, snap: number) {
+  const a = g.attack, f = g.pose.frame, b = gumihoVisualBounds(g), h = b ? Math.max(120, f.y - b.top) : 400, w = h * .55
+  if (a && a.move === 'illusion' && a.spots && a.spotFacing && a.real !== undefined) {
+    const now = illusionNow(g), low = bossFeelLow()
+    if (g.state === 'strike' && g.motion.progress >= a.impactAt && pops.get(g)?.seq !== a.seq) pops.set(g, { seq: a.seq, at: g.age - (g.motion.progress - a.impactAt) * a.strike, spots: a.spots, facing: a.spotFacing, real: a.real, frame: f, look })
+    // 갈라질 때: 세 자리 모두(진짜 자리도) 여우불이 퍼지고 연기가 핀다 — 어느 쪽이 진짜인지 알려 주지 않는다
+    if (now.since >= 0 && now.since < GI.split.v) {
+      const u = now.since / GI.split.v, n = low ? Math.ceil(GI.splitWisps.v / 2) : GI.splitWisps.v
+      a.spots.forEach((s, i) => {
+        smoke(ctx, s.x, s.y, w, h * .9, u, 11 + i, low ? Math.ceil(GI.smoke.v / 2) : GI.smoke.v, 1)
+        for (let k = 0; k < n; k++) { const th = k * TAU / n + i, d = 30 + GI.splitR.v * smooth(u); wisp(ctx, s.x + Math.cos(th) * d, s.y - h * .45 + Math.sin(th) * d * .8, V.fire.size * (1 - u * .5), 1 - u, k % 3 === 0) }
+      })
+    }
+    if (now.show > 0) a.spots.forEach((spot, i) => { if (i !== a.real) drawDecoy(ctx, images, g, f, spot, a.spotFacing![i]!, now.show, look, snap, 0) })
+  }
+  // 흩어짐: 진짜가 친 순간부터 pop 초 — 몸이 떠오르며 옅어지고 연기와 여우불로 흩어진다
+  const p = pops.get(g); if (!p) return
+  const u = (g.age - p.at) / GI.pop.v
+  if (u >= 1) { pops.delete(g); return }
+  if (u < 0) return
+  const low = bossFeelLow(), n = low ? Math.ceil(GI.popWisps.v / 2) : GI.popWisps.v
+  p.spots.forEach((s, i) => {
+    if (i === p.real) return
+    const k = smooth(u * 1.6)
+    if (k < 1) drawDecoy(ctx, images, g, p.frame, s, p.facing[i]!, 1 - k, p.look, 9, GI.popRise.v * u)
+    smoke(ctx, s.x, s.y, w, h, u, 31 + i, low ? Math.ceil(GI.smoke.v / 2) : GI.smoke.v, 1)
+    for (let j = 0; j < n; j++) { const th = j * TAU / n + i * .7, d = 20 + GI.splitR.v * .9 * smooth(u), x = s.x + Math.cos(th) * d * .8, y = s.y - h * (.25 + .6 * hsh(j, i)) + Math.sin(th) * d * .5 - u * 70; wisp(ctx, x, y, V.fire.size * (1 - u * .6), 1 - u, j % 3 === 0) }
   })
+}
+/** 분신의 발밑 그림자 — 단서를 끈 때(GI.clue 0)만 · 진짜와 같은 타원 */
+function drawDecoyShadows(ctx: CanvasRenderingContext2D, g: GumihoState) {
+  if (GI.clue.v >= 1) return
+  const a = g.attack, S = V.shadow, now = illusionNow(g), p = pops.get(g)
+  const one = (s: Point, alpha: number) => { if (alpha <= 0) return; ctx.save(); ctx.globalAlpha = S.alpha * alpha; ctx.fillStyle = '#0b1014'; ctx.beginPath(); ctx.ellipse(s.x, s.y + 4, S.width, S.height, 0, 0, TAU); ctx.fill(); ctx.restore() }
+  if (a && a.spots && a.real !== undefined && now.show > 0) a.spots.forEach((s, i) => { if (i !== a.real) one(s, now.show) })
+  if (p) { const u = (g.age - p.at) / GI.pop.v; if (u >= 0 && u < 1) p.spots.forEach((s, i) => { if (i !== p.real) one(s, 1 - smooth(u * 1.6)) }) }
 }
 /** 막 1 환영 예고의 꼬리 그림자 — 몸을 낮추는 동안 등 뒤로 꼬리 하나가 비쳐 감긴다 (그림만 · 판정 없음) */
 function drawGhostTail(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, HTMLImageElement>, g: GumihoState) {
   const a = g.attack
-  if (!a || a.move !== 'illusion' || g.phase !== 1 || g.state !== 'body' && g.state !== 'hold' && g.state !== 'tell') return
+  // 12-01 낮: 갈라지는 순간(blinkAt)까지만 — 그 뒤에도 진짜에만 푸른 꼬리가 남으면 분신과 진짜가 한눈에 갈린다
+  if (!a || a.move !== 'illusion' || g.phase !== 1 || g.state !== 'body') return
   const img = images.get(GUMIHO_ART['tail-5']); if (!img) return
-  const f = g.pose.frame, sk = gumihoSkeleton({ ...f, tails: GUMIHO_TAILS.length }), u = g.state === 'body' ? 1 - g.timer / (a.windup.body || 1) : 1
+  const f = g.pose.frame, sk = gumihoSkeleton({ ...f, tails: GUMIHO_TAILS.length }), u = 1 - g.timer / (a.windup.body || 1), q = F.moves.illusion
+  if (u >= q.blinkAt) return
   const base = sk.tails[4]!, angle = gumihoAngle(f.facing, R.tails.rest[4]! + V.ghostTail.coil * (1 - u) + Math.sin(g.age * TAU * .8) * .15), length = R.tails.length[4]! * (.55 + .45 * u)
   ctx.save(); ctx.globalAlpha *= V.ghostTail.alpha * smooth(u * 2) * f.fade
   drawTail(ctx, tintOf(img, V.illusion.tint), 4, { base: base.base, tip: point(base.base.x + Math.cos(angle) * length, base.base.y + Math.sin(angle) * length), angle, length, shown: 1 }, f.facing)
@@ -335,14 +404,15 @@ function drawBreaks(ctx: CanvasRenderingContext2D, images: ReadonlyMap<string, H
   }
 }
 /** 부위 체력 — 깎였지만 아직 남은 부위 곁에만 (화면 글 없음) */
-function drawPartBars(ctx: CanvasRenderingContext2D, g: GumihoState) {
-  const v = G.view
+// 12-01 낮: 분신 자리에도 같은 막대 (at: 그 자리 · m 얼굴 방향이 다르면 -1 로 좌우를 뒤집은 자리) — 진짜에만 막대가 뜨면 그것이 단서가 된다
+function drawPartBars(ctx: CanvasRenderingContext2D, g: GumihoState, at?: { x: number; y: number; m: number }) {
+  const v = G.view, f = g.pose.frame
   ctx.save()
   for (const key of Object.keys(g.partHP) as GumihoHp[]) {
     const hp = g.partHP[key], max = g.partMax[key]; if (!(max > 0 && hp > 0 && hp < max)) continue
     const part = g.pose.parts.find(p => p.id === key && p.visible); if (!part) continue
     const c = part.collider.kind === 'ellipse' ? point(part.collider.center.x, part.collider.center.y - part.collider.ry) : point((part.start.x + part.end.x) / 2, Math.min(part.start.y, part.end.y))
-    const x = c.x - v.partHpWidth / 2, y = c.y - v.partHpLift - v.partHpHeight
+    const x = (at ? at.x + (c.x - f.x) * at.m : c.x) - v.partHpWidth / 2, y = (at ? at.y + c.y - f.y : c.y) - v.partHpLift - v.partHpHeight
     ctx.fillStyle = FX.foe.rimDark; ctx.fillRect(x, y, v.partHpWidth, v.partHpHeight); ctx.fillStyle = FX.own.rim; ctx.fillRect(x, y, v.partHpWidth * hp / max, v.partHpHeight)
   }
   ctx.restore()
@@ -381,6 +451,7 @@ export function drawGumihoGround(ctx: CanvasRenderingContext2D, _images: Readonl
   const high = 1 / (1 + Math.max(0, f.lift) * GB.shadowLift.v)
   ctx.save(); ctx.globalAlpha = S.alpha * f.fade * high; ctx.fillStyle = '#0b1014'
   ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, S.width * high, S.height * high, 0, 0, TAU); ctx.fill(); ctx.restore()
+  drawDecoyShadows(ctx, g)
   if (g.state === 'entry') {
     const k = 1 - g.timer / F.entrySeconds, E = F.motion.entry, n = V.entry.wisps, from = g.motion.from, cx = from.x, cy = from.y - E.rise - 200 * K
     const gather = unit(k / E.step), out = 1 - unit((k - E.step) / (1 - E.step) * 2)
@@ -454,6 +525,14 @@ function drawEnvironment(ctx: CanvasRenderingContext2D, g: GumihoState) {
     }
   }
 }
+/** 12-01 낮 예고 테에 선 여우불 — 테를 따라 천천히 돌며 차오를수록 커지고 짙어진다 (밝은 흙 위에서 바래지 않게 밑에 푸른 불씨 한 겹) */
+const RP: RimPt = { x: 0, y: 0, nx: 0, ny: 0 }
+function drawRimWisps(ctx: CanvasRenderingContext2D, shapes: readonly Shape[], k: number) {
+  const n = bossFeelLow() ? Math.ceil(GB.tellWisps.v / 2) : GB.tellWisps.v; if (n <= 0) return
+  wispBase = GB.band.fireBaseAlpha.v
+  for (const s of shapes) for (let i = 0; i < n; i++) { if (!rimPoint(s, i / n + clock * .05, RP)) continue; wisp(ctx, RP.x - RP.nx * 5, RP.y - RP.ny * 5, V.fire.size * GB.tellWispSize.v * (.75 + .4 * k), .5 + .5 * k, i % 4 === 0) }
+  wispBase = 0
+}
 /** 막 2·3 여우불 띠의 판정 테 — 붉은 채움 없이 2px 테만 (불이 판정을 보인다) · 첫 점화의 불덩이가 꽂힌 뒤에 나타난다 */
 function drawBandRim(ctx: CanvasRenderingContext2D, shapes: readonly Shape[]) {
   ctx.save(); ctx.beginPath()
@@ -470,7 +549,7 @@ export function drawGumihoThreats(ctx: CanvasRenderingContext2D, g: GumihoState)
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, C.width, C.height); ctx.clip()
   try {
     if (g.state !== 'entry') { if (g.environment.phase < 2) drawImugiThreats(ctx, g.environment.shapes); else if (g.environment.active) drawBandRim(ctx, g.environment.shapes); drawEnvironment(ctx, g) }
-    if (a && (g.state === 'tell' || g.state === 'strike')) { const t = giantTell(g); drawTellShapes(ctx, a.shapes, t.progress, t.left) }   // 12-01 차오르는 원
+    if (a && (g.state === 'tell' || g.state === 'strike')) { const t = giantTell(g); drawTellShapes(ctx, a.shapes, t.progress, t.left, 'fox', t.hit); drawRimWisps(ctx, a.shapes, t.progress) }   // 12-01 차오르는 원 · 12-01 낮 여우불 결
     if (!a || g.state !== 'strike') return
     const p = g.motion.progress, k = unit(p / Math.max(a.impactAt, 1e-6)), fade = 1 - unit((p - a.impactAt) / (1 - a.impactAt)), S = V.streak
     ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = V.fire.core; ctx.lineCap = 'round'; ctx.globalAlpha = S.alpha * fade

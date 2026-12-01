@@ -292,9 +292,9 @@ function outline(ctx: CanvasRenderingContext2D, shapes: readonly Shape[]) {
 export function drawShamanThreats(ctx: CanvasRenderingContext2D, images: Images, g: ShamanState): void {
   if (g.state === 'dead') return
   const a = g.attack, fl = images.get(FLAME)
-  if (g.state !== 'entry') { drawImugiThreats(ctx, g.environment.shapes); drawEnvFire(ctx, fl, g) }
+  if (g.state !== 'entry') { drawImugiThreats(ctx, g.environment.shapes, 'iron'); drawEnvFire(ctx, fl, g) }
   if (!a) return
-  if (g.state === 'tell' || g.state === 'strike') { const t = giantTell(g); drawTellShapes(ctx, a.shapes, t.progress, t.left) }   // 12-01 차오르는 원
+  if (g.state === 'tell' || g.state === 'strike') { const t = giantTell(g); drawTellShapes(ctx, a.shapes, t.progress, t.left, 'iron', t.hit) }   // 12-01 차오르는 원
   // 몸 예고 동안엔 바닥이 없다 · 붉은 바닥이 뜬 뒤에야 다음 타(연타)의 자리를 점선으로
   if (g.state === 'tell' || g.state === 'strike') outline(ctx, a.subs.slice(a.sub + 1).flatMap(s => s.shapes))
   if (g.state !== 'strike') return

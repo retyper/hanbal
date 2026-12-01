@@ -22,10 +22,10 @@ const say = (...a: unknown[]): void => { process.stdout.write(a.join(' ') + '\n'
 /** focus: 세로로 긴 판(옥중 담판처럼)만 잘라 크게 · 뒤는 같은 판을 흐리게 깐다 [x, y, w, h] (1920×1080 클립 기준) */
 /** zoom: 시간에 따라 움직이는 줌 [토막 안 초, 배율, 가운데 x, 가운데 y] 의 열쇠 칸들 (좌표는 클립 픽셀 · 사이는 부드럽게 이음)
  *  still: from 초의 한 칸을 dur 동안 멈춰 보인다 (생포 순간 0.2초 멈춤) */
-interface Seg { clip: string; from: number; dur: number; cap?: string; focus?: [number, number, number, number]; zoom?: [number, number, number, number][]; still?: boolean }
+interface Seg { clip: string; from: number; dur: number; cap?: string; focus?: [number, number, number, number]; zoom?: [number, number, number, number][]; still?: boolean; holdEnd?: number }
 /** 효과음 — 영상 처음부터 at 초에 · db 만큼 */
 interface Sfx { file: string; at: number; db?: number }
-interface Edl { music: string; musicFrom: number; musicGainDb: number; logo: string; logoDur: number; logoCap: string; segs: Seg[]; sfx?: Sfx[] }
+interface Edl { music: string; musicFrom: number; musicGainDb: number; logo: string; logoDur: number; logoCap: string; logoSub?: string; segs: Seg[]; sfx?: Sfx[] }
 
 /** zoompan 식 — 열쇠 칸 사이를 코사인으로 부드럽게 (it = 토막 안 초) */
 function keyExpr(keys: [number, number, number, number][], k: 1 | 2 | 3): string {
@@ -63,8 +63,7 @@ const v1 = (awaken: 'awaken' | 'awaken-b', from: number, tigerAt: number | null,
     music: `${SFX}bgm_raid_boss.ogg`, musicFrom: 38.0, musicGainDb: -5,
     logo: 'public/realm/logo/title-en.png', logoDur: 3, logoCap: 'No gacha. Wishlist now.',
     segs: [
-      { clip: HOOK_CLIP, from: BATTLE_FROM, dur: CAP_AT - BATTLE_FROM, cap: 'Defeat them. Capture them.', zoom: sc(BATTLE_ZOOM_A) },
-      { clip: HOOK_CLIP, from: CAP_AT, dur: 0.2, still: true, cap: 'Defeat them. Capture them.', zoom: sc([[0, ...BATTLE_ZOOM_A[BATTLE_ZOOM_A.length - 1]!.slice(1)] as [number, number, number, number]]) },
+      { clip: HOOK_CLIP, from: BATTLE_FROM, dur: CAP_AT - BATTLE_FROM, cap: 'Defeat them. Capture them.', zoom: sc(BATTLE_ZOOM_A), holdEnd: 0.2 },
       { clip: HOOK_CLIP, from: CAP_AT, dur: B1_DUR, cap: 'Defeat them. Capture them.', zoom: sc(BATTLE_ZOOM_B) },
       { clip: 'battle', from: CAP_AT + B1_DUR, dur: 8.0 - 0.2 - (CAP_AT - BATTLE_FROM) - B1_DUR, cap: 'Defeat them. Capture them.' },
       { clip: 'joined', from: 1.2, dur: 2.0, cap: 'Win them over.' },
@@ -72,8 +71,8 @@ const v1 = (awaken: 'awaken' | 'awaken-b', from: number, tigerAt: number | null,
       { clip: 'raid-wake2', from: WAKE_FROM, dur: 2.5, cap: 'Then they awaken.', zoom: WAKE_ZOOM },
       { clip: awaken, from, dur: 3.0, cap: 'Then they awaken.' },
       { clip: 'duel', from: 1.2, dur: 2.5 },
-      { clip: 'raid-ninetail', from: 0.0, dur: 5.0, zoom: [[0, 1.55, 1180, 560], [5, 1.7, 1180, 540]] },
-      { clip: 'raid-boss', from: 3.2, dur: 2.0, zoom: [[0, 1.55, 1250, 520]] },
+      { clip: 'raid-ninetail', from: 0.0, dur: 5.0, zoom: [[0, 1.75, 1180, 500], [5, 1.85, 1180, 490]] },
+      { clip: 'raid-boss', from: 3.2, dur: 2.0, zoom: [[0, 1.75, 1250, 470]] },
     ],
     sfx: [
       { file: `${SFX}war_cry_h1.mp3`, at: T.battle + 0.05, db: -2 },
@@ -101,9 +100,9 @@ const v1 = (awaken: 'awaken' | 'awaken-b', from: number, tigerAt: number | null,
 // 싸움 — 연습 싸움 --seed 3 --duel (아산만 바닷가 · 신지 큰돌 사로잡음 Hit). 줌 좌표는 1920 판 기준, HOOK_SCALE 배 클립이면 곱한다
 // 10.0초 적장이 쓰러짐(1300,530) → 10.2 우리 장수가 닿음 → 10.4~10.8 머리에 이고 왼쪽으로 → 12.5 Great victory → 15초 무렵 「Captured Sinji Keundol!」
 const HOOK_CLIP = 'battle', HOOK_SCALE = 1
-const BATTLE_FROM = 8.8, CAP_AT = 10.2, VICTORY_AT = 12.5, B1_DUR = 2.0
-const BATTLE_ZOOM_A: [number, number, number, number][] = [[0, 1.0, 960, 540], [0.5, 1.4, 1050, 545], [1.4, 3.2, 1200, 545]]
-const BATTLE_ZOOM_B: [number, number, number, number][] = [[0, 3.2, 1200, 545], [0.6, 3.0, 960, 530], [1.1, 2.4, 830, 545], [2.0, 1.0, 960, 540]]
+const BATTLE_FROM = 8.8, CAP_AT = 10.35, VICTORY_AT = 12.5, B1_DUR = 1.9
+const BATTLE_ZOOM_A: [number, number, number, number][] = [[0, 1.0, 960, 540], [0.5, 1.4, 1050, 545], [1.55, 3.2, 1150, 545]]
+const BATTLE_ZOOM_B: [number, number, number, number][] = [[0, 3.2, 1150, 545], [0.5, 3.0, 960, 530], [1.1, 2.4, 830, 545], [2.0, 1.0, 960, 540]]
 const sc = (k: [number, number, number, number][]): [number, number, number, number][] => k.map(([t, z, x, y]) => [t, z, x * HOOK_SCALE, y * HOOK_SCALE])
 // 열전 각성(판 확대로 찍은 것) — 컷인 「천지개벽」 이 걷힌 뒤 · 장수 쪽으로 더 당김
 // 각성 컷인 — 쇠비는 3.2초부터(불꽃 범이 +2.2초) · 송비는 찍은 뒤 정함
@@ -111,13 +110,67 @@ const AWK_A_FROM = 3.2, AWK_A_TIGER = 2.2, AWK_B_FROM = 3.2, AWK_B_WINGS = 2.4
 const WAKE_FROM = 3.0
 const WAKE_ZOOM: [number, number, number, number][] = [[0, 2.0, 1100, 620], [2.5, 2.3, 1120, 600]]
 
+
+/** v2 — 형 12-01: 앞부분을 실시간 전장(토탈워형) · 기병 원군 「To the King!」 · 여장수(송비) 사로잡음 → 등용 → 각성으로 한 이야기 · 보스는 다시 찍을 것(v1 클립 그대로) */
+const v2 = (): Edl => {
+  const T = { field: 0, banner: 3.5, charge: 5.5, rout: 7.5, cap: 9.0, join: 11.5, map: 14.0, wake: 16.0, awk: 18.5, duel: 21.0, boss: 23.0, logo: 27.0 }
+  return {
+    music: `${SFX}bgm_raid_boss.ogg`, musicFrom: 38.0, musicGainDb: -5,
+    logo: 'public/realm/logo/title-en.png', logoDur: 3, logoCap: 'Capture. Awaken. Unite.', logoSub: 'Wishlist on Steam',
+    segs: [
+      // 실시간 전장 (field.html?mvp&seed=4&reinforcements=cavalry · 시작 단추 뒤 0초부터 = field-early · 33.3초부터 = field-late)
+      // v2.1 — 넓은 샷 1.5초(field-early) 뒤는 게임 카메라를 휠로 끝까지 당겨 찍은 field-cav2(적 대장 송비 · 33.3초부터) · 편집 줌 없음
+      { clip: 'field-early', from: 3.0, dur: 1.5, cap: FIELD_CAP, zoom: [[0, 1.15, 1000, 520], [1.5, 1.3, 1000, 540]] },
+      { clip: 'field-cav2', from: 1.0, dur: 2.0, cap: FIELD_CAP },
+      { clip: 'field-cav2', from: 5.8, dur: 2.0 },
+      { clip: 'field-cav2', from: 8.0, dur: 2.0 },
+      { clip: 'field-cav2', from: 10.0, dur: 1.5 },
+      // 여장수 송비 — 사로잡음(__capScene · 쇠창살) → 다음 달 등용(Recruited)
+      { clip: 'capture-f', from: 0.5, dur: 2.5, cap: 'Defeat them. Capture them.' }, // 쇠창살이 닫힌 직후까지만 (아래 작은 글 「Persuade him…」 이 오래 읽히지 않게)
+      { clip: 'joined-f', from: 0.5, dur: 2.5, cap: 'Win them over.' },
+      { clip: 'op-map', from: 0.0, dur: 2.0, cap: 'Seventy-eight kingdoms.', zoom: [[0, 1.3, 900, 540], [2, 1.5, 880, 570]] },
+      { clip: 'raid-wake2', from: WAKE_FROM, dur: 2.5, cap: 'Then they awaken.', zoom: WAKE_ZOOM },
+      { clip: 'awaken-b', from: 3.4, dur: 2.5, cap: 'Then they awaken.' },
+      { clip: 'duel', from: 1.2, dur: 2.0 },
+      // 보스 — 대두목 내려찍기 2초 + 구미호 2초 (형 12-01: 구미호는 공격 말고 멋진 등장씬 · 등장 영상이 오면 갈아 끼움)
+      { clip: 'raid-slam', from: 0.4, dur: 2.0, zoom: [[0, 1.7, 1140, 600], [2, 1.8, 1140, 620]] }, // 대두목 땅금 내려찍기 — 새 땅바닥 예고(그을린 땅·금·불씨) · 판 확대 + 줌으로 한글 HUD·초상 칸을 뺌
+      { clip: 'raid-boss', from: 4.0, dur: 2.0, zoom: [[0, 1.5, 1200, 520], [2, 1.6, 1200, 500]] }, // ★ 구미호 자리 — 등장 영상(D:/에셋창고/trailer/clips/gumiho-entrance.mp4)으로 갈아 끼울 것 · 지금은 분신 셋이 갈라지는 순간
+    ],
+    sfx: [
+      { file: `${SFX}war_drums_a.ogg`, at: T.field, db: -6 },
+      { file: `${SFX}war_cry_h1.mp3`, at: T.field + 1.5, db: -3 },
+      { file: `${SFX}battle_clash_g3.mp3`, at: T.field + 1.7, db: -4 },
+      { file: 'public/realm/voice/cavalry-en.ogg', at: T.banner + 0.2, db: 2 },
+      { file: `${SFX}field_hoof_loop.ogg`, at: T.charge, db: -4 },
+      { file: `${SFX}horn_victory_a.ogg`, at: T.rout + 0.3, db: -4 },
+      { file: `${SFX}capt_lock_g4.wav`, at: T.cap + 1.5, db: 0 },
+      { file: `${SFX}capture_b.ogg`, at: T.cap + 1.5, db: 0 },
+      { file: `${SFX}hire_go_g3.mp3`, at: T.join, db: -3 },
+      { file: `${SFX}war_drum_c4.ogg`, at: T.map, db: -4 },
+      { file: `${SFX}raid/skill_hit.ogg`, at: T.wake + 0.2, db: -2 },
+      { file: `${SFX}raid/swing_3.ogg`, at: T.wake + 1.1, db: -4 },
+      { file: `${SFX}ax_flash_g3.mp3`, at: T.awk, db: -2 },
+      { file: `${SFX}ax_crane_g1.mp3`, at: T.awk + 2.0, db: -3 },
+      { file: `${SFX}duel/perfect_h.mp3`, at: T.duel + 0.75, db: 0 },
+      { file: `${SFX}duel/crit_a.ogg`, at: T.duel + 0.8, db: -3 },
+      { file: `${SFX}raid/earth_1.ogg`, at: T.boss + 0.9, db: -2 },
+      { file: `${SFX}raid/hit_c2.ogg`, at: T.boss + 1.1, db: -4 },
+      { file: `${SFX}raid/boss_f_laugh_1.ogg`, at: T.boss + 2.4, db: -3 },
+      { file: `${SFX}cmd_drum_c1.ogg`, at: T.logo, db: -2 },
+    ],
+  }
+}
+/** 실시간 전장 자막 — 대본에 없던 줄 · 후보 둘: 「Command the field.」 · 「Hold the line. Call the riders.」 */
+const FIELD_CAP = 'Command the field.'
 const esc = (s: string): string => s.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'")
 
 function cut(): void {
   const which = opt('edl')
-  const edl: Edl = which === 'v1a' ? v1('awaken', AWK_A_FROM, AWK_A_TIGER, 'ax_tiger_g2.mp3') : which === 'v1b' ? v1('awaken-b', AWK_B_FROM, AWK_B_WINGS, 'ax_crane_g1.mp3') : which !== undefined ? JSON.parse(readFileSync(which, 'utf8')) : V0
+  const edl: Edl = which === 'v2' ? v2() : which === 'v1a' ? v1('awaken', AWK_A_FROM, AWK_A_TIGER, 'ax_tiger_g2.mp3') : which === 'v1b' ? v1('awaken-b', AWK_B_FROM, AWK_B_WINGS, 'ax_crane_g1.mp3') : which !== undefined ? JSON.parse(readFileSync(which, 'utf8')) : V0
+  // 토막 길이를 칸 경계에 맞춘다 — 1.55초 같은 길이가 반 칸씩 잘려 30초에 칸이 모자랐다(894칸) · 누적 경계를 반올림해 나눈다
+  { let acc = 0, prev = 0; edl.segs = edl.segs.map((s) => { acc += s.dur; const b = Math.round(acc * FPS); const d = (b - prev) / FPS; prev = b; return { ...s, dur: d } }) }
   const clips = opt('clips') ?? 'D:/에셋창고/trailer/clips'
-  const out = opt('out') ?? (which === 'v1a' || which === 'v1b' ? `D:/에셋창고/trailer/v1/first-realms-trailer-${which}.mp4` : 'D:/에셋창고/trailer/v0/first-realms-trailer-v0.mp4')
+  const out = opt('out') ?? (which === 'v2' ? 'D:/에셋창고/trailer/v2/first-realms-trailer-v2.mp4' : which === 'v1a' || which === 'v1b' ? `D:/에셋창고/trailer/v1/first-realms-trailer-${which}.mp4` : 'D:/에셋창고/trailer/v0/first-realms-trailer-v0.mp4')
   mkdirSync(dirname(out), { recursive: true })
   const args: string[] = ['-y', '-loglevel', 'error']
   const parts: string[] = []
@@ -128,7 +181,7 @@ function cut(): void {
     args.push('-ss', String(s.from), '-t', String(s.still === true ? 1 / FPS : s.dur), '-i', file)
     const zp = s.zoom === undefined ? '' : `zoompan=z='${keyExpr(s.zoom, 1)}':x='max(0,min(iw-iw/zoom,(${keyExpr(s.zoom, 2)})-iw/zoom/2))':y='max(0,min(ih-ih/zoom,(${keyExpr(s.zoom, 3)})-ih/zoom/2))':d=1:s=1920x1080:fps=${FPS},`
     const head = s.focus === undefined ? `[${i}:v]${zp}scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,` : (() => { const [x, y, w, h] = s.focus; return `[${i}:v]crop=${w}:${h}:${x}:${y},split[f${i}a][f${i}b];[f${i}a]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,boxblur=24:2,eq=brightness=-0.22[f${i}bg];[f${i}b]scale=-2:900:flags=lanczos[f${i}fg];[f${i}bg][f${i}fg]overlay=(W-w)/2:24,setsar=1,` })()
-    f += `${head}fps=${FPS},tpad=stop_mode=clone:stop_duration=${s.dur},trim=duration=${s.dur},setpts=PTS-STARTPTS[s${i}];`
+    f += `${head}fps=${FPS},tpad=stop_mode=clone:stop_duration=${s.dur + 1},trim=end_frame=${Math.round((s.dur + (s.holdEnd ?? 0)) * FPS)},setpts=PTS-STARTPTS[s${i}];` // holdEnd: 입력이 끝난 마지막 칸을 그만큼 더 (tpad 가 trim 앞에서 채운다)
     parts.push(`[s${i}]`)
   })
   // 로고 카드 — 검은 바탕 위 영어 로고 · 0.6초 동안 떠오름 · 아주 천천히 다가옴
@@ -141,13 +194,17 @@ function cut(): void {
   const caps: { a: number; b: number; text: string }[] = []
   let t = 0
   for (const s of edl.segs) {
-    if (s.cap) { const last = caps[caps.length - 1]; if (last && last.text === s.cap && Math.abs(last.b - t) < 1e-6) last.b = t + s.dur; else caps.push({ a: t, b: t + s.dur, text: s.cap }) }
-    t += s.dur
+    if (s.cap) { const last = caps[caps.length - 1]; if (last && last.text === s.cap && Math.abs(last.b - t) < 1e-6) last.b = t + s.dur + (s.holdEnd ?? 0); else caps.push({ a: t, b: t + s.dur + (s.holdEnd ?? 0), text: s.cap }) }
+    t += s.dur + (s.holdEnd ?? 0)
   }
   const total = t + edl.logoDur
-  caps.push({ a: t + 0.9, b: total, text: edl.logoCap })
+  // 로고 카드 글 — 앞 1초는 로고만(logoSub 가 있을 때) · 그 뒤 큰 줄 + 작은 줄
+  const nBody = caps.length
+  caps.push({ a: t + (edl.logoSub ? 1.0 : 0.9), b: total, text: edl.logoCap })
+  if (edl.logoSub) caps.push({ a: t + 1.0, b: total, text: edl.logoSub })
   const font = esc(FONT)
-  const dt = caps.map((c, k) => `drawtext=fontfile='${font}':text='${esc(c.text)}':fontsize=${k === caps.length - 1 ? 64 : 54}:fontcolor=0xF3E6C4:borderw=3:bordercolor=0x000000@0.85:shadowx=0:shadowy=3:shadowcolor=0x000000@0.6:x=(w-text_w)/2:y=${k === caps.length - 1 ? 'h*0.74' : 'h-text_h-86'}:enable='between(t,${c.a.toFixed(3)},${(c.b - 0.001).toFixed(3)})'`).join(',')
+  const look = (k: number): { size: number; y: string } => k < nBody ? { size: 54, y: 'h-text_h-86' } : k === nBody ? { size: 64, y: 'h*0.72' } : { size: 36, y: 'h*0.82' }
+  const dt = caps.map((c, k) => `drawtext=fontfile='${font}':text='${esc(c.text)}':fontsize=${look(k).size}:fontcolor=0xF3E6C4:borderw=3:bordercolor=0x000000@0.85:shadowx=0:shadowy=3:shadowcolor=0x000000@0.6:x=(w-text_w)/2:y=${look(k).y}:enable='between(t,${c.a.toFixed(3)},${(c.b - 0.001).toFixed(3)})'`).join(',')
   f += `[cat]${dt},fade=t=in:st=0:d=0.25,fade=t=out:st=${(total - 1).toFixed(3)}:d=1,scale=out_range=tv,format=yuv420p[v];`
   // 음악 — 한 곡 · 끝 1초 페이드
   const mi = li + 1
@@ -174,7 +231,7 @@ function cut(): void {
   let m = lufs(out)
   for (let k = 0; k < 2 && Number.isFinite(m.i) && Math.abs(m.i + 14) > 0.5; k++) {
     const tmp = out.replace(/\.mp4$/, '.tmp.mp4')
-    execFileSync(FF, ['-y', '-loglevel', 'error', '-i', out, '-c:v', 'copy', '-af', `volume=${(-14 - m.i).toFixed(2)}dB,alimiter=limit=0.84:level=false`, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp], { stdio: 'inherit' })
+    execFileSync(FF, ['-y', '-loglevel', 'error', '-i', out, '-c:v', 'copy', '-af', `volume=${(-14 - m.i).toFixed(2)}dB,alimiter=limit=0.71:level=false`, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp], { stdio: 'inherit' })
     renameSync(tmp, out)
     m = lufs(out)
   }
@@ -189,8 +246,8 @@ function sheet(file: string, to: string): void {
 
 
 /** 앞 6초를 0.2초마다 한 장 (첫 훅 판정용) */
-function hook(file: string, to: string): void {
-  execFileSync(FF, ['-y', '-loglevel', 'error', '-t', '6', '-i', file, '-vf', `fps=5,scale=384:-2,drawtext=fontfile='${esc('C:/Windows/Fonts/arial.ttf')}':text='%{pts\\:flt}':x=6:y=6:fontsize=20:fontcolor=yellow:box=1:boxcolor=black@0.6,tile=6x5:padding=3:color=0x202428`, '-frames:v', '1', '-q:v', '3', '-update', '1', to], { stdio: 'inherit' })
+function hook(file: string, to: string, sec = 6, step = 0.2): void {
+  execFileSync(FF, ['-y', '-loglevel', 'error', '-t', String(sec), '-i', file, '-vf', `fps=${1 / step},scale=384:-2,drawtext=fontfile='${esc('C:/Windows/Fonts/arial.ttf')}':text='%{pts\\:flt}':x=6:y=6:fontsize=20:fontcolor=yellow:box=1:boxcolor=black@0.6,tile=6x6:padding=3:color=0x202428`, '-frames:v', '1', '-q:v', '3', '-update', '1', to], { stdio: 'inherit' })
   say('훅 시트', to)
 }
 function check(file: string): void {
@@ -206,5 +263,5 @@ function check(file: string): void {
 const cmd = argv[0] ?? 'cut'
 if (cmd === 'sheet') sheet(argv[1]!, argv[2] ?? argv[1]!.replace(/\.mp4$/, '-sheet.jpg'))
 else if (cmd === 'check') check(argv[1]!)
-else if (cmd === 'hook') hook(argv[1]!, argv[2] ?? argv[1]!.replace(/.mp4$/, '-hook.jpg'))
+else if (cmd === 'hook') hook(argv[1]!, argv[2] ?? argv[1]!.replace(/.mp4$/, '-hook.jpg'), Number(argv[3] ?? 6), Number(argv[4] ?? 0.2))
 else cut()

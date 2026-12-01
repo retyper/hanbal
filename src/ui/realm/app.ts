@@ -1621,6 +1621,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   // 숫자를 주면 우리 장수 가운데 그 차례 (기운마다 돌려 보기)
   // 다시 깨어남(짧은 연출)도 바로: __ascendAgain('장수 id')
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>)['__ascendAgain'] = (id: string): void => { if (realm !== null) ascendShow(realm, [{ kind: 'ascend', hero: id, again: true }]) }
+  // 개발판에서만 — 사로잡음 장면을 바로 띄운다 (예고편 녹화 tools/trailer-rec.ts · 본편 ceremonyFx 의 사로잡음과 같은 그림): __capScene('장수 id', '고을 id')
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>)['__capScene'] = (id: string, node = ''): void => { const x = realm?.heroes[id]; if (realm !== null && x !== undefined) playScenes([captureSceneHtml(x, true, realm.nodes[node]?.name ?? '')], 0) }
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>)['__ascend'] = (id: string | number | string[] = 0): string => {
     if (Array.isArray(id)) { if (realm !== null) ascendShow(realm, id.map((hero) => ({ kind: 'ascend' as const, hero }))); return id.join(',') }
     if (realm === null) return ''

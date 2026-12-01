@@ -8,7 +8,7 @@ import { drawShaman, drawShamanFall, drawShamanGround, drawShamanThreats } from 
 import { fieldTransform, heroCacheHeight, wantsHeroHd } from './surface.ts'
 import { HERO_HD, HERO_HD_SHEETS } from './hero-hd.ts'
 import { championLaneContains, championPose, championFacing, championRecovery, drawChampionTells, drawChampionOverlays, drawGroundChests, isWarlord, warlordLook, drawWarlordGlint, drawWarlordGround, drawWarlordCrack } from './champion-view.ts'
-import { drawTellCircles, drawTellShapes, giantTell } from './tell-fill.ts'
+import { drawTellCircles, drawTellMarks, drawTellShapes, giantTell } from './tell-fill.ts'
 import { beginBossFeel, entryShift, bossShake, drawBossAir, drawBossGround, drawBossScreen, flinchOf, heldGiant, heroHitLook, landingActive, takeHeroBehind } from './boss-feel.ts'
 import { RAID_BOSS_FEEL as BFEEL } from '../tune/params.ts'
 import { HAEBI_RUN as C, HAEBI_MOBS as M, HAEBI_CHAMPION as B, HAEBI_STAGES as ST, HAEBI_ULT as U, HAEBI_FX as K, HAEBI_PALISADE as WL } from '../tune/params.ts'
@@ -925,11 +925,12 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   drawBuildGround(ctx, s)   // 65-BUILD 항아리 둘레
   drawBuild2Ground(ctx, s)   // 67-BUILD2 솟대·우물 둘레 · 혼줄 · 봉수대 표식
   // 적이 나를 때릴 자리 · 거대 두목의 패턴 — 땅에 깐다 (몸·효과는 그 위에 선다 · 11-23)
-  for (const e of s.enemies) if (isWarlord(e) && e.hp > 0) drawWarlordCrack(ctx, e)   // 12-01 땅금: 두목 발 → 붉은 원 가운데
   drawThreats(ctx, images, s); drawChampionTells(ctx, s)
-  for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.attack&&(e.giant.state==='tell'||e.giant.state==='strike')){const t=giantTell(e.giant);drawTellShapes(ctx,e.giant.attack.shapes,t.progress,t.left)}
-  for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.environment&&e.giant.state!=='entry'&&e.giant.state!=='dead')drawImugiThreats(ctx,e.giant.environment.shapes)
+  for (const e of s.enemies) if (isWarlord(e) && e.hp > 0) drawWarlordCrack(ctx, e)   // 12-01 땅금: 두목 발 → 붉은 원 가운데 (12-01 낮: 예고의 그을린 자국 위에 · 금이 덮이지 않게)
+  for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.attack&&(e.giant.state==='tell'||e.giant.state==='strike')){const t=giantTell(e.giant);drawTellShapes(ctx,e.giant.attack.shapes,t.progress,t.left,'water',t.hit)}
+  for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.environment&&e.giant.state!=='entry'&&e.giant.state!=='dead')drawImugiThreats(ctx,e.giant.environment.shapes,'water')
   for(const e of s.enemies)if(e.giant?.kind==='tiger')drawTigerThreats(ctx,e.giant);else if(e.giant?.kind==='bulgasari')drawBulgasariThreats(ctx,e.giant);else if(e.giant?.kind==='gumiho')drawGumihoThreats(ctx,e.giant);else if(e.giant?.kind==='shaman')drawShamanThreats(ctx,images,e.giant)
+  drawTellMarks(ctx, s)   // 12-01 낮 타격 자국 (테가 터지고 흙·돌이 튀고 잠깐 남는다 · tell-fill.ts)
   // 창돌격꾼·범 돌진 · 투창 사냥꾼 겨눔 예고: 겨눈 줄이 점점 진해진다 (투창은 가늘게)
   for (const e of s.enemies) if (chargeLane(e)) {
     const thin = e.kind === 'hunter', k = 1 - e.act / (thin ? M.hunterWind : charge(e.kind)!.wind)
