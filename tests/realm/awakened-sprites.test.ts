@@ -114,3 +114,15 @@ test('AWM 3rd batch: eight male heroes switch to the new strip with the base pla
   }
   for(const base of ['base-g-56-haseulla-gwahama','base-g-24-wansan-onsan'])assert.equal(AWAKENED_BY_BASE[base],undefined)
 })
+
+test('AWM 4th batch: ten male heroes switch to the new strip with the base plan',()=>{
+  // 12-01 tools/out/aw1-line/install/awm4-install.py · 거절 0 · 쇠뫼 좁은 칸 망치머리 다시 놓음 · 아로 덧 띠 자홍 1화소 · 곰내 본 17칸 +9px
+  for(const base of ['base-g-30-gwanna-soemoe','mari','hyeopbo','tahae','base-g-57-bihwa-neup','base-g-41-goja-bau','base-g-17-saro-isageum','base-g-03-sea-trader','base-g-22-ungcheon-gomnae','base-g-23-sangdang-soedal']){
+    const key=AWAKENED_BY_BASE[base]
+    assert.equal(key,`aw1-${base}`)
+    const plan=idlePlan(`anim-px/gen-${key}.png`), basePlan=idlePlan(`anim-px/gen-${base}.png`)
+    assert.ok(plan!==null&&basePlan!==null,`${key}: 계획 줄`)
+    assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)
+    assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
+  }
+})

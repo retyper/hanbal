@@ -1,0 +1,210 @@
+/**
+ * 예고편 잇기 — tools/trailer-rec.ts 가 찍은 클립을 대본(STEAM-STORE §6) 순서로 하드 컷으로 잇고, 아래 영어 자막 · 로고 카드 · 음악 · 끝 페이드를 얹는다.
+ *
+ *   node --experimental-strip-types tools/trailer-cut.ts [cut] [--edl 파일.json] [--clips D:/에셋창고/trailer/clips] [--out D:/에셋창고/trailer/v0/first-realms-trailer-v0.mp4]
+ *   node --experimental-strip-types tools/trailer-cut.ts sheet <영상.mp4> [시트.jpg]   — 1초마다 한 장 · 시간 붙인 한 장 시트
+ *   node --experimental-strip-types tools/trailer-cut.ts check <영상.mp4>              — 길이 · 칸 수 · 같은 칸이 이어진 곳(멈춘 그림) · 검은 칸
+ *
+ * ffmpeg: 환경 변수 FFMPEG 또는 imageio-ffmpeg 바이너리(실행만 · 출력은 전부 D). 글꼴은 시스템 글꼴을 읽기만 한다(public/fonts 는 woff2 라 drawtext 가 못 읽는다).
+ */
+import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs'
+import { dirname } from 'node:path'
+
+const argv = process.argv.slice(2)
+const opt = (n: string): string | undefined => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined }
+const FF = process.env['FFMPEG'] ?? 'C:/Users/my/AppData/Roaming/Python/Python39/site-packages/imageio_ffmpeg/binaries/ffmpeg-win-x86_64-v7.1.exe'
+const FONT = opt('font') ?? 'C:/Windows/Fonts/constanb.ttf'
+const FPS = 30
+const say = (...a: unknown[]): void => { process.stdout.write(a.join(' ') + '\n') }
+
+/** 한 토막: 클립 파일(clips 폴더 안 이름) 의 from 초부터 dur 초 · 자막(영어 한 줄) */
+/** focus: 세로로 긴 판(옥중 담판처럼)만 잘라 크게 · 뒤는 같은 판을 흐리게 깐다 [x, y, w, h] (1920×1080 클립 기준) */
+/** zoom: 시간에 따라 움직이는 줌 [토막 안 초, 배율, 가운데 x, 가운데 y] 의 열쇠 칸들 (좌표는 클립 픽셀 · 사이는 부드럽게 이음)
+ *  still: from 초의 한 칸을 dur 동안 멈춰 보인다 (생포 순간 0.2초 멈춤) */
+interface Seg { clip: string; from: number; dur: number; cap?: string; focus?: [number, number, number, number]; zoom?: [number, number, number, number][]; still?: boolean }
+/** 효과음 — 영상 처음부터 at 초에 · db 만큼 */
+interface Sfx { file: string; at: number; db?: number }
+interface Edl { music: string; musicFrom: number; musicGainDb: number; logo: string; logoDur: number; logoCap: string; segs: Seg[]; sfx?: Sfx[] }
+
+/** zoompan 식 — 열쇠 칸 사이를 코사인으로 부드럽게 (it = 토막 안 초) */
+function keyExpr(keys: [number, number, number, number][], k: 1 | 2 | 3): string {
+  let e = String(keys[keys.length - 1]![k])
+  for (let i = keys.length - 2; i >= 0; i--) {
+    const [t0, , ,] = keys[i]!, [t1] = keys[i + 1]!, a = keys[i]![k], b = keys[i + 1]![k]
+    const p = `((1-cos(PI*min(1,max(0,(it-${t0})/${Math.max(0.001, t1 - t0)}))))/2)`
+    e = `if(lt(it,${t1}),${a}+(${b - a})*${p},${e})`
+  }
+  return e
+}
+
+/** v0 — STEAM-STORE §6 대본 (0~3 · 3~8 · 8~13 · 13~20 · 20~25 · 25~30) */
+const V0: Edl = {
+  music: 'public/realm/sfx/bgm_raid_boss.ogg', musicFrom: 38.0, musicGainDb: 2.4,
+  logo: 'public/realm/logo/title-en.png', logoDur: 5, logoCap: 'No gacha. Wishlist now.',
+  segs: [
+    { clip: 'op-map', from: 0.0, dur: 3.0, cap: 'Seventy-eight kingdoms.' },
+    { clip: 'battle', from: 9.0, dur: 5.0, cap: 'Defeat them. Capture them.' },
+    { clip: 'persuade', from: 8.0, dur: 5.0, cap: 'Win them over.', focus: [700, 110, 520, 860] },
+    { clip: 'raid-wake', from: 0.0, dur: 3.0, cap: 'Then they awaken.' },
+    { clip: 'awaken', from: 2.9, dur: 4.0, cap: 'Then they awaken.' },
+    { clip: 'duel', from: 1.2, dur: 2.5 },
+    { clip: 'raid-boss', from: 2.6, dur: 2.5 },
+  ],
+}
+
+/** v1 — 첫 6초에 싸움 → 생포(줌인 · 0.2초 멈춤) · 등용 2초 · 지도 2초 · 열전 각성(한글 없는 순간) · 각성 컷인 3초 · 겨루기 · 구미호 아홉 꼬리 · 로고 3초
+ *  a/b 는 각성 컷인의 장수만 다르다 (a 견지 쇠비 · b 송비) — 형이 고른다. 효과음 시각은 영상 처음부터의 초 */
+const SFX = 'public/realm/sfx/'
+const v1 = (awaken: 'awaken' | 'awaken-b', from: number, tigerAt: number | null, beast: string): Edl => {
+  // 토막 시각 (영상 처음부터)
+  const T = { battle: 0, hold: CAP_AT - BATTLE_FROM, join: 8.0, map: 10.0, wake: 12.0, awk: 14.5, duel: 17.5, boss: 20.0, logo: 27.0 }
+  return {
+    music: `${SFX}bgm_raid_boss.ogg`, musicFrom: 38.0, musicGainDb: -5,
+    logo: 'public/realm/logo/title-en.png', logoDur: 3, logoCap: 'No gacha. Wishlist now.',
+    segs: [
+      { clip: HOOK_CLIP, from: BATTLE_FROM, dur: CAP_AT - BATTLE_FROM, cap: 'Defeat them. Capture them.', zoom: sc(BATTLE_ZOOM_A) },
+      { clip: HOOK_CLIP, from: CAP_AT, dur: 0.2, still: true, cap: 'Defeat them. Capture them.', zoom: sc([[0, ...BATTLE_ZOOM_A[BATTLE_ZOOM_A.length - 1]!.slice(1)] as [number, number, number, number]]) },
+      { clip: HOOK_CLIP, from: CAP_AT, dur: B1_DUR, cap: 'Defeat them. Capture them.', zoom: sc(BATTLE_ZOOM_B) },
+      { clip: 'battle', from: CAP_AT + B1_DUR, dur: 8.0 - 0.2 - (CAP_AT - BATTLE_FROM) - B1_DUR, cap: 'Defeat them. Capture them.' },
+      { clip: 'joined', from: 1.2, dur: 2.0, cap: 'Win them over.' },
+      { clip: 'op-map', from: 0.0, dur: 2.0, cap: 'Seventy-eight kingdoms.', zoom: [[0, 1.3, 900, 540], [2, 1.5, 880, 570]] },
+      { clip: 'raid-wake2', from: WAKE_FROM, dur: 2.5, cap: 'Then they awaken.', zoom: WAKE_ZOOM },
+      { clip: awaken, from, dur: 3.0, cap: 'Then they awaken.' },
+      { clip: 'duel', from: 1.2, dur: 2.5 },
+      { clip: 'raid-ninetail', from: 0.0, dur: 5.0, zoom: [[0, 1.55, 1180, 560], [5, 1.7, 1180, 540]] },
+      { clip: 'raid-boss', from: 3.2, dur: 2.0, zoom: [[0, 1.55, 1250, 520]] },
+    ],
+    sfx: [
+      { file: `${SFX}war_cry_h1.mp3`, at: T.battle + 0.05, db: -2 },
+      { file: `${SFX}war_drums_a.ogg`, at: T.battle, db: -6 },
+      { file: `${SFX}raid/swing_2.ogg`, at: T.hold - 0.5, db: -4 },
+      { file: `${SFX}capt_lock_g4.wav`, at: T.hold, db: 0 },
+      { file: `${SFX}capture_b.ogg`, at: T.hold, db: 0 },
+      { file: `${SFX}horn_victory_a.ogg`, at: VICTORY_AT - BATTLE_FROM + 0.2, db: -3 },
+      { file: `${SFX}hire_go_g3.mp3`, at: T.join, db: -3 },
+      { file: `${SFX}war_drum_c4.ogg`, at: T.map, db: -4 },
+      { file: `${SFX}raid/skill_hit.ogg`, at: T.wake + 0.2, db: -2 },
+      { file: `${SFX}raid/swing_3.ogg`, at: T.wake + 1.1, db: -4 },
+      { file: `${SFX}ax_flash_g3.mp3`, at: T.awk, db: -2 },
+      ...(tigerAt !== null ? [{ file: `${SFX}${beast}`, at: T.awk + tigerAt, db: -3 }] : []),
+      { file: `${SFX}duel/perfect_h.mp3`, at: T.duel + 0.75, db: 0 },
+      { file: `${SFX}duel/crit_a.ogg`, at: T.duel + 0.8, db: -3 },
+      { file: `${SFX}raid/boss_f_laugh_1.ogg`, at: T.boss + 0.1, db: -3 },
+      { file: `${SFX}raid/wind_1.ogg`, at: T.boss + 1.0, db: -4 },
+      { file: `${SFX}raid/hit_c2.ogg`, at: T.boss + 2.6, db: -4 },
+      { file: `${SFX}raid/boss_f_scream_1.ogg`, at: T.boss + 5.1, db: -5 },
+      { file: `${SFX}cmd_drum_c1.ogg`, at: T.logo, db: -2 },
+    ],
+  }
+}
+// 싸움 — 연습 싸움 --seed 3 --duel (아산만 바닷가 · 신지 큰돌 사로잡음 Hit). 줌 좌표는 1920 판 기준, HOOK_SCALE 배 클립이면 곱한다
+// 10.0초 적장이 쓰러짐(1300,530) → 10.2 우리 장수가 닿음 → 10.4~10.8 머리에 이고 왼쪽으로 → 12.5 Great victory → 15초 무렵 「Captured Sinji Keundol!」
+const HOOK_CLIP = 'battle', HOOK_SCALE = 1
+const BATTLE_FROM = 8.8, CAP_AT = 10.2, VICTORY_AT = 12.5, B1_DUR = 2.0
+const BATTLE_ZOOM_A: [number, number, number, number][] = [[0, 1.0, 960, 540], [0.5, 1.4, 1050, 545], [1.4, 3.2, 1200, 545]]
+const BATTLE_ZOOM_B: [number, number, number, number][] = [[0, 3.2, 1200, 545], [0.6, 3.0, 960, 530], [1.1, 2.4, 830, 545], [2.0, 1.0, 960, 540]]
+const sc = (k: [number, number, number, number][]): [number, number, number, number][] => k.map(([t, z, x, y]) => [t, z, x * HOOK_SCALE, y * HOOK_SCALE])
+// 열전 각성(판 확대로 찍은 것) — 컷인 「천지개벽」 이 걷힌 뒤 · 장수 쪽으로 더 당김
+// 각성 컷인 — 쇠비는 3.2초부터(불꽃 범이 +2.2초) · 송비는 찍은 뒤 정함
+const AWK_A_FROM = 3.2, AWK_A_TIGER = 2.2, AWK_B_FROM = 3.2, AWK_B_WINGS = 2.4
+const WAKE_FROM = 3.0
+const WAKE_ZOOM: [number, number, number, number][] = [[0, 2.0, 1100, 620], [2.5, 2.3, 1120, 600]]
+
+const esc = (s: string): string => s.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'")
+
+function cut(): void {
+  const which = opt('edl')
+  const edl: Edl = which === 'v1a' ? v1('awaken', AWK_A_FROM, AWK_A_TIGER, 'ax_tiger_g2.mp3') : which === 'v1b' ? v1('awaken-b', AWK_B_FROM, AWK_B_WINGS, 'ax_crane_g1.mp3') : which !== undefined ? JSON.parse(readFileSync(which, 'utf8')) : V0
+  const clips = opt('clips') ?? 'D:/에셋창고/trailer/clips'
+  const out = opt('out') ?? (which === 'v1a' || which === 'v1b' ? `D:/에셋창고/trailer/v1/first-realms-trailer-${which}.mp4` : 'D:/에셋창고/trailer/v0/first-realms-trailer-v0.mp4')
+  mkdirSync(dirname(out), { recursive: true })
+  const args: string[] = ['-y', '-loglevel', 'error']
+  const parts: string[] = []
+  let f = ''
+  edl.segs.forEach((s, i) => {
+    const file = `${clips}/${s.clip}.mp4`
+    if (!existsSync(file)) throw new Error('클립 없음 ' + file)
+    args.push('-ss', String(s.from), '-t', String(s.still === true ? 1 / FPS : s.dur), '-i', file)
+    const zp = s.zoom === undefined ? '' : `zoompan=z='${keyExpr(s.zoom, 1)}':x='max(0,min(iw-iw/zoom,(${keyExpr(s.zoom, 2)})-iw/zoom/2))':y='max(0,min(ih-ih/zoom,(${keyExpr(s.zoom, 3)})-ih/zoom/2))':d=1:s=1920x1080:fps=${FPS},`
+    const head = s.focus === undefined ? `[${i}:v]${zp}scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,` : (() => { const [x, y, w, h] = s.focus; return `[${i}:v]crop=${w}:${h}:${x}:${y},split[f${i}a][f${i}b];[f${i}a]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,boxblur=24:2,eq=brightness=-0.22[f${i}bg];[f${i}b]scale=-2:900:flags=lanczos[f${i}fg];[f${i}bg][f${i}fg]overlay=(W-w)/2:24,setsar=1,` })()
+    f += `${head}fps=${FPS},tpad=stop_mode=clone:stop_duration=${s.dur},trim=duration=${s.dur},setpts=PTS-STARTPTS[s${i}];`
+    parts.push(`[s${i}]`)
+  })
+  // 로고 카드 — 검은 바탕 위 영어 로고 · 0.6초 동안 떠오름 · 아주 천천히 다가옴
+  const li = edl.segs.length
+  args.push('-loop', '1', '-framerate', String(FPS), '-t', String(edl.logoDur), '-i', edl.logo)
+  f += `color=c=0x07080a:s=1920x1080:r=${FPS}:d=${edl.logoDur}[bg];[${li}:v]scale=1500:-1,format=rgba,fade=t=in:st=0.1:d=0.6:alpha=1[lg];[bg][lg]overlay=x=(W-w)/2:y=(H-h)/2-90:shortest=1,setsar=1,fps=${FPS},tpad=stop_mode=clone:stop_duration=1,trim=duration=${edl.logoDur}[logo];`
+  parts.push('[logo]')
+  f += `${parts.join('')}concat=n=${parts.length}:v=1:a=0[cat];`
+  // 자막 — 같은 글이 이어지는 토막은 한 번만 (깜빡이지 않게)
+  const caps: { a: number; b: number; text: string }[] = []
+  let t = 0
+  for (const s of edl.segs) {
+    if (s.cap) { const last = caps[caps.length - 1]; if (last && last.text === s.cap && Math.abs(last.b - t) < 1e-6) last.b = t + s.dur; else caps.push({ a: t, b: t + s.dur, text: s.cap }) }
+    t += s.dur
+  }
+  const total = t + edl.logoDur
+  caps.push({ a: t + 0.9, b: total, text: edl.logoCap })
+  const font = esc(FONT)
+  const dt = caps.map((c, k) => `drawtext=fontfile='${font}':text='${esc(c.text)}':fontsize=${k === caps.length - 1 ? 64 : 54}:fontcolor=0xF3E6C4:borderw=3:bordercolor=0x000000@0.85:shadowx=0:shadowy=3:shadowcolor=0x000000@0.6:x=(w-text_w)/2:y=${k === caps.length - 1 ? 'h*0.74' : 'h-text_h-86'}:enable='between(t,${c.a.toFixed(3)},${(c.b - 0.001).toFixed(3)})'`).join(',')
+  f += `[cat]${dt},fade=t=in:st=0:d=0.25,fade=t=out:st=${(total - 1).toFixed(3)}:d=1,scale=out_range=tv,format=yuv420p[v];`
+  // 음악 — 한 곡 · 끝 1초 페이드
+  const mi = li + 1
+  args.push('-ss', String(edl.musicFrom), '-t', String(total), '-i', edl.music)
+  const fx = edl.sfx ?? []
+  if (fx.length === 0) f += `[${mi}:a]volume=${edl.musicGainDb}dB,alimiter=limit=0.89:level=false,afade=t=in:st=0:d=0.3,afade=t=out:st=${(total - 1).toFixed(3)}:d=1,aresample=48000[a]`
+  else {
+    // 효과음을 시각에 맞춰 얹고 음악과 섞은 뒤 한꺼번에 -14 LUFS · 참 피크 -1.5 아래로
+    f += `[${mi}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${edl.musicGainDb}dB[mus];`
+    fx.forEach((x, k) => {
+      args.push('-i', x.file)
+      const ms = Math.round(x.at * 1000)
+      f += `[${mi + 1 + k}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${x.db ?? 0}dB,adelay=${ms}|${ms}[x${k}];`
+    })
+    f += `[mus]${fx.map((_, k) => `[x${k}]`).join('')}amix=inputs=${fx.length + 1}:normalize=0:duration=first,loudnorm=I=-14:TP=-2:LRA=11,alimiter=limit=0.84:level=false,afade=t=in:st=0:d=0.05,afade=t=out:st=${(total - 1).toFixed(3)}:d=1,aresample=48000[a]`
+  }
+  args.push('-filter_complex', f, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-maxrate', '5M', '-bufsize', '10M', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k', '-t', String(total), '-movflags', '+faststart', out)
+  execFileSync(FF, args, { stdio: 'inherit' })
+  // 소리 크기 맞춤 — 한 번 잰 통합 음량이 -14 LUFS 에서 0.5 넘게 벗어나면 그만큼 올리고(내리고) 리미터로 참 피크를 다시 누른다 (영상은 그대로 복사)
+  const lufs = (file: string): { i: number; tp: number } => {
+    const e = spawnSync(FF, ['-nostats', '-i', file, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' }).stderr
+    return { i: Number((e.match(/I:\s+(-?[\d.]+) LUFS/g) ?? []).pop()?.match(/-?[\d.]+/)?.[0]), tp: Number((e.match(/Peak:\s+(-?[\d.]+) dBFS/g) ?? []).pop()?.match(/-?[\d.]+/)?.[0]) }
+  }
+  let m = lufs(out)
+  for (let k = 0; k < 2 && Number.isFinite(m.i) && Math.abs(m.i + 14) > 0.5; k++) {
+    const tmp = out.replace(/\.mp4$/, '.tmp.mp4')
+    execFileSync(FF, ['-y', '-loglevel', 'error', '-i', out, '-c:v', 'copy', '-af', `volume=${(-14 - m.i).toFixed(2)}dB,alimiter=limit=0.84:level=false`, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp], { stdio: 'inherit' })
+    renameSync(tmp, out)
+    m = lufs(out)
+  }
+  say('만듦', out, `${total.toFixed(2)}초`, `${m.i} LUFS`, `참 피크 ${m.tp} dBFS`)
+}
+
+function sheet(file: string, to: string): void {
+  // 1초마다 한 장 (그 초의 한가운데) · 6칸 줄 · 칸마다 초 표시
+  execFileSync(FF, ['-y', '-loglevel', 'error', '-i', file, '-vf', `fps=1:start_time=0.5,scale=480:-2,drawtext=fontfile='${esc('C:/Windows/Fonts/arial.ttf')}':text='%{eif\\:t+0.5\\:d}s':x=8:y=8:fontsize=26:fontcolor=yellow:box=1:boxcolor=black@0.6,tile=6x5:padding=4:color=0x202428`, '-frames:v', '1', '-q:v', '3', '-update', '1', to], { stdio: 'inherit' })
+  say('시트', to)
+}
+
+
+/** 앞 6초를 0.2초마다 한 장 (첫 훅 판정용) */
+function hook(file: string, to: string): void {
+  execFileSync(FF, ['-y', '-loglevel', 'error', '-t', '6', '-i', file, '-vf', `fps=5,scale=384:-2,drawtext=fontfile='${esc('C:/Windows/Fonts/arial.ttf')}':text='%{pts\\:flt}':x=6:y=6:fontsize=20:fontcolor=yellow:box=1:boxcolor=black@0.6,tile=6x5:padding=3:color=0x202428`, '-frames:v', '1', '-q:v', '3', '-update', '1', to], { stdio: 'inherit' })
+  say('훅 시트', to)
+}
+function check(file: string): void {
+  const info = spawnSync(FF, ['-i', file], { encoding: 'utf8' }).stderr
+  say((info.match(/Duration: [^,]+/) ?? [''])[0], (info.match(/Video: [^\n]+/) ?? [''])[0].slice(0, 120))
+  // 칸 수 · 멈춘 그림(앞 칸과 같은 칸이 0.5초 넘게 이어짐) · 검은 칸
+  const r = spawnSync(FF, ['-i', file, '-vf', 'freezedetect=n=0.0005:d=0.5,blackdetect=d=0.1:pix_th=0.06', '-map', '0:v', '-f', 'null', '-'], { encoding: 'utf8' }).stderr
+  const frames = [...r.matchAll(/frame=\s*(\d+)/g)].pop()?.[1]
+  say('칸 수', frames)
+  for (const l of r.split(/\r?\n/)) if (/freeze_|black_start/.test(l)) say(' ', l.replace(/^\[[^\]]+\]\s*/, ''))
+}
+
+const cmd = argv[0] ?? 'cut'
+if (cmd === 'sheet') sheet(argv[1]!, argv[2] ?? argv[1]!.replace(/\.mp4$/, '-sheet.jpg'))
+else if (cmd === 'check') check(argv[1]!)
+else if (cmd === 'hook') hook(argv[1]!, argv[2] ?? argv[1]!.replace(/.mp4$/, '-hook.jpg'))
+else cut()
