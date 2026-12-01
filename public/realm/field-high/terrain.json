@@ -1,222 +1,295 @@
 {
- "version": 1,
- "map": "high",
- "side": "defend",
- "sideNote": "수비 쪽 = 우리 편이 위(왼쪽 높은 땅)",
+ "version": 2,
  "board": 3840,
- "image": {
-  "file": "field-high/high-defend.webp",
-  "w": 3840,
-  "h": 3840,
-  "webpQ": 0.9,
-  "bytes": 5348854
- },
- "half": {
-  "file": "field-high/high-defend@half.webp",
-  "w": 1920,
-  "h": 1920,
-  "scale": 0.5,
-  "bytes": 1561402,
-  "use": "폰용 · 그림 px = 판 px × 0.5"
- },
- "fit": {
-  "note": "그림 px = 판 px · 왼위 (0,0) · 반 크기는 ×0.5",
-  "originX": 0,
-  "originY": 0,
-  "pxPerBoard": 1
- },
- "riseBoardPx": 61,
- "made": "2026-12-02 tools/terrain-stitch.mjs",
- "source": {
-  "tiles": "D:/에셋창고/terr-1202/tiles/hi-r<줄>c<칸>.png (1254² → 1408² · 걸음 1216 · 겹침 192)",
-  "colorRef": "D:/에셋창고/terr-1202/tiles/lo-r<줄>c<칸>.png (HG1 의 그 자리)",
-  "whole": "D:/에셋창고/terr-1202/HG1.png",
-  "guide": "D:/에셋창고/tmp/guide/high-defend.png"
- },
- "stitch": {
-  "lowpass": "1/8 상자 평균 + 상자 흐림 반지름 5 ×3 · 원본−조각 차를 더함",
-  "seam": "겹친 192 띠 안 최소 차 길(동적 계획) · 코사인 깃 24px",
-  "color": {
-   "neighborOverlap": {
-    "before": {
-     "mean": 3.22,
-     "max": 7.14
-    },
-    "after": {
-     "mean": 0.18,
-     "max": 0.36
-    },
-    "loItself": {
-     "mean": 0.03,
-     "max": 0.1
-    }
+ "note": "maps[] = 고지 맵 수비 쪽마다 한 항목 · id 로 찾는다 · mirrorOf 는 그 항목을 좌우로 뒤집은 판",
+ "maps": [
+  {
+   "id": "high-defend",
+   "version": 1,
+   "map": "high",
+   "side": "defend",
+   "sideNote": "수비 쪽 = 우리 편이 위(왼쪽 높은 땅)",
+   "board": 3840,
+   "image": {
+    "file": "field-high/high-defend.webp",
+    "w": 3840,
+    "h": 3840,
+    "webpQ": 0.9,
+    "bytes": 5348854
    },
-   "tileEdgeVsOriginal": {
-    "before": {
-     "mean": 6.05,
-     "max": 11.94
-    },
-    "after": {
-     "mean": 0.13,
-     "max": 0.27
-    }
-   }
-  }
- },
- "guideMatch": {
-  "note": "반 크기에서 잼 · 값은 판 px",
-  "thr": 116,
-  "gToA": {
-   "all": {
-    "n": 1195,
-    "med": 12.649110640673518,
-    "p90": 63.150613615387776,
-    "max": 216.9331694324314
+   "half": {
+    "file": "field-high/high-defend@half.webp",
+    "w": 1920,
+    "h": 1920,
+    "scale": 0.5,
+    "bytes": 1561402,
+    "use": "폰용 · 그림 px = 판 px × 0.5"
    },
-   "dx": {
-    "n": 1195,
-    "med": 8,
-    "p90": 28,
-    "max": 144
+   "fit": {
+    "note": "그림 px = 판 px · 왼위 (0,0) · 반 크기는 ×0.5",
+    "originX": 0,
+    "originY": 0,
+    "pxPerBoard": 1
    },
-   "dy": {
-    "n": 1195,
-    "med": 8,
-    "p90": 52,
-    "max": 208
+   "riseBoardPx": 61,
+   "made": "2026-12-02 tools/terrain-stitch.mjs",
+   "source": {
+    "tiles": "D:/에셋창고/terr-1202/tiles/hi-r<줄>c<칸>.png (1254² → 1408² · 걸음 1216 · 겹침 192)",
+    "colorRef": "D:/에셋창고/terr-1202/tiles/lo-r<줄>c<칸>.png (HG1 의 그 자리)",
+    "whole": "D:/에셋창고/terr-1202/HG1.png",
+    "guide": "D:/에셋창고/tmp/guide/high-defend.png"
    },
-   "zones": {
-    "위": {
-     "all": {
-      "n": 365,
-      "med": 15.620499351813308,
-      "p90": 79.84985911070852,
-      "max": 213.92522057952868
+   "stitch": {
+    "lowpass": "1/8 상자 평균 + 상자 흐림 반지름 5 ×3 · 원본−조각 차를 더함",
+    "seam": "겹친 192 띠 안 최소 차 길(동적 계획) · 코사인 깃 24px",
+    "color": {
+     "neighborOverlap": {
+      "before": {
+       "mean": 3.22,
+       "max": 7.14
+      },
+      "after": {
+       "mean": 0.18,
+       "max": 0.36
+      },
+      "loItself": {
+       "mean": 0.03,
+       "max": 0.1
+      }
      },
-     "dx": {
-      "n": 365,
-      "med": 8,
-      "p90": 32,
-      "max": 144
-     },
-     "dy": {
-      "n": 365,
-      "med": 10,
-      "p90": 70,
-      "max": 208
+     "tileEdgeVsOriginal": {
+      "before": {
+       "mean": 6.05,
+       "max": 11.94
+      },
+      "after": {
+       "mean": 0.13,
+       "max": 0.27
+      }
      }
-    },
-    "가운데": {
+    }
+   },
+   "guideMatch": {
+    "note": "반 크기에서 잼 · 값은 판 px",
+    "thr": 116,
+    "gToA": {
      "all": {
-      "n": 449,
-      "med": 10.770329614269007,
-      "p90": 97.6933979345585,
+      "n": 1195,
+      "med": 12.649110640673518,
+      "p90": 63.150613615387776,
       "max": 216.9331694324314
      },
      "dx": {
-      "n": 449,
+      "n": 1195,
       "med": 8,
-      "p90": 36,
-      "max": 70
+      "p90": 28,
+      "max": 144
      },
      "dy": {
-      "n": 449,
-      "med": 6,
-      "p90": 90,
-      "max": 206
+      "n": 1195,
+      "med": 8,
+      "p90": 52,
+      "max": 208
+     },
+     "zones": {
+      "위": {
+       "all": {
+        "n": 365,
+        "med": 15.620499351813308,
+        "p90": 79.84985911070852,
+        "max": 213.92522057952868
+       },
+       "dx": {
+        "n": 365,
+        "med": 8,
+        "p90": 32,
+        "max": 144
+       },
+       "dy": {
+        "n": 365,
+        "med": 10,
+        "p90": 70,
+        "max": 208
+       }
+      },
+      "가운데": {
+       "all": {
+        "n": 449,
+        "med": 10.770329614269007,
+        "p90": 97.6933979345585,
+        "max": 216.9331694324314
+       },
+       "dx": {
+        "n": 449,
+        "med": 8,
+        "p90": 36,
+        "max": 70
+       },
+       "dy": {
+        "n": 449,
+        "med": 6,
+        "p90": 90,
+        "max": 206
+       }
+      },
+      "아래": {
+       "all": {
+        "n": 381,
+        "med": 12.649110640673518,
+        "p90": 28.635642126552707,
+        "max": 40
+       },
+       "dx": {
+        "n": 381,
+        "med": 6,
+        "p90": 18,
+        "max": 34
+       },
+       "dy": {
+        "n": 381,
+        "med": 8,
+        "p90": 26,
+        "max": 32
+       }
+      }
      }
     },
-    "아래": {
+    "aToG": {
      "all": {
-      "n": 381,
-      "med": 12.649110640673518,
-      "p90": 28.635642126552707,
-      "max": 40
+      "n": 2060,
+      "med": 92,
+      "p90": 480,
+      "max": 480
      },
-     "dx": {
-      "n": 381,
-      "med": 6,
-      "p90": 18,
-      "max": 34
-     },
-     "dy": {
-      "n": 381,
-      "med": 8,
-      "p90": 26,
-      "max": 32
+     "zones": {
+      "위": {
+       "all": {
+        "n": 902,
+        "med": 235.762592452662,
+        "p90": 480,
+        "max": 480
+       },
+       "dx": {
+        "n": 474,
+        "med": 16,
+        "p90": 112,
+        "max": 234
+       },
+       "dy": {
+        "n": 474,
+        "med": 14,
+        "p90": 192,
+        "max": 240
+       }
+      },
+      "가운데": {
+       "all": {
+        "n": 456,
+        "med": 15.231546211727817,
+        "p90": 480,
+        "max": 480
+       },
+       "dx": {
+        "n": 385,
+        "med": 8,
+        "p90": 152,
+        "max": 240
+       },
+       "dy": {
+        "n": 385,
+        "med": 4,
+        "p90": 44,
+        "max": 230
+       }
+      },
+      "아래": {
+       "all": {
+        "n": 702,
+        "med": 72,
+        "p90": 480,
+        "max": 480
+       },
+       "dx": {
+        "n": 521,
+        "med": 2,
+        "p90": 166,
+        "max": 240
+       },
+       "dy": {
+        "n": 521,
+        "med": 20,
+        "p90": 176,
+        "max": 236
+       }
+      }
      }
     }
+   },
+   "cover": {
+    "file": "field-high/high-defend-cover.webp",
+    "half": "field-high/high-defend-cover@half.webp",
+    "x": 1038,
+    "y": 0,
+    "w": 1096,
+    "h": 3840,
+    "band": 160,
+    "feather": 4,
+    "webpQ": 0.95,
+    "bytes": 541786,
+    "halfBytes": 169570,
+    "note": "판 px 상자 · 반 크기 그림은 x,y,w,h ×0.5 자리 · 윗면 화소만(벼랑 면·비탈 뺌) · 경계에서 안쪽 band px 띠만 남김(그 안쪽은 투명) · 그리는 차례: 낮은 땅 병사 → cover → 윗면 병사",
+    "made": "2026-12-02 tools/terrain-cover.mjs"
    }
   },
-  "aToG": {
-   "all": {
-    "n": 2060,
-    "med": 92,
-    "p90": 480,
-    "max": 480
+  {
+   "id": "high-attack",
+   "mirrorOf": "high-defend",
+   "mirror": "x",
+   "map": "high",
+   "side": "attack",
+   "sideNote": "공격 쪽 = 적이 위(오른쪽 높은 땅) · high-defend 를 좌우로 뒤집은 그림(판 x → 3840 − x)",
+   "lightNote": "빛 방향도 함께 뒤집혀 그림자가 반대로 진다(감수)",
+   "board": 3840,
+   "image": {
+    "file": "field-high/high-defend.webp",
+    "w": 3840,
+    "h": 3840,
+    "webpQ": 0.9,
+    "bytes": 5348854
    },
-   "zones": {
-    "위": {
-     "all": {
-      "n": 902,
-      "med": 235.762592452662,
-      "p90": 480,
-      "max": 480
-     },
-     "dx": {
-      "n": 474,
-      "med": 16,
-      "p90": 112,
-      "max": 234
-     },
-     "dy": {
-      "n": 474,
-      "med": 14,
-      "p90": 192,
-      "max": 240
-     }
-    },
-    "가운데": {
-     "all": {
-      "n": 456,
-      "med": 15.231546211727817,
-      "p90": 480,
-      "max": 480
-     },
-     "dx": {
-      "n": 385,
-      "med": 8,
-      "p90": 152,
-      "max": 240
-     },
-     "dy": {
-      "n": 385,
-      "med": 4,
-      "p90": 44,
-      "max": 230
-     }
-    },
-    "아래": {
-     "all": {
-      "n": 702,
-      "med": 72,
-      "p90": 480,
-      "max": 480
-     },
-     "dx": {
-      "n": 521,
-      "med": 2,
-      "p90": 166,
-      "max": 240
-     },
-     "dy": {
-      "n": 521,
-      "med": 20,
-      "p90": 176,
-      "max": 236
-     }
-    }
-   }
+   "half": {
+    "file": "field-high/high-defend@half.webp",
+    "w": 1920,
+    "h": 1920,
+    "scale": 0.5,
+    "bytes": 1561402,
+    "use": "폰용 · 그림 px = 판 px × 0.5"
+   },
+   "fit": {
+    "note": "그림 px = 판 px · 왼위 (0,0) · 반 크기는 ×0.5",
+    "originX": 0,
+    "originY": 0,
+    "pxPerBoard": 1
+   },
+   "riseBoardPx": 61,
+   "made": "2026-12-02 tools/terrain-cover.mjs (high-defend 좌우 뒤집음 · 다시 webp)",
+   "cover": {
+    "file": "field-high/high-defend-cover.webp",
+    "half": "field-high/high-defend-cover@half.webp",
+    "x": 1038,
+    "y": 0,
+    "w": 1096,
+    "h": 3840,
+    "band": 160,
+    "feather": 4,
+    "webpQ": 0.95,
+    "bytes": 541786,
+    "halfBytes": 169570,
+    "note": "파일은 high-defend 것을 쓴다. 그리는 쪽이 판 폭(3840) 기준으로 좌우를 뒤집어 그린다: 뒤집은 뒤의 상자 왼쪽 = 3840 - (x + w) = mirroredX",
+    "made": "2026-12-02 tools/terrain-cover.mjs",
+    "mirroredX": 1706
+   },
+   "mirrorNote": "그림 파일은 high-defend.webp 하나다. 이 배치는 그리는 쪽이 ctx.scale(-1,1) 로 좌우를 뒤집어 그린다(풍경 · 가림 가면 둘 다). 판 좌표 x → 3840 - x."
   }
- }
+ ]
 }
