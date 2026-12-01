@@ -95,3 +95,38 @@
 ## 7. 사서
 
 『삼국사기』 Samguk Sagi · 『삼국유사』 Samguk Yusa · 『고려사』 Goryeosa · 위서 Book of Wei · 본기 Annals(백제본기 Annals of Baekje).
+
+## 8. 열전 · 겨루기 · 전장 (12-01 예고편 화면 카드)
+
+표의 글은 `src/i18n/raid-en.ts`(한국어 글이 키 · 판 규칙 파일은 그대로) · 화면 글은 `ko-raid.ts`/`en-raid.ts`. 한국 설화 이름은 로마자를 살린다.
+
+| 한국어 | 영어 | 메모 |
+|---|---|---|
+| 비기 | Ultimate | 「비기 강화」 Ultimate up |
+| 투지 | Grit | 각성 단추 · 「투지 · 해비」 Grit · Haebi |
+| 각성 | Awakened (HUD) · Awakening | |
+| 회피 | Dodge | 단추 「Dodge · Shift」 |
+| 기세 | Momentum | 경험 구슬 |
+| 조합 | Combo | |
+| 갈래 · 갈래 끝 | Branch · Peak | 버팀 Guard · 설치 Build |
+| 레벨업 · 리롤 · 자동 선택 | Level Up! · Reroll · Auto pick | |
+| 획득 | New | 카드 딱지 |
+| 연속 격파 · 격파 | kill streak · Kills | 「15 kill streak」 |
+| 보물 상자 · 보스 전리품 | Treasure Chest · Boss loot | |
+| 부위 파괴! | Part Broken! | |
+
+**비기 여덟 (형 볼 것)** — 천지개벽 Heaven Splitter · 파천일섬 Skybreak Flash · 용오름 창 Rising Dragon Spear · 섬광참 Flash Cut · 환영난무 Phantom Frenzy · 천벌 Heaven's Wrath · 돌벼락 Stone Storm · 휘몰이 Whirlwind Lash. 「진 ○○」 True ○○.
+
+**무기 묶음 이름** — 폭풍을 가르는 도끼 Axe That Splits the Storm · 하늘을 덮는 화살 Arrows That Hide the Sky · 대열을 꿰는 창 Spear Through the Ranks · 바람을 가르는 칼 Blade That Cuts the Wind · 그림자를 걷는 단검 Daggers That Walk in Shadow · 혼을 부르는 방울 Bell That Calls the Spirits · 하늘을 가르는 돌팔매 Sling That Splits the Sky · 휘감아 당기는 채찍 Whip That Coils and Drags.
+
+**거대 보스 (설화)** — 구미호 Gumiho(긴 이름 Gumiho, the Nine-Tailed Fox) · 이무기 Imugi · 불가사리 Bulgasari · 백두 대호 Great Tiger of Baekdu · 불의 무녀 장군 Fire Shaman General.
+
+**스테이지 · 두목 · 정예** — 숲 산길 Forest Trail · 산적 대두목 Bandit Warlord · 정예 산적 Elite Bandit / 물안개 여울 Misty Ford · 여울 물두령 Ford River Chief · 정예 여울 도적 Elite Ford Raider / 목책 돌파 Palisade Breach · 배신한 성주 Traitor Lord · 정예 수비병 Elite Guard / 설원 고개 Snowfield Pass · 설산 우두머리 Snow Peak Chief · 정예 설산 도적 Elite Snow Bandit / 불타는 산성 Burning Fortress · 불의 반란 장군 Rebel Fire General · 정예 반란군 Elite Rebel / 각성 시련 Awakening Trial.
+
+**판의 때** — 첫 불씨 First Spark · 힘의 결합 Powers Combine · 폭풍의 진격 Storm Advance · 압도 Overwhelm · 마지막 두목 Final Boss.
+
+**설치물** — 장승 Jangseung Post · 솟대 Sotdae Pole(설명에서 guardian post · bird pole) · 봉수대 Beacon Tower · 포차 Catapult · 화살 망루 Arrow Tower · 목책 바리케이드 Palisade Barricade.
+
+**사람을 가리키는 영어** — 바뀌는 장수(누가 잡혔는지 모르는 글)에는 he/him/his 를 쓰지 않는다. 이름을 넣거나 주어 없는 꼴 · 「the captive」 · 「they」. 특정 인물(온조 · 주몽 · 사서 인용)은 그 사람 그대로.
+
+**전투 들머리 (영어 줄임 · 12-01 가로 점검)** — 맡긴다 Auto(단추 · 「Leave it」 대신) · 우리에게/적에게 유리 Our edge / Enemy edge · 때 Morning · Midday · Afternoon · Dusk · 해 지기까지 네 합 To sunset: 4 rounds.

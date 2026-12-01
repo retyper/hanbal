@@ -4,9 +4,11 @@
  * 이름 규칙: 화면.쓰임 (title.new · more.close). 새로 넣으면 docs/realm/I18N.md 의 「글 하나 더하기」.
  */
 import { KO_F30 } from './ko-f30.ts'
+import { KO_RAID } from './ko-raid.ts'
 
 export const ko = {
   ...KO_F30,
+  ...KO_RAID,
   // 첫 화면
   'title.logoAlt': '열국군웅전',
   'title.continue': '{name} 이어 하기',

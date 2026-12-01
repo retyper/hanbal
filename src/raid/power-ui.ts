@@ -1,6 +1,8 @@
 import { HAEBI_TREE as T } from '../tune/params.ts'
 import { POWERS, KITS, kitCombos, comboRank, branchName, branchPoints, tierNeed, nodeText, nodeAt, nodeParent, type Branch, type Combo, type Kit, type Power, type HaebiRun } from './haebi.ts'
 import { ICON_READY } from './icon-ready.ts'
+import { rk, rmsg } from '../i18n/raid.ts'
+import { t as tr } from '../i18n/index.ts'
 import { renderTree } from './tree-view.ts'
 const BASE = import.meta.env?.BASE_URL ?? '/'
 
@@ -73,19 +75,21 @@ export function treeSvg(s: HaebiRun) {
 export function treeInfo(s: HaebiRun, el: Element) {
   const node = el.getAttribute('data-node') as Power | null, combo = el.getAttribute('data-combo') as Combo | null
   if (node) {
-    const t = nodeText(s.kit, node)
+    const t = nodeL(s.kit, node)
     const at = nodeAt(s.kit, node)!, left = Math.max(0, tierNeed(at.branch, at.tier) - branchPoints(s, at.branch)), parent = nodeParent(s.kit, node)
-    return `<b>${t.name}</b> ${s.ranks[node]}/${POWERS[node].max} · ${t.desc}${left && (!parent || s.ranks[parent] >= 1) ? ` · 이 갈래를 ${left}번 더 고르면 열립니다` : ''}`
+    return `<b>${t.name}</b> ${s.ranks[node]}/${POWERS[node].max} · ${t.desc}${left && (!parent || s.ranks[parent] >= 1) ? tr('raid.tip.left', { n: left }) : ''}`
   }
-  if (combo) { const c = kitCombos(s.kit).find(x => x.id === combo)!; return `<b>${c.name}</b> ${comboRank(s, combo)}/${T.max} · ${c.desc}` }
-  if (el.getAttribute('data-ult')) return `<b>${KITS[s.kit].skill} 강화</b> · 조합 하나를 ${T.max}단계로 올리면 비기가 더 세고 넓어지고 자주 쓸 수 있습니다`
+  if (combo) { const c = kitCombos(s.kit).find(x => x.id === combo)!; return `<b>${rk(c.name)}</b> ${comboRank(s, combo)}/${T.max} · ${rk(c.desc)}` }
+  if (el.getAttribute('data-ult')) return tr('raid.tip.ult', { name: rk(KITS[s.kit].skill), n: T.max })
   return ''
 }
+/** 칸 이름·설명 — 영어 화면이면 영어 (판 규칙의 nodeText 그대로 · i18n/raid.ts) */
+const nodeL = (kit: Kit, p: Power) => { const x = nodeText(kit, p); return { name: rk(x.name), desc: rmsg(x.desc) } }
 export function powerTooltip(s: HaebiRun, key: Power) {
-  const p = POWERS[key], rank = s.ranks[key], t = nodeText(s.kit, key), at = nodeAt(s.kit, key)
+  const p = POWERS[key], rank = s.ranks[key], t = nodeL(s.kit, key), at = nodeAt(s.kit, key)
   const steps = Array.from({ length: p.max }, (_, i) => `<span class="${i < rank ? 'earned' : ''} ${i + 1 === rank ? 'current' : ''}">${i + 1}</span>`).join('')
-  const combos = kitCombos(s.kit).filter(c => key in c.needs).map(c => `<p><b>${c.name}</b><br>${Object.entries(c.needs).map(([k, n]) => `${nodeText(s.kit, k as Power).name} ${s.ranks[k as Power]}/${n}`).join(' · ')}</p>`).join('')
-  const branch = at ? `<p class="branch-line" style="color:${BRANCH_COLOR[at.branch]}">${branchName(s.kit, at.branch)} 갈래 · ${branchPoints(s, at.branch)}번 고름</p>` : ''
+  const combos = kitCombos(s.kit).filter(c => key in c.needs).map(c => `<p><b>${rk(c.name)}</b><br>${Object.entries(c.needs).map(([k, n]) => `${nodeL(s.kit, k as Power).name} ${s.ranks[k as Power]}/${n}`).join(' · ')}</p>`).join('')
+  const branch = at ? `<p class="branch-line" style="color:${BRANCH_COLOR[at.branch]}">${tr('raid.tip.branch', { branch: rk(branchName(s.kit, at.branch)), n: branchPoints(s, at.branch) })}</p>` : ''
   return `<b>${t.name} · ${rank}/${p.max}</b><div class="rank-steps">${steps}</div><p>${t.desc}</p>${branch}${combos}`
 }
 

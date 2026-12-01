@@ -4,6 +4,7 @@ import { HAEBI_END as E, HAEBI_IMPACT as F, HAEBI_KO as K } from '../tune/params
 import type { RaidEnding } from './ending.ts'
 import { HAEBI_FX_ART as A } from '../tune/params.ts'
 import { drawFx } from './fx-art.ts'
+import { t as tr } from '../i18n/index.ts'
 
 /**
  * Canvas composites only; no CSS filter or extra compositor layer.
@@ -46,7 +47,7 @@ export function drawEnding(ctx: CanvasRenderingContext2D, end: RaidEnding, gold:
     if (!band) { ctx.fillStyle = won ? '#3c2b13dd' : '#080b11dd'; ctx.fillRect(-w * E.bandWidth / 2, -h * E.bandHeight / 2, w * E.bandWidth, h * E.bandHeight) }
     if (!drawFx(ctx, images, won ? 'stamp_victory' : 'stamp_defeat', 0, 0, w * A.stampWidth, h * A.stampHeight)) {
       ctx.font = `900 ${Math.round(w * E.stampSize)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-      ctx.fillStyle = won ? '#ffe298' : '#ece9df'; ctx.fillText(won ? '승리' : '패배', 0, 0)
+      ctx.fillStyle = won ? '#ffe298' : '#ece9df'; ctx.fillText(tr(won ? 'raid.end.win' : 'raid.end.lose'), 0, 0)
     }
     fieldTransform(ctx)
   }

@@ -7,12 +7,13 @@
  * 카드를 누르면 바로 끝까지 보인다.
  */
 import { faceFile } from './face.ts'
-import { BATTLE_AMBUSH, BATTLE_APPROACH, BATTLE_CLASH, endStory, fieldName, roundStory, storyCtx } from '../../realm/data/prose.ts'
+import { BATTLE_AMBUSH, BATTLE_APPROACH, BATTLE_CLASH, fieldName, roundStory, storyCtx } from '../../realm/data/prose.ts'
 import { flagIcon } from '../../realm/data/art.ts'
 import { CMD_NAME, actRows, flagSrc, reliefBanner, warName } from './battlefield.ts'
 import type { Army, Hero, Realm, ReportLine } from '../../realm/types.ts'
 import { t as tr } from '../../i18n/index.ts'
 import { nm } from '../../i18n/roman.ts'
+import { endStoryL } from '../../i18n/story-en.ts'
 
 type Battle = Extract<ReportLine, { kind: 'battle' }>
 
@@ -85,7 +86,7 @@ function battleSummary(after: Realm, l: Battle, weAtk: boolean, art: string, vie
       const s = roundStory(rd, rds[i - 1], ctx).slice(0, rows !== '' ? 1 : 2)
       if (rows !== '' || s.length > 0 || rd.relief !== undefined) h += `<div class="bkl now bkst"><i>${i + 1}</i><div>${reliefBanner(rd, weAtk ? 'a' : 'd', art)}${rows}${s.length > 0 ? `<p class="bksm">${esc(s.join(' '))}</p>` : ''}</div></div>`
     })
-    h += `<p class="bkl now bkwhy">${esc(endStory(l, ctx))}</p>`
+    h += `<p class="bkl now bkwhy">${esc(endStoryL(l, ctx))}</p>`
   }
   if (l.captured !== null) h += `<p class="bkl now">${esc(tr('bc.caught', { who: after.heroes[l.captured]?.name ?? '?' }))}</p>`
   if (l.killed !== null) h += `<p class="bkl now">${esc(tr('bc.fell', { who: after.heroes[l.killed]?.name ?? '?' }))}</p>`

@@ -240,6 +240,32 @@ function captiveIs(id: string, faction: string): (j: any) => void {
     old.status = 'free'; delete old.captor; delete old.persuade; delete old.caughtAt; old.at = r.factions[old.faction]?.capital ?? null
   }
 }
+
+/** 녹화용 커서 — 헤드리스는 마우스 커서를 안 찍으니 실제로 보낸 마우스 입력 좌표에 커서 그림을 얹는다(입력을 지어내지 않는다 · 누를 때 살짝 작아진다) */
+const CURSOR = `(() => { if (document.getElementById('rec-cursor')) return; const d = document.createElement('div'); d.id = 'rec-cursor'
+  d.style.cssText = 'position:fixed;left:0;top:0;width:50px;height:64px;z-index:2147483647;pointer-events:none;transform-origin:0 0;filter:drop-shadow(0 2px 3px #000a)'
+  d.innerHTML = '<svg viewBox="0 0 34 44" width="50" height="64"><path d="M2 2 L2 36 L11 28 L17 42 L23 39 L17 25 L30 25 Z" fill="#fff" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/></svg>'
+  document.body.appendChild(d); window.__cur = (x, y, down) => { d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.transform = down ? 'scale(.86)' : 'none' } })()`
+
+/** 마우스 길 — [칸, x, y, 할 일('left'|'right'|'wheel'|'')] · 칸 사이는 부드럽게 옮기며 칸마다 실제 mouseMoved 를 보낸다 */
+type Step = readonly [number, number, number, '' | 'left' | 'right' | 'wheel']
+function mousePath(steps: readonly Step[]): (c: Ctx, f: number) => Promise<void> {
+  let down = -1
+  return async (c, f) => {
+    let i = steps.findIndex((s) => s[0] > f); if (i < 0) i = steps.length
+    const a = steps[Math.max(0, i - 1)]!, b = steps[Math.min(steps.length - 1, i)]!
+    const p = b[0] === a[0] ? 1 : Math.min(1, (f - a[0]) / (b[0] - a[0])), e = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2
+    const x = Math.round(a[1] + (b[1] - a[1]) * e), y = Math.round(a[2] + (b[2] - a[2]) * e)
+    await c.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+    const hit = steps.find((s) => s[0] === f && s[3] !== '')
+    if (hit !== undefined) {
+      if (hit[3] === 'wheel') for (let k = 0; k < 6; k++) await c.call('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: -400 })
+      else { await c.call('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: hit[3], buttons: hit[3] === 'left' ? 1 : 2, clickCount: 1 }); down = f }
+    }
+    if (down >= 0 && f === down + 3) { const s = steps.find((q) => q[0] === down)!; await c.call('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: s[3], buttons: 0, clickCount: 1 }); down = -1 }
+    await c.ev(`window.__cur && window.__cur(${x}, ${y}, ${down >= 0})`)
+  }
+}
 const SPLASH = `new Promise((res) => { const t0 = Date.now(); const f = () => { const sp = document.getElementById('splash'); const lc = document.querySelector('.loadcov'); if (lc) lc.click(); if (((!sp || sp.classList.contains('out') || getComputedStyle(sp).visibility === 'hidden') && !lc) || Date.now() - t0 > 60000) setTimeout(res, 600); else setTimeout(f, 200) }; f() })`
 
 export const SCENES: Scene[] = [
@@ -365,6 +391,26 @@ export const SCENES: Scene[] = [
     setup: `const go = await until(() => q('.fd-go:not([hidden])'), 300, 250); await w(2500); go.click(); await w(30)`,
     perFrame: `if (window.__f === (window.__zoomAt ?? 45)) { const cv = document.querySelector('canvas'); for (let i = 0; i < 6; i++) cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true, cancelable: true, clientX: innerWidth / 2, clientY: innerHeight / 2 })) }`,
     sec: 50,
+  },
+  {
+    name: 'field-cmd', note: 'v3 실시간 전장 — 내가 지휘한다: 커서로 부대 카드 고름 → 오른쪽 눌러 진격 → 활 → 휠로 게임 카메라 당김 (적 대장 송비 · 커서는 실제 입력 좌표에 얹은 그림)',
+    url: '/field.html?mvp&seed=4&reinforcements=cavalry&foehero=songbi',
+    setup: `const go = await until(() => q('.fd-go:not([hidden])'), 300, 250); await w(2500); go.click(); await w(30); ${CURSOR}`,
+    act: mousePath([[0, 960, 620, ''], [14, 55, 1040, ''], [18, 55, 1040, 'left'], [34, 1180, 560, ''], [38, 1180, 560, 'right'], [52, 140, 1040, ''], [56, 140, 1040, 'left'], [72, 1150, 380, ''], [76, 1150, 380, 'right'], [90, 1000, 560, ''], [94, 1000, 560, 'wheel'], [120, 1500, 860, '']]),
+    sec: 50,
+  },
+  {
+    name: 'nation', note: 'v3 나라 — 본편 지도에서 고을을 눌러 병사를 뽑고(+ 두 번 → Draft) 「다음 달」 (커서는 실제로 누른 요소의 가운데 · 주몽 판 고구려 · 영어 UI)',
+    url: '/realm.html', save: 'none@2', saveEnv: { REGION: 'jumong', NATION: 'goguryeo' }, cont: true,
+    setup: `await until(() => typeof window.__ascend === 'function', 300, 250); await w(1500)
+      let pick = -1; const nds = [...document.querySelectorAll('.nd')]
+      for (let i = 0; i < nds.length && pick < 0; i++) { nds[i].click(); await w(700); if (q('[data-act="dn"]')) pick = i; else { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(300) } }
+      window.__nat = pick; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); q('[data-act="close"]')?.click(); await w(900); ${CURSOR}`,
+    perFrame: `const F = window.__f; const at = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2] }
+      const plan = [[0, () => document.querySelectorAll('.nd')[window.__nat]], [24, () => document.querySelector('[data-act="dn"][data-d^="1"], [data-act="dn"]:not([data-d^="-"])')], [36, () => document.querySelector('[data-act="dn"][data-d^="1"], [data-act="dn"]:not([data-d^="-"])')], [48, () => document.querySelector('[data-act="draft"]')], [72, () => document.querySelector('[data-act="next"]')]]
+      window.__curPos ??= [960, 700]
+      for (const [k, get] of plan) { if (F >= k - 12 && F <= k) { const p = at(get()); if (p) { const s = (F - (k - 12)) / 12, e = s < .5 ? 2 * s * s : 1 - (-2 * s + 2) ** 2 / 2; const x = window.__curPos[0] + (p[0] - window.__curPos[0]) * e, y = window.__curPos[1] + (p[1] - window.__curPos[1]) * e; window.__cur(x, y, F === k); if (F === k) { window.__curPos = p; get().click() } } } }`,
+    sec: 6,
   },
   {
     name: 'capture', note: '3~8 옛 오프닝 6번 장면 — 생포 · 포승줄 떨림 (판 오프닝 열기)',

@@ -10,6 +10,7 @@ import { landscapeBlocked, onGameRotation } from '../ui/landscape.ts'
 import { createDuel, judgeWindows, lateWindow, stepDuel, tierOf, type Cue, type Duel, type DuelEvent, type Outcome, type Tap } from './sim.ts'
 import { P } from '../tune/params.ts'
 import { t as tr, type Key } from '../i18n/index.ts'
+import { pn } from '../i18n/raid.ts'
 import { makeRng } from '../core/rng.ts'
 import { AWAKEN_ART, AWAKEN_LOOP, loopFile } from '../realm/data/awaken-art.ts'
 import { SPRITE_PX } from '../realm/data/spritePx.ts'
@@ -62,6 +63,7 @@ let cssIn = false
 
 /** 겨루기를 띄운다 — 끝나면 저절로 닫히고 끝을 돌려준다 (시험판은 닫지 않고 되풀이) */
 export function mountDuel(cfg: DuelSetup, root: HTMLElement = document.body): Promise<DuelResult> {
+  cfg = { ...cfg, me: { ...cfg.me, name: pn(cfg.me.name) }, foe: { ...cfg.foe, name: pn(cfg.foe.name) } } // 이름은 영어 화면이면 로마자 (i18n/raid.ts)
   if (!cssIn) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssIn = true }
   const host = document.createElement('div')
   host.className = 'duelx'

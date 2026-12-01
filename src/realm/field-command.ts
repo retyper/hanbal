@@ -1,9 +1,12 @@
 import { mapFor, type MapMeta } from '../field/map.ts'
 import { parse } from '../field/rec.ts'
-import { runField, sideMorale } from '../field/sim.ts'
+import { heroGap2, runField, sideMorale } from '../field/sim.ts'
 import { P } from '../tune/params.ts'
-import { GRPS, KIND_GRP, type UnitKind, type LiveReinf, type LiveSetup, type LiveSide } from '../field/types.ts'
+import { roll } from '../core/rng.ts'
+import { dist2 } from '../field/num.ts'
+import { GRPS, KIND_GRP, type FieldState, type UnitKind, type LiveReinf, type LiveSetup, type LiveSide } from '../field/types.ts'
 import { groupMen, type Side, type FightResult } from './tactics.ts'
+import { fate, type Outcome } from './battle.ts'
 import { fieldGrade } from './field-grade.ts'
 import { siteSeasons } from '../field/scenario.ts'
 import type { Realm, Tactic } from './types.ts'
@@ -62,9 +65,36 @@ export function missionSetup(m:FieldMission): LiveSetup | null {
   return map ? {v:1,key:m.key,seed:m.seed,map,sides,waves:m.waves,night:m.ground.ambush !== 'none',mvp:true,...m.weather} : null
 }
 
+/**
+ * 실시간 전장에서 적장을 사로잡을 가망 — 옛 카드 전투의 사로잡기(「그냥 싸우다 운 좋게 잡히는 게 아니라」 · season.battleFates)를
+ * 전장이 끝난 자리로 잇는다 (docs/realm/BATTLE-LIVE.md 「사로잡기」 · battle-study 49 §1 · 54). 전장 sim 은 읽기만 한다.
+ *  - 우리(편 0)가 이겼고 적이 무너졌다(사기 · 사람 · 진영 점령) — 물러남 · 때 끝 · 지켜 냄은 0
+ *  - 판이 끝날 때 우리 칼(앞줄·기병 대 · 우리 장수)이 적장 몸에 fieldCapReachCells 칸 안으로 붙어 있다 — 아무도 없으면 적장은 빠져나갔다(0)
+ *  - 가망 = battle.fate(등급, 덧값).capture — 대패 captureRout · 패 captureLose + 적장이 쓰러진 채 fieldCapDownBonus
+ *    + 붙은 것이 기병 fieldCapHorseBonus + 두 장수 무예 차 × tacCapPerMu → [0, captureMax]
+ * 사로잡히는 것은 늘 적장(편 1)이다 — 우리 장수가 전장에서 잡히는 길은 없다 (player-heroes-never-die).
+ */
+export function fieldCaptureOdds(s: FieldState, grade: Outcome): { p: number; by: 'horse' | 'front' | 'hero' | null; down: boolean } {
+  const R = P.realm, U = P.field.unit
+  const foe = s.heroes.find((h) => h.side === 1)
+  const none = { p: 0, by: null, down: false }
+  if (foe === undefined || (grade !== 'win' && grade !== 'rout') || (s.end !== 'morale' && s.end !== 'men' && s.end !== 'capture')) return none
+  const reach = R.fieldCapReachCells * U
+  const near = (grp: string): boolean => s.squads.some((q) => q.side === 0 && q.grp === grp && q.men > 0 && q.flee === 0 && heroGap2(foe, q) <= reach * reach)
+  const me = s.heroes.find((h) => h.side === 0)
+  const box = 2 * Math.round(U * P.field.heroBoxPermille / 1000)
+  const heroNear = me !== undefined && me.stun === 0 && dist2(me.u, me.v, foe.u, foe.v) <= (reach + box) * (reach + box)
+  const by = near('horse') ? 'horse' : near('front') ? 'front' : heroNear ? 'hero' : null
+  const down = foe.stun > 0
+  if (by === null) return { ...none, down }
+  const bonus = (down ? R.fieldCapDownBonus : 0) + (by === 'horse' ? R.fieldCapHorseBonus : 0) + R.tacCapPerMu * ((me?.mu ?? 0) - foe.mu) / 10
+  return { p: fate(grade, bonus).capture, by, down }
+}
+
 // Campaign orders store the actual command log. Rehearsals and the committed turn
 // resolve it with the same armies, battlefield and role as the playable frame.
-export function resolveField(m:FieldMission | undefined,tactic:Tactic | undefined): FightResult | null {
+// season — 사로잡기 굴림의 계절 (같은 판·같은 명령 기록·같은 계절이면 같은 결과)
+export function resolveField(m:FieldMission | undefined,tactic:Tactic | undefined,season = 0): FightResult | null {
   if (!m || typeof tactic?.fieldOrders !== 'string') return null
   const setup = missionSetup(m), inputs = parse(tactic.fieldOrders)
   if (!setup || !inputs) throw new Error('Invalid campaign field orders')
@@ -91,7 +121,10 @@ export function resolveField(m:FieldMission | undefined,tactic:Tactic | undefine
   }
   const atk = keep(a), def = keep(d)
   const broke = (s.end === 'morale' || s.end === 'men') && s.winner >= 0 ? (s.winner === a ? 'd' : 'a') : null
-  const captive = m.tutorialCaptive && s.winner === 0 ? m.tutorialCaptive : null
+  // 배우는 판의 해비는 이기면 반드시 · 그 밖의 적장은 전장이 끝난 자리로 굴린다 (fieldCaptureOdds)
+  const foeId = setup.sides[1].hero?.id ?? null
+  const captive = m.tutorialCaptive ? (s.winner === 0 ? m.tutorialCaptive : null)
+    : foeId !== null && roll(m.seed, season, `${m.key}:fieldcap`) < fieldCaptureOdds(s, grade).p ? foeId : null
   const losingSide = a === 0 ? 'd' as const : 'a' as const
   return {outcome:a === 0 ? grade : reverse[grade],na:atk.fraction,nd:def.fraction,ga:atk.groups,gd:def.groups,dma:atk.delta,dmd:def.delta,
     ...(atk.away ? {unarrivedA:atk.away} : {}),...(def.away ? {unarrivedD:def.away} : {}),

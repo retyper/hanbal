@@ -1257,7 +1257,8 @@ function shiftMorale(armies: readonly Army[], d: number): void {
 }
 
 /**
- * 5 — 장수의 운명 (형: "그냥 싸우다가 운좋게 잡히는게 아니라") — 사로잡기는 라운드의 명령으로만 된다.
+ * 5 — 장수의 운명 (형: "그냥 싸우다가 운좋게 잡히는게 아니라") — 사로잡기는 라운드의 명령으로만 된다
+ * (실시간 전장은 이겨 끝난 자리에서 적장 곁에 붙은 우리 칼로만 — field-command.fieldCaptureOdds 가 res.taken 을 채운다).
  * 장수 겨루기에서 진 장수는 쓰러지거나 다친다. 무너진 쪽 장수는 난전에 쓰러질 수 있다 (무예가 높으면 빠져나온다, 겁 많으면 먼저 달아난다).
  */
 export function battleFates(
@@ -1393,7 +1394,7 @@ function fieldBattles(r: Realm, tactics: Readonly<Record<string, Tactic>>, lines
       const tactic = tacticFor(tactics,key)
       const mission = tactic && (tactic.open || tactic.fieldOrders !== undefined) ? campaignMission(r,key,sa,sd,{
         nodeKind:'field',edgeKind:ed.kind,tags:{highland:!!sd.terrain?.height},approach:'march',ambush:'none',water:navalApproach(ed.kind),field:true},0) : undefined
-      const res = resolveField(mission,tactic) ?? fightRounds(sa, sd, key, r.seed, r.season, tactic)
+      const res = resolveField(mission,tactic,r.season) ?? fightRounds(sa, sd, key, r.seed, r.season, tactic)
       payFeast(r, sa, res.fedA, lead.faction)
       payFeast(r, sd, res.fedD, defs[0]!.faction)
       payPress(r, res.pressA, lead.faction)
@@ -1668,7 +1669,7 @@ function fight(
     nodeKind:node.kind,edgeKind:legs[0]!.edge.tags.includes('shallows') ? 'ford' : edgeKind,field:false,water:navalApproach(edgeKind),
     tags:{highland:highGround,palisade:node.tags.includes('palisade'),earthwall:node.tags.includes('earthwall'),moat:node.tags.includes('moat'),palace:!!node.walled},
     approach:legs[0]!.ap,ambush:ambush === 'caught' ? 'fail' : ambush},militiaN) : undefined
-  const res = resolveField(mission,tactic) ?? fightRounds(sa, sd, key, r.seed, r.season, tactic, { night: ambush !== 'none', edge: ambush === 'success' })
+  const res = resolveField(mission,tactic,r.season) ?? fightRounds(sa, sd, key, r.seed, r.season, tactic, { night: ambush !== 'none', edge: ambush === 'success' })
   payFeast(r, sa, res.fedA, a.faction)
   payFeast(r, sd, res.fedD, defFaction)
   payPress(r, res.pressA, a.faction)

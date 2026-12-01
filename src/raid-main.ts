@@ -20,7 +20,8 @@ import { ChestShow, chestShowWarmHtml } from './raid/chest-show.ts'
 import './raid/chest-show.css'
 import { CHEST_RULES, jackpotOdds } from './raid/haebi.ts'
 import { whipStyleOf } from './raid/whip-style.ts'
-import { t } from './i18n/index.ts'
+import { t, lang } from './i18n/index.ts'
+import { pn, rk, rmsg } from './i18n/raid.ts'
 import { warmFx } from './raid/fx-art.ts'
 import { playBuyFx, buyArrive } from './raid/shop-juice.ts'
 import { putRaidGame, sealLeftovers, sendAllRaids, type RaidGame, type RaidOpts } from './raid/runlog-store.ts'
@@ -107,9 +108,13 @@ const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 const sprite = query.get('sprite') ?? 'haebi'
 const askedKit = query.get('kit') as Kit | null
 const kit: Kit = askedKit && askedKit in KITS ? askedKit : KIT_BY_SPRITE[sprite] ?? 'sword'
-const HERO = { name: esc(query.get('name') ?? '해비'), bust: query.get('bust') ?? 'w-95-michuhol-haebi', home: esc(query.get('home') ?? '미추홀의 장수'),
+const HERO = { name: esc(pn(query.get('name') ?? '해비')), bust: query.get('bust') ?? 'w-95-michuhol-haebi', home: esc(query.get('home') ?? '미추홀의 장수'),
   awake: query.get('awake') ?? (sprite === 'haebi' ? 'aw1-haebi' : undefined), video: query.has('bust') ? query.get('video') === '1' : true }
-const K = KITS[kit], weapon = K.weapon
+/** 묶음 이름·무기·비기 — 영어 화면이면 영어 (판 규칙의 KITS 는 그대로 · i18n/raid.ts) */
+const K = { ...KITS[kit], title: rk(KITS[kit].title), weapon: rk(KITS[kit].weapon), skill: rk(KITS[kit].skill) }, weapon = K.weapon
+/** 칸 이름·설명 · 비기 이름 — 그릴 때만 옮긴다 */
+const ntext = (p: Power) => { const x = nodeText(kit, p); return { name: rk(x.name), desc: rmsg(x.desc) } }
+const ultL = (tru: boolean) => rmsg(ultName(kit, tru))
 /** 본편 장수 id — 열전 깸을 장수마다 적는다 (본편 진각성 자격 · raid/link.ts) */
 const heroId = query.get('hero') ?? DEFAULT_HERO
 /** 목소리 결 — 본편이 넘기면 그대로, 아니면 초상 이름의 앞 글자(w·l = 여인) */
@@ -134,10 +139,10 @@ const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec 
 /** createHaebi 에 넘기는 판 옵션 — 판 기록에도 이것 그대로 적는다 (다시 돌리기) */
 const runOpts = (): RaidOpts => ({ ...mode === 'stage' ? { stage, bonus: { ...meta.shop } } : {}, ...mode === 'trial' ? { awaken: false, simRules: '53B' as const } : { permanentAwake: awakening.permanentAwake, appearanceAwake: awakening.appearanceAwake, simRules: mode === 'stage' ? raidRulesForStage(stage) : '56B' as const }, mastery, kitRules: KIT_RULES, ...(kit === 'whip' ? { whipStyle: whipStyleOf(sprite) } : {}), ...(mode === 'stage' ? { chestRules: CHEST_RULES, mapRules: MAP_RULES, blockRules: SOLID_RULES, anchorRules: ANCHOR_RULES, phantomRules: PHANTOM_RULES, buffRules: BUFF_RULES, breakRules: BREAK_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, capRules: CAP_RULES, bossChestRules: BOSSCHEST_RULES, buildUpRules: BUILDUP_RULES, awakeCapRules: AWAKECAP_RULES, bossDuelRules: BOSSDUEL_RULES, bossHitRules: BOSSHIT_RULES, wallRules: WALL_RULES, paceRules: PACE_RULES, gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, autoRebuild: true } : {}) })
 const newRun = (seed: number, opts: RaidOpts = runOpts()) => { const r = createHaebi(seed, mode, kit, opts); if (r.message.endsWith('첫 조합을 향해')) { r.message = ''; r.messageTime = 0 }  /* 시작 군말 띠는 걷는다 (형 11-16) */ return r }
-root.innerHTML = `<header><div><small>장수 열전 · 독립 모드</small><h1>${HERO.name} <em>${K.title}</em></h1></div><div class="head-actions"><button id="pause" disabled aria-label="일시정지">Ⅱ</button></div></header>
-<div id="layout"><aside id="character"><div id="portrait-media"><img id="hero-portrait" src="${import.meta.env.BASE_URL}realm/bust-hd/${HERO.bust}.jpg" alt="${HERO.name} 원화"><video id="hero-video" muted loop playsinline preload="none" hidden aria-label="각성 ${HERO.name} 영상"></video></div><div class="portrait-title"><span>${HERO.home}</span><b id="rank-title">${HERO.name}</b><button id="portrait-toggle" hidden>원화로 보기</button></div><div id="reaction">${weapon} 하나로 시작하는 열전</div><div id="combo-badges"></div><i class="frame-knots"></i></aside>
+root.innerHTML = `<header><div><small>장수 열전 · 독립 모드</small><h1>${HERO.name} <em>${K.title}</em></h1></div><div class="head-actions"><button id="pause" disabled aria-label="${t('raid.pause.aria')}">Ⅱ</button></div></header>
+<div id="layout"><aside id="character"><div id="portrait-media"><img id="hero-portrait" src="${import.meta.env.BASE_URL}realm/bust-hd/${HERO.bust}.jpg" alt="${HERO.name} 원화"><video id="hero-video" muted loop playsinline preload="none" hidden aria-label="각성 ${HERO.name} 영상"></video></div><div class="portrait-title"><span>${HERO.home}</span><b id="rank-title">${HERO.name}</b><button id="portrait-toggle" hidden>${t('raid.portrait.still')}</button></div><div id="reaction">${weapon} 하나로 시작하는 열전</div><div id="combo-badges"></div><i class="frame-knots"></i></aside>
 <main><section id="menu"><span class="eyebrow">장수 열전</span><h2>${HERO.name}<em>${K.title}</em></h2><p>능력을 고르고 두 힘을 묶어, ${bossMinute()}분을 버틴 뒤 오는 두목을 쓰러뜨리세요.</p><div class="journey"><span><b>01</b> 붉은 고리를 피하고</span><span><b>02</b> 두 힘을 묶어</span><span><b>03</b> 두목을 잡습니다</span></div><button id="start" class="primary" disabled aria-label="불러오는 중"><i class="load-dots" aria-hidden="true"><b></b><b></b><b></b></i></button><p class="controls">이동 WASD·방향키·화면 누르기 · 회피 Shift · 비기 Space · 투지 E · 배속 X · 일시정지 Esc</p><p class="note">본편의 병력과 따로인 한 판입니다.</p></section>
-<section id="play" hidden><div id="arena"><canvas id="field" width="${C.width}" height="${C.height}" aria-label="${HERO.name} 토벌 전장. 클릭 또는 드래그로 이동"></canvas><div id="combat-hud"><div class="health-line"><b>${HERO.name}</b><span id="health">180 / 180</span></div><div id="buff-row" hidden></div><div class="bar hp"><span class="hp-track"><i id="hp-fill"></i><em id="hp-chunk"></em><b id="hp-ward" hidden></b></span></div><div id="wake-bar" class="grit" aria-label="투지 막대"><i id="wake-fill"></i></div><div id="loadout" aria-label="획득한 전투 능력"></div></div><div id="hud"><small id="phase"></small><b id="clock"></b></div><div id="score"><b id="kills"></b><small>격파</small><b id="level"></b></div><div id="xp-bar" class="bar xp" data-max="${CAP_VIEW.max}"><i id="xp-fill"></i></div><div id="announcement" aria-live="polite"></div><div id="streak"></div><footer><button id="wake" class="grit" hidden aria-label="투지 E"><b>투지</b><small>E</small></button><span id="hint">자동 공격 · 화면을 끌면 그쪽으로 이동 · 능력 아이콘을 누르고 있으면 설명</span><button id="dash">회피 Shift</button><button id="skill" class="primary" data-kit="${kit}">${K.skill} Space</button></footer><div id="stick" hidden aria-hidden="true"><i></i></div><i class="frame-knots"></i></div></section></main></div><div id="power-tooltip" role="tooltip" hidden></div><div id="overlay" hidden></div>`
+<section id="play" hidden><div id="arena"><canvas id="field" width="${C.width}" height="${C.height}" aria-label="${t('raid.hud.field', { name: HERO.name })}"></canvas><div id="combat-hud"><div class="health-line"><b>${HERO.name}</b><span id="health">180 / 180</span></div><div id="buff-row" hidden></div><div class="bar hp"><span class="hp-track"><i id="hp-fill"></i><em id="hp-chunk"></em><b id="hp-ward" hidden></b></span></div><div id="wake-bar" class="grit" aria-label="${t('raid.hud.gritBar')}"><i id="wake-fill"></i></div><div id="loadout" aria-label="${t('raid.hud.loadout')}"></div></div><div id="hud"><small id="phase"></small><b id="clock"></b></div><div id="score"><b id="kills"></b><small>${t('raid.hud.kills')}</small><b id="level"></b></div><div id="xp-bar" class="bar xp" data-max="${CAP_VIEW.max}"><i id="xp-fill"></i></div><div id="announcement" aria-live="polite"></div><div id="streak"></div><footer><button id="wake" class="grit" hidden aria-label="${t('raid.hud.gritKey')}"><b>${t('raid.hud.grit')}</b><small>E</small></button><span id="hint">${t('raid.hud.hint')}</span><button id="dash">${t('raid.hud.dash')}</button><button id="skill" class="primary" data-kit="${kit}">${t('raid.hud.skillKey', { name: K.skill })}</button></footer><div id="stick" hidden aria-hidden="true"><i></i></div><i class="frame-knots"></i></div></section></main></div><div id="power-tooltip" role="tooltip" hidden></div><div id="overlay" hidden></div>`
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const endingMediaHost = document.createElement('div')
 root.appendChild(endingMediaHost)
@@ -163,7 +168,7 @@ const KIT_BG: Record<Kit, CutBg> = { axe: 'earth', bow: 'arrow', spear: 'wind', 
 ensureCutinBandCss()
 $('arena').insertAdjacentHTML('beforeend', '<div id="skill-cutin" hidden aria-hidden="true"></div>')
 let cutinUntil = 0
-const bigCutin = new RaidAwakeningCutin($('skill-cutin'), import.meta.env.BASE_URL + 'realm/', HERO.bust, K.skill, query.get('name') ?? '해비')
+const bigCutin = new RaidAwakeningCutin($('skill-cutin'), import.meta.env.BASE_URL + 'realm/', HERO.bust, K.skill, pn(query.get('name') ?? '해비'))
 /**
  * 비기 컷인 · 각성 컷인 — 본편과 같은 띠(ui/cutin-band.ts). 판 안에서 각성해 있으면 1차 각성 윗몸 → 기본 윗몸 → 각성 초상 순.
  * 띠를 새로 그려 넣으니 애니는 매번 처음부터 · 화면을 누르면 걷힌다 (판은 그대로 돈다).
@@ -178,7 +183,7 @@ function showSkillCutin(wake = false, tru = false) {
   const face = awakenedLook(run) ? `../awaken-hd/${HERO.bust}` : HERO.bust, cast = run.cast?.total ?? (wake ? AWK.cast : tru ? ULT.trueCast : ULT.cast), hit = run.cast ? castWallSeconds(run.cast) * 1000 : cast / ULT.slow * 1000
   const cut = $('skill-cutin')
   cut.innerHTML = cutBandHtml({ art: import.meta.env.BASE_URL + 'realm/', bg: KIT_BG[kit], hero: cutHeroPath(face), endMs: hit / .88, hitMs: hit,
-    title: wake ? `투지 · ${HERO.name}` : usesPermanentAwakening(run) ? K.skill : ultName(kit, tru), ...wake ? {} : { sub: HERO.name }, dim: C.skillCutinDim, grand: wake || awake })
+    title: wake ? t('raid.cut.grit', { name: HERO.name }) : usesPermanentAwakening(run) ? K.skill : ultL(tru), ...wake ? {} : { sub: HERO.name }, dim: C.skillCutinDim, grand: wake || awake })
   cut.hidden = false; cutinUntil = run.t + cast + C.skillCutinTail
 }
 /**
@@ -187,17 +192,17 @@ function showSkillCutin(wake = false, tru = false) {
  */
 const cutinWarmBand = (face: string, title: string, grand: boolean, sub?: string) => cutBandHtml({ art: import.meta.env.BASE_URL + 'realm/', bg: KIT_BG[kit], hero: cutHeroPath(face), endMs: WARM.holdMs, hitMs: WARM.holdMs * .88, title, ...sub === undefined ? {} : { sub }, dim: null, grand })
 /** 처음 쓰는 비기 띠 (보통 비기) */
-const firstCutinLayer = (): WarmLayer => ({ html: cutinWarmBand(HERO.bust, ultName(kit, false), false, HERO.name) })
+const firstCutinLayer = (): WarmLayer => ({ html: cutinWarmBand(HERO.bust, ultL(false), false, HERO.name) })
 function cutinWarmLayers(): WarmLayer[] {
   const wakeFace = awakening.permanentAwake ? `../awaken-hd/${HERO.bust}` : HERO.bust
-  return [firstCutinLayer(), { html: cutinWarmBand(wakeFace, ultName(kit, true), true, HERO.name) + cutinWarmBand(wakeFace, `투지 · ${HERO.name}`, true) + cutinWarmBand(wakeFace, K.skill, true, HERO.name) }]
+  return [firstCutinLayer(), { html: cutinWarmBand(wakeFace, ultL(true), true, HERO.name) + cutinWarmBand(wakeFace, t('raid.cut.grit', { name: HERO.name }), true) + cutinWarmBand(wakeFace, K.skill, true, HERO.name) }]
 }
 /** 출전 화면 — 카드 창(화면 전체 · #overlay 와 같은 자리)과 띠(글꼴·셰이더) */
 let firstViewsWarm: boolean | null = null
 function warmFirstViews() {
   const picks: Pick[] = [K.secondary, K.primary, 'tempo'], o = getComputedStyle($('overlay'))   // 숨은 #overlay 도 꼴은 셈해 둔다 — 같은 여백·막·흐림으로
   warmDom(root, [
-    { html: upgradeHtml(undefined, picks, `리롤 · ${run.rerolls}회 남음 · 첫 갈래를 골라 주세요`), style: `display:flex;align-items:center;justify-content:center;overflow:auto;padding:${o.padding};background:${o.backgroundColor};backdrop-filter:${o.backdropFilter}` },
+    { html: upgradeHtml(undefined, picks, t('raid.lv.rerollFirst', { n: run.rerolls })), style: `display:flex;align-items:center;justify-content:center;overflow:auto;padding:${o.padding};background:${o.backgroundColor};backdrop-filter:${o.backdropFilter}` },
     ...cutinWarmLayers(),
     // 보물 상자 연출 (60-JACKPOT) — 처음 터지는 틀이 끊기지 않게 꼴·그림·칠하기를 미리
     ...(mode === 'stage' ? [{ html: chestShowWarmHtml(import.meta.env.BASE_URL + 'realm/raid/', powerIcon(K.primary, kit), t('raid.chest.push')) }] : []),
@@ -215,7 +220,7 @@ function warmCutinInArena() {
 }
 function skipCutin() { bigCutin.clear(); cutinUntil = 0; if (!$('skill-cutin').hidden) { $('skill-cutin').hidden = true; $('skill-cutin').innerHTML = ''; cutinUntil = 0 } }
 $('pause').insertAdjacentHTML('beforebegin', '<button id="fullscreen">전체화면</button>')
-$('fullscreen').textContent = '⛶'; $('fullscreen').setAttribute('aria-label', '전체화면');
+$('fullscreen').textContent = '⛶'; $('fullscreen').setAttribute('aria-label', t('raid.full'));
 $('fullscreen').onclick = () => { if (document.fullscreenElement) void document.exitFullscreen?.(); else void document.documentElement.requestFullscreen?.().catch(() => undefined) }
 /**
  * 전투판 확대 돋보기 (11-19 형: 「한 번 누르면 조금 · 한 번 더 누르면 더 가까이 · 그때는 돋보기 − 로 바뀌고 · 누르면 원래대로」) — 우상단 전체화면 왼쪽.
@@ -232,7 +237,7 @@ zoomBtn.style.setProperty('--pop', ZOOM.pop + 's')
 function paintZoom() {
   const minus = closest(cam.level)
   zoomBtn.innerHTML = zoomSvg(minus); zoomBtn.classList.toggle('on', cam.level > 0)
-  zoomBtn.setAttribute('aria-pressed', String(cam.level > 0)); zoomBtn.setAttribute('aria-label', minus ? '원래 크기로' : '전투판 확대')
+  zoomBtn.setAttribute('aria-pressed', String(cam.level > 0)); zoomBtn.setAttribute('aria-label', t(minus ? 'raid.zoom.out' : 'raid.zoom.in'))
 }
 function cycleZoom() {
   giantAutoFraming = false
@@ -265,7 +270,7 @@ speedBtn.style.setProperty('--pop', SPEED.pop + 's')
 function paintSpeed() {
   const x = speedOf(speed)
   speedBtn.textContent = `×${x}`; speedBtn.classList.toggle('on', x > 1)
-  speedBtn.setAttribute('aria-pressed', String(x > 1)); speedBtn.setAttribute('aria-label', `배속 ${x}배`)
+  speedBtn.setAttribute('aria-pressed', String(x > 1)); speedBtn.setAttribute('aria-label', t('raid.speed', { x }))
 }
 function cycleSpeed() {
   speed = nextSpeed(speed); paintSpeed()
@@ -561,7 +566,7 @@ function updatePortrait() {
   heroVideo.poster = heroPortrait.src
   heroVideo.hidden = !animate; heroPortrait.hidden = animate
   $('portrait-toggle').hidden = !awake || videoFailed
-  $('portrait-toggle').textContent = stillPortrait ? '영상으로 보기' : '원화로 보기'
+  $('portrait-toggle').textContent = t(stillPortrait ? 'raid.portrait.video' : 'raid.portrait.still')
   if (animate && !heroVideo.getAttribute('src')) heroVideo.src = import.meta.env.BASE_URL + 'realm/awaken-loop/' + HERO.bust + '.mp4'
   if (playing) void heroVideo.play().catch(() => { if (mediaKey !== key) return; stillPortrait = true; mediaKey = ''; updatePortrait() }); else heroVideo.pause()
 }
@@ -731,7 +736,7 @@ for (const kind of ['dash', 'skill', 'wake'] as const) {
 const recipe = (c: ReturnType<typeof kitCombos>[number], me?: Power) => {
   const parts = Object.entries(c.needs).map(([key, n]) => { const done = run.ranks[key as Power] >= n; return `<span class="need${done ? ' ok' : ''}${key === me ? ' me' : ''}">${powerIcon(key as Power, kit)}<b>${n}</b></span>` }).join('<i class="op">+</i>')
   const r = comboRank(run, c.id)
-  return `<span class="recipe" aria-label="${c.name}: ${Object.entries(c.needs).map(([key, n]) => `${nodeText(kit, key as Power).name} ${n}`).join(' + ')}">${parts}<i class="op">=</i><span class="combo${r ? ' got' : ''}">${comboIcon(c.id)}<small>${c.name}${r ? ' ' + rankMark(r) : ''}</small></span></span>`
+  return `<span class="recipe" aria-label="${rk(c.name)}: ${Object.entries(c.needs).map(([key, n]) => `${ntext(key as Power).name} ${n}`).join(' + ')}">${parts}<i class="op">=</i><span class="combo${r ? ' got' : ''}">${comboIcon(c.id)}<small>${rk(c.name)}${r ? ' ' + rankMark(r) : ''}</small></span></span>`
 }
 /** 자물쇠 그림 (열림 · 잠김) — 카드의 「열리는 칸」과 나무의 잠긴 층이 같은 그림 */
 const lockSvg = (open: boolean) => `<svg class="lock-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${open ? 'M5 7V4.6a3 3 0 0 1 5.8-1.1' : 'M5 7V5a3 3 0 0 1 6 0v2'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="2.6" y="7" width="10.8" height="8" rx="1.6" fill="currentColor"/></svg>`
@@ -744,8 +749,8 @@ function unlockHint(k: Power, _soonOnly: boolean) {
   const next = { ...run, ranks: { ...run.ranks, [k]: run.ranks[k] + 1 } }
   const nodes = kitPowers(kit).filter(p => !nodeOpen(run, p) && nodeOpen(next, p))
   if (!nodes.length) return ''
-  const names = nodes.map(p => nodeText(kit, p).name).join(' · ')
-  return `<i class="unlock now" aria-label="고르면 ${names} 열림">${lockSvg(true)}${nodes.map(p => `<i class="unl-node">${powerIcon(p, kit)}<i>${nodeText(kit, p).name}</i></i>`).join('')}</i>`
+  const names = nodes.map(p => ntext(p).name).join(' · ')
+  return `<i class="unlock now" aria-label="${t('raid.lv.unlock', { names })}">${lockSvg(true)}${nodes.map(p => `<i class="unl-node">${powerIcon(p, kit)}<i>${ntext(p).name}</i></i>`).join('')}</i>`
 }
 function routeHint(k: Power) {
   // 끝 단계까지 올린 조합은 빼고 (카드가 길어져 폰 가로에서 넘쳤다)
@@ -756,37 +761,37 @@ function routeHint(k: Power) {
 function levelPips(rank: number, max: number, up = 1) {
   const to = Math.min(max, rank + up)
   const cells = Array.from({ length: max }, (_, i) => `<i class="${i < rank ? 'on' : i < to ? 'up' : ''}"></i>`).join('')
-  return `<i class="lv-pips" aria-label="${to}/${max}단계">${cells}<i class="lv-num">${rank ? `${rank}→` : ''}<i class="to">${to}</i>/${max}</i></i>`
+  return `<i class="lv-pips" aria-label="${t('raid.lv.pips', { to, max })}">${cells}<i class="lv-num">${rank ? `${rank}→` : ''}<i class="to">${to}</i>/${max}</i></i>`
 }
 /** 68-BOSSCHEST 보스 전리품 띠 글 — 「보스 전리품 · 두 단계」 (단계 수는 HAEBI_BOSS_CHEST.ranks) */
-const lootRibbon = () => `보스 전리품 · ${['', '한', '두', '세', '네'][BOSS_CHEST.ranks] ?? BOSS_CHEST.ranks} 단계`
+const lootRibbon = () => t('raid.lv.loot', { n: lang() === 'en' ? BOSS_CHEST.ranks : ['', '한', '두', '세', '네'][BOSS_CHEST.ranks] ?? BOSS_CHEST.ranks })
 /** 레벨업 카드 — 세 갈래 공유 껍데기 · 갈래 끝 표식 · 이름 밑 단계 칸 / 조합은 기존 금테 */
 function card(k: Pick, free = false) {
   if (!isCombo(k)) {
-    const p = POWERS[k], t = nodeText(kit, k), at = nodeAt(kit, k)!, cap = at.branch !== 'd' && at.tier === TREE.tiers.length - 1, color = BRANCH_COLOR[at.branch], rank = run.ranks[k]
+    const p = POWERS[k], tx = ntext(k), at = nodeAt(kit, k)!, cap = at.branch !== 'd' && at.tier === TREE.tiers.length - 1, color = BRANCH_COLOR[at.branch], rank = run.ranks[k]
     // 68-BOSSCHEST 보스 전리품 칸은 한꺼번에 여러 단계 — 금빛 띠 (조합 카드의 금테 띠와 같은 결)
     const loot = bossLootOpen(run), up = loot ? BOSS_CHEST.ranks : 1
-    return `<button data-up="${k}" class="branch-card branch-${at.branch}${cap ? ' cap-card' : ''}${loot ? ' boss-loot-card' : ''}" aria-label="${t.name}, ${branchName(kit, at.branch)} 갈래, ${Math.min(p.max, rank + up)}/${p.max}단계. ${t.desc}" style="--accent:${cap ? color : p.color};--c:${color}">${loot ? `<i class="ribbon boss-loot">${lootRibbon()}</i>` : cap ? '<i class="ribbon cap">갈래 끝</i>' : ''}<span class="rune">${powerIcon(k, kit)}</span>${rank ? '' : '<small class="gain new">획득</small>'}<b>${t.name}</b>${levelPips(rank, p.max, up)}<span>${t.desc}</span><em>${routeHint(k)}</em></button>`
+    return `<button data-up="${k}" class="branch-card branch-${at.branch}${cap ? ' cap-card' : ''}${loot ? ' boss-loot-card' : ''}" aria-label="${t('raid.lv.card', { name: tx.name, branch: rk(branchName(kit, at.branch)), to: Math.min(p.max, rank + up), max: p.max, desc: tx.desc })}" style="--accent:${cap ? color : p.color};--c:${color}">${loot ? `<i class="ribbon boss-loot">${lootRibbon()}</i>` : cap ? `<i class="ribbon cap">${t('raid.lv.cap')}</i>` : ''}<span class="rune">${powerIcon(k, kit)}</span>${rank ? '' : `<small class="gain new">${t('raid.lv.gain')}</small>`}<b>${tx.name}</b>${levelPips(rank, p.max, up)}<span>${tx.desc}</span><em>${routeHint(k)}</em></button>`
   }
   const c = comboOf(k), r = comboRank(run, k), next = r + 1
   const pips = Array.from({ length: TREE.max }, (_, i) => `<i class="${i < r ? 'on' : i === r ? 'new' : ''}"></i>`).join('')
-  const ult = next >= TREE.max ? `<span class="ultup"><img src="${import.meta.env.BASE_URL}realm/raid/power-skill.png" alt="">${K.skill} 강화</span>` : ''
-  return `<button data-up="${k}" class="combo-card" style="--accent:#f2c45a"><i class="ribbon">조합</i><span class="rune">${comboIcon(k)}</span><small class="gain${r ? '' : ' new'}">${r ? '+1' : '획득'}</small><b>${c.name}</b><span>${c.desc}</span><em><span class="pips" aria-label="${next}단계">${pips}</span>${ult || (free ? '' : recipe(c))}</em></button>`
+  const ult = next >= TREE.max ? `<span class="ultup"><img src="${import.meta.env.BASE_URL}realm/raid/power-skill.png" alt="">${t('raid.lv.ultUp', { name: K.skill })}</span>` : ''
+  return `<button data-up="${k}" class="combo-card" style="--accent:#f2c45a"><i class="ribbon">${t('raid.lv.combo')}</i><span class="rune">${comboIcon(k)}</span><small class="gain${r ? '' : ' new'}">${r ? '+1' : t('raid.lv.gain')}</small><b>${rk(c.name)}</b><span>${rk(c.desc)}</span><em><span class="pips" aria-label="${t('raid.lv.rank', { n: next })}">${pips}</span>${ult || (free ? '' : recipe(c))}</em></button>`
 }
 /** 레벨업 창 좌상단의 지금 가진 칸 — 갈래 차례(주 무기 · 보조 · 버팀) · 그림 + 단계 배지 · 갈래 빛 테 · 끝 단계는 금빛 배지 · 연 조합은 금테 */
 function haveRow() {
   const tree = branchNodes(kit)
-  const slots = runBranches(run).flatMap(b => tree[b].flat().filter(p => run.ranks[p] > 0).map(p => `<i class="have${run.ranks[p] >= POWERS[p].max ? ' max' : ''}" style="--c:${BRANCH_COLOR[b]}" title="${nodeText(kit, p).name}">${powerIcon(p, kit)}<b>${run.ranks[p]}</b></i>`))
-  const combos = kitCombos(kit).filter(c => run.combos.includes(c.id)).map(c => `<i class="have combo" title="${c.name}">${comboIcon(c.id)}<b>${rankMark(comboRank(run, c.id))}</b></i>`)
-  return `<div class="lv-have" aria-label="지금 가진 능력">${[...slots, ...combos].join('')}</div>`
+  const slots = runBranches(run).flatMap(b => tree[b].flat().filter(p => run.ranks[p] > 0).map(p => `<i class="have${run.ranks[p] >= POWERS[p].max ? ' max' : ''}" style="--c:${BRANCH_COLOR[b]}" title="${ntext(p).name}">${powerIcon(p, kit)}<b>${run.ranks[p]}</b></i>`))
+  const combos = kitCombos(kit).filter(c => run.combos.includes(c.id)).map(c => `<i class="have combo" title="${rk(c.name)}">${comboIcon(c.id)}<b>${rankMark(comboRank(run, c.id))}</b></i>`)
+  return `<div class="lv-have" aria-label="${t('raid.lv.have')}">${[...slots, ...combos].join('')}</div>`
 }
 /** 기술 나무 보기 (레벨업 창 · 멈춤 창의 「나무」) — 판 위에 한 겹 더 · 칸을 누르면 아래 한 줄에 설명 · 바깥이나 닫기를 누르면 닫힘 */
-const treeView = document.createElement('div'); treeView.id = 'tree-view'; treeView.hidden = true; treeView.setAttribute('role', 'dialog'); treeView.setAttribute('aria-label', '스킬 트리')
+const treeView = document.createElement('div'); treeView.id = 'tree-view'; treeView.hidden = true; treeView.setAttribute('role', 'dialog'); treeView.setAttribute('aria-label', t('raid.lv.tree'))
 root.append(treeView)
 const treeResize = new ResizeObserver(() => { if (!treeView.hidden) drawTreeLinks(treeView, run) })
 function openTree() {
   treeResize.disconnect()
-  treeView.innerHTML = `<div class="panel tree-panel"><div class="tree-head"><button class="tree-close primary">돌아가기</button><h2>${weapon} 스킬 트리</h2><small>레벨 ${run.level} · 앞으로 레벨업 ${Math.max(0, maxLevel(run) - run.level)}번</small></div>${skillTreeHtml(run)}<p class="tree-info" aria-live="polite">칸을 누르거나 가리키면 설명이 나옵니다</p></div>`
+  treeView.innerHTML = `<div class="panel tree-panel"><div class="tree-head"><button class="tree-close primary">${t('raid.tree.back')}</button><h2>${t('raid.tree.head', { weapon })}</h2><small>${t('raid.tree.sub', { lv: run.level, n: Math.max(0, maxLevel(run) - run.level) })}</small></div>${skillTreeHtml(run)}<p class="tree-info" aria-live="polite">${t('raid.tree.info')}</p></div>`
   treeView.hidden = false
   drawTreeLinks(treeView, run)
   treeResize.observe(treeView.querySelector('.tree-board')!)
@@ -816,7 +821,7 @@ treeView.addEventListener('keydown', e => {
   e.preventDefault(); e.stopPropagation()
   if (!e.repeat) node.click()
 })
-const treeButton = '<button id="tree-open" class="tree-btn" aria-label="스킬 트리 보기"><img src="' + import.meta.env.BASE_URL + 'realm/raid/power-skill.png" alt="">스킬 트리</button>'
+const treeButton = '<button id="tree-open" class="tree-btn" aria-label="' + t('raid.lv.treeAria') + '"><img src="' + import.meta.env.BASE_URL + 'realm/raid/power-skill.png" alt="">' + t('raid.lv.tree') + '</button>'
 let settledRun: HaebiRun | null = null
 function settleRun() {
   if (settledRun === run) return
@@ -836,8 +841,8 @@ function chestBurst(id: number) {
 function upgradeHtml(chest: Chest | undefined, offers: readonly Pick[], rerollText: string) {
   // 중간 보스 상자 (60-JACKPOT) — 안 연 조합을 조건 없이 여는 큰 창 (금테) · 다 열었으면 한 단계
   const boss = chest?.boss === true, free = boss && offers.every(k => isCombo(k) && !comboRank(run, k))
-  const title = boss ? t('raid.chest.boss.title') : '보물 상자', note = boss ? t(bossLootOpen(run) ? 'raid.chest.boss.loot' : free ? 'raid.chest.boss.open' : 'raid.chest.boss.up') : chest ? `남은 선택 ${run.chestChoice!.left}회` : ''
-  return `<div class="panel upgrade${chest ? ' chest-reward' + (chest.large ? ' large' : '') + (boss ? ' boss-chest' : '') : ''}"${chest ? ` data-chest-id="${chest.id}" data-choice-left="${run.chestChoice!.left}"` : ''}><div class="lv-head">${haveRow()}<h2 class="lvup">${chest ? `<img class="chest-open" src="${import.meta.env.BASE_URL}realm/raid/chest-open.png" alt="">${title}<small>${note}</small>${chestBurst(chest.id)}` : '레벨업!'}</h2>${treeButton}</div><div class="choices">${offers.map(k => card(k, free)).join('')}</div>${chest ? '' : `<button id="reroll" ${run.rerolls ? '' : 'disabled'}>${rerollText}</button>`}<div class="autopick"><label><input id="autopick" type="checkbox" ${autoPick ? 'checked' : ''}>자동 선택</label><span id="autopick-left"></span></div></div>`
+  const title = boss ? t('raid.chest.boss.title') : t('raid.lv.chest'), note = boss ? t(bossLootOpen(run) ? 'raid.chest.boss.loot' : free ? 'raid.chest.boss.open' : 'raid.chest.boss.up') : chest ? t('raid.lv.chestLeft', { n: run.chestChoice!.left }) : ''
+  return `<div class="panel upgrade${chest ? ' chest-reward' + (chest.large ? ' large' : '') + (boss ? ' boss-chest' : '') : ''}"${chest ? ` data-chest-id="${chest.id}" data-choice-left="${run.chestChoice!.left}"` : ''}><div class="lv-head">${haveRow()}<h2 class="lvup">${chest ? `<img class="chest-open" src="${import.meta.env.BASE_URL}realm/raid/chest-open.png" alt="">${title}<small>${note}</small>${chestBurst(chest.id)}` : t('raid.lv.title')}</h2>${treeButton}</div><div class="choices">${offers.map(k => card(k, free)).join('')}</div>${chest ? '' : `<button id="reroll" ${run.rerolls ? '' : 'disabled'}>${rerollText}</button>`}<div class="autopick"><label><input id="autopick" type="checkbox" ${autoPick ? 'checked' : ''}>${t('raid.lv.auto')}</label><span id="autopick-left"></span></div></div>`
 }
 /** 카드 하나를 아무거나 고른다 — 사람이 누른 것과 같은 길(기록·날아가기·소리) */
 function autoChoose(): void {
@@ -862,21 +867,21 @@ function showOverlay() {
   resetInput()
   if (state.startsWith('upgrade:') || state.startsWith('chest:')) {
     const chest = run.choiceOrigin === 'chest' ? run.chests?.find(c => c.id === run.chestChoice?.id) : undefined, nonce = run.offerNonce
-    overlay.innerHTML = upgradeHtml(chest, run.offers, `리롤 · ${run.rerolls}회 남음`)
+    overlay.innerHTML = upgradeHtml(chest, run.offers, t('raid.lv.reroll', { n: run.rerolls }))
     // 고르면 그 룬이 판 밖으로 날아가 HUD 의 그 능력 칸에 박히고, 박히는 순간 「고름」 소리 (A1 · raid/pick-fly.ts)
     overlay.querySelectorAll<HTMLButtonElement>('[data-up]').forEach(b => b.onclick = () => { const pick = b.dataset.up as Pick, log = logging(), from = pickFrom(b); if (choose(run, pick, nonce)) { if (log) { recPick(rec!, pick); saveLog() } shown = ''; showOverlay(); updateHud(); flyPick(from, pick, sound.pick) } })
     const openedArt = overlay.querySelector<HTMLImageElement>('.chest-open')
     if (openedArt) openedArt.addEventListener('error', () => { openedArt.src = import.meta.env.BASE_URL + 'realm/raid/chest.png' }, { once: true })
     if (!chest) {
-      if (run.level === 1) { $<HTMLButtonElement>('reroll').disabled = true; $('reroll').textContent = '첫 갈래를 골라 주세요' }
+      if (run.level === 1) { $<HTMLButtonElement>('reroll').disabled = true; $('reroll').textContent = t('raid.lv.pickFirst') }
       $('reroll').onclick = () => { const log = logging(); if (reroll(run)) { if (log) recReroll(rec!); shown = ''; showOverlay() } }
     }
     $('tree-open').onclick = openTree
     const ap = $<HTMLInputElement>('autopick')
     ap.onchange = () => { autoPick = ap.checked; offerLeftShown = -1; try { localStorage.setItem(AUTO_PICK_KEY, autoPick ? '1' : '0') } catch { /* 이번 창만 */ } }
   } else if (state === 'pause') {
-    const reason = '폰을 가로로 돌리면 전투를 계속할 수 있습니다.'
-    overlay.innerHTML = `<div class="panel pause-panel" role="dialog" aria-labelledby="pause-title"><div class="pause-heading"><small>장수 열전</small><h2 id="pause-title">일시정지</h2><p id="pause-note" role="status">${rotationBlocked ? reason : '성장과 전투는 그대로 기다립니다.'}</p></div><div class="pause-actions">${treeButton}${run.jackpots ? `<button id="chest-odds"><img src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt="">${t('raid.chest.odds')}</button>` : ''}<button id="quit" title="이번 출전을 마칩니다">출전 화면으로</button></div><label class="pause-short-cutin"><input id="short-cutin" type="checkbox" ${shortCutin ? 'checked' : ''}>연출 짧게</label><div class="pause-confirm"><button id="resume" class="primary" aria-disabled="${rotationBlocked}" title="${rotationBlocked ? reason : '멈춘 곳에서 계속 싸웁니다'}">계속 싸우기</button></div></div>`
+    const reason = t('raid.pause.rotate')
+    overlay.innerHTML = `<div class="panel pause-panel" role="dialog" aria-labelledby="pause-title"><div class="pause-heading"><small>${t('raid.pause.eyebrow')}</small><h2 id="pause-title">${t('raid.pause.title')}</h2><p id="pause-note" role="status">${rotationBlocked ? reason : t('raid.pause.wait')}</p></div><div class="pause-actions">${treeButton}${run.jackpots ? `<button id="chest-odds"><img src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt="">${t('raid.chest.odds')}</button>` : ''}<button id="quit" title="${t('raid.pause.quitTip')}">${t('raid.pause.quit')}</button></div><label class="pause-short-cutin"><input id="short-cutin" type="checkbox" ${shortCutin ? 'checked' : ''}>${t('raid.pause.short')}</label><div class="pause-confirm"><button id="resume" class="primary" aria-disabled="${rotationBlocked}" title="${rotationBlocked ? reason : t('raid.pause.resumeTip')}">${t('raid.pause.resume')}</button></div></div>`
     // 터치는 브라우저의 :active 지연을 기다리지 않고 누른 순간 반응한다.
     overlay.querySelectorAll<HTMLButtonElement>('.pause-panel button').forEach(b => {
       const release = () => b.classList.remove('pressed')
@@ -998,8 +1003,8 @@ function updateHud() {
   if (wardOn) { setWidth('hp-ward', wardPct); const left = Math.min(hpPct, 100 - wardPct).toFixed(1); if (hudLast.get('ward.l') !== left) { hudLast.set('ward.l', left); $('hp-ward').style.left = left + '%' } }
   { const on = live && !!run.buffs, row = $('buff-row'); if (row.hidden === on) row.hidden = !on
     if (on) { const r = heroStatusRow(run.buffs); if (hudLast.get('buff') !== r.key) { hudLast.set('buff', r.key); row.innerHTML = r.html } } }   // 74-BUFF 체력 띠 위 왼쪽 버프 줄
-  setText('phase', phase(run));
-  if (mode === 'vanguard') setText('hint', `전위대장 ${run.breaches}/3 돌파 · 일시정지에서 성과를 갖고 귀환 가능`);  const remaining = Math.max(0, Math.ceil(runDuration(run) - run.t)); setText('clock', `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`)
+  setText('phase', rmsg(phase(run)));
+  if (mode === 'vanguard') setText('hint', t('raid.hud.vanguard', { n: run.breaches }));  const remaining = Math.max(0, Math.ceil(runDuration(run) - run.t)); setText('clock', `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`)
   // 격파 수·연속 격파 글자는 C.hudCountEvery 초에 한 번만 (늑대 떼에 프레임마다 바뀌어 그림자 진 큰 글자를 매번 다시 칠했다 · 11-18 플립7)
   const countNow = performance.now() / 1000, countDue = countNow - hudCountAt >= C.hudCountEvery || run.comboKills < 15
   if (countDue) { hudCountAt = countNow; setText('kills', run.kills.toLocaleString()) }
@@ -1009,17 +1014,17 @@ function updateHud() {
   setWidth('xp-fill', maxed ? 100 : Math.min(100, run.xp / xpNeeded(run) * 100), C.hudBarStep)
   // 각성 막대 — 차는 동안 · 각성(투지) 동안은 남은 시간이 줄어든다 (바뀔 때만 씀)
   setWidth('wake-fill', gaugeRatio(run) * 100, C.hudBarStep); setFlag('wake-bar', 'on', run.form !== 'normal')
-  setText('rank-title', awakenedLook(run) ? `각성 · ${HERO.name}` : HERO.name)
+  setText('rank-title', awakenedLook(run) ? t('raid.hud.awake', { name: HERO.name }) : HERO.name)
   setText('reaction', !live ? mode === 'vanguard' ? '내가 길을 열겠다. 뒤따라와!' : `${weapon} 하나로 시작하는 열전` : run.hurt > 0 ? '버텨낼 수 있어!' : run.attack > 0 ? '길을 열어라!' : awakenedLook(run) ? '이제, 몰아칠 차례다.' : run.moving ? '내 뒤를 따라와.' : '빈틈을 기다리는 중')
   setFlag('character', 'awakened', awakenedLook(run)); setFlag('character', 'hurt', run.hurt > 0)
   setFlag('layout', 'in-run', live)   // 싸우는 동안 초상 옆 글(고을·이름·한마디)은 걷는다 (형 11-16: 「백제의 장수 · 길을 열어라 같은 텍스트 다 없애」)
-  setText('announcement', run.messageTime > 0 ? run.message : ''); setFlag('announcement', 'visible', !ending.active && run.messageTime > 0)
-  if (countDue) setText('streak', run.comboKills >= 15 ? `${run.comboKills} 연속 격파` : '')
+  setText('announcement', run.messageTime > 0 ? rmsg(run.message) : ''); setFlag('announcement', 'visible', !ending.active && run.messageTime > 0)
+  if (countDue) setText('streak', run.comboKills >= 15 ? t('raid.hud.streak', { n: run.comboKills }) : '')
   // 투지 단추: 막대가 다 차면 뜬다. 각성 모습·힘은 영구 자격과 별개다.
   const ready = live && wakeReady(run); if ($('wake').hidden === ready) $('wake').hidden = !ready
   setFlag('combat-hud', 'awake', awakenedLook(run))
-  for (const [id, cd, title] of [['dash', run.dashCd, '회피 Shift'], ['skill', run.skillCd, `${usesPermanentAwakening(run) ? K.skill : ultName(kit, run.form === 'awake')} Space`]] as const) {
-    setText(id, cd > 0 ? `${title} · ${cd.toFixed(1)}초` : title); const off = cd > 0 || paused || !!run.offers.length || run.state !== 'playing'; setFlag(id, 'cool', off)   // disabled 대신 빛만 (재사용 중에도 누름을 받아 맡아 둔다)
+  for (const [id, cd, title] of [['dash', run.dashCd, t('raid.hud.dash')], ['skill', run.skillCd, t('raid.hud.skillKey', { name: usesPermanentAwakening(run) ? K.skill : ultL(run.form === 'awake') })]] as const) {
+    setText(id, cd > 0 ? t('raid.hud.cd', { title, s: cd.toFixed(1) }) : title); const off = cd > 0 || paused || !!run.offers.length || run.state !== 'playing'; setFlag(id, 'cool', off)   // disabled 대신 빛만 (재사용 중에도 누름을 받아 맡아 둔다)
   }
   watchUltOpen()
   // 무료 상자 선택도 능력을 바꾼다. 원시 snapshot 키로 다음 프레임에 갱신한다.
@@ -1027,8 +1032,8 @@ function updateHud() {
   if (key !== loadoutKey) {
     loadoutKey = key
     hidePowerHint()
-    $('loadout').innerHTML = (Object.keys(POWERS) as Power[]).filter(k => run.ranks[k]).map(k => `<button class="power-slot" data-power="${k}" aria-label="${nodeText(kit, k).name} ${run.ranks[k]}단계 / 최대 ${POWERS[k].max}단계" style="--accent:${POWERS[k].color}">${powerIcon(k, kit)}<b>${run.ranks[k]}</b></button>`).join('')
-    $('combo-badges').innerHTML = kitCombos(kit).filter(c => run.combos.includes(c.id)).map(c => `<span>${comboIcon(c.id)}<b>${c.name} ${rankMark(comboRank(run, c.id))}</b></span>`).join('')
+    $('loadout').innerHTML = (Object.keys(POWERS) as Power[]).filter(k => run.ranks[k]).map(k => `<button class="power-slot" data-power="${k}" aria-label="${t('raid.hud.slot', { name: ntext(k).name, r: run.ranks[k], max: POWERS[k].max })}" style="--accent:${POWERS[k].color}">${powerIcon(k, kit)}<b>${run.ranks[k]}</b></button>`).join('')
+    $('combo-badges').innerHTML = kitCombos(kit).filter(c => run.combos.includes(c.id)).map(c => `<span>${comboIcon(c.id)}<b>${rk(c.name)} ${rankMark(comboRank(run, c.id))}</b></span>`).join('')
   }
 }
 /**
@@ -1122,7 +1127,7 @@ function frame(now: number) {
     offerWait += Math.min(wallDt, .25)
     const limit = autoPick ? P.raid.autoPickOnSec : P.raid.autoPickSec, left = Math.max(0, Math.ceil(limit - offerWait))
     const el = document.getElementById('autopick-left')
-    if (el && left !== offerLeftShown) { offerLeftShown = left; el.textContent = autoPick ? '' : `${left}초 뒤 저절로 고릅니다` }
+    if (el && left !== offerLeftShown) { offerLeftShown = left; el.textContent = autoPick ? '' : t('raid.lv.autoLeft', { n: left }) }
     if (offerWait >= limit) { offerWait = 0; offerShown = ''; autoChoose() }
   } else if (!run.offers.length) { offerWait = 0; offerShown = '' }
   feel.advance(wallDt, live && !paused && !inspecting && !rotationBlocked && !run.offers.length && !chestShow.active)

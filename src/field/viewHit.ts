@@ -72,6 +72,11 @@ const lastImpact = new Map<number, number>()
 const braces = new Map<number, number>()
 const pends: Pend[] = []
 export const pops: Pop[] = []
+/** 사기 숫자 하나 더하기 (상한을 넘으면 가장 오래된 것부터 버린다) */
+function addPop(p: Pop): void {
+  pops.push(p)
+  if (pops.length > P.field.moralePopMax) pops.shift()
+}
 export const clockSt = { stopUntil: 0, last: -1, clk: 0, shAt: -1e9, shPx: 0, shMs: 1 }
 
 export function resetHit(): void {
@@ -129,6 +134,9 @@ export function downhillDust(u: number, v: number, du: number, dv: number, id: n
 
 function addTilt(id: number, amp: number, sgn: number, clk: number): void { tilts.set(id, { at: clk, amp, sgn }) }
 function pend(id: number, q: VSquad, clk: number, gold: boolean): void {
+  // 같은 대를 이미 재는 중이면 그 잼 하나로 (잇단 부딪힘마다 따로 재면 겹치는 몫을 두 번 세어 같은 숫자 두 줄이 한자리에 떴다 · 12-01 예고편 8.5초)
+  const o = pends.find(x => x.id === id)
+  if (o !== undefined) { if (gold) o.gold = true; return }
   if (pends.length < 16) pends.push({ at: clk, id, base: q.morale0 > 0 ? q.morale / q.morale0 : 1, gold })
 }
 
@@ -171,7 +179,7 @@ export function ingestHits(cur: VModel, hits: readonly VLoss[], clk: number, rea
       noteHeroDown(cur, prev, e.side, e.u, e.v, clk, real)
     } else if (e.kind === 'artHit' && e.to >= 0) {
       const v = cur.squads[e.to]
-      if (v !== undefined) { good(cur, undefined, v, clk); const sh = cur.heroes.find(x => x.side === e.side); kicks.set(e.to, { at: clk, dir: sh !== undefined && v.u < sh.u ? -1 : 1, cells: F.kickFrontCells }); pops.push({ squad: v.id, at: clk, n: Math.round(e.n / 10), gold: true, side: v.side, ...flagPos(v) }); if (pops.length > F.moralePopMax) pops.shift() }
+      if (v !== undefined) { good(cur, undefined, v, clk, false); const sh = cur.heroes.find(x => x.side === e.side); kicks.set(e.to, { at: clk, dir: sh !== undefined && v.u < sh.u ? -1 : 1, cells: F.kickFrontCells }); addPop({ squad: v.id, at: clk, n: Math.round(e.n / 10), gold: true, side: v.side, ...flagPos(v) }) }
     }
   }
   // 부딪힘 loss 가 사건 없이 오는 경우(옛 엔진·누락된 틱)도 받는다 — 같은 대의 첫 접촉 간격이 중복을 막는다
@@ -190,7 +198,7 @@ export function ingestHits(cur: VModel, hits: readonly VLoss[], clk: number, rea
     const raw = (p.base - moraleOf(q)) * 100
     // 상성이 맞은 일은 작아도 「−1」 로 보인다 (깎이지 않았으면 안 띄운다)
     const drop = p.gold && raw > 0 ? Math.max(1, Math.round(raw)) : Math.round(raw)
-    if (drop >= 1) { pops.push({ squad: q.id, at: clk, n: drop, gold: p.gold, side: q.side, ...flagPos(q) }); if (pops.length > F.moralePopMax) pops.shift() }
+    if (drop >= 1) { addPop({ squad: q.id, at: clk, n: drop, gold: p.gold, side: q.side, ...flagPos(q) }) }
   }
   pends.length = w
 }
@@ -209,11 +217,11 @@ function shove(q: VSquad, dir: number, clk: number, scatter = false): void {
   kicks.set(q.id, { at: clk, dir, cells: P.field.kickFrontCells })
 }
 /** 상성이 맞은 무리: 깃 꺾임 · 밀림(달아나는 대만 흩어짐) · 사기 숫자 */
-function good(cur: VModel, a: VSquad | undefined, v: VSquad, clk: number): void {
+function good(cur: VModel, a: VSquad | undefined, v: VSquad, clk: number, measure = true): void {
   const dir = a !== undefined ? (v.u >= a.u ? 1 : -1) : (v.side === 0 ? -cur.face : cur.face)
   addTilt(v.id, P.field.flagTiltDeg * DEG, dir, clk)
   shove(v, dir, clk, a !== undefined && a.grp === 'horse')
-  pend(v.id, v, clk, true)
+  if (measure) pend(v.id, v, clk, true)
 }
 
 function land(cur: VModel, p: { att: number; vic: number; how: number }, nearest: boolean, clk: number, real: number): void {
@@ -333,6 +341,8 @@ export function drawPops(ctx: CanvasRenderingContext2D, clk: number, zoom: numbe
   ctx.font = `800 ${px}px ${HUD_FONT}`
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'
   const seen = compactView ? new Set<number>() : null
+  /** 넓은 화면 — 이웃 대의 숫자가 겹치면 위로 한 줄씩 올려 쌓는다(영어 「Enemy morale −3」은 길어 옆 대와 겹쳤다 · 12-01) */
+  const placed: { l: number; r: number; t: number; b: number }[] = []
   let moraleCount = 0
   for (let i = 0; i < pops.length; i++) {
     const p = pops[compactView ? pops.length - 1 - i : i]!
@@ -343,16 +353,20 @@ export function drawPops(ctx: CanvasRenderingContext2D, clk: number, zoom: numbe
       seen.add(p.squad)
     }
     const t = (clk - p.at) / moraleLife
-    const y = p.y - baseH * 2.2 - px * 0.4 - t * px * 1.6
+    let y = p.y - baseH * 2.2 - px * 0.4 - t * px * 1.6
     ctx.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3
     const s = translate(p.side === 0 ? 'field.morale.ally' : 'field.morale.enemy', { n: (p.plus ? '+' : '−') + p.n })
     const icon = moraleIcon(art, p.plus === true)
     const size = Math.max(px, 17 * scale / zoom), iconWidth = icon ? size : 0
-    const half = icon || compactView ? ctx.measureText(s).width / 2 : 0
+    const half = ctx.measureText(s).width / 2
     if (compactView) {
       const h = (icon ? size : px) / 2
       if (!reserveCombatMark({ left: p.x - half - iconWidth, right: p.x + half, top: y - h, bottom: y + h }, compactView, zoom)) continue
       moraleCount++
+    } else {
+      const h = Math.max(size, px) / 2, l = p.x - half - iconWidth, r = p.x + half
+      for (let k = 0; k < placed.length; k++) { const o = placed[k]!; if (l < o.r && r > o.l && y - h < o.b && y + h > o.t) { y = o.t - h; k = -1 } }
+      placed.push({ l, r, t: y - h, b: y + h })
     }
     if (icon) ctx.drawImage(icon, p.x - half - size, y - size / 2, size, size)
     ctx.lineWidth = Math.max(2, px * 0.18); ctx.strokeStyle = '#1a1208'; ctx.strokeText(s, p.x, y)
@@ -494,7 +508,7 @@ export function noteHeroDown(cur: VModel, prev: VModel | null, side: 0 | 1, u: n
     const pq = prev?.squads[q.id]
     if (pq === undefined || q.morale0 <= 0) { pend(q.id, q, clk, true); continue }
     const drop = Math.round((pq.morale - q.morale) * 100 / q.morale0)
-    if (drop >= 1) { pops.push({ squad: q.id, at: clk, n: drop, gold: true, side: q.side, ...flagPos(q) }); if (pops.length > F.moralePopMax) pops.shift() }
+    if (drop >= 1) { addPop({ squad: q.id, at: clk, n: drop, gold: true, side: q.side, ...flagPos(q) }) }
   }
   const x = px(u), y = px(v)
   for (let i = 0; i < F.slainDust; i++) {
@@ -523,7 +537,7 @@ export function noteBash(cur: VModel, side: 0 | 1, to: number, u: number, v: num
   addTilt(q.id, F.flagTiltDeg * DEG, dir, clk)
   bashAt[side] = clk; bashDir[side] = dir
   const n = Math.round(F.heroBangShock / 10)
-  if (n >= 1) { pops.push({ squad: q.id, at: clk, n, gold: true, side: q.side, ...flagPos(q) }); if (pops.length > F.moralePopMax) pops.shift() }
+  if (n >= 1) { addPop({ squad: q.id, at: clk, n, gold: true, side: q.side, ...flagPos(q) }) }
   const x = px(u), y = px(v)
   for (let i = 0; i < F.heroBashDust; i++) {
     const hh = hash2((clk | 0) + i, 17), ang = (hh % 628) / 100, sp = 30 + (hh >>> 9) % 50

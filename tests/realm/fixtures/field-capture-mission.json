@@ -1,0 +1,68 @@
+{
+ "key": "field:h13:a-mh-geum",
+ "seed": 4,
+ "defender": 0,
+ "ground": {
+  "nodeKind": "field",
+  "edgeKind": "pass",
+  "tags": {
+   "highland": true
+  },
+  "approach": "march",
+  "ambush": "none",
+  "water": false,
+  "field": true
+ },
+ "waves": [],
+ "sides": [
+  {
+   "men": {
+    "front": 134,
+    "bows": 114,
+    "horse": 0
+   },
+   "kinds": {
+    "spear": 134,
+    "bow": 114,
+    "militia": 0
+   },
+   "F": 314.00293126406604,
+   "morale": 1000,
+   "hero": {
+    "id": "mh-eureum",
+    "mu": 60,
+    "tong": 60,
+    "art": "none"
+   },
+   "seen": true,
+   "player": true,
+   "form": 0
+  },
+  {
+   "men": {
+    "front": 41,
+    "bows": 45,
+    "horse": 0
+   },
+   "kinds": {
+    "spear": 41,
+    "bow": 45,
+    "militia": 0
+   },
+   "F": 61.21145068484053,
+   "morale": 760,
+   "hero": {
+    "id": "mh-mahan-3",
+    "mu": 60,
+    "tong": 50,
+    "art": "none"
+   },
+   "seen": true,
+   "player": false,
+   "form": 0
+  }
+ ],
+ "weather": {
+  "season": "autumn"
+ }
+}

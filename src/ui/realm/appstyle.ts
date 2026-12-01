@@ -1664,6 +1664,8 @@ html[data-lang="en"] .ap .menu3 .btn { padding-inline: 4px; font-size: clamp(10.
 html[data-lang="en"] .ap .paths .path { grid-template-columns: 76px 1fr auto; } html[data-lang="en"] .ap .paths .path.sub, html[data-lang="en"] .ap .paths .path.rival { grid-template-columns: auto 1fr; }
 html[data-lang="en"] .ap .draftc .seg button { font-size: min(11.5px, 15cqw); gap: 1px; }
 html[data-lang="en"] .ap .wtop .ws .wnat { font-size: 10.5px; padding: 0 5px 0 3px; gap: 2px; }
+/* 싸움 이름 띠 — 영어 「Matchups」「Log」 단추가 줄어 글자마다 꺾여 띠가 133px 로 부풀고 전장이 밀려났다(667×375 · 12-01 예고편 카드). 단추는 줄지 않게, 줄어드는 건 싸움 이름(…) 하나 */
+html[data-lang="en"] .ap .wr .wrh .wsgb, html[data-lang="en"] .ap .wr .wrh .wlogb { flex: none; white-space: nowrap; }
 `
 
 

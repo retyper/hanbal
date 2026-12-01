@@ -6,6 +6,8 @@
  */
 import { HAEBI_CAP_VIEW as V, HAEBI_CAP as CP } from '../tune/params.ts'
 import { maxLevel, type Effect, type HaebiRun } from './haebi.ts'
+import { rk } from '../i18n/raid.ts'
+import { t } from '../i18n/index.ts'
 
 interface Pop { x: number; y: number; t: number; gold: number; boss?: boolean }
 let runOf: HaebiRun | null = null
@@ -44,12 +46,12 @@ function banner(ctx: CanvasRenderingContext2D, s: HaebiRun, at: number | null, l
   text(ctx, line, s.x, s.y - V.lift - age * V.rise, V.size, V.stroke, V.fill, a, pop)
 }
 export function drawCap(ctx: CanvasRenderingContext2D, s: HaebiRun) {
-  banner(ctx, s, bannerAt, V.banner)
-  banner(ctx, s, beyondAt, V.beyond)
+  banner(ctx, s, bannerAt, rk(V.banner))
+  banner(ctx, s, beyondAt, rk(V.beyond))
   for (const p of pops) {
     const age = s.t - p.t; if (age < 0) continue
     // 68-BOSSCHEST 올릴 것이 없던 보스 상자의 금 — 크게 · 오래
-    if (p.boss) { if (age < V.bannerLife) text(ctx, `보스 전리품 +${p.gold}금`, p.x, p.y - V.lift - age * V.rise, V.size, V.stroke, V.fill, Math.min(1, (V.bannerLife - age) / V.fadeTime), age < V.popTime ? V.popScale - (V.popScale - 1) * age / V.popTime : 1); continue }
-    text(ctx, `+${p.gold}금 · 회복`, p.x, p.y - V.popLift - age / V.popLife * V.popRise, V.popSize, V.popStroke, V.popFill, Math.max(0, 1 - age / V.popLife), 1)
+    if (p.boss) { if (age < V.bannerLife) text(ctx, t('raid.cap.bossGold', { n: p.gold }), p.x, p.y - V.lift - age * V.rise, V.size, V.stroke, V.fill, Math.min(1, (V.bannerLife - age) / V.fadeTime), age < V.popTime ? V.popScale - (V.popScale - 1) * age / V.popTime : 1); continue }
+    text(ctx, t('raid.cap.gold', { n: p.gold }), p.x, p.y - V.popLift - age / V.popLife * V.popRise, V.popSize, V.popStroke, V.popFill, Math.max(0, 1 - age / V.popLife), 1)
   }
 }

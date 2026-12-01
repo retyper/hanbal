@@ -16,7 +16,7 @@ import { breakthroughText } from '../../realm/vanguard.ts'
  */
 import { faceFile } from './face.ts'
 import { FACTION_ART, SOL_ANIM2, bustOf, SOL_ANIM_AR, UNIT_ICON, flagIcon, genArtOf, generalSprite, PX_HERO } from '../../realm/data/art.ts'
-import { battleName, endStory, fieldName, groupLabel, roundStory, storyCtx, TURN, turnWord, UNIT_NAME as UNIT_NAME_KO } from '../../realm/data/prose.ts'
+import { battleName, fieldName, groupLabel, roundStory, storyCtx, TURN, turnWord, UNIT_NAME as UNIT_NAME_KO } from '../../realm/data/prose.ts'
 import { BATTLE_STYLES, groupMen, groupOf, lookRound, nightAt, type BattleStyle, type RoundAt } from '../../realm/tactics.ts'
 import { rehearse, type BattleLine } from '../../realm/warroom.ts'
 import { seasonOf } from '../../realm/season.ts'
@@ -45,6 +45,7 @@ import { cellColor, lookCells, lookNums, oneChance, pctText, signed, type LookCe
 import { lang, t as tr, type Key } from '../../i18n/index.ts'
 import { nameTable } from '../../i18n/names.ts'
 import { nm } from '../../i18n/roman.ts'
+import { endStoryL } from '../../i18n/story-en.ts'
 import { WALK_CYCLE } from '../../raid/walk-cycle.ts'
 import { ensureHitPortraitCss, hitFaceKey, hitKeyPath, hitPortraitHtml, warmHitArt } from '../hit-portrait.ts'
 import { haptics } from '../haptics.ts'
@@ -2102,7 +2103,7 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
     const fall = l.field !== true && atkWon
     if (fall) h += `<div class="wfx burn"${d}><img class="wfx-smoke" src="${art}fx/smoke.png" alt="">${burnHtml(art, 'l')}${burnHtml(art, 'r')}</div>`
     h += `<div class="wend ${good ? 'good' : l.outcome === 'draw' ? '' : 'bad'}"${d}><b>${big}${esc(res)}</b>`
-    if (ctx !== null && (l.rounds ?? []).length > 0) h += `<p class="wwhy">${esc(endStory(l, ctx))}</p>`
+    if (ctx !== null && (l.rounds ?? []).length > 0) h += `<p class="wwhy">${esc(endStoryL(l, ctx))}</p>`
     // 잡힌 이 · 쓰러진 이 — 장수가 여럿이면 하나가 아닐 수 있다
     for (const id of l.captives ?? (l.captured !== null ? [l.captured] : [])) {
       const c = after.heroes[id]

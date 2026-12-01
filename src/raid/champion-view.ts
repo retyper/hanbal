@@ -3,6 +3,7 @@ import { championFanAngles, championWindup, segmentDistance, type SpawnView } fr
 import type { HaebiRun, Mob, StageId } from './haebi.ts'
 import { drawTellLanes } from './tell-fill.ts'
 import { entryShift } from './boss-feel.ts'
+import { rk } from '../i18n/raid.ts'
 
 const TAU = Math.PI * 2
 const wholeField: SpawnView = { left: 0, top: 0, right: C.width, bottom: C.height }
@@ -176,7 +177,7 @@ export function drawChampionOverlays(ctx: CanvasRenderingContext2D, images: Map<
     if (plate) ctx.drawImage(plate, x, y, w, ph)
     else { ctx.fillStyle = '#111c'; ctx.fillRect(x, y, w, ph) }
     ctx.fillStyle = '#fff5dc'; ctx.font = 'bold ' + V.eliteNameFont + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-    ctx.fillText(ST[s.stage].eliteName, x + w / 2, y + ph / 2, w - margin * 2)
+    ctx.fillText(rk(ST[s.stage].eliteName), x + w / 2, y + ph / 2, w - margin * 2)
     ctx.fillStyle = '#111c'; ctx.fillRect(x, y + ph, w, V.eliteHpHeight)
     ctx.fillStyle = '#ef9873'; ctx.fillRect(x, y + ph, w * Math.max(0, Math.min(1, e.hp / e.max)), V.eliteHpHeight)
     ctx.restore()

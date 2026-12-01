@@ -8,15 +8,16 @@ import { goalState, seasonsLeft } from '../../realm/scenario.ts'
 import type { Goal, Realm } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { t, type Key } from '../../i18n/index.ts'
+import { rn } from '../../i18n/roman.ts'
 
 const native = (n: number): string => (n === 0 ? '' : n >= 1 && n <= 10 ? t(`gb.n.${n}` as Key) : String(n))
 
 function goalLabel(r: Realm, g: Goal): string {
   switch (g.kind) {
-    case 'hold': return t('gb.hold', { list: g.nodes.map((id) => r.nodes[id]?.name ?? id).join(' · ') })
+    case 'hold': return t('gb.hold', { list: g.nodes.map((id) => rn(r.nodes[id]?.name ?? id)).join(' · ') })
     case 'submit': {
       // 무엇을 하라는지 또렷이 — 동맹이든 조공이든 (형 10-23: "따르게 하기는 뭐임? 조공 바치게 하란 거야 점령하란 거야")
-      const names = g.factions.map((f) => r.factions[f]?.name ?? f).join(' · ')
+      const names = g.factions.map((f) => rn(r.factions[f]?.name ?? f)).join(' · ')
       if (g.take === true) return t('gb.takeAll', { names })
       return t(g.how === 'ally' ? 'gb.ally' : g.how === 'tribute' ? 'gb.tribute' : 'gb.allyOrTribute', { names })
     }

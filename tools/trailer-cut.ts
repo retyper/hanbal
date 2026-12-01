@@ -25,7 +25,7 @@ const say = (...a: unknown[]): void => { process.stdout.write(a.join(' ') + '\n'
 interface Seg { clip: string; from: number; dur: number; cap?: string; focus?: [number, number, number, number]; zoom?: [number, number, number, number][]; still?: boolean; holdEnd?: number }
 /** 효과음 — 영상 처음부터 at 초에 · db 만큼 */
 interface Sfx { file: string; at: number; db?: number }
-interface Edl { music: string; musicFrom: number; musicGainDb: number; logo: string; logoDur: number; logoCap: string; logoSub?: string; segs: Seg[]; sfx?: Sfx[] }
+interface Edl { music: string; musicFrom: number; musicGainDb: number; logo: string; logoDur: number; logoCap: string; logoSub?: string; musicVol?: [number, number][]; musicGap?: [number, number]; logoBig?: boolean; segs: Seg[]; sfx?: Sfx[] }
 
 /** zoompan 식 — 열쇠 칸 사이를 코사인으로 부드럽게 (it = 토막 안 초) */
 function keyExpr(keys: [number, number, number, number][], k: 1 | 2 | 3): string {
@@ -204,10 +204,10 @@ function cut(): void {
   const total = t + edl.logoDur
   // 로고 카드 글 — 앞 1초는 로고만(logoSub 가 있을 때) · 그 뒤 큰 줄 + 작은 줄
   const nBody = caps.length
-  caps.push({ a: t + (edl.logoSub ? 1.0 : 0.9), b: total, text: edl.logoCap })
+  caps.push({ a: t + (edl.logoSub ? 1.0 : 0.9), b: total, text: edl.logoCap }) // 로고만 1초 뒤 글
   if (edl.logoSub) caps.push({ a: t + 1.0, b: total, text: edl.logoSub })
   const font = esc(FONT)
-  const look = (k: number): { size: number; y: string } => k < nBody ? { size: 54, y: 'h-text_h-86' } : k === nBody ? { size: 64, y: 'h*0.72' } : { size: 36, y: 'h*0.82' }
+  const look = (k: number): { size: number; y: string } => k < nBody ? { size: 54, y: 'h-text_h-86' } : k === nBody ? { size: edl.logoBig ? 76 : 64, y: 'h*0.70' } : { size: edl.logoBig ? 58 : 36, y: edl.logoBig ? 'h*0.82' : 'h*0.82' }
   const dt = caps.map((c, k) => `drawtext=fontfile='${font}':text='${esc(c.text)}':fontsize=${look(k).size}:fontcolor=0xF3E6C4:borderw=3:bordercolor=0x000000@0.85:shadowx=0:shadowy=3:shadowcolor=0x000000@0.6:x=(w-text_w)/2:y=${look(k).y}:enable='between(t,${c.a.toFixed(3)},${(c.b - 0.001).toFixed(3)})'`).join(',')
   f += `[cat]${dt},fade=t=in:st=0:d=0.25,fade=t=out:st=${(total - 1).toFixed(3)}:d=1,scale=out_range=tv,format=yuv420p[v];`
   // 음악 — 한 곡 · 끝 1초 페이드
@@ -217,13 +217,17 @@ function cut(): void {
   if (fx.length === 0) f += `[${mi}:a]volume=${edl.musicGainDb}dB,alimiter=limit=0.89:level=false,afade=t=in:st=0:d=0.3,afade=t=out:st=${(total - 1).toFixed(3)}:d=1,aresample=48000[a]`
   else {
     // 효과음을 시각에 맞춰 얹고 음악과 섞은 뒤 한꺼번에 -14 LUFS · 참 피크 -1.5 아래로
-    f += `[${mi}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${edl.musicGainDb}dB[mus];`
+    // 음악의 높낮이 — musicVol [초, dB] 열쇠 칸 사이를 곧게 이음 · musicGap [시작, 끝] 은 음악을 비운다(한 박 쉼)
+    const mv = edl.musicVol ?? [[0, 0]], seg = (k: number): string => { const [t0, a] = mv[k]!, [t1, b] = mv[k + 1]!; return `${a}+(${b - a})*(t-${t0})/${Math.max(0.001, t1 - t0)}` }
+    let dbx = String(mv[mv.length - 1]![1]); for (let k = mv.length - 2; k >= 0; k--) dbx = `if(lt(t,${mv[k + 1]![0]}),${seg(k)},${dbx})`
+    const gap = edl.musicGap ? `*if(between(t,${edl.musicGap[0]},${edl.musicGap[1]}),0,1)` : ''
+    f += `[${mi}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${edl.musicGainDb}dB,volume='pow(10,(${dbx})/20)${gap}':eval=frame[mus];`
     fx.forEach((x, k) => {
       args.push('-i', x.file)
       const ms = Math.round(x.at * 1000)
       f += `[${mi + 1 + k}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${x.db ?? 0}dB,adelay=${ms}|${ms}[x${k}];`
     })
-    f += `[mus]${fx.map((_, k) => `[x${k}]`).join('')}amix=inputs=${fx.length + 1}:normalize=0:duration=first,loudnorm=I=-14:TP=-2:LRA=11,alimiter=limit=0.84:level=false,afade=t=in:st=0:d=0.05,afade=t=out:st=${(total - 1).toFixed(3)}:d=1,aresample=48000[a]`
+    f += `[mus]${fx.map((_, k) => `[x${k}]`).join('')}amix=inputs=${fx.length + 1}:normalize=0:duration=first,alimiter=limit=0.84:level=false,afade=t=in:st=0:d=0.05,afade=t=out:st=${(total - 1).toFixed(3)}:d=1,aresample=48000[a]`
   }
   args.push('-filter_complex', f, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-maxrate', '5M', '-bufsize', '10M', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k', '-t', String(total), '-movflags', '+faststart', out)
   execFileSync(FF, args, { stdio: 'inherit' })

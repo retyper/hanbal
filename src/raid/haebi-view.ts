@@ -22,6 +22,8 @@ import { SPRITE_PX } from '../realm/data/spritePx.ts'
 import { companionOf, idlePlan, idleSeed, isCompanion, planFrame, spriteName, stripCells, usablePlan, usesCompanion, STRIP_CELLS } from './hero-idle.ts'
 import { fallCells, koFrame, koZoom } from './ko.ts'
 import { HAEBI_KO as KO } from '../tune/params.ts'
+import { rk } from '../i18n/raid.ts'
+import { t as tr } from '../i18n/index.ts'
 import { HAEBI_ANIM as ANIM } from '../tune/params.ts'
 import { AURA_ART, drawAura, drawAuraBurst, drawAuraGround, type AuraArt, type AuraAt, type AuraKind } from './fx-aura.ts'
 import { HAEBI_IMPACT as FEEL, HAEBI_END as END, HAEBI_KITS as KITS58, HAEBI_ROPE as RP, HAEBI_DASH as DASH } from '../tune/params.ts'
@@ -1207,7 +1209,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   const boss = s.enemies.find(e => e.kind === 'boss' && !e.giant)
   if (boss) {
     // Upper-right lane beneath the clock, clear of the DOM health/loadout HUD.
-    const bx=W-440, by=128, name=s.mode==='vanguard'?`제${s.captains} 전위대장 · ${s.breaches}/3 돌파`:ST[s.stage].bossName
+    const bx=W-440, by=128, name=s.mode==='vanguard'?tr('raid.boss.captain', { n: s.captains, b: s.breaches }):rk(ST[s.stage].bossName)
     const bar=images.get('raid/ui/bar-boss.png'), plate=images.get('raid/ui/plaque.png')
     if (bar && plate) {
       // H21 두목 게이지: 통째로 같은 배율(늘이지 않음) · 투명하게 뚫린 홈(BOSS_WIN) 밑에 채움을 먼저 칠한다 · 이름은 아래 이름판에

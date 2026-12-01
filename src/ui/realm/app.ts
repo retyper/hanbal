@@ -24,7 +24,7 @@ import { RAID_BANNER_CSS, raidBannerHtml } from './raid-banner.ts'
 import { faceFile, noteAscended } from './face.ts'
 import { aiOrders, strikeLive } from '../../realm/ai.ts'
 import { headcount, strength, type Equip, type UnitKind } from '../../realm/battle.ts'
-import { bustOf, generalSprite, CUSTOM_ICON, FACTION_ART, GOOD_ICON, MIGRANT_ANIM, REGION_ART, SEASON_ICON, UNIT_ICON, flagIcon, kidBust, nodeIcon, nodePos, noteGrowing, noteKids } from '../../realm/data/art.ts'
+import { bustOf, generalSprite, genArtOf, CUSTOM_ICON, FACTION_ART, GOOD_ICON, MIGRANT_ANIM, REGION_ART, SEASON_ICON, UNIT_ICON, flagIcon, kidBust, nodeIcon, nodePos, noteGrowing, noteKids } from '../../realm/data/art.ts'
 import { AWAKEN2_LOOP, AWAKEN_ART, AWAKEN_LOOP, loopFile, loopTakes, loopTakes2 } from '../../realm/data/awaken-art.ts'
 import { LOCKED_TRUE_WAKE_PREVIEW, TRUE_WAKE } from '../../realm/data/awaken2.ts'
 import { NATIONS, type NationInfo } from '../../realm/data/nations.ts'
@@ -122,7 +122,7 @@ import { paintMapCanvas } from './mapcanvas.ts'
 import { declutter } from './declutter.ts'
 import { rehearse, type BattleLine } from '../../realm/warroom.ts'
 import { BATTLE_CSS, battleCard } from './battlecard.ts'
-import { AP_CHIP, APPROACH_DOES, APPROACH_NAME as APPROACH_NAME_KO, HARD_LINE, WAR_CSS, openHtml, openWar } from './battlefield.ts'
+import { AP_CHIP, APPROACH_DOES, APPROACH_NAME as APPROACH_NAME_KO, HARD_LINE, WAR_CSS, openHtml, openWar, warGround } from './battlefield.ts'
 import { SKFX_CSS } from './skillfx.ts'
 import { MEM_CSS, memRowHtml } from './memrow.ts'
 import { attachZoom } from './zoom.ts'
@@ -147,6 +147,7 @@ import { customDef, customsOf } from '../../realm/data/customs.ts'
 import { lang, setLang, t as tr, LANGS, type Lang } from '../../i18n/index.ts'
 import { nameTable, tnFrom } from '../../i18n/names.ts'
 import { learnNames, learnRealmNames, nm } from '../../i18n/roman.ts'
+import { reportEn } from '../../i18n/story-en.ts'
 import { openCredits } from './credits.ts'
 import { playEnding, playOpening } from './opening.ts'
 import { BOARDS, FRONT_CSS, PROLOGUE_STEPS, chronicleOf, customsHtml, winNeed, boardHtml, detailHtml, endingHtml, nationsHtml, prologueHtml, slotsHtml, titleHtml, type FrontKit, type History, type SlotInfo } from './front.ts'
@@ -164,7 +165,8 @@ import { PALACE_NAME as PALACE_NAME_KO, SEATS, SEAT_DEFS as SEAT_DEFS_KO, autoDr
 import { WONDERS, WONDER_ORDER, canWonder, feastBlocked, feastNext, feastOdds, feastPour, greatOpen, rivalWonders, wonderBlocked, wonderEffect, wonderNode, wonderStageCost, wonderWorkOf, type FeastGot, type WonderId } from '../../realm/wonders.ts'
 import { postGain } from '../../realm/postgain.ts'
 import { hasScale, marketIn, marketOf, scaleBuyPrice, scaleLimit, scaleRoom, scaleSellPrice, sellCap, sellLimit, sellPrice, wishReady, WISH_GRADE_NAME, type Offer } from '../../realm/merchant.ts'
-import { QUALITY_CSS, gfxRowHtml, setGfxPref, startQuality } from './quality.ts'
+import { QUALITY_CSS, gfxRowHtml, quality, setGfxPref, startQuality } from './quality.ts'
+import { CAPFX_CSS, playCaptureFx, type CapFxCast, type CapFxFig } from './capturefx.ts'
 import { perfClear, perfRowHtml, perfText, startPerfLog } from './perflog.ts'
 import { HOWWIN_CSS, bannerHtml, closeHowWin, howWinDue, howWinMark, lessons, lossOf, openLessons, showBanner, syncPin, type HowKit, type LessonGo, type Loss } from './howwin.ts'
 import type { Side, SyncState } from '../../net/sync.ts'
@@ -416,6 +418,8 @@ const CEREMONY_MS = 6500
 const TAB_TOAST_MS = 7000
 /** 장수가 우리 편이 된 길 — 등용 장면의 한 줄 */
 type JoinHow = 'persuade' | 'wanderer' | 'expedition' | 'exile' | 'grown' | 'join'
+/** 큰 장면 하나 — 글(HTML) 그대로, 또는 장면을 깔기 전에 도는 연출(pre · 끝나면 show 를 부른다)이 붙은 것 */
+type Scene = string | { readonly html: string; readonly pre: (show: (skipMs?: number) => void) => void }
 const JOIN_LINE: Readonly<Record<JoinHow, string>> = {
   persuade: tr('join.persuade'), wanderer: tr('join.wanderer'), expedition: tr('join.expedition'),
   exile: tr('join.exile'), grown: tr('join.grown'), join: tr('join.join'),
@@ -780,7 +784,7 @@ type Front = { kind: 'title' } | { kind: 'boards' } | { kind: 'nations'; region:
 
 export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm | null, before: Realm | null, report: Report | null, fresh?: boolean): void; cloudChanged(): void } {
   const style = document.createElement('style')
-  style.textContent = FIT_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + recCss() + LANDSCAPE_MAP_CSS + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART)
+  style.textContent = FIT_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + recCss() + LANDSCAPE_MAP_CSS + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
   document.head.appendChild(style)
   root.classList.add('ap')
   // 그래픽 단계 저사양 · 보통 · 고사양 (quality.ts · 형 10-29: 폰 절전 모드에서 그림이 다 깨졌다)
@@ -1622,7 +1626,17 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   // 다시 깨어남(짧은 연출)도 바로: __ascendAgain('장수 id')
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>)['__ascendAgain'] = (id: string): void => { if (realm !== null) ascendShow(realm, [{ kind: 'ascend', hero: id, again: true }]) }
   // 개발판에서만 — 사로잡음 장면을 바로 띄운다 (예고편 녹화 tools/trailer-rec.ts · 본편 ceremonyFx 의 사로잡음과 같은 그림): __capScene('장수 id', '고을 id')
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>)['__capScene'] = (id: string, node = ''): void => { const x = realm?.heroes[id]; if (realm !== null && x !== undefined) playScenes([captureSceneHtml(x, true, realm.nodes[node]?.name ?? '')], 0) }
+  // 12-01: 생포 연출(capturefx.ts — 오랏줄 세 번 감김 → 「탁」)부터 튼다 · __capScene('사로잡힌 장수 id', '사로잡은 우리 장수 id', '고을 id') — 둘째 칸이 고을이면 예전 꼴(우리 군주가 잡은 것으로)
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>)['__capScene'] = (id: string, b = '', c = ''): void => {
+    const r = realm, x = r?.heroes[id]
+    if (r === null || x === undefined) return
+    const by = r.heroes[b] !== undefined ? b : (r.factions[me()]?.ruler ?? null)
+    const node = r.heroes[b] !== undefined ? c : b
+    const n = r.nodes[node]
+    const g = n !== undefined && (n.kind === 'fort' || n.kind === 'capital' || n.tags.includes('palisade')) ? 'gate' : seasonOf(r) === 'winter' ? 'snow' : 'field'
+    const bg = `${ART}battle/battle-${g}.jpg`
+    playScenes([{ html: captureSceneHtml(x, true, n?.name ?? '', bg), pre: capturePre(capCast(r, x, by, bg)) }], 0)
+  }
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>)['__ascend'] = (id: string | number | string[] = 0): string => {
     if (Array.isArray(id)) { if (realm !== null) ascendShow(realm, id.map((hero) => ({ kind: 'ascend' as const, hero }))); return id.join(',') }
     if (realm === null) return ''
@@ -6606,7 +6620,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const lines = report.lines
       // 지도 연출에서 이미 보인 줄(걸어서 닿음 · 거둔 것 · 새 군사 …)은 다시 적지 않는다 — 보고판은 짧게, 답할 것과 싸움 카드는 그대로
       .filter((l, i) => cards[i] === '' && heard(l) && !onUs.includes(l as Rel) && !between.includes(l as Rel) && !(l.kind !== 'battle' && tpShown.has(l)))
-      .map((l) => ({ l, x: reportText(before!, r, l, me()) }))
+      .map((l) => ({ l, x: reportEn(before!, r, l, me()) ?? reportText(before!, r, l, me()) })) // 영어 화면의 회유·등용·고을지기 줄 (i18n/story-en.ts · 한국어는 null)
       .filter((y): y is { l: ReportLine; x: string } => y.x !== null)
     // 차례 — 나라가 무너졌으면 그것부터, 그다음 싸움 카드, 그다음 소식이 한 줄씩 올라와 쌓인다
     // (형: "한번에 왕창 텍스트 똭 놓지말고 하나씩 올라와서 쌓이게 · 너무빠르게말고 · 한번탭하면 바로 다나오게")
@@ -7237,7 +7251,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
 
   function ceremonyFx(prev: Realm, r: Realm, rep: Report): void {
     noteFaces(r) // 갓 난 아이도 얼굴이 있게 — 화면이 판을 그리기 전에 장면이 먼저 뜬다
-    const scenes: string[] = []
+    const scenes: Scene[] = []
     /** 등용 장면을 이미 띄운(띄울) 장수 — 같은 장수가 두 번 뜨지 않게 */
     const joinShown = new Set<string>()
     for (const l of rep.lines) {
@@ -7273,7 +7287,15 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (l.kind !== 'battle' || l.captured === null) continue
       const x = r.heroes[l.captured]
       if (x === undefined || x.status !== 'captive') continue
-      if (x.captor === me()) scenes.push(captureSceneHtml(x, true, r.nodes[l.node]?.name ?? ''))
+      // 우리가 잡았다 — 카드 앞에 생포 연출 (규칙이 사로잡았다고 한 장수만 · 그 싸움의 우리 총대장이 잡은 것으로 · 바탕은 그 싸움터)
+      if (x.captor === me()) {
+        const side = l.atkFaction === me() ? 0 : 1
+        const chief = l.start?.heroes[side] ?? null
+        const by = chief !== null && r.heroes[chief]?.faction === me() ? chief : (r.factions[me()]?.ruler ?? null)
+        const g = warGround(prev, l)
+        const bg = `${ART}battle/battle-${g === 'gate' && side === 1 ? 'gate-def' : g}.jpg`
+        scenes.push({ html: captureSceneHtml(x, true, r.nodes[l.node]?.name ?? '', bg), pre: capturePre(capCast(r, x, by, bg)) })
+      }
       else if (x.faction === me()) scenes.push(captureSceneHtml(x, false, r.factions[x.captor ?? '']?.name ?? ''))
     }
     // 어떤 길로든 새로 우리 편이 된 장수 — 망명 · 다 자람 · 나라가 들어옴 … 길마다 따로 챙기다 빠지지 않게 판을 견준다
@@ -7367,15 +7389,34 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     noteKids(Object.values(r.heroes))
   }
 
+  /** 생포 연출에 넘길 그림 — 사로잡힌 적장 · 사로잡은 우리 장수(없으면 적장만) · 바탕. 싸움터에 서는 띠 그대로 (battlefield generalSprite) */
+  function capCast(r: Realm, x: Hero, by: string | null, bg: string): CapFxCast {
+    const fig = (h: Hero): CapFxFig => { const a = genArtOf(generalSprite(h, P.realm.tacArtMinStat)); return { file: a.file, body: a.body } }
+    const u = by !== null ? r.heroes[by] : undefined
+    return { art: ART, bg, foe: fig(x), us: u !== undefined ? fig(u) : null }
+  }
+  /** 카드 앞에 생포 연출 — 숨은 탭·움직임 줄이기면 카드만. 소리는 있는 것에서: 던짐 = 올가미 돌려 던지는 소리 · 감김 = 낮은 북 · 「탁」 = 칼집 닫는 소리 */
+  function capturePre(cast: CapFxCast): (show: (skipMs?: number) => void) => void {
+    return (show) => {
+      if (document.visibilityState !== 'visible' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { show(); return }
+      playCaptureFx(root, cast, {
+        sound: (cue, i) => { if (cue === 'throw') ding(snd('cmd_capture'), 0.5); else if (cue === 'wrap') ding(snd('tap_drum'), 0.34, 0.92 + i * 0.08); else ding(snd('tap_arms'), 0.62) },
+        buzz, low: quality() === 'low',
+      }, () => show(P.realm.captureFx.cardSkipMs))
+    }
+  }
+
   /** 사로잡음 장면 — 적장을 잡았다(옥에 가둔다 · 회유하면 우리 장수) / 우리 장수가 잡혔다(화친·그 나라 도읍을 치면 돌아온다) */
-  function captureSceneHtml(x: Hero, ours: boolean, where: string): string {
+  function captureSceneHtml(x: Hero, ours: boolean, where: string, field?: string): string {
     const bg = ours ? 'event-capture' : 'event-captured-ours'
+    // 생포 연출 뒤의 카드는 같은 싸움터 바탕 — 사건 그림(event-capture)엔 묶인 남자가 그려져 있어 여장수를 잡아도 남자가 묶여 보였다 (12-01)
+    const bgStyle = field !== undefined ? `--hbg:url('${field}')` : sceneBg(bg)
     const title = ours ? tr('cw.capOurs') : tr('cw.capLost')
     const line = ours ? tr('cw.capLine', { where }) : tr('cw.capLine2', { where })
     const how = ours ? tr('cw.capHow') : tr('cw.capHow2')
     // 옥 — 금 액자·밧줄 대신 쇠 테, 얼굴이 드러난 뒤 쇠창살이 위에서 철컹 내려와 닫힌다 (형 10-25: "포로인데 금액자 · 감옥 같은 액자 · 쇠창살이 위에서 아래로 철컹")
     const bars = `<i class="jbars"><b></b></i>`
-    return `<div class="cere hire capt${ours ? '' : ' lost'}" style="--gc:${ours ? '#9aa3ad' : '#c0504a'}"><i class="cbg" style="${sceneBg(bg)}"></i><i class="cglow"></i>`
+    return `<div class="cere hire capt${ours ? '' : ' lost'}" style="--gc:${ours ? '#9aa3ad' : '#c0504a'}"><i class="cbg" style="${bgStyle}"></i><i class="cglow"></i>`
       + `<div class="hframe">${bust(x, 'hbust')}<i class="jail"></i>${bars}</div><i class="cflash"></i>`
       + `<div class="cw"><b>${title}</b><span class="hname">${esc(x.name)}</span><span>${esc(line)}</span><em>${esc(how)}</em>`
       + `<button class="btn pri cok">${tr('pl.confirm')}</button></div></div>`
@@ -7424,20 +7465,31 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return '<i class="idark"></i>'
   }
 
-  /** 큰 장면을 차례로 — 누르면 다음 (혼례·등용·탄생·태몽) */
-  function playScenes(scenes: readonly string[], lead: number): void {
+  /** 큰 장면을 차례로 — 누르면 다음 (혼례·등용·탄생·태몽) · pre 가 있으면 그 연출이 먼저(생포 연출) 돌고 장면을 깐다 */
+  function playScenes(scenes: readonly Scene[], lead: number): void {
     scenesLeft++
     const show = (i: number): void => {
       if (i >= scenes.length) { scenesLeft = Math.max(0, scenesLeft - 1); return }
-      root.insertAdjacentHTML('beforeend', scenes[i]!)
+      const sc = scenes[i]!
+      if (typeof sc !== 'string') { sc.pre((skip = 0) => put(i, sc.html, skip)); return }
+      put(i, sc)
+    }
+    /** skip — 연출 뒤에 깔 때 장면의 들머리(칼금·펑 앞)를 이만큼(ms) 건너뛴다: 걷히는 연출 밑에서 곧바로 초상이 번쩍 */
+    const put = (i: number, html: string, skip = 0): void => {
+      root.insertAdjacentHTML('beforeend', html)
       const el = root.lastElementChild as HTMLElement
+      if (skip > 0) {
+        for (const a of el.getAnimations({ subtree: true })) a.currentTime = (Number(a.currentTime) || 0) + skip
+        // 연출이 이미 「탁」 번쩍을 냈다 — 카드의 흰 번쩍(hflash 0.9초)은 짧게만 (12-01 둘째 손질)
+        for (const a of el.querySelector('.cflash')?.getAnimations() ?? []) { const d = Number(a.effect?.getTiming().duration) || 900; a.playbackRate = d / (P.realm.captureFx.cardFlashS * 1000) }
+      }
       const capt = el.classList.contains('capt')
       const hire = el.classList.contains('hire') && !capt
       if (document.visibilityState === 'visible') {
         if (capt) {
           ding(snd(el.classList.contains('lost') ? 'bad_big' : 'capture'), 0.5)
           // 쇠창살이 닫히는 그 때 — 쇠판 소리와 떨림
-          window.setTimeout(() => { if (el.isConnected) { ding(snd('cmd_hold'), 0.75, 0.9); buzz([50, 30, 80]) } }, P.realm.captSlamMs) // 옥문 닫힘은 쇠판 「챙」(방진 소리) 그대로 (형 11-02: "그거 좋았는데 왜 바꿔")
+          window.setTimeout(() => { if (el.isConnected) { ding(snd('cmd_hold'), 0.75, 0.9); buzz([50, 30, 80]) } }, Math.max(0, P.realm.captSlamMs - skip)) // 옥문 닫힘은 쇠판 「챙」(방진 소리) 그대로 (형 11-02: "그거 좋았는데 왜 바꿔")
         }
         else if (hire) { for (const t of P.realm.hireCutMs) window.setTimeout(() => ding(snd('cmd_duel'), 0.32), t); window.setTimeout(() => ding(snd('hire_go'), 0.55), P.realm.hirePopMs) }
         else if (el.classList.contains('custom')) {

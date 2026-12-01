@@ -170,3 +170,41 @@ describe('첫 30분 (12-01): 이름 로마자 · 내용 글 · 한국어 그대�
     assert.equal(GEAR_NAME.spear.ironTip, 'Iron-tipped spear')
   })
 })
+
+describe('예고편 화면 (12-01): 열전 글 · 사람 대명사 · 한국어 그대로', () => {
+  it('열전 카드에 뜰 수 있는 이름·설명·조합·스테이지·두목은 영어 표에 다 있다', async () => {
+    const { rk, rmsg } = await import('../src/i18n/raid.ts')
+    const { POWERS, NODE_TEXT, COMBOS, KITS, nodeText, ultName } = await import('../src/raid/haebi.ts')
+    const { GIANT_NAMES } = await import('../src/raid/giant.ts')
+    const { HAEBI_STAGES } = await import('../src/tune/params.ts')
+    forceLang('en')
+    const left: string[] = []
+    const chk = (s: string, f: (x: string) => string = rk): void => { if (/[가-힣]/.test(f(s))) left.push(s) }
+    for (const p of Object.values(POWERS)) { chk(p.name); if (p.desc) chk(p.desc) }
+    for (const k of Object.keys(KITS) as (keyof typeof KITS)[]) {
+      const K = KITS[k]; chk(K.title); chk(K.weapon); chk(K.skill); chk(ultName(k, true), rmsg); chk(NODE_TEXT[k].a); chk(NODE_TEXT[k].b)
+      for (const p of Object.keys(POWERS) as (keyof typeof POWERS)[]) { const x = nodeText(k, p); chk(x.name); if (x.desc) chk(x.desc, rmsg) }
+    }
+    for (const c of COMBOS) { chk(c.name); chk(c.desc) }
+    for (const g of Object.values(GIANT_NAMES)) chk(g)
+    for (const s of Object.values(HAEBI_STAGES) as { name: string; bossName: string; eliteName: string }[]) { chk(s.name); chk(s.bossName); chk(s.eliteName) }
+    assert.deepEqual(left, [])
+    assert.equal(rmsg('조합 강화 · 천 갈래 바람 3단계'), 'Combo up · Thousand Winds Lv 3')
+    assert.equal(rmsg('구미호 격파 · 토벌 완료'), 'Gumiho defeated · Hunt complete')
+  })
+  it('한국어 화면에서는 받은 글 그대로', async () => {
+    const { rk, rmsg, pn } = await import('../src/i18n/raid.ts')
+    forceLang('ko')
+    assert.equal(rk('천지개벽'), '천지개벽')
+    assert.equal(rmsg('조합 개방 · 산 가르기'), '조합 개방 · 산 가르기')
+    assert.equal(pn('해비'), '해비')
+    assert.equal(t('raid.hud.dash'), '회피 Shift')
+    assert.equal(t('raid.hud.streak', { n: 15 }), '15 연속 격파')
+    assert.equal(t('raid.lv.reroll', { n: 3 }), '리롤 · 3회 남음')
+  })
+  it('바뀌는 장수를 부르는 영어 글에 he/him/his 가 없다', () => {
+    for (const k of ['cw.capLine', 'cw.capHow', 'chr.kneel', 'tut.council.text', 'tut.persuade.text', 'tut.talk.text', 'rpt.joinTalk', 'rpt.wooTalkBy'] as const) {
+      assert.ok(!/\b(he|him|his)\b/i.test(en[k] ?? ''), k)
+    }
+  })
+})

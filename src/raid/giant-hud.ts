@@ -1,4 +1,5 @@
 import { HAEBI_RUN as C } from '../tune/params.ts'
+import { rk } from '../i18n/raid.ts'
 
 export interface GiantHudFrame { readonly id: number; readonly name: string; readonly hp: number; readonly max: number; readonly phase: number; readonly enraged: boolean; readonly entry: number }
 const unit = (x: number) => Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0
@@ -45,7 +46,7 @@ export class RaidGiantHud {
   const phase = String(s.phase), enter = String(unit(s.entry)), now = String(Math.round(hp * 100)), fill = (hp * 100).toFixed(2) + '%', trail = (lag * 100).toFixed(2) + '%'
   if (was.phase !== phase) { was.phase = phase; this.root.dataset.phase = phase }
   if (was.enter !== enter) { was.enter = enter; this.root.style.setProperty('--giant-enter', enter) }
-  if (was.name !== s.name) { was.name = s.name; this.name.textContent = s.name; this.meter.setAttribute('aria-label', s.name) }
+  if (was.name !== s.name) { was.name = s.name; this.name.textContent = rk(s.name); this.meter.setAttribute('aria-label', rk(s.name)) }
   if (was.now !== now) { was.now = now; this.meter.setAttribute('aria-valuenow', now) }
   if (was.fill !== fill) { was.fill = fill; this.fill.style.width = fill }
   if (was.trail !== trail) { was.trail = trail; this.trail.style.width = trail }

@@ -6,6 +6,7 @@
 import { HAEBI_BREAK_VIEW as V } from '../tune/params.ts'
 import type { Effect, HaebiRun, Mob } from './haebi.ts'
 import { giantPart } from './giant.ts'
+import { rk } from '../i18n/raid.ts'
 
 interface Burst { x: number; y: number; t: number }
 let bursts: Burst[] = []
@@ -29,7 +30,7 @@ export function drawBreakText(ctx: CanvasRenderingContext2D, s: HaebiRun) {
     ctx.translate(b.x, b.y - V.lift - age * V.rise); ctx.scale(pop, pop)
     ctx.font = `900 ${V.size}px "Noto Serif KR", serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
     ctx.lineWidth = V.stroke; ctx.strokeStyle = V.edge; ctx.strokeText(V.text, 0, 0)
-    ctx.fillStyle = V.fill; ctx.fillText(V.text, 0, 0)
+    ctx.fillStyle = V.fill; ctx.fillText(rk(V.text), 0, 0)
     ctx.restore()
   }
 }
