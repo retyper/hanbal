@@ -3,10 +3,11 @@
 
 ## 다음에 이어서 할 것 (12-01 15:25 · 형 재부팅 전)
 
-- **지금 판:** `D:/에셋창고/trailer/v2/first-realms-trailer-v2.1.mp4` (30초 · 900칸 · -14.3 LUFS) — `node --experimental-strip-types tools/trailer-cut.ts --edl v2 --out D:/에셋창고/trailer/v2/first-realms-trailer-v2.1.mp4`
+- **지금 판(v2.2 · 12-01 16:23):** `D:/에셋창고/trailer/v2/first-realms-trailer-v2.2.mp4` (30초 · 900칸 · -14.3 LUFS · 참 피크 -2.4) — `node --experimental-strip-types tools/trailer-cut.ts --edl v2 --out D:/에셋창고/trailer/v2/first-realms-trailer-v2.2.mp4` (편집표 `v2()` 는 지금 v2.2 · v2.1 파일은 그대로 남김). 시트 `v2/contact-v2.2.jpg` · `v2/boss-zoom.jpg`.
+- v2.2 보스 구간(22.5~27.3초): 대두목 내려찍기 1.5초 → **구미호 등장 영상**(`clips/gumiho-entrance.mp4` 2.6~5.1초 · 여인만 → 꼬리 아홉 → 첫 여우불 · 1280×720 24fps → lanczos 1920×1080 · fps=30 은 가까운 칸 되풀이 · 소리 트랙 안 씀 · ✦ 그대로) 2.5초 → 게임 속 구미호 분신 셋 0.8초. 각성 컷인 2.5→2.0초 · 로고 3→2.7초. 효과음: 땅울림·타격(+0.7/+0.9) · 여우 웃음(등장 +0.15) · 바람(꼬리 +0.8) · 작은 불(첫 여우불 +2.1) · 여우 웃음 작게(게임 화면).
 - v2.1 항목: ① 그림 덜 뜸 — **됨**(칸마다 `__rec.ready()` · joined-f·capture-f·awaken-b 다시 찍음 · 액자 온전) ② 큰 기병 띠 — **됨**(1920·844 둘 다 잘림·겹침 없음) ③ 게임 카메라 당김 — **됨**(휠 2.5배 · 병사 약 80px · 넓은 샷 1.5초) ④ 적 대장 = 송비 — **됨**(`foehero=songbi`).
 - 끝 카드 문구: 로고 1초 → **「Capture. Awaken. Unite.」** + 작게 「Wishlist on Steam」 (「No gacha」 뺌).
-- **구미호 구간(25~27초)은 등장 영상 `D:/에셋창고/trailer/clips/gumiho-entrance.mp4` 로 갈아 끼울 것** — 편집표 `v2()` 의 ★ 줄(`raid-boss` 4.0초)을 그 클립으로 바꾸고 다시 만든다.
+- 구미호 등장 영상은 v2.2 에 넣었다. 남은 것: 등장 영상(어두운 남색 숲 · 그림체 일러스트)에서 게임 화면(밝은 베이지 들판)으로 넘어가는 컷의 색 차이 · 분신 첫 0.2초는 반투명으로 갈라지는 중.
 - 다시 찍는 명령(개발 서버 5174 · 헤드리스):
   - 보스: `node --experimental-strip-types tools/trailer-rec.ts raid-slam,raid-boss --sec 6` (땅금 모양이 또 바뀌면)
   - 전장: `node --experimental-strip-types tools/trailer-rec.ts field-cav2 --pre 1000 --sec 14 --zoomAt 0` (기병 컷 시각 찾기: `--find "!!document.querySelector('.fd-cavalry-scene:not([hidden])')" --max 2700`)

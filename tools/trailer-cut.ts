@@ -113,10 +113,10 @@ const WAKE_ZOOM: [number, number, number, number][] = [[0, 2.0, 1100, 620], [2.5
 
 /** v2 — 형 12-01: 앞부분을 실시간 전장(토탈워형) · 기병 원군 「To the King!」 · 여장수(송비) 사로잡음 → 등용 → 각성으로 한 이야기 · 보스는 다시 찍을 것(v1 클립 그대로) */
 const v2 = (): Edl => {
-  const T = { field: 0, banner: 3.5, charge: 5.5, rout: 7.5, cap: 9.0, join: 11.5, map: 14.0, wake: 16.0, awk: 18.5, duel: 21.0, boss: 23.0, logo: 27.0 }
+  const T = { field: 0, banner: 3.5, charge: 5.5, rout: 7.5, cap: 9.0, join: 11.5, map: 14.0, wake: 16.0, awk: 18.5, duel: 20.5, boss: 22.5, entr: 24.0, game: 26.5, logo: 27.3 }
   return {
     music: `${SFX}bgm_raid_boss.ogg`, musicFrom: 38.0, musicGainDb: -5,
-    logo: 'public/realm/logo/title-en.png', logoDur: 3, logoCap: 'Capture. Awaken. Unite.', logoSub: 'Wishlist on Steam',
+    logo: 'public/realm/logo/title-en.png', logoDur: 2.7, logoCap: 'Capture. Awaken. Unite.', logoSub: 'Wishlist on Steam',
     segs: [
       // 실시간 전장 (field.html?mvp&seed=4&reinforcements=cavalry · 시작 단추 뒤 0초부터 = field-early · 33.3초부터 = field-late)
       // v2.1 — 넓은 샷 1.5초(field-early) 뒤는 게임 카메라를 휠로 끝까지 당겨 찍은 field-cav2(적 대장 송비 · 33.3초부터) · 편집 줌 없음
@@ -130,11 +130,12 @@ const v2 = (): Edl => {
       { clip: 'joined-f', from: 0.5, dur: 2.5, cap: 'Win them over.' },
       { clip: 'op-map', from: 0.0, dur: 2.0, cap: 'Seventy-eight kingdoms.', zoom: [[0, 1.3, 900, 540], [2, 1.5, 880, 570]] },
       { clip: 'raid-wake2', from: WAKE_FROM, dur: 2.5, cap: 'Then they awaken.', zoom: WAKE_ZOOM },
-      { clip: 'awaken-b', from: 3.4, dur: 2.5, cap: 'Then they awaken.' },
+      { clip: 'awaken-b', from: 3.7, dur: 2.0, cap: 'Then they awaken.' }, // v2.2: 2.5 → 2.0 (구미호 게임 화면 0.8초 자리)
       { clip: 'duel', from: 1.2, dur: 2.0 },
-      // 보스 — 대두목 내려찍기 2초 + 구미호 2초 (형 12-01: 구미호는 공격 말고 멋진 등장씬 · 등장 영상이 오면 갈아 끼움)
-      { clip: 'raid-slam', from: 0.4, dur: 2.0, zoom: [[0, 1.7, 1140, 600], [2, 1.8, 1140, 620]] }, // 대두목 땅금 내려찍기 — 새 땅바닥 예고(그을린 땅·금·불씨) · 판 확대 + 줌으로 한글 HUD·초상 칸을 뺌
-      { clip: 'raid-boss', from: 4.0, dur: 2.0, zoom: [[0, 1.5, 1200, 520], [2, 1.6, 1200, 500]] }, // ★ 구미호 자리 — 등장 영상(D:/에셋창고/trailer/clips/gumiho-entrance.mp4)으로 갈아 끼울 것 · 지금은 분신 셋이 갈라지는 순간
+      // 보스 (v2.2) — 대두목 내려찍기 1.5초 + 구미호 등장 영상 2.5초(여인만 → 꼬리 아홉 → 첫 여우불) + 게임 속 구미호 0.8초(분신 셋 · 「이 보스와 싸운다」)
+      { clip: 'raid-slam', from: 0.6, dur: 1.5, zoom: [[0, 1.7, 1140, 600], [1.5, 1.8, 1140, 620]] },
+      { clip: 'gumiho-entrance', from: 2.6, dur: 2.5 }, // 1280×720 24fps 영상 → lanczos 1920×1080 · fps=30 은 가까운 칸을 되풀이(섞지 않음) · 소리 트랙은 안 씀 · ✦ 워터마크 그대로
+      { clip: 'raid-boss', from: 5.2, dur: 0.8, zoom: [[0, 1.5, 1200, 500]] },
     ],
     sfx: [
       { file: `${SFX}war_drums_a.ogg`, at: T.field, db: -6 },
@@ -150,12 +151,15 @@ const v2 = (): Edl => {
       { file: `${SFX}raid/skill_hit.ogg`, at: T.wake + 0.2, db: -2 },
       { file: `${SFX}raid/swing_3.ogg`, at: T.wake + 1.1, db: -4 },
       { file: `${SFX}ax_flash_g3.mp3`, at: T.awk, db: -2 },
-      { file: `${SFX}ax_crane_g1.mp3`, at: T.awk + 2.0, db: -3 },
+      { file: `${SFX}ax_crane_g1.mp3`, at: T.awk + 1.7, db: -3 },
       { file: `${SFX}duel/perfect_h.mp3`, at: T.duel + 0.75, db: 0 },
       { file: `${SFX}duel/crit_a.ogg`, at: T.duel + 0.8, db: -3 },
-      { file: `${SFX}raid/earth_1.ogg`, at: T.boss + 0.9, db: -2 },
-      { file: `${SFX}raid/hit_c2.ogg`, at: T.boss + 1.1, db: -4 },
-      { file: `${SFX}raid/boss_f_laugh_1.ogg`, at: T.boss + 2.4, db: -3 },
+      { file: `${SFX}raid/earth_1.ogg`, at: T.boss + 0.7, db: -2 },
+      { file: `${SFX}raid/hit_c2.ogg`, at: T.boss + 0.9, db: -4 },
+      { file: `${SFX}raid/boss_f_laugh_1.ogg`, at: T.entr + 0.15, db: -3 },
+      { file: `${SFX}raid/wind_2.ogg`, at: T.entr + 0.8, db: -4 },
+      { file: `${SFX}raid/fire_1.ogg`, at: T.entr + 2.1, db: -5 },
+      { file: `${SFX}raid/boss_f_laugh_2.ogg`, at: T.game + 0.05, db: -6 },
       { file: `${SFX}cmd_drum_c1.ogg`, at: T.logo, db: -2 },
     ],
   }
