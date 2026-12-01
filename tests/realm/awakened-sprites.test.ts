@@ -101,3 +101,16 @@ test('AWM 2nd batch: male heroes switch to the new strip with the base plan; Gam
   }
   for(const base of ['base-g-62-gammun-gamnamu','base-g-35-dabeol-dalgu'])assert.equal(AWAKENED_BY_BASE[base],undefined)
 })
+
+test('AWM 3rd batch: eight male heroes switch to the new strip with the base plan; Gwahama and Onsan stay on the base strip',()=>{
+  // 12-01 tools/out/aw1-line/install/awm3-install.py · 과하마는 활 판 거절 · 온산은 단검 앞 판 거절(둘 다 비각성 임시 칸)
+  for(const base of ['base-g-70-siljik-pado','base-g-67-gosaburi-buri','base-g-65-sangdang-soemangchi','base-g-54-mokji-mahan','base-g-49-goguryeo-sona','base-g-58-usan-uhae','base-g-51-biryuna-mulgyeol','base-g-48-gwanna-musoe']){
+    const key=AWAKENED_BY_BASE[base]
+    assert.equal(key,`aw1-${base}`)
+    const plan=idlePlan(`anim-px/gen-${key}.png`), basePlan=idlePlan(`anim-px/gen-${base}.png`)
+    assert.ok(plan!==null&&basePlan!==null,`${key}: 계획 줄`)
+    assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)
+    assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
+  }
+  for(const base of ['base-g-56-haseulla-gwahama','base-g-24-wansan-onsan'])assert.equal(AWAKENED_BY_BASE[base],undefined)
+})
