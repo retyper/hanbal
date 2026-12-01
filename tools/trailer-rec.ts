@@ -402,15 +402,33 @@ export const SCENES: Scene[] = [
   {
     name: 'nation', note: 'v3 나라 — 본편 지도에서 고을을 눌러 병사를 뽑고(+ 두 번 → Draft) 「다음 달」 (커서는 실제로 누른 요소의 가운데 · 주몽 판 고구려 · 영어 UI)',
     url: '/realm.html', save: 'none@2', saveEnv: { REGION: 'jumong', NATION: 'goguryeo' }, cont: true,
-    setup: `await until(() => typeof window.__ascend === 'function', 300, 250); await w(1500)
-      let pick = -1; const nds = [...document.querySelectorAll('.nd')]
-      for (let i = 0; i < nds.length && pick < 0; i++) { nds[i].click(); await w(700); if (q('[data-act="dn"]')) pick = i; else { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(300) } }
-      window.__nat = pick; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); q('[data-act="close"]')?.click(); await w(900); ${CURSOR}`,
+    setup: `await until(() => typeof window.__ascend === 'function', 300, 250); await w(1500); for (let k = 0; k < 3 && !q('.nd'); k++) { const ks = q('#kstart'); if (ks) { ks.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); ks.click(); await w(1500) } const c = q('[data-act="continue"], [data-act="fr-continue"], [data-act="slot-go"]'); if (c) { c.click(); await w(3500) } const rc = q('[data-act="rep-close"]'); if (rc) { rc.click(); await w(900) } }
+      window.__nat = 0
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); q('[data-act="close"]')?.click(); await w(900); ${CURSOR}`,
     perFrame: `const F = window.__f; const at = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2] }
-      const plan = [[0, () => document.querySelectorAll('.nd')[window.__nat]], [24, () => document.querySelector('[data-act="dn"][data-d^="1"], [data-act="dn"]:not([data-d^="-"])')], [36, () => document.querySelector('[data-act="dn"][data-d^="1"], [data-act="dn"]:not([data-d^="-"])')], [48, () => document.querySelector('[data-act="draft"]')], [72, () => document.querySelector('[data-act="next"]')]]
+      const plus = () => document.querySelector('[data-act="dn"]:not([data-d^="-"])'); const plan = [[14, () => document.querySelectorAll('.nd')[window.__nat]], [32, () => document.querySelector('[data-act="nr-more"]')], [50, plus], [62, plus], [76, () => document.querySelector('[data-act="draft"]')], [104, () => document.querySelector('[data-act="next"]')]]
       window.__curPos ??= [960, 700]
       for (const [k, get] of plan) { if (F >= k - 12 && F <= k) { const p = at(get()); if (p) { const s = (F - (k - 12)) / 12, e = s < .5 ? 2 * s * s : 1 - (-2 * s + 2) ** 2 / 2; const x = window.__curPos[0] + (p[0] - window.__curPos[0]) * e, y = window.__curPos[1] + (p[1] - window.__curPos[1]) * e; window.__cur(x, y, F === k); if (F === k) { window.__curPos = p; get().click() } } } }`,
     sec: 6,
+  },
+  {
+    name: 'raid-level', note: 'v3 열전 — 레벨 카드가 뜨면 커서가 둘째 카드로 가서 실제로 누른다(CDP 마우스) · 판 확대 · 각성 해비',
+    url: '/raid.html?review&stage=forest&silent',
+    setup: RAID_SETUP('forest', false, `s.permanentAwake = true; s.appearanceAwake = true; q('#zoom')?.click()`) + `window.__keep = () => { const s = __raid(); if (s.state === 'playing') s.hp = s.maxHp; if (s.t > 1320) s.t = 1200 }; ${CURSOR}`,
+    perFrame: RAID_KEEP,
+    act: (() => { let f0 = -1, done = 0, tgt: number[] | null = null, cur = [640, 520]
+      return async (c: Ctx, f: number) => {
+        if (f0 < 0) { const b = await c.ev(`(() => { const o = document.querySelector('#overlay'); if (!o || o.hidden) return null; const bs = o.querySelectorAll('.choices button'); const x = bs[1] ?? bs[0]; if (!x) return null; const r = x.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.6] })()`); if (b) { f0 = f; tgt = b } }
+        if (f0 >= 0 && tgt && done < 2) {
+          const p = Math.min(1, (f - f0) / 18), e = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2
+          const x = cur[0]! + (tgt[0]! - cur[0]!) * e, y = cur[1]! + (tgt[1]! - cur[1]!) * e
+          await c.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+          if (f === f0 + 26) { await c.call('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 }); done = 1 }
+          if (f === f0 + 29) { await c.call('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 }); done = 2; cur = [x, y]; await c.ev(`(() => { const o = document.querySelector('#overlay'); if (o && !o.hidden) { const bs = o.querySelectorAll('.choices button'); (bs[1] ?? bs[0])?.click() } })()`) }
+          await c.ev(`window.__cur(${x}, ${y}, ${f >= f0 + 26 && f < f0 + 29})`)
+        } else await c.ev(`window.__cur(${cur[0]}, ${cur[1]}, false)`)
+      } })(),
+    sec: 8, zoom: 1.5,
   },
   {
     name: 'capture', note: '3~8 옛 오프닝 6번 장면 — 생포 · 포승줄 떨림 (판 오프닝 열기)',
