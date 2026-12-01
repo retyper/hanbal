@@ -1,0 +1,374 @@
+{
+ "version": 1,
+ "made": "2026-12-01 tools/field-marks-kit.mjs",
+ "units": "px · 낱장 그림 좌표(왼위 0,0)",
+ "recipe": {
+  "flag": "1) base 를 그린다 2) 같은 크기 빈 캔버스에 편 색을 칠하고 destination-in 으로 cloth 를 얹어 천 모양 색 층을 만든다 3) 그 층을 base 위에 globalCompositeOperation=multiply 로 그린다(천 회색조 × 편 색 = 주름 명암이 산 편 색 천). foot 이 땅에 닿는 점(부대 자리), tip 은 장대 꼭지. clothBox=[x0,y0,x1,y1] 은 천(리본 포함) 상자 · 펄럭임은 이 상자 안을 코드가 흔든다",
+  "mask": "흰색 + 알파 가면. 색을 입히려면 편 색을 칠한 뒤 destination-in 으로 가면을 얹거나, 가면을 그린 뒤 source-atop 으로 색을 칠한다. 고리는 center 를 부대 자리에 · 위에서 본 납작한 타원이라 그대로 쓴다"
+ },
+ "flags": {
+  "spear": {
+   "set": "unit",
+   "base": "flag-spear-base.png",
+   "cloth": "flag-spear-cloth.png",
+   "w": 176,
+   "h": 256,
+   "foot": [
+    87.6,
+    253.8
+   ],
+   "tip": [
+    87.6,
+    0.4
+   ],
+   "poleW": 13.2,
+   "clothBox": [
+    0.9,
+    35.3,
+    167.7,
+    206.6
+   ]
+  },
+  "bow": {
+   "set": "unit",
+   "base": "flag-bow-base.png",
+   "cloth": "flag-bow-cloth.png",
+   "w": 178,
+   "h": 256,
+   "foot": [
+    84.8,
+    253.8
+   ],
+   "tip": [
+    84.8,
+    0.4
+   ],
+   "poleW": 13.2,
+   "clothBox": [
+    0.9,
+    35.2,
+    167.9,
+    206.2
+   ]
+  },
+  "horse": {
+   "set": "unit",
+   "base": "flag-horse-base.png",
+   "cloth": "flag-horse-cloth.png",
+   "w": 159,
+   "h": 256,
+   "foot": [
+    78.9,
+    254.4
+   ],
+   "tip": [
+    78.9,
+    1.6
+   ],
+   "poleW": 12,
+   "clothBox": [
+    1.2,
+    33.5,
+    156.2,
+    192.1
+   ]
+  },
+  "lead": {
+   "set": "unit",
+   "base": "flag-lead-base.png",
+   "cloth": "flag-lead-cloth.png",
+   "w": 220,
+   "h": 320,
+   "foot": [
+    106.3,
+    318
+   ],
+   "tip": [
+    106.3,
+    2
+   ],
+   "poleW": 14.9,
+   "clothBox": [
+    3,
+    41.8,
+    213.5,
+    255.8
+   ]
+  },
+  "pennant": {
+   "set": "goal",
+   "base": "flag-pennant-base.png",
+   "cloth": "flag-pennant-cloth.png",
+   "w": 206,
+   "h": 256,
+   "foot": [
+    34,
+    240.6
+   ],
+   "tip": [
+    34,
+    1.3
+   ],
+   "poleW": 14.1,
+   "clothBox": [
+    24.2,
+    52.7,
+    183.1,
+    147.5
+   ],
+   "moundH": 29
+  },
+  "square": {
+   "set": "goal",
+   "base": "flag-square-base.png",
+   "cloth": "flag-square-cloth.png",
+   "w": 160,
+   "h": 256,
+   "foot": [
+    35.1,
+    240.2
+   ],
+   "tip": [
+    35.1,
+    1.3
+   ],
+   "poleW": 14.5,
+   "clothBox": [
+    25.4,
+    52.2,
+    150.4,
+    155.6
+   ],
+   "moundH": 29.8
+  },
+  "swallow": {
+   "set": "goal",
+   "base": "flag-swallow-base.png",
+   "cloth": "flag-swallow-cloth.png",
+   "w": 205,
+   "h": 256,
+   "foot": [
+    34.9,
+    240.3
+   ],
+   "tip": [
+    34.9,
+    1.7
+   ],
+   "poleW": 14.4,
+   "clothBox": [
+    24.5,
+    55.5,
+    183.9,
+    150.3
+   ],
+   "moundH": 29.7
+  },
+  "tongue": {
+   "set": "goal",
+   "base": "flag-tongue-base.png",
+   "cloth": "flag-tongue-cloth.png",
+   "w": 167,
+   "h": 256,
+   "foot": [
+    36.2,
+    240.3
+   ],
+   "tip": [
+    36.2,
+    1.7
+   ],
+   "poleW": 14.4,
+   "clothBox": [
+    25.3,
+    57.1,
+    157.9,
+    144.8
+   ],
+   "moundH": 30.5
+  }
+ },
+ "masks": {
+  "ring-bold": {
+   "file": "ring-bold.png",
+   "w": 512,
+   "h": 207,
+   "center": [
+    256,
+    103.5
+   ],
+   "use": "고른 부대 땅 띠 (굵은 고리)"
+  },
+  "ring-thin": {
+   "file": "ring-thin.png",
+   "w": 512,
+   "h": 176,
+   "center": [
+    256,
+    88
+   ],
+   "use": "가는 고리 (마우스를 올린 부대 등)"
+  },
+  "ring-mist": {
+   "file": "ring-mist.png",
+   "w": 512,
+   "h": 200,
+   "center": [
+    256,
+    100
+   ],
+   "use": "안개 고리 (가장자리가 밝고 가운데로 옅어짐)"
+  },
+  "arrow-head": {
+   "file": "arrow-head.png",
+   "w": 256,
+   "h": 236,
+   "root": [
+    11,
+    215.5
+   ],
+   "tip": [
+    251,
+    115.4
+   ],
+   "use": "명령 화살 끝 (오른쪽을 가리킴 · tip 을 목표에 · root 쪽에 띠가 닿는다)"
+  },
+  "arrow-chevron": {
+   "file": "arrow-chevron.png",
+   "w": 198,
+   "h": 256,
+   "root": [
+    8,
+    31.1
+   ],
+   "tip": [
+    194,
+    123.9
+   ],
+   "use": "갈매기표 > (띠 위로 흐르게)"
+  },
+  "arrow-band": {
+   "file": "arrow-band.png",
+   "w": 397,
+   "h": 132,
+   "axisY": 67.6,
+   "repeatX": true,
+   "period": 397,
+   "use": "화살 몸통 띠 · 가로로 이어 붙인다(이음매 녹임) · axisY 가 화살 줄"
+  },
+  "goal-ring": {
+   "file": "goal-ring.png",
+   "w": 256,
+   "h": 123,
+   "center": [
+    128,
+    61.5
+   ],
+   "use": "목표 고리 (가운데 십자)"
+  },
+  "corner": {
+   "file": "corner.png",
+   "w": 256,
+   "h": 255,
+   "corner": [
+    0,
+    0
+   ],
+   "armX": 256,
+   "armY": 255,
+   "use": "끌어 고르는 상자 왼위 꺾쇠 · 나머지 세 모서리는 뒤집어(scale -1) 쓴다 · corner 가 상자 꼭짓점"
+  },
+  "dash": {
+   "file": "dash.png",
+   "w": 474,
+   "h": 33,
+   "axisY": 15.9,
+   "repeatX": true,
+   "period": 474,
+   "dashes": 5,
+   "use": "끊긴 줄 · 가로로 이어 붙인다(점 다섯 = 한 주기)"
+  },
+  "dust": {
+   "file": "dust.png",
+   "w": 256,
+   "h": 252,
+   "center": [
+    128,
+    126
+   ],
+   "use": "먼지 한 뭉치"
+  },
+  "spark": {
+   "file": "spark.png",
+   "w": 254,
+   "h": 254,
+   "center": [
+    127,
+    127
+   ],
+   "use": "마름모 점 + 불티 넷"
+  }
+ },
+ "badges": {
+  "spear": {
+   "file": "badge-spear.png",
+   "w": 128,
+   "h": 128,
+   "center": [
+    64,
+    64
+   ],
+   "r": 63
+  },
+  "bow": {
+   "file": "badge-bow.png",
+   "w": 128,
+   "h": 128,
+   "center": [
+    64,
+    64
+   ],
+   "r": 63
+  },
+  "horse": {
+   "file": "badge-horse.png",
+   "w": 128,
+   "h": 128,
+   "center": [
+    64,
+    64
+   ],
+   "r": 63
+  },
+  "sword": {
+   "file": "badge-sword.png",
+   "w": 128,
+   "h": 128,
+   "center": [
+    64,
+    64
+   ],
+   "r": 63
+  },
+  "shield": {
+   "file": "badge-shield.png",
+   "w": 128,
+   "h": 128,
+   "center": [
+    64,
+    64
+   ],
+   "r": 63
+  },
+  "siege": {
+   "file": "badge-siege.png",
+   "w": 128,
+   "h": 128,
+   "center": [
+    64,
+    64
+   ],
+   "r": 63
+  }
+ }
+}

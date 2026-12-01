@@ -516,6 +516,8 @@ export const TOWN_CSS = `
 /* 조정 자리 아이콘 (제미나이 11-11) — 앉힐 장수 고르기 상자 머리에 */
 .ap .cjic { font-size: 30px; line-height: 1; } .ap .cjic img { width: 44px; height: 44px; object-fit: contain; display: block; filter: drop-shadow(0 2px 3px #000a); }
 .ap .cjfx { font-style: normal; font-size: 11.5px; color: #9fd18b; line-height: 1.2; }
+/* 가장 좁은 가로 폰(667) — 영어 글이 자리 효과 줄·큰 공사 단추에서 잘리지 않게 */
+@media (max-width: 700px) { .ap .pal2-seat .cjfx { font-size: 10.5px; padding: 0 4px; } }
 .ap .festband { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin: 0 0 6px; padding: 6px 12px; border-radius: 12px; border: 1px solid #7a6238; background: #1f1810; color: #f3e6c8; font: inherit; font-size: 14px; text-align: left; -webkit-tap-highlight-color: transparent; }
 .ap .festband .wki { width: 34px; height: 34px; object-fit: contain; flex: none; }
 .ap .festband span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .ap .festband b { font-size: 15px; color: #ffe2a0; } .ap .festband small { font-size: 12px; color: #c9b99a; } .ap .festband i { font-style: normal; font-size: 18px; color: #ffe2a0; }
@@ -560,6 +562,8 @@ export const TOWN_CSS = `
   .ap .pal2-gbody .wcard .btn .cost { margin: 0; gap: 2px; } .ap .pal2-gbody .wcard .btn .cost .cg { padding: 0 3px 0 1px; font-size: 11px; } .ap .pal2-gbody .wcard .btn .cost .cg i { display: none; } .ap .pal2-gbody .wcard .btn .cost .cgi { width: 14px; height: 14px; }
   .ap .pal2-gbody .wcard .wpips { margin: 0; }
 }
+/* 가장 좁은 가로 폰(667) — 영어 큰 공사 단추 글이 넘치지 않게 (위 낮은 화면 규칙 뒤에 둔다) */
+@media (max-width: 700px) { .ap .pal2-gbody .wcard .btn { font-size: 10.5px; padding: 2px 2px; gap: 1px 2px; } .ap .pal2-gbody .wcard .btn .cost .cg { font-size: 10px; padding: 0 1px; } .ap .pal2-gbody .wcard .btn .cost .cgi { width: 12px; height: 12px; } }
 /* ② 판 — 바탕 그림 한 장(1376×768)을 폭에 꽉 차게 · 양옆 풀밭(터는 가로 14~86%)을 잘라 크게 · 세로가 모자라면 위아래를 24% 까지 잘라 맞추고, 세로가 남으면(가로 화면 기둥) 위아래에 띠를 둔다 */
 .ap .tvstage { grid-area: stage; position: relative; overflow: hidden; background: #2c3a1e; min-height: 0; container-type: size; height: min(calc(100vw * 0.7344), 46dvh); }
 .ap .tvboard { isolation: isolate; --bw: min(100cqw / 0.76, 100cqh * 1376 / 768 / 0.76); position: absolute; left: 50%; top: 50%; width: var(--bw); aspect-ratio: 1376 / 768; margin-left: calc(var(--bw) / -2); margin-top: calc(var(--bw) * 768 / 1376 / -2); }

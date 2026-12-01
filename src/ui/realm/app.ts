@@ -1613,7 +1613,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       ? `<span class="flm lit"><img src="${ART}fx/awaken/slot-on.png" alt=""><i class="flmf"><img src="${ART}fx/awaken/flame.png" alt=""></i></span>`
       : `<img class="flm" src="${ART}fx/awaken/slot-off.png" alt="">`).join('')
     // 깨어난 뒤의 불꽃은 각성기의 연료 — 「각성」 붓글씨 곁에 남은 불꽃 (위원회 11-04 던파 ①)
-    if (x.ascended === true) return `<span class="flms on" data-act="flm" data-why="${tr('flame.onWhy', { n, max: P.realm.ascendWins })}"><img class="flmw" src="${ART}fx/awaken/word.png" alt="${tr('wake.asc')}">${cells}</span>`
+    if (x.ascended === true) return `<span class="flms on" data-act="flm" data-why="${tr('flame.onWhy', { n, max: P.realm.ascendWins })}"><img class="flmw" src="${ART}fx/awaken/${lang() === 'en' ? 'word-en' : 'word'}.png" alt="${tr('wake.asc')}">${cells}</span>`
     if (hasAwakeningTrial(x)) return `<span class="flms" data-act="flm" data-why="${x.trialReady ? '시련이 열렸습니다. 장수 상세에서 도전해 각성하세요.' : '공훈으로 각성 시련을 열고, 시련을 통과하면 각성합니다.'}">${cells}</span>`
     return `<span class="flms" data-act="flm" data-why="${tr('flame.why', { n, max: Math.round(P.realm.ascendWins), first: free > 0 ? tr('flame.first') : '' })}">${cells}</span>`
   }
@@ -1687,7 +1687,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     el.style.cssText = `--t0:${t(R.ascendSlotMs)}ms;--tg:${t(R.ascendSlotGapMs)}ms;--tv:${t(R.ascendVortexMs)}ms;--tb:${t(R.ascendBeastMs)}ms;--tf:${t(R.ascendFlashMs)}ms;--tok:${t(R.ascendOkMs)}ms;${elemVars(e)}`
     // 번쩍 전에는 원래 초상·청동 액자·불꽃 칸을 그대로 둔다. 세로 영상은 번쩍 뒤 별도 무대에만 드러난다.
     const fr = `--bt:${R.ascendFrameTop};--bs:${R.ascendFrameSide};--bb:${R.ascendFrameBot}`
-    const title = `<div class="axtitle"><img class="axbrush" src="${FX}brush.png" alt=""><img class="axword" src="${FX}word.png" alt="${tr('wake.asc')}"></div>`
+    const title = `<div class="axtitle"><img class="axbrush" src="${FX}brush.png" alt=""><img class="axword" src="${FX}${lang() === 'en' ? 'word-en' : 'word'}.png" alt="${tr('wake.asc')}"></div>`
     // 붓글씨·이름·능력치는 한 묶음(.axres) — 세로 화면에선 상자 없이 그대로 쌓이고(display: contents) 가로 폰에선 초상 옆 한 칸으로 (ascend.ts ASCEND_CSS · 형 11-19 ②)
     const result = `<div class="axres">${title}<b class="axname">${esc(h.name)}</b><div class="axstats">${stats}</div></div>`
     const finalVideo = loopOk ? `<div class="axpost"><div class="axmedia awakening-frame">${after.replace('<video ', '<video data-quiet="1" ')}${awakeningGemHtml(e, ART)}</div>${result}</div>` : ''
