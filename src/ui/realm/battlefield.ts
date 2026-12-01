@@ -3565,7 +3565,7 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
   .ap .wr .wdusk .wdk-now { margin: 0 0 6px; }
   .ap .wr .wdusk .wdkg { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .ap .wr .wdkb img.wflag { width: 36px; }
-  .ap .wr .wdkb .wct { flex-flow: row wrap; align-items: center; gap: 3px 4px; } .ap .wr .wdkb .wct > :is(b, small) { flex-basis: 100%; } /* 값 알약(곡식·사기·가망)은 한 줄에 이어서 */
+  .ap .wr .wdkb .wct { flex-flow: row wrap; align-items: center; gap: 3px 4px; } .ap .wr .wdkb .wct > :is(b, small) { flex-basis: 100%; } /* 값 알약(곡식·사기·확률)은 한 줄에 이어서 */
   .ap .wr .wdkb small { font-size: 12px; line-height: 1.3; }
   .ap .wr .wdusk .wdk-n { margin-top: 6px; font-size: 12px; }
   /* 깃발 상성 판 — 고리 그림 옆에 줄들 (세로로 쌓으면 고리 밑의 줄이 판 아래로 잘려 안 보였다) */

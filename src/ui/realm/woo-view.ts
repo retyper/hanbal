@@ -30,7 +30,7 @@ export interface WooKit {
 const pct = (p: number): string => `${Math.round(p * 100)}%`
 const n1 = (x: number): string => (Math.round(x * 10) / 10).toFixed(1)
 /** 넘어올 가망의 말 칩 (숫자 곁에 남긴다) */
-export const oddsWord = (p: number): string => (p >= 0.6 ? '가망이 크다' : p >= 0.35 ? '반반쯤' : p >= 0.15 ? '가망이 적다' : '좀처럼 안 넘어온다')
+export const oddsWord = (p: number): string => (p >= 0.6 ? '확률이 크다' : p >= 0.35 ? '반반쯤' : p >= 0.15 ? '확률이 적다' : '좀처럼 안 넘어온다')
 
 const PART_NAME = { base: '바탕', uiri: '의리', loyal: '옛 주인을 믿었다', ruler: '군주였다', steadfast: '일편단심' } as const
 const PART_TIP = {
@@ -38,7 +38,7 @@ const PART_TIP = {
   uiri: '의리가 5를 넘는 만큼 벽이 두껍습니다',
   loyal: '옛 주인을 믿던 장수(정 70 이상)는 벽이 더 두껍습니다',
   ruler: '한 나라의 군주였던 사람은 쉽게 꺾이지 않습니다',
-  steadfast: '일편단심은 옛 주인을 저버리지 않습니다. 벽이 아주 두껍고 넘어올 가망도 낮습니다',
+  steadfast: '일편단심은 옛 주인을 저버리지 않습니다. 벽이 아주 두껍고 넘어올 확률도 낮습니다',
 } as const
 
 /** 회유할 수 있는 우리 장수 — 한가한 이가 먼저, 그 안에서 빨리 될 사람부터 */
@@ -61,7 +61,7 @@ export function wallHtml(k: WooKit, r: Realm, captive: string): string {
   const now = Math.max(0, wallOf(r, captive))
   const w = Math.max(0, Math.min(100, (now / Math.max(full, now)) * 100))
   const chips = wallParts(r, captive).map((p) => `<i class="dp-chip" data-tip="${k.esc(PART_TIP[p.key])}">${PART_NAME[p.key]}${p.key === 'uiri' ? ` ${x.uiri}` : ''} <b>+${n1(p.n).replace(/\.0$/, '')}</b></i>`)
-  if ((x.grudge ?? 0) > 0) chips.push(`<i class="dp-chip bad" data-tip="${k.esc(`담판에서 노엽게 한 일을 잊지 않았습니다. 넘어올 가망이 한 겹마다 ${Math.round(P.realm.wooGrudgeRecruit * 100)}%p 낮습니다`)}">원한 <b>${x.grudge}</b></i>`)
+  if ((x.grudge ?? 0) > 0) chips.push(`<i class="dp-chip bad" data-tip="${k.esc(`담판에서 노엽게 한 일을 잊지 않았습니다. 넘어올 확률이 한 겹마다 ${Math.round(P.realm.wooGrudgeRecruit * 100)}%p 낮습니다`)}">원한 <b>${x.grudge}</b></i>`)
   return `<div class="dp-wall"><div class="dp-wh"><b>마음의 벽</b><span>${now <= 0 ? '무너졌다' : `${n1(now)} <small>/ ${n1(full)}</small>`}</span></div>`
     + `<div class="dp-bar"><i style="width:${w.toFixed(1)}%"></i></div><div class="dp-chips">${chips.join('')}</div></div>`
 }
@@ -86,7 +86,7 @@ export function outlookHtml(k: WooKit, r: Realm, captive: string, by: string | n
   const p = recruitChance(r, captive, by)
   const rng = (a: number, b: number): string => (a === b ? `${a}` : `${a}~${b}`)
   const wall = wallOf(r, captive) <= 0 ? '<span>마음의 벽은 이미 무너졌다</span>' : `<span>벽이 무너질 때까지 <b>${monthly(r) ? `${rng(seasons(r, o.wall[0]), seasons(r, o.wall[1]))}달` : `${rng(o.wall[0], o.wall[1])}계절`}</b></span>`
-  return `<div class="dp-out">${wall}<span>그 뒤 계절마다 넘어올 가망 <b>${pct(p)}</b> <i class="dp-word">${oddsWord(p)}</i></span>`
+  return `<div class="dp-out">${wall}<span>그 뒤 계절마다 넘어올 확률 <b>${pct(p)}</b> <i class="dp-word">${oddsWord(p)}</i></span>`
     + `<span>곡식 모두 ${k.icon(k.grainIcon, 'dp-ic')}<b>${rng(o.grain[0], o.grain[1])}</b>쯤 <small>(계절마다 ${P.realm.persuadeGrain})</small></span></div>`
 }
 
@@ -119,7 +119,7 @@ export function pickBoxHtml(k: WooKit, r: Realm, me: string, captive: string, se
   const list = wooers(r, me, captive, k.jobOf)
   const best = list.find((c) => c.job === null)?.x.id ?? null
   let h = `<div class="dp-box" role="dialog" aria-label="누가 회유하나"><button class="dp-x" data-act="dp-x" aria-label="닫기">✕</button>`
-  h += `<div class="dp-hd">${k.bust(x, 'dp-hf')}<span><b>${k.esc(josa(x.name, '을', '를'))} 누가 회유하나</b><small>마음의 벽 ${n1(Math.max(0, wallOf(r, captive)))} · 매력이 높으면 빨리 깎고, 넘어올 가망도 오른다</small></span></div>`
+  h += `<div class="dp-hd">${k.bust(x, 'dp-hf')}<span><b>${k.esc(josa(x.name, '을', '를'))} 누가 회유하나</b><small>마음의 벽 ${n1(Math.max(0, wallOf(r, captive)))} · 매력이 높으면 빨리 깎고, 넘어올 확률도 오른다</small></span></div>`
   h += `<div class="dp-grid">`
   for (const { x: y, job } of list) {
     if (job !== null) {
