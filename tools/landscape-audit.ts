@@ -12,6 +12,8 @@
  *     --hmr      — 바이트 HMR 새로 고침을 막지 않는다 (기본은 막는다: 재는 도중 다른 이가 src 를 고쳐도 판이 다시 읽히지 않게)
  *     --css 파일 — 판을 연 뒤 그 CSS 를 덧씌운다 (고치기 전 모습을 다시 찍는 전/후 그림용)
  *     --eval "js" — 열고 나서 페이지에서 돌려 값을 찍는다 (return 으로 · 고칠 곳을 파고들 때)
+ *     --lang en  — 영어 화면으로 연다 (기본 ko)
+ *     --text     — 첫 크기에서 보이는 글을 <out>/text/<상태>.json 에 떠 둔다 (한글 조각 · 전/후 비교 · tools/i18n-shots.ts)
  *
  * 검사 (상태 × 크기마다)
  *   a 화면 밖 — 보이는 글·단추·그림이 뷰포트나 자기 판(가장 가까운 overflow:hidden 조상) 밖으로 나감
@@ -33,11 +35,13 @@ import { tmpdir } from './tmp-root.ts'
 const argv = process.argv.slice(2)
 const opt = (n: string): string | undefined => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined }
 const flag = (n: string): boolean => argv.includes(`--${n}`)
-const VALUED = new Set(['--size', '--port', '--jobs', '--part', '--out', '--css', '--eval'])
+const VALUED = new Set(['--size', '--port', '--jobs', '--part', '--out', '--css', '--eval', '--lang'])
 const names = argv.filter((a, i) => !a.startsWith('--') && !VALUED.has(argv[i - 1] ?? ''))
 const OUT = opt('out') ?? 'tools/out/landscape'
 const SAVE_DIR = `${OUT}/saves`
 const PORT_APP = opt('port') ?? '5174'
+/** --lang en — 영어 화면으로 연다 (기본 ko · docs/realm/I18N.md) */
+const LANG = opt('lang') ?? 'ko'
 const BASE = `http://localhost:${PORT_APP}`
 const SIZES: Array<[number, number]> = (opt('size') ?? '1000x428,932x400,844x390,780x360,667x375').split(',').map((s) => s.split('x').map(Number) as [number, number])
 const NOTCH = 44
@@ -137,6 +141,19 @@ const STATES: State[] = [
   { name: 'next-month', what: '다음 달 누른 뒤 보고', save: 'none', pre: `await shut(); await clk('.next', 6000)` },
   { name: 'war', what: '연습 싸움(전투 들머리 · VS)', pre: `${TITLE_MORE} await clk('[data-act="spar-open"]', 7000)` },
 ]
+
+/** 보이는 글 — 글 마디마다(보이는 것만) · 한글이 든 것은 따로 · 판이 연 상자 위주로 innerText 도 */
+const TEXT_DUMP = `(() => {
+  const vis = (e) => { for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const s = getComputedStyle(p); if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) < 0.05) return false } const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.right > 0 && b.bottom > 0 && b.left < innerWidth && b.top < innerHeight }
+  const nodes = []
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const t = (n.nodeValue || '').replace(/[ \\t\\n\\r]+/g, ' ').trim(); if (!t || !n.parentElement || /^(SCRIPT|STYLE)$/.test(n.parentElement.tagName) || !vis(n.parentElement)) continue; nodes.push(t) }
+  const attrs = []
+  for (const e of document.querySelectorAll('[aria-label], [title], img[alt], [placeholder]')) { if (!vis(e)) continue; for (const a of ['aria-label', 'title', 'alt', 'placeholder']) { const v = e.getAttribute(a); if (v) attrs.push(a + '=' + v) } }
+  const pseudo = []
+  for (const e of document.querySelectorAll('body *')) { for (const p of ['::before', '::after']) { const c = getComputedStyle(e, p).content; if (c && c !== 'none' && c !== 'normal' && /[가-힣]/.test(c) && vis(e)) pseudo.push(c) } }
+  return { nodes, hangul: nodes.filter((t) => /[가-힣]/.test(t)), attrs, pseudo, text: document.body.innerText }
+})()`
 
 // ───────── 재는 쪽 (페이지에서 돈다)
 const MEASURE = (noScroll: string, notchL: number): string => `(() => {
@@ -396,14 +413,14 @@ try {
   if (!flag('hmr')) await call('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const WS = window.WebSocket; window.WebSocket = function (url, proto) { const s = new WS(url, proto); const hmr = proto === 'vite-hmr' || (Array.isArray(proto) && proto.includes('vite-hmr')); if (hmr) { const add = s.addEventListener.bind(s); s.addEventListener = (type, fn, o) => add(type, type === 'message' ? (ev) => { try { const j = JSON.parse(ev.data); if (j && (j.type === 'full-reload' || j.type === 'update' || j.type === 'prune' || j.type === 'error')) return } catch {} fn(ev) } : fn, o) } return s }; window.WebSocket.prototype = WS.prototype; Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 }) })()` })
   await call('Emulation.setDeviceMetricsOverride', { width: SIZES[0]![0], height: SIZES[0]![1], deviceScaleFactor: 1, mobile: true, screenOrientation: { type: 'landscapePrimary', angle: 90 } })
   await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
-  await call('Page.navigate', { url: `${BASE}/realm.html?lang=ko` })
+  await call('Page.navigate', { url: `${BASE}/realm.html?lang=${LANG}` })
   await ev(SPLASH_WAIT) // 첫 판은 모듈을 처음 받아 느리다 — 덥혀 둔다
   // 판 하나를 끝까지 열어 그림·모듈을 받아 둔다 (새 프로필의 첫 판은 스플래시가 1분 넘게 멈춰 첫 상태가 「못 엶」이 됐다)
   try {
     await ev(`sessionStorage.setItem('hanbal.realm.started', '1'); localStorage.setItem('hanbal.opening.seen', '1'); localStorage.setItem('hanbal.realm.v2', ${JSON.stringify(ensureSave('none'))})`)
     // 다시 읽지 않고 4분까지 기다린다 — 다시 읽으면 받던 것이 끊겨 처음부터였다
     const w0 = Date.now()
-    await call('Page.navigate', { url: `${BASE}/realm.html?lang=ko` })
+    await call('Page.navigate', { url: `${BASE}/realm.html?lang=${LANG}` })
     let ready = false
     while (!ready && Date.now() - w0 < 240_000) {
       await sleep(2000)
@@ -430,7 +447,7 @@ try {
         // 시작 화면(아무 키나 누르세요 · startgate.ts)과 첫 오프닝은 그 상태를 볼 때만 — 나머지는 지나온 것으로
         await ev(s.name === 'start-gate' ? `sessionStorage.removeItem('hanbal.realm.started'); localStorage.setItem('hanbal.opening.seen', '1')` : `sessionStorage.setItem('hanbal.realm.started', '1'); sessionStorage.setItem('hanbal.boot', '1'); localStorage.setItem('hanbal.opening.seen', '1')`).catch(() => 0)
         if (s.save !== undefined) await ev(`localStorage.setItem('hanbal.realm.v2', ${JSON.stringify(ensureSave(s.save))})`)
-        await call('Page.navigate', { url: `${BASE}/${s.url ?? 'realm.html'}?lang=ko` })
+        await call('Page.navigate', { url: `${BASE}/${s.url ?? 'realm.html'}?lang=${LANG}` })
         // 판이 다 뜰 때까지 (최대 3분) — 스플래시는 눌러 걷고, 이어 하기를 누르고, 들어가는 가림막을 누른다.
         //   헤드리스는 GPU 가 없어 지도 바탕 칠하기가 길 때가 있다 — 그사이 PRE 가 먼저 돌아 「못 엶」이 났다
         const want = s.url !== undefined ? 'body *' : s.save !== undefined ? '.ap .next' : '.front, .ap .front'
@@ -463,6 +480,7 @@ try {
       try {
         if (flag('dump') && !opened) console.log(`[${s.name}]`, JSON.stringify(await ev(DUMP)))
         if (opt('eval') !== undefined) console.log(`  [eval ${s.name} ${size}]`, JSON.stringify(await ev(`(() => { ${opt('eval')} })()`).catch((x: Error) => String(x.message))))
+        if (flag('text') && !opened) { mkdirSync(`${OUT}/text`, { recursive: true }); writeFileSync(`${OUT}/text/${s.name}.json`, JSON.stringify(await ev(TEXT_DUMP).catch((x: Error) => ({ err: String(x.message) })))) }
         opened = true
         // 마우스를 창 밖으로 — 헤드리스 커서가 탭 띠 위에 남아 말풍선(tips.ts 올려 두기)이 판을 덮었다
         await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -50, y: -50 }); await sleep(250)

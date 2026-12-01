@@ -97,7 +97,8 @@ import { DRILL_CSS, drillLevel, engraveRun, hasDrill, hydrateDrillFaces, loadDri
 import { applyDrill, earnedOf } from '../../realm/drill.ts'
 import { RELIC_CSS, loadRelics, openRunTomb, pickRunRelic, putRelic, relicChips, takeOffRelic, tombHtml, tombRun, tombStripHtml, wornBy, type RelicKit } from './relics.ts'
 import { RELIC } from '../../realm/data/relics.ts'
-import { LEVEL_LINE, TIER_MAX, levelName } from '../../realm/tier.ts'
+import { LEVEL_LINE as LEVEL_LINE_KO, TIER_MAX, levelName as levelNameKo } from '../../realm/tier.ts'
+import { tc } from '../../i18n/content.ts'
 import { FIT_CSS, MQ_CSS, fitLabels, marquee } from './fit.ts'
 import { annalOf } from '../../realm/data/annals.ts'
 import { TALK_CSS, WOO_CSS, outlookHtml, miniHtml, pickBoxHtml, progressHtml, talkBoxHtml, talkOver, wallHtml, whoHtml, wooBest, type TalkLines, type WooKit } from './woo-view.ts'
@@ -144,7 +145,8 @@ import { MOOD_CSS, MOOD_WORD, moodImg, moodOf } from './mood.ts'
 import { AUD_CSS, askSay, pactSay, typed, type PactKind } from './audience.ts'
 import { customDef, customsOf } from '../../realm/data/customs.ts'
 import { lang, setLang, t as tr, LANGS, type Lang } from '../../i18n/index.ts'
-import { nameTable } from '../../i18n/names.ts'
+import { nameTable, tnFrom } from '../../i18n/names.ts'
+import { learnNames, learnRealmNames, nm } from '../../i18n/roman.ts'
 import { openCredits } from './credits.ts'
 import { playEnding, playOpening } from './opening.ts'
 import { BOARDS, FRONT_CSS, PROLOGUE_STEPS, chronicleOf, customsHtml, winNeed, boardHtml, detailHtml, endingHtml, nationsHtml, prologueHtml, slotsHtml, titleHtml, type FrontKit, type History, type SlotInfo } from './front.ts'
@@ -158,7 +160,7 @@ import { loadTip, tipHtml, tipReadMs } from './loadtips.ts'
 import { worldMapReady } from './worldmap.ts'
 import { loadBar } from './loadbar.ts'
 import { WORKS, clearBlocked, clearCost, houseRoomShare, lotCap, lotOf, lvGain, lvOf, sitesOf, workBlocked, workCost, workEffect, workOptions, worksOf, type WorkWhat } from '../../realm/works.ts'
-import { PALACE_NAME, SEATS, SEAT_DEFS, autoDraftOn, canPalace, heroSeat, palaceBlocked, palaceCost, palaceTier, seatBlocked, seatDraftMul, seatFx, seatHero, seatOpen, type PalaceTier, type Seat } from '../../realm/palace.ts'
+import { PALACE_NAME as PALACE_NAME_KO, SEATS, SEAT_DEFS as SEAT_DEFS_KO, autoDraftOn, canPalace, heroSeat, palaceBlocked, palaceCost, palaceTier, seatBlocked, seatDraftMul, seatFx as seatFxKo, seatHero, seatOpen, type PalaceTier, type Seat } from '../../realm/palace.ts'
 import { WONDERS, WONDER_ORDER, canWonder, feastBlocked, feastNext, feastOdds, feastPour, greatOpen, rivalWonders, wonderBlocked, wonderEffect, wonderNode, wonderStageCost, wonderWorkOf, type FeastGot, type WonderId } from '../../realm/wonders.ts'
 import { postGain } from '../../realm/postgain.ts'
 import { hasScale, marketIn, marketOf, scaleBuyPrice, scaleLimit, scaleRoom, scaleSellPrice, sellCap, sellLimit, sellPrice, wishReady, WISH_GRADE_NAME, type Offer } from '../../realm/merchant.ts'
@@ -181,6 +183,19 @@ const ASK_KIND_NAME = nameTable('askKind', ASK_KIND_NAME_KO)
 const PLOT_NAME = nameTable('plot', PLOT_NAME_KO)
 const APPROACH_NAME = nameTable('approach', APPROACH_NAME_KO)
 const REL_NAME = nameTable('rel', { war: '전쟁', neutral: '중립', truce: '화친', ally: '동맹' } as const)
+/** 난이도 단계의 이름 · 한 줄 — 영어는 i18n/content-en.ts (lvl.N) */
+const levelName = (n: number): string => tc(`lvl.name.${clampTier(n)}`, levelNameKo(n))
+const LEVEL_LINE: readonly string[] = (() => { const a: string[] = [...LEVEL_LINE_KO]; LEVEL_LINE_KO.forEach((s, i) => Object.defineProperty(a, i, { get: () => tc(`lvl.line.${i}`, s), enumerable: true })); return a })()
+const PALACE_NAME = nameTable('palace', PALACE_NAME_KO as Readonly<Record<string, string>>) as typeof PALACE_NAME_KO
+/** 궁전 자리가 거는 힘 한 줄 — 영어 화면은 앞말만 바꾼다(수는 palace.seatFx 그대로) */
+const SEAT_FX_EN: ReadonlyArray<readonly [string, string]> = [['일터 소출 ', 'Work output '], ['새 군사 사기 ', 'New troop morale '], ['징병 곡식 ', 'Draft grain '], ['제사 힘 ', 'Rite power '], ['흉조 ', 'Bad omens ']]
+const seatFx = (s: Seat, h: Hero): string[] => (lang() === 'en' ? seatFxKo(s, h).map((x) => SEAT_FX_EN.reduce((y, [k, e]) => (y.startsWith(k) ? e + y.slice(k.length) : y), x)) : seatFxKo(s, h))
+/** 궁전 자리 — 이름만 말에 맞게 */
+const SEAT_DEFS: typeof SEAT_DEFS_KO = Object.fromEntries(Object.entries(SEAT_DEFS_KO).map(([k, d]) => {
+  const o = { ...d }
+  Object.defineProperty(o, 'name', { get: () => tnFrom('seat', k, d.name), enumerable: true })
+  return [k, o]
+})) as typeof SEAT_DEFS_KO
 
 export interface AppHost {
   /** Persist a same-turn trial reward before the app adopts it. null = durable success. */
@@ -540,7 +555,7 @@ const TAB_OPEN_AT: Readonly<Record<(typeof TABS)[number]['id'], number>> = { arm
 const tabNewLine = (id: (typeof TABS)[number]['id']): string => (id === 'heroes' || id === 'diplo' || id === 'people' ? tr(`tab.new.${id}`) : '')
 
 const esc = (s: string): string =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+  nm(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 const span = (lo: number, hi: number, f: (x: number) => string): string => (f(lo) === f(hi) ? f(lo) : `${f(lo)}~${f(hi)}`)
 const icon = (name: string, cls = 'ic'): string => `<img class="${cls}" src="${ART}icon/${name}.png" alt="">`
 /** 드는 값 칩 — 붉은 ▼ 와 물건 그림과 수. per 는 「계절마다」처럼 앞에 붙는 말 */
@@ -657,6 +672,8 @@ const nationsOf = (region: RegionId): readonly NationInfo[] => (region === 'yeon
 /** 「나의 역사」의 판 이름 · 옛 기록의 나라 이름 (판마다 같은 id 면 앞 것) */
 const BOARD_NAME_OF: Readonly<Record<string, string>> = Object.fromEntries(BOARDS.map((b) => [b.id, b.name]))
 const FACTION_NAME_OF: Readonly<Record<string, string>> = Object.fromEntries((['byeonhan-mini', 'yeongnam', 'south', 'world', 'tutorial', 'mahan', 'jumong', 'seorabeol', 'gujibong', 'daemusin'] as const).flatMap((rg) => nationsOf(rg).map((n) => [n.id, n.name] as const)).reverse())
+learnNames(Object.values(FACTION_NAME_OF)) // 나라 고르기 화면의 나라 이름도 영어 화면에서 로마자로 (i18n/roman.ts)
+learnNames(Object.values(NODE_NOW)) // 지금 지명(서울 마포 …)도
 
 /** 판마다 나라의 진짜 군주 — 나라 고르기·자세히 보기에서도 그 판의 얼굴로 (2장 고구려 = 젊은 궁수 주몽 · 형 10-24) */
 const BOARD_RULERS = new Map<RegionId, Readonly<Record<string, string>>>()
@@ -3507,8 +3524,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const grand = c.kind === 'skyfest' && c.grand === true
     // 쫓겨 온 사람 — 아직 우리 장수가 아니라 떠돌이 명단에서 (뽑을 때 정해 둔 사람)
     const guest = c.kind === 'exile' && c.guest !== undefined ? HERO_POOL.find((h) => h.id === c.guest) : undefined
-    const sub = (s: string): string => s.replaceAll('{a}', r.heroes[c.hero ?? '']?.name ?? '').replaceAll('{b}', r.heroes[c.hero2 ?? '']?.name ?? '').replaceAll('{n}', r.nodes[c.node ?? '']?.name || tr('ev.someTown')) // 고을을 못 찾으면 「그 고을」 (11-22 가로 점검: 「다투는 곳, . 누구 손에」)
-      .replaceAll('{g}', guest?.name ?? '').replaceAll('{f}', r.factions[c.from ?? '']?.name ?? '')
+    const sub = (s: string): string => s.replaceAll('{a}', nm(r.heroes[c.hero ?? '']?.name ?? '')).replaceAll('{b}', nm(r.heroes[c.hero2 ?? '']?.name ?? '')).replaceAll('{n}', nm(r.nodes[c.node ?? '']?.name ?? '') || tr('ev.someTown')) // 고을을 못 찾으면 「그 고을」 (11-22 가로 점검: 「다투는 곳, . 누구 손에」)
+      .replaceAll('{g}', guest?.name ?? '').replaceAll('{f}', nm(r.factions[c.from ?? '']?.name ?? ''))
     const ans = answers[`card:${c.season}`]
     const pick = ans === undefined ? null : answers[`hush:${c.season}`] === true ? 2 : ans ? 0 : 1
     // 자막처럼 — 두 줄씩, 누르면 다음 장. 다 보면 한 줄 물음과 짧은 답 둘 (형 10-27 지인: "성세천하처럼 자막 두 줄 · 질문 한 줄 · 선택지 세 마디")
@@ -3520,7 +3537,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       : c.kind === 'romance' && qa !== undefined ? { art: info.art, flip: romanceFlip(qa) }
         : guest !== undefined ? { art: exileArt(info.art, guest), flip: false } : { art: info.art, flip: false }
     const img = `<img class="cimg${q.flip ? ' flip' : ''}" src="${ART}event/${q.art}.jpg" alt="">`
-    const beats = (c.kind === 'quarrel' && two ? quarrelBeats(r, c, qa, qb)
+    // 영어 화면은 카드의 짧은 자막(cardInfo · i18n/content-en.ts) — 사람마다 짜는 긴 자막(card-lines.ts)은 아직 한국어뿐이다
+    const beats = (lang() === 'en' ? info.beats : c.kind === 'quarrel' && two ? quarrelBeats(r, c, qa, qb)
       : c.kind === 'romance' && two ? romanceBeats(r, c, qa, qb)
         : guest !== undefined ? exileBeats(r, c, guest)
           : c.kind === 'fugitive' ? fugitiveBeats(r, c) ?? info.beats : info.beats).map(sub)
@@ -4364,6 +4382,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   function openSpar(): void {
     const seed = Math.floor(Math.random() * 1e9)
     const r = startRegion('mahan', seed, 'baekje')
+    learnRealmNames(r) // 영어 화면의 이름 로마자 (연습 판은 지도 판과 따로 선다)
     const mine = sorted(Object.values(r.armies)).filter((a) => a.faction === r.player && a.hero !== null)
     const fronts = Object.values(r.edges).flatMap((e) => {
       const na = r.nodes[e.a]
@@ -4968,8 +4987,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const rqT = rq?.to === 'trial', rqR = rq?.to === 'raid', rqDot = recDot(tr('rec.badge'))
     if (ours && bo !== undefined && !legacyAwakeningOpen()) {
       const cleared = hasDemonSeal(loadDex(), loadMeta().heroes, x.id)
-      const toggle = x.ascended === true ? `<button class="btn" data-act="awakening-look" data-id="${x.id}" aria-pressed="${awakeningVisible(x)}">각성 모습 ${awakeningVisible(x) ? '켬' : '끔'}</button>` : ''
-      cards += `<div class="trial-card" style="padding:14px;border:1px solid #b99a57;margin:12px 0"><b>각성</b><p>열전 목책을 깨면 각성합니다.</p><p>목책 ${cleared ? '깼음' : '못 깼음'}${x.ascended === true ? ' · 각성 힘은 항상 유지됩니다.' : ''}</p>${toggle}</div>`
+      const toggle = x.ascended === true ? `<button class="btn" data-act="awakening-look" data-id="${x.id}" aria-pressed="${awakeningVisible(x)}">${awakeningVisible(x) ? tr('aw.lookOn') : tr('aw.lookOff')}</button>` : ''
+      cards += `<div class="trial-card" style="padding:14px;border:1px solid #b99a57;margin:12px 0"><b>${tr('aw.title')}</b><p>${tr('aw.how')}</p><p>${cleared ? tr('aw.cleared') : tr('aw.notCleared')}${x.ascended === true ? tr('aw.keep') : ''}</p>${toggle}</div>`
     }
     if (ours && hasAwakeningTrial(x)) {
       const why = trialBlock(r, x.id)
@@ -4980,7 +4999,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (ours && bo !== undefined) {
       const sealed = (r.raidSeals ?? []).includes(x.id), stage = HAEBI_STAGES[SEAL_STAGE].name
       const rOpen = raidOpen(r, x.id), go = rqR && rOpen
-      const wake = tw && rOpen ? `<small class="mute">${sealed ? `${josa(stage, '을', '를')} 깼습니다 · 진각성 자격을 얻었습니다.` : `이 장수로 ${josa(stage, '을', '를')} 깨면 진각성할 수 있습니다.`}</small>` : ''
+      const wake = tw && rOpen ? `<small class="mute">${sealed ? tr('aw.sealDone', { stage }) : tr('aw.sealHow', { stage })}</small>` : ''
       const btn = rOpen
         ? `<button class="btn pri rb-go${go ? ' rq-go' : ''}" data-act="raid-stage" data-id="${x.id}">${tr('rb.go')}${go ? rqDot : ''}</button>`
         : `<div class="rb-lock" role="note"><i>🔒</i>${esc(raidShutText(r))}<i>🌙</i></div>`
@@ -5807,7 +5826,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   /** 배너에 넣을 것 — 이번 달 표적(없으면 숲 · 고을 이름 없이) · 깨면 받을 곡식·쇠 */
   function raidBannerFor(r: Realm, small = false): string {
     const b = raidBounty(r), rw = bountyReward(r)
-    return raidBannerHtml(ART, { stage: b?.stage ?? 'forest', place: b !== null ? (r.nodes[b.node]?.name ?? '') : '', grain: rw.grain, iron: rw.iron, grainIcon: GOOD_ICON.grain, ironIcon: GOOD_ICON.iron }, small)
+    return raidBannerHtml(ART, { stage: b?.stage ?? 'forest', place: b !== null ? nm(r.nodes[b.node]?.name ?? '') : '', grain: rw.grain, iron: rw.iron, grainIcon: GOOD_ICON.grain, ironIcon: GOOD_ICON.iron }, small)
   }
   /**
    * 열전 표적 창 (형 11-22 「한 달에 한 캐릭터만 한 번 · 열전 시작 버튼도 너무 텍스트」) — 얼굴 고리(이번 달 나갈 수 있는 우리 장수)
@@ -7740,6 +7759,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
 
   function paintNow(): void {
     MINE = realm?.player ?? ''
+    if (realm !== null) learnRealmNames(realm) // 영어 화면의 이름 로마자 (i18n/roman.ts)
     // 각성한 장수는 각성 초상으로 (face.ts) — 판 위에서만. 첫 화면·영웅전·데려갈 장수·판 끝 화면은 본래 얼굴 (형 11-03: "각성은 게임판에서만 보여져야")
     noteAscended(front === null && realm?.outcome == null ? realm : null)
     LIVE_RULER = realm !== null && front === null

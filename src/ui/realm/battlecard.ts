@@ -12,6 +12,7 @@ import { flagIcon } from '../../realm/data/art.ts'
 import { CMD_NAME, actRows, flagSrc, reliefBanner, warName } from './battlefield.ts'
 import type { Army, Hero, Realm, ReportLine } from '../../realm/types.ts'
 import { t as tr } from '../../i18n/index.ts'
+import { nm } from '../../i18n/roman.ts'
 
 type Battle = Extract<ReportLine, { kind: 'battle' }>
 
@@ -21,7 +22,7 @@ const STEP_S = 0.7
 const FINAL = { rout: 92, win: 70, draw: 50, lose: 30, routed: 8 } as const
 
 const esc = (s: string): string =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+  nm(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 const men = (a: Army | undefined): number => {
   let n = 0

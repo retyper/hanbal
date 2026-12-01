@@ -15,6 +15,7 @@ import { PLOT_NAME, TIER_NAME } from '../../realm/data/prose.ts'
 import type { Army, Realm, Report, ReportLine } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { lazyTable, t as tr } from '../../i18n/index.ts'
+import { nm } from '../../i18n/roman.ts'
 
 export type LessonId = 'draft' | 'iron' | 'scout' | 'plot' | 'pincer' | 'ally' | 'flag' | 'hero' | 'few'
 /**
@@ -165,7 +166,7 @@ export interface HowKit {
   readonly turns: (n: number) => string
 }
 
-const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+const esc = (s: string): string => nm(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 const pct = (x: number): number => Math.round(x * 100)
 
 /** 무장 배수에서 가장 가까운 단계 */

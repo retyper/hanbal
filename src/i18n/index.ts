@@ -7,6 +7,7 @@ import { josa } from '../realm/data/prose.ts'
 import { en } from './en.ts'
 import { ko, type Key } from './ko.ts'
 import { lang, type Lang } from './lang.ts'
+import { nm } from './roman.ts'
 
 export type { Key } from './ko.ts'
 export { lang, setLang, forceLang, LANGS, LANG_KEY, pickLang, type Lang } from './lang.ts'
@@ -15,8 +16,10 @@ export type Vars = Readonly<Record<string, string | number>>
 
 function fill(msg: string, vars: Vars | undefined, from: Lang): string {
   return msg.replace(/\{(\w+)(?:\|([^}]*))?\}/g, (whole, name: string, rule: string | undefined) => {
-    const v = vars?.[name]
-    if (v === undefined) return whole
+    const raw = vars?.[name]
+    if (raw === undefined) return whole
+    // 영어 글에 넣는 이름은 로마자로 (판에서 익힌 나라·고을·장수 이름만 · i18n/roman.ts)
+    const v = from === 'en' && typeof raw === 'string' ? nm(raw) : raw
     if (rule === undefined) return String(v)
     if (from === 'ko') {
       const [a = '', b = ''] = rule.split('/')

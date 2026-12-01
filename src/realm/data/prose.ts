@@ -10,7 +10,9 @@ import type { Art, Ask, BuildWhat, Deed, Cmd, DiscoverHow, EdgeKind, Good, Grp, 
 import { groupOf } from '../tactics.ts'
 import { monthly, monthOf, seasonOf, seasons, yearOf, type ClockKind, type Clocked } from '../calendar.ts'
 import type { ConcealWhy } from '../season.ts'
-import { t } from '../../i18n/index.ts'
+import { lang, t } from '../../i18n/index.ts'
+import { nameTable, nameTable2, tnFrom } from '../../i18n/names.ts'
+import { rn } from '../../i18n/roman.ts'
 import { TRAIT } from './traits.ts'
 import { RELIC } from './relics.ts'
 import { WORKS } from '../works.ts'
@@ -29,9 +31,9 @@ export const EDGE_NAME: Record<EdgeKind, string> = {
   field: '들길', pass: '고갯길', forest: '숲길', reeds: '갈대 물가', ford: '나루', sea: '뱃길', mudflat: '갯벌',
 }
 
-export const NODE_KIND_NAME: Record<NodeKind, string> = {
+export const NODE_KIND_NAME: Readonly<Record<NodeKind, string>> = nameTable('nodeKind', {
   capital: '도읍', village: '마을', sodo: '소도 · 제사터', port: '항구', fort: '산성', ironMine: '철광', wild: '빈땅',
-}
+})
 
 /** 빈땅을 일군 뒤의 이름 — kind 는 그대로 'wild' 지만 사람이 살면 새 마을이다 */
 export const SETTLED_NAME = '새 마을'
@@ -56,8 +58,8 @@ export const TAG_LINE: Record<Tag, string> = {
  * 형: "이렇게 하면 이렇게 될까? 오 이게 의도한대로 진행이 되네" — 계절이 바뀌면 땅의 말이 바뀐다
  */
 export function tagNow(t: Tag, season: SeasonOfYear): string | null {
-  if (t === 'fog' && (season === 'spring' || season === 'autumn')) return '지금은 안개철: 이리 드는 군대가 숨기 좋다.'
-  if (t === 'moat' && season === 'winter') return '지금은 해자가 얼었다. 겨울엔 막아 주지 못한다.'
+  if (t === 'fog' && (season === 'spring' || season === 'autumn')) return tnFrom('tagNow', 'fog', '지금은 안개철: 이리 드는 군대가 숨기 좋다.')
+  if (t === 'moat' && season === 'winter') return tnFrom('tagNow', 'moat', '지금은 해자가 얼었다. 겨울엔 막아 주지 못한다.')
   return null
 }
 
@@ -145,11 +147,19 @@ export function arriveWhen(c: Clocked, k: number, short = false): string {
  * 계절이 넘어갈 때 뜨는 한 줄 (FLOW §1) — 그 계절에 걸리는 규칙만 짧게. 계절 이름은 위에 이미 있다
  * (형 10-23: "거둔다. 싸움철이다. 이딴 AI 말투 쓰지 말라니까" — 마침표로 끊는 짧은 선언을 버렸다)
  */
-export const SEASON_LINE: Record<SeasonOfYear, string> = {
-  spring: '씨 뿌리는 철 · 지금 뽑는 군사만큼 가을걷이가 준다',
-  summer: '장마 · 나루가 막히고 행군이 느려진다',
-  autumn: '가을걷이 · 곳간이 찬다',
-  winter: '강이 얼고 고개가 막힌다 · 군량이 더 든다',
+export const SEASON_LINE: Readonly<Record<SeasonOfYear, string>> = {
+  get spring() { return t('sline.spring') }, get summer() { return t('sline.summer') }, get autumn() { return t('sline.autumn') }, get winter() { return t('sline.winter') },
+}
+
+/** 영어 화면의 보고 줄 — 첫 30분에 자주 뜨는 것만 먼저 (나머지는 한국어 틀 그대로 · docs/realm/I18N.md 「12-01 첫 30분」) */
+function reportTextEn(line: ReportLine, viewer: string, node: (id: string) => string): string | null {
+  switch (line.kind) {
+    case 'merchant': return line.come ? t('rpt.merchantCome', { node: node(line.node) }) : t('rpt.merchantGo', { node: node(line.node) })
+    case 'scout':
+      if (line.faction !== viewer) return null
+      return t(line.detected ? 'rpt.scoutSeen' : 'rpt.scout', { node: node(line.node) })
+    default: return null
+  }
 }
 
 export const ASK_NAME: Record<EnvoyAsk, string> = {
@@ -198,7 +208,7 @@ function armyName(r: Realm, id: string): string {
 }
 
 function nodeName(r: Realm, id: string): string {
-  return r.nodes[id]?.name ?? id
+  return rn(r.nodes[id]?.name ?? id)
 }
 
 /** 들판의 이름 — 길 양 끝 고을 사이 ("안개골 마을과 여울목 마을 사이 나루") */
@@ -381,8 +391,9 @@ const exposedOf = (l: { readonly caught: boolean; readonly exposed?: boolean }):
 
 export function reportText(before: Realm, after: Realm, line: ReportLine, viewer: string): string | null {
   const nameArmy = (id: string): string => (before.armies[id] !== undefined ? armyName(before, id) : armyName(after, id))
-  const fname = (id: string): string => after.factions[id]?.name ?? '?'
+  const fname = (id: string): string => rn(after.factions[id]?.name ?? '?')
   const node = (id: string): string => nodeName(after, id)
+  if (lang() === 'en') { const en = reportTextEn(line, viewer, node); if (en !== null) return en }
   switch (line.kind) {
     case 'scout':
       if (line.faction !== viewer) return null
@@ -1157,6 +1168,7 @@ export function battleName(r: Realm, l: Pick<Battle, 'node' | 'field' | 'edge' |
   // 고을 이름의 첫 마디가 땅 낱말뿐이면("갯벌 마을" → 갯벌) 그 땅 주인 나라 이름으로 — "갯벌 바다 싸움" 대신 "가락 바다 싸움"
   if (GENERIC_ROOT.has(root) && node?.owner != null) root = (r.factions[node.owner]?.name ?? root).replace(/(국|부)$/, '')
   const kind = l.field === true && l.edge !== undefined ? r.edges[l.edge]?.kind : l.via
+  if (lang() === 'en') return battleNameEn(rn(root), kind, l.field !== true && node !== undefined && (node.kind === 'capital' || node.kind === 'fort' || node.tags.includes('palisade') || l.approach === 'cliff'))
   switch (kind) {
     case 'sea': return `${root} 바다 싸움`
     case 'ford': case 'reeds': return `${withTail(root, '나루')} 싸움`
@@ -1170,13 +1182,23 @@ export function battleName(r: Realm, l: Pick<Battle, 'node' | 'field' | 'edge' |
   return `${withTail(root, '벌')} 싸움`
 }
 
+/** 영어 화면의 싸움 이름 (첫 30분 · 12-01) — 바다 · 나루 · 고개 · 갯벌 · 숲 · 성 · 벌 */
+function battleNameEn(root: string, kind: string | undefined, walled: boolean): string {
+  if (kind === 'sea') return t('bn.sea', { root })
+  if (kind === 'ford' || kind === 'reeds') return t('bn.ford', { root })
+  if (kind === 'pass') return t('bn.pass', { root })
+  if (kind === 'mudflat') return t('bn.mudflat', { root })
+  if (kind === 'forest') return t('bn.forest', { root })
+  return walled ? t('bn.siege', { root }) : t('bn.field', { root })
+}
+
 /** 무리를 부르는 이름 — 그 무리에 든 병종 (많은 차례로 둘까지): "창병·방패병" · "궁수" · "기병" */
 export function groupLabel(mix: Readonly<Partial<Record<UnitKind, number>>>, g: Grp): string {
   const ks = (Object.keys(mix) as UnitKind[]).filter((k) => (mix[k] ?? 0) > 0 && groupOf(k) === g).sort((p, q) => (mix[q] ?? 0) - (mix[p] ?? 0))
   if (ks.length === 0) return GROUP_NAME[g]
-  return ks.slice(0, 2).map((k) => UNIT_NAME[k]).join('·')
+  return ks.slice(0, 2).map((k) => tnFrom('unit', k, UNIT_NAME[k])).join('·')
 }
-export const GROUP_NAME: Record<Grp, string> = { front: '앞줄', bows: '활', horse: '기병' }
+export const GROUP_NAME: Readonly<Record<Grp, string>> = nameTable('grp', { front: '앞줄', bows: '활', horse: '기병' })
 
 /** 명령마다 그 무리가 한 일 — 끝이 '-다' (잇는 꼴은 '-고') */
 const DID: Readonly<Partial<Record<Cmd, string>>> = {
@@ -1402,9 +1424,9 @@ export function endStory(l: Pick<Battle, 'outcome' | 'endWhy' | 'rounds'> & Part
  * 열쇠는 Hero 의 칸 이름 (tong · uiri 는 장수 첫판에서 더한다). 순서가 육각형의 꼭짓점 순서다.
  * 궁술은 뺐다 — 형: "장군 특성에 궁술?? 암살자를 보내야지 장군 지혼자 왜 가냐?" 활은 자객(공작 암살 · 명궁 특성)의 몫.
  */
-export const STAT_NAME = {
+export const STAT_NAME = nameTable('stat', {
   mu: '무예', tong: '통솔', ryak: '지략', chi: '내정', deok: '매력', uiri: '의리',
-} as const
+} as const)
 
 /** 공작 다섯 (plots.ts) — 화면의 이름 · 한 줄 · 먹혔을 때 보고 */
 export const PLOT_NAME: Record<PlotOp, string> = {
@@ -1446,17 +1468,17 @@ const PLOT_DONE: Record<PlotOp, (target: string, where: string, other: string, c
  * 무장 단계의 이름 — 병종을 가리지 않는 말 (형: "쇠칼을 들려뽑는다? 이게 좀 말이안됨" — 궁수에게 쇠칼은 없다).
  * 병종마다의 이름은 GEAR_NAME. 철이 아니면 무엇으로 싸우나: 돌·나무·뼈, 그리고 청동.
  */
-export const EQUIP_NAME: Record<Equip, string> = {
+export const EQUIP_NAME: Readonly<Record<Equip, string>> = nameTable('equip', {
   stone: '돌·나무 무장', bronze: '청동 무장', ironTip: '쇠날 무장', iron: '온 쇠 무장', leather: '청동 무장', ringSword: '고리칼',
-}
+})
 
 /** 단계의 짧은 이름 — 표의 머리 */
-export const TIER_NAME: Record<Equip, string> = {
+export const TIER_NAME: Readonly<Record<Equip, string>> = nameTable('tier', {
   stone: '돌·나무', bronze: '청동', ironTip: '쇠날', iron: '온 쇠', leather: '청동', ringSword: '고리칼',
-}
+})
 
 /** 병종마다 단계마다 드는 것 — "쇠날 창" · "쇠촉 화살" · "쇠 테 방패" */
-export const GEAR_NAME: Record<UnitKind, Record<Equip, string>> = {
+export const GEAR_NAME: Readonly<Record<UnitKind, Readonly<Record<Equip, string>>>> = nameTable2('gear', {
   spear: { stone: '돌창', bronze: '청동창', ironTip: '쇠날 창', iron: '쇠창과 쇠비늘 갑옷', leather: '청동창', ringSword: '고리칼과 쇠비늘 갑옷' },
   bow: { stone: '뼈촉 화살', bronze: '청동촉 화살', ironTip: '쇠촉 화살', iron: '쇠촉 화살과 쇠비늘 갑옷', leather: '청동촉 화살', ringSword: '쇠촉 화살과 고리칼' },
   shield: { stone: '나무 방패', bronze: '청동 장식 방패와 가죽 갑옷', ironTip: '쇠 테 방패', iron: '쇠 테 방패와 쇠비늘 갑옷', leather: '청동 장식 방패와 가죽 갑옷', ringSword: '쇠 방패와 고리칼' },
@@ -1464,7 +1486,7 @@ export const GEAR_NAME: Record<UnitKind, Record<Equip, string>> = {
   horse: { stone: '나무 창과 맨 말', bronze: '청동창과 가죽 말갖춤', ironTip: '쇠날 창과 가죽 말갖춤', iron: '쇠창과 쇠 말갖춤', leather: '청동창과 가죽 말갖춤', ringSword: '고리칼과 쇠 말갖춤' },
   crossbow: { stone: '나무 쇠뇌', bronze: '청동 방아쇠 쇠뇌', ironTip: '쇠촉 쇠뇌', iron: '쇠촉 쇠뇌와 쇠비늘 갑옷', leather: '청동 방아쇠 쇠뇌', ringSword: '쇠촉 쇠뇌와 고리칼' },
   boat: { stone: '돌창과 나무배', bronze: '청동창과 나무배', ironTip: '쇠날 창과 나무배', iron: '쇠창과 쇠 박은 배', leather: '청동창과 나무배', ringSword: '고리칼과 쇠 박은 배' },
-}
+})
 
 /**
  * 고을이 지금의 어디쯤인가 (형: "뭔뭔읍락 진짜 어딘지 감도 안옴. 차라리 현재 지명 비슷하게") — 지도 이름 밑과 고을 판에 작게.

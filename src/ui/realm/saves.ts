@@ -11,6 +11,7 @@ import type { Order, Realm, Report } from '../../realm/types.ts'
 import { seasonLabel } from '../../realm/data/prose.ts'
 import { P } from '../../tune/params.ts'
 import { t as tr } from '../../i18n/index.ts'
+import { nm } from '../../i18n/roman.ts'
 
 /** 자동 저장 한 판 — realm-main 의 `hanbal.realm.v2` 와 같은 모양 */
 export interface Saved {
@@ -70,7 +71,7 @@ export const saveSlotCount = (): number => Math.max(1, Math.round(P.realm.saveSl
 
 /** 비운 이름 대신 — 「3년 겨울 · 비화가야」 */
 export function defaultLabel(r: Realm): string {
-  return `${seasonLabel(r)} · ${r.factions[r.player]?.name ?? ''}`
+  return `${seasonLabel(r)} · ${nm(r.factions[r.player]?.name ?? '')}`
 }
 
 /** 이름을 다듬는다 — 앞뒤 빈칸·줄바꿈을 걷고 한도까지 */

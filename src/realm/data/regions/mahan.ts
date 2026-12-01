@@ -13,6 +13,7 @@ import { PEOPLE_SCALE } from '../../migrate.ts'
 import { pairKey } from '../../diplomacy.ts'
 import { chapterScenario } from '../campaign.ts'
 import type { NationInfo } from '../nations.ts'
+import { localized } from '../../../i18n/content.ts'
 import type { Army, Faction, Hero, NodeIntel, REdge, Realm, RNode, Stock, Watch } from '../../types.ts'
 
 const node = (id: string, name: string, kind: RNode['kind'], tags: RNode['tags'], owner: string | null, hh: number): RNode =>
@@ -115,7 +116,7 @@ const byId = <T extends { id: string }>(xs: readonly T[]): Record<string, T> => 
 export const MAHAN_NATION_IDS: readonly string[] = ['baekje']
 
 /** 1장 나라 소개 — 그 시대(서기 8년) 그대로 */
-export const MAHAN_NATIONS: readonly NationInfo[] = [
+const MAHAN_NATIONS_KO: readonly NationInfo[] = [
   {
     id: 'baekje', name: '백제', place: '하남 위례성: 풍납토성 (설)',
     blurb: '졸본에서 내려온 온조가 세운 지 스물여섯 해. 땅은 한강 아래 몇 고을뿐이지만 쇠촉 화살과 날랜 군사가 있다.',
@@ -129,6 +130,8 @@ export const MAHAN_NATIONS: readonly NationInfo[] = [
     bars: { army: 4, grain: 4, militia: 3, terrain: 3 },
   },
 ]
+
+export const MAHAN_NATIONS: readonly NationInfo[] = MAHAN_NATIONS_KO.map((n) => localized(n, `nat.mahan.${n.id}`, ['place', 'blurb', 'source']))
 
 /** 1장을 연다 — 우리는 언제나 백제(온조) */
 export function startMahan(seed: number): Realm {

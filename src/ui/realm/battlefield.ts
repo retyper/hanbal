@@ -44,6 +44,7 @@ import type { Elem } from '../../realm/elem.ts'
 import { cellColor, lookCells, lookNums, oneChance, pctText, signed, type LookCell } from './lookword.ts'
 import { lang, t as tr, type Key } from '../../i18n/index.ts'
 import { nameTable } from '../../i18n/names.ts'
+import { nm } from '../../i18n/roman.ts'
 import { WALK_CYCLE } from '../../raid/walk-cycle.ts'
 import { ensureHitPortraitCss, hitFaceKey, hitKeyPath, hitPortraitHtml, warmHitArt } from '../hit-portrait.ts'
 import { haptics } from '../haptics.ts'
@@ -73,7 +74,7 @@ const lzTwo = (a: Key, b: Key): readonly [string, string] => {
 
 const UNIT_NAME = nameTable('unit', UNIT_NAME_KO)
 const esc = (s: string): string =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+  nm(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 /** 진군 방식의 이름 · 고르는 화면의 한 줄 (얻는 것 · 거는 것) */
 export const APPROACH_NAME: Record<Approach, string> = {

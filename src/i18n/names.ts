@@ -6,6 +6,7 @@
 import { lang } from './lang.ts'
 
 export type NameNs = 'good' | 'build' | 'unit' | 'ask' | 'askKind' | 'plot' | 'approach' | 'rel'
+  | 'stat' | 'grade' | 'trait' | 'traitLine' | 'tier' | 'equip' | 'gear' | 'palace' | 'seat' | 'grp' | 'nodeKind' | 'soil' | 'tagNow'
 
 const EN: Record<NameNs, Readonly<Record<string, string>>> = {
   good: { grain: 'Grain', iron: 'Iron', salt: 'Salt', wood: 'Timber', horse: 'Horses' },
@@ -23,6 +24,51 @@ const EN: Record<NameNs, Readonly<Record<string, string>>> = {
     road: 'Take the main road', night: 'Sneak by night', ford: 'Cross the ford in secret', ridge: 'Circle by the foothills', cliff: 'Climb the cliff',
   },
   rel: { war: 'War', neutral: 'Neutral', truce: 'Truce', ally: 'Alliance' },
+  // 첫 30분 (12-01) — 낱말은 docs/realm/I18N-GLOSSARY.md
+  stat: { mu: 'Might', tong: 'Command', ryak: 'Wits', chi: 'Rule', deok: 'Charm', uiri: 'Loyalty' },
+  grade: { common: 'Common', good: 'Good', rare: 'Rare', precious: 'Precious', legend: 'Legend' },
+  trait: {
+    farmer: 'Farmer', mountain: 'Highlander', river: 'River Pilot', glutton: 'Reveler', coward: 'Faint Heart', smith: 'Smith',
+    careful: 'Cautious', drinker: 'Drinker', trader: 'Trader', nighteye: 'Night Eyes', archer: 'Master Archer', charm: 'Charmer',
+    shaman: 'Shaman Blood', ironhand: 'Iron Hand', hundred: 'Name of a Hundred', traitor: 'Born Rebel', steadfast: 'Steadfast',
+  },
+  traitLine: {
+    farmer: 'Autumn harvest in the town they govern +25%',
+    mountain: 'Easier to stay hidden when ambushing by mountain passes',
+    river: 'Easier to stay hidden when ambushing by ferry or sea',
+    glutton: 'Throws drinking feasts with the troops. The army they lead eats 20% more grain',
+    coward: 'Flees first when beaten. Never captured, but army morale falls further',
+    smith: 'The town they govern makes iron every season',
+    careful: 'The town they govern is always on high alert. Good against ambushes',
+    drinker: 'Charm +1, but the town they govern grows lax',
+    trader: 'Trade envoys are more likely to be accepted',
+    nighteye: 'Easier to stay hidden in every ambush',
+    archer: 'Assassinations go well when sent as an assassin. Archers in their army are a bit stronger',
+    charm: 'Envoys are far more likely to be accepted, and captives are won over faster',
+    shaman: 'Their nation’s rites have double effect',
+    ironhand: 'Troops drafted in the town they govern carry iron swords',
+    hundred: 'Militia in the town they govern rise 1.5 times',
+    traitor: 'Plots with the enemy when loyalty is low. Easily turned when captured',
+    steadfast: 'Never betrays their old lord when captured. Almost impossible to win over',
+  },
+  equip: { stone: 'Stone & wood arms', bronze: 'Bronze arms', ironTip: 'Iron-tipped arms', iron: 'Full iron arms', leather: 'Bronze arms', ringSword: 'Ring swords' },
+  tier: { stone: 'Stone & wood', bronze: 'Bronze', ironTip: 'Iron-tipped', iron: 'Full iron', leather: 'Bronze', ringSword: 'Ring sword' },
+  gear: {
+    'spear.stone': 'Stone spear', 'spear.bronze': 'Bronze spear', 'spear.ironTip': 'Iron-tipped spear', 'spear.iron': 'Iron spear and scale armor', 'spear.leather': 'Bronze spear', 'spear.ringSword': 'Ring sword and scale armor',
+    'bow.stone': 'Bone-tipped arrows', 'bow.bronze': 'Bronze-tipped arrows', 'bow.ironTip': 'Iron-tipped arrows', 'bow.iron': 'Iron arrows and scale armor', 'bow.leather': 'Bronze-tipped arrows', 'bow.ringSword': 'Iron arrows and ring sword',
+    'shield.stone': 'Wooden shield', 'shield.bronze': 'Bronze-studded shield and leather armor', 'shield.ironTip': 'Iron-rimmed shield', 'shield.iron': 'Iron-rimmed shield and scale armor', 'shield.leather': 'Bronze-studded shield and leather armor', 'shield.ringSword': 'Iron shield and ring sword',
+    'pike.stone': 'Wooden pike', 'pike.bronze': 'Bronze pike', 'pike.ironTip': 'Iron-tipped pike', 'pike.iron': 'Iron pike and scale armor', 'pike.leather': 'Bronze pike', 'pike.ringSword': 'Iron pike and ring sword',
+    'horse.stone': 'Wooden spear, bare horse', 'horse.bronze': 'Bronze spear and leather tack', 'horse.ironTip': 'Iron-tipped spear and leather tack', 'horse.iron': 'Iron spear and iron barding', 'horse.leather': 'Bronze spear and leather tack', 'horse.ringSword': 'Ring sword and iron barding',
+    'crossbow.stone': 'Wooden crossbow', 'crossbow.bronze': 'Bronze-trigger crossbow', 'crossbow.ironTip': 'Iron-bolt crossbow', 'crossbow.iron': 'Iron-bolt crossbow and scale armor', 'crossbow.leather': 'Bronze-trigger crossbow', 'crossbow.ringSword': 'Iron-bolt crossbow and ring sword',
+    'boat.stone': 'Stone spears and wooden boats', 'boat.bronze': 'Bronze spears and wooden boats', 'boat.ironTip': 'Iron-tipped spears and wooden boats', 'boat.iron': 'Iron spears and iron-studded boats', 'boat.leather': 'Bronze spears and wooden boats', 'boat.ringSword': 'Ring swords and iron-studded boats',
+  },
+  palace: { 1: 'Chieftain’s Hall', 2: 'Great Hall', 3: 'Palisade Palace', 4: 'Earthwork Palace' },
+  seat: { chancellor: 'Chancellor', general: 'Grand General', priest: 'High Priest' },
+  grp: { front: 'Front line', bows: 'Bows', horse: 'Cavalry' },
+  nodeKind: { capital: 'Capital', village: 'Village', sodo: 'Sodo · shrine', port: 'Port', fort: 'Hill fort', ironMine: 'Iron mine', wild: 'Wilds' },
+  // 땅의 결 (economy.soilOf 의 이름 — 한국어 이름이 키)
+  soil: { '기름진 논': 'Fertile paddies', '척박한 밭': 'Poor fields', '울창한 숲': 'Dense forest', '성긴 숲': 'Sparse forest', '쇠가 묻힌 땅': 'Iron-rich ground', '너른 갯벌': 'Wide mudflats' },
+  tagNow: { fog: 'Fog season: armies coming this way hide easily.', moat: 'The moat is frozen. It gives no protection in winter.' },
 }
 
 /** 한국어 표를 받아 현재 말의 이름을 낸다 */
@@ -37,3 +83,19 @@ export function nameTable<K extends string>(ns: NameNs, koTable: Readonly<Record
 }
 
 export function enName(ns: NameNs, key: string): string | undefined { return EN[ns][key] }
+
+/** 겹친 표(병종마다 단계마다) — 영어 키는 `앞.키` (gear: spear.ironTip) */
+export function nameTable2<K1 extends string, K2 extends string>(ns: NameNs, koTable: Readonly<Record<K1, Readonly<Record<K2, string>>>>): Readonly<Record<K1, Readonly<Record<K2, string>>>> {
+  const inner = new Map<string, Readonly<Record<K2, string>>>()
+  return new Proxy(koTable, {
+    get: (target, k1) => {
+      if (typeof k1 !== 'string' || !(k1 in target)) return Reflect.get(target, k1)
+      let t = inner.get(k1)
+      if (t === undefined) {
+        t = new Proxy(target[k1 as K1], { get: (tt, k2) => (typeof k2 === 'string' && k2 in tt ? tnFrom(ns, `${k1}.${k2}`, tt[k2 as K2]) : Reflect.get(tt, k2)) })
+        inner.set(k1, t)
+      }
+      return t
+    },
+  })
+}

@@ -3,7 +3,10 @@
  * 자리표: {name} 그대로 · {name|이/가} 받침 따라 조사(한국어만) · 영어는 {n|day/days} 하나·여럿.
  * 이름 규칙: 화면.쓰임 (title.new · more.close). 새로 넣으면 docs/realm/I18N.md 의 「글 하나 더하기」.
  */
+import { KO_F30 } from './ko-f30.ts'
+
 export const ko = {
+  ...KO_F30,
   // 첫 화면
   'title.logoAlt': '열국군웅전',
   'title.continue': '{name} 이어 하기',

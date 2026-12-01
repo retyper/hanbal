@@ -10,6 +10,8 @@ import { TRAIT } from '../../realm/data/traits.ts'
 import type { Hero, Realm, WooApproach, WooReact } from '../../realm/types.ts'
 import { approachesOf, chanceOf, shownRange, talkRun, wallOf, wallParts, wooOutlook, WOO_BEATS, type WooTalk } from '../../realm/woo.ts'
 import { P } from '../../tune/params.ts'
+import { lazyTable, t as tw } from '../../i18n/index.ts'
+import { rn } from '../../i18n/roman.ts'
 
 export interface WooKit {
   /** 그림 바탕 주소 (realm/) */
@@ -169,8 +171,8 @@ export const WOO_CSS = `
 
 // ── 옥중 담판 상자 (WOO §2 · §4) ─────────────────────────────
 
-const APP_NAME: Readonly<Record<WooApproach, string>> = { soothe: '달래기', cause: '명분', gain: '이익', fear: '겁주기', bond: '★ 인연' }
-const APP_STAT: Readonly<Record<WooApproach, string>> = { soothe: '매력', cause: '지략', gain: '매력', fear: '무예', bond: '판에 한 번' }
+const APP_NAME: Readonly<Record<WooApproach, string>> = lazyTable('wooApp', ['soothe', 'cause', 'gain', 'fear', 'bond'] as const)
+const APP_STAT: Readonly<Record<WooApproach, string>> = lazyTable('wooStat', ['soothe', 'cause', 'gain', 'fear', 'bond'] as const)
 /** 그 말할 거리에 쓰는 우리 장수의 능력치 (woo.ts 와 같은 것) */
 const APP_KEY: Readonly<Partial<Record<WooApproach, 'deok' | 'ryak' | 'mu'>>> = { soothe: 'deok', cause: 'ryak', gain: 'deok', fear: 'mu' }
 
@@ -229,12 +231,12 @@ export function talkBoxHtml(k: WooKit, L: TalkLines, r: Realm, s: TalkState): st
   const won = over && s.hand && t.hand?.ok === true
   const lost = over && s.hand && t.hand !== null && !t.hand.ok
   const rage = last?.react === 'rage'
-  let h = `<div class="dp-tk${rage ? ' rage' : ''}${won ? ' won' : ''}${t.beats.length > 0 ? ' deep' : ''}" role="dialog" aria-label="옥중 담판" style="--bg:url('${k.art}event/event-captive-persuade.jpg')">`
+  let h = `<div class="dp-tk${rage ? ' rage' : ''}${won ? ' won' : ''}${t.beats.length > 0 ? ' deep' : ''}" role="dialog" aria-label="${tw('woo.title')}" style="--bg:url('${k.art}event/event-captive-persuade.jpg')">`
   const dot = (i: number): string => { const b = t.beats[i]; return b === undefined ? '' : b.react === 'big' || b.react === 'sway' ? 'ok' : b.react === 'rage' ? 'bad' : 'no' }
-  h += `<div class="dp-th"><b>옥중 담판</b><i class="dp-dots">${Array.from({ length: WOO_BEATS }, (_, i) => `<b class="${dot(i)}"></b>`).join('')}</i><span>${over ? '끝' : `${s.talk.length + 1} / ${WOO_BEATS} 마디`}</span></div>`
+  h += `<div class="dp-th"><b>${tw('woo.title')}</b><i class="dp-dots">${Array.from({ length: WOO_BEATS }, (_, i) => `<b class="${dot(i)}"></b>`).join('')}</i><span>${over ? tw('woo.end') : tw('woo.beat', { i: s.talk.length + 1, n: WOO_BEATS })}</span></div>`
   // 얼굴 둘. 갇힌 이는 사로잡기 장면과 같은 옥문 틀(fx/jail-frame.png)과 쇠창살(fx/jail-bars.png), 우리 장수는 청동 얼굴 테(ui/frame-portrait.png).
   // 넘어오면 창살이 들보 속으로 올라가고 옥문 틀이 걷히고 청동 테가 씌워진 채 우리 쪽으로 건너온다 (형 10-29: "감옥 틀이랑 철창 어따 팔아먹고 회색 svg")
-  h += `<div class="dp-fr"><span class="dp-fx jail"><span class="dp-cell">${k.bust(x, 'dp-ff')}<i class="dp-bars"><b></b></i><i class="dp-jail"></i><i class="dp-gold"></i></span><small>${k.name(x.name)}</small></span><span class="dp-vs">${won ? '' : '⇄'}</span><span class="dp-fx ours"><span class="dp-cell">${k.bust(by, 'dp-ff')}<i class="dp-gold on"></i></span><small>${k.name(by.name)}</small><small class="dp-st3">매력 <b>${deokOf(by)}</b> · 지략 <b>${by.ryak}</b> · 무예 <b>${by.mu}</b></small></span></div>`
+  h += `<div class="dp-fr"><span class="dp-fx jail"><span class="dp-cell">${k.bust(x, 'dp-ff')}<i class="dp-bars"><b></b></i><i class="dp-jail"></i><i class="dp-gold"></i></span><small>${k.name(x.name)}</small></span><span class="dp-vs">${won ? '' : '⇄'}</span><span class="dp-fx ours"><span class="dp-cell">${k.bust(by, 'dp-ff')}<i class="dp-gold on"></i></span><small>${k.name(by.name)}</small><small class="dp-st3">${STAT_NAME.deok} <b>${deokOf(by)}</b>${tw('woo.sep')}${STAT_NAME.ryak} <b>${by.ryak}</b>${tw('woo.sep')}${STAT_NAME.mu} <b>${by.mu}</b></small></span></div>`
   // 말 — 한 줄기로 쌓인다 (형 10-29: "대사가 이어지지가 않는데 · 루트마다 분기가 나뉘어야"). 위가 먼저 한 말.
   // 지난 마디는 한 줄로 접고(얼굴 둘 + 말 앞머리), 지금 마디만 펼쳐 밝힌다. 첫마디(단서)는 마디 0
   const n = t.beats.length
@@ -278,26 +280,26 @@ export function talkBoxHtml(k: WooKit, L: TalkLines, r: Realm, s: TalkState): st
   const gate = `<div class="dp-gate${hitK}${rage ? ' rage' : ''}${broke ? ' broke' : ''}" style="--crack:${crack.toFixed(2)}">`
     + [0, 1, 2].map((i) => `<img class="g${i}" src="${k.art}fx/woo-gate-${i}.png" alt="">`).join('')
     + (cut || broke ? splinters(broke ? 14 : last!.react === 'big' ? 10 : 6, n) : '') + '</div>'
-  h += `<div class="dp-tw${rage ? ' up' : ''}"><div class="dp-wh"><b>마음의 벽</b><span>${t.resist <= 0 ? '무너졌다' : n1(t.resist)}${Math.abs(d) >= 0.05 ? ` <small class="${d < 0 ? 'dn' : 'upn'}">${d < 0 ? '−' : '+'}${n1(Math.abs(d))}</small>` : ''}</span></div>`
+  h += `<div class="dp-tw${rage ? ' up' : ''}"><div class="dp-wh"><b>${tw('woo.wall')}</b><span>${t.resist <= 0 ? tw('woo.broken') : n1(t.resist)}${Math.abs(d) >= 0.05 ? ` <small class="${d < 0 ? 'dn' : 'upn'}">${d < 0 ? '−' : '+'}${n1(Math.abs(d))}</small>` : ''}</span></div>`
     + gate + `<div class="dp-bar thin${won ? ' gone' : ''}"><i style="width:${w.toFixed(1)}%"></i></div>`
   // 칩 — 됨됨이의 사실 (단서)
-  const chips: string[] = [`의리 ${x.uiri}`]
+  const chips: string[] = [`${STAT_NAME.uiri} ${x.uiri}`]
   const fallen = !Object.values(r.nodes).some((n) => n.owner === x.faction)
-  chips.push(`${r.factions[x.faction]?.name ?? ''} ${fallen ? '무너짐' : '남아 있음'}`)
-  if (x.caughtAt !== undefined && r.season - x.caughtAt > 0) chips.push(`갇힌 지 ${turnsLabel(r, r.season - x.caughtAt)}`)
+  chips.push(`${rn(r.factions[x.faction]?.name ?? '')} ${fallen ? tw('woo.fallen') : tw('woo.stands')}`)
+  if (x.caughtAt !== undefined && r.season - x.caughtAt > 0) chips.push(tw('woo.jailed', { t: turnsLabel(r, r.season - x.caughtAt) }))
   for (const tr of x.traits.slice(0, 2)) { const td = TRAIT[tr]; if (td !== undefined) chips.push(td.name) }
   // 도장 — 노여움이 터지면 붉은 네모 「원한」이 결과 위에 쿵 (둥근 것 · 해 동그라미 금지)
-  h += `<div class="dp-chips">${chips.map((c) => `<i class="dp-chip">${k.esc(c)}</i>`).join('')}${(x.grudge ?? 0) > 0 ? `<i class="dp-chip bad">원한 ${x.grudge}</i>` : ''}</div></div>`
+  h += `<div class="dp-chips">${chips.map((c) => `<i class="dp-chip">${k.esc(c)}</i>`).join('')}${(x.grudge ?? 0) > 0 ? `<i class="dp-chip bad">${tw('woo.grudge')} ${x.grudge}</i>` : ''}</div></div>`
   // 가운데 — 말할 거리 단추 · 끝났으면 결과
   if (won) {
-    h += `<div class="dp-end won"><b class="dp-big">${k.esc(L.won(r, by, x, said, reacts))}</b><small>${monthly(r) ? '이번 달이' : '이번 계절이'} 넘어가면 바로 옥문을 열고 우리 장수로 맞습니다.</small></div>`
+    h += `<div class="dp-end won"><b class="dp-big">${k.esc(L.won(r, by, x, said, reacts))}</b><small>${monthly(r) ? tw('woo.wonMonth') : tw('woo.wonSeason')}</small></div>`
   } else if (lost) {
     const pc = Math.round(t.hand!.p * 100)
-    h += `<div class="dp-end"><b>${pc >= 50 ? `아깝다! ${pc}%였다` : `넘어올 가망 ${pc}%, 이번엔 고개를 저었다`}</b><small>마음의 벽은 무너진 채로 남습니다. 맡겨 두면 계절마다 다시 굴립니다.</small></div>`
+    h += `<div class="dp-end"><b>${pc >= 50 ? tw('woo.close', { pc }) : tw('woo.refused', { pc })}</b><small>${tw('woo.lostNote')}</small></div>`
   } else if (over && t.hand !== null) {
-    h += `<div class="dp-end hand"><b>마음의 벽이 무너졌다</b><small>지금 손을 내밀 수 있습니다. 넘어올 가망 <b>${Math.round(t.hand.p * 100)}%</b>${last?.react === 'big' ? ' · 약한 곳으로 끝냈다' : ''}</small></div>`
+    h += `<div class="dp-end hand"><b>${tw('woo.wallDown')}</b><small>${tw('woo.handNow')} <b>${Math.round(t.hand.p * 100)}%</b>${last?.react === 'big' ? tw('woo.weakEnd') : ''}</small></div>`
   } else if (over) {
-    h += `<div class="dp-end${rage ? ' bad' : ''}">${rage ? '<i class="dp-stamp">원한</i>' : ''}<b>${rage ? '노여움을 샀다. 담판이 끝났다' : '담판을 마쳤다'}</b><small>마음의 벽 ${d <= 0 ? '−' : '+'}${n1(Math.abs(d))} · 남은 벽 ${n1(t.resist)}${rage ? ' · 원한이 남았다' : ''}</small></div>`
+    h += `<div class="dp-end${rage ? ' bad' : ''}">${rage ? `<i class="dp-stamp">${tw('woo.grudge')}</i>` : ''}<b>${rage ? tw('woo.rage') : tw('woo.done')}</b><small>${tw('woo.wall')} ${d <= 0 ? '−' : '+'}${n1(Math.abs(d))} · ${tw('woo.left')} ${n1(t.resist)}${rage ? tw('woo.grudgeLeft') : ''}</small></div>`
   } else {
     const mom = last === undefined ? 0 : last.react === 'big' || last.react === 'sway' ? 1 : -1
     const gains = s.talk.filter((a) => a === 'gain').length
@@ -306,16 +308,16 @@ export function talkBoxHtml(k: WooKit, L: TalkLines, r: Realm, s: TalkState): st
       const sh = shownRange(r, by.id, chanceOf(r, s.id, by.id, a, mom))
       const no = (a === 'bond' && s.talk.includes('bond')) || (a === 'gain' && s.grain < P.realm.persuadeGrain + P.realm.wooGainGrain * (gains + 1))
       h += `<button class="dp-ap${a === 'bond' ? ' gold' : ''}${s.sel === a ? ' on' : ''}" data-act="dp-sel" data-a="${a}"${no ? ' disabled' : ''}>`
-        + `<b>${APP_NAME[a]}</b><span class="dp-p">${sh.lo === sh.hi ? `${sh.lo}%` : `${sh.lo}~${sh.hi}%`}</span><small>${APP_STAT[a]}${APP_KEY[a] !== undefined ? ` <b>${APP_KEY[a] === 'deok' ? deokOf(by) : by[APP_KEY[a]!]}</b>` : ''}${a === 'gain' ? k.cost({ grain: P.realm.wooGainGrain }) : ''}${sh.dim ? ' · 잘 모르겠다' : ''}</small></button>`
+        + `<b>${APP_NAME[a]}</b><span class="dp-p">${sh.lo === sh.hi ? `${sh.lo}%` : `${sh.lo}~${sh.hi}%`}</span><small>${APP_STAT[a]}${APP_KEY[a] !== undefined ? ` <b>${APP_KEY[a] === 'deok' ? deokOf(by) : by[APP_KEY[a]!]}</b>` : ''}${a === 'gain' ? k.cost({ grain: P.realm.wooGainGrain }) : ''}${sh.dim ? tw('woo.unsure') : ''}</small></button>`
     }
     h += `</div>`
   }
   h += talkBox
   // 아래 붙박이 띠 (메모리 confirm-bar-bottom)
   h += `<div class="dp-go">`
-  if (won || lost || (over && t.hand === null)) h += `<button class="btn pri" data-act="dp-ok">확인</button>`
-  else if (over && t.hand !== null) h += `<button class="btn pri" data-act="dp-hand">손을 내민다 <b>${Math.round(t.hand.p * 100)}%</b></button>`
-  else h += `<button class="btn ghost" data-act="dp-leave">맡긴다</button><button class="btn pri" data-act="dp-say"${s.sel === null ? ' disabled' : ''}>${s.sel === null ? '말할 거리를 고르세요' : '이 말로 한다'}</button>`
+  if (won || lost || (over && t.hand === null)) h += `<button class="btn pri" data-act="dp-ok">${tw('woo.ok')}</button>`
+  else if (over && t.hand !== null) h += `<button class="btn pri" data-act="dp-hand">${tw('woo.hand')} <b>${Math.round(t.hand.p * 100)}%</b></button>`
+  else h += `<button class="btn ghost" data-act="dp-leave">${tw('woo.leave')}</button><button class="btn pri" data-act="dp-say"${s.sel === null ? ' disabled' : ''}>${s.sel === null ? tw('woo.pick') : tw('woo.say')}</button>`
   return h + `</div></div>`
 }
 

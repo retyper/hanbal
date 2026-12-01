@@ -136,3 +136,37 @@ describe('이름표 표 (tn)', () => {
     }
   })
 })
+
+describe('첫 30분 (12-01): 이름 로마자 · 내용 글 · 한국어 그대로', () => {
+  it('국어의 로마자 표기법 (소리 이음 · 비음화 · 유음화 · 「국」 떼기)', async () => {
+    const { romanize } = await import('../src/i18n/roman.ts')
+    const want: Record<string, string> = { 신라: 'Silla', 백제: 'Baekje', 고구려: 'Goguryeo', 가락국: 'Garak', 미추홀: 'Michuhol', 온조: 'Onjo', 혁거세: 'Hyeokgeose', 탐라: 'Tamna', 낙랑: 'Nangnang', 갯골: 'Gaetgol', '위례 도읍': 'Wirye Capital', '아차 마을': 'Acha Village', 종로: 'Jongno', 한라: 'Halla' }
+    for (const [k, v] of Object.entries(want)) assert.equal(romanize(k), v, k)
+  })
+  it('익힌 이름만 영어 화면에서 바뀌고, 한국어 화면은 그대로', async () => {
+    const { learnNames, nm } = await import('../src/i18n/roman.ts')
+    learnNames(['골포 도읍'])
+    assert.equal(nm('골포 도읍'), '골포 도읍')
+    forceLang('en')
+    assert.equal(nm('골포 도읍'), 'Golpo Capital')
+    assert.equal(nm('군대'), '군대')
+    assert.equal(tIn('en', 'hv.rest', { at: '골포 도읍', hurt: '' }), 'Resting at Golpo Capital')
+  })
+  it('내용 글: 한국어는 데이터 그대로 · 영어는 표 · 긴 줄표 없음', async () => {
+    const { CONTENT_EN } = await import('../src/i18n/content-en.ts')
+    const { CHAPTERS } = await import('../src/realm/data/campaign.ts')
+    const { TRAIT, GRADE_NAME } = await import('../src/realm/data/traits.ts')
+    const { STAT_NAME, GEAR_NAME } = await import('../src/realm/data/prose.ts')
+    for (const v of Object.values(CONTENT_EN)) assert.ok(!v.includes('—'))
+    assert.equal(CHAPTERS[0]!.name, '형제의 강')
+    assert.equal(TRAIT['farmer']!.name, '농사꾼')
+    assert.equal(GRADE_NAME.rare, '드묾')
+    assert.equal(STAT_NAME.mu, '무예')
+    assert.equal(GEAR_NAME.spear.ironTip, '쇠날 창')
+    forceLang('en')
+    assert.equal(CHAPTERS[0]!.name, 'River of Brothers')
+    assert.equal(TRAIT['farmer']!.name, 'Farmer')
+    assert.equal(STAT_NAME.mu, 'Might')
+    assert.equal(GEAR_NAME.spear.ironTip, 'Iron-tipped spear')
+  })
+})

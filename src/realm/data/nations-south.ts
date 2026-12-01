@@ -4,6 +4,7 @@
  */
 import type { NationInfo } from './nations.ts'
 import { YEONGNAM_NATIONS } from './nations-yeongnam.ts'
+import { localized } from '../../i18n/content.ts'
 
 const NEW: readonly NationInfo[] = [
   {
@@ -98,4 +99,4 @@ const NEW: readonly NationInfo[] = [
   },
 ]
 
-export const SOUTH_NATIONS: readonly NationInfo[] = [...YEONGNAM_NATIONS, ...NEW]
+export const SOUTH_NATIONS: readonly NationInfo[] = [...YEONGNAM_NATIONS, ...NEW.map((n) => localized(n, `nat.south.${n.id}`, ['place', 'blurb', 'source']))]

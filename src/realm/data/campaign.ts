@@ -5,6 +5,7 @@
  */
 import type { RegionId, Scenario } from '../types.ts'
 import { t } from '../../i18n/index.ts'
+import { localized } from '../../i18n/content.ts'
 
 export interface Chapter {
   readonly id: string
@@ -26,7 +27,7 @@ export interface Chapter {
   readonly scenario: Scenario
 }
 
-export const CHAPTERS: readonly Chapter[] = [
+const CHAPTERS_KO: readonly Chapter[] = [
   {
     id: 'brothers', n: 0, region: 'tutorial', nation: 'baekje', name: '형제의 강', era: '기원전 18년 · 한강', hero: '온조',
     hook: '졸본을 떠나온 두 형제. 형은 바다로, 아우는 강으로: 한강의 주인은 하나다.',
@@ -110,6 +111,9 @@ export const CHAPTERS: readonly Chapter[] = [
     scenario: { id: 'namusaja', win: [] },
   },
 ]
+
+/** 화면에 보이는 글 칸은 말에 맞게 (영어는 i18n/content-en.ts · 한국어는 위 글 그대로) */
+export const CHAPTERS: readonly Chapter[] = CHAPTERS_KO.map((c) => localized(c, `ch.${c.id}`, ['name', 'era', 'hero', 'hook', 'goal', 'source']))
 
 /** 장의 목표를 판에 얹을 꼴로 — 판마다 제 것을 가진다 (marks 가 판마다 쌓인다) */
 export function chapterScenario(id: string): Scenario {

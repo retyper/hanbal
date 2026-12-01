@@ -4,6 +4,8 @@
  * 화면과 글(prose)이 읽는다. 효과는 엔진(events.ts)이 kind 로 건다. 선택지 0 이 기본값 (고르지 않으면 이것).
  * 그림은 이미 받아 둔 사건 삽화 (public/realm/event/). 글은 쉬운 말로 (메모리 realm-plain-words).
  */
+import { lang } from '../../i18n/lang.ts'
+import { tc } from '../../i18n/content.ts'
 
 export type CardKind = 'drought' | 'bounty' | 'locust' | 'plague' | 'flood' | 'halo' | 'quarrel' | 'waship' | 'pirates' | 'bandits' | 'exile' | 'fugitive' | 'whale' | 'fishbridge' | 'gogak' | 'romance'
   | 'sowfest' | 'skyfest' | 'mentor' | 'smith' | 'homenews' | 'song' | 'spring' | 'gift' | 'hunt' | 'rival'
@@ -425,8 +427,28 @@ const FUGITIVE_FROM: Pick<CardInfo, 'line' | 'ask' | 'opts'> = {
   ],
 }
 
+type CardSpec = { readonly kind: CardKind; readonly why?: QuarrelWhy; readonly from?: string; readonly sev?: 1 | 2 | 3; readonly grand?: true }
+
+/** 이 카드의 글·그림 — 영어 화면이면 i18n/content-en.ts 의 글로 (없는 칸은 한국어 · 한국어 화면은 아래 그대로) */
+export function cardInfo(c: CardSpec): CardInfo {
+  const ko = cardInfoKo(c)
+  if (lang() !== 'en' || (c.kind === 'skyfest' && c.grand === true)) return ko
+  const key = c.kind === 'quarrel' ? `card.quarrel.${c.why ?? 'spoils'}` : c.kind === 'fugitive' && c.from !== undefined ? 'card.fugitive.from' : `card.${c.kind}`
+  const base = `card.${c.kind}`
+  const pick = (f: string, v: string): string => tc(`${key}.${f}`, tc(`${base}.${f}`, v))
+  const sevName = c.sev !== undefined && c.sev !== 2 && SEV[c.kind] !== undefined
+  return {
+    ...ko,
+    name: sevName ? ko.name : pick('name', ko.name),
+    line: pick('line', ko.line),
+    ask: pick('ask', ko.ask),
+    beats: ko.beats.map((b, i) => pick(`beat${i}`, b)),
+    opts: ko.opts.map((o, i) => ({ ...o, name: pick(`opt${i}.name`, o.name), does: pick(`opt${i}.does`, o.does) })) as unknown as CardInfo['opts'],
+  }
+}
+
 /** 이 카드의 글·그림 — 장수 다툼은 까닭(why)에 따라 (없으면 덩이쇠 몫) · 소도의 도망자는 내놓으라는 나라가 있으면 */
-export function cardInfo(c: { readonly kind: CardKind; readonly why?: QuarrelWhy; readonly from?: string; readonly sev?: 1 | 2 | 3; readonly grand?: true }): CardInfo {
+function cardInfoKo(c: CardSpec): CardInfo {
   if (c.kind === 'skyfest' && c.grand === true) return GRAND_FEST
   if (c.kind === 'quarrel') return { ...CARDS.quarrel, ...QUARREL_WHY[c.why ?? 'spoils'] }
   if (c.kind === 'fugitive' && c.from !== undefined) return { ...CARDS.fugitive, ...FUGITIVE_FROM }

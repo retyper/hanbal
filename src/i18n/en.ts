@@ -4,8 +4,10 @@
  * 아직 안 옮긴 키는 PENDING_EN 에 적는다(tests/i18n.test.ts 가 읽는다).
  */
 import type { Key } from './ko.ts'
+import { EN_F30 } from './en-f30.ts'
 
 export const en: Partial<Record<Key, string>> = {
+  ...EN_F30,
   'title.logoAlt': 'First Realms',
   'title.continue': 'Continue as {name}',
   'title.progress': 'Capitals {caps}/{need}',
@@ -840,12 +842,12 @@ export const en: Partial<Record<Key, string>> = {
   'hero.heard': 'Name only',
   'hero.tabCmd': 'Orders',
   'hero.tabMine': 'Our heroes',
-  'hero.tabJail': 'Jailed generals',
-  'hero.tabFoe': 'Enemy generals',
+  'hero.tabJail': 'Captives',
+  'hero.tabFoe': 'Enemy heroes',
   'hero.noJail': 'No enemy general is jailed. Capture them in battle with "Capture General".',
   'hero.jailHint': 'Win them over and they join us',
   'hero.noFoe': 'No enemy general faced or scouted yet.',
-  'hero.mineH': 'Generals · Tap for stats and duties',
+  'hero.mineH': 'Heroes · Tap for stats and duties',
   'hero.newbie': 'New',
   'hero.kidsH': 'Growing children',
   'hero.growing': 'Growing up · a hero in {when}',
@@ -1707,7 +1709,7 @@ export const en: Partial<Record<Key, string>> = {
   'call.tipWhy': 'Open granary · {why}',
   'call.silo': 'Granary',
   'call.open': 'Open granary',
-  'call.plusPeople': 'People +{n|home|homes}',
+  'call.plusPeople': '+{n|home|homes}',
   'uw.horse': 'No horses. They come from pastures (broad fields) or the caravan',
   'uw.boat': 'No timber for boats. It comes from pine woods, mountains and fortress land',
   'uw.crossbow': 'The crossbow frames are full, or there is no iron',
@@ -2020,7 +2022,7 @@ export const en: Partial<Record<Key, string>> = {
   'cw.capLost': 'Taken captive',
   'cw.capLine': 'Seized the enemy commander at {where} and jailed him',
   'cw.capLine2': 'Taken captive at {where}',
-  'cw.capHow': 'Persuade him and he becomes our hero. See "Jailed generals" in the Heroes panel',
+  'cw.capHow': 'Persuade him and he becomes our hero. See "Captives" in the Heroes panel',
   'cw.capHow2': 'Make a truce or strike their capital to bring them home',
   'cw.foe': 'the enemy',
   'cw.aTitle': 'Enemy ambush',
@@ -2466,7 +2468,7 @@ export const en: Partial<Record<Key, string>> = {
   "war.wartip.33": "Unknown what they will do. Send a scout to see",
   "war.wartip.34": "Wavering. The ranks are thin",
   "war.goword.1": "⚔ Start Battle",
-  "war.goword.2": "Choose a flag per unit · {picked}/{n}",
+  "war.goword.2": "Pick flags · {picked}/{n}",
   "war.lookhtml.1": "Pushes hard",
   "war.lookhtml.2": "Pushes",
   "war.lookhtml.3": "Holds",
@@ -2601,7 +2603,7 @@ export const en: Partial<Record<Key, string>> = {
   "war.openwar.9": "Leave it to me, my lord!",
   "war.openwar.10": "Wits {ryak}",
   "war.openwar.11": "⚔ Start Battle as is",
-  "war.openwar.12": "Choose a flag per unit {n}/{length}",
+  "war.openwar.12": "Pick flags {n}/{length}",
   "war.openwar.13": "Leave it{v1}",
   "war.openwar.14": "Available flags: {flags}",
   "war.openwar.15": "Tap a flag or drag it onto the field to set it",

@@ -25,7 +25,10 @@ import { nameTable } from '../../i18n/names.ts'
 import type { Realm, RegionId, ReportLine } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { winFxHtml } from './winfx.ts'
-import { levelName } from '../../realm/tier.ts'
+import { levelName as levelNameKo, clampTier } from '../../realm/tier.ts'
+import { tc } from '../../i18n/content.ts'
+
+const levelName = (n: number): string => tc(`lvl.name.${clampTier(n)}`, levelNameKo(n))
 import { KYEOL_INFO, customDef, kyeolOf, nativeCustoms, type CustomId, type CustomTier } from '../../realm/data/customs.ts'
 import { KYEOL_ARMY, KYEOL_MIX, NATION_MIX, mixOf } from '../../realm/data/armymix.ts'
 import { CUSTOM_ICON, UNIT_ICON } from '../../realm/data/art.ts'

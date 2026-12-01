@@ -5,9 +5,10 @@
  *   두 문장 이상이면 마지막 문장(결론)을 굵게
  */
 import type { Realm } from '../../realm/types.ts'
+import { nm } from '../../i18n/roman.ts'
 
 const esc = (s: string): string =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+  nm(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 /** 회의에서 고르는 길과 꾀 — 결정이 걸린 낱말 */
 const KEYS = ['대로', '밤길', '여울', '산기슭', '절벽', '협공', '두 갈래', '기습', '매복', '곳간']

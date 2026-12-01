@@ -3,6 +3,7 @@
  * 효과를 거는 곳은 엔진(heroes.ts · season · economy · diplomacy · battle)이 id 로 찾는다.
  * 등급은 오방색 (SYSTEMS §5-2): 흑 보통 · 백 좋음 · 청 드묾 · 황 귀함 · 적 전설(명장만, 첫판엔 없다).
  */
+import { nameTable, tnFrom } from '../../i18n/names.ts'
 
 export type TraitGrade = 'common' | 'good' | 'rare' | 'precious' | 'legend'
 
@@ -16,7 +17,7 @@ export interface TraitInfo {
   readonly line: string
 }
 
-export const TRAITS: readonly TraitInfo[] = [
+const TRAITS_KO: readonly TraitInfo[] = [
   { id: 'farmer', name: '농사꾼', grade: 'common', line: '맡은 고을의 가을 수확이 25% 늘어난다' },
   { id: 'mountain', name: '산사람', grade: 'common', line: '고갯길로 기습할 때 숨기 쉽다' },
   { id: 'river', name: '물길잡이', grade: 'common', line: '나루·뱃길로 기습할 때 숨기 쉽다' },
@@ -36,6 +37,14 @@ export const TRAITS: readonly TraitInfo[] = [
   { id: 'steadfast', name: '일편단심', grade: 'good', line: '사로잡혀도 옛 주인을 저버리지 않는다. 회유가 거의 먹히지 않는다' },
 ]
 
+/** 화면의 말에 맞춰 이름·한 줄을 낸다 (한국어 화면은 위 글 그대로 · i18n/names.ts) */
+export const TRAITS: readonly TraitInfo[] = TRAITS_KO.map((k) => {
+  const o = { ...k }
+  Object.defineProperty(o, 'name', { get: () => tnFrom('trait', k.id, k.name), enumerable: true })
+  Object.defineProperty(o, 'line', { get: () => tnFrom('traitLine', k.id, k.line), enumerable: true })
+  return o
+})
+
 export const TRAIT: Readonly<Record<string, TraitInfo>> = Object.fromEntries(TRAITS.map((t) => [t.id, t]))
 
 /** 오방색 — 등급의 색 */
@@ -43,6 +52,6 @@ export const GRADE_COLOR: Readonly<Record<TraitGrade, string>> = {
   common: '#5a5a5a', good: '#e8e2d0', rare: '#3a7bd5', precious: '#d9b336', legend: '#c8402a',
 }
 
-export const GRADE_NAME: Readonly<Record<TraitGrade, string>> = {
+export const GRADE_NAME: Readonly<Record<TraitGrade, string>> = nameTable('grade', {
   common: '보통', good: '좋음', rare: '드묾', precious: '귀함', legend: '전설',
-}
+})

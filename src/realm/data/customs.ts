@@ -14,6 +14,7 @@
  */
 import { P } from '../../tune/params.ts'
 import type { Realm, ReportLine } from '../types.ts'
+import { localized } from '../../i18n/content.ts'
 
 /** 결 — 사서가 한 묶음으로 적은 사람들 */
 export type Kyeol = 'goguryeo' | 'buyeo' | 'okjeo' | 'ye' | 'mahan' | 'byeonhan' | 'jinhan' | 'baekje' | 'juho' | 'other'
@@ -79,7 +80,7 @@ export interface CustomDef {
 type Def = Omit<CustomDef, 'tier' | 'sure' | 'verb'> & Partial<Pick<CustomDef, 'tier' | 'sure' | 'verb'>>
 const def = (d: Def): CustomDef => ({ tier: 'kyeol', sure: '문헌', verb: '', ...d })
 
-export const CUSTOMS: readonly CustomDef[] = [
+const CUSTOMS_KO: readonly CustomDef[] = [
   def({
     id: 'chaekhwa', kyeol: 'ye', name: '책화', layer: 'rule', seed: '경계', pack: 'base', wave: 1, live: true,
     does: '남의 땅을 밟으면 물어내야 한다. 이웃이 우리 땅을 덜 넘보고, 쳐들어온 적군은 첫 합에서 사기가 깎인다',
@@ -305,6 +306,9 @@ export const CUSTOMS: readonly CustomDef[] = [
   }),
 ]
 
+/** 화면의 글 칸은 말에 맞게 (영어는 i18n/content-en.ts cus.* · 한국어는 위 글 그대로) */
+export const CUSTOMS: readonly CustomDef[] = CUSTOMS_KO.map((c) => localized(c, `cus.${c.id}`, ['name', 'does', 'cost', 'verb', 'source']))
+
 const BY_ID: Readonly<Record<string, CustomDef>> = Object.fromEntries(CUSTOMS.map((c) => [c.id, c]))
 export const customDef = (id: CustomId): CustomDef => BY_ID[id]!
 
@@ -338,7 +342,7 @@ export const LAND_OF: Readonly<Record<string, CustomId>> = {
 }
 
 /** 결의 이름과 사서 한 문장(동사로) — 나라 고르기·나라 판 카드 (회의 결정 짓는 차례 1) */
-export const KYEOL_INFO: Readonly<Record<Kyeol, { name: string; line: string }>> = {
+const KYEOL_INFO_KO: Readonly<Record<Kyeol, { name: string; line: string }>> = {
   goguryeo: { name: '고구려의 결', line: '대가들은 농사짓지 않는다. 하호가 곡식과 소금을 져 온다' },
   buyeo: { name: '부여의 결', line: '겨울이면 옥사를 멈추고 죄수를 푼다 · 싸우기 전에 소 발굽으로 점친다' },
   okjeo: { name: '옥저의 결', line: '소금과 물고기를 천 리나 져 나른다 · 온 집안이 한 곽에 묻힌다' },
@@ -350,6 +354,8 @@ export const KYEOL_INFO: Readonly<Record<Kyeol, { name: string; line: string }>>
   juho: { name: '주호의 결', line: '큰 섬에 살며 배를 타고 한과 사고판다' },
   other: { name: '', line: '' },
 }
+
+export const KYEOL_INFO: Readonly<Record<Kyeol, { name: string; line: string }>> = Object.fromEntries(Object.entries(KYEOL_INFO_KO).map(([k, v]) => [k, localized(v, `kyeol.${k}`, ['name', 'line'])])) as Record<Kyeol, { name: string; line: string }>
 
 export const kyeolOf = (nation: string): Kyeol => KYEOL_OF[nation] ?? 'other'
 

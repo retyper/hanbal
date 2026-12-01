@@ -12,9 +12,10 @@ import type { GrowStat, Hero, Realm } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { radarSvg } from './radar.ts'
 import { lazyTable, t as tr } from '../../i18n/index.ts'
+import { nm, rn } from '../../i18n/roman.ts'
 
 const esc = (s: string): string =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+  nm(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 /**
  * 이름 앞의 칭호 — 성이 아니다 (형: "이름들이 이렇게 성이 2자고 이름이 2~3자야? 옛날에 그랬어?").
@@ -34,7 +35,7 @@ export function splitTitle(name: string): { title: string | null; given: string 
 /** 이름 HTML — 칭호는 작고 흐리게 앞에, 누르고 있으면 뜻 (성처럼 읽히지 않게) */
 export function nameHtml(name: string): string {
   const { title, given } = splitTitle(name)
-  return title === null ? esc(given) : `<small class="ttl" title="${esc(`${title}: ${TITLE_MEAN[title]}`)}">${esc(title)}</small>${esc(given)}`
+  return title === null ? esc(given) : `<small class="ttl" title="${esc(`${rn(title)}: ${TITLE_MEAN[title]}`)}">${esc(title)}</small>${esc(given)}`
 }
 
 /** 육각형 꼭짓점 순서 — STAT_NAME 의 순서 */

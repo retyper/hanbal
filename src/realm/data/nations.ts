@@ -5,6 +5,7 @@
  * **이름은 우리 역사책이 먼저다** (형: "가장 중요한 건 한국사 기록이야" — 2026-10-18).
  * `source` 는 그 이름이 나오는 우리 책, 그리고 곁들여 중국 책 위서 동이전의 이름. 자리가 학설이면 "설".
  */
+import { localized } from '../../i18n/content.ts'
 export interface NationInfo {
   readonly id: string
   readonly name: string
@@ -23,7 +24,7 @@ export interface NationInfo {
   readonly hard?: boolean
 }
 
-export const NATIONS: readonly NationInfo[] = [
+const NATIONS_KO: readonly NationInfo[] = [
   {
     id: 'guya',
     name: '가락국',
@@ -74,3 +75,6 @@ export const NATIONS: readonly NationInfo[] = [
     hard: true,
   },
 ]
+
+/** 화면의 글 칸은 말에 맞게 (영어는 i18n/content-en.ts nat.mini.* · 한국어는 위 글 그대로) */
+export const NATIONS: readonly NationInfo[] = NATIONS_KO.map((n) => localized(n, `nat.mini.${n.id}`, ['place', 'blurb', 'source']))
