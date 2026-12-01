@@ -88,3 +88,16 @@ test('AWM 1st batch: nine male heroes switch to the new strip with the base plan
   }
   assert.equal(AWAKENED_BY_BASE['maryeo'],undefined)
 })
+
+test('AWM 2nd batch: male heroes switch to the new strip with the base plan; Gamnamu and Dalgu stay on the base strip',()=>{
+  // 12-01 tools/out/aw1-line/install/awm2-install.py · 감나무는 활 판·개성 판이 비각성 임시 · 달구는 서기 ↔ 공격 첫·끝 칸이 튐(+14 · -15)
+  for(const base of ['yeodogan','base-g-55-saro-bakdal','base-g-19-sabeol-veteran','base-g-27-maek-maekdol','yusugan','maro','base-g-63-chopal-yeoul','base-g-26-gampyeong-gaetbeol']){
+    const key=AWAKENED_BY_BASE[base]
+    assert.equal(key,`aw1-${base}`)
+    const plan=idlePlan(`anim-px/gen-${key}.png`), basePlan=idlePlan(`anim-px/gen-${base}.png`)
+    assert.ok(plan!==null&&basePlan!==null,`${key}: 계획 줄`)
+    assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)
+    assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
+  }
+  for(const base of ['base-g-62-gammun-gamnamu','base-g-35-dabeol-dalgu'])assert.equal(AWAKENED_BY_BASE[base],undefined)
+})
