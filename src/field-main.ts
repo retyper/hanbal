@@ -11,14 +11,15 @@ import { groundMaterialVersion } from './field/viewGroundMaterial.ts'
 import { P } from './tune/params.ts'
 import { startGfxSafe } from './ui/gfxsafe.ts'
 import { guardMedia } from './ui/media-guard.ts'
-import { missionSetup, type CampaignFrame } from './realm/field-command.ts'
+import { fieldCaptureOdds, missionSetup, type CampaignFrame } from './realm/field-command.ts'
+import { fieldGrade } from './realm/field-grade.ts'
 import { labSetup, LAB_DEFAULT, mvpSetup, prepareCavalryRescue, plainSetup, siteSeasons, type LabConfig } from './field/scenario.ts'
 import { practiceConfig } from './field/practice.ts'
 import { mountLab, savedLabConfig, type Lab, type LabRecord } from './field/mainLab.ts'
 import { mvpHighMap, nightRaidMap, mvpMap, fortMap, riverMap, fieldMapForSite, forestMap, passMap, openMap } from './field/map.ts'
 import { battleNations, fieldKits, setFieldNations } from './field/viewLivery.ts'
 import type { Saved } from './ui/realm/saves.ts'
-import { beatsKind, createField, stepField } from './field/sim.ts'
+import { beatsKind, createField, sideMorale, stepField } from './field/sim.ts'
 import { t, type Key } from './i18n/index.ts'
 import { aimInput, attackInputs, cmdInput, dashInput, frontInput, rallyInput, heroDirInput, keysDir, mergePlan, nearestFoe, sendInputs, skillInput, BIG_ARTS, CMDS, type CmdGroup, type InputCtx } from './field/input.ts'
 import { actionOf, firstKeyLabel, KEYS } from './field/actions.ts'
@@ -28,12 +29,12 @@ import { mountArrows, mountPad, type Arrows, type Pad, type PadBtn } from './fie
 import { mountFirst, mountSteps, type First, type Steps } from './field/mainHelp.ts'
 import { mountHelp, type Help } from './field/mainCard.ts'
 import { elevationAt } from './field/bowRange.ts'
-import { drawHeroHp, drawKeyTags, drawMarks, drawOdds, drawPaths, drawVolley, drawVolleyZone, drawWhiteFlags, reachRadius, type Odds, type Reach, type VolleyPath, type Path, type Volley, type Box, type Mark, type MarkShape, type Ring } from './field/mainFlagMarks.ts'
-import { G_HIGH, HIT_BLOCKED, LINES, OP_BREACH, OP_CALL, OP_AUTO, OP_MOVE, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type InputGroup } from './field/types.ts'
+import { drawCapMark, drawHeroHp, drawKeyTags, drawMarks, drawOdds, drawPaths, drawVolley, drawVolleyZone, drawWhiteFlags, reachRadius, type Odds, type Reach, type VolleyPath, type Path, type Volley, type Box, type Mark, type MarkShape, type Ring } from './field/mainFlagMarks.ts'
+import { G_HIGH, HIT_BLOCKED, LINES, OP_BREACH, OP_CALL, OP_AUTO, OP_MOVE, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type FieldState, type InputGroup } from './field/types.ts'
 import { roll } from './core/rng.ts'
 import { mountMini, type Mini } from './field/mainMini.ts'
 import { serialize } from './field/rec.ts'
-import { barPct, bladeLeftOf, mountHud, type EndStats, type EndWhy, type Hud } from './field/mainHud.ts'
+import { barPct, bladeLeftOf, mountHud, type EndCap, type EndStats, type EndWhy, type Hud } from './field/mainHud.ts'
 import { downhillDust } from './field/viewHit.ts'
 import { mountCavalryScene } from './field/mainCavalryScene.ts'
 import { createFieldSound, soundCamOf, soundFrameOf } from './field/mainSound.ts'
@@ -1205,6 +1206,7 @@ function paint(now: number, alpha: number): void {
       drawWhiteFlags(ctx, vp, cam, cur.squads.filter(q => q.men > 0 && q.flee === 1).map(q => ({ x: pxOf(q.u), y: pxOf(q.v) - bodyRect(q).h / 2 })))
       drawHeroHp(ctx, vp, cam, cur.heroes.map(e => ({ x: pxOf(e.u), y: pxOf(e.v), frac: e.hp / P.field.heroHp, side: e.side })))
       drawKeyTags(ctx, vp, cam, keyTags().map(k => ({ x: pxOf(k.u), y: pxOf(k.v), label: k.label, sel: ui.sel.includes(k.g), tip: ownFlagTip(k.g) })), viewMs)
+      drawCapMark(ctx, vp, cam, capMarkAt(), viewMs)
     }
     k.x = cam.x; k.y = cam.y; k.z = cam.zoom; k.sel = selKey; k.epoch = markEpoch
   }
@@ -1223,7 +1225,7 @@ function paint(now: number, alpha: number): void {
   flyRegroups()
   hud.frame(now)
   // 시험판은 까닭 한 줄을 숨긴다 (규칙 묶음 ③ 에서 「무엇이 먹혔나」 로 다시)
-  hud.showEnd(endAt > 0 && now - endAt >= P.field.endBoxMs ? cur : null, endStats(), MVP ? undefined : endWhy(), MVP ? undefined : { foe: nextFoeLine(), shout: heroNow()?.art === 'shout' }, MVP && cur.end !== null ? resLine() : undefined)
+  hud.showEnd(endAt > 0 && now - endAt >= P.field.endBoxMs ? cur : null, endStats(), MVP ? undefined : endWhy(), MVP ? undefined : { foe: nextFoeLine(), shout: heroNow()?.art === 'shout' }, MVP && cur.end !== null ? resLine() : undefined, endAt > 0 && now - endAt >= P.field.endBoxMs ? capLine() : undefined)
   if (!blocked) {
     // 처음 화면의 큰 조작표: 첫 판들의 준비 화면에서 가운데에 크게 · 전투 개시나 첫 장수 입력에 ? 단추로 줄어든다
     // 시험판은 준비 화면(멈춘 채 시작)마다 늘 세 줄 그림을 띄운다 (본 판 수를 안 센다)
@@ -1327,6 +1329,54 @@ function flyRegroups(): void {
     hud.fly(s.x, s.y, up, q.side)
   }
   flyQ.length = 0
+}
+/**
+ * 본편 전장(틀)의 사로잡기 (docs/realm/BATTLE-LIVE.md 「사로잡기」 · ODDS 원칙: 화면과 판정이 같은 셈) — 판정 resolveField 와 같은 등급·같은 함수(fieldCaptureOdds)를
+ * 끝난 판에 대고 읽기만 한다. 혼자 연 연습 전장(campaign 없음)에는 사로잡기가 없다. 적장이 없는 싸움 · 진 판 · 비김은 줄이 없다.
+ * 배우는 판의 해비는 이기면 반드시(resolveField 의 tutorialCaptive) — 100%.
+ */
+const CAP_TIP_KEY = 'hanbal.field.capTip'
+let capTips = 0
+try { capTips = Math.max(0, Number(localStorage.getItem(CAP_TIP_KEY)) || 0) } catch { /* 저장 칸이 막혀도 판은 돈다 */ }
+let capEnd: { tick: number; cap: EndCap | undefined } | null = null
+function capLine(): EndCap | undefined {
+  if (!campaign || state.end === null || state.winner !== 0 || !campaign.mission.sides[1].hero) return undefined
+  if (capEnd !== null && capEnd.tick === state.tick) return capEnd.cap
+  let cap: EndCap | undefined
+  if (campaign.mission.tutorialCaptive) cap = { kind: 'sure', pct: 100 }
+  else {
+    const o = fieldCaptureOdds(state, fieldGrade(state.winner, state.end, state.squads, [sideMorale(state, 0), sideMorale(state, 1)]))
+    if (o.p > 0) cap = { kind: 'near', pct: Math.round(o.p * 100) }
+    else {
+      // 귀띔은 처음 몇 판만 — 판마다 한 번 센다
+      cap = { kind: 'away', tip: capTips < P.field.capTipGames }
+      if (cap.tip) { capTips++; try { localStorage.setItem(CAP_TIP_KEY, String(capTips)) } catch { /* 저장 못 해도 판은 돈다 */ } }
+    }
+  }
+  capEnd = { tick: state.tick, cap }
+  return cap
+}
+/** 판의 끝을 가정한 읽기 전용 겉본 (싸우는 동안 「지금 끝나면 붙어 있나」를 판정과 같은 함수로 묻는다 · 판 값은 안 바꾼다) */
+const asEnded = (s: FieldState): FieldState => ({ ...s, end: 'morale' })
+/**
+ * 적장 머리 위 밧줄 고리 자리 (판 px · 없으면 null) — 본편 전장만. 싸우는 동안은 우리 칼이 적장 곁에 붙었고(fieldCaptureOdds 의 붙음 셈 그대로)
+ * 적이 무너지는 중(편이 무너졌거나 · 편 사기가 무너짐 문턱 바로 위 standAbovePermille 안이거나 · 적장이 쓰러졌을 때) · 끝난 뒤는 사로잡을 확률이 섰을 때
+ */
+function capMarkAt(): { x: number; y: number } | null {
+  if (!campaign || !campaign.mission.sides[1].hero) return null
+  const e = cur.heroes.find(h => h.side === 1)
+  if (e === undefined) return null
+  let on: boolean
+  if (state.end !== null) { const c = capLine(); on = c !== undefined && c.kind !== 'away' }
+  else {
+    const breaking = state.breakTick[1] >= 0 || e.stun > 0 || cur.morale[1] < P.realm.tacBreakMorale * 1000 + P.field.standAbovePermille
+    on = breaking && fieldCaptureOdds(asEnded(state), 'win').by !== null
+  }
+  if (!on) return null
+  // 선 적장은 표적 세모(foeMarks) 위에 매단다 · 쓰러진 적장은 누운 몸 바로 위 (선 키로 매달면 곁에 선 우리 장수 머리에 걸려 보였다 · 12-01 화면 판정)
+  const head = P.field.soldierCells * P.field.cellPx * P.field.heroScale / 100 * 1.05
+  const above = e.stun === 0 ? head + P.field.foeMarkCells * P.field.cellPx * 1.5 : P.field.capMarkPx / cam.zoom * 1.2
+  return { x: pxOf(e.u), y: pxOf(e.v) - above }
 }
 function endStats(): EndStats | undefined {
   if (cur.end === null) return undefined
@@ -1702,6 +1752,7 @@ wake()
 ;(window as unknown as Record<string, unknown>)['__fieldSquads'] = (): unknown => ({
   tick: state.tick, phase: ui.phase, paused, sel: ui.sel, winner: cur.winner, objective: cur.objective, pieces: cur.pieces.map(p=>({...p})), morale: cur.morale, flankHits: cur.stats.flankHits, end: cur.end,
   squads: cur.squads.map(q => ({ id: q.id, side: q.side, grp: q.grp, kind: q.kind, wing: q.wing, men: q.men, flee: q.flee, morale: q.morale, order: q.order, u: q.u, v: q.v, ...toScreen(cam, vp, pxOf(q.u), pxOf(q.v)) })),
+  heroes: cur.heroes.map(h => ({ side: h.side, id: h.id, stun: h.stun, u: h.u, v: h.v, ...toScreen(cam, vp, pxOf(h.u), pxOf(h.v)) })),
   toScreen: (u: number, v: number) => toScreen(cam, vp, pxOf(u), pxOf(v)),
   events: state.log.events.slice(-80),
   volleyAt, aiming,

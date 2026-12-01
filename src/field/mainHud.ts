@@ -64,6 +64,12 @@ export function bladeLeftOf(m: VModel, side: 0 | 1): number {
 }
 /** 끝 상자의 숫자: 쓰러뜨린 적 · 잃은 우리 병사 · 먹힌 옆치기 · 비기로 깎은 사기 · 버팀 · 다시 선 대 · 투지 발동 · 밀침 (모두 지난 일) */
 export interface EndStats { killed: number; lost: number; flank: number; art: number; stand?: number; regroup?: number; grit?: number; bash?: number }
+/**
+ * 본편 전장(틀)의 끝 상자 사로잡기 한 줄 (docs/realm/BATTLE-LIVE.md 「사로잡기」 · ODDS: 화면과 판정이 같은 셈 field-command.fieldCaptureOdds)
+ * near — 이겼고 우리 칼이 적장 곁에 붙은 채 끝났다(pct = 사로잡을 확률 %) · sure — 배우는 판의 해비(이기면 반드시) ·
+ * away — 이겼는데 적장 곁에 아무도 없었다(tip = 귀띔 한 줄을 붙인다 · 처음 몇 판만)
+ */
+export type EndCap = { kind: 'near' | 'sure'; pct: number } | { kind: 'away'; tip: boolean }
 /** by = 까닭별 몫 · won = 이겼나 · morale = 판이 갈린 순간(먼저 무너진 틱)의 편 사기 둘(천분율) */
 export interface EndWhy { by: Readonly<Record<Cause, number>>; won: boolean; morale: readonly [number, number] }
 export interface Hud {
@@ -77,8 +83,8 @@ export interface Hud {
   /** 다시 선 대의 「+N」: 화면 자리(x, y)에서 떠올랐다가 그 편 막대로 날아가 붙는다 */
   fly(x: number, y: number, n: number, side: 0 | 1): void
   /** 끝 상자 (null 이면 닫는다) */
-  /** line: 시험판의 「무엇이 먹혔나 / 왜 졌나」 한 줄 (있으면 까닭 칸에) */
-  showEnd(m: VModel | null, stats?: EndStats, why?: EndWhy, next?: EndNext, line?: string): void
+  /** line: 시험판의 「무엇이 먹혔나 / 왜 졌나」 한 줄 (있으면 까닭 칸에) · cap: 본편 전장의 사로잡기 한 줄 (없으면 안 뜬다) */
+  showEnd(m: VModel | null, stats?: EndStats, why?: EndWhy, next?: EndNext, line?: string, cap?: EndCap): void
   frame(nowMs: number): void
 }
 
@@ -171,7 +177,15 @@ body.fd-campend #fd-end .fd-big3{display:none}
 #fd-end .fd-nxfoe svg{width:48px;height:34px;display:block}
 #fd-end .fd-nxl{min-width:84px;min-height:52px;padding:2px 6px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid color-mix(in srgb,var(--fd-side-0) 55%,transparent);color:#f3ecd8;background:#0b1a2ecc}
 #fd-end .fd-nxl svg{width:44px;height:30px;display:block}
+#fd-end .fd-cap{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 10px;padding:4px 14px;border-radius:18px;background:#000a;font-size:16px;font-weight:800;color:#ffe2a0;text-shadow:0 1px 3px #000;white-space:nowrap;max-width:calc(100vw - 32px);box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
+#fd-end .fd-cap[hidden],#fd-end .fd-captip[hidden]{display:none}
+#fd-end .fd-cap svg{width:22px;height:22px;flex:none}
+#fd-end .fd-cap.away{color:#e9dcc0;font-weight:700}
+#fd-end .fd-captip{margin:-4px 0 10px;padding:2px 10px;border-radius:12px;background:#0008;font-size:13px;color:#f3ecd8;text-shadow:0 1px 3px #000;white-space:nowrap;max-width:calc(100vw - 32px);box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
 `
+/** 감은 밧줄 한 다발 (금빛 · 매듭 · 엇갈린 고리 둘 · 늘어진 끝) — 끝 상자의 사로잡기 줄 · 전장의 적장 머리 위 표지(mainFlagMarks drawCapMark)와 같은 꼴·같은 수 */
+const ROPE_D = 'M12 1 Q10 4 12 6.5 M19 13.5 A8 5 0 1 1 3 13.5 A8 5 0 1 1 19 13.5 M20.5 15.5 A7.5 4.6 0 1 1 5.5 15.5 A7.5 4.6 0 1 1 20.5 15.5 M18 18.5 Q20 21 18.5 23'
+const ROPE = `<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${ROPE_D}" stroke="#2a1a08" stroke-width="4"/><path d="${ROPE_D}" stroke="#ffd27a" stroke-width="2.2"/><path d="${ROPE_D}" stroke="#a8742a" stroke-width=".9" stroke-dasharray="2.2 1.1"/><rect x="10" y="6" width="4" height="3" fill="#8a5a22" stroke="#2a1a08"/></svg>`
 
 /**
  * 결과 판 숫자가 0 에서 차오르게: 정수 CSS 변수(--fd-n)를 등록해 CSS 애니메이션으로만 센다 (타이머·rAF 없음 · 숨은 탭에서는 안 돈다).
@@ -205,7 +219,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   edge.innerHTML = `${standard(0)}<b class="fd-p0"></b><span class="fd-side fd-s0"><i class="gh"></i><i class="fill"></i><b class="fd-bl" hidden>${SWORD}<span></span></b></span><span class="fd-vs">${t('field.mvp.morale')}</span><span class="fd-side fd-s1"><i class="gh"></i><i class="fill"></i><b class="fd-bl" hidden>${SWORD}<span></span></b></span><b class="fd-p1"></b>${standard(1)}`
   const end = document.createElement('div')
   end.id = 'fd-end'; end.hidden = true
-  end.innerHTML = `<div><h2 id="fd-endtext"></h2><p class="l1" id="fd-l1"></p><p class="l2" id="fd-l2"></p><div class="fd-big3" id="fd-big3" hidden></div><div class="st" id="fd-endstats"></div><p class="cz" id="fd-why"></p><div class="fd-nx" id="fd-nx"></div><button id="fd-again2" type="button"></button></div>`
+  end.innerHTML = `<div><h2 id="fd-endtext"></h2><p class="l1" id="fd-l1"></p><p class="l2" id="fd-l2"></p><div class="fd-big3" id="fd-big3" hidden></div><div class="st" id="fd-endstats"></div><p class="cz" id="fd-why"></p><div class="fd-nx" id="fd-nx"></div><p class="fd-cap" id="fd-cap" hidden></p><p class="fd-captip" id="fd-captip" hidden></p><button id="fd-again2" type="button"></button></div>`
   const objective=document.createElement('div')
   objective.id='fd-objective';objective.hidden=true
 
@@ -227,6 +241,8 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   const blades = [q('.fd-s0 .fd-bl'), q('.fd-s1 .fd-bl')] as const
   const bladeLeft = [-1, -1]
   const endText = $('fd-endtext'), endL1 = $('fd-l1'), endL2 = $('fd-l2'), endWhy = $('fd-why'), endStats = $('fd-endstats'), endBig = $('fd-big3')
+  const endCap = $('fd-cap'), endCapTip = $('fd-captip')
+  let capKey = ''
   zoom.hidden = true // 시제품: 확대 단추는 뺀다 (51 §2) · 장수 따라가기 한 가지 배율
   again.textContent = t('field.again')
   again.hidden = campaign
@@ -378,8 +394,18 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
       setTimeout(() => { el.style.transform = `translate(${Math.round(tx - 10)}px,${Math.round(ty)}px) scale(.7)`; el.style.opacity = '.4' }, P.field.flyHoldMs)
       el.addEventListener('transitionend', () => { if (el.isConnected) { el.remove(); restart(bars[side], 'sh'); bars[side].classList.add('up'); upUntil[side] = performance.now() + P.field.goldFlashMs } })
     },
-    showEnd(m, stats, why, next, line) {
-      if (m === null || m.end === null) { if (!end.hidden) flourish.replaceChildren(); end.hidden = true; nxKey = ''; bigKey = ''; return }
+    showEnd(m, stats, why, next, line, cap) {
+      if (m === null || m.end === null) { if (!end.hidden) flourish.replaceChildren(); end.hidden = true; nxKey = ''; bigKey = ''; capKey = ''; endCap.hidden = true; endCapTip.hidden = true; return }
+      // 사로잡기 한 줄 — 같은 값이면 다시 안 쓴다 (밧줄 그림 · 붙었으면 확률 % · 빠져나갔으면 귀띔)
+      const ck = cap === undefined ? '' : cap.kind === 'away' ? `away${cap.tip ? 1 : 0}` : `${cap.kind}${cap.pct}`
+      if (ck !== capKey) {
+        capKey = ck
+        endCap.hidden = cap === undefined
+        endCap.classList.toggle('away', cap?.kind === 'away')
+        endCap.innerHTML = cap === undefined ? '' : ROPE + `<span>${t(cap.kind === 'away' ? 'field.cap.away' : cap.kind === 'sure' ? 'field.cap.sure' : 'field.cap.near', cap.kind === 'away' ? {} : { n: cap.pct })}</span>`
+        endCapTip.hidden = cap?.kind !== 'away' || !cap.tip
+        endCapTip.textContent = endCapTip.hidden ? '' : t('field.cap.tip')
+      }
       if (end.hidden) {
         const grade = fieldGrade(m.winner,m.end,m.squads,m.morale)
         const keys = {rout:'war.openwar.1',win:'war.openwar.2',routed:'war.openwar.3',lose:'war.openwar.4',draw:'field.end.draw'} as const

@@ -365,3 +365,42 @@ export function drawKeyTags(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Ca
   }
   ctx.restore()
 }
+
+
+/**
+ * 감은 밧줄 한 다발 꼴 — 24칸 판(끝 상자 mainHud ROPE 그림과 같은 수) · 매단 꼭지(12, 1)에서 짧은 줄이 내려와 매듭 · 그 아래 엇갈린 고리 둘 · 늘어진 끝 하나.
+ * 고리 하나에 비스듬한 꼬리를 붙이면 돋보기·숫자 6 으로 읽혀서(12-01 화면 판정) 고리 둘을 겹쳐 「감은 줄」로 읽히게 했다
+ */
+const ROPE_BOX = 24, ROPE_TOP_X = 12, ROPE_TOP_Y = 1
+const ROPE_DROP = [10, 4, 12, 6.5] as const
+const ROPE_KNOT = [10, 6, 4, 3] as const
+const ROPE_COILS = [[11, 13.5, 8, 5], [13, 15.5, 7.5, 4.6]] as const
+const ROPE_END = [18, 18.5, 20, 21, 18.5, 23] as const
+const ROPE_DASH = 2.2, ROPE_GAP = 1.1
+/**
+ * 본편 전장: 사로잡을 수 있는 적장 머리 위 밧줄 다발 (글 없이 그림 · 금빛 · 살짝 흔들림 · BATTLE-LIVE 「사로잡기」).
+ * 부르는 쪽(field-main capMarkAt)이 판정과 같은 셈(fieldCaptureOdds)으로 「우리 칼이 적장 곁에 붙었고 적이 무너지는 중」일 때만 자리를 넘긴다.
+ * at = 매단 꼭지 자리(판 px) · 화면에서는 늘 capMarkPx 크기 · 꼭지를 축으로 capMarkSwayDeg 만큼 흔들린다 (nowMs = 그리는 시계)
+ */
+export function drawCapMark(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, at: { x: number; y: number } | null, nowMs: number): void {
+  if (at === null) return
+  const z = cam.zoom, F = P.field, s = F.capMarkPx / ROPE_BOX / z
+  const sway = F.capMarkSwayDeg / 180 * HALF_TURN * Math.sin(nowMs / F.capMarkSwayMs * FULL_TURN)
+  ctx.save()
+  ctx.translate(vp.w / 2, vp.h / 2); ctx.scale(z, z); ctx.translate(-cam.x, -cam.y)
+  ctx.translate(at.x, at.y); ctx.rotate(sway); ctx.scale(s, s); ctx.translate(-ROPE_TOP_X, -ROPE_TOP_Y)
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+  const rope = (): void => {
+    ctx.beginPath()
+    ctx.moveTo(ROPE_TOP_X, ROPE_TOP_Y); ctx.quadraticCurveTo(ROPE_DROP[0], ROPE_DROP[1], ROPE_DROP[2], ROPE_DROP[3])
+    for (const [x, y, rx, ry] of ROPE_COILS) { ctx.moveTo(x + rx, y); ctx.ellipse(x, y, rx, ry, 0, 0, FULL_TURN) }
+    ctx.moveTo(ROPE_END[0], ROPE_END[1]); ctx.quadraticCurveTo(ROPE_END[2], ROPE_END[3], ROPE_END[4], ROPE_END[5])
+  }
+  // 어두운 테 → 금빛 줄 → 꼬임(끊은 점선) → 매듭
+  rope(); ctx.strokeStyle = '#2a1a08'; ctx.lineWidth = 4; ctx.stroke()
+  rope(); ctx.strokeStyle = GOLD; ctx.lineWidth = 2.2; ctx.stroke()
+  ctx.setLineDash([ROPE_DASH, ROPE_GAP]); rope(); ctx.strokeStyle = '#a8742a'; ctx.lineWidth = 0.9; ctx.stroke(); ctx.setLineDash([])
+  ctx.fillStyle = '#8a5a22'; ctx.strokeStyle = '#2a1a08'; ctx.lineWidth = 1
+  ctx.beginPath(); ctx.rect(ROPE_KNOT[0], ROPE_KNOT[1], ROPE_KNOT[2], ROPE_KNOT[3]); ctx.fill(); ctx.stroke()
+  ctx.restore()
+}
