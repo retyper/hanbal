@@ -1554,7 +1554,7 @@
   "at": "2026-12-02"
  },
  "gen-base-g-15-shaman-man": {
-  "sha1": "80fdcb567d2381e9f5edef5b8f7caf630e4661b2",
+  "sha1": "774a5562c4c6a0ab80a17cb883c06896a6a03f1c",
   "same": true,
   "confidence": 0.85,
   "problems": [],
@@ -2572,23 +2572,10 @@
   "at": "2026-12-02"
  },
  "gen-bdanbi": {
-  "sha1": "d61ee7d4fd7c58c0aaf38257091ad94805564fe3",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "wears a brown vest over the shirt, while cell 1 has a plain cream wrap shirt with a mustard sash and no vest"
-   },
-   {
-    "cell": 4,
-    "what": "brown vest layered over the shirt instead of the plain wrap shirt in cell 1"
-   },
-   {
-    "cell": 5,
-    "what": "brown vest/bodice over the shirt, a different layering than the wrap shirt in cell 1"
-   }
-  ],
+  "sha1": "f0ef67c752926163e677ee64a7750bd38a1a447d",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
   "model": "claude-opus-5-5",
   "at": "2026-12-02"
  },
