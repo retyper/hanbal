@@ -774,8 +774,8 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     for (const q of cur.squads) if (q.side === side) mine.push(q)
     for (let i = 0; i < mine.length; i++) {
       const q = mine[i]!
-      // 대마다 그림 칸이 고정이다 (사람 수와 묶지 않는다) — 잃은 비율만큼 뺀다
-      const N0 = Math.max(1, Math.round((q.grp === 'front' ? F.slotsFront : q.grp === 'bows' ? F.slotsBows : F.slotsHorse) * lowShare / 1000))
+      // 대마다 그림 칸이 고정이다 — 다만 처음 사람 수보다 많이 그리지 않는다(9명 대에 15명이 서 있던 것 · 형 12-02) · 잃은 비율만큼 뺀다
+      const N0 = Math.max(1, Math.min(Math.max(1, q.menMax), Math.round((q.grp === 'front' ? F.slotsFront : q.grp === 'bows' ? F.slotsBows : F.slotsHorse) * lowShare / 1000)))
       const mm = Math.max(fx.menMax.get(q.id) ?? 0, q.men)
       fx.menMax.set(q.id, mm)
       const n = q.men <= 0 ? 0 : Math.min(N0, Math.max(1, Math.ceil(N0 * q.men / mm)))

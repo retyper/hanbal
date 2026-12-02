@@ -14,7 +14,7 @@ import { P } from '../tune/params.ts'
 import { fieldBowDistance } from './bowRange.ts'
 import { clamp, dist2, idiv, isqrt, stepToward } from './num.ts'
 import { emit, trySkill } from './hero.ts'
-import { sideMorale, alarmed, avgU, banks, campU, canVolleyAt, detour, fwd, fitBody, lastU, lastV, leash, m, members, mul, mvpRider, nearestFoe, perTickAt, rankCmp, still, ticksOf } from './sim.ts'
+import { sideMorale, alarmed, avgU, banks, campU, canVolleyAt, detour, fwd, fitBody, lastU, lastV, leash, m, members, mul, mvpRider, nearestFoe, perTickAt, rankCmp, still, ticksOf, lateSquad } from './sim.ts'
 import { ORD_MOVE, ORD_ATTACK, CMD_FIRE, CMD_HEIGHT, FORM_AUTO, FORM_CHARGE, FORM_HOLD, FORM_OPEN, GRPS, OP_RALLY, OP_STANCE, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_NONE, ORD_VOLLEY, STANCE_CHARGE, STANCE_HOLD, WHY_NO_MEN, WHY_NONE, WHY_NOT_YET } from './types.ts'
 import { LINE_SHIELD, LINE_WEDGE, LINE_WINGS, STANCE_NONE, STANCE_OPEN } from './types.ts'
 import type { FieldInput, FieldState, Grp, Hero, Point, Squad } from './types.ts'
@@ -27,7 +27,8 @@ const cells = (n: number): number => n * P.field.unit
 /** 이 편이 장수를 따라 진을 맞추나 (장수가 있고 followHero 가 켜져 있으면) */
 export const follows = (s: FieldState, side: 0 | 1): boolean => P.field.followHero === 1 && s.heroes.some(h => h.side === side)
 const heroOf = (s: FieldState, side: 0 | 1): Hero | null => s.heroes.find(h => h.side === side) ?? null
-const groupOf = (s: FieldState, side: 0 | 1, g: Grp): Squad[] => s.squads.filter(q => q.side === side && q.grp === g)
+// 사람이 쥔 편의 원군(무리 5)은 본대 무리에 넣지 않는다 — 넣으면 기준점·차례가 원군 쪽으로 끌려 본대가 원군에게 걸어갔다 (형 12-02)
+const groupOf = (s: FieldState, side: 0 | 1, g: Grp): Squad[] => s.squads.filter(q => q.side === side && q.grp === g && !lateSquad(s, q))
 const live = (qs: readonly Squad[]): Squad[] => qs.filter(q => q.men > 0)
 const sorted = (s: FieldState, qs: Squad[]): Squad[] => qs.sort((a, b) => rankCmp(s, a, b))
 

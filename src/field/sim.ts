@@ -67,6 +67,19 @@ export function squadCount(men: number): number {
  * 사람이 죽으면 다시 잰다 — 깎이는 대는 줄이 짧아지고 얇아진다. 큰 대는 열이 bodyMaxRanks 에 닿은 뒤 옆으로만 넓어진다 (큰 군의 줄이 적 날개를 넘는다).
  * 1200명 판의 처음 대(앞줄 150 · 활 75 · 기병 75)는 옛 고정 몸(3×2 · 3×2 · 3×3칸)과 같다. bodyByMen 0 이면 옛 고정 몸.
  */
+/** 갓 선 대(사람 men 명 · 깎이지 않음)의 줄 방향 몸 폭 — fitBody 와 같은 셈 (처음 진의 폭을 사람 수에 맞추는 데 쓴다) */
+export function freshBodyW(grp: Grp, men: number): number {
+  const F = P.field, u = F.unit
+  if (F.bodyByMen !== 1) return F.bodyWCells * u
+  const n = Math.max(1, men)
+  const asp = grp === 'horse' ? F.horseAspectPermille : F.bodyAspectPermille
+  const x = idiv(n * MILLI, Math.max(1, asp)), r0 = isqrt(x)
+  const ranks0 = clamp(r0 * r0 < x ? r0 + 1 : r0, 1, F.bodyMaxRanks), files0 = idiv(n + ranks0 - 1, ranks0)
+  const files = Math.max(1, Math.min(files0, idiv(n + F.bodyThinRanks - 1, F.bodyThinRanks)))
+  const mw = grp === 'horse' ? F.horseManWPermille : grp === 'bows' ? F.bowsManWPermille : F.manWPermille
+  return Math.max(mul(u, F.bodyMinPermille), idiv(files * mw * u, MILLI))
+}
+
 export function fitBody(q: Squad): void {
   const F = P.field, u = F.unit
   const hold = q.grp === 'front' && q.form === FORM_HOLD
@@ -155,8 +168,15 @@ export function createField(setup: LiveSetup): FieldState {
     const cp = setup.map.camps[side]
     const bu = campU(s, side), bv = campV(s, side)
     // 진영: 줄은 spread 로 퍼지고 뒷줄(활·기병)은 face 반대쪽으로 rowGap 만큼씩 물러난다 (axis 0 은 u 쪽, axis 1 은 v 쪽)
+    // 무리 폭: 진영 폭(cp.spread)이 위끝 · 사람이 적으면 대 몸 폭 × 사이 배만큼만 (9명 판이 수천 명 판과 같은 폭에 흩어지던 것 · 형 12-02)
+    const spreadOf = (grp: Grp): number => {
+      const men = ls.men[grp], n = squadCount(men)
+      if (n <= 0) return cp.spread
+      const need = idiv(n * freshBodyW(grp, idiv(men + n - 1, n)) * P.field.spreadGapPermille + MILLI * unit - 1, MILLI * unit)
+      return clamp(need, Math.min(P.field.spreadMinCells, cp.spread), cp.spread)
+    }
     const place = (grp: Grp, i: number, n: number): Point => {
-      const along = idiv(((2 * i + 1) - n) * cp.spread * unit, 2 * n)
+      const along = idiv(((2 * i + 1) - n) * spreadOf(grp) * unit, 2 * n)
       if (map.raid?.success && side === map.raid.defender) {
         // Resting detachments occupy streets behind the gate, in scattered quarters.
         const lane = ROW[grp], offset = Math.floor(roll(s.seed, i, 'quarters:' + lane) * 8)
@@ -355,6 +375,10 @@ function arriveReinf(s: FieldState): void {
       if (ridge) {
         const foe = nearestFoe(s, squad, () => true)
         if (foe) attackGroup(s, [squad], foe.id)
+      } else if (still(s, r.side)) {
+        // 사람이 쥔 편의 원군은 본대 뒤 제 집결점으로 가서 무리 5 명령을 기다린다 (본대 진은 건드리지 않는다)
+        squad.manual = 1; squad.order = ORD_MOVE; squad.orderTick = s.tick
+        squad.goal = leash(s, squad, { u: squad.homeU, v: squad.homeV }, banks(s))
       }
     }
     emit(s, { kind: 'reinf', side: r.side, id: -1, u: base.u, v: base.v, n: r.men, ...(ridge && (r.rescue || lineUnderPressure(s, r.side)) ? { how: 1, to: first } : {}) })

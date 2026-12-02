@@ -4478,7 +4478,12 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
       delete frame.campaignBattle
       frame.remove()
       cur = null; sel = {}; active = undefined; upto = undefined
-      advanceTo()
+      // 전장 기록을 다시 못 돌리면(기록 형식이 어긋남) 검은 덮개에 갇히지 않게 카드 정산으로 넘긴다 (형 12-02 「대승인데 까만 화면에서 안 넘어감」)
+      try { advanceTo() } catch (e) {
+        console.error('[campaign] field replay failed, falling back to card resolution', e)
+        done[key] = {cmds:[]}
+        advanceTo()
+      }
     }}
     frame.src = new URL('field.html?mvp&campaign&lang='+lang(),location.href).href
     ov.append(frame)

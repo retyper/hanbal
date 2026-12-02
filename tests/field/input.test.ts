@@ -171,3 +171,9 @@ test('큰 수 입력: 화살비·옆치기는 OP_AIM 으로 찍은 자리 · 앞
   stepField(s, [rallyInput(ctx({ tick: 1 }))])
   assert.equal(s.squads.find(q => q.side === 0 && q.grp === 'bows')!.order, 0)
 })
+
+// 원군 무리(5)에 내린 명령도 기록에서 다시 읽혀야 한다 — 못 읽으면 전역 정산이 예외로 멈춰 검은 화면에 갇혔다 (형 12-02)
+test('기록: 원군 무리(g=5) 명령이 serialize → parse 로 그대로 돌아온다', () => {
+  const inputs = [{ tick: 3, g: 0 as const, op: 0, u: 100, v: 200 }, { tick: 40, g: 5 as const, op: 0, u: 300, v: 400 }, { tick: 41, g: 5 as const, op: 1, u: 0, v: 0 }]
+  assert.deepEqual(parse(serialize(inputs)), inputs)
+})

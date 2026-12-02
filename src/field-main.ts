@@ -312,7 +312,7 @@ let cam = newCam(vp, bounds())
 
 function resize(): void {
   vp = { w: Math.max(1, innerWidth), h: Math.max(1, innerHeight) }
-  dpr = Math.min(devicePixelRatio || 1, low ? 1 : P.field.dprMax)
+  dpr = Math.min(devicePixelRatio || 1, low ? P.field.dprLow : P.field.dprMax)
   // 화소 수 상한: 큰 화면에서 캔버스가 수천만 화소가 되지 않게 (4K 에서 프레임이 20ms 를 넘던 것)
   if (vp.w * vp.h * dpr * dpr > P.field.canvasPixelsMax) dpr = Math.sqrt(P.field.canvasPixelsMax / (vp.w * vp.h))
   paintKey.x = NaN

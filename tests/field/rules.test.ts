@@ -297,7 +297,10 @@ test('잠든 대는 목책을 깎지 않는다', () => {
   const s = createField(plainSetup(1, 1300, false, stakeMap()))
   const gate = s.map.pieces.find(p => p.kind === 'gate')!
   const q = pick(s, 0, 'front')
-  keepOnly(s, [q, pick(s, 1, 'front')])
+  const b = pick(s, 1, 'front')
+  keepOnly(s, [q, b])
+  // 적 대는 멀리 둔다 — 처음 진 폭이 사람 수에 맞춰 좁아지면(12-02) 적 대가 20틱 안에 와서 치고 잠을 깨웠다 (이 시험은 잠든 대만 본다)
+  place(b, gate.u0 + 20, 1, b.men)
   place(q, gate.u0 - 1, (gate.v0 + gate.v1) / 2, 1300)
   q.sleep = 50
   const hp = gate.hp
