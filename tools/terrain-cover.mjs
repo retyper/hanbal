@@ -1,6 +1,9 @@
 /**
  * 고지 맵 가림 가면 굽기 (12-02) — 풍경 그림에서 「윗면」 화소만 남긴 그림을 만든다.
  *   node tools/terrain-cover.mjs [--band=160] [--probe]
+ *   고갯길(12-02): node tools/terrain-cover.mjs --map=pass-defend (또는 pass-attack) [--guide=…] — 뒤집은 판은 만들지 않는다(두 배치는 따로 그린 그림)
+ *     도면 숲(#2f4a2a) 은 가면에 넣지 않는다 · 경계 옆이 숲 → 도면 그대로 · 길·비탈 → 줄이기만 · 벼랑 → 그림 색으로 양쪽
+ *     terrain.json 의 그 맵 항목에 cover 만 넣는다 · 미리보기 <맵>-sheet.png · 두 배치가 다 있으면 pass-preview.png 로 쌓음
  * 게임은 「낮은 땅 병사 → 가림 가면 → 윗면 병사」 차례로 그려, 턱 뒤에 선 낮은 땅 병사를 윗면이 가리게 한다.
  * 하는 일 (반 크기 1920² 에서 찾고 → 판 크기 3840² 로 올려 깃을 단다)
  *   1. 도면(D:/에셋창고/tmp/guide/high-defend.png · 1920² = 판의 반)의 색으로 칸을 나눈다
@@ -19,16 +22,23 @@
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, statSync } from 'node:fs'
 import { tmpdir as osTmp } from 'node:os'
-import { join, resolve, extname } from 'node:path'
+import { join, resolve, extname, basename } from 'node:path'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const argv = process.argv.slice(2)
 const PROBE = argv.includes('--probe')
 const BAND = Number((argv.find((a) => a.startsWith('--band=')) ?? '--band=160').slice(7)) // 남길 띠 폭(판 px · 0 = 다)
-const GUIDE = 'D:/에셋창고/tmp/guide/high-defend.png'
+const opt = (k, d) => { const a = argv.find((s) => s.startsWith(`--${k}=`)); return a === undefined ? d : a.slice(k.length + 3) }
+// 맵 이름(12-02 고갯길부터): --map=pass-defend [--guide=…] · 인자 없으면 예전처럼 high-defend (+ 뒤집은 high-attack)
+const MAP = opt('map', 'high-defend')
+if (!/^(high-defend|pass-defend|pass-attack)$/.test(MAP)) throw new Error('모르는 맵: ' + MAP)
+const KIND = MAP.split('-')[0] // high | pass
+const HIGH = KIND === 'high'
+const GUIDE = opt('guide', `D:/에셋창고/tmp/guide/${MAP}.png`)
 const OUT = join(ROOT, 'public/realm/field-high')
-const FULL = join(OUT, 'high-defend.webp')
-const HALF = join(OUT, 'high-defend@half.webp')
+const FULL = join(OUT, `${MAP}.webp`)
+const HALF = join(OUT, `${MAP}@half.webp`)
+const OWN = HIGH ? 'high-' : MAP // public 에 쓰는 파일은 이 앞머리만 (고갯길을 굽다가 high-* 를 덮지 않게)
 const PREV_DIR = 'D:/에셋창고/tmp/terr'
 const BOARD = 3840
 const MOVE = 70 // 도면 경계에서 옮길 수 있는 띠(판 px)
@@ -77,6 +87,7 @@ async function openChrome() {
   const PROTECT = [FULL, HALF, GUIDE].map((p) => resolve(p))
   const save = async (name, outPath, type = 'image/png', q) => {
     if (PROTECT.includes(resolve(outPath))) throw new Error('원본은 고치지 않는다: ' + outPath)
+    if (resolve(outPath).startsWith(resolve(OUT)) && !basename(outPath).startsWith(OWN)) throw new Error('이 맵 파일이 아니다: ' + outPath)
     const url = await ev(`window.S[${JSON.stringify(name)}].toDataURL(${JSON.stringify(type)}${q === undefined ? '' : ', ' + q})`)
     const buf = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')
     if (buf.length === 0) throw new Error('0바이트 ' + outPath)
@@ -149,6 +160,99 @@ function lib() {
   return true
 }
 
+// ── 고갯길 미리보기 자리 (판 px · 480² 칸 왼위) ─────────────────
+const PASS_PV = {
+  'pass-defend': {
+    seams: [['세로 이음 x≈1312 · 숲', 1072, 300], ['세로 이음 x≈1312 · 고갯길', 1072, 1700], ['가로 이음 y≈1312 · 동쪽 벼랑', 800, 1072], ['네 조각 모서리 (2528,2528) · 숲', 2288, 2288]],
+    bars: [['고갯마루 북쪽 턱', 600, 820], ['왼 팔 북쪽 턱', 60, 1460], ['왼 팔 남쪽 벼랑', 60, 1900], ['마루 남쪽 벼랑', 560, 2500], ['마루 동쪽 벼랑·비탈', 820, 1500]],
+  },
+  'pass-attack': {
+    seams: [['세로 이음 x≈2528 · 숲', 2288, 300], ['세로 이음 x≈2528 · 고갯길', 2288, 1700], ['가로 이음 y≈1312 · 서쪽 벼랑', 2600, 1072], ['네 조각 모서리 (1312,2528) · 숲', 1072, 2288]],
+    bars: [['고갯마루 북쪽 턱', 2780, 840], ['오른 팔 북쪽 턱', 3300, 1460], ['오른 팔 남쪽 벼랑', 3300, 1900], ['마루 남쪽 벼랑', 2760, 2480], ['마루 서쪽 벼랑·비탈', 2540, 1500]],
+  },
+}
+/** 고갯길 한 배치 시트: (가) 전체 (나) 도면 경계 덧그림 (다) 이음 1:1 넷 (라) 가면 빨강 + 병사 막대 · 두 배치가 다 있으면 pass-preview.png 로 쌓는다 */
+async function passPreview(box) {
+  const PV = PASS_PV[MAP]
+  const res = await c.run((box, PV, BW_, BH_, MAP) => {
+    const S = window.S, K = window.K, BW = 3840, A = S.A, G = S.G
+    const label = (x, t, X, Y, sz = 18) => { x.font = `bold ${sz}px sans-serif`; x.fillStyle = '#000c'; x.fillText(t, X + 1, Y + 1); x.fillStyle = '#fff'; x.fillText(t, X, Y) }
+    const red = (src) => { const o = K.mk(src.width, src.height), x = K.ctx(o); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ff2020'; x.fillRect(0, 0, o.width, o.height); return o }
+    const coverR = red(S.cover)
+    const SW = 2880, SH = 44 + 960 + 40 + 480 + 34 + 480 + 10
+    const sheet = K.mk(SW, SH), sx = K.ctx(sheet)
+    sx.fillStyle = '#111'; sx.fillRect(0, 0, SW, SH)
+    const T0 = 44
+    label(sx, `${MAP}`, 8, 22, 22)
+    // (가)
+    const small = K.scale(S.full, 960, 960)
+    sx.drawImage(small, 0, T0); label(sx, '(가) 전체', 8, T0 + 22)
+    // (나) 1/4 크기에서 경계: 노랑 = 도면 숲 경계 · 하늘 = 도면 윗면 경계 · 빨강 = 가면 경계(최종)
+    const Q = 960, ov = K.mk(Q, Q), ox = K.ctx(ov); ox.drawImage(small, 0, 0)
+    const id = ox.getImageData(0, 0, Q, Q), d = id.data
+    const gw = new Uint8Array(Q * Q), gu = new Uint8Array(Q * Q), bm = new Uint8Array(Q * Q)
+    for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) { const i = y * Q + x, g = G[(2 * y + 1) * 1920 + 2 * x + 1]; gw[i] = g === 6 ? 1 : 0; gu[i] = g === 1 ? 1 : 0; bm[i] = S.Bm[(4 * y + 2) * BW + 4 * x + 2] }
+    const paint = (m, r, g, b) => { for (let y = 1; y < Q - 1; y++) for (let x = 1; x < Q - 1; x++) { const i = y * Q + x; if (m[i] !== m[i + 1] || m[i] !== m[i + Q] || m[i] !== m[i - 1] || m[i] !== m[i - Q]) { d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b } } }
+    paint(gw, 255, 225, 40); paint(gu, 40, 230, 255); paint(bm, 255, 40, 40)
+    ox.putImageData(id, 0, 0)
+    sx.drawImage(ov, 960, T0); label(sx, '(나) 노랑 = 도면 숲 경계 · 하늘 = 도면 윗면 경계 · 빨강 = 가면 경계', 968, T0 + 22, 16)
+    // (다) 이음 1:1 넷 (2×2)
+    PV.seams.forEach(([t, X, Y], k) => { const cx = 1920 + (k % 2) * 480, cy = T0 + Math.floor(k / 2) * 480; sx.drawImage(S.full, X, Y, 480, 480, cx, cy, 480, 480); label(sx, `(다${k + 1}) ${t}`, cx + 6, cy + 20, 15) })
+    // 그림이 도면에서 통째로 밀렸나: 1/4 크기 「숲 아님」 대 「밝은 풀」 이 가장 잘 겹치는 밀림
+    const sd = K.px(small).data, L = new Float32Array(Q * Q)
+    for (let i = 0; i < Q * Q; i++) L[i] = 0.299 * sd[i * 4] + 0.587 * sd[i * 4 + 1] + 0.114 * sd[i * 4 + 2]
+    const Lb = K.boxBlur(K.boxBlur(L, Q, Q, 3), Q, Q, 3)
+    const hist = new Float64Array(256); for (const v of Lb) hist[Math.min(255, Math.max(0, Math.round(v)))]++
+    let sum = 0, tot = Q * Q; for (let i = 0; i < 256; i++) sum += i * hist[i]
+    let sB = 0, wB = 0, best = 0, thr = 128
+    for (let t = 0; t < 256; t++) { wB += hist[t]; if (!wB) continue; const wF = tot - wB; if (!wF) break; sB += t * hist[t]; const v = wB * wF * (sB / wB - (sum - sB) / wF) ** 2; if (v > best) { best = v; thr = t } }
+    const art = new Uint8Array(Q * Q); for (let i = 0; i < Q * Q; i++) art[i] = Lb[i] > thr ? 1 : 0
+    let bs = [0, 0, -1]
+    for (let dy = -30; dy <= 30; dy++) for (let dx = -30; dx <= 30; dx++) {
+      let inter = 0, uni = 0
+      for (let y = 40; y < Q - 40; y += 2) for (let x = 40; x < Q - 40; x += 2) { const a = art[(y + dy) * Q + x + dx], g = 1 - gw[y * Q + x]; if (a && g) inter++; if (a || g) uni++ }
+      const iou = inter / uni; if (iou > bs[2]) bs = [dx, dy, iou]
+    }
+    let i0 = 0, u0 = 0; for (let y = 40; y < Q - 40; y += 2) for (let x = 40; x < Q - 40; x += 2) { const a = art[y * Q + x], g = 1 - gw[y * Q + x]; if (a && g) i0++; if (a || g) u0++ }
+    // (라) 막대
+    const aAt = (x, y) => (x < 0 || y < 0 || x >= BW || y >= BW ? 0 : A[y * BW + x])
+    const inB = (x, y) => (x < 0 || y < 0 || x >= BW || y >= BW ? 0 : S.Bm[y * BW + x])
+    const info = []
+    const Y1 = T0 + 960 + 40, Y2 = Y1 + 480 + 34
+    PV.bars.forEach(([t, X, Y], k) => {
+      const bl = []
+      let j = 0
+      for (let x = X + 24; x < X + 470; x += 34) for (let y = Y + 50; y < Y + 440; y++) if (!inB(x, y - 1) && inB(x, y) && inB(x, y + 12) && !inB(x, y - 30)) { const off = [8, 16, 24, 32][j++ % 4]; bl.push({ x, foot: y + off, kind: 'N', off }); break }
+      let m = 0
+      for (let x = X + 41; x < X + 470; x += 68) for (let y = Y + 30; y < Y + 380; y++) if (inB(x, y - 1) && !inB(x, y) && !inB(x, y + 20) && inB(x, y - 20)) { const off = [50, 80][m++ % 2]; bl.push({ x, foot: y + off, kind: 'S', off }); break }
+      const drawBars = (cx) => { for (const b of bl) { cx.fillStyle = b.kind === 'N' ? '#2a62ff' : '#21b8ff'; cx.fillRect(b.x - X - BW_ / 2, b.foot - Y - BH_, BW_, BH_); cx.strokeStyle = '#06123a'; cx.lineWidth = 1; cx.strokeRect(b.x - X - BW_ / 2 + 0.5, b.foot - Y - BH_ + 0.5, BW_ - 1, BH_ - 1) } }
+      const a = K.mk(480, 480), ax = K.ctx(a)
+      ax.drawImage(S.full, X, Y, 480, 480, 0, 0, 480, 480); drawBars(ax); ax.drawImage(S.cover, box.x - X, box.y - Y)
+      sx.drawImage(a, k * 480, Y1); label(sx, `(라${k + 1}) ${t} (${X},${Y}) · 풍경→막대→가면`, k * 480 + 6, Y1 - 10, 15)
+      const b = K.mk(480, 480), bx2 = K.ctx(b)
+      bx2.drawImage(S.full, X, Y, 480, 480, 0, 0, 480, 480); drawBars(bx2); bx2.globalAlpha = 0.45; bx2.drawImage(coverR, box.x - X, box.y - Y); bx2.globalAlpha = 1
+      sx.drawImage(b, k * 480, Y2); label(sx, '같은 자리 · 가면 빨강 반투명', k * 480 + 6, Y2 - 10, 15)
+      for (const q of bl) { let hid = 0; for (let yy = q.foot - BH_; yy < q.foot; yy++) if (aAt(q.x, yy) >= 128) hid++; q.hidden = hid }
+      info.push({ t, X, Y, bars: bl.map((q) => `${q.kind}${q.off}@${q.x},${q.foot}:${q.hidden}`), nOk: bl.filter((q) => (q.kind === 'N' ? Math.abs(q.hidden - q.off) <= 2 : q.hidden === 0)).length, n: bl.length })
+    })
+    // 막대 설명
+    label(sx, '막대: 진파랑 N = 북쪽 턱 바로 뒤 낮은 땅 병사(발이 턱 선 아래 8~32 · 그만큼 가려져야 함) · 하늘 S = 벼랑 앞 병사(안 가려져야 함)', 2400 + 6 - 2400, SH - 2, 14)
+    S.sheet = sheet
+    return { info, shift: { dxBoard: bs[0] * 4, dyBoard: bs[1] * 4, iou: Math.round(bs[2] * 1000) / 1000, iouNoShift: Math.round((i0 / u0) * 1000) / 1000, thr } }
+  }, box, PV, BAR_W, BAR_H, MAP)
+  for (const b of res.info) say(`막대 ${b.t}: 맞음 ${b.nOk}/${b.n} · ${b.bars.join(' ')}`)
+  say(`그림 대 도면 통째 밀림(숲 아님 ↔ 밝은 풀 · 1/4 크기에서 잼 · 판 px): dx ${res.shift.dxBoard} dy ${res.shift.dyBoard} · 겹침 IoU ${res.shift.iou} (안 밀면 ${res.shift.iouNoShift})`)
+  await c.save('sheet', join(PREV_DIR, `${MAP}-sheet.png`))
+  const both = ['pass-defend', 'pass-attack'].map((m) => join(PREV_DIR, `${m}-sheet.png`))
+  if (both.every((p) => existsSync(p))) {
+    await c.run(() => { const S = window.S; for (const k of Object.keys(S)) if (k !== 'guide') delete S[k]; return true })
+    await c.load('s0', both[0]); await c.load('s1', both[1])
+    await c.run(() => { const S = window.S, K = window.K, w = S.s0.width, o = K.mk(w, S.s0.height + S.s1.height + 12), x = K.ctx(o); x.fillStyle = '#000'; x.fillRect(0, 0, o.width, o.height); x.drawImage(S.s0, 0, 0); x.drawImage(S.s1, 0, S.s0.height + 12); S.stack = o; return true })
+    await c.save('stack', join(PREV_DIR, 'pass-preview.png'))
+    say('pass-preview.png 씀 (두 배치 쌓음)')
+  }
+}
+
 const t0 = Date.now()
 const el = () => ((Date.now() - t0) / 1000).toFixed(1) + 's'
 const log = []
@@ -170,12 +274,13 @@ try {
   }
 
   // ── 1. 도면 칸 (반 크기) ─────────────────────────────────────
-  const g1 = await c.run((MOVE, SLOPE_KEEP) => {
+  const g1 = await c.run((MOVE, SLOPE_KEEP, HIGH) => {
     const S = window.S, K = window.K, W = 1920, N = W * W
     const d = K.px(S.guide).data
-    // 칸: 0 미정 · 1 윗면 · 2 낮은 땅 · 3 남쪽 벼랑 면 · 4 옆 벼랑 · 5 비탈
+    // 칸: 0 미정 · 1 윗면 · 2 낮은 땅(고갯길 바닥) · 3 남쪽 벼랑 면 · 4 옆 벼랑 · 5 비탈 · 6 숲(고갯길 맵 · 못 지나감)
     const PAL = [[1, 142, 178, 106], [2, 94, 126, 82], [3, 58, 42, 30], [4, 90, 66, 50], [5, 214, 166, 90]]
-    const G = new Uint8Array(N), cnt = [0, 0, 0, 0, 0, 0]
+    if (!HIGH) PAL.push([6, 47, 74, 42])
+    const G = new Uint8Array(N), cnt = [0, 0, 0, 0, 0, 0, 0]
     for (let i = 0; i < N; i++) {
       const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2]
       let best = 0, bd = 40
@@ -184,7 +289,7 @@ try {
     }
     // 판 맨 아래 띠(도면 테두리 · 왼쪽 윗면까지 낮은 땅 색) — 그 위 줄을 이어 씀
     let BOT = W
-    for (let y = 1800; y < W && BOT === W; y++) { let u = 0; for (let x = 20; x < 500; x++) if (G[y * W + x] === 1) u++; if (u < 240) BOT = y }
+    if (HIGH) for (let y = 1800; y < W && BOT === W; y++) { let u = 0; for (let x = 20; x < 500; x++) if (G[y * W + x] === 1) u++; if (u < 240) BOT = y }
     for (let y = BOT; y < W; y++) for (let x = 0; x < W; x++) G[y * W + x] = G[(BOT - 1) * W + x]
     // 미정(화살·분홍·글자) → 가까운 정해진 칸으로 (너비 우선)
     let q = []; for (let i = 0; i < N; i++) if (G[i]) q.push(i)
@@ -197,13 +302,20 @@ try {
     const dIn = K.edt(nU, W, W), dOut = K.edt(U, W, W), dO = K.edt(O, W, W)
     const sd = new Float32Array(N); for (let i = 0; i < N; i++) sd[i] = U[i] ? dIn[i] : -dOut[i]
     S.sd = sd; S.dO = dO; S.U = U
-    return { cnt, filled, BOT }
-  }, MOVE, SLOPE_KEEP)
-  say(`도면 칸 수(미정·윗면·낮은땅·남벼랑·옆벼랑·비탈) ${g1.cnt} · 메운 칸 ${g1.filled} · 아래 테두리 줄 ${g1.BOT}~ 은 윗줄로 이음`)
+    // 윗면 칸마다 「가장 가까운 바깥 칸」의 종류(너비 우선 · 바깥 칸은 제 종류) — 고갯길 맵에서 경계 옆이 숲·길·벼랑인지 가른다
+    const NC = new Uint8Array(N); let fr = []
+    for (let i = 0; i < N; i++) if (!U[i]) { NC[i] = G[i]; const x = i % W; if ((x > 0 && U[i - 1]) || (x < W - 1 && U[i + 1]) || (i >= W && U[i - W]) || (i + W < N && U[i + W])) fr.push(i) }
+    while (fr.length) { const nf = []; for (const p of fr) { const x = p % W; for (const n of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) if (n >= 0 && n < N && U[n] && !NC[n]) { NC[n] = NC[p]; nf.push(n) } } fr = nf }
+    S.NC = NC
+    const ncCnt = [0, 0, 0, 0, 0, 0, 0]; for (let i = 0; i < N; i++) if (U[i] && dIn[i] <= 1.5) ncCnt[NC[i]]++
+    return { cnt, filled, BOT, ncCnt }
+  }, MOVE, SLOPE_KEEP, HIGH)
+  say(`윗면 경계 칸의 바깥 이웃 종류(미정·윗면·길·남벼랑·옆벼랑·비탈·숲) ${g1.ncCnt}`)
+  say(`도면 칸 수(미정·윗면·낮은땅·남벼랑·옆벼랑·비탈·숲) ${g1.cnt} · 메운 칸 ${g1.filled} · 아래 테두리 줄 ${g1.BOT}~ 은 윗줄로 이음`)
 
   // ── 2. 그림 색 판정 (반 크기) ─────────────────────────────────
   await c.load('art', HALF)
-  const fit = await c.run((MOVE, SLOPE_KEEP) => {
+  const fit = await c.run((MOVE, SLOPE_KEEP, HIGH) => {
     const S = window.S, K = window.K, W = 1920, N = W * W
     const d = K.px(S.art).data; delete S.art
     const R = new Float32Array(N), Gc = new Float32Array(N), B = new Float32Array(N)
@@ -217,11 +329,19 @@ try {
     // 배울 칸: 도면 윗면 안 (판 44~70) = 1 · 도면 밖 (판 −44~−70) = 0 · 도면 벼랑 면 = 0 · 비탈 둘레는 뺌
     const X = [], Y = []
     let ni = 0, no = 0, nr = 0
+    const NC = S.NC
     for (let i = 0; i < N; i += 7) {
       if (dO[i] <= keep + 5) continue
       const s = sd[i]
-      if (G[i] === 1 && s >= 22 && s <= m) { X.push(phi(i)); Y.push(1); ni++ }
-      else if (G[i] !== 1 && G[i] !== 5 && s <= -22 && s >= -m) { X.push(phi(i)); Y.push(0); no++ }
+      if (HIGH) {
+        if (G[i] === 1 && s >= 22 && s <= m) { X.push(phi(i)); Y.push(1); ni++ }
+        else if (G[i] !== 1 && G[i] !== 5 && s <= -22 && s >= -m) { X.push(phi(i)); Y.push(0); no++ }
+        else if ((G[i] === 3 || G[i] === 4) && s <= -4 && s >= -26) { X.push(phi(i)); Y.push(0); nr++ }
+        continue
+      }
+      // 고갯길: 윗면 = 벼랑·길 옆 윗면 안쪽 · 아님 = 벼랑 면 + 숲 (길 바닥 풀은 윗면 풀과 같은 색이라 배우지 않는다)
+      if (G[i] === 1 && s >= 22 && s <= m && NC[i] !== 6) { X.push(phi(i)); Y.push(1); ni++ }
+      else if (G[i] === 6 && s <= -22 && s >= -m) { X.push(phi(i)); Y.push(0); no++ }
       else if ((G[i] === 3 || G[i] === 4) && s <= -4 && s >= -26) { X.push(phi(i)); Y.push(0); nr++ }
     }
     const F = X[0].length, n = X.length
@@ -252,16 +372,27 @@ try {
     }
     S.P = P
     return { ni, no, nr, F, acc: ok / n, acc1: okBy[1] / nBy[1], acc0: okBy[0] / nBy[0] }
-  }, MOVE, SLOPE_KEEP)
+  }, MOVE, SLOPE_KEEP, HIGH)
   say(`색 판정 배움: 윗면 ${fit.ni} · 바깥 ${fit.no} · 벼랑 면 ${fit.nr} · 특징 ${fit.F} · 맞힘 ${(fit.acc * 100).toFixed(1)}% (윗면 ${(fit.acc1 * 100).toFixed(1)} · 아님 ${(fit.acc0 * 100).toFixed(1)})`)
 
   // ── 3. 가면 (반 크기) → 매끈하게 ─────────────────────────────
-  const mk3 = await c.run((MOVE, SLOPE_KEEP) => {
+  const mk3 = await c.run((MOVE, SLOPE_KEEP, HIGH) => {
     const S = window.S, K = window.K, W = 1920, N = W * W, m = MOVE / 2, keep = SLOPE_KEEP / 2
     const sd = S.sd, dO = S.dO, U = S.U, P = S.P
     const M = new Uint8Array(N)
     let slopeCells = 0
+    const NC = S.NC, ncRule = [0, 0, 0, 0, 0, 0, 0]
     for (let i = 0; i < N; i++) {
+      if (!HIGH && Math.abs(sd[i]) <= m && dO[i] > keep) {
+        // 고갯길: 바깥 이웃이 숲 → 도면 그대로(나무 꼭대기가 윗면 위로 걸쳐 그려짐 · 숲엔 병사가 없어 가릴 일도 없음)
+        //         길·비탈 → 도면 윗면 안에서 그림이 「아니다」 할 때만 줄임(길 풀은 윗면 풀과 같은 색이라 늘리지 않음)
+        //         벼랑 → 그림 색으로 양쪽
+        const k = NC[i]; ncRule[k]++
+        if (k === 6) M[i] = U[i]
+        else if (k === 3 || k === 4) M[i] = P[i] > 0.5 ? 1 : 0
+        else M[i] = U[i] && P[i] > 0.5 ? 1 : 0
+        continue
+      }
       if (sd[i] > m) M[i] = 1
       else if (sd[i] < -m) M[i] = 0
       // 비탈 둘레: 도면 윗면 안에서만 · 그림이 바위라 하면 뺀다(늘리지는 않음 — 비탈 풀이 윗면으로 잡히지 않게)
@@ -274,7 +405,7 @@ try {
     let f = new Float32Array(N); for (let i = 0; i < N; i++) f[i] = M[i]
     for (let k = 0; k < 2; k++) { f = K.boxBlur(f, W, W, 3); for (let i = 0; i < N; i++) f[i] = f[i] > 0.5 ? 1 : 0 }
     // 띠 밖은 도면 그대로 다시 못 박음 · 비탈 칸은 늘 0
-    for (let i = 0; i < N; i++) { if (sd[i] > m) f[i] = 1; else if (sd[i] < -m || S.G[i] === 5) f[i] = 0 }
+    for (let i = 0; i < N; i++) { if (sd[i] > m) f[i] = 1; else if (sd[i] < -m || S.G[i] === 5) f[i] = 0; else if (!HIGH && NC[i] === 6) f[i] = U[i] }
     const M2 = new Uint8Array(N); for (let i = 0; i < N; i++) M2[i] = f[i]
     const r1b = K.comps(M2, W, W, 1, (mem) => mem.some((p) => sd[p] > 10) && mem.length >= 150)
     const r0b = K.comps(M2, W, W, 0, (mem) => mem.some((p) => sd[p] < -10) && mem.length >= 150)
@@ -291,9 +422,13 @@ try {
     }
     S.M2 = M2
     delete S.P
-    return { slopeCells, r1, r0, r1b, r0b, changedBoardPx: changed * 4, moved: out }
-  }, MOVE, SLOPE_KEEP)
+    // 벼랑 옆에서 옮길 수 있는 끝(±70)에 닿은 경계 칸 수 — 많으면 그림과 도면이 70 넘게 어긋난 것
+    let capHit = 0, capAll = 0
+    for (let y = 1; y < W - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (M2[i] && (!M2[i - 1] || !M2[i + 1] || !M2[i - W] || !M2[i + W]) && (HIGH || NC[i] === 3 || NC[i] === 4)) { capAll++; if (Math.abs(sd[i]) >= m - 2) capHit++ } }
+    return { slopeCells, r1, r0, r1b, r0b, changedBoardPx: changed * 4, moved: out, ncRule, capHit, capAll }
+  }, MOVE, SLOPE_KEEP, HIGH)
   say(`가면(반 크기): 비탈 둘레 도면 그대로 ${mk3.slopeCells} 칸 · 섬 지움 윗면 ${JSON.stringify(mk3.r1)} 구멍 ${JSON.stringify(mk3.r0)} · 다듬은 뒤 ${JSON.stringify(mk3.r1b)} ${JSON.stringify(mk3.r0b)} · 도면과 다른 넓이 ${mk3.changedBoardPx} 판px²`)
+  if (!HIGH) say(`띠 안 칸의 규칙(바깥 이웃 · 미정·윗면·길·남벼랑·옆벼랑·비탈·숲) ${mk3.ncRule} · 벼랑 옆 경계 ${mk3.capAll} 칸 중 ±70 끝에 닿음 ${mk3.capHit}`)
   say(`경계가 도면 경계에서 옮겨진 거리(판 px · + 는 도면 윗면 안쪽으로 물러남) ${JSON.stringify(mk3.moved)}`)
 
   // ── 4. 판 크기로 · 깃 · 띠만 남김 · 자르기 ─────────────────────
@@ -356,7 +491,7 @@ try {
   const Q = pick[0]
   say(`가면 webp q 후보 [q, 판, 반] ${JSON.stringify(qs)} → q=${Q} (둘 합 ${pick[1] + pick[2]} ≤ ${LIMIT})`)
   const sizes = {}
-  const COVER = join(OUT, 'high-defend-cover.webp'), COVER_H = join(OUT, 'high-defend-cover@half.webp')
+  const COVER = join(OUT, `${MAP}-cover.webp`), COVER_H = join(OUT, `${MAP}-cover@half.webp`)
   sizes.cover = await c.save('cover', COVER, 'image/webp', Q)
   sizes.coverHalf = await c.save('coverHalf', COVER_H, 'image/webp', Q)
   // 알파가 살았나: 저장한 것을 다시 읽어 견줌
@@ -370,8 +505,23 @@ try {
   })
   say(`다시 읽은 가면: 알파 차 최대 ${chk.alphaMax} · 평균 ${chk.alphaMean.toFixed(3)} · 8 넘게 다른 칸 ${chk.alphaOver8} · 불투명 칸 RGB 평균 차 ${chk.rgbMean.toFixed(2)}`)
 
-  // ── 5. 좌우 뒤집은 판 (적이 위) ──────────────────────────────
   const ATK = join(OUT, 'high-attack.webp'), ATK_H = join(OUT, 'high-attack@half.webp'), ATK_C = join(OUT, 'high-attack-cover.webp'), ATK_CH = join(OUT, 'high-attack-cover@half.webp')
+  if (!HIGH) {
+    // ── 고갯길: terrain.json 의 이 맵 항목에 cover 만 넣는다(다른 항목은 그대로) ──
+    const jp = join(OUT, 'terrain.json'), doc = JSON.parse(readFileSync(jp, 'utf8'))
+    const ent = doc.maps?.find((m) => m.id === MAP)
+    if (ent === undefined) throw new Error(`terrain.json 에 ${MAP} 항목이 없다 — terrain-stitch.mjs --map=${MAP} 먼저`)
+    ent.cover = {
+      file: `field-high/${MAP}-cover.webp`, half: `field-high/${MAP}-cover@half.webp`, x: box.x, y: box.y, w: box.w, h: box.h, band: BAND,
+      feather: FEATHER, webpQ: Q, bytes: sizes.cover, halfBytes: sizes.coverHalf,
+      note: '판 px 상자 · 반 크기 그림은 x,y,w,h ×0.5 자리 · 윗면(밝은 연두) 화소만 — 숲·고갯길 바닥·벼랑 면·비탈 뺌 · 경계에서 안쪽 band px 띠만 남김(그 안쪽은 투명) · 그리는 차례: 낮은 땅 병사 → cover → 윗면 병사',
+      edgeRule: '도면 경계 ±70 판px 띠 안에서만 그림 색으로 옮김 · 바깥 이웃이 숲이면 도면 그대로 · 길·비탈이면 줄이기만 · 벼랑이면 양쪽',
+      made: '2026-12-02 tools/terrain-cover.mjs',
+    }
+    writeFileSync(jp, JSON.stringify(doc, null, 1) + '\n')
+    say(`terrain.json: ${MAP} 에 cover 넣음`)
+  } else {
+  // ── 5. 좌우 뒤집은 판 (적이 위) ──────────────────────────────
   const oldMeta = JSON.parse(readFileSync(join(OUT, 'terrain.json'), 'utf8'))
   const imgQ = oldMeta.image?.webpQ ?? oldMeta.maps?.[0]?.image?.webpQ ?? 0.9
   await c.load('flip', FULL, true)
@@ -414,12 +564,16 @@ try {
     made: '2026-12-02 tools/terrain-cover.mjs (high-defend 좌우 뒤집음 · 다시 webp)',
     cover: coverMeta('field-high/high-attack-cover.webp', 'field-high/high-attack-cover@half.webp', mbox, sizes.attackCover, sizes.attackCoverHalf),
   }
-  const meta = { version: 2, board: BOARD, note: 'maps[] = 고지 맵 수비 쪽마다 한 항목 · id 로 찾는다 · mirrorOf 는 그 항목을 좌우로 뒤집은 판', maps: [defend, attack] }
+  // 다른 맵(고갯길 등) 항목은 그대로 둔다
+  const others = (oldMeta.maps ?? []).filter((m) => m.id !== 'high-defend' && m.id !== 'high-attack')
+  const meta = { version: 2, board: BOARD, note: oldMeta.note ?? 'maps[] = 맵·배치마다 한 항목 · id 로 찾는다 · mirrorOf 는 그 항목을 좌우로 뒤집은 판', maps: [defend, attack, ...others] }
   writeFileSync(join(OUT, 'terrain.json'), JSON.stringify(meta, null, 1) + '\n')
-  say('terrain.json 씀 (maps 둘)')
+  say('terrain.json 씀 (high 둘 + 다른 맵 ' + others.length + ')')
+  }
 
   // ── 6. 미리보기 ─────────────────────────────────────────────
   await c.load('full', FULL)
+  if (!HIGH) { await passPreview(box) } else {
   const crops = [
     ['북쪽 턱 A (곶 북면)', 1660, 720],
     ['북쪽 턱 D (골 바닥)', 1080, 2020],
@@ -507,7 +661,9 @@ try {
   for (const b of bars) say(`막대 ${b.t}: ${b.bars.join(' ')}`)
   await c.save('sheet', join(PREV_DIR, 'cover-preview.png'))
   for (const k of [0, 1, 2]) await c.save('z' + k, join(PREV_DIR, `cover-edge-z${k + 1}.png`))
-  for (const [k, p] of Object.entries({ cover: COVER, coverHalf: COVER_H, attack: ATK, attackHalf: ATK_H, attackCover: ATK_C, attackCoverHalf: ATK_CH })) sizes[k] = statSync(p).size
+  for (const [k, p] of Object.entries({ attack: ATK, attackHalf: ATK_H, attackCover: ATK_C, attackCoverHalf: ATK_CH })) sizes[k] = statSync(p).size
+  }
+  for (const [k, p] of Object.entries({ cover: COVER, coverHalf: COVER_H })) sizes[k] = statSync(p).size
   say('크기 ' + JSON.stringify(sizes))
-  writeFileSync(join(PREV_DIR, 'cover-log.txt'), log.join('\n') + '\n')
+  writeFileSync(join(PREV_DIR, HIGH ? 'cover-log.txt' : `${MAP}-cover-log.txt`), log.join('\n') + '\n')
 } finally { await c.close() }
