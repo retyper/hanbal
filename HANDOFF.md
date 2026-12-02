@@ -6,6 +6,10 @@
 - 블루스크린이 또 나면 그 작업을 멈추고 형에게 알린다. C 에만 있던 작은 필수품(키 · Claude 기억 · 스킬 · Codex 설정)은 `D:/C-백업-20261130` 에 복사해 뒀다.
 
 
+## ★ 2026-12-03 새벽 Claude · 에셋 관문 · 장수·명령 그림 · 눈 검수 전수 → `docs/realm/production/PROGRESS-20261203.md` 먼저
+- 형 지적 하나 = 검사 하나 (ASSET-GATE.md · `npm run lint:assets` L1~L6 · 기준선은 줄기만) · 띠를 바꾸면 `tools/asset-vision.mjs <띠>` 눈 검수를 받고 캐시를 같이 커밋한다
+- 형이 정할 것: 대무신·다물·주몽 공격 칸 갈아 끼우기(`D:/에셋창고/fix-1203/stage/before-after.png`) · 타이틀 A/B
+
 ## 2026-11-30 낮 Claude · 체험판(Next Fest) 빌드 스위치
 - `npm run build:demo`(→ dist-demo) · `npm run dev:demo`(5176). `src/realm/edition.ts` DEMO — 배우는 판 + 1장 + 열전 숲. 2장부터·자유 판은 「정식판에서 열립니다」 · 1장 승리 뒤 체험판 끝 안내.
 - **다음:** ① dist-demo 가 3.5GB(본편 그림·영상 전부) → 체험판에 안 쓰는 장·열전 판·장수 그림을 빼는 단계(pages-shrink 처럼 빌드 뒤 걸러 내기) ② desktop/ Electron 포장을 체험판으로도(별도 스팀 앱) ③ 체험판 심의 — RATING-KR.md 「데모」(12월 안 내용 굳히고 1월 초 신청 · 스팀 제출 1-18/2-1).
