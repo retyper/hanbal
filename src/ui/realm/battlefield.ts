@@ -4472,7 +4472,9 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
     if (how !== 'now') { frame.style.opacity = '0'; frame.style.pointerEvents = 'none' }
     frame.addEventListener('fieldready', () => { frame.dataset['ready'] = '1' }, { once: true })
     const foe = l.atkFaction === host.me ? l.defender : l.atkFaction!
-    frame.campaignBattle = {mission,nations:[host.me,foe],finish(orders) {
+    // 장수마다 제 전투 띠 이름 (카드 싸움과 같은 고름 · 형 12-03 「아군 장수는 왜 죄다 견지 아라」)
+    const heroStrips = Object.fromEntries(mission.sides.flatMap(s => { const gh = s.hero ? prev.heroes[s.hero.id] : undefined; return gh ? [[gh.id, generalSprite(gh, P.realm.tacArtMinStat)]] : [] }))
+    frame.campaignBattle = {mission,nations:[host.me,foe],heroStrips,finish(orders) {
       if (!frame.isConnected || t.line?.key !== key) return
       done[key] = {cmds:[],fieldOrders:orders}
       delete frame.campaignBattle

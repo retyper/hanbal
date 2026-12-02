@@ -1,0 +1,3714 @@
+{
+ "gen-adogan": {
+  "sha1": "c474b85bdbad67993fc416fce0e18b3b195ba35d",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "trousers are light cream/beige, matching the robe, instead of the dark brown trousers in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-alpyeong": {
+  "sha1": "a410a6299d4d493626b108b9d8ea62d71504df37",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "robe is noticeably shorter, ending around the hips/upper thigh, with baggy dark trousers showing; cell 1 has a long robe reaching to about the knees"
+   },
+   {
+    "cell": 4,
+    "what": "short tunic-length robe with prominent baggy trousers instead of the long knee-length robe"
+   },
+   {
+    "cell": 5,
+    "what": "short tunic-length robe with prominent baggy trousers instead of the long knee-length robe"
+   },
+   {
+    "cell": 6,
+    "what": "robe shortened to mid-thigh with trousers showing, unlike the long robe in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-ara": {
+  "sha1": "7b8cf7e004a3c32768b4e3e33bfd7278cc29666d",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "Torso armor is drawn as a tight, curvy fitted bodice instead of cell 1's boxy layered lamellar chest plates, which gives her a more mature, adult figure than in cell 1."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-areum": {
+  "sha1": "35d0e6e2d11e83c8a5a0aee4cf975c8a35e5fdda",
+  "same": true,
+  "confidence": 0.75,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aryeong": {
+  "sha1": "85684f9436e50225ab95f1057959382edf2a8f83",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "Outfit reads as a one-piece, fuller olive dress with a lower-cut neckline. Cell 1 has a wrap top with a cream waist sash and split skirt panels, and the cream sash is missing here."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-adogan": {
+  "sha1": "f85f7ec6956056b52a715380a621ef1b49d9f84e",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-alpyeong": {
+  "sha1": "fb8f13a85cd440466c5bddb41a99445c78adf90b",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-ara": {
+  "sha1": "91d93b0b6bedf6edaa33ac63858496b89de9c54f",
+  "same": false,
+  "confidence": 0.55,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "The outfit looks different. The torso is a fully covered armored bodice with no bare midriff, and both arms have long armored sleeves. Cell 1 has a low-cut top with a bare midriff and bare arms with bracers."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-areum": {
+  "sha1": "afbfde0f15209d8e842de7b58b79c3157df368ad",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-aryeong": {
+  "sha1": "ab4b05152702ba306a4c8f536cadaef51aaf197e",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-bakdal": {
+  "sha1": "3c6d4d932f6b47c939fcd93c69c6767983800922",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-baram": {
+  "sha1": "25ee190bb4f0c5364c52f91fea4ec568c2144a69",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-03-sea-trader": {
+  "sha1": "2afcd26f9946db3e8a1419e045e4903da3b0b48b",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-09-farmer-conscript": {
+  "sha1": "16b01e2738d21b28c60fee164b7951b917165a67",
+  "same": false,
+  "confidence": 0.72,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Plain brown belted jacket replaces the ornate patterned armored coat from cell 1; the figure also looks slimmer and less chibi"
+   },
+   {
+    "cell": 4,
+    "what": "Plain brown jacket and trousers instead of the ornate patterned armor coat"
+   },
+   {
+    "cell": 5,
+    "what": "Plain brown jacket and trousers instead of the ornate patterned armor coat"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-17-saro-isageum": {
+  "sha1": "3db6db50a20b0fbd4be9358a72736e7d7bb00113",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-19-sabeol-veteran": {
+  "sha1": "2d627cd623af062d50a483d57f1a5d80ced721dc",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-22-ungcheon-gomnae": {
+  "sha1": "da7e2709d099ece41a760d37f59206f279b81ef9",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-23-sangdang-soedal": {
+  "sha1": "b3ecdd63f7d039950b69f4c4ef45d68e4e9378e9",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-26-gampyeong-gaetbeol": {
+  "sha1": "44937d2edca7e77d2bcb124099dffb7c5372610a",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-27-maek-maekdol": {
+  "sha1": "f7e0ebc18a1a3ab8173a40ff0041595260142c73",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-30-gwanna-soemoe": {
+  "sha1": "a55f645a80f746f805ba9e991c41330c9497f8e1",
+  "same": true,
+  "confidence": 0.88,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-38-chopal-palmae": {
+  "sha1": "46427b1862269a274511e006d12664a684ca8e66",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Taller, slimmer build with a smaller head than the stocky cell 1. The outfit reads as a plain fur parka without the ornate armored plates, and a round bronze medallion replaces the green twin-orb pendant."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-41-goja-bau": {
+  "sha1": "bee914f998f6bffa09fa57d2604d5346cc0e0bed",
+  "same": true,
+  "confidence": 0.82,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-48-gwanna-musoe": {
+  "sha1": "ca30b6c2233a55c4b17d27a21e22421c4bb62171",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-49-goguryeo-sona": {
+  "sha1": "f5d678ddcf15831ffbe927ed84b2043fe481d87a",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-51-biryuna-mulgyeol": {
+  "sha1": "89333fa6104936315cdfb474e7dc377a1f42324d",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-54-mokji-mahan": {
+  "sha1": "94e02ad5ebf76ff6fd7d580b08f80716cb36f38c",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-55-saro-bakdal": {
+  "sha1": "38774be639e37cb4cc525f044e9542a8af344e7c",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-57-bihwa-neup": {
+  "sha1": "d6bbbaae5d533181cf27fcb29bb095ca8b3fce5b",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-58-usan-uhae": {
+  "sha1": "8cb9f4f84ab156d414ed17a68ce5a5eaf37a9612",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-63-chopal-yeoul": {
+  "sha1": "971cd819b94be4c9c078221288f73ee46f3c1a53",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-63-heomcheuk-beogeum": {
+  "sha1": "a375caa879b79776456b6bb8ea4aa791c44990c4",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-65-sangdang-soemangchi": {
+  "sha1": "f2b7dff5ae1adf0e7229112890558e91e8394d92",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-67-gosaburi-buri": {
+  "sha1": "fd076be19b7e50b6b0b6e9b7a05639fac11d620a",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-70-siljik-pado": {
+  "sha1": "b50743f53d0563b8936ae08f1cd701df8a43302f",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-g-88-wander-soeul": {
+  "sha1": "35cf96869217aaee67a7d0bc1f5422e1991fe9d3",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-02-goguryeo-lady": {
+  "sha1": "6e8adaf092f44470a96cb8b9fef01c7221358abb",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "lower garment is a long, baggy dark red-brown skirt/trousers instead of the shorter red wrap over a brown layered skirt, and the bell mace is missing"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-05-baekje-queen": {
+  "sha1": "1ddbf13383f72913f775a99e21de3a8146165cda",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-06-buyeo-huntress": {
+  "sha1": "d7e4e5ad6fab6b9685341c383995d7a0cbd4dac7",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "outfit changed: torso is covered by a long belted tunic with no bare midriff, and the legs wear dark trousers/leggings instead of bare legs under a short skirt"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-08-mahan-warrior": {
+  "sha1": "ea62b01a677a85a5f6f48565f410914e123c1313",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-10-pirate-captain": {
+  "sha1": "d57c23283e16ca2168bcc57a2794ae9c912d9401",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-102-garak-dana": {
+  "sha1": "d995eda2c62c3dead9bb4e3ce883806cbb966ca9",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "lower outfit changes from the armored tassets over baggy reddish trousers to a short ruffled red skirt over dark tight leggings"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-12-court-dancer": {
+  "sha1": "cbf947854cc151e723193e75346bb1f7a6fa7294",
+  "same": false,
+  "confidence": 0.55,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "outfit reads as a one-piece red dress with the midriff covered, where cell 1 has a cropped off-shoulder top with a bare midriff"
+   },
+   {
+    "cell": 6,
+    "what": "top has long red sleeves and covers the midriff, unlike cell 1's short puff-sleeve crop top with cream drapes and bare midriff"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-13-young-archer": {
+  "sha1": "701f10672d7355e663b54f8c215309a9fb6cbfbc",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-14-feast-spy": {
+  "sha1": "a4026813a183aa4fd2f43aefd184172ff2926bd8",
+  "same": true,
+  "confidence": 0.75,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-17-mahan-pearl-diver": {
+  "sha1": "1696ad6daafc09623e03f9a1b802c50ccbb8d8ba",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-18-jinhan-salt-widow": {
+  "sha1": "c188961e2169b53aa54f3797b629c13705d45516",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "outfit is a long closed purple robe/coat covering the torso over trousers, not cell 1's cropped wrap top with bare midriff"
+   },
+   {
+    "cell": 5,
+    "what": "same long closed robe over trousers; the cropped top and bare midriff from cell 1 are gone"
+   },
+   {
+    "cell": 6,
+    "what": "wears a full-length one-piece robe/dress with a covered midriff instead of a cropped top with a separate skirt"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-21-baekje-court-dancer": {
+  "sha1": "60e4dee026ac8212284ccb73c485f31964fe6ece",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "skirt is a plain long maroon skirt with a slit, missing the tiered ruffled layers and tan/gold hem bands seen in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-22-dongye-tiger-huntress": {
+  "sha1": "f2cf6701236f0e80d775812993906abdca037f1a",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-23-usisan-whale-queen": {
+  "sha1": "913bde2427ba2b138c26a1ce131adbd19cd89676",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-24-apdok-queen": {
+  "sha1": "396654dbc007b67cd25ad421b1634b0d3e186dbc",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "robe looks like a covered-shoulder, long ankle-length gown with no trousers showing, unlike cell 1's off-shoulder top over a shorter robe with green trousers"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-25-bihwa-priestess": {
+  "sha1": "346b64bdf81bff47611c1823be9cf2f1e2e744a6",
+  "same": false,
+  "confidence": 0.55,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "torso looks fully covered by the robe and belt; cell 1 has a cropped top with a bare midriff"
+   },
+   {
+    "cell": 4,
+    "what": "torso looks fully covered by the robe and belt; cell 1 has a cropped top with a bare midriff"
+   },
+   {
+    "cell": 5,
+    "what": "torso looks fully covered by the robe and belt; cell 1 has a cropped top with a bare midriff"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-26-iseo-tomboy-general": {
+  "sha1": "d01576c714dc1a3653bd21574bc65abdbc084b2a",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-29-golpo-janmul": {
+  "sha1": "3fcd3479888258c09fe02298ff8a78b73fd94102",
+  "same": false,
+  "confidence": 0.55,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "top looks like a short crop top with a bare midriff and navel showing, while cell 1 has a covered waist cincher under the bodice; the figure also looks scaled smaller overall"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-31-dabeol-dalbit": {
+  "sha1": "484e6b94c52da7e900f998c7a260793253f60585",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-34-chopal-deulme": {
+  "sha1": "3fa9790b309e1f0cab211fbe073a180e686d5102",
+  "same": true,
+  "confidence": 0.75,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-36-baekje-maena": {
+  "sha1": "cbaa7f68beafb607dbd054115a8329a5e34a38ae",
+  "same": false,
+  "confidence": 0.8,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "wears a long-sleeved green wrap jacket/robe over a covered torso instead of cell 1's bare-midriff halter top with bracers"
+   },
+   {
+    "cell": 4,
+    "what": "long-sleeved wide-cuffed green wrap coat with longer layered skirt instead of the halter top and bare midriff"
+   },
+   {
+    "cell": 5,
+    "what": "long-sleeved green wrap jacket covering the torso instead of the bare-midriff halter outfit"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-38-sangdang-bulmae": {
+  "sha1": "3672156324c3e437c5524e3ab0b8ec75a11eaac7",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-40-mujin-munui": {
+  "sha1": "497af45f7114a207de262163588d7dc7634ee0b5",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-41-hwanna-beodeul": {
+  "sha1": "e4afe1f3d5fa144b5646e2d18dbf2d25a9bade87",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-43-uga-nuri": {
+  "sha1": "b339d92138613ab1aeeaef93182bbd790b2c39ff",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "outfit changes: a loose light blouse with a vest replaces the padded brown jacket, and the skirt is longer and fuller, with no light apron panel"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-48-mujin-mudeung": {
+  "sha1": "beac226043055a960efadbe580c1dfae0687048f",
+  "same": false,
+  "confidence": 0.85,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "Wears a long ankle-length robe/skirt instead of the short tunic over baggy trousers with fur-cuffed boots, and the face looks older and more wrinkled than cell 1."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-53-hwanna-gabi": {
+  "sha1": "8a7f3381b030ad1c5593e0467619d517453240dd",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-56-dongokjeo-sogeum": {
+  "sha1": "610cbdd9be1ac5e1a4fb97d36d93fa6ffd942fef",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "Outfit changes to a full-length long-sleeved gown with a covered waist and a full skirt with no slit. Cell 1 has a bare midriff, a corset bodice and a slit skirt. The body also looks heavier and fuller."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-61-iseo-sinae": {
+  "sha1": "f4a256aa1d89817e4964fefacae32e0425feb157",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Drawn noticeably smaller overall, and the robe is shorter, ending above the knees with baggy dark trousers showing. In cell 1 the robe reaches the knees and no trousers are visible."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-64-miri-dallae": {
+  "sha1": "d4282d1f024527f96d7cf3ad8dfc94a9af503ff3",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-71-yeonna-neoul": {
+  "sha1": "dfa10360dd166a4652c5ca656a2b3d70e19dd4ea",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "trousers are dark brown/grey instead of the purple trousers in cell 1, and the coat looks longer"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-72-eumjeup-beol": {
+  "sha1": "d3f4ecbab21a20161493cf5ccd292e72f815b007",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-76-gampyeong-baetsagong": {
+  "sha1": "db7faa17c66a870faf647f223e4909f9eb0b31e8",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "legs show bare skin at the knees above the boots, while the other cells show dark trousers/leggings under the jacket"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-79-yangmaek-solmae": {
+  "sha1": "41f054028db83f61a5a1f8949998d5627afbeb44",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-80-usan-gangchi": {
+  "sha1": "9bc18551a84e810545136f1625c7a57b30e96e41",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-81-byeokjin-byeolbit": {
+  "sha1": "78b2c07d4211f87a817829394a1d4b9a11b785f4",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-base-w-83-gyeonji-beodeul": {
+  "sha1": "e968f024becc0f3a802f868c30f46ae6aafb8949",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "outfit layered differently: a dark vest over a short-sleeved top instead of the off-shoulder white blouse with a cropped top; the wheat bundle worn on the back in cell 1 is missing"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-bdanbi": {
+  "sha1": "48e7a6eadd0124da9ff9012f18d357528bcfc4ae",
+  "same": false,
+  "confidence": 0.72,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "outfit changes to a gold laced vest over a covered shirt instead of the low-cut cream blouse with sash; wrapped leggings added; face looks more mature"
+   },
+   {
+    "cell": 4,
+    "what": "gold vest/harness layered over the shirt instead of the low-cut blouse; leg wraps added; hair ornaments look like orange ribbons instead of wheat sprigs"
+   },
+   {
+    "cell": 5,
+    "what": "gold vest layered over the shirt instead of the low-cut blouse; leg wraps added; hair ornaments look like orange ribbons instead of wheat sprigs"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-beom": {
+  "sha1": "d81abb444b6b6b881bb2aefb8ea2dbfa96c63b93",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-beombal": {
+  "sha1": "9159a2d3dd54bf4d75c341cf06230cc0c67b1239",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-beomi": {
+  "sha1": "ab4df698934a588283daba7555e56b85f1db1f69",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "outfit reads as a one-piece tiger-stripe dress covering the midriff, vs cell 1's crop top with bare midriff over a separate skirt"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-bira": {
+  "sha1": "a4e4756454a7a5e5c129415b886e26c69366b34b",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-budeul": {
+  "sha1": "d2bb281d4760a49de92d5f2c0a9ba60fc37827ee",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "top is a longer wrap-style jacket closed down to the belt, covering the midriff; cell 1 has a cropped low-cut top with bare midriff"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-byeol": {
+  "sha1": "4b748fd400fe5d1c87d17747f2ad9832a52703a5",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-daeso": {
+  "sha1": "af7a5d2e3647c383a3470836d6bcb3aab61ce00d",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-dallae2": {
+  "sha1": "459df48309c5c3283cd2a1f8af20b11d28928c7d",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-dalli": {
+  "sha1": "cc60a3750b2c590c2c68e5dfdc1b1eb7af65a1d1",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "outfit layering changes: a fur-trimmed mantle/collar over the shoulders and a bulkier belted jacket replace the plain sleeveless vest from cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-danbi": {
+  "sha1": "5580137661fe72cd2e30f47ba374f789b027d7d1",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-dangung": {
+  "sha1": "85e564e9de0f9f24e905aeb99813899e27e61326",
+  "same": false,
+  "confidence": 0.8,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "hair worn loose and flowing instead of a long braid; no leopard-print capelet; wears a full red gold-trimmed robe covering the torso instead of a red crop top with bare midriff"
+   },
+   {
+    "cell": 3,
+    "what": "covered cream blouse/undershirt instead of the low-cut red crop top with bare midriff"
+   },
+   {
+    "cell": 4,
+    "what": "covered cream blouse under a long red robe with wide sleeves instead of the low-cut crop top with bare midriff"
+   },
+   {
+    "cell": 5,
+    "what": "covered cream blouse under a long red robe with wide sleeves instead of the low-cut crop top with bare midriff"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-darae": {
+  "sha1": "d5896f0e6a4cee8bef10252725eadba0e6775f40",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-dokmudeom": {
+  "sha1": "78f74472cd6324e635531d218a20e7c3c9f831d4",
+  "same": false,
+  "confidence": 0.62,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "lower garment is a large red embroidered skirt/tabard panel instead of cell 1's brown front flaps over dark trousers"
+   },
+   {
+    "cell": 5,
+    "what": "same red embroidered skirt panel instead of cell 1's brown flaps over trousers"
+   },
+   {
+    "cell": 6,
+    "what": "lower body is a long dark ankle-length robe/skirt instead of cell 1's trousers tucked into boots"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-eomni": {
+  "sha1": "9dcbdf2ff439ecdb85164191ea9810c2f5329f41",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-gamsil": {
+  "sha1": "2144f32efe0955bbeba0903a979aa2a0a86ba3d0",
+  "same": false,
+  "confidence": 0.72,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "outfit changes to baggy tan harem trousers under layered sashes, with long sleeves, instead of the slit skirt and off-shoulder bodice"
+   },
+   {
+    "cell": 4,
+    "what": "covered long-sleeved top and baggy tan trousers instead of the low-cut off-shoulder bodice and slit skirt"
+   },
+   {
+    "cell": 5,
+    "what": "covered long-sleeved top and baggy tan trousers instead of the low-cut off-shoulder bodice and slit skirt"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-gaon": {
+  "sha1": "699d2b9421b9f3c677ab0022e6179d791c99c3b8",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-goeun": {
+  "sha1": "f0b0284329e83a46212ccea7e319b9cedd69f062",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "looks more mature and more adult in proportion, with a smaller head relative to a taller, curvier body; the outfit reads as a full-length closed gown with a lower-cut bodice instead of the slit skirt with bare midriff; no fan visible"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-gom": {
+  "sha1": "dffdd4abe16e3692189a8c871ff51b7079df927a",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-gomok": {
+  "sha1": "086c8403ca32da96185328fa4298212563f295b7",
+  "same": false,
+  "confidence": 0.85,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "white hair under a cloth cap with a feather instead of the dark topknot with bone ornaments; looks older; plain brown tunic instead of the ornate gold-trimmed patterned tunic and crescent necklace"
+   },
+   {
+    "cell": 4,
+    "what": "cloth cap with feather instead of the dark topknot; white hair and an older face; plain brown tunic without the ornate patterns or necklace"
+   },
+   {
+    "cell": 5,
+    "what": "cloth cap with feather instead of the dark topknot; white hair and an older face; plain tunic without the ornate patterned tunic or necklace"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-gureum": {
+  "sha1": "73e1447a20283de0936cd7a74ea1d83231164ec3",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "Skirt is now a long blue skirt reaching the boots, with no stockinged legs visible, versus the knee-length layered skirt with visible stockings in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-haebi": {
+  "sha1": "cd1d2b47fe88ff89dfe73fda8dcb4aa859ffc6b7",
+  "same": true,
+  "confidence": 0.75,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-haedal": {
+  "sha1": "9c3a1b2bfb0df9ee7ee0aa95654a98f0ecd2b4dc",
+  "same": false,
+  "confidence": 0.8,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "hair worn long and loose instead of the side braid; outfit is a covered, belted long-sleeve coat/tunic dress instead of the low-cut crop top with bare midriff and slit skirt"
+   },
+   {
+    "cell": 4,
+    "what": "loose hair instead of the braid; long layered coat-dress with a covered midriff instead of the crop top and skirt"
+   },
+   {
+    "cell": 5,
+    "what": "loose hair instead of the braid; long layered coat-dress with a covered midriff instead of the crop top and skirt"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-haesol": {
+  "sha1": "ff3bb765e1f06b360fabce93bc544dc581d44eb1",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-halla": {
+  "sha1": "d014229b25b0d74c42656496e11e2e4ca4340a70",
+  "same": false,
+  "confidence": 0.8,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "wears a floor-length robe covering the legs instead of the knee-length robe over dark trousers and boots"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-heo": {
+  "sha1": "c9b1b3962d3a8fb40120adb706c9cf56bd5557fa",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-hogong": {
+  "sha1": "abd8775497007bb0c713502661c219777936db3d",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Looks older: a long, pointed grey goatee replaces the short trimmed beard, and he wears a large white bead necklace instead of the small green beads."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-hyeopbo": {
+  "sha1": "783f0bca239f9c21b0ba654697cd423af776da07",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-irang": {
+  "sha1": "45f589a795dfe61b0a3c0309133a24d61e72998a",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-jinha": {
+  "sha1": "2c3c4616200a472ad5064e4b12430875e8f2df5c",
+  "same": false,
+  "confidence": 0.72,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "Noticeably taller, slimmer body with a smaller head relative to the body than cell 1's compact proportions; the face also reads older and more serious"
+   },
+   {
+    "cell": 5,
+    "what": "Same as cell 4: elongated, taller figure with a smaller head ratio and a more mature, stern face than cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-jumong": {
+  "sha1": "a438e1c12f6bec47da34ed27a9bf099b478538a4",
+  "same": false,
+  "confidence": 0.72,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "Wears a red cloth headband over bare hair with a topknot instead of cell 1's feathered metal helmet."
+   },
+   {
+    "cell": 3,
+    "what": "Red headband over bare hair instead of the helmet. Wears a plain sashed robe with no lamellar armor on the torso or skirt. Face looks older and more serious."
+   },
+   {
+    "cell": 4,
+    "what": "Red headband over bare hair instead of the helmet. Wears a plain sashed robe instead of lamellar armor. Face looks older and more serious."
+   },
+   {
+    "cell": 5,
+    "what": "Red headband over bare hair instead of the helmet. Wears a plain sashed robe instead of lamellar armor. Face looks older and more serious."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-maehwa": {
+  "sha1": "3c9c48e383568fde7ade159ea260cf02a3227ae9",
+  "same": false,
+  "confidence": 0.8,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Taller, more mature proportions with a noticeably smaller head than cell 1's chibi build. Outfit is a covered long coat/robe instead of the off-shoulder low-cut top."
+   },
+   {
+    "cell": 4,
+    "what": "Taller, more mature proportions with a smaller head than cell 1. Wears a covered high-neck long coat instead of the off-shoulder low-cut top."
+   },
+   {
+    "cell": 5,
+    "what": "Taller, more mature proportions with a smaller head than cell 1. Wears a covered long coat/robe instead of the off-shoulder low-cut top."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-malgalgi": {
+  "sha1": "21b83925bd22e4aeb281efe316a1be871d55caeb",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-mari": {
+  "sha1": "4445ff7f7e4d3761f3e66c8901c88b0bd60225bb",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-maro": {
+  "sha1": "6119270d92fdc9648b00cab9699f295f6dd52ae6",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-mdallae": {
+  "sha1": "85cb2a5755399e0298548ee8d5b5d933e6441088",
+  "same": false,
+  "confidence": 0.62,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "Outfit changes: a long blue-purple robe/dress covers the legs to the boots, and leather lamellar plates sit on the torso. Cell 1 has a dark robe split open at the legs with the plated leather skirt at the waist."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-mir": {
+  "sha1": "549f5d639cf1de7ae11440b9e721323dae7c31be",
+  "same": false,
+  "confidence": 0.68,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "the headband and feather ornament from cell 1 are missing, leaving a bare-head ponytail; the figure also looks slimmer and taller, with a smaller head relative to the body"
+   },
+   {
+    "cell": 4,
+    "what": "no headband or feather in the hair; the body looks slimmer and taller, with a smaller head than cell 1"
+   },
+   {
+    "cell": 5,
+    "what": "no headband or feather in the hair; the body looks slimmer and taller, with a smaller head than cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-mulbeom": {
+  "sha1": "cf824ecbbf8df634f393ffe9eb232068049f276f",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "character drawn noticeably smaller overall than in cell 1 (shorter body and smaller head and figure)"
+   },
+   {
+    "cell": 6,
+    "what": "top appears as a longer covered tunic with no bare midriff, unlike the crop top in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-mulsae": {
+  "sha1": "cc6a870b7b625d63dabd58fea40d64407855f180",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-musoe": {
+  "sha1": "e12d9843a7117f1d2a2c2cd1773faf8e33e4998f",
+  "same": true,
+  "confidence": 0.7,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-nuri": {
+  "sha1": "d7abb31dd878b4bb239915fe7da3dbeafe0a44d4",
+  "same": false,
+  "confidence": 0.85,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "wears a long floor-length robe/skirt instead of the short fur-trimmed tunic over trousers and fur boots"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-ocheongan": {
+  "sha1": "d8e393571468064a8bd0d4aca4a57ffe0d02a175",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-odi": {
+  "sha1": "cbc7b8628fa17a946266fac529dd3f1ad88605c5",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-odogan": {
+  "sha1": "a270a91e682478a77f44d637c74bb58f4bf5cca7",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-ogan": {
+  "sha1": "24141223d05d7a18414173f36a7b05b6491d27a5",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-onjo": {
+  "sha1": "38dee182793d65ae029238fd9d2573d58d9db782",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "robe is open into a low V-neck showing a gold inner chest garment, while cell 1 has a closed, covered navy robe with gold shoulder armor"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-sagong": {
+  "sha1": "2a65dd799177851f3fb09c9db1d4ff9c3b33383c",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-sdallae": {
+  "sha1": "87036e6fceb2057b32af3260b85398d5b188c97f",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "adds a long flowing red cloak/cape trailing behind; cell 1 has only a short shoulder capelet"
+   },
+   {
+    "cell": 5,
+    "what": "adds a long flowing red cloak/cape trailing behind; cell 1 has only a short shoulder capelet"
+   },
+   {
+    "cell": 6,
+    "what": "heavy fur-trimmed mantle covers the shoulders instead of the off-shoulder top with capelet"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-sincheongan": {
+  "sha1": "5093fadd7814032689b6729dbc1ff81301bac1b6",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-sinneoul": {
+  "sha1": "a9fc785130b17249cd3975d60eae78606e374f74",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-soebi": {
+  "sha1": "c693002b7299aeecbb3686b3b06cf250b38316c2",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-soenun": {
+  "sha1": "8a552bcb9b61aca89c98dd41e298416dd19244d5",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-sogeumbi": {
+  "sha1": "4482491f0e14b8c5dd4a87d078e8e427aab763fb",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "outfit shifts to a redder, ornately patterned armored tunic with red trim, and the rope coil on the shoulder is gone; cell 1 has a plainer brown wrap jacket with a rope coil"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-songbi": {
+  "sha1": "05deeb58a1635323bc097f985033fbf55eec2c77",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "The outfit is shorter: the robe and skirt end around the knees and show bare legs above the boots, while cell 1 has a long skirt down to the boots. The bare midriff is also not visible."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-sori": {
+  "sha1": "37edef30110edd4ac80f789b9857c22a79bb5b43",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-soseono": {
+  "sha1": "55aa24efc0d4321a7b97c256df13f3b761ec4f00",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "no fur mantle; wide-sleeved layered robe instead; small floral hair ornament instead of gold crown; long loose hair"
+   },
+   {
+    "cell": 4,
+    "what": "no fur mantle; dark wide-sleeved over-robe; floral hair ornament instead of gold crown; long loose hair"
+   },
+   {
+    "cell": 5,
+    "what": "no fur mantle; wide-sleeved over-robe; floral hair ornament instead of gold crown; long loose hair"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-tahae": {
+  "sha1": "40f0b7b597a2df0d0bb305c031c485379959f752",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-yeodogan": {
+  "sha1": "1ba565f72d7a3fe5a0fdf957910f8d36ba374f08",
+  "same": true,
+  "confidence": 0.88,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-yucheongan": {
+  "sha1": "a54f3fdb9d6a86ce97c1034de6fbf4d2a33d1f37",
+  "same": false,
+  "confidence": 0.68,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "neckline is covered with a high wrapped collar instead of the low-cut bodice, and dark trousers show under a split robe instead of a full skirt"
+   },
+   {
+    "cell": 4,
+    "what": "covered, higher neckline instead of the low-cut bodice; robe is split over visible dark trousers instead of a long skirt"
+   },
+   {
+    "cell": 5,
+    "what": "covered, higher neckline instead of the low-cut bodice; robe is split over visible dark trousers instead of a long skirt"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-aw1-yusugan": {
+  "sha1": "5e257433d703828fd5d5c66c671903d03dcabe63",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-bakdal": {
+  "sha1": "f0071cd2d060649014f61026bbb86e8c8b0db7d0",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-baram": {
+  "sha1": "cadc1b461e4c9c12daf977651e3f8cb6b3a14fd8",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-01-master-smith": {
+  "sha1": "f599a7aa0f5c2658d1363679358f3536eb08a400",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-03-sea-trader": {
+  "sha1": "b88f7970411db263ce3f925db1dce8beda47eca0",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-04-jinhan-giant": {
+  "sha1": "a72ae13f43c82cdafddaaf98cff1a684f3611532",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-05-mahan-chieftain": {
+  "sha1": "9d8e95f981c8226c367ec92fb80893c8a40b996a",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-07-drunk-warrior": {
+  "sha1": "0f2be3e218760b4a1cab02e8df2dd321dc804211",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-08-veteran": {
+  "sha1": "35dd62ae8cc82db3edcef1c6ccfde6764fcf7cde",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-09-farmer-conscript": {
+  "sha1": "fe35fa0d1f3b844e801d8f0bf7e62425eb22b3da",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-12-silla-youth": {
+  "sha1": "7d83dfbe71a5c6ba547ee03a0aabe8a2b1ae97b5",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-15-shaman-man": {
+  "sha1": "80fdcb567d2381e9f5edef5b8f7caf630e4661b2",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-17-saro-isageum": {
+  "sha1": "40c12ab8dcef70f3a39ef74cbda3a7a4a475a500",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-18-daegaya-king": {
+  "sha1": "ae0dd23f26ea69a0c628df6f0b989ed220de56b8",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-19-sabeol-veteran": {
+  "sha1": "b7a7cccf8bbe19d7b00be16b376ba32769ca62cb",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-20-samul-sea-lord": {
+  "sha1": "0d4e45e0cded0417e1b7e9346632b5931b74afce",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-22-ungcheon-gomnae": {
+  "sha1": "2eab8ea47bd004fa0bc55abd7814ff8a9499790e",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-23-sangdang-soedal": {
+  "sha1": "f6939e564042bff90e5ca32fce27779bf2cb1678",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-24-wansan-onsan": {
+  "sha1": "2720ce0c6d7b69fbea3619e63ff25be6d8d6d169",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-25-balla-keunmoe": {
+  "sha1": "7de02822bc635608409d1188b84cc01346798fa0",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "Looks like a younger, slimmer man with a shorter trimmed beard. His robe is a cleaner, fitted long coat with a red sash, and the bead necklace and medallion are missing. Cell 1 has a long full beard, a bulky ragged robe, and prayer beads with a medallion."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-26-gampyeong-gaetbeol": {
+  "sha1": "919f8412364d6d792d9b2c670dfb260e10dcb289",
+  "same": false,
+  "confidence": 0.55,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "face reads older and more serious, with a stern, narrower bearded face instead of the round, broadly grinning face in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-27-maek-maekdol": {
+  "sha1": "b2ce3b9d3679e0240f4d366b91cb2b79a9d1db59",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-29-yeonna-myeongsol": {
+  "sha1": "c3ad3a34e23b2e6de14a88439b0033d78b26fd6b",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "face looks younger with a short dark beard instead of cell 1's long grey beard"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-30-gwanna-soemoe": {
+  "sha1": "d91f86312ae322a216bd827497102f64ef42d9c7",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-32-uga-sodu": {
+  "sha1": "a7edbbb94f5bb465aecb981fd91449384c25b82a",
+  "same": true,
+  "confidence": 0.75,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-33-jeoga-metdol": {
+  "sha1": "134c23606e5aed764b753bf74d362fa35d8016ee",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-35-dabeol-dalgu": {
+  "sha1": "e1d4bda2112745f7e9ff153dc3e266e82751feb4",
+  "same": true,
+  "confidence": 0.7,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-36-gammun-gamdol": {
+  "sha1": "b0c9c3741c5c8ff43ae58412ce0338e7c13e95f9",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "face is clean-shaven and looks younger; cell 1 has a chin beard/goatee and a more mature look"
+   },
+   {
+    "cell": 3,
+    "what": "younger, beardless face compared with cell 1's goatee"
+   },
+   {
+    "cell": 4,
+    "what": "younger, beardless face compared with cell 1's goatee"
+   },
+   {
+    "cell": 5,
+    "what": "younger, beardless face compared with cell 1's goatee"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-37-eumjeup-jeup": {
+  "sha1": "c92ed69e966b8a0c8e0830f75a803ecaf7bf50c6",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-38-chopal-palmae": {
+  "sha1": "99f030348135b3fb77d13adae453d1f22ff9a146",
+  "same": false,
+  "confidence": 0.75,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Face looks younger and boyish with no mustache or goatee; cell 1 is a mature bearded man"
+   },
+   {
+    "cell": 4,
+    "what": "Clean-shaven, youthful face instead of the mature bearded face in cell 1"
+   },
+   {
+    "cell": 5,
+    "what": "Clean-shaven, youthful face instead of the mature bearded face in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-40-anya-adan": {
+  "sha1": "50eb5cdf6d20313b31ac49f7e1c6447e1b011c1e",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-41-goja-bau": {
+  "sha1": "611da22890e6c8876b881843fb322d3d633e317c",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-42-dokro-garam": {
+  "sha1": "15982ffdbd0e8ea633b548b52388a4bad77c2f2d",
+  "same": false,
+  "confidence": 0.8,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "Looks younger and clean-shaven, with no mustache or goatee. Hair is smoother and neater rather than curly and messy. The blue bead necklace is missing, and the wrap jacket is plainer with grey trousers."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-43-hwanna-amnok": {
+  "sha1": "1d22d171fb9574c5a71036e822c53b5a5cc64587",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-44-maga-malgup": {
+  "sha1": "318dff0edc21e6456310f0733c78edfc6fd86df3",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-45-dabeol-deulgae": {
+  "sha1": "160dc278081a6b91ad783d91d8fec64a4af7edbc",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-46-uga-nureongso": {
+  "sha1": "54511dcc943c6d52df681393be6a45738295c482",
+  "same": true,
+  "confidence": 0.88,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-47-guga-sanyanggae": {
+  "sha1": "83b7cc53cc07f10a74b64395ea739e451541b761",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-48-gwanna-musoe": {
+  "sha1": "ab4e911aa11694133a1ac96ddc25f7ab5fd8626a",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-49-goguryeo-sona": {
+  "sha1": "a44e05d125e040838e0388d20ba3912876ec90ed",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-50-bullae-gwaha": {
+  "sha1": "85ff7928b0b03b40aac1ba5dcd0d143508b58578",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-51-biryuna-mulgyeol": {
+  "sha1": "0b185c5f92aca9da97cb0f067cf7281924cb5acb",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-52-tamna-oreum": {
+  "sha1": "3a5027402d277e61c7c1031ae28f9a500bb02e24",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-53-baekje-haeru": {
+  "sha1": "47346346c35cecdb4d3a31887ec535a5b945cd11",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-54-mokji-mahan": {
+  "sha1": "f97636c6371cd8fba646e0c629a5db2c009be2bd",
+  "same": true,
+  "confidence": 0.9,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-55-saro-bakdal": {
+  "sha1": "163cc7976c3d9ba4674d7208e0ca49548c64da74",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-56-haseulla-gwahama": {
+  "sha1": "e78eadd1397dc54cebe1093a616de53abf2ac49f",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-57-bihwa-neup": {
+  "sha1": "db7c56e749481b3ccc2310fb7ca739bb212a58a1",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-58-usan-uhae": {
+  "sha1": "8bf5c93f4f60a67cc9da57b80ba3ccbc0d1033dd",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-59-yangmaek-maekson": {
+  "sha1": "8ca0fc89c893e1d06cfc7e6275de55786a3046bf",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-60-eupcha-hangyeol": {
+  "sha1": "b4c0c2999f46b0985a71a0225e2df9f59ae7697b",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-60-golbeol-golgae": {
+  "sha1": "b2fffbb44f4464aae1b5c7356bc1d06c2bd8f7b8",
+  "same": true,
+  "confidence": 0.9,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-61-apdok-ap": {
+  "sha1": "ceb5f2c916a9f58f2fd2745180edc1d96538db28",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-61-heomcheuk-bawi": {
+  "sha1": "fcee65a869cbb4d83a83a050e42ac97a6cbf6b46",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-62-beonye-hanul": {
+  "sha1": "758e9a1f3d4746a05223de15276b9c1da5d6131a",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-62-gammun-gamnamu": {
+  "sha1": "f3d792870377fabbc280ee7e015519a015094eae",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-63-chopal-yeoul": {
+  "sha1": "88b36deb86dd49df79525b08ad7cf1459af60e3f",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-63-heomcheuk-beogeum": {
+  "sha1": "a1c43d1171388b31b56b5e9ac58d70b61136c876",
+  "same": true,
+  "confidence": 0.88,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-64-michuhol-sogeumkkun": {
+  "sha1": "1081ff3478362c1594939703be081bf0912bef79",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-65-sangdang-soemangchi": {
+  "sha1": "a6130cad8457e8cef9dc9c0c443a38bce7d644b3",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "carries two hammers (one still on the back plus one in hand), while cell 1 has a single hammer"
+   },
+   {
+    "cell": 4,
+    "what": "beard looks much shorter, close to stubble, versus the full thick beard in cell 1"
+   },
+   {
+    "cell": 5,
+    "what": "beard looks much shorter, close to stubble, versus the full thick beard in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-66-geonma-malbalgup": {
+  "sha1": "c6b0c52b604196ff2f9c08b3c4dea1fda9021081",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-67-gosaburi-buri": {
+  "sha1": "634422b271ddc69c9de3e10a2a3f27e9bb010f3b",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-68-baekje-onnuri": {
+  "sha1": "e562c9913910c11dd36b35a6ca1219075763ca62",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-68-mujin-bitgoeul": {
+  "sha1": "05ee1dcd17c930c7bd843b70002c2a1300b89098",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-69-goryong-yong": {
+  "sha1": "c77660938e16cbe11db4672d396b241ad2b62a88",
+  "same": true,
+  "confidence": 0.88,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-70-siljik-pado": {
+  "sha1": "1fa195645be1c026b0558cc6855129f8283838cc",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-84-wander-seoneul": {
+  "sha1": "1257917fede856cbfd28d585b3f48e0659440b69",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-85-wander-ure": {
+  "sha1": "6ef8b3060abf843e740899174bd3da0056b70d6c",
+  "same": true,
+  "confidence": 0.75,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-88-wander-soeul": {
+  "sha1": "bd6004f94c21b30966b3176f7672831e5ed25eb2",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-g-93-jomun-solgae": {
+  "sha1": "5d33526de1515998fc00e4f98631f1a2cd134d97",
+  "same": true,
+  "confidence": 0.82,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-02-goguryeo-lady": {
+  "sha1": "a916464963966dbb81ce5fc51b2bb390d1338eff",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-05-baekje-queen": {
+  "sha1": "3dae2c0e7b34ff857c896d09fb1d524f8d14636a",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-06-buyeo-huntress": {
+  "sha1": "e25b8fcb9f4a94ab92428ffb59835aec0efec935",
+  "same": false,
+  "confidence": 0.55,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "The spear's leaf-shaped blade is replaced by a thick, ridged, club-like head, so the weapon reads as a different type"
+   },
+   {
+    "cell": 5,
+    "what": "Same as cell 4: the weapon head is a knobby, segmented club-like end instead of the leaf-shaped spear blade"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-08-mahan-warrior": {
+  "sha1": "ecfd75a9c3d5d5368e819ae2dac43a7ed411d8b1",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-10-pirate-captain": {
+  "sha1": "bcfbf120319822d165edaed5244dde77c5147006",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "The covered dark shirt under the leopard vest is replaced by a low-cut open neckline showing cleavage, and the face reads older and more mature than in cell 1."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-102-garak-dana": {
+  "sha1": "6dbee32c008857917d5da0e173ef25fcce5803ab",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-12-court-dancer": {
+  "sha1": "7162889525ebe66adea8b35de8e5f71c40bea0b1",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "outfit reads as a shorter knee-length red tunic over cream trousers instead of the long ankle-length robe with cream underskirt"
+   },
+   {
+    "cell": 5,
+    "what": "outfit reads as a shorter knee-length red tunic over cream trousers instead of the long ankle-length robe with cream underskirt"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-13-young-archer": {
+  "sha1": "b96cc2f331abf3849b008a480be8eed7aa1a5ec4",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-14-feast-spy": {
+  "sha1": "28b2aa81c2770ec0d544c074749b9e937b0d5709",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-17-mahan-pearl-diver": {
+  "sha1": "b09875adbaf82fec674c0af06bddcc0e9e3b18c6",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "Body proportions differ: taller, longer-limbed figure with a smaller head relative to the body, giving an older, more mature look than the chibi-proportioned cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-18-jinhan-salt-widow": {
+  "sha1": "51a302e65b3b89bda206906633530360b7311008",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "top reads as a plain covered purple blouse with dark cuffs; the low-cut gold-trimmed wrap lapels and gold sleeve cuffs are missing"
+   },
+   {
+    "cell": 5,
+    "what": "same as cell 4: covered blouse without the gold-trimmed low-cut wrap neckline and gold cuffs"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-21-baekje-court-dancer": {
+  "sha1": "9ba634cbd51f13d259ce6ec887ae7e05aaf90e8e",
+  "same": false,
+  "confidence": 0.8,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Top is a low-cut strapless bodice with sheer sleeves and a necklace instead of the covered pink wrap blouse; hair is a bun with no hanging side braid"
+   },
+   {
+    "cell": 4,
+    "what": "Top is a strapless or low-cut bodice with bare-looking shoulders instead of the pink wrap blouse; hair is a bun with ribbons and no side braid"
+   },
+   {
+    "cell": 5,
+    "what": "Top is a low-cut bodice instead of the covered pink wrap blouse; hair is a bun with ribbons and no side braid"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-22-dongye-tiger-huntress": {
+  "sha1": "45c0b2ebcad7a20c1e04efa711d2782062862383",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-23-usisan-whale-queen": {
+  "sha1": "7467898c161b8b78b5c525a6d1ce28794954cf3c",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-24-apdok-queen": {
+  "sha1": "4bd2b15d333e68155ce20a3b0a8a14f157d50401",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-25-bihwa-priestess": {
+  "sha1": "423729b8e1afb9931e1482b747c42a81f8d6e6b4",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "slimmer, taller build with a smaller head relative to the body, so she looks older than the chibi girl in cell 1; the long skirt is purple instead of navy blue"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-26-iseo-tomboy-general": {
+  "sha1": "387e903385c014260efb35170ecbfc44e81e77ac",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-27-mokji-jinha": {
+  "sha1": "2f2b44841f8cd90a160fc70e8e459395c88dfc11",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-29-golpo-janmul": {
+  "sha1": "5ab61e5b4eda3a05c92c379377c6fb2ab81a62e3",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "weapon head is a pronged fork/trident tip instead of the large oval paddle/spoon head"
+   },
+   {
+    "cell": 5,
+    "what": "weapon head is a pronged fork/trident tip instead of the large oval paddle/spoon head"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-31-dabeol-dalbit": {
+  "sha1": "f68f87c7b2619db83568fdddce3447756bd02416",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-34-chopal-deulme": {
+  "sha1": "bcb710def0bf374161043c60e4f1616eb60c40c9",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-36-baekje-maena": {
+  "sha1": "52e5c138d41bea5b243457b233a166680273fbdd",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-38-sangdang-bulmae": {
+  "sha1": "c4fa2fde48b22be21da4580176f8c68f5cc9b1c7",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-39-gosaburi-galmae": {
+  "sha1": "8285bde7d11e63bc9db363d528e67fad4cb685f5",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-40-mujin-munui": {
+  "sha1": "62e3d71c3a664bc2579860b51b5273b72b96ae26",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-41-hwanna-beodeul": {
+  "sha1": "148c014fac6b5381b57c6d391fdd924706627967",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "bow and back quiver are both missing, and the robe reads more teal-green than cell 1's dark navy"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-43-uga-nuri": {
+  "sha1": "a73ae6e5a0cc74f42a280fb97db6dbcd6de8f51f",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Looks younger and childlike, with a smaller body and a larger head relative to it. Wears a covered top instead of the low-cut bodice, and the skirt is shorter."
+   },
+   {
+    "cell": 4,
+    "what": "Younger, flatter-chested look with a covered blouse instead of the low-cut bodice. Shorter knee-length skirt."
+   },
+   {
+    "cell": 5,
+    "what": "Younger, flatter-chested look with a covered blouse instead of the low-cut bodice. Shorter knee-length skirt."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-45-tamna-oreumbi": {
+  "sha1": "636771e94de583894dda05a50bce6311d5f3fff4",
+  "same": false,
+  "confidence": 0.62,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Taller, more adult body with a smaller head relative to the body; the face looks older and more serious than the youthful, big-headed cell 1"
+   },
+   {
+    "cell": 4,
+    "what": "More mature proportions with a smaller head and longer torso and limbs; the face reads older than in cell 1"
+   },
+   {
+    "cell": 5,
+    "what": "Smaller head relative to a taller, more adult body; the face looks more mature than in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-46-geonma-maru": {
+  "sha1": "9b94591f5c148e0e04ac1fb556afb4af7a39bfa5",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-48-mujin-mudeung": {
+  "sha1": "24a897da309fa568d15ebb592ff2d8fa36e73486",
+  "same": true,
+  "confidence": 0.68,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-50-siljik-mulga": {
+  "sha1": "fad3d5a48685e3c3042543bbef56845db064b5eb",
+  "same": false,
+  "confidence": 0.72,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "The robe has narrow cream undersleeves instead of the wide teal gold-trimmed sleeves, and the red bead necklace is missing. The character holds a blue hook-sickle weapon instead of the grey hammer/cleaver."
+   },
+   {
+    "cell": 4,
+    "what": "A shoulder cape/mantle layer is added and the sleeves are cream and narrow instead of wide teal. The red bead necklace is missing, and the weapon is a hook-sickle rather than the hammer."
+   },
+   {
+    "cell": 5,
+    "what": "A shoulder cape layer is added with narrow cream sleeves, and the bead necklace is missing. The weapon is a hook-sickle instead of the hammer/cleaver."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-53-hwanna-gabi": {
+  "sha1": "d7ce14d799d99cd9de58340ed185128914553da4",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-56-dongokjeo-sogeum": {
+  "sha1": "d12fdfaf11a793143ee270e17ffca2e36a3afa2d",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "white black-spotted ermine fur stole is missing; a dark shawl/sleeve appears in its place"
+   },
+   {
+    "cell": 6,
+    "what": "ermine fur stole is missing; only the plain blue off-shoulder dress is shown"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-61-iseo-sinae": {
+  "sha1": "becf181d91b9e16593f7fa612c347cd5aa45e57d",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-64-miri-dallae": {
+  "sha1": "f2e6437dd138ab6ffc6f98189773323e6a77e6cb",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-71-yeonna-neoul": {
+  "sha1": "1f8234110c067913a1fd22f540760f35a9e77faf",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-72-eumjeup-beol": {
+  "sha1": "f4bc553262d1149b67a1dd4f05352117d47bdbe0",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-75-daegaya-soemoe": {
+  "sha1": "3374ca35fc5e790cbbe7ee03b7846a07d619bde7",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "face reads older and more masculine, with a harsher shouting look and what appears to be a mustache; the headband now has knotted tails flying out, unlike the plain band in cell 1"
+   },
+   {
+    "cell": 5,
+    "what": "same as cell 4: older, more masculine face with an apparent mustache, and a headband with knotted flying tails instead of the plain band"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-76-gampyeong-baetsagong": {
+  "sha1": "f3f7fd277a7d65f5e58cbf5032adce69037657a4",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-79-yangmaek-solmae": {
+  "sha1": "c466ccf9a4f34fe998c822d65abe04c3f37d2ad6",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-80-usan-gangchi": {
+  "sha1": "45f47c66849b285c7e38cb862057572f26120574",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-81-byeokjin-byeolbit": {
+  "sha1": "7964cc48d7a421ecde20eb6d58e5a44fe97cd003",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-base-w-83-gyeonji-beodeul": {
+  "sha1": "4757801ddf42bad0ad0f28e1e5a30b41ac6a30c6",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "more mature, taller proportions with a smaller head relative to the body; side braid replaced by a tied-back bun; bodice looks like an open leather vest with belt"
+   },
+   {
+    "cell": 4,
+    "what": "older, more serious look with leaner, taller proportions; no visible side braid; vest-over-shirt layering instead of the laced bodice"
+   },
+   {
+    "cell": 5,
+    "what": "older, taller proportions with a smaller head; hair tied back without the braid; open leather vest instead of the bodice"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-bdanbi": {
+  "sha1": "d61ee7d4fd7c58c0aaf38257091ad94805564fe3",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "wears a brown vest over the shirt, while cell 1 has a plain cream wrap shirt with a mustard sash and no vest"
+   },
+   {
+    "cell": 4,
+    "what": "brown vest layered over the shirt instead of the plain wrap shirt in cell 1"
+   },
+   {
+    "cell": 5,
+    "what": "brown vest/bodice over the shirt, a different layering than the wrap shirt in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-beom": {
+  "sha1": "486229b14ba17d8c53b56e9bd15a734d5df77233",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-beombal": {
+  "sha1": "b91eee6fbb244a9808633175ba02da8f88dea3f6",
+  "same": true,
+  "confidence": 0.75,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-beomi": {
+  "sha1": "f645a60e1229ab982c492f8ed38ad305acf0aead",
+  "same": false,
+  "confidence": 0.8,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Character is drawn noticeably smaller, with a younger, more childlike face and build than cell 1."
+   },
+   {
+    "cell": 4,
+    "what": "Weapon is a knobbed club/staff with no stone spearhead, a different weapon type from cell 1's spear."
+   },
+   {
+    "cell": 5,
+    "what": "Weapon is a knobbed club/staff with no stone spearhead, a different weapon type from cell 1's spear."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-bira": {
+  "sha1": "c828f5b5ef78f6bff307f05aa2bb635b7fdee028",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-biryu": {
+  "sha1": "1a35a8657e984e6c9df7ad26e145e0746e17de64",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-budeul": {
+  "sha1": "75141e174ee7754bc8b017292132bce494c2f858",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-byeol": {
+  "sha1": "77729d96ee43abddbc7db7a5f674f544d3e5b1f3",
+  "same": true,
+  "confidence": 0.75,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-daemusin": {
+  "sha1": "0bf96bc441b949bbd3e3e6aa03f54fb3c9907c38",
+  "same": false,
+  "confidence": 0.92,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Full dark beard and an older, more serious face, while cell 1 is a young clean-shaven youth; the body also looks bulkier"
+   },
+   {
+    "cell": 4,
+    "what": "Bearded, mature adult face instead of the young clean-shaven face; the build is broader and heavier"
+   },
+   {
+    "cell": 5,
+    "what": "Bearded, older-looking man instead of the youthful clean-shaven character in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-daeso": {
+  "sha1": "ae440b0d433a5d2a6426d268298c70c80c923c97",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-dalbit": {
+  "sha1": "10244bc22186ceb76041da96e7d78f7960039ab8",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-dallae2": {
+  "sha1": "96e5f396ad52c51434fa726eaadfe13299a25bee",
+  "same": false,
+  "confidence": 0.72,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "Trousers are maroon/purple-red instead of the dark brown in cell 1, and the build looks bulkier with a looser tunic-like top; no curved daggers are visible"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-dalli": {
+  "sha1": "933611878988b30f30fc125e5b48d58560a1aa94",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-damul": {
+  "sha1": "05eee96b79a4242ef4ddd1c8aa03cdb084a7b97a",
+  "same": false,
+  "confidence": 0.88,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Tall black crested hat with gold eagle is replaced by a low winged helmet/circlet; the beard is shorter and the body is taller and less chibi, so the head is smaller relative to the body"
+   },
+   {
+    "cell": 4,
+    "what": "Low winged helmet instead of the tall black eagle-crested hat; shorter beard and taller, broader body proportions"
+   },
+   {
+    "cell": 5,
+    "what": "Low winged helmet instead of the tall black eagle-crested hat; shorter beard and taller, broader body proportions"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-danbi": {
+  "sha1": "61190436967d890fe997d1ca9f48436a7318d95f",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-dangung": {
+  "sha1": "612f74139d8d1c826ea94b9bd29b33019c748fe5",
+  "same": false,
+  "confidence": 0.72,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Face looks older and more serious. The hair is worn with a white headband and loose side strands instead of the leopard hair tie on the high ponytail."
+   },
+   {
+    "cell": 4,
+    "what": "Face looks older and more serious, with a white headband instead of the leopard hair tie. The head is slightly smaller relative to the body."
+   },
+   {
+    "cell": 5,
+    "what": "Face looks older and more serious, with a white headband and different hair framing instead of the leopard hair tie."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-darae": {
+  "sha1": "5aa51dfeec82f2a6ab08955a9798f178daf1de3c",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-dokmudeom": {
+  "sha1": "836250a0aa94bd748be036abddba8f519e7a8ade",
+  "same": false,
+  "confidence": 0.68,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "outfit and feather cape are olive green instead of the brown and dark-brown palette of cell 1"
+   },
+   {
+    "cell": 5,
+    "what": "outfit and feather cape are olive green instead of the brown and dark-brown palette of cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-duman": {
+  "sha1": "1e44dad3e6291bcc670f6f5e1e5dbcbb72f82413",
+  "same": true,
+  "confidence": 0.6,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-eomni": {
+  "sha1": "458d95d95ac8b9609edbbd814989ab61b02a9e2d",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "weapon is a blunt staff/club with a flared knob end; the leaf-shaped stone spearhead from cell 1 is missing"
+   },
+   {
+    "cell": 5,
+    "what": "weapon is a blunt staff/club with a flared knob end; the leaf-shaped stone spearhead from cell 1 is missing"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-eureum": {
+  "sha1": "ad9f85c0b3be97fb3e6f34230851fbab8ff872f5",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "bare-hair topknot with a gold band instead of the dark wrapped cap with hairpin; heavier mustache gives an older, sterner face; head smaller relative to a bulkier body"
+   },
+   {
+    "cell": 4,
+    "what": "bare-hair topknot with a gold band and no wrapped cap or hairpin; older, sterner face; head smaller relative to the body"
+   },
+   {
+    "cell": 5,
+    "what": "bare-hair topknot with a gold band and no wrapped cap or hairpin; older, sterner face; head smaller relative to the body"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-g-bow": {
+  "sha1": "9675c7cee703fae72c96a14c21b4c74530d01696",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-g-spear": {
+  "sha1": "bedb704da4958fe6a782345cc30f606c1b7bdc79",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-g-sword": {
+  "sha1": "5e39749ea4f23e63355f9b29433d00c98c7d678d",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-gaennae": {
+  "sha1": "bab394f2a12a93b5b65d6e45d98c10b8a358fa83",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-gamsil": {
+  "sha1": "ca2a36e7f1c2c7dff2865e2983bd772ceb94fed3",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "outfit changed to a light beige long-sleeved blouse under a dark vest, replacing cell 1's dark low-cut bodice with bare arms"
+   },
+   {
+    "cell": 4,
+    "what": "mostly light beige long-sleeved shirt and skirt, so the main clothing colors read much lighter than cell 1's dark bodice and orange shawl"
+   },
+   {
+    "cell": 5,
+    "what": "beige long-sleeved blouse and vest instead of the dark low-cut bodice with bare arms"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-gaon": {
+  "sha1": "ededff836de1b5d2a7948478b76d43f675a977d5",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-geota": {
+  "sha1": "2d49e4d3c76f6f430276dfefc0d4f79a18fc1bcd",
+  "same": true,
+  "confidence": 0.82,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-geumbawi": {
+  "sha1": "7c296dfdfde16d0d6a9939d3dee1d326ea91d99c",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-geumha": {
+  "sha1": "2832d29386b3ca0979e80105a58b38c47f81ccdb",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-goeun": {
+  "sha1": "b09aebc7508047901c671d43dc725cd40d7728a3",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-gom": {
+  "sha1": "f398f256eb9ad02e0f86a730fdc5fcfb2ec72fcb",
+  "same": false,
+  "confidence": 0.68,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "noticeably smaller, stockier body and younger look; the torso is covered by a vest-like top instead of the crop top with bare midriff"
+   },
+   {
+    "cell": 4,
+    "what": "sleeveless tunic covers the torso down to the skirt instead of the crop top with bare midriff; more serious face"
+   },
+   {
+    "cell": 5,
+    "what": "sleeveless tunic covers the torso down to the skirt instead of the crop top with bare midriff; more serious face"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-gomok": {
+  "sha1": "9cad590fa3b25891b357e9d546d55445b3a4ccc4",
+  "same": true,
+  "confidence": 0.88,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-gureum": {
+  "sha1": "9c1f2ff7b622ed5e7421a712d9d58cfc2ed3973c",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-guryema": {
+  "sha1": "290b053b2870b1a45fa7d9927e066f67f087d18f",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-gwaeyu": {
+  "sha1": "fa59b9a60a71100044c1ebf92fd5ba79ba5dcfbe",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "Slimmer, less stocky build with a short trimmed beard instead of the full long beard, which reads as a younger face. The outfit looks like a belted long coat rather than the bulky lamellar armor of cell 1."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-haebi": {
+  "sha1": "c9b2183884f1b39a10588d08bae68f38edf50ca7",
+  "same": false,
+  "confidence": 0.68,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "raised weapon head looks like a rectangular sledgehammer block, not the single-bladed axe head from cell 1"
+   },
+   {
+    "cell": 6,
+    "what": "legs show dark shorts with bare knees and shins instead of the skirt with thigh-high dark stockings; body also looks bulkier and more muscular"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-haedal": {
+  "sha1": "a017c64c82e9dbc3093d311943393b3f8784cb55",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-haesol": {
+  "sha1": "58d765d8624d551e3d73772e1f117eb5e74aacb3",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-halla": {
+  "sha1": "793040097861ffc6457934764d876265788a64dd",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-heo": {
+  "sha1": "25387e2fc6bab3266f64b25dc8835de49e970959",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "outfit becomes a long, full gold-patterned robe with wide draped sleeves reaching the boots, instead of cell 1's shorter navy/gold off-shoulder dress with a leg slit"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-hneoul": {
+  "sha1": "22a1ff1a1a114260cb098906b93b0d31ca91e996",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "Lower body changed: baggy brown quilted trousers replace cell 1's dark fitted trousers, and the quiver on the back is missing"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-hogong": {
+  "sha1": "6e52eae8fa602452f352fab7a3d8e4daed88da9f",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-hojin": {
+  "sha1": "5f0fd607e464f9992bfc6f01a2e66767708ef8f5",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-hwalmi": {
+  "sha1": "33bace43552423c34ccfb0ce4a11c2b7f3cec50a",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-hyeokgeose": {
+  "sha1": "9de4c71b43e90e889295bee1dd581e8f1ccc19c7",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-hyeopbo": {
+  "sha1": "afa93eea838b5efa3e8fb4f0550dc33cab9e61eb",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-irang": {
+  "sha1": "14346d4cfa99bcef0df44ef1dea2d22718c49d28",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-jibaekho": {
+  "sha1": "e50773889469ca58d15a7dc0b3ba3d08365689c2",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "Outfit is much darker: grey-dark tunic and dark sleeves instead of the brown leather vest over cream sleeves with a tan belt. The fur cloak and hair also read darker, and the figure looks slimmer."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-jinha": {
+  "sha1": "13f9633321eac7ef33f1d389d9523018a2725b11",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "hair is a low braided style with a plain headband instead of the high beaded updo with hanging bead strands"
+   },
+   {
+    "cell": 4,
+    "what": "hair is a low braided style with a plain headband instead of the high beaded updo with hanging bead strands"
+   },
+   {
+    "cell": 5,
+    "what": "hair is a low braided style with a plain headband instead of the high beaded updo with hanging bead strands"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-jita": {
+  "sha1": "61108096424b048e38f5f727a790a0aac91e536a",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-jumong": {
+  "sha1": "25f66e60d1c07b45d854b99108ab37fd1e1b5591",
+  "same": false,
+  "confidence": 0.88,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "older, more mature man with a mustache instead of the young beardless face; feathered headband instead of the ornate domed helmet; less chibi, taller body proportions"
+   },
+   {
+    "cell": 4,
+    "what": "older mustached face instead of the youthful face; headband with feathers instead of the domed helmet; taller, less chibi proportions"
+   },
+   {
+    "cell": 5,
+    "what": "older mustached face instead of the youthful face; headband with feathers instead of the domed helmet; taller, less chibi proportions"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-keundol": {
+  "sha1": "f89bd44414d3f975d97b600f339afc8cc0916701",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "The blue bead necklace with orange pendant is missing. The armor reads as a quilted padded coat rather than the lamellar plates of cell 1."
+   },
+   {
+    "cell": 3,
+    "what": "The blue bead necklace with pendant is missing even though the chest is visible."
+   },
+   {
+    "cell": 4,
+    "what": "The blue bead necklace with pendant is missing."
+   },
+   {
+    "cell": 5,
+    "what": "The blue bead necklace with pendant is missing."
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-maehwa": {
+  "sha1": "27d98615f14a021daae2c2b1b9ccfeccba09e757",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-maenun": {
+  "sha1": "91fe5d2c760150b3bc08696690f025c4e1c98e5c",
+  "same": true,
+  "confidence": 0.7,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-malgalgi": {
+  "sha1": "8fbe173591c854de4ad9ddaae311c3ba146bfb3b",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-mari": {
+  "sha1": "0dee04a8f5328695e3edaa170f32ee70c13cedc2",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-maro": {
+  "sha1": "d1113e267ba4c9eb967c4851d803ff132ef7efb9",
+  "same": false,
+  "confidence": 0.72,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "More realistic adult proportions with a much smaller head relative to the body, and a serious, older-looking face instead of the chibi smiling look"
+   },
+   {
+    "cell": 6,
+    "what": "Taller, more realistic body with a smaller head ratio than the chibi-proportioned cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-maryeo": {
+  "sha1": "9355b2092586a5df5c9258d768d4049336b5bfc6",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "face looks clean-shaven, younger and stern; cell 1 has a smiling face with a mustache and beard"
+   },
+   {
+    "cell": 5,
+    "what": "face looks clean-shaven, younger and stern; cell 1 has a smiling face with a mustache and beard"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-mdallae": {
+  "sha1": "f04ec49210de28e73428d0e9d5e02cea841c96d6",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-mir": {
+  "sha1": "d708498f503aaba7af7b344e061f6105adf2e140",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-mulbeom": {
+  "sha1": "55026c232e2ff6bfae5f1ef306b34716534628e5",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-mulsae": {
+  "sha1": "e423b1f7a9a98750515f94828745cc75f5a2d02b",
+  "same": true,
+  "confidence": 0.82,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-musoe": {
+  "sha1": "4c0b85b6a89592a38e1a566992801aeff5fc4a96",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-noeul": {
+  "sha1": "d5e7400e71b6f45d57a9b1bcfc336e9c2b8b0344",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-nuri": {
+  "sha1": "0b2791b5ec3a819a7d6546e807c6090262bdbbaf",
+  "same": false,
+  "confidence": 0.7,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "weapon is a plain staff with round knobs on both ends; the spear blade tip from cell 1 is missing"
+   },
+   {
+    "cell": 5,
+    "what": "weapon is a plain staff with knobbed ends instead of the bladed spear from cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-ocheongan": {
+  "sha1": "d94978eb60d68ff660adbda8c927e3872ecdb7d7",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-odi": {
+  "sha1": "f585d7035f7c8585df54807df98f7039350fcba7",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-odogan": {
+  "sha1": "fdaf44a7c933d790be30f587c9b8fef99c405454",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-ogan": {
+  "sha1": "d6159a17101b69ddab0fb16bd31f51d7b72102a5",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-oi": {
+  "sha1": "1fb6fb821a1550afcabf3813c2cbe81681bc7868",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-olddaeso": {
+  "sha1": "cbc89bc9354469026eff2c788ac81d3d8c02bb8f",
+  "same": false,
+  "confidence": 0.8,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "holds a bow with a nocked arrow instead of the whip from cell 1"
+   },
+   {
+    "cell": 4,
+    "what": "weapon is a longbow instead of the whip"
+   },
+   {
+    "cell": 5,
+    "what": "weapon is a longbow instead of the whip"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-onjo": {
+  "sha1": "62fd63627ce238f7732594ad12be0585d1be73b7",
+  "same": false,
+  "confidence": 0.72,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "plain long-sleeved trimmed robe; missing the lamellar armor plates/pauldrons and the dark fur mantle from cell 1"
+   },
+   {
+    "cell": 3,
+    "what": "wrap robe with flowing cape instead of lamellar armor over robe; no fur mantle"
+   },
+   {
+    "cell": 4,
+    "what": "wrap robe with long blue cape/sash instead of lamellar armor; no fur mantle"
+   },
+   {
+    "cell": 5,
+    "what": "wrap robe with flowing cape instead of lamellar armor; no fur mantle"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-pidogan": {
+  "sha1": "864b1b811b2a3f670b0c82d1558e43992d806754",
+  "same": false,
+  "confidence": 0.8,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "Fur mantle/vest and tooth necklace are missing; he wears a plain leather strapped jacket/vest over the shirt instead"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-sagong": {
+  "sha1": "e03301443945f1f6eb88c58aee24ac749049de11",
+  "same": false,
+  "confidence": 0.68,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "weapon tip is a frayed, broom-like bristle end instead of cell 1's smooth wooden oar blade; brown shoulder sash/drape missing"
+   },
+   {
+    "cell": 5,
+    "what": "weapon tip is a frayed, broom-like bristle end instead of cell 1's smooth wooden oar blade; brown shoulder sash/drape missing"
+   },
+   {
+    "cell": 6,
+    "what": "brown shoulder sash/drape missing; top reads as a lower-cut blue bodice rather than a vest over a white shirt"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-sdallae": {
+  "sha1": "fe4b6027d367a6103e62ca66f37d1d541c3931a5",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-sincheongan": {
+  "sha1": "f2a87f8e702baab76be3ba38868e31c2907bead6",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-singwigan": {
+  "sha1": "67a62cc66a3d1f40f2da84f732370dd0d8bb056f",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-sinneoul": {
+  "sha1": "d0a134dcaeb8c9f3857dcafdd5e76cd6d18efdaa",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "the net bag carried on her back is gone and the hooked staff is missing entirely; hair, face, white tied top and brown shorts still match cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-sobeol": {
+  "sha1": "5123ba23a4605bec6049d68fcb2165431ad1cfa5",
+  "same": false,
+  "confidence": 0.8,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "Face has no long white beard and looks younger and clean-shaven, unlike the bearded old man in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-soebi": {
+  "sha1": "93ae5e6e180e13dddc5b799e7420f49356a02b36",
+  "same": true,
+  "confidence": 0.7,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-soebo": {
+  "sha1": "9cddaf4f15060b56dd41e2637e198319f447d010",
+  "same": false,
+  "confidence": 0.72,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "outfit changes to a long-sleeved light shirt under a brown vest, where cell 1 has bare tattooed arms and leather armor; the crown is also a thin band instead of the tall spiked crown"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-soenun": {
+  "sha1": "72fef4ce0efdfc4c0d3a7057194988612e0243a7",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-sogeumbi": {
+  "sha1": "375dcd85fc21599892d5a4b7f154c812021775b8",
+  "same": false,
+  "confidence": 0.72,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "Looks like a younger, smaller girl: childlike face, slimmer non-muscular build, and a head that is larger relative to the body than the muscular adult woman in cell 1"
+   },
+   {
+    "cell": 4,
+    "what": "Younger, more childlike face and a slimmer, less muscular build than cell 1's broad, muscular woman"
+   },
+   {
+    "cell": 5,
+    "what": "Younger, more childlike face and a slimmer, less muscular build than cell 1's broad, muscular woman"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-songbi": {
+  "sha1": "8f7a315b9e9ea7f20ec2b2f8c07234944b649f84",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "whole character drawn noticeably larger than in cell 1 (bigger head and body, taller despite the crouched flinch pose)"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-songyang": {
+  "sha1": "d0bb50ab8195d779914610e4d05345a8d85e3181",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 6,
+    "what": "face looks older and more weathered, with a fuller, greyer beard and a heavier brow than the young dark-bearded face in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-sori": {
+  "sha1": "9ebb16ceb99c202f95d37a75a5fb94f9c40757ad",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-soseono": {
+  "sha1": "b97cadb8299a02c690ae6986571105de7f3ddeec",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "face looks more masculine and older, and the long side hair framing the face is gone, leaving short hair under the crown"
+   },
+   {
+    "cell": 4,
+    "what": "more masculine face with short hair, missing the long loose hair from cell 1"
+   },
+   {
+    "cell": 5,
+    "what": "more masculine face with short hair, missing the long loose hair from cell 1"
+   },
+   {
+    "cell": 2,
+    "what": "noticeably slimmer, slighter build and the large fur cape is much reduced"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-suro": {
+  "sha1": "106db8caa1c89b4c2db3ca7f23b606323d8d6eba",
+  "same": true,
+  "confidence": 0.88,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-tahae": {
+  "sha1": "b897ed45eeba43c8f8083b78b233bd3d4e525ae1",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-tneoul": {
+  "sha1": "3e465fadefb4dd4195732215b25d0d6705ff3956",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 4,
+    "what": "paddle blade has become a flat, splayed fan with frayed ends, reading as a broom rather than the smooth oval oar blade in cell 1"
+   },
+   {
+    "cell": 5,
+    "what": "same as cell 4: the weapon head is a fan-shaped broom-like blade instead of the oval paddle"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-w-bow": {
+  "sha1": "682513dd9afebecf28b5359a942b24214170d2a3",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-w-spear": {
+  "sha1": "93f3b9264311586b79597b9a319effdc0df29a8d",
+  "same": true,
+  "confidence": 0.82,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-waechief": {
+  "sha1": "2cda9e55780aadd515bdfb5a456d72fc009c24da",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-wan": {
+  "sha1": "fdf38727d3a42c195bb77db220b293b976fe53fb",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-yeodogan": {
+  "sha1": "de42273337f216d2c328ec15f834c2bfbe974892",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-yucheongan": {
+  "sha1": "029336241e0c365169ac22fc016cdf84cdfc6935",
+  "same": false,
+  "confidence": 0.6,
+  "problems": [
+   {
+    "cell": 3,
+    "what": "neckline looks closed and covered rather than the low-cut wrap of cell 1; the figure also reads slimmer and younger"
+   },
+   {
+    "cell": 4,
+    "what": "robe front looks high and covered instead of the low-cut neckline of cell 1; the figure reads slimmer and less curvy"
+   },
+   {
+    "cell": 5,
+    "what": "robe front looks high and covered instead of the low-cut neckline of cell 1; the figure reads slimmer and less curvy"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ },
+ "gen-yusugan": {
+  "sha1": "10ac0911173ebac816997b4cea7b580471434a0b",
+  "same": false,
+  "confidence": 0.75,
+  "problems": [
+   {
+    "cell": 2,
+    "what": "trousers are light tan/beige instead of the dark grey trousers in cell 1"
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02"
+ }
+}

@@ -183,7 +183,7 @@
 /* 12-01 명령 판 격상: 둥근 명령 그림 · 큰 그림(단추의 60%) · 무리 이름은 한 줄 · 테 굵기 1px 로 통일 · 고른 칸은 금테 + 옅은 빛 */
 #field .fd-opt .fd-kit {
   display: block; width: 32px; height: 32px; border-radius: 50%;
-  background-size: 200% 200%; background-repeat: no-repeat; font-style: normal;
+  background-size: cover; background-repeat: no-repeat; font-style: normal;
   box-shadow: 0 1px 3px #000a;
 }
 #field.field-mvp .fd-opt img, #field.touch.field-mvp #fd-big .fd-opt img { width: 30px; height: 30px; }

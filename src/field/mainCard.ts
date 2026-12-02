@@ -6,6 +6,7 @@
 import { t } from '../i18n/index.ts'
 import { P } from '../tune/params.ts'
 import { keyLabel, KEYS, type ActionName } from './actions.ts'
+import { cmdIcon } from './mainCmdIcons.ts'
 
 export interface Help {
   toggle(): void
@@ -92,8 +93,8 @@ function cardHtml(base: string, touch: boolean): string {
   const g = (title: string, body: string): string => `<div class="g"><h3>${title}</h3><div class="r">${body}</div></div>`
   const tgt = `<b class="arr">→</b><div class="c"><i class="tgt"></i><span>${t('field.card.aim')}</span></div>`
   const walk = touch ? `<div class="c"><i class="stk"></i><span>${t('field.card.walk')}</span></div>` : `<div class="c"><kbd>${kl('heroUp') + kl('heroLeft') + kl('heroDown') + kl('heroRight')}</kbd><span>${t('field.card.walk')}</span></div>`
-  const hero = g(t('field.card.hero'), walk + chip(kl('dash'), 'flag/flag-charge.png', t('field.dash')) + chip(kl('skillQ'), 'flag/flag-art-shout.png', t('war.artName.shout')) + chip(kl('rally'), 'flag/flag-guard.png', t('field.rally')))
-  const big = g(t('field.card.big'), chip(kl('cmd1'), 'flag/flag-charge.png', t('field.i.charge')) + chip(kl('cmd2'), 'flag/flag-hold.png', t('field.i.hold')) + chip(kl('cmd3'), 'flag/flag-volley.png', t('field.card.volley')) + chip(kl('cmd4'), 'flag/flag-flank.png', t('war.cmdName.flank')) + tgt)
+  const hero = g(t('field.card.hero'), walk + chip(kl('dash'), cmdIcon('dash'), t('field.dash')) + chip(kl('skillQ'), cmdIcon('shout'), t('war.artName.shout')) + chip(kl('rally'), cmdIcon('rally'), t('field.rally')))
+  const big = g(t('field.card.big'), chip(kl('cmd1'), cmdIcon('charge'), t('field.i.charge')) + chip(kl('cmd2'), cmdIcon('hold'), t('field.i.hold')) + chip(kl('cmd3'), cmdIcon('volley'), t('field.card.volley')) + chip(kl('cmd4'), cmdIcon('flank'), t('war.cmdName.flank')) + tgt)
   const send = `<b class="arr">→</b><div class="c">${touch ? '<i class="tgt" style="border-color:#ffd27a"></i>' : '<i class="mouse"></i>'}<span>${t('field.card.send')}</span></div>`
   const squads = g(t('field.card.squad'), chip(kl('pickFront'), 'icon/unit-spear.png', t('field.g.0')) + chip(kl('pickBows'), 'icon/unit-archer.png', t('field.g.1')) + chip(kl('pickHorse'), 'icon/unit-buyeo-cavalry.png', t('field.g.2')) + chip(kl('pickHero'), 'icon/unit-general.png', t('field.g.3')) + send)
   const bar = (c: string, label: string): string => `<div class="c wc"><i class="bar ${c}"><b></b></i><span>${label}</span></div>`

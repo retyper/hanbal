@@ -40,6 +40,8 @@ jobs:
       - run: npm install --global npm@$(cat .npm-version)
       - run: npm ci
       - run: npm run typecheck
+      # 에셋 린트 (12-03 · 사람이 잡은 그림 흠 = 검사 하나 · 기준선에 없는 새 실패면 배포를 멈춘다 · docs/realm/production/ASSET-GATE.md)
+      - run: npm run lint:assets
       - run: npm test
       - run: npm run build
         env:

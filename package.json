@@ -13,6 +13,7 @@
     "balance": "node --experimental-strip-types tools/balance-sim.ts",
     "probe": "node --experimental-strip-types tools/probe-boot.ts && node --experimental-strip-types tools/probe-arrows.ts && node --experimental-strip-types tools/probe-audio.ts && node --experimental-strip-types tools/probe-sound.ts && node --experimental-strip-types tools/probe-render.ts && node --experimental-strip-types tools/probe-ui.ts && node --experimental-strip-types tools/probe-opening.ts && node --experimental-strip-types tools/probe-form.ts && node --experimental-strip-types tools/probe-city.ts && node --experimental-strip-types tools/probe-sky.ts && node --experimental-strip-types tools/probe-style.ts && node --experimental-strip-types tools/probe-armor.ts && node --experimental-strip-types tools/probe-foe.ts && node --experimental-strip-types tools/probe-enemy.ts && node --experimental-strip-types tools/probe-map.ts && node --experimental-strip-types tools/probe-layout.ts && node tools/probe-icon.mjs",
     "budget": "node --experimental-strip-types tools/budget.ts",
+    "lint:assets": "node --experimental-strip-types --no-warnings tools/asset-lint.mjs",
     "desktop": "npm --prefix desktop start",
     "dev:r19": "vite --mode r19 --port 5175",
     "dev:demo": "vite --mode demo --port 5176",

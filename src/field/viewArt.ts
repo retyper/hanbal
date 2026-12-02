@@ -200,18 +200,24 @@ export function runStripFor(art: Art, grp: string, kind: string): Strip | null {
   return HAS_RUN_STRIP.has(k) ? extraStrip(art, k, RUN_N) : null
 }
 
-/** 장수 띠 열쇠 (heroStrip 과 같은 고름) */
+/**
+ * 장수 id → 전투 띠 이름 (본편이 넘긴 hero.strip · field-main 이 판을 만들 때 채운다 · 그림에만 쓴다).
+ * 띠 열쇠는 장수 id 가 아니라 그림 이름이라(gen-soebi · gen-ara …) gen-<id> 로는 하나도 안 맞아 210명 모두 아라로 나왔다 (형 12-03 「아군 장수는 왜 죄다 견지 아라」)
+ */
+export const heroStripNames = new Map<string, string>()
+/** 장수 띠 열쇠: 주소 ?hero= → 본편이 넘긴 띠 이름 → gen-<장수 id> → 기본 */
 export function heroKey(art: Art, id: string, pick: string | null): string | null {
   const m = art.manifest
   if (m === null) return null
-  return pick !== null && m[pick] !== undefined ? pick : m[`gen-${id}`] !== undefined ? `gen-${id}` : DEFAULT_HERO
+  const named = heroStripNames.get(id)
+  if (pick !== null && m[pick] !== undefined) return pick
+  if (named !== undefined && m[`gen-${named}`] !== undefined) return `gen-${named}`
+  return m[`gen-${id}`] !== undefined ? `gen-${id}` : DEFAULT_HERO
 }
-/** 장수 띠: 주소 ?hero= 가 있으면 그것 · 없으면 gen-<장수 id> · 그것도 없으면 기본 */
+/** 장수 띠 (heroKey 의 고름) */
 export function heroStrip(art: Art, id: string, pick: string | null): Strip | null {
-  const m = art.manifest
-  if (m === null) return null
-  const key = pick !== null && m[pick] !== undefined ? pick : m[`gen-${id}`] !== undefined ? `gen-${id}` : DEFAULT_HERO
-  return stripByKey(art, key)
+  const key = heroKey(art, id, pick)
+  return key === null ? null : stripByKey(art, key)
 }
 
 /** 들판 소품 그림 (public/realm/field-props · 두 배로 구워 둠 · tools/field-props-bake.py) — 안 왔으면 null */

@@ -14,6 +14,7 @@ import { fieldNations } from './viewLivery.ts'
 import { winFxHtml, WINFX_CSS, warmWinLogos } from '../ui/realm/winfx.ts'
 import { fieldGrade } from '../realm/field-grade.ts'
 import { lineSvg } from './mainFlags.ts'
+import { cmdIcon } from './mainCmdIcons.ts'
 
 export interface HudHandlers { onZoom(): void; onPause(): void; onAgain(): void; onHelp(): void; /** 결과 한 장에서 우리 진(0~2)을 눌렀다: 그 진으로 곧바로 다음 판 */ onNext(line: number): void; /** 시험판(?mvp)의 빠르기 단추: 0 멈춤 · 1 보통 · 2 두 배 */ onSpeed?(n: 0 | 1 | 2): void }
 /** 결과 한 장의 다음 판 미리보기: 다음 적의 진 · 우리 비기가 큰 외침인가 */
@@ -41,7 +42,7 @@ export interface HudFx { gold: boolean; blocked: boolean; breakSide: number }
 /** 사기를 깎는 까닭 여섯 (stats.moraleBy 의 열쇠) 과 그 그림 */
 const CAUSES = ['arrows', 'melee', 'flank', 'hero', 'domino', 'push'] as const
 type Cause = typeof CAUSES[number]
-const CAUSE_ICON: Readonly<Record<Cause, string>> = { arrows: 'icon/unit-archer.png', melee: 'icon/unit-spear.png', flank: 'icon/unit-buyeo-cavalry.png', hero: 'icon/unit-general.png', domino: 'flag/flag-retreat.png', push: 'flag/flag-hold.png' }
+const CAUSE_ICON: Readonly<Record<Cause, string>> = { arrows: 'icon/unit-archer.png', melee: 'icon/unit-spear.png', flank: 'icon/unit-buyeo-cavalry.png', hero: 'icon/unit-general.png', domino: cmdIcon('feint'), push: cmdIcon('charge') } // 무너져 달아남 · 밀려남 (둥근 명령 그림 · mainCmdIcons.ts)
 /** 그 편이 입은 몫이 가장 큰 까닭 (모두 0 이면 null) */
 export function topCause(by: Readonly<Record<Cause, number>>): Cause | null {
   let best: Cause | null = null, bv = 0
@@ -214,7 +215,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
     if (!mvp) return ''
     const icon = flagIcon(fieldNations[side])
     const label = t(side === 0 ? 'lab.ours' : 'lab.foe')
-    return `<img class="fd-mor" src="${base}${icon ? `icon/${icon}.png` : 'flag/flag-drum.png'}" alt="${label}" title="${label}">`
+    return `<img class="fd-mor" src="${base}${icon ? `icon/${icon}.png` : cmdIcon('rally')}" alt="${label}" title="${label}">`
   }
   edge.innerHTML = `${standard(0)}<b class="fd-p0"></b><span class="fd-side fd-s0"><i class="gh"></i><i class="fill"></i><b class="fd-bl" hidden>${SWORD}<span></span></b></span><span class="fd-vs">${t('field.mvp.morale')}</span><span class="fd-side fd-s1"><i class="gh"></i><i class="fill"></i><b class="fd-bl" hidden>${SWORD}<span></span></b></span><b class="fd-p1"></b>${standard(1)}`
   const end = document.createElement('div')

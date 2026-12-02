@@ -42,7 +42,8 @@ import type { FlagKind } from './field/mainSoundModel.ts'
 import { advance } from './field/viewLoop.ts'
 import { readField, type VLoss, type VModel } from './field/viewRead.ts'
 import { clampCenter, clusterCenter, fitZoom, followCam, frameBox, newCam, nextLevel, toField, toScreen, wholeZoom, type Rect, type Viewport } from './field/viewCamera.ts'
-import { loadArt } from './field/viewArt.ts'
+import { heroStripNames, loadArt } from './field/viewArt.ts'
+import { cmdIcon } from './field/mainCmdIcons.ts'
 import { bannerSpot, drawField, focusPoints, ownFlagTip, resetFx, setFieldSel, worldSize } from './field/view.ts'
 import { setDecalSeed } from './field/viewDecals.ts'
 
@@ -157,6 +158,8 @@ foeHist.push(foeLine)
 function newSetup() {
   if (campaign) {
     const setup = missionSetup(campaign.mission)
+    // 본편이 넘긴 장수 띠 이름 — 그림만 (heroKey)
+    heroStripNames.clear(); for (const [id, strip] of Object.entries(campaign.heroStrips ?? {})) heroStripNames.set(id, strip)
     if (!setup) throw new Error('Unsupported campaign battlefield')
     return setup
   }
@@ -738,7 +741,7 @@ function mvpHeroBtns(): HeroBtn[] {
   }
   // 버팀: 사람이 누르지 않는다 — 우리 사기가 무너짐 문턱 바로 위로 처음 내려오면 저절로 (판마다 한 번 · 걸려 있는 동안 남은 초)
   const sLeft = cur.stood[0] === 1 && cur.standTick[0] >= 0 ? P.field.standSec * P.field.hz - (state.tick - cur.standTick[0]) : 0
-  out.push({ icon: 'flag/flag-art-stand.png', label: t('field.mvp.stand'), frac: 0, sec: Math.max(0, Math.ceil(sLeft / P.field.hz)), passive: cur.stood[0] !== 1 ? 'wait' : sLeft > 0 ? 'on' : 'used' })
+  out.push({ icon: cmdIcon('stand'), label: t('field.mvp.stand'), frac: 0, sec: Math.max(0, Math.ceil(sLeft / P.field.hz)), passive: cur.stood[0] !== 1 ? 'wait' : sLeft > 0 ? 'on' : 'used' })
   return out
 }
 /** 병종 그림 (원군 단추·예고) */
@@ -784,7 +787,7 @@ function pressBig(i: number): void {
   const why = cellWhy(cur, g as InputGroup)
   if (why !== null) { flags.say(t(`field.why.${why}` as Key, { g: gName(g) }), 'why', now); return }
   aiming = r.aiming; aimSince = now; markEpoch++
-  aimCur.src = `${import.meta.env.BASE_URL}realm/flag/flag-${BIG_ARTS[i]}.png`
+  aimCur.src = `${import.meta.env.BASE_URL}realm/${cmdIcon(BIG_ARTS[i]!)}`
   if (!touchMode) cv.style.cursor = MVP ? 'crosshair' : 'none'
 }
 function cancelAim(): void { if (aiming === -1) return; aiming = -1; markEpoch++; cv.style.cursor = ''; aimCur.hidden = true }
@@ -876,9 +879,9 @@ function padBtns(): { dash: PadBtn; skill: PadBtn; rally: PadBtn } {
   const gritOn = h !== undefined && h.gritN < P.field.gritUses
   const full = gritOn && h!.grit >= 1000 && h!.stun === 0
   return {
-    rally: { lit: locked, frac: 0, sec: 0, label: t('field.rally'), key: firstKeyLabel('rally'), icon: 'flag/flag-guard.png' },
-    dash: { frac: h === undefined ? 0 : Math.min(1, h.dashCd / dashMax), sec: h === undefined ? 0 : Math.ceil(h.dashCd / hz), label: t('field.dash'), key: firstKeyLabel('dash'), icon: 'flag/flag-charge.png' },
-    skill: { grit: gritOn ? h!.grit : 0, call: full, frac: h === undefined || full ? 0 : Math.min(1, h.artCd / artMax), sec: h === undefined || full ? 0 : Math.ceil(h.artCd / hz), label: art === 'none' ? '-' : t(`war.artName.${art}` as Key), key: firstKeyLabel('skillQ'), icon: art === 'none' ? '' : `flag/flag-art-${art}.png` },
+    rally: { lit: locked, frac: 0, sec: 0, label: t('field.rally'), key: firstKeyLabel('rally'), icon: cmdIcon('rally') },
+    dash: { frac: h === undefined ? 0 : Math.min(1, h.dashCd / dashMax), sec: h === undefined ? 0 : Math.ceil(h.dashCd / hz), label: t('field.dash'), key: firstKeyLabel('dash'), icon: cmdIcon('dash') },
+    skill: { grit: gritOn ? h!.grit : 0, call: full, frac: h === undefined || full ? 0 : Math.min(1, h.artCd / artMax), sec: h === undefined || full ? 0 : Math.ceil(h.artCd / hz), label: art === 'none' ? '-' : t(`war.artName.${art}` as Key), key: firstKeyLabel('skillQ'), icon: art === 'none' ? '' : cmdIcon(art) },
   }
 }
 

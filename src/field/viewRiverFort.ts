@@ -229,9 +229,12 @@ function drawLandscape(g: CanvasRenderingContext2D, m: VModel, ground: GroundSur
     const east = Math.max(0, (m.mapU+apron)*px-eastEdge) / scale
     if (east > 0) groundStrip(g,ground,0,east,eastEdge,east*scale,height,mid,verticalApron*px,moated)
   } else {
-    const period = ground.width-groundOverlap, left=(m.mapU*px-ground.width)/2
-    const first=Math.floor((-apron*px-left)/period), last=Math.ceil(((m.mapU+apron)*px-left)/period)
-    for(let i=first;i<last;i++) groundStrip(g,ground,0,period,left+i*period,period,ground.height,m.mapW*px/2,verticalApron*px,moated)
+    // 한 장(왼쪽 끝 반쪽 천막 줄은 잘라 냄)을 카메라가 갈 수 있는 폭(판 + 좌우 여유)에 같은 비율로 늘려 깐다 — 이음매는 카메라 한계선(어둡게 덮인 판 밖)에만 생긴다.
+    // 그 바깥(apron)은 같은 띠를 이어 붙여 채운다 (형 12-03 「천막 잘리고 세계 균열난 것 같다」 · 예전엔 3264px 마다 반복해 판 안 10칸·14칸 자리에 이음매가 났다)
+    const cut = Math.min(P.field.meadowCutPx, ground.width / 4), sw = ground.width - groundOverlap - cut
+    const margin = P.field.camMarginSideCells * px, span = m.mapU * px + 2 * margin
+    const scale = Math.max(1, span / sw), height = ground.height * scale, mid = m.mapW * px / 2
+    for (let x = -margin - span; x < (m.mapU + apron) * px; x += span) if (x + span > -apron * px) groundStrip(g,ground,cut,sw,x,span,height,mid,verticalApron*px,moated)
   }
   return slice
 }

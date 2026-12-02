@@ -22,7 +22,8 @@ export interface FieldMission {
   weather: Pick<LiveSetup,'season'|'visualSeason'>
 }
 export interface CampaignFrame extends HTMLIFrameElement {
-  campaignBattle?: {mission:FieldMission; nations:[string,string]; finish:(orders:string)=>void}
+  /** heroStrips: 장수 id → 전투 띠 이름(본편 generalSprite · 각성 모습 포함 · 그림에만) — art.ts 를 여기서 부르면 순환 참조라 본편 화면이 채운다 */
+  campaignBattle?: {mission:FieldMission; nations:[string,string]; heroStrips?:Readonly<Record<string,string>>; finish:(orders:string)=>void}
 }
 export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta,militia:number): FieldMission | undefined {
   if ((!a.player && !d.player) || ground.water) return
