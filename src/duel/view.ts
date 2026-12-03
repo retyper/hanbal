@@ -1,7 +1,7 @@
 import { landscapeBlocked, onGameRotation } from '../ui/landscape.ts'
 /** 장수 겨루기: 등장·격투·결과를 시험판과 본편에서 함께 쓴다. */
 import { type Outcome, tierOf } from './sim.ts'
-import { createArena, stepArena, type Fighter, type Strike } from './arena.ts'
+import { COUNTER, arenaRate, createArena, stepArena, type Fighter, type Strike } from './arena.ts'
 import { arenaControls } from './arena-controls.ts'
 import { P } from '../tune/params.ts'
 import { t as tr } from '../i18n/index.ts'
@@ -180,8 +180,9 @@ function noise(dur: number, vol: number, lp: number, delay = 0): void {
  * 형 11-09 고름: 막음·정확·연타 튕김·연타 맞음 셋·내가 맞음·체간 무너짐·겨루기 시작 = 형이 받아 준 것(_h) · 치명 베기 = crit_a · 적장 휘두름 = swing_b.
  * 연타 맞음은 셋을 번갈아 (같은 소리가 연달아 나지 않게 · 촥촥촥이 다르게). 주소의 ?sfx=good:b 로 후보(a·b·c)를 바꿔 듣는다.
  */
-type SndSlot = 'good' | 'hurt' | 'swing' | 'rushHit' | 'intro'
+type SndSlot = 'good' | 'hurt' | 'swing' | 'rushHit' | 'intro' | 'parry' | 'heavy'
 const SND_FILES: Record<SndSlot, readonly string[]> = {
+  parry: ['perfect_h1.mp3', 'perfect_h2.mp3'], heavy: ['crit_a.ogg'],
   good: ['good_h.mp3'], hurt: ['hurt_h.mp3'], swing: ['swing_b.ogg'],
   rushHit: ['rushHit_h1.mp3', 'rushHit_h2.mp3', 'rushHit_h3.mp3'], intro: ['intro_h.wav'],
 }
@@ -614,15 +615,31 @@ function position(f: Fighter) {
 function contact(e: Strike, now: number): void {
   const ours = e.target === 'me', f = ours ? duel.me : duel.foe
   const p = position(f), y = p.y - H * .12
+  if (e.contact === 'parry' || e.contact === 'grapple') {
+    const parry = e.contact === 'parry'
+    if (parry) {
+      if (!snd('parry')) tone(2050,.25,'triangle',.19)
+    } else if (!snd('heavy',.8)) {
+      tone(110,.35,'triangle',.38,.35)
+    }
+    const color = parry ? '#effcff' : '#ffd57b'
+    if (!calmMotion) burst(p.x,y,parry ? 18 : 12,color,4,now)
+    pops.push({ x:p.x,y,vx:0,vy:-H*.10,text:tr(parry ? 'duel.parry' : 'duel.riposte'),color,t0:now,size:Math.max(20,H*.06) })
+    return
+  }
   if (e.contact === 'block') SFX.good()
   else {
     if (ours) { SFX.miss(); hurtAt = now; meHit.hit(now, hitStrength(e.damage, f.maxHp)) }
     else { SFX.rushHit(); foeHurtAt = now; foeHit.hit(now, hitStrength(e.damage, f.maxHp)) }
     shake = calmMotion ? 0 : P.duel.shake * .35
   }
+  if (e.contact === 'counterHit' && duel.counter && duel.t - duel.counter.since === Math.round(COUNTER.beats[2] * P.duel.hz)) {
+    tone(92, .20, 'triangle', .3, .35)
+    if (!calmMotion) shake = P.duel.shake * .65
+  }
   const color = e.contact === 'block' ? '#d2eaf7' : ours ? '#ff917c' : '#ffe0a0'
   if (!calmMotion) burst(p.x,y,8,color,3,now)
-  pops.push({ x:p.x,y,vx:0,vy:-H*.11,text:e.contact==='block'?tr('duel.block'):'−'+e.damage,color,t0:now,size:Math.max(18,H*.053) })
+  pops.push({ x:p.x,y,vx:0,vy:-H*.11,text:e.contact==='block'?tr('duel.block'):e.damage > 0 ? '−'+e.damage : '',color,t0:now,size:Math.max(18,H*.053) })
 }
 
 function cover(im: HTMLImageElement, x: number, y: number, w: number, h: number): void {
@@ -735,6 +752,32 @@ function sprite(im: HTMLImageElement, frame: number, x: number, base: number, h:
 const tintCv = document.createElement('canvas')
 const tintCx = tintCv.getContext('2d') as CanvasRenderingContext2D
 /** 아래 들판의 작은 두 장수 (서기 0-3 · 걷기 4-11 · 공격 12-17 · 맞음 18 · 쓰러짐 19) */
+/** Pair choreography uses each hero's own atlas and returns both actors to their field positions. */
+function grapplePose(f: Fighter, atlas: FighterAtlas, phase: number) {
+  const me = f === duel.me
+  const start = position(f), target = position(duel.foe)
+  const side = duel.me.faceX
+  const ease = (n: number) => { const u = Math.min(1, Math.max(0, n)); return u * u * (3 - 2 * u) }
+  const grip = ease(phase / .23) * (1 - ease((phase - .82) / .23))
+  const beat = COUNTER.beats.reduce((sum, at) => {
+    const dt = phase - at
+    return sum + (dt >= 0 && dt < .16 ? Math.sin(Math.PI * dt / .16) : 0)
+  }, 0)
+  const wind = atlas.windup[atlas.windup.length - 1] ?? atlas.idle[0]!
+  const [clasp, lift, slam] = COUNTER.beats
+  // 잡아 당김 → 들어 올림 → 땅에 내린 뒤 놓기. 마지막 충격은 바닥에 닿는 틱과 맞춘다.
+  const raised = ease((phase - lift + .06) / .19) * (1 - ease((phase - slam + .075) / .075))
+  const lastBeat = phase >= slam ? slam : phase >= lift ? lift : clasp
+  const followThrough = ease((phase - lastBeat + .055) / .18)
+  const strike = atlas.attack[Math.round(followThrough * (atlas.attack.length - 1))] ?? wind
+  const claspFrame = atlas.guard[atlas.guard.length - 1] ?? wind
+  return {
+    x: start.x + (me ? target.x - side * Math.min(W * .042, H * .09) - start.x : 0) * grip + side * beat * H * (me ? .012 : .024),
+    y: start.y + (me ? (target.y + H * .009 - start.y) * grip : -H * (.012 * grip + .06 * raised + .012 * beat)),
+    tilt: calmMotion ? 0 : side * (me ? .065 * grip - .08 * raised : .13 * grip + .53 * raised + .12 * beat),
+    frame: me ? phase < clasp - .055 ? claspFrame : strike : atlas.hit,
+  }
+}
 function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
   const isMe = f === duel.me, atlas = atlasOf(im)
   const lost = isMe ? duel.over === 'kod' : duel.over === 'ko'
@@ -749,9 +792,21 @@ function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
   } else if (!lost && kind === 'guard') {
     frame = atlas.guard[atlas.guard.length - 1] ?? pose.frame
   }
-  const { x,y } = position(f)
+  const counter = duel.counter
+  const phase = counter ? (duel.t - counter.since) / P.duel.hz : 0
+  const paired = counter?.kind === 'grapple' ? grapplePose(f, atlas, phase) : null
+  const recoil = counter?.kind === 'opening' && !calmMotion
+    ? Math.sin(Math.PI * Math.min(1, phase / COUNTER.opening)) : 0
+  const at = paired ?? position(f)
+  const x = at.x - f.faceX * recoil * H * (isMe ? .012 : .045), y = at.y
+  if (counter?.kind === 'opening') frame = isMe ? atlas.guard[atlas.guard.length - 1] ?? frame : atlas.hit
   ctx.fillStyle='rgba(17,13,9,.4)'; ctx.beginPath(); ctx.ellipse(x,y,H*.055,H*.012,0,0,2*Math.PI);ctx.fill()
-  sprite(im,frame,x,y,H*.23,f.faceX<0,kind==='hit' && age<110 ? 'rgba(255,229,190,.55)' : null)
+  ctx.save()
+  ctx.translate(x,y)
+  if (paired) ctx.rotate(paired.tilt)
+  else if (recoil) ctx.rotate(-f.faceX * recoil * (isMe ? .035 : .18))
+  sprite(im,paired?.frame ?? frame,0,0,H*.23,f.faceX<0,kind==='hit' && age<110 ? 'rgba(255,229,190,.55)' : null)
+  ctx.restore()
 }
 function drawField(now: number, k: number): void {
   // 들판 — 깃발을 누르면 가운데로 다가가며 어두워진다 (k 0→1)
@@ -789,7 +844,7 @@ function art(name: string): HTMLImageElement | null {
   }
   return im
 }
-const ART_NAMES = ['hud-bar', 'hud-timer']
+const ART_NAMES = ['hud-bar', 'hud-timer', 'hud-posture']
 for (const n of ART_NAMES) art(n)
 const namePx = (): number => Math.round(14 * Math.max(1, hudTw() / 100))
 const nameSprite = (name: string): TextSprite => textSprite(name, namePx(), 700, '#f3e3c0', null, 'rgba(0,0,0,.7)', 4, false)
@@ -874,6 +929,15 @@ function drawDuel(now: number): void {
   // 바탕 — 전장 그림 한 장 (형 11-09: 배경은 하나 · 아래서 싸우는 장수도 같은 배경 위)
   // 위는 어둡게(띠·숫자가 읽히게) · 아래 땅은 밝게(장수들이 보이게)
   pm('pre')
+  ctx.save()
+  if (d.counter?.kind === 'grapple' && !calmMotion) {
+    const phase = (d.t - d.counter.since) / R.hz
+    const zoom = 1 + .16 * Math.min(1, phase / .18, Math.max(0, (COUNTER.release - phase) / .2))
+    const focus = position(d.foe)
+    ctx.translate(focus.x, focus.y - H * .12)
+    ctx.scale(zoom,zoom)
+    ctx.translate(-focus.x, -focus.y + H * .12)
+  }
   const background = bakedBg()
   if (background) ctx.drawImage(background, 0, 0, W, H)
   else { ctx.fillStyle = '#372e20'; ctx.fillRect(0, 0, W, H) }
@@ -895,6 +959,7 @@ function drawDuel(now: number): void {
     ctx.beginPath(); ctx.moveTo(s.x + s.vx * k, s.y + s.vy * k + 0.05 * k * k); ctx.lineTo(s.x + s.vx * (k + 2.2), s.y + s.vy * (k + 2.2) + 0.05 * (k + 2.2) ** 2); ctx.stroke()
   }
   ctx.globalAlpha = 1
+  ctx.restore()
   pm('spark')
   // 위 — 격투 게임처럼: 우리(왼쪽) · 시간(가운데 크게) · 적장(오른쪽)
   // 위 띠 크기 — 폰은 그대로, 넓은 화면은 키운다 (PC 에서 너무 가늘고 작았다)
@@ -917,6 +982,9 @@ function drawDuel(now: number): void {
   const capMe = bar(bxMe + jmx, by + jmy, bw, bh, d.me.hp / R.hp, now - hurtAt < 200 ? '#ff5a4a' : '#e9c46a', 'left', 'hud-bar')
   const capFoe = bar(bxFoe + jfx, by + jfy, bw, bh, d.foe.hp / Math.round(R.hp * tierOf(d).foeHp), now - foeHurtAt < 200 ? '#ffffff' : '#e76f51', 'right', 'hud-bar')
   if (capMe !== null) faceCapR = capMe.r
+  const postureWidth = bw * .44
+  bar(bxFoe + bw * .08, by + bh + 5, postureWidth, Math.max(4, bh * .38),
+    d.counter?.kind === 'grapple' ? 1 : d.posture / Math.max(1, R.posture), '#dfaf57', 'center', 'hud-posture')
   pm('bars')
   // 둥근 머리 안에 얼굴
   // 맞으면 얼굴도 붉게 · 빛 빠짐 (흔들림은 막대 떨림이 이미 준다) · 피격 그림이 있으면 그 얼굴로 잠깐(얼굴이 보이게 밀어서) · 없으면 금
@@ -1018,11 +1086,13 @@ function frame(now: number): void {
   } else {
     if (mode === 'duel' && duel.over === null) {
       acc += dt
-      const stepMs = 1000 / P.duel.hz
-      while (acc >= stepMs && duel.over === null) {
-        acc -= stepMs
+      while (duel.over === null) {
+        const wallMs = 1000 / (P.duel.hz * arenaRate(duel))
+        if (acc < wallMs) break
+        acc -= wallMs
         for(const strike of stepArena(duel, controls.read())) contact(strike,now)
       }
+      controls.state(duel.me.action === 'guard' && duel.t < duel.me.readyAt, duel.counter?.kind ?? null)
       if (duel.over !== null) { mode = 'end'; endAt = now; controls.show(false) }
     } else acc = 0
     drawDuel(now)

@@ -34,6 +34,7 @@ export function arenaControls(host: HTMLElement) {
   const held = new Map<number, HTMLButtonElement>()
   let stick: number | null = null
   let x = 0, y = 0
+  let queuedGuard = false
   let queuedAttack = false
   function resetStick() {
     stick = null
@@ -48,12 +49,12 @@ export function arenaControls(host: HTMLElement) {
   const guarding = () => keys.has('KeyK') || pointerHeld(guard)
   function paint() {
     attack.classList.toggle('held', attacking())
-    guard.classList.toggle('held', guarding())
+
   }
   function reset() {
     keys.clear()
     held.clear()
-    queuedAttack = false
+    queuedGuard = queuedAttack = false
     resetStick()
     paint()
   }
@@ -84,13 +85,18 @@ export function arenaControls(host: HTMLElement) {
       button.setPointerCapture(e.pointerId)
       held.set(e.pointerId, button)
       if (button === attack) queuedAttack = true
+      else queuedGuard = true
       paint()
     }
     button.onlostpointercapture = button.onpointerup = button.onpointercancel = (e: PointerEvent) => {
       held.delete(e.pointerId)
       paint()
     }
-    button.onclick = (e: MouseEvent) => { if (e.detail === 0 && button === attack) queuedAttack = true }
+    button.onclick = (e: MouseEvent) => {
+      if (e.detail !== 0) return
+      if (button === attack) queuedAttack = true
+      else queuedGuard = true
+    }
   }
   const bindings = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyJ', 'KeyK', 'Space'])
   function keyboard(e: KeyboardEvent) {
@@ -99,6 +105,7 @@ export function arenaControls(host: HTMLElement) {
     e.stopImmediatePropagation()
     if (e.type === 'keyup') keys.delete(e.code)
     else {
+      if (!e.repeat && e.code === 'KeyK') queuedGuard = true
       keys.add(e.code)
       if (!e.repeat && (e.code === 'KeyJ' || e.code === 'Space')) queuedAttack = true
     }
@@ -114,6 +121,14 @@ export function arenaControls(host: HTMLElement) {
   const axis = (a: string, b: string) => Number(keys.has(a) || keys.has(b))
   return {
     reset,
+    state(guardingNow: boolean, counter: 'opening' | 'grapple' | null) {
+      guard.classList.toggle('held', guardingNow)
+      const phase = counter ?? 'normal'
+      if (panel.dataset.phase !== phase) {
+        panel.dataset.phase = phase
+        attack.firstChild!.textContent = t(counter === 'opening' ? 'duel.riposte' : 'duel.attack')
+      }
+    },
     show(on: boolean) {
       panel.hidden = !on
       if (!on) reset()
@@ -123,8 +138,9 @@ export function arenaControls(host: HTMLElement) {
         x: x + axis('KeyD', 'ArrowRight') - axis('KeyA', 'ArrowLeft'),
         y: y + axis('KeyS', 'ArrowDown') - axis('KeyW', 'ArrowUp'),
         attack: queuedAttack || attacking(), guard: guarding(),
+        attackPressed: queuedAttack, guardPressed: queuedGuard,
       }
-      queuedAttack = false
+      queuedGuard = queuedAttack = false
       return input
     },
     close() { controller.abort(); reset() },
