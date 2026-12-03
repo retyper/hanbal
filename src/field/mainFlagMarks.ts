@@ -9,7 +9,8 @@ import { compactCombatMarks, reserveCombatMark } from './viewCombatMarks.ts'
 import { P } from '../tune/params.ts'
 import { bowDistance, elevationAt } from './bowRange.ts'
 import { sideColors } from './viewLivery.ts'
-import { drawFlagAt, flagDims } from './viewBanner.ts'
+import { fieldFacing } from './viewRead.ts'
+import type { MoveTarget } from './sim.ts'
 
 export type MarkShape = 'move' | 'charge' | 'hold' | 'open'
 export interface Mark { g: number; x: number; y: number; shape: MarkShape; sel: boolean }
@@ -306,18 +307,13 @@ export function drawVolley(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam
 }
 
 /** 시험판(?mvp): 달아나는 대 위의 흰 깃 (판 px · 못 고르는 대 · 장수가 곁에 가야 다시 선다) */
-export function drawWhiteFlags(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, pts: readonly { x: number; y: number }[]): void {
-  if (pts.length === 0) return
-  const z = cam.zoom, h = P.field.markPoleCells * P.field.cellPx
+export function drawWhiteFlags(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, pts: readonly { x: number; y: number }[], flag: HTMLImageElement | null): void {
+  if (pts.length === 0 || !flag) return
+  const z = cam.zoom, h = Math.max(16 / z, P.field.markPoleCells * P.field.cellPx)
   ctx.save()
   ctx.translate(vp.w / 2, vp.h / 2); ctx.scale(z, z); ctx.translate(-cam.x, -cam.y)
-  ctx.lineWidth = Math.max(1, 1.6 / z); ctx.strokeStyle = '#3a3a3a'; ctx.fillStyle = '#f4f1ea'
-  for (const p of pts) {
-    const top = p.y - h, w = h * 0.55
-    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, top); ctx.stroke()
-    ctx.beginPath(); ctx.moveTo(p.x, top); ctx.lineTo(p.x + w, top + h * 0.12); ctx.lineTo(p.x + w * 0.85, top + h * 0.3); ctx.lineTo(p.x + w, top + h * 0.48); ctx.lineTo(p.x, top + h * 0.42); ctx.closePath()
-    ctx.fill(); ctx.stroke()
-  }
+  const width = h * flag.naturalWidth / flag.naturalHeight
+  for (const p of pts) ctx.drawImage(flag, p.x - width / 2, p.y - h, width, h)
   ctx.restore()
 }
 
@@ -344,20 +340,13 @@ export function drawHeroHp(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam
  * 노란 숫자 딱지 대신 깃 곁에 작은 번호 (고른 무리는 금빛) — 12-01 아트 판정
  */
 export interface KeyTag { x: number; y: number; label: string; sel: boolean; tip?: { x: number; y: number; h: number } | undefined }
-const tagTip = { x: 0, y: 0 }
-export function drawKeyTags(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, tags: readonly KeyTag[], nowMs: number): void {
+export function drawKeyTags(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, tags: readonly KeyTag[]): void {
   if (tags.length === 0) return
   const z = cam.zoom, fs = P.field.flagNumPx / z
   ctx.save()
   ctx.translate(vp.w / 2, vp.h / 2); ctx.scale(z, z); ctx.translate(-cam.x, -cam.y)
   for (const k of tags) {
-    let x: number, y: number
-    if (k.tip !== undefined) { x = k.tip.x; y = k.tip.y + k.tip.h * 0.5 }
-    else {
-      const d = flagDims(z, P.field.flagBaseCells * P.field.cellPx, false, k.sel ? P.field.mvpSelFlagPermille / 1000 : 1)
-      drawFlagAt(ctx, k.x, k.y + d.pole, d, false, sideColors[0], '#f3ecd8', nowMs, k.x * 0.01, z, k.sel, tagTip)
-      x = tagTip.x; y = tagTip.y + d.h * 0.5
-    }
+    const x = k.tip?.x ?? k.x, y = k.tip ? k.tip.y + k.tip.h * 0.5 : k.y
     ctx.font = `800 ${fs}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
     ctx.lineJoin = 'round'; ctx.lineWidth = 3 / z; ctx.strokeStyle = '#140f08'
     ctx.strokeText(k.label, x + 3 / z, y)
@@ -402,5 +391,51 @@ export function drawCapMark(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Ca
   ctx.setLineDash([ROPE_DASH, ROPE_GAP]); rope(); ctx.strokeStyle = '#a8742a'; ctx.lineWidth = 0.9; ctx.stroke(); ctx.setLineDash([])
   ctx.fillStyle = '#8a5a22'; ctx.strokeStyle = '#2a1a08'; ctx.lineWidth = 1
   ctx.beginPath(); ctx.rect(ROPE_KNOT[0], ROPE_KNOT[1], ROPE_KNOT[2], ROPE_KNOT[3]); ctx.fill(); ctx.stroke()
+  ctx.restore()
+}
+
+/** 놓기 전에 전열의 실제 목표와 병사 자리·방향을 지면에 겹쳐 보인다. */
+export function drawMovePreview(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, targets: readonly MoveTarget[]): void {
+  if (!targets.length) return
+  const z = cam.zoom, scale = P.field.cellPx / P.field.unit
+  ctx.save()
+  ctx.translate(vp.w / 2, vp.h / 2)
+  ctx.scale(z, z)
+  ctx.translate(-cam.x, -cam.y)
+  const clear = targets.every(p => p.clear)
+  for (const p of targets) {
+    const [u, v] = fieldFacing(p.dir)
+    const width = p.bw * scale, depth = p.bd * scale
+    const slots = Math.max(4, Math.floor(width * depth * z * z / 24))
+    const n = Math.min(p.men, 28, slots)
+    const rows = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * depth / width))))
+    const cols = Math.ceil(n / rows)
+    const front = depth / 2
+    const size = Math.max(0.65 / z, Math.min(1.65 / z, Math.min(depth / rows, width / cols) * 0.23))
+    ctx.save()
+    ctx.translate(p.u * scale, p.v * scale)
+    ctx.rotate(Math.atan2(v, u))
+    ctx.fillStyle = clear ? '#245d50' : '#822a22'
+    ctx.globalAlpha = 0.48
+    ctx.fillRect(-front, -width / 2, depth, width)
+    ctx.globalAlpha = 0.94
+    ctx.strokeStyle = ctx.fillStyle = clear ? '#c9ffe3' : '#ffc1a9'
+    ctx.lineWidth = 1.5 / z
+    ctx.strokeRect(-front, -width / 2, depth, width)
+    ctx.beginPath()
+    for (let i = 0; i < n; i++) {
+      const x = front - (Math.floor(i / cols) + 0.5) * depth / rows
+      const y = (i % cols + 0.5) * width / cols - width / 2
+      ctx.moveTo(x + size, y)
+      ctx.arc(x, y, size, 0, Math.PI * 2)
+    }
+    ctx.fill()
+    const tip = front + 12 / z, wing = 4 / z
+    ctx.beginPath()
+    ctx.moveTo(front, 0); ctx.lineTo(tip, 0)
+    ctx.moveTo(tip - wing, -wing); ctx.lineTo(tip, 0); ctx.lineTo(tip - wing, wing)
+    ctx.stroke()
+    ctx.restore()
+  }
   ctx.restore()
 }

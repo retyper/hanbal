@@ -56,6 +56,7 @@ export function hashField(s: FieldState): string {
     h = mix(h, s.lineup[k]); h = mix(h, s.breakTick[k]); h = mix(h, s.breakWhy[k]); h = mix(h, s.stood[k]); h = mix(h, s.standTick[k]); h = mix(h, s.bladeTick[k]) }
   for (const q of s.squads) {
     if(q.wet!==undefined)h=mix(h,q.wet)
+    if (q.formation) { h = mix(h, q.formation.dir); h = mix(h, q.formation.width) }
     if (q.slopeMomentum) { h = mix(h, q.slopeMomentum); h = mix(h, q.slopeDir ?? -1) }
     h = hs(h, q.kind); h = hs(h, q.grp); h = mix(h, q.morale0); h = mix(h, q.flank); h = mix(h, q.homeU); h = mix(h, q.homeV)
     h = mix(h, q.id); h = mix(h, q.side); h = mix(h, q.men); h = mix(h, q.menMax); h = mix(h, q.fresh)

@@ -1,4 +1,5 @@
-import { fieldKits } from './viewLivery.ts'
+import { fieldKits, fieldNations } from './viewLivery.ts'
+import { flagIcon } from '../realm/data/art.ts'
 import { uniformMask, dyeUniform } from './viewUniform.ts'
 /**
  * 전장 그림 고르기: 있는 그림만 쓴다.
@@ -237,6 +238,11 @@ export function propImg(art: Art, name: string, season: string | null = null): H
   }
   return i.complete && i.naturalWidth > 0 ? i : null
 }
+export function battleBanner(art: Art, side: 0 | 1): HTMLImageElement | null {
+  const flag = flagIcon(fieldNations[side]) ?? (side === 0 ? 'nflag-anya' : 'nflag-bullae')
+  return combatImage(art, `icon/${flag}.png`)
+}
+
 export function moraleIcon(art: Art, up: boolean): HTMLImageElement | null {
   return combatImage(art, up ? 'icon/status-morale-up.png' : 'icon/status-morale-down.png')
 }

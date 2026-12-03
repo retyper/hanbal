@@ -208,7 +208,7 @@ export const en: Partial<Record<Key, string>> = {
   'learn.deep': 'Rules in detail',
   'learn.chapter': 'Chapter 0 walkthrough',
   'learn.field': 'Real-time battle',
-  'learn.fieldTip': 'Select a unit below. Right-click its destination on PC, or tap the ground on a touchscreen.',
+  'learn.fieldTip': 'Select a unit and press its destination. Keep pressing and drag to set the formation width and facing.',
   'learn.raidTip': 'Move your hero clear of red attack zones. Each time you level up, choose an ability.',
   'learn.look': 'Select your banner to return to your capital.',
   'learn.march': 'Select a friendly army and a neighboring settlement to plan its march.',

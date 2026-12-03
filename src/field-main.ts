@@ -19,7 +19,7 @@ import { mountLab, savedLabConfig, type Lab, type LabRecord } from './field/main
 import { mvpHighMap, nightRaidMap, mvpMap, fortMap, riverMap, fieldMapForSite, forestMap, passMap, openMap } from './field/map.ts'
 import { battleNations, fieldKits, setFieldNations } from './field/viewLivery.ts'
 import type { Saved } from './ui/realm/saves.ts'
-import { beatsKind, createField, sideMorale, stepField } from './field/sim.ts'
+import { beatsKind, createField, FORMATION_MAX_WIDTH, FORMATION_MIN_WIDTH, groupMoveTargets, sideMorale, stepField, type MoveTarget } from './field/sim.ts'
 import { t, type Key } from './i18n/index.ts'
 import { aimInput, attackInputs, cmdInput, dashInput, frontInput, rallyInput, heroDirInput, keysDir, mergePlan, nearestFoe, sendInputs, skillInput, BIG_ARTS, CMDS, type CmdGroup, type InputCtx } from './field/input.ts'
 import { actionOf, firstKeyLabel, KEYS } from './field/actions.ts'
@@ -29,8 +29,9 @@ import { mountArrows, mountPad, type Arrows, type Pad, type PadBtn } from './fie
 import { mountFirst, mountSteps, type First, type Steps } from './field/mainHelp.ts'
 import { mountHelp, type Help } from './field/mainCard.ts'
 import { elevationAt } from './field/bowRange.ts'
-import { drawCapMark, drawHeroHp, drawKeyTags, drawMarks, drawOdds, drawPaths, drawVolley, drawVolleyZone, drawWhiteFlags, reachRadius, type Odds, type Reach, type VolleyPath, type Path, type Volley, type Box, type Mark, type MarkShape, type Ring } from './field/mainFlagMarks.ts'
-import { G_HIGH, HIT_BLOCKED, LINES, OP_BREACH, OP_CALL, OP_AUTO, OP_MOVE, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type FieldState, type InputGroup } from './field/types.ts'
+import { drawCapMark, drawHeroHp, drawKeyTags, drawMarks, drawMovePreview, drawOdds, drawPaths, drawVolley, drawVolleyZone, drawWhiteFlags, reachRadius, type Odds, type Reach, type VolleyPath, type Path, type Volley, type Box, type Mark, type MarkShape, type Ring } from './field/mainFlagMarks.ts'
+import { G_HIGH, HERO_DIR, HIT_BLOCKED, LINES, OP_BREACH, OP_CALL, OP_AUTO, OP_MOVE, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type FieldState, type InputGroup, type MoveFormation } from './field/types.ts'
+import { nearestDir } from './field/num.ts'
 import { roll } from './core/rng.ts'
 import { mountMini, type Mini } from './field/mainMini.ts'
 import { serialize } from './field/rec.ts'
@@ -42,7 +43,7 @@ import type { FlagKind } from './field/mainSoundModel.ts'
 import { advance } from './field/viewLoop.ts'
 import { readField, type VLoss, type VModel } from './field/viewRead.ts'
 import { clampCenter, clusterCenter, fitZoom, followCam, frameBox, newCam, nextLevel, toField, toScreen, wholeZoom, type Rect, type Viewport } from './field/viewCamera.ts'
-import { heroStripNames, loadArt } from './field/viewArt.ts'
+import { battleBanner, combatImage, heroStripNames, loadArt } from './field/viewArt.ts'
 import { cmdIcon } from './field/mainCmdIcons.ts'
 import { bannerSpot, drawField, focusPoints, ownFlagTip, resetFx, setFieldSel, worldSize } from './field/view.ts'
 import { setDecalSeed } from './field/viewDecals.ts'
@@ -67,7 +68,8 @@ root.innerHTML = `<canvas id="fd-cv"></canvas>
 const style = document.createElement('style')
 style.textContent = `
 html,body{margin:0;height:100%;background:#10140d;overflow:hidden;font-family:system-ui,sans-serif;color:#f3ecd8}
-#field{position:fixed;inset:0}
+#field{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#field :is(input,textarea,[contenteditable]){user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 #fd-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #fd-rotate{position:absolute;inset:0;background:#10140df0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 16px;box-sizing:border-box}
 #fd-rotate[hidden]{display:none}
@@ -459,7 +461,7 @@ function restart(): void {
 
 const gaps: number[] = []
 /** 마지막으로 그린 때의 카메라·고른 것·깃발 표시 (멈춤·끝·가로 안내 중에 같으면 다시 안 그린다) */
-const paintKey = { x: NaN, y: NaN, z: NaN, sel: '', epoch: -1 }
+const paintKey = { x: NaN, y: NaN, z: NaN, sel: '', epoch: -1, banners: -1 }
 let markEpoch = 0
 let lowAuto = false, goodMs = 0, noLowUntil = 0
 function watchLoad(dtMs: number): void {
@@ -554,13 +556,20 @@ function enemyAt(px: number, py: number): { u: number; v: number; id: number } |
   return best
 }
 
+function enemyStructure(u: number, v: number): VModel['pieces'][number] | undefined {
+  const cell = P.field.unit
+  return cur.pieces.find(p => p.owner === 1 && p.hp > 0 && !p.open &&
+    u >= (p.u0 - 0.65) * cell && u <= (p.u1 + 0.65) * cell && v >= p.v0 * cell && v < p.v1 * cell)
+}
+function inField(u: number, v: number): boolean {
+  return u >= 0 && v >= 0 && u < cur.mapUUnits && v < cur.mapVUnits
+}
 function structureOrder(w: { x: number; y: number }, now: number, chain: boolean): boolean {
-  const u = unitsOf(w.x), v = unitsOf(w.y), cell = P.field.unit
-  if (u < 0 || v < 0 || u >= cur.mapUUnits || v >= cur.mapVUnits) {
+  const u = unitsOf(w.x), v = unitsOf(w.y)
+  if (!inField(u, v)) {
     flags.say(t('field.order.outside'), 'why', now); return true
   }
-  const piece = cur.pieces.find(p => p.owner === 1 && p.hp > 0 && !p.open &&
-    u >= (p.u0-.65)*cell && u <= (p.u1+.65)*cell && v >= p.v0*cell && v < p.v1*cell)
+  const piece = enemyStructure(u, v)
   if (piece) {
     if (!ui.sel.some(g => g !== 1 && (piece.kind !== 'moat' || g === 0))) {
       flags.say(t('field.order.melee'), 'why', now); return true
@@ -596,19 +605,23 @@ function sendAt(px: number, py: number, now: number, chain = false): void {
 }
 
 /** 시험판(?mvp)의 길 한 마디 — 땅(그리로) 또는 적 대(그 대를 친다) */
-type Task = { kind: 'breach'; id: number } | { kind: 'move'; u: number; v: number } | { kind: 'attack'; id: number }
+type Task = { kind: 'breach'; id: number } | { kind: 'move'; u: number; v: number; formation?: MoveFormation } | { kind: 'attack'; id: number }
 /** 무리마다(g 0~4) 길 — 맨 앞이 지금 하는 것 · Shift 로 잇는다 (mvpPathMax 까지) */
 const tasks: Task[][] = [[], [], [], [], [], []]
 /** 한 마디를 입력으로 (기병·앞줄·활·장수 모두 같은 문법 · 기병은 있는 자리에서 곧게 달려든다) */
 function issue(g: InputGroup, k: Task): void {
   const ic = inputCtx()
   if (k.kind === 'breach') { accept([{ tick: ic.tick, g, op: OP_BREACH, u: k.id, v: 0 }]); return }
-  accept(k.kind === 'attack' ? attackInputs([g], k.id, ic) : sendInputs([g], k.u, k.v, ic))
+  accept(k.kind === 'attack' ? attackInputs([g], k.id, ic) : sendInputs([g], k.u, k.v, ic, k.formation))
 }
 /** 그 마디가 끝났나 — 땅은 무리 가운데가 arriveCells 안 · 적은 그 대가 달아나거나 쓰러짐 */
 function taskDone(g: InputGroup, k: Task): boolean {
   if (k.kind === 'breach') return !cur.pieces.some(p => p.id === k.id && p.hp > 0 && !p.open)
   if (k.kind === 'attack') { const q = cur.squads[k.id]; return q === undefined || q.men <= 0 || q.flee === 1 }
+  if (k.formation && g !== 3) {
+    const within = P.field.arriveCells * P.field.unit
+    return squadsOf(g).every(q => !q.goal || (q.u - q.goal.u) ** 2 + (q.v - q.goal.v) ** 2 <= within ** 2)
+  }
   const at = fromOf(g)
   if (at === null) return true
   const r = P.field.arriveCells * P.field.cellPx
@@ -639,10 +652,10 @@ function mvpSend(px: number, py: number, now: number, chain: boolean): void {
   mvpGive(k, now, chain)
 }
 /** 시험판: 고른 무리마다 길 한 마디를 준다 (Shift 면 잇는다) — 판 위 오른쪽 누름 · 미니맵 오른쪽 누름이 같이 쓴다 */
-function mvpGive(k: Task, now: number, chain: boolean): void {
-  if (ui.sel.length === 0) return
+function mvpGive(k: Task, now: number, chain: boolean, selected = ui.sel): void {
+  if (selected.length === 0) return
   const sq = k.kind === 'attack' ? cur.squads[k.id] : undefined
-  for (const g of ui.sel) {
+  for (const g of selected) {
     if (k.kind === 'breach' && (g === 1 || (g !== 0 && cur.pieces.find(p => p.id === k.id)?.kind === 'moat'))) continue
     const list = tasks[g]!
     if (chain && list.length > 0) { if (list.length < P.field.mvpPathMax) list.push(k); continue }
@@ -651,9 +664,9 @@ function mvpGive(k: Task, now: number, chain: boolean): void {
   }
   if (sq !== undefined) foeFlash.push({ id: sq.id, at: now })
   markEpoch++
-  if (ui.sel.includes(3)) heroOrdered = true
-  if (ui.sel.some(g => g !== 3)) sentGroup = true
-  fsnd.order((ui.sel.some(g => g === 2 || g === 4) ? 'horse' : 'move') as FlagKind)
+  if (selected.includes(3)) heroOrdered = true
+  if (selected.some(g => g !== 3)) sentGroup = true
+  fsnd.order((selected.some(g => g === 2 || g === 4) ? 'horse' : 'move') as FlagKind)
 }
 /** 시험판(?mvp)의 Q W: 고른 무리의 k 번째 큰 수 (앞줄 돌격·방진 · 활 화살비 · 기병 옆치기 · 장수는 없음) */
 function mvpCmd(k: number): void {
@@ -1063,7 +1076,14 @@ function mvpPaths(): Path[] {
 
 // ---- 포인터: 한 손가락/왼쪽 = 고르기 · 오른쪽(PC) · 땅 누름(폰) = 보내기 · 두 손가락 = 둘러보기 ----
 const ptrs = new Map<number, { x: number; y: number }>()
-let drag: { id: number; x0: number; y0: number; x: number; y: number; mouse: boolean; box: boolean; moved: boolean } | null = null
+type Placement = { u: number; v: number; groups: readonly InputGroup[] }
+type FieldDrag = { id: number; x0: number; y0: number; x: number; y: number; mouse: boolean; right: boolean; moved: boolean; placement: Placement | null }
+let drag: FieldDrag | null = null
+
+function clearDrag(): void {
+  if (drag?.placement) markEpoch++
+  drag = null
+}
 let two: { sx: number; sy: number; cx: number; cy: number; d0: number; z0: number } | null = null
 
 function midOf(): { x: number; y: number } {
@@ -1082,25 +1102,90 @@ function setUserZoom(z: number): void {
   userZoom = Math.max(wholeZoom(vp, bounds()) / auto, Math.min(P.field.mvpUserZoomMaxPermille / 1000, z))
   paintKey.x = NaN
 }
+/** 이미 무리를 잡아 뒀을 때는 몸 바로 위의 탭만 선택으로 받는다. */
+function friendlyAt(x: number, y: number): InputGroup | -1 {
+  const cands = pickCands()
+  const scale = ui.sel.some(g => g !== 3) ? P.field.pickSelectedPermille / 1000 : 1
+  const candidates = scale === 1 ? cands : cands.map(c => ({ ...c, reach: c.reach * scale }))
+  return pickAt(candidates, x, y, P.field.pickRadiusPx * scale, P.field.heroPickPermille)
+}
+
+function placementAt(x: number, y: number): Placement | null {
+  const groups = ui.sel.filter(g => g !== 3)
+  if (!groups.length) return null
+  const w = toField(cam, vp, x, y), u = unitsOf(w.x), v = unitsOf(w.y)
+  return inField(u, v) && !enemyStructure(u, v) && !enemyAt(x, y) ? { u, v, groups } : null
+}
+
+function dragShape(d: FieldDrag, p: Placement): MoveFormation | undefined {
+  if (!d.moved) return undefined
+  const q = toField(cam, vp, d.x, d.y), du = unitsOf(q.x) - p.u, dv = unitsOf(q.y) - p.v
+  const dir = nearestDir(du, dv)
+  if (dir < 0) return undefined
+  const standard = P.field.cellPx * 4
+  const width = Math.max(FORMATION_MIN_WIDTH, Math.min(FORMATION_MAX_WIDTH, Math.round(Math.hypot(du, dv) / unitsOf(standard) * 1000)))
+  return { dir, width }
+}
+
+function placementMoves(d: FieldDrag, p: Placement) {
+  const formation = dragShape(d, p)
+  if (!formation || p.groups.length < 2) return p.groups.map(g => ({ g, u: p.u, v: p.v, formation }))
+  const [du, dv] = HERO_DIR[formation.dir]!
+  const widths = p.groups.map(g => groupMoveTargets(state, g, p.u, p.v, formation).reduce((n, q) => n + q.bw + P.field.unit, 0))
+  let start = -widths.reduce((a, b) => a + b, 0) / 2
+  return p.groups.map((g, i) => {
+    const width = widths[i]!, side = start + width / 2
+    start += width
+    return { g, u: Math.round(p.u - dv * side / 1000), v: Math.round(p.v + du * side / 1000), formation }
+  })
+}
+
+function previewAt(d: FieldDrag | null): MoveTarget[] {
+  const p = d?.placement
+  if (!d || !p) return []
+  const c = inputCtx()
+  return placementMoves(d, p).flatMap(({ g, u, v, formation }) => {
+    const target = sendInputs([g], u, v, c, formation)[0]!
+    return groupMoveTargets(state, g, target.u, target.v, target.formation).filter(q => q.men > 0)
+  })
+}
+
+function confirmPlacement(d: FieldDrag, p: Placement, now: number, chain: boolean): void {
+  const directions = placementMoves(d, p)
+  if (directions.some(i => i.formation) && previewAt(d).some(q => !q.clear)) return
+  const c = inputCtx()
+  for (const { g, u, v, formation } of directions) {
+    const target = sendInputs([g], u, v, c, formation)[0]!
+    if (MVP) mvpGive({ kind: 'move', u: target.u, v: target.v, ...(formation ? { formation } : {}) }, now, chain, [g])
+    else { accept([target]); lastGoal[g] = target; lastShape[g] = 'move' }
+  }
+  if (!MVP) { sentGroup = true; fsnd.order('move') }
+}
+
 function onDown(e: PointerEvent): void {
   if (blocked || ui.phase === 'end' || cur.end !== null || helpOpen) return
-  if (!forceTouch) touchMode = e.pointerType !== 'mouse'
-  if (aiming === -1 && e.timeStamp < aimGraceUntil) return // 막 취소된 직후의 누름: 적을 찍으려던 손가락이 장수를 보내지 않게
+  const mouse = e.pointerType === 'mouse', right = mouse && e.button === 2
+  if (!forceTouch) touchMode = !mouse
+  if (mouse && e.button !== 0 && !right) return
+  e.preventDefault()
+  if (aiming === -1 && e.timeStamp < aimGraceUntil) return
   if (aiming !== -1) {
-    const kind = e.pointerType === 'mouse' && e.button === 2 ? 'cancel' : e.pointerType !== 'mouse' || e.button === 0 ? 'confirm' : null
-    if (kind !== null) { const r = aimTap(aiming, kind); if (r.act === 'cancel') cancelAim(); else if (r.act === 'confirm') confirmAim(e.clientX, e.clientY, e.timeStamp) }
+    const r = aimTap(aiming, right ? 'cancel' : 'confirm')
+    if (r.act === 'cancel') cancelAim()
+    else if (r.act === 'confirm') confirmAim(e.clientX, e.clientY, e.timeStamp)
     return
   }
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY })
-  if (e.pointerType !== 'mouse' && ptrs.size >= 2) {
-    drag = null
+  if (!mouse && ptrs.size >= 2) {
+    clearDrag()
     const m = midOf()
     two = { sx: m.x, sy: m.y, cx: pan?.x ?? tgt?.x ?? cam.x, cy: pan?.y ?? tgt?.y ?? cam.y, d0: spanOf(), z0: userZoom }
     return
   }
-  if (e.pointerType === 'mouse' && e.button === 2) { sendAt(e.clientX, e.clientY, e.timeStamp, e.shiftKey); return }
-  if (e.pointerType === 'mouse' && e.button !== 0) return
-  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse', box: false, moved: false }
+  const placement = right || friendlyAt(e.clientX, e.clientY) === -1 ? placementAt(e.clientX, e.clientY) : null
+  if (right && !placement) { sendAt(e.clientX, e.clientY, e.timeStamp, e.shiftKey); return }
+  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse, right, moved: false, placement }
+  if (placement) markEpoch++
   try { cv.setPointerCapture(e.pointerId) } catch { /* 합성 입력 */ }
 }
 function onMove(e: PointerEvent): void {
@@ -1119,6 +1204,7 @@ function onMove(e: PointerEvent): void {
     drag.x = e.clientX; drag.y = e.clientY
     const far = (drag.x - drag.x0) ** 2 + (drag.y - drag.y0) ** 2 >= P.field.dragMinPx * P.field.dragMinPx
     if (far) drag.moved = true
+    if (drag.placement) markEpoch++
   }
 }
 function onUp(e: PointerEvent): void {
@@ -1129,22 +1215,24 @@ function onUp(e: PointerEvent): void {
   }
   if (drag === null || drag.id !== e.pointerId) return
   const d = drag
-  drag = null
-  const cands = pickCands()
+  clearDrag()
+  if (blocked || helpOpen || ui.phase === 'end' || cur.end !== null || aiming !== -1) return
+  d.x = e.clientX; d.y = e.clientY
+  d.moved ||= (d.x - d.x0) ** 2 + (d.y - d.y0) ** 2 >= P.field.dragMinPx ** 2
+  if (d.placement) {
+    if (d.placement.groups.every(g => ui.sel.includes(g))) confirmPlacement(d, d.placement, e.timeStamp, d.right && e.shiftKey)
+    return
+  }
   if (d.moved) return
-  // 폰에서 무엇을 골라 둔 채면 우리 무리 곁 누름은 보내기 — 몸 바로 위를 눌렀을 때만 다른 무리로 바꾼다
-  // (형 11-30: "아군 가까이로는 이동 선택이 잘 안됨" · 넓은 잡힘 반경이 우리 진 둘레를 다 덮었다)
-  const tight = !d.mouse && ui.sel.length > 0 ? P.field.pickSelectedPermille / 1000 : 1
-  const hit = pickAt(tight === 1 ? cands : cands.map(c => ({ ...c, reach: c.reach * tight })), d.x, d.y, P.field.pickRadiusPx * tight, P.field.heroPickPermille)
+  const hit = friendlyAt(d.x, d.y)
   if (hit !== -1) { setSel([hit]); return }
   if (d.mouse) { setSel(MVP ? [] : [3]); return }
-  // 폰: 고른 채로 땅을 누르면 그 자리로 보낸다 (무리는 한 번 보내면 장수로 돌아온다)
   sendAt(d.x, d.y, e.timeStamp)
 }
 function onCancel(e: PointerEvent): void {
   ptrs.delete(e.pointerId)
   if (ptrs.size < 2) two = null
-  if (drag !== null && drag.id === e.pointerId) drag = null
+  if (drag !== null && drag.id === e.pointerId) clearDrag()
 }
 
 /** 쥐고 있는 네모 (판 px) */
@@ -1191,7 +1279,9 @@ function paint(now: number, alpha: number): void {
   const k = paintKey
   const selKey = ui.sel.join('')
   const materialVersion = groundMaterialVersion()
-  const same = calm && drawnMaterialVersion === materialVersion && box === null && k.x === cam.x && k.y === cam.y && k.z === cam.zoom && k.sel === selKey && k.epoch === markEpoch
+  const routFlag = MVP ? combatImage(art, 'fx/skill/sway/white-flag.png') : null
+  const loadedBanners = Number(battleBanner(art, 0) !== null) + 2 * Number(battleBanner(art, 1) !== null) + 4 * Number(routFlag !== null)
+  const same = calm && k.banners === loadedBanners && drawnMaterialVersion === materialVersion && box === null && k.x === cam.x && k.y === cam.y && k.z === cam.zoom && k.sel === selKey && k.epoch === markEpoch
   if (!blocked && !same) {
     drawnMaterialVersion = materialVersion
     // 시험판: 고른 무리만 밝힌다 (병사마다 발밑 테 · 깃이 커지고 빛남) · 안 고른 무리는 아무 표시 없음
@@ -1201,17 +1291,18 @@ function paint(now: number, alpha: number): void {
     lossAcc = []
     if (MVP) drawPaths(ctx, vp, cam, mvpPaths())
     drawMarks(ctx, vp, cam, marks(), MVP ? [] : ALL_GROUPS.map(g => ui.sel.includes(g) ? fromOf(g) : null), ringsNow(now), box, [], foeMarks())
+    drawMovePreview(ctx, vp, cam, previewAt(drag))
     drawVolleyZone(ctx, vp, cam, zoneNow(), cur.cells, cur.mapW, cur.tableland)
     drawVolley(ctx, vp, cam, volleysNow())
     if (MVP) {
       drawOdds(ctx, vp, cam, oddsNow())
       // 흰 깃: 달아나는 대 (두 편) · 장수 체력 고리 (두 편)
-      drawWhiteFlags(ctx, vp, cam, cur.squads.filter(q => q.men > 0 && q.flee === 1).map(q => ({ x: pxOf(q.u), y: pxOf(q.v) - bodyRect(q).h / 2 })))
+      drawWhiteFlags(ctx, vp, cam, cur.squads.filter(q => q.men > 0 && q.flee === 1).map(q => ({ x: pxOf(q.u), y: pxOf(q.v) - bodyRect(q).h / 2 })), routFlag)
       drawHeroHp(ctx, vp, cam, cur.heroes.map(e => ({ x: pxOf(e.u), y: pxOf(e.v), frac: e.hp / P.field.heroHp, side: e.side })))
-      drawKeyTags(ctx, vp, cam, keyTags().map(k => ({ x: pxOf(k.u), y: pxOf(k.v), label: k.label, sel: ui.sel.includes(k.g), tip: ownFlagTip(k.g) })), viewMs)
+      drawKeyTags(ctx, vp, cam, keyTags().map(k => ({ x: pxOf(k.u), y: pxOf(k.v), label: k.label, sel: ui.sel.includes(k.g), tip: ownFlagTip(k.g) })))
       drawCapMark(ctx, vp, cam, capMarkAt(), viewMs)
     }
-    k.x = cam.x; k.y = cam.y; k.z = cam.zoom; k.sel = selKey; k.epoch = markEpoch
+    k.x = cam.x; k.y = cam.y; k.z = cam.zoom; k.sel = selKey; k.epoch = markEpoch; k.banners = loadedBanners
   }
   flags.frame(now)
   flags.sync(cur, ui, { line: lineChoice, foeLine: cur.lineup[1], front: ordOf('front') === ORD_CHARGE ? 0 : ordOf('front') === ORD_HOLD ? 1 : -1, volley: ordOf('bows') === ORD_VOLLEY, flank: ordOf('horse') === ORD_FLANK, aiming, sentGroup, touch: touchMode, ...(MVP ? { cmdG: ui.sel.length === 1 ? ui.sel[0]! : -1, heroBtns: mvpHeroBtns() } : {}) })
@@ -1550,7 +1641,7 @@ function frame(now: number): void {
       noteBreak()
       if (LAB) labTick()
     }
-    if (cur.end !== null) { ui.phase = 'end'; drag = null; endAt = now; fsnd.end(cur.winner === 0); if (LAB) labEnd() }
+    if (cur.end !== null) { ui.phase = 'end'; clearDrag(); endAt = now; fsnd.end(cur.winner === 0); if (LAB) labEnd() }
   }
   // 틱이 바뀌었거나 깃발을 새로 꽂았을 때 한 번 (시작 화면에서 꽂은 깃발 소리도 바로 나게)
   if (!paused && !blocked && (state.tick !== soundTick || markEpoch !== soundEpoch)) {
@@ -1592,11 +1683,11 @@ function wake(): void {
 // 탭에 돌아오면 밀린 시간을 몰아 돌리지 않는다 (rAF 가 이미 예약돼 있어도 시계를 새로 시작한다)
 document.addEventListener('visibilitychange', () => { last = 0; acc = 0; paintKey.x = NaN; keysHeld.clear(); slow = false; wake() })
 onGameRotation(() => {
-  keysHeld.clear(); slow = false; ptrs.clear(); drag = null; two = null
+  keysHeld.clear(); slow = false; ptrs.clear(); clearDrag(); two = null
   last = 0; acc = 0; resize(); wake()
 })
 addEventListener('resize', () => { resize(); wake() })
-addEventListener('blur', () => { keysHeld.clear(); slow = false })
+addEventListener('blur', () => { keysHeld.clear(); slow = false; clearDrag(); ptrs.clear(); two = null })
 function unlockBattleSound(): void {
   fsnd.unlock()
   if (state.reinf?.some(r => r.side === 0 && r.kind === 'horse' && !r.done)) cavalryScene.prepare()
@@ -1608,8 +1699,11 @@ cv.addEventListener('pointerdown', onDown)
 cv.addEventListener('pointermove', onMove)
 cv.addEventListener('pointerup', onUp)
 cv.addEventListener('pointercancel', onCancel)
+cv.addEventListener('lostpointercapture', onCancel)
 cv.addEventListener('pointerleave', () => { mouse.in = false })
-cv.addEventListener('contextmenu', e => e.preventDefault())
+for (const kind of ['contextmenu', 'selectstart', 'dragstart'] as const) root.addEventListener(kind, e => {
+  if (!(e.target instanceof Element) || !e.target.closest('input,textarea,[contenteditable]')) e.preventDefault()
+})
 cv.addEventListener('wheel', e => {
   e.preventDefault()
   if (!(camFree || ui.phase === 'ready' || MVP) || blocked) return
@@ -1646,6 +1740,7 @@ addEventListener('keydown', e => {
   if (blocked) return
   keysHeld.add(e.code)
   // 시험판: 준비 화면의 조작표는 Esc 로 ? 단추에 접힌다
+  if (drag?.placement && e.code === 'Escape') { e.preventDefault(); clearDrag(); return }
   if (MVP && bigNow && e.code === 'Escape') { e.preventDefault(); helpFolded = true; return }
   if (MVP && e.code === 'Digit5') { e.preventDefault(); if (!e.repeat) pickGroup(3); return }
   // 6: 원군 (온 뒤에만 · 형 11-30)
@@ -1754,9 +1849,9 @@ wake()
 /** 시험·보고용 손잡이: 대마다 화면 자리(px)와 사람 수·달아남 · 편 사기 · 틱 · 멈춤 (읽기만 한다) */
 ;(window as unknown as Record<string, unknown>)['__fieldSquads'] = (): unknown => ({
   tick: state.tick, phase: ui.phase, paused, sel: ui.sel, winner: cur.winner, objective: cur.objective, pieces: cur.pieces.map(p=>({...p})), morale: cur.morale, flankHits: cur.stats.flankHits, end: cur.end,
-  squads: cur.squads.map(q => ({ id: q.id, side: q.side, grp: q.grp, kind: q.kind, wing: q.wing, men: q.men, flee: q.flee, morale: q.morale, order: q.order, u: q.u, v: q.v, ...toScreen(cam, vp, pxOf(q.u), pxOf(q.v)) })),
+  squads: cur.squads.map(q => ({ id: q.id, side: q.side, grp: q.grp, kind: q.kind, wing: q.wing, men: q.men, flee: q.flee, morale: q.morale, order: q.order, u: q.u, v: q.v, goal: q.goal, face: q.face, bw: q.bw, bd: q.bd, placed: q.placed, ...toScreen(cam, vp, pxOf(q.u), pxOf(q.v)) })),
   heroes: cur.heroes.map(h => ({ side: h.side, id: h.id, stun: h.stun, u: h.u, v: h.v, ...toScreen(cam, vp, pxOf(h.u), pxOf(h.v)) })),
   toScreen: (u: number, v: number) => toScreen(cam, vp, pxOf(u), pxOf(v)),
   events: state.log.events.slice(-80),
-  volleyAt, aiming,
+  volleyAt, aiming, placement: previewAt(drag),
 })

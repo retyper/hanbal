@@ -177,3 +177,22 @@ test('기록: 원군 무리(g=5) 명령이 serialize → parse 로 그대로 돌
   const inputs = [{ tick: 3, g: 0 as const, op: 0, u: 100, v: 200 }, { tick: 40, g: 5 as const, op: 0, u: 300, v: 400 }, { tick: 41, g: 5 as const, op: 1, u: 0, v: 0 }]
   assert.deepEqual(parse(serialize(inputs)), inputs)
 })
+
+test('대형 이동의 폭과 방향은 기록에 남고 실제 부대 배치에 적용된다', () => {
+  const setup = plainSetup(3, 1200)
+  const s = createField(setup)
+  const order = { tick: 0, g: 0, op: OP_MOVE, u: 35 * U, v: 20 * U, formation: { dir: 4, width: 1600 } } as const
+  const inputs = parse(serialize([order]))
+  assert.deepEqual(inputs, [order])
+  stepField(s, inputs!)
+  const front = s.squads.filter(q => q.side === 0 && q.grp === 'front')
+  assert.ok(front.length > 1)
+  assert.ok(front.every(q => q.formation?.dir === 4 && q.formation.width === 1600))
+  assert.ok(new Set(front.map(q => q.goal?.u)).size > 1, '아래를 보는 진은 전열이 가로 방향으로 놓인다')
+  assert.equal(new Set(front.map(q => q.goal?.v)).size, 1)
+  const firstWidth = front[0]!.bw
+  stepField(s, [{ ...order, tick: s.tick, formation: { dir: 4, width: 650 } }])
+  assert.ok(front[0]!.bw < firstWidth)
+  stepField(s, [{ tick: s.tick, g: 0, op: OP_MOVE, u: 36 * U, v: 20 * U }])
+  assert.ok(front.every(q => q.formation === undefined))
+})

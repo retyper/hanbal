@@ -128,6 +128,8 @@ export interface Squad {
   u: number
   v: number
   goal: Point | null
+  /** 이동 명령의 도착 방향(16방위)과 폭(천분율) */
+  formation?: MoveFormation
   /** 앞줄 자세 0 돌격 · 1 방진 · 2 길 트기 · 3 기본(STANCE_NONE · 세모에 안 낀다) (활·기병은 무시) */
   stance: 0 | 1 | 2 | 3
   /** 처음 사기 · 사기 = morale0 - 잃은 몫 - shock (누적에서 바로 셈하므로 정수 깎임이 쌓이지 않는다) */
@@ -258,7 +260,8 @@ export interface Hero {
   runIn: number
 }
 
-export interface FieldInput { tick: number; g: InputGroup; op: number; u: number; v: number }
+export interface MoveFormation { dir: number; width: number }
+export interface FieldInput { tick: number; g: InputGroup; op: number; u: number; v: number; formation?: MoveFormation }
 
 /**
  * 사건 줄 (화면·소리가 읽는 읽기용 줄 · 셈에 되먹이지 않는다 · 재생에서도 같은 줄이 나온다)

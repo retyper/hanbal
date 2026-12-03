@@ -25,7 +25,7 @@ import { clamp, dist2, idiv, isqrt, nearestDir, stepToward } from './num.ts'
 import { campPointU, groundAt, walkable } from './map.ts'
 import { G_BLOCK, G_DEEP, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, G_FORD, G_RIVER, FIELD_SEASONS, GRPS, HERO_ART_DEFAULT, HERO_ARTS, HERO_DIR, HERO_DIRS, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_RETREAT, OP_SKILL, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, WHY_NONE, CMD_COUNTER, CMD_HEIGHT, OP_AIM, OP_RALLY, ORD_HOLD, ORD_ATTACK, ORD_CHARGE, ORD_FLANK, ORD_MOVE, ORD_NONE, ORD_VOLLEY, HIT_PLAIN, HIT_GOOD, HIT_BLOCKED, LOSS_ARROW, LOSS_BLADE, KIND_BEATS } from './types.ts'
 import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_CALL, STANCE_NONE } from './types.ts'
-import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, Point, Squad, UnitKind } from './types.ts'
+import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, MoveFormation, Point, Squad, UnitKind } from './types.ts'
 import { addShock, auraOf, emit, gritTick, heroInput, heroMove, heroStrike, heroTakeHits, pruneEvents, standOf } from './hero.ts'
 import { armyInit, armyInput, armyTick, flankStep, follows, runMul, standing } from './army.ts'
 
@@ -95,6 +95,10 @@ export function fitBody(q: Squad): void {
   const min = mul(u, F.bodyMinPermille), d = Math.max(min, idiv(ranks * md * u, MILLI))
   q.bw = Math.max(min, idiv(files * mw * u, MILLI))
   q.bd = hold ? mul(d, F.holdDepthPermille) : d
+  if (q.formation) {
+    q.bw = Math.max(min, mul(q.bw, q.formation.width))
+    q.bd = Math.max(min, idiv(q.bd * MILLI, q.formation.width))
+  }
 }
 
 /** 무리의 걸음 (단위/초) */
@@ -267,8 +271,13 @@ export const lateSquad = (s: FieldState, q: Squad): boolean => s.base !== undefi
 /** 명령을 받는 우리 대 — 시험판(mvp)은 달아나는 대(흰 깃)를 빼고 (장수가 다시 세우기 전에는 못 부린다) */
 const ordered = (s: FieldState, g: number): Squad[] => members(s, 0, g).filter(q => s.mvp !== 1 || q.flee === 0)
 
-/** 무리를 (tu, tv) 로 — 대마다 시작 줄의 상대 자리를 더해 한 점에 겹치지 않는다. 줄이 판 밖으로 나가면 가운데를 판 안으로 당긴다 (45 §1-3) */
-function moveGroup(s: FieldState, qs: readonly Squad[], tu: number, tv: number): void {
+export interface MoveTarget extends Point { id: number; men: number; bw: number; bd: number; dir: number; clear: boolean }
+export const FORMATION_MIN_WIDTH = 600
+export const FORMATION_MAX_WIDTH = 1800
+
+/** 배치와 미리보기에 쓰는 같은 목표. 일반 탭은 시작 대형, 드래그는 주문한 폭과 향을 쓴다. */
+export function moveTargets(s: FieldState, qs: readonly Squad[], tu: number, tv: number, formation?: MoveFormation): MoveTarget[] {
+  if (formation) return formationTargets(s, qs, tu, tv, formation)
   const live = qs.filter(q => q.men > 0)
   const L = lastU(s.map), W = lastV(s.map)
   let su = 0, sv = 0
@@ -283,14 +292,62 @@ function moveGroup(s: FieldState, qs: readonly Squad[], tu: number, tv: number):
   const gu = live.length === 0 ? tu : loU <= hiU ? clamp(tu, loU, hiU) : idiv(loU + hiU, 2)
   const gv = live.length === 0 ? tv : loV <= hiV ? clamp(tv, loV, hiV) : idiv(loV + hiV, 2)
   const bank = banks(s)
-  for (const q of qs) {
+  return qs.map(q => {
+    const g = live.length === 0 ? { u: gu, v: gv } : { u: clamp(gu + q.homeU - cu, 0, L), v: clamp(gv + q.homeV - cv, 0, W) }
+    const body = q.formation ? { ...q } : q
+    if (body !== q) { delete body.formation; fitBody(body) }
+    const target = leash(s, { ...q, manual: 1 }, g, bank)
+    return { ...target, id: q.id, men: q.men, bw: body.bw, bd: body.bd, dir: fwd(q.side) > 0 ? 0 : 8, clear: walkable(groundAt(s.map, target.u, target.v)) }
+  })
+}
+
+function formationTargets(s: FieldState, qs: readonly Squad[], tu: number, tv: number, formation: MoveFormation): MoveTarget[] {
+  const [du, dv] = HERO_DIR[formation.dir]!
+  const bank = banks(s), lastX = lastU(s.map), lastY = lastV(s.map)
+  const lateral = (q: Squad): number => q.v * du - q.u * dv
+  const bodies = qs.filter(q => q.men > 0).map(q => {
+    const body = { ...q, formation, manual: 1 as const }
+    fitBody(body)
+    return body
+  }).sort((a, b) => lateral(a) - lateral(b) || a.id - b.id)
+  const gap = idiv(P.field.unit, 3)
+  let edge = -idiv(bodies.reduce((sum, q) => sum + q.bw + gap, -gap), 2)
+  let loU = 0, hiU = lastX, loV = 0, hiV = lastY
+  const offsets = bodies.map(q => {
+    const middle = edge + idiv(q.bw, 2)
+    edge += q.bw + gap
+    const u = mul(middle, -dv), v = mul(middle, du)
+    const ru = idiv(Math.abs(du) * q.bd + Math.abs(dv) * q.bw, 2 * MILLI)
+    const rv = idiv(Math.abs(dv) * q.bd + Math.abs(du) * q.bw, 2 * MILLI)
+    loU = Math.max(loU, ru - u); hiU = Math.min(hiU, lastX - ru - u)
+    loV = Math.max(loV, rv - v); hiV = Math.min(hiV, lastY - rv - v)
+    return { q, u, v }
+  })
+  const cx = loU <= hiU ? clamp(tu, loU, hiU) : idiv(loU + hiU, 2)
+  const cy = loV <= hiV ? clamp(tv, loV, hiV) : idiv(loV + hiV, 2)
+  return offsets.map(({ q, u, v }) => {
+    const target = leash(s, q, { u: clamp(cx + u, 0, lastX), v: clamp(cy + v, 0, lastY) }, bank)
+    return { ...target, id: q.id, men: q.men, bw: q.bw, bd: q.bd, dir: formation.dir, clear: walkable(groundAt(s.map, target.u, target.v)) }
+  })
+}
+
+export function groupMoveTargets(s: FieldState, g: number, u: number, v: number, formation?: MoveFormation): MoveTarget[] {
+  return moveTargets(s, ordered(s, g), u, v, formation)
+}
+
+function moveGroup(s: FieldState, qs: readonly Squad[], tu: number, tv: number, formation?: MoveFormation): void {
+  const placements = moveTargets(s, qs, tu, tv, formation)
+  for (const { id, u, v, bw, bd } of placements) {
+    const q = s.squads[id]!
     q.manual = 1
     q.order = ORD_MOVE
     q.orderTick = s.tick
     q.foe = -1
     q.target = -1
-    const g = live.length === 0 ? { u: gu, v: gv } : { u: clamp(gu + q.homeU - cu, 0, L), v: clamp(gv + q.homeV - cv, 0, W) }
-    q.goal = leash(s, q, g, bank)
+    if (formation) q.formation = formation
+    else if (q.formation) delete q.formation
+    q.bw = bw; q.bd = bd
+    q.goal = { u, v }
   }
 }
 
@@ -392,12 +449,15 @@ const liveFoe = (s: FieldState, id: number): boolean => id >= 0 && id < s.squads
 function inputOk(s: FieldState, i: FieldInput): boolean {
   const unit = P.field.unit
   const inMap = i.u >= 0 && i.v >= 0 && i.u <= s.map.u * unit && i.v <= s.map.w * unit
+  if (i.formation && i.op !== OP_MOVE) return false
   switch (i.op) {
     case OP_BREACH: {
       const piece = s.map.pieces.find(p => p.id === i.u)
       return i.v === 0 && i.g !== 1 && !!piece && piece.owner === 1 && piece.hp > 0 && !piece.open && (piece.kind !== 'moat' || i.g === 0)
     }
-    case OP_MOVE: return inMap
+    case OP_MOVE: return inMap && (!i.formation || (i.g !== 3 && Number.isInteger(i.formation.dir) && i.formation.dir >= 0 && i.formation.dir < HERO_DIRS
+      && Number.isInteger(i.formation.width) && i.formation.width >= FORMATION_MIN_WIDTH && i.formation.width <= FORMATION_MAX_WIDTH
+      && groupMoveTargets(s, i.g, i.u, i.v, i.formation).every(p => p.clear)))
     case OP_AUTO: return true
     // 앞줄은 0~2 (STANCE_*) · 활·기병은 0~3 (CMD_*) — 무리마다 뜻이 다르다 (types.ts OP_STANCE)
     case OP_STANCE: return i.g < 3 && i.u >= 0 && i.u <= (i.g === 0 ? STANCE_OPEN : CMD_HEIGHT)
@@ -422,7 +482,7 @@ function applyInput(s: FieldState, i: FieldInput): void {
   }
   // 정수가 아닌 입력은 기록에 못 들어간다 (기록 전체가 안 읽히므로 받는 쪽에서 버린다)
   if (![i.g, i.op, i.u, i.v].every(Number.isInteger) || !(i.g >= 0 && i.g <= (s.mvp === 1 ? (s.base !== undefined ? 5 : 4) : 3)) || !inputOk(s, i)) { s.log.dropped++; return }
-  s.log.accepted.push({ tick: i.tick, g: i.g, op: i.op, u: i.u, v: i.op === OP_DASH ? 0 : i.v })
+  s.log.accepted.push({ tick: i.tick, g: i.g, op: i.op, u: i.u, v: i.op === OP_DASH ? 0 : i.v, ...(i.formation ? { formation: i.formation } : {}) })
   if (i.op === OP_BREACH) {
     const p = s.map.pieces.find(piece => piece.id === i.u)!, unit = P.field.unit
     const contact = (q: Point): Point => ({
@@ -444,7 +504,7 @@ function applyInput(s: FieldState, i: FieldInput): void {
   if (i.op === OP_ATTACK) { attackGroup(s, ordered(s, i.g), i.u); return }
   // 판 끝 경계(칸 수 × unit)를 누른 것도 받되 판 안 마지막 단위로 붙인다
   const tu = clamp(i.u, 0, lastU(s.map)), tv = clamp(i.v, 0, lastV(s.map))
-  if (i.op === OP_MOVE) { moveGroup(s, ordered(s, i.g), tu, tv); return }
+  if (i.op === OP_MOVE) { moveGroup(s, ordered(s, i.g), tu, tv, i.formation); return }
   for (const q of members(s, 0, i.g)) {
     q.manual = 0
     q.foe = -1
@@ -1267,6 +1327,10 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
     } else if (q.slopeMomentum) q.slopeMomentum = 0
   }
   unstack(s, bank)
+  for (const q of s.squads) if (q.formation && (q.manual !== 1 || q.order !== ORD_MOVE || q.flee === 1)) {
+    delete q.formation
+    if (q.men > 0) fitBody(q)
+  }
   turnFaces(s)
   for (const q of s.squads) {
     if (q.sleep > 0) q.sleep--
@@ -1473,13 +1537,23 @@ function panic(s: FieldState): void {
 
 // ── 몸 (C2 묶음 3) — 대는 축에 맞춘 네모 (가운데 (u, v) · 폭 bw · 깊이 bd). 달아나는 대(flee)만 몸이 없다
 /** 두 몸 사이 틈의 제곱 (겹치면 0) — a 를 (au, av) 에 둔 셈 */
+function groundBodyU(q: Squad): number {
+  if (!q.formation) return q.bd
+  const [u, v] = HERO_DIR[q.face]!
+  return idiv(Math.abs(u) * q.bd + Math.abs(v) * q.bw, MILLI)
+}
+function groundBodyV(q: Squad): number {
+  if (!q.formation) return q.bw
+  const [u, v] = HERO_DIR[q.face]!
+  return idiv(Math.abs(v) * q.bd + Math.abs(u) * q.bw, MILLI)
+}
 export function boxGap2At(a: Squad, au: number, av: number, b: Squad): number {
-  const du = Math.max(0, Math.abs(au - b.u) - idiv(a.bd + b.bd, 2)), dv = Math.max(0, Math.abs(av - b.v) - idiv(a.bw + b.bw, 2))
+  const du = Math.max(0, Math.abs(au - b.u) - idiv(groundBodyU(a) + groundBodyU(b), 2)), dv = Math.max(0, Math.abs(av - b.v) - idiv(groundBodyV(a) + groundBodyV(b), 2))
   return du * du + dv * dv
 }
 /** 두 몸이 겹친 넓이 (단위²) — a 를 (au, av) 에 둔 셈 */
 export function overlapAt(a: Squad, au: number, av: number, b: Squad): number {
-  const ou = idiv(a.bd + b.bd, 2) - Math.abs(au - b.u), ov = idiv(a.bw + b.bw, 2) - Math.abs(av - b.v)
+  const ou = idiv(groundBodyU(a) + groundBodyU(b), 2) - Math.abs(au - b.u), ov = idiv(groundBodyV(a) + groundBodyV(b), 2) - Math.abs(av - b.v)
   return ou > 0 && ov > 0 ? ou * ov : 0
 }
 /** 맞닿음 — 두 몸 사이 틈이 touchPermille 칸 안 (맞붙어 친다) */
@@ -1487,7 +1561,7 @@ export const touching = (a: Squad, b: Squad): boolean => boxGap2At(a, a.u, a.v, 
 /** 장수(점 + 반 크기 heroBoxPermille)와 대 몸 사이 틈의 제곱 */
 export function heroGap2(h: Point, q: Squad): number {
   const r = mul(P.field.unit, P.field.heroBoxPermille)
-  const du = Math.max(0, Math.abs(h.u - q.u) - idiv(q.bd, 2) - r), dv = Math.max(0, Math.abs(h.v - q.v) - idiv(q.bw, 2) - r)
+  const du = Math.max(0, Math.abs(h.u - q.u) - idiv(groundBodyU(q), 2) - r), dv = Math.max(0, Math.abs(h.v - q.v) - idiv(groundBodyV(q), 2) - r)
   return du * du + dv * dv
 }
 const solid = (q: Squad): boolean => q.men > 0 && q.flee === 0
@@ -1508,7 +1582,7 @@ function bodyBlocked(s: FieldState, q: Squad, p: Point): boolean {
   const r = mul(P.field.unit, P.field.heroBoxPermille)
   for (const h of s.heroes) {
     if (h.side === q.side) continue
-    const inside = (u: number, v: number): boolean => Math.abs(u - h.u) < idiv(q.bd, 2) + r && Math.abs(v - h.v) < idiv(q.bw, 2) + r
+    const inside = (u: number, v: number): boolean => Math.abs(u - h.u) < idiv(groundBodyU(q), 2) + r && Math.abs(v - h.v) < idiv(groundBodyV(q), 2) + r
     if (inside(p.u, p.v) && !inside(q.u, q.v)) return true
   }
   return false
@@ -1539,7 +1613,14 @@ function unstack(s: FieldState, bank: readonly [number | null, number | null]): 
       for (let j = i + 1; j < n; j++) {
         const b = s.squads[j]!
         if (!solid(b)) continue
-        const ou = idiv(a.bd + b.bd, 2) - Math.abs(a.u - b.u), ov = idiv(a.bw + b.bw, 2) - Math.abs(a.v - b.v)
+        if (a.side === b.side && a.formation && b.formation && a.face === b.face) {
+          const [u, v] = HERO_DIR[a.face]!
+          const x = b.u - a.u, y = b.v - a.v
+          // 돌려 놓은 같은 편의 줄은 실제 사각형이 닿을 때만 밀어낸다.
+          if (Math.abs(x * u + y * v) * 2 >= (a.bd + b.bd) * MILLI ||
+              Math.abs(y * u - x * v) * 2 >= (a.bw + b.bw) * MILLI) continue
+        }
+        const ou = idiv(groundBodyU(a) + groundBodyU(b), 2) - Math.abs(a.u - b.u), ov = idiv(groundBodyV(a) + groundBodyV(b), 2) - Math.abs(a.v - b.v)
         if (ou <= 0 || ov <= 0) continue
         any = true
         // 적끼리는 앞뒤로 · 우리끼리는 덜 겹친 축으로 · 같은 자리면 시작 자리 차례로 방향을 정한다
@@ -1607,7 +1688,7 @@ function turnFaces(s: FieldState): void {
     const t = q.aim >= 0 && touching(q, s.squads[q.aim]!) ? s.squads[q.aim]! : null
     const want = t ? nearestDir(t.u - q.u, t.v - q.v)
       : q.goal && dist2(q.u, q.v, q.goal.u, q.goal.v) > sq(P.field.unit) ? nearestDir(q.goal.u - q.u, q.goal.v - q.v)
-      : fwd(q.side) > 0 ? 0 : HERO_DIRS / 2
+      : q.formation?.dir ?? (fwd(q.side) > 0 ? 0 : HERO_DIRS / 2)
     if (want < 0 || want === q.face) continue
     const cw = (want - q.face + HERO_DIRS) % HERO_DIRS
     // 꼭 반대쪽이면 편 0 은 +v 쪽 · 편 1 은 −v 쪽으로 돈다 (거울 판이 정확히 뒤집히게)
