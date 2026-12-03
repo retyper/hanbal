@@ -717,7 +717,7 @@ export const FRONT_CSS = `
 .ap .front .btn.big { padding: 12px 26px; font-size: 16px; } .ap .front .btn .ldn { display: block; font-size: 11px; font-weight: 500; color: #e8d4a8; margin-top: 1px; }
 /* 첫 화면 */
 .ap .front.title { overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
-.ap .front.title .kv { position: absolute; inset: 0; background: center 40% / cover no-repeat; animation: kv 18s ease-out both; }
+.ap .front.title .kv { position: absolute; inset: 0; background: center 30% / cover no-repeat; animation: kv 18s ease-out both; }
 .ap .front.title .kv::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 50% 52%, #0b0d1066, #0000 70%), linear-gradient(to bottom, #0000 35%, #0b0d10b3 70%, #0b0d10 100%); }
 /* 어둡다 밝아지기는 그림에 filter 를 거는 대신 검은 막을 걷는다 — 화면 가득한 그림에 filter·큰 transform 을 같이 걸면
    폰 그래픽이 그 층을 못 그려 새까맣거나 색종이 조각처럼 깨졌다 (형 10-28: "핸드폰 브라우저는 새까맣고 PWA 는 녹색 파란색 색종이") */
@@ -725,7 +725,7 @@ export const FRONT_CSS = `
 @keyframes kvdark { from { opacity: .4; } to { opacity: 0; } }
 @keyframes kv { from { transform: scale(1.08); } to { transform: scale(1); } }
 .ap .front.title .kv:has(video) { animation:none; }
-.ap .front.title .kv video { width:100%; height:100%; object-fit:cover; pointer-events:none; }
+.ap .front.title .kv video { width:100%; height:100%; object-fit:cover; object-position:center 30%; pointer-events:none; }
 /* 폰 세로 — 가로 그림을 세로로 잘라 쓰면 가운데 한 토막만 보인다. 그림을 제 비율대로 두고 왼쪽 끝에서 오른쪽 끝까지
    천천히 흘렀다가 되돌아온다 (형: "좌에서 우로 흘러가듯 · 천천히 · 우측끝 도달하면 돌아오고"). 어둡게 깔기는 세로 띠로만 — 그림과 함께 움직여도 티가 안 난다 */
 /* 그림 칸은 화면 크기 그대로 두고 그림만 옆으로 민다 — 화면보다 두 배 가까이 넓은 칸을 transform 으로 밀었더니 폰(화소 셋 배)에선 칸이 그래픽 한도를 넘었다 */

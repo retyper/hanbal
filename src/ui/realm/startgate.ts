@@ -100,7 +100,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .ap .front.title.over-gate .tv { animation: ks-fadein .4s ease both; } @keyframes ks-fadein { from { opacity: 0; } to { opacity: 1; } } }
 #kstart.ks-go { cursor: default; }
 #kstart .ks-vid, #kstart .ks-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#kstart .ks-vid { object-fit: cover; }
+#kstart .ks-vid { object-fit: cover; object-position: 50% var(--ks-focus-y); }
 #kstart .ks-top { position: absolute; left: 0; right: 0; top: calc(7vh + env(safe-area-inset-top)); display: flex; justify-content: center; pointer-events: none; }
 #kstart .ks-lw { position: relative; width: min(82vw, 620px, 86vh); }
 #kstart .ks-logo, #kstart .ks-ghost { display: block; width: 100%; height: auto; }
@@ -223,7 +223,9 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
   el.style.setProperty('--ks-fade', `${R.startFadeMs}ms`)
   el.style.setProperty('--ks-flash', `${R.startFlashMs}ms`)
   el.style.setProperty('--ks-breathe', `${R.startBreatheMs}ms`)
-  el.style.backgroundPositionY = `${Math.round(R.startFocusY * 100)}%`
+  const focusY = `${Math.round(R.startFocusY * 100)}%`
+  el.style.setProperty('--ks-focus-y', focusY)
+  el.style.backgroundPositionY = focusY
   el.innerHTML = `<style>${CSS}</style><canvas class="ks-cv" aria-hidden="true"></canvas>`
     + `<div class="ks-top"><div class="ks-lw"><img class="ks-logo" src="${logoSrc}" alt="${esc(t('boot.logoAlt'))}" draggable="false"><img class="ks-ghost" src="${logoSrc}" alt="" aria-hidden="true" draggable="false"></div></div>`
     + `<p class="ks-press"><span>${esc(prompt)}</span></p>`
