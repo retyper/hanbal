@@ -3,6 +3,7 @@
  * 장수 겨루기 시험판 (duel.html) — 주소에 ?me=aryeong&foe=haebi&muMe=5&muFoe=5&tier=1&seed=1
  * 화면·손·소리는 src/duel/view.ts (본편 전투판도 같은 것을 띄운다).
  */
+import './duel/arena-controls.css'
 import { mountDuel } from './duel/view.ts'
 import { GEN_OWN, HERO_BUST } from './realm/data/art.ts'
 import { guardMedia } from './ui/media-guard.ts'

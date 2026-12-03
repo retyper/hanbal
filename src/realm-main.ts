@@ -1,3 +1,4 @@
+import './duel/arena-controls.css'
 import { titleAsset } from './ui/realm/title-film.ts'
 /**
  * 칠십팔국 시험판 — 앱 화면의 진입점 (realm.html, docs/realm/FLOW.md)

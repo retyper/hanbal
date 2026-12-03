@@ -1,6 +1,5 @@
 import type { ArenaInput } from './arena.ts'
 import { t } from '../i18n/index.ts'
-import './arena-controls.css'
 
 export function arenaControls(host: HTMLElement) {
   const panel = document.createElement('div')
