@@ -163,9 +163,13 @@
 }
 #field.touch.field-mvp #fd-orders { position: static; flex: 0 0 auto; transform: none; }
 @media (max-width: 760px) {
+  #field.touch.field-mvp #fd-strip { --go-bottom: calc(76px + env(safe-area-inset-bottom)); --go-height: 46px; }
+  #field.touch.field-mvp #fd-strip:has(.fd-go:not([hidden])) .fd-practice {
+    bottom: calc(var(--go-bottom) + var(--go-height) + 4px);
+  }
   #field.touch.field-mvp .fd-go {
     position: absolute; right: calc(8px + env(safe-area-inset-right));
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    bottom: var(--go-bottom);
   }
   #field #fd-edge .fd-mor { width: 23px; height: 23px; }
 }
@@ -177,7 +181,7 @@
 #field.touch.field-mvp #fd-orders:has(#fd-big[hidden]) { display: none; }
 #field.touch.field-mvp .fd-opt { min-width: 50px; min-height: 46px; }
 #field.touch.field-mvp #fd-big .fd-opt img { width: 23px; height: 23px; }
-#field.touch.field-mvp .fd-go { min-width: 98px; min-height: 46px; padding-inline: 14px; font-size: 17px; }
+#field.touch.field-mvp .fd-go { min-width: 98px; min-height: var(--go-height,46px); padding-inline: 14px; font-size: 17px; }
 
 
 /* 12-01 명령 판 격상: 둥근 명령 그림 · 큰 그림(단추의 60%) · 무리 이름은 한 줄 · 테 굵기 1px 로 통일 · 고른 칸은 금테 + 옅은 빛 */

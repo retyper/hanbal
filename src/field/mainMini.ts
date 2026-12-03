@@ -1,6 +1,6 @@
 import { tablelandHeights } from './tableland.ts'
 /**
- * 미니맵 — 싸우는 동안(준비 화면 포함) 오른쪽 위 「다시」 아래에 늘 떠 있는 판 전체 그림.
+ * 미니맵 — 싸우는 동안(준비 화면 포함) 오른쪽 위 안전 영역 끝에 붙는 판 전체 그림.
  * VModel 과 카메라를 읽기만 한다 (sim 을 모른다). 바닥은 한 번 구워 두고 매 프레임 그 위에 대·장수·카메라 상자만 올린다.
  * 누르거나 끌면 그 자리로 카메라가 간다 (onPan) — 돌아오는 것은 field-main 의 몫.
  */
@@ -45,8 +45,11 @@ export function phoneMiniOccludesEnemy(
       y + dy > from.y && y - dy - flag < to.y
   })
 }
+const FRAME_PX = 7
 const CSS = `
-#fd-mini{position:absolute;right:calc(8px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));z-index:3;border:1px solid #fff5;border-radius:6px;background:#000a;overflow:hidden;touch-action:none;opacity:.92}
+#fd-mini{position:absolute;right:env(safe-area-inset-right,0px);top:env(safe-area-inset-top,0px);z-index:3;
+  border:${FRAME_PX}px solid #483621;border-image:url("realm/ui/frame-panel.png?v=3") 118 stretch;background:#261d14;touch-action:none}
+#field:has(#fd-mini:not([hidden])) #fd-hud{right:calc(env(safe-area-inset-right,0px) + var(--fd-mini-slot,0px) + 8px)}
 #fd-mini[hidden]{display:none}
 #fd-mini.fd-mini-covered{visibility:hidden;pointer-events:none}
 #fd-mini canvas{display:block}
@@ -72,6 +75,7 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
   let down = false
   let covered = false, reportedWidth = -1
   let phoneRect: { w: number; h: number; rect: Rect } | null = null
+  window.addEventListener('resize', () => { phoneRect = null })
   const setWidth = (w: number): void => {
     if (w === reportedWidth) return
     reportedWidth = w
@@ -82,15 +86,15 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
     return { x: (ev.clientX - r.left - ox) / sc, y: (ev.clientY - r.top - oy) / sc }
   }
   const pan = (ev: PointerEvent): void => { const w = toWorld(ev); h.onPan(Math.max(0, Math.min(worldW, w.x)), Math.max(0, Math.min(worldH, w.y))) }
-  cv.addEventListener('pointerdown', ev => {
+  box.addEventListener('pointerdown', ev => {
     ev.preventDefault(); ev.stopPropagation()
     if (ev.button === 2 && h.onOrder !== undefined) { const w = toWorld(ev); h.onOrder(Math.max(0, Math.min(worldW, w.x)), Math.max(0, Math.min(worldH, w.y)), ev.shiftKey); return }
-    down = true; try { cv.setPointerCapture(ev.pointerId) } catch { /* 합성 입력 */ } pan(ev)
+    down = true; try { box.setPointerCapture(ev.pointerId) } catch { /* 합성 입력 */ } pan(ev)
   })
-  cv.addEventListener('contextmenu', ev => ev.preventDefault())
-  cv.addEventListener('pointermove', ev => { if (down) pan(ev) })
+  box.addEventListener('contextmenu', ev => ev.preventDefault())
+  box.addEventListener('pointermove', ev => { if (down) pan(ev) })
   const up = (): void => { down = false }
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up)
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up); box.addEventListener('lostpointercapture', up)
 
   function layout(m: VModel): void {
     const F = P.field
@@ -102,6 +106,7 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
     const w = Math.round(worldW * sc), hh = Math.round(worldH * sc)
     if (w !== cw || hh !== chh || dpr !== dprUsed) {
       cw = w; chh = hh; dprUsed = dpr
+      root.style.setProperty('--fd-mini-slot', `${cw + FRAME_PX * 2}px`)
       cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr)
       cv.style.width = `${w}px`; cv.style.height = `${hh}px`
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -164,7 +169,7 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
         covered = hide
         box.classList.toggle('fd-mini-covered', hide)
       }
-      setWidth(hide ? 0 : cw)
+      setWidth(hide ? 0 : cw + FRAME_PX * 2)
       for (const e of m.events) if (e.kind === 'omen' && e.side === 1 && e.pts.length >= 2) { omen = { pts: e.pts.map(p => ({ x: px(p.u), y: px(p.v) })), at: nowMs } }
       if (omen !== null && nowMs - omen.at > F.omenMs) omen = null
       if (hide) return
