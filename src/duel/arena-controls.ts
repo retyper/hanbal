@@ -1,4 +1,4 @@
-import type { ArenaInput } from './arena.ts'
+import type { Arena, ArenaInput } from './arena.ts'
 import { t } from '../i18n/index.ts'
 
 export function arenaControls(host: HTMLElement) {
@@ -121,12 +121,14 @@ export function arenaControls(host: HTMLElement) {
   const axis = (a: string, b: string) => Number(keys.has(a) || keys.has(b))
   return {
     reset,
-    state(guardingNow: boolean, counter: 'opening' | 'grapple' | null) {
+    state(guardingNow: boolean, counter: Arena['counter']) {
       guard.classList.toggle('held', guardingNow)
-      const phase = counter ?? 'normal'
-      if (panel.dataset.phase !== phase) {
+      const phase = counter?.kind ?? 'normal'
+      const owner = counter?.owner ?? ''
+      if (panel.dataset.phase !== phase || panel.dataset.owner !== owner) {
+        panel.dataset.owner = owner
         panel.dataset.phase = phase
-        attack.firstChild!.textContent = t(counter === 'opening' ? 'duel.riposte' : 'duel.attack')
+        attack.firstChild!.textContent = t(phase === 'opening' && owner === 'me' ? 'duel.riposte' : 'duel.attack')
       }
     },
     show(on: boolean) {

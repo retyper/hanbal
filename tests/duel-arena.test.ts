@@ -110,7 +110,7 @@ test('ordinary block opens no riposte, unclaimed parry expires, holding attack c
 test('full posture starts a single automatic grapple even without an attack input', () => {
   const s = createArena(opts)
   s.foe.x = s.me.x + 8
-  s.posture = P.duel.posture - 1
+  s.foe.posture = P.duel.posture - 1
   stepArena(s,idle)
   const impact = s.foe.hitAt
   while (s.t < impact) stepArena(s,{...idle,guard:s.t+1===impact-12})
@@ -118,7 +118,7 @@ test('full posture starts a single automatic grapple even without an attack inpu
   const initial = s.foe.hp
   while(s.counter) stepArena(s,idle)
   assert.ok(s.foe.hp < initial)
-  assert.equal(s.posture,0)
+  assert.equal(s.foe.posture,0)
 })
 
 test('parry slows the opening, and extra inputs cannot accelerate or multiply the counter', () => {
@@ -136,4 +136,46 @@ test('parry slows the opening, and extra inputs cannot accelerate or multiply th
     assert.deepEqual(mash.me, quiet.me)
   }
   assert.equal(mash.counter, null)
+})
+
+test('enemy can parry an observed swing, add player posture, and riposte without player permission', () => {
+  let successes = 0
+  let misses = 0
+  for (let seed = 0; seed < 30; seed++) {
+    const s = createArena({ ...opts, seed })
+    s.foe.x = s.me.x + 8
+    s.nextAttack = 150
+    const events = []
+    for (let i = 0; i < 18; i++) events.push(...stepArena(s,{...idle, attack:i === 0}))
+    if (!events.some(e => e.contact === 'parry' && e.target === 'foe')) { misses++; continue }
+    assert.ok(s.me.posture > 0)
+    assert.equal(s.foe.posture, 0)
+    assert.equal(s.foe.hp, s.foe.maxHp)
+    assert.equal(s.counter?.owner, 'foe')
+    const initial = s.me.hp
+    for (let i = 0; i < 105; i++) events.push(...stepArena(s, idle))
+    if (events.some(e => e.contact === 'grapple' && e.target === 'me')) {
+      successes++
+      assert.ok(s.me.hp < initial)
+      assert.ok(s.me.posture > 0, 'parry pressure persists through a normal riposte')
+      assert.equal(events.filter(e=>e.contact==='counterHit' && e.target==='me').length, 3)
+    }
+  }
+  assert.ok(successes > 0)
+  assert.ok(misses > 0)
+})
+test('player posture breaks into an enemy-owned grapple and that grapple cannot kill', () => {
+  const s = createArena(opts)
+  s.foe.x = s.me.x + 8
+  s.me.posture = P.duel.posture - 1
+  s.me.hp = 14
+  stepArena(s,idle)
+  const impact = s.foe.hitAt
+  while(s.t<impact) stepArena(s,idle)
+  assert.equal(s.counter?.owner,'foe')
+  assert.equal(s.counter?.kind,'grapple')
+  while(s.counter) stepArena(s,idle)
+  assert.equal(s.me.hp,1)
+  assert.equal(s.me.posture,0)
+  assert.equal(s.over,null)
 })

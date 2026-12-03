@@ -12,7 +12,10 @@ export interface ArenaInput {
   guardPressed?: boolean;
 }
 export type Action = 'idle' | 'attack' | 'guard' | 'hit';
+export type Side = 'me' | 'foe';
+export const opponent = (side: Side): Side => side === 'me' ? 'foe' : 'me';
 export interface Fighter {
+  posture: number;
   x: number;
   y: number;
   hp: number;
@@ -33,8 +36,10 @@ export interface Arena {
   t: number;
   end: number;
   over: Outcome | null;
-  posture: number;
-  counter: { kind: 'opening' | 'grapple'; since: number } | null;
+  counter: ({ kind: 'opening' } | { kind: 'grapple'; breaksPosture: boolean }) & { owner: Side; since: number } | null;
+  seenSwing: number;
+  guardAt: number;
+  riposteAt: number;
   heldGuard: boolean;
   heldAttack: boolean;
   nextAttack: number;
@@ -43,7 +48,7 @@ export interface Arena {
 }
 export type Contact = 'hit' | 'block' | 'parry' | 'grapple' | 'counterHit';
 export interface Strike {
-  target: 'me' | 'foe';
+  target: Side;
   contact: Contact;
   damage: number;
 }
@@ -61,11 +66,11 @@ export function arenaRate(s: Arena): number {
 }
 export function createArena(opts: DuelOpts): Arena {
   const fighter = (x: number, dir: number, hp: number): Fighter => ({
-    x, y: 26, hp, maxHp: hp, faceX: dir, faceY: 0, walking: false,
+    x, y: 26, hp, maxHp: hp, posture: 0, faceX: dir, faceY: 0, walking: false,
     action: 'idle', since: 0, readyAt: 0, hitAt: -1, guardReadyAt: 0,
   });
   return { opts, me: fighter(28, 1, P.duel.hp), foe: fighter(72, -1, Math.round(P.duel.hp * tierOf({ opts }).foeHp)),
-    posture: 0, counter: null, heldGuard: false, heldAttack: false,
+    seenSwing: -1, guardAt: -1, riposteAt: -1, counter: null, heldGuard: false, heldAttack: false,
     t: 0, end: P.duel.length, over: null, nextAttack: 1, strafe: (opts.seed & 1) ? 1 : -1, rng: makeRng(opts.seed >>> 0) };
 }
 function act(f: Fighter, action: Action, t: number): void {
@@ -111,9 +116,25 @@ function connect(f: Fighter, target: Fighter): boolean {
   const dx = target.x - f.x, dy = target.y - f.y;
   return Math.hypot(dx, dy) <= reach && dx * f.faceX + dy * f.faceY >= 0 && Math.abs(dx * f.faceY - dy * f.faceX) <= 7;
 }
-function damage(s: Arena, target: 'me' | 'foe', out: Strike[]): void {
-  const defender = s[target], power = target === 'me' ? s.opts.muFoe : s.opts.muMe;
+function resolveStrike(s: Arena, target: Side, out: Strike[]): void {
+  const source = opponent(target), attacker = s[source], defender = s[target];
+  const power = source === 'me' ? s.opts.muMe : s.opts.muFoe;
   const block = defender.action === 'guard';
+  if (block && s.t - defender.since < ticks(COUNTER.perfect)) {
+    attacker.posture += P.duel.perfectPosture;
+    attacker.action = 'hit';
+    attacker.since = s.t;
+    attacker.hitAt = -1;
+    attacker.walking = false;
+    s.counter = { kind: 'opening', owner: target, since: s.t };
+    if (target === 'foe') {
+      const tier = clamp(s.opts.tier ?? 1, 0, 6);
+      s.riposteAt = s.rng.next() < .65 + tier * .045 ? s.t + ticks(.18 + s.rng.next() * .22) : -1;
+    }
+    out.push({ target, contact: 'parry', damage: 0 });
+    return;
+  }
+  (block ? attacker : defender).posture += P.duel.goodPosture;
   const amount = block ? 1 : Math.round(clamp(12 + (power - 5) * 1.4, 6, 26));
   defender.hp = Math.max(0, defender.hp - amount);
   if (!block) {
@@ -124,9 +145,10 @@ function damage(s: Arena, target: 'me' | 'foe', out: Strike[]): void {
   }
   out.push({ target, contact: block ? 'block' : 'hit', damage: amount });
 }
-function startGrapple(s: Arena, events: Strike[]): void {
-  s.counter = { kind: 'grapple', since: s.t };
-  s.posture = 0;
+function startGrapple(s: Arena, owner: Side, events: Strike[], breaksPosture = false): void {
+  const victim = opponent(owner);
+  s.counter = { kind: 'grapple', owner, since: s.t, breaksPosture };
+  if (breaksPosture) s[victim].posture = 0;
   for (const fighter of [s.me, s.foe]) {
     fighter.walking = false;
     fighter.hitAt = -1;
@@ -135,32 +157,47 @@ function startGrapple(s: Arena, events: Strike[]): void {
   s.me.faceX = direction;
   s.foe.faceX = -direction;
   s.me.faceY = s.foe.faceY = 0;
-  events.push({ target: 'foe', contact: 'grapple', damage: 0 });
+  events.push({ target: victim, contact: 'grapple', damage: 0 });
 }
 function counterStep(s: Arena, pressed: boolean): Strike[] {
   const events: Strike[] = [];
   const counter = s.counter!;
+  const owner = counter.owner, victim = opponent(owner);
   const age = s.t - counter.since;
   if (counter.kind === 'opening') {
-    if (pressed && age <= ticks(COUNTER.opening)) startGrapple(s, events);
+    const wantsRiposte = owner === 'me' ? pressed : s.t === s.riposteAt;
+    if (wantsRiposte && age <= ticks(COUNTER.opening)) startGrapple(s, owner, events);
     else if (age >= ticks(COUNTER.opening)) s.counter = null;
     return events;
   }
   const beat = COUNTER.beats.findIndex(seconds => age === ticks(seconds));
   if (beat >= 0) {
-    const power = clamp(8 + s.opts.muMe * .65, 7, 18);
-    const amount = Math.min(s.foe.hp - 1, Math.round(power * (beat === 2 ? 1.5 : .8)));
-    s.foe.hp -= amount;
-    events.push({ target: 'foe', contact: 'counterHit', damage: amount });
+    const mu = owner === 'me' ? s.opts.muMe : s.opts.muFoe;
+    const power = clamp(8 + mu * .65, 7, 18);
+    const amount = Math.min(s[victim].hp - 1, Math.round(power * (beat === 2 ? 1.5 : .8)));
+    s[victim].hp -= amount;
+    events.push({ target: victim, contact: 'counterHit', damage: amount });
   }
   if (age >= ticks(COUNTER.release)) {
     s.counter = null;
     s.me.action = s.foe.action = 'idle';
     s.me.since = s.foe.since = s.t;
-    s.foe.x = clamp(s.foe.x + s.me.faceX * 3, 4, 96);
+    s[victim].x = clamp(s[victim].x + s[owner].faceX * 3, 4, 96);
     s.nextAttack = s.t + ticks(.45);
   }
   return events;
+}
+// React once to a wind-up that was already visible on the previous tick.
+function planGuard(s: Arena, distance: number): boolean {
+  const swing = s.me;
+  if (swing.action !== 'attack' || s.t > swing.hitAt || distance > reach + 2) return false;
+  if (s.seenSwing !== swing.since) {
+    s.seenSwing = swing.since;
+    const tier = clamp(s.opts.tier ?? 1, 0, 6);
+    const reacts = s.rng.next() < .50 + .055 * tier;
+    s.guardAt = reacts ? s.t + ticks(.008 + s.rng.next() * .19) : -1;
+  }
+  return s.t === s.guardAt;
 }
 export function stepArena(s: Arena, input: ArenaInput): Strike[] {
   if (s.over !== null)
@@ -175,10 +212,12 @@ export function stepArena(s: Arena, input: ArenaInput): Strike[] {
     finish(s);
     return events;
   }
-  s.posture = Math.max(0, s.posture - P.duel.postureRecover);
+  for (const f of [s.me, s.foe]) f.posture = Math.max(0, f.posture - P.duel.postureRecover);
   const dx = s.me.x - s.foe.x, dy = s.me.y - s.foe.y, dist = Math.hypot(dx, dy);
-  const mayAttack = dist <= reach - 2 && s.t >= s.nextAttack && s.t >= s.foe.readyAt;
-  const guarding = !mayAttack && s.me.action === 'attack' && s.t >= s.me.since + ticks(.10) && dist <= reach && s.t < s.nextAttack;
+  const guarding = planGuard(s, dist);
+  const preparingGuard = s.me.action === 'attack' && s.seenSwing === s.me.since &&
+    s.guardAt >= s.t && s.guardAt <= s.me.hitAt && s.foe.guardReadyAt <= s.guardAt;
+  const mayAttack = !preparingGuard && !guarding && dist <= reach - 2 && s.t >= s.nextAttack && s.t >= s.foe.readyAt;
   const sidestep = dist < reach + 2 && s.t < s.nextAttack;
   const enemy = { x: sidestep ? -dy * s.strafe : dx, y: sidestep ? dx * s.strafe : dy, attack: mayAttack, guard: guarding };
   advance(s.me, s.foe, { ...input, guard: guardPress }, s.t, .17, 29);
@@ -198,24 +237,18 @@ export function stepArena(s: Arena, input: ArenaInput): Strike[] {
   const fromMe = s.me.hitAt === s.t && connect(s.me, s.foe);
   const fromFoe = s.foe.hitAt === s.t && connect(s.foe, s.me);
   const out: Strike[] = [];
-  if (fromMe) {
-    damage(s, 'foe', out);
-    s.posture += P.duel.goodPosture;
-  }
-  if (fromFoe && s.me.action === 'guard' && s.t - s.me.since < ticks(COUNTER.perfect)) {
-    s.posture += P.duel.perfectPosture;
-    s.counter = { kind: 'opening', since: s.t };
-    s.foe.action = 'hit';
-    s.foe.since = s.t;
-    s.foe.hitAt = -1;
-    s.foe.walking = false;
-    out.push({ target: 'me', contact: 'parry', damage: 0 });
-  } else if (fromFoe) {
-    if (s.me.action === 'guard') s.posture += P.duel.goodPosture;
-    damage(s, 'me', out);
-  }
-  if (s.posture >= P.duel.posture && s.me.hp > 0 && s.foe.hp > 0 && out.length > 0) {
-    startGrapple(s, out);
+  if (fromMe) resolveStrike(s, 'foe', out);
+  if (fromFoe) resolveStrike(s, 'me', out);
+  if (out.length && s.me.hp > 0 && s.foe.hp > 0) {
+    const meBroken = s.me.posture >= P.duel.posture;
+    const foeBroken = s.foe.posture >= P.duel.posture;
+    if (meBroken && foeBroken) {
+      // A simultaneous break leaves neither fighter in control of a grapple.
+      s.me.posture = s.foe.posture = 0;
+      s.counter = null;
+    } else if (meBroken || foeBroken) {
+      startGrapple(s, meBroken ? 'foe' : 'me', out, true);
+    }
   }
   finish(s);
   return out;

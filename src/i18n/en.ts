@@ -454,6 +454,8 @@ export const en: Partial<Record<Key, string>> = {
   'duel.challenger': 'Your challenger',
   'duel.guide': 'Move in four directions to control the distance',
   'duel.parry': 'Parry',
+  'duel.enemyParry': 'Enemy parry',
+  'duel.enemyRiposte': 'Enemy riposte',
   'duel.riposte': 'Riposte',
   'duel.guideHeavy': 'Tap Guard just before impact to parry, then tap Attack to riposte',
   'duel.heavy': 'Heavy',

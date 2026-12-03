@@ -468,6 +468,8 @@ export const ko = {
   'duel.challenger': '맞서는 장수',
   'duel.guide': '상하좌우로 움직여 거리를 조절하세요',
   'duel.parry': '패링',
+  'duel.enemyParry': '적 패링',
+  'duel.enemyRiposte': '적 반격',
   'duel.riposte': '반격',
   'duel.guideHeavy': '막기를 짧게 탭 · 맞기 직전 패링 후 공격 한 번으로 반격',
   'duel.heavy': '강공격',

@@ -11,4 +11,4 @@
 .arena-actions button.held{filter:brightness(1.5);transform:translateY(2px)}
 @media(pointer:coarse){.arena-controls kbd{display:none}}
 
-.arena-controls[data-phase='opening'] [data-action='attack'] { color:#fff1c0; box-shadow:0 0 12px #eab85d; background:#674720 }
+.arena-controls[data-phase='opening'][data-owner='me'] [data-action='attack'] { color:#fff1c0; box-shadow:0 0 12px #eab85d; background:#674720 }

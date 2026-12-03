@@ -1,7 +1,7 @@
 import { landscapeBlocked, onGameRotation } from '../ui/landscape.ts'
 /** 장수 겨루기: 등장·격투·결과를 시험판과 본편에서 함께 쓴다. */
 import { type Outcome, tierOf } from './sim.ts'
-import { COUNTER, arenaRate, createArena, stepArena, type Fighter, type Strike } from './arena.ts'
+import { COUNTER, opponent, arenaRate, createArena, stepArena, type Fighter, type Side, type Strike } from './arena.ts'
 import { arenaControls } from './arena-controls.ts'
 import { P } from '../tune/params.ts'
 import { t as tr } from '../i18n/index.ts'
@@ -624,7 +624,7 @@ function contact(e: Strike, now: number): void {
     }
     const color = parry ? '#effcff' : '#ffd57b'
     if (!calmMotion) burst(p.x,y,parry ? 18 : 12,color,4,now)
-    pops.push({ x:p.x,y,vx:0,vy:-H*.10,text:tr(parry ? 'duel.parry' : 'duel.riposte'),color,t0:now,size:Math.max(20,H*.06) })
+    pops.push({ x:p.x,y,vx:0,vy:-H*.10,text:tr(parry ? (ours ? 'duel.parry' : 'duel.enemyParry') : (ours ? 'duel.enemyRiposte' : 'duel.riposte')),color,t0:now,size:Math.max(20,H*.06) })
     return
   }
   if (e.contact === 'block') SFX.good()
@@ -753,10 +753,10 @@ const tintCv = document.createElement('canvas')
 const tintCx = tintCv.getContext('2d') as CanvasRenderingContext2D
 /** 아래 들판의 작은 두 장수 (서기 0-3 · 걷기 4-11 · 공격 12-17 · 맞음 18 · 쓰러짐 19) */
 /** Pair choreography uses each hero's own atlas and returns both actors to their field positions. */
-function grapplePose(f: Fighter, atlas: FighterAtlas, phase: number) {
-  const me = f === duel.me
-  const start = position(f), target = position(duel.foe)
-  const side = duel.me.faceX
+function grapplePose(f: Fighter, atlas: FighterAtlas, owner: Side, phase: number) {
+  const grappling = f === duel[owner]
+  const start = position(f), target = position(duel[opponent(owner)])
+  const side = duel[owner].faceX
   const ease = (n: number) => { const u = Math.min(1, Math.max(0, n)); return u * u * (3 - 2 * u) }
   const grip = ease(phase / .23) * (1 - ease((phase - .82) / .23))
   const beat = COUNTER.beats.reduce((sum, at) => {
@@ -772,10 +772,10 @@ function grapplePose(f: Fighter, atlas: FighterAtlas, phase: number) {
   const strike = atlas.attack[Math.round(followThrough * (atlas.attack.length - 1))] ?? wind
   const claspFrame = atlas.guard[atlas.guard.length - 1] ?? wind
   return {
-    x: start.x + (me ? target.x - side * Math.min(W * .042, H * .09) - start.x : 0) * grip + side * beat * H * (me ? .012 : .024),
-    y: start.y + (me ? (target.y + H * .009 - start.y) * grip : -H * (.012 * grip + .06 * raised + .012 * beat)),
-    tilt: calmMotion ? 0 : side * (me ? .065 * grip - .08 * raised : .13 * grip + .53 * raised + .12 * beat),
-    frame: me ? phase < clasp - .055 ? claspFrame : strike : atlas.hit,
+    x: start.x + (grappling ? target.x - side * Math.min(W * .042, H * .09) - start.x : 0) * grip + side * beat * H * (grappling ? .012 : .024),
+    y: start.y + (grappling ? (target.y + H * .009 - start.y) * grip : -H * (.012 * grip + .06 * raised + .012 * beat)),
+    tilt: calmMotion ? 0 : side * (grappling ? .065 * grip - .08 * raised : .13 * grip + .53 * raised + .12 * beat),
+    frame: grappling ? phase < clasp - .055 ? claspFrame : strike : atlas.hit,
   }
 }
 function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
@@ -794,17 +794,18 @@ function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
   }
   const counter = duel.counter
   const phase = counter ? (duel.t - counter.since) / P.duel.hz : 0
-  const paired = counter?.kind === 'grapple' ? grapplePose(f, atlas, phase) : null
+  const paired = counter?.kind === 'grapple' ? grapplePose(f, atlas, counter.owner, phase) : null
+  const deflected = counter !== null && f !== duel[counter.owner]
   const recoil = counter?.kind === 'opening' && !calmMotion
     ? Math.sin(Math.PI * Math.min(1, phase / COUNTER.opening)) : 0
   const at = paired ?? position(f)
-  const x = at.x - f.faceX * recoil * H * (isMe ? .012 : .045), y = at.y
-  if (counter?.kind === 'opening') frame = isMe ? atlas.guard[atlas.guard.length - 1] ?? frame : atlas.hit
+  const x = at.x - f.faceX * recoil * H * (deflected ? .045 : .012), y = at.y
+  if (counter?.kind === 'opening') frame = deflected ? atlas.hit : atlas.guard[atlas.guard.length - 1] ?? frame
   ctx.fillStyle='rgba(17,13,9,.4)'; ctx.beginPath(); ctx.ellipse(x,y,H*.055,H*.012,0,0,2*Math.PI);ctx.fill()
   ctx.save()
   ctx.translate(x,y)
   if (paired) ctx.rotate(paired.tilt)
-  else if (recoil) ctx.rotate(-f.faceX * recoil * (isMe ? .035 : .18))
+  else if (recoil) ctx.rotate(-f.faceX * recoil * (deflected ? .18 : .035))
   sprite(im,paired?.frame ?? frame,0,0,H*.23,f.faceX<0,kind==='hit' && age<110 ? 'rgba(255,229,190,.55)' : null)
   ctx.restore()
 }
@@ -933,7 +934,7 @@ function drawDuel(now: number): void {
   if (d.counter?.kind === 'grapple' && !calmMotion) {
     const phase = (d.t - d.counter.since) / R.hz
     const zoom = 1 + .16 * Math.min(1, phase / .18, Math.max(0, (COUNTER.release - phase) / .2))
-    const focus = position(d.foe)
+    const focus = position(d[opponent(d.counter.owner)])
     ctx.translate(focus.x, focus.y - H * .12)
     ctx.scale(zoom,zoom)
     ctx.translate(-focus.x, -focus.y + H * .12)
@@ -983,8 +984,12 @@ function drawDuel(now: number): void {
   const capFoe = bar(bxFoe + jfx, by + jfy, bw, bh, d.foe.hp / Math.round(R.hp * tierOf(d).foeHp), now - foeHurtAt < 200 ? '#ffffff' : '#e76f51', 'right', 'hud-bar')
   if (capMe !== null) faceCapR = capMe.r
   const postureWidth = bw * .44
-  bar(bxFoe + bw * .08, by + bh + 5, postureWidth, Math.max(4, bh * .38),
-    d.counter?.kind === 'grapple' ? 1 : d.posture / Math.max(1, R.posture), '#dfaf57', 'center', 'hud-posture')
+  for (const side of ['me','foe'] as const) {
+    const broken = d.counter?.kind === 'grapple' && d.counter.breaksPosture && d.counter.owner !== side
+    const x = side === 'me' ? bxMe + bw * .92 - postureWidth : bxFoe + bw * .08
+    bar(x, by + bh + 5, postureWidth, Math.max(4, bh * .38),
+      broken ? 1 : d[side].posture / Math.max(1, R.posture), '#dfaf57', 'center', 'hud-posture')
+  }
   pm('bars')
   // 둥근 머리 안에 얼굴
   // 맞으면 얼굴도 붉게 · 빛 빠짐 (흔들림은 막대 떨림이 이미 준다) · 피격 그림이 있으면 그 얼굴로 잠깐(얼굴이 보이게 밀어서) · 없으면 금
@@ -1092,7 +1097,7 @@ function frame(now: number): void {
         acc -= wallMs
         for(const strike of stepArena(duel, controls.read())) contact(strike,now)
       }
-      controls.state(duel.me.action === 'guard' && duel.t < duel.me.readyAt, duel.counter?.kind ?? null)
+      controls.state(duel.me.action === 'guard' && duel.t < duel.me.readyAt, duel.counter)
       if (duel.over !== null) { mode = 'end'; endAt = now; controls.show(false) }
     } else acc = 0
     drawDuel(now)
