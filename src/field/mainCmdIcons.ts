@@ -4,7 +4,9 @@
  * 전장 단추·도움말 카드·겨눔 커서는 모두 이 표만 본다 · 그림 파일 이름은 명령 이름과 같다 · tools/asset-lint 가 겹침·빠짐·옛 깃발을 잡는다.
  * 그림: public/realm/ui/cmd/<이름>.png (128 둥근 판 · Codex CMDICON 12-03 + 옛 2×2 판 넷을 낱장으로)
  */
-export const CMD_ICON_NAMES = ['dash', 'charge', 'hold', 'volley', 'flank', 'rally', 'shout', 'stand', 'snipe', 'vanguard', 'ambush', 'feint', 'order', 'rite', 'sway'] as const
+export const CMD_ICON_NAMES = ['dash', 'charge', 'hold', 'volley', 'flank', 'rally', 'shout', 'stand', 'snipe', 'vanguard', 'ambush', 'feint', 'order', 'rite', 'sway',
+  'open', 'ford', 'rocks', 'gate', 'ram', 'counter', 'fire', 'height', 'punch', 'pursue', 'guard', 'drum', 'duel', 'capture', 'retreat', 'feast',
+] as const
 export type CmdIconName = typeof CMD_ICON_NAMES[number]
 
 /** 명령 → 그림 경로 (public/realm 아래) */

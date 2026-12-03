@@ -79,7 +79,7 @@ function checkL6(man) {
 
 // ── L5 명령 그림 (src/field/mainCmdIcons.ts 한 표) ─────────────────────────────────
 /** 전장 코드에 옛 깃발 그림 경로가 남으면 실패 — 명령 그림은 cmdIcon(이름) 으로만 */
-const FIELD_SRC = ['src/field-main.ts', 'src/field']
+const FIELD_SRC = ['src/field-main.ts', 'src/field', 'src/ui/realm/battlefield.ts', 'src/ui/realm/howwin.ts']
 function walkTs(rel, out = []) {
   const st = statSync(P(rel))
   if (!st.isDirectory()) { if (rel.endsWith('.ts')) out.push(rel); return out }

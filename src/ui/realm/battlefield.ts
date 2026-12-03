@@ -21,6 +21,7 @@ import { BATTLE_STYLES, groupMen, groupOf, lookRound, nightAt, type BattleStyle,
 import { rehearse, type BattleLine } from '../../realm/warroom.ts'
 import { seasonOf } from '../../realm/season.ts'
 import { heroArt } from '../../realm/heroes.ts'
+import { CMD_ICON } from '../../field/mainCmdIcons.ts'
 import type { Act, Approach, Art, Clock, Cmd, Dusk, DuskAsk, DuskLog, Grp, Hero, Look, Order, Pending, Realm, RoundLog, RoundOrder, Tactic } from '../../realm/types.ts'
 import type { GuardWhy } from '../../realm/council.ts'
 import { P, UI_FLY, UI_SWAY } from '../../tune/params.ts'
@@ -849,15 +850,11 @@ function introLine(l: BattleLine, weAtk: boolean, foe: string): string {
   }
 }
 
-/** 한 쪽이 든 깃발들 — 앞줄 · 활 · 기병 · 장수(북은 빼고) */
-/**
- * 깃발 그림 — 명령마다 한 폭 (public/realm/flag · 제미나이 Argon 네 장을 잘랐다, assets_src/realm/flags).
- * 형 10-23: "깃발을 고르는 거였다면 돌격·방진·길 트기 같은 카드들을 깃발처럼 이미지 만들어서 UI 고도화 했어야"
- */
+/** 카드·결과·예고에서 같은 명령은 같은 그림을 쓴다. 각성기는 해당 기운의 짐승을 유지한다. */
 export function flagSrc(art: string, c: Cmd, ak?: Art, wk?: Elem): string {
-  // 각성기는 깃발 대신 그 기운의 짐승 (fx/awaken · 각성 연출의 그림 그대로 · 새 그림 0장)
-  if (c === 'wake') return wk !== undefined ? `${art}fx/awaken/beast-${ELEM[wk].beast}.png` : `${art}flag/flag-drum.png`
-  return `${art}flag/flag-${c === 'art' ? (ak !== undefined ? `art-${ak}` : 'drum') : c}.png`
+  if (c === 'wake' && wk !== undefined) return `${art}fx/awaken/beast-${ELEM[wk].beast}.png`
+  const key = c === 'art' ? ak ?? 'drum' : c === 'wake' ? 'drum' : c
+  return art + CMD_ICON[key]
 }
 
 function flags(o: RoundOrder | undefined, chip: Cmd, art: string, ak?: Art, wk?: Elem): string {
@@ -3246,11 +3243,10 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
 @keyframes wcmdland { 0% { transform: scale(1.08); } 100% { transform: scale(1); } }
 /* 깃발 카드 — 왼쪽에 깃발 한 폭, 고르면 깃발이 들려 나부낀다 */
 .ap .wcmd { flex-direction: row; align-items: flex-start; gap: 8px; padding: 7px 9px 7px 6px; }
-.ap .wcmd img.wflag { position: static; width: 50px; height: auto; flex: none; opacity: 1; filter: drop-shadow(0 2px 3px #000a); transform-origin: 18% 4%; transition: transform .25s; }
+.ap .wcmd img.wflag { position: static; width: 50px; height: auto; flex: none; opacity: 1; filter: drop-shadow(0 2px 3px #000a); transform-origin: center; transition: transform .15s; }
 .ap .wcmd .wct { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
-.ap .wcmd.on img.wflag { transform: translateY(-3px) scale(1.08); filter: drop-shadow(0 0 7px #ffd27acc) drop-shadow(0 2px 3px #000a); animation: wflagwave 1.4s ease-in-out infinite alternate; }
-@keyframes wflagwave { from { transform: translateY(-3px) scale(1.08) rotate(-2deg) skewY(0deg); } to { transform: translateY(-3px) scale(1.08) rotate(1.5deg) skewY(-2deg); } }
-@media (prefers-reduced-motion: reduce) { .ap .wcmd.on img.wflag { animation: none; } }
+.ap .wcmd.on img.wflag { transform: scale(1.05); filter: drop-shadow(0 0 7px #ffd27acc) drop-shadow(0 2px 3px #000a); }
+@media (prefers-reduced-motion: reduce) { .ap .wcmd img.wflag { transition: none; } }
 .ap .wfl img.flg { width: auto; height: 26px; object-fit: contain; border-radius: 0; background: none; }
 .ap .wcmd img { width: 30px; height: 30px; object-fit: contain; position: absolute; right: 8px; top: 7px; opacity: .9; }
 .ap .wcmd b { font-size: 15.5px; } .ap .wcmd small { font-size: 11.5px; color: var(--mute); line-height: 1.35; padding-right: 2px; }

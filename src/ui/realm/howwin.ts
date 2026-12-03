@@ -12,6 +12,7 @@
 import type { Equip } from '../../realm/battle.ts'
 import { armyPower } from '../../realm/estimate.ts'
 import { PLOT_NAME, TIER_NAME } from '../../realm/data/prose.ts'
+import { CMD_ICON } from '../../field/mainCmdIcons.ts'
 import type { Army, Realm, Report, ReportLine } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { lazyTable, t as tr } from '../../i18n/index.ts'
@@ -180,8 +181,8 @@ const TIER_IC: Readonly<Record<Equip, string>> = {
 }
 /** 띠에 뜨는 까닭 그림 */
 const CAUSE_IC: Readonly<Record<LessonId, string>> = {
-  draft: 'icon/sol-spear', iron: 'icon/treasure-iron-helmet', scout: 'icon/unit-scouts', plot: 'icon/plot-schemes',
-  pincer: 'icon/war-melee', ally: 'icon/ask-joint', flag: 'flag/flag-hold', hero: 'icon/unit-general', few: 'flag/flag-pursue',
+  draft: 'icon/sol-spear.png', iron: 'icon/treasure-iron-helmet.png', scout: 'icon/unit-scouts.png', plot: 'icon/plot-schemes.png',
+  pincer: 'icon/war-melee.png', ally: 'icon/ask-joint.png', flag: CMD_ICON.hold, hero: 'icon/unit-general.png', few: CMD_ICON.pursue,
 }
 /** 구운 그림이 아직 없을 때 빌리는 사건 그림 (event 폴더) */
 const BG: Readonly<Record<LessonId, string>> = {
@@ -193,7 +194,7 @@ const TITLE: Readonly<Record<LessonId, string>> = lazyTable('hwTitle', ['draft',
 
 /** 위 띠 — 그림 · 「⚔ 이기는 법」 · 짚인 까닭 그림 (셋까지) */
 export function bannerHtml(k: HowKit, loss: Loss): string {
-  const cs = loss.causes.map((c) => `<img class="lsn-bcz" src="${k.art}${CAUSE_IC[c]}.png" alt="">`).join('')
+  const cs = loss.causes.map((c) => `<img class="lsn-bcz" src="${k.art}${CAUSE_IC[c]}" alt="">`).join('')
   return `<div class="lsn-bn${loss.big ? ' big' : ''}" role="button" aria-label="${tr('hw.aria')}"><img class="lsn-bni" src="${k.art}icon/war-broken-banner.png" alt="">`
     + `<b>⚔ ${tr('hw.banner')}</b>${cs !== '' ? `<span class="lsn-bcs">${cs}</span>` : ''}<i class="lsn-bgo">▶</i></div>`
 }
@@ -294,7 +295,7 @@ function picHtml(k: HowKit, id: LessonId, loss: Loss | null): string {
       return col(big(k, 'ask-joint'), tag(tr('hw.joint'), 'good')) + '<i class="lsn-vs">＋</i>' + col(big(k, 'ask-troops'), tag(tr('hw.askTroops'), 'good'))
     }
     case 'flag': {
-      const f = (c: 'hold' | 'charge' | 'open', name: string, cls: string): string => `<span class="lsn-fl ${cls}"><img src="${k.art}flag/flag-${c}.png" alt=""><b>${name}</b></span>`
+      const f = (c: 'hold' | 'charge' | 'open', name: string, cls: string): string => `<span class="lsn-fl ${cls}"><img src="${k.art}${CMD_ICON[c]}" alt=""><b>${name}</b></span>`
       // 세모 — 방진 ▶ 돌격 ▶ 길 트기 ▶ 방진 (화살표가 이기는 쪽에서 지는 쪽으로)
       const arrow = (d: string): string => `<path d="${d}" marker-end="url(#lsnHead)"/>`
       return `<span class="lsn-tri"><svg class="lsn-tsv" viewBox="0 0 230 176" aria-hidden="true"><defs><marker id="lsnHead" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffd27a"/></marker></defs>`
@@ -306,7 +307,7 @@ function picHtml(k: HowKit, id: LessonId, loss: Loss | null): string {
     }
     case 'few': {
       // 위: 성에 든 우리 몇 ⚔ 밀려오는 대군 · 아래: 버티기 ▶ 곡식에 불 ▶ 굶주려 사기 ▼ ▶ 흔들릴 때 추격
-      const fl = (c: string): string => `<img class="lsn-big mid" src="${k.art}flag/flag-${c}.png" alt="">`
+      const fl = (c: 'hold' | 'pursue'): string => `<img class="lsn-big mid" src="${k.art}${CMD_ICON[c]}" alt="">`
       const step = (pic: string, t: string, cls = ''): string => `<span class="lsn-stp">${pic}${tag(t, cls)}</span>`
       const ar = '<i class="lsn-sa">▶</i>'
       return `<span class="lsn-few">${col(`<span class="lsn-fort">${big(k, 'settle-hill-fort', 'town')}${crowd(k, 2, false, 'sol-bow')}</span>`, tag(tr('hw.usShort'), 'good'))}`
@@ -326,10 +327,11 @@ function picHtml(k: HowKit, id: LessonId, loss: Loss | null): string {
 export function openLessons(root: HTMLElement, pages: readonly Lesson[], go: (g: LessonGo) => void): void {
   root.querySelector('.lsn-box')?.remove()
   if (pages.length === 0) return
-  const box = document.createElement('div')
+  const box = document.createElement('dialog')
   box.className = 'lsn-box'
-  box.innerHTML = `<div class="lsn-card" role="dialog" aria-label="${tr('hw.dlgAria')}"><button class="lsn-x" data-lsn="x" aria-label="${tr('more.closeAria')}">✕</button><div class="lsn-view"></div>`
-    + `<div class="lsn-nav"><button class="lsn-pv" data-lsn="prev" aria-label="${tr('hw.prevAria')}">‹</button><span class="lsn-dots">${pages.map((p, i) => `<i data-lsn="dot" data-i="${i}" class="${p.cause ? 'why' : ''}"></i>`).join('')}</span><button class="lsn-nx" data-lsn="next" aria-label="${tr('hw.nextAria')}">›</button></div></div>`
+  box.setAttribute('aria-label', tr('hw.dlgAria'))
+  box.innerHTML = `<div class="lsn-card"><button class="lsn-x" data-lsn="x" aria-label="${tr('more.closeAria')}">✕</button><div class="lsn-view"></div>`
+    + `<div class="lsn-nav"><button class="lsn-pv" data-lsn="prev" aria-label="${tr('hw.prevAria')}">‹</button><span class="lsn-dots">${pages.map((p, i) => `<button type="button" data-lsn="dot" data-i="${i}" aria-label="${esc(TITLE[p.id])}" class="${p.cause ? 'why' : ''}"></button>`).join('')}</span><button class="lsn-nx" data-lsn="next" aria-label="${tr('hw.nextAria')}">›</button></div></div>`
   root.append(box)
   const view = box.querySelector<HTMLElement>('.lsn-view')!
   let at = -1
@@ -340,11 +342,22 @@ export function openLessons(root: HTMLElement, pages: readonly Lesson[], go: (g:
     at = j
     view.innerHTML = pages[j]!.html
     view.firstElementChild?.classList.add(at === 0 && dir === 'in-r' ? 'in-0' : dir)
-    box.querySelectorAll('.lsn-dots i').forEach((d, k) => d.classList.toggle('on', k === j))
+    box.querySelectorAll('.lsn-dots button').forEach((button, index) => {
+      if (index === j) button.setAttribute('aria-current', 'page')
+      else button.removeAttribute('aria-current')
+    })
     box.querySelector('.lsn-pv')!.toggleAttribute('disabled', j === 0)
     box.querySelector('.lsn-nx')!.toggleAttribute('disabled', j === pages.length - 1)
   }
-  const close = (): void => box.remove()
+  const close = (): void => { box.close(); box.remove() }
+  box.addEventListener('cancel', (event) => { event.preventDefault(); close() })
+  box.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    event.stopPropagation()
+    show(at + (event.key === 'ArrowRight' ? 1 : -1))
+    box.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus()
+  })
   box.addEventListener('click', (ev) => {
     ev.stopPropagation() // 판 밑의 지도·단추가 같이 눌리지 않게
     const t = ev.target as HTMLElement
@@ -368,6 +381,7 @@ export function openLessons(root: HTMLElement, pages: readonly Lesson[], go: (g:
     if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1))
   })
   show(0)
+  box.showModal()
 }
 
 /**
@@ -432,7 +446,8 @@ export const HOWWIN_CSS = `
 @keyframes lsnPulse { 0%, 100% { box-shadow: 0 0 0 0 #ffd27a88, 0 8px 22px #000b; } 50% { box-shadow: 0 0 0 8px #ffd27a00, 0 8px 22px #000b; } }
 @keyframes lsnWave { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
 
-.ap .lsn-box { position: absolute; inset: 0; z-index: 86; display: flex; align-items: center; justify-content: center; padding: 12px 16px; box-sizing: border-box; background: #000c; animation: lsnFade .2s ease-out both; touch-action: pan-y; }
+.ap .lsn-box::backdrop { background: transparent; }
+.ap .lsn-box { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; display: flex; align-items: center; justify-content: center; padding: 12px 16px; box-sizing: border-box; background: #000c; animation: lsnFade .2s ease-out both; touch-action: pan-y; }
 @keyframes lsnFade { from { opacity: 0; } to { opacity: 1; } }
 .ap .lsn-card { position: relative; width: min(100%, 420px); max-height: 100%; box-sizing: border-box; padding: 14px 14px 10px; border-radius: 16px; background: #1f1710; border: 2px solid #c9a45a; box-shadow: 0 12px 40px #000d; overflow: hidden; }
 .ap .lsn-x { position: absolute; right: 8px; top: 8px; z-index: 3; width: 36px; height: 36px; border-radius: 50%; border: 1px solid #c9a45a; background: #000a; color: #f0e2c0; font-size: 17px; cursor: pointer; }
@@ -452,11 +467,13 @@ export const HOWWIN_CSS = `
 .ap .lsn-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; }
 .ap .lsn-nav button { width: 40px; height: 34px; border-radius: 10px; border: 1px solid #6a5232; background: #0005; color: #f0e2c0; font-size: 22px; line-height: 1; cursor: pointer; }
 .ap .lsn-nav button:disabled { opacity: .3; }
-.ap .lsn-dots { display: flex; gap: 7px; align-items: center; }
-.ap .lsn-dots i { width: 9px; height: 9px; border-radius: 50%; background: #6a5a40; cursor: pointer; }
-.ap .lsn-dots i.why { background: #a8402c; }
-.ap .lsn-dots i.on { background: #ffd27a; transform: scale(1.35); }
-.ap .lsn-dots i.why.on { background: #ff7a5a; }
+.ap .lsn-dots { display: flex; align-items: center; justify-content: center; min-width: 0; }
+.ap .lsn-dots button { display: grid; place-items: center; width: clamp(24px, 4.5vw, 40px); height: 38px; padding: 0; border: 0; background: transparent; }
+.ap .lsn-dots button::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #8b7959; }
+.ap .lsn-dots button.why::after { background: #c35940; }
+.ap .lsn-dots button[aria-current]::after { background: #ffd27a; transform: scale(1.35); }
+.ap .lsn-dots button.why[aria-current]::after { background: #ff7a5a; }
+.ap .lsn-nav button:focus-visible { outline: 2px solid #ffd27a; outline-offset: -2px; }
 
 /* 그림 짜기 — 병사·물건·깃발을 늘어놓는다 */
 .ap .lsn-col { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
@@ -490,7 +507,7 @@ export const HOWWIN_CSS = `
 .ap .lsn-col.flip .lsn-arr { transform: scaleX(-1); }
 .ap .lsn-tri { position: relative; width: 230px; height: 176px; }
 .ap .lsn-fl { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.ap .lsn-fl img { width: 52px; height: 63px; filter: drop-shadow(0 3px 4px #000c); }
+.ap .lsn-fl img { width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 3px 4px #000c); }
 .ap .lsn-fl b { padding: 1px 6px; border-radius: 6px; background: #000b; font-size: 12.5px; color: #f0e2c0; white-space: nowrap; }
 .ap .lsn-fl.t { left: 50%; top: 0; translate: -50% 0; } .ap .lsn-fl.r { right: 0; bottom: 0; } .ap .lsn-fl.l { left: 0; bottom: 0; }
 .ap .lsn-tsv { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -513,7 +530,7 @@ export const HOWWIN_CSS = `
 .ap .lsn-dg .lsn-col.side .lsn-crowd img { width: 30px; height: 30px; }
 .ap .lsn-dg .lsn-col.side .lsn-crowd img:not(:first-child) { margin-left: -12px; }
 .ap .lsn-dg .lsn-tri { width: 172px; height: 128px; }
-.ap .lsn-dg .lsn-fl img { width: 36px; height: 44px; }
+.ap .lsn-dg .lsn-fl img { width: 36px; height: 36px; }
 .ap .lsn-dg .lsn-fl b { font-size: 11px; }
 /* 마지막 장 — 성에 든 몇 ⚔ 대군 · 버티기 ▶ 적 곡식 ▶ 사기 ▶ 추격 */
 .ap .lsn-few { display: flex; align-items: center; gap: 6px; }
@@ -550,6 +567,21 @@ export const HOWWIN_CSS = `
     animation: lsnPinDrop .55s cubic-bezier(.2,1.6,.4,1) both, lsnPinGlow 2.4s ease-in-out .6s infinite; }
   .ap .lsn-pin img { width: 48px; height: 48px; }
   .ap .lsn-pin b { letter-spacing: 1px; }
+}
+/* 가로폰은 일러스트와 도해를 나란히 보여 페이지 이동 줄까지 한 화면에 둔다. */
+@media (orientation: landscape) and (max-height: 550px) {
+  .ap .lsn-card { width: min(100%, 800px); padding: 10px 12px 6px; }
+  .ap .lsn-pg { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); grid-template-areas: "pic diagram" "pic title" "pic line" "pic action"; gap: 4px 12px; align-items: center; }
+  .ap .lsn-pg[data-id="few"] { grid-template-areas: "pic diagram" "history title" "history line" "history action"; }
+  .ap .lsn-pg .lsn-pic, .ap .lsn-pg[data-id="few"] .lsn-pic { grid-area: pic; align-self: stretch; aspect-ratio: auto; max-height: none; min-height: 80px; }
+  .ap .lsn-dg { grid-area: diagram; }
+  .ap .lsn-h { grid-area: title; font-size: 20px; }
+  .ap .lsn-ln { grid-area: line; font-size: 14px; }
+  .ap .lsn-go { grid-area: action; justify-self: center; padding: 7px 14px; }
+  .ap .lsn-hist { grid-area: history; align-self: start; margin: 0; }
+  .ap .lsn-x { left: 16px; right: auto; top: 14px; }
+  .ap .lsn-why { left: auto; right: 54%; }
+  .ap .lsn-nav { max-width: 540px; margin: 5px auto 0; }
 }
 @keyframes lsnPinDrop { 0% { opacity: 0; translate: 0 -24px; scale: .8; } 100% { opacity: 1; translate: 0 0; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .ap .lsn-pin { animation: none; } }

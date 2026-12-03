@@ -9,6 +9,8 @@ import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { advance } from '../../src/realm/season.ts'
 import type { ReportLine } from '../../src/realm/types.ts'
 import { P } from '../../src/tune/params.ts'
+import { flagSrc } from '../../src/ui/realm/battlefield.ts'
+import { CMD_ICON } from '../../src/field/mainCmdIcons.ts'
 import { LESSON_ORDER, lessons, lossOf } from '../../src/ui/realm/howwin.ts'
 
 function fake(outcome: 'lose' | 'win', men: [number, number]): { loss: ReturnType<typeof lossOf> } {
@@ -45,6 +47,21 @@ describe('이기는 법', () => {
     assert.equal(last.id, 'few')
     assert.ok(last.html.includes('좌원') && last.html.includes('삼국사기 고구려본기 신대왕 8년'))
   })
+  it('전투 카드와 이기는 법은 같은 명령 그림을 쓴다', () => {
+    const base = '/hanbal/realm/'
+    const pages = lessons({ art: base, flag: () => null, wait: () => 0, turns: String }, null)
+    for (const [id, cmds] of [['flag', ['hold', 'charge', 'open']], ['few', ['hold', 'pursue']]] as const) {
+      const page = pages.find(p => p.id === id)!
+      for (const cmd of cmds) {
+        assert.equal(flagSrc(base, cmd), base + CMD_ICON[cmd])
+        assert.ok(page.html.includes(`src="${flagSrc(base, cmd)}"`), cmd)
+      }
+    }
+    assert.equal(flagSrc(base, 'art', 'snipe'), base + CMD_ICON.snipe)
+    assert.equal(flagSrc(base, 'wake'), base + CMD_ICON.drum)
+    assert.match(flagSrc(base, 'wake', undefined, 'fire'), /fx\/awaken\/beast-/)
+  })
+
   it('띠의 시간 값은 맨 숫자', () => {
     assert.equal(typeof P.realm.howWinToastMs, 'number')
     assert.equal(typeof P.realm.howWinFreeShows, 'number')
