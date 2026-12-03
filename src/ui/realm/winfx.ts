@@ -115,9 +115,10 @@ export const WINFX_CSS = `
 .ap .winfx.brief .wf-word .wf-logo { width: min(70vw, 480px); }
 .ap .winfx .wf-word .wf-logo.great { width: min(80vw, 560px); }
 .ap .winfx.brief .wf-word .wf-logo.great { width: min(72vw, 460px); }
-.ap .winfx .wf-word b { font-family: 'East Sea Dokdo', var(--display); font-weight: 400; font-size: clamp(170px, 40vw, 380px); line-height: .8; letter-spacing: .06em;
+.ap .winfx .wf-word b { font-family: 'East Sea Dokdo', var(--display, 'Song Myung', serif); font-weight: 400; font-size: clamp(170px, 40vw, 380px); line-height: .8; letter-spacing: .06em;
   background: linear-gradient(#fffbe0 8%, #f6d27a 45%, #c08a30 78%, #7a4e18); -webkit-background-clip: text; background-clip: text; color: transparent;
   text-shadow: none; filter: drop-shadow(0 4px 0 #2a1606) drop-shadow(0 0 30px #f0c86acc) drop-shadow(0 10px 24px #000); }
+.ap .winfx.brief .wf-word b { font-size: clamp(112px, min(39vw, 54dvh), 380px); line-height: .92; }
 .ap .winfx .wf-word span { font-family: 'Gowun Batang', serif; font-size: clamp(16px, 4.4vw, 24px); color: #f3e2b8; text-shadow: 0 2px 8px #000; letter-spacing: .08em; }
 @keyframes wfslam { 0% { opacity: 0; transform: scale(2.8); } 55% { opacity: 1; transform: scale(.92); } 70% { transform: scale(1.04) rotate(-1deg); } 85% { transform: scale(.99) rotate(.6deg); } 100% { opacity: 1; transform: none; } }
 .ap .winfx.lose .wf-word b { background: linear-gradient(#e8e2d6, #9a9080 60%, #5a5248); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 3px 0 #111) drop-shadow(0 8px 20px #000); }
@@ -126,7 +127,7 @@ export const WINFX_CSS = `
 /* 대승 — 글자가 박힐 때 쿵 흔들린다. 화면 가득한 칸 말고 로고만 흔든다 — 온 화면을 흔들면 불티·금박 백여 알이 한꺼번에 다시 그려져 깜빡였다 (형 11-03 · 폰 그래픽 한도) */
 .ap .winfx.big:not(.lose) .wf-word > :first-child { animation: wfquake .6s ease-out calc(var(--wd) + .3s) both; }
 @keyframes wfquake { 0%, 100% { transform: none; } 18% { transform: translate(-10px, 6px); } 32% { transform: translate(9px, -7px); } 46% { transform: translate(-6px, 4px); } 62% { transform: translate(4px, -3px); } 80% { transform: translate(-2px, 1px); } }
-.ap .winfx.big:not(.lose) .wf-word b { font-size: clamp(190px, 46vw, 440px); }
+.ap .winfx.big:not(.lose, .brief) .wf-word b { font-size: clamp(190px, 46vw, 440px); }
 /* 패배 — 밑의 화면 빛이 잿빛으로 식는다 */
 .ap .winfx.lose::after { content: ''; position: absolute; inset: -60px; z-index: -1; backdrop-filter: grayscale(.85) brightness(.75); -webkit-backdrop-filter: grayscale(.85) brightness(.75);
   opacity: 0; animation: wfdim 1.6s ease-out var(--wd) both; }

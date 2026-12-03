@@ -652,6 +652,8 @@ export interface WarHost {
   readonly art: string
   /** 도트 시험(연습 싸움) — 겨루기 장수를 anim-px 도트 띠로 (없는 장수는 옛 띠) */
   readonly px?: boolean
+  /** 첫 화면에서 들어온 연습 싸움의 전장 끝 상자와 사로잡기 표시를 구분한다. */
+  readonly practice?: true
   readonly me: string
   /** at — 이만큼(초) 뒤 소리 시계로 (날아간 깃발이 박히는 순간 · A1) */
   ding(name: string, vol?: number, rate?: number, dur?: number, at?: number): void
@@ -4474,7 +4476,7 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
     const foe = l.atkFaction === host.me ? l.defender : l.atkFaction!
     // 장수마다 제 전투 띠 이름 (카드 싸움과 같은 고름 · 형 12-03 「아군 장수는 왜 죄다 견지 아라」)
     const heroStrips = Object.fromEntries(mission.sides.flatMap(s => { const gh = s.hero ? prev.heroes[s.hero.id] : undefined; return gh ? [[gh.id, generalSprite(gh, P.realm.tacArtMinStat)]] : [] }))
-    frame.campaignBattle = {mission,nations:[host.me,foe],heroStrips,finish(orders) {
+    frame.campaignBattle = {mission,nations:[host.me,foe],heroStrips,...(host.practice ? {practice:true as const} : {}),finish(orders) {
       if (!frame.isConnected || t.line?.key !== key) return
       done[key] = {cmds:[],fieldOrders:orders}
       delete frame.campaignBattle

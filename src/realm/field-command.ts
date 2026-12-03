@@ -23,8 +23,19 @@ export interface FieldMission {
 }
 export interface CampaignFrame extends HTMLIFrameElement {
   /** heroStrips: 장수 id → 전투 띠 이름(본편 generalSprite · 각성 모습 포함 · 그림에만) — art.ts 를 여기서 부르면 순환 참조라 본편 화면이 채운다 */
-  campaignBattle?: {mission:FieldMission; nations:[string,string]; heroStrips?:Readonly<Record<string,string>>; finish:(orders:string)=>void}
+  campaignBattle?: {mission:FieldMission; nations:[string,string]; heroStrips?:Readonly<Record<string,string>>; practice?:true; finish:(orders:string)=>void}
 }
+type FrameBattle = NonNullable<CampaignFrame['campaignBattle']>
+
+/** 연습 싸움의 전장에서는 적장 사로잡기 표지와 끝 상자 줄을 감춘다. */
+export function fieldCapturable(c: FrameBattle | undefined): c is FrameBattle {
+  return c !== undefined && c.practice !== true && !!c.mission.sides[1]?.hero
+}
+
+export function fieldEndButton(c: FrameBattle | undefined): 'field.again' | 'field.campaign.return' | 'field.campaign.title' {
+  return c === undefined ? 'field.again' : c.practice === true ? 'field.campaign.title' : 'field.campaign.return'
+}
+
 export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta,militia:number): FieldMission | undefined {
   if ((!a.player && !d.player) || ground.water) return
   const defender = a.player ? 1 : 0

@@ -3941,6 +3941,7 @@ export const ko = {
   'field.res.move': '{name} {n}번',
   'field.res.gap.win': '우리 막대가 {n}% 남았습니다',
   'field.campaign.command': '실시간 지휘',
+  'field.campaign.title': '첫 화면으로',
   'field.campaign.return': '전역으로 복귀',
   'field.cap.near': '적장 곁에 붙었습니다 · 사로잡을 확률 {n}%',
   'field.cap.sure': '사로잡을 확률 {n}%',

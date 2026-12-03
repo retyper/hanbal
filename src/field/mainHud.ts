@@ -152,6 +152,7 @@ body.fd-campend #fd-end :is(#fd-endtext,.l1,.l2,.st,.cz){display:none}
 body.fd-campend #fd-end button{font-size:18px;padding:12px 40px;background:#e8c374;color:#2a1a08;border-color:#ffe2a0;font-weight:800}
 #fd-end>div{display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:auto;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 16px}
 #fd-end h2{margin:0;font-family:'Song Myung','Gowun Batang','Batang',serif;font-weight:400;font-size:clamp(54px,17vh,96px);line-height:1.05;letter-spacing:.04em;color:#f0d394;text-shadow:2px 0 #3a250e,-2px 0 #3a250e,0 2px #3a250e,0 -2px #3a250e,0 4px 10px #000c,0 0 22px #f0d39466;animation:fdpop var(--fd-pop,320ms) cubic-bezier(.34,1.56,.64,1) var(--fd-ed,0ms) both}
+#fd-end:not(.draw) h2{font-family:'East Sea Dokdo','Song Myung','Gowun Batang',serif;font-size:clamp(64px,22vh,120px)}
 #fd-end.lose h2{color:#c4523f;text-shadow:2px 0 #2a0f0a,-2px 0 #2a0f0a,0 2px #2a0f0a,0 -2px #2a0f0a,0 4px 10px #000c}
 @keyframes fdpop{from{opacity:0;transform:scale(1.35)}to{opacity:1;transform:none}}
 #fd-end .l1{margin:2px 0 8px;font-size:15px;font-weight:700;color:#f3ecd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(560px,90vw)}
@@ -201,7 +202,7 @@ const COUNT_OK = ((): boolean => {
 const SWORD = '<svg viewBox="0 0 16 16"><path d="M8 1 L9.2 3 V10 H6.8 V3 Z" fill="#f3ecd8" stroke="#1a1208" stroke-width=".8"/><rect x="4.5" y="10" width="7" height="1.6" fill="#c9a24a" stroke="#1a1208" stroke-width=".6"/><rect x="7.2" y="11.6" width="1.6" height="3.2" fill="#6b4a2a" stroke="#1a1208" stroke-width=".5"/></svg>'
 
 /** mvp: 시험판(?mvp) — 멈춤 곁에 빠르기 단추 셋(⏸ ▶ ▶▶) · 위 막대 둘 바깥에 사기 그림(북 깃) */
-export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = false, campaign = false): Hud {
+export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = false, campaign = false, endButton: Key = 'field.again'): Hud {
   const style = document.createElement('style')
   style.textContent = CSS + WINFX_CSS
   document.head.append(style)
@@ -230,6 +231,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   end.style.zIndex = '6'
   const logo = base + 'ui/win-logo.png'
   warmWinLogos(logo)
+  void document.fonts.load('400 100px "East Sea Dokdo"', '승리 대승 패배 대패').catch(() => {})
   root.append(edge, hud, flourish, end,objective)
   const $ = (id: string): HTMLElement => document.getElementById(id) as HTMLElement
   const q = (sel: string): HTMLElement => edge.querySelector(sel) as HTMLElement
@@ -247,7 +249,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   zoom.hidden = true // 시제품: 확대 단추는 뺀다 (51 §2) · 장수 따라가기 한 가지 배율
   again.textContent = t('field.again')
   again.hidden = campaign
-  again2.textContent = t(campaign ? 'field.campaign.return' : 'field.again')
+  again2.textContent = t(endButton)
   pause.textContent = t('field.pause')
   let armUntil = 0
   let goldUntil = 0
@@ -414,6 +416,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
         endText.textContent = title
         // 큰 승리·패배 그림(winfx)이 걷힐 때 결과 판이 들어온다 (비김·전역 복귀는 곧바로) · 진 판은 붉은 글자에 빛 없음
         end.classList.toggle('lose', m.winner === 1)
+        end.classList.toggle('draw', grade === 'draw')
         end.style.setProperty('--fd-ed', `${campaign || grade === 'draw' ? 0 : P.field.endCardDelayMs}ms`)
         end.style.setProperty('--fd-pop', `${P.field.endPopMs}ms`)
         end.hidden = false

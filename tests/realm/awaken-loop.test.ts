@@ -8,7 +8,7 @@ import { existsSync } from 'node:fs'
 
 import { AWAKEN2_LOOP, AWAKEN_LOOP, loopTakes, loopTakes2 } from '../../src/realm/data/awaken-art.ts'
 
-const pub = (f: string): string => new URL(`../../public/realm/${f}`, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+const pub = (f: string): URL => new URL('../../public/realm/' + f, import.meta.url)
 
 describe('각성 숨쉬기 영상', () => {
   it('1차·2차 각성 영상의 판마다 파일이 있다', () => {

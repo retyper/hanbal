@@ -3926,6 +3926,7 @@ export const en: Partial<Record<Key, string>> = {
   'field.res.move': '{name} ×{n}',
   'field.res.gap.win': 'Our bar had {n}% left',
   'field.campaign.command': 'Command in real time',
+  'field.campaign.title': 'Back to title',
   'field.campaign.return': 'Return to campaign',
   'field.cap.near': 'Closed in on the enemy hero · Capture chance {n}%',
   'field.cap.sure': 'Capture chance {n}%',

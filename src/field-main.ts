@@ -11,7 +11,7 @@ import { groundMaterialVersion } from './field/viewGroundMaterial.ts'
 import { P } from './tune/params.ts'
 import { startGfxSafe } from './ui/gfxsafe.ts'
 import { guardMedia } from './ui/media-guard.ts'
-import { fieldCaptureOdds, missionSetup, type CampaignFrame } from './realm/field-command.ts'
+import { fieldCapturable, fieldCaptureOdds, fieldEndButton, missionSetup, type CampaignFrame } from './realm/field-command.ts'
 import { fieldGrade } from './realm/field-grade.ts'
 import { labSetup, LAB_DEFAULT, mvpSetup, prepareCavalryRescue, plainSetup, siteSeasons, type LabConfig } from './field/scenario.ts'
 import { practiceConfig } from './field/practice.ts'
@@ -1343,7 +1343,7 @@ let capTips = 0
 try { capTips = Math.max(0, Number(localStorage.getItem(CAP_TIP_KEY)) || 0) } catch { /* 저장 칸이 막혀도 판은 돈다 */ }
 let capEnd: { tick: number; cap: EndCap | undefined } | null = null
 function capLine(): EndCap | undefined {
-  if (!campaign || state.end === null || state.winner !== 0 || !campaign.mission.sides[1].hero) return undefined
+  if (!fieldCapturable(campaign) || state.end === null || state.winner !== 0) return undefined
   if (capEnd !== null && capEnd.tick === state.tick) return capEnd.cap
   let cap: EndCap | undefined
   if (campaign.mission.tutorialCaptive) cap = { kind: 'sure', pct: 100 }
@@ -1366,7 +1366,7 @@ const asEnded = (s: FieldState): FieldState => ({ ...s, end: 'morale' })
  * 적이 무너지는 중(편이 무너졌거나 · 편 사기가 무너짐 문턱 바로 위 standAbovePermille 안이거나 · 적장이 쓰러졌을 때) · 끝난 뒤는 사로잡을 확률이 섰을 때
  */
 function capMarkAt(): { x: number; y: number } | null {
-  if (!campaign || !campaign.mission.sides[1].hero) return null
+  if (!fieldCapturable(campaign)) return null
   const e = cur.heroes.find(h => h.side === 1)
   if (e === undefined) return null
   let on: boolean
@@ -1714,7 +1714,7 @@ hud = mountHud(root, {
   onNext: (line: number) => { lineChoice = line; restart(); goBattle() },
   onHelp: toggleHelp,
   onSpeed: setSpeed,
-}, import.meta.env.BASE_URL + 'realm/', MVP, !!campaign)
+}, import.meta.env.BASE_URL + 'realm/', MVP, !!campaign, fieldEndButton(campaign))
 hud.setZoom(0)
 mini = mountMini(root, { onOrder: MVP ? (x, y, chain) => { if (ui.phase !== 'end' && cur.end === null) mvpGive({ kind: 'move', u: Math.max(0, Math.min(cur.mapUUnits, unitsOf(x))), v: Math.max(0, Math.min(cur.mapVUnits, unitsOf(y))) }, performance.now(), chain) } : undefined, onPan: (x, y) => { const hh = heroNow(); pan = { x, y, until: ui.phase === 'ready' ? Infinity : performance.now() + P.field.miniPanMs }; miniHero = hh === undefined ? null : { u: hh.u, v: hh.v }; paintKey.x = NaN } })
 flags = mountFlags(root, import.meta.env.BASE_URL + 'realm/', handlers)

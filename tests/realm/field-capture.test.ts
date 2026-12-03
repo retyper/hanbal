@@ -14,7 +14,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-import { fieldCaptureOdds, missionSetup, resolveField, type FieldMission } from '../../src/realm/field-command.ts'
+import { fieldCapturable, fieldCaptureOdds, fieldEndButton, missionSetup, resolveField, type FieldMission } from '../../src/realm/field-command.ts'
 import { heroGap2, runField, sideMorale } from '../../src/field/sim.ts'
 import { fieldGrade } from '../../src/realm/field-grade.ts'
 import { fate } from '../../src/realm/battle.ts'
@@ -44,6 +44,17 @@ const capOf = (season: number, p: number): boolean => roll(MISSION.seed, season,
 const seasonWhere = (want: boolean, p: number): number => { for (let k = 0; k < 500; k++) if (capOf(k, p) === want) return k; throw new Error('no season') }
 
 describe('실시간 전장 — 적장 사로잡기', () => {
+  it('연습 싸움은 사로잡기 표시 없이 첫 화면으로 돌아간다', () => {
+    const campaign = {mission: MISSION, nations: ['baekje', 'mahan'] as [string,string], finish() {}}
+    const practice = {...campaign, practice: true as const}
+    assert.equal(fieldCapturable(campaign), true)
+    assert.equal(fieldCapturable(practice), false)
+    assert.equal(fieldCapturable(undefined), false)
+    assert.equal(fieldEndButton(campaign), 'field.campaign.return')
+    assert.equal(fieldEndButton(practice), 'field.campaign.title')
+    assert.equal(fieldEndButton(undefined), 'field.again')
+  })
+
   it('붙박이 판: 우리가 적을 무너뜨려 이기고 우리 칼이 적장 곁에 붙은 채 끝난다', () => {
     assert.equal(BASE.grade, 'rout')
     const o = fieldCaptureOdds(BASE.s, BASE.grade)
