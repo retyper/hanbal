@@ -6,6 +6,8 @@
 - 블루스크린이 또 나면 그 작업을 멈추고 형에게 알린다. C 에만 있던 작은 필수품(키 · Claude 기억 · 스킬 · Codex 설정)은 `D:/C-백업-20261130` 에 복사해 뒀다.
 
 
+## ★★ 2026-12-03 Claude → Codex 넘김 (형: 주간 한도) → `docs/realm/production/HANDOFF-CLAUDE-TO-CODEX-20261203.md` 를 맨 먼저 읽는다 · 한 일·해야 할 일·지킬 것 전부
+
 ## ★ 2026-12-03 새벽 Claude · 에셋 관문 · 장수·명령 그림 · 눈 검수 전수 → `docs/realm/production/PROGRESS-20261203.md` 먼저
 - 형 지적 하나 = 검사 하나 (ASSET-GATE.md · `npm run lint:assets` L1~L6 · 기준선은 줄기만) · 띠를 바꾸면 `tools/asset-vision.mjs <띠>` 눈 검수를 받고 캐시를 같이 커밋한다
 - 형이 정할 것: 대무신·다물·주몽 공격 칸 갈아 끼우기(`D:/에셋창고/fix-1203/stage/before-after.png`) · 타이틀 A/B
