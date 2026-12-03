@@ -2649,25 +2649,12 @@
   "at": "2026-12-02"
  },
  "gen-daemusin": {
-  "sha1": "0bf96bc441b949bbd3e3e6aa03f54fb3c9907c38",
-  "same": false,
-  "confidence": 0.92,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Full dark beard and an older, more serious face, while cell 1 is a young clean-shaven youth; the body also looks bulkier"
-   },
-   {
-    "cell": 4,
-    "what": "Bearded, mature adult face instead of the young clean-shaven face; the build is broader and heavier"
-   },
-   {
-    "cell": 5,
-    "what": "Bearded, older-looking man instead of the youthful clean-shaven character in cell 1"
-   }
-  ],
+  "sha1": "168b8149b9efd03d3c6ec4c5272ce61c6610db46",
+  "same": true,
+  "confidence": 0.82,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-03"
  },
  "gen-daeso": {
   "sha1": "ae440b0d433a5d2a6426d268298c70c80c923c97",
@@ -2707,23 +2694,10 @@
   "at": "2026-12-02"
  },
  "gen-damul": {
-  "sha1": "05eee96b79a4242ef4ddd1c8aa03cdb084a7b97a",
-  "same": false,
-  "confidence": 0.88,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Tall black crested hat with gold eagle is replaced by a low winged helmet/circlet; the beard is shorter and the body is taller and less chibi, so the head is smaller relative to the body"
-   },
-   {
-    "cell": 4,
-    "what": "Low winged helmet instead of the tall black eagle-crested hat; shorter beard and taller, broader body proportions"
-   },
-   {
-    "cell": 5,
-    "what": "Low winged helmet instead of the tall black eagle-crested hat; shorter beard and taller, broader body proportions"
-   }
-  ],
+  "sha1": "4e3463365d2d6b94d6e05bc639ff15a80adc11b0",
+  "same": true,
+  "confidence": 0.86,
+  "problems": [],
   "model": "claude-opus-5-5",
   "at": "2026-12-02"
  },
@@ -3136,23 +3110,10 @@
   "at": "2026-12-02"
  },
  "gen-jumong": {
-  "sha1": "25f66e60d1c07b45d854b99108ab37fd1e1b5591",
-  "same": false,
-  "confidence": 0.88,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "older, more mature man with a mustache instead of the young beardless face; feathered headband instead of the ornate domed helmet; less chibi, taller body proportions"
-   },
-   {
-    "cell": 4,
-    "what": "older mustached face instead of the youthful face; headband with feathers instead of the domed helmet; taller, less chibi proportions"
-   },
-   {
-    "cell": 5,
-    "what": "older mustached face instead of the youthful face; headband with feathers instead of the domed helmet; taller, less chibi proportions"
-   }
-  ],
+  "sha1": "7c8a5bd21d2d9e046680ca5a860515c658184842",
+  "same": true,
+  "confidence": 0.85,
+  "problems": [],
   "model": "claude-opus-5-5",
   "at": "2026-12-02"
  },
