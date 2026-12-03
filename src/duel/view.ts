@@ -1,26 +1,20 @@
-/**
- * 장수 겨루기 — 화면 (어디서든 띄운다: 시험판 duel.html · 본편 전투판의 「장수 겨루기」 깃발).
- * 셈은 ./sim.ts. 여기는 그 상태를 읽기만 한다 (절대 규칙 2).
- *
- * 형 11-09: "화면에는 적장 이미지가 크게 · 내 장수와 적장 전투 그림은 작게 들판 하단 · QTE 로 적이 공격 들어올 위치에 큰 원이 모임 ·
- * 붙이자 · 시작이랑 종료시 뜨는 것도 말끔히 정리 · 실제 전투에서 필요한 것만 · 확인 버튼 계속 누르게 만드는 것도 귀찮게 하는 것".
- * 그래서 끝은 「승리 · 패배 · 비김」만 크게 떴다 저절로 닫힌다. 소리는 누른 순간의 반응으로만 — 박자는 눈(고리)으로 잰다.
- */
 import { landscapeBlocked, onGameRotation } from '../ui/landscape.ts'
-import { createDuel, judgeWindows, lateWindow, stepDuel, tierOf, type Cue, type Duel, type DuelEvent, type Outcome, type Tap } from './sim.ts'
+/** 장수 겨루기: 등장·격투·결과를 시험판과 본편에서 함께 쓴다. */
+import { type Outcome, tierOf } from './sim.ts'
+import { createArena, stepArena, type Fighter, type Strike } from './arena.ts'
+import { arenaControls } from './arena-controls.ts'
 import { P } from '../tune/params.ts'
-import { t as tr, type Key } from '../i18n/index.ts'
+import { t as tr } from '../i18n/index.ts'
 import { pn } from '../i18n/raid.ts'
 import { makeRng } from '../core/rng.ts'
 import { AWAKEN_ART, AWAKEN_LOOP, loopFile } from '../realm/data/awaken-art.ts'
 import { SPRITE_PX } from '../realm/data/spritePx.ts'
-import { DUEL_ATLASES, LEGACY_ATLAS, fighterMotion, pxAtlas, type FighterAnim, type FighterAtlas } from './fighter-motion.ts'
+import { DUEL_ATLASES, LEGACY_ATLAS, fighterMotion, pxAtlas, type FighterAtlas } from './fighter-motion.ts'
 import { HAEBI_KO as KO, HAEBI_END as KO_END } from '../tune/params.ts'
-import { fallCells, fallTime, koSkippable, koZoom } from '../raid/ko.ts'
+import { fallCells, fallTime, koSkippable } from '../raid/ko.ts'
 import { STRIP_CELLS, usesCompanion } from '../raid/hero-idle.ts'
 import { companionPlace } from '../raid/strip-geom.ts'
-import { haptics } from '../ui/haptics.ts'
-import { HitClock, drawHitPortrait, hitArtKey, hitArtPath, hitFocusSlide, hitStrength, type HitForm, type HitFrame } from '../ui/hit-portrait.ts'
+import { HitClock, drawHitPortrait, hitArtKey, hitArtPath, hitFocusSlide, hitStrength, type HitForm } from '../ui/hit-portrait.ts'
 
 export interface DuelSide {
   readonly name: string
@@ -74,9 +68,7 @@ export function mountDuel(cfg: DuelSetup, root: HTMLElement = document.body): Pr
   const heldVideos = [...document.querySelectorAll('video')].filter((v) => !v.paused && !host.contains(v))
   for (const v of heldVideos) v.pause()
   const canvas = host.querySelector('canvas') as HTMLCanvasElement
-  /** 그리는 판 — 늘 화면 판이다. 미리 그려 보기(warmStates)만 잠깐 화면 밖 판으로 바꿨다가 되돌린다 */
-  let ctx = canvas.getContext('2d') as CanvasRenderingContext2D
-  const screenCtx = ctx
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
   const flagBtn = host.querySelector<HTMLButtonElement>('.dflag')
   const skipBtn = host.querySelector<HTMLButtonElement>('.dskip') as HTMLButtonElement
   const params = new URLSearchParams(location.search)
@@ -99,7 +91,6 @@ const img = (src: string, fallback?: string): HTMLImageElement => {
 const bg = img(cfg.bg ?? 'realm/battle/battle-field.jpg')
 /** 흥분한 군사 줄 (형 11-11: 전쟁통 한가운데니 군중은 군사 · 누끼로 바탕 위에) — 뒤쪽은 카메라를 보는 줄 · 앞줄은 등을 보이는 줄 */
 const crowdBack = [1, 2, 3, 4, 5, 6].map((i) => [img(`realm/duel/crowd/f${i}.png`)]) // 정면(소리치는) 군사 낱장
-const crowdFront = [1, 2, 3, 4, 5, 6].map((i) => [img(`realm/duel/crowd/b${i}.png`)]) // 등을 보이는 군사 낱장
 /** 먼 줄 — 뒷줄 너머에 늘어선 창병·깃발·방패·북 (12-01 Codex UK-8b 옆모습 실루엣 · 한 명씩 자름 · 창병 키 128 기준 같은 배율) */
 const crowdFar = [
   ...[1, 2, 3].flatMap((i) => [[img(`realm/duel/crowd/far-spear-${i}.png`)], [img(`realm/duel/crowd/far-banner-${i}.png`)], [img(`realm/duel/crowd/far-shield-${i}.png`)]]),
@@ -110,7 +101,6 @@ const crowdReady = (set: readonly (readonly HTMLImageElement[])[]): boolean => s
 /** 군사 빛깔 — 흰 옷이 하얀 도장처럼 떠 보였다 (12-01) · 먼 줄은 안개 낀 흙빛 · 뒷줄은 흙빛 그림자 · 앞줄은 더 어둡게 역광으로 */
 const CROWD_SHADE_FAR = 'rgba(48,38,28,1)'
 const CROWD_SHADE_BACK = `rgba(40,29,20,${P.duel.crowdShadeBack})`
-const CROWD_SHADE_FRONT = `rgba(14,10,7,${P.duel.crowdShadeFront})`
 const pxMode = cfg.px !== false && params.get('px') !== '0'
 /** 겨루기 전용 옛 띠(duel/sprites) 대신 열전과 같은 도트 띠(anim-px)를 쓰는 장수 — 두 판에서 같은 모습 · 서기 계획·쓰러지는 칸도 같다 (11-23 범 · 매화 · 달빛 · 11-24 해비 · 아룸) */
 const PX_DUEL: ReadonlySet<string> = new Set(['beom', 'maehwa', 'base-w-31-dabeol-dalbit', 'haebi', 'areum', 'base-w-13-young-archer', 'base-w-10-pirate-captain', 'base-w-17-mahan-pearl-diver', 'base-w-06-buyeo-huntress', 'base-w-64-miri-dallae', 'ara', 'base-w-22-dongye-tiger-huntress', 'noeul', 'sagong', 'sinneoul', 'heo', 'base-w-08-mahan-warrior', 'base-w-23-usisan-whale-queen', 'base-w-26-iseo-tomboy-general', 'base-w-72-eumjeup-beol', 'tneoul', 'odi', 'base-w-76-gampyeong-baetsagong', 'base-w-34-chopal-deulme', 'base-w-102-garak-dana', 'base-w-36-baekje-maena', 'base-w-56-dongokjeo-sogeum', 'budeul', 'base-w-53-hwanna-gabi', 'base-w-18-jinhan-salt-widow', 'beombal', 'irang', 'sogeumbi', 'baram', 'byeol', 'base-w-71-yeonna-neoul', 'base-w-39-gosaburi-galmae', 'base-w-41-hwanna-beodeul', 'base-w-79-yangmaek-solmae', 'base-w-46-geonma-maru', 'base-w-48-mujin-mudeung', 'base-w-80-usan-gangchi', 'base-w-81-byeokjin-byeolbit', 'beomi', 'danbi', 'dalli', 'gureum', 'haesol', 'soenun', 'eomni', 'mulbeom', 'mulsae', 'bakdal', 'darae', 'sori', 'base-w-12-court-dancer', 'hwalmi', 'gaennae', 'dokmudeom', 'base-w-14-feast-spy', 'base-w-25-bihwa-priestess', 'sincheongan', 'base-w-40-mujin-munui', 'halla', 'yucheongan', 'base-w-02-goguryeo-lady', 'gaon', 'base-w-24-apdok-queen', 'base-w-61-iseo-sinae', 'goeun', 'base-w-05-baekje-queen', 'mdallae', 'nuri', 'base-w-75-daegaya-soemoe', 'soebi', 'base-w-38-sangdang-bulmae', 'gom', 'songbi', 'malgalgi', 'dallae2', 'hneoul', 'sdallae', 'mir', 'aryeong', 'base-w-29-golpo-janmul', 'bira', 'base-w-27-mokji-jinha', 'base-w-43-uga-nuri', 'aw1-jinha', 'aw1-mdallae', 'aw1-base-w-18-jinhan-salt-widow', 'aw1-base-w-12-court-dancer', 'aw1-gaon', 'aw1-base-w-22-dongye-tiger-huntress', 'aw1-base-w-05-baekje-queen', 'aw1-base-w-21-baekje-court-dancer', 'aw1-base-w-14-feast-spy', 'aw1-goeun', 'aw1-dallae2', 'aw1-sinneoul', 'aw1-haebi', 'aw1-malgalgi', 'aw1-sori', 'aw1-base-w-06-buyeo-huntress', 'aw1-base-w-08-mahan-warrior', 'aw1-sdallae', 'aw1-heo', 'aw1-sincheongan', 'aw1-base-w-29-golpo-janmul', 'aw1-ara', 'aw1-base-w-13-young-archer', 'aw1-base-w-02-goguryeo-lady', 'aw1-base-w-25-bihwa-priestess', 'aw1-irang', 'aw1-byeol', 'aw1-base-w-72-eumjeup-beol', 'aw1-base-w-31-dabeol-dalbit', 'aw1-budeul', 'aw1-bira', 'aw1-gom', 'aw1-beombal', 'aw1-base-w-38-sangdang-bulmae', 'aw1-base-w-53-hwanna-gabi', 'aw1-dalli', 'aw1-base-w-56-dongokjeo-sogeum', 'aw1-beom', 'aw1-aryeong', 'aw1-danbi', 'aw1-mulsae', 'aw1-beomi', 'aw1-songbi', 'aw1-mulbeom', 'aw1-base-w-102-garak-dana', 'aw1-yucheongan', 'aw1-darae', 'aw1-haesol', 'aw1-base-w-64-miri-dallae', 'aw1-base-w-17-mahan-pearl-diver', 'aw1-base-w-10-pirate-captain', 'aw1-soebi', 'aw1-base-w-23-usisan-whale-queen', 'aw1-base-w-24-apdok-queen', 'aw1-areum', 'aw1-base-w-61-iseo-sinae', 'aw1-base-w-26-iseo-tomboy-general', 'aw1-base-w-81-byeokjin-byeolbit', 'aw1-sagong', 'aw1-base-w-34-chopal-deulme', 'aw1-odi', 'aw1-baram', 'aw1-base-w-48-mujin-mudeung', 'aw1-gureum', 'aw1-dokmudeom', 'aw1-base-w-76-gampyeong-baetsagong', 'daeso', 'ogan', 'yusugan', 'maryeo', 'base-g-63-heomcheuk-beogeum', 'base-g-88-wander-soeul', 'alpyeong', 'odogan', 'adogan', 'musoe', 'ocheongan', 'yeodogan', 'maro', 'base-g-63-chopal-yeoul', 'base-g-62-gammun-gamnamu', 'base-g-55-saro-bakdal', 'base-g-35-dabeol-dalgu', 'base-g-19-sabeol-veteran', 'base-g-26-gampyeong-gaetbeol', 'base-g-27-maek-maekdol', 'base-g-70-siljik-pado', 'base-g-56-haseulla-gwahama', 'base-g-24-wansan-onsan', 'base-g-67-gosaburi-buri', 'base-g-65-sangdang-soemangchi', 'base-g-54-mokji-mahan', 'base-g-49-goguryeo-sona', 'base-g-58-usan-uhae', 'base-g-51-biryuna-mulgyeol', 'base-g-48-gwanna-musoe', 'base-g-30-gwanna-soemoe', 'aw1-base-w-40-mujin-munui', 'aw1-nuri', 'aw1-bakdal', 'aw1-halla', 'aw1-base-w-71-yeonna-neoul', 'aw1-eomni', 'aw1-base-w-41-hwanna-beodeul', 'aw1-soenun', 'aw1-base-w-43-uga-nuri', 'aw1-sogeumbi', 'aw1-base-w-79-yangmaek-solmae', 'aw1-base-w-80-usan-gangchi', 'hyeopbo', 'tahae', 'base-g-17-saro-isageum', 'base-g-22-ungcheon-gomnae', 'base-g-68-baekje-onnuri', 'base-g-53-baekje-haeru', 'base-g-68-mujin-bitgoeul', 'base-g-41-goja-bau', 'mari', 'base-g-57-bihwa-neup', 'base-g-03-sea-trader', 'base-g-23-sangdang-soedal', 'base-g-05-mahan-chieftain', 'base-g-32-uga-sodu', 'base-g-47-guga-sanyanggae', 'base-g-52-tamna-oreum', 'base-g-08-veteran', 'aw1-ogan', 'aw1-base-g-63-heomcheuk-beogeum', 'aw1-base-g-88-wander-soeul', 'aw1-alpyeong', 'aw1-daeso', 'aw1-odogan', 'aw1-adogan', 'aw1-musoe', 'aw1-ocheongan', 'aw1-yeodogan', 'aw1-base-g-55-saro-bakdal', 'aw1-base-g-19-sabeol-veteran', 'aw1-base-g-27-maek-maekdol', 'aw1-yusugan', 'aw1-maro', 'aw1-base-g-63-chopal-yeoul', 'aw1-base-g-26-gampyeong-gaetbeol', 'aw1-base-g-70-siljik-pado', 'aw1-base-g-67-gosaburi-buri', 'aw1-base-g-65-sangdang-soemangchi', 'aw1-base-g-54-mokji-mahan', 'aw1-base-g-49-goguryeo-sona', 'aw1-base-g-58-usan-uhae', 'aw1-base-g-51-biryuna-mulgyeol', 'aw1-base-g-48-gwanna-musoe', 'aw1-base-g-30-gwanna-soemoe', 'aw1-mari', 'aw1-hyeopbo', 'aw1-tahae', 'aw1-base-g-57-bihwa-neup', 'aw1-base-g-41-goja-bau', 'aw1-base-g-17-saro-isageum', 'aw1-base-g-03-sea-trader', 'aw1-base-g-22-ungcheon-gomnae', 'aw1-base-g-23-sangdang-soedal', 'bdanbi', 'base-g-15-shaman-man'])
@@ -136,7 +126,7 @@ const foeFace = foePid !== undefined ? img(`realm/bust/${foePid}.jpg`) : null
  */
 const meHit = new HitClock(), foeHit = new HitClock()
 const hitArt = (form: HitForm, pid: string | undefined): HTMLImageElement | null => { const p = hitArtPath(form, pid); return p === null ? null : img('realm/' + p) }
-const foePanelHitArt = hitArt('awaken', foePid), meFaceHitArt = hitArt('bust', mePid), foeFaceHitArt = hitArt('bust', foePid)
+const meFaceHitArt = hitArt('bust', mePid), foeFaceHitArt = hitArt('bust', foePid)
 /** 체력 막대 머리 — 얼굴 그림은 둥근 창 지름의 이 배수 (가로 가운데 · 위 끝 맞춤) */
 const FACE_ZOOM = 1.15
 /** 머리 창에서 피격 그림을 밀 몫 [가로, 세로] (0~1 · 남는 몫 가운데 얼마를 왼쪽·위로 넘길지) */
@@ -144,13 +134,6 @@ const faceHitSlide = (pid: string | undefined): readonly [number, number] => { c
 const meFaceHitSlide = faceHitSlide(mePid), foeFaceHitSlide = faceHitSlide(foePid)
 const artReady = (im: HTMLImageElement | null): im is HTMLImageElement => im !== null && im.complete && im.naturalWidth > 0
 const calmMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-/** 피격 그림을 겉막 아래에 잠깐 (그림이 있을 때만) */
-const hitArtDraw = (im: HTMLImageElement | null, f: HitFrame, x: number, y: number, w: number, h: number, circle: boolean): void => {
-  if (im === null || f.art <= 0.001 || !im.complete || im.naturalWidth === 0) return
-  ctx.save(); ctx.beginPath()
-  if (circle) ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) / 2, 0, Math.PI * 2); else ctx.rect(x, y, w, h)
-  ctx.clip(); ctx.globalAlpha *= f.art; ctx.drawImage(im, x, y, w, h); ctx.restore()
-}
 /**
  * 각성 영상은 전투 전의 짧은 등장 컷에서만, 원래 화면비 그대로 쓴다.
  * 정사각 초상에 세로 영상을 겹치면 얼굴이 두 겹으로 보이고 크기가 튄다.
@@ -197,15 +180,11 @@ function noise(dur: number, vol: number, lp: number, delay = 0): void {
  * 형 11-09 고름: 막음·정확·연타 튕김·연타 맞음 셋·내가 맞음·체간 무너짐·겨루기 시작 = 형이 받아 준 것(_h) · 치명 베기 = crit_a · 적장 휘두름 = swing_b.
  * 연타 맞음은 셋을 번갈아 (같은 소리가 연달아 나지 않게 · 촥촥촥이 다르게). 주소의 ?sfx=good:b 로 후보(a·b·c)를 바꿔 듣는다.
  */
-type SndSlot = 'good' | 'perfect' | 'crit' | 'rushHit' | 'deflect' | 'hurt' | 'swing' | 'break' | 'intro' | 'riser'
+type SndSlot = 'good' | 'hurt' | 'swing' | 'rushHit' | 'intro'
 const SND_FILES: Record<SndSlot, readonly string[]> = {
-  good: ['good_h.mp3'], perfect: ['perfect_h1.mp3', 'perfect_h2.mp3'], crit: ['crit_a.ogg'], rushHit: ['rushHit_h1.mp3', 'rushHit_h2.mp3', 'rushHit_h3.mp3'],
-  deflect: ['deflect_h.mp3'], hurt: ['hurt_h.mp3'], swing: ['swing_b.ogg'], break: ['break_h.mp3'], intro: ['intro_h.wav'], riser: ['riser_h.mp3'],
+  good: ['good_h.mp3'], hurt: ['hurt_h.mp3'], swing: ['swing_b.ogg'],
+  rushHit: ['rushHit_h1.mp3', 'rushHit_h2.mp3', 'rushHit_h3.mp3'], intro: ['intro_h.wav'],
 }
-/** 여럿을 한꺼번에 겹쳐 내는 자리 — 정확은 정확1·정확2 를 동시에 (형 11-09) */
-const SND_LAYER: ReadonlySet<SndSlot> = new Set<SndSlot>(['perfect'])
-/** 앞부분만 쓰는 소리 (초) — 체간 무너짐은 16초짜리라 앞 3.5초의 묵직한 울림만, 끝은 부드럽게 줄인다 */
-const SND_CUT: Partial<Record<SndSlot, number>> = { break: 3.5 }
 for (const kv of (params.get('sfx') ?? '').split(',')) { const [k, v] = kv.split(':'); if (k !== undefined && v !== undefined && k in SND_FILES) SND_FILES[k as SndSlot] = [`${k}_${v}.ogg`] }
 const SND_BUF = new Map<SndSlot, AudioBuffer[]>()
 let sndLoading = false
@@ -223,7 +202,6 @@ let rushTurn = 0, rushLast = -1
 function snd(slot: SndSlot, vol = 1, delay = 0): boolean {
   const a = audio(), bufs = SND_BUF.get(slot)
   if (a === null || bufs === undefined || bufs.length === 0) return false
-  if (SND_LAYER.has(slot)) { for (const b of bufs) play1(a, b, slot, vol, delay); return true }
   let i = 0
   if (bufs.length > 1) { // 셋을 섞어 돌린다 — 바로 앞 소리는 피한다
     rushTurn = (rushTurn * 1103515245 + 12345) >>> 0
@@ -231,71 +209,24 @@ function snd(slot: SndSlot, vol = 1, delay = 0): boolean {
     if (i === rushLast) i = (i + 1) % bufs.length
     rushLast = i
   }
-  play1(a, bufs[i] as AudioBuffer, slot, vol, delay)
+  play1(a, bufs[i] as AudioBuffer, vol, delay)
   return true
 }
-function play1(a: AudioContext, buf: AudioBuffer, slot: SndSlot, vol: number, delay: number): void {
+function play1(a: AudioContext, buf: AudioBuffer, vol: number, delay: number): void {
   const src = a.createBufferSource(); src.buffer = buf
   const g = a.createGain(); g.gain.value = vol
   src.connect(g).connect(a.destination)
-  const t = a.currentTime + delay, cut = SND_CUT[slot]
-  if (cut !== undefined && buf.duration > cut) {
-    g.gain.setValueAtTime(vol, t + cut * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + cut)
-    src.start(t, 0, cut)
-  } else src.start(t)
+  src.start(a.currentTime + delay)
 }
-/**
- * 고리마다 차오르는 소리 — 고리가 보이는 때 시작해 닿는 순간 가장 높은 음 (형 11-09: "눈 감고도 깰 수 있게").
- * 고리가 빠르면 빠르게 돌리고(한도를 넘으면 앞을 건너뛴다) · 먼저 막으면 곧바로 끊는다.
- */
-const risers = new Map<number, { src: AudioBufferSourceNode; g: GainNode }>()
-function riserStart(id: number, leadSec: number): void {
-  const a = audio(), buf = SND_BUF.get('riser')?.[0]
-  if (a === null || buf === undefined || leadSec <= 0.05) return
-  const R = P.duel
-  const rate = Math.min(R.riserRateMax, Math.max(R.riserRateMin, R.riserPeak / leadSec))
-  const from = Math.max(0, R.riserPeak - leadSec * rate)
-  const src = a.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate
-  const g = a.createGain()
-  const t = a.currentTime, hit = t + (R.riserPeak - from) / rate
-  g.gain.setValueAtTime(R.riserVol, t); g.gain.setValueAtTime(R.riserVol, hit); g.gain.linearRampToValueAtTime(0.0001, hit + R.riserTail)
-  src.connect(g).connect(a.destination)
-  src.onended = () => { src.disconnect(); g.disconnect(); if (risers.get(id)?.src === src) risers.delete(id) }
-  src.start(t, from); src.stop(hit + R.riserTail + 0.02)
-  risers.set(id, { src, g })
-}
-/** 막았거나 사라진 고리의 소리는 짧게 줄여 끊는다 */
-function riserCut(id: number): void {
-  const r = risers.get(id), a = audio()
-  risers.delete(id)
-  if (r === undefined || a === null) return
-  const t = a.currentTime
-  r.g.gain.cancelScheduledValues(t); r.g.gain.setValueAtTime(r.g.gain.value, t); r.g.gain.linearRampToValueAtTime(0.0001, t + 0.05)
-  try { r.src.stop(t + 0.06) } catch { /* 이미 멈춤 */ }
-}
-const risenCues = new Set<number>()
-/** 한 틀마다 — 새로 보인 고리는 소리를 걸고, 끝난 고리는 끊는다 */
-function syncRisers(d: Duel): void {
-  for (const c of d.cues) {
-    if (c.done === null && d.t >= c.t0 && !risenCues.has(c.id)) { risenCues.add(c.id); riserStart(c.id, (c.hitAt - d.t) / P.duel.hz) }
-  }
-  for (const id of [...risers.keys()]) { const c = d.cues.find((x) => x.id === id); if (c === undefined || c.done !== null) riserCut(id) }
-}
-/** 싸움 음악 — 본편 싸움판과 같은 곡 (sound.ts 의 bgm_war c7v · 크기 0.3). 겨루기 화면이 떠도 끊기지 않는다 (형 11-09) */
-// 본편에선 전투판 음악이 그대로 흐른다 (겨루기는 그 위에 겹쳐 뜬다) — 시험판만 직접 튼다
-const bgm = cfg.standalone === true ? new Audio('realm/sfx/bgm_war_c7v.ogg') : null
-if (bgm !== null) { bgm.loop = true; bgm.volume = 0.3 }
+const bgm = cfg.standalone ? new Audio('realm/sfx/bgm_war_c7v.ogg') : null
+if (bgm) { bgm.loop = true; bgm.volume = 0.3 }
 function startBgm(): void { if (bgm !== null && bgm.paused) void bgm.play().catch(() => undefined) }
 onDoc('visibilitychange', () => { if (document.hidden) bgm?.pause(); else if (bgmStarted) startBgm() })
 let bgmStarted = false
 const SFX = {
-  perfect: () => { if (!snd('perfect')) { tone(2600, 0.6, 'triangle', 0.22); tone(1950, 0.5, 'sine', 0.18); noise(0.06, 0.5, 9000) } },
   good: () => { snd('swing', 0.5); if (!snd('good')) { tone(1150, 0.2, 'triangle', 0.2); noise(0.05, 0.3, 6000) } },
   miss: () => { snd('swing', 0.6); if (!snd('hurt')) { noise(0.25, 0.75, 650); tone(110, 0.25, 'sine', 0.45, 0.5) } },
-  crit: () => { if (!snd('crit', 1, 0.05)) { noise(0.35, 0.9, 1200, 0.05); tone(70, 0.6, 'sine', 0.6, 0.6, 0.05); tone(3200, 0.9, 'sine', 0.12, 0.98, 0.1) } },
-  break: () => { if (!snd('break')) { tone(400, 0.5, 'sawtooth', 0.12, 0.4); noise(0.3, 0.4, 900) } },
   rushHit: () => { if (!snd('rushHit', 0.8)) { noise(0.08, 0.45, 2200); tone(260, 0.07, 'square', 0.08, 0.6) } },
-  deflect: () => { if (!snd('deflect', 0.8)) { tone(1700, 0.12, 'triangle', 0.16); noise(0.03, 0.2, 7000) } },
   flag: () => { bgmStarted = true; startBgm(); if (!snd('intro')) { tone(220, 0.5, 'sawtooth', 0.12, 2); noise(0.6, 0.25, 900) } },
 }
 loadSounds() // 처음부터 받아 둔다 (소리판은 첫 손짓에 깨어난다)
@@ -311,43 +242,18 @@ let fightWantAt = -1
 const loaded = (im: HTMLImageElement | null): boolean => im === null || (im.complete && im.naturalWidth > 0)
 const fightArtReady = (): boolean => loaded(sprMe) && loaded(sprFoe) && loaded(foeArt)
 let entranceShade: CanvasGradient | null = null
-let duel: Duel = createDuel({ seed, muMe, muFoe, tier })
-/** 적장 체력 끝 (맞은 초상 세기 셈) */
-const foeHpMax = (): number => Math.round(P.duel.hp * tierOf(duel).foeHp)
-let seen = 0
-let queued: Tap | null = null
-let freezeUntil = 0
+let duel = createArena({ seed, muMe, muFoe, tier })
+const controls = arenaControls(host)
+cleanups.push(controls.close)
 let acc = 0
 let last = 0
 let shake = 0
-/** 이 틀의 화면 흔들림 (px) — 0 이 아니면 초상 판을 구운 한 장으로 찍지 않는다 */
-let shakeX = 0, shakeY = 0
-let flash: { rgb: string; t0: number; ms: number; a: number } | null = null
 interface Pop { x: number; y: number; vx: number; vy: number; text: string; color: string; t0: number; size: number }
 interface Spark { x: number; y: number; vx: number; vy: number; t0: number; life: number; color: string }
-interface Slash { x: number; y: number; ang: number; len: number; t0: number; ms: number; color: string; w: number }
 const pops: Pop[] = []
 const sparks: Spark[] = []
-const slashes: Slash[] = []
-/** off = 누른 때 − 닿는 때 (틱) — 빨랐나 늦었나를 남은 고리로 보인다 */
-const marks: { x: number; y: number; t0: number; kind: 'perfect' | 'good' | 'miss'; off: number }[] = []
-/**
- * 판정 글 — 누른 자리 위에 크게 톡 튀어 (형 11-09: "동그라미 눌렀을 때 성공 실패가 비직관적이고 UI 가 어설픔") · 리듬 게임처럼
- * 정확 = 금빛 「완벽!」 · 막음 = 은빛 「막음」 · 맞음 = 붉은 「맞음」 (흔들림) · 정확이 아니면 아래에 작게 빠름/늦음
- */
-const judges: { x: number; y: number; t0: number; kind: 'perfect' | 'good' | 'miss'; when: '' | 'early' | 'late' }[] = []
-let critAt = -1e9
-/** 연타가 먹힌 때 — 액자가 아주 빠르게 좌우로 떤다 */
-let rushKickAt = -1e9
-/** 빈틈이 열린 때(break) — 적장 액자에서 금빛 고리가 퍼지고 불티가 튄다 (12-01 · 그리기만) */
-let breakAt = -1e9
-/** 적장 초상이 처음 그려진 때 — 그림이 늦게 오면 빈 액자 대신 아무것도 안 그리다가 이때부터 옅게 떠오른다 (12-01 · 화면에 빈 검은 상자) */
-let panelInAt = -1
 let hurtAt = -1e9
 let foeHurtAt = -1e9
-/** 아래 들판 장수들이 하는 짓 — 그리기만 */
-let meAnim: { kind: 'idle' | 'guard' | 'hit' | 'attack'; t0: number } = { kind: 'idle', t0: 0 }
-let foeAnim: FighterAnim = { kind: 'idle', t0: 0 }
 
 // ── 크기 · 자리
 let W = 0, H = 0, dpr = 1
@@ -355,7 +261,7 @@ let W = 0, H = 0, dpr = 1
  * 자리 셈은 틀마다 한 번 (11-22 · 열전 기법) — play()·panel() 이 한 틀에 수십 번 불려 그때마다 새 물건을 만들고
  * 노치 높이(safeProbe.offsetHeight · 화면 배치 읽기)를 다시 쟀다. 노치 높이는 크기가 바뀔 때만 다시 잰다 (-1 = 아직)
  */
-let frameNo = 0, layAt = -1, safeTopPx = -1
+let safeTopPx = -1
 /** 크기·DPR 이 바뀌어 구운 판을 다 버렸다 — 다음 틀에 미리 굽기(warmNow)를 다시 돈다 */
 let rewarm = false
 /** 폰(손가락 화면)은 DPR 1.5 에서 시작 · 프레임 간격 가운데값이 22ms 를 넘으면 0.5 씩 1 까지 (형 11-10: 폰으로 겨루기할 때 렉이 엄청 · render/scene watchLoad 와 같은 셈) */
@@ -400,51 +306,6 @@ function glow(rgb: string, r: number): HTMLCanvasElement {
     GLOWS.set(key, cv)
   }
   return cv
-}
-/** 초상 판 — 어두운 바탕 + 적장 초상을 둥근 모서리로 오려 한 번 구운 것 (매 프레임 clip + 900px 그림 줄이기를 없앤다) */
-let panelCv: HTMLCanvasElement | null = null
-let panelKey = ''
-function panelBake(s: number): HTMLCanvasElement | null {
-  if (foeArt === null || !foeArt.complete || foeArt.naturalWidth === 0) return null
-  const ps = Math.round(s * dpr)
-  const key = `${ps}`
-  if (panelCv !== null && panelKey === key) return panelCv
-  const cv = panelCv ?? document.createElement('canvas')
-  cv.width = ps; cv.height = ps
-  const c = cv.getContext('2d') as CanvasRenderingContext2D
-  c.imageSmoothingQuality = 'high'
-  const r = ps * 0.06
-  c.beginPath(); c.moveTo(r, 0); c.arcTo(ps, 0, ps, ps, r); c.arcTo(ps, ps, 0, ps, r); c.arcTo(0, ps, 0, 0, r); c.arcTo(0, 0, ps, 0, r); c.closePath(); c.clip()
-  c.fillStyle = 'rgba(10,7,5,.55)'; c.fillRect(0, 0, ps, ps)
-  c.globalAlpha = 0.9; c.drawImage(foeArt, 0, 0, ps, ps)
-  panelCv = cv; panelKey = key
-  return cv
-}
-/**
- * 가만히 있는 초상 판 — 초상 판(panelBake)과 테두리를 화면에 그릴 때와 같은 변환으로, 화면 화소 칸에 맞춘 판 하나에 구운 것 (11-22 · 폰 GPU).
- * 그 판을 화면에 1:1 로(정수 화소 자리) 찍으니 두 장을 따로 그린 것과 화소가 같다. 판 자리·크기·DPR 이 바뀌면 다시 굽는다.
- */
-let restCv: HTMLCanvasElement | null = null
-let restKey = ''
-/** 구운 판을 찍을 화면 화소 자리 (panelRest 가 적는다) */
-const restAt = { x: 0, y: 0 }
-function panelRest(pn: Readonly<typeof panelBox>, pb: HTMLCanvasElement, fr: HTMLImageElement): HTMLCanvasElement {
-  const F = pn.s / 0.89, Fh = pn.s / 0.877, cx = pn.x + pn.s / 2, cy = pn.y + pn.s / 2
-  const fx = cx - pn.s / 2 - 0.055 * F, fy = cy - pn.s / 2 - 0.061 * Fh
-  const bx = Math.floor(fx * dpr), by = Math.floor(fy * dpr)
-  const bw = Math.ceil((fx + F) * dpr) - bx, bh = Math.ceil((fy + Fh) * dpr) - by
-  const key = `${bx},${by},${bw},${bh},${pn.s},${dpr},${pb.width},${fr.naturalWidth}`
-  if (restCv === null || restKey !== key) {
-    const cv = restCv ?? document.createElement('canvas')
-    cv.width = Math.max(1, bw); cv.height = Math.max(1, bh)
-    const c = cv.getContext('2d') as CanvasRenderingContext2D
-    c.setTransform(dpr, 0, 0, dpr, -bx, -by); c.translate(cx, cy)
-    c.drawImage(pb, -pn.s / 2, -pn.s / 2, pn.s, pn.s)
-    c.drawImage(scaled(fr, F, Fh), -pn.s / 2 - 0.055 * F, -pn.s / 2 - 0.061 * Fh, F, Fh)
-    restCv = cv; restKey = key
-  }
-  restAt.x = bx; restAt.y = by
-  return restCv
 }
 /**
  * 글자를 바뀔 때만 작은 판에 굽는다 — strokeText 는 글자 윤곽을 매번 선으로 다시 그려 폰에서 무거웠다 (형 11-11).
@@ -576,9 +437,9 @@ function bakedBg(): HTMLCanvasElement | null {
   return cv
 }
 function resize(): void {
-  TXT.clear(); SCALED.clear(); GLOWS.clear(); BAR_CV.clear(); panelCv = null; restCv = null
+  TXT.clear(); SCALED.clear(); GLOWS.clear(); BAR_CV.clear()
   entranceShade = null
-  layAt = -1; safeTopPx = -1; rewarm = true
+  safeTopPx = -1; rewarm = true
   dpr = Math.min(dprCap, devicePixelRatio || 1)
   W = innerWidth; H = innerHeight
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr)
@@ -595,32 +456,12 @@ const safeTop = (): number => safeTopPx >= 0 ? safeTopPx : (safeTopPx = safeProb
 /** 폰(좁은 화면)은 체력 막대를 시간 판 아래 한 줄에 길게 — 시간 판 옆에 두면 너무 짧았다 (형 11-11) */
 const narrowHud = (): boolean => W < 560
 const hudBarH = (): number => Math.round(Math.max(10, Math.min(20, hudTw() * 0.13)))
-const hudTop = (): number => Math.round(safeTop() + hudTw() * 0.92 + 22 + (narrowHud() ? hudBarH() + 26 : 0))
-const fieldTop = (): number => H * P.duel.fieldTop
-const playBox = { x: 0, y: 0, w: 0, h: 0 }, panelBox = { x: 0, y: 0, s: 0 }
-/** 이 틀의 자리 — 고리 칸(play) · 초상 판(panel). 튜닝 콘솔이 값을 바꿔도 다음 틀에 따라온다 */
-function layout(): void {
-  if (layAt === frameNo) return
-  layAt = frameNo
-  const top = hudTop()
-  playBox.y = top; playBox.w = W; playBox.h = fieldTop() - top
-  const s = Math.min(W - 60, playBox.h - 56) // 테두리 장식이 화면 밖으로 넘치지 않게
-  panelBox.x = (W - s) / 2; panelBox.y = playBox.y + (playBox.h - 36 - s) / 2 + 4; panelBox.s = s
-}
-/** 고리가 서는 칸 — 위 띠와 아래 들판 사이 전부 */
-const play = (): Readonly<typeof playBox> => { layout(); return playBox }
-const toPx = (x: number, y: number): [number, number] => { const p = play(); return [p.x + x * p.w, p.y + y * p.h] }
-const cueR = (): number => P.duel.radius * Math.min(W, play().h)
 
 // ── 손
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault()
   if (mode === 'intro') { fight(); return }
   if (mode === 'end' && cfg.standalone === true && performance.now() - endAt > 900 && koSkippable((performance.now() - endAt) / 1000)) { seed = (seed + 1) >>> 0; begin(); return }
-  if (mode !== 'duel' || duel.over !== null) return
-  audio()
-  const p = play()
-  queued = { x: (e.clientX - p.x) / p.w, y: (e.clientY - p.y) / p.h }
 })
 flagBtn?.addEventListener('click', () => {
   audio(); SFX.flag()
@@ -630,14 +471,11 @@ flagBtn?.addEventListener('click', () => {
 skipBtn.addEventListener('click', fight)
 
 function begin(): void {
-  for (const id of [...risers.keys()]) riserCut(id)
-  risenCues.clear()
-  duel = createDuel({ seed, muMe, muFoe, tier })
-  seen = 0; queued = null
-  pops.length = 0; sparks.length = 0; slashes.length = 0; marks.length = 0; judges.length = 0
-  freezeUntil = 0; acc = 0; last = 0; shake = 0; flash = null
-  critAt = -1e9; rushKickAt = -1e9; breakAt = -1e9; hurtAt = -1e9; foeHurtAt = -1e9; meHit.reset(); foeHit.reset()
-  meAnim = { kind: 'idle', t0: 0 }; foeAnim = { kind: 'idle', t0: 0 }
+  duel = createArena({ seed, muMe, muFoe, tier })
+  controls.show(false)
+  pops.length = 0; sparks.length = 0
+  acc = 0; last = 0; shake = 0
+  hurtAt = -1e9; foeHurtAt = -1e9; meHit.reset(); foeHit.reset()
   mode = 'intro'; modeAt = performance.now(); endAt = 0; fightWantAt = -1
   entranceSource = foeLoop === null ? foeArt : null
   entrancePending = foeLoop !== null
@@ -661,7 +499,7 @@ function fight(): void {
   fightWantAt = -1
   foeLoop?.pause()
   skipBtn.hidden = true
-  queued = null; acc = 0; last = 0
+  controls.show(true); acc = 0; last = 0
   mode = 'duel'; modeAt = performance.now()
 }
 
@@ -769,70 +607,24 @@ function burst(x: number, y: number, n: number, color: string, speed: number, no
     sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t0: now, life: 320 + (i % 5) * 70, color })
   }
 }
-function onEvent(e: DuelEvent, now: number): void {
-  const R = P.duel
-  const [x, y] = e.x !== undefined && e.y !== undefined ? toPx(e.x, e.y) : [W / 2, play().y + play().h * 0.45]
-  // 숫자는 빠르고 멀리 — 위쪽 부채꼴로 튄다 (형 11-09)
-  const pop = (text: string, color: string, size: number, px = x, py = y): void => {
-    const a = -Math.PI / 2 + (((e.t * 47 + pops.length * 13) % 100) / 100 - 0.5) * 1.6
-    const dist = Math.min(W, H) * (0.22 + size / 400)
-    pops.push({ x: px, y: py, vx: Math.cos(a) * dist, vy: Math.sin(a) * dist, text, color, t0: now, size })
+function position(f: Fighter) {
+  // 원근이 있는 들판. 위쪽 HUD와 아래 조작 영역 사이에 발을 놓는다.
+  return { x: W * (.07 + .86 * f.x / 100), y: H * (.46 + .39 * f.y / 52) }
+}
+function contact(e: Strike, now: number): void {
+  const ours = e.target === 'me', f = ours ? duel.me : duel.foe
+  const p = position(f), y = p.y - H * .12
+  if (e.contact === 'block') SFX.good()
+  else {
+    if (ours) { SFX.miss(); hurtAt = now; meHit.hit(now, hitStrength(e.damage, f.maxHp)) }
+    else { SFX.rushHit(); foeHurtAt = now; foeHit.hit(now, hitStrength(e.damage, f.maxHp)) }
+    shake = calmMotion ? 0 : P.duel.shake * .35
   }
-  switch (e.kind) {
-    case 'cue': foeAnim = { kind: 'windup', t0: now }; break
-    case 'perfect':
-      SFX.perfect(); freezeUntil = now + R.hitStopPerfect
-      marks.push({ x, y, t0: now, kind: 'perfect', off: e.off ?? 0 }); burst(x, y, 22, '#fff1c0', 9, now)
-      judges.push({ x, y, t0: now, kind: 'perfect', when: '' })
-      meAnim = { kind: 'guard', t0: now }; foeAnim = { kind: 'attack', t0: now }
-      break
-    case 'good':
-      SFX.good(); marks.push({ x, y, t0: now, kind: 'good', off: e.off ?? 0 }); burst(x, y, 10, '#cfe6ff', 5, now); shake = R.shake * 0.3
-      judges.push({ x, y, t0: now, kind: 'good', when: (e.off ?? 0) < 0 ? 'early' : 'late' })
-      meAnim = { kind: 'guard', t0: now }; foeAnim = { kind: 'attack', t0: now }
-      break
-    case 'miss':
-      SFX.miss(); freezeUntil = now + R.hitStopHit; shake = R.shake; hurtAt = now; meHit.hit(now, hitStrength(e.dmgMe, R.hp))
-      flash = { rgb: '190,20,10', t0: now, ms: 220, a: 0.4 }
-      marks.push({ x, y, t0: now, kind: 'miss', off: e.off ?? 0 })
-      judges.push({ x, y, t0: now, kind: 'miss', when: (e.off ?? 0) < 0 ? 'early' : 'late' })
-      slashes.push({ x, y, ang: -0.7 + ((e.t * 13) % 10) / 20, len: Math.min(W, H) * 0.45, t0: now, ms: 260, color: '255,60,40', w: 10 })
-      pop(`−${e.dmgMe}`, POP.miss[1], POP.miss[0])
-      meAnim = { kind: 'hit', t0: now }; foeAnim = { kind: 'attack', t0: now }
-      break
-    case 'crit':
-      // 적이 맞는 건 화면이 아니라 적장 액자(critAt 의 kick·zoom)와 적 체력 막대가 흔들린다 (형 11-11)
-      SFX.crit(); critAt = now; foeHurtAt = now; freezeUntil = now + R.hitStopCrit; foeHit.hit(now, hitStrength(e.dmgFoe, foeHpMax()))
-      flash = { rgb: '255,250,235', t0: now, ms: 260, a: 0.75 }
-      slashes.push({ x: (x + panel().x + panel().s / 2) / 2, y: (y + panel().y + panel().s / 2) / 2, ang: slashAngle(x, y, e.t), len: Math.hypot(W, H) * 0.85, t0: now + 60, ms: 520, color: '255,255,255', w: 22 })
-      burst(W / 2, play().y + play().h * 0.42, 34, '#ffd98a', 12, now)
-      pop(`−${e.dmgFoe}`, POP.crit[1], POP.crit[0], W / 2, play().y + play().h * 0.3)
-      meAnim = { kind: 'attack', t0: now }; foeAnim = { kind: 'hit', t0: now }
-      break
-    case 'break':
-      SFX.break(); breakAt = now
-      flash = { rgb: '255,200,90', t0: now, ms: 300, a: 0.35 }
-      if (panelInAt >= 0) { const pn = panel(); burst(pn.x + pn.s / 2, pn.y + pn.s / 2, R.breakSparks, '#ffd98a', R.breakSparkSpeed, now) }
-      foeAnim = { kind: 'stagger', t0: now }
-      break
-    case 'rushHit':
-      SFX.rushHit(); foeHurtAt = now; rushKickAt = now; foeHit.hit(now, hitStrength(e.dmgFoe, foeHpMax()))
-      haptics().buzz(18)
-      slashes.push({ x, y, ang: slashAngle(x, y, e.t), len: Math.min(W, H) * 0.32, t0: now, ms: 240, color: '255,255,255', w: 8 })
-      pop(`−${e.dmgFoe}`, POP.rush[1], POP.rush[0])
-      meAnim = { kind: 'attack', t0: now }; foeAnim = { kind: 'hit', t0: now }
-      break
-    case 'deflect':
-      // 막힌 공격도 무기를 들어 받아낸다. 피해 번쩍임/진동은 적중 때만.
-      SFX.deflect()
-      meAnim = { kind: 'attack', t0: now }; foeAnim = { kind: 'guard', t0: now }
-      break
-    case 'rushEnd': foeAnim = { kind: 'idle', t0: now }; break
-    default: break
-  }
+  const color = e.contact === 'block' ? '#d2eaf7' : ours ? '#ff917c' : '#ffe0a0'
+  if (!calmMotion) burst(p.x,y,8,color,3,now)
+  pops.push({ x:p.x,y,vx:0,vy:-H*.11,text:e.contact==='block'?tr('duel.block'):'−'+e.damage,color,t0:now,size:Math.max(18,H*.053) })
 }
 
-// ── 그리기 조각
 function cover(im: HTMLImageElement, x: number, y: number, w: number, h: number): void {
   if (!im.complete || im.naturalWidth === 0) return
   const s = Math.max(w / im.naturalWidth, h / im.naturalHeight)
@@ -943,22 +735,24 @@ function sprite(im: HTMLImageElement, frame: number, x: number, base: number, h:
 const tintCv = document.createElement('canvas')
 const tintCx = tintCv.getContext('2d') as CanvasRenderingContext2D
 /** 아래 들판의 작은 두 장수 (서기 0-3 · 걷기 4-11 · 공격 12-17 · 맞음 18 · 쓰러짐 19) */
-function fieldFighters(now: number, base: number, h: number, gapPx: number, cx: number): void {
-  const d = duel
-  const meX = cx - gapPx / 2, foeX = cx + gapPx / 2
-  const meEnd = mode === 'end' && (d.over === 'kod' || d.over === 'lose') ? (d.over === 'kod' ? 'dead' : 'hurt') : null
-  const foeEnd = mode === 'end' && (d.over === 'ko' || d.over === 'win') ? (d.over === 'ko' ? 'dead' : 'hurt') : null
-  // 쓰러짐(KO)은 끝난 뒤 시계로 쓰러지는 칸을 차례로 (raid/ko.ts)
-  const endAge = mode === 'end' ? now - endAt : undefined
-  const me = fighterMotion(atlasOf(sprMe), meAnim, now, false, meEnd, endAge, calmMotion)
-  const foe = fighterMotion(atlasOf(sprFoe), foeAnim, now, d.phase === 'rush', foeEnd, endAge, calmMotion)
-  const mf = me.frame, mdx = me.dx * gapPx, ff = foe.frame, fdx = -foe.dx * gapPx
-  ctx.fillStyle = 'rgba(0,0,0,.35)'
-  for (const x of [meX, foeX]) { ctx.beginPath(); ctx.ellipse(x, base + 2, h * 0.22, h * 0.05, 0, 0, Math.PI * 2); ctx.fill() }
-  sprite(sprMe, mf, meX + mdx, base, h, false, now - hurtAt < 140 ? 'rgba(255,215,205,.75)' : null)
-  sprite(sprFoe, ff, foeX + fdx, base, h, true, now - foeHurtAt < 140 ? 'rgba(255,255,255,.8)' : null)
+function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
+  const isMe = f === duel.me, atlas = atlasOf(im)
+  const lost = isMe ? duel.over === 'kod' : duel.over === 'ko'
+  const wind = f.action === 'attack' && duel.t < f.hitAt
+  const kind = wind ? 'windup' : f.action
+  const age = (duel.t - (kind === 'attack' ? f.hitAt : f.since)) * 1000 / P.duel.hz
+  const pose = fighterMotion(atlas, { kind, t0: now - age }, now, false, lost ? 'dead' : null, lost ? now-endAt : undefined, calmMotion)
+  const stride = Math.floor(duel.t / Math.max(1,P.duel.hz*.095))
+  let frame = pose.frame
+  if (!lost && f.walking && kind === 'idle') {
+    frame = atlas.attack[0] === 5 ? 1 + stride % 4 : 4 + stride % 8
+  } else if (!lost && kind === 'guard') {
+    frame = atlas.guard[atlas.guard.length - 1] ?? pose.frame
+  }
+  const { x,y } = position(f)
+  ctx.fillStyle='rgba(17,13,9,.4)'; ctx.beginPath(); ctx.ellipse(x,y,H*.055,H*.012,0,0,2*Math.PI);ctx.fill()
+  sprite(im,frame,x,y,H*.23,f.faceX<0,kind==='hit' && age<110 ? 'rgba(255,229,190,.55)' : null)
 }
-
 function drawField(now: number, k: number): void {
   // 들판 — 깃발을 누르면 가운데로 다가가며 어두워진다 (k 0→1)
   ctx.save()
@@ -968,8 +762,8 @@ function drawField(now: number, k: number): void {
   const gr = ctx.createLinearGradient(0, 0, 0, H)
   gr.addColorStop(0, 'rgba(8,5,3,.4)'); gr.addColorStop(1, 'rgba(8,5,3,.6)')
   ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H)
-  const h = Math.min(H * 0.2, W * 0.24)
-  fieldFighters(now, H * 0.66, h, Math.min(W * 0.36, h * 2.2), W / 2)
+  arenaFighter(duel.me, sprMe, now)
+  arenaFighter(duel.foe, sprFoe, now)
   ctx.restore()
   if (k > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, k * 1.15)})`; ctx.fillRect(0, 0, W, H) }
   if (k === 0) {
@@ -995,103 +789,19 @@ function art(name: string): HTMLImageElement | null {
   }
   return im
 }
-const ART_NAMES = ['panel-frame', 'hud-bar', 'hud-posture', 'hud-timer', 'fx-clang', 'fx-slash', 'fx-ring', 'rush-tap-a', 'rush-tap-b']
+const ART_NAMES = ['hud-bar', 'hud-timer']
 for (const n of ART_NAMES) art(n)
-function roundRect(x: number, y: number, w: number, h: number, r: number): void {
-  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath()
-}
-/** 초상 판 — 위 띠와 체간 사이 가운데 정사각 */
-function panel(): Readonly<typeof panelBox> { layout(); return panelBox }
-/** 고리 반지름 — 닿기 전엔 바깥에서 모여들고, 닿은 뒤엔 원 안으로 계속 줄어든다 (형 11-09: 늦은 걸 보기만 해도 알게) */
-function ringR(r: number, off: number, lead = P.duel.lead): number {
-  if (off <= 0) return r * (1 + 3.2 * Math.min(1, -off / Math.max(1, lead)))
-  return r * Math.max(0.08, 1 - 0.92 * off / Math.max(1, lateWindow(muMe, tier)))
-}
-/** 챙 — 튕겨 나가는 빛 (에셋이 있으면 그것 · hue 0 = 금빛 · 0.6 = 흰 푸른빛) */
-function clang(x: number, y: number, size: number, alpha: number, cool: number, now: number): void {
-  const im = art('fx-clang')
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, alpha)
-  ctx.translate(x, y); ctx.rotate((now / 900) % (Math.PI * 2))
-  if (im !== null) {
-    // 막음은 흰 푸른빛 · 정확은 금빛 (그림 모양에만 물든다)
-    const mx = Math.round(cueR() * 3.9)
-    ctx.drawImage(scaled(im, mx, mx, cool > 0 ? 'rgba(150,200,255,.5)' : null), -size / 2, -size / 2, size, size)
-  } else {
-    const col = cool > 0 ? '200,230,255' : '255,236,170'
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2, l = size * (i % 2 === 0 ? 0.5 : 0.28)
-      ctx.strokeStyle = `rgba(${col},1)`; ctx.lineWidth = i % 2 === 0 ? 4 : 2
-      ctx.beginPath(); ctx.moveTo(Math.cos(a) * size * 0.06, Math.sin(a) * size * 0.06); ctx.lineTo(Math.cos(a) * l, Math.sin(a) * l); ctx.stroke()
-    }
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 0.3); g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(1, `rgba(${col},0)`)
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, size * 0.3, 0, Math.PI * 2); ctx.fill()
-  }
-  ctx.restore()
-}
-/**
- * 베는 방향 — 누른 자리가 판 가운데의 어느 쪽인가로 (형 11-09):
- * 좌하단 → 우상단으로 올려베기 · 좌상단 → 우하단으로 내려베기 · 우상단 → 좌하단으로 내려베기 · 우하단 → 좌상단으로 올려베기.
- * 돌려주는 각은 시작점 → 끝점 방향 (화면은 y 가 아래로). 같은 사분면이라도 조금씩 다르게 흔든다.
- */
-function slashAngle(x: number, y: number, salt: number): number {
-  const pn = panel()
-  const left = x < pn.x + pn.s / 2, top = y < pn.y + pn.s / 2
-  const base = left ? (top ? Math.PI / 4 : -Math.PI / 4) : (top ? (3 * Math.PI) / 4 : (-3 * Math.PI) / 4)
-  return base + ((((salt * 7919) % 100) / 100) - 0.5) * 0.35
-}
-
-const judgeMax = (kind: 'perfect' | 'good' | 'miss'): number => Math.round(cueR() * (kind === 'perfect' ? 1.25 : 1.0) * 1.35)
-function judgeSprite(kind: 'perfect' | 'good' | 'miss', word: string): TextSprite {
-  const fsMax = judgeMax(kind)
-  const [c0, c1] = kind === 'perfect' ? ['#fff7d6', '#ffb02e'] : kind === 'good' ? ['#ffffff', '#a9c8ff'] : ['#ffb3a6', '#ff3a26']
-  return textSprite(word, fsMax, 900, c0, c1, 'rgba(20,10,4,.92)', Math.max(5, fsMax * 0.16), true)
-}
-function whenSprite(when: 'early' | 'late'): TextSprite {
-  const fs2 = Math.round(judgeMax('good') * 0.42)
-  return textSprite(tr(when === 'early' ? 'duel.early' : 'duel.late'), fs2, 800, when === 'early' ? '#8fd0ff' : '#ffb070', null, 'rgba(20,10,4,.92)', Math.max(3, fs2 * 0.2), true)
-}
-/** 글자 판 — 그리는 곳과 미리 굽는 곳(queueWarm)이 같은 열쇠를 쓰게 한 곳에 모은다 */
-const hintSprite = (key: Key, heavy: boolean): TextSprite => textSprite(tr(key), Math.min(18, W * 0.038), 800, heavy ? '#ffb2a0' : '#ffebbe', null, '#160c07', 4, false)
-const postureSprite = (): TextSprite => textSprite(tr('duel.posture'), Math.min(13, W * 0.03), 700, '#e9d3a9', null, '#160c07', 3, false)
-/** 고리 안 글 — 막는 폭 안이면 「지금!」 · 아니면 강공격 표시 */
-const cueWordSprite = (inWin: boolean): TextSprite => textSprite(tr(inWin ? 'duel.tap' : 'duel.heavy'), cueR() * 0.58, 900, inWin ? '#ffe7a1' : '#ffb2a0', null, '#240b05', 3, true)
-const orderSprite = (n: number): TextSprite => textSprite(String(n), cueR() * 0.65, 900, '#fff3d5', null, '#21110a', 3, true)
 const namePx = (): number => Math.round(14 * Math.max(1, hudTw() / 100))
 const nameSprite = (name: string): TextSprite => textSprite(name, namePx(), 700, '#f3e3c0', null, 'rgba(0,0,0,.7)', 4, false)
 const timerSprite = (sec: number): TextSprite => textSprite(String(sec), hudTw() * 0.52 * 1.08, 900, sec <= 10 ? '#ff6a5a' : '#ffe2a0', null, 'rgba(0,0,0,.85)', 6, true)
 /** 튀는 피해 숫자 — 크기·빛은 사건마다 (맞음 · 치명 · 연타) */
-const POP = { miss: [38, '#ff7a6a'], crit: [64, '#ffd98a'], rush: [26, '#ffd98a'] } as const
 const popSprite = (text: string, size: number, color: string): TextSprite => textSprite(text, size * 1.7, 900, color, null, 'rgba(0,0,0,.8)', 6, false)
-const rushFs = (): number => Math.round(Math.min(W, panel().s) * 0.16)
-const rushSprite = (): TextSprite => { const fs0 = rushFs(); return textSprite(tr('duel.rush'), fs0 * 1.06, 900, '#fff6d0', '#ffb03a', 'rgba(40,10,0,.9)', Math.max(6, fs0 * 0.14), true) }
 /** 시작 이름판 (형 11-09 · 양쪽에서 미끄러져 와 부딪힘) — 글자 크기 · ⚔ 는 쉴 때와 톡 커질 때(1.4배) 두 판 */
 const introFs = (): number => Math.round(Math.min(W, H) * 0.075)
 const introSprite = (text: string, color: string, px = introFs()): TextSprite => textSprite(text, px, 900, color, null, 'rgba(20,8,2,.9)', introFs() * 0.14, true)
 /** 끝 글 「승리 · 패배 · 비김」 — 쾅 떨어지는 동안(2.4배→1배)은 두 배로 구운 판을 줄여서 · 앉은 뒤는 제 크기 판 */
 const endFs = (): number => Math.round(Math.min(W, H) * 0.2)
 const endSprite = (word: string, col: string, k = 1): TextSprite => textSprite(word, endFs() * k, 900, '#fffaf0', col, 'rgba(30,12,4,.95)', endFs() * 0.12 * k, true)
-function slashSrc(im: HTMLImageElement, len: number, color: string): HTMLCanvasElement {
-  const bw = Math.min(512, Math.ceil(len))
-  return scaled(im, bw, bw * im.naturalHeight / im.naturalWidth, color === '255,255,255' ? null : `rgba(${color},.6)`)
-}
-function drawSlash(s: Slash, k: number): void {
-  const im = art('fx-slash')
-  const grow = Math.min(1, k * 3.5)
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5
-  ctx.translate(s.x, s.y); ctx.rotate(s.ang)
-  const x0 = -s.len / 2
-  if (im !== null) {
-    const h = s.w * 6
-    // 그림의 왼쪽부터 grow 만큼만 — 칼이 시작점에서 끝점으로 지나간다
-    const src = slashSrc(im, s.len, s.color)
-    ctx.drawImage(src, 0, 0, src.width * grow, src.height, x0, -h / 2, s.len * grow, h)
-  } else {
-    ctx.strokeStyle = `rgba(${s.color},1)`; ctx.lineCap = 'round'; ctx.lineWidth = s.w * (1 - k * 0.6)
-    ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + s.len * grow, 0); ctx.stroke()
-    ctx.lineWidth = s.w * 3; ctx.globalAlpha = 0.2 * (1 - k); ctx.stroke()
-  }
-  ctx.restore()
-}
 /**
  * 막대 테두리 에셋의 안쪽 창 자리 (잘라 낸 그림의 몫) — public/realm/duel/<이름>.png 을 재서 적는다.
  * 왼쪽 머리·오른쪽 끝은 그대로 두고 가운데만 늘린다 (세 조각).
@@ -1157,198 +867,25 @@ function bar(x: number, y: number, ow: number, h: number, v: number, col: string
   return { cx: from === 'right' ? x + ow - (cxl - x) : cxl, cy, r }
 }
 
-function drawCue(c: Cue, t: number): void {
-  const [x, y] = toPx(c.x, c.y)
-  const r = cueR()
-  const lead = Math.max(1, c.hitAt - c.t0)
-  const off = t - c.hitAt
-  const k = Math.min(1, Math.max(0, (t - c.t0) / lead))
-  const rgb = c.heavy ? '255,70,50' : '255,244,214'
-  // 과녁 원 — 고리가 다가올수록 밝아진다
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.globalAlpha = 0.1 + 0.4 * k
-  ctx.drawImage(glow(rgb, r * 1.6), x - r * 1.6, y - r * 1.6, r * 3.2, r * 3.2)
-  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
-  const ringArt = art('fx-ring')
-  if (ringArt !== null) {
-    // 과녁 고리 에셋 — 띠 한가운데가 r 에 오게 (띠 중심 = 그림 폭의 0.46)
-    const sz = r / 0.92 // 그림 반폭 · 띠 중심 = 반폭의 0.92
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 + 0.45 * k
-    ctx.drawImage(scaled(ringArt, sz * 2, sz * 2, c.heavy ? 'rgba(255,60,40,.6)' : null), x - sz, y - sz, sz * 2, sz * 2)
-    ctx.restore()
-  }
-  else { ctx.lineWidth = 4; ctx.strokeStyle = `rgba(${rgb},${0.55 + 0.45 * k})`; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke() }
-  // 막는 폭 — 고리가 이 띠 안에 있을 때 누르면 막는다 · 가운데 금줄에 맞으면 완벽 (판정과 같은 셈 · sim.judgeWindows)
-  const jw = judgeWindows(muMe, tier)
-  const bandOut = ringR(r, -jw.early, lead), bandIn = ringR(r, jw.late, lead)
-  ctx.save()
-  ctx.fillStyle = `rgba(${c.heavy ? '255,120,90' : '170,220,255'},${0.08 + 0.14 * k})`
-  ctx.beginPath(); ctx.arc(x, y, bandOut, 0, Math.PI * 2); ctx.arc(x, y, bandIn, 0, Math.PI * 2, true); ctx.fill('evenodd')
-  const pOut = ringR(r, -jw.perfect, lead), pIn = ringR(r, jw.perfect, lead)
-  ctx.fillStyle = `rgba(255,214,110,${0.18 + 0.32 * k})`
-  ctx.beginPath(); ctx.arc(x, y, pOut, 0, Math.PI * 2); ctx.arc(x, y, pIn, 0, Math.PI * 2, true); ctx.fill('evenodd')
-  ctx.restore()
-  // 모여드는 고리 — 원을 지나면 안으로 계속 줄어든다 · 막는 폭에 들면 금빛으로 굵게 (「지금!」을 눈으로)
-  const rr = ringR(r, off, lead)
-  const past = off > 0
-  const inWin = off >= -jw.early && off <= jw.late
-  const inPerfect = Math.abs(off) <= jw.perfect
-  ctx.lineWidth = inPerfect ? 9 : inWin ? 7 : past ? 4 : 3 + 3 * k
-  ctx.strokeStyle = inPerfect ? 'rgba(255,226,120,1)' : inWin ? 'rgba(255,214,110,.95)' : past ? `rgba(255,150,60,${Math.max(0.2, 1 - off / 20)})` : `rgba(${rgb},${0.35 + 0.65 * k})`
-  if (inWin) {
-    // 빛 번짐은 shadowBlur 대신 굵고 옅은 선을 겹쳐서
-    const lw = ctx.lineWidth, ss = ctx.strokeStyle
-    ctx.strokeStyle = 'rgba(255,200,80,.18)'; ctx.lineWidth = lw + (inPerfect ? 18 : 10)
-    ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke()
-    ctx.strokeStyle = 'rgba(255,200,80,.32)'; ctx.lineWidth = lw + (inPerfect ? 9 : 5)
-    ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke()
-    ctx.lineWidth = lw; ctx.strokeStyle = ss
-  }
-  ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke()
-  // 느낌표만으로는 피해야 하는지 알 수 없다. 강공격도 같은 고리에서 받아친다는 뜻을 쓴다.
-  if (c.heavy || inWin) {
-    const text = cueWordSprite(inWin)
-    putText(text, x, y, 'center', Math.min(1, r * 1.8 / text.w))
-  }
-  if (duel.cues.length > 1) putText(orderSprite(duel.cues.indexOf(c) + 1), x, y - r * 1.55, 'center')
-}
-
-/** 연타 신호 — 「연타!」 + 단추를 누르는 손 그림 두 장이 파바박 번갈아 (형 11-09) · 남은 시간 띠 */
-function rushCue(now: number, d: Duel): void {
-  const pn = panel()
-  const cx = W / 2, cy = pn.y + pn.s * 0.78
-  const beat = Math.floor(now / 90) % 2
-  const im = art(beat === 0 ? 'rush-tap-a' : 'rush-tap-b')
-  const sz = Math.min(W, pn.s) * 0.34 * (beat === 1 ? 0.92 : 1.04)
-  ctx.save()
-  if (im !== null) ctx.drawImage(scaled(im, Math.round(Math.min(W, pn.s) * 0.36), Math.round(Math.min(W, pn.s) * 0.36)), cx - sz / 2, cy - sz / 2, sz, sz)
-  else { ctx.fillStyle = beat === 1 ? '#ffd27a' : '#fff1c0'; ctx.beginPath(); ctx.arc(cx, cy, sz * 0.32, 0, Math.PI * 2); ctx.fill() }
-  // 「연타!」 — 크게 흔들리며
-  const ty = cy - sz * 0.62, jx = Math.sin(now / 33) * 3
-  putText(rushSprite(), cx + jx, ty, 'center', (1 + 0.06 * Math.sin(now / 45)) / 1.06)
-  // 남은 시간 — 판 아래 금빛 띠가 줄어든다
-  const left = Math.max(0, (d.phaseUntil - d.t) / P.duel.rushTicks)
-  const bw = pn.s * 0.8
-  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(cx - bw / 2, pn.y + pn.s + 12, bw, 8)
-  ctx.fillStyle = '#ffd27a'; ctx.fillRect(cx - bw / 2, pn.y + pn.s + 12, bw * left, 8)
-  ctx.restore()
-}
-
-function drawDuel(now: number, fadeIn: number): void {
+function drawDuel(now: number): void {
   const d = duel
   const R = P.duel
-  const ft = fieldTop()
+  const ft = H * 0.35
   // 바탕 — 전장 그림 한 장 (형 11-09: 배경은 하나 · 아래서 싸우는 장수도 같은 배경 위)
   // 위는 어둡게(띠·숫자가 읽히게) · 아래 땅은 밝게(장수들이 보이게)
   pm('pre')
-  bakedBg()
+  const background = bakedBg()
+  if (background) ctx.drawImage(background, 0, 0, W, H)
+  else { ctx.fillStyle = '#372e20'; ctx.fillRect(0, 0, W, H) }
   pm('bg')
   // 뒷줄 — 장수 띠 바로 뒤에서 카메라를 보는 군사들이 소리친다 (먼 줄이라 흙빛으로 가라앉힌다 · 사람마다 따로 들썩임)
-  const cheer = now - critAt < 400 ? 2 : 1
+  const cheer = now - foeHurtAt < 400 ? 2 : 1
   // 먼 줄 — 그 너머에 늘어선 창병·깃발·방패·북 · 옆모습이라 두 장수 쪽(가운데)을 바라본다 · 안개 낀 흙빛으로 작게
   if (crowdReady(crowdFar)) drawCrowd(crowdRow(crowdFar, 0, W, ft - H * R.crowdFarLift, H * R.crowdFarH, 3, CROWD_SHADE_FAR, { refH: FAR_REF_H, faceCenter: true }), now, R.crowdBob * 0.4 * cheer, R.crowdFarAlpha)
   if (crowdReady(crowdBack)) drawCrowd(crowdRow(crowdBack, 0, W, ft + H * R.crowdBackFeet, H * R.crowdBackH, 1, CROWD_SHADE_BACK), now, R.crowdBob * 0.6 * cheer, R.crowdBackAlpha)
   pm('crowdBack')
-  // 초상 판 — 모서리 둥근 정사각 · 초상은 살짝 비친다. 맞으면 흔들리고 붉게, 비틀거리면 기운다
-  const pn = panel()
-  const sinceCrit = now - critAt
-  const sway = 0 // 비틀거려도 액자는 기울이지 않는다 (형 11-09)
-  const sinceRush = now - rushKickAt
-  const kick = (sinceCrit < 400 ? Math.sin(sinceCrit / 30) * (1 - sinceCrit / 400) * 12 : 0)
-    + (sinceRush < 90 ? Math.sin(sinceRush / 7) * (1 - sinceRush / 90) * 9 : 0) // 연타가 먹히면 아주 빠른 좌우 떨림
-  const fhit = foeHit.at(now, calmMotion)
-  ctx.save()
-  ctx.translate(pn.x + pn.s / 2 + kick + (fhit?.dx ?? 0), pn.y + pn.s / 2 + (fhit?.dy ?? 0)); ctx.rotate(sway)
-  const zoom = 1 + (sinceCrit < 500 ? 0.05 * (1 - sinceCrit / 500) : 0)
-  ctx.scale(zoom, zoom)
-  const pb = panelBake(pn.s)
-  const fr = art('panel-frame')
-  // 초상이 아직 안 왔으면 액자를 아예 그리지 않는다 — 빈 검은 상자가 화면 한가운데 떠 「자리표시」로 보였다 (12-01 아트 판정) · 오면 panelFadeMs 에 걸쳐 떠오른다
-  if (pb !== null && panelInAt < 0) panelInAt = now
-  // 끝 글(승리·패배)이 뜨면 액자·체간 막대는 물러난다 — 큰 글 뒤에 초상이 겹쳐 둘 다 안 읽혔다 (12-01)
-  const endFade = mode === 'end' ? Math.max(0, 1 - (now - endAt - koMs()) / R.endPanelFadeMs) : 1
-  const pIn = pb === null ? 0 : Math.min(1, (now - panelInAt) / R.panelFadeMs) * fadeIn * endFade
-  // 가만히 있는 판(안 맞고 · 안 떨리고 · 다 밝아진 뒤)은 초상+테두리를 화면 화소 자리 그대로 구운 한 장을 1:1 로 (11-22 · 폰 GPU: 큰 그림 둘을 매 틀 겹쳐 칠하던 것)
-  if (pb === null) { /* 초상 없음 — 그리지 않는다 */ } else if (fr !== null && pIn >= 1 && sinceCrit >= 500 && sinceRush >= 90 && fhit === null && now - foeHurtAt >= 120 && shakeX === 0 && shakeY === 0) {
-    const rest = panelRest(pn, pb, fr)
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(rest, restAt.x, restAt.y)
-  } else {
-    ctx.globalAlpha = pIn; ctx.drawImage(pb, -pn.s / 2, -pn.s / 2, pn.s, pn.s); ctx.globalAlpha = 1
-    if (now - foeHurtAt < 120) { roundRect(-pn.s / 2, -pn.s / 2, pn.s, pn.s, pn.s * 0.06); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,240,220,${0.28 * (1 - (now - foeHurtAt) / 120)})`; ctx.fill(); ctx.globalCompositeOperation = 'source-over' } // 맞으면 초상이 잠깐 하얗게 번쩍
-    if (fhit !== null) { ctx.globalAlpha = pIn; hitArtDraw(foePanelHitArt, fhit, -pn.s / 2, -pn.s / 2, pn.s, pn.s, false); drawHitPortrait(ctx, fhit, -pn.s / 2, -pn.s / 2, pn.s, pn.s, 'rect', pn.s * 0.06, artReady(foePanelHitArt)); ctx.globalAlpha = 1 } // 맞은 초상: 붉게 · 빛 빠짐 · 피격 그림이 없을 때만 금
-    ctx.globalAlpha = pIn
-    if (fr !== null) { const F = pn.s / 0.89, Fh = pn.s / 0.877; ctx.drawImage(scaled(fr, F, Fh), -pn.s / 2 - 0.055 * F, -pn.s / 2 - 0.061 * Fh, F, Fh) } // 테두리 안쪽 창 = 그림의 5.5~94.5% · 6.1~93.8%
-    else { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(214,170,90,.85)'; roundRect(-pn.s / 2, -pn.s / 2, pn.s, pn.s, pn.s * 0.06); ctx.stroke() }
-    ctx.globalAlpha = 1
-  }
-  ctx.restore()
-  pm('panel')
-  // 빈틈이 열린 순간 — 액자에서 금빛 고리가 바깥으로 퍼지며 초상이 한 번 환해진다 (불티는 onEvent 'break')
-  const sinceBreak = now - breakAt
-  if (pb !== null && sinceBreak < R.breakRingMs) {
-    const k = sinceBreak / R.breakRingMs, grow = pn.s * R.breakRingGrow * (1 - (1 - k) ** 3)
-    ctx.save()
-    ctx.globalCompositeOperation = 'lighter'
-    roundRect(pn.x, pn.y, pn.s, pn.s, pn.s * 0.06); ctx.fillStyle = `rgba(255,214,130,${0.45 * (1 - k)})`; ctx.fill()
-    ctx.lineWidth = 3 + 5 * (1 - k); ctx.strokeStyle = `rgba(255,222,140,${1 - k})`
-    roundRect(pn.x - grow, pn.y - grow, pn.s + grow * 2, pn.s + grow * 2, pn.s * 0.06 + grow); ctx.stroke()
-    ctx.restore()
-  }
-  if (d.phase === 'rush' && pb !== null) {
-    // 비틀거림 — 판 둘레가 금빛으로 맥박
-    const a = 0.4 + 0.3 * Math.sin(now / 90)
-    ctx.save()
-    ctx.lineWidth = 22; ctx.strokeStyle = `rgba(255,200,90,${a * 0.2})`; roundRect(pn.x, pn.y, pn.s, pn.s, pn.s * 0.06); ctx.stroke()
-    ctx.lineWidth = 6; ctx.strokeStyle = `rgba(255,210,110,${a})`; roundRect(pn.x, pn.y, pn.s, pn.s, pn.s * 0.06); ctx.stroke(); ctx.restore()
-  }
-  pm('rushring')
-  // 고리
-  if (mode === 'duel') for (const c of d.cues) if (c.done === null && d.t >= c.t0) drawCue(c, d.t)
-  pm('cues')
-  // 판정 자국 — 챙! 빛 (정확·막음) · 붉은 자국 (맞음) · 빨랐다/늦었다는 남은 고리 크기로
-  for (let i = marks.length - 1; i >= 0; i--) {
-    const m = marks[i] as (typeof marks)[number]; const age = now - m.t0
-    const life = m.kind === 'perfect' ? 420 : 520
-    if (age > life) { marks.splice(i, 1); continue }
-    const k = age / life
-    if (m.kind !== 'perfect') {
-      // 누른 순간의 고리를 그 자리에 얼려 보인다 — 바깥에 남았으면 빨랐다, 안으로 들어갔으면 늦었다
-      const r0 = cueR(), rr = ringR(r0, m.off)
-      // 누른 순간의 고리를 결과 빛으로 얼려 — 막음은 은빛, 맞음은 붉게 (점선 둘은 무엇이 무엇인지 몰랐다 · 형 11-09)
-      ctx.lineWidth = 6; ctx.strokeStyle = m.kind === 'miss' ? `rgba(255,70,50,${1 - k})` : `rgba(220,236,255,${1 - k})`
-      ctx.beginPath(); ctx.arc(m.x, m.y, rr, 0, Math.PI * 2); ctx.stroke()
-      if (m.kind === 'miss') { ctx.lineWidth = 5; ctx.strokeStyle = `rgba(255,60,40,${1 - k})`; ctx.beginPath(); ctx.moveTo(m.x - r0 * 0.6, m.y - r0 * 0.6); ctx.lineTo(m.x + r0 * 0.6, m.y + r0 * 0.6); ctx.moveTo(m.x + r0 * 0.6, m.y - r0 * 0.6); ctx.lineTo(m.x - r0 * 0.6, m.y + r0 * 0.6); ctx.stroke() }
-      if (m.kind === 'miss') continue
-    }
-    clang(m.x, m.y, cueR() * (m.kind === 'perfect' ? 3.2 : 2) * (0.6 + 0.6 * Math.min(1, k * 3)), 1 - k, m.kind === 'perfect' ? 0 : 0.6, now)
-  }
-  pm('marks')
-  // 판정 글 — 크게 톡 (0.12초 안에 1.35배 → 1배) · 0.7초에 걷힌다
-  for (let i = judges.length - 1; i >= 0; i--) {
-    const j = judges[i] as (typeof judges)[number]; const age = now - j.t0
-    if (age > 700) { judges.splice(i, 1); continue }
-    const pk = Math.min(1, age / 120)
-    const sc = pk < 1 ? 0.6 + 0.75 * pk : 1.35 - 0.35 * Math.min(1, (age - 120) / 140)
-    const fade = age < 520 ? 1 : 1 - (age - 520) / 180
-    const word = tr(j.kind === 'perfect' ? 'duel.perfect' : j.kind === 'good' ? 'duel.block' : 'duel.hit')
-    const fs = Math.round(cueR() * (j.kind === 'perfect' ? 1.25 : 1.0) * sc)
-    const jx = j.kind === 'miss' && age < 260 ? Math.sin(age / 18) * 6 : 0
-    const ty = j.y - cueR() * 1.9 - (age / 700) * cueR() * 0.5
-    ctx.globalAlpha = Math.max(0, fade)
-    const fsMax = judgeMax(j.kind)
-    putText(judgeSprite(j.kind, word), j.x + jx, ty, 'center', fs / fsMax)
-    if (j.when !== '') putText(whenSprite(j.when), j.x + jx, ty + fs * 0.62, 'center', fs / fsMax)
-    ctx.globalAlpha = 1
-  }
-  pm('judge')
-  // 베기 자국
-  for (let i = slashes.length - 1; i >= 0; i--) {
-    const s = slashes[i] as Slash; const age = now - s.t0
-    if (age < 0) continue
-    if (age > s.ms) { slashes.splice(i, 1); continue }
-    drawSlash(s, age / s.ms)
-  }
-  pm('slash')
+  const fighters = duel.me.y <= duel.foe.y ? [duel.me,duel.foe] : [duel.foe,duel.me]
+  for (const fighter of fighters) arenaFighter(fighter, fighter === duel.me ? sprMe : sprFoe, now)
   // 불꽃
   for (let i = sparks.length - 1; i >= 0; i--) {
     const s = sparks[i] as Spark; const age = now - s.t0
@@ -1359,36 +896,6 @@ function drawDuel(now: number, fadeIn: number): void {
   }
   ctx.globalAlpha = 1
   pm('spark')
-  // 아래 — 같은 전장 위에서 작은 두 장수가 따라 싸운다 (따로 깐 배경 없음)
-  const fh = (H - ft) * 0.82, fbase = H - 6 - H * P.duel.fighterLift, gap = W * P.duel.fighterGapW
-  // 쓰러짐 KO — 쓰러진 쪽으로 다가가고 둘레를 어둡게 (장수들은 그 위에 또렷이 · 움직임 줄이기면 그대로)
-  const koSide = mode === 'end' ? duel.over === 'ko' ? 1 : duel.over === 'kod' ? -1 : 0 : 0
-  const kz = koSide ? koZoom((now - endAt) / 1000 - KO_END.defeat.freeze, calmMotion) : 0
-  if (kz > 0) {
-    ctx.fillStyle = `rgba(6,4,3,${KO.duelDim * kz})`; ctx.fillRect(0, 0, W, H)
-  }
-  fieldFighters(now, fbase, fh, gap, W / 2)
-  pm('fighters')
-  // 앞줄 — 등을 보이는 군사들이 장수 앞 맨 아래에서 함성 (치명엔 들썩임 두 배)
-  if (crowdReady(crowdFront)) {
-    const cw = W * R.crowdFrontW, sh = H * R.crowdFrontH
-    drawCrowd(crowdRow(crowdFront, (W - cw) / 2, cw, H + sh * R.crowdFrontDrop, sh, 2, CROWD_SHADE_FRONT), now, R.crowdBob * cheer, 1)
-  }
-  pm('crowd')
-  // 체간 — 판 아래 가운데, 가운데서 양쪽으로 차오른다 (세키로처럼)
-  const pk = d.phase === 'rush' ? 1 : d.foe.posture / R.posture
-  const pw = Math.min(W * 0.7, pn.s * 0.9), px = (W - pw) / 2, py = Math.min(ft - 22, pn.y + pn.s + 10)
-  if (d.phase !== 'rush') { if (endFade > 0) { ctx.globalAlpha = endFade; bar(px, py, pw, 10, pk, pk > 0.8 ? '#ffb347' : '#e9c46a', 'center', 'hud-posture'); ctx.globalAlpha = 1 } }
-  else rushCue(now, d)
-  if (mode === 'duel') {
-    let next: Cue | undefined
-    for (const c of d.cues) if (c.done === null && d.t >= c.t0) { next = c; break }
-    const key = d.phase === 'rush' ? 'duel.break' : d.phase === 'crit' ? 'duel.crit' : next?.heavy === true ? 'duel.heavyHint' : 'duel.guide'
-    const hint = hintSprite(key, next?.heavy === true)
-    putText(hint, W / 2, play().y + 6, 'center', Math.min(1, (W - 24) / hint.w))
-    if (d.phase !== 'rush') putText(postureSprite(), W / 2, py - 5, 'center')
-  }
-  pm('posture')
   // 위 — 격투 게임처럼: 우리(왼쪽) · 시간(가운데 크게) · 적장(오른쪽)
   // 위 띠 크기 — 폰은 그대로, 넓은 화면은 키운다 (PC 에서 너무 가늘고 작았다)
   const tw = hudTw()
@@ -1447,8 +954,6 @@ function drawDuel(now: number, fadeIn: number): void {
   }
   ctx.globalAlpha = 1
   pm('pops')
-  // 치명 — 잠깐 어두워졌다가 흰 베기
-  if (sinceCrit < 160) { ctx.fillStyle = `rgba(0,0,0,${0.55 * (1 - sinceCrit / 160)})`; ctx.fillRect(0, 0, W, H) }
 }
 
 // ── 돌리기 (탭이 숨으면 멈춘다 · 절대 규칙 4)
@@ -1457,64 +962,7 @@ let raf = 0
  * 처음 쓰는 그림의 풀기·줄이기·굽기를 싸움 밖에서 한 번에 — 처음 베기·챙·고리가 뜰 때마다 끊기던 것 (그림 풀기는 처음 그릴 때 일어난다).
  * 그림이 다 오면(또는 4초 지나면) 첫 프레임 머리에서 한 번 · 이 프레임은 바로 위에 덮어 그리거나 비운다.
  */
-let warmed = false, warmTries = 0
-function warmNow(now: number): void {
-  if (warmed) return
-  const imgsOk = [bg, sprMe, sprFoe, ...(foeArt !== null ? [foeArt] : [])].every((i) => i.complete && i.naturalWidth > 0)
-  const artOk = ART_NAMES.every((n) => art(n) !== null)
-  if (!(imgsOk && artOk) && ++warmTries < 240) return
-  warmed = true
-  const R = cueR(), pn = panel()
-  drawDuel(now, 1)
-  for (const rgb of ['255,244,214', '255,70,50']) glow(rgb, R * 1.6)
-  const ring = art('fx-ring'), clg = art('fx-clang'), sl = art('fx-slash')
-  if (ring !== null) { const sz = R / 0.92; scaled(ring, sz * 2, sz * 2); scaled(ring, sz * 2, sz * 2, 'rgba(255,60,40,.6)') }
-  if (clg !== null) { const mx = Math.round(R * 3.9); scaled(clg, mx, mx); scaled(clg, mx, mx, 'rgba(150,200,255,.5)') }
-  if (sl !== null) { slashSrc(sl, Math.min(W, H) * 0.45, '255,60,40'); slashSrc(sl, Math.hypot(W, H) * 0.85, '255,255,255'); slashSrc(sl, Math.min(W, H) * 0.32, '255,255,255') }
-  for (const n of ['rush-tap-a', 'rush-tap-b']) { const im = art(n); if (im !== null) { const z = Math.round(Math.min(W, pn.s) * 0.36); scaled(im, z, z) } }
-  for (const [kind, word] of [['perfect', tr('duel.perfect')], ['good', tr('duel.block')], ['miss', tr('duel.hit')]] as const) judgeSprite(kind, word)
-  whenSprite('early'); whenSprite('late')
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H)
-  queueWarm()
-}
-/**
- * 남은 글자는 한 틀에 P.duel.warmPerFrame 개씩 (11-22) — 처음 「연타!」·피해 숫자·초 숫자·고리 안 글이 뜨는 틀마다 글꼴을 새로 그려 끊겼다
- * (재기: 4배 느린 CPU 에서 첫 치명 50ms · 첫 연타 70~90ms · 첫 맞음 30ms · 첫 고리 20ms). 싸움 전(깃발·등장 컷) 틀에서 먼저 쓸 것부터 굽는다.
- * 그림은 그대로 — 그릴 때 부르는 같은 함수(같은 열쇠)를 미리 부를 뿐이다.
- */
-type WarmJob = (() => TextSprite | void) & { tries?: number }
-const warmQ: WarmJob[] = []
-function queueWarm(): void {
-  const q = warmQ
-  q.length = 0
-  warmedIm.clear()
-  // 그림 먼저 — 아직 안 온 그림(피격 그림은 늦게 올 수 있다)이 있으면 뒤로 돌려 다시 · 다 오면(또는 끝내 안 오면) 그리기 꼴도 미리
-  const images: WarmJob = () => {
-    if (warmImages() || (images.tries = (images.tries ?? 0) + 1) >= P.duel.warmImageTries) warmStates(last)
-    else { warmCx.getImageData(0, 0, 1, 1); q.push(images) }
-  }
-  q.push(images)
-  q.push(() => introSprite(cfg.me.name, '#ffe9b8'), () => introSprite(cfg.foe.name, '#ffb3a6'))
-  q.push(() => introSprite('⚔', '#ffd98a', Math.round(introFs() * 1.2 * 1.4)), () => introSprite('⚔', '#ffd98a', Math.round(introFs() * 1.2)))
-  q.push(() => nameSprite(cfg.me.name), () => nameSprite(cfg.foe.name), postureSprite)
-  // 판정 글은 위에서 이미 구웠다 — 글꼴 조각이 늦게 와 다시 구워야 하면 여기서 (이미 제 글꼴이면 찾기만)
-  q.push(() => judgeSprite('perfect', tr('duel.perfect')), () => judgeSprite('good', tr('duel.block')), () => judgeSprite('miss', tr('duel.hit')), () => whenSprite('early'), () => whenSprite('late'))
-  for (const [key, heavy] of [['duel.guide', false], ['duel.heavyHint', true], ['duel.crit', false], ['duel.crit', true], ['duel.break', false], ['duel.break', true]] as const) q.push(() => hintSprite(key, heavy))
-  q.push(() => cueWordSprite(true), () => cueWordSprite(false), () => orderSprite(1), () => orderSprite(2), () => orderSprite(3))
-  const top = Math.ceil(duel.end / P.duel.hz)
-  for (let s = top; s > top - 3 && s >= 0; s--) q.push(() => timerSprite(s))
-  q.push(() => { q.unshift(...damageTexts().map(([text, size, color]) => () => popSprite(text, size, color))) })
-  q.push(rushSprite)
-  // 끝 글은 앉은 판(제 크기)만 — 쾅 떨어지는 두 배 판은 셋 다 구우면 너무 커서(한 장 3~4MB) 결판 나는 틀에 그것 하나만 굽는다
-  for (const r of Object.values(RESULT)) q.push(() => endSprite(r.word, r.col, 1))
-  for (let s = top - 3; s >= 0; s--) q.push(() => timerSprite(s))
-}
-/**
- * 처음 그리는 그림을 싸움 밖에서 한 번 그려 풀고 GPU 에 올려 둔다 (11-22) — 피격 그림(900px)·얼굴·장수 띠는 처음 그리는 틀 뒤에
- * 풀기·올리기로 주 스레드가 오래 멈췄다 (재기: 4배 느린 CPU 에서 첫 치명 뒤 147ms 두 번 · 첫 맞음 뒤 67ms · 싸움 첫 틀 120ms).
- * 화면 밖 작은 판에 그릴 때와 같은 배율로 그리고(넘친 곳은 잘린다) 부르는 쪽이 한 화소를 읽어 그 자리에서 올리게 한다 — 화면에는 그리지 않는다.
- * 다 그렸으면 true · 아직 안 온 그림이 있으면 false.
- */
+let warmed = false
 const warmCv = document.createElement('canvas')
 warmCv.width = 256; warmCv.height = 256
 const warmCx = warmCv.getContext('2d') as CanvasRenderingContext2D
@@ -1532,7 +980,7 @@ function warmImages(): boolean {
     put(meFace, faceCapR * 2.3, faceCapR * 2.3); put(foeFace, faceCapR * 2.3, faceCapR * 2.3)
     put(meFaceHitArt, faceCapR * 2 * FACE_ZOOM, faceCapR * 2 * FACE_ZOOM); put(foeFaceHitArt, faceCapR * 2 * FACE_ZOOM, faceCapR * 2 * FACE_ZOOM)
   } else all = false
-  put(foePanelHitArt, panel().s, panel().s)
+
   // 장수 띠 — 접은 띠는 ImageBitmap 으로 굳은 뒤에 (그 전 판은 곧 바뀐다) · 제 배율(1:1)로
   for (const im of [sprMe, sprFoe]) {
     if (!artReady(im)) { all = false; continue }
@@ -1543,100 +991,19 @@ function warmImages(): boolean {
   }
   return all
 }
-/**
- * 무거운 순간(첫 고리 · 치명 · 맞음 · 연타)에 처음 쓰는 그리기 꼴을 싸움 전에 화면 밖 판에 한 번씩 그려 둔다 (11-22) — 사각·원 오림 + 투명도로 그림 그리기 ·
- * 빛 더하기(lighter)로 돌려 그리기 · 둥근 판 테두리 긋기 · 물들인 장수. 처음 쓰는 꼴은 GPU 가 그 자리에서 그리기 프로그램을 짓느라 멈췄다
- * (재기: 같은 꼴을 미리 그리면 첫 그리기 멈춤 107~213ms → 0). 그리는 함수는 화면과 같은 것을 부르고 그리는 판(ctx)만 잠깐 바꾼다 · 모양은 이 판 안에 들게 옮긴다.
- */
-function warmStates(now: number): void {
-  const pn = panel(), s = pn.s, r = faceCapR > 0 ? faceCapR : 20, R = cueR()
-  const f: HitFrame = { dx: 0, dy: 0, red: 0.5, gray: 0.3, crack: 0.5, art: 0.6, seed: 0 }
-  ctx = warmCx
-  try {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    // 첫 고리 — 빛 · 고리 그림 · 막는 띠(evenodd) · 고리 선 · 고리 안 글 (닿기 직전 · 강공격)
-    const c: Cue = { id: 0, x: 0.5, y: 0.5, t0: 0, hitAt: 40, heavy: true, done: null }
-    const [cx, cy] = toPx(c.x, c.y)
-    ctx.save(); ctx.translate(40 - cx, 40 - cy); drawCue(c, 9); drawCue(c, 39); ctx.restore()
-    // 초상 판이 맞을 때 — 둥근 판 빛 더하기 · 사각 오림 + 투명도 피격 그림 · 겉막(둥근 사각 오림 · 금) · 연타 때 판 둘레 굵은 선
-    const pb = panelBake(s)
-    ctx.save(); ctx.translate(20 + s / 2, 20 + s / 2); ctx.scale(1.03, 1.03)
-    if (pb !== null) { ctx.globalAlpha = 0.9; ctx.drawImage(pb, -s / 2, -s / 2, s, s); ctx.globalAlpha = 1 }
-    roundRect(-s / 2, -s / 2, s, s, s * 0.06); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,240,220,.2)'; ctx.fill(); ctx.globalCompositeOperation = 'source-over'
-    hitArtDraw(foePanelHitArt, f, -s / 2, -s / 2, s, s, false)
-    drawHitPortrait(ctx, f, -s / 2, -s / 2, s, s, 'rect', s * 0.06, false); drawHitPortrait(ctx, f, -s / 2, -s / 2, s, s, 'rect', s * 0.06, true)
-    ctx.restore()
-    ctx.save(); ctx.lineWidth = 22; ctx.strokeStyle = 'rgba(255,200,90,.1)'; roundRect(20, 20, s, s, s * 0.06); ctx.stroke(); ctx.restore()
-    // 얼굴 창 — 원 오림 + 얼굴 · 투명도 피격 그림 · 원 겉막
-    for (const [face, hit] of [[meFace, meFaceHitArt], [foeFace, foeFaceHitArt]] as const) {
-      ctx.save(); ctx.beginPath(); ctx.arc(60, 60, r, 0, Math.PI * 2); ctx.clip()
-      if (artReady(face)) ctx.drawImage(face, 60 - r * 1.15, 60 - r, r * 2.3, r * 2.3)
-      if (artReady(hit)) { const d = r * 2 * FACE_ZOOM; ctx.globalAlpha = 0.5; ctx.drawImage(hit, 60 - r, 60 - r, d, d); ctx.globalAlpha = 1 }
-      ctx.restore()
-      drawHitPortrait(ctx, f, 60 - r, 60 - r, r * 2, r * 2, 'circle', 0, artReady(hit)); drawHitPortrait(ctx, f, 60 - r, 60 - r, r * 2, r * 2, 'circle', 0, false)
-    }
-    // 챙(막음 · 정확) · 베기(흰 · 붉은) · 불꽃 · 번쩍 — 빛 더하기 · 돌려 그리기 · 투명도
-    clang(60, 60, R * 3.2, 0.8, 0, now); clang(60, 60, R * 2, 0.8, 0.6, now)
-    drawSlash({ x: 60, y: 60, ang: 0.6, len: Math.hypot(W, H) * 0.85, t0: now, ms: 520, color: '255,255,255', w: 22 }, 0.3)
-    drawSlash({ x: 60, y: 60, ang: -0.6, len: Math.min(W, H) * 0.45, t0: now, ms: 260, color: '255,60,40', w: 10 }, 0.7)
-    ctx.strokeStyle = '#ffd98a'; ctx.globalAlpha = 0.6; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(10, 10); ctx.lineTo(50, 30); ctx.stroke(); ctx.globalAlpha = 1
-    ctx.fillStyle = 'rgba(255,250,235,.5)'; ctx.fillRect(0, 0, 80, 80)
-    // 맞아 물든 장수 (우리 · 적장 · 뒤집힘)
-    const sh = (H - fieldTop()) * 0.82
-    sprite(sprMe, 0, 40, 70, sh, false, 'rgba(255,215,205,.75)'); sprite(sprFoe, 0, 40, 70, sh, true, 'rgba(255,255,255,.8)')
-  } finally { ctx = screenCtx }
-  warmCx.getImageData(0, 0, 1, 1)
-}
-function warmMore(): void {
-  // 글꼴 조각을 받는 중이면 기다린다 — 그사이 구우면 대신 글꼴로 구웠다가 다시 굽는다
-  if (document.fonts.status === 'loading') return
-  // 이번 틀에 몇 개 — 뒤로 돌린 일(다시 해 볼 것)을 한 틀에 거듭 돌리지 않게 처음 길이로 묶는다
-  for (let i = 0, n = Math.min(P.duel.warmPerFrame, warmQ.length); i < n; i++) {
-    const job = warmQ.shift() as WarmJob
-    // 미리 굽기는 덤이다 — 하나가 잘못돼도 싸움 틀(rAF)이 끊기지 않게 그 일만 버린다 (없으면 처음 쓸 때 예전처럼 굽는다)
-    let t: TextSprite | void
-    try { t = job() } catch { ctx = screenCtx; continue }
-    if (t !== undefined && !t.final && (job.tries = (job.tries ?? 0) + 1) < 4) warmQ.push(job)
-  }
-}
-/**
- * 나올 수 있는 피해 숫자 (미리 굽기에만) — 같은 셈(sim)을 그림 쪽에서 따로 두 번 굴려 모은다: 하나도 못 막는 손 · 늘 정확히 받고 연타하는 손.
- * 판(duel)은 건드리지 않는다 · 빠진 숫자가 있으면 그 숫자만 처음 뜰 때 굽는다 (예전 그대로)
- */
-function damageTexts(): Array<readonly [string, number, string]> {
-  const out = new Map<string, readonly [string, number, string]>()
-  for (const parry of [false, true]) {
-    const d = createDuel({ seed, muMe, muFoe, tier })
-    while (d.over === null) {
-      let tap: Tap | undefined
-      if (parry && d.phase === 'rush') tap = { x: 0.5, y: 0.5 }
-      else if (parry) for (const c of d.cues) if (c.done === null && c.hitAt === d.t + 1) tap = { x: c.x, y: c.y }
-      stepDuel(d, tap)
-    }
-    for (const e of d.events) {
-      const [size, color] = e.kind === 'miss' ? POP.miss : e.kind === 'crit' ? POP.crit : POP.rush
-      const n = e.kind === 'miss' ? e.dmgMe : e.dmgFoe
-      if (e.kind === 'miss' || e.kind === 'crit' || e.kind === 'rushHit') out.set(`${e.kind}${n}`, [`−${n}`, size, color])
-    }
-  }
-  return [...out.values()]
-}
 function frame(now: number): void {
   raf = 0
-  if (document.hidden || landscapeBlocked()) return
-  frameNo++
+  if (closed || document.hidden || landscapeBlocked()) return
   const dt = last === 0 ? 0 : Math.min(100, now - last)
   last = now
   if (!(PROF && params.get('nowatch') === '1')) watchLoad(dt)
   if (rewarm) { rewarm = false; warmed = false }
-  warmNow(now)
-  if (warmQ.length > 0) warmMore()
+  if (!warmed) warmed = warmImages()
   if (PROF) pt = performance.now()
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   if (mode === 'intro' || mode === 'duel' || mode === 'end') ctx.clearRect(0, 0, W, H)
   const sx = shake > 0 ? (((now * 7) % 13) / 13 - 0.5) * shake : 0
   const sy = shake > 0 ? (((now * 11) % 17) / 17 - 0.5) * shake : 0
-  shakeX = sx; shakeY = sy
   shake = Math.max(0, shake - 0.7)
   ctx.save(); ctx.translate(sx, sy)
   if (mode === 'field') drawField(now, 0)
@@ -1649,30 +1016,21 @@ function frame(now: number): void {
     drawEntrance(now)
     if (fightWantAt >= 0) fight()
   } else {
-    if (mode === 'duel' && duel.over === null && now >= freezeUntil) {
+    if (mode === 'duel' && duel.over === null) {
       acc += dt
       const stepMs = 1000 / P.duel.hz
       while (acc >= stepMs && duel.over === null) {
         acc -= stepMs
-        const tap = queued; queued = null
-        stepDuel(duel, tap ?? undefined)
-        while (seen < duel.events.length) onEvent(duel.events[seen++] as DuelEvent, now)
-        if (now < freezeUntil) { acc = 0; break }
+        for(const strike of stepArena(duel, controls.read())) contact(strike,now)
       }
-      syncRisers(duel)
-      if (duel.over !== null) { mode = 'end'; endAt = now; for (const id of [...risers.keys()]) riserCut(id) }
+      if (duel.over !== null) { mode = 'end'; endAt = now; controls.show(false) }
     } else acc = 0
-    drawDuel(now, Math.min(1, (now - modeAt) / 450))
+    drawDuel(now)
     if (mode === 'duel') drawIntro(now)
     if (mode === 'end') drawEnd(now)
     if (mode === 'duel' && now - modeAt < 450) { ctx.fillStyle = `rgba(0,0,0,${1 - (now - modeAt) / 450})`; ctx.fillRect(-20, -20, W + 40, H + 40) }
   }
   ctx.restore()
-  if (flash !== null) {
-    const a = flash.a * Math.max(0, 1 - (now - flash.t0) / flash.ms)
-    ctx.fillStyle = `rgba(${flash.rgb},${a})`; ctx.fillRect(0, 0, W, H)
-    if (now - flash.t0 > flash.ms) flash = null
-  }
   if (PROF) {
     pt = performance.now()
     if (params.get('sync') === '1') { ctx.getImageData(0, 0, 1, 1); pm('flush') }
@@ -1682,11 +1040,12 @@ function frame(now: number): void {
       profAt = now; profFrames = 0; profGaps.length = 0; for (const k of Object.keys(prof)) prof[k] = 0
     }
   }
-  raf = requestAnimationFrame(frame)
+  if (!closed) raf = requestAnimationFrame(frame)
 }
 let entranceHiddenAt: number | null = null
 function wake(): void {
   if (document.hidden || landscapeBlocked()) {
+    controls.reset()
     if (mode === 'intro' && entranceHiddenAt === null) entranceHiddenAt = performance.now()
     return
   }
@@ -1709,6 +1068,7 @@ function close(): void {
   if (raf !== 0) cancelAnimationFrame(raf)
   for (const c of cleanups.splice(0)) c()
   bgm?.pause()
+  if (ac) void ac.close().catch(() => undefined)
   host.remove()
   document.documentElement.classList.remove('duel-open')
   for (const v of heldVideos) if (v.isConnected) void v.play().catch(() => undefined)
@@ -1716,8 +1076,6 @@ function close(): void {
 }
 if (mode === 'duel') begin()
 wake()
-// 개발 검수 손잡이 — 헤드리스 시험(tools/hit-portrait-probe.ts)이 화면 쪽 사건 하나를 틀어 본다 (판은 그대로) · 배포 빌드엔 없음
-// __duel·__duelTap: 프레임 재기(tools/duel-fps-probe.ts)가 고리 닿는 때에 맞춰 눌러 가장 무거운 순간(챙·베기·치명·연타)을 만든다 · __duelWarm: 미리 굽기가 어디까지 왔나
-if (import.meta.env?.DEV === true) Object.assign(window, { __duelEvent: (e: DuelEvent): number => { onEvent(e, last); return last }, __duelMode: () => mode, __duel: () => duel, __duelTap: (x: number, y: number): void => { if (mode === 'duel' && duel.over === null) queued = { x, y } }, /** 개발 검수: 지금 겨루기를 쓰러짐으로 끝낸다 (foe = 상대가 쓰러짐 · me = 내가 쓰러짐 · KO 연출 찍기) */ __duelKo: (who: 'me' | 'foe'): void => { if (mode !== 'duel' || duel.over !== null) return; duel.over = who === 'foe' ? 'ko' : 'kod'; mode = 'end'; endAt = performance.now(); for (const id of [...risers.keys()]) riserCut(id) }, __duelWarm: () => ({ warmed, left: warmQ.length, images: warmedIm.size, faceCapR, texts: TXT.size }) })
+if (import.meta.env.DEV) Object.assign(window, { __duelMode: () => mode, __duel: () => duel })
 return done
 }

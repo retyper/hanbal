@@ -1,0 +1,12 @@
+.arena-controls { position:absolute; inset:0; pointer-events:none; color:#fff1cf; font-family:inherit }
+.arena-controls[hidden]{display:none}
+.arena-pad,.arena-actions{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));pointer-events:auto;touch-action:none}
+.arena-pad{left:calc(16px + env(safe-area-inset-left));width:clamp(68px,18vh,102px);aspect-ratio:1;border-radius:50%;border:2px solid #b39960;background:radial-gradient(circle,#241f16bc,#16160fdc);box-shadow:inset 0 0 0 3px #544930,0 2px 7px #0008;display:grid;place-items:center}
+.arena-pad i{width:38%;height:38%;border-radius:50%;border:1px solid #b7a47c;background:radial-gradient(at 32% 24%,#b19a68,#675439 66%,#403221)}
+.arena-controls kbd{font:600 10px system-ui;color:#e6d8af}
+.arena-pad kbd{position:absolute;bottom:calc(100% + 4px);white-space:nowrap;text-shadow:0 1px 3px black}
+.arena-actions{right:calc(16px + env(safe-area-inset-right));display:flex;align-items:end;gap:9px}
+.arena-actions button{display:grid;align-content:center;gap:2px;min-width:62px;min-height:52px;color:inherit;font-family:inherit;font-size:17px;font-weight:700;background:#25271ef2;border:5px solid #776246;border-image:url('/realm/ui/frame-panel.png') 118 stretch;cursor:pointer;touch-action:none}
+.arena-actions button[data-action="attack"]{min-height:64px;min-width:70px;background:#59351ff2}
+.arena-actions button.held{filter:brightness(1.5);transform:translateY(2px)}
+@media(pointer:coarse){.arena-controls kbd{display:none}}

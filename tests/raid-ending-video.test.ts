@@ -28,3 +28,26 @@ test('failed decode or rejected playback keeps the static poster without retryin
 test('new result kind and run release old media and ignore old events',()=>{const a=setup();a.sync();const old=a.videos[0]!;a.sync({kind:'defeat'});assert.equal(old.src,'');assert.ok(old.paused);old.dispatchEvent(new Event('error'));assert.equal(a.videos[1]!.src,'/hanbal/realm/raid/ending/defeat_w-13-young-archer.mp4');a.sync({run:{},kind:'defeat'});assert.equal(a.videos.length,3)})
 test('result host replacement preserves the movie element and playback position',()=>{const a=setup();a.sync();const v=a.videos[0]!;v.currentTime=2;const b=new Host();a.sync({host:b as unknown as HTMLElement});assert.ok(b.children.includes(v));assert.equal(a.host.children.length,0);assert.equal(a.videos.length,1);assert.equal(v.currentTime,2)})
 test('clear is idempotent and removes media, sources and result layout classes',()=>{const a=setup();a.sync();a.controller.clear();a.controller.clear();assert.equal(a.host.children.length,0);assert.equal(a.host.classList.names.size,0);assert.equal(a.videos[0]!.src,'');assert.equal(a.pictures[0]!.src,'')})
+
+test('Byeonhan Danbi shows her own result illustration after victory and defeat', () => {
+  for (const kind of ['victory', 'defeat']) {
+    const a = setup()
+    a.sync({ portraitKey: 'w-98-byeonhan-danbi', kind })
+    const result = a.pictures[0]!
+    assert.equal(result.src, '/hanbal/realm/raid/ending/' + kind + '_w-98-byeonhan-danbi.jpg')
+    result.frame()
+    assert.ok(a.host.classList.contains('ending-still'))
+    assert.ok(a.host.classList.contains('ending-media-ready'))
+  }
+})
+
+test('each shipped result JPG is reachable through the hero result controller', async () => {
+  const { readdirSync } = await import('node:fs')
+  for (const file of readdirSync('public/realm/raid/ending')) {
+    const match = /^(victory|defeat)_([a-zA-Z0-9-]+)\.jpg$/.exec(file)
+    if (!match) continue
+    const a = setup()
+    a.sync({ kind: match[1], portraitKey: match[2] })
+    assert.equal(a.pictures[0]?.src, '/hanbal/realm/raid/ending/' + file, file)
+  }
+})

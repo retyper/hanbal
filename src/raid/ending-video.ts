@@ -78,9 +78,9 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  // 스물다섯째 줄 (11-30 · 형 「최소나이 전부 20살」 뒤 빼 뒀던 여섯) — 허황옥 승리 v2(팔 길이 고침) · 연이·단비 패배는 민무늬 바탕 v2
  'l-L3-heo-hwangok':BOTH,'w-21-baekje-court-dancer':BOTH,'w-90-saro-danbi':BOTH,'g-74-saro-hyeokgeose':BOTH,'g-96-garak-suro':BOTH,'g-09-farmer-conscript':BOTH,
  'g-98-goguryeo-gwaeyu':BOTH,'g-99-goguryeo-maro':BOTH,'g-100-buyeo-old-daeso':BOTH,'g-101-garak-adogan':BOTH,'g-102-garak-yeodogan':BOTH,'g-103-garak-pidogan':BOTH,'g-104-garak-odogan':BOTH,'g-105-garak-yusugan':BOTH,'g-106-garak-ocheongan':BOTH,'g-107-garak-musoe':BOTH,
- // 열한째·열두째 줄 (11-30) — 신천간 패배 19세 원본은 assets_r19 · 단비(변한) 패배는 다시 그린 판이 거절돼 승리만
+ // 열한째·열두째 줄 (11-30) — 신천간 패배 19세 원본은 assets_r19 · 단비(변한) 패배는 12-03 전용 그림
  'w-76-gampyeong-baetsagong':BOTH,'w-78-wansan-wan':BOTH,'w-79-yangmaek-solmae':BOTH,'w-80-usan-gangchi':BOTH,'w-81-byeokjin-byeolbit':BOTH,'w-82-ungcheon-gom':BOTH,'w-84-salhae-dallae':BOTH,'w-92-saro-dallae':BOTH,'w-93-saro-beomi':BOTH,'w-96-haengin-neoul':BOTH,'w-99-garak-yucheongan':BOTH,'w-101-garak-singwigan':BOTH,
- 'w-83-gyeonji-beodeul':BOTH,'w-85-sinji-neoul':BOTH,'w-98-byeonhan-danbi':['victory'],'w-100-garak-sincheongan':BOTH,'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,'w-10-pirate-captain':['victory'],
+ 'w-83-gyeonji-beodeul':BOTH,'w-85-sinji-neoul':BOTH,'w-98-byeonhan-danbi':BOTH,'w-100-garak-sincheongan':BOTH,'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,'w-10-pirate-captain':['victory'],
 }
 /** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
 const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)
