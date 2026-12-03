@@ -102,7 +102,8 @@ Strategy · Turn-Based Strategy · Grand Strategy · Historical · Collectathon 
 ## 10. 남은 결정 (형)
 
 - ~~제목~~ → **열국군웅전 / First Realms** (11-11)
-- 가격 · 얼리 액세스 여부 (첫 한 시간 시험 뒤)
+- ~~한국 정식판 판매가~~ → **16,500원**, 출시 첫 주 **14,850원** (12-03 결정 · [과금 기획](MONEY.md))
+- 얼리 액세스 여부 (첫 한 시간 시험 뒤)
 - ~~스튜디오 이름~~ → **Hephaestosian** (형 11-11 · https://hephaestosian.github.io/)
 
 ## 4-1. 제목 로고 문안 (열국군웅전 · 형이 굽는다)
