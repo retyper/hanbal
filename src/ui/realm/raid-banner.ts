@@ -37,7 +37,7 @@ export const RAID_BANNER_CSS = `
 .map .nd .rbty img { position: absolute; inset: 8%; width: 84%; height: 84%; max-width: none; object-fit: contain; pointer-events: none; }
 .map .nd .rbty.shut { animation: none; border-color: #6a5a48; box-shadow: 0 0 0 3px #00000088; }
 .map .nd .rbty.shut img { opacity: .45; }
-.map .nd .rbty i { position: absolute; left: 100%; top: 62%; margin-left: 3px; display: grid; place-items: center; width: 20px; height: 20px; box-sizing: border-box; border: 1px solid #a88453; border-radius: 50%; background: #251b11; color: #ffd27a; }
+.map .nd .rbty i { position: absolute; left: 100%; top: 0; margin: -3px 0 0 3px; display: grid; place-items: center; width: 20px; height: 20px; box-sizing: border-box; border: 1px solid #a88453; border-radius: 50%; background: #251b11; color: #ffd27a; }
 .map .nd .rbty i svg { display: block; width: 12px; height: 12px; }
 @keyframes rbbreath { from { transform: translate(-50%, -100%) scale(1); } to { transform: translate(-50%, -106%) scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .map .nd .rbty { animation: none; } }
