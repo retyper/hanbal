@@ -12,6 +12,8 @@ export const HERO_HD: Readonly<Record<string, string>> = {
   'anim-px/gen-aw1-base-w-36-baekje-maena.png': 'anim-px/gen-aw1-base-w-36-baekje-maena_hd.png',
   'anim-px/gen-base-w-21-baekje-court-dancer.png': 'anim-px/gen-base-w-21-baekje-court-dancer_hd.png',
   'anim-px/gen-maenun.png': 'anim-px/gen-maenun_hd.png',
+  'anim-px/gen-aryeong.png': 'anim-px/gen-aryeong_hd.png',
+  'anim-px/gen-heo.png': 'anim-px/gen-heo_hd.png',
   'anim-px/gen-jumong.png': 'anim-px/gen-jumong_hd.png',
   'anim-px/gen-dangung.png': 'anim-px/gen-dangung_hd.png',
   'anim-px/gen-aw1-hogong.png': 'anim-px/gen-aw1-hogong_hd.png',

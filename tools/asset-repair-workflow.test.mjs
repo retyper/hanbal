@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {packedRejection,validSourceGrid} from './asset-regeneration.mjs'
 import {createHash} from 'node:crypto'
-import {reviewBlock,validHdMetadata} from './asset-repair-workflow.mjs'
+import {enableReviewedHd,reviewBlock,validHdMetadata} from './asset-repair-workflow.mjs'
 test('a compact input sheet must supply exactly one cell per selected destination', ()=>{
   assert.equal(validSourceGrid([2,1],[18,19]),true)
   assert.equal(validSourceGrid([3,2],[12,13,14,15,16,17]),true)
@@ -42,4 +42,11 @@ test('HD provenance is tied to actual pixels, registered cell dimensions and nat
   assert.equal(validHdMetadata({...meta,scale:{grid:1.301}},bytes,layout),false)
   assert.equal(validHdMetadata(meta,Buffer.from('different pixels'),layout),false)
   assert.equal(validHdMetadata({...meta,cols:9},bytes,layout),false)
+})
+
+test('publishing approved native pairs adds runtime mappings once', ()=>{
+  const source = "export const HERO_HD: Readonly<Record<string, string>> = {\n  'anim-px/gen-a.png': 'anim-px/gen-a_hd.png',\n}\n"
+  const result = enableReviewedHd(source,['gen-a','gen-b','gen-b'])
+  assert.equal(result,source.replace('}\n',"  'anim-px/gen-b.png': 'anim-px/gen-b_hd.png',\n}\n"))
+  assert.equal(enableReviewedHd(result,['gen-a','gen-b']),result)
 })

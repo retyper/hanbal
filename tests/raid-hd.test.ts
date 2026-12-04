@@ -41,6 +41,13 @@ test('53-A actual CSS content controls backing, low tier uses DPR1, pointer logi
   setHeroArt(noHd)
   assert.deepEqual(heroHdFiles(4), [], 'a hero without a baked 2x strip never asks for one (11-22: Dana now has one)')
 })
+test('approved Aryeong and Heo pairs load only at HD density', () => {
+  for (const key of ['aryeong', 'heo']) {
+    setHeroArt(key)
+    assert.deepEqual(heroHdFiles(1), [])
+    assert.deepEqual(heroHdFiles(2), [`anim-px/gen-${key}_hd.png`])
+  }
+})
 test('53-A density cache preserves logical size, folds wideHD, prewarms white without getImageData', () => {
   const old = globalThis.document, made: { width: number; height: number; draws: number }[] = []
   const fake = { createElement: () => { const c = { width: 0, height: 0, draws: 0, getContext: () => ({ drawImage: () => c.draws++, fillRect: () => undefined, getImageData: () => { throw Error('readback stall') } }) }; made.push(c); return c } }

@@ -12,6 +12,7 @@ import { loadCache, REVIEW_SCHEMA, rowOf } from './asset-vision.mjs'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const sprites = join(root, 'public/realm/anim-px')
 const cachePath = join(root, 'tools/asset-vision-cache.json')
+const hdRuntimePath = join(root, 'src/raid/hero-hd.ts')
 const hdRegistryPath = join(root, 'tools/sprite-kit/hero-hd2.json')
 const defaultQueue = 'D:/에셋창고/tmp/asset-lint/regenerate.json'
 const validKey = /^gen-[a-z0-9][a-z0-9-]*$/
@@ -48,6 +49,18 @@ export function validHdMetadata(meta, bytes, layout) {
     && Object.keys(meta.sources ?? {}).length > 0
 }
 
+export function enableReviewedHd(source, keys) {
+  const declaration = 'export const HERO_HD: Readonly<Record<string, string>> = {'
+  const start = source.indexOf(declaration)
+  const newline = source.includes('\r\n') ? '\r\n' : '\n'
+  const end = source.indexOf(newline+'}',start)
+  if (start < 0 || end < 0) throw new Error('Missing runtime HD mapping')
+  const table = source.slice(start,end)
+  const entries = [...new Set(keys)].filter(key=>!table.includes(`'anim-px/${key}.png':`))
+    .map(key=>`  'anim-px/${key}.png': 'anim-px/${key}_hd.png',`)
+  return entries.length ? source.slice(0,end)+newline+entries.join(newline)+source.slice(end) : source
+}
+
 function applyBatch(eligible, visual) {
   // Reinspect the production fingerprint after acquiring the writer lock.
   const lock = join(root, 'tools/.asset-repair.lock')
@@ -73,6 +86,10 @@ function applyBatch(eligible, visual) {
       const registry = JSON.parse(registryBytes)
       for (const {key,hd} of registered) registry[key.slice(4)] = hd.metadata
       writes.push({file:hdRegistryPath,before:registryBytes,after:JSON.stringify(registry,null,1)+'\n'})
+      const runtimeBytes = readFileSync(hdRuntimePath)
+      const runtime = runtimeBytes.toString('utf8')
+      const enabled = enableReviewedHd(runtime,registered.map(({key})=>key))
+      if (enabled !== runtime) writes.push({file:hdRuntimePath,before:runtimeBytes,after:enabled})
     }
     const completed = []
     try {
