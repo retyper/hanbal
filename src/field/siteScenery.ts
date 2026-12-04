@@ -30,9 +30,12 @@ export function placeSiteScenery(map: FieldMap, site: {id:string;kind:NodeKind;t
   const flip = roll(116,0,site.id) > .5 ? 1 : -1
   for (const [n,[k,heightCells]] of props.entries()) {
     const f = roll(n,1,site.id)
-    const u = Math.round(camp.u-camp.face*(5+6*(n%3)+3*f))
+    const landmark = k === 'sotdae' || k === 'town-smithy'
+    const distance = landmark ? 8+3*f : -(5+6*(n%3)+3*f)
+    const u = Math.round(camp.u+camp.face*distance)
     const flank = flip*(n<3?1:-1)
-    const v = Math.round(map.w*(.5+flank*(.16+.046*(n%3)+.035*f)))
+    const inset = landmark ? .09 : .16
+    const v = Math.round(map.w*(.5+flank*(inset+.046*(n%3)+.035*f)))
     const ground = map.cells[u*map.w+v]
     if (u>2&&u<map.u-3&&v>2&&v<map.w-3&&(ground===G_PLAIN||ground===G_HIGH)) {
       deco.push({k,u:u+.5,v:v+.5,heightCells})

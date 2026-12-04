@@ -1,3 +1,4 @@
+import { G_HIGH, G_WOOD } from '../../src/field/types.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {worldGeoOf,lonLatOf,placeOf,regionNations,startRegion,REGION_IDS} from '../../src/realm/data/regions/index.ts'
@@ -62,6 +63,9 @@ test('site scenery distinguishes a mine and ritual grove with an open approach',
   const grove = fieldMapForSite({id:'test-grove',kind:'sodo',tags:[]},edge,1)
   const mine = fieldMapForSite({id:'test-mine',kind:'ironMine',tags:['iron']},edge,1)
   assert.ok(mine && grove)
+  assert.equal(mine.rule,'high')
+  assert.ok(mine.cells.includes(G_HIGH)) // Upper bench is part of the battlefield.
+  assert.ok(grove.cells.includes(G_WOOD)) // The shrine is surrounded by woods.
   assert.ok(mine.deco?.some(piece=>piece.k==='town-smithy'))
   assert.ok(grove?.deco?.some(piece=>piece.k==='sotdae'))
   assert.equal(grove.cells[80*grove.w+80],0)

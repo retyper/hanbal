@@ -631,17 +631,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-48-mujin-mudeung": {
-  "sha1": "beac226043055a960efadbe580c1dfae0687048f",
-  "same": false,
-  "confidence": 0.85,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "Wears a long ankle-length robe/skirt instead of the short tunic over baggy trousers with fur-cuffed boots, and the face looks older and more wrinkled than cell 1."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "54faf59d2c7818fb792d69e7d33914d8ca71824d",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all twenty. The two replacements retain the prominent braid, fur coat, wide separate trousers with light cuffs and brown boots. Stagger still covers the brow. The same feather-tipped spear is on the ground alongside the side-down pose. All 18 previous active poses are unchanged.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-53-hwanna-gabi": {
   "sha1": "8a7f3381b030ad1c5593e0467619d517453240dd",
@@ -794,17 +790,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-beomi": {
-  "sha1": "ab4df698934a588283daba7555e56b85f1db1f69",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "outfit reads as a one-piece tiger-stripe dress covering the midriff, vs cell 1's crop top with bare midriff over a separate skirt"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "dcc723840742c25a52497afee6cab6f4c6fccf51",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all twenty cells. The hit now preserves the separate striped pieces, dark swept hair, fur boot cuffs and the short tasselled spear. Side-down face and hair match, with both boots and fingers in view. All prior standing, walking and attacks are exact.",
+  "at": "2026-12-04"
  },
  "gen-aw1-bira": {
   "sha1": "a4e4756454a7a5e5c129415b886e26c69366b34b",
@@ -964,17 +956,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-goeun": {
-  "sha1": "f0b0284329e83a46212ccea7e319b9cedd69f062",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "looks more mature and more adult in proportion, with a smaller head relative to a taller, curvier body; the outfit reads as a full-length closed gown with a lower-cut bodice instead of the slit skirt with bare midriff; no fan visible"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "f0873f82732ebd52a786b3810ddd3e1c45645995",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all twenty. The new stagger and side-down preserve the gold flower headpiece, pinned braid, burgundy waist layers, ribbon sleeves and same brass-colored folding fan. The fan and hands now remain visible when down. The first eighteen poses remain exact.",
+  "at": "2026-12-04"
  },
  "gen-aw1-gom": {
   "sha1": "dffdd4abe16e3692189a8c871ff51b7079df927a",
@@ -1006,17 +994,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-gureum": {
-  "sha1": "73e1447a20283de0936cd7a74ea1d83231164ec3",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "Skirt is now a long blue skirt reaching the boots, with no stockinged legs visible, versus the knee-length layered skirt with visible stockings in cell 1"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "eaa9fdd1ae1bd944d4f965a086a7c3bfbbd9a24b",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all twenty. The new recoil keeps the same pearl circlet, dark hair, pale sleeves, short blue-white layers, fitted leggings and leather boots, shielding the brow over the complete dropped spear. The same outfit and short layers remain in the side-down pose; the trousers and both boots read clearly and none is clipped. The first eighteen active frames are exact.",
+  "at": "2026-12-04"
  },
  "gen-aw1-haebi": {
   "sha1": "cd1d2b47fe88ff89dfe73fda8dcb4aa859ffc6b7",
@@ -1056,17 +1040,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-halla": {
-  "sha1": "d014229b25b0d74c42656496e11e2e4ca4340a70",
-  "same": false,
-  "confidence": 0.8,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "wears a floor-length robe covering the legs instead of the knee-length robe over dark trousers and boots"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "b41d1d37105f51d8b08a5d81e9918246f1ce510d",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed the complete 20-cell atlas. Original walking and attacks are intact. Her floral circlet, long dark hair, red coat with gold borders, knee-length black clothing and wrapped boots stay consistent through guarding her brow and lying on her side. Bell and staff are whole during recoil.",
+  "at": "2026-12-04"
  },
  "gen-aw1-heo": {
   "sha1": "c9b1b3962d3a8fb40120adb706c9cf56bd5557fa",
@@ -1248,17 +1228,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-nuri": {
-  "sha1": "d7abb31dd878b4bb239915fe7da3dbeafe0a44d4",
-  "same": false,
-  "confidence": 0.85,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "wears a long floor-length robe/skirt instead of the short fur-trimmed tunic over trousers and fur boots"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "bbb7f9eec2f80fd9b9d30fa27638fc97dbffb404",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty. New flinch keeps the original ivory short coat, white knot ornament, wrapped calves, dark trousers and spear. The down sprite shows both boots and the same short tunic and separate trousers, complete leaf spear, and the expected fine coat and hair texture without a studio outline. All eighteen earlier poses are exact.",
+  "at": "2026-12-04"
  },
  "gen-aw1-ocheongan": {
   "schema": 2,
@@ -1377,17 +1353,13 @@
   "at": "2026-12-04"
  },
  "gen-aw1-songbi": {
-  "sha1": "05deeb58a1635323bc097f985033fbf55eec2c77",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "The outfit is shorter: the robe and skirt end around the knees and show bare legs above the boots, while cell 1 has a long skirt down to the boots. The bare midriff is also not visible."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "953d66b17c9e96e7039cb449a39ec5fe60993dfc",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty in the compact retry. First eighteen installed cells are exact. Face and head are in scale in the recoil pose. Yellow patterned fabric, dual gold feathers, burgundy layered tunic and leather boots match through the side-lying pose. The curved bow is wholly inside the down frame with no attached outline.",
+  "at": "2026-12-04"
  },
  "gen-aw1-sori": {
   "sha1": "37edef30110edd4ac80f789b9857c22a79bb5b43",
@@ -3393,25 +3365,13 @@
   "at": "2026-12-02"
  },
  "gen-sagong": {
-  "sha1": "e03301443945f1f6eb88c58aee24ac749049de11",
-  "same": false,
-  "confidence": 0.68,
-  "problems": [
-   {
-    "cell": 4,
-    "what": "weapon tip is a frayed, broom-like bristle end instead of cell 1's smooth wooden oar blade; brown shoulder sash/drape missing"
-   },
-   {
-    "cell": 5,
-    "what": "weapon tip is a frayed, broom-like bristle end instead of cell 1's smooth wooden oar blade; brown shoulder sash/drape missing"
-   },
-   {
-    "cell": 6,
-    "what": "brown shoulder sash/drape missing; top reads as a lower-cut blue bodice rather than a vest over a white shirt"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "c08b93b456916e124c5e47a61e4d7b0ac93f7a23",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty cells. Standing, walking, hit and down stayed exact. The six attacks preserve her adult face, high ponytail, slate vest, rope and wrapped calves. The horizontal and lowered lunges are distinct, with complete oval paddles, all hands and both feet within the frames.",
+  "at": "2026-12-04"
  },
  "gen-sdallae": {
   "sha1": "fe4b6027d367a6103e62ca66f37d1d541c3931a5",
@@ -3573,21 +3533,13 @@
   "at": "2026-12-02"
  },
  "gen-tneoul": {
-  "sha1": "3e465fadefb4dd4195732215b25d0d6705ff3956",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 4,
-    "what": "paddle blade has become a flat, splayed fan with frayed ends, reading as a broom rather than the smooth oval oar blade in cell 1"
-   },
-   {
-    "cell": 5,
-    "what": "same as cell 4: the weapon head is a fan-shaped broom-like blade instead of the oval paddle"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "6815057f106200f0c00f6064085aabe659ed58ac",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all twenty. Kept original standing, walk, hit and fall. The six attack cells keep her loose dark curls, tan cloth, trousers and wrapped boots. The same oval wooden oar advances and comes back, with the entire blade visible in the two extended strikes.",
+  "at": "2026-12-04"
  },
  "gen-w-bow": {
   "sha1": "682513dd9afebecf28b5359a942b24214170d2a3",

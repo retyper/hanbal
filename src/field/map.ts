@@ -233,8 +233,9 @@ function mapForApproach(meta: MapMeta, defender: 0 | 1): FieldMap | null {
     if (meta.approach === 'night' && fort.pieces.some(p => p.kind === 'gate')) return nightRaidMap(fort, defender, meta.ambush === 'success')
     return landAmbush(fort, defender, meta.ambush === 'success')
   }
-  const upland = t.highland || meta.edgeKind === 'pass'
-  const woods = meta.edgeKind === 'forest' && !upland && !crossing
+  const fieldSite = meta.edgeKind === 'field' ? meta.site?.kind : undefined
+  const upland = t.highland || meta.edgeKind === 'pass' || fieldSite === 'ironMine'
+  const woods = (meta.edgeKind === 'forest' || fieldSite === 'sodo') && !upland && !crossing
   const pass = meta.edgeKind === 'pass' && !crossing
   if (crossing || upland || woods) {
     const map = crossing
