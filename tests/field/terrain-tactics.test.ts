@@ -12,7 +12,7 @@ import {fortMap,riverMap,groundAt} from '../../src/field/map.ts'
 import {plainSetup} from '../../src/field/scenario.ts'
 import {createField,stepField,bladeLine} from '../../src/field/sim.ts'
 import {P} from '../../src/tune/params.ts'
-import {G_BLOCK,G_DEEP,G_MUD,G_PLAIN,ORD_MOVE} from '../../src/field/types.ts'
+import {G_BLOCK,G_DEEP,G_MUD,G_PLAIN,OP_BREACH,OP_MOVE,ORD_MOVE} from '../../src/field/types.ts'
 import {fortGoal,objectiveTick,recoverCrossing,wallCover,defenseGoal} from '../../src/field/terrainTactics.ts'
 import {hashField,snapshot} from '../../src/field/state.ts'
 import {keepOnly} from './kit.ts'
@@ -36,11 +36,16 @@ test('양쪽 역할 모두 방어선이 맵 끝에 닿고 두 샛길과 가운�
  }
  }
 })
-test('실제 이동 명령을 받은 보병이 해자를 메우고 열린 구간을 건넌다',()=>{
+test('지정한 해자를 메우고 별도 이동 명령으로 열린 구간을 건넌다',()=>{
  const {s,q}=isolated(fortMap(1,false,true)),p=s.map.pieces.find(p=>p.kind==='moat')!
- Object.assign(q,{u:(p.u0-2)*U,v:(p.v0+2)*U,manual:1,order:ORD_MOVE,goal:{u:(p.u1+5)*U,v:(p.v0+2)*U}})
- for(let i=0;i<60*P.field.hz&&q.u<(p.u1+2)*U&&s.end===null;i++)stepField(s)
- assert.equal(p.hp,0);assert.equal(groundAt(s.map,p.u0*U,(p.v0+2)*U),G_MUD);assert.ok(q.u>p.u1*U)
+ const v=(p.v0+2)*U
+ Object.assign(q,{u:(p.u0-2)*U,v})
+ stepField(s,[{tick:s.tick,g:0,op:OP_BREACH,u:p.id,v:0}])
+ for(let i=0;i<40*P.field.hz&&p.hp>0&&s.end===null;i++)stepField(s)
+ assert.equal(p.hp,0);assert.equal(groundAt(s.map,p.u0*U,v),G_MUD)
+ stepField(s,[{tick:s.tick,g:0,op:OP_MOVE,u:(p.u1+5)*U,v}])
+ for(let i=0;i<20*P.field.hz&&q.u<(p.u1+2)*U&&s.end===null;i++)stepField(s)
+ assert.ok(q.u>p.u1*U)
 })
 test('기병은 해자를 메우지 못하며 열린 통로나 방어진 끝으로 돌아간다',()=>{
  const {s,q}=isolated(fortMap(1,false,true),'horse'),p=s.map.pieces.find(p=>p.kind==='moat')!,hp=p.hp
@@ -51,7 +56,8 @@ test('기병은 해자를 메우지 못하며 열린 통로나 방어진 끝으�
 })
 test('보병이 때린 목책 구간만 깨지고 그 칸이 열린다',()=>{
  const {s,q}=isolated(fortMap(1)),p=s.map.pieces.find(p=>p.kind==='stake')!,other=s.map.pieces.find(o=>o.kind==='stake'&&o.id!==p.id)!,hp=other.hp
- Object.assign(q,{u:(p.u0-2)*U,v:(p.v0+2)*U,manual:1,order:ORD_MOVE,goal:{u:(p.u1+5)*U,v:(p.v0+2)*U}})
+ Object.assign(q,{u:(p.u0-2)*U,v:(p.v0+2)*U})
+ stepField(s,[{tick:s.tick,g:0,op:OP_BREACH,u:p.id,v:0}])
  for(let i=0;i<90*P.field.hz&&p.hp>0&&s.end===null;i++)stepField(s)
  assert.equal(p.hp,0);assert.equal(other.hp,hp);assert.equal(groundAt(s.map,p.u0*U,(p.v0+2)*U),G_PLAIN)
 })
