@@ -1560,8 +1560,8 @@ function syncReinfMarks(): void {
 // ---- 시험판 결과 한 줄: 무엇이 먹혔나 / 왜 졌나 (판 동안 사건으로 모은다 · 엔진 셈은 안 바꾼다) ----
 /** 우리 대가 어느 자리(무리 번호)인가 — 0 가운데 · 1 뒷줄 · 2 위 날개 · 4 아래 날개 */
 const slotOf = (q: VModel['squads'][number]): number => q.late === true ? 5 : q.grp === 'front' ? 0 : q.grp === 'bows' ? 1 : q.wing === 1 ? 4 : 2
-const slotName = (g: number): string => g === 2 || g === 4 || g === 5 ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g}` as Key)
-const grpName = (grp: string): string => t(`field.g.${GRP_OF.indexOf(grp)}` as Key)
+const slotName = (g: number): string => cur.rule === 'sea' ? t(('field.sea.g.' + g) as Key) : g === 2 || g === 4 || g === 5 ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g}` as Key)
+const grpName = (grp: string): string => t(((cur.rule === 'sea' ? 'field.sea.g.' : 'field.g.') + GRP_OF.indexOf(grp)) as Key)
 interface ResRun { flank: { g: number; t: string } | null; kills: number[]; lost: Array<Record<string, number>> }
 const newRes = (): ResRun => ({ flank: null, kills: [0, 0, 0, 0, 0, 0], lost: [{}, {}, {}, {}, {}, {}] })
 let res: ResRun = newRes()

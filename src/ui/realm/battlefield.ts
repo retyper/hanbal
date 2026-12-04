@@ -908,7 +908,7 @@ function warBg(art: string, g: WarGround, def = false): string {
 export function warKind(r: Realm, l: BattleLine, me: string): { word: string; us: boolean } {
   const weAtk = l.atkFaction === me
   const node = r.nodes[l.node]
-  if (l.field === true) return { word: tr('war.warkind.1'), us: weAtk }
+  if (l.field === true) return { word: tr(l.via === 'sea' || l.via === 'mudflat' ? 'war.sea.kind' : 'war.warkind.1'), us: weAtk }
   if (l.ambush === 'success') return { word: weAtk ? tr('war.warkind.2') : tr('war.warkind.3'), us: weAtk }
   if (l.ambush === 'caught') return { word: weAtk ? tr('war.warkind.4') : tr('war.warkind.5'), us: !weAtk }
   const walled = node !== undefined && (node.kind === 'fort' || node.kind === 'capital' || node.tags.includes('palisade'))
@@ -3621,7 +3621,8 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
   }
   const place = after.nodes[l.node]?.name ?? prev.nodes[l.node]?.name ?? ''
   const foe = fname(foeF)
-  const sub = l.field === true ? tr('war.openhtml.1', { foe })
+  const fleet = l.field === true && (l.via === 'sea' || l.via === 'mudflat')
+  const sub = l.field === true ? tr(fleet ? 'war.sea.met' : 'war.openhtml.1', { foe })
     : weAtk ? tr('war.openhtml.2', { place })
     : tr('war.openhtml.3', { foe, place })
   const ground = warGround(prev, l)
@@ -3637,7 +3638,7 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
   // 땅 — 그림 칩으로 (형 10-25: "지형정보라던가 이런것도 이미지나 아이콘으로") · 진군 이야기는 맨 아래 마지막으로 (형: "대로로 당당히 다가섰다 이거는 vs 화면 하단에 마지막 오브젝트로")
   // 누가 치나 — 우리의 공격·기습 / 적의 침략·기습 / 길 위에서 맞닥뜨림 (형 10-25: "침략은 내가 공격하는것도 있잖아")
   const sneak = l.ambush !== 'none'
-  const kindWord = l.field === true ? tr('war.openhtml.5') : weAtk ? (sneak ? tr('war.warkind.2') : tr('war.openhtml.6')) : (sneak ? tr('war.warkind.3') : tr('war.openhtml.7'))
+  const kindWord = l.field === true ? tr(fleet ? 'war.sea.kind' : 'war.openhtml.5') : weAtk ? (sneak ? tr('war.warkind.2') : tr('war.openhtml.6')) : (sneak ? tr('war.warkind.3') : tr('war.openhtml.7'))
   const chips = terrChips(prev, l, me, foe)
   const ap = chips.find((c) => c.k === 'ap')
   const land = chips.filter((c) => c.k !== 'ap')
@@ -3645,7 +3646,7 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
   const t0 = 1.5
   const terr = land.length > 0 ? `<div class="woterr">${land.map((c, i) => `<div class="wotc${c.who !== '' ? ` ${c.who}` : ''}" style="--i:${i}"><img src="${art}icon/${c.icon}.png" alt=""><span><b>${esc(c.name)}</b>${c.who === 'us' ? `<em>${tr('war.wartip.2')}</em>` : c.who === 'foe' ? `<em>${tr('war.wartip.3')}</em>` : ''}<small>${esc(c.line)}</small></span></div>`).join('')}</div>` : ''
   const lastAt = t0 + land.length * 0.22 + 0.25
-  const intro = l.field === true ? tr('war.introline.1') : (ap?.line ?? '')
+  const intro = l.field === true ? tr(fleet ? 'war.sea.intro' : 'war.introline.1') : (ap?.line ?? '')
   return `<div class="wob" style="background-image:url('${warBg(art, ground, !weAtk)}');animation-duration:${D}s"></div><div class="wofl"></div><div class="wocol">`
     + `<div class="wohead"><b>${esc(warName(after, l))}</b><span>${esc(sub)}</span></div>`
     // 병종 짜임은 [공격, 지킴] 순으로 적혀 있다 — 우리가 지키는 싸움에서 0·1 을 그대로 썼더니 우리 칸에 적의 짜임이 떴다 (형 11-01: "군사구성 나랑 적이 반대로")

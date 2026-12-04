@@ -4,7 +4,7 @@ import { mountainSample, smoothGrade, tablelandHeights } from './tableland.ts'
  * 맵 — 바닥 칸 · 진영 · 조각 (docs/realm/battle-study/40-cards.md F2a · 30-integrated.md §3 첫 조각 다섯)
  *
  * 지어진 것: 대로(meet) · 개울(cross) · 목책(stake) · 기습(ambush) · 높은 터(high) + 비교용 hold(평지에서 한 편이 지킴).
- * 육상 기습은 여울과 방어시설을 보존한다. 바닷길·갯벌은 mapFor가 null을 돌려 수상 전투 경로로 넘긴다.
+ * 육상 기습은 여울과 방어시설을 보존한다. 바닷길에서 마주친 군대는 탁 트인 해전 지도로 들어간다.
  * 목책 마디·문은 열전 palisade.ts 의 마디·문 틀을 쓰지 않고 자료(Piece)만 새로 둔다 (열전 파일은 안 건드린다 · 마디 깨기는 F2b).
  * 칸 순서: cells[cu * w + cv]. 해시·기록은 cells 를 직접 훑는다 (JSON 을 거치지 않는다).
  */
@@ -217,10 +217,10 @@ function landAmbush(map: FieldMap, defender: 0 | 1, success: boolean): FieldMap 
   return {...map, camps}
 }
 
-/** Open water needs naval combat. Land approaches retain their terrain during an ambush. */
+/** Open water on a route is a fleet encounter. Settlements keep their existing approach rules. */
 export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
   const t = meta.tags
-  if (meta.water) return null
+  if (meta.water) return meta.field && meta.nodeKind === 'field' ? { ...mvpMap(), rule: 'sea' } : null
   if (t.moat || t.earthwall || t.palisade || t.palace) {
     const strength = (t.earthwall ? P.realm.fortEarth : 1) * (t.palace ? P.realm.palaceFort : 1)
     const fort = fortMap(defender,t.palisade===true,t.moat===true,meta.edgeKind==='ford'||meta.edgeKind==='reeds',!!(t.earthwall || t.palace),t.highland===true,strength)

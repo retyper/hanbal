@@ -1,3 +1,4 @@
+import { drawSea } from './viewSea.ts'
 import { drawSeasonQuilt } from './viewSeasonQuilt.ts'
 import { drawSeasonGateRoad, drawSeasonRiver, groundSeason, seasonScenery } from './viewSeasonGround.ts'
 import { drawUplandApproach, drawUplandScenery } from './viewUpland.ts'
@@ -660,6 +661,14 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   ctx.translate(vp.w / 2 + shake.x, vp.h / 2 + shake.y)
   ctx.scale(cam.zoom, cam.zoom)
   ctx.translate(-cam.x, -cam.y)
+  if (cur.rule === 'sea') {
+    const drawn = drawSea(ctx, art, view, cur, prev, alpha, nowMs, cam.zoom, selShow.ids, selShow.hero, heroPick)
+    drawRoutes(ctx, cur, nowMs, cam.zoom)
+    drawPops(ctx, nowMs, cam.zoom, F.flagBaseCells * F.cellPx, art, compact ? view : null)
+    ctx.restore()
+    drawVignette(ctx, vp.w, vp.h)
+    return drawn
+  }
   const painted = drawRiverFort(ctx, art, cur, view, nowMs)
   // 바닥 그림을 받는 동안은 어두운 바탕에 병사만 (언덕 그늘·강·물 띠를 맨바닥 위에 얹으면 다른 땅처럼 보였다 · 12-01)
   const groundReady = painted || drawGround(ctx, art, view, cur)

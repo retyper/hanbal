@@ -37,7 +37,7 @@ export function fieldEndButton(c: FrameBattle | undefined): 'field.again' | 'fie
 }
 
 export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta,militia:number): FieldMission | undefined {
-  if ((!a.player && !d.player) || ground.water) return
+  if ((!a.player && !d.player) || (ground.water && !(ground.field && ground.nodeKind === 'field'))) return
   const defender = a.player ? 1 : 0
   const army = (s:Side,levy:number): LiveSide => {
     const h = s.hero, art = h?.art

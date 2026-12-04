@@ -125,7 +125,7 @@ export function mountMini(root: HTMLElement, h: MiniHandlers): Mini {
     const cs = worldW / m.mapU * sc, rs = worldH / m.mapW * sc
     for (let cu = 0; cu < m.mapU; cu++) for (let cv2 = 0; cv2 < m.mapW; cv2++) {
       const at = cu * m.mapW + cv2
-      x.fillStyle = heights && (m.cells[at] === 0 || m.cells[at] === G_HIGH) ? BENCHES[Math.min(5,Math.floor(heights[at]! / 190))]! : GROUND[m.cells[at] ?? 0] ?? GROUND[0]
+      x.fillStyle = m.rule === 'sea' ? '#36677c' : heights && (m.cells[at] === 0 || m.cells[at] === G_HIGH) ? BENCHES[Math.min(5,Math.floor(heights[at]! / 190))]! : GROUND[m.cells[at] ?? 0] ?? GROUND[0]
       x.fillRect(Math.floor(cu * cs), Math.floor(cv2 * rs), Math.ceil(cs) + 1, Math.ceil(rs) + 1)
     }
     // 높은 터 가장자리: 옆이 낮은 칸이면 그쪽 변에 어두운 줄

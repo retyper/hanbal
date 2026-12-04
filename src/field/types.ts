@@ -370,7 +370,7 @@ export interface Camp {
 export interface Piece { id: number; kind: 'stake' | 'gate' | 'moat'; u0: number; v0: number; u1: number; v1: number; hp: number; owner: 0 | 1; rem?: number; maxHp?: number; open?: boolean }
 
 /** 맵의 규칙 이름 — 지어진 것만 (공성·수상은 mapFor 가 null) · hold 는 평지에서 한 편이 지키는 비교용 */
-export type MapRule = 'meet' | 'cross' | 'stake' | 'ambush' | 'high' | 'hold'
+export type MapRule = 'meet' | 'cross' | 'stake' | 'ambush' | 'high' | 'hold' | 'sea'
 
 /** 지도 — cells[cu * w + cv] 가 칸마다 바닥 종류 (u, w 는 칸 수). JSON 을 거치지 않는다(Uint8Array) */
 export interface FieldMap {
