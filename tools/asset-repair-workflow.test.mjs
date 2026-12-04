@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {packedRejection,validSourceGrid} from './asset-regeneration.mjs'
-import {reviewBlock} from './asset-repair-workflow.mjs'
+import {createHash} from 'node:crypto'
+import {reviewBlock,validHdMetadata} from './asset-repair-workflow.mjs'
 test('a compact input sheet must supply exactly one cell per selected destination', ()=>{
   assert.equal(validSourceGrid([2,1],[18,19]),true)
   assert.equal(validSourceGrid([3,2],[12,13,14,15,16,17]),true)
@@ -30,4 +31,15 @@ test('a packed generation retries only for a rejection tied to those exact pixel
   assert.match(packedRejection(candidate,{sha1},{base:{...pass,same:false,notes:'Attack repeats'}}),/Attack repeats/)
   assert.equal(packedRejection(candidate,{sha1},{base:{...pass,sha1:original,same:false}}),null)
   assert.match(packedRejection(candidate,{sha1},{hd:{...pass,sha1:candidate.hdSha1,same:false,notes:'HD face changed'}}),/HD face changed/)
+})
+
+test('HD provenance is tied to actual pixels, registered cell dimensions and native scale', ()=>{
+  const bytes = Buffer.from('new native source')
+  const layout = {cell:[384,320],cols:10}
+  const meta = {...layout,feet:312,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),
+    scale:{grid:1.3},sources:{grid:'master.png'}}
+  assert.equal(validHdMetadata(meta,bytes,layout),true)
+  assert.equal(validHdMetadata({...meta,scale:{grid:1.301}},bytes,layout),false)
+  assert.equal(validHdMetadata(meta,Buffer.from('different pixels'),layout),false)
+  assert.equal(validHdMetadata({...meta,cols:9},bytes,layout),false)
 })

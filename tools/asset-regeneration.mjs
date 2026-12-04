@@ -112,7 +112,7 @@ export function regenerateMissing(plan, options) {
       }
       const {entry,hd} = job
       const props = [...entry.cell,entry.feet,entry.bodyPx].map(String)
-      if (hd) props.push('--hd',...hd.cell.map(String),String(hd.cols))
+      if (hd) props.push('--hd',...hd.cell.map(String),String(hd.cols),'--hd-meta',join(inbox,job.key+'-native-hd.json'))
       if (job.frames) props.push('--previous',job.sourceFile,'--frames',...job.frames.map(String))
       if (job.sourceGrid) props.push('--source-grid',...job.sourceGrid.map(String))
       const baked = spawnSync(python,[...pyOptions,'-B',join(root,'tools/sprite-kit/bake-repair-grid.py'),job.out,job.output,...props],

@@ -1780,7 +1780,7 @@
   }
  },
  "maenun": {
-  "bytes": 1334846,
+  "bytes": 1485956,
   "cell": [
    384,
    320
@@ -1788,16 +1788,13 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "attack": 0.8571,
-   "hdx": 0.7863,
-   "walk": 0.9753
+   "grid": 1.3
   },
-  "sha256": "5a03402b9ab91a377729e9bdf7e0e9f967e704c30e3d1de8b7ec9ed2a8cd4038",
+  "sha256": "6cd9d4d5a8d601db7d84c2ae3b840f8c7053e775431e63f96462d3bcebf12c91",
   "sources": {
-   "attack": "codex70/attack8_maenun.png",
-   "hdx": "codex75/hdx_maenun.png",
-   "walk": "codex68/walk8_maenun.png"
-  }
+   "grid": "quality-wave-1205/maenun/raw.png"
+  },
+  "sourceSha256": "e172379e753f195f235d91364095a30a5bab3597dc218e21bd7bf47951a65565"
  },
  "mir": {
   "bytes": 1173879,

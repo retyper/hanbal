@@ -12,10 +12,12 @@ import { loadCache, REVIEW_SCHEMA, rowOf } from './asset-vision.mjs'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const sprites = join(root, 'public/realm/anim-px')
 const cachePath = join(root, 'tools/asset-vision-cache.json')
+const hdRegistryPath = join(root, 'tools/sprite-kit/hero-hd2.json')
 const defaultQueue = 'D:/에셋창고/tmp/asset-lint/regenerate.json'
 const validKey = /^gen-[a-z0-9][a-z0-9-]*$/
 const readJson = file => JSON.parse(readFileSync(file, 'utf8'))
 const hash = bytes => createHash('sha1').update(bytes).digest('hex')
+const hash256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const sorted = value => Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b, 'en')))
 
 export function reviewBlock(review, candidate, expectedOriginal, production) {
@@ -37,6 +39,15 @@ function writeAtomically(file, bytes) {
   }
 }
 
+export function validHdMetadata(meta, bytes, layout) {
+  const scales = Object.values(meta?.scale ?? {})
+  return meta?.sha256 === hash256(bytes) && meta.bytes === bytes.length
+    && meta.cell?.[0] === layout.cell[0] && meta.cell?.[1] === layout.cell[1] && meta.cols === layout.cols
+    && Number.isInteger(meta.feet) && meta.feet >= 300 && meta.feet <= 320
+    && scales.length > 0 && scales.every(scale=>Number.isFinite(scale) && scale>0 && scale<=1.3)
+    && Object.keys(meta.sources ?? {}).length > 0
+}
+
 function applyBatch(eligible, visual) {
   // Reinspect the production fingerprint after acquiring the writer lock.
   const lock = join(root, 'tools/.asset-repair.lock')
@@ -49,13 +60,20 @@ function applyBatch(eligible, visual) {
       const after = readFileSync(item.file)
       if (hash(after) !== item.sha1) throw new Error(item.key + ': candidate file changed')
       return { file:item.live, before, after }
-    })
+    }).filter(({before,after})=>!before.equals(after))
     const cache = loadCache(cachePath)
     for (const item of eligible) {
       cache[item.key] = visual[item.key]
       if (item.hd) cache[item.hd.key] = visual[item.hd.key]
     }
     writes.push({file:cachePath, before:readFileSync(cachePath), after:JSON.stringify(sorted(cache),null,1)+'\n'})
+    const registered = eligible.filter(item => item.hd?.metadata)
+    if (registered.length) {
+      const registryBytes = readFileSync(hdRegistryPath)
+      const registry = JSON.parse(registryBytes)
+      for (const {key,hd} of registered) registry[key.slice(4)] = hd.metadata
+      writes.push({file:hdRegistryPath,before:registryBytes,after:JSON.stringify(registry,null,1)+'\n'})
+    }
     const completed = []
     try {
       for (const write of writes) {
@@ -133,18 +151,21 @@ async function main() {
   const generation = args.includes('--regenerate') || generator
     ? regenerateMissing(plan,{root,inbox,sprites,manifest,provider:generator,retry:args.includes('--retry-generation'),runStage}) : new Map()
   const visualPath = join(inbox,'asset-vision-cache.json')
+  const hdRegistry = readJson(hdRegistryPath)
   const candidates = plan.map(job => {
     const live = join(sprites, job.key + '.png')
     const file = join(inbox, job.key + '.png')
     const production = hash(readFileSync(live))
     const sha1 = existsSync(file) ? hash(readFileSync(file)) : null
-    if (production === sha1) return {...job, live, file, sha1, status:'unchanged'}
     if (!sha1) return {...job, live, file, sha1, status:generation.get(job.key)?.status ?? 'awaiting-candidate'}
     const hdKey = job.key + '_hd'
     const hdLive = spritePath(sprites,hdKey)
     const hdProduction = spriteHash(hdLive)
     const hdFile = spritePath(inbox,hdKey)
     const hdCandidate = spriteHash(hdFile)
+    if (production === sha1 && (!hdCandidate || hdCandidate === hdProduction)) {
+      return {...job, live, file, sha1, status:'unchanged'}
+    }
     const candidate = {...job, live, file, sha1, status:'check'}
     if (job.source !== production || (job.sourceHD && job.sourceHD !== hdProduction)) {
       candidate.status = 'Production sprite changed since this repair was queued'
@@ -157,7 +178,10 @@ async function main() {
     if (hdProduction) {
       const layout = HERO_HD_SHEETS['anim-px/'+hdKey+'.png']
       if (!layout) return {...candidate,status:'unknown-hd-layout'}
-      candidate.hd = { key:hdKey, live:hdLive, file:hdFile, sha1:hdCandidate, source:hdProduction, layout }
+      const metadataFile = join(inbox,job.key+'-native-hd.json')
+      const metadata = existsSync(metadataFile) ? readJson(metadataFile) : hdRegistry[job.key.slice(4)]
+      if (!validHdMetadata(metadata,readFileSync(hdFile),layout)) return {...candidate,status:'needs-hd-provenance'}
+      candidate.hd = { key:hdKey, live:hdLive, file:hdFile, sha1:hdCandidate, source:hdProduction, layout, metadata }
     }
     return candidate
   })

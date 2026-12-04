@@ -3165,11 +3165,11 @@
  },
  "gen-maenun_hd": {
   "schema": 2,
-  "sha1": "b8ae120f1c97b5760f63e769a0d5a0d0bccdec85",
+  "sha1": "7de1714a9c3fcaf8221af2b0674bdf6617a55598",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "Compared all 20 frames at HD. Dark shoulder plates and the hip quiver remain in the same design. At frame 15 two sections connect both bow ends to the drawn nock, followed by the empty hand. Clear exterior alpha with a complete downed body and bow.",
+  "notes": "Compared all twenty HD frames after rebaking from original art at 1.3 maximum enlargement. Same narrow face, low knot, single feather, dark leather and top-plate details in walk, attack, hit and side-down. Frame 15 has a continuous drawn bowstring, frame 16 releases the arrow from an empty hand. Both boots and bow fully contained.",
   "at": "2026-12-04"
  },
  "gen-malgalgi": {
