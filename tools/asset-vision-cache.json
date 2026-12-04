@@ -1756,12 +1756,13 @@
   "at": "2026-12-02"
  },
  "gen-base-g-54-mokji-mahan": {
-  "sha1": "f97636c6371cd8fba646e0c629a5db2c009be2bd",
+  "schema": 2,
+  "sha1": "bd200ebed9980716dd8abdb3f6acce0db6fcf4a2",
   "same": true,
-  "confidence": 0.9,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "Reviewed all twenty cells. Six new attack cells preserve the aging face, gray knotted hair, sleeve wraps, lamellar plates and orange spear tassel. The brace, draw-back, lunges and recovery are distinct, with intact boots and spear throughout. Standing, walk, hit and downed cells are retained.",
+  "at": "2026-12-04"
  },
  "gen-base-g-55-saro-bakdal": {
   "schema": 2,
@@ -2658,21 +2659,13 @@
   "at": "2026-12-02"
  },
  "gen-eomni": {
-  "sha1": "458d95d95ac8b9609edbbd814989ab61b02a9e2d",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 4,
-    "what": "weapon is a blunt staff/club with a flared knob end; the leaf-shaped stone spearhead from cell 1 is missing"
-   },
-   {
-    "cell": 5,
-    "what": "weapon is a blunt staff/club with a flared knob end; the leaf-shaped stone spearhead from cell 1 is missing"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "ea350234b34812589d7880583a25ba2bb99c8096",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all twenty cells against the current idle. Frames 15 and 16 keep the feathered mantle, braided side hair, two-handed right lunge and boots, with a complete bound stone point visible. The rest of the sheet is preserved.",
+  "at": "2026-12-04"
  },
  "gen-eureum": {
   "sha1": "ad9f85c0b3be97fb3e6f34230851fbab8ff872f5",
@@ -3149,21 +3142,13 @@
   "at": "2026-12-02"
  },
  "gen-nuri": {
-  "sha1": "0b2791b5ec3a819a7d6546e807c6090262bdbbaf",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 4,
-    "what": "weapon is a plain staff with round knobs on both ends; the spear blade tip from cell 1 is missing"
-   },
-   {
-    "cell": 5,
-    "what": "weapon is a plain staff with knobbed ends instead of the bladed spear from cell 1"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "02e4ce2e397309201cd299a6957080da3633b6af",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all twenty cells. Frames 15 and 16 keep the white padded sleeves, cream bun decoration and dark knee-length trousers, and both hands grasp the same long spear with its leaf-shaped head. The rest of the sheet is preserved.",
+  "at": "2026-12-04"
  },
  "gen-ocheongan": {
   "schema": 2,
