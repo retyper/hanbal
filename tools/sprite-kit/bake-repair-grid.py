@@ -7,7 +7,7 @@ from PIL import Image
 
 NFRAMES = 20
 
-def read_frames(path):
+def read_frames(path, cols=5, rows=4):
     with Image.open(path) as image:
         sheet = image.convert('RGBA')
     if sheet.getchannel('A').getextrema()[0] > 24:
@@ -21,13 +21,14 @@ def read_frames(path):
         values[matte,3] = 0
         sheet = Image.fromarray(values)
     frames = []
-    for n in range(NFRAMES):
-        x,y = n % 5,n // 5
-        left, top = round(x*sheet.width/5), round(y*sheet.height/4)
-        right, bottom = round((x+1)*sheet.width/5), round((y+1)*sheet.height/4)
+    for n in range(cols * rows):
+        x,y = n % cols,n // cols
+        left, top = round(x*sheet.width/cols), round(y*sheet.height/rows)
+        right, bottom = round((x+1)*sheet.width/cols), round((y+1)*sheet.height/rows)
         frame = sheet.crop((left,top,right,bottom))
         alpha = frame.getchannel('A')
-        bounds = alpha.point(lambda value: 255 if value >= 48 else 0).getbbox()
+        cutoff = 48 if (cols,rows) == (5,4) else 80
+        bounds = alpha.point(lambda value: 255 if value >= cutoff else 0).getbbox()
         if not bounds:
             raise ValueError(f'Frame {n} is blank')
         a,b,c,d = bounds
@@ -61,6 +62,28 @@ def preserve_other_cells(draft, path, cols, cw, ch, frames):
         old.paste(draft.crop((x,y,x+cw,y+ch)),(x,y))
     return old
 
+def patch_atlas(path, frames, destinations, cw, ch, cols, feet):
+    with Image.open(path) as img:
+        atlas = img.convert('RGBA')
+    if atlas.size != (cols*cw, ch*((NFRAMES+cols-1)//cols)):
+        raise ValueError('Existing atlas dimensions changed')
+    for part, n in zip(frames, destinations):
+        x, y = (n%cols)*cw, (n//cols)*ch
+        old = atlas.crop((x, y, x+cw, y+ch)).getchannel('A')
+        bounds = old.point(lambda value: 255 if value >= 48 else 0).getbbox()
+        if not bounds:
+            raise ValueError(f'Existing frame {n} is blank')
+        a, b, c, d = bounds
+        # The prone body is matched horizontally. Other poses keep the body height.
+        target = (c-a)/part.width if n==19 else (d-b)/part.height
+        fit = min(target, (cw-8)/part.width, (feet-4)/part.height)
+        part = part.resize((max(1,round(part.width*fit)),max(1,round(part.height*fit))),
+                           Image.Resampling.LANCZOS)
+        cell = Image.new('RGBA',(cw,ch))
+        cell.alpha_composite(part,((cw-part.width)//2,feet-part.height))
+        atlas.paste(cell,(x,y))
+    return atlas
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('source',type=Path)
@@ -72,22 +95,28 @@ def main():
     parser.add_argument('--hd',nargs=3,type=int,metavar=('WIDTH','HEIGHT','COLS'))
     parser.add_argument('--previous',type=Path)
     parser.add_argument('--frames',nargs='+',type=int)
+    parser.add_argument('--source-grid',nargs=2,type=int,metavar=('COLS','ROWS'))
     args = parser.parse_args()
     if bool(args.previous) != bool(args.frames):
         parser.error('--previous and --frames must be used together')
     if args.frames and (len(set(args.frames)) != len(args.frames) or any(n<0 or n>=NFRAMES for n in args.frames)):
         parser.error('Expected distinct zero-based frames from 0 through 19')
-    frames = read_frames(args.source)
-    base = atlas(frames,args.width,args.height,NFRAMES,args.feet,args.body)
+    if args.source_grid and (not args.frames or min(args.source_grid) < 1 or np.prod(args.source_grid) != len(args.frames)):
+        parser.error('The source grid must contain exactly the selected frames')
+    frames = read_frames(args.source,*(args.source_grid or (5,4)))
+
+    def build(path, cw, ch, cols, feet, body):
+        if args.source_grid:
+            return patch_atlas(path,frames,args.frames,cw,ch,cols,feet)
+        draft = atlas(frames,cw,ch,cols,feet,body)
+        return preserve_other_cells(draft,path,cols,cw,ch,args.frames) if args.frames else draft
+
+    base = build(args.previous,args.width,args.height,NFRAMES,args.feet,args.body)
     hd = None
     if args.hd:
         width,height,cols = args.hd
-        hd = atlas(frames,width,height,cols,round(args.feet*height/args.height),round(args.body*height/args.height))
-    if args.frames:
-        base = preserve_other_cells(base,args.previous,NFRAMES,args.width,args.height,args.frames)
-        if hd is not None:
-            path = args.previous.with_stem(args.previous.stem+'_hd')
-            hd = preserve_other_cells(hd,path,cols,width,height,args.frames)
+        path = args.previous.with_stem(args.previous.stem+'_hd') if args.previous else None
+        hd = build(path,width,height,cols,round(args.feet*height/args.height),round(args.body*height/args.height))
     outputs = [(args.output,base)]
     if hd is not None:
         outputs.append((args.output.with_stem(args.output.stem+'_hd'),hd))

@@ -1,7 +1,15 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {packedRejection} from './asset-regeneration.mjs'
+import {packedRejection,validSourceGrid} from './asset-regeneration.mjs'
 import {reviewBlock} from './asset-repair-workflow.mjs'
+test('a compact input sheet must supply exactly one cell per selected destination', ()=>{
+  assert.equal(validSourceGrid([2,1],[18,19]),true)
+  assert.equal(validSourceGrid([3,2],[12,13,14,15,16,17]),true)
+  assert.equal(validSourceGrid([5,4],[18,19]),false)
+  assert.equal(validSourceGrid([2,1],undefined),false)
+  assert.equal(validSourceGrid([2,0],[]),false)
+})
+
 const sha1 = 'a'.repeat(40)
 const original = 'b'.repeat(40)
 const pass = { schema:2,same:true,sha1,problems:[],model:'local-visual',notes:'Compared all twenty frames.' }

@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { inspectSpriteFiles } from './asset-lint.mjs'
-import { regenerateMissing } from './asset-regeneration.mjs'
+import { regenerateMissing, validSourceGrid } from './asset-regeneration.mjs'
 import { HERO_HD_SHEETS } from '../src/raid/hero-hd.ts'
 import { loadCache, REVIEW_SCHEMA, rowOf } from './asset-vision.mjs'
 
@@ -112,17 +112,18 @@ async function main() {
     const plan = readJson(queue).map(job => {
       if (!validKey.test(job.key) || !manifest[job.key]) throw new Error('Unknown sprite key: ' + job.key)
       const live = join(sprites, job.key + '.png')
-      return {key:job.key, source:hash(readFileSync(live)), sourceHD:spriteHash(spritePath(sprites,job.key+'_hd')), motion:job.motion, findings:job.findings, frames:job.frames}
+      return {key:job.key, source:hash(readFileSync(live)), sourceHD:spriteHash(spritePath(sprites,job.key+'_hd')), motion:job.motion, findings:job.findings, frames:job.frames, sourceGrid:job.sourceGrid}
     })
     writeFileSync(planFile, JSON.stringify(plan,null,2)+'\n', {flag:'wx'})
   }
   const plan = readJson(planFile)
   if (new Set(plan.map(job => job.key)).size !== plan.length) throw new Error('Duplicate sprite in repair plan')
-  for (const {key,frames} of plan) {
+  for (const {key,frames,sourceGrid} of plan) {
     if (!validKey.test(key) || !manifest[key]) throw new Error('Unknown sprite key: ' + key)
     if (frames && (!Array.isArray(frames) || !frames.length || new Set(frames).size!==frames.length || frames.some(n=>!Number.isInteger(n)||n<0||n>=20))) {
       throw new Error('Invalid frame selection: '+key)
     }
+    if (sourceGrid !== undefined && !validSourceGrid(sourceGrid,frames)) throw new Error('Invalid source grid: '+key)
   }
   if (archive) {
     const python = process.env.SPRITE_PYTHON || (process.platform === 'win32' ? 'py' : 'python3')

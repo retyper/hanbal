@@ -34,13 +34,18 @@ function archiveRejected(inbox, last, files) {
   for (const [,path] of files) rmSync(path)
 }
 
+export function validSourceGrid(grid, frames) {
+  return Array.isArray(grid) && grid.length === 2 && grid.every(value=>Number.isInteger(value) && value>0 && value<=20)
+    && grid[0]*grid[1] === frames?.length
+}
+
 function regenerationJobs(plan, options, old) {
   const {inbox, sprites, manifest, retry} = options
   const folder = join(inbox,'generated')
   const jobs = []
   const report = retry ? readBatch(join(inbox,'report.json')) : new Map()
   const visual = retry ? loadCache(join(inbox,'asset-vision-cache.json')) : {}
-  for (const {key,source,sourceHD,findings,motion,frames} of plan) {
+  for (const {key,source,sourceHD,findings,motion,frames,sourceGrid} of plan) {
     const entry = manifest[key]
     const sourceFile = join(sprites,key+'.png')
     const output = join(inbox,key+'.png')
@@ -71,11 +76,14 @@ function regenerationJobs(plan, options, old) {
     if (retry && (retryPacked || last?.status === 'invalid-generated-grid') && attempt < 2) attempt++
     const reference = join(folder,key+'-reference.png')
     const out = join(folder,key+(attempt?'-retry'+attempt:'')+'.png')
-    const prompt = [BRIEF, ...(findings ?? []), JSON.stringify(motion ?? []), frames ? 'Priority frames to repair: '+frames.join(', ') : '',
+    const layout = sourceGrid
+      ? 'Draw only '+frames.length+' poses in an exact '+sourceGrid[0]+' by '+sourceGrid[1]+' transparent grid. Read left to right and top to bottom; the cells correspond to these installed poses in this order: '+frames.join(', ')+'. Use the reference for the design, pose and scale of those cells. Do not add other poses or any solid backdrop.'
+      : BRIEF
+    const prompt = [layout, ...(findings ?? []), JSON.stringify(motion ?? []), frames ? 'Priority frames to repair: '+frames.join(', ') : '',
       feedback ? 'Prior technical rejection: '+feedback : ''].join('\n')
     mkdirSync(folder,{recursive:true})
     writeFileSync(reference,rowOf(sourceFile,entry))
-    jobs.push({key,output,entry,hd,attempt,out,frames,sourceFile,feedback,images:[reference],prompt,size:'1536x1024'})
+    jobs.push({key,output,entry,hd,attempt,out,frames,sourceGrid,sourceFile,feedback,images:[reference],prompt,size:'1536x1024'})
   }
   return jobs
 }
@@ -106,6 +114,7 @@ export function regenerateMissing(plan, options) {
       const props = [...entry.cell,entry.feet,entry.bodyPx].map(String)
       if (hd) props.push('--hd',...hd.cell.map(String),String(hd.cols))
       if (job.frames) props.push('--previous',job.sourceFile,'--frames',...job.frames.map(String))
+      if (job.sourceGrid) props.push('--source-grid',...job.sourceGrid.map(String))
       const baked = spawnSync(python,[...pyOptions,'-B',join(root,'tools/sprite-kit/bake-repair-grid.py'),job.out,job.output,...props],
         {cwd:root,stdio:['ignore','pipe','pipe'],encoding:'utf8',windowsHide:true})
       if (baked.error) throw baked.error

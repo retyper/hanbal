@@ -1106,21 +1106,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-jinha": {
-  "sha1": "2c3c4616200a472ad5064e4b12430875e8f2df5c",
-  "same": false,
-  "confidence": 0.72,
-  "problems": [
-   {
-    "cell": 4,
-    "what": "Noticeably taller, slimmer body with a smaller head relative to the body than cell 1's compact proportions; the face also reads older and more serious"
-   },
-   {
-    "cell": 5,
-    "what": "Same as cell 4: elongated, taller figure with a smaller head ratio and a more mature, stern face than cell 1"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "f5902591c1b3dfa1306ab61a0acd51e2ed29497d",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty frames after removing the chroma-fringe attempt. Walking keeps the same adult face, head size, braided wrap, red and gold shoulder pieces and paired bells. The hand extends and retracts during invocation. The original side-down figure is preserved and the new nineteen sprites have intact bell staff and boots.",
+  "at": "2026-12-04"
  },
  "gen-aw1-jumong": {
   "sha1": "a438e1c12f6bec47da34ed27a9bf099b478538a4",
@@ -1193,17 +1185,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-mdallae": {
-  "sha1": "85cb2a5755399e0298548ee8d5b5d933e6441088",
-  "same": false,
-  "confidence": 0.62,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "Outfit changes: a long blue-purple robe/dress covers the legs to the boots, and leather lamellar plates sit on the torso. Cell 1 has a dark robe split open at the legs with the plated leather skirt at the waist."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "4c61534b317434de455b33c4531d462d17390b21",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty. Preserved 0 through 17 byte-for-byte. Same wrapped dark hair, fur shoulder and waist plates in hit and side-down poses, with consistent proportions. The short navy layers, fully visible boots and complete bronze tasselled spear are intact. No pink residue in the new frames.",
+  "at": "2026-12-04"
  },
  "gen-aw1-mir": {
   "sha1": "549f5d639cf1de7ae11440b9e721323dae7c31be",
@@ -1380,17 +1368,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-sogeumbi": {
-  "sha1": "4482491f0e14b8c5dd4a87d078e8e427aab763fb",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "outfit shifts to a redder, ornately patterned armored tunic with red trim, and the rope coil on the shoulder is gone; cell 1 has a plainer brown wrap jacket with a rope coil"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "5c5799bfdfe94ffae292a176c930ad2981fcb548",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty at game scale. Current idle, walk and attacks are exact. The replacement hit keeps the older adult face, brown top knot, broad bronze shoulders, dark trouser layers and boots. The side-down figure has the same shoulder bands, arm wraps and skirt mesh; full sword and both boots fit. No white contour or change to the frame size.",
+  "at": "2026-12-04"
  },
  "gen-aw1-songbi": {
   "sha1": "05deeb58a1635323bc097f985033fbf55eec2c77",
