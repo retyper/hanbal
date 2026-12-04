@@ -136,12 +136,13 @@ const CSS = `
 @keyframes fd-chunk{to{transform:translateY(52px) rotate(var(--r,16deg));opacity:0}}
 .fd-fly{position:absolute;left:0;top:0;z-index:6;pointer-events:none;font-size:20px;font-weight:800;color:color-mix(in srgb,var(--fd-side-0) 60%,white);text-shadow:0 0 3px #000,0 1px 3px #000;transition:transform .45s cubic-bezier(.5,0,.8,1),opacity .45s}
 .fd-fly.b{color:color-mix(in srgb,var(--fd-side-1) 60%,white)}
-#fd-end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,7,4,.62);pointer-events:auto;animation:fdendin .25s ease-out var(--fd-ed,0ms) both}
+#fd-end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;animation:fdendin .25s ease-out var(--fd-ed,0ms) both}
 #fd-end[hidden]{display:none}
 body.fd-campend :is(#fd-edge,#fd-hud,#fd-mini,#fd-strip,#fd-orders,#fd-selname,#fd-objective,#fd-say,#fd-tip,#fd-big,#fd-hint,#fd-lines,#fd-foeline,#fd-stick,#fd-goal,#fd-step){display:none!important}
-body.fd-campend::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 45%,#0006,#000c);z-index:4;pointer-events:none;animation:fdveil 3.6s ease-out both}
+#field.fd-ending::before{content:'';position:absolute;inset:0;background:rgba(10,7,4,.62);z-index:4;pointer-events:none;animation:fdendin .25s ease-out both}
+#field.fd-ending.fd-defeated::before{background:rgba(32,16,12,.7)}
+body.fd-campend #field.fd-ending::before{background:radial-gradient(ellipse at 50% 45%,#0006,#000c)}
 /* 어두워졌다가 승패가 보이는 동안 머물고 다시 밝아진다 — 계속 어두우면 끝난 판을 못 본다 (형 11-30) */
-@keyframes fdveil{0%{opacity:0}15%{opacity:1}60%{opacity:1}100%{opacity:0}}
 body.fd-campend #fd-end>div{background:none;border:0;padding:0}
 body.fd-campend #fd-end :is(#fd-endtext,.l1,.l2,.st,.cz){display:none}
 body.fd-campend #fd-end button{font-size:18px;padding:12px 40px;background:#e8c374;color:#2a1a08;border-color:#ffe2a0;font-weight:800}
@@ -166,7 +167,6 @@ body.fd-campend #fd-end button{font-size:18px;padding:12px 40px;background:#e8c3
 #fd-end .cz{margin:2px 0 10px;font-size:15px;font-weight:700;color:#f3ecd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(560px,90vw)}
 #fd-end .fd-end-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-items:stretch;margin-top:8px}
 #fd-end #fd-again2{min-width:180px;min-height:48px;font-size:19px;font-weight:700;border:1px solid #f4dfa6;color:#2b1a09;background:linear-gradient(180deg,#e7c47d,#c08a3e 55%,#8d5f26);box-shadow:0 3px 0 #5a3a14,0 6px 14px #0008}
-#fd-end.lose{background:rgba(32,16,12,.7)}
 @keyframes fdendin{from{opacity:0}to{opacity:1}}
 body.fd-campend #fd-end{background:none;align-items:flex-end;padding-bottom:calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;pointer-events:none;animation:none}
 body.fd-campend #fd-end .fd-big3{display:none}
@@ -400,7 +400,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
       el.addEventListener('transitionend', () => { if (el.isConnected) { el.remove(); restart(bars[side], 'sh'); bars[side].classList.add('up'); upUntil[side] = performance.now() + P.field.goldFlashMs } })
     },
     showEnd(m, stats, why, next, line, cap) {
-      if (m === null || m.end === null) { if (!end.hidden) flourish.replaceChildren(); end.hidden = true; nxKey = ''; bigKey = ''; capKey = ''; endCap.hidden = true; return }
+      if (m === null || m.end === null) { if (!end.hidden) { flourish.replaceChildren(); root.classList.remove('fd-ending', 'fd-defeated'); document.body.classList.remove('fd-campend') } end.hidden = true; nxKey = ''; bigKey = ''; capKey = ''; endCap.hidden = true; return }
       const ck = cap ?? ''
       if (ck !== capKey) {
         capKey = ck
@@ -414,6 +414,8 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
         const title = t(keys[grade])
         endText.textContent = title
         // 큰 승리·패배 그림(winfx)이 걷힐 때 결과 판이 들어온다 (비김·전역 복귀는 곧바로) · 진 판은 붉은 글자에 빛 없음
+        root.classList.add('fd-ending')
+        root.classList.toggle('fd-defeated', m.winner === 1)
         end.classList.toggle('lose', m.winner === 1)
         end.classList.toggle('draw', grade === 'draw')
         end.style.setProperty('--fd-ed', `${campaign || grade === 'draw' ? 0 : P.field.endCardDelayMs}ms`)
