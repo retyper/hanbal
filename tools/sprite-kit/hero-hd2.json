@@ -1,23 +1,20 @@
 {
  "ara": {
-  "bytes": 1230667,
+  "bytes": 1275894,
   "cell": [
    464,
    320
   ],
   "cols": 8,
-  "feet": 312,
+  "feet": 308,
   "scale": {
-   "attack": 1.2545,
-   "hdx": 0.8492,
-   "walk": 0.6935
+   "grid": 1.3
   },
-  "sha256": "bfde0d63c098858fb9fd7c8cc0b0775e6a0756ff63f22c0556a11c13a628de48",
+  "sha256": "28cef28345c23dc5e0e8e20c129a5030e763e408df7853d3673f86bbf5187878",
   "sources": {
-   "attack": "codex67/attack8_ara.png",
-   "hdx": "codex75/hdx_ara.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/ara-prop20261117-walk.png"
-  }
+   "grid": "gen-ara.png"
+  },
+  "sourceSha256": "a7ee6a721713139458ecab4b26f22dcf0cd1aae1ab067e40d52aebb899e07025"
  },
  "areum": {
   "bytes": 1169660,
@@ -57,24 +54,21 @@
   "sourceSha256": "210fa34599c608d10e2b843d3df60a2d920b6a337614281ccfef9f2fb2cf65d8"
  },
  "aw1-ara": {
-  "bytes": 1470936,
+  "bytes": 1529489,
   "cell": [
    448,
    320
   ],
   "cols": 9,
-  "feet": 312,
+  "feet": 308,
   "scale": {
-   "attack": 1.0222,
-   "hdx": 0.7688,
-   "walk": 1.0073
+   "grid": 1.18966
   },
-  "sha256": "d7083fd2708a8a9e4510d61988ec50fd148898bb8dc533735a9e8c92d5f5d445",
+  "sha256": "d90160b8a21af0fac9375d16024c1fa8371dae988d3ca2a9fc680fdcb70ddcc9",
   "sources": {
-   "attack": "codex70/attack8_aw1-ara.png",
-   "hdx": "codex75/hdx_aw1-ara.png",
-   "walk": "codex68/walk8_aw1-ara.png"
-  }
+   "grid": "gen-aw1-ara-retry1.png"
+  },
+  "sourceSha256": "221c04d43516cd13dbba2ad48d0a021154b7cf8115c972e1144e0591e8a494b3"
  },
  "aw1-base-g-38-chopal-palmae": {
   "bytes": 1679452,
@@ -177,24 +171,21 @@
   }
  },
  "aw1-base-w-25-bihwa-priestess": {
-  "bytes": 1946663,
+  "bytes": 1700479,
   "cell": [
    368,
    320
   ],
   "cols": 11,
-  "feet": 312,
+  "feet": 308,
   "scale": {
-   "attack": 1.0821,
-   "hdx": 0.8709,
-   "walk": 0.8464
+   "grid": 1.2193
   },
-  "sha256": "809bf7e6d10f29bdd00e030c27aab254e0d74f4a8ea1a3b39f08122b089311a1",
+  "sha256": "556cb0a4f7c822a9aa3441979241fdd0832639b6a47efa963a2734e555f5c083",
   "sources": {
-   "attack": "codex70/attack8_aw1-base-w-25-bihwa-priestess.png",
-   "hdx": "codex78/hdx_aw1-base-w-25-bihwa-priestess.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/awakened-20261114/intake-20261118/aw1-base-w-25-bihwa-priestess-walk.png"
-  }
+   "grid": "gen-aw1-base-w-25-bihwa-priestess.png"
+  },
+  "sourceSha256": "e61250a76775320518137864ecff4b0169fa1d08b0be00dea9e53139f385e573"
  },
  "aw1-base-w-29-golpo-janmul": {
   "bytes": 1559101,
@@ -997,24 +988,21 @@
   }
  },
  "base-w-25-bihwa-priestess": {
-  "bytes": 1520891,
+  "bytes": 1550742,
   "cell": [
    432,
    320
   ],
   "cols": 9,
-  "feet": 312,
+  "feet": 308,
   "scale": {
-   "attack": 1.1845,
-   "hdx": 0.7931,
-   "walk": 1.0514
+   "grid": 1.17447
   },
-  "sha256": "ee58c695bffbdbed459ccfe05381ddfb6c89e214af01fdde8a8bcc18b45d2219",
+  "sha256": "99bbe5685967d3e6a0f595a0c35d7074f6877e44b6ed9156c1e6cce5bc968f08",
   "sources": {
-   "attack": "codex70/attack8_base-w-25-bihwa-priestess.png",
-   "hdx": "codex78/hdx_base-w-25-bihwa-priestess.png",
-   "walk": "codex68/walk8_base-w-25-bihwa-priestess.png"
-  }
+   "grid": "gen-base-w-25-bihwa-priestess-retry1.png"
+  },
+  "sourceSha256": "42813d9d2e439d2ee8029bd01c3e5502b5f3b2d97a292042f44636bb4f9c8eb2"
  },
  "base-w-26-iseo-tomboy-general": {
   "bytes": 1207954,
@@ -1831,7 +1819,7 @@
   }
  },
  "onjo": {
-  "bytes": 1499805,
+  "bytes": 1584236,
   "cell": [
    352,
    320
@@ -1839,16 +1827,13 @@
   "cols": 11,
   "feet": 312,
   "scale": {
-   "attack": 0.9684,
-   "hdx": 0.7841,
-   "walk": 0.9356
+   "grid": 1.17273
   },
-  "sha256": "3d5ce71c5a6a22d2414345b0475507c7340e43557b1b8a581495cb64de4692bd",
+  "sha256": "ba0e315dbe3f2ac17c58f5ef9d71f904776312c7a8c23bee623d0cf21b565183",
   "sources": {
-   "attack": "codex70/attack8_onjo.png",
-   "hdx": "codex75/hdx_onjo.png",
-   "walk": "codex68/walk8_onjo.png"
-  }
+   "grid": "gen-onjo.png"
+  },
+  "sourceSha256": "8cd0ce726b876dca2a9867b5879c5ea8cafcbf9977e2c883b57c9cbc614d0729"
  },
  "soebi": {
   "bytes": 1414062,

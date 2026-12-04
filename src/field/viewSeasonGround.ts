@@ -83,14 +83,14 @@ export function seasonGatePath(m: VModel): RoadPoint[] {
 }
 
 export function drawSeasonGateRoad(g:CanvasRenderingContext2D, art:Art, m:VModel):void {
-  const f=m.seasonalFort
-  if (!f) return
+  const key=m.seasonalFort ?? m.approachTrail
+  if (!key) return
   const trail=riverFortImage(art,'side-trail')
   if (!trail) return
   const cell=P.field.cellPx, winter=m.season==='winter'
-  let cached=gateTrails.get(f)
+  let cached=gateTrails.get(key)
   if (!cached || cached.winter!==winter) {
-    const path=seasonGatePath(m)
+    const path=m.seasonalFort ? seasonGatePath(m) : m.approachTrail!
     const x=path[0]!.x-2, y=Math.floor(Math.min(...path.map(p=>p.y)))-2
     const tile=document.createElement('canvas')
     tile.width=Math.ceil((path[path.length-1]!.x-x+2)*cell)
@@ -101,7 +101,7 @@ export function drawSeasonGateRoad(g:CanvasRenderingContext2D, art:Art, m:VModel
       const u=x+local/cell
       return .88*(river ? Math.max(0,Math.min(1,Math.max(river.lo-u,u-river.hi))) : 1)
     },winter)
-    cached={tile,x,y,winter}; gateTrails.set(f,cached)
+    cached={tile,x,y,winter}; gateTrails.set(key,cached)
   }
   g.drawImage(cached.tile,cached.x*cell,cached.y*cell)
 }

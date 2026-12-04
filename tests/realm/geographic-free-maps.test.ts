@@ -1,8 +1,9 @@
-import { G_HIGH, G_WOOD } from '../../src/field/types.ts'
+import { G_FORD, G_HIGH, G_MUD, G_PLAIN, G_WOOD } from '../../src/field/types.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {worldGeoOf,lonLatOf,placeOf,regionNations,startRegion,REGION_IDS} from '../../src/realm/data/regions/index.ts'
 import {fieldMapForSite,mapFor} from '../../src/field/map.ts'
+import { approachBend } from '../../src/realm/data/regions/field-approach.ts'
 import {CHAPTER_FERRIES,CHAPTER_ROUTES} from '../../src/realm/data/regions/chapter-routes.ts'
 
 test('the two free maps share the geographic renderer and their sites are inside the map', () => {
@@ -70,4 +71,60 @@ test('site scenery distinguishes a mine and ritual grove with an open approach',
   assert.ok(grove?.deco?.some(piece=>piece.k==='sotdae'))
   assert.equal(grove.cells[80*grove.w+80],0)
   assert.equal(mine.cells[80*mine.w+80],0)
+})
+
+test('a forest approach retains outlying woodland at a fortified settlement', () => {
+  const node = {id:'fort-in-the-woods',kind:'fort',tags:['palisade','pines']} as const
+  const edge = {id:'wooded-road',kind:'forest',tags:[],a:'from',b:node.id} as const
+  const map = fieldMapForSite(node,edge,1)!
+  assert.ok(map.cells.includes(G_WOOD))
+  const fort = map.fort!
+  assert.ok(map.pieces.some(p=>p.kind==='gate'))
+  for (const [from,to] of fort.sidePasses ?? []) {
+    for (let v=from; v<to; v++) assert.equal(map.cells[fort.wall*map.w+v],G_PLAIN)
+  }
+})
+
+test('site woods follow the chosen route and leave both deployments and a connecting corridor open', () => {
+  const node = {id:'woods',kind:'village',tags:[]} as const
+  const from = {id:'route-west',kind:'forest',tags:[],a:'west',b:node.id} as const
+  const other = {...from,id:'route-south',a:'south'}
+  const a = fieldMapForSite(node,from,1)!
+  const a2 = fieldMapForSite(node,from,1)!
+  const b = fieldMapForSite(node,other,1)!
+  assert.deepEqual(a.cells,a2.cells)
+  assert.notDeepEqual(a.cells,b.cells)
+  for (const camp of a.camps) {
+    for(let v=camp.v-camp.spread/2; v<camp.v+camp.spread/2; v++) assert.equal(a.cells[camp.u*a.w+v],G_PLAIN)
+  }
+  for(let u=a.camps[0].u; u<=a.camps[1].u; u++) assert.equal(a.cells[u*a.w+a.camps[0].v],G_PLAIN)
+})
+
+test('wetland follows a real crossing without filling fords or camp space', () => {
+  const node = {id:'wet-village',kind:'village',tags:['reeds','shallows']} as const
+  const edge = {id:'ford-road',kind:'ford',tags:['reeds']} as const
+  for (const side of [0,1] as const) {
+    const map = fieldMapForSite(node,edge,side,'road','none',5)!
+    assert.ok(map.cells.includes(G_MUD))
+    assert.ok(map.river?.fords.some(([a,b])=>a<=map.w/2+5 && b>=map.w/2+5))
+    const river = map.river!
+    for (const [a,b] of river.fords) {
+      for (let v=a; v<b; v++) assert.equal(map.cells[river.lo*map.w+v],G_FORD)
+    }
+    for (const camp of map.camps) assert.equal(map.cells[camp.u*map.w+camp.v],G_PLAIN)
+  }
+})
+
+test('the authored approach bends the tactical road in the same direction', () => {
+  const region = 'byeonhan-mini'
+  const realm = startRegion(region,7,regionNations(region)[0]!)
+  const edge = realm.edges.e07!
+  const bend = approachBend(region,edge,edge.b)
+  assert.equal(bend,-4)
+  assert.equal(approachBend(region,edge,edge.a),-bend)
+  const map = fieldMapForSite(realm.nodes[edge.b]!,edge,1,'road','none',bend)!
+  const u = Math.floor((map.camps[0].u+map.camps[1].u)/2)
+  const road = map.approachTrail?.[u]
+  assert.ok(road && road.y < map.w/2-3)
+  assert.equal(map.cells[u*map.w+Math.round(road.y)],G_PLAIN)
 })

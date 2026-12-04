@@ -1,3 +1,4 @@
+import { approachBend } from './data/regions/field-approach.ts'
 import { settlementGround } from '../field/map.ts'
 import { campaignMission, resolveField } from './field-command.ts'
 import { canVanguard } from './vanguard.ts'
@@ -1668,7 +1669,9 @@ function fight(
   // 해시계 — 기습·야습으로 닿았으면 밤 싸움 (한밤 → 새벽). 먹힌 기습이면 치는 쪽이 첫 때에 세다 (형 10-26: "야습이나 야간전투 같은건 어떻게함?")
   markLesson(r, sa, sd)
   const tactic = tacticFor(tactics,key)
-  const mission = tactic && (tactic.open || tactic.fieldOrders !== undefined) ? campaignMission(r,key,sa,sd,settlementGround(node,legs[0]!.edge,legs[0]!.ap,ambush === 'caught' ? 'fail' : ambush),militiaN) : undefined
+  const mainLeg = legs.find(leg=>leg.edge.id===mainEdge)!
+  const mission = tactic && (tactic.open || tactic.fieldOrders !== undefined) ? campaignMission(r,key,sa,sd,settlementGround(
+    node,mainLeg.edge,mainLeg.ap,ambush === 'caught' ? 'fail' : ambush,approachBend(r.region ?? 'byeonhan-mini',mainLeg.edge,node.id)),militiaN) : undefined
   const res = resolveField(mission,tactic,r.season) ?? fightRounds(sa, sd, key, r.seed, r.season, tactic, { night: ambush !== 'none', edge: ambush === 'success' })
   payFeast(r, sa, res.fedA, a.faction)
   payFeast(r, sd, res.fedD, defFaction)

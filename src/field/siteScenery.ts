@@ -1,6 +1,6 @@
 import { roll } from '../core/rng.ts'
 import type { NodeKind, Tag } from '../realm/types.ts'
-import { G_HIGH, G_PLAIN, type Deco, type FieldMap } from './types.ts'
+import { G_HIGH, G_MUD, G_PLAIN, G_WOOD, type Deco, type FieldMap } from './types.ts'
 
 type Prop = readonly [key: string, height: number]
 const HUT: Prop = ['village-hut.webp',5.6]
@@ -42,4 +42,63 @@ export function placeSiteScenery(map: FieldMap, site: {id:string;kind:NodeKind;t
     }
   }
   map.deco = [...(map.deco ?? []),...deco]
+}
+
+export type SiteRoute = { id: string; bend: number }
+
+/** Plant terrain cover beyond the approach, deployments, and traversable gaps in the fort. */
+export function plantApproachWood(map: FieldMap, key: string, defender: 0|1): void {
+  const [a,b] = map.camps
+  const lo = Math.min(a.u,b.u), hi = Math.max(a.u,b.u)
+  const center = Math.floor(map.w/2)
+  const deco: Deco[] = []
+  for (const side of [-1,1]) {
+    for (let n=0;n<3;n++) {
+      const seed = key+':'+side+':'+n
+      const t = .16 + .3*n + .12*roll(15,0,seed)
+      const x = Math.round(lo+(hi-lo)*(defender===1?t:1-t))
+      const y = Math.round(center+side*(.22+roll(16,0,seed)*.13)*map.w)
+      const radius = 7+Math.round(7*roll(17,0,seed))
+      for(let u=Math.max(2,x-radius);u<Math.min(map.u-2,x+radius);u++) {
+        for(let v=Math.max(2,y-radius);v<Math.min(map.w-2,y+radius);v++) {
+          if (Math.abs(v-center)<13 || (u-x)*(u-x)+(v-y)*(v-y)>radius*radius) continue
+          if (map.camps.some(c=>Math.abs(u-c.u)<12&&Math.abs(v-c.v)<=c.spread/2+3)) continue
+          if (map.fort && (Math.abs(u-map.fort.wall)<5 || map.fort.sidePasses?.some(([from,to])=>v>=from-3&&v<to+3))) continue
+          const i=u*map.w+v
+          if (map.cells[i]!==G_PLAIN) continue
+          map.cells[i]=G_WOOD
+          map.siteTerrain=true
+          const noise=roll(u,v,seed)
+          if(noise<.28) deco.push({k:noise<.08?'oak':'pine',u:u+.5,v:v+.5})
+        }
+      }
+    }
+  }
+  if(deco.length) map.deco=[...(map.deco??[]),...deco]
+}
+
+/** Reedy river sites have a soft flood bank. The ford entries stay firm and clear. */
+export function placeReedBeds(map: FieldMap, key: string): void {
+  const river = map.river
+  if (!river) return
+  const deco: Deco[] = []
+  const anchors = [-1,1].map(side=>({
+    side, center:Math.round(map.w*(side===-1?.35:.66)+10*roll(side,4,key)),
+  }))
+  for (const {side,center} of anchors) {
+    const edge = side===-1?river.lo-1:river.hi
+    for(let v=Math.max(1,center-22);v<Math.min(map.w-1,center+22);v++) {
+      if (river.fords.some(([a,b])=>v>=a-3&&v<b+3)) continue
+      const shoulder = Math.abs(v-center)/22
+      const depth = Math.round((1-shoulder*shoulder)*(3+2*roll(v,side,key)))
+      for(let d=0;d<depth;d++) {
+        const u=edge+side*d
+        if(u<0||u>=map.u||map.cells[u*map.w+v]!==G_PLAIN) continue
+        map.cells[u*map.w+v]=G_MUD
+        map.siteTerrain=true
+        if(d>0&&roll(v,d,key)<.20) deco.push({k:'reeds-big',u:u+.5,v:v+.5,heightCells:2.9})
+      }
+    }
+  }
+  if(deco.length) map.deco=[...(map.deco??[]),...deco]
 }

@@ -382,6 +382,8 @@ export type MapRule = 'meet' | 'cross' | 'stake' | 'ambush' | 'high' | 'hold' | 
 export interface Shore { readonly kind: 'sea' | 'mudflat'; readonly side: 0 | 1 }
 
 export interface FieldMap {
+  siteTerrain?: true
+  approachTrail?: readonly {x:number;y:number}[]
   shore?: Shore
   raid?: { defender: 0 | 1; success: boolean }
   /** 공수전의 목표: 지키는 편 진영을 점령하거나 제한 시간까지 지킨다. */

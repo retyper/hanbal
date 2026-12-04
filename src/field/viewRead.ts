@@ -28,6 +28,7 @@ export interface VModel {
   paintedFort?: NonNullable<FieldState['map']['fort']>
   seasonalFort?: NonNullable<FieldState['map']['fort']>
   seasonalRiver?: NonNullable<FieldState['map']['river']>
+  approachTrail?: NonNullable<FieldState['map']['approachTrail']>
   shore?: NonNullable<FieldState['map']['shore']>
   objective?: {status: CaptureStatus; side: number; u: number; v: number; progress: number; left: number}
   tick: number
@@ -134,12 +135,13 @@ export function readField(s: FieldState): VModel {
     mapUUnits: s.map.u * unit, mapVUnits: s.map.w * unit, mvp: s.mvp === 1, reinf: (s.reinf ?? []).map(r => ({ side: r.side, kind: r.kind, men: r.men, tick: r.rescue && !r.done ? -1 : r.tick, done: r.done === 1, u: r.u, v: r.v, callSec: r.callSec, call: r.call === 1 })),
     tick: s.tick,
     mapU: s.map.u, mapW: s.map.w,
-    ...(season === null || season === 'autumn'
+    ...(!s.map.siteTerrain && (season === null || season === 'autumn')
       ? { ...(s.map.river ? { riverFort: s.map.river } : {}), ...(s.map.fort ? { paintedFort: s.map.fort } : {}) }
       : { ...(s.map.fort?.sidePasses?.length ? { seasonalFort:s.map.fort } : {}), ...(s.map.river ? {seasonalRiver:s.map.river} : {}) }),
     ...(s.map.elevations ? { elevations:s.map.elevations } : {}),
     ...(s.map.tableland !== undefined ? { tableland:s.map.tableland } : {}),
     ...(s.map.shore ? {shore:s.map.shore} : {}),
+    ...(s.map.approachTrail ? {approachTrail:s.map.approachTrail} : {}),
     cells: s.map.cells, deco: s.map.deco ?? [], hills: s.map.hills ?? [], season, monsoon: s.season === 1,
     rule: s.map.rule, ...(s.map.raid ? { raid:s.map.raid } : {}),
     squads: s.squads.map(q => ({ ...(q.formation ? { placed: true as const } : {}), ...(q.sleep > 0 ? { sleeping: true } : {}), id: q.id, side: q.side, grp: q.grp, kind: q.kind, men: q.men, fresh: q.fresh, u: q.u, v: q.v, target: q.target, goal: q.goal === null ? null : { u: q.goal.u, v: q.goal.v }, stance: q.stance, manual: q.manual, aim: q.aim, foe: q.foe, form: q.form, cmd: q.cmd, lock: q.lock, morale: q.morale, morale0: q.morale0, order: q.order, orderTick: q.orderTick, orderAt: q.orderAt === null ? null : { u: q.orderAt.u, v: q.orderAt.v }, ran: q.ran, bonus: q.bonus, hitTick: q.hitTick, flee: q.flee, bw: q.bw, bd: q.bd, face: q.face, pushed: q.pushed, regrouped: q.regrouped, menMax: q.menMax, wing: q.grp === 'horse' ? wingOf(s, q) : -1, reach: q.reach, ...(lateSquad(s, q) ? { late: true as const } : {}) })),

@@ -15,6 +15,7 @@ import { fieldCapturable, fieldEndButton, missionSetup, type CampaignFrame } fro
 import { labSetup, LAB_DEFAULT, mvpSetup, prepareCavalryRescue, plainSetup, siteSeasons, type LabConfig } from './field/scenario.ts'
 import { practiceConfig } from './field/practice.ts'
 import { mountLab, savedLabConfig, type Lab, type LabRecord } from './field/mainLab.ts'
+import { approachBend } from './realm/data/regions/field-approach.ts'
 import { mvpHighMap, nightRaidMap, mvpMap, fortMap, riverMap, fieldMapForSite, forestMap, passMap, openMap } from './field/map.ts'
 import { battleNations, fieldKits, setFieldNations } from './field/viewLivery.ts'
 import type { Saved } from './ui/realm/saves.ts'
@@ -117,7 +118,8 @@ function savedSiteMap(site: string, defender: 0 | 1) {
   const approach = query.get('approach') === 'night' ? 'night' : 'march'
   const result = query.get('result')
   const ambush = approach !== 'night' ? 'none' : result === 'success' ? 'success' : result === 'caught' ? 'fail' : 'none'
-  const map = node && (!from || edge) ? fieldMapForSite(node, edge, defender, approach, ambush) : null
+  const bend = edge ? approachBend(saved?.realm.region ?? 'byeonhan-mini',edge,site) : 0
+  const map = node && (!from || edge) ? fieldMapForSite(node, edge, defender, approach, ambush,bend) : null
   if (map) return map
   const issue = !node ? '현재 저장에서 해당 고을을 찾을 수 없습니다.' : from && !edge ? '두 고을을 잇는 진입로가 없습니다.' : '이 진입로는 수상 전장입니다.'
   document.body.textContent = issue

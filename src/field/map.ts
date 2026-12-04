@@ -1,6 +1,6 @@
 import { bindElevations } from './bowRange.ts'
 import { layShore } from './shore.ts'
-import { placeSiteScenery } from './siteScenery.ts'
+import { placeSiteScenery, plantApproachWood, placeReedBeds, type SiteRoute } from './siteScenery.ts'
 import { mountainSample, smoothGrade, tablelandHeights } from './tableland.ts'
 /**
  * 맵 — 바닥 칸 · 진영 · 조각 (docs/realm/battle-study/40-cards.md F2a · 30-integrated.md §3 첫 조각 다섯)
@@ -55,11 +55,11 @@ export function mvpMap(): FieldMap {
 }
 
 /** 넓은 얕은 강 도하전. 수비 진영 가까이에 강이 있고, 세 여울 밖도 건널 수 있다. */
-export function riverMap(defender: 0 | 1 = 1): FieldMap {
+export function riverMap(defender: 0 | 1 = 1, bend = 0): FieldMap {
   const m = mvpMap(), F = P.field, c = m.camps[defender]
   const center = c.u + c.face * F.riverBankCells
   const lo = center - idiv(F.riverWidthCells, 2), hi = lo + F.riverWidthCells
-  const fords: [number, number][] = [1, 2, 3].map(i => { const v = idiv(m.w * i, 4) - idiv(F.riverFordCells, 2); return [v, v + F.riverFordCells] })
+  const fords: [number, number][] = [1, 2, 3].map(i => { const v = idiv(m.w * i, 4) - idiv(F.riverFordCells, 2) + bend; return [v, v + F.riverFordCells] })
   const deco: Deco[] = []
   for (let v = 0; v < m.w; v++) {
     const ford = fords.some(([a,b])=>v>=a&&v<b)
@@ -78,8 +78,8 @@ export function riverMap(defender: 0 | 1 = 1): FieldMap {
 }
 
 /** 목책과 해자: 가운데 통로, 구간별 돌파, 양 끝 우회가 모두 실제 지형이다. */
-export function fortMap(defender: 0 | 1 = 1, palisade = true, moat = false, river = false, earthwall = false, highland = false, strength = earthwall ? P.realm.fortEarth : 1): FieldMap {
-  const m = river ? riverMap(defender) : mvpMap(), F = P.field, c=m.camps[defender]
+export function fortMap(defender: 0 | 1 = 1, palisade = true, moat = false, river = false, earthwall = false, highland = false, strength = earthwall ? P.realm.fortEarth : 1, bend = 0): FieldMap {
+  const m = river ? riverMap(defender,bend) : mvpMap(), F = P.field, c=m.camps[defender]
   const wall=c.u+c.face*F.mvpStakeFromCampCells-(defender===0?1:0), v0=0,v1=m.w
   const gateWidth=Math.min(F.gateCells,m.w-12)
   const mid=idiv(m.w,2),g0=mid-idiv(gateWidth,2),g1=g0+gateWidth
@@ -199,6 +199,7 @@ export interface MapMeta {
   edgeKind: string
   nodeKind: string
   landing?: 'sea' | 'mudflat'
+  siteRoute?: SiteRoute
   site?: { id: string; kind: RNode['kind']; tags: RNode['tags'] }
   tags: { palisade?: boolean; moat?: boolean; earthwall?: boolean; highland?: boolean; palace?: boolean }
   approach: string
@@ -228,7 +229,7 @@ function mapForApproach(meta: MapMeta, defender: 0 | 1): FieldMap | null {
   if (meta.water) return meta.field && meta.nodeKind === 'field' ? { ...mvpMap(), rule: 'sea' } : null
   if (t.moat || t.earthwall || t.palisade || t.palace) {
     const strength = (t.earthwall ? P.realm.fortEarth : 1) * (t.palace ? P.realm.palaceFort : 1)
-    const fort = fortMap(defender,t.palisade===true,t.moat===true,crossing,!!(t.earthwall || t.palace),t.highland===true,strength)
+    const fort = fortMap(defender,t.palisade===true,t.moat===true,crossing,!!(t.earthwall || t.palace),t.highland===true,strength,meta.siteRoute?.bend)
     if (meta.ambush === 'none') return fort
     if (meta.approach === 'night' && fort.pieces.some(p => p.kind === 'gate')) return nightRaidMap(fort, defender, meta.ambush === 'success')
     return landAmbush(fort, defender, meta.ambush === 'success')
@@ -239,8 +240,8 @@ function mapForApproach(meta: MapMeta, defender: 0 | 1): FieldMap | null {
   const pass = meta.edgeKind === 'pass' && !crossing
   if (crossing || upland || woods) {
     const map = crossing
-      ? (upland ? fortMap(defender,false,false,true,false,true) : riverMap(defender))
-      : pass ? passMap(defender) : woods ? forestMap() : mvpHighMap(defender)
+      ? (upland ? fortMap(defender,false,false,true,false,true,1,meta.siteRoute?.bend) : riverMap(defender,meta.siteRoute?.bend))
+      : pass ? passMap(defender,meta.siteRoute) : woods ? forestMap(undefined,undefined,meta.siteRoute,defender) : mvpHighMap(defender)
     const base = map.camps[defender]
     map.defense ??= {side:defender,u:base.u,v:base.v}
     return meta.ambush === 'none' ? map : landAmbush(map,defender,meta.ambush === 'success')
@@ -279,7 +280,14 @@ export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
   const map = mapForApproach(meta,defender)
   if (!map || map.rule === 'sea') return map
   if (meta.landing) layShore(map,meta.landing,defender)
-  if (meta.site) placeSiteScenery(map,meta.site,defender)
+  if (meta.site) {
+    if (meta.edgeKind === 'reeds' || meta.site.tags.includes('reeds')) placeReedBeds(map,meta.siteRoute?.id ?? meta.site.id)
+    if (meta.edgeKind === 'forest' || meta.edgeKind === 'pass' ||
+        meta.site.tags.includes('pines') || meta.site.kind === 'sodo') {
+      if (!map.approachTrail) plantApproachWood(map,meta.siteRoute?.id ?? meta.site.id,defender)
+    }
+    placeSiteScenery(map,meta.site,defender)
+  }
   return map
 }
 
@@ -288,16 +296,17 @@ export const landingKind = (kind: REdge['kind']): REdge['kind'] => kind === 'sea
 
 export function settlementGround(
   node: Pick<RNode, 'kind' | 'tags' | 'walled'> & Partial<Pick<RNode, 'id'>>,
-  edge: Pick<REdge, 'kind' | 'tags'> | undefined,
+  edge: (Pick<REdge, 'kind' | 'tags'> & Partial<Pick<REdge,'id'>>) | undefined,
   approach: MapMeta['approach'] = 'march',
   ambush: MapMeta['ambush'] = 'none',
+  bend = 0,
 ): MapMeta {
   const waterway = edge ? edge.tags.includes('shallows') : node.tags.includes('shallows')
   return {
     nodeKind: node.kind,
     edgeKind: waterway ? 'ford' : landingKind(edge?.kind ?? 'field'),
     ...(edge?.kind === 'sea' || edge?.kind === 'mudflat' ? {landing:edge.kind} : {}),
-    ...(node.id ? {site:{id:node.id,kind:node.kind,tags:node.tags}} : {}),
+    ...(node.id ? {site:{id:node.id,kind:node.kind,tags:node.tags},siteRoute:{id:node.id+':'+(edge?.id??'site'),bend}} : {}),
     field: false,
     water: false,
     approach,
@@ -310,8 +319,8 @@ export function settlementGround(
 }
 
 /** Practice and campaign play use the same terrain for the same approach. */
-export function fieldMapForSite(node: Pick<RNode, 'kind' | 'tags' | 'walled'> & Partial<Pick<RNode, 'id'>>, edge: Pick<REdge, 'kind' | 'tags'> | undefined, defender: 0 | 1, approach?: MapMeta['approach'], ambush?: MapMeta['ambush']): FieldMap | null {
-  return mapFor(settlementGround(node, edge, approach, ambush), defender)
+export function fieldMapForSite(node: Pick<RNode, 'kind' | 'tags' | 'walled'> & Partial<Pick<RNode, 'id'>>, edge: (Pick<REdge, 'kind' | 'tags'> & Partial<Pick<REdge,'id'>>) | undefined, defender: 0 | 1, approach?: MapMeta['approach'], ambush?: MapMeta['ambush'], bend = 0): FieldMap | null {
+  return mapFor(settlementGround(node, edge, approach, ambush,bend), defender)
 }
 
 /**
@@ -353,17 +362,25 @@ export function mvpHighMap(defender: 0 | 1 = 1): FieldMap {
  * 길 위의 대는 화살을 그대로 맞고, 숲에 든 대는 덜 맞는 대신 약하게 친다 (sim fight · woodArrowTaken · woodAttack).
  * 숲 두 칸 안쪽은 활 시선이 닿지 않는다(woodClear). 가장자리 흔들림은 굴림이라 씨앗 없이도 늘 같은 꼴이다.
  */
-export function forestMap(road = P.field.forestRoadCells, glade = P.field.forestGladeCells): FieldMap {
+export function forestMap(road = P.field.forestRoadCells, glade = P.field.forestGladeCells, route?: SiteRoute, defender: 0 | 1 = 1): FieldMap {
   const F = P.field, map = mvpMap(), U = map.u, W = map.w
   const [c0, c1] = map.camps, mid = idiv(c0.u + c1.u, 2), cv0 = idiv(W, 2)
   const roadHalf = idiv(road, 2), lineHalf = idiv(F.mvpMapWidthCells, 2) + 3
   // 길 가장자리 흔들림 (-3~3칸) — 굴림을 이웃 다섯 칸으로 고르게
-  const raw = Array.from({ length: U }, (_, cu) => Math.round((roll(0, 0, `forest:${cu}`) * 2 - 1) * 4))
+  const raw = Array.from({ length: U }, (_, cu) => Math.round((roll(0, 0, route
+    ? `forest:${route.id}:${defender===1?cu:U-1-cu}` : `forest:${cu}`) * 2 - 1) * 4))
+  const center = (u: number): number => {
+    if (!route) return cv0
+    const span = c1.u-c0.u
+    const t = Math.max(0,Math.min(1,(u-c0.u)/span))
+    return cv0+4*t*(1-t)*route.bend
+  }
+  if (route) map.approachTrail = Array.from({length:U+1},(_,x)=>({x,y:center(x)}))
   const off = raw.map((_, cu) => { let t = 0; for (let k = -2; k <= 2; k++) t += raw[Math.max(0, Math.min(U - 1, cu + k))]!; return Math.round(t / 5) })
   const open = (cu: number, cv: number): boolean => {
     const dv = Math.abs(cv - cv0)
-    if (dv <= roadHalf + off[cu]!) return true
-    for (const c of [c0, c1]) if (Math.abs(cu - c.u) < F.forestCampClearCells && dv <= lineHalf + off[cu]!) return true
+    if (Math.abs(cv-center(cu)) <= roadHalf + off[cu]!) return true
+    for (const c of [c0, c1]) if (Math.abs(cu - c.u) < F.forestCampClearCells && dv <= lineHalf + (route ? 0 : off[cu]!)) return true
     if (glade <= 0) return false
     const gu = (cu - mid) / glade, gv = dv / Math.max(1, roadHalf + glade)
     return gu * gu + gv * gv < 1
@@ -453,10 +470,10 @@ function passScenery(map: FieldMap, campU: number, face: number): Deco[] {
  * 고갯길 — 숲 사이 좁은 길(passRoadCells · 빈터 없음)이고, 지키는 편 진영 터가 고개 마루(높은 터)다.
  * 치는 편은 좁은 길로 몰리거나 숲으로 흩어져 오르고, 지키는 편 활은 마루 위에서 멀리 쏜다 (본편 「좁은 고갯길」 · 형 11-30 「산길 … 반영 다 해야」)
  */
-export function passMap(defender: 0 | 1 = 1): FieldMap {
-  const F = P.field, map = forestMap(F.passRoadCells, 0), U = map.u, W = map.w, c = map.camps[defender]
+export function passMap(defender: 0 | 1 = 1, route?: SiteRoute): FieldMap {
+  const F = P.field, map = forestMap(F.passRoadCells, 0,route,defender), U = map.u, W = map.w, c = map.camps[defender]
   // 마루 끝은 굽이친다 (줄마다 ±4칸 · 이웃 일곱 칸으로 고르게) — 곧은 금이면 자로 그은 둑처럼 보였다
-  const raw = Array.from({ length: W }, (_, cv) => (roll(0, 0, `saddle:${cv}`) * 2 - 1) * 6)
+  const raw = Array.from({ length: W }, (_, cv) => (roll(0, 0, route ? `saddle:${route.id}:${cv}` : `saddle:${cv}`) * 2 - 1) * 6)
   const edge = raw.map((_, cv) => { let t = 0; for (let k = -3; k <= 3; k++) t += raw[Math.max(0, Math.min(W - 1, cv + k))]!; return Math.round(t / 7) })
   for (let cu = 0; cu < U; cu++) {
     // 마루: 지키는 진영 터에서 뒤쪽 끝까지 (앞쪽은 passSaddleCells 만큼 내려온다)
