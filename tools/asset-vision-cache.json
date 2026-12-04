@@ -398,34 +398,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-102-garak-dana": {
-  "sha1": "d995eda2c62c3dead9bb4e3ce883806cbb966ca9",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "lower outfit changes from the armored tassets over baggy reddish trousers to a short ruffled red skirt over dark tight leggings"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "b7e435102971282df441feae59617bd51fbf2b2e",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty. The recoil now retains short leather tassets over separate roomy red-brown trousers. The new down pose turns the face away, with the red ribbon, quiver, strap and tassets aligned to the same model and both boots and whole recurve bow visible. Frames 0 through 17 are untouched.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-12-court-dancer": {
-  "sha1": "cbf947854cc151e723193e75346bb1f7a6fa7294",
-  "same": false,
-  "confidence": 0.55,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "outfit reads as a one-piece red dress with the midriff covered, where cell 1 has a cropped off-shoulder top with a bare midriff"
-   },
-   {
-    "cell": 6,
-    "what": "top has long red sleeves and covers the midriff, unlike cell 1's short puff-sleeve crop top with cream drapes and bare midriff"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "7d7c690799c250671be4461dee2373b1227b96c4",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "all twenty compared. The recoil keeps the red cropped top, gold coins and two ivory wrist ribbons. The same separate beltline, cloth folds and ribbons are present in the side-down pose, with hands and boots intact.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-13-young-archer": {
   "sha1": "701f10672d7355e663b54f8c215309a9fb6cbfbc",
@@ -452,38 +440,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-18-jinhan-salt-widow": {
-  "sha1": "c188961e2169b53aa54f3797b629c13705d45516",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 4,
-    "what": "outfit is a long closed purple robe/coat covering the torso over trousers, not cell 1's cropped wrap top with bare midriff"
-   },
-   {
-    "cell": 5,
-    "what": "same long closed robe over trousers; the cropped top and bare midriff from cell 1 are gone"
-   },
-   {
-    "cell": 6,
-    "what": "wears a full-length one-piece robe/dress with a covered midriff instead of a cropped top with a separate skirt"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "2b059bb7e10782d0435a8c03e1df0ff129850d5f",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "compared all twenty: gold-trimmed violet cropped wrap, circular belt and low bun remain. With the knees bent the wrap and the skirt still read as separate. Both boots, low gold hair pin and split hems are present when down.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-21-baekje-court-dancer": {
-  "sha1": "60e4dee026ac8212284ccb73c485f31964fe6ece",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "skirt is a plain long maroon skirt with a slit, missing the tiered ruffled layers and tan/gold hem bands seen in cell 1"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "d79acc3c1d29f661157e77633940a7cb45d0cddd",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "reviewed the full sheet. New hit and side-down keep the maroon tiers, heavy warm gold bands, dusty rose sleeves and the same dark bun with reddish ribbons. Both boots are complete and the carried item lies beside her.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-22-dongye-tiger-huntress": {
   "sha1": "f2cf6701236f0e80d775812993906abdca037f1a",
@@ -502,17 +474,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-24-apdok-queen": {
-  "sha1": "396654dbc007b67cd25ad421b1634b0d3e186dbc",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "robe looks like a covered-shoulder, long ankle-length gown with no trousers showing, unlike cell 1's off-shoulder top over a shorter robe with green trousers"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "46e52d871113f1c8f868655694d93fc0f2199116",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "reviewed all twenty. The green and gold short robe still opens over independent green trousers in recoil and while down. Her pinned hair, gold circlet and wrapped brown boots remain stable and are fully visible.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-25-bihwa-priestess": {
   "sha1": "346b64bdf81bff47611c1823be9cf2f1e2e744a6",
@@ -618,17 +586,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-43-uga-nuri": {
-  "sha1": "b339d92138613ab1aeeaef93182bbd790b2c39ff",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "outfit changes: a loose light blouse with a vest replaces the padded brown jacket, and the skirt is longer and fuller, with no light apron panel"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "be66e74f83897b1cc69021af8a16cc346528e4df",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "reviewed all twenty. The large fur cap, brown braid, ivory-and-copper short wrap and coil read consistently through recoil and side-down. Same layered sleeves and tucked trousers with both complete boots.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-48-mujin-mudeung": {
   "schema": 2,
@@ -661,17 +625,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-61-iseo-sinae": {
-  "sha1": "f4a256aa1d89817e4964fefacae32e0425feb157",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Drawn noticeably smaller overall, and the robe is shorter, ending above the knees with baggy dark trousers showing. In cell 1 the robe reaches the knees and no trousers are visible."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "a559b63222e24a04ca934bae7092b60b6925ac97",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "reviewed the full sheet. The pale headband tails, dark blue and gold knee robe and brown boots match from standing through recoil and side-down. The replacement no longer continues the blue dress down to the boots.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-64-miri-dallae": {
   "sha1": "d4282d1f024527f96d7cf3ad8dfc94a9af503ff3",
@@ -682,17 +642,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-71-yeonna-neoul": {
-  "sha1": "dfa10360dd166a4652c5ca656a2b3d70e19dd4ea",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "trousers are dark brown/grey instead of the purple trousers in cell 1, and the coat looks longer"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "c7f09350ae62de955ccc75a3e3a817389c87732d",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "reviewed all twenty. Stagger and down preserve the single striped plume in her brown bun, purple-patterned short layers and separate dark trousers. Complete bronze spear and boots remain visible.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-72-eumjeup-beol": {
   "sha1": "d3f4ecbab21a20161493cf5ccd292e72f815b007",
@@ -703,17 +659,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-76-gampyeong-baetsagong": {
-  "sha1": "db7faa17c66a870faf647f223e4909f9eb0b31e8",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "legs show bare skin at the knees above the boots, while the other cells show dark trousers/leggings under the jacket"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "2d8e73858f1354f351b8881c66da6c1a45c414ff",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "reviewed all twenty. Spiked dark ponytail, gold-patterned short navy jacket, shoulder rope and leather boots hold together in recoil and side-down. The carved paddle is fully visible beside the downed character.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-79-yangmaek-solmae": {
   "sha1": "41f054028db83f61a5a1f8949998d5627afbeb44",
@@ -898,25 +850,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-dokmudeom": {
-  "sha1": "78f74472cd6324e635531d218a20e7c3c9f831d4",
-  "same": false,
-  "confidence": 0.62,
-  "problems": [
-   {
-    "cell": 4,
-    "what": "lower garment is a large red embroidered skirt/tabard panel instead of cell 1's brown front flaps over dark trousers"
-   },
-   {
-    "cell": 5,
-    "what": "same red embroidered skirt panel instead of cell 1's brown flaps over trousers"
-   },
-   {
-    "cell": 6,
-    "what": "lower body is a long dark ankle-length robe/skirt instead of cell 1's trousers tucked into boots"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "2260bc0081ccafb138db58b894457e2589e7519e",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "reviewed all twenty. Same dark head wrap, reddish pelt, belt and separate brown trousers appear as she guards her brow and drops to her side. The entire dagger and both boots are present.",
+  "at": "2026-12-04"
  },
  "gen-aw1-eomni": {
   "sha1": "9dcbdf2ff439ecdb85164191ea9810c2f5329f41",
@@ -1195,21 +1135,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-mulbeom": {
-  "sha1": "cf824ecbbf8df634f393ffe9eb232068049f276f",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "character drawn noticeably smaller overall than in cell 1 (shorter body and smaller head and figure)"
-   },
-   {
-    "cell": 6,
-    "what": "top appears as a longer covered tunic with no bare midriff, unlike the crop top in cell 1"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "03c43cffebd9ded06868a56fbadfbccc2afc8219",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "reviewed all twenty. Recoil and side-down preserve the recognizably spotted tan cloak over the same short navy wrap, dark hair, pale boot rings and the complete leaf spear.",
+  "at": "2026-12-04"
  },
  "gen-aw1-mulsae": {
   "sha1": "cc6a870b7b625d63dabd58fea40d64407855f180",
@@ -1407,25 +1339,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-yucheongan": {
-  "sha1": "a54f3fdb9d6a86ce97c1034de6fbf4d2a33d1f37",
-  "same": false,
-  "confidence": 0.68,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "neckline is covered with a high wrapped collar instead of the low-cut bodice, and dark trousers show under a split robe instead of a full skirt"
-   },
-   {
-    "cell": 4,
-    "what": "covered, higher neckline instead of the low-cut bodice; robe is split over visible dark trousers instead of a long skirt"
-   },
-   {
-    "cell": 5,
-    "what": "covered, higher neckline instead of the low-cut bodice; robe is split over visible dark trousers instead of a long skirt"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "167b91b78a684123d6e6e7fc2aef73ef714d2e7d",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty. The new recoil and back-facing side-down preserve the gold feather in her bun, off-shoulder navy top, distinct gold-edged skirt layers, dark boots and separate leg wraps. Her entire ring-headed staff is present in both poses and the active frames are exact.",
+  "at": "2026-12-04"
  },
  "gen-aw1-yusugan": {
   "schema": 2,
@@ -3094,29 +3014,13 @@
   "at": "2026-12-02"
  },
  "gen-keundol": {
-  "sha1": "f89bd44414d3f975d97b600f339afc8cc0916701",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "The blue bead necklace with orange pendant is missing. The armor reads as a quilted padded coat rather than the lamellar plates of cell 1."
-   },
-   {
-    "cell": 3,
-    "what": "The blue bead necklace with pendant is missing even though the chest is visible."
-   },
-   {
-    "cell": 4,
-    "what": "The blue bead necklace with pendant is missing."
-   },
-   {
-    "cell": 5,
-    "what": "The blue bead necklace with pendant is missing."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "a24184cf4bbee0af245028c809e8c32174f1fb53",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty with the archived master. Blue beads and bronze pendant, lamellar armor, beard, topknot and square stone hammer match through walk and attack. Windup, contact, lowered follow-through and return visibly differ. The hit and side-down have complete boots, arm and hammer.",
+  "at": "2026-12-04"
  },
  "gen-maehwa": {
   "sha1": "27d98615f14a021daae2c2b1b9ccfeccba09e757",
@@ -3411,17 +3315,13 @@
   "at": "2026-12-02"
  },
  "gen-sobeol": {
-  "sha1": "5123ba23a4605bec6049d68fcb2165431ad1cfa5",
-  "same": false,
-  "confidence": 0.8,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "Face has no long white beard and looks younger and clean-shaven, unlike the bearded old man in cell 1"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "2e616197d9d98c5874f73534d58316356bdf6e28",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty from the archive. The older narrow face, long white beard and high knot persist while walking, instead of the old clean-shaven younger actor. Brown mantle, cream clothes and knotted ritual staff match throughout, including hit and down. No edge clipping.",
+  "at": "2026-12-04"
  },
  "gen-soebi": {
   "sha1": "93ae5e6e180e13dddc5b799e7420f49356a02b36",
