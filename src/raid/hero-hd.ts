@@ -39,6 +39,13 @@ export const HERO_HD: Readonly<Record<string, string>> = {
   'anim-px/gen-ara.png': 'anim-px/gen-ara_hd.png',
   'anim-px/gen-aw1-base-w-25-bihwa-priestess.png': 'anim-px/gen-aw1-base-w-25-bihwa-priestess_hd.png',
   'anim-px/gen-aw1-ara.png': 'anim-px/gen-aw1-ara_hd.png',
+  'anim-px/gen-aw1-base-w-06-buyeo-huntress.png': 'anim-px/gen-aw1-base-w-06-buyeo-huntress_hd.png',
+  'anim-px/gen-base-w-10-pirate-captain.png': 'anim-px/gen-base-w-10-pirate-captain_hd.png',
+  'anim-px/gen-haebi.png': 'anim-px/gen-haebi_hd.png',
+  'anim-px/gen-aw1-base-w-02-goguryeo-lady.png': 'anim-px/gen-aw1-base-w-02-goguryeo-lady_hd.png',
+  'anim-px/gen-aw1-base-w-29-golpo-janmul.png': 'anim-px/gen-aw1-base-w-29-golpo-janmul_hd.png',
+  'anim-px/gen-aw1-base-w-56-dongokjeo-sogeum.png': 'anim-px/gen-aw1-base-w-56-dongokjeo-sogeum_hd.png',
+  'anim-px/gen-base-w-06-buyeo-huntress.png': 'anim-px/gen-base-w-06-buyeo-huntress_hd.png',
 }
 
 /** NativeHD atlas stays within4096 before upload: frame order is row-major,20 frames. */

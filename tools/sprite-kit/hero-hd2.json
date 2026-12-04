@@ -71,7 +71,7 @@
   "sourceSha256": "221c04d43516cd13dbba2ad48d0a021154b7cf8115c972e1144e0591e8a494b3"
  },
  "aw1-base-g-38-chopal-palmae": {
-  "bytes": 1679452,
+  "bytes": 1745514,
   "cell": [
    400,
    320
@@ -79,56 +79,47 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "attack": 1.007,
-   "hdx": 0.829,
-   "walk": 0.8006
+   "grid": 1.15
   },
-  "sha256": "cf202a53cf9f427813f618be3ee3821273b07193fe5fb100a38ee167c327c608",
+  "sha256": "f808da4b5b3184f118f811f435ed5550eccb8145ff88874e1eeffd65f8297506",
   "sources": {
-   "attack": "codex70/attack8_aw1-base-g-38-chopal-palmae.png",
-   "hdx": "codex75/hdx_aw1-base-g-38-chopal-palmae.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/awakened-20261114/intake-20261118/aw1-base-g-38-chopal-palmae-walk.png"
-  }
+   "grid": "gen-aw1-base-g-38-chopal-palmae.png"
+  },
+  "sourceSha256": "1a7dbf34cbd92972bce5f5725369604bd62a8707623dfeb2799b74906a43af6c"
  },
  "aw1-base-w-02-goguryeo-lady": {
-  "bytes": 1483727,
+  "bytes": 1159950,
   "cell": [
    368,
    320
   ],
   "cols": 11,
-  "feet": 312,
+  "feet": 308,
   "scale": {
-   "attack": 1.1713,
-   "hdx": 0.8099,
-   "walk": 0.6562
+   "grid": 1.3
   },
-  "sha256": "133100fec0da80c1282711460a360239756eea7d2eb1371015d5cbea7522b054",
+  "sha256": "f14f521d0480d055b136059fb7baa493e39fe56ef8a449792de76e00f9dbb7e1",
   "sources": {
-   "attack": "codex70/attack8_aw1-base-w-02-goguryeo-lady.png",
-   "hdx": "codex78/hdx_aw1-base-w-02-goguryeo-lady.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/awakened-20261114/intake-20261118/aw1-base-w-02-goguryeo-lady-walk.png"
-  }
+   "grid": "gen-aw1-base-w-02-goguryeo-lady.png"
+  },
+  "sourceSha256": "d557aa34a4b44ba8737b449c86d23c043d9ccab7031ba38e352fd05abec1f77b"
  },
  "aw1-base-w-06-buyeo-huntress": {
-  "bytes": 1717704,
+  "bytes": 1864269,
   "cell": [
    464,
    320
   ],
   "cols": 8,
-  "feet": 312,
+  "feet": 308,
   "scale": {
-   "attack": 1.0806,
-   "hdx": 0.7283,
-   "walk": 0.734
+   "grid": 1.27778
   },
-  "sha256": "63718793bc69a9f456dcff6669db1f56eeeba59c4b352b6de717f5169ee6889a",
+  "sha256": "4d8753a0db7da3dfc764bc4c0aa9d65476d386b1be4217947d7bf1c92cd9751d",
   "sources": {
-   "attack": "codex70/attack8_aw1-base-w-06-buyeo-huntress.png",
-   "hdx": "codex78/hdx_aw1-base-w-06-buyeo-huntress.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/awakened-20261114/intake-20261118/aw1-base-w-06-buyeo-huntress-walk.png"
-  }
+   "grid": "gen-aw1-base-w-06-buyeo-huntress-retry1.png"
+  },
+  "sourceSha256": "93dae99145c31de4d426b5c4a0e58402225202e753d560fc821b69ce3cb187b7"
  },
  "aw1-base-w-08-mahan-warrior": {
   "bytes": 1311861,
@@ -188,24 +179,21 @@
   "sourceSha256": "e61250a76775320518137864ecff4b0169fa1d08b0be00dea9e53139f385e573"
  },
  "aw1-base-w-29-golpo-janmul": {
-  "bytes": 1559101,
+  "bytes": 1431619,
   "cell": [
    448,
    320
   ],
   "cols": 9,
-  "feet": 312,
+  "feet": 308,
   "scale": {
-   "attack": 1.1356,
-   "hdx": 0.8323,
-   "walk": 0.7048
+   "grid": 1.3
   },
-  "sha256": "3b05bd231a8b8cb723c3a479411b3a0aa774957c24d24c7c1f207e4d5d9348e8",
+  "sha256": "492611e01f9309e72f282a113b01a3963e52e501969c86ed4df5af25c7127aa6",
   "sources": {
-   "attack": "codex70/attack8_aw1-base-w-29-golpo-janmul.png",
-   "hdx": "codex78/hdx_aw1-base-w-29-golpo-janmul.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/awakened-20261114/intake-20261118/aw1-base-w-29-golpo-janmul-walk.png"
-  }
+   "grid": "gen-aw1-base-w-29-golpo-janmul.png"
+  },
+  "sourceSha256": "10a76b068bed8e59d63abceaf6e8cc0218ef8f4f02d3b87e8b6a866df5091868"
  },
  "aw1-base-w-31-dabeol-dalbit": {
   "bytes": 1568597,
@@ -228,7 +216,7 @@
   }
  },
  "aw1-base-w-36-baekje-maena": {
-  "bytes": 1437821,
+  "bytes": 1768109,
   "cell": [
    352,
    320
@@ -236,16 +224,13 @@
   "cols": 11,
   "feet": 312,
   "scale": {
-   "attack": 0.989,
-   "hdx": 0.7584,
-   "walk": 0.6267
+   "grid": 1.21239
   },
-  "sha256": "14b19365c2f3405df66cd9db26c1b8a77315cecca815c01ac160b369589212f5",
+  "sha256": "fbfb74d5eed9095f971a9bca5b899c24119911cd3f60116113259cbe9a2eef2d",
   "sources": {
-   "attack": "codex70/attack8_aw1-base-w-36-baekje-maena.png",
-   "hdx": "codex78/hdx_aw1-base-w-36-baekje-maena.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/awakened-20261114/intake-20261118/aw1-base-w-36-baekje-maena-walk.png"
-  }
+   "grid": "gen-aw1-base-w-36-baekje-maena.png"
+  },
+  "sourceSha256": "eac283b662d7d75eb3ab28adbe7d1cbf11c4a2cfe7bed53f0e3c982a59f32255"
  },
  "aw1-base-w-38-sangdang-bulmae": {
   "bytes": 1292092,
@@ -288,24 +273,21 @@
   }
  },
  "aw1-base-w-56-dongokjeo-sogeum": {
-  "bytes": 1525674,
+  "bytes": 1139669,
   "cell": [
    352,
    320
   ],
   "cols": 11,
-  "feet": 312,
+  "feet": 308,
   "scale": {
-   "attack": 1.0579,
-   "hdx": 0.7718,
-   "walk": 0.6303
+   "grid": 1.3
   },
-  "sha256": "96028cfc7cfc9ae24d6989ca1899d5aa9ec600983dd4f33cf480da3d81efe564",
+  "sha256": "976343e09f2af08f6c8385f213f414eb6353b44adeacf4bbfa49d4665f73f473",
   "sources": {
-   "attack": "codex70/attack8_aw1-base-w-56-dongokjeo-sogeum.png",
-   "hdx": "codex78/hdx_aw1-base-w-56-dongokjeo-sogeum.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/awakened-20261114/intake-20261118/aw1-base-w-56-dongokjeo-sogeum-walk.png"
-  }
+   "grid": "gen-aw1-base-w-56-dongokjeo-sogeum.png"
+  },
+  "sourceSha256": "94cf0098cb175d2bf920dbfcb19169d89f05210ec677227889778bd9a615373e"
  },
  "aw1-base-w-72-eumjeup-beol": {
   "bytes": 1244024,
@@ -328,7 +310,7 @@
   }
  },
  "aw1-base-w-83-gyeonji-beodeul": {
-  "bytes": 1426225,
+  "bytes": 1768716,
   "cell": [
    384,
    320
@@ -336,19 +318,16 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "attack": 1.0376,
-   "hdx": 0.7603,
-   "walk": 0.92
+   "grid": 1.21586
   },
-  "sha256": "688c2dfa3426632f1662948663a5766406fe32303a35181fc41667dd20ded62b",
+  "sha256": "3f5a99fd47f742a2175e489caf8a7fc6fc846f7f68acc3a36bac3e93c1331430",
   "sources": {
-   "attack": "codex70/attack8_aw1-base-w-83-gyeonji-beodeul.png",
-   "hdx": "codex78/hdx_aw1-base-w-83-gyeonji-beodeul.png",
-   "walk": "codex68/walk8_aw1-base-w-83-gyeonji-beodeul.png"
-  }
+   "grid": "gen-aw1-base-w-83-gyeonji-beodeul.png"
+  },
+  "sourceSha256": "f0bc6e01bfc9c7893420f6f3679afd9e94b19ef56a6379d5b27c97118d568d98"
  },
  "aw1-dangung": {
-  "bytes": 1548032,
+  "bytes": 1879667,
   "cell": [
    400,
    320
@@ -356,19 +335,16 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "attack": 0.9356,
-   "hdx": 0.7562,
-   "walk": 0.9928
+   "grid": 1.23214
   },
-  "sha256": "21acbfcd8d8ca30509e082aeae4ecd08ce31c650046325324f6df5c486c3b2b3",
+  "sha256": "440c70c5d6d1caa12df567230b4e68289b054e7f5f1e971c1456ea3bd7c6cad3",
   "sources": {
-   "attack": "codex71/attack8_aw1-dangung.png",
-   "hdx": "codex75/hdx_aw1-dangung.png",
-   "walk": "codex68/walk8_aw1-dangung.png"
-  }
+   "grid": "gen-aw1-dangung.png"
+  },
+  "sourceSha256": "968764d1012464d1ec2856aca06aba0a2e236a9317f745a28e203c0e585acf95"
  },
  "aw1-gamsil": {
-  "bytes": 1582324,
+  "bytes": 1682402,
   "cell": [
    368,
    320
@@ -376,19 +352,16 @@
   "cols": 11,
   "feet": 312,
   "scale": {
-   "attack": 0.9718,
-   "hdx": 0.7132,
-   "walk": 0.9356
+   "grid": 1.3
   },
-  "sha256": "876fba882b056bdda0a67afd2a469a4ba1720de3ec739a102554b3f2839e3148",
+  "sha256": "95454a1acb31f8668c1876a1c19be4ab27204582eab904a2b7bff77826dec617",
   "sources": {
-   "attack": "codex70/attack8_aw1-gamsil.png",
-   "hdx": "codex75/hdx_aw1-gamsil.png",
-   "walk": "codex68/walk8_aw1-gamsil.png"
-  }
+   "grid": "gen-aw1-gamsil.png"
+  },
+  "sourceSha256": "8a51d3b6ed2de90383ef340fa11e802d2150ba4c80ef6b66335ff572503fd5fa"
  },
  "aw1-gomok": {
-  "bytes": 1894886,
+  "bytes": 2004138,
   "cell": [
    400,
    320
@@ -396,16 +369,13 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "attack": 1.183,
-   "hdx": 0.7413,
-   "walk": 0.6667
+   "grid": 1.21586
   },
-  "sha256": "69e0de3cd0c85846af703583a066bac6f2280d19d7e23e2f387e5382b02a2d52",
+  "sha256": "dc6c021a2d01b71c617215a19e7af832f25dd16e7d92f9e24b2b1b07bee175e5",
   "sources": {
-   "attack": "codex71/attack8_aw1-gomok.png",
-   "hdx": "codex75/hdx_aw1-gomok.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/awakened-20261114/intake-20261118/aw1-gomok-walk.png"
-  }
+   "grid": "gen-aw1-gomok.png"
+  },
+  "sourceSha256": "15e42d6002135f27d8567fc070d24dcca44e2affd5e0040d8da1262ac5d38bac"
  },
  "aw1-haebi": {
   "bytes": 1585453,
@@ -428,7 +398,7 @@
   }
  },
  "aw1-haedal": {
-  "bytes": 1862463,
+  "bytes": 2013792,
   "cell": [
    368,
    320
@@ -436,16 +406,13 @@
   "cols": 11,
   "feet": 312,
   "scale": {
-   "attack": 1.0376,
-   "hdx": 0.7886,
-   "walk": 0.6658
+   "grid": 1.21053
   },
-  "sha256": "4a91f2931359a125014661e595dfefda33c8f91aa0fdfc9250f9c8fb948f185b",
+  "sha256": "b4d89abe587e7d5c8612911c3de15625c5539e0b09ade47048dd3cbad103d6ab",
   "sources": {
-   "attack": "codex70/attack8_aw1-haedal.png",
-   "hdx": "codex75/hdx_aw1-haedal.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/awakened-20261114/intake-20261118/aw1-haedal-walk.png"
-  }
+   "grid": "gen-aw1-haedal.png"
+  },
+  "sourceSha256": "f3f4087a23f05491e69048c7cd37446c948d51a0e5dca178c2fbd49e5288f239"
  },
  "aw1-heo": {
   "bytes": 1793168,
@@ -468,7 +435,7 @@
   }
  },
  "aw1-hogong": {
-  "bytes": 1559184,
+  "bytes": 1718793,
   "cell": [
    400,
    320
@@ -476,16 +443,13 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "attack": 0.9751,
-   "hdx": 0.7569,
-   "walk": 0.6994
+   "grid": 1.21053
   },
-  "sha256": "6230cf3a0be1fe36b1178fe4fe958c0d4680e549c028edf5e4c43d5b95f14305",
+  "sha256": "db4355f62fde6ea21a224f3a5e1d329a938872a809c35f33d8dce27f18ac184a",
   "sources": {
-   "attack": "codex71/attack8_aw1-hogong.png",
-   "hdx": "codex75/hdx_aw1-hogong.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/awakened-20261114/intake-20261118/aw1-hogong-walk.png"
-  }
+   "grid": "gen-aw1-hogong-retry1.png"
+  },
+  "sourceSha256": "2749391e8177cc9da07f417cc04875ac99ad09a586279b6aaabf8440a7fc91b2"
  },
  "aw1-irang": {
   "bytes": 1324683,
@@ -508,7 +472,7 @@
   }
  },
  "aw1-jumong": {
-  "bytes": 1640187,
+  "bytes": 1500728,
   "cell": [
    352,
    320
@@ -516,19 +480,16 @@
   "cols": 11,
   "feet": 312,
   "scale": {
-   "attack": 1.011,
-   "hdx": 0.7645,
-   "walk": 0.9485
+   "grid": 0.98785
   },
-  "sha256": "8f3e3bd58fe8a24846490053bd39807381713d694a81f251ec174b65ab7c6947",
+  "sha256": "57d7c2155974f4d9bf47c77c52a507a68517a186e8d29b2541bc7f2861cd76bb",
   "sources": {
-   "attack": "codex70/attack8_aw1-jumong.png",
-   "hdx": "codex75/hdx_aw1-jumong.png",
-   "walk": "codex68/walk8_aw1-jumong.png"
-  }
+   "grid": "gen-aw1-jumong.png"
+  },
+  "sourceSha256": "1dc7ae06fc05231f70ef20bd9df64741b9741f3f083a34f3cf5a284a6b9d76e6"
  },
  "aw1-mir": {
-  "bytes": 1543856,
+  "bytes": 1700698,
   "cell": [
    352,
    320
@@ -536,19 +497,16 @@
   "cols": 11,
   "feet": 312,
   "scale": {
-   "attack": 0.9718,
-   "hdx": 0.7399,
-   "walk": 0.9049
+   "grid": 1.19481
   },
-  "sha256": "25b18135f3984c4c00b3ef4f5b08cad264440f013787ef15b51d92a06dca076a",
+  "sha256": "ceb7b3e33e2f2b003fed7527e773dd67e87008f3443acc0b81d0b604d5fb68a9",
   "sources": {
-   "attack": "codex70/attack8_aw1-mir.png",
-   "hdx": "codex75/hdx_aw1-mir.png",
-   "walk": "codex68/walk8_aw1-mir.png"
-  }
+   "grid": "gen-aw1-mir.png"
+  },
+  "sourceSha256": "bb47ad46d44eff8b9370b6e3c9b8fb9652ff91f200720c8e49f154c0f736fe8b"
  },
  "aw1-onjo": {
-  "bytes": 1524370,
+  "bytes": 1413540,
   "cell": [
    464,
    320
@@ -556,19 +514,16 @@
   "cols": 8,
   "feet": 312,
   "scale": {
-   "attack": 1.0739,
-   "hdx": 0.8,
-   "walk": 0.9875
+   "grid": 1.09957
   },
-  "sha256": "3b0cc6bcff83706244c3f208fcf259e0698166696c0f90f05977587d2d1d4dbb",
+  "sha256": "da816f38f43aac304c0f12993a614e2ee899f4fe9b522794c96009a020bf6f12",
   "sources": {
-   "attack": "codex70/attack8_aw1-onjo.png",
-   "hdx": "codex75/hdx_aw1-onjo.png",
-   "walk": "codex68/walk8_aw1-onjo.png"
-  }
+   "grid": "gen-aw1-onjo.png"
+  },
+  "sourceSha256": "5455f179d8a8547872637848974bd8e366ca16680468f88bb00cc02a05ff6f88"
  },
  "aw1-soseono": {
-  "bytes": 1663356,
+  "bytes": 1931674,
   "cell": [
    544,
    320
@@ -576,16 +531,14 @@
   "cols": 7,
   "feet": 312,
   "scale": {
-   "attack": 1.1597,
-   "hdx": 0.8961,
-   "walk": 1.1288
+   "grid": 1.3
   },
-  "sha256": "17ac5082bc89a8e69ad780812731030c73481f78e5a95c7721b57285f3849b97",
+  "sha256": "308e2b3fefe9201a8faf93c712c47f2ce14a30f3f9cc52ecb8718dd9d6ef7083",
   "sources": {
-   "attack": "codex70/attack8_aw1-soseono.png",
-   "hdx": "codex75/hdx_aw1-soseono.png",
-   "walk": "codex68/walk8_aw1-soseono.png"
-  }
+   "grid": "gen-aw1-soseono-retry2.png",
+   "previousHD": "17ac5082bc89a8e69ad780812731030c73481f78e5a95c7721b57285f3849b97"
+  },
+  "sourceSha256": "f879b23d683e19239cc71f58a7bbf353e5db41796fa54c2bc72e37063f0338ec"
  },
  "bakdal": {
   "bytes": 1347336,
@@ -748,24 +701,21 @@
   }
  },
  "base-w-06-buyeo-huntress": {
-  "bytes": 1685363,
+  "bytes": 1472820,
   "cell": [
    480,
    320
   ],
   "cols": 8,
-  "feet": 312,
+  "feet": 308,
   "scale": {
-   "attack": 1.2837,
-   "hdx": 0.7459,
-   "walk": 0.736
+   "grid": 1.27442
   },
-  "sha256": "b40a79febc268b1e1d2a39c15a99bef9cf473e61aae15ef95cc285658f8fba50",
+  "sha256": "1aa3913cde3bcd4020cd9ced9ad988818083f0df8467df0fef954c1ad79f4291",
   "sources": {
-   "attack": "codex70/attack8_base-w-06-buyeo-huntress.png",
-   "hdx": "codex78/hdx_base-w-06-buyeo-huntress.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-06-buyeo-huntress-prop20261117-walk.png"
-  }
+   "grid": "gen-base-w-06-buyeo-huntress.png"
+  },
+  "sourceSha256": "abe799b70a4b5f9d8c4086b0c25f1520b9dca64a802a6ed0193667b085e93727"
  },
  "base-w-08-mahan-warrior": {
   "bytes": 1216432,
@@ -788,24 +738,21 @@
   }
  },
  "base-w-10-pirate-captain": {
-  "bytes": 1390695,
+  "bytes": 1545364,
   "cell": [
    528,
    320
   ],
   "cols": 7,
-  "feet": 312,
+  "feet": 308,
   "scale": {
-   "attack": 1.0824,
-   "hdx": 0.7931,
-   "walk": 0.6925
+   "grid": 1.17797
   },
-  "sha256": "199746bbf688c564d090afee6793df3dc9092d310fe94648e8cb7bf60a71526d",
+  "sha256": "bc65a29eca5ea872817814a31de2f7b79377a2c30d9c54a67ea07d7f3d69ccf9",
   "sources": {
-   "attack": "codex70/attack8_base-w-10-pirate-captain.png",
-   "hdx": "codex78/hdx_base-w-10-pirate-captain.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-10-pirate-captain-prop20261117-walk.png"
-  }
+   "grid": "gen-base-w-10-pirate-captain.png"
+  },
+  "sourceSha256": "15692cead99ebf2005e7e55c5e00fa22c7337613971a7969e44821b2e5a3c877"
  },
  "base-w-102-garak-dana": {
   "bytes": 1088227,
@@ -1545,7 +1492,7 @@
   }
  },
  "dangung": {
-  "bytes": 1469365,
+  "bytes": 1593085,
   "cell": [
    384,
    320
@@ -1553,19 +1500,16 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "attack": 0.9517,
-   "hdx": 0.7169,
-   "walk": 0.6587
+   "grid": 1.3
   },
-  "sha256": "21a5ce3a6b1226a783ade6be91ef7c4b7644c42f06b81f3eeb8aa192317ef450",
+  "sha256": "24833eaad1f5206bdb69a8d4c045e6dd08d6f25a089f132a9494249c7702639e",
   "sources": {
-   "attack": "codex71/attack8_dangung.png",
-   "hdx": "codex75/hdx_dangung.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/dangung-prop20261117-walk.png"
-  }
+   "grid": "gen-dangung.png"
+  },
+  "sourceSha256": "d04ccb73fcd6ea41346fc822058667635bd367a3bd3886fd7c4de8f97f859e33"
  },
  "gamsil": {
-  "bytes": 1553182,
+  "bytes": 1796546,
   "cell": [
    480,
    320
@@ -1573,16 +1517,13 @@
   "cols": 8,
   "feet": 310,
   "scale": {
-   "attack": 1.0698,
-   "hdx": 0.748,
-   "walk": 1.0299
+   "grid": 1.21586
   },
-  "sha256": "bbc345824a413fd7dcd7a94e50c2d16abe18c97d4652e8450b7f08a8874b3057",
+  "sha256": "761e31d47b2c1038089d180de410233e818a00aed9b3592d8e8ff4e7d9f5a8ab",
   "sources": {
-   "attack": "codex70/attack8_gamsil.png",
-   "hdx": "codex75/hdx_gamsil.png",
-   "walk": "codex67/walk8_gamsil.png"
-  }
+   "grid": "gen-gamsil.png"
+  },
+  "sourceSha256": "b6b8e239d49b97da4401c2ca0ceb34c0a2242699d3670fc541df7fdce09cc10e"
  },
  "gomok": {
   "bytes": 1775904,
@@ -1605,24 +1546,21 @@
   }
  },
  "haebi": {
-  "bytes": 1285310,
+  "bytes": 1511700,
   "cell": [
    400,
    320
   ],
   "cols": 10,
-  "feet": 312,
+  "feet": 308,
   "scale": {
-   "attack": 1,
-   "hdx": 0.7575,
-   "walk": 0.9619
+   "grid": 1.16949
   },
-  "sha256": "5239c3b8184e401a230f694ca84add293f7bb2c9abb06ba8c75455d682251d45",
+  "sha256": "ed2801d8c98db299872cd8ca976d918245e287327064f08f506e9ab438c3e79d",
   "sources": {
-   "attack": "codex70/attack8_haebi.png",
-   "hdx": "codex75/hdx_haebi.png",
-   "walk": "codex67/walk8_haebi.png"
-  }
+   "grid": "gen-haebi.png"
+  },
+  "sourceSha256": "4c3797667d15c251b602f0dcad3d82e8814b0c07f89de76ba3dd28a31cdaa38e"
  },
  "haedal": {
   "bytes": 1753425,
@@ -1722,7 +1660,7 @@
   }
  },
  "jinha": {
-  "bytes": 1584483,
+  "bytes": 1731802,
   "cell": [
    496,
    320
@@ -1730,16 +1668,13 @@
   "cols": 8,
   "feet": 310,
   "scale": {
-   "attack": 1.2105,
-   "hdx": 0.7797,
-   "walk": 1.0299
+   "grid": 1.27189
   },
-  "sha256": "37eccb0d3cf7b171745bff9fb7c06a94c4f097d3340ab08bcc0c70bd610e5265",
+  "sha256": "0d115351386ae2b52218f480f83073622b7bb547c5c259d8ea0a6888d9f234c6",
   "sources": {
-   "attack": "codex67/attack8_jinha.png",
-   "hdx": "codex75/hdx_jinha.png",
-   "walk": "codex67/walk8_jinha.png"
-  }
+   "grid": "gen-jinha.png"
+  },
+  "sourceSha256": "039fe4abd0ba20dee70ad5a6c909293f0bd9b4718d11a42956fbc04406ef643d"
  },
  "jumong": {
   "bytes": 1582678,

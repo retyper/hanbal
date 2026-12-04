@@ -199,17 +199,22 @@
   "at": "2026-12-04"
  },
  "gen-aw1-base-g-38-chopal-palmae": {
-  "sha1": "46427b1862269a274511e006d12664a684ca8e66",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Taller, slimmer build with a smaller head than the stocky cell 1. The outfit reads as a plain fur parka without the ornate armored plates, and a round bronze medallion replaces the green twin-orb pendant."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "5bb3b1ce891e8d114269dd33c340570363a61efc",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본과 HD 20칸. 원래 모피와 가죽 옷, 머리, 투석구를 유지한다. 14번 갈고리처럼 튀어나온 잔상 제거 후 띠 두 줄과 작은 돌을 확인했다.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-base-g-38-chopal-palmae_hd": {
+  "schema": 2,
+  "sha1": "bd664dd12c31bf4fd13dd2e763c4b583b231f668",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본과 HD 20칸. 원래 모피와 가죽 옷, 머리, 투석구를 유지한다. 14번 갈고리처럼 튀어나온 잔상 제거 후 띠 두 줄과 작은 돌을 확인했다.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-g-41-goja-bau": {
   "schema": 2,
@@ -327,17 +332,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-02-goguryeo-lady": {
-  "sha1": "6e8adaf092f44470a96cb8b9fef01c7221358abb",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "lower garment is a long, baggy dark red-brown skirt/trousers instead of the shorter red wrap over a brown layered skirt, and the bell mace is missing"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "38f4c68e32cedcfe7b6ef88cca9c790bf9cd5346",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "현재 등록판 및 기본·HD 20칸. 진홍 겹치마와 무늬, 발목과 방울 철퇴는 유지했다. 약초색과 분홍 적색이 섞인 바깥 알파 경계의 키색을 줄이고 양 배경에서 손과 소매·머리 장식을 재검수했다.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-base-w-02-goguryeo-lady_hd": {
+  "schema": 2,
+  "sha1": "a7d28fdc26aa9d42d988434c21335fa92f8caa3a",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "현재 등록판 및 기본·HD 20칸. 진홍 겹치마와 무늬, 발목과 방울 철퇴는 유지했다. 약초색과 분홍 적색이 섞인 바깥 알파 경계의 키색을 줄이고 양 배경에서 손과 소매·머리 장식을 재검수했다.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-05-baekje-queen": {
   "sha1": "1ddbf13383f72913f775a99e21de3a8146165cda",
@@ -348,17 +358,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-06-buyeo-huntress": {
-  "sha1": "d7e4e5ad6fab6b9685341c383995d7a0cbd4dac7",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "outfit changed: torso is covered by a long belted tunic with no bare midriff, and the legs wear dark trousers/leggings instead of bare legs under a short skirt"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "285478be44f4cde299f2bfd73129132fa2a5d5e7",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본 및 HD 20칸 대조 완료. 흰 모피 외투와 머리 장식, 가죽 갑주가 이어지고 창의 잎형 촉과 자루 전체가 찌르기 여섯 칸 및 쓰러짐에서 보인다.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-base-w-06-buyeo-huntress_hd": {
+  "schema": 2,
+  "sha1": "20822f451aae7e4835b8e4c684cd3c4a5a348a2d",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본 및 HD 20칸 대조 완료. 흰 모피 외투와 머리 장식, 가죽 갑주가 이어지고 창의 잎형 촉과 자루 전체가 찌르기 여섯 칸 및 쓰러짐에서 보인다.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-08-mahan-warrior": {
   "sha1": "ea62b01a677a85a5f6f48565f410914e123c1313",
@@ -488,17 +503,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-29-golpo-janmul": {
-  "sha1": "3fcd3479888258c09fe02298ff8a78b73fd94102",
-  "same": false,
-  "confidence": 0.55,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "top looks like a short crop top with a bare midriff and navel showing, while cell 1 has a covered waist cincher under the bodice; the figure also looks scaled smaller overall"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "e57dbce54f6a920a452791e81d60927859c114fc",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "설치본과 기본·HD 20칸. 투명 원화 재생성으로 밝은 자홍색 머리·끈 외곽이 사라졌다. 밝은 바탕과 어두운 바탕 합성에서 서기, 걷기, 막기, 공격과 누운 자세를 확대해 갈색 머리·끈과 황토 윗옷과 나무 채가 유지되는지 확인했다.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-base-w-29-golpo-janmul_hd": {
+  "schema": 2,
+  "sha1": "3b32aa40dc7f140b6cd0ce9617b82970ac35f417",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "설치본과 기본·HD 20칸. 투명 원화 재생성으로 밝은 자홍색 머리·끈 외곽이 사라졌다. 밝은 바탕과 어두운 바탕 합성에서 서기, 걷기, 막기, 공격과 누운 자세를 확대해 갈색 머리·끈과 황토 윗옷과 나무 채가 유지되는지 확인했다.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-31-dabeol-dalbit": {
   "sha1": "484e6b94c52da7e900f998c7a260793253f60585",
@@ -517,25 +537,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-36-baekje-maena": {
-  "sha1": "cbaa7f68beafb607dbd054115a8329a5e34a38ae",
-  "same": false,
-  "confidence": 0.8,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "wears a long-sleeved green wrap jacket/robe over a covered torso instead of cell 1's bare-midriff halter top with bracers"
-   },
-   {
-    "cell": 4,
-    "what": "long-sleeved wide-cuffed green wrap coat with longer layered skirt instead of the halter top and bare midriff"
-   },
-   {
-    "cell": 5,
-    "what": "long-sleeved green wrap jacket covering the torso instead of the bare-midriff halter outfit"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "919221240022befc876f53c1c5df8577a810acf3",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본·HD 20칸. 서기의 금색 머리띠와 올림머리, 짙은 올리브색 옷과 손목 보호대를 공격 때 유지했다. 14·15번 화살과 두 시위가 화살목에서 만나고 16번 빈 손과 곧은 시위를 양 배경에서 확인했다.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-base-w-36-baekje-maena_hd": {
+  "schema": 2,
+  "sha1": "b86357a1856ab18ed118263e88f5f3fe37a5f038",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본·HD 20칸. 서기의 금색 머리띠와 올림머리, 짙은 올리브색 옷과 손목 보호대를 공격 때 유지했다. 14·15번 화살과 두 시위가 화살목에서 만나고 16번 빈 손과 곧은 시위를 양 배경에서 확인했다.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-38-sangdang-bulmae": {
   "sha1": "3672156324c3e437c5524e3ab0b8ec75a11eaac7",
@@ -588,17 +605,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-56-dongokjeo-sogeum": {
-  "sha1": "610cbdd9be1ac5e1a4fb97d36d93fa6ffd942fef",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "Outfit changes to a full-length long-sleeved gown with a covered waist and a full skirt with no slit. Cell 1 has a bare midriff, a corset bodice and a slit skirt. The body also looks heavier and fuller."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "ee9382a0e8dea874e40171c1bd5f0f5b06476d9f",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "현재 등록판 및 기본·HD 20칸. 푸른 손목·치마, 발과 보라색 장화의 고유 색을 유지했다. 어깨 모피와 머리의 경계 오염만 줄이고 두 배경에서 칼과 손 가시성도 재검수했다.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-base-w-56-dongokjeo-sogeum_hd": {
+  "schema": 2,
+  "sha1": "5ed6f0b4cf0fa9e41a485f55c3562c82282629db",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "현재 등록판 및 기본·HD 20칸. 푸른 손목·치마, 발과 보라색 장화의 고유 색을 유지했다. 어깨 모피와 머리의 경계 오염만 줄이고 두 배경에서 칼과 손 가시성도 재검수했다.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-w-61-iseo-sinae": {
   "schema": 2,
@@ -668,38 +690,31 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-83-gyeonji-beodeul": {
-  "sha1": "e968f024becc0f3a802f868c30f46ae6aafb8949",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "outfit layered differently: a dark vest over a short-sleeved top instead of the off-shoulder white blouse with a cropped top; the wheat bundle worn on the back in cell 1 is missing"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "6be51a8eb2d18b4a4d438434981f5d0a23e9a7c1",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본과 HD 20칸. 노란 곡식 장식, 녹색 허리띠, 단색 소매 일관. 14번 도구를 다른 동작과 같은 크기의 한 자루 낫으로 다시 그려 손부터 끝까지 확인했다.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-base-w-83-gyeonji-beodeul_hd": {
+  "schema": 2,
+  "sha1": "7490633ea7772583448179026bb10960a02ad635",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본과 HD 20칸. 노란 곡식 장식, 녹색 허리띠, 단색 소매 일관. 14번 도구를 다른 동작과 같은 크기의 한 자루 낫으로 다시 그려 손부터 끝까지 확인했다.",
+  "at": "2026-12-04"
  },
  "gen-aw1-bdanbi": {
-  "sha1": "48e7a6eadd0124da9ff9012f18d357528bcfc4ae",
-  "same": false,
-  "confidence": 0.72,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "outfit changes to a gold laced vest over a covered shirt instead of the low-cut cream blouse with sash; wrapped leggings added; face looks more mature"
-   },
-   {
-    "cell": 4,
-    "what": "gold vest/harness layered over the shirt instead of the low-cut blouse; leg wraps added; hair ornaments look like orange ribbons instead of wheat sprigs"
-   },
-   {
-    "cell": 5,
-    "what": "gold vest layered over the shirt instead of the low-cut blouse; leg wraps added; hair ornaments look like orange ribbons instead of wheat sprigs"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "b12ac9a57282ac3457515a0084a69da629811ac2",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "설치본·기본 20칸. 흰 스카프와 상의, 겨자색 띠와 베이지 다리 붕대, 낫을 대조했다. 보행 중 낫이 자세에 따라 몸 뒤로 가리고 14번 짙은 중복 호를 지워 실제 날과 손목이 모두 보인다.",
+  "at": "2026-12-04"
  },
  "gen-aw1-beom": {
   "sha1": "d81abb444b6b6b881bb2aefb8ea2dbfa96c63b93",
@@ -768,17 +783,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-dalli": {
-  "sha1": "cc60a3750b2c590c2c68e5dfdc1b1eb7af65a1d1",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "outfit layering changes: a fur-trimmed mantle/collar over the shoulders and a bulkier belted jacket replace the plain sleeveless vest from cell 1"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "70318363e340e073992c0b643cbeedf3b9582546",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기존 서기의 민소매 겹옷, 어두운 머리와 사냥복을 20칸 대조. 기존과 같은 밝은 장화 털만 남았다. 14/15칸에서 활 양 끝과 당기는 손 연결이 보이고 16칸에서 빈 손을 펴며 풀린 시위를 확인했다.",
+  "at": "2026-12-04"
  },
  "gen-aw1-danbi": {
   "sha1": "5580137661fe72cd2e30f47ba374f789b027d7d1",
@@ -789,29 +800,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-dangung": {
-  "sha1": "85e564e9de0f9f24e905aeb99813899e27e61326",
-  "same": false,
-  "confidence": 0.8,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "hair worn loose and flowing instead of a long braid; no leopard-print capelet; wears a full red gold-trimmed robe covering the torso instead of a red crop top with bare midriff"
-   },
-   {
-    "cell": 3,
-    "what": "covered cream blouse/undershirt instead of the low-cut red crop top with bare midriff"
-   },
-   {
-    "cell": 4,
-    "what": "covered cream blouse under a long red robe with wide sleeves instead of the low-cut crop top with bare midriff"
-   },
-   {
-    "cell": 5,
-    "what": "covered cream blouse under a long red robe with wide sleeves instead of the low-cut crop top with bare midriff"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "2b68dcc878930f3e0f9a37003feee27e099deb22",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본·HD 20칸. 보행 8칸에 서기와 같은 짧은 황갈색 표범 무늬 어깨 모피를 다시 그렸다. 굵은 땋은 머리와 붉은 옷, 붉은 술 달린 활 유지. 확대 14·15번에서 화살목 양 끝 시위 연결 및 16번 열린 손과 풀린 시위 확인.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-dangung_hd": {
+  "schema": 2,
+  "sha1": "e27657d5d894d487f13ad6c4a1f89aa31d9466b9",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본·HD 20칸. 보행 8칸에 서기와 같은 짧은 황갈색 표범 무늬 어깨 모피를 다시 그렸다. 굵은 땋은 머리와 붉은 옷, 붉은 술 달린 활 유지. 확대 14·15번에서 화살목 양 끝 시위 연결 및 16번 열린 손과 풀린 시위 확인.",
+  "at": "2026-12-04"
  },
  "gen-aw1-darae": {
   "sha1": "d5896f0e6a4cee8bef10252725eadba0e6775f40",
@@ -839,25 +843,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-gamsil": {
-  "sha1": "2144f32efe0955bbeba0903a979aa2a0a86ba3d0",
-  "same": false,
-  "confidence": 0.72,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "outfit changes to baggy tan harem trousers under layered sashes, with long sleeves, instead of the slit skirt and off-shoulder bodice"
-   },
-   {
-    "cell": 4,
-    "what": "covered long-sleeved top and baggy tan trousers instead of the low-cut off-shoulder bodice and slit skirt"
-   },
-   {
-    "cell": 5,
-    "what": "covered long-sleeved top and baggy tan trousers instead of the low-cut off-shoulder bodice and slit skirt"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "84300231dc7307c034537d55c0d0726babfd4c89",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "현재 등록판과 기본·HD 20칸. 붉은 띠와 붉은 치마 색은 유지하고 키색 오염만 제거했다. 양 배경에서 손, 금방울과 붉은 띠 끝 모양이 보이고 알파 유지 확인.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-gamsil_hd": {
+  "schema": 2,
+  "sha1": "184de40c48999586d19e79ad47f5f4ccd31f87d8",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "현재 등록판과 기본·HD 20칸. 붉은 띠와 붉은 치마 색은 유지하고 키색 오염만 제거했다. 양 배경에서 손, 금방울과 붉은 띠 끝 모양이 보이고 알파 유지 확인.",
+  "at": "2026-12-04"
  },
  "gen-aw1-gaon": {
   "sha1": "699d2b9421b9f3c677ab0022e6179d791c99c3b8",
@@ -885,25 +886,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-gomok": {
-  "sha1": "086c8403ca32da96185328fa4298212563f295b7",
-  "same": false,
-  "confidence": 0.85,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "white hair under a cloth cap with a feather instead of the dark topknot with bone ornaments; looks older; plain brown tunic instead of the ornate gold-trimmed patterned tunic and crescent necklace"
-   },
-   {
-    "cell": 4,
-    "what": "cloth cap with feather instead of the dark topknot; white hair and an older face; plain brown tunic without the ornate patterns or necklace"
-   },
-   {
-    "cell": 5,
-    "what": "cloth cap with feather instead of the dark topknot; white hair and an older face; plain tunic without the ornate patterned tunic or necklace"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "b25a6d8e2e47a3cdd572d3091945358d15a2b026",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본과 HD 20칸 대조. 갈색 깃털 망토와 붉은 머리 깃, 회색 수염, 말린 나무 지팡이를 유지하고 14번에 덧칠된 세 갈래 잔상만 없앴다. 인접 13·15번과 같은 조각된 원형 나선 끝이 보인다.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-gomok_hd": {
+  "schema": 2,
+  "sha1": "606455752d049d4c0544fd5842aa1e380cb03ad6",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본과 HD 20칸 대조. 갈색 깃털 망토와 붉은 머리 깃, 회색 수염, 말린 나무 지팡이를 유지하고 14번에 덧칠된 세 갈래 잔상만 없앴다. 인접 13·15번과 같은 조각된 원형 나선 끝이 보인다.",
+  "at": "2026-12-04"
  },
  "gen-aw1-gureum": {
   "schema": 2,
@@ -923,25 +921,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-haedal": {
-  "sha1": "9c3a1b2bfb0df9ee7ee0aa95654a98f0ecd2b4dc",
-  "same": false,
-  "confidence": 0.8,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "hair worn long and loose instead of the side braid; outfit is a covered, belted long-sleeve coat/tunic dress instead of the low-cut crop top with bare midriff and slit skirt"
-   },
-   {
-    "cell": 4,
-    "what": "loose hair instead of the braid; long layered coat-dress with a covered midriff instead of the crop top and skirt"
-   },
-   {
-    "cell": 5,
-    "what": "loose hair instead of the braid; long layered coat-dress with a covered midriff instead of the crop top and skirt"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "2b012e2854b959863041eba5a540d6df091faab0",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all twenty normal and native HD poses. Her dark side braid, feather mantle, short cream-and-gold split skirt and layered breast wrap stay in place during gait, draw, recovery, flinch and the side fall. Frame 14 uses one taut V-shaped string joining both limb tips to the nocking hand, and the next release uses the same bow with a straight string and empty open hand. No missing quiver or sliced bow tip.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-haedal_hd": {
+  "schema": 2,
+  "sha1": "7ed706f22feb164cf4219d83d935ddfffeb8ddbc",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all twenty normal and native HD poses. Her dark side braid, feather mantle, short cream-and-gold split skirt and layered breast wrap stay in place during gait, draw, recovery, flinch and the side fall. Frame 14 uses one taut V-shaped string joining both limb tips to the nocking hand, and the next release uses the same bow with a straight string and empty open hand. No missing quiver or sliced bow tip.",
+  "at": "2026-12-04"
  },
  "gen-aw1-haesol": {
   "sha1": "ff3bb765e1f06b360fabce93bc544dc581d44eb1",
@@ -969,17 +964,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-hogong": {
-  "sha1": "abd8775497007bb0c713502661c219777936db3d",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Looks older: a long, pointed grey goatee replaces the short trimmed beard, and he wears a large white bead necklace instead of the small green beads."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "a9c81814439c00d726520b95304e841d934a859c",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "설치본, 기본 및 HD 20칸 대조 완료. 상투, 짙은 짧은 턱수염, 청색·금색 갑주와 단검이 전 동작에서 이어진다. 보행 중 허리의 밝은 끈 외 달라진 착용부가 없고 쓰러짐에서 자세와 무기가 완전히 들어왔다.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-hogong_hd": {
+  "schema": 2,
+  "sha1": "2d7227a0e2fb4e6f51b23344ed01172f14263f44",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "설치본, 기본 및 HD 20칸 대조 완료. 상투, 짙은 짧은 턱수염, 청색·금색 갑주와 단검이 전 동작에서 이어진다. 보행 중 허리의 밝은 끈 외 달라진 착용부가 없고 쓰러짐에서 자세와 무기가 완전히 들어왔다.",
+  "at": "2026-12-04"
  },
  "gen-aw1-hyeopbo": {
   "sha1": "783f0bca239f9c21b0ba654697cd423af776da07",
@@ -1007,50 +1007,31 @@
   "at": "2026-12-04"
  },
  "gen-aw1-jumong": {
-  "sha1": "a438e1c12f6bec47da34ed27a9bf099b478538a4",
-  "same": false,
-  "confidence": 0.72,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "Wears a red cloth headband over bare hair with a topknot instead of cell 1's feathered metal helmet."
-   },
-   {
-    "cell": 3,
-    "what": "Red headband over bare hair instead of the helmet. Wears a plain sashed robe with no lamellar armor on the torso or skirt. Face looks older and more serious."
-   },
-   {
-    "cell": 4,
-    "what": "Red headband over bare hair instead of the helmet. Wears a plain sashed robe instead of lamellar armor. Face looks older and more serious."
-   },
-   {
-    "cell": 5,
-    "what": "Red headband over bare hair instead of the helmet. Wears a plain sashed robe instead of lamellar armor. Face looks older and more serious."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "1a3d4d3d3293ab3887cd0d674f8f799bba86d9f2",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기존·기본·HD 20칸. 깃 세 개 투구, 철편 갑옷, 적색 겉옷과 화살통을 모든 동작에서 확인했다. 13–16번 원본 해상도에서 당길 때 위·아래 활끝과 화살목을 잇는 선, 빈 손과 곧게 돌아온 시위를 확인했다. 아랫시위는 짙은 갑옷 위에서 어둡게 보인다.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-jumong_hd": {
+  "schema": 2,
+  "sha1": "daf54d34b82ed28d7a60ff4832292fcb2deb02b0",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기존·기본·HD 20칸. 깃 세 개 투구, 철편 갑옷, 적색 겉옷과 화살통을 모든 동작에서 확인했다. 13–16번 원본 해상도에서 당길 때 위·아래 활끝과 화살목을 잇는 선, 빈 손과 곧게 돌아온 시위를 확인했다. 아랫시위는 짙은 갑옷 위에서 어둡게 보인다.",
+  "at": "2026-12-04"
  },
  "gen-aw1-maehwa": {
-  "sha1": "3c9c48e383568fde7ade159ea260cf02a3227ae9",
-  "same": false,
-  "confidence": 0.8,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Taller, more mature proportions with a noticeably smaller head than cell 1's chibi build. Outfit is a covered long coat/robe instead of the off-shoulder low-cut top."
-   },
-   {
-    "cell": 4,
-    "what": "Taller, more mature proportions with a smaller head than cell 1. Wears a covered high-neck long coat instead of the off-shoulder low-cut top."
-   },
-   {
-    "cell": 5,
-    "what": "Taller, more mature proportions with a smaller head than cell 1. Wears a covered long coat/robe instead of the off-shoulder low-cut top."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "cbf93f5b8ee1e35410496b2886f75a45101e0604",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본 20칸. 붉은 챙모자와 깃, 짙은 붉은 옷을 유지한다. 14번 화살과 시위 두 줄이 손에서 만나고 15·16번 화살 방출과 곧아지는 시위를 확인했다. 발사 후 따로 그려졌던 공중 중복 화살 제거.",
+  "at": "2026-12-04"
  },
  "gen-aw1-malgalgi": {
   "sha1": "21b83925bd22e4aeb281efe316a1be871d55caeb",
@@ -1086,25 +1067,22 @@
   "at": "2026-12-04"
  },
  "gen-aw1-mir": {
-  "sha1": "549f5d639cf1de7ae11440b9e721323dae7c31be",
-  "same": false,
-  "confidence": 0.68,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "the headband and feather ornament from cell 1 are missing, leaving a bare-head ponytail; the figure also looks slimmer and taller, with a smaller head relative to the body"
-   },
-   {
-    "cell": 4,
-    "what": "no headband or feather in the hair; the body looks slimmer and taller, with a smaller head than cell 1"
-   },
-   {
-    "cell": 5,
-    "what": "no headband or feather in the hair; the body looks slimmer and taller, with a smaller head than cell 1"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "77c30c9fb2265a1412f49ff488b268726eb01ccc",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본·HD 20칸 및 양 배경 합성 검수. 13–16번에도 기존 올림 머리밴드의 좁은 황갈색 깃을 복원했다. 공격 14·15번에 활 양끝부터 시위, 화살목과 은색 화살촉이 이어지고 16번 빈 손과 곧은 시위 확인.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-mir_hd": {
+  "schema": 2,
+  "sha1": "fe77bdb8f79556d90343f43197aa4a01a25096fa",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본·HD 20칸 및 양 배경 합성 검수. 13–16번에도 기존 올림 머리밴드의 좁은 황갈색 깃을 복원했다. 공격 14·15번에 활 양끝부터 시위, 화살목과 은색 화살촉이 이어지고 16번 빈 손과 곧은 시위 확인.",
+  "at": "2026-12-04"
  },
  "gen-aw1-mulbeom": {
   "schema": 2,
@@ -1174,17 +1152,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-onjo": {
-  "sha1": "38dee182793d65ae029238fd9d2573d58d9db782",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "robe is open into a low V-neck showing a gold inner chest garment, while cell 1 has a closed, covered navy robe with gold shoulder armor"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "8e9bfd60b0147cd2b192af4e021c29fd63503e95",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본과 HD 20칸. 남색 금장 갑옷, 관과 검 변형을 확인했고 14번 검 뒤의 검은 호를 제거했다. 손잡이를 쥔 양손과 은색 칼끝이 모두 보인다.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-onjo_hd": {
+  "schema": 2,
+  "sha1": "7adc7ac7e4ea4199dd945f2ad8895a5b3786c074",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기본과 HD 20칸. 남색 금장 갑옷, 관과 검 변형을 확인했고 14번 검 뒤의 검은 호를 제거했다. 손잡이를 쥔 양손과 은색 칼끝이 모두 보인다.",
+  "at": "2026-12-04"
  },
  "gen-aw1-sagong": {
   "sha1": "2a65dd799177851f3fb09c9db1d4ff9c3b33383c",
@@ -1262,25 +1245,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-soseono": {
-  "sha1": "55aa24efc0d4321a7b97c256df13f3b761ec4f00",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "no fur mantle; wide-sleeved layered robe instead; small floral hair ornament instead of gold crown; long loose hair"
-   },
-   {
-    "cell": 4,
-    "what": "no fur mantle; dark wide-sleeved over-robe; floral hair ornament instead of gold crown; long loose hair"
-   },
-   {
-    "cell": 5,
-    "what": "no fur mantle; wide-sleeved over-robe; floral hair ornament instead of gold crown; long loose hair"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "59fbefaea61acac7f05433843addbe50bbf67c98",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기존·기본·HD 각 20칸 대조. 걷기 8칸에 서기의 금관과 같은 올림머리, 짙은 깃털 망토, 자주색 금실 겉옷, 붉은 술이 단 금창을 유지했다. 보행 색은 조금 밝다. 창끝, 양손, 발 전체와 공격·피격·바닥 자세 가시성 확인. 독립 기술검사에서 HD 포함 문제 0건.",
+  "at": "2026-12-04"
+ },
+ "gen-aw1-soseono_hd": {
+  "schema": 2,
+  "sha1": "8572c4d462ae5d158b3d205d26c514768ecb7395",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "기존·기본·HD 각 20칸 대조. 걷기 8칸에 서기의 금관과 같은 올림머리, 짙은 깃털 망토, 자주색 금실 겉옷, 붉은 술이 단 금창을 유지했다. 보행 색은 조금 밝다. 창끝, 양손, 발 전체와 공격·피격·바닥 자세 가시성 확인. 독립 기술검사에서 HD 포함 문제 0건.",
+  "at": "2026-12-04"
  },
  "gen-aw1-tahae": {
   "sha1": "40f0b7b597a2df0d0bb305c031c485379959f752",
@@ -1615,17 +1595,12 @@
   "at": "2026-12-02"
  },
  "gen-base-g-42-dokro-garam": {
-  "sha1": "15982ffdbd0e8ea633b548b52388a4bad77c2f2d",
-  "same": false,
-  "confidence": 0.8,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "Looks younger and clean-shaven, with no mustache or goatee. Hair is smoother and neater rather than curly and messy. The blue bead necklace is missing, and the wrap jacket is plainer with grey trousers."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "eb69bf11c92789aaef4783bfc0d533ca3fbf0dc9",
+  "same": true,
+  "model": "codex-local-visual",
+  "notes": "Independently compared the full 20-frame sheets and installed/candidate cells 0, 4, 7, and 11–19 at native size on dark backing. The short black mustache and goatee are now visibly present in the neutral and all walking silhouettes, remain consistent in the thrust, recovery and recoil, and naturally turn partly away in the prone pose. Same dark topknot, lapis beads, wrapped blue coat, boots and single steel-headed spear. Hands, toes, shaft and blade tip are contained, and contours show no light fringe or baked strike trail.",
+  "problems": []
  },
  "gen-base-g-43-hwanna-amnok": {
   "sha1": "1d22d171fb9574c5a71036e822c53b5a5cc64587",
@@ -1958,21 +1933,22 @@
   "at": "2026-12-02"
  },
  "gen-base-w-06-buyeo-huntress": {
-  "sha1": "e25b8fcb9f4a94ab92428ffb59835aec0efec935",
-  "same": false,
-  "confidence": 0.55,
-  "problems": [
-   {
-    "cell": 4,
-    "what": "The spear's leaf-shaped blade is replaced by a thick, ridged, club-like head, so the weapon reads as a different type"
-   },
-   {
-    "cell": 5,
-    "what": "Same as cell 4: the weapon head is a knobby, segmented club-like end instead of the leaf-shaped spear blade"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "2c1d957335a7d4b1063d3ae91ddb618dde030a67",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "현재 등록판과 기본·HD 20칸. 여백을 확보한 투명 새 원화 18칸, 정리한 찌르기 15·16번. 양 배경에서 모피·머리 자홍 외곽을 확인했고 기존과 같은 가죽·흰 모피의 색으로 15·16번 조명색을 맞췄다. 12–17 계속 진행되는 창 동작과 양손·잎형 창날이 보인다.",
+  "at": "2026-12-04"
+ },
+ "gen-base-w-06-buyeo-huntress_hd": {
+  "schema": 2,
+  "sha1": "fdf537e12779d8f7adf3e267d80dec6db6e9d17f",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "현재 등록판과 기본·HD 20칸. 여백을 확보한 투명 새 원화 18칸, 정리한 찌르기 15·16번. 양 배경에서 모피·머리 자홍 외곽을 확인했고 기존과 같은 가죽·흰 모피의 색으로 15·16번 조명색을 맞췄다. 12–17 계속 진행되는 창 동작과 양손·잎형 창날이 보인다.",
+  "at": "2026-12-04"
  },
  "gen-base-w-08-mahan-warrior": {
   "sha1": "ecfd75a9c3d5d5368e819ae2dac43a7ed411d8b1",
@@ -1983,17 +1959,20 @@
   "at": "2026-12-02"
  },
  "gen-base-w-10-pirate-captain": {
-  "sha1": "bcfbf120319822d165edaed5244dde77c5147006",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "The covered dark shirt under the leopard vest is replaced by a low-cut open neckline showing cleavage, and the face reads older and more mature than in cell 1."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "problems": [],
+  "schema": 2,
+  "model": "codex-local-visual",
+  "notes": "Compared all 20. Dark coverage of torso has been retained in the 18 recoil pose, including high dark fabric visible between the leopard vest panels. Same face, red head scarf, gold leopard, boots, and leaf spear across the other phases. Contained regular margins, clean war-game-scale palette.",
+  "sha1": "84ebb22de99b7af1a144765b7122ad802eacb075",
+  "same": true
+ },
+ "gen-base-w-10-pirate-captain_hd": {
+  "problems": [],
+  "schema": 2,
+  "model": "codex-local-visual",
+  "notes": "Checked 20 HD cells against the identity anchors. Recoil and 19 fall preserve the same dark costume underlayer, head tie, face shape and spotted vest; the outline and the hands in each thrust are clear. The spear, hair and shoe tips all have visible margins. No white halo.",
+  "sha1": "c3127262b7e542f8823b459c35d4819130892da3",
+  "same": true
  },
  "gen-base-w-102-garak-dana": {
   "sha1": "6dbee32c008857917d5da0e173ef25fcce5803ab",
@@ -2555,25 +2534,20 @@
   "at": "2026-12-02"
  },
  "gen-dangung": {
-  "sha1": "612f74139d8d1c826ea94b9bd29b33019c748fe5",
-  "same": false,
-  "confidence": 0.72,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Face looks older and more serious. The hair is worn with a white headband and loose side strands instead of the leopard hair tie on the high ponytail."
-   },
-   {
-    "cell": 4,
-    "what": "Face looks older and more serious, with a white headband instead of the leopard hair tie. The head is slightly smaller relative to the body."
-   },
-   {
-    "cell": 5,
-    "what": "Face looks older and more serious, with a white headband and different hair framing instead of the leopard hair tie."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "problems": [],
+  "sha1": "4db780c5c89ccf540a933e17a8dc2c3fbc589f59",
+  "same": true,
+  "notes": "Compared all 20 at tactical scale. Red-brown coat, the archer's angular young adult face, warm spotted mantle and leopard-tied high hair carry through draw and recoil. Walk stride is stable. The single stave maintains its grip and the bowstring runs tip-to-tip with a taut draw at full nock and open draw hand after release. All margins clear.",
+  "schema": 2
+ },
+ "gen-dangung_hd": {
+  "model": "codex-local-visual",
+  "problems": [],
+  "sha1": "e70c384e3924bb6c25c1741ef42c1f98ab7edf61",
+  "same": true,
+  "notes": "Inspected all 20 HD cells. The spotted upper hair tie remains recognizable on attack, hair and quiver stay consistent front-to-bottom, and one bow stays with near hand. Arrow draw triangle and no added arrow after release, consistent with the original posture. Clear outer alpha contours, limbs and weapon tips all held.",
+  "schema": 2
  },
  "gen-darae": {
   "sha1": "5aa51dfeec82f2a6ab08955a9798f178daf1de3c",
@@ -2609,25 +2583,12 @@
   "at": "2026-12-04"
  },
  "gen-eureum": {
-  "sha1": "ad9f85c0b3be97fb3e6f34230851fbab8ff872f5",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "bare-hair topknot with a gold band instead of the dark wrapped cap with hairpin; heavier mustache gives an older, sterner face; head smaller relative to a bulkier body"
-   },
-   {
-    "cell": 4,
-    "what": "bare-hair topknot with a gold band and no wrapped cap or hairpin; older, sterner face; head smaller relative to the body"
-   },
-   {
-    "cell": 5,
-    "what": "bare-hair topknot with a gold band and no wrapped cap or hairpin; older, sterner face; head smaller relative to the body"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "sha1": "5dc04fac373a5c382caedc271ae4b786ac6a110f",
+  "notes": "Independently compared the 20-frame sheets and checked native-size source and candidate frames 12–19, 0, and 4. Compact adult proportions, same dark wrapped cap with horizontal gold hairpin, trimmed black mustache/beard, olive robe with ochre panel and cream cuffs through idle, walking, raising, striking and recoil. One straight steel sword, no extra slash trace. Complete hands, feet and sword in cell bounds. Falls onto his side with the blade resting in front.",
+  "schema": 2,
+  "model": "codex-local-visual",
+  "same": true,
+  "problems": []
  },
  "gen-g-bow": {
   "sha1": "9675c7cee703fae72c96a14c21b4c74530d01696",
@@ -2662,25 +2623,20 @@
   "at": "2026-12-02"
  },
  "gen-gamsil": {
-  "sha1": "ca2a36e7f1c2c7dff2865e2983bd772ceb94fed3",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "outfit changed to a light beige long-sleeved blouse under a dark vest, replacing cell 1's dark low-cut bodice with bare arms"
-   },
-   {
-    "cell": 4,
-    "what": "mostly light beige long-sleeved shirt and skirt, so the main clothing colors read much lighter than cell 1's dark bodice and orange shawl"
-   },
-   {
-    "cell": 5,
-    "what": "beige long-sleeved blouse and vest instead of the dark low-cut bodice with bare arms"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "sha1": "6b71e2c3ae8d9c042198469016a9049b3c41100b",
+  "notes": "Visually checked all 20. Dark low wrap, open shoulders, ocher-orange shawl and high tied dark hair stay consistent into both attack-contact frames and recovery, with the same gold sphere/bell at end of shaft. Replaced attack 14 without baked-in swing streak, clean margins.",
+  "same": true,
+  "problems": [],
+  "schema": 2
+ },
+ "gen-gamsil_hd": {
+  "model": "codex-local-visual",
+  "sha1": "c1b8f4688386ea09b3ceb04736604cd9f19779bf",
+  "notes": "HD complete 20 checked: anchored face, dark bodice, untorn orange garment, both visibly working hands to drive the same staff in 14, no baked movement trace or cut-off prop. Gold tip/jingles, face and silhouette readable.",
+  "same": true,
+  "problems": [],
+  "schema": 2
  },
  "gen-gaon": {
   "sha1": "ededff836de1b5d2a7948478b76d43f675a977d5",
@@ -2763,21 +2719,20 @@
   "schema": 2
  },
  "gen-haebi": {
-  "sha1": "c9b2183884f1b39a10588d08bae68f38edf50ca7",
-  "same": false,
-  "confidence": 0.68,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "raised weapon head looks like a rectangular sledgehammer block, not the single-bladed axe head from cell 1"
-   },
-   {
-    "cell": 6,
-    "what": "legs show dark shorts with bare knees and shins instead of the skirt with thigh-high dark stockings; body also looks bulkier and more muscular"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "sha1": "6a21fa5b0111f5695178aeabb2ac23a9f8109053",
+  "notes": "All 20 compared. Single asymmetric curved axe, not a sledge, stays readable when lifted in 12–14. Corrected recoil 18 shows navy skirt with red trim, tall dark knee/leg covering and boots, the same slender adult and high red-tied hair. Complete pose boundaries.",
+  "same": true,
+  "problems": [],
+  "schema": 2
+ },
+ "gen-haebi_hd": {
+  "model": "codex-local-visual",
+  "sha1": "85341cbfdf620415bace5ea7de91b62d70d8c99b",
+  "notes": "HD all 20 inspected. Blade curve stays attached to the same grip and hand poses; frame 18 retains face, fitted slate top, complete blue skirt and dark pants with tall boots. No missing hands or pale outline; last cell rests on her side facing away.",
+  "same": true,
+  "problems": [],
+  "schema": 2
  },
  "gen-haedal": {
   "sha1": "a017c64c82e9dbc3093d311943393b3f8784cb55",
@@ -2889,25 +2844,20 @@
   "schema": 2
  },
  "gen-jinha": {
-  "sha1": "13f9633321eac7ef33f1d389d9523018a2725b11",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "hair is a low braided style with a plain headband instead of the high beaded updo with hanging bead strands"
-   },
-   {
-    "cell": 4,
-    "what": "hair is a low braided style with a plain headband instead of the high beaded updo with hanging bead strands"
-   },
-   {
-    "cell": 5,
-    "what": "hair is a low braided style with a plain headband instead of the high beaded updo with hanging bead strands"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "sha1": "cb2820ee35882ee4f37bc33739c2d27f97dbc24b",
+  "notes": "All 20 compared. Preserved high black updo with dangling beads, rust layered clothing, and original three-loop brass staff head through attack; no baked swing streak in corrected cell 14 and complete outlines.",
+  "same": true,
+  "problems": [],
+  "schema": 2
+ },
+ "gen-jinha_hd": {
+  "model": "codex-local-visual",
+  "sha1": "ab5c5ccdc315a12f9e6b609796e1e1148ec9ae87",
+  "notes": "HD all 20 checked. High tied hair with multiple beaded strands follows attack; cell 14 thrust cleanly continues adjacent poses with the same brass and fabric. No stray effects or ash, tips, robe hem and hands remain intact.",
+  "same": true,
+  "problems": [],
+  "schema": 2
  },
  "gen-jita": {
   "sha1": "61108096424b048e38f5f727a790a0aac91e536a",
@@ -2977,38 +2927,20 @@
   "at": "2026-12-02"
  },
  "gen-maro": {
-  "sha1": "d1113e267ba4c9eb967c4851d803ff132ef7efb9",
-  "same": false,
-  "confidence": 0.72,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "More realistic adult proportions with a much smaller head relative to the body, and a serious, older-looking face instead of the chibi smiling look"
-   },
-   {
-    "cell": 6,
-    "what": "Taller, more realistic body with a smaller head ratio than the chibi-proportioned cell 1"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "same": true,
+  "problems": [],
+  "schema": 2,
+  "notes": "Compared all 20. Attack frames 12–17 and recoil 18 retain the same curly brown updo and beard, compact body, leather wrap, tawny fur collar and spear with a small hanging bell. The recoil leans back with a matching adult face and proportions and a complete visible weapon. All margins clear.",
+  "sha1": "56407a9bde064aeaa95aaf8be4ddd47770be0dff",
+  "model": "codex-local-visual"
  },
  "gen-maryeo": {
-  "sha1": "9355b2092586a5df5c9258d768d4049336b5bfc6",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 4,
-    "what": "face looks clean-shaven, younger and stern; cell 1 has a smiling face with a mustache and beard"
-   },
-   {
-    "cell": 5,
-    "what": "face looks clean-shaven, younger and stern; cell 1 has a smiling face with a mustache and beard"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "same": true,
+  "problems": [],
+  "schema": 2,
+  "notes": "Compared all 20. The hit now bends both legs into a low grounded contact in cell 14, avoiding the miniaturized overhead pose. 12–17 maintain the older adult's mustache and trim goatee, brown wrap and straw load, same dark boots and curved pick. Hands and weapon tips inside each pose.",
+  "sha1": "0113ae93574aaac179585e22883fa46d6ba20aa2",
+  "model": "codex-local-visual"
  },
  "gen-mdallae": {
   "sha1": "f04ec49210de28e73428d0e9d5e02cea841c96d6",
@@ -3138,17 +3070,12 @@
   "same": true
  },
  "gen-pidogan": {
-  "sha1": "864b1b811b2a3f670b0c82d1558e43992d806754",
-  "same": false,
-  "confidence": 0.8,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "Fur mantle/vest and tooth necklace are missing; he wears a plain leather strapped jacket/vest over the shirt instead"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "sha1": "b749b47467f18f816d4b549c6b5500ec22cb037d",
+  "problems": [],
+  "notes": "Compared all 20 after combining two newly generated source sheets. Corrected adult idle at 3.88 from the accepted technical sheet, then the other sheet's eight walks consistently carry the pointed ivory tooth necklace and fur mantle, pale cuff, tied topknot and curved axe. 14 and 15 are distinct fully extended to receding swings without contact trails, scale follows remaining attacks and both hands/feet are contained.",
+  "same": true,
+  "schema": 2
  },
  "gen-sagong": {
   "schema": 2,
@@ -3231,25 +3158,12 @@
   "at": "2026-12-02"
  },
  "gen-sogeumbi": {
-  "sha1": "375dcd85fc21599892d5a4b7f154c812021775b8",
-  "same": false,
-  "confidence": 0.72,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Looks like a younger, smaller girl: childlike face, slimmer non-muscular build, and a head that is larger relative to the body than the muscular adult woman in cell 1"
-   },
-   {
-    "cell": 4,
-    "what": "Younger, more childlike face and a slimmer, less muscular build than cell 1's broad, muscular woman"
-   },
-   {
-    "cell": 5,
-    "what": "Younger, more childlike face and a slimmer, less muscular build than cell 1's broad, muscular woman"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "sha1": "64c013d5a9348dccb96d83d11ce637bf0d138905",
+  "notes": "Installed frames 0–11 and 18–19 compared against new 12–17. Attack preparation, windup, swing, thrust and recover consistently show the adult woman's muscular arms and broad shoulders, red-brown hair tie, shoulder pack, dark brown waist wrap and the same sword. Weapons and limbs are inside all bounds.",
+  "schema": 2,
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual"
  },
  "gen-songbi": {
   "schema": 2,
@@ -3350,25 +3264,12 @@
   "at": "2026-12-02"
  },
  "gen-yucheongan": {
-  "sha1": "029336241e0c365169ac22fc016cdf84cdfc6935",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "neckline looks closed and covered rather than the low-cut wrap of cell 1; the figure also reads slimmer and younger"
-   },
-   {
-    "cell": 4,
-    "what": "robe front looks high and covered instead of the low-cut neckline of cell 1; the figure reads slimmer and less curvy"
-   },
-   {
-    "cell": 5,
-    "what": "robe front looks high and covered instead of the low-cut neckline of cell 1; the figure reads slimmer and less curvy"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "same": true,
+  "problems": [],
+  "schema": 2,
+  "notes": "Compared all 20. In 12–17 the adult face, lower open V neckline with cream edging, brass hairpins, cream cuffs and skirt, russet wrap and copper curved staff now follow standing and walk. Hands and staff stay within the cell; no change of costume or effects.",
+  "sha1": "3f0ecc23c4dc994c2808888d6dd550b1083389f3",
+  "model": "codex-local-visual"
  },
  "gen-yusugan": {
   "schema": 2,
