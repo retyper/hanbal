@@ -42,14 +42,14 @@ export function isPlain(cells: Readonly<Uint8Array>): boolean {
   return true
 }
 
-function paint(m: VModel, soft = false): HTMLCanvasElement {
+function paint(m: VModel, soft = false, paintedCoast = false): HTMLCanvasElement {
   const U = m.mapU, W = m.mapW, S = PX_PER_CELL
   const cv = document.createElement('canvas')
   cv.width = U * S; cv.height = W * S
   const c = cv.getContext('2d') as CanvasRenderingContext2D
   // 들판(섞임)은 언덕을 칸이 아니라 모양(hills)으로 따로 그린다 (hillLayer) — 여기서는 높은 터 칸을 평지로 친다
   // 여름 장마의 불은 개울도 칸이 아니라 매끈한 모양으로 따로 그린다 (floodLayer)
-  const flood = soft && m.monsoon
+  const flood = soft && m.monsoon && !m.shore
   const hasFace = m.hills.length > 0 || m.seasonalFort?.earth || m.seasonalFort?.hill
   // 철 강(seasonalRiver)은 drawSeasonRiver 가 굽이치는 둑으로 따로 그린다 — 여기서 칸대로 칠하면 그 밑에 자로 자른 띠가 비친다
   const ownRiver = m.seasonalRiver !== undefined
@@ -58,6 +58,8 @@ function paint(m: VModel, soft = false): HTMLCanvasElement {
   for (let cu = 0; cu < U; cu++) for (let v = 0; v < W; v++) {
     const g = cells[cu * W + v]!
     if (g === 0) continue
+    const beach = paintedCoast && m.shore && (m.shore.side === 0 ? cu < U/2 : cu > U/2)
+    if (beach && (g === SHALLOW || (g === DEEP && !m.pieces.some(p => p.kind==='moat' && cu>=p.u0 && cu<p.u1 && v>=p.v0 && v<p.v1)))) continue
     const x = cu * S, y = v * S
     if (g === SHALLOW || g === DEEP || g === FORD || g === RIVER) {
       const trench=g===DEEP&&m.pieces.some(p=>p.kind==='moat'&&p.hp>0&&cu>=p.u0&&cu<p.u1&&v>=p.v0&&v<p.v1)
@@ -105,13 +107,14 @@ function paint(m: VModel, soft = false): HTMLCanvasElement {
 
 /** 맵 바닥 종류를 판 px 크기(worldW × worldH)로 늘려 그린다 */
 export function drawTerrain(ctx: CanvasRenderingContext2D, m: VModel, worldW: number, worldH: number, art: Art): void {
-  const sig = signature(m)
+  const coast = !!(m.shore && riverFortImage(art,'shore'))
+  const sig = signature(m) + (coast ? ':coast' : '')
   let e = cache.get(m.cells)
   const soft = m.deco.length > 0 || m.hills.length > 0
   if (e === undefined || e.sig !== sig) {
     // 들판(섞임): 판 위아래로 EDGE_ROWS 줄씩 넓힌 칸으로 굽는다 — 개울이 판 끝에서 네모로 잘리지 않고 판 밖 여백으로 흘러 나간다
     const x = soft ? extendTerrain(m) : m
-    e = { sig, cv: isPlain(m.cells) ? null : soft ? floodLayer(soften(paint(x, true)), x) : paint(m) }
+    e = { sig, cv: isPlain(m.cells) ? null : soft ? floodLayer(soften(paint(x, true, coast)), x) : paint(m, false, coast) }
     cache.set(m.cells, e)
   }
   if (e.cv === null) return

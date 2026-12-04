@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { inspectSpriteFiles } from './asset-lint.mjs'
+import { regenerateMissing } from './asset-regeneration.mjs'
 import { HERO_HD_SHEETS } from '../src/raid/hero-hd.ts'
 import { loadCache, REVIEW_SCHEMA, rowOf } from './asset-vision.mjs'
 
@@ -96,9 +97,11 @@ function prepareBoards(inbox, manifest, candidates) {
 async function main() {
   const args = process.argv.slice(2)
   const [directory, queue = defaultQueue] = args.filter(arg => !arg.startsWith('--'))
-  if (!directory) throw new Error('Usage: npm run assets:repair -- <inbox> [queue.json] [--masters=path] [--prepare] [--review=claude] [--apply]')
+  if (!directory) throw new Error('Usage: npm run assets:repair -- <inbox> [queue.json] [--masters=path] [--regenerate] [--retry-generation] [--generate=project] [--prepare] [--review=claude] [--apply]')
   const argValue = name => args.find(arg => arg.startsWith(name+'='))?.slice(name.length+1)
   const archive = argValue('--masters')
+  const generator = argValue('--generate')
+  if (generator && generator !== 'project') throw new Error('Unknown image generation provider')
   const provider = argValue('--review')
   if (provider && provider !== 'claude') throw new Error('Unknown visual review provider')
   const inbox = resolve(directory)
@@ -109,20 +112,25 @@ async function main() {
     const plan = readJson(queue).map(job => {
       if (!validKey.test(job.key) || !manifest[job.key]) throw new Error('Unknown sprite key: ' + job.key)
       const live = join(sprites, job.key + '.png')
-      return {key:job.key, source:hash(readFileSync(live)), sourceHD:spriteHash(spritePath(sprites,job.key+'_hd')), motion:job.motion, findings:job.findings}
+      return {key:job.key, source:hash(readFileSync(live)), sourceHD:spriteHash(spritePath(sprites,job.key+'_hd')), motion:job.motion, findings:job.findings, frames:job.frames}
     })
     writeFileSync(planFile, JSON.stringify(plan,null,2)+'\n', {flag:'wx'})
   }
   const plan = readJson(planFile)
   if (new Set(plan.map(job => job.key)).size !== plan.length) throw new Error('Duplicate sprite in repair plan')
-  for (const {key} of plan) {
+  for (const {key,frames} of plan) {
     if (!validKey.test(key) || !manifest[key]) throw new Error('Unknown sprite key: ' + key)
+    if (frames && (!Array.isArray(frames) || !frames.length || new Set(frames).size!==frames.length || frames.some(n=>!Number.isInteger(n)||n<0||n>=20))) {
+      throw new Error('Invalid frame selection: '+key)
+    }
   }
   if (archive) {
     const python = process.env.SPRITE_PYTHON || (process.platform === 'win32' ? 'py' : 'python3')
     const version = !process.env.SPRITE_PYTHON && process.platform === 'win32' ? ['-3'] : []
     runStage(python,[...version,'-B',join(root,'tools/sprite-kit/repair-queue.py'),inbox,resolve(archive)])
   }
+  const generation = args.includes('--regenerate') || generator
+    ? regenerateMissing(plan,{root,inbox,sprites,manifest,provider:generator,retry:args.includes('--retry-generation'),runStage}) : new Map()
   const visualPath = join(inbox,'asset-vision-cache.json')
   const candidates = plan.map(job => {
     const live = join(sprites, job.key + '.png')
@@ -130,7 +138,7 @@ async function main() {
     const production = hash(readFileSync(live))
     const sha1 = existsSync(file) ? hash(readFileSync(file)) : null
     if (production === sha1) return {...job, live, file, sha1, status:'unchanged'}
-    if (!sha1) return {...job, live, file, sha1, status:'awaiting-candidate'}
+    if (!sha1) return {...job, live, file, sha1, status:generation.get(job.key)?.status ?? 'awaiting-candidate'}
     const hdKey = job.key + '_hd'
     const hdLive = spritePath(sprites,hdKey)
     const hdProduction = spriteHash(hdLive)
@@ -178,7 +186,7 @@ async function main() {
   const eligible = []
   const report = candidates.map(({key, source, sha1, status, live, file, hd}) => {
     const test = inspect.get(key)
-    if (!test) return {key, source, sha1, status}
+    if (!test) return {key, source, sha1, status, reason:generation.get(key)?.reason}
     if (status === 'technical-review-failed') return {key, source, sha1, status, ...test}
     const reason = reviewBlock(visual[key],sha1,source,source)
     if (reason) return {key, source, sha1, status:reason, ...test}

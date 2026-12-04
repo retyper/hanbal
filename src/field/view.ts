@@ -28,6 +28,7 @@ import { compactCombatMarks } from './viewCombatMarks.ts'
 import { computePairs, coolPress, notePush, dotMelee, drawParticles, flinchOf, isFront, maxFwdOf, minFwdOf, mo, noteLoss, partnerOf, resetMelee, spawn, swingChance, swings } from './viewMelee.ts'
 import { drawRaidPasses, drawRestingGuards, drawSiteGround, drawSiteName } from './viewObjective.ts'
 import { drawTerrain, drawRelief } from './viewTerrain.ts'
+import { SHORE_WIDTH } from './shore.ts'
 import { bowDistance, elevationAt } from './bowRange.ts'
 import { drawRiverFort, drawSeasonFort } from './viewRiverFort.ts'
 import { drawFortDamage, noteFortDamage, resetFortDamage, wallStrikeDirection } from './viewFortDamage.ts'
@@ -203,6 +204,21 @@ function settleDots(q: VSquad, n: number, N0: number, cur: VModel, nowMs: number
 }
 
 function drawGround(ctx: CanvasRenderingContext2D, art: Art, view: ReturnType<typeof fieldView>, model: VModel): boolean {
+  if (model.shore) {
+    const coast = riverFortImage(art,'shore')
+    if (coast) {
+      const w = model.mapU * P.field.cellPx, h = model.mapW * P.field.cellPx
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(0,0,w,h)
+      ctx.clip()
+      if (model.shore.side === 0) { ctx.translate(w,0); ctx.scale(-1,1) }
+      ctx.drawImage(coast,0,0,w*SHORE_WIDTH,h)
+      ctx.restore()
+      return true
+    }
+    if (riverFortPending(art,'shore')) return false
+  }
   const g = art.ground
   // 바닥 그림을 받기 전에는 어두운 바탕 (옛 초록 단색이 준비 화면에서 다른 땅처럼 번져 보였다 · 12-01)
   ctx.fillStyle = g.complete && g.naturalWidth > 0 ? GROUND_FALLBACK : BACKDROP
@@ -669,7 +685,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     drawVignette(ctx, vp.w, vp.h)
     return drawn
   }
-  const painted = drawRiverFort(ctx, art, cur, view, nowMs)
+  const painted = !cur.shore && drawRiverFort(ctx, art, cur, view, nowMs)
   // 바닥 그림을 받는 동안은 어두운 바탕에 병사만 (언덕 그늘·강·물 띠를 맨바닥 위에 얹으면 다른 땅처럼 보였다 · 12-01)
   const groundReady = painted || drawGround(ctx, art, view, cur)
   if (!painted && groundReady) {
@@ -700,7 +716,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   drawRaidPasses(ctx,cur,cam.zoom)
   if (cur.objective) drawSiteGround(ctx,cur.objective,cam.zoom)
   if (cur.season !== null && groundReady) drawSeasonTint(ctx, cur.season, view) // 판 밖 여백까지 (판 둘레에 네모 테가 서지 않게)
-  if (!painted && groundReady && !cur.seasonalRiver && (cur.monsoon || cur.cells.includes(9))) drawFlood(ctx, cur, view, nowMs, cam.zoom)
+  if (!painted && groundReady && !cur.shore && !cur.seasonalRiver && (cur.monsoon || cur.cells.includes(9))) drawFlood(ctx, cur, view, nowMs, cam.zoom)
   if (!painted && groundReady) drawFlatProps(ctx, cur, art, view)
   if (!painted && groundReady && !cur.raid) drawDecals(ctx, cur, art.base, view, cam.zoom)
 

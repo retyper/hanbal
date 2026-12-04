@@ -1,4 +1,6 @@
 import { bindElevations } from './bowRange.ts'
+import { layShore } from './shore.ts'
+import { placeSiteScenery } from './siteScenery.ts'
 import { mountainSample, smoothGrade, tablelandHeights } from './tableland.ts'
 /**
  * 맵 — 바닥 칸 · 진영 · 조각 (docs/realm/battle-study/40-cards.md F2a · 30-integrated.md §3 첫 조각 다섯)
@@ -196,6 +198,8 @@ export function nightRaidMap(m: FieldMap, defender: 0 | 1, success: boolean): Fi
 export interface MapMeta {
   edgeKind: string
   nodeKind: string
+  landing?: 'sea' | 'mudflat'
+  site?: { id: string; kind: RNode['kind']; tags: RNode['tags'] }
   tags: { palisade?: boolean; moat?: boolean; earthwall?: boolean; highland?: boolean; palace?: boolean }
   approach: string
   ambush: 'none' | 'success' | 'fail'
@@ -218,17 +222,17 @@ function landAmbush(map: FieldMap, defender: 0 | 1, success: boolean): FieldMap 
 }
 
 /** Open water on a route is a fleet encounter. Settlements keep their existing approach rules. */
-export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
+function mapForApproach(meta: MapMeta, defender: 0 | 1): FieldMap | null {
   const t = meta.tags
+  const crossing = !meta.landing && (meta.edgeKind === 'ford' || meta.edgeKind === 'reeds')
   if (meta.water) return meta.field && meta.nodeKind === 'field' ? { ...mvpMap(), rule: 'sea' } : null
   if (t.moat || t.earthwall || t.palisade || t.palace) {
     const strength = (t.earthwall ? P.realm.fortEarth : 1) * (t.palace ? P.realm.palaceFort : 1)
-    const fort = fortMap(defender,t.palisade===true,t.moat===true,meta.edgeKind==='ford'||meta.edgeKind==='reeds',!!(t.earthwall || t.palace),t.highland===true,strength)
+    const fort = fortMap(defender,t.palisade===true,t.moat===true,crossing,!!(t.earthwall || t.palace),t.highland===true,strength)
     if (meta.ambush === 'none') return fort
     if (meta.approach === 'night' && fort.pieces.some(p => p.kind === 'gate')) return nightRaidMap(fort, defender, meta.ambush === 'success')
     return landAmbush(fort, defender, meta.ambush === 'success')
   }
-  const crossing = meta.edgeKind === 'ford' || meta.edgeKind === 'reeds'
   const upland = t.highland || meta.edgeKind === 'pass'
   const woods = meta.edgeKind === 'forest' && !upland && !crossing
   const pass = meta.edgeKind === 'pass' && !crossing
@@ -250,8 +254,8 @@ export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
   }
   const settled = meta.nodeKind === 'village' || meta.nodeKind === 'capital'
   // 마을·도읍 앞은 집·곳간이 서는 맨 들판 · 그 밖의 들길은 옆에 작은 숲이 있는 개활지
-  const plain = settled ? mvpMap() : openMap()
-  if (settled) {
+  const plain = settled || meta.landing ? mvpMap() : openMap()
+  if (settled && !meta.site) {
     // The Gaetgol placement table is authored against the flat campaign map in cells.
     // These anchors affect scenery only. They clear both camps and the middle approach.
     plain.deco = [
@@ -262,14 +266,27 @@ export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
       { k: 'watchtower', u: 110.53, v: 74.84, heightCells: 4.85 },
     ]
   }
+  if (meta.landing) {
+    const base = plain.camps[defender]
+    return {...plain,camps:plain.camps.map((camp,i)=>({...camp,hold:i===defender})) as [Camp,Camp],
+      defense:{side:defender,u:base.u,v:base.v}}
+  }
   return plain
+}
+
+export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
+  const map = mapForApproach(meta,defender)
+  if (!map || map.rule === 'sea') return map
+  if (meta.landing) layShore(map,meta.landing,defender)
+  if (meta.site) placeSiteScenery(map,meta.site,defender)
+  return map
 }
 
 /** A coastal route ends on land when the target is a settlement. */
 export const landingKind = (kind: REdge['kind']): REdge['kind'] => kind === 'sea' ? 'ford' : kind === 'mudflat' ? 'reeds' : kind
 
 export function settlementGround(
-  node: Pick<RNode, 'kind' | 'tags' | 'walled'>,
+  node: Pick<RNode, 'kind' | 'tags' | 'walled'> & Partial<Pick<RNode, 'id'>>,
   edge: Pick<REdge, 'kind' | 'tags'> | undefined,
   approach: MapMeta['approach'] = 'march',
   ambush: MapMeta['ambush'] = 'none',
@@ -278,6 +295,8 @@ export function settlementGround(
   return {
     nodeKind: node.kind,
     edgeKind: waterway ? 'ford' : landingKind(edge?.kind ?? 'field'),
+    ...(edge?.kind === 'sea' || edge?.kind === 'mudflat' ? {landing:edge.kind} : {}),
+    ...(node.id ? {site:{id:node.id,kind:node.kind,tags:node.tags}} : {}),
     field: false,
     water: false,
     approach,
@@ -290,7 +309,7 @@ export function settlementGround(
 }
 
 /** Practice and campaign play use the same terrain for the same approach. */
-export function fieldMapForSite(node: Pick<RNode, 'kind' | 'tags' | 'walled'>, edge: Pick<REdge, 'kind' | 'tags'> | undefined, defender: 0 | 1, approach?: MapMeta['approach'], ambush?: MapMeta['ambush']): FieldMap | null {
+export function fieldMapForSite(node: Pick<RNode, 'kind' | 'tags' | 'walled'> & Partial<Pick<RNode, 'id'>>, edge: Pick<REdge, 'kind' | 'tags'> | undefined, defender: 0 | 1, approach?: MapMeta['approach'], ambush?: MapMeta['ambush']): FieldMap | null {
   return mapFor(settlementGround(node, edge, approach, ambush), defender)
 }
 

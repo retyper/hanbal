@@ -202,20 +202,22 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-g-27-maek-maekdol": {
-  "sha1": "f7e0ebc18a1a3ab8173a40ff0041595260142c73",
+  "schema": 2,
+  "sha1": "52658af3e1a06b94087b94de9094d7f9e10d1371",
   "same": true,
-  "confidence": 0.86,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "Reviewed all twenty cells. Cells 0–18 preserve the installed motion. The last sprite has the same shaggy hair, cheek, cloak, quiver and bronze bands; both boots, arm and the full recurve bow now fit inside. No chroma outline.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-g-30-gwanna-soemoe": {
-  "sha1": "a55f645a80f746f805ba9e991c41330c9497f8e1",
+  "schema": 2,
+  "sha1": "b751c669ceaae88cacf0e9e9012f811f9340f988",
   "same": true,
-  "confidence": 0.88,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "Reviewed the full 20-cell game atlas. Cells 0–18 preserve the installed art. The isolated replacement shows the same bearded topknot, bronze plates and brown pelt with both boots, splayed near hand and complete stone hammer, all clearing the last frame edges.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-g-38-chopal-palmae": {
   "sha1": "46427b1862269a274511e006d12664a684ca8e66",
@@ -231,12 +233,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-g-41-goja-bau": {
-  "sha1": "bee914f998f6bffa09fa57d2604d5346cc0e0bed",
+  "schema": 2,
+  "sha1": "2b98ed6ee8bcf2260adae7152dcb6813125acdac",
   "same": true,
-  "confidence": 0.82,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "Compared all 20 cells to the installed sheet. Gray swept hair and square beard remain, as do the shoulder bands, beaded neckline and rust-red sash. Guard, brace, extension, recoil and recovered upright pose are distinct. No clipped boot, hands, spearhead or shadow in the downed sprite.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-g-48-gwanna-musoe": {
   "sha1": "ca30b6c2233a55c4b17d27a21e22421c4bb62171",
@@ -295,12 +298,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-g-63-chopal-yeoul": {
-  "sha1": "971cd819b94be4c9c078221288f73ee46f3c1a53",
+  "schema": 2,
+  "sha1": "76e353dd890755dbde62fa8622caf844268f7dae",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "Compared all 20 frames against the installed reference. Bangs, topknot, bronze lamellae, feathered mantle and indigo trousers match. Attack changes through a guarded pickup, draw-back, full lunge and recovery. Both spear tip and boots are contained. The hit and downed poses match the same man.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-g-63-heomcheuk-beogeum": {
   "sha1": "a375caa879b79776456b6bb8ea4aa791c44990c4",
@@ -327,12 +331,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-g-70-siljik-pado": {
-  "sha1": "b50743f53d0563b8936ae08f1cd701df8a43302f",
+  "schema": 2,
+  "sha1": "9e7a31de4e6c1592919e08b46ec03bd83815e68d",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "Compared all 20 cells to the installed sheet at atlas scale. His spiked topknot, narrow mustache, thick rope coil, short forked fishing spear and shoulder plates remain stable. The legs alternate during the run. Attack visibly transitions through blades upright, guarded waist, reach, withdrawal and upright recovery. Boots, relaxed hand and dropped fork are fully visible when down.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-g-88-wander-soeul": {
   "sha1": "35cf96869217aaee67a7d0bc1f5422e1991fe9d3",
@@ -1268,12 +1273,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-ocheongan": {
-  "sha1": "d8e393571468064a8bd0d4aca4a57ffe0d02a175",
+  "schema": 2,
+  "sha1": "250874ce52d35e7d1bffbeb13ad6003382dc0084",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty frames. First nineteen unchanged. In frame 19 the new lying position keeps the broad bearded face, white cloth band, blue sash, bronze plates, full boots, and the old wooden paddle. Both feet and the paddle clear the edge.",
+  "at": "2026-12-04"
  },
  "gen-aw1-odi": {
   "sha1": "cbc7b8628fa17a946266fac529dd3f1ad88605c5",
@@ -1466,12 +1472,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-yusugan": {
-  "sha1": "5e257433d703828fd5d5c66c671903d03dcabe63",
+  "schema": 2,
+  "sha1": "b789be8f6e98716c15aa54d817f6cb6ca8d6d403",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "Reviewed the whole 20-cell sheet. Only 12–17 changed. Six attack poses are distinct: spear up, low preparation, drive, extended front lunge, higher pull-back and upright recovery. Same heavy rounded copper shoulder band, dark under-armor, swept brown hair and leaf tip, holding the same weapon end to end. Flinch, walk, idle and down unchanged.",
+  "at": "2026-12-04"
  },
  "gen-bakdal": {
   "sha1": "f0071cd2d060649014f61026bbb86e8c8b0db7d0",
@@ -3164,12 +3171,22 @@
   "at": "2026-12-02"
  },
  "gen-maenun": {
-  "sha1": "91fe5d2c760150b3bc08696690f025c4e1c98e5c",
+  "schema": 2,
+  "sha1": "b83c45136e46ff45f78620da7253b7497bc4e2ad",
   "same": true,
-  "confidence": 0.7,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "Compared the 20-frame candidate to the original. The narrow face, low topknot and feather, leather shoulder strap, short recurve bow and warm-black lamellar remain consistent between all motions. Both legs alternate, the full draw has a clean string triangle, and the recovery and side-lying pose show the entire bow. No cut or white silhouette.",
+  "at": "2026-12-04"
+ },
+ "gen-maenun_hd": {
+  "schema": 2,
+  "sha1": "b8ae120f1c97b5760f63e769a0d5a0d0bccdec85",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Compared all 20 frames at HD. Dark shoulder plates and the hip quiver remain in the same design. At frame 15 two sections connect both bow ends to the drawn nock, followed by the empty hand. Clear exterior alpha with a complete downed body and bow.",
+  "at": "2026-12-04"
  },
  "gen-malgalgi": {
   "sha1": "8fbe173591c854de4ad9ddaae311c3ba146bfb3b",

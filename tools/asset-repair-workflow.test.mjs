@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {packedRejection} from './asset-regeneration.mjs'
 import {reviewBlock} from './asset-repair-workflow.mjs'
 const sha1 = 'a'.repeat(40)
 const original = 'b'.repeat(40)
@@ -11,4 +12,14 @@ test('asset install requires the exact candidate and the original it was made ag
   assert.match(reviewBlock({...pass,same:false},sha1,original,original),/visual/i)
   assert.match(reviewBlock({...pass,problems:[{cell:18}]},sha1,original,original),/visual/i)
   assert.match(reviewBlock(undefined,sha1,original,original),/visual/i)
+})
+
+test('a packed generation retries only for a rejection tied to those exact pixels', ()=>{
+  const candidate = {sha1,hdSha1:'c'.repeat(40)}
+  assert.equal(packedRejection(candidate,{sha1,status:'Full visual review has not passed'},{}),null)
+  assert.equal(packedRejection(candidate,{sha1,status:'technical-review-failed',issues:['frame 19 clipped']},{}),'frame 19 clipped')
+  assert.equal(packedRejection(candidate,{sha1:original,status:'technical-review-failed',issues:['outdated']},{}),null)
+  assert.match(packedRejection(candidate,{sha1},{base:{...pass,same:false,notes:'Attack repeats'}}),/Attack repeats/)
+  assert.equal(packedRejection(candidate,{sha1},{base:{...pass,sha1:original,same:false}}),null)
+  assert.match(packedRejection(candidate,{sha1},{hd:{...pass,sha1:candidate.hdSha1,same:false,notes:'HD face changed'}}),/HD face changed/)
 })

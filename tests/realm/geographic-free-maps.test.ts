@@ -21,11 +21,17 @@ test('the two free maps share the geographic renderer and their sites are inside
 
 test('a coastal assault uses the same land approach in site practice as in a campaign', () => {
   for (const defender of [0,1] as const) {
-    const target = {kind:'capital',tags:['palisade']} as const
+    const target = {id:'test-port',kind:'port',tags:['palisade']} as const
     const sea = fieldMapForSite(target,{kind:'sea',tags:[]},defender)
     const mud = fieldMapForSite(target,{kind:'mudflat',tags:[]},defender)
-    assert.ok(sea?.fort&&sea.river)
-    assert.ok(mud?.fort&&mud.river)
+    assert.ok(sea?.fort&&sea.shore?.kind==='sea')
+    assert.ok(mud?.fort&&mud.shore?.kind==='mudflat')
+    assert.equal(sea.river,undefined)
+    assert.equal(sea.shore.side,1-defender)
+    assert.equal(sea.cells[(defender===1?0:sea.u-1)*sea.w+3],2)
+    assert.equal(sea.cells[80*sea.w+80],0)
+    assert.ok(sea.deco?.some(piece=>piece.k==='boat-beached'))
+    assert.ok(mud.cells.includes(6))
     assert.equal(sea.fort.side,defender)
     assert.equal(mud.fort.side,defender)
   }
@@ -49,4 +55,15 @@ test('site ground follows terrain on the approach and retains the open sea encou
   assert.equal(night?.rule,'ambush')
   assert.ok(night.fort?.earth&&night.fort.moat!==null)
   assert.equal(mapFor({edgeKind:'sea',nodeKind:'field',tags:{},approach:'march',ambush:'none',water:true,field:true})?.rule,'sea')
+})
+
+test('site scenery distinguishes a mine and ritual grove with an open approach', () => {
+  const edge = {kind:'field',tags:[]} as const
+  const grove = fieldMapForSite({id:'test-grove',kind:'sodo',tags:[]},edge,1)
+  const mine = fieldMapForSite({id:'test-mine',kind:'ironMine',tags:['iron']},edge,1)
+  assert.ok(mine && grove)
+  assert.ok(mine.deco?.some(piece=>piece.k==='town-smithy'))
+  assert.ok(grove?.deco?.some(piece=>piece.k==='sotdae'))
+  assert.equal(grove.cells[80*grove.w+80],0)
+  assert.equal(mine.cells[80*mine.w+80],0)
 })

@@ -379,7 +379,10 @@ export interface Piece { id: number; kind: 'stake' | 'gate' | 'moat'; u0: number
 export type MapRule = 'meet' | 'cross' | 'stake' | 'ambush' | 'high' | 'hold' | 'sea'
 
 /** 지도 — cells[cu * w + cv] 가 칸마다 바닥 종류 (u, w 는 칸 수). JSON 을 거치지 않는다(Uint8Array) */
+export interface Shore { readonly kind: 'sea' | 'mudflat'; readonly side: 0 | 1 }
+
 export interface FieldMap {
+  shore?: Shore
   raid?: { defender: 0 | 1; success: boolean }
   /** 공수전의 목표: 지키는 편 진영을 점령하거나 제한 시간까지 지킨다. */
   defense?: { readonly side: 0 | 1; readonly u: number; readonly v: number }
