@@ -146,25 +146,13 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-g-09-farmer-conscript": {
-  "sha1": "16b01e2738d21b28c60fee164b7951b917165a67",
-  "same": false,
-  "confidence": 0.72,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Plain brown belted jacket replaces the ornate patterned armored coat from cell 1; the figure also looks slimmer and less chibi"
-   },
-   {
-    "cell": 4,
-    "what": "Plain brown jacket and trousers instead of the ornate patterned armor coat"
-   },
-   {
-    "cell": 5,
-    "what": "Plain brown jacket and trousers instead of the ornate patterned armor coat"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "86373bd066139de821379b468ec2cdbccdd07989",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all 20 cells against portrait and base-sheet repairs. Same adult face, pale head wrap, stone spear, shoulder fur, bronze plates, chest charm and muted rust cape across stance, walk, attack, flinch and side fall. The awake version retains its armor and base identity without the former chibi head.",
+  "at": "2026-12-04"
  },
  "gen-aw1-base-g-17-saro-isageum": {
   "sha1": "3db6db50a20b0fbd4be9358a72736e7d7bb00113",
@@ -1426,12 +1414,13 @@
   "at": "2026-12-02"
  },
  "gen-base-g-09-farmer-conscript": {
-  "sha1": "fe35fa0d1f3b844e801d8f0bf7e62425eb22b3da",
+  "schema": 2,
+  "sha1": "4eff79682feb65e681b1e1a0ce12d8770e51ec3b",
   "same": true,
-  "confidence": 0.8,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "Reviewed all 20 cells against key portrait and original silhouette. Lower head ratio, same small topknot, dirty tan wrap, worn robe and rough slim stone spear on all poses. Two walking phases and the thrust are readable. Side fall keeps the grounded whole spear and correct adult face.",
+  "at": "2026-12-04"
  },
  "gen-base-g-12-silla-youth": {
   "sha1": "7d83dfbe71a5c6ba547ee03a0aabe8a2b1ae97b5",
@@ -1580,12 +1569,13 @@
   "at": "2026-12-02"
  },
  "gen-base-g-35-dabeol-dalgu": {
-  "sha1": "e1d4bda2112745f7e9ff153dc3e266e82751feb4",
+  "schema": 2,
+  "sha1": "d2008b5d00f9fc35a65c858af14b43d7a0fd88c5",
   "same": true,
-  "confidence": 0.7,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "Reviewed all 20 cells. The six changing attack poses retain the original tied hair, gray beard, rounded bronze belt, fur edging, beads and knotted wood. Turn, full swing and recovery read distinctly and the club remains entirely inside each cell. Existing other poses are unchanged.",
+  "at": "2026-12-04"
  },
  "gen-base-g-36-gammun-gamdol": {
   "sha1": "b0c9c3741c5c8ff43ae58412ce0338e7c13e95f9",
@@ -3486,16 +3476,12 @@
   "at": "2026-12-02"
  },
  "gen-yusugan": {
-  "sha1": "10ac0911173ebac816997b4cea7b580471434a0b",
-  "same": false,
-  "confidence": 0.75,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "trousers are light tan/beige instead of the dark grey trousers in cell 1"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "a9fbd9f61899d0efb7b8957971f1f167ece21034",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all 20 cells. In the six new attacks he keeps his woven basket, dark trousers, tan tunic and the leaf-point spear. Guard, wind-up, downward step, long thrust and raised recovery are visually distinct. Old face, walk, hit and fall pixels elsewhere remain unchanged.",
+  "at": "2026-12-04"
  }
 }
