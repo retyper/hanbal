@@ -7,7 +7,7 @@
  * - 걷기: 걸은 거리로 넘기는 칸(발 미끄러짐 없음 · 공격 중에도 거리를 센다) + 걸음에 맞춘 출렁 · 걷는 쪽 기울기 · 멈출 때 한 박 늦게 서기.
  */
 import { HAEBI_ANIM as A, HAEBI_RUN as C, HAEBI_IDLE as I } from '../tune/params.ts'
-import { KITS, type HaebiRun, type Kit } from './haebi.ts'
+import { attackFacing, KITS, type HaebiRun, type Kit } from './haebi.ts'
 import { planFrame, type IdlePlan } from './hero-idle.ts'
 import { planAttackCell, type AttackPlan } from './attack-plan.ts'
 
@@ -47,7 +47,7 @@ interface Memo {
   /** 걷기 바퀴(걸은 거리 ÷ stride) · 기울기 · 마지막으로 움직인 판 시각 · 마지막 걸음 칸과 그때 출렁 */
   phase: number; lean: number; movedAt: number; walkFrame: number; walkSy: number
   /** 주 무기 쿨다운(지난 관측) · 마지막으로 친 판 시각 · 그때 적 쪽 · 친 순간 가장 가까운 적 거리의 최댓값 */
-  cool: number; struckAt: number; aim: number; reach: number
+  cool: number; struckAt: number; reach: number; anticFace: number
   /** 맞은 순간 멈춤에 맞힘 칸을 이미 보인 공격(시작 판 시각) · 예비를 마지막으로 보인 판 시각 */
   heldStart: number; anticAt: number
   /** 마지막으로 서기가 아닌 그림(걷기·공격·맞음·시전·예비·멈춰 서기)을 보인 판 시각 — 서기 시계는 여기서부터 · idling 이번 그림이 서기였나 */
@@ -61,7 +61,7 @@ interface Memo {
 }
 const memos = new WeakMap<HaebiRun, Memo>()
 const fresh = (s: HaebiRun): Memo => ({ t: s.t, x: s.x, y: s.y, phase: 0, lean: 0, movedAt: -Infinity, walkFrame: -1, walkSy: 1,
-  cool: primaryCool(s), struckAt: -Infinity, aim: s.face, reach: 0, heldStart: -Infinity, anticAt: -Infinity, busyAt: -Infinity, idling: false, nearAt: -Infinity,
+  cool: primaryCool(s), struckAt: -Infinity, reach: 0, anticFace: s.face, heldStart: -Infinity, anticAt: -Infinity, busyAt: -Infinity, idling: false, nearAt: -Infinity,
   hp: s.hp, hurt: s.hurt, hurtAt: -Infinity, strong: false, revives: s.revives, revAt: -Infinity })
 /** 주 무기 쿨다운 — 쿨다운 칸 이름은 주 무기 이름과 같다(KITS[kit].primary · 방울은 bell) */
 function primaryCool(s: HaebiRun) { return s.cool[KITS[s.kit].primary as keyof HaebiRun['cool']] }
@@ -91,9 +91,9 @@ function observe(s: HaebiRun, stride: number): Memo {
   if (s.moving) m.movedAt = s.t
   const cool = primaryCool(s)
   if (cool > m.cool) {
-    // 주 무기가 섰다 (쿨다운이 다시 찼다) — 겨눈 쪽과 거리를 적어 둔다 (비기의 attack 은 쿨다운을 건드리지 않아 여기 안 온다)
+    // 주 무기 거리만 가늠한다. 공격 방향은 실제 타격이 기록한 값을 쓴다.
     const foe = nearestFoe(s)
-    m.struckAt = s.t - Math.max(0, A.window - s.attack); m.aim = foe ? Math.sign(foe.x - s.x) || s.face : s.face
+    m.struckAt = s.t - Math.max(0, A.window - s.attack); m.anticAt = -Infinity
     if (foe) m.reach = Math.max(m.reach, foe.d)
   }
   if (s.hurt > m.hurt + 1e-9) { m.hurtAt = s.t; m.strong = m.hp - s.hp >= A.hurtStrong * s.maxHp }   // 새로 맞음 (판이 hurt 를 다시 채웠다)
@@ -145,8 +145,7 @@ function heroPoseOf(s: HaebiRun, m: Memo, role: AttackRole, o: PoseOptions): Her
   }
   if (s.cast?.kind === 'ult') return neutral(A.castCell, s.face, m.lean)
   const age = A.window - s.attack, start = s.t - age, sw = role.swing.length ? A.swing : 0, c1 = sw + contactTime(role)
-  // 이번 공격이 주 무기로 선 것이면 그때 적 쪽 · 아니면(비기 끝 등) 판의 방향
-  const aim = s.attack > 0 && Math.abs(m.struckAt - start) < SAME ? m.aim : s.face
+  const aim = s.attack > 0 ? attackFacing(s) : s.face
   if (s.attack > 0 && age < c1) {
     // 맞은 순간 멈춤(49) 동안은 맞힘 칸에 머문다 — 풀린 뒤 휘두름 칸으로 되돌아가지 않게 기억한다
     if (o.stopped) m.heldStart = start
@@ -158,10 +157,12 @@ function heroPoseOf(s: HaebiRun, m: Memo, role: AttackRole, o: PoseOptions): Her
   }
   // 다음 공격 예비 — 한 번 친 뒤 · 서 있고 · 쿨다운 끝 무렵 · 가장 가까운 적이 친 적 있는 거리 안
   const cool = primaryCool(s)
-  if (role.antic.length && !s.moving && !s.dash && s.state === 'playing' && cool > 0 && cool <= role.anticTime && m.struckAt > -Infinity) {
+  if (s.attack <= 0 && role.antic.length && !s.moving && !s.dash && s.state === 'playing' && cool > 0 && cool <= role.anticTime && m.struckAt > -Infinity) {
     const foe = nearestFoe(s)
     if (foe && foe.d <= m.reach * A.anticReach + A.anticPad) {
-      const k = 1 - cool / role.anticTime, face = Math.sign(foe.x - s.x) || s.face
+      const k = 1 - cool / role.anticTime
+      if (s.t - m.anticAt >= A.anticCancel) m.anticFace = Math.sign(foe.x - s.x) || s.face
+      const face = m.anticFace
       // 힘을 다 모은 마지막 칸에 anticHold 몫만큼 머문다(앞 칸들은 나머지를 나눔) — 다 모은 채 잠깐 멈췄다 치는 맛
       const n = role.antic.length, lead = 1 - A.anticHold, i = n === 1 || k >= lead ? n - 1 : Math.min(n - 2, Math.floor(k / lead * (n - 1)))
       m.anticAt = s.t
@@ -172,11 +173,11 @@ function heroPoseOf(s: HaebiRun, m: Memo, role: AttackRole, o: PoseOptions): Her
     const frame = attackFrame(role, age, s.moving)
     if (frame !== null) {
       const back = smooth(clamp((age - c1) / ((s.moving ? Math.min(A.window, c1 + A.moveRecover) : A.window) - c1), 0, 1))
-      return { ...neutral(frame, s.face, m.lean), dx: aim * A.lunge[s.kit] * (1 - back) }
+      return { ...neutral(frame, aim, m.lean), dx: aim * A.lunge[s.kit] * (1 - back) }
     }
   }
   // 예비가 빗나감(쿨다운이 끝났는데 안 침) — 준비 칸에 잠깐 머물다 선다
-  if (!s.moving && s.t - m.anticAt < A.anticCancel) return neutral(role.ready, s.face, m.lean)
+  if (!s.moving && s.t - m.anticAt < A.anticCancel) return neutral(role.ready, m.anticFace, m.lean)
   if (s.moving) {
     const n = Math.max(1, o.cells), p = m.phase - Math.floor(m.phase)
     const frame = A.walkCell + Math.floor(p * n) % n, sy = 1 - A.bob * (n > A.bobCells ? A.bobRich : 1) * Math.cos(4 * Math.PI * p)

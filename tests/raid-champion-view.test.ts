@@ -5,6 +5,7 @@ import { drawField, imagePaths } from '../src/raid/haebi-view.ts'
 import { championFanAngles, type ChampionPattern } from '../src/raid/champion.ts'
 import { HAEBI_RUN as C, HAEBI_CHAMPION as B, HAEBI_FX as K, HAEBI_STAGES as ST, RAID_BOSS_FEEL as BF } from '../src/tune/params.ts'
 import { fieldView } from '../src/raid/camera.ts'
+import { championFacing, championMotion, championPose } from '../src/raid/champion-view.ts'
 
 type Call = { method: string; args: unknown[]; path: { method: string; args: number[] }[]; width: number; color: unknown }
 function canvas() {
@@ -134,4 +135,25 @@ test('53B elite plaque stays above the real lower control lane seen in landscape
   const calls = paint(s), plate = calls.find(c => c.method === 'drawImage' && (c.args[0] as { path?: string })?.path === 'plate')
   assert.ok(plate)
   assert.ok(Number(plate.args[2]) + Number(plate.args[4]) + B.view.eliteHpHeight <= C.height * .78, 'name/HP must not share the lower22percent control lane')
+})
+test('대두목은 옆을 스쳐도 공격 후 회복 방향을 유지하고 제자리에서 걸음 칸을 돌리지 않는다', () => {
+  const { e } = champion('fan')
+  e.champion!.mode = 'chase'; e.recovery = B.recoverySeconds / 2
+  assert.equal(championFacing(e, -1), 1)
+  e.recovery = 0
+  assert.equal(championPose(e), 0, '멈춰 있는 두목은 서기 자세')
+})
+
+test('두목 걷기는 이동 거리로 바뀌고 제자리나 짧은 횡이동에서는 방향을 유지한다', () => {
+  const { e } = champion()
+  e.champion!.mode = 'chase'
+  const h = 120
+  assert.equal(championMotion(e, 1, h, e.x - 20).frame, 0)
+  e.x -= 13
+  const walking = championMotion(e, 1.05, h, e.x + 20)
+  assert.ok(walking.frame >= 4 && walking.frame < 12)
+  assert.equal(walking.face, -1)
+  assert.equal(championMotion(e, 1.1, h, e.x + 20).frame, 0)
+  e.x += 1
+  assert.equal(championMotion(e, 1.15, h, e.x + 20).face, -1)
 })

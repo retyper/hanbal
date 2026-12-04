@@ -7,7 +7,7 @@
  * DOM·벽시계·Math.random 없음 — 난수는 판의 seeded random 하나 (수 고르기 · 버팀 박자 · 진짜 자리 · 빈 통로 쪽).
  */
 import { HAEBI_GIANT as G, HAEBI_GUMIHO as F, HAEBI_RUN as C } from '../tune/params.ts'
-import { freezeTell, overlaps, pickContact, sweepContact, type Collider, type Contact, type ImugiPose, type PartPose, type Point, type Shape } from './giant-core.ts'
+import { freezeTell, stepWeight, overlaps, pickContact, sweepContact, type Collider, type Contact, type ImugiPose, type PartPose, type Point, type Shape } from './giant-core.ts'
 import type { GiantOwner } from './imugi.ts'
 
 export const GUMIHO_TAILS = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5', 'tail6', 'tail7', 'tail8', 'tail9'] as const
@@ -54,6 +54,7 @@ export interface GumihoAttack {
 }
 export interface GumihoMotion { move: GumihoMove | null; from: GumihoFrame; prepared: GumihoFrame; impact: GumihoFrame; relaxed: GumihoFrame; current: GumihoFrame; recoverFrom: GumihoFrame; recoverSeconds: number; progress: number; blocked: boolean; walk: number; glideTo: Point | null; blink: GumihoFrame | null }
 export interface GumihoState {
+  smoothSteps?: true
   kind: 'gumiho'; phase: 1 | 2 | 3; state: 'entry' | 'body' | 'hold' | 'tell' | 'strike' | 'recover' | 'roar' | 'glide' | 'dead'; pattern: GumihoMove | null
   seq: number; age: number; timer: number; enraged: boolean; last: GumihoMove | null; recoveryHitUsed: boolean; stagger: number
   windupUses: Partial<Record<GumihoMove, number>>; brokenSeen: GumihoHp[]; brokenAt: Partial<Record<GumihoHp, number>>
@@ -508,7 +509,8 @@ function chosenFrame(g: GumihoState): GumihoFrame {
   }
   if (g.state === 'glide') {
     const c = m.current, G2 = M.glide
-    return { ...restAt(c.x, c.y, c.facing), lean: G2.lean, lift: Math.abs(Math.sin(m.walk / F.glideSpeed * Math.PI * G2.hz)) * G2.bob }
+    const rest = restAt(c.x, c.y, c.facing), weight = g.smoothSteps ? stepWeight(m.from, m.glideTo, c, F.glideSpeed, g.timer) : 1
+    return { ...rest, lean: lerp(rest.lean, G2.lean, weight), lift: Math.abs(Math.sin(m.walk / F.glideSpeed * Math.PI * G2.hz)) * G2.bob * weight }
   }
   return m.current
 }

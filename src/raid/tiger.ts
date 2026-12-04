@@ -6,7 +6,7 @@
  * DOM·벽시계·Math.random 없음 — 난수는 판의 seeded random 하나 (수 고르기 · 덮치기 흔들림 · 진짜 눈 더미).
  */
 import { HAEBI_GIANT as G, HAEBI_TIGER as T, HAEBI_RUN as C } from '../tune/params.ts'
-import { freezeTell, overlaps, pickContact, sweepContact, type Collider, type Contact, type ImugiPose, type PartPose, type Point, type Shape } from './giant-core.ts'
+import { freezeTell, stepWeight, overlaps, pickContact, sweepContact, type Collider, type Contact, type ImugiPose, type PartPose, type Point, type Shape } from './giant-core.ts'
 import { safeLanding, type GiantOwner } from './imugi.ts'
 
 export const TIGER_PARTS = ['root', 'neck', 'head', 'jaw', 'fore-far', 'fore-near', 'hind-far', 'hind-near', 'tail1', 'tail2', 'tail3', 'tail-tip', 'arrows'] as const
@@ -47,6 +47,7 @@ export interface TigerAttack {
 }
 export interface TigerMotion { move: TigerMove | null; from: TigerFrame; prepared: TigerFrame; impact: TigerFrame; relaxed: TigerFrame; current: TigerFrame; recoverFrom: TigerFrame; recoverSeconds: number; progress: number; blocked: boolean; walk: number; prowlTo: Point | null }
 export interface TigerState {
+  smoothSteps?: true
   kind: 'tiger'; phase: 1 | 2 | 3; state: 'entry' | 'body' | 'hold' | 'tell' | 'strike' | 'recover' | 'roar' | 'prowl' | 'dead'; pattern: TigerMove | null
   seq: number; age: number; timer: number; enraged: boolean; last: TigerMove | null; recoveryHitUsed: boolean; stagger: number; submerge: number
   windupUses: Partial<Record<TigerMove, number>>; brokenSeen: TigerHp[]; brokenAt: Partial<Record<TigerHp, number>>
@@ -432,8 +433,11 @@ function chosenFrame(g: TigerState): TigerFrame {
   if (g.state === 'recover') return blend(m.recoverFrom, m.relaxed, 1 - g.timer / Math.max(1e-6, m.recoverSeconds))
   if (g.state === 'roar') { const k = Math.sin(Math.PI * unit(1 - g.timer / T.roarSeconds)), r = frameOf(m.from.x, m.from.y, m.from.facing, M.roar.impact); return blend(m.from, r, k) }
   if (g.state === 'prowl') {
-    const w = m.walk, paw = m.current.paw.map((_, i) => { const leg = Math.floor(i / 2), phase = w + (leg === 0 || leg === 3 ? 0 : Math.PI); return i % 2 === 0 ? Math.sin(phase) * M.walk.swing * K : -Math.max(0, Math.cos(phase)) * M.walk.raise * K })
-    return { ...restAt(m.current.x, m.current.y, m.current.facing), paw, lift: Math.sin(w * 2) * M.walk.bob * K, tail: [Math.sin(w) * M.walk.tail[0], Math.sin(w + 1) * M.walk.tail[1], 0, 0] }
+    const w = m.walk, current = m.current, base = restAt(current.x, current.y, current.facing)
+    const weight = g.smoothSteps ? stepWeight(m.from, m.prowlTo, current, T.prowlSpeed, g.timer) : 1
+    if (!weight) return base
+    const paw = current.paw.map((_, i) => { const leg = Math.floor(i / 2), phase = w + (leg === 0 || leg === 3 ? 0 : Math.PI); return i % 2 === 0 ? Math.sin(phase) * M.walk.swing * K : -Math.max(0, Math.cos(phase)) * M.walk.raise * K })
+    return blend(base, { ...base, paw, lift: Math.sin(w * 2) * M.walk.bob * K, tail: [Math.sin(w) * M.walk.tail[0], Math.sin(w + 1) * M.walk.tail[1], 0, 0] }, weight)
   }
   return m.current
 }

@@ -33,11 +33,12 @@ export function raidBannerHtml(art: string, b: RaidBannerData, small = false): s
 
 export const RAID_BANNER_CSS = `
 /* 지도 위 열전 표적 — 고을 위에 스테이지 문장이 숨 쉰다 */
-.map .nd .rbty { position: absolute; display: block; box-sizing: border-box; left: 50%; top: -34%; z-index: 7; width: clamp(40px, 140%, 64px); height: auto; aspect-ratio: 1; min-height: 0; padding: 0; overflow: hidden; transform: translate(-50%, -100%); border: 2px solid #ffd27a; border-radius: 50%; background: #1b120a; box-shadow: 0 0 0 3px #00000099, 0 0 16px #ffb84a; cursor: pointer; animation: rbbreath 1.5s ease-in-out infinite alternate; }
+.map .nd .rbty { position: absolute; display: block; box-sizing: border-box; left: 50%; top: -34%; z-index: 7; width: clamp(40px, 140%, 64px); height: auto; aspect-ratio: 1; min-height: 0; padding: 0; overflow: visible; transform: translate(-50%, -100%); border: 2px solid #ffd27a; border-radius: 50%; background: #1b120a; box-shadow: 0 0 0 3px #00000099, 0 0 16px #ffb84a; cursor: pointer; animation: rbbreath 1.5s ease-in-out infinite alternate; }
 .map .nd .rbty img { position: absolute; inset: 8%; width: 84%; height: 84%; max-width: none; object-fit: contain; pointer-events: none; }
-.map .nd .rbty.shut { animation: none; border-color: #6a5a48; box-shadow: 0 0 0 3px #00000088; opacity: .7; }
+.map .nd .rbty.shut { animation: none; border-color: #6a5a48; box-shadow: 0 0 0 3px #00000088; }
 .map .nd .rbty.shut img { opacity: .45; }
-.map .nd .rbty i { position: absolute; right: 2%; bottom: 0; font-style: normal; font-size: 16px; }
+.map .nd .rbty i { position: absolute; left: 100%; top: 62%; margin-left: 3px; display: grid; place-items: center; width: 20px; height: 20px; box-sizing: border-box; border: 1px solid #a88453; border-radius: 50%; background: #251b11; color: #ffd27a; }
+.map .nd .rbty i svg { display: block; width: 12px; height: 12px; }
 @keyframes rbbreath { from { transform: translate(-50%, -100%) scale(1); } to { transform: translate(-50%, -106%) scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .map .nd .rbty { animation: none; } }
 /* 평정한 고을 — 작은 문장 깃발 · 막 평정했으면 한 번 튀어 오른다 */

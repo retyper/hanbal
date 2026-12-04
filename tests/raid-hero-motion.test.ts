@@ -145,3 +145,31 @@ test('일어남 두 칸(계획 rise): 되살아난 직후 riseTime 초 동안 �
   s.t += A.riseTime
   assert.ok(![36, 37].includes(heroPose(s, o).frame), '그 뒤엔 서기')
 })
+
+test('치명타 뒤 반대편 적이 가까워져도 첫 휘두름부터 마무리까지 같은 방향이다', () => {
+  const s = fight('sword', -40)
+  s.enemies[0]!.hp = 1
+  spawnMob(s); Object.assign(s.enemies[1]!, { x: s.x + 100, y: s.y, hp: 1e6, max: 1e6 })
+  heroPose(s, opts)
+  untilStrike(s)
+  assert.ok(!s.enemies.some(e => e.x < s.x && e.hp > 0), '실제 타격이 왼쪽 대상을 제거')
+  assert.equal(heroPose(s, opts).face, -1, '타격 뒤 남은 적으로 공격 방향을 다시 고르지 않는다')
+  for (let i = 0; i < Math.floor((A.window - 1 / 120) * 120); i++) {
+    stepHaebi(s, idle, 1 / 120)
+    assert.equal(heroPose(s, opts).face, -1, '마무리 프레임도 공격 방향으로 고정')
+  }
+})
+
+test('반대 방향으로 이동해도 남은 공격 칸은 같은 쪽이며 걸음에 들어서면 돌아선다', () => {
+  const s = fight('sword', -40)
+  heroPose(s, opts); untilStrike(s)
+  const movingEnd = A.swing + A.contact + A.moveRecover
+  for (let elapsed = 1 / 120; elapsed < movingEnd; elapsed += 1 / 120) {
+    stepHaebi(s, { x: 1, y: 0 }, 1 / 120)
+    const p = heroPose(s, opts)
+    assert.ok(p.frame >= 12 && p.frame <= 17)
+    assert.equal(p.face, -1)
+  }
+  stepHaebi(s, { x: 1, y: 0 }, 1 / 120)
+  assert.equal(heroPose(s, opts).face, 1)
+})

@@ -1133,7 +1133,7 @@ export function mapHtml(
       ? `<img class="sr f" src="${art}fx/sodo-rope.png" alt=""><img class="sc c1" src="${art}fx/sodo-cloth-a.png" alt=""><img class="sc c2" src="${art}fx/sodo-cloth-b.png" alt=""><img class="sc c3" src="${art}fx/sodo-cloth-a.png" alt="">` : ''
     // 열전 표적 — 스테이지 문장이 숨 쉬며 떠 있다 · 이번 달 열전을 다녀왔으면 자물쇠 (형 11-22 「열전 시작 버튼도 너무 텍스트」)
     const rb = raid.bounty !== null && raid.bounty.node === n.id
-      ? `<button class="rbty${raid.bounty.open ? '' : ' shut'}" data-act="raid-bounty" aria-label="${raid.bounty.open ? tr('mapv.raidOpen') : tr('mapv.raidDone')}"><img src="${art}raid/emblem-${raid.bounty.stage}.png" alt="">${raid.bounty.open ? '' : '<i>🔒</i>'}</button>` : ''
+      ? `<button class="rbty${raid.bounty.open ? '' : ' shut'}" data-act="raid-bounty" aria-label="${raid.bounty.open ? tr('mapv.raidOpen') : tr('mapv.raidDone')}"><img src="${art}raid/emblem-${raid.bounty.stage}.png" alt="">${raid.bounty.open ? '' : '<i aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 7V5a3 3 0 0 1 6 0v2"/><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M8 9.5v2"/></svg></i>'}</button>` : ''
     const rp = raid.pacified.find((w) => w.node === n.id)
     const rpac = rp !== undefined ? `<i class="rpac${rp.fresh ? ' fresh' : ''}" title="${tr('mapv.pacified')}"><img src="${art}raid/emblem-${rp.stage}.png" alt=""></i>` : ''
     const sct = scouting.includes(n.id) ? `<span class="sctmk" title="${tr('mapv.scoutTip')}"><img src="${art}icon/unit-scouts.png" alt="">${tr('mapv.scout')}</span>` : ''

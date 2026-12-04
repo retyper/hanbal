@@ -8,7 +8,7 @@
  * DOM·벽시계·Math.random 없음 — 난수는 판의 seeded random 하나 (수 고르기 · 버티는 박자 · 철편이 비우는 방향).
  */
 import { HAEBI_GIANT as G, HAEBI_BULGASARI as B, HAEBI_RUN as C, HAEBI_PALISADE as WL } from '../tune/params.ts'
-import { closestPoint, freezeTell, overlaps, pickContact, sweepContact, type Collider, type Contact, type ImugiPose, type PartPose, type Point, type Shape } from './giant-core.ts'
+import { closestPoint, freezeTell, stepWeight, overlaps, pickContact, sweepContact, type Collider, type Contact, type ImugiPose, type PartPose, type Point, type Shape } from './giant-core.ts'
 import type { GiantOwner } from './imugi.ts'
 import { sweepWall, type Palisade } from './palisade.ts'
 
@@ -66,6 +66,7 @@ export interface BulgasariMotion { move: BulgasariMove | null; from: BulgasariFr
 /** 큰 문으로 들어오는 길 — 문 마디 차례(-1 = 목책 없음) · 처음 자리 · 문 앞 · 내려설 자리 · 문이 이미 부서졌나 · 일어난 일 */
 export interface BulgasariEntry { gate: number; from: Point; door: Point; to: Point; facing: 1 | -1; gateDown: boolean; burst: boolean; landed: boolean; roared: boolean; chomps: number }
 export interface BulgasariState {
+  smoothSteps?: true
   kind: 'bulgasari'; phase: 1 | 2 | 3; state: 'entry' | 'body' | 'hold' | 'tell' | 'strike' | 'recover' | 'roar' | 'prowl' | 'dead'; pattern: BulgasariMove | null
   seq: number; age: number; timer: number; enraged: boolean; last: BulgasariMove | null; recoveryHitUsed: boolean; stagger: number; submerge: number
   windupUses: Partial<Record<BulgasariMove, number>>; brokenSeen: BulgasariHp[]; brokenAt: Partial<Record<BulgasariHp, number>>
@@ -641,7 +642,10 @@ function chosenFrame(g: BulgasariState): BulgasariFrame {
   }
   if (g.state === 'recover') return blend(m.recoverFrom, m.relaxed, 1 - g.timer / Math.max(1e-6, m.recoverSeconds))
   if (g.state === 'roar') { const k = Math.sin(Math.PI * unit(1 - g.timer / B.roarSeconds)), r = frameOf(m.from.x, m.from.y, m.from.facing, M.roar); return blend(m.from, r, k) }
-  if (g.state === 'prowl') return walking(restAt(m.current.x, m.current.y, m.current.facing), m.walk)
+  if (g.state === 'prowl') {
+    const c = m.current, rest = restAt(c.x, c.y, c.facing), weight = g.smoothSteps ? stepWeight(m.from, m.prowlTo, c, B.prowlSpeed, g.timer) : 1
+    return weight ? blend(rest, walking(rest, m.walk), weight) : rest
+  }
   return m.current
 }
 /** 숨·꼬리 흔들림·움찔·절뚝임 — 판 시각(age)만 쓴다 */

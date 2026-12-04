@@ -7,7 +7,7 @@
  * DOM·벽시계·Math.random 없음 — 난수는 판의 seeded random 하나 (수 고르기 · 정지 초 · 고리의 빈 곳 · 불기둥 놓임).
  */
 import { HAEBI_GIANT as G, HAEBI_SHAMAN as S, HAEBI_RUN as C } from '../tune/params.ts'
-import { freezeTell, overlaps, pickContact, sweepContact, type Collider, type Contact, type ImugiPose, type PartPose, type Point, type Shape } from './giant-core.ts'
+import { freezeTell, stepWeight, overlaps, pickContact, sweepContact, type Collider, type Contact, type ImugiPose, type PartPose, type Point, type Shape } from './giant-core.ts'
 import type { GiantOwner } from './imugi.ts'
 
 export const SHAMAN_PARTS = ['root', 'skirt', 'head', 'waist', 'fan', 'bell'] as const
@@ -42,6 +42,7 @@ export interface ShamanAttack {
 }
 export interface ShamanMotion { move: ShamanMove | null; from: ShamanFrame; prepared: ShamanFrame; relaxed: ShamanFrame; current: ShamanFrame; recoverFrom: ShamanFrame; recoverSeconds: number; progress: number; blocked: boolean; walk: number; stepTo: Point | null }
 export interface ShamanState {
+  smoothSteps?: true
   kind: 'shaman'; phase: 1 | 2 | 3; state: 'entry' | 'body' | 'hold' | 'tell' | 'strike' | 'recover' | 'roar' | 'step' | 'dead'; pattern: ShamanMove | null
   seq: number; age: number; timer: number; enraged: boolean; last: ShamanMove | null; recoveryHitUsed: boolean; stagger: number; submerge: number
   windupUses: Partial<Record<ShamanMove, number>>; brokenSeen: ShamanHp[]; brokenAt: Partial<Record<ShamanHp, number>>
@@ -439,7 +440,8 @@ function chosenFrame(g: ShamanState): ShamanFrame {
   if (g.state === 'roar') { const k = Math.sin(Math.PI * unit(1 - g.timer / S.roarSeconds)), r = frameOf(m.from.x, m.from.y, m.from.facing, M.roar); return blend(m.from, r, k * M.roarSnap) }
   if (g.state === 'step') {
     const c = m.current, w = m.walk, rest = restAt(c.x, c.y, c.facing)
-    return { ...rest, lift: -Math.abs(Math.sin(w)) * M.step.bob, lean: M.step.lean, flare: M.step.flare + M.step.flareSway * Math.sin(w) }
+    const weight = g.smoothSteps ? stepWeight(m.from, m.stepTo, c, S.stepSpeed, g.timer) : 1
+    return { ...rest, lift: -Math.abs(Math.sin(w)) * M.step.bob * weight, lean: lerp(rest.lean, M.step.lean, weight), flare: lerp(rest.flare, M.step.flare + M.step.flareSway * Math.sin(w), weight) }
   }
   return m.current
 }

@@ -23,6 +23,12 @@ const dot=(a:Point,b:Point)=>a.x*b.x+a.y*b.y
 const sub=(a:Point,b:Point)=>point(a.x-b.x,a.y-b.y)
 const mix=(a:Point,b:Point,t:number)=>point(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t)
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y)
+/** 이동 양끝에서 발과 몸을 중립 자세에 붙인다. 이동 거리와 판 시계만 쓴다. */
+export function stepWeight(from: Point, to: Point | null, at: Point, speed: number, timeLeft: number): number {
+ const ramp = speed * G.motion.stepEase
+ const k = to ? Math.max(0, Math.min(1, dist(from, at) / ramp, dist(at, to) / ramp, timeLeft / G.motion.stepEase)) : 0
+ return k * k * (3 - 2 * k)
+}
 const cross=(a:Point,b:Point)=>a.x*b.y-a.y*b.x
 const finite=(...v:number[])=>v.every(Number.isFinite)
 const validPoint=(p:Point)=>finite(p.x,p.y)

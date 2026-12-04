@@ -484,7 +484,7 @@ export const HAEBI_GIANT = {
   windup: { min: .5, max: 2.5, repeatHold: .3, minRed: .25, epsilon: 1e-9 },
   playerDiameter: 40, safeDiameters: 3, safeGrid: 40, idleRecovery: 1.2,
   motion: {
-    impactAt: .65, mouthClearance: 80, minRelocate: 20, envelopeSteps: 8, turnHideStart: .15, turnHideSpan: .2, turnShowStart: .65, turnHiddenWindow: .5,
+    stepEase: .22, impactAt: .65, mouthClearance: 80, minRelocate: 20, envelopeSteps: 8, turnHideStart: .15, turnHideSpan: .2, turnShowStart: .65, turnHiddenWindow: .5,
     slamHead: -.55, riseHead: -1.05, fallHead: .35,
     rest: [.08,-.12,.12,.15,-.30,.22,.12,-.22,.16,-.06],
     submergeOrder: ['head','jaw','neck-top','neck-mid','neck-base','root','body1','body2','body3','tail1','tail2','tail3','tail-tip'],
@@ -1115,7 +1115,7 @@ export const HAEBI_CHAMPION = {
   guardSeconds: 1.5, guardFront: .3, guardRear: 1.2,
   recoverySeconds: 1.25, recoveryDamage: 1.5, attackRange: 330, phaseMove: 1.15,
   chestRadius: 22, fastSeconds: 20, viewGrid: 8, minViewShare: .5,
-  view: { recoveryLean: .12, recoveryRingRadius: 28, recoveryRingAlpha: .45, roarRingRadius: 65, roarRingAlpha: .5,
+  view: { walkStrideShare: .53, walkMinSpeed: 8, turnDistanceShare: .055, attackTurn: .08, motionGap: .2, windupPoses: [.25, .9], recoveryPoses: [.75, .42, .14], recoveryLean: .12, recoveryRingRadius: 28, recoveryRingAlpha: .45, roarRingRadius: 65, roarRingAlpha: .5,
     /** 53-B 스테이지 정예 띠(칸 144 · 발 142 · bake-elite-strips.py)를 그리는 높이 — 옛 산적 두령(칸 128 · 100)과 몸 크기를 맞추고 조금 키움 */
     eliteArtHeight: 118,
     elitePlateWidth: 120, elitePlateHeight: 26, elitePlateLift: 14, eliteHpHeight: 4, eliteNameFont: 12, eliteMargin: 4, eliteBottomInset: .25,
@@ -1965,7 +1965,7 @@ export const RAID_BOSS_FEEL = {
     ring: '#d0322a', ringWidth: k(1.5, .5, 4, .5, '정예 고리 굵기', 'px'), ringAlpha: k(.75, .2, 1, .05, '정예 고리 짙기'), ringShare: k(1.3, .8, 2, .05, '정예 고리 지름 (몸 너비 몫)'),
     bodyShare: k(.36, .2, .7, .02, '몸 너비 (그림 키 몫)'),
     lift: k(.25, .05, .6, .01, '든다(칸 12) 초', 's'), swing: k(.1, .03, .3, .01, '내려친다(칸 14) 초 · tell 끝에서', 's'), glint: k(.2, .05, .5, .01, '반짝임이 tell 끝 이 초 전에', 's'),
-    glintLife: k(.15, .05, .4, .01, '반짝임 길이', 's'), glintSize: k(9, 3, 24, 1, '반짝임 크기', 'px'), jitter: k(1, 0, 3, .5, '머리 위 정지 떨림', 'px'), jitterHz: k(31, 5, 60, 1, '떨림 빠르기', 'Hz'),
+    glintLife: k(.15, .05, .4, .01, '반짝임 길이', 's'), glintSize: k(9, 3, 24, 1, '반짝임 크기', 'px'),
     strike: k(.3, .1, .6, .05, '땅 침(칸 15) 초 · 회복 시작부터', 's'),
     weaponLift: k(.92, .5, 1.2, .01, '무기 끝 높이 (그림 키 몫 · 반짝임 자리)'), weaponReach: k(.12, -.3, .5, .01, '무기 끝 앞쪽 (그림 키 몫)'),
     crack: {

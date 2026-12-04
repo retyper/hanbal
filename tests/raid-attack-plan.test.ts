@@ -15,17 +15,16 @@ import { botInput, botChoice } from '../src/raid/haebi-replay.ts'
 const six: AttackPlan = { cells: [12, 13, 14, 15, 16, 17], times: [.09, .07, .05, .05, .08, .12], hit: 2 }
 const hash = (a: number[]) => createHash('sha256').update(a.join(',')).digest('hex')
 
-test('계획이 없으면 예전과 칸·몸 변형이 같다 (넣기 전 코드로 잰 봇 판 · 겨루기 칸)', () => {
-  // 넣기 전 코드(커밋 6b569ca9)로 잰 값 — 숲 90초 봇 판의 heroPose 칸·런지·늘임
-  // 11-24 활만 다시 잼: 형 「시위 당겼을 때 텀이 있어야 타격감」 → 예비 시간 .14 → .36 · 다 당긴 칸에 anticHold 몫 (도끼·창은 이 봇 판에서 예비가 안 보여 그대로)
-  const BEFORE = { axe: '14a376d3294dd69edfce415b6863688406e57fd836ce69612e1a969a1ffe3fae', bow: '4b20d613de220d1ecb844818273bca37979b9d16f0269316bd393879b9667544', spear: '3a09dcd126a6e9163c4a315c670af716e4d2bc4153ecf8cb5e81d59c602bdac9' }
+test('계획 없는 열전 공격의 칸·런지 회귀와 기존 겨루기 칸', () => {
+  // 숲 90초 봇 판. 공격 방향과 마무리를 실제 타격에 고정한 뒤 잰 칸·런지·늘임이다.
+  const EXPECTED = { axe: '325aa87691f0e7df2b46d97324d15daef575177677a018959920d10064e42d51', bow: 'da72bb6be340c29bafab93348c0e74d60b04749a78675cbed1c4991bbbcb5c0d', spear: '48996350d0c65f65c149590406c99f83b264d0d3d8837d1876e9dc7d784bce28' }
   for (const kit of ['axe', 'bow', 'spear'] as const) {
     const s = createHaebi(11, 'stage', kit, { stage: 'forest', simRules: '56B', kitRules: KIT_RULES }), frames: number[] = []
     for (let i = 0; i < 90 * 120 && s.state === 'playing'; i++) {
       if (s.offers.length) choose(s, botChoice(s, 'storm')); else stepHaebi(s, botInput(s, .5), 1 / 120)
       const p = heroPose(s, { stride: 73, cells: 8 }); frames.push(p.frame, Math.round(p.dx * 100), Math.round(p.sx * 1000))
     }
-    assert.equal(hash(frames), BEFORE[kit], kit)
+    assert.equal(hash(frames), EXPECTED[kit], kit)
   }
   const d: number[] = []
   for (const atlas of [LEGACY_ATLAS, DUEL_ATLASES.aryeong!]) for (const kind of ['attack', 'windup', 'idle', 'hit', 'guard'] as const) for (let t = 0; t < 1500; t += 7) d.push(fighterMotion(atlas, { kind, t0: 0 }, t, false).frame)

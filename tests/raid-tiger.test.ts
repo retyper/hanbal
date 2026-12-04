@@ -291,3 +291,20 @@ test('실제 무기 넷이 범의 부위 하나와 본체를 함께 깎는다 ·
   assert.equal(breakTigerPart(g, 'arrows'), false)
   assert.ok(!g.pose.parts.find(p => p.id === 'arrows')!.visible, '떨어진 화살 묶음은 더 보이지 않는다')
 })
+
+test('대호는 이동을 시작하고 멈출 때 발을 들고 있는 칸으로 튀지 않는다', () => {
+  const { g, e } = actor()
+  g.smoothSteps = true; g.state = 'prowl'; g.timer = T.prowlSeconds
+  const from = g.motion.current
+  g.motion.from = from; g.motion.prowlTo = { x: e.x + 110, y: e.y }; g.motion.walk = 0
+  updateTigerPose(g, e, 2)
+  assert.deepEqual(g.motion.current.paw, from.paw)
+  g.motion.current = { ...g.motion.current, x: from.x + 55 }
+  g.timer = .4
+  updateTigerPose(g, e, 3)
+  assert.ok(g.motion.current.paw.some((v, i) => v !== from.paw[i]), '이동 중에는 발을 든다')
+  g.motion.current = { ...g.motion.current, x: from.x + 110 }
+  g.timer = 0
+  updateTigerPose(g, e, 4)
+  assert.deepEqual(g.motion.current.paw, from.paw)
+})

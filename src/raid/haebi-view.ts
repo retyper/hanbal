@@ -7,7 +7,7 @@ import { drawGumiho, drawGumihoFall, drawGumihoGround, drawGumihoThreats } from 
 import { drawShaman, drawShamanFall, drawShamanGround, drawShamanThreats } from './shaman-view.ts'
 import { fieldTransform, heroCacheHeight, wantsHeroHd } from './surface.ts'
 import { HERO_HD, HERO_HD_SHEETS } from './hero-hd.ts'
-import { championLaneContains, championPose, championFacing, championRecovery, drawChampionTells, drawChampionOverlays, drawGroundChests, isWarlord, warlordLook, drawWarlordGlint, drawWarlordGround, drawWarlordCrack } from './champion-view.ts'
+import { championLaneContains, championPose, championMotion, championRecovery, drawChampionTells, drawChampionOverlays, drawGroundChests, isWarlord, warlordLook, drawWarlordGlint, drawWarlordGround, drawWarlordCrack } from './champion-view.ts'
 import { drawTellCircles, drawTellMarks, drawTellShapes, giantTell } from './tell-fill.ts'
 import { beginBossFeel, entryShift, bossShake, drawBossAir, drawBossGround, drawBossScreen, flinchOf, heldGiant, heroHitLook, landingActive, takeHeroBehind } from './boss-feel.ts'
 import { RAID_BOSS_FEEL as BFEEL } from '../tune/params.ts'
@@ -950,7 +950,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   for (const e of s.enemies) { if(e.giant||isWarlord(e))continue; if (view && !inView(view, e.x, e.y, 30)) continue; const rx = e.kind === 'boss' || e.kind === 'elite' ? 24 : 16; ctx.moveTo(e.x + rx, e.y + 2); ctx.ellipse(e.x, e.y + 2, rx, 6, 0, 0, Math.PI * 2) }
   ctx.fill()
   // 12-01 대두목: 발밑 어두운 타원 + 얇은 붉은 고리 (정예 표식 · 낙하 중엔 작고 옅게)
-  for (const e of s.enemies) if (isWarlord(e) && e.hp > 0) { const sh = entryShift(e); drawWarlordGround(ctx, sh.x || sh.y ? { ...e, x: e.x + sh.x, y: e.y + sh.y } : e, artHeight(e.kind, s.stage) * BFEEL.warlord.scale.v, warlordLook(e, s.stage, time).dy) }
+  for (const e of s.enemies) if (isWarlord(e) && e.hp > 0) { const sh = entryShift(e); drawWarlordGround(ctx, sh.x || sh.y ? { ...e, x: e.x + sh.x, y: e.y + sh.y } : e, artHeight(e.kind, s.stage) * BFEEL.warlord.scale.v, warlordLook(e, s.stage).dy) }
   // 백두 대호의 큰 그림자 · 잠행 눈 더미 (땅 표식 차례) · 이긴 막 내림 동안 쓰러지는 몸 (판에서는 이미 사라졌다)
   for (const e of s.enemies) if (e.giant?.kind === 'tiger') drawTigerGround(ctx, images, e.giant); else if (e.giant?.kind === 'bulgasari') drawBulgasariGround(ctx, e.giant); else if (e.giant?.kind === 'gumiho') drawGumihoGround(ctx, images, e.giant); else if (e.giant?.kind === 'shaman') drawShamanGround(ctx, images, e.giant)
   const fallen = ending?.kind === 'victory' ? s.giantFlow?.finalOwner?.giant : undefined
@@ -986,14 +986,17 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       const jitter = recoil * FEEL.mobJitter * Math.sin(time * FEEL.mobJitterHz + e.id)
       const a0 = ctx.globalAlpha
       if (ko) ctx.globalAlpha = a0 * (1 - ko * KO.fadeNear * Math.max(0, 1 - Math.hypot(e.x - s.x, e.y - s.y) / KO.fadeR))
-      const warlordOn = isWarlord(e), look = warlordOn ? warlordLook(e, s.stage, time) : null, flinch = !warlordOn && landingActive() ? flinchOf(e.x, e.y) : null, shift = warlordOn ? entryShift(e) : null
-      ctx.translate(e.x + jitter - lag + (look?.jx ?? 0) + (flinch?.x ?? 0) + (shift?.x ?? 0), e.y + (look?.dy ?? 0) + (flinch?.y ?? 0) + (shift?.y ?? 0))
+      const warlordOn = isWarlord(e), look = warlordOn ? warlordLook(e, s.stage) : null, flinch = !warlordOn && landingActive() ? flinchOf(e.x, e.y) : null, shift = warlordOn ? entryShift(e) : null
+      ctx.translate(e.x + jitter - lag + (flinch?.x ?? 0) + (shift?.x ?? 0), e.y + (look?.dy ?? 0) + (flinch?.y ?? 0) + (shift?.y ?? 0))
       if (wave >= 0) { ctx.globalAlpha = a0 * (1 - wave); ctx.translate(Math.sign(e.x - ending!.boss.x) * wave * FEEL.deathDistance, -Math.sin(wave * Math.PI) * FEEL.deathLift); ctx.rotate(Math.sign(e.x - ending!.boss.x) * wave * FEEL.deathSpin) }
+      const drawH = artHeight(e.kind, s.stage) * (warlordOn ? BFEEL.warlord.scale.v : 1)
+      const motion = e.champion || e.kind === 'boss' ? championMotion(e, s.t, drawH, s.x) : null
+      const face = look?.facing ?? motion?.face ?? (s.x < e.x ? -1 : 1)
       const recovery = championRecovery(e)
-      if (recovery > 0 && !look?.slam) ctx.rotate((s.x < e.x ? -1 : 1) * B.view.recoveryLean * recovery)
+      if (recovery > 0 && !look?.slam) ctx.rotate(face * B.view.recoveryLean * recovery)
       ctx.scale(1 + (FEEL.squashX - 1) * recoil, 1 + (FEEL.squashY - 1) * recoil)
-      const drawH = artHeight(e.kind, s.stage) * (warlordOn ? BFEEL.warlord.scale.v : 1), face = look?.facing ?? championFacing(e, s.x < e.x ? -1 : 1)
-      sprite(ctx, images, warlord(e.kind, s.stage), 0, 0, drawH, wave >= 0 || white ? 18 : look?.frame ?? championPose(e) ?? (e.wind > 0 ? 13 : archerFrame(s, e) ?? 4 + Math.floor(s.t * 8 + e.id) % 8), face, white ? 'white' : e.flash > 0)
+      const frame = look?.frame ?? championPose(e, motion?.frame) ?? (e.wind > 0 ? 13 : archerFrame(s, e) ?? 4 + Math.floor(s.t * 8 + e.id) % 8)
+      sprite(ctx, images, warlord(e.kind, s.stage), 0, 0, drawH, wave >= 0 || white ? 18 : frame, face, white ? 'white' : e.flash > 0)
       fieldTransform(ctx, bz, bx, by); ctx.globalAlpha = a0
       if (look && look.glint > 0) drawWarlordGlint(ctx, e, drawH, face, look.glint)
       if (e === archer) {

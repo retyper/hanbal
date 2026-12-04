@@ -9,11 +9,63 @@ const TAU = Math.PI * 2
 const wholeField: SpawnView = { left: 0, top: 0, right: C.width, bottom: C.height }
 const telling = (e: Mob) => !!e.champion && e.hp > 0 && e.champion.mode === 'tell' && e.wind > 0
 export const championRecovery = (e: Mob) => e.champion ? Math.max(0, Math.min(1, (e.recovery ?? 0) / B.recoverySeconds)) : 0
-/** Existing20-frame placeholders only, not newly drawn dash/roar animation. */
-export const championPose = (e: Mob) => championRecovery(e) > 0 ? 18 : e.champion?.mode === 'roar' ? 12 : e.champion?.mode === 'guard' ? 13 : null
+/** 기존 스프라이트의 준비·타격·회복 칸을 판 시계에 맞춘다. */
+export function championPose(e: Mob, walkFrame = 0) {
+  const c = e.champion
+  if (!c) return e.kind === 'boss' ? e.wind > 0 ? 13 : walkFrame : null
+  const recovery = championRecovery(e)
+  if (recovery > 0) {
+    if (e.kind !== 'boss') return 18
+    const [hit, recover, settle] = B.view.recoveryPoses
+    return recovery > hit! && e.pattern !== 'guard' ? 15 : recovery > recover! ? 16 : recovery > settle! ? 17 : 0
+  }
+  if (c.mode === 'roar') return 12
+  if (c.mode === 'guard') return 13
+  if (c.mode === 'dash') return 14
+  if (c.mode === 'tell') {
+    const wind = championWindup(e.pattern)
+    if (!wind) return 13
+    const progress = 1 - e.wind / wind
+    const [prepare, strike] = B.view.windupPoses
+    return progress < prepare! ? 12 : progress < strike! ? 13 : 14
+  }
+  return walkFrame
+}
 export function championFacing(e: Mob, fallback: number) {
   const c = e.champion
-  return c && (c.mode === 'tell' || c.mode === 'dash' || c.mode === 'guard') && c.dx ? Math.sign(c.dx) : fallback
+  const committed = c && (c.mode === 'tell' || c.mode === 'dash' || c.mode === 'guard' || (e.recovery ?? 0) > 0)
+  return committed && Math.abs(c.dx) >= B.view.attackTurn ? Math.sign(c.dx) : fallback
+}
+
+interface ChampionMotion {
+  x: number; y: number; t: number; distance: number; lateral: number; face: number; frame: number
+}
+const motions = new WeakMap<Mob, ChampionMotion>()
+
+/** 실제로 움직인 거리에만 걷기 칸을 넘긴다. 짧은 밀림과 옆으로 스치는 장수는 방향을 바꾸지 않는다. */
+export function championMotion(e: Mob, t: number, height: number, heroX: number): Readonly<ChampionMotion> {
+  let m = motions.get(e)
+  if (!m || t < m.t || t - m.t > B.view.motionGap) {
+    m = { x: e.x, y: e.y, t, distance: 0, lateral: 0, face: championFacing(e, heroX < e.x ? -1 : 1), frame: 0 }
+    motions.set(e, m)
+    return m
+  }
+  if (t === m.t) return m
+  const dx = e.x - m.x, d = Math.hypot(dx, e.y - m.y), dt = t - m.t
+  const walking = e.champion ? (e.champion.mode === 'chase' || e.champion.mode === 'enter') && !(e.recovery ?? 0) : e.wind <= 0
+  const committedFace = championFacing(e, 0)
+  if (committedFace) { m.face = committedFace; m.lateral = 0 }
+  if (walking && d >= dt * B.view.walkMinSpeed && d < height) {
+    m.distance += d
+    const stride = height * B.view.walkStrideShare
+    m.frame = 4 + Math.floor(m.distance / stride * 8) % 8
+    m.lateral += dx
+    if (Math.abs(m.lateral) >= height * B.view.turnDistanceShare) { m.face = Math.sign(m.lateral); m.lateral = 0 }
+  } else {
+    m.frame = 0; m.distance = 0; m.lateral = 0
+  }
+  m.x = e.x; m.y = e.y; m.t = t
+  return m
 }
 export function championLaneContains(e: Mob, x: number, y: number) {
   if (!telling(e)) return false
@@ -48,11 +100,11 @@ const cellsOf = (stage: StageId): StageCells => (WL.stages as Partial<Record<Sta
 /** 내려찍기 뒤 회복 몇 초째인가 (아니면 -1) — 판의 회복 시계(e.recovery) 그대로 */
 const slamAfter = (e: Mob) => e.pattern === 'slam' && (e.recovery ?? 0) > 0 && e.champion?.mode === 'chase' ? B.recoverySeconds - e.recovery! : -1
 /** 대두목 그림: 칸 · 낙하 높이 · 떨림 · 반짝임(0~1) · 얼굴 방향(고정) — 판 시계(e.wind · e.recovery · c.t)에 매단다 */
-export interface WarlordLook { frame: number | null; dy: number; jx: number; glint: number; facing: number | null; slam: boolean }
-const LOOK: WarlordLook = { frame: null, dy: 0, jx: 0, glint: 0, facing: null, slam: false }
-export function warlordLook(e: Mob, stage: StageId, now: number): WarlordLook {
+export interface WarlordLook { frame: number | null; dy: number; glint: number; facing: number | null; slam: boolean }
+const LOOK: WarlordLook = { frame: null, dy: 0, glint: 0, facing: null, slam: false }
+export function warlordLook(e: Mob, stage: StageId): WarlordLook {
   const c = e.champion!, S = cellsOf(stage)
-  LOOK.frame = null; LOOK.dy = 0; LOOK.jx = 0; LOOK.glint = 0; LOOK.facing = null; LOOK.slam = false
+  LOOK.frame = null; LOOK.dy = 0; LOOK.glint = 0; LOOK.facing = null; LOOK.slam = false
   if (c.mode === 'enter') {
     const el = B.entrySeconds - c.t, u = Math.min(1, el / WL.entry.fall.v)
     LOOK.frame = u < 1 ? S.hold : S.land; LOOK.dy = -WL.entry.drop.v * (1 - u * u)
@@ -60,9 +112,9 @@ export function warlordLook(e: Mob, stage: StageId, now: number): WarlordLook {
   }
   if (c.mode === 'tell' && e.pattern === 'slam' && e.wind > 0) {
     const t = B.slamWind - e.wind
-    LOOK.slam = true; LOOK.facing = c.dx ? Math.sign(c.dx) : null
+    LOOK.slam = true; LOOK.facing = Math.abs(c.dx) >= B.view.attackTurn ? Math.sign(c.dx) : null
     if (t < WL.lift.v) LOOK.frame = S.lift
-    else if (e.wind > WL.swing.v) { LOOK.frame = S.hold; LOOK.jx = Math.round(Math.sin(now * Math.PI * 2 * WL.jitterHz.v) * WL.jitter.v) }
+    else if (e.wind > WL.swing.v) LOOK.frame = S.hold
     else LOOK.frame = S.swing
     const g = (WL.glint.v - e.wind) / WL.glintLife.v
     if (g > 0 && g < 1) LOOK.glint = Math.sin(Math.PI * g)
@@ -70,7 +122,7 @@ export function warlordLook(e: Mob, stage: StageId, now: number): WarlordLook {
   }
   const r = slamAfter(e)
   if (r >= 0) {
-    LOOK.slam = true; LOOK.facing = c.dx ? Math.sign(c.dx) : null
+    LOOK.slam = true; LOOK.facing = Math.abs(c.dx) >= B.view.attackTurn ? Math.sign(c.dx) : null
     const rest = (B.recoverySeconds - WL.strike.v) / 2
     LOOK.frame = r < WL.strike.v ? S.strike : r < WL.strike.v + rest ? S.recover[0]! : S.recover[S.recover.length - 1]!
   }
