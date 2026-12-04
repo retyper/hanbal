@@ -4568,7 +4568,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     saveDraft()
     // campaign = 이 틀의 표 — 출전하면 열전이 이 표로 알린다 ('hanbal.raid.start') · 이 틀에서는 한 판만 · 결과 화면은 「본편으로」만 (raid-main.ts)
     const token = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16)).join('-')
-    const q = new URLSearchParams({ campaign: token, hero: look.id, name: look.name, home: look.home, bust: look.bust, sprite: look.sprite, kit: look.kit, video: look.video ? '1' : '0', game: String(realm.seed), turn: String(realm.season) })   // game·turn = 열전 판 기록에 적는 본편 판·달 (raid/runlog-store.ts)
+    const q = new URLSearchParams({ campaign: token, lang: lang(), hero: look.id, name: look.name, home: look.home, bust: look.bust, sprite: look.sprite, kit: look.kit, video: look.video ? '1' : '0', game: String(realm.seed), turn: String(realm.season) })   // game·turn = 열전 판 기록에 적는 본편 판·달 (raid/runlog-store.ts)
     // awake = 각성 전투 띠 이름(겉모습만) · 판 안 각성 자격(도깨비 도장)은 열전 화면이 영웅전 표와 제 기록을 직접 읽는다 (raid/link.ts demonSealed · 각성 v2 가7)
     if (look.awake !== undefined) q.set('awake', look.awake)
     // 이번 달 열전 표적 — 그 땅에 어울리는 스테이지를 먼저 고르게 (열렸으면) · 이기면 그 고을이 평정된다 (realm/raid-bounty.ts)
