@@ -22,7 +22,7 @@
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
-import { decodePng, encodePng } from './png.mjs'
+import { decodePng, encodePng, spriteStrip } from './png.mjs'
 import { motionFindings } from './asset-motion.mjs'
 
 const REPO = new URL('..', import.meta.url)
@@ -291,11 +291,47 @@ function measureAll(strips) {
     let s
     try { s = loadStrip(st.key, st.ent) } catch { continue }
     if (s.img.w !== s.cw * 20) continue
-    const hs = IDLE.map((c) => headsOf(s, c)).filter(Boolean)
-    const pick = hs.length ? hs.slice().sort((a, b) => a.heads - b.heads)[hs.length >> 1] : null
-    rows.push({ ...st, s, head: pick, idn: identityOf(s) })
+    rows.push(measureStrip(st, s))
   }
   return rows
+}
+
+function measureStrip(st, s) {
+  const heads = IDLE.map(c => headsOf(s, c)).filter(Boolean).sort((a, b) => a.heads - b.heads)
+  return { ...st, s, head: heads[heads.length >> 1] ?? null, idn: identityOf(s) }
+}
+
+/** Check staged sprites against the same technical rules as the deployment gate. */
+export async function inspectSpriteFiles(files) {
+  const man = JSON.parse(readFileSync(P(MANIFEST), 'utf8'))
+  const { heroes, art } = await loadHeroes()
+  const { users, looks } = checkL1(heroes, art, man)
+  return files.map(({key, file, cell = man[key]?.cell, cols = 20}) => {
+    const original = man[key]
+    if (!original || original.kind !== 'general' || original.cells !== 20 || !cell?.every(n => Number.isInteger(n) && n > 0)) {
+      return { key, issues: ['Expected a registered 20-frame general'] }
+    }
+    try {
+      const [cw, ch] = cell
+      const img = spriteStrip(file,cell,cols,20)
+      const s = {key, img, cw, ch, cells: 20}
+      const counts = Array(20).fill(0)
+      for (let y = 0; y < ch; y++) for (let x = 0; x < img.w; x++) {
+        if (img.px[(y * img.w + x) * 4 + 3] > A_ON) counts[Math.floor(x / cw)]++
+      }
+      if (counts.some(n => n === 0)) return { key, issues: ['One or more animation frames are empty'] }
+      const row = measureStrip({ key, mount: false }, s)
+      const motion = motionFindings(s, row.idn.distance)
+      const issues = [
+        ...checkL2([row], users, looks).fails.map(f => f.msg),
+        ...checkL3([row], users).fails.map(f => f.msg),
+        ...motion.flatMap(issue => issue.frames.map(frame => `${issue.code}: ${issue.phase} ${frame}`)),
+      ]
+      return {key, issues, heads: row.head?.heads ?? null, palette: row.idn.dist}
+    } catch (error) {
+      return {key, issues: [error.message]}
+    }
+  })
 }
 
 /** 띠의 남녀: 쓰는 장수의 look → 없으면 이름(base-g-/base-w-) → 모르면 여(느슨한 문턱) */

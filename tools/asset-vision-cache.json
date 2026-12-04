@@ -1645,12 +1645,14 @@
   "at": "2026-12-02"
  },
  "gen-base-g-27-maek-maekdol": {
-  "sha1": "b2ce3b9d3679e0240f4d366b91cb2b79a9d1db59",
+  "schema": 2,
+  "sha1": "b176752d03b0d21ebae445bf03584f240119e3e4",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "confidence": null,
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty frames. The restored downed pose retains the visible spotted fur pelisse, black top knot, brown bow and quiver; the bow and both boots are fully inside the cell.",
+  "at": "2026-12-04"
  },
  "gen-base-g-29-yeonna-myeongsol": {
   "sha1": "c3ad3a34e23b2e6de14a88439b0033d78b26fd6b",
@@ -1829,12 +1831,14 @@
   "at": "2026-12-02"
  },
  "gen-base-g-49-goguryeo-sona": {
-  "sha1": "a44e05d125e040838e0388d20ba3912876ec90ed",
+  "schema": 2,
+  "sha1": "5f2d9f9c87d3b9cbae7c0aab681893779e106b92",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "confidence": null,
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty frames, including the restored downed pose. Red skirt lamellae, dark fur, paired feather ornaments and the curved axe stay intact, with clear room at each cell edge.",
+  "at": "2026-12-04"
  },
  "gen-base-g-50-bullae-gwaha": {
   "sha1": "85ff7928b0b03b40aac1ba5dcd0d143508b58578",
@@ -1877,12 +1881,14 @@
   "at": "2026-12-02"
  },
  "gen-base-g-55-saro-bakdal": {
-  "sha1": "163cc7976c3d9ba4674d7208e0ca49548c64da74",
+  "schema": 2,
+  "sha1": "8e221baf38ddf7a4884f01e4122e203f90726230",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "confidence": null,
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty frames. The restored downed pose keeps the wrapped headband, octagonal shield motif, and intact spear inside the cell.",
+  "at": "2026-12-04"
  },
  "gen-base-g-56-haseulla-gwahama": {
   "sha1": "e78eadd1397dc54cebe1093a616de53abf2ac49f",
@@ -2650,12 +2656,14 @@
   "at": "2026-12-02"
  },
  "gen-daemusin": {
-  "sha1": "168b8149b9efd03d3c6ec4c5272ce61c6610db46",
+  "schema": 2,
+  "sha1": "89fa0f37463d42cecf956eeca57fa7dca1952185",
   "same": true,
-  "confidence": 0.82,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-03"
+  "confidence": null,
+  "model": "codex-local-visual",
+  "notes": "Compared all 20 frames with approved pose 0. Only frame 18 changes. Both boots, quiver, hand, two feathers and bowed weapon are still visible. Helmet, cloak, fur and face remain consistent.",
+  "at": "2026-12-04"
  },
  "gen-daeso": {
   "sha1": "ae440b0d433a5d2a6426d268298c70c80c923c97",
@@ -2695,12 +2703,14 @@
   "at": "2026-12-02"
  },
  "gen-damul": {
-  "sha1": "4e3463365d2d6b94d6e05bc639ff15a80adc11b0",
+  "schema": 2,
+  "sha1": "a853cbf06e8fcc7150883fd970fa993e6e8fa55c",
   "same": true,
-  "confidence": 0.86,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "confidence": null,
+  "model": "codex-local-visual",
+  "notes": "Compared all 20 frames. Idle 0–3 now have clearer legs and measured 4.125 proportions. Crown, beard, fur, blade and armor match unchanged walk, attack, hit and down. Entire silhouette fits all four cells.",
+  "at": "2026-12-04"
  },
  "gen-danbi": {
   "sha1": "61190436967d890fe997d1ca9f48436a7318d95f",
@@ -3045,12 +3055,14 @@
   "at": "2026-12-02"
  },
  "gen-hyeokgeose": {
-  "sha1": "9de4c71b43e90e889295bee1dd581e8f1ccc19c7",
+  "schema": 2,
+  "sha1": "3b4534cd4132beee36c0d72247d04c8fb0caf2a9",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "confidence": null,
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty frames. Frames 14–15 retain the gilded sword and pale-gold pattern from the same master. The tip is inside the cell and the hair, headband and pose match the unchanged attack and recovery.",
+  "at": "2026-12-04"
  },
  "gen-hyeopbo": {
   "sha1": "afa93eea838b5efa3e8fb4f0550dc33cab9e61eb",
@@ -3242,12 +3254,14 @@
   "at": "2026-12-02"
  },
  "gen-musoe": {
-  "sha1": "4c0b85b6a89592a38e1a566992801aeff5fc4a96",
+  "schema": 2,
+  "sha1": "a655776fce5cacbc720acd2f8b87cc9ebc1c6e07",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "confidence": null,
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty frames. Only downed 19 changes. Original master preserves leather apron, tied black hair, greaves and the whole hammer within the cell.",
+  "at": "2026-12-04"
  },
  "gen-noeul": {
   "sha1": "d5e7400e71b6f45d57a9b1bcfc336e9c2b8b0344",
@@ -3275,12 +3289,14 @@
   "at": "2026-12-02"
  },
  "gen-ocheongan": {
-  "sha1": "d94978eb60d68ff660adbda8c927e3872ecdb7d7",
+  "schema": 2,
+  "sha1": "47e079a8d2b294009208d59168c50750d63a853c",
   "same": true,
-  "confidence": 0.86,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "confidence": null,
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty frames. Only downed 19 changes. The cloth headband, belted tunic and entire paddle keep the same design in the restored pose.",
+  "at": "2026-12-04"
  },
  "gen-odi": {
   "sha1": "f585d7035f7c8585df54807df98f7039350fcba7",
@@ -3299,12 +3315,14 @@
   "at": "2026-12-02"
  },
  "gen-ogan": {
-  "sha1": "d6159a17101b69ddab0fb16bd31f51d7b72102a5",
+  "schema": 2,
+  "sha1": "adc941d85a9a8a1cbad65c221cb5d6cabc97c5a4",
   "same": true,
-  "confidence": 0.86,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "confidence": null,
+  "model": "codex-local-visual",
+  "notes": "Compared all twenty frames. Only downed 19 changes. The tied hair, blue and brown lamellar armor, quiver and recurve bow are intact inside the cell.",
+  "at": "2026-12-04"
  },
  "gen-oi": {
   "sha1": "1fb6fb821a1550afcabf3813c2cbe81681bc7868",

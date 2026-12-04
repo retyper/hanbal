@@ -114,7 +114,10 @@ function savedSiteMap(site: string, defender: 0 | 1) {
   const node = saved?.v === 2 ? saved.realm?.nodes?.[site] : undefined
   const from = query.get('from')
   const edge = from && saved?.realm?.edges ? Object.values(saved.realm.edges).find(e => (e.a === from && e.b === site) || (e.b === from && e.a === site)) : undefined
-  const map = node && (!from || edge) ? fieldMapForSite(node, edge, defender) : null
+  const approach = query.get('approach') === 'night' ? 'night' : 'march'
+  const result = query.get('result')
+  const ambush = approach !== 'night' ? 'none' : result === 'success' ? 'success' : result === 'caught' ? 'fail' : 'none'
+  const map = node && (!from || edge) ? fieldMapForSite(node, edge, defender, approach, ambush) : null
   if (map) return map
   const issue = !node ? '현재 저장에서 해당 고을을 찾을 수 없습니다.' : from && !edge ? '두 고을을 잇는 진입로가 없습니다.' : '이 진입로는 수상 전장입니다.'
   document.body.textContent = issue
@@ -124,9 +127,7 @@ const makeMap = () => {
   const def=query.get('role')==='defend'?0:1
   const site = query.get('site')
   if (site) {
-    const siteMap = savedSiteMap(site, def)
-    return query.get('approach') === 'night' && ['success','caught'].includes(query.get('result') ?? '')
-      ? nightRaidMap(siteMap, def, query.get('result') === 'success') : siteMap
+    return savedSiteMap(site, def)
   }
   switch (query.get('map')) {
     case 'cross': case 'river': return riverMap(def)

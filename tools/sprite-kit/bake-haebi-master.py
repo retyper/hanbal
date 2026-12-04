@@ -88,7 +88,7 @@ def bake(out, height=160, body=140):
             'contact':[14,round(tip_x/width,2),round(tip_y/height,2)]}
     spec=importlib.util.spec_from_file_location('idle_supplement',Path(__file__).with_name('bake-idle-supplement.py'))
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    if 'haebi' in module.CONFIG:report=module.apply(out,report,'haebi')
+    report=module.apply(out, report, 'haebi', source_root=ROOT)
     (out/'haebi-report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps({k:report[k] for k in ['cell','bodyPx','contact']}))
     return report

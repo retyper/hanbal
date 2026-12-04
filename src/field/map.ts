@@ -265,14 +265,33 @@ export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
   return plain
 }
 
-/** Built and captured facilities belong to the site. Reading its present tags also handles old campaign saves. */
-export function fieldMapForSite(node: Pick<RNode, 'kind' | 'tags' | 'walled'>, edge: Pick<REdge, 'kind' | 'tags'> | undefined, defender: 0 | 1): FieldMap | null {
-  const approach = edge?.kind ?? 'field'
+/** A coastal route ends on land when the target is a settlement. */
+export const landingKind = (kind: REdge['kind']): REdge['kind'] => kind === 'sea' ? 'ford' : kind === 'mudflat' ? 'reeds' : kind
+
+export function settlementGround(
+  node: Pick<RNode, 'kind' | 'tags' | 'walled'>,
+  edge: Pick<REdge, 'kind' | 'tags'> | undefined,
+  approach: MapMeta['approach'] = 'march',
+  ambush: MapMeta['ambush'] = 'none',
+): MapMeta {
   const waterway = edge ? edge.tags.includes('shallows') : node.tags.includes('shallows')
-  return mapFor({ nodeKind: node.kind, edgeKind: waterway ? 'ford' : approach, approach: 'march',
-    ambush:'none', water:approach === 'sea' || approach === 'mudflat', field:true,
-    tags:{ palisade:node.tags.includes('palisade'), moat:node.tags.includes('moat'), earthwall:node.tags.includes('earthwall'),
-      highland:node.tags.includes('high') || node.kind === 'fort' || approach === 'pass', palace:node.walled === true } }, defender)
+  return {
+    nodeKind: node.kind,
+    edgeKind: waterway ? 'ford' : landingKind(edge?.kind ?? 'field'),
+    field: false,
+    water: false,
+    approach,
+    ambush,
+    tags: {
+      palisade: node.tags.includes('palisade'), moat: node.tags.includes('moat'), earthwall: node.tags.includes('earthwall'),
+      highland: node.tags.includes('high') || node.kind === 'fort', palace: !!node.walled,
+    },
+  }
+}
+
+/** Practice and campaign play use the same terrain for the same approach. */
+export function fieldMapForSite(node: Pick<RNode, 'kind' | 'tags' | 'walled'>, edge: Pick<REdge, 'kind' | 'tags'> | undefined, defender: 0 | 1, approach?: MapMeta['approach'], ambush?: MapMeta['ambush']): FieldMap | null {
+  return mapFor(settlementGround(node, edge, approach, ambush), defender)
 }
 
 /**

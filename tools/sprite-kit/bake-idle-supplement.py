@@ -6,11 +6,14 @@ import numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage
 ROOT=Path(__file__).resolve().parents[2]
-SOURCE=ROOT/'tools/sprite-kit/idle-frames-20261113/aryeong-idle-master.png'
-CONFIG=json.loads(SOURCE.with_name('idle-config.json').read_text('utf-8'))
 
-def apply(out,report,key='aryeong'):
-    cfg=CONFIG[key];source=SOURCE.with_name(cfg['file'])
+def apply(out, report, key='aryeong', source_root=ROOT):
+    assets = source_root / 'tools/sprite-kit/idle-frames-20261113'
+    config = json.loads((assets/'idle-config.json').read_text('utf-8'))
+    if key not in config:
+        return report
+    cfg = config[key]
+    source = assets / cfg['file']
     columns=cfg['columns'];wanted_row=cfg['row'];selected=cfg['selected']
     cycle=[0,1,0,1] if len(selected)==2 else [0,1,2,1]
     im=Image.open(source).convert('RGBA'); a=np.array(im)
@@ -53,7 +56,7 @@ def apply(out,report,key='aryeong'):
     duel.save(out/f'duel-{key}.png')
     report['duelCells']=base+len(frames);report['idleMasterPoses']=[selected[i] for i in cycle]
     report['idleDrawnFrames']=len(frames);report['generationCalls']=2
-    report['sources'][source.relative_to(ROOT).as_posix()]=hashlib.sha256(source.read_bytes()).hexdigest()
+    report['sources'][source.relative_to(source_root).as_posix()]=hashlib.sha256(source.read_bytes()).hexdigest()
     for i,pose in enumerate(cycle):report['frames'][i]={**report['frames'][i],'idleSupplementPose':selected[pose],'faceRetouch':False}
     contact=Image.new('RGB',(w*3*len(frames),h*3+24),'#293b44')
     gif=[]

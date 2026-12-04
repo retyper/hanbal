@@ -80,10 +80,10 @@ def bake(out, height=160, body=140, key="aryeong"):
         report['idleDrawnFrames']=variant['idleDrawnFrames'];report['proportionReference']='aryeong/haebi/soseono'
         report['feet']=frames[0].getbbox()[3]
         report['variantSpec']=variant
-    elif key in json.loads(Path(__file__).with_name('idle-frames-20261113').joinpath('idle-config.json').read_text('utf-8')):
+    else:
         spec=importlib.util.spec_from_file_location('idle_supplement',Path(__file__).with_name('bake-idle-supplement.py'))
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-        report=module.apply(out,report,key)
+        report=module.apply(out, report, key, source_root=ROOT)
     (out/f'{key}-report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps({k:report[k] for k in ['cell','bodyPx','contact']}))
     return report

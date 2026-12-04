@@ -55,23 +55,27 @@ def extract(rgb, labels, landmark):
     return Image.fromarray(a).crop(box), box, float(xs.mean()), int(mask.sum())
 
 
-def build(key, spec, out):
+def build(key, spec, out, source_root=ROOT):
+    kit = source_root / 'tools/sprite-kit'
     if spec.get('pipeline') in ('full20-master','awakened20-master'):
         module_spec = importlib.util.spec_from_file_location(f'{key}_full20', Path(__file__).with_name('bake-full20.py'))
         module = importlib.util.module_from_spec(module_spec)
         module_spec.loader.exec_module(module)
-        if spec.get('pipeline') == 'awakened20-master':
-            module.HERE=Path(__file__).with_name('awakened-20261114')
+        module.ROOT = source_root
+        data = 'awakened-20261114' if spec['pipeline'] == 'awakened20-master' else 'nonawakened-20261113'
+        module.HERE = kit / data
         return module.bake(out,key)
     if spec.get('pipeline') == 'generated-master':
         module_spec = importlib.util.spec_from_file_location(f'{key}_master', Path(__file__).with_name(f'bake-{"haebi" if key == "haebi" else "aryeong"}-master.py'))
         module = importlib.util.module_from_spec(module_spec)
         module_spec.loader.exec_module(module)
+        module.ROOT = source_root
+        module.SOURCE = kit / 'masters' / module.SOURCE.name
         return module.bake(out) if key == "haebi" else module.bake(out, key=key)
     parts, sources = {}, {}
     for kind in ('act', 'walk'):
-        path = ROOT / spec['sourceDir'] / f'{key}-{kind}.png'
-        sources[str(path.relative_to(ROOT))] = hashlib.sha256(path.read_bytes()).hexdigest()
+        path = source_root / spec['sourceDir'] / f'{key}-{kind}.png'
+        sources[str(path.relative_to(source_root))] = hashlib.sha256(path.read_bytes()).hexdigest()
         rgb, labels = read_sheet(path)
         for i, mark in enumerate(spec[kind]):
             parts[kind, i] = (*extract(rgb, labels, mark), mark)

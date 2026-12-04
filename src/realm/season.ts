@@ -1,3 +1,4 @@
+import { settlementGround } from '../field/map.ts'
 import { campaignMission, resolveField } from './field-command.ts'
 import { canVanguard } from './vanguard.ts'
 /**
@@ -999,7 +1000,7 @@ export const isWater = (k: EdgeKind | undefined): boolean => k !== undefined && 
 // Fords, reed beds and ports reached overland can be fought on foot.
 const navalApproach = (k: EdgeKind): boolean => k === 'sea' || k === 'mudflat'
 /** 바닷길로 고을에 닿은 군은 물가에서 올라온다 — 바다는 여울 지도(물을 건넘), 갯벌은 갈대 지도로 싸운다. 뭍 길은 그대로. */
-export const landingKind = (k: EdgeKind): EdgeKind => k === 'sea' ? 'ford' : k === 'mudflat' ? 'reeds' : k
+export { landingKind } from '../field/map.ts'
 
 /** 2 — 정찰: 땅을 열고 군세를 a=0 으로 · 들키면 경계 + (SYSTEMS §2-4) · 나라마다 정찰꾼 수(scouts.scoutCap)까지, 같은 곳은 한 번 */
 function resolveScouts(r: Realm, orders: readonly Order[], lines: ReportLine[]): void {
@@ -1667,11 +1668,7 @@ function fight(
   // 해시계 — 기습·야습으로 닿았으면 밤 싸움 (한밤 → 새벽). 먹힌 기습이면 치는 쪽이 첫 때에 세다 (형 10-26: "야습이나 야간전투 같은건 어떻게함?")
   markLesson(r, sa, sd)
   const tactic = tacticFor(tactics,key)
-  const mission = tactic && (tactic.open || tactic.fieldOrders !== undefined) ? campaignMission(r,key,sa,sd,{
-    // 바다·갯벌 길로 고을을 치는 싸움도 뭍에서 벌어진다(「성벽 위에서 막는다」) — 물을 건너 올라오는 상륙전 지도로 연다 (형 12-02: 「아직도 수성전에서 이렇게」 · 바다 위 조우는 그대로 water)
-    nodeKind:node.kind,edgeKind:legs[0]!.edge.tags.includes('shallows') ? 'ford' : landingKind(edgeKind),field:false,water:false,
-    tags:{highland:highGround,palisade:node.tags.includes('palisade'),earthwall:node.tags.includes('earthwall'),moat:node.tags.includes('moat'),palace:!!node.walled},
-    approach:legs[0]!.ap,ambush:ambush === 'caught' ? 'fail' : ambush},militiaN) : undefined
+  const mission = tactic && (tactic.open || tactic.fieldOrders !== undefined) ? campaignMission(r,key,sa,sd,settlementGround(node,legs[0]!.edge,legs[0]!.ap,ambush === 'caught' ? 'fail' : ambush),militiaN) : undefined
   const res = resolveField(mission,tactic,r.season) ?? fightRounds(sa, sd, key, r.seed, r.season, tactic, { night: ambush !== 'none', edge: ambush === 'success' })
   payFeast(r, sa, res.fedA, a.faction)
   payFeast(r, sd, res.fedD, defFaction)

@@ -13,6 +13,7 @@ import { SOUTH_WORLD } from './south-geo.ts'
 import { SOUTH_NATION_IDS, southGeo, startSouth } from './south.ts'
 import { WORLD_GEO } from './world-geo.ts'
 import { WORLD_NATION_IDS, startWorld, worldGeo } from './world.ts'
+import { BYEONHAN_PLACES, BYEONHAN_WORLD, YEONGNAM_WORLD } from './southeast-geo.ts'
 import { GEO as YEONGNAM_GEO, YEONGNAM_NATION_IDS, startYeongnam } from './yeongnam.ts'
 import { TUTORIAL_NATION_IDS, startTutorial } from './tutorial.ts'
 import { TUTORIAL_WORLD, tutorialGeo } from './tutorial-geo.ts'
@@ -77,7 +78,8 @@ export function monthClock(r: Realm): Realm {
 
 /** 고을의 실제 자리 [경도, 위도] — 영남 판은 GEO, 넓어지는 지도·장은 placeOf */
 export function lonLatOf(region: RegionId | undefined, id: string): readonly [number, number] | undefined {
-  return placeOf(region, id) ?? (region === 'yeongnam' ? YEONGNAM_GEO[id] : undefined)
+  // The small scenario's fictional locations do not change legacy march durations.
+  return region === 'byeonhan-mini' ? undefined : placeOf(region, id)
 }
 
 /** 두 자리 사이 땅 위 거리(km) — 짧은 거리라 평면으로 어림한다 */
@@ -114,10 +116,10 @@ export function regionOf(r: Realm): RegionId {
 
 /** 조각 지도를 이은 판(넓어지는 지도)이면 그 땅 묶음 — 아니면 null */
 export function worldGeoOf(region: RegionId | undefined): WorldGeo | null {
-  return region === 'south' ? SOUTH_WORLD : region === 'world' ? WORLD_GEO : region === 'tutorial' ? TUTORIAL_WORLD : region === 'jumong' ? JUMONG_WORLD : region === 'mahan' ? MAHAN_WORLD : region === 'seorabeol' ? SEORA_WORLD : region === 'gujibong' ? GUJI_WORLD : region === 'daemusin' ? DAEMUSIN_WORLD : null
+  return region === 'byeonhan-mini' ? BYEONHAN_WORLD : region === 'yeongnam' ? YEONGNAM_WORLD : region === 'south' ? SOUTH_WORLD : region === 'world' ? WORLD_GEO : region === 'tutorial' ? TUTORIAL_WORLD : region === 'jumong' ? JUMONG_WORLD : region === 'mahan' ? MAHAN_WORLD : region === 'seorabeol' ? SEORA_WORLD : region === 'gujibong' ? GUJI_WORLD : region === 'daemusin' ? DAEMUSIN_WORLD : null
 }
 
 /** 넓어지는 지도의 고을 자리 [경도, 위도] */
 export function placeOf(region: RegionId | undefined, id: string): readonly [number, number] | undefined {
-  return region === 'south' ? southGeo(id) : region === 'world' ? worldGeo(id) : region === 'tutorial' ? tutorialGeo(id) : region === 'jumong' ? jumongGeo(id) : region === 'mahan' ? mahanGeo(id) : region === 'seorabeol' ? seoraGeo(id) : region === 'gujibong' ? gujiGeo(id) : region === 'daemusin' ? daemusinGeo(id) : undefined
+  return region === 'byeonhan-mini' ? BYEONHAN_PLACES[id] : region === 'yeongnam' ? YEONGNAM_GEO[id] : region === 'south' ? southGeo(id) : region === 'world' ? worldGeo(id) : region === 'tutorial' ? tutorialGeo(id) : region === 'jumong' ? jumongGeo(id) : region === 'mahan' ? mahanGeo(id) : region === 'seorabeol' ? seoraGeo(id) : region === 'gujibong' ? gujiGeo(id) : region === 'daemusin' ? daemusinGeo(id) : undefined
 }

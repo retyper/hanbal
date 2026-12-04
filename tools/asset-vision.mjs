@@ -16,8 +16,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
+import { pathToFileURL } from 'node:url'
 import Anthropic from '@anthropic-ai/sdk'
-import { decodePng, encodePng } from './png.mjs'
+import { encodePng, spriteStrip } from './png.mjs'
+import { HERO_HD_SHEETS } from '../src/raid/hero-hd.ts'
 
 const MODEL = process.env.CLAUDE_REVIEW_MODEL || 'claude-opus-5-5'
 const LEDGER = path.resolve('tools/out/api-ledger.tsv')
@@ -38,9 +40,8 @@ function apiKey() {
 
 /** Two alternating neutral values make cell edges readable at game scale. */
 export function rowOf(file, ent) {
-  const img = decodePng(file)
   const [cw, ch] = ent.cell
-  if (img.w !== COUNT * cw || img.h !== ch) throw new Error('20-cell sprite dimensions do not match')
+  const img = spriteStrip(file,ent.cell,ent.cols ?? COUNT,COUNT)
   const gap = 8, W = COLS * (cw + gap) + gap, H = ROWS * (ch + gap) + gap
   const buf = new Uint8Array(W * H * 4)
   for (let i = 0; i < W * H; i++) buf.set([78, 78, 78, 255], i * 4)
@@ -66,30 +67,32 @@ async function main() {
   const heroKeys = Object.keys(man).filter(k => k.startsWith('gen-') && man[k].cells === 20 && man[k].kind !== 'mount' && !/mount|horse|rider/.test(k))
   const keys = 'all' in opt ? heroKeys : args.filter(a => !a.startsWith('--'))
   const dir = opt['candidate-dir'] ? path.resolve(opt['candidate-dir']) : null
+  const out = dir === null ? OUT : path.join(dir, 'vision-boards')
   const cacheFile = dir === null ? CACHE : path.join(dir, 'asset-vision-cache.json')
   const spriteFile = k => dir === null ? PX + k + '.png' : path.join(dir, k + '.png')
+  const layout = k => man[k] ?? HERO_HD_SHEETS['anim-px/'+k+'.png']
   const pack = k => {
     const f = spriteFile(k)
-    return { png: rowOf(f, man[k]), sha1: sha1Of(f) }
+    return { png: rowOf(f, layout(k)), sha1: sha1Of(f) }
   }
   const cache = loadCache(cacheFile)
   const todo = keys.filter(k => {
-    if (!man[k]) { console.log(`${k}: manifest 에 없다`); return false }
+    if (!layout(k)) { console.log(`${k}: manifest 에 없다`); return false }
     const c = cache[k]
     return 'again' in opt || !c || c.schema !== REVIEW_SCHEMA || c.sha1 !== sha1Of(spriteFile(k))
   })
   console.log(`띠 ${keys.length} · 볼 것 ${todo.length} (나머지는 같은 파일을 이미 봤다)`)
   if (!todo.length) return
-  fs.mkdirSync(OUT, { recursive: true })
+  fs.mkdirSync(out, { recursive: true })
   if ('prepare' in opt) {
-    for (const k of todo) fs.writeFileSync(`${OUT}/${k}-all.png`, pack(k).png)
-    console.log(`비교판 ${todo.length}장 · ${OUT}`)
+    for (const k of todo) fs.writeFileSync(`${out}/${k}-all.png`, pack(k).png)
+    console.log(`비교판 ${todo.length}장 · ${out}`)
     return
   }
   const client = new Anthropic({ apiKey: apiKey() })
   const one = async (k) => {
     const { png, sha1 } = pack(k)
-    fs.writeFileSync(`${OUT}/${k}.png`, png)
+    fs.writeFileSync(`${out}/${k}.png`, png)
     const res = await client.beta.messages.create({
       model: MODEL, max_tokens: 4000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
       output_config: { effort: opt.effort || 'medium' }, system: BRIEF,
@@ -123,7 +126,7 @@ async function main() {
     }
   }))
   if (err) process.exitCode = 1
-  console.log(`끝: 본 띠 ${todo.length - err} · 다른 사람 ${bad} · 오류·거절 ${err} → ${path.relative(process.cwd(), cacheFile)} · 줄 그림 ${OUT}`)
+  console.log(`끝: 본 띠 ${todo.length - err} · 다른 사람 ${bad} · 오류·거절 ${err} → ${path.relative(process.cwd(), cacheFile)} · 줄 그림 ${out}`)
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file:///${path.resolve(process.argv[1]).replace(/\\/g, '/')}`).href) await main()
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) await main()

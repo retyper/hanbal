@@ -1,0 +1,196 @@
+/** Prepare or apply a reviewed batch of repaired battle sprites. */
+import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { inspectSpriteFiles } from './asset-lint.mjs'
+import { HERO_HD_SHEETS } from '../src/raid/hero-hd.ts'
+import { loadCache, REVIEW_SCHEMA, rowOf } from './asset-vision.mjs'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const sprites = join(root, 'public/realm/anim-px')
+const cachePath = join(root, 'tools/asset-vision-cache.json')
+const defaultQueue = 'D:/에셋창고/tmp/asset-lint/regenerate.json'
+const validKey = /^gen-[a-z0-9][a-z0-9-]*$/
+const readJson = file => JSON.parse(readFileSync(file, 'utf8'))
+const hash = bytes => createHash('sha1').update(bytes).digest('hex')
+const sorted = value => Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b, 'en')))
+
+export function reviewBlock(review, candidate, expectedOriginal, production) {
+  if (expectedOriginal !== production) return 'Production sprite changed since this repair was queued'
+  if (!review || review.schema !== REVIEW_SCHEMA || review.same !== true || !Array.isArray(review.problems) || review.problems.length > 0 || !review.model) {
+    return 'Full visual review has not passed'
+  }
+  if (review.sha1 !== candidate) return 'Visual review belongs to a different candidate'
+  return null
+}
+
+function writeAtomically(file, bytes) {
+  const temp = file + '.pending-' + process.pid
+  try {
+    writeFileSync(temp, bytes, {flag:'wx'})
+    renameSync(temp, file)
+  } finally {
+    rmSync(temp, {force:true})
+  }
+}
+
+function applyBatch(eligible, visual) {
+  // Reinspect the production fingerprint after acquiring the writer lock.
+  const lock = join(root, 'tools/.asset-repair.lock')
+  writeFileSync(lock, String(process.pid), {flag:'wx'})
+  try {
+    const assets = eligible.flatMap(item => item.hd ? [item,item.hd] : [item])
+    const writes = assets.map(item => {
+      const before = readFileSync(item.live)
+      if (hash(before) !== item.source) throw new Error(item.key + ': production file changed')
+      const after = readFileSync(item.file)
+      if (hash(after) !== item.sha1) throw new Error(item.key + ': candidate file changed')
+      return { file:item.live, before, after }
+    })
+    const cache = loadCache(cachePath)
+    for (const item of eligible) {
+      cache[item.key] = visual[item.key]
+      if (item.hd) cache[item.hd.key] = visual[item.hd.key]
+    }
+    writes.push({file:cachePath, before:readFileSync(cachePath), after:JSON.stringify(sorted(cache),null,1)+'\n'})
+    const completed = []
+    try {
+      for (const write of writes) {
+        writeAtomically(write.file, write.after)
+        completed.push(write)
+      }
+    } catch (error) {
+      for (const write of completed.reverse()) writeAtomically(write.file, write.before)
+      throw error
+    }
+  } finally {
+    rmSync(lock, {force:true})
+  }
+}
+
+function runStage(command, args, safeFailure = false) {
+  const stage = spawnSync(command,args,{cwd:root,stdio:'inherit',windowsHide:true})
+  if (stage.error) throw stage.error
+  if (stage.status !== 0 && !safeFailure) throw new Error('Repair stage failed: ' + command)
+}
+
+const spritePath = (dir,key) => join(dir,key+'.png')
+const spriteHash = path => existsSync(path) ? hash(readFileSync(path)) : null
+
+function prepareBoards(inbox, manifest, candidates) {
+  const boards = join(inbox,'boards')
+  mkdirSync(boards,{recursive:true})
+  for (const {key, live, file, sha1, status, hd} of candidates) {
+    writeFileSync(join(boards,key+'-installed.png'),rowOf(live,manifest[key]))
+    if (sha1 && status !== 'technical-review-failed') {
+      writeFileSync(join(boards,key+'-candidate.png'),rowOf(file,manifest[key]))
+    }
+    if (hd?.sha1 && status !== 'technical-review-failed') {
+      writeFileSync(join(boards,hd.key+'-candidate.png'),rowOf(hd.file,hd.layout))
+    }
+  }
+}
+
+async function main() {
+  const args = process.argv.slice(2)
+  const [directory, queue = defaultQueue] = args.filter(arg => !arg.startsWith('--'))
+  if (!directory) throw new Error('Usage: npm run assets:repair -- <inbox> [queue.json] [--masters=path] [--prepare] [--review=claude] [--apply]')
+  const argValue = name => args.find(arg => arg.startsWith(name+'='))?.slice(name.length+1)
+  const archive = argValue('--masters')
+  const provider = argValue('--review')
+  if (provider && provider !== 'claude') throw new Error('Unknown visual review provider')
+  const inbox = resolve(directory)
+  mkdirSync(inbox, {recursive:true})
+  const planFile = join(inbox,'plan.json')
+  const manifest = readJson(join(sprites,'manifest.json'))
+  if (!existsSync(planFile)) {
+    const plan = readJson(queue).map(job => {
+      if (!validKey.test(job.key) || !manifest[job.key]) throw new Error('Unknown sprite key: ' + job.key)
+      const live = join(sprites, job.key + '.png')
+      return {key:job.key, source:hash(readFileSync(live)), sourceHD:spriteHash(spritePath(sprites,job.key+'_hd')), motion:job.motion, findings:job.findings}
+    })
+    writeFileSync(planFile, JSON.stringify(plan,null,2)+'\n', {flag:'wx'})
+  }
+  const plan = readJson(planFile)
+  if (new Set(plan.map(job => job.key)).size !== plan.length) throw new Error('Duplicate sprite in repair plan')
+  for (const {key} of plan) {
+    if (!validKey.test(key) || !manifest[key]) throw new Error('Unknown sprite key: ' + key)
+  }
+  if (archive) {
+    const python = process.env.SPRITE_PYTHON || (process.platform === 'win32' ? 'py' : 'python3')
+    const version = !process.env.SPRITE_PYTHON && process.platform === 'win32' ? ['-3'] : []
+    runStage(python,[...version,'-B',join(root,'tools/sprite-kit/repair-queue.py'),inbox,resolve(archive)])
+  }
+  const visualPath = join(inbox,'asset-vision-cache.json')
+  const candidates = plan.map(job => {
+    const live = join(sprites, job.key + '.png')
+    const file = join(inbox, job.key + '.png')
+    const production = hash(readFileSync(live))
+    const sha1 = existsSync(file) ? hash(readFileSync(file)) : null
+    if (production === sha1) return {...job, live, file, sha1, status:'unchanged'}
+    if (!sha1) return {...job, live, file, sha1, status:'awaiting-candidate'}
+    const hdKey = job.key + '_hd'
+    const hdLive = spritePath(sprites,hdKey)
+    const hdProduction = spriteHash(hdLive)
+    const hdFile = spritePath(inbox,hdKey)
+    const hdCandidate = spriteHash(hdFile)
+    const candidate = {...job, live, file, sha1, status:'check'}
+    if (job.source !== production || (job.sourceHD && job.sourceHD !== hdProduction)) {
+      candidate.status = 'Production sprite changed since this repair was queued'
+      return candidate
+    }
+    if (hdProduction && (!job.sourceHD || !hdCandidate || hdProduction === hdCandidate)) {
+      candidate.status = 'needs-hd-atlas'
+      return candidate
+    }
+    if (hdProduction) {
+      const layout = HERO_HD_SHEETS['anim-px/'+hdKey+'.png']
+      if (!layout) return {...candidate,status:'unknown-hd-layout'}
+      candidate.hd = { key:hdKey, live:hdLive, file:hdFile, sha1:hdCandidate, source:hdProduction, layout }
+    }
+    return candidate
+  })
+  const inspect = new Map((await inspectSpriteFiles(candidates.filter(item => item.status === 'check'))).map(item => [item.key,item]))
+  for (const item of candidates) {
+    if (inspect.get(item.key)?.issues.length) item.status = 'technical-review-failed'
+  }
+  const pendingReview = candidates.filter(item => item.status === 'check')
+  const hdAssets = pendingReview.filter(item => item.hd)
+  const hdInspect = await inspectSpriteFiles(hdAssets.map(({key,hd}) => ({key,file:hd.file,...hd.layout})))
+  for (const [index, {issues}] of hdInspect.entries()) {
+    const item = hdAssets[index]
+    if (issues.length) {
+      item.status = 'technical-review-failed'
+      inspect.get(item.key).issues.push(...issues.map(issue => 'HD: ' + issue))
+    }
+  }
+  if (args.includes('--prepare')) prepareBoards(inbox,manifest,candidates)
+  const needsVision = pendingReview.filter(item => item.status === 'check')
+  if (provider === 'claude' && needsVision.length) {
+    runStage(process.execPath,[
+      '--experimental-strip-types',join(root,'tools/asset-vision.mjs'),
+      ...needsVision.flatMap(item => item.hd ? [item.key,item.hd.key] : [item.key]),'--candidate-dir='+inbox,'--par=2',
+    ],true)
+  }
+  const visual = loadCache(visualPath)
+  const eligible = []
+  const report = candidates.map(({key, source, sha1, status, live, file, hd}) => {
+    const test = inspect.get(key)
+    if (!test) return {key, source, sha1, status}
+    if (status === 'technical-review-failed') return {key, source, sha1, status, ...test}
+    const reason = reviewBlock(visual[key],sha1,source,source)
+    if (reason) return {key, source, sha1, status:reason, ...test}
+    if (hd && reviewBlock(visual[hd.key],hd.sha1,hd.source,hd.source)) {
+      return {key, source, sha1, status:'HD visual review has not passed', ...test}
+    }
+    eligible.push({key, source, sha1, live, file, hd})
+    return {key, source, sha1, status:args.includes('--apply')?'applied':'verified', ...test}
+  })
+  if (args.includes('--apply') && eligible.length) applyBatch(eligible, visual)
+  writeAtomically(join(inbox,'report.json'),JSON.stringify(report,null,2)+'\n')
+  const counts = report.reduce((acc,{status}) => ({...acc,[status]:(acc[status]??0)+1}),{})
+  console.log(JSON.stringify({total:report.length, ...counts, report:join(inbox,'report.json')}))
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main()

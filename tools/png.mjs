@@ -157,3 +157,23 @@ export function boxResize(src, sx, sy, sw, sh, dw, dh) {
   }
   return out
 }
+
+
+/** Return the first frameCount cells of a row-major atlas in one horizontal strip. */
+export function spriteStrip(file, [cw, ch], cols, frameCount) {
+  const img = decodePng(file)
+  if (img.w !== cols * cw || img.h !== Math.ceil(frameCount / cols) * ch) {
+    throw new Error('Dimensions do not match the sprite manifest')
+  }
+  if (cols === frameCount) return img
+  const w = cw * frameCount
+  const px = new Uint8Array(w * ch * 4)
+  for (let i = 0; i < frameCount; i++) {
+    const sx = i % cols * cw, sy = Math.floor(i / cols) * ch
+    for (let y = 0; y < ch; y++) {
+      const start = ((sy + y) * img.w + sx) * 4
+      px.set(img.px.subarray(start,start + cw*4),(y*w + i*cw)*4)
+    }
+  }
+  return { w, h:ch, px }
+}
