@@ -2566,17 +2566,13 @@
   "at": "2026-12-02"
  },
  "gen-dallae2": {
-  "sha1": "96e5f396ad52c51434fa726eaadfe13299a25bee",
-  "same": false,
-  "confidence": 0.72,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "Trousers are maroon/purple-red instead of the dark brown in cell 1, and the build looks bulkier with a looser tunic-like top; no curved daggers are visible"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "45b66904b6a6020d3dfbb22ed4f40bd226a8a49e",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all 20 cells. Downed figure retains dark brown trousers beneath the crimson sash, the tied dark ponytail, the wrap boots and a curved dagger in her near hand. No change to the existing attack or face.",
+  "at": "2026-12-04"
  },
  "gen-dalli": {
   "sha1": "933611878988b30f30fc125e5b48d58560a1aa94",
@@ -2894,17 +2890,13 @@
   "at": "2026-12-02"
  },
  "gen-hneoul": {
-  "sha1": "22a1ff1a1a114260cb098906b93b0d31ca91e996",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "Lower body changed: baggy brown quilted trousers replace cell 1's dark fitted trousers, and the quiver on the back is missing"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "b01a8ab55c5dc3f6be901cbe9f2158d0bbcd0a32",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all 20 cells. Downed figure keeps the tightly bound hair, pale fur and layered waist panels, with the folded charcoal trouser legs and quiver retained. The original face, walking and bow remain in cells 0–18.",
+  "at": "2026-12-04"
  },
  "gen-hogong": {
   "sha1": "6e52eae8fa602452f352fab7a3d8e4daed88da9f",
@@ -3287,17 +3279,13 @@
   "at": "2026-12-02"
  },
  "gen-sinneoul": {
-  "sha1": "d0a134dcaeb8c9f3857dcafdd5e76cd6d18efdaa",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "the net bag carried on her back is gone and the hooked staff is missing entirely; hair, face, white tied top and brown shorts still match cell 1"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "3a8e4e30bbea4189c67886dcb4a4e8876cc55b36",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Reviewed all 20 cells. Formerly missing woven net bag and crook are both present along the prone body, left-facing from behind. Same hair, beige wrap, leather shorts and bandages as idle. The faint key residue was cleared on the approved replacement.",
+  "at": "2026-12-04"
  },
  "gen-sobeol": {
   "schema": 2,
