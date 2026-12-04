@@ -22,6 +22,6 @@ export const BYEONHAN_PLACES: Readonly<Record<string, LL>> = {
   'miri-cap':[128.75,35.49], 'miri-vil':[128.82,35.41],
   'goja-cap':[128.322,34.975], 'goja-vil':[128.414,34.935], 'dokro-cap':[129.08,35.21],
   sodo:[128.658,35.435], 'wild-galmae':[128.195,35.26], 'wild-beodeul':[128.505,35.483],
-  'wild-gomgol':[129.05,35.45], 'wild-neoreun':[128.95,35.14], 'wild-seobu':[128.16,35.06],
+  'wild-gomgol':[129.05,35.45], 'wild-neoreun':[128.985,35.265], 'wild-seobu':[128.16,35.06],
   'wild-keunseom':[128.511,34.88], 'wild-dolseom':[128.874,35.04],
 }
