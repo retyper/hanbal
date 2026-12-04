@@ -5,24 +5,35 @@ import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 NFRAMES = 20
 HD_UPSCALE_MAX = 1.3
+
+def key_magenta(sheet):
+    values = np.array(sheet)
+    r, g, b = values[..., :3].astype('int16').transpose(2, 0, 1)
+    saturation = np.minimum(r, b) - g
+    matte = (r >= 160) & (b >= 155) & (saturation > 70)
+    boundary = np.concatenate((matte[0], matte[-1], matte[:, 0], matte[:, -1]))
+    if boundary.mean() < .97:
+        raise ValueError('Expected an alpha or solid magenta background')
+    values[matte, 3] = 0
+
+    # Feather only chroma spill near the removed matte, leaving the sprite's interior colors alone.
+    expanded = Image.fromarray(matte.astype('uint8') * 255).filter(ImageFilter.MaxFilter(7))
+    near_matte = (np.array(expanded) > 0) & ~matte
+    spill = near_matte & (saturation > 13) & (4 * b >= 3 * r)
+    opacity = 1 - np.clip((saturation[spill] - 8) / 60, 0, 1)
+    values[spill, 3] = np.rint(values[spill, 3] * opacity).astype('uint8')
+    values[spill, 2] = np.minimum(b[spill], g[spill] + 8)
+    return Image.fromarray(values)
 
 def read_frames(path, cols=5, rows=4):
     with Image.open(path) as image:
         sheet = image.convert('RGBA')
     if sheet.getchannel('A').getextrema()[0] > 24:
-        values = np.array(sheet)
-        r,g,b = values[...,:3].astype('int16').transpose(2,0,1)
-        matte = (r >= 160) & (b >= 155) & (np.minimum(r,b)-g > 70)
-        # An opaque upload must have clean, unmistakable studio magenta outside the cells.
-        boundary = np.concatenate((matte[0],matte[-1],matte[:,0],matte[:,-1]))
-        if boundary.mean() < .97:
-            raise ValueError('Expected an alpha or solid magenta background')
-        values[matte,3] = 0
-        sheet = Image.fromarray(values)
+        sheet = key_magenta(sheet)
     frames = []
     for n in range(cols * rows):
         x,y = n % cols,n // cols
