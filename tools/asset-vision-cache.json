@@ -59,17 +59,22 @@
   "at": "2026-12-02"
  },
  "gen-aryeong": {
-  "sha1": "85684f9436e50225ab95f1057959382edf2a8f83",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "Outfit reads as a one-piece, fuller olive dress with a lower-cut neckline. Cell 1 has a wrap top with a cream waist sash and split skirt panels, and the cream sash is missing here."
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "2973cd4a03c5e0292e6e5d42ca9f867100210f92",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Checked the 20 frames. The gold fillet, dark braid, cream waist wrap, divided olive panels, bronze leaf-shaped spear and hanging green pendant continue through standing, stepping and thrust. In 19 the same sash and layered panels are visible while lying away. The original weapon and boots are in frame in standing and attack.",
+  "at": "2026-12-04"
+ },
+ "gen-aryeong_hd": {
+  "schema": 2,
+  "sha1": "430aba8b89f4cbc13c65c3e7672c568fe6b8b1e9",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Checked all 20 HD frames. Matching face, braid, gold fillet, sash, green pendant and strike posture. The wide attack poses keep the complete shaft and tip without a cut edge. Frame 19 has the existing away-facing pose and cream sash. No matte is visible.",
+  "at": "2026-12-04"
  },
  "gen-aw1-adogan": {
   "sha1": "f85f7ec6956056b52a715380a621ef1b49d9f84e",
@@ -2877,17 +2882,22 @@
   "at": "2026-12-02"
  },
  "gen-heo": {
-  "sha1": "25387e2fc6bab3266f64b25dc8835de49e970959",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "outfit becomes a long, full gold-patterned robe with wide draped sleeves reaching the boots, instead of cell 1's shorter navy/gold off-shoulder dress with a leg slit"
-   }
-  ],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "schema": 2,
+  "sha1": "6f104f4bc80399446624a2c2197adcfc759b9284",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Checked all 20 frames. The headpiece and face, dark wavy hair, dark navy and gold split panels, bronze boots and gold spear with red tassel remain continuous. The attack changes from braced to extended and retracts to a guard. Both boots and navy panels remain in the side-lying pose.",
+  "at": "2026-12-04"
+ },
+ "gen-heo_hd": {
+  "schema": 2,
+  "sha1": "277e24ddcab5e78db72725f0eb44f8a972739391",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "Checked all 20 HD frames for consistent headpiece, adult face, dark hair, navy panel color and red-tasseled spear. The gold tabs and bronze boots remain as in the base tier. Walk and attack no longer switch to a smooth olive outfit. Downed side pose and hems match base, with both boots in view and no matte.",
+  "at": "2026-12-04"
  },
  "gen-hneoul": {
   "schema": 2,

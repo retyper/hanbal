@@ -40,24 +40,21 @@
   }
  },
  "aryeong": {
-  "bytes": 1385919,
+  "bytes": 1444316,
   "cell": [
    608,
    320
   ],
   "cols": 6,
-  "feet": 310,
+  "feet": 308,
   "scale": {
-   "attack": 1.2159,
-   "hdx": 0.8094,
-   "walk": 1.0656
+   "grid": 1.3
   },
-  "sha256": "21dbb526fef969c82eed5dc8dde0dc5adf9b187791698031e80e167ad9caf906",
+  "sha256": "4ba0791d436da4aa19b3e6e6ff3ea5a5c5037c90835987212190ea86a0b5a2b5",
   "sources": {
-   "attack": "codex70/attack8_aryeong.png",
-   "hdx": "codex78/hdx_aryeong.png",
-   "walk": "codex67/walk8_aryeong.png"
-  }
+   "grid": "gen-aryeong.png"
+  },
+  "sourceSha256": "210fa34599c608d10e2b843d3df60a2d920b6a337614281ccfef9f2fb2cf65d8"
  },
  "aw1-ara": {
   "bytes": 1470936,
@@ -1088,7 +1085,7 @@
   "cols": 9,
   "feet": 312,
   "scale": {
-   "attack": 1.0,
+   "attack": 1,
    "hdx": 0.8023,
    "walk": 0.9517
   },
@@ -1628,7 +1625,7 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "attack": 1.0,
+   "attack": 1,
    "hdx": 0.7575,
    "walk": 0.9619
   },
@@ -1660,24 +1657,21 @@
   }
  },
  "heo": {
-  "bytes": 1822121,
+  "bytes": 1784816,
   "cell": [
    528,
    320
   ],
   "cols": 7,
-  "feet": 310,
+  "feet": 308,
   "scale": {
-   "attack": 1.1646,
-   "hdx": 0.7688,
-   "walk": 1.0435
+   "grid": 1.3
   },
-  "sha256": "5d2073c60e9d86ebe9c392dcf107620c99a92bcc13812a0999152fbf63e24dee",
+  "sha256": "42212233822a0e6990c67b6ab4b768827f1af68d5a264e154daaceca2d622ed0",
   "sources": {
-   "attack": "codex70/attack8_heo.png",
-   "hdx": "codex75/hdx_heo.png",
-   "walk": "codex67/walk8_heo.png"
-  }
+   "grid": "gen-heo.png"
+  },
+  "sourceSha256": "3e93a1951c96ca72bb6be3e2857c167ecd3c8c1be96b3c7b399f7eceafbcc32d"
  },
  "hogong": {
   "bytes": 1350903,
