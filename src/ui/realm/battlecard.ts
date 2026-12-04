@@ -3,7 +3,7 @@
  * (형: "확률에 따라 답이 정해져있긴 하지만 진행되는걸 실시간으로 되는듯 하게 묘사됐음 좋겠는데" · "적장을 한번도 본적이 없네").
  *
  * 판정은 advance 에서 이미 났다. 여기서는 그 결과를 두 장수의 얼굴 · 다가선 길 · 기습 · 맞붙음 · 사람 수 · 장수의 운명 순으로
- * 한 줄씩 띄우고, 기세 막대가 흔들리다 결과에 멈춘다. 움직임은 CSS 애니메이션의 지연뿐이다 (rAF·타이머 없음 — 절대 규칙 4).
+ * 한 줄씩 띄운다. 최종 판정과 병력은 먼저 보여 준다. 움직임은 CSS 애니메이션의 지연뿐이다 (rAF·타이머 없음 — 절대 규칙 4).
  * 카드를 누르면 바로 끝까지 보인다.
  */
 import { faceFile } from './face.ts'
@@ -68,6 +68,7 @@ function battleSummary(after: Realm, l: Battle, weAtk: boolean, art: string, vie
   let h = `<div class="bk sum"><div class="bkh"><span class="bkp">${esc(warName(after, l))}</span></div>`
   h += `<div class="bkv"><div class="bks">${face(heroOf(ui), art, fac(ui))}<b>${esc(name(ui))}</b><span>${tr('bc.ours', { a: n0(ui).toLocaleString('ko-KR'), b: n1(ui).toLocaleString('ko-KR') })}</span></div><i>VS</i>`
   h += `<div class="bks">${face(heroOf(fi), art, fac(fi))}<b>${esc(name(fi))}</b><span>${tr('bc.theirs', { a: n0(fi).toLocaleString('ko-KR'), b: n1(fi).toLocaleString('ko-KR') })}</span></div></div>`
+  h += battleResult(l, result, good)
   // 합마다 — 우리 명령 × 적 명령, 상성을 이겼나(○)·졌나(✕)
   h += `<div class="bkr3">`
   for (const rd of rds) {
@@ -90,7 +91,12 @@ function battleSummary(after: Realm, l: Battle, weAtk: boolean, art: string, vie
   }
   if (l.captured !== null) h += `<p class="bkl now">${esc(tr('bc.caught', { who: after.heroes[l.captured]?.name ?? '?' }))}</p>`
   if (l.killed !== null) h += `<p class="bkl now">${esc(tr('bc.fell', { who: after.heroes[l.killed]?.name ?? '?' }))}</p>`
-  return h + `<div class="bkr now ${good ? 'good' : l.outcome === 'draw' ? '' : 'bad'}">${esc(result)}</div></div>`
+  return h + '</div>'
+}
+
+function battleResult(l: Battle, result: string, good: boolean): string {
+  const tone = good ? 'good' : l.outcome === 'draw' ? '' : 'bad'
+  return `<p class="bkr ${tone}">${esc(result)}</p>`
 }
 
 /** 우리가 낀 싸움 하나의 카드. 우리가 안 꼈으면 '' */
@@ -157,7 +163,7 @@ export function battleCard(before: Realm, after: Realm, l: Battle, viewer: strin
   steps.push(c1, c2)
   const ours = weAtk ? [atkBefore, atkAfter] : [defBefore, defAfter]
   const theirs = weAtk ? [defBefore, defAfter] : [atkBefore, atkAfter]
-  steps.push(tr('bc.steps', { a: ours[0]!, b: ours[1]!, c: theirs[0]!, d: theirs[1]! }))
+  const survivors = tr('bc.steps', { a: ours[0]!, b: ours[1]!, c: theirs[0]!, d: theirs[1]! })
   if (l.captured !== null) steps.push(tr('bc.caught', { who: after.heroes[l.captured]?.name ?? '?' }))
   if (l.killed !== null) steps.push(tr('bc.fell', { who: after.heroes[l.killed]?.name ?? '?' }))
 
@@ -172,7 +178,7 @@ export function battleCard(before: Realm, after: Realm, l: Battle, viewer: strin
   // 기세 막대 — 우리 쪽이 왼쪽. 흔들리다 결과에 멈춘다
   const fin = weAtk ? FINAL[l.outcome] : 100 - FINAL[l.outcome]
   const [w1, w2, w3] = wobble(`${l.node}:${l.attacker}`)
-  const total = (steps.length + 1) * STEP_S
+  const total = steps.length * STEP_S
   const anim = `bk${idx}`
   const keyf = `@keyframes ${anim}{0%{width:50%}30%{width:${50 + w1 * 18}%}55%{width:${50 + w2 * 22}%}80%{width:${(fin + 50 + w3 * 15) / 2}%}100%{width:${fin}%}}`
 
@@ -180,11 +186,12 @@ export function battleCard(before: Realm, after: Realm, l: Battle, viewer: strin
   h += `<div class="bkh"><span class="bkp">${tr('bc.fight', { place: esc(place) })}</span></div>`
   h += `<div class="bkv">${weAtk ? atkSide : defSide}<i>VS</i>${weAtk ? defSide : atkSide}</div>`
   h += `<div class="bkbar"><i style="animation:${anim} ${total}s ease-in-out calc(var(--t0, 0s) + var(--t, 0s)) both"></i></div>`
+  h += battleResult(l, result, good)
+  h += `<p class="bk-loss">${esc(survivors)}</p>`
   steps.forEach((s, i) => {
     h += `<p class="bkl" style="--d:${(i + 1) * STEP_S}s">${esc(s)}</p>`
   })
-  h += `<div class="bkr ${good ? 'good' : l.outcome === 'draw' ? '' : 'bad'}" style="--d:${total}s">${esc(result)}</div></div>`
-  return h
+  return h + '</div>'
 }
 
 export const BATTLE_CSS = `
@@ -198,12 +205,18 @@ export const BATTLE_CSS = `
 .ap .bkf.flag { display: grid; place-items: center; } .ap .bkf.flag img { width: 70%; height: 70%; object-fit: contain; }
 .ap .bkbar { position: relative; height: 10px; margin: 10px 0 6px; border-radius: 5px; background: #8a3a2a; overflow: hidden; }
 .ap .bkbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: linear-gradient(90deg, #3f8f3a, #8fd07a); }
-.ap .bkl { margin: 4px 0; font-size: 14.5px; opacity: 0; animation: bkin .35s ease-out calc(var(--t0, 0s) + var(--t, 0s) + var(--d)) both; }
-.ap .bkr { margin-top: 8px; text-align: center; font-size: 19px; font-weight: 800; opacity: 0; animation: bkin .4s ease-out calc(var(--t0, 0s) + var(--t, 0s) + var(--d)) both; }
+.ap .bkl { margin: 4px 0; font-size: 14.5px; }
+.ap .bkl[style] { animation: battle-line-in .35s ease-out calc(var(--t0, 0s) + var(--t, 0s) + var(--d)) both; }
+.ap .bkr { margin: 8px 0 4px; text-align: center; font-size: 19px; font-weight: 800; }
 .ap .bkr.good { color: #8fd07a; } .ap .bkr.bad { color: #e08a74; }
-@keyframes bkin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.ap .modal.fast .bkl, .ap .modal.fast .bkr, .ap .modal.fast .bkbar i { animation-delay: 0s !important; animation-duration: .01s !important; }
-@media (prefers-reduced-motion: reduce) { .ap .bkl, .ap .bkr, .ap .bkbar i { animation-duration: .01s !important; animation-delay: 0s !important; } }
+.ap .bk-loss { margin: 4px 0 8px; text-align: center; color: #e8dcc0; font-size: 14.5px; }
+@keyframes battle-line-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ap .modal.fast .bkl[style] { animation: none; }
+.ap .modal.fast .bkbar i { animation-delay: 0s !important; animation-duration: .01s !important; }
+@media (prefers-reduced-motion: reduce) {
+  .ap .bkl[style] { animation: none; }
+  .ap .bkbar i { animation-duration: .01s !important; animation-delay: 0s !important; }
+}
 
 .ap .bk.sum .bkr3 { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
 .ap .bkrd { display: inline-flex; align-items: center; gap: 2px; padding: 2px 6px; border-radius: 10px; background: #ffffff0a; border: 1px solid #54412a; }
@@ -213,4 +226,19 @@ export const BATTLE_CSS = `
 .ap .bk .bkst { font-size: 13.5px; line-height: 1.5; display: flex; gap: 6px; align-items: flex-start; } .ap .bk .bkst > div { flex: 1; min-width: 0; }
 .ap .bk .bksm { margin: 2px 0 0; font-size: 12.5px; color: #a89c84; } .ap .bk .bkst i { font-style: normal; display: inline-block; min-width: 18px; color: var(--gold); font-weight: 700; }
 .ap .bk .bkwhy { font-size: 14px; color: #e8dcc0; text-align: center; }
+@media (orientation: landscape) and (max-height: 460px) {
+  .ap .bk { margin: 4px 0 8px; padding: 6px 8px; }
+  .ap .bkh { margin-bottom: 4px; }
+  .ap .bks { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 8px; text-align: left; }
+  .ap .bks:last-child { grid-template-columns: minmax(0, 1fr) 44px; text-align: right; }
+  .ap .bks .bkf { grid-area: 1 / 1 / span 2; width: 44px; height: 44px; border-radius: 8px; }
+  .ap .bks:last-child .bkf { grid-column: 2; }
+  .ap .bks > :not(.bkf) { grid-column: 2; }
+  .ap .bks:last-child > :not(.bkf) { grid-column: 1; }
+  .ap .bks b { align-self: end; margin: 0; }
+  .ap .bks span:not(.bkf) { align-self: start; }
+  .ap .bkbar { margin: 6px 0 4px; height: 8px; }
+  .ap .bkr { margin: 4px 0 2px; font-size: 17px; }
+  .ap .bk-loss { margin: 2px 0 4px; font-size: 13.5px; }
+}
 `

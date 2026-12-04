@@ -325,6 +325,7 @@ duel/riser_h.mp3  형 · 「riser」 (겨루기 고리가 줄어드는 동안 ·
 war_cry_h1.mp3  형 · 「전투시작함성」
 bgm_end_win_h1.mp3  형 · maksymmalko 「Victory Nomination Winner Champion Music」 (Pixabay 544991 · Pixabay Content License) — 판을 다 이겼을 때
 bgm_win_h2.mp3  형 · studiokolomna 「Steps of Victory Fanfare Awards」 (Pixabay 358350 · Pixabay Content License) — 싸움 하나 이겼을 때
+raid/victory-cue.ogg  열전 전용 편집 · horn_victory_a.ogg(CC0)와 bgm_win_h2.mp3(Pixabay Content License)의 끝 5초를 합친 길이 5.16초의 승리음
 feast_h1.mp3  형 · 「잔치sfx」 (마을 잔치 장면 · 옛 꼭두각시 대신)
 plot/burn_h.mp3  형 · 「방화」 (60초에서 앞 5초만 잘라 씀)
 plot/rumor_h.mp3  형 · 「소문」

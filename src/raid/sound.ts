@@ -48,7 +48,7 @@ const FILES = {
   level: [X + 'level.ogg'], pick: [R + 'ui_order_b.ogg'],
   /** 판 밖 상점에서 살 때 (11-23 형 「상점 구매할 때도 제대로 사는 기분」) — 동전 쏟는 소리 · 칸에 박히는 「짤랑」 */
   coins: [R + 'coins_a.ogg', R + 'coins_b.ogg', R + 'coins_c.ogg'], coinTap: [R + 'tap_coin_g1.wav', R + 'tap_coin_g2.wav', R + 'tap_coin_g3.wav'],
-  elite: [R + 'war_cry_h1.mp3'], win: [R + 'horn_victory_a.ogg'], lose: [X + 'defeat.ogg'],
+  elite: [R + 'war_cry_h1.mp3'], win: [X + 'victory-cue.ogg'], lose: [X + 'defeat.ogg'],
   fire: [X + 'fire_1.ogg', X + 'fire_2.ogg', X + 'fire_3.ogg'], wind: [X + 'wind_1.ogg', X + 'wind_2.ogg', X + 'wind_3.ogg'],
   bolt: [X + 'bolt_1.ogg', X + 'bolt_2.ogg'], light: [X + 'light_1.ogg', X + 'light_2.ogg'], earth: [X + 'earth_1.ogg', X + 'earth_2.ogg'], skillHit: [X + 'skill_hit.ogg'],
   hitN: [X + 'hit_n1.ogg', X + 'hit_n2.ogg'], hitC: [X + 'hit_c1.ogg', X + 'hit_c2.ogg', X + 'hit_c3.ogg'],
@@ -161,6 +161,7 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
     const src = ctx.createBufferSource(), gain = ctx.createGain()
     gain.gain.value = vol; src.buffer = clip.buf; src.playbackRate.value = rate
     src.connect(gain).connect(dest ?? ctx.destination); voices++; src.onended = () => { voices--; src.disconnect(); gain.disconnect() }; src.start(at > 0 ? ctx.currentTime + at : 0, clip.from)
+    return src
   }
   /** 합성 소리를 낼 수 있나 — 꺼짐 · 가려진 탭 · 소리 수 한도면 못 낸다 */
   const room = (extra = 0) => !!ctx && !muted() && !document.hidden && voices < V.maxVoices + extra
@@ -301,11 +302,23 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
     try { const k = ctx.createDynamicsCompressor(); k.threshold.value = F.busDb; k.ratio.value = F.busRatio; k.connect(ctx.destination); bus = k } catch { bus = null }
     music = track(BGM)
   }
+  let endingSource: AudioBufferSourceNode | undefined
+  function stopEnding() {
+    endingSource?.stop()
+    endingSource = undefined
+  }
+  function ending(won: boolean) {
+    stopEnding()
+    const slot = won ? 'win' : 'lose'
+    endingSource = play(slot, FILES[slot][0], V.end * volume('sfx'))
+  }
+
   return {
     unlock,
     setAwakeningVoice,
     /** 막 내림의 도장이 찍히는 박자. 음소거·음량은 기존 sfx 경로를 따른다. */
-    ending: (won: boolean) => sfx(won ? 'win' : 'lose', V.end),
+    ending,
+    stopEnding,
     /** 쓰러짐 KO — 땅에 닿는 낮은 「쿵」(맞음 소리를 HAEBI_KO.thudRate 배로 낮춰 · at 초 뒤) */
     knockdown: (at = 0) => sfx('hurt', V.hurt, 0, KO.thudRate, at),
     /** 고른 카드(레벨업 · 보물 상자)의 룬이 HUD 칸에 박히는 그 순간 — 화면(raid/pick-fly.ts)이 날기 시작에 남은 초(at)를 넘겨 소리 시계로 건다 (A1 · 예전엔 고른 다음 프레임) */
@@ -425,7 +438,7 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       // 「고름」 소리는 여기서 내지 않는다 — 고른 카드의 룬이 HUD 칸에 박히는 순간 화면이 pick() 을 부른다 (A1 소리 박자 · raid/pick-fly.ts)
       if (barrage < prev.barrage) sfx('arrows', V.arrows, .15)
       if (elites > prev.elites) sfx('elite', V.cry)
-      if (!deferEnding && s.state !== prev.state) sfx(s.state === 'won' ? 'win' : 'lose', V.end)
+      if (!deferEnding && s.state !== prev.state) ending(s.state === 'won')
       Object.assign(prev, { attack: s.attack, hurt: s.hurt, kills: fell > 0 || !ctx || ctx.currentTime - hitAt >= V.hitGap ? s.kills : prev.kills, skillCd: s.skillCd, offers, level: s.level, wakes: s.wakes, barrage, elites, boss: s.boss, state: s.state })
       return cast || skill || crits ? { cast, skill, crit: crits > 0 } : NONE
     },

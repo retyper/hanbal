@@ -607,6 +607,7 @@ async function begin(sameSeed = false) {
   if (!sameSeed && !vanguardToken) pendingSeed = crypto.getRandomValues(new Uint32Array(1))[0]!
   closeLog(true)   // 앞 판이 끝을 안 적었으면 (드묾) 「떠남」으로
   const opts = runOpts()
+  sound.stopEnding()
   chestShow.finish(); endingVideo.clear(); hidePowerHint(); notifyVanguardStart(); restoreGiantZoom(); giantCameraOwner = null; giantHud.update(null, 0); run = newRun(pendingSeed, opts); live = true; paused = false; shown = ''; loadoutKey = ''; resetInput(); last = 0
   // 판 기록 — 시작 시각은 화면 쪽 벽시계 · 판 옵션은 createHaebi 에 넘긴 그것 (runlog.ts)
   const now = new Date()
@@ -933,7 +934,7 @@ function jackpotLine(id: string, cls = 'result-jackpots', tag = 'p') {
   return mode === 'stage' && j.five + j.eight > 0 ? `<${tag} class="${cls}" title="${esc(t('raid.chest.recordTip'))}"><img src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt=""> ${esc(t('raid.chest.record', { five: j.five, eight: j.eight }))}</${tag}>` : ''
 }
 function withdraw() { if (logging()) recQuit(rec!); withdrawRun(run); paused = false; shown = ''; showOverlay() }
-function menu() { chestShow.finish(); endingVideo.clear(); cancelBegin(); giantHud.update(null, 0); restoreGiantZoom(); giantCameraOwner = null; closeLog(true); renderStageMenu(); hidePowerHint(); live = false; paused = false; shown = ''; resetInput(); run = newRun(7); loadoutKey = ''; $('menu').hidden = false; $('play').hidden = true; $('overlay').hidden = true; $<HTMLButtonElement>('pause').disabled = true; layoutTrial(); updateHud() }
+function menu() { sound.stopEnding(); chestShow.finish(); endingVideo.clear(); cancelBegin(); giantHud.update(null, 0); restoreGiantZoom(); giantCameraOwner = null; closeLog(true); renderStageMenu(); hidePowerHint(); live = false; paused = false; shown = ''; resetInput(); run = newRun(7); loadoutKey = ''; $('menu').hidden = false; $('play').hidden = true; $('overlay').hidden = true; $<HTMLButtonElement>('pause').disabled = true; layoutTrial(); updateHud() }
 /**
  * 본편의 뒤로 가기 (안드로이드 뒤로 단추 · 브라우저 뒤로 · app.ts backOne 이 'hanbal.raid.back' 으로 알린다) — 곧장 본편으로 빠지지 않는다:
  * 묻는 상자·나무·상점이 떠 있으면 그것만 닫고 · 판 중이면 멈춤 창 · 출전 화면이면 「본편으로」와 같다 · 레벨업 카드·결과 화면은 그대로 (그 창의 단추로)

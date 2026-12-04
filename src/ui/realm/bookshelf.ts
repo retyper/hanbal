@@ -145,8 +145,8 @@ export const BOOK_CSS = `
 .ap .book .bk-r { position: absolute; top: 0; left: 50%; translate: -50% 0; font-style: normal; font-size: 0; width: 70%; height: 6px; border-radius: 0 0 3px 3px; background: #888; }
 .ap .book.win .bk-r { background: #ffd24a; box-shadow: 0 0 8px #ffd24a; } .ap .book.lose .bk-r { background: #2a2a2a; } .ap .book.now .bk-r { background: #2f8cff; }
 /* 펼친 책 — 한 장씩 넘긴다 (형 11-08: "책처럼 넘기게") · 굴리지 않는다 · 쪽 크기는 화면에 맞춰 고정 */
-.ap .bookov { position: fixed; inset: 0; z-index: 70; background: #000c; display: grid; place-items: center; padding: 12px; animation: bkin .2s ease-out; }
-@keyframes bkin { from { opacity: 0; } }
+.ap .bookov { position: fixed; inset: 0; z-index: 70; background: #000c; display: grid; place-items: center; padding: 12px; animation: bookshelf-in .2s ease-out; }
+@keyframes bookshelf-in { from { opacity: 0; } }
 .ap .bookopen { position: relative; width: min(560px, 100%); height: min(calc(100dvh - 24px), 760px); display: flex; flex-direction: column; border-radius: 8px; background: #efe2c4; color: #2a1c0e; box-shadow: 0 10px 40px #000, inset 0 0 0 6px var(--bc, #6a4a2a); overflow: hidden; }
 .ap .bkx { position: absolute; right: 10px; top: 10px; z-index: 4; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid #6a4a2a; background: #f8efd8; color: #2a1c0e; font-size: 18px; cursor: pointer; }
 .ap .bkpages { position: relative; flex: 1; min-height: 0; perspective: 1400px; }
