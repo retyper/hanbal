@@ -6,7 +6,7 @@ header{position:absolute;right:22px;top:20px;z-index:3;pointer-events:none}heade
 #menu{width:100%;height:100%;padding:clamp(30px,6vw,100px) clamp(24px,5vw,75px);border:1px solid #746440;background:linear-gradient(90deg,#071512ef,#0c1c11a6),url('/realm/raid/forest.webp') center/cover;overflow:auto;display:flex;flex-direction:column;justify-content:center}.eyebrow{font-size:11px;letter-spacing:.3em;color:#d8b675}#menu h2{font-size:clamp(26px,3vw,48px);line-height:1.5;margin:24px 0}#menu h2 em{font-style:normal;color:#edc27b}#menu p{font-size:13px;line-height:1.9;color:#c7cbbb}.journey{display:flex;gap:30px;margin:30px 0}.journey span{font-size:11px;color:#c4bea5}.journey b{display:block;color:#ddbd7c;font-size:24px;margin-bottom:7px}#start{align-self:start;min-width:240px;padding:16px 25px;font-size:17px;margin:8px 0 20px}#menu .controls{font-size:11px}#menu .note{font-size:10px;margin-top:14px;color:#a0ad98}
 #play{width:100%;height:100%;display:flex;align-items:center;justify-content:center}#arena{position:relative;width:min(100%,calc((100dvh - 24px)*1.555556));aspect-ratio:14/9;max-height:100%;overflow:hidden;border:1px solid #67583c;background:#17231a;box-shadow:0 0 25px #0007}#field{display:block;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:crosshair}
 #combat-hud{position:absolute;top:14px;left:14px;width:308px;max-width:48%;pointer-events:none;filter:drop-shadow(0 2px 3px #0009)}.health-line{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:12px;text-shadow:0 1px 3px #000}.health-line b{letter-spacing:.1em}.health-line span{font-variant-numeric:tabular-nums;font-size:11px}.bar{background:#101810dd;border:1px solid #9b8752;height:13px;box-shadow:inset 0 0 3px #000}.bar i{display:block;height:100%;width:100%;background:linear-gradient(#e56f58,#b93532 50%,#6b2324);transition:width .12s linear}.bar.xp{position:absolute;bottom:0;left:0;right:0;height:6px;border:0;background:#0c1613}.bar.xp i{background:linear-gradient(90deg,#397961,#9be5b8)}
-#loadout{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;pointer-events:auto;max-width:100%}.power-slot{position:relative;width:40px;height:44px;padding:3px;background:linear-gradient(#202a25ed,#101914f7);border-color:#a18b5f;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.power-slot img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}.power-slot b{position:absolute;bottom:-1px;right:1px;min-width:16px;font:bold 13px Georgia,serif;color:#ffe6a2;text-shadow:0 1px 2px #000;background:#11190feb;border-left:1px solid #a18b5f;border-top:1px solid #a18b5f;pointer-events:none}
+#loadout{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;pointer-events:none;max-width:100%}.power-slot{position:relative;pointer-events:auto;width:40px;height:44px;padding:3px;background:linear-gradient(#202a25ed,#101914f7);border-color:#a18b5f;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.power-slot img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}.power-slot b{position:absolute;bottom:-1px;right:1px;min-width:16px;font:bold 13px Georgia,serif;color:#ffe6a2;text-shadow:0 1px 2px #000;background:#11190feb;border-left:1px solid #a18b5f;border-top:1px solid #a18b5f;pointer-events:none}
 #hud{position:absolute;top:14px;left:60%;display:flex;flex-direction:column;align-items:center;pointer-events:none;text-shadow:0 2px 4px #000;background:#11201488;padding:5px 14px;border-bottom:1px solid #b99b6655}#hud b{font:25px Georgia,serif;font-variant-numeric:tabular-nums}#hud small{font-size:10px;color:#f0dfb6}#score{position:absolute;bottom:23px;left:16px;display:flex;gap:6px;align-items:baseline;text-shadow:0 2px 5px #000;pointer-events:none}#score b{font:22px Georgia,serif;color:#ffdf9f}#score small{font-size:10px}#score #level{margin-left:14px;font-size:17px;color:#c4edc2}
 #announcement{position:absolute;top:28%;left:10%;right:10%;text-align:center;padding:14px;background:linear-gradient(90deg,transparent,#0e2023e8,transparent);color:#ffe1a1;font:bold 19px 'Batang',serif;pointer-events:none;opacity:0;transition:opacity .3s}#announcement.visible{opacity:1}#streak{position:absolute;bottom:83px;right:20px;color:#ffe2a6;font:24px Georgia,serif;text-shadow:0 2px 6px #000;pointer-events:none}footer{position:absolute;bottom:18px;right:14px;display:flex;gap:8px;align-items:center}#hint{display:none}footer button{background:linear-gradient(#3b4334ed,#12221cf5);border-color:#b09a64;padding:13px 12px;font-size:11px;min-width:85px;box-shadow:0 2px 5px #0007}footer .primary{background:linear-gradient(#816238ed,#3e2c1bf5)}
 #power-tooltip{position:fixed;z-index:12;width:280px;max-width:calc(100vw - 16px);padding:14px;background:linear-gradient(135deg,#28362af7,#0f1c19fc);border:1px solid #c5a764;box-shadow:0 8px 28px #000b;pointer-events:none;font-size:12px;line-height:1.6;color:#d4d8c9}#power-tooltip>b{font-size:16px;color:#ffe2a0}#power-tooltip p{margin-top:9px}#power-tooltip p b{color:#d7c28d}.rank-steps{display:flex;gap:5px;margin-top:10px}.rank-steps span{width:25px;text-align:center;border:1px solid #536046;color:#7e8b79;background:#101c18}.rank-steps .earned{color:#e8cb88;border-color:#998252}.rank-steps .current{background:#b0843f;color:#fff8db;border-color:#ffdb91}
@@ -393,10 +393,19 @@ body:not(.raid-running) .head-actions #speed{display:none}
 #combat-hud{width:236px;max-width:38%}
 .health-line{font-size:11px;margin-bottom:2px}.health-line span{font-size:10px}
 .bar.hp{--bh:20px}
-#loadout{gap:3px;margin-top:5px}
-.power-slot{width:34px;height:34px;border-width:4px}
+#loadout{--slot-size:34px;gap:3px;margin-top:5px}
+.power-slot{width:var(--slot-size);height:var(--slot-size);border-width:4px}
 .power-slot b{font-size:11px;min-width:13px}
-@media(orientation:landscape) and (max-height:600px){#combat-hud{width:190px;max-width:34%}.health-line{font-size:10px}.health-line span{font-size:9px}.bar.hp{--bh:16px}.power-slot{width:28px;height:28px;border-width:3px}.power-slot b{font-size:10px;min-width:11px}}
+#loadout:has(>.power-slot:nth-child(7)){--slot-size:28px;gap:2px}
+#loadout:has(>.power-slot:nth-child(13)){--slot-size:24px}
+#loadout:has(>.power-slot:nth-child(7)) .power-slot{border-width:2px;padding:1px}
+#loadout:has(>.power-slot:nth-child(7)) .power-slot b{font-size:9px;min-width:10px}
+@media(orientation:landscape) and (max-height:600px){
+  #combat-hud{width:190px;max-width:34%}.health-line{font-size:10px}.health-line span{font-size:9px}.bar.hp{--bh:16px}
+  #loadout{--slot-size:28px}.power-slot{border-width:3px}.power-slot b{font-size:10px;min-width:11px}
+  #loadout:has(>.power-slot:nth-child(7)){--slot-size:22px}
+  #loadout:has(>.power-slot:nth-child(13)){--slot-size:20px;gap:1.5px}
+}
 /* 금 = 동전 그림 (11-19 형) · 글자 크기 따라감 */
 img.coin{display:inline-block;width:1.5em;height:1.5em;vertical-align:-.38em;margin-right:.15em;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
 /* 상점 「전부 되돌리기」는 값을 낸다 (11-19 형) — 동전 그림 + 값 · 모자라면 붉은 값 + 「모자람」 · 누르면 흔들림 · 쓴 금이 없으면 잠김 · 한 번 묻는 상자 */
@@ -457,7 +466,7 @@ img.coin{display:inline-block;width:1.5em;height:1.5em;vertical-align:-.38em;mar
 @keyframes sjx-minus{0%{opacity:0;transform:translate(0,-50%)}15%{opacity:1}100%{opacity:0;transform:translate(0,-160%)}}
 /* 74-BUFF 체력 띠 바로 위 왼쪽 끝에서 오른쪽으로 쌓이는 버프 줄 */
 #buff-row{display:flex;gap:3px;height:14px;margin:0 0 2px;align-items:center}
-#buff-row[hidden]{display:none}
+#buff-row[hidden],#buff-row:empty{display:none}
 .buff-ic{position:relative;display:block;flex:none}
 .buff-ic svg{display:block}
 .buff-ic b{position:absolute;right:-2px;bottom:-3px;font-size:8px;line-height:1;color:#fff;text-shadow:0 1px 2px #000}
