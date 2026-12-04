@@ -22,7 +22,7 @@ import type { FieldSlot, FlagKind, LoopAction, LoopRun, LoopTarget, Play, SoundC
  * null 은 형이 아직 안 고른 자리라 조용하다.
  */
 export const PICKED: Readonly<Record<FieldSlot, Slot | null>> = {
-  flag_charge: 'cmd_charge', flag_hold: 'cmd_hold', flag_open: 'cmd_open', flag_horse: 'cmd_horse', flag_move: 'ui_order',
+  sea_waves: null, sea_oars: null, sea_impact: null, flag_charge: 'cmd_charge', flag_hold: 'cmd_hold', flag_open: 'cmd_open', flag_horse: 'cmd_horse', flag_move: 'ui_order',
   war_cry: 'war_cry', war_drums: 'war_drums', horse_start: 'horses', arrow_volley: 'arrow_volley', clash: 'battle_clash',
   wall_hit: null, gate: 'cmd_gate', end_win: 'horn_victory', end_lose: 'defeat',
   // 형이 고른 본편 소리 (11-25 저녁 고르기 판): 부딪힘 쾅 = 본편 필살 맞부딪힘 g3 · 무너지는 함성 = 본편 함성 h1
@@ -46,6 +46,7 @@ export const FIELD_FILE: Readonly<Partial<Record<FieldSlot, string>>> = {
   hoof_walk: 'sfx/field_hoof_loop.ogg', hoof_gallop: 'sfx/field_hoof_loop.ogg',
   // 꽂히는 화살: 형이 고른 「화살 맞는1」 (13254994)
   arrow_hit: 'sfx/field_arrow_hit_b.ogg',
+  sea_waves: 'sfx/field_sea_waves.ogg', sea_oars: 'sfx/field_sea_oars.ogg', sea_impact: 'sfx/cmd_ford_c5.ogg',
   wall_hit: 'sfx/cand/sling_impact_3.ogg',
 }
 
@@ -75,7 +76,7 @@ function recentEvents(s: FieldState): SoundEngineEvent[] {
 export function soundFrameOf(s: FieldState, edge: readonly [number, number], morale?: readonly [number, number], blade?: readonly [number, number]): SoundFrame {
   const h = s.heroes.find(e => e.side === 0), foe = s.heroes.find(e => e.side === 1)
   return {
-    tick: s.tick,
+    tick: s.tick, sea: s.map.rule === 'sea',
     squads: s.squads.map(q => ({ id: q.id, side: q.side, grp: q.grp, men: q.men, u: q.u, v: q.v, stance: q.stance, lock: q.lock, target: q.target, ran: q.ran, flee: q.flee, aim: q.aim, order: q.order })),
     pieces: s.map.pieces.flatMap(p => p.kind==='moat'?[]:[{ id: p.id, kind: p.kind, hp: p.hp, u: (p.u0+p.u1)*P.field.unit/2, v: (p.v0+p.v1)*P.field.unit/2 }]),
     edge, end: s.end, winner: s.winner,
@@ -98,7 +99,7 @@ export function fieldMuted(): boolean {
 
 export interface FieldSound {
   /** 첫 손짓(누름·키)에서 부른다 — 이 뒤에만 소리가 난다 */
-  unlock(): void
+  unlock(sea?: boolean): void
   warmVoice(url: string): void
   voice(url: string, offset: number): () => void
   /** 매 그리기 프레임에 한 번 — events 를 안 주면 앞뒤 프레임 차이에서 뽑는다 (F2c 사건 줄이 오면 그것을 넘긴다) */
@@ -233,13 +234,19 @@ export function createFieldSound(base: string = import.meta.env?.BASE_URL ?? '/'
   }
 
   return {
-    unlock() {
+    unlock(sea = false) {
       unlocked = true
       const c = audio()
       if (c === null) return
       void c.resume().catch(() => {})
       // 이어지는 소리 파일을 미리 받아 풀어 둔다 — 단계가 처음 바뀔 때 늦게 나지 않게
-      for (const slot of Object.keys(FIELD_FILE) as FieldSlot[]) { const url = fileOf(slot, base); if (url !== null) void bufferOf(c, url) }
+      for (const slot of Object.keys(FIELD_FILE) as FieldSlot[]) {
+        const water = slot.startsWith('sea_')
+        const land = slot.startsWith('step_') || slot.startsWith('hoof_')
+        if ((sea && land) || (!sea && water)) continue
+        const url = fileOf(slot, base)
+        if (url !== null) void bufferOf(c, url)
+      }
     },
     warmVoice(url) {
       if (unlocked && ctx) void bufferOf(ctx, url)

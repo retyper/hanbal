@@ -429,3 +429,5 @@ op2_pad_alt.ogg  Google Gemini 음악 만들기 · 2026-12-01 생성 · 문안�
 op2_daegeum_alt.ogg  Google Gemini 음악 만들기 · 2026-12-01 생성 · 문안은 tools/out/opening2/music/raw/prompts.json · 원본 raw/daegeum-r2 의 1.9~29.9초 · -20 LUFS
 op2_swell_alt.ogg  Google Gemini 음악 만들기 · 2026-12-01 생성 · 문안은 tools/out/opening2/music/raw/prompts.json · 원본 raw/swell-r1 의 3.2~12.2초 · -16 LUFS
 op2_choir_alt.ogg  Google Gemini 음악 만들기 · 2026-12-01 생성 · 문안은 tools/out/opening2/music/raw/prompts.json · 원본 raw/choir-r1 의 0.8~8.8초 · -16 LUFS
+field_sea_waves.ogg  Freesound · Kinoton · “Slow Waves, Stony Beach” · CC0 · https://freesound.org/people/Kinoton/sounds/635917/ · 녹음 일부를 순환 편집하고 음량을 맞춤
+field_sea_oars.ogg  Freesound · Fenodyrie · “rowing boat from inside.wav” · CC0 · https://freesound.org/people/Fenodyrie/sounds/588307/ · 노걸이와 물살 녹음 일부를 순환 편집하고 음량을 맞춤

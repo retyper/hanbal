@@ -38,6 +38,7 @@ import { serialize } from './field/rec.ts'
 import { barPct, bladeLeftOf, mountHud, type EndCap, type EndStats, type EndWhy, type Hud } from './field/mainHud.ts'
 import { downhillDust } from './field/viewHit.ts'
 import { mountCavalryScene } from './field/mainCavalryScene.ts'
+import { mountFleetMarks } from './field/mainFleetMarks.ts'
 import { createFieldSound, soundCamOf, soundFrameOf } from './field/mainSound.ts'
 import type { FlagKind } from './field/mainSoundModel.ts'
 import { advance } from './field/viewLoop.ts'
@@ -204,6 +205,7 @@ let tgt: { x: number; y: number } | null = null
 let hud: Hud
 /** 소리 (F3e) — 첫 손짓 뒤에만 나고 · 멈춤·숨은 탭에서는 안 부른다 */
 const fsnd = createFieldSound()
+const fleetMarks = state.map.rule === 'sea' ? mountFleetMarks(root, import.meta.env.BASE_URL + 'realm/') : null
 const cavalryScene = mountCavalryScene(root, fsnd)
 let soundTick = -1, soundEpoch = 0
 let hitStopUntil = 0
@@ -1290,16 +1292,19 @@ function paint(now: number, alpha: number): void {
     drawField(ctx, vp, cam, cur, prev, alpha, viewMs, art, low, heroPick, lossAcc)
     lossAcc = []
     if (MVP) drawPaths(ctx, vp, cam, mvpPaths())
-    drawMarks(ctx, vp, cam, marks(), MVP ? [] : ALL_GROUPS.map(g => ui.sel.includes(g) ? fromOf(g) : null), ringsNow(now), box, [], foeMarks())
+    drawMarks(ctx, vp, cam, fleetMarks ? [] : marks(), MVP ? [] : ALL_GROUPS.map(g => ui.sel.includes(g) ? fromOf(g) : null), ringsNow(now), box, [], fleetMarks ? [] : foeMarks())
     drawMovePreview(ctx, vp, cam, previewAt(drag))
     drawVolleyZone(ctx, vp, cam, zoneNow(), cur.cells, cur.mapW, cur.tableland)
     drawVolley(ctx, vp, cam, volleysNow())
     if (MVP) {
-      drawOdds(ctx, vp, cam, oddsNow())
+      if (!fleetMarks) drawOdds(ctx, vp, cam, oddsNow())
       // 흰 깃: 달아나는 대 (두 편) · 장수 체력 고리 (두 편)
       drawWhiteFlags(ctx, vp, cam, cur.squads.filter(q => q.men > 0 && q.flee === 1).map(q => ({ x: pxOf(q.u), y: pxOf(q.v) - bodyRect(q).h / 2 })), routFlag)
       drawHeroHp(ctx, vp, cam, cur.heroes.map(e => ({ x: pxOf(e.u), y: pxOf(e.v), frac: e.hp / P.field.heroHp, side: e.side })))
-      drawKeyTags(ctx, vp, cam, keyTags().map(k => ({ x: pxOf(k.u), y: pxOf(k.v), label: k.label, sel: ui.sel.includes(k.g), tip: ownFlagTip(k.g) })))
+      if (fleetMarks) {
+        const tags = keyTags().map(k => ({x: pxOf(k.u), y: pxOf(k.v), label: k.label, selected: ui.sel.includes(k.g)}))
+        fleetMarks.paint(cam, vp, tags, marks(), oddsNow(), foeMarks())
+      } else drawKeyTags(ctx, vp, cam, keyTags().map(k => ({ x: pxOf(k.u), y: pxOf(k.v), label: k.label, sel: ui.sel.includes(k.g), tip: ownFlagTip(k.g) })))
       drawCapMark(ctx, vp, cam, capMarkAt(), viewMs)
     }
     k.x = cam.x; k.y = cam.y; k.z = cam.zoom; k.sel = selKey; k.epoch = markEpoch; k.banners = loadedBanners
@@ -1627,7 +1632,7 @@ function frame(now: number): void {
       if (cur.loss.length > 0) lossAcc.push(...cur.loss)
       if (MVP) for (const l of cur.loss) noteLoss(l)
       for (const ev of cur.events) {
-        if (ev.kind === 'reinf' && ev.side === 0 && ev.how === 1) cavalryScene.start(ev.to)
+        if (state.map.rule !== 'sea' && ev.kind === 'reinf' && ev.side === 0 && ev.how === 1) cavalryScene.start(ev.to)
         if (ev.kind === 'impact' && ev.downhill) {
           if (ev.side === 0) cavalryScene.impact(ev.id)
           const rider = cur.squads[ev.id], enemy = cur.squads[ev.to]
@@ -1689,8 +1694,8 @@ onGameRotation(() => {
 addEventListener('resize', () => { resize(); wake() })
 addEventListener('blur', () => { keysHeld.clear(); slow = false; clearDrag(); ptrs.clear(); two = null })
 function unlockBattleSound(): void {
-  fsnd.unlock()
-  if (state.reinf?.some(r => r.side === 0 && r.kind === 'horse' && !r.done)) cavalryScene.prepare()
+  fsnd.unlock(state.map.rule === 'sea')
+  if (state.map.rule !== 'sea' && state.reinf?.some(r => r.side === 0 && r.kind === 'horse' && !r.done)) cavalryScene.prepare()
 }
 addEventListener('pointerdown', unlockBattleSound, true)
 addEventListener('keydown', unlockBattleSound, true)

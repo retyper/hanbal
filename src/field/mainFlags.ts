@@ -40,6 +40,7 @@ export interface FlagsView {
   frame(nowMs: number): void
 }
 
+const FLEET_ICON = ['icon/sol-boat.png', 'icon/unit-boatmen.png', 'field-props/boat-oars.png', 'icon/emblem-sailboat.png', 'field-props/boat-oars.png', 'field-props/boat-long.png']
 const CELL_ICON = ['icon/unit-spear.png', 'icon/unit-archer.png', 'icon/unit-buyeo-cavalry.png', 'icon/unit-general.png']
 /** 원군 칸 그림 — 온 원군의 병종 (원군은 한 병종씩 온다) */
 const lateIcon = (m: VModel): string => { const q = m.squads.find(x => x.late === true && x.men > 0) ?? m.squads.find(x => x.late === true); return CELL_ICON[Math.max(0, ['front', 'bows', 'horse'].indexOf(q?.grp ?? 'horse'))]! }
@@ -246,7 +247,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
         const on = ui.sel.includes(g)
         const name = m.rule === 'sea' ? t(('field.sea.g.' + g) as Key) : g === 0 && militia ? t('lab.kind.militia') : mvp && (g === 2 || g === 4 || g === 5) ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g === 4 ? 2 : g}` as Key)
         const kb = mvp ? String(k + 1) : firstKeyLabel(CELL_ACTION[g]!)
-        html += `<div class="fd-slot"><button class="fd-cell${on ? ' on' : ''}${live ? '' : ' no'}" type="button" data-act="cell" data-g="${g}" aria-pressed="${on}" aria-label="${name}"><i class="fd-kb">${kb}</i><span class="fd-unit-art">${img(m.rule === 'sea' && g !== 3 ? 'icon/unit-boatmen.png' : g === 0 && militia ? 'icon/unit-militia.png' : (g === 5 ? lateIcon(m) : CELL_ICON[g === 4 ? 2 : g])!)}</span><b>${name}</b>${mvp && g !== 3 ? `<u class="fd-men">${men[k]}</u>` : ''}${wavering[k] ? `<img class="fd-waver" src="${base}icon/status-morale-down.png" alt="${t('field.morale.wavering')}">` : ''}<em class="fd-ck">✓</em></button></div>`
+        html += `<div class="fd-slot"><button class="fd-cell${on ? ' on' : ''}${live ? '' : ' no'}" type="button" data-act="cell" data-g="${g}" aria-pressed="${on}" aria-label="${name}"><i class="fd-kb">${kb}</i><span class="fd-unit-art">${img(m.rule === 'sea' ? FLEET_ICON[g]! : g === 0 && militia ? 'icon/unit-militia.png' : (g === 5 ? lateIcon(m) : CELL_ICON[g === 4 ? 2 : g])!)}</span><b>${name}</b>${mvp && g !== 3 ? `<u class="fd-men">${men[k]}</u>` : ''}${wavering[k] ? `<img class="fd-waver" src="${base}icon/status-morale-down.png" alt="${t('field.morale.wavering')}">` : ''}<em class="fd-ck">✓</em></button></div>`
       })
       cells.innerHTML = html
       big.hidden = !bigOn
@@ -255,8 +256,8 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
       // 시험판: 머리에 고른 무리 그림 하나 · 그 무리의 큰 수만 Z X 차례로
       // 장수 칸: 기술 셋을 Z X C 로 (쿨타임은 단추 위 어두운 몫과 남은 초)
       const hb = (b: HeroBtn, k: number): string => b.passive !== undefined ? `<span class="fd-opt fd-passive fd-pv-${b.passive}" title="${t('field.mvp.stand.tip')}"><i>${t('field.mvp.stand.auto')}</i>${b.icon === '' ? '' : icon(b.icon)}<span>${b.label}</span>${b.passive === 'on' ? `<s class="fd-cds">${b.sec}</s>` : ''}</span>` : `<button class="fd-opt${b.frac > 0 ? ' cooling' : ''}" type="button" data-act="hero" data-i="${k}"><i>${cap(k)}</i>${b.icon === '' ? '' : icon(b.icon)}<span>${b.label}</span>${b.frac > 0 ? `<b class="fd-cd" style="height:${Math.round(b.frac * 100)}%"></b><s class="fd-cds">${b.sec}</s>` : ''}</button>`
-      if (mvp && c.cmdG === 3 && c.heroBtns !== undefined && ui.phase !== 'end' && m.end === null) { big.hidden = false; big.innerHTML = `<span class="fd-bighead">${img(CELL_ICON[3]!)}</span>` + c.heroBtns.map(hb).join('') }
-      else if (mvp) big.innerHTML = !bigOn || mine === undefined ? '' : `<span class="fd-bighead">${img(m.rule === 'sea' ? 'icon/unit-boatmen.png' : CELL_ICON[c.cmdG!]!)}</span>` + mine.map((i, k) => opt(BIG_ARTS[i]!, i, k)).join('')
+      if (mvp && c.cmdG === 3 && c.heroBtns !== undefined && ui.phase !== 'end' && m.end === null) { big.hidden = false; big.innerHTML = `<span class="fd-bighead">${img(m.rule === 'sea' ? FLEET_ICON[3]! : CELL_ICON[3]!)}</span>` + c.heroBtns.map(hb).join('') }
+      else if (mvp) big.innerHTML = !bigOn || mine === undefined ? '' : `<span class="fd-bighead">${img(m.rule === 'sea' ? FLEET_ICON[c.cmdG!]! : CELL_ICON[c.cmdG!]!)}</span>` + mine.map((i, k) => opt(BIG_ARTS[i]!, i, k)).join('')
       else big.innerHTML = !bigOn ? '' : BIG_ARTS.map((name, i) => `<button class="fd-opt${(i < 2 && c.front === i) || (i === 2 && c.volley) || (i === 3 && c.flank) || c.aiming === i ? ' on' : ''}" type="button" data-act="big" data-i="${i}" data-n="${name}" title="${t(`field.big.${name}` as Key)}"><i>${firstKeyLabel(CMD_ACTION[i]!)}</i><img class="fd-who" src="${base}${CELL_ICON[BIG_WHO[i]!]!}" alt="">${icon(cmdIcon(name))}<span>${t(`war.cmdName.${name}` as Key)}</span></button>`).join('')
       // 한 줄 안내: 처음 무리를 보내기 전까지만 (자세 단추가 떠 있으면 그 자리를 비운다)
       const line = ui.phase === 'ready' ? t(c.touch ? 'field.hint.ready.touch' : 'field.hint.ready.pc') : !c.sentGroup ? t(c.touch ? 'field.hint.group.touch' : 'field.hint.group.pc') : ''

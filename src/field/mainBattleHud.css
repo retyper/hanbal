@@ -206,3 +206,32 @@
   #field.field-mvp:not(.touch) .fd-opt { min-height: 46px; min-width: 52px; padding: 3px 4px; }
   #field.field-mvp:not(.touch) .fd-go { min-height: 46px; }
 }
+
+#field #fd-hud .fd-spd button {
+  display: grid; place-items: center;
+}
+#field .fd-speed-icon {
+  display: block; width: 15px; height: 14px;
+  background: currentColor;
+}
+#field .fd-speed-icon.pause { clip-path: polygon(16% 6%,42% 6%,42% 94%,16% 94%,16% 6%,58% 6%,84% 6%,84% 94%,58% 94%,58% 6%); }
+#field .fd-speed-icon.play { clip-path: polygon(25% 4%,86% 50%,25% 96%); }
+#field .fd-speed-icon.fast { clip-path: polygon(4% 7%,51% 50%,4% 93%,4% 7%,49% 7%,96% 50%,49% 93%,49% 7%); }
+
+#field .fd-fleet-marks { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+#field .fd-fleet-marks > span {
+  position:absolute; top:0; left:0; pointer-events:none;
+  background-size:contain; background-position:center; background-repeat:no-repeat;
+}
+#field .fd-fleet-order { width:24px; height:34px; transform:translate(-48%,-96%); opacity:.74; filter:drop-shadow(0 2px 2px #080f14); }
+#field .fd-fleet-order.on { width:28px; height:40px; opacity:1; }
+#field .fd-fleet-number {
+  display:grid; place-items:center; width:18px; height:17px; border:1px solid #8f7958; border-radius:4px;
+  font:700 11px/1 system-ui,sans-serif; color:#eee3ca;
+  background:linear-gradient(#3c392e,#222826); transform:translate(-50%,-132%);
+  box-shadow:0 1px 3px #0009;
+}
+#field .fd-fleet-number.on { color:#ffe7aa; border-color:#d5b679; }
+#field .fd-fleet-target { width:16px; height:23px; transform:translate(-50%,-110%); filter:sepia(.55) saturate(1.8) drop-shadow(0 2px 2px #131013); }
+#field .fd-fleet-odds { width:18px; height:18px; transform:translate(-50%,-165%); filter:drop-shadow(0 1px 2px #0c1820); }
+#field .fd-fleet-marks > span[hidden], .fd-campend #field .fd-fleet-marks { display:none; }

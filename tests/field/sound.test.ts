@@ -14,7 +14,7 @@ const px = (c: number): number => c * P.field.cellPx
 function sq(id: number, side: 0 | 1, grp: SoundSquad['grp'], uCells: number, vCells: number, o: Partial<SoundSquad> = {}): SoundSquad {
   return { id, side, grp, men: 400, u: cell(uCells), v: cell(vCells), stance: 0, lock: -1, target: -1, ran: 0, flee: 0, aim: -1, order: 0, ...o }
 }
-const frame = (tick: number, squads: SoundSquad[], o: Partial<SoundFrame> = {}): SoundFrame =>
+const frame = (tick: number, squads: readonly SoundSquad[], o: Partial<SoundFrame> = {}): SoundFrame =>
   ({ tick, squads, pieces: [], edge: [1000, 1000], end: null, winner: -1, ...o })
 /** 엔진 사건 한 칸 (tick = 사건이 난 틱) */
 const ee = (tick: number, kind: string, o: Partial<SoundEngineEvent> = {}): SoundEngineEvent => ({ tick, kind, side: 0, id: 0, u: cell(41), v: cell(10), n: 0, to: -1, how: 0, ...o })
@@ -492,4 +492,22 @@ test('성문과 목책은 실제 체력 감소 때 타격, 0이 되는 순간에
     const outs = run(newSoundState(), [100, 84, 84, 0, 0].map((hp, i) => ({ f: withHp(i, hp), cam: camAt(41, 10), now: i * 1000 })))
     assert.deepEqual(outs.map(o => o.plays.map(p => p.slot)), [[], ['wall_hit'], [], ['gate'], []])
   }
+})
+
+test('해전은 가만히 있어도 파도가 들리고, 이동하면 노 젓는 소리만 난다', () => {
+  const front = sq(0, 0, 'front', 40, 10)
+  const wing = sq(1, 0, 'horse', 41, 10)
+  const still = frame(0, [front, wing], { sea: true })
+  const moving = frame(3, [{...front, u:cell(41)}, {...wing, u:cell(43), ran:100}], { sea:true })
+  const [start, sail, stop] = run(newSoundState(), [
+    {f:still,cam:camAt(41,10),now:0},
+    {f:moving,cam:camAt(41,10),ev:[{kind:'flag',flag:'horse'},{kind:'flag',flag:'hold'}],now:200},
+    {f:frame(4,moving.squads,{sea:true,end:'time'}),cam:camAt(41,10),now:400},
+  ])
+  assert.deepEqual(start!.loops.map(l=>l.slot), ['sea_waves'])
+  assert.equal(sail!.loops.length, 2)
+  assert.deepEqual(new Set(sail!.loops.map(l=>l.slot)), new Set(['sea_waves','sea_oars']))
+  assert.ok(sail!.plays.some(p=>p.slot==='flag_move'))
+  assert.ok(sail!.plays.every(p=>!['horse_start','flag_horse','flag_hold'].includes(p.slot)))
+  assert.deepEqual(stop!.loops, [])
 })

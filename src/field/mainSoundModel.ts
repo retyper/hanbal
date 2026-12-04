@@ -15,12 +15,12 @@ import { P } from '../tune/params.ts'
 export type FieldSlot =
   | 'flag_charge' | 'flag_hold' | 'flag_open' | 'flag_move' | 'flag_horse'
   | 'war_cry' | 'war_drums' | 'horse_start' | 'arrow_volley' | 'arrow_hit' | 'hero_dash' | 'hero_art' | 'clash' | 'impact' | 'wall_hit' | 'gate' | 'rout' | 'end_win' | 'end_lose'
-  | 'step_walk_few' | 'step_walk_mid' | 'step_walk_many' | 'step_run_few' | 'step_run_mid' | 'step_run_many' | 'hoof_walk' | 'hoof_gallop'
+  | 'sea_waves' | 'sea_oars' | 'sea_impact' | 'step_walk_few' | 'step_walk_mid' | 'step_walk_many' | 'step_run_few' | 'step_run_mid' | 'step_run_many' | 'hoof_walk' | 'hoof_gallop'
 
 /** 이어지는 소리의 종류 — 발소리는 사람 수에 따라 세 단계(few · mid · many) 가운데 하나로 나간다 */
-export type LoopBase = 'step_walk' | 'step_run' | 'hoof_walk' | 'hoof_gallop'
+export type LoopBase = 'step_walk' | 'step_run' | 'hoof_walk' | 'hoof_gallop' | 'sea_waves' | 'sea_oars'
 const TIERS = ['few', 'mid', 'many'] as const
-const tierSlot = (base: LoopBase, tier: number): FieldSlot => (base === 'hoof_walk' || base === 'hoof_gallop' ? base : `${base}_${TIERS[tier]}`) as FieldSlot
+const tierSlot = (base: LoopBase, tier: number): FieldSlot => (base !== 'step_walk' && base !== 'step_run' ? base : `${base}_${TIERS[tier]}`) as FieldSlot
 
 /** ran 달리는 중(돌격·옆치기의 달린 거리 · 0 이면 걷기) · flee 달아남 · aim 지금 싸우는 상대(없으면 -1) · order 무리 명령 ORD_* */
 export interface SoundSquad { id: number; side: 0 | 1; grp: 'front' | 'bows' | 'horse'; men: number; u: number; v: number; stance: number; lock: number; target: number; ran: number; flee: number; aim: number; order: number }
@@ -29,7 +29,7 @@ export interface SoundEngineEvent { tick: number; kind: string; side: number; id
 export interface SoundPiece { id: number; kind: 'stake' | 'gate'; hp: number; u?: number; v?: number }
 /** 한 프레임의 읽기 — 좌표는 sim 단위(1칸 = P.field.unit) */
 /** hero = 우리 장수의 투지 (0~1000) · 투지로 한 번 더 쓴 횟수 · 두 장수의 쓰러진 틱(stun) — 투지가 차는 순간·쓰는 순간 · 장수가 쓰러지는 순간에 소리를 낸다 (없으면 안 낸다) */
-export interface SoundFrame { tick: number; squads: readonly SoundSquad[]; pieces: readonly SoundPiece[]; edge: readonly [number, number]; end: string | null; winner: number; events?: readonly SoundEngineEvent[]; hero?: { grit: number; gritN: number; stun: number; foeStun: number } | undefined; morale?: readonly [number, number] | undefined; blade?: readonly [number, number] | undefined }
+export interface SoundFrame { sea?: boolean; tick: number; squads: readonly SoundSquad[]; pieces: readonly SoundPiece[]; edge: readonly [number, number]; end: string | null; winner: number; events?: readonly SoundEngineEvent[]; hero?: { grit: number; gritN: number; stun: number; foeStun: number } | undefined; morale?: readonly [number, number] | undefined; blade?: readonly [number, number] | undefined }
 /** 카메라 — x, y 는 화면 가운데의 판 좌표(px) · zoom 은 화면 px / 판 px · zoomRel 은 맞춤 배율에 대한 몫(1 이상) */
 export interface SoundCam { x: number; y: number; zoom: number; vpW: number; vpH: number; zoomRel: number }
 
@@ -176,13 +176,13 @@ const GAP: Readonly<Record<FieldSlot, () => number>> = {
   war_cry: () => F().soundGapCryMs, war_drums: () => F().soundGapDrumsMs, horse_start: () => F().soundGapCryMs, hero_dash: () => F().soundGapMs, hero_art: () => F().soundGapMs,
   arrow_volley: () => F().soundGapVolleyMs, arrow_hit: () => F().soundGapArrowHitMs, clash: () => F().soundGapClashMs, impact: () => F().soundGapImpactMs,
   wall_hit: () => F().soundGapImpactMs, gate: () => F().soundGapMs, rout: () => F().soundGapRoutMs, end_win: () => F().soundGapEndMs, end_lose: () => F().soundGapEndMs,
-  step_walk_few: () => 0, step_walk_mid: () => 0, step_walk_many: () => 0, step_run_few: () => 0, step_run_mid: () => 0, step_run_many: () => 0, hoof_walk: () => 0, hoof_gallop: () => 0,
+  sea_waves: () => 0, sea_oars: () => 0, sea_impact: () => 220, step_walk_few: () => 0, step_walk_mid: () => 0, step_walk_many: () => 0, step_run_few: () => 0, step_run_mid: () => 0, step_run_many: () => 0, hoof_walk: () => 0, hoof_gallop: () => 0,
 }
 const PRIORITY: Readonly<Record<FieldSlot, number>> = {
   end_win: 0, end_lose: 0, impact: 1, wall_hit: 2, gate: 1, war_cry: 3, rout: 3,
   flag_charge: 4, flag_hold: 4, flag_open: 4, flag_move: 4, flag_horse: 4,
   horse_start: 5, war_drums: 5, hero_dash: 5, hero_art: 5, arrow_volley: 6, arrow_hit: 6, clash: 7, hoof_gallop: 8, step_run_few: 8, step_run_mid: 8, step_run_many: 8,
-  hoof_walk: 9, step_walk_few: 9, step_walk_mid: 9, step_walk_many: 9,
+  sea_waves: 9, sea_oars: 8, sea_impact: 1, hoof_walk: 9, step_walk_few: 9, step_walk_mid: 9, step_walk_many: 9,
 }
 const FLAG_SLOT: Readonly<Record<FlagKind, FieldSlot>> = { charge: 'flag_charge', hold: 'flag_hold', open: 'flag_open', horse: 'flag_horse', move: 'flag_move' }
 /** 걷는 사람 수 → 단계. 이전 단계가 있으면 내려갈 때 문턱의 몇 % 아래까지 내려가야 바뀐다 */
@@ -250,6 +250,7 @@ export function stepSound(st: SoundState, frame: SoundFrame, cam: SoundCam, even
   const speeds = advanced && st.last !== null ? measureSpeeds(st.last, frame) : st.speeds
   const cands: Cand[] = []
   const add = (slot: FieldSlot, base: number, u: number | undefined, v: number | undefined, loop = false, rate = 1): void => {
+    if (frame.sea && slot === 'impact') slot = 'sea_impact'
     const a = audible(cam, u, v)
     const vol = base * a.gain * f.soundMasterPct / 100
     if (vol >= AUDIBLE_MIN) cands.push({ play: { slot, vol, pan: a.pan, rate, loop }, pri: PRIORITY[slot], at: cands.length })
@@ -259,7 +260,7 @@ export function stepSound(st: SoundState, frame: SoundFrame, cam: SoundCam, even
   // 기병 질주 시작 — 돌격·옆치기로 달리기 시작한 순간 (한 번 · ran) · 달아나는 기병도 달린다
   const gallop: Record<number, 1> = {}
   for (const q of frame.squads) {
-    if (q.grp !== 'horse' || q.men <= 0 || q.lock >= 0 || q.aim >= 0) continue
+    if (frame.sea || q.grp !== 'horse' || q.men <= 0 || q.lock >= 0 || q.aim >= 0) continue
     if (q.ran > 0 || q.flee === 1) {
       gallop[q.id] = 1
       if (st.gallop[q.id] === undefined) add('horse_start', 0.6, q.u, q.v)
@@ -309,7 +310,7 @@ export function stepSound(st: SoundState, frame: SoundFrame, cam: SoundCam, even
       case 'end': add(e.win === true ? 'end_win' : 'end_lose', 0.9, undefined, undefined); break
       case 'flag': {
         const k = e.flag ?? 'move'
-        add(FLAG_SLOT[k], 0.7, e.u, e.v)
+        add(frame.sea ? 'flag_move' : FLAG_SLOT[k], 0.7, e.u, e.v)
         if (k === 'charge') add('war_cry', 0.6, e.u, e.v)
         break
       }
@@ -329,10 +330,10 @@ export function stepSound(st: SoundState, frame: SoundFrame, cam: SoundCam, even
   const groups = new Map<LoopBase, { w: number; pan: number; mul: number; men: number }>()
   for (const q of frame.squads) {
     const sp = speeds[q.id] ?? 0
-    if (q.men <= 0 || q.lock >= 0 || (q.grp !== 'bows' && q.aim >= 0) || (sp <= 0 && q.ran <= 0)) continue
+    if ((frame.sea && (frame.end !== null || sp <= 0)) || q.men <= 0 || q.lock >= 0 || (q.grp !== 'bows' && q.aim >= 0) || (sp <= 0 && q.ran <= 0)) continue
     // 달리는 발소리 = 돌격·옆치기로 달리는 중(ran)이거나 달아나는 중(flee) · 아니면 걷는 발소리 · 기병은 질주 발굽과 걷기 발굽
     const running = q.ran > 0 || q.flee === 1
-    const base: LoopBase = q.grp === 'horse' ? (gallop[q.id] === 1 ? 'hoof_gallop' : 'hoof_walk') : running ? 'step_run' : 'step_walk'
+    const base: LoopBase = frame.sea ? 'sea_oars' : q.grp === 'horse' ? (gallop[q.id] === 1 ? 'hoof_gallop' : 'hoof_walk') : running ? 'step_run' : 'step_walk'
     const a = audible(cam, q.u, q.v)
     // 질주는 적 가까이 갈수록 커져 접촉 직전에 가장 크다 (접촉하면 맞붙음으로 빠져 곧바로 끊긴다 · 꼬리 soundLoopTailMs)
     const near = base === 'hoof_gallop' ? f.soundGallopFarPct / 100 + (1 - f.soundGallopFarPct / 100) * clamp(1 - nearestFoeCells(frame, q) / f.soundGallopRangeCells, 0, 1) : 1
@@ -341,15 +342,17 @@ export function stepSound(st: SoundState, frame: SoundFrame, cam: SoundCam, even
     g.w += w; g.pan += w * a.pan; g.mul += w * (sp / refSpeed(q.grp)); g.men += a.inView ? q.men : 0
     groups.set(base, g)
   }
-  const loops: LoopInfo[] = []
+  const loops: LoopInfo[] = frame.sea && frame.end === null
+    ? [{slot: 'sea_waves', base: 'sea_waves', tier: 0, vol: .43, pan: 0, beatMul: 1, beatMs: 1000}]
+    : []
   const tiers: Record<string, number> = { ...st.tiers }
   const xfade: Record<string, { from: number; at: number }> = {}
   for (const [k, v] of Object.entries(st.xfade)) if (nowMs - v.at < f.soundTierXfadeMs && nowMs >= v.at) xfade[k] = v
   for (const [base, g] of groups) {
     if (g.w <= 0) continue
-    const mul = clamp(g.mul / g.w, f.soundBeatMulMinPct / 100, f.soundBeatMulMaxPct / 100)
-    const beat = base === 'step_walk' ? f.soundWalkBeatMs : base === 'step_run' ? f.soundRunBeatMs : base === 'hoof_walk' ? f.soundHoofWalkBeatMs : f.soundHoofGallopBeatMs
-    const vol = f.soundLoopVolPct / 100 * Math.sqrt(Math.min(1, g.w / f.soundLoopMenRef)) * duck
+    const mul = base === 'sea_oars' ? clamp(.83 + .17 * g.mul / g.w, .85, 1.16) : clamp(g.mul / g.w, f.soundBeatMulMinPct / 100, f.soundBeatMulMaxPct / 100)
+    const beat = base === 'sea_oars' ? 950 : base === 'step_walk' ? f.soundWalkBeatMs : base === 'step_run' ? f.soundRunBeatMs : base === 'hoof_walk' ? f.soundHoofWalkBeatMs : f.soundHoofGallopBeatMs
+    const vol = (base === 'sea_oars' ? .68 : f.soundLoopVolPct / 100) * Math.sqrt(Math.min(1, g.w / f.soundLoopMenRef)) * duck
     const pan = g.pan / g.w
     const crowd = base === 'step_walk' || base === 'step_run'
     const tier = crowd ? tierOf(st.tiers[base], g.men) : 0

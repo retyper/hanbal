@@ -7435,14 +7435,18 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const men = [l.attacker, ...l.allies].reduce((s, id) => s + (prev.armies[id] !== undefined ? headcount(forceOf(prev, prev.armies[id]!)) : 0), 0)
     const walled = n !== undefined && (n.kind === 'capital' || n.kind === 'fort' || n.tags.includes('palisade') || n.tags.includes('moat'))
     const kind: 'ambush' | 'field' | 'siege' | 'raid' = l.ambush === 'success' ? 'ambush' : l.field === true ? 'field' : walled ? 'siege' : 'raid'
-    const S = {
-      ambush: { bg: 'event-night-raid', title: tr('cw.aTitle'), line: tr('cw.aLine', { who, where }), sub: tr('cw.aSub'), btn: tr('cw.fight') },
-      field: { bg: 'event-invade-field', title: tr('cw.fTitle'), line: tr('cw.fLine', { where, who }), sub: tr('cw.fSub'), btn: tr('cw.fBtn') },
-      siege: { bg: 'event-invade-siege', title: tr('cw.sTitle'), line: tr('cw.sLine', { who, where }), sub: tr('cw.sSub'), btn: tr('cw.sBtn') },
-      raid: { bg: 'event-invade-raid', title: tr('cw.rTitle'), line: tr('cw.rLine', { who, where }), sub: tr('cw.rSub'), btn: tr('cw.fight') },
-    }[kind]
+    const naval = kind === 'field' && (l.via === 'sea' || l.via === 'mudflat')
+    const S = naval
+      ? { bg: '', title: tr('war.sea.kind'), line: tr('war.sea.met', { foe: who }), sub: '', btn: tr('cw.fBtn') }
+      : {
+        ambush: { bg: 'event-night-raid', title: tr('cw.aTitle'), line: tr('cw.aLine', { who, where }), sub: tr('cw.aSub'), btn: tr('cw.fight') },
+        field: { bg: 'event-invade-field', title: tr('cw.fTitle'), line: tr('cw.fLine', { where, who }), sub: tr('cw.fSub'), btn: tr('cw.fBtn') },
+        siege: { bg: 'event-invade-siege', title: tr('cw.sTitle'), line: tr('cw.sLine', { who, where }), sub: tr('cw.sSub'), btn: tr('cw.sBtn') },
+        raid: { bg: 'event-invade-raid', title: tr('cw.rTitle'), line: tr('cw.rLine', { who, where }), sub: tr('cw.rSub'), btn: tr('cw.fight') },
+      }[kind]
+    const bg = naval ? `background-image:url('${ART}battle/battle-sea.jpg')` : sceneBg(S.bg)
     const caught = l.ambush === 'caught' ? tr('cw.noticed') : ''
-    root.insertAdjacentHTML('beforeend', `<div class="cere invade k-${kind}"><i class="cbg" style="${sceneBg(S.bg)}"></i><div class="ifx">${invadeFx(kind, l.atkFaction ?? '')}</div>`
+    root.insertAdjacentHTML('beforeend', `<div class="cere invade k-${kind}"><i class="cbg" style="${bg}"></i><div class="ifx">${invadeFx(kind, l.atkFaction ?? '', naval)}</div>`
       + `<div class="cw"><b>⚔ ${S.title}</b><span class="hname">${emblem(l.atkFaction ?? null, 'iem')}${esc(S.line)}</span>`
       + `<span>${caught}${men > 0 ? tr('cw.foeMen', { n: men.toLocaleString('ko-KR') }) : ''}${S.sub}</span><button class="btn pri cok">${S.btn}</button></div></div>`)
     const el = root.lastElementChild as HTMLElement
@@ -7451,17 +7455,17 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const cue: ReadonlyArray<readonly [number, Parameters<typeof snd>[0], number]> = kind === 'siege' ? [[0, 'invade', 0.6], [900, 'arrow_volley', 0.4]]
       : kind === 'field' ? [[0, 'horses', 0.5], [700, 'war_cry', 0.4]]
         : kind === 'raid' ? [[0, 'invade', 0.6], [900, 'war_cry', 0.3]] : [[0, 'invade', 0.45]]
-    for (const [ms, s, v] of cue) window.setTimeout(() => { if (el.isConnected) ding(snd(s), v) }, ms)
+    for (const [ms, s, v] of cue) if (!naval || s !== 'horses') window.setTimeout(() => { if (el.isConnected) ding(snd(s), v) }, ms)
     if (kind === 'siege') buzz([40, 60, 40])
     el.querySelector('.cok')?.addEventListener('click', (e) => { e.stopPropagation(); el.remove(); go() })
   }
 
   /** 침략 장면의 움직임 — 불티(침략) · 쏟아지는 화살(공성) · 양쪽 깃발이 맞부딪힘(조우) · 어둠이 조여 옴(기습). 낱낱이 (메모리: 이펙트는 낱낱이) */
-  function invadeFx(kind: 'ambush' | 'field' | 'siege' | 'raid', foe: string): string {
+  function invadeFx(kind: 'ambush' | 'field' | 'siege' | 'raid', foe: string, naval: boolean): string {
     const f = (i: number, k: number): number => ((i * 37 + k * 61) % 100) / 100
     if (kind === 'raid') return Array.from({ length: 18 }, (_, i) => `<i class="emb" style="--x:${(f(i, 1) * 100).toFixed(0)}%;--d:${(2.6 + f(i, 2) * 2.4).toFixed(2)}s;--t:${(-f(i, 3) * 4).toFixed(2)}s;--s:${(3 + f(i, 4) * 5).toFixed(1)}px;--w:${Math.round((f(i, 5) - 0.5) * 80)}px"></i>`).join('')
     if (kind === 'siege') return Array.from({ length: 12 }, (_, i) => `<img class="iarw" src="${ART}fx/arrow.png" alt="" style="--x:${(30 + f(i, 1) * 70).toFixed(0)}%;--t:${(f(i, 2) * 1.6).toFixed(2)}s;--d:${(0.7 + f(i, 3) * 0.4).toFixed(2)}s">`).join('') + `<img class="idust" src="${ART}fx/dust.png" alt="">`
-    if (kind === 'field') return `<i class="iflag l" style="--fc:${FACTION_ART[me()]?.color ?? '#c9a45a'}"><img src="${ART}icon/${flagIcon(me()) ?? 'emblem-shell'}.png" alt=""></i><i class="iflag r" style="--fc:${FACTION_ART[foe]?.color ?? '#a03a2a'}"><img src="${ART}icon/${flagIcon(foe) ?? 'emblem-shell'}.png" alt=""></i><img class="idust c" src="${ART}fx/dust.png" alt="">`
+    if (kind === 'field') return `<i class="iflag l" style="--fc:${FACTION_ART[me()]?.color ?? '#c9a45a'}"><img src="${ART}icon/${flagIcon(me()) ?? 'emblem-shell'}.png" alt=""></i><i class="iflag r" style="--fc:${FACTION_ART[foe]?.color ?? '#a03a2a'}"><img src="${ART}icon/${flagIcon(foe) ?? 'emblem-shell'}.png" alt=""></i>${naval ? '' : `<img class="idust c" src="${ART}fx/dust.png" alt="">`}`
     return '<i class="idark"></i>'
   }
 

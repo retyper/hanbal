@@ -208,7 +208,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   document.head.append(style)
   const hud = document.createElement('div')
   hud.id = 'fd-hud'
-  hud.innerHTML = `<button id="fd-zoom" type="button"></button><button id="fd-pause" type="button"></button>${mvp ? `<span class="fd-spd">${['⏸', '▶', '▶▶'].map((g, i) => `<button type="button" data-spd="${i}" aria-label="${t(`field.spd.${i}` as Key)}">${g}</button>`).join('')}</span>` : ''}<button id="fd-helpbtn" type="button" aria-label="?">?</button><span style="flex:1"></span><button id="fd-again" type="button"></button>`
+  hud.innerHTML = `<button id="fd-zoom" type="button"></button><button id="fd-pause" type="button"></button>${mvp ? `<span class="fd-spd">${['pause', 'play', 'fast'].map((g, i) => `<button type="button" data-spd="${i}" aria-pressed="false" aria-label="${t(`field.spd.${i}` as Key)}"><i class="fd-speed-icon ${g}" aria-hidden="true"></i></button>`).join('')}</span>` : ''}<button id="fd-helpbtn" type="button" aria-label="?">?</button><span style="flex:1"></span><button id="fd-again" type="button"></button>`
   const edge = document.createElement('div')
   edge.id = 'fd-edge'
   // 막대 둘: 우리는 왼쪽 끝에서 · 적은 오른쪽 끝에서 줄어든다 (잔상 gh 가 채움 fill 뒤에 있다) · 바깥 끝에 편 사기 %
@@ -250,6 +250,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   again.textContent = t('field.again')
   again.hidden = campaign
   again2.textContent = t(endButton)
+  pause.hidden = mvp
   pause.textContent = t('field.pause')
   let armUntil = 0
   let goldUntil = 0
@@ -324,7 +325,13 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   return {
     setZoom(level) { zoom.textContent = t(`field.zoom.${level}` as Key); zoom.classList.toggle('on', level > 0) },
     setPaused(p) { pause.textContent = t(p ? 'field.resume' : 'field.pause'); pause.classList.toggle('on', p) },
-    setSpeed(n) { for (const b of hud.querySelectorAll<HTMLElement>('[data-spd]')) b.classList.toggle('on', Number(b.dataset['spd']) === n) },
+    setSpeed(n) {
+      for (const b of hud.querySelectorAll<HTMLElement>('[data-spd]')) {
+        const on = Number(b.dataset['spd']) === n
+        b.classList.toggle('on', on)
+        b.setAttribute('aria-pressed', String(on))
+      }
+    },
     hide(hidden) { hud.hidden = hidden; edge.hidden = hidden; objective.style.display=hidden?'none':'' },
     sync(m, fx) {
       const site = m.objective

@@ -59,7 +59,7 @@ export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta
     const kinds = Object.entries(relief.mix).filter(([,n])=>n>0)
     for (const [k,n] of kinds) {
       waves.push({side,kind:k === 'boat' ? 'spear' : k as UnitKind,men:n,sec:relief.at*P.field.timeSec,callSec:0,edge:1,
-        ...(side === 0 && kinds.length === 1 && k === 'horse' ? {rescue:true} : {})})
+        ...(!ground.water && side === 0 && kinds.length === 1 && k === 'horse' ? {rescue:true} : {})})
     }
   }
   return {key,seed:r.seed,defender,ground,waves,...(r.region === 'tutorial' && (a.player ? d : a).hero?.id === 'tut-haebi' ? {tutorialCaptive:'tut-haebi'} : {}),sides:a.player ? [army(a,0),army(d,militia)] : [army(d,militia),army(a,0)],weather:siteSeasons(r)}
