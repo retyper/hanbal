@@ -4,7 +4,7 @@ import {P} from '../../src/tune/params.ts'
 import {fortMap,groundAt} from '../../src/field/map.ts'
 import {plainSetup} from '../../src/field/scenario.ts'
 import {bladeLine,createField,stepField} from '../../src/field/sim.ts'
-import {G_BLOCK,G_PLAIN,OP_HERO_DIR,OP_MOVE} from '../../src/field/types.ts'
+import {G_BLOCK,G_PLAIN,OP_BREACH,OP_HERO_DIR,OP_MOVE} from '../../src/field/types.ts'
 import {heroInput} from '../../src/field/hero.ts'
 import {readField} from '../../src/field/viewRead.ts'
 import {keepOnly} from './kit.ts'
@@ -71,16 +71,54 @@ for(const index of [0,1] as const){
   })
 }
 
-test('공격 보병이 문을 실제로 격파하면 문간은 영구히 열린다',()=>{
-  const s=createField({...plainSetup(7,1200,false,fortMap(1,true,true)),mvp:true})
+test('명시적으로 성문을 돌파한 뒤 새 이동 명령으로 열린 문을 통과한다',()=>{
+  const s=createField({...plainSetup(7,1200,false,fortMap(1,true,false)),mvp:true})
   const gate=s.map.pieces.find(p=>p.kind==='gate')!,v=(gate.v0+2)*U
   const q=s.squads.find(q=>q.side===0&&q.grp==='front')!,d=s.squads.find(q=>q.side===1)!
   keepOnly(s,[q,d]);Object.assign(d,{manual:1,goal:null,u:150*U,v:55*U})
   Object.assign(q,{u:(gate.u0-3)*U,v})
-  stepField(s,[{tick:s.tick,g:0,op:OP_MOVE,u:(gate.u1+7)*U,v}])
-  for(let i=0;i<60*P.field.hz&&q.u<(gate.u1+2)*U&&s.end===null;i++){
-    if(gate.hp>0){assert.ok(!gate.open);assert.ok(q.u<gate.u0*U)}
+  stepField(s,[{tick:s.tick,g:0,op:OP_BREACH,u:gate.id,v:0}])
+  for(let i=0;i<45*P.field.hz&&gate.hp>0&&s.end===null;i++){
+    assert.ok(!gate.open);assert.ok(q.u<gate.u0*U)
     stepField(s)
   }
-  assert.equal(gate.hp,0);assert.ok(q.u>gate.u1*U);assert.equal(groundAt(s.map,gate.u0*U,v),G_PLAIN)
+  assert.equal(gate.hp,0);assert.equal(groundAt(s.map,gate.u0*U,v),G_PLAIN)
+  stepField(s,[{tick:s.tick,g:0,op:OP_MOVE,u:(gate.u1+7)*U,v}])
+  for(let i=0;i<15*P.field.hz&&q.u<gate.u1*U&&s.end===null;i++)stepField(s)
+  assert.ok(q.u>=gate.u1*U)
+})
+test('성을 가로지르는 이동은 샛길과 열린 문을 찾으며 구조물 공격으로 바뀌지 않는다', () => {
+  const s = createField({ ...plainSetup(7, 1200, false, fortMap(1, true, true)), mvp: true })
+  const gate = s.map.pieces.find(p => p.kind === 'gate')!
+  const moat = s.map.pieces.find(p => p.kind === 'moat')!
+  const q = s.squads.find(q => q.side === 0 && q.grp === 'front')!
+  const e = s.squads.find(q => q.side === 1)!
+  keepOnly(s, [q, e])
+  Object.assign(q, { u: (moat.u0 - 5) * U, v: (gate.v0 + 2) * U })
+  Object.assign(e, { manual: 1, goal: null, u: 150 * U, v: 55 * U })
+  const hp = s.map.pieces.map(p => p.hp)
+  const u = (gate.u1 + 10) * U, v = q.v
+  stepField(s, [{ tick: s.tick, g: 0, op: OP_MOVE, u, v }])
+  for (let i = 0; i < 55 * P.field.hz && q.u < u - U && s.end === null; i++) stepField(s)
+  assert.deepEqual(s.map.pieces.map(p => p.hp), hp, '이동 명령만으로 시설을 치지 않는다')
+  assert.ok(q.u > gate.u1 * U, '통과 가능한 샛길이 있을 때 성으로 들어간다')
+})
+
+test('돌파 명령은 선택한 구간만 깎고, 뒤이어 보낸 이동은 공격을 중단한다', () => {
+  const s = createField({ ...plainSetup(7, 1200, false, fortMap(1, true, false)), mvp: true })
+  const gate = s.map.pieces.find(p => p.kind === 'gate')!
+  const q = s.squads.find(q => q.side === 0 && q.grp === 'front')!
+  const e = s.squads.find(q => q.side === 1)!
+  keepOnly(s, [q, e])
+  Object.assign(q, { u: (gate.u0 - 1) * U, v: gate.v0 * U + U / 2 })
+  Object.assign(e, { manual: 1, goal: null, u: 150 * U, v: 55 * U })
+  const hp = s.map.pieces.map(p => p.hp)
+  stepField(s, [{ tick: s.tick, g: 0, op: OP_BREACH, u: gate.id, v: 0 }])
+  for (let i = 0; i < 2 * P.field.hz; i++) stepField(s)
+  assert.ok(gate.hp < hp[s.map.pieces.indexOf(gate)]!)
+  assert.ok(s.map.pieces.every((p, i) => p === gate || p.hp === hp[i]))
+  const left = gate.hp
+  stepField(s, [{ tick: s.tick, g: 0, op: OP_MOVE, u: (gate.u0 - 10) * U, v: q.v }])
+  for (let i = 0; i < 2 * P.field.hz; i++) stepField(s)
+  assert.equal(gate.hp, left, '후퇴시키면 그 틱부터 성문 공격을 멈춘다')
 })

@@ -23,7 +23,7 @@ export interface FieldMission {
 }
 export interface CampaignFrame extends HTMLIFrameElement {
   /** heroStrips: 장수 id → 전투 띠 이름(본편 generalSprite · 각성 모습 포함 · 그림에만) — art.ts 를 여기서 부르면 순환 참조라 본편 화면이 채운다 */
-  campaignBattle?: {mission:FieldMission; nations:[string,string]; heroStrips?:Readonly<Record<string,string>>; practice?:true; finish:(orders:string)=>void}
+  campaignBattle?: {mission:FieldMission; nations:[string,string]; heroStrips?:Readonly<Record<string,string>>; practice?:true; finish:(orders:string, capture?:boolean)=>void}
 }
 type FrameBattle = NonNullable<CampaignFrame['campaignBattle']>
 
@@ -136,7 +136,7 @@ export function resolveField(m:FieldMission | undefined,tactic:Tactic | undefine
   // 배우는 판의 해비는 이기면 반드시 · 그 밖의 적장은 전장이 끝난 자리로 굴린다 (fieldCaptureOdds)
   const foeId = setup.sides[1].hero?.id ?? null
   const captive = m.tutorialCaptive ? (s.winner === 0 ? m.tutorialCaptive : null)
-    : foeId !== null && roll(m.seed, season, `${m.key}:fieldcap`) < fieldCaptureOdds(s, grade).p ? foeId : null
+    : tactic.fieldCapture !== false && foeId !== null && roll(m.seed, season, `${m.key}:fieldcap`) < fieldCaptureOdds(s, grade).p ? foeId : null
   const losingSide = a === 0 ? 'd' as const : 'a' as const
   return {outcome:a === 0 ? grade : reverse[grade],na:atk.fraction,nd:def.fraction,ga:atk.groups,gd:def.groups,dma:atk.delta,dmd:def.delta,
     ...(atk.away ? {unarrivedA:atk.away} : {}),...(def.away ? {unarrivedD:def.away} : {}),

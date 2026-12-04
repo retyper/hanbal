@@ -613,6 +613,7 @@ export interface RoundLog {
  */
 export interface Tactic {
   readonly fieldOrders?: string
+  readonly fieldCapture?: boolean
   readonly cmds: readonly (Cmd | RoundOrder)[]
   readonly open?: boolean
   /**
@@ -1072,7 +1073,7 @@ export type Order =
   /** 칠 채비 — 이번 달엔 떠나지 않고 모여, 다음 달 이 길로 친다 (Army.strike · AI 만 낸다 · 달 시계) */
   | { readonly kind: 'poise'; readonly army: string; readonly edge: string; readonly ambush: boolean; readonly est?: number }
   /** 전장에서 직접 내린 명령 — 그 판(key)의 라운드마다 (advance 가 tactics 로 받는다 · 판 기록에 남아 다시 돌려도 같다) */
-  | { readonly kind: 'command'; readonly fieldOrders?: string; readonly key: string; readonly cmds: readonly (Cmd | RoundOrder)[]; /** 마지막 때마다 고른 것 (Tactic.dusk) — 옛 기록에는 없다 */ readonly dusk?: readonly Dusk[] }
+  | { readonly kind: 'command'; readonly fieldOrders?: string; readonly fieldCapture?: boolean; readonly key: string; readonly cmds: readonly (Cmd | RoundOrder)[]; /** 마지막 때마다 고른 것 (Tactic.dusk) — 옛 기록에는 없다 */ readonly dusk?: readonly Dusk[] }
   | { readonly kind: 'scout'; readonly faction: string; readonly node: string; readonly hero: string | null }
   /** 나누기 (SYSTEMS §4-5) — `id` 는 새 군대의 이름 (season.newArmyId). `hero` 면 장수가 별동대를 이끈다 */
   | {

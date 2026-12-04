@@ -2047,7 +2047,7 @@ export function advance(
   resolveContests(r, orders, lines) // 장의 겨루기 (2장 송양의 활쏘기)
   // 전장에서 내린 명령은 명령 줄로도 온다 (판 기록에 남는다) — 따로 받은 tactics 가 먼저 (시험 돌림)
   const led: Record<string, Tactic> = { ...tactics }
-  for (const o of orders) if (o.kind === 'command' && led[o.key] === undefined) led[o.key] = { cmds: o.cmds, ...(o.fieldOrders !== undefined ? {fieldOrders:o.fieldOrders} : {}), ...(o.dusk !== undefined ? { dusk: o.dusk } : {}) }
+  for (const o of orders) if (o.kind === 'command' && led[o.key] === undefined) led[o.key] = { cmds: o.cmds, ...(o.fieldOrders !== undefined ? {fieldOrders:o.fieldOrders, ...(o.fieldCapture !== undefined ? {fieldCapture:o.fieldCapture} : {})} : {}), ...(o.dusk !== undefined ? { dusk: o.dusk } : {}) }
   const menBefore = menByFaction(r)
   resolveMarches(r, snipes, led, lines, fought) // 3 · 4 · 5
   rallyMerge(r, lines) // 5 끝 — 집결이 닿은 고을의 장수 없는 군대를 하나로

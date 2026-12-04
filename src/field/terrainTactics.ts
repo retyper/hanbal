@@ -96,7 +96,7 @@ export function passageGoal(s:FieldState,q:Point&{side:0|1},goal:Point,breach=fa
 }
 
 export function fortGoal(s:FieldState,q:Squad,goal:Point):Point {
-  return q.order===ORD_HOLD?goal:passageGoal(s,q,goal,q.grp==='front'&&q.flee===0)
+  return q.order===ORD_HOLD?goal:passageGoal(s,q,goal,q.grp==='front'&&q.flee===0&&!(s.mvp===1&&s.ai[q.side]===0))
 }
 
 const flankLane=(s:FieldState,v:number):boolean=>{

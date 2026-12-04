@@ -90,7 +90,7 @@ import { WONDER_CSS } from './wondermap.ts'
 import { LEAGUE_CSS, leagueChipHtml, leagueToastHtml } from './league.ts'
 import { BOND_CSS, endBondsHtml } from './bonds.ts'
 import { DEX_CSS, clanHeroes, dexHtml, dexToastHtml, loadDex, recordDex, toggleDexAwake, type DexBoard } from './dex.ts'
-import { recBurst, recCss, recDot, recsOf, syncBook, visitRec, workRec, yardRecs, type Rec } from './recommend.ts'
+import { recBurst, recCss, recDot, recsOf, syncBook, visitRec, workRec, yardHasUpgrade, type Rec } from './recommend.ts'
 import { SHOP, loadMeta, shopCost, shopMax } from '../../raid/meta.ts'
 import { DEX_AWOKE, DEX_SERVED, dexCatalog, heroGrade } from '../../realm/dex.ts'
 import { DRILL_CSS, drillLevel, engraveRun, hasDrill, hydrateDrillFaces, loadDrill, raiseHero, yardAct, yardAfterPaint, yardBack, yardHtml, yardRaised, yardReset, yardSearch, yardStripHtml, yardBeforePaint, type DrillKit } from './drill.ts'
@@ -7101,7 +7101,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       + (host.gameCount() > 0 ? ` <button class="btn ghost" data-act="export" data-tip="${tr('tp.exportTip', { n: host.gameCount() })}">${tr('more.export')}</button>` : '') + `</p><button class="btn fmx" data-act="fmore-x">${tr('more.close')}</button></div></details>`
     switch (f.kind) {
       case 'title': {
-        const yard = hasDrill() && yardRecs(loadDrill(), loadRelics()).length > 0 // 쓸 단련 공 · 안 낀 유물이 있으면 단추에 점 (recommend.ts)
+        const yard = hasDrill() && yardHasUpgrade(loadDrill(), loadRelics(), drillBody)
         // 영웅전(도감) — 판을 넘어 남는 것 (VISION §5-4)
         const dexBtn = `<button class="btn big" data-act="dex-open">${tr('title.heroes')}</button>` // 형 10-25: 도감보다 즐거운 이름 · 숫자는 들어가면 보인다
           + (hasDrill() ? `<button class="btn big${yard ? ' rq-yard' : ''}" data-act="dy-title">${tr('title.drill')}${yard ? recDot(tr('rec.badge')) : ''}</button>` : '') // 남은 단련 공은 아무 때나 쓴다 (HERO-GROWTH ★ §C)
@@ -9067,7 +9067,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const finish = (tactics: Record<string, Tactic>): void => {
           warWatched = new Set(Object.keys(tactics)) // 전장에서 본 싸움 — 소식판에서 다시 펼치지 않는다
           warOn = false
-          const cmds: Order[] = Object.entries(tactics).map(([key, t]) => ({ kind: 'command', key, cmds: t.cmds, ...(t.fieldOrders !== undefined ? {fieldOrders:t.fieldOrders} : {}), ...(t.dusk !== undefined && t.dusk.length > 0 ? { dusk: t.dusk } : {}) }))
+          const cmds: Order[] = Object.entries(tactics).map(([key, t]) => ({ kind: 'command', key, cmds: t.cmds, ...(t.fieldOrders !== undefined ? {fieldOrders:t.fieldOrders, ...(t.fieldCapture !== undefined ? {fieldCapture:t.fieldCapture} : {})} : {}), ...(t.dusk !== undefined && t.dusk.length > 0 ? { dusk: t.dusk } : {}) }))
           endSeason(prev, [...orders, ...cmds], ai)
         }
         const startWar = (): void => {

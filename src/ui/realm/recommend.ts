@@ -9,7 +9,7 @@
  *  - 자주 (soft): 새로 들어온 장수(한 번) · 열전에서 아직 아무 판도 못 깬 장수 하나(턴마다 바뀜) · 열전 금이 쌓였을 때.
  *      그 장수 판에 한 번 들어가 보면 끈다 (새 장수는 영영 · 나머지는 recQuietTurns 턴)
  *  - 가벼운 것에 원정이 든다: 쉬는 장수가 지금 보낼 수 있는 원정이 있으면 그 장수 줄·원정 칸에 점 (장수 점 상한 recHeroMax 안에서 · 한 번 들어가 보면 recQuietTurns 턴 꺼짐)
- *  - 판 밖 단련터 단추의 점 하나(yardRecs): 쓸 수 있는 단련 공이 쌓였다 · 안 낀 유물이 있고 빈 칸이 있다
+ *  - 판 밖 단련터 단추의 점 하나(yardHasUpgrade): 실제 능력치를 올릴 수 있는 장수가 있다
  *  - 일터 첫 짓기(workRec)는 아래 탭 「추천」 딱지(app.ts recTabs · 상한 recTabMax)가 받는다
  *  - 배우는 판에서는 아무것도 안 뜬다. 장수 추천은 한 번에 recHeroMax 까지 (무조건은 늘 뜬다)
  *  - 열전 카드로 가는 추천(목책 도깨비 · 가벼운 것 모두)은 이번 달 열전에 이미 나간 장수를 뺀다 (realm/raid-month.ts · 형 11-19) — 다음 달에 다시 뜬다
@@ -23,8 +23,8 @@ import { AWAKEN_ART } from '../../realm/data/awaken-art.ts'
 import { raidOpen } from '../../realm/raid-month.ts'
 import { DEST_IDS, destReachable, expBlock } from '../../realm/expedition.ts'
 import { sitesOf, workBlocked, workCost, workOptions, type WorkWhat } from '../../realm/works.ts'
-import { spendCost, type DrillStore } from '../../realm/drill.ts'
-import { holderOf, slotsFor, type RelicStore } from '../../realm/relics.ts'
+import { DRILL_STATS, raiseState, type DrillStore } from '../../realm/drill.ts'
+import { relicLevels, relicRoom, type RelicStore } from '../../realm/relics.ts'
 import type { Good } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 
@@ -110,17 +110,15 @@ export function expReady(r: Realm, me: string, idle: readonly string[]): string[
   return idle.filter((id) => dests.some((d) => expBlock(r, me, id, d, 0) === null)).sort()
 }
 
-/** 판 밖 단련터 단추의 점 — 단련 공을 쓸 수 있다(drill) · 안 낀 유물이 있고 빈 칸이 있다(relic). 둘 다 같은 단추 하나에 점 하나 */
-export function yardRecs(drill: DrillStore, relics: RelicStore): Array<'drill' | 'relic'> {
-  const out: Array<'drill' | 'relic'> = []
-  const heroes = Object.values(drill.h)
-  if (heroes.some((e) => e.points >= spendCost(e.level))) out.push('drill')
-  const spare = Object.keys(relics.own).some((id) => holderOf(relics, id) === null)
-  const room = Object.entries(drill.h).some(([id, e]) => (relics.wear[id]?.length ?? 0) < slotsFor(e.level))
-  if (spare && room) out.push('relic')
-  return out
+/** 단련터의 + 버튼과 같은 그릇·공 조건으로 추천한다. */
+export function yardHasUpgrade(drill: DrillStore, relics: RelicStore, bodyOf: (id: string) => Pick<Hero, typeof DRILL_STATS[number]> | undefined): boolean {
+  const levels = relicLevels(relics.own)
+  return Object.keys(drill.h).some(id => {
+    const born = bodyOf(id)
+    const room = relicRoom(relics.wear[id] ?? [], levels)
+    return DRILL_STATS.some(stat => raiseState(drill, id, stat, born, room) === 'ok')
+  })
 }
-
 /** 일터를 한 번도 안 지었고, 도읍에 지금 곧바로 지을 수 있는 가장 싼 일터 (없으면 null) — 아래 「나라」 탭 딱지 */
 export function workRec(r: Realm, me: string, have: Readonly<Partial<Record<Good, number>>>): { town: string; work: WorkWhat; grain: number; wood: number } | null {
   if (r.region === 'tutorial' || r.outcome) return null

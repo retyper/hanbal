@@ -29,6 +29,7 @@ import { mountArrows, mountPad, type Arrows, type Pad, type PadBtn } from './fie
 import { mountFirst, mountSteps, type First, type Steps } from './field/mainHelp.ts'
 import { mountHelp, type Help } from './field/mainCard.ts'
 import { elevationAt } from './field/bowRange.ts'
+import { touchFormation } from './field/mainFormationDrag.ts'
 import { drawCapMark, drawHeroHp, drawKeyTags, drawMarks, drawMovePreview, drawOdds, drawPaths, drawVolley, drawVolleyZone, drawWhiteFlags, reachRadius, type Odds, type Reach, type VolleyPath, type Path, type Volley, type Box, type Mark, type MarkShape, type Ring } from './field/mainFlagMarks.ts'
 import { G_HIGH, HERO_DIR, HIT_BLOCKED, LINES, OP_BREACH, OP_CALL, OP_AUTO, OP_MOVE, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type FieldState, type InputGroup, type MoveFormation } from './field/types.ts'
 import { nearestDir } from './field/num.ts'
@@ -435,9 +436,9 @@ function nearestFight(hero: { u: number; v: number }): { u: number; v: number } 
   return { u: su / n, v: sv / n }
 }
 
-function restart(): void {
+function restart(capture = false): void {
   if (campaign) {
-    if (state.end && state.end !== 'invalid') campaign.finish(serialize(state.log.accepted))
+    if (state.end && state.end !== 'invalid') campaign.finish(serialize(state.log.accepted), capLine()?.kind === 'near' ? capture : undefined)
     return
   }
   cavalryScene.reset()
@@ -561,7 +562,7 @@ function enemyAt(px: number, py: number): { u: number; v: number; id: number } |
 function enemyStructure(u: number, v: number): VModel['pieces'][number] | undefined {
   const cell = P.field.unit
   return cur.pieces.find(p => p.owner === 1 && p.hp > 0 && !p.open &&
-    u >= (p.u0 - 0.65) * cell && u <= (p.u1 + 0.65) * cell && v >= p.v0 * cell && v < p.v1 * cell)
+    u >= p.u0 * cell && u < p.u1 * cell && v >= p.v0 * cell && v < p.v1 * cell)
 }
 function inField(u: number, v: number): boolean {
   return u >= 0 && v >= 0 && u < cur.mapUUnits && v < cur.mapVUnits
@@ -620,7 +621,7 @@ function issue(g: InputGroup, k: Task): void {
 function taskDone(g: InputGroup, k: Task): boolean {
   if (k.kind === 'breach') return !cur.pieces.some(p => p.id === k.id && p.hp > 0 && !p.open)
   if (k.kind === 'attack') { const q = cur.squads[k.id]; return q === undefined || q.men <= 0 || q.flee === 1 }
-  if (k.formation && g !== 3) {
+  if (g !== 3) {
     const within = P.field.arriveCells * P.field.unit
     return squadsOf(g).every(q => !q.goal || (q.u - q.goal.u) ** 2 + (q.v - q.goal.v) ** 2 <= within ** 2)
   }
@@ -1079,7 +1080,7 @@ function mvpPaths(): Path[] {
 // ---- 포인터: 한 손가락/왼쪽 = 고르기 · 오른쪽(PC) · 땅 누름(폰) = 보내기 · 두 손가락 = 둘러보기 ----
 const ptrs = new Map<number, { x: number; y: number }>()
 type Placement = { u: number; v: number; groups: readonly InputGroup[] }
-type FieldDrag = { id: number; x0: number; y0: number; x: number; y: number; mouse: boolean; right: boolean; moved: boolean; placement: Placement | null }
+type FieldDrag = { id: number; x0: number; y0: number; x: number; y: number; mouse: boolean; right: boolean; moved: boolean; placement: Placement | null; zoom: number; formation?: MoveFormation }
 let drag: FieldDrag | null = null
 
 function clearDrag(): void {
@@ -1112,26 +1113,44 @@ function friendlyAt(x: number, y: number): InputGroup | -1 {
   return pickAt(candidates, x, y, P.field.pickRadiusPx * scale, P.field.heroPickPermille)
 }
 
-function placementAt(x: number, y: number): Placement | null {
+function placementAt(x: number, y: number, overFriendly: boolean): Placement | null {
   const groups = ui.sel.filter(g => g !== 3)
   if (!groups.length) return null
   const w = toField(cam, vp, x, y), u = unitsOf(w.x), v = unitsOf(w.y)
-  return inField(u, v) && !enemyStructure(u, v) && !enemyAt(x, y) ? { u, v, groups } : null
+  return inField(u, v) && !enemyStructure(u, v) && (overFriendly || !enemyAt(x, y)) ? { u, v, groups } : null
 }
 
-function dragShape(d: FieldDrag, p: Placement): MoveFormation | undefined {
-  if (!d.moved) return undefined
-  const q = toField(cam, vp, d.x, d.y), du = unitsOf(q.x) - p.u, dv = unitsOf(q.y) - p.v
-  const dir = nearestDir(du, dv)
-  if (dir < 0) return undefined
-  const standard = P.field.cellPx * 4
-  const width = Math.max(FORMATION_MIN_WIDTH, Math.min(FORMATION_MAX_WIDTH, Math.round(Math.hypot(du, dv) / unitsOf(standard) * 1000)))
-  return { dir, width }
+function updateDrag(d: FieldDrag, x: number, y: number): void {
+  d.x = x; d.y = y
+  const dx = x - d.x0, dy = y - d.y0
+  d.moved ||= dx ** 2 + dy ** 2 >= P.field.dragMinPx ** 2
+  if (!d.placement) return
+  if (!d.mouse) {
+    const formation = touchFormation(dx, dy, d.formation)
+    if (formation) { d.formation = formation; d.moved = true }
+    return
+  }
+  if (!d.moved) return
+  const dir = nearestDir(Math.round(dx * 100), Math.round(dy * 100))
+  if (dir < 0) return
+  const width = Math.max(FORMATION_MIN_WIDTH, Math.min(FORMATION_MAX_WIDTH,
+    Math.round(Math.hypot(dx, dy) / (P.field.cellPx * 4 * d.zoom) * 1000)))
+  d.formation = { dir, width }
 }
 
 function placementMoves(d: FieldDrag, p: Placement) {
-  const formation = dragShape(d, p)
-  if (!formation || p.groups.length < 2) return p.groups.map(g => ({ g, u: p.u, v: p.v, formation }))
+  const formation = d.formation
+  if (!formation) {
+    const origins = p.groups.map(g => ({ g, from: fromOf(g) }))
+    const present = origins.flatMap(x => x.from ? [x.from] : [])
+    const n = Math.max(1, present.length)
+    const x = present.reduce((a, b) => a + b.x, 0) / n
+    const y = present.reduce((a, b) => a + b.y, 0) / n
+    return origins.map(({ g, from }) => ({
+      g, u: p.u + (from ? unitsOf(from.x - x) : 0), v: p.v + (from ? unitsOf(from.y - y) : 0), formation,
+    }))
+  }
+  if (p.groups.length < 2) return p.groups.map(g => ({ g, u: p.u, v: p.v, formation }))
   const [du, dv] = HERO_DIR[formation.dir]!
   const widths = p.groups.map(g => groupMoveTargets(state, g, p.u, p.v, formation).reduce((n, q) => n + q.bw + P.field.unit, 0))
   let start = -widths.reduce((a, b) => a + b, 0) / 2
@@ -1154,7 +1173,10 @@ function previewAt(d: FieldDrag | null): MoveTarget[] {
 
 function confirmPlacement(d: FieldDrag, p: Placement, now: number, chain: boolean): void {
   const directions = placementMoves(d, p)
-  if (directions.some(i => i.formation) && previewAt(d).some(q => !q.clear)) return
+  if (directions.some(i => i.formation) && previewAt(d).some(q => !q.clear)) {
+    flags.say(t('field.order.formationBlocked'), 'why', now)
+    return
+  }
   const c = inputCtx()
   for (const { g, u, v, formation } of directions) {
     const target = sendInputs([g], u, v, c, formation)[0]!
@@ -1184,9 +1206,12 @@ function onDown(e: PointerEvent): void {
     two = { sx: m.x, sy: m.y, cx: pan?.x ?? tgt?.x ?? cam.x, cy: pan?.y ?? tgt?.y ?? cam.y, d0: spanOf(), z0: userZoom }
     return
   }
-  const placement = right || friendlyAt(e.clientX, e.clientY) === -1 ? placementAt(e.clientX, e.clientY) : null
+  const friendly = friendlyAt(e.clientX, e.clientY)
+  const orderedTouch = !mouse && ui.sel.length > 0
+  const canPlace = right || friendly === -1 || orderedTouch
+  const placement = canPlace ? placementAt(e.clientX, e.clientY, friendly !== -1) : null
   if (right && !placement) { sendAt(e.clientX, e.clientY, e.timeStamp, e.shiftKey); return }
-  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse, right, moved: false, placement }
+  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse, right, moved: false, placement, zoom: cam.zoom }
   if (placement) markEpoch++
   try { cv.setPointerCapture(e.pointerId) } catch { /* 합성 입력 */ }
 }
@@ -1203,9 +1228,7 @@ function onMove(e: PointerEvent): void {
     return
   }
   if (drag !== null && drag.id === e.pointerId) {
-    drag.x = e.clientX; drag.y = e.clientY
-    const far = (drag.x - drag.x0) ** 2 + (drag.y - drag.y0) ** 2 >= P.field.dragMinPx * P.field.dragMinPx
-    if (far) drag.moved = true
+    updateDrag(drag, e.clientX, e.clientY)
     if (drag.placement) markEpoch++
   }
 }
@@ -1219,15 +1242,15 @@ function onUp(e: PointerEvent): void {
   const d = drag
   clearDrag()
   if (blocked || helpOpen || ui.phase === 'end' || cur.end !== null || aiming !== -1) return
-  d.x = e.clientX; d.y = e.clientY
-  d.moved ||= (d.x - d.x0) ** 2 + (d.y - d.y0) ** 2 >= P.field.dragMinPx ** 2
+  // The last preview is the command; lifting a finger can shift its reported contact point.
+  if (d.mouse || (d.x === d.x0 && d.y === d.y0)) updateDrag(d, e.clientX, e.clientY)
   if (d.placement) {
     if (d.placement.groups.every(g => ui.sel.includes(g))) confirmPlacement(d, d.placement, e.timeStamp, d.right && e.shiftKey)
     return
   }
   if (d.moved) return
   const hit = friendlyAt(d.x, d.y)
-  if (hit !== -1) { setSel([hit]); return }
+  if (hit !== -1 && (d.mouse || ui.sel.length === 0)) { setSel([hit]); return }
   if (d.mouse) { setSel(MVP ? [] : [3]); return }
   sendAt(d.x, d.y, e.timeStamp)
 }
@@ -1810,7 +1833,8 @@ if (query.has('bench')) {
 hud = mountHud(root, {
   onZoom: () => { cam.level = nextLevel(cam.level); hud.setZoom(cam.level) },
   onPause: () => { paused = !paused; hud.setPaused(paused) },
-  onAgain: restart,
+  onAgain: () => restart(),
+  onCapture: () => restart(true),
   onNext: (line: number) => { lineChoice = line; restart(); goBattle() },
   onHelp: toggleHelp,
   onSpeed: setSpeed,

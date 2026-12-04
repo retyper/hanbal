@@ -347,6 +347,7 @@ function moveGroup(s: FieldState, qs: readonly Squad[], tu: number, tv: number, 
     if (formation) q.formation = formation
     else if (q.formation) delete q.formation
     q.bw = bw; q.bd = bd
+    delete q.breach
     q.goal = { u, v }
   }
 }
@@ -493,7 +494,8 @@ function applyInput(s: FieldState, i: FieldInput): void {
       const h = s.heroes.find(h => h.side === 0)
       if (h) { heroInput(s, { ...i, op: OP_MOVE, ...contact(h) }); h.breach = p.id }
     } else for (const q of ordered(s, i.g)) {
-      q.goal = contact(q); q.manual = 1; q.order = ORD_MOVE; q.orderTick = s.tick
+      q.goal = contact(q); q.manual = 1; q.order = ORD_MOVE; q.orderTick = s.tick; q.breach = p.id
+      if (q.formation) { delete q.formation; fitBody(q) }
       q.foe = -1; q.target = -1
     }
     return
@@ -827,6 +829,7 @@ function hitPieces(s: FieldState, K: Kit): void {
     let men = 0
     for (const q of s.squads) {
       if (q.side === p.owner || q.men <= 0 || q.grp === 'bows' || q.sleep > 0 || q.flee === 1) continue
+      if (still(s, q.side) && (q.breach !== p.id || q.manual !== 1 || q.order !== ORD_MOVE)) continue
       if (p.kind === 'moat' && (q.grp !== 'front' || !q.goal || q.order === ORD_HOLD || !clearLine(s.map,q,{u:clamp(q.u,loU,hiU),v:clamp(q.v,loV,hiV)}))) continue
       if (dist2(q.u, q.v, clamp(q.u, loU, hiU), clamp(q.v, loV, hiV)) <= K.meleeR2) men += q.men
     }

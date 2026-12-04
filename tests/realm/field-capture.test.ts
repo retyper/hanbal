@@ -118,6 +118,14 @@ describe('실시간 전장 — 적장 사로잡기', () => {
     assert.equal(b.outcome, a.outcome)
   })
 
+  it('생포를 포기하면 잡힐 굴림도 건너뛰고, 시도와 이전 기록은 같은 확률을 쓴다', () => {
+    const yes = seasonWhere(true, fieldCaptureOdds(BASE.s, BASE.grade).p)
+    const before = resolveField(MISSION, BOT, yes)!
+    assert.deepEqual(resolveField(MISSION, { ...BOT, fieldCapture: true }, yes), before)
+    assert.deepEqual(resolveField(MISSION, { ...BOT, fieldCapture: false }, yes), {
+      ...before, captured: null, taken: [],
+    })
+  })
   it('우리가 물러나 진 판에서는 아무도 잡히지 않는다 — 우리 장수도', () => {
     for (const season of [0, 1, 2, 3]) {
       const res = resolveField(MISSION, RETREAT, season)!

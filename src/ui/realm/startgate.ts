@@ -92,7 +92,6 @@ const CSS = `
 #kstart.ks-out { opacity: 0; }
 #kstart.ks-under { position: absolute; z-index: 0; cursor: default; pointer-events: none; }
 #kstart.ks-under .ks-press { opacity: 0; }
-#kstart.ks-under::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, #0b0d1000 40%, #0b0d10a6 75%, #0b0d10e6 100%); }
 .ap .front.title.over-gate .kv { visibility: hidden; }
 #kstart.ks-under .ks-top { visibility: hidden; }
 .ap .front.title.over-gate .tv { animation: ks-rise .8s .05s cubic-bezier(.2, .7, .2, 1) both; }
@@ -147,44 +146,6 @@ function glowSprite(px: number, stops: ReadonlyArray<readonly [number, string]>)
   for (const [at, col] of stops) gr.addColorStop(at, col)
   g.fillStyle = gr
   g.fillRect(0, 0, px, px)
-  return c
-}
-
-/**
- * 가장자리·아래·위를 어둡게 한 장 — 크기가 바뀔 때만 다시 굽는다. 부드러운 linear-gradient 는 갤럭시 크롬이 줄무늬로 깨뜨려(메모리 mobile-gpu-layer-limit)
- * 둥근 빛(radial)만 늘려 쓴다
- */
-function vignette(w: number, h: number, dpr: number): HTMLCanvasElement {
-  const c = document.createElement('canvas')
-  c.width = Math.max(1, Math.round(w * dpr))
-  c.height = Math.max(1, Math.round(h * dpr))
-  const g = c.getContext('2d')
-  if (g === null) return c
-  g.scale(dpr, dpr)
-  const m = Math.max(w, h)
-  // 온 화면을 조금 · 가장자리를 많이 — 낮 그림도 밤 불티가 보이게 가라앉힌다
-  g.fillStyle = 'rgba(8,9,12,0.14)'
-  g.fillRect(0, 0, w, h)
-  const edge = g.createRadialGradient(w / 2, h * 0.45, m * 0.2, w / 2, h * 0.45, m * 0.75)
-  edge.addColorStop(0, 'rgba(11,13,16,0)')
-  edge.addColorStop(1, 'rgba(11,13,16,0.72)')
-  g.fillStyle = edge
-  g.fillRect(0, 0, w, h)
-  // 타원 빛 — 반지름 1 짜리를 늘려 찍는다
-  const oval = (cx: number, cy: number, rx: number, ry: number, a: number): void => {
-    g.save()
-    g.translate(cx, cy)
-    g.scale(rx, ry)
-    const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1)
-    gr.addColorStop(0, `rgba(8,9,12,${a})`)
-    gr.addColorStop(0.55, `rgba(8,9,12,${(a * 0.45).toFixed(3)})`)
-    gr.addColorStop(1, 'rgba(8,9,12,0)')
-    g.fillStyle = gr
-    g.fillRect(-1, -1, 2, 2)
-    g.restore()
-  }
-  oval(w / 2, h, Math.max(w * 1.1, h * 0.6), h * 0.42, 0.9) // 아래 — 「아무 키나 누르세요」가 읽히게
-  oval(w / 2, 0, Math.max(w * 0.9, h * 0.5), h * 0.3, 0.45) // 위 — 로고 뒤
   return c
 }
 
@@ -244,7 +205,6 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
   let W = 0
   let H = 0
   let dpr = 1
-  let vig: HTMLCanvasElement | null = null
   const embers: Ember[] = []
 
   const spawn = (e: Ember, scatter: boolean): void => {
@@ -343,7 +303,6 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
     H = window.innerHeight
     cv.width = Math.max(1, Math.round(W * dpr))
     cv.height = Math.max(1, Math.round(H * dpr))
-    vig = vignette(W, H, dpr)
     const n = emberCount()
     while (embers.length > n) embers.pop()
     for (const e of embers) if (e.x > W + 20) e.x = Math.random() * W
@@ -382,7 +341,6 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
       g.imageSmoothingQuality = tier === 'low' ? 'medium' : 'high'
       drawStill(img, now, R.startExitZoom * exitP * exitP)
     }
-    if (vig !== null) g.drawImage(vig, 0, 0, W, H)
     g.globalCompositeOperation = 'lighter'
     const tt = now / 1000
     for (const e of embers) {

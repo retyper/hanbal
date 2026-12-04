@@ -12,9 +12,9 @@ import { startTutorial } from '../../src/realm/data/regions/tutorial.ts'
 import { bustOf } from '../../src/realm/data/art.ts'
 import { AWAKEN_ART } from '../../src/realm/data/awaken-art.ts'
 import { DEX_AWOKE, DEX_DEMON } from '../../src/realm/person.ts'
-import { expReady, recHeroes, recsOf, workRec, yardRecs, type RaidPeek, type RecBook } from '../../src/ui/realm/recommend.ts'
+import { expReady, recHeroes, recsOf, workRec, yardHasUpgrade, type RaidPeek, type RecBook } from '../../src/ui/realm/recommend.ts'
 import { emptyDrill, spendCost } from '../../src/realm/drill.ts'
-import { emptyRelics, slotsFor } from '../../src/realm/relics.ts'
+import { emptyRelics } from '../../src/realm/relics.ts'
 import { sitesOf } from '../../src/realm/works.ts'
 import { P, getParam, setParam } from '../../src/tune/params.ts'
 import type { Realm } from '../../src/realm/types.ts'
@@ -113,20 +113,19 @@ describe('추천 점', () => {
     assert.deepEqual(recsOf(r, r.player, bustOf, {}, quietRaid(r), book(), idle), [], '양식이 없으면 없다')
   })
 
-  it('단련터 단추: 공이 쌓였거나 안 낀 유물에 빈 칸이 있을 때만', () => {
+  it('단련터 배지는 실제로 능력치를 올릴 수 있을 때 켜진다', () => {
     const d = emptyDrill(), rl = emptyRelics()
-    assert.deepEqual(yardRecs(d, rl), [])
-    d.h['a'] = { points: spendCost(0) - 1, level: 0, add: {}, runs: 1 }
-    assert.deepEqual(yardRecs(d, rl), [], '공이 모자라다')
-    d.h['a']!.points = spendCost(0)
-    assert.deepEqual(yardRecs(d, rl), ['drill'])
-    d.h['a']!.points = 0
-    rl.own['x'] = { n: 1, seed: 1 }
-    assert.deepEqual(yardRecs(d, rl), slotsFor(0) > 0 ? ['relic'] : [], '빈 칸이 있고 안 낀 유물이 있다')
-    rl.wear['a'] = ['x']
-    assert.ok(!yardRecs(d, rl).includes('relic'), '이미 낀 유물은 안 권한다')
+    const bodyOf = () => ({ mu: 5, tong: 5, ryak: 5, chi: 5, deok: 5 })
+    assert.equal(yardHasUpgrade(d, rl, bodyOf), false)
+    d.h.a = { points: spendCost(0) - 1, level: 0, add: {}, runs: 1 }
+    rl.own.x = { n: 1, seed: 1 }
+    assert.equal(yardHasUpgrade(d, rl, bodyOf), false, '장착할 유물만으로는 알리지 않는다')
+    d.h.a.points = spendCost(0)
+    assert.equal(yardHasUpgrade(d, rl, bodyOf), true)
+    assert.equal(yardHasUpgrade(d, rl, () => undefined), false, '능력치 원본이 없는 기록')
+    d.h.a.add = { mu: 30, tong: 30, ryak: 30, chi: 30, deok: 30 }
+    assert.equal(yardHasUpgrade(d, rl, bodyOf), false, '공이 남아도 능력치가 모두 상한이면 배지를 숨긴다')
   })
-
   it('일터 첫 짓기: 하나도 안 지었고 지을 수 있을 때만 · 짓고 나면 꺼진다', () => {
     const r = byeonhanMini(1)
     const rich = { grain: 9999, wood: 9999, iron: 9999, salt: 9999, cloth: 9999 }
