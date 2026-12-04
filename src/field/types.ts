@@ -42,6 +42,8 @@ export const STANCE_NONE = 3
  * 앞줄·기병은 그 적에게 가서 맞붙고, 활은 그 적을 겨눈다 · 장수는 그 적에게 붙는다 · 그 적이 사라지면 알아서로 돌아간다
  */
 export const OP_ATTACK = 4
+/** 해전 장수선의 OP_ATTACK u 값. 대 id는 0 이상이고 -1은 표적 없음이다. */
+export const TARGET_FLAGSHIP = -2
 /**
  * 장수 걷기: g 3 · u = 방향 번호 0~15 (HERO_DIR) · v = 1 가는 중 / 0 멈춤.
  * 바뀔 때만 보낸다 — 한 번 받으면 멈춤이 올 때까지 그쪽으로 계속 간다 (틱마다 입력이 쌓이지 않게)

@@ -31,7 +31,8 @@ import { mountHelp, type Help } from './field/mainCard.ts'
 import { elevationAt } from './field/bowRange.ts'
 import { touchFormation } from './field/mainFormationDrag.ts'
 import { drawCapMark, drawHeroHp, drawKeyTags, drawMarks, drawMovePreview, drawOdds, drawPaths, drawVolley, drawVolleyZone, drawWhiteFlags, reachRadius, type Odds, type Reach, type VolleyPath, type Path, type Volley, type Box, type Mark, type MarkShape, type Ring } from './field/mainFlagMarks.ts'
-import { G_HIGH, HERO_DIR, HIT_BLOCKED, LINES, OP_BREACH, OP_CALL, OP_AUTO, OP_MOVE, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type FieldState, type InputGroup, type MoveFormation } from './field/types.ts'
+import { seaHullHit } from './field/viewSea.ts'
+import { G_HIGH, HERO_DIR, HIT_BLOCKED, LINES, OP_BREACH, OP_CALL, OP_AUTO, OP_MOVE, TARGET_FLAGSHIP, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type FieldState, type InputGroup, type MoveFormation } from './field/types.ts'
 import { nearestDir } from './field/num.ts'
 import { roll } from './core/rng.ts'
 import { mountMini, type Mini } from './field/mainMini.ts'
@@ -91,7 +92,6 @@ html,body{margin:0;height:100%;background:#10140d;overflow:hidden;font-family:sy
 document.head.append(style)
 
 const cv = document.getElementById('fd-cv') as HTMLCanvasElement
-const ctx = cv.getContext('2d', { alpha: false }) as CanvasRenderingContext2D
 const rotate = document.getElementById('fd-rotate') as HTMLDivElement
 
 const battleSite = query.get('site')
@@ -190,6 +190,9 @@ let state = createField(newSetup())
 /** 처음 선 대의 수 — 이 번호부터는 원군 (sim arriveReinf 가 뒤에 덧붙인다) */
 let baseSquads = state.squads.length
 let cur: VModel = readField(state)
+// The rainy river repaints translucent glyphs, banks and weather together.
+// Keep this scene on Canvas 2D's software backend to avoid stalls in that composite.
+const ctx = cv.getContext('2d', { alpha: false, ...(cur.monsoon && cur.seasonalRiver ? { willReadFrequently: true } : {}) }) as CanvasRenderingContext2D
 let prev: VModel | null = null
 /** 아직 그림이 못 읽은 깎임 사건 (한 프레임에 틱이 여럿 돌아도 안 빠진다) · 위쪽 숫자를 늦춰 보이려는 판 기록 */
 let lossAcc: VLoss[] = []
@@ -541,7 +544,27 @@ function pickCands(): PickCand[] {
 }
 
 /** 누른 곳(화면 px) 가까이의 적 대·적장의 자리 (sim 단위) · 없으면 null */
+function enemyFlagship() {
+  return cur.heroes.find(h => h.side === 1 && h.stun === 0)
+}
+
+/** 함선은 그려진 선체 기준으로 찍는다. 보병 대형의 큰 선택 반경을 쓰면 옆 물과 선체를 가르기 어렵다. */
+function seaEnemyAt(x: number, y: number): { u: number; v: number; id: number } | null {
+  let best: { u: number; v: number; id: number } | null = null, distance = Infinity
+  const tryHull = (p: { u: number; v: number; face: number }, id: number, grp: string) => {
+    const screen = toScreen(cam, vp, pxOf(p.u), pxOf(p.v))
+    const dx = x - screen.x, dy = y - screen.y, d2 = dx * dx + dy * dy
+    if (d2 >= distance || !seaHullHit(dx, dy, grp, p.face, cam.zoom)) return
+    best = { u: p.u, v: p.v, id }; distance = d2
+  }
+  for (const q of cur.squads) if (q.side === 1 && q.men > 0 && q.flee === 0) tryHull(q, q.id, q.grp)
+  const hero = enemyFlagship()
+  if (hero) tryHull(hero, TARGET_FLAGSHIP, 'hero')
+  return best
+}
+
 function enemyAt(px: number, py: number): { u: number; v: number; id: number } | null {
+  if (cur.rule === 'sea') return seaEnemyAt(px, py)
   let best: { u: number; v: number; id: number } | null = null, bestD2 = Infinity
   const reach = P.field.spreadVCells * P.field.cellPx * cam.zoom
   for (const q of cur.squads) {
@@ -620,7 +643,11 @@ function issue(g: InputGroup, k: Task): void {
 /** 그 마디가 끝났나 — 땅은 무리 가운데가 arriveCells 안 · 적은 그 대가 달아나거나 쓰러짐 */
 function taskDone(g: InputGroup, k: Task): boolean {
   if (k.kind === 'breach') return !cur.pieces.some(p => p.id === k.id && p.hp > 0 && !p.open)
-  if (k.kind === 'attack') { const q = cur.squads[k.id]; return q === undefined || q.men <= 0 || q.flee === 1 }
+  if (k.kind === 'attack') {
+    if (k.id === TARGET_FLAGSHIP) return enemyFlagship() === undefined
+    const q = cur.squads[k.id]
+    return q === undefined || q.men <= 0 || q.flee === 1
+  }
   if (g !== 3) {
     const within = P.field.arriveCells * P.field.unit
     return squadsOf(g).every(q => !q.goal || (q.u - q.goal.u) ** 2 + (q.v - q.goal.v) ** 2 <= within ** 2)
@@ -649,6 +676,11 @@ function mvpSend(px: number, py: number, now: number, chain: boolean): void {
   const w = toField(cam, vp, px, py)
   if (structureOrder(w, now, chain)) return
   const foe = enemyAt(px, py)
+  if (foe?.id === TARGET_FLAGSHIP && ui.sel.includes(3)) {
+    mvpGive({ kind: 'attack', id: TARGET_FLAGSHIP }, now, chain, [3])
+    mvpGive({ kind: 'move', u: foe.u, v: foe.v }, now, chain, ui.sel.filter(g => g !== 3))
+    return
+  }
   const sq = foe !== null && foe.id >= 0 ? cur.squads[foe.id] : undefined
   const k: Task = sq !== undefined ? { kind: 'attack', id: sq.id }
     : { kind: 'move', u: Math.max(0, Math.min(cur.mapUUnits, foe === null ? unitsOf(w.x) : foe.u)), v: Math.max(0, Math.min(cur.mapVUnits, foe === null ? unitsOf(w.y) : foe.v)) }
@@ -1061,6 +1093,11 @@ function mvpPathPts(g: InputGroup): { x: number; y: number; attack: boolean }[] 
       if (p && p.hp > 0) out.push({ x: (p.u0+p.u1)*P.field.cellPx/2, y: (p.v0+p.v1)*P.field.cellPx/2, attack: true })
       continue
     }
+    if (k.id === TARGET_FLAGSHIP) {
+      const ship = enemyFlagship()
+      if (ship) out.push({ x: pxOf(ship.u), y: pxOf(ship.v), attack: true })
+      continue
+    }
     const q = cur.squads[k.id]
     if (q !== undefined && q.men > 0 && q.flee === 0) out.push({ x: pxOf(q.u), y: pxOf(q.v), attack: true })
   }
@@ -1117,7 +1154,7 @@ function placementAt(x: number, y: number, overFriendly: boolean): Placement | n
   const groups = ui.sel.filter(g => g !== 3)
   if (!groups.length) return null
   const w = toField(cam, vp, x, y), u = unitsOf(w.x), v = unitsOf(w.y)
-  return inField(u, v) && !enemyStructure(u, v) && (overFriendly || !enemyAt(x, y)) ? { u, v, groups } : null
+  return inField(u, v) && !enemyStructure(u, v) && ((cur.rule !== 'sea' && overFriendly) || !enemyAt(x, y)) ? { u, v, groups } : null
 }
 
 function updateDrag(d: FieldDrag, x: number, y: number): void {
@@ -1207,8 +1244,8 @@ function onDown(e: PointerEvent): void {
     return
   }
   const friendly = friendlyAt(e.clientX, e.clientY)
-  const orderedTouch = !mouse && ui.sel.length > 0
-  const canPlace = right || friendly === -1 || orderedTouch
+  const orderSelected = ui.sel.length > 0 && (!mouse || cur.rule === 'sea')
+  const canPlace = right || friendly === -1 || orderSelected
   const placement = canPlace ? placementAt(e.clientX, e.clientY, friendly !== -1) : null
   if (right && !placement) { sendAt(e.clientX, e.clientY, e.timeStamp, e.shiftKey); return }
   drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse, right, moved: false, placement, zoom: cam.zoom }
@@ -1249,6 +1286,7 @@ function onUp(e: PointerEvent): void {
     return
   }
   if (d.moved) return
+  if (cur.rule === 'sea' && ui.sel.length > 0) { sendAt(d.x, d.y, e.timeStamp); return }
   const hit = friendlyAt(d.x, d.y)
   if (hit !== -1 && (d.mouse || ui.sel.length === 0)) { setSel([hit]); return }
   if (d.mouse) { setSel(MVP ? [] : [3]); return }
@@ -1879,8 +1917,8 @@ wake()
 ;(window as unknown as Record<string, unknown>)['__fieldSquads'] = (): unknown => ({
   tick: state.tick, phase: ui.phase, paused, sel: ui.sel, winner: cur.winner, objective: cur.objective, pieces: cur.pieces.map(p=>({...p})), morale: cur.morale, flankHits: cur.stats.flankHits, end: cur.end,
   squads: cur.squads.map(q => ({ id: q.id, side: q.side, grp: q.grp, kind: q.kind, wing: q.wing, men: q.men, flee: q.flee, morale: q.morale, order: q.order, u: q.u, v: q.v, goal: q.goal, face: q.face, bw: q.bw, bd: q.bd, placed: q.placed, ...toScreen(cam, vp, pxOf(q.u), pxOf(q.v)) })),
-  heroes: cur.heroes.map(h => ({ side: h.side, id: h.id, stun: h.stun, u: h.u, v: h.v, ...toScreen(cam, vp, pxOf(h.u), pxOf(h.v)) })),
+  heroes: cur.heroes.map(h => ({ side: h.side, id: h.id, hp: h.hp, stun: h.stun, atk: h.atk, u: h.u, v: h.v, ...toScreen(cam, vp, pxOf(h.u), pxOf(h.v)) })),
   toScreen: (u: number, v: number) => toScreen(cam, vp, pxOf(u), pxOf(v)),
-  events: state.log.events.slice(-80),
+  events: state.log.events.slice(-80), orders: state.log.accepted.slice(-10),
   volleyAt, aiming, placement: previewAt(drag),
 })

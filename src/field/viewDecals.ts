@@ -1,5 +1,5 @@
 /**
- * 땅 꾸밈 — 장식 데칼(풀 무더기·돌·바퀴 자국·부러진 창·흩어진 화살)과 화면 가장자리 어둠(비네트).
+ * 땅 꾸밈 — 장식 데칼(풀 무더기·돌·부러진 창·흩어진 화살)과 화면 가장자리 어둠(비네트).
  * 그리는 쪽 전용: 자리는 전투 씨앗 + 판 크기로 한 번 정해 두고(판 상태를 쓰지 않는다) 프레임마다 다시 만들지 않는다.
  * 그림: public/realm/ui/kit/decals.png (1200×800 · 투명 · 3행 4열 · 자홍 바탕을 tools/out/field-look/key.ts 로 뺀 것).
  * 그림이 아직 안 왔거나 못 받았으면 풀 무더기만 붓 자국 몇 개로 코드가 그린다.
@@ -22,7 +22,7 @@ const CELLS: readonly (readonly [number, number, number, number, number])[] = [
 /** 종류마다 그림 폭 (칸) */
 const KIND_CELLS = (k: number): number => { const F = P.field; return k === 0 ? F.decalGrassCells : k === 1 ? F.decalStoneCells : k === 2 ? F.decalRutCells : k === 3 ? F.decalSpearCells : F.decalArrowCells }
 /** 종류 고르기 몫 (천분율 · 차례대로 풀 · 돌 · 바퀴 자국 · 창 · 화살) */
-const KIND_SHARE = [460, 250, 70, 100, 120]
+const KIND_SHARE = [530, 250, 0, 100, 120]
 /** 놓을 수 있는 바닥 (0 평지 · 4 높은 터) — 물·막힘 위에는 안 놓는다 */
 const OK_GROUND = (c: number): boolean => c === 0 || c === 4
 

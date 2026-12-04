@@ -5,7 +5,7 @@ import { hashField } from '../../src/field/state.ts'
 import { parse, serialize } from '../../src/field/rec.ts'
 import { plainSetup } from '../../src/field/scenario.ts'
 import { nearestDir } from '../../src/field/num.ts'
-import { HERO_DIR, OP_ATTACK, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_SKILL, WHY_COOL, WHY_NONE, type FieldInput, type FieldState, type HeroArt } from '../../src/field/types.ts'
+import { HERO_DIR, OP_ATTACK, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_SKILL, TARGET_FLAGSHIP, WHY_COOL, WHY_NONE, type FieldInput, type FieldState, type HeroArt } from '../../src/field/types.ts'
 import { P } from '../../src/tune/params.ts'
 import { assertInts, keepOnly, pick, place, run, U } from './kit.ts'
 
@@ -161,4 +161,28 @@ test('loss 사건: 한 틱에 줄어든 사람 수와 그 틱 loss 의 합이 �
     const ev = s.log.events.filter(e => e.tick === tk && e.kind === 'loss').reduce((a, e) => a + e.n, 0)
     assert.equal(ev, lost, `틱 ${t}`)
   }
+})
+
+test('해전 장수선은 정해 준 적 장수선을 뒤쫓아 대기 중인 다른 적선보다 먼저 공격한다', () => {
+  const setup = plainSetup(1, 1300)
+  const s = createField({
+    ...setup, map: { ...setup.map, rule: 'sea' },
+    sides: [{ ...setup.sides[0], hero: { id: 'ours', mu: 55 } }, { ...setup.sides[1], hero: { id: 'theirs', mu: 20 } }],
+  })
+  keepOnly(s, [pick(s, 0, 'front'), pick(s, 1, 'front')])
+  place(s.squads[0]!, 5, 5)
+  place(s.squads[1]!, 39, 22)
+  s.squads[1]!.manual = 1
+  const h = hero0(s)
+  const rival = s.heroes.find(e => e.side === 1)!
+  Object.assign(h, { u: U(40), v: U(20) })
+  Object.assign(rival, { u: U(49), v: U(20), manual: 1, goal: { u: U(51), v: U(20) } })
+  const orders: FieldInput[] = [{ tick: 0, g: 3, op: OP_ATTACK, u: TARGET_FLAGSHIP, v: 0 }]
+  const hp = rival.hp
+  stepField(s, parse(serialize(orders))!)
+  assert.deepEqual(s.log.accepted, orders)
+  run(s, 28)
+  assert.ok(h.u > U(44), '타격 범위까지 움직인다')
+  assert.ok(rival.hp < hp, '적 장수선 체력이 떨어진다')
+  assert.equal(h.atk, TARGET_FLAGSHIP)
 })

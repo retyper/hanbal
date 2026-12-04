@@ -24,7 +24,7 @@ import { bindElevations, bowDistance, elevationAt, fieldBowDistance } from './bo
 import { clamp, dist2, idiv, isqrt, nearestDir, stepToward } from './num.ts'
 import { campPointU, groundAt, walkable } from './map.ts'
 import { G_BLOCK, G_DEEP, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, G_FORD, G_RIVER, FIELD_SEASONS, GRPS, HERO_ART_DEFAULT, HERO_ARTS, HERO_DIR, HERO_DIRS, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_RETREAT, OP_SKILL, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, WHY_NONE, CMD_COUNTER, CMD_HEIGHT, OP_AIM, OP_RALLY, ORD_HOLD, ORD_ATTACK, ORD_CHARGE, ORD_FLANK, ORD_MOVE, ORD_NONE, ORD_VOLLEY, HIT_PLAIN, HIT_GOOD, HIT_BLOCKED, LOSS_ARROW, LOSS_BLADE, KIND_BEATS } from './types.ts'
-import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_CALL, STANCE_NONE } from './types.ts'
+import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_CALL, STANCE_NONE, TARGET_FLAGSHIP } from './types.ts'
 import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, MoveFormation, Point, Squad, UnitKind } from './types.ts'
 import { addShock, auraOf, emit, gritTick, heroInput, heroMove, heroStrike, heroTakeHits, pruneEvents, standOf } from './hero.ts'
 import { armyInit, armyInput, armyTick, flankStep, follows, runMul, standing } from './army.ts'
@@ -462,7 +462,8 @@ function inputOk(s: FieldState, i: FieldInput): boolean {
     case OP_AUTO: return true
     // 앞줄은 0~2 (STANCE_*) · 활·기병은 0~3 (CMD_*) — 무리마다 뜻이 다르다 (types.ts OP_STANCE)
     case OP_STANCE: return i.g < 3 && i.u >= 0 && i.u <= (i.g === 0 ? STANCE_OPEN : CMD_HEIGHT)
-    case OP_ATTACK: return i.v === 0 && liveFoe(s, i.u)
+    case OP_ATTACK: return i.v === 0 && (liveFoe(s, i.u) ||
+      (i.u === TARGET_FLAGSHIP && i.g === 3 && s.map.rule === 'sea' && s.heroes.some(h => h.side === 1 && h.stun === 0)))
     case OP_HERO_DIR: return i.g === 3 && i.u >= 0 && i.u < HERO_DIRS && (i.v === 0 || i.v === 1)
     case OP_DASH: return i.g === 3 && i.u >= -1 && i.u < HERO_DIRS
     case OP_SKILL: return i.g === 3 && inMap

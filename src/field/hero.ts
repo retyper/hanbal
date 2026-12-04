@@ -10,7 +10,7 @@ import { P } from '../tune/params.ts'
 import { passageGoal } from './terrainTactics.ts'
 import { clamp, dist2, idiv, isqrt, nearestDir } from './num.ts'
 import { banks, bladeLine, heroGap2, hitArc, m, mul, perTickAt, rankCmp, shove, ticksOf, walk, type Kit } from './sim.ts'
-import { HERO_DIR, HIT_GOOD, LOSS_ART, LOSS_HERO, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_SKILL, WHY_BUSY, WHY_COOL, WHY_DOWN, WHY_FAR, WHY_NO_ART, WHY_NO_TARGET, WHY_NONE } from './types.ts'
+import { HERO_DIR, HIT_GOOD, LOSS_ART, LOSS_HERO, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_SKILL, TARGET_FLAGSHIP, WHY_BUSY, WHY_COOL, WHY_DOWN, WHY_FAR, WHY_NO_ART, WHY_NO_TARGET, WHY_NONE } from './types.ts'
 import type { FieldEvent, FieldInput, FieldState, Hero, MoraleCause, Point, Squad } from './types.ts'
 
 const MILLI = 1000
@@ -69,6 +69,7 @@ export function standOf(s: FieldState, q: Squad): number {
 const foeHero = (s: FieldState, h: Hero): Hero | null => s.heroes.find(e => e.side !== h.side) ?? null
 /** 장수의 칼이 닿는 틈의 제곱 (장수 몸 가장자리에서 적 몸까지) */
 const reach2 = (): number => sq(P.field.heroReachCells * P.field.unit)
+const heroReach2 = (): number => reach2() + sq(2 * mul(P.field.unit, P.field.heroBoxPermille))
 const vanguarding = (h: Hero): boolean => h.art === 'vanguard' && h.artOn > 0 && h.dash > 0
 
 /** 우리 장수에게 온 입력 (g = 3) — 꼴은 sim.ts inputOk 가 이미 봤다 */
@@ -179,6 +180,12 @@ export function trySkill(s: FieldState, h: Hero, tu: number, tv: number): void {
 
 /** 이 틱에 장수가 걸어갈 곳 — 적을 쳐라 → 방향 → 찍은 자리(또는 임시 AI 가 정한 곳) */
 export function heroGoal(s: FieldState, h: Hero): Point | null {
+  if (h.foe === TARGET_FLAGSHIP) {
+    const rival = foeHero(s, h)
+    if (!rival || rival.stun > 0) { h.foe = -1; return h.goal }
+    return dist2(h.u, h.v, rival.u, rival.v) <= heroReach2() && bladeLine(s.map, h, rival)
+      ? null : { u: rival.u, v: rival.v }
+  }
   if (h.foe >= 0) {
     const e = s.squads[h.foe]
     if (!e || e.men <= 0) { h.foe = -1; return h.goal }
@@ -234,7 +241,7 @@ export function heroStrike(s: FieldState, dmg: number[], hits: number[][]): numb
     }
     const e = foeHero(s, h)
     const ed = e && e.stun <= 0 && e.dash <= 0 ? dist2(h.u, h.v, e.u, e.v) : -1
-    if (e && ed >= 0 && ed <= r2 + sq(2 * mul(P.field.unit, P.field.heroBoxPermille)) && bladeLine(s.map, h, e) && (best === null || (bd >= 0 && ed < bd))) {
+    if (e && ed >= 0 && ed <= heroReach2() && bladeLine(s.map, h, e) && (h.foe === TARGET_FLAGSHIP || best === null || (bd >= 0 && ed < bd))) {
       toHero[s.heroes.indexOf(e)]! += h.mu * P.field.heroAtkHeroPerSecPerMu
       h.atk = -2
       continue

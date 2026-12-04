@@ -8,6 +8,20 @@ import { fieldFacing, type VModel } from './viewRead.ts'
 
 type View = ReturnType<typeof fieldView>
 type Deck = { id: number; x: number; y: number; dir: number; side: 0 | 1; size: number; crew: number; bow: boolean; moving: boolean; aim: number; hero?: string; stun?: boolean; selected: boolean }
+export const seaHullWidth = (group: string): number => P.field.cellPx * (group === 'hero' ? 6.3 : group === 'horse' ? 4.3 : group === 'bows' ? 4.8 : 5.4)
+function hullTilt(dir: number): number {
+  const [u, v] = fieldFacing(dir)
+  return Math.atan2(v * .57, Math.abs(u) || 1) * (u > 0 ? 1 : -1)
+}
+
+/** Hit the painted hull and its crew with a small margin in screen pixels. */
+export function seaHullHit(dx: number, dy: number, group: string, dir: number, zoom: number): boolean {
+  const width = seaHullWidth(group) * zoom
+  const tilt = hullTilt(dir), cos = Math.cos(tilt), sin = Math.sin(tilt)
+  const along = dx * cos + dy * sin, across = -dx * sin + dy * cos
+  return Math.abs(along) <= width / 2 + 6 && across >= -width * .32 - 6 && across <= width * .18 + 6
+}
+
 const waterPatterns = new WeakMap<CanvasRenderingContext2D, { pattern: CanvasPattern; width: number }>()
 
 function water(ctx: CanvasRenderingContext2D, art: Art, view: View, time: number): void {
@@ -51,7 +65,7 @@ function drawVessel(ctx: CanvasRenderingContext2D, art: Art, d: Deck, time: numb
   const [du, dv] = fieldFacing(d.dir)
   const direction = Math.atan2(dv, du)
   const flip = du > 0
-  const incline = Math.atan2(dv * .57, Math.abs(du) || 1) * (flip ? 1 : -1)
+  const incline = hullTilt(d.dir)
   const bob = Math.sin(time / 470 + d.id * .9) * w * .016
   ctx.save()
   ctx.translate(d.x, d.y + bob)
@@ -91,7 +105,7 @@ function drawVessel(ctx: CanvasRenderingContext2D, art: Art, d: Deck, time: numb
     for (let i = 0; i < d.crew; i++) {
       const x = (i - (d.crew - 1) / 2) * w * .15
       const y = Math.sin(incline) * x - h * .08
-      const frame = d.aim >= 0 && !d.stun ? ATTACK0 + Math.floor(time / 100 + i) % ATTACK_N : STAND0
+      const frame = d.aim !== -1 && !d.stun ? ATTACK0 + Math.floor(time / 100 + i) % ATTACK_N : STAND0
       ctx.save()
       ctx.translate(x, y); if (!flip) ctx.scale(-1, 1)
       ctx.drawImage(sheetOf(sprite, d.hero ? -1 : d.side, false), frame % sprite.cols * sprite.cw, Math.floor(frame / sprite.cols) * sprite.ch,
@@ -113,7 +127,7 @@ export function drawSea(ctx: CanvasRenderingContext2D, art: Art, view: View, cur
     const before = prev?.squads[q.id]
     const x = (before ? before.u + (q.u - before.u) * alpha : q.u) * scale
     const y = (before ? before.v + (q.v - before.v) * alpha : q.v) * scale
-    const size = cell * (q.grp === 'horse' ? 4.3 : q.grp === 'bows' ? 4.8 : 5.4)
+    const size = seaHullWidth(q.grp)
     if (!inView(view, x, y, size)) continue
     decks.push({id:q.id, x, y, dir:q.face, side:q.side, size, crew:Math.min(3, q.men), bow:q.grp === 'bows',
       moving:before !== undefined && (before.u !== q.u || before.v !== q.v), aim:cur.end === null ? q.aim : -1, selected:selected.has(q.id)})
@@ -122,10 +136,10 @@ export function drawSea(ctx: CanvasRenderingContext2D, art: Art, view: View, cur
     const before = prev?.heroes.find(p => p.side === h.side)
     const x = (before ? before.u + (h.u - before.u) * alpha : h.u) * scale
     const y = (before ? before.v + (h.v - before.v) * alpha : h.v) * scale
-    const size = cell * 6.3
+    const size = seaHullWidth('hero')
     if (!inView(view, x, y, size)) continue
     decks.push({id:-1-h.side, x, y, dir:h.face, side:h.side, size, crew:1, bow:false,
-      moving:before !== undefined && (before.u !== h.u || before.v !== h.v), aim:-1, hero:h.id, stun:h.stun > 0,
+      moving:before !== undefined && (before.u !== h.u || before.v !== h.v), aim:cur.end === null ? h.atk : -1, hero:h.id, stun:h.stun > 0,
       selected:h.side === 0 && heroSelected})
   }
   decks.sort((a, b) => a.y - b.y)
