@@ -2,7 +2,7 @@
 import type { ZoneData } from './index.ts'
 
 export const ZONE: ZoneData = {
-  hash: "5d3aee6d",
+  hash: "c52831d4",
   w: 918,
   h: 1033,
   size: { "mh-asan": 1.1, "mh-geumhyeon": 0.95, "mh-handeul": 0.85, "mh-hannaru": 1, "mh-jinwi": 1, "mh-mokji-cap": 1.3, "mh-namhan": 1, "mh-sodo": 0.7, "mh-wirye-cap": 1.3, "mh-wonsan": 0.95 },

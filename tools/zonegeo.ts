@@ -33,7 +33,7 @@ import { worldGeoOf } from '../src/realm/data/regions/index.ts'
 import type { ZoneData } from '../src/realm/data/zones/index.ts'
 import type { Realm, RegionId } from '../src/realm/types.ts'
 import { P as TUNE } from '../src/tune/params.ts'
-import { curvePts, segCross, type Pt } from '../src/ui/realm/mapgeo.ts'
+import { curvePts, ferryAt, routePoints, segCross, type Pt } from '../src/ui/realm/mapgeo.ts'
 import { boardTowns, layRoads, terrReach } from '../src/ui/realm/roadlayout.ts'
 
 /** 판마다 구울 때 쓰는 처음 판 — 고을 자리·종류·길은 판을 어떻게 열든 같다 (빈 땅이 된 고을도 구역은 처음 종류로) */
@@ -52,7 +52,7 @@ export function canonicalRealm(region: RegionId): Realm {
   }
 }
 
-/** 구운 구역이 낡았는지 — 고을 자리·종류·길·판 크기를 한 줄로 (FNV-1a). 고을을 옮기면 바뀐다 → tools/bake-zones.ts 를 다시 돌린다 */
+/** 구운 구역이 낡았는지 — 고을 자리·종류·길 곡선과 나루·판 크기를 한 줄로 (FNV-1a). 고을을 옮기면 바뀐다 → tools/bake-zones.ts 를 다시 돌린다 */
 export function zoneHash(region: RegionId, r: Realm): string {
   const RA = REGION_ART[region]
   let s = `${RA.w}x${RA.h}:${RA.terrR}`
@@ -60,7 +60,12 @@ export function zoneHash(region: RegionId, r: Realm): string {
     const p = nodePos(region, n.id) ?? [0.5, 0.5]
     s += `|${n.id}:${p[0].toFixed(5)},${p[1].toFixed(5)}:${n.kind}`
   }
-  for (const e of Object.values(r.edges).sort((a, b) => (a.id < b.id ? -1 : 1))) s += `|${e.id}:${e.a}:${e.b}:${e.kind}`
+  for (const e of Object.values(r.edges).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const a = nodePos(region, e.a) ?? [0.5, 0.5]
+    const b = nodePos(region, e.b) ?? [0.5, 0.5]
+    const shape = routePoints(region, e, a, b, 1, 1)
+    s += '|' + [e.id, e.a, e.b, e.kind, JSON.stringify(shape), JSON.stringify(ferryAt(region, e, 1, 1))].join(':')
+  }
   let h = 2166136261
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
   return (h >>> 0).toString(16).padStart(8, '0')

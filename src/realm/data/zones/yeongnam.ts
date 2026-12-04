@@ -2,7 +2,7 @@
 import type { ZoneData } from './index.ts'
 
 export const ZONE: ZoneData = {
-  hash: "09f7d584",
+  hash: "b36abf8a",
   w: 1024,
   h: 765,
   size: { "y-anya-cap": 1.3, "y-anya-fort": 0.95, "y-apdok-cap": 1.3, "y-bihwa-cap": 1.3, "y-byeokjin-cap": 1.3, "y-chopal-cap": 1.3, "y-dabeol-cap": 1.3, "y-dabeol-v": 1, "y-daegaya-cap": 1.3, "y-daegaya-iron": 0.9, "y-dokro-cap": 1.1, "y-dokro-v": 1.1, "y-eumjeup-cap": 1.3, "y-eumjeup-port": 1.1, "y-gammun-cap": 1.3, "y-goja-cap": 1.1, "y-goja-v": 1, "y-golbeol-cap": 1.3, "y-guya-cap": 1.1, "y-guya-iron": 0.9, "y-guya-v": 1, "y-iseo-cap": 1.3, "y-jomun-cap": 1.3, "y-miri-cap": 1.3, "y-miri-v": 1, "y-sabeol-cap": 1.3, "y-sabeol-v": 1, "y-samul-cap": 1.1, "y-saro-cap": 1.3, "y-saro-fort": 0.95, "y-saro-port": 1.1, "y-sodo-east": 0.7, "y-sodo-west": 0.7, "y-us-cap": 1.3, "y-us-v": 1, "y-usisan-cap": 1.3, "y-usisan-iron": 0.9, "y-w-cheongsong": 0.85, "y-w-geochang": 0.85, "y-w-geoje": 0.85, "y-w-gomgol": 0.85, "y-w-gunwi": 0.85, "y-w-jinju": 0.85, "y-w-namhae": 0.85, "y-w-neoreun": 0.85, "y-w-sancheong": 0.85, "y-w-uiseong": 0.85, "y-w-yeongdeok": 0.85 },

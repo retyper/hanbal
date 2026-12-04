@@ -8,13 +8,12 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { regionNations, startRegion } from '../../src/realm/data/regions/index.ts'
-import type { RegionId } from '../../src/realm/types.ts'
+import { REGION_IDS, regionNations, startRegion } from '../../src/realm/data/regions/index.ts'
 import { curvePts } from '../../src/ui/realm/mapgeo.ts'
 import { boardRoutes, boardTowns, crossCount, roadScale } from '../../src/ui/realm/roadlayout.ts'
 
 describe('길이 꼬이지 않는다', () => {
-  for (const region of ['yeongnam', 'byeonhan-mini', 'mahan'] as RegionId[]) {
+  for (const region of REGION_IDS) {
     it(`${region} — 길끼리 고을 밖에서 엇갈리지 않고, 두 끝은 제 고을이다`, () => {
       const r = startRegion(region, 1, regionNations(region)[0]!)
       const routes = boardRoutes(r)

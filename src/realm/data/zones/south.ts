@@ -2,7 +2,7 @@
 import type { ZoneData } from './index.ts'
 
 export const ZONE: ZoneData = {
-  hash: "9431c404",
+  hash: "7ff08f58",
   w: 1942,
   h: 1434,
   size: { "m-baekje-cap": 1.3, "m-baekje-v": 1, "m-balla-cap": 1.3, "m-balla-port": 1.1, "m-gampyeong-cap": 1.3, "m-gampyeong-port": 1.1, "m-geonma-cap": 1.3, "m-geonma-port": 1.1, "m-goryong-cap": 1.3, "m-gosaburi-cap": 1.3, "m-michuhol-cap": 1.1, "m-mokji-cap": 1.3, "m-mokji-v": 1.1, "m-mujin-cap": 1.3, "m-sangdang-cap": 1.3, "m-sangdang-iron": 0.9, "m-sodo": 0.7, "m-ungcheon-cap": 1.3, "m-wansan-cap": 1.3, "n-haseulla-cap": 1.3, "n-maek-cap": 1.3, "n-siljik-cap": 1.3, "w-byeokgol": 0.85, "w-haenam": 0.85, "w-hongseong": 0.85, "w-jinan": 0.85, "w-pyeongchang": 0.85, "w-seosan": 0.85, "w-uljin": 0.85, "w-wonju": 0.85, "w-yeonggwang": 0.85, "w-yeongju": 0.85, "y-anya-cap": 1.3, "y-anya-fort": 0.95, "y-apdok-cap": 1.3, "y-bihwa-cap": 1.3, "y-byeokjin-cap": 1.3, "y-chopal-cap": 1.3, "y-dabeol-cap": 1.3, "y-dabeol-v": 1, "y-daegaya-cap": 1.3, "y-daegaya-iron": 0.9, "y-dokro-cap": 1.1, "y-dokro-v": 1.1, "y-eumjeup-cap": 1.3, "y-eumjeup-port": 1.1, "y-gammun-cap": 1.3, "y-goja-cap": 1.1, "y-goja-v": 1, "y-golbeol-cap": 1.3, "y-guya-cap": 1.1, "y-guya-iron": 0.9, "y-guya-v": 1, "y-iseo-cap": 1.3, "y-jomun-cap": 1.3, "y-miri-cap": 1.3, "y-miri-v": 1, "y-sabeol-cap": 1.3, "y-sabeol-v": 1, "y-samul-cap": 1.1, "y-saro-cap": 1.3, "y-saro-fort": 0.95, "y-saro-port": 1.1, "y-sodo-east": 0.7, "y-sodo-west": 0.7, "y-us-cap": 1.3, "y-us-v": 1, "y-usisan-cap": 1.3, "y-usisan-iron": 0.9, "y-w-cheongsong": 0.85, "y-w-geochang": 0.85, "y-w-geoje": 0.85, "y-w-gomgol": 0.85, "y-w-gunwi": 0.85, "y-w-jinju": 0.85, "y-w-namhae": 0.85, "y-w-neoreun": 0.85, "y-w-sancheong": 0.85, "y-w-uiseong": 0.85, "y-w-yeongdeok": 0.85 },
