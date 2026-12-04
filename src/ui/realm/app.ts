@@ -147,6 +147,7 @@ import { customDef, customsOf } from '../../realm/data/customs.ts'
 import { lang, setLang, t as tr, LANGS, type Lang } from '../../i18n/index.ts'
 import { nameTable, tnFrom } from '../../i18n/names.ts'
 import { learnNames, learnRealmNames, nm } from '../../i18n/roman.ts'
+import { rk } from '../../i18n/raid.ts'
 import { reportEn } from '../../i18n/story-en.ts'
 import { openCredits } from './credits.ts'
 import { playEnding, playOpening } from './opening.ts'
@@ -1592,7 +1593,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const chip = (ok: boolean, ic: string, label: string, tip: string): string => `<i class="twk${ok ? ' ok' : ''}" data-tip="${esc(tip)}">${ic}<b>${label}</b>${ok ? '<u>✓</u>' : ''}</i>`
     const conds = woke ? '' : `<span class="twcs">${chip(asc, '✦', tr('wake.asc'), tr('wake.ascTip'))}`
       + `${chip(asc && fl >= need, '🔥', tr('wake.flame', { a: Math.min(fl, need), b: need }), tr('wake.flameTip', { n: need }))}`
-      + `${chip((realm?.raidSeals ?? []).includes(x.id), '🏯', tr('wake.raid', { stage: HAEBI_STAGES[SEAL_STAGE].name }), tr('wake.raidTip', { stage: HAEBI_STAGES[SEAL_STAGE].name }))}`
+      + `${chip((realm?.raidSeals ?? []).includes(x.id), '🏯', tr('wake.raid', { stage: rk(HAEBI_STAGES[SEAL_STAGE].name) }), tr('wake.raidTip', { stage: rk(HAEBI_STAGES[SEAL_STAGE].name) }))}`
       + `${chip(false, '⚔', tr('wake.big'), tr('wake.bigTip', { pct: Math.round(R.trueWakeBig * 100) }))}</span>`
     const canView = woke || LOCKED_TRUE_WAKE_PREVIEW
     return `<button class="twc${woke ? ' on' : ''}"${canView ? ` data-act="bust-view" data-src="${ART}awaken2-hd/${bo}.jpg" data-loop="${loop ?? ''}" data-elem="${elemOf(x)}"` : ' disabled'} data-tip="${esc(tr(woke ? 'wake.tipDone' : canView ? 'wake.tipView' : 'wake.tipLocked'))}">`
@@ -5013,7 +5014,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }
     // 장수 열전 — 배너 하나 + 큰 「출전」 (형 11-22 「열전 시작 버튼도 너무 텍스트」) · 한 달에 장수 전체에서 한 번 (raid-month.ts)
     if (ours && bo !== undefined) {
-      const sealed = (r.raidSeals ?? []).includes(x.id), stage = HAEBI_STAGES[SEAL_STAGE].name
+      const sealed = (r.raidSeals ?? []).includes(x.id), stage = rk(HAEBI_STAGES[SEAL_STAGE].name)
       const rOpen = raidOpen(r, x.id), go = rqR && rOpen
       const wake = tw && rOpen ? `<small class="mute">${sealed ? tr('aw.sealDone', { stage }) : tr('aw.sealHow', { stage })}</small>` : ''
       const btn = rOpen

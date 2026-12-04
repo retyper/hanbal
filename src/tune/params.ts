@@ -1301,7 +1301,7 @@ export const HAEBI_STAGES = {
   ford: { name: '물안개 여울', length: 1, hp: 1.7, damage: 1.8, spawn: 1.3, bossHp: 1.8, gold: 2, bg: 'ford.webp', boss: 'boss-ford', bossName: '여울 물두령', eliteName: '정예 여울 도적', elite: 'elite-ford',
     tiers: [['dog', 'runner'], ['runner', 'dog'], ['shield', 'berserker'], ['berserker', 'archer'], ['iron', 'dog']],
     art: { runner: { file: 'enemy-ford-pole', scale: 1.07 }, berserker: { file: 'enemy-ford-net', scale: 1.029 }, archer: { file: 'enemy-ford-barrage-archer', scale: 1.228 } } },
-  palisade: { name: '목책 돌파', length: 1, hp: 2.2, damage: 2.2, spawn: 1.4, bossHp: 2.8, gold: 3.2, bg: 'palisade.webp', boss: 'boss-palisade', bossName: '배신한 성주', eliteName: '정예 수비병', elite: 'elite-palisade',
+  palisade: { name: '불가사리 사냥', length: 1, hp: 2.2, damage: 2.2, spawn: 1.4, bossHp: 2.8, gold: 3.2, bg: 'palisade.webp', boss: 'boss-palisade', bossName: '배신한 성주', eliteName: '정예 수비병', elite: 'elite-palisade',
     tiers: [['shield', 'runner'], ['iron', 'dog'], ['berserker', 'shield'], ['runner', 'firearcher'], ['iron', 'archer']],
     art: { runner: { file: 'enemy-palisade-spear', scale: 1.133 }, shield: { file: 'enemy-palisade-wood-shield', scale: 1.091 }, archer: { file: 'enemy-palisade-barrage-marksman', scale: 1.36 } } },
   /** 11-16 H47·H50~H52: 설원 고개 — 범(멈칫 뒤 길게 덮침) · 반달곰(일어서서 내려침 · 아주 단단함) · 맥족 투창 사냥꾼(붉은 줄 뒤 창) · 두목 H54 설산 우두머리(쇠도리깨) */

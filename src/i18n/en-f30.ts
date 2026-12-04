@@ -23,7 +23,7 @@ export const EN_F30: Partial<Record<Key, string>> = {
   'mapv.govHere': 'Governs this town',
   'mapv.raidOpen': 'Raid target',
   'mapv.raidDone': 'Raid already done this month',
-  'mapv.pacified': 'Town pacified by a raid',
+  'mapv.pacified': 'Hunt completed near this town',
   'mapv.scoutTip': 'Our scouts are watching this town',
   'mapv.scout': 'Scouts',
   'mapv.freeTip': 'Unclaimed site: troops who reach it collect what is piled up, then collect monthly while they stay · Send settlers to make it ours',

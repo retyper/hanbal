@@ -114,7 +114,7 @@ export const RAID_EN: Readonly<Record<string, string>> = {
   // ── 스테이지 · 두목 · 정예 (HAEBI_STAGES) ──
   '숲 산길': 'Forest Trail', '산적 대두목': 'Bandit Warlord', '정예 산적': 'Elite Bandit',
   '물안개 여울': 'Misty Ford', '여울 물두령': 'Ford River Chief', '정예 여울 도적': 'Elite Ford Raider',
-  '목책 돌파': 'Palisade Breach', '배신한 성주': 'Traitor Lord', '정예 수비병': 'Elite Guard',
+  '불가사리 사냥': 'Bulgasari Hunt', '배신한 성주': 'Traitor Lord', '정예 수비병': 'Elite Guard',
   '설원 고개': 'Snowfield Pass', '설산 우두머리': 'Snow Peak Chief', '정예 설산 도적': 'Elite Snow Bandit',
   '불타는 산성': 'Burning Fortress', '불의 반란 장군': 'Rebel Fire General', '정예 반란군': 'Elite Rebel',
   '각성 시련': 'Awakening Trial',

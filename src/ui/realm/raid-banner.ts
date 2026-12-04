@@ -1,11 +1,13 @@
 /**
  * 열전 출전 배너 · 지도 위 열전 표적 (형 11-22 「열전 시작 버튼도 너무 텍스트 · 한 달에 한 캐릭터만 한 번」 → 「제안한 대로 해 봐」).
- *  - 글은 고을 이름과 스테이지 이름 둘뿐 · 나머지는 그림: 스테이지 바탕 · 문장 · 그 스테이지 거대 보스의 그림자 · 보상(곡식 · 쇠 · 상자)
+ *  - 스테이지가 제목, 지도 속 고을은 단독 토벌의 인근 위치로 표시한다.
  *  - 고를 장수는 얼굴 고리(hero-ring.ts)가 그린다 — 큰 초상 · 능력치 · 전투 그림이 움직인다 · 완료 단추는 아래 붙박이(.hrg-go)
  *  - 폰 그래픽 한도: 부드러운 linear-gradient · 움직이는 filter 를 쓰지 않는다 (단색 막 · 작은 transform 만)
  * 이름은 rb- 접두 (다른 화면과 겹치지 않게) · 지도 표시는 .rbty(표적) · .rpac(평정 깃발)
  */
 import { HAEBI_STAGES } from '../../tune/params.ts'
+import { t } from '../../i18n/index.ts'
+import { rk } from '../../i18n/raid.ts'
 import type { RaidStage } from '../../realm/raid-bounty.ts'
 
 const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -23,12 +25,13 @@ export interface RaidBannerData {
 /** 배너 — art 는 realm/ 까지의 주소. small: 장수 판 안의 작은 판 */
 export function raidBannerHtml(art: string, b: RaidBannerData, small = false): string {
   const st = HAEBI_STAGES[b.stage]
+  const context = b.place ? t('rb.near', { place: b.place }) : t('rb.solo')
   const reward = b.place !== ''
     ? `<span class="rb-rw"><i><img src="${art}icon/${b.grainIcon}.png" alt="">${b.grain}</i><i><img src="${art}icon/${b.ironIcon}.png" alt="">${b.iron}</i><i><img src="${art}raid/chest.png" alt=""></i></span>` : `<span class="rb-rw"><i><img src="${art}raid/coins.png" alt=""></i><i><img src="${art}raid/chest.png" alt=""></i></span>`
   return `<div class="rb-ban${small ? ' sm' : ''}" style="--rb-bg:url('${art}raid/${st.bg}')">`
     + `<img class="rb-boss" src="${art}raid/boss-face-${b.stage}.webp" alt="">`
     + `<img class="rb-em" src="${art}raid/emblem-${b.stage}.png" alt="">`
-    + `<span class="rb-t">${b.place !== '' ? `<b>${esc(b.place)}</b>` : ''}<span>${esc(st.name)}</span></span>${reward}</div>`
+    + `<span class="rb-t"><b>${esc(rk(st.name))}</b><span>${esc(context)}</span></span>${reward}</div>`
 }
 
 export const RAID_BANNER_CSS = `

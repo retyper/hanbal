@@ -23,7 +23,7 @@ export const KO_F30 = {
   'mapv.govHere': '이 고을을 맡았다',
   'mapv.raidOpen': '열전 표적',
   'mapv.raidDone': '이번 달 열전은 다녀왔습니다',
-  'mapv.pacified': '열전으로 평정한 고을',
+  'mapv.pacified': '고을 인근 열전 토벌 완료',
   'mapv.scoutTip': '척후가 이 고을을 엿본다',
   'mapv.scout': '척후',
   'mapv.freeTip': '주인 없는 터: 군사가 닿으면 쌓인 것을 거두고, 머무는 동안 달마다 거둡니다 · 우리 땅으로는 개척단',

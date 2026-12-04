@@ -9,6 +9,7 @@ import type { Clocked } from '../src/realm/calendar.ts'
 import { chapterTag } from '../src/realm/data/campaign.ts'
 import { TUT_STEPS, tutBandHtml, tutCss } from '../src/ui/realm/tutorial.ts'
 import { FIRSTS } from '../src/ui/realm/firsts.ts'
+import { raidBannerHtml } from '../src/ui/realm/raid-banner.ts'
 import { BOARDS, boardHtml, slotsHtml, titleHtml, type FrontKit } from '../src/ui/realm/front.ts'
 
 const kit: FrontKit = {
@@ -59,6 +60,18 @@ describe('t()', () => {
   })
   it('기본은 한국어 (노드 시험)', () => {
     assert.equal(t('title.learnFirst'), '온조의 첫 출정')
+  })
+})
+
+describe('열전 배너의 목표와 위치', () => {
+  const bounty = { stage: 'palisade', place: '목지 도읍', grain: 188, iron: 47, grainIcon: 'grain', ironIcon: 'iron' } as const
+  it('불가사리 사냥이 제목이고 고을은 단독 토벌의 위치다', () => {
+    forceLang('ko')
+    assert.match(raidBannerHtml('/a/', bounty), /<b>불가사리 사냥<\/b><span>목지 도읍 인근 · 단독 토벌<\/span>/)
+  })
+  it('영어와 고을 표적 없는 열전에도 토벌 맥락이 보인다', () => {
+    forceLang('en')
+    assert.match(raidBannerHtml('/a/', { ...bounty, place: '' }), /<b>Bulgasari Hunt<\/b><span>Solo Hunt<\/span>/)
   })
 })
 
