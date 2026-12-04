@@ -1016,10 +1016,10 @@ export const FRONT_CSS = `
   .ap .prologue .pera p:last-child { margin-bottom: 0; }
   .ap .prologue .pera .l1 { line-height: 1.2; font-size: clamp(26px, 6.3vh, 42px); }
   .ap .prologue .pmname { font-size: clamp(12px, 2.7vh, 17px); }
-  .ap .prologue .pyou { flex-flow: row nowrap; gap: clamp(14px, 4vw, 44px); max-width: 780px; margin: auto; }
+  .ap .prologue .pyou { flex-flow: row nowrap; gap: clamp(14px, 3vw, 36px); max-width: 880px; margin: auto; }
   .ap .prologue .pyou .pface { width: min(25vw, 43vh, 220px); flex: none; }
   .ap .prologue .pt { min-width: 0; }
-  .ap .prologue .pt p { margin-bottom: 8px; line-height: 1.4; }
+  .ap .prologue .pt p { margin-bottom: 6px; line-height: 1.4; }
   .ap .prologue .custs { gap: 4px; }
   .ap .prologue .cust { min-width: 60px; }
   .ap .prologue .pgoal { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 10px clamp(12px, 3vw, 32px); align-items: center; }
@@ -1039,6 +1039,11 @@ export const FRONT_CSS = `
   .ap .prologue .wsub i { font-size: 12px; gap: 2px; }
   .ap .prologue .wsi { width: 19px; height: 19px; }
   .ap .prologue .ptip { grid-column: 1 / -1; margin: 0; line-height: 1.4; }
+}
+@media (orientation: landscape) and (max-height: 460px) {
+  .ap .prologue.s1 { padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom)); }
+  .ap .prologue .pyou .pface { width: min(23vw, 40vh); }
+  .ap .prologue .pt p { line-height: 1.32; }
 }
 @media (orientation: portrait) {
   .ap .prologue .pera .pmap { width: min(100%, 41vh); margin-bottom: 10px; }

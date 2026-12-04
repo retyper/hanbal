@@ -13,7 +13,7 @@ import { beginBossFeel, entryShift, bossShake, drawBossAir, drawBossGround, draw
 import { RAID_BOSS_FEEL as BFEEL } from '../tune/params.ts'
 import { HAEBI_RUN as C, HAEBI_MOBS as M, HAEBI_CHAMPION as B, HAEBI_STAGES as ST, HAEBI_ULT as U, HAEBI_FX as K, HAEBI_PALISADE as WL } from '../tune/params.ts'
 import { genArtOf } from '../realm/data/art.ts'
-import { areaScale, awakenedLook, barrageArcher, charge, missileLife, slamRadius, slamWindup, type HaebiRun, type Kit, type Missile, type Mob, type StageId } from './haebi.ts'
+import { AXE_CRACK_COLOR, AXE_SWING_COLOR, areaScale, awakenedLook, barrageArcher, charge, missileLife, slamRadius, slamWindup, type HaebiRun, type Kit, type Missile, type Mob, type StageId } from './haebi.ts'
 import { fieldView } from './camera.ts'
 import { WALK_CYCLE } from './walk-cycle.ts'
 import { attackFrame, attackRole, heroPose, idleFrame, type HeroPose } from './hero-motion.ts'
@@ -1136,11 +1136,9 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       const img=images.get('raid/lightning-strip.png'),dx=f.x2-f.x,dy=f.y2-f.y
       ctx.translate(f.x,f.y-20);ctx.rotate(Math.atan2(dy,dx))
       if(img) ctx.drawImage(img,impactFrame(age)*256,0,256,128,0,-14,Math.hypot(dx,dy),28)
-    } else if (f.kind === 'slash') {
-      effectStrip(ctx,images,'slash',f.x,f.y-C.heroShotHeight,f.r,age,f.angle)
     } else if (f.kind === 'thrust' && f.lash) {
       drawLash(ctx, s, f, age)
-    } else if (f.kind === 'thrust') {
+    } else if (f.kind === 'thrust' && f.color !== AXE_CRACK_COLOR) {
       // A quick, narrow line with a point that travels down the reach.
       ctx.translate(f.x, f.y - C.heroShotHeight); ctx.rotate(f.angle)
       const tip = f.r * Math.min(1, age * 3 + .3), tail = Math.max(0, tip - f.r * .72)
@@ -1148,7 +1146,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       ctx.fillStyle = '#fff2c9'
       ctx.beginPath(); ctx.moveTo(tail, 0); ctx.lineTo(tip - width * 2.3, -width * .43)
       ctx.lineTo(tip, 0); ctx.lineTo(tip - width * 2.3, width * .43); ctx.closePath(); ctx.fill()
-    } else if (f.kind === 'smash') {
+    } else if (f.kind === 'slash' && f.color === AXE_SWING_COLOR) {
       const x = f.x + Math.cos(f.angle) * f.r * .55, y = f.y + Math.sin(f.angle) * f.r * .55
       const radius = f.r * (.26 + .35 * age)
       const dust = f.r * (.36 + .33 * age)
@@ -1165,13 +1163,15 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
         const rockX = x + Math.cos(angle) * spread, rockY = y + Math.sin(angle) * spread * .48 - 21 * Math.sin(age * Math.PI)
         ctx.beginPath(); ctx.moveTo(rockX - 3, rockY + 2); ctx.lineTo(rockX, rockY - 3); ctx.lineTo(rockX + 4, rockY + 1); ctx.closePath(); ctx.fill()
       }
-    } else if (f.kind === 'fracture') {
+    } else if (f.kind === 'thrust') {
       ctx.translate(f.x, f.y); ctx.rotate(f.angle)
       ctx.globalAlpha *= 1 - age
       ctx.beginPath(); ctx.moveTo(0, 0)
       const reach = f.r * Math.min(1, .4 + 2.5 * age)
       for (let i = 1; i <= 6; i++) ctx.lineTo(reach * i / 6, (i % 2 === 1 ? 6 : -5) * (1 - i / 7))
       ctx.stroke()
+    } else if (f.kind === 'slash') {
+      effectStrip(ctx,images,'slash',f.x,f.y-C.heroShotHeight,f.r,age,f.angle)
     } else if (f.kind === 'thud') {
       // 돌팔매가 떨어진 자리: 흙먼지 고리 + 작은 터짐 (맞는 둘레 그대로)
       ctx.globalAlpha *= 1 - age; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (.5 + .5 * age), f.r * .55 * (.5 + .5 * age), 0, 0, Math.PI * 2); ctx.stroke()
