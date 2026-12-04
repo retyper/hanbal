@@ -24,7 +24,7 @@ import { bindElevations, bowDistance, elevationAt, fieldBowDistance } from './bo
 import { clamp, dist2, idiv, isqrt, nearestDir, stepToward } from './num.ts'
 import { campPointU, groundAt, walkable } from './map.ts'
 import { G_BLOCK, G_DEEP, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, G_FORD, G_RIVER, FIELD_SEASONS, GRPS, HERO_ART_DEFAULT, HERO_ARTS, HERO_DIR, HERO_DIRS, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_RETREAT, OP_SKILL, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, WHY_NONE, CMD_COUNTER, CMD_HEIGHT, OP_AIM, OP_RALLY, ORD_HOLD, ORD_ATTACK, ORD_CHARGE, ORD_FLANK, ORD_MOVE, ORD_NONE, ORD_VOLLEY, HIT_PLAIN, HIT_GOOD, HIT_BLOCKED, LOSS_ARROW, LOSS_BLADE, KIND_BEATS } from './types.ts'
-import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_CALL, STANCE_NONE, TARGET_FLAGSHIP } from './types.ts'
+import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_CALL, OP_CAPTURE_HERO, STANCE_NONE, TARGET_FLAGSHIP } from './types.ts'
 import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, MoveFormation, Point, Squad, UnitKind } from './types.ts'
 import { addShock, auraOf, emit, gritTick, heroInput, heroMove, heroStrike, heroTakeHits, pruneEvents, standOf } from './hero.ts'
 import { armyInit, armyInput, armyTick, flankStep, follows, runMul, standing } from './army.ts'
@@ -145,7 +145,7 @@ export function createField(setup: LiveSetup): FieldState {
   // 목책이 부서지면 칸이 바뀌므로 판은 지도 사본(칸 · 조각)을 쥔다 — 같은 지도로 다시 시작해도 안 변한다
   const map: FieldMap = { ...setup.map, ...(setup.map.elevations ? {elevations:setup.map.elevations.slice()} : {}), cells: setup.map.cells.slice(), pieces: setup.map.pieces.map(p => ({ ...p, rem: 0 })) }
   if (map.elevations) bindElevations(map.cells,map.elevations)
-  const s: FieldState = { tick: 0, seed: setup.seed, map, squads: [], heroes: [], anchor: [], route: [[], [], [], [], [], []], grpWhy: [0, 0, 0], grpWhyTick: [-1, -1, -1], stats: { flankHits: [0, 0], artMorale: [0, 0], killed: [0, 0], lost: [0, 0], moraleBy: [noCause(), noCause()] }, lineup: [0, 0], breakTick: [-1, -1], breakWhy: [0, 0], stood: [0, 0], standTick: [-1, -1], bladeTick: [0, 0], planTick: [-1, -1], ai: [setup.sides?.[0]?.player ? 0 : 1, setup.sides?.[1]?.player ? 0 : 1], frontLockTick: [-1, -1], used: [0, 0, 0, 0], broken: [0, 0], end: null, winner: -1, log: { dropped: 0, accepted: [], events: [] } }
+  const s: FieldState = { ...(setup.captureHero ? { heroCapture: { key: setup.key, guaranteed: setup.captureHero.guaranteed, result: null } } : {}), tick: 0, seed: setup.seed, map, squads: [], heroes: [], anchor: [], route: [[], [], [], [], [], []], grpWhy: [0, 0, 0], grpWhyTick: [-1, -1, -1], stats: { flankHits: [0, 0], artMorale: [0, 0], killed: [0, 0], lost: [0, 0], moraleBy: [noCause(), noCause()] }, lineup: [0, 0], breakTick: [-1, -1], breakWhy: [0, 0], stood: [0, 0], standTick: [-1, -1], bladeTick: [0, 0], planTick: [-1, -1], ai: [setup.sides?.[0]?.player ? 0 : 1, setup.sides?.[1]?.player ? 0 : 1], frontLockTick: [-1, -1], used: [0, 0, 0, 0], broken: [0, 0], end: null, winner: -1, log: { dropped: 0, accepted: [], events: [] } }
   if (invalidSetup(setup)) { s.end = 'invalid'; return s }
   if (setup.mvp === true) s.mvp = 1
   if (setup.mvp === true && setup.mvpTricks === true) s.tricks = 1
@@ -452,6 +452,7 @@ function inputOk(s: FieldState, i: FieldInput): boolean {
   const inMap = i.u >= 0 && i.v >= 0 && i.u <= s.map.u * unit && i.v <= s.map.w * unit
   if (i.formation && i.op !== OP_MOVE) return false
   switch (i.op) {
+    case OP_CAPTURE_HERO: return i.g === 3 && i.u === 0 && i.v === 0 && liveCaptureChance(s) > 0
     case OP_BREACH: {
       const piece = s.map.pieces.find(p => p.id === i.u)
       return i.v === 0 && i.g !== 1 && !!piece && piece.owner === 1 && piece.hp > 0 && !piece.open && (piece.kind !== 'moat' || i.g === 0)
@@ -474,6 +475,36 @@ function inputOk(s: FieldState, i: FieldInput): boolean {
   }
 }
 
+/** Close contact must be made by a living melee formation or the allied commander. */
+export function captureContact(s: FieldState, foe: Hero): 'horse' | 'front' | 'hero' | null {
+  const reach = P.realm.fieldCapReachCells * P.field.unit
+  const touching = (grp: Grp) => s.squads.some(q => q.side === 0 && q.grp === grp && q.men > 0 && !q.flee
+    && heroGap2(foe, q) <= reach * reach && bladeLine(s.map, q, foe))
+  if (touching('horse')) return 'horse'
+  if (touching('front')) return 'front'
+  const me = s.heroes.find(h => h.side === 0)
+  const distance = reach + 2 * Math.round(P.field.unit * P.field.heroBoxPermille / MILLI)
+  return me && !me.stun && dist2(me.u, me.v, foe.u, foe.v) <= distance * distance && bladeLine(s.map, me, foe) ? 'hero' : null
+}
+
+/** Exact displayed chance in thousandths. The same condition governs replay. */
+export function liveCaptureChance(s: FieldState): number {
+  if (!s.heroCapture || s.heroCapture.result || s.end !== null) return 0
+  const foe = s.heroes.find(h => h.side === 1)
+  if (!foe) return 0
+  const R = P.realm
+  const breaking = s.breakTick[1] >= 0
+  const weakened = breaking || foe.stun > 0 || sideMorale(s, 1) < m(R.tacBreakMorale) + P.field.standAbovePermille
+  if (!weakened) return 0
+  const by = captureContact(s, foe)
+  if (by === null) return 0
+  if (s.heroCapture.guaranteed) return MILLI
+  const me = s.heroes.find(h => h.side === 0)
+  const bonus = (foe.stun > 0 ? m(R.fieldCapDownBonus) : 0) + (by === 'horse' ? m(R.fieldCapHorseBonus) : 0)
+  const mu = idiv(m(R.tacCapPerMu) * ((me?.mu ?? 0) - foe.mu), 10)
+  return clamp(m(breaking ? R.captureRout : R.captureLose) + bonus + mu, 0, m(R.captureMax))
+}
+
 /** 입력 하나를 받는다 — 명령 수 제한은 없다 (50 조작 v2 · C2). 한 틱에 받는 수의 상한만 stepField 가 지킨다 */
 function applyInput(s: FieldState, i: FieldInput): void {
   // 물러남은 언제든 · op 만 본다 (무리 번호·자리는 상관없다 · 30 §6 규칙 3) — 기록에는 g 0 으로 남겨 기록 줄이 늘 읽힌다
@@ -485,6 +516,13 @@ function applyInput(s: FieldState, i: FieldInput): void {
   // 정수가 아닌 입력은 기록에 못 들어간다 (기록 전체가 안 읽히므로 받는 쪽에서 버린다)
   if (![i.g, i.op, i.u, i.v].every(Number.isInteger) || !(i.g >= 0 && i.g <= (s.mvp === 1 ? (s.base !== undefined ? 5 : 4) : 3)) || !inputOk(s, i)) { s.log.dropped++; return }
   s.log.accepted.push({ tick: i.tick, g: i.g, op: i.op, u: i.u, v: i.op === OP_DASH ? 0 : i.v, ...(i.formation ? { formation: i.formation } : {}) })
+  if (i.op === OP_CAPTURE_HERO) {
+    const capture = s.heroCapture!
+    const caught = roll(s.seed, 0, capture.key + ':captureHero') * MILLI < liveCaptureChance(s)
+    capture.result = caught ? 'caught' : 'escaped'
+    if (caught) s.heroes = s.heroes.filter(h => h.side !== 1)
+    return
+  }
   if (i.op === OP_BREACH) {
     const p = s.map.pieces.find(piece => piece.id === i.u)!, unit = P.field.unit
     const contact = (q: Point): Point => ({

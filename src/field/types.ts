@@ -63,6 +63,8 @@ export const OP_RALLY = 9
 /** 원군 부르기 (g 3 · 시험판·실험실만 · 판에 한 번) — 편의 원군이 「부르면 옴」이면 callSec 초 뒤에 온다 */
 export const OP_CALL = 10
 export const OP_BREACH = 11
+/** One live attempt on a weakened enemy commander. g=3, u=v=0. */
+export const OP_CAPTURE_HERO = 12
 
 /** 방향 번호의 수 */
 export const HERO_DIRS = 16
@@ -422,6 +424,7 @@ export interface LiveSetup {
   /** Calendar season when the battle rules use another season's weather (clear June). */
   visualSeason?: FieldSeason
   /** 원군 (실험실 L2) — 편마다 하나 또는 없음 */
+  captureHero?: { guaranteed: boolean }
   waves?: readonly (LiveReinf & {side:0|1})[]
   reinf?: readonly [LiveReinf | null, LiveReinf | null]
 }
@@ -444,6 +447,7 @@ export interface FieldState {
   base?: number
   /** 적 진영 안에서 방해받지 않고 점령한 틱 수 */
   capture?: number
+  heroCapture?: { key: string; guaranteed: boolean; result: 'caught' | 'escaped' | null }
   tick: number
   seed: number
   map: FieldMap

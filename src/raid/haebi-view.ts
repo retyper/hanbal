@@ -1141,9 +1141,37 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
     } else if (f.kind === 'thrust' && f.lash) {
       drawLash(ctx, s, f, age)
     } else if (f.kind === 'thrust') {
-      // 창 찌르기: 베기 띠를 찌른 방향으로 길고 납작하게 (길이 = 찌른 거리)
-      ctx.translate(f.x, f.y - C.heroShotHeight); ctx.rotate(f.angle); ctx.scale(1, .32)
-      effectStrip(ctx, images, 'slash', f.r / 2, 0, f.r / 2, age)
+      // A quick, narrow line with a point that travels down the reach.
+      ctx.translate(f.x, f.y - C.heroShotHeight); ctx.rotate(f.angle)
+      const tip = f.r * Math.min(1, age * 3 + .3), tail = Math.max(0, tip - f.r * .72)
+      const width = Math.max(2, 10 * (1 - age))
+      ctx.fillStyle = '#fff2c9'
+      ctx.beginPath(); ctx.moveTo(tail, 0); ctx.lineTo(tip - width * 2.3, -width * .43)
+      ctx.lineTo(tip, 0); ctx.lineTo(tip - width * 2.3, width * .43); ctx.closePath(); ctx.fill()
+    } else if (f.kind === 'smash') {
+      const x = f.x + Math.cos(f.angle) * f.r * .55, y = f.y + Math.sin(f.angle) * f.r * .55
+      const radius = f.r * (.26 + .35 * age)
+      const dust = f.r * (.36 + .33 * age)
+      ctx.globalAlpha *= 1 - age
+      for (let side = -1; side <= 1; side++) {
+        drawFx(ctx, images, 'fx_dust_puff', x + side * radius * .6, y - 9 - age * dust * .22, dust, dust * .66)
+      }
+      ctx.strokeStyle = '#e9b36d'
+      ctx.lineWidth = 3.5
+      ctx.beginPath(); ctx.ellipse(x, y, radius, radius * .44, 0, 0, TAU); ctx.stroke()
+      ctx.fillStyle = '#493425'
+      for (let i = 0; i < 6; i++) {
+        const angle = i * TAU / 6 + .3, spread = radius * (i % 2 ? .7 : .96)
+        const rockX = x + Math.cos(angle) * spread, rockY = y + Math.sin(angle) * spread * .48 - 21 * Math.sin(age * Math.PI)
+        ctx.beginPath(); ctx.moveTo(rockX - 3, rockY + 2); ctx.lineTo(rockX, rockY - 3); ctx.lineTo(rockX + 4, rockY + 1); ctx.closePath(); ctx.fill()
+      }
+    } else if (f.kind === 'fracture') {
+      ctx.translate(f.x, f.y); ctx.rotate(f.angle)
+      ctx.globalAlpha *= 1 - age
+      ctx.beginPath(); ctx.moveTo(0, 0)
+      const reach = f.r * Math.min(1, .4 + 2.5 * age)
+      for (let i = 1; i <= 6; i++) ctx.lineTo(reach * i / 6, (i % 2 === 1 ? 6 : -5) * (1 - i / 7))
+      ctx.stroke()
     } else if (f.kind === 'thud') {
       // 돌팔매가 떨어진 자리: 흙먼지 고리 + 작은 터짐 (맞는 둘레 그대로)
       ctx.globalAlpha *= 1 - age; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (.5 + .5 * age), f.r * .55 * (.5 + .5 * age), 0, 0, Math.PI * 2); ctx.stroke()

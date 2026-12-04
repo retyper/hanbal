@@ -23,6 +23,7 @@ import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync, readdirSy
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { decodePng, encodePng } from './png.mjs'
+import { motionFindings } from './asset-motion.mjs'
 
 const REPO = new URL('..', import.meta.url)
 const P = (rel) => new URL(rel, REPO)
@@ -57,6 +58,7 @@ const CHECKS = {
   L3: { name: '같은-사람', blocks: '서 있을 때와 공격할 때 옷·머리색이 달라 다른 사람처럼 보이는 띠를 막는다' },
   L4: { name: '띠-파일', blocks: '띠 파일이 없거나 비었거나 칸 수가 틀려 그림이 깨지는 것을 막는다' },
   L5: { name: '명령그림', blocks: '전장 명령 둘이 같은 그림을 쓰거나(돌격=내닫기) 옛 깃발 그림이 단추에 남는 것을 막는다' },
+  L7: { name: '동작·화풍', blocks: '서기와 다른 색·질감, 반복 자세, 칸 경계에서 잘린 동작을 찾는다' },
   L6: { name: '눈검수', blocks: '서 있을 때와 공격할 때 얼굴·머리·옷 짜임이 달라 다른 사람처럼 보이는 띠를 막는다 (색 숫자가 못 잡는 것 · Claude 눈 검수 결과)' },
 }
 
@@ -71,7 +73,7 @@ function checkL6(man) {
     if (!existsSync(P(f))) continue // L4 가 잡는다
     const sha = createHash('sha1').update(readFileSync(P(f))).digest('hex')
     if (!c || c.sha1 !== sha) fails.push({ id: `unseen:${k}`, msg: `${k}: 바뀐(또는 새) 띠를 눈 검수하지 않았다 → node --experimental-strip-types tools/asset-vision.mjs ${k} 를 돌려 결과(tools/asset-vision-cache.json)를 같이 커밋해라` })
-    else if (!c.same) fails.push({ id: k, msg: `${k}: 서기와 다른 칸이 다른 사람이다 (눈 검수 ${c.confidence ?? '?'}): ${(c.problems ?? []).map((p) => `칸${p.cell} ${p.what}`).join(' / ').slice(0, 300)} → 서기를 기준으로 그 동작 칸을 다시 그려라 (증거 줄 D:/에셋창고/tmp/asset-vision/${k}.png)` })
+    else if (c.same !== true) fails.push({ id: k + '@' + sha, msg: `${k}: 서기와 다른 칸이 다른 사람이다 (눈 검수 ${c.confidence ?? '?'}): ${(c.problems ?? []).map((p) => `칸${p.cell} ${p.what}`).join(' / ').slice(0, 300)} → 서기를 기준으로 그 동작 칸을 다시 그려라 (증거 줄 D:/에셋창고/tmp/asset-vision/${k}.png)` })
     else pass++
   }
   return { pass, fails }
@@ -225,11 +227,12 @@ const tv = (A, B) => { let d = 0; for (let i = 0; i < A.length; i++) d += Math.a
 function identityOf(s) {
   const idleH = new Float64Array(27)
   for (const c of IDLE) { const h = histOf(s, c); for (let i = 0; i < 27; i++) idleH[i] += h[i] / IDLE.length }
-  const per = ATTACK.map((c) => tv(idleH, histOf(s, c)))
-  const walk = [4, 5, 6, 7, 8, 9, 10, 11].map((c) => tv(idleH, histOf(s, c)))
+  const distance = Array.from({ length: 20 }, (_, c) => tv(idleH, histOf(s, c)))
+  const per = ATTACK.map((c) => distance[c])
+  const walk = distance.slice(4, 12)
   const sorted = per.slice().sort((x, y) => x - y)
   const worst = ATTACK[per.indexOf(sorted[sorted.length - 1])] // 증거판에 보일 칸 = 가장 먼 공격 칸
-  return { dist: med(per), walk: med(walk), per, worst }
+  return { dist: med(per), walk: med(walk), per, worst, distance }
 }
 
 // ── 검사 ────────────────────────────────────────────────────────────────────
@@ -415,7 +418,25 @@ async function main() {
   const l3 = checkL3(rows, l1.users)
   const l5 = await checkL5()
   const l6 = checkL6(man)
-  const res = { L1: l1, L2: l2, L3: l3, L4: l4, L5: l5, L6: l6 }
+  const inspected = rows.filter(r => !r.mount && !GENERIC.has(r.key.slice(4)))
+  const motion = inspected.map(r => ({ key: r.key, issues: motionFindings(r.s, r.idn.distance) }))
+  const l7 = { pass: motion.filter(r => !r.issues.length).length, fails: motion.flatMap(r => r.issues.flatMap(({ code, phase, frames }) => frames.map(frame => ({
+    id: r.key + ':' + code + ':' + phase + ':' + frame,
+    msg: r.key + ' ' + phase + ' 칸 ' + frame + ' · ' + ({ palette:'대기 칸과 색 차이', edge:'그림이 칸 경계에 닿음', repeat:'같은 자세 반복', texture:'대기 칸과 명암 경계의 밀도 차이' })[code],
+  })))) }
+  const res = { L1: l1, L2: l2, L3: l3, L4: l4, L5: l5, L6: l6, L7: l7 }
+  if (args.has('--queue')) {
+    mkdirSync(OUT, { recursive: true })
+    const l6ByKey = new Map(l6.fails.map(f => [f.id.replace(/^unseen:/, '').split('@')[0], f.msg]))
+    const l2ByKey = new Map(l2.fails.map(f => [f.id, f.msg]))
+    const l3ByKey = new Map(l3.fails.map(f => [f.id, f.msg]))
+    const jobs = motion.flatMap(r => {
+      const findings = [l2ByKey.get(r.key), l3ByKey.get(r.key), l6ByKey.get(r.key)].filter(Boolean)
+      return findings.length || r.issues.length ? [{ key:r.key, reference: fileOf(r.key), standingFrames:[0,1,2,3], findings, motion:r.issues }] : []
+    })
+    writeFileSync(OUT + '/regenerate.json', JSON.stringify(jobs, null, 2) + '\n')
+    console.log('재검토 후보 ' + jobs.length + '개 · ' + OUT + '/regenerate.json')
+  }
   if (args.has('--calib')) console.log(`재기 ${((Date.now() - t0) / 1000).toFixed(1)}초`)
 
   if (args.has('--calib')) {

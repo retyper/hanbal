@@ -125,17 +125,17 @@ test('기기 칸: 넣고 · 판 가운데 닫힌 판은 떠남으로 · 올린 �
   }
 })
 
-test('확대 카메라: 판을 건드리지 않는다 (같은 판 해시) · 세 단계 순환 · 판 밖이 보이지 않는다', () => {
+test('확대 카메라: 판을 건드리지 않는다 (같은 판 해시) · 네 단계 순환 · 판 밖이 보이지 않는다', () => {
   const plain = play(5, 60, { stage: 'forest' }).s
   const cam = newCam(0)
   let n = 0
   const zoomed = play(5, 60, { stage: 'forest' }, Infinity, (s) => { if (++n % 900 === 0) cam.level = nextLevel(cam.level); followCam(cam, s.x, s.y, 1 / 60) }).s
   assert.equal(hash(zoomed), hash(plain), '카메라를 돌려도 판은 같다')
-  assert.deepEqual([0, 1, 2].map(nextLevel), [1, 2, 0]); assert.deepEqual([0, 1, 2].map(closest), [false, false, true])
-  assert.deepEqual(Z.levels.slice(), [1, 1.35, 1.8])
+  assert.deepEqual([0, 1, 2, 3].map(nextLevel), [1, 2, 3, 0]); assert.deepEqual([0, 1, 2, 3].map(closest), [false, false, false, true])
+  assert.deepEqual(Z.levels.slice(), [1, 1.35, 1.8, 2.2])
   // 가장 가까이 · 장수가 왼쪽 위 끝 → 가운데는 가장자리에서 멈춘다
-  const c = newCam(2); followCam(c, 0, 0, 0, true)
-  assert.equal(c.zoom, 1.8)
+  const c = newCam(3); followCam(c, 0, 0, 0, true)
+  assert.equal(c.zoom, 2.2)
   const left = c.x - C.width / 2 / c.zoom, top = c.y - C.height / 2 / c.zoom
   assert.ok(Math.abs(left) < 1e-9 && Math.abs(top) < 1e-9, '판 밖(음수 자리)이 보이지 않는다')
   // 판 가운데에서는 장수가 화면 가운데

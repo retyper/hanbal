@@ -386,11 +386,9 @@ function oldMapHtml(k: FrontKit, r: Realm, region: RegionId): string {
   // 상자 가운데에 (fx, fy) 가 오게 — 왼쪽 위 기준으로 키운 뒤 옮긴다 (상자 높이의 반 = 그림 높이의 32.08%)
   const at = (x: number, y: number, zz: number): string => `translate(${(50 - x * zz * 100).toFixed(2)}%, ${(32.08 - y * zz * 100).toFixed(2)}%) scale(${zz})`
   const key = `pmz-${region.replace(/[^a-z]/g, '')}`
-  // 이름표는 고리 바로 아래 — 고리 반지름을 상자 높이 몫으로
-  const below = Math.min(44, ((ring / 0.625) * 100) / 2 + 2) + (rt - 50)
   return `<style>@keyframes ${key}{0%,18%{transform:${at(0.5, 0.5, 1)}}100%{transform:${at(cx, cy, z)}}}</style>`
     + `<div class="pmap"><div class="pmw" style="animation-name:${key}"><img src="${k.art}map/oldmap.jpg" alt=""><b class="pold" style="left:40%;top:36%">${t('fr.oldJoseon')}</b></div>`
-    + `<i class="pring" style="width:${(ring * 100).toFixed(1)}%;left:${rl.toFixed(1)}%;top:${rt.toFixed(1)}%"></i><b class="pmname" style="left:${rl.toFixed(1)}%;top:calc(50% + ${Math.min(92, below).toFixed(1)}%)">${k.esc(OLDMAP_NAME[region])}</b></div>`
+    + `<i class="pring" style="width:${(ring * 100).toFixed(1)}%;left:${rl.toFixed(1)}%;top:${rt.toFixed(1)}%"></i><b class="pmname">${k.esc(OLDMAP_NAME[region])}</b></div>`
 }
 
 /** 지난 판에서 따라온 장수 (계승 가신 — legacy.ts) */
@@ -413,9 +411,9 @@ export function prologueHtml(k: FrontKit, r: Realm, step: number): string {
     // 배우는 판은 백제가 서던 해 — 『삼국사기』 온조왕 원년 (기원전 18)
     const wk = (['tutorial', 'mahan', 'seorabeol', 'gujibong', 'daemusin', 'jumong'] as const).find((x) => x === region) ?? 'other'
     const [when, age] = [tk(`pro.when.${wk}`), tk(`pro.age.${wk}`)]
-    body = `<div class="pl pera">${oldMapHtml(k, r, region)}<p class="l1">${when}</p><p class="l2">${age}</p>`
+    body = `<div class="pl pera">${oldMapHtml(k, r, region)}<div class="pcopy"><p class="l1">${when}</p><p class="l2">${age}</p>`
       + `<p class="l3">${k.esc(ERA[region])}</p>`
-      + `<p class="l4">${r.known !== undefined ? t('fr.knownOnly') : t('fr.eachOwn')}</p></div>`
+      + `<p class="l4">${r.known !== undefined ? t('fr.knownOnly') : t('fr.eachOwn')}</p></div></div>`
   } else if (step === 1) {
     body = `<div class="pl pyou">${k.face(me, 'pface')}<div class="pt">${k.emblem(me, 'pem')}<b>${k.esc(f?.name ?? '')}</b>`
       + `<span>${k.esc(n?.place ?? '')}</span>${ruler !== undefined ? `<p class="who">${t('fr.ruler', { name: k.esc(ruler.name) })}</p>` : ''}`
@@ -1001,6 +999,51 @@ export const FRONT_CSS = `
 .ap .prologue .pgoal .gpaths .gpi { width: 32px; height: 32px; object-fit: contain; } .ap .prologue .pgoal .gpaths li > b { color: #7a1f10; font-size: 16px; white-space: nowrap; }
 .ap .prologue .pgoal .gpaths li > span { font-size: 13.5px; line-height: 1.4; color: #3a2412; word-break: keep-all; overflow-wrap: anywhere; } .ap .prologue .pgoal .gpaths li > span b { color: #7a1f10; }
 .ap .prologue .pgoal .glose { margin: 8px 0 0; font-size: 13.5px; font-weight: 700; color: #7a1f10; }
+
+/* Landscape has room across the page even when the available height is small. */
+.ap .prologue .pnav { flex: none; }
+.ap .prologue .pnav .btn { min-height: 44px; }
+.ap .prologue .pmname { inset: auto 8px 8px; width: max-content; max-width: calc(100% - 16px); box-sizing: border-box;
+  margin-inline: auto; padding: 3px 8px; text-align: center; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+@media (orientation: landscape) {
+  .ap .prologue { padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .ap .prologue .pin { max-width: 1080px; }
+  .ap .prologue .pnav { margin-top: clamp(8px, 2vh, 16px); }
+  .ap .prologue .pera { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: clamp(16px, 4vw, 48px); align-items: center; }
+  .ap .prologue .pera .pmap { width: min(100%, 80vh); margin: 0; justify-self: end; }
+  .ap .prologue .pera p { margin: 0 0 clamp(5px, 1.8vh, 14px); line-height: 1.55; font-size: clamp(14px, 3.6vh, 22px); }
+  .ap .prologue .pera p:last-child { margin-bottom: 0; }
+  .ap .prologue .pera .l1 { line-height: 1.2; font-size: clamp(26px, 6.3vh, 42px); }
+  .ap .prologue .pmname { font-size: clamp(12px, 2.7vh, 17px); }
+  .ap .prologue .pyou { flex-flow: row nowrap; gap: clamp(14px, 4vw, 44px); max-width: 780px; margin: auto; }
+  .ap .prologue .pyou .pface { width: min(25vw, 43vh, 220px); flex: none; }
+  .ap .prologue .pt { min-width: 0; }
+  .ap .prologue .pt p { margin-bottom: 8px; line-height: 1.4; }
+  .ap .prologue .custs { gap: 4px; }
+  .ap .prologue .cust { min-width: 60px; }
+  .ap .prologue .pgoal { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 10px clamp(12px, 3vw, 32px); align-items: center; }
+  .ap .prologue .pgoal .gbox { margin: 0; padding: 8px; }
+  .ap .prologue .pgoal .gpaths { gap: 3px; }
+  .ap .prologue .pgoal .gpaths li { grid-template-columns: 22px auto minmax(0, 1fr); gap: 5px; padding: 3px 5px; }
+  .ap .prologue .pgoal .gpaths .gpi { width: 22px; height: 22px; }
+  .ap .prologue .pgoal .gpaths li > b { font-size: 13px; }
+  .ap .prologue .pgoal .gpaths li > span { font-size: 12px; }
+  .ap .prologue .pgoal .gone.big { font-size: clamp(17px, 4.4vh, 28px); }
+  .ap .prologue .pgoal .gtag { margin-bottom: 4px; }
+  .ap .prologue .ways { gap: 5px; margin: 0; }
+  .ap .prologue .way { grid-template-columns: 28px max-content minmax(0, 1fr); gap: 5px; font-size: clamp(12px, 3vh, 15px); }
+  .ap .prologue .way b { font-size: 14px; }
+  .ap .prologue .wic { width: 26px; height: 26px; }
+  .ap .prologue .wsub { gap: 2px 6px; margin-top: 2px; }
+  .ap .prologue .wsub i { font-size: 12px; gap: 2px; }
+  .ap .prologue .wsi { width: 19px; height: 19px; }
+  .ap .prologue .ptip { grid-column: 1 / -1; margin: 0; line-height: 1.4; }
+}
+@media (orientation: portrait) {
+  .ap .prologue .pera .pmap { width: min(100%, 41vh); margin-bottom: 10px; }
+  .ap .prologue .pera p { line-height: 1.5; margin-bottom: 8px; }
+}
 @keyframes gstamp { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
 @keyframes gin { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ap .prologue .pgoal .gbox, .ap .prologue .pgoal .gpaths li { animation: none; } }

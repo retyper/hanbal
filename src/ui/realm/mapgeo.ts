@@ -13,6 +13,7 @@ import { FERRIES, ROUTES } from '../../realm/data/regions/yeongnam-routes.ts'
 import { YEONGNAM_PROJ, yeongnamPos } from '../../realm/data/regions/yeongnam.ts'
 import type { WorldGeo } from '../../realm/data/regions/geoframe.ts'
 import { worldGeoOf } from '../../realm/data/regions/index.ts'
+import { CHAPTER_FERRIES, CHAPTER_ROUTES } from '../../realm/data/regions/chapter-routes.ts'
 import { SOUTH_FERRIES, SOUTH_ROUTES } from '../../realm/data/regions/south-routes.ts'
 import { SOUTH_WORLD } from '../../realm/data/regions/south-geo.ts'
 import { WORLD_FERRIES, WORLD_ROUTES } from '../../realm/data/regions/world-routes.ts'
@@ -35,13 +36,14 @@ function southToWorld(g: WorldGeo, [x, y]: Pt): Pt {
 /** 판마다 미리 셈한 물길 (그림 좌표 0..1) — 영남 길 · 남부 판 길(tools/south-routes.ts)을 그 판 좌표로 옮겨 쓴다. 북녘·요동·요서·연해주·우산국 길은 tools/world-routes.ts */
 function viaOf(region: RegionId, id: string): readonly Pt[] | undefined {
   if (region === 'yeongnam') return ROUTES[id]
+  const chapter = CHAPTER_ROUTES[region]
+  if (chapter !== undefined) return chapter[id]
   const g = worldGeoOf(region)
   if (g === null) return undefined
   if (region === 'world' && WORLD_ROUTES[id] !== undefined) return WORLD_ROUTES[id]
   const s = SOUTH_ROUTES[id]
   if (s !== undefined) return s.map((p) => southToWorld(g, p))
   return ROUTES[id]?.map((p) => yToWorld(g, p))
-  return undefined
 }
 
 /** 길 위의 점들 (그림 좌표, a → b) — 영남 판은 미리 셈한 물길, 아니면 한 구비 휜 길 */
@@ -61,6 +63,11 @@ export function routePoints(region: RegionId, ed: REdge, a: Pt, b: Pt, W: number
 /** 나루의 배 자리 (그림 좌표) — 영남 판 · 남부 판의 나루 길 */
 export function ferryAt(region: RegionId, ed: REdge, W: number, H: number): Pt | null {
   const g = worldGeoOf(region)
+  const chapter = CHAPTER_FERRIES[region]
+  if (chapter !== undefined) {
+    const f = chapter[ed.id]
+    return f === undefined ? null : [f[0] * W, f[1] * H]
+  }
   const fw = region === 'world' ? WORLD_FERRIES[ed.id] : undefined
   if (fw !== undefined) return [fw[0] * W, fw[1] * H]
   const fs = g !== null ? SOUTH_FERRIES[ed.id] : undefined

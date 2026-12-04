@@ -19,7 +19,7 @@ export interface Cam {
 }
 export const newCam = (level = 0): Cam => ({ level: Math.max(0, Math.min(Z.levels.length - 1, Math.floor(level) || 0)), zoom: 1, x: C.width / 2, y: C.height / 2 })
 export const levelZoom = (level: number) => Z.levels[level] ?? 1
-/** 다음 단계 — 1배 → 조금 → 가까이 → 1배 … */
+/** 다음 단계 — 1배 → 조금 → 가까이 → 가장 가까이 → 1배 … */
 export const nextLevel = (level: number) => (level + 1) % Z.levels.length
 /** 가장 가까이 — 단추가 되돌리기(돋보기 −)로 바뀐다 */
 export const closest = (level: number) => level === Z.levels.length - 1

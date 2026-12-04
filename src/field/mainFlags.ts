@@ -20,6 +20,7 @@ export interface FlagsHandlers {
   onBig(i: number): void
   onLine(i: number): void
   onGo(): void
+  onCapture?(): void
   /** 시험판(?mvp): 장수 칸의 기술 단추 k(0 내닫기 · 1 비기 · 2 모여라)를 눌렀다 · 올렸다(-1 내림) */
   onHero?(k: number): void
   onHeroHover?(k: number): void
@@ -31,7 +32,7 @@ export type Tone = 'ok' | 'why'
 /** 아래 띠가 알아야 하는 바깥 사정 — cmd: 앞줄·활·기병이 지금 고른 명령 번호(알아서면 -1) · sentGroup: 무리를 한 번이라도 보냈는가 · touch: 손으로 쓰는 화면인가 */
 /** big: 앞줄이 지금 고른 명령 번호(0 돌격 · 1 방진 · 없으면 -1) · aiming: 찍는 중인 큰 수 번호(2 화살비 · 3 옆치기 · 아니면 -1) */
 /** cmdG: 시험판(?mvp)이면 고른 무리 번호(0~2 · 장수나 없으면 -1) — 큰 수 줄은 그 무리의 것만 Z X 차례로 · 진 고르기·안내 줄은 숨는다 · 옛 판은 undefined */
-export interface FlagsCtx { line: number; foeLine: number; front: number; volley: boolean; flank: boolean; aiming: number; sentGroup: boolean; touch: boolean; cmdG?: number; heroBtns?: readonly HeroBtn[] }
+export interface FlagsCtx { line: number; foeLine: number; front: number; volley: boolean; flank: boolean; aiming: number; sentGroup: boolean; touch: boolean; cmdG?: number; heroBtns?: readonly HeroBtn[]; capturePct?: number }
 /** 시험판(?mvp): 무리마다 제 큰 수 (BIG_ARTS 번호 · 무리 번호 g 자리) — 앞줄 돌격·방진 · 활 화살비 · 날개 둘·장수는 없음 (기병 길은 사람이 오른쪽 누름으로 그린다) */
 export const MVP_CMDS: readonly (readonly number[])[] = [[0, 1], [2], [], [], [], []]
 export interface FlagsView {
@@ -184,6 +185,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
     if (act === 'cell') h.onCell(Number(el.dataset['g']) as InputGroup)
     else if (act === 'big') h.onBig(Number(el.dataset['i']))
     else if (act === 'hero') h.onHero?.(Number(el.dataset['i']))
+    else if (act === 'capture') h.onCapture?.()
   })
   wire(cells); wire(big)
   big.addEventListener('pointerover', e => { const el = (e.target as HTMLElement).closest('[data-act="hero"]') as HTMLElement | null; h.onHeroHover?.(el === null ? -1 : Number(el.dataset['i'])) })
@@ -194,7 +196,8 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
   let tipShown = false
   big.addEventListener('pointerdown', e => {
     const el = (e.target as HTMLElement).closest('.fd-opt') as HTMLElement | null
-    if (el !== null) { hold = { name: el.dataset['n'] ?? '', t0: e.timeStamp }; tipShown = false }
+    const name = el?.dataset['n']
+    if (name) { hold = { name, t0: e.timeStamp }; tipShown = false }
   })
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) big.addEventListener(ev, () => { hold = null; tip.hidden = true })
   big.addEventListener('click', e => { if (tipShown) { tipShown = false; e.stopImmediatePropagation() } }, true)
@@ -222,7 +225,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
         q.side === 0 && q.men > 0 && inGroup(m, q, g) && (q.flee || q.morale * 1000 < q.morale0 * P.field.waverPermille))) : []
       const fronts = m.squads.filter(q => q.side === 0 && q.grp === 'front')
       const militia = fronts.length > 0 && fronts.every(q => q.kind === 'militia')
-      const key = [m.rule, militia, c.line, c.foeLine, ui.phase, lowScreen.matches ? 1 : 0, ui.sel.join(''), alive.join(''), c.front, c.volley ? 1 : 0, c.flank ? 1 : 0, c.aiming, c.sentGroup ? 1 : 0, c.touch ? 1 : 0, m.end === null ? 0 : 1, c.cmdG ?? 'x', men.join(','), wavering.join(','), (c.heroBtns ?? []).map(b => b.sec + (b.passive ?? '')).join(',')].join('|')
+      const key = [m.rule, militia, c.line, c.foeLine, ui.phase, lowScreen.matches ? 1 : 0, ui.sel.join(''), alive.join(''), c.front, c.volley ? 1 : 0, c.flank ? 1 : 0, c.aiming, c.sentGroup ? 1 : 0, c.touch ? 1 : 0, m.end === null ? 0 : 1, c.cmdG ?? 'x', c.capturePct ?? 0, men.join(','), wavering.join(','), (c.heroBtns ?? []).map(b => b.sec + (b.passive ?? '')).join(',')].join('|')
       if (key === sig) return
       sig = key
       root.classList.toggle('field-mvp', mvp)
@@ -259,6 +262,10 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
       if (mvp && c.cmdG === 3 && c.heroBtns !== undefined && ui.phase !== 'end' && m.end === null) { big.hidden = false; big.innerHTML = `<span class="fd-bighead">${img(m.rule === 'sea' ? FLEET_ICON[3]! : CELL_ICON[3]!)}</span>` + c.heroBtns.map(hb).join('') }
       else if (mvp) big.innerHTML = !bigOn || mine === undefined ? '' : `<span class="fd-bighead">${img(m.rule === 'sea' ? FLEET_ICON[c.cmdG!]! : CELL_ICON[c.cmdG!]!)}</span>` + mine.map((i, k) => opt(BIG_ARTS[i]!, i, k)).join('')
       else big.innerHTML = !bigOn ? '' : BIG_ARTS.map((name, i) => `<button class="fd-opt${(i < 2 && c.front === i) || (i === 2 && c.volley) || (i === 3 && c.flank) || c.aiming === i ? ' on' : ''}" type="button" data-act="big" data-i="${i}" data-n="${name}" title="${t(`field.big.${name}` as Key)}"><i>${firstKeyLabel(CMD_ACTION[i]!)}</i><img class="fd-who" src="${base}${CELL_ICON[BIG_WHO[i]!]!}" alt="">${icon(cmdIcon(name))}<span>${t(`war.cmdName.${name}` as Key)}</span></button>`).join('')
+      if (c.capturePct && ui.phase === 'play' && m.end === null) {
+        big.hidden = false
+        big.insertAdjacentHTML('beforeend', '<button class="fd-opt" type="button" data-act="capture">' + icon(cmdIcon('capture')) + '<span>' + t('field.cap.try', { n: c.capturePct }) + '</span></button>')
+      }
       // 한 줄 안내: 처음 무리를 보내기 전까지만 (자세 단추가 떠 있으면 그 자리를 비운다)
       const line = ui.phase === 'ready' ? t(c.touch ? 'field.hint.ready.touch' : 'field.hint.ready.pc') : !c.sentGroup ? t(c.touch ? 'field.hint.group.touch' : 'field.hint.group.pc') : ''
       const showHint = ui.phase === 'play' && m.end === null && !bigOn && line !== '' && !mvp

@@ -14,6 +14,7 @@ export const JUMONG_WORLD: WorldGeo = makeWorldGeo({
   tiles: WORLD_TILES.filter((t) => t.lon1 > JUMONG_PROJ.lon0 && t.lon0 < JUMONG_PROJ.lon1 && t.lat1 > JUMONG_PROJ.lat0 && t.lat0 < JUMONG_PROJ.lat1),
   lands: WORLD_LANDS, isles: WORLD_ISLES, rivers: WORLD_RIVERS,
   scale: 1,
+  base: 'map-han/jumong.webp',
 })
 
 /** 2장의 고을 자리 [경도, 위도] */

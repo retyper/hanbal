@@ -223,7 +223,7 @@ $('pause').insertAdjacentHTML('beforebegin', '<button id="fullscreen">전체화�
 $('fullscreen').textContent = '⛶'; $('fullscreen').setAttribute('aria-label', t('raid.full'));
 $('fullscreen').onclick = () => { if (document.fullscreenElement) void document.exitFullscreen?.(); else void document.documentElement.requestFullscreen?.().catch(() => undefined) }
 /**
- * 전투판 확대 돋보기 (11-19 형: 「한 번 누르면 조금 · 한 번 더 누르면 더 가까이 · 그때는 돋보기 − 로 바뀌고 · 누르면 원래대로」) — 우상단 전체화면 왼쪽.
+ * 전투판 확대 돋보기 (11-19 형: 「세 번까지 한 단계씩 확대 · 가장 가까이에서는 돋보기 − 로 바뀌고 · 누르면 원래대로」) — 우상단 전체화면 왼쪽.
  * 확대 중엔 카메라가 장수를 따라간다 (raid/camera.ts · 맵 끝에서는 판 밖이 보이지 않게 가장자리에 멈춤) · 판의 셈은 그대로 · 단계는 판 사이에 기억
  */
 const ZOOM_KEY = 'hanbal.raid.zoom'

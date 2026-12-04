@@ -14,6 +14,7 @@ export const GUJI_WORLD: WorldGeo = makeWorldGeo({
   tiles: SOUTH_TILES.filter((t) => t.lon1 > GUJI_PROJ.lon0 && t.lon0 < GUJI_PROJ.lon1 && t.lat1 > GUJI_PROJ.lat0 && t.lat0 < GUJI_PROJ.lat1),
   lands: SOUTH_LANDS, isles: SOUTH_ISLES, rivers: SOUTH_RIVERS,
   scale: 2,
+  base: 'map-han/gujibong.webp',
 })
 
 /** 4장의 고을 자리 [경도, 위도] */

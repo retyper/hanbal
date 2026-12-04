@@ -15,14 +15,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 import { fieldCapturable, fieldCaptureOdds, fieldEndButton, missionSetup, resolveField, type FieldMission } from '../../src/realm/field-command.ts'
-import { heroGap2, runField, sideMorale } from '../../src/field/sim.ts'
+import { createField, heroGap2, liveCaptureChance, runField, sideMorale, stepField } from '../../src/field/sim.ts'
 import { fieldGrade } from '../../src/realm/field-grade.ts'
 import { fate } from '../../src/realm/battle.ts'
 import { roll } from '../../src/core/rng.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { battleFates } from '../../src/realm/season.ts'
 import { P } from '../../src/tune/params.ts'
-import type { FieldState } from '../../src/field/types.ts'
+import { OP_CAPTURE_HERO, type FieldState } from '../../src/field/types.ts'
+import { serialize } from '../../src/field/rec.ts'
 import type { Side } from '../../src/realm/tactics.ts'
 import type { ReportLine } from '../../src/realm/types.ts'
 
@@ -126,6 +127,29 @@ describe('실시간 전장 — 적장 사로잡기', () => {
       ...before, captured: null, taken: [],
     })
   })
+  it('포획 카드를 전투 중 한 번 행사하고, 결과를 같은 명령 기록으로 재생한다', () => {
+    const setup = missionSetup(MISSION)!
+    const live = createField(setup)
+    let offered = 0
+    while (!live.end) {
+      offered = liveCaptureChance(live)
+      if (offered > 0) break
+      stepField(live)
+    }
+    assert.ok(offered > 0 && live.end === null, 'weak enemy with an adjacent melee unit gets a live card')
+    const card = { tick: live.tick, g: 3 as const, op: OP_CAPTURE_HERO, u: 0, v: 0 }
+    stepField(live, [card, card])
+    assert.equal(liveCaptureChance(live), 0, 'only one attempt')
+    assert.equal(live.log.accepted.filter(i => i.op === OP_CAPTURE_HERO).length, 1)
+    const b = resolveField(MISSION, { ...BOT, fieldCapture: false, fieldOrders: serialize(live.log.accepted) }, 0)!
+    const replay = runField(setup, live.log.accepted)
+    assert.equal(replay.heroCapture?.result, live.heroCapture?.result)
+    assert.deepEqual(b.taken, replay.heroCapture?.result === 'caught' && replay.winner === 0 ? [{ side: 'a', hero: FOE }] : [])
+    assert.deepEqual(resolveField(MISSION, { ...BOT, fieldCapture: false }, 0)!.taken, [])
+    const early = runField(setup, [{ ...card, tick: 0 }], 1)
+    assert.equal(early.heroCapture?.result, null)
+  })
+
   it('우리가 물러나 진 판에서는 아무도 잡히지 않는다 — 우리 장수도', () => {
     for (const season of [0, 1, 2, 3]) {
       const res = resolveField(MISSION, RETREAT, season)!

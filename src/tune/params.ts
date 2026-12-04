@@ -160,7 +160,7 @@ export const UI_FLY = {
 export const HAEBI_STICK = { radius: 54, dead: 7, follow: 1, queue: .15 } as const
 /** 열전 전투판 확대 (11-19 형: 「우상단에 돋보기 · 탭 확대 · 탭 확대 · 탭 원래대로」) — 화면만 바뀐다 (판의 셈은 그대로).
  *  levels 단계마다 배율(처음은 1배) · follow 카메라가 장수를 따라가는 빠르기(초당 · 클수록 바짝) · ease 배율이 바뀌는 빠르기(초당) · pop 단추가 튀는 초 */
-export const HAEBI_ZOOM = { levels: [1, 1.35, 1.8], follow: 7, ease: 9, pop: .32 } as const
+export const HAEBI_ZOOM = { levels: [1, 1.35, 1.8, 2.2], follow: 7, ease: 9, pop: .32 } as const
 /**
  * 59-WIDE 넓은 맵 (11-22 형 「맵이 너무 좁다」 · 「추천대로 해줘」 · docs/realm/RAID-REWARD-MAP-20261122.md 4장) — 새 규칙(opts.mapRules)으로 켠 열전 스테이지 판에만 쓴다 · 옛 기록은 한 장짜리 판 그대로.
  * 세계 = 원래 판(0~width × 0~height · 「결전장」)을 가운데 칸으로 둔 가로세로 screens 장. 원래 판의 좌표는 그대로라 거대 보스·중간 보스·목책 코드는 손대지 않는다.

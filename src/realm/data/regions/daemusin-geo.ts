@@ -14,6 +14,7 @@ export const DAEMUSIN_WORLD: WorldGeo = makeWorldGeo({
   tiles: WORLD_TILES.filter((t) => t.lon1 > DAEMUSIN_PROJ.lon0 && t.lon0 < DAEMUSIN_PROJ.lon1 && t.lat1 > DAEMUSIN_PROJ.lat0 && t.lat0 < DAEMUSIN_PROJ.lat1),
   lands: WORLD_LANDS, isles: WORLD_ISLES, rivers: WORLD_RIVERS,
   scale: 1,
+  base: 'map-han/daemusin.webp',
 })
 
 /** 5장의 고을 자리 [경도, 위도] */

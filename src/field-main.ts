@@ -11,15 +11,14 @@ import { groundMaterialVersion } from './field/viewGroundMaterial.ts'
 import { P } from './tune/params.ts'
 import { startGfxSafe } from './ui/gfxsafe.ts'
 import { guardMedia } from './ui/media-guard.ts'
-import { fieldCapturable, fieldCaptureOdds, fieldEndButton, missionSetup, type CampaignFrame } from './realm/field-command.ts'
-import { fieldGrade } from './realm/field-grade.ts'
+import { fieldCapturable, fieldEndButton, missionSetup, type CampaignFrame } from './realm/field-command.ts'
 import { labSetup, LAB_DEFAULT, mvpSetup, prepareCavalryRescue, plainSetup, siteSeasons, type LabConfig } from './field/scenario.ts'
 import { practiceConfig } from './field/practice.ts'
 import { mountLab, savedLabConfig, type Lab, type LabRecord } from './field/mainLab.ts'
 import { mvpHighMap, nightRaidMap, mvpMap, fortMap, riverMap, fieldMapForSite, forestMap, passMap, openMap } from './field/map.ts'
 import { battleNations, fieldKits, setFieldNations } from './field/viewLivery.ts'
 import type { Saved } from './ui/realm/saves.ts'
-import { beatsKind, createField, FORMATION_MAX_WIDTH, FORMATION_MIN_WIDTH, groupMoveTargets, sideMorale, stepField, type MoveTarget } from './field/sim.ts'
+import { beatsKind, createField, FORMATION_MAX_WIDTH, FORMATION_MIN_WIDTH, groupMoveTargets, liveCaptureChance, stepField, type MoveTarget } from './field/sim.ts'
 import { t, type Key } from './i18n/index.ts'
 import { aimInput, attackInputs, cmdInput, dashInput, frontInput, rallyInput, heroDirInput, keysDir, mergePlan, nearestFoe, sendInputs, skillInput, BIG_ARTS, CMDS, type CmdGroup, type InputCtx } from './field/input.ts'
 import { actionOf, firstKeyLabel, KEYS } from './field/actions.ts'
@@ -32,7 +31,7 @@ import { elevationAt } from './field/bowRange.ts'
 import { touchFormation } from './field/mainFormationDrag.ts'
 import { drawCapMark, drawHeroHp, drawKeyTags, drawMarks, drawMovePreview, drawOdds, drawPaths, drawVolley, drawVolleyZone, drawWhiteFlags, reachRadius, type Odds, type Reach, type VolleyPath, type Path, type Volley, type Box, type Mark, type MarkShape, type Ring } from './field/mainFlagMarks.ts'
 import { seaHullHit } from './field/viewSea.ts'
-import { G_HIGH, HERO_DIR, HIT_BLOCKED, LINES, OP_BREACH, OP_CALL, OP_AUTO, OP_MOVE, TARGET_FLAGSHIP, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type FieldState, type InputGroup, type MoveFormation } from './field/types.ts'
+import { G_HIGH, HERO_DIR, HIT_BLOCKED, LINES, OP_BREACH, OP_CALL, OP_CAPTURE_HERO, OP_AUTO, OP_MOVE, TARGET_FLAGSHIP, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type InputGroup, type MoveFormation } from './field/types.ts'
 import { nearestDir } from './field/num.ts'
 import { roll } from './core/rng.ts'
 import { mountMini, type Mini } from './field/mainMini.ts'
@@ -161,7 +160,7 @@ let foeLine = foeRoll(seed)
 foeHist.push(foeLine)
 function newSetup() {
   if (campaign) {
-    const setup = missionSetup(campaign.mission)
+    const setup = missionSetup(campaign.mission, fieldCapturable(campaign))
     // 본편이 넘긴 장수 띠 이름 — 그림만 (heroKey)
     heroStripNames.clear(); for (const [id, strip] of Object.entries(campaign.heroStrips ?? {})) heroStripNames.set(id, strip)
     if (!setup) throw new Error('Unsupported campaign battlefield')
@@ -439,9 +438,9 @@ function nearestFight(hero: { u: number; v: number }): { u: number; v: number } 
   return { u: su / n, v: sv / n }
 }
 
-function restart(capture = false): void {
+function restart(): void {
   if (campaign) {
-    if (state.end && state.end !== 'invalid') campaign.finish(serialize(state.log.accepted), capLine()?.kind === 'near' ? capture : undefined)
+    if (state.end && state.end !== 'invalid') campaign.finish(serialize(state.log.accepted), false)
     return
   }
   cavalryScene.reset()
@@ -978,6 +977,10 @@ const handlers = {
   onBig: pressBig,
   onLine: pickLine,
   onGo: goBattle,
+  onCapture: () => {
+    if (ui.phase !== 'play' || liveCaptureChance(state) === 0 || queue.some(i => i.op === OP_CAPTURE_HERO)) return
+    accept([{ tick: inputCtx().tick, g: 3, op: OP_CAPTURE_HERO, u: 0, v: 0 }])
+  },
   onHero: (k: number) => { if (ui.phase !== 'end') mvpHero(k) },
   onHeroHover: (k: number) => { if (k !== heroHoverK) { heroHoverK = k; markEpoch++ } },
 }
@@ -1371,7 +1374,7 @@ function paint(now: number, alpha: number): void {
     k.x = cam.x; k.y = cam.y; k.z = cam.zoom; k.sel = selKey; k.epoch = markEpoch; k.banners = loadedBanners
   }
   flags.frame(now)
-  flags.sync(cur, ui, { line: lineChoice, foeLine: cur.lineup[1], front: ordOf('front') === ORD_CHARGE ? 0 : ordOf('front') === ORD_HOLD ? 1 : -1, volley: ordOf('bows') === ORD_VOLLEY, flank: ordOf('horse') === ORD_FLANK, aiming, sentGroup, touch: touchMode, ...(MVP ? { cmdG: ui.sel.length === 1 ? ui.sel[0]! : -1, heroBtns: mvpHeroBtns() } : {}) })
+  flags.sync(cur, ui, { line: lineChoice, foeLine: cur.lineup[1], front: ordOf('front') === ORD_CHARGE ? 0 : ordOf('front') === ORD_HOLD ? 1 : -1, volley: ordOf('bows') === ORD_VOLLEY, flank: ordOf('horse') === ORD_FLANK, aiming, sentGroup, touch: touchMode, ...(MVP ? { cmdG: ui.sel.length === 1 ? ui.sel[0]! : -1, heroBtns: mvpHeroBtns(), capturePct: ui.phase === 'play' ? liveCaptureChance(state) / 10 : 0 } : {}) })
   if (MVP) { const lit = paused || ui.phase !== 'play' ? 0 : speed; if (lit !== speedLit) { speedLit = lit; hud.setSpeed(lit) } }
   tutorial(now)
   root.classList.toggle('touch', touchMode)
@@ -1490,49 +1493,19 @@ function flyRegroups(): void {
   }
   flyQ.length = 0
 }
-/**
- * 본편 전장(틀)의 사로잡기 (docs/realm/BATTLE-LIVE.md 「사로잡기」 · ODDS 원칙: 화면과 판정이 같은 셈) — 판정 resolveField 와 같은 등급·같은 함수(fieldCaptureOdds)를
- * 끝난 판에 대고 읽기만 한다. 혼자 연 연습 전장(campaign 없음)에는 사로잡기가 없다. 적장이 없는 싸움 · 진 판 · 비김은 줄이 없다.
- * 배우는 판의 해비는 이기면 반드시(resolveField 의 tutorialCaptive) — 100%.
- */
-const CAP_TIP_KEY = 'hanbal.field.capTip'
-let capTips = 0
-try { capTips = Math.max(0, Number(localStorage.getItem(CAP_TIP_KEY)) || 0) } catch { /* 저장 칸이 막혀도 판은 돈다 */ }
-let capEnd: { tick: number; cap: EndCap | undefined } | null = null
+/** The result card only reports an attempt already made during combat. */
 function capLine(): EndCap | undefined {
-  if (!fieldCapturable(campaign) || state.end === null || state.winner !== 0) return undefined
-  if (capEnd !== null && capEnd.tick === state.tick) return capEnd.cap
-  let cap: EndCap | undefined
-  if (campaign.mission.tutorialCaptive) cap = { kind: 'sure', pct: 100 }
-  else {
-    const o = fieldCaptureOdds(state, fieldGrade(state.winner, state.end, state.squads, [sideMorale(state, 0), sideMorale(state, 1)]))
-    if (o.p > 0) cap = { kind: 'near', pct: Math.round(o.p * 100) }
-    else {
-      // 귀띔은 처음 몇 판만 — 판마다 한 번 센다
-      cap = { kind: 'away', tip: capTips < P.field.capTipGames }
-      if (cap.tip) { capTips++; try { localStorage.setItem(CAP_TIP_KEY, String(capTips)) } catch { /* 저장 못 해도 판은 돈다 */ } }
-    }
-  }
-  capEnd = { tick: state.tick, cap }
-  return cap
+  const result = state.heroCapture?.result
+  if (state.end === null || !fieldCapturable(campaign)) return undefined
+  if (state.winner === 0 && (campaign.mission.tutorialCaptive || result === 'caught')) return 'caught'
+  return result ? 'away' : undefined
 }
-/** 판의 끝을 가정한 읽기 전용 겉본 (싸우는 동안 「지금 끝나면 붙어 있나」를 판정과 같은 함수로 묻는다 · 판 값은 안 바꾼다) */
-const asEnded = (s: FieldState): FieldState => ({ ...s, end: 'morale' })
-/**
- * 적장 머리 위 밧줄 고리 자리 (판 px · 없으면 null) — 본편 전장만. 싸우는 동안은 우리 칼이 적장 곁에 붙었고(fieldCaptureOdds 의 붙음 셈 그대로)
- * 적이 무너지는 중(편이 무너졌거나 · 편 사기가 무너짐 문턱 바로 위 standAbovePermille 안이거나 · 적장이 쓰러졌을 때) · 끝난 뒤는 사로잡을 확률이 섰을 때
- */
+
+/** Rope marker and card share the same live eligibility. */
 function capMarkAt(): { x: number; y: number } | null {
-  if (!fieldCapturable(campaign)) return null
+  if (!fieldCapturable(campaign) || liveCaptureChance(state) === 0) return null
   const e = cur.heroes.find(h => h.side === 1)
   if (e === undefined) return null
-  let on: boolean
-  if (state.end !== null) { const c = capLine(); on = c !== undefined && c.kind !== 'away' }
-  else {
-    const breaking = state.breakTick[1] >= 0 || e.stun > 0 || cur.morale[1] < P.realm.tacBreakMorale * 1000 + P.field.standAbovePermille
-    on = breaking && fieldCaptureOdds(asEnded(state), 'win').by !== null
-  }
-  if (!on) return null
   // 선 적장은 표적 세모(foeMarks) 위에 매단다 · 쓰러진 적장은 누운 몸 바로 위 (선 키로 매달면 곁에 선 우리 장수 머리에 걸려 보였다 · 12-01 화면 판정)
   const head = P.field.soldierCells * P.field.cellPx * P.field.heroScale / 100 * 1.05
   const above = e.stun === 0 ? head + P.field.foeMarkCells * P.field.cellPx * 1.5 : P.field.capMarkPx / cam.zoom * 1.2
@@ -1686,7 +1659,13 @@ function frame(now: number): void {
     const a = advance(acc, simMs * cavalryScene.clockRate(), P.field.hz, P.field.maxCatchUpTicks)
     acc = a.acc
     for (let i = 0; i < a.ticks && state.end === null; i++) {
+      const beforeCapture = state.heroCapture?.result
       stepField(state, queue)
+      const capture = state.heroCapture?.result
+      if (capture && capture !== beforeCapture) {
+        flags.say(t(capture === 'caught' ? 'field.cap.caught' : 'field.cap.away'), capture === 'caught' ? 'ok' : 'why', now)
+        markEpoch++
+      }
       // 이번 틱에 들어간 입력은 줄에서 뺀다 (sim 이 틱 번호가 같은 것만 받는다)
       if (queue.length > 0) queue = queue.filter(q => q.tick >= state.tick)
       prev = cur; cur = readField(state)
@@ -1872,7 +1851,6 @@ hud = mountHud(root, {
   onZoom: () => { cam.level = nextLevel(cam.level); hud.setZoom(cam.level) },
   onPause: () => { paused = !paused; hud.setPaused(paused) },
   onAgain: () => restart(),
-  onCapture: () => restart(true),
   onNext: (line: number) => { lineChoice = line; restart(); goBattle() },
   onHelp: toggleHelp,
   onSpeed: setSpeed,

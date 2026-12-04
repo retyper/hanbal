@@ -4,9 +4,10 @@
  *
  *   node --experimental-strip-types tools/asset-vision.mjs [띠 열쇠…] [--all] [--par=4] [--again]
  *     띠 열쇠 — gen-bdanbi 처럼 (여럿) · --all: anim-px 의 20칸 장수 띠 전부
+ *     --candidate-dir=D:/... — 운영 띠 대신 이 폴더의 후보를 읽는다. 결과 캐시도 이 폴더에 쓴다.
  *     --again — 이미 본 띠도 다시 (기본은 파일이 바뀐 띠만 · 결과는 파일 sha1 로 묶인다)
  *
- * 한 띠 = 한 물음: 서기 0 · 걷기 6 · 공격 13·15·16 · 움찔 18 을 2배로 나란히 붙인 한 줄 (회색 바탕).
+ * 한 띠 = 한 물음: 20칸 전부를 5×4 비교판에 담아 대기 자세와 비교한다.
  * 결과: tools/asset-vision-cache.json (저장소에 커밋 · CI 의 asset-lint L6 가 이 결과만 읽는다 — CI 는 API 를 부르지 않는다)
  * 줄 그림(증거): D:/에셋창고/tmp/asset-vision/<열쇠>.png
  * 키는 tools/claude-review.mjs 와 같은 차례로 읽고 찍지 않는다 · 쓴 토큰은 tools/out/api-ledger.tsv
@@ -23,16 +24,9 @@ const LEDGER = path.resolve('tools/out/api-ledger.tsv')
 const CACHE = path.resolve('tools/asset-vision-cache.json')
 const OUT = 'D:/에셋창고/tmp/asset-vision'
 const PX = 'public/realm/anim-px/'
-const CELLS = [0, 6, 13, 15, 16, 18]
-const LABELS = ['standing (reference)', 'walking', 'attack 1', 'attack 2', 'attack 3', 'hit flinch']
-const SCALE = 2
-
-const BRIEF = `You check 2D pixel-art battle sprites of ONE game character. The image is one row of game-size cells on a grey background, left to right: ${LABELS.map((l, i) => `${i + 1}) ${l}`).join(', ')}.
-Cell 1 is the approved standing pose. Decide whether every other cell shows the SAME person as cell 1, the way a player would see it at game size.
-Count as a different person (identity): a different face shape or apparent age or a more mature/serious look, a different hairstyle or hair color, different headwear (a head-wrap vs a helmet vs bare head), a different garment type or layering (one wrap jacket vs a shirt with a vest over it, long robe vs short tunic, skirt vs trousers, a covered blouse vs a low-cut bodice), clearly different main clothing colors, a different weapon type, or a clearly different body size/proportion (head much bigger or smaller relative to the body).
-Do NOT count: motion blur, a raised arm hiding part of the outfit, small pixel noise, shading differences from the pose, the weapon moving.
-Answer ONLY with JSON: {"same": true|false, "confidence": 0.0-1.0, "problems": [{"cell": <2-6>, "what": "<short concrete difference vs cell 1>"}]}. If all cells are the same person, problems is [].`
-
+export const REVIEW_SCHEMA = 2
+const COLS = 5, ROWS = 4, COUNT = COLS * ROWS
+const BRIEF = `You check one game sprite sheet. It has 20 cells in 5 columns and 4 rows, numbered left to right, top to bottom, starting at 0. Standing cells 0–3 are the design reference; 0 is the approved idle. Walking is 4–11, attack 12–17, hit 18, downed 19. Inspect every active cell, including the full walk and the downed figure. Compare face, age, hairstyle/headwear, body proportions, costume silhouettes and layers, palette, carried weapon, and the outline and shading style. Allow motion, occlusion, a downed posture, foreshortening, and lighting. Do not allow changed identity or art style, implausible joints, repeated walk phases with the same leg leading throughout, lost or doubled hands/weapons, or visible clipping. An obscured face alone is not an error if the other identity anchors remain. Name the exact cell and visible difference. Return only JSON with keys same (boolean; false for an important defect), confidence (0–1), and problems (array of objects with zero-based cell, category as identity, style, pose or clipping, and what as a short specific visual difference).`
 function apiKey() {
   if (process.env.HANBAL_CLAUDE_KEY) return process.env.HANBAL_CLAUDE_KEY.trim()
   const p = [path.join(os.homedir(), '.keys', '클로드키.txt'), path.join(os.homedir(), 'Downloads', '클로드키.txt')].find(f => fs.existsSync(f))
@@ -42,27 +36,28 @@ function apiKey() {
   return k
 }
 
-/** 한 띠 → 비교 줄 PNG (서기·걷기·공격 셋·움찔 · 2배 · 회색 바탕 · 칸 사이 8px) */
+/** Two alternating neutral values make cell edges readable at game scale. */
 export function rowOf(file, ent) {
   const img = decodePng(file)
   const [cw, ch] = ent.cell
-  const gap = 8, W = CELLS.length * (cw * SCALE + gap) + gap, H = ch * SCALE + 2 * gap
+  if (img.w !== COUNT * cw || img.h !== ch) throw new Error('20-cell sprite dimensions do not match')
+  const gap = 8, W = COLS * (cw + gap) + gap, H = ROWS * (ch + gap) + gap
   const buf = new Uint8Array(W * H * 4)
-  for (let i = 0; i < W * H; i++) buf.set([128, 128, 128, 255], i * 4)
-  CELLS.forEach((c, k) => {
-    const x0 = gap + k * (cw * SCALE + gap)
-    for (let y = 0; y < ch * SCALE; y++) for (let x = 0; x < cw * SCALE; x++) {
-      const si = ((Math.floor(y / SCALE) * img.w) + c * cw + Math.floor(x / SCALE)) * 4
+  for (let i = 0; i < W * H; i++) buf.set([78, 78, 78, 255], i * 4)
+  for (let c = 0; c < COUNT; c++) {
+    const x0 = gap + c % COLS * (cw + gap), y0 = gap + Math.floor(c / COLS) * (ch + gap)
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      const si = (y * img.w + c * cw + x) * 4
       const a = img.px[si + 3] / 255
-      const di = ((y + gap) * W + x0 + x) * 4
-      for (let j = 0; j < 3; j++) buf[di + j] = Math.round(img.px[si + j] * a + 128 * (1 - a))
+      const di = ((y0 + y) * W + x0 + x) * 4
+      for (let j = 0; j < 3; j++) buf[di + j] = Math.round(img.px[si + j] * a + (c === 0 ? 150 : 124) * (1 - a))
     }
-  })
+  }
   return encodePng(W, H, buf)
 }
 
 export const sha1Of = (file) => createHash('sha1').update(fs.readFileSync(file)).digest('hex')
-export const loadCache = () => fs.existsSync(CACHE) ? JSON.parse(fs.readFileSync(CACHE, 'utf8')) : {}
+export const loadCache = (file = CACHE) => fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}
 
 async function main() {
   const args = process.argv.slice(2)
@@ -70,26 +65,37 @@ async function main() {
   const man = JSON.parse(fs.readFileSync(`${PX}manifest.json`, 'utf8'))
   const heroKeys = Object.keys(man).filter(k => k.startsWith('gen-') && man[k].cells === 20 && man[k].kind !== 'mount' && !/mount|horse|rider/.test(k))
   const keys = 'all' in opt ? heroKeys : args.filter(a => !a.startsWith('--'))
-  const cache = loadCache()
+  const dir = opt['candidate-dir'] ? path.resolve(opt['candidate-dir']) : null
+  const cacheFile = dir === null ? CACHE : path.join(dir, 'asset-vision-cache.json')
+  const spriteFile = k => dir === null ? PX + k + '.png' : path.join(dir, k + '.png')
+  const pack = k => {
+    const f = spriteFile(k)
+    return { png: rowOf(f, man[k]), sha1: sha1Of(f) }
+  }
+  const cache = loadCache(cacheFile)
   const todo = keys.filter(k => {
     if (!man[k]) { console.log(`${k}: manifest 에 없다`); return false }
     const c = cache[k]
-    return 'again' in opt || !c || c.sha1 !== sha1Of(`${PX}${k}.png`)
+    return 'again' in opt || !c || c.schema !== REVIEW_SCHEMA || c.sha1 !== sha1Of(spriteFile(k))
   })
   console.log(`띠 ${keys.length} · 볼 것 ${todo.length} (나머지는 같은 파일을 이미 봤다)`)
   if (!todo.length) return
   fs.mkdirSync(OUT, { recursive: true })
+  if ('prepare' in opt) {
+    for (const k of todo) fs.writeFileSync(`${OUT}/${k}-all.png`, pack(k).png)
+    console.log(`비교판 ${todo.length}장 · ${OUT}`)
+    return
+  }
   const client = new Anthropic({ apiKey: apiKey() })
   const one = async (k) => {
-    const file = `${PX}${k}.png`
-    const png = rowOf(file, man[k])
+    const { png, sha1 } = pack(k)
     fs.writeFileSync(`${OUT}/${k}.png`, png)
     const res = await client.beta.messages.create({
       model: MODEL, max_tokens: 4000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
       output_config: { effort: opt.effort || 'medium' }, system: BRIEF,
       messages: [{ role: 'user', content: [
         { type: 'image', source: { type: 'base64', media_type: 'image/png', data: png.toString('base64') } },
-        { type: 'text', text: 'Is every cell the same person as cell 1?' },
+        { type: 'text', text: 'Inspect all twenty cells against cell 0 and report exact zero-based frame numbers.' },
       ] }],
     })
     const u = res.usage || {}
@@ -98,7 +104,9 @@ async function main() {
     if (res.stop_reason === 'refusal') return { refusal: true }
     const text = res.content.filter(b => b.type === 'text').map(b => b.text).join('')
     const m = text.match(/\{[\s\S]*\}/)
-    return { ...JSON.parse(m ? m[0] : text), model: res.model }
+    const verdict = JSON.parse(m ? m[0] : text)
+    if (typeof verdict.same !== 'boolean' || !Array.isArray(verdict.problems) || verdict.problems.some(p => !Number.isInteger(p?.cell) || p.cell < 0 || p.cell >= COUNT || typeof p.what !== 'string') || (verdict.same && verdict.problems.length)) throw new Error('Invalid full-sheet verdict')
+    return { ...verdict, sha1, model: res.model }
   }
   let next = 0, bad = 0, err = 0
   const par = Number(opt.par || 4)
@@ -108,13 +116,14 @@ async function main() {
       try {
         const v = await one(k)
         if (v.refusal) { err++; console.log(`${k}: 거절`); continue }
-        cache[k] = { sha1: sha1Of(`${PX}${k}.png`), same: !!v.same, confidence: v.confidence ?? null, problems: v.problems ?? [], model: v.model, at: new Date().toISOString().slice(0, 10) }
+        cache[k] = { schema: REVIEW_SCHEMA, sha1: v.sha1, same: !!v.same, confidence: v.confidence ?? null, problems: v.problems ?? [], model: v.model, at: new Date().toISOString().slice(0, 10) }
         if (!v.same) { bad++; console.log(`✗ ${k} (${v.confidence}): ${(v.problems ?? []).map(p => `칸${p.cell} ${p.what}`).join(' / ')}`) }
-        fs.writeFileSync(CACHE, JSON.stringify(Object.fromEntries(Object.entries(cache).sort()), null, 1) + '\n')
+        fs.writeFileSync(cacheFile, JSON.stringify(Object.fromEntries(Object.entries(cache).sort()), null, 1) + '\n')
       } catch (e) { err++; console.log(`${k}: 오류 ${String(e.message || e).slice(0, 160)}`) }
     }
   }))
-  console.log(`끝: 본 띠 ${todo.length - err} · 다른 사람 ${bad} · 오류·거절 ${err} → ${path.relative(process.cwd(), CACHE)} · 줄 그림 ${OUT}`)
+  if (err) process.exitCode = 1
+  console.log(`끝: 본 띠 ${todo.length - err} · 다른 사람 ${bad} · 오류·거절 ${err} → ${path.relative(process.cwd(), cacheFile)} · 줄 그림 ${OUT}`)
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file:///${path.resolve(process.argv[1]).replace(/\\/g, '/')}`).href) await main()

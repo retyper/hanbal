@@ -222,7 +222,7 @@ export interface KitZone { kind: 'crack' | 'wall' | 'snare'; x: number; y: numbe
  * sealAt·sealLeft 이번 공격에 더 붙일 부적 · boltIdle 벽력이 준비된 채 기다린 시간 · mark 표식 적(0 = 없음) · step 그림자 걸음 재사용 · stepped 방금 그림자 걸음(다음 찌르기는 등 뒤) · focused 겨눔이 찼다고 알렸나
  */
 export interface KitState { still: number; aim: number; runAim: number; runT: number; swing: number; sealAt: number; sealLeft: number; zones: KitZone[]; mark: number; step: number; stepped: boolean; focused: boolean; boltIdle: number }
-export interface Effect { x: number; y: number; x2: number; y2: number; r: number; angle: number; life: number; total: number; kind: 'hit' | 'slash' | 'blast' | 'bolt' | 'skill' | 'ult' | 'death' | 'spike' | 'thrust' | 'buff' | 'ring' | 'thud'; color: string; mob?: Mob['kind']; face?: number; n?: number; crit?: boolean; ult?: Kit; tru?: boolean; awakened?: boolean; empowered?: boolean; awakenedRelease?: boolean; castSeq?: number; championCue?: 'enter' | 'roar' | 'recovery' | 'quake'; recoveryHit?: boolean; /** 64-BREAK 부위가 부서진 순간 (화면이 「부위 파괴!」) */ partBreak?: boolean; /** 66-CAP 최고 레벨 뒤 보상으로 받은 금 (화면이 「+금 · 회복」) */ capGold?: number; /** 68-BOSSCHEST 올릴 것이 없어 금으로 받은 보스 전리품 */ bossGold?: number; /** 채찍(W5): 1 말채찍이 뻗는 줄 · 2 되감기로 돌아오는 줄 (화면이 줄 사슬로 그린다) */ lash?: 1 | 2; /** 67-BUILD2 우물이 한 번에 채운 체력 (화면이 물보라와 「+N」) */ wellHeal?: number }
+export interface Effect { x: number; y: number; x2: number; y2: number; r: number; angle: number; life: number; total: number; kind: 'hit' | 'slash' | 'blast' | 'bolt' | 'skill' | 'ult' | 'death' | 'spike' | 'thrust' | 'buff' | 'ring' | 'thud' | 'smash' | 'fracture'; color: string; mob?: Mob['kind']; face?: number; n?: number; crit?: boolean; ult?: Kit; tru?: boolean; awakened?: boolean; empowered?: boolean; awakenedRelease?: boolean; castSeq?: number; championCue?: 'enter' | 'roar' | 'recovery' | 'quake'; recoveryHit?: boolean; /** 64-BREAK 부위가 부서진 순간 (화면이 「부위 파괴!」) */ partBreak?: boolean; /** 66-CAP 최고 레벨 뒤 보상으로 받은 금 (화면이 「+금 · 회복」) */ capGold?: number; /** 68-BOSSCHEST 올릴 것이 없어 금으로 받은 보스 전리품 */ bossGold?: number; /** 채찍(W5): 1 말채찍이 뻗는 줄 · 2 되감기로 돌아오는 줄 (화면이 줄 사슬로 그린다) */ lash?: 1 | 2; /** 67-BUILD2 우물이 한 번에 채운 체력 (화면이 물보라와 「+N」) */ wellHeal?: number }
 /** 이어지는 비기(용오름 창의 솟음 · 환영난무의 순간 이동 · 돌벼락의 물결) — 남은 수 n · 다음까지 t 초 · 처음 자리 · 이미 벤 적 · k 힘 몫(되받아치기는 작게) */
 export interface UltState { n: number; t: number; x: number; y: number; used: number[]; k: number }
 export interface Drop { x: number; y: number; value: number; age: number }
@@ -933,14 +933,14 @@ function primary(s: HaebiRun, target: Mob, angle: number, dist: number, power: n
     const reach = (C.axeRange + C.axeRankRange * s.ranks.axe) * area
     if (!s.cool.axe && dist < reach) {
       s.cool.axe = C.axeCooldown / tempo; s.attack = .3; s.face = Math.cos(angle) < 0 ? -1 : 1
-      fx(s, 'slash', s.x, s.y, reach, '#ffe2a0', angle)
+      fx(s, 'smash', s.x, s.y, reach, '#d6a265', angle)
       const damage = (C.axeDamage + C.axeRankDamage * s.ranks.axe) * power
       for (const e of s.enemies) if (e.giant || Math.hypot(e.x - s.x, e.y - s.y) < reach && (s.ranks.axe >= 4 || (e.x - s.x) * Math.cos(angle) + (e.y - s.y) * Math.sin(angle) > -30)) hit(s, e, damage, true, undefined, s.ranks.axe >= 4 ? disk(s.x, s.y, reach) : { kind: 'diskCap', center: { x: s.x, y: s.y }, radius: reach, angle, minAlong: -30 }, false, cos < 0 ? -1 : 1)
       if (s.palisade) wallHit(s, s.ranks.axe >= 4 ? disk(s.x, s.y, reach) : { kind: 'diskCap', center: { x: s.x, y: s.y }, radius: reach, angle, minAlong: -30 }, 'melee')
       if (cap) {
         // 대지파쇄: 내려친 쪽으로 땅이 길게 갈라져 그 줄을 모두 벤다
         const c = T.cap.axe.a, length = c.length * area, width = c.width * area
-        fx(s, 'thrust', s.x, s.y, length, '#d9a85a', angle)
+        fx(s, 'fracture', s.x, s.y, length, '#d9a85a', angle)
         for (const e of s.enemies) if (e.hp > 0 && inLine(s.x, s.y, e, cos, sin, length, width)) hit(s, e, damage * capShare(cap, c), false, undefined, lineShape(s.x, s.y, cos, sin, length, width))
         if (s.palisade) wallHit(s, lineShape(s.x, s.y, cos, sin, length, width), 'melee')
       }
@@ -1259,7 +1259,7 @@ function primary58(s: HaebiRun, target: Mob, angle: number, dist: number, power:
     const P = K.axe, r = s.ranks.axe, reach = (C.axeRange + C.axeRankRange * r) * area
     if (s.cool.axe || dist >= reach) return
     s.cool.axe = P.cooldown / tempo; s.attack = .3; s.face = side(cos)
-    fx(s, 'slash', s.x, s.y, reach, '#ffe2a0', angle)
+    fx(s, 'smash', s.x, s.y, reach, '#d6a265', angle)
     const damage = (C.axeDamage + C.axeRankDamage * r) * power * P.damage, knock = P.knock * (r >= 4 ? P.rank4Knock : 1)
     const shape: Shape = { kind: 'diskCap', center: { x: s.x, y: s.y }, radius: reach, angle, minAlong: P.back }
     const hits = collect(() => {
@@ -1270,7 +1270,7 @@ function primary58(s: HaebiRun, target: Mob, angle: number, dist: number, power:
       if (cap) {
         // 대지파쇄: 내려친 쪽으로 땅이 길게 갈라져 그 줄을 모두 벤다
         const c = T.cap.axe.a, length = c.length * area, width = c.width * area
-        fx(s, 'thrust', s.x, s.y, length, '#d9a85a', angle)
+        fx(s, 'fracture', s.x, s.y, length, '#d9a85a', angle)
         for (const e of s.enemies) if (e.hp > 0 && inLine(s.x, s.y, e, cos, sin, length, width)) hit(s, e, damage * capShare(cap, c), false, undefined, lineShape(s.x, s.y, cos, sin, length, width))
         if (s.palisade) wallHit(s, lineShape(s.x, s.y, cos, sin, length, width), 'melee')
       }
@@ -1557,7 +1557,7 @@ function aura58(s: HaebiRun, angle: number | null, power: number, area: number, 
       // 산 가르기: 갈라진 땅 위의 적은 맞고 멈칫한다
       const L = K.crack.length * area, W = K.crack.width * area, shape = lineShape(z.x, z.y, z.cos, z.sin, L, W)
       if (z.tick > 0) continue
-      z.tick = K.crack.tick; fx(s, 'thrust', z.x, z.y, L, '#d9a85a', a)
+      z.tick = K.crack.tick; fx(s, 'fracture', z.x, z.y, L, '#d9a85a', a)
       for (const e of s.enemies) if (e.hp > 0 && inLine(z.x, z.y, e, z.cos, z.sin, L, W)) { hit(s, e, z.damage, false, { x: z.x, y: z.y }, shape); if (e.hp > 0 && !steady(e)) e.daze = Math.max(e.daze, K.crack.daze) }
       if (s.palisade) wallHit(s, shape, 'splash')
       continue

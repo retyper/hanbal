@@ -28,6 +28,7 @@ import { WAVE_COUNT } from './pirate/waves.ts'
 import { P } from './tune/params.ts'
 import { josa } from './core/josa.ts'
 import { guardMedia } from './ui/media-guard.ts'
+import { soundVolume } from './ui/realm/sound.ts'
 guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
 
 const canvas = document.getElementById('night') as HTMLCanvasElement
@@ -75,6 +76,36 @@ setSceneHooks(pirateHooks(() => run))
 /** 판이 도는 중인가 — 첫 화면·끝 화면에서는 sim 을 세운다 */
 let live = false
 let sent = false
+
+const banditMusic = bandit ? new Audio(import.meta.env.BASE_URL + 'realm/sfx/bgm_raid_forest.ogg') : null
+const banditCues = bandit ? {
+  wave: new Audio(import.meta.env.BASE_URL + 'realm/sfx/war_drum_c4.ogg'),
+  wall: new Audio(import.meta.env.BASE_URL + 'realm/sfx/cmd_gate_c4.ogg'),
+  held: new Audio(import.meta.env.BASE_URL + 'realm/sfx/battle_duelwin_c2.ogg'),
+  lost: new Audio(import.meta.env.BASE_URL + 'realm/sfx/duel/break_c.ogg'),
+} : null
+if (banditMusic) { banditMusic.loop = true; banditMusic.preload = 'auto' }
+if (banditCues) for (const cue of Object.values(banditCues)) cue.preload = 'auto'
+
+const battleMuted = (): boolean => {
+  try { return localStorage.getItem('hanbal.realm.mute') === '1' } catch { return false }
+}
+function syncBanditMusic(): void {
+  if (!banditMusic) return
+  const muted = battleMuted()
+  if (!live || document.hidden || muted) { banditMusic.pause(); return }
+  banditMusic.volume = soundVolume('bgm') * (picking ? .16 : .29)
+  if (banditMusic.volume === 0) { banditMusic.pause(); return }
+  if (banditMusic.paused) void banditMusic.play().catch(() => undefined)
+}
+function banditCue(name: keyof NonNullable<typeof banditCues>, gain: number): void {
+  const cue = banditCues?.[name]
+  if (!cue || document.hidden || battleMuted()) return
+  cue.volume = gain * soundVolume('sfx')
+  if (!cue.volume) return
+  cue.currentTime = 0
+  void cue.play().catch(() => undefined)
+}
 
 function send(m: { held: number; won: boolean; perfect: boolean } | { skip: true }): void {
   if (sent) return
@@ -234,6 +265,7 @@ const NTH = ['첫', '둘째', '셋째'] as const
 const FOE = bandit ? '산적' : '도적'
 
 function showIntro(): void {
+  banditMusic?.pause()
   live = false
   const lives = run.livesMax
   card(`<h1>${bandit ? '산적이 고개를 넘어온다' : '바다 도적이 몰려온다'}</h1><p>${bandit ? '고갯길에 목책을 세웠다. 물결 셋을 막아 내면 산적의 쇠를 빼앗는다.' : '모래밭에 목책을 세웠다. 물결 셋을 막아 내면 도적의 쇠를 빼앗는다.'}</p>`
@@ -492,11 +524,15 @@ function start(): void {
   picking = false
   ui.classList.remove('picking')
   acc = 0
+  if (banditMusic) banditMusic.currentTime = 0
+  syncBanditMusic()
   buildHud()
 }
 
 function showEnd(won: boolean, held: number): void {
   live = false
+  syncBanditMusic()
+  banditCue(won ? 'held' : 'lost', .42)
   hudEl = null
   if (run.shots > 0) send({ held, won, perfect: run.perfect })
   else send({ skip: true })
@@ -531,7 +567,9 @@ let unlocked = false
 function unlock(): void {
   if (unlocked) return
   unlocked = true
+  if (bandit && battleMuted()) return
   unlockSfx(sfx)
+  syncBanditMusic()
 }
 // 폰 크롬은 손을 뗄 때(pointerup)에야 소리를 허락한다 — 누를 때와 뗄 때 모두 깨운다 (11-12 형: 소리가 맛이 안 난다)
 function wakeSound(): void {
@@ -544,13 +582,14 @@ canvas.addEventListener('pointerup', wakeSound, { passive: true })
 /** 판의 사건 → 띠·글자·소리 (WWE: 막으면 크게, 뚫리면 붉게) — 머리띠의 숫자는 updateHud 가 프레임마다 맞춘다 */
 function pumpRun(): void {
   for (const e of run.events) {
-    if (e.t === 'wave') banner(`${NTH[e.k]} 물결`)
+    if (e.t === 'wave') { banner(`${NTH[e.k]} 물결`); banditCue('wave', .4) }
     else if (e.t === 'clear' && e.k < WAVE_COUNT - 1) { banner('막았다!'); playUi(sfx, 'levelup') }
     else if (e.t === 'pick') showPick()
     else if (e.t === 'picked') donePick(e.id)
-    else if (e.t === 'break') { flash(); shakeWall() }
+    else if (e.t === 'break') { flash(); shakeWall(); banditCue('wall', .55) }
     else if (e.t === 'arm') playUi(sfx, 'unlock')
   }
+  if (run.events.length) syncBanditMusic()
   run.events.length = 0
 }
 
@@ -612,8 +651,7 @@ function frame(now: number): void {
   }
   feelEvents(w, now)
   try {
-    pumpSfx(sfx, w)
-    updateSfx(sfx, w, realDt)
+    if (!bandit || !battleMuted()) { pumpSfx(sfx, w); updateSfx(sfx, w, realDt) }
   } catch {
     /* 이번 프레임 소리를 포기할 뿐이다 */
   }
@@ -641,7 +679,12 @@ function wake(): void {
     raf = requestAnimationFrame(frame)
   }
 }
-document.addEventListener('visibilitychange', wake)
+document.addEventListener('visibilitychange', () => { wake(); syncBanditMusic() })
+window.addEventListener('pagehide', () => {
+  banditMusic?.pause()
+  if (banditCues) for (const cue of Object.values(banditCues)) cue.pause()
+})
+window.addEventListener('storage', syncBanditMusic)
 onGameRotation(wake)
 // ── 세로 폰은 판을 통째로 눕힌다 (형 11-08: "가로로 보게 해야지 활쏘기는. 세로는 너무 작잖아") ──
 // 밤 판(night-main.ts layoutStage)과 같은 길: 판 점 (x, y) → 화면 (innerWidth − y, x) · 오른쪽으로 90°. 폰을 왼쪽으로 눕혀 쥔다.

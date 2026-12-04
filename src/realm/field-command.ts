@@ -64,7 +64,7 @@ export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta
   }
   return {key,seed:r.seed,defender,ground,waves,...(r.region === 'tutorial' && (a.player ? d : a).hero?.id === 'tut-haebi' ? {tutorialCaptive:'tut-haebi'} : {}),sides:a.player ? [army(a,0),army(d,militia)] : [army(d,militia),army(a,0)],weather:siteSeasons(r)}
 }
-export function missionSetup(m:FieldMission): LiveSetup | null {
+export function missionSetup(m:FieldMission, allowCapture = true): LiveSetup | null {
   const map = mapFor(m.ground,m.defender)
   const sides = m.sides.map((s,side)=>{
     const men = {...s.men}, kinds = {...s.kinds}
@@ -74,7 +74,7 @@ export function missionSetup(m:FieldMission): LiveSetup | null {
     }
     return {...s,men,kinds}
   }) as [LiveSide,LiveSide]
-  return map ? {v:1,key:m.key,seed:m.seed,map,sides,waves:m.waves,night:m.ground.ambush !== 'none',mvp:true,...m.weather} : null
+  return map ? {v:1,key:m.key,seed:m.seed,map,sides,waves:m.waves,night:m.ground.ambush !== 'none',mvp:true,...(allowCapture && m.sides[1].hero ? { captureHero: { guaranteed: m.tutorialCaptive !== undefined } } : {}),...m.weather} : null
 }
 
 /**
@@ -135,7 +135,9 @@ export function resolveField(m:FieldMission | undefined,tactic:Tactic | undefine
   const broke = (s.end === 'morale' || s.end === 'men') && s.winner >= 0 ? (s.winner === a ? 'd' : 'a') : null
   // 배우는 판의 해비는 이기면 반드시 · 그 밖의 적장은 전장이 끝난 자리로 굴린다 (fieldCaptureOdds)
   const foeId = setup.sides[1].hero?.id ?? null
+  const attempt = s.heroCapture?.result ?? null
   const captive = m.tutorialCaptive ? (s.winner === 0 ? m.tutorialCaptive : null)
+    : attempt !== null ? (attempt === 'caught' && s.winner === 0 ? foeId : null)
     : tactic.fieldCapture !== false && foeId !== null && roll(m.seed, season, `${m.key}:fieldcap`) < fieldCaptureOdds(s, grade).p ? foeId : null
   const losingSide = a === 0 ? 'd' as const : 'a' as const
   return {outcome:a === 0 ? grade : reverse[grade],na:atk.fraction,nd:def.fraction,ga:atk.groups,gd:def.groups,dma:atk.delta,dmd:def.delta,

@@ -8,6 +8,7 @@
  * 브라우저(vite)에서 쓴다:  const m = await import('/tools/world-terrain.ts'); const c = await m.renderTerrain()
  * 투영은 게임 지도와 같다 (worldmap.ts — 경도·위도에 곧게, PX0·PY0 × geo.scale).
  */
+import type { WorldGeo } from '../src/realm/data/regions/geoframe.ts'
 import { WORLD_GEO } from '../src/realm/data/regions/world-geo.ts'
 
 const PX0 = 1024 / 2.9
@@ -55,6 +56,8 @@ const SEA: ReadonlyArray<readonly [number, RGB]> = [
 export interface TerrainOpts {
   /** 높이 타일 확대 단계 — 8 이면 게임 바탕과 해상도가 비슷하다 */
   readonly z?: number
+  readonly geography?: WorldGeo
+  readonly width?: number
   /** 산 그림자 과장 */
   readonly relief?: number
 }
@@ -81,9 +84,10 @@ const mercY = (lat: number, n: number): number => {
 export async function heightGrid(opts: TerrainOpts = {}): Promise<{ W: number; H: number; e: Float32Array; PX: number; PY: number }> {
   const z = opts.z ?? 8
   const n = 2 ** z
-  const P = WORLD_GEO.proj
-  const PX = PX0 * WORLD_GEO.scale
-  const PY = PY0 * WORLD_GEO.scale
+  const geo = opts.geography ?? WORLD_GEO, P = geo.proj
+  const scale = opts.width === undefined ? geo.scale : opts.width / ((P.lon1 - P.lon0) * PX0)
+  const PX = PX0 * scale
+  const PY = PY0 * scale
   const W = Math.round((P.lon1 - P.lon0) * PX)
   const H = Math.round((P.lat1 - P.lat0) * PY)
   const tx0 = Math.floor(mercX(P.lon0, n) / 256), tx1 = Math.floor(mercX(P.lon1, n) / 256)
@@ -95,7 +99,7 @@ export async function heightGrid(opts: TerrainOpts = {}): Promise<{ W: number; H
   const mg = mc.getContext('2d', { willReadFrequently: true })!
   const jobs: Promise<void>[] = []
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-    jobs.push(loadTile(z, tx, ty).then((im) => { if (im !== null) mg.drawImage(im, (tx - tx0) * 256, (ty - ty0) * 256) }))
+    jobs.push(loadTile(z, tx, ty).then((im) => { if (im === null) throw new Error(`Missing elevation tile ${z}/${tx}/${ty}`); mg.drawImage(im, (tx - tx0) * 256, (ty - ty0) * 256) }))
   }
   await Promise.all(jobs)
   const md = mg.getImageData(0, 0, mw, mh).data
@@ -229,7 +233,7 @@ export async function renderTerrain(opts: PaintOpts = {}): Promise<HTMLCanvasEle
   const g = c.getContext('2d')!
   const img = g.createImageData(W, H)
   const d = img.data
-  const P = WORLD_GEO.proj
+  const P = (opts.geography ?? WORLD_GEO).proj
   const E = (i: number, j: number): number => e[Math.max(0, Math.min(H - 1, j)) * W + Math.max(0, Math.min(W - 1, i))]!
   const L = (i: number, j: number): number => land[Math.max(0, Math.min(H - 1, j)) * W + Math.max(0, Math.min(W - 1, i))]!
   // 한 칸의 거리(m) — 산 그림자의 기울기
