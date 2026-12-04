@@ -1880,7 +1880,7 @@
   }
  },
  "soseono": {
-  "bytes": 1699426,
+  "bytes": 1678206,
   "cell": [
    560,
    320
@@ -1888,15 +1888,16 @@
   "cols": 7,
   "feet": 310,
   "scale": {
-   "attack": 1.2,
+   "attack": 0.7775,
    "hdx": 0.8492,
-   "walk": 1.0337
+   "walk": 0.5198
   },
-  "sha256": "2caefd27478256c14de6ff9cebce591896e9a40984ae2d6fb0bc90e313843535",
+  "sha256": "e72981413b50e983eb3212d6eb32d1cbf6e0874307ff6c9c15be96544678fb1e",
   "sources": {
-   "attack": "codex70/attack8_soseono.png",
+   "attack": "prologue-art-1204/soseono-thrust.png",
    "hdx": "codex75/hdx_soseono.png",
-   "walk": "codex67/walk8_soseono.png"
+   "walk": "prologue-art-1204/soseono-walk-a.png",
+   "walk_other": "prologue-art-1204/soseono-walk-b.png"
   }
  }
 }
