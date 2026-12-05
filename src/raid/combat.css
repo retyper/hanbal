@@ -1,6 +1,6 @@
 :root{font-family:'Malgun Gothic',system-ui,sans-serif;color:#f4e7cb;background:#0a100f;color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0a100f}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;background:linear-gradient(#403b2a,#1c2420);border:1px solid #94805a;border-radius:3px;padding:10px 16px}button:hover:not(:disabled),button:focus-visible{border-color:#f5dc9d;outline:1px solid #f5dc9d;outline-offset:2px}button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}.primary{background:linear-gradient(#82602f,#45341f);border-color:#d7b775;color:#fff0bf;font-weight:700}h1,h2,h3,p{margin:0}h1,h2,.portrait-title b{font-family:Georgia,'Batang',serif}small,.note{color:#b4b9a7}
 header{position:absolute;right:22px;top:20px;z-index:3;pointer-events:none}header>div:first-child{display:none}.head-actions{display:flex;gap:8px;pointer-events:auto}.head-actions button{width:40px;height:36px;padding:0;font-size:20px;background:#121e1be8}
-#layout{height:100dvh;min-height:360px;display:grid;grid-template-columns:clamp(170px,23vw,320px) minmax(0,1fr);gap:12px;padding:12px;max-width:2000px;margin:auto}main{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+#layout{position:relative;height:var(--raid-height);min-height:360px;display:grid;grid-template-columns:clamp(170px,23vw,320px) minmax(0,1fr);gap:12px;padding:12px;max-width:2000px;margin:auto}main{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
 #character{position:relative;overflow:hidden;min-height:0;border:1px solid #8a7550;background:#151d1b;box-shadow:inset 0 0 0 4px #0c1616}#character:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 30px #0007;background:linear-gradient(transparent 48%,#101612bb 78%,#0a110ff2)}#portrait-media{position:absolute;inset:0}#portrait-media img,#portrait-media video{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}#portrait-media img{object-position:48% 12%}#character.hurt:before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 45px #da4e39a8}#character.awakened{border-color:#d8aa55}
 .portrait-title{position:absolute;bottom:142px;left:18px;right:18px;z-index:1;display:flex;flex-direction:column;gap:6px}.portrait-title span{font-size:11px;color:#d3c29d;letter-spacing:.14em}.portrait-title b{font-size:clamp(24px,3vw,42px);text-shadow:0 3px 10px #000}#reaction{position:absolute;bottom:112px;left:18px;right:10px;z-index:1;font-size:12px;color:#ecd5a4;text-shadow:0 1px 4px #000}
 #combo-badges {
@@ -52,7 +52,7 @@ header{position:absolute;right:22px;top:20px;z-index:3;pointer-events:none}heade
 #skill[data-kit=axe]:before{background-image:url('/realm/raid/meteor.png')}#skill[data-kit=bow]:before{background-image:url('/realm/raid/splitwave.png')}#skill[data-kit=spear]:before{background-image:url('/realm/raid/grove.png')}#skill[data-kit=sword]:before{background-image:url('/realm/raid/tempest.png')}#skill[data-kit=dagger]:before{background-image:url('/realm/raid/shadowdance.png')}#skill[data-kit=magic]:before{background-image:url('/realm/raid/rite.png')}#skill[data-kit=sling]:before{background-image:url('/realm/raid/stonefall.png')}#skill[data-kit=whip]:before{background-image:url('/realm/fx/rope.png')}
 /* A shared fitted stage keeps portrait and battlefield touching at every landscape size. */
 @media(orientation:landscape),(min-width:701px){
-  #layout{width:min(100%,calc((100dvh - 12px)*1.995556 + 12px));height:min(100dvh,calc((100vw - 12px)/1.995556 + 12px));min-height:0;grid-template-columns:minmax(0,.44fr) minmax(0,1.555556fr);gap:0;padding:6px}
+  #layout{width:min(100%,calc((var(--raid-height) - 12px)*1.995556 + 12px));height:min(var(--raid-height),calc((var(--raid-width) - 12px)/1.995556 + 12px));min-height:0;grid-template-columns:minmax(0,.44fr) minmax(0,1.555556fr);gap:0;padding:6px}
   main,#play{align-items:stretch;justify-content:flex-start}
   #arena{width:100%;height:100%;max-height:none;aspect-ratio:auto;border:0}
   #character{border:0;height:100%}
@@ -66,7 +66,6 @@ header{position:absolute;right:22px;top:20px;z-index:3;pointer-events:none}heade
 #menu,.panel{border:12px solid transparent;border-image:url('/realm/raid/frame-9.png') 131 / var(--fk) round}
 #skill-cutin{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 
-@media(orientation:landscape),(min-width:701px){header{right:max(12px,calc((100vw - ((100dvh - 12px)*1.995556 + 12px))/2 + 12px))}}
 /* ── H21~H24 UI 조각 (형 11-15 · 굽기 tools/raid-ui-kit.py · 숫자는 public/realm/raid/ui/kit.json) ──
    게이지: 양 끝 마개는 높이에 맞춰 그대로, 가운데 홈만 반복 · 홈은 투명하게 뚫려 있어 채움(i)이 밑에서 보인다
    bar-hp 700×68 홈 y16~53 x85~617 · bar-xp 662×39 홈 y12~26 x65~598 */
@@ -102,7 +101,15 @@ h1,h2,.choices b,#power-tooltip>b{font-family:var(--serif)}
 #hud b,#score b,#streak,.power-slot b,.health-line span,.journey b{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums}
 #announcement{font-family:var(--serif)}
 /* 화면 가운데에 앉힌다 (16:9 창에서 아래만 비던 것) */
-#raid{min-height:100dvh;display:grid;align-items:center}
+html, body { overscroll-behavior: none; }
+#raid {
+  --raid-width: calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right));
+  --raid-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display: grid;
+  align-items: center;
+}
 /* 테두리: 그림 바깥 여백(막대 밖 20/131)만큼 밖으로 내어 막대가 칸 가장자리에 딱 붙게 — 초상·전장이 막대 밖으로 새지 않는다 */
 #character:before,#arena:before{border-image-outset:calc(var(--fk)*.153)}
 #menu,.panel{border-image-outset:calc(var(--fk)*.153)}
@@ -121,8 +128,6 @@ h1,h2,.choices b,#power-tooltip>b{font-family:var(--serif)}
 @media(orientation:portrait) and (max-width:700px){#layout{height:100dvh;min-height:0;grid-template-rows:clamp(150px,27dvh,240px) minmax(0,1fr)}#character{height:auto}main{min-height:0}.journey{flex-wrap:wrap}}
 /* 연속 격파는 단추와 겹치지 않게 오른쪽 위 단추 아래로 */
 #streak{bottom:auto;top:calc(var(--fk)*.45 + 62px);right:calc(var(--fk)*.6 + 6px);font-size:clamp(15px,2.2vw,24px)}
-/* 가운데로 내려앉은 판을 따라 오른쪽 위 단추도 내려온다 */
-@media(orientation:landscape),(min-width:701px){header{top:calc((100dvh - min(100dvh,(100vw - 12px)/1.995556 + 12px))/2 + 20px)}}
 /* 11-16 독립 열전: 스테이지 셋 · 금 · 상점 (다이센카식 판 밖 성장) */
 .stage-pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.2vw,14px);width:100%}
 .stage-pick button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:clamp(6px,1.4vh,12px) 6px;background:#0d1a16cc;border:1px solid #5b5236;border-radius:8px;color:#e8dfc7;cursor:pointer;transition:transform .12s}

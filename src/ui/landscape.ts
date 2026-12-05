@@ -27,21 +27,37 @@ export function onGameRotation(change: () => void): () => void {
   return () => { remove(); window.removeEventListener('pagehide', leave) }
 }
 
-function requestNativeLandscape(): void {
-  if (window !== gameWindow() || !matchMedia('(any-pointer: coarse)').matches) return
+function installedGame(view: Window): boolean {
+  const ios = (view.navigator as Navigator & { standalone?: boolean }).standalone
+  return ios === true || view.matchMedia('(display-mode: standalone)').matches
+    || view.document.fullscreenElement === null && view.matchMedia('(display-mode: fullscreen)').matches
+}
+
+function lockInstalledLandscape(): void {
+  if (window !== gameWindow() || !installedGame(window) || !matchMedia('(any-pointer: coarse)').matches) return
   const device = screen.orientation as (ScreenOrientation & {lock?: (direction: 'landscape') => Promise<void>}) | undefined
-  if (!device?.lock) return
-  const lock = () => device.lock!('landscape').catch(() => {})
-  const installed = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches
-  if (installed || document.fullscreenElement) void lock()
-  let tried = false
-  window.addEventListener('click', () => {
-    if (landscapeBlocked() && !installed && document.fullscreenEnabled && !document.fullscreenElement) {
-      // Only consume the rotation screen's tap. Gameplay clicks may need activation for audio or file selection.
-      void document.documentElement.requestFullscreen().catch(() => {})
-    } else if (!tried) { tried = true; void lock() }
-  }, {capture:true})
-  document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) void lock() })
+  if (device?.lock) void device.lock('landscape').catch(() => {})
+}
+
+/** A fullscreen request belongs to the player gesture and to the document that survives the encounter. */
+export function bindGameFullscreen(button: HTMLButtonElement): void {
+  const view = gameWindow()
+  const doc = view.document
+  button.hidden = installedGame(view) || !doc.fullscreenEnabled || typeof doc.documentElement.requestFullscreen !== 'function'
+  if (button.hidden) return
+  const sync = () => button.setAttribute('aria-pressed', String(doc.fullscreenElement !== null))
+  const leave = (event: PageTransitionEvent) => {
+    if (event.persisted) return
+    doc.removeEventListener('fullscreenchange', sync)
+    window.removeEventListener('pagehide', leave)
+  }
+  doc.addEventListener('fullscreenchange', sync)
+  window.addEventListener('pagehide', leave)
+  sync()
+  button.onclick = () => {
+    const request = doc.fullscreenElement ? doc.exitFullscreen() : doc.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    void request.catch(sync)
+  }
 }
 
 export function startInLandscape(start: () => Promise<unknown>): void {
@@ -70,7 +86,13 @@ export function startInLandscape(start: () => Promise<unknown>): void {
     document.documentElement.dataset['landscapeReady'] = 'true'
   }
   // Games also have window-level shortcuts. Native modal focus alone does not stop those.
-  requestNativeLandscape()
+  lockInstalledLandscape()
+  document.addEventListener('contextmenu', event => {
+    const target = event.target
+    if (target instanceof Element && !target.closest('a[href], input, textarea, select, [contenteditable]:not([contenteditable="false"])')) {
+      event.preventDefault()
+    }
+  })
   for (const type of ['keydown','keyup','pointerdown','pointermove','pointerup','click','dblclick','contextmenu','wheel']) {
     window.addEventListener(type, event => {
       if (!landscapeBlocked()) return

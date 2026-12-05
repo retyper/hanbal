@@ -1,5 +1,4 @@
-import { landscapeBlocked, onGameRotation } from './ui/landscape.ts'
-import { showFirstUse } from './ui/realm/firsts.ts'
+import { bindGameFullscreen, landscapeBlocked, onGameRotation } from './ui/landscape.ts'
 import { createEndingVideo } from './raid/ending-video.ts'
 import './raid/ending-video.css'
 import { imugiVisualBounds } from './raid/imugi-view.ts'
@@ -140,8 +139,8 @@ const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec 
 /** createHaebi 에 넘기는 판 옵션 — 판 기록에도 이것 그대로 적는다 (다시 돌리기) */
 const runOpts = (): RaidOpts => ({ ...mode === 'stage' ? { stage, shortRun: true, bonus: jinwiTale ? {} : { ...meta.shop }, ...(jinwiTale ? { jinwiTale: true as const } : {}) } : {}, ...mode === 'trial' ? { awaken: false, simRules: '53B' as const } : { permanentAwake: awakening.permanentAwake, appearanceAwake: awakening.appearanceAwake, simRules: mode === 'stage' ? raidRulesForStage(stage) : '56B' as const }, mastery, kitRules: KIT_RULES, ...(kit === 'whip' ? { whipStyle: whipStyleOf(sprite) } : {}), ...(mode === 'stage' ? { chestRules: CHEST_RULES, mapRules: MAP_RULES, blockRules: SOLID_RULES, anchorRules: ANCHOR_RULES, phantomRules: PHANTOM_RULES, buffRules: BUFF_RULES, breakRules: BREAK_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, capRules: CAP_RULES, bossChestRules: BOSSCHEST_RULES, buildUpRules: BUILDUP_RULES, awakeCapRules: AWAKECAP_RULES, bossDuelRules: BOSSDUEL_RULES, bossHitRules: BOSSHIT_RULES, wallRules: WALL_RULES, paceRules: PACE_RULES, gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, autoRebuild: true, smoothGiantSteps: true } : {}) })
 const newRun = (seed: number, opts: RaidOpts = runOpts()) => { const r = createHaebi(seed, mode, kit, opts); if (r.message.endsWith('첫 조합을 향해')) { r.message = ''; r.messageTime = 0 }  /* 시작 군말 띠는 걷는다 (형 11-16) */ return r }
-root.innerHTML = `<header><div><small>장수 열전 · 독립 모드</small><h1>${HERO.name} <em>${K.title}</em></h1></div><div class="head-actions"><button id="pause" disabled aria-label="${t('raid.pause.aria')}">Ⅱ</button></div></header>
-<div id="layout"><aside id="character"><div id="portrait-media"><img id="hero-portrait" src="${import.meta.env.BASE_URL}realm/bust-hd/${HERO.bust}.jpg" alt="${HERO.name} 원화"><video id="hero-video" muted loop playsinline preload="none" hidden aria-label="각성 ${HERO.name} 영상"></video><button id="portrait-toggle" type="button" aria-label="${t('raid.portrait.still')}" aria-controls="hero-portrait hero-video" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 0 0-13.6-5.7L4 7m0-4v4h4M4 14a8 8 0 0 0 13.6 5.7L20 17m0 4v-4h-4"/></svg></button></div><div class="portrait-title"><span>${HERO.home}</span><b id="rank-title">${HERO.name}</b></div><div id="reaction">${weapon} 하나로 시작하는 열전</div><div id="combo-badges"></div><i class="frame-knots"></i></aside>
+root.innerHTML = `<div id="layout"><header><div><small>장수 열전 · 독립 모드</small><h1>${HERO.name} <em>${K.title}</em></h1></div><div class="head-actions"><button id="pause" disabled aria-label="${t('raid.pause.aria')}">Ⅱ</button></div></header>
+<aside id="character"><div id="portrait-media"><img id="hero-portrait" src="${import.meta.env.BASE_URL}realm/bust-hd/${HERO.bust}.jpg" alt="${HERO.name} 원화"><video id="hero-video" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" hidden aria-label="각성 ${HERO.name} 영상"></video><button id="portrait-toggle" type="button" aria-label="${t('raid.portrait.still')}" aria-controls="hero-portrait hero-video" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 0 0-13.6-5.7L4 7m0-4v4h4M4 14a8 8 0 0 0 13.6 5.7L20 17m0 4v-4h-4"/></svg></button></div><div class="portrait-title"><span>${HERO.home}</span><b id="rank-title">${HERO.name}</b></div><div id="reaction">${weapon} 하나로 시작하는 열전</div><div id="combo-badges"></div><i class="frame-knots"></i></aside>
 <main><section id="menu"><span class="eyebrow">${jinwiTale ? t('rb.jinwi.title') : '장수 열전'}</span><h2>${HERO.name}<em>${K.title}</em></h2><p>능력을 고르고 두 힘을 묶어, ${bossMinute()}분을 버틴 뒤 오는 두목을 쓰러뜨리세요.</p><div class="journey"><span><b>01</b> 붉은 고리를 피하고</span><span><b>02</b> 두 힘을 묶어</span><span><b>03</b> 두목을 잡습니다</span></div><button id="start" class="primary" disabled aria-label="불러오는 중"><i class="load-dots" aria-hidden="true"><b></b><b></b><b></b></i></button><p class="controls">이동 WASD·방향키·화면 누르기 · 회피 Shift · 비기 Space · 투지 E · 배속 X · 일시정지 Esc</p><p class="note">본편의 병력과 따로인 한 판입니다.</p></section>
 <section id="play" hidden><div id="arena"><canvas id="field" width="${C.width}" height="${C.height}" aria-label="${t('raid.hud.field', { name: HERO.name })}"></canvas><div id="combat-hud"><div class="health-line"><b>${HERO.name}</b><span id="health">180 / 180</span></div><div id="buff-row" hidden></div><div class="bar hp"><span class="hp-track"><i id="hp-fill"></i><em id="hp-chunk"></em><b id="hp-ward" hidden></b></span></div><div id="wake-bar" class="grit" aria-label="${t('raid.hud.gritBar')}"><i id="wake-fill"></i></div><div id="loadout" aria-label="${t('raid.hud.loadout')}"></div></div><div id="hud"><small id="phase"></small><b id="clock"></b></div><div id="score"><b id="kills"></b><small>${t('raid.hud.kills')}</small><b id="level"></b></div><div id="xp-bar" class="bar xp" data-max="${CAP_VIEW.max}"><i id="xp-fill"></i></div><div id="announcement" aria-live="polite"></div><div id="streak"></div><footer><button id="wake" class="grit" hidden aria-label="${t('raid.hud.gritKey')}"><b>${t('raid.hud.grit')}</b><small>E</small></button><span id="hint">${t('raid.hud.hint')}</span><button id="dash">${t('raid.hud.dash')}</button><button id="skill" class="primary" data-kit="${kit}">${t('raid.hud.skillKey', { name: K.skill })}</button></footer><div id="stick" hidden aria-hidden="true"><i></i></div><i class="frame-knots"></i></div></section></main></div><div id="power-tooltip" role="tooltip" hidden></div><div id="overlay" hidden></div>`
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -220,9 +219,11 @@ function warmCutinInArena() {
   warmDom($('arena'), [firstCutinLayer()], true).then(ok => { cutinWarm = ok })
 }
 function skipCutin() { bigCutin.clear(); cutinUntil = 0; if (!$('skill-cutin').hidden) { $('skill-cutin').hidden = true; $('skill-cutin').innerHTML = ''; cutinUntil = 0 } }
-$('pause').insertAdjacentHTML('beforebegin', '<button id="fullscreen">전체화면</button>')
-$('fullscreen').textContent = '⛶'; $('fullscreen').setAttribute('aria-label', t('raid.full'));
-$('fullscreen').onclick = () => { if (document.fullscreenElement) void document.exitFullscreen?.(); else void document.documentElement.requestFullscreen?.().catch(() => undefined) }
+$('pause').insertAdjacentHTML('beforebegin', '<button id="fullscreen" type="button">전체화면</button>')
+const fullscreenButton = $<HTMLButtonElement>('fullscreen')
+fullscreenButton.textContent = '⛶'
+fullscreenButton.setAttribute('aria-label', t('raid.full'))
+bindGameFullscreen(fullscreenButton)
 /**
  * 전투판 확대 돋보기 (11-19 형: 「세 번까지 한 단계씩 확대 · 가장 가까이에서는 돋보기 − 로 바뀌고 · 누르면 원래대로」) — 우상단 전체화면 왼쪽.
  * 확대 중엔 카메라가 장수를 따라간다 (raid/camera.ts · 맵 끝에서는 판 밖이 보이지 않게 가장자리에 멈춤) · 판의 셈은 그대로 · 단계는 판 사이에 기억
@@ -347,7 +348,6 @@ if (mode === 'vanguard') {
 const toRealm = window.parent !== window && mode !== 'vanguard' ? '<button id="to-realm">본편으로</button>' : ''
 const leaveToRealm = () => location.replace('about:blank')   // 본편 틀이 about:blank 를 보면 닫는다 (app.ts openFrame)
 if (toRealm) $('menu').querySelector('.note')!.insertAdjacentHTML('beforeend', toRealm)
-showFirstUse('raid')
 $('menu').addEventListener('click', e => { if ((e.target as Element).closest('#to-realm')) leaveToRealm() })
 root.insertAdjacentHTML('beforeend', '<div id="shop" hidden></div>')
 const durationLabel = () => `${Math.floor(runDuration(run) / 60)}분${runDuration(run) % 60 ? ` ${Math.floor(runDuration(run) % 60)}초` : ''}`
@@ -679,7 +679,6 @@ async function begin(sameSeed = false) {
   saveLog()
   followCam(cam, run.x, run.y, 0, true, undefined, camBounds())   // 새 판은 카메라를 곧바로 장수에게
   skipCutin()
-  if (!jinwiTale) showFirstUse('raidgo')
   $('menu').hidden = true; $('play').hidden = false; $('overlay').hidden = true; $<HTMLButtonElement>('pause').disabled = false; schedule()
   warmCutinInArena()   // 판이 보이는 이 틀에 띠를 판 크기로 미리 (첫 비기 컷인 끊김)
   $<HTMLButtonElement>('start').blur(); window.scrollTo(0, 0)
