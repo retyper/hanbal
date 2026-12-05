@@ -21,8 +21,6 @@ export const KO_F30 = {
   'mapv.lordAway': '군주가 도읍을 비웠다',
   'mapv.lordHere': '군주가 몸소 다스린다',
   'mapv.govHere': '이 고을을 맡았다',
-  'mapv.ourCapital': '우리 도읍',
-  'mapv.ourTown': '우리 땅',
   'mapv.raidTag': '열전',
   'mapv.raidOpen': '열전 표적',
   'mapv.raidDone': '이번 달 열전은 다녀왔습니다',

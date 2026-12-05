@@ -803,6 +803,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   installTips(root)
   // 숨 쉬는 각성 영상 — 탭이 숨으면 멈추고 돌아오면 다시 (절대 규칙 4 · 배터리)
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') playHomeCue()
     for (const v of root.querySelectorAll<HTMLVideoElement>('video[loop]')) {
       if (document.visibilityState === 'visible') void v.play().catch(() => undefined)
       else v.pause()
@@ -7235,7 +7236,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const el = document.createElement('div')
     el.className = `seasonfx ${s}`
     el.innerHTML = `<i class="band"><i class="bimg" style="--hbg:url('${ART}season/season-${s}.jpg');--vbg:url('${ART}season-v/season-${s}.jpg')"></i></i><div class="stxt"><i class="orn"></i>${icon(SEASON_ICON[s], 'sfx-ic')}<b>${esc(seasonLabel(at))}</b><span>${esc(SEASON_LINE[s])}</span><i class="orn"></i></div>`
-    el.addEventListener('animationend', (e) => { if (e.target === el) el.remove() }) // 안쪽 글자의 애니메이션이 먼저 끝나도 띠를 걷지 않는다
+    el.addEventListener('animationend', (e) => { if (e.target === el) { el.remove(); playHomeCue() } }) // 안쪽 글자의 애니메이션이 먼저 끝나도 띠를 걷지 않는다
     root.appendChild(el)
     ding(snd('season_turn'), 0.4)
   }
@@ -7884,6 +7885,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     root.classList.remove('choosing')
     $('.seasonp').dataset['s'] = seasonOf(realm)
     const r = plan()
+    if (r.season !== 0 && (homeCuePending || homeCueTimer !== 0)) stopHomeCue()
     root.classList.toggle('first-map', r.season === 0)
     const topEl = $('.top')
     const topBlank = topEl.childElementCount === 0
@@ -8592,6 +8594,23 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
    * 판에 들어갈 때 가림막 — 지도가 쓰는 그림(조각·고을·안개·한지)을 다 받을 때까지. 막대는 받은 만큼 찬다.
    * 이미 받아 둔 그림은 곧바로 끝나고(캐시), 아무리 늦어도 COVER_MAX_MS 에 걷힌다
    */
+  // 새 판마다 한 번. 한지·로딩·계절 띠가 걷힌 뒤 실제로 보이는 지도에서만 올린다.
+  let homeCuePending = false
+  let homeCueTimer = 0
+  function stopHomeCue(): void {
+    homeCuePending = false
+    window.clearTimeout(homeCueTimer)
+    homeCueTimer = 0
+    root.classList.remove('home-cue')
+  }
+  function playHomeCue(): void {
+    if (!homeCuePending || document.visibilityState !== 'visible' || realm?.season !== 0 || front !== null || prologue !== null
+      || root.querySelector('.prologue, .seasonfx, .loadcov:not(.out)') !== null
+      || root.querySelector('.map .lb.start-cap') === null) return
+    homeCuePending = false
+    root.classList.add('home-cue')
+    homeCueTimer = window.setTimeout(stopHomeCue, 3100)
+  }
   const COVER_MAX_MS = 15000 // 느린 폰에서 넓은 지도 바탕을 만드는 데까지 (11-03)
   function coverMap(readyOnly = false): void {
     if (root.querySelector('.loadcov') !== null) return
@@ -8603,7 +8622,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const readMs = readyOnly ? 0 : tipReadMs(tip, P.realm.loadTipMinMs, P.realm.loadTipPerCharMs, P.realm.loadTipMaxMs)
     let loaded = false
     let finishBar = (): void => {}
-    const gone = (): void => { if (cov.classList.contains('out')) return; finishBar(); cov.classList.add('out'); cov.addEventListener('transitionend', () => cov.remove(), { once: true }) }
+    const gone = (): void => { if (cov.classList.contains('out')) return; finishBar(); cov.classList.add('out'); playHomeCue(); cov.addEventListener('transitionend', () => cov.remove(), { once: true }) }
     cov.addEventListener('click', () => { if (loaded) gone() }) // 다 받았으면 누르면 바로
     root.appendChild(cov)
     const fill = cov.querySelector<HTMLElement>('.lbar i')!
@@ -8696,6 +8715,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       zoom.step(t.dataset['act'] === 'zin' ? 1 : -1)
       return
     }
+    if (t.matches('.nd.mycap')) stopHomeCue()
     if (t.classList.contains('nd') && !t.dataset['act']) {
       // 군대를 고른 채(집을 보내는 중에) 갈 수 없는 곳을 누르면 고르기만 푼다
       // 배우는 판에서는 풀고 그 고을도 연다 — 개척단을 보낸 뒤(3/12) 개척단이 골라진 채라 4/12 「갯골 마을 누르기」의 첫 누름이 먹히기만 했다 (형 10-25)
@@ -10102,6 +10122,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       report = rep
       showReport = rep !== null
       front = fresh ? null : { kind: 'title' }
+      stopHomeCue()
+      homeCuePending = fresh && r?.season === 0
       const firstCommand = fresh && r?.region === 'tutorial'
       prologue = fresh && !firstCommand ? 0 : null
       goalsFoldedOnEntry = fresh && !firstCommand

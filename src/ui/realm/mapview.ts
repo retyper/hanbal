@@ -299,7 +299,6 @@ export const MAP_CSS = `
 /* 우리 고을 — 두 빛 바깥에 금빛 테 (남의 나라 옷과 섞여도 우리 것이 먼저 보인다) */
 .map .lb.me { box-shadow: 0 0 0 1px #1a120a, 0 0 0 2.6px #ffd27a, 0 0 7px #ffd27acc; }
 .map .lb.me.start-own { box-shadow: 0 0 0 1px #0b223b, 0 0 0 2px #8ac9ff; }
-.map .lb .ownmark { display: inline-block; margin-inline-end: .35em; padding: .18em .36em; border-radius: 2px; background: #163b60; color: #f0f7ff; font: 700 .84em/1.15 system-ui,sans-serif; white-space: nowrap; }
 /* 소도 — 신성한 숲의 이름표는 한지 바탕에 오방색 천 띠 (형 11-09: "소도 이름표를 특별하게") */
 .map .lb.k-sodo { background: linear-gradient(#fffaf0, #f3ead2); color: #6a1c12; border-color: #6b4a2a; border-left-width: .13em; padding-left: .3em; box-shadow: 0 0 0 1px #1a120ad0, 0 0 8px #fff3c8, 0 1px 3px #0006; }
 .map .lb.k-sodo::before { content: ""; flex: none; width: .5em; height: 1.05em; margin-right: .12em; border-radius: .08em; background: linear-gradient(#2f6fb5 0 20%, #d23a2a 20% 40%, #f0c23a 40% 60%, #f8f4e8 60% 80%, #2a2420 80%); box-shadow: 0 0 0 1px #0006; }
@@ -1115,13 +1114,12 @@ export function mapHtml(
         ...cms.map((m) => [m.hot === true ? 0 : 8, `<i class="cmk${m.hot === true ? ' hot' : ''}" title="${m.tip}"${m.hot === true ? ` data-l="${m.label}"` : ''}>${m.label}</i>`] as const),
       ])}</span>`
       : ''
-    const startTag = ours && r.season === 0 ? tr(n.id === capOf ? 'mapv.ourCapital' : 'mapv.ourTown') : ''
+    const startOwn = ours && r.season === 0
     labels.push({
-      startTag,
       // 나라 많은 판은 지금 지명 줄을 빼 이름표를 한 줄로 — 작아야 제 고을 곁에 붙는다 (형 10-26: "마을 텍스트 바가 너무 큼 · 줄여서 제대로 그 마을의 텍스트라는 게 보이게")
       id: n.id, name: rn(n.name), now: nowName(n.old !== undefined ? (n.old === '' ? undefined : n.old) : NODE_NOW[n.id]), inl: CROWDED.has(region), x: p[0], y: p[1], s: sizeOf(n.hh), cap: n.kind === 'capital' || cap, hh: n.hh,
       // 줌 단계 (FOCUS G) — lkeep: 어느 배율에서도 보인다 (고른 고을 · 위협받는 우리 고을 · 칠 채비가 모인 고을) · lmid: 중간 배율에서도 (도읍 · 우리 고을 · 우리 땅과 맞닿은 고을)
-      cls: `${kcls}${ours ? ' me' : ''}${startTag !== '' ? ' start-own lkeep' : ''}${selected === n.id ? ' sel' : ''}${dim(owner) && tg === undefined ? ' dim' : ''}${far}${fr}`
+      cls: `${kcls}${ours ? ' me' : ''}${startOwn ? ' start-own lkeep' : ''}${startOwn && n.id === capOf ? ' start-cap' : ''}${selected === n.id ? ' sel' : ''}${dim(owner) && tg === undefined ? ' dim' : ''}${far}${fr}`
         + `${selected === n.id || threatened.has(n.id) || poisedAt.has(n.id) ? ' lkeep' : ''}${n.kind === 'capital' || cap || ours || nearMine.has(n.id) ? ' lmid' : ''}`,
       kit: owner !== null ? kitVars(owner) : '', emb, rel: relChip(r, me, owner), force, tray, trayW: sp.length + (riceSoil !== undefined ? 1 : 0) + (fish !== '' ? 1 : 0) + dfs.length * 1.6 + cms.reduce((s, m) => s + 0.6 + m.label.length * 0.62, 0),
     })
@@ -1369,7 +1367,6 @@ function trayItems(items: ReadonlyArray<readonly [number, string]>): string {
 
 interface LabelIn {
   readonly id: string
-  readonly startTag: string
   readonly name: string
   readonly now: string | undefined
   readonly x: number
@@ -1425,7 +1422,7 @@ function placeLabels(ls: readonly LabelIn[], toks: ReadonlyMap<string, readonly 
   const order = ls.slice().sort((a, b) => (a.cap !== b.cap ? (a.cap ? -1 : 1) : b.hh - a.hh || (a.id < b.id ? -1 : 1)))
   for (const l of order) {
     // 배너 — 깃발(1.4자) · 별 · 군세 칩도 자리를 먹는다
-    const chars = (l.inl === true ? wlen(l.name) + (l.cap ? 1 : 0) + wlen(l.now ?? '') * 0.62 + 0.3 : Math.max(wlen(l.name) + (l.cap ? 1 : 0), wlen(l.now ?? '') * 0.78)) + (l.startTag !== '' ? wlen(l.startTag) * .85 + .7 : 0) + (l.emb !== '' ? 1.6 : 0) + (l.rel !== '' ? 2.4 : 0) + (l.force !== '' ? 3.5 : 0) + (l.tray !== '' ? l.trayW * 1.2 + 0.9 : 0) + 0.8
+    const chars = (l.inl === true ? wlen(l.name) + (l.cap ? 1 : 0) + wlen(l.now ?? '') * 0.62 + 0.3 : Math.max(wlen(l.name) + (l.cap ? 1 : 0), wlen(l.now ?? '') * 0.78)) + (l.emb !== '' ? 1.6 : 0) + (l.rel !== '' ? 2.4 : 0) + (l.force !== '' ? 3.5 : 0) + (l.tray !== '' ? l.trayW * 1.2 + 0.9 : 0) + 0.8
     const w = (chars * em * 0.95 * H) / W + 0.004
     const h = em * (l.now !== undefined ? 2.05 : 1.25)
     const iw = ICON_W * ns * l.s
@@ -1445,7 +1442,7 @@ function placeLabels(ls: readonly LabelIn[], toks: ReadonlyMap<string, readonly 
     const [cx, cy] = best!.c
     placed.push({ x0: cx - w / 2, y0: cy, x1: cx + w / 2, y1: cy + h })
     out += `<span class="lb${l.cls}" data-n="${l.id}" style="left:${(cx * 100).toFixed(2)}%;top:${(cy * 100).toFixed(2)}%${l.kit !== '' ? `;${l.kit}` : ''}">`
-      + `${l.emb !== '' ? `<img class="lbe" src="${l.emb}" alt="">` : ''}${l.rel}<span class="lbt"><span>${l.startTag !== '' ? `<b class="ownmark">${l.startTag}</b>` : ''}${l.cap ? '<i class="star">★</i>' : ''}${l.name}${l.inl === true && l.now !== undefined ? `<small class="nowi">${l.now}</small>` : ''}</span>${l.inl !== true && l.now !== undefined ? `<small>${l.now}</small>` : ''}</span>${l.tray}${l.force}</span>`
+      + `${l.emb !== '' ? `<img class="lbe" src="${l.emb}" alt="">` : ''}${l.rel}<span class="lbt"><span>${l.cap ? '<i class="star">★</i>' : ''}${l.name}${l.inl === true && l.now !== undefined ? `<small class="nowi">${l.now}</small>` : ''}</span>${l.inl !== true && l.now !== undefined ? `<small>${l.now}</small>` : ''}</span>${l.tray}${l.force}</span>`
   }
   return out + '</div>'
 }

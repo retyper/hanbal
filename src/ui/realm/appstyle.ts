@@ -82,6 +82,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .lg span { display: none; } .ap .lg.on span, .ap .lg.me span { display: inline; }
 .ap .lg.on { border-color: #fff; background: color-mix(in srgb, var(--c) 55%, #17110c); }
 .ap .lg.gone { opacity: .45; }
+/* 첫 지도에서 깃발과 그 도읍을 같은 빛으로 짚는다. 이름표와 터치 영역을 넓히지 않는다. */
+.ap.home-cue .legend .lg.me::before, .ap.home-cue .map :is(.lb.start-cap, .nd.mycap)::after {
+  content: ''; position: absolute; inset: -4px; border: 2px solid #bce7ff; border-radius: inherit;
+  box-shadow: 0 0 8px #69bfff; opacity: .78; pointer-events: none;
+}
+.ap.home-cue .legend .lg.me::before { inset: 1px; }
+.ap.home-cue .map .nd.mycap::after { inset: 52% 4% 8%; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .ap.home-cue:not(.q-low, .q-calm) .legend .lg.me::before,
+  .ap.home-cue:not(.q-low, .q-calm) .map :is(.lb.start-cap, .nd.mycap)::after {
+    animation: home-cue-pulse 1.35s ease-in-out 2 both;
+  }
+}
+@keyframes home-cue-pulse {
+  0%, 100% { opacity: .18; scale: 1; }
+  42% { opacity: .97; scale: 1.065; }
+}
 /* 우리와 싸우는 나라 — 붉은 테 · 칼 · 이름도 늘 보인다 */
 .ap .lg.war { border: 2px solid #e0503a; box-shadow: 0 0 8px #e0503a99; position: relative; }
 .ap .lg.war span { display: inline; }

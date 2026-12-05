@@ -16,6 +16,18 @@ import { nodeSpecials } from '../../src/realm/economy.ts'
 import { mapHtml, routeSign, visibleNodes, type MapTarget, type MapToken } from '../../src/ui/realm/mapview.ts'
 
 describe('지도 겉모습', () => {
+  it('첫 지도는 아군 깃발과 도읍 표시로 구별된다', () => {
+    const r = startYeongnam(1, 'saro')
+    const cap = r.factions.saro!.capital
+    const h = mapHtml(r, 'saro', '/', [], '')
+    assert.ok(new RegExp(`<span class="lb[^"]* start-cap[^"]*" data-n="${cap}"`).test(h))
+    assert.equal((h.match(/class="lb[^"]* start-cap/g) ?? []).length, 1)
+    assert.ok(!h.includes('class="ownmark"'))
+    assert.ok(!h.includes('>우리 도읍<') && !h.includes('>우리 땅<'))
+    r.season = 1
+    assert.ok(!/class="lb[^"]* start-(?:own|cap)/.test(mapHtml(r, 'saro', '/', [], '')))
+  })
+
   it('고을 배너 — 깃발과 나라 색이 이름과 한 덩어리 · 도읍과 우리 고을이 구별된다', () => {
     const r = startYeongnam(1, 'saro')
     const h = mapHtml(r, 'saro', '/', [], '')

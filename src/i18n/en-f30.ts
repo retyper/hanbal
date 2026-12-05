@@ -21,8 +21,6 @@ export const EN_F30: Partial<Record<Key, string>> = {
   'mapv.lordAway': 'The ruler is away from the capital',
   'mapv.lordHere': 'The ruler governs here in person',
   'mapv.govHere': 'Governs this town',
-  'mapv.ourCapital': 'Our capital',
-  'mapv.ourTown': 'Our land',
   'mapv.raidTag': 'Raid',
   'mapv.raidOpen': 'Raid target',
   'mapv.raidDone': 'Raid already done this month',
