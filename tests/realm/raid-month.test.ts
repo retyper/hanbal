@@ -16,6 +16,7 @@ import { bustOf } from '../../src/realm/data/art.ts'
 import { campaignRaidOpen, noteRaidIntro, markRaid, raidCap, raidMonthCap, raidMonthHeroes, raidMonthOpen, raidOpen, raidUsed } from '../../src/realm/raid-month.ts'
 import { grantRaidBounty, mapRaidBounty, raidBounty, recentRaidWins, stageForNode, RAID_STAGES } from '../../src/realm/raid-bounty.ts'
 import { advance } from '../../src/realm/season.ts'
+import { JINWI_TALE, jinwiTaleOf, noteJinwiTale, winJinwiTale } from '../../src/realm/raid-tale.ts'
 import { recHeroes, recsOf, type RecBook } from '../../src/ui/realm/recommend.ts'
 import { getParam, setParam } from '../../src/tune/params.ts'
 import type { Realm } from '../../src/realm/types.ts'
@@ -109,7 +110,7 @@ describe('열전 한 달에 한 번', () => {
     assert.ok(mapRaidBounty(r))
   })
 
-  it('한내 들로 행군해 도착하면 세 번째 달까지 기다리지 않고 열전이 열린다', () => {
+  it('한내 들 첫 행군은 본편 진척으로 수치만 남기고 무관한 열전을 띄우지 않는다', () => {
     const first = startMahan(17)
     const army = first.armies['a-mh-us2']!
     const road = Object.values(first.edges).find(e => (e.a === army.at && e.b === 'mh-handeul') || (e.b === army.at && e.a === 'mh-handeul'))
@@ -118,7 +119,32 @@ describe('열전 한 달에 한 번', () => {
     noteRaidIntro(first, next, report.lines)
     assert.equal(next.armies[army.id]!.at, 'mh-handeul')
     assert.equal(next.raidIntroReady, true)
-    assert.ok(mapRaidBounty(structuredClone(next)))
+    assert.equal(mapRaidBounty(structuredClone(next)), null, '한내 들 첫 행군 뒤에는 무관한 토벌이 뜨지 않는다')
+  })
+
+  it('진위를 잡은 뒤 을음의 이야기만 열린다. 기록은 군량이나 성을 바꾸지 않는다', () => {
+    const first = startMahan(2)
+    const { hero, node, stage } = JINWI_TALE
+    const march = (army: string, edge: string) => ({ kind: 'march', army, edge, ambush: false } as const)
+    assert.equal(jinwiTaleOf(first, hero), null)
+    assert.equal(stage, 'ford')
+    const gathered = advance(advance(first, [march('a-mh-us2', 'h04'), march('a-mh-us', 'h01')]).next, [march('a-mh-us', 'h05')]).next
+    const beforeCapture = advance(gathered, []).next
+    assert.equal(jinwiTaleOf(beforeCapture, hero), null)
+    const { next, report } = advance(beforeCapture, [march('a-mh-us2', 'h06'), march('a-mh-us', 'h06')])
+    assert.ok(report.lines.some(l => l.kind === 'take' && l.node === node && l.faction === next.player))
+    noteJinwiTale(beforeCapture, next)
+    assert.equal(jinwiTaleOf(next, hero), 'open')
+    assert.equal(jinwiTaleOf(next, 'mh-onjo'), null)
+    assert.equal(mapRaidBounty(next), null)
+    const reread = JSON.parse(JSON.stringify(next)) as Realm
+    reread.nodes[node]!.owner = 'mokji'
+    assert.equal(jinwiTaleOf(reread, hero), 'open', '들었던 이야기는 고을을 다시 잃어도 남는다')
+    const beforeWin = structuredClone(reread)
+    assert.equal(winJinwiTale(reread, 'mh-onjo'), false)
+    assert.equal(winJinwiTale(reread, hero), true)
+    assert.deepEqual(reread, { ...beforeWin, jinwiTale: 'won' })
+    assert.equal(winJinwiTale(reread, hero), false, '같은 설화의 중복 완수 없음')
   })
 
   it('지도에서 한 번 토벌하면 세 달 동안 새 표적이 떠오르지 않는다', () => {

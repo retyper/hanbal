@@ -6796,6 +6796,9 @@ export const HAEBI_BREAKABLE = {
  * 값은 시작 값 (tools/raid-early.ts 서 있는 봇 12판 · docs/BALANCE.md 「76-PACE」).
  */
 /** 새 열전. 성장 기세를 앞당기되 두목이 등장한 뒤의 싸움에는 기존 제한 시간을 준다. */
+/** 진위 설화: 나룻길을 지킨 뒤 등장하는 이무기까지 한 장면으로 끝낸다. */
+export const HAEBI_JINWI_TALE = { bossAt: 45, fightBudget: 75, earlySpawn: 1.2, lateSpawn: 2.2, xp: 8, bossHp: .025, bossDamage: .65, hitFloor: .05 } as const
+
 export const HAEBI_SHORT_RUN = { bossAt: 360, eliteFirst: 35, eliteEvery: 50, xp: 2.5, bossHp: .78, hitFloor: .22, clearGold: 650 } as const
 
 export const HAEBI_PACE = { rampPaced: 30, eliteFirst: 60, stageBoost: { forest: 1.5 }, speedBoost: { forest: .5 }, boostPaced: 480 } as const

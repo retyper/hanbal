@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { HAEBI_PACE as PC, HAEBI_RUN as C, HAEBI_STAGES as ST } from '../src/tune/params.ts'
-import { createHaebi, runDuration, runGold, spawnGiant, raidRulesForStage, stepHaebi, choose, spawnMob, spawnRate, bossTime, KIT_RULES, MAP_RULES, PACE_RULES, type HaebiRun, type StageId } from '../src/raid/haebi.ts'
+import { createHaebi, runDuration, runGold, spawnGiant, raidRulesForStage, stepHaebi, choose, spawnMob, spawnRate, bossTime, midbossTime, KIT_RULES, MAP_RULES, PACE_RULES, type HaebiRun, type StageId } from '../src/raid/haebi.ts'
 import { startRecord, recInput, recPick, finishRecord, replayRaid, STEP } from '../src/raid/runlog.ts'
 import { botInput, botChoice } from '../src/raid/haebi-replay.ts'
 import { goldenRun } from './raid-golden-kit.ts'
@@ -24,6 +24,21 @@ test('새 열전은 6분에 최종 두목이 나타나고 전투 4분을 준다'
   assert.equal(runDuration(old), 1380)
   assert.equal(bossTime(createHaebi(5, 'trial', 'axe', opts)), 456)
   assert.equal(runDuration(createHaebi(5, 'vanguard', 'axe', opts)), 180)
+})
+
+test('진위 설화에서만 배가 닿으면 이무기가 나오고 추가 적과 금 보상이 없다', () => {
+  const opts = { stage: 'ford', simRules: '55-IMUGI', shortRun: true } as const
+  const tale = createHaebi(19, 'stage', 'sword', { ...opts, jinwiTale: true })
+  const normal = createHaebi(19, 'stage', 'sword', opts)
+  assert.equal(bossTime(tale), 45)
+  assert.equal(runDuration(tale), 120)
+  assert.equal(midbossTime(tale), Infinity)
+  assert.ok(spawnRate(tale) < spawnRate(normal))
+  tale.t = bossTime(tale)
+  assert.equal(spawnRate(tale), 0)
+  assert.equal(runGold(tale), 0)
+  assert.equal(bossTime(normal), 360)
+  assert.equal(runDuration(normal), 600)
 })
 
 test('짧은 준비에 맞춰 두목 체력과 완주 금을 맞추고 철수 보상은 그대로 센다', () => {

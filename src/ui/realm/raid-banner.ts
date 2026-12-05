@@ -16,6 +16,7 @@ export interface RaidBannerData {
   readonly stage: RaidStage
   /** 표적 고을 이름 · 표적 없이 장수 판에서 열면 '' */
   readonly place: string
+  readonly story?: { readonly title: string; readonly line: string }
   readonly grain: number
   readonly iron: number
   readonly grainIcon: string
@@ -25,13 +26,13 @@ export interface RaidBannerData {
 /** 배너 — art 는 realm/ 까지의 주소. small: 장수 판 안의 작은 판 */
 export function raidBannerHtml(art: string, b: RaidBannerData, small = false): string {
   const st = HAEBI_STAGES[b.stage]
-  const context = b.place ? t('rb.near', { place: b.place }) : t('rb.solo')
-  const reward = b.place !== ''
+  const context = b.story?.line ?? (b.place ? t('rb.near', { place: b.place }) : t('rb.solo'))
+  const reward = b.story ? '' : b.place !== ''
     ? `<span class="rb-rw"><i><img src="${art}icon/${b.grainIcon}.png" alt="">${b.grain}</i><i><img src="${art}icon/${b.ironIcon}.png" alt="">${b.iron}</i><i><img src="${art}raid/chest.png" alt=""></i></span>` : `<span class="rb-rw"><i><img src="${art}raid/coins.png" alt=""></i><i><img src="${art}raid/chest.png" alt=""></i></span>`
   return `<div class="rb-ban${small ? ' sm' : ''}" style="--rb-bg:url('${art}raid/${st.bg}')">`
     + `<img class="rb-boss" src="${art}raid/boss-face-${b.stage}.webp" alt="">`
     + `<img class="rb-em" src="${art}raid/emblem-${b.stage}.png" alt="">`
-    + `<span class="rb-t"><b>${esc(rk(st.name))}</b><span>${esc(context)}</span></span>${reward}</div>`
+    + `<span class="rb-t"><b>${esc(b.story?.title ?? rk(st.name))}</b><span>${esc(context)}</span></span>${reward}</div>`
 }
 
 export const RAID_BANNER_CSS = `

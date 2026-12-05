@@ -12,6 +12,7 @@ import { neighbors } from './season.ts'
 import { seasonOf } from './calendar.ts'
 import { realmScale } from './scale.ts'
 import { raidIntroOpen } from './raid-month.ts'
+import { isJinwiTaleCampaign } from './raid-tale.ts'
 import { DLC } from './dlc.ts'
 
 /** 열전 스테이지 (raid HAEBI_STAGES 의 다섯 · 시련 빼고) */
@@ -59,7 +60,7 @@ export function raidBounty(r: Realm): RaidBounty | null {
 /** 첫 본편 행동 뒤에 연다. 지도 토벌을 마치면 새 표적은 세 달 뒤에 나온다. */
 export function mapRaidBounty(r: Realm): RaidBounty | null {
   const wins = Array.isArray(r.raidWins) ? r.raidWins : []
-  if (!raidIntroOpen(r) || wins.some(w => w && w.t <= r.season && r.season - w.t < 3)) return null
+  if (isJinwiTaleCampaign(r) || !raidIntroOpen(r) || wins.some(w => w && w.t <= r.season && r.season - w.t < 3)) return null
   return raidBounty(r)
 }
 

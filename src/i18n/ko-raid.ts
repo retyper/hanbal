@@ -3,6 +3,14 @@
  * ko.ts 가 펼쳐 넣는다. 영어는 en-raid.ts. 글자는 옮기기 전 화면 글 그대로다(한 글자도 바꾸지 않는다).
  */
 export const KO_RAID = {
+  'raid.jinwi.brief': '진위 싸움이 끝난 밤, 을음은 마지막 피란 배를 띄우고 여울에 남았다. 진위 사람들은 물안개 속에서 그를 가로막은 것을 이무기라 불렀다. 마지막 배가 닿을 때까지 45초 동안 여울을 지키고, 뒤이어 나타나는 이무기를 쓰러뜨리세요.',
+  'raid.jinwi.start': '이야기 시작 · 최대 {duration}',
+  'raid.jinwi.crossing': '배가 건너는 중',
+  'raid.jinwi.hunt': '여울의 이무기',
+  'raid.jinwi.won': '진위의 마지막 나룻배',
+  'raid.jinwi.return': '강 저편에서 기다리던 사람들이 마지막 등불을 받아 들었다.',
+  'raid.jinwi.unfinished': '여울의 이야기는 여기서 멈췄다.',
+  'raid.jinwi.note': '진위 사람들에게 전해지는 을음의 이야기',
   'raid.palisade.brief': '목책 터에서 홀로 버티세요. {minute}분에 나타나는 불가사리를 쓰러뜨리면 휘장을 받습니다. 쓰러져도 버틴 만큼 금을 받습니다.',
   'raid.palisade.start': '사냥 시작 · 최대 {duration}',
   'raid.palisade.won': '불가사리 토벌 완료',

@@ -5,6 +5,14 @@
 import type { Key } from './ko.ts'
 
 export const EN_RAID: Partial<Record<Key, string>> = {
+  'raid.jinwi.brief': 'On the night after the fighting at Jinwi, the last ferry of refugees left and Eureum stayed at the ford. The people of Jinwi called the thing that faced him in the mist an Imugi. Hold the ford for 45 seconds while the ferry crosses, then defeat the Imugi.',
+  'raid.jinwi.start': 'Begin Story · up to {duration}',
+  'raid.jinwi.crossing': 'Ferry Crossing',
+  'raid.jinwi.hunt': 'Imugi of the Ford',
+  'raid.jinwi.won': 'The Last Ferry of Jinwi',
+  'raid.jinwi.return': 'On the far bank, the waiting people took in the last lantern.',
+  'raid.jinwi.unfinished': 'The story stops at the ford for now.',
+  'raid.jinwi.note': 'Eureum’s story as told by the people of Jinwi',
   'raid.palisade.brief': 'Hold out alone among the palisades. Defeat Bulgasari when it appears at minute {minute} to earn an emblem. Even if you fall, you earn gold for the time you survived.',
   'raid.palisade.start': 'Start Hunt · up to {duration}',
   'raid.palisade.won': 'Bulgasari Defeated',

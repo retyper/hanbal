@@ -79,6 +79,8 @@ export const UIKIT_CSS = `
 .ap .mcard .mt > b { font-family: var(--font-display); font-weight: 400; font-size: 21px; letter-spacing: .03em; }
 .ap .lines .rrow { min-height: 48px; box-sizing: border-box; margin: 4px 0; }
 .ap .mcard .repfoot { display: flex; justify-content: center; }
+.ap .mcard .repfoot.with-tale { flex-wrap: wrap; gap: 8px; }
+.ap .mcard .repfoot.with-tale .btn.pri { min-width: 120px; }
 .ap .mcard .repfoot .btn.wide { width: auto; min-width: 200px; max-width: 100%; min-height: 44px; padding-left: 28px; padding-right: 28px; font-family: var(--font-display); font-weight: 400; font-size: 17px; letter-spacing: .06em; }
 
 /* ── 사건 카드(07) — 「정할 것」의 빨간 점을 금빛 원 안 숫자로 · 제목은 제목 글꼴 */

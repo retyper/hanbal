@@ -1038,6 +1038,8 @@ export interface Realm {
   raidRuns?: Record<string, { readonly t: number; readonly n: number }>
   /** 첫 본편 군사 행동·사신·겨루기의 결과를 본 뒤 열전이 열린다. */
   raidIntroReady?: true
+  /** 진위를 잡았을 때 열린 을음의 설화. 판에서 한 번 기록한다. */
+  jinwiTale?: 'open' | 'won'
   /** 열전 표적을 깨서 평정한 고을 — 고을 id · 깬 턴 · 스테이지 · 장수 (raid-bounty.ts · 형 11-22) · 지도에 깃발 · 옛 저장에는 없다 */
   raidWins?: { readonly node: string; readonly t: number; readonly stage: 'forest' | 'ford' | 'palisade' | 'snow' | 'fortress'; readonly hero: string }[]
   /** 다음 상단이 올 턴 — 나라마다 */

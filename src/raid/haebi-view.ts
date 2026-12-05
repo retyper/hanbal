@@ -13,7 +13,7 @@ import { beginBossFeel, entryShift, bossShake, drawBossAir, drawBossGround, draw
 import { RAID_BOSS_FEEL as BFEEL } from '../tune/params.ts'
 import { HAEBI_RUN as C, HAEBI_MOBS as M, HAEBI_CHAMPION as B, HAEBI_STAGES as ST, HAEBI_ULT as U, HAEBI_FX as K, HAEBI_PALISADE as WL } from '../tune/params.ts'
 import { genArtOf } from '../realm/data/art.ts'
-import { AXE_CRACK_COLOR, AXE_SWING_COLOR, areaScale, awakenedLook, barrageArcher, charge, missileLife, slamRadius, slamWindup, type HaebiRun, type Kit, type Missile, type Mob, type StageId } from './haebi.ts'
+import { bossTime, AXE_CRACK_COLOR, AXE_SWING_COLOR, areaScale, awakenedLook, barrageArcher, charge, missileLife, slamRadius, slamWindup, type HaebiRun, type Kit, type Missile, type Mob, type StageId } from './haebi.ts'
 import { fieldView } from './camera.ts'
 import { WALK_CYCLE } from './walk-cycle.ts'
 import { attackFrame, attackRole, heroPose, idleFrame, type HeroPose } from './hero-motion.ts'
@@ -913,6 +913,15 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
     const baked = bg && fieldBackdrop(bg, W, H)
     if (baked) ctx.drawImage(baked, 0, 0)
     else { if (bg) { const sw = bg.height * W / H; ctx.drawImage(bg, (bg.width - sw) / 2, 0, sw, bg.height, 0, 0, W, H) } ctx.fillStyle = '#11281b25'; ctx.fillRect(0, 0, W, H) }
+  }
+  // 진위 여울의 물길은 고정 배경의 오른쪽 물가에 놓인다. 배가 닿으면 이무기가 나온다.
+  if (s.jinwiTale) {
+    ctx.fillStyle = '#11294355'
+    ctx.fillRect(0, 0, W, H)
+  }
+  if (s.jinwiTale && s.t < bossTime(s)) {
+    const crossed = s.t / bossTime(s)
+    stamp(ctx, images, 'icon/sol-boat.png', W * (.95 - .22 * crossed), H * (.265 - .12 * crossed), 104)
   }
   // ── 땅 표식 (모든 몸보다 먼저) ── 아래부터: 내 발밑 표식 · 내 오라 고리 · 내 기술이 떨어질 자리 → 적의 겨눔 줄 · 적이 나를 때릴 자리.
   //    적의 것이 늘 위에, 더 진하게 (예전엔 내 발밑 금빛 표식이 적이 던진 돌의 자리를 덮었다 · 11-18 형 플립)

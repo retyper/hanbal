@@ -13,6 +13,7 @@ import { trialBlock, completeTrial } from '../../realm/awakening-trial.ts'
 import { introOf, openingHint } from '../../realm/data/campaign-intros.ts'
 import { campaignRaidOpen as raidOpen, markRaid, noteRaidIntro, raidIntroOpen, raidMonthHeroes, raidMonthOpen, raidUsed } from '../../realm/raid-month.ts'
 import { bountyReward, grantRaidBounty, mapRaidBounty, recentRaidWins, type RaidBounty } from '../../realm/raid-bounty.ts'
+import { JINWI_TALE, isJinwiTaleCampaign, jinwiTaleOf, noteJinwiTale, winJinwiTale } from '../../realm/raid-tale.ts'
 import { RAID_BANNER_CSS, raidBannerHtml } from './raid-banner.ts'
 /**
  * 칠십팔국 — 앱 화면 (docs/realm/FLOW.md §5)
@@ -4561,12 +4562,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return { id: h.id, name: h.name, home: `${r.factions[h.faction]?.name ?? '떠돌이'}의 장수`, bust, sprite: base, ...(awake !== base ? { awake } : {}), kit: kitOfSprite(base), video: AWAKEN_LOOP.has(bust) }
   }
   /** 장수 판에서 곧장 열전으로 — 이 장수로 독립 열전(스테이지·상점)을 연다. 닫으면 깬 기록을 다시 읽어 진각성 칸을 켠다 */
-  function openRaidStage(id: string): void {
+  function openRaidStage(id: string, tale: boolean): void {
     if (realm === null) return
     const h = realm.heroes[id], look = h !== undefined && h.faction === realm.player ? raidLook(realm, h) : null
     if (h === undefined || look === null) return
     // 장수마다 본편 한 달에 한 번 (형 11-19 · raid-month.ts) — 이번 달 이미 나간 장수는 카드가 잠겨 있지만 한 번 더 막는다
-    if (!raidIntroOpen(realm)) return
+    if (!raidIntroOpen(realm) || tale && (h.status !== 'free' || jinwiTaleOf(realm, id) !== 'open')) return
     if (!raidOpen(realm, id)) { goToast(raidShutText(realm)); return }
     if (activeRaid?.overlay.isConnected) return
     saveDraft()
@@ -4576,17 +4577,21 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // awake = 각성 전투 띠 이름(겉모습만) · 판 안 각성 자격(도깨비 도장)은 열전 화면이 영웅전 표와 제 기록을 직접 읽는다 (raid/link.ts demonSealed · 각성 v2 가7)
     if (look.awake !== undefined) q.set('awake', look.awake)
     // 이번 달 열전 표적 — 그 땅에 어울리는 스테이지를 먼저 고르게 (열렸으면) · 이기면 그 고을이 평정된다 (realm/raid-bounty.ts)
-    const bounty = mapRaidBounty(realm)
-    if (bounty !== null) q.set('stage', bounty.stage)
+    const bounty = tale ? null : mapRaidBounty(realm)
+    if (tale) {
+      q.set('tale', JINWI_TALE.id)
+      q.set('stage', JINWI_TALE.stage)
+    } else if (bounty !== null) q.set('stage', bounty.stage)
+    else if (isJinwiTaleCampaign(realm)) q.set('stage', SEAL_STAGE)
     const ov = openFrame(`${import.meta.env.BASE_URL}raid.html?${q}`, `${h.name}의 열전`, true)
     const frame = ov.querySelector('iframe')!
     frame.allow = 'fullscreen'
-    activeRaid = { campaign: realm, hero: id, token, frame, overlay: ov, counted: false, bounty, paid: false }
+    activeRaid = { campaign: realm, hero: id, token, frame, overlay: ov, counted: false, bounty, tale, paid: false }
     const done = new MutationObserver(() => { if (ov.isConnected) return; done.disconnect(); if (activeRaid?.overlay === ov) activeRaid = null; syncRaidLink(); saveDraft(); paint() })
     done.observe(root, { childList: true })
   }
   /** 본편에서 연 열전 하나 — 출전 알림을 받으면 그 장수의 이번 달 출전으로 적는다 (한 틀에 한 번) */
-  let activeRaid: { campaign: Realm; hero: string; token: string; frame: HTMLIFrameElement; overlay: HTMLDivElement; counted: boolean; bounty: RaidBounty | null; paid: boolean } | null = null
+  let activeRaid: { campaign: Realm; hero: string; token: string; frame: HTMLIFrameElement; overlay: HTMLDivElement; counted: boolean; bounty: RaidBounty | null; tale: boolean; paid: boolean } | null = null
   function countRaid(a: NonNullable<typeof activeRaid>): void {
     if (a.counted || realm === null || realm !== a.campaign) return
     a.counted = true
@@ -4658,9 +4663,18 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // 본편에서 연 열전이 끝났다 — 이겼으면 이번 달 표적 고을이 평정된다 (곡식·쇠 · 지도 깃발 · 형 11-22)
     if (rs?.type === 'hanbal.raid.result') {
       const a = activeRaid, res = (ev.data as { result?: string }).result
-      if (!a || !a.overlay.isConnected || ev.source !== a.frame.contentWindow || rs.token !== a.token || realm !== a.campaign || a.paid || a.bounty === null || res !== 'won') return
+      if (!a || !a.overlay.isConnected || ev.source !== a.frame.contentWindow || rs.token !== a.token || realm !== a.campaign || a.paid || res !== 'won') return
       a.paid = true
       const next = structuredClone(realm)
+      if (a.tale) {
+        if (!winJinwiTale(next, a.hero)) return
+        const why = host.onCheckpoint ? host.onCheckpoint(next) : null
+        realm = next; a.campaign = next
+        goToast(why ?? tr('rb.jinwi.won'))
+        paint()
+        return
+      }
+      if (a.bounty === null) return
       const got = grantRaidBounty(next, a.hero, a.bounty)
       if (got === null) return
       const why = host.onCheckpoint ? host.onCheckpoint(next) : null
@@ -5017,7 +5031,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (rqT) top = card; else cards += card
     }
     // 장수 열전 — 배너 하나 + 큰 「출전」 (형 11-22 「열전 시작 버튼도 너무 텍스트」) · 한 달에 장수 전체에서 한 번 (raid-month.ts)
-    if (ours && bo !== undefined && raidIntroOpen(r)) {
+    const tale = ours ? jinwiTaleOf(r, x.id) : null
+    if (tale !== null) {
+      const action = tale === 'won' ? `<p class="mute">${tr('rb.jinwi.memory')}</p>`
+        : x.status !== 'free' ? '' : raidOpen(r, x.id) ? jinwiTaleButton() : `<p class="mute">${esc(raidShutText(r))}</p>`
+      cards += `<div class="rb-card">${raidBannerFor(r, true, true)}${action}</div>`
+    }
+    if (ours && bo !== undefined && raidIntroOpen(r) && (!isJinwiTaleCampaign(r) || rqR || tw && !(r.raidSeals ?? []).includes(x.id))) {
       const sealed = (r.raidSeals ?? []).includes(x.id), stage = rk(HAEBI_STAGES[SEAL_STAGE].name)
       const rOpen = raidOpen(r, x.id), go = rqR && rOpen
       const wake = tw && rOpen ? `<small class="mute">${sealed ? tr('aw.sealDone', { stage }) : tr('aw.sealHow', { stage })}</small>` : ''
@@ -5859,20 +5879,26 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return tr('rb.shut', { who: name, turn: turnWord(r) })
   }
   /** 배너에 넣을 것 — 이번 달 표적(없으면 숲 · 고을 이름 없이) · 깨면 받을 곡식·쇠 */
-  function raidBannerFor(r: Realm, small = false): string {
-    const b = mapRaidBounty(r), rw = bountyReward(r)
-    return raidBannerHtml(ART, { stage: b?.stage ?? 'forest', place: b !== null ? nm(r.nodes[b.node]?.name ?? '') : '', grain: rw.grain, iron: rw.iron, grainIcon: GOOD_ICON.grain, ironIcon: GOOD_ICON.iron }, small)
+  function raidBannerFor(r: Realm, small = false, tale = false): string {
+    const b = tale ? null : mapRaidBounty(r), rw = bountyReward(r)
+    const story = tale ? { title: tr('rb.jinwi.title'), line: tr('rb.jinwi.line') } : undefined
+    const stage = tale ? JINWI_TALE.stage : b?.stage ?? (isJinwiTaleCampaign(r) ? SEAL_STAGE : 'forest')
+    return raidBannerHtml(ART, { stage, ...(story ? { story } : {}), place: b !== null ? nm(r.nodes[b.node]?.name ?? '') : '', grain: rw.grain, iron: rw.iron, grainIcon: GOOD_ICON.grain, ironIcon: GOOD_ICON.iron }, small)
   }
   /**
    * 열전 표적 창 (형 11-22 「한 달에 한 캐릭터만 한 번 · 열전 시작 버튼도 너무 텍스트」) — 얼굴 고리(이번 달 나갈 수 있는 우리 장수)
    * 위에 표적 배너 · 아래 붙박이 「출전」. 앞에 선 장수가 나간다. start: 장수 판에서 열면 그 장수가 앞에
    */
+  function jinwiTaleButton(): string {
+    return `<button class="btn ghost" data-act="raid-tale">${tr('rb.jinwi.open')}</button>`
+  }
   function raidPopup(start?: string): void {
     if (realm === null) return
     const r = realm
     if (!raidIntroOpen(r)) return
     if (!raidMonthOpen(r)) { goToast(raidShutText(r)); return }
-    const heroes = Object.values(r.heroes).filter((h) => h.faction === r.player && raidLook(r, h) !== null && raidOpen(r, h.id))
+    const pinned = isJinwiTaleCampaign(r) ? start : undefined
+    const heroes = Object.values(r.heroes).filter(h => (pinned === undefined || h.id === pinned) && h.faction === r.player && raidLook(r, h) !== null && raidOpen(r, h.id))
     if (heroes.length === 0) { goToast(tr('rb.none')); return }
     const has = (id: string | null | undefined): id is string => id != null && heroes.some((h) => h.id === id)
     showFirstUse('raid')
@@ -6715,8 +6741,14 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }
     const tail = threatsHtml(r)
     if (tail !== '') h += `<div class="rv" style="--t:${(t + Math.max(1, lines.length) * LINE_S).toFixed(2)}s">${tail}</div>`
+    const tale = todo === 0
+      && jinwiTaleOf(r, JINWI_TALE.hero) === 'open'
+      && before.nodes[JINWI_TALE.node]?.owner !== me()
+      && r.nodes[JINWI_TALE.node]?.owner === me()
+      && r.heroes[JINWI_TALE.hero]?.status === 'free'
+      && raidOpen(r, JINWI_TALE.hero)
     // 확인은 늘 보이게(카드 아래 붙박이) · 정할 것을 다 골라야 눌린다
-    return h + `<div class="repfoot"><button class="btn pri wide" data-act="rep-close"${todo > 0 ? noBtn(tr('rep.needWhy', { n: todo })) : ''}>${todo > 0 ? tr('rep.needBtn', { n: todo }) : tr('rep.ok')}</button></div></div>`
+    return h + `<div class="repfoot${tale ? ' with-tale' : ''}">${tale ? jinwiTaleButton() : ''}<button class="btn pri wide" data-act="rep-close"${todo > 0 ? noBtn(tr('rep.needWhy', { n: todo })) : ''}>${todo > 0 ? tr('rep.needBtn', { n: todo }) : tr('rep.ok')}</button></div></div>`
   }
 
   /**
@@ -8368,6 +8400,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     tpJust = false
     realm = res.next
     noteRaidIntro(prev, res.next, res.report.lines)
+    noteJinwiTale(prev, res.next)
     if (prev.region !== 'tutorial') res.next.idle = nextIdle(prev, mine, me(), prev.idle) // 놀고 있는 계절 셈 — 추천 딱지가 쓴다 (PLAYTEST-1112 TOP 2)
     fresh = new Set(knownOf(res.next, me()).filter((f) => met(res.next, me(), f) && !met(prev, me(), f))) // 소개된 나라만 (discovery.stepMeet)
     // 계속 둔 판 — 도읍을 모두 쥐면 한 번 더 끝 화면 (하나가 됐다)
@@ -8902,10 +8935,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         syncRaidLink(); paint(); return
       }
       case 'haebi-trial': openHaebiTrial(d['id']!); return
+      case 'raid-tale': openRaidStage(JINWI_TALE.hero, true); return
       case 'raid-stage': raidPopup(d['id']); return
       case 'raid-bounty': if (realm !== null && mapRaidBounty(realm) !== null) raidPopup(); return
       case 'rb-x': raidClose(); return
-      case 'rb-go': { const id = raidPick; raidClose(); if (id !== null) openRaidStage(id); return }
+      case 'rb-go': { const id = raidPick; raidClose(); if (id !== null) openRaidStage(id, false); return }
       case 'spar-open': fmoreOpen = false; openSpar(); return
       case 'contest': openContest(); break
       case 'unwed': heroOrders = heroOrders.filter((o) => !(o.kind === 'wed' && (o.a === d['id'] || o.b === d['id']))); break
