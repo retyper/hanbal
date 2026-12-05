@@ -1047,7 +1047,11 @@ function updateHud() {
     loadoutKey = key
     hidePowerHint()
     $('loadout').innerHTML = (Object.keys(POWERS) as Power[]).filter(k => run.ranks[k]).map(k => `<button class="power-slot" data-power="${k}" aria-label="${t('raid.hud.slot', { name: ntext(k).name, r: run.ranks[k], max: POWERS[k].max })}" style="--accent:${POWERS[k].color}">${powerIcon(k, kit)}<b>${run.ranks[k]}</b></button>`).join('')
-    $('combo-badges').innerHTML = kitCombos(kit).filter(c => run.combos.includes(c.id)).map(c => `<span>${comboIcon(c.id)}<b>${rk(c.name)} ${rankMark(comboRank(run, c.id))}</b></span>`).join('')
+    $('combo-badges').innerHTML = kitCombos(kit).filter(c => run.combos.includes(c.id)).map(c => {
+      const rank = rankMark(comboRank(run, c.id))
+      const label = `${rk(c.name)} ${rank}`
+      return `<span role="img" aria-label="${label}" title="${label}">${comboIcon(c.id)}<b>${rank}</b></span>`
+    }).join('')
   }
 }
 /**
