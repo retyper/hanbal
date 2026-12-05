@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { HAEBI_PACE as PC, HAEBI_RUN as C, HAEBI_STAGES as ST } from '../src/tune/params.ts'
-import { createHaebi, runDuration, raidRulesForStage, stepHaebi, choose, spawnMob, spawnRate, bossTime, KIT_RULES, MAP_RULES, PACE_RULES, type HaebiRun, type StageId } from '../src/raid/haebi.ts'
+import { createHaebi, runDuration, runGold, spawnGiant, raidRulesForStage, stepHaebi, choose, spawnMob, spawnRate, bossTime, KIT_RULES, MAP_RULES, PACE_RULES, type HaebiRun, type StageId } from '../src/raid/haebi.ts'
 import { startRecord, recInput, recPick, finishRecord, replayRaid, STEP } from '../src/raid/runlog.ts'
 import { botInput, botChoice } from '../src/raid/haebi-replay.ts'
 import { goldenRun } from './raid-golden-kit.ts'
@@ -24,6 +24,19 @@ test('새 열전은 6분에 최종 두목이 나타나고 전투 4분을 준다'
   assert.equal(runDuration(old), 1380)
   assert.equal(bossTime(createHaebi(5, 'trial', 'axe', opts)), 456)
   assert.equal(runDuration(createHaebi(5, 'vanguard', 'axe', opts)), 180)
+})
+
+test('짧은 준비에 맞춰 두목 체력과 완주 금을 맞추고 철수 보상은 그대로 센다', () => {
+  const opts = { stage: 'forest', simRules: '55-GUMIHO' } as const
+  const short = createHaebi(5, 'stage', 'axe', { ...opts, shortRun: true })
+  const old = createHaebi(5, 'stage', 'axe', opts)
+  const shortBoss = spawnGiant(short)!
+  const oldBoss = spawnGiant(old)!
+  assert.ok(shortBoss.max < oldBoss.max)
+  for (const run of [short, old]) { run.t = 380; run.kills = 3700; run.state = 'lost' }
+  assert.equal(runGold(short), runGold(old))
+  for (const run of [short, old]) run.state = 'won'
+  assert.ok(runGold(short) > runGold(old))
 })
 
 const mk = (pace: boolean, stage: StageId = 'forest') => createHaebi(5, 'stage', 'axe', { stage, kitRules: KIT_RULES, mapRules: MAP_RULES, ...(pace ? { paceRules: PACE_RULES } : {}) })

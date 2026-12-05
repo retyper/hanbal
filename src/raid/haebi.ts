@@ -450,7 +450,8 @@ export function barrageArcher(s: HaebiRun, view: { left: number; top: number; ri
 /** 판이 끝나고 받는 금 (형 11-16: 「중간 패배는 적게, 다 깨면 클리어로 더 많이」) · 시련·선봉은 없음 */
 export function runGold(s: HaebiRun) {
   if (s.mode !== 'stage') return 0
-  const raw = s.kills * G.perKill + Math.floor(s.t / 60) * G.perMinute + (s.state === 'won' ? G.clear : 0)
+  const clearGold = s.shortRun ? SR.clearGold : G.clear
+  const raw = s.kills * G.perKill + Math.floor(s.t / 60) * G.perMinute + (s.state === 'won' ? clearGold : 0)
   return Math.floor(raw * ST[s.stage].gold * (1 + s.bonus.greed * SH.greed.step)) + (s.chestGold ?? 0) + (s.cap?.gold ?? 0)
 }
 
@@ -905,7 +906,7 @@ export function spawnMob(s: HaebiRun, kind?: Mob['kind'], view?: SpawnView, sing
 /** One parent Mob. The thirteen parts never enter enemies or allocate rewards. */
 export function spawnGiant(s: HaebiRun, view?: SpawnView): Mob | undefined {
   if (!s.giantFlow || s.giantFlow.finalSpawned) return undefined
-  const kind = giantKind(s), hp = giantMaxHp(kind), bounds = spawnView(view), e: Mob = { id: s.next++, x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2, hp, max: hp, kind: 'boss', cd: 0, flash: 0, wind: 0, aimX: 0, aimY: 0, act: 0, vx: 0, vy: 0, buff: 0, poison: 0, pdps: 0, daze: 0, bornAt: s.t, bossRole: 'giant' }
+  const kind = giantKind(s), hp = giantMaxHp(kind) * (s.shortRun ? SR.bossHp : 1), bounds = spawnView(view), e: Mob = { id: s.next++, x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2, hp, max: hp, kind: 'boss', cd: 0, flash: 0, wind: 0, aimX: 0, aimY: 0, act: 0, vx: 0, vy: 0, buff: 0, poison: 0, pdps: 0, daze: 0, bornAt: s.t, bossRole: 'giant' }
   // 불가사리는 목책의 큰 문으로 들어온다 (목책 · 장수 쪽을 넘긴다 · 다른 거대 보스는 쓰지 않는다)
   e.giant = kind === 'bulgasari' ? createGiant(kind, e, Math.round(s.t * 120), s.palisade, s.x) : createGiant(kind, e, Math.round(s.t * 120)); s.enemies.push(e)
   if (s.smoothGiantSteps && e.giant.kind !== 'imugi') e.giant.smoothSteps = true
@@ -2372,7 +2373,8 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
   BUILD_TALLY.src = false
   if (s.giantFlow) for (const e of s.enemies) if (e.giant) {
     // 백두 대호 포효(눈보라)는 띠 안의 장수를 바깥으로 밀어낸다 · 불가사리 흡수는 끌어당긴다 (장수가 설 수 있는 판 안까지 · 성한 목책은 넘지 않는다)
-    commitGiant(e.giant, e, s, amount => hurt(s, amount, s.bossHit && amount >= BH.from ? BH.share * amount / BH.ref : 0), e.daze > 0, (dx, dy) => { const ox = s.x, oy = s.y; s.x = heroX(s, s.x + dx); s.y = heroY(s, s.y + dy); if (s.palisade) wallMove(s.palisade, s, ox, oy, WL.heroR) })
+    const hitFloor = s.shortRun ? SR.hitFloor : BH.share
+    commitGiant(e.giant, e, s, amount => hurt(s, amount, s.bossHit && amount >= BH.from ? hitFloor * amount / BH.ref : 0), e.daze > 0, (dx, dy) => { const ox = s.x, oy = s.y; s.x = heroX(s, s.x + dx); s.y = heroY(s, s.y + dy); if (s.palisade) wallMove(s.palisade, s, ox, oy, WL.heroR) })
     syncGiantPose(e.giant, e, Math.round(s.t * 120))
   }
   for (const d of s.drops) {
