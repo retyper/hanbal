@@ -1730,6 +1730,7 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) .layers .lyr span { font-size: 12px; }
   .ap:not(.choosing) .roadkey { right: calc(var(--rail) + env(safe-area-inset-right) + 8px); }
   .ap:not(.choosing) .todo { right: calc(var(--rail) + env(safe-area-inset-right) + 10px); }
+  .ap.first-map:not(.choosing) .todo { max-width: min(26vw, 190px); }
   .ap:not(.choosing) .selbar { right: calc(var(--rail) + env(safe-area-inset-right) + 10px); }
   .ap:not(.choosing) .goalb .gbh :is(.gmk, small) { font-size: 12px; }
   .ap:not(.choosing) .sheet { right: calc(var(--rail) + env(safe-area-inset-right) + 6px); bottom: env(safe-area-inset-bottom); max-height: calc(100% - var(--toph) - 12px); }

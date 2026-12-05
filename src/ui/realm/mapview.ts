@@ -1115,7 +1115,7 @@ export function mapHtml(
         ...cms.map((m) => [m.hot === true ? 0 : 8, `<i class="cmk${m.hot === true ? ' hot' : ''}" title="${m.tip}"${m.hot === true ? ` data-l="${m.label}"` : ''}>${m.label}</i>`] as const),
       ])}</span>`
       : ''
-    const startTag = ours && r.season === 0 && r.region !== 'tutorial' ? tr(n.id === capOf ? 'mapv.ourCapital' : 'mapv.ourTown') : ''
+    const startTag = ours && r.season === 0 ? tr(n.id === capOf ? 'mapv.ourCapital' : 'mapv.ourTown') : ''
     labels.push({
       startTag,
       // 나라 많은 판은 지금 지명 줄을 빼 이름표를 한 줄로 — 작아야 제 고을 곁에 붙는다 (형 10-26: "마을 텍스트 바가 너무 큼 · 줄여서 제대로 그 마을의 텍스트라는 게 보이게")

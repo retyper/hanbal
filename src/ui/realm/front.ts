@@ -874,6 +874,27 @@ export const FRONT_CSS = `
 .ap .front .bcard.locked .bth .lock.wip { font-size: 15px; font-weight: 800; padding: 6px 12px; border-radius: 999px; background: #1a120ccc; border: 1px solid #c9a45a; color: #f0d090; white-space: nowrap; }
 .ap .front .bcard.locked .bb b { color: #8f8778; } .ap .front .bcard.locked .bmeta.lockwhy { color: #e8c070; }
 .ap .front .bcard.locked:hover, .ap .front .bcard.locked:active { border-color: var(--line); }
+@media (orientation: landscape) and (max-height: 520px) {
+  .ap .front.boards .fhead { padding-top: max(6px, env(safe-area-inset-top)); }
+  .ap .front.boards .bsec { margin-top: 6px; gap: 3px 8px; }
+  .ap .front.boards .bsec b { font-size: 18px; }
+  .ap .front.boards .bsec span { font-size: 11px; }
+  .ap .front.boards .bcards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 135px), 1fr)); gap: 7px; padding: 5px 12px 8px; }
+  .ap .front.boards .bth { height: clamp(86px, 24dvh, 103px); aspect-ratio: auto; }
+  .ap .front.boards .bth::after { inset: 24% 0 0; }
+  .ap .front.boards .bcard::after { border-width: 17px; border-image-width: 17px; }
+  .ap .front.boards .btitle, .ap .front.boards .bcard:not(.chap) .btitle { left: 8px; right: 8px; bottom: 6px; }
+  .ap .front.boards .btitle b { font-size: clamp(15px, 2.4vw, 20px); letter-spacing: 0; word-break: keep-all; overflow-wrap: anywhere; }
+  .ap .front.boards .btitle small { font-size: 10px; line-height: 1.2; letter-spacing: 0; }
+  .ap .front.boards .btitle em { font-size: 10px; line-height: 1.2; }
+  .ap .front.boards .bcard.locked .btitle small { display: none; }
+  .ap .front.boards .bcard .bbadge { top: 6px; left: 6px; padding: 2px 5px; font-size: 10px; }
+  .ap .front.boards .bcard .cleared { top: 4px; right: 5px; width: 30px; }
+  .ap .front.boards .bnum { top: 6px; right: 6px; bottom: auto; padding: 1px 4px; font-size: 9px; }
+  .ap .front.boards .bnum b { font-size: 12px; }
+  .ap .front.boards .bcard.locked .bth .lock { inset: 5px 6px auto auto; transform: none; font-size: 15px; }
+  .ap .front.boards .bcard.locked .bth .lock.wip { padding: 2px 4px; font-size: 9px; }
+}
 /* 나라 고르기 — 옛 .choose 와 같은 카드 · 휘장(이 나라로 이겼다)은 단계따라 구리 → 은 → 금 → 붉은 금 */
 .ap .front .wonb { margin-left: auto; display: inline-flex; flex-direction: column; align-items: center; line-height: 1; }
 .ap .front .wonb img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 3px #000a); }
@@ -1052,10 +1073,43 @@ export const FRONT_CSS = `
   .ap .prologue .wsi { width: 19px; height: 19px; }
   .ap .prologue .ptip { grid-column: 1 / -1; margin: 0; line-height: 1.4; }
 }
-@media (orientation: landscape) and (max-height: 460px) {
-  .ap .prologue.s1 { padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom)); }
+@media (orientation: landscape) and (max-height: 520px) {
+  .ap .prologue {
+    display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-content: stretch; justify-items: center;
+    padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+  .ap .prologue .pin { min-height: 0; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+  .ap .prologue .pera :is(.pmap, p) { animation-name: prologue-fade; }
+  @keyframes prologue-fade { from { opacity: 0; } to { opacity: 1; } }
+  .ap .prologue .pnav { margin-top: 6px; }
   .ap .prologue .pyou .pface { width: min(23vw, 40vh); }
-  .ap .prologue .pt p { line-height: 1.32; }
+  .ap .prologue .pt > b { font-size: 23px; }
+  .ap .prologue img.pem { width: 35px; height: 35px; }
+  .ap .prologue .pt > span { font-size: 13px; margin-block: 1px 4px; }
+  .ap .prologue .pt p { font-size: 13px; line-height: 1.35; margin: 0 0 5px; }
+  .ap .prologue .kyeol { margin: 4px 0; gap: 4px; }
+  .ap .prologue .kyeol .kl { font-size: 12px; line-height: 1.28; }
+  .ap .prologue .cust { padding: 3px 5px; }
+  .ap .prologue .cust b { font-size: 11px; }
+  .ap .prologue .cust .cuic { width: 25px; height: 25px; }
+  .ap .prologue .carmy { line-height: 1.2; padding: 3px 6px; }
+  .ap .prologue .carmy .cmi { width: 16px; height: 16px; }
+  .ap .prologue .pt .carried { gap: 4px; margin-top: 4px; }
+  .ap .prologue .pt .carried img { width: 26px; height: 26px; }
+  .ap .prologue .pgoal { row-gap: 5px; }
+  .ap .prologue .pgoal .gbox { padding: 6px; }
+  .ap .prologue .pgoal .gtag { padding: 2px 9px; font-size: 12px; }
+  .ap .prologue .pgoal :is(.gone,.glose) { font-size: 12px; line-height: 1.35; margin: 3px 0 5px; }
+  .ap .prologue .pgoal .gone.big { font-size: clamp(16px, 3.9dvh, 22px); }
+  .ap .prologue .pgoal .gpaths li { grid-template-columns: 18px auto minmax(0, 1fr); }
+  .ap .prologue .pgoal .gpaths .gpi { width: 18px; height: 18px; }
+  .ap .prologue .pgoal .gpaths li > b { font-size: 12px; }
+  .ap .prologue .pgoal .gpaths li > span { font-size: 11px; line-height: 1.3; }
+  .ap .prologue .pgoal .way { font-size: 12px; }
+  .ap .prologue .pgoal .wsub i { font-size: 11px; }
+  .ap .prologue .pgoal .wsi { width: 16px; height: 16px; }
+  .ap .prologue .pgoal .ptip { font-size: 12px; line-height: 1.28; }
 }
 @media (orientation: portrait) {
   .ap .prologue .pera .pmap { width: min(100%, 41vh); margin-bottom: 10px; }
