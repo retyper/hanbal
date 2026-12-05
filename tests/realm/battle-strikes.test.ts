@@ -107,3 +107,21 @@ test('retreat-only rounds never invent a clash', () => {
     assert.deepEqual(planBattleStrikes(units, { ...round, ev }, [], 3, true), [])
   }
 })
+
+test('길트기 뒤의 궁수는 틈이 열린 다음 짧은 직사로 쏜다', () => {
+  const bow = unit('a', 'bows', 40)
+  const foe = unit('d', 'front', 45)
+  const opening: RoundLog = { ...round, oa: { front: 'open', bows: 'volley' }, acts: [
+    { s: 'a', g: 'bows', c: 'volley', n: 12, tg: 'front', res: 'hit' },
+  ] }
+  const beats = [{ ours: true, c: 'open', at: 1.1 }, { ours: true, c: 'volley', at: .8 }] as const
+  const direct = planBattleStrikes([bow, foe], opening, beats, 3, true).find(s => s.source === bow)!
+  assert.equal(direct.direct, true)
+  assert.ok(direct.flight < .25)
+  assert.ok(direct.impact - direct.flight > 1.1)
+  const fire = planBattleStrikes([bow, foe], { ...opening, acts: [
+    { s: 'a', g: 'bows', c: 'fire', n: 12, tg: 'front', res: 'hit' },
+  ] }, beats, 3, true).find(s => s.source === bow)!
+  assert.equal(fire.direct, undefined)
+  assert.ok(fire.flight > direct.flight)
+})

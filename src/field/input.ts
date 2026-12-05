@@ -15,6 +15,7 @@ export const CMDS: readonly (readonly string[])[] = [['charge', 'hold', 'open'],
 export type CmdGroup = 0 | 1 | 2
 /** 큰 수 넷 (화면 아래 고정 · Z X C V) — 돌격 · 방진은 바로 · 화살비 · 옆치기는 땅을 찍어 확정 */
 export const BIG_ARTS = ['charge', 'hold', 'volley', 'flank'] as const
+export const OPEN_PATH_ART = BIG_ARTS.length
 
 export interface InputCtx {
   /** 이 입력이 들어갈 틱 (시작 화면에서는 0) */

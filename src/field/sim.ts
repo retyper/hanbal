@@ -957,6 +957,32 @@ function woodClear(map: FieldMap, a: Point, b: Point): boolean {
   return true
 }
 
+/** Both wings must bracket the actual shot. An intervening friendly formation closes the lane. */
+function directLane(s: FieldState, bow: Squad, target: Squad): boolean {
+  const du = target.u - bow.u, dv = target.v - bow.v
+  const length2 = du * du + dv * dv
+  if (length2 === 0) return false
+  const length = isqrt(length2), au = Math.abs(du), av = Math.abs(dv)
+  const safety = idiv(P.field.unit, 3) * length
+  const flankReach = (P.field.openGapCells + P.field.spreadVCells) * P.field.unit * length
+  let left = false, right = false
+  for (const ally of s.squads) {
+    if (ally.id === bow.id || ally.side !== bow.side || ally.men <= 0 || ally.flee === 1) continue
+    const u = ally.u - bow.u, v = ally.v - bow.v
+    const along = u * du + v * dv
+    const depth = idiv(au * ally.bd + av * ally.bw, 2)
+    if (along + depth <= 0 || along - depth >= length2) continue
+    const across = du * v - dv * u
+    const width = idiv(av * ally.bd + au * ally.bw, 2)
+    const edge = Math.abs(across) - width
+    if (edge <= safety) return false
+    if (ally.grp !== 'front' || ally.stance !== STANCE_OPEN || along <= 0 || along >= length2 || edge > flankReach) continue
+    if (across < 0) left = true
+    else right = true
+  }
+  return left && right && clearLine(s.map, bow, target) && !wallCover(s, bow, target)
+}
+
 function fight(s: FieldState, K: Kit): [boolean, boolean] {
   const n = s.squads.length
   const dmg = new Array<number>(n).fill(0)
@@ -1099,10 +1125,16 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
   }
   for (const q of s.squads) if (q.men > 0 && q.lock >= 0) contact[q.side] = true
   // 지금 싸우는 상대 (읽기용 · 화면의 「공격 중」) — 친 적 → 맞물린 적 → 없음
-  for (const q of s.squads) q.aim = q.men > 0 && q.sleep <= 0 && aim[q.id]! >= 0 ? aim[q.id]! : q.lock
+  for (const q of s.squads) {
+    q.aim = q.men > 0 && q.sleep <= 0 && aim[q.id]! >= 0 ? aim[q.id]! : q.lock
+    if (q.grp === 'bows') {
+      const target = s.squads[q.aim]
+      q.direct = s.map.rule !== 'sea' && target !== undefined && q.order !== ORD_VOLLEY && openFront[q.side] && directLane(s, q, target) ? 1 : undefined
+    }
+  }
   // 활이 쏜다 (읽기용 · volleyEventSec 마다 한 줄)
   if (s.tick % ticksOf(P.field.volleyEventSec) === 0) {
-    for (const q of s.squads) if (q.grp === 'bows' && q.men > 0 && q.sleep <= 0 && aim[q.id]! >= 0) { const e = s.squads[aim[q.id]!]!; emit(s, { kind: 'volley', side: q.side, id: q.id, u: e.u, v: e.v, n: q.men, to: e.id, how: beatsKind(q.kind, e.kind) ? HIT_GOOD : HIT_PLAIN }) }
+    for (const q of s.squads) if (q.grp === 'bows' && q.men > 0 && q.sleep <= 0 && aim[q.id]! >= 0) { const e = s.squads[aim[q.id]!]!; emit(s, { kind: 'volley', side: q.side, id: q.id, u: e.u, v: e.v, n: q.men, to: e.id, how: beatsKind(q.kind, e.kind) ? HIT_GOOD : HIT_PLAIN, ...(q.direct ? { direct: 1 } : {}) }) }
   }
   // 장수의 칼 (같은 틱에 한꺼번에) · 버텨라 (곁의 우리 대가 받는 피해 배수)
   const toHero = heroStrike(s, dmg, hits)

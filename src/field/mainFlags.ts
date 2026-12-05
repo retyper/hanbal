@@ -10,7 +10,7 @@ import { t, type Key } from '../i18n/index.ts'
 import { P } from '../tune/params.ts'
 import { firstKeyLabel, keyLabel, type ActionName } from './actions.ts'
 import { cellWhy, inGroup, MVP_GROUPS, pickables, type UiState } from './pickmodel.ts'
-import { BIG_ARTS } from './input.ts'
+import { BIG_ARTS, OPEN_PATH_ART } from './input.ts'
 import { cmdIcon, isCmdIcon } from './mainCmdIcons.ts'
 import type { InputGroup } from './types.ts'
 import type { VModel } from './viewRead.ts'
@@ -33,8 +33,8 @@ export type Tone = 'ok' | 'why'
 /** big: 앞줄이 지금 고른 명령 번호(0 돌격 · 1 방진 · 없으면 -1) · aiming: 찍는 중인 큰 수 번호(2 화살비 · 3 옆치기 · 아니면 -1) */
 /** cmdG: 시험판(?mvp)이면 고른 무리 번호(0~2 · 장수나 없으면 -1) — 큰 수 줄은 그 무리의 것만 Z X 차례로 · 진 고르기·안내 줄은 숨는다 · 옛 판은 undefined */
 export interface FlagsCtx { line: number; foeLine: number; front: number; volley: boolean; flank: boolean; aiming: number; sentGroup: boolean; touch: boolean; cmdG?: number; heroBtns?: readonly HeroBtn[]; capturePct?: number }
-/** 시험판(?mvp): 무리마다 제 큰 수 (BIG_ARTS 번호 · 무리 번호 g 자리) — 앞줄 돌격·방진 · 활 화살비 · 날개 둘·장수는 없음 (기병 길은 사람이 오른쪽 누름으로 그린다) */
-export const MVP_CMDS: readonly (readonly number[])[] = [[0, 1], [2], [], [], [], []]
+/** 시험판(?mvp): 무리마다 제 큰 수 (BIG_ARTS 번호 · 무리 번호 g 자리) — 앞줄 돌격·방진·길 트기 · 활 화살비 · 날개 둘·장수는 없음 (기병 길은 사람이 오른쪽 누름으로 그린다) */
+export const MVP_CMDS: readonly (readonly number[])[] = [[0, 1, OPEN_PATH_ART], [2], [], [], [], []]
 export interface FlagsView {
   sync(m: VModel, ui: UiState, c: FlagsCtx): void
   say(text: string, tone: Tone, nowMs: number): void
@@ -237,7 +237,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
       go.hidden = ui.phase !== 'ready'
       practice.hidden = go.hidden
       const shown = pickables(m, ui)
-      const mine = mvp ? MVP_CMDS[c.cmdG!] : undefined
+      const mine = mvp ? MVP_CMDS[c.cmdG!]?.filter(i => i !== OPEN_PATH_ART || m.rule !== 'sea') : undefined
       const bigOn = mvp ? ui.phase !== 'end' && m.end === null && mine !== undefined && mine.length > 0 : ui.phase === 'play' && m.end === null
       let html = ''
       // 시험판: 앞줄 · 활 · 위 날개 · 아래 날개 · 장수 (키 1~5 · 화면 차례 그대로)
@@ -255,12 +255,12 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
       cells.innerHTML = html
       big.hidden = !bigOn
       const cap = (k: number): string => mvp ? keyLabel(MVP_FLAG_KEYS[k] ?? '') : firstKeyLabel(CMD_ACTION[k]!)
-      const opt = (name: string, i: number, key: number): string => `<button class="fd-opt${(i < 2 && c.front === i) || (i === 2 && c.volley) || (i === 3 && c.flank) || c.aiming === i ? ' on' : ''}" type="button" data-act="big" data-i="${i}" data-n="${name}" title="${t(`field.big.${name}` as Key)}"><i>${cap(key)}</i>${icon(cmdIcon(name))}<span>${t(`war.cmdName.${name}` as Key)}</span></button>`
+      const opt = (name: string, i: number, key: number): string => `<button class="fd-opt${(i < 2 && c.front === i) || (i === OPEN_PATH_ART && c.front === 2) || (i === 2 && c.volley) || (i === 3 && c.flank) || c.aiming === i ? ' on' : ''}" type="button" data-act="big" data-i="${i}" data-n="${name}" title="${t(`field.big.${name}` as Key)}"><i>${cap(key)}</i>${icon(cmdIcon(name))}<span>${t(`war.cmdName.${name}` as Key)}</span></button>`
       // 시험판: 머리에 고른 무리 그림 하나 · 그 무리의 큰 수만 Z X 차례로
       // 장수 칸: 기술 셋을 Z X C 로 (쿨타임은 단추 위 어두운 몫과 남은 초)
       const hb = (b: HeroBtn, k: number): string => b.passive !== undefined ? `<span class="fd-opt fd-passive fd-pv-${b.passive}" title="${t('field.mvp.stand.tip')}"><i>${t('field.mvp.stand.auto')}</i>${b.icon === '' ? '' : icon(b.icon)}<span>${b.label}</span>${b.passive === 'on' ? `<s class="fd-cds">${b.sec}</s>` : ''}</span>` : `<button class="fd-opt${b.frac > 0 ? ' cooling' : ''}" type="button" data-act="hero" data-i="${k}"><i>${cap(k)}</i>${b.icon === '' ? '' : icon(b.icon)}<span>${b.label}</span>${b.frac > 0 ? `<b class="fd-cd" style="height:${Math.round(b.frac * 100)}%"></b><s class="fd-cds">${b.sec}</s>` : ''}</button>`
       if (mvp && c.cmdG === 3 && c.heroBtns !== undefined && ui.phase !== 'end' && m.end === null) { big.hidden = false; big.innerHTML = `<span class="fd-bighead">${img(m.rule === 'sea' ? FLEET_ICON[3]! : CELL_ICON[3]!)}</span>` + c.heroBtns.map(hb).join('') }
-      else if (mvp) big.innerHTML = !bigOn || mine === undefined ? '' : `<span class="fd-bighead">${img(m.rule === 'sea' ? FLEET_ICON[c.cmdG!]! : CELL_ICON[c.cmdG!]!)}</span>` + mine.map((i, k) => opt(BIG_ARTS[i]!, i, k)).join('')
+      else if (mvp) big.innerHTML = !bigOn || mine === undefined ? '' : `<span class="fd-bighead">${img(m.rule === 'sea' ? FLEET_ICON[c.cmdG!]! : CELL_ICON[c.cmdG!]!)}</span>` + mine.map((i, k) => opt(i === OPEN_PATH_ART ? 'open' : BIG_ARTS[i]!, i, k)).join('')
       else big.innerHTML = !bigOn ? '' : BIG_ARTS.map((name, i) => `<button class="fd-opt${(i < 2 && c.front === i) || (i === 2 && c.volley) || (i === 3 && c.flank) || c.aiming === i ? ' on' : ''}" type="button" data-act="big" data-i="${i}" data-n="${name}" title="${t(`field.big.${name}` as Key)}"><i>${firstKeyLabel(CMD_ACTION[i]!)}</i><img class="fd-who" src="${base}${CELL_ICON[BIG_WHO[i]!]!}" alt="">${icon(cmdIcon(name))}<span>${t(`war.cmdName.${name}` as Key)}</span></button>`).join('')
       if (c.capturePct && ui.phase === 'play' && m.end === null) {
         big.hidden = false

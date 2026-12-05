@@ -153,7 +153,13 @@ export function armyInput(s: FieldState, i: FieldInput, side: 0 | 1 = 0): void {
       // 방진은 한 번 더 누르면 풀린다 (기본 행동으로)
       const on = qs.some(q => q.order === ORD_HOLD)
       setOrder(s, side, 'front', on ? ORD_NONE : ORD_HOLD, on ? null : centerOf(live(qs)))
-    } else { for (const q of qs) q.form = FORM_OPEN }
+    } else {
+      if (qs.some(q => q.order === ORD_CHARGE || q.order === ORD_HOLD)) {
+        if (still(s, side)) s.anchor[side * 3] = centerOf(live(qs))
+        setOrder(s, side, 'front', ORD_NONE, null)
+      }
+      for (const q of qs) q.form = FORM_OPEN
+    }
     return
   }
   if (i.op === OP_STANCE) {

@@ -25,6 +25,7 @@ interface Strike<U extends Unit> {
   windup: number
   hit: boolean
   fire: boolean
+  direct?: true
   capture?: boolean
 }
 type Beat = { ours: boolean; c: Act['c']; at: number }
@@ -73,17 +74,22 @@ export function planBattleStrikes<U extends Unit>(units: readonly U[], round: Ro
     // Guarding cavalry and failed/wasted orders don't get an unrelated attack.
     if (action === undefined && !duel && ((actions?.length ?? 0) > 0 || (source.group === 'lead' && captures.length > 0))) return []
     const beat = beats.find((b) => b.ours === (source.side === ours) && b.c === action?.c)
-    const flight = source.ranged ? R.warArrowFlightS : 0
+    const order = source.side === 'a' ? round.oa : round.od
+    const direct = source.ranged && source.group === 'bows' && (order?.front ?? (source.side === 'a' ? round.a : round.d)) === 'open' && action?.c !== 'fire'
+    const opening = direct ? beats.find(b => b.ours === (source.side === ours) && b.c === 'open')?.at ?? 0 : 0
+    const flight = source.ranged ? direct ? P.field.arrowDirectMs / 1000 : R.warArrowFlightS : 0
     const windup = source.group === 'horse' ? R.warStrikeHorseWindupS : R.warStrikeWindupS + (flight === 0 ? R.warStrikeWalkInS : 0)
+    const stagger = (i % 4) * (direct ? .03 : .075)
+    const rangedImpact = Math.min(clash, (beat?.at ?? clash - flight) + flight + stagger)
     const impact = source.ranged
-      ? Math.max(flight + windup, Math.min(clash, (beat?.at ?? clash - flight) + flight + (i % 4) * .075))
+      ? Math.max(flight + windup, rangedImpact, direct ? opening + .2 + flight + stagger : 0)
       : clash + (meleeIndex[source.side]++ % 4) * R.warStrikeStaggerS + (source.side === ours ? 0 : R.warStrikeReplyS)
-    return [{ source, action, duel, start: Math.max(0, impact - flight - windup), impact, flight, windup }]
+    return [{ source, action, duel, start: Math.max(0, impact - flight - windup), impact, flight, windup, direct }]
   }).sort((a, b) => a.impact - b.impact)
 
   const fallen = new Set<U>()
   const claimedAt = new Map<U, number>()
-  return captureStrikes.concat(intents.flatMap(({ source, action, duel, start, impact, flight, windup }) => {
+  return captureStrikes.concat(intents.flatMap(({ source, action, duel, start, impact, flight, windup, direct }) => {
     const targets = units.filter((u) => u.side !== source.side && !u.aide && !fallen.has(u))
     const group = duel ? 'lead' : action?.tg
     const preferred = targets.filter((u) => group === undefined
@@ -100,7 +106,7 @@ export function planBattleStrikes<U extends Unit>(units: readonly U[], round: Ro
     if (target === undefined) return []
     claimedAt.set(target, impact)
     if (hit && target.falling) fallen.add(target)
-    return [{ source, target, start, impact, flight, windup, hit, fire: action?.c === 'fire' }]
+    return [{ source, target, start, impact, flight, windup, hit, fire: action?.c === 'fire', ...(direct ? { direct: true } : {}) }]
   }))
 }
 
@@ -592,7 +598,7 @@ export function playBattleStrikes(field: HTMLElement, round: RoundLog, beats: re
       const { impact, flight, target, hit } = f.strike
       const t = Math.max(0, Math.min(1, (elapsed - impact + flight) / flight))
       const to = tos[i]!
-      const lift = Math.abs(to.x - f.from.x) * R.warArrowLift
+      const lift = f.strike.direct ? 0 : Math.abs(to.x - f.from.x) * R.warArrowLift
       const p = arrowPose(f.from, to, lift, t)
       const angle = f.last !== undefined && (p.x !== f.last.x || p.y !== f.last.y)
         ? Math.atan2(p.y - f.last.y, p.x - f.last.x) : p.angle

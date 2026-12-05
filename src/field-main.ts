@@ -21,7 +21,7 @@ import { battleNations, fieldKits, setFieldNations } from './field/viewLivery.ts
 import type { Saved } from './ui/realm/saves.ts'
 import { beatsKind, createField, FORMATION_MAX_WIDTH, FORMATION_MIN_WIDTH, groupMoveTargets, liveCaptureChance, stepField, type MoveTarget } from './field/sim.ts'
 import { t, type Key } from './i18n/index.ts'
-import { aimInput, attackInputs, cmdInput, dashInput, frontInput, rallyInput, heroDirInput, keysDir, mergePlan, nearestFoe, sendInputs, skillInput, BIG_ARTS, CMDS, type CmdGroup, type InputCtx } from './field/input.ts'
+import { aimInput, attackInputs, cmdInput, dashInput, frontInput, rallyInput, heroDirInput, keysDir, mergePlan, nearestFoe, sendInputs, skillInput, BIG_ARTS, CMDS, OPEN_PATH_ART, type CmdGroup, type InputCtx } from './field/input.ts'
 import { actionOf, firstKeyLabel, KEYS } from './field/actions.ts'
 import { AFTER_ORDER, ALL_GROUPS, inGroup, MVP_GROUPS, aimExpired, aimPress, aimTap, cellWhy, GRP_OF, normalizeSel, pickAt, type PickCand, type UiState } from './field/pickmodel.ts'
 import { mountFlags, MVP_CMDS, MVP_FLAG_KEYS, type FlagsView, type HeroBtn } from './field/mainFlags.ts'
@@ -613,11 +613,11 @@ function structureOrder(w: { x: number; y: number }, now: number, chain: boolean
 }
 
 /** 고른 것을 누른 곳(화면 px)으로 보낸다 — 적 위면 그 적 쪽으로 (엔진에 「쳐라」가 오면 그것으로 바꾼다) */
-function sendAt(px: number, py: number, now: number, chain = false): void {
-  if (MVP) { mvpSend(px, py, now, chain); return }
+function sendAt(px: number, py: number, now: number, chain = false, ground = false): void {
+  if (MVP) { mvpSend(px, py, now, chain, ground); return }
   const w = toField(cam, vp, px, py)
   if (structureOrder(w, now, chain)) return
-  const foe = enemyAt(px, py)
+  const foe = ground ? null : enemyAt(px, py)
   const u = foe === null ? unitsOf(w.x) : foe.u, v = foe === null ? unitsOf(w.y) : foe.v
   const sel = ui.sel
   if (foe !== null && foe.id >= 0) { accept(attackInputs(sel, foe.id, inputCtx())); foeFlash.push({ id: foe.id, at: now }) }
@@ -673,11 +673,11 @@ function stepTasks(): void {
  * 시험판(?mvp)의 오른쪽 누름 — 땅이면 고른 무리가 그 자리로 · 적 대면 그 대를 친다 (앞줄은 맞붙고 · 활은 닿는 거리까지 가서 쏘고 ·
  * 기병은 있는 자리에서 곧게 달려든다 — 뒤를 치려면 먼저 뒤로 간다). Shift 면 길을 잇는다(셋까지). 고름은 그대로 남는다.
  */
-function mvpSend(px: number, py: number, now: number, chain: boolean): void {
+function mvpSend(px: number, py: number, now: number, chain: boolean, ground = false): void {
   if (ui.sel.length === 0) return
   const w = toField(cam, vp, px, py)
   if (structureOrder(w, now, chain)) return
-  const foe = enemyAt(px, py)
+  const foe = ground ? null : enemyAt(px, py)
   if (foe?.id === TARGET_FLAGSHIP && ui.sel.includes(3)) {
     mvpGive({ kind: 'attack', id: TARGET_FLAGSHIP }, now, chain, [3])
     mvpGive({ kind: 'move', u: foe.u, v: foe.v }, now, chain, ui.sel.filter(g => g !== 3))
@@ -829,6 +829,10 @@ function setSpeed(n: 0 | 1 | 2): void {
 
 /** 큰 수 넷 (Z 돌격 · X 방진 · C 화살비 · V 옆치기) — 앞의 둘은 바로 · 뒤의 둘은 누르면 땅을 찍을 때까지 판이 느려진다 */
 function pressBig(i: number): void {
+  if (i === OPEN_PATH_ART) {
+    if (cur.rule !== 'sea') { cancelAim(); pressCmd(0, 2) }
+    return
+  }
   const now = performance.now()
   const r = aimPress(aiming, i)
   if (r.act === 'direct') { cancelAim(); pressCmd(0, i); return }
@@ -1123,10 +1127,15 @@ function mvpPaths(): Path[] {
 // ---- 포인터: 한 손가락/왼쪽 = 고르기 · 오른쪽(PC) · 땅 누름(폰) = 보내기 · 두 손가락 = 둘러보기 ----
 const ptrs = new Map<number, { x: number; y: number }>()
 type Placement = { u: number; v: number; groups: readonly InputGroup[] }
-type FieldDrag = { id: number; x0: number; y0: number; x: number; y: number; mouse: boolean; right: boolean; moved: boolean; placement: Placement | null; zoom: number; formation?: MoveFormation }
+type FieldDrag = { id: number; x0: number; y0: number; x: number; y: number; mouse: boolean; right: boolean; moved: boolean; friendly: InputGroup | -1; held: boolean; holdTimer?: number; placement: Placement | null; zoom: number; formation?: MoveFormation }
 let drag: FieldDrag | null = null
 
+function placementVisible(d: FieldDrag): boolean {
+  return d.friendly === -1 || d.right || d.moved || d.held
+}
+
 function clearDrag(): void {
+  if (drag?.holdTimer !== undefined) window.clearTimeout(drag.holdTimer)
   if (drag?.placement) markEpoch++
   drag = null
 }
@@ -1151,16 +1160,28 @@ function setUserZoom(z: number): void {
 /** 이미 무리를 잡아 뒀을 때는 몸 바로 위의 탭만 선택으로 받는다. */
 function friendlyAt(x: number, y: number): InputGroup | -1 {
   const cands = pickCands()
+  if (MVP) {
+    for (const tag of keyTags()) {
+      const p = toScreen(cam, vp, pxOf(tag.u), pxOf(tag.v))
+      cands.push({ g: tag.g, x: p.x, y: p.y, reach: 0 })
+    }
+  }
   const scale = ui.sel.some(g => g !== 3) ? P.field.pickSelectedPermille / 1000 : 1
   const candidates = scale === 1 ? cands : cands.map(c => ({ ...c, reach: c.reach * scale }))
-  return pickAt(candidates, x, y, P.field.pickRadiusPx * scale, P.field.heroPickPermille)
+  const hit = pickAt(candidates, x, y, P.field.pickRadiusPx * scale, P.field.heroPickPermille)
+  if (hit === -1) return hit
+  const foe = enemyAt(x, y)
+  if (!foe) return hit
+  const p = toScreen(cam, vp, pxOf(foe.u), pxOf(foe.v))
+  const enemyDistance2 = (p.x - x) ** 2 + (p.y - y) ** 2
+  return candidates.some(c => c.g === hit && (c.x - x) ** 2 + (c.y - y) ** 2 <= enemyDistance2) ? hit : -1
 }
 
 function placementAt(x: number, y: number, overFriendly: boolean): Placement | null {
   const groups = ui.sel.filter(g => g !== 3)
   if (!groups.length) return null
   const w = toField(cam, vp, x, y), u = unitsOf(w.x), v = unitsOf(w.y)
-  return inField(u, v) && !enemyStructure(u, v) && ((cur.rule !== 'sea' && overFriendly) || !enemyAt(x, y)) ? { u, v, groups } : null
+  return inField(u, v) && !enemyStructure(u, v) && (overFriendly || !enemyAt(x, y)) ? { u, v, groups } : null
 }
 
 function updateDrag(d: FieldDrag, x: number, y: number): void {
@@ -1206,7 +1227,7 @@ function placementMoves(d: FieldDrag, p: Placement) {
 
 function previewAt(d: FieldDrag | null): MoveTarget[] {
   const p = d?.placement
-  if (!d || !p) return []
+  if (!d || !p || !placementVisible(d)) return []
   const c = inputCtx()
   return placementMoves(d, p).flatMap(({ g, u, v, formation }) => {
     const target = sendInputs([g], u, v, c, formation)[0]!
@@ -1250,12 +1271,19 @@ function onDown(e: PointerEvent): void {
     return
   }
   const friendly = friendlyAt(e.clientX, e.clientY)
-  const orderSelected = ui.sel.length > 0 && (!mouse || cur.rule === 'sea')
-  const canPlace = right || friendly === -1 || orderSelected
-  const placement = canPlace ? placementAt(e.clientX, e.clientY, friendly !== -1) : null
-  if (right && !placement) { sendAt(e.clientX, e.clientY, e.timeStamp, e.shiftKey); return }
-  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse, right, moved: false, placement, zoom: cam.zoom }
-  if (placement) markEpoch++
+  const placement = !mouse || right || friendly === -1 ? placementAt(e.clientX, e.clientY, friendly !== -1) : null
+  if (right && !placement) { sendAt(e.clientX, e.clientY, e.timeStamp, e.shiftKey, friendly !== -1); return }
+  const d: FieldDrag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse, right, moved: false, friendly, held: false, placement, zoom: cam.zoom }
+  drag = d
+  if (!mouse && friendly !== -1 && ui.sel.length > 0) {
+    d.holdTimer = window.setTimeout(() => {
+      if (drag !== d) return
+      d.held = true
+      markEpoch++
+      wake()
+    }, P.field.touchOrderHoldMs)
+  }
+  if (placement && placementVisible(d)) markEpoch++
   try { cv.setPointerCapture(e.pointerId) } catch { /* 합성 입력 */ }
 }
 function onMove(e: PointerEvent): void {
@@ -1287,16 +1315,17 @@ function onUp(e: PointerEvent): void {
   if (blocked || helpOpen || ui.phase === 'end' || cur.end !== null || aiming !== -1) return
   // The last preview is the command; lifting a finger can shift its reported contact point.
   if (d.mouse || (d.x === d.x0 && d.y === d.y0)) updateDrag(d, e.clientX, e.clientY)
+  if (!d.right && !d.moved && !d.held && d.friendly !== -1 && cellWhy(cur, d.friendly) === null) {
+    setSel([d.friendly])
+    return
+  }
   if (d.placement) {
     if (d.placement.groups.every(g => ui.sel.includes(g))) confirmPlacement(d, d.placement, e.timeStamp, d.right && e.shiftKey)
     return
   }
   if (d.moved) return
-  if (cur.rule === 'sea' && ui.sel.length > 0) { sendAt(d.x, d.y, e.timeStamp); return }
-  const hit = friendlyAt(d.x, d.y)
-  if (hit !== -1 && (d.mouse || ui.sel.length === 0)) { setSel([hit]); return }
   if (d.mouse) { setSel(MVP ? [] : [3]); return }
-  sendAt(d.x, d.y, e.timeStamp)
+  sendAt(d.x, d.y, e.timeStamp, false, d.held && d.friendly !== -1)
 }
 function onCancel(e: PointerEvent): void {
   ptrs.delete(e.pointerId)
@@ -1897,7 +1926,7 @@ wake()
 /** 시험·보고용 손잡이: 대마다 화면 자리(px)와 사람 수·달아남 · 편 사기 · 틱 · 멈춤 (읽기만 한다) */
 ;(window as unknown as Record<string, unknown>)['__fieldSquads'] = (): unknown => ({
   tick: state.tick, phase: ui.phase, paused, sel: ui.sel, winner: cur.winner, objective: cur.objective, pieces: cur.pieces.map(p=>({...p})), morale: cur.morale, flankHits: cur.stats.flankHits, end: cur.end,
-  squads: cur.squads.map(q => ({ id: q.id, side: q.side, grp: q.grp, kind: q.kind, wing: q.wing, men: q.men, flee: q.flee, morale: q.morale, order: q.order, u: q.u, v: q.v, goal: q.goal, face: q.face, bw: q.bw, bd: q.bd, placed: q.placed, ...toScreen(cam, vp, pxOf(q.u), pxOf(q.v)) })),
+  squads: cur.squads.map(q => ({ id: q.id, side: q.side, grp: q.grp, kind: q.kind, wing: q.wing, men: q.men, flee: q.flee, morale: q.morale, order: q.order, u: q.u, v: q.v, goal: q.goal, face: q.face, stance: q.stance, aim: q.aim, direct: q.direct, bw: q.bw, bd: q.bd, placed: q.placed, ...toScreen(cam, vp, pxOf(q.u), pxOf(q.v)) })),
   heroes: cur.heroes.map(h => ({ side: h.side, id: h.id, hp: h.hp, stun: h.stun, atk: h.atk, u: h.u, v: h.v, ...toScreen(cam, vp, pxOf(h.u), pxOf(h.v)) })),
   toScreen: (u: number, v: number) => toScreen(cam, vp, pxOf(u), pxOf(v)),
   events: state.log.events.slice(-80), orders: state.log.accepted.slice(-10),

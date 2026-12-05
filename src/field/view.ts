@@ -44,7 +44,7 @@ const BACKDROP = '#10140d'
 /** 방향 번호(0~15) → 보는 쪽(+u 1 · -u -1 · 위아래 0) */
 const FACE_U: readonly number[] = [1, 1, 1, 1, 0, -1, -1, -1, -1, -1, -1, -1, 0, 1, 1, 1]
 const GROUND_VEIL = '#8c7650'
-const ARROW_COLOR = '#f4ead0'
+const ARROW_COLOR = '#f4ead0', DIRECT_ARROW_COLOR = '#fff5cb'
 const TRIM_COLOR = '#ffd27a'
 const SEL_RING_COLOR = '#c8ecff'
 const FULL_TURN = 6.2832
@@ -99,9 +99,9 @@ interface Corpse { x: number; y: number; side: 0 | 1; flip: boolean; strip: Stri
 /** 대마다 점 자리(칸) 수와 쓰러진 자리 — 줄어들 점은 아무 데서나가 아니라 적과 맞닿은 쪽에서 고른다 */
 interface Slots { N: number; dead: Set<number> }
 /** 활이 쏜 한 대 — 맞는 점이 쓰러지는 순간(t0 + 나는 시간)에 닿는다 */
-interface Shot { x0: number; y0: number; x1: number; y1: number; t0: number; side: 0 | 1 }
+interface Shot { x0: number; y0: number; x1: number; y1: number; t0: number; side: 0 | 1; direct?: 1 }
 /** 그리는 쪽 기억 — 점 수가 줄면 쓰러진 병사를 남기고 대의 마지막 방향을 기억한다 */
-const fx = { rain: [] as number[], rainRing: [] as number[], pushed: new Map<number, number>(), counts: new Map<number, number>(), menMax: new Map<number, number>(), face: new Map<number, 1 | -1>(), corpses: [] as Corpse[], tick: -1, slots: new Map<number, Slots>(), lastHit: new Map<number, { src: number; how: number }>(), shots: [] as Shot[], nowMs: 0, attackers: 0, routeAt: [-1, -1, -1, -1, -1, -1] as number[], dustAt: new Map<number, number>(), sparkAt: new Map<number, number>() }
+const fx = { rain: [] as number[], rainRing: [] as number[], pushed: new Map<number, number>(), counts: new Map<number, number>(), menMax: new Map<number, number>(), face: new Map<number, 1 | -1>(), corpses: [] as Corpse[], tick: -1, slots: new Map<number, Slots>(), lastHit: new Map<number, { src: number; how: number }>(), shots: [] as Shot[], directCycle: new Map<number, number>(), nowMs: 0, attackers: 0, routeAt: [-1, -1, -1, -1, -1, -1] as number[], dustAt: new Map<number, number>(), sparkAt: new Map<number, number>() }
 const form0Hold = (q: VSquad): boolean => q.grp === 'front' && q.form === FORM_HOLD && q.flee !== 1
 /** 시험용 읽기: 지금 쓰러진 점 수 · 쓰러지기를 기다리는(앞날 born) 점 수 · 이번 장에서 치는 모습으로 그린 점 수 */
 export function fxStats(): { dead: number; pending: number; attackers: number; alive: number } {
@@ -110,7 +110,7 @@ export function fxStats(): { dead: number; pending: number; attackers: number; a
   return { dead, alive, pending: fx.corpses.filter(c => c.born > fx.nowMs).length, attackers: fx.attackers }
 }
 /** 새 판이 시작되면 부른다 */
-export function resetFx(): void { fx.pushed.clear(); fx.counts.clear(); fx.menMax.clear(); fx.face.clear(); fx.corpses.length = 0; fx.tick = -1; fx.slots.clear(); fx.lastHit.clear(); fx.shots.length = 0; fx.routeAt.fill(-1); fx.dustAt.clear(); fx.sparkAt.clear(); flagSpot.clear(); flagLast = -1; resetForm(); resetMelee(); resetHit(); resetDash(); resetRain(); resetFortDamage() }
+export function resetFx(): void { fx.pushed.clear(); fx.counts.clear(); fx.menMax.clear(); fx.face.clear(); fx.corpses.length = 0; fx.tick = -1; fx.slots.clear(); fx.lastHit.clear(); fx.shots.length = 0; fx.directCycle.clear(); fx.routeAt.fill(-1); fx.dustAt.clear(); fx.sparkAt.clear(); flagSpot.clear(); flagLast = -1; resetForm(); resetMelee(); resetHit(); resetDash(); resetRain(); resetFortDamage() }
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 /** sim 단위 → 판 px */
@@ -165,8 +165,13 @@ function strikeDelay(foe: VSquad, vx: number, vy: number, how: number, nowMs: nu
   }
   if (bk < 0) return 0
   if (how === 1) {
-    fx.shots.push({ x0: fx0 + offU(foe.id, bk) * cp, y0: fy0 + offV(foe.id, bk) * cp - F.soldierCells * cp * 0.5, x1: vx, y1: vy - F.soldierCells * cp * 0.4, t0: nowMs, side: foe.side })
-    return F.arrowFlightMs
+    const direct = foe.direct
+    fx.shots.push({
+      x0: direct ? fx0 : fx0 + offU(foe.id, bk) * cp,
+      y0: (direct ? fy0 : fy0 + offV(foe.id, bk) * cp) - F.soldierCells * cp * 0.5,
+      x1: vx, y1: vy - F.soldierCells * cp * 0.4, t0: nowMs, side: foe.side, ...(direct ? { direct } : {}),
+    })
+    return direct ? F.arrowDirectMs : F.arrowFlightMs
   }
   if (how !== 0 && how !== 4) return 0
   // 치는 점이 칼을 내는 휘두름 칸의 맞히는 칸에 맞춘다 (칼을 안 내는 칸은 건너뛴다)
@@ -735,6 +740,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   const pad = baseH * 3
   const lowShare = low ? F.lowDotsShare : 1000
   const arrows = arrowBuf; arrows.length = 0
+  const arrowArc = F.arrowArcCells * F.cellPx
   const rain = fx.rain; rain.length = 0
   const rainRing = fx.rainRing; rainRing.length = 0
   /** 대 깃 자리 (x · y · 편 · 장수면 1) — 끝에서 한꺼번에 그린다 */
@@ -817,6 +823,23 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       }
       stepDots(dd, q.id, sl.dead, nowMs)
       const tqu = aq === undefined ? 0 : unitsToPx(aq.u), tqv = aq === undefined ? 0 : unitsToPx(aq.v)
+      if (q.direct && fighting && aq !== undefined) {
+        const cycle = Math.floor(nowMs / F.arrowCycleMs + dotPh(q.id, 0))
+        if (fx.directCycle.get(q.id) !== cycle) {
+          fx.directCycle.set(q.id, cycle)
+          const x = unitsToPx(qu), y = unitsToPx(qv)
+          const dx = tqu - x, dy = tqv - y, span = Math.max(1, Math.hypot(dx, dy))
+          for (let i = 0; i < 4; i++) {
+            const spread = (i - 1.5) * F.cellPx / 10
+            const sx = -dy / span * spread, sy = dx / span * spread
+            fx.shots.push({
+              x0: x + sx, y0: y + sy - baseH * .5,
+              x1: tqu + sx, y1: tqv + sy - baseH * .4,
+              t0: nowMs + i * F.arrowDirectMs / 4, side, direct: 1,
+            })
+          }
+        }
+      }
       const od = aq === undefined ? undefined : peekDots(aq.id), osl = aq === undefined ? undefined : fx.slots.get(aq.id)
       const melee = fighting && q.grp !== 'bows'
       // 시험판: 찍은 자리로 걸어가는 동안(그 대가 아직 안 닿음)은 화살비를 그리지 않는다
@@ -937,11 +960,11 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
         }
         if (fighting && front && swing) fx.attackers++
         drawn++
-        if (fighting && q.grp === 'bows' && aq !== undefined) {
+        if (fighting && q.grp === 'bows' && aq !== undefined && !q.direct) {
           const cyc = F.arrowCycleMs, tt = (nowMs + ph * cyc) % cyc
           if (tt < F.arrowFlightMs) {
             const idx = Math.floor((nowMs + ph * cyc) / cyc), tk = (k + idx) % F.dotsPerSquadMax
-            arrows.push(x, y - baseH * 0.5, tqu + offU(aq.id, tk) * F.cellPx, tqv + offV(aq.id, tk) * F.cellPx - baseH * 0.4, tt / F.arrowFlightMs, side)
+            arrows.push(x, y - baseH * 0.5, tqu + offU(aq.id, tk) * F.cellPx, tqv + offV(aq.id, tk) * F.cellPx - baseH * 0.4, tt / F.arrowFlightMs, side, 0)
           }
         }
       }
@@ -953,12 +976,15 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     }
   }
   // 점 하나가 쓰러지는 순간에 닿는 화살
-  let ws = 0
+  let ws = 0, hasDirect = false
   for (const sh of fx.shots) {
-    const t = (nowMs - sh.t0) / F.arrowFlightMs
+    const t = (nowMs - sh.t0) / (sh.direct ? F.arrowDirectMs : F.arrowFlightMs)
     if (t >= 1) continue
     fx.shots[ws++] = sh
-    if (t >= 0) arrows.push(sh.x0, sh.y0, sh.x1, sh.y1, t, sh.side)
+    if (t >= 0) {
+      arrows.push(sh.x0, sh.y0, sh.x1, sh.y1, t, sh.side, sh.direct ? 1 : 0)
+      if (sh.direct) hasDirect = true
+    }
   }
   fx.shots.length = ws
   // 쓰러진 병사: 오래된 것을 버리고 남은 것은 누운 칸(쓰러짐)으로 그리다 끝에서 옅어진다
@@ -1053,28 +1079,33 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   drawDash(ctx, nowMs)
   drawPops(ctx, nowMs, cam.zoom, flagH, art, compact ? view : null)
 
-  // 화살: 낱낱의 짧은 선 (호를 그리며 난다) — 몸은 크림색 한 경로, 꼬리 3분의 1 은 쏜 편 색으로 편마다 한 경로 (누구 화살인지 읽히게)
+  // 보통 화살은 곡사, 길 트기 사격은 수평선으로 보낸다. 끝과 꼬리 색을 나눠 어느 편 사격인지 읽히게 한다.
   if (arrows.length > 0) {
+    ctx.save()
     ctx.globalAlpha = F.arrowFadePermille / 1000
     ctx.lineWidth = Math.max(1, 1 / cam.zoom)
     ctx.lineCap = 'round'
-    const len = F.arrowLenCells * F.cellPx, arc = F.arrowArcCells * F.cellPx
-    for (let pass = 0; pass < 3; pass++) {
-      if (pass === 0) ctx.strokeStyle = ARROW_COLOR
-      else ctx.strokeStyle = SIDE_COLOR[pass - 1]!
+    const len = F.arrowLenCells * F.cellPx
+    for (let pass = 0; pass < (hasDirect ? 4 : 3); pass++) {
+      const direct = pass === 3, shaft = pass === 0 || direct
+      ctx.strokeStyle = direct ? DIRECT_ARROW_COLOR : pass === 0 ? ARROW_COLOR : SIDE_COLOR[pass - 1]!
+      if (direct) { ctx.globalAlpha = .95; ctx.lineWidth = Math.max(1.25, 1.25 / cam.zoom) }
       ctx.beginPath()
-      for (let i = 0; i < arrows.length; i += 6) {
-        if (pass > 0 && arrows[i + 5] !== pass - 1) continue
+      for (let i = 0; i < arrows.length; i += 7) {
+        if (!shaft && arrows[i + 5] !== pass - 1) continue
         const x0 = arrows[i]!, y0 = arrows[i + 1]!, x1 = arrows[i + 2]!, y1 = arrows[i + 3]!, t = arrows[i + 4]!
-        const dist = Math.max(1, Math.abs(x1 - x0) + Math.abs(y1 - y0)), t0 = Math.max(0, t - len / dist)
+        const straight = arrows[i + 6] === 1
+        if (shaft && direct !== straight) continue
+        const arc = straight ? 0 : arrowArc
+        const dist = Math.max(1, Math.abs(x1 - x0) + Math.abs(y1 - y0)), t0 = Math.max(0, t - len * (straight ? 2 : 1) / dist)
         const tm = t0 + (t - t0) / 3 // 꼬리 쪽 3분의 1
-        const ua = pass === 0 ? tm : t0, ub = pass === 0 ? t : tm
+        const ua = shaft ? tm : t0, ub = shaft ? t : tm
         ctx.moveTo(mix(x0, x1, ua), mix(y0, y1, ua) - 4 * ua * (1 - ua) * arc)
         ctx.lineTo(mix(x0, x1, ub), mix(y0, y1, ub) - 4 * ub * (1 - ub) * arc)
       }
       ctx.stroke()
     }
-    ctx.globalAlpha = 1
+    ctx.restore()
   }
   drawRain(ctx, nowMs, cam.zoom, rainRing, rain)
   if (cur.monsoon) drawWeather(ctx, view, nowMs, cam.zoom, low)

@@ -4277,6 +4277,7 @@ export const SPEC = {
     corpseMs: k(900, 200, 3000, 50, '쓰러진 병사가 누워 있다 사라지는 시간', 'ms'),
     corpseMax: k(80, 10, 300, 10, '누워 있는 병사를 한 번에 그리는 수 상한'),
     arrowFlightMs: k(380, 150, 1000, 10, '화살 한 대가 나는 시간', 'ms'),
+    arrowDirectMs: k(130, 60, 350, 10, '길 트기 직사 화살이 나는 시간', 'ms'),
     arrowCycleMs: k(900, 400, 2000, 50, '활 한 점이 화살을 쏘는 간격', 'ms'),
     arrowLenCells: k(1.4, 0.5, 3, 0.1, '화살 한 대의 길이', '칸'),
     arrowArcCells: k(3, 0, 8, 0.5, '화살이 그리는 호의 높이', '칸'),
@@ -4285,6 +4286,7 @@ export const SPEC = {
     portraitMaxW: k(700, 400, 1000, 10,'화면 폭이 이 이하이고 세로면 「폰을 가로로 돌려 주세요」', 'px'),
     /** 조작 v2 (src/field/input.ts · pickmodel.ts · mainFlags.ts · field-main.ts · C1) — sim 은 이 값들을 읽지 않는다 */
     dragMinPx: k(24, 8, 80, 2, '끌기: 이만큼 움직여야 끌기(네모)로 본다 (화면 px)', 'px'),
+    touchOrderHoldMs: k(260, 160, 500, 20, '아군 위에서 선택 탭을 이동 명령으로 바꾸는 누름 시간', 'ms'),
     pickRadiusPx: k(44, 24, 80, 2, '맵에서 무리·장수·깃을 누를 때 잡히는 반경 (화면 px · 손 닿는 곳 44)', 'px'),
     heroPickPermille: k(700, 300, 1000, 50, '장수 곁 누름은 거리를 이 몫(천분율)으로 쳐서 무리보다 먼저 잡는다'),
     pickSelectedPermille: k(400, 150, 1000, 50, '폰에서 무엇을 골라 둔 채 누르면 잡힘 반경을 이 몫(천분율)으로 줄인다 — 우리 진 곁 땅 누름이 보내기가 되게'),

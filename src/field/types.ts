@@ -118,6 +118,8 @@ export interface Point { u: number; v: number }
 
 /** 대 = 몸. 무리마다 4개 이하로 고정하고 대당 사람 수가 바뀐다 (한 편 사람 수 p90 1,305 · 최대 2,097) */
 export interface Squad {
+  /** 읽기용 · 이번 조준이 앞줄의 열린 틈을 지나는 직사 */
+  direct?: 1 | undefined
   /** 도하 뒤 진형을 회복하는 남은 틱. 마른 땅에서만 줄어든다. */
   wet?: number
   id: number
@@ -291,6 +293,8 @@ export type FieldEventKind = 'reinf' | 'heroDash' | 'heroSkill' | 'heroDown' | '
 /** loss 사건의 종류 (FieldEvent.how) — 0 칼 · 1 화살 · 2 장수 · 3 비기 · 4 부딪힘 */
 export const LOSS_BLADE = 0, LOSS_ARROW = 1, LOSS_HERO = 2, LOSS_ART = 3, LOSS_IMPACT = 4
 export interface FieldEvent {
+  /** volley: 아군 앞줄의 열린 틈을 지나는 직사 */
+  direct?: 1
   tick: number
   kind: FieldEventKind
   /** 그 일을 겪은(한) 편 */
