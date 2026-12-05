@@ -25,6 +25,22 @@ const KIT: FrontKit = {
 }
 
 describe('판의 앞과 끝', () => {
+  it('캠페인 0~5장은 두 인물의 대화로 목표와 첫 지령을 전한다', () => {
+    const starts = [
+      ['tutorial', 'baekje', 'tut-gaetgol'], ['mahan', 'baekje', 'mh-handeul'],
+      ['seorabeol', 'saro', 'sr-yangsan-cap'], ['jumong', 'goguryeo', 'jm-biryu-cap'],
+      ['gujibong', 'garak', 'gj-ado-cap'], ['daemusin', 'goguryeo', 'dm-biryusu'],
+    ] as const
+    for (const [region, nation, target] of starts) {
+      const r = startRegion(region, 2, nation)
+      const opening = prologueHtml(KIT, r, 0), order = prologueHtml(KIT, r, 2)
+      assert.equal((opening.match(/data-speaker=/g) ?? []).length, 2, region)
+      assert.ok(order.includes(`data-opening-target="${target}"`), region)
+      assert.ok(order.includes('승리 목표') && order.includes('data-act="pl-next"'), region)
+      assert.doesNotMatch(order, /data-act="pl-skip"/, region)
+    }
+  })
+
   it('첫 화면 — 판이 있으면 이어 하기, 끝난 판이면 새 판만', () => {
     const r = startYeongnam(1, 'saro')
     const h = titleHtml(KIT, r, new Date().toISOString())

@@ -10,7 +10,8 @@ import { hasDemonSeal, mergeRoster, raidSealed, META_KEY, SEAL_STAGE, type Roste
 /** 각성 시련의 무기 묶음 — 각성 전 전투 그림의 무기로 */
 const trialKit = (x: Parameters<typeof generalSprite>[0] & object) => kitOfSprite(generalSprite({ ...x, ascended: false }))
 import { trialBlock, completeTrial } from '../../realm/awakening-trial.ts'
-import { markRaid, raidMonthHeroes, raidMonthOpen, raidOpen, raidUsed } from '../../realm/raid-month.ts'
+import { introOf, openingHint } from '../../realm/data/campaign-intros.ts'
+import { campaignRaidOpen as raidOpen, markRaid, noteRaidIntro, raidIntroOpen, raidMonthHeroes, raidMonthOpen, raidUsed } from '../../realm/raid-month.ts'
 import { bountyReward, grantRaidBounty, mapRaidBounty, raidBounty, recentRaidWins, type RaidBounty } from '../../realm/raid-bounty.ts'
 import { RAID_BANNER_CSS, raidBannerHtml } from './raid-banner.ts'
 /**
@@ -4565,7 +4566,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const h = realm.heroes[id], look = h !== undefined && h.faction === realm.player ? raidLook(realm, h) : null
     if (h === undefined || look === null) return
     // 장수마다 본편 한 달에 한 번 (형 11-19 · raid-month.ts) — 이번 달 이미 나간 장수는 카드가 잠겨 있지만 한 번 더 막는다
-    if (!raidOpen(realm, id)) { goToast(`${josa(h.name, '은', '는')} 이번 ${turnWord(realm)} 열전에 이미 나갔습니다. 다음 ${turnWord(realm)}에 다시 나갈 수 있습니다.`); return }
+    if (!raidIntroOpen(realm)) return
+    if (!raidOpen(realm, id)) { goToast(raidShutText(realm)); return }
     if (activeRaid?.overlay.isConnected) return
     saveDraft()
     // campaign = 이 틀의 표 — 출전하면 열전이 이 표로 알린다 ('hanbal.raid.start') · 이 틀에서는 한 판만 · 결과 화면은 「본편으로」만 (raid-main.ts)
@@ -5015,7 +5017,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (rqT) top = card; else cards += card
     }
     // 장수 열전 — 배너 하나 + 큰 「출전」 (형 11-22 「열전 시작 버튼도 너무 텍스트」) · 한 달에 장수 전체에서 한 번 (raid-month.ts)
-    if (ours && bo !== undefined) {
+    if (ours && bo !== undefined && raidIntroOpen(r)) {
       const sealed = (r.raidSeals ?? []).includes(x.id), stage = rk(HAEBI_STAGES[SEAL_STAGE].name)
       const rOpen = raidOpen(r, x.id), go = rqR && rOpen
       const wake = tw && rOpen ? `<small class="mute">${sealed ? tr('aw.sealDone', { stage }) : tr('aw.sealHow', { stage })}</small>` : ''
@@ -5629,6 +5631,19 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
    */
   function todoHtml(r: Realm): string {
     if (r.region === 'tutorial' || r.outcome || sheet !== null) return ''
+    const opening = r.season === 0 ? introOf(r)?.first : undefined
+    if (opening !== undefined) {
+      const hint = esc(openingHint(r, opening))
+      if (opening.kind === 'march') {
+        const army = r.armies[opening.army]
+        if (army?.faction !== r.player || army.march !== null || pick[opening.army] !== undefined || armySel.length > 0) return ''
+        return `<button class="todochip" data-act="send-army" data-army="${opening.army}" data-node="${opening.target}">${icon('route-column', 'wki')} ${hint}</button>`
+      }
+      if (opening.kind === 'contest') return contestOpen(r, me()) && answers['contest:archery'] === undefined
+        ? `<button class="todochip" data-act="contest">${icon('unit-archer', 'wki')} ${hint}</button>` : ''
+      if (Object.values(envoys).some(o => o.to === opening.faction)) return ''
+      return `<button class="todochip" data-act="nr-diplo" data-to="${opening.faction}">${icon('good-tribute-bell', 'wki')} ${hint}</button>`
+    }
     // 떠돌이 상단이 머물면 늘 — 누구에게나 (배우는 사람만이 아니라)
     const mk = marketOf(r, me())
     if (mk !== null) return `<button class="todochip mkchip" data-act="market">${icon('route-caravan', 'wki')} ${tr('todo.market', { place: esc(r.nodes[mk.at]?.name ?? ''), turns: turnsLabel(r, mk.until - r.season + 1) })}${wishReady(r, me()) ? `<i class="mkwish">${tr('todo.wish')}</i>` : ''}</button>`
@@ -5857,6 +5872,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   function raidPopup(start?: string): void {
     if (realm === null) return
     const r = realm
+    if (!raidIntroOpen(r)) return
     if (!raidMonthOpen(r)) { goToast(raidShutText(r)); return }
     const heroes = Object.values(r.heroes).filter((h) => h.faction === r.player && raidLook(r, h) !== null && raidOpen(r, h.id))
     if (heroes.length === 0) { goToast(tr('rb.none')); return }
@@ -8353,6 +8369,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     tpShown = new Set()
     tpJust = false
     realm = res.next
+    noteRaidIntro(prev, res.next, res.report.lines)
     if (prev.region !== 'tutorial') res.next.idle = nextIdle(prev, mine, me(), prev.idle) // 놀고 있는 계절 셈 — 추천 딱지가 쓴다 (PLAYTEST-1112 TOP 2)
     fresh = new Set(knownOf(res.next, me()).filter((f) => met(res.next, me(), f) && !met(prev, me(), f))) // 소개된 나라만 (discovery.stepMeet)
     // 계속 둔 판 — 도읍을 모두 쥐면 한 번 더 끝 화면 (하나가 됐다)
@@ -8985,13 +9002,16 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'fr-endless': if (realm !== null) { realm.endless = true; looking = false; showReport = false } paint(); return
       case 'pl-next': case 'pl-skip': {
         if (prologue === null) return
+        if (d['act'] === 'pl-skip' && realm !== null && introOf(realm) !== undefined && prologue < PROLOGUE_STEPS - 1) {
+          prologue = PROLOGUE_STEPS - 1; paint(); return
+        }
         if (d['act'] === 'pl-next' && prologue < PROLOGUE_STEPS - 1) { prologue++; paint(); return }
         // 서막이 걷히고 지도가 열린다 — 한지가 걷히며 본 땅이 번진다
         prologue = null
         root.querySelector('.prologue')?.classList.add('out')
         root.classList.add('opening')
         // 서막이 사라진 뒤 한 번 — 첫 계절을 알린다. 지도는 다시 그릴 때마다 새로 생기니 animationend 대신 한 번 거둔다
-        setTimeout(() => { $('.plbox').innerHTML = ''; $('.plbox').dataset['html'] = ''; if (realm !== null) { seasonFx(realm); paintTut(plan()) } }, 900)
+        setTimeout(() => { $('.plbox').innerHTML = ''; $('.plbox').dataset['html'] = ''; if (realm !== null) { if (realm.region === 'tutorial') playHomeCue(); else seasonFx(realm); paintTut(plan()) } }, 900)
         setTimeout(() => root.classList.remove('opening'), 3000)
         return
       }
@@ -10125,7 +10145,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       stopHomeCue()
       homeCuePending = fresh && r?.season === 0
       const firstCommand = fresh && r?.region === 'tutorial'
-      prologue = fresh && !firstCommand ? 0 : null
+      prologue = fresh ? 0 : null
       goalsFoldedOnEntry = fresh && !firstCommand
       looking = false
       resetTurn()

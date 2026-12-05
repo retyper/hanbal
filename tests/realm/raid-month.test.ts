@@ -10,9 +10,10 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
+import { startMahan } from '../../src/realm/data/regions/mahan.ts'
 import { startJumong } from '../../src/realm/data/regions/jumong.ts'
 import { bustOf } from '../../src/realm/data/art.ts'
-import { markRaid, raidCap, raidMonthCap, raidMonthHeroes, raidMonthOpen, raidOpen, raidUsed } from '../../src/realm/raid-month.ts'
+import { campaignRaidOpen, noteRaidIntro, markRaid, raidCap, raidMonthCap, raidMonthHeroes, raidMonthOpen, raidOpen, raidUsed } from '../../src/realm/raid-month.ts'
 import { grantRaidBounty, mapRaidBounty, raidBounty, recentRaidWins, stageForNode, RAID_STAGES } from '../../src/realm/raid-bounty.ts'
 import { advance } from '../../src/realm/season.ts'
 import { recHeroes, recsOf, type RecBook } from '../../src/ui/realm/recommend.ts'
@@ -78,6 +79,7 @@ describe('열전 한 달에 한 번', () => {
 
   it('추천: 이번 달 나간 장수는 열전 카드로 권하지 않는다 · 다음 달엔 다시', () => {
     const r = byeonhanMini(1)
+    r.season = 3
     const ids = recHeroes(r, r.player, bustOf).map((h) => h.id)
     const peek = { cleared: {}, gold: 0, cheapest: 50 }
     const before = recsOf(r, r.player, bustOf, {}, peek, book({ fresh: ids }))
@@ -104,15 +106,36 @@ describe('열전 한 달에 한 번', () => {
     for (let i = 0; i < 6; i++) { x = advance(x, []).next; const b = raidBounty(x); assert.ok(b === null || x.nodes[b.node]!.owner !== x.player) }
   })
 
-  it('주몽 첫 달에는 내정 주문을 해도 지도 열전 표적은 다음 달부터 보인다', () => {
-    const first = startJumong(17)
-    assert.equal(first.season, 0)
-    assert.ok(raidBounty(first))
-    assert.equal(mapRaidBounty(first), null)
-    const second = advance(first, [{ kind: 'build', faction: 'goguryeo', node: 'jm-jolbon-cap', what: 'moat' }]).next
-    assert.equal(second.season, 1)
-    assert.ok(mapRaidBounty(second))
-    assert.deepEqual(mapRaidBounty(second), raidBounty(second))
+  it('내정만 한 첫 달과 두 번째 달에는 열전을 권하지 않고 세 달을 마치면 연다', () => {
+    let r = startJumong(17)
+    const hero = recHeroes(r, r.player, bustOf)[0]!.id
+    const suggestions = { cleared: {}, gold: 0, cheapest: 50 }
+    const building = { kind: 'build', faction: 'goguryeo', node: 'jm-jolbon-cap', what: 'moat' } as const
+    for (let i = 0; i < 3; i++) {
+      assert.ok(raidBounty(r))
+      assert.equal(mapRaidBounty(r), null)
+      assert.equal(campaignRaidOpen(r, hero), false)
+      assert.deepEqual(recsOf(r, r.player, bustOf, {}, suggestions, book({ fresh: [hero] })), [])
+      const { next, report } = advance(r, i === 0 ? [building] : [])
+      noteRaidIntro(r, next, report.lines)
+      assert.equal(next.raidIntroReady, undefined)
+      r = next
+    }
+    assert.equal(campaignRaidOpen(r, hero), true)
+    assert.deepEqual(mapRaidBounty(r), raidBounty(r))
+    assert.ok(mapRaidBounty(r))
+  })
+
+  it('한내 들로 행군해 도착하면 세 번째 달까지 기다리지 않고 열전이 열린다', () => {
+    const first = startMahan(17)
+    const army = first.armies['a-mh-us2']!
+    const road = Object.values(first.edges).find(e => (e.a === army.at && e.b === 'mh-handeul') || (e.b === army.at && e.a === 'mh-handeul'))
+    assert.ok(road)
+    const { next, report } = advance(first, [{ kind: 'march', army: army.id, edge: road.id, ambush: false }])
+    noteRaidIntro(first, next, report.lines)
+    assert.equal(next.armies[army.id]!.at, 'mh-handeul')
+    assert.equal(next.raidIntroReady, true)
+    assert.ok(mapRaidBounty(structuredClone(next)))
   })
 
   it('열전 표적을 깨면 곡식·쇠가 들고 평정 깃발 · 같은 달 두 번은 안 준다 · 평정한 고을은 표적에서 빠진다', () => {

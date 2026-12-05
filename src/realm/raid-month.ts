@@ -7,7 +7,7 @@
  *  - 턴이 바뀌면(다음 달) 옛 기록은 저절로 안 맞아 풀린다. 옛 계절 시계 판은 한 턴 = 한 계절이라 한 계절에 한 번이다
  *  - 판의 셈(sim)은 이 기록을 읽지 않는다 (A1). 화면이 읽어 단추를 잠그고 추천에서 뺀다
  */
-import type { Realm } from './types.ts'
+import type { Realm, ReportLine } from './types.ts'
 import { P } from '../tune/params.ts'
 
 /** 한 장수가 한 달에 나갈 수 있는 횟수 (params raidPerMonth · 적어도 1) */
@@ -42,6 +42,23 @@ export function raidMonthHeroes(r: Pick<Realm, 'season' | 'raidRuns'>): string[]
 
 /** 이번 턴에 이 장수로 열전에 더 나갈 수 있나 — 장수마다 한도와 장수 전체 한도를 둘 다 본다 */
 export const raidOpen = (r: Pick<Realm, 'season' | 'raidRuns'>, id: string): boolean => raidUsed(r, id) < raidCap() && raidMonthOpen(r)
+
+// 행군·외교 같은 첫 결과가 나왔을 때 연다. 조용한 시작과 옛 저장은 세 달 뒤에 연다.
+export function raidIntroOpen(r: Pick<Realm, 'region' | 'season' | 'raidIntroReady'>): boolean {
+  return r.region !== 'tutorial' && r.season > 0 && (r.raidIntroReady === true || r.season >= 3)
+}
+export const campaignRaidOpen = (r: Realm, id: string): boolean => raidIntroOpen(r) && raidOpen(r, id)
+
+/** 우리 명령의 결과를 센다. 적의 일방 공격이나 아직 도착하지 않은 행군은 기다린다. */
+export function noteRaidIntro(before: Realm, after: Realm, lines: readonly ReportLine[]): void {
+  if (before.region === 'tutorial' || raidIntroOpen(after)) return
+  const me = before.player
+  if (lines.some(l => l.kind === 'arrive' ? before.armies[l.army]?.faction === me || after.armies[l.army]?.faction === me
+    : l.kind === 'battle' ? l.atkFaction === me || l.defender === me && l.led === true
+    : l.kind === 'take' || l.kind === 'contest' ? l.faction === me
+    : l.kind === 'envoy' || l.kind === 'envoyHeld' ? l.from === me
+    : false)) after.raidIntroReady = true
+}
 
 /** 이 장수가 이번 턴에 열전에 나갔다 — 지난 턴 기록은 걷어 낸다 (판이 끝없이 불지 않게) */
 export function markRaid(r: Realm, id: string): void {

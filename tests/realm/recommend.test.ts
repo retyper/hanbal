@@ -44,6 +44,7 @@ describe('추천 점', () => {
 
   it('새로 들어온 장수는 열전 카드로 · 상한까지만', () => {
     const r = byeonhanMini(1)
+    r.season = 3
     const ids = recHeroes(r, r.player, bustOf).map((h) => h.id)
     assert.ok(ids.length >= 3, '우리 장수 셋 이상')
     const out = recsOf(r, r.player, bustOf, {}, quietRaid(r), book({ fresh: ids }))
@@ -65,6 +66,7 @@ describe('추천 점', () => {
 
   it('새 규칙: 불꽃은 찼는데 도깨비 도장이 없으면 목책으로 · 도장 둘로 깨어나면 초상 한 번', () => {
     const r = byeonhanMini(1)
+    r.season = 3
     const h = awakeHero(r)
     h.ascended = true
     const a = withSwitch(0, () => recsOf(r, r.player, bustOf, {}, quietRaid(r), book()))
@@ -79,6 +81,7 @@ describe('추천 점', () => {
 
   it('안 싸워 본 장수 하나 · 턴마다 돌아가고 · 들어가 보면 그 턴 동안 꺼진다', () => {
     const r = byeonhanMini(1)
+    r.season = 3
     const raid: RaidPeek = { cleared: {}, gold: 0, cheapest: 50 }
     const one = recsOf(r, r.player, bustOf, {}, raid, book())
     assert.equal(one.length, 1)
@@ -91,6 +94,7 @@ describe('추천 점', () => {
 
   it('열전 금이 쌓이면 가장 많이 데려간 장수로', () => {
     const r = byeonhanMini(1)
+    r.season = 3
     const raid = quietRaid(r)
     const top = recHeroes(r, r.player, bustOf)[1]!.id
     const out = recsOf(r, r.player, bustOf, {}, { ...raid, cleared: { ...raid.cleared, [top]: ['forest', 'ford'] }, gold: 50 * P.realm.recShopMul }, book())

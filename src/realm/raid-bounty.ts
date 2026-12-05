@@ -11,6 +11,7 @@ import { P } from '../tune/params.ts'
 import { neighbors } from './season.ts'
 import { seasonOf } from './calendar.ts'
 import { realmScale } from './scale.ts'
+import { raidIntroOpen } from './raid-month.ts'
 import { DLC } from './dlc.ts'
 
 /** 열전 스테이지 (raid HAEBI_STAGES 의 다섯 · 시련 빼고) */
@@ -55,9 +56,9 @@ export function raidBounty(r: Realm): RaidBounty | null {
   return { node: node.id, stage: stageForNode(r, node) }
 }
 
-// 첫 달에는 플레이어가 본편 조작을 익힐 수 있도록 지도 표적을 띄우지 않는다.
+// 지도와 장수 화면 모두 첫 본편 행동 뒤에 연다.
 export function mapRaidBounty(r: Realm): RaidBounty | null {
-  return r.region !== 'tutorial' && r.season > 0 ? raidBounty(r) : null
+  return raidIntroOpen(r) ? raidBounty(r) : null
 }
 
 /** 표적을 깨면 받을 것 (배너에 보인다 · grantRaidBounty 와 같은 셈) */

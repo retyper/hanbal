@@ -14,7 +14,9 @@ import { titleAsset } from './title-film.ts'
 import { titleOf } from '../../realm/title.ts'
 import type { NationInfo } from '../../realm/data/nations.ts'
 import { badgeRank, lockWhy } from './unlock.ts'
-import { CHAPTERS, chapterOfRegion, chapterTag } from '../../realm/data/campaign.ts'
+import { CHAPTERS, chapterOfRegion, chapterTag, type Chapter } from '../../realm/data/campaign.ts'
+import { introLine, introOf, openingHint, type CampaignIntro } from '../../realm/data/campaign-intros.ts'
+import { rn } from '../../i18n/roman.ts'
 import { DEMO, demoLocked } from '../../realm/edition.ts'
 import { placeOf } from '../../realm/data/regions/index.ts'
 import { seasonOf, yearOf } from '../../realm/calendar.ts'
@@ -398,8 +400,34 @@ function carriedHtml(k: FrontKit, r: Realm): string {
   return `<p class="carried">${faces}<span>${t('fr.carried', { names: k.esc(names.join(' · ')) })}</span></p>`
 }
 
+function campaignPrologue(k: FrontKit, r: Realm, ch: Chapter, intro: CampaignIntro, step: number): string {
+  const last = step >= PROLOGUE_STEPS - 1
+  const korean = lang() === 'ko'
+  const cast = intro.cast.map(id => {
+    const hero = r.heroes[id]
+    const portrait = k.bust?.(id)
+    return {
+      name: k.esc(rn(hero?.name ?? '')),
+      face: portrait ? `<img src="${portrait}" alt="">` : k.face(hero?.faction ?? r.player, 'story-face'),
+    }
+  })
+  const words = intro.scenes[Math.min(step, PROLOGUE_STEPS - 1)]!
+  const replies = intro.cast.map((id, i) =>
+    `<li data-speaker="${id}"><b>${cast[i]!.name}</b><span>${k.esc(introLine(words[i]!))}</span></li>`).join('')
+  const order = last ? `<div class="story-order" data-opening-target="${intro.first.target}"><strong>${k.esc(openingHint(r, intro.first))}</strong><small><b>${t('fr.goalTag')}</b> ${k.esc(ch.goal)}</small></div>` : ''
+  const dots = Array.from({ length: PROLOGUE_STEPS }, (_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('')
+  return `<div class="prologue cinematic s${step}" style="--story-art:url('${k.art}${ch.art}')"><div class="pin"><section class="cstory" aria-label="${k.esc(ch.name)}">`
+    + `<div class="story-cast" aria-hidden="true">${cast.map(c => `<div>${c.face}</div>`).join('')}</div>`
+    + `<div class="story-copy"><header><small>${k.esc(ch.era)}</small><h2>${k.esc(ch.name)}</h2></header><ol>${replies}</ol>${order}</div></section></div>`
+    + `<div class="pnav"><span class="pdots" aria-hidden="true">${dots}</span>`
+    + (last ? '' : `<button class="btn ghost" data-act="pl-skip">${korean ? '지령 보기' : 'See orders'}</button>`)
+    + `<button class="btn pri big" data-act="pl-next">${last ? (korean ? '지도 펼치기' : 'Open the map') : t('pro.next')}</button></div></div>`
+}
+
 export function prologueHtml(k: FrontKit, r: Realm, step: number): string {
   const region = r.region ?? 'byeonhan-mini'
+  const chapter = chapterOfRegion(region), intro = introOf(r)
+  if (chapter !== undefined && intro !== undefined) return campaignPrologue(k, r, chapter, intro, step)
   const me = r.player
   const f = r.factions[me]
   const n = k.nations(region).find((x) => x.id === me)
@@ -1115,6 +1143,36 @@ export const FRONT_CSS = `
 @media (orientation: portrait) {
   .ap .prologue .pera .pmap { width: min(100%, 41vh); margin-bottom: 10px; }
   .ap .prologue .pera p { line-height: 1.5; margin-bottom: 8px; }
+}
+/* 장의 서막 — 기존 원화·초상으로 펼치는 세 장면과 마지막 지령. */
+.ap .prologue.cinematic {
+  color: #f1e5c9; background: linear-gradient(90deg, #100f10ad, #100f10ee 64%), var(--story-art) center 43% / cover;
+}
+.ap .prologue.cinematic .pin { max-width: 1080px; }
+.ap .cstory { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: clamp(14px, 3vw, 44px); align-items: center; }
+.ap .story-cast { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(4px, 1vw, 12px); }
+.ap .story-cast > div { aspect-ratio: 3 / 4; border: 1px solid #96764d; border-radius: 4px; background: #201a18; overflow: hidden; }
+.ap .story-cast img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 27%; }
+.ap .story-copy { min-width: 0; }
+.ap .story-copy header small { color: #dfb982; font-size: clamp(12px, 3.3vh, 15px); }
+.ap .story-copy h2 { margin: 2px 0 9px; font-family: var(--display); font-weight: 400; font-size: clamp(21px, 6.3vh, 38px); line-height: 1.15; }
+.ap .story-copy ol { display: grid; gap: clamp(5px, 1.8vh, 13px); margin: 0; padding: 0; list-style: none; }
+.ap .story-copy li { display: grid; gap: 2px; padding: 5px 9px; border-left: 2px solid #b88b55; background: #160f0cd9; line-height: 1.4; font-size: clamp(13px, 3.6vh, 19px); }
+.ap .story-copy li b { color: #edbf7d; font-size: .86em; }
+.ap .story-order { display: grid; gap: 3px; margin-top: 9px; padding: 6px 9px; border-top: 1px solid #b88b55; background: #311e15d9; line-height: 1.35; }
+.ap .story-order strong { color: #ffdd9b; font-size: clamp(14px, 4vh, 20px); }
+.ap .story-order small { color: #f1e5c9; font-size: clamp(12px, 3.2vh, 15px); }
+.ap .story-order small b { color: #edbf7d; margin-inline-end: .3em; }
+.ap .prologue.cinematic .pdots i { background: #f0dcaf44; }
+.ap .prologue.cinematic .pdots i.on { background: #ffe4a9; }
+@media (orientation: portrait) {
+  .ap .cstory { grid-template-columns: 1fr; gap: 12px; }
+  .ap .story-cast { width: min(280px, 58vw); margin: auto; }
+}
+@media (orientation: landscape) and (max-height: 390px) {
+  .ap .story-copy h2 { margin-bottom: 6px; }
+  .ap .story-copy li { padding-block: 4px; }
+  .ap .story-order { margin-top: 6px; }
 }
 @keyframes gstamp { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
 @keyframes gin { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
