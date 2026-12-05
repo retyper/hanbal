@@ -7961,7 +7961,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     scheduleWinAhead(r)
     morph($('.todo'), todoHtml(r))
     const foldGoals = goalsFoldedOnEntry || goalFolded()
-    morph($('.goalb'), goalBandHtml(r, esc, foldGoals) + (goalsFoldedOnEntry ? '' : contestHtml(r)))
+    const hideOpeningContest = goalsFoldedOnEntry && r.season === 0
+    morph($('.goalb'), goalBandHtml(r, esc, foldGoals) + (hideOpeningContest ? '' : contestHtml(r)))
     $('.goalb').classList.toggle('folded', foldGoals)
     let tabs = ''
     const rec = recTabs(r)
