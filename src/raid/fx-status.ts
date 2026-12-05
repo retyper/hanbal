@@ -1,5 +1,5 @@
 // 74-BUFF 상태 효과 그림 — 판의 목록(s.buffs · mobStatuses)을 읽기만 한다.
-//   장수 줄(체력 띠 바로 위 왼쪽 끝에서 오른쪽으로 작게)은 DOM 조각을 만들어 주고, 적 줄은 체력 띠 위 왼쪽(띠 없는 잡졸은 몸 위)에 캔버스로 그린다.
+//   장수 줄(이름과 체력 값 사이)은 DOM 조각을 만들어 주고, 적 줄은 체력 띠 위 왼쪽(띠 없는 잡졸은 몸 위)에 캔버스로 그린다.
 //   물기운 동안 장수 둘레에 물방울이 낱낱이 오르고 펄스마다 초록 숫자가 뜬다 (시계는 판 시각 s.t).
 import type { HaebiRun, Mob } from './haebi.ts'
 import { mobStatuses, type Status, type StatusKind } from './status.ts'
