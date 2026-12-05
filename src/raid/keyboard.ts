@@ -28,7 +28,8 @@ export function raidShortcut(e: KeyboardEvent, root: HTMLElement, pause: () => v
   // 얼굴 링(장수 바꾸기)은 Enter 를 링이 받는다 — 앞 장수를 고르고, 고른 장수를 한 번 더면 그 장수로 (ui/realm/hero-ring.ts) · 얼굴 칸에 손이 가 있어도 링이 한 번만 받는다
   const ring = box === shop && box.querySelector('.hrg') !== null
   if (ring && (!(focused instanceof HTMLButtonElement) || !box.contains(focused) || focused.closest('.hrg-slot') !== null)) return true
-  if (focused instanceof HTMLButtonElement && box.contains(focused) && visible(focused) && !focused.disabled) return tap(focused)
+  const portraitControl = box === menu && focused?.id === 'portrait-toggle'
+  if (focused instanceof HTMLButtonElement && (box.contains(focused) || portraitControl) && visible(focused) && !focused.disabled) return tap(focused)
   const selector = box === tree ? '.tree-close' : box === refund ? '#refund-yes' : box === shop ? '#close-shop' : box === overlay ? '#resume,.result-acts .primary' : '#start'
   return tap(buttons(box, selector)[0])
 }
