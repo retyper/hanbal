@@ -880,7 +880,7 @@ export const FRONT_CSS = `
   .ap .front.boards .bsec b { font-size: 18px; }
   .ap .front.boards .bsec span { font-size: 11px; }
   .ap .front.boards .bcards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 135px), 1fr)); gap: 7px; padding: 5px 12px 8px; }
-  .ap .front.boards .bth { height: clamp(86px, 24dvh, 103px); aspect-ratio: auto; }
+  .ap .front.boards .bth { height: clamp(104px, 26dvh, 115px); aspect-ratio: auto; }
   .ap .front.boards .bth::after { inset: 24% 0 0; }
   .ap .front.boards .bcard::after { border-width: 17px; border-image-width: 17px; }
   .ap .front.boards .btitle, .ap .front.boards .bcard:not(.chap) .btitle { left: 8px; right: 8px; bottom: 6px; }
