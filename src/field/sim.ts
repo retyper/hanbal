@@ -32,6 +32,7 @@ import { armyInit, armyInput, armyTick, flankStep, follows, runMul, standing } f
 const NO_INPUTS: readonly FieldInput[] = []
 const ROW: Readonly<Record<Grp, number>> = { front: 0, bows: 1, horse: 2 }
 const MILLI = 1000
+const RESCUE_READY_SEC = 2
 const sq = (x: number): number => x * x
 const noCause = (): MoraleBy => ({ arrows: 0, melee: 0, flank: 0, hero: 0, domino: 0, push: 0 })
 /**
@@ -158,8 +159,14 @@ export function createField(setup: LiveSetup): FieldState {
     const arrivals = setup.waves ?? setup.reinf!.flatMap((r,side)=>r ? [{...r,side:side as 0|1}] : [])
     for (const r of arrivals) {
       if (r.men <= 0) continue
-      const p = reinfAt(s,r.side,r.edge,r.kind)
-      s.reinf.push({...(r.rescue ? {rescue:true} : {}),side:r.side,kind:r.kind,men:r.men,edge:r.edge,callSec:r.callSec,
+      const campaign = setup.waves !== undefined
+      const rally = campaign && still(s, r.side)
+      const p = reinfAt(s, r.side, r.edge, rally ? 'spear' : r.kind)
+      if (rally) {
+        const inset = Math.min(12 * P.field.unit, idiv(lastV(map), 2))
+        p.v = clamp(p.v, inset, lastV(map) - inset)
+      }
+      s.reinf.push({...(campaign ? {morale0:setup.sides[r.side].morale} : {}),...(r.rescue ? {rescue:true} : {}),side:r.side,kind:r.kind,men:r.men,edge:r.edge,callSec:r.callSec,
         tick:r.sec >= 0 ? ticksOf(r.sec) : -1,done:0,u:p.u,v:p.v,call:r.sec >= 0 ? 0 : 1})
     }
   }
@@ -402,21 +409,53 @@ function lineUnderPressure(s: FieldState, side: 0 | 1): boolean {
   return own <= 850 && enemy - own >= 100
 }
 
+/** Assemble the player's reserve in dry, clear rows at its own entrance. */
+function reservePosition(s: FieldState, q: Squad, lane: Point): Point {
+  const unit = P.field.unit
+  const insetU = idiv(q.bd + 1, 2), insetV = idiv(q.bw + 1, 2)
+  const dry = (p: Point): boolean => {
+    const ground = groundAt(s.map, p.u, p.v)
+    return walkable(ground) && ground !== G_RIVER && ground !== G_SHALLOW && ground !== G_FORD
+  }
+  const clear = (p: Point): boolean => s.squads.every(o => o === q || !solid(o) || overlapAt(q, p.u, p.v, o) === 0)
+  const place = (u: number, v: number): Point => ({
+    u: clamp(u, insetU, Math.max(insetU, lastU(s.map) - insetU)),
+    v: clamp(v, insetV, Math.max(insetV, lastV(s.map) - insetV)),
+  })
+  const facing = fwd(q.side)
+  let dryFallback: Point | undefined
+  for (let ring = 0; ring <= 18; ring++) {
+    for (let du = -ring; du <= ring; du++) {
+      const dv = ring - Math.abs(du)
+      for (const off of dv === 0 ? [0] : [dv, -dv]) {
+        const candidate = place(lane.u + facing * du * unit, lane.v + off * unit)
+        if (!dry(candidate)) continue
+        dryFallback ??= candidate
+        if (clear(candidate)) return candidate
+      }
+    }
+  }
+  // Extremely wide units can fill the entrance. Keep a dry point in its lane so
+  // normal separation can spread them on the first march.
+  return dryFallback ?? place(lane.u, lane.v)
+}
+
 function arriveReinf(s: FieldState): void {
   for (const r of s.reinf ?? []) {
     if (r.done === 1 || r.tick < 0 || s.tick < r.tick) continue
     if (r.rescue) {
       if (!lineUnderPressure(s, r.side)) { delete r.pressureSince; continue }
       r.pressureSince ??= s.tick
-      if (s.tick - r.pressureSince < ticksOf(2)) continue
+      if (s.tick - r.pressureSince < ticksOf(RESCUE_READY_SEC)) continue
     }
     r.done = 1
     s.base ??= s.squads.length
     const grp = KIND_GRP[r.kind], n = squadCount(r.men), unit = P.field.unit, L = lastU(s.map), W = lastV(s.map), f = fwd(r.side)
     const top = s.squads.reduce((a, q) => q.side === r.side ? Math.max(a, q.morale0) : a, 0)
-    const morale0 = kindMorale(top > 0 ? top : MILLI, r.kind)
+    const morale0 = kindMorale(r.morale0 ?? (top > 0 ? top : MILLI), r.kind)
+    const rally = r.morale0 !== undefined && still(s, r.side)
     const camp = campU(s, r.side), base: Point = { u: r.u, v: r.v }
-    const ridge = r.kind === 'horse' && elevationAt(s.map.cells, s.map.w, base.u, base.v, s.map.tableland) >= 750
+    const ridge = !rally && r.kind === 'horse' && elevationAt(s.map.cells, s.map.w, base.u, base.v, s.map.tableland) >= 750
     const first = s.squads.length
     const kin = s.squads.filter(q => q.side === r.side && q.grp === grp)
     const hu = kin.length ? idiv(kin.reduce((a, q) => a + q.homeU, 0), kin.length) : camp, hv = kin.length ? idiv(kin.reduce((a, q) => a + q.homeV, 0), kin.length) : idiv(W, 2)
@@ -430,7 +469,17 @@ function arriveReinf(s: FieldState): void {
         bw: 0, bd: 0, face: r.side === 0 ? 0 : HERO_DIRS / 2, pushed: 0, regrouped: 0, countered: 0, shoveU: 0, shoveV: 0, shoveN: 0 })
       const squad = s.squads[id]!
       fitBody(squad)
-      if (ridge) {
+      if (rally) {
+        const depth = ROW[grp] * P.field.rowGapCells * unit
+        const step = Math.max(4 * unit, squad.bw + unit)
+        const lane = { u: base.u - f * depth, v: base.v + idiv((2 * i + 1 - n) * step, 2) }
+        const p = reservePosition(s, squad, lane)
+        squad.u = squad.homeU = p.u
+        squad.v = squad.homeV = p.v
+        squad.manual = 1
+        squad.order = ORD_HOLD
+        squad.orderTick = s.tick
+      } else if (ridge) {
         const foe = nearestFoe(s, squad, () => true)
         if (foe) attackGroup(s, [squad], foe.id)
       } else if (still(s, r.side)) {
@@ -1183,9 +1232,12 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     q.morale = clamp(q.morale0 - raw + idiv(q.calm, MILLI), 0, MILLI)
     if (q.men > 0 && before * MILLI >= q.morale0 * breakLine && q.morale * MILLI < q.morale0 * breakLine) { emit(s, { kind: 'rout', side: q.side, id: q.id, u: q.u, v: q.v, n: q.men }); routed.push(q) }
   }
-  // 깨짐 (52 §1-5) — 한 대가 무너지면 곁(routNeighborCells)의 같은 편 대 사기가 routNeighborShock 뚝 (도미노 · 다음 틱 사기에 든다)
+  // Nearby units react once when multiple allies break in the same instant.
   const nr2 = sq(P.field.routNeighborCells * P.field.unit)
-  for (const r of routed) for (const q of s.squads) if (q !== r && q.side === r.side && q.men > 0 && q.flee === 0 && dist2(q.u, q.v, r.u, r.v) <= nr2) addShock(s, q, P.field.routNeighborShock, 'domino')
+  if (routed.length) for (const q of s.squads) if (q.men > 0 && q.flee === 0 &&
+    routed.some(r => q !== r && q.side === r.side && dist2(q.u, q.v, r.u, r.v) <= nr2)) {
+    addShock(s, q, P.field.routNeighborShock, 'domino')
+  }
   return contact
 }
 
@@ -1257,7 +1309,18 @@ export function sideMorale(s: FieldState, side: 0 | 1): number {
   return t.morale0 > 0 ? idiv(t.morale * MILLI, t.morale0) : 0
 }
 
-/** 끝 판정 — 사기가 문턱 아래로 가면 바로 끝난다 (30 §6 규칙 3). 문턱은 본편 P.realm.tacBreakMen/tacBreakMorale 그대로 */
+/** A campaign reserve arriving before the rout would finish can still contest the field. */
+function reserveImminent(s: FieldState, side: 0 | 1): boolean {
+  const deadline = s.tick + ticksOf(P.field.sideBreakSec)
+  return s.reinf?.some(r => {
+    if (r.side !== side || r.morale0 === undefined || r.done || r.tick < 0 || r.tick > deadline) return false
+    if (!r.rescue) return true
+    return lineUnderPressure(s, side) &&
+      Math.max(r.tick, (r.pressureSince ?? s.tick + 1) + ticksOf(RESCUE_READY_SEC)) <= deadline
+  }) ?? false
+}
+
+/** 끝 판정 — 사기가 문턱 아래로 가거나 병력이 줄면 편이 무너진다. */
 function judge(s: FieldState): void {
   const downs: [number, number] = [0, 0]   // 0 = 안 무너짐 · 1 = 사람 · 2 = 사기
   const tot = [sideTotals(s, 0), sideTotals(s, 1)]
@@ -1271,7 +1334,7 @@ function judge(s: FieldState): void {
   }
   // 편이 무너짐 (검수 B5) — 문턱 아래로 간 틱에 sideBreak 하나 · 그 뒤 sideBreakSec 동안 그 편의 대가 모두 달아나고(armyTick) 나서 끝난다
   for (const side of [0, 1] as const) {
-    if (downs[side] === 0 || s.breakTick[side] >= 0) continue
+    if (downs[side] === 0 || s.breakTick[side] >= 0 || reserveImminent(s, side)) continue
     s.breakTick[side] = s.tick; s.breakWhy[side] = downs[side]
     const c = sideCenter(s, side)
     emit(s, { kind: 'sideBreak', side, id: -1, u: c.u, v: c.v, n: downs[side] })
@@ -1386,7 +1449,15 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
     const horse = q.grp === 'horse'
     const carry = horse && !q.flee && !q.wet && !q.shoveN ? carriedMomentum(q, goal) : 0
     const speed = mul(mul(base, rm), MILLI + mul(carry, P.field.horseSlopeSpeedPermille))
-    const p = walk(s, K, q.side, q.u, q.v, goal, perTickAt(speed, s.tick), horse)
+    // A mixed reserve's cavalry advances with its infantry until the front makes contact.
+    const screen = horse && q.order === ORD_ATTACK && lateSquad(s, q) && s.reinf?.some(r => r.morale0 !== undefined) &&
+      q.foe >= 0 && reserveScreen(s, q)
+    if (screen) {
+      run[q.id] = false
+      const enemy = s.squads[q.foe]!
+      if (boxGap2At(q, q.u, q.v, enemy) <= sq(P.field.unit * P.field.supportCells)) return null
+    }
+    const p = walk(s, K, q.side, q.u, q.v, goal, perTickAt(screen ? Math.min(speed, speedPerSec('front')) : speed, s.tick), horse)
     // 몸 — 적 몸 앞 가장자리에서 멈추고 우리 몸과는 겹치지 않게 (틱 처음 자리 기준 · 차례에 안 기댄다)
     return bodyStep(s, q, p)
   })
@@ -1467,6 +1538,15 @@ function aiHeroGoal(s: FieldState, h: Hero): Point | null {
 /** 앞줄 돌격 · 기병 옆치기 들이침인가 (도움닫기 덤을 받는 대) */
 const runner = (s: FieldState, q: Squad): boolean => (q.grp === 'front' && q.order === ORD_CHARGE) || (q.grp === 'horse' && q.order === ORD_FLANK && q.target >= 0 && flankStep(s, q, s.squads[q.target]!).strike) || mvpRider(s, q)
 /** 적을 지정한 기병 돌격은 양쪽 원군과 사람이 내린 공격 명령에 같은 도움닫기를 쓴다. */
+function reserveScreen(s: FieldState, horse: Squad): boolean {
+  const target = s.squads[horse.foe]!
+  const front = s.squads.filter(q => q.side === horse.side && q.id >= s.base! &&
+    q.grp === 'front' && q.orderTick === horse.orderTick && q.foe === horse.foe && q.men > 0 && !q.flee)
+  return front.length > 0 && !front.some(q =>
+    touching(q, target) && bladeLine(s.map, q, target) ||
+    q.lock >= 0 && boxGap2At(q, q.u, q.v, target) <= sq(P.field.unit * P.field.supportCells))
+}
+
 export const mvpRider = (s: FieldState, q: Squad): boolean => s.mvp === 1 && q.grp === 'horse' && q.order === ORD_ATTACK && q.foe >= 0
 
 /**
@@ -1478,6 +1558,7 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
   const out = new Array<boolean>(s.squads.length).fill(false)
   // 밀어내기는 모두 정한 뒤 한꺼번에 (판 차례에 안 기댄다 — 미는 대·친 대의 시작 자리 차례로)
   const shoves: Array<{ mover: Squad; from: Point; len: number; by: Squad }> = []
+  const repulsed: Squad[] = []
   const bank = banks(s)
   for (const q of s.squads) {
     if (inWater(s,q) || (q.wet??0)>0 || q.men <= 0 || q.flee === 1 || !runner(s, q) || q.target < 0) continue
@@ -1505,8 +1586,7 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
     shoves.push({ mover, from: { u: away.u, v: away.v }, len: push, by: q })
     if (blocked) {
       addShock(s, q, P.field.blockedShock, 'melee')
-      // 시험판(mvp): 기병이 창에 정면으로 막혀 튕기면 그 편 온 군이 본다 — 산 대마다 사기 mvpRepulseShock (막힌 날개가 화살을 받아 주는 덤보다 비싸게)
-      if (rider) for (const o of s.squads) if (o.side === q.side && o.men > 0 && o.flee === 0) addShock(s, o, P.field.mvpRepulseShock, 'domino')
+      if (rider) repulsed.push(q)
     } else { q.bonus = ticksOf(P.field.chargeBonusSec); const base = q.grp === 'horse' ? (rider && arc > 0 && e.grp === 'bows' ? P.field.mvpBowFlankShock : P.field.flankHitShock) : s.lineup[q.side] === LINE_WEDGE ? mul(P.field.chargeHitShock, P.field.lineWedgeShockPermille) : P.field.chargeHitShock
       // 시험판(mvp): 높은 터에서 낮은 데로 내리치면 쾅이 mvpDownhillShockPermille 배
       const down = q.grp !== 'horse' && s.mvp === 1 && groundAt(s.map, q.u, q.v) === G_HIGH && groundAt(s.map, e.u, e.v) !== G_HIGH
@@ -1522,6 +1602,12 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
     emit(s, { kind: 'impact', side: q.side, id: q.id, u: idiv(q.u + e.u, 2), v: idiv(q.v + e.v, 2), n: q.men + e.men, to: e.id, how: blocked ? HIT_BLOCKED : HIT_GOOD, ...(downhill ? { downhill: 1 } : {}) })
     // 옆·뒤로 닿은 쾅은 있는 옆치기 표(flankHit)로 읽힌다
     if (!blocked && rider && arc > 0) { s.stats.flankHits[q.side]++; emit(s, { kind: 'flankHit', side: q.side, id: q.id, u: e.u, v: e.v, n: q.men, to: e.id }) }
+  }
+  // An ally only sees a charge repulsed nearby, once for simultaneous impacts.
+  const shockRadius2 = sq(P.field.routPanicCells * P.field.unit)
+  if (repulsed.length) for (const q of s.squads) if (q.men > 0 && q.flee === 0 &&
+    repulsed.some(r => r !== q && r.side === q.side && dist2(r.u, r.v, q.u, q.v) <= shockRadius2)) {
+    addShock(s, q, P.field.mvpRepulseShock, 'domino')
   }
   // 다른 대를 미는 것끼리는 서로 안 걸린다 — 같은 대를 여럿이 밀 때만 친 대의 시작 자리 차례 (같은 편끼리라 거울·차례에 안 기댄다)
   shoves.sort((a, b) => a.mover === b.mover ? rankCmp(s, a.by, b.by) : a.mover.id - b.mover.id)

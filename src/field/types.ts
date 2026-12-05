@@ -440,7 +440,7 @@ export interface LiveSetup {
 /** 원군 하나 — kind 가 무리를 정한다(KIND_GRP) · sec ≥ 0 이면 그 초에 · -1 이면 대장의 원군 부르기(OP_CALL) 뒤 callSec 초에 · edge 0 뒤 · 1 위 · 2 아래 가장자리 */
 export interface LiveReinf { rescue?: true; kind: UnitKind; men: number; sec: number; callSec: number; edge: 0 | 1 | 2 }
 /** 판 위의 원군 — tick: 오는 틱(-1 아직 안 부름) · done: 왔으면 1 · (u, v): 들어서는 자리 (판을 만들 때 정한다 · 화면이 예고 화살표를 여기에) */
-export interface ReinfState { rescue?: true; pressureSince?: number; side: 0 | 1; kind: UnitKind; men: number; edge: 0 | 1 | 2; callSec: number; tick: number; done: 0 | 1; u: number; v: number; /** 부르면 오는 원군이면 1 */ call: 0 | 1 }
+export interface ReinfState { /** Campaign reinforcements keep the side's starting morale. */ morale0?: number; rescue?: true; pressureSince?: number; side: 0 | 1; kind: UnitKind; men: number; edge: 0 | 1 | 2; callSec: number; tick: number; done: 0 | 1; u: number; v: number; /** 부르면 오는 원군이면 1 */ call: 0 | 1 }
 
 export interface FieldLog {
   /** 버린 입력 수 (틀린 꼴 · 한 틱 입력 상한 inputPerTickMax 를 넘은 것) */
