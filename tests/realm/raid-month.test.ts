@@ -20,7 +20,7 @@ import { recHeroes, recsOf, type RecBook } from '../../src/ui/realm/recommend.ts
 import { getParam, setParam } from '../../src/tune/params.ts'
 import type { Realm } from '../../src/realm/types.ts'
 
-const book = (x: Partial<RecBook> = {}): RecBook => ({ known: [], fresh: [], quiet: {}, woke: [], ...x })
+const book = (x: Partial<RecBook> = {}): RecBook => ({ quiet: {}, woke: [], ...x })
 
 describe('열전 한 달에 한 번', () => {
   it('기본은 장수마다 한 번 · 장수 전체도 한 번', () => { assert.equal(raidCap(), 1); assert.equal(raidMonthCap(), 1) })
@@ -77,22 +77,6 @@ describe('열전 한 달에 한 번', () => {
     assert.equal(strip(na), strip(nb))
   })
 
-  it('추천: 이번 달 나간 장수는 열전 카드로 권하지 않는다 · 다음 달엔 다시', () => {
-    const r = byeonhanMini(1)
-    r.season = 3
-    const ids = recHeroes(r, r.player, bustOf).map((h) => h.id)
-    const peek = { cleared: {}, gold: 0, cheapest: 50 }
-    const before = recsOf(r, r.player, bustOf, {}, peek, book({ fresh: ids }))
-    assert.ok(before.length > 0)
-    for (const x of before) markRaid(r, x.id)
-    const after = recsOf(r, r.player, bustOf, {}, peek, book({ fresh: ids }))
-    assert.ok(after.every((x) => raidOpen(r, x.id)), '나간 장수 없음')
-    assert.ok(after.every((x) => !before.some((y) => y.id === x.id)))
-    const later = advance(r, []).next
-    const back = recsOf(later, later.player, bustOf, {}, peek, book({ fresh: ids }))
-    assert.ok(back.some((x) => before.some((y) => y.id === x.id)), '다음 달 다시 뜬다')
-  })
-
   it('열전 표적: 같은 판 같은 달이면 늘 같다 · 우리 고을은 아니다 · 스테이지는 다섯 가운데', () => {
     const r = byeonhanMini(1)
     const b1 = raidBounty(r), b2 = raidBounty(structuredClone(r))
@@ -109,13 +93,12 @@ describe('열전 한 달에 한 번', () => {
   it('내정만 한 첫 달과 두 번째 달에는 열전을 권하지 않고 세 달을 마치면 연다', () => {
     let r = startJumong(17)
     const hero = recHeroes(r, r.player, bustOf)[0]!.id
-    const suggestions = { cleared: {}, gold: 0, cheapest: 50 }
     const building = { kind: 'build', faction: 'goguryeo', node: 'jm-jolbon-cap', what: 'moat' } as const
     for (let i = 0; i < 3; i++) {
       assert.ok(raidBounty(r))
       assert.equal(mapRaidBounty(r), null)
       assert.equal(campaignRaidOpen(r, hero), false)
-      assert.deepEqual(recsOf(r, r.player, bustOf, {}, suggestions, book({ fresh: [hero] })), [])
+      assert.deepEqual(recsOf(r, r.player, bustOf, {}, book()), [])
       const { next, report } = advance(r, i === 0 ? [building] : [])
       noteRaidIntro(r, next, report.lines)
       assert.equal(next.raidIntroReady, undefined)
@@ -136,6 +119,16 @@ describe('열전 한 달에 한 번', () => {
     assert.equal(next.armies[army.id]!.at, 'mh-handeul')
     assert.equal(next.raidIntroReady, true)
     assert.ok(mapRaidBounty(structuredClone(next)))
+  })
+
+  it('지도에서 한 번 토벌하면 세 달 동안 새 표적이 떠오르지 않는다', () => {
+    const r = byeonhanMini(1)
+    r.season = 3
+    const bounty = mapRaidBounty(r)!
+    const hero = recHeroes(r, r.player, bustOf)[0]!.id
+    assert.ok(grantRaidBounty(r, hero, bounty))
+    for (const t of [3, 4, 5]) assert.equal(mapRaidBounty({ ...r, season: t }), null)
+    assert.ok(mapRaidBounty({ ...r, season: 6 }))
   })
 
   it('열전 표적을 깨면 곡식·쇠가 들고 평정 깃발 · 같은 달 두 번은 안 준다 · 평정한 고을은 표적에서 빠진다', () => {

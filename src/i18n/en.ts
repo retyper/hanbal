@@ -278,7 +278,7 @@ export const en: Partial<Record<Key, string>> = {
   'rb.go': 'Prepare for Raid',
   'rb.solo': 'Solo Hunt',
   'rb.near': 'Near {place} · Solo Hunt',
-  'rb.shut': "{who} already went on this {turn}'s raid. A new target appears next {turn}.",
+  'rb.shut': "{who} already went on this {turn}'s raid. You can try again next {turn}.",
   'rb.none': 'No hero can go on a raid this month.',
   'rb.won': 'Hunt near {place} complete · grain +{grain} · iron +{iron}',
   'first.raid.title': 'Hero Raid',

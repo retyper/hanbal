@@ -5367,8 +5367,7 @@ export const SPEC = {
     recTabMax: k(2, 1, 6, 1, '아래 탭 「추천」 딱지를 한 번에 몇 개까지 (형 10-29 · 문명)'),
     // 장수·열전 추천 점 (형 11-18 「튜토리얼에 너무 배우는 게 많은데 · 장수랑 열전에 추천 표시 자주 · 각성 조건 달성되면 무조건」 · ui/realm/recommend.ts)
     recHeroMax: k(2, 1, 4, 1, '추천 점: 한 번에 추천하는 장수 수 (각성 조건 달성은 이 수와 상관없이 늘 뜬다)'),
-    recQuietTurns: k(1, 1, 6, 1, '추천 점: 「한 번 들어가 본」 가벼운 추천(안 싸워 본 장수 · 열전 금)이 이만큼 턴 동안 꺼진다'),
-    recShopMul: k(1, 0.5, 5, 0.5, '추천 점: 열전 금이 가장 싼 다음 강화 값의 이만큼 배가 쌓이면 상점 추천'),
+    recQuietTurns: k(1, 1, 6, 1, '추천 점: 「한 번 들어가 본」 원정 추천이 이만큼 턴 동안 꺼진다'),
     recPulseMs: k(1100, 400, 3000, 50, '추천 점: 금빛 맥박 한 번의 길이(ms)', 'ms'),
     recBurstMs: k(650, 200, 1500, 50, '추천 점: 누르면 터지는 금빛 고리·불티가 머무는 시간(ms)', 'ms'),
     // 장수 열전은 장수마다 본편 한 달에 이만큼 (형 11-19 「한 달에 장수들 열전 다 하고 다음 달」 · realm/raid-month.ts · 옛 계절 시계 판은 한 계절에)
@@ -6797,6 +6796,9 @@ export const HAEBI_BREAKABLE = {
  * stageBoost 스테이지별 앞부분 생성 속도 가산(1 + 값 × 줄어듦) · speedBoost 같은 모양의 잡졸 걸음 가산 · boostPaced 가산이 0 으로 줄어드는 때(예전 10분 시각 · 480 = 16분쯤) — 숲만 올린다(여울·목책은 계단만 잇는다).
  * 값은 시작 값 (tools/raid-early.ts 서 있는 봇 12판 · docs/BALANCE.md 「76-PACE」).
  */
+/** 새 열전. 성장 기세를 앞당기되 두목이 등장한 뒤의 싸움에는 기존 제한 시간을 준다. */
+export const HAEBI_SHORT_RUN = { bossAt: 360, eliteFirst: 35, eliteEvery: 50, xp: 2.5 } as const
+
 export const HAEBI_PACE = { rampPaced: 30, eliteFirst: 60, stageBoost: { forest: 1.5 }, speedBoost: { forest: .5 }, boostPaced: 480 } as const
 
 /**

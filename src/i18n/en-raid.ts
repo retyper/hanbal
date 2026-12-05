@@ -6,7 +6,7 @@ import type { Key } from './ko.ts'
 
 export const EN_RAID: Partial<Record<Key, string>> = {
   'raid.palisade.brief': 'Hold out alone among the palisades. Defeat Bulgasari when it appears at minute {minute} to earn an emblem. Even if you fall, you earn gold for the time you survived.',
-  'raid.palisade.start': 'Start Hunt · {duration}',
+  'raid.palisade.start': 'Start Hunt · up to {duration}',
   'raid.palisade.won': 'Bulgasari Defeated',
   'raid.palisade.awake': 'Awaken through the Bulgasari Hunt',
   'raid.palisade.awakeNote': 'The old Awakening Trial has closed. Defeat Bulgasari with this hero to awaken them permanently.',

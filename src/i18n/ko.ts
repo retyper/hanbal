@@ -292,7 +292,7 @@ export const ko = {
   'rb.go': '열전 준비',
   'rb.solo': '단독 토벌',
   'rb.near': '{place} 인근 · 단독 토벌',
-  'rb.shut': '이번 {turn} 열전은 {who|이/가} 다녀왔습니다. 다음 {turn}에 새 표적이 뜹니다.',
+  'rb.shut': '이번 {turn} 열전은 {who|이/가} 다녀왔습니다. 다음 {turn}에 다시 출전할 수 있습니다.',
   'rb.none': '이번 달 열전에 나갈 수 있는 장수가 없습니다.',
   'rb.won': '{place} 인근 토벌 완료 · 곡식 +{grain} · 쇠 +{iron}',
   'first.raid.title': '장수 열전',

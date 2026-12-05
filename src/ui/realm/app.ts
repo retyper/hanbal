@@ -12,7 +12,7 @@ const trialKit = (x: Parameters<typeof generalSprite>[0] & object) => kitOfSprit
 import { trialBlock, completeTrial } from '../../realm/awakening-trial.ts'
 import { introOf, openingHint } from '../../realm/data/campaign-intros.ts'
 import { campaignRaidOpen as raidOpen, markRaid, noteRaidIntro, raidIntroOpen, raidMonthHeroes, raidMonthOpen, raidUsed } from '../../realm/raid-month.ts'
-import { bountyReward, grantRaidBounty, mapRaidBounty, raidBounty, recentRaidWins, type RaidBounty } from '../../realm/raid-bounty.ts'
+import { bountyReward, grantRaidBounty, mapRaidBounty, recentRaidWins, type RaidBounty } from '../../realm/raid-bounty.ts'
 import { RAID_BANNER_CSS, raidBannerHtml } from './raid-banner.ts'
 /**
  * 칠십팔국 — 앱 화면 (docs/realm/FLOW.md §5)
@@ -92,7 +92,7 @@ import { LEAGUE_CSS, leagueChipHtml, leagueToastHtml } from './league.ts'
 import { BOND_CSS, endBondsHtml } from './bonds.ts'
 import { DEX_CSS, clanHeroes, dexHtml, dexToastHtml, loadDex, recordDex, toggleDexAwake, type DexBoard } from './dex.ts'
 import { recBurst, recCss, recDot, recsOf, syncBook, visitRec, workRec, yardHasUpgrade, type Rec } from './recommend.ts'
-import { SHOP, loadMeta, shopCost, shopMax } from '../../raid/meta.ts'
+import { loadMeta } from '../../raid/meta.ts'
 import { DEX_AWOKE, DEX_SERVED, dexCatalog, heroGrade } from '../../realm/dex.ts'
 import { DRILL_CSS, drillLevel, engraveRun, hasDrill, hydrateDrillFaces, loadDrill, raiseHero, yardAct, yardAfterPaint, yardBack, yardHtml, yardRaised, yardReset, yardSearch, yardStripHtml, yardBeforePaint, type DrillKit } from './drill.ts'
 import { applyDrill, earnedOf } from '../../realm/drill.ts'
@@ -4576,7 +4576,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // awake = 각성 전투 띠 이름(겉모습만) · 판 안 각성 자격(도깨비 도장)은 열전 화면이 영웅전 표와 제 기록을 직접 읽는다 (raid/link.ts demonSealed · 각성 v2 가7)
     if (look.awake !== undefined) q.set('awake', look.awake)
     // 이번 달 열전 표적 — 그 땅에 어울리는 스테이지를 먼저 고르게 (열렸으면) · 이기면 그 고을이 평정된다 (realm/raid-bounty.ts)
-    const bounty = raidBounty(realm)
+    const bounty = mapRaidBounty(realm)
     if (bounty !== null) q.set('stage', bounty.stage)
     const ov = openFrame(`${import.meta.env.BASE_URL}raid.html?${q}`, `${h.name}의 열전`, true)
     const frame = ov.querySelector('iframe')!
@@ -5665,10 +5665,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   /** 추천 점을 센다 (recommend.ts) — 판·영웅전 표·열전 기록을 읽기만 한다. 새로 들어온 장수를 적는 것만 화면 쪽 저장 칸에 쓴다 */
   function recNow(r: Realm): Rec[] {
     if (r.region === 'tutorial' || r.outcome) return []
-    const book = syncBook(r, me(), bustOf, !host.isolated)
-    const m = loadMeta()
-    const next = SHOP.filter((it) => m.shop[it.key] < shopMax(it.key)).map((it) => shopCost(it.key, m.shop[it.key]))
-    return recsOf(r, me(), bustOf, loadDex(), { cleared: m.heroes, gold: m.gold, cheapest: next.length > 0 ? Math.min(...next) : 0 }, book, idleHeroes(r, me()))
+    const book = syncBook(r, !host.isolated)
+    return recsOf(r, me(), bustOf, loadDex(), book, idleHeroes(r, me()))
   }
 
   /**
@@ -5862,7 +5860,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }
   /** 배너에 넣을 것 — 이번 달 표적(없으면 숲 · 고을 이름 없이) · 깨면 받을 곡식·쇠 */
   function raidBannerFor(r: Realm, small = false): string {
-    const b = raidBounty(r), rw = bountyReward(r)
+    const b = mapRaidBounty(r), rw = bountyReward(r)
     return raidBannerHtml(ART, { stage: b?.stage ?? 'forest', place: b !== null ? nm(r.nodes[b.node]?.name ?? '') : '', grain: rw.grain, iron: rw.iron, grainIcon: GOOD_ICON.grain, ironIcon: GOOD_ICON.iron }, small)
   }
   /**

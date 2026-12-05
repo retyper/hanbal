@@ -6,13 +6,11 @@
  *  - 무조건 (hard): 각성 조건을 채운 장수. 그 장수로 끝낼 때까지 꺼지지 않는다 (조건이 풀려야 꺼진다)
  *      옛 규칙(ascendTrialOpen 1): 시련이 열린 장수 (trialReady · 아직 안 넘음) → 시련 카드
  *      새 규칙(0): 불꽃을 채웠는데 도깨비 도장이 없는 장수 → 열전 카드 (목책) · 도장 둘이 다 있고 이 판에서 깨어난 장수 → 장수 판의 초상 (한 번 보면 끝)
- *  - 자주 (soft): 새로 들어온 장수(한 번) · 열전에서 아직 아무 판도 못 깬 장수 하나(턴마다 바뀜) · 열전 금이 쌓였을 때.
- *      그 장수 판에 한 번 들어가 보면 끈다 (새 장수는 영영 · 나머지는 recQuietTurns 턴)
  *  - 가벼운 것에 원정이 든다: 쉬는 장수가 지금 보낼 수 있는 원정이 있으면 그 장수 줄·원정 칸에 점 (장수 점 상한 recHeroMax 안에서 · 한 번 들어가 보면 recQuietTurns 턴 꺼짐)
  *  - 판 밖 단련터 단추의 점 하나(yardHasUpgrade): 실제 능력치를 올릴 수 있는 장수가 있다
  *  - 일터 첫 짓기(workRec)는 아래 탭 「추천」 딱지(app.ts recTabs · 상한 recTabMax)가 받는다
  *  - 배우는 판에서는 아무것도 안 뜬다. 장수 추천은 한 번에 recHeroMax 까지 (무조건은 늘 뜬다)
- *  - 열전 카드로 가는 추천(목책 도깨비 · 가벼운 것 모두)은 이번 달 열전에 이미 나간 장수를 뺀다 (realm/raid-month.ts · 형 11-19) — 다음 달에 다시 뜬다
+ *  - 도깨비 도장이 필요한 장수의 열전 추천은 이번 달 열전에 이미 나간 장수를 뺀다 (realm/raid-month.ts · 형 11-19) — 다음 달에 다시 뜬다
  *
  * 판의 셈은 읽기만 한다 (A1). 끈 기록은 화면 쪽 저장 칸(REC_KEY) 하나에 판(씨앗 · 나라)마다 둔다.
  */
@@ -29,19 +27,15 @@ import type { Good } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 
 export const REC_KEY = 'hanbal.realm.rec'
-/** 왜 추천하나 — trial(옛 시련) · demon(목책 도깨비) · woke(도장 둘 · 깨어난 모습) · newbie · untried · shop */
-export type RecWhy = 'trial' | 'demon' | 'woke' | 'newbie' | 'untried' | 'shop' | 'exp'
+/** 왜 추천하나 — trial(옛 시련) · demon(목책 도깨비) · woke(도장 둘 · 깨어난 모습) · exp(원정) */
+export type RecWhy = 'trial' | 'demon' | 'woke' | 'exp'
 /** 장수 판에서 점이 붙는 곳 — 시련 카드 · 열전 카드 · 초상 */
 export type RecTo = 'trial' | 'raid' | 'pic' | 'exp'
 export interface Rec { readonly id: string; readonly whys: readonly RecWhy[]; readonly hard: boolean; readonly to: RecTo }
 
 /** 판 하나의 끈 기록 */
 export interface RecBook {
-  /** 본 적 있는 우리 장수 — 여기 없는 이가 나타나면 새로 들어온 장수다 */
-  known: string[]
-  /** 새로 들어와 아직 장수 판을 안 열어 본 장수 */
-  fresh: string[]
-  /** 가벼운 추천을 끈 턴 (untried · shop) */
+  /** 원정 추천을 끈 턴 */
   quiet: Partial<Record<RecWhy, number>>
   /** 도장 둘로 깨어난 모습을 이미 본 장수 */
   woke: string[]
@@ -68,17 +62,14 @@ export function recHeroes(r: Realm, me: string, face: (id: string) => string | u
 }
 
 /**
- * 그 판의 끈 기록을 읽고, 새로 들어온 장수를 적는다. 처음 보는 판이면 지금 장수를 모두 「본 적 있음」으로 (판을 열자마자 다 새 장수가 되지 않게).
+ * 그 판의 원정과 각성 추천을 끈 기록을 읽는다.
  * write 가 false 면(따로 띄운 시험 화면) 읽기만 한다
  */
-export function syncBook(r: Realm, me: string, face: (id: string) => string | undefined, write: boolean): RecBook {
+export function syncBook(r: Realm, write: boolean): RecBook {
   const shelf = loadShelf(), key = bookKey(r), raw = shelf.books[key] as Partial<RecBook> | undefined
-  const ours = recHeroes(r, me, face).map((h) => h.id)
-  const book: RecBook = raw === undefined ? { known: ours, fresh: [], quiet: {}, woke: [] }
-    : { known: strs(raw.known), fresh: strs(raw.fresh), quiet: raw.quiet !== null && typeof raw.quiet === 'object' ? raw.quiet : {}, woke: strs(raw.woke) }
-  let changed = raw === undefined
-  for (const id of ours) if (!book.known.includes(id)) { book.known.push(id); book.fresh.push(id); changed = true }
-  if (changed && write) {
+  const book: RecBook = raw === undefined ? { quiet: {}, woke: [] }
+    : { quiet: raw.quiet !== null && typeof raw.quiet === 'object' ? raw.quiet : {}, woke: strs(raw.woke) }
+  if (raw === undefined && write) {
     shelf.books[key] = book
     shelf.order = [key, ...shelf.order.filter((k) => k !== key)]
     for (const old of shelf.order.slice(SHELF_MAX)) delete shelf.books[old]
@@ -94,15 +85,11 @@ export function visitRec(r: Realm, rec: Rec, write: boolean): void {
   const shelf = loadShelf(), key = bookKey(r), book = shelf.books[key]
   if (book === undefined) return
   for (const w of rec.whys) {
-    if (w === 'newbie') book.fresh = book.fresh.filter((id) => id !== rec.id)
-    else if (w === 'untried' || w === 'shop' || w === 'exp') book.quiet[w] = r.season
+    if (w === 'exp') book.quiet[w] = r.season
     else if (w === 'woke' && !book.woke.includes(rec.id)) book.woke.push(rec.id)
   }
   saveShelf(shelf)
 }
-
-/** 열전 기록 가운데 추천이 읽는 것 — 장수마다 깬 판 · 남은 금 · 가장 싼 다음 강화 값 */
-export interface RaidPeek { readonly cleared: Readonly<Record<string, readonly string[]>>; readonly gold: number; readonly cheapest: number }
 
 /** 쉬는 장수 가운데 지금 곧바로 원정을 보낼 수 있는 이 (가장 짧은 길로 닿는 땅이 있고 양식이 된다) */
 export function expReady(r: Realm, me: string, idle: readonly string[]): string[] {
@@ -132,7 +119,7 @@ export function workRec(r: Realm, me: string, have: Readonly<Partial<Record<Good
 }
 
 /** 지금 추천할 장수 — 무조건 먼저, 그다음 가벼운 것 (recHeroMax 까지) */
-export function recsOf(r: Realm, me: string, face: (id: string) => string | undefined, dex: Readonly<Record<string, { readonly f: number } | undefined>>, raid: RaidPeek, book: RecBook, idle: readonly string[] = []): Rec[] {
+export function recsOf(r: Realm, me: string, face: (id: string) => string | undefined, dex: Readonly<Record<string, { readonly f: number } | undefined>>, book: RecBook, idle: readonly string[] = []): Rec[] {
   if (r.region === 'tutorial' || r.outcome) return []
   const R = P.realm, ours = recHeroes(r, me, face)
   const hard: Rec[] = []
@@ -145,34 +132,13 @@ export function recsOf(r: Realm, me: string, face: (id: string) => string | unde
     if ((h.ascended === true || s.flame) && !s.demon) { if (raidOpen(r, h.id)) hard.push({ id: h.id, whys: ['demon'], hard: true, to: 'raid' }) }
     else if (s.both && h.ascended === true && !book.woke.includes(h.id)) hard.push({ id: h.id, whys: ['woke'], hard: true, to: 'pic' })
   }
-  const room = Math.max(0, Math.round(R.recHeroMax) - hard.length)
-  const quiet = (w: RecWhy): boolean => { const t = book.quiet[w]; return typeof t === 'number' && r.season < t + Math.round(R.recQuietTurns) }
-  const soft = new Map<string, RecWhy[]>()
-  const add = (id: string, w: RecWhy): void => {
-    // 가벼운 추천은 (원정 말고는) 열전 카드로 간다 — 이번 달 나간 장수는 빼고 아직 안 나간 장수를 권한다
-    if (hard.some((x) => x.id === id) || (w !== 'exp' && !raidOpen(r, id))) return
-    const had = soft.get(id)
-    if (had !== undefined) had.push(w)
-    else if (soft.size < room) soft.set(id, [w])
-  }
-  const live = new Set(ours.map((h) => h.id))
-  for (const id of book.fresh) if (live.has(id)) add(id, 'newbie')
-  // 열전 금 — 가장 많이 데려간 장수로 (처음이면 첫 장수)
-  if (!quiet('shop') && raid.cheapest > 0 && raid.gold >= raid.cheapest * R.recShopMul && ours.length > 0) {
-    const used = ours.filter((h) => raidOpen(r, h.id)).sort((a, b) => (raid.cleared[b.id]?.length ?? 0) - (raid.cleared[a.id]?.length ?? 0))
-    if (used.length > 0) add(used[0]!.id, 'shop')
-  }
-  // 쉬는 장수가 보낼 수 있는 원정 — 턴마다 돌아가며 한 명 (이미 점이 붙은 장수면 그 장수에 이유만 보탠다)
-  if (!quiet('exp')) {
-    const ready = expReady(r, me, idle.filter((id) => live.has(id)))
-    if (ready.length > 0) add(ready[Math.abs(Math.floor(r.season)) % ready.length]!, 'exp')
-  }
-  // 열전에서 아직 아무 판도 못 깬 장수 하나 — 턴마다 돌아가며
-  if (!quiet('untried')) {
-    const fresh = ours.filter((h) => raidOpen(r, h.id) && (raid.cleared[h.id]?.length ?? 0) === 0 && !soft.has(h.id) && !hard.some((x) => x.id === h.id))
-    if (fresh.length > 0) add(fresh[Math.abs(Math.floor(r.season)) % fresh.length]!.id, 'untried')
-  }
-  return [...hard, ...[...soft].map(([id, whys]) => ({ id, whys, hard: false, to: (whys.includes('exp') && !whys.some((w) => w !== 'exp') ? 'exp' : 'raid') as RecTo }))]
+  if (hard.length >= Math.round(R.recHeroMax)) return hard
+  const quiet = book.quiet.exp
+  if (typeof quiet === 'number' && r.season < quiet + Math.round(R.recQuietTurns)) return hard
+  const live = new Set(ours.map(h => h.id))
+  const ready = expReady(r, me, idle.filter(id => live.has(id) && !hard.some(x => x.id === id)))
+  const id = ready[Math.abs(Math.floor(r.season)) % ready.length]
+  return id === undefined ? hard : [...hard, { id, whys: ['exp'], hard: false, to: 'exp' }]
 }
 
 /** 금빛 맥박 점 — 글을 얹지 않는다 (읽지 않고 보이게 · 꼬리표 금지) */

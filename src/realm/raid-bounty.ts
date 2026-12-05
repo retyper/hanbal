@@ -56,9 +56,11 @@ export function raidBounty(r: Realm): RaidBounty | null {
   return { node: node.id, stage: stageForNode(r, node) }
 }
 
-// 지도와 장수 화면 모두 첫 본편 행동 뒤에 연다.
+/** 첫 본편 행동 뒤에 연다. 지도 토벌을 마치면 새 표적은 세 달 뒤에 나온다. */
 export function mapRaidBounty(r: Realm): RaidBounty | null {
-  return raidIntroOpen(r) ? raidBounty(r) : null
+  const wins = Array.isArray(r.raidWins) ? r.raidWins : []
+  if (!raidIntroOpen(r) || wins.some(w => w && w.t <= r.season && r.season - w.t < 3)) return null
+  return raidBounty(r)
 }
 
 /** 표적을 깨면 받을 것 (배너에 보인다 · grantRaidBounty 와 같은 셈) */

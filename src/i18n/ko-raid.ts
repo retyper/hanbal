@@ -4,7 +4,7 @@
  */
 export const KO_RAID = {
   'raid.palisade.brief': '목책 터에서 홀로 버티세요. {minute}분에 나타나는 불가사리를 쓰러뜨리면 휘장을 받습니다. 쓰러져도 버틴 만큼 금을 받습니다.',
-  'raid.palisade.start': '사냥 시작 · {duration}',
+  'raid.palisade.start': '사냥 시작 · 최대 {duration}',
   'raid.palisade.won': '불가사리 토벌 완료',
   'raid.palisade.awake': '불가사리 사냥으로 각성',
   'raid.palisade.awakeNote': '이전 각성 시련은 닫혔습니다. 이 장수로 열전의 불가사리를 쓰러뜨리면 영구 각성합니다.',

@@ -4,13 +4,28 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { HAEBI_PACE as PC, HAEBI_RUN as C, HAEBI_STAGES as ST } from '../src/tune/params.ts'
-import { createHaebi, stepHaebi, choose, spawnMob, spawnRate, bossTime, KIT_RULES, MAP_RULES, PACE_RULES, type HaebiRun, type StageId } from '../src/raid/haebi.ts'
+import { createHaebi, runDuration, raidRulesForStage, stepHaebi, choose, spawnMob, spawnRate, bossTime, KIT_RULES, MAP_RULES, PACE_RULES, type HaebiRun, type StageId } from '../src/raid/haebi.ts'
 import { startRecord, recInput, recPick, finishRecord, replayRaid, STEP } from '../src/raid/runlog.ts'
 import { botInput, botChoice } from '../src/raid/haebi-replay.ts'
 import { goldenRun } from './raid-golden-kit.ts'
 
 const sha = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).digest('hex')
 const ranged = new Set(['archer', 'slinger', 'firearcher', 'hunter', 'torch', 'shaman'])
+test('새 열전은 6분에 최종 두목이 나타나고 전투 4분을 준다', () => {
+  const opts = { stage: 'forest', simRules: '55-GUMIHO', shortRun: true } as const
+  for (const stage of ['forest', 'ford', 'palisade', 'snow', 'fortress'] as const) {
+    const s = createHaebi(5, 'stage', 'axe', { ...opts, stage, simRules: raidRulesForStage(stage) })
+    assert.equal(s.nextElite, 35)
+    assert.equal(bossTime(s), 360)
+    assert.equal(runDuration(s), 600)
+  }
+  const old = createHaebi(5, 'stage', 'axe', { stage: opts.stage, simRules: opts.simRules })
+  assert.equal(bossTime(old), 1140)
+  assert.equal(runDuration(old), 1380)
+  assert.equal(bossTime(createHaebi(5, 'trial', 'axe', opts)), 456)
+  assert.equal(runDuration(createHaebi(5, 'vanguard', 'axe', opts)), 180)
+})
+
 const mk = (pace: boolean, stage: StageId = 'forest') => createHaebi(5, 'stage', 'axe', { stage, kitRules: KIT_RULES, mapRules: MAP_RULES, ...(pace ? { paceRules: PACE_RULES } : {}) })
 const rateAt = (s: HaebiRun, t: number) => { s.t = t; return spawnRate(s) }
 
@@ -58,7 +73,7 @@ test('76-PACE + 50-1 새 곡선에서도 앞 절반 자연 스폰은 근접만 �
 test('76-PACE 같은 씨앗은 같은 판 · 옛 규칙 판과는 다르다 · 기록 재생이 같다', () => {
   const a = sha(goldenRun('forest', 'axe', 7, 60, { paceRules: PACE_RULES })), b = sha(goldenRun('forest', 'axe', 7, 60, { paceRules: PACE_RULES }))
   assert.equal(a, b); assert.notEqual(a, sha(goldenRun('forest', 'axe', 7, 60)))
-  const opts = { stage: 'forest' as const, bonus: {}, kitRules: KIT_RULES, mapRules: MAP_RULES, paceRules: PACE_RULES }
+  const opts = { stage: 'forest' as const, bonus: {}, kitRules: KIT_RULES, mapRules: MAP_RULES, paceRules: PACE_RULES, shortRun: true as const }
   const s = createHaebi(11, 'stage', 'axe', opts)
   const r = startRecord(s, { id: '76-pace', started: 'test', mode: s.mode, stage: s.stage, hero: 'haebi', kit: s.kit, sprite: 'haebi', seed: 11, opts, from: null })
   while (s.t < 120 && s.state === 'playing') {
@@ -66,6 +81,7 @@ test('76-PACE 같은 씨앗은 같은 판 · 옛 규칙 판과는 다르다 · �
     stepHaebi(s, recInput(r, botInput(s, .5)), STEP)
   }
   assert.equal(s.pace, true)
+  assert.equal(s.shortRun, true)
   assert.deepEqual(replayRaid(finishRecord(r, 0, 'test')), s)
 })
 
