@@ -34,10 +34,13 @@
 :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices .lv-pips>i.on{background:#e6d6ae;border-color:#e6d6ae}
 :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices .lv-num{font-size:11px}
 }
-/* 아래 줄 — 리롤과 자동 선택을 한 줄에 (세 카드와 단추가 굴림 없이 다 보이게) */
+/* 카드 머리의 자동 선택도 전투 중과 같은 버튼을 쓴다. */
+.lv-head .lv-actions{grid-column:3;grid-row:1;display:flex;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
+.lv-actions .tree-btn{flex:none}
+@media(orientation:portrait) and (max-width:700px){.lv-head .lv-actions{grid-column:2;grid-row:2}}
+/* 아래 줄 — 리롤 */
 :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>#reroll{margin:0;padding:6px 16px;font-size:14px;color:#f0d394;background:#2a2017;border:1px solid #8a6a3e;box-shadow:0 2px 0 #0008}
 :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>#reroll:disabled{color:#a89a80;border-color:#5a4630}
-:is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.autopick{margin:0;min-height:34px}
 /* 등장 */
 @keyframes lvup-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
 :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .choices>button{animation:lvup-rise .2s cubic-bezier(.2,.8,.3,1) backwards}
@@ -65,7 +68,6 @@
   :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .recipe .combo img{width:24px;height:24px}
   :is(#overlay .panel.upgrade,.panel.upgrade.lv-after) .recipe .combo small{font-size:10px}
   :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>#reroll{padding:4px 14px;font-size:13px}
-  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.autopick{min-height:30px;font-size:12px}
 }
 /* 좁은 가로 폰 (667×375 등) — 카드 폭이 좁아 설명이 길게 접히니 조합 셈 줄을 납작하게 · 테를 얇게 */
 @media(orientation:landscape) and (max-height:600px) and (max-width:760px){
@@ -80,7 +82,5 @@
   :is(#overlay .panel.upgrade,.panel.upgrade.lv-after){display:grid;grid-template-columns:1fr auto auto 1fr;grid-template-rows:auto minmax(0,1fr) auto;column-gap:18px;height:calc(100dvh - 8px)}
   :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.lv-head,:is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.choices{grid-column:1/-1}
   :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.choices{grid-template-rows:minmax(0,1fr);align-self:stretch;min-height:0}
-  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>#reroll{grid-column:2;grid-row:3}
-  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>.autopick{grid-column:3;grid-row:3}
-  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after):not(:has(>#reroll))>.autopick{grid-column:2/4}
+  :is(#overlay .panel.upgrade,.panel.upgrade.lv-after)>#reroll{grid-column:2/4;grid-row:3;justify-self:center}
 }

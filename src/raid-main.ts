@@ -256,11 +256,55 @@ paintZoom()
  * 걸음 크기는 그대로 두고 한 프레임에 더 돌린다 (raid/speed.ts runFrame) · 레벨업 카드·멈춤·결과 창에서는 판이 원래대로 서 있다
  */
 const SHORT_CUTIN_KEY = 'hanbal.raid.shortCutin'
-/** 레벨업·상자 카드 자동 선택 (형 11-30 「30초내에 랜덤으로 알아서 선택 · 자동선택 켜기」) — 켜 두면 곧바로, 꺼 두면 P.raid.autoPickSec 뒤 */
+/** 자동 선택은 전투 중에도 바꿀 수 있다. 끄면 직접 카드가 눌릴 때까지 기다린다. */
 const AUTO_PICK_KEY = 'hanbal.raid.autoPick'
 let autoPick = (() => { try { return localStorage.getItem(AUTO_PICK_KEY) === '1' } catch { return false } })()
-/** 지금 카드 창이 떠 있은 시간(초 · 탭이 보일 때만 센다) · 어느 카드 창인가 */
-let offerWait = 0, offerShown = '', offerLeftShown = -1
+let offerWait = 0, offerShown = ''
+
+const autoPickButton = document.createElement('button')
+autoPickButton.id = 'auto-pick-toggle'
+autoPickButton.type = 'button'
+autoPickButton.setAttribute('aria-label', t('raid.lv.auto'))
+const autoPickLabel = document.createElement('span')
+autoPickLabel.textContent = t('raid.lv.auto')
+const autoPickState = document.createElement('span')
+autoPickState.className = 'auto-pick-state'
+autoPickState.setAttribute('aria-hidden', 'true')
+autoPickButton.append(autoPickLabel, autoPickState)
+$('hud').append(autoPickButton)
+
+function showAutoPickState(left?: number): void {
+  const state = !autoPick ? t('raid.lv.autoOff') : left === undefined ? t('raid.lv.autoOn') : t('raid.lv.autoLeft', { n: left })
+  if (autoPickState.textContent !== state) autoPickState.textContent = state
+}
+
+function paintAutoPick(): void {
+  autoPickButton.setAttribute('aria-pressed', String(autoPick))
+  showAutoPickState(autoPick && autoPickButton.closest('.lv-head') ? Math.ceil(P.raid.autoPickOnSec) : undefined)
+}
+
+function toggleAutoPick(): void {
+  autoPick = !autoPick
+  offerWait = 0
+  paintAutoPick()
+  try { localStorage.setItem(AUTO_PICK_KEY, autoPick ? '1' : '0') } catch { /* 이번 창만 */ }
+}
+
+function placeAutoPick(parent: HTMLElement): void {
+  if (autoPickButton.parentElement === parent) return
+  parent.prepend(autoPickButton)
+  offerWait = 0
+  paintAutoPick()
+}
+
+autoPickButton.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return
+  e.preventDefault()
+  e.stopPropagation()
+  toggleAutoPick()
+})
+autoPickButton.addEventListener('click', e => { if (e.detail === 0) toggleAutoPick() })
+paintAutoPick()
 let shortCutin = (() => { try { return localStorage.getItem(SHORT_CUTIN_KEY) === '1' } catch { return false } })()
 const SPEED_KEY = 'hanbal.raid.speed'
 let speed = speedLevel((() => { try { return localStorage.getItem(SPEED_KEY) } catch { return 0 } })())
@@ -861,7 +905,7 @@ function upgradeHtml(chest: Chest | undefined, offers: readonly Pick[], rerollTe
   // 중간 보스 상자 (60-JACKPOT) — 안 연 조합을 조건 없이 여는 큰 창 (금테) · 다 열었으면 한 단계
   const boss = chest?.boss === true, free = boss && offers.every(k => isCombo(k) && !comboRank(run, k))
   const title = boss ? t('raid.chest.boss.title') : t('raid.lv.chest'), note = boss ? t(bossLootOpen(run) ? 'raid.chest.boss.loot' : free ? 'raid.chest.boss.open' : 'raid.chest.boss.up') : chest ? t('raid.lv.chestLeft', { n: run.chestChoice!.left }) : ''
-  return `<div class="panel upgrade${chest ? ' chest-reward' + (chest.large ? ' large' : '') + (boss ? ' boss-chest' : '') : ''}"${chest ? ` data-chest-id="${chest.id}" data-choice-left="${run.chestChoice!.left}"` : ''}><div class="lv-head">${haveRow()}<h2 class="lvup">${chest ? `<img class="chest-open" src="${import.meta.env.BASE_URL}realm/raid/chest-open.png" alt="">${title}<small>${note}</small>${chestBurst(chest.id)}` : t('raid.lv.title')}</h2>${treeButton}</div><div class="choices">${offers.map(k => card(k, free)).join('')}</div>${chest ? '' : `<button id="reroll" ${run.rerolls ? '' : 'disabled'}>${rerollText}</button>`}<div class="autopick"><label><input id="autopick" type="checkbox" ${autoPick ? 'checked' : ''}>${t('raid.lv.auto')}</label><span id="autopick-left"></span></div></div>`
+  return `<div class="panel upgrade${chest ? ' chest-reward' + (chest.large ? ' large' : '') + (boss ? ' boss-chest' : '') : ''}"${chest ? ` data-chest-id="${chest.id}" data-choice-left="${run.chestChoice!.left}"` : ''}><div class="lv-head">${haveRow()}<h2 class="lvup">${chest ? `<img class="chest-open" src="${import.meta.env.BASE_URL}realm/raid/chest-open.png" alt="">${title}<small>${note}</small>${chestBurst(chest.id)}` : t('raid.lv.title')}</h2><div class="lv-actions">${treeButton}</div></div><div class="choices">${offers.map(k => card(k, free)).join('')}</div>${chest ? '' : `<button id="reroll" ${run.rerolls ? '' : 'disabled'}>${rerollText}</button>`}</div>`
 }
 /** 카드 하나를 아무거나 고른다 — 사람이 누른 것과 같은 길(기록·날아가기·소리) */
 function autoChoose(): void {
@@ -873,13 +917,13 @@ function showOverlay() {
   if (live) {
     ending.observe(run)
     if (ending.kind) settleRun()
-    if (ending.active) { shown = ''; $('overlay').hidden = true; closeTree(); return }
+    if (ending.active) { shown = ''; $('overlay').hidden = true; closeTree(); placeAutoPick($('hud')); return }
   }
   // 상자 연출이 도는 동안은 카드 창·멈춤 창을 띄우지 않는다 (끝나면 뜬다)
   const state = !live ? '' : run.state !== 'playing' ? run.state : chestShow.active ? '' : run.offers.length ? (run.choiceOrigin === 'chest' ? 'chest:' + run.chestChoice?.id : 'upgrade') + ':' + run.offerNonce + ':' + run.offers.join(',') : paused ? 'pause' : ''
   // 세로에서도 성장·나무·철수는 쓸 수 있다. 전투 재개는 회전 뒤에만 허용한다.
   $('rotate-guide').hidden = !rotationBlocked || state === 'pause' || state.startsWith('upgrade:') || state.startsWith('chest:') || chestShow.active
-  if (!state) { shown = ''; if (!$('overlay').hidden) $('overlay').hidden = true; closeTree(); return }
+  if (!state) { shown = ''; if (!$('overlay').hidden) $('overlay').hidden = true; closeTree(); placeAutoPick($('hud')); return }
   if (state === shown) return
   hidePowerHint(); closeTree()
   shown = state; const overlay = $('overlay'); overlay.hidden = !state; if (!state) return
@@ -887,6 +931,7 @@ function showOverlay() {
   if (state.startsWith('upgrade:') || state.startsWith('chest:')) {
     const chest = run.choiceOrigin === 'chest' ? run.chests?.find(c => c.id === run.chestChoice?.id) : undefined, nonce = run.offerNonce
     overlay.innerHTML = upgradeHtml(chest, run.offers, t('raid.lv.reroll', { n: run.rerolls }))
+    placeAutoPick(overlay.querySelector<HTMLElement>('.lv-actions')!)
     // 고르면 그 룬이 판 밖으로 날아가 HUD 의 그 능력 칸에 박히고, 박히는 순간 「고름」 소리 (A1 · raid/pick-fly.ts)
     overlay.querySelectorAll<HTMLButtonElement>('[data-up]').forEach(b => b.onclick = () => { const pick = b.dataset.up as Pick, log = logging(), from = pickFrom(b); if (choose(run, pick, nonce)) { if (log) { recPick(rec!, pick); saveLog() } shown = ''; showOverlay(); updateHud(); flyPick(from, pick, sound.pick) } })
     const openedArt = overlay.querySelector<HTMLImageElement>('.chest-open')
@@ -896,9 +941,8 @@ function showOverlay() {
       $('reroll').onclick = () => { const log = logging(); if (reroll(run)) { if (log) recReroll(rec!); shown = ''; showOverlay() } }
     }
     $('tree-open').onclick = openTree
-    const ap = $<HTMLInputElement>('autopick')
-    ap.onchange = () => { autoPick = ap.checked; offerLeftShown = -1; try { localStorage.setItem(AUTO_PICK_KEY, autoPick ? '1' : '0') } catch { /* 이번 창만 */ } }
   } else if (state === 'pause') {
+    placeAutoPick($('hud'))
     const reason = t('raid.pause.rotate')
     overlay.innerHTML = `<div class="panel pause-panel" role="dialog" aria-labelledby="pause-title"><div class="pause-heading"><small>${t('raid.pause.eyebrow')}</small><h2 id="pause-title">${t('raid.pause.title')}</h2><p id="pause-note" role="status">${rotationBlocked ? reason : t('raid.pause.wait')}</p></div><div class="pause-actions">${treeButton}${run.jackpots ? `<button id="chest-odds"><img src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt="">${t('raid.chest.odds')}</button>` : ''}<button id="quit" title="${t('raid.pause.quitTip')}">${t('raid.pause.quit')}</button></div><label class="pause-short-cutin"><input id="short-cutin" type="checkbox" ${shortCutin ? 'checked' : ''}>${t('raid.pause.short')}</label><div class="pause-confirm"><button id="resume" class="primary" aria-disabled="${rotationBlocked}" title="${rotationBlocked ? reason : t('raid.pause.resumeTip')}">${t('raid.pause.resume')}</button></div></div>`
     // 터치는 브라우저의 :active 지연을 기다리지 않고 누른 순간 반응한다.
@@ -915,6 +959,7 @@ function showOverlay() {
     else if (mode === 'stage') { $('quit').textContent = '물러나기 · 버틴 만큼 금 받기'; $('quit').onclick = withdraw }
     else if (trialToken) { $('quit').textContent = '물러나기'; $('quit').onclick = withdraw } // 본편에서 연 시련은 다시 고르는 화면 없이 결과로 (다시 도전은 본편 장수 판에서)
   } else {
+    placeAutoPick($('hud'))
     // 이겼다 — 결과 판이 뜨는 그 박자에 다다닥 (11-19 형: 「듀오링고처럼 햅틱 막 지랄 나 주면」) · 판마다 한 번 (탭을 다녀와 다시 그려도 또 떨지 않는다)
     // 독립 열전: 판이 끝나면 한 번만 금을 주고 기록한다 (지면 버틴 만큼 · 깨면 휘장 + 깸 금)
     const winTitle = mode !== 'stage' ? '열전 완수' : run.stage === 'palisade' ? t('raid.palisade.won') : `${stageName(run.stage)} 토벌 완료`
@@ -1156,14 +1201,13 @@ function frame(now: number) {
     if (fieldResolution.sample(now, playing && !fieldLowGraphics && devicePixelRatio > 1)) syncFieldPixels()
   }
   feel.observe(run)
-  // 카드 창 — 안 고르고 두면 P.raid.autoPickSec 뒤(자동 선택이면 autoPickOnSec 뒤) 하나를 아무거나 고른다 · 나무를 펼쳐 보는 동안은 안 센다
-  if (live && run.offers.length && run.state === 'playing' && !chestShow.active && !inspecting && !ending.active) {
-    if (offerShown !== shown) { offerShown = shown; offerWait = 0; offerLeftShown = -1 }
+  // 화면에 띄운 현재 카드에서, 자동 선택을 켜 둔 동안만 현실 시간을 센다.
+  if (autoPick && live && run.offers.length && run.state === 'playing' && !chestShow.active && !inspecting && !ending.active && treeView.hidden && autoPickButton.closest('.lv-head')) {
+    if (offerShown !== shown) { offerShown = shown; offerWait = 0 }
     offerWait += Math.min(wallDt, .25)
-    const limit = autoPick ? P.raid.autoPickOnSec : P.raid.autoPickSec, left = Math.max(0, Math.ceil(limit - offerWait))
-    const el = document.getElementById('autopick-left')
-    if (el && left !== offerLeftShown) { offerLeftShown = left; el.textContent = autoPick ? '' : t('raid.lv.autoLeft', { n: left }) }
-    if (offerWait >= limit) { offerWait = 0; offerShown = ''; autoChoose() }
+    const left = Math.max(0, P.raid.autoPickOnSec - offerWait)
+    showAutoPickState(Math.ceil(left))
+    if (left === 0) { offerWait = 0; offerShown = ''; autoChoose() }
   } else if (!run.offers.length) { offerWait = 0; offerShown = '' }
   feel.advance(wallDt, live && !paused && !inspecting && !rotationBlocked && !run.offers.length && !chestShow.active)
   if (live && !paused && !inspecting && !rotationBlocked && !feel.stopped && run.state === 'playing' && !run.offers.length && !chestShow.active) {

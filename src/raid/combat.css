@@ -531,7 +531,9 @@ img.coin{display:inline-block;width:1.5em;height:1.5em;vertical-align:-.38em;mar
 #raid :is(input, textarea, [contenteditable="true"]) { -webkit-user-select: text; user-select: text; }
 
 /* 레벨업·상자 카드 자동 선택 (형 11-30) — 리롤 아래 작은 한 줄 */
-.panel.upgrade .autopick{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:6px;font-size:13px;color:#d8c8a4}
-.panel.upgrade .autopick label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
-.panel.upgrade .autopick input{width:18px;height:18px;accent-color:#e0b25c}
-.panel.upgrade .autopick span{color:#b9a988;font-variant-numeric:tabular-nums}
+#auto-pick-toggle{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:32px;padding:3px 6px;border:1px solid #927e5b;border-radius:5px;color:#f2e5c9;background:#211a13;font:700 11px/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:auto;touch-action:manipulation}
+#auto-pick-toggle:focus-visible{outline:2px solid #ffe190;outline-offset:2px}
+#auto-pick-toggle[aria-pressed=true]{border-color:#e3b66b;background:#634319}
+#auto-pick-toggle .auto-pick-state{min-width:2.4em;color:#d3c4a4;font-variant-numeric:tabular-nums;text-align:center}
+#auto-pick-toggle[aria-pressed=true] .auto-pick-state{color:#ffe19a}
+#hud>#auto-pick-toggle{position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);text-shadow:none}

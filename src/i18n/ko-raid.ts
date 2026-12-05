@@ -49,7 +49,9 @@ export const KO_RAID = {
   'raid.lv.rerollFirst': '리롤 · {n}회 남음 · 첫 갈래를 골라 주세요',
   'raid.lv.pickFirst': '첫 갈래를 골라 주세요',
   'raid.lv.auto': '자동 선택',
-  'raid.lv.autoLeft': '{n}초 뒤 저절로 고릅니다',
+  'raid.lv.autoOn': '켜짐',
+  'raid.lv.autoOff': '꺼짐',
+  'raid.lv.autoLeft': '{n}초',
   'raid.lv.chest': '보물 상자',
   'raid.lv.chestLeft': '남은 선택 {n}회',
   // 스킬 트리
