@@ -4510,6 +4510,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
    * 본편으로 한 방에 돌아갈 이유가 없다」) — 판 안의 멈춤 → 물러나기 → 결과 → 「본편으로」, 출전 화면의 「본편으로」로만 나온다
    */
   function openFrame(src: string, title: string, noClose = false): HTMLDivElement {
+    document.querySelector('body > [data-first-use]')?.remove()
     const ov = document.createElement('div')
     ov.className = 'nightov'
     ov.innerHTML = `<iframe src="${src}" title="${title}"></iframe>${noClose ? '' : `<button class="btn" data-close>${tr('frame.close')}</button>`}`
@@ -5901,7 +5902,6 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const heroes = Object.values(r.heroes).filter(h => (pinned === undefined || h.id === pinned) && h.faction === r.player && raidLook(r, h) !== null && raidOpen(r, h.id))
     if (heroes.length === 0) { goToast(tr('rb.none')); return }
     const has = (id: string | null | undefined): id is string => id != null && heroes.some((h) => h.id === id)
-    showFirstUse('raid')
     raidPick = has(start) ? start : has(raidPick) ? raidPick : heroes[0]!.id
     const opts: RingOpts = {
       heroes: heroes.map((h) => ringCard(ART, { id: h.id, name: h.name, nameHtml: nameHtml(h.name), from: r.factions[h.faction]?.name ?? '', lv: null, body: h, awake: awakeningVisible(h) })),
