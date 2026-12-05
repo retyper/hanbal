@@ -262,7 +262,7 @@ export interface HaebiRun {
   /** 59-WIDE 넓은 맵 (opts.mapRules · raid/wide.ts) — 없으면 한 장짜리 옛 판 */
   wide?: WideState;
   /** 61-SOLID 막는 장식 밑동 (opts.blockRules · raid/props.ts) — 없으면 장식은 그림뿐 */
-  solids?: Solid[];
+  solids?: readonly Solid[];
   /** 62-ANCHOR 장수가 순간이동하지 않는다 (opts.anchorRules) */
   anchored?: boolean;
   /** 73-PHANTOM 환영난무는 장수가 직접 적에서 적으로 옮겨 다니고 끝나면 처음 자리로 돌아온다 (opts.phantomRules) */

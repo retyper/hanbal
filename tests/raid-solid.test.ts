@@ -80,3 +80,20 @@ test('62-ANCHOR: dagger shadow step and shadow dance never move the hero', async
     else assert.equal(moved, true, 'old rule: the shadow step still teleports (replays unchanged)')
   }
 })
+
+// The linear path is the reference even when a push crosses a grid boundary.
+test('61-SOLID: nearby cells resolve the same contacts in the same order on every stage', () => {
+  for (const stage of ['forest', 'ford', 'palisade', 'snow', 'fortress']) {
+    const indexed = solidsFor(stage), linear = [...indexed]
+    for (const o of indexed) for (const radius of [0, WL.mobR, WL.heroR, WL.bigR, 48]) {
+      for (const x of [o.x0 - o.r, o.x0, (o.x0 + o.x1) / 2, o.x1, o.x1 + o.r]) {
+        for (const y of [o.y - o.r, o.y - 1, o.y, o.y + 1, o.y + o.r]) {
+          const near = { x, y }, all = { x, y }
+          pushOutOfSolids(indexed, near, radius)
+          pushOutOfSolids(linear, all, radius)
+          assert.deepEqual(near, all, stage)
+        }
+      }
+    }
+  }
+})

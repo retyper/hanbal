@@ -3,7 +3,7 @@ import { showFirstUse } from './ui/realm/firsts.ts'
 import { createEndingVideo } from './raid/ending-video.ts'
 import './raid/ending-video.css'
 import { imugiVisualBounds } from './raid/imugi-view.ts'
-import { fieldPixels, raidLowGraphics } from './raid/surface.ts'
+import { fieldPixels, raidGraphicsPref, raidLowGraphics, RaidResolution } from './raid/surface.ts'
 import { heroStatusRow } from './raid/fx-status.ts'
 import { breakthroughText, isBreakthrough } from './realm/vanguard.ts'
 import { HAEBI_RUN as C, HAEBI_STICK as STICK, HAEBI_TREE as TREE, HAEBI_ULT as ULT, HAEBI_AWAKEN as AWK, HAEBI_STAGES as ST, HAEBI_ZOOM as ZOOM, HAEBI_SPEED as SPEED, HAEBI_GIANT as GIANT } from './tune/params.ts'
@@ -465,15 +465,21 @@ function prepareHeroRaster(zoom: number) {
     img.src = import.meta.env.BASE_URL + 'realm/' + path
   }
 }
-let fieldLowGraphics = raidLowGraphics()
+const fieldResolution = new RaidResolution(), touchScreen = matchMedia('(pointer: coarse)')
+let fieldLowGraphics = raidLowGraphics(), fieldAutoResolution = false
+let resolutionRun: HaebiRun | null = null
 function syncFieldPixels() {
   const r = canvas.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) return
-  fieldLowGraphics = raidLowGraphics()
-  const p = fieldPixels(r.width, r.height, devicePixelRatio, fieldLowGraphics)
+  const pref = raidGraphicsPref()
+  fieldLowGraphics = raidLowGraphics(pref)
+  const automatic = touchScreen.matches && pref === 'auto'
+  if (automatic !== fieldAutoResolution) { fieldAutoResolution = automatic; fieldResolution.reset() }
+  const p = fieldPixels(r.width, r.height, devicePixelRatio, fieldLowGraphics, fieldResolution.limit)
   if (canvas.width !== p.width || canvas.height !== p.height) { canvas.width = p.width; canvas.height = p.height; heroWarmKey = '' }
   prepareHeroRaster(cam.zoom)
 }
 new ResizeObserver(syncFieldPixels).observe(canvas)
+touchScreen.addEventListener?.('change', syncFieldPixels)
 window.addEventListener('storage', e => { if (e.key === 'hanbal.realm.gfx') syncFieldPixels() })
 try { const host = window.parent.document.querySelector('.ap'); if (host) new MutationObserver(syncFieldPixels).observe(host, { attributes: true, attributeFilter: ['class'] }) } catch { /* cross-origin host */ }
 let run = newRun(7), live = false, paused = false, shown = '', loadoutKey = '', acc = 0, last = 0, raf = 0
@@ -658,7 +664,7 @@ window.addEventListener('blur', () => {
   if (!backgroundReview && live && run.state === 'playing') { chestShow.finish(); paused = true; shown = ''; showOverlay() }
 })
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { chestShow.finish(); heroVideo.pause(); mediaKey = ''; cancelAnimationFrame(raf); raf = 0; resetInput(); if (live && run.state === 'playing') paused = true; shown = ''; showOverlay(); sound.frame(run, live, true); saveLog(); syncEndingVideo() }   // 판이 멈춰도 기록은 그 자리까지 남긴다
+  if (document.hidden) { fieldResolution.sample(0, false); chestShow.finish(); heroVideo.pause(); mediaKey = ''; cancelAnimationFrame(raf); raf = 0; resetInput(); if (live && run.state === 'playing') paused = true; shown = ''; showOverlay(); sound.frame(run, live, true); saveLog(); syncEndingVideo() }   // 판이 멈춰도 기록은 그 자리까지 남긴다
   else { last = 0; schedule() }
 })
 window.addEventListener('pagehide', () => saveLog())
@@ -1138,6 +1144,17 @@ function frame(now: number) {
   const wallDt = last ? Math.max(0, (now - last) / 1000) : 0
   const dt = Math.min(.1, wallDt); last = now
   const endWasActive = ending.active
+  if (fieldAutoResolution) {
+    if (live && resolutionRun !== run) {
+      resolutionRun = run
+      const reduced = fieldResolution.limit < 2
+      fieldResolution.reset()
+      if (reduced) syncFieldPixels()
+    }
+    const playing = live && !paused && !inspecting && !rotationBlocked && run.state === 'playing'
+      && !run.offers.length && !chestShow.active && !endWasActive && !run.cast
+    if (fieldResolution.sample(now, playing && !fieldLowGraphics && devicePixelRatio > 1)) syncFieldPixels()
+  }
   feel.observe(run)
   // 카드 창 — 안 고르고 두면 P.raid.autoPickSec 뒤(자동 선택이면 autoPickOnSec 뒤) 하나를 아무거나 고른다 · 나무를 펼쳐 보는 동안은 안 센다
   if (live && run.offers.length && run.state === 'playing' && !chestShow.active && !inspecting && !ending.active) {

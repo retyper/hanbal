@@ -51,27 +51,67 @@ export function scatterProps(stage: string): WideProp[] {
   return list
 }
 
+// 장식은 움직이지 않는다. 일반 장수·적·기세가 겹칠 수 있는 칸에만 밑동 번호를 넣는다.
+const SOLID_CELL = 128, SOLID_PAD = 32
+type SolidGrid = Map<number, Map<number, number[]>>
+const solidGrids = new WeakMap<readonly Solid[], SolidGrid>()
+const solidCell = (position: number) => Math.floor(position / SOLID_CELL)
+
 /** 61-SOLID 막는 밑동 — 장식 자리마다 HAEBI_WIDE.solid[스테이지][종류] (없으면 지나간다) */
-export function solidsFor(stage: string): Solid[] {
+export function solidsFor(stage: string): readonly Solid[] {
   const table = WD.solid[stage] ?? []
   const out: Solid[] = []
+  const rows: SolidGrid = new Map()
   for (const p of scatterProps(stage)) {
     const f = table[p.kind]; if (!f) continue
-    const [hw, r] = f
-    out.push({ x0: p.x - hw, x1: p.x + hw, y: p.y - r * WD.solidLift, r })
+    const [hw, r] = f, o = { x0: p.x - hw, x1: p.x + hw, y: p.y - r * WD.solidLift, r }
+    const reach = r + SOLID_PAD, left = solidCell(o.x0 - reach), right = solidCell(o.x1 + reach)
+    for (let y = solidCell(o.y - reach); y <= solidCell(o.y + reach); y++) {
+      let row = rows.get(y)
+      if (!row) { row = new Map(); rows.set(y, row) }
+      for (let x = left; x <= right; x++) {
+        let cell = row.get(x)
+        if (!cell) { cell = []; row.set(x, cell) }
+        cell.push(out.length)
+      }
+    }
+    out.push(o)
   }
+  solidGrids.set(out, rows)
   return out
 }
 
-/** 몸(둘레 radius)을 밑동 밖으로 민다 — 겹친 깊이만큼 가장 가까운 쪽으로 (미끄러지듯 비켜 간다) */
-export function pushOutOfSolids(solids: readonly Solid[], body: { x: number; y: number }, radius: number) {
-  for (const o of solids) {
-    const reach = o.r + radius
-    if (body.y < o.y - reach || body.y > o.y + reach || body.x < o.x0 - reach || body.x > o.x1 + reach) continue
-    const cx = Math.max(o.x0, Math.min(o.x1, body.x)), dx = body.x - cx, dy = body.y - o.y, d = Math.hypot(dx, dy)
-    if (d >= reach) continue
-    if (d < 1e-6) { body.y = o.y + (dy < 0 ? -reach : reach); continue }   // 한가운데 — 아래(앞)로
+type Body = { x: number; y: number }
+
+function pushAtSolid(o: Solid, body: Body, radius: number): boolean {
+  const reach = o.r + radius
+  if (body.y < o.y - reach || body.y > o.y + reach || body.x < o.x0 - reach || body.x > o.x1 + reach) return false
+  const cx = Math.max(o.x0, Math.min(o.x1, body.x)), dx = body.x - cx, dy = body.y - o.y, d = Math.hypot(dx, dy)
+  if (d >= reach) return false
+  if (d < 1e-6) body.y = o.y + (dy < 0 ? -reach : reach) // 한가운데에서는 아래(앞)로
+  else {
     const k = reach / d
-    body.x = cx + dx * k; body.y = o.y + dy * k
+    body.x = cx + dx * k
+    body.y = o.y + dy * k
+  }
+  return true
+}
+
+/** 몸을 밑동 밖으로 민다. 한 밑동에 밀려 다른 칸에 들어가도 원래 장식 순서로 이어서 검사한다. */
+export function pushOutOfSolids(solids: readonly Solid[], body: Body, radius: number) {
+  const grid = solidGrids.get(solids)
+  if (!grid || !(radius >= 0 && radius <= SOLID_PAD) || !Number.isFinite(body.x) || !Number.isFinite(body.y)) {
+    for (const o of solids) pushAtSolid(o, body, radius)
+    return
+  }
+  let x = solidCell(body.x), y = solidCell(body.y), first = 0
+  let cell = grid.get(y)?.get(x), pos = 0
+  while (cell && pos < cell.length) {
+    const index = cell[pos++]!
+    if (index < first || !pushAtSolid(solids[index]!, body, radius)) continue
+    const nx = solidCell(body.x), ny = solidCell(body.y)
+    if (nx === x && ny === y) continue
+    x = nx; y = ny; first = index + 1
+    cell = grid.get(y)?.get(x); pos = 0
   }
 }
