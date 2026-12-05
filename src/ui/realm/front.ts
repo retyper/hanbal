@@ -315,15 +315,13 @@ function barsHtml(n: NationInfo): string {
   return h + `</div>`
 }
 
-export function detailHtml(k: FrontKit, region: RegionId, id: string, carry = ''): string {
+export function detailHtml(k: FrontKit, region: RegionId, id: string, setup: { difficulty: string; ready: boolean; next: string }): string {
   const n = k.nations(region).find((x) => x.id === id)
   if (n === undefined) return nationsHtml(k, region)
   let h = `<div class="front detail"><div class="fhead"><button class="btn ghost" data-act="fr-board" data-v="${region}">${t('fr.otherNation')}</button></div>`
-  h += `<div class="dcard">${k.face(id, 'dface', k.boardRuler?.(region, id))}<div class="db"><div class="dn">${k.emblem(id, 'dem')}<div><b>${k.esc(n.name)}</b><span>${k.esc(n.place)}</span></div></div>`
-  h += `<p class="blurb">${k.esc(n.blurb)}</p>${customsHtml(k, id)}${barsHtml(n)}`
-  h += `<p class="src">${k.esc(n.source)}</p>${n.hard ? `<p class="hard">${t('fr.hardWarn')}</p>` : ''}`
-  // 시작 단추는 화면 아래 붙박이 — 잠긴 세기 칸을 지나 굴려야 보였다 (긴급 위원회 11-04 · 메모리 confirm-bar-bottom)
-  h += `${carry}<div class="dstart"><button class="btn pri big" data-act="fr-start" data-id="${id}">${t('detail.start')}</button></div></div></div></div>`
+  h += `<div class="dcard"><div class="dsummary"><div class="didentity">${k.face(id, 'dface', k.boardRuler?.(region, id))}<div class="dn">${k.emblem(id, 'dem')}<div><b>${k.esc(n.name)}</b><span>${k.esc(n.place)}</span></div></div></div>`
+  h += `<p class="blurb">${k.esc(n.blurb)}</p><div class="dextras">${customsHtml(k, id)}${barsHtml(n)}<p class="src">${k.esc(n.source)}</p></div>${n.hard ? `<p class="hard">${t('fr.hardWarn')}</p>` : ''}`
+  h += `</div><div class="dsetup">${setup.difficulty}<div class="dstart"><button class="btn pri big" data-act="fr-start"${setup.ready ? '' : ' disabled'}>${setup.next}</button></div></div></div></div>`
   return h
 }
 
@@ -762,11 +760,6 @@ export const FRONT_CSS = `
   .ap .front.title .tv .fbtns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(560px, 76vw); }
   .ap .front.title .tv .fbtns > .btn, .ap .front.title .tv .fbtns > .cont { width: 100%; }
   .ap .front.title .tv .fbtns > .cont { grid-column: 1 / -1; }
-  /* 나라 자세히 — 얼굴은 화면 높이에 맞게 작게, 「이 나라로 시작」은 얼굴 칸 밑 화면 아래에 붙인다 (온 폭으로 붙으니 설명 아래쪽 · 세기 줄을 덮었다 · 형 11-21 가로) */
-  .ap .front.detail .dcard { --dfw: min(220px, 30vw, calc(100dvh - 150px)); flex-wrap: nowrap; margin-top: 4px; padding-bottom: 12px; }
-  .ap .front.detail .dface { flex: none; align-self: flex-start; width: var(--dfw); height: var(--dfw); } /* 줄 높이로 늘어나 화면 밑까지 길었다 */
-  .ap .front.detail .db .dstart { position: fixed; left: max(14px, calc((100vw - 760px) / 2), env(safe-area-inset-left)); bottom: 0; width: var(--dfw); padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); background: none; }
-  .ap .front.detail .db .dstart .btn { padding-left: 8px; padding-right: 8px; }
 }
 .ap .front .fmore { text-align: center; margin: 14px 0 0; } .ap .front .fmore > summary { list-style: none; display: inline-flex; cursor: pointer; font-size: 13px; }
 .ap .front .fmore > summary::-webkit-details-marker { display: none; }
@@ -892,9 +885,28 @@ export const FRONT_CSS = `
 .ap .front.choose .fhead h2 { font-size: clamp(15px, 4.6vw, 20px); }
 .ap .front.choose .ncards { flex: 1 1 auto; min-height: 0; overflow-y: auto; width: 100%; max-width: 980px; margin: 0 auto; padding: 8px 14px 24px; box-sizing: border-box; }
 /* 자세히 */
-.ap .front .dcard { display: flex; gap: 16px; max-width: 760px; margin: 10px auto; padding: 0 14px 24px; flex-wrap: wrap; }
+.ap .front .dcard { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.4fr); gap: clamp(14px,3vw,36px); max-width: 900px; margin: 16px auto; padding: 0 16px 16px; }
+.ap .front .dsummary, .ap .front .dsetup { min-width: 0; }
+.ap .front .didentity { display: flex; flex-direction: column; gap: 10px; }
+.ap .front .dsummary .blurb { margin: 10px 0; }
+.ap .front .dsummary .dface { display: block; width: min(100%,230px); }
+@media (orientation: landscape) and (max-height: 520px) {
+  .ap .front.detail .dcard { margin: 6px auto; padding-inline: max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right)); }
+  .ap .front.detail .didentity { gap: 5px; }
+  .ap .front.detail .dsummary .dface { width: auto; height: clamp(72px,29dvh,145px); max-width: 100%; }
+  .ap .front.detail .dem { width: 28px; height: 28px; }
+  .ap .front.detail .dn b { font-size: 19px; }
+  .ap .front.detail .dn span, .ap .front.detail .blurb { font-size: 12px; }
+  .ap .front.detail .dextras { display: none; }
+}
+@media (orientation: portrait) {
+  .ap .front .dcard { grid-template-columns: 1fr; }
+  .ap .front .didentity { flex-direction: row; align-items: center; }
+  .ap .front .dsummary .dface { width: 90px; }
+  .ap .front .dextras { display: none; }
+}
 .ap .front .dface { width: min(260px, 70vw); aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: 18px; border: 1px solid var(--line); animation: tv .9s ease-out both; }
-.ap .front .db { flex: 1; min-width: 240px; } .ap .front .dn { display: flex; align-items: center; gap: 10px; }
+.ap .front .dn { display: flex; align-items: center; gap: 10px; }
 .ap .front .dn b { display: block; font-family: 'Gowun Batang', serif; font-size: 26px; color: var(--gold); } .ap .front .dn span { font-size: 13px; color: #a89c84; }
 .ap .front img.dem { width: 54px; height: 54px; } .ap .front .blurb { font-size: 14px; line-height: 1.6; }
 .ap .front .src { font-size: 12px; color: #8f8778; } .ap .front .hard { color: #e0a080; font-size: 13px; }
@@ -1062,7 +1074,7 @@ export const FRONT_CSS = `
 .ap .front-end .gains > * { margin: 0; }
 /* 큰 단추(다음 · 새 게임)는 화면 아래 붙박이 — 승리 화면에서 「다음: 1:1」이 화면 밖(y=918)이었다 (긴급 위원회 11-04) */
 .ap .front-end .endbtns .ebmain { position: sticky; bottom: 0; z-index: 3; padding: 10px 0 calc(8px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(#0b0d1100, #0b0d11ee 30%); }
-.ap .front.detail .dstart { position: sticky; bottom: 0; z-index: 3; padding: 10px 0 calc(8px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(#0b0d1100, #0b0d11ee 30%); }
+.ap .front.detail .dstart { padding: 6px 0 calc(4px + env(safe-area-inset-bottom,0px)); }
 .ap .front.detail .dstart .btn { width: 100%; justify-content: center; }
 .ap .front-end .endbtns { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .ap .front-end .endbtns .ebmain { display: grid; gap: 8px; } .ap .front-end .endbtns .ebmain .btn { width: 100%; justify-content: center; font-size: 16px; padding-top: 6px; padding-bottom: 6px; }

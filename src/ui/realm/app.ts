@@ -11,7 +11,7 @@ import { hasDemonSeal, mergeRoster, raidSealed, META_KEY, SEAL_STAGE, type Roste
 const trialKit = (x: Parameters<typeof generalSprite>[0] & object) => kitOfSprite(generalSprite({ ...x, ascended: false }))
 import { trialBlock, completeTrial } from '../../realm/awakening-trial.ts'
 import { markRaid, raidMonthHeroes, raidMonthOpen, raidOpen, raidUsed } from '../../realm/raid-month.ts'
-import { bountyReward, grantRaidBounty, raidBounty, recentRaidWins, type RaidBounty } from '../../realm/raid-bounty.ts'
+import { bountyReward, grantRaidBounty, mapRaidBounty, raidBounty, recentRaidWins, type RaidBounty } from '../../realm/raid-bounty.ts'
 import { RAID_BANNER_CSS, raidBannerHtml } from './raid-banner.ts'
 /**
  * 칠십팔국 — 앱 화면 (docs/realm/FLOW.md §5)
@@ -874,6 +874,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   let tombShaking = false
   /** 새 판의 서막 몇째 장 — null 이면 없음 */
   let prologue: number | null = null
+  let goalsFoldedOnEntry = false
   /** 끝난 판의 지도를 둘러보는 중 */
   let looking = false
   let sheet: Sheet | null = null
@@ -2260,7 +2261,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     for (const l of report?.lines ?? []) if (l.kind === 'haul' && l.faction === me()) hauled.set(l.node, l.goods)
     if (hauled.size > 0 && haulRung !== r.season) { haulRung = r.season; window.setTimeout(() => ding(snd('coins'), P.realm.haulCoinVol), 500) }
     // 열전 표적 · 평정한 고을 (realm/raid-bounty.ts · 형 11-22) — 판의 셈은 읽지 않는다 · 화면만
-    const bty = raidBounty(r)
+    const bty = mapRaidBounty(r)
     const raidMap = { bounty: bty === null ? null : { node: bty.node, stage: bty.stage, open: raidMonthOpen(r) }, pacified: recentRaidWins(r).map((w) => ({ node: w.node, stage: w.stage, fresh: w.t === r.season })) }
     return mapHtml(r, me(), ART, marches, sel, focus, tokens, targets, fr, stl, burn, going, taken, held, scouts, hauled, raidMap)
   }
@@ -5775,7 +5776,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
 
   /** 판을 연다 — 데려갈 수 있는 장수가 있으면 먼저 「데려갈 장수」 팝업 (배우는 판·동행이 없는 난세·영웅전에 거느린 이가 없으면 곧장) */
   function startWithBring(nation: string, region: RegionId, tier: number): void {
-    if (region === 'tutorial' || retainMaxOf(tier) === 0 || servedHeroes().length === 0) { host.onNewGame(nation, region, tier); return }
+    if (region === 'tutorial' || retainMaxOf(tier) === 0 || servedHeroes().length === 0) { clearBring(); host.onNewGame(nation, region, tier); return }
     bringAsk = { nation, region, tier }
     // 늘 빈 채로 연다 — 지난 판의 고름이 미리 체크돼 있지 않게 (형 11-04: "데려갈 장수 선택할 때 default 로 미리 선택돼 있는 것 없애")
     clearBring()
@@ -5788,8 +5789,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
    */
   function bringPopup(): void {
     if (bringAsk === null) return
-    const max = retainMaxOf(bringAsk.tier)
     const served = servedHeroes()
+    const max = Math.min(retainMaxOf(bringAsk.tier), served.length)
     const isServed = (id: string): boolean => served.some((x) => x.id === id)
     // 단련한 몸으로 온다 — 「단련 n」과 그 몸의 능력치 (HERO-GROWTH ★ §A)
     const drill = loadDrill()
@@ -5815,12 +5816,15 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const now = picks()
         if (!now.includes(id) && now.length >= max && now[0] !== undefined) toggleBring(now[0], max)
         toggleBring(id, max)
-        return picks()
+        const selected = picks()
+        const go = root.querySelector<HTMLButtonElement>('.bringov [data-act="bring-go"]')
+        if (go !== null) go.disabled = selected.length !== max
+        return selected
       },
       onPicked: DRILL_KIT.voice,
     }
     const body = `<div class="bringbox hrgbox" role="dialog" aria-label="${tr('bring.aria')}"><button class="bx" data-act="bring-x" aria-label="${tr('more.closeAria')}">✕</button>${bringHtml(opts)}`
-      + `<div class="bringgo"><button class="btn ghost" data-act="bring-none">${tr('bring.none')}</button><button class="btn pri" data-act="bring-go">${tr('bring.go')}</button></div></div>`
+      + `<div class="bringgo"><button class="btn pri" data-act="bring-go"${opts.picked.length === max ? '' : ' disabled'}>${tr('bring.go')}</button></div></div>`
     let ov = root.querySelector<HTMLElement>('.bringov')
     if (ov === null) { root.insertAdjacentHTML('beforeend', `<div class="bringov hrgov"></div>`); ov = root.querySelector<HTMLElement>('.bringov')! }
     bringRing?.dispose()
@@ -7053,22 +7057,29 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   /**
    * 난세 단계 고르기 — 디아블로의 고통 단계 (tier.ts · 형의 메모: "최대한 빨리 보스를 잡을때까지 강해지려고함"). 이 판을 이긴 단계 + 1 까지 열린다
    */
+  function selectedTier(region: RegionId): number | undefined {
+    return region === 'tutorial' ? 0 : tierPick[region]
+  }
+
   function tierHtml(region: RegionId): string {
     const open = tierOpen(region)
-    const pick = Math.min(tierPick[region] ?? 1, open)
+    const pick = selectedTier(region)
     // 세기 — 문명의 개척자·왕·신처럼 칭호로 (형 10-23). 잠긴 칭호도 보인다 — 무엇을 향해 가는지
     // 동행 수도 단계마다 다르다 — 고를 때 보이게 (형 10-24: "난이도에 따라 데려갈 장수 숫자가 변하면 선택할 때 알려 줘야")
-    // 한 줄에 한 단계씩 위에서 아래로 촌장 → 천손 (형 11-02: "1열 n행으로 촌장부터 천손까지") · 0장(배우는 판)은 촌장 하나뿐
+    // 가로 화면에서 촌장부터 천손까지 두 줄로 보여 준다.
     const last = region === 'tutorial' ? 0 : TIER_MAX
     let h = `<div class="tierp"><b>${tr('tp.head')}</b><div class="tlist">`
     for (let t = 0; t <= last; t++) {
       const carry = retainMaxOf(t)
-      const body = `<b>${esc(levelName(t))}</b><span>${esc(LEVEL_LINE[t] ?? '')}</span><small>${region === 'tutorial' ? tr('tp.tutorial') : carry > 0 ? tr('tp.carry', { n: carry }) : tr('tp.noCarry')}</small>`
+      const carryText = region === 'tutorial' ? tr('tp.tutorial') : carry > 0 ? tr('tp.carryShort', { n: carry }) : tr('tp.noCarryShort')
+      const grade = (LEVEL_LINE[t] ?? '').split(':', 1)[0] ?? ''
+      const body = `<b>${t > open ? '🔒 ' : ''}${esc(levelName(t))}<span>${esc(grade)}</span></b><small>${carryText}</small>`
       h += t <= open
-        ? `<button class="trow${t === pick ? ' on' : ''}${t === TIER_MAX ? ' apex' : ''}" data-act="tier-pick" data-v="${t}">${body}</button>`
-        : `<button class="trow locked" data-act="busy"${noBtn(tr('tp.locked'))}>🔒 ${body}</button>`
+        ? `<button class="trow${t === pick ? ' on' : ''}${t === TIER_MAX ? ' apex' : ''}" data-act="tier-pick" data-v="${t}" aria-pressed="${t === pick}" title="${esc(LEVEL_LINE[t] ?? '')}">${body}</button>`
+        : `<button class="trow locked" data-act="busy"${noBtn(tr('tp.locked'))}>${body}</button>`
     }
-    return h + `</div></div>`
+    const note = pick === undefined ? tr('tp.choose') : LEVEL_LINE[pick] ?? ''
+    return h + `</div><p class="texplain" aria-live="polite">${esc(note)}</p></div>`
   }
 
   /** 첫 화면이 한 화면에 안 들어가면 한 단계씩 줄인다 (front.ts .tight · .tight2) — 그려진 뒤에 재고, 화면 크기가 바뀌면 다시 */
@@ -7118,7 +7129,16 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'annals': return annalsHtml()
       case 'boards': return boardHtml(KIT, realm !== null && !realm.outcome, unlockedBoards(realm?.region ?? null), tierWon)
       case 'nations': return nationsHtml(KIT, f.region, chapterOfRegion(f.region)?.nation)
-      case 'detail': return detailHtml(KIT, f.region, f.id, tierHtml(f.region))
+      case 'detail': {
+        const tier = selectedTier(f.region)
+        const ready = tier !== undefined
+        const companions = ready && f.region !== 'tutorial' && retainMaxOf(tier) > 0 && servedHeroes().length > 0
+        return detailHtml(KIT, f.region, f.id, {
+          difficulty: tierHtml(f.region),
+          ready,
+          next: tr(!ready ? 'detail.choose' : companions ? 'detail.companions' : 'detail.start'),
+        })
+      }
     }
   }
 
@@ -7940,8 +7960,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (crownQueue.length > 0) { const q = crownQueue; crownQueue = []; setTimeout(() => flyCrowns(root, q, ART), P.realm.crownFlyDelayMs) }
     scheduleWinAhead(r)
     morph($('.todo'), todoHtml(r))
-    morph($('.goalb'), goalBandHtml(r, esc, goalFolded()) + contestHtml(r)) // 캠페인의 장이면 이 장의 목표 — 접을 수 있다
-    $('.goalb').classList.toggle('folded', goalFolded())
+    const foldGoals = goalsFoldedOnEntry || goalFolded()
+    morph($('.goalb'), goalBandHtml(r, esc, foldGoals) + (goalsFoldedOnEntry ? '' : contestHtml(r)))
+    $('.goalb').classList.toggle('folded', foldGoals)
     let tabs = ''
     const rec = recTabs(r)
     rqNow = recNow(r)
@@ -8783,13 +8804,35 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       // 튜토리얼 다음은 1:1 자유 판 (형 11-04)
       case 'tut-next': markTutorialOver('done'); front = { kind: 'nations', region: 'byeonhan-mini' }; $('.mapwrap').scrollTop = 0; paint(); return
       case 'fr-nation': if (front !== null && front.kind === 'nations') front = { kind: 'detail', region: front.region, id: d['id']! }; $('.mapwrap').scrollTop = 0; paint(); return
-      case 'fr-start': if (front !== null && front.kind === 'detail') startWithBring(d['id']!, front.region, front.region === 'tutorial' ? 0 : Math.min(tierPick[front.region] ?? 1, tierOpen(front.region))); return
-      case 'bring-go': { const b = bringAsk; bringAsk = null; bringClose(); if (b !== null) host.onNewGame(b.nation, b.region, b.tier); return }
-      case 'bring-none': { const b = bringAsk; bringAsk = null; bringClose(); clearBring(); if (b !== null) host.onNewGame(b.nation, b.region, b.tier); return }
-      case 'bring-x': bringAsk = null; bringClose(); return
+      case 'fr-start': {
+        if (front?.kind !== 'detail') return
+        const tier = selectedTier(front.region)
+        if (tier !== undefined && tier <= tierOpen(front.region)) startWithBring(front.id, front.region, tier)
+        return
+      }
+      case 'bring-go': {
+        const b = bringAsk
+        if (b === null) return
+        const served = new Set(servedHeroes().map(h => h.id))
+        const needed = Math.min(retainMaxOf(b.tier), served.size)
+        if (new Set(loadBring().filter(id => served.has(id))).size !== needed) return
+        bringAsk = null; bringClose(); host.onNewGame(b.nation, b.region, b.tier)
+        return
+      }
+      case 'bring-x': bringAsk = null; clearBring(); bringClose(); return
       case 'fr-again': if (realm !== null) { const rg = realm.region ?? 'byeonhan-mini'; host.onNewGame(realm.player, rg, Math.min(realm.tier ?? 1, tierOpen(rg))) } return
-      case 'tier-pick': if (front !== null && front.kind === 'detail') tierPick[front.region] = Number(d['v']); paint(); return
-      case 'goal-fold': try { localStorage.setItem(GOAL_FOLD_KEY, goalFolded() ? '0' : '1') } catch { /* 저장 못 하는 곳 */ } paint(); return
+      case 'tier-pick': {
+        if (front?.kind !== 'detail') return
+        const tier = Number(d['v'])
+        if (!Number.isInteger(tier) || tier < 0 || tier > tierOpen(front.region)) return
+        tierPick[front.region] = tier; paint(); return
+      }
+      case 'goal-fold': {
+        const fold = !(goalsFoldedOnEntry || goalFolded())
+        goalsFoldedOnEntry = false
+        try { localStorage.setItem(GOAL_FOLD_KEY, fold ? '1' : '0') } catch { goalsFoldedOnEntry = fold }
+        paint(); return
+      }
       case 'fr-look': looking = true; paint(); return
       case 'bring': toggleBring(d['id']!, Number(d['max'] ?? 0)); if (bringAsk !== null) bringPopup(); else paint(); return
       case 'wed': {
@@ -8823,7 +8866,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       }
       case 'haebi-trial': openHaebiTrial(d['id']!); return
       case 'raid-stage': raidPopup(d['id']); return
-      case 'raid-bounty': raidPopup(); return
+      case 'raid-bounty': if (realm !== null && mapRaidBounty(realm) !== null) raidPopup(); return
       case 'rb-x': raidClose(); return
       case 'rb-go': { const id = raidPick; raidClose(); if (id !== null) openRaidStage(id); return }
       case 'spar-open': fmoreOpen = false; openSpar(); return
@@ -10059,6 +10102,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       front = fresh ? null : { kind: 'title' }
       const firstCommand = fresh && r?.region === 'tutorial'
       prologue = fresh && !firstCommand ? 0 : null
+      goalsFoldedOnEntry = fresh && !firstCommand
       looking = false
       resetTurn()
       syncRaidLink()

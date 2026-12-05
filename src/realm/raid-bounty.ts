@@ -55,6 +55,11 @@ export function raidBounty(r: Realm): RaidBounty | null {
   return { node: node.id, stage: stageForNode(r, node) }
 }
 
+// 첫 달에는 플레이어가 본편 조작을 익힐 수 있도록 지도 표적을 띄우지 않는다.
+export function mapRaidBounty(r: Realm): RaidBounty | null {
+  return r.region !== 'tutorial' && r.season > 0 ? raidBounty(r) : null
+}
+
 /** 표적을 깨면 받을 것 (배너에 보인다 · grantRaidBounty 와 같은 셈) */
 export function bountyReward(r: Realm): { grain: number; iron: number } {
   const s = realmScale(r, r.player)

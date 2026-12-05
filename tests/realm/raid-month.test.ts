@@ -10,9 +10,10 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
+import { startJumong } from '../../src/realm/data/regions/jumong.ts'
 import { bustOf } from '../../src/realm/data/art.ts'
 import { markRaid, raidCap, raidMonthCap, raidMonthHeroes, raidMonthOpen, raidOpen, raidUsed } from '../../src/realm/raid-month.ts'
-import { grantRaidBounty, raidBounty, recentRaidWins, stageForNode, RAID_STAGES } from '../../src/realm/raid-bounty.ts'
+import { grantRaidBounty, mapRaidBounty, raidBounty, recentRaidWins, stageForNode, RAID_STAGES } from '../../src/realm/raid-bounty.ts'
 import { advance } from '../../src/realm/season.ts'
 import { recHeroes, recsOf, type RecBook } from '../../src/ui/realm/recommend.ts'
 import { getParam, setParam } from '../../src/tune/params.ts'
@@ -101,6 +102,17 @@ describe('열전 한 달에 한 번', () => {
     // 달이 바뀌어도 표적은 하나 · 판을 여러 달 넘겨도 늘 남의 고을
     let x: Realm = r
     for (let i = 0; i < 6; i++) { x = advance(x, []).next; const b = raidBounty(x); assert.ok(b === null || x.nodes[b.node]!.owner !== x.player) }
+  })
+
+  it('주몽 첫 달에는 내정 주문을 해도 지도 열전 표적은 다음 달부터 보인다', () => {
+    const first = startJumong(17)
+    assert.equal(first.season, 0)
+    assert.ok(raidBounty(first))
+    assert.equal(mapRaidBounty(first), null)
+    const second = advance(first, [{ kind: 'build', faction: 'goguryeo', node: 'jm-jolbon-cap', what: 'moat' }]).next
+    assert.equal(second.season, 1)
+    assert.ok(mapRaidBounty(second))
+    assert.deepEqual(mapRaidBounty(second), raidBounty(second))
   })
 
   it('열전 표적을 깨면 곡식·쇠가 들고 평정 깃발 · 같은 달 두 번은 안 준다 · 평정한 고을은 표적에서 빠진다', () => {
