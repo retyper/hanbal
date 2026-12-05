@@ -880,10 +880,11 @@ export const FRONT_CSS = `
   .ap .front.boards .bsec b { font-size: 18px; }
   .ap .front.boards .bsec span { font-size: 11px; }
   .ap .front.boards .bcards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 135px), 1fr)); gap: 7px; padding: 5px 12px 8px; }
-  .ap .front.boards .bth { height: clamp(104px, 26dvh, 115px); aspect-ratio: auto; }
+  .ap .front.boards .bth { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: flex-end;
+    min-height: clamp(104px, 26dvh, 115px); padding: 26px 8px 6px; box-sizing: border-box; aspect-ratio: auto; }
   .ap .front.boards .bth::after { inset: 24% 0 0; }
   .ap .front.boards .bcard::after { border-width: 17px; border-image-width: 17px; }
-  .ap .front.boards .btitle, .ap .front.boards .bcard:not(.chap) .btitle { left: 8px; right: 8px; bottom: 6px; }
+  .ap .front.boards .btitle, .ap .front.boards .bcard:not(.chap) .btitle { position: relative; inset: auto; }
   .ap .front.boards .btitle b { font-size: clamp(15px, 2.4vw, 20px); letter-spacing: 0; word-break: keep-all; overflow-wrap: anywhere; }
   .ap .front.boards .btitle small { font-size: 10px; line-height: 1.2; letter-spacing: 0; }
   .ap .front.boards .btitle em { font-size: 10px; line-height: 1.2; }
