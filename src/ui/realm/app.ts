@@ -149,7 +149,7 @@ import { AUD_CSS, askSay, pactSay, typed, type PactKind } from './audience.ts'
 import { customDef, customsOf } from '../../realm/data/customs.ts'
 import { lang, setLang, t as tr, LANGS, type Lang } from '../../i18n/index.ts'
 import { nameTable, tnFrom } from '../../i18n/names.ts'
-import { learnNames, learnRealmNames, nm } from '../../i18n/roman.ts'
+import { learnNames, learnRealmNames, nm, rn } from '../../i18n/roman.ts'
 import { rk } from '../../i18n/raid.ts'
 import { reportEn } from '../../i18n/story-en.ts'
 import { openCredits } from './credits.ts'
@@ -7767,7 +7767,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const palace = hallH !== '' || greatH !== ''
       ? { on: palaceOn, html: palaceBodyHtml(hallH, greatH), tier: palaceTier(leftPlan(), me()), building: pp?.busy !== undefined || musters.some((o) => o.kind === 'palace'), seatBox: seatPickHtml(leftPlan()) }
       : undefined
-    const html = townViewHtml({ id: n.id, name: n.name, hh: n.hh, bg, art: ART, fresh: townFresh, slots, lots: cap, pick: townPick, stamp, stock, ...(palace !== undefined ? { palace } : {}) })
+    const html = townViewHtml({ id: n.id, name: rn(n.name), hh: n.hh, bg, art: ART, fresh: townFresh, slots, lots: cap, pick: townPick, stamp, stock, ...(palace !== undefined ? { palace } : {}) })
     if (peek !== undefined) return html
     seatJust = null // 앉힌 자리의 번쩍은 한 번만
     if (ov === null) {

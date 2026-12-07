@@ -17,6 +17,7 @@ import type { Hero, Realm, RegionId } from '../../realm/types.ts'
 import { heroRadar, nameHtml, traitChips } from './heroview.ts'
 import { bondTotals, loadBonds, recordBonds, rosterHtml } from './bonds.ts'
 import { lazyList, lazyTable, t as tr } from '../../i18n/index.ts'
+import { rn } from '../../i18n/roman.ts'
 
 const KEY = DEX_KEY
 
@@ -172,7 +173,7 @@ export function toggleDexAwake(): void {
 /** 모르는 장수의 귀띔 — 어디 가면 만나나 */
 function whereHint(x: DexHero): string {
   if (x.board === 'wander') return tr('dx.wander')
-  return tr(x.ruler ? 'dx.hintRuler' : 'dx.hintHero', { board: BOARD_NAME[x.board], nation: x.nationName })
+  return tr(x.ruler ? 'dx.hintRuler' : 'dx.hintHero', { board: BOARD_NAME[x.board], nation: rn(x.nationName) })
 }
 
 let appearanceProfile: AwakeningProfile = { v: 1, people: {} }
@@ -192,7 +193,7 @@ function card(k: DexKit, x: DexHero, f: number, sel: boolean): string {
   const g = lv >= 2 ? ` style="--g:${GRADE_COLOR[x.grade]}"` : ''
   const gr = k.grow(x.id)
   const grow = gr.lv > 0 || gr.relics !== '' ? `<span class="dxgr">${gr.lv > 0 ? `<b>${tr('dx.drill', { n: gr.lv })}</b>` : ''}${gr.relics}</span>` : ''
-  return `<button class="dxc lv${lv}${lv >= 2 ? ' graded' : ''}${sel ? ' sel' : ''}" data-act="dex-sel" data-id="${x.id}"${g}>${face}${name}<span class="dxm">${k.esc(x.board === 'wander' ? BOARD_NAME.wander : x.nationName)}</span>${grow}${aw !== null ? '<i class="dxawb">🔥</i>' : ''}<span class="pips">${pips}</span></button>`
+  return `<button class="dxc lv${lv}${lv >= 2 ? ' graded' : ''}${sel ? ' sel' : ''}" data-act="dex-sel" data-id="${x.id}"${g}>${face}${name}<span class="dxm">${k.esc(x.board === 'wander' ? BOARD_NAME.wander : rn(x.nationName))}</span>${grow}${aw !== null ? '<i class="dxawb">🔥</i>' : ''}<span class="pips">${pips}</span></button>`
 }
 
 /** 고른 장수 — 아래에 붙는 판 */
@@ -214,7 +215,7 @@ function detail(k: DexKit, x: DexHero, f: number): string {
   const grown = gr.lv > 0 || gr.relics !== '' ? `<p class="dxgrl">${gr.lv > 0 ? `<b>${tr('dx.drill', { n: gr.lv })}</b> ${tr('dx.grownNote')}` : ''}${gr.relics !== '' ? `<span>${tr('dx.relicsHeld', { relics: gr.relics })}</span>` : ''}</p>` : ''
   if (lv >= 2) h += `<div class="dxstat">${heroRadar(x.hero, true, (f & DEX_SERVED) !== 0, 150)}<div class="dxtr">${traitChips(x.hero, true)}<p class="mute">${tr('dx.baseStat')}</p>${grown}</div></div>`
   else if (lv === 1) h += `<p class="mute">${tr('dx.heardOnly')}</p>`
-  else h += `<p class="mute">${tr('dx.unknown', { rest: k.esc(x.board === 'wander' ? tr('dx.unkWander') : tr('dx.unkNation', { nation: x.nationName })) })}</p>`
+  else h += `<p class="mute">${tr('dx.unknown', { rest: k.esc(x.board === 'wander' ? tr('dx.unkWander') : tr('dx.unkNation', { nation: rn(x.nationName) })) })}</p>`
   if (lv >= 2 && (f & DEX_CAUGHT) === 0 && (f & DEX_SERVED) === 0) h += `<p class="mute">${tr('dx.capHint')}</p>`
   return h + `</div>`
 }
