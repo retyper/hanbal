@@ -18,6 +18,8 @@
 import { ageSeasons } from '../../realm/calendar.ts'
 import { josa } from '../../realm/data/prose.ts'
 import { RULER_GOES, RULER_HELD, WOO_TALK, type WooHeld, type WooSpeak } from '../../realm/data/woo-talk/index.ts'
+import { lang } from '../../i18n/lang.ts'
+import { RULER_GOES_EN, RULER_HELD_EN, WOO_TALK_EN } from '../../i18n/woo-talk-en/index.ts'
 import { isRuler } from '../../realm/heroes.ts'
 import type { Hero, Realm, WooApproach, WooReact } from '../../realm/types.ts'
 import { approachesOf, bondHookOf, bornOf, fitOf } from '../../realm/woo.ts'
@@ -41,6 +43,7 @@ export const SPEAK_REG: Readonly<Record<BaseKind, Reg>> = { 'm-young': 'hao', 'm
 export const HEAR_REG: Readonly<Record<BaseKind, Reg>> = { 'm-young': 'hao', 'm-gruff': 'hae', 'm-sage': 'hao', 'm-elder': 'hage', 'm-charm': 'hao', 'w-bright': 'hao', 'w-cool': 'hao', 'w-sly': 'hao', 'w-shaman': 'hae' }
 /** 겁줄 때 우리 장수가 드는 것 */
 const BLADE: Readonly<Record<BaseKind, string>> = { 'm-young': '칼', 'm-gruff': '도끼', 'm-sage': '칼', 'm-elder': '칼', 'm-charm': '칼', 'w-bright': '화살', 'w-cool': '칼', 'w-sly': '비녀', 'w-shaman': '신칼' }
+const BLADE_EN: Readonly<Record<BaseKind, string>> = { 'm-young': 'sword', 'm-gruff': 'axe', 'm-sage': 'sword', 'm-elder': 'sword', 'm-charm': 'sword', 'w-bright': 'arrows', 'w-cool': 'sword', 'w-sly': 'hairpin', 'w-shaman': 'spirit blade' }
 
 /** 약한 곳 → 속. 맞는 것이 없으면(모두 0 이하) 자존심 */
 function clueOf(r: Realm, hero: string, by: string | null): Clue | 'kin' {
@@ -183,11 +186,16 @@ export interface Facts {
   readonly blade: string
   /** 인연을 부를 때 갇힌 이가 되뇌는 낱말 (피붙이 이름 · 한 핏줄 · 고향 이름) */
   readonly tie: string
+  /** 영어 화면의 자리표 값 (12-07 · 한국어 낱말 대신) */
+  readonly en?: { readonly jail: string | null; readonly grain: string; readonly rel: string | null; readonly blade: string; readonly tie: string; readonly nation: string; readonly ours: string }
 }
 const NATIVE = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'] as const
 const SEOM: Readonly<Record<number, string>> = { 10: '열', 20: '스무', 30: '서른', 40: '마흔', 50: '쉰', 60: '예순', 70: '일흔', 80: '여든', 90: '아흔', 100: '백' }
 export const seasonsWord = (n: number): string | null => (n <= 0 ? null : n <= 10 ? `${NATIVE[n]} 계절` : `${n}계절`)
 export const grainWord = (n: number): string => (SEOM[n] !== undefined ? `${SEOM[n]} 섬` : `${n}섬`)
+const NUM_EN = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'] as const
+export const seasonsWordEn = (n: number): string | null => (n <= 0 ? null : `${n <= 10 ? NUM_EN[n] : n} season${n === 1 ? '' : 's'}`)
+export const grainWordEn = (n: number): string => `${n} sacks of grain`
 
 /** 판의 사실 — gains 는 지금 마디까지 「이익」을 건 횟수 */
 export function factsOf(r: Realm, x: Hero, by: Hero | null, gains = 1): Facts {
@@ -204,7 +212,16 @@ export function factsOf(r: Realm, x: Hero, by: Hero | null, gains = 1): Facts {
   const home = k?.kind === 'home' ? (r.factions[bornOf(x)]?.name ?? null) : null
   const blood = k?.kind === 'kin'
   const bk = by !== null ? kindOf(by) : 'm-young'
+  const relEn = k === null || kin === null ? null : k.kind === 'spouse' ? 'spouse' : k.kind === 'child' ? (r.heroes[k.who!]?.look === 'w' ? 'daughter' : 'son') : (r.heroes[k.who!]?.look === 'w' ? 'mother' : 'father')
+  const grainN = Math.max(1, gains) * P.realm.wooGainGrain
+  const en = {
+    jail: seasonsWordEn(seasons), grain: grainWordEn(grainN), rel: relEn, blade: BLADE_EN[bk],
+    tie: kin !== null ? kin.name : blood ? 'one blood' : home !== null ? home : 'that bond',
+    nation: r.factions[x.faction]?.name ?? 'your country',
+    ours: by !== null ? (r.factions[by.faction]?.name ?? 'our country') : 'our country',
+  }
   return {
+    en,
     nation,
     sit: fallen ? 'fallen' : age > P.realm.wooRescueSeasons ? 'alone' : 'alive',
     jail: seasonsWord(seasons),
@@ -738,10 +755,11 @@ const rulerish = (r: Realm, x: Hero): boolean => isRuler(r, x.id) || x.id.endsWi
 /** 갇힌 이의 묶음 — 사람마다 것 · 없으면 군주 묶음 · 그것도 아니면 null(결 틀). 결을 박은 사람(시험 · 대사 보기)은 늘 결 틀 */
 export function heldOf(r: Realm, x: Hero): WooHeld | null {
   if (WOO_KIND_PIN.has(x.id)) return null
-  return WOO_TALK[x.id]?.held ?? (rulerish(r, x) ? RULER_HELD : null)
+  const en = lang() === 'en'
+  return (en ? WOO_TALK_EN : WOO_TALK)[x.id]?.held ?? (rulerish(r, x) ? (en ? RULER_HELD_EN : RULER_HELD) : null)
 }
-/** 회유하는 이의 묶음 */
-export const speakOf = (by: Hero): WooSpeak | null => (WOO_KIND_PIN.has(by.id) ? null : WOO_TALK[by.id]?.speak ?? null)
+/** 회유하는 이의 묶음 (영어 화면이면 영어 표 · 12-07) */
+export const speakOf = (by: Hero): WooSpeak | null => (WOO_KIND_PIN.has(by.id) ? null : (lang() === 'en' ? WOO_TALK_EN : WOO_TALK)[by.id]?.speak ?? null)
 
 const PAIR: Readonly<Record<string, readonly [string, string]>> = {
   은: ['은', '는'], 는: ['은', '는'], 이: ['이', '가'], 가: ['이', '가'], 을: ['을', '를'], 를: ['을', '를'],
@@ -749,6 +767,13 @@ const PAIR: Readonly<Record<string, readonly [string, string]>> = {
 }
 /** 자리표에 넣을 값 */
 export function talkVars(f: Facts): Readonly<Record<string, string>> {
+  const e = f.en
+  if (e !== undefined && lang() === 'en') {
+    return {
+      nation: e.nation, ours: e.ours, captor: e.ours, jail: e.jail ?? 'a few days', grain: e.grain,
+      kin: f.kin?.name ?? e.tie, rel: e.rel ?? 'kin', home: f.home ?? e.ours, tie: e.tie, blade: e.blade,
+    }
+  }
   return {
     nation: f.nation, ours: f.ours, captor: f.ours, jail: f.jail ?? '며칠', grain: f.grain,
     kin: f.kin?.name ?? f.tie, rel: f.kin?.rel ?? '피붙이', home: f.home ?? f.ours, tie: f.tie, blade: f.blade,
@@ -841,7 +866,7 @@ export function wooOpenLine(r: Realm, x: Hero, by: string | null): string {
   return OPEN[k][c]
 }
 /** 우리 장수가 군주에게 (군주 몸소 가면 신하들에게) */
-export const wooLordLine = (by: Hero, r?: Realm): string => speakOf(by)?.lord ?? (r !== undefined && !WOO_KIND_PIN.has(by.id) && isRuler(r, by.id) ? RULER_GOES : TO_LORD[kindOf(by)])
+export const wooLordLine = (by: Hero, r?: Realm): string => speakOf(by)?.lord ?? (r !== undefined && !WOO_KIND_PIN.has(by.id) && isRuler(r, by.id) ? (lang() === 'en' ? RULER_GOES_EN : RULER_GOES) : TO_LORD[kindOf(by)])
 /** 우리 장수가 i 번째 마디에 할 말 (talk[i] 가 그 마디의 거리 · reacts 는 앞 마디들의 반응) */
 export const wooPitchLine = (r: Realm, by: Hero, x: Hero, talk: readonly WooApproach[], i: number, reacts: readonly WooReact[]): string =>
   pitchParts(r, by, x, talk, i, reacts).body
@@ -869,7 +894,9 @@ export function keySentence(p: { body: string; fact: string }): string {
 export function wooWonLine(r: Realm, by: Hero, x: Hero, talk: readonly WooApproach[], reacts: readonly WooReact[]): string {
   let i = reacts.length - 1
   for (let j = reacts.length - 1; j >= 0; j--) if (reacts[j] === 'big' || reacts[j] === 'sway') { i = j; break }
-  const tail = `${josa(by.name, '의', '의')} 이 한마디에 ${josa(x.name, '이', '가')} 무릎을 꿇었다`
+  const en = lang() === 'en'
+  const tail = en ? `With these words from ${by.name}, ${x.name} kneels.` : `${josa(by.name, '의', '의')} 이 한마디에 ${josa(x.name, '이', '가')} 무릎을 꿇었다`
   if (i < 0 || talk[i] === undefined) return tail
-  return `「${keySentence(pitchParts(r, by, x, talk, i, reacts))}」 ${tail}`
+  const key = keySentence(pitchParts(r, by, x, talk, i, reacts))
+  return en ? `“${key}${/[!?…]$/.test(key) ? "" : "."}” ${tail}` : `「${key}」 ${tail}`
 }

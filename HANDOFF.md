@@ -6,6 +6,14 @@
 - 블루스크린이 또 나면 그 작업을 멈추고 형에게 알린다. C 에만 있던 작은 필수품(키 · Claude 기억 · 스킬 · Codex 설정)은 `D:/C-백업-20261130` 에 복사해 뒀다.
 
 
+## ★★ 2026-12-07 Claude 다시 맡음 (Codex M108 넘김 · 형: 「챗지피티가 일하던거 이어받아서」) — 실행 소유자: 본편 코드·검수·배포·스팀 = Claude · 그림·영상 = Codex
+- **master 를 origin 에 맞춤**: Codex 가 다른 git 폴더(D:/에셋창고/handoff-1203/...)에서 올린 40커밋을 빨리 감기. 로컬 types.ts 는 내용 같은 줄끝 표시뿐이었다(백업 D:/에셋창고/tmp/types-backup-1207.ts).
+- **들인 것**: Codex 의 커밋 안 된 전장·일기토 변경(D:/에셋창고/tmp/wt-title-soebi-1203) → ee7f007ce. 송비 한 명만 영어로 박은 땜질은 빼고 **등용 대사 전체 영어**(43a4e20ef · src/i18n/hire-en.ts · hire.ts).
+- **띠 7종 설치**(859ad3f9f): 12-05 후보 25종을 정식 관문(`npm run assets:repair -- D:/에셋창고/install-1207/inbox --review=claude --apply`)에 → 7 통과 · 18 탈락. 탈락 칸 목록 `D:/에셋창고/install-1207/탈락-18종-다시-그릴-칸.md` → Codex 주문(CLAUDE-TO-CODEX-NOW.md 맨 위 12-07 덩이) · codex exec 로 새 실행 띄움(기록 D:/에셋창고/tmp/codex-exec/redo-1207.*). 결과는 `install-1207/redo/` → **같은 관문으로 다시**(redo 를 새 상자로 · queue 는 install-1207/queue.json 에서 그 열쇠만).
+- **진행 중**: 옥중 담판(회유) 대사 영어 — src/i18n/woo-talk-en/*.ts (데이터 8파일 · 일꾼 여섯) + woo-lines.ts 연결(영어 화면이면 영어 표 · 자리표 값도 영어). 묶음 없는 사람의 결 틀(OPEN·BODY·REACT 등 woo-lines.ts 안 함수들)은 아직 한국어.
+- 시험 2,698 중 실패 0 (12-07 · 번역·띠 넣기 전) · 가로 화면 woo/woo-talk/war 영·한 걸린 곳 0.
+- **형만 할 수 있는 것**: ① 스팀웍스 신원 확인 끝났는지(이 PC 크롬은 스팀웍스 로그인 안 돼 있음 · 앱 ID·디포 ID 는 그 뒤) ② 폰 가로 실기기로 전장 부대 이동·배치 · 일기토 공격/막기/되받기(육각 Z/X 단추) ③ 트레일러 채택본 직접 듣기(First-Realms-60s-EN-Orchestral-Sync.mp4).
+
 ## ★★ 2026-12-03 Claude → Codex 넘김 (형: 주간 한도) → `docs/realm/production/HANDOFF-CLAUDE-TO-CODEX-20261203.md` 를 맨 먼저 읽는다 · 한 일·해야 할 일·지킬 것 전부
 
 ## ★ 2026-12-03 새벽 Claude · 에셋 관문 · 장수·명령 그림 · 눈 검수 전수 → `docs/realm/production/PROGRESS-20261203.md` 먼저
