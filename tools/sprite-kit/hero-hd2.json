@@ -1006,24 +1006,27 @@
   }
  },
  "base-w-29-golpo-janmul": {
-  "bytes": 1580080,
+  "bytes": 1488446,
   "cell": [
    496,
    320
   ],
   "cols": 8,
-  "feet": 312,
+  "feet": 308,
   "scale": {
-   "attack": 1.2212,
-   "hdx": 0.8903,
-   "walk": 0.7315
+   "grid": 1.3
   },
-  "sha256": "a3ac1c05c67289a65cd3d4aa796f0d109a520c33e99374980784e6d66f1347ff",
+  "sha256": "9c0f0c74712a43bbb0ba4951c453fe2ca0508f62eb00bf45ef5abf2976b17023",
   "sources": {
-   "attack": "codex70/attack8_base-w-29-golpo-janmul.png",
-   "hdx": "codex78/hdx_base-w-29-golpo-janmul.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-29-golpo-janmul-prop20261117-walk.png"
-  }
+   "grid": "gen-base-w-29-golpo-janmul.png",
+   "redraws": [
+    "install-1207/redo-work/R09/gen-18.png"
+   ]
+  },
+  "sourceSha256": "bf912f0be49c6c3404f41f3c76113b0707ecffd091ed32a4da0cc665840e31d4",
+  "redrawnCells": [
+   18
+  ]
  },
  "base-w-31-dabeol-dalbit": {
   "bytes": 1293191,
