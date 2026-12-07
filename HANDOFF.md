@@ -11,6 +11,10 @@
 - **들인 것**: Codex 의 커밋 안 된 전장·일기토 변경(D:/에셋창고/tmp/wt-title-soebi-1203) → ee7f007ce. 송비 한 명만 영어로 박은 땜질은 빼고 **등용 대사 전체 영어**(43a4e20ef · src/i18n/hire-en.ts · hire.ts).
 - **띠 7종 설치**(859ad3f9f): 12-05 후보 25종을 정식 관문(`npm run assets:repair -- D:/에셋창고/install-1207/inbox --review=claude --apply`)에 → 7 통과 · 18 탈락. 탈락 칸 목록 `D:/에셋창고/install-1207/탈락-18종-다시-그릴-칸.md` → Codex 주문(CLAUDE-TO-CODEX-NOW.md 맨 위 12-07 덩이) · codex exec 로 새 실행 띄움(기록 D:/에셋창고/tmp/codex-exec/redo-1207.*). 결과는 `install-1207/redo/` → **같은 관문으로 다시**(redo 를 새 상자로 · queue 는 install-1207/queue.json 에서 그 열쇠만).
 - **진행 중**: 옥중 담판(회유) 대사 영어 — src/i18n/woo-talk-en/*.ts (데이터 8파일 · 일꾼 여섯) + woo-lines.ts 연결(영어 화면이면 영어 표 · 자리표 값도 영어). 묶음 없는 사람의 결 틀(OPEN·BODY·REACT 등 woo-lines.ts 안 함수들)은 아직 한국어.
+- **12-07 오후 이어서**: 옥중 담판 영어 들어감(192d6ab4f) · 영어 화면 남은 한글 걷기 — 일터·큰 공사·원정지·궁전 자리·잠금·끊김 기록·효과 숫자·기간(43c126b84) · 도감 나라 이름·마을 제목 로마자(e22e8c26b) · 사건 카드 31종+세기+제천 대회(ec167d1e4 · cards-en.ts) · 지도 꼬리표 15종·풍습 33종(a0bf8b570 · customs-en.ts).
+- **띠 2차(R2)**: Codex 가 탈락 17종을 다시 그림(D:/에셋창고/install-1207/redo) → 관문 6 통과 설치(큰뫼·갯벌·쇠망치·우레·백제 춤꾼·잔물 · a0bf8b570 · 6070d2e47). ★ 설치가 EPERM 으로 막히면 **형의 Codex 앱(app-server 의 node_repl)이 그 그림을 열어 둔 것**이다 — 앱을 끄지 말고, 그 띠만 빼고 새 관문 폴더에서 설치(같은 폴더는 plan.json 에 옛 목록이 고정됨). 쇠보는 걷기 통과·칸19 망치만 남음.
+- **진행 중 Codex R3**(pid 83908 · 지시 D:/에셋창고/tmp/codex-exec/prompt-r3-1207.md): 떨어진 15판 + 쇠보 칸19 + HD 결 차이 2종(팔매 14·쇠뫼 6) → 결과 `D:/에셋창고/install-1207/r3/out` · 전달 `r3/R3-전달.md`. 받으면 새 관문 폴더에 (일반·HD 짝이 다 있게: 고친 판 없으면 r3/src 것) 넣고 `--prepare` → `--review=claude --apply`.
+- Codex 는 형 챗지피티 로그인(auth_mode chatgpt · API 키 없음)으로 돈다(형 12-07 물음).
 - 시험 2,698 중 실패 0 (12-07 · 번역·띠 넣기 전) · 가로 화면 woo/woo-talk/war 영·한 걸린 곳 0.
 - **형만 할 수 있는 것**: ① 스팀웍스 신원 확인 끝났는지(이 PC 크롬은 스팀웍스 로그인 안 돼 있음 · 앱 ID·디포 ID 는 그 뒤) ② 폰 가로 실기기로 전장 부대 이동·배치 · 일기토 공격/막기/되받기(육각 Z/X 단추) ③ 트레일러 채택본 직접 듣기(First-Realms-60s-EN-Orchestral-Sync.mp4).
 
