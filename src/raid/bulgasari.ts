@@ -10,7 +10,7 @@
 import { HAEBI_GIANT as G, HAEBI_BULGASARI as B, HAEBI_RUN as C, HAEBI_PALISADE as WL } from '../tune/params.ts'
 import { closestPoint, freezeTell, stepWeight, overlaps, pickContact, sweepContact, type Collider, type Contact, type ImugiPose, type PartPose, type Point, type Shape } from './giant-core.ts'
 import type { GiantOwner } from './imugi.ts'
-import { sweepWall, type Palisade } from './palisade.ts'
+import { sweepLine, type Palisade } from './palisade.ts'
 
 export const BULGASARI_PARTS = ['root', 'back', 'shoulder', 'head', 'jaw', 'fore-near', 'fore-far', 'hind-near', 'hind-far', 'tail'] as const
 export type BulgasariPartId = typeof BULGASARI_PARTS[number]
@@ -313,7 +313,7 @@ function chargePlan(g: BulgasariState, e: GiantOwner, from: BulgasariFrame, targ
   // 발이 floorY 아래로 내려가지 않는 데까지만 (아래 체력 막대·조작부에 몸이 가리지 않게)
   let t = dir.y > 1e-9 ? Math.min(1, (B.floorY - prepared.y) / (dir.y * full)) : 1, blocked: number | undefined
   if (wall) {
-    const end = add(m0, point(dir.x * full, dir.y * full)), piece = sweepWall(wall, m0.x, m0.y, end.x, end.y, m.wallR)
+    const end = add(m0, point(dir.x * full, dir.y * full)), piece = sweepLine(wall, m0.x, m0.y, end.x, end.y, m.wallR)
     if (piece && dir.y !== 0) {
       const band = WL.depth + m.wallR, edge = m0.y < wall.y ? wall.y - band : wall.y + band
       const tw = Math.max(0, Math.min(1, (edge - m0.y) / (dir.y * full))); if (tw <= t) { t = tw; blocked = wall.pieces.indexOf(piece) }
@@ -389,7 +389,7 @@ export function bulgasariSafeSpot(shapes: readonly Shape[], env: readonly Shape[
   // 조각마다 덮는 상자를 한 번 재 두고 · 원·캡슐·상자는 거리로 바로 잰다 (결정 틱이 폰에서 끊기지 않게)
   const pieces = flatten([...shapes, ...env])
   for (const p of candidates) {
-    if (wall && sweepWall(wall, player.x, player.y, p.x, p.y, WL.heroR)) continue
+    if (wall && sweepLine(wall, player.x, player.y, p.x, p.y, WL.heroR)) continue
     if (pieces.every(q => !diskTouches(q, p, radius))) return p
   }
   return null
