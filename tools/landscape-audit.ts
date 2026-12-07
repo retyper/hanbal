@@ -80,6 +80,8 @@ const TITLE_MORE = `await clk('.fmore summary', 1000); const fm = document.query
 const STATES: State[] = [
   // 첫 화면
   { name: 'start-gate', what: '시작 화면(아무 키나 누르세요)', pre: `await W8(3000)` },
+  // 처음 누르면 트레일러 (trailer.ts · 형 12-07) — 자동 시험 브라우저는 시작 화면을 건너뛰니(wantStartGate) 트레일러를 바로 띄운다
+  { name: 'trailer', what: '트레일러 (시작 화면을 처음 넘긴 뒤 · 설정의 트레일러 보기)', pre: `const tm = await import('/src/ui/realm/trailer.ts'); tm.playTrailer('/'); await W8(2500)`, expect: '#ktrailer .ktr-skip' },
   { name: 'title', what: '첫 화면', pre: '', expect: '.front.title' },
   { name: 'title-more', what: '첫 화면 더 보기(설정)', pre: TITLE_MORE, expect: '.fmore[open]' },
   { name: 'newgame', what: '새 판 고르기(판)', pre: `await clk('[data-act="fr-new"]', 1500)` },
@@ -445,7 +447,7 @@ try {
         await setSize(w, h, notch)
         await ev(`for (const k of ['hanbal.realm.v2', 'hanbal.realm.drill', 'hanbal.realm.dex']) localStorage.removeItem(k)`).catch(() => 0)
         // 시작 화면(아무 키나 누르세요 · startgate.ts)과 첫 오프닝은 그 상태를 볼 때만 — 나머지는 지나온 것으로
-        await ev(s.name === 'start-gate' ? `sessionStorage.removeItem('hanbal.realm.started'); localStorage.setItem('hanbal.opening.seen', '1')` : `sessionStorage.setItem('hanbal.realm.started', '1'); sessionStorage.setItem('hanbal.boot', '1'); localStorage.setItem('hanbal.opening.seen', '1')`).catch(() => 0)
+        await ev(s.name === 'start-gate' || s.name === 'trailer' ? `sessionStorage.removeItem('hanbal.realm.started'); localStorage.setItem('hanbal.opening.seen', '1'); localStorage.${s.name === 'trailer' ? "removeItem('hanbal.trailer.seen')" : "setItem('hanbal.trailer.seen', '1')"}` : `sessionStorage.setItem('hanbal.realm.started', '1'); sessionStorage.setItem('hanbal.boot', '1'); localStorage.setItem('hanbal.opening.seen', '1')`).catch(() => 0)
         if (s.save !== undefined) await ev(`localStorage.setItem('hanbal.realm.v2', ${JSON.stringify(ensureSave(s.save))})`)
         await call('Page.navigate', { url: `${BASE}/${s.url ?? 'realm.html'}?lang=${LANG}` })
         // 판이 다 뜰 때까지 (최대 3분) — 스플래시는 눌러 걷고, 이어 하기를 누르고, 들어가는 가림막을 누른다.

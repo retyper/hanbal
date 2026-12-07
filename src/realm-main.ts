@@ -25,6 +25,7 @@ import type { Hero, Order, Realm, RegionId, ReportLine } from './realm/types.ts'
 import { ding, mountRealmApp, warmSfx } from './ui/realm/app.ts'
 import { snd } from './ui/realm/sound.ts'
 import { openStartGate, startPreload, type StartGate } from './ui/realm/startgate.ts'
+import { trailerSeen } from './ui/realm/trailer.ts'
 import { takeRetainers } from './ui/realm/legacy.ts'
 import { clanHeroes } from './ui/realm/dex.ts'
 import { applyBonds } from './realm/bonds.ts'
@@ -587,7 +588,8 @@ const app = mountRealmApp(root, {
 app.show(state?.realm ?? null, state?.before ?? null, state?.report ?? null)
 // 시작 화면 — 로비 앞에 한 장 (Codex 59-A · 형 11-21: "시작할 때 아무 키나 누르세요 이런 게 없다"). 무엇이 어긋나도 로비는 보이게
 try {
-  startGate = openStartGate({ base: import.meta.env.BASE_URL, root, ding: () => ding(snd('tap_drum'), P.realm.startSfxVol), warm: () => warmSfx([snd('tap_drum')]) })
+  // 처음 누를 때 한 번 트레일러 (형 12-07) · 다시 보기는 설정의 「트레일러 보기」
+  startGate = openStartGate({ base: import.meta.env.BASE_URL, root, ding: () => ding(snd('tap_drum'), P.realm.startSfxVol), warm: () => warmSfx([snd('tap_drum')]), pressed: () => { if (!trailerSeen()) app.trailer() } })
 } catch (e) {
   console.warn('[시작 화면] 못 열었다:', e)
   document.getElementById('kstart')?.remove()

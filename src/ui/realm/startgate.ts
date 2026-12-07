@@ -158,6 +158,8 @@ export interface StartGateKit {
   readonly ding: () => void
   /** 그 소리를 미리 받아 둔다 — 처음 한 번이 늦게 나지 않게 */
   readonly warm: () => void
+  /** 넘긴 바로 그 누름 뒤 (처음이면 트레일러 · realm-main) */
+  readonly pressed?: () => void
 }
 
 export interface StartGate {
@@ -409,6 +411,7 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
     going = true
     try { sessionStorage.setItem(SEEN_KEY, '1') } catch { /* 못 남기면 다시 열 때 한 번 더 본다 */ }
     kit.ding()
+    kit.pressed?.()
     goAt = performance.now()
     logoBox = lw.getBoundingClientRect()
     el.classList.add('ks-go')
