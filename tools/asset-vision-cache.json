@@ -2203,25 +2203,24 @@
   "at": "2026-12-02"
  },
  "gen-base-w-43-uga-nuri": {
-  "sha1": "a73ae6e5a0cc74f42a280fb97db6dbcd6de8f51f",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Looks younger and childlike, with a smaller body and a larger head relative to it. Wears a covered top instead of the low-cut bodice, and the skirt is shorter."
-   },
-   {
-    "cell": 4,
-    "what": "Younger, flatter-chested look with a covered blouse instead of the low-cut bodice. Shorter knee-length skirt."
-   },
-   {
-    "cell": 5,
-    "what": "Younger, flatter-chested look with a covered blouse instead of the low-cut bodice. Shorter knee-length skirt."
-   }
-  ],
+  "schema": 2,
+  "sha1": "a69c20a1378f0d593139df324abac582e1da3cd4",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "at": "2026-12-07"
+ },
+ "gen-base-w-43-uga-nuri_hd": {
+  "schema": 2,
+  "sha1": "8faa97a5a118d7209c317f8d135e62564c959433",
+  "same": true,
+  "confidence": 0.8,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "fallRule": true,
+  "at": "2026-12-07"
  },
  "gen-base-w-45-tamna-oreumbi": {
   "sha1": "636771e94de583894dda05a50bce6311d5f3fff4",
@@ -2261,25 +2260,24 @@
   "at": "2026-12-02"
  },
  "gen-base-w-50-siljik-mulga": {
-  "sha1": "fad3d5a48685e3c3042543bbef56845db064b5eb",
-  "same": false,
-  "confidence": 0.72,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "The robe has narrow cream undersleeves instead of the wide teal gold-trimmed sleeves, and the red bead necklace is missing. The character holds a blue hook-sickle weapon instead of the grey hammer/cleaver."
-   },
-   {
-    "cell": 4,
-    "what": "A shoulder cape/mantle layer is added and the sleeves are cream and narrow instead of wide teal. The red bead necklace is missing, and the weapon is a hook-sickle rather than the hammer."
-   },
-   {
-    "cell": 5,
-    "what": "A shoulder cape layer is added with narrow cream sleeves, and the bead necklace is missing. The weapon is a hook-sickle instead of the hammer/cleaver."
-   }
-  ],
+  "schema": 2,
+  "sha1": "27e63a1bd45beba94f6290929e1a3b37a32f04b9",
+  "same": true,
+  "confidence": 0.62,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "at": "2026-12-07"
+ },
+ "gen-base-w-50-siljik-mulga_hd": {
+  "schema": 2,
+  "sha1": "05b1c2e32c06cd292007dcbc136bbbf9af6b8269",
+  "same": true,
+  "confidence": 0.68,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "fallRule": true,
+  "at": "2026-12-07"
  },
  "gen-base-w-53-hwanna-gabi": {
   "sha1": "d7ce14d799d99cd9de58340ed185128914553da4",

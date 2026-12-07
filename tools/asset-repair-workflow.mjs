@@ -236,6 +236,7 @@ async function main() {
   const inspect = new Map((await inspectSpriteFiles(candidates.filter(item => item.status === 'check'))).map(item => [item.key,item]))
   // anim-check (발 줄 ±1 · 걷기 흔들림 · 서기↔걷기 키 · 위·옆 잘림) — 따로 돌리는 도구였는데 아무도 안 돌렸다 (12-07 전수조사)
   //   칸 크기는 manifest 대로 · 발 줄은 서기 칸 0 의 실제 발바닥 (manifest feet 는 승인 띠도 1~2px 어긋나 있다) · 승인 기준 띠 감실·진하는 합격
+  const ownerApprovals = existsSync(join(root, OWNER_APPROVALS)) ? JSON.parse(readFileSync(join(root, OWNER_APPROVALS), 'utf8')) : {}
   for (const [key, test] of inspect) {
     const item = candidates.find(c => c.key === key)
     const cell = manifest[key]?.cell
@@ -243,7 +244,8 @@ async function main() {
     const sole = soleOf(item.file, cell)
     if (item.live && existsSync(item.live)) {
       const moved = layoutChanged(standFootprint(item.live, cell), standFootprint(item.file, cell))
-      if (moved) test.issues.push(`layout: 서기 칸 0 의 구도가 지금 띠와 다르다 (폭 ×${moved.w} · 면적 ×${moved.a}) — 말 탄 장수·무기·자세가 바뀌었나`)
+      // 형이 비교판을 보고 그 후보 sha1 을 승인했으면 구도 변화는 형이 본 것이다 (12-07 물가: 물 갈고리 → 덩이쇠 · 폭 ×0.68)
+      if (moved && !ownerApproved(ownerApprovals, key, item.sha1)) test.issues.push(`layout: 서기 칸 0 의 구도가 지금 띠와 다르다 (폭 ×${moved.w} · 면적 ×${moved.a}) — 말 탄 장수·무기·자세가 바뀌었나`)
     }
     const run = spawnSync('py', ['-3', '-X', 'utf8', '-I', join(root, 'tools/sprite-kit/anim-check.py'), item.file, 'cw=' + cell[0], 'ch=' + cell[1], 'root=' + (cell[0] >> 1), 'foot=' + sole], { encoding: 'utf8' })
     if (run.error) { test.issues.push('anim-check: python 을 못 돌렸다 (' + run.error.message + ')'); continue }
