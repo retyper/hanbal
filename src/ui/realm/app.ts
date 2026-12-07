@@ -69,6 +69,7 @@ import { allianceWhy, leaderOf, tookRecently, truceWhy, winningAgainst } from '.
 // 등용 대사 — 장수마다 한 마디 (형 10-24: "장수마다 각각 등용 대사 개성 있고 다양하고 독특하게")
 import { startRegion } from '../../realm/data/regions/index.ts'
 import { hireLine } from '../../i18n/hire.ts'
+import { seatWhyL } from '../../i18n/seat-why.ts'
 import { DESTS, DEST_IDS, EXP_SEASONS, destReachable, expAmount, expBlock, expOdds, onExpedition } from '../../realm/expedition.ts'
 import { foundable, joinable, partiesOf, partyCost, partyMoves, partyRoute, partySize } from '../../realm/parties.ts'
 import { ascendNeed, canCohabit, canWed, heroJobOf, heroSeen, honeyLeft, idleHeroOrders, together, inheritOf, isRuler, postHero, rulerOf, tieOf, wanderersFor, wedCost, wooable } from '../../realm/heroes.ts'
@@ -5453,7 +5454,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const heroes = sorted(Object.values(p.heroes)).filter((x) => x.faction === me() && x.status === 'free' && !isRuler(p, x.id))
       .sort((a, b) => b[d.stat] - a[d.stat] || (a.id < b.id ? -1 : 1))
     const cards = heroes.slice(0, 9).map((x) => {
-      const why = x.id === cur?.id ? null : seatBlocked(p, me(), s, x.id) ?? (heroSeat(p, x.id) !== null ? null : heroBusy(p, x.id))
+      const why = x.id === cur?.id ? null : seatWhyL(seatBlocked(p, me(), s, x.id)) ?? (heroSeat(p, x.id) !== null ? null : heroBusy(p, x.id))
       const here = heroSeat(p, x.id)
       const tag = x.id === cur?.id ? `<i class="cjtag">${tr('seat.on')}</i>` : here !== null && here !== s ? `<i class="cjtag">${tr('seat.from', { name: SEAT_DEFS[here].name })}</i>` : ''
       return `<button class="cjpk${x.id === cur?.id ? ' on' : ''}${why !== null && x.id !== cur?.id ? ' off' : ''}" data-act="seat-set" data-seat="${s}" data-id="${x.id}"${why !== null && x.id !== cur?.id ? noBtn(why) : ''}>${bust(x, 'cjpf')}<b>${nameHtml(x.name)}</b><span class="cjnum">${STAT_NAME[d.stat]} <s>${x[d.stat]}</s></span>${why !== null && x.id !== cur?.id ? `<i class="cjwhy">${esc(why)}</i>` : seatFx(s, x).map((t) => `<i class="cjfx">${esc(t)}</i>`).join('')}${tag}</button>`

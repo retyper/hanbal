@@ -8,6 +8,7 @@ import type { RegionId } from '../../realm/types.ts'
 import { CHAPTERS } from '../../realm/data/campaign.ts'
 import { TIER_MAX } from '../../realm/tier.ts'
 import { demoLocked } from '../../realm/edition.ts'
+import { lang, t } from '../../i18n/index.ts'
 
 export const BOARD_ORDER: readonly RegionId[] = ['tutorial', 'byeonhan-mini', 'yeongnam', 'south', 'world']
 const KEY = 'hanbal.realm.unlock'
@@ -139,5 +140,6 @@ export function lockWhy(region: RegionId, names: Readonly<Partial<Record<RegionI
   const prev = i > 0 ? BOARD_ORDER[i - 1]! : null
   if (prev === null) return ''
   const n = names[prev] ?? ''
-  return `「${n}」${josa(n, '을', '를').slice(n.length)} ${prev === 'tutorial' ? '끝내면' : '이기면'} 열린다`
+  const q = lang() === 'en' ? `"${n}"` : `「${n}」${josa(n, '을', '를').slice(n.length)}`
+  return t(prev === 'tutorial' ? 'fr.lockFinish' : 'fr.lockWin', { q })
 }

@@ -23,6 +23,8 @@ import { famedOf } from './merchant.ts'
 import { realmScale } from './scale.ts'
 import { HERO_POOL } from './data/heroes-pool.ts'
 import type { Good, Order, Realm, RNode, ReportLine } from './types.ts'
+import { localized } from '../i18n/content.ts'
+import { t } from '../i18n/index.ts'
 
 export type WonderId = 'dolmen' | 'sotdae' | 'furnace' | 'altar'
 export const WONDER_ORDER: readonly WonderId[] = ['sotdae', 'furnace', 'dolmen', 'altar']
@@ -35,12 +37,14 @@ export interface WonderDef {
   readonly good: Exclude<Good, 'grain'>
 }
 
-export const WONDERS: Readonly<Record<WonderId, WonderDef>> = {
+const WONDERS_KO: Readonly<Record<WonderId, WonderDef>> = {
   sotdae: { name: '솟대 숲', icon: 'wonder-sotdae', good: 'wood' },
   furnace: { name: '큰 쇠부리 가마', icon: 'wonder-furnace', good: 'wood' },
   dolmen: { name: '고인돌 큰 무덤', icon: 'wonder-dolmen', good: 'iron' },
   altar: { name: '소도 큰 제단', icon: 'wonder-altar', good: 'iron' },
 }
+/** 영어 화면이면 이름만 영어 (content-en.ts wonder.<id>.name · 12-07) */
+export const WONDERS: Readonly<Record<WonderId, WonderDef>> = Object.fromEntries(Object.entries(WONDERS_KO).map(([k, v]) => [k, localized(v, `wonder.${k}`, ['name'])])) as Record<WonderId, WonderDef>
 
 /** 짓는 중인 큰 공사 — stage 는 다 쌓은 단 · busy 는 지금 쌓는 단이 끝나는 턴 (없으면 쉬는 중) · poured 는 부은 것 (늦으면 몫을 돌려받는다) */
 export interface WonderWork {
@@ -83,13 +87,13 @@ export function greatOpen(r: Realm, faction: string): boolean {
 
 /** 이 공사에 지금 한 단을 부을 수 없는 까닭 — 되면 null (곳간은 따로 · canWonder) */
 export function wonderBlocked(r: Realm, faction: string, what: WonderId): string | null {
-  if (wonderNode(r, what) !== null) return '이미 섰습니다'
-  if (!greatOpen(r, faction)) return '나라가 더 커져야 합니다'
+  if (wonderNode(r, what) !== null) return t('wd.built')
+  if (!greatOpen(r, faction)) return t('wd.small')
   const cap = r.factions[faction]?.capital
-  if (cap === undefined || r.nodes[cap]?.owner !== faction) return '도읍이 있어야 합니다'
+  if (cap === undefined || r.nodes[cap]?.owner !== faction) return t('wd.cap')
   const w = wonderWorkOf(r, faction)
-  if (w !== null && w.what !== what) return `${WONDERS[w.what].name}부터 다 지어야 합니다`
-  if (w !== null && w.busy !== undefined) return '한 단을 쌓는 중입니다'
+  if (w !== null && w.what !== what) return t('wd.first', { name: WONDERS[w.what].name })
+  if (w !== null && w.busy !== undefined) return t('wd.busy')
   return null
 }
 
@@ -170,10 +174,10 @@ export const wonderFort = (n: RNode): number => (n.wonder === 'dolmen' ? P.realm
 export function wonderEffect(what: WonderId): string {
   const R = P.realm
   switch (what) {
-    case 'sotdae': return `가을걷이 +${Math.round(R.wonderHarvest * 100)}%`
-    case 'furnace': return `쇠 +${Math.round(R.wonderIron * 100)}%`
-    case 'dolmen': return `도읍 지킴 +${Math.round((R.wonderFort - 1) * 100)}%`
-    case 'altar': return `싸움 사기 +${Math.round(R.wonderMorale * 100)}`
+    case 'sotdae': return t('eff.harvest', { v: `+${Math.round(R.wonderHarvest * 100)}%` })
+    case 'furnace': return t('eff.iron', { v: `+${Math.round(R.wonderIron * 100)}%` })
+    case 'dolmen': return t('eff.fort', { v: `+${Math.round((R.wonderFort - 1) * 100)}%` })
+    case 'altar': return t('eff.morale', { v: `+${Math.round(R.wonderMorale * 100)}` })
   }
 }
 
@@ -224,7 +228,7 @@ export function feastOdds(r: Realm, faction: string): Record<FeastGot, number> {
 
 /** 잔치를 못 여는 까닭 — 되면 null */
 export function feastBlocked(r: Realm, faction: string): string | null {
-  if (!greatOpen(r, faction)) return '나라가 더 커져야 합니다'
+  if (!greatOpen(r, faction)) return t('wd.small')
   if (r.season < feastNext(r, faction)) return '지난 잔치의 여운이 남았습니다'
   if (feastPour(r, faction) < feastFloor(r, faction)) return '곳간이 더 차야 합니다'
   return null

@@ -3,6 +3,7 @@
  * 형 11-11: "어떤 상황에서 프레임 드랍 되는지 너 알 수 있나? 모니터링 필요하나?" — 나는 형 폰을 못 본다. 형이 나라 탭에서 「복사」해 붙여 주면 어디서 끊기는지 안다.
  * 비용: 긴 작업이 났을 때만 한 줄 적는다 (rAF·타이머를 돌리지 않는다 · 절대 규칙 4).
  */
+import { t } from '../../i18n/index.ts'
 const KEY = 'hanbal.realm.perf'
 const MAX = 40
 const LONG_MS = 50
@@ -71,6 +72,6 @@ export const perfCount = (): number => hits.length
 export function perfRowHtml(): string {
   const worst = hits.reduce((m, h) => Math.max(m, h.ms), 0)
   const tail = hits.slice(-3).map((h) => `${h.ms}ms ${h.where}`).join(' · ')
-  return `<div class="gfxq perfq"><b>끊김 기록</b><small class="mute">${hits.length === 0 ? '아직 없음' : `${hits.length}건 · 가장 긴 ${worst}ms · 최근: ${tail}`}</small>`
-    + `<span class="seg sm"><button data-act="perf-copy"${hits.length === 0 ? ' disabled' : ''}>복사</button><button data-act="perf-clear"${hits.length === 0 ? ' disabled' : ''}>지움</button></span></div>`
+  return `<div class="gfxq perfq"><b>${t('perf.title')}</b><small class="mute">${hits.length === 0 ? t('perf.none') : t('perf.sum', { n: hits.length, ms: worst, tail })}</small>`
+    + `<span class="seg sm"><button data-act="perf-copy"${hits.length === 0 ? ' disabled' : ''}>${t('perf.copy')}</button><button data-act="perf-clear"${hits.length === 0 ? ' disabled' : ''}>${t('perf.clear')}</button></span></div>`
 }

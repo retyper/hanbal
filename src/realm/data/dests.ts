@@ -4,6 +4,7 @@
  * 늑도(사천 늑도 — 원삼국 바닷길의 옛 교역섬, 유적) · 읍루(동이전: 북쪽 깊은 숲, 독화살). 바닷길 셋은 포구가 있어야 간다.
  */
 import type { ExpDest, RegionId } from '../types.ts'
+import { localized } from '../../i18n/content.ts'
 
 export interface DestInfo {
   readonly name: string
@@ -21,7 +22,7 @@ export interface DestInfo {
 const SOUTH: readonly RegionId[] = ['mahan', 'seorabeol', 'gujibong', 'byeonhan-mini', 'yeongnam', 'south', 'world']
 const NORTH: readonly RegionId[] = ['jumong', 'daemusin', 'world']
 
-export const DESTS: Readonly<Record<ExpDest, DestInfo>> = {
+const DESTS_KO: Readonly<Record<ExpDest, DestInfo>> = {
   wa: { name: '왜의 포구', line: '바다 건너 왜의 포구: 변진의 쇠를 사러 오는 이들의 땅. 쇠값을 잘 쳐준다.', sea: true,
     bias: { iron: 1.4, grain: 0.6, wanderer: 1.0, skill: 0.9 }, skills: ['trader', 'river'], from: SOUTH },
   juho: { name: '주호의 섬', line: '서쪽 바다의 큰 섬: 소와 돼지를 기르고 가죽옷을 입는다. 먹을 것이 넉넉하다.', sea: true,
@@ -33,4 +34,6 @@ export const DESTS: Readonly<Record<ExpDest, DestInfo>> = {
   hills: { name: '큰 산의 골', line: '남쪽 큰 산 깊은 골: 사냥꾼과 숯 굽는 이들이 산다. 산길과 활을 배워 온다.', sea: false,
     bias: { iron: 0.9, grain: 0.6, wanderer: 1.0, skill: 1.6 }, skills: ['mountain', 'archer'], from: SOUTH },
 }
+/** 영어 화면이면 이름·한 줄만 영어 (content-en.ts dest.<id>.name · .line · 12-07) */
+export const DESTS: Readonly<Record<ExpDest, DestInfo>> = Object.fromEntries(Object.entries(DESTS_KO).map(([k, v]) => [k, localized(v, `dest.${k}`, ['name', 'line'])])) as Record<ExpDest, DestInfo>
 export const DEST_IDS: readonly ExpDest[] = ['wa', 'juho', 'neukdo', 'north', 'hills']

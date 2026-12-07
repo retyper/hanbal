@@ -16,7 +16,8 @@ import { P } from '../tune/params.ts'
 import { seatWorkMul } from './palace.ts'
 import { goodOf, isCoast, isRiverside, isWoody, stockOf } from './economy.ts'
 import type { Good, Realm, RNode } from './types.ts'
-import { josa } from './data/prose.ts'
+import { localized } from '../i18n/content.ts'
+import { t } from '../i18n/index.ts'
 
 export type WorkWhat = 'paddy' | 'saltpan' | 'smelter' | 'lumber' | 'ranch' | 'yard' | 'market' | 'smithy' | 'jeotgal' | 'housing'
 
@@ -34,7 +35,7 @@ export interface WorkDef {
 
 const village = (n: RNode): boolean => n.kind !== 'sodo' && !(n.kind === 'wild' && n.hh <= 0)
 
-export const WORKS: Readonly<Record<WorkWhat, WorkDef>> = {
+const WORKS_KO: Readonly<Record<WorkWhat, WorkDef>> = {
   // 사람이 사는 들(개척한 wild)도 논은 풀 수 있다 — 전엔 개척 마을 57곳이 지을 일터가 하나도 없어 마을 안조차 못 열었다 (형 11-09: "웬만한 마을도 최소 건물 1개는")
   paddy: { name: '논', does: '이 고을 가을걷이가 는다', icon: 'settle-farm-village', land: (r, n) => village(n) && (isRiverside(r, n.id) || n.kind === 'village' || n.kind === 'capital' || n.kind === 'wild') },
   saltpan: { name: '소금밭', does: '이 고을 소금이 곱절로 난다', icon: 'settle-salt-town', land: (r, n) => village(n) && isCoast(r, n.id) },
@@ -50,6 +51,9 @@ export const WORKS: Readonly<Record<WorkWhat, WorkDef>> = {
   // 플레이어만 짓는다: AI 가 지으면 옛 판·같은 씨앗의 흐름(골든)이 달라진다 (ai.builds 가 거른다) · 그림은 임시로 개척 마을 그림
   housing: { name: '움집 마을', does: '이 고을이 품는 집이 는다 (단마다)', icon: 'settle-housing', land: (_r, n) => village(n) },
 }
+
+/** 영어 화면이면 이름·효과 글만 영어 (content-en.ts work.<id>.name · .does · 12-07) */
+export const WORKS: Readonly<Record<WorkWhat, WorkDef>> = Object.fromEntries(Object.entries(WORKS_KO).map(([k, v]) => [k, localized(v, `work.${k}`, ['name', 'does'])])) as Record<WorkWhat, WorkDef>
 
 export const WORK_ORDER: readonly WorkWhat[] = ['paddy', 'saltpan', 'smelter', 'lumber', 'ranch', 'yard', 'market', 'smithy', 'jeotgal', 'housing']
 
@@ -140,10 +144,10 @@ export function clearCost(n: RNode | undefined): { grain: number; wood: number }
 /** 터를 닦을 수 없는 까닭 — 되면 null (값은 따로) */
 export function clearBlocked(r: Realm, faction: string, node: string): string | null {
   const n = r.nodes[node]
-  if (n === undefined || n.owner !== faction) return '우리 고을이 아니다'
+  if (n === undefined || n.owner !== faction) return t('wk.notOurs')
   if (n.kind === 'sodo') return '소도에는 터를 닦지 않는다'
   if (lotCap(n) >= Math.round(P.realm.workLotOpenMax)) return '더 닦을 땅이 없다'
-  if ((r.builds ?? []).some((b) => b.node === node) || (r.works ?? []).some((w) => w.node === node) || (r.clears ?? []).some((c) => c.node === node)) return '짓는 중이다'
+  if ((r.builds ?? []).some((b) => b.node === node) || (r.works ?? []).some((w) => w.node === node) || (r.clears ?? []).some((c) => c.node === node)) return t('wk.busy')
   return null
 }
 
@@ -192,16 +196,16 @@ export function workEffect(what: WorkWhat, lv: number): string {
   const up = (base: number): string => `+${Math.round((upMul(base, lv) - 1) * 100)}%`
   const cut = (base: number): string => `−${Math.round((1 - cutMul(base, lv)) * 100)}%`
   switch (what) {
-    case 'paddy': return `가을걷이 ${up(R.workPaddyMul)}`
-    case 'saltpan': return `소금 ${up(R.workGoodMul)}`
-    case 'smelter': return `쇠 ${up(R.workSmelterMul)}`
-    case 'lumber': return `나무 ${up(R.workGoodMul)}`
-    case 'ranch': return `말 ${up(R.workGoodMul)}`
-    case 'yard': return `징병 ${up(R.workYardMul)}`
-    case 'market': return `상단 ${Math.round((1 - Math.pow(R.workMarketEvery, lv)) * 100)}% 더 자주 · 물건 +${lv}`
-    case 'smithy': return `무장 올리는 쇠 ${cut(R.workSmithyArm)}`
-    case 'jeotgal': return `원정 소금 ${cut(R.workJeotgalSalt2)}`
-    case 'housing': return `품 +${Math.round(Math.min(R.workHouseRoomMax, R.workHouseRoom * lvGain(lv)) * 100)}%`
+    case 'paddy': return t('eff.harvest', { v: up(R.workPaddyMul) })
+    case 'saltpan': return t('eff.salt', { v: up(R.workGoodMul) })
+    case 'smelter': return t('eff.iron', { v: up(R.workSmelterMul) })
+    case 'lumber': return t('eff.wood', { v: up(R.workGoodMul) })
+    case 'ranch': return t('eff.horse', { v: up(R.workGoodMul) })
+    case 'yard': return t('eff.draft', { v: up(R.workYardMul) })
+    case 'market': return t('eff.market', { pct: Math.round((1 - Math.pow(R.workMarketEvery, lv)) * 100), n: lv })
+    case 'smithy': return t('eff.smithy', { v: cut(R.workSmithyArm) })
+    case 'jeotgal': return t('eff.jeotgal', { v: cut(R.workJeotgalSalt2) })
+    case 'housing': return t('eff.housing', { v: `+${Math.round(Math.min(R.workHouseRoomMax, R.workHouseRoom * lvGain(lv)) * 100)}%` })
   }
 }
 
@@ -221,16 +225,16 @@ export function hasWork(r: Realm, faction: string, what: WorkWhat): boolean {
 export function workBlocked(r: Realm, faction: string, node: string, what: WorkWhat, lot?: number): string | null {
   const n = r.nodes[node]
   const d = WORKS[what]
-  if (n === undefined || n.owner !== faction) return '우리 고을이 아니다'
+  if (n === undefined || n.owner !== faction) return t('wk.notOurs')
   const sites = sitesOf(n)
   const i = lotOf(n, what, lot)
   const lv = i < sites.length ? sites[i]!.lv : 0
-  if (i < sites.length && sites[i]!.what !== what) return `그 터엔 ${josa(WORKS[sites[i]!.what].name, '이', '가')} 서 있다`
-  if (lv === 0 && sites.length >= lotCap(n)) return `터가 다 찼다 (${n.kind === 'capital' ? '도읍' : '이 고을'} 터 ${lotCap(n)}곳)`
-  if (lv >= Math.round(P.realm.workLvMax)) return '다 올렸다'
-  if ((r.builds ?? []).some((b) => b.node === node) || (r.works ?? []).some((w) => w.node === node) || (r.clears ?? []).some((c) => c.node === node)) return '짓는 중이다'
-  if (!d.land(r, n)) return '이 땅에 맞지 않는다'
-  if (lv === 0 && d.needs !== undefined && !hasWork(r, faction, d.needs)) return `${josa(WORKS[d.needs].name, '이', '가')} 먼저 있어야 한다`
+  if (i < sites.length && sites[i]!.what !== what) return t('wk.taken', { name: WORKS[sites[i]!.what].name })
+  if (lv === 0 && sites.length >= lotCap(n)) return t(n.kind === 'capital' ? 'wk.fullCap' : 'wk.full', { n: lotCap(n) })
+  if (lv >= Math.round(P.realm.workLvMax)) return t('wk.max')
+  if ((r.builds ?? []).some((b) => b.node === node) || (r.works ?? []).some((w) => w.node === node) || (r.clears ?? []).some((c) => c.node === node)) return t('wk.busy')
+  if (!d.land(r, n)) return t('wk.land')
+  if (lv === 0 && d.needs !== undefined && !hasWork(r, faction, d.needs)) return t('wk.needs', { name: WORKS[d.needs].name })
   return null
 }
 

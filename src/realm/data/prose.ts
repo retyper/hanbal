@@ -110,7 +110,7 @@ export function turnWord(c: ClockKind): string {
  * 숫자 뒤에 붙으니 조사는 받는 쪽이 josa 로 붙인다.
  */
 export function spanLabel(c: ClockKind, n: number): string {
-  return monthly(c) ? `${seasons(c, n)}달` : `${n}계절`
+  return monthly(c) ? t('turns.month', { n: seasons(c, n) }) : t('turns.season', { n })
 }
 
 /** 턴 수를 화면 말로 — 옛 판 「n계절」 · 달 시계 「n달」 */
