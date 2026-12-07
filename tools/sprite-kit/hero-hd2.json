@@ -1452,7 +1452,7 @@
   }
  },
  "base-w-83-gyeonji-beodeul": {
-  "bytes": 1397548,
+  "bytes": 1461680,
   "cell": [
    448,
    320
@@ -1460,16 +1460,13 @@
   "cols": 9,
   "feet": 312,
   "scale": {
-   "attack": 1.1174,
-   "hdx": 0.7863,
-   "walk": 1.1335
+   "grid": 1.14655
   },
-  "sha256": "e1ec7b414aa77c90313e525a5f97aeae3021f59d48a9c62db55e7fa34f710ec0",
+  "sha256": "326e352671c485f8d57bd8f9a1842312bb4e88fd7d501736d192a45b2565cce4",
   "sources": {
-   "attack": "codex70/attack8_base-w-83-gyeonji-beodeul.png",
-   "hdx": "codex78/hdx_base-w-83-gyeonji-beodeul.png",
-   "walk": "codex68/walk8_base-w-83-gyeonji-beodeul.png"
-  }
+   "grid": "gen-base-w-83-gyeonji-beodeul.png"
+  },
+  "sourceSha256": "24efeed425f2db6afe8a9f7c97053363869ca0a656ae85fce4968975a3d0160d"
  },
  "dalbit": {
   "bytes": 1090921,
