@@ -3137,17 +3137,13 @@
   "at": "2026-12-02"
  },
  "gen-soebo": {
-  "sha1": "9cddaf4f15060b56dd41e2637e198319f447d010",
-  "same": false,
-  "confidence": 0.72,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "outfit changes to a long-sleeved light shirt under a brown vest, where cell 1 has bare tattooed arms and leather armor; the crown is also a thin band instead of the tall spiked crown"
-   }
-  ],
+  "schema": 2,
+  "sha1": "9f2a510425ec288b44c441d3daf455bf7a34529d",
+  "same": true,
+  "confidence": 0.68,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-07"
  },
  "gen-soenun": {
   "sha1": "72fef4ce0efdfc4c0d3a7057194988612e0243a7",
