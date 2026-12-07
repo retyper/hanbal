@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { inspectSpriteFiles } from './asset-lint.mjs'
+import { spriteStrip } from './png.mjs'
 import { regenerateMissing, validSourceGrid } from './asset-regeneration.mjs'
 import { HERO_HD_SHEETS } from '../src/raid/hero-hd.ts'
 import { loadCache, REVIEW_SCHEMA, rowOf } from './asset-vision.mjs'
@@ -60,6 +61,22 @@ export function enableReviewedHd(source, keys) {
     .map(key=>`  'anim-px/${key}.png': 'anim-px/${key}_hd.png',`)
   return entries.length ? source.slice(0,end)+newline+entries.join(newline)+source.slice(end) : source
 }
+
+/**
+ * 형 승인 (형 12-07 「누리물가쇠보 통과라고??? … 지랄났네」) — 이미 게임에 있는 띠(승인된 띠)를 갈아 끼우려면
+ * tools/asset-owner-approvals.json 에 그 후보의 sha1 이 적혀 있어야 한다. 형이 비교판을 보고 「넣어」라고 한 것만 Claude 가 적는다.
+ * 기계 검사(L2·L3·L7·L8)와 눈 검수가 통과해도 이것 없이는 설치하지 않는다. 처음 들어오는 띠(게임에 없던 것)는 묻지 않는다.
+ */
+/** 서기 칸 0 의 발바닥 줄 (알파 110 넘는 가장 아래 화소) */
+function soleOf(file, cell) {
+  const img = spriteStrip(file, cell, 20, 20)
+  let sole = -1
+  for (let y = 0; y < cell[1]; y++) for (let x = 0; x < cell[0]; x++) if (img.px[(y * img.w + x) * 4 + 3] > 110) sole = y
+  return sole
+}
+
+export const OWNER_APPROVALS = 'tools/asset-owner-approvals.json'
+export function ownerApproved(approvals, key, sha1) { return approvals?.[key] === sha1 }
 
 function applyBatch(eligible, visual) {
   // Reinspect the production fingerprint after acquiring the writer lock.
@@ -203,6 +220,17 @@ async function main() {
     return candidate
   })
   const inspect = new Map((await inspectSpriteFiles(candidates.filter(item => item.status === 'check'))).map(item => [item.key,item]))
+  // anim-check (발 줄 ±1 · 걷기 흔들림 · 서기↔걷기 키 · 위·옆 잘림) — 따로 돌리는 도구였는데 아무도 안 돌렸다 (12-07 전수조사)
+  //   칸 크기는 manifest 대로 · 발 줄은 서기 칸 0 의 실제 발바닥 (manifest feet 는 승인 띠도 1~2px 어긋나 있다) · 승인 기준 띠 감실·진하는 합격
+  for (const [key, test] of inspect) {
+    const item = candidates.find(c => c.key === key)
+    const cell = manifest[key]?.cell
+    if (!item || !item.file || !cell || cell[1] !== 160) continue
+    const sole = soleOf(item.file, cell)
+    const run = spawnSync('py', ['-3', '-X', 'utf8', '-I', join(root, 'tools/sprite-kit/anim-check.py'), item.file, 'cw=' + cell[0], 'ch=' + cell[1], 'root=' + (cell[0] >> 1), 'foot=' + sole], { encoding: 'utf8' })
+    if (run.error) { test.issues.push('anim-check: python 을 못 돌렸다 (' + run.error.message + ')'); continue }
+    if (run.status !== 0) test.issues.push(...(run.stdout + run.stderr).split('\n').filter(l => /불합격|FAIL|잘림/.test(l)).slice(0, 6).map(l => 'anim-check: ' + l.trim()))
+  }
   for (const item of candidates) {
     if (inspect.get(item.key)?.issues.length) item.status = 'technical-review-failed'
   }
@@ -225,6 +253,8 @@ async function main() {
     ],true)
   }
   const visual = loadCache(visualPath)
+  const approvalsPath = join(root, OWNER_APPROVALS)
+  const approvals = existsSync(approvalsPath) ? JSON.parse(readFileSync(approvalsPath, 'utf8')) : {}
   const eligible = []
   const report = candidates.map(({key, source, sha1, status, live, file, hd}) => {
     const test = inspect.get(key)
@@ -234,6 +264,10 @@ async function main() {
     if (reason) return {key, source, sha1, status:reason, ...test}
     if (hd && reviewBlock(visual[hd.key],hd.sha1,hd.source,hd.source)) {
       return {key, source, sha1, status:'HD visual review has not passed', ...test}
+    }
+    // 게임에 이미 있는 띠를 바꾸는 것이면 형 승인 (비교판: report 의 key · 후보 sha1 을 형에게 보인다)
+    if (existsSync(live) && (!ownerApproved(approvals, key, sha1) || (hd && !ownerApproved(approvals, hd.key, hd.sha1)))) {
+      return {key, source, sha1, status:'needs-owner-approval', hdSha1: hd?.sha1, ...test}
     }
     eligible.push({key, source, sha1, live, file, hd})
     return {key, source, sha1, status:args.includes('--apply')?'applied':'verified', ...test}

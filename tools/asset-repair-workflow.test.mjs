@@ -2,7 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {packedRejection,validSourceGrid} from './asset-regeneration.mjs'
 import {createHash} from 'node:crypto'
-import {enableReviewedHd,reviewBlock,validHdMetadata} from './asset-repair-workflow.mjs'
+import {enableReviewedHd,ownerApproved,reviewBlock,validHdMetadata} from './asset-repair-workflow.mjs'
+import {cellStyleFindings} from './asset-cellstyle.mjs'
 test('a compact input sheet must supply exactly one cell per selected destination', ()=>{
   assert.equal(validSourceGrid([2,1],[18,19]),true)
   assert.equal(validSourceGrid([3,2],[12,13,14,15,16,17]),true)
@@ -49,4 +50,22 @@ test('publishing approved native pairs adds runtime mappings once', ()=>{
   const result = enableReviewedHd(source,['gen-a','gen-b','gen-b'])
   assert.equal(result,source.replace('}\n',"  'anim-px/gen-b.png': 'anim-px/gen-b_hd.png',\n}\n"))
   assert.equal(enableReviewedHd(result,['gen-a','gen-b']),result)
+})
+test('replacing an approved strip needs the owner to approve that exact candidate (형 12-07)', ()=>{
+  assert.equal(ownerApproved({}, 'gen-x', 'abc'), false)
+  assert.equal(ownerApproved({'gen-x':'old'}, 'gen-x', 'abc'), false)
+  assert.equal(ownerApproved({'gen-x':'abc'}, 'gen-x', 'abc'), true)
+  assert.equal(ownerApproved(undefined, 'gen-x', 'abc'), false)
+})
+test('L8 flags a cell whose outline/texture drifts from idle cell 0 (형 12-07 그림체가 다르다)', ()=>{
+  const base = {outline:50, contrast:50, texture:22, dark:.5, sat:.45, height:136, head:40}
+  const cells = Array.from({length:20}, () => ({...base}))
+  assert.deepEqual(cellStyleFindings(cells), [])
+  cells[5] = {...base, outline:77, texture:18}
+  const f = cellStyleFindings(cells)
+  assert.deepEqual(f.map(x => x.cell + ':' + x.what), ['5:outline'])
+  cells[6] = {...base, height:120}
+  assert.ok(cellStyleFindings(cells).some(x => x.cell === 6 && x.what === 'height'))
+  cells[14] = {...base, height:90}
+  assert.ok(!cellStyleFindings(cells).some(x => x.cell === 14 && x.what === 'height'), 'attack poses are not height-compared')
 })
