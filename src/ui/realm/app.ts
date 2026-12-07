@@ -68,7 +68,7 @@ import { NIGHT_OPS, PLOT_OPS, exposeChance, assassinArrows, assassinBow, assassi
 import { allianceWhy, leaderOf, tookRecently, truceWhy, winningAgainst } from '../../realm/stance.ts'
 // 등용 대사 — 장수마다 한 마디 (형 10-24: "장수마다 각각 등용 대사 개성 있고 다양하고 독특하게")
 import { startRegion } from '../../realm/data/regions/index.ts'
-import { HIRE_BY_TRAIT, HIRE_LINE, HIRE_PLAIN } from '../../realm/data/hire-lines.ts'
+import { hireLine } from '../../i18n/hire.ts'
 import { DESTS, DEST_IDS, EXP_SEASONS, destReachable, expAmount, expBlock, expOdds, onExpedition } from '../../realm/expedition.ts'
 import { foundable, joinable, partiesOf, partyCost, partyMoves, partyRoute, partySize } from '../../realm/parties.ts'
 import { ascendNeed, canCohabit, canWed, heroJobOf, heroSeen, honeyLeft, idleHeroOrders, together, inheritOf, isRuler, postHero, rulerOf, tieOf, wanderersFor, wedCost, wooable } from '../../realm/heroes.ts'
@@ -5139,7 +5139,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   function wooKit(r: Realm): WooKit {
     return { art: ART, esc, bust, name: nameHtml, icon, cost: costHtml, grainIcon: GOOD_ICON.grain, jobOf: (y) => heroJob(r, y)?.[1] ?? null }
   }
-  const WOO_LINES: TalkLines = { open: wooOpenLine, lord: wooLordLine, pitch: wooPitchLine, react: wooReactLine, notYet: wooNotYetLine, kneel: wooKneelLine, won: wooWonLine, hire: (x) => HIRE_LINE[x.id] ?? HIRE_BY_TRAIT[x.traits?.[0] ?? ''] ?? HIRE_PLAIN }
+  const WOO_LINES: TalkLines = { open: wooOpenLine, lord: wooLordLine, pitch: wooPitchLine, react: wooReactLine, notYet: wooNotYetLine, kneel: wooKneelLine, won: wooWonLine, hire: (x) => hireLine(x.id, x.traits?.[0]) }
   /** 이 포로의 이번 계절 회유 명령 */
   const wooOrder = (id: string): Extract<Order, { kind: 'persuade' }> | undefined =>
     heroOrders.find((o): o is Extract<Order, { kind: 'persuade' }> => o.kind === 'persuade' && o.hero === id)
@@ -7429,7 +7429,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const line = JOIN_LINE[how]
     return `<div class="cere hire" data-hid="${esc(x.id)}" style="--gc:${gc}"><i class="cglow"></i><div class="cmote">${motes}</div>`
       + `<div class="hframe">${face}<i class="hfr"></i></div>${cuts}<i class="cflash"></i>`
-      + `<div class="cw"><b>${tr('cw.hire')}</b><span class="hname">${esc(x.name)}</span><span>${line}</span><em>「${esc(HIRE_LINE[x.id] ?? HIRE_BY_TRAIT[x.traits?.[0] ?? ''] ?? HIRE_PLAIN)}」</em>${chips !== '' ? `<div class="ctrs">${chips}</div>` : ''}`
+      + `<div class="cw"><b>${tr('cw.hire')}</b><span class="hname">${esc(x.name)}</span><span>${line}</span><em>${lang() === 'en' ? '“' : '「'}${esc(hireLine(x.id, x.traits?.[0]))}${lang() === 'en' ? '”' : '」'}</em>${chips !== '' ? `<div class="ctrs">${chips}</div>` : ''}`
       // 확인 — 눌러서 판으로 돌아간다 (형 10-24: "등용되고 나서 확인 버튼 · 게임으로 돌아갈 수가 없어")
       + `<button class="btn pri cok">${tr('pl.confirm')}</button></div></div>`
   }

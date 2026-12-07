@@ -44,3 +44,19 @@ describe('등용 대사', () => {
     for (const id of HIRE_UNRECORDED) assert.ok(HIRE_LINE[id] !== undefined, `${id} 는 등용 대사가 없다`)
   })
 })
+
+describe('등용 대사 영어 (src/i18n/hire-en.ts · 12-07)', async () => {
+  const { HIRE_BY_TRAIT_EN, HIRE_LINE_EN, HIRE_PLAIN_EN } = await import('../../src/i18n/hire-en.ts')
+  const EN: readonly string[] = [...Object.values(HIRE_LINE_EN), ...Object.values(HIRE_BY_TRAIT_EN), HIRE_PLAIN_EN]
+  it('한국어 표와 열쇠가 같다 (빠진 장수 없이)', () => {
+    assert.deepEqual(Object.keys(HIRE_LINE_EN).sort(), Object.keys(HIRE_LINE).sort())
+    assert.deepEqual(Object.keys(HIRE_BY_TRAIT_EN).sort(), Object.keys(HIRE_BY_TRAIT).sort())
+  })
+  it('긴 줄표·한글·부르는 말 없음 · 140자 안', () => {
+    for (const t of EN) {
+      assert.doesNotMatch(t, /[—–]|[가-힣]/, t)
+      assert.doesNotMatch(t, /\b(my lord|majesty|sire|my king|master)\b/i, t)
+      assert.ok(t.length <= 140, t)
+    }
+  })
+})
