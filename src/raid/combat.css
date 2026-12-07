@@ -139,6 +139,16 @@ html, body { overscroll-behavior: none; }
 .stage-pick small{font-size:clamp(9px,1.5vh,11px);color:#b9ae92;word-break:keep-all;text-align:center}
 .stage-pick .emblem{width:clamp(36px,8vh,64px);height:clamp(36px,8vh,64px);border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-size:clamp(13px,2.4vh,20px);background:radial-gradient(circle at 35% 30%,#6b6250,#2a2620);color:#8d8370;border:2px solid #5a5242}
 .stage-pick .emblem.got{background:radial-gradient(circle at 35% 30%,#ffe7a0,#b07a2a 60%,#5a3a12);color:#3a2408;border-color:#ffd977;box-shadow:0 0 12px #ffcf6a88}
+/* 82-HARD 「험」 — 장수마다 ★ · 켜기 줄 (켜면 붉은 금빛 · 눌린 채 ✓) */
+.stage-pick .hard-star{position:absolute;top:4px;left:8px;color:#ff7a4a;font-style:normal;font-weight:700;text-shadow:0 0 6px #ff5a2a88}
+.hard-row{grid-column:span 2;display:flex;min-width:0}
+.stage-pick .hard-row .hard-tog{flex:1;flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;padding:clamp(4px,1vh,8px) 12px;background:#1a0f0ccc;border:1px solid #6b3a2a;border-radius:8px;color:#e8cfc0;cursor:pointer;font:inherit;max-width:100%}
+.stage-pick .hard-row .hard-tog b{white-space:nowrap;flex:none;font-family:var(--serif);font-size:clamp(13px,2.4vh,18px);color:#ff9a6a}
+.stage-pick .hard-row .hard-tog span{font-size:clamp(10px,1.6vh,12px);color:#c9a898;word-break:keep-all;text-align:left}
+.stage-pick .hard-row .hard-tog.on{background:linear-gradient(180deg,#6a2a14,#2e120a);border-color:#ff8a4a;box-shadow:0 0 0 2px #ff8a4a55,0 0 16px #ff6a2a44}
+.stage-pick .hard-row .hard-tog.on b::after{content:' ✓';color:#ffd977}
+.stage-pick .hard-row .hard-tog.on::after{content:none}
+.stage-pick .hard-row .hard-tog:disabled{opacity:.45;cursor:not-allowed}
 #menu .note{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .gold-line{font-size:clamp(12px,2vh,15px);color:#e8dfc7}.gold-line b{font-family:var(--num);color:#ffd36a;font-size:1.25em}
 #open-shop{padding:6px 14px;border-radius:6px;background:#3a2c14;border:1px solid #c9a24f;color:#ffe3a0;cursor:pointer}
@@ -157,6 +167,15 @@ html, body { overscroll-behavior: none; }
 .shop-grid .poor em{color:#d9826a}.shop-grid .poor{opacity:.75}
 .shop-grid .maxed{background:linear-gradient(180deg,#4a3a18,#241c0e);border-color:#e8c46a}.shop-grid .maxed em{color:#ffe3a0}
 .shop-grid .bought{animation:shop-pop .3s}
+/* 82-HARD 산 강화 끄기 — 칸 오른쪽 위 표시(누르는 곳 아님) · 쓰는 중은 금빛 ✓ · 꺼 두면 칸이 어두워진다 · 「강화 끄고 켜기」를 누른 채면 칸 테두리가 붉은 금빛 */
+.shop-cell{position:relative;display:grid}
+.shop-grid .shop-cell>button[data-buy]{width:100%;height:100%}
+.shop-grid .shop-off{position:absolute;top:3px;right:3px;padding:0 6px;font-style:normal;font-size:clamp(9px,1.4vh,11px);line-height:1.6;border-radius:999px;background:#2a1a12;border:1px solid #7a4a32;color:#d9a88a;pointer-events:none}
+.shop-grid .shop-off.on{background:#3a2c10;border-color:#e8c46a;color:#ffe3a0}
+.shop-cell.off>button[data-buy]{filter:grayscale(.85) brightness(.6)}
+.shop-grid.offmode .shop-cell>button[data-buy]:not([aria-disabled]){border-color:#ff8a4a;box-shadow:0 0 0 1px #ff8a4a55}
+.shop-actions #off-mode.on{background:linear-gradient(180deg,#6a2a14,#2e120a);border-color:#ff8a4a;color:#ffe3a0}
+
 @keyframes shop-pop{0%{transform:scale(1.12);box-shadow:0 0 24px #ffd36a}100%{transform:scale(1)}}
 .shop-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}
 /* 장수 바꾸기 (raid-main renderHeroes · 본편에서 모은 장수) — 데려갈 장수 · 단련터와 같은 얼굴 링 한 화면 (ui/realm/hero-ring.ts 의 hringCss('#shop') · 58-B) */

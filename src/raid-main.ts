@@ -27,7 +27,7 @@ import { putRaidGame, sealLeftovers, sendAllRaids, type RaidGame, type RaidOpts 
 import { pushRaids } from './net/sync.ts'
 import { newCam, followCam, nextLevel, closest, toField, fieldView, clampCenter, bossFrameZoom, cameraBounds } from './raid/camera.ts'
 import { fieldBounds } from './raid/wide.ts'
-import { loadMeta, saveMeta, buy, refund, refundFee, record, recordJackpots, heroJackpots, shopCost, shopMax, stageOpen, stageName as baseStageName, pickStage, SHOP, STAGE_ORDER, type ShopKey } from './raid/meta.ts'
+import { loadMeta, saveMeta, buy, refund, refundFee, record, recordJackpots, heroJackpots, shopCost, shopMax, stageOpen, stageName as baseStageName, pickStage, hardOpen, hardCleared, activeShop, toggleOff, SHOP, STAGE_ORDER, type ShopKey } from './raid/meta.ts'
 import { drawField, imagePaths, setHeroArt, heroArtFiles, heroHdFiles, heroCompanionFiles, heroDashFiles, warmHeroSprites, heroFallCells, heroDrawHeight } from './raid/haebi-view.ts'
 import { fallTime, koSkippable, koTargetZoom, koZoom } from './raid/ko.ts'
 import { HAEBI_KO as KO } from './tune/params.ts'
@@ -139,7 +139,9 @@ let stageLocked = false   // 본편 표적 출전: 그 땅의 스테이지 하�
 const bossMinute = () => Math.floor(bossTime(mode === 'stage' ? { stage, shortRun: true } : { stage: 'trial' }) / 60)
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
 /** createHaebi 에 넘기는 판 옵션 — 판 기록에도 이것 그대로 적는다 (다시 돌리기) */
-const runOpts = (): RaidOpts => ({ ...mode === 'stage' ? { stage, shortRun: true, bonus: jinwiTale ? {} : { ...meta.shop }, ...(jinwiTale ? { jinwiTale: true as const } : {}) } : {}, ...mode === 'trial' ? { awaken: false, simRules: '53B' as const } : { permanentAwake: awakening.permanentAwake, appearanceAwake: awakening.appearanceAwake, simRules: mode === 'stage' ? raidRulesForStage(stage) : '56B' as const }, mastery, kitRules: KIT_RULES, thornRules: THORN_RULES, ...(kit === 'whip' ? { whipStyle: whipStyleOf(sprite) } : {}), ...(mode === 'stage' ? { chestRules: CHEST_RULES, mapRules: MAP_RULES, blockRules: SOLID_RULES, anchorRules: ANCHOR_RULES, phantomRules: PHANTOM_RULES, buffRules: BUFF_RULES, breakRules: BREAK_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, capRules: CAP_RULES, bossChestRules: BOSSCHEST_RULES, buildUpRules: BUILDUP_RULES, awakeCapRules: AWAKECAP_RULES, bossDuelRules: BOSSDUEL_RULES, bossHitRules: BOSSHIT_RULES, wallRules: WALL_RULES, paceRules: PACE_RULES, gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, autoRebuild: true, smoothGiantSteps: true } : {}) })
+/** 82-HARD 이번 판이 「험」인가 — 켜 두었고 이 스테이지를 깬 적이 있을 때 (진위 이야기 판은 아님) */
+const hardNow = () => mode === 'stage' && !jinwiTale && meta.hardOn && hardOpen(meta, stage)
+const runOpts = (): RaidOpts => ({ ...mode === 'stage' ? { stage, shortRun: true, ...(hardNow() ? { hard: true as const } : {}), bonus: jinwiTale ? {} : activeShop(meta), ...(jinwiTale ? { jinwiTale: true as const } : {}) } : {}, ...mode === 'trial' ? { awaken: false, simRules: '53B' as const } : { permanentAwake: awakening.permanentAwake, appearanceAwake: awakening.appearanceAwake, simRules: mode === 'stage' ? raidRulesForStage(stage) : '56B' as const }, mastery, kitRules: KIT_RULES, thornRules: THORN_RULES, ...(kit === 'whip' ? { whipStyle: whipStyleOf(sprite) } : {}), ...(mode === 'stage' ? { chestRules: CHEST_RULES, mapRules: MAP_RULES, blockRules: SOLID_RULES, anchorRules: ANCHOR_RULES, phantomRules: PHANTOM_RULES, buffRules: BUFF_RULES, breakRules: BREAK_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, capRules: CAP_RULES, bossChestRules: BOSSCHEST_RULES, buildUpRules: BUILDUP_RULES, awakeCapRules: AWAKECAP_RULES, bossDuelRules: BOSSDUEL_RULES, bossHitRules: BOSSHIT_RULES, wallRules: WALL_RULES, paceRules: PACE_RULES, gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, autoRebuild: true, smoothGiantSteps: true } : {}) })
 const newRun = (seed: number, opts: RaidOpts = runOpts()) => { const r = createHaebi(seed, mode, kit, opts); if (r.message.endsWith('첫 조합을 향해')) { r.message = ''; r.messageTime = 0 }  /* 시작 군말 띠는 걷는다 (형 11-16) */ return r }
 root.innerHTML = `<div id="layout"><header><div><small>장수 열전 · 독립 모드</small><h1>${HERO.name} <em>${K.title}</em></h1></div><div id="hud"><small id="phase"></small><b id="clock"></b></div><div class="head-actions"><button id="pause" disabled aria-label="${t('raid.pause.aria')}">Ⅱ</button></div></header>
 <aside id="character"><div id="portrait-media"><img id="hero-portrait" src="${import.meta.env.BASE_URL}realm/bust-hd/${HERO.bust}.jpg" alt="${HERO.name} 원화"><video id="hero-video" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" hidden aria-label="각성 ${HERO.name} 영상"></video><button id="portrait-toggle" type="button" aria-label="${t('raid.portrait.still')}" aria-controls="hero-portrait hero-video" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 0 0-13.6-5.7L4 7m0-4v4h4M4 14a8 8 0 0 0 13.6 5.7L20 17m0 4v-4h-4"/></svg></button></div><div class="portrait-title"><span>${HERO.home}</span><b id="rank-title">${HERO.name}</b></div><div id="reaction">${weapon} 하나로 시작하는 열전</div><div id="combo-badges"></div><i class="frame-knots"></i></aside>
@@ -379,8 +381,14 @@ function renderStageMenu() {
   const pick = menu.querySelector('.journey')!; pick.className = 'journey stage-pick'
   pick.innerHTML = jinwiTale ? '' : STAGE_ORDER.filter(id => !stageLocked || id === stage).map(id => {
     const open = stageOpen(meta, id) || stageLocked, best = meta.best[id]
-    return `<button data-stage="${id}" class="${id === stage ? 'on' : ''}" ${open ? '' : 'disabled title="앞 스테이지를 깨면 열립니다"'} aria-pressed="${id === stage}"><img class="emblem ${meta.cleared[id] ? 'got' : ''}" src="${import.meta.env.BASE_URL}realm/raid/emblem-${id}.png" alt="${STAGE_GLYPH[id]}"><b>${stageName(id)}</b><small>${!open ? '앞을 깨면 열립니다' : meta.cleared[id] ? '휘장 획득' : best ? `${best > runDuration(run) ? '이전 기록' : '최고'} ${clock(best)}` : '첫 도전'}</small></button>`
+    return `<button data-stage="${id}" class="${id === stage ? 'on' : ''}" ${open ? '' : 'disabled title="앞 스테이지를 깨면 열립니다"'} aria-pressed="${id === stage}"><img class="emblem ${meta.cleared[id] ? 'got' : ''}" src="${import.meta.env.BASE_URL}realm/raid/emblem-${id}.png" alt="${STAGE_GLYPH[id]}"><b>${stageName(id)}</b><small>${!open ? '앞을 깨면 열립니다' : meta.cleared[id] ? '휘장 획득' : best ? `${best > runDuration(run) ? '이전 기록' : '최고'} ${clock(best)}` : '첫 도전'}</small>${hardCleared(meta, heroId, id) ? `<i class="hard-star" title="${t('raid.hard.star')}">★</i>` : ''}</button>`
   }).join('')
+  // 82-HARD 「험」 켜기 — 스테이지 칸 줄의 빈 두 칸에 (높이를 더 쓰지 않는다 · 깬 스테이지에서만 · 켜 둔 것은 meta 에 남는다)
+  const hardOk = !jinwiTale && hardOpen(meta, stage), hardIsOn = hardOk && meta.hardOn
+  const hardRow = document.createElement('div'); hardRow.className = 'hard-row'
+  if (!jinwiTale) pick.append(hardRow)
+  hardRow.innerHTML = `<button class="hard-tog${hardIsOn ? ' on' : ''}" aria-pressed="${hardIsOn}" ${hardOk ? '' : 'disabled'}><b>${t('raid.hard.name')}</b><span>${hardOk ? t('raid.hard.on') : t('raid.hard.locked')}</span></button>`
+  hardRow.querySelector<HTMLButtonElement>('.hard-tog')!.onclick = () => { cancelBegin(); meta.hardOn = !meta.hardOn; saveMeta(meta); run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu() }
   pick.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(b => b.onclick = () => { cancelBegin(); stage = b.dataset.stage as typeof stage; run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu() })
   menu.querySelector('.note')!.innerHTML = jinwiTale ? t('raid.jinwi.note') + toRealm : `<span class="gold-line">${COIN}<b>${meta.gold.toLocaleString()}</b></span><button id="open-shop">상점 · 영구 강화</button>${campaignToken ? '' : '<button id="open-heroes">장수 바꾸기</button>'}${toRealm}`
   if (!jinwiTale) $('open-shop').onclick = () => { cancelBegin(); renderShop(); $('shop').hidden = false }
@@ -467,17 +475,24 @@ function renderHeroes() {
   if (host) heroRing = mountRing(host, opts)
   keyHints(root)
 }
+/** 82-HARD 상점에서 「강화 끄고 켜기」를 누른 채인가 (화면만의 상태 · 닫으면 풀린다) */
+let shopOffMode = false
 function renderShop() {
   heroRing?.dispose(); heroRing = null; $('shop').classList.remove('hrgshop')
   const fee = refundFee(meta), refundPoor = meta.spent > 0 && meta.gold < fee
-  $('shop').innerHTML = `<div class="panel shop"><small>장수 열전 · 판 밖 상점</small><h2>${COIN}${meta.gold.toLocaleString()}</h2><p>산 것은 다음 판부터 모든 장수에게 붙습니다. 되돌리기는 금을 내야 합니다.</p><div class="shop-grid">${SHOP.map(it => {
+  $('shop').innerHTML = `<div class="panel shop"><small>장수 열전 · 판 밖 상점</small><h2>${COIN}${meta.gold.toLocaleString()}</h2><p>산 것은 다음 판부터 모든 장수에게 붙습니다. 되돌리기는 금을 내야 합니다.</p><div class="shop-grid${shopOffMode ? ' offmode' : ''}">${SHOP.map(it => {
     const lv = meta.shop[it.key], max = shopMax(it.key), full = lv >= max, cost = full ? 0 : shopCost(it.key, lv), poor = !full && meta.gold < cost
-    return `<button data-buy="${it.key}" class="${full ? 'maxed' : poor ? 'poor' : ''}" ${full || poor ? 'aria-disabled="true"' : ''}><img class="rune" src="${import.meta.env.BASE_URL}realm/raid/shop-${it.key}.png" alt="${it.glyph}"><b>${it.name} <i>${lv}/${max}</i></b><small>${it.desc(full ? lv : lv + 1)}</small><em>${full ? '다 올림' : poor ? `${COIN}${cost} · 모자람` : `${COIN}${cost}`}</em></button>`
-  }).join('')}</div><div class="shop-actions"><button id="refund" class="${refundPoor ? 'poor' : ''}" ${meta.spent ? '' : 'disabled'} ${refundPoor ? 'aria-disabled="true"' : ''} aria-label="전부 되돌리기 · 값 금 ${fee}${refundPoor ? ' · 모자람' : ''}"><i class="rf-ic" aria-hidden="true">↺</i>전부 되돌리기 <em>${COIN}${fee.toLocaleString()}${refundPoor ? ' · 모자람' : ''}</em></button><button id="close-shop" class="primary">닫기</button></div>${refundAsk(fee)}</div>`
+    const off = meta.off.includes(it.key), tag = lv > 0 ? `<i class="shop-off${off ? '' : ' on'}" aria-hidden="true">${off ? t('raid.shop.offOff') : `${t('raid.shop.offOn')} ✓`}</i>` : ''
+    const face = `<img class="rune" src="${import.meta.env.BASE_URL}realm/raid/shop-${it.key}.png" alt="${it.glyph}"><b>${it.name} <i>${lv}/${max}</i></b><small>${it.desc(full ? lv : lv + 1)}</small>`
+    // 82-HARD 끄기 고르기 중이면 칸을 누르면 끄고 켠다 (사지 않는다 · 안 산 칸은 못 누른다)
+    if (shopOffMode) return `<div class="shop-cell${off ? ' off' : ''}"><button data-buy="${it.key}" ${lv > 0 ? `aria-pressed="${!off}"` : 'aria-disabled="true" class="poor"'}>${face}<em>${lv > 0 ? (off ? t('raid.shop.offOff') : `${t('raid.shop.offOn')} ✓`) : '-'}</em></button>${tag}</div>`
+    return `<div class="shop-cell${off ? ' off' : ''}"><button data-buy="${it.key}" class="${full ? 'maxed' : poor ? 'poor' : ''}" ${full || poor ? 'aria-disabled="true"' : ''}>${face}<em>${full ? '다 올림' : poor ? `${COIN}${cost} · 모자람` : `${COIN}${cost}`}</em></button>${tag}</div>`
+  }).join('')}</div><div class="shop-actions"><button id="off-mode" class="${shopOffMode ? 'on' : ''}" aria-pressed="${shopOffMode}" ${Object.values(meta.shop).some(v => v > 0) ? '' : 'disabled'} title="${t('raid.shop.offHint')}">${t('raid.shop.offMode')}${shopOffMode ? ' ✓' : ''}</button><button id="refund" class="${refundPoor ? 'poor' : ''}" ${meta.spent ? '' : 'disabled'} ${refundPoor ? 'aria-disabled="true"' : ''} aria-label="전부 되돌리기 · 값 금 ${fee}${refundPoor ? ' · 모자람' : ''}"><i class="rf-ic" aria-hidden="true">↺</i>전부 되돌리기 <em>${COIN}${fee.toLocaleString()}${refundPoor ? ' · 모자람' : ''}</em></button><button id="close-shop" class="primary">닫기</button></div>${refundAsk(fee)}</div>`
   // 금이 모자란 칸·되돌리기를 누르면 흔들린다 (못 하는 까닭 · 값 옆 「모자람」)
   const nudge = (b: HTMLElement) => { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge') }
   $('shop').querySelectorAll<HTMLButtonElement>('[data-buy]').forEach(b => b.onclick = () => {
     const key = b.dataset.buy as ShopKey, oldGold = meta.gold, from = $('shop').querySelector('.panel.shop h2')!.getBoundingClientRect()
+    if (shopOffMode) { if (toggleOff(meta, key)) { saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu() } else nudge(b); return }
     if (!buy(meta, key)) { if (b.classList.contains('poor')) nudge(b); return }
     saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu()
     // 11-23 형 「상점 구매할 때도 제대로 사는 기분」 — 동전이 날아가 박히고 · 칸이 번쩍 · 금 숫자가 줄어든다 · 짤랑 (raid/shop-juice.ts)
@@ -485,12 +500,14 @@ function renderShop() {
     if (to) playBuyFx({ host: $('shop'), from, to, goldEl: $('shop').querySelector('.panel.shop h2'), oldGold, newGold: meta.gold, coinHtml: COIN, label: SHOP.find(it => it.key === key)?.name ?? '', level, maxed })
     sound.unlock(); sound.buy(buyArrive(level), maxed)
   })
+  // 82-HARD 산 강화 끄기 고르기 — 누른 채면 칸을 눌러 끄고 켠다 (값 없음 · 금·산 단계 그대로)
+  $('off-mode').onclick = () => { shopOffMode = !shopOffMode; renderShop() }
   $('shop').querySelectorAll<HTMLElement>('[data-buy], #refund').forEach(b => b.addEventListener('animationend', e => { if (e.animationName === 'skill-nudge') b.classList.remove('nudge') }))
   // 되돌리기 (11-19 형: 「무료로 하지 말고 돈 써서」) — 한 번 묻고(게임 안 상자) 값을 낸다
   $('refund').onclick = () => { if (refundPoor) { nudge($('refund')); return } $('refund-ask').hidden = false; $('refund-yes').focus() }
   $('refund-no').onclick = () => { $('refund-ask').hidden = true }
   $('refund-yes').onclick = () => { if (!refund(meta)) { $('refund-ask').hidden = true; return } saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu(); $('shop').querySelector('.panel.shop h2')?.classList.add('refunded') }
-  $('close-shop').onclick = () => { $('shop').hidden = true }
+  $('close-shop').onclick = () => { shopOffMode = false; $('shop').hidden = true }
   keyHints(root)
 }
 /** 되돌리기를 묻는 상자 (브라우저 confirm 대신 · 그림 셈: 돌려받는 금 + · 내는 값 −) */
@@ -893,7 +910,7 @@ function settleRun() {
   if (settledRun === run) return
   settledRun = run; closeLog()
   // 결과 저장 시점은 그대로. 연출 중 탭을 닫아도 보상과 판 기록을 잃지 않는다.
-  if (mode === 'stage' && !jinwiTale && rewarded !== run) { rewarded = run; const gold = runGold(run); reward = { gold, ...record(meta, run.stage, gold, run.state === 'won', run.t, heroId) }; if (run.jackpots) recordJackpots(meta, heroId, run.jackpots.five, run.jackpots.eight); saveMeta(meta); if (run.state === 'won' && run.stage === DEMON_STAGE) { stampDemons(); refreshWakeKind() } }
+  if (mode === 'stage' && !jinwiTale && rewarded !== run) { rewarded = run; const gold = runGold(run); reward = { gold, ...record(meta, run.stage, gold, run.state === 'won', run.t, heroId, run.hard === true) }; if (run.jackpots) recordJackpots(meta, heroId, run.jackpots.five, run.jackpots.eight); saveMeta(meta); if (run.state === 'won' && run.stage === DEMON_STAGE) { stampDemons(); refreshWakeKind() } }
 }
 const chestGoldSeen = new WeakMap<HaebiRun, Set<number>>()
 function chestBurst(id: number) {

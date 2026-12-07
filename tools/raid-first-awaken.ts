@@ -32,7 +32,7 @@ export function playRun(stage: Stg, kit: Kit, seed: number, bonus: Bonus) {
   }
   return { won: s.state === 'won', seconds: s.t, gold: runGold(s) }
 }
-const freshMeta = (): RaidMeta => ({ gold: 0, spent: 0, shop: { ...NO_BONUS }, cleared: {}, best: {}, runs: 0, heroes: {}, jackpots: {} })
+const freshMeta = (): RaidMeta => ({ gold: 0, spent: 0, shop: { ...NO_BONUS }, cleared: {}, best: {}, runs: 0, heroes: {}, jackpots: {}, hard: {}, hardOn: false, off: [] })
 /** 살 수 있는 가장 싼 것을 더 못 살 때까지 산다 */
 function buyCheapest(m: RaidMeta) {
   for (;;) {

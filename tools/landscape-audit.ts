@@ -61,6 +61,8 @@ interface State {
   /** 굴리지 않기로 한 판 — 그 안에 세로 스크롤이 생기면 c 로 센다 */
   noScroll?: string
   url?: string
+  /** 열기 전에 심어 둘 localStorage (열전 기록처럼 realm 저장이 아닌 칸) */
+  seed?: Record<string, string>
   /** 크기마다 새로 연다 — 지도 둘레 단추처럼 열 때 화면에 맞춰 자리를 잡는 것 (돌리기만 하면 옛 자리 그대로라 잘려 보였다) */
   fresh?: boolean
 }
@@ -89,6 +91,9 @@ const STATES: State[] = [
   { name: 'newgame-nation', what: '새 판 고르기(나라 자세히)', pre: `await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-board"]', 2000); await clk('[data-act="fr-nation"]', 1500)` },
   { name: 'newgame-nation2', what: '새 판 고르기(변한 나라 자세히 · 칭호 여럿)', pre: `localStorage.setItem('hanbal.realm.unlock', JSON.stringify({ won: [], tutorial: 'done' })); await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-board"][data-v="byeonhan-mini"]', 2000); await clk('[data-act="fr-nation"]', 1500); await clk('[data-act="tier-pick"][data-v="1"]', 600)` },
   { name: 'saves', what: '저장 창', pre: `await clk('[data-act="save-open-title"]', 1500)` },
+  // 82-HARD 열전 출전 화면(「험」 켜기 줄)과 상점(산 강화 끄기) — 여울까지 깬 계정 · 험 켬 · 체력 칸 꺼 둠
+  { name: 'raid-menu', what: '열전 출전(험 켜기)', url: 'raid.html', seed: { 'hanbal.raid.meta': '{"gold": 9000, "spent": 2000, "shop": {"might": 4, "vigor": 3, "armor": 2}, "cleared": {"forest": true, "ford": true}, "best": {}, "runs": 5, "heroes": {}, "jackpots": {}, "hard": {}, "hardOn": true, "off": ["vigor"]}' }, pre: `for (let i = 0; i < 60 && !document.querySelector('.hard-row .hard-tog'); i++) await W8(500)`, expect: '.hard-row .hard-tog' },
+  { name: 'raid-shop', what: '열전 상점(강화 끄기)', url: 'raid.html', seed: { 'hanbal.raid.meta': '{"gold": 9000, "spent": 2000, "shop": {"might": 4, "vigor": 3, "armor": 2}, "cleared": {"forest": true, "ford": true}, "best": {}, "runs": 5, "heroes": {}, "jackpots": {}, "hard": {}, "hardOn": true, "off": ["vigor"]}' }, pre: `for (let i = 0; i < 60 && !document.querySelector('.hard-row .hard-tog'); i++) await W8(500); await clk('#open-shop', 1200)`, expect: '.shop-off' },
   { name: 'credits', what: '만든 이', pre: `${TITLE_MORE} await clk('[data-act="credits-open"]', 1500)` },
   { name: 'dex', what: '도감', pre: `await clk('[data-act="dex-open"]', 2500)` },
   { name: 'tutorial', what: '배우는 판(튜토리얼 말풍선)', pre: `await clk('[data-act="fr-tutorial"]', 5000)` },
@@ -451,10 +456,11 @@ try {
       err = undefined
       try {
         await setSize(w, h, notch)
-        await ev(`for (const k of ['hanbal.realm.v2', 'hanbal.realm.drill', 'hanbal.realm.dex', 'hanbal.realm.unlock']) localStorage.removeItem(k)`).catch(() => 0)
+        await ev(`for (const k of ['hanbal.realm.v2', 'hanbal.realm.drill', 'hanbal.realm.dex', 'hanbal.realm.unlock', 'hanbal.raid.meta']) localStorage.removeItem(k)`).catch(() => 0)
         // 시작 화면(아무 키나 누르세요 · startgate.ts)과 첫 오프닝은 그 상태를 볼 때만 — 나머지는 지나온 것으로
         await ev(s.name === 'start-gate' || s.name === 'trailer' ? `sessionStorage.removeItem('hanbal.realm.started'); localStorage.setItem('hanbal.opening.seen', '1'); localStorage.${s.name === 'trailer' ? "removeItem('hanbal.trailer.seen')" : "setItem('hanbal.trailer.seen', '1')"}` : `sessionStorage.setItem('hanbal.realm.started', '1'); sessionStorage.setItem('hanbal.boot', '1'); localStorage.setItem('hanbal.opening.seen', '1')`).catch(() => 0)
         if (s.save !== undefined) await ev(`localStorage.setItem('hanbal.realm.v2', ${JSON.stringify(ensureSave(s.save))})`)
+        for (const [k, v] of Object.entries(s.seed ?? {})) await ev(`localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(v)})`)
         await call('Page.navigate', { url: `${BASE}/${s.url ?? 'realm.html'}?lang=${LANG}` })
         // 판이 다 뜰 때까지 (최대 3분) — 스플래시는 눌러 걷고, 이어 하기를 누르고, 들어가는 가림막을 누른다.
         //   헤드리스는 GPU 가 없어 지도 바탕 칠하기가 길 때가 있다 — 그사이 PRE 가 먼저 돌아 「못 엶」이 났다

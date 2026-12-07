@@ -31,10 +31,16 @@ export interface RaidMeta { gold: number; spent: number; shop: Bonus; cleared: P
   /** 장수마다 깬 스테이지 — 본편 진각성 자격 (link.ts SEAL_STAGE) */
   heroes: Record<string, StageId[]>
   /** 장수마다 보물 상자 대박 횟수 (60-JACKPOT · 다이센카의 캐릭터 기록) — five 5개가 터진 번수 · eight 8개가 터진 번수 */
-  jackpots: Record<string, JackpotRecord> }
+  jackpots: Record<string, JackpotRecord>
+  /** 82-HARD 장수마다 「험」으로 깬 스테이지 — 힘은 없고 출전 목록의 ★ 표시만 (20 Minutes Till Dawn 의 캐릭터 밑 기록 · Hades 무기마다 열기) */
+  hard: Record<string, StageId[]>
+  /** 출전 화면에서 「험」을 켜 두었나 — 다음에 열어도 그대로 (깬 스테이지에서만 실제로 켜진다 · hardOpen) */
+  hardOn: boolean
+  /** 82-HARD 산 강화 가운데 꺼 둔 칸 (Vampire Survivors 의 PowerUp 끄기) — 값 없이 켰다 껐다 · 금은 돌려주지 않는다 · 산 단계는 그대로 */
+  off: ShopKey[] }
 export interface JackpotRecord { five: number; eight: number }
 const KEY = META_KEY
-const fresh = (): RaidMeta => ({ gold: 0, spent: 0, shop: { ...NO_BONUS }, cleared: {}, best: {}, runs: 0, heroes: {}, jackpots: {} })
+const fresh = (): RaidMeta => ({ gold: 0, spent: 0, shop: { ...NO_BONUS }, cleared: {}, best: {}, runs: 0, heroes: {}, jackpots: {}, hard: {}, hardOn: false, off: [] })
 
 /** 다음 단계 값 — 단계가 오를수록 비싸진다 */
 export const shopCost = (key: ShopKey, lv: number) => Math.round(SH[key].cost * (lv + 1) ** SH.growth)
@@ -42,6 +48,18 @@ export const shopMax = (key: ShopKey) => SH[key].max
 /** 깨야 열리는 스테이지 — 앞 스테이지를 깨면 다음이 열린다 */
 export const stageOpen = (m: RaidMeta, id: Exclude<StageId, 'trial'>) => { const i = STAGE_ORDER.indexOf(id); return i <= 0 || !!m.cleared[STAGE_ORDER[i - 1]!] }
 export const stageName = (id: StageId) => ST[id].name
+/** 판에 실제로 붙는 강화 — 꺼 둔 칸(off)은 0 */
+export const activeShop = (m: Pick<RaidMeta, 'shop' | 'off'>): Bonus => { const b = { ...m.shop }; for (const k of m.off) b[k] = 0; return b }
+/** 칸 끄기·켜기 — 산 적 없는 칸은 끌 것이 없다 (false) */
+export function toggleOff(m: RaidMeta, key: ShopKey) {
+  if (m.off.includes(key)) { m.off = m.off.filter(k => k !== key); return true }
+  if (m.shop[key] <= 0) return false
+  m.off = [...m.off, key]; return true
+}
+/** 82-HARD 「험」이 열렸나 — 그 스테이지를 (계정 누구라도) 한 번 깼으면 (VS Hyper 처럼 스테이지마다) */
+export const hardOpen = (m: Pick<RaidMeta, 'cleared'>, id: StageId) => !!m.cleared[id]
+/** 이 장수가 이 스테이지를 「험」으로 깼나 */
+export const hardCleared = (m: Pick<RaidMeta, 'hard'>, hero: string, id: StageId) => !!m.hard[hero]?.includes(id)
 /** 상점을 끝까지 올리는 데 드는 금. 추천 문턱은 자석의 예전 상한을 인수로 받는다. */
 export const shopTotal = (magnetCap: number = SH.magnet.max) => SHOP.reduce((sum, it) => { const max = it.key === 'magnet' ? Math.min(magnetCap, shopMax(it.key)) : shopMax(it.key); for (let lv = 0; lv < max; lv++) sum += shopCost(it.key, lv); return sum }, 0)
 /**
@@ -65,7 +83,7 @@ export function loadMeta(): RaidMeta {
     const m = JSON.parse(raw) as Partial<RaidMeta>
     const shop = { ...NO_BONUS }
     for (const k of Object.keys(shop) as ShopKey[]) shop[k] = Math.max(0, Math.min(shopMax(k), Math.floor(Number(m.shop?.[k] ?? 0)) || 0))
-    return { gold: Math.max(0, Math.floor(Number(m.gold) || 0)), spent: Math.max(0, Math.floor(Number(m.spent) || 0)), shop, cleared: m.cleared ?? {}, best: m.best ?? {}, runs: Math.max(0, Number(m.runs) || 0), heroes: cleanHeroes(m.heroes), jackpots: cleanJackpots(m.jackpots) }
+    return { gold: Math.max(0, Math.floor(Number(m.gold) || 0)), spent: Math.max(0, Math.floor(Number(m.spent) || 0)), shop, cleared: m.cleared ?? {}, best: m.best ?? {}, runs: Math.max(0, Number(m.runs) || 0), heroes: cleanHeroes(m.heroes), jackpots: cleanJackpots(m.jackpots), hard: cleanHeroes(m.hard), hardOn: m.hardOn === true, off: Array.isArray(m.off) ? [...new Set(m.off.filter((k): k is ShopKey => typeof k === 'string' && k in shop))] : [] }
   } catch { return fresh() }
 }
 export function saveMeta(m: RaidMeta) { try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* 사생활 창 등 — 이번 판만 */ } }
@@ -82,7 +100,7 @@ export const refundFee = (m: Pick<RaidMeta, 'spent'>) => m.spent <= 0 ? 0 : Math
 /** 산 것을 모두 되돌린다 — 지금 가진 금에서 값(refundFee)을 내고 쓴 금을 전부 돌려받는다 · 금이 모자라거나 쓴 금이 없으면 false */
 export function refund(m: RaidMeta) {
   const fee = refundFee(m); if (m.spent <= 0 || m.gold < fee) return false
-  m.gold += m.spent - fee; m.spent = 0; m.shop = { ...NO_BONUS }; return true
+  m.gold += m.spent - fee; m.spent = 0; m.shop = { ...NO_BONUS }; m.off = []; return true
 }
 const cleanHeroes = (x: unknown): Record<string, StageId[]> => {
   const out: Record<string, StageId[]> = {}
@@ -104,7 +122,7 @@ export function recordJackpots(m: RaidMeta, hero: string, five: number, eight: n
   r.five += count(five); r.eight += count(eight)
 }
 /** 판 결과를 적는다 — 받은 금 · 깸(휘장 · 그 장수의 깸) · 가장 오래 버틴 시간. 새로 휘장을 받았으면 first, 이 장수로 처음 깼으면 heroFirst */
-export function record(m: RaidMeta, stage: StageId, gold: number, won: boolean, seconds: number, hero?: string) {
+export function record(m: RaidMeta, stage: StageId, gold: number, won: boolean, seconds: number, hero?: string, hard = false) {
   m.gold += gold; m.runs++
   m.best[stage] = Math.max(m.best[stage] ?? 0, Math.floor(seconds))
   const first = won && !m.cleared[stage]
@@ -112,5 +130,9 @@ export function record(m: RaidMeta, stage: StageId, gold: number, won: boolean, 
   const mine = won && hero !== undefined ? (m.heroes[hero] ??= []) : null
   const heroFirst = mine !== null && !mine.includes(stage)
   if (heroFirst) mine.push(stage)
-  return { first, heroFirst }
+  // 82-HARD: 「험」으로 이겼으면 그 장수의 ★ — 처음이면 hardFirst
+  const hardMine = won && hard && hero !== undefined ? (m.hard[hero] ??= []) : null
+  const hardFirst = hardMine !== null && !hardMine.includes(stage)
+  if (hardFirst) hardMine.push(stage)
+  return { first, heroFirst, hardFirst }
 }

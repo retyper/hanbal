@@ -1318,6 +1318,14 @@ export const HAEBI_STAGES = {
     tiers: [['club', 'archer'], ['runner', 'slinger'], ['shield', 'dog'], ['berserker', 'firearcher'], ['iron', 'shaman']], art: {} },
 } as const
 /**
+ * 82-HARD 「험」 (11-25 결정 33 의 1번 · 12-08 형 「모은 돈으로 강화 다하니까 너무 쉽다」) — 이긴 스테이지마다 출전 화면에서 켜는 어려운 칸.
+ * 스테이지 배수(HAEBI_STAGES)에 한 번 더 곱한다. 힘은 주지 않고 금 · 장수마다 ★ 깸 표시만. 정예는 더 자주(eliteEvery 배).
+ * 값은 봇으로 잰다(tools/raid-hard-balance.ts): 상점 가득 계정의 5분 최저 체력이 90% 아래로 오게.
+ */
+export const HAEBI_HARD = { hp: 1.7, damage: 1.6, spawn: 1.3, bossHp: 1.7, giantHp: 1.5, gold: 1.5, eliteEvery: .73,
+  /** 스테이지마다 체력·피해·두목 체력에 한 번 더 — 숲은 바탕이 약해 같은 배수로는 상점 가득 계정의 5분 최저 체력이 89% (12-08 봇 12판) */
+  boost: { forest: 1.4, ford: 1, palisade: 1, snow: 1, fortress: 1, trial: 1 } } as const
+/**
  * 적 종류 — hp 는 그 시각 잡졸 체력의 배수 · share 는 토막 안에서 둘째 적이 나올 비율 · xp 는 떨어뜨리는 기세 · height 는 화면 키(px).
  * 몸짓: 창돌격꾼은 붉은 줄로 예고하고 곧게 돌진 · 투석꾼·불화살은 떨어질 자리에 고리 · 방패는 투사체를 덜 받음 · 개는 떼로 ·
  * 광전사는 반 아래면 빨라짐 · 철갑은 안 밀림 · 무당은 둘레 적을 북돋움 (빨라지고 덜 아픔)
