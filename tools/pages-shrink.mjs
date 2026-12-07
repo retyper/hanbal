@@ -49,7 +49,8 @@ const LOG = process.env.PAGES_SHRINK_LOG ?? ''
 const KINDS = {
   video: {
     test: (r) => /^realm\/(awaken-loop|awaken2-loop|raid\/ending)\/[^/]+\.mp4$/.test(r),
-    set: ['-vf', "scale=-2:'min(960,ih)'", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '64k'],
+    // 12-08 판이 1015MB 로 한도를 넘어 세로 960 → 720 (폰 가로 높이 428 · 사이트 판만 · 스팀은 원본)
+    set: ['-vf', "scale=-2:'min(720,ih)'", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '64k'],
     guard: { ratio: 1 },
   },
   // 본편 타이틀 영상(11-29): 가로 1600×900 은 크기 그대로 crf 26, 세로 1080×1920 은 세로 900 으로 (게임이 가로 고정이라 세로 판은 거의 안 뜬다).
@@ -57,6 +58,12 @@ const KINDS = {
   title: {
     test: (r) => /^realm\/title\/start-(16x9|9x16)\.mp4$/.test(r),
     set: ['-vf', "scale=-2:'min(900,ih)'", '-c:v', 'libx264', '-preset', 'medium', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an'],
+    guard: { ratio: 1 },
+  },
+  // 예고편(12-06 · 60초 1080p 27MB) · 사이트 판만 세로 720 crf 28 · 소리 aac 96k (12-08 한도)
+  trailer: {
+    test: (r) => /^realm\/trailer\/[^/]+\.mp4$/.test(r),
+    set: ['-vf', "scale=-2:'min(720,ih)'", '-c:v', 'libx264', '-preset', 'medium', '-crf', '28', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '96k'],
     guard: { ratio: 1 },
   },
   png: {
@@ -77,7 +84,8 @@ const KINDS = {
     guard: { ratio: 0.97, psnr: 37 },
   },
   webp: {
-    test: (r) => /^realm\/(hit\/|skill-body\/(aw[12]\/)?cut\/)[^.]+\.webp$/.test(r),
+    // 12-08 바탕 지운 초상(bust-cut · 서막 대화·궁전 · 34MB)도 · 한도
+    test: (r) => /^realm\/(hit\/|bust-cut\/|skill-body\/(aw[12]\/)?cut\/)[^.]+\.webp$/.test(r),
     set: { quality: 70, alphaQuality: 100, effort: 4, smartSubsample: true },
     guard: { ratio: 0.9, psnr: 30 },
   },
@@ -249,6 +257,7 @@ const ffOut = async (path, tmp, args) => { await run(FFMPEG, ['-hide_banner', '-
 const BAKE = {
   async video(path, src, tmp) { return ffOut(path, tmp, KINDS.video.set) },
   async title(path, src, tmp) { return ffOut(path, tmp, KINDS.title.set) },
+  async trailer(path, src, tmp) { return ffOut(path, tmp, KINDS.trailer.set) },
   async png(path, src) {
     const c = pngChunks(src)
     if (c.has('acTL') || c.has('iCCP') || c.has('gAMA') || c.has('cHRM')) return null
