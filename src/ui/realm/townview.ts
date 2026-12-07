@@ -448,7 +448,7 @@ export const TOWN_CSS = `
 .ap .pal2-seat.lock .pal2-face > img { opacity: .45; }
 .ap .pal2-seat > b { position: relative; margin-top: -9px; padding: 0 9px; border-radius: 9px; border: 1px solid #c9a45a; background: #1c1610f0; color: #ffe2a0; font-size: 13.5px; line-height: 1.45; white-space: nowrap; }
 .ap .pal2-seat.lock > b { border-color: #5a4630; color: #a3957a; }
-.ap .pal2-seat > small { max-width: 100%; font-size: 12.5px; font-weight: 700; color: #fff4dc; text-shadow: 0 1px 2px #000, 0 0 4px #000; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap .pal2-seat > small { max-width: 100%; font-size: 13.5px; font-weight: 700; color: #fff4dc; text-shadow: 0 1px 2px #000, 0 0 4px #000; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ap .pal2-seat .cjfx { max-width: 100%; padding: 1px 7px; border-radius: 8px; background: #0b0906e6; font-size: 13px; color: #b9f0a2; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ap .pal2-seat.chosen .pal2-face, .ap .pal2-seat.open .pal2-face { border-color: #ffe08a; box-shadow: 0 0 0 2px #e8c15a, 0 0 12px #f2c14ecc; }
 .ap .pal2-seat.chosen > b, .ap .pal2-seat.open > b { border-color: #ffe08a; background: #4a3612; }
@@ -464,7 +464,7 @@ export const TOWN_CSS = `
 .ap .pal2-seat.chosen .pal2-face.fig, .ap .pal2-seat.open .pal2-face.fig { box-shadow: none; }
 /* 빈 자리·잠긴 자리 = 사람 실루엣 (12-08 눈 검수 「동전 같은 원」) · 빈 자리는 따뜻한 그림자 + 「+」 · 잠긴 자리는 검은 그림자 + 자물쇠 */
 .ap .pal2-face.fig > img.ghost { filter: brightness(0) drop-shadow(0 0 1px #e0bd78aa); opacity: .62; -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 70%, transparent); }
-.ap .pal2-seat.lock .pal2-face.fig > img.ghost { filter: brightness(0); opacity: .5; }
+.ap .pal2-seat.lock .pal2-face.fig > img.ghost { filter: brightness(0) drop-shadow(0 0 1.5px #c9a45acc); opacity: .55; }
 /* 신하 앞 낮은 나무 난간 한 마디 (12-08 눈 검수 「허리 아래가 흐려진 채 바닥 없이 떠 있다」) · 그림 위·이름패 아래 */
 .ap .pal2-face.fig::before { content: ''; position: absolute; z-index: 1; left: -6%; right: -6%; bottom: 2%; height: 30%; background: var(--rail) center bottom / 100% 100% no-repeat; filter: brightness(.85) drop-shadow(0 4px 6px #000c); pointer-events: none; }
 .ap .pal2-seat > b, .ap .pal2-seat > small, .ap .pal2-seat > .cjfx { position: relative; z-index: 2; }
