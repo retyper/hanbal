@@ -8,8 +8,11 @@
 import { HAEBI_RUN as C, HAEBI_WIDE as W } from '../tune/params.ts'
 
 export interface Rect { left: number; top: number; right: number; bottom: number }
-/** gate: 안개 문 (0 = 열림 · 1 = 결전장까지 닫힘) · left~bottom: 지금 설 수 있는 땅 · warned: 닫히기 시작했다고 알린 문(0 없음 · 1 중간 보스 · 2 끝 보스) */
-export interface WideState extends Rect { gate: number; warned: 0 | 1 | 2 }
+/**
+ * gate: 안개 문 (0 = 열림 · 1 = 결전장까지 닫힘) · left~bottom: 지금 설 수 있는 땅 · warned: 닫히기 시작했다고 알린 문(0 없음 · 1 중간 보스 · 2 끝 보스) ·
+ * world: 83-BREACH 목책 돌파 판의 세로로 긴 길 (이 판만 · 있으면 이것이 세계이고 안개 문은 없다 · 옛 판은 이 칸이 없다)
+ */
+export interface WideState extends Rect { gate: number; warned: 0 | 1 | 2; world?: Rect }
 
 /** 원래 판 = 결전장 */
 export const BOARD: Readonly<Rect> = Object.freeze({ left: 0, top: 0, right: C.width, bottom: C.height })
@@ -18,10 +21,12 @@ const side = (W.screens - 1) / 2
 export const WORLD: Readonly<Rect> = Object.freeze({ left: -C.width * side, top: -C.height * side, right: C.width * (1 + side), bottom: C.height * (1 + side) })
 
 export const newWide = (): WideState => ({ gate: 0, warned: 0, left: WORLD.left, top: WORLD.top, right: WORLD.right, bottom: WORLD.bottom })
+/** 83-BREACH 세로로 긴 길 — 가로는 원래 판 폭(양옆은 절벽) · 세로는 top~bottom (설 수 있는 땅 = 세계 · 안개 문 없음) */
+export const newBreachWide = (top: number, bottom: number): WideState => ({ gate: 0, warned: 0, left: BOARD.left, top, right: BOARD.right, bottom, world: { left: BOARD.left, top, right: BOARD.right, bottom } })
 /** 지금 설 수 있는 땅 — 넓은 맵이 아니면 원래 판 */
 export const fieldBounds = (s: { wide?: WideState }): Readonly<Rect> => s.wide ?? BOARD
-/** 세계 전체 (날아가는 것이 사라지는 끝) — 넓은 맵이 아니면 원래 판 */
-export const worldBounds = (s: { wide?: WideState }): Readonly<Rect> => s.wide ? WORLD : BOARD
+/** 세계 전체 (날아가는 것이 사라지는 끝) — 넓은 맵이 아니면 원래 판 · 83-BREACH 는 그 판의 길 */
+export const worldBounds = (s: { wide?: WideState }): Readonly<Rect> => s.wide ? s.wide.world ?? WORLD : BOARD
 
 /**
  * 안개 문을 한 걸음 — t 판 시각 · midAt 중간 보스 때(없거나 이미 쓰러졌으면 null) · finalAt 끝 보스 때.
@@ -55,9 +60,10 @@ const VIEW: Rect = { left: 0, top: 0, right: 0, bottom: 0 }, RING: Rect = { left
  * 적이 나오는 둘레의 한 자리를 out 에 — 장수 화면 밖 spawnMargin 띠(땅 끝에 눌리면 거기까지).
  * side 0 왼 · 1 오른 · 2 위 · 3 아래 · p 그 변 위의 자리(0~1). 고른 변이 화면 안으로 눌렸으면 맞은편 → 다른 축(p 로 고름) 차례로 바꾼다.
  * 네 변이 다 화면 안이면(안개 문이 닫힌 결전장) 고른 변 그대로 = 옛 판의 「판 가장자리」와 같은 자리.
+ * f: 나올 수 있는 땅 (83-BREACH 는 장수 쪽 목책 안만 · 없으면 지금 땅)
  */
-export function ringSpot(s: { x: number; y: number; wide?: WideState }, side: number, p: number, out: { x: number; y: number }) {
-  const f = fieldBounds(s), v = simView(s, VIEW), m = W.spawnMargin, need = m * W.spawnOpen
+export function ringSpot(s: { x: number; y: number; wide?: WideState }, side: number, p: number, out: { x: number; y: number }, f: Readonly<Rect> = fieldBounds(s)) {
+  const v = simView(s, VIEW), m = W.spawnMargin, need = m * W.spawnOpen
   RING.left = Math.max(f.left, v.left - m); RING.right = Math.min(f.right, v.right + m); RING.top = Math.max(f.top, v.top - m); RING.bottom = Math.min(f.bottom, v.bottom + m)
   const open = [v.left - RING.left >= need, RING.right - v.right >= need, v.top - RING.top >= need, RING.bottom - v.bottom >= need]
   if (!open[side]) {
@@ -68,9 +74,9 @@ export function ringSpot(s: { x: number; y: number; wide?: WideState }, side: nu
   out.y = side === 2 ? RING.top + 24 : side === 3 ? RING.bottom - 15 : RING.top + 40 + p * (RING.bottom - RING.top - 55)
 }
 
-/** 큰 놈 사냥 — 정예가 나올 자리: 장수에게서 a 쪽으로 화면 huntNear~huntFar 장(u 0~1) · 땅 밖이면 그 축을 뒤집고 · 그래도 밖이면 땅 끝 안쪽에 */
-export function huntSpot(s: { x: number; y: number; wide?: WideState }, a: number, u: number, out: { x: number; y: number }) {
-  const f = fieldBounds(s), k = W.huntNear + (W.huntFar - W.huntNear) * u, dx = Math.cos(a) * k * C.width, dy = Math.sin(a) * k * C.height
+/** 큰 놈 사냥 — 정예가 나올 자리: 장수에게서 a 쪽으로 화면 huntNear~huntFar 장(u 0~1) · 땅 밖이면 그 축을 뒤집고 · 그래도 밖이면 땅 끝 안쪽에 (f: 83-BREACH 는 장수 쪽 목책 안만) */
+export function huntSpot(s: { x: number; y: number; wide?: WideState }, a: number, u: number, out: { x: number; y: number }, f: Readonly<Rect> = fieldBounds(s)) {
+  const k = W.huntNear + (W.huntFar - W.huntNear) * u, dx = Math.cos(a) * k * C.width, dy = Math.sin(a) * k * C.height
   const lo = f.left + W.huntInset, hi = f.right - W.huntInset, top = f.top + W.huntInset, bottom = f.bottom - W.huntInset
   let x = s.x + dx, y = s.y + dy
   if (x < lo || x > hi) x = s.x - dx

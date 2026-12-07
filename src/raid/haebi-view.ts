@@ -48,6 +48,8 @@ import { CARD_FRAME_PATHS } from './card-skins.ts'
 import { awakeCastDim, drawAwakeCastDim, drawAwakeUlt } from './awake-ult-view.ts'
 import { HAEBI_WIDE as WD } from '../tune/params.ts'
 import { GROUND_PATHS, PROP_PATHS, drawWideGround, drawWideFog, edgeArrows, drawEdgeArrows, inView, wideProps, drawWideProp, type WideProp } from './wide-view.ts'
+import { BREACH_ART, BREACH_PATHS, drawBreachGround, drawLineArchers, drawTent } from './breach-view.ts'
+import type { Palisade } from './palisade.ts'
 
 /** 돌팔매 묶음의 돌 · 바위 (전용 그림 H56~H58 이 오기 전엔 본편 바위 그림을 빌린다) */
 const ROCK = 'fx/rock.png'
@@ -67,6 +69,8 @@ export const imagePaths = [...CARD_FRAME_PATHS, genArtOf('haebi').file, genArtOf
   ...['boss-ford', 'boss-palisade', 'boss-snow', 'boss-fortress', ...Object.values(MOB_ART), 'elite-forest', 'elite-ford', 'elite-palisade', 'elite-snow', 'elite-fortress'].map(n => `anim-px/${n}.png`), 'raid/snow.webp', 'raid/fortress.webp', ...FX_PATHS,
   // 11-22 51-2 스테이지마다 새 적 (Codex 67 · tools/sprite-kit/bake-stage-enemies.py)
   ...STAGE_ART_PATHS,
+  // 12-08 83-BREACH 목책 돌파: 궁수 · 막사 둘 · 벼랑 둘 (Codex 86 · tools/sprite-kit/siege-art.py)
+  ...BREACH_PATHS,
   // 11-22 59-WIDE 넓은 맵: 이어 깔리는 바닥 다섯 (tools/sprite-kit/ground-tile.py) · 낱개 장식 34개 (Codex 80 · tools/sprite-kit/map-props.py)
   ...GROUND_PATHS, ...PROP_PATHS,
   // 65-BUILD 설치 갈래 — 항아리 그림 (망루·목책은 위 장식 그림을 빌린다)
@@ -813,9 +817,10 @@ function fieldBackdrop(bg: HTMLImageElement, W: number, H: number) {
 const PALISADE_ART = { wall: 'raid/palisade-wall.png', broken: 'raid/palisade-broken.png', gate: 'raid/palisade-gate.png', open: 'raid/palisade-gate-open.png', smashed: 'raid/palisade-gate-broken.png' } as const
 /** 목책 발밑 그늘 — 땅 차례에 길 하나로 (열린 문은 기둥뿐이라 빼고) */
 function drawPalisadeShadow(ctx: CanvasRenderingContext2D, s: HaebiRun) {
-  const P = s.palisade!, V = WL.view
+  const V = WL.view
   ctx.beginPath()
-  for (const p of P.pieces) if (p.kind !== 'o') { const cx = (p.x0 + p.x1) / 2, rx = (p.x1 - p.x0) * V.shadowWidth; ctx.moveTo(cx + rx, P.y + V.foot); ctx.ellipse(cx, P.y + V.foot, rx, V.shadowHeight, 0, 0, TAU) }
+  // 83-BREACH 는 줄이 여럿 (next 로 잇는다) · 옛 판은 한 줄
+  for (let P: Palisade | undefined = s.palisade; P; P = P.next) for (const p of P.pieces) if (p.kind !== 'o') { const cx = (p.x0 + p.x1) / 2, rx = (p.x1 - p.x0) * V.shadowWidth; ctx.moveTo(cx + rx, P.y + V.foot); ctx.ellipse(cx, P.y + V.foot, rx, V.shadowHeight, 0, 0, TAU) }
   const a = ctx.globalAlpha; ctx.fillStyle = '#0b0806'; ctx.globalAlpha = a * V.shadowAlpha; ctx.fill(); ctx.globalAlpha = a
 }
 /** 부서진 마디에서 나무 조각이 튀고 흙먼지가 인다 (부서진 때부터 debrisLife 초 · 마디 자리로 정한 각 · 난수 없음) */
@@ -835,7 +840,7 @@ function drawPalisadeDebris(ctx: CanvasRenderingContext2D, images: Map<string, H
 /** 부서질 때 판이 떤다 — 가장 최근에 부서진 마디의 나이로 (큰 문은 두 배) */
 function palisadeQuake(s: HaebiRun) {
   let q = 0
-  for (const p of s.palisade!.pieces) if (p.brokenAt !== undefined) { const k = 1 - (s.t - p.brokenAt) / WL.view.breakShakeLife; if (k > 0) q = Math.max(q, WL.view.breakShake * k * (p.kind === 'g' ? WL.view.gateShake : 1)) }
+  for (let P: Palisade | undefined = s.palisade; P; P = P.next) for (const p of P.pieces) if (p.brokenAt !== undefined) { const k = 1 - (s.t - p.brokenAt) / WL.view.breakShakeLife; if (k > 0) q = Math.max(q, WL.view.breakShake * k * (p.kind === 'g' ? WL.view.gateShake : 1)) }
   return q
 }
 /**
@@ -843,16 +848,20 @@ function palisadeQuake(s: HaebiRun) {
  * 성한 말뚝 · 부서진 말뚝 · 큰 문(닫힘 · 부서지면 쪼개진 문짝) · 열린 문(기둥과 가로대). 맞으면 번쩍이며 흔들리고(판의 flash) · 깎인 체력 막대 ·
  * 장수가 마디 바로 뒤에 서면 그 마디를 옅게 (가려 안 보이지 않게).
  */
-function drawPalisade(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, time: number) {
-  const P = s.palisade!, V = WL.view
+function drawPalisade(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, time: number, P: Palisade = s.palisade!) {
+  const V = WL.view
+  // 83-BREACH 줄 위 궁수 — 말뚝 뒤에 (마디보다 먼저)
+  if (s.breach) drawLineArchers(ctx, images, s, P)
   for (let i = 0; i < P.pieces.length; i++) {
-    const p = P.pieces[i]!, width = p.x1 - p.x0, cx = (p.x0 + p.x1) / 2
-    const img = images.get(PALISADE_ART[p.kind === 'w' ? p.hp > 0 ? 'wall' : 'broken' : p.kind === 'o' ? 'open' : p.hp > 0 ? 'gate' : 'smashed'])
+    const p = P.pieces[i]!, width = p.x1 - p.x0, cx = (p.x0 + p.x1) / 2, stake = p.kind === 'w' || p.kind === 'k'
+    const img = images.get(PALISADE_ART[stake ? p.hp > 0 ? 'wall' : 'broken' : p.kind === 'o' ? 'open' : p.hp > 0 ? 'gate' : 'smashed'])
     if (!img) continue
-    const dw = p.kind === 'w' ? width * (p.hp > 0 ? V.wallDraw : V.brokenDraw) : width + V.gateOverhang * 2, dh = img.height * dw / img.width
+    const dw = stake ? width * (p.hp > 0 ? V.wallDraw : V.brokenDraw) : width + V.gateOverhang * 2, dh = img.height * dw / img.width
     const k = p.flash > 0 ? p.flash / WL.flash : 0, top = P.y + V.foot - dh, left = cx - dw / 2 + (k ? Math.sin(time * V.shakeHz + i * 1.7) * V.shake * k : 0)
     const a = ctx.globalAlpha, fade = s.y < P.y && s.y > top && Math.abs(s.x - cx) < dw / 2 + V.behindPad ? V.behindAlpha : 1
     ctx.globalAlpha = a * fade; ctx.drawImage(img, left, top, dw, dh)
+    // 83-BREACH 약한 마디: 금 간 자국 (코드로 · 그림 없이)
+    if (p.kind === 'k' && p.hp > 0) { ctx.strokeStyle = WL.view.crackColor; ctx.lineWidth = WL.view.crackWidth; ctx.beginPath(); for (const [x0, y0, x1, y1] of WL.view.cracks) { ctx.moveTo(left + dw * x0, top + dh * y0); ctx.lineTo(left + dw * x1, top + dh * y1) } ctx.stroke() }
     // 맞은 번쩍: 같은 그림을 빛으로 한 번 더 (적이 맞을 때와 같은 결 · filter 없이)
     if (k) { const op = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * fade * C.flashAdd * k; ctx.drawImage(img, left, top, dw, dh); ctx.globalCompositeOperation = op }
     ctx.globalAlpha = a
@@ -865,8 +874,8 @@ function drawPalisade(ctx: CanvasRenderingContext2D, images: Map<string, HTMLIma
     }
   }
 }
-/** 그리는 차례 (위에서 아래로) — 판마다 다시 쓰는 배열 · false = 목책 줄 (56-C) */
-const order: (HaebiRun['enemies'][number] | WideProp | Structure | null | false)[] = []
+/** 그리는 차례 (위에서 아래로) — 판마다 다시 쓰는 배열 · Palisade = 목책 줄 하나 (56-C · 83-BREACH 는 줄마다) */
+const order: (HaebiRun['enemies'][number] | WideProp | Structure | Palisade | null)[] = []
 /** 59-WIDE 지금 화면 틀 — 틀마다 다시 쓰는 그릇 */
 const WIDE_VIEW = { left: 0, top: 0, right: 0, bottom: 0 }
 /**
@@ -908,7 +917,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   if (view) {
     // 흔들림까지 넣은 실제 화면 틀 (바닥을 이만큼 칠하고 · 이 밖은 거른다)
     view.left = -bx / bz; view.top = -by / bz; view.right = (W - bx) / bz; view.bottom = (H - by) / bz
-    drawWideGround(ctx, images, s, bg, view); drawWideFog(ctx, s, view, time, criticalLow)
+    drawWideGround(ctx, images, s, bg, view); drawWideFog(ctx, s, view, time, criticalLow); if (s.breach) drawBreachGround(ctx, images, s, view)
   } else {
     const baked = bg && fieldBackdrop(bg, W, H)
     if (baked) ctx.drawImage(baked, 0, 0)
@@ -956,7 +965,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   if (destination) decal(ctx, images, 'mark-move', destination.x, destination.y, 30, 26, .85)
   // 발밑 그림자는 길 하나로 한 번에 칠한다 (적마다 fill 하던 것 · 폰 프레임 11-17) — 땅이라 모든 몸보다 먼저 그려도 된다
   ctx.fillStyle = '#07181655'; ctx.beginPath()
-  for (const e of s.enemies) { if(e.giant||isWarlord(e))continue; if (view && !inView(view, e.x, e.y, 30)) continue; const rx = e.kind === 'boss' || e.kind === 'elite' ? 24 : 16; ctx.moveTo(e.x + rx, e.y + 2); ctx.ellipse(e.x, e.y + 2, rx, 6, 0, 0, Math.PI * 2) }
+  for (const e of s.enemies) { if(e.giant||isWarlord(e)||e.tent!==undefined)continue; if (view && !inView(view, e.x, e.y, 30)) continue; const rx = e.kind === 'boss' || e.kind === 'elite' ? 24 : 16; ctx.moveTo(e.x + rx, e.y + 2); ctx.ellipse(e.x, e.y + 2, rx, 6, 0, 0, Math.PI * 2) }
   ctx.fill()
   // 12-01 대두목: 발밑 어두운 타원 + 얇은 붉은 고리 (정예 표식 · 낙하 중엔 작고 옅게)
   for (const e of s.enemies) if (isWarlord(e) && e.hp > 0) { const sh = entryShift(e); drawWarlordGround(ctx, sh.x || sh.y ? { ...e, x: e.x + sh.x, y: e.y + sh.y } : e, artHeight(e.kind, s.stage) * BFEEL.warlord.scale.v, warlordLook(e, s.stage).dy) }
@@ -965,22 +974,22 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   const fallen = ending?.kind === 'victory' ? s.giantFlow?.finalOwner?.giant : undefined
   if (fallen?.kind === 'tiger') drawTigerFall(ctx, images, fallen, ending!.elapsed); else if (fallen?.kind === 'bulgasari') drawBulgasariFall(ctx, images, fallen, ending!.elapsed); else if (fallen?.kind === 'gumiho') drawGumihoFall(ctx, images, fallen, ending!.elapsed); else if (fallen?.kind === 'shaman') drawShamanFall(ctx, images, fallen, ending!.elapsed)
   if (s.palisade) drawPalisadeShadow(ctx, s)
-  // 위에서 아래로 그린다 (null = 장수 · false = 목책 줄) — 판마다 새 배열을 만들지 않는다
-  const wallY = s.palisade?.y ?? 0
-  order.length = 0; for (const e of s.enemies) if (!view || e.giant || inView(view, e.x, e.y)) order.push(e); order.push(null); if (s.palisade) order.push(false)
-  if (view) for (const p of wideProps(s)) if (inView(view, p.x, p.y, Math.max(p.height, p.width / 2))) order.push(p)
+  // 위에서 아래로 그린다 (null = 장수 · Palisade = 목책 줄) — 판마다 새 배열을 만들지 않는다
+  order.length = 0; for (const e of s.enemies) if (!view || e.giant || inView(view, e.x, e.y)) order.push(e); order.push(null); for (let L: Palisade | undefined = s.palisade; L; L = L.next) order.push(L)
+  if (view && !s.breach) for (const p of wideProps(s)) if (inView(view, p.x, p.y, Math.max(p.height, p.width / 2))) order.push(p)
   if (s.build) for (const it of s.build.items) if (!view || inView(view, it.x, it.y)) order.push(it)
   // 쓰러짐 KO 동안 장수는 적보다 위에 (누운 몸을 가리지 않게) · 둘레 적은 옅게 (koNear)
   const ko = ending?.kind === 'defeat' ? Math.min(1, koZoom(ending.elapsed - END.defeat.freeze)) : 0, heroKey = ko ? Infinity : s.y
-  order.sort((a, b) => (a ? a.y : a === null ? heroKey : wallY) - (b ? b.y : b === null ? heroKey : wallY))
+  order.sort((a, b) => (a ? a.y : heroKey) - (b ? b.y : heroKey))
   const archer = s.mode === 'stage' ? barrageArcher(s, cam ? fieldView(cam) : undefined) : undefined
   // 적 몸을 그린 뒤 판 변환(위에서 건 카메라·흔들림 그대로)으로 되돌린다 — 적마다 save/restore 하지 않는다
   // (11-22 · 11-17 sprite 와 같은 길: 목책 거대 두목 판은 적이 200명 넘어 save 가 틀마다 200번 넘었다)
   for (const e of order) {
-    if (e === false) { drawPalisade(ctx, images, s, time); if (takeHeroBehind()) heroSilhouette?.(); continue }
+    if (e && 'pieces' in e) { drawPalisade(ctx, images, s, time, e); if (takeHeroBehind()) heroSilhouette?.(); continue }
     if (e && 'sprite' in e) { drawWideProp(ctx, images, e, s.x, s.y); continue }
     if (e && 'push' in e) { drawStructure(ctx, images, s, e); continue }
     if (e) {
+      if (e.tent !== undefined) { drawTent(ctx, images, e); continue }   // 83-BREACH 막사 (걷지 않는 적)
       if(e.giant){const g=heldGiant(e.giant);if(g.kind==='tiger')drawTiger(ctx,images,g,{heroX:s.x,heroY:s.y});else if(g.kind==='bulgasari')drawBulgasari(ctx,images,g,{heroX:s.x,heroY:s.y});else if(g.kind==='gumiho')drawGumiho(ctx,images,g,{heroX:s.x,heroY:s.y,daze:e.daze});else if(g.kind==='shaman')drawShaman(ctx,images,g,{heroX:s.x,heroY:s.y});else drawImugiParent(ctx,images,g,{bounds:cam?fieldView(cam):{left:0,top:0,right:W,bottom:H},density});drawGroggy(ctx, s, e);if(takeHeroBehind())heroSilhouette?.();continue}   // 64-BREAK 그로기 별
       const big = e.kind === 'boss' || e.kind === 'elite', h = mobHeight(e.kind)
       const target = s.mode === 'vanguard' && e.kind === 'boss'
@@ -1242,6 +1251,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   // 59-WIDE 화면 가장자리 화살표: 화면 밖 정예(큰 놈 사냥) · 땅의 상자 · 닫히는 결전장 — 판 안의 그림을 작게 (글 없음)
   if (s.wide && cam && !ending?.active) drawEdgeArrows(ctx, edgeArrows(s, cam), time, (kind, x, y, r) => {
     if (kind === 'chest') { const img = images.get('raid/chest.png'); if (img) ctx.drawImage(img, x - r * .85, y - r * .85, r * 1.7, r * 1.7) }
+    else if (kind === 'tent' || kind === 'gate') { const img = images.get(kind === 'tent' ? BREACH_ART.tent : PALISADE_ART.gate); if (img) { const w = r * 1.8, h = img.height * w / img.width; ctx.drawImage(img, x - w / 2, y - h / 2, w, h) } }   // 83-BREACH 다음 목표
     else { const mob = kind === 'elite' ? 'elite' : 'boss', h = artHeight(mob, s.stage); sprite(ctx, images, warlord(mob, s.stage), x, y + h * WD.view.arrow.face, h, 4, 1) }
   })
   if (s.hurt > 0) { ctx.strokeStyle = '#ff735a99'; ctx.lineWidth = 12; ctx.strokeRect(0, 0, W, H) }

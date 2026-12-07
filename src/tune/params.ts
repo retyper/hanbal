@@ -1303,7 +1303,7 @@ export const HAEBI_STAGES = {
   ford: { name: '물안개 여울', length: 1, hp: 1.7, damage: 1.8, spawn: 1.3, bossHp: 1.8, gold: 2, bg: 'ford.webp', boss: 'boss-ford', bossName: '여울 물두령', eliteName: '정예 여울 도적', elite: 'elite-ford',
     tiers: [['dog', 'runner'], ['runner', 'dog'], ['shield', 'berserker'], ['berserker', 'archer'], ['iron', 'dog']],
     art: { runner: { file: 'enemy-ford-pole', scale: 1.07 }, berserker: { file: 'enemy-ford-net', scale: 1.029 }, archer: { file: 'enemy-ford-barrage-archer', scale: 1.228 } } },
-  palisade: { name: '불가사리 사냥', length: 1, hp: 2.2, damage: 2.2, spawn: 1.4, bossHp: 2.8, gold: 3.2, bg: 'palisade.webp', boss: 'boss-palisade', bossName: '배신한 성주', eliteName: '정예 수비병', elite: 'elite-palisade',
+  palisade: { name: '목책 돌파', length: 1, hp: 2.2, damage: 2.2, spawn: 1.4, bossHp: 2.8, gold: 3.2, bg: 'palisade.webp', boss: 'boss-palisade', bossName: '배신한 성주', eliteName: '정예 수비병', elite: 'elite-palisade',
     tiers: [['shield', 'runner'], ['iron', 'dog'], ['berserker', 'shield'], ['runner', 'firearcher'], ['iron', 'archer']],
     art: { runner: { file: 'enemy-palisade-spear', scale: 1.133 }, shield: { file: 'enemy-palisade-wood-shield', scale: 1.091 }, archer: { file: 'enemy-palisade-barrage-marksman', scale: 1.36 } } },
   /** 11-16 H47·H50~H52: 설원 고개 — 범(멈칫 뒤 길게 덮침) · 반달곰(일어서서 내려침 · 아주 단단함) · 맥족 투창 사냥꾼(붉은 줄 뒤 창) · 두목 H54 설산 우두머리(쇠도리깨) */
@@ -1453,6 +1453,35 @@ export const HAEBI_PALISADE = {
     debrisLife: .6, debris: 9, debrisSpeed: 170, debrisLift: 120, debrisGravity: 420, debrisSize: 16, debrisFrom: 30, debrisSpin: 9,
     dustSpread: .35, dustRise: 30, dustGrow: 2,
     breakShake: 5, breakShakeLife: .3, gateShake: 2, shadowAlpha: .28, shadowHeight: 7, shadowWidth: .56,
+    // 83-BREACH 약한 마디(k)의 금 — 그림 상자 안 몫 [x0, y0, x1, y1]
+    crackColor: '#1a0f08d0', crackWidth: 2.5, cracks: [[.3, .25, .55, .5], [.55, .5, .42, .72], [.55, .5, .74, .62]],
+  },
+} as const
+/**
+ * 83-BREACH 목책 돌파 (12-07 형: 「큰스테이지 만들어서 돌파를 시키건」 · docs/realm/battle-study/raid-palisade-review-20261207.md 4·6절 안 A 줄인 꼴) — 목책 판에만.
+ * 세로로 긴 길: 가로는 원래 판 폭(HAEBI_RUN.width · 양옆은 절벽) · 세로는 top~bottom(판 좌표 · 원래 판 0~height 가 본진 앞마당 = 거대 두목과 싸우는 자리).
+ * 장수는 아래(startY)에서 올라간다. 목책 줄은 lines 차례로 본진(맨 앞 · 원래 판의 줄 자리) → 바깥 줄 · 줄마다 큰 문 하나(g)와 약한 마디(k) 몇 · 판 폭을 빈틈없이 막는다.
+ * layout: w 말뚝 · k 약한 마디 · g 큰 문(두 마디 폭) · archers 궁수가 선 마디 번호 · 체력은 말뚝 wallHp · 약한 마디 weakHp · 문 gateHp.
+ * archer: 성한 마디 위 궁수 — 장수가 range 안이면 every 초마다 화살 하나(damage × 시간 위협 · 판의 적 화살 길 · speed px/초 · 마디 위 lift px 에서) · 그 마디나 그 줄의 큰 문이 부서지면 물러난다.
+ * tent: 줄 뒤 막사 — 장수가 wake px(세로) 안에 오면 every 초마다 잡졸 하나(막사마다 살아 있는 것 cap 까지 · 문 앞 door px 폭에서) · 부수면 멈춘다(hp · 부순 기세 xp) · spots 줄마다 [x, y].
+ * midAt: 본진 큰 문이 이때(초)까지 안 부서지면 성주가 문을 안에서 부수고 나온다 (본진 큰 문을 부수면 성주 · 큰 문이 부서진 줄의 궁수는 물러난다) · giantDelay: 성주가 쓰러지고 불가사리가 나오기까지 초 · timeCap: 판 시간 상한(초 · 넘으면 진다) ·
+ * spawn: 이 판의 잡졸 나옴 배수(길이 좁아 같은 수도 빽빽하다) · zonePad: 장수 쪽 땅의 끝을 닫힌 줄에서 이만큼 띄운다(px) · midHp·giantHp: 성주·불가사리 체력 배수(두 줄을 넘는 동안 레벨이 차서 · tools/raid-breach-balance.ts) · damage: 장수가 받는 피해 배수 (잡졸 세기 자체는 시간 위협으로 오르기만 한다 · 시간에 따라 올리는 꼴은 상점 가득 이김 100% 로 쉬워져 버렸다)
+ * view: 막사 폭 tentWidth(발 tentFoot px 아래 · 불탄 막사는 burntScale 배) · 궁수 키 archerHeight(가슴 archerChest 몫에서 화살이 나간다 · 쏜 뒤 shootShow 초 쏨 · 쏘기 drawShow 초 전 당김 · 쓰러져 archerFall 초) ·
+ *   벼랑 폭 cliffWidth · 세로 cliffStep 마다 · 바깥으로 cliffInset 걸침 · 막대 barWidth·barHeight·barLift · 번쩍 flashK · 목표 화살표 테 goal(목표 goalLift px 위를 가리킨다)
+ */
+export const HAEBI_BREACH = {
+  top: -420, bottom: 2160, startY: 2000,
+  lines: [
+    { y: 205, layout: 'wwwkwwwwgwwwwkwww', wallHp: 20000, weakHp: 12000, gateHp: 36000, archers: [2, 4, 7, 9, 12, 14] },
+    { y: 1150, layout: 'wwkwwwwwgwwwwwkww', wallHp: 12000, weakHp: 6000, gateHp: 14000, archers: [3, 7, 9, 13] },
+  ],
+  archer: { range: 380, every: 2.6, damage: 4, speed: 260, lift: 46 },
+  tent: { hp: 4000, every: 5.5, cap: 6, wake: 820, xp: 40, door: 60, spots: [[[260, 40], [860, 40]], [[300, 970], [820, 970]]] },
+  midAt: 300, giantDelay: 3, timeCap: 660, spawn: 1.25, zonePad: 40, midHp: 2, giantHp: 2.4, damage: 1.7,
+  view: {
+    tentWidth: 230, tentFoot: 40, burntScale: .92, archerHeight: 74, archerChest: .62, shootShow: .3, drawShow: .7, archerFall: .7,
+    cliffWidth: 250, cliffStep: 200, cliffInset: 90, cliffAlpha: 1, barWidth: .5, barHeight: 5, barLift: 4, flashK: 7,
+    goal: '#ffd66a', goalLift: 30,
   },
 } as const
 

@@ -4,8 +4,8 @@
  * ③ 낱개 장식(public/realm/raid/props/ · 씨앗으로 흩는다 · HAEBI_WIDE.view.props · scatter). 그 위에 안개 문(닫히는 고리)과 화면 가장자리 화살표(정예 · 땅의 상자 · 결전장).
  * 보이는 것만 그린다: 바닥은 화면만큼만 칠하고, 결전장·안개·장식은 화면에 걸칠 때만.
  */
-import { HAEBI_RUN as C, HAEBI_WIDE as WD } from '../tune/params.ts'
-import type { HaebiRun } from './haebi.ts'
+import { HAEBI_RUN as C, HAEBI_WIDE as WD, HAEBI_BREACH as HB } from '../tune/params.ts'
+import { breachGoal, type HaebiRun } from './haebi.ts'
 import { BOARD, type Rect } from './wide.ts'
 
 const V = WD.view, TAU = Math.PI * 2
@@ -97,7 +97,7 @@ export function drawWideFog(ctx: CanvasRenderingContext2D, s: HaebiRun, view: Re
 }
 
 // ── 화면 가장자리 화살표 ──
-export type ArrowKind = 'elite' | 'chest' | 'arena'
+export type ArrowKind = 'elite' | 'chest' | 'arena' | 'tent' | 'gate'
 export interface EdgeArrow { kind: ArrowKind; x: number; y: number; angle: number }
 const ARROWS: EdgeArrow[] = []
 /**
@@ -116,6 +116,9 @@ export function edgeArrows(s: HaebiRun, cam: { zoom: number; x: number; y: numbe
     ARROWS.push({ kind, x: W / 2 + dx * k, y: H / 2 + dy * k, angle: Math.atan2(dy, dx) })
   }
   // 닫히는 동안 결전장 밖에 있으면 가운데로
+  // 83-BREACH 다음 목표(막사 · 부술 마디 · 뚫린 자리) — 맨 먼저 (max 에 잘리지 않게)
+  const goal = s.breach ? breachGoal(s) : null
+  if (goal) add(goal.kind === 'tent' ? 'tent' : 'gate', goal.x, goal.y - HB.view.goalLift)
   if (s.wide.gate > 0 && s.wide.gate < 1 && (s.x < BOARD.left || s.x > BOARD.right || s.y < BOARD.top || s.y > BOARD.bottom)) add('arena', W / 2, H / 2)
   for (const e of s.enemies) if (e.kind === 'elite' && e.hp > 0) add('elite', e.x, e.y - 30)
   for (const c of s.chests ?? []) if (c.state === 'ground') add('chest', c.x, c.y - 12)
@@ -127,7 +130,7 @@ export function drawEdgeArrows(ctx: CanvasRenderingContext2D, arrows: readonly E
   const A = V.arrow
   for (const a of arrows) {
     const bob = Math.sin(time * A.bobRate) * A.bob, cos = Math.cos(a.angle), sin = Math.sin(a.angle), x = a.x + cos * bob, y = a.y + sin * bob
-    const color = a.kind === 'elite' ? A.foe : a.kind === 'chest' ? A.loot : A.arena
+    const color = a.kind === 'elite' ? A.foe : a.kind === 'chest' ? A.loot : a.kind === 'arena' ? A.arena : HB.view.goal
     ctx.save()
     ctx.fillStyle = A.rim + 'cc'; ctx.strokeStyle = color; ctx.lineWidth = 3
     ctx.beginPath(); ctx.arc(x, y, A.badge, 0, TAU); ctx.fill(); ctx.stroke()

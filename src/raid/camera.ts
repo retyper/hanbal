@@ -67,6 +67,7 @@ const CAM: Rect = { left: 0, top: 0, right: 0, bottom: 0 }
  */
 export function cameraBounds(s: { wide?: WideState }): Readonly<Rect> | undefined {
   const w = s.wide; if (!w) return undefined
+  if (w.world) return w.world   // 83-BREACH 세로 길 — 안개 문 없이 길 전체
   const lag = WD.view.camLag, k = w.gate <= lag ? 0 : (w.gate - lag) / (1 - lag)
   CAM.left = WORLD.left + (BOARD.left - WORLD.left) * k; CAM.top = WORLD.top + (BOARD.top - WORLD.top) * k
   CAM.right = WORLD.right + (BOARD.right - WORLD.right) * k; CAM.bottom = WORLD.bottom + (BOARD.bottom - WORLD.bottom) * k
