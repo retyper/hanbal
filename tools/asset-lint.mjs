@@ -24,6 +24,7 @@ import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { decodePng, encodePng, spriteStrip } from './png.mjs'
 import { motionFindings } from './asset-motion.mjs'
+import { stripCellMetrics, cellStyleFindings } from './asset-cellstyle.mjs'
 
 const REPO = new URL('..', import.meta.url)
 const P = (rel) => new URL(rel, REPO)
@@ -59,6 +60,7 @@ const CHECKS = {
   L4: { name: '띠-파일', blocks: '띠 파일이 없거나 비었거나 칸 수가 틀려 그림이 깨지는 것을 막는다' },
   L5: { name: '명령그림', blocks: '전장 명령 둘이 같은 그림을 쓰거나(돌격=내닫기) 옛 깃발 그림이 단추에 남는 것을 막는다' },
   L7: { name: '동작·화풍', blocks: '서기와 다른 색·질감, 반복 자세, 칸 경계에서 잘린 동작을 찾는다' },
+  L8: { name: '칸마다-결·몸', blocks: '서기 칸과 걷기·공격·맞음 칸의 윤곽·명암·질감·어둠·채도·키가 크게 달라 그림체·비율이 바뀌는 띠를 막는다 (형 12-07 「idle 이랑 걷기랑 그림체도 다르고 비율도 다르고 얼굴도 달라」 · 원인을 고쳐라: 그 칸을 서기 0 을 붙여 다시 그린다)' },
   L6: { name: '눈검수', blocks: '서 있을 때와 공격할 때 얼굴·머리·옷 짜임이 달라 다른 사람처럼 보이는 띠를 막는다 (색 숫자가 못 잡는 것 · Claude 눈 검수 결과)' },
 }
 
@@ -326,6 +328,8 @@ export async function inspectSpriteFiles(files) {
         ...checkL2([row], users, looks).fails.map(f => f.msg),
         ...checkL3([row], users).fails.map(f => f.msg),
         ...motion.flatMap(issue => issue.frames.map(frame => `${issue.code}: ${issue.phase} ${frame}`)),
+        // L8 칸마다 결·몸 (형 12-07) — 서기 칸 0 과 그림체·키가 달라진 칸
+        ...cellStyleFindings(stripCellMetrics(s)).map(i => `cellstyle: ${i.what} ${i.cell} (${i.d})`),
       ]
       return {key, issues, heads: row.head?.heads ?? null, palette: row.idn.dist}
     } catch (error) {
@@ -460,7 +464,12 @@ async function main() {
     id: r.key + ':' + code + ':' + phase + ':' + frame,
     msg: r.key + ' ' + phase + ' 칸 ' + frame + ' · ' + ({ palette:'대기 칸과 색 차이', edge:'그림이 칸 경계에 닿음', repeat:'같은 자세 반복', texture:'대기 칸과 명암 경계의 밀도 차이' })[code],
   })))) }
-  const res = { L1: l1, L2: l2, L3: l3, L4: l4, L5: l5, L6: l6, L7: l7 }
+  const cellStyle = inspected.map(r => ({ key: r.key, issues: cellStyleFindings(stripCellMetrics(r.s)) }))
+  const l8 = { pass: cellStyle.filter(r => !r.issues.length).length, fails: cellStyle.flatMap(r => [...new Set(r.issues.map(i => i.cell))].map(cell => ({
+    id: r.key + ':cell:' + cell,
+    msg: r.key + ' 칸 ' + cell + ' · 서기 칸 0 과 ' + r.issues.filter(i => i.cell === cell).map(i => ({ outline:'윤곽', contrast:'명암', texture:'질감', dark:'어둠', sat:'채도', height:'키', head:'머리 폭' })[i.what] + ' ' + i.d).join(' · ') + ' 차이',
+  }))) }
+  const res = { L1: l1, L2: l2, L3: l3, L4: l4, L5: l5, L6: l6, L7: l7, L8: l8 }
   if (args.has('--queue')) {
     mkdirSync(OUT, { recursive: true })
     const l6ByKey = new Map(l6.fails.map(f => [f.id.replace(/^unseen:/, '').split('@')[0], f.msg]))
