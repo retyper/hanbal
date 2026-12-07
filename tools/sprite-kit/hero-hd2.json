@@ -875,7 +875,7 @@
   }
  },
  "base-w-21-baekje-court-dancer": {
-  "bytes": 1402022,
+  "bytes": 1421033,
   "cell": [
    368,
    320
@@ -883,16 +883,30 @@
   "cols": 11,
   "feet": 312,
   "scale": {
-   "attack": 1.0299,
-   "hdx": 0.7886,
-   "walk": 0.7598
+   "grid": 0.74531
   },
-  "sha256": "98f1b6519a4e497331c5548fc62e2acb6bd0139e200a6a5c77c3cb5986ffb78f",
+  "sha256": "f994ed6d3893e14f96ca1a7b3dad37198c7f9fb1d6a0056e084a650af21ef490",
   "sources": {
-   "attack": "codex70/attack8_base-w-21-baekje-court-dancer.png",
-   "hdx": "codex78/hdx_base-w-21-baekje-court-dancer.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-21-baekje-court-dancer-prop20261117-walk.png"
-  }
+   "grid": "gen-base-w-21-baekje-court-dancer.png",
+   "previousHD": "98f1b6519a4e497331c5548fc62e2acb6bd0139e200a6a5c77c3cb5986ffb78f",
+   "redraws": [
+    "install-1207/redo-work/R06/gen-12.png",
+    "install-1207/redo-work/R06/gen-13.png",
+    "install-1207/redo-work/R06/gen-14.png",
+    "install-1207/redo-work/R06/gen-15.png",
+    "install-1207/redo-work/R06/gen-16.png",
+    "install-1207/redo-work/R06/gen-17.png"
+   ]
+  },
+  "sourceSha256": "5f1a183b91866f87f79006de8d13129077a3823d8370b58db691aef6347bf6ca",
+  "redrawnCells": [
+   12,
+   13,
+   14,
+   15,
+   16,
+   17
+  ]
  },
  "base-w-22-dongye-tiger-huntress": {
   "bytes": 1544237,

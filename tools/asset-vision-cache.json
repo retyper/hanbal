@@ -1444,30 +1444,22 @@
   "at": "2026-12-04"
  },
  "gen-base-g-25-balla-keunmoe": {
-  "sha1": "7de02822bc635608409d1188b84cc01346798fa0",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "Looks like a younger, slimmer man with a shorter trimmed beard. His robe is a cleaner, fitted long coat with a red sash, and the bead necklace and medallion are missing. Cell 1 has a long full beard, a bulky ragged robe, and prayer beads with a medallion."
-   }
-  ],
+  "schema": 2,
+  "sha1": "06b3af5cb423c817b45622ddf9de06f3c8315198",
+  "same": true,
+  "confidence": 0.6,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-07"
  },
  "gen-base-g-26-gampyeong-gaetbeol": {
-  "sha1": "919f8412364d6d792d9b2c670dfb260e10dcb289",
-  "same": false,
-  "confidence": 0.55,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "face reads older and more serious, with a stern, narrower bearded face instead of the round, broadly grinning face in cell 1"
-   }
-  ],
+  "schema": 2,
+  "sha1": "f2d1194060cf692a89df9455fa5d8b519c147ee6",
+  "same": true,
+  "confidence": 0.6,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-07"
  },
  "gen-base-g-27-maek-maekdol": {
   "schema": 2,
@@ -1799,25 +1791,13 @@
   "at": "2026-12-02"
  },
  "gen-base-g-65-sangdang-soemangchi": {
-  "sha1": "a6130cad8457e8cef9dc9c0c443a38bce7d644b3",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "carries two hammers (one still on the back plus one in hand), while cell 1 has a single hammer"
-   },
-   {
-    "cell": 4,
-    "what": "beard looks much shorter, close to stubble, versus the full thick beard in cell 1"
-   },
-   {
-    "cell": 5,
-    "what": "beard looks much shorter, close to stubble, versus the full thick beard in cell 1"
-   }
-  ],
+  "schema": 2,
+  "sha1": "ddea5d182bbf1fb966eaa7a12153577c6c74317a",
+  "same": true,
+  "confidence": 0.62,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-07"
  },
  "gen-base-g-66-geonma-malbalgup": {
   "sha1": "c6b0c52b604196ff2f9c08b3c4dea1fda9021081",
@@ -1877,12 +1857,13 @@
   "at": "2026-12-07"
  },
  "gen-base-g-85-wander-ure": {
-  "sha1": "6ef8b3060abf843e740899174bd3da0056b70d6c",
+  "schema": 2,
+  "sha1": "02c373bf43276c2515983be892a6848eca1eb864",
   "same": true,
-  "confidence": 0.75,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-07"
  },
  "gen-base-g-88-wander-soeul": {
   "sha1": "bd6004f94c21b30966b3176f7672831e5ed25eb2",
@@ -2030,25 +2011,22 @@
   "at": "2026-12-02"
  },
  "gen-base-w-21-baekje-court-dancer": {
-  "sha1": "9ba634cbd51f13d259ce6ec887ae7e05aaf90e8e",
-  "same": false,
-  "confidence": 0.8,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Top is a low-cut strapless bodice with sheer sleeves and a necklace instead of the covered pink wrap blouse; hair is a bun with no hanging side braid"
-   },
-   {
-    "cell": 4,
-    "what": "Top is a strapless or low-cut bodice with bare-looking shoulders instead of the pink wrap blouse; hair is a bun with ribbons and no side braid"
-   },
-   {
-    "cell": 5,
-    "what": "Top is a low-cut bodice instead of the covered pink wrap blouse; hair is a bun with ribbons and no side braid"
-   }
-  ],
+  "schema": 2,
+  "sha1": "6b27423103252ddf3ec25f430468e82507a0a2b0",
+  "same": true,
+  "confidence": 0.6,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-07"
+ },
+ "gen-base-w-21-baekje-court-dancer_hd": {
+  "schema": 2,
+  "sha1": "1bc933f0cbdd39ae38576c66985abf94fe9a8771",
+  "same": true,
+  "confidence": 0.6,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-07"
  },
  "gen-base-w-22-dongye-tiger-huntress": {
   "sha1": "45c0b2ebcad7a20c1e04efa711d2782062862383",
