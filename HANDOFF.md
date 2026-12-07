@@ -7,6 +7,12 @@
 
 
 ## ★★ 2026-12-07 Claude 다시 맡음 (Codex M108 넘김 · 형: 「챗지피티가 일하던거 이어받아서」) — 실행 소유자: 본편 코드·검수·배포·스팀 = Claude · 그림·영상 = Codex
+- **★ 12-08 아침 (형 「알아서해줘」 · 「나 잘 테니까 쭉 계속해」)**
+  - 커밋: f9a3f3e81 되받아치기·각성 셋·나라 고르기·궁전 · 6209ca8ac 띠 9종 설치(형 승인 sha1 → tools/asset-owner-approvals.json) · 5a05eb212 「험」(82-HARD) + 상점 강화 끄기.
+  - 험: 깬 스테이지마다 출전 화면 스테이지 칸 줄의 빈 두 칸에 켜기 · 금 ×1.5 · 장수마다 ★(meta.hard) · 봇 표 docs/BALANCE.md 끝 · tools/raid-hard-balance.ts.
+  - 궁 안 3·4단 그림 중국 결(구름 장식·회문 테두리·세 발 솥) → Codex 다시 그림(palace-in-3b·4b) 깔았음.
+  - 목책 큰 돌파 판(83-BREACH · 검토서 안 A 줄인 꼴: 세로로 긴 길 · 목책 줄 둘 · 궁수·막사 · 문 깨면 성주 → 불가사리)은 **일꾼 에이전트가 따로 작업 사본(worktree)에서 짓는 중** → 끝나면 Claude 가 검수·합침·봇 표·화면.
+  - 띠 5차(14종 · 흠 칸만) 받음 → gate5 관문 돌리는 중(D:/에셋창고/tmp/fall19/gate-batch5.sh) → 통과는 비교판으로 형에게.
 - **★ 12-08 새벽 진행 (요청 1~3)**
   - ① 서막 대화 b3f88bae8 (한 사람씩 · 바탕 지운 초상 public/realm/bust-cut · tools/bust-cutout.py GrabCut). 형에게 화면 셋 보냄.
   - ② 나라 정하기: 판 그림 위에 군주 크게 · 오른쪽 결·군대·칭호 메달 일곱 · 아래 붙박이 시작(고르면 빛남) · 「(설)」 뺌 (front.ts detailHtml · landscape-audit newgame-nation2 새 상태).
