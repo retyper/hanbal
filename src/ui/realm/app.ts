@@ -5436,8 +5436,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const hero = seatHero(p, me(), s)
       const chosen = musters.some((o) => o.kind === 'seat' && o.seat === s)
       h += `<div class="pal2-spot">`
-      if (!open) h += `<button class="pal2-seat lock" data-act="seat-open" data-seat="${s}"${noBtn(tr('pal.seatLock', { n: d.tier }))}><span class="pal2-face"><img src="${ART}icon/${d.icon}.png" alt=""><img class="uk-lock" src="${ART}ui/kit/lock.png" alt=""></span><b>${d.name}</b><small>${tr('pal.tier', { n: d.tier })}</small></button>`
-      else h += `<button class="pal2-seat${hero !== null ? ' has' : ' empty'}${chosen ? ' chosen' : ''}${seatPick === s ? ' open' : ''}${seatJust === s ? ' pop' : ''}" data-act="seat-open" data-seat="${s}"><span class="pal2-face${hero !== null ? ' fig' : ''}">${hero !== null ? standing(hero, 'cjface') : `<img src="${ART}icon/${d.icon}.png" alt="">`}</span><b>${d.name}</b><small>${hero !== null ? esc(hero.name) : tr('pal.vacant')}</small>${hero !== null ? `<i class="cjfx">${esc(seatFx(s, hero)[0] ?? '')}</i>` : ''}${chosen ? '<em class="pal2-ok">✓</em>' : ''}</button>`
+      // 12-08 화면 눈 검수 「사람이 서야 할 자리에 동전 같은 원 · 싸구려 메달」 → 빈 자리·잠긴 자리도 사람 실루엣으로 서 있다 (자리 그림은 이름패 안에 작게)
+      const ghost = `<img class="ghost" src="${ART}bust-cut/g-13-baekje-general.webp" alt="">`, seatIc = `<img class="seat-ic" src="${ART}icon/${d.icon}.png" alt="">`
+      if (!open) h += `<button class="pal2-seat lock" data-act="seat-open" data-seat="${s}"${noBtn(tr('pal.seatLock', { n: d.tier }))}><span class="pal2-face fig">${ghost}</span><b><img class="seat-ic" src="${ART}ui/kit/lock.png" alt="">${d.name}</b><small>${tr('pal.tier', { n: d.tier })}</small></button>`
+      else h += `<button class="pal2-seat${hero !== null ? ' has' : ' empty'}${chosen ? ' chosen' : ''}${seatPick === s ? ' open' : ''}${seatJust === s ? ' pop' : ''}" data-act="seat-open" data-seat="${s}"><span class="pal2-face fig">${hero !== null ? standing(hero, 'cjface') : `${ghost}<i class="ghost-plus">+</i>`}</span><b>${seatIc}${d.name}</b><small>${hero !== null ? esc(hero.name) : tr('pal.vacant')}</small>${hero !== null ? `<i class="cjfx">${esc(seatFx(s, hero)[0] ?? '')}</i>` : ''}${chosen ? '<em class="pal2-ok">✓</em>' : ''}</button>`
       if (s === 'general') h += auto
       h += `</div>`
     }

@@ -1168,23 +1168,25 @@ export const FRONT_CSS = `
 /* 장의 서막 = 대화 (형 12-07 「대화하는 느낌이라고 생각해?? ai슬롭」 · 「임진록2 도 이거보단 낫겠다」)
    한 번에 한 사람 · 말하는 사람은 크게 밝게, 듣는 사람은 어둡게 뒤로 · 초상은 틀 없이 배경 위에 선다 · 아래 이름패와 말 · 어디를 눌러도 다음 */
 .ap .prologue.cinematic.talk { display: block; padding: 0; overflow: hidden; color: #f1e5c9; font-family: 'Gowun Batang', serif; word-break: keep-all;
-  background: linear-gradient(180deg, #0b0a0a99 0%, #0b0a0a33 38%, #0b0a0acc 100%), var(--story-art) center 43% / cover; }
+  /* 바탕 장 그림은 한 겹 더 어둡게 (12-08 눈 검수 「바탕 속 인물이 앞 두 사람과 겹친다」 · 폰 그래픽 한도로 흐림 필터는 안 씀) */
+  background: linear-gradient(180deg, #0b0a0aaa 0%, #0b0a0a66 38%, #0b0a0add 100%), var(--story-art) center 43% / cover; }
 .ap .prologue.talk:not(.b0) { animation: none; }
 .ap .prologue.talk[data-act] { cursor: pointer; }
 .ap .prologue.talk .sfig { --fw: min(50vw, 94dvh); position: absolute; bottom: 0; z-index: 2; margin: 0; width: var(--fw); aspect-ratio: 1; pointer-events: none;
-  transition: transform .35s ease, filter .35s ease, opacity .35s ease; filter: brightness(.4) saturate(.5); opacity: .85; transform: scale(.9); }
+  transition: transform .35s ease, filter .35s ease; filter: brightness(.3) saturate(.45); transform: scale(.9); }
 .ap .prologue.talk .sfig.l { left: calc(25vw - var(--fw) / 2); transform-origin: 0 100%; }
 .ap .prologue.talk .sfig.r { right: calc(25vw - var(--fw) / 2); transform-origin: 100% 100%; }
 .ap .prologue.talk .sfig.r img { transform: scaleX(-1); }
 .ap .prologue.talk .sfig.on { z-index: 3; filter: none; opacity: 1; transform: scale(1.04); }
 /* 바탕을 지운 초상은 아래만 흐리게 · 못 지운 초상(nocut)은 네모 바탕을 둥글게 번져 지운다 */
 .ap .prologue.talk .sfig img { display: block; width: 100%; height: 100%; object-fit: cover;
-  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); filter: drop-shadow(0 0 6px #0008); }
+  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); }
 .ap .prologue.talk .sfig img.nocut {
   -webkit-mask-image: radial-gradient(ellipse 50% 62% at 50% 44%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 62% at 50% 44%, #000 62%, transparent 100%); }
-.ap .prologue.talk.ord .sfig { filter: brightness(.3) saturate(.5); }
+/* 마지막 지령: 두 사람은 그대로 서 있고(얼굴이 보이게) 지령 상자는 대사 자리(아래)에 · 12-08 눈 검수 「목표 상자가 세 인물 얼굴을 통째로 가린다」 */
+.ap .prologue.talk.ord .sfig { filter: brightness(.55) saturate(.7); }
 .ap .prologue.talk .stitle { position: absolute; z-index: 4; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; text-shadow: 0 2px 8px #000; }
-.ap .prologue.talk .stitle small { display: block; color: #dfb982; font-size: clamp(11px, 2.6vh, 14px); letter-spacing: .12em; }
+.ap .prologue.talk .stitle small { display: block; color: #f0cf98; font-size: clamp(13px, 3.2vh, 16px); letter-spacing: .1em; }
 .ap .prologue.talk .stitle h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(16px, 4.2vh, 24px); color: #f6e7c4; }
 .ap .prologue.talk .stitle.big h2 { font-size: clamp(20px, 6vh, 32px); }
 .ap .prologue.talk .stitle.big { animation: ink 1.4s ease-out both; }
@@ -1200,9 +1202,9 @@ export const FRONT_CSS = `
 @keyframes snext { 50% { transform: translateY(4px); opacity: .55; } }
 .ap .prologue.talk .sskip { position: absolute; z-index: 6; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); min-height: 36px; padding: 0 14px;
   border: 1px solid #f0dcaf55; border-radius: 18px; background: #0d0a09b3; color: #e9d7b3; font: inherit; font-size: 13px; cursor: pointer; }
-.ap .prologue.talk .sorder { position: absolute; z-index: 5; inset: clamp(58px, 15vh, 120px) 0 auto; margin: 0 auto; height: fit-content; max-height: calc(100% - 80px); overflow: hidden; width: min(560px, 70vw); box-sizing: border-box; text-align: center;
+.ap .prologue.talk .sorder { position: absolute; z-index: 5; inset: auto 0 max(10px, env(safe-area-inset-bottom)); margin: 0 auto; height: fit-content; max-height: calc(100% - 90px); overflow: hidden; width: min(520px, 62vw); box-sizing: border-box; text-align: center;
   padding: clamp(14px, 4vh, 26px) clamp(16px, 3vw, 28px); border: 1px solid #b98d56; background: #160f0cf2; box-shadow: 0 0 0 3px #120d0bcc, 0 14px 40px #000c; animation: ink .8s ease-out both; }
-.ap .prologue.talk .sorder small { color: #dfb982; letter-spacing: .14em; font-size: clamp(11px, 2.8vh, 14px); }
+.ap .prologue.talk .sorder small { color: #f0cf98; letter-spacing: .12em; font-size: clamp(13px, 3.2vh, 16px); }
 .ap .prologue.talk .sorder strong { display: block; margin: 4px 0 6px; color: #ffdd9b; font-size: clamp(18px, 5.4vh, 28px); font-weight: 400; font-family: var(--display); }
 .ap .prologue.talk .sorder p { margin: 0 0 clamp(10px, 3vh, 18px); font-size: clamp(13px, 3.4vh, 16px); line-height: 1.5; color: #eadcc0; }
 @media (orientation: portrait) {
@@ -1235,11 +1237,13 @@ export const FRONT_CSS = `
 .ap .front.detail.stage .dfig img.nocut { -webkit-mask-image: radial-gradient(ellipse 50% 62% at 50% 44%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 62% at 50% 44%, #000 62%, transparent 100%); }
 .ap .front.detail.stage .dname { position: absolute; z-index: 2; left: max(14px, env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; text-shadow: 0 2px 10px #000, 0 0 3px #000; }
 .ap .front.detail.stage .dname b { display: block; font-family: 'Gowun Batang', serif; font-size: clamp(26px, 8dvh, 52px); line-height: 1.05; color: var(--gold); }
-.ap .front.detail.stage .dname span { display: block; font-size: clamp(11px, 2.6dvh, 14px); color: #e3d8c0; }
+.ap .front.detail.stage .dname span { display: block; font-size: clamp(12px, 3dvh, 15px); color: #e3d8c0; }
 .ap .front.detail.stage .dname img.dem { width: clamp(38px, 11dvh, 70px); height: clamp(38px, 11dvh, 70px); filter: drop-shadow(0 2px 6px #000); }
 .ap .front.detail.stage .dpanel { position: absolute; z-index: 2; right: max(14px, env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); bottom: calc(clamp(50px, 13dvh, 66px) + 18px + env(safe-area-inset-bottom)); width: min(560px, 48vw);
   display: flex; flex-direction: column; justify-content: center; gap: clamp(4px, 1.4dvh, 10px); overflow: hidden; }
-.ap .front.detail.stage .dpanel .blurb { margin: 0; font-size: clamp(12px, 3dvh, 15px); line-height: 1.55; color: #efe6d2; }
+.ap .front.detail.stage .dpanel .blurb { margin: 0; font-size: clamp(13px, 3.3dvh, 16px); line-height: 1.55; color: #efe6d2; }
+.ap .front.detail.stage .bar { font-size: 13px; } .ap .front.detail.stage .bar i { color: #d9ccb0; }
+.ap .front.detail.stage .carmy { font-size: 13px; }
 .ap .front.detail.stage .dpanel .src { margin: 0; font-size: 11px; color: #8f8778; }
 .ap .front.detail.stage .dpanel .hard { margin: 0; }
 .ap .front.detail.stage .dstart { position: absolute; z-index: 3; right: max(14px, env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); width: min(560px, 48vw); padding: 0; }
@@ -1249,14 +1253,14 @@ export const FRONT_CSS = `
 @keyframes dglow { 50% { box-shadow: 0 0 0 1px #ffd27a, 0 0 22px #ffcc6a99; } }
 /* 난세 칭호: 일곱 개를 한 줄 메달로 · 숫자 동그라미가 칭호마다 빛이 오른다 */
 .ap .front.detail.stage .tierp { margin: 2px 0 0; gap: 3px; }
-.ap .front.detail.stage .tierp > b { font-size: 12px; letter-spacing: .12em; }
+.ap .front.detail.stage .tierp > b { font-size: 13px; letter-spacing: .1em; }
 .ap .front.detail.stage .tierp .tlist { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .ap .front.detail.stage .tierp .trow { align-items: center; text-align: center; min-height: 0; padding: 5px 2px 4px; border-radius: 10px; background: linear-gradient(180deg, #2a2218ee, #15110cee); }
 .ap .front.detail.stage .tierp .trow::before { content: attr(data-n); display: grid; place-items: center; width: clamp(20px, 6dvh, 28px); height: clamp(20px, 6dvh, 28px); margin-bottom: 2px; border-radius: 50%;
   font: 700 clamp(11px, 3dvh, 14px) / 1 'Gowun Batang', serif; color: #1a120a; background: radial-gradient(circle at 35% 30%, #fff8, transparent 55%), var(--tc, #b08a52); box-shadow: 0 0 0 1.5px #0008; }
 .ap .front.detail.stage .tierp .trow b { font-size: clamp(12px, 3.3dvh, 15px); }
-.ap .front.detail.stage .tierp .trow b span { font-size: 10px; }
-.ap .front.detail.stage .tierp .trow small { font-size: 10px; }
+.ap .front.detail.stage .tierp .trow b span { font-size: 11px; }
+.ap .front.detail.stage .tierp .trow small { font-size: 11.5px; color: #e6d6b4; }
 .ap .front.detail.stage .tierp .trow.on { transform: translateY(-2px); }
 .ap .front.detail.stage .tierp .texplain { min-height: 0; margin: 2px 0 0; }
 .ap .front.detail.stage .dextras { display: block; }

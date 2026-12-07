@@ -320,7 +320,7 @@ export function townViewHtml(t: TownViewIn): string {
     return `<div class="townv pal" role="dialog" aria-label="${tr('town.capitalAria', { name: esc(t.name) })}">`
       + `<div class="tvtop pal2-top"><b>${tr('town.palace')}</b><small class="pal2-cap">${tr('town.capitalHead', { name: esc(t.name) })}</small><div class="tvhave pal2-have">${t.stock}</div>`
       + `<button class="pal2-tin" data-act="palace-tab" data-v="0">${ic(t.art, 'settle-hamlet')}<span>${tr('town.seeInside')}</span></button><button class="tvx" data-act="town-out" aria-label="${tr('town.exit')}">✕</button></div>`
-      + `<div class="pal2-scene t${Math.max(1, Math.min(4, pal.tier))}${pal.building ? ' building' : ''}"><div class="pal2-stage"><img class="pal2-bg" src="${t.art}town/palace-in-${Math.max(1, Math.min(4, pal.tier))}.jpg" alt=""></div>${pal.king ? `<div class="pal2-throne">${pal.king}</div>` : ''}<div class="pal2-ui">${pal.html}</div></div>`
+      + `<div class="pal2-scene t${Math.max(1, Math.min(4, pal.tier))}${pal.building ? ' building' : ''}" style="--rail:url('${t.art}town/palace-rail-${pal.tier >= 4 ? 4 : 1}.webp')"><div class="pal2-stage"><img class="pal2-bg" src="${t.art}town/palace-in-${Math.max(1, Math.min(4, pal.tier))}.jpg" alt=""></div>${pal.king ? `<div class="pal2-throne">${pal.king}</div>` : ''}<div class="pal2-ui">${pal.html}</div></div>`
       + `${pal.seatBox}${stamp}</div>`
   }
   const palBand = pal !== undefined ? `<button class="tvpband" data-act="palace-tab" data-v="1">${ic(t.art, 'treasure-silla-crown')}<b>${tr('town.palace')}</b><span>${tr('town.palaceBand')}</span><i>➜</i></button>` : ''
@@ -447,7 +447,7 @@ export const TOWN_CSS = `
 .ap .pal2-seat > b { position: relative; margin-top: -9px; padding: 0 9px; border-radius: 9px; border: 1px solid #c9a45a; background: #1c1610f0; color: #ffe2a0; font-size: 13.5px; line-height: 1.45; white-space: nowrap; }
 .ap .pal2-seat.lock > b { border-color: #5a4630; color: #a3957a; }
 .ap .pal2-seat > small { max-width: 100%; font-size: 12.5px; font-weight: 700; color: #fff4dc; text-shadow: 0 1px 2px #000, 0 0 4px #000; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ap .pal2-seat .cjfx { max-width: 100%; padding: 0 6px; border-radius: 8px; background: #0b0906b3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap .pal2-seat .cjfx { max-width: 100%; padding: 1px 7px; border-radius: 8px; background: #0b0906e6; font-size: 13px; color: #b9f0a2; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ap .pal2-seat.chosen .pal2-face, .ap .pal2-seat.open .pal2-face { border-color: #ffe08a; box-shadow: 0 0 0 2px #e8c15a, 0 0 12px #f2c14ecc; }
 .ap .pal2-seat.chosen > b, .ap .pal2-seat.open > b { border-color: #ffe08a; background: #4a3612; }
 .ap .pal2-ok { position: absolute; top: 0; left: calc(50% + var(--pf) / 2 - 18px); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #e8c15a; color: #1c1610; font-style: normal; font-weight: 700; font-size: 14px; box-shadow: 0 1px 3px #000a; }
@@ -460,6 +460,17 @@ export const TOWN_CSS = `
   -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 96%); mask-image: linear-gradient(180deg, #000 70%, transparent 96%); }
 .ap .pal2-face.fig > img.nocut { -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); }
 .ap .pal2-seat.chosen .pal2-face.fig, .ap .pal2-seat.open .pal2-face.fig { box-shadow: none; }
+/* 빈 자리·잠긴 자리 = 사람 실루엣 (12-08 눈 검수 「동전 같은 원」) · 빈 자리는 따뜻한 그림자 + 「+」 · 잠긴 자리는 검은 그림자 + 자물쇠 */
+.ap .pal2-face.fig > img.ghost { filter: brightness(0) drop-shadow(0 0 1px #e0bd78aa); opacity: .62; -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 70%, transparent); }
+.ap .pal2-seat.lock .pal2-face.fig > img.ghost { filter: brightness(0); opacity: .5; }
+/* 신하 앞 낮은 나무 난간 한 마디 (12-08 눈 검수 「허리 아래가 흐려진 채 바닥 없이 떠 있다」) · 그림 위·이름패 아래 */
+.ap .pal2-face.fig::before { content: ''; position: absolute; z-index: 1; left: -6%; right: -6%; bottom: 2%; height: 30%; background: var(--rail) center bottom / 100% 100% no-repeat; filter: brightness(.85) drop-shadow(0 4px 6px #000c); pointer-events: none; }
+.ap .pal2-seat > b, .ap .pal2-seat > small, .ap .pal2-seat > .cjfx { position: relative; z-index: 2; }
+.ap .pal2-seat.empty .pal2-face.fig, .ap .pal2-seat.lock .pal2-face.fig { border: 0; background: none; box-shadow: none; }
+.ap .pal2-face.fig > .ghost-plus { position: absolute; left: 50%; top: 40%; translate: -50% -50%; display: grid; place-items: center; width: calc(var(--fh) * .26); height: calc(var(--fh) * .26); border-radius: 50%; border: 2px dashed #e0bd78; background: #1c1610cc; color: #ffe2a0; font-size: calc(var(--fh) * .18); font-weight: 700; }
+.ap .pal2-seat.lock .pal2-face.fig > img.ghost { opacity: .7; }
+.ap .pal2-face.fig > .uk-lock { position: absolute; left: 50%; top: 42%; translate: -50% -50%; width: clamp(26px, calc(var(--fh) * .15), 44px); height: auto; opacity: .9; filter: drop-shadow(0 2px 4px #000); }
+.ap .pal2-seat > b .seat-ic { width: 1.25em; height: 1.25em; margin: -2px 4px 0 -3px; vertical-align: middle; object-fit: contain; }
 .ap .pal2-seat.chosen .pal2-face.fig > img, .ap .pal2-seat.open .pal2-face.fig > img { filter: drop-shadow(0 0 3px #ffe08a) drop-shadow(0 0 10px #f2c14e); }
 .ap .pal2-seat.pop .pal2-face.fig::after { display: none; }
 .ap .pal2-seat:has(.pal2-face.fig) > b { margin-top: calc(var(--fh) * -.16); }
@@ -470,7 +481,7 @@ export const TOWN_CSS = `
 @keyframes pal2pop { 0% { transform: scale(1); } 40% { transform: translateY(-7px) scale(1.16); } 100% { transform: none; } }
 @keyframes pal2flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 /* 대신 뽑기 — 대장군 자리 곁의 작은 토글 */
-.ap .pal2-auto { display: inline-flex; align-items: center; gap: 3px; min-height: 26px; max-width: 100%; padding: 1px 8px; border-radius: 13px; border: 1px solid #5a4630; background: #1c1610e6; color: #e8dcc0; font: inherit; font-size: 11.5px; white-space: nowrap; cursor: pointer; }
+.ap .pal2-auto { display: inline-flex; align-items: center; gap: 3px; min-height: 26px; max-width: 100%; padding: 1px 8px; border-radius: 13px; border: 1px solid #5a4630; background: #1c1610e6; color: #e8dcc0; font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
 .ap .pal2-auto b { font-weight: 700; }
 .ap .pal2-auto.on { border-color: #e8c15a; background: #3a2c12; color: #ffe08a; }
 .ap .pal2-auto em { font-style: normal; font-weight: 700; color: #ffe08a; }
@@ -480,14 +491,16 @@ export const TOWN_CSS = `
 .ap .pal2-rnow { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .ap .pal2-rnow .wki { width: 30px; height: 30px; object-fit: contain; flex: none; }
 .ap .pal2-rnow b { display: block; font-size: 15px; color: #ffe2a0; white-space: nowrap; }
-.ap .pal2-rnow small { display: block; font-size: 12px; color: #c9b99a; white-space: nowrap; }
+.ap .pal2-rnow small { display: block; font-size: 13px; color: #e0d2b4; white-space: nowrap; }
 .ap .pal2-raise .palpips { align-self: center; }
+.ap .pal2-raise .btn { background: linear-gradient(180deg, #f2c766, #c58a2c); border: 1px solid #ffe3a0; color: #2a1806; font-weight: 800; box-shadow: 0 2px 0 #6b4612, 0 0 10px #f2c14e66; } /* 12-08 눈 검수 「주된 행동 단추가 약하다」 → 금빛 큰 단추 */
+.ap .pal2-raise .btn[aria-disabled="true"] { background: #3a2e22; border-color: #6b5638; color: #b8a888; box-shadow: none; }
 .ap .pal2-raise .btn { min-height: 40px; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; font-size: 13px; padding: 3px 6px; }
 .ap .pal2-raise .btn .cost { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin: 0; max-width: 100%; }
 .ap .pal2-raise .btn .cost .cg { padding: 0 4px 0 2px; font-size: 12.5px; } .ap .pal2-raise .btn .cost .cg i { display: none; } .ap .pal2-raise .btn .cost .cgi { width: 16px; height: 16px; } /* 값 칩 셋이 좁은 덩이 밖으로 삐져나갔다 (667 폭) */
 .ap .pal2-raise .wbusy { padding: 6px 0; text-align: center; font-size: 14px; font-weight: 700; color: #ffe2a0; }
 .ap .pal2-raise .wdone { font-size: 14px; font-weight: 700; color: #ffe08a; }
-.ap .pal2-open { font-size: 12px; color: #9fd18b; text-align: center; }
+.ap .pal2-open { font-size: 13px; font-weight: 700; color: #b9f0a2; text-align: center; }
 .ap .pal2-king { display: flex; align-items: center; gap: 6px; color: #ffe2a0; font-size: 14px; }
 .ap .pal2-king .cjface { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid #e8c15a; }
 /* 큰 공사 · 큰 잔치 — 왼쪽 아래 단추 하나 → 같은 판 위 떴다 사라지는 상자 */
@@ -539,7 +552,7 @@ export const TOWN_CSS = `
 .ap .cjic { font-size: 30px; line-height: 1; } .ap .cjic img { width: 44px; height: 44px; object-fit: contain; display: block; filter: drop-shadow(0 2px 3px #000a); }
 .ap .cjfx { font-style: normal; font-size: 11.5px; color: #9fd18b; line-height: 1.2; }
 /* 가장 좁은 가로 폰(667) — 영어 글이 자리 효과 줄·큰 공사 단추에서 잘리지 않게 */
-@media (max-width: 700px) { .ap .pal2-seat .cjfx { font-size: 10.5px; padding: 0 4px; } }
+@media (max-width: 700px) { .ap .pal2-seat .cjfx { font-size: 12px; padding: 0 4px; } .ap .pal2-auto { font-size: 11.5px; padding: 1px 6px; max-width: none; } .ap .pal2-auto > * { flex: none; } }
 .ap .festband { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin: 0 0 6px; padding: 6px 12px; border-radius: 12px; border: 1px solid #7a6238; background: #1f1810; color: #f3e6c8; font: inherit; font-size: 14px; text-align: left; -webkit-tap-highlight-color: transparent; }
 .ap .festband .wki { width: 34px; height: 34px; object-fit: contain; flex: none; }
 .ap .festband span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .ap .festband b { font-size: 15px; color: #ffe2a0; } .ap .festband small { font-size: 12px; color: #c9b99a; } .ap .festband i { font-style: normal; font-size: 18px; color: #ffe2a0; }
