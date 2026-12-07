@@ -16,7 +16,7 @@ export function breachOpts(bonus: Partial<Bonus>, breach = true): HaebiOpts {
   return { stage: 'palisade', shortRun: true, bonus, permanentAwake: false, appearanceAwake: true, simRules: '57-BULGASARI', mastery: false, kitRules: KIT_RULES, thornRules: THORN_RULES,
     chestRules: CHEST_RULES, mapRules: MAP_RULES, blockRules: SOLID_RULES, anchorRules: ANCHOR_RULES, phantomRules: PHANTOM_RULES, buffRules: BUFF_RULES, breakRules: BREAK_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES,
     capRules: CAP_RULES, bossChestRules: BOSSCHEST_RULES, buildUpRules: BUILDUP_RULES, awakeCapRules: AWAKECAP_RULES, bossDuelRules: BOSSDUEL_RULES, bossHitRules: BOSSHIT_RULES, wallRules: WALL_RULES, paceRules: PACE_RULES,
-    gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, autoRebuild: true, smoothGiantSteps: true, ...(breach ? { breachRules: BREACH_RULES } : {}) }
+    gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, autoRebuild: true, smoothGiantSteps: true, ...(breach ? { breachRules: BREACH_RULES } : {}), ...(process.env['HARD'] ? { hard: true as const } : {}) }
 }
 export const shopBonus = (share: number) => Object.fromEntries(Object.entries(HAEBI_SHOP).filter(([k]) => k !== 'growth').map(([k, v]) => [k, Math.round((v as { max: number }).max * share)])) as Bonus
 
