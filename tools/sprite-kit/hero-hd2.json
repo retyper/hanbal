@@ -775,23 +775,19 @@
   }
  },
  "base-w-12-court-dancer": {
-  "bytes": 1323247,
+  "bytes": 1419862,
   "cell": [
    368,
    320
   ],
   "cols": 11,
-  "feet": 312,
+  "feet": 309,
   "scale": {
-   "attack": 0.9169,
-   "hdx": 0.7645,
-   "walk": 0.9154
+   "grid": 1.21348315
   },
-  "sha256": "034a0471e0a0019cb9cd59ea10445b6e57aefdc0ee492d8514ea1a4a3385f70b",
+  "sha256": "233fdcc6fc5791e170947a7f7d52d99877c934580530a8067a5744bf390c3ba3",
   "sources": {
-   "attack": "codex70/attack8_base-w-12-court-dancer.png",
-   "hdx": "codex78/hdx_base-w-12-court-dancer.png",
-   "walk": "codex68/walk8_base-w-12-court-dancer.png"
+   "grid": "D:/.codex/generated_images/01a250da-325f-74d1-a18d-f9e706677612/exec-958d728b-6c49-4355-aa39-02169d64575c.png"
   }
  },
  "base-w-13-young-archer": {
@@ -835,23 +831,19 @@
   }
  },
  "base-w-17-mahan-pearl-diver": {
-  "bytes": 1169464,
+  "bytes": 1464314,
   "cell": [
    448,
    320
   ],
   "cols": 9,
-  "feet": 312,
+  "feet": 309,
   "scale": {
-   "attack": 1.0575,
-   "hdx": 0.8166,
-   "walk": 0.6383
+   "grid": 1.21132898
   },
-  "sha256": "5f61b21bcce9a36c0ab55288dbf5e4ab10f9e594993f1797a149899397237b14",
+  "sha256": "8b822a5ffe50893d78cda7f42a12fb674699c83a4b519f3be35bef473a4d5d63",
   "sources": {
-   "attack": "codex70/attack8_base-w-17-mahan-pearl-diver.png",
-   "hdx": "codex78/hdx_base-w-17-mahan-pearl-diver.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-17-mahan-pearl-diver-prop20261117-walk.png"
+   "grid": "D:/.codex/generated_images/01a250da-325f-74d1-a18d-f9e706677612/exec-799e70ca-f83d-4ce8-925c-c143f91e71af.png"
   }
  },
  "base-w-18-jinhan-salt-widow": {
