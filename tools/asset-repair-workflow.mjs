@@ -68,6 +68,20 @@ export function enableReviewedHd(source, keys) {
  * 기계 검사(L2·L3·L7·L8)와 눈 검수가 통과해도 이것 없이는 설치하지 않는다. 처음 들어오는 띠(게임에 없던 것)는 묻지 않는다.
  */
 /** 서기 칸 0 의 발바닥 줄 (알파 110 넘는 가장 아래 화소) */
+/** 서기 칸 0 의 그림 폭·면적 (불투명 화소) */
+export function standFootprint(file, cell) {
+  const img = spriteStrip(file, cell, 20, 20)
+  let lo = cell[0], hi = -1, area = 0
+  for (let y = 0; y < cell[1]; y++) for (let x = 0; x < cell[0]; x++) if (img.px[(y * img.w + x) * 4 + 3] > 110) { area++; if (x < lo) lo = x; if (x > hi) hi = x }
+  return { width: hi - lo + 1, area }
+}
+/** 지금 띠와 구도가 크게 다른가 (12-07 말 탄 쇠보를 보병으로 그린 후보가 눈 검수를 통과했다 — 눈 검수는 띠 안의 칸끼리만 본다) */
+export function layoutChanged(live, cand) {
+  const w = cand.width / Math.max(1, live.width), a = cand.area / Math.max(1, live.area)
+  // 12-07 잰 값: 말 탄 쇠보 → 보병 = 폭 ×0.67 · 면적 ×0.73 / 같은 구도로 다시 그린 누리 ×1.05·1.06 · 물가 ×0.93·1.00
+  return w < 0.8 || w > 1.3 || a < 0.8 || a > 1.35 ? { w: Math.round(w * 100) / 100, a: Math.round(a * 100) / 100 } : null
+}
+
 function soleOf(file, cell) {
   const img = spriteStrip(file, cell, 20, 20)
   let sole = -1
@@ -227,6 +241,10 @@ async function main() {
     const cell = manifest[key]?.cell
     if (!item || !item.file || !cell || cell[1] !== 160) continue
     const sole = soleOf(item.file, cell)
+    if (item.live && existsSync(item.live)) {
+      const moved = layoutChanged(standFootprint(item.live, cell), standFootprint(item.file, cell))
+      if (moved) test.issues.push(`layout: 서기 칸 0 의 구도가 지금 띠와 다르다 (폭 ×${moved.w} · 면적 ×${moved.a}) — 말 탄 장수·무기·자세가 바뀌었나`)
+    }
     const run = spawnSync('py', ['-3', '-X', 'utf8', '-I', join(root, 'tools/sprite-kit/anim-check.py'), item.file, 'cw=' + cell[0], 'ch=' + cell[1], 'root=' + (cell[0] >> 1), 'foot=' + sole], { encoding: 'utf8' })
     if (run.error) { test.issues.push('anim-check: python 을 못 돌렸다 (' + run.error.message + ')'); continue }
     if (run.status !== 0) test.issues.push(...(run.stdout + run.stderr).split('\n').filter(l => /불합격|FAIL|잘림/.test(l)).slice(0, 6).map(l => 'anim-check: ' + l.trim()))

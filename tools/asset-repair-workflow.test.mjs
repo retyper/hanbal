@@ -69,3 +69,9 @@ test('L8 flags a cell whose outline/texture drifts from idle cell 0 (í˜• 12-07 ê
   cells[14] = {...base, height:90}
   assert.ok(!cellStyleFindings(cells).some(x => x.cell === 14 && x.what === 'height'), 'attack poses are not height-compared')
 })
+test('a candidate whose idle layout differs from the live strip is flagged (mounted soebo redrawn on foot, 12-07)', async ()=>{
+  const {layoutChanged} = await import('./asset-repair-workflow.mjs')
+  assert.deepEqual(layoutChanged({width:123,area:8554},{width:82,area:6230}), {w:0.67,a:0.73})
+  assert.equal(layoutChanged({width:63,area:5434},{width:66,area:5783}), null)
+  assert.equal(layoutChanged({width:87,area:6602},{width:81,area:6600}), null)
+})
