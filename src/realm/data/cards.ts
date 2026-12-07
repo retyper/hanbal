@@ -432,17 +432,20 @@ type CardSpec = { readonly kind: CardKind; readonly why?: QuarrelWhy; readonly f
 /** 이 카드의 글·그림 — 영어 화면이면 i18n/content-en.ts 의 글로 (없는 칸은 한국어 · 한국어 화면은 아래 그대로) */
 export function cardInfo(c: CardSpec): CardInfo {
   const ko = cardInfoKo(c)
-  if (lang() !== 'en' || (c.kind === 'skyfest' && c.grand === true)) return ko
-  const key = c.kind === 'quarrel' ? `card.quarrel.${c.why ?? 'spoils'}` : c.kind === 'fugitive' && c.from !== undefined ? 'card.fugitive.from' : `card.${c.kind}`
-  const base = `card.${c.kind}`
+  if (lang() !== 'en') return ko
+  const grand = c.kind === 'skyfest' && c.grand === true
+  const key = grand ? 'card.grandfest' : c.kind === 'quarrel' ? `card.quarrel.${c.why ?? 'spoils'}` : c.kind === 'fugitive' && c.from !== undefined ? 'card.fugitive.from' : `card.${c.kind}`
+  const base = grand ? 'card.grandfest' : `card.${c.kind}`
   const pick = (f: string, v: string): string => tc(`${key}.${f}`, tc(`${base}.${f}`, v))
-  const sevName = c.sev !== undefined && c.sev !== 2 && SEV[c.kind] !== undefined
+  // 세기가 다른 재해: 이름과 덧붙는 마지막 자막 한 줄 (card.<kind>.sev0|1.name · .beat · 12-07)
+  const sev = !grand && c.sev !== undefined && c.sev !== 2 && SEV[c.kind] !== undefined ? (c.sev === 1 ? 0 : 1) : null
+  const nBase = grand ? ko.beats.length : CARDS[c.kind].beats.length
   return {
     ...ko,
-    name: sevName ? ko.name : pick('name', ko.name),
+    name: sev !== null ? tc(`${base}.sev${sev}.name`, ko.name) : pick('name', ko.name),
     line: pick('line', ko.line),
     ask: pick('ask', ko.ask),
-    beats: ko.beats.map((b, i) => pick(`beat${i}`, b)),
+    beats: ko.beats.map((b, i) => (sev !== null && i >= nBase ? tc(`${base}.sev${sev}.beat`, b) : pick(`beat${i}`, b))),
     opts: ko.opts.map((o, i) => ({ ...o, name: pick(`opt${i}.name`, o.name), does: pick(`opt${i}.does`, o.does) })) as unknown as CardInfo['opts'],
   }
 }
