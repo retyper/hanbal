@@ -146,5 +146,5 @@ export const RAID_MSG_EN: readonly (readonly [RegExp, string])[] = [
   [/^다시 일어선다 · 부활$/, 'Back on your feet · Revived'],
   [/^전위 돌파 (\d+)\/3$/, 'Vanguard $1/3'],
   [/^진 (.+)$/, 'True $1'],
-  [/^맞으면 (.+?)[이가] 작게 터집니다$/, 'When you are hit, a small $1 bursts out'],
+  [/^몸에 부딪힌 적이 피해를 입고 튕겨 나갑니다$/, 'Enemies that collide with you take damage and are knocked back'],
 ]

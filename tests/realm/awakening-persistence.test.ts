@@ -148,7 +148,9 @@ test('future/corrupt registry and failed writes preserve bytes; generated or bor
   assert.equal(readHeroAwakening(kv, 'kid-g-1').permanentAwake, false)
   assert.equal(readHeroAwakening(kv, 'tut-malgalgi').permanentAwake, false)
   kv.setItem('hanbal.raid.meta', JSON.stringify({ heroes: { 'tut-malgalgi': ['palisade'] } }))
-  assert.equal(readHeroAwakening(kv, 'tut-malgalgi').permanentAwake, true, 'a real palisade clear is valid even for the tutorial identity')
+  assert.equal(readHeroAwakening(kv, 'tut-malgalgi').permanentAwake, false, 'palisade alone no longer awakens (12-08: forest + ford + palisade)')
+  kv.setItem('hanbal.raid.meta', JSON.stringify({ heroes: { 'tut-malgalgi': ['forest', 'ford', 'palisade'] } }))
+  assert.equal(readHeroAwakening(kv, 'tut-malgalgi').permanentAwake, true, 'a real three-stage clear is valid even for the tutorial identity')
   assert.ok(kv.getItem(saveKey(0)) === null)
 })
 

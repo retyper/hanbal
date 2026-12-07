@@ -7,6 +7,7 @@ import { replay } from '../src/raid/haebi-replay.ts'
 import { DEMON_STAGE, DEX_KEY, META_KEY, demonSealed, hasDemonSeal } from '../src/raid/link.ts'
 import { DEX_AWOKE, DEX_DEMON, sameIds } from '../src/realm/person.ts'
 import { HERO_BUST } from '../src/realm/data/hero-bust.ts'
+import { freezePalisadeAwakening, readHeroAwakening } from '../src/ui/realm/awakening-store.ts'
 
 const KIT7 = Object.keys(KITS) as Kit[]
 const idle = { x: 0, y: 0 }
@@ -50,15 +51,16 @@ function pair(): [string, string] {
   throw new Error('같은 사람 쌍이 없다')
 }
 
-test('도깨비 도장: 영웅전 비트 32 를 사람으로 묶어 읽고, 표로 안 옮긴 목책 깸도 친다 · 본편 도장만으로는 아니다', () => {
+test('도깨비 도장: 영웅전 비트 32 를 사람으로 묶어 읽고, 표로 안 옮긴 세 판 깸도 친다 · 본편 도장만으로는 아니다', () => {
   const [a, b] = pair()
   assert.equal(hasDemonSeal({}, {}, a), false, '도장 없음')
   assert.equal(hasDemonSeal({ [a]: { f: DEX_AWOKE } }, {}, a), false, '본편 도장(16)만으로는 안 된다')
   assert.equal(hasDemonSeal({ [a]: { f: DEX_DEMON } }, {}, a), true)
   assert.equal(hasDemonSeal({ [a]: { f: DEX_DEMON } }, {}, b), true, '같은 사람이면 다른 id 로 잡은 도장도')
-  assert.equal(hasDemonSeal({}, { [b]: ['forest', DEMON_STAGE] }, a), true, '열전 기록의 목책 깸 (아라처럼 먼저 깬 장수)')
+  assert.equal(hasDemonSeal({}, { [b]: ['forest', 'ford', DEMON_STAGE] }, a), true, '열전 기록의 세 판 깸 (아라처럼 먼저 깬 장수)')
   assert.equal(hasDemonSeal({}, { [a]: ['forest', 'ford'] }, a), false, '목책 전까지는 아니다')
-  assert.equal(hasDemonSeal({}, { 'y-kid-1': [DEMON_STAGE] }, 'y-kid-1'), false, '초상이 없는 id(판마다 새로 나는 자녀)는 기록이 겹쳐 안 센다')
+  assert.equal(hasDemonSeal({}, { [a]: [DEMON_STAGE] }, a), false, '12-08 목책 한 판만으로는 아니다')
+  assert.equal(hasDemonSeal({}, { 'y-kid-1': ['forest', 'ford', DEMON_STAGE] }, 'y-kid-1'), false, '초상이 없는 id(판마다 새로 나는 자녀)는 기록이 겹쳐 안 센다')
 })
 
 test('도깨비 도장 읽기: 저장소의 영웅전 표에서 읽고, 표가 없거나 깨져도 도장 없음으로 선다', () => {
@@ -68,7 +70,7 @@ test('도깨비 도장 읽기: 저장소의 영웅전 표에서 읽고, 표가 �
     assert.equal(demonSealed(a, {}), false, '표가 없음')
     store.set(DEX_KEY, '[1,2'); assert.equal(demonSealed(a, {}), false, '깨진 표')
     store.set(DEX_KEY, JSON.stringify({ [a]: { f: DEX_DEMON | 1 } })); assert.equal(demonSealed(a, {}), true)
-    store.delete(DEX_KEY); store.set(META_KEY, '{}'); assert.equal(demonSealed(a, { [a]: [DEMON_STAGE] }), true, '화면이 넘긴 열전 기록')
+    store.delete(DEX_KEY); store.set(META_KEY, '{}'); assert.equal(demonSealed(a, { [a]: ['forest', 'ford', DEMON_STAGE] }), true, '화면이 넘긴 열전 기록')
   } finally { delete (globalThis as { localStorage?: unknown }).localStorage }
   assert.equal(demonSealed(a, {}), false, '저장소가 없는 곳(사생활 창 등)')
 })
@@ -96,4 +98,17 @@ test('같은 씨앗·같은 자격이면 같은 판 · 자격이 다르면 각�
     assert.equal(a.canAwaken, true); assert.equal(g.canAwaken, false)
     if (a.wakes > 0) assert.notDeepEqual(a, g, `${kit} 각성과 투지는 다른 판`)
   }
+})
+
+test('12-08 각성 문 바꾸기 전에 목책으로 각성한 장수는 한 번 박아 두고 · 그 뒤 목책 한 판은 각성이 아니다', () => {
+  const store = new Map<string, string>(), kv = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v) }, removeItem: (k: string) => { store.delete(k) } }
+  const [a, b] = ['anya-1', 'guya-1']
+  store.set(META_KEY, JSON.stringify({ heroes: { [a]: [DEMON_STAGE] } }))
+  freezePalisadeAwakening(kv)
+  assert.equal(readHeroAwakening(kv, a).permanentAwake, true, '옛 규칙으로 각성한 장수는 그대로')
+  store.set(META_KEY, JSON.stringify({ heroes: { [a]: [DEMON_STAGE], [b]: [DEMON_STAGE] } }))
+  freezePalisadeAwakening(kv)
+  assert.equal(readHeroAwakening(kv, b).permanentAwake, false, '박아 둔 뒤 목책 한 판은 각성이 아니다')
+  store.set(META_KEY, JSON.stringify({ heroes: { [a]: [DEMON_STAGE], [b]: ['forest', 'ford', DEMON_STAGE] } }))
+  assert.equal(readHeroAwakening(kv, b).permanentAwake, true, '세 판 모두 깨면 각성')
 })

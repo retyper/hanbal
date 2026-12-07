@@ -1,12 +1,12 @@
 import { lobbyFilm } from './title-film.ts'
 import { awakeningVisible } from '../../realm/awakening.ts'
-import { AWAKENING_KEY, campaignAwakeningProofs, checkpointCampaignAwakening, mergeAwakeningProofs, readAwakeningProfile, setHeroAwakeningAppearance } from './awakening-store.ts'
+import { AWAKENING_KEY, campaignAwakeningProofs, checkpointCampaignAwakening, freezePalisadeAwakening, mergeAwakeningProofs, readAwakeningProfile, setHeroAwakeningAppearance } from './awakening-store.ts'
 import { mapSquad } from './map-unit.ts'
 import { hasAwakeningTrial, legacyAwakeningOpen } from '../../realm/trial-rules.ts'
 import { kitOfSprite } from '../../raid/hero-kit.ts'
 import { josa } from '../../core/josa.ts'
 import { KITS, trialWinValid } from '../../raid/haebi.ts'
-import { hasDemonSeal, mergeRoster, raidSealed, META_KEY, SEAL_STAGE, type RosterHero } from '../../raid/link.ts'
+import { AWAKEN_STAGES, hasDemonSeal, mergeRoster, raidSealed, META_KEY, SEAL_STAGE, type RosterHero } from '../../raid/link.ts'
 /** 각성 시련의 무기 묶음 — 각성 전 전투 그림의 무기로 */
 const trialKit = (x: Parameters<typeof generalSprite>[0] & object) => kitOfSprite(generalSprite({ ...x, ascended: false }))
 import { trialBlock, completeTrial } from '../../realm/awakening-trial.ts'
@@ -82,7 +82,7 @@ import { boardRoutes } from './roadlayout.ts'
 import { LEGACY_CSS, bringHtml, clearBring, loadBring, toggleBring } from './legacy.ts'
 import { HRING_CSS, mountRing, ringCard, ringHtml as heroRingHtml, type RingHandle, type RingOpts } from './hero-ring.ts'
 import { calmMotion, swayCards } from '../fx/sway.ts'
-import { personOf } from '../../realm/person.ts'
+import { personOf, sameIds } from '../../realm/person.ts'
 import { TOWN_CSS, TOWN_CSS_ART, townCheer, townVeilHtml, townViewHtml, type TownSlot } from './townview.ts'
 import { artReady, artUrls } from './artwait.ts'
 import { townFort, townGround, townSprite } from '../../realm/data/town-art.ts'
@@ -155,7 +155,7 @@ import { reportEn } from '../../i18n/story-en.ts'
 import { openCredits } from './credits.ts'
 import { playEnding, playOpening } from './opening.ts'
 import { playTrailer } from './trailer.ts'
-import { BOARDS, FRONT_CSS, PROLOGUE_STEPS, prologueBeats, chronicleOf, customsHtml, winNeed, boardHtml, detailHtml, endingHtml, nationsHtml, prologueHtml, slotsHtml, titleHtml, type FrontKit, type History, type SlotInfo } from './front.ts'
+import { BOARDS, FRONT_CSS, PROLOGUE_STEPS, cutImg, prologueBeats, chronicleOf, customsHtml, winNeed, boardHtml, detailHtml, endingHtml, nationsHtml, prologueHtml, slotsHtml, titleHtml, type FrontKit, type History, type SlotInfo } from './front.ts'
 import { SCENE_SOUND, VOLUME_CSS, makeMusic, playOnce, preRoll, setSoundVolume, snd, sndFile, soundVolume, tapSlot, volumeRowsHtml, warmOnce } from './sound.ts'
 import { exileArt, exileBeats, fugitiveBeats, quarrelArt, quarrelBeats, romanceBeats, romanceFlip, sayOfBeat } from './card-lines.ts'
 import { HERO_POOL } from '../../realm/data/heroes-pool.ts'
@@ -180,6 +180,7 @@ import { nextIdle } from '../../realm/idle.ts'
 import { adviseMarch } from './council-lines.ts'
 import { cmdPickId } from './cmdpick.ts'
 import { APPROACH_SHORT, COUNCIL_ART, councilAgendas, howOf, planChoice, planOrders, takeCount, type Agenda, type AgendaId, type CouncilPlan, type Voice } from './council-agenda.ts'
+freezePalisadeAwakening(localStorage)   // 12-08 각성 문을 바꾸기 전에 목책으로 각성한 장수를 박아 둔다 (awakening-store.ts)
 
 /** 이름표 표 — 한국어 표는 그대로, 화면만 말에 맞게 (src/i18n/names.ts) */
 const GOOD_NAME = nameTable('good', GOOD_NAME_KO)
@@ -661,6 +662,9 @@ function townCam(nd: HTMLElement | null | undefined, cls: 'tvdive' | 'tvrise'): 
 }
 const bust = (h: Hero | undefined, cls = 'face'): string =>
   h !== undefined && faceFile(h.id) !== undefined ? `<img class="${cls}" src="${ART}bust/${faceFile(h.id)}.jpg" alt="">` : `<span class="${cls} noface"></span>`
+/** 바탕을 지운 서 있는 초상 (bust-cut · 궁전 조정 자리 등) — 초상이 없으면 둥근 얼굴 */
+const standing = (h: Hero | undefined, cls = 'face'): string =>
+  h !== undefined && faceFile(h.id) !== undefined ? cutImg(`${ART}bust/${faceFile(h.id)}.jpg`) : bust(h, cls)
 /** 우리 나라 — 깃발마다 금빛 후광을 두른다 (형 2026-10-20: "사용자의 나라는 로그에서 아이콘도 뭔가 후광이 있거나 특별하게 … 내나라가 어느나란지도 모르겠어서") */
 let MINE = ''
 /**
@@ -747,6 +751,7 @@ const KIT: FrontKit = {
   art: ART, esc, icon, nations: nationsOf, face: nationFace, boardRuler,
   emblem: (f, cls) => emblem(f, cls),
   bust: (id) => (faceFile(id) !== undefined ? `${ART}bust/${faceFile(id)}.jpg` : null),
+  rulerBust: (id, ruler) => { const hid = ruler ?? LIVE_RULER[id] ?? rulerId(id), file = hid !== undefined ? faceFile(hid) : undefined; return file !== undefined ? `${ART}bust/${file}.jpg` : null },
   won: nationWon,
 }
 
@@ -5025,9 +5030,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     let cards = '', top = '' // top: 추천 점이 붙은 카드 하나 — 이름 바로 밑으로 끌어올린다
     const rqT = rq?.to === 'trial', rqR = rq?.to === 'raid', rqDot = recDot(tr('rec.badge'))
     if (ours && bo !== undefined && !legacyAwakeningOpen()) {
-      const cleared = hasDemonSeal(loadDex(), loadMeta().heroes, x.id)
+      const heroes = loadMeta().heroes, cleared = hasDemonSeal(loadDex(), heroes, x.id)
+      const done = AWAKEN_STAGES.filter(st => sameIds(x.id).some(id => heroes[id]?.includes(st) === true)).length
       const toggle = x.ascended === true ? `<button class="btn" data-act="awakening-look" data-id="${x.id}" aria-pressed="${awakeningVisible(x)}">${awakeningVisible(x) ? tr('aw.lookOn') : tr('aw.lookOff')}</button>` : ''
-      cards += `<div class="trial-card" style="padding:14px;border:1px solid #b99a57;margin:12px 0"><b>${tr('aw.title')}</b><p>${tr('aw.how')}</p><p>${cleared ? tr('aw.cleared') : tr('aw.notCleared')}${x.ascended === true ? tr('aw.keep') : ''}</p>${toggle}</div>`
+      cards += `<div class="trial-card" style="padding:14px;border:1px solid #b99a57;margin:12px 0"><b>${tr('aw.title')}</b><p>${tr('aw.how', { stages: AWAKEN_STAGES.map(st => rk(HAEBI_STAGES[st].name)).join(' · ') })}</p><p>${cleared ? tr('aw.cleared') : tr('aw.notCleared', { n: done, all: AWAKEN_STAGES.length })}${x.ascended === true ? tr('aw.keep') : ''}</p>${toggle}</div>`
     }
     if (ours && hasAwakeningTrial(x)) {
       const why = trialBlock(r, x.id)
@@ -5431,7 +5437,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const chosen = musters.some((o) => o.kind === 'seat' && o.seat === s)
       h += `<div class="pal2-spot">`
       if (!open) h += `<button class="pal2-seat lock" data-act="seat-open" data-seat="${s}"${noBtn(tr('pal.seatLock', { n: d.tier }))}><span class="pal2-face"><img src="${ART}icon/${d.icon}.png" alt=""><img class="uk-lock" src="${ART}ui/kit/lock.png" alt=""></span><b>${d.name}</b><small>${tr('pal.tier', { n: d.tier })}</small></button>`
-      else h += `<button class="pal2-seat${hero !== null ? ' has' : ' empty'}${chosen ? ' chosen' : ''}${seatPick === s ? ' open' : ''}${seatJust === s ? ' pop' : ''}" data-act="seat-open" data-seat="${s}"><span class="pal2-face">${hero !== null ? bust(hero, 'cjface') : `<img src="${ART}icon/${d.icon}.png" alt="">`}</span><b>${d.name}</b><small>${hero !== null ? esc(hero.name) : tr('pal.vacant')}</small>${hero !== null ? `<i class="cjfx">${esc(seatFx(s, hero)[0] ?? '')}</i>` : ''}${chosen ? '<em class="pal2-ok">✓</em>' : ''}</button>`
+      else h += `<button class="pal2-seat${hero !== null ? ' has' : ' empty'}${chosen ? ' chosen' : ''}${seatPick === s ? ' open' : ''}${seatJust === s ? ' pop' : ''}" data-act="seat-open" data-seat="${s}"><span class="pal2-face${hero !== null ? ' fig' : ''}">${hero !== null ? standing(hero, 'cjface') : `<img src="${ART}icon/${d.icon}.png" alt="">`}</span><b>${d.name}</b><small>${hero !== null ? esc(hero.name) : tr('pal.vacant')}</small>${hero !== null ? `<i class="cjfx">${esc(seatFx(s, hero)[0] ?? '')}</i>` : ''}${chosen ? '<em class="pal2-ok">✓</em>' : ''}</button>`
       if (s === 'general') h += auto
       h += `</div>`
     }
@@ -7111,6 +7117,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return region === 'tutorial' ? 0 : tierPick[region]
   }
 
+  /** 칭호 동그라미 빛 — 촌장의 흙빛에서 천손의 붉은 금빛으로 오른다 (나라 정하기 화면 .trow::before) */
+  const TIER_TINT = ['#a98a5c', '#c2a064', '#d9b56a', '#e8c55e', '#f0b04a', '#f08a3e', '#ff5a4a']
   function tierHtml(region: RegionId): string {
     const open = tierOpen(region)
     const pick = selectedTier(region)
@@ -7125,8 +7133,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const grade = (LEVEL_LINE[t] ?? '').split(':', 1)[0] ?? ''
       const body = `<b>${t > open ? '🔒 ' : ''}${esc(levelName(t))}<span>${esc(grade)}</span></b><small>${carryText}</small>`
       h += t <= open
-        ? `<button class="trow${t === pick ? ' on' : ''}${t === TIER_MAX ? ' apex' : ''}" data-act="tier-pick" data-v="${t}" aria-pressed="${t === pick}" title="${esc(LEVEL_LINE[t] ?? '')}">${body}</button>`
-        : `<button class="trow locked" data-act="busy"${noBtn(tr('tp.locked'))}>${body}</button>`
+        ? `<button class="trow${t === pick ? ' on' : ''}${t === TIER_MAX ? ' apex' : ''}" data-act="tier-pick" data-v="${t}" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}" aria-pressed="${t === pick}" title="${esc(LEVEL_LINE[t] ?? '')}">${body}</button>`
+        : `<button class="trow locked" data-act="busy" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}"${noBtn(tr('tp.locked'))}>${body}</button>`
     }
     const note = pick === undefined ? tr('tp.choose') : LEVEL_LINE[pick] ?? ''
     return h + `</div><p class="texplain" aria-live="polite">${esc(note)}</p></div>`
@@ -7768,7 +7776,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const greatH = isCap ? greatHtml(r) : ''
     const pp = leftPlan().factions[me()]?.palace
     const palace = hallH !== '' || greatH !== ''
-      ? { on: palaceOn, html: palaceBodyHtml(hallH, greatH), tier: palaceTier(leftPlan(), me()), building: pp?.busy !== undefined || musters.some((o) => o.kind === 'palace'), seatBox: seatPickHtml(leftPlan()) }
+      ? { on: palaceOn, html: palaceBodyHtml(hallH, greatH), king: ((): string => { const k = r.factions[me()]?.ruler; const h = k !== undefined ? r.heroes[k] : undefined; return h !== undefined && faceFile(h.id) !== undefined ? standing(h) : '' })(), tier: palaceTier(leftPlan(), me()), building: pp?.busy !== undefined || musters.some((o) => o.kind === 'palace'), seatBox: seatPickHtml(leftPlan()) }
       : undefined
     const html = townViewHtml({ id: n.id, name: rn(n.name), hh: n.hh, bg, art: ART, fresh: townFresh, slots, lots: cap, pick: townPick, stamp, stock, ...(palace !== undefined ? { palace } : {}) })
     if (peek !== undefined) return html

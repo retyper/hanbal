@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { HAEBI_TREE as T, HAEBI_RUN as C } from '../src/tune/params.ts'
-import { createHaebi, stepHaebi, choose, reroll, xpNeeded, spawnMob, kitPowers, kitCombos, branchNodes, branchPoints, nodeAt, nodeOpen, mainBranch, treeTotal, nodeText, POWERS, BRANCHES, KITS, isCombo, type HaebiRun, type Kit, type Power } from '../src/raid/haebi.ts'
+import { createHaebi, THORN_RULES, stepHaebi, choose, reroll, xpNeeded, spawnMob, kitPowers, kitCombos, branchNodes, branchPoints, nodeAt, nodeOpen, mainBranch, treeTotal, nodeText, POWERS, BRANCHES, KITS, isCombo, type HaebiRun, type Kit, type Power } from '../src/raid/haebi.ts'
 import { replay, botInput, botChoice } from '../src/raid/haebi-replay.ts'
 
 const KIT_LIST = Object.keys(KITS) as Kit[]
@@ -167,4 +167,21 @@ test('봇 빌드 넷이 끝까지 돈다 · 몰빵은 제 갈래 끝을 연다',
     assert.ok(branchPoints(s, b) >= T.tiers[3]!, `${route} ${branchPoints(s, b)}점`)
     assert.ok(s.ranks[b === 'a' ? 'capA' : 'capB'] > 0, `${route} 갈래 끝`)
   }
+})
+
+test('81-THORN 되받아치기: 몸에 닿은 적만 맞지 않아도 깎이고 밀려난다 · 비기는 안 터진다 · 단계가 오르면 더 아프다', () => {
+  const thorny = (rank: number) => {
+    const r = createHaebi(7, 'stage', 'axe', { thornRules: THORN_RULES }); r.spawn = 1e9; r.nextElite = r.nextBarrage = 1e9
+    r.ranks.capC = rank; r.cool.axe = 99; r.inv = 99
+    spawnMob(r, 'club'); spawnMob(r, 'club')
+    const near = r.enemies[0]!, far = r.enemies[1]!
+    Object.assign(near, { x: r.x + 10, y: r.y, hp: 1e7, max: 1e7, cd: 99 }); Object.assign(far, { x: r.x + 300, y: r.y, hp: 1e7, max: 1e7, cd: 99, daze: 1e9 })
+    const cd = r.skillCd; stepHaebi(r, idle, DT)
+    assert.equal(far.hp, 1e7, '멀리 있는 적은 안 깎인다'); assert.equal(r.skillCd, cd, '비기 재사용은 그대로')
+    assert.ok(!r.fx.some(f => f.ult), '비기가 터지지 않는다'); assert.equal(r.counterDue, false)
+    if (rank > 0) assert.ok(r.cool.counter > 0 && Math.hypot(near.x - r.x, near.y - r.y) > 10, '밀쳐 냄')
+    return 1e7 - near.hp
+  }
+  assert.equal(thorny(0), 0, '되받아치기 없으면 안 깎인다')
+  assert.ok(thorny(1) > 0); assert.ok(thorny(3) > thorny(1))
 })

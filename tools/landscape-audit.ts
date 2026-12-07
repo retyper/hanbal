@@ -87,6 +87,7 @@ const STATES: State[] = [
   { name: 'newgame', what: '새 판 고르기(판)', pre: `await clk('[data-act="fr-new"]', 1500)` },
   { name: 'newgame-board', what: '새 판 고르기(판 자세히)', pre: `await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-board"]', 2000)` },
   { name: 'newgame-nation', what: '새 판 고르기(나라 자세히)', pre: `await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-board"]', 2000); await clk('[data-act="fr-nation"]', 1500)` },
+  { name: 'newgame-nation2', what: '새 판 고르기(변한 나라 자세히 · 칭호 여럿)', pre: `localStorage.setItem('hanbal.realm.unlock', JSON.stringify({ won: [], tutorial: 'done' })); await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-board"][data-v="byeonhan-mini"]', 2000); await clk('[data-act="fr-nation"]', 1500); await clk('[data-act="tier-pick"][data-v="1"]', 600)` },
   { name: 'saves', what: '저장 창', pre: `await clk('[data-act="save-open-title"]', 1500)` },
   { name: 'credits', what: '만든 이', pre: `${TITLE_MORE} await clk('[data-act="credits-open"]', 1500)` },
   { name: 'dex', what: '도감', pre: `await clk('[data-act="dex-open"]', 2500)` },
@@ -111,6 +112,7 @@ const STATES: State[] = [
   { name: 'tab-heroes-list', what: '장수 목록', save: 'none', pre: `await tab('heroes'); await clk('[data-act="htab"][data-v="mine"]', 1000)`, expect: '.ap.sheet-open' },
   { name: 'tab-nation', what: '탭: 나라', save: 'none', pre: `await tab('nation')`, expect: '.ap.sheet-open' },
   { name: 'tab-palace', what: '탭: 궁전', save: 'palace:PALACE=2', pre: `await tab('palace')`, expect: '[data-act="seat-open"]', noScroll: '.pal2-gbox, .townv' },
+  { name: 'tab-palace1', what: '궁전(큰 마루 집 · 1단)', save: 'palace:PALACE=1', pre: `await tab('palace')`, expect: '[data-act="seat-open"]', noScroll: '.pal2-gbox, .townv' },
   { name: 'tab-palace4', what: '궁전(토성 궁성 · 세 자리)', save: 'palace:PALACE=4', pre: `await tab('palace')`, expect: '[data-act="seat-open"]', noScroll: '.pal2-gbox, .townv' },
   { name: 'tab-heroes-jail', what: '장수: 옥에 가둔 적장', save: 'captive', pre: `await tab('heroes'); await clk('[data-act="htab"][data-v="jail"]', 1000)`, expect: '.ap.sheet-open' },
   { name: 'help', what: '도움말', save: 'none', pre: `await tab('nation'); await clk('[data-act="help"]', 1200)` },
@@ -449,7 +451,7 @@ try {
       err = undefined
       try {
         await setSize(w, h, notch)
-        await ev(`for (const k of ['hanbal.realm.v2', 'hanbal.realm.drill', 'hanbal.realm.dex']) localStorage.removeItem(k)`).catch(() => 0)
+        await ev(`for (const k of ['hanbal.realm.v2', 'hanbal.realm.drill', 'hanbal.realm.dex', 'hanbal.realm.unlock']) localStorage.removeItem(k)`).catch(() => 0)
         // 시작 화면(아무 키나 누르세요 · startgate.ts)과 첫 오프닝은 그 상태를 볼 때만 — 나머지는 지나온 것으로
         await ev(s.name === 'start-gate' || s.name === 'trailer' ? `sessionStorage.removeItem('hanbal.realm.started'); localStorage.setItem('hanbal.opening.seen', '1'); localStorage.${s.name === 'trailer' ? "removeItem('hanbal.trailer.seen')" : "setItem('hanbal.trailer.seen', '1')"}` : `sessionStorage.setItem('hanbal.realm.started', '1'); sessionStorage.setItem('hanbal.boot', '1'); localStorage.setItem('hanbal.opening.seen', '1')`).catch(() => 0)
         if (s.save !== undefined) await ev(`localStorage.setItem('hanbal.realm.v2', ${JSON.stringify(ensureSave(s.save))})`)

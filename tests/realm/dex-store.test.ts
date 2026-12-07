@@ -82,6 +82,8 @@ describe('영웅전 표 읽기', () => {
 })
 
 describe('도깨비 도장 — 열전의 목책 깸을 영웅전 표로', () => {
+  // 12-08 형 「목책만 깨니까 각성되잖아」: 도장은 숲·여울·목책 셋을 다 깬 장수에게만
+  const ALL = ['forest', 'ford', 'palisade'] as const
   it('목책을 깬 그 장수에게 찍힌다 · 숲과 여울만으로는 아니다 · 지면 아니다', () => {
     assert.equal(DEMON_STAGE, 'palisade')
     cleared({ 'mh-soseono': ['forest', 'ford'], 'gj-heo': ['forest', 'ford', 'palisade'] })
@@ -95,7 +97,7 @@ describe('도깨비 도장 — 열전의 목책 깸을 영웅전 표로', () => 
 
   it('있는 칸은 그대로 두고 비트만 더한다', () => {
     store.set(DEX_KEY, JSON.stringify({ 'gj-heo': { f: 15 | DEX_AWOKE, b: 'gujibong' }, 'gj-suro': { f: 15, b: 'gujibong' } }))
-    cleared({ 'gj-heo': ['palisade'] })
+    cleared({ 'gj-heo': ALL })
     stampDemons()
     assert.deepEqual(rawDex(), { 'gj-heo': { f: 15 | DEX_AWOKE | DEX_DEMON, b: 'gujibong' }, 'gj-suro': { f: 15, b: 'gujibong' } })
     assert.deepEqual(sealsOf(loadDex(), 'gj-heo'), { flame: true, demon: true, both: true })
@@ -103,7 +105,7 @@ describe('도깨비 도장 — 열전의 목책 깸을 영웅전 표로', () => 
   })
 
   it('이름난 장수만 — 판마다 새로 나는 자녀 · 모르는 id 는 안 찍는다 · 해비와 배우는 판의 장수는 찍는다', () => {
-    cleared({ 'kid-3-5': ['palisade'], 'someone-else': ['palisade'], 'tut-haebi': ['palisade'], 'tut-malgalgi': ['palisade'] })
+    cleared({ 'kid-3-5': ALL, 'someone-else': ALL, 'tut-haebi': ALL, 'tut-malgalgi': ALL })
     stampDemons()
     assert.deepEqual(Object.keys(rawDex()).sort(), ['tut-haebi', 'tut-malgalgi'])
     // 배우는 판의 말갈기로 목책을 깼으면 영남 판의 말갈기도 도깨비를 잡은 사람이다 (20분 판을 제 손으로 깼다 · 뒷문이 아니다)
@@ -131,9 +133,11 @@ describe('도깨비 도장 — 열전의 목책 깸을 영웅전 표로', () => 
   })
 
   it('넘겨받기: 열전 기록이 바뀌면 다음에 읽을 때 따라온다 (다른 탭에서 깬 목책)', () => {
-    cleared({ 'gj-heo': ['palisade'] })
+    cleared({ 'gj-heo': ALL })
     assert.deepEqual(Object.keys(loadDex()), ['gj-heo'])
-    cleared({ 'gj-heo': ['palisade'], 'gj-suro': ['palisade'] })
+    cleared({ 'gj-heo': ALL, 'gj-suro': ['palisade'] })
+    assert.deepEqual(Object.keys(loadDex()), ['gj-heo'], '목책 하나만 깬 장수는 아직 아니다 (12-08 숲·여울·목책 셋 다)')
+    cleared({ 'gj-heo': ALL, 'gj-suro': ALL })
     assert.deepEqual(Object.keys(loadDex()).sort(), ['gj-heo', 'gj-suro'])
   })
 })

@@ -2,6 +2,7 @@
 import type { KV } from './saves.ts'
 import type { Realm, ReportLine } from '../../realm/types.ts'
 import { personOf, DEX_DEMON } from '../../realm/person.ts'
+import { clearedAll } from '../../raid/link.ts'
 import { applyCampaignAwakening, awakeningPersonAllowed, campaignAwakeningProofs, mergeAwakeningProfile, type AwakeningProfile, type AwakeningProof } from '../../realm/awakening.ts'
 
 export const AWAKENING_KEY = 'hanbal.realm.awakening.v1'
@@ -33,7 +34,7 @@ export function storedAwakeningProofs(kv: KV): AwakeningProof[] {
     out.push({ heroId: h['id'], unlocked: true, ...(typeof h['awakeningLook'] === 'boolean' ? { appearanceAwake: h['awakeningLook'] } : {}) })
   const meta = parse(get(kv, 'hanbal.raid.meta'))
   if (obj(meta) && obj(meta['heroes'])) for (const [id, stages] of Object.entries(meta['heroes']))
-    if (Array.isArray(stages) && stages.includes('palisade')) out.push({ heroId: id, unlocked: true })
+    if (clearedAll(stages)) out.push({ heroId: id, unlocked: true })
   const dex = parse(get(kv, 'hanbal.realm.dex'))
   if (obj(dex)) for (const [id, e] of Object.entries(dex))
     if (obj(e) && typeof e['f'] === 'number' && (e['f'] & DEX_DEMON) !== 0) out.push({ heroId: id, unlocked: true })
@@ -72,6 +73,20 @@ export function mergeAwakeningProofs(kv: KV, proofs: readonly AwakeningProof[]):
   const old = writable(kv)
   if (old === null) return { ok: false, changed: false, why: '현재 각성 기록 형식을 읽을 수 없어 보존했습니다.' }
   return write(kv, old.before, mergeAwakeningProfile(old.profile, [...proofs, ...storedAwakeningProofs(kv)]))
+}
+const FROZEN_KEY = 'hanbal.realm.awakening.palisade-frozen'
+/**
+ * 12-08 각성 문을 「목책 한 판」에서 「그 장수로 숲·여울·목책 모두」로 바꿨다 (raid/link.ts AWAKEN_STAGES).
+ * 옛 규칙으로 이미 각성한 장수(열전 기록에 목책이 있는 장수)는 각성이 풀리지 않게 각성 기록에 한 번 박아 둔다.
+ * 각성 기록을 읽을 수 없는 꼴이면 아무것도 쓰지 않고 다음에 다시 해 본다.
+ */
+export function freezePalisadeAwakening(kv: KV): void {
+  try { if (kv.getItem(FROZEN_KEY) !== null) return } catch { return }
+  const meta = parse(get(kv, 'hanbal.raid.meta')), proofs: AwakeningProof[] = []
+  if (obj(meta) && obj(meta['heroes'])) for (const [id, stages] of Object.entries(meta['heroes']))
+    if (Array.isArray(stages) && stages.includes('palisade')) proofs.push({ heroId: id, unlocked: true })
+  if (proofs.length > 0 && !mergeAwakeningProofs(kv, proofs).ok) return
+  try { kv.setItem(FROZEN_KEY, '1') } catch { /* 다음에 다시 */ }
 }
 export function setHeroAwakeningAppearance(kv: KV, id: string, on: boolean): AwakeningWrite {
   const old = writable(kv)

@@ -7,6 +7,14 @@
 
 
 ## ★★ 2026-12-07 Claude 다시 맡음 (Codex M108 넘김 · 형: 「챗지피티가 일하던거 이어받아서」) — 실행 소유자: 본편 코드·검수·배포·스팀 = Claude · 그림·영상 = Codex
+- **★ 12-08 새벽 진행 (요청 1~3)**
+  - ① 서막 대화 b3f88bae8 (한 사람씩 · 바탕 지운 초상 public/realm/bust-cut · tools/bust-cutout.py GrabCut). 형에게 화면 셋 보냄.
+  - ② 나라 정하기: 판 그림 위에 군주 크게 · 오른쪽 결·군대·칭호 메달 일곱 · 아래 붙박이 시작(고르면 빛남) · 「(설)」 뺌 (front.ts detailHtml · landscape-audit newgame-nation2 새 상태).
+  - ③ 궁전: 신하 동그라미 → 서 있는 초상(townview .pal2-face.fig). 궁 안 그림 네 장 Codex 주문 `D:/에셋창고/palace-1208/주문.md` (pid 57596 · out/palace-in-1~4.png) → 오면 palace-hall-<단> 대신 깔고 왕을 왕좌 자리에. 초상 243장 바탕 지우기 D:/에셋창고/tmp/ui-1207/cutall → 눈으로 본 뒤 public/realm/bust-cut.
+  - 되받아치기: 81-THORN 규칙(새 판만) 몸에 닿은 적 깎고 밀침 · 옛 기록은 옛 비기 터짐으로 재생(A1).
+  - 각성 문: 그 장수로 숲·여울·목책 셋 다 깨야 (raid/link.ts AWAKEN_STAGES) · 옛 규칙 각성 장수는 freezePalisadeAwakening 이 각성 기록에 한 번 박음 · 지도 표적이 안 열린 판이면 늘 고르던 판으로. 큰 돌파 판(검토서 docs/realm/battle-study/raid-palisade-review-20261207.md 안 A 줄인 꼴)은 다음.
+  - 4번 난이도 조사 끝: docs/realm/battle-study/meta-progression-survivors-20261207.md → 「험」 단을 먼저 짓고 봇으로 상점 0·절반·가득 재기.
+  - 띠 4차: 통과 7(통과-4차.md · 비교판 D:/에셋창고/tmp/fall19/형-비교판-4차.jpg · 형 「넣어」 기다림) · 떨굼 11(떨굼-4차.md) · 관문 안 넣은 다섯(g-38·g-70·g-84·g-85·w-56).
 - **★ 12-07 밤 형 요청 (적은 그대로 · 차례대로 한다)**
   1. UI 「진짜 이게 최선이야? · 궁전은 허접한 이미지로 퉁치는 게 맞아 · 뭐가 문제인지 검수가 안 돼?」 · 서막 「대화하는 느낌이라고 생각해?? 너무 심각하게 ai슬롭」 「임진록2 도 이거보단 낫겠다」 → ① 서막 = 한 사람씩 말하는 대화(진행 중) ② 나라·난이도 고르기(아래 절반 빔 · 초상 잘림 · 글 상자뿐) ③ 궁전(밝은 수채 배경 · 동전 얼굴) ④ 배치 숫자만 보는 화면 검사 → 참고 게임과 나란히 보는 검수.
   2. 열전 「되받아치기는 특수기술 작게 터지는 게 아니라 몸으로 부딪히면 적에게 피해를 입히는 특성 · 작게 터지는 건 아예 없애야」 (src/raid/haebi.ts capC · params counter*).

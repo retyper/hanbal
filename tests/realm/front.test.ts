@@ -25,7 +25,7 @@ const KIT: FrontKit = {
 }
 
 describe('판의 앞과 끝', () => {
-  it('캠페인 0~5장은 두 인물의 대화로 목표와 첫 지령을 전한다', () => {
+  it('캠페인 0~5장은 두 인물의 대화로 목표와 첫 지령을 전한다 · 한 번에 한 사람만 말한다', () => {
     const starts = [
       ['tutorial', 'baekje', 'tut-gaetgol'], ['mahan', 'baekje', 'mh-handeul'],
       ['seorabeol', 'saro', 'sr-yangsan-cap'], ['jumong', 'goguryeo', 'jm-biryu-cap'],
@@ -33,8 +33,12 @@ describe('판의 앞과 끝', () => {
     ] as const
     for (const [region, nation, target] of starts) {
       const r = startRegion(region, 2, nation)
-      const opening = prologueHtml(KIT, r, 0), order = prologueHtml(KIT, r, 2)
-      assert.equal((opening.match(/data-speaker=/g) ?? []).length, 2, region)
+      const opening = prologueHtml(KIT, r, 0, 0), reply = prologueHtml(KIT, r, 0, 1), order = prologueHtml(KIT, r, PROLOGUE_STEPS - 1, 2)
+      // 두 사람이 서 있고, 말하는 사람(on)은 한 명 · 다음 말에서 상대가 말한다
+      assert.equal((opening.match(/class="sfig /g) ?? []).length, 2, region)
+      assert.equal((opening.match(/class="sfig [lr] on"/g) ?? []).length, 1, region)
+      assert.ok(opening.includes('class="sfig l on"') && reply.includes('class="sfig r on"'), region)
+      assert.ok(opening.includes('class="sbox l"') && reply.includes('class="sbox r"'), region)
       assert.ok(order.includes(`data-opening-target="${target}"`), region)
       assert.ok(order.includes('승리 목표') && order.includes('data-act="pl-next"'), region)
       assert.doesNotMatch(order, /data-act="pl-skip"/, region)

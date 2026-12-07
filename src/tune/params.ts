@@ -1183,7 +1183,9 @@ export const HAEBI_TREE = { max: 3, rankStep: .4, upgradeChance: .5, ultDamage: 
   hone: .12, drill: .14, drillTempo: .08,
   /** 버팀 갈래 — 단단한 몸(받는 피해 −tough/단계) · 숨 고르기(초마다 +breath 회복) · 날랜 발(회피 재사용 −nimble · 이동 +nimbleMove) · 굳센 몸(최대 체력 +stout) */
   tough: .07, breath: .45, nimble: .12, nimbleMove: .04, stout: 24,
-  /** 버팀 끝 「되받아치기」 — 맞으면 그 묶음 비기가 작게 터진다 · 재사용 counterCd − counterCdStep × (단계−1) 초 · 힘 counter + counterStep × (단계−1) */
+  /** 버팀 끝 「되받아치기」 — 몸(중심에서 thornReach + 적 몸 반지름)에 닿은 적마다 thornEvery 초에 한 번 (thorn + thornStep × (단계−1)) × 힘 피해 · 밀쳐 냄 (12-08 형: 비기가 작게 터지는 것은 없앰) */
+  thornReach: 14, thornEvery: .5, thorn: 14, thornStep: 8,
+  /** 옛 판(81-THORN 전) 되받아치기 — 맞으면 그 묶음 비기가 작게 터진다 · 재사용 counterCd − counterCdStep × (단계−1) 초 · 힘 counter + counterStep × (단계−1) */
   counterCd: 12, counterCdStep: 2, counter: .4, counterStep: .15,
   /**
    * 갈래 끝 (주 무기 a · 보조 b) — 피해 몫은 share + step × (단계−1)

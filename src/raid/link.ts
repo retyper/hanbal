@@ -20,6 +20,14 @@ export const SEAL_STAGE = 'palisade'
  * 지금은 SEAL_STAGE 와 같은 판이지만 뜻이 달라 따로 둔다: 진각성 자격은 형의 답에 따라 불타는 산성으로 옮길 수 있다 (통합안 1절 ⑦)
  */
 export const DEMON_STAGE = 'palisade'
+/**
+ * 각성 문 (12-08 형 「목책 이것만 깨니까 각성되잖아」): 그 장수로 이 세 판을 모두 깨야 각성한다.
+ * 스테이지 열림은 계정 단위라 둘째 장수부터는 목책 한 판(10분)으로 각성했다. 이제 장수마다 숲·여울·목책을 차례로 겪는다.
+ * 이 규칙 전에 목책으로 각성한 장수는 각성 기록에 박아 둔다 (ui/realm/awakening-store.ts freezePalisadeAwakening).
+ */
+export const AWAKEN_STAGES = ['forest', 'ford', DEMON_STAGE] as const
+/** 깬 스테이지 목록이 각성 문을 다 넘었나 */
+export const clearedAll = (stages: unknown): boolean => Array.isArray(stages) && AWAKEN_STAGES.every(s => stages.includes(s))
 /** 늘 데려갈 수 있는 장수 (튜토리얼 · 본편을 아직 안 했어도) */
 export const DEFAULT_HERO = 'tut-haebi'
 
@@ -40,20 +48,20 @@ export function mergeRoster(list: readonly RosterHero[]): boolean {
   if (changed) try { localStorage.setItem(ROSTER_KEY, JSON.stringify([...byId.values()])) } catch { /* 사생활 창 */ }
   return changed
 }
-/** 열전에서 그 스테이지를 깬 장수 id (가나다순) */
-function clearedBy(stage: string): string[] {
+/** 열전 기록에서 깬 스테이지 목록이 조건에 맞는 장수 id (가나다순) */
+function clearedBy(ok: (stages: unknown) => boolean): string[] {
   try {
     const m = JSON.parse(localStorage.getItem(META_KEY) ?? 'null') as { heroes?: Record<string, unknown> } | null
-    return Object.entries(m?.heroes ?? {}).filter(([, s]) => Array.isArray(s) && s.includes(stage)).map(([id]) => id).sort()
+    return Object.entries(m?.heroes ?? {}).filter(([, s]) => ok(s)).map(([id]) => id).sort()
   } catch { return [] }
 }
 /** 열전에서 SEAL_STAGE 를 깬 장수 id — 본편이 읽는다 */
-export const raidSealed = (): string[] => clearedBy(SEAL_STAGE)
+export const raidSealed = (): string[] => clearedBy(s => Array.isArray(s) && s.includes(SEAL_STAGE))
 /**
  * 열전에서 도깨비(DEMON_STAGE 의 두목)를 잡은 장수 id — 이름난 장수(초상이 정해진 id · hero-bust.ts)만.
  * 판마다 새로 나는 자녀는 id 가 판끼리 겹쳐 사람 단위 기록을 달 수 없다 (각성 그림도 없다). 해비처럼 배우는 판에만 있는 사람은 든다.
  */
-export const raidDemons = (): string[] => clearedBy(DEMON_STAGE).filter(id => HERO_BUST[id] !== undefined)
+export const raidDemons = (): string[] => clearedBy(clearedAll).filter(id => HERO_BUST[id] !== undefined)
 /**
  * 도깨비 도장 찍기 — 열전 기록에서 DEMON_STAGE 를 깬 장수를 영웅전 표의 도깨비 비트(person.DEX_DEMON)로 옮겨 적는다. 새로 찍었으면 true.
  *  - 열전이 목책을 깬 그 자리에서 부른다 (raid-main.ts): 본편 틀 안에서 열었든 첫 화면에서 열었든 같은 길이다
@@ -87,7 +95,7 @@ export function stampDemons(): boolean {
  * 도장이 없으면 막대가 차도 「영웅의 투지」다. 각성 띠가 없는 장수도 도장이 있으면 각성한다 (초상·영상·컷인·오라로 보인다).
  */
 export function hasDemonSeal(dex: Readonly<Record<string, { readonly f: number } | undefined>>, heroes: Readonly<Record<string, readonly string[] | undefined>>, heroId: string): boolean {
-  return sealsOf(dex, heroId).demon || sameIds(heroId).some(id => HERO_BUST[id] !== undefined && heroes[id]?.includes(DEMON_STAGE) === true)
+  return sealsOf(dex, heroId).demon || sameIds(heroId).some(id => HERO_BUST[id] !== undefined && clearedAll(heroes[id]))
 }
 /** 영웅전 표를 저장소에서 읽는다 — 알 수 없는 꼴이면 빈 표 (도장 없음 · 판은 투지로 선다) */
 function readDex(): Record<string, { f: number }> {

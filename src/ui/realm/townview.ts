@@ -91,6 +91,8 @@ export interface TownViewIn {
   /** 도읍(궁전) — 있으면 위 띠 밑에 「궁전」 띠가 서고 · on 이면 판 자리에 큰 공사·큰 잔치(html)가 선다 */
   readonly palace?: {
     readonly on: boolean; readonly html: string
+    /** 왕좌에 앉힐 군주 — 바탕 지운 초상 img (없으면 빈 글) · 궁 안 그림(palace-in-<단>)의 왕좌 자리에 */
+    readonly king?: string
     /** 궁궐 단 (1~4) — 머리 그림이 단마다 바뀐다 (town/palace-hall-<단>.jpg · 없으면 palace-hall.jpg) */
     readonly tier: number
     /** 쌓는 중 — 궁궐 그림의 건물 자리에 비계 */
@@ -318,7 +320,7 @@ export function townViewHtml(t: TownViewIn): string {
     return `<div class="townv pal" role="dialog" aria-label="${tr('town.capitalAria', { name: esc(t.name) })}">`
       + `<div class="tvtop pal2-top"><b>${tr('town.palace')}</b><small class="pal2-cap">${tr('town.capitalHead', { name: esc(t.name) })}</small><div class="tvhave pal2-have">${t.stock}</div>`
       + `<button class="pal2-tin" data-act="palace-tab" data-v="0">${ic(t.art, 'settle-hamlet')}<span>${tr('town.seeInside')}</span></button><button class="tvx" data-act="town-out" aria-label="${tr('town.exit')}">✕</button></div>`
-      + `<div class="pal2-scene t${Math.max(1, Math.min(4, pal.tier))}${pal.building ? ' building' : ''}"><img class="pal2-bg" src="${t.art}town/palace-hall-${Math.max(1, Math.min(4, pal.tier))}.jpg" alt=""><div class="pal2-ui">${pal.html}</div></div>`
+      + `<div class="pal2-scene t${Math.max(1, Math.min(4, pal.tier))}${pal.building ? ' building' : ''}"><div class="pal2-stage"><img class="pal2-bg" src="${t.art}town/palace-in-${Math.max(1, Math.min(4, pal.tier))}.jpg" alt=""></div>${pal.king ? `<div class="pal2-throne">${pal.king}</div>` : ''}<div class="pal2-ui">${pal.html}</div></div>`
       + `${pal.seatBox}${stamp}</div>`
   }
   const palBand = pal !== undefined ? `<button class="tvpband" data-act="palace-tab" data-v="1">${ic(t.art, 'treasure-silla-crown')}<b>${tr('town.palace')}</b><span>${tr('town.palaceBand')}</span><i>➜</i></button>` : ''
@@ -407,9 +409,17 @@ export const TOWN_CSS = `
 .ap .pal2-tin { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 12px 0 8px; border-radius: 19px; border: 1px solid #c9a45a; background: #3a2c12; color: #ffe2a0; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ap .pal2-tin .tvi { width: 24px; height: 24px; }
 .ap .pal2-tin:active { translate: 0 1px; }
-.ap .pal2-scene { grid-area: pal; position: relative; min-height: 0; overflow: hidden; background: #2a1f14; }
-.ap .pal2-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; display: block; }
-.ap .pal2-scene.t1 .pal2-bg { object-position: 50% 95%; } /* 1단 집은 낮다 — 하늘을 덜고 앞마당을 더 */
+.ap .pal2-scene { grid-area: pal; position: relative; min-height: 0; overflow: hidden; background: #1a130d; container-type: size; }
+/* 궁 안 그림(3:2 · palace-in-<단>.jpg · 12-08)을 덮어 깔되, 그림과 같은 비율의 무대 상자에 얹어 왕좌 자리에 군주를 앉힌다 · 위는 들보라 아래쪽을 더 보인다 */
+/* --sw·--sh 무대 크기 · --st 무대 위 끝: 왕좌 자리(그림 높이 51%)가 화면 42% 에 오게 (그림 밖은 안 보이게 걸어 둔다) · 변수는 쓰는 곳(자식)의 틀(pal2-scene)로 잰다 */
+.ap .pal2-scene { --sw: max(100cqw, 150cqh); --sh: calc(var(--sw) / 1.5); --st: clamp(calc(100cqh - var(--sh)), calc(42cqh - var(--sh) * .51), 0px); }
+.ap .pal2-stage { position: absolute; width: var(--sw); height: var(--sh); left: calc((100cqw - var(--sw)) / 2); top: var(--st); }
+.ap .pal2-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 군주는 왕좌에 앉은 키 — 그림 폭의 22% 이되 화면 높이의 40% 를 넘지 않게 (낮은 폰 가로에서 머리가 잘렸다) · 무대가 아니라 화면 틀에 둔다 */
+.ap .pal2-throne { --kh: min(calc(var(--sw) * .22), 40cqh); position: absolute; left: 50%; top: calc(var(--st) + var(--sh) * .5 - var(--kh)); width: var(--kh); height: var(--kh); translate: -50% 0; }
+.ap .pal2-throne > img { display: block; width: 100%; height: 100%; object-fit: cover; filter: drop-shadow(0 0 6px #000a) brightness(.92);
+  -webkit-mask-image: linear-gradient(180deg, #000 66%, transparent 92%); mask-image: linear-gradient(180deg, #000 66%, transparent 92%); }
+.ap .pal2-throne > img.nocut { -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); }
 /* 가장자리만 어둡게 — 위 띠 밑 작은 그림자 하나 · 글은 저마다 어두운 판·글자 그림자로 읽힌다 (온 화면 띠·그라디언트·거르개 없음) */
 .ap .pal2-top { position: relative; z-index: 2; box-shadow: 0 2px 6px #000b; }
 /* 쌓는 중 — 그림의 건물 자리가 어두워지고 비계 줄이 선다 (정지 그림 위 겹침 · 애니 없음) */
@@ -442,6 +452,18 @@ export const TOWN_CSS = `
 .ap .pal2-seat.chosen > b, .ap .pal2-seat.open > b { border-color: #ffe08a; background: #4a3612; }
 .ap .pal2-ok { position: absolute; top: 0; left: calc(50% + var(--pf) / 2 - 18px); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #e8c15a; color: #1c1610; font-style: normal; font-weight: 700; font-size: 14px; box-shadow: 0 1px 3px #000a; }
 .ap .pal2-seat:not(.lock):active .pal2-face { transform: scale(.95); }
+/* 앉힌 장수는 동그라미가 아니라 바탕 지운 초상으로 선다 (12-07 형 「궁전은 허접한 이미지들로 퉁치는게 맞아???」) */
+.ap .pal2-court { --fh: clamp(118px, 44dvh, 300px); }
+.ap .pal2-spot:has(.pal2-face.fig) { flex-basis: calc(var(--fh) * .8); }
+.ap .pal2-face.fig { width: var(--fh); height: var(--fh); margin-inline: calc(var(--fh) * -.1); border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.ap .pal2-face.fig > img { display: block; width: 100%; height: 100%; object-fit: cover; filter: drop-shadow(0 0 5px #000a);
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 96%); mask-image: linear-gradient(180deg, #000 70%, transparent 96%); }
+.ap .pal2-face.fig > img.nocut { -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); }
+.ap .pal2-seat.chosen .pal2-face.fig, .ap .pal2-seat.open .pal2-face.fig { box-shadow: none; }
+.ap .pal2-seat.chosen .pal2-face.fig > img, .ap .pal2-seat.open .pal2-face.fig > img { filter: drop-shadow(0 0 3px #ffe08a) drop-shadow(0 0 10px #f2c14e); }
+.ap .pal2-seat.pop .pal2-face.fig::after { display: none; }
+.ap .pal2-seat:has(.pal2-face.fig) > b { margin-top: calc(var(--fh) * -.16); }
+.ap .pal2-seat:has(.pal2-face.fig) .pal2-ok { left: calc(50% + var(--fh) / 2 - 40px); top: 12%; }
 /* 방금 앉혔다 — 초상이 한 번 톡 튀고 금빛 테가 번쩍 (transform·opacity 만) */
 .ap .pal2-seat.pop .pal2-face { animation: pal2pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
 .ap .pal2-seat.pop .pal2-face::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 5px #fff4c8, inset 0 0 14px #ffe08a; opacity: 0; animation: pal2flash .7s ease-out both; }
