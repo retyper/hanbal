@@ -5,10 +5,65 @@
 .arena-pad i{width:38%;height:38%;border-radius:50%;border:1px solid #b7a47c;background:radial-gradient(at 32% 24%,#b19a68,#675439 66%,#403221)}
 .arena-controls kbd{font:600 10px system-ui;color:#e6d8af}
 .arena-pad kbd{position:absolute;bottom:calc(100% + 4px);white-space:nowrap;text-shadow:0 1px 3px black}
-.arena-actions{right:calc(16px + env(safe-area-inset-right));display:flex;align-items:end;gap:9px}
-.arena-actions button{display:grid;align-content:center;gap:2px;min-width:62px;min-height:52px;color:inherit;font-family:inherit;font-size:17px;font-weight:700;background:#25271ef2;border:5px solid #776246;border-image:url('/realm/ui/frame-panel.png') 118 stretch;cursor:pointer;touch-action:none}
-.arena-actions button[data-action="attack"]{min-height:64px;min-width:70px;background:#59351ff2}
-.arena-actions button.held{filter:brightness(1.5);transform:translateY(2px)}
-@media(pointer:coarse){.arena-controls kbd{display:none}}
-
-.arena-controls[data-phase='opening'][data-owner='me'] [data-action='attack'] { color:#fff1c0; box-shadow:0 0 12px #eab85d; background:#674720 }
+.arena-actions {
+  --hex-size: clamp(68px, 19vh, 105px);
+  --hex-shape: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  right: calc(16px + env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: repeat(2, var(--hex-size));
+  align-items: end;
+  gap: 5px;
+  pointer-events: none;
+}
+.arena-actions button {
+  --hex-face: linear-gradient(155deg, #434c41, #1a251e 75%);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto auto;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  width: var(--hex-size);
+  height: calc(var(--hex-size) * .866);
+  padding: 0;
+  border: 0;
+  clip-path: var(--hex-shape);
+  color: #ffefd1;
+  background: linear-gradient(145deg, #d1bd8c, #756145 62%, #422f1c);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+}
+.arena-actions button::before {
+  position: absolute;
+  inset: 3px 4px;
+  z-index: -1;
+  clip-path: var(--hex-shape);
+  background: var(--hex-face);
+  content: '';
+}
+.arena-actions button[data-action='attack'] {
+  --hex-face: linear-gradient(155deg, #844e2e, #3a2119 80%);
+  margin-bottom: calc(var(--hex-size) * .23);
+}
+.arena-action-icon {
+  display: block;
+  width: clamp(25px, 7vh, 38px);
+  aspect-ratio: 1;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.arena-actions kbd { display: block; font-size: 10px; line-height: 1; }
+.arena-actions button.held, .arena-actions button:focus-visible {
+  filter: brightness(1.46);
+}
+.arena-actions button:focus-visible { background: #ffdfa0; }
+.arena-controls[data-phase='opening'][data-owner='me'] [data-action='attack'] {
+  --hex-face: linear-gradient(155deg, #946628, #4b2b12 78%);
+  background: #eac16c;
+}
+@media (pointer: coarse) { .arena-pad kbd { display: none; } }

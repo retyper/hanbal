@@ -1385,18 +1385,24 @@ function paint(now: number, alpha: number): void {
     // 시험판: 고른 무리만 밝힌다 (병사마다 발밑 테 · 깃이 커지고 빛남) · 안 고른 무리는 아무 표시 없음
     if (MVP) setFieldSel(ui.sel.flatMap(g => g === 3 ? [] : squadsOf(g).map(q => q.id)), ui.sel.includes(3), [ui.sel.includes(0), ui.sel.includes(1), ui.sel.includes(2), ui.sel.includes(4)])
     setDecalSeed(seed)
-    drawField(ctx, vp, cam, cur, prev, alpha, viewMs, art, low, heroPick, lossAcc)
+    const paths = MVP ? mvpPaths() : []
+    const rings = ringsNow(now), placement = previewAt(drag)
+    const hp = MVP ? cur.heroes.map(e => ({ x: pxOf(e.u), y: pxOf(e.v), frac: e.hp / P.field.heroHp, side: e.side })) : []
+    const groundMarks = paths.length || rings.length || placement.length || hp.length ? () => {
+      drawPaths(ctx, vp, cam, paths)
+      drawMarks(ctx, vp, cam, [], [], rings, null, [], [])
+      drawMovePreview(ctx, vp, cam, placement)
+      drawHeroHp(ctx, vp, cam, hp)
+    } : undefined
+    drawField(ctx, vp, cam, cur, prev, alpha, viewMs, art, low, heroPick, lossAcc, groundMarks)
     lossAcc = []
-    if (MVP) drawPaths(ctx, vp, cam, mvpPaths())
-    drawMarks(ctx, vp, cam, fleetMarks ? [] : marks(), MVP ? [] : ALL_GROUPS.map(g => ui.sel.includes(g) ? fromOf(g) : null), ringsNow(now), box, [], fleetMarks ? [] : foeMarks())
-    drawMovePreview(ctx, vp, cam, previewAt(drag))
+    drawMarks(ctx, vp, cam, fleetMarks ? [] : marks(), MVP ? [] : ALL_GROUPS.map(g => ui.sel.includes(g) ? fromOf(g) : null), [], box, [], fleetMarks ? [] : foeMarks())
     drawVolleyZone(ctx, vp, cam, zoneNow(), cur.cells, cur.mapW, cur.tableland)
     drawVolley(ctx, vp, cam, volleysNow())
     if (MVP) {
       if (!fleetMarks) drawOdds(ctx, vp, cam, oddsNow())
-      // 흰 깃: 달아나는 대 (두 편) · 장수 체력 고리 (두 편)
+      // 흰 깃: 달아나는 대 (두 편)
       drawWhiteFlags(ctx, vp, cam, cur.squads.filter(q => q.men > 0 && q.flee === 1).map(q => ({ x: pxOf(q.u), y: pxOf(q.v) - bodyRect(q).h / 2 })), routFlag)
-      drawHeroHp(ctx, vp, cam, cur.heroes.map(e => ({ x: pxOf(e.u), y: pxOf(e.v), frac: e.hp / P.field.heroHp, side: e.side })))
       if (fleetMarks) {
         const tags = keyTags().map(k => ({x: pxOf(k.u), y: pxOf(k.v), label: k.label, selected: ui.sel.includes(k.g)}))
         fleetMarks.paint(cam, vp, tags, marks(), oddsNow(), foeMarks())

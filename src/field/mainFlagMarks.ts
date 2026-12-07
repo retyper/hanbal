@@ -75,8 +75,14 @@ export function drawMarks(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     const grow = r.kind === 'nudge' ? 1 + r.phase * NUDGE_GROW : r.kind === 'foe' ? 1.3 - r.phase * 0.3 : 1
     ctx.beginPath()
     if (r.w !== undefined && r.h !== undefined) {
-      const w = r.w * grow, h = r.h * grow
-      ctx.roundRect(r.x - w / 2, r.y - h / 2, w, h, Math.min(w, h) * 0.2)
+      const hx = r.w * grow / 2, hy = r.h * grow / 2
+      const leg = Math.min(hx, hy) * 0.42
+      for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+        const x = r.x + hx * dx, y = r.y + hy * dy
+        ctx.moveTo(x - leg * dx, y)
+        ctx.lineTo(x, y)
+        ctx.lineTo(x, y - leg * dy)
+      }
     } else ctx.ellipse(r.x, r.y, r.rx * grow, r.ry * grow, 0, 0, FULL_TURN)
     ctx.strokeStyle = GOLD
     if (r.kind === 'foe') { ctx.strokeStyle = sideColors[1]; ctx.globalAlpha = 1 - r.phase; ctx.lineWidth = Math.max(2, 3.6 / z) }
@@ -321,14 +327,14 @@ export function drawWhiteFlags(ctx: CanvasRenderingContext2D, vp: Viewport, cam:
 export interface HeroHp { x: number; y: number; frac: number; side: 0 | 1 }
 export function drawHeroHp(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, hs: readonly HeroHp[]): void {
   if (hs.length === 0) return
-  const z = cam.zoom, r = P.field.ringHeroCells * P.field.cellPx * 1.15
+  const z = cam.zoom, r = P.field.ringHeroCells * P.field.cellPx * 0.9
   ctx.save()
   ctx.translate(vp.w / 2, vp.h / 2); ctx.scale(z, z); ctx.translate(-cam.x, -cam.y)
   for (const hh of hs) {
-    ctx.lineWidth = Math.max(3, 4 / z)
-    ctx.strokeStyle = '#0008'
+    ctx.lineWidth = Math.max(1.55, 2.35 / z)
+    ctx.strokeStyle = '#211b15c0'
     ctx.beginPath(); ctx.ellipse(hh.x, hh.y, r, r * 0.45, 0, 0, FULL_TURN); ctx.stroke()
-    ctx.strokeStyle = hh.frac < 1 / 3 ? '#ff5a3c' : sideColors[hh.side]
+    ctx.strokeStyle = hh.frac < 1 / 3 ? '#ff765f' : hh.side === 0 ? '#e8be79' : '#d37e72'
     ctx.beginPath(); ctx.ellipse(hh.x, hh.y, r, r * 0.45, 0, -HALF_TURN / 2, -HALF_TURN / 2 + FULL_TURN * Math.max(0, Math.min(1, hh.frac))); ctx.stroke()
   }
   ctx.restore()
@@ -415,25 +421,25 @@ export function drawMovePreview(ctx: CanvasRenderingContext2D, vp: Viewport, cam
     ctx.save()
     ctx.translate(p.u * scale, p.v * scale)
     ctx.rotate(Math.atan2(v, u))
-    ctx.fillStyle = clear ? '#245d50' : '#822a22'
-    ctx.globalAlpha = 0.48
-    ctx.fillRect(-front, -width / 2, depth, width)
-    ctx.globalAlpha = 0.94
-    ctx.strokeStyle = ctx.fillStyle = clear ? '#c9ffe3' : '#ffc1a9'
-    ctx.lineWidth = 1.5 / z
-    ctx.strokeRect(-front, -width / 2, depth, width)
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
     ctx.beginPath()
     for (let i = 0; i < n; i++) {
       const x = front - (Math.floor(i / cols) + 0.5) * depth / rows
       const y = (i % cols + 0.5) * width / cols - width / 2
-      ctx.moveTo(x + size, y)
-      ctx.arc(x, y, size, 0, Math.PI * 2)
+      ctx.moveTo(x - size, y - size)
+      ctx.lineTo(x + size, y)
+      ctx.lineTo(x - size, y + size)
     }
-    ctx.fill()
     const tip = front + 12 / z, wing = 4 / z
-    ctx.beginPath()
     ctx.moveTo(front, 0); ctx.lineTo(tip, 0)
     ctx.moveTo(tip - wing, -wing); ctx.lineTo(tip, 0); ctx.lineTo(tip - wing, wing)
+    ctx.globalAlpha = 0.9
+    ctx.strokeStyle = '#25261b'
+    ctx.lineWidth = 3.3 / z
+    ctx.stroke()
+    ctx.strokeStyle = clear ? '#e5efbd' : '#ffbca6'
+    ctx.lineWidth = 1.45 / z
     ctx.stroke()
     ctx.restore()
   }

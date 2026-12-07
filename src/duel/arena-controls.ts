@@ -18,15 +18,26 @@ export function arenaControls(host: HTMLElement) {
     const element = document.createElement('button')
     element.type = 'button'
     element.dataset.action = action
-    element.textContent = t(action === 'attack' ? 'duel.attack' : 'duel.guard')
+    element.setAttribute('aria-label', t(action === 'attack' ? 'duel.attack' : 'duel.guard'))
+    element.setAttribute('aria-keyshortcuts', shortcut)
+    const ns = 'http://www.w3.org/2000/svg'
+    const icon = document.createElementNS(ns, 'svg')
+    icon.setAttribute('class', 'arena-action-icon')
+    icon.setAttribute('viewBox', '0 0 32 32')
+    icon.setAttribute('aria-hidden', 'true')
+    const path = document.createElementNS(ns, 'path')
+    path.setAttribute('d', action === 'attack'
+      ? 'M25 4l3-1-1 5-12 12m-3-3L25 4M10 16l7 7m-5-2-5 6-3-3 6-5'
+      : 'M16 3l10 4v8c0 6-5 11-10 14C11 26 6 21 6 15V7l10-4zm0 5v15m-5-9h10')
+    icon.append(path)
     const hint = document.createElement('kbd')
     hint.textContent = shortcut
-    element.append(hint)
+    element.append(icon, hint)
     actions.append(element)
     return element
   }
-  const guard = makeButton('guard', 'K')
-  const attack = makeButton('attack', 'J')
+  const guard = makeButton('guard', 'X')
+  const attack = makeButton('attack', 'Z')
   panel.append(pad, actions)
   host.append(panel)
 
@@ -45,17 +56,20 @@ export function arenaControls(host: HTMLElement) {
     for (const owner of held.values()) if (owner === button) return true
     return false
   }
-  const attacking = () => keys.has('KeyJ') || keys.has('Space') || pointerHeld(attack)
-  const guarding = () => keys.has('KeyK') || pointerHeld(guard)
+  const attackKeys = new Set(['KeyZ', 'KeyJ', 'Space'])
+  const guardKeys = new Set(['KeyX', 'KeyK'])
+  const down = (binding: Set<string>) => [...binding].some(key => keys.has(key))
+  const attacking = () => down(attackKeys) || pointerHeld(attack)
+  const guarding = () => down(guardKeys) || pointerHeld(guard)
   function paint() {
     attack.classList.toggle('held', attacking())
-
   }
   function reset() {
     keys.clear()
     held.clear()
     queuedGuard = queuedAttack = false
     resetStick()
+    guard.classList.remove('held')
     paint()
   }
   function aim(e: PointerEvent) {
@@ -98,16 +112,16 @@ export function arenaControls(host: HTMLElement) {
       else queuedGuard = true
     }
   }
-  const bindings = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyJ', 'KeyK', 'Space'])
+  const bindings = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD', ...attackKeys, ...guardKeys])
   function keyboard(e: KeyboardEvent) {
     if (panel.hidden || !bindings.has(e.code) || e.metaKey || e.ctrlKey || e.altKey) return
     e.preventDefault()
     e.stopImmediatePropagation()
     if (e.type === 'keyup') keys.delete(e.code)
     else {
-      if (!e.repeat && e.code === 'KeyK') queuedGuard = true
+      if (!e.repeat && guardKeys.has(e.code)) queuedGuard = true
       keys.add(e.code)
-      if (!e.repeat && (e.code === 'KeyJ' || e.code === 'Space')) queuedAttack = true
+      if (!e.repeat && attackKeys.has(e.code)) queuedAttack = true
     }
     paint()
   }
@@ -128,7 +142,7 @@ export function arenaControls(host: HTMLElement) {
       if (panel.dataset.phase !== phase || panel.dataset.owner !== owner) {
         panel.dataset.owner = owner
         panel.dataset.phase = phase
-        attack.firstChild!.textContent = t(phase === 'opening' && owner === 'me' ? 'duel.riposte' : 'duel.attack')
+        attack.setAttribute('aria-label', t(phase === 'opening' && owner === 'me' ? 'duel.riposte' : 'duel.attack'))
       }
     },
     show(on: boolean) {

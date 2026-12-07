@@ -662,7 +662,7 @@ function drawShadows(ctx: CanvasRenderingContext2D, count: number, low: boolean,
  * ctx 는 CSS px 기준(setTransform 으로 dpr 를 이미 곱해 둔 것). 반환: 그린 점 수(병사+장수).
  * heroPick: 주소의 ?hero= (없으면 null)
  */
-export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, cur: VModel, prev: VModel | null, alpha: number, realMs: number, art: Art, low: boolean, heroPick: string | null = null, hits: readonly VLoss[] = cur.loss): number {
+export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, cur: VModel, prev: VModel | null, alpha: number, realMs: number, art: Art, low: boolean, heroPick: string | null = null, hits: readonly VLoss[] = cur.loss, groundMarks?: () => void): number {
   const F = P.field, compact = compactCombatMarks(vp)
   if (cur.tick < fx.tick) resetFx()
   const nowMs = viewClock(realMs)
@@ -676,6 +676,16 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   shakeAt(realMs)
   const world = worldSize(cur)
   const view = fieldView(cam, vp)
+  const screen = groundMarks ? ctx.getTransform() : null
+  const paintGroundMarks = (): void => {
+    drawRoutes(ctx, cur, nowMs, cam.zoom)
+    if (screen === null || groundMarks === undefined) return
+    ctx.save()
+    ctx.setTransform(screen)
+    ctx.translate(shake.x, shake.y)
+    groundMarks()
+    ctx.restore()
+  }
   ctx.save()
   ctx.fillStyle = BACKDROP
   ctx.fillRect(0, 0, vp.w, vp.h)
@@ -683,8 +693,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   ctx.scale(cam.zoom, cam.zoom)
   ctx.translate(-cam.x, -cam.y)
   if (cur.rule === 'sea') {
-    const drawn = drawSea(ctx, art, view, cur, prev, alpha, nowMs, cam.zoom, selShow.ids, selShow.hero, heroPick)
-    drawRoutes(ctx, cur, nowMs, cam.zoom)
+    const drawn = drawSea(ctx, art, view, cur, prev, alpha, nowMs, cam.zoom, selShow.ids, selShow.hero, heroPick, paintGroundMarks)
     drawPops(ctx, nowMs, cam.zoom, F.flagBaseCells * F.cellPx, art, compact ? view : null)
     ctx.restore()
     drawVignette(ctx, vp.w, vp.h)
@@ -733,6 +742,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   if (view.right > world.w) ctx.fillRect(world.w, 0, view.right-world.w, world.h)
   ctx.strokeStyle = 'rgba(226,206,151,.60)'; ctx.lineWidth = 1/cam.zoom
   ctx.strokeRect(0,0,world.w,world.h)
+  paintGroundMarks()
   used = 0
   addProps(cur, art, view, painted)
   if (!painted || cur.raid) addTallProps(cur, art, view)
@@ -1067,7 +1077,6 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   drawShouts(ctx, nowMs, cam.zoom, SIDE_COLOR)
 
   drawOmens(ctx, nowMs, cam.zoom)
-  drawRoutes(ctx, cur, nowMs, cam.zoom)
   trimBuf.length = 0; glowBuf.length = 0
   addGroupFlags(cur, flagsAt, nowMs, trimBuf)
   drawParticles(ctx, nowMs, cam.zoom)

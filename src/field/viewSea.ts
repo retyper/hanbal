@@ -118,8 +118,9 @@ function drawVessel(ctx: CanvasRenderingContext2D, art: Art, d: Deck, time: numb
 
 /** Existing squads and heroes stay authoritative for positions, targeting and replay. */
 export function drawSea(ctx: CanvasRenderingContext2D, art: Art, view: View, cur: VModel, prev: VModel | null,
-  alpha: number, time: number, zoom: number, selected: ReadonlySet<number>, heroSelected: boolean, pick: string | null): number {
+  alpha: number, time: number, zoom: number, selected: ReadonlySet<number>, heroSelected: boolean, pick: string | null, groundMarks?: () => void): number {
   water(ctx, art, view, time)
+  groundMarks?.()
   const scale = P.field.cellPx / P.field.unit, cell = P.field.cellPx
   const decks: Deck[] = []
   for (const q of cur.squads) {
