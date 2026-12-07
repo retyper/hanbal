@@ -7,6 +7,11 @@
 
 
 ## ★★ 2026-12-07 Claude 다시 맡음 (Codex M108 넘김 · 형: 「챗지피티가 일하던거 이어받아서」) — 실행 소유자: 본편 코드·검수·배포·스팀 = Claude · 그림·영상 = Codex
+- **★ 12-07 저녁 — 띠 설치 사고와 관문 전수조사.** 형이 누리·물가·쇠보를 보고 「Idle 이랑 걷기랑 그림체·비율·얼굴이 다르고 무기도 모르겠고 왼팔이 두 개 · 린트 안 돌렸냐고」 → 오늘 넣은 띠 16종 전부 아침 그림으로 되돌림(bff8b94b6 · 04c00d3b8).
+  - 전수조사: anim-check·style-measure·body-measure 는 설치 길에서 안 돌았다 · style-measure 는 칸 0 만 · 형 승인 장치 없음. 표는 ASSET-GATE.md ②-2.
+  - 새로: L8 칸마다 결·몸(tools/asset-cellstyle.mjs · lint:assets + 설치 길 · 지금 1,159칸 기준선) · anim-check 설치 길에 · `tools/asset-owner-approvals.json`(형이 「넣어」한 후보 sha1 없으면 교체 불가) · `tools/asset-check-dir.mjs`(그림 쪽 자가 검사).
+  - Codex R4(칸 끼워 넣기) 6종 → 새 관문에서 전부 탈락. 방식 바꿔 **20자세 한 시트** 시험 3종(누리·물가·쇠보) 주문 `D:/에셋창고/install-1207/redo-1207/주문.md` · codex exec pid 97044 · 기록 tmp/codex-exec/redo-1207.*.
+  - 다음: 결과를 관문(check-only → --review=claude) → 지금 띠 ↔ 후보 비교판을 형에게 → 승인분만 approvals 에 적고 --apply. 통과하면 같은 방식으로 나머지(오늘 되돌린 13 + R4 10).
 - **master 를 origin 에 맞춤**: Codex 가 다른 git 폴더(D:/에셋창고/handoff-1203/...)에서 올린 40커밋을 빨리 감기. 로컬 types.ts 는 내용 같은 줄끝 표시뿐이었다(백업 D:/에셋창고/tmp/types-backup-1207.ts).
 - **들인 것**: Codex 의 커밋 안 된 전장·일기토 변경(D:/에셋창고/tmp/wt-title-soebi-1203) → ee7f007ce. 송비 한 명만 영어로 박은 땜질은 빼고 **등용 대사 전체 영어**(43a4e20ef · src/i18n/hire-en.ts · hire.ts).
 - **띠 7종 설치**(859ad3f9f): 12-05 후보 25종을 정식 관문(`npm run assets:repair -- D:/에셋창고/install-1207/inbox --review=claude --apply`)에 → 7 통과 · 18 탈락. 탈락 칸 목록 `D:/에셋창고/install-1207/탈락-18종-다시-그릴-칸.md` → Codex 주문(CLAUDE-TO-CODEX-NOW.md 맨 위 12-07 덩이) · codex exec 로 새 실행 띄움(기록 D:/에셋창고/tmp/codex-exec/redo-1207.*). 결과는 `install-1207/redo/` → **같은 관문으로 다시**(redo 를 새 상자로 · queue 는 install-1207/queue.json 에서 그 열쇠만).
