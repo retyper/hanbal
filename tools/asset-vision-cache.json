@@ -2166,25 +2166,22 @@
   "at": "2026-12-02"
  },
  "gen-base-w-43-uga-nuri": {
-  "sha1": "a73ae6e5a0cc74f42a280fb97db6dbcd6de8f51f",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Looks younger and childlike, with a smaller body and a larger head relative to it. Wears a covered top instead of the low-cut bodice, and the skirt is shorter."
-   },
-   {
-    "cell": 4,
-    "what": "Younger, flatter-chested look with a covered blouse instead of the low-cut bodice. Shorter knee-length skirt."
-   },
-   {
-    "cell": 5,
-    "what": "Younger, flatter-chested look with a covered blouse instead of the low-cut bodice. Shorter knee-length skirt."
-   }
-  ],
+  "schema": 2,
+  "sha1": "2db41b0c16ef0eb2f3bc42cf0efcd59bbebd4a61",
+  "same": true,
+  "confidence": 0.6,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-07"
+ },
+ "gen-base-w-43-uga-nuri_hd": {
+  "schema": 2,
+  "sha1": "9a583bcf93cb6f92f466514175b7bb61acb60d55",
+  "same": true,
+  "confidence": 0.68,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-07"
  },
  "gen-base-w-45-tamna-oreumbi": {
   "sha1": "636771e94de583894dda05a50bce6311d5f3fff4",
@@ -2224,25 +2221,22 @@
   "at": "2026-12-02"
  },
  "gen-base-w-50-siljik-mulga": {
-  "sha1": "fad3d5a48685e3c3042543bbef56845db064b5eb",
-  "same": false,
-  "confidence": 0.72,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "The robe has narrow cream undersleeves instead of the wide teal gold-trimmed sleeves, and the red bead necklace is missing. The character holds a blue hook-sickle weapon instead of the grey hammer/cleaver."
-   },
-   {
-    "cell": 4,
-    "what": "A shoulder cape/mantle layer is added and the sleeves are cream and narrow instead of wide teal. The red bead necklace is missing, and the weapon is a hook-sickle rather than the hammer."
-   },
-   {
-    "cell": 5,
-    "what": "A shoulder cape layer is added with narrow cream sleeves, and the bead necklace is missing. The weapon is a hook-sickle instead of the hammer/cleaver."
-   }
-  ],
+  "schema": 2,
+  "sha1": "5f0ccec43c0b27154631d83d99ce85250365b8db",
+  "same": true,
+  "confidence": 0.6,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-07"
+ },
+ "gen-base-w-50-siljik-mulga_hd": {
+  "schema": 2,
+  "sha1": "650e4ca919444fdd3714fc5fdadfd1a7c287a37f",
+  "same": true,
+  "confidence": 0.6,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "at": "2026-12-07"
  },
  "gen-base-w-53-hwanna-gabi": {
   "sha1": "d7ce14d799d99cd9de58340ed185128914553da4",
@@ -3097,17 +3091,13 @@
   "at": "2026-12-02"
  },
  "gen-soebo": {
-  "sha1": "9cddaf4f15060b56dd41e2637e198319f447d010",
-  "same": false,
-  "confidence": 0.72,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "outfit changes to a long-sleeved light shirt under a brown vest, where cell 1 has bare tattooed arms and leather armor; the crown is also a thin band instead of the tall spiked crown"
-   }
-  ],
+  "schema": 2,
+  "sha1": "7db017f92a62f52a11fc8cb8210958e77dc75ba0",
+  "same": true,
+  "confidence": 0.62,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-07"
  },
  "gen-soenun": {
   "sha1": "72fef4ce0efdfc4c0d3a7057194988612e0243a7",

@@ -1169,24 +1169,27 @@
   }
  },
  "base-w-43-uga-nuri": {
-  "bytes": 1300843,
+  "bytes": 1336351,
   "cell": [
    512,
    320
   ],
   "cols": 8,
-  "feet": 312,
+  "feet": 308,
   "scale": {
-   "attack": 1.2603,
-   "hdx": 0.7562,
-   "walk": 0.942
+   "grid": 1.3
   },
-  "sha256": "5d670ae1759ad390a6aac1d78e52ae1dad4ab80b1b96267f882ffc92da8bd86a",
+  "sha256": "09d313baab020012f31fce131bf63e9e4818b543ace1a58192d5988b065b5b6c",
   "sources": {
-   "attack": "codex70/attack8_base-w-43-uga-nuri.png",
-   "hdx": "codex78/hdx_base-w-43-uga-nuri.png",
-   "walk": "codex68/walk8_base-w-43-uga-nuri.png"
-  }
+   "grid": "gen-base-w-43-uga-nuri.png",
+   "redraws": [
+    "install-1207/redo-work/R13/gen-18.png"
+   ]
+  },
+  "sourceSha256": "457a9816cb138ca2e2a13bf38b969e2c8bbfe89f5acca92735d14bfdc8076df0",
+  "redrawnCells": [
+   18
+  ]
  },
  "base-w-45-tamna-oreumbi": {
   "bytes": 1595536,
@@ -1249,7 +1252,7 @@
   }
  },
  "base-w-50-siljik-mulga": {
-  "bytes": 1455725,
+  "bytes": 1527225,
   "cell": [
    432,
    320
@@ -1257,16 +1260,30 @@
   "cols": 9,
   "feet": 312,
   "scale": {
-   "attack": 1.0824,
-   "hdx": 0.8094,
-   "walk": 0.7729
+   "grid": 0.86538
   },
-  "sha256": "dd4abfac1f5cf1dc5658afc5c01bcda64799f71fce98679f4b2d321c2df1afff",
+  "sha256": "2864908ad4eb5f2229081e1befe804a9028bf38c1fbe9b87c38e4f46b3a90114",
   "sources": {
-   "attack": "codex70/attack8_base-w-50-siljik-mulga.png",
-   "hdx": "codex78/hdx_base-w-50-siljik-mulga.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-50-siljik-mulga-prop20261117-walk.png"
-  }
+   "grid": "gen-base-w-50-siljik-mulga.png",
+   "previousHD": "dd4abfac1f5cf1dc5658afc5c01bcda64799f71fce98679f4b2d321c2df1afff",
+   "redraws": [
+    "install-1207/redo-work/R08/gen-12.png",
+    "install-1207/redo-work/R08/gen-13.png",
+    "install-1207/redo-work/R08/gen-14.png",
+    "install-1207/redo-work/R08/gen-15.png",
+    "install-1207/redo-work/R08/gen-16.png",
+    "install-1207/redo-work/R08/gen-17.png"
+   ]
+  },
+  "sourceSha256": "d136e87143fe3a8e8d2522e306455bbca4b01fcab07f3487978e2902178da3ed",
+  "redrawnCells": [
+   12,
+   13,
+   14,
+   15,
+   16,
+   17
+  ]
  },
  "base-w-53-hwanna-gabi": {
   "bytes": 1564476,
