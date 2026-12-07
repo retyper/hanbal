@@ -400,34 +400,42 @@ function carriedHtml(k: FrontKit, r: Realm): string {
   return `<p class="carried">${faces}<span>${t('fr.carried', { names: k.esc(names.join(' · ')) })}</span></p>`
 }
 
-function campaignPrologue(k: FrontKit, r: Realm, ch: Chapter, intro: CampaignIntro, step: number): string {
-  const last = step >= PROLOGUE_STEPS - 1
+/** 서막 한 장면 안의 말 차례 수 — 장면마다 두 사람이 한 마디씩, 마지막 장면은 그 뒤에 지령 한 번 더 */
+export const prologueBeats = (step: number): number => (step >= PROLOGUE_STEPS - 1 ? 3 : 2)
+
+/** 장의 서막 = 대화 (형 12-07 「이게 대화하는 느낌이라고 생각해?? 너무 심각하게 ai슬롭」 · 「임진록2 도 이거보단 낫겠다」).
+ *  한 번에 한 사람만 말한다: 말하는 사람은 크게 밝게 · 듣는 사람은 어둡게 · 아래 이름패와 말 · 화면 어디를 눌러도 다음 말. */
+function campaignPrologue(k: FrontKit, r: Realm, ch: Chapter, intro: CampaignIntro, step: number, beat: number): string {
   const korean = lang() === 'ko'
-  const cast = intro.cast.map(id => {
-    const hero = r.heroes[id]
-    const portrait = k.bust?.(id)
-    return {
-      name: k.esc(rn(hero?.name ?? '')),
-      face: portrait ? `<img src="${portrait}" alt="">` : k.face(hero?.faction ?? r.player, 'story-face'),
-    }
-  })
+  const order = beat >= 2
+  const who = order ? -1 : Math.min(beat, 1)
   const words = intro.scenes[Math.min(step, PROLOGUE_STEPS - 1)]!
-  const replies = intro.cast.map((id, i) =>
-    `<li data-speaker="${id}"><b>${cast[i]!.name}</b><span>${k.esc(introLine(words[i]!))}</span></li>`).join('')
-  const order = last ? `<div class="story-order" data-opening-target="${intro.first.target}"><strong>${k.esc(openingHint(r, intro.first))}</strong><small><b>${t('fr.goalTag')}</b> ${k.esc(ch.goal)}</small></div>` : ''
-  const dots = Array.from({ length: PROLOGUE_STEPS }, (_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('')
-  return `<div class="prologue cinematic s${step}" style="--story-art:url('${k.art}${ch.art}')"><div class="pin"><section class="cstory" aria-label="${k.esc(ch.name)}">`
-    + `<div class="story-cast" aria-hidden="true">${cast.map(c => `<div>${c.face}</div>`).join('')}</div>`
-    + `<div class="story-copy"><header><small>${k.esc(ch.era)}</small><h2>${k.esc(ch.name)}</h2></header><ol>${replies}</ol>${order}</div></section></div>`
-    + `<div class="pnav"><span class="pdots" aria-hidden="true">${dots}</span>`
-    + (last ? '' : `<button class="btn ghost" data-act="pl-skip">${korean ? '지령 보기' : 'See orders'}</button>`)
-    + `<button class="btn pri big" data-act="pl-next">${last ? (korean ? '지도 펼치기' : 'Open the map') : t('pro.next')}</button></div></div>`
+  const figs = intro.cast.map((id, i) => {
+    const hero = r.heroes[id]
+    const small = k.bust?.(id) ?? null
+    const img = small !== null
+      // 바탕을 지운 초상(bust-cut · tools/bust-cutout.py)이 있으면 그것 · 없으면 큰 초상에 둥근 번짐
+      ? `<img src="${small.replace('/bust/', '/bust-cut/').replace(/\.jpg$/, '.webp')}" onerror="this.onerror=null;this.classList.add('nocut');this.src='${small.replace('/bust/', '/bust-hd/')}'" alt="">`
+      : k.face(hero?.faction ?? r.player, 'story-face')
+    return `<figure class="sfig ${i === 0 ? 'l' : 'r'}${i === who ? ' on' : ''}" aria-hidden="true">${img}</figure>`
+  }).join('')
+  const speaker = who >= 0 ? r.heroes[intro.cast[who]!] : undefined
+  const title = `<header class="stitle${step === 0 && beat === 0 ? ' big' : ''}" aria-hidden="true"><small>${k.esc(ch.era)}</small><h2>${k.esc(ch.name)}</h2></header>`
+  const bottom = order
+    ? `<div class="sorder" data-opening-target="${intro.first.target}"><small>${t('fr.goalTag')}</small><strong>${k.esc(openingHint(r, intro.first))}</strong><p>${k.esc(ch.goal)}</p>`
+      + `<button class="btn pri big" data-act="pl-next">${korean ? '지도 펼치기' : 'Open the map'}</button></div>`
+    : `<div class="sbox ${who === 0 ? 'l' : 'r'}"><b class="sname">${k.esc(rn(speaker?.name ?? ''))}</b>`
+      + `<p>${k.esc(introLine(words[who]!))}</p><i class="snext" aria-hidden="true"></i></div>`
+  return `<div class="prologue cinematic talk s${step} b${beat}${order ? ' ord' : ''}"${order ? '' : ' data-act="pl-next"'} style="--story-art:url('${k.art}${ch.art}')" aria-label="${k.esc(ch.name)}">`
+    + figs + title + bottom
+    + (order ? '' : `<button class="sskip" data-act="pl-skip">${korean ? '건너뛰기' : 'Skip'}</button>`)
+    + '</div>'
 }
 
-export function prologueHtml(k: FrontKit, r: Realm, step: number): string {
+export function prologueHtml(k: FrontKit, r: Realm, step: number, beat = 0): string {
   const region = r.region ?? 'byeonhan-mini'
   const chapter = chapterOfRegion(region), intro = introOf(r)
-  if (chapter !== undefined && intro !== undefined) return campaignPrologue(k, r, chapter, intro, step)
+  if (chapter !== undefined && intro !== undefined) return campaignPrologue(k, r, chapter, intro, step, beat)
   const me = r.player
   const f = r.factions[me]
   const n = k.nations(region).find((x) => x.id === me)
@@ -1144,36 +1152,51 @@ export const FRONT_CSS = `
   .ap .prologue .pera .pmap { width: min(100%, 41vh); margin-bottom: 10px; }
   .ap .prologue .pera p { line-height: 1.5; margin-bottom: 8px; }
 }
-/* 장의 서막 — 기존 원화·초상으로 펼치는 세 장면과 마지막 지령. */
-.ap .prologue.cinematic {
-  color: #f1e5c9; background: linear-gradient(90deg, #100f10ad, #100f10ee 64%), var(--story-art) center 43% / cover;
-}
-.ap .prologue.cinematic .pin { max-width: 1080px; }
-.ap .cstory { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: clamp(14px, 3vw, 44px); align-items: center; }
-.ap .story-cast { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(4px, 1vw, 12px); }
-.ap .story-cast > div { aspect-ratio: 3 / 4; border: 1px solid #96764d; border-radius: 4px; background: #201a18; overflow: hidden; }
-.ap .story-cast img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 27%; }
-.ap .story-copy { min-width: 0; }
-.ap .story-copy header small { color: #dfb982; font-size: clamp(12px, 3.3vh, 15px); }
-.ap .story-copy h2 { margin: 2px 0 9px; font-family: var(--display); font-weight: 400; font-size: clamp(21px, 6.3vh, 38px); line-height: 1.15; }
-.ap .story-copy ol { display: grid; gap: clamp(5px, 1.8vh, 13px); margin: 0; padding: 0; list-style: none; }
-.ap .story-copy li { display: grid; gap: 2px; padding: 5px 9px; border-left: 2px solid #b88b55; background: #160f0cd9; line-height: 1.4; font-size: clamp(13px, 3.6vh, 19px); }
-.ap .story-copy li b { color: #edbf7d; font-size: .86em; }
-.ap .story-order { display: grid; gap: 3px; margin-top: 9px; padding: 6px 9px; border-top: 1px solid #b88b55; background: #311e15d9; line-height: 1.35; }
-.ap .story-order strong { color: #ffdd9b; font-size: clamp(14px, 4vh, 20px); }
-.ap .story-order small { color: #f1e5c9; font-size: clamp(12px, 3.2vh, 15px); }
-.ap .story-order small b { color: #edbf7d; margin-inline-end: .3em; }
-.ap .prologue.cinematic .pdots i { background: #f0dcaf44; }
-.ap .prologue.cinematic .pdots i.on { background: #ffe4a9; }
+/* 장의 서막 = 대화 (형 12-07 「대화하는 느낌이라고 생각해?? ai슬롭」 · 「임진록2 도 이거보단 낫겠다」)
+   한 번에 한 사람 · 말하는 사람은 크게 밝게, 듣는 사람은 어둡게 뒤로 · 초상은 틀 없이 배경 위에 선다 · 아래 이름패와 말 · 어디를 눌러도 다음 */
+.ap .prologue.cinematic.talk { display: block; padding: 0; overflow: hidden; color: #f1e5c9; font-family: 'Gowun Batang', serif; word-break: keep-all;
+  background: linear-gradient(180deg, #0b0a0a99 0%, #0b0a0a33 38%, #0b0a0acc 100%), var(--story-art) center 43% / cover; }
+.ap .prologue.talk:not(.b0) { animation: none; }
+.ap .prologue.talk[data-act] { cursor: pointer; }
+.ap .prologue.talk .sfig { --fw: min(50vw, 94dvh); position: absolute; bottom: 0; z-index: 2; margin: 0; width: var(--fw); aspect-ratio: 1; pointer-events: none;
+  transition: transform .35s ease, filter .35s ease, opacity .35s ease; filter: brightness(.4) saturate(.5); opacity: .85; transform: scale(.9); }
+.ap .prologue.talk .sfig.l { left: calc(25vw - var(--fw) / 2); transform-origin: 0 100%; }
+.ap .prologue.talk .sfig.r { right: calc(25vw - var(--fw) / 2); transform-origin: 100% 100%; }
+.ap .prologue.talk .sfig.r img { transform: scaleX(-1); }
+.ap .prologue.talk .sfig.on { z-index: 3; filter: none; opacity: 1; transform: scale(1.04); }
+/* 바탕을 지운 초상은 아래만 흐리게 · 못 지운 초상(nocut)은 네모 바탕을 둥글게 번져 지운다 */
+.ap .prologue.talk .sfig img { display: block; width: 100%; height: 100%; object-fit: cover;
+  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); filter: drop-shadow(0 0 6px #0008); }
+.ap .prologue.talk .sfig img.nocut {
+  -webkit-mask-image: radial-gradient(ellipse 50% 62% at 50% 44%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 62% at 50% 44%, #000 62%, transparent 100%); }
+.ap .prologue.talk.ord .sfig { filter: brightness(.3) saturate(.5); }
+.ap .prologue.talk .stitle { position: absolute; z-index: 4; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; text-shadow: 0 2px 8px #000; }
+.ap .prologue.talk .stitle small { display: block; color: #dfb982; font-size: clamp(11px, 2.6vh, 14px); letter-spacing: .12em; }
+.ap .prologue.talk .stitle h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(16px, 4.2vh, 24px); color: #f6e7c4; }
+.ap .prologue.talk .stitle.big h2 { font-size: clamp(20px, 6vh, 32px); }
+.ap .prologue.talk .stitle.big { animation: ink 1.4s ease-out both; }
+.ap .prologue.talk .sbox { position: absolute; z-index: 5; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(880px, 76vw); box-sizing: border-box; cursor: pointer;
+  padding: clamp(16px, 4.2vh, 26px) clamp(16px, 3vw, 30px) clamp(12px, 3.4vh, 22px); border: 1px solid #b98d56; border-radius: 3px;
+  background: linear-gradient(180deg, #1d1512f2, #120d0bf7); box-shadow: 0 0 0 3px #120d0bcc, 0 10px 30px #000a; }
+.ap .prologue.talk .sname { position: absolute; top: 0; transform: translateY(-58%); padding: 3px 16px 4px; border: 1px solid #b98d56; border-radius: 2px;
+  background: linear-gradient(180deg, #5a3a1f, #33200f); color: #ffe1a3; font-size: clamp(14px, 3.6vh, 18px); letter-spacing: .06em; box-shadow: 0 2px 6px #000a; }
+.ap .prologue.talk .sbox.l .sname { left: clamp(14px, 2.4vw, 26px); }
+.ap .prologue.talk .sbox.r .sname { right: clamp(14px, 2.4vw, 26px); }
+.ap .prologue.talk .sbox p { margin: 0; color: #f6ecd6; font-size: clamp(15px, 4.4vh, 22px); line-height: 1.55; }
+.ap .prologue.talk .snext { position: absolute; right: 14px; bottom: 8px; width: 0; height: 0; border: 6px solid transparent; border-top: 8px solid #e7b874; border-bottom: 0; animation: snext 1s ease-in-out infinite; }
+@keyframes snext { 50% { transform: translateY(4px); opacity: .55; } }
+.ap .prologue.talk .sskip { position: absolute; z-index: 6; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); min-height: 36px; padding: 0 14px;
+  border: 1px solid #f0dcaf55; border-radius: 18px; background: #0d0a09b3; color: #e9d7b3; font: inherit; font-size: 13px; cursor: pointer; }
+.ap .prologue.talk .sorder { position: absolute; z-index: 5; inset: clamp(58px, 15vh, 120px) 0 auto; margin: 0 auto; height: fit-content; max-height: calc(100% - 80px); overflow: hidden; width: min(560px, 70vw); box-sizing: border-box; text-align: center;
+  padding: clamp(14px, 4vh, 26px) clamp(16px, 3vw, 28px); border: 1px solid #b98d56; background: #160f0cf2; box-shadow: 0 0 0 3px #120d0bcc, 0 14px 40px #000c; animation: ink .8s ease-out both; }
+.ap .prologue.talk .sorder small { color: #dfb982; letter-spacing: .14em; font-size: clamp(11px, 2.8vh, 14px); }
+.ap .prologue.talk .sorder strong { display: block; margin: 4px 0 6px; color: #ffdd9b; font-size: clamp(18px, 5.4vh, 28px); font-weight: 400; font-family: var(--display); }
+.ap .prologue.talk .sorder p { margin: 0 0 clamp(10px, 3vh, 18px); font-size: clamp(13px, 3.4vh, 16px); line-height: 1.5; color: #eadcc0; }
 @media (orientation: portrait) {
-  .ap .cstory { grid-template-columns: 1fr; gap: 12px; }
-  .ap .story-cast { width: min(280px, 58vw); margin: auto; }
+  .ap .prologue.talk .sfig { --fw: 60vw; }
+  .ap .prologue.talk .sbox { width: 92vw; }
 }
-@media (orientation: landscape) and (max-height: 390px) {
-  .ap .story-copy h2 { margin-bottom: 6px; }
-  .ap .story-copy li { padding-block: 4px; }
-  .ap .story-order { margin-top: 6px; }
-}
+@media (prefers-reduced-motion: reduce) { .ap .prologue.talk .snext { animation: none; } }
 @keyframes gstamp { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
 @keyframes gin { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ap .prologue .pgoal .gbox, .ap .prologue .pgoal .gpaths li { animation: none; } }

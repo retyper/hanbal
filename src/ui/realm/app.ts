@@ -155,7 +155,7 @@ import { reportEn } from '../../i18n/story-en.ts'
 import { openCredits } from './credits.ts'
 import { playEnding, playOpening } from './opening.ts'
 import { playTrailer } from './trailer.ts'
-import { BOARDS, FRONT_CSS, PROLOGUE_STEPS, chronicleOf, customsHtml, winNeed, boardHtml, detailHtml, endingHtml, nationsHtml, prologueHtml, slotsHtml, titleHtml, type FrontKit, type History, type SlotInfo } from './front.ts'
+import { BOARDS, FRONT_CSS, PROLOGUE_STEPS, prologueBeats, chronicleOf, customsHtml, winNeed, boardHtml, detailHtml, endingHtml, nationsHtml, prologueHtml, slotsHtml, titleHtml, type FrontKit, type History, type SlotInfo } from './front.ts'
 import { SCENE_SOUND, VOLUME_CSS, makeMusic, playOnce, preRoll, setSoundVolume, snd, sndFile, soundVolume, tapSlot, volumeRowsHtml, warmOnce } from './sound.ts'
 import { exileArt, exileBeats, fugitiveBeats, quarrelArt, quarrelBeats, romanceBeats, romanceFlip, sayOfBeat } from './card-lines.ts'
 import { HERO_POOL } from '../../realm/data/heroes-pool.ts'
@@ -879,6 +879,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   let tombShaking = false
   /** 새 판의 서막 몇째 장 — null 이면 없음 */
   let prologue: number | null = null
+  let plBeat = 0 // 서막 장면 안 말 차례 (front.ts prologueBeats)
   let goalsFoldedOnEntry = false
   /** 끝난 판의 지도를 둘러보는 중 */
   let looking = false
@@ -7901,7 +7902,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (realm === null && front === null) front = { kind: 'title' }
     if (front?.kind !== 'title') syncLobbyFilm(null)
     // 서막 — 같은 장이면 다시 깔지 않는다 (다시 깔면 글자가 처음부터 다시 번진다)
-    const pl = realm !== null && front === null && prologue !== null ? prologueHtml(KIT, realm, prologue) : ''
+    const pl = realm !== null && front === null && prologue !== null ? prologueHtml(KIT, realm, prologue, plBeat) : ''
     if ($('.plbox').dataset['html'] !== pl) { $('.plbox').innerHTML = pl; $('.plbox').dataset['html'] = pl }
     if (realm === null || front !== null) {
       root.classList.add('choosing')
@@ -9037,10 +9038,14 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'fr-endless': if (realm !== null) { realm.endless = true; looking = false; showReport = false } paint(); return
       case 'pl-next': case 'pl-skip': {
         if (prologue === null) return
-        if (d['act'] === 'pl-skip' && realm !== null && introOf(realm) !== undefined && prologue < PROLOGUE_STEPS - 1) {
-          prologue = PROLOGUE_STEPS - 1; paint(); return
+        const story = realm !== null && introOf(realm) !== undefined
+        const lastBeat = prologueBeats(PROLOGUE_STEPS - 1) - 1
+        if (d['act'] === 'pl-skip' && story && (prologue < PROLOGUE_STEPS - 1 || plBeat < lastBeat)) {
+          prologue = PROLOGUE_STEPS - 1; plBeat = lastBeat; paint(); return
         }
-        if (d['act'] === 'pl-next' && prologue < PROLOGUE_STEPS - 1) { prologue++; paint(); return }
+        // 한 장면 안에서는 말하는 사람만 바뀐다 (형 12-07 대화 장면)
+        if (d['act'] === 'pl-next' && story && plBeat < prologueBeats(prologue) - 1) { plBeat++; paint(); return }
+        if (d['act'] === 'pl-next' && prologue < PROLOGUE_STEPS - 1) { prologue++; plBeat = 0; paint(); return }
         // 서막이 걷히고 지도가 열린다 — 한지가 걷히며 본 땅이 번진다
         prologue = null
         root.querySelector('.prologue')?.classList.add('out')
@@ -10185,6 +10190,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       homeCuePending = fresh && r?.season === 0
       const firstCommand = fresh && r?.region === 'tutorial'
       prologue = fresh ? 0 : null
+      plBeat = 0
       goalsFoldedOnEntry = fresh && !firstCommand
       looking = false
       resetTurn()

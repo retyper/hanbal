@@ -91,6 +91,10 @@ const STATES: State[] = [
   { name: 'credits', what: '만든 이', pre: `${TITLE_MORE} await clk('[data-act="credits-open"]', 1500)` },
   { name: 'dex', what: '도감', pre: `await clk('[data-act="dex-open"]', 2500)` },
   { name: 'tutorial', what: '배우는 판(튜토리얼 말풍선)', pre: `await clk('[data-act="fr-tutorial"]', 5000)` },
+  // 장의 서막 = 대화 (형 12-07 「대화하는 느낌이라고 생각해?? ai슬롭」) — 배우는 판 첫 말 · 둘째 사람 말 · 마지막 지령
+  { name: 'prologue-talk', what: '서막 대화(첫 사람)', pre: `await clk('[data-act="fr-tutorial"]', 4500)`, expect: '.prologue.talk' },
+  { name: 'prologue-talk2', what: '서막 대화(둘째 사람)', pre: `await clk('[data-act="fr-tutorial"]', 4500); await clk('.prologue.talk', 900)`, expect: '.prologue.talk.b1' },
+  { name: 'prologue-order', what: '서막 마지막 지령', pre: `await clk('[data-act="fr-tutorial"]', 4500); await clk('.prologue.talk .sskip', 1200)`, expect: '.prologue.talk.ord' },
   // 본편 지도
   { name: 'map', what: '지도(아무것도 안 연 판)', save: 'none', pre: `await shut()`, expect: '.ap .next' },
   { name: 'report', what: '이번 달 보고판', save: 'none@8', pre: '', expect: '[data-act="rep-close"]' },
