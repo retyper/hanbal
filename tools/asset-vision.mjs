@@ -29,6 +29,9 @@ const PX = 'public/realm/anim-px/'
 export const REVIEW_SCHEMA = 2
 const COLS = 5, ROWS = 4, COUNT = COLS * ROWS
 const BRIEF = `You check one game sprite sheet. It has 20 cells in 5 columns and 4 rows, numbered left to right, top to bottom, starting at 0. Standing cells 0–3 are the design reference; 0 is the approved idle. Walking is 4–11, attack 12–17, hit 18, downed 19. Inspect every active cell, including the full walk and the downed figure. Compare face, age, hairstyle/headwear, body proportions, costume silhouettes and layers, palette, carried weapon, and the outline and shading style. Allow motion, occlusion, a downed posture, foreshortening, and lighting. Do not allow changed identity or art style, implausible joints, repeated walk phases with the same leg leading throughout, lost or doubled hands/weapons, or visible clipping. An obscured face alone is not an error if the other identity anchors remain. Name the exact cell and visible difference. Return only JSON with keys same (boolean; false for an important defect), confidence (0–1), and problems (array of objects with zero-based cell, category as identity, style, pose or clipping, and what as a short specific visual difference).`
+/** 형 11-23 「죽어 있는 팬티 보이는 자세는 모든 여캐에」 · 12-07 새 누리·물가가 앞을 보고 누워 왔다 (ART-SKELETON §9). */
+export const ADULT_WOMAN_FALL = 'This hero is an adult woman. Cell 19 must show her lying as if asleep with her head on the left and feet on the right, seen from behind or three-quarter behind so her hip and buttock curve is clearly visible; her face may be half visible or hidden. Head on the right, lying on her back, or a side view where the hip curve does not read is a pose error at cell 19. Do not fail cell 19 only because she lies flat or the face is hidden.'
+export const isAdultWoman = (k, extra = []) => /(^|-)base-w-/.test(k) || extra.includes(k)
 function apiKey() {
   if (process.env.HANBAL_CLAUDE_KEY) return process.env.HANBAL_CLAUDE_KEY.trim()
   const p = [path.join(os.homedir(), '.keys', '클로드키.txt'), path.join(os.homedir(), 'Downloads', '클로드키.txt')].find(f => fs.existsSync(f))
@@ -75,11 +78,13 @@ async function main() {
     const f = spriteFile(k)
     return { png: rowOf(f, layout(k)), sha1: sha1Of(f) }
   }
+  const women = String(opt['adult-woman'] ?? '').split(',').filter(Boolean)
+  const woman = k => isAdultWoman(k, women)
   const cache = loadCache(cacheFile)
   const todo = keys.filter(k => {
     if (!layout(k)) { console.log(`${k}: manifest 에 없다`); return false }
     const c = cache[k]
-    return 'again' in opt || !c || c.schema !== REVIEW_SCHEMA || c.sha1 !== sha1Of(spriteFile(k))
+    return 'again' in opt || !c || c.schema !== REVIEW_SCHEMA || c.sha1 !== sha1Of(spriteFile(k)) || (woman(k) && !c.fallRule)
   })
   console.log(`띠 ${keys.length} · 볼 것 ${todo.length} (나머지는 같은 파일을 이미 봤다)`)
   if (!todo.length) return
@@ -98,7 +103,7 @@ async function main() {
       output_config: { effort: opt.effort || 'medium' }, system: BRIEF,
       messages: [{ role: 'user', content: [
         { type: 'image', source: { type: 'base64', media_type: 'image/png', data: png.toString('base64') } },
-        { type: 'text', text: 'Inspect all twenty cells against cell 0 and report exact zero-based frame numbers.' },
+        { type: 'text', text: 'Inspect all twenty cells against cell 0 and report exact zero-based frame numbers.' + (woman(k) ? ' ' + ADULT_WOMAN_FALL : '') },
       ] }],
     })
     const u = res.usage || {}
@@ -119,7 +124,7 @@ async function main() {
       try {
         const v = await one(k)
         if (v.refusal) { err++; console.log(`${k}: 거절`); continue }
-        cache[k] = { schema: REVIEW_SCHEMA, sha1: v.sha1, same: !!v.same, confidence: v.confidence ?? null, problems: v.problems ?? [], model: v.model, at: new Date().toISOString().slice(0, 10) }
+        cache[k] = { schema: REVIEW_SCHEMA, sha1: v.sha1, same: !!v.same, confidence: v.confidence ?? null, problems: v.problems ?? [], model: v.model, ...(woman(k) ? { fallRule: true } : {}), at: new Date().toISOString().slice(0, 10) }
         if (!v.same) { bad++; console.log(`✗ ${k} (${v.confidence}): ${(v.problems ?? []).map(p => `칸${p.cell} ${p.what}`).join(' / ')}`) }
         fs.writeFileSync(cacheFile, JSON.stringify(Object.fromEntries(Object.entries(cache).sort()), null, 1) + '\n')
       } catch (e) { err++; console.log(`${k}: 오류 ${String(e.message || e).slice(0, 160)}`) }

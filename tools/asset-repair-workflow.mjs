@@ -8,7 +8,7 @@ import { inspectSpriteFiles } from './asset-lint.mjs'
 import { spriteStrip } from './png.mjs'
 import { regenerateMissing, validSourceGrid } from './asset-regeneration.mjs'
 import { HERO_HD_SHEETS } from '../src/raid/hero-hd.ts'
-import { loadCache, REVIEW_SCHEMA, rowOf } from './asset-vision.mjs'
+import { isAdultWoman, loadCache, REVIEW_SCHEMA, rowOf } from './asset-vision.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const sprites = join(root, 'public/realm/anim-px')
@@ -278,7 +278,7 @@ async function main() {
     const test = inspect.get(key)
     if (!test) return {key, source, sha1, status, reason:generation.get(key)?.reason}
     if (status === 'technical-review-failed') return {key, source, sha1, status, ...test}
-    const reason = reviewBlock(visual[key],sha1,source,source)
+    const reason = reviewBlock(visual[key],sha1,source,source) ?? (isAdultWoman(key) && !visual[key]?.fallRule ? 'Adult-woman downed pose (cell 19) has not been reviewed' : null)
     if (reason) return {key, source, sha1, status:reason, ...test}
     if (hd && reviewBlock(visual[hd.key],hd.sha1,hd.source,hd.source)) {
       return {key, source, sha1, status:'HD visual review has not passed', ...test}

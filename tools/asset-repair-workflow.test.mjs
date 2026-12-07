@@ -75,3 +75,12 @@ test('a candidate whose idle layout differs from the live strip is flagged (moun
   assert.equal(layoutChanged({width:63,area:5434},{width:66,area:5783}), null)
   assert.equal(layoutChanged({width:87,area:6602},{width:81,area:6600}), null)
 })
+test('adult-woman downed-pose rule applies to base-w strips and named extras only', async ()=>{
+  const {isAdultWoman, ADULT_WOMAN_FALL} = await import('./asset-vision.mjs')
+  assert.equal(isAdultWoman('gen-base-w-50-siljik-mulga'), true)
+  assert.equal(isAdultWoman('gen-aw1-base-w-43-uga-nuri'), true)
+  assert.equal(isAdultWoman('gen-soebo'), false)
+  assert.equal(isAdultWoman('gen-base-g-70-siljik-pado'), false)
+  assert.equal(isAdultWoman('gen-maehwa', ['gen-maehwa']), true)
+  assert.match(ADULT_WOMAN_FALL, /head on the left/)
+})
