@@ -902,6 +902,7 @@ function breachCastellan(s: HaebiRun, mid: Mob) {
   const P = s.palisade!, B = s.breach!, g = P.pieces.find(p => p.kind === 'g')
   if (g && g.hp > 0) { wallDamage(s, g, g.hp, (g.x0 + g.x1) / 2); B.forced = true }
   if (g) { mid.x = (g.x0 + g.x1) / 2; mid.y = P.y - WL.depth - WL.bigR - HB.zonePad }
+  mid.hp *= HB.midHp; mid.max = mid.hp
   // 등장 고리도 나온 자리로
   for (let i = s.fx.length - 1; i >= 0; i--) { const f = s.fx[i]!; if (f.championCue === 'enter') { f.x = mid.x; f.y = mid.y - 20; break } }
   B.midAt = s.t
@@ -1052,7 +1053,7 @@ export const slamWindup = (kind: MobKind) => kind === 'bear' ? M.bearWind : C.bo
 function hurt(s: HaebiRun, amount: number, floor = 0) {
   // 무적: 회피·비기 뒤 · 시전 중 · 각성 동안 (11-17 형: 「각성하면 무적」)
   if (s.inv > 0 || s.cast || !usesPermanentAwakening(s) && s.form === 'awake') return
-  let loss = Math.max(1, amount * ST[s.stage].damage * (1 - s.ranks.tough * T.tough) - s.bonus.armor * SH.armor.step); s.inv = C.hitInv
+  let loss = Math.max(1, amount * ST[s.stage].damage * (s.breach ? HB.damage : 1) * (1 - s.ranks.tough * T.tough) - s.bonus.armor * SH.armor.step); s.inv = C.hitInv
   // 72-BOSSHIT 보스의 큰 공격: 최대 체력의 몫 아래로 안 내려간다 (단련은 그대로 줄인다)
   if (floor > 0) loss = Math.max(loss, floor * s.maxHp * (1 - s.ranks.tough * T.tough))
   // 영웅의 투지 보호막이 먼저 받는다 · 다 깎이면 깨지는 빛
@@ -2245,7 +2246,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
   if (!s.jinwiTale && s.mode !== 'vanguard' && s.t >= s.nextElite && s.nextElite < bossTime(s)) { spawnMob(s, 'elite', input.viewBounds); s.nextElite += (s.shortRun ? SR.eliteEvery : C.eliteEvery) * ST[s.stage].length; if (s.mode !== 'stage') announce(s, `${ST[s.stage].eliteName} · 쓰러뜨리면 기세 대량 획득`) }
   // 83-BREACH: 중간·끝 보스는 시간이 아니라 진척에 — 본진이 뚫리면 성주 · 성주가 쓰러지면 불가사리
   if (s.giantFlow && !s.giantFlow.midSpawned && (s.breach ? breachMidDue(s) : s.t >= midbossTime(s))) { spawnMob(s, 'boss', input.viewBounds); const mid = s.enemies[s.enemies.length - 1]!; mid.bossRole = 'midboss'; mid.hp *= giantMidHpScale(giantKind(s)); mid.max = mid.hp; s.giantFlow.midSpawned = true; if (s.breach) breachCastellan(s, mid) }
-  if (s.giantFlow && !s.giantFlow.finalSpawned && (s.breach ? breachGiantDue(s) : s.t >= bossTime(s))) { const at = s.fx.length; spawnGiant(s, input.viewBounds); if (s.duel) bossRout(s, at) }
+  if (s.giantFlow && !s.giantFlow.finalSpawned && (s.breach ? breachGiantDue(s) : s.t >= bossTime(s))) { const at = s.fx.length, g = spawnGiant(s, input.viewBounds); if (s.breach && g) { g.hp *= HB.giantHp; g.max = g.hp } if (s.duel) bossRout(s, at) }
   if (!s.giantFlow && s.mode !== 'vanguard' && !s.boss && s.t >= bossTime(s)) { const at = s.fx.length; spawnMob(s, 'boss', input.viewBounds); s.boss = true; if (s.duel) bossRout(s, at); if (s.mode !== 'stage') announce(s, '마지막 두목 · 완성한 힘을 쏟아부어라') }
   if (s.mode === 'vanguard' && s.captains < 3 && s.breaches === s.captains && s.t >= V.captainAt[s.captains]!) {
     spawnMob(s, 'boss'); s.captains++

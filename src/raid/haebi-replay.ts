@@ -101,7 +101,7 @@ function kitWalk(s: HaebiRun): { x: number; y: number } | null {
  * 83-BREACH 봇이 목표로 걷는 한 걸음 — 막사는 곁(BOT_BREACH.tent px 아래)으로 가서 치고 · 닫힌 줄은 그 마디 바로 아래에 붙어 위로 밀고(밀면 내려친다) ·
  * 뚫린 줄은 그 자리를 지나 너머로 (사람이 화살표를 따라가는 만큼 · 길 찾기 없음)
  */
-const BOT_BREACH = { tent: 70, wallGap: 6, near: 26, through: 90, side: .02, hold: .5, back: 420, circle: 150 }
+const BOT_BREACH = { tent: 70, wallGap: 6, near: 26, through: 90, side: .02, hold: .5, back: 420, circle: 150, level: 8 }
 /** 물러나 싸울 자리 — 장수 위 가장 가까운 줄에서 back px 아래 (궁수 사정 밖 · 줄이 없으면 장수 자리) */
 function breachRest(s: HaebiRun): { x: number; y: number } {
   let next = -Infinity
@@ -122,8 +122,8 @@ export function botInput(s: HaebiRun, react = 0): RunInput {
   const a = s.t * .14, tx = boss ? boss.x + Math.cos(a) * 120 : C.width / 2 + Math.cos(a) * 155, ty = boss ? boss.y + Math.sin(a) * 120 : C.height / 2 + Math.sin(a) * 120
   let x = tx - s.x, y = ty - s.y
   // 83-BREACH: 두목 전에는 다음 목표(막사 · 가장 약한 마디 · 뚫린 자리)를 찾아가 부순다 (사람도 목표 화살표를 따라간다 · 옛 판은 이 갈래를 안 탄다)
-  //   체력이 BOT_BREACH.hold 몫 아래면 목표를 두고 줄 앞(궁수 사정 밖)에서 싸우며 기세를 모은다
-  const goal = s.breach ? breachGoal(s) : null, push = !!goal && s.hp > s.maxHp * BOT_BREACH.hold
+  //   체력이 BOT_BREACH.hold 몫 아래거나 레벨이 BOT_BREACH.level 전이면 목표를 두고 줄 앞(궁수 사정 밖)에서 싸우며 기세를 모은다
+  const goal = s.breach ? breachGoal(s) : null, push = !!goal && s.hp > s.maxHp * BOT_BREACH.hold && s.level >= BOT_BREACH.level
   if (goal && !push && !boss) { const c = breachRest(s); x = c.x + Math.cos(a) * BOT_BREACH.circle - s.x; y = c.y + Math.sin(a) * BOT_BREACH.circle * .5 - s.y }
   const walk = push ? null : kitWalk(s)
   if (push) { const g = breachBotStep(s, goal!); x = g.x; y = g.y }

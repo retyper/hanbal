@@ -1457,7 +1457,7 @@ export const HAEBI_PALISADE = {
  * archer: 성한 마디 위 궁수 — 장수가 range 안이면 every 초마다 화살 하나(damage × 시간 위협 · 판의 적 화살 길 · speed px/초 · 마디 위 lift px 에서) · 그 마디나 그 줄의 큰 문이 부서지면 물러난다.
  * tent: 줄 뒤 막사 — 장수가 wake px(세로) 안에 오면 every 초마다 잡졸 하나(막사마다 살아 있는 것 cap 까지 · 문 앞 door px 폭에서) · 부수면 멈춘다(hp · 부순 기세 xp) · spots 줄마다 [x, y].
  * midAt: 본진 큰 문이 이때(초)까지 안 부서지면 성주가 문을 안에서 부수고 나온다 (본진 큰 문을 부수면 성주 · 큰 문이 부서진 줄의 궁수는 물러난다) · giantDelay: 성주가 쓰러지고 불가사리가 나오기까지 초 · timeCap: 판 시간 상한(초 · 넘으면 진다) ·
- * spawn: 이 판의 잡졸 나옴 배수(길이 좁아 같은 수도 빽빽하다) · zonePad: 장수 쪽 땅의 끝을 닫힌 줄에서 이만큼 띄운다(px)
+ * spawn: 이 판의 잡졸 나옴 배수(길이 좁아 같은 수도 빽빽하다) · zonePad: 장수 쪽 땅의 끝을 닫힌 줄에서 이만큼 띄운다(px) · midHp·giantHp: 성주·불가사리 체력 배수(두 줄을 넘는 동안 레벨이 차서 · tools/raid-breach-balance.ts) · damage: 장수가 받는 피해 배수 (잡졸 세기 자체는 시간 위협으로 오르기만 한다 · 시간에 따라 올리는 꼴은 상점 가득 이김 100% 로 쉬워져 버렸다)
  * view: 막사 폭 tentWidth(발 tentFoot px 아래 · 불탄 막사는 burntScale 배) · 궁수 키 archerHeight(가슴 archerChest 몫에서 화살이 나간다 · 쏜 뒤 shootShow 초 쏨 · 쏘기 drawShow 초 전 당김 · 쓰러져 archerFall 초) ·
  *   벼랑 폭 cliffWidth · 세로 cliffStep 마다 · 바깥으로 cliffInset 걸침 · 막대 barWidth·barHeight·barLift · 번쩍 flashK · 목표 화살표 테 goal(목표 goalLift px 위를 가리킨다)
  */
@@ -1469,7 +1469,7 @@ export const HAEBI_BREACH = {
   ],
   archer: { range: 380, every: 2.6, damage: 4, speed: 260, lift: 46 },
   tent: { hp: 4000, every: 5.5, cap: 6, wake: 820, xp: 40, door: 60, spots: [[[260, 40], [860, 40]], [[300, 970], [820, 970]]] },
-  midAt: 300, giantDelay: 3, timeCap: 660, spawn: 1, zonePad: 40,
+  midAt: 300, giantDelay: 3, timeCap: 660, spawn: 1.25, zonePad: 40, midHp: 2, giantHp: 2.4, damage: 1.7,
   view: {
     tentWidth: 230, tentFoot: 40, burntScale: .92, archerHeight: 74, archerChest: .62, shootShow: .3, drawShow: .7, archerFall: .7,
     cliffWidth: 250, cliffStep: 200, cliffInset: 90, cliffAlpha: 1, barWidth: .5, barHeight: 5, barLift: 4, flashK: 7,

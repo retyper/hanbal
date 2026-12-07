@@ -115,7 +115,7 @@ describe('83-BREACH 목책 돌파', () => {
   // 83-BREACH 를 넣기 전 HEAD(6209ca8ac) 사본에서 같은 판을 돌려 구운 값 — 옛 목책 판(태그 없음)과 태그를 켠 숲 판이 글자 하나 안 달라졌다
   it('옛 판 120초 해시가 83-BREACH 전과 같다 (봇 · 상점 절반)', () => {
     const half = shopBonus(.5)
-    const opts = (stage: 'palisade' | 'forest', extra: object) => ({ stage, shortRun: true as const, bonus: half, permanentAwake: false, appearanceAwake: true, simRules: raidRulesForStage(stage), mastery: false, ...breachOpts(half, false), ...extra, stage, simRules: raidRulesForStage(stage) })
+    const opts = (stage: 'palisade' | 'forest', extra: object) => Object.assign({ stage, shortRun: true as const, bonus: half, permanentAwake: false, appearanceAwake: true, simRules: raidRulesForStage(stage), mastery: false }, breachOpts(half, false), extra, { stage, simRules: raidRulesForStage(stage) })
     const run = (stage: 'palisade' | 'forest', kit: 'axe' | 'bow' | 'sword', seed: number, extra: object = {}) => { const s = createHaebi(seed, 'stage', kit, opts(stage, extra)); step(s, x => botInput(x, .5), 120); return sha(s) }
     assert.equal(run('palisade', 'axe', 7), '1b6056cf6a86f9b2df0eb6b59a525bb6fed76e2da7dc3a4e827923cf3d7a260d')
     assert.equal(run('palisade', 'bow', 11), 'ad1b86c2c5159148ed78a6e96b24151c8832d258e6793246bc88ee1c05db2668')
