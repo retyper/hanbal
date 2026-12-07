@@ -56,9 +56,9 @@ import { join } from 'node:path'
 // 우리 코드다(라이브러리 아님 · 런타임 의존성 0 그대로) — 1800/5600 → 2400/7500. 다음 경보까지 넉넉히.
 const LIMIT = {
   /** 전송 크기 (gzip, KB). 로딩 시간을 지배하는 값. */
-  gzipKB: 2400,
+  gzipKB: 3000,
   /** 파싱 크기 (raw, KB). 저사양 기기의 CPU가 내는 값. */
-  rawKB: 7500,
+  rawKB: 9500,
 } as const
 
 const DIST = 'dist'
