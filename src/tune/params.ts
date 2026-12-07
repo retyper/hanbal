@@ -1324,7 +1324,7 @@ export const HAEBI_STAGES = {
  */
 export const HAEBI_HARD = { hp: 1.7, damage: 1.6, spawn: 1.3, bossHp: 1.7, giantHp: 1.5, gold: 1.5, eliteEvery: .73,
   /** 스테이지마다 체력·피해·두목 체력에 한 번 더 — 숲은 바탕이 약해 같은 배수로는 상점 가득 계정의 5분 최저 체력이 89% (12-08 봇 12판) */
-  boost: { forest: 1.4, ford: 1, palisade: 1, snow: 1, fortress: 1, trial: 1 } } as const
+  boost: { forest: 1.4, ford: 1, palisade: .78, snow: 1, fortress: 1, trial: 1 } } as const
 /**
  * 적 종류 — hp 는 그 시각 잡졸 체력의 배수 · share 는 토막 안에서 둘째 적이 나올 비율 · xp 는 떨어뜨리는 기세 · height 는 화면 키(px).
  * 몸짓: 창돌격꾼은 붉은 줄로 예고하고 곧게 돌진 · 투석꾼·불화살은 떨어질 자리에 고리 · 방패는 투사체를 덜 받음 · 개는 떼로 ·

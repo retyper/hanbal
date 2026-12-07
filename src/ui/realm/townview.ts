@@ -419,6 +419,8 @@ export const TOWN_CSS = `
 .ap .pal2-throne { --kh: min(calc(var(--sw) * .22), 40cqh); position: absolute; left: 50%; top: calc(var(--st) + var(--sh) * .5 - var(--kh)); width: var(--kh); height: var(--kh); translate: -50% 0; }
 .ap .pal2-throne > img { display: block; width: 100%; height: 100%; object-fit: cover; filter: drop-shadow(0 0 6px #000a) brightness(.92);
   -webkit-mask-image: linear-gradient(180deg, #000 66%, transparent 92%); mask-image: linear-gradient(180deg, #000 66%, transparent 92%); }
+/* 군주 앞에도 같은 난간 한 마디 (12-08 눈 검수 「왕좌 위 상반신이 떠 있다」) */
+.ap .pal2-throne::after { content: ''; position: absolute; left: -8%; right: -8%; bottom: 4%; height: 26%; background: var(--rail) center bottom / 100% 100% no-repeat; filter: brightness(.8) drop-shadow(0 4px 6px #000c); pointer-events: none; }
 .ap .pal2-throne > img.nocut { -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); }
 /* 가장자리만 어둡게 — 위 띠 밑 작은 그림자 하나 · 글은 저마다 어두운 판·글자 그림자로 읽힌다 (온 화면 띠·그라디언트·거르개 없음) */
 .ap .pal2-top { position: relative; z-index: 2; box-shadow: 0 2px 6px #000b; }
