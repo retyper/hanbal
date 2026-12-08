@@ -26,6 +26,8 @@ const STATE = join(HOME, 'state.json')
 const CODEX = process.env.CODEX_EXE ?? 'C:/Users/my/AppData/Local/OpenAI/Codex/bin/79f2a96ec42073e9/codex.exe'
 const CODEX_HOME = process.env.CODEX_HOME_DIR ?? 'D:/.codex'
 const BATCH = Number(process.env.ASSET_LOOP_BATCH ?? 3)
+/** Codex 줄 수 — 그림은 서버에서 구워 PC 부담이 작다 (형 12-08 「크레딧 넘쳐나니 빨리」) · 관문은 하나씩 */
+const LANES = Number(process.env.ASSET_LOOP_LANES ?? 3)
 const TRIES = 3
 /** 형이 정해 둔 것 — 고리에 넣지 않는다 (12-08 네 번 떨어져 지금 띠 그대로) */
 const SKIP = new Set(['gen-base-g-38-chopal-palmae', 'gen-base-w-83-gyeonji-beodeul'])
@@ -151,9 +153,9 @@ function board(k, file) {
 async function tick() {
   const s = load()
   const done = s.runs.filter((r) => !r.gated && !alive(r.pid))
-  const drawing = s.runs.some((r) => !r.gated && alive(r.pid))
+  const drawing = s.runs.filter((r) => !r.gated && alive(r.pid)).length
   // 끝난 실행이 있으면 다음 묶음을 먼저 띄운다 (Codex 가 그리는 동안 관문을 돈다)
-  if (!drawing) launch(s)
+  for (let n = drawing; n < LANES; n++) if (!launch(s)) break
   save(s)
   for (const r of done) {
     log(`${r.batch}번 묶음 끝남 → 관문`)
