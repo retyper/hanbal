@@ -3,7 +3,7 @@ import { bustOf } from '../src/realm/data/art.ts'
 import { existsSync, readFileSync } from 'node:fs'
 const src = readFileSync('src/realm/data/art.ts', 'utf8')
 const lit = src.slice(src.indexOf('const LEGACY_GEN_OWN')).split('\n')[0]
-const own = [...lit.matchAll(/'?([\w-]+)'?:\s*'([\w-]+)'/g)].map((m) => [m[1]!, m[2]!])
+const own = [...(lit ?? '').matchAll(/'?([\w-]+)'?:\s*'([\w-]+)'/g)].map((m) => [m[1]!, m[2]!])
 for (const k of process.argv.slice(2)) {
   const aw = k.startsWith('gen-aw1-'), name = k.replace(/^gen-(aw1-)?/, '').replace(/^base-/, '')
   let bust: string | undefined = k.includes('base-') ? name : undefined
