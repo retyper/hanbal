@@ -35,7 +35,7 @@
   .panel.upgrade .lv-have{gap:4px;margin:0}
   .panel.upgrade .lv-have .have{width:24px;height:24px;padding:1px}
   .panel.upgrade .lv-have .have b{font-size:12px;min-width:15px;height:15px;line-height:15px}
-  .panel.upgrade .tree-btn{padding:3px 8px;font-size:12px}
+  .panel.upgrade .tree-btn{padding:3px 8px;font-size:12px;min-height:32px}
   .panel.upgrade .tree-btn img{width:18px;height:18px}
   /* 51-1: 위 장식(물보라 · 고리)이 줄 사이로 솟는 만큼 띄운다 (물보라 109×.085 ≈ 9px) */
   .panel.upgrade .choices{grid-template-columns:1fr;gap:11px;margin:12px 0 6px}

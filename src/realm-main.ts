@@ -24,7 +24,7 @@ import { isOldTutorial, migrate, remapOldTutorial, remapOldTutorialJson } from '
 import type { Hero, Order, Realm, RegionId, ReportLine } from './realm/types.ts'
 import { ding, mountRealmApp, warmSfx } from './ui/realm/app.ts'
 import { snd } from './ui/realm/sound.ts'
-import { openStartGate, startPreload, type StartGate } from './ui/realm/startgate.ts'
+import { openStartGate, startPreload, wantStartGate, type StartGate } from './ui/realm/startgate.ts'
 import { trailerSeen } from './ui/realm/trailer.ts'
 import { takeRetainers } from './ui/realm/legacy.ts'
 import { clanHeroes } from './ui/realm/dex.ts'
@@ -47,7 +47,7 @@ import { defaultLabel, dropSave, listSaves, makeSaveFile, parseSaveFile, readSav
 import { P } from './tune/params.ts'
 import { loadTip, tipHtml, tipReadMs } from './ui/realm/loadtips.ts'
 import { worldMapReady } from './ui/realm/worldmap.ts'
-import { loadBar } from './ui/realm/loadbar.ts'
+import { loadBar, type LoadBar } from './ui/realm/loadbar.ts'
 import { showBoot } from './ui/realm/boot.ts'
 import { openingSeen, playOpening } from './ui/realm/opening.ts'
 import { openCredits } from './ui/realm/credits.ts'
@@ -402,12 +402,23 @@ function hideSplashWhenReady(bootDone: Promise<void>): void {
   const bar = el.querySelector<HTMLElement>('.lbar')
   const fill = bar?.querySelector<HTMLElement>('i') ?? null
   // 받은 만큼 + 기다린 만큼 점점 찬다 — 무거운 지도 바탕이 막대의 큰 몫 (ui/realm/loadbar.ts · 형 11-04: "95% 에서 멈춰 있다가 100")
+  // 막대는 스플래시가 보이기 시작할 때(부팅 카드·트레일러 뒤) 0 에서 시작한다 — 받는 일은 그 전부터 뒤에서 돌고,
+  // 보일 때 아직 안 끝난 일만 막대에 건다. 전엔 카드가 도는 동안 다 받아 막대가 꽉 찬 채로 나타났다 (형 12-08)
   bar?.classList.add('go')
-  const lb = fill !== null ? loadBar(fill, 4) : null
+  if (fill !== null) fill.style.width = '0%'
+  let lb: LoadBar | null = null
+  const early: { p: Promise<unknown>; w: number; ms: number; done: boolean }[] = []
+  const track = <T,>(p: Promise<T>, w: number, ms: number): Promise<T> => {
+    const j = { p, w, ms, done: false }
+    early.push(j)
+    const end = (): void => { j.done = true }
+    p.then(end, end)
+    return p
+  }
   const R = P.realm
   const img = (src: string, w: number): Promise<void> => {
     const p = new Promise<void>((ok) => { const i = new Image(); i.onload = i.onerror = () => ok(); i.src = src })
-    return lb?.add(p, w, R.loadBarImgExpectMs) ?? p
+    return track(p, w, R.loadBarImgExpectMs)
   }
   const base = import.meta.env.BASE_URL
   const art = `${base}realm/`
@@ -427,10 +438,10 @@ function hideSplashWhenReady(bootDone: Promise<void>): void {
   const mapW = r !== null ? (smalls * R.loadBarMapShare) / (1 - R.loadBarMapShare) : 0
   const fonts = document.fonts.ready.then(() => undefined)
   const ready = Promise.all([
-    lb?.add(fonts, 1, R.loadBarImgExpectMs) ?? fonts, img(titleAsset(base + 'realm/title/', 'start-16x9.jpg'), 1), img(`${base}realm/logo/emblem-dagger.png`, 1),
+    track(fonts, 1, R.loadBarImgExpectMs), img(titleAsset(base + 'realm/title/', 'start-16x9.jpg'), 1), img(`${base}realm/logo/emblem-dagger.png`, 1),
     ...(startStill !== null ? [img(startStill, 1)] : []),
     ...game.map((u) => img(u, 1)),
-    ...(r !== null ? [(() => { const p = worldMapReady(art, seasonOf(r), r.region ?? 'byeonhan-mini'); return lb?.add(p, mapW, R.loadBarMapExpectMs) ?? p })()] : []),
+    ...(r !== null ? [track(worldMapReady(art, seasonOf(r), r.region ?? 'byeonhan-mini'), mapW, R.loadBarMapExpectMs)] : []),
   ])
   const late = new Promise<void>((ok) => setTimeout(ok, r !== null ? SPLASH_MAX_GAME_MS : SPLASH_MAX_MS))
   // 가운데 한 줄 — 도움말 · 옛 기록 · 읽을 만큼 머문다 (형 11-03: "스플래시 좀 더 길게 · 읽을 수 있을 정도로") · 다 받았으면 누르면 바로 걷힌다
@@ -447,6 +458,10 @@ function hideSplashWhenReady(bootDone: Promise<void>): void {
   // 부팅 카드(제작사 · 로고)가 다 걷힌 뒤부터 도움말을 띄우고 읽힐 시간을 센다 — 카드 밑에서 시간이 먼저 흘러 문장 화면이 잠깐 비쳤다 사라지던 것 (형 11-30)
   void bootDone.then(() => {
     const t0 = performance.now()
+    if (fill !== null) {
+      lb = loadBar(fill, 0)
+      for (const j of early) if (!j.done) lb.add(j.p, j.w, j.ms)
+    }
     if (tipEl !== null) { tipEl.innerHTML = tipHtml(tip, (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)); tipEl.classList.add('on') }
     // 읽힐 시간도 막대의 몫 — 다 받고도 100% 에서 몇 초 멈춰 있지 않게, 걷히는 때에 100% 가 되게 (받는 일들과 같은 무게)
     lb?.add(new Promise<void>((ok) => setTimeout(ok, minMs)), smalls + mapW, minMs, true)
@@ -458,7 +473,18 @@ function hideSplashWhenReady(bootDone: Promise<void>): void {
 }
 const credits = new URLSearchParams(location.search).get('credits') === '1'
 if (credits) { document.documentElement.classList.remove('booting'); void openCredits(import.meta.env.BASE_URL) }
-hideSplashWhenReady(credits ? Promise.resolve() : showBoot(import.meta.env.BASE_URL))
+/**
+ * 시작 차례 (형 12-08): 부팅 카드 → 트레일러(이 기기에서 처음 켤 때 한 번) → 스플래시 로딩바 → 「아무 키나 누르세요」 → 시작 메뉴.
+ * 트레일러가 도는 동안은 스플래시 안(도움말·막대)을 가려 둔다(html.booting) — 걷힐 때 로딩바 화면이 이어 보인다.
+ */
+const introDone = (credits ? Promise.resolve() : showBoot(import.meta.env.BASE_URL)).then(() => new Promise<void>((ok) => {
+  if (credits || trailerSeen() || document.hidden || !wantStartGate(location.search)) { ok(); return }
+  const html = document.documentElement
+  html.classList.add('booting')
+  const done = (): void => { html.classList.remove('booting'); ok() }
+  if (!app.trailer(done)) done()
+}))
+hideSplashWhenReady(introDone)
 
 const app = mountRealmApp(root, {
   onCheckpoint(next) {
@@ -589,7 +615,7 @@ app.show(state?.realm ?? null, state?.before ?? null, state?.report ?? null)
 // 시작 화면 — 로비 앞에 한 장 (Codex 59-A · 형 11-21: "시작할 때 아무 키나 누르세요 이런 게 없다"). 무엇이 어긋나도 로비는 보이게
 try {
   // 처음 누를 때 한 번 트레일러 (형 12-07) · 다시 보기는 설정의 「트레일러 보기」
-  startGate = openStartGate({ base: import.meta.env.BASE_URL, root, ding: () => ding(snd('tap_drum'), P.realm.startSfxVol), warm: () => warmSfx([snd('tap_drum')]), pressed: () => { if (!trailerSeen()) app.trailer() } })
+  startGate = openStartGate({ base: import.meta.env.BASE_URL, root, ding: () => ding(snd('tap_drum'), P.realm.startSfxVol), warm: () => warmSfx([snd('tap_drum')]) })
 } catch (e) {
   console.warn('[시작 화면] 못 열었다:', e)
   document.getElementById('kstart')?.remove()

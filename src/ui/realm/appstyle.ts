@@ -645,6 +645,32 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .guidebox .gbx > b { display: block; font-size: 17px; color: var(--gold); margin-bottom: 6px; }
 .ap .guidebox .gbx p { margin: 6px 0; font-size: 14.5px; line-height: 1.6; color: #ece2cf; }
 .ap .guidebox .gbx .btn { display: block; margin: 12px 0 0 auto; }
+/* 그림 카드 설명 (형 12-08 「텍스트 고봉밥」) — 줄마다 그림 + 낱말 + 첫 문장 · 누르면 나머지 · 넓은 화면은 여러 칸 */
+.ap .guidebox .gbx2 { max-width: min(920px, 96vw); max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; padding: 12px 14px; }
+.ap .guidebox .gcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 7px; align-items: start; }
+.ap .guidebox .gcard { display: flex; gap: 9px; align-items: flex-start; padding: 7px 9px; border-radius: 10px; background: #2a1f15; border: 1px solid #c9a45a40; }
+.ap .guidebox .gcard > img { flex: none; width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 3px #000a); }
+.ap .guidebox .gcard > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ap .guidebox .gcard b { font-size: 14.5px; line-height: 1.25; color: var(--gold); }
+.ap .guidebox .gcard span { font-size: 13px; line-height: 1.45; color: #ece2cf; word-break: keep-all; }
+.ap .guidebox .gcard small { display: none; font-size: 12.5px; line-height: 1.45; color: #cdbf9f; word-break: keep-all; }
+.ap .guidebox .gcard.more { cursor: pointer; position: relative; padding-right: 22px; }
+.ap .guidebox .gcard.more::after { content: '▾'; position: absolute; right: 8px; top: 7px; color: #c9a45a; font-size: 12px; }
+.ap .guidebox .gcard.more.on { background: #33261a; border-color: #e0bd78aa; }
+.ap .guidebox .gcard.more.on::after { content: '▴'; }
+.ap .guidebox .gcard.on small { display: block; }
+/* 낮은 폰 가로(높이 420 아래) — 카드를 좁고 낮게 · 한 줄에 넷 */
+@media (max-height: 420px) {
+  .ap .guidebox .gbx2 { padding: 8px 10px; }
+  .ap .guidebox .gbx2 > b { font-size: 15px; margin-bottom: 4px; }
+  .ap .guidebox .gcards { grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); gap: 5px; }
+  .ap .guidebox .gcard { gap: 6px; padding: 5px 7px; }
+  .ap .guidebox .gcard.more { padding-right: 18px; }
+  .ap .guidebox .gcard > img { width: 28px; height: 28px; }
+  .ap .guidebox .gcard b { font-size: 13px; }
+  .ap .guidebox .gcard span { font-size: 12px; line-height: 1.35; }
+  .ap .guidebox .gbx2 .btn { margin-top: 6px; }
+}
 .ap .dseg { margin-bottom: 8px; } .ap .dseg button { font-size: 15px; padding: 8px; }
 .ap .askc { padding: 10px; margin: 8px 0; border-radius: 14px; background: #2f2520; border: 1px solid #5a4a2a; }
 .ap .askc.threat { border-color: #8a3a2a; background: #2a1f1f; } .ap .askc p { margin: 6px 0 2px; font-size: 14.5px; }

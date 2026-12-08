@@ -42,6 +42,7 @@ export const en: Partial<Record<Key, string>> = {
   'trailer.skip': 'Skip',
   'trailer.aria': 'Trailer',
   'trailer.play': 'Play trailer',
+  'trailer.sound': 'Sound on',
   'opening.skip': 'Tap to skip',
   'opening.1': 'Heaven sent down a single egg.',
   'opening.2': 'From it were born those who founded kingdoms.',

@@ -320,7 +320,7 @@ export function townViewHtml(t: TownViewIn): string {
     return `<div class="townv pal" role="dialog" aria-label="${tr('town.capitalAria', { name: esc(t.name) })}">`
       + `<div class="tvtop pal2-top"><b>${tr('town.palace')}</b><small class="pal2-cap">${tr('town.capitalHead', { name: esc(t.name) })}</small><div class="tvhave pal2-have">${t.stock}</div>`
       + `<button class="pal2-tin" data-act="palace-tab" data-v="0">${ic(t.art, 'settle-hamlet')}<span>${tr('town.seeInside')}</span></button><button class="tvx" data-act="town-out" aria-label="${tr('town.exit')}">✕</button></div>`
-      + `<div class="pal2-scene t${Math.max(1, Math.min(4, pal.tier))}${pal.building ? ' building' : ''}" style="--rail:url('${t.art}town/palace-rail-${pal.tier >= 4 ? 4 : 1}.webp')"><div class="pal2-stage"><img class="pal2-bg" src="${t.art}town/palace-in-${Math.max(1, Math.min(4, pal.tier))}.jpg" alt=""></div>${pal.king ? `<div class="pal2-throne">${pal.king}</div>` : ''}<div class="pal2-ui">${pal.html}</div></div>`
+      + `<div class="pal2-scene t${Math.max(1, Math.min(4, pal.tier))}${pal.building ? ' building' : ''}" style="--rail:url('${t.art}town/palace-rail-${pal.tier >= 4 ? 4 : 1}.webp')"><div class="pal2-stage"><img class="pal2-bg" src="${t.art}town/palace-in-${Math.max(1, Math.min(4, pal.tier))}.jpg" alt="">${pal.building ? `<img class="pal2-scaf" src="${t.art}town/palace-scaffold.webp" alt="">` : ''}</div>${pal.king ? `<div class="pal2-throne">${pal.king}</div>` : ''}<div class="pal2-ui">${pal.html}</div></div>`
       + `${pal.seatBox}${stamp}</div>`
   }
   const palBand = pal !== undefined ? `<button class="tvpband" data-act="palace-tab" data-v="1">${ic(t.art, 'treasure-silla-crown')}<b>${tr('town.palace')}</b><span>${tr('town.palaceBand')}</span><i>➜</i></button>` : ''
@@ -424,8 +424,9 @@ export const TOWN_CSS = `
 .ap .pal2-throne > img.nocut { -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); }
 /* 가장자리만 어둡게 — 위 띠 밑 작은 그림자 하나 · 글은 저마다 어두운 판·글자 그림자로 읽힌다 (온 화면 띠·그라디언트·거르개 없음) */
 .ap .pal2-top { position: relative; z-index: 2; box-shadow: 0 2px 6px #000b; }
-/* 쌓는 중 — 그림의 건물 자리가 어두워지고 비계 줄이 선다 (정지 그림 위 겹침 · 애니 없음) */
-.ap .pal2-scene.building .pal2-ui::before { content: ''; position: absolute; left: 28%; right: 28%; top: 3%; height: 52%; border-radius: 6px; background: repeating-linear-gradient(135deg, #0000 0 14px, #c9a45a66 14px 17px), repeating-linear-gradient(45deg, #0000 0 14px, #c9a45a44 14px 16px), #0006; pointer-events: none; }
+/* 쌓는 중 — 궁 안 뒷벽 앞에 나무 비계(그림 town/palace-scaffold.webp · Codex 12-08 · 가운데 왕좌 자리는 비어 있다) · 궁 안 그림과 같은 무대에 겹친다
+   (형 12-08 「저 개짜치는 캔버스 철조망 뭐냐」 · 전엔 금빛 줄무늬 격자) */
+.ap .pal2-scaf { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .ap .pal2-ui { position: absolute; inset: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; grid-template-areas: "fest fest fest" ". . ." "great court raise"; gap: 6px 10px; padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
 .ap .pal2-ui > * { pointer-events: auto; }
 .ap .pal2-fest { grid-area: fest; justify-self: center; width: min(100%, 460px); }
@@ -463,14 +464,13 @@ export const TOWN_CSS = `
 .ap .pal2-face.fig > img.nocut { -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); }
 .ap .pal2-seat.chosen .pal2-face.fig, .ap .pal2-seat.open .pal2-face.fig { box-shadow: none; }
 /* 빈 자리·잠긴 자리 = 사람 실루엣 (12-08 눈 검수 「동전 같은 원」) · 빈 자리는 따뜻한 그림자 + 「+」 · 잠긴 자리는 검은 그림자 + 자물쇠 */
-.ap .pal2-face.fig > img.ghost { filter: brightness(0) drop-shadow(0 0 1px #e0bd78aa); opacity: .62; -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 70%, transparent); }
-.ap .pal2-seat.lock .pal2-face.fig > img.ghost { filter: brightness(0) drop-shadow(0 0 1.5px #c9a45acc); opacity: .55; }
+/* 빈·잠긴 자리 = 을음 실루엣 그림(ghost-silhouette.webp · 금빛 테까지 구워 둠) · 필터·반투명 없이 (형 12-08 「실루엣으로 줘야지 반투명은 뭐냐」) */
+.ap .pal2-face.fig > img.ghost { filter: none; opacity: 1; }
 /* 신하 앞 낮은 나무 난간 한 마디 (12-08 눈 검수 「허리 아래가 흐려진 채 바닥 없이 떠 있다」) · 그림 위·이름패 아래 */
 .ap .pal2-face.fig::before { content: ''; position: absolute; z-index: 1; left: -6%; right: -6%; bottom: 2%; height: 30%; background: var(--rail) center bottom / 100% 100% no-repeat; filter: brightness(.85) drop-shadow(0 4px 6px #000c); pointer-events: none; }
 .ap .pal2-seat > b, .ap .pal2-seat > small, .ap .pal2-seat > .cjfx { position: relative; z-index: 2; }
 .ap .pal2-seat.empty .pal2-face.fig, .ap .pal2-seat.lock .pal2-face.fig { border: 0; background: none; box-shadow: none; }
 .ap .pal2-face.fig > .ghost-plus { position: absolute; left: 50%; top: 40%; translate: -50% -50%; display: grid; place-items: center; width: calc(var(--fh) * .26); height: calc(var(--fh) * .26); border-radius: 50%; border: 2px dashed #e0bd78; background: #1c1610cc; color: #ffe2a0; font-size: calc(var(--fh) * .18); font-weight: 700; }
-.ap .pal2-seat.lock .pal2-face.fig > img.ghost { opacity: .7; }
 .ap .pal2-face.fig > .uk-lock { position: absolute; left: 50%; top: 42%; translate: -50% -50%; width: clamp(26px, calc(var(--fh) * .15), 44px); height: auto; opacity: .9; filter: drop-shadow(0 2px 4px #000); }
 .ap .pal2-seat > b .seat-ic { width: 1.25em; height: 1.25em; margin: -2px 4px 0 -3px; vertical-align: middle; object-fit: contain; }
 .ap .pal2-seat.chosen .pal2-face.fig > img, .ap .pal2-seat.open .pal2-face.fig > img { filter: drop-shadow(0 0 3px #ffe08a) drop-shadow(0 0 10px #f2c14e); }

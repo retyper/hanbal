@@ -404,6 +404,43 @@ const GUIDE: Readonly<Record<string, { readonly title: string; readonly body: Re
     tr('guide.scout.4'),
   ] },
 }
+/**
+ * 설명 줄마다 그림 (realm/icon/*.png · 줄 차례대로 · null 이면 그림 없이) — 형 12-08 「물음표 눌렀을 때 텍스트 고봉밥이면 뭐가 뭔지 알아먹겠냐」
+ * → 줄마다 그림 카드 하나 · 「낱말: 설명」이면 낱말을 카드 이름으로 · 첫 문장만 보이고 나머지는 카드를 누르면 펼친다 (guideCardsHtml)
+ */
+const GUIDE_ICON: Readonly<Record<string, ReadonlyArray<string | null>>> = {
+  paths: ['settle-capital', 'crown-gold', 'ask-tribute', 'treasure-iron-ingots', 'wonder-altar-s1', 'plot-rumor'],
+  move: ['route-column', 'war-melee', 'unit-general', 'sol-spear'],
+  envoy: ['status-spy', 'unit-general', 'route-caravan', 'ask-alliance', 'mood-warm', 'ask-truce', 'ask-alliance', 'ask-trade', 'ask-gift', 'ask-tribute', 'ask-joint', 'ask-aid', 'ask-troops', 'ask-break'],
+  plot: ['plot-schemes', 'unit-general', 'war-broken-banner', 'plot-spy'],
+  people: ['good-rice', 'settle-housing', 'settle-clearing', 'settle-abandoned', 'settle-hamlet'],
+  place: ['settle-housing', 'settle-hamlet', 'good-millet', 'good-rice'],
+  post: ['seat-chancellor', 'seat-general', 'unit-general', 'route-column'],
+  jail: ['war-surrender', 'mood-warm', 'ask-truce'],
+  march: ['war-melee', 'settle-reed-ambush', 'good-millet', 'sol-spear'],
+  draft: ['sol-spear', 'unit-militia', 'status-spring', 'unit-general', 'sol-shield', 'treasure-iron-ingots', 'settle-housing'],
+  scout: ['settle-hamlet', 'unit-scouts', 'route-column', 'status-spy'],
+}
+/** 「낱말: 설명」 — 낱말은 짧을 때만(콜론 앞 1~14자 · 문장 안 쌍점은 그대로) */
+const GUIDE_TERM = /^(⚡\s*)?([^:：.。]{1,14})[:：]\s*([\s\S]+)$/
+/** 첫 문장과 나머지 (마침표·물음표 뒤 빈칸에서) */
+function firstSentence(t: string): readonly [string, string] {
+  const m = /^([\s\S]*?[.!?。])\s+([\s\S]+)$/.exec(t)
+  return m === null ? [t, ''] : [m[1]!, m[2]!]
+}
+/** 설명 상자 안 — 그림 카드 격자 (카드를 누르면 나머지 문장) */
+function guideCardsHtml(k: string, lines: readonly string[], tx: (s: string) => string): string {
+  const icons = GUIDE_ICON[k] ?? []
+  return `<div class="gcards">${lines.map((line, i) => {
+    const m = GUIDE_TERM.exec(line)
+    const term = m === null ? '' : `${m[1] ?? ''}${m[2]!}`
+    const [head, rest] = firstSentence(m === null ? line : m[3]!)
+    const ic = icons[i] ?? null
+    return `<div class="gcard${rest !== '' ? ' more' : ''}" ${rest !== '' ? 'data-act="guide-card"' : ''}>`
+      + (ic !== null ? `<img src="${ART}icon/${ic}.png" alt="">` : '')
+      + `<div>${term !== '' ? `<b>${esc(term)}</b>` : ''}<span>${tx(head)}</span>${rest !== '' ? `<small>${tx(rest)}</small>` : ''}</div></div>`
+  }).join('')}</div>`
+}
 const guideBtn = (k: string): string => `<button class="qi" data-act="guide" data-k="${k}" aria-label="${tr('guide.open')}">?</button>`
 const PRACTICE: string = (import.meta.env?.BASE_URL ?? '/') + 'night.html?practice=1'
 /** night.html 이 올라갔다 (f9e77aa) — 없는 쪽으로 보내지 않으려 둔 스위치 */
@@ -792,7 +829,7 @@ type Front = { kind: 'title' } | { kind: 'boards' } | { kind: 'nations'; region:
   /** 옛 무덤 — 이긴 판의 상자 셋 (relics.ts · HERO-GROWTH ★ §B). fresh 면 방금 연 상자가 터진다 */
   | { kind: 'tomb'; fresh: boolean }
 
-export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm | null, before: Realm | null, report: Report | null, fresh?: boolean): void; cloudChanged(): void; trailer(): void } {
+export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm | null, before: Realm | null, report: Report | null, fresh?: boolean): void; cloudChanged(): void; trailer(onDone?: () => void): boolean } {
   const style = document.createElement('style')
   style.textContent = FIT_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + recCss() + LANDSCAPE_MAP_CSS + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
   document.head.appendChild(style)
@@ -5437,7 +5474,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const chosen = musters.some((o) => o.kind === 'seat' && o.seat === s)
       h += `<div class="pal2-spot">`
       // 12-08 화면 눈 검수 「사람이 서야 할 자리에 동전 같은 원 · 싸구려 메달」 → 빈 자리·잠긴 자리도 사람 실루엣으로 서 있다 (자리 그림은 이름패 안에 작게)
-      const ghost = `<img class="ghost" src="${ART}bust-cut/g-13-baekje-general.webp" alt="">`, seatIc = `<img class="seat-ic" src="${ART}icon/${d.icon}.png" alt="">`
+      const ghost = `<img class="ghost" src="${ART}bust-cut/ghost-silhouette.webp" alt="">` /* 을음 실루엣 · 구운 그림(tools/ghost-silhouette.py) · 폰 브라우저에서 CSS 필터가 안 먹어 얼굴이 그대로 보였다(형 12-08) */, seatIc = `<img class="seat-ic" src="${ART}icon/${d.icon}.png" alt="">`
       if (!open) h += `<button class="pal2-seat lock" data-act="seat-open" data-seat="${s}"${noBtn(tr('pal.seatLock', { n: d.tier }))}><span class="pal2-face fig">${ghost}</span><b><img class="seat-ic" src="${ART}ui/kit/lock.png" alt="">${d.name}</b><small>${tr('pal.tier', { n: d.tier })}</small></button>`
       else h += `<button class="pal2-seat${hero !== null ? ' has' : ' empty'}${chosen ? ' chosen' : ''}${seatPick === s ? ' open' : ''}${seatJust === s ? ' pop' : ''}" data-act="seat-open" data-seat="${s}"><span class="pal2-face fig">${hero !== null ? standing(hero, 'cjface') : `${ghost}<i class="ghost-plus">+</i>`}</span><b>${seatIc}${d.name}</b><small>${hero !== null ? esc(hero.name) : tr('pal.vacant')}</small>${hero !== null ? `<i class="cjfx">${esc(seatFx(s, hero)[0] ?? '')}</i>` : ''}${chosen ? '<em class="pal2-ok">✓</em>' : ''}</button>`
       if (s === 'general') h += auto
@@ -9400,10 +9437,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const g = GUIDE[d['k'] ?? '']
         if (g === undefined) return
         root.querySelector('.guidebox')?.remove()
-        root.insertAdjacentHTML('beforeend', `<div class="guidebox" data-act="guide-close"><div class="gbx" role="dialog" aria-label="${esc(g.title)}"><b>${esc(g.title)}</b>${g.body.map((p) => `<p>${tx(typeof p === 'string' ? turnText(realm ?? {}, p) : p(realm ?? {}))}</p>`).join('')}<button class="btn sm" data-act="guide-close">${tr('more.close')}</button></div></div>`)
+        const lines = g.body.map((p) => (typeof p === 'string' ? turnText(realm ?? {}, p) : p(realm ?? {})))
+        root.insertAdjacentHTML('beforeend', `<div class="guidebox" data-act="guide-close"><div class="gbx gbx2" role="dialog" aria-label="${esc(g.title)}" data-act="guide-in"><b>${esc(g.title)}</b>${guideCardsHtml(d['k']!, lines, tx)}<button class="btn sm" data-act="guide-close">${tr('more.close')}</button></div></div>`)
         return
       }
       case 'guide-close': root.querySelector('.guidebox')?.remove(); return
+      case 'guide-in': return
+      case 'guide-card': t.classList.toggle('on'); return
       case 'annal': {
         const a = annalOf(d['id']!)
         if (a === undefined) return
@@ -10178,8 +10218,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   })
 
   return {
-    trailer() {
-      playTrailer(BASE, undefined, { muted, hush: (on) => { openingOn = on; music.refresh() } })
+    trailer(onDone?: () => void): boolean {
+      return playTrailer(BASE, onDone, { muted, hush: (on) => { openingOn = on; music.refresh() } })
     },
     cloudChanged() {
       // 고르기 카드는 판 위·첫 화면 어디서든 맨 위에

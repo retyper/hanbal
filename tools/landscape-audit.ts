@@ -126,7 +126,11 @@ const STATES: State[] = [
   { name: 'tab-palace', what: '탭: 궁전', save: 'palace:PALACE=2', pre: `await tab('palace')`, expect: '[data-act="seat-open"]', noScroll: '.pal2-gbox, .townv' },
   { name: 'tab-palace1', what: '궁전(큰 마루 집 · 1단)', save: 'palace:PALACE=1', pre: `await tab('palace')`, expect: '[data-act="seat-open"]', noScroll: '.pal2-gbox, .townv' },
   { name: 'tab-palace4', what: '궁전(토성 궁성 · 세 자리)', save: 'palace:PALACE=4', pre: `await tab('palace')`, expect: '[data-act="seat-open"]', noScroll: '.pal2-gbox, .townv' },
+  { name: 'tab-palace-build', what: '궁전 높이는 중(비계 그림 · 형 12-08 「철조망」)', save: 'palace:PALACE=1', pre: `await tab('palace'); await clk('.pal2-raise [data-act="palace"]', 1200)`, expect: '.pal2-scaf', noScroll: '.pal2-gbox, .townv' },
   { name: 'tab-heroes-jail', what: '장수: 옥에 가둔 적장', save: 'captive', pre: `await tab('heroes'); await clk('[data-act="htab"][data-v="jail"]', 1000)`, expect: '.ap.sheet-open' },
+  // 물음표 설명 — 그림 카드 격자 (형 12-08 「텍스트 고봉밥」)
+  { name: 'guide-draft', what: '설명: 징병(그림 카드)', save: 'none', pre: `await tab('draft'); await clk('[data-act="guide"][data-k="draft"]', 900)`, expect: '.guidebox .gcard', noScroll: '.gbx2' },
+  { name: 'guide-people', what: '설명: 백성(그림 카드 · 하나 펼침)', save: 'none@8', pre: `await tab('people'); await clk('[data-act="guide"][data-k="people"]', 900); await clk('.gcard.more', 500)`, expect: '.guidebox .gcard.on', noScroll: '.gbx2' },
   { name: 'help', what: '도움말', save: 'none', pre: `await tab('nation'); await clk('[data-act="help"]', 1200)` },
   { name: 'hero', what: '장수 자세히', save: 'captive', pre: `await tab('heroes'); await clk('[data-act="hero"]', 1400)`, expect: '.ap.sheet-open' },
   { name: 'cmd-post', what: '명령: 고을지기', save: 'none', pre: `await tab('heroes'); await clk('[data-act="htab"][data-v="cmd"]', 1000); await clk('.cmdc[data-job="post"]', 1300)`, noScroll: '.modal' },

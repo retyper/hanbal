@@ -44,6 +44,7 @@ export const ko = {
   'trailer.skip': '건너뛰기',
   'trailer.aria': '트레일러',
   'trailer.play': '트레일러 틀기',
+  'trailer.sound': '소리 켜기',
   'opening.skip': '화면을 누르면 건너뜁니다',
   'opening.1': '하늘이 알 하나를 내려 보내셨다.',
   'opening.2': '그 알에서 난 이들이 나라를 열었다.',

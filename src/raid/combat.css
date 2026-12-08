@@ -290,7 +290,7 @@ html, body { overscroll-behavior: none; }
 .combo-card .ultup img{width:30px;height:30px;object-fit:contain}
 .panel{position:relative}
 /* 「나무」 단추 — 모서리에 두지 않는다 (본편 틀의 「닫기」가 오른쪽 위를 덮어 겹쳤다 · 11-19 형) · 레벨업 창은 「레벨 업!」 오른쪽 · 멈춤 창은 단추 줄 */
-.tree-btn{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;font-size:12px}
+.tree-btn{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;font-size:12px;min-height:32px} /* 12-08 폰 가로 낮은 판에서 24px 로 눌리기 어려웠다 */
 .lv-head .tree-btn{grid-column:3;grid-row:1;justify-self:start;align-self:center;margin:0}
 .tree-btn img{width:20px;height:20px;object-fit:contain}
 .tree-btn:active{transform:scale(.93)}
