@@ -5421,7 +5421,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const st = p.factions[me()]?.palace
     const stage = st?.stage ?? 0
     const go = st?.busy !== undefined
-    return `<i class="palpips">${Array.from({ length: stages }, (_, i) => `<u class="${i < stage ? 'on' : i === stage && go ? 'go' : ''}"></u>`).join('')}</i>`
+    return `<i class="palpips">${Array.from({ length: stages }, (_, i) => `<u class="${i < stage ? 'on' : i === stage && go ? 'go' : ''}"></u>`).join('')}<b>${tr('pal.steps', { n: stage, m: stages })}</b></i>`
   }
   /**
    * 궁전 한 장면 (궁전 A안 · 형 11-30 「스크롤되고 이미지는 안보이고 엉망」) — 궁궐 그림 위에 조정 자리 셋·궁궐 올리기·큰 공사 단추가 선다.

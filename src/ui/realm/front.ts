@@ -862,10 +862,15 @@ export const FRONT_CSS = `
 .ap .front.title.nx .tv.tight3 .fbtns > .btn { padding-top: 3px; padding-bottom: 3px; font-size: 14px; }
 @media (orientation: landscape) {
   /* 로고는 그림 위 왼쪽 위로 — 차림표 칸에서 빼서 그림이 크게 보이게 */
-  .ap .front.title.nx .tv { position: static; justify-content: center; width: min(40vw, 420px); }
+  /* 메뉴는 로고 아래 왼쪽 (12-08 화면 눈 검수 「메뉴 글자가 여인의 팔·몸 뒤로 들어가 끝 글자가 가려진다」 · 시작 그림은 오른쪽에 사람이 선다) */
+  .ap .front.title.nx { justify-content: flex-start; }
+  .ap .front.title.nx .tv { position: static; justify-content: flex-end; width: min(36vw, 400px); margin-left: max(3vw, env(safe-area-inset-left)); padding-top: calc(5vh + min(26vh, 44vw * .22) + 10px); padding-bottom: max(10px, env(safe-area-inset-bottom)); box-sizing: border-box; }
   .ap .front.title.nx > .nxl { position: absolute; left: max(3.5vw, env(safe-area-inset-left)); top: max(5vh, env(safe-area-inset-top)); width: min(44vw, 620px); z-index: 2; pointer-events: none; margin: 0; animation: nxlogo 1.1s ease-out both; }
   .ap .front.title.nx > .nxl .ltitle { width: 100%; max-width: 100%; max-height: 26vh; object-fit: contain; object-position: left top; }
   .ap .front.title.nx .kv::after { background: linear-gradient(90deg, #0b0d1066 0%, transparent 28%, transparent 48%, #0b0d10b0 70%, #0b0d10ee 100%), linear-gradient(to bottom, #0b0d1080, transparent 30%); }
+  /* 단추마다 어두운 받침 (화면 가득한 그라데이션 대신 · 폰 그래픽 한도) · 「더 보기」도 읽히게 */
+  .ap .front.title.nx .fbtns > .btn:not(.pri) { background: linear-gradient(90deg, #0b0d10c8, #0b0d1070 70%, #0b0d1000); text-shadow: 0 1px 4px #000; }
+  .ap .front.title.nx .fmore > summary { font-size: 15px; color: #d8c9a6; background: linear-gradient(90deg, #0b0d10c8, #0b0d1000); }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .ap .front.title.nx .tv .fbtns { display: flex !important; width: 100%; }

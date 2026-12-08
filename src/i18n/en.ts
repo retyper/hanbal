@@ -1108,6 +1108,7 @@ export const en: Partial<Record<Key, string>> = {
   'pal.later': 'Great works and a great feast open as your realm grows.',
   'pal.top': 'Highest palace',
   'pal.building': 'Building · {when}',
+  'pal.steps': 'Built {n}/{m}',
   'pal.nth': 'Build step {n}',
   'pal.raise': 'Raise to {name}',
   'pal.open2': '📜 🪓 Two court seats',

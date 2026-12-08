@@ -404,7 +404,7 @@ export const TOWN_CSS = `
 .ap .townv.pal { grid-template-areas: "top" "pal"; grid-template-rows: auto 1fr; grid-template-columns: 100%; }
 .ap .pal2-top { gap: 8px; }
 .ap .pal2-top > b { margin-right: 0; flex: none; }
-.ap .pal2-cap { flex: none; font-size: 13px; color: #c9b99a; white-space: nowrap; }
+.ap .pal2-cap { flex: none; font-size: 14px; color: #e0d2b4; white-space: nowrap; } /* 12-08 눈 검수 「보조 글자가 작고 흐리다」 */
 .ap .pal2-have { flex: 1; min-width: 0; margin: 0; gap: 10px; overflow: hidden; }
 .ap .pal2-tin { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 12px 0 8px; border-radius: 19px; border: 1px solid #c9a45a; background: #3a2c12; color: #ffe2a0; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ap .pal2-tin .tvi { width: 24px; height: 24px; }
@@ -483,7 +483,7 @@ export const TOWN_CSS = `
 @keyframes pal2pop { 0% { transform: scale(1); } 40% { transform: translateY(-7px) scale(1.16); } 100% { transform: none; } }
 @keyframes pal2flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 /* 대신 뽑기 — 대장군 자리 곁의 작은 토글 */
-.ap .pal2-auto { display: inline-flex; align-items: center; gap: 3px; min-height: 26px; max-width: 100%; padding: 1px 8px; border-radius: 13px; border: 1px solid #5a4630; background: #1c1610e6; color: #e8dcc0; font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+.ap .pal2-auto { display: inline-flex; align-items: center; gap: 3px; min-height: 28px; max-width: 100%; padding: 1px 9px; border-radius: 14px; border: 1px solid #7a6040; background: #1c1610f0; color: #f0e4c8; font: inherit; font-size: 13.5px; white-space: nowrap; cursor: pointer; }
 .ap .pal2-auto b { font-weight: 700; }
 .ap .pal2-auto.on { border-color: #e8c15a; background: #3a2c12; color: #ffe08a; }
 .ap .pal2-auto em { font-style: normal; font-weight: 700; color: #ffe08a; }
@@ -493,8 +493,10 @@ export const TOWN_CSS = `
 .ap .pal2-rnow { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .ap .pal2-rnow .wki { width: 30px; height: 30px; object-fit: contain; flex: none; }
 .ap .pal2-rnow b { display: block; font-size: 15px; color: #ffe2a0; white-space: nowrap; }
-.ap .pal2-rnow small { display: block; font-size: 13px; color: #e0d2b4; white-space: nowrap; }
-.ap .pal2-raise .palpips { align-self: center; }
+.ap .pal2-rnow small { display: block; font-size: 14px; color: #ecdfc2; white-space: nowrap; }
+.ap .pal2-raise .palpips { align-self: center; align-items: center; }
+/* 구슬 옆 「쌓기 1/3」 — 구슬만으론 단계인지 쪽 넘김인지 몰랐다 (12-08 눈 검수) */
+.ap .palpips > b { margin-left: 4px; font-size: 13px; font-weight: 700; color: #e8d6a8; }
 .ap .pal2-raise .btn { background: linear-gradient(180deg, #f2c766, #c58a2c); border: 1px solid #ffe3a0; color: #2a1806; font-weight: 800; box-shadow: 0 2px 0 #6b4612, 0 0 10px #f2c14e66; } /* 12-08 눈 검수 「주된 행동 단추가 약하다」 → 금빛 큰 단추 */
 .ap .pal2-raise .btn[aria-disabled="true"] { background: #3a2e22; border-color: #6b5638; color: #b8a888; box-shadow: none; }
 .ap .pal2-raise .btn { min-height: 40px; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; font-size: 13px; padding: 3px 6px; }
@@ -502,7 +504,7 @@ export const TOWN_CSS = `
 .ap .pal2-raise .btn .cost .cg { padding: 0 4px 0 2px; font-size: 12.5px; } .ap .pal2-raise .btn .cost .cg i { display: none; } .ap .pal2-raise .btn .cost .cgi { width: 16px; height: 16px; } /* 값 칩 셋이 좁은 덩이 밖으로 삐져나갔다 (667 폭) */
 .ap .pal2-raise .wbusy { padding: 6px 0; text-align: center; font-size: 14px; font-weight: 700; color: #ffe2a0; }
 .ap .pal2-raise .wdone { font-size: 14px; font-weight: 700; color: #ffe08a; }
-.ap .pal2-open { font-size: 13px; font-weight: 700; color: #b9f0a2; text-align: center; }
+.ap .pal2-open { font-size: 14px; font-weight: 700; color: #b9f0a2; text-align: center; }
 .ap .pal2-king { display: flex; align-items: center; gap: 6px; color: #ffe2a0; font-size: 14px; }
 .ap .pal2-king .cjface { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid #e8c15a; }
 /* 큰 공사 · 큰 잔치 — 왼쪽 아래 단추 하나 → 같은 판 위 떴다 사라지는 상자 */

@@ -1122,6 +1122,7 @@ export const ko = {
   'pal.later': '나라가 더 커지면 큰 공사와 큰 잔치가 열립니다',
   'pal.top': '가장 높은 궁궐',
   'pal.building': '쌓는 중 · {when}',
+  'pal.steps': '쌓기 {n}/{m}',
   'pal.nth': '{n}번째 쌓기',
   'pal.raise': '{name|으로/로} 높이기',
   'pal.open2': '📜 🪓 조정 두 자리',
