@@ -1444,17 +1444,13 @@
   "at": "2026-12-04"
  },
  "gen-base-g-25-balla-keunmoe": {
-  "sha1": "7de02822bc635608409d1188b84cc01346798fa0",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "Looks like a younger, slimmer man with a shorter trimmed beard. His robe is a cleaner, fitted long coat with a red sash, and the bead necklace and medallion are missing. Cell 1 has a long full beard, a bulky ragged robe, and prayer beads with a medallion."
-   }
-  ],
+  "schema": 2,
+  "sha1": "8fc095a3430ca9b8347bd0738aedb97e5fdb4e91",
+  "same": true,
+  "confidence": 0.68,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-07"
  },
  "gen-base-g-26-gampyeong-gaetbeol": {
   "schema": 2,
@@ -1518,29 +1514,13 @@
   "at": "2026-12-04"
  },
  "gen-base-g-36-gammun-gamdol": {
-  "sha1": "b0c9c3741c5c8ff43ae58412ce0338e7c13e95f9",
-  "same": false,
+  "schema": 2,
+  "sha1": "1180d7d8ae880ccb8206177dd20c3de23149dbcf",
+  "same": true,
   "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "face is clean-shaven and looks younger; cell 1 has a chin beard/goatee and a more mature look"
-   },
-   {
-    "cell": 3,
-    "what": "younger, beardless face compared with cell 1's goatee"
-   },
-   {
-    "cell": 4,
-    "what": "younger, beardless face compared with cell 1's goatee"
-   },
-   {
-    "cell": 5,
-    "what": "younger, beardless face compared with cell 1's goatee"
-   }
-  ],
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-07"
  },
  "gen-base-g-37-eumjeup-jeup": {
   "sha1": "c92ed69e966b8a0c8e0830f75a803ecaf7bf50c6",
@@ -1596,12 +1576,13 @@
   "problems": []
  },
  "gen-base-g-43-hwanna-amnok": {
-  "sha1": "1d22d171fb9574c5a71036e822c53b5a5cc64587",
+  "schema": 2,
+  "sha1": "2e80988210fc331edf8d81f34ce79141643325a6",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.68,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-07"
  },
  "gen-base-g-44-maga-malgup": {
   "sha1": "318dff0edc21e6456310f0733c78edfc6fd86df3",
@@ -1859,12 +1840,13 @@
   "at": "2026-12-02"
  },
  "gen-base-g-70-siljik-pado": {
-  "sha1": "1fa195645be1c026b0558cc6855129f8283838cc",
+  "schema": 2,
+  "sha1": "a56fec7852ad5450fa41448a9810778be71bd847",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.62,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-07"
  },
  "gen-base-g-84-wander-seoneul": {
   "schema": 2,
@@ -2023,42 +2005,44 @@
   "at": "2026-12-07"
  },
  "gen-base-w-18-jinhan-salt-widow": {
-  "sha1": "51a302e65b3b89bda206906633530360b7311008",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 4,
-    "what": "top reads as a plain covered purple blouse with dark cuffs; the low-cut gold-trimmed wrap lapels and gold sleeve cuffs are missing"
-   },
-   {
-    "cell": 5,
-    "what": "same as cell 4: covered blouse without the gold-trimmed low-cut wrap neckline and gold cuffs"
-   }
-  ],
+  "schema": 2,
+  "sha1": "ce355fe98a31f67aa96ba67ec302ed9b6735d7a3",
+  "same": true,
+  "confidence": 0.62,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "at": "2026-12-07"
+ },
+ "gen-base-w-18-jinhan-salt-widow_hd": {
+  "schema": 2,
+  "sha1": "834cba6013f7235a990a4d755a55701c50008639",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "fallRule": true,
+  "at": "2026-12-07"
  },
  "gen-base-w-21-baekje-court-dancer": {
-  "sha1": "9ba634cbd51f13d259ce6ec887ae7e05aaf90e8e",
-  "same": false,
-  "confidence": 0.8,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Top is a low-cut strapless bodice with sheer sleeves and a necklace instead of the covered pink wrap blouse; hair is a bun with no hanging side braid"
-   },
-   {
-    "cell": 4,
-    "what": "Top is a strapless or low-cut bodice with bare-looking shoulders instead of the pink wrap blouse; hair is a bun with ribbons and no side braid"
-   },
-   {
-    "cell": 5,
-    "what": "Top is a low-cut bodice instead of the covered pink wrap blouse; hair is a bun with ribbons and no side braid"
-   }
-  ],
+  "schema": 2,
+  "sha1": "100dcd69e209b4ca528e95a0a71c8b17ccb196ab",
+  "same": true,
+  "confidence": 0.6,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "at": "2026-12-07"
+ },
+ "gen-base-w-21-baekje-court-dancer_hd": {
+  "schema": 2,
+  "sha1": "9441b0912d1f0b413c6bcd56520bd716abd792dd",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "fallRule": true,
+  "at": "2026-12-07"
  },
  "gen-base-w-22-dongye-tiger-huntress": {
   "sha1": "45c0b2ebcad7a20c1e04efa711d2782062862383",
@@ -2119,21 +2103,24 @@
   "at": "2026-12-02"
  },
  "gen-base-w-29-golpo-janmul": {
-  "sha1": "5ab61e5b4eda3a05c92c379377c6fb2ab81a62e3",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 4,
-    "what": "weapon head is a pronged fork/trident tip instead of the large oval paddle/spoon head"
-   },
-   {
-    "cell": 5,
-    "what": "weapon head is a pronged fork/trident tip instead of the large oval paddle/spoon head"
-   }
-  ],
+  "schema": 2,
+  "sha1": "c4a1298de3187f23c6d86e746dc84327156dbb8a",
+  "same": true,
+  "confidence": 0.66,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "at": "2026-12-07"
+ },
+ "gen-base-w-29-golpo-janmul_hd": {
+  "schema": 2,
+  "sha1": "e658f2153d58276d80c0b75384e8bb35e49e3316",
+  "same": true,
+  "confidence": 0.66,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "fallRule": true,
+  "at": "2026-12-07"
  },
  "gen-base-w-31-dabeol-dalbit": {
   "sha1": "f68f87c7b2619db83568fdddce3447756bd02416",
@@ -2176,25 +2163,44 @@
   "at": "2026-12-02"
  },
  "gen-base-w-40-mujin-munui": {
-  "sha1": "62e3d71c3a664bc2579860b51b5273b72b96ae26",
+  "schema": 2,
+  "sha1": "9feb728e32be5a3fdb0ce1522b64ee50da1fff77",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.62,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "at": "2026-12-07"
+ },
+ "gen-base-w-40-mujin-munui_hd": {
+  "schema": 2,
+  "sha1": "735d5971dc7504e1d30bdc683ceb3124dfab6eae",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "fallRule": true,
+  "at": "2026-12-07"
  },
  "gen-base-w-41-hwanna-beodeul": {
-  "sha1": "148c014fac6b5381b57c6d391fdd924706627967",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 6,
-    "what": "bow and back quiver are both missing, and the robe reads more teal-green than cell 1's dark navy"
-   }
-  ],
+  "schema": 2,
+  "sha1": "441b11a53590e14244b1f2961f9fd11852267e57",
+  "same": true,
+  "confidence": 0.68,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "at": "2026-12-07"
+ },
+ "gen-base-w-41-hwanna-beodeul_hd": {
+  "schema": 2,
+  "sha1": "ac4784e0aab54ad6a71cfa28c044e4a4706e50b6",
+  "same": true,
+  "confidence": 0.68,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "fallRule": true,
+  "at": "2026-12-07"
  },
  "gen-base-w-43-uga-nuri": {
   "schema": 2,
@@ -2217,25 +2223,24 @@
   "at": "2026-12-07"
  },
  "gen-base-w-45-tamna-oreumbi": {
-  "sha1": "636771e94de583894dda05a50bce6311d5f3fff4",
-  "same": false,
+  "schema": 2,
+  "sha1": "9df4c43602e7c1cf2ed837ae2125679a52c3ab59",
+  "same": true,
   "confidence": 0.62,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Taller, more adult body with a smaller head relative to the body; the face looks older and more serious than the youthful, big-headed cell 1"
-   },
-   {
-    "cell": 4,
-    "what": "More mature proportions with a smaller head and longer torso and limbs; the face reads older than in cell 1"
-   },
-   {
-    "cell": 5,
-    "what": "Smaller head relative to a taller, more adult body; the face looks more mature than in cell 1"
-   }
-  ],
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "at": "2026-12-07"
+ },
+ "gen-base-w-45-tamna-oreumbi_hd": {
+  "schema": 2,
+  "sha1": "41d3a8d33d1ac4859ff72535a6b984087297a1d9",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "fallRule": true,
+  "at": "2026-12-07"
  },
  "gen-base-w-46-geonma-maru": {
   "sha1": "9b94591f5c148e0e04ac1fb556afb4af7a39bfa5",
@@ -2282,21 +2287,14 @@
   "at": "2026-12-02"
  },
  "gen-base-w-56-dongokjeo-sogeum": {
-  "sha1": "d12fdfaf11a793143ee270e17ffca2e36a3afa2d",
-  "same": false,
-  "confidence": 0.7,
-  "problems": [
-   {
-    "cell": 2,
-    "what": "white black-spotted ermine fur stole is missing; a dark shawl/sleeve appears in its place"
-   },
-   {
-    "cell": 6,
-    "what": "ermine fur stole is missing; only the plain blue off-shoulder dress is shown"
-   }
-  ],
+  "schema": 2,
+  "sha1": "24ddd9234c274828db4b29404e8adb9ff1f4359a",
+  "same": true,
+  "confidence": 0.68,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "at": "2026-12-07"
  },
  "gen-base-w-61-iseo-sinae": {
   "sha1": "becf181d91b9e16593f7fa612c347cd5aa45e57d",
@@ -2331,21 +2329,24 @@
   "at": "2026-12-02"
  },
  "gen-base-w-75-daegaya-soemoe": {
-  "sha1": "3374ca35fc5e790cbbe7ee03b7846a07d619bde7",
-  "same": false,
-  "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 4,
-    "what": "face reads older and more masculine, with a harsher shouting look and what appears to be a mustache; the headband now has knotted tails flying out, unlike the plain band in cell 1"
-   },
-   {
-    "cell": 5,
-    "what": "same as cell 4: older, more masculine face with an apparent mustache, and a headband with knotted flying tails instead of the plain band"
-   }
-  ],
+  "schema": 2,
+  "sha1": "01f9bbed620284bc3ba525a21f777e0559656255",
+  "same": true,
+  "confidence": 0.62,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "at": "2026-12-07"
+ },
+ "gen-base-w-75-daegaya-soemoe_hd": {
+  "schema": 2,
+  "sha1": "e74d8849cd9c54b962837c9c8321a3b547eb9981",
+  "same": true,
+  "confidence": 0.72,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "fallRule": true,
+  "at": "2026-12-07"
  },
  "gen-base-w-76-gampyeong-baetsagong": {
   "sha1": "f3f7fd277a7d65f5e58cbf5032adce69037657a4",

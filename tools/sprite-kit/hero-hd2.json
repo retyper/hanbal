@@ -847,43 +847,40 @@
   }
  },
  "base-w-18-jinhan-salt-widow": {
-  "bytes": 1273469,
+  "bytes": 1479012,
   "cell": [
    416,
    320
   ],
   "cols": 9,
-  "feet": 312,
+  "feet": 309,
   "scale": {
-   "attack": 1.1174,
-   "hdx": 0.8118,
-   "walk": 0.7959
+   "grid": 1.16561845
   },
-  "sha256": "817071c57ac94386c7b42237f766b3e9070d32a0270f0e1dd8fb8ac35ac7f67d",
+  "sha256": "71af8ed3e9849a17f3893dbbdba8280a175049fdae0b4a83fb936270ed1f2ed5",
   "sources": {
-   "attack": "codex70/attack8_base-w-18-jinhan-salt-widow.png",
-   "hdx": "codex78/hdx_base-w-18-jinhan-salt-widow.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-18-jinhan-salt-widow-prop20261117-walk.png"
+   "grid": "D:/.codex/generated_images/01a250da-325f-74d1-a18d-f9e706677612/exec-843a6080-e479-4462-989e-c5b39c33fafa.png",
+   "batch5": "D:\\.codex\\generated_images\\01a2512b-8419-7692-916f-9bde65d9cba5\\exec-79839317-68b2-469f-a547-78bf7bf2d7ef.png",
+   "batch6-1": "D:\\.codex\\generated_images\\01a251c6-3d44-7c71-b982-ec25d6767363\\exec-34bdba65-1658-40d4-9772-540199b6a0c3.png",
+   "batch8": "D:/.codex/generated_images/01a25239-f6ec-7110-ab7f-af7b366cd383/exec-87f3e9b9-7e3b-46fb-b2ca-9e4b0ff2db35.png"
   }
  },
  "base-w-21-baekje-court-dancer": {
-  "bytes": 1402022,
+  "bytes": 1637240,
   "cell": [
    368,
    320
   ],
   "cols": 11,
-  "feet": 312,
+  "feet": 311,
   "scale": {
-   "attack": 1.0299,
-   "hdx": 0.7886,
-   "walk": 0.7598
+   "grid": 1.16806723
   },
-  "sha256": "98f1b6519a4e497331c5548fc62e2acb6bd0139e200a6a5c77c3cb5986ffb78f",
+  "sha256": "4c03a3c277ed5d713a5cd7229e0993b066ae1b17edc2e22c1539f6f580317278",
   "sources": {
-   "attack": "codex70/attack8_base-w-21-baekje-court-dancer.png",
-   "hdx": "codex78/hdx_base-w-21-baekje-court-dancer.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-21-baekje-court-dancer-prop20261117-walk.png"
+   "grid": "D:/.codex/generated_images/01a250da-325f-74d1-a18d-f9e706677612/exec-43a62ef2-1d91-4416-a066-1a566d23fe0f.png",
+   "batch5": "D:\\.codex\\generated_images\\01a2512b-8419-7692-916f-9bde65d9cba5\\exec-23eeeeb0-7a1e-40b6-8dbf-1553e73fd054.png",
+   "batch6-1": "D:\\.codex\\generated_images\\01a251c6-3d44-7c71-b982-ec25d6767363\\exec-6175ce75-4f5e-42a1-8c8a-5ae66453f445.png"
   }
  },
  "base-w-22-dongye-tiger-huntress": {
@@ -984,23 +981,22 @@
   }
  },
  "base-w-29-golpo-janmul": {
-  "bytes": 1580080,
+  "bytes": 1944599,
   "cell": [
    496,
    320
   ],
   "cols": 8,
-  "feet": 312,
+  "feet": 309,
   "scale": {
-   "attack": 1.2212,
-   "hdx": 0.8903,
-   "walk": 0.7315
+   "grid": 1.18046709
   },
-  "sha256": "a3ac1c05c67289a65cd3d4aa796f0d109a520c33e99374980784e6d66f1347ff",
+  "sha256": "00076449ab554a0cab11c24814e4e20d2c880824124c88fdd5b9045a1f512318",
   "sources": {
-   "attack": "codex70/attack8_base-w-29-golpo-janmul.png",
-   "hdx": "codex78/hdx_base-w-29-golpo-janmul.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-29-golpo-janmul-prop20261117-walk.png"
+   "grid": "D:/.codex/generated_images/01a250da-325f-74d1-a18d-f9e706677612/exec-e860a8f4-4ab0-4acf-9b99-104c50567372.png",
+   "batch5": "D:\\.codex\\generated_images\\01a2512b-8419-7692-916f-9bde65d9cba5\\exec-bd2c7595-6cb6-4599-9eff-f1ede5e99995.png",
+   "batch6-1": "D:\\.codex\\generated_images\\01a251c6-3d44-7c71-b982-ec25d6767363\\exec-77666ee1-3b19-496d-8bfa-885b257208dd.png",
+   "batch8": "D:/.codex/generated_images/01a25239-f6ec-7110-ab7f-af7b366cd383/exec-bb480516-887e-4cfa-97ed-1efc87deaa43.png"
   }
  },
  "base-w-31-dabeol-dalbit": {
@@ -1104,43 +1100,37 @@
   }
  },
  "base-w-40-mujin-munui": {
-  "bytes": 1777670,
+  "bytes": 1853287,
   "cell": [
    416,
    320
   ],
   "cols": 9,
-  "feet": 312,
+  "feet": 309,
   "scale": {
-   "attack": 1.0952,
-   "hdx": 0.7419,
-   "walk": 0.7084
+   "grid": 0.6535947712418301
   },
-  "sha256": "edb7b71c2dfae3315349d1f449117570758101894bed644632606afaafde8517",
+  "sha256": "28f07b72a17f9df459eaeea539201124a6942602fd98de01ac698d2527b8fee3",
   "sources": {
-   "attack": "codex70/attack8_base-w-40-mujin-munui.png",
-   "hdx": "codex78/hdx_base-w-40-mujin-munui.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-40-mujin-munui-prop20261117-walk.png"
+   "grid": "D:/.codex/generated_images/01a251ff-ed3f-77c1-8fdf-e4d3f9938bf9/exec-6a0109b3-c906-4b55-a561-ee996ef34342.png",
+   "batch5": "D:/에셋창고/install-1207/redo-1207/batch5/out/gen-base-w-40-mujin-munui_hd.png"
   }
  },
  "base-w-41-hwanna-beodeul": {
-  "bytes": 1349237,
+  "bytes": 1437466,
   "cell": [
    368,
    320
   ],
   "cols": 11,
-  "feet": 312,
+  "feet": 309,
   "scale": {
-   "attack": 1.026,
-   "hdx": 0.7225,
-   "walk": 0.6603
+   "grid": 1.02788845
   },
-  "sha256": "7a57d5b9c02361de82b0bd7eb8e287ec40c18cf11fadf70be93cca862ab14a07",
+  "sha256": "19c31b99c9588e5b71ea1c190b5609678af391ccec884e717e3be3fece706181",
   "sources": {
-   "attack": "codex70/attack8_base-w-41-hwanna-beodeul.png",
-   "hdx": "codex78/hdx_base-w-41-hwanna-beodeul.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-41-hwanna-beodeul-walk-installed.png"
+   "grid": "D:/.codex/generated_images/01a250da-325f-74d1-a18d-f9e706677612/exec-a9cbe554-ec44-4b00-9977-01736499a852.png",
+   "batch5": "D:\\.codex\\generated_images\\01a2512b-8419-7692-916f-9bde65d9cba5\\exec-1ea62768-c455-4cfa-82c9-a4a684b8f9d8.png"
   }
  },
  "base-w-43-uga-nuri": {
@@ -1162,23 +1152,22 @@
   }
  },
  "base-w-45-tamna-oreumbi": {
-  "bytes": 1595536,
+  "bytes": 1873385,
   "cell": [
    368,
    320
   ],
   "cols": 11,
-  "feet": 312,
+  "feet": 311,
   "scale": {
-   "attack": 1.0781,
-   "hdx": 0.736,
-   "walk": 0.6717
+   "grid": 1.12550607
   },
-  "sha256": "a2d5fd9e3bc2a5146b293d5a686b78f2a5eab5e33ba66ba9e45bf40a36e04a9d",
+  "sha256": "96cf4197716e432763c559d865f102cc5bd8cfed8954cbe0d8ab81369af465ea",
   "sources": {
-   "attack": "codex70/attack8_base-w-45-tamna-oreumbi.png",
-   "hdx": "codex78/hdx_base-w-45-tamna-oreumbi.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-45-tamna-oreumbi-prop20261117-walk.png"
+   "grid": "D:/.codex/generated_images/01a250da-325f-74d1-a18d-f9e706677612/exec-45372170-9060-4e83-9a06-a7ffa448d153.png",
+   "batch5": "D:\\.codex\\generated_images\\01a2512b-8419-7692-916f-9bde65d9cba5\\exec-2aac3e30-b504-4dc0-8a95-901c03693c0d.png",
+   "batch5_retry": "D:/.codex/generated_images/01a2512b-8419-7692-916f-9bde65d9cba5/exec-60b67f41-f591-4de1-8c7f-d44b6820edc4.png",
+   "batch6-1": "D:\\.codex\\generated_images\\01a251c6-3d44-7c71-b982-ec25d6767363\\exec-dc140d0d-2daa-42eb-ad60-9e6e3c0065e1.png"
   }
  },
  "base-w-46-geonma-maru": {
@@ -1338,23 +1327,20 @@
   }
  },
  "base-w-75-daegaya-soemoe": {
-  "bytes": 1345984,
+  "bytes": 1432149,
   "cell": [
    384,
    320
   ],
   "cols": 10,
-  "feet": 312,
+  "feet": 309,
   "scale": {
-   "attack": 1.0615,
-   "hdx": 0.8118,
-   "walk": 0.7433
+   "grid": 1.17547569
   },
-  "sha256": "a21a841df5c53823501f12b44dab03fb3dd6c9410b1d50ae028e86015dbef21b",
+  "sha256": "2c51a0f05b7288c8e3de8e0c0bb8dbbaf0feac841111088bf0746f5cbc0d2aec",
   "sources": {
-   "attack": "codex70/attack8_base-w-75-daegaya-soemoe.png",
-   "hdx": "codex78/hdx_base-w-75-daegaya-soemoe.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-75-daegaya-soemoe-prop20261117-walk.png"
+   "grid": "D:/.codex/generated_images/01a250da-325f-74d1-a18d-f9e706677612/exec-ff6da51f-d1ff-4914-9d4b-c1c389a0af24.png",
+   "batch5": "D:\\.codex\\generated_images\\01a2512b-8419-7692-916f-9bde65d9cba5\\exec-13775112-fb25-464f-8a94-d7ef153b0477.png"
   }
  },
  "base-w-76-gampyeong-baetsagong": {
