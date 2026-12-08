@@ -71,7 +71,7 @@ function order(s, batch, keys) {
     const it = s.items[k], m = man[k], h = hd[k.slice(4)]
     it.orig ??= origArtOf(k)
     const anc = ANCHOR[isWoman(k, it.orig) ? 'w' : 'm'].map((a) => `public/realm/anim-px/${a}.png`).join(' · ')
-    const flaw = it.notes.slice(-2).map((x) => `지난 관문에서 떨어진 까닭: ${x}`).join('<br>') || '-'
+    const flaw = [it.owner ? `★형 주문: ${it.owner}` : '', ...it.notes.slice(-2).map((x) => `지난 관문에서 떨어진 까닭: ${x}`)].filter(Boolean).join('<br>') || '-'
     return `| ${k} | ${it.orig ?? '없음(멈추고 전달에 적기)'} | ${anc} (0번 칸) | ${m.cell[0]}×${m.cell[1]} · 발 ${m.feet} | ${h ? `HD ${h.cell[0]}×${h.cell[1]} · ${h.cols}열 · 발 ${h.feet}` : '없음'} | ${flaw.replace(/\|/g, '/')} |`
   })
   const text = `# 띠 고리 ${batch}번 묶음 (${now()} · tools/asset-loop.mjs 가 썼다 · Codex 는 그림만)
@@ -121,7 +121,7 @@ async function gate(s, batch, k) {
   if (x.status === 'needs-owner-approval' || x.status === 'eligible') {
     // 원화 관문 (형 12-08 「원화 기준으로 · 괴물 같은 걸 왜 못 찾지」) · 칸끼리만 보던 눈 검수 뒤에 원화·승인 띠와 견준다
     let o
-    try { o = await origReview(k, join(G, `${k}.png`), join(HOME, 'orig')) } catch (e) { fail(s, k, `원화 관문 오류 ${String(e.message ?? e).slice(0, 120)}`); return }
+    try { o = await origReview(k, join(G, `${k}.png`), join(HOME, 'orig'), it.ownerEn ?? '') } catch (e) { fail(s, k, `원화 관문 오류 ${String(e.message ?? e).slice(0, 120)}`); return }
     if (!o.pass) { fail(s, k, '원화 관문: ' + o.problems.map((q) => `${q.cell ?? '-'}칸 ${q.kind}: ${q.what}`).join(' / ').slice(0, 900)); return }
     it.status = 'passed'; it.sha1 = x.sha1; it.hdSha1 = x.hdSha1 ?? null; it.gate = G
     mkdirSync(join(HOME, 'boards'), { recursive: true })

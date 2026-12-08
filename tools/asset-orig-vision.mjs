@@ -38,7 +38,8 @@ export function origArtOf(key) {
 }
 export const isWoman = (key, orig) => /(^|-)w-/.test(key) || /(^|\/)(w-|l-L2|l-L7)/.test(orig ?? '')
 
-export async function origReview(key, file, outDir) {
+/** owner — 형이 시킨 바꿈(원화와 달라도 받는다 · 예: 소서노 하의 팬티스타킹) */
+export async function origReview(key, file, outDir, owner = '') {
   const orig = origArtOf(key)
   if (orig === null) return { pass: false, problems: [{ cell: null, kind: 'identity', what: '원화를 못 찾음' }] }
   const pool = ANCHOR[isWoman(key, orig) ? 'w' : 'm'].filter((a) => a !== key)
@@ -53,7 +54,7 @@ export async function origReview(key, file, outDir) {
     output_config: { effort: 'high' }, system: BRIEF,
     messages: [{ role: 'user', content: [
       { type: 'image', source: { type: 'base64', media_type: 'image/png', data: fs.readFileSync(board).toString('base64') } },
-      { type: 'text', text: 'Judge the NEW strip against the ORIGINAL ART and the APPROVED sprites.' },
+      { type: 'text', text: 'Judge the NEW strip against the ORIGINAL ART and the APPROVED sprites.' + (owner ? ` The game owner ordered this change from the ORIGINAL ART; it is required and must not be counted as an identity error, and the NEW strip fails if it does not show it: ${owner}` : '') },
     ] }],
   })
   const u = res.usage || {}
