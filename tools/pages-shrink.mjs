@@ -15,7 +15,7 @@
  *    - jpg: 원본과 같은 표준 양자화 표로 품질만 2 낮춰 다시 (트렐리스 · 프로그레시브) · 문턱을 못 넘으면 원본 그대로 · 비기 전신은 그대로
  *    - webp: 맞은 초상(hit)·비기 컷인 띠(cut) · 잠깐 번쩍 뜨는 그림만 품질 70
  *    - bgm: 20초 넘는 배경음 가운데 비트레이트가 높은 것만 (vorbis q5 · mp3 V2)
- *    - voice: 장수 목소리 ogg (vorbis q4)
+ *    - voice: 장수 목소리 ogg (vorbis q3 · 12-08 q4 에서 · 띠 12종 들어갈 자리)
  * 3) 구운 결과는 원본 내용 해시로 캐시해 둔다 (CI 는 actions/cache) · 다음 배포부터는 새로 들어온 파일만 굽는다
  * 4) 다 줄인 뒤 크기가 한도를 넘으면 실패한다 (PAGES_LIMIT_MB · 기본 950 · Pages 1GB 경고선보다 먼저 멈춘다)
  *
@@ -96,7 +96,7 @@ const KINDS = {
   },
   voice: {
     test: (r) => /^realm\/voice\/.+\.ogg$/.test(r),
-    set: { q: '4' },
+    set: { q: '3' },
     guard: { ratio: 0.95 },
   },
 }
