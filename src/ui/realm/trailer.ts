@@ -3,7 +3,7 @@
  * (형 12-07 「게임 시작할 때에도」 · 12-08 「영상 → 로딩바 → 아무 키나 누르세요 → 시작 메뉴 차례로」)
  * 끝까지 보면 마지막 장면으로 trailerHoldMs 머문 뒤 trailerOutMs 동안 걷힌다 (형 12-08 「너무 짧게 끊긴다」).
  *
- * 영상은 public/realm/trailer/first-realms-60s.mp4 (D:/에셋창고/열국군웅전-트레일러-1206 의 채택본 Orchestral-Sync · H.264+AAC).
+ * 영상은 public/realm/trailer/first-realms-60s.mp4 (D:/에셋창고/열국군웅전-트레일러-1206/First-Realms-FINAL · recut-final.py · 제미나이 웅장한 곡 · H.264+AAC).
  * 한국어 화면이면 first-realms-60s-ko.mp4 (같은 편집 · 게임 화면 한국어 녹화 · 소서노·기병대장 한국어 대사 새 Flow 판 · recut-korean.py · 형 12-08).
  * 아무 키 · 화면 누름 · 「건너뛰기」로 바로 끝난다. 숨은 탭에선 멈추고 돌아오면 이어 튼다 (규칙 4).
  * 소리 끄기면 소리 없이 · 도는 동안 게임 음악은 잠잠히(hush). 영상을 못 틀면(파일 없음 · 막힘) 조용히 걷힌다.
