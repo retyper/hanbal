@@ -7,6 +7,7 @@
 
 
 ## ★★ 2026-12-07 Claude 다시 맡음 (Codex M108 넘김 · 형: 「챗지피티가 일하던거 이어받아서」) — 실행 소유자: 본편 코드·검수·배포·스팀 = Claude · 그림·영상 = Codex
+- **★ 12-08 밤 형 지적 (적은 그대로)**: ① 「용 데리고 다니는 여캐는 죽었을 때 또 해부학적으로 엉망 · 이게 몇 번째야 · 린트 개발하라고 했잖아」 → 아령·신너울·궁중 무희 승인 대기에서 거둠 · 쓰러짐 린트 `tools/downed-lint.mjs`(시험 묶음 tools/downed-lint-cases.json · `--test`) 를 띠 고리 관문에 붙임(여장수만 · 로그에 「쓰러짐 린트 통과」 없으면 형에게 안 보냄) · 옛 감실 각성 쓰러짐(앞보고 머리 오른쪽 · 어깨가 목 가림)은 doubt 로 형 판정 기다림. ② 「겹치잖아」 첫 화면 이어 하기 칸이 로고에 걸림 → fitTitle 이 로고 아래 끝을 offset 으로 재 단추 묶음을 내림 · landscape-audit 에 title-cont(이어 하기 칸 있는 첫 화면)·「로고와 겹침」 검사. ③ 「Hephaestosian studio 나온 직후에 영상 나와야 하는 거 아님」 → 트레일러가 기기마다 평생 한 번(localStorage)이라 두 번째부터 안 나왔음 → 접속(탭)마다 한 번(sessionStorage). ④ 「컴퓨터 부하 너무 걸리니까 상태 봐 가면서」 → 무거운 검사는 --jobs 1 · 띄우기 전 CPU 확인(다른 세션 python md-cuda12 가 늘 큼).
 - **★ 12-08 아침 (형 「알아서해줘」 · 「나 잘 테니까 쭉 계속해」)**
   - 커밋: f9a3f3e81 되받아치기·각성 셋·나라 고르기·궁전 · 6209ca8ac 띠 9종 설치(형 승인 sha1 → tools/asset-owner-approvals.json) · 5a05eb212 「험」(82-HARD) + 상점 강화 끄기.
   - 험: 깬 스테이지마다 출전 화면 스테이지 칸 줄의 빈 두 칸에 켜기 · 금 ×1.5 · 장수마다 ★(meta.hard) · 봇 표 docs/BALANCE.md 끝 · tools/raid-hard-balance.ts.

@@ -63,6 +63,8 @@ interface State {
   url?: string
   /** 열기 전에 심어 둘 localStorage (열전 기록처럼 realm 저장이 아닌 칸) */
   seed?: Record<string, string>
+  /** 판을 심어 두되 이어 하기를 누르지 않고 첫 화면에 머문다 (12-08 형 「겹치잖아」 · 이어 하기 칸이 있는 첫 화면을 안 재서 로고와 겹친 걸 놓쳤다) */
+  stayTitle?: boolean
   /** 크기마다 새로 연다 — 지도 둘레 단추처럼 열 때 화면에 맞춰 자리를 잡는 것 (돌리기만 하면 옛 자리 그대로라 잘려 보였다) */
   fresh?: boolean
 }
@@ -86,6 +88,7 @@ const STATES: State[] = [
   { name: 'trailer', what: '트레일러 (시작 화면을 처음 넘긴 뒤 · 설정의 트레일러 보기)', pre: `const tm = await import('/src/ui/realm/trailer.ts'); tm.playTrailer('/'); await W8(2500)`, expect: '#ktrailer .ktr-skip' },
   { name: 'title', what: '첫 화면', pre: '', expect: '.front.title' },
   { name: 'title-more', what: '첫 화면 더 보기(설정)', pre: TITLE_MORE, expect: '.fmore[open]' },
+  { name: 'title-cont', what: '첫 화면(이어 하기 칸 있음 · 로고와 겹침)', save: 'none', stayTitle: true, pre: '', expect: '.front.title [data-act="continue"], .front.title .cont' },
   { name: 'newgame', what: '새 판 고르기(판)', pre: `await clk('[data-act="fr-new"]', 1500)` },
   { name: 'newgame-board', what: '새 판 고르기(판 자세히)', pre: `await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-board"]', 2000)` },
   { name: 'newgame-nation', what: '새 판 고르기(나라 자세히)', pre: `await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-board"]', 2000); await clk('[data-act="fr-nation"]', 1500)` },
@@ -297,6 +300,15 @@ const MEASURE = (noScroll: string, notchL: number): string => `(() => {
     if (no || pop) hit(e, 'c', '세로 ' + e.scrollHeight + '>' + e.clientHeight)
     else out.push({ k: 'i', el: sig(e), path: path(e), t: '', d: '굴림(허용 판) ' + e.scrollHeight + '>' + e.clientHeight, r: [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)] })
   }
+  // d · 첫 화면 로고가 단추·이어 하기 칸을 덮음 (12-08 형 「이거 뭐하냐고 · 겹치잖아」 · 로고는 눌리지 않아 아래 누름 겹침에 안 잡혔다)
+  for (const lg of document.querySelectorAll('.front.title img.ltitle')) {
+    const L = lg.getBoundingClientRect(); if (L.width < 4 || L.height < 4) continue
+    for (const e of document.querySelectorAll('.front.title .fbtns > *, .front.title .cont')) {
+      const b = e.getBoundingClientRect(); if (b.width < 4 || b.height < 4) continue
+      const ix = Math.min(L.right, b.right) - Math.max(L.left, b.left), iy = Math.min(L.bottom, b.bottom) - Math.max(L.top, b.top)
+      if (ix > 4 && iy > 4) hit(e, 'd', '로고와 겹침 ' + Math.round(iy) + 'px')
+    }
+  }
   // d 누름 — 겹침 · 크기
   //   크기는 누르는 자리(요소 + 절대 위치 ::before/::after 로 넓힌 자리)로 잰다 · 겹침은 잘라 내는 조상 안에 보이는 만큼만
   const hitArea = (e, b) => {
@@ -469,18 +481,18 @@ try {
         await setSize(w, h, notch)
         await ev(`for (const k of ['hanbal.realm.v2', 'hanbal.realm.drill', 'hanbal.realm.dex', 'hanbal.realm.unlock', 'hanbal.raid.meta']) localStorage.removeItem(k)`).catch(() => 0)
         // 시작 화면(아무 키나 누르세요 · startgate.ts)과 첫 오프닝은 그 상태를 볼 때만 — 나머지는 지나온 것으로
-        await ev(s.name === 'start-gate' || s.name === 'trailer' ? `sessionStorage.removeItem('hanbal.realm.started'); localStorage.setItem('hanbal.opening.seen', '1'); localStorage.${s.name === 'trailer' ? "removeItem('hanbal.trailer.seen')" : "setItem('hanbal.trailer.seen', '1')"}` : `sessionStorage.setItem('hanbal.realm.started', '1'); sessionStorage.setItem('hanbal.boot', '1'); localStorage.setItem('hanbal.opening.seen', '1')`).catch(() => 0)
+        await ev(s.name === 'start-gate' || s.name === 'trailer' ? `sessionStorage.removeItem('hanbal.realm.started'); localStorage.setItem('hanbal.opening.seen', '1'); sessionStorage.${s.name === 'trailer' ? "removeItem('hanbal.trailer.seen')" : "setItem('hanbal.trailer.seen', '1')"}` : `sessionStorage.setItem('hanbal.realm.started', '1'); sessionStorage.setItem('hanbal.boot', '1'); localStorage.setItem('hanbal.opening.seen', '1')`).catch(() => 0)
         if (s.save !== undefined) await ev(`localStorage.setItem('hanbal.realm.v2', ${JSON.stringify(ensureSave(s.save))})`)
         for (const [k, v] of Object.entries(s.seed ?? {})) await ev(`localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(v)})`)
         await call('Page.navigate', { url: `${BASE}/${s.url ?? 'realm.html'}${(s.url ?? '').includes('?') ? '&' : '?'}lang=${LANG}` })
         // 판이 다 뜰 때까지 (최대 3분) — 스플래시는 눌러 걷고, 이어 하기를 누르고, 들어가는 가림막을 누른다.
         //   헤드리스는 GPU 가 없어 지도 바탕 칠하기가 길 때가 있다 — 그사이 PRE 가 먼저 돌아 「못 엶」이 났다
-        const want = s.url !== undefined ? 'body *' : s.save !== undefined ? '.ap .next' : '.front, .ap .front'
+        const want = s.url !== undefined ? 'body *' : s.save !== undefined && s.stayTitle !== true ? '.ap .next' : '.front, .ap .front'
         const t1 = Date.now()
         let up = false
         while (!up && Date.now() - t1 < 180_000) {
           await sleep(1200)
-          up = await ev(`(() => { document.getElementById('bootcards')?.dispatchEvent(new PointerEvent('pointerdown')); const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { sp.click(); return false } const c = ${s.save !== undefined} && document.querySelector('[data-act="continue"], [data-act="fr-continue"], [data-act="resume"]'); if (c && c.getBoundingClientRect().width > 0) { c.click(); return false } const lc = document.querySelector('.loadcov'); if (lc) { lc.click(); return false } return !!document.querySelector(${JSON.stringify(want)}) })()`).catch(() => false)
+          up = await ev(`(() => { document.getElementById('bootcards')?.dispatchEvent(new PointerEvent('pointerdown')); const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { sp.click(); return false } const c = ${s.save !== undefined && s.stayTitle !== true} && document.querySelector('[data-act="continue"], [data-act="fr-continue"], [data-act="resume"]'); if (c && c.getBoundingClientRect().width > 0) { c.click(); return false } const lc = document.querySelector('.loadcov'); if (lc) { lc.click(); return false } return !!document.querySelector(${JSON.stringify(want)}) })()`).catch(() => false)
         }
         if (!up) throw new Error(`판이 3분 안에 안 떴다 (${want})`)
         await sleep(800)

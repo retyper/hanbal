@@ -7186,10 +7186,31 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const logo = root.querySelector<HTMLImageElement>('.front.title img.ltitle')
     if (logo !== null && !logo.complete) logo.addEventListener('load', fitTitle, { once: true }) // 로고가 다 받아진 뒤 다시 잰다
     tv.classList.remove('tight', 'tight2', 'tight3')
+    tv.style.paddingTop = ''
+    // 가로 첫 화면은 로고가 따로 떠 있다 — 단추 묶음은 로고 아래 끝에서부터 (12-08 형 「겹치잖아」 · CSS 어림값으로는 이어 하기 칸·폰 크기마다 로고와 겹쳤다)
+    const lg = root.querySelector<HTMLElement>('.front.title.nx > .nxl')
+    const clear = (): void => {
+      if (lg === null || !matchMedia('(orientation: landscape)').matches) return
+      tv.style.paddingTop = ''
+      const first = tv.firstElementChild
+      if (!(first instanceof HTMLElement)) return
+      // 자리는 offset 으로 잰다 — 첫 화면은 들어오며 움직여서(로고 커졌다 줄기 · 판 미끄러짐) 그린 자리(getBoundingClientRect)로 재면 다 놓인 뒤 4px 걸렸다
+      const box = lg.offsetParent
+      const lgBottom = lg.offsetTop + Math.max(lg.offsetHeight, logo !== null && logo.offsetParent === box ? logo.offsetTop + logo.offsetHeight - lg.offsetTop : 0) // 로고 그림 칸이 받침보다 길 때가 있다
+      const topOf = (e: HTMLElement): number => { let y = 0; for (let n: Element | null = e; n !== null && n !== box; n = (n as HTMLElement).offsetParent) y += (n as HTMLElement).offsetTop; return y }
+      if (box === null) return
+      // 단추 묶음이 판 가운데 놓이면 위 여백을 늘린 만큼 판이 위로 밀려 다시 겹친다 — 첫 단추 자리를 재며 모자란 만큼 더한다
+      for (let i = 0; i < 4; i++) {
+        const short = lgBottom + 8 - topOf(first)
+        if (short <= 0.5) break
+        tv.style.paddingTop = `${Math.ceil(parseFloat(getComputedStyle(tv).paddingTop) + short)}px`
+      }
+    }
     const over = (): boolean => tv.scrollHeight > tv.clientHeight + 1
-    if (over()) tv.classList.add('tight')
-    if (over()) tv.classList.add('tight2')
-    if (over()) tv.classList.add('tight3') // 폰 가로 · 이어하기 칸이 세 줄일 때 (형 11-30)
+    clear()
+    if (over()) { tv.classList.add('tight'); clear() }
+    if (over()) { tv.classList.add('tight2'); clear() }
+    if (over()) { tv.classList.add('tight3'); clear() } // 폰 가로 · 이어하기 칸이 세 줄일 때 (형 11-30)
   }
   window.addEventListener('resize', () => { if (front?.kind === 'title') fitTitle() })
   // 크롬이 설치를 권할 수 있게 된 때(beforeinstallprompt — realm.html 이 받아 둔다)는 첫 화면이 그려진 뒤일 때가 많다 — 그때 다시 그려
@@ -7963,6 +7984,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (keepSel !== null && keepFront > 0) { const fe = root.querySelector(keepSel); if (fe !== null) fe.scrollTop = keepFront }
       if (front?.kind === 'title') {
         fitTitle()
+        // 글꼴·로고 그림이 다 놓인 뒤 한 번 더 잰다 — 먼저 잰 값(작은 로고·대체 글꼴)으로 줄이고 띄워 이어 하기 칸이 로고에 4px 걸렸다 (12-08)
+        const lgImg = root.querySelector<HTMLImageElement>('.front.title img.ltitle')
+        void Promise.all([document.fonts?.ready, lgImg?.decode?.().catch(() => undefined)]).then(() => requestAnimationFrame(() => { if (front?.kind === 'title') fitTitle() }))
         syncLobbyFilm(root.querySelector('.front.title .kv'))
       }
       $('.top').innerHTML = ''

@@ -825,7 +825,7 @@ export const FRONT_CSS = `
 .ap .front .cont { display: flex; align-items: center; gap: 12px; width: min(420px, 92vw); padding: 10px 14px; border-radius: 16px; background: #1f1710ee; border: 1px solid #c9a45a; color: var(--ink); font: inherit; text-align: left; cursor: pointer; animation: glow 2.6s ease-in-out infinite alternate; }
 @keyframes glow { from { box-shadow: 0 0 0 #c9a45a00; } to { box-shadow: 0 0 22px #c9a45a55; } }
 .ap .front .cont .cface { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid #c9a45a; }
-.ap .front .cont .ct { display: flex; flex-direction: column; gap: 2px; } .ap .front .cont .ct b { font-size: 16px; color: #f3d48a; display: flex; align-items: center; gap: 6px; }
+.ap .front .cont .ct { display: flex; flex-direction: column; gap: 2px; } .ap .front .cont .ct b { font-size: 16px; color: #f3d48a; display: flex; align-items: center; gap: 6px; word-break: keep-all; }
 .ap .front .cont .ct span { font-size: 13px; color: #d8d0c0; } .ap .front .cont small { font-size: 11px; color: #8f8778; }
 .ap .front .cont .chook { font-style: normal; font-size: 13px; color: #f0b98a; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .ap .front img.cem { width: 22px; height: 22px; vertical-align: middle; }
@@ -864,9 +864,14 @@ export const FRONT_CSS = `
   /* 로고는 그림 위 왼쪽 위로 — 차림표 칸에서 빼서 그림이 크게 보이게 */
   /* 메뉴는 로고 아래 왼쪽 (12-08 화면 눈 검수 「메뉴 글자가 여인의 팔·몸 뒤로 들어가 끝 글자가 가려진다」 · 시작 그림은 오른쪽에 사람이 선다) */
   .ap .front.title.nx { justify-content: flex-start; }
-  .ap .front.title.nx .tv { position: static; justify-content: flex-end; width: min(36vw, 400px); margin-left: max(3vw, env(safe-area-inset-left)); padding-top: calc(5vh + min(26vh, 44vw * .22) + 10px); padding-bottom: max(10px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+  /* 위에서부터 쌓는다 (12-08 형 「겹치잖아」 · 아래 붙임이면 이어 하기 칸이 늘 때 위로 자라 로고를 덮고 fitTitle 도 넘침을 못 쟀다) */
+  .ap .front.title.nx .tv { position: static; justify-content: flex-start; width: min(36vw, 400px); margin-left: max(3vw, env(safe-area-inset-left)); padding-top: calc(5vh + min(26vh, 44vw * .22) + 10px); padding-bottom: max(10px, env(safe-area-inset-bottom)); box-sizing: border-box; }
   .ap .front.title.nx > .nxl { position: absolute; left: max(3.5vw, env(safe-area-inset-left)); top: max(5vh, env(safe-area-inset-top)); width: min(44vw, 620px); z-index: 2; pointer-events: none; margin: 0; animation: nxlogo 1.1s ease-out both; }
   .ap .front.title.nx > .nxl .ltitle { width: 100%; max-width: 100%; max-height: 26vh; object-fit: contain; object-position: left top; }
+  /* 세 단계 줄여도 넘치면 로고도 한 단계 작게 (낮은 폰 가로 · 이어 하기 칸) */
+  .ap .front.title.nx:has(.tv.tight3) > .nxl { width: min(32vw, 460px); top: max(3vh, env(safe-area-inset-top)); }
+  .ap .front.title.nx:has(.tv.tight3) > .nxl .ltitle { max-height: 17vh; }
+  .ap .front.title.nx .tv.tight3 { padding-top: calc(3vh + min(17vh, 32vw * .22) + 6px); }
   .ap .front.title.nx .kv::after { background: linear-gradient(90deg, #0b0d1066 0%, transparent 28%, transparent 48%, #0b0d10b0 70%, #0b0d10ee 100%), linear-gradient(to bottom, #0b0d1080, transparent 30%); }
   /* 단추마다 어두운 받침 (화면 가득한 그라데이션 대신 · 폰 그래픽 한도) · 「더 보기」도 읽히게 */
   .ap .front.title.nx .fbtns > .btn:not(.pri) { background: linear-gradient(90deg, #0b0d10c8, #0b0d1070 70%, #0b0d1000); text-shadow: 0 1px 4px #000; }

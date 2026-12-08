@@ -1,0 +1,53 @@
+{
+ "_": "쓰러짐 린트 시험 묶음 — bad: 형이 직접 잡았거나 새 관문·내 눈으로 떨어진 것 · good: 게임에 들어간 승인 띠(견본 셋 누리옛·달빛·매화는 견본이라 뺌)",
+ "bad": [
+  {
+   "key": "gen-aw1-sinneoul",
+   "png": "D:/에셋창고/asset-loop/gate/b20/gen-aw1-sinneoul/gen-aw1-sinneoul.png",
+   "why": "형 12-08 허리·몸통 과하게 뒤틀림"
+  },
+  {
+   "key": "gen-aw1-aryeong",
+   "png": "D:/에셋창고/asset-loop/gate/b21/gen-aw1-aryeong/gen-aw1-aryeong.png",
+   "why": "형 12-08 용 데리고 다니는 여캐 죽었을 때 해부학 엉망"
+  },
+  {
+   "key": "gen-aw1-base-w-12-court-dancer",
+   "png": "D:/에셋창고/asset-loop/gate/b25/gen-aw1-base-w-12-court-dancer/gen-aw1-base-w-12-court-dancer.png",
+   "why": "12-08 얼굴·가슴 앞 · 엉덩이 언덕 (새 관문·내 6배 확대)"
+  }
+ ],
+ "good": [
+  {
+   "key": "gen-gamsil",
+   "png": "public/realm/anim-px/gen-gamsil.png"
+  },
+  {
+   "key": "gen-aw1-aryeong",
+   "png": "public/realm/anim-px/gen-aw1-aryeong.png"
+  },
+  {
+   "key": "gen-aryeong",
+   "png": "public/realm/anim-px/gen-aryeong.png"
+  },
+  {
+   "key": "gen-aw1-nuri",
+   "png": "public/realm/anim-px/gen-aw1-nuri.png"
+  },
+  {
+   "key": "gen-aw1-gaon",
+   "png": "public/realm/anim-px/gen-aw1-gaon.png"
+  },
+  {
+   "key": "gen-aw1-haebi",
+   "png": "public/realm/anim-px/gen-aw1-haebi.png"
+  }
+ ],
+ "doubt": [
+  {
+   "key": "gen-aw1-gamsil",
+   "png": "public/realm/anim-px/gen-aw1-gamsil.png",
+   "why": "옛 띠 · 앞보고 머리 오른쪽(지금 쓰러짐 규칙과 다름) · 머리 뒤 어깨가 목을 가림 · 린트가 두 번 중 한 번 떨어뜨림 · 형 판정 전엔 시험에서 뺌"
+  }
+ ]
+}

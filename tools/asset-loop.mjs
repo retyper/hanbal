@@ -19,6 +19,7 @@ import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, writeFileS
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { origArtOf, origReview, isWoman, ANCHOR } from './asset-orig-vision.mjs'
+import { downedLint } from './downed-lint.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const HOME = process.env.ASSET_LOOP_HOME ?? 'D:/에셋창고/asset-loop'
@@ -125,11 +126,19 @@ async function gate(s, batch, k) {
     let o
     try { o = await origReview(k, join(G, `${k}.png`), join(HOME, 'orig'), it.ownerEn ?? '') } catch (e) { fail(s, k, `원화 관문 오류 ${String(e.message ?? e).slice(0, 120)}`); return }
     if (!o.pass) { fail(s, k, '원화 관문: ' + o.problems.map((q) => `${q.cell ?? '-'}칸 ${q.kind}: ${q.what}`).join(' / ').slice(0, 900)); return }
+    // 쓰러짐 린트 — 여장수는 쓰러짐 칸만 따로 · 승인 견본 셋과 나란히 · 세 번 물어 셋 다 대면 탈락 (형 12-08 「또 해부학적으로 엉망 · 이게 몇 번째야 · 린트 개발하라고 했잖아」)
+    if (isWoman(k, it.orig)) {
+      let d
+      try { d = await downedLint(k, join(G, `${k}.png`)) } catch (e) { fail(s, k, `쓰러짐 린트 오류 ${String(e.message ?? e).slice(0, 120)}`); return }
+      if (!d.pass) { fail(s, k, '쓰러짐 린트: ' + d.problems.map((q) => q.what).join(' / ')); return }
+      log(`쓰러짐 린트 통과 ${k} ${JSON.stringify(d.hits)}`)
+      it.downed = d.hits
+    }
     it.status = 'passed'; it.sha1 = x.sha1; it.hdSha1 = x.hdSha1 ?? null; it.gate = G
     mkdirSync(join(HOME, 'boards'), { recursive: true })
     copyFileSync(o.board, join(HOME, 'boards', `${k}-orig.png`))
     board(k, join(G, `${k}.png`))
-    appendFileSync(join(HOME, '형-승인-대기.md'), `- ${now()} ${k} · ${batch}번 · sha1 ${x.sha1}${x.hdSha1 ? ` · hd ${x.hdSha1}` : ''} · 원화판 boards/${k}-orig.png · 비교판 boards/${k}.jpg\n`)
+    appendFileSync(join(HOME, '형-승인-대기.md'), `- ${now()} ${k} · ${batch}번 · sha1 ${x.sha1}${x.hdSha1 ? ` · hd ${x.hdSha1}` : ''} · 원화판 boards/${k}-orig.png · 비교판 boards/${k}.jpg${it.downed ? ` · 쓰러짐 린트 ${JSON.stringify(it.downed)}` : ''}\n`)
     log(`관문 통과 ${k}`)
     return
   }
