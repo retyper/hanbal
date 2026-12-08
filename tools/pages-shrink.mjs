@@ -9,7 +9,7 @@
  *    - 진각성 비기 전신 jpg (skill-body/aw2/*.jpg): 쓰는 함수 aw2SkillBody 를 부르는 곳이 없어 번들에 주소 틀이 없다
  *    - 진각성(2차 각성) 묶음: src/realm/dlc.ts 의 DLC.trueWake 가 꺼진 빌드에서만 (켜면 다음 배포부터 다시 올라간다)
  * 2) 같은 형식 안에서 다시 굽기 (KINDS)
- *    - video: 각성 숨 영상·열전 승패 영상 · 세로 960 이하 · H.264 crf 30 · 소리 aac 64k (11-17 부터 각성 영상에 쓰던 값)
+ *    - video: 각성 숨 영상·열전 승패 영상 · 세로 720 이하 · H.264 crf 32 · 소리 aac 64k (12-08 한도)
  *    - title: 본편 타이틀 영상 둘 · 세로 900 이하 · H.264 crf 26 · 소리 없음 (11-29)
  *    - png: 256색 팔레트 + 오차 확산 (libimagequant 품질 100) · 원본과 견주어 문턱을 못 넘으면 원본 그대로
  *    - jpg: 원본과 같은 표준 양자화 표로 품질만 2 낮춰 다시 (트렐리스 · 프로그레시브) · 문턱을 못 넘으면 원본 그대로 · 비기 전신은 그대로
@@ -49,8 +49,8 @@ const LOG = process.env.PAGES_SHRINK_LOG ?? ''
 const KINDS = {
   video: {
     test: (r) => /^realm\/(awaken-loop|awaken2-loop|raid\/ending)\/[^/]+\.mp4$/.test(r),
-    // 12-08 판이 1015MB 로 한도를 넘어 세로 960 → 720 (폰 가로 높이 428 · 사이트 판만 · 스팀은 원본)
-    set: ['-vf', "scale=-2:'min(720,ih)'", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '64k'],
+    // 12-08 판이 1015MB 로 한도를 넘어 세로 960 → 720 (폰 가로 높이 428 · 사이트 판만 · 스팀은 원본) · 12-08 낮 띠 12종 뒤 952MB → crf 30 → 32
+    set: ['-vf', "scale=-2:'min(720,ih)'", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '32', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '64k'],
     guard: { ratio: 1 },
   },
   // 본편 타이틀 영상(11-29): 가로 1600×900 은 크기 그대로 crf 26, 세로 1080×1920 은 세로 900 으로 (게임이 가로 고정이라 세로 판은 거의 안 뜬다).
