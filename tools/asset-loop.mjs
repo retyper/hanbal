@@ -159,16 +159,42 @@ function board(k, file) {
   spawnSync('py', ['-3', '-X', 'utf8', '-I', join(ROOT, 'tools/asset-loop-board.py'), join(ROOT, 'public/realm/anim-px/manifest.json'), k, join(ROOT, `public/realm/anim-px/${k}.png`), file, join(HOME, 'boards', `${k}.jpg`)], { encoding: 'utf8' })
 }
 
+/** Codex 사용량 한도에 걸린 실행이면 다시 해도 되는 때(ms) · 아니면 null (run.err 의 「try again at Dec 10th, 2026 4:38 PM」) */
+function limitHit(batch) {
+  let e = ''
+  try { e = readFileSync(join(HOME, `b${batch}`, 'run.err'), 'utf8').slice(-6000) } catch { return null }
+  if (!/usage limit|rate limit/i.test(e)) return null
+  const m = e.match(/try again at ([A-Z][a-z]{2})[a-z]* (d+)(?:st|nd|rd|th)?, (d{4}) (d+):(d+) ?([AP]M)/)
+  if (m) {
+    const [, mon, d, y, h, mi, ap] = m
+    const t = new Date(`${mon} ${d} ${y} ${(+h % 12) + (ap === 'PM' ? 12 : 0)}:${mi}:00`)
+    if (!Number.isNaN(+t)) return +t + 2 * 60000
+  }
+  return Date.now() + 60 * 60000
+}
+
 async function tick() {
   const s = load()
   const done = s.runs.filter((r) => !r.gated && !alive(r.pid))
   const drawing = s.runs.filter((r) => !r.gated && alive(r.pid)).length
+  // 사용량 한도: 그림을 못 낸 사람은 탈락으로 세지 않고(기회 돌려줌) 큐로 · 풀릴 때까지 새 묶음을 안 띄운다
+  // (형 12-08 「You're out of Codex usage」 · 한도에 걸린 줄 모르고 50번의 기회를 「그림을 내지 않음」으로 태웠다)
+  for (const r of done) {
+    const until = limitHit(r.batch)
+    if (until === null) continue
+    r.limited = true
+    s.pauseUntil = Math.max(s.pauseUntil ?? 0, until)
+    log(`${r.batch}번 묶음: Codex 사용량 한도 · 못 그린 사람은 기회 돌려주고 큐로 · ${new Date(s.pauseUntil).toLocaleString('ko-KR')} 까지 새 묶음 쉼`)
+  }
   // 끝난 실행이 있으면 다음 묶음을 먼저 띄운다 (Codex 가 그리는 동안 관문을 돈다)
-  for (let n = drawing; n < LANES; n++) if (!launch(s)) break
+  if ((s.pauseUntil ?? 0) <= Date.now()) for (let n = drawing; n < LANES; n++) if (!launch(s)) break
   save(s)
   for (const r of done) {
     log(`${r.batch}번 묶음 끝남 → 관문`)
-    for (const k of r.keys) { await gate(s, r.batch, k); save(s) }
+    for (const k of r.keys) {
+      if (r.limited && !existsSync(join(HOME, `b${r.batch}`, 'out', `${k}.png`))) { const it = s.items[k]; it.status = 'queued'; it.tries = Math.max(0, it.tries - 1); save(s); continue }
+      await gate(s, r.batch, k); save(s)
+    }
     r.gated = now(); save(s)
   }
   return s.runs.some((r) => !r.gated) || Object.values(s.items).some((v) => v.status === 'queued')
