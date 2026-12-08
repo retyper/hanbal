@@ -106,7 +106,7 @@ export function holdStripFor(art: Art, grp: string, kind: string): Strip | null 
   return HAS_HOLD_STRIP.has(k) ? extraStrip(art, k, HOLD_N, 'hold') : null
 }
 /** 덧띠가 있는 병종 */
-export const HAS_RUN_STRIP: ReadonlySet<string> = new Set(['spear', 'horse', 'shield'])
+export const HAS_RUN_STRIP: ReadonlySet<string> = new Set(['spear', 'horse', 'shield', 'bow', 'crossbow', 'militia', 'pike'])
 
 function makeStrip(img: CanvasImageSource, e: Entry, n: number, specKey: string, preDyed = false, dye?: { mask: CanvasImageSource; side: 0 | 1 }): Strip {
   const soldier = e.kind === 'soldier'

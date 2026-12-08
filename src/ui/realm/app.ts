@@ -6646,7 +6646,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       } else if (l.kind === 'hunger' && l.faction === pl) {
         c = [0.75, { ev: 'event-sky-drought', hero: null, line: l.fled !== undefined ? tr('sn.hungerFled', { n: l.fled }) : tr('sn.hunger') }]
       } else if (l.kind === 'settle' && l.faction === pl) {
-        c = [0.5, { ev: 'event-expedition-return', hero: null, line: tr('sn.settle', { node: after.nodes[l.to]?.name ?? '' }) }]
+        c = [0.5, { ev: 'event-settle-village', hero: null, line: tr('sn.settle', { node: after.nodes[l.to]?.name ?? '' }) }]
       } else if (l.kind === 'blocked' && l.why === 'summerFord' && b.armies[l.army]?.faction === pl) {
         c = [0.5, { ev: 'event-monsoon-ford', hero: null, line: tr('sn.ford') }]
       } else if (l.kind === 'build' && l.faction === pl && l.done) {

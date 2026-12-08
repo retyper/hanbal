@@ -876,7 +876,7 @@ export type WarGround = 'field' | 'ford' | 'pass' | 'forest' | 'gate' | 'sea' | 
  */
 const WAR_BG_READY: ReadonlySet<WarGround> = new Set<WarGround>(['field', 'ford', 'pass', 'forest', 'gate', 'sea', 'snow', 'night'])
 const WAR_BG_FALLBACK: Readonly<Record<WarGround, string>> = {
-  field: 'event/event-goguryeo-hunt', ford: 'event/event-monsoon-ford', pass: 'event/event-goguryeo-hunt', forest: 'event/event-night-raid',
+  field: 'event/event-goguryeo-hunt', ford: 'event/event-monsoon-ford', pass: 'event/event-mountain-pass', forest: 'event/event-forest-battle',
   gate: 'event/event-palisade-build', sea: 'event/event-eight-harbours', snow: 'event/event-winter-ambush', night: 'event/event-night-raid',
 }
 

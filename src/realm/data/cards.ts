@@ -143,7 +143,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   pirates: {
-    name: '바다 도적', kind: 'outside', bad: true, icon: 'status-bad-omen', art: 'event-night-raid',
+    name: '바다 도적', kind: 'outside', bad: true, icon: 'status-bad-omen', art: 'event-sea-pirates',
     line: '바다 도적 떼가 {n} 포구를 노린다.',
     beats: ['바다 도적 떼가 나타났다.', '{n} 포구를 노린다!'],
     ask: '도적을 어찌할까?',
@@ -155,7 +155,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
   },
   // 산적 — 바다 도적의 뭍 짝 (형 11-10: "해적만 오는데 산적도 오게") · 산골 마을을 노린다 · 맞선다는 pirate.html?mode=bandit
   bandits: {
-    name: '산적', kind: 'outside', bad: true, icon: 'status-bad-omen', art: 'event-night-raid',
+    name: '산적', kind: 'outside', bad: true, icon: 'status-bad-omen', art: 'event-mountain-bandits',
     line: '산적 떼가 {n} 마을을 노린다.',
     beats: ['산적 떼가 고개를 넘어왔다.', '{n} 마을을 노린다!'],
     ask: '산적을 어찌할까?',
@@ -255,7 +255,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
   },
   // 2장 서라벌 — 혁거세 30년, 바깥 군대가 밤에도 문을 열어 둔 것을 보고 「도가 있는 나라」라며 물러갔다
   opengate: {
-    name: '밤에도 문을 열어 둔 나라', kind: 'outside', bad: false, icon: 'settle-palisade', art: 'event-night-raid',
+    name: '밤에도 문을 열어 둔 나라', kind: 'outside', bad: false, icon: 'settle-palisade', art: 'event-open-gate-night',
     line: '바깥 군대가 서라벌 가까이 왔다는 소문이 돈다.',
     beats: ['바깥 군대가 서라벌 가까이 왔다는 소문이 돈다.', '여섯 마을 사람들은 밤에도 문을 닫지 않는다.'],
     ask: '문을 어찌할까?',
