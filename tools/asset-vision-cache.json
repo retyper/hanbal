@@ -1246,21 +1246,21 @@
  },
  "gen-aw1-soseono": {
   "schema": 2,
-  "sha1": "59fbefaea61acac7f05433843addbe50bbf67c98",
+  "sha1": "df93a0daa137310e4b8ec03b037579ece681450d",
   "same": true,
+  "confidence": 0.6,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "기존·기본·HD 각 20칸 대조. 걷기 8칸에 서기의 금관과 같은 올림머리, 짙은 깃털 망토, 자주색 금실 겉옷, 붉은 술이 단 금창을 유지했다. 보행 색은 조금 밝다. 창끝, 양손, 발 전체와 공격·피격·바닥 자세 가시성 확인. 독립 기술검사에서 HD 포함 문제 0건.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "at": "2026-12-08"
  },
  "gen-aw1-soseono_hd": {
   "schema": 2,
-  "sha1": "8572c4d462ae5d158b3d205d26c514768ecb7395",
+  "sha1": "ba76f5844be08577bddafe4e336a2f53c3dd34b5",
   "same": true,
+  "confidence": 0.68,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "기존·기본·HD 각 20칸 대조. 걷기 8칸에 서기의 금관과 같은 올림머리, 짙은 깃털 망토, 자주색 금실 겉옷, 붉은 술이 단 금창을 유지했다. 보행 색은 조금 밝다. 창끝, 양손, 발 전체와 공격·피격·바닥 자세 가시성 확인. 독립 기술검사에서 HD 포함 문제 0건.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "at": "2026-12-08"
  },
  "gen-aw1-tahae": {
   "sha1": "40f0b7b597a2df0d0bb305c031c485379959f752",

@@ -24,3 +24,18 @@ img = Image.new('RGB', (W, H + 30), (20, 20, 24)); d = ImageDraw.Draw(img); x = 
 for label, p in parts:
     img.paste(p, (x, 30 + H - p.height)); d.text((x, 8), label, fill=(240, 220, 170)); x += p.width + 12
 img.save(out)
+# 확대판 (형 12-08 「신너울 죽었을 때 허리랑 몸통 과하게 뒤틀림 · 린트 돌린 거 맞아?」) — 3배로는 누운 몸이 작아 비틀림을 못 봤다.
+# 맞음 18 · 쓰러짐 19 · 공격 13 을 몸 둘레만 잘라 6배로 · 따로 한 장 (out 이름 -zoom.png)
+def zoom(c, s=6):
+    cw, ch = M[key]['cell'][:2]
+    im = Image.open(new).convert('RGBA').crop((c * cw, 0, (c + 1) * cw, ch))
+    bb = im.getbbox() or (0, 0, cw, ch)
+    im = im.crop((max(0, bb[0] - 3), max(0, bb[1] - 3), min(cw, bb[2] + 3), min(ch, bb[3] + 3)))
+    im = im.resize((im.width * s, im.height * s), Image.NEAREST)
+    bg = Image.new('RGBA', im.size, BG); bg.alpha_composite(im); return bg.convert('RGB')
+zs = [(f'NEW cell {c} (x6)', zoom(c)) for c in (19, 18, 13)]
+ZW = sum(p.width for _, p in zs) + 12 * (len(zs) + 1); ZH = max(p.height for _, p in zs)
+z = Image.new('RGB', (ZW, ZH + 30), (20, 20, 24)); d = ImageDraw.Draw(z); x = 12
+for label, p in zs:
+    z.paste(p, (x, 30 + ZH - p.height)); d.text((x, 8), label, fill=(240, 220, 170)); x += p.width + 12
+z.save(out.rsplit('.', 1)[0] + '-zoom.png')

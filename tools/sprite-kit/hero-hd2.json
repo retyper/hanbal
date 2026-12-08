@@ -523,7 +523,7 @@
   "sourceSha256": "5455f179d8a8547872637848974bd8e366ca16680468f88bb00cc02a05ff6f88"
  },
  "aw1-soseono": {
-  "bytes": 1931674,
+  "bytes": 1687640,
   "cell": [
    544,
    320
@@ -531,14 +531,12 @@
   "cols": 7,
   "feet": 312,
   "scale": {
-   "grid": 1.3
+   "grid": 1.20524
   },
-  "sha256": "308e2b3fefe9201a8faf93c712c47f2ce14a30f3f9cc52ecb8718dd9d6ef7083",
+  "sha256": "8a716909f38f24856ae05d9e3bf69b4dbae0998eb554c9671589fbfcfafed7fe",
   "sources": {
-   "grid": "gen-aw1-soseono-retry2.png",
-   "previousHD": "17ac5082bc89a8e69ad780812731030c73481f78e5a95c7721b57285f3849b97"
-  },
-  "sourceSha256": "f879b23d683e19239cc71f58a7bbf353e5db41796fa54c2bc72e37063f0338ec"
+   "grid": "D:\\에셋창고\\asset-loop\\b15\\out\\work\\gen-aw1-soseono-sheet-3.png"
+  }
  },
  "bakdal": {
   "bytes": 1347336,
