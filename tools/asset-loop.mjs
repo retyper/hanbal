@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+/**
+ * 띠 고리 — Codex 가 쉬지 않고 띠를 다시 그리고, 관문이 바로 거르고, 떨어지면 흠을 적어 다시 시킨다 (형 12-08 「루프엔지니어링 제대로 적용 안 된 것 같은데 · 챗지피티도 에셋 만들기랑 프레임 강화에 더 심혈을」).
+ *
+ * 전엔 Claude 가 주문서를 손으로 써서 Codex 를 한 번씩 깨웠다 → 그 사이 Codex 가 놀았다. 이제는:
+ *   큐(칸별 결·몸 L8 · 대두 L2 기준선에서) → 묶음(BATCH 명)마다 주문서 자동 → codex exec → 끝나면 다음 묶음을 먼저 띄우고(그리는 동안)
+ *   방금 묶음을 관문(assets:repair --prepare --review=claude · L2~L8 · 눈 검수)에 → 붙으면 형 비교판에 쌓고, 떨어지면 흠을 다음 주문에 (TRIES 번까지).
+ * 게임에 넣기는 여기서 하지 않는다 — 형이 비교판을 보고 「넣어」한 것만 tools/asset-owner-approvals.json 에 적고 --apply (asset-repair-workflow).
+ * 무거운 일은 둘까지: Codex 한 실행 + 관문 하나 (메모리 watch-pc-resources).
+ *
+ *   node tools/asset-loop.mjs seed [--only gen-base,gen-aw1]   큐 채우기 (기준선에서 · 이미 있는 키는 그대로)
+ *   node tools/asset-loop.mjs tick                              한 걸음 (끝난 실행 거두기 · 관문 · 다음 묶음 띄우기)
+ *   node tools/asset-loop.mjs run [--every 90]                  큐가 빌 때까지 tick 을 되풀이
+ *   node tools/asset-loop.mjs status                            큐 현황 · 형 승인 기다리는 것
+ * 기록은 D:/에셋창고/asset-loop (C 드라이브에 쓰지 않는다 · CLAUDE.md).
+ */
+import { spawn, spawnSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const HOME = process.env.ASSET_LOOP_HOME ?? 'D:/에셋창고/asset-loop'
+const STATE = join(HOME, 'state.json')
+const CODEX = process.env.CODEX_EXE ?? 'C:/Users/my/AppData/Local/OpenAI/Codex/bin/79f2a96ec42073e9/codex.exe'
+const CODEX_HOME = process.env.CODEX_HOME_DIR ?? 'D:/.codex'
+const BATCH = Number(process.env.ASSET_LOOP_BATCH ?? 3)
+const TRIES = 3
+/** 형이 정해 둔 것 — 고리에 넣지 않는다 (12-08 네 번 떨어져 지금 띠 그대로) */
+const SKIP = new Set(['gen-base-g-38-chopal-palmae', 'gen-base-w-83-gyeonji-beodeul'])
+
+const args = process.argv.slice(2)
+const opt = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined }
+const now = () => new Date().toISOString().replace('T', ' ').slice(0, 19)
+const log = (s) => { const line = `${now()} ${s}`; console.log(line); appendFileSync(join(HOME, 'loop.log'), line + '\n') }
+mkdirSync(HOME, { recursive: true })
+
+const load = () => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : { items: {}, runs: [], next: 1 })
+const save = (s) => writeFileSync(STATE, JSON.stringify(s, null, 1) + '\n')
+const manifest = () => JSON.parse(readFileSync(join(ROOT, 'public/realm/anim-px/manifest.json'), 'utf8'))
+const hdReg = () => JSON.parse(readFileSync(join(ROOT, 'tools/sprite-kit/hero-hd2.json'), 'utf8'))
+const alive = (pid) => { try { process.kill(pid, 0); return true } catch { return false } }
+
+/** 큐 채우기 — 장수 띠(gen-base · gen-aw1) 먼저, 그다음 걸린 칸이 많은 차례 */
+function seed(s) {
+  const base = JSON.parse(readFileSync(join(ROOT, 'tools/asset-lint-baseline.json'), 'utf8'))
+  const cells = new Map()
+  for (const e of base.L8 ?? []) { const [k, , n] = e.split(':'); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(Number(n)) }
+  for (const k of base.L2 ?? []) if (!cells.has(k)) cells.set(k, [])
+  const big = new Set(base.L2 ?? [])
+  const only = opt('only')?.split(',')
+  const man = manifest()
+  let n = 0
+  for (const [k, cs] of cells) {
+    if (SKIP.has(k) || s.items[k] !== undefined || man[k] === undefined) continue
+    if (only !== undefined && !only.some((p) => k.startsWith(p))) continue
+    const hero = k.startsWith('gen-base-') || k.startsWith('gen-aw1-')
+    s.items[k] = { status: 'queued', cells: cs.sort((a, b) => a - b), bigHead: big.has(k), tries: 0, notes: [], pri: (hero ? 1000 : 0) + cs.length + (big.has(k) ? 50 : 0) }
+    n++
+  }
+  log(`큐에 ${n}개 더함 · 모두 ${Object.keys(s.items).length}`)
+}
+
+/** 주문서 한 장 — 공통 규칙(공통.md) + 사람마다 흠 */
+function order(s, batch, keys) {
+  const man = manifest(), hd = hdReg()
+  const dir = join(HOME, `b${batch}`)
+  mkdirSync(join(dir, 'out'), { recursive: true })
+  const rows = keys.map((k) => {
+    const it = s.items[k], m = man[k], h = hd[k.slice(4)]
+    const flaw = [
+      it.cells.length ? `칸 ${it.cells.join('·')} 이 0번 칸과 결(명암·질감·칠)이나 몸이 다르다 → 20칸 모두 0번 칸의 결·얼굴·옷·비율 그대로` : '',
+      it.bigHead ? '머리가 몸에 비해 크다(대두) → 어른 비율로(기준 승인 띠 gen-gamsil·gen-jinha) · 머리만 작게, 옷·얼굴은 그대로' : '',
+      ...it.notes.slice(-2).map((x) => `지난 관문에서 떨어진 까닭: ${x}`),
+    ].filter(Boolean).join('<br>')
+    return `| ${k} | ${m.cell[0]}×${m.cell[1]} · 발 ${m.feet} | ${h ? `HD ${h.cell[0]}×${h.cell[1]} · ${h.cols}열 · 발 ${h.feet}` : '없음'} | ${flaw.replace(/\|/g, '/')} |`
+  })
+  const text = `# 띠 고리 ${batch}번 묶음 (${now()} · tools/asset-loop.mjs 가 썼다 · Codex 는 그림만)
+
+규칙은 \`${join(HOME, '공통.md')}\` 를 먼저 끝까지 읽고 그대로 따른다. 쓰기는 \`${dir}/\` 아래만 (out/ · 전달.md).
+지금 띠는 \`D:/flutter/arrow_game_one/public/realm/anim-px/<키>.png\` (0번 칸이 기준). 초상은 \`public/realm/bust-hd/<id>.jpg\` (id = 키에서 \`gen-base-\`·\`gen-aw1-\`·\`gen-\` 뺀 것 · 없으면 0번 칸만 보고).
+
+| 키 | 일반판 칸 | HD | 흠 (이것을 고친다) |
+| --- | --- | --- | --- |
+${rows.join('\n')}
+
+사람마다 끝나면 \`${dir}/전달.md\` 에 줄을 바로 더한다.
+`
+  writeFileSync(join(dir, '주문.md'), text)
+  return dir
+}
+
+function launch(s) {
+  const keys = Object.entries(s.items).filter(([, v]) => v.status === 'queued').sort((a, b) => b[1].pri - a[1].pri).slice(0, BATCH).map(([k]) => k)
+  if (keys.length === 0) return false
+  const batch = s.next++
+  const dir = order(s, batch, keys)
+  const env = { ...process.env, CODEX_HOME }
+  const out = openSync(join(dir, 'run.log'), 'a'), err = openSync(join(dir, 'run.err'), 'a'), inp = openSync(join(dir, '주문.md'), 'r')
+  const p = spawn(CODEX, ['exec', '-C', dir, '--skip-git-repo-check', '-s', 'workspace-write', '--add-dir', 'D:\\.codex\\generated_images', '-o', join(dir, 'run-last.md'), '-'], { env, stdio: [inp, out, err], detached: true, windowsHide: true })
+  p.unref()
+  for (const k of keys) { s.items[k].status = 'drawing'; s.items[k].batch = batch; s.items[k].tries++ }
+  s.runs.push({ batch, pid: p.pid, keys, started: now() })
+  log(`${batch}번 묶음 띄움 pid ${p.pid}: ${keys.join(' · ')}`)
+  return true
+}
+
+/** 관문 하나 — 붙으면 passed (형 승인 기다림) · 떨어지면 흠을 적고 다시 큐로 (TRIES 까지) */
+function gate(s, batch, k) {
+  const it = s.items[k], dir = join(HOME, `b${batch}`, 'out')
+  if (!existsSync(join(dir, `${k}.png`))) { fail(s, k, 'Codex 가 그림을 내지 않음'); return }
+  const G = join(HOME, 'gate', `b${batch}`, k)
+  mkdirSync(G, { recursive: true })
+  for (const f of [`${k}.png`, `${k}_hd.png`, `${k}-native-hd.json`]) if (existsSync(join(dir, f))) copyFileSync(join(dir, f), join(G, f))
+  const Q = `${G}.queue.json`
+  writeFileSync(Q, JSON.stringify([{ key: k, motion: 'all', findings: [`띠 고리 ${batch}번 · 0번 칸 결로 20칸`] }]) + '\n')
+  const r = spawnSync('npm', ['run', '-s', 'assets:repair', '--', G, Q, '--prepare', '--review=claude'], { cwd: ROOT, shell: true, encoding: 'utf8', timeout: 900_000 })
+  let rep = null
+  try { rep = JSON.parse(readFileSync(join(G, 'report.json'), 'utf8')) } catch { /* 아래에서 실패로 */ }
+  const x = (rep?.report ?? rep ?? []).find?.((e) => e.key === k)
+  if (x === undefined) { fail(s, k, `관문이 답을 못 냄 (${(r.stderr ?? '').split('\n').filter(Boolean).pop()?.slice(0, 160) ?? ''})`); return }
+  if (x.status === 'needs-owner-approval' || x.status === 'eligible') {
+    it.status = 'passed'; it.sha1 = x.sha1; it.hdSha1 = x.hdSha1 ?? null; it.gate = G
+    board(k, join(G, `${k}.png`))
+    appendFileSync(join(HOME, '형-승인-대기.md'), `- ${now()} ${k} · ${batch}번 · sha1 ${x.sha1}${x.hdSha1 ? ` · hd ${x.hdSha1}` : ''} · 비교판 boards/${k}.jpg\n`)
+    log(`관문 통과 ${k}`)
+    return
+  }
+  let eye = ''
+  try { const c = JSON.parse(readFileSync(join(G, 'asset-vision-cache.json'), 'utf8')); eye = Object.values(c).filter((v) => !v.same).flatMap((v) => v.problems.map((q) => `칸${q.cell} ${q.what}`)).join(' / ') } catch { /* 눈 검수 전에 떨어짐 */ }
+  fail(s, k, [x.status, ...(x.issues ?? []), eye].filter(Boolean).join(' / ').slice(0, 600))
+}
+function fail(s, k, why) {
+  const it = s.items[k]
+  it.notes.push(why)
+  it.status = it.tries >= TRIES ? 'held' : 'queued'
+  log(`관문 탈락 ${k} (${it.tries}/${TRIES}) ${why.slice(0, 200)}`)
+}
+
+/** 형 비교판 — 지금 띠와 새 띠 여섯 칸씩 (서기·걷기·공격 둘·맞음·쓰러짐) */
+function board(k, file) {
+  mkdirSync(join(HOME, 'boards'), { recursive: true })
+  spawnSync('py', ['-3', '-X', 'utf8', '-I', join(ROOT, 'tools/asset-loop-board.py'), join(ROOT, 'public/realm/anim-px/manifest.json'), k, join(ROOT, `public/realm/anim-px/${k}.png`), file, join(HOME, 'boards', `${k}.jpg`)], { encoding: 'utf8' })
+}
+
+function tick() {
+  const s = load()
+  const done = s.runs.filter((r) => !r.gated && !alive(r.pid))
+  const drawing = s.runs.some((r) => !r.gated && alive(r.pid))
+  // 끝난 실행이 있으면 다음 묶음을 먼저 띄운다 (Codex 가 그리는 동안 관문을 돈다)
+  if (!drawing) launch(s)
+  save(s)
+  for (const r of done) {
+    log(`${r.batch}번 묶음 끝남 → 관문`)
+    for (const k of r.keys) { gate(s, r.batch, k); save(s) }
+    r.gated = now(); save(s)
+  }
+  return s.runs.some((r) => !r.gated) || Object.values(s.items).some((v) => v.status === 'queued')
+}
+
+function status() {
+  const s = load(), c = {}
+  for (const v of Object.values(s.items)) c[v.status] = (c[v.status] ?? 0) + 1
+  console.log(JSON.stringify(c), '· 실행', s.runs.filter((r) => !r.gated).map((r) => `${r.batch}(pid ${r.pid}${alive(r.pid) ? '' : ' 끝'})`).join(' ') || '없음')
+  for (const [k, v] of Object.entries(s.items)) if (v.status === 'passed') console.log('  승인 기다림', k, v.sha1)
+  for (const [k, v] of Object.entries(s.items)) if (v.status === 'held') console.log('  멈춤', k, v.notes.at(-1)?.slice(0, 120))
+}
+
+const cmd = args[0]
+if (cmd === 'seed') { const s = load(); seed(s); save(s) }
+else if (cmd === 'tick') tick()
+else if (cmd === 'status') status()
+else if (cmd === 'run') {
+  const every = Number(opt('every') ?? 90) * 1000
+  while (tick()) await new Promise((ok) => setTimeout(ok, every))
+  log('큐가 비었다 · 고리 끝')
+} else console.log('seed | tick | run | status')
