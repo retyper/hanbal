@@ -16,8 +16,9 @@ import { apiKey } from './asset-vision.mjs'
 const MODEL = process.env.CLAUDE_REVIEW_MODEL || 'claude-opus-5-5'
 const LEDGER = path.resolve('tools/out/api-ledger.tsv')
 const MAN = 'public/realm/anim-px/manifest.json'
-/** 형이 보고 승인한 띠 (12-08 설치 · tools/asset-owner-approvals.json) — 비율·결의 기준 */
-export const ANCHOR = { m: ['gen-base-g-29-yeonna-myeongsol', 'gen-base-g-36-gammun-gamdol'], w: ['gen-base-w-43-uga-nuri', 'gen-base-w-50-siljik-mulga'] }
+/** 기준 판 (메모리 sprite-cells-wide-few · sprite-proportion-crown) · 여: 감실·감실 각성(노출 기준) · 남: g-40 아단 · g-38 팔매
+ *  12-08 처음엔 누리·물가를 썼다가 형 「w50 은 다시 검사해 봐야」 → 물가는 칠이 납작하고 장화가 몸 절반 · 혼자 결이 달랐다 */
+export const ANCHOR = { m: ['gen-base-g-40-anya-adan', 'gen-base-g-38-chopal-palmae'], w: ['gen-gamsil', 'gen-aw1-gamsil'] }
 
 const BRIEF = `You are the strictest art director for a pixel-art strategy game. One image, left to right: ORIGINAL ART (the painted character portrait — the identity source of truth), two APPROVED sprites (the owner approved these; they define the game's body proportions and pixel-art rendering style), then six cells of a NEW sprite strip for the same character as the ORIGINAL ART (idle 0, walk 6, attack 13 and 15, hit 18, downed 19).
 Fail the NEW strip for ANY of these, even if all six NEW cells agree with each other:
@@ -25,6 +26,7 @@ Fail the NEW strip for ANY of these, even if all six NEW cells agree with each o
 2. identity — not the same person as the ORIGINAL ART: different face, age, build (e.g. heavy-set vs slim), hairstyle, costume, colours, or a signature prop replaced or lost (e.g. a sheaf of grain turned into a mace). Small simplification for pixel scale is fine.
 3. style — rendering not matching the APPROVED sprites: smoother/airbrushed or painterly instead of crisp pixel shading, flat cartoon fill, thicker or thinner outlines, different lighting, different saturation family.
 4. pose — the hit cell 18 must read as being struck (recoil), not as an attack; downed cell 19 lies on the ground.
+5. exposure (adult women only) — the battle sprite must show at least as much skin as the ORIGINAL ART, ideally more, like the APPROVED women sprites (bare shoulders, cleavage, midriff, thighs where the original shows them). A costume that covers up what the original shows (sleeves added, neckline closed, midriff or legs hidden) fails as identity. Stay within a 15+ rating: no nipples, no see-through fabric.
 Be specific and name the cell. When unsure, fail. Return only JSON: {"pass": boolean, "problems": [{"cell": number or null, "kind": "anatomy"|"identity"|"style"|"pose", "what": short concrete description}]}.`
 
 /** 키 → 원화 (게임이 고르는 길과 같게: 각성 띠는 각성 원화, 기본 띠는 초상) */
@@ -39,7 +41,8 @@ export const isWoman = (key, orig) => /(^|-)w-/.test(key) || /(^|\/)(w-|l-L2|l-L
 export async function origReview(key, file, outDir) {
   const orig = origArtOf(key)
   if (orig === null) return { pass: false, problems: [{ cell: null, kind: 'identity', what: '원화를 못 찾음' }] }
-  const [a1, a2] = ANCHOR[isWoman(key, orig) ? 'w' : 'm']
+  const pool = ANCHOR[isWoman(key, orig) ? 'w' : 'm'].filter((a) => a !== key)
+  const [a1, a2] = pool.length >= 2 ? pool : [...pool, ...ANCHOR[isWoman(key, orig) ? 'w' : 'm']].slice(0, 2)
   fs.mkdirSync(outDir, { recursive: true })
   const board = path.join(outDir, `${key}-orig.png`)
   const b = spawnSync('py', ['-3', '-X', 'utf8', '-I', 'tools/asset-orig-board.py', MAN, key, file, orig, a1, a2, board], { encoding: 'utf8' })
