@@ -1265,9 +1265,21 @@ function frame(now: number) {
     if (events.stamp && ending.kind !== 'retreat') { sound.ending(ending.kind === 'victory'); if (ending.kind === 'victory') haptics().win() }
     const boss = giantMob(run)
     if (boss && boss !== giantCameraOwner) { giantCameraOwner = boss; giantZoomRestore = cam.level; giantAutoFraming = true; giantFitZoom = GIANT.cameraZoom; cam.level = 0; paintZoom() }
-    const bossFrame = giantAutoFraming && boss?.giant && !ending.active ? bossFrameZoom(boss.giant.kind === 'tiger' ? tigerVisualBounds(boss.giant) : boss.giant.kind === 'bulgasari' ? bulgasariVisualBounds(boss.giant) : boss.giant.kind === 'gumiho' ? gumihoVisualBounds(boss.giant) : boss.giant.kind === 'shaman' ? shamanVisualBounds(boss.giant) : imugiVisualBounds(boss.giant.pose), GIANT.cameraZoom) : null
-    if (bossFrame !== null) giantFitZoom = Math.min(giantFitZoom, bossFrame)
-    followCam(cam, run.x, run.y, feel.stopped || ending.active ? 0 : dt, false, bossFrame !== null ? giantFitZoom : undefined, camBounds())
+    const giantBox = giantAutoFraming && boss?.giant && !ending.active ? (boss.giant.kind === 'tiger' ? tigerVisualBounds(boss.giant) : boss.giant.kind === 'bulgasari' ? bulgasariVisualBounds(boss.giant) : boss.giant.kind === 'gumiho' ? gumihoVisualBounds(boss.giant) : boss.giant.kind === 'shaman' ? shamanVisualBounds(boss.giant) : imugiVisualBounds(boss.giant.pose)) : null
+    let bossFrame = giantBox ? bossFrameZoom(giantBox, GIANT.cameraZoom) : null
+    let camX = run.x, camY = run.y
+    if (giantBox && run.breach) {
+      // 83-BREACH 세로 길 (12-09 형 「목책 뚫지도 못했는데 보스는 위 화면 밖에서 뭐하는지도 모르겠음」 · 「보스 나올 때 옆에 빈 공간도 생겨버리는데」):
+      // 한 장짜리 판에 맞춘 0.8배 물러남은 길 폭보다 넓어 목책 양 끝 밖 빈 땅이 보였고, 카메라는 장수만 따라가 목책 위 두목이 화면 밖이었다.
+      // → 길 폭에 꽉 차는 배율 아래로는 안 물러나고, 두목과 장수를 함께 담는 가운데로 (장수는 늘 화면 안)
+      const world = camBounds(), fitW = world ? C.width / (world.right - world.left) : 1
+      const top = Math.min(giantBox.top, run.y - 160), bottom = Math.max(giantBox.bottom, run.y + 90)
+      bossFrame = Math.max(fitW, Math.min(1, C.height / (bottom - top)))
+      const half = C.height / (2 * bossFrame)
+      camX = run.x; camY = Math.min(run.y + half - 110, Math.max(run.y - half + 125, (top + bottom) / 2)) // 장수는 위에서 110 · 아래(막대·비기 단추)에서 125 안쪽
+      giantFitZoom = bossFrame
+    } else if (bossFrame !== null) giantFitZoom = Math.min(giantFitZoom, bossFrame)
+    followCam(cam, camX, camY, feel.stopped || ending.active ? 0 : dt, false, bossFrame !== null ? giantFitZoom : undefined, camBounds())
     // Entry eases out while the boss arrives; later overhangs must fit on the same displayed/input camera.
     if (bossFrame !== null && boss!.giant!.age >= giantEntrySeconds(boss!.giant!)) { cam.zoom = Math.min(cam.zoom, giantFitZoom); Object.assign(cam, clampCenter(cam.zoom, cam.x, cam.y, camBounds())) }
     const zoom = ending.kind === 'victory' ? Math.min(1, Math.max(0, ending.elapsed - ending.freeze) / END.cameraTime) : 0

@@ -1472,12 +1472,18 @@ export const HAEBI_PALISADE = {
 export const HAEBI_BREACH = {
   top: -420, bottom: 2160, startY: 2000,
   lines: [
-    { y: 205, layout: 'wwwkwwwwgwwwwkwww', wallHp: 20000, weakHp: 12000, gateHp: 36000, archers: [2, 4, 7, 9, 12, 14] },
+    { y: 205, layout: 'wwwkwwwwgwwwwkwww', wallHp: 12000, weakHp: 6500, gateHp: 18000, archers: [2, 4, 7, 9, 12, 14] },
     { y: 1150, layout: 'wwkwwwwwgwwwwwkww', wallHp: 12000, weakHp: 6000, gateHp: 14000, archers: [3, 7, 9, 13] },
   ],
   archer: { range: 380, every: 2.6, damage: 4, speed: 260, lift: 46 },
   tent: { hp: 4000, every: 5.5, cap: 6, wake: 820, xp: 40, door: 60, spots: [[[260, 40], [860, 40]], [[300, 970], [820, 970]]] },
-  midAt: 300, giantDelay: 3, timeCap: 660, spawn: 1.25, zonePad: 40, midHp: 2, giantHp: 2.4, damage: 1.7,
+  midAt: 300, giantDelay: 3, timeCap: 660, spawn: 1.25, zonePad: 40, midHp: 2, giantHp: 2.4, damage: 1.5,
+  /** 기세(경험치) 배수 — 길이 좁고 잡졸이 빽빽해 레벨이 3:30~5:10 에 끝까지 찼다 (12-09 형 「레벨업이 너무 빨라」 · tools/raid-breach-balance.ts 레벨끝 칸) */
+  xp: .85,
+  /** 성주 체력은 나온 초 / midAt 몫(최소 midEarly)을 midHp 에 곱한다 — 본진을 일찍 뚫은 판이 덜 자란 장수로 2배 성주를 만나 지던 것 */
+  midEarly: .45,
+  /** 밀어 내려치기(HAEBI_PALISADE.bash) 배수 — 이 판에만 (12-09 형 「돌파가 되게 오래 걸리고」 · 120 → 160) */
+  bash: 4 / 3,
   view: {
     tentWidth: 230, tentFoot: 40, burntScale: .92, archerHeight: 74, archerChest: .62, shootShow: .3, drawShow: .7, archerFall: .7,
     cliffWidth: 250, cliffStep: 200, cliffInset: 90, cliffAlpha: 1, barWidth: .5, barHeight: 5, barLift: 4, flashK: 7,
@@ -2102,7 +2108,7 @@ export const HAEBI_FX_ART = {
 
 export const SPEC = {
   raid: {
-    autoPickOnSec: k(5, 3, 15, 0.1, '자동 선택을 켜 두면 카드가 뜬 뒤 선택할 때까지 남은 시간', 's'),
+    autoPickOnSec: k(1.5, .5, 15, 0.1, '자동 선택을 켜 두면 카드가 뜬 뒤 선택할 때까지 남은 시간 (12-09 형 「자동 선택은 5초라서 너무 길고」)', 's'),
     duration: k(90, 30, 300, 5, '토벌 제한 시간', 's'),
     bossAt: k(55, 10, 240, 5, '토벌 두목 등장', 's'),
     speed: k(155, 60, 300, 5, '토벌 이동 속도'),

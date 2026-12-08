@@ -870,7 +870,7 @@ function heroBash(s: HaebiRun, p: WallPiece, dx: number, dy: number, power: numb
   if ((dx * vx + dy * vy) / (Math.hypot(vx, vy) || 1) < WL.bashPush) return
   P.bashCd = WL.bashEvery / tempo
   startAttack(s, Math.abs(vx) > 1 ? (vx < 0 ? -1 : 1) : s.face)
-  wallDamage(s, p, WL.bash * power, cx)
+  wallDamage(s, p, WL.bash * power * (s.breach ? HB.bash : 1), cx) // 83-BREACH 만 더 세게 (옛 56C 판 기록은 그대로)
 }
 /** 정예·두목이 성한 마디에 막혔다 — 밀면 초마다 깎고(두목은 크게 · 정예는 문으로 돌다 걸린 만큼) · 돌진이 박히면 한 번 크게 깎고 돌진을 멈춰 비틀거린다 */
 function championWall(s: HaebiRun, e: Mob, ox: number, oy: number, dashing: boolean, dt: number, hooks: ChampionHooks) {
@@ -908,7 +908,7 @@ function breachCastellan(s: HaebiRun, mid: Mob) {
   const P = s.palisade!, B = s.breach!, g = P.pieces.find(p => p.kind === 'g')
   if (g && g.hp > 0) { wallDamage(s, g, g.hp, (g.x0 + g.x1) / 2); B.forced = true }
   if (g) { mid.x = (g.x0 + g.x1) / 2; mid.y = P.y - WL.depth - WL.bigR - HB.zonePad }
-  mid.hp *= HB.midHp; mid.max = mid.hp
+  mid.hp *= HB.midHp * Math.min(1, Math.max(HB.midEarly, s.t / HB.midAt)); mid.max = mid.hp // 일찍 뚫으면 성주도 덜 여문 채 나온다 (12-09 · 빨리 부순 판이 낮은 레벨로 성주를 만나 졌다)
   // 등장 고리도 나온 자리로
   for (let i = s.fx.length - 1; i >= 0; i--) { const f = s.fx[i]!; if (f.championCue === 'enter') { f.x = mid.x; f.y = mid.y - 20; break } }
   B.midAt = s.t
@@ -2523,7 +2523,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
     d.age += dt; const dx = s.x - d.x, dy = s.y - d.y, dist = Math.hypot(dx, dy) || 1
     // 끌어오는 둘레 안의 것만 날아온다 (기본 + 상점 「끌어오기」) · 못 주운 것은 dropLife 에 사라진다 (11-17 형: 「가운데 가만히 있어도 맵의 모든 돈이 먹어짐」 — 예전엔 반쯤 지나면 어디서든 날아왔다)
     if (dist < magnetRadius(s)) { const travel = Math.min(dist, C.dropSpeed * dt); d.x += dx / dist * travel; d.y += dy / dist * travel }
-    if (dist < 22) { s.xp += d.value * (s.jinwiTale ? JT.xp : s.shortRun ? SR.xp : 1) * (1 + s.bonus.wisdom * SH.wisdom.step); d.value = 0 }
+    if (dist < 22) { s.xp += d.value * (s.jinwiTale ? JT.xp : s.shortRun ? SR.xp : 1) * (s.breach ? HB.xp : 1) * (1 + s.bonus.wisdom * SH.wisdom.step); d.value = 0 }
     else if (d.age > C.dropLife) d.value = 0
   }
   s.drops = s.drops.filter(d => d.value > 0); s.enemies = s.enemies.filter(e => e.hp > 0)
