@@ -65,6 +65,13 @@ PICTURES = {
     'enemy-fortress-ash-axe': ('fortress', 'ash-axe', 'berserker', act(12, 14, 16, 15, 17, 13)),
     # 산성 화살비 사수 → 궁수: 13 섬(겨눔) · 14 가슴에서 화살 먹임(당김) · 15 팔을 내뻗음 → 놓음 칸 16 으로
     'enemy-fortress-barrage-marksman': ('fortress', 'barrage-marksman', 'archer', act(12, 13, 14, 16, 15, 17)),
+    # 12-09 풍성 묶음 4 (Codex · 형 승인 「그래 일단해」) — 원본 차례가 게임 차례와 같다: 12·13 준비 · 14 때림 · 15 뻗어 유지 · 16·17 거둠 · 18 맞음 · 19 쓰러짐
+    'enemy-forest-hood-runner': ('forest', 'hood-runner', 'runner', IDENT),
+    'enemy-ford-reed-shield': ('ford', 'reed-shield', 'shield', IDENT),
+    'enemy-ford-river-iron': ('ford', 'river-iron', 'iron', IDENT),
+    'enemy-palisade-axe-berserker': ('palisade', 'axe-berserker', 'berserker', IDENT),
+    'enemy-snow-wolf': ('snow', 'wolf', 'dog', IDENT),
+    'enemy-fortress-ember-shield': ('fortress', 'ember-shield', 'shield', IDENT),
 }
 
 
