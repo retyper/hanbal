@@ -91,4 +91,4 @@ TypeScript + Vite + Canvas2D. **런타임 의존성 0개.** 게임 엔진 없음
 ## 스킬
 
 `/playtest` 빌드+브라우저 확인 · `/tune` 손맛 조율 · `/stage` 스테이지 저작 ·
-`/balance` 헤드리스 밸런스 검증 · `/ship` 빌드+배포
+`/balance` 헤드리스 밸런스 검증 · `/deploy` 빌드+배포 (12-08 /ship 에서 이름 바꿈 · Claude Code 기본 /ship 과 겹쳐 안 불렸다)

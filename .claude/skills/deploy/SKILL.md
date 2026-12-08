@@ -1,5 +1,5 @@
 ---
-name: ship
+name: deploy
 description: 빌드하고 GitHub Pages에 배포한다. "배포해줘", "올려줘", "웹에서 되게 해줘" 같은 요청에 사용.
 ---
 
