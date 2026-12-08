@@ -4,15 +4,16 @@
  * 끝까지 보면 마지막 장면으로 trailerHoldMs 머문 뒤 trailerOutMs 동안 걷힌다 (형 12-08 「너무 짧게 끊긴다」).
  *
  * 영상은 public/realm/trailer/first-realms-60s.mp4 (D:/에셋창고/열국군웅전-트레일러-1206 의 채택본 Orchestral-Sync · H.264+AAC).
+ * 한국어 화면이면 first-realms-60s-ko.mp4 (같은 편집 · 게임 화면 한국어 녹화 · 소서노·기병대장 한국어 대사 새 Flow 판 · recut-korean.py · 형 12-08).
  * 아무 키 · 화면 누름 · 「건너뛰기」로 바로 끝난다. 숨은 탭에선 멈추고 돌아오면 이어 튼다 (규칙 4).
  * 소리 끄기면 소리 없이 · 도는 동안 게임 음악은 잠잠히(hush). 영상을 못 틀면(파일 없음 · 막힘) 조용히 걷힌다.
  */
-import { t } from '../../i18n/index.ts'
+import { t, lang } from '../../i18n/index.ts'
 import type { OpeningHooks } from './opening.ts'
 import { P } from '../../tune/params.ts'
 
 const SEEN_KEY = 'hanbal.trailer.seen'
-const FILE = 'realm/trailer/first-realms-60s.mp4'
+const FILE = { ko: 'realm/trailer/first-realms-60s-ko.mp4', en: 'realm/trailer/first-realms-60s.mp4' } as const
 /** 띄우자마자 들어온 누름(시작 화면을 넘긴 바로 그 누름)으로 꺼지지 않게 잠깐 */
 const ARM_MS = 600
 const FADE_MS = 320
@@ -55,7 +56,7 @@ export function playTrailer(base: string, onDone?: () => void, hooks?: OpeningHo
   el.setAttribute('role', 'dialog')
   el.setAttribute('aria-label', t('trailer.aria'))
   const video = document.createElement('video')
-  video.src = `${base}${FILE}`
+  video.src = `${base}${lang() === 'ko' ? FILE.ko : FILE.en}`
   video.playsInline = true
   video.preload = 'auto'
   video.muted = hooks?.muted?.() === true
