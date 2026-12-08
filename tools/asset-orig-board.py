@@ -1,0 +1,26 @@
+# 원화 관문 비교판 — 왼쪽 원화 · 가운데 형 승인 띠 둘(비율·결 기준) · 오른쪽 새 띠 여섯 칸(서기0·걷기6·공격13·15·맞음18·쓰러짐19)
+# 형 12-08 「그림체 다른 거랑 괴물 같은 걸 왜 못 찾지 · 기존 거 전달하면서 만들지 말고 원화 기준으로」 · 10번 음즙 즙 = 인면조(목 없이 작은 머리)
+# 사용: py -3 -X utf8 -I tools/asset-orig-board.py <manifest.json> <키> <새 띠.png> <원화.jpg> <기준키1> <기준키2> <out.png>
+import json, sys
+from PIL import Image, ImageDraw
+man, key, new, orig, a1, a2, out = sys.argv[1:8]
+M = json.load(open(man, encoding='utf-8'))
+ROOT = man.rsplit('/', 1)[0] if '/' in man else '.'
+BG = (46, 54, 64, 255)
+H = 480                     # 한 줄 높이 (칸 160 → 3배)
+def cell(png, k, c):
+    cw, ch = M[k]['cell'][:2]
+    im = Image.open(png).convert('RGBA')
+    x = im.crop((c * cw, 0, (c + 1) * cw, ch))
+    bb = x.getbbox() or (0, 0, cw, ch)
+    x = x.crop((max(0, bb[0] - 4), 0, min(cw, bb[2] + 4), ch)).resize(((min(cw, bb[2] + 4) - max(0, bb[0] - 4)) * 3, ch * 3), Image.NEAREST)
+    bg = Image.new('RGBA', x.size, BG); bg.alpha_composite(x); return bg.convert('RGB')
+parts = []
+o = Image.open(orig).convert('RGB'); o.thumbnail((H, H)); parts.append(('ORIGINAL ART', o))
+for k in (a1, a2): parts.append(('APPROVED ' + k, cell(f'{ROOT}/{k}.png', k, 0)))
+for c in (0, 6, 13, 15, 18, 19): parts.append((f'NEW cell {c}', cell(new, key, c)))
+W = sum(p.width for _, p in parts) + 12 * (len(parts) + 1)
+img = Image.new('RGB', (W, H + 30), (20, 20, 24)); d = ImageDraw.Draw(img); x = 12
+for label, p in parts:
+    img.paste(p, (x, 30 + H - p.height)); d.text((x, 8), label, fill=(240, 220, 170)); x += p.width + 12
+img.save(out)

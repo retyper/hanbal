@@ -18,6 +18,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { origArtOf, origReview, isWoman, ANCHOR } from './asset-orig-vision.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const HOME = process.env.ASSET_LOOP_HOME ?? 'D:/에셋창고/asset-loop'
@@ -68,20 +69,18 @@ function order(s, batch, keys) {
   mkdirSync(join(dir, 'out'), { recursive: true })
   const rows = keys.map((k) => {
     const it = s.items[k], m = man[k], h = hd[k.slice(4)]
-    const flaw = [
-      it.cells.length ? `칸 ${it.cells.join('·')} 이 0번 칸과 결(명암·질감·칠)이나 몸이 다르다 → 20칸 모두 0번 칸의 결·얼굴·옷·비율 그대로` : '',
-      it.bigHead ? '머리가 몸에 비해 크다(대두) → 어른 비율로(기준 승인 띠 gen-gamsil·gen-jinha) · 머리만 작게, 옷·얼굴은 그대로' : '',
-      ...it.notes.slice(-2).map((x) => `지난 관문에서 떨어진 까닭: ${x}`),
-    ].filter(Boolean).join('<br>')
-    return `| ${k} | ${m.cell[0]}×${m.cell[1]} · 발 ${m.feet} | ${h ? `HD ${h.cell[0]}×${h.cell[1]} · ${h.cols}열 · 발 ${h.feet}` : '없음'} | ${flaw.replace(/\|/g, '/')} |`
+    it.orig ??= origArtOf(k)
+    const anc = ANCHOR[isWoman(k, it.orig) ? 'w' : 'm'].map((a) => `public/realm/anim-px/${a}.png`).join(' · ')
+    const flaw = it.notes.slice(-2).map((x) => `지난 관문에서 떨어진 까닭: ${x}`).join('<br>') || '-'
+    return `| ${k} | ${it.orig ?? '없음(멈추고 전달에 적기)'} | ${anc} (0번 칸) | ${m.cell[0]}×${m.cell[1]} · 발 ${m.feet} | ${h ? `HD ${h.cell[0]}×${h.cell[1]} · ${h.cols}열 · 발 ${h.feet}` : '없음'} | ${flaw.replace(/\|/g, '/')} |`
   })
   const text = `# 띠 고리 ${batch}번 묶음 (${now()} · tools/asset-loop.mjs 가 썼다 · Codex 는 그림만)
 
 규칙은 \`${join(HOME, '공통.md')}\` 를 먼저 끝까지 읽고 그대로 따른다. 쓰기는 \`${dir}/\` 아래만 (out/ · 전달.md).
-지금 띠는 \`D:/flutter/arrow_game_one/public/realm/anim-px/<키>.png\` (0번 칸이 기준). 초상은 \`public/realm/bust-hd/<id>.jpg\` (id = 키에서 \`gen-base-\`·\`gen-aw1-\`·\`gen-\` 뺀 것 · 없으면 0번 칸만 보고).
+**원화가 기준이다.** 얼굴·나이·몸집·머리·옷·색·소품은 원화 그대로, 몸 비율과 도트 결은 승인 띠 그대로. 지금 띠(public/realm/anim-px/<키>.png)는 말을 탔는지·무기 손·칸 안 크기만 본다 · 지금 띠의 얼굴·비율·소품은 따르지 않는다(옛 잘못이 있다). 경로는 저장소(D:/flutter/arrow_game_one) 기준.
 
-| 키 | 일반판 칸 | HD | 흠 (이것을 고친다) |
-| --- | --- | --- | --- |
+| 키 | 원화 (기준) | 승인 띠 (비율·결 기준) | 일반판 칸 | HD | 지난 흠 |
+| --- | --- | --- | --- | --- | --- |
 ${rows.join('\n')}
 
 사람마다 끝나면 \`${dir}/전달.md\` 에 줄을 바로 더한다.
@@ -106,7 +105,7 @@ function launch(s) {
 }
 
 /** 관문 하나 — 붙으면 passed (형 승인 기다림) · 떨어지면 흠을 적고 다시 큐로 (TRIES 까지) */
-function gate(s, batch, k) {
+async function gate(s, batch, k) {
   const it = s.items[k], dir = join(HOME, `b${batch}`, 'out')
   if (!existsSync(join(dir, `${k}.png`))) { fail(s, k, 'Codex 가 그림을 내지 않음'); return }
   const G = join(HOME, 'gate', `b${batch}`, k)
@@ -120,9 +119,15 @@ function gate(s, batch, k) {
   const x = (rep?.report ?? rep ?? []).find?.((e) => e.key === k)
   if (x === undefined) { fail(s, k, `관문이 답을 못 냄 (${(r.stderr ?? '').split('\n').filter(Boolean).pop()?.slice(0, 160) ?? ''})`); return }
   if (x.status === 'needs-owner-approval' || x.status === 'eligible') {
+    // 원화 관문 (형 12-08 「원화 기준으로 · 괴물 같은 걸 왜 못 찾지」) · 칸끼리만 보던 눈 검수 뒤에 원화·승인 띠와 견준다
+    let o
+    try { o = await origReview(k, join(G, `${k}.png`), join(HOME, 'orig')) } catch (e) { fail(s, k, `원화 관문 오류 ${String(e.message ?? e).slice(0, 120)}`); return }
+    if (!o.pass) { fail(s, k, '원화 관문: ' + o.problems.map((q) => `${q.cell ?? '-'}칸 ${q.kind}: ${q.what}`).join(' / ').slice(0, 900)); return }
     it.status = 'passed'; it.sha1 = x.sha1; it.hdSha1 = x.hdSha1 ?? null; it.gate = G
+    mkdirSync(join(HOME, 'boards'), { recursive: true })
+    copyFileSync(o.board, join(HOME, 'boards', `${k}-orig.png`))
     board(k, join(G, `${k}.png`))
-    appendFileSync(join(HOME, '형-승인-대기.md'), `- ${now()} ${k} · ${batch}번 · sha1 ${x.sha1}${x.hdSha1 ? ` · hd ${x.hdSha1}` : ''} · 비교판 boards/${k}.jpg\n`)
+    appendFileSync(join(HOME, '형-승인-대기.md'), `- ${now()} ${k} · ${batch}번 · sha1 ${x.sha1}${x.hdSha1 ? ` · hd ${x.hdSha1}` : ''} · 원화판 boards/${k}-orig.png · 비교판 boards/${k}.jpg\n`)
     log(`관문 통과 ${k}`)
     return
   }
@@ -143,7 +148,7 @@ function board(k, file) {
   spawnSync('py', ['-3', '-X', 'utf8', '-I', join(ROOT, 'tools/asset-loop-board.py'), join(ROOT, 'public/realm/anim-px/manifest.json'), k, join(ROOT, `public/realm/anim-px/${k}.png`), file, join(HOME, 'boards', `${k}.jpg`)], { encoding: 'utf8' })
 }
 
-function tick() {
+async function tick() {
   const s = load()
   const done = s.runs.filter((r) => !r.gated && !alive(r.pid))
   const drawing = s.runs.some((r) => !r.gated && alive(r.pid))
@@ -152,7 +157,7 @@ function tick() {
   save(s)
   for (const r of done) {
     log(`${r.batch}번 묶음 끝남 → 관문`)
-    for (const k of r.keys) { gate(s, r.batch, k); save(s) }
+    for (const k of r.keys) { await gate(s, r.batch, k); save(s) }
     r.gated = now(); save(s)
   }
   return s.runs.some((r) => !r.gated) || Object.values(s.items).some((v) => v.status === 'queued')
@@ -166,12 +171,24 @@ function status() {
   for (const [k, v] of Object.entries(s.items)) if (v.status === 'held') console.log('  멈춤', k, v.notes.at(-1)?.slice(0, 120))
 }
 
+/** 방법이 바뀌어 다시 그릴 것 · 붙었던 것을 원화 관문 결과와 함께 큐 앞으로 (tries 0) */
+function requeue(s) {
+  const r = existsSync(join(HOME, 'orig-recheck.json')) ? JSON.parse(readFileSync(join(HOME, 'orig-recheck.json'), 'utf8')) : {}
+  let n = 0
+  for (const [k, v] of Object.entries(s.items)) if (v.status === 'passed' || v.status === 'held' || v.status === 'drawing') {
+    v.status = 'queued'; v.tries = 0; v.notes = r[k]?.problems ? ['원화 관문: ' + r[k].problems.map((q) => `${q.cell ?? '-'}칸 ${q.kind}: ${q.what}`).join(' / ').slice(0, 900)] : []; v.pri += 2000; n++
+  }
+  s.runs.forEach((x) => { x.gated ??= now() })
+  log(`원화 기준으로 다시: ${n}개 큐 앞으로`)
+}
+
 const cmd = args[0]
 if (cmd === 'seed') { const s = load(); seed(s); save(s) }
-else if (cmd === 'tick') tick()
+else if (cmd === 'tick') await tick()
 else if (cmd === 'status') status()
+else if (cmd === 'requeue') { const s = load(); requeue(s); save(s) }
 else if (cmd === 'run') {
   const every = Number(opt('every') ?? 90) * 1000
-  while (tick()) await new Promise((ok) => setTimeout(ok, every))
+  while (await tick()) await new Promise((ok) => setTimeout(ok, every))
   log('큐가 비었다 · 고리 끝')
 } else console.log('seed | tick | run | status')

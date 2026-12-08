@@ -32,7 +32,7 @@ const BRIEF = `You check one game sprite sheet. It has 20 cells in 5 columns and
 /** 형 11-23 「죽어 있는 팬티 보이는 자세는 모든 여캐에」 · 12-07 새 누리·물가가 앞을 보고 누워 왔다 (ART-SKELETON §9). */
 export const ADULT_WOMAN_FALL = 'This hero is an adult woman. Cell 19 must show her lying as if asleep with her head on the left and feet on the right, seen from behind or three-quarter behind so her hip and buttock curve is clearly visible; her face may be half visible or hidden. Head on the right, lying on her back, or a side view where the hip curve does not read is a pose error at cell 19. Do not fail cell 19 only because she lies flat or the face is hidden.'
 export const isAdultWoman = (k, extra = []) => /(^|-)base-w-/.test(k) || extra.includes(k)
-function apiKey() {
+export function apiKey() {
   if (process.env.HANBAL_CLAUDE_KEY) return process.env.HANBAL_CLAUDE_KEY.trim()
   const p = [path.join(os.homedir(), '.keys', '클로드키.txt'), path.join(os.homedir(), 'Downloads', '클로드키.txt')].find(f => fs.existsSync(f))
   if (!p) throw new Error('키가 없다: 환경 변수 HANBAL_CLAUDE_KEY 또는 ~/.keys/클로드키.txt')
