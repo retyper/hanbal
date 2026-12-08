@@ -160,6 +160,12 @@ if (kind === 'fest') {
   if (mode !== 'soon') next.card = festCard(next, next.player, next.season)
   console.log('fest', mode, next.season, next.card?.hero, next.card?.hero2, next.card?.guest)
 }
+// 사신의 청 (형 12-09 스크린샷 「아직도 레이아웃 부적절하고 꼬이고」 · 윗줄 「사신의 청」과 나라 이름 줄이 겹쳤다) — 카드 없이 이웃의 청 하나 · ASK=tribute|demand|alliance…
+if (kind === 'ask') {
+  const ak = (process.env.ASK ?? 'tribute') as 'tribute'
+  next.asks = [{ id: 'ask-audit-1', from: other, to: next.player, kind: ak, give: ak === 'tribute' ? { grain: 40, iron: 0 } : { grain: 0, iron: 0 }, take: ak === 'tribute' ? { grain: 0, iron: 0 } : { grain: 60, iron: 10 }, until: next.season + 1 }]
+  console.log('ask', ak, other)
+}
 const quiet = kind === 'fest' && process.env.FEST !== 'card' || kind === 'captive' || kind === 'woo' || kind === 'woo0' || kind === 'pincer' || (kind === 'town' && process.env.TOWN !== 'done') || (kind === 'great' && process.env.GREAT !== 'done') || (kind === 'palace' && process.env.PALACE !== 'done') // 보고 없이 판 위에서 연다
 writeFileSync(out, JSON.stringify({ v: 2, nation: process.env.NATION ?? 'us', seed, log: [], realm: next, before: quiet ? null : r0, report: quiet ? null : report }))
 console.log('ok', kind, g.name, w.name)

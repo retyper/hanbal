@@ -19,7 +19,7 @@
  *   a 화면 밖 — 보이는 글·단추·그림이 뷰포트나 자기 판(가장 가까운 overflow:hidden 조상) 밖으로 나감
  *   b 글 잘림 — scrollWidth > clientWidth + 1 (nowrap · ellipsis · overflow hidden) 또는 세로로 잘렸는데 굴릴 수 없음
  *   c 굴림 — 굴리지 않기로 한 판(떴다 사라지는 상자 · 명령 판 · 궁전 · 사건 카드)에 세로 스크롤이 생김
- *   d 누름 — 누르는 것끼리 겹침 · 크기(짧은 변) 36px 미만 (작은 칩은 아래 SMALL_OK 로 따로 둔다)
+ *   d 누름 — 글자끼리 포개짐(글 겹침) · 누르는 것끼리 겹침 · 크기(짧은 변) 36px 미만 (작은 칩은 아래 SMALL_OK 로 따로 둔다)
  *   e 그림 — 그림이 상자보다 커서 잘리거나, 글이 있는 상자의 70% 넘게 차지함
  *   f 빈 띠 — 판 안의 높이 40px 넘는 빈 머리 띠 · 내용 사이 60px 넘는 빈 칸
  *   g 가장자리 — 오른쪽 세로 탭 띠·왼쪽 노치와 겹침
@@ -103,6 +103,7 @@ const STATES: State[] = [
   { name: 'raid-breach120', what: '목책 돌파 120초 재생(검수 도구)', url: 'raid.html?review&stage=palisade&maxshop&at=120', pre: `for (let i = 0; i < 60 && !document.querySelector('.review-tools button[data-until="120"]'); i++) await W8(500); document.querySelector('.review-tools button[data-until="120"]').click(); await W8(800); for (let i = 0; i < 400 && document.querySelector('.review-tools button[data-until]').disabled; i++) await W8(500); document.querySelector('.review-tools').hidden = true; await W8(600); document.querySelector('#resume')?.click(); await W8(700)`, expect: '#raid' },
   { name: 'raid-breach180', what: '목책 돌파 180초 재생(검수 도구)', url: 'raid.html?review&stage=palisade&maxshop&at=180', pre: `for (let i = 0; i < 60 && !document.querySelector('.review-tools button[data-until="180"]'); i++) await W8(500); document.querySelector('.review-tools button[data-until="180"]').click(); await W8(800); for (let i = 0; i < 400 && document.querySelector('.review-tools button[data-until]').disabled; i++) await W8(500); document.querySelector('.review-tools').hidden = true; await W8(600); document.querySelector('#resume')?.click(); await W8(700)`, expect: '#raid' },
   { name: 'raid-breach300', what: '목책 돌파 300초 재생(검수 도구)', url: 'raid.html?review&stage=palisade&maxshop', pre: `for (let i = 0; i < 60 && !document.querySelector('.review-tools button[data-until="300"]'); i++) await W8(500); document.querySelector('.review-tools button[data-until="300"]').click(); await W8(800); for (let i = 0; i < 400 && document.querySelector('.review-tools button[data-until]').disabled; i++) await W8(500); document.querySelector('.review-tools').hidden = true; await W8(600); document.querySelector('#resume')?.click(); await W8(700)`, expect: '#raid' },
+  { name: 'raid-breach-giant', what: '목책 돌파 불가사리 나온 뒤(12-09 형 「보스는 위 화면 밖에서 뭐 하는지」 · 「옆에 빈 공간」 · 두목과 장수가 한 화면에 · 길 폭 밖 땅 안 보임)', url: 'raid.html?review&stage=palisade&maxshop&at=380', pre: `for (let i = 0; i < 60 && !document.querySelector('.review-tools button[data-until="380"]'); i++) await W8(500); document.querySelector('.review-tools button[data-until="380"]').click(); await W8(800); for (let i = 0; i < 600 && document.querySelector('.review-tools button[data-until]').disabled; i++) await W8(500); document.querySelector('.review-tools').hidden = true; await W8(600); document.querySelector('#resume')?.click(); await W8(2500)`, expect: '#raid' },
   { name: 'raid-shop', what: '열전 상점(강화 끄기)', url: 'raid.html', seed: { 'hanbal.raid.meta': '{"gold": 9000, "spent": 2000, "shop": {"might": 4, "vigor": 3, "armor": 2}, "cleared": {"forest": true, "ford": true}, "best": {}, "runs": 5, "heroes": {}, "jackpots": {}, "hard": {}, "hardOn": true, "off": ["vigor"]}' }, pre: `for (let i = 0; i < 60 && !document.querySelector('.hard-row .hard-tog'); i++) await W8(500); await clk('#open-shop', 1200)`, expect: '.shop-off' },
   { name: 'credits', what: '만든 이', pre: `${TITLE_MORE} await clk('[data-act="credits-open"]', 1500)` },
   { name: 'dex', what: '도감', pre: `await clk('[data-act="dex-open"]', 2500)` },
@@ -114,6 +115,8 @@ const STATES: State[] = [
   // 본편 지도
   { name: 'map', what: '지도(아무것도 안 연 판)', save: 'none', pre: `await shut()`, expect: '.ap .next' },
   { name: 'report', what: '이번 달 보고판', save: 'none@8', pre: '', expect: '[data-act="rep-close"]' },
+  { name: 'ask-tribute', what: '사신의 청(조공 바침 · 화면 가득 · 형 12-09 윗줄과 나라 이름 겹침)', save: 'ask', pre: '', expect: '.aud .audname' },
+  { name: 'ask-demand', what: '사신의 청(내놓으라는 위협)', save: 'ask:ASK=demand', pre: '', expect: '.aud.threat .audname' },
   { name: 'report-lost', what: '보고판(진 싸움)', save: 'lost', pre: '', expect: '[data-act="rep-close"]' },
   { name: 'howwin', what: '진 싸움 뒤 이기는 법 띠', save: 'lost', pre: `await shut(); await W8(1200)` },
   { name: 'tab-army', what: '탭: 군대', save: 'none', pre: `await tab('army')`, expect: '.ap.sheet-open' },
@@ -307,6 +310,35 @@ const MEASURE = (noScroll: string, notchL: number): string => `(() => {
       const b = e.getBoundingClientRect(); if (b.width < 4 || b.height < 4) continue
       const ix = Math.min(L.right, b.right) - Math.max(L.left, b.left), iy = Math.min(L.bottom, b.bottom) - Math.max(L.top, b.top)
       if (ix > 4 && iy > 4) hit(e, 'd', '로고와 겹침 ' + Math.round(iy) + 'px')
+    }
+  }
+  // d 글 겹침 — 글자끼리 포개짐 (12-09 형 사신의 청 스크린샷 「아직도 레이아웃 부적절하고 꼬이고 난리난다」 · 윗줄 「사신의 청」 위에 나라 이름이 올라앉았다
+  //   누르는 것이 아니라 위 누름 겹침에도, 로고가 아니라 로고 겹침에도 안 잡혔다) · 글 조각의 실제 글자 사각형(Range)끼리 잰다
+  {
+    const runs = []
+    for (const [e] of content) {
+      if (!ownText(e) || e.closest('.mapwrap') || [...document.querySelectorAll('details:not([open])')].some((d) => d.contains(e) && !e.closest('summary'))) continue // 접힌 펼침(details) 속 글은 안 보인다 · 덮개 뒤에 가린 글은 아래 cover 가 거른다 (투명한 줄이 위에 얹혀도 글은 보이니 onTop 으로 거르지 않는다)
+      for (const n of e.childNodes) {
+        if (n.nodeType !== 3 || n.textContent.trim() === '') continue
+        const rg = document.createRange(); rg.selectNodeContents(n)
+        // 굴리는 판·잘라 내는 판 밖으로 나간 글은 안 보인다 — 잘라 내는 조상들의 틀로 자른 만큼만 (12-09 · 굴린 군대 판의 글이 윗줄과 겹친다고 잘못 셌다)
+        let cl = 0, ct = 0, cr = VW, cb = VH
+        for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const st = getComputedStyle(p); if (st.overflowX !== 'visible' || st.overflowY !== 'visible') { const pb = p.getBoundingClientRect(); cl = Math.max(cl, pb.left); ct = Math.max(ct, pb.top); cr = Math.min(cr, pb.right); cb = Math.min(cb, pb.bottom) } }
+        for (const q0 of rg.getClientRects()) { const q = { left: Math.max(q0.left, cl), top: Math.max(q0.top, ct), right: Math.min(q0.right, cr), bottom: Math.min(q0.bottom, cb) }; q.width = q.right - q.left; q.height = q.bottom - q.top; q.h0 = q0.height; if (q.width > 3 && q.height > 3) runs.push([e, q]) }
+      }
+    }
+    const told = new Set()
+    for (let i = 0; i < runs.length; i++) for (let j = i + 1; j < runs.length; j++) {
+      const [e1, a] = runs[i], [e2, b] = runs[j]
+      if (e1 === e2 || told.has(e2)) continue
+      const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left), iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
+      if (!(ix > 6 && iy > 0.35 * Math.min(a.h0, b.h0))) continue // 잘린 높이가 아니라 글 한 줄 높이로 견준다
+      // 떴다 사라지는 상자처럼 떠 있는(fixed·absolute·z-index) 불투명한 판 안의 글이면 아래 글을 덮은 것 — 포개져 보이지 않는다
+      //   (누름이 통과하는 알림 상자는 elementFromPoint 로 못 잡는다 · 그래서 조상을 본다)
+      const cover = (e, other) => { for (let p = e; p && p !== document.body && !p.contains(other); p = p.parentElement) { const s = getComputedStyle(p), bc = s.backgroundColor, al = bc === 'transparent' ? 0 : bc.startsWith('rgba') ? parseFloat(bc.split(',')[3]) : 1; if ((s.backgroundImage !== 'none' || al > 0.5) && (s.position === 'fixed' || s.position === 'absolute' || s.zIndex !== 'auto')) return true } return false }
+      const hid = cover(e1, e2) || cover(e2, e1)
+      if (hid) continue
+      told.add(e2); hit(e2, 'd', '글 겹침 ' + sig(e1) + ' ' + Math.round(ix) + 'x' + Math.round(iy))
     }
   }
   // d 누름 — 겹침 · 크기

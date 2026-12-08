@@ -55,7 +55,7 @@ export const AUD_CSS = `
 .ap .aud .audbg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: brightness(.62) saturate(.9); animation: audbg 2.4s ease-out both; }
 .ap .aud.threat .audbg { filter: brightness(.5) saturate(1.1) sepia(.35) hue-rotate(-20deg); }
 .ap .aud .audlord { position: absolute; right: 2%; bottom: 0; height: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; -webkit-mask: url(__ART__fx/mask-bust.png) center / 100% 100% no-repeat; mask: url(__ART__fx/mask-bust.png) center / 100% 100% no-repeat; animation: audin .7s cubic-bezier(.2, 1.1, .4, 1) .15s both; }
-.ap .aud .audtop { position: absolute; left: 16px; top: 14px; right: 16px; display: flex; align-items: center; gap: 10px; z-index: 2; animation: audup .4s ease-out .3s both; }
+.ap .aud .audtop { position: relative; margin: 14px 16px auto; display: flex; align-items: center; gap: 10px; z-index: 2; animation: audup .4s ease-out .3s both; } /* 흐름 안 · 맨 위 (12-09 형: 절대 위치라 낮은 화면에서 나라 이름 줄이 올라와 포개졌다) */
 .ap .aud .audtop .aqi { width: 34px; height: 34px; } .ap .aud .audtop b { font-size: 15px; color: var(--gold); letter-spacing: .04em; text-shadow: 0 1px 4px #000; }
 .ap .aud .audname { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 16px 6px; animation: audup .4s ease-out .45s both; }
 .ap .aud .audname .fem { width: 38px; height: 38px; } .ap .aud .audname b { font-size: clamp(20px, 3.4vw, 28px); text-shadow: 0 2px 8px #000; } .ap .aud .audname span { color: #d9ccb4; font-size: 14px; text-shadow: 0 1px 4px #000; }
@@ -126,6 +126,8 @@ export const AUD_CSS = `
 .ap .plotv .pinfo .pact2 { font-size: clamp(14px, 2.2vw, 19px); font-weight: 700; color: #fff; text-shadow: 0 2px 6px #000; }
 .ap .plotv .pinfo .paft { font-size: 13px; color: #ffd0c0; background: #3a0a06b0; border: 1px solid #c8503a88; border-radius: 8px; padding: 1px 8px; }
 @keyframes pstamp { 0% { transform: rotate(-12deg) scale(2.6); opacity: 0; } 60% { transform: rotate(-12deg) scale(.92); opacity: 1; } 100% { transform: rotate(-12deg) scale(1); } }
+/* 낮은 가로 화면(폰 가로 360~430) — 한 화면에 굴림 없이 다 들어오게 줄 간격을 줄인다 */
+@media (max-height: 440px) { .ap .aud { min-height: 0; } .ap .aud .audtop { margin: 8px 14px auto; } .ap .aud .audtop .aqi { width: 26px; height: 26px; } .ap .aud .audname { margin: 6px 14px 4px; } .ap .aud .audname .fem { width: 30px; height: 30px; } .ap .aud .audname img.mood { width: 32px; height: 32px; } .ap .aud .audsay { margin: 0 14px 6px; padding: 8px 12px; font-size: 15px; line-height: 1.4; } .ap .aud .audwhat { margin: 0 14px 8px; padding: 6px 10px; font-size: 13px; } .ap .aud .audbtns { padding: 0 14px 10px; gap: 8px; } .ap .aud .audbtns .btn { padding: 8px; font-size: 16px; gap: 2px; } }
 @media (max-width: 640px) { .ap .aud .audlord { opacity: .55; right: -10%; } .ap .aud .audsay, .ap .aud .audwhat { max-width: none; } .ap .pact .psay { width: 86%; } }
 @media (prefers-reduced-motion: reduce) { .ap .aud *, .ap .pact * { animation: none !important; opacity: 1 !important; } }
 `
