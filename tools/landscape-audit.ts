@@ -409,7 +409,8 @@ const pickNames = (all: State[]): State[] => names.length === 0 ? all : all.filt
 const states = pickNames(STATES)
 if (states.length === 0) { console.error('그런 상태가 없다 — --list 로 본다'); process.exit(2) }
 // 판 저장은 실행마다 새로 만든다 — 규칙(src/realm)이 바뀌면 옛 판이 안 열려 스플래시에서 멈췄다 (병렬의 자식은 부모가 만든 것을 쓴다)
-if (opt('part') === undefined && existsSync(SAVE_DIR)) rmSync(SAVE_DIR, { recursive: true, force: true })
+// 폴더째 지우지 않고 안의 파일만 — 폴더를 지웠다 만들면 띄워 둔 vite 의 감시 핸들이 끝없이 돌았다 (12-09)
+if (opt('part') === undefined && existsSync(SAVE_DIR)) for (const f of readdirSync(SAVE_DIR)) rmSync(`${SAVE_DIR}/${f}`, { recursive: true, force: true })
 mkdirSync(SAVE_DIR, { recursive: true })
 
 /** 판 저장 — kind[@달][:K=V,K=V] · 없으면 tools/phone-save.ts 로 만든다 */

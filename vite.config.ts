@@ -74,6 +74,8 @@ const r19Stills = (): string[] => {
 export default defineConfig(({ command, mode }) => ({
   base: process.env.PUBLIC_BASE ?? '/',
   plugins: [stripTuneLabels(), buildStamp(), r19Overlay(command === 'serve' && mode === 'r19')],
+  // 도구 결과물은 안 본다 — landscape-audit 가 saves 폴더를 지웠다 만들자 Windows 감시 핸들이 「rename」을 초당 600번씩 끝없이 내 vite 가 놀면서 코어 1.9개를 먹었다 (12-09 · 37시간)
+  server: { watch: { ignored: ['**/tools/out/**'] } },
   define: {
     __BUILD_ID__: JSON.stringify(command === 'build' ? BUILD_ID : 'dev'), __START_ART__: JSON.stringify(START_ART),
     __R19_STILLS__: JSON.stringify(command === 'serve' && mode === 'r19' ? r19Stills() : []),
