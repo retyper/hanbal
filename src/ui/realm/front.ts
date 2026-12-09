@@ -695,7 +695,6 @@ export function endingHtml(k: FrontKit, r: Realm, history: History, keep = '', f
   // 이긴 길마다 군기 둘레가 다르다 (11-09 제미나이 · 같은 남색 군기 · 맹주 = 모인 여러 나라 깃발 · 쇠의 뱃길 = 배·노·덩이쇠 · 큰 제사 = 솟대·신단수·청동 거울) · 통일은 처음 군기
   const winLogo = path === 'suzerain' || path === 'ironsea' || path === 'rite' ? `game-win-${path}` : 'game-win-logo'
   h += winFxHtml(win ? t('end.win') : t('end.lose'), '', shots.length * (FILM_S - FILM_OVERLAP_S) + FILM_LEAD_S + 0.6, !win, false, false, `${k.art}ui/${winLogo}.png`)
-  h += `<span class="skip">${t('end.skip')}</span>`
   h += `<button class="fnav fprev" data-act="film-prev" aria-label="${t('end.prevAria')}">‹</button><button class="fnav fnext" data-act="film-next" aria-label="${t('end.nextAria')}">›</button></div>`
   h += `<div class="after" style="--n:${shots.length + 1}">`
   h += `<p class="mute">${k.emblem(me, 'cem')}${k.esc(name(me))} · ${k.esc(seasonLabel(r, r.outcome?.season ?? r.season))}${win ? '' : t('end.over')}</p>`

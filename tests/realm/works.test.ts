@@ -43,7 +43,7 @@ describe('일터 단 올리기', () => {
     assert.ok(m1 > 1 && m2 > m1 && m3 > m2, `${m1} ${m2} ${m3}`)
     // 효과 몫이 곱으로 커진다 — 2단은 1단 몫의 workLv2Gain 배
     assert.ok(Math.abs((m2 - 1) / (m1 - 1) - P.realm.workLv2Gain) < 1e-9)
-    assert.equal(workBlocked(r, r.player, 'our-cap', 'paddy'), '다 올렸다')
+    assert.equal(workBlocked(r, r.player, 'our-cap', 'paddy'), '다 올렸습니다')
     assert.equal(canWork(r, r.player, 'our-cap', 'paddy'), false)
     assert.equal(workBlocked(r, r.player, 'our-cap', 'yard'), null) // 터가 남으면 다른 일터도 (형 11-05: 논을 지으면 다른 걸 못 짓는 게 말이 안 된다)
   })
@@ -82,7 +82,7 @@ describe('터 — 땅 크기대로 여러 일터 (형 11-05)', () => {
     assert.ok(lotCap(cap) > lotCap(village))
     // 터를 다 채우면 새 일터는 막힌다 (올리기는 된다)
     r.nodes['our-cap'] = { ...cap, sites: [{ what: 'paddy', lv: 1 }, { what: 'yard', lv: 1 }, { what: 'market', lv: 1 }, { what: 'smithy', lv: 1 }] }
-    assert.match(workBlocked(r, r.player, 'our-cap', 'saltpan') ?? '', /터가 다 찼다|맞지 않는다/)
+    assert.match(workBlocked(r, r.player, 'our-cap', 'saltpan') ?? '', /터가 다 찼습니다|맞지 않습니다/)
     assert.equal(workBlocked(r, r.player, 'our-cap', 'paddy'), null)
   })
   it('같은 일터를 여러 터에 — 논 둘이면 몫이 더해지고 · 터마다 따로 단을 올린다 (형 11-09)', () => {
@@ -123,7 +123,7 @@ describe('터 닦기 (형 11-08: 자물쇠 건 터는 공사로 연다)', () => 
     const g0 = r.stock[r.player]!.grain
     r = advance(r, [{ kind: 'clearLot', faction: r.player, node: 'our-cap' }]).next
     assert.ok(r.stock[r.player]!.grain <= g0 - c.grain, '곡식이 든다')
-    assert.equal(clearBlocked(r, r.player, 'our-cap'), '짓는 중이다')
+    assert.equal(clearBlocked(r, r.player, 'our-cap'), '짓는 중입니다')
     for (let i = 0; i < 12 && (r.clears ?? []).length > 0; i++) { r.stock[r.player]!.grain = 100000; r = advance(r, []).next }
     assert.equal(lotCap(r.nodes['our-cap']), Math.round(P.realm.workLotTown) + 1)
     assert.equal(clearBlocked(r, r.player, 'our-cap'), '더 닦을 땅이 없다')

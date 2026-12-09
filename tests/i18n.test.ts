@@ -84,13 +84,13 @@ describe('첫 화면 한국어 출력은 그대로', () => {
   it('불러온 판 목록', () => {
     const h = slotsHtml(kit, [{ seed: 7, nation: 'baekje', name: '백제', region: 'tutorial', season: 0, at: new Date().toISOString() }], 7)
     assert.ok(h.includes('<small class="slh">끝나지 않은 판</small>'))
-    assert.ok(h.includes('aria-label="이 판 지우기">한 번 더 누르면 지운다</button>'))
+    assert.ok(h.includes('aria-label="이 판 지우기">한 번 더 누르면 지웁니다</button>'))
     assert.ok(h.includes('· 방금</small>'))
   })
   it('판 고르기 머리', () => {
     const h = boardHtml(kit, true, new Set(BOARDS.map((b) => b.id)))
     assert.ok(h.includes('data-act="fr-back">‹ 처음으로</button><h2>어느 이야기로 시작할까</h2>'))
-    assert.ok(h.includes('<p class="fine">새 게임을 시작하면 지금 판은 끝난 판으로 기록된다.</p>'))
+    assert.ok(h.includes('<p class="fine">새 게임을 시작하면 지금 판은 끝난 판으로 기록됩니다.</p>'))
   })
   it('영어로는 갈아입는다', () => {
     forceLang('en')

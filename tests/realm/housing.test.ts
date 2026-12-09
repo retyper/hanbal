@@ -55,7 +55,7 @@ describe('움집 마을 — 품을 늘린다', () => {
       r = build(r)
       assert.equal(lvOf(r.nodes['our-cap'], 'housing'), lv)
       assert.equal(homeRoom(r.nodes['our-cap']!), want(lv), `${lv}단`)
-      assert.equal(workEffect('housing', lv), `품 +${Math.round(Math.min(R.workHouseRoomMax, R.workHouseRoom * (lv === 1 ? 1 : lv === 2 ? R.workLv2Gain : R.workLv3Gain)) * 100)}%`)
+      assert.equal(workEffect('housing', lv), `살 자리 +${Math.round(Math.min(R.workHouseRoomMax, R.workHouseRoom * (lv === 1 ? 1 : lv === 2 ? R.workLv2Gain : R.workLv3Gain)) * 100)}%`)
     }
     assert.ok(want(1) > base && want(2) > want(1) && want(3) > want(2))
   })

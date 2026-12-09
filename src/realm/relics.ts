@@ -404,7 +404,7 @@ export function fxText(f: RelicFx, lv = 1, c: ClockKind = NEW_CLOCK): string {
     case 'steady': return `함께 싸우는 군사가 지는 합에서 사기가 ${pct(1 - v)} 덜 꺾인다`
     case 'escape': return `싸움에서 잡히거나 쓰러질 때 다친 몸으로 빠져나온다 (판마다 ${v}번)`
     case 'march': return `이끄는 군대가 길에서 ${v}${turnOf(c)} 덜 걸린다 (적어도 한 ${turnOf(c)})`
-    case 'feast': return `호궤에 드는 곡식 −${pct(1 - v)}`
+    case 'feast': return `군사 잔치에 드는 곡식 −${pct(1 - v)}`
     case 'woo': return `회유할 때 마음의 벽이 ${times(v)}배 빨리 깎인다`
     case 'blessing': return `나라 제사 효과 ${times(v)}배 (무당 핏줄과 같다)`
     case 'altar': return `큰 제사 길에 내리 지낼 제사 −${v}`

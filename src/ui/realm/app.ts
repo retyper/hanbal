@@ -3515,7 +3515,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const out = ids.reduce((s, id) => s + Math.max(0, -d(id)), 0)
     const lim = placeLimit(base, me())
     let h = `<button class="btn ghost sm hback" data-act="tab" data-tab="people">${tr('pp.back')}</button>`
-    h += `<h3 class="sech home">${icon('unit-porters')}${tr('pp.place')} <small class="mute">${tr('pp.old')}</small> ${guideBtn('place')}</h3>`
+    h += `<h3 class="sech home">${icon('unit-porters')}${tr('pp.place')} ${guideBtn('place')}</h3>`
     h += `<div class="plpool${pool > 0 ? ' full' : ''}"><span>${tr('pp.pool')}</span><b>${tr('pp.hhN', { n: pool })}</b><small>${tr('pp.moved', { turn: turnWord(base), out, lim })}${out > 0 ? ` ${costHtml({ grain: Math.ceil(out * P.realm.migrateGrain) })}` : ''}</small></div>`
     for (const id of ids) {
       const n = base.nodes[id]!
@@ -6732,7 +6732,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         : openAsks(realm!, me()).filter((a) => answers[a.id] === undefined).map((a) => audienceHtml(a))[0]
           ?? wandArrivals().filter((w) => answers[wandKey(w.hero.id)] === undefined).map(wandCard)[0] ?? ''
       return `<div class="mcard fulld"><div class="mt">${icon(SEASON_ICON[season], 'sic')}<b>${esc(seasonLabel(r))}</b><span>${tr('rep.todoLabel')} <b class="rdn">${todo}</b></span></div>`
-        + `<div class="rdecide full">${first}</div><p class="fdnote">${todo > 1 ? tr('rep.nextOne', { n: todo - 1 }) : tr('rep.nextNews', { turn: turnWord(r) })}</p></div>`
+        + `<div class="rdecide full">${first}</div></div>` // 「고르면 이 달의 소식이 이어진다」 안내 줄 뺌 (12-09 형 「이건 없애버려」 · 남은 수는 위 띠에)
     }
     // 고을을 쥐었거나 잃었다 — 어디인지 큰 그림과 함께 하나씩, 확인만 누르고 넘어간다 (형 10-25)
     // 싸워서 쥔 고을은 뺀다 — 전장 끝 화면이 「차지했다」를 보였고 「획득!」이 또 뜬다 (긴급 위원회 11-04 · 싸움 하나에 걷을 것이 넷이었다)
@@ -7177,7 +7177,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         ? `<button class="trow${t === pick ? ' on' : ''}${t === TIER_MAX ? ' apex' : ''}" data-act="tier-pick" data-v="${t}" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}" aria-pressed="${t === pick}" title="${esc(LEVEL_LINE[t] ?? '')}">${body}</button>`
         : `<button class="trow locked" data-act="busy" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}"${noBtn(tr('tp.locked'))}>${body}</button>`
     }
-    const note = pick === undefined ? tr('tp.choose') : LEVEL_LINE[pick] ?? ''
+    const note = pick === undefined ? '' : LEVEL_LINE[pick] ?? '' // 「난이도를 고르면 설명을 볼 수 있습니다」 뺌 (12-09 unslop K1)
     return h + `</div><p class="texplain" aria-live="polite">${esc(note)}</p></div>`
   }
 
@@ -7378,7 +7378,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     let motes = ''
     for (let i = 0; i < 14; i++) motes += `<i style="--x:${(i * 43) % 100}%;--t:${((i * 0.41) % 3).toFixed(2)}s;--sp:${(5 + ((i * 0.7) % 3)).toFixed(2)}s"></i>`
     root.insertAdjacentHTML('beforeend', `<div class="cere bridal" style="--s:${S}s;--n:${BRIDAL_SHOTS.length}">${pics}<i class="bveil"></i><div class="bmote">${motes}</div>`
-      + `<div class="bpair">${bust(x, 'cf')}<b>${esc(x.name)} · ${esc(sp.name)}</b>${bust(sp, 'cf')}</div><span class="bskip">${tr('cw.close')}</span></div>`)
+      + `<div class="bpair">${bust(x, 'cf')}<b>${esc(x.name)} · ${esc(sp.name)}</b>${bust(sp, 'cf')}</div></div>`)
     const el = root.lastElementChild as HTMLElement
     music.bridal()
     let gone = false
@@ -7516,10 +7516,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     root.querySelector('.bview')?.remove()
     // 고리 영상이 있으면 크게 숨 쉬는 초상 (형 11-05 · live2d 같은 idle) · 없으면 그림
     if (loop !== undefined && loop !== '') {
-      root.insertAdjacentHTML('beforeend', `<div class="bview" data-act="bust-close" role="dialog" aria-label="${tr('cw.bigAria')}"><span class="vfull"><video class="vloop${sqCls(loop)}" src="${loop}" poster="${src}" autoplay muted loop playsinline></video>${awakeningGemHtml(elem, ART)}</span><small>${tr('cw.close')}</small></div>`)
+      root.insertAdjacentHTML('beforeend', `<div class="bview" data-act="bust-close" role="dialog" aria-label="${tr('cw.bigAria')}"><span class="vfull"><video class="vloop${sqCls(loop)}" src="${loop}" poster="${src}" autoplay muted loop playsinline></video>${awakeningGemHtml(elem, ART)}</span></div>`)
       return
     }
-    root.insertAdjacentHTML('beforeend', `<div class="bview" data-act="bust-close" role="dialog" aria-label="${tr('cw.bigAria')}"><img alt=""><small>${tr('cw.close')}</small></div>`)
+    root.insertAdjacentHTML('beforeend', `<div class="bview" data-act="bust-close" role="dialog" aria-label="${tr('cw.bigAria')}"><img alt=""></div>`)
     const img = root.querySelector<HTMLImageElement>('.bview img')!
     img.addEventListener('error', () => { if (img.src !== new URL(src, location.href).href) img.src = src }, { once: true })
     img.src = src.replace('/bust/', '/bust-hd/')
