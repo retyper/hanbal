@@ -3747,13 +3747,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const why = a.why !== undefined && readsMind(r, a.from) ? ` · <span class="mute">${esc(tr('aud.mind', { why: whyLine(a.why, a.about !== undefined ? (r.factions[a.about]?.name ?? '') : '') }))}</span>` : ''
     // 받으면 오가는 것 — 저쪽이 주는 것은 ▲, 우리가 내는 것은 ▼
     const swap = `${gainHtml(a.give)}${costHtml(a.take)}`
-    let h = `<div class="aud${threat ? ' threat' : ''}"><i class="audbg" style="background-image:url('${ART}event/event-court-hall.jpg')"></i>${face}`
+    let h = `<div class="aud${threat ? ' threat' : ''}"><i class="audbg" style="background-image:url('${ART}event/event-court-hall.jpg')"></i>${face}<div class="audcol">`
     h += `<div class="audtop">${icon(`ask-${threat ? 'tribute' : a.kind}`, 'aqi')}<b>${tr('ak.head', { kind: esc(ASK_KIND_NAME[a.kind]) })}</b></div>`
     h += `<div class="audname">${emblem(a.from, 'fem')}<b>${esc(f?.name ?? '')}</b>${lead !== undefined && lead.name !== f?.name ? `<span>${esc(lead.name)}</span>` : ''}${moodImg(ART, md.mood)}${relChipHtml(r, a.from)}</div>`
     h += `<div class="audsay">${typed(say.text, esc)}</div>`
     h += `<div class="audwhat">${esc(what)}${why}</div>`
     h += `<div class="audbtns"><button class="btn${ans === true ? ' on' : ''}" data-act="answer" data-id="${a.id}" data-yes="1"><b>${tr('ak.yes')}</b>${swap !== '' ? `<small>${swap}</small>` : ''}</button>`
-    h += `<button class="btn ghost${ans === false ? ' on' : ''}" data-act="answer" data-id="${a.id}" data-yes="0"><b>${tr('ak.no')}</b><small>${threat ? tr('aud.war') : tr('aud.cool')}</small></button></div></div>`
+    h += `<button class="btn ghost${ans === false ? ' on' : ''}" data-act="answer" data-id="${a.id}" data-yes="0"><b>${tr('ak.no')}</b><small>${threat ? tr('aud.war') : tr('aud.cool')}</small></button></div></div></div>`
     return h
   }
 

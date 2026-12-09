@@ -51,30 +51,34 @@ export function typed(text: string, esc: (s: string) => string, start = 0.6, per
 
 export const AUD_CSS = `
 /* 알현 — 청이 왔다 (형 10-25: 문명처럼 군장이 들어와 말한다) */
-.ap .aud { position: relative; overflow: hidden; border-radius: 16px; width: min(100%, 1080px); align-self: center; margin: 0 auto; min-height: min(66vh, 600px); display: flex; flex-direction: column; justify-content: flex-end; background: #120c08; box-shadow: 0 14px 40px #000c; }
+.ap .aud { position: relative; overflow: hidden; border-radius: 16px; width: min(100%, 1080px); align-self: center; margin: 0 auto; height: clamp(220px, calc(100dvh - 124px), 560px); container-type: size; background: #120c08; box-shadow: 0 14px 40px #000c; } /* 12-09 형 「단추는 크고 인물은 구석에 작고 말이 떨어져 있다」 → 인물 왼쪽 크게 · 말풍선이 인물 입에서 · 단추 작게 */
 .ap .aud .audbg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: brightness(.62) saturate(.9); animation: audbg 2.4s ease-out both; }
 .ap .aud.threat .audbg { filter: brightness(.5) saturate(1.1) sepia(.35) hue-rotate(-20deg); }
-.ap .aud .audlord { position: absolute; right: 2%; bottom: 0; height: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; -webkit-mask: url(__ART__fx/mask-bust.png) center / 100% 100% no-repeat; mask: url(__ART__fx/mask-bust.png) center / 100% 100% no-repeat; animation: audin .7s cubic-bezier(.2, 1.1, .4, 1) .15s both; }
-.ap .aud .audtop { position: relative; margin: 14px 16px auto; display: flex; align-items: center; gap: 10px; z-index: 2; animation: audup .4s ease-out .3s both; } /* 흐름 안 · 맨 위 (12-09 형: 절대 위치라 낮은 화면에서 나라 이름 줄이 올라와 포개졌다) */
+.ap .aud .audlord { position: absolute; left: 0; bottom: 0; height: 100%; width: min(100cqh, 42cqw); object-fit: cover; object-position: top; -webkit-mask: url(__ART__fx/mask-bust.png) center / 100% 100% no-repeat; mask: url(__ART__fx/mask-bust.png) center / 100% 100% no-repeat; animation: audinl .7s cubic-bezier(.2, 1.1, .4, 1) .15s both; }
+.ap .aud .audcol { position: absolute; top: 0; bottom: 0; right: 0; left: calc(min(100cqh, 42cqw) - 28px); z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 16px 14px 0; }
+.ap .aud .audtop { position: relative; margin: 0 0 auto; display: flex; align-items: center; gap: 8px; z-index: 2; animation: audup .4s ease-out .3s both; }
 .ap .aud .audtop .aqi { width: 34px; height: 34px; } .ap .aud .audtop b { font-size: 15px; color: var(--gold); letter-spacing: .04em; text-shadow: 0 1px 4px #000; }
-.ap .aud .audname { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 16px 6px; animation: audup .4s ease-out .45s both; }
+.ap .aud .audname { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 0 0 14px; animation: audup .4s ease-out .45s both; }
 .ap .aud .audname .fem { width: 38px; height: 38px; } .ap .aud .audname b { font-size: clamp(20px, 3.4vw, 28px); text-shadow: 0 2px 8px #000; } .ap .aud .audname span { color: #d9ccb4; font-size: 14px; text-shadow: 0 1px 4px #000; }
 .ap .aud .audname span.rel { margin-left: 0; padding: 3px 10px; font-size: 13px; text-shadow: none; color: #e6d8c6; background: #3a2c1ecc; } /* 우리와의 사이 — 탈 옆 (형 10-27) */
 .ap .aud .audname span.rel.war { background: #4a2420ee; color: #f1b8a8; } .ap .aud .audname span.rel.truce { background: #23331fee; color: #cfeabf; } .ap .aud .audname span.rel.ally { background: #1f2c40ee; color: #b8d4f4; }
 .ap .aud .audname img.mood { width: 40px; height: 40px; animation: audpop .5s cubic-bezier(.3, 1.6, .5, 1) .9s both; }
-.ap .aud .audsay { position: relative; z-index: 2; margin: 0 16px 10px; max-width: min(640px, 70%); padding: 12px 16px; border-radius: 14px 14px 14px 4px; background: #f3ead6; color: #2a1d10; font-size: clamp(15px, 2.2vw, 19px); line-height: 1.5; box-shadow: 0 6px 20px #000a; animation: audup .35s ease-out .5s both; }
+.ap .aud .audsay { position: relative; z-index: 2; margin: 0; padding: 12px 18px; border-radius: 6px 16px 16px 16px; background: #f3ead6; color: #2a1d10; font-size: clamp(16px, 2.3vw, 20px); line-height: 1.5; box-shadow: 0 6px 20px #000a; animation: audup .35s ease-out .5s both; }
+.ap .aud .audsay::before { content: ''; position: absolute; left: -14px; top: 10px; border: 8px solid transparent; border-right: 10px solid #f3ead6; border-top-color: #f3ead6; } /* 꼬리가 인물 쪽 */
+.ap .aud.threat .audsay::before { border-right-color: #c8503a; border-top-color: #c8503a; }
 .ap .aud.threat .audsay { background: #2a0e0a; color: #ffd8cc; border: 1.5px solid #c8503a; }
 .ap .aud .audsay i { font-style: normal; opacity: 0; animation: audch .01s linear var(--d) forwards; }
-.ap .aud .audwhat { position: relative; z-index: 2; margin: 0 16px 12px; padding: 8px 12px; border-radius: 10px; background: #000a; font-size: 14px; color: #efe6d2; max-width: min(640px, 72%); animation: audup .4s ease-out 1.1s both; }
-.ap .aud .audbtns { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 16px; animation: audup .4s ease-out 1.3s both; }
-.ap .aud .audbtns .btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px; font-size: 17px; }
+.ap .aud .audwhat { position: relative; z-index: 2; margin: 0 0 0 14px; padding: 6px 12px; border-radius: 10px; background: #000a; font-size: 14px; color: #efe6d2; animation: audup .4s ease-out 1.1s both; }
+.ap .aud .audbtns { position: relative; z-index: 2; display: flex; gap: 10px; margin: auto 0 0 14px; animation: audup .4s ease-out 1.3s both; }
+.ap .aud .audbtns .btn { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; min-width: 150px; padding: 9px 18px; font-size: 16px; }
 .ap .aud .audbtns .btn.on { box-shadow: 0 0 0 2px var(--gold), 0 0 18px #ffd27a88; }
-.ap .aud .audbtns small { font-size: 12px; color: #d9ccb4; font-weight: 500; }
+.ap .aud .audbtns small { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: #d9ccb4; font-weight: 500; }
 .ap .gain { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .ap .gain .gg { display: inline-flex; align-items: center; gap: 1px; padding: 0 6px 0 3px; border-radius: 999px; background: #10301ad0; border: 1px solid #4ac87a99; color: #c8ffd8; font-size: 12.5px; font-weight: 700; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .ap .gain .gg i { font-style: normal; font-size: 9px; color: #5aff8a; margin-right: 1px; } .ap .gain .cgi { width: 16px; height: 16px; object-fit: contain; }
 @keyframes audbg { from { transform: scale(1.12); } to { transform: none; } }
 @keyframes audin { from { transform: translateX(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes audinl { from { transform: translateX(-30%); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes audup { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes audpop { 0% { transform: scale(0) rotate(-30deg); } 70% { transform: scale(1.25) rotate(8deg); } 100% { transform: none; } }
 @keyframes audch { to { opacity: 1; } }
@@ -127,7 +131,7 @@ export const AUD_CSS = `
 .ap .plotv .pinfo .paft { font-size: 13px; color: #ffd0c0; background: #3a0a06b0; border: 1px solid #c8503a88; border-radius: 8px; padding: 1px 8px; }
 @keyframes pstamp { 0% { transform: rotate(-12deg) scale(2.6); opacity: 0; } 60% { transform: rotate(-12deg) scale(.92); opacity: 1; } 100% { transform: rotate(-12deg) scale(1); } }
 /* 낮은 가로 화면(폰 가로 360~430) — 한 화면에 굴림 없이 다 들어오게 줄 간격을 줄인다 */
-@media (max-height: 440px) { .ap .aud { min-height: 0; } .ap .aud .audtop { margin: 8px 14px auto; } .ap .aud .audtop .aqi { width: 26px; height: 26px; } .ap .aud .audname { margin: 6px 14px 4px; } .ap .aud .audname .fem { width: 30px; height: 30px; } .ap .aud .audname img.mood { width: 32px; height: 32px; } .ap .aud .audsay { margin: 0 14px 6px; padding: 8px 12px; font-size: 15px; line-height: 1.4; } .ap .aud .audwhat { margin: 0 14px 8px; padding: 6px 10px; font-size: 13px; } .ap .aud .audbtns { padding: 0 14px 10px; gap: 8px; } .ap .aud .audbtns .btn { padding: 8px; font-size: 16px; gap: 2px; } }
-@media (max-width: 640px) { .ap .aud .audlord { opacity: .55; right: -10%; } .ap .aud .audsay, .ap .aud .audwhat { max-width: none; } .ap .pact .psay { width: 86%; } }
+@media (max-height: 440px) { .ap .aud .audtop .aqi { width: 26px; height: 26px; } .ap .aud .audtop b { font-size: 14px; } .ap .aud .audname .fem { width: 30px; height: 30px; } .ap .aud .audname img.mood { width: 32px; height: 32px; } .ap .aud .audcol { gap: 6px; padding: 8px 14px 10px 0; } .ap .aud .audsay { padding: 9px 14px; font-size: 16px; line-height: 1.45; } .ap .aud .audwhat { padding: 5px 10px; font-size: 13px; } .ap .aud .audbtns .btn { padding: 7px 16px; } }
+@media (max-width: 640px) { .ap .aud { height: auto; min-height: 62vh; container-type: normal; } .ap .aud .audlord { width: 70%; left: auto; right: -12%; opacity: .5; } .ap .aud .audcol { position: relative; inset: auto; min-height: 62vh; padding: 12px 14px; } .ap .aud .audsay::before { display: none; } .ap .pact .psay { width: 86%; } }
 @media (prefers-reduced-motion: reduce) { .ap .aud *, .ap .pact * { animation: none !important; opacity: 1 !important; } }
 `
