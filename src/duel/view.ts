@@ -9,7 +9,7 @@ import { pn } from '../i18n/raid.ts'
 import { makeRng } from '../core/rng.ts'
 import { AWAKEN_ART, AWAKEN_LOOP, loopFile } from '../realm/data/awaken-art.ts'
 import { SPRITE_PX } from '../realm/data/spritePx.ts'
-import { DUEL_ATLASES, LEGACY_ATLAS, fighterMotion, pxAtlas, type FighterAtlas } from './fighter-motion.ts'
+import { DUEL_ATLASES, LEGACY_ATLAS, arenaAttackFrame, fighterMotion, pxAtlas, type FighterAtlas } from './fighter-motion.ts'
 import { HAEBI_KO as KO, HAEBI_END as KO_END } from '../tune/params.ts'
 import { fallCells, fallTime, koSkippable } from '../raid/ko.ts'
 import { STRIP_CELLS, usesCompanion } from '../raid/hero-idle.ts'
@@ -244,6 +244,7 @@ const loaded = (im: HTMLImageElement | null): boolean => im === null || (im.comp
 const fightArtReady = (): boolean => loaded(sprMe) && loaded(sprFoe) && loaded(foeArt)
 let entranceShade: CanvasGradient | null = null
 let duel = createArena({ seed, muMe, muFoe, tier })
+const contactTick: Record<Side, number> = { me: -1, foe: -1 }
 const controls = arenaControls(host)
 cleanups.push(controls.close)
 let acc = 0
@@ -473,6 +474,7 @@ skipBtn.addEventListener('click', fight)
 
 function begin(): void {
   duel = createArena({ seed, muMe, muFoe, tier })
+  contactTick.me = contactTick.foe = -1
   controls.show(false)
   pops.length = 0; sparks.length = 0
   acc = 0; last = 0; shake = 0
@@ -614,6 +616,8 @@ function position(f: Fighter) {
 }
 function contact(e: Strike, now: number): void {
   const ours = e.target === 'me', f = ours ? duel.me : duel.foe
+  const attacker = opponent(e.target)
+  if ((e.contact === 'hit' || e.contact === 'block') && duel[attacker].hitAt === duel.t) contactTick[attacker] = duel.t
   const p = position(f), y = p.y - H * .12
   if (e.contact === 'parry' || e.contact === 'grapple') {
     const parry = e.contact === 'parry'
@@ -781,16 +785,16 @@ function grapplePose(f: Fighter, atlas: FighterAtlas, owner: Side, phase: number
 function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
   const isMe = f === duel.me, atlas = atlasOf(im)
   const lost = isMe ? duel.over === 'kod' : duel.over === 'ko'
-  const wind = f.action === 'attack' && duel.t < f.hitAt
-  const kind = wind ? 'windup' : f.action
-  const age = (duel.t - (kind === 'attack' ? f.hitAt : f.since)) * 1000 / P.duel.hz
-  const pose = fighterMotion(atlas, { kind, t0: now - age }, now, false, lost ? 'dead' : null, lost ? now-endAt : undefined, calmMotion)
+  const kind = f.action
+  const age = (duel.t - f.since) * 1000 / P.duel.hz
+  let frame = !lost && kind === 'attack'
+    ? arenaAttackFrame(atlas, duel.t, f.since, f.hitAt, f.readyAt, duel.t < f.hitAt || contactTick[isMe ? 'me' : 'foe'] === f.hitAt)
+    : fighterMotion(atlas, { kind, t0: now - age }, now, false, lost ? 'dead' : null, lost ? now-endAt : undefined, calmMotion).frame
   const stride = Math.floor(duel.t / Math.max(1,P.duel.hz*.095))
-  let frame = pose.frame
   if (!lost && f.walking && kind === 'idle') {
     frame = atlas.attack[0] === 5 ? 1 + stride % 4 : 4 + stride % 8
   } else if (!lost && kind === 'guard') {
-    frame = atlas.guard[atlas.guard.length - 1] ?? pose.frame
+    frame = atlas.guard[atlas.guard.length - 1] ?? frame
   }
   const counter = duel.counter
   const phase = counter ? (duel.t - counter.since) / P.duel.hz : 0

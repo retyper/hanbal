@@ -1,3 +1,4 @@
+import {motionFindings} from './asset-motion.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {packedRejection,validSourceGrid} from './asset-regeneration.mjs'
@@ -40,6 +41,10 @@ test('HD provenance is tied to actual pixels, registered cell dimensions and nat
   const meta = {...layout,feet:312,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),
     scale:{grid:1.3},sources:{grid:'master.png'}}
   assert.equal(validHdMetadata(meta,bytes,layout),true)
+  const singleSheet = {...meta,scale:1.24,sources:['native-grid.png']}
+  assert.equal(validHdMetadata(singleSheet,bytes,layout),true)
+  assert.equal(validHdMetadata({...singleSheet,scale:1.301},bytes,layout),false)
+  assert.equal(validHdMetadata({...singleSheet,sources:['native-grid.png','other.png']},bytes,layout),false)
   assert.equal(validHdMetadata({...meta,scale:{grid:1.301}},bytes,layout),false)
   assert.equal(validHdMetadata(meta,Buffer.from('different pixels'),layout),false)
   assert.equal(validHdMetadata({...meta,cols:9},bytes,layout),false)
@@ -75,12 +80,35 @@ test('a candidate whose idle layout differs from the live strip is flagged (moun
   assert.equal(layoutChanged({width:63,area:5434},{width:66,area:5783}), null)
   assert.equal(layoutChanged({width:87,area:6602},{width:81,area:6600}), null)
 })
-test('adult-woman downed-pose rule applies to base-w strips and named extras only', async ()=>{
+test('adult-woman downed-pose rule covers numbered and named strips, including HD', async ()=>{
   const {isAdultWoman, ADULT_WOMAN_FALL} = await import('./asset-vision.mjs')
   assert.equal(isAdultWoman('gen-base-w-50-siljik-mulga'), true)
   assert.equal(isAdultWoman('gen-aw1-base-w-43-uga-nuri'), true)
+  for (const key of ['gen-aw1-mir', 'gen-aw1-mulsae', 'gen-aw1-nuri', 'gen-aw1-odi', 'gen-soseono']) {
+    assert.equal(isAdultWoman(key), true, key)
+    assert.equal(isAdultWoman(key + '_hd'), true, key + '_hd')
+  }
   assert.equal(isAdultWoman('gen-soebo'), false)
   assert.equal(isAdultWoman('gen-base-g-70-siljik-pado'), false)
   assert.equal(isAdultWoman('gen-maehwa', ['gen-maehwa']), true)
   assert.match(ADULT_WOMAN_FALL, /head on the left/)
+  assert.match(ADULT_WOMAN_FALL, /emerge from the waist/)
+  assert.match(reviewBlock(pass, sha1, original, original, true), /cell 19/)
+  assert.equal(reviewBlock({...pass, fallRule:true}, sha1, original, original, true), null)
+})
+
+test('walk validation rejects a half-cycle copied into the opposite stride', () => {
+  const cw = 15, ch = 15, w = cw * 20
+  const makeStrip = (walk) => {
+    const px = new Uint8Array(w * ch * 4)
+    for (const [index, x] of walk.entries()) {
+      for (let y = 4; y < 11; y++) {
+        px[(y * w + (index + 4) * cw + x) * 4 + 3] = 255
+      }
+    }
+    return { cw, ch, img: { w, h: ch, px } }
+  }
+  const findWalkRepeat = (walk) => motionFindings(makeStrip(walk), Array(20).fill(0), { strictWalk: true }).find(x => x.code === 'repeat' && x.phase === '걷기')
+  assert.deepEqual(findWalkRepeat([3, 4, 5, 6, 3, 4, 5, 6])?.frames, [4, 5, 6, 7, 8, 9, 10, 11])
+  assert.equal(findWalkRepeat([3, 4, 5, 6, 3, 4, 5, 7]), undefined)
 })

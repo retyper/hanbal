@@ -12,6 +12,7 @@ import { ISLES, LAND, RIVERS } from '../../realm/data/regions/yeongnam-geo.ts'
 import { yeongnamPos } from '../../realm/data/regions/yeongnam.ts'
 import { worldGeoOf } from '../../realm/data/regions/index.ts'
 import type { RegionId } from '../../realm/types.ts'
+import { reliefLandRings, type ReliefLand } from '../../realm/data/regions/geoframe.ts'
 
 import type { Pt } from '../../realm/data/regions/route-geometry.ts'
 export { ferryAt, routePoints } from '../../realm/data/regions/route-geometry.ts'
@@ -178,9 +179,19 @@ export function riversSvg(region: RegionId, W: number, H: number): string {
 
 // ───────── 뭍
 /** 영남 판의 뭍 (땅빛을 뭍 안에 가둔다) — SVG clipPath 안에 넣을 다각형들 */
+const reliefClipCache = new WeakMap<ReliefLand, { w: number; h: number; path: string }>()
+
 /** 뭍 다각형들을 한 패스(M·L·Z)로 — 캔버스 판이 Path2D 로 자르는 틀 (없으면 '') */
 export function landClipD(region: RegionId, W: number, H: number): string {
   const g = worldGeoOf(region)
+  const pathRing = (ring: readonly Pt[]): string => `M${ring.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')}Z`
+  if (g?.reliefLand !== undefined) {
+    const cached = reliefClipCache.get(g.reliefLand)
+    if (cached?.w === W && cached.h === H) return cached.path
+    const path = reliefLandRings(g.reliefLand, W, H).map(pathRing).join('')
+    reliefClipCache.set(g.reliefLand, { w: W, h: H, path })
+    return path
+  }
   if (region !== 'yeongnam' && g === null) return ''
   const pos = g !== null ? g.pos : yeongnamPos
   // 다각형마다 감긴 방향을 같게 — SVG clipPath 는 도형들의 합집합인데, 한 패스로 합치면 반대로 감긴 겹침은 구멍이 된다
@@ -189,7 +200,7 @@ export function landClipD(region: RegionId, W: number, H: number): string {
     let area = 0
     for (let i = 0; i < q.length; i++) { const a = q[i]!; const b = q[(i + 1) % q.length]!; area += a[0] * b[1] - b[0] * a[1] }
     if (area < 0) q.reverse()
-    return `M${q.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')}Z`
+    return pathRing(q)
   }
   if (g !== null) return [...g.lands, ...g.isles].map(ring).join('')
   return [LAND, ...ISLES].map(ring).join('')
@@ -197,6 +208,7 @@ export function landClipD(region: RegionId, W: number, H: number): string {
 
 export function landClipSvg(region: RegionId, W: number, H: number): string {
   const g = worldGeoOf(region)
+  if (g?.reliefLand !== undefined) return `<clipPath id="rm-land"><path clip-rule="evenodd" d="${landClipD(region, W, H)}"/></clipPath>`
   if (region !== 'yeongnam' && g === null) return ''
   const pos = g !== null ? g.pos : yeongnamPos
   const poly = (ll: readonly Pt[]): string => `<polygon points="${ll.map(([lon, lat]) => {

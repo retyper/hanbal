@@ -1,5 +1,5 @@
 import { P, HAEBI_END as E, HAEBI_ANIM as RA } from '../tune/params.ts'
-import { planAttackCell } from '../raid/attack-plan.ts'
+import { planAttackCell, type AttackPlan } from '../raid/attack-plan.ts'
 import { fallCells, koFrame } from '../raid/ko.ts'
 import { idlePlan, idleSeed, planFrame, usablePlan, type IdlePlan } from '../raid/hero-idle.ts'
 import { GENERATED_DUEL_KEYS } from '../realm/data/duelGenerated.ts'
@@ -60,6 +60,26 @@ export const DUEL_ATLASES: Readonly<Record<string,FighterAtlas>> = Object.fromEn
     return [key,layout?{...atlas,cells:layout.cells,idle:layout.frames,idleMs:650}:atlas]
   }))
 
+function contactIndex(atlas: FighterAtlas): number {
+  const index = atlas.attack.indexOf(RA.roles.strike.contact)
+  return index >= 0 ? index : Math.floor(atlas.attack.length / 2)
+}
+
+const fallbackAttackPlans = new WeakMap<FighterAtlas, AttackPlan>()
+/** Arena ticks define the windup, contact, and recovery for both fighters. */
+export function arenaAttackFrame(atlas: FighterAtlas, tick: number, start: number, contact: number, ready: number, connected = true): number {
+  let plan = atlas.plan?.attack ?? fallbackAttackPlans.get(atlas)
+  if (plan === undefined) {
+    const hit = contactIndex(atlas)
+    plan = { cells: atlas.attack, times: atlas.attack.map(() => P.duel.fighterAttackMs / atlas.attack.length / 1000), hit }
+    fallbackAttackPlans.set(atlas, plan)
+  }
+  const hz = P.duel.hz
+  const contactDuration = connected ? undefined : Math.min(plan.times[plan.hit]!, 1 / hz)
+  return planAttackCell(plan, (tick - start) / hz, (contact - start) / hz, (ready - start) / hz, false, contactDuration) ??
+    plan.cells[plan.cells.length - 1]!
+}
+
 /**
  * Pure presentation: event reactions override rush, then settle into grounded stagger.
  * endAge 끝난 뒤 ms — 쓰러짐(dead)은 맞은 멈춤(HAEBI_END.defeat.freeze) 뒤 쓰러지는 칸을 차례로 (raid/ko.ts · 열전 KO 와 같은 박자) · 없으면 바로 누운 칸
@@ -71,7 +91,9 @@ export function fighterMotion(atlas: FighterAtlas, anim: FighterAnim, now: numbe
   if (ending !== null) return { frame: ending === 'dead' ? atlas.dead : atlas.hit, dx: 0 }
   if (anim.kind === 'hit' && age < R.fighterHitMs) {
     const decay = 1 - age / R.fighterHitMs
-    return { frame: atlas.hit, dx: -R.fighterRecoil * decay * (1 + 0.25 * Math.sin(age / R.fighterJoltMs)) }
+    const hurt = atlas.plan?.hurt
+    const frame = hurt?.[age < RA.hurtSnap * 1000 ? 0 : 1] ?? atlas.hit
+    return { frame, dx: -R.fighterRecoil * decay * (1 + 0.25 * Math.sin(age / R.fighterJoltMs)) }
   }
   if (anim.kind === 'guard' && age < R.fighterGuardMs) {
     const i = Math.min(atlas.guard.length - 1, Math.floor(age / R.fighterGuardMs * atlas.guard.length))
@@ -81,7 +103,7 @@ export function fighterMotion(atlas: FighterAtlas, anim: FighterAnim, now: numbe
   if (anim.kind === 'windup') return { frame: atlas.windup[age < R.fighterWindupMs ? 0 : atlas.windup.length - 1]!, dx: 0 }
   if (anim.kind === 'attack' && atlas.plan?.attack && age < R.fighterAttackMs) {
     // 띠의 공격 계획 — 맞힘 칸이 예전 맞힘 칸(정규 띠 15)이 보이던 때에 서게 (그 앞은 줄이고 · 뒤는 남은 시간 안에 · 모자라면 마지막 칸)
-    const at = atlas.attack.indexOf(RA.roles.strike.contact), hitAt = (at >= 0 ? at : Math.floor(atlas.attack.length / 2)) / atlas.attack.length * R.fighterAttackMs
+    const hitAt = contactIndex(atlas) / atlas.attack.length * R.fighterAttackMs
     // 그린 공격은 칸 안에서 몸이 내닫는다 — 코드 런지(dx)를 겹치지 않는다
     return { frame: planAttackCell(atlas.plan.attack, age / 1000, hitAt / 1000, R.fighterAttackMs / 1000) ?? atlas.plan.attack.cells[atlas.plan.attack.cells.length - 1]!, dx: 0 }
   }

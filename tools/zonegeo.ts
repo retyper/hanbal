@@ -4,7 +4,7 @@
  *
  * 고을마다의 땅 — 산과 강을 따라 갈린다 (형: "모양이 안이쁨... 고대시대에는 산이나 강같은게 자연국경같은거로 되는거 아닌가?" — 2026-10-19).
  *
- * 판을 고른 눈금(긴 변 260칸쯤)으로 나누고, 고을들에서 한꺼번에 퍼져 나가는 가장 가까운 길(다익스트라)로 칸마다 주인 고을을 정한다.
+ * 고을 구역의 퍼짐 반지름을 기준으로 판을 눈금으로 나누고, 고을들에서 한꺼번에 퍼져 나가는 가장 가까운 길(다익스트라)로 칸마다 주인 고을을 정한다.
  *   - 강 칸에 들어서면 큰 값을 더한다 → 두 고을의 땅이 강에서 맞닿는다 (강이 경계가 된다)
  *   - 산줄기 안은 걸음이 무겁다 → 경계가 능선 쪽으로 밀린다
  *   - 뭍이 있는 판은 바다 칸으로 못 건넌다 → 만 건너편까지 땅이 번지지 않는다
@@ -30,6 +30,8 @@ import { WORLD_NATION_IDS, startWorld } from '../src/realm/data/regions/world.ts
 import { ISLES, LAND, MOUNTAINS, RIVERS } from '../src/realm/data/regions/yeongnam-geo.ts'
 import { YEONGNAM_NATION_IDS, startYeongnam, yeongnamPos } from '../src/realm/data/regions/yeongnam.ts'
 import { worldGeoOf } from '../src/realm/data/regions/index.ts'
+import { reliefLandRings } from '../src/realm/data/regions/geoframe.ts'
+import { RELIEF_RIDGES } from './relief-ridges.ts'
 import type { ZoneData } from '../src/realm/data/zones/index.ts'
 import type { Realm, RegionId } from '../src/realm/types.ts'
 import { P as TUNE } from '../src/tune/params.ts'
@@ -52,10 +54,16 @@ export function canonicalRealm(region: RegionId): Realm {
   }
 }
 
-/** 구운 구역이 낡았는지 — 고을 자리·종류·길 곡선과 나루·판 크기를 한 줄로 (FNV-1a). 고을을 옮기면 바뀐다 → tools/bake-zones.ts 를 다시 돌린다 */
-export function zoneHash(region: RegionId, r: Realm): string {
+/** 구역을 굽는 지형·해상도·길·고을 입력을 기록한다. 값이 바뀌면 tools/bake-zones.ts 로 다시 굽는다. */
+export function zoneHash(region: RegionId, r: Realm, cellDiv = CELL_DIV): string {
   const RA = REGION_ART[region]
-  let s = `${RA.w}x${RA.h}:${RA.terrR}`
+  let s = JSON.stringify({
+    w: RA.w, h: RA.h, reach: terrReach(region), cellDiv,
+    terrain: naturalLines(region, RA.w, RA.h),
+    riverCost: RIVER_COST, roughMultiplier: ROUGH_MUL,
+    roadCorridor: TUNE.realm.roadCorridor, roadCorridorReach: TUNE.realm.roadCorridorReach,
+    borderSmooth: TUNE.realm.borderSmooth, borderSimplify: TUNE.realm.borderSimplify,
+  })
   for (const n of Object.values(r.nodes).sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const p = nodePos(region, n.id) ?? [0.5, 0.5]
     s += `|${n.id}:${p[0].toFixed(5)},${p[1].toFixed(5)}:${n.kind}`
@@ -76,7 +84,7 @@ export function zoneHash(region: RegionId, r: Realm): string {
  * 변한 축소판은 밑그림뿐이라 강·뭍 자료가 없다 — 그 판은 거리만으로 가른다.
  */
 export function naturalLines(region: RegionId, W: number, H: number): {
-  rivers: Pt[][]; rough: Array<[number, number, number, number]>; land: Pt[][] | null
+  rivers: Pt[][]; rough: Array<[number, number, number, number]>; land: Pt[][] | null; landParity?: true; ridges?: RidgeGrid
 } {
   const g = worldGeoOf(region)
   if (region !== 'yeongnam' && g === null) return { rivers: [], rough: [], land: null }
@@ -91,6 +99,10 @@ export function naturalLines(region: RegionId, W: number, H: number): {
     const b = px([lon1, lat0])
     return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])] as [number, number, number, number]
   })
+  if (g?.reliefLand !== undefined) {
+    const ridges = (RELIEF_RIDGES as Partial<Record<RegionId, RidgeGrid>>)[region]
+    return { rivers, rough: ridges === undefined ? rough : [], land: reliefLandRings(g.reliefLand, W, H), landParity: true, ...(ridges === undefined ? {} : { ridges }) }
+  }
   const land = g !== null ? [...g.lands, ...g.isles].map((l) => l.map(px)) : [LAND, ...ISLES].map((l) => l.map(px))
   return { rivers, rough, land }
 }
@@ -122,8 +134,10 @@ export function bakeRegion(region: RegionId, cellDiv = CELL_DIV): { data: ZoneDa
     cells[n.id] = t.cells[i]!
   }
   const edge = t.edges.map((e) => [nodes[e.i]!.id, e.j < 0 ? '' : nodes[e.j]!.id, e.d] as const)
-  return { data: { hash: zoneHash(region, r), w: W, h: H, size, fill, edge }, cells }
+  return { data: { hash: zoneHash(region, r, cellDiv), w: W, h: H, size, fill, edge }, cells }
 }
+
+interface RidgeGrid { readonly w: number; readonly h: number; readonly base64: string }
 
 export interface TerritoryIn {
   /** 고을 자리(그림 좌표) · 크기 배수 */
@@ -134,6 +148,10 @@ export interface TerritoryIn {
   readonly rough: readonly (readonly [number, number, number, number])[]
   /** 뭍 다각형들 (그림 좌표) — 없으면 온 판이 뭍 */
   readonly land: readonly (readonly Pt[])[] | null
+  /** 바탕 윤곽에서 겹친 짝수 고리는 물로 남긴다. */
+  readonly landParity?: true
+  /** 바탕의 높이 격자에서 뽑은 능선 비용 (0~255). */
+  readonly ridges?: RidgeGrid
   /** 두 끝 고을(seeds 번호)을 잇는 길 — 그려지는 곡선 위의 촘촘한 점들. 뱃길은 넣지 않는다 (바다는 땅이 아니다) */
   readonly roads?: ReadonlyArray<{ readonly a: number; readonly b: number; readonly pts: readonly Pt[] }>
 }
@@ -184,7 +202,10 @@ export function territory(W: number, H: number, R: number, inp: TerritoryIn, cel
         for (let k = 0; k + 1 < xs.length; k += 2) {
           const x0 = Math.max(0, Math.ceil(xs[k]! / cs - 0.5))
           const x1 = Math.min(cols - 1, Math.floor(xs[k + 1]! / cs - 0.5))
-          for (let x = x0; x <= x1; x++) land[idx(x, y)] = 1
+          for (let x = x0; x <= x1; x++) {
+            const cell = idx(x, y)
+            land[cell] = inp.landParity ? 1 - land[cell]! : 1
+          }
         }
       }
     }
@@ -209,6 +230,18 @@ export function territory(W: number, H: number, R: number, inp: TerritoryIn, cel
   }
   // 산 — 네모 안 칸. 가장자리에서 안쪽으로 갈수록 무거워진다 (네모의 곧은 변이 그대로 경계가 되지 않게)
   const rough = new Float32Array(N)
+  if (inp.ridges !== undefined) {
+    const { w, h, base64 } = inp.ridges
+    const grid = Buffer.from(base64, 'base64')
+    if (grid.length !== w * h) throw new Error('Invalid terrain ridge grid')
+    for (let y = 0; y < rows; y++) {
+      const v = Math.min(h - 1, Math.floor((y + .5) * cs / H * h))
+      for (let x = 0; x < cols; x++) {
+        const u = Math.min(w - 1, Math.floor((x + .5) * cs / W * w))
+        rough[idx(x, y)] = grid[v * w + u]! / 255
+      }
+    }
+  }
   const ramp = R * 0.45
   for (const [x0, y0, x1, y1] of inp.rough) {
     for (let y = Math.max(0, Math.floor(y0 / cs)); y <= Math.min(rows - 1, Math.floor(y1 / cs)); y++) {

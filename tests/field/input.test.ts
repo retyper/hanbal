@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { P } from '../../src/tune/params.ts'
-import { CMDS, cmdInput, mergePlan, sendInputs, type InputCtx } from '../../src/field/input.ts'
-import { boxPick, normalizeSel, pickAt, type PickCand } from '../../src/field/pickmodel.ts'
+import { CMDS, attackMoveTarget, cmdInput, mergePlan, sendInputs, type InputCtx } from '../../src/field/input.ts'
+import { MVP_ALL_KEY, MVP_GROUPS, boxPick, mvpGroupKey, mvpGroupOfKey, normalizeSel, pickAt, type PickCand } from '../../src/field/pickmodel.ts'
 import { actionOf, KEYS, type ActionName } from '../../src/field/actions.ts'
 import { parse, serialize } from '../../src/field/rec.ts'
 import { createField, stepField } from '../../src/field/sim.ts'
@@ -14,6 +14,22 @@ import { OP_AUTO, OP_MOVE, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, t
 
 const U = P.field.unit
 const ctx = (o: Partial<InputCtx> = {}): InputCtx => ({ tick: 100, mapUUnits: 160 * U, mapVUnits: 40 * U, ...o })
+
+test('본전투는 1 전군, 2 앞줄, 6 장수, 7 원군이며 화면과 단축키가 일치한다', () => {
+  assert.equal(MVP_ALL_KEY,'Digit1')
+  assert.equal(mvpGroupOfKey(MVP_ALL_KEY),undefined)
+  assert.deepEqual(MVP_GROUPS.map(g => [mvpGroupKey(g), mvpGroupOfKey('Digit' + mvpGroupKey(g))]),
+    [['2',0],['3',1],['4',2],['5',4],['6',3],['7',5]])
+})
+
+test('공격 이동은 가까운 적을 붙들고 적이 달아나면 다음 적 또는 원래 목적지로 이어진다', () => {
+  const hostile = { id: 5, side: 1, men: 10, flee: 0, u: 7, v: 0 }
+  const nearer = { ...hostile, id: 6, u: 4 }
+  assert.equal(attackMoveTarget([hostile, nearer],0,0,10),6)
+  assert.equal(attackMoveTarget([hostile, nearer],0,0,10,5),5)
+  assert.equal(attackMoveTarget([{...hostile,flee:1},nearer],0,0,10,5),6)
+  assert.equal(attackMoveTarget([{...hostile,flee:1},{...nearer,u:11},{...nearer,side:0}],0,0,10,5),-1)
+})
 
 test('장수를 움직이는 데 입력 하나: 처음부터 장수가 골라져 있으니 땅을 한 번 누르면 간다', () => {
   const s = createField(plainSetup(3, 1200))

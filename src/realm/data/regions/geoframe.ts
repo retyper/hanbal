@@ -22,6 +22,16 @@ export interface WorldTile {
 
 export interface WorldRiver { readonly name: string; readonly w: number; readonly pts: readonly LL[] }
 
+export interface ReliefLand {
+  readonly w: number
+  readonly h: number
+  readonly rings: readonly (readonly LL[])[]
+}
+
+export function reliefLandRings(land: ReliefLand, w: number, h: number): LL[][] {
+  return land.rings.map((ring) => ring.map(([x, y]) => [x / land.w * w, y / land.h * h]))
+}
+
 export interface WorldGeo {
   /** 판의 틀 — 경도 lon0..lon1 이 가로 0..1, 위도 lat1..lat0 이 세로 0..1 */
   readonly proj: { readonly lon0: number; readonly lon1: number; readonly lat0: number; readonly lat1: number }
@@ -39,6 +49,8 @@ export interface WorldGeo {
    * 좁은 판은 조각을 크게 늘려 흐릿했다 (형 10-25: "서라벌 여섯 마을 맵 배경 이미지가 너무 허접 · 해상도 최악")
    */
   readonly base?: string
+  /** 바탕과 같은 격자에서 뽑은 뭍과 수면 윤곽. 물 고리는 뭍과 반대로 감긴다. */
+  readonly reliefLand?: ReliefLand
   /** 경위도 → 판 위 비율 */
   pos(lon: number, lat: number): readonly [number, number]
   /** 이 경위도가 뭍(또는 섬) 위인가 */
@@ -58,9 +70,16 @@ export function inside(p: LL, poly: readonly LL[]): boolean {
 
 export function makeWorldGeo(g: Omit<WorldGeo, 'pos' | 'onLand'>): WorldGeo {
   const P = g.proj
+  const pos: WorldGeo['pos'] = (lon, lat) => [(lon - P.lon0) / (P.lon1 - P.lon0), (P.lat1 - lat) / (P.lat1 - P.lat0)]
+  const relief = g.reliefLand
   return {
     ...g,
-    pos: (lon, lat) => [(lon - P.lon0) / (P.lon1 - P.lon0), (P.lat1 - lat) / (P.lat1 - P.lat0)],
-    onLand: (lon, lat) => g.lands.some((l) => inside([lon, lat], l)) || g.isles.some((l) => inside([lon, lat], l)),
+    pos,
+    onLand(lon, lat) {
+      if (relief === undefined) return g.lands.some((l) => inside([lon, lat], l)) || g.isles.some((l) => inside([lon, lat], l))
+      const [x, y] = pos(lon, lat)
+      const pixel: LL = [x * relief.w, y * relief.h]
+      return relief.rings.reduce((land, ring) => land !== inside(pixel, ring), false)
+    },
   }
 }

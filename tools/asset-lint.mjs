@@ -323,7 +323,7 @@ export async function inspectSpriteFiles(files) {
       }
       if (counts.some(n => n === 0)) return { key, issues: ['One or more animation frames are empty'] }
       const row = measureStrip({ key, mount: false }, s)
-      const motion = motionFindings(s, row.idn.distance)
+      const motion = motionFindings(s, row.idn.distance, { strictWalk: true })
       const issues = [
         ...checkL2([row], users, looks).fails.map(f => f.msg),
         ...checkL3([row], users).fails.map(f => f.msg),

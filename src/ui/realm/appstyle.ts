@@ -15,6 +15,24 @@ export const APP_CSS = `
 .realm-book details { border-bottom:1px solid #524a3d; }
 .realm-book summary { cursor: var(--cur-ptr, pointer); padding:8px 2px; }
 .realm-book p { line-height:1.55; margin:0 0 10px; color:#e3d8c6; }
+.realm-book :is(.guide-controls,.guide-pictures) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)); gap:8px; margin:8px 0 12px; }
+.realm-book figure { display:grid; grid-template-columns:60px 1fr; align-items:center; gap:9px; margin:0; padding:8px; background:#32291e; border:1px solid #5d4b32; border-radius:8px; }
+.realm-book figure img { width:100%; height:60px; object-fit:contain; }
+.realm-book figcaption { display:grid; gap:4px; min-width:0; }
+.realm-book figcaption b { color:#efd39d; font-size:14px; }
+.realm-book figcaption :is(span,small) { font-size:12px; line-height:1.4; }
+.realm-book .guide-controls figure { grid-template-columns:1fr; text-align:center; align-content:start; }
+.realm-book .guide-diagram { display:grid; grid-template-columns:1fr 20px 1fr; align-items:center; justify-items:center; border-radius:5px; background:#1b221e; padding:4px; min-height:72px; }
+.realm-book .guide-diagram img { height:56px; width:56px; }
+.realm-book .guide-arrow { color:#efd39d; font-style:normal; }
+.realm-book .guide-formation { display:grid; grid-template-columns:repeat(3,9px); gap:6px; transform:rotate(-12deg); }
+.realm-book .guide-formation b { width:8px; height:8px; border-radius:50%; background:#a3c8eb; }
+.realm-book .guide-formation b:nth-child(n+4) { background:#b5d68f; }
+.realm-book .guide-formation b:nth-child(n+7) { background:#e6b764; }
+.realm-book .guide-target { display:block; width:29px; height:29px; border:2px dashed #f2d191; border-radius:50%; }
+.realm-book .guide-engage { display:grid; place-items:center; border:2px solid #d9875f; border-radius:50%; width:52px; height:52px; }
+.realm-book .guide-engage img { width:44px; height:44px; }
+.realm-book kbd { padding:1px 5px; border:1px solid #9e8357; border-bottom-width:2px; border-radius:4px; white-space:nowrap; }
 
 html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; overscroll-behavior: none; }
 @supports (height: 100dvh) { html, body { height: 100dvh; } } /* 주소창이 보일 때의 실제 높이 — 첫 화면 맨 밑 「더 보기」가 잘렸다 (형 10-28: 갤럭시도 아이폰도) */
@@ -60,8 +78,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 
 /* 지도 — 남은 자리를 꽉. 폰 세로에서는 옆으로 민다 */
 .ap .mapwrap { position: absolute; left: 0; right: 0; top: calc(var(--toph) + var(--legh)); bottom: var(--tabh); overflow: auto;
-  background: #221d1a; scrollbar-width: none; touch-action: pan-x pan-y; cursor: grab; }
-.ap .mapwrap.dragging { cursor: grabbing; }
+  background: #221d1a; scrollbar-width: none; touch-action: pan-x pan-y; cursor: var(--cur-def, default); }
+.ap .mapwrap.dragging { cursor: var(--cur-act, default); }
 /* 확대·축소 단추 — 지도 왼쪽 아래 */
 .ap .zbtns { position: absolute; left: 12px; bottom: calc(var(--tabh) + 14px); z-index: 6; display: flex; flex-direction: column; gap: 6px; }
 .ap .zbtns button { width: 42px; height: 42px; border-radius: 12px; border: 1px solid #6a5236; background: #1f1710e6; color: var(--ink);

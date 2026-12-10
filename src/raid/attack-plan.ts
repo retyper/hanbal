@@ -16,8 +16,8 @@ function within(cells: readonly number[], times: readonly number[], t: number, s
   for (let i = 0; i < cells.length; i++) { left -= times[i]! * k; if (left < 0) return cells[i]! }
   return cells[cells.length - 1]!
 }
-export function planAttackCell(p: AttackPlan, age: number, hitAt: number, end: number, held = false): number | null {
-  const hit = Math.max(0, Math.min(p.cells.length - 1, p.hit)), hitEnd = hitAt + p.times[hit]!
+export function planAttackCell(p: AttackPlan, age: number, hitAt: number, end: number, held = false, contactDuration?: number): number | null {
+  const hit = Math.max(0, Math.min(p.cells.length - 1, p.hit)), hitEnd = hitAt + (contactDuration ?? p.times[hit]!)
   if (age >= end && !(held && age < hitEnd)) return null
   // 맞은 순간 멈춤(held) 동안은 맞힘 칸에 머문다 (열전 맞은 멈춤과 같다)
   if (held && age < hitEnd) return p.cells[hit]!

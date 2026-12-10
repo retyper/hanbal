@@ -5,6 +5,7 @@ import { worldGeoOf } from './index.ts'
 import { CHAPTER_FERRIES, CHAPTER_ROUTES } from './chapter-routes.ts'
 import { SOUTH_FERRIES, SOUTH_ROUTES } from './south-routes.ts'
 import { SOUTH_WORLD } from './south-geo.ts'
+import { WORLD_RELIEF_FORDS } from './world-geo.ts'
 import { WORLD_FERRIES, WORLD_ROUTES } from './world-routes.ts'
 import type { REdge, RegionId } from '../../types.ts'
 
@@ -57,7 +58,7 @@ export function ferryAt(region: RegionId, ed: REdge, W: number, H: number): Pt |
     const f = chapter[ed.id]
     return f === undefined ? null : [f[0] * W, f[1] * H]
   }
-  const fw = region === 'world' ? WORLD_FERRIES[ed.id] : undefined
+  const fw = region === 'world' ? WORLD_RELIEF_FORDS[ed.id] ?? WORLD_FERRIES[ed.id] : undefined
   if (fw !== undefined) return [fw[0] * W, fw[1] * H]
   const fs = g !== null ? SOUTH_FERRIES[ed.id] : undefined
   const f0 = region === 'yeongnam' || g !== null ? FERRIES[ed.id] : undefined

@@ -9,7 +9,7 @@
 import { t, type Key } from '../i18n/index.ts'
 import { P } from '../tune/params.ts'
 import { firstKeyLabel, keyLabel, type ActionName } from './actions.ts'
-import { cellWhy, inGroup, MVP_GROUPS, pickables, type UiState } from './pickmodel.ts'
+import { cellWhy, inGroup, MVP_GROUPS, mvpGroupKey, pickables, type UiState } from './pickmodel.ts'
 import { BIG_ARTS, OPEN_PATH_ART } from './input.ts'
 import { cmdIcon, isCmdIcon } from './mainCmdIcons.ts'
 import type { InputGroup } from './types.ts'
@@ -17,6 +17,7 @@ import type { VModel } from './viewRead.ts'
 
 export interface FlagsHandlers {
   onCell(g: InputGroup): void
+  onAll(): void
   onBig(i: number): void
   onLine(i: number): void
   onGo(): void
@@ -32,7 +33,7 @@ export type Tone = 'ok' | 'why'
 /** 아래 띠가 알아야 하는 바깥 사정 — cmd: 앞줄·활·기병이 지금 고른 명령 번호(알아서면 -1) · sentGroup: 무리를 한 번이라도 보냈는가 · touch: 손으로 쓰는 화면인가 */
 /** big: 앞줄이 지금 고른 명령 번호(0 돌격 · 1 방진 · 없으면 -1) · aiming: 찍는 중인 큰 수 번호(2 화살비 · 3 옆치기 · 아니면 -1) */
 /** cmdG: 시험판(?mvp)이면 고른 무리 번호(0~2 · 장수나 없으면 -1) — 큰 수 줄은 그 무리의 것만 Z X 차례로 · 진 고르기·안내 줄은 숨는다 · 옛 판은 undefined */
-export interface FlagsCtx { line: number; foeLine: number; front: number; volley: boolean; flank: boolean; aiming: number; sentGroup: boolean; touch: boolean; cmdG?: number; heroBtns?: readonly HeroBtn[]; capturePct?: number }
+export interface FlagsCtx { line: number; foeLine: number; front: number; volley: boolean; flank: boolean; aiming: number; sentGroup: boolean; touch: boolean; cmdG?: number; heroBtns?: readonly HeroBtn[]; capturePct?: number; allSelected?: boolean }
 /** 시험판(?mvp): 무리마다 제 큰 수 (BIG_ARTS 번호 · 무리 번호 g 자리) — 앞줄 돌격·방진·길 트기 · 활 화살비 · 날개 둘·장수는 없음 (기병 길은 사람이 오른쪽 누름으로 그린다) */
 export const MVP_CMDS: readonly (readonly number[])[] = [[0, 1, OPEN_PATH_ART], [2], [], [], [], []]
 export interface FlagsView {
@@ -74,6 +75,9 @@ const CSS = `
 #fd-big[hidden],.touch #fd-big[hidden]{display:none}
 #fd-lines{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--fd-bar,64px) + 12px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:4}
 #fd-lines[hidden]{display:none}
+.field-mvp #fd-lines{max-width:calc(100% - 20px)}
+.field-mvp .fd-line{min-height:58px;width:82px}
+.field-mvp .fd-line svg{width:66px;height:32px}
 .touch #fd-lines{bottom:calc(14px + env(safe-area-inset-bottom))}
 .fd-line{position:relative;width:92px;min-height:76px;box-sizing:border-box;font:inherit;color:#f3ecd8;background:#0b1a2ecc;border:2px solid color-mix(in srgb,var(--fd-side-0) 55%,transparent);border-radius:10px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .08s}
 .fd-line:active{transform:scale(1.08)}
@@ -183,6 +187,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
     if (el === null) return
     const act = el.dataset['act']
     if (act === 'cell') h.onCell(Number(el.dataset['g']) as InputGroup)
+    else if (act === 'all') h.onAll()
     else if (act === 'big') h.onBig(Number(el.dataset['i']))
     else if (act === 'hero') h.onHero?.(Number(el.dataset['i']))
     else if (act === 'capture') h.onCapture?.()
@@ -225,7 +230,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
         q.side === 0 && q.men > 0 && inGroup(m, q, g) && (q.flee || q.morale * 1000 < q.morale0 * P.field.waverPermille))) : []
       const fronts = m.squads.filter(q => q.side === 0 && q.grp === 'front')
       const militia = fronts.length > 0 && fronts.every(q => q.kind === 'militia')
-      const key = [m.rule, militia, c.line, c.foeLine, ui.phase, lowScreen.matches ? 1 : 0, ui.sel.join(''), alive.join(''), c.front, c.volley ? 1 : 0, c.flank ? 1 : 0, c.aiming, c.sentGroup ? 1 : 0, c.touch ? 1 : 0, m.end === null ? 0 : 1, c.cmdG ?? 'x', c.capturePct ?? 0, men.join(','), wavering.join(','), (c.heroBtns ?? []).map(b => b.sec + (b.passive ?? '')).join(',')].join('|')
+      const key = [m.rule, militia, c.line, c.foeLine, ui.phase, lowScreen.matches ? 1 : 0, ui.sel.join(''), alive.join(''), c.front, c.volley ? 1 : 0, c.flank ? 1 : 0, c.aiming, c.allSelected === true, c.sentGroup ? 1 : 0, c.touch ? 1 : 0, m.end === null ? 0 : 1, c.cmdG ?? 'x', c.capturePct ?? 0, men.join(','), wavering.join(','), (c.heroBtns ?? []).map(b => b.sec + (b.passive ?? '')).join(',')].join('|')
       if (key === sig) return
       sig = key
       root.classList.toggle('field-mvp', mvp)
@@ -239,7 +244,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
       const shown = pickables(m, ui)
       const mine = mvp ? MVP_CMDS[c.cmdG!]?.filter(i => i !== OPEN_PATH_ART || m.rule !== 'sea') : undefined
       const bigOn = mvp ? ui.phase !== 'end' && m.end === null && mine !== undefined && mine.length > 0 : ui.phase === 'play' && m.end === null
-      let html = ''
+      let html = mvp ? `<div class="fd-slot"><button class="fd-cell${c.allSelected ? ' on' : ''}" type="button" data-act="all" aria-pressed="${c.allSelected === true}"><i class="fd-kb">1</i><span class="fd-unit-art">${img('icon/unit-shield-wall.png')}</span><b>${t('field.pickAll')}</b><em class="fd-ck">✓</em></button></div>` : ''
       // 시험판: 앞줄 · 활 · 위 날개 · 아래 날개 · 장수 (키 1~5 · 화면 차례 그대로)
       ;(mvp ? MVP_GROUPS : [0, 1, 2, 3] as const).forEach((g, k) => {
         // 원군 칸은 원군이 온 뒤에만 (형 11-30 「원군은 따로 컨트롤」)
@@ -249,7 +254,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
         const live = shown.includes(g)
         const on = ui.sel.includes(g)
         const name = m.rule === 'sea' ? t(('field.sea.g.' + g) as Key) : g === 0 && militia ? t('lab.kind.militia') : mvp && (g === 2 || g === 4 || g === 5) ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g === 4 ? 2 : g}` as Key)
-        const kb = mvp ? String(k + 1) : firstKeyLabel(CELL_ACTION[g]!)
+        const kb = mvp ? mvpGroupKey(g) : firstKeyLabel(CELL_ACTION[g]!)
         html += `<div class="fd-slot"><button class="fd-cell${on ? ' on' : ''}${live ? '' : ' no'}" type="button" data-act="cell" data-g="${g}" aria-pressed="${on}" aria-label="${name}"><i class="fd-kb">${kb}</i><span class="fd-unit-art">${img(m.rule === 'sea' ? FLEET_ICON[g]! : g === 0 && militia ? 'icon/unit-militia.png' : (g === 5 ? lateIcon(m) : CELL_ICON[g === 4 ? 2 : g])!)}</span><b>${name}</b>${mvp && g !== 3 ? `<u class="fd-men">${men[k]}</u>` : ''}${wavering[k] ? `<img class="fd-waver" src="${base}icon/status-morale-down.png" alt="${t('field.morale.wavering')}">` : ''}<em class="fd-ck">✓</em></button></div>`
       })
       cells.innerHTML = html
@@ -270,9 +275,13 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
       const line = ui.phase === 'ready' ? t(c.touch ? 'field.hint.ready.touch' : 'field.hint.ready.pc') : !c.sentGroup ? t(c.touch ? 'field.hint.group.touch' : 'field.hint.group.pc') : ''
       const showHint = ui.phase === 'play' && m.end === null && !bigOn && line !== '' && !mvp
       // 준비 화면: 진 카드 셋(고른 것 금빛 ✓) + 적의 진 (카드를 누르면 맵의 우리 진이 그 꼴로 다시 선다) · 시험판은 진이 하나라 숨는다
-      lines.hidden = ui.phase !== 'ready' || mvp; foe.hidden = ui.phase !== 'ready' || mvp
-      if (ui.phase === 'ready' && !mvp) {
-        lines.innerHTML = [0, 1, 2].map(i => `<button class="fd-line${c.line === i ? ' on' : ''}" type="button" data-line="${i}" title="${t(`field.line.desc.${i}` as Key)}">${lineSvg(i)}<b>${t(`field.line.${i}` as Key)}</b></button>`).join('')
+      const showLines = m.end === null && (mvp
+        ? c.allSelected === true && ui.phase !== 'end' && m.rule !== 'sea' && ui.sel.some(g => g !== 3)
+        : ui.phase === 'ready')
+      lines.hidden = !showLines
+      foe.hidden = ui.phase !== 'ready' || mvp
+      if (showLines) {
+        lines.innerHTML = [0, 1, 2].map(i => `<button class="fd-line${c.line === i ? ' on' : ''}" type="button" data-line="${i}" aria-pressed="${c.line === i}" title="${t(`field.line.desc.${i}` as Key)}">${lineSvg(i)}<b>${t(`field.line.${i}` as Key)}</b></button>`).join('')
         foe.innerHTML = `${lineSvg(c.foeLine, 'var(--fd-side-1)')}${img('icon/unit-spear.png')}${img('icon/unit-archer.png')}${img('icon/unit-buyeo-cavalry.png')}`
       }
       if (mvp) {
@@ -282,7 +291,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
         selName.hidden = k < 0 || ui.phase === 'end' || m.end !== null
         if (!selName.hidden) {
           const name = m.rule === 'sea' ? t(('field.sea.g.' + g) as Key) : g === 0 && militia ? t('lab.kind.militia') : g === 2 || g === 4 || g === 5 ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g}` as Key)
-          selName.innerHTML = `<i>${k + 1}</i>${name}${g === 3 ? '' : ` · ${men[k]}`}`
+          selName.innerHTML = `<i>${mvpGroupKey(g as InputGroup)}</i>${name}${g === 3 ? '' : ` · ${men[k]}`}`
           root.style.setProperty('--fd-bigh', big.hidden ? '0px' : `${big.offsetHeight + 6}px`)
         }
       }

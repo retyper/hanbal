@@ -653,11 +653,7 @@ export const MAP_CSS = `
 .map .nd .stl .stlf { position: relative; display: block; width: .78em; height: .92em; }
 .map .nd .stl .stlf::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: .14em; border-radius: .07em; background: #f4ffe8; }
 .map .nd .stl .stlf::after { content: ''; position: absolute; left: .14em; top: .04em; border-left: .62em solid #f4ffe8; border-top: .25em solid transparent; border-bottom: .25em solid transparent; }
-/* 우리 도읍이 숨 쉰다 (scale 만 · transform 과 따로라 다른 움직임과 안 부딪친다) — 저사양·쉬는 때는 quality.ts 가 멈춘다 */
-@media (prefers-reduced-motion: no-preference) {
-  .map .nd.mycap img.st { transform-origin: 50% 85%; animation: capbr var(--capT, 2.6s) ease-in-out infinite alternate; }
-}
-@keyframes capbr { from { scale: 1; } to { scale: var(--capS, 1.05); } }
+/* 우리 도읍 숨쉬기(2.6초마다 1↔1.05배)는 뺐다 — 형 12-10 「가락 도읍이 어색하게 커졌다 작아졌다」 */
 `
 
 export interface MapMarch {
@@ -1270,7 +1266,7 @@ export function mapHtml(
     if (!fxOff()) cvTag = `<canvas class="mapfx" aria-hidden="true" data-fxkey="${registerMapFx({ W, H, season, front: pv?.front ?? '', towns: smokeAt })}"></canvas>${cvTag}<canvas class="mapfx2" aria-hidden="true"></canvas>`
   }
   const fogWordsHtml = (fog ?? fogCv)?.words ?? ''
-  return `<div class="map" data-live="style data-zl data-zx" data-seen="${seenBox}" data-region="${region}"${cvMode ? ' data-cv' : ''}${CROWDED.has(region) ? ' data-dense' : ''}${world ? ` data-world="${season}"` : ''} data-aspect="${W / H}" data-zmax="${RA.zmax}" style="${bg}aspect-ratio:${W} / ${H};--ns:${RA.nodeScale};--ls:${RA.labelScale};--capT:${P.realmMap.capBreathS}s;--capS:${P.realmMap.capBreathScale}">${cvTag}${svg}${cvMode ? '' : '<div class="clsh"></div>'}${fogWordsHtml}${nodes}${walkSvg}${toks}${placeLabels(labels, byNode, W, H, RA.nodeScale, RA.labelScale)}${names}${arrowSvg}</div>`
+  return `<div class="map" data-live="style data-zl data-zx" data-seen="${seenBox}" data-region="${region}"${cvMode ? ' data-cv' : ''}${CROWDED.has(region) ? ' data-dense' : ''}${world ? ` data-world="${season}"` : ''} data-aspect="${W / H}" data-zmax="${RA.zmax}" style="${bg}aspect-ratio:${W} / ${H};--ns:${RA.nodeScale};--ls:${RA.labelScale}">${cvTag}${svg}${cvMode ? '' : '<div class="clsh"></div>'}${fogWordsHtml}${nodes}${walkSvg}${toks}${placeLabels(labels, byNode, W, H, RA.nodeScale, RA.labelScale)}${names}${arrowSvg}</div>`
 }
 
 /** 지도 위 우리 군대의 말 — 머무는 군대 하나에 하나 */

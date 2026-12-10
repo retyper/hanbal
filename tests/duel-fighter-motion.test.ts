@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DUEL_ATLASES, LEGACY_ATLAS, fighterMotion } from '../src/duel/fighter-motion.ts'
-import { P } from '../src/tune/params.ts'
+import { DUEL_ATLASES, LEGACY_ATLAS, arenaAttackFrame, fighterMotion, pxAtlas } from '../src/duel/fighter-motion.ts'
+import { createArena, stepArena } from '../src/duel/arena.ts'
+import { HAEBI_ANIM, P } from '../src/tune/params.ts'
 import { DRAWN_IDLE } from '../src/realm/data/drawnIdle.ts'
 const atlas = DUEL_ATLASES.aryeong!
 
@@ -64,4 +65,49 @@ test('구형 20칸과 새 16칸의 모든 상태가 범위 안이며 불완전�
 })
 test('결판은 피격·방어와 빈틈보다 우선한다',()=>{
   assert.deepEqual(fighterMotion(atlas,{kind:'guard',t0:0},20,true,'dead'),{frame:15,dx:0})
+})
+
+test('일기토 타격 틱에 공격 접촉 칸이 나오고 다음 틱부터 회수한다', () => {
+  const sheets = [
+    { label: '20칸', atlas: LEGACY_ATLAS, contact: 15, first: 12, last: 17 },
+    { label: '범 덧 띠', atlas: pxAtlas('beom'), contact: 29, first: 26, last: 33 },
+    { label: '알영 전용', atlas: DUEL_ATLASES.aryeong!, contact: 8, first: 5, last: 0 },
+  ]
+  for (const { label, atlas, contact, first, last } of sheets) {
+    const fight = createArena({ seed: 7, muMe: 5, muFoe: 5, tier: 1 })
+    fight.me.x = 46
+    fight.foe.x = 54
+    fight.foe.readyAt = 999
+    const attacks = {x:0,y:0,attack:true,guard:false}
+    stepArena(fight, attacks)
+    const clock = fight.me
+    const pose = (tick: number): number => arenaAttackFrame(atlas, tick, clock.since, clock.hitAt, clock.readyAt)
+    let hit: ReturnType<typeof stepArena> = []
+    while (fight.t < clock.hitAt) hit = stepArena(fight, { ...attacks, attack:false })
+    assert.ok(hit.some(event => event.target === 'foe' && event.contact === 'hit'), label)
+    assert.notEqual(pose(clock.hitAt - 1), contact, label)
+    assert.equal(pose(clock.hitAt), contact, label)
+    assert.equal(pose(clock.since), first, label)
+    assert.equal(pose(clock.readyAt - 1), last, label)
+  }
+})
+
+test('작화가 있는 공격은 명중과 헛침의 회수 박자가 다르고 피격도 두 자세를 쓴다', () => {
+  const sheet = pxAtlas('beom')
+  const [start, contact, ready] = [10, 25, 44]
+  assert.equal(arenaAttackFrame(sheet, contact, start, contact, ready, false), 29)
+  assert.equal(arenaAttackFrame(sheet, contact + 2, start, contact, ready, false), 30)
+  assert.equal(arenaAttackFrame(sheet, contact + 2, start, contact, ready, true), 29)
+  assert.equal(arenaAttackFrame(sheet, ready - 1, start, contact, ready, false), 33)
+  const hit = { kind: 'hit', t0: 0 } as const
+  assert.equal(fighterMotion(sheet, hit, 0, false).frame, 34)
+  assert.equal(fighterMotion(sheet, hit, HAEBI_ANIM.hurtSnap * 1000 + 1, false).frame, 35)
+  assert.equal(fighterMotion(pxAtlas('beom', false), hit, 0, false).frame, 18)
+})
+
+test('덧 띠를 받기 전에는 없는 공격 칸을 사용하지 않는다', () => {
+  const full = pxAtlas('beom')
+  const loading = pxAtlas('beom', false)
+  assert.ok(full.plan?.attack?.cells.some(cell => cell >= 20))
+  assert.equal(loading.plan?.attack, undefined)
 })

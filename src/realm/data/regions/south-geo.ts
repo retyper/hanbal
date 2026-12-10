@@ -1,3 +1,4 @@
+import { LAND as SOUTH_RELIEF } from './south-land.ts'
 /**
  * 삼한 남부 판의 땅 모양 — 조각 넷(영남 · 마한 · M2 · M3)의 밑그림에서 온 해안선·섬·강 [경도, 위도] (docs/realm/WORLD-MAP.md §1)
  *
@@ -94,4 +95,4 @@ export function onSouthLand(lon: number, lat: number): boolean {
 }
 
 /** 삼한 남부 판의 땅 묶음 — 화면이 읽는다 */
-export const SOUTH_WORLD: WorldGeo = makeWorldGeo({ proj: SOUTH_PROJ, tiles: SOUTH_TILES, lands: SOUTH_LANDS, isles: SOUTH_ISLES, rivers: SOUTH_RIVERS, scale: 1, base: 'map-world/south-relief.webp' })
+export const SOUTH_WORLD: WorldGeo = makeWorldGeo({ proj: SOUTH_PROJ, tiles: SOUTH_TILES, lands: SOUTH_LANDS, isles: SOUTH_ISLES, rivers: SOUTH_RIVERS, scale: 1, base: 'map-world/south-relief.webp', reliefLand: SOUTH_RELIEF })

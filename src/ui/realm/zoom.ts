@@ -18,6 +18,9 @@ const ASPECT = 1264 / 848
 const MAX_OVER_COVER = 2.2 // PC · 폰은 P.realm.mapZoomMaxTouch (형 11-11: 폰에서 확대가 더 안 돼 부대가 이름표와 겹쳐 못 누른다)
 const STEP = 1.35
 const DRAG_PX = 6
+const KEY_PAN = { KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0] } as const
+const KEY_PAN_STEP = 48
+const KEY_PAN_REPEAT = 18
 /** 밝혀진 땅 둘레에 두는 여백 (지도 너비·높이의 몫) */
 const SEEN_PAD = 0.07
 
@@ -305,6 +308,24 @@ export function attachZoom(wrap: HTMLElement): MapZoom {
   }
   wrap.addEventListener('pointerup', end)
   wrap.addEventListener('pointerleave', end)
+  wrap.addEventListener('pointercancel', end)
+
+  // WASD moves the same scroll container as a mouse drag.
+  window.addEventListener('keydown', (ev) => {
+    const direction = KEY_PAN[ev.code as keyof typeof KEY_PAN]
+    if (!direction || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return
+    const target = ev.target
+    if (target instanceof Element && target.closest('input, textarea, select, [contenteditable], [role="dialog"]')) return
+    if (!wrap.isConnected || map() === null || drag !== null || pinch !== null ||
+      wrap.closest('.choosing, .sheet-open, .modal-open') ||
+      document.querySelector('#bootcards, #ktrailer, #splash:not(.out)') ||
+      getComputedStyle(wrap).visibility !== 'visible') return
+
+    if (live !== null) commit()
+    const step = ev.repeat ? KEY_PAN_REPEAT : KEY_PAN_STEP
+    wrap.scrollBy(direction[0] * step, direction[1] * step)
+    ev.preventDefault()
+  })
 
   return {
     apply(keep) {

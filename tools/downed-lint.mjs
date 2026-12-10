@@ -21,15 +21,16 @@ const TOTAL_FAIL = 4
 
 const SYS = `You inspect one pixel-art sprite cell: a woman lying defeated on the ground. The FIRST image shows three APPROVED examples of this pose (good): she lies face-down seen from behind as one long, low body, shoulders, back, hips and legs in one line, legs together and straight.
 The SECOND image is the CANDIDATE, enlarged. Look at it part by part and answer each question about the CANDIDATE with true or false. Report only what you can see.
+- wrong_view: the shoulders and hips are not visibly seen from behind or three-quarter behind, or the character is shown mostly front-on or in a flat side view. Check the direction of the back and hips together. An obscured face is fine.
 - lump: there is a bare-skin bump or mass (often behind or beside the head) that is not clearly part of an arm, a shoulder joined to an arm, or the torso.
 - wrung: the upper body and the hips are turned different ways (for example the back or chest faces one way and the buttocks or lap face another), like a towel wrung at the waist.
 - mound: the hips/buttocks are lifted clearly higher above the ground than in the APPROVED examples, forming a hill or kneeling shape.
 - folded: the legs are bent off to the side, crossed, or knotted instead of lying together and roughly straight.
-- lost_limb: an arm or leg disappears into the body, comes out of the wrong place, or there are too many or too few limbs.
+- lost_limb: a visible hand, arm or sleeve appears to emerge from the waist or hip or cannot be traced to a plausible shoulder, or the visible limb count is anatomically impossible. Natural occlusion of a limb is fine.
 - no_neck: the head looks pasted onto the shoulders or collar with no readable neck or head-to-body connection.
-Return only JSON: {"lump":bool,"wrung":bool,"mound":bool,"folded":bool,"lost_limb":bool,"no_neck":bool,"note":"short"}`
-const KEYS = ['lump', 'wrung', 'mound', 'folded', 'lost_limb', 'no_neck']
-const KO = { lump: '어디에도 안 붙은 맨살 덩어리', wrung: '허리가 비틀림(윗몸과 엉덩이 방향이 다름)', mound: '엉덩이가 견본보다 높이 솟음', folded: '다리가 옆으로 접히거나 꼬임', lost_limb: '팔다리가 몸에 묻히거나 엉뚱한 데서 나옴', no_neck: '목이 안 보이고 머리가 붙어 있음' }
+Return only JSON: {"wrong_view":bool,"lump":bool,"wrung":bool,"mound":bool,"folded":bool,"lost_limb":bool,"no_neck":bool,"note":"short"}`
+const KEYS = ['wrong_view', 'lump', 'wrung', 'mound', 'folded', 'lost_limb', 'no_neck']
+const KO = { wrong_view: '등과 골반의 뒤 또는 뒤 3/4 방향이 읽히지 않음', lump: '어디에도 안 붙은 맨살 덩어리', wrung: '허리가 비틀림(윗몸과 엉덩이 방향이 다름)', mound: '엉덩이가 견본보다 높이 솟음', folded: '다리가 옆으로 접히거나 꼬임', lost_limb: '팔다리가 몸에 묻히거나 엉뚱한 데서 나옴', no_neck: '목이 안 보이고 머리가 붙어 있음' }
 
 export async function downedLint(key, png, client = new Anthropic({ apiKey: apiKey() })) {
   fs.mkdirSync(TMP, { recursive: true })
@@ -43,14 +44,20 @@ export async function downedLint(key, png, client = new Anthropic({ apiKey: apiK
     const u = res.usage || {}
     fs.appendFileSync(LEDGER, [new Date().toISOString(), res.model, `downed:${key}`, u.input_tokens ?? '', u.output_tokens ?? ''].join('\t') + '\n')
     const t = res.content.filter((x) => x.type === 'text').map((x) => x.text).join('')
-    try { return JSON.parse((t.match(/\{[\s\S]*\}/) ?? [t])[0]) } catch { fs.appendFileSync(path.join(TMP, 'raw.log'), `${key} ${res.stop_reason} ${t.slice(0, 300)}\n`); return null }
+    try {
+      const verdict = JSON.parse((t.match(/\{[\s\S]*\}/) ?? [t])[0])
+      return KEYS.every((key) => typeof verdict?.[key] === 'boolean') ? verdict : null
+    } catch { fs.appendFileSync(path.join(TMP, 'raw.log'), `${key} ${res.stop_reason} ${t.slice(0, 300)}\n`); return null }
   }))
   const ok = votes.filter(Boolean)
   const hits = Object.fromEntries(KEYS.map((k) => [k, ok.filter((v) => v[k] === true).length]))
   // 셋 다 같은 흠을 대야 떨어뜨린다 — 둘이면 승인 띠(감실 각성 리본)도 떨어졌다 (시험 묶음 12-08)
   // 한 흠을 셋 다 대거나, 흠 표가 모두 합쳐 넷 이상이면 탈락 — 물을 때마다 표가 흔들려 한 흠 만장일치만으론 아령을 놓쳤다 (시험 묶음 두 번 · 틀린 띠 합계 4~13 · 승인 띠 0~1)
   const total = KEYS.reduce((n, k) => n + hits[k], 0)
-  const bad = KEYS.filter((k) => hits[k] >= RUNS || (total >= TOTAL_FAIL && hits[k] > 0))
+  const bad = KEYS.filter((k) => {
+    const threshold = k === 'wrong_view' || k === 'lost_limb' ? 2 : RUNS
+    return hits[k] >= threshold || (total >= TOTAL_FAIL && hits[k] > 0)
+  })
   return { key, pass: ok.length === RUNS && bad.length === 0, hits, problems: bad.map((k) => ({ cell: 19, kind: 'downed', what: `${KO[k]} (${hits[k]}/${RUNS})` })), notes: ok.map((v) => v.note), cell }
 }
 

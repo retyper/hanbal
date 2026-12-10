@@ -72,6 +72,16 @@ export function nearestFoe(squads: readonly { id: number; side: number; men: num
   return best
 }
 
+/** Attack-move retains a live target in range, otherwise selects the nearest reachable foe. */
+export function attackMoveTarget(
+  squads: readonly { id: number; side: number; men: number; flee: number; u: number; v: number }[],
+  u: number, v: number, radius: number, active = -1,
+): number {
+  const near = squads.filter(q => q.side === 1 && q.men > 0 && q.flee === 0 &&
+    (q.u - u) ** 2 + (q.v - v) ** 2 <= radius ** 2)
+  return near.some(q => q.id === active) ? active : nearestFoe(near, u, v)
+}
+
 /** 찍는 큰 수 (C 화살비 g1 · V 옆치기 g2) — 찍은 땅 (u, v) · 엔진이 가장 가까운 적 대를 고른다 */
 export const aimInput = (g: 1 | 2, u: number, v: number, ctx: InputCtx): FieldInput => ({ tick: ctx.tick, g, op: OP_AIM, u: clampInt(u, ctx.mapUUnits), v: clampInt(v, ctx.mapVUnits) })
 /** 앞줄 큰 수 (Z 돌격 u0 · X 방진 u1) — 같은 것을 한 번 더 보내면 엔진이 푼다 */

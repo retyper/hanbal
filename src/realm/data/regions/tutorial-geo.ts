@@ -1,3 +1,4 @@
+import { TUTORIAL_LAND } from './tutorial-land.ts'
 /**
  * 배우는 판의 땅 — 한강 아래(서울–인천)만 좁게 (형 2026-10-22: 익숙한 백제·미추홀로).
  * 지형 바탕은 고도와 수역을 이 틀에 투영한다. 고을 구역 판정은 남부 판의 뭍 자료를 쓴다.
@@ -15,6 +16,7 @@ export const TUTORIAL_WORLD: WorldGeo = makeWorldGeo({
   lands: SOUTH_LANDS, isles: SOUTH_ISLES, rivers: SOUTH_RIVERS,
   scale: 2,
   base: 'map-han/tutorial.webp',
+  reliefLand: TUTORIAL_LAND,
 })
 
 /** 배우는 판의 고을 자리 [경도, 위도] */

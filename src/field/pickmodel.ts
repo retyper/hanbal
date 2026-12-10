@@ -30,6 +30,9 @@ export function inGroup(m: VModel, q: VModel['squads'][number], g: InputGroup): 
 }
 /** 시험판(?mvp)에서 고를 수 있는 무리 (화면 차례: 앞줄 · 활 · 위 날개 · 아래 날개 · 장수) */
 export const MVP_GROUPS: readonly InputGroup[] = [0, 1, 2, 4, 3, 5]
+export const MVP_ALL_KEY = 'Digit1'
+export const mvpGroupKey = (g: InputGroup): string => String(MVP_GROUPS.indexOf(g) + 2)
+export const mvpGroupOfKey = (code: string): InputGroup | undefined => /^Digit[2-7]$/.test(code) ? MVP_GROUPS[Number(code.slice(-1)) - 2] : undefined
 
 /** 그 칸의 무리가 살아 있는가 (우리 편 · 사람 수 > 0) — 장수는 장수가 있으면 */
 export function aliveCell(m: VModel, g: InputGroup): boolean {

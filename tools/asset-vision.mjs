@@ -20,6 +20,7 @@ import { pathToFileURL } from 'node:url'
 import Anthropic from '@anthropic-ai/sdk'
 import { encodePng, spriteStrip } from './png.mjs'
 import { HERO_HD_SHEETS } from '../src/raid/hero-hd.ts'
+import { bustOf, GEN_OWN } from '../src/realm/data/art.ts'
 
 const MODEL = process.env.CLAUDE_REVIEW_MODEL || 'claude-opus-5-5'
 const LEDGER = path.resolve('tools/out/api-ledger.tsv')
@@ -30,8 +31,15 @@ export const REVIEW_SCHEMA = 2
 const COLS = 5, ROWS = 4, COUNT = COLS * ROWS
 const BRIEF = `You check one game sprite sheet. It has 20 cells in 5 columns and 4 rows, numbered left to right, top to bottom, starting at 0. Standing cells 0–3 are the design reference; 0 is the approved idle. Walking is 4–11, attack 12–17, hit 18, downed 19. Inspect every active cell, including the full walk and the downed figure. Compare face, age, hairstyle/headwear, body proportions, costume silhouettes and layers, palette, carried weapon, and the outline and shading style. Allow motion, occlusion, a downed posture, foreshortening, and lighting. Do not allow changed identity or art style, implausible joints, repeated walk phases with the same leg leading throughout, lost or doubled hands/weapons, or visible clipping. An obscured face alone is not an error if the other identity anchors remain. Name the exact cell and visible difference. Return only JSON with keys same (boolean; false for an important defect), confidence (0–1), and problems (array of objects with zero-based cell, category as identity, style, pose or clipping, and what as a short specific visual difference).`
 /** 형 11-23 「죽어 있는 팬티 보이는 자세는 모든 여캐에」 · 12-07 새 누리·물가가 앞을 보고 누워 왔다 (ART-SKELETON §9). */
-export const ADULT_WOMAN_FALL = 'This hero is an adult woman. Cell 19 must show her lying as if asleep with her head on the left and feet on the right, seen from behind or three-quarter behind so her hip and buttock curve is clearly visible; her face may be half visible or hidden. Head on the right, lying on her back, or a side view where the hip curve does not read is a pose error at cell 19. Do not fail cell 19 only because she lies flat or the face is hidden.'
-export const isAdultWoman = (k, extra = []) => /(^|-)base-w-/.test(k) || extra.includes(k)
+export const ADULT_WOMAN_FALL = 'This hero is an adult woman. Cell 19 must show her lying as if asleep with her head on the left and feet on the right, seen from behind or three-quarter behind so her hip and buttock curve is clearly visible; her face may be half visible or hidden. Head on the right, lying on her back, or a side view where the back and hips cannot be read is a pose error at cell 19. Trace each visible arm from the shoulder to the hand. A hand or sleeve that appears to emerge from the waist, hip or ground without a traceable upper arm is a pose error at cell 19. Do not fail cell 19 only because she lies flat or the face is hidden.'
+const namedWomen = new Set(Object.entries(GEN_OWN)
+  .filter(([id]) => /^(w-|l-L2-|l-L7-)/.test(bustOf(id) ?? ''))
+  .map(([, name]) => name))
+export const isAdultWoman = (key, extra = []) => {
+  const base = key.replace(/_hd$/, '')
+  const name = base.replace(/^gen-(aw1-)?/, '')
+  return name.startsWith('base-w-') || namedWomen.has(name) || extra.includes(key) || extra.includes(base)
+}
 export function apiKey() {
   if (process.env.HANBAL_CLAUDE_KEY) return process.env.HANBAL_CLAUDE_KEY.trim()
   const p = [path.join(os.homedir(), '.keys', '클로드키.txt'), path.join(os.homedir(), 'Downloads', '클로드키.txt')].find(f => fs.existsSync(f))

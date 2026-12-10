@@ -27,7 +27,7 @@ function visibleSignature(s, cell) {
 }
 
 /** Gives frame numbers of measurable departures from the approved standing frames. */
-export function motionFindings(s, distances) {
+export function motionFindings(s, distances, { strictWalk = false } = {}) {
   const findings = []
   const add = (code, phase, frames) => { if (frames.length) findings.push({ code, phase, frames }) }
   const fingerprints = new Map()
@@ -38,7 +38,10 @@ export function motionFindings(s, distances) {
     add('edge', name, frames.filter(frame => edgeTouch(s.img, frame * s.cw, s.cw, undefined, 0, undefined).some(edge => edge.px >= 3)))
     if (name === '걷기' || name === '공격') {
       for (const frame of frames) fingerprints.set(frame, visibleSignature(s, frame))
-      if (new Set(frames.map(frame => fingerprints.get(frame))).size <= 2) add('repeat', name, frames)
+      const cycle = frames.map(frame => fingerprints.get(frame))
+      const half = cycle.length / 2
+      const repeatedStride = strictWalk && name === '걷기' && cycle.slice(0, half).every((pose, i) => pose === cycle[i + half])
+      if (new Set(cycle).size <= 2 || repeatedStride) add('repeat', name, frames)
     }
     if (standingSharp > 0 && name !== '서기') {
       add('texture', name, frames.filter(frame => {

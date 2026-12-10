@@ -22,12 +22,13 @@ const hash = bytes => createHash('sha1').update(bytes).digest('hex')
 const hash256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const sorted = value => Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b, 'en')))
 
-export function reviewBlock(review, candidate, expectedOriginal, production) {
+export function reviewBlock(review, candidate, expectedOriginal, production, requireDownedPose = false) {
   if (expectedOriginal !== production) return 'Production sprite changed since this repair was queued'
   if (!review || review.schema !== REVIEW_SCHEMA || review.same !== true || !Array.isArray(review.problems) || review.problems.length > 0 || !review.model) {
     return 'Full visual review has not passed'
   }
   if (review.sha1 !== candidate) return 'Visual review belongs to a different candidate'
+  if (requireDownedPose && review.fallRule !== true) return 'Adult-woman downed pose (cell 19) has not been reviewed'
   return null
 }
 
@@ -42,7 +43,10 @@ function writeAtomically(file, bytes) {
 }
 
 export function validHdMetadata(meta, bytes, layout) {
-  const scales = Object.values(meta?.scale ?? {})
+  const scale = meta?.scale
+  const scales = typeof scale === 'number'
+    ? (Array.isArray(meta.sources) && meta.sources.length === 1 ? [scale] : [])
+    : Object.values(scale ?? {})
   return meta?.sha256 === hash256(bytes) && meta.bytes === bytes.length
     && meta.cell?.[0] === layout.cell[0] && meta.cell?.[1] === layout.cell[1] && meta.cols === layout.cols
     && Number.isInteger(meta.feet) && meta.feet >= 300 && meta.feet <= 320
@@ -280,9 +284,10 @@ async function main() {
     const test = inspect.get(key)
     if (!test) return {key, source, sha1, status, reason:generation.get(key)?.reason}
     if (status === 'technical-review-failed') return {key, source, sha1, status, ...test}
-    const reason = reviewBlock(visual[key],sha1,source,source) ?? (isAdultWoman(key) && !visual[key]?.fallRule ? 'Adult-woman downed pose (cell 19) has not been reviewed' : null)
+    const requireDownedPose = isAdultWoman(key)
+    const reason = reviewBlock(visual[key],sha1,source,source,requireDownedPose)
     if (reason) return {key, source, sha1, status:reason, ...test}
-    if (hd && reviewBlock(visual[hd.key],hd.sha1,hd.source,hd.source)) {
+    if (hd && reviewBlock(visual[hd.key],hd.sha1,hd.source,hd.source,requireDownedPose)) {
       return {key, source, sha1, status:'HD visual review has not passed', ...test}
     }
     // 게임에 이미 있는 띠를 바꾸는 것이면 형 승인 (비교판: report 의 key · 후보 sha1 을 형에게 보인다)

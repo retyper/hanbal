@@ -23,7 +23,7 @@ const wild = (id: string, name: string, room: number, tags: RNode['tags'] = []):
 export const DAEMUSIN_PLACES: Readonly<Record<string, readonly [number, number]>> = {
   'dm-gungnae-cap': [126.18, 41.13], // 국내 위나암성 — 지린 지안 [설]
   'dm-jolbon': [125.4, 41.32], // 졸본 옛 도읍 — 환런 [설]
-  'dm-biryusu': [125.95, 41.85], // 비류수(혼강) 가 — 솥을 얻은 곳 [지음]
+  'dm-biryusu': [125.94895833, 41.85096154], // 비류수(혼강) 가 — 솥을 얻은 곳 [지음]
   'dm-imul': [126.2, 42.45], // 이물림 — 금도장과 병기를 얻은 숲 [지음]
   'dm-bukmyeong': [126.95, 42.9], // 북명 — 괴유의 고장 [지음]
   'dm-jeokgok': [125.75, 42.85], // 적곡 — 마로의 고장 [지음]

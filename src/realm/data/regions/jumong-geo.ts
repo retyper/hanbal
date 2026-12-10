@@ -1,3 +1,4 @@
+import { LAND as JUMONG_LAND } from './jumong-land.ts'
 /**
  * 캠페인 2장의 땅 — 혼강·압록 윗줄기에서 두만강 아래까지 (jumong.ts).
  * 삼한과 북녘 판의 조각·뭍·강을 그대로 쓰고 틀만 좁힌다 — 그림이 같아 판을 옮겨도 땅이 같다.
@@ -14,7 +15,7 @@ export const JUMONG_WORLD: WorldGeo = makeWorldGeo({
   tiles: WORLD_TILES.filter((t) => t.lon1 > JUMONG_PROJ.lon0 && t.lon0 < JUMONG_PROJ.lon1 && t.lat1 > JUMONG_PROJ.lat0 && t.lat0 < JUMONG_PROJ.lat1),
   lands: WORLD_LANDS, isles: WORLD_ISLES, rivers: WORLD_RIVERS,
   scale: 1,
-  base: 'map-han/jumong.webp',
+  base: 'map-han/jumong.webp', reliefLand: JUMONG_LAND,
 })
 
 /** 2장의 고을 자리 [경도, 위도] */

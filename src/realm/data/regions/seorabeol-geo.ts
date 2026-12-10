@@ -1,3 +1,4 @@
+import { SEORA_LAND } from './seorabeol-land.ts'
 /**
  * 캠페인 3장의 땅 — 경주 골짜기와 그 언저리 (seorabeol.ts).
  * 삼한 남부 판의 조각·뭍·강을 그대로 쓰고 틀만 좁힌다. 땅이 작아 조각 눈금의 두 배 반으로 잇는다(scale 2.5)
@@ -17,6 +18,7 @@ export const SEORA_WORLD: WorldGeo = makeWorldGeo({
   scale: 2.5,
   // 판만의 그림 — 조각을 두 배 반으로 늘리면 흐릿했다 (형 10-25) · 같은 틀을 제미나이가 또렷하게 다시 그렸다(2048×1804)
   base: 'map-han/seorabeol.webp',
+  reliefLand: SEORA_LAND,
 })
 
 /** 3장의 고을 자리 [경도, 위도] */

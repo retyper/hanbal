@@ -50,8 +50,8 @@ export const usesCompanion = (plan: IdlePlan | null) => !!plan && plan.cells > S
 export function usablePlan(plan: IdlePlan, ready: boolean): IdlePlan {
   if (ready || !usesCompanion(plan)) return plan
   const ok = (c: readonly number[] | undefined): c is readonly number[] => c !== undefined && c.every(n => n < STRIP_CELLS)
-  const { fall, quirk, breath, blink, hurt, rise, xGeom: _x, ...rest } = plan
-  return { ...rest, cells: STRIP_CELLS, ...(ok(fall) ? { fall } : {}), ...(ok(quirk) ? { quirk } : {}), ...(ok(hurt) ? { hurt } : {}), ...(ok(rise) ? { rise } : {}), ...(ok(breath) ? { breath } : {}), ...(blink !== undefined && blink < STRIP_CELLS ? { blink } : {}) }
+  const { attack, fall, quirk, breath, blink, hurt, rise, xGeom: _x, ...rest } = plan
+  return { ...rest, cells: STRIP_CELLS, ...(attack && ok(attack.cells) ? { attack } : {}), ...(ok(fall) ? { fall } : {}), ...(ok(quirk) ? { quirk } : {}), ...(ok(hurt) ? { hurt } : {}), ...(ok(rise) ? { rise } : {}), ...(ok(breath) ? { breath } : {}), ...(blink !== undefined && blink < STRIP_CELLS ? { blink } : {}) }
 }
 
 /** 띠 이름 → 정수 씨앗 (FNV-1a) — 장수마다 깜빡임·숨이 어긋나게 */

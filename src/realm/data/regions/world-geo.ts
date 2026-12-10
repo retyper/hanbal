@@ -1,3 +1,4 @@
+import { LAND as WORLD_RELIEF } from './world-land.ts'
 /**
  * 삼한과 북녘 판의 땅 모양 — 조각(남부 넷 · 남해 둘 · 북쪽 여덟 · 요동 넷 · 요서 넷 · 연해주 셋 · 울릉도·독도)의 밑그림에서 온 해안선·섬·강 [경도, 위도]
  * (docs/realm/WORLD-MAP.md §1 · 밑그림은 tools/world-sketch.js TILES — 같은 꼴을 여기 옮겼다)
@@ -11,6 +12,11 @@ import { SOUTH_ISLES, SOUTH_LANDS, SOUTH_RIVERS } from './south-geo.ts'
  * 판의 틀 — 탐라에서 부여의 들까지, 서쪽으로 요동·요서(옛 조선의 땅), 동쪽으로 연해주(북옥저의 바닷가)까지 (2026-10-20).
  * 형: "북한영토를 포함한 고조선영역인 만주요동까지" — 요하 서쪽 끝(경도 119°) 너머는 그리지 않는다.
  */
+/** 공통 해안 위에서 확인한 나루의 그림 좌표(0..1). */
+export const WORLD_RELIEF_FORDS: Readonly<Record<string, readonly [number, number]>> = {
+  k01: [0.5542, 0.5966], // 예성에서 백제 북쪽으로 이어지는 임진강 수면
+}
+
 export const WORLD_PROJ = { lon0: 119.0, lon1: 132.9, lat0: 32.8, lat1: 45.3 } as const
 
 /**
@@ -162,4 +168,4 @@ export const WORLD_RIVERS: readonly WorldRiver[] = [
  * 삼한과 북녘 판의 땅 묶음 — 요동·요서·연해주까지 넓어져 조각 스물다섯. 바탕은 조각 눈금의 0.55 배로 잇는다
  * (폰 메모리 — 0.75 배면 3680×3586 = 1320만 화소, 0.55 배면 2700×2630 = 710만 화소)
  */
-export const WORLD_GEO: WorldGeo = makeWorldGeo({ proj: WORLD_PROJ, tiles: WORLD_TILES, lands: WORLD_LANDS, isles: WORLD_ISLES, rivers: WORLD_RIVERS, scale: 0.55, base: 'map-world/world-relief.webp' })
+export const WORLD_GEO: WorldGeo = makeWorldGeo({ proj: WORLD_PROJ, tiles: WORLD_TILES, lands: WORLD_LANDS, isles: WORLD_ISLES, rivers: WORLD_RIVERS, scale: 0.55, base: 'map-world/world-relief.webp', reliefLand: WORLD_RELIEF })

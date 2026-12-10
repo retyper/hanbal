@@ -1,3 +1,5 @@
+import { LAND as YEONGNAM_LAND } from './yeongnam-land.ts'
+import { LAND as BYEONHAN_LAND } from './byeonhan-mini-land.ts'
 /** Geographic presentation for the two free-play maps in the south-east. */
 import { makeWorldGeo, type LL } from './geoframe.ts'
 import { LAND, ISLES, RIVERS } from './yeongnam-geo.ts'
@@ -6,12 +8,12 @@ import { YEONGNAM_PROJ } from './yeongnam.ts'
 const ground = {tiles:[], lands:[LAND], isles:ISLES, rivers:RIVERS}
 
 export const YEONGNAM_WORLD = makeWorldGeo({
-  ...ground, proj:YEONGNAM_PROJ, scale:1, base:'map-han/yeongnam.webp',
+  ...ground, proj:YEONGNAM_PROJ, scale:1, base:'map-han/yeongnam.webp', reliefLand: YEONGNAM_LAND,
 })
 
 export const BYEONHAN_WORLD = makeWorldGeo({
   ...ground, proj:{lon0:128.02,lon1:129.28,lat0:34.73,lat1:35.67}, scale:2,
-  base:'map-han/byeonhan-mini.webp',
+  base:'map-han/byeonhan-mini.webp', reliefLand: BYEONHAN_LAND,
 })
 
 /** Settled places follow the existing Yeongnam anchors. Fictional villages and islands are gameplay placements. */

@@ -21,9 +21,9 @@ import { battleNations, fieldKits, setFieldNations } from './field/viewLivery.ts
 import type { Saved } from './ui/realm/saves.ts'
 import { beatsKind, createField, FORMATION_MAX_WIDTH, FORMATION_MIN_WIDTH, groupMoveTargets, liveCaptureChance, stepField, type MoveTarget } from './field/sim.ts'
 import { t, type Key } from './i18n/index.ts'
-import { aimInput, attackInputs, cmdInput, dashInput, frontInput, rallyInput, heroDirInput, keysDir, mergePlan, nearestFoe, sendInputs, skillInput, BIG_ARTS, CMDS, OPEN_PATH_ART, type CmdGroup, type InputCtx } from './field/input.ts'
+import { aimInput, attackInputs, attackMoveTarget, cmdInput, dashInput, frontInput, rallyInput, heroDirInput, keysDir, mergePlan, nearestFoe, sendInputs, skillInput, BIG_ARTS, CMDS, OPEN_PATH_ART, type CmdGroup, type InputCtx } from './field/input.ts'
 import { actionOf, firstKeyLabel, KEYS } from './field/actions.ts'
-import { AFTER_ORDER, ALL_GROUPS, inGroup, MVP_GROUPS, aimExpired, aimPress, aimTap, cellWhy, GRP_OF, normalizeSel, pickAt, type PickCand, type UiState } from './field/pickmodel.ts'
+import { AFTER_ORDER, ALL_GROUPS, inGroup, MVP_GROUPS, MVP_ALL_KEY, mvpGroupKey, mvpGroupOfKey, pickables, aimExpired, aimPress, aimTap, cellWhy, GRP_OF, normalizeSel, pickAt, type PickCand, type UiState } from './field/pickmodel.ts'
 import { mountFlags, MVP_CMDS, MVP_FLAG_KEYS, type FlagsView, type HeroBtn } from './field/mainFlags.ts'
 import { mountArrows, mountPad, type Arrows, type Pad, type PadBtn } from './field/mainPad.ts'
 import { mountFirst, mountSteps, type First, type Steps } from './field/mainHelp.ts'
@@ -152,6 +152,13 @@ const men = num('men', 1200)
 const HERO_KEY_OURS = 'ara', HERO_KEY_FOE = query.get('foehero') ?? 'bakdal'
 /** 준비 화면에서 고른 우리 진 (0 방패 벽 · 1 창 쐐기 · 2 넓은 날개) — 「다시」 뒤에도 그대로 */
 let lineChoice = 0
+let allSelected = false
+let attackMoveArmed = false
+const FORMATION_PRESETS = [
+  { width: 1150, rear: 5, wings: 1 },
+  { width: 760, rear: 7, wings: 3 },
+  { width: 1450, rear: 5, wings: 0 },
+] as const
 /** 적 진 (0~2) — 씨앗이 정한 것(엔진이 같은 굴림으로 고르던 값)을 우리가 미리 고른다. 같은 진이 세 판 연속 나오지 않게 직전 둘을 기억 */
 const foeRoll = (s: number): number => Math.floor(roll(s, 0, 'line:1') * LINES)
 const foeHist: number[] = []
@@ -455,7 +462,7 @@ function restart(): void {
   introLeft = P.field.introMs
   fsnd.stop(); soundTick = -1; soundEpoch = markEpoch
   endAt = 0; viewMs = 0; pan = null; tgt = null; lossAcc = []; hist.length = 0; flyQ.length = 0; breakMor = null; bashN = 0
-  ui.phase = 'ready'; ui.sel = [3]; helpFolded = MVP
+  ui.phase = 'ready'; ui.sel = [3]; allSelected = false; cancelAttackMove(); helpFolded = MVP
   queue = []; plan = []
   lastGoal.fill(null); lastShape.fill('move'); nudgeAt.fill(0); for (const l of tasks) l.length = 0
   volleyAt = null
@@ -507,7 +514,9 @@ function inputCtx(): InputCtx {
 /** 고른 것을 바꾼다 (쓰러진 것은 빠지고 비면 장수로 돌아온다) */
 /** 시험판: 판이 돌고 있나 (싸우는 중 · 멈추지 않음 · 조작표 닫힘 · 끝나지 않음) */
 function mvpRunning(): boolean { return ui.phase === 'play' && !paused && !helpOpen && cur.end === null }
-function setSel(g: readonly InputGroup[]): void {
+function setSel(g: readonly InputGroup[], all = false): void {
+  if (allSelected !== all) { allSelected = all; markEpoch++ }
+  cancelAttackMove()
   const next = normalizeSel(cur, [...g].sort((a, b) => a - b) as InputGroup[])
   if (next.length === ui.sel.length && next.every((x, i) => x === ui.sel[i])) return
   ui.sel = next
@@ -633,14 +642,15 @@ function sendAt(px: number, py: number, now: number, chain = false, ground = fal
 }
 
 /** 시험판(?mvp)의 길 한 마디 — 땅(그리로) 또는 적 대(그 대를 친다) */
-type Task = { kind: 'breach'; id: number } | { kind: 'move'; u: number; v: number; formation?: MoveFormation } | { kind: 'attack'; id: number }
+type Task = { kind: 'breach'; id: number } | { kind: 'move'; u: number; v: number; formation?: MoveFormation } |
+  { kind: 'attack'; id: number } | { kind: 'attackMove'; u: number; v: number; engaged?: number }
 /** 무리마다(g 0~4) 길 — 맨 앞이 지금 하는 것 · Shift 로 잇는다 (mvpPathMax 까지) */
 const tasks: Task[][] = [[], [], [], [], [], []]
 /** 한 마디를 입력으로 (기병·앞줄·활·장수 모두 같은 문법 · 기병은 있는 자리에서 곧게 달려든다) */
 function issue(g: InputGroup, k: Task): void {
   const ic = inputCtx()
   if (k.kind === 'breach') { accept([{ tick: ic.tick, g, op: OP_BREACH, u: k.id, v: 0 }]); return }
-  accept(k.kind === 'attack' ? attackInputs([g], k.id, ic) : sendInputs([g], k.u, k.v, ic, k.formation))
+  accept(k.kind === 'attack' ? attackInputs([g], k.id, ic) : sendInputs([g], k.u, k.v, ic, k.kind === 'move' ? k.formation : undefined))
 }
 /** 그 마디가 끝났나 — 땅은 무리 가운데가 arriveCells 안 · 적은 그 대가 달아나거나 쓰러짐 */
 function taskDone(g: InputGroup, k: Task): boolean {
@@ -664,11 +674,33 @@ function stepTasks(): void {
   for (const g of MVP_GROUPS) {
     const list = tasks[g]!
     if (list.length === 0 || queue.some(i => i.g === g)) continue
-    if (!taskDone(g, list[0]!)) continue
+    const next = list[0]!
+    if (next.kind === 'attackMove' && advanceAttackMove(g, next)) continue
+    if (!taskDone(g, next)) continue
     list.shift(); markEpoch++
     if (list.length > 0) issue(g, list[0]!)
   }
 }
+function advanceAttackMove(g: InputGroup, order: Extract<Task, { kind: 'attackMove' }>): boolean {
+  const at = fromOf(g)
+  if (at === null) return false
+  const u = unitsOf(at.x), v = unitsOf(at.y)
+  const radius = P.field.holdTriggerCells * P.field.unit
+  const next = attackMoveTarget(cur.squads, u, v, radius, order.engaged)
+  if (next >= 0) {
+    if (next === order.engaged) return true
+    order.engaged = next
+    issue(g, { kind: 'attack', id: next })
+    return true
+  }
+  if (order.engaged !== undefined) {
+    delete order.engaged
+    issue(g, order)
+    return true
+  }
+  return false
+}
+
 /**
  * 시험판(?mvp)의 오른쪽 누름 — 땅이면 고른 무리가 그 자리로 · 적 대면 그 대를 친다 (앞줄은 맞붙고 · 활은 닿는 거리까지 가서 쏘고 ·
  * 기병은 있는 자리에서 곧게 달려든다 — 뒤를 치려면 먼저 뒤로 간다). Shift 면 길을 잇는다(셋까지). 고름은 그대로 남는다.
@@ -720,8 +752,8 @@ function keyTags(): { g: InputGroup; u: number; v: number; label: string }[] {
   const out: { g: InputGroup; u: number; v: number; label: string }[] = []
   // 깃 있는 무리는 깃 꼭대기 곁(keyTagLiftCells 위) · 깃 없는 아래 날개·장수는 몸 바로 위(soldierCells)
   const up = P.field.keyTagLiftCells * P.field.unit, near = P.field.soldierCells * P.field.unit, spot = { u: 0, v: 0, id: 0 }
-  MVP_GROUPS.forEach((g, k) => {
-    const label = String(k + 1)
+  MVP_GROUPS.forEach(g => {
+    const label = mvpGroupKey(g)
     if (g === 3) { const h = heroNow(); if (h !== undefined) out.push({ g, u: h.u, v: h.v - near * 2, label }); return }
     const mine = squadsOf(g)
     if (mine.length === 0) return
@@ -941,8 +973,11 @@ function padBtns(): { dash: PadBtn; skill: PadBtn; rally: PadBtn } {
 
 /** 준비 화면의 진 카드: 고르면 맵의 우리 진이 그 꼴로 다시 선다 */
 function pickLine(i: number): void {
-  if (ui.phase !== 'ready' || i === lineChoice) return
+  if (!Number.isInteger(i) || i < 0 || i >= FORMATION_PRESETS.length || i === lineChoice || ui.phase === 'end') return
+  if (ui.phase === 'play' && (!MVP || !allSelected)) return
   lineChoice = i
+  markEpoch++
+  if (ui.phase !== 'ready' || MVP) return
   state = createField(newSetup()); baseSquads = state.squads.length; cur = readField(state); prev = null; acc = 0
   resetFx(); lossAcc = []; hist.length = 0
   markEpoch++
@@ -981,6 +1016,7 @@ function goBattle(): void {
 
 const handlers = {
   onCell: pickGroup,
+  onAll: () => setSel(pickables(cur, ui), true),
   onBig: pressBig,
   onLine: pickLine,
   onGo: goBattle,
@@ -1097,7 +1133,7 @@ function marks(): Mark[] {
 function mvpPathPts(g: InputGroup): { x: number; y: number; attack: boolean }[] {
   const out: { x: number; y: number; attack: boolean }[] = []
   for (const k of tasks[g]!) {
-    if (k.kind === 'move') { out.push({ x: pxOf(k.u), y: pxOf(k.v), attack: false }); continue }
+    if (k.kind === 'move' || k.kind === 'attackMove') { out.push({ x: pxOf(k.u), y: pxOf(k.v), attack: k.kind === 'attackMove' }); continue }
     if (k.kind === 'breach') {
       const p = cur.pieces.find(p => p.id === k.id)
       if (p && p.hp > 0) out.push({ x: (p.u0+p.u1)*P.field.cellPx/2, y: (p.v0+p.v1)*P.field.cellPx/2, attack: true })
@@ -1203,13 +1239,15 @@ function updateDrag(d: FieldDrag, x: number, y: number): void {
 }
 
 function placementMoves(d: FieldDrag, p: Placement) {
-  const formation = d.formation
+  const preset = MVP && allSelected && !d.formation && cur.rule !== 'sea' ? FORMATION_PRESETS[lineChoice] : undefined
+  const origins = p.groups.map(g => ({ g, from: fromOf(g) }))
+  const present = origins.flatMap(item => item.from ? [item.from] : [])
+  const n = Math.max(1, present.length)
+  const x = present.reduce((sum, at) => sum + at.x, 0) / n
+  const y = present.reduce((sum, at) => sum + at.y, 0) / n
+  const dir = preset ? nearestDir(p.u - unitsOf(x), p.v - unitsOf(y)) : -1
+  const formation = d.formation ?? (preset ? { dir: Math.max(0, dir), width: preset.width } : undefined)
   if (!formation) {
-    const origins = p.groups.map(g => ({ g, from: fromOf(g) }))
-    const present = origins.flatMap(x => x.from ? [x.from] : [])
-    const n = Math.max(1, present.length)
-    const x = present.reduce((a, b) => a + b.x, 0) / n
-    const y = present.reduce((a, b) => a + b.y, 0) / n
     return origins.map(({ g, from }) => ({
       g, u: p.u + (from ? unitsOf(from.x - x) : 0), v: p.v + (from ? unitsOf(from.y - y) : 0), formation,
     }))
@@ -1221,7 +1259,9 @@ function placementMoves(d: FieldDrag, p: Placement) {
   return p.groups.map((g, i) => {
     const width = widths[i]!, side = start + width / 2
     start += width
-    return { g, u: Math.round(p.u - dv * side / 1000), v: Math.round(p.v + du * side / 1000), formation }
+    const back = (g === 1 ? preset?.rear ?? 0 : g === 2 || g === 4 ? preset?.wings ?? 0 : 0) * P.field.unit
+    return { g, u: Math.round(p.u - (dv * side + du * back) / 1000),
+      v: Math.round(p.v + (du * side - dv * back) / 1000), formation }
   })
 }
 
@@ -1247,7 +1287,15 @@ function confirmPlacement(d: FieldDrag, p: Placement, now: number, chain: boolea
     if (MVP) mvpGive({ kind: 'move', u: target.u, v: target.v, ...(formation ? { formation } : {}) }, now, chain, [g])
     else { accept([target]); lastGoal[g] = target; lastShape[g] = 'move' }
   }
+  if (MVP && ui.sel.includes(3)) mvpGive({ kind: 'move', u: p.u, v: p.v }, now, chain, [3])
   if (!MVP) { sentGroup = true; fsnd.order('move') }
+}
+
+function cancelAttackMove(): void {
+  if (!attackMoveArmed) return
+  attackMoveArmed = false
+  cv.style.cursor = ''
+  markEpoch++
 }
 
 function onDown(e: PointerEvent): void {
@@ -1256,6 +1304,18 @@ function onDown(e: PointerEvent): void {
   if (!forceTouch) touchMode = !mouse
   if (mouse && e.button !== 0 && !right) return
   e.preventDefault()
+  if (attackMoveArmed && mouse) {
+    cancelAttackMove()
+    if (!right) {
+      const at = toField(cam, vp, e.clientX, e.clientY)
+      if (structureOrder(at, e.timeStamp, e.shiftKey)) return
+      const foe = enemyAt(e.clientX, e.clientY)
+      if (foe && foe.id >= 0) mvpGive({ kind:'attack', id:foe.id }, e.timeStamp, e.shiftKey)
+      else if (foe?.id === TARGET_FLAGSHIP) mvpSend(e.clientX, e.clientY, e.timeStamp, e.shiftKey)
+      else mvpGive({ kind:'attackMove', u:unitsOf(at.x), v:unitsOf(at.y) }, e.timeStamp, e.shiftKey)
+      return
+    }
+  }
   if (aiming === -1 && e.timeStamp < aimGraceUntil) return
   if (aiming !== -1) {
     const r = aimTap(aiming, right ? 'cancel' : 'confirm')
@@ -1324,7 +1384,11 @@ function onUp(e: PointerEvent): void {
     return
   }
   if (d.moved) return
-  if (d.mouse) { setSel(MVP ? [] : [3]); return }
+  if (d.mouse) {
+    if (ui.sel.length === 1 && ui.sel[0] === 3) sendAt(d.x, d.y, e.timeStamp, e.shiftKey)
+    else setSel(MVP ? [] : [3])
+    return
+  }
   sendAt(d.x, d.y, e.timeStamp, false, d.held && d.friendly !== -1)
 }
 function onCancel(e: PointerEvent): void {
@@ -1412,7 +1476,7 @@ function paint(now: number, alpha: number): void {
     k.x = cam.x; k.y = cam.y; k.z = cam.zoom; k.sel = selKey; k.epoch = markEpoch; k.banners = loadedBanners
   }
   flags.frame(now)
-  flags.sync(cur, ui, { line: lineChoice, foeLine: cur.lineup[1], front: ordOf('front') === ORD_CHARGE ? 0 : ordOf('front') === ORD_HOLD ? 1 : -1, volley: ordOf('bows') === ORD_VOLLEY, flank: ordOf('horse') === ORD_FLANK, aiming, sentGroup, touch: touchMode, ...(MVP ? { cmdG: ui.sel.length === 1 ? ui.sel[0]! : -1, heroBtns: mvpHeroBtns(), capturePct: ui.phase === 'play' ? liveCaptureChance(state) / 10 : 0 } : {}) })
+  flags.sync(cur, ui, { line: lineChoice, foeLine: cur.lineup[1], front: ordOf('front') === ORD_CHARGE ? 0 : ordOf('front') === ORD_HOLD ? 1 : -1, volley: ordOf('bows') === ORD_VOLLEY, flank: ordOf('horse') === ORD_FLANK, aiming, sentGroup, touch: touchMode, ...(MVP ? { allSelected, cmdG: ui.sel.length === 1 ? ui.sel[0]! : -1, heroBtns: mvpHeroBtns(), capturePct: ui.phase === 'play' ? liveCaptureChance(state) / 10 : 0 } : {}) })
   if (MVP) { const lit = paused || ui.phase !== 'play' ? 0 : speed; if (lit !== speedLit) { speedLit = lit; hud.setSpeed(lit) } }
   tutorial(now)
   root.classList.toggle('touch', touchMode)
@@ -1770,7 +1834,7 @@ onGameRotation(() => {
   last = 0; acc = 0; resize(); wake()
 })
 addEventListener('resize', () => { resize(); wake() })
-addEventListener('blur', () => { keysHeld.clear(); slow = false; clearDrag(); ptrs.clear(); two = null })
+addEventListener('blur', () => { keysHeld.clear(); slow = false; clearDrag(); cancelAttackMove(); ptrs.clear(); two = null })
 function unlockBattleSound(): void {
   fsnd.unlock(state.map.rule === 'sea')
   if (state.map.rule !== 'sea' && state.reinf?.some(r => r.side === 0 && r.kind === 'horse' && !r.done)) cavalryScene.prepare()
@@ -1804,10 +1868,7 @@ cv.addEventListener('wheel', e => {
 /** 시험판(?mvp)의 키 — 1~5 는 골라 둔 채 (5 는 위에서 따로) · Z X 는 고른 무리의 큰 수 · Space 는 준비 화면이면 시작, 싸우는 중이면 멈춤 · 장수 단추(비기·모여라)는 없다. 다룬 키면 true */
 function mvpKey(a: string): boolean {
   switch (a) {
-    case 'pickFront': pickGroup(0); return true
-    case 'pickBows': pickGroup(1); return true
-    case 'pickHorse': pickGroup(2); return true
-    case 'pickHero': pickGroup(4); return true // 시험판의 4 는 아래 날개 · 장수는 5
+    case 'pickFront': case 'pickBows': case 'pickHorse': case 'pickHero': return true
     case 'cmd1': case 'cmd2': case 'cmd3': case 'cmd4': return true
     case 'dash':
       if (ui.phase === 'ready') goBattle()
@@ -1818,16 +1879,40 @@ function mvpKey(a: string): boolean {
     default: return false
   }
 }
-function toggleHelp(): void { help.toggle(); helpOpen = help.isOpen(); paintKey.x = NaN }
+function toggleHelp(): void { cancelAttackMove(); help.toggle(); helpOpen = help.isOpen(); paintKey.x = NaN }
 addEventListener('keydown', e => {
-  if (blocked) return
+  if (blocked || e.isComposing || (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]'))) return
   keysHeld.add(e.code)
   // 시험판: 준비 화면의 조작표는 Esc 로 ? 단추에 접힌다
   if (drag?.placement && e.code === 'Escape') { e.preventDefault(); clearDrag(); return }
   if (MVP && bigNow && e.code === 'Escape') { e.preventDefault(); helpFolded = true; return }
-  if (MVP && e.code === 'Digit5') { e.preventDefault(); if (!e.repeat) pickGroup(3); return }
-  // 6: 원군 (온 뒤에만 · 형 11-30)
-  if (MVP && e.code === 'Digit6') { e.preventDefault(); if (!e.repeat && cur.squads.some(q => q.late === true)) pickGroup(5); return }
+  if (MVP && e.code === 'Escape' && attackMoveArmed) {
+    e.preventDefault(); cancelAttackMove(); return
+  }
+  if (MVP && !helpOpen && ui.phase !== 'end') {
+    if (e.code === MVP_ALL_KEY) {
+      e.preventDefault()
+      if (!e.repeat) { helpFolded = true; setSel(pickables(cur, ui), true) }
+      return
+    }
+    const group = mvpGroupOfKey(e.code)
+    if (group !== undefined) {
+      e.preventDefault()
+      if (!e.repeat && (group !== 5 || cur.squads.some(q => q.late === true))) pickGroup(group)
+      return
+    }
+    if (e.code === 'KeyA' && ui.sel.length > 0 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault()
+      if (!e.repeat) {
+        if (aiming !== -1) cancelAim()
+        attackMoveArmed = true
+        cv.style.cursor = 'var(--cur-atk, crosshair)'
+        markEpoch++
+        flags.say(t('field.attackMoveAim'), 'ok', performance.now())
+      }
+      return
+    }
+  }
   // 시험판: 고른 부대의 깃발은 Q W E R (롤처럼) · Tab 은 보통/두 배 빠르기 · WASD·Z X C V 는 안 쓴다
   if (MVP && MVP_FLAG_KEYS.includes(e.code)) { e.preventDefault(); if (!e.repeat && ui.phase !== 'end') mvpCmd(MVP_FLAG_KEYS.indexOf(e.code)); return }
   if (MVP && e.code === 'Tab') { e.preventDefault(); if (!e.repeat) speed = speed === 1 ? 2 : 1; return }

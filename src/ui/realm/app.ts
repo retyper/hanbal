@@ -6169,12 +6169,35 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const article = (title:string, html:string) => `<details><summary>${esc(title)}</summary>${html}</details>`
     const section = (title:string, html:string) => `<section><h3>${esc(title)}</h3>${html}</section>`
     const ids = ['field', 'raid', ...ACTION_LESSONS.map(([id]) => id), ...GUIDE_TABS.map(name => 'tab-' + name), ...FIRSTS.filter(f => f.id !== 'raid').map(f => f.id)]
-    return section(tr('learn.actions'), ids.map(id => {
+    const pictures: Readonly<Record<string, string>> = {
+      field: 'icon/unit-spear.png', raid: 'raid/emblem-forest.png', look: 'icon/emblem-crown.png',
+      march: 'icon/unit-buyeo-cavalry.png', council: 'icon/emblem-seal.png',
+      persuade: 'icon/emblem-bells.png', talk: 'icon/emblem-bells.png',
+      draft: 'icon/unit-archer.png', settle: 'icon/emblem-grain.png', scout: 'icon/emblem-falcon.png',
+    }
+    const art = (file: string) => `<img src="${ART}${file}" alt="" decoding="async">`
+    const card = (title: string, icon: string, content: string) =>
+      `<figure>${art(icon)}<figcaption><b>${esc(title)}</b>${content}</figcaption></figure>`
+    const formation = `<i class="guide-formation">${'<b></b>'.repeat(9)}</i>`
+    const target = '<i class="guide-target"></i>'
+    const diagram = (key: string, title: string, from: string, to: string, label: string) =>
+      `<figure><div class="guide-diagram" aria-hidden="true">${from}<i class="guide-arrow">➜</i>${to}</div><figcaption><b>${esc(title)}</b><span><kbd>${key}</kbd> ${esc(label)}</span></figcaption></figure>`
+    const controls = `<div class="guide-controls">${[
+      diagram('1', tr('field.pickAll'), art('icon/unit-shield-wall.png'), formation, tr('learn.formation')),
+      diagram('A', tr('learn.attackMove'), art('icon/unit-spear.png'), '<i class="guide-engage">' + art('icon/unit-shield-wall.png') + '</i>', tr('learn.engage')),
+      diagram('6', tr('learn.heroMove'), art('icon/unit-general.png'), target, tr('learn.clickGround')),
+    ].join('')}</div>`
+    const illustrated = ids.filter(id => pictures[id]).map(id => {
+      const lesson = lessonText(id)!
+      return card(lesson.title, pictures[id]!, `<span>${esc(lesson.text)}</span>`)
+    }).join('')
+    const lessons = ids.map(id => {
       const lesson = lessonText(id)!
       const detail = id === 'field' ? [tr('learn.fieldControls'), tr('field.brief.touch'), tr('field.brief.siege'), tr('field.brief.defend'), tr('field.brief.hill')] :
         id === 'raid' ? [tr('learn.raidControls')] : []
       return article(lesson.title, [lesson.text, ...detail].map(text => `<p>${esc(text)}</p>`).join(''))
-    }).join('')) + section(tr('learn.deep'), article(tr('learn.basics'), basicHelp()) + Object.values(GUIDE).map(g =>
+    }).join('')
+    return section(tr('learn.actions'), controls + `<div class="guide-pictures">${illustrated}</div>`) + section(tr('learn.deep'), lessons + article(tr('learn.basics'), basicHelp()) + Object.values(GUIDE).map(g =>
       article(g.title, g.body.map(p => `<p>${tx(typeof p === 'string' ? turnText(realm ?? {}, p) : p(realm ?? {}))}</p>`).join(''))
     ).join('')) + section(tr('learn.chapter'), TUT_STEPS.map(step => article(step.name, `<p>${esc(step.text)}</p>`)).join(''))
   }
