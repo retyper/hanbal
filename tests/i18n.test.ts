@@ -89,7 +89,7 @@ describe('첫 화면 한국어 출력은 그대로', () => {
   })
   it('판 고르기 머리', () => {
     const h = boardHtml(kit, true, new Set(BOARDS.map((b) => b.id)))
-    assert.ok(h.includes('data-act="fr-back">‹ 처음으로</button><h2>어느 이야기로 시작할까</h2>'))
+    assert.ok(h.includes('data-act="fr-back">‹ 처음으로</button><h2>시나리오 선택</h2>'))
     assert.ok(h.includes('<p class="fine">새 게임을 시작하면 지금 판은 끝난 판으로 기록됩니다.</p>'))
   })
   it('영어로는 갈아입는다', () => {
