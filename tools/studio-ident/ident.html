@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<!--
+  제작사 영상 (형 12-10 「hephaestosian 도 동영상으로」) — 한 칸씩 그리는 판. tools/studio-ident/render.ts 가 frame(i) 를 불러 칸을 받아 굽는다.
+  망치질 한 번: 어둠 속 붉게 달군 이름 → 쾅(섬광·흔들림·불티) → 흰빛에서 금빛으로 식음 → 금줄 → 빛줄기 한 번 → 걷힘.
+  글꼴 Cinzel(OFL · 영상 굽기에만 · tools/out/studio-ident/Cinzel.ttf). 같은 칸 번호는 늘 같은 그림(씨앗 고정).
+-->
+<html><head><meta charset="utf-8"><style>
+@font-face { font-family: 'Cinzel'; src: url('/tools/out/studio-ident/Cinzel.ttf'); font-weight: 400 900; }
+html, body { margin: 0; background: #000; } canvas { display: block; }
+</style></head><body><canvas id="c" width="1920" height="1080"></canvas><script>
+const W = 1920, H = 1080, FPS = 30, DUR = 5.6, STRIKE = 0.75
+const NAME = 'HEPHAESTOSIAN'
+const cv = document.getElementById('c'), g = cv.getContext('2d')
+let seed = 7
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
+const ease = (x) => x * x * (3 - 2 * x)
+const mix = (a, b, k) => a + (b - a) * k
+const FONT = '700 150px Cinzel', SP = '22px', CY = 548
+// 글자 판 — 한 번 재 둔다
+let TW = 0, TX = 0
+// 불티 — 쾅 때 글자 줄에서 튄다 (씨앗 고정)
+const sparks = [], embers = []
+function setup() {
+  g.font = FONT; g.letterSpacing = SP
+  TW = g.measureText(NAME).width; TX = (W - TW) / 2
+  for (let i = 0; i < 260; i++) {
+    const a = -Math.PI / 2 + (rnd() - 0.5) * Math.PI * 1.35
+    const sp = 380 + rnd() ** 1.6 * 1500
+    sparks.push({ x: TX + rnd() * TW, y: CY - 40 + rnd() * 60, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5 + rnd() * 1.4, w: 1.2 + rnd() * 2.2, d: rnd() * 0.06 })
+  }
+  for (let i = 0; i < 70; i++) embers.push({ x: TX - 120 + rnd() * (TW + 240), y: CY + 60 + rnd() * 140, vy: -(30 + rnd() * 70), sw: 10 + rnd() * 30, ph: rnd() * 6.28, s: 1 + rnd() * 2.4, born: STRIKE + rnd() * 1.6, life: 1.6 + rnd() * 2.4 })
+}
+function textPath(fill) { g.font = FONT; g.letterSpacing = SP; g.textBaseline = 'alphabetic'; g.fillStyle = fill; g.fillText(NAME, TX, CY + 52) }
+// 글자를 따로 그려 둔 판 (빛줄기를 글자 모양으로 자르려고)
+const off = document.createElement('canvas'); off.width = W; off.height = H; const o = off.getContext('2d')
+function frame(i) {
+  const t = i / FPS
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.shadowBlur = 0
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H)
+  const dt = t - STRIKE
+  const heat = dt < 0 ? 0 : Math.exp(-dt / 0.85) // 쾅 뒤 식는 정도
+  const pre = clamp((t - 0.05) / 0.7) // 쾅 전 붉게 떠오름
+  const fade = 1 - ease(clamp((t - 4.85) / 0.75))
+  // 흔들림
+  if (dt >= 0 && dt < 0.28) { const k = (1 - dt / 0.28) ** 2 * 9; g.translate(Math.sin(i * 7.1) * k, Math.cos(i * 5.3) * k) }
+  g.globalAlpha = fade
+  // 뒤 불빛 — 글자 뒤 따뜻한 빛 (쾅 때 커진다)
+  const glowA = 0.05 + 0.06 * pre + 0.35 * heat
+  let rg = g.createRadialGradient(W / 2, CY, 10, W / 2, CY, 900)
+  rg.addColorStop(0, `rgba(255,140,50,${glowA})`); rg.addColorStop(0.45, `rgba(120,40,10,${glowA * 0.35})`); rg.addColorStop(1, 'rgba(0,0,0,0)')
+  g.fillStyle = rg; g.fillRect(0, 0, W, H)
+  // 글자
+  if (dt < 0) {
+    // 불 속 쇠 — 어둡고 붉게
+    g.shadowColor = `rgba(255,70,10,${0.5 * pre})`; g.shadowBlur = 30
+    textPath(`rgba(${Math.round(90 + 80 * pre)},${Math.round(18 + 20 * pre)},6,${0.85 * pre})`)
+    g.shadowBlur = 0
+  } else {
+    // 식은 금 — 위 밝고 아래 짙은 금
+    const lg = g.createLinearGradient(0, CY - 60, 0, CY + 60)
+    lg.addColorStop(0, '#fbedc0'); lg.addColorStop(0.42, '#e2b45c'); lg.addColorStop(0.58, '#b9832f'); lg.addColorStop(1, '#6e4518')
+    g.shadowColor = 'rgba(0,0,0,0.9)'; g.shadowBlur = 14; g.shadowOffsetY = 4
+    textPath(lg)
+    g.shadowOffsetY = 0
+    // 달군 빛 — 흰빛 → 주황, 식으며 걷힌다
+    const hot = clamp(heat * 1.25)
+    if (hot > 0.01) {
+      const hg = g.createLinearGradient(0, CY - 60, 0, CY + 60)
+      hg.addColorStop(0, `rgba(255,255,240,${hot})`); hg.addColorStop(0.5, `rgba(255,${Math.round(200 + 50 * hot)},${Math.round(120 + 100 * hot)},${hot})`); hg.addColorStop(1, `rgba(255,${Math.round(110 + 60 * hot)},30,${hot})`)
+      g.shadowColor = `rgba(255,120,30,${0.9 * hot})`; g.shadowBlur = 20 + 70 * hot
+      textPath(hg)
+      g.globalCompositeOperation = 'lighter'; g.shadowBlur = 40 * hot; textPath(`rgba(255,150,60,${0.35 * hot})`); g.globalCompositeOperation = 'source-over'
+    }
+    g.shadowBlur = 0
+    // 은은한 남은 열기 (식은 뒤에도 가장자리 빛)
+    g.globalCompositeOperation = 'lighter'; g.shadowColor = 'rgba(255,170,80,0.35)'; g.shadowBlur = 26; textPath('rgba(255,190,110,0.06)'); g.globalCompositeOperation = 'source-over'; g.shadowBlur = 0
+    // 빛줄기 한 번 — 글자 모양으로 자른다
+    const sw = (t - 3.0) / 0.85
+    if (sw > 0 && sw < 1) {
+      o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, W, H); o.globalCompositeOperation = 'source-over'
+      o.font = FONT; o.letterSpacing = SP; o.fillStyle = '#fff'; o.fillText(NAME, TX, CY + 52)
+      o.globalCompositeOperation = 'source-in'
+      const bx = TX - 300 + (TW + 600) * ease(sw)
+      const bg = o.createLinearGradient(bx - 160, 0, bx + 160, 0)
+      bg.addColorStop(0, 'rgba(255,250,225,0)'); bg.addColorStop(0.5, 'rgba(255,250,225,0.85)'); bg.addColorStop(1, 'rgba(255,250,225,0)')
+      o.fillStyle = bg; o.fillRect(0, 0, W, H)
+      g.globalCompositeOperation = 'lighter'; g.drawImage(off, 0, 0); g.globalCompositeOperation = 'source-over'
+    }
+    // 금줄 — 가운데서 양옆으로
+    const ln = ease(clamp((t - STRIKE - 0.25) / 0.8))
+    if (ln > 0) {
+      const half = (TW / 2 + 40) * ln, ly = CY + 104
+      const lg2 = g.createLinearGradient(W / 2 - half, 0, W / 2 + half, 0)
+      lg2.addColorStop(0, 'rgba(200,150,70,0)'); lg2.addColorStop(0.5, 'rgba(240,205,130,0.95)'); lg2.addColorStop(1, 'rgba(200,150,70,0)')
+      g.fillStyle = lg2; g.fillRect(W / 2 - half, ly, half * 2, 2)
+      g.fillStyle = `rgba(250,225,160,${0.9 * ln})`; g.save(); g.translate(W / 2, ly + 1); g.rotate(Math.PI / 4); g.fillRect(-5, -5, 10, 10); g.restore()
+    }
+  }
+  // 섬광 · 가로 빛살
+  if (dt >= 0 && dt < 0.6) {
+    const f = Math.exp(-dt / 0.09)
+    g.globalCompositeOperation = 'lighter'
+    rg = g.createRadialGradient(W / 2, CY, 0, W / 2, CY, 1100)
+    rg.addColorStop(0, `rgba(255,245,220,${0.85 * f})`); rg.addColorStop(0.3, `rgba(255,170,80,${0.35 * f})`); rg.addColorStop(1, 'rgba(0,0,0,0)')
+    g.fillStyle = rg; g.fillRect(0, 0, W, H)
+    const s = Math.exp(-dt / 0.22)
+    const sg = g.createLinearGradient(0, 0, W, 0)
+    sg.addColorStop(0, 'rgba(255,180,90,0)'); sg.addColorStop(0.5, `rgba(255,235,200,${0.7 * s})`); sg.addColorStop(1, 'rgba(255,180,90,0)')
+    g.fillStyle = sg; g.fillRect(0, CY - 2 - 6 * s, W, 4 + 12 * s)
+    g.globalCompositeOperation = 'source-over'
+  }
+  // 불티
+  if (dt >= 0) {
+    g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'
+    for (const p of sparks) {
+      const a = dt - p.d; if (a < 0 || a > p.life) continue
+      const drag = Math.exp(-1.6 * a), x = p.x + p.vx * (1 - drag) / 1.6, y = p.y + p.vy * (1 - drag) / 1.6 + 0.5 * 1500 * a * a
+      const vx = p.vx * drag, vy = p.vy * drag + 1500 * a, k = a / p.life
+      const r = 255, gg = Math.round(mix(250, 90, k)), b = Math.round(mix(220, 20, Math.min(1, k * 1.6)))
+      g.strokeStyle = `rgba(${r},${gg},${b},${(1 - k) ** 1.3})`; g.lineWidth = p.w * (1 - 0.5 * k)
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x - vx * 0.022, y - vy * 0.022); g.stroke()
+    }
+    // 떠오르는 잔불
+    for (const e of embers) {
+      const a = t - e.born; if (a < 0 || a > e.life) continue
+      const k = a / e.life, fl = 0.6 + 0.4 * Math.sin(t * 13 + e.ph)
+      g.fillStyle = `rgba(255,${Math.round(150 + 60 * fl)},70,${Math.sin(Math.PI * k) * 0.8 * fl})`
+      g.beginPath(); g.arc(e.x + Math.sin(t * 1.7 + e.ph) * e.sw, e.y + e.vy * a, e.s, 0, 6.283); g.fill()
+    }
+    g.globalCompositeOperation = 'source-over'
+  }
+  return cv.toDataURL('image/png')
+}
+window.ready = document.fonts.load(FONT).then(() => { setup(); return { frames: Math.round(DUR * FPS), fps: FPS } })
+window.frame = frame
+</script></body></html>

@@ -454,6 +454,7 @@ function hideSplashWhenReady(bootDone: Promise<void>): void {
     el.classList.add('out')
     el.addEventListener('transitionend', () => el.remove(), { once: true })
     startGate?.arm()
+    app.introOver()
   }
   // 부팅 카드(제작사 · 로고)가 다 걷힌 뒤부터 도움말을 띄우고 읽힐 시간을 센다 — 카드 밑에서 시간이 먼저 흘러 문장 화면이 잠깐 비쳤다 사라지던 것 (형 11-30)
   void bootDone.then(() => {
@@ -472,6 +473,8 @@ function hideSplashWhenReady(bootDone: Promise<void>): void {
   })
 }
 const credits = new URLSearchParams(location.search).get('credits') === '1'
+// realm.html 의 가림 안전 시계는 게임 코드가 돌면 끈다 — 60초 트레일러 도중에 풀려 로딩 화면이 뒤에서 먼저 떴다 (12-10)
+clearTimeout((window as unknown as { __bootSafe?: number }).__bootSafe)
 if (credits) { document.documentElement.classList.remove('booting'); void openCredits(import.meta.env.BASE_URL) }
 /**
  * 시작 차례 (형 12-08): 부팅 카드 → 트레일러(이 기기에서 처음 켤 때 한 번) → 스플래시 로딩바 → 「아무 키나 누르세요」 → 시작 메뉴.

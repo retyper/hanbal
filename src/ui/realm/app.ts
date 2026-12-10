@@ -829,7 +829,7 @@ type Front = { kind: 'title' } | { kind: 'boards' } | { kind: 'nations'; region:
   /** 옛 무덤 — 이긴 판의 상자 셋 (relics.ts · HERO-GROWTH ★ §B). fresh 면 방금 연 상자가 터진다 */
   | { kind: 'tomb'; fresh: boolean }
 
-export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm | null, before: Realm | null, report: Report | null, fresh?: boolean): void; cloudChanged(): void; trailer(onDone?: () => void): boolean } {
+export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm | null, before: Realm | null, report: Report | null, fresh?: boolean): void; cloudChanged(): void; introOver(): void; trailer(onDone?: () => void): boolean } {
   const style = document.createElement('style')
   style.textContent = FIT_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + recCss() + LANDSCAPE_MAP_CSS + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
   document.head.appendChild(style)
@@ -874,7 +874,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   /** 오프닝이 도는 동안 판 음악은 쉰다 (오프닝이 제 음악을 깐다) */
   let openingOn = false
   /** 배경 음악 · 계절 바람 — 싸움 창이 열려 있으면 싸움 음악 */
-  const music = makeMusic(BASE, muted, () => root.querySelector('.nightov') !== null || openingOn, () => soundVolume('bgm')) // 밤 판·오프닝이 떠 있으면 조용히 — 밤 판은 제 소리를 낸다
+  /** 켤 때의 차례(제작사 → 트레일러 → 로딩바)가 끝나 「아무 키나 누르세요」가 뜨기 전엔 음악을 안 튼다 (형 12-10 「hephaestosian 나올 때부터 나오던데 그러면 안 됨」) · 스플래시가 없는 쪽(?credits 등)은 처음부터 풀림 */
+  let introHold = document.getElementById('splash') !== null
+  const music = makeMusic(BASE, muted, () => introHold || root.querySelector('.nightov') !== null || openingOn, () => soundVolume('bgm')) // 밤 판·오프닝이 떠 있으면 조용히 — 밤 판은 제 소리를 낸다
   let warOn = false
   /** 줄 서 있거나 떠 있는 장면(사로잡음·등용·혼례…) 수 — 각성 연출은 이것이 다 걷힌 뒤에 (playScenes) */
   let scenesLeft = 0
@@ -10260,6 +10262,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   })
 
   return {
+    /** 시작 화면이 떴다 — 음악을 풀어 준다 (realm-main 의 스플래시 걷기) */
+    introOver(): void { if (!introHold) return; introHold = false; music.refresh() },
     trailer(onDone?: () => void): boolean {
       return playTrailer(BASE, onDone, { muted, hush: (on) => { openingOn = on; music.refresh() } })
     },

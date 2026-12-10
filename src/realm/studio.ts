@@ -5,5 +5,7 @@
 export const STUDIO_NAME: string = 'Hephaestosian'
 /** 스튜디오 사이트 - 크레딧에만 싣는다 (시작 카드에는 이름만) */
 export const STUDIO_URL: string = 'https://hephaestosian.github.io/'
+/** 시작 때 트는 제작사 영상 (public/ 아래 주소 · 형 12-10 「hephaestosian 도 동영상으로」) · 비우면 이름 글 카드 */
+export const STUDIO_FILM: string = 'realm/logo/studio-ident.mp4'
 /** 만든 사람(개발자) 이름 - 비면 STUDIO_NAME 을 쓴다 */
 export const DEVELOPER_NAME: string = ''
