@@ -246,26 +246,29 @@ export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<
   const names = Object.fromEntries(BOARDS.map((b) => [b.id, b.name])) as Partial<Record<RegionId, string>>
   // 캠페인 — 사료의 사건 하나가 한 장 (CAMPAIGN.md · 형: "문명처럼 … 특수한 승리조건"). 장은 배우는 차례로 열린다
   const c0 = h.length
-  h += `<h3 class="bsec"><b>${t('fr.campaign')}</b><span>${t('fr.campaignSub')}</span></h3><div class="bcards chaps">`
+  h += `<h3 class="bsec"><b>${t('fr.campaign')}</b></h3><div class="bcards chaps">`
+  const upcoming: string[] = []
   CHAPTERS.forEach((c, i) => {
     const prev = CHAPTERS[i - 1]
-    const ready = c.region !== null
-    const open = ready && (unlocked === undefined || unlocked.has(c.region!))
-    const why = ready && demoLocked(c.region) ? t('fr.demoLocked') : !ready ? t('fr.wip') : prev !== undefined ? t('fr.prevWin', { name: prev.name }) : lockWhy(c.region!, names)
     const peek = `<span class="peek"><small>${chapterTag(c.n)} · ${k.esc(c.era)}</small><b>${k.esc(c.name)}</b><span class="ph">${k.esc(c.hook)}</span>`
       + `<span class="pp">${k.esc(c.hero)}: ${k.esc(c.goal)}</span></span>`
-    h += `<button class="bcard chap${open ? '' : ' locked'}" ${open ? `data-act="fr-board" data-v="${c.region}"` : 'data-act="fr-locked"'} data-peek><span class="bth" style="background-image:url('${k.art}${c.art}')">`
-    // 아직 지도가 없는 장은 자물쇠가 아니라 「짓는 중」 — 앞 장을 깨도 안 열려 자물쇠면 버그처럼 보인다 (형 10-24: "2장 깼는데 왜 3장 안 열리냐")
-    // 깬 장 — 금빛 도장 (형 10-24: "깬 캠페인은 깼다는 표시")
-    const cleared = ready && (tierWon?.(c.region!) ?? 0) > 0
-    const cr = badgeRank(tierWon?.(c.region!) ?? 0)
-    h += `<i class="bbadge${c.n === 0 ? " tut" : ""}">${chapterTag(c.n)}</i>${cleared ? `<img class="cleared" src="${k.art}ui/badge/won-${cr}.png" alt="${t('fr.cleared')}" title="${t('fr.cleared')}">` : ''}${open ? '' : ready ? '<i class="lock">🔒</i>' : `<i class="lock wip">${t('fr.building')}</i>`}<span class="btitle"><small>${k.esc(c.era)} · ${k.esc(c.hero)}</small><b>${k.esc(c.name)}</b>${open ? '' : `<em>${k.esc(why)}</em>`}</span></span>${peek}</button>`
+    if (c.region === null) {
+      upcoming.push(`<button class="future-chapter" data-act="fr-locked" data-peek><small>${chapterTag(c.n)}</small> ${k.esc(c.name)}${peek}</button>`)
+      return
+    }
+    const open = unlocked === undefined || unlocked.has(c.region)
+    const why = demoLocked(c.region) ? t('fr.demoLocked') : prev ? t('fr.prevWin', { name: chapterTag(prev.n) }) : lockWhy(c.region, names)
+    const wins = tierWon?.(c.region) ?? 0
+    const seal = wins > 0 ? `<img class="cleared" src="${k.art}ui/badge/won-${badgeRank(wins)}.png" alt="${t('fr.cleared')}">` : ''
+    h += `<button class="bcard chap${open ? '' : ' locked'}" ${open ? `data-act="fr-board" data-v="${c.region}"` : 'data-act="fr-locked"'} data-peek>
+      <span class="bth" style="background-image:url('${k.art}${c.art}')">${seal}</span>
+      <span class="btitle"><small>${chapterTag(c.n)} · ${k.esc(c.hero)}</small><b>${k.esc(c.name)}</b><span>${k.esc(c.era)}</span>${open ? '' : `<em>${k.esc(why)}</em>`}</span>${peek}</button>`
   })
   // 캠페인 칸과 자유 판 칸을 따로 모았다가 — 튜토리얼을 마치고 1:1 을 아직 안 이긴 사람에겐 자유 판이 위로 (형 11-04: "캠페인 대신 1:1 일반게임")
-  const camp = h.slice(c0) + '</div>'
+  const camp = h.slice(c0) + '</div>' + (upcoming.length ? `<div class="future-chapters"><strong>${t('fr.building')}</strong>${upcoming.join('')}</div>` : '')
   h = h.slice(0, c0)
   const f0 = h.length
-  h += `<h3 class="bsec"><b>${t('boards.freeTitle')}</b><span>${t('fr.freeSub')}</span></h3><div class="bcards">`
+  h += `<h3 class="bsec"><b>${t('boards.freeTitle')}</b></h3><div class="bcards">`
   for (const b of BOARDS) {
     if (CHAPTERS.some((c) => c.region === b.id)) continue // 장으로 올라간 판
     const open = unlocked === undefined || unlocked.has(b.id)
@@ -279,8 +282,9 @@ export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<
     const nn = boardNations(b.id)
     const peek = `<span class="peek"><small>${k.esc(b.era)}</small><b>${k.esc(b.name)}</b><span class="ph">${k.esc(b.hook)}</span><span class="pp">${k.esc(b.play)}</span>`
       + `<span class="pm"><i>${t('fr.nationsPm', { n: nn })}</i><i>${goal}</i><i>${t('fr.runLen', { len: b.length })}</i>${won}</span></span>`
-    h += `<button class="bcard${open ? '' : ' locked'}" data-act="${open ? 'fr-board' : 'fr-locked'}" data-v="${b.id}" data-peek><span class="bth" style="background-image:url('${k.art}${b.art}')">`
-    h += `${badge !== undefined && open ?`<i class="bbadge${nextUp ? ' upnext' : ''}">${k.esc(badge)}</i>` : ''}<i class="bnum"><b>${nn}</b>${t('fr.nationUnit')}${nn === 2 ? t('fr.oneOnOne') : ''}</i>${open ? '' : '<i class="lock">🔒</i>'}<span class="btitle"><small>${k.esc(b.era)}</small><b>${k.esc(b.name)}</b>${open ? '' : `<em>${k.esc(demoLocked(b.id) ? t('fr.demoLocked') : lockWhy(b.id, names))}</em>`}</span></span>${peek}</button>`
+    h += `<button class="bcard${open ? '' : ' locked'}" data-act="${open ? 'fr-board' : 'fr-locked'}" data-v="${b.id}" data-peek>
+      <span class="bth" style="background-image:url('${k.art}${b.art}')"></span>
+      <span class="btitle"><small>${nn}${t('fr.nationUnit')}${nn === 2 ? t('fr.oneOnOne') : ''}${badge && open ? ` · ${k.esc(badge)}` : ''}</small><b>${k.esc(b.name)}</b><span>${k.esc(b.era)}</span>${open ? '' : `<em>${k.esc(demoLocked(b.id) ? t('fr.demoLocked') : lockWhy(b.id, names))}</em>`}</span>${peek}</button>`
   }
   const free = h.slice(f0) + '</div>'
   h = h.slice(0, f0)
@@ -886,74 +890,34 @@ export const FRONT_CSS = `
   .ap .front.title.nx .fmore { text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { .ap .front.title.nx .fbtns > * { animation: none; } }
-/* 판 고르기 */
-.ap .front .bcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; padding: 10px 14px 24px; max-width: 1180px; margin: 0 auto; }
-.ap .front .bcard { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: var(--ink); font: inherit; text-align: left; cursor: var(--cur-ptr, pointer); }
-.ap .front .bcard:active, .ap .front .bcard:hover { border-color: var(--gold); }
-/* 판 카드의 청동 테 — 그림 위에 얹는다 (형 11-03: "캠페인이나 일반 게임 고를 때 아직 기본 CSS · 이미지 테두리 새로 만들어 감싸줘").
-   ui/frame-card.png (제미나이 · 가장자리는 민무늬라 아홉 조각으로 늘려도 안 깨진다 · 귀퉁이 180px) */
-.ap .front .bcard { position: relative; border-color: transparent; border-radius: 6px; }
-.ap .front .bcard::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; border: clamp(30px, 8vw, 40px) solid transparent; border-image: url(__ART__ui/frame-card.png?v=1) 180 / clamp(30px, 8vw, 40px) round; filter: drop-shadow(0 2px 4px #000a); transition: filter .15s; }
-.ap .front .bcard:hover::after, .ap .front .bcard:active::after { filter: drop-shadow(0 2px 4px #000a) brightness(1.25) drop-shadow(0 0 8px #e0bd7866); }
-.ap .front .bcard.locked::after { filter: drop-shadow(0 2px 4px #000a) grayscale(.6) brightness(.7); }
-.ap .front .bcard .bbadge { top: 14px; left: 14px; } .ap .front .bcard .cleared { right: 12px; top: 10px; }
-/* 판 카드 — 상자 그림처럼: 그림 위에 때와 제목, 아래에 이야기 한 줄 */
-.ap .front .bth { position: relative; display: block; aspect-ratio: 16 / 9; background: center / cover no-repeat; }
-.ap .front .bth::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(#0000, #0b0d11e8); }
-.ap .front .btitle { position: absolute; left: 14px; right: 14px; bottom: 10px; z-index: 1; display: flex; flex-direction: column; text-shadow: 0 2px 10px #000; }
-.ap .front .btitle small { font-size: 12px; letter-spacing: .08em; color: #e8d8b0; } .ap .front .btitle b { font-family: var(--display); font-weight: 400; font-size: clamp(26px, 3.4vw, 34px); color: #f3d48a; letter-spacing: .06em; line-height: 1.15; }
-.ap .front .bbadge { position: absolute; top: 10px; left: 10px; z-index: 1; font-style: normal; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 10px; background: #d9b36ae8; color: #2a1d10; }
-.ap .front .bb { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px 14px; }
-.ap .front .bb .bhook { font-family: var(--serif); font-size: 15px; color: #efe5cf; line-height: 1.55; } .ap .front .bb .bplay { font-size: 13px; color: #b8ad96; line-height: 1.5; }
-.ap .front .bb .bmeta { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; color: #a89c84; } .ap .front .bb .bmeta i { font-style: normal; padding: 1px 8px; border-radius: 9px; border: 1px solid #54412a; }
-.ap .front .bb .bmeta.tierw, .ap .front .bb .bmeta.lockwhy { display: block; }
-.ap .front .btitle em { font-style: normal; font-size: 12.5px; color: #e8c070; margin-top: 2px; }
-/* 자유 판 — 판에 나오는 나라 수 (우하단 · 형 11-04) · 제목이 그 칸을 비켜 간다 */
-.ap .front .bnum { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: inline-flex; align-items: baseline; gap: 2px; font-style: normal; font-size: 12px; font-weight: 700; color: #f3e6c8; background: #0b0d11d8; border: 1px solid #c9a45a99; border-radius: 10px; padding: 3px 9px; }
-.ap .front .bnum b { font-size: 18px; color: #ffd98a; }
-.ap .front .bcard:not(.chap) .btitle { right: 96px; }
-/* 튜토리얼 꼬리표 · 튜토리얼 다음 판 — 눈에 띄게 */
-.ap .front .bcard.chap .bbadge.tut { background: linear-gradient(#a8e08a, #5a9a3a); color: #10200a; }
-.ap .front .bbadge.upnext { background: linear-gradient(#ffe08a, #e0a030); animation: tutglow .9s ease-in-out infinite alternate; }
-.ap .front .bcards .bcard { -webkit-touch-callout: none; }
-/* 캠페인 · 자유 판 머리 */
-.ap .front .bsec { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; max-width: 1180px; margin: 14px auto 0; padding: 0 16px; font-weight: 400; }
-.ap .front .bsec b { font-family: var(--display); font-weight: 400; font-size: 22px; color: #f3d48a; letter-spacing: .08em; } .ap .front .bsec span { font-size: 13px; color: #b8ad96; }
-.ap .front .bcards.chaps { padding-bottom: 8px; }
-/* 서막 마지막 장의 장 이름 — 제 줄에, 읽히는 크기로 (형 10-23: "2장 주몽 졸본에서다 다음 줄바꿈도 안 돼 있고 맨 위 글씨가 이상하게 더 작음") */
-.ap .prologue .pgoal .gl .gch, .ap .front .pgoal .gl .gch { display: block; font-size: clamp(15px, 1.8vw, 18px); letter-spacing: .12em; color: #8a5a2a; margin-bottom: 10px; }
-.ap .front .bcard.chap .bbadge { background: linear-gradient(#f0d08a, #b8863a); font-family: var(--serif); }
-/* 잠긴 판 — 그림만 잿빛으로 어둡게, 제목과 여는 길 글씨는 또렷하게 (그림 위에 덮개) */
-.ap .front .bcard.locked { cursor: var(--cur-def, default); } .ap .front .bcard.locked .bth { filter: grayscale(1); position: relative; }
-.ap .front .bcard.locked .bth::after { inset: 0; background: linear-gradient(#0b0d1199, #0b0d11f0); }
-.ap .front .bcard.locked .btitle b { color: #c9bfae; } .ap .front .bcard.locked .btitle em { color: #f0d08a; font-size: 13px; }
-.ap .front .bcard.locked .lock, .ap .front .bbadge { z-index: 2; }
-.ap .front .bcard.locked .bth .lock { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-style: normal; font-size: 34px; }
-.ap .front .bcard.locked .bth .lock.wip { font-size: 15px; font-weight: 800; padding: 6px 12px; border-radius: 999px; background: #1a120ccc; border: 1px solid #c9a45a; color: #f0d090; white-space: nowrap; }
-.ap .front .bcard.locked .bb b { color: #8f8778; } .ap .front .bcard.locked .bmeta.lockwhy { color: #e8c070; }
-.ap .front .bcard.locked:hover, .ap .front .bcard.locked:active { border-color: var(--line); }
-@media (orientation: landscape) and (max-height: 520px) {
-  .ap .front.boards .fhead { padding-top: max(6px, env(safe-area-inset-top)); }
-  .ap .front.boards .bsec { margin-top: 6px; gap: 3px 8px; }
-  .ap .front.boards .bsec b { font-size: 18px; }
-  .ap .front.boards .bsec span { font-size: 11px; }
-  .ap .front.boards .bcards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 135px), 1fr)); gap: 7px; padding: 5px 12px 8px; }
-  .ap .front.boards .bth { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: flex-end;
-    min-height: clamp(104px, 26dvh, 115px); padding: 26px 8px 6px; box-sizing: border-box; aspect-ratio: auto; }
-  .ap .front.boards .bth::after { inset: 24% 0 0; }
-  .ap .front.boards .bcard::after { border-width: 17px; border-image-width: 17px; }
-  .ap .front.boards .btitle, .ap .front.boards .bcard:not(.chap) .btitle { position: relative; inset: auto; }
-  .ap .front.boards .btitle b { font-size: clamp(15px, 2.4vw, 20px); letter-spacing: 0; word-break: keep-all; overflow-wrap: anywhere; }
-  .ap .front.boards .btitle small { font-size: 10px; line-height: 1.2; letter-spacing: 0; }
-  .ap .front.boards .btitle em { font-size: 10px; line-height: 1.2; }
-  .ap .front.boards .bcard.locked .btitle small { display: none; }
-  .ap .front.boards .bcard .bbadge { top: 6px; left: 6px; padding: 2px 5px; font-size: 10px; }
-  .ap .front.boards .bcard .cleared { top: 4px; right: 5px; width: 30px; }
-  .ap .front.boards .bnum { top: 6px; right: 6px; bottom: auto; padding: 1px 4px; font-size: 9px; }
-  .ap .front.boards .bnum b { font-size: 12px; }
-  .ap .front.boards .bcard.locked .bth .lock { inset: 5px 6px auto auto; transform: none; font-size: 15px; }
-  .ap .front.boards .bcard.locked .bth .lock.wip { padding: 2px 4px; font-size: 9px; }
+/* 이야기 선택 화면 */
+.ap .front.boards { box-sizing: border-box; max-width: 1180px; margin-inline: auto; padding: 0 clamp(12px, 3vw, 40px) 28px; }
+.ap .boards .fhead { padding-inline: 0; }
+.ap .boards .bsec { display:flex; align-items:center; gap:16px; margin:18px 0 10px; }
+.ap .boards .bsec::after { content:''; flex:1; height:1px; background:#665644; }
+.ap .boards .bsec b { font:400 clamp(18px,2vw,24px)/1.3 var(--display); color:#e4d2ad; }
+.ap .boards .bcards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 24px; }
+.ap .boards .bcard { display:grid; grid-template-columns:36% minmax(0,1fr); align-items:center; gap:clamp(10px,1.5vw,20px); padding:10px 0; min-width:0; text-align:start; font:inherit; background:transparent; border:0; border-bottom:1px solid #463d32; cursor:var(--cur-ptr,pointer); }
+.ap .boards .bcard:hover, .ap .boards .bcard:focus-visible { background:#2b2720; }
+.ap .boards .bth { display:block; position:relative; width:100%; aspect-ratio:1.9; background:center / cover no-repeat; }
+.ap .boards .bth::after { content:''; position:absolute; inset:0; pointer-events:none; border:8px solid transparent; border-image:url(__ART__ui/frame-card.png?v=1) 180 / 8px round; }
+.ap .boards .bcard .cleared { width:28px; right:4px; top:4px; }
+.ap .boards .btitle { display:grid; gap:4px; padding-block:2px; word-break:keep-all; overflow-wrap:anywhere; }
+.ap .boards .btitle b { font:400 clamp(17px,2vw,25px)/1.25 var(--display); color:#f3ebd9; }
+.ap .boards .btitle small { font-size:12px; color:#cfb078; }
+.ap .boards .btitle > span, .ap .boards .btitle em { font:normal 12px/1.4 var(--serif); color:#bdb5a6; }
+.ap .boards .btitle em { color:#d9bd91; }
+.ap .boards .locked .bth { filter:saturate(.5); }
+.ap .boards .future-chapters { display:flex; align-items:center; flex-wrap:wrap; gap:3px 16px; padding-block:7px; }
+.ap .boards .future-chapters strong { color:#bdab8d; font-size:12px; }
+.ap .boards .future-chapter { background:none; border:0; min-height:36px; padding:4px 0; font:inherit; color:#c1b9ab; }
+.ap .boards .future-chapter small { color:#a79c89; }
+@media (max-width:740px) {
+  .ap .boards .bcards { column-gap:14px; }
+  .ap .boards .bcard { grid-template-columns:30% minmax(0,1fr); gap:8px; }
 }
+@media (max-width:520px) { .ap .boards .bcards { grid-template-columns:1fr; } }
+.ap .prologue .pgoal .gl .gch, .ap .front .pgoal .gl .gch { display: block; font-size: clamp(15px, 1.8vw, 18px); letter-spacing: .12em; color: #8a5a2a; margin-bottom: 10px; }
 /* 나라 고르기 — 옛 .choose 와 같은 카드 · 휘장(이 나라로 이겼다)은 단계따라 구리 → 은 → 금 → 붉은 금 */
 .ap .front .wonb { margin-left: auto; display: inline-flex; flex-direction: column; align-items: center; line-height: 1; }
 .ap .front .wonb img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 3px #000a); }

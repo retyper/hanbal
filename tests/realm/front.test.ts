@@ -122,3 +122,10 @@ describe('판의 앞과 끝', () => {
     assert.ok(loss!.lose === true && loss!.d!.includes('4,000명') && ch.lost === 1, '진 싸움도 본기에 (끝 화면 필름엔 안 건다)')
   })
 })
+
+it('groups unreleased chapters under one status while retaining their story previews', () => {
+  const html = boardHtml(KIT, false)
+  assert.equal((html.match(/준비 중/g) ?? []).length, 1)
+  assert.ok(html.includes('자명고') && html.includes('삼성혈') && html.includes('나무 사자'))
+  assert.ok(!html.includes('곧 열립니다'))
+})
