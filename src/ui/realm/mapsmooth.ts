@@ -20,7 +20,11 @@ export function parsePoly(d: string): Array<{ pts: XY[]; closed: boolean }> {
   const nums: number[] = []
   const flush = (): void => {
     if (cur === null) return
-    for (let i = 0; i + 1 < nums.length; i += 2) cur.pts.push([nums[i]!, nums[i + 1]!])
+    for (let i = 0; i + 1 < nums.length; i += 2) {
+      const point: XY = [nums[i]!, nums[i + 1]!]
+      const last = cur.pts.at(-1)
+      if (last === undefined || last[0] !== point[0] || last[1] !== point[1]) cur.pts.push(point)
+    }
     nums.length = 0
   }
   for (const m of d.matchAll(re)) {

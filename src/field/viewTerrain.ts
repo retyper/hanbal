@@ -54,15 +54,27 @@ function paint(m: VModel, soft = false, paintedCoast = false): HTMLCanvasElement
   // 철 강(seasonalRiver)은 drawSeasonRiver 가 굽이치는 둑으로 따로 그린다 — 여기서 칸대로 칠하면 그 밑에 자로 자른 띠가 비친다
   const ownRiver = m.seasonalRiver !== undefined
   const cells = hasFace || flood || ownRiver ? m.cells.map(g => (g === HIGH && hasFace) || ((g === SHALLOW || g === FORD) && flood) || ((g === RIVER || g === FORD) && ownRiver) ? 0 : g) : m.cells
+  const coastSide = paintedCoast ? m.shore?.side : undefined
   const at = (cu: number, cv2: number): number => cu < 0 || cv2 < 0 || cu >= U || cv2 >= W ? -1 : cells[cu * W + cv2]!
   for (let cu = 0; cu < U; cu++) for (let v = 0; v < W; v++) {
     const g = cells[cu * W + v]!
     if (g === 0) continue
-    const beach = paintedCoast && m.shore && (m.shore.side === 0 ? cu < U/2 : cu > U/2)
-    if (beach && (g === SHALLOW || (g === DEEP && !m.pieces.some(p => p.kind==='moat' && cu>=p.u0 && cu<p.u1 && v>=p.v0 && v<p.v1)))) continue
+    const beach = coastSide !== undefined && (coastSide === 0 ? cu < U/2 : cu > U/2)
+    if (beach && g === DEEP && !m.pieces.some(p => p.kind==='moat' && cu>=p.u0 && cu<p.u1 && v>=p.v0 && v<p.v1)) continue
     const x = cu * S, y = v * S
     if (g === SHALLOW || g === DEEP || g === FORD || g === RIVER) {
       const trench=g===DEEP&&m.pieces.some(p=>p.kind==='moat'&&p.hp>0&&cu>=p.u0&&cu<p.u1&&v>=p.v0&&v<p.v1)
+      if (beach && g === SHALLOW) {
+        // The art follows the surface waterline. This wash shows where units can wade.
+        c.fillStyle = P.field.coastShallowsTint
+        c.fillRect(x, y, S, S)
+        const out = coastSide === 0 ? -1 : 1
+        if (at(cu + out, v) === DEEP) {
+          c.fillStyle = P.field.coastDepthEdge
+          c.fillRect(x + (out > 0 ? S - 2 : 0), y, 2, S)
+        }
+        continue
+      }
       c.fillStyle = trench?'rgba(43,59,49,0.9)':g === DEEP || g === RIVER ? WATER_DEEP : g === FORD ? WATER_FORD : m.monsoon ? WATER_FLOOD : WATER_SHALLOW
       c.fillRect(x, y, S, S)
       if (g === FORD) {
@@ -81,7 +93,13 @@ function paint(m: VModel, soft = false, paintedCoast = false): HTMLCanvasElement
       // 막힌 칸(목책 밑 · 바위): 검게 메우지 않고 오른쪽 반 칸에 옅은 그늘만 (위에 선 말뚝이 주인공)
       c.fillStyle = SHADE; c.fillRect(x + S / 2, y, S / 2, S)
     } else if (g === MUD) {
-      c.fillStyle = MUD_FILL; c.fillRect(x, y, S, S)
+      const tidal = beach && m.shore?.kind === 'mudflat'
+      c.fillStyle = tidal ? P.field.coastMudTint : MUD_FILL
+      c.fillRect(x, y, S, S)
+      if (tidal && (cu + v * 3) % 4 === 0) {
+        c.fillStyle = P.field.coastMudRill
+        c.fillRect(x + 1, y + 2 + (v % 3), S - 2, 2)
+      }
     } else if (g === ICE) {
       c.fillStyle = ICE_FILL; c.fillRect(x, y, S, S)
       if (at(cu - 1, v) !== ICE) { c.fillStyle = ICE_EDGE; c.fillRect(x, y, 2, S) }

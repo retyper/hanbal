@@ -1,3 +1,4 @@
+import { dist2 } from './num.ts'
 /**
  * 고른 것 → 입력 줄 번역 (docs/realm/battle-study/50-control-v2.md · 「눌러서 고르고, 찍어서 보낸다」). 순수 함수 — 화면·DOM 을 모른다.
  * 보내기 = 고른 것마다 입력 하나(그 자리로) · 명령 단추 = 그 무리 입력 하나 · 같은 단추를 다시 누르면 「알아서」.
@@ -78,7 +79,7 @@ export function attackMoveTarget(
   u: number, v: number, radius: number, active = -1,
 ): number {
   const near = squads.filter(q => q.side === 1 && q.men > 0 && q.flee === 0 &&
-    (q.u - u) ** 2 + (q.v - v) ** 2 <= radius ** 2)
+    dist2(u, v, q.u, q.v) <= radius * radius)
   return near.some(q => q.id === active) ? active : nearestFoe(near, u, v)
 }
 

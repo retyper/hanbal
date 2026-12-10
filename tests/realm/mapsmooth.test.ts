@@ -73,6 +73,16 @@ describe('둥근 국경', () => {
     assert.equal(smoothArea([{ d: 'M0 0L10 0', lab: 1 }, { d: 'M10 0L10 10', lab: 1 }], { seg: 40, amp: 2, passes: 2 }), null)
   })
 
+  it('한 점으로 줄어든 해안 토막이 멀쩡한 고리를 막지 않는다', () => {
+    const edges = [
+      { d: 'M0 0L100 0L100 0L100 100L0 100Z', lab: 1 },
+      { d: 'M58.2 71.5L58.2 71.5', lab: 2 },
+    ]
+    const smooth = smoothArea(edges, { seg: 40, amp: 2, passes: 2 })
+    assert.ok(smooth)
+    assert.match(smooth.ring, /^M.*Z$/)
+    assert.equal(smooth.parts.has(2), false)
+  })
   it('변한 작은 판 — 고을마다 둘레가 닫혀 편 고리가 나온다', () => {
     const z = ZONES['byeonhan-mini']!
     for (const id of Object.keys(z.fill)) {

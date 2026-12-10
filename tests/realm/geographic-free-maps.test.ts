@@ -1,8 +1,9 @@
-import { G_FORD, G_HIGH, G_MUD, G_PLAIN, G_WOOD } from '../../src/field/types.ts'
+import { G_FORD, G_HIGH, G_MUD, G_PLAIN, G_SHALLOW, G_WOOD } from '../../src/field/types.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {worldGeoOf,lonLatOf,placeOf,regionNations,startRegion,REGION_IDS} from '../../src/realm/data/regions/index.ts'
 import {fieldMapForSite,mapFor} from '../../src/field/map.ts'
+import { drawTerrain } from '../../src/field/viewTerrain.ts'
 import { approachBend } from '../../src/realm/data/regions/field-approach.ts'
 import {CHAPTER_FERRIES,CHAPTER_ROUTES} from '../../src/realm/data/regions/chapter-routes.ts'
 
@@ -39,6 +40,34 @@ test('a coastal assault uses the same land approach in site practice as in a cam
   }
 })
 
+test('the painted landing shows the real shallow-water width on either shore', () => {
+  const shoreline = { complete:true, naturalWidth:128 }
+  const art = { pieces:new Map([['riverfort:shore',shoreline]]) } as unknown as Parameters<typeof drawTerrain>[4]
+  const target = { kind:'port', tags:['palisade'] } as const
+  for (const kind of ['sea','mudflat'] as const) for (const defender of [0,1] as const) {
+    const map = fieldMapForSite(target,{kind,tags:[]},defender)!
+    const fills: [number,number,number,number][] = []
+    const layer = { width:0, height:0, getContext: () => ({
+      fillStyle:'', fillRect:(x:number,y:number,w:number,h:number) => fills.push([x,y,w,h]),
+      drawImage:() => {},
+    }) }
+    const prior = Object.getOwnPropertyDescriptor(globalThis, 'document')
+    Object.defineProperty(globalThis, 'document', { value:{ createElement:()=>layer }, configurable:true })
+    try {
+      const movie = { ...map, mapU:map.u, mapW:map.w, hills:[], deco:[], monsoon:false }
+      drawTerrain({drawImage() {}} as unknown as CanvasRenderingContext2D,
+        movie as unknown as Parameters<typeof drawTerrain>[1], map.u*8, map.w*8, art)
+    } finally {
+      if (prior) Object.defineProperty(globalThis, 'document', prior)
+      else Reflect.deleteProperty(globalThis, 'document')
+    }
+    const row = Math.floor(map.w/3)
+    const actual = fills.filter(([x,y,w,h]) => w===8 && h===8 && y===row*8 && map.cells[x/8*map.w+row]===G_SHALLOW)
+    assert.equal(actual.length, kind==='sea' ? 4 : 9, kind+': '+defender)
+    const mid = map.u*4
+    assert.ok(actual.every(([x])=>defender===0 ? x>mid : x<mid), kind+': mirrored landing')
+  }
+})
 test('small Byeonhan has a geographic route for each road and keeps its ferry', () => {
   const region = 'byeonhan-mini'
   const realm = startRegion(region,7,regionNations(region)[0]!)

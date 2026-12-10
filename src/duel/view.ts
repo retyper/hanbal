@@ -1099,7 +1099,14 @@ function frame(now: number): void {
         const wallMs = 1000 / (P.duel.hz * arenaRate(duel))
         if (acc < wallMs) break
         acc -= wallMs
-        for(const strike of stepArena(duel, controls.read())) contact(strike,now)
+        const resolvingCounter = duel.counter !== null
+        const strikes = stepArena(duel, controls.read())
+        for (const strike of strikes) contact(strike, now)
+        if (!resolvingCounter && (['me', 'foe'] as const).some(side =>
+          duel[side].action === 'attack' && duel[side].hitAt === duel.t &&
+          !strikes.some(strike => strike.target === opponent(side)))) {
+          snd('swing', P.duel.whiffGain)
+        }
       }
       controls.state(duel.me.action === 'guard' && duel.t < duel.me.readyAt, duel.counter)
       if (duel.over !== null) { mode = 'end'; endAt = now; controls.show(false) }
