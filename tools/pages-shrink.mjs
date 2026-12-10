@@ -60,10 +60,13 @@ const KINDS = {
     set: ['-vf', "scale=-2:'min(900,ih)'", '-c:v', 'libx264', '-preset', 'medium', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an'],
     guard: { ratio: 1 },
   },
-  // 예고편(12-06 · 60초 1080p 27MB) · 사이트 판만 세로 720 crf 28 · 소리 aac 96k (12-08 한도)
+  // 60초 한·영 트레일러의 1080p와 원본 소리를 유지한다. 두 파일은 합계 약 20 MiB 이내로 굽는다.
   trailer: {
     test: (r) => /^realm\/trailer\/[^/]+\.mp4$/.test(r),
-    set: ['-vf', "scale=-2:'min(720,ih)'", '-c:v', 'libx264', '-preset', 'medium', '-crf', '28', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '96k'],
+    set: {
+      video: ['-map', '0:v:0', '-c:v', 'libx264', '-preset', 'slow', '-b:v', '1175k', '-pix_fmt', 'yuv420p'],
+      output: ['-map', '0:a:0?', '-c:a', 'copy', '-movflags', '+faststart'],
+    },
     guard: { ratio: 1 },
   },
   png: {
@@ -257,7 +260,18 @@ const ffOut = async (path, tmp, args) => { await run(FFMPEG, ['-hide_banner', '-
 const BAKE = {
   async video(path, src, tmp) { return ffOut(path, tmp, KINDS.video.set) },
   async title(path, src, tmp) { return ffOut(path, tmp, KINDS.title.set) },
-  async trailer(path, src, tmp) { return ffOut(path, tmp, KINDS.trailer.set) },
+  async trailer(path, src, tmp) {
+    const { video, output } = KINDS.trailer.set
+    const passLog = tmp + '.pass'
+    try {
+      // 1차는 분석만 한다. 2차에서 필요한 컷에 비트레이트를 나눠 1080p로 저장한다.
+      await run(FFMPEG, ['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-i', path,
+        ...video, '-pass', '1', '-passlogfile', passLog, '-an', '-f', 'null', '-'])
+      return await ffOut(path, tmp, [...video, '-pass', '2', '-passlogfile', passLog, ...output])
+    } finally {
+      for (const suffix of ['-0.log', '-0.log.mbtree']) rmSync(passLog + suffix, { force: true })
+    }
+  },
   async png(path, src) {
     const c = pngChunks(src)
     if (c.has('acTL') || c.has('iCCP') || c.has('gAMA') || c.has('cHRM')) return null

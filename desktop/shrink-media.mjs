@@ -1,12 +1,12 @@
 // 배포용 사본(desktop/game)만 다시 인코딩해 용량을 줄인다. public/ 의 원본은 건드리지 않는다.
-// - mp4: H.264 CRF 28 · slow · 해상도·프레임률 그대로 · AAC 96k(소리는 app.ts 가 켜서 쓴다) · +faststart
+// - 트레일러는 검수한 1080p 원본으로 싣는다. 그 밖의 mp4: H.264 CRF 28 · slow · 해상도·프레임률 그대로 · AAC 96k(소리는 app.ts 가 켜서 쓴다) · +faststart
 // - mp3(400KB↑): 128k · ogg(300KB↑): Vorbis q4 · 같은 형식·같은 파일 이름이라 코드가 부르는 경로는 그대로
 // - 결과가 원본보다 작을 때만 바꾼다. 원본 내용 해시로 D:/tmp-node/shrink-cache 에 캐시해 다시 빌드가 빠르다.
 // 쓰는 법: node shrink-media.mjs [게임폴더=desktop/game]   (환경변수 FFMPEG · SHRINK_CACHE · SHRINK_JOBS)
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdirSync, statSync, readFileSync, copyFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
-import { join, dirname, extname } from 'node:path'
+import { join, dirname, extname, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -26,7 +26,17 @@ const RECIPES = {
 
 mkdirSync(CACHE, { recursive: true })
 const files = []
-const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); const s = statSync(p); if (s.isDirectory()) walk(p); else if (RECIPES[extname(f).toLowerCase()] && s.size >= (RECIPES[extname(f).toLowerCase()].min ?? 0)) files.push({ p, size: s.size }) } }
+const walk = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const file = join(dir, name)
+    const rel = relative(root, file).split(sep).join('/')
+    if (rel === 'realm/trailer') continue
+    const meta = statSync(file)
+    if (meta.isDirectory()) { walk(file); continue }
+    const recipe = RECIPES[extname(name).toLowerCase()]
+    if (recipe && meta.size >= (recipe.min ?? 0)) files.push({ p: file, size: meta.size })
+  }
+}
 walk(root)
 
 const run = (args) => new Promise((res, rej) => {
