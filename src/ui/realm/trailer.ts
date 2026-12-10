@@ -25,12 +25,9 @@ export function trailerSeen(): boolean {
 
 const CSS = `
 #ktrailer { position: fixed; inset: 0; z-index: 2147483000; background: #000; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity var(--ktr-fade, ${FADE_MS}ms) ease; }
-#ktrailer.held .ktr-skip, #ktrailer.held .ktr-snd { opacity: 0; pointer-events: none; transition: opacity .4s; }
+#ktrailer.held .ktr-snd { opacity: 0; pointer-events: none; transition: opacity .4s; }
 #ktrailer.on { opacity: 1; }
 #ktrailer video { width: 100%; height: 100%; object-fit: contain; background: #000; }
-#ktrailer .ktr-skip { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); min-height: 44px; padding: 0 20px;
-  border: 1px solid #e2c17a88; border-radius: 22px; background: #0009; color: #fff3d6; font: 700 15px/1 'Gowun Batang', serif; letter-spacing: .08em; cursor: pointer; }
-#ktrailer .ktr-skip:hover, #ktrailer .ktr-skip:focus-visible { background: #e2c17a33; outline: none; }
 #ktrailer .ktr-snd { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top)); min-height: 44px; padding: 0 18px;
   border: 1px solid #e2c17a88; border-radius: 22px; background: #0009; color: #fff3d6; font: 700 15px/1 'Gowun Batang', serif; letter-spacing: .06em; cursor: pointer; }
 #ktrailer .ktr-snd:hover, #ktrailer .ktr-snd:focus-visible { background: #e2c17a33; outline: none; }
@@ -60,11 +57,8 @@ export function playTrailer(base: string, onDone?: () => void, hooks?: OpeningHo
   video.playsInline = true
   video.preload = 'auto'
   video.muted = hooks?.muted?.() === true
-  const skip = document.createElement('button')
-  skip.type = 'button'
-  skip.className = 'ktr-skip'
-  skip.textContent = t('trailer.skip')
-  el.append(video, skip)
+  // 건너뛰기 단추는 따로 두지 않는다 — 아무 데나 누르면(또는 아무 키) 넘어간다 (형 12-10)
+  el.append(video)
   document.body.appendChild(el)
   hooks?.hush?.(true)
   const openedAt = performance.now()
@@ -109,7 +103,6 @@ export function playTrailer(base: string, onDone?: () => void, hooks?: OpeningHo
     else if (!done) void video.play().catch(() => { /* 다시 막히면 「건너뛰기」로 */ })
   }
   el.addEventListener('pointerup', (e) => { e.stopPropagation(); if (armed()) finish() })
-  skip.addEventListener('click', (e) => { e.stopPropagation(); finish() })
   /** 소리 있는 자동 재생이 막혀 소리 없이 도는 중이면 「소리 켜기」 (첫 화면은 아직 누른 적이 없어 브라우저가 소리를 막는다) */
   const soundButton = (): void => {
     if (hooks?.muted?.() === true || el.querySelector('.ktr-snd') !== null) return

@@ -85,7 +85,7 @@ const STATES: State[] = [
   // 첫 화면
   { name: 'start-gate', what: '시작 화면(아무 키나 누르세요)', pre: `await W8(3000)` },
   // 처음 누르면 트레일러 (trailer.ts · 형 12-07) — 자동 시험 브라우저는 시작 화면을 건너뛰니(wantStartGate) 트레일러를 바로 띄운다
-  { name: 'trailer', what: '트레일러 (시작 화면을 처음 넘긴 뒤 · 설정의 트레일러 보기)', pre: `const tm = await import('/src/ui/realm/trailer.ts'); tm.playTrailer('/'); await W8(2500)`, expect: '#ktrailer .ktr-skip' },
+  { name: 'trailer', what: '트레일러 (시작 화면을 처음 넘긴 뒤 · 설정의 트레일러 보기)', pre: `const tm = await import('/src/ui/realm/trailer.ts'); tm.playTrailer('/'); await W8(2500)`, expect: '#ktrailer video' },
   { name: 'title', what: '첫 화면', pre: '', expect: '.front.title' },
   { name: 'title-more', what: '첫 화면 더 보기(설정)', pre: TITLE_MORE, expect: '.fmore[open]' },
   { name: 'title-cont', what: '첫 화면(이어 하기 칸 있음 · 로고와 겹침)', save: 'none', stayTitle: true, pre: '', expect: '.front.title [data-act="continue"], .front.title .cont' },

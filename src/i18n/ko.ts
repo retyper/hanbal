@@ -41,7 +41,6 @@ export const ko = {
   'more.credits': '크레딧',
   'more.opening': '오프닝 보기',
   'more.trailer': '트레일러 보기',
-  'trailer.skip': '건너뛰기',
   'trailer.aria': '트레일러',
   'trailer.play': '트레일러 틀기',
   'trailer.sound': '소리 켜기',

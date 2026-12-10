@@ -39,7 +39,6 @@ export const en: Partial<Record<Key, string>> = {
   'more.credits': 'Credits',
   'more.opening': 'Watch the opening',
   'more.trailer': 'Watch the trailer',
-  'trailer.skip': 'Skip',
   'trailer.aria': 'Trailer',
   'trailer.play': 'Play trailer',
   'trailer.sound': 'Sound on',

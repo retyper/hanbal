@@ -1,5 +1,5 @@
 /**
- * 부팅 연출 — 제작사 영상(없으면 이름 카드) 한 장. 처음 켤 때 한 번(탭 하나에 한 번)만, 아무 데나 누르면 바로 건너뛴다.
+ * 부팅 연출 — 제작사 영상(없으면 이름 카드) 한 장. 처음 켤 때 한 번(탭 하나에 한 번)만 · 눌러도 넘어가지 않는다(형 12-10).
  * 게임 로고 카드는 뺐다 (형 12-10 「열국군웅전 로고에 검은 화면 나올 자리는 지금으로선 딱히 없음」) · 차례: 제작사 → 트레일러 → 로딩바 → 아무 키 (realm-main.ts)
  * 스플래시(realm.html #splash) 위에 얹혀 같이 흐른다 — 받는 일은 뒤에서 계속되고, 걷히면 스플래시(도움말 한 줄)가 이어 보인다.
  * 제작사 이름이 비어 있으면(realm/studio.ts) 제작사 카드는 없다. 로고는 그림이라 제목이 바뀌어도 코드는 그대로.
@@ -66,15 +66,13 @@ export function showBoot(base: string): Promise<void> {
     done = true
     timers.forEach((x) => clearTimeout(x))
     document.removeEventListener('visibilitychange', onVis)
-    removeEventListener('keydown', end, true)
-    el.classList.add('out')
+    // 검은 막은 바로 걷지 않는다 — 트레일러가 위에 다 덮을 때까지 남아, 그 사이 로딩바가 비치지 않게 (형 12-10) · 트레일러가 없으면 그 뒤 걷힌다
     release()
-    setTimeout(() => el.remove(), P.realm.bootFadeMs + 60)
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), P.realm.bootFadeMs + 60) }, P.realm.bootHoldMs)
   }
   const onVis = (): void => { if (document.hidden) { el.remove(); done = true; timers.forEach((x) => clearTimeout(x)); release() } }
   document.addEventListener('visibilitychange', onVis)
-  el.addEventListener('pointerdown', end)
-  addEventListener('keydown', end, true)
+  // 제작사 영상은 눌러도 넘어가지 않는다 (형 12-10 「그 부분은 클릭해도 안 넘어가지게」)
 
   // 한 장 = 들어옴(fade) + 또렷이 머묾(card) + 나감(fade) — 머무는 시간에 fade 를 안 섞는다 (형 11-11: "너무 빨리 지나가는데")
   const card = P.realm.bootCardMs
