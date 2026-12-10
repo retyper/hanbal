@@ -156,7 +156,7 @@ const CSS = `
 #night-ui .rules img { width: 40px; height: 40px; object-fit: contain; }
 #night-ui .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
 #night-ui button { font: inherit; font-size: 16px; min-height: 48px; padding: 2px 22px; box-sizing: border-box; border: 9px solid transparent; border-image: url(${IMG.btn}) 30 33 fill / 9px 12px stretch;
-  background: none; color: #efe3c6; text-shadow: 0 1px 2px #000c; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  background: none; color: #efe3c6; text-shadow: 0 1px 2px #000c; cursor: var(--cur-ptr, pointer); -webkit-tap-highlight-color: transparent; }
 #night-ui button.on { border-image: url(${IMG.btnOn}) 30 35 fill / 9px 12px stretch; color: #2a1606; font-weight: 800; text-shadow: 1px 1px 0 #f7dc9a; }
 #night-ui button:active { transform: scale(0.94); }
 #night-ui .quit { pointer-events: auto; position: absolute; right: max(8px, env(safe-area-inset-right)); top: max(6px, env(safe-area-inset-top)); min-height: 40px; padding: 0 14px; font-size: 14px; }

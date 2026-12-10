@@ -86,18 +86,18 @@ function touchFirst(): boolean {
 }
 
 const CSS = `
-#kstart { position: fixed; inset: 0; z-index: 9000; overflow: hidden; cursor: pointer; background: #0b0d10 none 50% 42% / cover no-repeat;
+#kstart { position: fixed; inset: 0; z-index: 9000; overflow: hidden; cursor: var(--cur-ptr, pointer); background: #0b0d10 none 50% 42% / cover no-repeat;
   transition: opacity var(--ks-fade) ease-in-out; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; touch-action: none; }
 .front.title.ks-replay .kv, .front.title.ks-replay .kv::before, .front.title.ks-replay .tv { animation: none !important; }
 #kstart.ks-out { opacity: 0; }
-#kstart.ks-under { position: absolute; z-index: 0; cursor: default; pointer-events: none; }
+#kstart.ks-under { position: absolute; z-index: 0; cursor: var(--cur-def, default); pointer-events: none; }
 #kstart.ks-under .ks-press { opacity: 0; }
 .ap .front.title.over-gate .kv { visibility: hidden; }
 #kstart.ks-under .ks-top { visibility: hidden; }
 .ap .front.title.over-gate .tv { animation: ks-rise .8s .05s cubic-bezier(.2, .7, .2, 1) both; }
 @keyframes ks-rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ap .front.title.over-gate .tv { animation: ks-fadein .4s ease both; } @keyframes ks-fadein { from { opacity: 0; } to { opacity: 1; } } }
-#kstart.ks-go { cursor: default; }
+#kstart.ks-go { cursor: var(--cur-def, default); }
 #kstart .ks-vid, #kstart .ks-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #kstart .ks-vid { object-fit: cover; object-position: 50% var(--ks-focus-y); }
 #kstart .ks-top { position: absolute; left: 0; right: 0; top: calc(7vh + env(safe-area-inset-top)); display: flex; justify-content: center; pointer-events: none; }

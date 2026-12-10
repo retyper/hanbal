@@ -613,12 +613,12 @@ export const DRILL_CSS = `
 .ap .front.dyard { display: flex; flex-direction: column; overflow: hidden; }
 .ap .dyhead { display: flex; align-items: center; gap: 6px; }
 .ap .dyhead .hrg-title { flex: 1; min-width: 0; }
-.ap .dyic { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #6a5630; background: #1d160e; color: #e6d3a0; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
+.ap .dyic { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #6a5630; background: #1d160e; color: #e6d3a0; font: inherit; font-size: 20px; font-weight: 800; cursor: var(--cur-ptr, pointer); }
 .ap .dysearch { flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 22px; border: 1px solid #5a4a2c; background: #0d0f14; color: #f0e2c0; font: inherit; font-size: 16px; }
 .ap .dysearch::placeholder { color: #7f7664; }
 .ap .dysheet .dysearch { display: block; width: 100%; margin: 0 0 10px; }
 /* 눌린 채 남는 단추 — 채움 + 안으로 꺼짐 + ✓ */
-.ap .dychip { flex: none; min-height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 22px; border: 1px solid #5a4a2c; background: #1d160e; color: #d9cfb6; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.ap .dychip { flex: none; min-height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 22px; border: 1px solid #5a4a2c; background: #1d160e; color: #d9cfb6; font: inherit; font-size: 14px; font-weight: 700; cursor: var(--cur-ptr, pointer); }
 .ap .dychip.on { background: linear-gradient(#b8892f, #e2b958); border-color: #ffd98a; color: #2a1606; box-shadow: inset 0 3px 6px #5a3a0a99; }
 .ap .dychip.ghost { background: none; border-color: #4a3e2a; color: #a89c84; }
 .ap .hrg-head .dychip { padding: 0 11px; font-size: 13.5px; }
@@ -660,7 +660,7 @@ export const DRILL_CSS = `
 .ap .dymer { flex: none; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; padding: 8px 14px 4px; } .ap .dymer small { grid-column: 1 / 3; color: var(--mute); font-size: 12px; }
 .ap .dymer .dybar { max-width: none; height: 10px; }
 .ap .dytabs { flex: none; display: flex; gap: 6px; padding: 4px 12px 8px; }
-.ap .dytab { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid #5a4a2c; background: #1d160e; color: #d9cfb6; font: inherit; font-weight: 700; cursor: pointer; }
+.ap .dytab { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid #5a4a2c; background: #1d160e; color: #d9cfb6; font: inherit; font-weight: 700; cursor: var(--cur-ptr, pointer); }
 .ap .dytab.on { background: linear-gradient(#b8892f, #e2b958); border-color: #ffd98a; color: #2a1606; box-shadow: inset 0 3px 6px #5a3a0a99; }
 .ap .dypane { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 12px 8px; display: flex; flex-direction: column; gap: 2px; }
 .ap .dyst2 { display: grid; grid-template-columns: 3em 3.6em 1fr 58px; align-items: center; gap: 8px; flex: 1 1 46px; min-height: 46px; max-height: 76px; }
@@ -672,13 +672,13 @@ export const DRILL_CSS = `
 .ap .dytrk u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #cbbf9f; text-decoration: none; }
 .ap .dyst2.up .dyval b { animation: dyup .8s ease-out both; color: #ffe08a; }
 @keyframes dyup { 0% { transform: scale(2); } 100% { transform: none; } }
-.ap .dyplus { box-sizing: border-box; min-width: 58px; min-height: 44px; padding: 0 2px; border: 6px solid transparent; border-image: url(__ART__ui/btn-gold.png?v=2) 30 35 fill / 6px 8px stretch; border-radius: 0; background: none; color: #2a1606; font: inherit; font-weight: 800; cursor: pointer; }
+.ap .dyplus { box-sizing: border-box; min-width: 58px; min-height: 44px; padding: 0 2px; border: 6px solid transparent; border-image: url(__ART__ui/btn-gold.png?v=2) 30 35 fill / 6px 8px stretch; border-radius: 0; background: none; color: #2a1606; font: inherit; font-weight: 800; cursor: var(--cur-ptr, pointer); }
 .ap .dyplus small { font-weight: 700; font-size: 11px; color: #4a2e10; margin-left: 2px; }
 .ap .dyplus.off { border-image: url(__ART__ui/btn-dark.png?v=2) 30 33 fill / 6px 8px stretch; color: #8a7e6a; } .ap .dyplus.off small { color: #8a7e6a; }
 .ap .dyplus.dyq { border-image: url(__ART__ui/btn-dark.png?v=2) 30 33 fill / 6px 8px stretch; color: #efe3c6; }
 .ap .dypane .rlslots { flex-direction: column; align-items: stretch; } .ap .dypane .rlslot { flex: none; min-height: 56px; }
 /* 떴다 사라지는 판 — 아래에서 올라온다 (밀어 내리는 화면 대신) */
-.ap .dyveil { position: absolute; inset: 0; z-index: 20; border: 0; background: #000a; cursor: pointer; }
+.ap .dyveil { position: absolute; inset: 0; z-index: 20; border: 0; background: #000a; cursor: var(--cur-ptr, pointer); }
 .ap .dysheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 78%; overflow-y: auto; box-sizing: border-box; padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px)); border-radius: 16px 16px 0 0; border-top: 2px solid #c9a23a; background: #120d08; animation: dyin .25s ease-out both; }
 .ap .dysheet.tall { max-height: 88%; }
 .ap .dysh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: var(--gold); font-size: 17px; }

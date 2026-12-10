@@ -9,7 +9,7 @@ export function mountVanguard(owner: HTMLElement, seed: number, review = false):
     cover.style.cssText = 'position:fixed;inset:0;z-index:20000;background:#101b20;display:flex;flex-direction:column'
     const close = document.createElement('button')
     close.textContent = '출전 취소 · 합전 명령으로 돌아가기'
-    close.style.cssText = 'min-height:36px;background:#263735;color:#ffe9ba;border:0;cursor:pointer'
+    close.style.cssText = 'min-height:36px;background:#263735;color:#ffe9ba;border:0;cursor: var(--cur-ptr, pointer)'
     const frame = document.createElement('iframe')
     frame.title = '각성 해비의 선봉 돌파전'; frame.allow = 'fullscreen'; frame.style.cssText = 'border:0;flex:1;width:100%;min-height:0'
     frame.src = `${import.meta.env.BASE_URL}raid.html?vanguard=${token}&seed=${seed}${import.meta.env.DEV && review ? '&review' : ''}`

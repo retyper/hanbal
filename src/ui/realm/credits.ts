@@ -106,7 +106,7 @@ const CSS = `
 .cr-wrap * { box-sizing: border-box; }
 .cr-head { display: flex; align-items: center; gap: 12px; padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); background: #14110df0; border-bottom: 1px solid #3a2f22; }
 .cr-head h1 { margin: 0; font-size: 18px; color: #e0bd78; letter-spacing: .06em; }
-.cr-back { padding: 8px 14px; border-radius: 10px; border: 1px solid #6a5236; background: #1f1710; color: #e8dcc0; font: inherit; font-size: 14px; cursor: pointer; }
+.cr-back { padding: 8px 14px; border-radius: 10px; border: 1px solid #6a5236; background: #1f1710; color: #e8dcc0; font: inherit; font-size: 14px; cursor: var(--cur-ptr, pointer); }
 .cr-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
 .cr-main { max-width: 760px; margin: 0 auto; padding: 8px 16px calc(48px + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
 .cr-wrap h2 { font-size: 15px; color: #e0bd78; margin: 28px 0 8px; letter-spacing: .08em; }

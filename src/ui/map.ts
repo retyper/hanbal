@@ -109,8 +109,8 @@ const CSS = `
 .map-wrap svg { position: absolute; inset: 0; display: block; }
 /* 바탕(종이·산·강)은 클릭을 안 먹는다. 지도의 주인공은 길 위의 칸이다. */
 .mp-art, .mp-road { pointer-events: none; }
-.mp-node { cursor: default; }
-.mp-node.hit { cursor: pointer; }
+.mp-node { cursor: var(--cur-def, default); }
+.mp-node.hit { cursor: var(--cur-ptr, pointer); }
 .mp-node.hit:hover .mp-ring { opacity: 1; }
 .map-foot { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; color: var(--mute); font-size: 13px; }
 .map-foot b { color: var(--gold); }

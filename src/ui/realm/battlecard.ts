@@ -195,7 +195,7 @@ export function battleCard(before: Realm, after: Realm, l: Battle, viewer: strin
 }
 
 export const BATTLE_CSS = `
-.ap .bk { margin: 8px 0 12px; padding: 10px; border-radius: 14px; background: #201a16; border: 1px solid #4a4030; cursor: pointer; }
+.ap .bk { margin: 8px 0 12px; padding: 10px; border-radius: 14px; background: #201a16; border: 1px solid #4a4030; cursor: var(--cur-ptr, pointer); }
 .ap .bkh { text-align: center; color: var(--gold); font-weight: 700; margin-bottom: 6px; }
 .ap .bkv { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .ap .bkv > i { font-style: normal; font-weight: 800; color: #c8402a; font-size: 18px; }

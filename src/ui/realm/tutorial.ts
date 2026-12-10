@@ -500,7 +500,7 @@ export const tutCss = (): string => `
 @keyframes tutcap { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.85); } 12%, 70% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -54%) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .ap .tutcap { animation-duration: 1.6s; } }
 .tutb.done b { color: #9fd18b; }
-.tutb .tutskip { margin-left: auto; padding: 3px 9px; border-radius: 8px; border: 1px solid #6a5a3e; background: #0006; color: #c9b48a; font-size: 12px; cursor: pointer; }
+.tutb .tutskip { margin-left: auto; padding: 3px 9px; border-radius: 8px; border: 1px solid #6a5a3e; background: #0006; color: #c9b48a; font-size: 12px; cursor: var(--cur-ptr, pointer); }
 /* 먼저 닫을 것을 가리킬 때 — 띠 맨 위에 한 줄 */
 .tutband[data-pre="rep"] .tutb::before, .tutband[data-pre="grip"] .tutb::before { flex: 1 0 100%; color: #ffd27a; font-weight: 700; font-size: 13.5px; }
 .tutband[data-pre="rep"] .tutb::before { content: '${t('tut.pre.rep')}'; }

@@ -349,7 +349,7 @@ export function skillCutHtml(art: string, id: SkillId, bust: string | null, hero
 
 /** 장면의 모양 — 키프레임마다 transform·opacity 만 (폰 그래픽 한도) · 크기 단위 cqw·cqh 는 장면 상자(.wsk) 기준 */
 export const SKFX_CSS = `
-.ap .wsk { position: absolute; inset: 0; z-index: 7; container-type: size; overflow: hidden; pointer-events: auto; cursor: pointer; animation: wsk-end var(--end) steps(1) forwards; }
+.ap .wsk { position: absolute; inset: 0; z-index: 7; container-type: size; overflow: hidden; pointer-events: auto; cursor: var(--cur-ptr, pointer); animation: wsk-end var(--end) steps(1) forwards; }
 @keyframes wsk-end { to { visibility: hidden; } }
 .ap .wsk-dim { position: absolute; inset: 0; background: #05040a; opacity: 0; animation: wsk-dim var(--end) linear both; }
 @keyframes wsk-dim { 0% { opacity: 0; } 8% { opacity: var(--dim); } 86% { opacity: var(--dim); } 100% { opacity: 0; } }

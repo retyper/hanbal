@@ -99,7 +99,7 @@ const CSS = `
 #night-ui h1 { font-family: 'Gowun Batang', serif; font-size: 26px; margin: 2px 0 6px; color: #e0bd78; }
 #night-ui p { margin: 6px 0; color: #d8ccb2; } #night-ui .mute { color: #a39678; font-size: 13px; }
 #night-ui .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
-#night-ui button { font: inherit; font-size: 15px; padding: 10px 18px; border-radius: 12px; border: 1px solid #6a5a3a; background: #2e271c; color: #efe6d2; cursor: pointer; }
+#night-ui button { font: inherit; font-size: 15px; padding: 10px 18px; border-radius: 12px; border: 1px solid #6a5a3a; background: #2e271c; color: #efe6d2; cursor: var(--cur-ptr, pointer); }
 #night-ui button.on { background: linear-gradient(#a57a31, #7d5a22); border-color: #e0bd78; color: #fff4dc; }
 #night-ui .tag { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 3px 14px; border-radius: 12px;
   background: #3a3020dd; border: 1px solid #e0bd78; color: #ffd27a; font-weight: 800; letter-spacing: .1em; }

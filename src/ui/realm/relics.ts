@@ -312,23 +312,23 @@ export const RELIC_CSS = `
 .ap .rlchip { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: 3px; vertical-align: middle; border-radius: 50%; background: radial-gradient(#4a3a1a, #1f170e); border: 1px solid #c9a23a; }
 .ap .rlchip img { width: 21px; height: 21px; object-fit: contain; filter: drop-shadow(0 1px 1px #000a); }
 .ap .rlslots { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.ap .rlslot { flex: 1 1 200px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border-radius: 0; border: 8px solid transparent; border-image: url(__ART__ui/btn-dark.png?v=2) 30 33 fill / 8px 10px stretch; background: none; color: #cbbf9f; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.ap .rlslot { flex: 1 1 200px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border-radius: 0; border: 8px solid transparent; border-image: url(__ART__ui/btn-dark.png?v=2) 30 33 fill / 8px 10px stretch; background: none; color: #cbbf9f; font: inherit; font-size: 12.5px; text-align: left; cursor: var(--cur-ptr, pointer); }
 .ap .rlslot i { font-style: normal; font-size: 18px; color: #c9a23a; width: 36px; text-align: center; }
 .ap .rlslot.full { border-style: solid; border-color: #c9a23a; background: linear-gradient(90deg, #2c2412, #1a140d); }
 .ap .rlslot.full img { width: 40px; height: 40px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 3px #000b); }
 .ap .rlslot span { display: flex; flex-direction: column; min-width: 0; } .ap .rlslot b { color: #f0e2c0; font-size: 13px; } .ap .rlslot small { color: #a89c84; font-size: 11px; }
 .ap .rlslot.sel { box-shadow: 0 0 0 2px #ffd27a; }
-.ap .rlslot:disabled { cursor: default; opacity: .6; }
+.ap .rlslot:disabled { cursor: var(--cur-def, default); opacity: .6; }
 .ap .rlmore { color: var(--mute); font-size: 11px; }
 .ap .rlpick { margin-top: 2px; padding: 8px; border-radius: 12px; border: 1px solid #c9a23a; background: #120d08; animation: dyin .25s ease-out both; }
 .ap .rlph { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; color: var(--gold); }
 .ap .rlpl { display: flex; flex-direction: column; gap: 5px; max-height: 320px; overflow-y: auto; }
-.ap .rlopt { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 10px; border: 1px solid #4a3e2a; background: #1d160e; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ap .rlopt { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 10px; border: 1px solid #4a3e2a; background: #1d160e; color: inherit; font: inherit; text-align: left; cursor: var(--cur-ptr, pointer); }
 .ap .rlopt img { width: 44px; height: 44px; object-fit: contain; flex: none; }
 .ap .rlopt span { display: flex; flex-direction: column; min-width: 0; } .ap .rlopt b { color: #f0e2c0; } .ap .rlopt small { color: #a89c84; font-size: 11px; }
 .ap .rlopt em { font-style: normal; color: #9fd07a; font-size: 12px; }
 .ap .rlopt .rlwho { font-style: normal; color: #e0b070; font-size: 11px; } .ap .rlopt .rlwho.me { color: #9fd07a; }
-.ap .rlopt.cur { border-color: #9fd07a; cursor: default; }
+.ap .rlopt.cur { border-color: #9fd07a; cursor: var(--cur-def, default); }
 .ap .rlopt.t-rare { border-color: #6a8aa0; } .ap .rlopt.t-legend { border-color: #c9a23a; background: linear-gradient(90deg, #2c2412, #1d160e); }
 .ap .rloff { margin-top: 6px; }
 .ap .rldex { max-width: 980px; margin: 14px auto 4px; padding: 0 14px; }
@@ -370,7 +370,7 @@ export const RELIC_CSS = `
 .ap .front.tomb .tblead { max-width: 640px; margin: 2px auto 10px; padding: 0 14px; color: #cbbf9f; font-size: 13.5px; }
 .ap .tbrow { display: flex; justify-content: center; align-items: flex-end; flex-wrap: wrap; gap: 14px; max-width: 900px; margin: 0 auto; padding: 18px 14px 8px; }
 .ap .tbx { position: relative; flex: 0 1 220px; min-height: 260px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 10px 8px 12px; border-radius: 16px; border: 1px solid #5a4a30; background: radial-gradient(ellipse at 50% 80%, #2c2214, #120d08); color: inherit; font: inherit; }
-.ap button.tbx { cursor: pointer; animation: tbin .5s calc(var(--i) * .15s) ease-out both; }
+.ap button.tbx { cursor: var(--cur-ptr, pointer); animation: tbin .5s calc(var(--i) * .15s) ease-out both; }
 .ap button.tbx:hover .tbc, .ap button.tbx:focus-visible .tbc { animation: tbshake .5s ease-in-out infinite; }
 .ap .tbx .tbc { width: 170px; height: 170px; object-fit: contain; filter: drop-shadow(0 6px 6px #000c); }
 .ap .tbx.t-rare { border-color: #6a8aa0; box-shadow: 0 0 18px #6a8aa055; }
@@ -406,7 +406,7 @@ export const RELIC_CSS = `
 @keyframes tbswell { from { scale: 1; filter: drop-shadow(0 6px 6px #000c) brightness(1); } to { scale: 1.14; filter: drop-shadow(0 0 22px #ffe3a0) brightness(1.5); } }
 @keyframes tbaway { to { opacity: .2; transform: translateY(16px) scale(.9); filter: grayscale(.8); } }
 /* 열린 상자 — 화면을 덮는다 */
-.ap .tbrv { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; background: #070504 radial-gradient(ellipse at 50% 42%, #22190e, #070504 70%); cursor: pointer; overflow: hidden; animation: tbrvin .25s ease-out both; }
+.ap .tbrv { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; background: #070504 radial-gradient(ellipse at 50% 42%, #22190e, #070504 70%); cursor: var(--cur-ptr, pointer); overflow: hidden; animation: tbrvin .25s ease-out both; }
 .ap .tbrv.t-legend { animation: tbrvin .25s ease-out both, tbquake .55s .1s ease-out both; }
 @keyframes tbrvin { from { opacity: 0; } to { opacity: 1; } }
 /* 화면 가득 흔들 때는 먼저 6% 키운 채로 흔든다 — 그냥 밀면 가장자리가 안으로 들어와 뒤의 지도가 비친다 (형 10-26) */ @keyframes tbquake { 0%, 100% { translate: 0 0; scale: 1; } 8%, 92% { translate: 0 0; scale: 1.06; } 25% { translate: -9px 5px; scale: 1.06; } 42% { translate: 8px -6px; scale: 1.06; } 60% { translate: -5px 3px; scale: 1.06; } 78% { translate: 3px -2px; scale: 1.06; } }

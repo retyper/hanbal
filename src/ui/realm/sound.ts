@@ -208,7 +208,7 @@ export const VOLUME_CSS = `
 .ap .volumes { display: grid; gap: 8px; margin: 14px 0; padding: 12px; border: 1px solid #6d4b2b; border-radius: 10px; background: #211810; }
 .ap .volumes > b { color: #e4c385; font-size: 14px; }
 .ap .volrow { display: grid; grid-template-columns: 78px minmax(100px, 1fr) 42px; align-items: center; gap: 8px; color: #ddd0b2; font-size: 13px; }
-.ap .volrow input { width: 100%; accent-color: #d9a65a; cursor: pointer; }
+.ap .volrow input { width: 100%; accent-color: #d9a65a; cursor: var(--cur-ptr, pointer); }
 .ap .volrow output { text-align: right; font-variant-numeric: tabular-nums; color: #f0d39b; }
 `
 /** 음악이 들어오고 빠지는 빠르기 (초 — setTargetAtTime 의 시간 상수) */

@@ -130,7 +130,7 @@ const CSS = `
 
 /* 아래 줄 — 탭 화면의 foot 안에 든다. 여기서는 테두리·여백을 안 준다 (foot 이 이미 준다). */
 .g-foot { display: flex; align-items: center; gap: 14px; flex: 1; }
-.g-foot label { display: flex; align-items: center; gap: 9px; cursor: pointer; color: var(--body); }
+.g-foot label { display: flex; align-items: center; gap: 9px; cursor: var(--cur-ptr, pointer); color: var(--body); }
 .g-foot input { accent-color: var(--teal); width: 16px; height: 16px; }
 .g-hint { color: var(--mute); font-size: 13px; flex: 1; text-align: right; }
 

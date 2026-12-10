@@ -432,7 +432,7 @@ export function syncPin(root: HTMLElement, on: boolean, art: string): void {
 // 폰 그래픽 한도 (메모리 mobile-gpu-layer-limit): 부드러운 linear-gradient · filter 밝기 금지 — 둥근 그러데이션과 drop-shadow 만
 export const HOWWIN_CSS = `
 .ap .lsn-bn { position: absolute; left: 50%; top: calc(var(--toph) + var(--legh) + 10px); z-index: 79; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
-  max-width: calc(100vw - 32px); box-sizing: border-box; padding: 6px 14px 6px 6px; border-radius: 999px; background: #2a1208f2; border: 2px solid #ffd27a; color: #ffe8b0; cursor: pointer;
+  max-width: calc(100vw - 32px); box-sizing: border-box; padding: 6px 14px 6px 6px; border-radius: 999px; background: #2a1208f2; border: 2px solid #ffd27a; color: #ffe8b0; cursor: var(--cur-ptr, pointer);
   box-shadow: 0 0 0 0 #ffd27a88, 0 8px 22px #000b; animation: lsnIn .55s cubic-bezier(.2,1.6,.4,1) both, lsnPulse 1.6s ease-in-out .6s infinite; white-space: nowrap; }
 .ap .lsn-bn.big { border-color: #ff8a6a; background: radial-gradient(ellipse at top, #5a1a0cf5, #2a1208f5); }
 .ap .lsn-bn.out { animation: lsnOut .35s ease-in forwards; }
@@ -450,22 +450,22 @@ export const HOWWIN_CSS = `
 .ap .lsn-box { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; display: flex; align-items: center; justify-content: center; padding: 12px 16px; box-sizing: border-box; background: #000c; animation: lsnFade .2s ease-out both; touch-action: pan-y; }
 @keyframes lsnFade { from { opacity: 0; } to { opacity: 1; } }
 .ap .lsn-card { position: relative; width: min(100%, 420px); max-height: 100%; box-sizing: border-box; padding: 14px 14px 10px; border-radius: 16px; background: #1f1710; border: 2px solid #c9a45a; box-shadow: 0 12px 40px #000d; overflow: hidden; }
-.ap .lsn-x { position: absolute; right: 8px; top: 8px; z-index: 3; width: 36px; height: 36px; border-radius: 50%; border: 1px solid #c9a45a; background: #000a; color: #f0e2c0; font-size: 17px; cursor: pointer; }
+.ap .lsn-x { position: absolute; right: 8px; top: 8px; z-index: 3; width: 36px; height: 36px; border-radius: 50%; border: 1px solid #c9a45a; background: #000a; color: #f0e2c0; font-size: 17px; cursor: var(--cur-ptr, pointer); }
 .ap .lsn-pg { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
 .ap .lsn-pg.in-r { animation: lsnR .28s ease-out both; } .ap .lsn-pg.in-l { animation: lsnL .28s ease-out both; } .ap .lsn-pg.in-0 { animation: lsnFade .3s ease-out both; }
 @keyframes lsnR { from { opacity: 0; translate: 40px 0; } to { opacity: 1; translate: 0 0; } }
 @keyframes lsnL { from { opacity: 0; translate: -40px 0; } to { opacity: 1; translate: 0 0; } }
 .ap .lsn-why { position: absolute; left: 8px; top: 8px; z-index: 2; padding: 3px 10px; border-radius: 6px; background: #b8321e; color: #fff3e0; font-style: normal; font-weight: 800; font-size: 13px; box-shadow: 0 2px 6px #000a; rotate: -4deg; }
 /* 위 그림은 16:9 로 잘라 낮게 — 밑의 짠 그림과 「해 보기」까지 360×640 한 화면에 (굴리기 없음) */
-.ap .lsn-pic { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 29vh; border-radius: 12px; overflow: hidden; background: #2a1f16 center / cover no-repeat; cursor: pointer; }
+.ap .lsn-pic { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 29vh; border-radius: 12px; overflow: hidden; background: #2a1f16 center / cover no-repeat; cursor: var(--cur-ptr, pointer); }
 .ap .lsn-dg { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 4px 8px; min-height: 92px; padding: 8px 6px 6px; box-sizing: border-box; border-radius: 10px; background: #0007; border: 1px solid #4a3a26; }
 .ap .lsn-h { margin: 2px 0 0; text-align: center; font-family: var(--display); font-size: 24px; color: #ffe08a; letter-spacing: 1px; text-shadow: 0 2px 0 #000; }
 .ap .lsn-ln { margin: 0; text-align: center; font-size: 15px; color: #ece2cf; min-height: 1.45em; }
 .ap .lsn-ln.why { color: #ffb49c; font-weight: 700; }
-.ap .lsn-go { align-self: center; min-width: 60%; padding: 11px 18px; border-radius: 12px; border: 2px solid #ffd27a; background: radial-gradient(ellipse at top, #7a5414, #3a260c); color: #fff2cc; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px #000a; }
+.ap .lsn-go { align-self: center; min-width: 60%; padding: 11px 18px; border-radius: 12px; border: 2px solid #ffd27a; background: radial-gradient(ellipse at top, #7a5414, #3a260c); color: #fff2cc; font-size: 17px; font-weight: 800; cursor: var(--cur-ptr, pointer); box-shadow: 0 4px 12px #000a; }
 .ap .lsn-go:disabled { border-color: #6a5a40; background: #2a2016; color: #a99a7c; font-size: 14px; }
 .ap .lsn-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; }
-.ap .lsn-nav button { width: 40px; height: 34px; border-radius: 10px; border: 1px solid #6a5232; background: #0005; color: #f0e2c0; font-size: 22px; line-height: 1; cursor: pointer; }
+.ap .lsn-nav button { width: 40px; height: 34px; border-radius: 10px; border: 1px solid #6a5232; background: #0005; color: #f0e2c0; font-size: 22px; line-height: 1; cursor: var(--cur-ptr, pointer); }
 .ap .lsn-nav button:disabled { opacity: .3; }
 .ap .lsn-dots { display: flex; align-items: center; justify-content: center; min-width: 0; }
 .ap .lsn-dots button { display: grid; place-items: center; width: clamp(24px, 4.5vw, 40px); height: 38px; padding: 0; border: 0; background: transparent; }
@@ -554,7 +554,7 @@ export const HOWWIN_CSS = `
 
 /* 진 계절 내내 붙는 작은 단추 — 「?」(길 보기) 밑 오른쪽 */
 .ap .lsn-pin { position: absolute; right: 12px; top: calc(var(--toph) + var(--legh) + 56px); z-index: 5; display: flex; align-items: center; gap: 4px; padding: 3px 10px 3px 3px; border-radius: 999px;
-  border: 1.5px solid #ffd27a; background: #2a1208eb; color: #ffe08a; font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; box-shadow: 0 4px 12px #000a;
+  border: 1.5px solid #ffd27a; background: #2a1208eb; color: #ffe08a; font: inherit; font-size: 14px; white-space: nowrap; cursor: var(--cur-ptr, pointer); box-shadow: 0 4px 12px #000a;
   animation: lsnPinIn .5s cubic-bezier(.2,1.5,.4,1) both, lsnPinGlow 2.4s ease-in-out .6s infinite; }
 .ap .lsn-pin img { width: 26px; height: 26px; border-radius: 50%; background: #0006; }
 .ap .lsn-pin b { font-family: var(--display); letter-spacing: .5px; text-shadow: 0 1px 0 #000; }

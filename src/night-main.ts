@@ -152,7 +152,7 @@ const CSS = `
 #night-ui h1 { font-family: 'Gowun Batang', serif; font-size: 26px; margin: 2px 0 6px; color: #d9b36a; }
 #night-ui p { margin: 6px 0; color: #cfc6b4; } #night-ui .mute { color: #8f887b; font-size: 13px; }
 #night-ui .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
-#night-ui button { font: inherit; font-size: 15px; padding: 10px 16px; border-radius: 12px; border: 1px solid #4a5363; background: #2a313c; color: #e9e2d4; cursor: pointer; }
+#night-ui button { font: inherit; font-size: 15px; padding: 10px 16px; border-radius: 12px; border: 1px solid #4a5363; background: #2a313c; color: #e9e2d4; cursor: var(--cur-ptr, pointer); }
 #night-ui button.on { background: linear-gradient(#a57a31, #7d5a22); border-color: #e0bd78; color: #fff4dc; }
 #night-ui .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 #night-ui .grid button { padding: 14px 8px; }

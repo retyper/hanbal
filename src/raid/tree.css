@@ -11,7 +11,7 @@
 .tree-edge{fill:none;stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .tree-edge.is-closed{stroke-dasharray:4 3;opacity:.65}
 .tree-edge-label{font-size:12px;font-weight:bold;fill:#e8e3c8;stroke:#18291e;stroke-width:3;paint-order:stroke;text-anchor:middle}
-.tree-node{position:absolute;transform:translate(-50%,-50%);width:var(--tree-size);height:var(--tree-size);border-radius:50%;cursor:pointer;outline-offset:3px;z-index:1}
+.tree-node{position:absolute;transform:translate(-50%,-50%);width:var(--tree-size);height:var(--tree-size);border-radius:50%;cursor: var(--cur-ptr, pointer);outline-offset:3px;z-index:1}
 .tree-node-picture{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;border:2px solid #b3beab;border-radius:50%;background:#102217;box-shadow:0 0 0 2px #19291f}
 .tree-node-picture>img{width:86%;height:86%;object-fit:contain;pointer-events:none}
 .tree-node.is-locked .tree-node-picture{border-color:#606b5a;background:#0b160f}

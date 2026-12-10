@@ -652,7 +652,7 @@ const RING_CSS = `
 @S .hrg-disc { position: absolute; border-radius: 50%; border: 2px solid #e3b45c55; pointer-events: none;
   background: radial-gradient(closest-side, #e3b45c22, #e3b45c00 78%), repeating-radial-gradient(closest-side, #e3b45c00 0 17%, #e3b45c2a 17.4% 18%); }
 @S .hrg-wheel, @S .hrg-slot, @S .hrg-arw, @S .hrg-pf, @S .hrg-scrub { box-sizing: content-box; }
-@S .hrg-slot { position: absolute; left: 0; top: 0; padding: 0; margin: 0; border-radius: 50%; border: 2px solid #8a6d3b; background: #0c0b09; cursor: pointer; overflow: hidden; transform-origin: 50% 70%; opacity: 0; will-change: transform; }
+@S .hrg-slot { position: absolute; left: 0; top: 0; padding: 0; margin: 0; border-radius: 50%; border: 2px solid #8a6d3b; background: #0c0b09; cursor: var(--cur-ptr, pointer); overflow: hidden; transform-origin: 50% 70%; opacity: 0; will-change: transform; }
 @S .hrg-slot:hover, @S .hrg-slot:focus-visible { outline: none; }
 @S .hrg-f { position: absolute; inset: 0; background: #0c0b09 center 14% / cover no-repeat; transition: opacity .15s; }
 @S .hrg-slot.hid { background: radial-gradient(circle at 50% 40%, #3a3022, #15120e); border-color: #4a3c25; }
@@ -663,11 +663,11 @@ const RING_CSS = `
 @S .hrg-mk:empty, @S .hrg-slot.hid .hrg-mk { display: none; }
 @S .hrg.hrg-hot .hrg-mk { animation: hrgmk .9s ease-in-out infinite alternate; }
 @keyframes hrgmk { from { box-shadow: 0 0 0 1px #2a1805aa, 0 0 4px #ffd98a66; } to { box-shadow: 0 0 0 2px #fff3c8, 0 0 14px #ffd98a; } }
-@S .hrg-arw { position: absolute; top: calc(var(--hrg-fy, 70%) - 22px); width: 44px; height: 44px; border-radius: 50%; border: 1px solid #6b5532; background: #1b1712d8; color: #f6d48a; font-size: 16px; cursor: pointer; display: grid; place-items: center; z-index: 120; padding: 0; }
+@S .hrg-arw { position: absolute; top: calc(var(--hrg-fy, 70%) - 22px); width: 44px; height: 44px; border-radius: 50%; border: 1px solid #6b5532; background: #1b1712d8; color: #f6d48a; font-size: 16px; cursor: var(--cur-ptr, pointer); display: grid; place-items: center; z-index: 120; padding: 0; }
 @S .hrg-arw.l { left: 4px; } @S .hrg-arw.r { right: 4px; }
 @S .hrg-count { flex: 0 0 auto; color: #a89c86; font-size: 14px; font-variant-numeric: tabular-nums; line-height: 1.2; }
 @S .hrg-count b { font-family: var(--serif); color: #f6d48a; font-size: 21px; }
-@S .hrg-scrub { flex: 0 0 auto; width: min(64%, 360px); padding: 9px 0 7px; cursor: pointer; touch-action: none; }
+@S .hrg-scrub { flex: 0 0 auto; width: min(64%, 360px); padding: 9px 0 7px; cursor: var(--cur-ptr, pointer); touch-action: none; }
 @S .hrg-sbar { position: relative; display: block; height: 4px; border-radius: 2px; background: #ffffff1c; }
 @S .hrg-sbar s { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #e3b45c99; }
 @S .hrg-sbar i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #f6d48a; box-shadow: 0 0 8px #e3b45c; }
@@ -677,8 +677,8 @@ const RING_CSS = `
 @S .hrg-title small { font-family: var(--body); font-size: .62em; color: #d6c8a8; font-weight: 400; margin-left: .3em; }
 @S .hrg-party { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: #d6c8a8; font-size: 13px; }
 @S .hrg-party em { font-style: normal; margin-left: 2px; }
-@S .hrg-pf { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 2px solid #e3b45c; background: #0c0b09 center 14% / cover no-repeat; cursor: pointer; flex: 0 0 auto; }
-@S .hrg-pf.none { border: 1.5px dashed #b08c4e; background: #0c0b09d0; cursor: default; }
+@S .hrg-pf { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 2px solid #e3b45c; background: #0c0b09 center 14% / cover no-repeat; cursor: var(--cur-ptr, pointer); flex: 0 0 auto; }
+@S .hrg-pf.none { border: 1.5px dashed #b08c4e; background: #0c0b09d0; cursor: var(--cur-def, default); }
 @S .hrg.hrg-one .hrg-hero { flex: 0 0 auto; height: max(30cqh, calc(100cqh - 470px - var(--hrg-bar, 68px))); min-height: 0; }
 @S .hrg-wheel.hrg-panel { flex: 1 1 0; height: auto; min-height: 0; align-items: stretch; box-sizing: border-box; overflow: hidden; }
 @media (orientation: landscape) {

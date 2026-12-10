@@ -229,5 +229,5 @@ export const TIP_CSS = `
 .ap .tipb.peekb .pp { display: block; font-size: 13px; color: #c8bea8; margin-bottom: 8px; }
 .ap .tipb.peekb .pm { display: flex; flex-wrap: wrap; gap: 4px; } .ap .tipb.peekb .pm i { font-style: normal; font-size: 11.5px; padding: 1px 8px; border-radius: 9px; border: 1px solid #5a4a2e; color: #d8c79e; }
 .ap [data-tip], .ap [data-more], .ap [title] { -webkit-touch-callout: none; }
-.ap .trait, .ap .ttl, .ap [data-tip]:not(button) { cursor: help; }
+.ap .trait, .ap .ttl, .ap [data-tip]:not(button) { cursor: var(--cur-def, help); }
 `

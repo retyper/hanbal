@@ -124,7 +124,7 @@ export const RISE_CSS = `
 .ap .rise { margin: 10px 0 4px; } .ap .rise h4 { margin: 0 0 6px; color: var(--gold, #e0b45a); font-size: 15px; }
 .ap .rise .riser { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; }
 .ap .risetabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-.ap .risetabs label { flex: 1 1 0; min-width: 58px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; border-radius: 10px; cursor: pointer;
+.ap .risetabs label { flex: 1 1 0; min-width: 58px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; border-radius: 10px; cursor: var(--cur-ptr, pointer);
   background: #1a1510; border: 1px solid #4a4030; color: #d8d0c0; font-size: 13px; transition: transform .08s; }
 .ap .risetabs label:active { transform: scale(.94); }
 .ap .risetabs label b { font-size: 13.5px; } .ap .risetabs label small { font-size: 12px; color: #8fc4ff; font-weight: 700; font-variant-numeric: tabular-nums; }

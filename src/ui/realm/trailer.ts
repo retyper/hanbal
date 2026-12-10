@@ -29,9 +29,9 @@ const CSS = `
 #ktrailer.on { opacity: 1; }
 #ktrailer video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 #ktrailer .ktr-snd { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top)); min-height: 44px; padding: 0 18px;
-  border: 1px solid #e2c17a88; border-radius: 22px; background: #0009; color: #fff3d6; font: 700 15px/1 'Gowun Batang', serif; letter-spacing: .06em; cursor: pointer; }
+  border: 1px solid #e2c17a88; border-radius: 22px; background: #0009; color: #fff3d6; font: 700 15px/1 'Gowun Batang', serif; letter-spacing: .06em; cursor: var(--cur-ptr, pointer); }
 #ktrailer .ktr-snd:hover, #ktrailer .ktr-snd:focus-visible { background: #e2c17a33; outline: none; }
-#ktrailer .ktr-play { position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; border: 2px solid #e2c17a; background: #000a; color: #fff3d6; font-size: 40px; line-height: 1; padding-left: 8px; cursor: pointer; }
+#ktrailer .ktr-play { position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; border: 2px solid #e2c17a; background: #000a; color: #fff3d6; font-size: 40px; line-height: 1; padding-left: 8px; cursor: var(--cur-ptr, pointer); }
 #ktrailer .ktr-play:hover, #ktrailer .ktr-play:focus-visible { background: #e2c17a44; outline: none; }
 `
 

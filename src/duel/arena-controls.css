@@ -33,7 +33,7 @@
   background: linear-gradient(145deg, #d1bd8c, #756145 62%, #422f1c);
   pointer-events: auto;
   touch-action: none;
-  cursor: pointer;
+  cursor: var(--cur-ptr, pointer);
 }
 .arena-actions button::before {
   position: absolute;

@@ -393,10 +393,10 @@ export const TOWN_CSS = `
 .ap .tvtop > b { font-size: 18px; color: #f3d48a; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ap .tvst { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .ap .tvst img { width: 22px; height: 22px; object-fit: contain; }
-.ap .tvx { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1px solid #c9a45a; background: #1c1610e0; color: #f3e6c8; font-size: 18px; cursor: pointer; }
+.ap .tvx { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1px solid #c9a45a; background: #1c1610e0; color: #f3e6c8; font-size: 18px; cursor: var(--cur-ptr, pointer); }
 /* 궁전 띠 · 궁전 판 (도읍 · 큰 공사 넷 + 큰 잔치 · 한 화면 · 구르지 않는다) */
 .ap .townv.hascap { grid-template-areas: "top" "band" "stage" "dock" "bar"; grid-template-rows: auto auto auto 1fr auto; }
-.ap .tvpband { grid-area: band; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px; border: 0; border-bottom: 1px solid #c9a45a; background: url(__ART__town/palace-hall.jpg) center/cover, #2a1f14; color: #ffe2a0; font: inherit; font-size: 16px; cursor: pointer; text-shadow: 0 1px 3px #000; -webkit-tap-highlight-color: transparent; }
+.ap .tvpband { grid-area: band; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px; border: 0; border-bottom: 1px solid #c9a45a; background: url(__ART__town/palace-hall.jpg) center/cover, #2a1f14; color: #ffe2a0; font: inherit; font-size: 16px; cursor: var(--cur-ptr, pointer); text-shadow: 0 1px 3px #000; -webkit-tap-highlight-color: transparent; }
 .ap .tvpband img { width: 30px; height: 30px; object-fit: contain; }
 .ap .tvpband span { font-size: 13px; color: #f3e6c8; margin-right: auto; }
 /* 궁전 한 장면 (궁전 A안 · 형 11-30) — 위 띠 + 궁궐 그림 한 판 · 그 위에 조정 자리 셋(앞마당) · 궁궐 올리기(오른쪽 아래) · 큰 공사 단추(왼쪽 아래) · 굴리지 않는다
@@ -406,7 +406,7 @@ export const TOWN_CSS = `
 .ap .pal2-top > b { margin-right: 0; flex: none; }
 .ap .pal2-cap { flex: none; font-size: 14px; color: #e0d2b4; white-space: nowrap; } /* 12-08 눈 검수 「보조 글자가 작고 흐리다」 */
 .ap .pal2-have { flex: 1; min-width: 0; margin: 0; gap: 10px; overflow: hidden; }
-.ap .pal2-tin { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 12px 0 8px; border-radius: 19px; border: 1px solid #c9a45a; background: #3a2c12; color: #ffe2a0; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ap .pal2-tin { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 12px 0 8px; border-radius: 19px; border: 1px solid #c9a45a; background: #3a2c12; color: #ffe2a0; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: var(--cur-ptr, pointer); -webkit-tap-highlight-color: transparent; }
 .ap .pal2-tin .tvi { width: 24px; height: 24px; }
 .ap .pal2-tin:active { translate: 0 1px; }
 .ap .pal2-scene { grid-area: pal; position: relative; min-height: 0; overflow: hidden; background: #1a130d; container-type: size; }
@@ -437,13 +437,13 @@ export const TOWN_CSS = `
 /* 조정 자리 셋 — 앞마당에 큰 둥근 초상 · 자리 이름 판 · 앉힌 장수 이름 */
 .ap .pal2-court { grid-area: court; align-self: end; display: flex; justify-content: center; align-items: flex-start; gap: 6px; min-width: 0; }
 .ap .pal2-spot { --pf: clamp(54px, 17dvh, 88px); flex: 0 1 130px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.ap .pal2-seat { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0; border: 0; background: none; color: #f3e6c8; font: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ap .pal2-seat { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0; border: 0; background: none; color: #f3e6c8; font: inherit; text-align: center; cursor: var(--cur-ptr, pointer); -webkit-tap-highlight-color: transparent; }
 .ap .pal2-face { position: relative; display: grid; place-items: center; width: var(--pf); height: var(--pf); box-sizing: border-box; border-radius: 50%; border: 3px solid #c9a45a; background: #1c1610d9; box-shadow: 0 3px 8px #000b; overflow: hidden; }
 .ap .pal2-face .cjface { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ap .pal2-face > img:not(.cjface) { width: 66%; height: 66%; object-fit: contain; }
 .ap .pal2-face > i { position: absolute; font-style: normal; font-size: calc(var(--pf) * .34); line-height: 1; }
 .ap .pal2-seat.empty .pal2-face { border-style: dashed; border-color: #e0bd78; background: #1c1610b3; }
-.ap .pal2-ui .pal2-court button.pal2-seat.lock[aria-disabled="true"] { opacity: 1; cursor: default; } /* 잠김은 아래 꼴로 어둡게 — 온통 흐리면 그림 위에서 안 읽혔다 */
+.ap .pal2-ui .pal2-court button.pal2-seat.lock[aria-disabled="true"] { opacity: 1; cursor: var(--cur-def, default); } /* 잠김은 아래 꼴로 어둡게 — 온통 흐리면 그림 위에서 안 읽혔다 */
 .ap .pal2-ui .pal2-court button.pal2-auto[aria-disabled="true"] { opacity: .75; }
 .ap .pal2-seat.lock .pal2-face { border-color: #5a4630; background: #0b0906d9; }
 .ap .pal2-seat.lock .pal2-face > img { opacity: .45; }
@@ -483,7 +483,7 @@ export const TOWN_CSS = `
 @keyframes pal2pop { 0% { transform: scale(1); } 40% { transform: translateY(-7px) scale(1.16); } 100% { transform: none; } }
 @keyframes pal2flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 /* 대신 뽑기 — 대장군 자리 곁의 작은 토글 */
-.ap .pal2-auto { display: inline-flex; align-items: center; gap: 3px; min-height: 28px; max-width: 100%; padding: 1px 9px; border-radius: 14px; border: 1px solid #7a6040; background: #1c1610f0; color: #f0e4c8; font: inherit; font-size: 13.5px; white-space: nowrap; cursor: pointer; }
+.ap .pal2-auto { display: inline-flex; align-items: center; gap: 3px; min-height: 28px; max-width: 100%; padding: 1px 9px; border-radius: 14px; border: 1px solid #7a6040; background: #1c1610f0; color: #f0e4c8; font: inherit; font-size: 13.5px; white-space: nowrap; cursor: var(--cur-ptr, pointer); }
 .ap .pal2-auto b { font-weight: 700; }
 .ap .pal2-auto.on { border-color: #e8c15a; background: #3a2c12; color: #ffe08a; }
 .ap .pal2-auto em { font-style: normal; font-weight: 700; color: #ffe08a; }
@@ -508,7 +508,7 @@ export const TOWN_CSS = `
 .ap .pal2-king { display: flex; align-items: center; gap: 6px; color: #ffe2a0; font-size: 14px; }
 .ap .pal2-king .cjface { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid #e8c15a; }
 /* 큰 공사 · 큰 잔치 — 왼쪽 아래 단추 하나 → 같은 판 위 떴다 사라지는 상자 */
-.ap .pal2-gbtn { grid-area: great; align-self: end; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 88px; padding: 6px 4px; border-radius: 12px; border: 1px solid #c9a45a; background: #1c1610eb; color: #ffe2a0; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.2; text-align: center; cursor: pointer; box-shadow: 0 3px 10px #000a; -webkit-tap-highlight-color: transparent; }
+.ap .pal2-gbtn { grid-area: great; align-self: end; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 88px; padding: 6px 4px; border-radius: 12px; border: 1px solid #c9a45a; background: #1c1610eb; color: #ffe2a0; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.2; text-align: center; cursor: var(--cur-ptr, pointer); box-shadow: 0 3px 10px #000a; -webkit-tap-highlight-color: transparent; }
 .ap .pal2-gbtn .wki { width: 40px; height: 40px; object-fit: contain; }
 .ap .pal2-gbtn.on { border-color: #ffe08a; background: #4a3612; }
 .ap .pal2-gbtn:active { translate: 0 1px; }
@@ -517,7 +517,7 @@ export const TOWN_CSS = `
 .ap .pal2-ghd { display: flex; align-items: center; gap: 8px; }
 .ap .pal2-ghd .wki { width: 28px; height: 28px; object-fit: contain; }
 .ap .pal2-ghd b { font-size: 17px; color: #ffe2a0; }
-.ap .pal2-x { margin-left: auto; width: 36px; height: 36px; flex: none; border-radius: 50%; border: 1px solid #c9a45a; background: #1c1610; color: #f3e6c8; font-size: 17px; cursor: pointer; }
+.ap .pal2-x { margin-left: auto; width: 36px; height: 36px; flex: none; border-radius: 50%; border: 1px solid #c9a45a; background: #1c1610; color: #f3e6c8; font-size: 17px; cursor: var(--cur-ptr, pointer); }
 .ap .pal2-gbody { min-height: 0; }
 .ap .pal2-gbody h3 { margin: 2px 0; font-size: 14px; display: flex; align-items: center; gap: 6px; }
 .ap .pal2-gbody h3 .wki { width: 22px; height: 22px; object-fit: contain; }
@@ -560,7 +560,7 @@ export const TOWN_CSS = `
 .ap .festband { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin: 0 0 6px; padding: 6px 12px; border-radius: 12px; border: 1px solid #7a6238; background: #1f1810; color: #f3e6c8; font: inherit; font-size: 14px; text-align: left; -webkit-tap-highlight-color: transparent; }
 .ap .festband .wki { width: 34px; height: 34px; object-fit: contain; flex: none; }
 .ap .festband span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .ap .festband b { font-size: 15px; color: #ffe2a0; } .ap .festband small { font-size: 12px; color: #c9b99a; } .ap .festband i { font-style: normal; font-size: 18px; color: #ffe2a0; }
-.ap .festband.now { cursor: pointer; border-color: #e8c15a; background: linear-gradient(90deg, #4a3612, #2c2210); box-shadow: 0 0 10px #e8c15a55; animation: festBreath 1.8s ease-in-out infinite; }
+.ap .festband.now { cursor: var(--cur-ptr, pointer); border-color: #e8c15a; background: linear-gradient(90deg, #4a3612, #2c2210); box-shadow: 0 0 10px #e8c15a55; animation: festBreath 1.8s ease-in-out infinite; }
 .ap .festband.now:active { transform: scale(.97); }
 @keyframes festBreath { 50% { box-shadow: 0 0 20px #f2c14ecc; border-color: #ffe08a; } }
 @media (prefers-reduced-motion: reduce) { .ap .festband.now { animation: none; } }
@@ -574,7 +574,7 @@ export const TOWN_CSS = `
 .ap .cjhd b { font-size: 18px; color: #ffe2a0; }
 .ap .cjhd small { flex: 1; font-size: 12.5px; color: #c9b99a; }
 .ap .cjlist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.ap .cjpk { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 120px; padding: 6px 3px; border-radius: 12px; border: 1px solid #5a4630; background: #1f1810; color: #f3e6c8; font: inherit; cursor: pointer; text-align: center; min-width: 0; }
+.ap .cjpk { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 120px; padding: 6px 3px; border-radius: 12px; border: 1px solid #5a4630; background: #1f1810; color: #f3e6c8; font: inherit; cursor: var(--cur-ptr, pointer); text-align: center; min-width: 0; }
 .ap .cjpk.on { border-color: #e8c15a; background: #3a2c12; box-shadow: 0 0 0 1px #e8c15a66 inset; }
 .ap .cjpk.off { opacity: .55; }
 .ap .cjpk .cjpf { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #c9a45a; }
@@ -608,7 +608,7 @@ export const TOWN_CSS = `
 .ap .tvboard { isolation: isolate; --bw: min(100cqw / 0.76, 100cqh * 1376 / 768 / 0.76); position: absolute; left: 50%; top: 50%; width: var(--bw); aspect-ratio: 1376 / 768; margin-left: calc(var(--bw) / -2); margin-top: calc(var(--bw) * 768 / 1376 / -2); }
 .ap .tvbg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* 터 — 아랫단(돌 테두리 아래)에 맞춰 선다 · 그림은 터 폭 그대로 · 누르면 고른다 */
-.ap .tvlot2 { position: absolute; z-index: 4; translate: -50% -100%; display: grid; justify-items: center; align-items: end; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ap .tvlot2 { position: absolute; z-index: 4; translate: -50% -100%; display: grid; justify-items: center; align-items: end; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: var(--cur-ptr, pointer); -webkit-tap-highlight-color: transparent; }
 .ap .tvlot2 .tvlotbg { grid-area: 1 / 1; width: 100%; height: auto; display: block; align-self: end; pointer-events: none; }
 .ap .tvlot2 .tvsp { grid-area: 1 / 1; width: 100%; height: auto; display: block; }
 .ap .tvlot2 .tvic { grid-area: 1 / 1; width: 34%; height: auto; margin-bottom: 14%; filter: drop-shadow(0 4px 6px #000a); }
@@ -661,7 +661,7 @@ ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k} { --ar: ${v.ar.toFixed(4)}; } .ap 
 .ap .tvpuff { position: absolute; z-index: 6; width: 14px; height: 14px; border-radius: 50%; background: #d8c090aa; translate: -50% -50%; pointer-events: none; animation: tvpuff .6s ease-out forwards; }
 @keyframes tvpuff { from { transform: scale(.4); opacity: .95; } to { transform: translate(var(--px), var(--py)) scale(1.8); opacity: 0; } }
 /* 완공! — 흰 번쩍 뒤 도장이 비스듬히 쾅 · 누르면 걷힌다 */
-.ap .tvdone { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; cursor: pointer; }
+.ap .tvdone { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; cursor: var(--cur-ptr, pointer); }
 .ap .tvdone .tvflash { position: absolute; inset: 0; background: #fff; animation: tvflash .7s ease-out both; }
 @keyframes tvflash { from { opacity: .92; } to { opacity: 0; } }
 .ap .tvstamp { position: relative; display: grid; justify-items: center; gap: 4px; padding: 10px 26px 8px; border: 4px solid #f3d48a; border-radius: 16px; background: #1a120cd8; box-shadow: 0 0 30px #f3d48a66, inset 0 0 14px #000a; animation: tvstamp .62s cubic-bezier(.2, 1.5, .4, 1) .08s both; }
@@ -697,7 +697,7 @@ ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k} { --ar: ${v.ar.toFixed(4)}; } .ap 
 .ap .tvprog { width: min(100%, 320px); height: 12px; border-radius: 7px; background: #000a; border: 1px solid #6a5236; overflow: hidden; }
 .ap .tvprog i { display: block; height: 100%; width: var(--p); background: #f3d48a; border-radius: 7px; }
 .ap .tvtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; align-content: start; gap: 8px; flex: none; } /* 줄 높이는 안 내용만큼 — 정해 둔 높이에 가두니 값 칩이 타일 밖으로 흘렀다 */
-.ap .tvtile { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 96px; padding: 8px 3px 6px; border-radius: 12px; border: 1px solid #6a5236; background: #2a2016; color: #f3e6c8; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ap .tvtile { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 96px; padding: 8px 3px 6px; border-radius: 12px; border: 1px solid #6a5236; background: #2a2016; color: #f3e6c8; font: inherit; cursor: var(--cur-ptr, pointer); -webkit-tap-highlight-color: transparent; }
 .ap .tvtile .tvti { width: clamp(36px, 11vw, 56px); height: clamp(36px, 11vw, 56px); object-fit: contain; }
 .ap .tvtile b { max-width: 100%; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ap .tvtile small { max-width: 100%; font-size: 11px; color: #d9ccb0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
@@ -718,7 +718,7 @@ ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k} { --ar: ${v.ar.toFixed(4)}; } .ap 
 .ap .tvhave span.no { color: #8f8470; }
 .ap .tvhave img { width: 22px; height: 22px; object-fit: contain; }
 .ap .tvbar { grid-area: bar; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: #1c1610; border-top: 1px solid #3a2c1e; }
-.ap .tvgo { width: 100%; min-height: 58px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px; padding: 8px 12px; border-radius: 14px; border: 2px solid #e0bd78; background: #8d6626; color: #fff4dc; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 #4a3718, 0 6px 14px #000a; -webkit-tap-highlight-color: transparent; }
+.ap .tvgo { width: 100%; min-height: 58px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px; padding: 8px 12px; border-radius: 14px; border: 2px solid #e0bd78; background: #8d6626; color: #fff4dc; font: inherit; font-size: 17px; font-weight: 700; cursor: var(--cur-ptr, pointer); box-shadow: 0 3px 0 #4a3718, 0 6px 14px #000a; -webkit-tap-highlight-color: transparent; }
 .ap .tvgo:active { translate: 0 2px; box-shadow: 0 1px 0 #4a3718; }
 .ap .tvgo .tvi { width: 26px; height: 26px; }
 .ap .tvgo small { flex-basis: 100%; font-size: 12px; font-weight: 400; color: #e8dcc0; }

@@ -78,7 +78,7 @@ export function mountTuneConsole(): () => void {
       #tune-console h2 { font-size: 12px; margin: 0; flex: 1; font-weight: 600; letter-spacing: .04em; color: #eaf0f7; }
       #tune-console button {
         background: #1b2530; color: #b9c4d0; border: 1px solid #33404f; border-radius: 4px;
-        padding: 4px 8px; cursor: pointer; font: inherit;
+        padding: 4px 8px; cursor: var(--cur-ptr, pointer); font: inherit;
       }
       #tune-console button:hover { background: #253140; color: #fff; }
       #tune-console .search { width: 100%; box-sizing: border-box; background: #131a22; color: #d7dde6;

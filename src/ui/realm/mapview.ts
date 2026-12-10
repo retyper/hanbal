@@ -203,7 +203,7 @@ export const MAP_CSS = `
 .map canvas.mapcv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 .map[data-cv] svg .rsign { filter: none; }
 .map svg.marr { z-index: 6; pointer-events: none; }
-.map .nd { position: absolute; transform: translate(-50%, -62%); width: calc(8.5% * var(--s, 1) * var(--ns, 1) * var(--cs, 1)); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.map .nd { position: absolute; transform: translate(-50%, -62%); width: calc(8.5% * var(--s, 1) * var(--ns, 1) * var(--cs, 1)); text-align: center; cursor: var(--cur-ptr, pointer); -webkit-tap-highlight-color: transparent; }
 /* 나라가 많은 판 — 당기면 고을 그림이 지도만큼 커지지 않아 서로 벌어진다 (형 10-25: "낙동강 스물한 나라는 마을 이미지가 너무 커서 텍스트가 밀려난다") */
 .map[data-region="yeongnam"] .nd, .map[data-region="south"] .nd, .map[data-region="world"] .nd { width: calc(8.5% * var(--s, 1) * var(--ns, 1) * var(--cs, 1) / var(--z, 1) * var(--zs, 1)); }
 /* 고을 그림엔 거르개(drop-shadow)를 걸지 않는다 — 그림자는 밑의 받침(.base)이 늘 들고 있다. 거르개는 밀 때 무거워 껐다 켜야 했고,
@@ -452,14 +452,14 @@ export const MAP_CSS = `
 .map .nd .tchip .tn.crowd { margin-left: 3px; background: #5a2418e8; color: #f0a08a; }
 .map .nd .tchip .tn { background: #201811e8; color: #f3e6c8; border-radius: 9px; padding: 1px 7px; font-size: clamp(10px, calc(1.8cqh / var(--z, 1) * var(--zs, 1)), 14px); font-weight: 700; }
 .map .toks { position: absolute; transform: translate(2px, -50%); display: flex; gap: 3px; z-index: 4; pointer-events: none; }
-.map .tok { pointer-events: none; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; cursor: pointer;
+.map .tok { pointer-events: none; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; cursor: var(--cur-ptr, pointer);
   -webkit-tap-highlight-color: transparent; width: clamp(26px, calc(4.2cqh / var(--z, 1) * var(--zs, 1) * var(--ls, 1)), 46px); }
 /* 말은 얼굴 동그라미와 수만 누름을 받는다 — 걷는 군사 그림·깃발·줄은 누름이 밑으로 지나가 옆 고을이 눌린다
    (형 11-04: "군사 때문에 막혀서 옆 마을을 누를 수가 없는 빡치는 상황 · 한 부대밖에 없어도 옆 마을이 가까우면 아예 터치를 못 해") */
 .map .tok > img, .map .tok > b { pointer-events: auto; }
 .map .tok .squad, .map .tok .flag, .map .tok .hp { pointer-events: none; }
 /* 고을 이름표도 누르면 그 고을 — 말이 고을 그림 위에 서 있어도 이름으로 들어간다 */
-.map .lbs .lb { pointer-events: auto; cursor: pointer; }
+.map .lbs .lb { pointer-events: auto; cursor: var(--cur-ptr, pointer); }
 .map .tok { position: relative; }
 /* 협공 짝 — 발밑에 금빛 테가 숨 쉬고 불티 넷이 맴돈다 (형 11-05: "텍스트 하나만 주지 말고 협공 가능한 군사 쪽에서 이펙트") · 작은 칸이라 폰 그래픽 한도 걱정 없음 */
 .map .tok.pin::before { content: ""; position: absolute; left: 50%; bottom: -10%; width: 190%; aspect-ratio: 2.2; translate: -50% 0; border-radius: 50%; border: 4px solid #fff0a8; background: radial-gradient(ellipse, #ffd24a66, #ffd24a00 70%); box-shadow: 0 0 18px 4px #ffc82a, inset 0 0 14px #ffd24acc; z-index: -1; pointer-events: none; animation: pinring .8s ease-in-out infinite alternate; }
@@ -538,7 +538,7 @@ export const MAP_CSS = `
   font-size: clamp(10px, calc(1.6cqh / var(--z, 1) * var(--zs, 1)), 13px); line-height: 1.3; }
 .map .tok.ally b { color: #cfe8b8; border-color: var(--tc); }
 .map .tok.ally img { border-style: double; border-width: 4px; }
-.map .tok.foe { cursor: default; } .map .tok.foe b { color: #ffd0c4; background: #6a1a10; border-color: #e0604a; } .map .tok.foe img { filter: saturate(.8) brightness(.9); }
+.map .tok.foe { cursor: var(--cur-def, default); } .map .tok.foe b { color: #ffd0c4; background: #6a1a10; border-color: #e0604a; } .map .tok.foe img { filter: saturate(.8) brightness(.9); }
 .map .tok.foe.sneak img { filter: brightness(.55) saturate(.6); border-style: dotted; } .map .toks.mv .tok.foe img { border-style: solid; border-color: var(--tc); }
 .map .toks.mv .tok.foe.sneak img { border-style: dotted; }
 .map .tok.party img { border-style: dashed; background: #3a2c1e; object-fit: contain; padding: 8%; } .map .tok.party b { color: #f0d8b0; border-color: #c8a070; }

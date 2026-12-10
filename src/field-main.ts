@@ -842,7 +842,7 @@ function pressBig(i: number): void {
   if (why !== null) { flags.say(t(`field.why.${why}` as Key, { g: gName(g) }), 'why', now); return }
   aiming = r.aiming; aimSince = now; markEpoch++
   aimCur.src = `${import.meta.env.BASE_URL}realm/${cmdIcon(BIG_ARTS[i]!)}`
-  if (!touchMode) cv.style.cursor = MVP ? 'crosshair' : 'none'
+  if (!touchMode) cv.style.cursor = MVP ? 'var(--cur-atk, crosshair)' : 'none'
 }
 function cancelAim(): void { if (aiming === -1) return; aiming = -1; markEpoch++; cv.style.cursor = ''; aimCur.hidden = true }
 /** 찍어서 확정: 그 자리에 가장 가까운 적 대가 표적 (엔진의 OP_AIM 이 오면 그것으로 바꾼다 · 그 전에는 명령을 고르고 그 적을 쳐라) */

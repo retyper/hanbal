@@ -101,7 +101,7 @@ const CSS = `
 .l-card { padding: 11px 12px; gap: 2px; }
 .l-card.hb-on .l-n { color: var(--teal); }
 /* 잠긴 활 — 흐리게, 조건은 보이게 (수집 화면과 같은 문법). 클릭은 안 먹는다. */
-.l-card.l-lock { opacity: .55; cursor: default; }
+.l-card.l-lock { opacity: .55; cursor: var(--cur-def, default); }
 .l-card.l-lock:hover { background: var(--card); }
 .l-card.l-lock .l-n { color: var(--mute); letter-spacing: .08em; }
 /* ── 탭하면 바로 뜨는 부가 설명 (2026-09-11) ────────────────────────────────

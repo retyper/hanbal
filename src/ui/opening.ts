@@ -37,7 +37,7 @@ const CSS = `
 .op-wrap {
   position: relative; margin: -12px -8px -10px; min-height: min(78vh, 640px);
   display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
-  padding: 24px 18px 30px; overflow: hidden; border-radius: 2px; cursor: pointer;
+  padding: 24px 18px 30px; overflow: hidden; border-radius: 2px; cursor: var(--cur-ptr, pointer);
   background: var(--paper);
 }
 /* ── 살아 있는 첫 화면 (2026-09-10, 형: "게임 시작할 때 이미지 자체가 흥미진진해야") ──

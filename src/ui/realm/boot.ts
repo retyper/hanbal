@@ -20,7 +20,7 @@ function seenThisSession(): boolean {
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 const CSS = `
-#bootcards { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; background: #0a0907 radial-gradient(ellipse at 50% 45%, #1d1812 0, #0a0907 70%); cursor: pointer; transition: opacity var(--bfade) ease; }
+#bootcards { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; background: #0a0907 radial-gradient(ellipse at 50% 45%, #1d1812 0, #0a0907 70%); cursor: var(--cur-ptr, pointer); transition: opacity var(--bfade) ease; }
 #bootcards.out { opacity: 0; pointer-events: none; }
 #bootcards .bc { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 86vw; text-align: center; opacity: 0; transition: opacity var(--bfade) ease; }
 #bootcards .bc.on { opacity: 1; }

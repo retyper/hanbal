@@ -151,13 +151,13 @@ const CSS = `
 .hb-btn {
   position: relative; display: inline-flex; align-items: center; gap: 9px;
   background: var(--card); color: var(--body); border: 1px solid var(--line); border-radius: 2px;
-  padding: 11px 18px; font: inherit; font-weight: 600; cursor: pointer;
+  padding: 11px 18px; font: inherit; font-weight: 600; cursor: var(--cur-ptr, pointer);
   transition: background .12s, color .12s, border-color .12s, box-shadow .12s;
 }
 /* hover는 배경 밝기만. 잉크 바도, 테두리 색도 건드리지 않는다. */
 .hb-btn:hover { background: var(--card-hi); color: var(--ink); }
 .hb-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-.hb-btn[disabled] { opacity: .45; cursor: default; }
+.hb-btn[disabled] { opacity: .45; cursor: var(--cur-def, default); }
 /* 눌림 — 클릭 촉감의 한 프레임 (감사: hover와 결과 사이가 비어 있었다). */
 .hb-btn:active:not([disabled]) { background: var(--sunk); transform: translateY(1px); }
 /* 화면당 딱 하나의 채운 주행동 버튼 — 출정·재출정의 그 버튼이다. */
@@ -221,7 +221,7 @@ const CSS = `
 .hb-tab {
   flex: 1; min-height: 42px; padding: 9px 10px 8px; border: 0; background: transparent;
   color: var(--mute); font: inherit; font-weight: 700; font-size: 14px; letter-spacing: .04em;
-  cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  cursor: var(--cur-ptr, pointer); border-bottom: 2px solid transparent; margin-bottom: -1px;
   transition: color .12s, border-color .12s;
 }
 .hb-tab:hover { color: var(--dim); }
@@ -269,7 +269,7 @@ const CSS = `
   height: 82%;
   display: flex; flex-direction: column; gap: 4px;
   background: var(--card); border-radius: 2px; padding: 13px 14px 14px;
-  text-align: left; cursor: pointer; color: var(--body);
+  text-align: left; cursor: var(--cur-ptr, pointer); color: var(--body);
   transition: transform .22s cubic-bezier(.2,.7,.3,1), opacity .18s;
   will-change: transform;
 }
@@ -532,7 +532,7 @@ const CSS = `
   position: absolute; top: calc(14px + var(--safe-t)); right: calc(14px + var(--safe-r));
   width: 44px; height: 44px; display: none; align-items: center; justify-content: center;
   background: #2f2e29d9; color: var(--dim); border: 1px solid var(--line); border-radius: 2px;
-  font: 20px/1 var(--num); cursor: pointer; padding: 0;
+  font: 20px/1 var(--num); cursor: var(--cur-ptr, pointer); padding: 0;
 }
 .hb-scrim.hb-open:not(.hb-sticky) .hb-x { display: flex; }
 .hb-x:hover { background: var(--card-hi); color: var(--ink); }
@@ -566,7 +566,7 @@ const CSS = `
 /* 카드 — 고르는 것(활·보급·갈림길)의 틀. 같은 문양의 작은 판이다. */
 .hb-card {
   position: relative; background: var(--card); border: 0; border-radius: 2px;
-  padding: 14px 16px; cursor: pointer; font: inherit; color: var(--body); text-align: left;
+  padding: 14px 16px; cursor: var(--cur-ptr, pointer); font: inherit; color: var(--body); text-align: left;
   transition: background .12s;
 }
 .hb-card::before {

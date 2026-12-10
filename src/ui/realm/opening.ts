@@ -127,7 +127,7 @@ export function flagMapHtml(base: string, m: FlagMap, fd: (i: number) => number,
 }
 
 const CSS = `
-#opening { position: fixed; inset: 0; z-index: 10050; background: #000; overflow: hidden; cursor: pointer; transition: opacity var(--opfade) ease; font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif; }
+#opening { position: fixed; inset: 0; z-index: 10050; background: #000; overflow: hidden; cursor: var(--cur-ptr, pointer); transition: opacity var(--opfade) ease; font-family: 'Gowun Batang', 'Apple SD Gothic Neo', 'Malgun Gothic', serif; }
 #opening.out { opacity: 0; pointer-events: none; }
 #opening * { box-sizing: border-box; }
 #opening .opsc { position: absolute; inset: 0; opacity: 0; transition: opacity var(--opscfade) ease; overflow: hidden; }

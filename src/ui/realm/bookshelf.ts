@@ -135,7 +135,7 @@ export const BOOK_CSS = `
 .ap .shelf .shelf-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0; min-height: 190px; padding: 0 6px; background: repeating-linear-gradient(to top, #5a3a1c 0 14px, #8a5a2c 14px 17px, transparent 17px 190px); } /* 190px 줄마다 선반 널 */
 .ap .shelf .bk-cell { display: flex; align-items: flex-end; height: 190px; padding: 0 1.5px 14px; box-sizing: border-box; }
 .ap .shelf .shelf-board { display: none; }
-.ap .book { position: relative; width: var(--bw, 40px); height: var(--bh, 150px); padding: 8px 2px 10px; border: 0; border-radius: 3px 3px 1px 1px; cursor: pointer;
+.ap .book { position: relative; width: var(--bw, 40px); height: var(--bh, 150px); padding: 8px 2px 10px; border: 0; border-radius: 3px 3px 1px 1px; cursor: var(--cur-ptr, pointer);
   background: var(--bc, #6a4a2a); box-shadow: inset 4px 0 0 #ffffff22, inset -5px 0 0 #00000055, 0 2px 4px #000a; color: #fff6e0; display: flex; flex-direction: column; align-items: center; gap: 6px; overflow: hidden; font: inherit; transition: translate .15s; }
 .ap .book::before, .ap .book::after { content: ''; position: absolute; left: 0; right: 0; height: 3px; background: #e8c070cc; }
 .ap .book::before { top: 14%; } .ap .book::after { bottom: 12%; }
@@ -148,7 +148,7 @@ export const BOOK_CSS = `
 .ap .bookov { position: fixed; inset: 0; z-index: 70; background: #000c; display: grid; place-items: center; padding: 12px; animation: bookshelf-in .2s ease-out; }
 @keyframes bookshelf-in { from { opacity: 0; } }
 .ap .bookopen { position: relative; width: min(560px, 100%); height: min(calc(100dvh - 24px), 760px); display: flex; flex-direction: column; border-radius: 8px; background: #efe2c4; color: #2a1c0e; box-shadow: 0 10px 40px #000, inset 0 0 0 6px var(--bc, #6a4a2a); overflow: hidden; }
-.ap .bkx { position: absolute; right: 10px; top: 10px; z-index: 4; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid #6a4a2a; background: #f8efd8; color: #2a1c0e; font-size: 18px; cursor: pointer; }
+.ap .bkx { position: absolute; right: 10px; top: 10px; z-index: 4; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid #6a4a2a; background: #f8efd8; color: #2a1c0e; font-size: 18px; cursor: var(--cur-ptr, pointer); }
 .ap .bkpages { position: relative; flex: 1; min-height: 0; perspective: 1400px; }
 .ap .bkpg { position: absolute; inset: 0; display: none; overflow: hidden; }
 .ap .bkpg.on { display: flex; flex-direction: column; }
@@ -159,11 +159,11 @@ export const BOOK_CSS = `
 @keyframes bkback { from { opacity: .2; transform: rotateY(24deg) translateX(-18px); } }
 @media (prefers-reduced-motion: reduce) { .ap .bkpg.on.fwd, .ap .bkpg.on.back { animation: none; } }
 /* 쪽 절반 누름 — 왼쪽은 앞 장 · 오른쪽은 다음 장 (보이지 않는 단추) */
-.ap .bktap { position: absolute; top: 56px; bottom: 0; width: 34%; z-index: 3; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ap .bktap { position: absolute; top: 56px; bottom: 0; width: 34%; z-index: 3; border: 0; background: none; cursor: var(--cur-ptr, pointer); -webkit-tap-highlight-color: transparent; }
 .ap .bktap.prev { left: 0; } .ap .bktap.next { right: 0; }
 .ap .bkpg.bkgraph.on ~ .bktap { width: 16%; } /* 그래프 장은 탭(군사·고을·백성)을 눌러야 해서 가장자리만 */
 .ap .bknav { flex: none; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 8px 0 12px; border-top: 1px solid #c9b48a; background: #e6d6b2; }
-.ap .bknav .bkb { width: 54px; height: 40px; border-radius: 20px; border: 1.5px solid #6a4a2a; background: #f8efd8; color: #2a1c0e; font-size: 22px; line-height: 1; cursor: pointer; }
+.ap .bknav .bkb { width: 54px; height: 40px; border-radius: 20px; border: 1.5px solid #6a4a2a; background: #f8efd8; color: #2a1c0e; font-size: 22px; line-height: 1; cursor: var(--cur-ptr, pointer); }
 .ap .bknav .bkpn { min-width: 64px; text-align: center; font-size: 14px; color: #6a4a2a; font-variant-numeric: tabular-nums; }
 .ap .bkcover { padding: 40px 22px 18px; align-items: center; justify-content: center; gap: 10px; text-align: center; background: #2a1c0e; border-top: 14px solid var(--bc, #6a4a2a); color: #fff6e0; }
 .ap .bkcover .bkce img { width: 110px; height: 110px; object-fit: contain; filter: drop-shadow(0 3px 6px #000a); }

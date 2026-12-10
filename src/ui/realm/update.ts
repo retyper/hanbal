@@ -36,6 +36,6 @@ export function watchUpdates(root: HTMLElement, beforeReload: () => void): void 
 
 export const UPDATE_CSS = `
 .ap .updbar { position: absolute; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 99; padding: 9px 16px; border-radius: 999px;
-  background: #2a1f10f2; border: 1px solid #e0b860; color: #ffe6b0; font: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 6px 20px #000a; cursor: pointer; animation: updin .35s ease-out both; }
+  background: #2a1f10f2; border: 1px solid #e0b860; color: #ffe6b0; font: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 6px 20px #000a; cursor: var(--cur-ptr, pointer); animation: updin .35s ease-out both; }
 @keyframes updin { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translateX(-50%); } }
 `

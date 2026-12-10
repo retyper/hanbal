@@ -160,7 +160,7 @@ export const ASCEND_CSS = `
 .ap .ascfx.evo .axflash { background: var(--c3); }
 .ap .ascfx.evo .axveil { background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--c0) 70%, #000) 0, #07080c 70%); }
 /* 확인 — 다 보고 나서 누른다 (형 11-01: "탭으로 스킵 안 되게 · 확인 버튼 눌러서 종료") · 화면 아래 붙박이 (메모리: 완료 단추는 하단) */
-.ap .ascfx.evo { cursor: default; }
+.ap .ascfx.evo { cursor: var(--cur-def, default); }
 .ap .axok { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: center; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #000c 40%);
   opacity: 0; pointer-events: none; animation: axokin .4s ease-out var(--tok) forwards; }
 .ap .axok .btn { min-width: min(70vw, 280px); font-size: 18px; padding: 12px 18px; display: inline-flex; justify-content: center; align-items: center; text-align: center; } /* 글자 가운데 (형 11-05) */

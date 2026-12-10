@@ -35,7 +35,7 @@ export interface CapFxHooks {
 }
 
 export const CAPFX_CSS = `
-.ap .capfx { position: absolute; inset: 0; z-index: 76; overflow: hidden; background: #0d0f0c; cursor: pointer; animation: capfxIn .22s ease-out both; }
+.ap .capfx { position: absolute; inset: 0; z-index: 76; overflow: hidden; background: #0d0f0c; cursor: var(--cur-ptr, pointer); animation: capfxIn .22s ease-out both; }
 .ap .capfx.out { animation: capfxOut var(--fo, .34s) ease-in forwards; pointer-events: none; }
 .ap .capfx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 @keyframes capfxIn { from { opacity: 0; } to { opacity: 1; } }

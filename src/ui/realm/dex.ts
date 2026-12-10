@@ -281,12 +281,12 @@ export const DEX_CSS = `
 .ap .dexp .dxsum p b { font-size: 17px; color: var(--gold); margin-right: 3px; }
 .ap .dexp .dxtabs { display: flex; gap: 6px; overflow-x: auto; max-width: 980px; margin: 8px auto 0; padding: 0 14px 4px; scrollbar-width: none; }
 /* 테는 그림으로 — 쇠판 단추 · 고른 것은 금빛 (형 10-29: "박스 테두리들이 여전히 css") */
-.ap .dexp .dxtabs button { flex: none; padding: 2px 5px; border: 6px solid transparent; border-image: url(__ART__ui/btn-dark.png?v=2) 30 33 fill / 6px 8px stretch; border-radius: 0; background: none; color: #d8cdb4; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ap .dexp .dxtabs button { flex: none; padding: 2px 5px; border: 6px solid transparent; border-image: url(__ART__ui/btn-dark.png?v=2) 30 33 fill / 6px 8px stretch; border-radius: 0; background: none; color: #d8cdb4; font: inherit; font-size: 13px; font-weight: 700; cursor: var(--cur-ptr, pointer); }
 .ap .dexp .dxtabs button.on { border-image: url(__ART__ui/btn-gold.png?v=2) 30 35 fill / 6px 8px stretch; color: #2a1606; } .ap .dexp .dxtabs button.on small { color: #4a2e10; } .ap .dexp .dxtabs small { margin-left: 5px; color: var(--mute); font-size: 11px; }
 .ap .dexp .dxgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; max-width: 980px; margin: 8px auto; padding: 0 14px 220px; }
 /* 명부 한 칸 — 밤빛 판에 청동 줄 · 모서리 징 (ui/card.png · 판 안 카드와 한 벌) · 다 알아낸 이는 청동·옻칠 나무 테 (ui/frame-panel.png) */
 .ap .dexp .dxc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 0 1px; border-radius: 0;
-  border: 10px solid transparent; border-image: url(__ART__ui/card.png?v=1) 24 fill / 10px stretch; background: none; color: var(--ink); font: inherit; cursor: pointer; min-width: 0; }
+  border: 10px solid transparent; border-image: url(__ART__ui/card.png?v=1) 24 fill / 10px stretch; background: none; color: var(--ink); font: inherit; cursor: var(--cur-ptr, pointer); min-width: 0; }
 .ap .dexp .dxc.graded { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--g) 70%, transparent)); }
 .ap .dexp .dxc.lv4 { border-image: url(__ART__ui/frame-panel.png?v=3) 118 / 10px stretch; background: linear-gradient(#2c2618, #1f1710) padding-box; }
 .ap .dexp .dxc.sel { filter: drop-shadow(0 0 3px #ffd27a) drop-shadow(0 0 8px #ffd27a88); }
@@ -312,9 +312,9 @@ export const DEX_CSS = `
   padding: 0 0 env(safe-area-inset-bottom); border-radius: 0; border: 18px solid transparent; border-bottom-width: 12px; border-image: url(__ART__ui/panel.png?v=2) 64 fill / 18px 18px 12px stretch; background: none;
   box-shadow: 0 -8px 30px #000a; animation: dxup .25s ease-out both; }
 @keyframes dxup { from { transform: translate(-50%, 30px); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
-.ap .dexp .dxsel .x { position: absolute; right: 0; top: 0; z-index: 2; width: 38px; height: 34px; border: 6px solid transparent; border-image: url(__ART__ui/btn-dark.png?v=2) 30 33 fill / 6px 8px stretch; border-radius: 0; background: none; color: #efe3c6; font-weight: 700; cursor: pointer; }
+.ap .dexp .dxsel .x { position: absolute; right: 0; top: 0; z-index: 2; width: 38px; height: 34px; border: 6px solid transparent; border-image: url(__ART__ui/btn-dark.png?v=2) 30 33 fill / 6px 8px stretch; border-radius: 0; background: none; color: #efe3c6; font-weight: 700; cursor: var(--cur-ptr, pointer); }
 /* 각성 보기 토글 — 머리 줄 오른쪽 끝 · 켜면 금빛으로 눌린 채 (형 11-05) */
-.ap .dexp .fhead .dxawall { margin-left: auto; flex: none; padding: 7px 14px; border-radius: 999px; border: 1.5px solid #8a6a3a; background: #1c1610e0; color: #e6d6b6; font: inherit; font-weight: 800; cursor: pointer; }
+.ap .dexp .fhead .dxawall { margin-left: auto; flex: none; padding: 7px 14px; border-radius: 999px; border: 1.5px solid #8a6a3a; background: #1c1610e0; color: #e6d6b6; font: inherit; font-weight: 800; cursor: var(--cur-ptr, pointer); }
 .ap .dexp .fhead .dxawall.on { border-color: #ffd98a; background: radial-gradient(circle at 50% 40%, #e8b85a, #9a6a24); color: #2a1a08; box-shadow: inset 0 3px 7px #0009, 0 0 12px #ff9a3a88; }
 /* PC 는 탭이 줄을 넘겨 접힌다 — 마우스로는 옆으로 밀어 볼 수 없었다 (형 11-05: 삼한·북녘을 볼 수 없음) */
 @media (hover: hover) and (pointer: fine) { .ap .dexp .dxtabs { flex-wrap: wrap; overflow-x: visible; justify-content: center; } }
@@ -328,7 +328,7 @@ export const DEX_CSS = `
 .ap .dexp .lvs i.on { border-image: url(__ART__ui/btn-gold.png?v=2) 30 35 fill / 5px 7px stretch; color: #2a1606; font-weight: 700; opacity: 1; }
 .ap .dexp .dxstat { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; } .ap .dexp .dxtr { flex: 1; min-width: 180px; display: flex; flex-wrap: wrap; gap: 4px; }
 .ap .dexp .dxtr p { flex-basis: 100%; }
-.ap .dxtoast { position: absolute; right: 10px; top: calc(64px + env(safe-area-inset-top)); z-index: 45; display: flex; flex-direction: column; gap: 6px; cursor: pointer;
+.ap .dxtoast { position: absolute; right: 10px; top: calc(64px + env(safe-area-inset-top)); z-index: 45; display: flex; flex-direction: column; gap: 6px; cursor: var(--cur-ptr, pointer);
   animation: dxt 5.5s ease-in-out both; } .ap .dxtoast.gone { display: none; }
 @keyframes dxt { 0% { opacity: 0; transform: translateX(30px); } 8%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(30px); visibility: hidden; } }
 .ap .dxt { display: flex; align-items: center; gap: 8px; padding: 0 4px 0 0; border-radius: 0; border: 10px solid transparent; border-image: url(__ART__ui/card.png?v=1) 24 fill / 10px stretch; background: none; filter: drop-shadow(0 4px 10px #0009); }

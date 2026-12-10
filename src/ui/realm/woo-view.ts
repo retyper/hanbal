@@ -141,7 +141,7 @@ export const WOO_CSS = `
 .ap .dp-chip { font-style: normal; font-size: 11.5px; padding: 1px 7px; border-radius: 9px; background: #2e2418; border: 1px solid #5a4630; color: #d9c69a; white-space: nowrap; } .ap .dp-chip b { color: #f3d38a; }
 .ap .dp-chip.bad { border-color: #a03a2a; color: #ffb4a0; background: #3a1812; } .ap .dp-chip.bad b { color: #ff8a70; }
 .ap .dp-who { display: flex; flex-direction: column; gap: 4px; }
-.ap .dp-sel { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid #e0bd78; background: #2a1f14; color: inherit; text-align: left; cursor: pointer; }
+.ap .dp-sel { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid #e0bd78; background: #2a1f14; color: inherit; text-align: left; cursor: var(--cur-ptr, pointer); }
 .ap .dp-sel .face { width: 56px; height: 56px; }
 .ap .dp-sb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .ap .dp-sb > b { position: relative; font-size: 14px; display: flex; align-items: center; gap: 6px; }
 .ap .dp-sb > b > .recst, .ap .dp-c > .recst { position: static; padding: 0 5px; border-radius: 6px; background: #f2c94c; color: #2a1a06; font-size: 10px; font-weight: 800; font-style: normal; line-height: 1.5; }
@@ -158,15 +158,15 @@ export const WOO_CSS = `
 .ap .dp-mf { flex: none; width: 22px; height: 22px; border-radius: 50%; object-fit: cover; object-position: top; border: 1px solid #c9a45a; }
 .ap .dpov { position: absolute; inset: 0; z-index: 85; display: flex; align-items: center; justify-content: center; padding: 12px; background: #000b; }
 .ap .dp-box { position: relative; width: 100%; max-width: 430px; max-height: calc(100% - 8px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 12px; border-radius: 14px; border: 1px solid #8a6a3a; background: #1a130c; box-shadow: 0 10px 30px #000c; box-sizing: border-box; }
-.ap .dp-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #5a4630; background: #2a1f14; color: #e0bd78; font-size: 15px; cursor: pointer; }
+.ap .dp-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #5a4630; background: #2a1f14; color: #e0bd78; font-size: 15px; cursor: var(--cur-ptr, pointer); }
 .ap .dp-hd { display: flex; align-items: center; gap: 10px; padding-right: 34px; } .ap .dp-hd > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .ap .dp-hd b { font-size: 15px; color: #f3e3c0; } .ap .dp-hd small { font-size: 11.5px; color: var(--mute); }
 .ap .dp-hf { flex: none; width: 46px; height: 46px; border-radius: 8px; object-fit: cover; object-position: top; border: 2px solid #6a6a6a; }
 .ap .dp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.ap .dp-c { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 3px 6px; border-radius: 10px; border: 1px solid #5a4630; background: #241a10; color: inherit; cursor: pointer; }
+.ap .dp-c { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 3px 6px; border-radius: 10px; border: 1px solid #5a4630; background: #241a10; color: inherit; cursor: var(--cur-ptr, pointer); }
 .ap .dp-c .face { width: 50px; height: 50px; } .ap .dp-c > b { font-size: 12.5px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ap .dp-c .dp-st, .ap .dp-c .dp-n { justify-content: center; font-size: 10.5px; gap: 0 5px; } .ap .dp-c .dp-n { flex-direction: column; align-items: center; }
 .ap .dp-c.on { border-color: #e0bd78; box-shadow: 0 0 0 2px #e0bd78, 0 0 10px #e0bd7866; }
-.ap .dp-c.busy { opacity: .45; cursor: default; } .ap .dp-job { font-size: 10.5px; color: #f0d090; text-align: center; line-height: 1.2; word-break: keep-all; }
+.ap .dp-c.busy { opacity: .45; cursor: var(--cur-def, default); } .ap .dp-job { font-size: 10.5px; color: #f0d090; text-align: center; line-height: 1.2; word-break: keep-all; }
 `
 
 // ── 옥중 담판 상자 (WOO §2 · §4) ─────────────────────────────
@@ -388,11 +388,11 @@ export const TALK_CSS = `
 .ap .dp-stamp { display: inline-block; margin-bottom: 10px; padding: 4px 10px; border: 4px solid #c0392b; color: #e0402b; background: #2a0a06cc; font-style: normal; font-size: 30px; font-weight: 900; letter-spacing: .1em; transform: rotate(-12deg); animation: dpstamp .35s .25s cubic-bezier(.3, 1.6, .5, 1) both; pointer-events: none; }
 @keyframes dpstamp { from { transform: rotate(-12deg) scale(2.6); opacity: 0; } }
 .ap .dp-apps { flex: none; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: auto; align-content: start; gap: clamp(4px, .8dvh, 6px); }
-.ap .dp-ap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: clamp(3px, .7dvh, 6px) 4px; line-height: 1.2; border-radius: 10px; border: 1px solid #6a5236; background: #241a10ee; color: #f3e3c0; cursor: pointer; min-width: 0; }
+.ap .dp-ap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: clamp(3px, .7dvh, 6px) 4px; line-height: 1.2; border-radius: 10px; border: 1px solid #6a5236; background: #241a10ee; color: #f3e3c0; cursor: var(--cur-ptr, pointer); min-width: 0; }
 .ap .dp-ap b { font-size: clamp(12.5px, 1.9dvh, 15px); } .ap .dp-ap .dp-p { font-size: clamp(12.5px, 1.9dvh, 15px); font-weight: 800; color: #f3d38a; } .ap .dp-ap small { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--mute); }
 .ap .dp-ap.on { border-color: #e0bd78; box-shadow: 0 0 0 2px #e0bd78, 0 0 12px #e0bd7866; background: #3a2a16; }
 .ap .dp-ap.gold { grid-column: 1 / -1; border-color: #f2c94c; background: #3a2a10ee; } .ap .dp-ap.gold b { color: #ffe08a; }
-.ap .dp-ap:disabled { opacity: .4; cursor: default; }
+.ap .dp-ap:disabled { opacity: .4; cursor: var(--cur-def, default); }
 .ap .dp-end { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 6px; } .ap .dp-end > b { font-size: 17px; color: #f3e3c0; } .ap .dp-end small { font-size: 12.5px; color: #d9c69a; word-break: keep-all; }
 .ap .dp-end.bad > b { color: #ff8a70; } .ap .dp-end.hand > b { color: #ffe08a; }
 .ap .dp-end.won .dp-big { font-size: 19px; line-height: 1.35; color: #ffe08a; text-shadow: 0 2px 8px #000; word-break: keep-all; animation: dpbig .6s 2.1s cubic-bezier(.3, 1.5, .5, 1) both; } .ap .dp-end.won small { animation: dpin .4s 2.7s both; }

@@ -37,7 +37,7 @@ export function threatHtml(th: Threat, k: WarnKit): string {
 
 export const THREAT_CSS = `
 .ap .thw { position: absolute; left: 50%; top: calc(var(--toph) + var(--legh) + 10px); z-index: 82; transform: translateX(-50%); box-sizing: border-box; width: min(calc(100vw - 16px), 380px);
-  padding: 9px 12px 11px; border-radius: 14px; background: #2a110cf5; border: 2px solid #e0604a; box-shadow: 0 8px 22px #000c, 0 0 18px #d0301c66; color: #f3e6c8; cursor: pointer;
+  padding: 9px 12px 11px; border-radius: 14px; background: #2a110cf5; border: 2px solid #e0604a; box-shadow: 0 8px 22px #000c, 0 0 18px #d0301c66; color: #f3e6c8; cursor: var(--cur-ptr, pointer);
   display: flex; flex-direction: column; gap: 7px; animation: thwin .32s cubic-bezier(.2, 1.4, .4, 1) both; }
 .ap .thw.out { opacity: 0; transition: opacity .3s ease; pointer-events: none; }
 .ap .thw .thwh { display: flex; align-items: center; gap: 7px; min-width: 0; line-height: 1.3; }

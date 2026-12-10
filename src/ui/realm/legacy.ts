@@ -85,13 +85,13 @@ export const LEGACY_CSS = `
 .ap .retain { text-align: left; margin: 10px 0 4px; } .ap .retain h4 { margin: 4px 0 2px; color: var(--gold); } .ap .retain h4 small { color: var(--mute); font-weight: 400; }
 .ap .retain .rtl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .ap .retain .rtc { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 78px; padding: 6px 2px 5px; border-radius: 12px; border: 1.5px solid var(--line);
-  background: #1f1710; color: var(--ink); font: inherit; cursor: pointer; }
+  background: #1f1710; color: var(--ink); font: inherit; cursor: var(--cur-ptr, pointer); }
 .ap .retain .rtc img, .ap .retain .rtc .nof { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; object-position: top; background: #17110c; }
 .ap .retain .rtc b { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ap .retain .rtc .ttl { font-size: 9.5px; }
 .ap .retain .rtc i { font-style: normal; font-size: 10.5px; color: var(--mute); }
 .ap .retain .rtc.on { opacity: 1; border-color: #f0c860; border-width: 2px; background: linear-gradient(#3a301a, #1f1710); box-shadow: 0 0 12px #e0b86099; } .ap .retain .rtc.on i { color: #f0c860; }
 /* 고르기 전에는 다 제 밝기 · 고른 이만 금테로 돋보인다 · 자리가 다 차면 남은 이만 흐려진다 (형 10-27: "너무 어두우니까 기본으로") */
-.ap .retain .rtc.full { cursor: default; opacity: .4; }
+.ap .retain .rtc.full { cursor: var(--cur-def, default); opacity: .4; }
 .ap .retain .rtc .dlv { align-self: center; font-size: 10.5px; padding: 0 6px; } .ap .retain .rtc .rtst { font-size: 9.5px; color: #e8d8a8; letter-spacing: -.2px; white-space: nowrap; }
 .ap .front .retain.carry { margin: 8px 0 14px; }
 /* 판을 열기 전 「데려갈 장수」 팝업 */
@@ -99,19 +99,19 @@ export const LEGACY_CSS = `
 .ap .bringov .bringbox { position: relative; width: min(560px, 100%); max-height: 90%; overflow-y: auto; padding: 16px 16px 14px; border-radius: 16px; border: 1px solid #c9a45a; background: #1f1710f8; box-shadow: 0 10px 40px #000c; }
 .ap .bringov .retain { margin: 0; } .ap .bringov .retain h4 { font-size: 18px; } .ap .bringov .retain .rtl { justify-content: center; }
 .ap .bringov .retain .rtc { width: 92px; } .ap .bringov .retain .rtc img, .ap .bringov .retain .rtc .nof { width: 64px; height: 64px; }
-.ap .bringov .bx { position: absolute; right: 4px; top: 2px; min-width: 40px; min-height: 40px; border: 0; background: none; color: #cbbf9f; font-size: 18px; cursor: pointer; }
+.ap .bringov .bx { position: absolute; right: 4px; top: 2px; min-width: 40px; min-height: 40px; border: 0; background: none; color: #cbbf9f; font-size: 18px; cursor: var(--cur-ptr, pointer); }
 /* 고를 것을 다 갖추면 완료 단추는 화면 아래에 붙박이로 크게 (형 10-27: "혼자 간다 · 이대로 떠난다가 하단 고정으로") */ .ap .bringov .bringbox { max-height: calc(100% - 96px); margin-bottom: 80px; } .ap .bringov .bringgo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 93; display: flex; gap: 10px; justify-content: center; padding: 22px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(#0d0a0700, #0d0a07f0 34%); } .ap .bringov .bringgo .btn { flex: 0 1 260px; justify-content: center; padding: 14px 16px; font-size: 18px; } .ap .bringov .bringgo .btn.pri { flex-basis: 320px; }
 .ap .tierp { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 10px; } .ap .tierp > b { color: #f0a070; } .ap .tierp b { color: #f0a070; }
 /* 세기 — 한 줄에 한 단계, 위에서 아래로 촌장 → 천손 (형 11-02: "1열 n행") · 이름 · 한 줄 풀이 · 데려갈 수 */
 .ap .tierp .tlist { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
 .ap .tierp .texplain { display: flex; align-items: center; min-height: 32px; margin: 4px 0 0; color: #d8cdb6; font-size: 12px; line-height: 1.3; }
 @media (orientation: portrait) { .ap .tierp .tlist { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-.ap .tierp .trow { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; min-height: 52px; padding: 5px 7px; border-radius: 7px; border: 1.5px solid #4a3f30; background: #1e1913; color: #d8cdb6; font: inherit; cursor: pointer; }
+.ap .tierp .trow { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; min-height: 52px; padding: 5px 7px; border-radius: 7px; border: 1.5px solid #4a3f30; background: #1e1913; color: #d8cdb6; font: inherit; cursor: var(--cur-ptr, pointer); }
 .ap .tierp .trow b { font-size: 15px; line-height: 1.2; color: #f0d9a8; }
 .ap .tierp .trow b span { display: block; font-size: 10px; line-height: 1.15; font-weight: 500; color: #cfb995; word-break: keep-all; }
 .ap .tierp .trow small { font-size: 11px; line-height: 1.25; color: #b5a88e; }
 .ap .tierp .trow.on { border-color: #ffd27a; background: #3a2c14; box-shadow: 0 0 0 1px #ffd27a, 0 0 12px #ffd27a44; } .ap .tierp .trow.on b { color: #ffd27a; }
-.ap .tierp .trow.apex:not(.locked) b { color: #ffb08a; } .ap .tierp .trow.locked { opacity: .5; cursor: default; }
+.ap .tierp .trow.apex:not(.locked) b { color: #ffb08a; } .ap .tierp .trow.locked { opacity: .5; cursor: var(--cur-def, default); }
 .ap .tierup { text-align: center; color: #f0a070; margin: 8px 0; } .ap .tierc { display: inline-block; white-space: nowrap; margin-left: 6px; padding: 0 7px; border-radius: 9px; border: 1px solid #a0603a; color: #f0a070; font-size: 12px; }
 .ap .front .bmeta.tierw { color: #f0a070; }
 .ap .cardc { display: flex; gap: 10px; margin: 8px 0; padding: 10px; border-radius: 14px; border: 1px solid #6a5a3a; background: #201c16; text-align: left; flex-wrap: wrap; }
@@ -134,7 +134,7 @@ export const LEGACY_CSS = `
 .ap .cardc .copt.on .cof { border-color: var(--gold); }
 .ap .cardc .copt .cofi { border: 0; border-radius: 0; object-fit: contain; width: 40px; height: 40px; filter: drop-shadow(0 2px 3px #000a); }
 .ap .cardc .copt .cot { display: flex; flex-direction: column; gap: 1px; font-size: inherit; color: inherit; min-width: 0; }
-.ap .cardc .copt { display: flex; flex-direction: column; gap: 4px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; text-align: center; align-items: center; justify-content: flex-start; cursor: pointer; } .ap .cardc .copt .cot { align-items: center; } .ap .cardc .copt:disabled { opacity: .55; cursor: default; }
+.ap .cardc .copt { display: flex; flex-direction: column; gap: 4px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; text-align: center; align-items: center; justify-content: flex-start; cursor: var(--cur-ptr, pointer); } .ap .cardc .copt .cot { align-items: center; } .ap .cardc .copt:disabled { opacity: .55; cursor: var(--cur-def, default); }
 .ap .cardc .copt.on { border-color: var(--gold); background: #2c2618; } .ap .cardc .copt span { font-size: 12.5px; color: #cfc6b4; } .ap .cardc .copt i { font-style: normal; font-size: 11px; color: var(--mute); }
 /* 답마다 얻고 잃는 것 — 아이콘·숫자 칩 · 굴리는 답이면 % 와 「이루면 · 어긋나면」 (형 10-25 · ODDS 원칙 3) */
 .ap .cardc .copt .cfx { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; }

@@ -101,7 +101,7 @@ const CSS = `
 .fd-cds{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:18px;font-weight:800;color:#fff;text-decoration:none;text-shadow:0 1px 3px #000;pointer-events:none}
 .fd-bighead{display:flex;align-items:center;padding:0 4px 0 2px;border-right:1px solid #ffd27a66;margin-right:2px}
 .fd-bighead img{width:34px;height:34px;object-fit:contain}
-.fd-passive{cursor:default;border-style:dashed}
+.fd-passive{cursor: var(--cur-def, default);border-style:dashed}
 .fd-passive i{font-size:11px}
 .fd-passive.fd-pv-on{border-style:solid;border-color:${GOLD};background:#2a2410d9;box-shadow:0 0 10px ${GOLD}aa}
 .fd-passive.fd-pv-used{opacity:.4}

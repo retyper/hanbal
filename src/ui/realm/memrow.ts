@@ -145,7 +145,7 @@ export const MEM_CSS = `
 .ap .mm-tl { flex: 1 1 auto; min-width: 0; display: flex; gap: 2px; align-items: center; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 3px 2px;
   background: linear-gradient(to bottom, transparent calc(50% - 1px), rgba(200, 170, 110, .35) calc(50% - 1px), rgba(200, 170, 110, .35) calc(50% + 1px), transparent calc(50% + 1px)); }
 .ap .mm-tl::-webkit-scrollbar { display: none; }
-.ap .mm-i { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #1c2129; border: 2px solid #6b6f78; box-sizing: border-box; cursor: help; -webkit-user-select: none; user-select: none; }
+.ap .mm-i { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #1c2129; border: 2px solid #6b6f78; box-sizing: border-box; cursor: var(--cur-def, help); -webkit-user-select: none; user-select: none; }
 .ap .mm-i img { width: 16px; height: 16px; object-fit: contain; pointer-events: none; }
 .ap .mm-i.mm-good { border-color: #5fbf6a; }
 .ap .mm-i.mm-bad { border-color: #d0524a; }

@@ -1,0 +1,18 @@
+/*
+ * 전용 커서 — 도트로 찍은 화살 (형 12-10 「전용 마우스 커서 · 감각적으로 · 스타크래프트·임진록·바람의나라·삼국지 참고」)
+ * 그림은 tools/cursor/pixel.mjs 가 굽는다 (public/realm/cursor/*.png · @2x 는 칸 두 배). 촉 끝 = (1,1).
+ * 스타크래프트처럼 겨눈 것에 따라 빛이 바뀐다: 기본 청동 · 누를 수 있는 것 금빛 · 누르는 순간 흰 섬광(src/ui/cursor.ts) · 적을 겨눔 달군 붉은빛 · 못 누름 잿빛
+ * 코드 속 커서는 var(--cur-ptr, pointer) 처럼 쓴다 — 이 파일이 없는 화면은 원래 커서로 떨어진다.
+ */
+:root {
+  --cur-def: -webkit-image-set(url(/realm/cursor/def.png) 1x, url(/realm/cursor/def@2x.png) 2x) 1 1, default;
+  --cur-ptr: -webkit-image-set(url(/realm/cursor/ptr.png) 1x, url(/realm/cursor/ptr@2x.png) 2x) 1 1, pointer;
+  --cur-act: -webkit-image-set(url(/realm/cursor/act.png) 1x, url(/realm/cursor/act@2x.png) 2x) 1 1, pointer;
+  --cur-atk: -webkit-image-set(url(/realm/cursor/atk.png) 1x, url(/realm/cursor/atk@2x.png) 2x) 1 1, crosshair;
+  --cur-no: -webkit-image-set(url(/realm/cursor/no.png) 1x, url(/realm/cursor/no@2x.png) 2x) 1 1, not-allowed;
+}
+html { cursor: var(--cur-def); }
+:where(a[href], button:not(:disabled), [role="button"], summary, select, label[for], input[type="checkbox"], input[type="radio"], input[type="range"]) { cursor: var(--cur-ptr); }
+:where(button:disabled, [aria-disabled="true"]) { cursor: var(--cur-no); }
+:where(input:not([type]), input[type="text"], input[type="search"], input[type="number"], textarea, [contenteditable="true"]) { cursor: text; }
+html.cur-act, html.cur-act * { cursor: var(--cur-act) !important; }

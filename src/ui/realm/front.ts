@@ -809,10 +809,10 @@ export const FRONT_CSS = `
   .ap .front.title .tv .fbtns > .btn, .ap .front.title .tv .fbtns > .cont { width: 100%; }
   .ap .front.title .tv .fbtns > .cont { grid-column: 1 / -1; }
 }
-.ap .front .fmore { text-align: center; margin: 14px 0 0; } .ap .front .fmore > summary { list-style: none; display: inline-flex; cursor: pointer; font-size: 13px; }
+.ap .front .fmore { text-align: center; margin: 14px 0 0; } .ap .front .fmore > summary { list-style: none; display: inline-flex; cursor: var(--cur-ptr, pointer); font-size: 13px; }
 .ap .front .fmore > summary::-webkit-details-marker { display: none; }
 /* 「더 보기」는 첫 화면 위에 뜨는 판으로 — 아래로 펼쳤더니 폰에서 화면 밖으로 넘쳤다 (형 10-28: "시작 화면에 스크롤 쓰지 않은 건 잘했는데") */
-.ap .front .fmore .fmbg { position: fixed; inset: 0; z-index: 40; border: 0; padding: 0; background: #000b; cursor: default; }
+.ap .front .fmore .fmbg { position: fixed; inset: 0; z-index: 40; border: 0; padding: 0; background: #000b; cursor: var(--cur-def, default); }
 .ap .front .fmore .fmpan { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 41; width: min(84vw, 420px); max-height: 86vh; overflow-y: auto; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 16px 16px; border-radius: 16px; border: 1px solid #c9a45a; background: #1f1710f8; box-shadow: 0 10px 40px #000c; }
 .ap .front .fmore .fmh { color: var(--gold); font-size: 17px; }
@@ -821,7 +821,7 @@ export const FRONT_CSS = `
 /* 첫 화면 단추는 모두 화면 폭의 3/5 로 같은 길이 (형 10-28) — 「더 보기」만 작게 */
 .ap .front.title .fbtns > .btn, .ap .front.title .fbtns > .cont { width: min(60vw, 560px); box-sizing: border-box; justify-content: center; }
 .ap .front.title .fbtns > .cont { justify-content: flex-start; }
-.ap .front .cont { display: flex; align-items: center; gap: 12px; width: min(420px, 92vw); padding: 10px 14px; border-radius: 16px; background: #1f1710ee; border: 1px solid #c9a45a; color: var(--ink); font: inherit; text-align: left; cursor: pointer; animation: glow 2.6s ease-in-out infinite alternate; }
+.ap .front .cont { display: flex; align-items: center; gap: 12px; width: min(420px, 92vw); padding: 10px 14px; border-radius: 16px; background: #1f1710ee; border: 1px solid #c9a45a; color: var(--ink); font: inherit; text-align: left; cursor: var(--cur-ptr, pointer); animation: glow 2.6s ease-in-out infinite alternate; }
 @keyframes glow { from { box-shadow: 0 0 0 #c9a45a00; } to { box-shadow: 0 0 22px #c9a45a55; } }
 .ap .front .cont .cface { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid #c9a45a; }
 .ap .front .cont .ct { display: flex; flex-direction: column; gap: 2px; } .ap .front .cont .ct b { font-size: 16px; color: #f3d48a; display: flex; align-items: center; gap: 6px; word-break: keep-all; }
@@ -888,7 +888,7 @@ export const FRONT_CSS = `
 @media (prefers-reduced-motion: reduce) { .ap .front.title.nx .fbtns > * { animation: none; } }
 /* 판 고르기 */
 .ap .front .bcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; padding: 10px 14px 24px; max-width: 1180px; margin: 0 auto; }
-.ap .front .bcard { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ap .front .bcard { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: var(--ink); font: inherit; text-align: left; cursor: var(--cur-ptr, pointer); }
 .ap .front .bcard:active, .ap .front .bcard:hover { border-color: var(--gold); }
 /* 판 카드의 청동 테 — 그림 위에 얹는다 (형 11-03: "캠페인이나 일반 게임 고를 때 아직 기본 CSS · 이미지 테두리 새로 만들어 감싸줘").
    ui/frame-card.png (제미나이 · 가장자리는 민무늬라 아홉 조각으로 늘려도 안 깨진다 · 귀퉁이 180px) */
@@ -924,7 +924,7 @@ export const FRONT_CSS = `
 .ap .prologue .pgoal .gl .gch, .ap .front .pgoal .gl .gch { display: block; font-size: clamp(15px, 1.8vw, 18px); letter-spacing: .12em; color: #8a5a2a; margin-bottom: 10px; }
 .ap .front .bcard.chap .bbadge { background: linear-gradient(#f0d08a, #b8863a); font-family: var(--serif); }
 /* 잠긴 판 — 그림만 잿빛으로 어둡게, 제목과 여는 길 글씨는 또렷하게 (그림 위에 덮개) */
-.ap .front .bcard.locked { cursor: default; } .ap .front .bcard.locked .bth { filter: grayscale(1); position: relative; }
+.ap .front .bcard.locked { cursor: var(--cur-def, default); } .ap .front .bcard.locked .bth { filter: grayscale(1); position: relative; }
 .ap .front .bcard.locked .bth::after { inset: 0; background: linear-gradient(#0b0d1199, #0b0d11f0); }
 .ap .front .bcard.locked .btitle b { color: #c9bfae; } .ap .front .bcard.locked .btitle em { color: #f0d08a; font-size: 13px; }
 .ap .front .bcard.locked .lock, .ap .front .bbadge { z-index: 2; }
@@ -1008,10 +1008,10 @@ export const FRONT_CSS = `
 .ap .saveov .slots { display: flex; flex-direction: column; gap: 4px; width: 100%; margin: 0 0 12px; }
 .ap .saveov .slh, .ap .saveov .svh { color: #e8d8b0; font-size: 12.5px; text-align: left; }
 .ap .saveov .slot { display: flex; gap: 4px; }
-.ap .saveov .slotgo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; border: 1px solid #6a5236; background: #1c1610d8; color: #f0e2c0; font: inherit; text-align: left; cursor: pointer; }
+.ap .saveov .slotgo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; border: 1px solid #6a5236; background: #1c1610d8; color: #f0e2c0; font: inherit; text-align: left; cursor: var(--cur-ptr, pointer); }
 .ap .saveov .slotgo span { display: flex; flex-direction: column; min-width: 0; } .ap .saveov .slotgo small { color: #cbbf9f; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ap .saveov .slotgo .cem { width: 26px; height: 26px; flex: none; }
-.ap .saveov .slotx { flex: none; padding: 0 10px; border-radius: 10px; border: 1px solid #5a4630; background: #1c1610c0; color: #b8a888; font: inherit; font-size: 12px; cursor: pointer; }
+.ap .saveov .slotx { flex: none; padding: 0 10px; border-radius: 10px; border: 1px solid #5a4630; background: #1c1610c0; color: #b8a888; font: inherit; font-size: 12px; cursor: var(--cur-ptr, pointer); }
 .ap .saveov .slotx.armed { background: #5a1a12; border-color: #c05040; color: #ffd8c8; }
 .ap .prologue .pmap { position: relative; width: min(100%, calc(42vh * 1.6)); aspect-ratio: 16 / 10; margin: 0 auto 16px; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 1px #6a4a2a88, 0 10px 30px #2a1d1066; background: #c8b088; animation: ink 1s ease-out both; }
 .ap .prologue .pmw { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1600 / 1559; transform-origin: 0 0; animation: 7s cubic-bezier(.45, 0, .25, 1) .4s both; }
@@ -1048,7 +1048,7 @@ export const FRONT_CSS = `
 .ap .kyeol { margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
 .ap .kyeol .kl { margin: 0; font-size: 13px; color: #d8cfbd; } .ap .kyeol .kl b { color: var(--gold); margin-right: 4px; }
 .ap .custs { display: flex; flex-wrap: wrap; gap: 6px; }
-.ap .cust { position: relative; flex: 1 1 0; min-width: 76px; max-width: 140px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 6px 6px; border-radius: 10px; background: #2a201599; border-bottom: 3px solid #c9a45a; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.ap .cust { position: relative; flex: 1 1 0; min-width: 76px; max-width: 140px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 6px 6px; border-radius: 10px; background: #2a201599; border-bottom: 3px solid #c9a45a; cursor: var(--cur-ptr, pointer); -webkit-user-select: none; user-select: none; }
 .ap .cust b { color: #f3d48a; font-size: 13px; line-height: 1.2; text-align: center; word-break: keep-all; }
 .ap .cust .cuic { display: block; width: 36px; height: 36px; object-fit: contain; }
 /* 누르면 뜬다는 표 — 귀퉁이 작은 물음 */
@@ -1180,7 +1180,7 @@ export const FRONT_CSS = `
   /* 바탕 장 그림은 한 겹 더 어둡게 (12-08 눈 검수 「바탕 속 인물이 앞 두 사람과 겹친다」 · 폰 그래픽 한도로 흐림 필터는 안 씀) */
   background: linear-gradient(180deg, #0b0a0aaa 0%, #0b0a0a66 38%, #0b0a0add 100%), var(--story-art) center 43% / cover; }
 .ap .prologue.talk:not(.b0) { animation: none; }
-.ap .prologue.talk[data-act] { cursor: pointer; }
+.ap .prologue.talk[data-act] { cursor: var(--cur-ptr, pointer); }
 .ap .prologue.talk .sfig { --fw: min(50vw, 94dvh); position: absolute; bottom: 0; z-index: 2; margin: 0; width: var(--fw); aspect-ratio: 1; pointer-events: none;
   transition: transform .35s ease, filter .35s ease; filter: brightness(.3) saturate(.45); transform: scale(.9); }
 .ap .prologue.talk .sfig.l { left: calc(25vw - var(--fw) / 2); transform-origin: 0 100%; }
@@ -1199,7 +1199,7 @@ export const FRONT_CSS = `
 .ap .prologue.talk .stitle h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(16px, 4.2vh, 24px); color: #f6e7c4; }
 .ap .prologue.talk .stitle.big h2 { font-size: clamp(20px, 6vh, 32px); }
 .ap .prologue.talk .stitle.big { animation: ink 1.4s ease-out both; }
-.ap .prologue.talk .sbox { position: absolute; z-index: 5; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(880px, 76vw); box-sizing: border-box; cursor: pointer;
+.ap .prologue.talk .sbox { position: absolute; z-index: 5; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(880px, 76vw); box-sizing: border-box; cursor: var(--cur-ptr, pointer);
   padding: clamp(16px, 4.2vh, 26px) clamp(16px, 3vw, 30px) clamp(12px, 3.4vh, 22px); border: 1px solid #b98d56; border-radius: 3px;
   background: linear-gradient(180deg, #1d1512f2, #120d0bf7); box-shadow: 0 0 0 3px #120d0bcc, 0 10px 30px #000a; }
 .ap .prologue.talk .sname { position: absolute; top: 0; transform: translateY(-58%); padding: 3px 16px 4px; border: 1px solid #b98d56; border-radius: 2px;
@@ -1210,7 +1210,7 @@ export const FRONT_CSS = `
 .ap .prologue.talk .snext { position: absolute; right: 14px; bottom: 8px; width: 0; height: 0; border: 6px solid transparent; border-top: 8px solid #e7b874; border-bottom: 0; animation: snext 1s ease-in-out infinite; }
 @keyframes snext { 50% { transform: translateY(4px); opacity: .55; } }
 .ap .prologue.talk .sskip { position: absolute; z-index: 6; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); min-height: 36px; padding: 0 14px;
-  border: 1px solid #f0dcaf55; border-radius: 18px; background: #0d0a09b3; color: #e9d7b3; font: inherit; font-size: 13px; cursor: pointer; }
+  border: 1px solid #f0dcaf55; border-radius: 18px; background: #0d0a09b3; color: #e9d7b3; font: inherit; font-size: 13px; cursor: var(--cur-ptr, pointer); }
 .ap .prologue.talk .sorder { position: absolute; z-index: 5; inset: auto 0 max(10px, env(safe-area-inset-bottom)); margin: 0 auto; height: fit-content; max-height: calc(100% - 90px); overflow: hidden; width: min(520px, 62vw); box-sizing: border-box; text-align: center;
   padding: clamp(14px, 4vh, 26px) clamp(16px, 3vw, 28px); border: 1px solid #b98d56; background: #160f0cf2; box-shadow: 0 0 0 3px #120d0bcc, 0 14px 40px #000c; animation: ink .8s ease-out both; }
 .ap .prologue.talk .sorder small { color: #f0cf98; letter-spacing: .12em; font-size: clamp(13px, 3.2vh, 16px); }
@@ -1229,7 +1229,7 @@ export const FRONT_CSS = `
 .ap .front-end .stats span { min-width: 64px; padding: 6px 8px; border-radius: 10px; background: #ffffff0d; text-align: center; font-size: 12px; color: #a89c84; }
 .ap .front-end .stats b { display: block; font-size: 20px; color: var(--gold); }
 .ap .front-end .chron { text-align: left; margin: 10px 0; padding: 6px 12px; border-radius: 12px; background: #ffffff08; }
-.ap .front-end .chron > summary { cursor: pointer; color: var(--gold); font-weight: 700; padding: 4px 0; } .ap .front-end .chron > summary small { color: var(--mute); font-weight: 500; }
+.ap .front-end .chron > summary { cursor: var(--cur-ptr, pointer); color: var(--gold); font-weight: 700; padding: 4px 0; } .ap .front-end .chron > summary small { color: var(--mute); font-weight: 500; }
 .ap .front-end .gains { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
 .ap .front-end .gains > * { margin: 0; }
 /* 큰 단추(다음 · 새 게임)는 화면 아래 붙박이 — 승리 화면에서 「다음: 1:1」이 화면 밖(y=918)이었다 (긴급 위원회 11-04) */
@@ -1257,7 +1257,7 @@ export const FRONT_CSS = `
 .ap .front.detail.stage .dpanel .hard { margin: 0; }
 .ap .front.detail.stage .dstart { position: absolute; z-index: 3; right: max(14px, env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); width: min(560px, 48vw); padding: 0; }
 .ap .front.detail.stage .dstart .btn { width: 100%; min-height: clamp(44px, 12dvh, 58px); justify-content: center; font-size: clamp(15px, 4dvh, 19px); letter-spacing: .08em; }
-.ap .front.detail.stage .dstart .btn[disabled] { filter: grayscale(.85) brightness(.55); box-shadow: none; cursor: default; }
+.ap .front.detail.stage .dstart .btn[disabled] { filter: grayscale(.85) brightness(.55); box-shadow: none; cursor: var(--cur-def, default); }
 .ap .front.detail.stage .dstart .btn.ready { animation: dglow 2.4s ease-in-out infinite; }
 @keyframes dglow { 50% { box-shadow: 0 0 0 1px #ffd27a, 0 0 22px #ffcc6a99; } }
 /* 난세 칭호: 일곱 개를 한 줄 메달로 · 숫자 동그라미가 칭호마다 빛이 오른다 */
@@ -1305,7 +1305,7 @@ export const FRONT_CSS = `
 @media (orientation: portrait) { .ap .front-end .clg.film { height: 62dvh; } }
 /* 다 돈 뒤에 ‹ › — 지나간 장면을 다시 넘긴다 */
 .ap .front-end .fnav { position: absolute; top: 50%; z-index: 6; width: 44px; height: 64px; margin-top: -32px; border: 1px solid #c9a45a88; border-radius: 12px; background: #0b0d10aa; color: #f3d48a;
-  font-size: 34px; line-height: 1; cursor: pointer; opacity: 0; pointer-events: none; animation: fnav .5s ease-out calc(var(--n, 7) * (var(--film) - ${FILM_OVERLAP_S}s) + 2.4s) forwards; }
+  font-size: 34px; line-height: 1; cursor: var(--cur-ptr, pointer); opacity: 0; pointer-events: none; animation: fnav .5s ease-out calc(var(--n, 7) * (var(--film) - ${FILM_OVERLAP_S}s) + 2.4s) forwards; }
 .ap .front-end .fnav.fprev { left: 10px; } .ap .front-end .fnav.fnext { right: 10px; }
 @keyframes fnav { to { opacity: 1; pointer-events: auto; } }
 .ap .modal.fast .front-end .fnav, .ap .front-end .clg.browse .fnav { animation: none; opacity: 1; pointer-events: auto; }

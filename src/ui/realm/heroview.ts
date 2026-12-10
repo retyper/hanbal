@@ -96,7 +96,7 @@ export function roleLine(r: Realm, h: Hero): string {
 
 export const HERO_CSS = `
 .ap .hrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; margin: 6px 0; border-radius: 12px; border: 1px solid var(--line);
-  background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; }
+  background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: var(--cur-ptr, pointer); box-sizing: border-box; }
 .ap .hrow .face { width: 52px; height: 52px; } .ap .hrow .hb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ap .hrow .hb .mute { white-space: normal; } .ap .hrow .tr3 { display: flex; flex-wrap: wrap; gap: 3px; }
 .ap .hrow.ruler { border-color: #8a7040; background: #262116; }
@@ -117,7 +117,7 @@ export const HERO_CSS = `
 .ap .hrow .jsd { display: block; font-size: 12.5px; font-weight: 700; color: #b8d89a; }
 /* 알아서 찾은 일 한 줄 — 얼굴 · 이름 › 일 아이콘 · 어디 · 군사 · 무엇 (형 10-26) */
 .ap .jrow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 13px; color: #e8d8b0; padding: 2px 0; }
-.ap .jrow.tap { padding: 4px 6px; width: 100%; text-align: left; background: rgba(200,160,80,.08); border: 1px solid rgba(200,160,80,.35); border-radius: 8px; font: inherit; font-size: 13px; color: #e8d8b0; cursor: pointer; margin-top: 4px; }
+.ap .jrow.tap { padding: 4px 6px; width: 100%; text-align: left; background: rgba(200,160,80,.08); border: 1px solid rgba(200,160,80,.35); border-radius: 8px; font: inherit; font-size: 13px; color: #e8d8b0; cursor: var(--cur-ptr, pointer); margin-top: 4px; }
 .ap .jrow .jrf { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; object-position: top; border: 1.5px solid #c8a050; background: #1c2129; flex: none; }
 .ap .jrow b { color: #f6e6c0; font-weight: 800; }
 .ap .jrow .jarr { font-style: normal; color: #c8a050; font-weight: 900; }
@@ -134,12 +134,12 @@ export const HERO_CSS = `
 .ap .trial-card.rdone { opacity: .82; }
 /* 각성 칸 — 열전 세 판의 문장 칸 셋 (app.ts awakenSlotsHtml · 형 12-10) · 설명은 툴팁(data-tip · data-more) */
 .ap .trial-card.awk { padding: 10px 14px 12px; border: 1px solid #b99a57; border-radius: 12px; background: #17110bcc; }
-.ap .awk .awh { display: flex; align-items: center; gap: 8px; cursor: help; }
+.ap .awk .awh { display: flex; align-items: center; gap: 8px; cursor: var(--cur-def, help); }
 .ap .awk .awh b { font-size: 16px; color: #f0dca8; letter-spacing: .1em; }
 .ap .awk .awh small { font-size: 13px; font-weight: 800; color: #cbb98a; font-variant-numeric: tabular-nums; }
 .ap .awk .awq { margin-left: auto; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid #8a7046; color: #d8c08a; font-style: normal; font-size: 13px; }
 .ap .awk .awrow { display: flex; justify-content: center; gap: clamp(12px, 4vw, 28px); padding: 10px 0 4px; }
-.ap .awk .awsk { position: relative; display: grid; place-items: center; width: 64px; height: 64px; font-style: normal; cursor: help; }
+.ap .awk .awsk { position: relative; display: grid; place-items: center; width: 64px; height: 64px; font-style: normal; cursor: var(--cur-def, help); }
 .ap .awk .awem { position: relative; width: 100%; height: 100%; object-fit: contain; opacity: .85; }
 .ap .awk .awsk.on .awem { opacity: 1; animation: awkin .6s cubic-bezier(.3, 1.5, .5, 1) calc(var(--i) * .12s) both; }
 .ap .awk .awglow { position: absolute; left: 50%; top: 46%; width: 150%; height: 150%; translate: -50% -50%; opacity: .7; pointer-events: none; animation: awkspin 14s linear infinite; }
@@ -149,7 +149,7 @@ export const HERO_CSS = `
 @keyframes awkin { from { transform: scale(.6); opacity: 0; } }
 @keyframes awkspin { to { rotate: 1turn; } }
 @media (prefers-reduced-motion: reduce) { .ap .awk .awglow, .ap .awk .awsk.on .awem { animation: none; } }
-.ap .trial-card .btn.rdlk { display: inline-flex; align-items: center; gap: 6px; background: #1e2232; border: 1px solid #5a648c; color: #c8d0f0; opacity: 1; cursor: default; }
+.ap .trial-card .btn.rdlk { display: inline-flex; align-items: center; gap: 6px; background: #1e2232; border: 1px solid #5a648c; color: #c8d0f0; opacity: 1; cursor: var(--cur-def, default); }
 .ap .trial-card .btn.rdlk i { font-style: normal; font-size: 16px; } .ap .trial-card .btn.rdlk b { font-weight: 700; }
 .ap .trait { display: inline-flex; align-items: baseline; gap: 3px; padding: 1px 7px; border-radius: 10px; border: 1.5px solid var(--g); background: #17110c;
   font-size: 12px; white-space: nowrap; } .ap .trait i { font-style: normal; font-size: 10px; color: var(--mute); }
@@ -159,7 +159,7 @@ export const HERO_CSS = `
 /* 얼굴 — 이름은 바로 밑 가운데, 사서의 「?」는 얼굴 모서리에 작게 */
 .ap .hcard .hpic { position: relative; display: inline-block; }
 .ap .hcard .annb { position: absolute; right: -8px; top: -8px; display: flex; align-items: center; gap: 1px; padding: 3px 7px; border-radius: 14px;
-  border: 1px solid #c0a060; background: #2a2016f0; color: #ffd27a; font: inherit; font-size: 14px; cursor: pointer; box-shadow: 0 2px 6px #000a; }
+  border: 1px solid #c0a060; background: #2a2016f0; color: #ffd27a; font: inherit; font-size: 14px; cursor: var(--cur-ptr, pointer); box-shadow: 0 2px 6px #000a; }
 .ap .hcard .annb b { font-size: 13px; }
 .ap .trait.artc { border-color: #e0bd78; background: #2a2016; align-items: center; } .ap .trait .tric { width: 18px; height: 18px; }
 .ap .hcard .hn { font-size: 20px; color: var(--gold); font-family: 'Gowun Batang', serif; }
@@ -179,15 +179,15 @@ export const HERO_CSS = `
 .ap .od.wanderer i, .ap .od.skill i { background: #5a4a2a; } .ap .od.wanderer em, .ap .od.skill em { color: #f0c860; } .ap .od.none em { color: var(--mute); }
 .ap .wed { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 10px; border-radius: 12px; border: 1px solid #6a4a5a; background: #231a20; }
 .ap .wed > b { color: #f0b8c8; }
-.ap .wcand { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.ap .wcand:disabled { opacity: .5; cursor: default; } .ap .wcand .face { width: 46px; height: 46px; flex: none; }
+.ap .wcand { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: var(--cur-ptr, pointer); }
+.ap .wcand:disabled { opacity: .5; cursor: var(--cur-def, default); } .ap .wcand .face { width: 46px; height: 46px; flex: none; }
 .ap .wcand > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ap .wcand .hdo { font-size: 12.5px; font-weight: 700; color: #f0d090; }
 /* 묶인 장수의 원정 칸 — 한 줄만, 흐리게 (형 10-24) */
 .ap .exp.off { opacity: .62; }
 /* 사서에 남은 사람 — 이름 곁 「📜 사서 ?」 */
 .ap .annb { margin-left: 8px; vertical-align: middle; padding: 2px 8px; border-radius: 10px; border: 1px solid #a08050; background: #2a2016; color: #e8d4a8;
-  font: inherit; font-size: 12px; cursor: pointer; }
+  font: inherit; font-size: 12px; cursor: var(--cur-ptr, pointer); }
 .ap .annb b { color: #ffd27a; }
 .ap .gbx.annal small { display: block; color: #c9a86a; font-size: 12px; margin: 2px 0 6px; }
 /* 장수 그림 크게 보기 — 누르면 화면 가득, 아무 데나 누르면 닫힌다 */
@@ -213,7 +213,7 @@ export const HERO_CSS = `
   background-position: center; background-size: contain; background-repeat: no-repeat; filter: drop-shadow(0 1px 2px #0009); pointer-events: none; z-index: 5; }
 .ap video.sq + .vmark { bottom: 9.375%; transform: translate(50%, 50%); width: 10%; }
 /* 장수 판의 「진각성」 칸 — 잠긴 진각성 초상 + 조건 셋(켜지면 금빛 ✓) · 누르면 진각성 영상 미리 보기 (형 11-05) */
-.ap .twc { display: flex; align-items: center; gap: 10px; width: 100%; margin: 8px 0 4px; padding: 6px 10px 6px 6px; border-radius: 12px; background: #17120c; border: 1px solid #5a4a2a; color: #e8dcc0; text-align: left; cursor: pointer; transition: transform .08s; }
+.ap .twc { display: flex; align-items: center; gap: 10px; width: 100%; margin: 8px 0 4px; padding: 6px 10px 6px 6px; border-radius: 12px; background: #17120c; border: 1px solid #5a4a2a; color: #e8dcc0; text-align: left; cursor: var(--cur-ptr, pointer); transition: transform .08s; }
 .ap .twc:active { transform: scale(.97); }
 .ap .twc.on { border-color: #f2c14e; box-shadow: 0 0 12px #f2c14e66; background: #2a2010; }
 .ap .twc .twp { position: relative; flex: none; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; border: 1px solid #6a5a3a; }
@@ -234,7 +234,7 @@ export const HERO_CSS = `
 .ap .cmdg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .ap .cmdc, .ap .cmdw, .ap .cmdm button { position: relative; overflow: hidden; color: var(--ink); font: inherit; text-align: left; border-radius: 12px; border: 1px solid #6a5a3a;
   background: linear-gradient(#14100c55, #14100cdd 70%), var(--cbg, none) center / cover no-repeat, #2a2218; text-shadow: 0 1px 3px #000; }
-.ap .cmdc { display: flex; flex-direction: column; gap: 3px; min-height: 104px; padding: 10px; cursor: pointer; justify-content: flex-end; }
+.ap .cmdc { display: flex; flex-direction: column; gap: 3px; min-height: 104px; padding: 10px; cursor: var(--cur-ptr, pointer); justify-content: flex-end; }
 .ap .cmdc b, .ap .cmdw > b { display: flex; align-items: center; gap: 5px; color: #ffd27a; font-size: 15px; }
 .ap .cmdc b img, .ap .cmdw > b img, .ap .cmdm img { width: 22px; height: 22px; }
 .ap .cmdc span { font-size: 12px; color: #d8ccb0; } .ap .cmdc small { font-size: 12px; font-weight: 700; color: #f0d090; }
@@ -243,7 +243,7 @@ export const HERO_CSS = `
 .ap .cmdw > span { font-size: 13px; color: #d8ccb0; }
 .ap .cmdp { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; }
 .ap .cmdp button { flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 10px;
-  border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: var(--cur-ptr, pointer); }
 .ap .cmdp button .face { width: 52px; height: 52px; } .ap .cmdp button b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .ap .cmdp button small { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--mute); line-height: 1.25; }
 .ap .cmdp button small i { font-style: normal; }
@@ -251,19 +251,19 @@ export const HERO_CSS = `
 .ap .ldgov { color: #ffd27a; font-weight: 700; } .ap .ldfar { color: #9cc3e8; }
 .ap .btn.lead small .ldgov, .ap .btn.lead small .ldfar { display: block; font-style: normal; font-size: 11px; }
 .ap .cmdp button.on { border-color: #e0bd78; box-shadow: 0 0 0 2px #e0bd78, 0 0 10px #e0bd7866; } .ap .cmdp button.on small { color: #ffe2a0; }
-.ap .cmdp button.busy { opacity: .5; filter: saturate(.35); cursor: default; } .ap .cmdp button.busy small { color: #f0d090; }
+.ap .cmdp button.busy { opacity: .5; filter: saturate(.35); cursor: var(--cur-def, default); } .ap .cmdp button.busy small { color: #f0d090; }
 .ap .cmdts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin: 4px 0 8px; }
-.ap .cmdt { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; border: 1px solid #6a5a3a; background: #2a2218; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ap .cmdt { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; border: 1px solid #6a5a3a; background: #2a2218; color: var(--ink); font: inherit; text-align: left; cursor: var(--cur-ptr, pointer); }
 .ap .cmdt b { color: #f0e0b8; } .ap .cmdt small { font-size: 11.5px; color: var(--mute); }
 .ap .cmdgo { width: 100%; justify-content: center; margin-top: 6px; }
-.ap .cmdt:disabled { opacity: .45; cursor: default; }
+.ap .cmdt:disabled { opacity: .45; cursor: var(--cur-def, default); }
 .ap .cmdt .pgc { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0; }
 .ap .cmdt .pgc .gain, .ap .cmdt .pgc .cost { display: inline-flex; }
 .ap .cmdt.pgtop { border-color: #e8c15a; box-shadow: 0 0 0 1px #e8c15a66 inset; }
 .ap .cmdt .pgst { font-style: normal; font-size: 11px; color: #1a1408; background: #e8c15a; border-radius: 999px; padding: 0 6px; margin-right: 2px; }
 .ap .cmdt .pgfr { width: 16px; height: 16px; object-fit: contain; vertical-align: -3px; }
 .ap .cmdm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
-.ap .cmdm button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-height: 64px; padding: 6px 4px; cursor: pointer; }
+.ap .cmdm button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-height: 64px; padding: 6px 4px; cursor: var(--cur-ptr, pointer); }
 .ap .cmdm button b { font-size: 13px; color: #ffd27a; }
 `
 

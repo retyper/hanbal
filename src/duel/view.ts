@@ -49,7 +49,7 @@ const CSS = `
   box-shadow: 0 0 24px rgba(240,180,80,.45); animation: dpulse 1.4s ease-in-out infinite; }
 .duelx .dflag.hide { display: none; }
 .duelx .dskip { position: absolute; right: 16px; top: calc(16px + env(safe-area-inset-top)); min-height: 44px; padding: 0 18px;
-  border: 1px solid #d9ba7c; border-radius: 24px; background: #17100de6; color: #ffedc7; font: 700 14px sans-serif; cursor: pointer; }
+  border: 1px solid #d9ba7c; border-radius: 24px; background: #17100de6; color: #ffedc7; font: 700 14px sans-serif; cursor: var(--cur-ptr, pointer); }
 .duelx .dskip[hidden] { display: none; }
 @keyframes dpulse { 50% { box-shadow: 0 0 40px rgba(255,200,100,.8); } }
 `

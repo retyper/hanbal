@@ -15,6 +15,7 @@ import { titleAsset } from './ui/realm/title-film.ts'
 // 맨 먼저 — 기록 지우기 뒤의 새로고침이면 다른 모듈이 저장을 읽기 전에 한 번 더 지운다 (wipe.ts)
 import { wipeAndMark } from './ui/realm/wipe.ts'
 import { startGfxSafe } from './ui/gfxsafe.ts'
+import { armCursorPress } from './ui/cursor.ts'
 // 갤럭시(Xclipse) 크롬은 부드러운 그러데이션·filter 색 함수를 못 그린다 — 그 기기에서만 되는 꼴로 바꿔 끼운다 (gfxsafe.ts · 형 10-28)
 startGfxSafe()
 import { startRegion } from './realm/data/regions/index.ts'
@@ -475,6 +476,7 @@ function hideSplashWhenReady(bootDone: Promise<void>): void {
 const credits = new URLSearchParams(location.search).get('credits') === '1'
 // realm.html 의 가림 안전 시계는 게임 코드가 돌면 끈다 — 60초 트레일러 도중에 풀려 로딩 화면이 뒤에서 먼저 떴다 (12-10)
 clearTimeout((window as unknown as { __bootSafe?: number }).__bootSafe)
+armCursorPress()
 if (credits) { document.documentElement.classList.remove('booting'); void openCredits(import.meta.env.BASE_URL) }
 /**
  * 시작 차례 (형 12-08): 부팅 카드 → 트레일러(이 기기에서 처음 켤 때 한 번) → 스플래시 로딩바 → 「아무 키나 누르세요」 → 시작 메뉴.
