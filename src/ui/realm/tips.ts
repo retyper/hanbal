@@ -41,7 +41,7 @@ export function installTips(root: HTMLElement): void {
   bub.setAttribute('role', 'tooltip')
   root.appendChild(bub)
   let hideTimer = 0
-  let hold: { el: HTMLElement; x: number; y: number; timer: number; act: boolean } | null = null
+  let hold: { el: HTMLElement; x: number; y: number; timer: number; act: boolean; pressedAt: number } | null = null
   /** 길게 눌러 말풍선을 띄웠다 — 이어지는 click 하나를 삼킨다 */
   let swallow = false
 
@@ -172,13 +172,14 @@ export function installTips(root: HTMLElement): void {
     // 오래 누르면 읽으려는 것 — 떼도 단추가 눌리지 않게
     const timer = window.setTimeout(() => {
       if (hold === null) return
-      swallow = act
       haptics().buzz(8)
     }, P.realm.tipHold)
-    hold = { el, x, y, timer, act }
+    hold = { el, x, y, timer, act, pressedAt: ev.timeStamp }
   })
   // 손을 떼면 — 일하는 것(단추·고을)은 거두고, 읽을 것(칩·특성)은 남겨 둔다(tipLong 뒤 저절로 · 다른 데를 누르면 걷힘)
-  const release = (): void => {
+  const release = (ev: PointerEvent): void => {
+    // 이벤트 처리 지연을 손가락을 댄 시간으로 세지 않는다.
+    swallow = hold !== null && hold.act && ev.timeStamp - hold.pressedAt >= P.realm.tipHold
     const keep = hold !== null && (!hold.act || swallow) && bub.classList.contains('on')
     cancelHold()
     if (keep) {
@@ -194,7 +195,7 @@ export function installTips(root: HTMLElement): void {
   root.addEventListener('pointermove', (ev) => {
     if (hold !== null && Math.hypot(ev.clientX - hold.x, ev.clientY - hold.y) > SLOP) drop()
   })
-  root.addEventListener('pointerup', (ev) => { if (ev.pointerType !== 'mouse') release(); else cancelHold() })
+  root.addEventListener('pointerup', (ev) => { if (ev.pointerType !== 'mouse') release(ev); else cancelHold() })
   root.addEventListener('pointercancel', drop)
   // 길게 누르면 폰이 띄우는 메뉴(복사·저장) — 설명을 띄운 자리에선 막는다
   root.addEventListener('contextmenu', (ev) => {
