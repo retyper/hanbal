@@ -52,14 +52,15 @@ export const RAID_BANNER_CSS = `
 
 /* 출전 배너 — 스테이지 바탕 위 문장 · 이름 · 보스 그림자 · 보상 */
 .ap .rb-ban { position: relative; display: flex; align-items: center; gap: 10px; min-height: 92px; padding: 10px 12px; box-sizing: border-box; border: 1px solid #b99a57; border-radius: 12px; overflow: hidden; background: #1b130c var(--rb-bg) center / cover no-repeat; color: #f3e8d2; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
-.ap .rb-ban::before { content: ''; position: absolute; inset: 0; background: #0d0905a8; }
-.ap .rb-ban > * { position: relative; }
-.ap .rb-boss { position: absolute; right: -4px; bottom: 0; height: 118%; max-width: 46%; object-fit: contain; object-position: right bottom; filter: brightness(.22) saturate(.4); opacity: .95; pointer-events: none; }
+/* 보스 그림자는 어두운 막 아래 — 폰에선 filter 가 안 먹어 밝은 초상이 「단독 토벌」 글을 덮었다 (형 12-10 스크린샷) · 막(z 1)이 덮고 글(z 2)은 그 위 */
+.ap .rb-ban::before { content: ''; position: absolute; inset: 0; z-index: 1; background: #0d0905b8; }
+.ap .rb-ban > * { position: relative; z-index: 2; }
+.ap .rb-ban > .rb-boss { position: absolute; z-index: 0; right: -4px; bottom: 0; height: 118%; max-width: 46%; object-fit: contain; object-position: right bottom; opacity: .55; pointer-events: none; }
 .ap .rb-em { flex: none; width: 62px; height: 62px; object-fit: contain; filter: drop-shadow(0 2px 6px #000); }
 .ap .rb-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ap .rb-t b { font-size: 19px; color: #ffe2a0; line-height: 1.15; }
 .ap .rb-t span { font-size: 14px; color: #e9dcc0; }
-.ap .rb-rw { position: absolute; left: 12px; bottom: 6px; display: flex; gap: 6px; }
+.ap .rb-ban > .rb-rw { position: absolute; left: 12px; bottom: 6px; display: flex; gap: 6px; }
 .ap .rb-ban:has(.rb-rw) { padding-bottom: 34px; }
 .ap .rb-rw i { display: inline-flex; align-items: center; gap: 2px; padding: 1px 7px 1px 2px; border-radius: 999px; background: #000a; border: 1px solid #7a6340; font-style: normal; font-weight: 800; font-size: 13px; color: #ffe2a0; }
 .ap .rb-rw img { width: 22px; height: 22px; object-fit: contain; }

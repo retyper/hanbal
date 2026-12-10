@@ -139,6 +139,9 @@ export const KO_F30 = {
   'aw.cleared': '세 판 모두 깼습니다',
   'aw.notCleared': '{all}판 중 {n}판 깼습니다',
   'aw.keep': ' · 각성 힘은 항상 유지됩니다.',
+  'aw.keepTip': '각성 힘은 항상 유지됩니다.',
+  'aw.slotDone': '이 장수로 깼습니다.',
+  'aw.slotTodo': '아직 이 장수로 깨지 못했습니다.',
   'aw.sealDone': '{stage|을/를} 깼습니다 · 진각성 자격을 얻었습니다.',
   'aw.sealHow': '이 장수로 {stage|을/를} 깨면 진각성할 수 있습니다.',
 } as const

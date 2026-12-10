@@ -135,6 +135,9 @@ export const EN_F30: Partial<Record<Key, string>> = {
   'aw.cleared': 'All three stages cleared',
   'aw.notCleared': '{n} of {all} stages cleared',
   'aw.keep': ' · Awakened power stays for good.',
+  'aw.keepTip': 'Awakened power stays for good.',
+  'aw.slotDone': 'Cleared with this hero.',
+  'aw.slotTodo': 'Not yet cleared with this hero.',
   'aw.sealDone': 'Cleared {stage} · eligible for True Awakening.',
   'aw.sealHow': 'Clear {stage} with this hero to unlock True Awakening.',
 }

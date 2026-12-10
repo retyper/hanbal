@@ -1328,7 +1328,14 @@ export const FRONT_CSS = `
 .ap .front-end .cp img.cpem { position: static; width: 34px; height: 34px; object-fit: contain; animation: none; filter: drop-shadow(0 2px 3px #000a); }
 .ap .front-end .cp.last { z-index: 2; animation: cplast 1.8s ease-out calc(var(--i) * (var(--film) - .9s) + .5s) both; }
 .ap .front-end .cp.last img { animation: none; }
-.ap .front-end .cp.last b { font-family: 'Gowun Batang', serif; font-size: clamp(22px, 6vw, 32px); color: #f3d48a; text-shadow: 0 2px 8px #000; }
+.ap .front-end .cp.last b { font-family: 'Gowun Batang', serif; font-size: clamp(20px, min(5vw, 8cqh), 32px); line-height: 1.3; color: #f3d48a; text-shadow: 0 2px 8px #000; }
+/* 자막은 그림 띠 폭 안에서 · 낱말 중간에서 안 끊고 줄을 고르게 (형 12-10 스크린샷: 마지막 장 제목이 그림 밖으로 나가고 「승리」 깃발 위를 지나갔다) */
+.ap .front-end .cp figcaption { left: 50%; right: auto; width: min(100cqw, calc(100cqh * 16 / 9)); box-sizing: border-box; transform: translateX(-50%); word-break: keep-all; text-wrap: balance; }
+.ap .front-end .cp figcaption :is(b, span) { max-width: 100%; }
+/* 판 끝 「승리」 깃발은 띠 위쪽에 — 가운데에 크게 박히면 아래 자막과 겹쳤다 */
+.ap .front-end .clg .winfx { align-items: flex-start; padding-top: 9cqh; box-sizing: border-box; }
+.ap .front-end .clg .winfx .wf-word .wf-logo { max-height: 50cqh; }
+.ap .front-end .after .mute img.cem { width: 26px; height: 26px; margin-right: 6px; vertical-align: middle; } /* 끝 화면은 .front 밖이라 .front img.cem(22px)이 안 걸려 문장이 그림 크기(100px)로 떠 글과 겹쳤다 */
 .ap .front-end .clg .skip { position: absolute; right: 10px; top: 9%; z-index: 4; font-size: 11px; color: #ffffff80; }
 .ap .front-end .after { animation: bkin .7s ease-out calc(var(--n) * (4.2s - .9s) + 1.2s) both; }
 @keyframes film { 0% { opacity: 0; } 18% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }

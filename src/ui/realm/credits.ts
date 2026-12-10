@@ -123,14 +123,18 @@ const CSS = `
 .cr-note { margin-top: 20px; padding: 12px 14px; border-radius: 12px; background: #1d2418; color: #c9d8b8; font-size: 12.5px; line-height: 1.7; }
 @media (max-width: 480px) { .cr-row { grid-template-columns: 1fr; } .cr-lic { grid-row: auto; text-align: left; max-width: none; } }
 .cr-roll .cr-main { text-align: center; }
-.cr-roll .cr-row { background: none; border: 0; display: block; padding: 4px 0; margin: 2px 0; }
+.cr-roll .cr-row { background: none; border: 0; display: block; padding: 6px 0; margin: 4px 0; }
+/* 두루마리는 영화 끝 자막처럼 — 이름표(제작·개발)는 위에 작게, 이름은 그 아래 (형 12-10: 「제작Hephaestosian」 붙어 나왔다) */
+.cr-roll .cr-row b { display: block; font-size: 12.5px; font-weight: 600; color: #b29a6a; letter-spacing: .08em; }
+.cr-roll .cr-who { display: block; margin-top: 2px; font-size: 15px; color: #e8dcc0; }
 .cr-roll .cr-lic { display: inline; margin-right: 8px; max-width: none; }
 .cr-roll h2 { font-size: 20px; margin-top: 56px; }
 .cr-roll .cr-note, .cr-roll .cr-list { text-align: left; }
-.cr-rollbox { position: absolute; inset: 0; overflow: hidden; }
+/* 아래 「화면을 누르면 건너뜁니다」 띠는 흐르는 글 밖 — 글이 그 위를 지나가며 겹쳤다 (형 12-10) */
+.cr-rollbox { position: absolute; inset: 0 0 calc(40px + env(safe-area-inset-bottom)); overflow: hidden; }
 .cr-rollin { position: absolute; left: 0; right: 0; top: 100%; animation: crroll var(--crdur) linear forwards; will-change: transform; }
 @keyframes crroll { to { transform: translateY(calc(-100% - 100vh)); } }
-.cr-skip { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); text-align: center; font-size: 12px; color: #8e8166; pointer-events: none; }
+.cr-skip { position: absolute; left: 0; right: 0; bottom: 0; height: calc(40px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); display: flex; align-items: center; justify-content: center; border-top: 1px solid #2a2219; background: #14110d; font-size: 12px; color: #8e8166; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .cr-rollin { animation: none; top: 0; position: relative; } .cr-rollbox { overflow-y: auto; } }
 `
 

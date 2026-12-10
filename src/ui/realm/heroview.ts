@@ -132,6 +132,23 @@ export const HERO_CSS = `
 .ap .hwk.me { background: #4a3418; border: 1px solid #e0a850; color: #ffd890; } .ap .hwk.au { background: #22301e; border: 1px solid #6a9a50; color: #b8e09a; }
 .ap .hwk.rd { background: #20243a; border: 1px solid #7a86c0; color: #dfe4ff; letter-spacing: -1px; } .ap .hwk.rd small { font-size: 9px; }
 .ap .trial-card.rdone { opacity: .82; }
+/* 각성 칸 — 열전 세 판의 문장 칸 셋 (app.ts awakenSlotsHtml · 형 12-10) · 설명은 툴팁(data-tip · data-more) */
+.ap .trial-card.awk { padding: 10px 14px 12px; border: 1px solid #b99a57; border-radius: 12px; background: #17110bcc; }
+.ap .awk .awh { display: flex; align-items: center; gap: 8px; cursor: help; }
+.ap .awk .awh b { font-size: 16px; color: #f0dca8; letter-spacing: .1em; }
+.ap .awk .awh small { font-size: 13px; font-weight: 800; color: #cbb98a; font-variant-numeric: tabular-nums; }
+.ap .awk .awq { margin-left: auto; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid #8a7046; color: #d8c08a; font-style: normal; font-size: 13px; }
+.ap .awk .awrow { display: flex; justify-content: center; gap: clamp(12px, 4vw, 28px); padding: 10px 0 4px; }
+.ap .awk .awsk { position: relative; display: grid; place-items: center; width: 64px; height: 64px; font-style: normal; cursor: help; }
+.ap .awk .awem { position: relative; width: 100%; height: 100%; object-fit: contain; opacity: .85; }
+.ap .awk .awsk.on .awem { opacity: 1; animation: awkin .6s cubic-bezier(.3, 1.5, .5, 1) calc(var(--i) * .12s) both; }
+.ap .awk .awglow { position: absolute; left: 50%; top: 46%; width: 150%; height: 150%; translate: -50% -50%; opacity: .7; pointer-events: none; animation: awkspin 14s linear infinite; }
+.ap .awk .awsk b { position: absolute; right: -3px; top: -3px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #f2c14e; color: #2a1a00; font-size: 12px; box-shadow: 0 0 0 2px #17110b; }
+.ap .awk.full { border-color: #f2c14e; box-shadow: 0 0 16px #f2c14e44; } .ap .awk.full .awh b { color: #ffd76a; }
+.ap .awk > .btn { margin-top: 8px; }
+@keyframes awkin { from { transform: scale(.6); opacity: 0; } }
+@keyframes awkspin { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) { .ap .awk .awglow, .ap .awk .awsk.on .awem { animation: none; } }
 .ap .trial-card .btn.rdlk { display: inline-flex; align-items: center; gap: 6px; background: #1e2232; border: 1px solid #5a648c; color: #c8d0f0; opacity: 1; cursor: default; }
 .ap .trial-card .btn.rdlk i { font-style: normal; font-size: 16px; } .ap .trial-card .btn.rdlk b { font-weight: 700; }
 .ap .trait { display: inline-flex; align-items: baseline; gap: 3px; padding: 1px 7px; border-radius: 10px; border: 1.5px solid var(--g); background: #17110c;

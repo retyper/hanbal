@@ -406,7 +406,7 @@ export const RELIC_CSS = `
 @keyframes tbswell { from { scale: 1; filter: drop-shadow(0 6px 6px #000c) brightness(1); } to { scale: 1.14; filter: drop-shadow(0 0 22px #ffe3a0) brightness(1.5); } }
 @keyframes tbaway { to { opacity: .2; transform: translateY(16px) scale(.9); filter: grayscale(.8); } }
 /* 열린 상자 — 화면을 덮는다 */
-.ap .tbrv { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; background: radial-gradient(ellipse at 50% 42%, #22190efc, #070504fc 70%); cursor: pointer; overflow: hidden; animation: tbrvin .25s ease-out both; }
+.ap .tbrv { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; background: #070504 radial-gradient(ellipse at 50% 42%, #22190e, #070504 70%); cursor: pointer; overflow: hidden; animation: tbrvin .25s ease-out both; }
 .ap .tbrv.t-legend { animation: tbrvin .25s ease-out both, tbquake .55s .1s ease-out both; }
 @keyframes tbrvin { from { opacity: 0; } to { opacity: 1; } }
 /* 화면 가득 흔들 때는 먼저 6% 키운 채로 흔든다 — 그냥 밀면 가장자리가 안으로 들어와 뒤의 지도가 비친다 (형 10-26) */ @keyframes tbquake { 0%, 100% { translate: 0 0; scale: 1; } 8%, 92% { translate: 0 0; scale: 1.06; } 25% { translate: -9px 5px; scale: 1.06; } 42% { translate: 8px -6px; scale: 1.06; } 60% { translate: -5px 3px; scale: 1.06; } 78% { translate: 3px -2px; scale: 1.06; } }
@@ -419,9 +419,9 @@ export const RELIC_CSS = `
 .ap .tbrv .tbst { position: relative; width: 300px; height: 300px; flex: none; }
 .ap .tbrv .tbrc { position: absolute; left: 50%; bottom: 0; width: 200px; height: 200px; object-fit: contain; transform: translateX(-50%); animation: tbcrack .9s ease-out both; }
 @keyframes tbcrack { 0% { opacity: 1; transform: translateX(-50%) scale(1.25); } 18% { transform: translateX(-50%) scale(1.4) rotate(-5deg); } 100% { opacity: .28; transform: translateX(-50%) translateY(40px) scale(.75); } }
-.ap .tbrv .tbdu { position: absolute; left: 50%; bottom: 40px; width: 120px; height: 120px; margin-left: -60px; object-fit: contain; pointer-events: none; opacity: 0; animation: tbdust 1.3s var(--t) ease-out both; }
+.ap .tbrv .tbdu { position: absolute; left: 50%; bottom: 40px; width: 120px; height: 120px; margin-left: -60px; object-fit: contain; pointer-events: none; opacity: 0; animation: tbdust 1.3s var(--t) ease-out backwards; } /* 끝나면 제자리(투명) — 날아간 자리에 남으면 판이 넘친다 */
 @keyframes tbdust { 0% { opacity: .9; transform: rotate(var(--a)) translateY(0) scale(.4); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-150px) scale(1.4); } }
-.ap .tbrv .tbsp { position: absolute; left: 50%; top: 45%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); pointer-events: none; opacity: 0; animation: tbspark 1.5s var(--t) cubic-bezier(.15,.8,.3,1) both; }
+.ap .tbrv .tbsp { position: absolute; left: 50%; top: 45%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); pointer-events: none; opacity: 0; animation: tbspark 1.5s var(--t) cubic-bezier(.15,.8,.3,1) backwards; }
 @keyframes tbspark { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.3); } 15% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(1); } }
 .ap .tbrv .tbrr { position: absolute; left: 50%; top: 4px; width: 240px; height: 240px; object-fit: contain; transform: translateX(-50%); filter: drop-shadow(0 0 22px #ffd27acc); animation: tbup 1.1s .35s cubic-bezier(.2,.9,.25,1.25) both, tbhover 3s 1.5s ease-in-out infinite; }
 .ap .tbrv.t-rare .tbrr { filter: drop-shadow(0 0 22px #8ac8ffcc); } .ap .tbrv.t-legend .tbrr { filter: drop-shadow(0 0 30px #ffd27a) drop-shadow(0 0 8px #fff3c0); }
@@ -436,6 +436,16 @@ export const RELIC_CSS = `
 .ap .tbrv .tbrfx { margin-top: 4px; color: #b8ff9a; font-size: 16px; font-weight: 800; text-shadow: 0 2px 0 #000; animation: tbin .4s 1.65s ease-out both; }
 .ap .tbrv .tbgo { position: relative; animation: tbin .4s 1.9s ease-out both; }
 @media (max-width: 560px) { .ap .tbrv .tbst { width: 240px; height: 240px; } .ap .tbrv .tbrr { width: 190px; height: 190px; } .ap .tbrv .tbrc { width: 160px; height: 160px; } }
+/* 폰 가로 — 세로로 쌓으면 그림 300px + 이름·효과·단추가 428px 높이를 넘어 유물 머리와 단추가 잘리고, 흐려지는 상자가 이름 뒤에 깔렸다 (형 12-10 스크린샷) → 그림은 왼쪽 · 글과 단추는 오른쪽 */
+@media (orientation: landscape) and (max-height: 600px) {
+  .ap .tbrv { display: grid; grid-template-columns: auto minmax(0, 460px); grid-template-rows: 1fr auto auto 1fr; grid-template-areas: '. .' 'st t' 'st go' '. .'; justify-content: center; align-items: center; column-gap: clamp(16px, 4vw, 40px); row-gap: 14px; }
+  .ap .tbrv .tbst { grid-area: st; width: min(300px, calc(100dvh - 60px)); height: min(300px, calc(100dvh - 60px)); }
+  .ap .tbrv .tbrr { width: 80%; height: 80%; } .ap .tbrv .tbrc { width: 66%; height: 66%; }
+  .ap .tbrv .tbrt { grid-area: t; } .ap .tbrv .tbgo { grid-area: go; justify-content: center; }
+  .ap .tbrv .tbrt b { font-size: clamp(26px, 4.4vw, 40px); }
+  .ap.ap .tbrv .tbgo { flex-wrap: nowrap; margin: 0; padding: 0; } .ap .tbrv .tbgo .btn { white-space: nowrap; } .ap .tbrv .tbgo .btn.big { padding: 12px 18px; font-size: 16px; }
+}
+.ap .tbrv .tbrt :is(.tbrfx, .tbold) { word-break: keep-all; text-wrap: balance; }
 /* 강화 — 별(채운 것은 단계, 흐린 것은 더 오를 몫) · 「강화」 딱지 (FOCUS F) */
 .ap .rlst { font-style: normal; font-size: 11px; letter-spacing: -1px; color: #ffd27a; text-shadow: 0 1px 0 #000; white-space: nowrap; }
 .ap .rlst s { text-decoration: none; color: #5a4e38; }

@@ -5072,7 +5072,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const heroes = loadMeta().heroes, cleared = hasDemonSeal(loadDex(), heroes, x.id)
       const done = AWAKEN_STAGES.filter(st => sameIds(x.id).some(id => heroes[id]?.includes(st) === true)).length
       const toggle = x.ascended === true ? `<button class="btn" data-act="awakening-look" data-id="${x.id}" aria-pressed="${awakeningVisible(x)}">${awakeningVisible(x) ? tr('aw.lookOn') : tr('aw.lookOff')}</button>` : ''
-      cards += `<div class="trial-card" style="padding:14px;border:1px solid #b99a57;margin:12px 0"><b>${tr('aw.title')}</b><p>${tr('aw.how', { stages: AWAKEN_STAGES.map(st => rk(HAEBI_STAGES[st].name)).join(' · ') })}</p><p>${cleared ? tr('aw.cleared') : tr('aw.notCleared', { n: done, all: AWAKEN_STAGES.length })}${x.ascended === true ? tr('aw.keep') : ''}</p>${toggle}</div>`
+      cards += awakenSlotsHtml(x, heroes, cleared, done, toggle)
     }
     if (ours && hasAwakeningTrial(x)) {
       const why = trialBlock(r, x.id)
@@ -5930,6 +5930,22 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return tr('rb.shut', { who: name, turn: turnWord(r) })
   }
   /** 배너에 넣을 것 — 이번 달 표적(없으면 숲 · 고을 이름 없이) · 깨면 받을 곡식·쇠 */
+  /**
+   * 각성 칸 (형 12-10 「지금 설명으로 되어있잖아 · 빈 앰블럼·채워진 앰블럼이랑 툴팁으로 설명 전환 · 진짜 갓겜처럼」) — 열전 세 판의 문장 칸 셋.
+   * 깬 판은 장수 속성 빛 위에 문장이 살고, 못 깬 판은 잿빛 문장(raid/emblem-*-dim.png · 폰에선 CSS 필터가 안 먹어 구운 그림).
+   * 글은 툴팁으로: 머리 = 각성하는 법 · 칸 = 그 판 이름과 깼는지. 보옥 그림(칸 테)은 저녁에 그림 주문 → aw-socket 자리에 갈아 끼운다.
+   */
+  function awakenSlotsHtml(x: Hero, heroes: Readonly<Record<string, readonly string[]>>, cleared: boolean, done: number, toggle: string): string {
+    const e = elemOf(x)
+    const how = tr('aw.how', { stages: AWAKEN_STAGES.map(st => rk(HAEBI_STAGES[st].name)).join(' · ') })
+    const slots = AWAKEN_STAGES.map((st, i) => {
+      const on = sameIds(x.id).some(id => heroes[id]?.includes(st) === true)
+      const glow = on && e !== undefined ? `<img class="awglow" src="${ART}fx/awaken/orb-${e}.png" alt="">` : ''
+      return `<i class="awsk${on ? ' on' : ''}" style="--i:${i}" data-tip="${esc(rk(HAEBI_STAGES[st].name))}" data-more="${esc(tr(on ? 'aw.slotDone' : 'aw.slotTodo'))}">${glow}<img class="awem" src="${ART}raid/emblem-${st}${on ? '' : '-dim'}.png" alt="">${on ? '<b>✓</b>' : ''}</i>`
+    }).join('')
+    const head = `<div class="awh" data-tip="${esc(cleared ? tr('aw.cleared') : tr('aw.notCleared', { n: done, all: AWAKEN_STAGES.length }))}" data-more="${esc(how + (x.ascended === true ? ` ${tr('aw.keepTip')}` : ''))}"><b>${tr('aw.title')}</b><small>${done}/${AWAKEN_STAGES.length}</small><i class="awq">?</i></div>`
+    return `<div class="trial-card awk${cleared ? ' full' : ''}" style="margin:12px 0">${head}<div class="awrow">${slots}</div>${toggle}</div>`
+  }
   function raidBannerFor(r: Realm, small = false, tale = false): string {
     const b = tale ? null : mapRaidBounty(r), rw = bountyReward(r)
     const story = tale ? { title: tr('rb.jinwi.title'), line: tr('rb.jinwi.line') } : undefined

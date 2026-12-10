@@ -95,7 +95,7 @@ export const AUD_CSS = `
 .ap .pact .pflags .fem { width: 54px; height: 54px; } .ap .pact .pflags .fem:first-child { animation: pflagl .6s cubic-bezier(.3, 1.4, .5, 1) .5s both; } .ap .pact .pflags .fem:last-child { animation: pflagr .6s cubic-bezier(.3, 1.4, .5, 1) .5s both; }
 .ap .pact .pflags i { font-style: normal; font-size: 28px; color: var(--gold); text-shadow: 0 0 12px #000; animation: audpop .5s cubic-bezier(.3, 1.6, .5, 1) .95s both; }
 .ap .pact.bad .pflags i { color: #ff6a4a; }
-.ap .pact .psay { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: 6%; width: min(560px, 60%); z-index: 2; padding: 10px 14px; border-radius: 14px; background: #f3ead6; color: #2a1d10; font-size: clamp(14px, 2vw, 18px); line-height: 1.5; text-align: center; box-shadow: 0 6px 20px #000a; animation: audup .35s ease-out 1s both; }
+.ap .pact .psay { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: 6%; width: min(560px, 60%); z-index: 2; padding: 10px 14px; border-radius: 14px; background: #f3ead6; color: #2a1d10; font-size: clamp(14px, 2vw, 18px); line-height: 1.5; text-align: center; word-break: keep-all; text-wrap: balance; box-shadow: 0 6px 20px #000a; animation: audup .35s ease-out 1s both; }
 .ap .pact.bad .psay { background: #2a0e0a; color: #ffd8cc; border: 1.5px solid #c8503a; }
 .ap .pact .psay i { font-style: normal; opacity: 0; animation: audch .01s linear var(--d) forwards; }
 /* 새 나라 소개 — 깃발 하나가 크게 튀어나오고, 왼쪽 아래에 도읍과 우리와의 사이 (discovery.stepMeet · FOCUS G) */
@@ -111,6 +111,16 @@ export const AUD_CSS = `
 .ap .landc .pactt { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .ap .landc .pactt b { font-size: clamp(22px, 4.2vw, 32px); color: #ffd77a; text-shadow: 0 2px 8px #000; animation: bigslam .55s cubic-bezier(.3, 1.6, .5, 1) .35s both; }
 .ap .landc.lost .pactt b { color: #ff8a70; } .ap .landc .pactt span { font-size: 15px; color: #efe6d2; animation: audup .4s ease-out .8s both; }
+.ap .landc .pactt b, .ap .landc .pactt span { word-break: keep-all; text-wrap: balance; }
+/* 폰 가로 — 세로로 쌓으면 그림 판이 제목·단추에 눌려 납작한 띠(높이 118px)가 되고 말풍선이 깃발을 덮었다 (형 12-10 스크린샷) → 그림은 왼쪽에 16:9 그대로, 제목·확인은 오른쪽 */
+@media (orientation: landscape) and (max-height: 600px) {
+  .ap.ap .mcard.fulld.landc:has(> .pact, > .plotv) { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto auto auto 1fr; column-gap: 22px; align-items: center; }
+  .ap .landc:has(> .pact, > .plotv) > .mt { grid-column: 1 / -1; grid-row: 1; }
+  .ap .landc > :is(.pact, .plotv) { grid-column: 1; grid-row: 2 / -1; width: 100%; max-height: calc(100dvh - 76px); align-self: center; justify-self: center; }
+  .ap .landc:has(> .pact, > .plotv) > .pactt { grid-column: 2; grid-row: 3; }
+  .ap .landc:has(> .pact, > .plotv) > .landok { grid-column: 2; grid-row: 4; margin-top: 14px; }
+  .ap .landc:has(> .pact, > .plotv) > .fdnote { grid-column: 2; grid-row: 5; }
+}
 /* 공작 큰 화면 — 누가 · 어디에 · 무엇을 · 성공/실패 도장 (형 10-26) */
 .ap .plotv { position: relative; aspect-ratio: 16 / 9; width: min(100%, calc(62vh * 16 / 9)); align-self: center; border-radius: 16px; overflow: hidden; box-shadow: 0 14px 40px #000c; }
 .ap .plotv .pbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: audbg 2.4s ease-out both; }

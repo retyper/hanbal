@@ -9,12 +9,15 @@
 import type { History } from './front.ts'
 import { lang, t as tr } from '../../i18n/index.ts'
 
-const W = 300
-const H = 160
-const LEFT = 56
-const RIGHT = W - 9
+/** 판은 넓게 (500×180) — 300×160 이던 판을 640px 칸에 늘리니 축 글씨가 21px 로 부풀어 둘레 글(12~15px)보다 컸다 (형 12-10 스크린샷) · 이제 1.2배쯤 */
+const W = 500
+const H = 180
+const LEFT = 54
+const RIGHT = W - 10
 const TOP = 12
-const BOTTOM = 129
+const BOTTOM = 154
+/** 축 글씨 (판 단위) */
+const AXIS_FONT = 11.5
 /** all 의 칸 · me 의 이름 · 단위 */
 const METRICS = [
   { i: 2, key: 'men', get name() { return tr('rg.men') }, get unit() { return tr('rg.menU') } },
@@ -86,7 +89,7 @@ export function riseGraphHtml(h: History, k: RiseKit): string {
       const y = BOTTOM - fraction * (BOTTOM - TOP)
       const value = axisNumber(max * fraction)
       svg += `<line x1="${LEFT}" y1="${y}" x2="${RIGHT}" y2="${y}" stroke="#ffffff2c" stroke-width="1"/>`
-      svg += `<text x="${LEFT - 5}" y="${y + 3}" text-anchor="end" fill="#cfc3ad" font-size="10">${value}${m.unit}</text>`
+      svg += `<text x="${LEFT - 5}" y="${y + 3}" text-anchor="end" fill="#cfc3ad" font-size="${AXIS_FONT}">${value}${m.unit}</text>`
     }
     const marks = [...new Set([0, Math.floor((h.length - 1) / 2), h.length - 1])]
     marks.forEach((idx, pos) => {
@@ -95,7 +98,7 @@ export function riseGraphHtml(h: History, k: RiseKit): string {
       const x = LEFT + (idx / (h.length - 1)) * (RIGHT - LEFT)
       const anchor = pos === 0 ? 'start' : pos === marks.length - 1 ? 'end' : 'middle'
       svg += `<line x1="${x}" y1="${BOTTOM}" x2="${x}" y2="${BOTTOM + 4}" stroke="#ffffff66" stroke-width="1"/>`
-      svg += `<text x="${x}" y="${H - 7}" text-anchor="${anchor}" fill="#cfc3ad" font-size="10">${k.esc(k.dateOf(point.s))}</text>`
+      svg += `<text x="${x}" y="${H - 7}" text-anchor="${anchor}" fill="#cfc3ad" font-size="${AXIS_FONT}">${k.esc(k.dateOf(point.s))}</text>`
     })
     for (const x of theirs) {
       const d = pathOf(x.v, max)
