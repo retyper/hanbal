@@ -1,5 +1,5 @@
 import type { CastState, Kit } from './haebi.ts'
-import {signatureKit,signatureMoves} from './signature-moves.ts'
+import {classicSignature,releaseCel,signatureKit,signatureMoves} from './signature-moves.ts'
 
 // Seconds after the cut-in, at normal play speed. Contact is shared by the picture and the simulation.
 export const SKILL_BEATS = {
@@ -16,6 +16,7 @@ export const SKILL_BEATS = {
 export interface SkillAction {
   cast: CastState
   signature?: true
+  extendedPose?: true
   castAim?: number
   weightedSpear?: true
   elapsed: number
@@ -32,9 +33,14 @@ export const SPEAR_WHIP_START = .642
 const weightedBeat = { contact: SKILL_BEATS.spear.contact, settle: .68 } as const
 export function skillBeat(kit:Kit,a:SkillAction) {
   if(a.signature && signatureKit(kit)){
-    const move=signatureMoves[kit], contact=move.frames[7]
+    if(!a.extendedPose){
+      const [contact,end]=classicSignature[kit]
+      return {contact,settle:end-contact}
+    }
+    const move=signatureMoves[kit], contact=move.frames[releaseCel]
     return {contact,settle:move.end-contact}
   }
+  if(kit==='dagger' && a.extendedPose)return {contact:.64,settle:.78}
   return kit==='spear' && a.weightedSpear ? weightedBeat : SKILL_BEATS[kit]
 }
 
@@ -213,11 +219,19 @@ const otherFrames = Object.fromEntries(Object.entries(weaponPoses).map(([kit, be
   keys.push([beats[beats.length - 1]![0],ready])
   return [kit,bake(keys)]
 })) as Record<keyof typeof weaponPoses, Frame[]>
+export function daggerPoseTime(a:SkillAction){
+  if(a.landAt===undefined)return a.extendedPose ? a.elapsed*.34/.64 : a.elapsed
+  const t=a.elapsed-a.landAt
+  if(!a.extendedPose)return t
+  if(t<=.055)return t*.075/.055
+  if(t<=.33)return .075+(t-.055)*.125/.275
+  return .20+Math.min(1,(t-.33)/.45)*.12
+}
 export function skillRigFrame(kit: Kit, a: SkillAction) {
   if (kit !== 'spear' && kit !== 'dagger') return frameAt(otherFrames[kit], a.elapsed)
   if (kit === 'spear') return frameAt(spearFrames, a.weightedSpear ? weightTime(a.elapsed) : a.elapsed)
-  if (a.landAt !== undefined) return frameAt(landingFrames, a.elapsed - a.landAt)
+  if (a.landAt !== undefined) return frameAt(landingFrames, daggerPoseTime(a))
   if (a.strike !== undefined) return frameAt(cutFrames[a.strike]!, a.elapsed - (a.strikeAt ?? a.elapsed))
-  return frameAt(daggerFrames, a.elapsed)
+  return frameAt(daggerFrames, daggerPoseTime(a))
 }
 export const PHANTOM_POSE_COUNT = cuts.length

@@ -1,3 +1,4 @@
+import {drawAxeEarth} from './axe-earth.ts'
 import { drawDamageDigits } from './damage-digits.ts'
 import { criticalFinishFrames, criticalFinishFocus, criticalFinishHandled, drawCriticalFinishFrames } from './critical-finish.ts'
 import { enemyWeaponImpactPose } from './weapon-reaction.ts'
@@ -12,7 +13,7 @@ import { skillRigFrame, skillBeat } from './skill-motion.ts'
 import { brakeTravel, spatialSkillPose } from './skill-space.ts'
 import { launchPose } from './spear-launch.ts'
 import { drawLaunchGround,drawSpearEarth } from './spear-impact-view.ts'
-import {signatureKit} from './signature-moves.ts'
+import {slingFlight,signatureKit} from './signature-moves.ts'
 import {drawSignature} from './signature-view.ts'
 import { drawPaintedSkill, skillCelFile, spearNumberLift, fitSpearNumberLift, SPEAR_CEL_CONTACT } from './skill-cels.ts'
 import { drawSkillMesh } from './skill-mesh.ts'
@@ -338,8 +339,27 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
   let returnYaw=0
   if (action.returnFrom && action.landAt !== undefined && !calmMotion) {
     const dx=action.returnFrom.x-s.x, dy=action.returnFrom.y-s.y
-    const travel=brakeTravel(dx,dy,action.elapsed-action.landAt,h)
+    const travel=brakeTravel(dx,dy,action.elapsed-action.landAt,h,action.extendedPose)
     ctx.translate(travel.x,travel.y-travel.lift)
+    if(action.extendedPose && (dx || dy)){
+      const age=action.elapsed-action.landAt
+      const ux=dx/Math.hypot(dx,dy),uy=dy/Math.hypot(dx,dy)
+      if(age<.055){
+        ctx.save();ctx.globalAlpha*=.55;ctx.strokeStyle='#ac91d0';ctx.lineWidth=2
+        for(const offset of [-.48,-.32,-.20]){
+          ctx.beginPath();ctx.moveTo(ux*h*.18,offset*h);ctx.lineTo(ux*h*.95,offset*h+uy*h*.77);ctx.stroke()
+        }
+        ctx.restore()
+      }else if(age<.38){
+        const t=(age-.055)/.325
+        ctx.save();ctx.globalAlpha*=(1-t)*.67;ctx.fillStyle='#ba9a76'
+        for(let i=0;i<5;i++){
+          const dist=h*(.07+i*.055+t*.40)
+          ctx.fillRect(ux*dist,uy*dist-2-Math.sin(t*Math.PI)*((i%3)+1)*2,2+i%2,2)
+        }
+        ctx.restore()
+      }
+    }
     if (dx || dy) returnYaw=Math.atan2(dy,-dx*face)
   }
   ctx.save(); ctx.translate(0,-h*.03); ctx.scale(face * scale,scale)
@@ -352,7 +372,7 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
   const file=skillCelFile(awakenedLook(s)?heroArt.awake:heroArt.base,kit)
   const painting=file && images.get(file)
   if (action.signature && signatureKit(kit) && painting) {
-    drawSignature(ctx,painting,kit,action.elapsed)
+    drawSignature(ctx,painting,kit,action.elapsed,!action.extendedPose,calmMotion)
   } else if (kit === 'spear' || kit === 'dagger') {
     let impactX: number, impactY: number
     if (painting) {
@@ -374,7 +394,8 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
   ctx.restore()
   if (native > 0) {
     ctx.globalAlpha *= Math.min(1,native)
-    sprite(ctx, images, path, 0, 0, h, idleFrame(s.t), face, false, density)
+    const idleFace=kit==='dagger' && action.extendedPose && action.landAt!==undefined ? s.face : face
+    sprite(ctx, images, path, 0, 0, h, idleFrame(s.t), idleFace, false, density)
   }
   ctx.restore()
 }
@@ -527,27 +548,13 @@ function drawSnares(ctx: CanvasRenderingContext2D, s: HaebiRun) {
 /** 비기 그림 (판 상태는 읽기만) — f.ult 묶음마다 꼴이 다르다. 폰 프레임: filter·shadowBlur·그라디언트 없이 그림 띠와 선만 */
 function drawUlt(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, f: HaebiRun['fx'][number], age: number) {
   const kit = f.ult!, color = (f.awakened ?? f.tru) ? TRUE_COLOR[kit] : ULT_COLOR[kit], len = Math.hypot(f.x2 - f.x, f.y2 - f.y), lead = f.kind === 'skill'
-  if (drawAwakeUlt(ctx, images, f, age, kit === 'axe' ? U.axe.burst * areaScale(s) : 0, (x, y, alpha) => {
+  if (kit === 'axe') return true
+  if (drawAwakeUlt(ctx, images, f, age, 0, (x, y, alpha) => {
     ctx.save(); ctx.globalAlpha *= alpha; sprite(ctx, images, heroSprite(s), x, y, heroH(s), 12, Math.cos(f.angle) < 0 ? -1 : 1); ctx.restore()
   })) return true
   if ((f.awakened ?? f.tru) && lead) trueFlare(ctx, kit === 'sling' ? f.x2 : f.x, kit === 'sling' ? f.y2 : f.y, age)
   ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
-  if (kit === 'axe') {
-    // 천지개벽: 땅이 앞으로 갈라져 나간다 — 바닥 빛 띠 · 지그재그 금 · 금을 따라 차례로 터지는 흙불
-    const reach = len * Math.min(1, age * 2.4), r = f.r
-    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.angle)
-    ctx.globalAlpha *= .3 * (1 - age); ctx.fillRect(0, -r * .55, reach, r * 1.1); ctx.restore()
-    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.angle)
-    for (const [w, c] of [[9, '#2a1407'], [3, color]] as const) {
-      ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(0, 0)
-      for (let d = 26, i = 1; d < reach; d += 26, i++) ctx.lineTo(d, Math.sin(i * 2.3) * r * .28)
-      ctx.lineTo(reach, 0); ctx.stroke()
-    }
-    for (let d = 40, i = 0; d < reach; d += 80, i++) impact(ctx, images, d, Math.sin(i * 1.7) * r * .2 - 8, r * .75, Math.max(0, age * 1.7 - i * .06))
-    ctx.restore()
-    impact(ctx, images, f.x, f.y - 8, U.axe.burst * areaScale(s), age)   // 내려찍은 발밑
-    if (age < .45) axe(ctx, images, f.x, f.y - C.heroShotHeight, f.angle - 1.4 + Math.min(1, age * 5) * 1.4, 54)
-  } else if (kit === 'bow') {
+  if (kit === 'bow') {
     // 파천일섬: 큰 화살 한 대가 화면 끝까지 — 지나간 자리에 빛줄기가 남아 옅어진다
     const head = len * Math.min(1, age * 3.2)
     ctx.save(); ctx.translate(f.x, f.y - C.heroShotHeight); ctx.rotate(f.angle); ctx.globalCompositeOperation = 'lighter'
@@ -570,13 +577,17 @@ function drawUlt(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageEle
       stamp(ctx, images, 'raid/javelin.png', f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr * .6 - 30 - age * 80, 74, -Math.PI / 2 + Math.cos(a) * .35)
     }
   } else if (kit === 'sword') {
-    // 섬광참: 지나온 줄에 번개가 남고, 장수 잔상 넷 · 베기 셋
-    ctx.save(); ctx.globalAlpha *= .32 * (1 - age)
-    for (let i = 0; i < 4; i++) { const k = i / 4; sprite(ctx, images, heroSprite(s), f.x + (f.x2 - f.x) * k, f.y + (f.y2 - f.y) * k, heroH(s), 12, Math.cos(f.angle) < 0 ? -1 : 1) }
+    // A narrow front travels along the actual dash vector and leaves a fading cut.
+    const reach=len*Math.min(1,.08+age*7),tail=Math.max(0,reach-len*.55)
+    ctx.save();ctx.translate(f.x,f.y-C.heroShotHeight);ctx.rotate(f.angle)
+    ctx.globalCompositeOperation='lighter'
+    ctx.fillStyle='#9bcfff';ctx.globalAlpha*=1-age
+    ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(reach,-1);ctx.lineTo(tail,5);ctx.closePath();ctx.fill()
+    if(reach>4){
+      ctx.translate(tail,0)
+      stripAlong(ctx,images.get('raid/lightning-strip.png'),age,Math.max(1,reach-tail),f.r*.36)
+    }
     ctx.restore()
-    ctx.save(); ctx.translate(f.x, f.y - C.heroShotHeight); ctx.rotate(f.angle); ctx.globalCompositeOperation = 'lighter'
-    stripAlong(ctx, images.get('raid/lightning-strip.png'), age, len, f.r * .8); ctx.restore()
-    for (let i = 1; i <= 3; i++) effectStrip(ctx, images, 'slash', f.x + (f.x2 - f.x) * i / 4, f.y + (f.y2 - f.y) * i / 4 - C.heroShotHeight, f.r * .9, Math.min(1, age + i * .08), f.angle + i * 1.3)
   } else if (kit === 'dagger') {
     if (!f.r) {
       // 사라짐(첫 조각)·돌아옴: 그림자 연기 · 돌아오는 줄
@@ -611,13 +622,21 @@ function drawUlt(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageEle
       // 돌벼락 예고: 떨어질 둘레에 짙어지는 그림자 · 하늘에서 쏟아지는 돌 줄기 · 장수 머리 위로 크게 도는 팔매
       ctx.save(); ctx.globalAlpha *= .35 * (1 - age * .6); ctx.fillStyle = '#1a120a'; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * .62, 0, 0, Math.PI * 2); ctx.fill()
       ctx.globalAlpha = Math.min(1, (1 - age) * 2); ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * .62, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore()
-      for (let i = 0; i < 9; i++) {
-        const k = (age * 3 + i * .37) % 1, a = i * 2.4, rr = f.r * Math.sqrt((i + .5) / 9)
-        stamp(ctx, images, ROCK, f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr * .62 - (1 - k) * 300, 18 + (i % 3) * 5, k * 6 + i)
+      if(f.face!==undefined){
+        const k=age*f.total/slingFlight
+        if(k<1){
+          const scale=heroH(s)*C.heroBodyRef/188
+          const x0=f.x2+f.face*88*scale,y0=f.y2-105*scale
+          const endX=f.x+f.r*Math.sqrt(.5/(U.sling.waves*U.sling.stones))
+          const x=x0+(endX-x0)*k,y=y0+(f.y-y0)*k-4*k*(1-k)*128
+          stamp(ctx,images,ROCK,x,y,14+7*k,k*8)
+        }
+      }else{
+        for(let i=0;i<9;i++){
+          const k=(age*3+i*.37)%1,a=i*2.4,rr=f.r*Math.sqrt((i+.5)/9)
+          stamp(ctx,images,ROCK,f.x+Math.cos(a)*rr,f.y+Math.sin(a)*rr*.62-(1-k)*300,18+(i%3)*5,k*6+i)
+        }
       }
-      const hx = f.x2, hy = f.y2 - C.heroShotHeight - 26, spin = age * 26
-      ctx.save(); ctx.globalAlpha *= 1 - age; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(hx, hy, 34, 12, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore()
-      stamp(ctx, images, ROCK, hx + Math.cos(spin) * 34, hy + Math.sin(spin) * 12, 16, spin)
       return
     }
     // 떨어진 돌 하나: 흙먼지 터짐 · 땅에 박혔다 튀어 오르는 돌
@@ -1016,6 +1035,13 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   const aura = heroAura(s, images), danger = collectThreats(s)
   // 그을린 자국 (홍련 부적·뇌화 폭발 자리 · 11-23) — 땅에 먼저
   trackScorch(s, f => (blastOf.get(f) ?? 0) !== 0); drawScorch(ctx, s); drawBossGround(ctx)
+  for(const f of s.fx){
+    if(f.ult!=='axe' || (f.kind!=='skill' && f.kind!=='ult'))continue
+    const age=1-(f.life-(ending?.effectTime??0))/f.total
+    if(age<0 || age>=1)continue
+    if((f.awakened??f.tru) && drawAwakeUlt(ctx,images,f,age,U.axe.burst*areaScale(s)))continue
+    drawAxeEarth(ctx,f,age,(f.face??0)*heroH(s)*C.heroBodyRef*(207-128)/188)
+  }
   // 내 발밑 표식 — 맞을 자리 안에 서 있으면 옅게 물러난다
   if (!decal(ctx, images, 'mark-hero', s.x, s.y, 72, 32, danger ? K.own.heroMarkDim : K.own.heroMark)) { ctx.strokeStyle = '#f9d89788'; ctx.fillStyle = '#ffd97726'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(s.x, s.y, 29, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke() }
   if (aura) drawAuraGround(ctx, aura, auraAt)

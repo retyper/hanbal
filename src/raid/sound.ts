@@ -54,6 +54,7 @@ const FILES = {
   bolt: [X + 'bolt_1.ogg', X + 'bolt_2.ogg'], light: [X + 'light_1.ogg', X + 'light_2.ogg'], earth: [X + 'earth_1.ogg', X + 'earth_2.ogg'], skillHit: [X + 'skill_hit.ogg'],
   hitN: [X + 'hit_n1.ogg', X + 'hit_n2.ogg'], hitC: [X + 'hit_c1.ogg', X + 'hit_c2.ogg', X + 'hit_c3.ogg'],
   down: [X + 'down_1.ogg', X + 'down_2.ogg', X + 'down_3.ogg'], fall: [X + 'fall_1.ogg'], popClip: [X + 'pop_1.ogg'],
+  crack: [X+'whip-crack.wav'], slingBreak: [X+'sling-break.wav'],
   whirl: [SLING.whirl], stone: [SLING.impact],
   /** 불의 무녀 장군의 방울 (포효 대신) — 방울 묶음과 같은 소리 */
   bell: [R + 'tap_bell_g1.wav', R + 'tap_bell_g2.wav', R + 'tap_bell_g3.wav'],
@@ -286,6 +287,7 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
   const critHit = (at = 0) => { chime(F.crit.hz, F.pingRatios, F.crit.ms / 1000, F.crit.ping * volume('sfx'), null, at); sfx('hitC', V.critClip, 0, 1, at) }
   /** 이미 소리를 낸 투사체·이펙트 (새로 생긴 것만 낸다) */
   const seen = new WeakSet<object>()
+  const whirlPhase = new WeakMap<object,number>()
   const slams = slamWatcher()
   /** 12-01 보스 박자 (boss-beat.ts): 준비 상승음 · 큰 보스 땅 치는 수의 「쿵」 · 돌 튐(30ms 늦게) — 이미 있는 소리만 겹친다 */
   const beats = bossBeatWatcher()
@@ -375,7 +377,15 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
         seen.add(swing)
         play('weapon', WEAPON.spear[0][0]!, V.swing * volume('sfx'), 0, .88, V.maxVoices)
       }
-      if (s.attack > prev.attack && !swing) { play('weapon', any(WEAPON[kit][0]), V.swing * volume('sfx'), 0, WEAPON[kit][1] * (.95 + (n % 5) * .025), V.maxVoices) }  // 평타엔 목소리 없음 (형 11-16: 「기합은 스킬 쓸 때만」)
+      const windup=s.skillAction
+      if(kit==='sling' && windup?.extendedPose && !windup.released){
+        const phase=windup.elapsed>=.99?3:windup.elapsed>=.76?2:windup.elapsed>=.35?1:0
+        if(on && phase>(whirlPhase.get(windup)??0)){
+          const sweep=play('slingOrbit',SLING.whirl,V.whirl*(.40+.12*phase)*volume('sfx'),0,.92+.22*phase,V.maxVoices+F.reserve,bus)
+          if(sweep)whirlPhase.set(windup,phase)
+        }
+      }
+      if (s.attack > prev.attack && !swing && !(windup?.extendedPose && windup.released)) { play('weapon', any(WEAPON[kit][0]), V.swing * volume('sfx'), 0, WEAPON[kit][1] * (.95 + (n % 5) * .025), V.maxVoices) }  // 평타엔 목소리 없음 (형 11-16: 「기합은 스킬 쓸 때만」)
       if (s.hurt > prev.hurt) { sfx('hurt', V.hurt); say(ouch, V.groan, V.groanGap) }
       // 쓰러진 수만큼 한꺼번에 — 줄 세우지 않는다 (형: 「겹쳐서도 들려야 하는데 … 순서대로 들림」)
       // 묶음은 hitGap 초에 한 번 (늑대 떼에 프레임마다 넷씩 새로 틀어 동시에 수십 개 · 11-18) · 그 사이 쓰러진 것은 다음 묶음 수에 든다
@@ -388,7 +398,7 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
         cast = tierOf(s.cast?.kind === 'ult' && (s.cast.awakened ?? s.cast.tru))
         if (s.cast?.kind === 'ult' && s.cast.awakened && s.cast.seq !== undefined && heroVoiceFile && clips.has(heroVoiceFile)) pendingHeroVoice = { cast: s.cast, file: heroVoiceFile }
         else say(shout, V.skill)
-        if (room(F.reserve)) castTick(cast); if (kit === 'sling') sfx('whirl', V.whirl)
+        if (room(F.reserve)) castTick(cast); if (kit === 'sling' && !s.extendedPose) sfx('whirl', V.whirl)
       }
       if (pendingHeroVoice) {
         if (s.cast !== pendingHeroVoice.cast || s.state !== 'playing') pendingHeroVoice = null
@@ -425,7 +435,12 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
         else if (room()) { if (b.heavy && !b.champion && !slam.length && room(2)) quake(true); sfx(b.heavy ? 'stone' : 'wind', b.heavy ? V.stone : V.magic * .7, V.stoneGap, b.heavy ? .8 : .9, .03) }
       }
       // 비기가 터짐(한 프레임에 하나 · 가장 높은 계단) · 크리티컬 「핑」은 한 프레임 한 번 · crit.gap 틈 · 소리 수 한도면 버린다
-      if (skill) impact(skill)
+      if(skill){
+        const snap=s.skillAction?.extendedPose && s.skillAction.signature && fresh.some(f=>f.kind==='skill') &&
+          (kit==='whip'?'crack':kit==='sling'?'slingBreak':null)
+        if(snap)play(snap,FILES[snap][0],.82*volume('sfx'),0,1,V.maxVoices+F.reserve,bus)
+        else impact(skill)
+      }
       if (crits > 0 && ctx && ctx.currentTime - critAt >= F.crit.gap && room()) { critAt = ctx.currentTime; critHit() }
       // 적이 맞는 「둑」 — 이 프레임에 맞은 것을 한 묶음으로 (여럿이면 조금 크게) · thudGap 안이면 다음 묶음에 더한다 · 한도면 버린다
       thudN += hitN; thudD += hitD

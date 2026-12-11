@@ -1,6 +1,6 @@
 import type { Kit } from './haebi.ts'
 import {signatureKit,signatureMoves} from './signature-moves.ts'
-import { SKILL_BEATS, SPEAR_FLIGHT, SPEAR_WHIP_START, skillRigFrame, type SkillAction } from './skill-motion.ts'
+import { SKILL_BEATS, SPEAR_FLIGHT, SPEAR_WHIP_START, daggerPoseTime, skillRigFrame, type SkillAction } from './skill-motion.ts'
 
 type CelKey = readonly [from: number, cel: number]
 const SPEAR = 'raid/ult-haesol.webp'
@@ -26,6 +26,9 @@ const vanish: readonly CelKey[] = [[0,0],[.052,soriCrouch],[.104,1],[.185,2],[.2
 const landing: readonly CelKey[] = [[0,22],[.018,24],[.05,8],[.075,25],[.099,9],[.12,26],[.15,34],[.178,10],[.205,35],[.264,11]]
 // The five contact cels keep their original beats. Each contact turns through
 // a new painted follow-through before the next target.
+const extendedLanding:readonly CelKey[]=[
+  [0,36],[.055,37],[.11,38],[.19,39],[.32,40],[.43,41],[.55,35],[.68,11],
+]
 const cuts = [[3,29,14],[4,30,16],[17,31,18],[19,32,20],[7,33,soriCrouch]] as const
 const groundTips: Readonly<Partial<Record<number, readonly [number, number]>>> = {
   9:[62.3,6.7], 21:[57.1,9.6], 10:[61.7,4.5], 22:[63.5,4.9], 26:[61.4,10.2], 29:[63,6], 30:[63,6],
@@ -50,8 +53,8 @@ function timedCel(keys: readonly CelKey[], t: number) {
 
 export function skillCel(kit: 'dagger'|'spear', action: SkillAction) {
   if (kit==='spear') return timedCel(action.weightedSpear ? weightedSwing : spearSwing,action.elapsed)
-  if (action.landAt!==undefined) return timedCel(landing,action.elapsed-action.landAt)
-  if (action.strike===undefined) return timedCel(vanish,action.elapsed)
+  if (action.landAt!==undefined) return action.extendedPose ? timedCel(extendedLanding,action.elapsed-action.landAt) : timedCel(landing,daggerPoseTime(action))
+  if (action.strike===undefined) return timedCel(vanish,daggerPoseTime(action))
   const age=action.elapsed-(action.strikeAt??action.elapsed)
   return cuts[action.strike%cuts.length]![age<.025?0:age<.05?1:2]
 }
@@ -142,7 +145,11 @@ export function drawPaintedSkill(ctx: CanvasRenderingContext2D, image: HTMLImage
   ctx.save()
   if (kit==='spear' && !reduced) drawBladeTrail(ctx,cell,action,x,y)
   ctx.translate(x,y)
-  if (kit==='dagger' && action.landAt!==undefined) ctx.scale(landingFace,1)
+  if (kit==='dagger' && action.landAt!==undefined) {
+    // The new arrival faces left in the atlas. The two original ready poses face right.
+    const orient=action.extendedPose && cell<36 ? -landingFace : landingFace
+    ctx.scale(orient,1)
+  }
   ctx.drawImage(image,cell%6*344,Math.floor(cell/6)*296,344,296,-83,-127,172,148)
   ctx.restore()
 }

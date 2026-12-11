@@ -21,12 +21,13 @@ function angles(keys:readonly RotationKey[], t:number):Pair {
 }
 
 const PALM_DOWN=.075, STOP=.20
-export function brakeTravel(dx:number,dy:number,age:number,height:number) {
+export function brakeTravel(dx:number,dy:number,age:number,height:number,extended=false) {
   const distance=Math.hypot(dx,dy)
-  const slide=Math.min(distance*.28,height*.36)
-  const inbound=Math.max(0,Math.min(1,age/PALM_DOWN))
-  const braking=Math.max(0,Math.min(1,(age-PALM_DOWN)/(STOP-PALM_DOWN)))
-  const remaining=age<PALM_DOWN ? distance+(slide-distance)*inbound : slide*(1-braking)**2
+  const plant=extended ? .055 : PALM_DOWN, stop=extended ? .33 : STOP
+  const slide=extended?Math.min(distance*.38,height*.68):Math.min(distance*.28,height*.36)
+  const inbound=Math.max(0,Math.min(1,age/plant))
+  const braking=Math.max(0,Math.min(1,(age-plant)/(stop-plant)))
+  const remaining=age<plant ? distance+(slide-distance)*inbound : slide*(1-braking)**2
   const ratio=distance ? remaining/distance : 0
   const lift=Math.min(distance*.10,height*.22)*4*inbound*(1-inbound)
   return { x:dx*ratio,y:dy*ratio,lift,slide:distance ? slide/distance : 0,braking,remaining }
