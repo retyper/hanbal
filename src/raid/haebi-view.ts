@@ -1,3 +1,4 @@
+import {drawLandingDust,landingBeat,landingSample,swordBrake} from './skill-travel.ts'
 import {drawAxeEarth} from './axe-earth.ts'
 import { drawDamageDigits } from './damage-digits.ts'
 import { criticalFinishFrames, criticalFinishFocus, criticalFinishHandled, drawCriticalFinishFrames } from './critical-finish.ts'
@@ -337,7 +338,27 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
     kit === 'dagger' && action.landAt === undefined ? 0 : (recover - beat.settle + .09) / .09)
   const scale = h * C.heroBodyRef / 50
   let returnYaw=0
-  if (action.returnFrom && action.landAt !== undefined && !calmMotion) {
+  if(action.swordDash && !calmMotion){
+    const travel=landingSample(action.swordDash,action.elapsed-action.swordDash.start,swordBrake)
+    ctx.translate(0,-travel.lift*.36)
+  }
+  if(action.landingPath && action.landAt!==undefined){
+    const path=action.landingPath,age=action.elapsed-action.landAt
+    if(!calmMotion){
+      const sample=landingSample(path,age)
+      ctx.translate(0,-sample.lift)
+      if(age<landingBeat.palm){
+        const dx=path.fromX-path.x,dy=path.fromY-path.y,d=Math.hypot(dx,dy)
+        if(d>3){
+          ctx.save();ctx.strokeStyle='#ac91d0';ctx.lineWidth=2;ctx.globalAlpha*=.52
+          for(const offset of [-.44,-.29]){
+            ctx.beginPath();ctx.moveTo(dx/d*h*.12,offset*h);ctx.lineTo(dx/d*h*.83,offset*h+dy/d*h*.71);ctx.stroke()
+          }
+          ctx.restore()
+        }
+      }
+    }
+  }else if (action.returnFrom && action.landAt !== undefined && !calmMotion) {
     const dx=action.returnFrom.x-s.x, dy=action.returnFrom.y-s.y
     const travel=brakeTravel(dx,dy,action.elapsed-action.landAt,h,action.extendedPose)
     ctx.translate(travel.x,travel.y-travel.lift)
@@ -376,8 +397,8 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
   } else if (kit === 'spear' || kit === 'dagger') {
     let impactX: number, impactY: number
     if (painting) {
-      const landingFace=action.returnFrom && (action.returnFrom.x-s.x)*face<0 ? -1 : 1
-      drawPaintedSkill(ctx,painting,kit,action,pose.hip[0],Math.max(pose.foot[1],pose.rearFoot[1]),landingFace,calmMotion)
+      const landingFace=action.landingPath ? -action.landingPath.face*face : action.returnFrom && (action.returnFrom.x-s.x)*face<0 ? -1 : 1
+      drawPaintedSkill(ctx,painting,kit,action,action.landingPath?0:pose.hip[0],action.landingPath?0:Math.max(pose.foot[1],pose.rearFoot[1]),landingFace,calmMotion)
       impactX=SPEAR_CEL_CONTACT[0]
       impactY=SPEAR_CEL_CONTACT[1]
     } else {
@@ -578,7 +599,9 @@ function drawUlt(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageEle
     }
   } else if (kit === 'sword') {
     // A narrow front travels along the actual dash vector and leaves a fading cut.
-    const reach=len*Math.min(1,.08+age*7),tail=Math.max(0,reach-len*.55)
+    const dash=s.skillAction?.swordDash
+    const reach=dash && f.face!==undefined ? Math.min(len,Math.hypot(s.x-f.x,s.y-f.y)+10) : len*Math.min(1,.08+age*7)
+    const tail=Math.max(0,reach-len*.55)
     ctx.save();ctx.translate(f.x,f.y-C.heroShotHeight);ctx.rotate(f.angle)
     ctx.globalCompositeOperation='lighter'
     ctx.fillStyle='#9bcfff';ctx.globalAlpha*=1-age
@@ -595,6 +618,7 @@ function drawUlt(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageEle
       else { ctx.globalAlpha *= .6; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(f.x2, f.y2 - 30); ctx.lineTo(f.x, f.y - 30); ctx.stroke() }
       return
     }
+    if(s.skillAction?.landingPath)return
     // 환영난무: 앞 자리에서 그 적까지 보랏빛 줄 · 앞 자리에 잔상 · 적 위에 엇갈린 베기 둘
     ctx.save(); ctx.globalAlpha *= .7 * (1 - age); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(f.x2, f.y2 - 30); ctx.lineTo(f.x, f.y - 30); ctx.stroke()
     ctx.globalAlpha *= .5; sprite(ctx, images, heroSprite(s), f.x2, f.y2, heroH(s), 14, f.x2 < f.x ? 1 : -1); ctx.restore()
@@ -1065,6 +1089,10 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   // 못 주운 기세는 마지막 1초에 옅어지며 사라진다 (dropLife)
   drawSnares(ctx, s)   // 채찍 조합 조임 고리 (땅 위 · 몸 아래)
   for (const d of s.drops) { if (view && !inView(view, d.x, d.y, 30)) continue; const fade = Math.min(1, C.dropLife - d.age); if (fade < 1) ctx.globalAlpha = Math.max(0, fade); stamp(ctx, images, d.value > 2 ? 'raid/essence-large.png' : 'raid/essence.png', d.x, d.y, d.value > 2 ? 23 : 15); if (fade < 1) ctx.globalAlpha = 1 }
+  const landing=s.skillAction
+  if(landing?.landingPath && landing.landAt!==undefined)
+    drawLandingDust(ctx,landing.landingPath,landing.elapsed-landing.landAt,calmMotion)
+  if(landing?.swordDash)drawLandingDust(ctx,landing.swordDash,landing.elapsed-landing.swordDash.start,calmMotion,swordBrake)
   drawGroundChests(ctx, images, s)
   if (destination) decal(ctx, images, 'mark-move', destination.x, destination.y, 30, 26, .85)
   // 발밑 그림자는 길 하나로 한 번에 칠한다 (적마다 fill 하던 것 · 폰 프레임 11-17) — 땅이라 모든 몸보다 먼저 그려도 된다

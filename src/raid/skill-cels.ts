@@ -1,3 +1,4 @@
+import {landingBeat} from './skill-travel.ts'
 import type { Kit } from './haebi.ts'
 import {signatureKit,signatureMoves} from './signature-moves.ts'
 import { SKILL_BEATS, SPEAR_FLIGHT, SPEAR_WHIP_START, daggerPoseTime, skillRigFrame, type SkillAction } from './skill-motion.ts'
@@ -29,6 +30,9 @@ const landing: readonly CelKey[] = [[0,22],[.018,24],[.05,8],[.075,25],[.099,9],
 const extendedLanding:readonly CelKey[]=[
   [0,36],[.055,37],[.11,38],[.19,39],[.32,40],[.43,41],[.55,35],[.68,11],
 ]
+const plantedLanding:readonly CelKey[]=[
+  [0,36],[landingBeat.palm,37],[.14,38],[.23,39],[landingBeat.rise,40],[.65,41],[.79,35],[.90,11],
+]
 const cuts = [[3,29,14],[4,30,16],[17,31,18],[19,32,20],[7,33,soriCrouch]] as const
 const groundTips: Readonly<Partial<Record<number, readonly [number, number]>>> = {
   9:[62.3,6.7], 21:[57.1,9.6], 10:[61.7,4.5], 22:[63.5,4.9], 26:[61.4,10.2], 29:[63,6], 30:[63,6],
@@ -53,6 +57,7 @@ function timedCel(keys: readonly CelKey[], t: number) {
 
 export function skillCel(kit: 'dagger'|'spear', action: SkillAction) {
   if (kit==='spear') return timedCel(action.weightedSpear ? weightedSwing : spearSwing,action.elapsed)
+  if(action.landingPath && action.landAt!==undefined)return timedCel(plantedLanding,action.elapsed-action.landAt)
   if (action.landAt!==undefined) return action.extendedPose ? timedCel(extendedLanding,action.elapsed-action.landAt) : timedCel(landing,daggerPoseTime(action))
   if (action.strike===undefined) return timedCel(vanish,daggerPoseTime(action))
   const age=action.elapsed-(action.strikeAt??action.elapsed)

@@ -13,7 +13,11 @@ export const SKILL_BEATS = {
   magic: { contact: .48, settle: .32 },
 } as const satisfies Record<Kit, { contact: number; settle: number }>
 
+import {landingBeat,type TravelPath,type SwordDash} from './skill-travel.ts'
+
 export interface SkillAction {
+  landingPath?:TravelPath
+  swordDash?:SwordDash
   cast: CastState
   signature?: true
   extendedPose?: true
@@ -40,6 +44,7 @@ export function skillBeat(kit:Kit,a:SkillAction) {
     const move=signatureMoves[kit], contact=move.frames[releaseCel]
     return {contact,settle:move.end-contact}
   }
+  if(kit==='dagger' && a.landingPath)return {contact:.64,settle:landingBeat.end}
   if(kit==='dagger' && a.extendedPose)return {contact:.64,settle:.78}
   return kit==='spear' && a.weightedSpear ? weightedBeat : SKILL_BEATS[kit]
 }
