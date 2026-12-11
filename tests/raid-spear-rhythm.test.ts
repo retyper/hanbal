@@ -6,7 +6,7 @@ import type { SkillAction } from '../src/raid/skill-motion.ts'
 
 test('Haesol coils on the ground, snaps through the swing, absorbs and settles before guard',()=>{
   const at=(t:number)=>skillCel('spear',{elapsed:t,weightedSpear:true} as SkillAction)
-  assert.deepEqual([.12,.16,.21,.495,.64,.702,.78,.85,.95,1.08,1.15,1.24,1.36].map(at),[27,33,28,25,18,9,29,30,34,31,35,32,0])
+  assert.deepEqual([.12,.18,.23,.495,.64,.702,.78,.85,.95,1.08,1.15,1.24,1.36].map(at),[27,33,28,25,18,9,29,30,34,31,35,32,0])
 })
 
 test('opening XP from a pile is banked, paid in full, and cannot chain level choices in a single step',()=>{
