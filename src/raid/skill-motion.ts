@@ -42,7 +42,10 @@ export function skillBeat(kit:Kit,a:SkillAction) {
       return {contact,settle:end-contact}
     }
     const move=signatureMoves[kit], contact=move.frames[releaseCel]
-    return {contact,settle:move.end-contact}
+    // Earlier extended sword recordings released control at 1.80s. Only the
+    // physical dash owns the longer recovery once its path has been created.
+    const end=kit==='sword' && !a.swordDash ? 1.80 : move.end
+    return {contact,settle:end-contact}
   }
   if(kit==='dagger' && a.landingPath)return {contact:.64,settle:landingBeat.end}
   if(kit==='dagger' && a.extendedPose)return {contact:.64,settle:.78}

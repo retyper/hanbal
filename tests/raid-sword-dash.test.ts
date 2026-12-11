@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {createHaebi,spawnMob,stepHaebi} from '../src/raid/haebi.ts'
 import {createPalisade} from '../src/raid/palisade.ts'
+import {skillBeat,type SkillAction} from '../src/raid/skill-motion.ts'
 import {skillCelFile} from '../src/raid/skill-cels.ts'
 
 for(const side of [-1,1])test('Ara cuts through a lane then brakes before recovering '+side,()=>{
@@ -52,4 +53,9 @@ test('a standing wall stops the sword body, its trail and its damage in front of
     if(s.y===p.y){finished=true;break}
   }
   assert.ok(finished)
+})
+test('recorded Ara runs from before the physical dash release control at their original time',()=>{
+  const beat=skillBeat('sword',{signature:true,extendedPose:true} as SkillAction)
+  assert.equal(beat.contact,.85)
+  assert.equal(beat.contact+beat.settle,1.80)
 })
