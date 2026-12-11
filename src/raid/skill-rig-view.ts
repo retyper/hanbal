@@ -72,8 +72,8 @@ export function rigSkin(image: HTMLImageElement | undefined, cellWidth: number, 
 
 export function drawSkillRig(ctx: CanvasRenderingContext2D, p: RigPose, weapon: Kit, skin?: RigSkin | null, elapsed = 0) {
   const edge = '#1c202a', boot = '#423b40', steel = '#b9d5d4'
-  const cloth = skin?.cloth ?? (weapon === 'dagger' ? '#655579' : '#4c8292')
-  const shade = skin?.shade ?? (weapon === 'dagger' ? '#3e344e' : '#314d61')
+  const cloth = skin?.cloth ?? (weapon === 'dagger' ? '#c59b86' : '#8eb5b6')
+  const shade = skin?.shade ?? (weapon === 'dagger' ? '#796473' : '#536e7b')
   function line(points: Point[], width: number, color: string) {
     ctx.beginPath(); ctx.moveTo(...points[0]!)
     for (const point of points.slice(1)) ctx.lineTo(...point)
@@ -84,40 +84,74 @@ export function drawSkillRig(ctx: CanvasRenderingContext2D, p: RigPose, weapon: 
     for (const point of points.slice(1)) ctx.lineTo(...point)
     ctx.closePath(); ctx.fillStyle = fill; ctx.fill()
   }
+  function oval(center: Point, rx: number, ry: number, angle: number, fill: string) {
+    ctx.beginPath(); ctx.ellipse(...center,rx,ry,angle,0,Math.PI*2); ctx.fillStyle=fill; ctx.fill()
+  }
   function wrap(part: HTMLCanvasElement, a: Point, b: Point, width: number) {
     const dx=b[0]-a[0], dy=b[1]-a[1], length=Math.hypot(dx,dy)
     ctx.save(); ctx.translate(...a); ctx.rotate(Math.atan2(dy,dx)-Math.PI/2)
     ctx.drawImage(part,-width/2,0,width,length); ctx.restore()
   }
+  // Draw the mass between joints, with separate planes for the light-facing and far sides.
+  function segment(a: Point, b: Point, top: number, belly: number, tip: number, tone: string, light: string) {
+    const dx=b[0]-a[0], dy=b[1]-a[1], length=Math.hypot(dx,dy)
+    if (length < .2) return
+    const nx=-dy/length, ny=dx/length
+    const at=(t:number,r:number):Point=>[a[0]+dx*t+nx*r,a[1]+dy*t+ny*r]
+    shape([at(0,-top),at(.36,-belly),at(1,-tip),at(1,tip),at(.40,belly),at(0,top)],edge)
+    shape([at(.04,-top*.75),at(.36,-belly*.80),at(.97,-tip*.70),at(.97,tip*.60),at(.41,belly*.76),at(.04,top*.66)],tone)
+    shape([at(.07,-top*.65),at(.36,-belly*.76),at(.83,-tip*.56),at(.41,-belly*.27)],light)
+  }
   function limb(base: Point, bend: Point, end: Point, leg: boolean, far: boolean) {
-    line([base,bend,end],leg ? 7 : 5,edge)
-    line([base,bend],leg ? 5.5 : 4,far ? shade : cloth)
-    line([bend,end],leg ? 4 : 3,leg ? boot : far ? '#796253' : '#ae8871')
+    const upper = far ? shade : cloth
+    const lower = skin ? (leg ? boot : far ? '#816955' : '#bd9478') : far ? shade : (leg ? '#a09283' : '#ceb399')
+    segment(base,bend,leg ? 3.7 : 2.8,leg ? 4.7 : 3.4,leg ? 2.9 : 2.0,upper,far ? shade : '#9c9d92')
+    segment(bend,end,leg ? 2.9 : 2.0,leg ? 3.6 : 2.6,leg ? 1.9 : 1.4,lower,far ? '#686267' : leg ? '#918279' : '#d4ad90')
+    if (!skin) {
+      oval(bend,leg ? 2.6 : 1.9,leg ? 2.8 : 2.0,0,far ? '#67757b' : '#dbcab1')
+      oval(base,leg ? 3.5 : 2.6,leg ? 3.2 : 2.6,0,upper)
+    }
     if (skin) {
       if (leg) wrap(skin.skirt,base,bend,8)
       wrap(leg ? skin.boot : skin.bracer,bend,end,leg ? 6 : 4)
     }
-    if (leg) line([[end[0]-1,end[1]-1],[end[0]+4,end[1]-1]],3,boot)
+    if (leg) {
+      const [x,y]=end, toeDrop = Math.min(3, Math.max(0,-1-y))
+      shape([[x-2,y-3],[x+1,y-3],[x+3,y-1+toeDrop],[x+5,y-1+toeDrop],[x+5,y+toeDrop],[x-2,y]],boot)
+    }
   }
   const [hx,hy] = p.hip, [sx,sy] = p.shoulder
   ctx.lineJoin = 'round'; ctx.lineCap = 'round'
-  limb(p.hip,p.rearKnee,p.rearFoot,true,true)
-  limb(p.shoulder,p.rearElbow,p.rearHand,false,true)
-  limb(p.hip,p.knee,p.foot,true,false)
-  shape([[sx-6,sy],[sx+5,sy-1],[hx+5,hy],[hx+5,hy+5],[hx-7,hy+4],[hx-4,hy-3]],edge)
-  shape([[sx-5,sy+1],[sx+4,sy],[hx+3,hy-1],[hx-5,hy+1]],cloth)
+  const hipBack:Point=[hx-2.4,hy], hipFront:Point=[hx+2,hy+.2]
+  const shoulderBack:Point=[sx-2.8,sy+.9], shoulderFront:Point=[sx+1.7,sy+.3]
+  limb(hipBack,p.rearKnee,p.rearFoot,true,true)
+  limb(shoulderBack,p.rearElbow,p.rearHand,false,true)
+  limb(hipFront,p.knee,p.foot,true,false)
+  const arch = weapon === 'spear' && hy < -48
+  const rib:Point=[sx+(hx-sx)*.44+(arch?2.8:0),sy+(hy-sy)*.44]
+  const waist:Point=[hx+(sx-hx)*.13,hy-2]
+  segment(p.shoulder,rib,4.8,6.9,5.1,cloth,skin ? cloth : '#a9b7ad')
+  segment(rib,waist,5.0,4.7,3.8,shade,cloth)
+  shape([[hx-5,hy-3],[hx+3,hy-4],[hx+5,hy+2],[hx+3,hy+5],[hx-5,hy+4],[hx-7,hy+1]],shade)
   if (skin) {
     wrap(skin.chest,p.shoulder,p.hip,15)
     ctx.drawImage(skin.skirt,hx-7,hy-3,14,9)
-  } else line([[sx-4,sy+3],[hx+2,hy-3]],2,'#b49465')
+  } else {
+    const tilt = Math.atan2(rib[1]-sy,rib[0]-sx) - Math.PI/2
+    oval([(sx+rib[0])*.5,(sy+rib[1])*.5],5.9,6.4,tilt,cloth)
+    segment([sx+1,sy+1],rib,2.0,3.2,1.8,cloth,'#d7d3bc')
+    oval([hx,hy+.5],4.8,3.6,tilt*.5,cloth)
+  }
   line([[hx-4,hy-1],[hx+4,hy-2]],2,'#583e32')
-  const arch = weapon === 'spear' && p.hip[1] < -50
-  ctx.save(); ctx.translate(sx,sy); if (arch) ctx.rotate(-.34); ctx.translate(-sx,-sy)
+  const lift = weapon === 'spear' ? Math.min(1,Math.max(0,(-hy-38)/16)) : 0
+  line([[sx,sy+1],[sx+.5,sy-5]],4.8,skin ? '#967c68' : '#bba48a')
+  ctx.save(); ctx.translate(sx,sy-1); ctx.rotate(-.40*lift); ctx.translate(-sx,1-sy)
   if (skin) ctx.drawImage(skin.head,sx-7,sy-12,15,13)
   else {
-    shape([[sx-5,sy-10],[sx-1,sy-14],[sx+3,sy-13],[sx+6,sy-9],[sx+6,sy-5],[sx+2,sy-1],[sx-4,sy-4]],edge)
-    shape([[sx-2,sy-10],[sx+4,sy-10],[sx+5,sy-6],[sx+2,sy-3],[sx-2,sy-5]],'#dbb390')
-    line([[sx-4,sy-9],[sx+3,sy-11]],2,cloth)
+    oval([sx+.3,sy-8.4],5.0,5.8,-.13,'#ac9683')
+    oval([sx+.6,sy-9.5],4.2,4.2,-.13,'#e1c9a9')
+    shape([[sx+1,sy-10],[sx+4.4,sy-10],[sx+5.8,sy-7],
+      [sx+4.5,sy-6.5],[sx+3.7,sy-3.6],[sx+1,sy-3.1],[sx-.5,sy-5.8]],'#cead8e')
   }
   ctx.restore()
   if (weapon === 'spear') {
@@ -174,7 +208,7 @@ export function drawSkillRig(ctx: CanvasRenderingContext2D, p: RigPose, weapon: 
       ctx.strokeStyle='#cb9869';ctx.lineWidth=2;ctx.stroke()
     }
   }
-  limb(p.shoulder,p.elbow,p.hand,false,false)
+  limb(shoulderFront,p.elbow,p.hand,false,false)
   line([p.hand,[p.hand[0]+1,p.hand[1]]],3,'#dec09a')
 }
 

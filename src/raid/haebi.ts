@@ -1888,7 +1888,10 @@ function ultTick(s: HaebiRun, dt: number, power: number, area: number) {
         if (hop) { s.x = heroX(s, at.x + side * p.beside); s.y = heroY(s, at.y); s.face = -side } else s.face = side < 0 ? 1 : -1
         if (s.phantom) s.inv = Math.max(s.inv, U.phantom.inv)
         u.used.push(e.id)
-        if (s.skillAction?.released) s.skillAction.strike = i % PHANTOM_POSE_COUNT
+        if (s.skillAction?.released) {
+          s.skillAction.strike = i % PHANTOM_POSE_COUNT
+          s.skillAction.strikeAt = s.skillAction.elapsed
+        }
         if (s.palisade && hop) wallSettle(s.palisade, s, WL.heroR)   // 그림자 걸음은 목책을 넘지만 마디 속에 서지는 않는다
         ultFx(s, false, at.x, at.y, r, i, px, py)
         for (const o of s.enemies) if (o.hp > 0 && inRadius(o, at.x, at.y, r)) hit(s, o, p.damage * power, true, undefined, disk(at.x, at.y, r))
@@ -2214,7 +2217,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
     if (s.cast.t <= 0) {
       const c = s.cast; s.cast = null
       if (c.kind === 'wake') wakeBurst(s)
-      else if (s.skillMotion) s.skillAction = { cast: c, elapsed: 0, released: false }
+      else if (s.skillMotion) s.skillAction = { cast: c, castFace: s.face, elapsed: 0, released: false }
       else release = c
     }
   } else if (input.wake && wakeReady(s)) awaken(s)

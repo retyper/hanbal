@@ -16,6 +16,8 @@ export interface SkillAction {
   cast: CastState
   elapsed: number
   released: boolean
+  castFace?: number
+  strikeAt?: number
   strike?: number
   landAt?: number
   returnFrom?: { x: number; y: number }
@@ -36,7 +38,7 @@ const ready = pose([0,-21],[1,-37],[-10,-30],[-4,-30],[12,-27],[10,-32],[-8,-12]
 const coil = pose([-3,-12],[3,-25],[-12,-19],[-8,-18],[14,-18],[9,-20],[-13,-7],[-10,-1],[11,-10],[9,-1])
 const push = pose([-1,-26],[-4,-43],[-15,-40],[-14,-50],[7,-45],[0,-54],[-7,-15],[-10,-4],[10,-19],[14,-11])
 const rise = pose([-3,-45],[-10,-59],[-21,-55],[-23,-67],[4,-61],[0,-72],[-14,-38],[-19,-42],[7,-32],[14,-30])
-const arch = pose([6,-54],[-9,-70],[-23,-69],[-25,-82],[4,-72],[10,-86],[-9,-43],[-24,-49],[11,-40],[-1,-29])
+const arch = pose([8,-52],[-6,-70],[-19,-67],[-23,-80],[6,-78],[8,-93],[-5,-44],[-18,-53],[20,-42],[15,-28])
 const dive = pose([-4,-37],[6,-49],[0,-59],[12,-54],[19,-44],[16,-37],[-18,-40],[-26,-47],[4,-23],[11,-15])
 const impact = pose([-5,-12],[7,-24],[6,-36],[13,-32],[24,-22],[18,-15],[-18,-7],[-24,-1],[8,-9],[13,-1])
 const riseBack = pose([-4,-18],[3,-32],[-7,-29],[-3,-34],[17,-23],[11,-25],[-14,-9],[-16,-1],[7,-10],[12,-1])
@@ -52,13 +54,106 @@ const cuts = [
 const touchdown = pose([1,-13],[13,-24],[-2,-31],[-12,-32],[20,-13],[19,-1],[-12,-13],[-28,-15],[11,-7],[27,-3])
 const brace = pose([-2,-10],[10,-22],[-4,-26],[-13,-23],[17,-12],[16,-1],[-15,-9],[-26,-3],[9,-6],[16,-1])
 type Beat = readonly [until: number, pose: RigPose, opacity?: number]
-const spear: readonly Beat[] = [[.06,ready],[.18,coil],[.24,push],[.34,rise],[.61,arch],[.70,dive],[.82,impact],[.96,riseBack],[1.08,ready]]
-const dagger: readonly Beat[] = [[.06,ready],[.17,prowl],[.25,slip,.78],[.30,slip,.33],[.34,slip,0]]
-const landing: readonly Beat[] = [[.10,touchdown],[.17,brace],[.25,coil],[.32,ready]]
-function sample(beats: readonly Beat[], elapsed: number) {
-  const [ , pose, opacity = 1] = beats.find(([end]) => elapsed < end) ?? beats[beats.length - 1]!
-  return { pose, opacity }
+// Keys describe arrivals. Duplicate a pose to hold it; the other intervals travel
+// to the next key. Bake once so the play loop only selects a frame.
+type Key = readonly [time: number, pose: RigPose, opacity?: number]
+type Frame = { time: number; pose: RigPose; opacity: number }
+const fps = 60
+function blendPoint(a: Point, b: Point, t: number): Point {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
 }
+function bake(keys: readonly Key[]): Frame[] {
+  const frames: Frame[] = []
+  let next = 1
+  const times = new Set(keys.map(([time]) => time))
+  for (let i = 0; i / fps < keys[keys.length - 1]![0]; i++) times.add(i / fps)
+  // Contact and touchdown must also land exactly on keys that fall between display frames.
+  for (const time of [...times].sort((a,b) => a-b)) {
+    while (next < keys.length - 1 && time > keys[next]![0]) next++
+    const [from, a, oa = 1] = keys[next - 1]!, [to, b, ob = 1] = keys[next]!
+    const t = Math.min(1, Math.max(0, (time - from) / (to - from)))
+    const p = { ...a }
+    for (const joint of Object.keys(a) as (keyof RigPose)[]) p[joint] = blendPoint(a[joint], b[joint], t)
+    frames.push({ time, pose: p, opacity: oa + (ob - oa) * t })
+  }
+  return frames
+}
+function frameAt(frames: readonly Frame[], age: number) {
+  let lo = 0, hi = frames.length
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >>> 1
+    if (frames[mid]!.time <= age + 1e-9) lo = mid
+    else hi = mid
+  }
+  return frames[lo]!
+}
+
+const load = pose([-5,-14],[2,-30],[-13,-26],[-12,-28],[14,-24],[8,-27],[-14,-8],[-10,-1],[10,-11],[11,-1])
+const heelDrive = pose([-2,-17],[-2,-35],[-17,-30],[-19,-38],[10,-32],[2,-42],[-14,-10],[-10,-1],[10,-12],[11,-1])
+const toeOff = pose([0,-23],[-5,-41],[-18,-39],[-19,-49],[7,-40],[1,-51],[-8,-13],[-10,-2],[11,-19],[13,-8])
+const unwind = pose([6,-52],[-3,-67],[-21,-70],[-17,-84],[12,-70],[13,-77],[-13,-45],[-22,-51],[12,-41],[8,-28])
+const drop = pose([-2,-27],[9,-41],[2,-53],[12,-48],[22,-34],[18,-28],[-17,-29],[-27,-36],[7,-15],[12,-7])
+const rebound = pose([-6,-10],[7,-21],[5,-30],[13,-29],[23,-17],[19,-12],[-17,-7],[-24,-1],[8,-8],[13,-1])
+// A single rigid staff pivots through both hands. Angles are unwrapped so it can
+// travel behind the hero, over the crown, and out in front without reversing at 180°.
+export const STAFF = { front: 62, back: 25, handSpacing: 13, groundX: 71 } as const
+type Grip = readonly [time: number, x: number, y: number, angle: number]
+function groundedGrip(time: number, y: number): Grip {
+  const angle=Math.asin((-1-y)/STAFF.front)
+  return [time,STAFF.groundX-Math.cos(angle)*STAFF.front,y,angle*180/Math.PI]
+}
+const gripKeys: readonly Grip[] = [
+  [0,2,-31,-14],[.07,0,-25,-44],[.12,-4,-22,-82],[.15,-6,-25,-103],
+  [.18,-8,-35,-122],[.21,-10,-48,-152],[.24,-12,-64,-173],
+  [.29,-12,-82,-194],[.46,-12,-82,-194],[.50,-13,-83,-184],
+  [.54,-11,-83,-158],[.565,-8,-80,-133],[.59,-4,-74,-102],
+  [.615,1,-65,-70],[.64,5,-49,-43],[.665,10,-32,-17],[.685,12,-23,2],
+  groundedGrip(.70,-20),groundedGrip(.75,-16),groundedGrip(.79,-16),
+  groundedGrip(.82,-19),[.89,10,-29,6],[.98,5,-33,-8],[1.08,2,-31,-14],
+]
+function staffArms(frame: Frame): Frame {
+  const time=frame.time
+  let next=1
+  while(next<gripKeys.length-1 && time>gripKeys[next]![0]) next++
+  const a=gripKeys[next-1]!, b=gripKeys[next]!, t=Math.min(1,(time-a[0])/(b[0]-a[0]))
+  const y=a[2]+(b[2]-a[2])*t
+  const locked=time>=.70 && time<=.82
+  const angle=locked ? Math.asin((-1-y)/STAFF.front) : (a[3]+(b[3]-a[3])*t)*Math.PI/180
+  const x=locked ? STAFF.groundX-STAFF.front*Math.cos(angle) : a[1]+(b[1]-a[1])*t
+  const wrist=(sign:number):Point=>[x+sign*STAFF.handSpacing*.5*Math.cos(angle),y+sign*STAFF.handSpacing*.5*Math.sin(angle)]
+  const p=frame.pose, hand=wrist(1), rearHand=wrist(-1)
+  function elbow(shoulder:Point, end:Point, side:number):Point {
+    const dx=end[0]-shoulder[0],dy=end[1]-shoulder[1],d=Math.max(.01,Math.hypot(dx,dy))
+    const bend=Math.sqrt(Math.max(0,12.4**2-d*d/4))*side
+    return [(shoulder[0]+end[0])*.5-dy/d*bend,(shoulder[1]+end[1])*.5+dx/d*bend]
+  }
+  return {...frame,pose:{...p,hand,rearHand,
+    elbow:elbow([p.shoulder[0]+2,p.shoulder[1]],hand,1),
+    rearElbow:elbow([p.shoulder[0]-2,p.shoulder[1]],rearHand,-1)}}
+}
+const spearFrames = bake([[0,ready],[.05,load],[.12,coil],[.15,coil],[.18,heelDrive],
+  [.21,toeOff],[.23,push],[.255,rise],[.29,arch],[.46,arch],[.54,unwind],
+  [.615,dive],[.665,drop],[.70,impact],[.75,rebound],[.79,rebound],[.85,impact],
+  [.94,riseBack],[1.04,ready],[1.08,ready]]).map(staffArms)
+
+const stalk = pose([-3,-16],[6,-30],[-9,-27],[-15,-29],[16,-21],[17,-16],[-14,-11],[-15,-1],[8,-12],[11,-1])
+const daggerFrames = bake([[0,ready],[.05,stalk],[.15,prowl],[.19,prowl,.90],
+  [.245,slip,.68],[.30,slip,.19],[.333,slip,0],[.34,slip,0]])
+// Each contact opens into its own follow-through before the next target.
+const recoil = [
+  pose([1,-18],[12,-29],[2,-35],[-10,-38],[23,-28],[36,-29],[-14,-12],[-22,-4],[13,-13],[19,-2]),
+  pose([1,-25],[2,-41],[-13,-36],[-22,-31],[12,-52],[12,-62],[-13,-19],[-21,-13],[13,-14],[23,-11]),
+  pose([-2,-16],[10,-26],[18,-35],[25,-40],[19,-16],[23,-5],[-18,-16],[-30,-19],[11,-8],[20,-2]),
+  pose([-3,-18],[-11,-30],[-3,-43],[9,-53],[-24,-32],[-35,-30],[-15,-10],[-26,-6],[11,-12],[21,-13]),
+  pose([0,-16],[15,-20],[4,-32],[-10,-36],[28,-16],[39,-13],[-18,-13],[-32,-14],[11,-6],[20,-1]),
+] as const
+const tuck = pose([-2,-20],[4,-33],[-7,-31],[-12,-37],[13,-24],[14,-30],[-13,-16],[-22,-18],[10,-16],[14,-9])
+const cutFrames = cuts.map((cut,i) => bake([[0,cut],[.018,cut],[.045,recoil[i]!],[.070,tuck]]))
+const skim = pose([-2,-21],[11,-31],[-4,-38],[-16,-37],[17,-24],[19,-12],[-17,-21],[-33,-23],[8,-14],[25,-13])
+const reachFloor = pose([0,-16],[13,-26],[-3,-34],[-15,-35],[19,-17],[20,-5],[-15,-16],[-30,-18],[11,-9],[26,-6])
+const gather = pose([-3,-14],[6,-27],[-8,-25],[-14,-23],[15,-15],[15,-5],[-15,-8],[-22,-1],[9,-9],[15,-1])
+const landingFrames = bake([[0,skim],[.04,reachFloor],[.075,touchdown],[.09,touchdown],
+  [.13,brace],[.16,brace],[.21,gather],[.255,coil],[.31,ready],[.32,ready]])
 // Each weapon has its own grip and line of action. Keep props attached to the wrists.
 const drawBow = { ...ready, shoulder: [-2,-38], rearElbow: [-19,-36], rearHand: [-3,-40], elbow: [10,-38], hand: [22,-39] } as const
 const overhead = { ...coil, shoulder: [-6,-31], rearElbow: [-15,-35], rearHand: [-9,-49], elbow: [3,-36], hand: [-4,-48] } as const
@@ -75,11 +170,21 @@ const weaponPoses: Record<Exclude<Kit,'spear'|'dagger'>, readonly Beat[]> = {
   sling: [[.11,backSwing],[.22,circle],[.32,{...circle,hand:[15,-48]}],[.46,{...circle,hand:[-8,-50]}],[.57,reach],[.70,riseBack],[.79,ready]],
   whip: [[.08,coil],[.22,backSwing],[.32,{...backSwing,hand:[-17,-40]}],[.43,reach],[.52,{...riseBack,hand:[15,-27]}],[.62,ready]],
 }
+const otherFrames = Object.fromEntries(Object.entries(weaponPoses).map(([kit, beats]) => {
+  const keys: Key[] = [[0,ready]]
+  beats.forEach(([end,p], i) => {
+    // The first beats are wind-up. The contact picture arrives at its simulation timestamp.
+    const start = i ? beats[i - 1]![0] : 0
+    keys.push([i === 0 ? end * .65 : start,p])
+  })
+  keys.push([beats[beats.length - 1]![0],ready])
+  return [kit,bake(keys)]
+})) as Record<keyof typeof weaponPoses, Frame[]>
 export function skillRigFrame(kit: Kit, a: SkillAction) {
-  if (kit !== 'spear' && kit !== 'dagger') return sample(weaponPoses[kit], a.elapsed)
-  if (kit === 'spear') return sample(spear, a.elapsed)
-  if (a.landAt !== undefined) return sample(landing, a.elapsed - a.landAt)
-  if (a.strike !== undefined) return { pose: cuts[a.strike]!, opacity: 1 }
-  return sample(dagger, a.elapsed)
+  if (kit !== 'spear' && kit !== 'dagger') return frameAt(otherFrames[kit], a.elapsed)
+  if (kit === 'spear') return frameAt(spearFrames, a.elapsed)
+  if (a.landAt !== undefined) return frameAt(landingFrames, a.elapsed - a.landAt)
+  if (a.strike !== undefined) return frameAt(cutFrames[a.strike]!, a.elapsed - (a.strikeAt ?? a.elapsed))
+  return frameAt(daggerFrames, a.elapsed)
 }
 export const PHANTOM_POSE_COUNT = cuts.length

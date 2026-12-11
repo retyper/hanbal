@@ -7,6 +7,8 @@ import { drawGumiho, drawGumihoFall, drawGumihoGround, drawGumihoThreats } from 
 import { drawShaman, drawShamanFall, drawShamanGround, drawShamanThreats } from './shaman-view.ts'
 import { fieldTransform, heroCacheHeight, wantsHeroHd } from './surface.ts'
 import { skillRigFrame, SKILL_BEATS } from './skill-motion.ts'
+import { brakeTravel, spatialSkillPose } from './skill-space.ts'
+import { drawSkillMesh } from './skill-mesh.ts'
 import { drawSkillRig, drawShadowAura, rigSkin } from './skill-rig-view.ts'
 import { HERO_HD, HERO_HD_SHEETS } from './hero-hd.ts'
 import { championLaneContains, championPose, championMotion, championRecovery, drawChampionTells, drawChampionOverlays, drawGroundChests, isWarlord, warlordLook, drawWarlordGlint, drawWarlordGround, drawWarlordCrack } from './champion-view.ts'
@@ -317,7 +319,7 @@ export function heroFrame(s: HaebiRun, portrait = false, menuTime = 0) {
 /** 12-01 보스에게 맞은 순간 (boss-feel.ts) — 흰 섬광 · 히트스톱 동안 붙든 칸 */
 function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, path: string, density: number) {
   const action = s.skillAction!, kit = s.kit, beat = SKILL_BEATS[kit]
-  const h = heroH(s), face = s.face || 1
+  const h = heroH(s), face = ((kit === 'spear' || kit === 'dagger') && action.castFace) || s.face || 1
   ctx.save()
   ctx.translate(Math.round(s.x),Math.round(s.y))
   const { pose, opacity } = skillRigFrame(kit, action)
@@ -325,9 +327,12 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
   const native = Math.max(0, 1 - action.elapsed / .06,
     kit === 'dagger' && action.landAt === undefined ? 0 : (recover - beat.settle + .09) / .09)
   const scale = h * C.heroBodyRef / 50
+  let returnYaw=0
   if (action.returnFrom && action.landAt !== undefined && !calmMotion) {
-    const trail = Math.max(0, 1 - (action.elapsed - action.landAt) / .075) ** 2
-    ctx.translate((action.returnFrom.x - s.x) * trail, (action.returnFrom.y - s.y) * trail)
+    const dx=action.returnFrom.x-s.x, dy=action.returnFrom.y-s.y
+    const travel=brakeTravel(dx,dy,action.elapsed-action.landAt,h)
+    ctx.translate(travel.x,travel.y-travel.lift)
+    if (dx || dy) returnYaw=Math.atan2(dy,-dx*face)
   }
   ctx.save(); ctx.translate(0,-h*.03); ctx.scale(face * scale,scale)
   if (calmMotion && kit === 'spear') ctx.translate(0,Math.max(0,-Math.max(pose.foot[1],pose.rearFoot[1])-1)*.7)
@@ -335,7 +340,15 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
   if (kit === 'dagger' && !action.released && !calmMotion) drawShadowAura(ctx, action.elapsed)
   ctx.globalAlpha *= opacity * (1 - Math.min(1,native))
   const img = images.get(path), cell = HERO_HD_SHEETS[path]?.cell
-  drawSkillRig(ctx, pose, kit, rigSkin(img,cell?.[0] ?? (img?.width ?? 1) / stripCells(path),cell?.[1] ?? img?.height ?? 1),action.elapsed)
+  const skin=rigSkin(img,cell?.[0] ?? (img?.width ?? 1) / stripCells(path),cell?.[1] ?? img?.height ?? 1)
+  if (kit === 'spear' || kit === 'dagger') {
+    const body=spatialSkillPose(kit,pose,action,returnYaw)
+    const planted=action.landAt!==undefined && action.elapsed-action.landAt>=.075
+    drawSkillMesh(ctx,body,kit,planted,skin)
+    const sinceHit=action.elapsed-beat.contact
+    if (kit==='spear' && action.released && sinceHit>=0 && sinceHit<.12 && !calmMotion)
+      impact(ctx,images,body.tip[0],body.tip[1],11,sinceHit/.12)
+  } else drawSkillRig(ctx,pose,kit,skin,action.elapsed)
   ctx.restore()
   if (native > 0) {
     ctx.globalAlpha *= Math.min(1,native)
