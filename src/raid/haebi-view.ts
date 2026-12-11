@@ -9,7 +9,7 @@ import { fieldTransform, heroCacheHeight, wantsHeroHd } from './surface.ts'
 import { skillRigFrame, skillBeat } from './skill-motion.ts'
 import { brakeTravel, spatialSkillPose } from './skill-space.ts'
 import { drawSpearEarth } from './spear-impact-view.ts'
-import { drawPaintedSkill, skillCelFile, spearNumberX, SPEAR_CEL_CONTACT } from './skill-cels.ts'
+import { drawPaintedSkill, skillCelFile, spearNumberLift, SPEAR_CEL_CONTACT } from './skill-cels.ts'
 import { drawSkillMesh } from './skill-mesh.ts'
 import { drawSkillRig, drawShadowAura, rigSkin } from './skill-rig-view.ts'
 import { HERO_HD, HERO_HD_SHEETS } from './hero-hd.ts'
@@ -668,10 +668,8 @@ function drawNumbers(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImag
     const x = p.x + p.vx * age, y = p.y + p.vy * age + p.g * age * age / 2
     const popT = FEEL.numberPopTime, pa = viewTime - p.pop, peak = p.crit ? FEEL.numberCriticalPop : FEEL.numberPop, scale = pa < popT ? peak - (peak - 1) * pa / popT : 1
     const size = p.crit ? C.numCritSize : p.kill ? C.numKill : C.numSize
-    const halfText = (p.text.length*.45+.2)*size*scale
-    const side = Math.abs(p.x-s.x)<1 ? p.vx : p.x-s.x
-    const labelX = swing ? s.x+spearNumberX(x-s.x,y-s.y,bodyScale,halfText,side,swing.elapsed) : x
-    ctx.save(); ctx.translate(labelX, y); ctx.rotate(p.spin * Math.sin(age * 34) * (1 - k)); ctx.scale(scale, scale)
+    const lift = swing ? spearNumberLift(x-s.x,y-s.y,bodyScale,swing.elapsed) : 0
+    ctx.save(); ctx.translate(x, y-lift); ctx.rotate(p.spin * Math.sin(age * 34) * (1 - k)); ctx.scale(scale, scale)
     ctx.globalAlpha = k < .72 ? 1 : (1 - k) / .28
     // 치명타: 숫자 뒤 작은 터짐 (빛으로 더함)
     if (p.crit && hit && age < .2) { ctx.globalCompositeOperation = 'lighter'; const r = C.numCritBurst * (.55 + age * 3); ctx.globalAlpha = 1 - age / .2; ctx.drawImage(hit, -r / 2, -r / 2, r, r); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 }

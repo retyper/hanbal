@@ -109,14 +109,13 @@ function drawBladeTrail(ctx: CanvasRenderingContext2D, cel: number, action: Skil
   ctx.restore()
 }
 
-/** Move damage text horizontally beyond the hands while the painted spear is in motion.
- * dx and dy are relative to the actor's ground position, in field coordinates. */
-export function spearNumberX(dx:number,dy:number,bodyScale:number,halfText:number,side:number,elapsed:number) {
-  const clearance=34*bodyScale+halfText
-  if (Math.abs(dx)>=clearance) return dx
-  const blend=Math.max(0,Math.min(1,elapsed/.10,(1.38-elapsed)/.14,
-    (dy/bodyScale+152)/16,(22-dy/bodyScale)/14))
-  return dx+((side<0?-clearance:clearance)-dx)*blend
+/** Nearby labels rise together, retaining their horizontal trajectories.
+ * The wide falloffs avoid a discontinuity as a label or the caster moves. */
+export function spearNumberLift(dx:number,dy:number,bodyScale:number,elapsed:number) {
+  const x=Math.max(0,Math.min(1,(140-Math.abs(dx)/bodyScale)/92))
+  const y=Math.max(0,Math.min(1,(360-Math.abs(dy)/bodyScale)/235))
+  const phase=Math.max(0,Math.min(1,elapsed/.20,(1.38-elapsed)/.24))
+  return 114*bodyScale*x*x*(3-2*x)*y*y*(3-2*y)*phase
 }
 
 export function drawPaintedSkill(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
