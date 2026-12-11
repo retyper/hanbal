@@ -8,7 +8,8 @@ import { drawShaman, drawShamanFall, drawShamanGround, drawShamanThreats } from 
 import { fieldTransform, heroCacheHeight, wantsHeroHd } from './surface.ts'
 import { skillRigFrame, skillBeat } from './skill-motion.ts'
 import { brakeTravel, spatialSkillPose } from './skill-space.ts'
-import { drawSpearEarth } from './spear-impact-view.ts'
+import { launchPose } from './spear-launch.ts'
+import { drawLaunchGround,drawSpearEarth } from './spear-impact-view.ts'
 import { drawPaintedSkill, skillCelFile, spearNumberLift, fitSpearNumberLift, SPEAR_CEL_CONTACT } from './skill-cels.ts'
 import { drawSkillMesh } from './skill-mesh.ts'
 import { drawSkillRig, drawShadowAura, rigSkin } from './skill-rig-view.ts'
@@ -1071,12 +1072,18 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       if (target) decal(ctx, images, 'mark-target', e.x, e.y, 100, 45)
       const warning = chargeRecoil(e), recoil = Math.max(warning, Math.max(0, Math.min(1, e.flash / FEEL.mobFlash))), white = e.flash > FEEL.mobFlash - FEEL.whiteTime || warning > 1 - FEEL.whiteTime / FEEL.mobFlash
       const steady = !!e.champion || e.kind === 'boss' || e.kind === 'iron' || e.kind === 'bear'
-      const lag = steady ? 0 : Math.sign(e.x - s.x) * C.knockback * recoil
+      const airborne=e.launch && launchPose(e.launch,s.t)
+      const lag = steady || airborne ? 0 : Math.sign(e.x - s.x) * C.knockback * recoil
       const jitter = recoil * FEEL.mobJitter * Math.sin(time * FEEL.mobJitterHz + e.id)
       const a0 = ctx.globalAlpha
       if (ko) ctx.globalAlpha = a0 * (1 - ko * KO.fadeNear * Math.max(0, 1 - Math.hypot(e.x - s.x, e.y - s.y) / KO.fadeR))
       const warlordOn = isWarlord(e), look = warlordOn ? warlordLook(e, s.stage) : null, flinch = !warlordOn && landingActive() ? flinchOf(e.x, e.y) : null, shift = warlordOn ? entryShift(e) : null
+      if (airborne) drawLaunchGround(ctx,e.x,e.y,airborne.height,airborne.landing,h)
       ctx.translate(e.x + jitter - lag + (flinch?.x ?? 0) + (shift?.x ?? 0), e.y + (look?.dy ?? 0) + (flinch?.y ?? 0) + (shift?.y ?? 0))
+      if (airborne) {
+        ctx.translate(0,-airborne.height*(calmMotion ? .45 : 1));ctx.rotate(calmMotion?0:airborne.tilt)
+        ctx.scale(1+.10*airborne.compression,1-.15*airborne.compression)
+      }
       if (wave >= 0) { ctx.globalAlpha = a0 * (1 - wave); ctx.translate(Math.sign(e.x - ending!.boss.x) * wave * FEEL.deathDistance, -Math.sin(wave * Math.PI) * FEEL.deathLift); ctx.rotate(Math.sign(e.x - ending!.boss.x) * wave * FEEL.deathSpin) }
       const drawH = artHeight(e.kind, s.stage) * (warlordOn ? BFEEL.warlord.scale.v : 1)
       const motion = e.champion || e.kind === 'boss' ? championMotion(e, s.t, drawH, s.x) : null
@@ -1085,7 +1092,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       if (recovery > 0 && !look?.slam) ctx.rotate(face * B.view.recoveryLean * recovery)
       ctx.scale(1 + (FEEL.squashX - 1) * recoil, 1 + (FEEL.squashY - 1) * recoil)
       const frame = look?.frame ?? championPose(e, motion?.frame) ?? (e.wind > 0 ? 13 : archerFrame(s, e) ?? 4 + Math.floor(s.t * 8 + e.id) % 8)
-      sprite(ctx, images, warlord(e.kind, s.stage), 0, 0, drawH, wave >= 0 || white ? 18 : frame, face, white ? 'white' : e.flash > 0)
+      sprite(ctx, images, warlord(e.kind, s.stage), 0, 0, drawH, wave >= 0 || white || airborne ? 18 : frame, face, white ? 'white' : e.flash > 0)
       fieldTransform(ctx, bz, bx, by); ctx.globalAlpha = a0
       if (look && look.glint > 0) drawWarlordGlint(ctx, e, drawH, face, look.glint)
       if (e === archer) {
@@ -1298,8 +1305,21 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
         const away = -(f.face ?? 1), elite = f.mob === 'elite' || f.mob === 'boss'
         const flight = Math.min(1, age / FEEL.deathBounceAt)
         const bounce = age < FEEL.deathBounceAt ? Math.sin(Math.PI * flight) * FEEL.deathLift : Math.sin(Math.PI * (age - FEEL.deathBounceAt) / (1 - FEEL.deathBounceAt)) * FEEL.deathBounce
-        ctx.save(); ctx.translate(f.x + away * flight * (elite ? FEEL.deathEliteDistance : FEEL.deathDistance), f.y + 20 - bounce)
-        ctx.rotate(away * flight * FEEL.deathSpin)
+        ctx.save()
+        if (f.launch && f.launchAt!==undefined) {
+          const at=launchPose(f.launch,f.launchAt+age*f.total)
+          const moved=at.travel-launchPose(f.launch,f.launchAt).travel
+          const gx=f.x+f.launch.dx*moved,gy=f.y+20+f.launch.dy*moved
+          drawLaunchGround(ctx,gx,gy,at.height,at.landing,artHeight(f.mob,s.stage))
+          ctx.translate(gx,gy-at.height*(calmMotion ? .45 : 1))
+          if (!calmMotion) ctx.rotate(at.tilt+Math.sign(f.launch.dx)*moved*.85)
+          ctx.scale(1+.10*at.compression,1-.15*at.compression)
+        } else if (f.anchoredDeath) {
+          ctx.translate(f.x,f.y+20)
+        } else {
+          ctx.translate(f.x + away * flight * (elite ? FEEL.deathEliteDistance : FEEL.deathDistance), f.y + 20 - bounce)
+          ctx.rotate(away * flight * FEEL.deathSpin)
+        }
         ctx.globalAlpha *= Math.min(1, (1 - age) / (1 - FEEL.deathFadeAt))
         sprite(ctx, images, warlord(f.mob, s.stage), 0, 0, artHeight(f.mob, s.stage), 18, f.face ?? 1)
         ctx.restore()

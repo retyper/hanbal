@@ -11,6 +11,23 @@ const spokes = [
   [-.13,-.98, .52], [ .67,-.73, .78],
 ] as const
 
+/** The ground shadow stays under the victim. The dust opens only when the feet land. */
+export function drawLaunchGround(ctx:CanvasRenderingContext2D,x:number,y:number,height:number,landing:number,size:number) {
+  ctx.save(); ctx.translate(x,y)
+  if (height>0) {
+    ctx.globalAlpha*=.26; ctx.fillStyle='#29251e'
+    const w=Math.max(6,size*.21-height*.08)
+    ctx.beginPath();ctx.ellipse(0,0,w,w*.27,0,0,Math.PI*2);ctx.fill()
+  } else if (landing>0 && landing<1) {
+    ctx.globalAlpha*=(1-landing)*.8;ctx.fillStyle='#bba27c'
+    for (const dir of [-1,1]) {
+      const x=dir*(3+landing*size*.27),y=-8*4*landing*(1-landing)
+      ctx.beginPath();ctx.moveTo(x-4,y+2);ctx.lineTo(x+dir*5,y-2);ctx.lineTo(x+5,y+2);ctx.fill()
+    }
+  }
+  ctx.restore()
+}
+
 export function drawSpearEarth(ctx: CanvasRenderingContext2D, images: Map<string,HTMLImageElement>,
   pulse: Effect, age: number, scale: number, bodyHeight: number, reduced: boolean) {
   const first = pulse.angle === 0
@@ -50,6 +67,16 @@ export function drawSpearEarth(ctx: CanvasRenderingContext2D, images: Map<string
     ctx.beginPath(); ctx.moveTo(ex-w,ey); ctx.lineTo(tipX,tipY); ctx.lineTo(ex+w,ey+1); ctx.fill()
     ctx.fillStyle = '#ced7b5'
     ctx.beginPath(); ctx.moveTo(ex,ey-2); ctx.lineTo(tipX,tipY); ctx.lineTo(ex+w,ey+1); ctx.fill()
+  }
+  if (first && pulse.spearDebris && !reduced && age<.55) {
+    const t=age/.55
+    ctx.save();ctx.translate(contactX,contactY);ctx.globalAlpha*=1-t*t
+    for (const [dx,peak] of [[-19,10],[12,22],[30,15],[40,7]] as const) {
+      const x=dx*t*scale,y=-4*peak*t*(1-t)*scale
+      ctx.fillStyle='#98724a'
+      ctx.beginPath();ctx.moveTo(x-2*scale,y);ctx.lineTo(x+scale,y-2.5*scale);ctx.lineTo(x+3*scale,y+scale);ctx.fill()
+    }
+    ctx.restore()
   }
   const earth = first && images.get(HAESOL_EARTH)
   if (earth) {
