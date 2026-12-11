@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { HAEBI_SOUND as V } from '../src/tune/params.ts'
-import { createHaebi, type Effect, type HaebiRun } from '../src/raid/haebi.ts'
+import { createHaebi, stepHaebi, type Effect, type HaebiRun } from '../src/raid/haebi.ts'
 
 /** 가짜 소리판 — 만든 사인(=소리 하나)의 높이와 크기를 적는다. 끝남(onended)은 손으로 부른다 */
 type Osc = { hz: number; vol: number; onended: (() => void) | null }
@@ -71,17 +71,31 @@ test('소리 수 한도 — 끝나지 않은 소리가 maxVoices 면 「둑」·
   const { snd, s } = fresh()
   for (let i = 0; i < V.maxVoices * 4; i++) { s.fx.push(hitFx(20)); clock += V.thudGap * 1.01; frame(snd, s) }
   assert.equal(made.length, V.maxVoices)
-  s.drops = []; s.xp += 5; clock += 1; frame(snd, s)
+  s.drops.push({x:s.x,y:s.y,value:5,age:0}); stepHaebi(s,{x:0,y:0},1/120); clock += 1; frame(snd, s)
   assert.equal(made.length, V.maxVoices)
   made[0]!.onended?.()
   s.fx.push(hitFx(20)); clock += 1; frame(snd, s)
   assert.equal(made.length, V.maxVoices + 1)
 })
 
+test('one collected orb makes one pickup sound while the bank keeps filling the XP bar', () => {
+  const {snd,s}=fresh()
+  s.growthBank=0
+  s.spawn=s.nextElite=s.nextBarrage=1e9
+  s.drops.push({x:s.x,y:s.y,value:30,age:0})
+  for(let i=0;i<120;i++){
+    stepHaebi(s,{x:0,y:0},1/120)
+    clock+=1/120
+    frame(snd,s)
+  }
+  assert.ok(s.xp>0 && s.growthBank>0)
+  assert.equal(made.filter(o=>o.hz>=V.popHz).length,1)
+})
+
 test('「뽁」 — 알을 주우면 하나 · 연달아 먹으면 높이가 오른다 · 쉬면 처음으로', () => {
   const { snd, s } = fresh()
-  const drop = () => ({ x: s.x, y: s.y, value: 1, age: 0 })
-  const eat = (n: number) => { s.drops = Array.from({ length: n }, drop); frame(snd, s); s.drops = []; s.xp += n; clock += V.popGap * 1.1; frame(snd, s) }
+  const drop = () => ({ x: s.x, y: s.y, value: .1, age: 0 })
+  const eat = (n: number) => { s.drops = Array.from({ length: n }, drop); frame(snd, s); stepHaebi(s,{x:0,y:0},1/120); clock += V.popGap * 1.1; frame(snd, s) }
   eat(1); eat(1); eat(3)
   const hz = made.map(o => o.hz)
   assert.equal(made.length, 3)
@@ -98,7 +112,7 @@ test('가려진 탭에서는 안 낸다 (절대 규칙 4)', () => {
   const { snd, s } = fresh()
   hidden = true
   s.fx.push(hitFx(10)); clock += 1; frame(snd, s)
-  s.drops = []; s.xp += 3; clock += 1; frame(snd, s)
+  s.drops.push({x:s.x,y:s.y,value:3,age:0}); stepHaebi(s,{x:0,y:0},1/120); clock += 1; frame(snd, s)
   assert.equal(made.length, 0)
 })
 

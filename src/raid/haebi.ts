@@ -250,7 +250,7 @@ export interface HaebiRun {
   /** 82-HARD 「험」으로 들어온 판 (opts.hard · 스테이지 판만 · 켜졌을 때만 생긴다) */
   hard?: true; combos: Combo[]; comboRanks: Partial<Record<Combo, number>>; xp: number; level: number; offers: Pick[]; rerolls: number;
   /** 시전 (HAEBI_ULT.cast · HAEBI_AWAKEN.cast) — 비기·각성을 누른 뒤 터지기까지 · 그동안 판이 느려지고 장수는 다치지 않는다 · tru = 진 비기(각성 중) · trueUlt = 지금 도는 비기가 진 비기 */
-  growthBank?: number; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; skillAction?: SkillAction;
+  pickedOrbs?: number; growthBank?: number; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; skillAction?: SkillAction;
   cast: CastState | null; trueUlt: boolean;
   /**56A: qualification, appearance and the accepted manual-ult charge are independent. Legacy runs omit these fields. */
   permanentAwake?: boolean; appearanceAwake?: boolean; gritUltReady?: boolean; ultAwakened?: boolean; ultEmpowered?: boolean;
@@ -2576,6 +2576,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
     // 끌어오는 둘레 안의 것만 날아온다 (기본 + 상점 「끌어오기」) · 못 주운 것은 dropLife 에 사라진다 (11-17 형: 「가운데 가만히 있어도 맵의 모든 돈이 먹어짐」 — 예전엔 반쯤 지나면 어디서든 날아왔다)
     if (dist < magnetRadius(s)) { const travel = Math.min(dist, C.dropSpeed * dt); d.x += dx / dist * travel; d.y += dy / dist * travel }
     if (dist < 22) {
+      s.pickedOrbs = (s.pickedOrbs ?? 0) + 1
       const earned = d.value * (s.jinwiTale ? JT.xp : s.shortRun ? SR.xp : 1) * (s.breach ? HB.xp : 1) * (1 + s.bonus.wisdom * SH.wisdom.step)
       if (s.growthBank === undefined) s.xp += earned
       else s.growthBank += earned

@@ -24,15 +24,16 @@ export interface SkillAction {
   returnFrom?: { x: number; y: number }
 }
 
-export const SPEAR_WHIP_START = .608
+export const SPEAR_FLIGHT = {takeoff:.335,apex:.397,fall:.631,land:SKILL_BEATS.spear.contact} as const
+export const SPEAR_WHIP_START = .642
 const weightedBeat = { contact: SKILL_BEATS.spear.contact, settle: .68 } as const
 export const skillBeat = (kit: Kit, a: SkillAction) => kit==='spear' && a.weightedSpear ? weightedBeat : SKILL_BEATS[kit]
 
 // Play the same joint path with a longer preload, a compressed downswing and
 // a slower recovery. Contact remains fixed to the simulation's damage step.
 const spearClock = [
-  [0,0],[.105,.055],[.226,.144],[.284,.18],[.33,.23],[.408,.29],
-  [.575,.46],[SPEAR_WHIP_START,.505],[.64,.59],[.669,.655],[.70,.70],
+  [0,0],[.105,.055],[.245,.144],[SPEAR_FLIGHT.takeoff,.18],[.358,.23],[SPEAR_FLIGHT.apex,.29],
+  [SPEAR_FLIGHT.fall,.46],[SPEAR_WHIP_START,.505],[.660,.59],[.680,.655],[SPEAR_FLIGHT.land,.70],
   [.78,.75],[.85,.79],[.975,.85],[1.11,.94],[1.28,1.04],[1.38,1.08],
 ] as const
 function weightTime(t: number) {

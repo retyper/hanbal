@@ -290,7 +290,7 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
   /** 12-01 보스 박자 (boss-beat.ts): 준비 상승음 · 큰 보스 땅 치는 수의 「쿵」 · 돌 튐(30ms 늦게) — 이미 있는 소리만 겹친다 */
   const beats = bossBeatWatcher()
   /** 지난 프레임에 판에 있던 기세 알 (사라진 수 = 주운 수 · 새 판이면 비운다) */
-  let known = new WeakSet<object>(), dropsWere = 0, xpWas = 0, chestsWere = 0
+  let pickedWere = 0, chestsWere = 0
   const prev = { attack: 0, hurt: 0, kills: 0, skillCd: 0, offers: 0, level: 1, wakes: 0, barrage: 0, elites: 0, boss: false, state: 'playing' as HaebiRun['state'], run: null as HaebiRun | null }
   /** 첫 손길(출전 단추)에서 부른다 — 브라우저는 손길 뒤에만 소리를 연다. 여기서 전부 풀어 둔다 */
   function unlock() {
@@ -367,7 +367,7 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       if (music) { music.volume = V.bgm * volume('bgm'); if (on && !s.offers.length && !chestHeld) { if (music.paused) void music.play().catch(() => undefined) } else if (!music.paused) music.pause() }
       if (!live) { prev.run = null; pendingHeroVoice = null; return NONE }
       // 판이 바뀐 것은 씨앗이 아니라 판 그 자체로 가린다 (씨앗이 NaN 이면 매 프레임 처음으로 돌아가 비기 외침·신음이 프레임마다 다시 났다 · 형 11-16)
-      if (prev.run !== s) { pendingHeroVoice = null; known = new WeakSet(); dropsWere = 0; chestsWere = s.chests?.length ?? 0; xpWas = s.xp; thudN = thudD = 0; championAt = -9; Object.assign(voiceMem, newVoiceMemory()) }
+      if (prev.run !== s) { pendingHeroVoice = null; pickedWere = s.pickedOrbs ?? 0; popAt = -9; popN = 0; chestsWere = s.chests?.length ?? 0; thudN = thudD = 0; championAt = -9; Object.assign(voiceMem, newVoiceMemory()) }
       if (prev.run !== s) Object.assign(prev, { attack: 0, hurt: 0, kills: s.kills, skillCd: 0, offers: 0, level: s.level, wakes: s.wakes, barrage: 0, elites: 0, boss: s.boss, state: 'playing', run: s })
       const barrage = s.shots.reduce((k, b) => k + Number(b.kind === 'barrage'), 0), elites = s.enemies.reduce((k, e) => k + Number(e.kind === 'elite'), 0)
       const swing = s.finishSpearCast && !(s.skillAction?.cast.awakened ?? s.skillAction?.cast.tru) && s.skillAction
@@ -430,12 +430,12 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       // 적이 맞는 「둑」 — 이 프레임에 맞은 것을 한 묶음으로 (여럿이면 조금 크게) · thudGap 안이면 다음 묶음에 더한다 · 한도면 버린다
       thudN += hitN; thudD += hitD
       if (thudN > 0 && (!ctx || ctx.currentTime - thudAt >= V.thudGap)) { if (room()) { thudAt = ctx!.currentTime; thud(thudN, thudD / thudN) } thudN = thudD = 0 }
-      // 기세 알 줍는 「뽁」 — 기세가 오른 프레임에 사라진 알 수만큼 (새 알은 다음 프레임부터 셈)
-      let kept = 0; for (const d of s.drops) { if (known.has(d)) kept++; else known.add(d) }
-      const picked = s.xp > xpWas + 1e-9 ? Math.max(1, dropsWere - kept) : 0
-      dropsWere = s.drops.length; xpWas = s.xp
+      // Only actual collections make a sound. Banked XP may feed the HUD for seconds.
+      const pickedTotal = s.pickedOrbs ?? 0
+      const picked = pickedTotal - pickedWere
+      pickedWere = pickedTotal
       const chests = s.chests?.length ?? 0; if (chests > chestsWere) sfx('fall', V.fall); chestsWere = chests
-      if (picked > 0 && ctx && ctx.currentTime - popAt >= V.popGap && room()) pop(picked)
+      if (on && picked > 0 && ctx && ctx.currentTime - popAt >= V.popGap && room()) pop(picked)
       // 판 안 각성(투지) — 외침 + 터짐 (RAID-LINK §1)
       if (s.wakes > prev.wakes) { say(shout, V.skill); sfx('skillHit', V.skillHit) }
       // 상자 연출 중에 뜬 카드는 연출이 끝난 틀에 소리를 낸다 (chestHeld 동안은 못 본 것으로 둔다)

@@ -45,7 +45,7 @@ export const HAEBI_SOUND = {
   /** 11-22 형이 고른 타격 소리(sfx/raid/hit_n1·n2 · 치명 hit_c1~3 · CC BY) — 「둑」·「핑」 위에 얹는다 · hitClip 일반 크기 · critClip 치명 크기 · clipRate 피해가 클수록 낮게(「둑」 높이 몫을 이만큼 따라감) */
   hitClip: .5, critClip: .6, clipRate: .5,
   /** 형이 더 고른 것 — down 적 쓰러짐 신음(downGap 초에 하나만 · 떼로 죽어도 하나) · fall 상자가 땅에 떨어짐 · popClip 기세 알 「뽁」에 얹는 소리(연달아 먹으면 popRate 몫만큼 높아짐) */
-  down: .3, downGap: .45, fall: .55, popClip: .45, popRate: .5,
+  down: .3, downGap: .45, fall: .55, popClip: .20, popRate: .5,
   thud: .32, thudGap: .05, thudMs: [30, 60], thudHz: [150, 85], thudDrop: .55, thudRef: 60, thudStack: .12, thudStackMax: 5, thudJitter: .06, thudNoise: .55, thudCut: 900,
   /** 보스 「쿵」(형 11-23 「보스가 쿵 하면 쿵 소리」 · src/raid/slam-watch.ts): 아주 낮은 사인이 더 낮게 떨어짐 + 땅 노이즈 + 땅 소리 낮게 얹기 · 장수급 적 내려찍기는 slamSmall 몫 */
   /** 치명타 마무리(홈런) 소리: 「둑」 짧고 굵은 저음(finishThud · Hz 떨어짐 · S 길이) → 멈춤(hold) 뒤 「팡」 비기 터짐 소리 높게(finishPop · popRate) + 맑은 종 꼬리(finishTail · tailS 길이) · 한 묶음 틈 finishGap */
@@ -55,7 +55,7 @@ export const HAEBI_SOUND = {
    * 기세 알 줍는 「뽁」 (11-19 형: 「보석인지 템인지는 먹을 때 작은 버블 소리」) — 위로 짧게 미끄러지는 사인.
    * popHz 첫 높이 · popRise 끝 높이 몫 · popMs 길이 · popGap 묶음 틈(초) · popCombo 이 초 안에 또 먹으면 한 칸 오름 · popStep 한 칸(반음 몫) · popSteps 몇 칸까지
    */
-  pop: .16, popHz: 620, popRise: 1.7, popMs: 55, popGap: .045, popCombo: .5, popStep: 1.0595, popSteps: 12,
+  pop: .08, popHz: 620, popRise: 1.7, popMs: 55, popGap: .28, popCombo: .5, popStep: 1.0595, popSteps: 12,
 } as const
 /**
  * 여자 보스 목소리 (11-23 형 「구미호는 공격할 때 웃는 소리」 · 11-24 「웃음·피격소리 왜 안 넣었어 · 꼬리 잘릴 때 남자 비명」) — src/raid/boss-voice.ts 가 쓴다.

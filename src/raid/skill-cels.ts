@@ -1,5 +1,5 @@
 import type { Kit } from './haebi.ts'
-import { SKILL_BEATS, SPEAR_WHIP_START, skillRigFrame, type SkillAction } from './skill-motion.ts'
+import { SKILL_BEATS, SPEAR_FLIGHT, SPEAR_WHIP_START, skillRigFrame, type SkillAction } from './skill-motion.ts'
 
 type CelKey = readonly [from: number, cel: number]
 const SPEAR = 'raid/ult-haesol.webp'
@@ -14,9 +14,9 @@ const spearSwing: readonly CelKey[] = [
   [.891,11],[.964,23],[1.02,0],
 ]
 const weightedSwing: readonly CelKey[] = [
-  [0,0],[.028,12],[.061,27],[.169,33],[.214,28],[.263,2],[.282,14],
-  [.309,24],[.337,15],[.361,3],[.386,16],[.407,4],[.443,25],[.492,36],[.552,37],
-  [SPEAR_WHIP_START,38],[.626,39],[.647,40],[.666,41],[.685,20],
+  [0,0],[.028,12],[.061,27],[.169,33],[.214,28],[.287,2],[SPEAR_FLIGHT.takeoff,14],
+  [.346,24],[.357,15],[.367,3],[.377,16],[.387,4],[SPEAR_FLIGHT.apex,25],[.492,36],[.552,37],
+  [.602,38],[.623,39],[SPEAR_WHIP_START,40],[.665,41],[.685,20],
   [SKILL_BEATS.spear.contact,9],[.747,29],[.817,30],[.920,34],
   [1.018,31],[1.12,35],[1.185,32],[1.334,0],
 ]
@@ -70,15 +70,18 @@ const bladeArc = [
 // Cel-local spearhead and its sampled world-space position in the painted swing.
 const turningBlade = [
   {cel:37,x:-74.7,y:-63.4,t:.552},
-  {cel:38,x:-56.3,y:-81,t:SPEAR_WHIP_START},
-  {cel:39,x:-39.2,y:-93.5,t:.626},
-  {cel:40,x:32.5,y:-90.2,t:.647},
-  {cel:41,x:61.1,y:-39.8,t:.666},
+  {cel:38,x:-56.3,y:-81,t:.602},
+  {cel:39,x:-39.2,y:-93.5,t:.623},
+  {cel:40,x:32.5,y:-90.2,t:SPEAR_WHIP_START},
+  {cel:41,x:61.1,y:-39.8,t:.665},
   {...bladeArc[7]!,t:.685},{...bladeArc[8]!,t:.70},
 ] as const
 function jumpLift(t: number) {
-  const u=Math.max(0,Math.min(1,(t-.288)/(.70-.288)))
-  return 56*u*(1-u)
+  const {takeoff,apex,fall,land}=SPEAR_FLIGHT
+  if (t<=takeoff || t>=land) return 0
+  if (t<apex) return 14*(1-((apex-t)/(apex-takeoff))**2)
+  if (t<=fall) return 14
+  return 14*(1-((t-fall)/(land-fall))**2)
 }
 const turningTrail = turningBlade.map(key=>{
   const t=key.t
