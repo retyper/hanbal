@@ -1,5 +1,6 @@
+import {beginBasic, type BasicSwing} from './basic-motion.ts'
 import {landingSample,swordBrake,type SwordDash} from './skill-travel.ts'
-import {slingFlight} from './signature-moves.ts'
+import {slingFlight, whipVolley} from './signature-moves.ts'
 import { tagPrimaryShot, primaryShotDirection, tagCriticalFinish } from './critical-finish.ts'
 import { impactWeaponOf, missileImpactWeapon, rememberWeaponImpact, type ImpactCue, type WeaponImpact } from './weapon-reaction.ts'
 import { HAEBI_RUN as C, HAEBI_VANGUARD as V, HAEBI_STAGES as ST, HAEBI_MOBS as M, HAEBI_SHOP as SH, HAEBI_GOLD as G, HAEBI_ULT as U, HAEBI_TREE as T, HAEBI_AWAKEN as A, HAEBI_SURVIVOR_PACE as SP } from '../tune/params.ts'
@@ -234,9 +235,9 @@ export interface KitZone { kind: 'crack' | 'wall' | 'snare'; x: number; y: numbe
 export interface KitState { still: number; aim: number; runAim: number; runT: number; swing: number; sealAt: number; sealLeft: number; zones: KitZone[]; mark: number; step: number; stepped: boolean; focused: boolean; boltIdle: number }
 export const AXE_SWING_COLOR = '#ffe2a0'
 export const AXE_CRACK_COLOR = '#d9a85a'
-export interface Effect { weaponImpact?: WeaponImpact; spearDebris?:true; launchAt?:number; launch?:SpearLaunch; anchoredDeath?:true; x: number; y: number; x2: number; y2: number; r: number; angle: number; life: number; total: number; kind: 'hit' | 'slash' | 'blast' | 'bolt' | 'skill' | 'ult' | 'death' | 'spike' | 'thrust' | 'buff' | 'ring' | 'thud'; color: string; mob?: Mob['kind']; face?: number; n?: number; crit?: boolean; ult?: Kit; tru?: boolean; awakened?: boolean; empowered?: boolean; awakenedRelease?: boolean; castSeq?: number; championCue?: 'enter' | 'roar' | 'recovery' | 'quake'; recoveryHit?: boolean; /** 64-BREAK 부위가 부서진 순간 (화면이 「부위 파괴!」) */ partBreak?: boolean; /** 66-CAP 최고 레벨 뒤 보상으로 받은 금 (화면이 「+금 · 회복」) */ capGold?: number; /** 68-BOSSCHEST 올릴 것이 없어 금으로 받은 보스 전리품 */ bossGold?: number; /** 채찍(W5): 1 말채찍이 뻗는 줄 · 2 되감기로 돌아오는 줄 (화면이 줄 사슬로 그린다) */ lash?: 1 | 2; /** 67-BUILD2 우물이 한 번에 채운 체력 (화면이 물보라와 「+N」) */ wellHeal?: number }
+export interface Effect { whipBeat?: number; weaponImpact?: WeaponImpact; spearDebris?:true; launchAt?:number; launch?:SpearLaunch; anchoredDeath?:true; x: number; y: number; x2: number; y2: number; r: number; angle: number; life: number; total: number; kind: 'hit' | 'slash' | 'blast' | 'bolt' | 'skill' | 'ult' | 'death' | 'spike' | 'thrust' | 'buff' | 'ring' | 'thud'; color: string; mob?: Mob['kind']; face?: number; n?: number; crit?: boolean; ult?: Kit; tru?: boolean; awakened?: boolean; empowered?: boolean; awakenedRelease?: boolean; castSeq?: number; championCue?: 'enter' | 'roar' | 'recovery' | 'quake'; recoveryHit?: boolean; /** 64-BREAK 부위가 부서진 순간 (화면이 「부위 파괴!」) */ partBreak?: boolean; /** 66-CAP 최고 레벨 뒤 보상으로 받은 금 (화면이 「+금 · 회복」) */ capGold?: number; /** 68-BOSSCHEST 올릴 것이 없어 금으로 받은 보스 전리품 */ bossGold?: number; /** 채찍(W5): 1 말채찍이 뻗는 줄 · 2 되감기로 돌아오는 줄 (화면이 줄 사슬로 그린다) */ lash?: 1 | 2; /** 67-BUILD2 우물이 한 번에 채운 체력 (화면이 물보라와 「+N」) */ wellHeal?: number }
 /** 이어지는 비기(용오름 창의 솟음 · 환영난무의 순간 이동 · 돌벼락의 물결) — 남은 수 n · 다음까지 t 초 · 처음 자리 · 이미 벤 적 · k 힘 몫(되받아치기는 작게) */
-export interface UltState { strikeFace?: number; n: number; t: number; x: number; y: number; used: number[]; k: number }
+export interface UltState { whipVolley?: true; strikeFace?: number; n: number; t: number; x: number; y: number; used: number[]; k: number }
 export interface Drop { x: number; y: number; value: number; age: number }
 type Cool = 'counter' | 'axe' | 'gale' | 'ember' | 'thunder' | 'orbit' | 'bow' | 'rain' | 'volley' | 'spear' | 'javelin' | 'grove' | 'sword' | 'wave' | 'tempest' | 'dagger' | 'knife' | 'shadow' | 'bell' | 'soul' | 'rite' | 'storm' | 'sling' | 'skip' | 'boulder' | 'lash' | 'lasso' | 'snare'
 export interface HaebiRun {
@@ -254,6 +255,7 @@ export interface HaebiRun {
   /** 82-HARD 「험」으로 들어온 판 (opts.hard · 스테이지 판만 · 켜졌을 때만 생긴다) */
   hard?: true; combos: Combo[]; comboRanks: Partial<Record<Combo, number>>; xp: number; level: number; offers: Pick[]; rerolls: number;
   /** 시전 (HAEBI_ULT.cast · HAEBI_AWAKEN.cast) — 비기·각성을 누른 뒤 터지기까지 · 그동안 판이 느려지고 장수는 다치지 않는다 · tru = 진 비기(각성 중) · trueUlt = 지금 도는 비기가 진 비기 */
+  basicMotion?:true; basicSwing?:BasicSwing; basicCount?:number;
   shopProgression?: true; survivorPace?: true; lastGritAt?: number; spearLaunch?:true; growthBank?: number; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; skillAction?: SkillAction; fixedLanding?:true; extendedPose?: true; representativeImpact?: true;
   cast: CastState | null; trueUlt: boolean;
   /**56A: qualification, appearance and the accepted manual-ult charge are independent. Legacy runs omit these fields. */
@@ -317,7 +319,7 @@ export function random(s: HaebiRun) { const rng = makeRng(s.seed); const n = rng
  * awaken remains the fallback qualification alias. Explicit53B, plus default trial/vanguard, preserve timed-awake rules.
  * mastery: 숲·여울·목책을 다 깬 장수 (막대 절반으로 시작)
  */
-export interface HaebiOpts { fixedLanding?:true; extendedPose?: true; representativeImpact?: true; spearLaunch?:true; shopProgression?: true; survivorPace?: true; pacedGrowth?: true; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; shortRun?: true; jinwiTale?: true; smoothGiantSteps?: true; stage?: StageId; bonus?: Partial<Bonus>; awaken?: boolean; mastery?: boolean; permanentAwake?: boolean; appearanceAwake?: boolean; simRules?: '53B' | '56A' | '56B' | '55-IMUGI' | '56C' | '55-TIGER' | '57-BULGASARI' | '55-GUMIHO' | '55-SHAMAN'; /** 58-KITS 무기 개성 — 스테이지 규칙과 따로 켠다 (판 기록 opts 에 그대로 남아 재생도 같다) */ kitRules?: '58-KITS'; /** 60-JACKPOT 상자 — 정예 상자는 고르지 않고 터지고, 중간 보스 상자는 조합 하나를 고른다 (스테이지 판만 · 판 기록 opts 에 남아 재생도 같다) */ chestRules?: '60-JACKPOT'; /** 59-WIDE 넓은 맵 — 열전 스테이지 판에만 켜진다 (시련·선봉에 넘겨도 한 장짜리 그대로 · 판 기록 opts 에 남아 재생도 같다) */ mapRules?: '59-WIDE'; /** 61-SOLID 넓은 맵의 나무·바위·목책이 장수와 적을 막는다 (무기는 통과 · 59-WIDE 판에서만 · 판 기록 opts 에 남아 재생도 같다) */ blockRules?: '61-SOLID'; /** 62-ANCHOR 장수는 제 발로만 움직인다 — 단검의 그림자 걸음·환영난무가 장수를 순간이동시키지 않는다 (형 11-23 「때리다가 갑자기 순간이동 · 보스전에서 원하지 않는 곳으로」 · 판 기록 opts 에 남는다) */ anchorRules?: '62-ANCHOR'; /** 73-PHANTOM 환영난무는 장수가 직접 옮겨 다니며 벤다 (62-ANCHOR 위에 얹는다) */ phantomRules?: '73-PHANTOM'; /** 74-BUFF 우물이 지속 회복 버프(물기운)가 된다 — 쿨타임이 찼을 때 닿으면 HAEBI_BUILD2.well.time 초 동안 총량을 고르게 채운다 (67-BUILD2 판에서만 · 판 기록 opts 에 남는다) */ buffRules?: '74-BUFF'; /** 64-BREAK 부위 파괴가 느껴지게 — 몸통 피해가 가까운 부위로 번지고 · 부위 체력 낮춤 · 부서지면 그로기와 더 큰 피해 (판 기록 opts 에 남는다) */ breakRules?: '64-BREAK'; /** 66-CAP 최고 레벨 뒤 기세 막대가 다시 차면 회복과 판 금으로 바꾼다 (HAEBI_CAP · 판 기록 opts 에 남는다) */ capRules?: '66-CAP'; /** 68-BOSSCHEST 중간 보스 상자가 늘 카드 셋 (안 연 조합 → 조합 단계 → 갈래 끝·주 무기 두 단계 · HAEBI_BOSS_CHEST · 판 기록 opts 에 남는다) */ bossChestRules?: '68-BOSSCHEST'; /** 71-BOSSDUEL 보스전 잡졸을 줄인다 — 마지막 두목이 살아 있으면 저절로 나오는 잡졸 bossSpawn 배·적 상한 bossCap · 중간 보스면 midbossSpawn 배 · 마지막 두목이 나오는 순간 보통 잡졸은 달아나 사라진다 (HAEBI_BOSS_DUEL · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossDuelRules?: '71-BOSSDUEL'; /** 72-BOSSHIT 거대 보스의 큰 공격은 맞으면 최대 체력의 큰 몫이 깎인다 (HAEBI_BOSS_HIT · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossHitRules?: '72-BOSSHIT'; /** 70-AWAKECAP 영구 각성(permanentAwake)으로 들어온 판은 최고 레벨 60 · 51~60 은 막대가 더 길고 레벨 힘은 반 (겉모습 각성 appearanceAwake 는 상관없다 · HAEBI_CAP60 · 66-CAP 판에서만 · 판 기록 opts 에 남는다) */ awakeCapRules?: '70-AWAKECAP' | '70B-AWAKECAP'; /** 69-BUILDUP 설치 갈래에 화력·장전 칸 (종류 칸을 쓰지 않는다 · 얹힐 설치물을 가진 판에만 나온다 · HAEBI_BUILDUP · 65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ buildUpRules?: '69-BUILDUP' | '69B-BUILDUP'; /** 67-BUILD2 설치 갈래에 장승·솟대·봉수대·포차·우물을 더한다 (65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ build2Rules?: '67-BUILD2'; /** 65-BUILD 레벨업 카드의 네 번째 갈래 「설치」 — 고르면 망루·목책·항아리가 장수 앞에 서서 판 끝까지 남는다 · 장수·적은 지나가지 못하고 장수가 몸으로 밀어 옮긴다 (판 기록 opts 에 남는다) */ buildRules?: '65-BUILD'; /** 75-WALL 항아리·솟대·봉수대·우물도 체력이 있어 잡졸·정예가 물어 부순다 · 부서진 것은 효과가 끊긴다 (65-BUILD 판에서만 · HAEBI_BREAKABLE · 판 기록 opts 에 남는다) */ wallRules?: '75-WALL'; /** 76-PACE 초반 곡선 — 생성 속도 계단을 잇고 첫 정예를 당긴다 (HAEBI_PACE · 스테이지 판만 · 판 기록 opts 에 남는다) */ paceRules?: '76-PACE'; /** 78-GAP 건물은 구석을 봉하지 못한다 — 건물끼리·건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다 (65-BUILD 판에서만 · HAEBI_GAP · 판 기록 opts 에 남는다) */ gapRules?: '78-GAP'; /** 79-FIRM 설치물은 단단하다 — 틈 없이 맞닿고 · 몸은 그림 발치대로 네모 · 밀면 민 걸음 그대로 따라오고 · 무너진 것은 장수가 곁에서 눌러 다시 세운다 (65-BUILD 판에서만 · 78-GAP 보다 먼저 · HAEBI_FIRM · 판 기록 opts 에 남는다) */ firmRules?: '79-FIRM'; /** 80-FENCE5 목책은 치지 못하는 대신 단계마다 하나씩 다섯까지 (65-BUILD 판에서만 · 판 기록 opts 에 남는다 · 형 11-30) */ fenceRules?: '80-FENCE5'; /** 새 판은 장수가 잔해에 닿으면 수리한다. 이전 기록은 fix 입력으로 재생한다. */ autoRebuild?: true; /** 채찍 묶음의 말투 — crack 딱 · noose 올가미 (whip 판에만 · 판 기록 opts 에 남아 재생도 같다) */ whipStyle?: WhipStyle
+export interface HaebiOpts { basicMotion?:true; fixedLanding?:true; extendedPose?: true; representativeImpact?: true; spearLaunch?:true; shopProgression?: true; survivorPace?: true; pacedGrowth?: true; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; shortRun?: true; jinwiTale?: true; smoothGiantSteps?: true; stage?: StageId; bonus?: Partial<Bonus>; awaken?: boolean; mastery?: boolean; permanentAwake?: boolean; appearanceAwake?: boolean; simRules?: '53B' | '56A' | '56B' | '55-IMUGI' | '56C' | '55-TIGER' | '57-BULGASARI' | '55-GUMIHO' | '55-SHAMAN'; /** 58-KITS 무기 개성 — 스테이지 규칙과 따로 켠다 (판 기록 opts 에 그대로 남아 재생도 같다) */ kitRules?: '58-KITS'; /** 60-JACKPOT 상자 — 정예 상자는 고르지 않고 터지고, 중간 보스 상자는 조합 하나를 고른다 (스테이지 판만 · 판 기록 opts 에 남아 재생도 같다) */ chestRules?: '60-JACKPOT'; /** 59-WIDE 넓은 맵 — 열전 스테이지 판에만 켜진다 (시련·선봉에 넘겨도 한 장짜리 그대로 · 판 기록 opts 에 남아 재생도 같다) */ mapRules?: '59-WIDE'; /** 61-SOLID 넓은 맵의 나무·바위·목책이 장수와 적을 막는다 (무기는 통과 · 59-WIDE 판에서만 · 판 기록 opts 에 남아 재생도 같다) */ blockRules?: '61-SOLID'; /** 62-ANCHOR 장수는 제 발로만 움직인다 — 단검의 그림자 걸음·환영난무가 장수를 순간이동시키지 않는다 (형 11-23 「때리다가 갑자기 순간이동 · 보스전에서 원하지 않는 곳으로」 · 판 기록 opts 에 남는다) */ anchorRules?: '62-ANCHOR'; /** 73-PHANTOM 환영난무는 장수가 직접 옮겨 다니며 벤다 (62-ANCHOR 위에 얹는다) */ phantomRules?: '73-PHANTOM'; /** 74-BUFF 우물이 지속 회복 버프(물기운)가 된다 — 쿨타임이 찼을 때 닿으면 HAEBI_BUILD2.well.time 초 동안 총량을 고르게 채운다 (67-BUILD2 판에서만 · 판 기록 opts 에 남는다) */ buffRules?: '74-BUFF'; /** 64-BREAK 부위 파괴가 느껴지게 — 몸통 피해가 가까운 부위로 번지고 · 부위 체력 낮춤 · 부서지면 그로기와 더 큰 피해 (판 기록 opts 에 남는다) */ breakRules?: '64-BREAK'; /** 66-CAP 최고 레벨 뒤 기세 막대가 다시 차면 회복과 판 금으로 바꾼다 (HAEBI_CAP · 판 기록 opts 에 남는다) */ capRules?: '66-CAP'; /** 68-BOSSCHEST 중간 보스 상자가 늘 카드 셋 (안 연 조합 → 조합 단계 → 갈래 끝·주 무기 두 단계 · HAEBI_BOSS_CHEST · 판 기록 opts 에 남는다) */ bossChestRules?: '68-BOSSCHEST'; /** 71-BOSSDUEL 보스전 잡졸을 줄인다 — 마지막 두목이 살아 있으면 저절로 나오는 잡졸 bossSpawn 배·적 상한 bossCap · 중간 보스면 midbossSpawn 배 · 마지막 두목이 나오는 순간 보통 잡졸은 달아나 사라진다 (HAEBI_BOSS_DUEL · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossDuelRules?: '71-BOSSDUEL'; /** 72-BOSSHIT 거대 보스의 큰 공격은 맞으면 최대 체력의 큰 몫이 깎인다 (HAEBI_BOSS_HIT · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossHitRules?: '72-BOSSHIT'; /** 70-AWAKECAP 영구 각성(permanentAwake)으로 들어온 판은 최고 레벨 60 · 51~60 은 막대가 더 길고 레벨 힘은 반 (겉모습 각성 appearanceAwake 는 상관없다 · HAEBI_CAP60 · 66-CAP 판에서만 · 판 기록 opts 에 남는다) */ awakeCapRules?: '70-AWAKECAP' | '70B-AWAKECAP'; /** 69-BUILDUP 설치 갈래에 화력·장전 칸 (종류 칸을 쓰지 않는다 · 얹힐 설치물을 가진 판에만 나온다 · HAEBI_BUILDUP · 65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ buildUpRules?: '69-BUILDUP' | '69B-BUILDUP'; /** 67-BUILD2 설치 갈래에 장승·솟대·봉수대·포차·우물을 더한다 (65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ build2Rules?: '67-BUILD2'; /** 65-BUILD 레벨업 카드의 네 번째 갈래 「설치」 — 고르면 망루·목책·항아리가 장수 앞에 서서 판 끝까지 남는다 · 장수·적은 지나가지 못하고 장수가 몸으로 밀어 옮긴다 (판 기록 opts 에 남는다) */ buildRules?: '65-BUILD'; /** 75-WALL 항아리·솟대·봉수대·우물도 체력이 있어 잡졸·정예가 물어 부순다 · 부서진 것은 효과가 끊긴다 (65-BUILD 판에서만 · HAEBI_BREAKABLE · 판 기록 opts 에 남는다) */ wallRules?: '75-WALL'; /** 76-PACE 초반 곡선 — 생성 속도 계단을 잇고 첫 정예를 당긴다 (HAEBI_PACE · 스테이지 판만 · 판 기록 opts 에 남는다) */ paceRules?: '76-PACE'; /** 78-GAP 건물은 구석을 봉하지 못한다 — 건물끼리·건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다 (65-BUILD 판에서만 · HAEBI_GAP · 판 기록 opts 에 남는다) */ gapRules?: '78-GAP'; /** 79-FIRM 설치물은 단단하다 — 틈 없이 맞닿고 · 몸은 그림 발치대로 네모 · 밀면 민 걸음 그대로 따라오고 · 무너진 것은 장수가 곁에서 눌러 다시 세운다 (65-BUILD 판에서만 · 78-GAP 보다 먼저 · HAEBI_FIRM · 판 기록 opts 에 남는다) */ firmRules?: '79-FIRM'; /** 80-FENCE5 목책은 치지 못하는 대신 단계마다 하나씩 다섯까지 (65-BUILD 판에서만 · 판 기록 opts 에 남는다 · 형 11-30) */ fenceRules?: '80-FENCE5'; /** 새 판은 장수가 잔해에 닿으면 수리한다. 이전 기록은 fix 입력으로 재생한다. */ autoRebuild?: true; /** 채찍 묶음의 말투 — crack 딱 · noose 올가미 (whip 판에만 · 판 기록 opts 에 남아 재생도 같다) */ whipStyle?: WhipStyle
   /** 81-THORN 되받아치기가 몸통 박치기 피해로 (THORN_RULES · 판 기록 opts 에 남는다) */ thornRules?: '81-THORN';
   /** 82-HARD 「험」 — 적 체력·피해·수·두목 체력·금에 HAEBI_HARD 를 한 번 더 곱하고 정예가 더 자주 (스테이지 판만 · 판 기록 opts 에 남는다) */ hard?: true;
   /** 83-BREACH 목책 돌파 큰 판 — 목책 판(56C · 57-BULGASARI)에만 켜진다: 세로 길 · 목책 두 줄 · 궁수 · 막사 · 본진을 깨면 성주 → 불가사리 (BREACH_RULES · 판 기록 opts 에 남는다) */ breachRules?: '83-BREACH' }
@@ -380,6 +382,7 @@ export function createHaebi(seed = 7, mode: HaebiRun['mode'] = 'stage', kit: Kit
   const s: HaebiRun = { ...(mode === 'stage' && opts.smoothGiantSteps === true ? { smoothGiantSteps: true as const } : {}), mode, stage, bonus, maxHp, revives: bonus.revive, elites: 0, kit, breaches: 0, captains: 0, seed, t: 0, x: C.width / 2, y: C.height / 2, hp: maxHp, face: 1, moving: false,
     attack: 0, hurt: 0, inv: 0, dash: 0, dashCd: 0, skillCd: 0, ult: null,
     cool: { counter: 0, axe: 0, gale: 0, ember: 0, thunder: 0, orbit: 0, bow: 0, rain: 0, volley: 0, spear: 0, javelin: 0, grove: 0, sword: 0, wave: 0, tempest: 0, dagger: 0, knife: 0, shadow: 0, bell: 0, soul: 0, rite: 0, storm: 0, sling: 0, skip: 0, boulder: 0, ...(kit === 'whip' ? { lash: 0, lasso: 0, snare: 0 } : {}) } as HaebiRun['cool'],
+    ...(opts.basicMotion ? {basicMotion:true as const} : {}),
     ...(opts.survivorPace ? { survivorPace: true as const } : {}),
     ...(opts.shopProgression && opts.survivorPace && mode === 'stage' && stage === 'forest' ? {shopProgression:true as const} : {}),
     ...(opts.survivorPace || opts.pacedGrowth ? { growthBank: 0 } : {}),
@@ -1521,14 +1524,35 @@ function lashSweep(s: HaebiRun, angle: number, length: number, width: number, da
   return { hits, tip, driven }
 }
 /** 주 무기 (58) — 묶음마다 하나의 문법 · 4단계가 몸 둘레 원으로 바뀌지 않는다 */
+// Reserve the cooldown on windup, then resolve the original hit shape once on
+// contact. A target that gets away still costs a swing.
+function primaryContact(s:HaebiRun,key:Cool,dist:number,range:number,interval:number,angle:number,target:Mob) {
+  const swing=s.basicSwing
+  if (s.basicMotion && swing) {
+    if (swing.released || s.t-swing.started+1e-9<swing.contact) return false
+    swing.released=true
+    if (s.kit === 'dagger' || s.kit === 'sling') {
+      const contact = aimAt(target,s.x,s.y)
+      return dist < range && (contact.x - s.x) * swing.face >= -1
+    }
+    // Sweeps and straight arrows keep their committed lane even if the first foe escapes.
+    return true
+  }
+  if (s.cool[key] || dist>=range) return false
+  s.cool[key]=interval
+  if (!s.basicMotion) return true
+  beginBasic(s,interval,angle,target.id)
+  return false
+}
+
 function primary58(s: HaebiRun, target: Mob, angle: number, dist: number, power: number, area: number, tempo: number) {
   const k = s.kits!, cos = Math.cos(angle), sin = Math.sin(angle), cap = s.ranks.capA, side = (c: number) => c < 0 ? -1 : 1
   power *= 1 + s.ranks.hone * T.hone
   if (s.kit === 'axe') {
     // 도끼: 느리게 크게 앞으로 내려찍는다 · 맞은 놈은 밀려나 멈칫 (둘러싸여도 앞을 열어 빠져나간다)
     const P = K.axe, r = s.ranks.axe, reach = (C.axeRange + C.axeRankRange * r) * area
-    if (s.cool.axe || dist >= reach) return
-    s.cool.axe = P.cooldown / tempo; startAttack(s, side(cos))
+    if (!primaryContact(s,'axe',dist,reach,P.cooldown/tempo,angle,target)) return
+    startAttack(s, side(cos))
     fx(s, 'slash', s.x, s.y, reach, AXE_SWING_COLOR, angle)
     const damage = (C.axeDamage + C.axeRankDamage * r) * power * P.damage, knock = P.knock * (r >= 4 ? P.rank4Knock : 1)
     const shape: Shape = { kind: 'diskCap', center: { x: s.x, y: s.y }, radius: reach, angle, minAlong: P.back }
@@ -1552,8 +1576,8 @@ function primary58(s: HaebiRun, target: Mob, angle: number, dist: number, power:
     addOns(s, hits, true)
   } else if (s.kit === 'bow') {
     // 활: 멀리서 꿰뚫는다 · 멈춰 서서 겨눔이 차면 다음 화살이 크고 모두 꿰뚫는다 (일제 사격 조합은 그때 앞 부채 다섯 발)
-    if (s.cool.bow || dist >= C.bowRange * area) return
-    s.cool.bow = C.bowCooldown / tempo; startAttack(s, side(cos))
+    if (!primaryContact(s,'bow',dist,C.bowRange * area,C.bowCooldown/tempo,angle,target)) return
+    startAttack(s, side(cos))
     const count = 1 + Math.floor(s.ranks.bow / 3) + cap * T.cap.bow.a.extra, damage = (C.bowDamage + C.bowRankDamage * s.ranks.bow) * power * K.bow.base * (cap ? capShare(cap, T.cap.bow.a) : 1)
     for (let i = 0; i < count; i++) { const b = shoot(s, 'arrow', angle + (i - (count - 1) / 2) * .12, damage); tagPrimaryShot(b) }
     const focus = k.still >= K.bow.focus
@@ -1569,8 +1593,8 @@ function primary58(s: HaebiRun, target: Mob, angle: number, dist: number, power:
     // 창: 앞으로 길게 꿴다 · 줄 세울수록 세고 · 곧게 달리면 「돌격」(더 길게 · 꿴 적을 앞으로 민다)
     const P = K.spear, charged = k.runT >= P.chargeTime
     const length = (C.spearLength + C.spearRankLength * s.ranks.spear) * area * (charged ? P.length : 1), width = C.spearWidth * area * (s.ranks.spear >= 4 ? 1.6 : 1)
-    if (s.cool.spear || dist >= length) return
-    s.cool.spear = C.spearCooldown / tempo; startAttack(s, side(cos))
+    if (!primaryContact(s,'spear',dist,length,C.spearCooldown/tempo,angle,target)) return
+    startAttack(s, side(cos))
     const lane = (e: Mob, c: number, n: number) => { const ex = e.x - s.x, ey = e.y - s.y, along = ex * c + ey * n; return along > -12 && along < length && Math.abs(ey * c - ex * n) < width }
     const lined = s.enemies.reduce((n, e) => n + (e.hp > 0 && !e.giant && lane(e, cos, sin) ? 1 : 0), 0)
     const damage = (C.spearDamage + C.spearRankDamage * s.ranks.spear) * power * P.base * (charged ? P.damage : 1) * (1 + P.lineBonus * Math.min(P.lineMax, Math.max(0, lined - 1))), share = cap ? capShare(cap, T.cap.spear.a) : 0
@@ -1593,9 +1617,11 @@ function primary58(s: HaebiRun, target: Mob, angle: number, dist: number, power:
   } else if (s.kit === 'dagger') {
     // 단검: 손 닿는 데의 가장 센 적 하나를 녹인다 · 등 뒤면 치명 · 독이 겹겹이 · 둘러싸이면 그 적 등 뒤로 그림자 걸음
     const P = K.dagger, reach = (C.daggerRange + C.daggerRankRange * s.ranks.dagger) * area
-    if (s.cool.dagger || dist >= reach) return
+    if (!s.basicSwing && (s.cool.dagger || dist >= reach)) return
     const marked = k.mark ? s.enemies.find(e => e.id === k.mark && e.hp > 0) : undefined
-    const pick = marked && mobDistance(marked, s.x, s.y) < reach ? marked : strongest(s, s.x, s.y, reach) ?? target
+    const pick = s.basicSwing ? target : marked && mobDistance(marked,s.x,s.y)<reach ? marked : strongest(s,s.x,s.y,reach) ?? target
+    const aim=aimAt(pick,s.x,s.y)
+    if (!primaryContact(s,'dagger',dist,reach,C.daggerCooldown/tempo,Math.atan2(aim.y-s.y,aim.x-s.x),pick)) return
     if (!s.anchored && !k.step && crowdNear(s, P.stepRadius * area) >= P.stepCrowd) {
       const at = aimAt(pick, s.x, s.y), d = Math.hypot(at.x - s.x, at.y - s.y) || 1, px = s.x, py = s.y
       s.x = heroX(s, at.x + (at.x - px) / d * P.stepBeside); s.y = heroY(s, at.y + (at.y - py) / d * P.stepBeside)
@@ -1604,7 +1630,8 @@ function primary58(s: HaebiRun, target: Mob, angle: number, dist: number, power:
       fx(s, 'slash', px, py, 40, '#b48cff', angle)
     }
     const at = aimAt(pick, s.x, s.y), a = Math.atan2(at.y - s.y, at.x - s.x), c = Math.cos(a), n = Math.sin(a)
-    s.cool.dagger = C.daggerCooldown / tempo; startAttack(s, side(c))
+    if (s.basicSwing && k.stepped) s.basicSwing.face = side(c)
+    startAttack(s, side(c))
     fx(s, 'slash', s.x, s.y, reach, '#f1e4c0', a)
     const back = k.stepped || offGuard(pick), most = s.ranks.dagger >= 4 ? P.poisonMax4 : P.poisonMax
     k.stepped = false
@@ -1634,12 +1661,16 @@ function primary58(s: HaebiRun, target: Mob, angle: number, dist: number, power:
   } else if (s.kit === 'sling') {
     // 돌팔매: 멀리 떨어뜨리고 튀긴다 · 너무 가까운 적은 반만 아프다 (거리를 벌린다) · 멀수록 둘레가 크다
     const P = K.sling, range = C.slingRange * area
-    if (s.cool.sling || dist >= range) return
-    s.cool.sling = C.slingCooldown / tempo; startAttack(s, side(cos))
+    if (!s.basicSwing && (s.cool.sling || dist >= range)) return
     const used: number[] = [], damage = (C.slingDamage + C.slingRankDamage * s.ranks.sling) * power
     const far = () => { let best: Mob | undefined, bd = range; for (const e of s.enemies) { if (e.hp <= 0 || used.includes(e.id) || e.giant && !giantHasTarget(e.giant)) continue; const d = mobDistance(e, s.x, s.y); if (d >= P.near && d < bd) { bd = d; best = e } } return best }
+    const first=s.basicSwing ? target : far() ?? target
+    const aim=aimAt(first,s.x,s.y)
+    const windAngle=Math.atan2(aim.y-s.y,aim.x-s.x)
+    if (!primaryContact(s,'sling',dist,range,C.slingCooldown/tempo,windAngle,first)) return
+    startAttack(s,s.basicSwing?.face ?? side(cos))
     for (let i = 0; i < 1 + Math.floor(s.ranks.sling / 3); i++) {
-      const e = far() ?? (i ? nearest(s, s.x, s.y, used, range) : target); if (!e) break
+      const e = i ? far() ?? nearest(s,s.x,s.y,used,range) : first; if (!e) break
       used.push(e.id)
       const at = aimAt(e, s.x, s.y), d = Math.hypot(at.x - s.x, at.y - s.y)
       const b = shoot(s, 'pebble', Math.atan2(at.y - s.y, at.x - s.x), damage, s.x, s.y, at.x, at.y)
@@ -1648,8 +1679,8 @@ function primary58(s: HaebiRun, target: Mob, angle: number, dist: number, power:
   } else if (s.kit === 'whip') {
     // 말채찍: 가까운 적 쪽으로 곧게 한 줄 · 줄 끝에 맞을수록 세고 몸쪽은 약하다 (거리를 일부러 벌려 끝을 맞힌다) · 4단계부터 줄이 되돌아와 한 번 더 · 둘레 원이 되지 않는다
     const P = K.whip, r = s.ranks.lash, length = (C.whipLength + C.whipRankLength * r) * area, width = C.whipWidth * area
-    if (s.cool.lash || dist >= length) return
-    s.cool.lash = C.whipCooldown / tempo; startAttack(s, side(cos))
+    if (!primaryContact(s,'lash',dist,length,C.whipCooldown/tempo,angle,target)) return
+    startAttack(s, side(cos))
     const damage = (C.whipDamage + C.whipRankDamage * r) * power * P.base
     fx(s, 'thrust', s.x, s.y, length, '#d9b27a', angle); s.fx[s.fx.length - 1]!.lash = 1
     const { hits, tip, driven } = lashSweep(s, angle, length, width, damage, true)
@@ -1658,8 +1689,8 @@ function primary58(s: HaebiRun, target: Mob, angle: number, dist: number, power:
   } else if (s.kit === 'magic') {
     // 방울: 둘레가 내 땅 · 한자리에 서 있을수록 굿판이 넓고 세다 (걸으면 줄어든다) · 굿판이 다 차면 큰 한 방
     const P = K.bell, g = Math.min(1, k.still / P.groundTime), r = (C.bellRadius + C.bellRankRadius * s.ranks.bell) * area * (1 + P.radius * g)
-    if (s.cool.bell || dist >= r) return
-    s.cool.bell = C.bellCooldown / tempo; startAttack(s)
+    if (!primaryContact(s,'bell',dist,r,C.bellCooldown/tempo,angle,target)) return
+    startAttack(s)
     fx(s, 'ring', s.x, s.y, r, g >= 1 ? '#ffd36a' : '#f3dc8a')
     const hits = collect(() => { for (const e of s.enemies) if (inRadius(e, s.x, s.y, r)) hit(s, e, (C.bellDamage + C.bellRankDamage * s.ranks.bell) * power * (1 + P.damage * g), true, undefined, undefined, false, e.x < s.x ? -1 : 1) })
     if (s.palisade) wallHit(s, disk(s.x, s.y, r), 'melee')
@@ -1668,8 +1699,8 @@ function primary58(s: HaebiRun, target: Mob, angle: number, dist: number, power:
   } else {
     // 칼: 앞을 넓게 벤다 · 1-2-3 박자 · 셋째 칼에 걷는 쪽으로 큰 반달 검기 (서 있으면 벤 쪽) · 셋째 칼은 앞을 밀어낸다
     const P = K.sword, reach = (C.swordRange + C.swordRankRange * s.ranks.sword) * area
-    if (s.cool.sword || dist >= reach) return
-    s.cool.sword = C.swordCooldown / tempo; startAttack(s, side(cos))
+    if (!primaryContact(s,'sword',dist,reach,C.swordCooldown/tempo,angle,target)) return
+    startAttack(s, side(cos))
     fx(s, 'slash', s.x, s.y, reach, '#fff0c8', angle)
     k.swing++
     const third = k.swing % P.every === 0, storm = s.combos.includes('tempest'), arc = s.ranks.sword >= 4 ? P.arc4 : C.swordArc
@@ -1968,6 +1999,11 @@ function ultimate(s: HaebiRun, mx: number, my: number, power: number, area: numb
     if(painted)release.face=s.skillAction?.castFace??s.face
     s.ult = { n: p.waves, t: painted?slingFlight:0, x: cx, y: cy, used: [], k }
   } else if (s.kit === 'whip') {
+    if (!free && s.basicMotion && s.whipStyle === 'crack' && s.skillAction?.signature && s.skillAction.extendedPose) {
+      s.ult = { whipVolley:true, n:whipVolley.length, t:0, x:s.x, y:s.y, used:[], k }
+      startAttack(s, s.skillAction.castFace ?? s.face)
+      return
+    }
     // 휘몰이: 줄을 여럿 던져 둘레의 적을 장수 앞 한 점으로 끌어모은 뒤(정예·두목·철갑·곰·거구는 제 자리) 그 점을 줄로 크게 돌려 후려친다 — 몸 둘레 원이 아니고 순간이동도 없다
     const p = U.whip, near = nearest(s, s.x, s.y, [], p.range * area), at = near ? aimAt(near, s.x, s.y) : null
     const a = castAim ?? (at ? Math.atan2(at.y - s.y, at.x - s.x) : s.face < 0 ? Math.PI : 0)
@@ -2020,7 +2056,27 @@ function signatureAim(s: HaebiRun, power: number, area: number, toward: number |
 }
 /** 이어지는 비기의 한 걸음 — 용오름 창은 넓어지며 솟고, 환영난무는 다음 적에게 옮겨 가 베고, 돌벼락은 물결마다 둘레 전체에 돌이 떨어진다 */
 function ultTick(s: HaebiRun, dt: number, power: number, area: number) {
-  const u = s.ult!; u.t -= dt; power *= u.k
+  const u = s.ult!
+  if (u.whipVolley && s.skillAction) {
+    const action = s.skillAction, radius = (U.whip.spot + U.whip.radius) * area
+    const shape = disk(s.x, s.y, radius), face = action.castFace ?? s.face
+    while (u.n > 0) {
+      const index = whipVolley.length - u.n, beat = whipVolley[index]!
+      if (action.elapsed + 1e-9 < beat.time) break
+      const pulse = ultFx(s, index === 0, s.x, s.y, radius, beat.angle)
+      pulse.whipBeat = index; pulse.face = face; pulse.life = pulse.total = beat.trail
+      for (const mob of s.enemies) {
+        if (mob.hp <= 0 || mob.flee !== undefined || !inRadius(mob,s.x,s.y,radius)) continue
+        hit(s,mob,U.whip.damage * power * beat.damage,false,s,shape,false,undefined,{weapon:'whip',beat:index})
+      }
+      // One wall strike per cast, independent of the number of visual cuts.
+      if (u.n === 1 && s.palisade) wallHit(s,shape,'skill')
+      u.n--
+    }
+    if (!u.n) s.ult = null
+    return
+  }
+  u.t -= dt; power *= u.k
   while (u.t <= 0 && u.n > 0) {
     if (s.kit === 'spear') {
       const p = U.spear, i = p.pulses - u.n, r = (p.r0 + (p.r1 - p.r0) * i / Math.max(1, p.pulses - 1)) * area
@@ -2458,14 +2514,27 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
     if (touched) { s.cool.counter = T.thornEvery; fx(s, 'ring', s.x, s.y, T.thornReach + WL.mobR, '#d0a8ff') }
   }
   if (s.ult) ultTick(s, dt, uPower * (ultEmpowered(s) ? U.trueDamage : 1), uArea * (ultEmpowered(s) ? U.trueArea : 1))
+  const interruptBasic = !!s.cast || !!s.skillAction || !!s.dash || !!release
+  if (s.basicSwing && (interruptBasic || s.t-s.basicSwing.started+1e-9 >= s.basicSwing.duration)) delete s.basicSwing
   const target = (s.skillAction?.landingPath || s.skillAction?.swordDash || landingAtStart) ? null : nearest(s, s.x, s.y, undefined, Infinity, true)
+  if (!target && s.basicSwing && s.t - s.basicSwing.started >= s.basicSwing.contact) s.basicSwing.released = true
   let aimAngle: number | null = null
   if (s.kits) { KC.power = power; KC.area = area; KC.tempo = tempo }
   if (target && s.kits) {
     // 58-KITS: 묶음마다 다른 꼴 · 부적·벽력은 무기가 맞힌 데서 (addOns)
     const at = aimAt(target, s.x, s.y), dist = Math.hypot(at.x - s.x, at.y - s.y)
     aimAngle = Math.atan2(at.y - s.y, at.x - s.x)
-    primary58(s, target, aimAngle, dist, power, area, tempo)
+    if (!s.basicMotion || !interruptBasic) {
+      const swing=s.basicSwing
+      if (!swing) primary58(s,target,aimAngle,dist,power,area,tempo)
+      else if (!swing.released && s.t-swing.started+1e-9>=swing.contact) {
+        const locked=target.id===swing.target ? target : s.enemies.find(e=>e.id===swing.target && e.hp>0 && aimable(s,e))
+        const aimed = s.kit === 'dagger' || s.kit === 'sling'
+        const contactTarget = locked ?? (aimed ? undefined : target)
+        if (contactTarget) primary58(s,contactTarget,swing.angle,mobDistance(contactTarget,s.x,s.y),power,area,tempo)
+        else swing.released = true
+      }
+    }
     secondary58(s, target, aimAngle, dist, power, tempo)
   } else if (target) {
     const at = aimAt(target, s.x, s.y), angle = Math.atan2(at.y - s.y, at.x - s.x), dist = Math.hypot(at.x - s.x, at.y - s.y)

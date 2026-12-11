@@ -8,6 +8,9 @@ import { createHaebi, stepHaebi, type Effect, type HaebiRun } from '../src/raid/
 type Osc = { hz: number; vol: number; onended: (() => void) | null }
 const made: Osc[] = []
 let clock = 0, lastGain = 0
+let loadCrack = false
+const crackClip = {sampleRate:8000,getChannelData:()=>new Float32Array([.3])}
+const cracks: {time:number,rate:number}[] = []
 const param = (set: (v: number) => void = () => undefined) => ({ value: 0, setValueAtTime: (v: number) => set(v), linearRampToValueAtTime: (v: number) => set(v), exponentialRampToValueAtTime: () => undefined })
 const node = () => ({ connect: (x: unknown) => x, disconnect: () => undefined })
 class FakeCtx {
@@ -17,17 +20,17 @@ class FakeCtx {
   createGain() { const g = { ...node(), gain: param((v) => { if (v > 0) lastGain = v }) }; return g }
   createBiquadFilter() { return { ...node(), type: '', frequency: param() } }
   createBuffer(_c: number, len: number) { return { getChannelData: () => new Float32Array(len) } }
-  createBufferSource() { return { ...node(), buffer: null, playbackRate: param(), start() {}, stop() {}, onended: null } }
+  createBufferSource() { return { ...node(), buffer: null as unknown, playbackRate: param(), start() { if(this.buffer===crackClip)cracks.push({time:clock,rate:this.playbackRate.value}) }, stop() {}, onended: null } }
   createOscillator() {
     const o = { ...node(), type: '', hz: 0, vol: 0, onended: null as (() => void) | null, start() { o.vol = lastGain; made.push(o) }, stop() {}, frequency: param((v) => { if (!o.hz) o.hz = v }) }
     return o
   }
-  decodeAudioData() { return Promise.reject(new Error('none')) }
+  decodeAudioData() { return loadCrack ? Promise.resolve(crackClip) : Promise.reject(new Error('none')) }
 }
 const g = globalThis as Record<string, unknown>
 let hidden = false
 const fetched: string[] = []
-g['fetch'] = (u: string) => { fetched.push(String(u)); return Promise.resolve({ ok: false }) }
+g['fetch'] = (u: string) => { fetched.push(String(u)); return Promise.resolve({ ok: loadCrack && String(u).endsWith('whip-crack.wav'),arrayBuffer:async()=>new ArrayBuffer(4) }) }
 g['location'] = { search: '' }
 g['document'] = { get hidden() { return hidden } }
 g['localStorage'] = { getItem: () => null, setItem: () => undefined }
@@ -123,4 +126,26 @@ test('여자 보스 목소리 — 고른 웃음·비명 파일만 부르고(피�
   assert.ok(boss.some(u => u.includes('boss_f_laugh_')) && boss.some(u => u.includes('boss_f_scream_')))
   assert.ok(!boss.some(u => u.includes('boss_f_hurt')))
   for (const u of fetched.filter(u => u.includes('boss_f_') || u.includes('hurt_f_b'))) assert.ok(existsSync('public/' + u.replace(/^\.?\//, '')), u)
+})
+
+test('여섯 채찍 범위 타격은 적 수와 관계없이 세 악센트를 내고 밀린 프레임은 한 번만 재생한다', async()=>{
+  loadCrack=true; hidden=false;clock=1;cracks.length=0
+  try {
+    const snd=raidSound(false,'whip')
+    snd.unlock();await snd.ready()
+    const s=createHaebi(7,'stage','whip')
+    frame(snd,s)
+    const strike=(id:number)=>({...hitFx(0),kind:id===0?'skill' as const:'ult' as const,ult:'whip' as const,whipBeat:id})
+    for(const [i,t] of [0,.05,.12,.2,.28,.36].entries()){
+      clock=1+t
+      s.fx.push(strike(i),...Array.from({length:5},()=>hitFx(15)))
+      frame(snd,s);frame(snd,s)
+    }
+    assert.deepEqual(cracks.map(c=>Math.round((c.time-1)*1000)),[0,200,360])
+    for(let i=1;i<cracks.length;i++)assert.ok(cracks[i]!.time-cracks[i-1]!.time>.196/cracks[i-1]!.rate)
+    clock=2;s.fx.push(...[0,1,2,3,4,5].map(strike))
+    frame(snd,s);frame(snd,s)
+    assert.equal(cracks.length,4)
+    assert.equal(cracks.at(-1)!.rate,1)
+  }finally{loadCrack=false}
 })

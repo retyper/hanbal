@@ -16,6 +16,7 @@ import { launchPose } from './spear-launch.ts'
 import { drawLaunchGround,drawSpearEarth } from './spear-impact-view.ts'
 import {slingFlight,signatureKit} from './signature-moves.ts'
 import {drawSignature} from './signature-view.ts'
+import { basicFile, basicFrame } from './basic-motion.ts'
 import { drawPaintedSkill, skillCelFile, spearNumberLift, fitSpearNumberLift, SPEAR_CEL_CONTACT } from './skill-cels.ts'
 import { drawSkillMesh } from './skill-mesh.ts'
 import { drawSkillRig, drawShadowAura, rigSkin } from './skill-rig-view.ts'
@@ -421,8 +422,41 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
   ctx.restore()
 }
 let heroWhite = false, heldHeroFrame = 0
+function basicImage(images:Map<string,HTMLImageElement>,s:HaebiRun) {
+  if (!s.basicMotion) return undefined
+  const skin=awakenedLook(s)?heroArt.awake:heroArt.base
+  if (skin!==heroArt.base) return undefined
+  const file=basicFile(spriteName(skin),s.kit)
+  return file ? images.get(file) : undefined
+}
+
+function drawBasic(ctx:CanvasRenderingContext2D,images:Map<string,HTMLImageElement>,s:HaebiRun,sky=false) {
+  const swing=s.basicSwing
+  if (!swing || s.state!=='playing' || s.dash || s.cast || s.skillAction || s.hurt>0) return false
+  const sheet=basicImage(images,s)
+  if (!sheet) return false
+  const frame=basicFrame(swing,s.t)
+  const geometry=SPRITE_PX['gen-'+spriteName(heroArt.base)]
+  const height=heroH(s)
+  const foot=geometry ? (geometry.cell[1]-geometry.feet)*height/geometry.cell[1] : 0
+  const scale=height*heroArt.body/100
+  const sx=(frame%8)*208, sy=Math.floor(frame/8)*160
+  ctx.save()
+  ctx.translate(Math.round(s.x),Math.round(s.y-foot))
+  ctx.scale(swing.face*scale,scale)
+  ctx.imageSmoothingEnabled=false
+  const ink=sky ? tintStrip(sheet,sheet.width,sheet.height,BFEEL.behind.color) : sheet
+  ctx.drawImage(ink??sheet,sx,sy,208,160,-104,-150,208,160)
+  if (heroWhite && !sky) {
+    const white=tintStrip(sheet,sheet.width,sheet.height,'#ffffff')
+    if (white) ctx.drawImage(white,sx,sy,208,160,-104,-150,208,160)
+  }
+  ctx.restore()
+  return true
+}
 function drawHero(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, path: string, density: number, pose: HeroPose) {
   if (s.skillAction && s.state === 'playing') { drawSkillActor(ctx, images, s, path, density); return }
+  if (drawBasic(ctx,images,s)) return
   const h = heroH(s), plain = pose.sx === 1 && pose.sy === 1 && !pose.lean
   const x = Math.round(s.x + pose.dx), y = Math.round(s.y), ox = plain ? x : 0, oy = plain ? y : 0
   if (!plain) { ctx.save(); ctx.translate(x, y); ctx.transform(pose.sx, 0, -pose.lean, pose.sy, 0, 0) }
@@ -625,6 +659,27 @@ function drawUlt(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageEle
     for (const turn of [0, 1.7]) effectStrip(ctx, images, 'slash', f.x, f.y - 30, f.r * 1.3, age, f.angle * 2.1 + turn)
     stamp(ctx, images, 'raid/knife.png', f.x, f.y - 30, 40, f.angle * 2.1 + age * 6)
   } else if (kit === 'whip') {
+    if (f.whipBeat !== undefined) {
+      const beat = f.whipBeat, side = f.face ?? 1, sweep = beat % 2 ? -1 : 1
+      const end = f.angle + sweep * (age * 1.45 + .25), reach = f.r * (1 - age * .10)
+      ctx.save()
+      ctx.translate(f.x, f.y - C.heroShotHeight)
+      ctx.scale(side,1)
+      ctx.globalAlpha *= (1-age) ** 1.35
+      for (const edge of [true,false]) {
+        ctx.strokeStyle = edge ? '#4a302f' : (beat === 5 ? '#ffdb8d' : '#dfac70')
+        ctx.lineWidth = (edge ? 4.5 : 2.2) * (1-age*.5)
+        ctx.beginPath(); ctx.moveTo(12,-4)
+        for (let i=1;i<=16;i++) {
+          const u=i/16, a=end - sweep*(1-u)*(beat===5?4.4:3.5)
+          const r=16+(reach-16)*u
+          ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r*.78-10*Math.sin(Math.PI*u))
+        }
+        ctx.stroke()
+      }
+      ctx.restore()
+      return
+    }
     if (lead) {
       // 휘몰이 모으기: 끌어모을 점 둘레에 땅 고리가 짙어진다 (줄은 끌려오는 적마다 따로 · 장수 손에서)
       ctx.globalAlpha *= (1 - age) * .8; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (1 - age * .35), f.r * (1 - age * .35) * RP.swirlSquash, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([])
@@ -1178,7 +1233,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
         ctx.restore()
       }
       // 몸놀림은 한 프레임에 한 번만 묻는다 (회피 잔상·몸·각성 빛이 같은 칸) — 맞은 순간 멈춤 · 움직임 줄이기 · 판 끝 연출 · 저사양을 함께 넘긴다
-      const heroPath = heroSprite(s, images, density), pose = heroPose(s, { ...poseOptions(s), stopped: feel?.stopped ?? false, still: calmMotion || !!ending?.active, low: criticalLow })
+      const heroPath = heroSprite(s, images, density), pose = heroPose(s, { ...poseOptions(s), paintedBasic:!!basicImage(images,s), stopped: feel?.stopped ?? false, still: calmMotion || !!ending?.active, low: criticalLow })
       // 쓰러짐 KO — 맞은 멈춤 뒤 띠의 쓰러지는 칸을 차례로 (raid/ko.ts · 끝 칸에 머문다) · 막이 끝나 결과 창 뒤에도 누운 채
       if (ending?.kind === 'defeat') { pose.frame = koFrame(fallCells(planOf(heroPath)?.fall), ending.elapsed - END.defeat.freeze); pose.ghosts = 0 }
       { const dashStrip = dashReady(images, heroPath); if (dashStrip) { trackDashGhosts(s); drawDashGhosts(ctx, images, s, dashStrip, heroH(s)) } else { trackGhosts(s, heroPath, pose.frame); drawGhosts(ctx, images, s, heroH(s)) } }
@@ -1194,7 +1249,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       heroWhite = false
       heroRedraw = () => drawHero(ctx, images, s, heroPath, density, pose)
       // 큰 몸·목책 뒤에 들어가면 그 몸을 그린 뒤 단색 하늘빛으로 한 번 더 (몸을 옅게 하지 않는다 · 12-01)
-      heroSilhouette = () => { if (s.skillAction && s.state === 'playing') { ctx.save(); ctx.globalAlpha *= BFEEL.behind.alpha.v; drawSkillActor(ctx, images, s, heroPath, density); ctx.restore(); return }; const a = ctx.globalAlpha; ctx.globalAlpha = a * BFEEL.behind.alpha.v; sprite(ctx, images, heroPath, Math.round(s.x + pose.dx), Math.round(s.y), heroH(s), pose.frame, pose.face, 'sky', density); ctx.globalAlpha = a }
+      heroSilhouette = () => { if (s.skillAction && s.state === 'playing') { ctx.save(); ctx.globalAlpha *= BFEEL.behind.alpha.v; drawSkillActor(ctx, images, s, heroPath, density); ctx.restore(); return }; const a = ctx.globalAlpha; ctx.globalAlpha = a * BFEEL.behind.alpha.v; if (!drawBasic(ctx,images,s,true)) sprite(ctx, images, heroPath, Math.round(s.x + pose.dx), Math.round(s.y), heroH(s), pose.frame, pose.face, 'sky', density); ctx.globalAlpha = a }
       if (aura) { drawAura(ctx, aura, true, auraAt); drawAuraBurst(ctx, aura, auraAt, s.t - auraMem.burst) }
     }
   }

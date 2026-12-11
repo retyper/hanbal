@@ -37,7 +37,7 @@ export interface PoseOptions {
   /** 걷기 한 바퀴에 몸이 나아가는 거리(px) · 걷기 칸 수 */
   stride: number; cells: number
   /** 맞은 순간 멈춤 중(RaidFeel.stopped) · 몸 변형 끔(움직임 줄이기 설정·판 끝 연출) · 저사양(잔상 끔) */
-  stopped?: boolean; still?: boolean; low?: boolean
+  stopped?: boolean; still?: boolean; low?: boolean; paintedBasic?:boolean
   /** 띠의 서기 계획과 씨앗 (hero-idle.ts · 없으면 예전 서기) · calm 움직임 줄이기 — 서기 base 칸만 */
   idle?: { plan: IdlePlan; seed: number } | undefined; calm?: boolean
 }
@@ -146,7 +146,7 @@ function heroPoseOf(s: HaebiRun, m: Memo, role: AttackRole, o: PoseOptions): Her
   if (s.cast?.kind === 'ult') return neutral(A.castCell, s.face, m.lean)
   const age = A.window - s.attack, start = s.t - age, sw = role.swing.length ? A.swing : 0, c1 = sw + contactTime(role)
   const aim = s.attack > 0 ? attackFacing(s) : s.face
-  if (s.attack > 0 && age < c1) {
+  if (!o.paintedBasic && s.attack > 0 && age < c1) {
     // 맞은 순간 멈춤(49) 동안은 맞힘 칸에 머문다 — 풀린 뒤 휘두름 칸으로 되돌아가지 않게 기억한다
     if (o.stopped) m.heldStart = start
     const held = Math.abs(m.heldStart - start) < SAME
@@ -157,7 +157,7 @@ function heroPoseOf(s: HaebiRun, m: Memo, role: AttackRole, o: PoseOptions): Her
   }
   // 다음 공격 예비 — 한 번 친 뒤 · 서 있고 · 쿨다운 끝 무렵 · 가장 가까운 적이 친 적 있는 거리 안
   const cool = primaryCool(s)
-  if (s.attack <= 0 && role.antic.length && !s.moving && !s.dash && s.state === 'playing' && cool > 0 && cool <= role.anticTime && m.struckAt > -Infinity) {
+  if (!o.paintedBasic && s.attack <= 0 && role.antic.length && !s.moving && !s.dash && s.state === 'playing' && cool > 0 && cool <= role.anticTime && m.struckAt > -Infinity) {
     const foe = nearestFoe(s)
     if (foe && foe.d <= m.reach * A.anticReach + A.anticPad) {
       const k = 1 - cool / role.anticTime
@@ -169,7 +169,7 @@ function heroPoseOf(s: HaebiRun, m: Memo, role: AttackRole, o: PoseOptions): Her
       return { ...neutral(role.antic[i]!, face, m.lean), dx: -face * A.anticPull * Math.min(1, k / lead) }
     }
   }
-  if (s.attack > 0) {
+  if (!o.paintedBasic && s.attack > 0) {
     const frame = attackFrame(role, age, s.moving)
     if (frame !== null) {
       const back = smooth(clamp((age - c1) / ((s.moving ? Math.min(A.window, c1 + A.moveRecover) : A.window) - c1), 0, 1))

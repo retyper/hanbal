@@ -17,7 +17,7 @@ import { collectedOrbs, type HaebiRun, type Kit } from './haebi.ts'
 import { slamWatcher } from './slam-watch.ts'
 import { bossBeatWatcher } from './boss-beat.ts'
 import { criticalFinishEvent } from './critical-finish.ts'
-import { NO_GROAN, newVoiceMemory, voiceCalls, type VoiceBoss, type VoiceFx, beastKind } from './boss-voice.ts'
+import { NO_GROAN, newVoiceMemory, voiceCalls, type VoiceBoss, beastKind } from './boss-voice.ts'
 
 /** 한 프레임에 일어난 손맛 사건 — 화면이 진동에 쓴다 (판은 읽기만) · cast 비기를 누름 · skill 비기가 터짐 · crit 크리티컬이 났음 */
 export interface FeelEvents { cast: FeelTier | null; skill: FeelTier | null; crit: boolean }
@@ -410,7 +410,7 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       const bells = s.giantFlow?.finalOwner?.giant?.kind === 'shaman' && !s.giantFlow.finalDefeated
       let finishes = 0   // 치명타 마무리(홈런)로 날아가는 적 수
       let humanDown = 0   // 11-22 형 「개나 짐승 유닛이 죽는데도 사람 죽는 목소리」 — 신음은 사람 적이 쓰러질 때만 (짐승·거대 두목은 빼고)
-      const fresh: VoiceFx[] = []
+      const fresh: typeof s.fx = []
       for (const e of s.fx) if (!seen.has(e)) { seen.add(e); fresh.push(e); if (e.kind === 'death' && e.mob !== undefined && !NO_GROAN.has(e.mob)) humanDown++; if (e.kind === 'hit' || e.kind === 'death') { hitN++; hitD += e.n ?? 0; if (e.crit) { if (e.kind === 'death' && isBig?.(e)) bigFinish = true; else crits++ } } if (e.kind === 'death' && criticalFinishEvent(e)) finishes++; 
         if (e.recoveryHit && ctx && ctx.currentTime - championAt >= IMPACT.cooldown) { championAt = ctx.currentTime; const t = tierOf(false); if (!skill || RANK[t] > RANK[skill]) skill = t }
         if (e.kind === 'bolt') sfx('bolt', V.magic, V.magicGap); else if (e.kind === 'spike') sfx('earth', V.magic, V.magicGap); else if (e.kind === 'skill') { const t = tierOf((e.awakened ?? e.tru) === true); if (!skill || RANK[t] > RANK[skill]) skill = t } else if (e.kind === 'thud' || e.kind === 'ult' && e.ult === 'sling') sfx('stone', V.stone, V.stoneGap, .9 + (n % 5) * .05) }
@@ -435,7 +435,13 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
         else if (room()) { if (b.heavy && !b.champion && !slam.length && room(2)) quake(true); sfx(b.heavy ? 'stone' : 'wind', b.heavy ? V.stone : V.magic * .7, V.stoneGap, b.heavy ? .8 : .9, .03) }
       }
       // 비기가 터짐(한 프레임에 하나 · 가장 높은 계단) · 크리티컬 「핑」은 한 프레임 한 번 · crit.gap 틈 · 소리 수 한도면 버린다
-      if(skill){
+      let volley = -1
+      for (const f of fresh) if (f.whipBeat === 0 || f.whipBeat === 3 || f.whipBeat === 5) volley = Math.max(volley,f.whipBeat)
+      if (volley >= 0) {
+        // Short accents on release, reversal and finish; one voice per render even on fast playback.
+        play('whip-volley',FILES.crack[0],(volley===5?.80:.55)*volume('sfx'),.15,volley===5?1:1.45,V.maxVoices+F.reserve,bus)
+      }
+      if(skill && volley < 0){
         const snap=s.skillAction?.extendedPose && s.skillAction.signature && fresh.some(f=>f.kind==='skill') &&
           (kit==='whip'?'crack':kit==='sling'?'slingBreak':null)
         if(snap)play(snap,FILES[snap][0],.82*volume('sfx'),0,1,V.maxVoices+F.reserve,bus)

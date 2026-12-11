@@ -11,6 +11,17 @@ export const signatureMoves = {
   whip:  {actor:'malgalgi', frames:[0,.075,.15,.23,.31,.39,.48,.56,.63,.69,.75,.80,.85,.90,.97,1.05,1.13,1.21,1.29,1.37,1.45,1.53,1.61,1.69],end:1.79},
 } as const satisfies Record<SignatureKit,{actor:string;frames:readonly number[];end:number}>
 
+// The six impacts follow the painted hands from release through recoil.
+const whipFrames = signatureMoves.whip.frames
+export const whipVolley = [
+  {time:whipFrames[12], damage:.28, angle:-.62, trail:.105},
+  {time:whipFrames[13], damage:.25, angle: .48, trail:.095},
+  {time:whipFrames[14], damage:.24, angle:-.24, trail:.095},
+  {time:whipFrames[15], damage:.26, angle: .72, trail:.105},
+  {time:whipFrames[16], damage:.31, angle:-.52, trail:.11},
+  {time:whipFrames[17], damage:.66, angle: .16, trail:.19},
+] as const
+
 export const slingFlight=.42
 export const releaseCel=12
 export const classicSignature = {
