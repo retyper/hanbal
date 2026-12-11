@@ -35,7 +35,7 @@ import { artVoicePath, autoVoicePath, voiceGate, voicePath } from './voice.ts'
 import { WIN_BUZZ, warmWinLogos, winFxHtml } from './winfx.ts'
 import { morph, morphInto } from './morph.ts'
 import { mountDuel, type DuelSide } from '../../duel/view.ts'
-import { duelMuOf } from '../../duel/power.ts'
+import { duelMuOf, duelParryMasterOf } from '../../duel/power.ts'
 import { clampTier } from '../../realm/tier.ts'
 import { holdBox } from './holdbox.ts'
 import { TIER_MEN, sideIdx, tierCounts, tierPrec, tierStanding, type Tier } from './troops.ts'
@@ -4916,7 +4916,7 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
       const foe = (pd.foeHeroes ?? []).map((h) => prev.heroes[h.id]).filter((h): h is Hero => h !== undefined)
         .sort((a, b) => b.mu - a.mu || (a.id < b.id ? -1 : 1))[0]
       if (me !== undefined && foe !== undefined) {
-        const side = (h: Hero): DuelSide => { const b = bustOf(h.id); return { name: h.name, mu: duelMuOf(h), sprite: host.px === true ? (PX_HERO[h.id] ?? generalSprite(h)) : generalSprite(h), ...(b !== undefined ? { portrait: b } : {}) } }
+        const side = (h: Hero): DuelSide => { const b = bustOf(h.id); return { name: h.name, mu: duelMuOf(h), parryMaster: duelParryMasterOf(h), sprite: host.px === true ? (PX_HERO[h.id] ?? generalSprite(h)) : generalSprite(h), ...(b !== undefined ? { portrait: b } : {}) } }
         let seed = 0
         for (const ch of `${key}:${pd.round}`) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0
         const line = t.line

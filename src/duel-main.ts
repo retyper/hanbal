@@ -4,6 +4,8 @@
  * 화면·손·소리는 src/duel/view.ts (본편 전투판도 같은 것을 띄운다).
  */
 import './duel/arena-controls.css'
+import {duelRepresentative} from './duel/representative-roster.ts'
+import {showRepresentativeSelect} from './duel/representative-select.ts'
 import { mountDuel } from './duel/view.ts'
 import { GEN_OWN, HERO_BUST } from './realm/data/art.ts'
 import { guardMedia } from './ui/media-guard.ts'
@@ -26,4 +28,15 @@ const side = (key: string, mu: number) => {
 }
 const meKey = params.get('me') ?? 'aryeong'
 const foeKey = params.get('foe') ?? 'haebi'
-void mountDuel({ me: side(meKey, num('muMe', 5)), foe: side(foeKey, num('muFoe', 5)), tier: num('tier', 1), seed: num('seed', 1), standalone: true })
+if (params.get('set') === 'representative') {
+  const me=duelRepresentative(meKey), foe=duelRepresentative(foeKey)
+  if (params.has('me') && params.has('foe') && me && foe) {
+    void mountDuel({me:{...me,mu:num('muMe',me.mu)},foe:{...foe,mu:num('muFoe',foe.mu)},
+      tier:num('tier',1),seed:num('seed',1),standalone:true,representative:true})
+  } else {
+    showRepresentativeSelect(params)
+  }
+} else {
+  void mountDuel({me:side(meKey,num('muMe',5)),foe:side(foeKey,num('muFoe',5)),
+    tier:num('tier',1),seed:num('seed',1),standalone:true})
+}

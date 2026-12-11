@@ -45,7 +45,7 @@ import { CARDS, GRAND_FEST, cardFallback, cardInfo } from '../../realm/data/card
 import { cardPreview, pirateMission, type CardFx } from '../../realm/events.ts'
 import { festName, festMonth, festNextIn } from '../../realm/festival.ts'
 import { mountDuel, type DuelSide } from '../../duel/view.ts'
-import { duelMuOf } from '../../duel/power.ts'
+import { duelMuOf, duelParryMasterOf } from '../../duel/power.ts'
 import { clampTier } from '../../realm/tier.ts'
 import {
   ASK_KIND_NAME as ASK_KIND_NAME_KO, ASK_NAME as ASK_NAME_KO, deedText, GEAR_NAME, TIER_NAME, PLOT_DOES, PLOT_NAME as PLOT_NAME_KO, askLine, arriveWhen, EDGE_NAME, NODE_KIND_NAME, SEASON_LINE, SETTLED_NAME, STAT_NAME, TAG_LINE, UNIT_NAME as UNIT_NAME_KO, reportText, seasonLabel, dateLabel, spanLabel, turnsLabel, turnText, turnWord, whyLine, NODE_NOW, BUILD_NAME as BUILD_NAME_KO, BOW_NAME, CONCEAL_LINE, GOOD_NAME as GOOD_NAME_KO, MEET_HOW, tagNow,
@@ -4534,7 +4534,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const a = r.heroes[c.hero]
     const b = r.heroes[c.hero2]
     if (a === undefined || b === undefined) return
-    const side = (h: Hero): DuelSide => { const bb = bustOf(h.id); return { name: h.name, mu: duelMuOf(h), sprite: generalSprite(h), ...(bb !== undefined ? { portrait: bb } : {}) } }
+    const side = (h: Hero): DuelSide => { const bb = bustOf(h.id); return { name: h.name, mu: duelMuOf(h), parryMaster: duelParryMasterOf(h), sprite: generalSprite(h), ...(bb !== undefined ? { portrait: bb } : {}) } }
     const s = c.season
     const seed = (r.seed ^ Math.imul(s + 1, 2654435761) ^ 0xd0e1) >>> 0
     void mountDuel({ me: side(a), foe: side(b), tier: clampTier(r.tier ?? 1), seed }).then((res) => {

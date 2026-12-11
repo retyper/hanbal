@@ -37,7 +37,7 @@ export interface PoseOptions {
   /** 걷기 한 바퀴에 몸이 나아가는 거리(px) · 걷기 칸 수 */
   stride: number; cells: number
   /** 맞은 순간 멈춤 중(RaidFeel.stopped) · 몸 변형 끔(움직임 줄이기 설정·판 끝 연출) · 저사양(잔상 끔) */
-  stopped?: boolean; still?: boolean; low?: boolean; paintedBasic?:boolean
+  stopped?: boolean; still?: boolean; low?: boolean; paintedBasic?:boolean; registeredWalk?:boolean
   /** 띠의 서기 계획과 씨앗 (hero-idle.ts · 없으면 예전 서기) · calm 움직임 줄이기 — 서기 base 칸만 */
   idle?: { plan: IdlePlan; seed: number } | undefined; calm?: boolean
 }
@@ -129,6 +129,10 @@ export function heroPose(s: HaebiRun, o: PoseOptions): HeroPose {
   if (!m.idling) m.busyAt = s.t
   // 그린 공격(계획)은 칸 안에서 몸이 이미 내닫는다 — 코드 런지·늘임·잔상을 겹치지 않는다 (예비 젖힘도)
   if (role.plan && role.plan.cells.includes(pose.frame)) { pose.dx = 0; pose.sx = pose.sy = 1; pose.ghosts = 0 }
+  if (o.registeredWalk && pose.frame >= A.walkCell && pose.frame < A.walkCell + o.cells) {
+    pose.lean = 0
+    pose.sy = 1
+  }
   if (o.still) { pose.dx = 0; pose.sx = pose.sy = 1; pose.lean = 0; pose.ghosts = 0 }
   if (o.low) pose.ghosts = 0
   return pose

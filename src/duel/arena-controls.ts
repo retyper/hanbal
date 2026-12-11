@@ -1,7 +1,7 @@
 import type { Arena, ArenaInput } from './arena.ts'
 import { t } from '../i18n/index.ts'
 
-export function arenaControls(host: HTMLElement) {
+export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) {
   const panel = document.createElement('div')
   panel.className = 'arena-controls'
   panel.hidden = true
@@ -114,7 +114,16 @@ export function arenaControls(host: HTMLElement) {
   }
   const bindings = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD', ...attackKeys, ...guardKeys])
   function keyboard(e: KeyboardEvent) {
-    if (panel.hidden || !bindings.has(e.code) || e.metaKey || e.ctrlKey || e.altKey) return
+    if (!bindings.has(e.code) || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
+    if (panel.hidden) {
+      if (e.type === 'keydown' && !e.repeat && (e.code === 'KeyZ' || e.code === 'KeyX') && advanceScreen?.()) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+      }
+      return
+    }
+    // A key held through the entrance must be released before it can attack or guard.
+    if (e.type === 'keydown' && e.repeat && !keys.has(e.code)) return
     e.preventDefault()
     e.stopImmediatePropagation()
     if (e.type === 'keyup') keys.delete(e.code)

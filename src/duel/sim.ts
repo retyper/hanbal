@@ -45,7 +45,7 @@ export interface DuelEvent {
   readonly dmgFoe: number
 }
 /** tier = 판의 세기 (0 촌장 ~ 6 천손 · src/realm/tier.ts) · 없으면 1(군장 · 보통) */
-export interface DuelOpts { readonly seed: number; readonly muMe: number; readonly muFoe: number; readonly tier?: number }
+export interface DuelOpts { readonly seed: number; readonly muMe: number; readonly muFoe: number; readonly foeParryMaster?: boolean; readonly tier?: number }
 export type Outcome = 'ko' | 'win' | 'draw' | 'lose' | 'kod'
 
 export interface Duel {

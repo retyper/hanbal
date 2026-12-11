@@ -95,7 +95,7 @@ export function playTrailer(base: string, onDone?: () => void, hooks?: OpeningHo
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     if (/^(Shift|Control|Alt|Meta|AltGraph|CapsLock|NumLock|ScrollLock|Fn|FnLock|OS|F\d{1,2})$/.test(e.key)) return
     e.preventDefault()
-    e.stopPropagation() // 넘긴 키가 로비에서 또 먹지 않게
+    e.stopImmediatePropagation() // 같은 창에 연결한 로비 입력까지 막는다
     if (armed()) finish()
   }
   const onVis = (): void => {

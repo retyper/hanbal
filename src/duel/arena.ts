@@ -29,8 +29,12 @@ export interface Fighter {
   hitAt: number;
   guardReadyAt: number;
 }
+export interface GrabTiming { beats: readonly number[]; duration: number }
+type GrabMoves = Readonly<Record<Side, GrabTiming | null>>
 export interface Arena {
+  grabMoves: GrabMoves;
   opts: DuelOpts;
+  reach: Readonly<Record<Side,number>>;
   me: Fighter;
   foe: Fighter;
   t: number;
@@ -52,7 +56,11 @@ export interface Strike {
   contact: Contact;
   damage: number;
 }
-const reach = 13;
+export const ARENA_REACH = 13;
+const meleeRanges = {me:ARENA_REACH,foe:ARENA_REACH} as const;
+function withinGrapple(s:Arena):boolean {
+  return Math.hypot(s.me.x-s.foe.x,s.me.y-s.foe.y)<=ARENA_REACH;
+}
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const ticks = (seconds: number) => Math.max(1, Math.round(seconds * P.duel.hz));
 export const COUNTER = {
@@ -64,12 +72,12 @@ export function arenaRate(s: Arena): number {
   return s.counter?.kind === 'opening' && s.t - s.counter.since < ticks(COUNTER.slowDuration)
     ? COUNTER.slowScale : 1;
 }
-export function createArena(opts: DuelOpts): Arena {
+export function createArena(opts: DuelOpts, reach:Readonly<Record<Side,number>>=meleeRanges, grabMoves:GrabMoves={me:null,foe:null}): Arena {
   const fighter = (x: number, dir: number, hp: number): Fighter => ({
     x, y: 26, hp, maxHp: hp, posture: 0, faceX: dir, faceY: 0, walking: false,
     action: 'idle', since: 0, readyAt: 0, hitAt: -1, guardReadyAt: 0,
   });
-  return { opts, me: fighter(28, 1, P.duel.hp), foe: fighter(72, -1, Math.round(P.duel.hp * tierOf({ opts }).foeHp)),
+  return { opts, reach, grabMoves, me: fighter(28, 1, P.duel.hp), foe: fighter(72, -1, Math.round(P.duel.hp * tierOf({ opts }).foeHp)),
     seenSwing: -1, guardAt: -1, riposteAt: -1, counter: null, heldGuard: false, heldAttack: false,
     t: 0, end: P.duel.length, over: null, nextAttack: 1, strafe: (opts.seed & 1) ? 1 : -1, rng: makeRng(opts.seed >>> 0) };
 }
@@ -112,15 +120,36 @@ function advance(f: Fighter, other: Fighter, input: ArenaInput, t: number, wind:
   f.y = clamp(f.y + input.y * step, 3, 49);
   f.walking = true;
 }
-function connect(f: Fighter, target: Fighter): boolean {
+function connect(f: Fighter, target: Fighter, reach:number): boolean {
   const dx = target.x - f.x, dy = target.y - f.y;
   return Math.hypot(dx, dy) <= reach && dx * f.faceX + dy * f.faceY >= 0 && Math.abs(dx * f.faceY - dy * f.faceX) <= 7;
+}
+// Hero attributes use the campaign's 1–10 scale, including equipped duel bonuses.
+export function isMaster(opts: DuelOpts): boolean {
+  return opts.muFoe >= 10 || opts.foeParryMaster === true;
+}
+export function perfectTicks(opts:DuelOpts, side:Side):number {
+  const gap = side === 'me' ? opts.muMe - opts.muFoe : opts.muFoe - opts.muMe;
+  const seconds = COUNTER.perfect + clamp(gap, -8, 8) * .009;
+  return ticks(clamp(seconds * (side === 'me' && isMaster(opts) ? .7 : 1), .033, .17));
 }
 function resolveStrike(s: Arena, target: Side, out: Strike[]): void {
   const source = opponent(target), attacker = s[source], defender = s[target];
   const power = source === 'me' ? s.opts.muMe : s.opts.muFoe;
+  const masterParry = target === 'foe' && isMaster(s.opts);
+  if (masterParry) {
+    defender.action = 'guard';
+    defender.since = s.t;
+    defender.hitAt = -1;
+    defender.walking = false;
+    defender.readyAt = s.t + ticks(COUNTER.guard);
+  }
   const block = defender.action === 'guard';
-  if (block && s.t - defender.since < ticks(COUNTER.perfect)) {
+  if (block && s.t - defender.since < perfectTicks(s.opts,target)) {
+    if (!withinGrapple(s)) {
+      out.push({target,contact:'parry',damage:0});
+      return;
+    }
     attacker.posture += P.duel.perfectPosture;
     attacker.action = 'hit';
     attacker.since = s.t;
@@ -134,7 +163,9 @@ function resolveStrike(s: Arena, target: Side, out: Strike[]): void {
     out.push({ target, contact: 'parry', damage: 0 });
     return;
   }
-  (block ? attacker : defender).posture += P.duel.goodPosture;
+  if (!(source === 'foe' && block && isMaster(s.opts))) {
+    (block ? attacker : defender).posture += P.duel.goodPosture;
+  }
   const amount = block ? 1 : Math.round(clamp(12 + (power - 5) * 1.4, 6, 26));
   defender.hp = Math.max(0, defender.hp - amount);
   if (!block) {
@@ -170,15 +201,21 @@ function counterStep(s: Arena, pressed: boolean): Strike[] {
     else if (age >= ticks(COUNTER.opening)) s.counter = null;
     return events;
   }
-  const beat = COUNTER.beats.findIndex(seconds => age === ticks(seconds));
-  if (beat >= 0) {
+  const move = s.grabMoves[owner];
+  const beats = move?.beats ?? COUNTER.beats;
+  const beat = beats.findIndex(seconds => age === ticks(seconds));
+  if (beat >= 0 && s[victim].hp > 0) {
     const mu = owner === 'me' ? s.opts.muMe : s.opts.muFoe;
     const power = clamp(8 + mu * .65, 7, 18);
-    const amount = Math.min(s[victim].hp - 1, Math.round(power * (beat === 2 ? 1.5 : .8)));
+    const total = 2 * Math.round(power * .8) + Math.round(power * 1.5);
+    const damage = move ? Math.round(total * (beat + 1) / beats.length) - Math.round(total * beat / beats.length)
+      : Math.round(power * (beat === 2 ? 1.5 : .8));
+    const lethal = move || (owner === 'me' && isMaster(s.opts));
+    const amount = Math.min(s[victim].hp - (lethal ? 0 : 1), damage);
     s[victim].hp -= amount;
     events.push({ target: victim, contact: 'counterHit', damage: amount });
   }
-  if (age >= ticks(COUNTER.release)) {
+  if (age >= ticks(move?.duration ?? COUNTER.release)) {
     s.counter = null;
     s.me.action = s.foe.action = 'idle';
     s.me.since = s.foe.since = s.t;
@@ -190,11 +227,11 @@ function counterStep(s: Arena, pressed: boolean): Strike[] {
 // React once to a wind-up that was already visible on the previous tick.
 function planGuard(s: Arena, distance: number): boolean {
   const swing = s.me;
-  if (swing.action !== 'attack' || s.t > swing.hitAt || distance > reach + 2) return false;
+  if (swing.action !== 'attack' || s.t > swing.hitAt || distance > s.reach.me + 2) return false;
   if (s.seenSwing !== swing.since) {
     s.seenSwing = swing.since;
     const tier = clamp(s.opts.tier ?? 1, 0, 6);
-    const reacts = s.rng.next() < .50 + .055 * tier;
+    const reacts = s.rng.next() < clamp(.50 + .055 * tier + .04 * (s.opts.muFoe - s.opts.muMe), .15, .95);
     s.guardAt = reacts ? s.t + ticks(.008 + s.rng.next() * .19) : -1;
   }
   return s.t === s.guardAt;
@@ -217,11 +254,11 @@ export function stepArena(s: Arena, input: ArenaInput): Strike[] {
   const guarding = planGuard(s, dist);
   const preparingGuard = s.me.action === 'attack' && s.seenSwing === s.me.since &&
     s.guardAt >= s.t && s.guardAt <= s.me.hitAt && s.foe.guardReadyAt <= s.guardAt;
-  const mayAttack = !preparingGuard && !guarding && dist <= reach - 2 && s.t >= s.nextAttack && s.t >= s.foe.readyAt;
-  const sidestep = dist < reach + 2 && s.t < s.nextAttack;
+  const mayAttack = !preparingGuard && !guarding && dist <= s.reach.foe - 2 && s.t >= s.nextAttack && s.t >= s.foe.readyAt;
+  const sidestep = dist < s.reach.foe + 2 && s.t < s.nextAttack;
   const enemy = { x: sidestep ? -dy * s.strafe : dx, y: sidestep ? dx * s.strafe : dy, attack: mayAttack, guard: guarding };
   advance(s.me, s.foe, { ...input, guard: guardPress }, s.t, .17, 29);
-  advance(s.foe, s.me, enemy, s.t, clamp(.46 - (s.opts.tier ?? 1) * .025, .26, .46), 19 + clamp(s.opts.tier ?? 1, 0, 6));
+  advance(s.foe, s.me, enemy, s.t, clamp(.46 - (s.opts.tier ?? 1) * .025 - .016 * (s.opts.muFoe - 5), .23, .54), 19 + clamp(s.opts.tier ?? 1, 0, 6));
   if (mayAttack) {
     s.nextAttack = s.t + ticks(.9 + s.rng.next() * .55);
     s.strafe = s.rng.next() < .5 ? -1 : 1;
@@ -234,26 +271,36 @@ export function stepArena(s: Arena, input: ArenaInput): Strike[] {
     s.me.y = clamp(s.me.y - ny * k, 3, 49);
     s.foe.y = clamp(s.foe.y + ny * k, 3, 49);
   }
-  const fromMe = s.me.hitAt === s.t && connect(s.me, s.foe);
-  const fromFoe = s.foe.hitAt === s.t && connect(s.foe, s.me);
+  const fromMe = s.me.hitAt === s.t && connect(s.me, s.foe, s.reach.me);
+  const fromFoe = s.foe.hitAt === s.t && connect(s.foe, s.me, s.reach.foe);
   const out: Strike[] = [];
   if (fromMe) resolveStrike(s, 'foe', out);
-  if (fromFoe) resolveStrike(s, 'me', out);
+  if (fromFoe && s.foe.hitAt === s.t) resolveStrike(s, 'me', out);
   if (out.length && s.me.hp > 0 && s.foe.hp > 0) {
     const meBroken = s.me.posture >= P.duel.posture;
-    const foeBroken = s.foe.posture >= P.duel.posture;
+    // A master only yields to the player's confirmed parry and fresh grab input.
+    const foeBroken = !isMaster(s.opts) && s.foe.posture >= P.duel.posture;
     if (meBroken && foeBroken) {
       // A simultaneous break leaves neither fighter in control of a grapple.
       s.me.posture = s.foe.posture = 0;
       s.counter = null;
     } else if (meBroken || foeBroken) {
-      startGrapple(s, meBroken ? 'foe' : 'me', out, true);
+      if (withinGrapple(s)) startGrapple(s, meBroken ? 'foe' : 'me', out, true);
+      else {
+        const broken = meBroken ? s.me : s.foe;
+        broken.posture = 0;
+        broken.action = 'hit';
+        broken.since = s.t;
+        broken.hitAt = -1;
+        broken.readyAt = s.t + ticks(COUNTER.opening);
+      }
     }
   }
   finish(s);
   return out;
 }
 function finish(s: Arena): void {
+  if (s.counter?.kind === 'grapple') return;
   if (!s.me.hp && !s.foe.hp)
     s.over = 'draw';
   else if (!s.me.hp)

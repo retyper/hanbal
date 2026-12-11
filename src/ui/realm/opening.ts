@@ -205,14 +205,20 @@ export function makeStage(stop: () => void, onEnd: () => void): Stage {
     done = true
     stop()
     document.removeEventListener('visibilitychange', onVis)
-    removeEventListener('keydown', end, true)
+    removeEventListener('keydown', onKey, true)
     el.querySelectorAll('video').forEach((m) => m.pause())
     el.classList.add('out')
     window.setTimeout(() => { el.remove(); onEnd() }, P.realm.openingFadeMs + 60)
   }
+  const onKey = (event: KeyboardEvent): void => {
+    if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    if (!event.repeat) end()
+  }
   document.addEventListener('visibilitychange', onVis)
   el.addEventListener('pointerdown', end)
-  addEventListener('keydown', end, true)
+  addEventListener('keydown', onKey, true)
   return { el, end }
 }
 

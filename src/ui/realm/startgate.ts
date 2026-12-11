@@ -444,7 +444,10 @@ export function openStartGate(kit: StartGateKit): StartGate | null {
     // 조합키(새로 고침 · 창 바꾸기 …)와 기능키(F1~F12) · 누른 채 되풀이는 넘긴다
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     if (/^(Shift|Control|Alt|Meta|AltGraph|CapsLock|NumLock|ScrollLock|Fn|FnLock|OS|F\d{1,2})$/.test(e.key)) return
-    if (tryGo()) e.preventDefault() // 넘긴 키가 로비에서 또 먹지 않게 (스페이스 · 엔터)
+    if (tryGo()) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    }
   }
   // 마우스는 누르는 순간 · 손가락은 뗄 때 (브라우저가 소리를 풀어 주는 때가 그렇다)
   const onDown = (e: PointerEvent): void => { if (e.pointerType === 'mouse' && e.button === 0) tryGo() }

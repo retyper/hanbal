@@ -479,6 +479,7 @@ export const en: Partial<Record<Key, string>> = {
   'duel.enemyParry': 'Enemy parry',
   'duel.enemyRiposte': 'Enemy riposte',
   'duel.riposte': 'Riposte',
+  'duel.guideMaster': 'This opponent parries every normal attack. Parry their strike, then grab up close.',
   'duel.guideHeavy': 'Tap Block just before impact to parry, then tap Attack to riposte',
   'duel.heavy': 'Heavy',
   'duel.heavyHint': 'Heavy attack: parry when the rings meet',

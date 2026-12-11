@@ -1,0 +1,19 @@
+.duel-selection {
+  box-sizing:border-box; height:100%; height:100dvh; max-width:1040px; margin:auto;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:clamp(8px,2vh,20px);
+  padding:clamp(8px,3vh,26px) max(20px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom));
+  color:#ebdfcb; font-family:'Gowun Batang',serif;
+}
+.duel-selection h1 {margin:0; font-size:clamp(20px,4.4vh,37px); font-weight:700}
+.duel-selection-sides {display:grid; grid-template-columns:1fr 1fr; gap:clamp(12px,3vw,36px); min-height:0}
+.duel-selection label {display:grid; position:relative; isolation:isolate; overflow:hidden; align-content:end;
+  padding:clamp(10px,2.5vh,24px); border:1px solid #756443; border-radius:3px; background:#2c211a}
+.duel-selection label::before {content:''; position:absolute; z-index:-1; inset:0;
+  background:linear-gradient(0deg,#17100c 0%,#17100ca8 18%,transparent 52%)}
+.duel-selection img {position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:center 25%}
+.duel-selection label span {font:600 clamp(13px,2vh,17px) system-ui;color:#f6e7c7;text-shadow:0 1px 3px #20160c}
+.duel-selection select,.duel-selection button {min-height:44px;font:700 clamp(16px,3.8vh,25px) 'Gowun Batang',serif;color:#fff1d6;cursor:pointer}
+.duel-selection select {margin-top:4px; width:100%; padding:0 12px; border:1px solid #ad9871; border-radius:3px; background:#281f19ed}
+.duel-selection button {justify-self:center; padding:0 36px; border:1px solid #b59358; border-radius:3px; background:#583722}
+.duel-selection button:active {background:#301f17}
+.duel-selection :focus-visible {outline:2px solid #ffe3a5;outline-offset:2px}
