@@ -99,3 +99,17 @@ test('fully earned XP can still reach the regular and awakened cap within a fore
     assert.ok(s.growthBank!>0)
   }
 })
+
+test('the starter forest gives earned shop upgrades room to matter without changing previous runs', async () => {
+  const {powerScale, spawnMob} = await import('../src/raid/haebi.ts')
+  const opts = {stage:'forest' as const,survivorPace:true as const}
+  const previous = createHaebi(7,'stage','axe',opts)
+  const fresh = createHaebi(7,'stage','axe',{...opts,shopProgression:true})
+  const geared = createHaebi(7,'stage','axe',{...opts,shopProgression:true,bonus:{might:1}})
+  for (const s of [previous,fresh,geared]) { s.level=8; spawnMob(s,'shield') }
+  assert.ok(powerScale(fresh)<powerScale(previous))
+  assert.ok(fresh.enemies[0]!.hp>previous.enemies[0]!.hp)
+  assert.equal(fresh.enemies[0]!.hp,geared.enemies[0]!.hp)
+  assert.ok(Math.abs(powerScale(geared)/powerScale(fresh)-1.06)<1e-9)
+  assert.equal(xpNeeded(fresh),xpNeeded(previous))
+})

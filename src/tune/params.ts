@@ -445,7 +445,9 @@ export const HAEBI_SURVIVOR_PACE = {
   story: { first: 3.5, second: 6, step: 1, max: 9 },
   xpStep: .10, maxXpBonus: .5,
   lateLevel: 12, lateStep: 2, lateFloor: 8, awakeLateFloor: 6,
-  mobHp: .72, levelHeal: 2.2, levelPower: 2, damageTaken: .65, storyBossHp: .78,
+  combat: { mobHp: .72, levelHeal: 2.2, levelPower: 2, damageTaken: .65 },
+  forest: { mobHp: .92, levelHeal: 1.25, levelPower: 1.25, damageTaken: 1 },
+  storyBossHp: .78,
   manualCooldown: 45, awakeRate: 1.25, firstGrit: 55, storyFirstGrit: 30, gritRepeat: 90,
 } as const
 
