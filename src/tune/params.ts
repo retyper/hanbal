@@ -440,6 +440,15 @@ export const FX_AURA = {
 /**56B wall-time policy; legacy HAEBI_ULT values below stay unchanged for53B/56A replay. */
 export const HAEBI_AWAKEN_ULT = { normalWall: .4, normalEmpoweredWall: .5, normalSlow: .5, firstWall: 1.8, slow: .1, shortFactor: .5, enemyDaze: .3,
   enterFraction: .24, exitSeconds: .12, slideX: .42, slideY: .2, startScale: .94, dim: .72, bowArtHeight: 250, bowFallHeight: 220, magicArtHeight: 200 } as const
+export const HAEBI_SURVIVOR_PACE = {
+  standard: { first: 8, second: 12, step: 2, max: 20 },
+  story: { first: 3.5, second: 6, step: 1, max: 9 },
+  xpStep: .10, maxXpBonus: .5,
+  lateLevel: 12, lateStep: 2, lateFloor: 8, awakeLateFloor: 6,
+  mobHp: .72, levelHeal: 2.2, levelPower: 2, damageTaken: .65, storyBossHp: .78,
+  manualCooldown: 45, awakeRate: 1.25, firstGrit: 55, storyFirstGrit: 30, gritRepeat: 90,
+} as const
+
 export const HAEBI_ULT = {
   axe: { cooldown: 13, damage: 170, length: 440, width: 80, burst: 240, fx: .75 },
   bow: { cooldown: 13, damage: 400, length: 1400, width: 42, fx: .6 },

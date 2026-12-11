@@ -2,7 +2,7 @@ import {landingSample,swordBrake,type SwordDash} from './skill-travel.ts'
 import {slingFlight} from './signature-moves.ts'
 import { tagPrimaryShot, primaryShotDirection, tagCriticalFinish } from './critical-finish.ts'
 import { impactWeaponOf, missileImpactWeapon, rememberWeaponImpact, type ImpactCue, type WeaponImpact } from './weapon-reaction.ts'
-import { HAEBI_RUN as C, HAEBI_VANGUARD as V, HAEBI_STAGES as ST, HAEBI_MOBS as M, HAEBI_SHOP as SH, HAEBI_GOLD as G, HAEBI_ULT as U, HAEBI_TREE as T, HAEBI_AWAKEN as A } from '../tune/params.ts'
+import { HAEBI_RUN as C, HAEBI_VANGUARD as V, HAEBI_STAGES as ST, HAEBI_MOBS as M, HAEBI_SHOP as SH, HAEBI_GOLD as G, HAEBI_ULT as U, HAEBI_TREE as T, HAEBI_AWAKEN as A, HAEBI_SURVIVOR_PACE as SP } from '../tune/params.ts'
 import { makeRng } from '../core/rng.ts'
 import { HAEBI_CHAMPION as CH } from '../tune/params.ts'
 import { HAEBI_GIANT as GI } from '../tune/params.ts'
@@ -254,7 +254,7 @@ export interface HaebiRun {
   /** 82-HARD 「험」으로 들어온 판 (opts.hard · 스테이지 판만 · 켜졌을 때만 생긴다) */
   hard?: true; combos: Combo[]; comboRanks: Partial<Record<Combo, number>>; xp: number; level: number; offers: Pick[]; rerolls: number;
   /** 시전 (HAEBI_ULT.cast · HAEBI_AWAKEN.cast) — 비기·각성을 누른 뒤 터지기까지 · 그동안 판이 느려지고 장수는 다치지 않는다 · tru = 진 비기(각성 중) · trueUlt = 지금 도는 비기가 진 비기 */
-  spearLaunch?:true; growthBank?: number; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; skillAction?: SkillAction; fixedLanding?:true; extendedPose?: true; representativeImpact?: true;
+  survivorPace?: true; lastGritAt?: number; spearLaunch?:true; growthBank?: number; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; skillAction?: SkillAction; fixedLanding?:true; extendedPose?: true; representativeImpact?: true;
   cast: CastState | null; trueUlt: boolean;
   /**56A: qualification, appearance and the accepted manual-ult charge are independent. Legacy runs omit these fields. */
   permanentAwake?: boolean; appearanceAwake?: boolean; gritUltReady?: boolean; ultAwakened?: boolean; ultEmpowered?: boolean;
@@ -317,7 +317,7 @@ export function random(s: HaebiRun) { const rng = makeRng(s.seed); const n = rng
  * awaken remains the fallback qualification alias. Explicit53B, plus default trial/vanguard, preserve timed-awake rules.
  * mastery: 숲·여울·목책을 다 깬 장수 (막대 절반으로 시작)
  */
-export interface HaebiOpts { fixedLanding?:true; extendedPose?: true; representativeImpact?: true; spearLaunch?:true; pacedGrowth?: true; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; shortRun?: true; jinwiTale?: true; smoothGiantSteps?: true; stage?: StageId; bonus?: Partial<Bonus>; awaken?: boolean; mastery?: boolean; permanentAwake?: boolean; appearanceAwake?: boolean; simRules?: '53B' | '56A' | '56B' | '55-IMUGI' | '56C' | '55-TIGER' | '57-BULGASARI' | '55-GUMIHO' | '55-SHAMAN'; /** 58-KITS 무기 개성 — 스테이지 규칙과 따로 켠다 (판 기록 opts 에 그대로 남아 재생도 같다) */ kitRules?: '58-KITS'; /** 60-JACKPOT 상자 — 정예 상자는 고르지 않고 터지고, 중간 보스 상자는 조합 하나를 고른다 (스테이지 판만 · 판 기록 opts 에 남아 재생도 같다) */ chestRules?: '60-JACKPOT'; /** 59-WIDE 넓은 맵 — 열전 스테이지 판에만 켜진다 (시련·선봉에 넘겨도 한 장짜리 그대로 · 판 기록 opts 에 남아 재생도 같다) */ mapRules?: '59-WIDE'; /** 61-SOLID 넓은 맵의 나무·바위·목책이 장수와 적을 막는다 (무기는 통과 · 59-WIDE 판에서만 · 판 기록 opts 에 남아 재생도 같다) */ blockRules?: '61-SOLID'; /** 62-ANCHOR 장수는 제 발로만 움직인다 — 단검의 그림자 걸음·환영난무가 장수를 순간이동시키지 않는다 (형 11-23 「때리다가 갑자기 순간이동 · 보스전에서 원하지 않는 곳으로」 · 판 기록 opts 에 남는다) */ anchorRules?: '62-ANCHOR'; /** 73-PHANTOM 환영난무는 장수가 직접 옮겨 다니며 벤다 (62-ANCHOR 위에 얹는다) */ phantomRules?: '73-PHANTOM'; /** 74-BUFF 우물이 지속 회복 버프(물기운)가 된다 — 쿨타임이 찼을 때 닿으면 HAEBI_BUILD2.well.time 초 동안 총량을 고르게 채운다 (67-BUILD2 판에서만 · 판 기록 opts 에 남는다) */ buffRules?: '74-BUFF'; /** 64-BREAK 부위 파괴가 느껴지게 — 몸통 피해가 가까운 부위로 번지고 · 부위 체력 낮춤 · 부서지면 그로기와 더 큰 피해 (판 기록 opts 에 남는다) */ breakRules?: '64-BREAK'; /** 66-CAP 최고 레벨 뒤 기세 막대가 다시 차면 회복과 판 금으로 바꾼다 (HAEBI_CAP · 판 기록 opts 에 남는다) */ capRules?: '66-CAP'; /** 68-BOSSCHEST 중간 보스 상자가 늘 카드 셋 (안 연 조합 → 조합 단계 → 갈래 끝·주 무기 두 단계 · HAEBI_BOSS_CHEST · 판 기록 opts 에 남는다) */ bossChestRules?: '68-BOSSCHEST'; /** 71-BOSSDUEL 보스전 잡졸을 줄인다 — 마지막 두목이 살아 있으면 저절로 나오는 잡졸 bossSpawn 배·적 상한 bossCap · 중간 보스면 midbossSpawn 배 · 마지막 두목이 나오는 순간 보통 잡졸은 달아나 사라진다 (HAEBI_BOSS_DUEL · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossDuelRules?: '71-BOSSDUEL'; /** 72-BOSSHIT 거대 보스의 큰 공격은 맞으면 최대 체력의 큰 몫이 깎인다 (HAEBI_BOSS_HIT · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossHitRules?: '72-BOSSHIT'; /** 70-AWAKECAP 영구 각성(permanentAwake)으로 들어온 판은 최고 레벨 60 · 51~60 은 막대가 더 길고 레벨 힘은 반 (겉모습 각성 appearanceAwake 는 상관없다 · HAEBI_CAP60 · 66-CAP 판에서만 · 판 기록 opts 에 남는다) */ awakeCapRules?: '70-AWAKECAP' | '70B-AWAKECAP'; /** 69-BUILDUP 설치 갈래에 화력·장전 칸 (종류 칸을 쓰지 않는다 · 얹힐 설치물을 가진 판에만 나온다 · HAEBI_BUILDUP · 65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ buildUpRules?: '69-BUILDUP' | '69B-BUILDUP'; /** 67-BUILD2 설치 갈래에 장승·솟대·봉수대·포차·우물을 더한다 (65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ build2Rules?: '67-BUILD2'; /** 65-BUILD 레벨업 카드의 네 번째 갈래 「설치」 — 고르면 망루·목책·항아리가 장수 앞에 서서 판 끝까지 남는다 · 장수·적은 지나가지 못하고 장수가 몸으로 밀어 옮긴다 (판 기록 opts 에 남는다) */ buildRules?: '65-BUILD'; /** 75-WALL 항아리·솟대·봉수대·우물도 체력이 있어 잡졸·정예가 물어 부순다 · 부서진 것은 효과가 끊긴다 (65-BUILD 판에서만 · HAEBI_BREAKABLE · 판 기록 opts 에 남는다) */ wallRules?: '75-WALL'; /** 76-PACE 초반 곡선 — 생성 속도 계단을 잇고 첫 정예를 당긴다 (HAEBI_PACE · 스테이지 판만 · 판 기록 opts 에 남는다) */ paceRules?: '76-PACE'; /** 78-GAP 건물은 구석을 봉하지 못한다 — 건물끼리·건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다 (65-BUILD 판에서만 · HAEBI_GAP · 판 기록 opts 에 남는다) */ gapRules?: '78-GAP'; /** 79-FIRM 설치물은 단단하다 — 틈 없이 맞닿고 · 몸은 그림 발치대로 네모 · 밀면 민 걸음 그대로 따라오고 · 무너진 것은 장수가 곁에서 눌러 다시 세운다 (65-BUILD 판에서만 · 78-GAP 보다 먼저 · HAEBI_FIRM · 판 기록 opts 에 남는다) */ firmRules?: '79-FIRM'; /** 80-FENCE5 목책은 치지 못하는 대신 단계마다 하나씩 다섯까지 (65-BUILD 판에서만 · 판 기록 opts 에 남는다 · 형 11-30) */ fenceRules?: '80-FENCE5'; /** 새 판은 장수가 잔해에 닿으면 수리한다. 이전 기록은 fix 입력으로 재생한다. */ autoRebuild?: true; /** 채찍 묶음의 말투 — crack 딱 · noose 올가미 (whip 판에만 · 판 기록 opts 에 남아 재생도 같다) */ whipStyle?: WhipStyle
+export interface HaebiOpts { fixedLanding?:true; extendedPose?: true; representativeImpact?: true; spearLaunch?:true; survivorPace?: true; pacedGrowth?: true; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; shortRun?: true; jinwiTale?: true; smoothGiantSteps?: true; stage?: StageId; bonus?: Partial<Bonus>; awaken?: boolean; mastery?: boolean; permanentAwake?: boolean; appearanceAwake?: boolean; simRules?: '53B' | '56A' | '56B' | '55-IMUGI' | '56C' | '55-TIGER' | '57-BULGASARI' | '55-GUMIHO' | '55-SHAMAN'; /** 58-KITS 무기 개성 — 스테이지 규칙과 따로 켠다 (판 기록 opts 에 그대로 남아 재생도 같다) */ kitRules?: '58-KITS'; /** 60-JACKPOT 상자 — 정예 상자는 고르지 않고 터지고, 중간 보스 상자는 조합 하나를 고른다 (스테이지 판만 · 판 기록 opts 에 남아 재생도 같다) */ chestRules?: '60-JACKPOT'; /** 59-WIDE 넓은 맵 — 열전 스테이지 판에만 켜진다 (시련·선봉에 넘겨도 한 장짜리 그대로 · 판 기록 opts 에 남아 재생도 같다) */ mapRules?: '59-WIDE'; /** 61-SOLID 넓은 맵의 나무·바위·목책이 장수와 적을 막는다 (무기는 통과 · 59-WIDE 판에서만 · 판 기록 opts 에 남아 재생도 같다) */ blockRules?: '61-SOLID'; /** 62-ANCHOR 장수는 제 발로만 움직인다 — 단검의 그림자 걸음·환영난무가 장수를 순간이동시키지 않는다 (형 11-23 「때리다가 갑자기 순간이동 · 보스전에서 원하지 않는 곳으로」 · 판 기록 opts 에 남는다) */ anchorRules?: '62-ANCHOR'; /** 73-PHANTOM 환영난무는 장수가 직접 옮겨 다니며 벤다 (62-ANCHOR 위에 얹는다) */ phantomRules?: '73-PHANTOM'; /** 74-BUFF 우물이 지속 회복 버프(물기운)가 된다 — 쿨타임이 찼을 때 닿으면 HAEBI_BUILD2.well.time 초 동안 총량을 고르게 채운다 (67-BUILD2 판에서만 · 판 기록 opts 에 남는다) */ buffRules?: '74-BUFF'; /** 64-BREAK 부위 파괴가 느껴지게 — 몸통 피해가 가까운 부위로 번지고 · 부위 체력 낮춤 · 부서지면 그로기와 더 큰 피해 (판 기록 opts 에 남는다) */ breakRules?: '64-BREAK'; /** 66-CAP 최고 레벨 뒤 기세 막대가 다시 차면 회복과 판 금으로 바꾼다 (HAEBI_CAP · 판 기록 opts 에 남는다) */ capRules?: '66-CAP'; /** 68-BOSSCHEST 중간 보스 상자가 늘 카드 셋 (안 연 조합 → 조합 단계 → 갈래 끝·주 무기 두 단계 · HAEBI_BOSS_CHEST · 판 기록 opts 에 남는다) */ bossChestRules?: '68-BOSSCHEST'; /** 71-BOSSDUEL 보스전 잡졸을 줄인다 — 마지막 두목이 살아 있으면 저절로 나오는 잡졸 bossSpawn 배·적 상한 bossCap · 중간 보스면 midbossSpawn 배 · 마지막 두목이 나오는 순간 보통 잡졸은 달아나 사라진다 (HAEBI_BOSS_DUEL · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossDuelRules?: '71-BOSSDUEL'; /** 72-BOSSHIT 거대 보스의 큰 공격은 맞으면 최대 체력의 큰 몫이 깎인다 (HAEBI_BOSS_HIT · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossHitRules?: '72-BOSSHIT'; /** 70-AWAKECAP 영구 각성(permanentAwake)으로 들어온 판은 최고 레벨 60 · 51~60 은 막대가 더 길고 레벨 힘은 반 (겉모습 각성 appearanceAwake 는 상관없다 · HAEBI_CAP60 · 66-CAP 판에서만 · 판 기록 opts 에 남는다) */ awakeCapRules?: '70-AWAKECAP' | '70B-AWAKECAP'; /** 69-BUILDUP 설치 갈래에 화력·장전 칸 (종류 칸을 쓰지 않는다 · 얹힐 설치물을 가진 판에만 나온다 · HAEBI_BUILDUP · 65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ buildUpRules?: '69-BUILDUP' | '69B-BUILDUP'; /** 67-BUILD2 설치 갈래에 장승·솟대·봉수대·포차·우물을 더한다 (65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ build2Rules?: '67-BUILD2'; /** 65-BUILD 레벨업 카드의 네 번째 갈래 「설치」 — 고르면 망루·목책·항아리가 장수 앞에 서서 판 끝까지 남는다 · 장수·적은 지나가지 못하고 장수가 몸으로 밀어 옮긴다 (판 기록 opts 에 남는다) */ buildRules?: '65-BUILD'; /** 75-WALL 항아리·솟대·봉수대·우물도 체력이 있어 잡졸·정예가 물어 부순다 · 부서진 것은 효과가 끊긴다 (65-BUILD 판에서만 · HAEBI_BREAKABLE · 판 기록 opts 에 남는다) */ wallRules?: '75-WALL'; /** 76-PACE 초반 곡선 — 생성 속도 계단을 잇고 첫 정예를 당긴다 (HAEBI_PACE · 스테이지 판만 · 판 기록 opts 에 남는다) */ paceRules?: '76-PACE'; /** 78-GAP 건물은 구석을 봉하지 못한다 — 건물끼리·건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다 (65-BUILD 판에서만 · HAEBI_GAP · 판 기록 opts 에 남는다) */ gapRules?: '78-GAP'; /** 79-FIRM 설치물은 단단하다 — 틈 없이 맞닿고 · 몸은 그림 발치대로 네모 · 밀면 민 걸음 그대로 따라오고 · 무너진 것은 장수가 곁에서 눌러 다시 세운다 (65-BUILD 판에서만 · 78-GAP 보다 먼저 · HAEBI_FIRM · 판 기록 opts 에 남는다) */ firmRules?: '79-FIRM'; /** 80-FENCE5 목책은 치지 못하는 대신 단계마다 하나씩 다섯까지 (65-BUILD 판에서만 · 판 기록 opts 에 남는다 · 형 11-30) */ fenceRules?: '80-FENCE5'; /** 새 판은 장수가 잔해에 닿으면 수리한다. 이전 기록은 fix 입력으로 재생한다. */ autoRebuild?: true; /** 채찍 묶음의 말투 — crack 딱 · noose 올가미 (whip 판에만 · 판 기록 opts 에 남아 재생도 같다) */ whipStyle?: WhipStyle
   /** 81-THORN 되받아치기가 몸통 박치기 피해로 (THORN_RULES · 판 기록 opts 에 남는다) */ thornRules?: '81-THORN';
   /** 82-HARD 「험」 — 적 체력·피해·수·두목 체력·금에 HAEBI_HARD 를 한 번 더 곱하고 정예가 더 자주 (스테이지 판만 · 판 기록 opts 에 남는다) */ hard?: true;
   /** 83-BREACH 목책 돌파 큰 판 — 목책 판(56C · 57-BULGASARI)에만 켜진다: 세로 길 · 목책 두 줄 · 궁수 · 막사 · 본진을 깨면 성주 → 불가사리 (BREACH_RULES · 판 기록 opts 에 남는다) */ breachRules?: '83-BREACH' }
@@ -380,7 +380,8 @@ export function createHaebi(seed = 7, mode: HaebiRun['mode'] = 'stage', kit: Kit
   const s: HaebiRun = { ...(mode === 'stage' && opts.smoothGiantSteps === true ? { smoothGiantSteps: true as const } : {}), mode, stage, bonus, maxHp, revives: bonus.revive, elites: 0, kit, breaches: 0, captains: 0, seed, t: 0, x: C.width / 2, y: C.height / 2, hp: maxHp, face: 1, moving: false,
     attack: 0, hurt: 0, inv: 0, dash: 0, dashCd: 0, skillCd: 0, ult: null,
     cool: { counter: 0, axe: 0, gale: 0, ember: 0, thunder: 0, orbit: 0, bow: 0, rain: 0, volley: 0, spear: 0, javelin: 0, grove: 0, sword: 0, wave: 0, tempest: 0, dagger: 0, knife: 0, shadow: 0, bell: 0, soul: 0, rite: 0, storm: 0, sling: 0, skip: 0, boulder: 0, ...(kit === 'whip' ? { lash: 0, lasso: 0, snare: 0 } : {}) } as HaebiRun['cool'],
-    ...(opts.pacedGrowth ? { growthBank: 0 } : {}),
+    ...(opts.survivorPace ? { survivorPace: true as const } : {}),
+    ...(opts.survivorPace || opts.pacedGrowth ? { growthBank: 0 } : {}),
     ...(opts.spearLaunch ? {spearLaunch:true as const} : {}),
     ...(opts.weightedSpear ? { weightedSpear: true as const } : {}),
     ...(opts.finishSpearCast ? { finishSpearCast: true as const } : {}),
@@ -515,17 +516,40 @@ const capXp = (L: number) => CP.xpBase + L * CP.xpPerLevel + L ** 2 * CP.xpCurve
  */
 const baseXpNeeded = (s: HaebiRun) => s.cap ? s.cap.top ? s.level >= s.cap.top ? capXp(CP.capLevel) : s.level >= CP.capLevel ? capXp(s.level) * (1 + (s.cap.v1 ? C60.v1.xpRise : C60.xpRise) * (s.level - CP.capLevel + 1)) : capXp(s.level) : CP.xpBase + s.level * CP.xpPerLevel + s.level ** 2 * CP.xpCurve : C.xpBase + s.level * C.xpPerLevel + s.level ** 2 * C.xpCurve
 /** 레벨 힘 — 70-AWAKECAP 판의 51~60 은 레벨마다 levelPower × powerShare 만 */
-export const powerScale = (s: HaebiRun) => (s.cap?.top ? 1 + (Math.min(s.level, CP.capLevel) - 1) * CP.levelPower + Math.max(0, s.level - CP.capLevel) * CP.levelPower * C60.powerShare : 1 + (s.level - 1) * (s.cap ? CP.levelPower : C.levelPower)) * (1 + s.bonus.might * SH.might.step)
+const survivorCombat = (s: HaebiRun) => s.survivorPace && s.mode !== 'vanguard'
+export function powerScale(s: HaebiRun) {
+  const base = s.cap?.top
+    ? 1 + (Math.min(s.level,CP.capLevel)-1)*CP.levelPower + Math.max(0,s.level-CP.capLevel)*CP.levelPower*C60.powerShare
+    : 1 + (s.level-1)*(s.cap ? CP.levelPower : C.levelPower)
+  const power = survivorCombat(s) ? 1+(base-1)*SP.levelPower : base
+  return power * (1+s.bonus.might*SH.might.step)
+}
 export const areaScale = (s: HaebiRun) => 1 + s.ranks.reach * C.reachStep
-/** 새 일반 열전에서만 초반 요구량을 높이고 레벨 11에서 기존 곡선에 합류한다. */
-export const xpNeeded = (s: HaebiRun) => baseXpNeeded(s) + (s.growthBank === undefined ? 0 : Math.max(0,22-2*s.level))
+export function xpNeeded(s: HaebiRun) {
+  const earlyStage = s.survivorPace ? s.mode === 'stage' && !s.jinwiTale : s.growthBank !== undefined
+  const cost = baseXpNeeded(s) + (earlyStage ? Math.max(0,22-2*s.level) : 0)
+  if (!s.survivorPace || s.jinwiTale || s.cap && s.level >= maxLevel(s)) return cost
+  return cost * (1 + Math.min(SP.maxXpBonus,(s.level-1)*SP.xpStep))
+}
 
 // Store the full pickup, including shop bonuses. Transfer it to the visible bar
 // in simulation time so an elite or merged gem cannot open back-to-back menus.
 function settlePickupXp(s: HaebiRun, dt: number) {
   if (s.growthBank === undefined || s.growthBank <= 0) return
-  const secondsPerBar = Math.max(3.25,10-.65*Math.max(0,s.level-3))
-  const paid = Math.min(s.growthBank,xpNeeded(s)*dt/secondsPerBar)
+  let secondsPerBar = Math.max(3.25,10-.65*Math.max(0,s.level-3))
+  if (s.survivorPace) {
+    const pace = s.jinwiTale ? SP.story : SP.standard
+    secondsPerBar = s.level === 1 ? pace.first : Math.min(pace.max,pace.second+(s.level-2)*pace.step)
+    if (s.cap && !s.jinwiTale && s.level > SP.lateLevel) {
+      const floor = s.cap.top ? SP.awakeLateFloor : SP.lateFloor
+      secondsPerBar = Math.max(floor,pace.max-(s.level-SP.lateLevel)*SP.lateStep)
+    }
+  }
+  const needed = xpNeeded(s)
+  // A cast or chest can postpone the card after the bar fills. Keep the surplus
+  // in the bank until the choice is made, so the next interval starts there.
+  const room = s.survivorPace ? Math.max(0,needed-s.xp) : Infinity
+  const paid = Math.min(s.growthBank,needed*dt/secondsPerBar,room)
   s.growthBank -= paid
   s.xp += paid
 }
@@ -716,7 +740,7 @@ export function choose(s: HaebiRun, key: Pick, nonce?: number) {
     if (!pendingChest(s) && s.xp >= xpNeeded(s)) offer(s)
     return true
   }
-  s.xp -= xpNeeded(s); s.level++; s.hp = Math.min(s.maxHp, s.hp + (s.cap ? CP.levelHeal : C.levelHeal))
+  s.xp -= xpNeeded(s); s.level++; s.hp = Math.min(s.maxHp, s.hp + (s.cap ? CP.levelHeal : C.levelHeal) * (survivorCombat(s) ? SP.levelHeal : 1))
   // 비기가 열리는 레벨에 닿았다 — 장수 둘레에 금빛 고리 (단추가 터지며 켜지는 것은 그리는 쪽 · 글 꼬리표는 없다)
   if (s.level === U.unlockLevel) fx(s, 'ring', s.x, s.y, U.unlockRing, '#ffd66b')
   if (!pendingChest(s) && s.xp >= xpNeeded(s)) offer(s)
@@ -725,8 +749,13 @@ export function choose(s: HaebiRun, key: Pick, nonce?: number) {
 // ── 판 안 각성 (RAID-LINK §1) ──
 /** 다음 각성까지 모아야 하는 점 */
 export const gaugeNeed = (s: HaebiRun) => A.need * (1 + s.wakes * A.needGrowth)
+function gritTimeRatio(s: HaebiRun) {
+  if (!s.survivorPace) return 1
+  if (s.lastGritAt !== undefined) return (s.t-s.lastGritAt)/SP.gritRepeat
+  return s.t/(s.jinwiTale ? SP.storyFirstGrit : SP.firstGrit)
+}
 /** 막대 몫 0~1 — 각성(투지) 동안은 남은 시간 */
-export const gaugeRatio = (s: HaebiRun) => s.form !== 'normal' ? s.formT / (s.form === 'awake' ? A.sec : A.gritSec) : Math.min(1, s.gauge / gaugeNeed(s))
+export const gaugeRatio = (s: HaebiRun) => s.form !== 'normal' ? s.formT / (s.form === 'awake' ? A.sec : A.gritSec) : Math.min(1, gritTimeRatio(s), s.gauge / gaugeNeed(s))
 /** Appearance is independent of strength. Legacy vanguard keeps its authored awakened appearance. */
 export const awakenedLook = (s: HaebiRun) => usesPermanentAwakening(s) ? isPermanentAwake(s) && s.appearanceAwake !== false : s.form === 'awake' || s.mode === 'vanguard'
 export const ultAwakened = (s: HaebiRun) => usesPermanentAwakening(s) ? isPermanentAwake(s) : s.form === 'awake'
@@ -754,11 +783,12 @@ function fillGauge(s: HaebiRun, kind: MobKind) {
   s.gauge = Math.min(gaugeNeed(s), s.gauge + (kind === 'boss' ? A.boss : kind === 'elite' ? A.elite : A.kill))
 }
 /** 각성 단추를 누를 수 있나 — 막대가 다 찼고 보통 모습 · 시전 중이 아님 */
-export const wakeReady = (s: HaebiRun) => (s.mode !== 'vanguard' || usesPermanentAwakening(s)) && s.state === 'playing' && s.form === 'normal' && !s.cast && !s.skillAction && s.gauge >= gaugeNeed(s)
+export const wakeReady = (s: HaebiRun) => (s.mode !== 'vanguard' || usesPermanentAwakening(s)) && s.state === 'playing' && s.form === 'normal' && !s.cast && !s.skillAction && s.gauge >= gaugeNeed(s) && gritTimeRatio(s) >= 1
 /** 영웅의 투지 보호막이 처음 두르는 흡수량 (최대 체력의 gritShield 몫) — 체력 막대 덧막대 · 몸 둘레 방패 빛 */
 export const wardMax = (s: HaebiRun) => s.maxHp * A.gritShield
 /** 각성(본편 각성 장수) 또는 영웅의 투지 — 각성은 HAEBI_AWAKEN.cast 초 동안 컷인(시전)을 거쳐 둘레를 친다 · 투지는 최대 체력의 gritShield 몫 보호막을 두른다 */
 function awaken(s: HaebiRun) {
+  if (s.survivorPace) s.lastGritAt = s.t
   s.gauge = 0; s.wakes++
   if (usesPermanentAwakening(s)) s.gritUltReady = true
   const timedAwake = !usesPermanentAwakening(s) && s.canAwaken
@@ -1103,7 +1133,7 @@ function pierce(s: HaebiRun, b: Missile) {
   return b.kind === 'shard' ? 2 : b.kind === 'arrow' ? C.bowPierce + Math.floor(s.ranks.bow / 2) : b.kind === 'javelin' ? C.javelinPierce + s.ranks.javelin : b.kind === 'wave' ? Infinity : 3 + s.ranks.gale
 }
 /** 잡졸 체력 — 시간이 갈수록 두꺼워진다 (스테이지 hp 배수) */
-const mobHp = (s: HaebiRun) => C.mobHp * (1 + s.t * C.hpTimeScale + (s.t / 60) ** 2 * C.hpTimeCurve) * stg(s, 'hp')
+const mobHp = (s: HaebiRun) => C.mobHp * (s.survivorPace ? SP.mobHp : 1) * (1 + s.t * C.hpTimeScale + (s.t / 60) ** 2 * C.hpTimeCurve) * stg(s, 'hp')
 /** 59-WIDE 자리 셈을 받는 그릇 (판 상태가 아니다) */
 const SPOT = { x: 0, y: 0 }
 export function spawnMob(s: HaebiRun, kind?: Mob['kind'], view?: SpawnView, single = false) {
@@ -1130,7 +1160,7 @@ export function spawnMob(s: HaebiRun, kind?: Mob['kind'], view?: SpawnView, sing
 /** One parent Mob. The thirteen parts never enter enemies or allocate rewards. */
 export function spawnGiant(s: HaebiRun, view?: SpawnView): Mob | undefined {
   if (!s.giantFlow || s.giantFlow.finalSpawned) return undefined
-  const kind = giantKind(s), hp = giantMaxHp(kind) * (s.jinwiTale ? JT.bossHp : s.shortRun ? SR.bossHp : 1) * (s.hard ? HD.giantHp * HD.boost[s.stage] : 1), bounds = spawnView(view), e: Mob = { id: s.next++, x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2, hp, max: hp, kind: 'boss', cd: 0, flash: 0, wind: 0, aimX: 0, aimY: 0, act: 0, vx: 0, vy: 0, buff: 0, poison: 0, pdps: 0, daze: 0, bornAt: s.t, bossRole: 'giant' }
+  const kind = giantKind(s), hp = giantMaxHp(kind) * (s.jinwiTale ? JT.bossHp * (s.survivorPace ? SP.storyBossHp : 1) : s.shortRun ? SR.bossHp : 1) * (s.hard ? HD.giantHp * HD.boost[s.stage] : 1), bounds = spawnView(view), e: Mob = { id: s.next++, x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2, hp, max: hp, kind: 'boss', cd: 0, flash: 0, wind: 0, aimX: 0, aimY: 0, act: 0, vx: 0, vy: 0, buff: 0, poison: 0, pdps: 0, daze: 0, bornAt: s.t, bossRole: 'giant' }
   // 불가사리는 목책의 큰 문으로 들어온다 (목책 · 장수 쪽을 넘긴다 · 다른 거대 보스는 쓰지 않는다)
   e.giant = kind === 'bulgasari' ? createGiant(kind, e, Math.round(s.t * 120), s.palisade, s.x) : createGiant(kind, e, Math.round(s.t * 120)); s.enemies.push(e)
   if (s.smoothGiantSteps && e.giant.kind !== 'imugi') e.giant.smoothSteps = true
@@ -1151,7 +1181,7 @@ export const slamWindup = (kind: MobKind) => kind === 'bear' ? M.bearWind : C.bo
 function hurt(s: HaebiRun, amount: number, floor = 0) {
   // 무적: 회피·비기 뒤 · 시전 중 · 각성 동안 (11-17 형: 「각성하면 무적」)
   if (s.inv > 0 || s.cast || !usesPermanentAwakening(s) && s.form === 'awake') return
-  let loss = Math.max(1, amount * stg(s, 'damage') * (s.breach ? HB.damage : 1) * (1 - s.ranks.tough * T.tough) - s.bonus.armor * SH.armor.step); s.inv = C.hitInv
+  let loss = Math.max(1, amount * stg(s, 'damage') * (survivorCombat(s) ? SP.damageTaken : 1) * (s.breach ? HB.damage : 1) * (1 - s.ranks.tough * T.tough) - s.bonus.armor * SH.armor.step); s.inv = C.hitInv
   // 72-BOSSHIT 보스의 큰 공격: 최대 체력의 몫 아래로 안 내려간다 (단련은 그대로 줄인다)
   if (floor > 0) loss = Math.max(loss, floor * s.maxHp * (1 - s.ranks.tough * T.tough))
   // 영웅의 투지 보호막이 먼저 받는다 · 다 깎이면 깨지는 빛
@@ -1852,7 +1882,11 @@ function bestAim(s: HaebiRun, length: number, width: number, damage: number, tow
 /** 비기가 열렸나 — 판은 평타만으로 시작하고 첫 레벨업(HAEBI_ULT.unlockLevel)에서 열린다 (11-19 형) · 선봉은 높은 레벨로 시작해 처음부터 */
 export const ultOpen = (s: HaebiRun) => s.level >= U.unlockLevel
 /** 비기 재사용 (3층 비기 강화면 짧게) */
-const ultCooldown = (s: HaebiRun) => U[s.kit].cooldown * (ultUpgraded(s) ? T.ultCooldown : 1)
+const ultCooldown = (s: HaebiRun) => {
+  const base = s.survivorPace ? SP.manualCooldown : U[s.kit].cooldown
+  const awakeRate = s.survivorPace && ultAwakened(s) ? SP.awakeRate : 1
+  return base * (ultUpgraded(s) ? T.ultCooldown : 1) / awakeRate
+}
 /** 비기를 누름 — 재사용은 지금부터 돌고, 시전(cast 초 · 진 비기는 trueCast)이 끝나면 터진다 */
 function startUlt(s: HaebiRun, shortCutin = false) {
   if (usesPermanentAwakening(s)) {
@@ -2323,7 +2357,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
   if (s.wide && !s.breach) gateStep(s, dt)
   const boost = formBoost(s)
   for (const key of ['attack', 'hurt', 'inv', 'dash', 'dashCd', 'messageTime', 'streakTime'] as const) s[key] = Math.max(0, s[key] - dt)
-  s.skillCd = Math.max(0, s.skillCd - dt * boost.ult)
+  s.skillCd = Math.max(0, s.skillCd - dt * (s.survivorPace ? 1 : boost.ult))
   // 각성(투지)이 풀리면 보통 모습으로 · 막대는 처음부터 다시 (각성 시전 동안은 각성 시간이 줄지 않는다)
   if (s.form !== 'normal' && s.cast?.kind !== 'wake') { s.formT = Math.max(0, s.formT - dt); if (!s.formT) { s.form = 'normal'; s.ward = 0 } }   // 11-19 형: 「풀리면 풀린 거지 「다시 모아라」 글은 지워야」
   if (!s.streakTime) s.comboKills = 0
