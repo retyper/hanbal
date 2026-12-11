@@ -40,7 +40,7 @@ export interface Arena {
   t: number;
   end: number;
   over: Outcome | null;
-  counter: ({ kind: 'opening' } | { kind: 'grapple'; breaksPosture: boolean }) & { owner: Side; since: number } | null;
+  counter: ({ kind: 'opening' } | { kind: 'grapple'; breaksPosture: boolean; lastBeat?: number }) & { owner: Side; since: number } | null;
   seenSwing: number;
   guardAt: number;
   riposteAt: number;
@@ -213,6 +213,7 @@ function counterStep(s: Arena, pressed: boolean): Strike[] {
     const lethal = move || (owner === 'me' && isMaster(s.opts));
     const amount = Math.min(s[victim].hp - (lethal ? 0 : 1), damage);
     s[victim].hp -= amount;
+    counter.lastBeat = beat;
     events.push({ target: victim, contact: 'counterHit', damage: amount });
   }
   if (age >= ticks(move?.duration ?? COUNTER.release)) {

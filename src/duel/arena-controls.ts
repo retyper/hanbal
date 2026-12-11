@@ -7,6 +7,7 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) 
   panel.hidden = true
   const pad = document.createElement('div')
   pad.className = 'arena-pad'
+  pad.title = t('duel.guide')
   pad.setAttribute('aria-label', t('duel.move'))
   const knob = document.createElement('i')
   const moveHint = document.createElement('kbd')
@@ -20,6 +21,10 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) 
     element.dataset.action = action
     element.setAttribute('aria-label', t(action === 'attack' ? 'duel.attack' : 'duel.guard'))
     element.setAttribute('aria-keyshortcuts', shortcut)
+    if (action === 'guard') {
+      element.title = t('duel.guideHeavy')
+      element.setAttribute('aria-description', element.title)
+    }
     const ns = 'http://www.w3.org/2000/svg'
     const icon = document.createElementNS(ns, 'svg')
     icon.setAttribute('class', 'arena-action-icon')

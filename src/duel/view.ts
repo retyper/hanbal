@@ -4,6 +4,9 @@ import { landscapeBlocked, onGameRotation } from '../ui/landscape.ts'
 import { type Outcome, tierOf } from './sim.ts'
 import { ARENA_REACH, COUNTER, opponent, isMaster, arenaRate, createArena, stepArena, type Fighter, type Side, type Strike } from './arena.ts'
 import { duelRepresentative, duelRepresentatives } from './representative-roster.ts'
+import { cutHeroPath } from '../ui/cutin-band.ts'
+import { drawVersus } from './versus.ts'
+import { grabReaction } from './grab-reaction.ts'
 import { grabSkillAction, observeRepresentativeAttack, rangedRepresentative, representativeAttackCel, representativeGrab, type RepresentativeAttack } from './representative-motion.ts'
 import { basicFile } from '../raid/basic-motion.ts'
 import { basicRootX, combatPlateScale, nativeCombatPlate, walkRegistration } from '../raid/hero-registration.ts'
@@ -60,7 +63,7 @@ const CSS = `
   box-shadow: 0 0 24px rgba(240,180,80,.45); animation: dpulse 1.4s ease-in-out infinite; }
 .duelx .dflag.hide { display: none; }
 .duelx .dskip { position: absolute; right: 16px; top: calc(16px + env(safe-area-inset-top)); min-height: 44px; padding: 0 18px;
-  border: 1px solid #d9ba7c; border-radius: 24px; background: #17100de6; color: #ffedc7; font: 700 14px sans-serif; cursor: var(--cur-ptr, pointer); }
+  border: 0; border-radius: 0; background: transparent; color: #f7eedd; text-shadow: 0 1px 4px #100d09, 0 1px 8px #100d09; font: 500 13px sans-serif; cursor: var(--cur-ptr, pointer); }
 .duelx .dskip[hidden] { display: none; }
 @keyframes dpulse { 50% { box-shadow: 0 0 40px rgba(255,200,100,.8); } }
 `
@@ -144,7 +147,17 @@ const sprMe = strip(cfg.me.sprite)
 const sprFoe = strip(cfg.foe.sprite)
 const foePid = cfg.foe.portrait
 const mePid = cfg.me.portrait
-const foeArt = foePid !== undefined && representatives.foe ? img(`realm/bust-hd/${foePid}.jpg`, `realm/bust/${foePid}.jpg`) : foePid !== undefined ? img(`realm/awaken-hd/${foePid}.jpg`, `realm/bust-hd/${foePid}.jpg`) : null
+function entranceArt(side: DuelSide) {
+  if (!side.portrait) return {portrait:null, cut:null}
+  const id = side.portrait
+  const form = side.sprite.startsWith('aw2-') ? 'awaken2-hd' : side.sprite.startsWith('aw1-') ? 'awaken-hd' : 'bust-hd'
+  const art = cutHeroPath(form === 'bust-hd' ? id : '../' + form + '/' + id)
+  const portrait = img('realm/' + form + '/' + id + '.jpg','realm/bust/' + id + '.jpg')
+  return {portrait, cut:art?.cut ? img('realm/' + art.src) : null}
+}
+const {portrait:meArt,cut:meCut} = entranceArt(cfg.me)
+const {portrait:foeArt,cut:foeCut} = entranceArt(cfg.foe)
+void document.fonts.load('400 88px "East Sea Dokdo"',cfg.me.name+cfg.foe.name).catch(()=>{})
 const meFace = mePid !== undefined ? img(`realm/bust/${mePid}.jpg`) : null
 const foeFace = foePid !== undefined ? img(`realm/bust/${foePid}.jpg`) : null
 /**
@@ -171,7 +184,7 @@ const calmMotion = typeof matchMedia === 'function' && matchMedia('(prefers-redu
  * 체간 붕괴·결판에는 평상시 미소/춤 영상을 재생하지 않고 전투 자세와 타격 반응을 유지한다.
  */
 const foeLoop: HTMLVideoElement | null = (() => {
-  if (representatives.foe || foePid === undefined || !AWAKEN_ART.has(foePid) || !AWAKEN_LOOP.has(foePid)) return null
+  if (calmMotion || !cfg.foe.sprite.startsWith('aw1-') || foePid === undefined || !AWAKEN_ART.has(foePid) || !AWAKEN_LOOP.has(foePid)) return null
   const v = document.createElement('video')
   v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'
   v.setAttribute('playsinline', ''); v.setAttribute('muted', '')
@@ -279,7 +292,7 @@ let fightWantAt = -1
 const loaded = (im: HTMLImageElement | null): boolean => im === null || (im.complete && im.naturalWidth > 0)
 const fightArtReady = (): boolean => loaded(sprMe) && loaded(sprFoe) && loaded(foeArt) &&
   loaded(guardArt) && DUEL_SIDES.every(side => loaded(representativeArt[side].basic) && loaded(representativeArt[side].skill))
-let entranceShade: CanvasGradient | null = null
+
 let duel = createArena({ seed, muMe, muFoe, tier, foeParryMaster:cfg.foe.parryMaster === true }, reaches, grabMoves)
 const contactTick: Record<Side, number> = { me: -1, foe: -1 }
 const representativeAttacks: Record<Side, RepresentativeAttack | undefined> = { me: undefined, foe: undefined }
@@ -483,7 +496,7 @@ function bakedBg(): HTMLCanvasElement | null {
 }
 function resize(): void {
   TXT.clear(); SCALED.clear(); GLOWS.clear(); BAR_CV.clear()
-  entranceShade = null
+
   safeTopPx = -1; rewarm = true
   dpr = Math.min(dprCap, devicePixelRatio || 1)
   W = innerWidth; H = innerHeight
@@ -537,7 +550,7 @@ function begin(): void {
   acc = 0; last = 0; shake = 0
   hurtAt = -1e9; foeHurtAt = -1e9; meHit.reset(); foeHit.reset()
   mode = 'intro'; modeAt = performance.now(); endAt = 0; fightWantAt = -1
-  entranceSource = foeLoop === null ? foeArt : null
+  entranceSource = foeArt
   entrancePending = foeLoop !== null
   skipBtn.hidden = false
   if (foeLoop !== null && document.visibilityState === 'visible') {
@@ -563,43 +576,31 @@ function fight(): void {
   mode = 'duel'; modeAt = performance.now()
 }
 
-/** 영상과 전투는 서로 다른 쇼트다. 세로 원본을 자르지 않고 암전으로 장면을 넘긴다. */
+/** Face-off uses the same entrants as the following battle, including campaign opponents with an entrance film. */
 function drawEntrance(now: number): void {
-  ctx.fillStyle = '#0b0806'; ctx.fillRect(0, 0, W, H)
-  // 이번 컷의 매체를 한 번만 고른다. 재생 준비가 늦어도 정사각 그림이 세로 영상으로 중간에 바뀌지 않는다.
+  const age = now - modeAt
   if (entrancePending) {
-    if (foeLoop !== null && foeLoop.readyState >= 2 && foeLoop.videoWidth > 0) entranceSource = foeLoop
-    else if (now - modeAt < P.duel.loopWaitMs) return
-    else { entranceSource = foeArt; foeLoop?.pause() }
-    entrancePending = false; modeAt = now
-  }
-  const age = now - modeAt, fadeMs = P.duel.loopFadeMs, source = entranceSource
-  ctx.save()
-  ctx.globalAlpha = Math.max(0, Math.min(1, age / fadeMs, fightWantAt >= 0 ? 1 : (P.duel.loopIntroMs - age) / fadeMs)) // 그림을 기다리는 동안은 어두워지지 않고 머문다
-  if (source !== null) {
-    const sw = source instanceof HTMLVideoElement ? source.videoWidth : source.naturalWidth
-    const sh = source instanceof HTMLVideoElement ? source.videoHeight : source.naturalHeight
-    if (sw > 0 && sh > 0) {
-      const scale = Math.min(W / sw, H / sh)
-      ctx.drawImage(source, (W - sw * scale) / 2, (H - sh * scale) / 2, sw * scale, sh * scale)
+    if (foeLoop && foeLoop.readyState >= 2 && foeLoop.videoWidth > 0) {
+      entranceSource = foeLoop
+      entrancePending = false
+    } else if (age >= P.duel.loopWaitMs) {
+      entrancePending = false
+      foeLoop?.pause()
     }
   }
-  if (entranceShade === null) {
-    entranceShade = ctx.createLinearGradient(0, H * 0.48, 0, H)
-    entranceShade.addColorStop(0, 'rgba(11,8,6,0)'); entranceShade.addColorStop(0.55, 'rgba(11,8,6,.9)'); entranceShade.addColorStop(1, '#0b0806')
+  const duration = Math.min(3200, P.duel.loopIntroMs)
+  ctx.save()
+  const fade = Math.min(220, P.duel.loopFadeMs)
+  if (fade > 0 && !calmMotion && fightWantAt < 0) ctx.globalAlpha = Math.max(0, Math.min(1,(duration-age)/fade))
+  drawVersus(ctx,W,H,bg,
+    {name:cfg.me.name, cut:meCut, art:artReady(meArt)?meArt:meFace, facesLeft:cfg.me.sprite==='haebi', fallback:(x,y,h)=>sprite(sprMe,0,x,y,h,false,null)},
+    {name:cfg.foe.name, cut:foeCut, art:entranceSource??foeFace, facesLeft:cfg.foe.sprite==='haebi', fallback:(x,y,h)=>sprite(sprFoe,0,x,y,h,true,null)},age,calmMotion)
+  if (isMaster(duel.opts)) {
+    const hint = textSprite(tr('duel.guideMaster'), Math.min(17,H*.034), 600, '#e3d4bd', null, '#171414', 2, false)
+    putText(hint,W/2,H*.974,'center',Math.min(1,(W-40)/hint.w))
   }
-  ctx.fillStyle = entranceShade; ctx.fillRect(0, H * 0.48, W, H * 0.52)
-  const fs = Math.round(Math.min(W * 0.052, 22))
-  // 줄은 위 줄의 글자 크기만큼 내려 쌓는다 — 화면 높이 몫으로 박아 두니 낮은 폰에서 「맞서는 장수」와 이름이 겹쳤다 (12-01)
-  const chY = H * 0.66, nameY = chY + fs * 2.1 * 0.86 + 4, guideY = nameY + fs * 1.35, detailY = guideY + fs * 0.78 * 1.3
-  putText(textSprite(tr('duel.challenger'), fs, 700, '#e3c394', null, '#1b100a', 3, false), W / 2, chY, 'center')
-  putText(textSprite(cfg.foe.name, fs * 2.1, 900, '#fff3ce', '#e6b258', '#1b100a', 5, false), W / 2, nameY, 'center')
-  const guide = textSprite(tr('duel.guide'), fs, 800, '#fff0cb', null, '#1b100a', 3, false)
-  const detail = textSprite(tr(isMaster(duel.opts) ? 'duel.guideMaster' : 'duel.guideHeavy'), fs * 0.78, 600, '#dbc9b2', null, '#1b100a', 3, false)
-  putText(guide, W / 2, guideY, 'center', Math.min(1, (W - 30) / guide.w))
-  putText(detail, W / 2, detailY, 'center', Math.min(1, (W - 30) / detail.w))
   ctx.restore()
-  if (age >= P.duel.loopIntroMs) fight()
+  if (age >= duration) fight()
 }
 
 /** 끝 — 「승리 · 패배 · 비김」만 크게 쾅 떴다가 저절로 닫힌다 (형 11-09: 체력·시간 숫자 · 확인 버튼 필요 없다) */
@@ -640,25 +641,6 @@ function drawEnd(now: number): void {
   if (age > END_MS && cfg.standalone !== true) close()
 }
 /** 시작 — 두 이름판이 양쪽에서 미끄러져 들어와 가운데서 부딪힌다 (짧게 · 첫 고리 전) */
-function drawIntro(now: number): void {
-  const age = now - modeAt
-  if (age > 1100) return
-  const kIn = Math.min(1, age / 320), e = 1 - (1 - kIn) ** 3
-  const fade = age < 800 ? 1 : 1 - (age - 800) / 300
-  const fs = introFs()
-  ctx.save(); ctx.globalAlpha = Math.max(0, fade)
-  const y = H * 0.45
-  // 글자는 구운 판 (11-22) — 틀마다 이름 윤곽을 다시 긋고, ⚔ 는 틀마다 새 글꼴 크기라 그때마다 글꼴을 새로 그렸다 (겨루기 첫 1초가 끊겼다)
-  putText(introSprite(cfg.me.name, '#ffe9b8'), W / 2 - fs * 0.6 - (1 - e) * W * 0.6, y, 'right')
-  putText(introSprite(cfg.foe.name, '#ffb3a6'), W / 2 + fs * 0.6 + (1 - e) * W * 0.6, y, 'left')
-  if (kIn >= 1) {
-    const s2 = 1 + 0.4 * Math.max(0, 1 - (age - 320) / 200)
-    if (s2 > 1) putText(introSprite('⚔', '#ffd98a', Math.round(fs * 1.2 * 1.4)), W / 2, y, 'center', s2 / 1.4)
-    else putText(introSprite('⚔', '#ffd98a', Math.round(fs * 1.2)), W / 2, y, 'center')
-  }
-  ctx.restore()
-}
-
 // ── 일이 났을 때
 function burst(x: number, y: number, n: number, color: string, speed: number, now: number): void {
   for (let i = 0; i < n; i++) {
@@ -767,7 +749,7 @@ function contact(e: Strike, now: number): void {
     }
     const color = parry ? '#effcff' : '#ffd57b'
     if (!calmMotion) burst(p.x,y,parry ? 18 : 12,color,4,now)
-    pops.push({ x:p.x,y,vx:0,vy:-H*.10,text:tr(parry ? (ours ? 'duel.parry' : 'duel.enemyParry') : (ours ? 'duel.enemyRiposte' : 'duel.riposte')),color,t0:now,size:Math.max(20,H*.06) })
+    if (parry) pops.push({ x:p.x,y,vx:0,vy:-H*.10,text:tr(ours ? 'duel.parry' : 'duel.enemyParry'),color,t0:now,size:Math.max(20,H*.06) })
     return
   }
   const grab = e.contact === 'counterHit' ? grabMoves[attacker] : null
@@ -924,7 +906,7 @@ function grapplePose(f: Fighter, atlas: FighterAtlas, owner: Side, phase: number
     x: start.x + (grappling ? target.x - side * Math.min(W * .042, H * .09) - start.x : 0) * grip + side * beat * H * (grappling ? .012 : .024),
     y: start.y + (grappling ? (target.y + H * .009 - start.y) * grip : -H * (.012 * grip + .06 * raised + .012 * beat)),
     tilt: calmMotion ? 0 : side * (grappling ? .065 * grip - .08 * raised : .13 * grip + .53 * raised + .12 * beat),
-    frame: grappling ? phase < clasp - .055 ? claspFrame : strike : atlas.hit,
+    frame: grappling ? phase < clasp - .055 ? claspFrame : strike : phase < clasp ? atlas.idle[0]! : atlas.hit,
   }
 }
 function representativeBodyHeight(im: HTMLImageElement, spriteId: string): number {
@@ -1011,7 +993,10 @@ function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
   }
   const counter = duel.counter
   const phase = counter ? (duel.t - counter.since) / P.duel.hz : 0
-  if (counter?.kind === 'grapple' && grabMoves[counter.owner] && side !== counter.owner) frame = atlas.hit
+  const move = counter?.kind === 'grapple' && side !== counter.owner ? grabMoves[counter.owner] : null
+  const reaction = move && counter?.kind === 'grapple'
+    ? grabReaction(move, atlas, duel.t - counter.since, counter.lastBeat, P.duel.hz, f.hp <= 0) : null
+  if (reaction) frame = reaction.frame
   const paired = counter?.kind === 'grapple' && !grabMoves[counter.owner] ? grapplePose(f, atlas, counter.owner, phase) : null
   const deflected = counter !== null && f !== duel[counter.owner]
   const recoil = counter?.kind === 'opening' && !calmMotion
@@ -1019,16 +1004,24 @@ function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
   const at = paired ?? position(f)
   const x = at.x - f.faceX * recoil * H * (deflected ? .045 : .012), y = at.y
   if (counter?.kind === 'opening') frame = deflected ? atlas.hit : atlas.guard[atlas.guard.length - 1] ?? frame
-  ctx.fillStyle='rgba(17,13,9,.4)'; ctx.beginPath(); ctx.ellipse(x,y,H*.055,H*.012,0,0,2*Math.PI);ctx.fill()
+  const body = reaction ? representativeBodyHeight(im, isMe ? cfg.me.sprite : cfg.foe.sprite) : 0
+  const away = -f.faceX
+  const slide = reaction ? (position({...f, x: Math.max(4, Math.min(96, f.x + away * 3))}).x - at.x) * reaction.slide : 0
+  const groundX = x + slide + (calmMotion ? 0 : (reaction?.push ?? 0) * body * away)
+  ctx.fillStyle='rgba(17,13,9,.4)'; ctx.beginPath(); ctx.ellipse(groundX,y,H*.055,H*.012,0,0,2*Math.PI);ctx.fill()
   ctx.save()
-  ctx.translate(x,y)
+  ctx.translate(groundX, y - (calmMotion ? 0 : (reaction?.lift ?? 0) * body))
+  if (reaction && !calmMotion) {
+    ctx.rotate(away * reaction.lean)
+    ctx.scale(1, 1 - reaction.crouch)
+  }
   if (paired) ctx.rotate(paired.tilt)
   else if (recoil) ctx.rotate(-f.faceX * recoil * (deflected ? .18 : .035))
   if (!drawRepresentativeFighter(side, f, im)) {
     const araWalk = representatives[side]?.sprite === 'ara' && !lost && f.walking && kind === 'idle'
     const walkPath = im.src.includes('/anim-px/') ? 'anim-px/gen-ara.png' : ''
     const registration = araWalk ? (height: number) => walkRegistration(walkPath, frame, height) : undefined
-    sprite(im,paired?.frame ?? frame,0,0,H*.23,f.faceX<0,!lost && kind==='hit' && age<110 ? 'rgba(255,229,190,.55)' : null,registration)
+    sprite(im,paired?.frame ?? frame,0,0,H*.23,f.faceX<0,!reaction && !lost && kind==='hit' && age<110 ? 'rgba(255,229,190,.55)' : null,registration)
   }
   ctx.restore()
 }
@@ -1335,7 +1328,7 @@ function frame(now: number): void {
       }
     } else acc = 0
     drawDuel(now)
-    if (mode === 'duel') drawIntro(now)
+
     if (mode === 'end') drawEnd(now)
     if (mode === 'duel' && now - modeAt < 450) { ctx.fillStyle = `rgba(0,0,0,${1 - (now - modeAt) / 450})`; ctx.fillRect(-20, -20, W + 40, H + 40) }
   }
