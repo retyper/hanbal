@@ -8,6 +8,7 @@ import { drawShaman, drawShamanFall, drawShamanGround, drawShamanThreats } from 
 import { fieldTransform, heroCacheHeight, wantsHeroHd } from './surface.ts'
 import { skillRigFrame, SKILL_BEATS } from './skill-motion.ts'
 import { brakeTravel, spatialSkillPose } from './skill-space.ts'
+import { drawPaintedSkill, skillCelFile, SPEAR_CEL_CONTACT } from './skill-cels.ts'
 import { drawSkillMesh } from './skill-mesh.ts'
 import { drawSkillRig, drawShadowAura, rigSkin } from './skill-rig-view.ts'
 import { HERO_HD, HERO_HD_SHEETS } from './hero-hd.ts'
@@ -263,6 +264,7 @@ export function setHeroArt(baseKey: string, awakeKey?: string) { const b = genAr
  * 그만큼 키워 몸 키(정수리~발)를 보통 모습과 같게 한다 — 본편 전장이 genArtOf().body 로 맞추는 것과 같은 법. 몸 비가 같으면 그대로다
  */
 const heroH = (s: HaebiRun) => C.heroPx * (awakenedLook(s) ? heroArt.fitAwake : heroArt.fit)   // 11-22 정수리 기준 (각성 그림도 제 몸 비로 · 예전 grow 와 같은 뜻)
+export const heroSkillFile = (kit: Kit) => skillCelFile(heroArt.base,kit)
 export const heroArtFiles = () => [...new Set([heroArt.base, heroArt.awake])]
 /** 계획이 20 칸 넘게 쓰는 장수의 덧 띠 (없어도 판은 돈다 — 부르는 쪽이 실패를 삼킨다) */
 /** 덧 띠를 굽는 키 배율 (그림 높이 ÷ 본 띠 칸 높이 · 규격 없으면 1) */
@@ -340,15 +342,27 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
   if (kit === 'dagger' && !action.released && !calmMotion) drawShadowAura(ctx, action.elapsed)
   ctx.globalAlpha *= opacity * (1 - Math.min(1,native))
   const img = images.get(path), cell = HERO_HD_SHEETS[path]?.cell
-  const skin=rigSkin(img,cell?.[0] ?? (img?.width ?? 1) / stripCells(path),cell?.[1] ?? img?.height ?? 1)
+  const skin=()=>rigSkin(img,cell?.[0] ?? (img?.width ?? 1) / stripCells(path),cell?.[1] ?? img?.height ?? 1)
   if (kit === 'spear' || kit === 'dagger') {
-    const body=spatialSkillPose(kit,pose,action,returnYaw)
-    const planted=action.landAt!==undefined && action.elapsed-action.landAt>=.075
-    drawSkillMesh(ctx,body,kit,planted,skin)
+    const file=skillCelFile(awakenedLook(s)?heroArt.awake:heroArt.base,kit)
+    const painting=file && images.get(file)
+    let impactX: number, impactY: number
+    if (painting) {
+      const landingFace=action.returnFrom && (action.returnFrom.x-s.x)*face<0 ? -1 : 1
+      drawPaintedSkill(ctx,painting,kit,action,pose.hip[0],Math.max(pose.foot[1],pose.rearFoot[1]),landingFace)
+      impactX=SPEAR_CEL_CONTACT[0]
+      impactY=SPEAR_CEL_CONTACT[1]
+    } else {
+      const body=spatialSkillPose(kit,pose,action,returnYaw)
+      const planted=action.landAt!==undefined && action.elapsed-action.landAt>=.075
+      drawSkillMesh(ctx,body,kit,planted,skin())
+      impactX=body.tip[0]
+      impactY=body.tip[1]
+    }
     const sinceHit=action.elapsed-beat.contact
     if (kit==='spear' && action.released && sinceHit>=0 && sinceHit<.12 && !calmMotion)
-      impact(ctx,images,body.tip[0],body.tip[1],11,sinceHit/.12)
-  } else drawSkillRig(ctx,pose,kit,skin,action.elapsed)
+      impact(ctx,images,impactX,impactY,11,sinceHit/.12)
+  } else drawSkillRig(ctx,pose,kit,skin(),action.elapsed)
   ctx.restore()
   if (native > 0) {
     ctx.globalAlpha *= Math.min(1,native)
