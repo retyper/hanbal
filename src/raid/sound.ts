@@ -13,7 +13,7 @@
  */
 import { HAEBI_SOUND as V, HAEBI_IMPACT as IMPACT, HAEBI_FEEL_TIERS as F, HAEBI_ULT as U, HAEBI_AWAKEN_ULT as AC, HAEBI_JACKPOT as JP, HAEBI_KO as KO, HAEBI_BOSS_VOICE as BV, HAEBI_BOSS_BEAST as BB, type FeelTier } from '../tune/params.ts'
 import { SPEAR_WHIP_START } from './skill-motion.ts'
-import type { HaebiRun, Kit } from './haebi.ts'
+import { collectedOrbs, type HaebiRun, type Kit } from './haebi.ts'
 import { slamWatcher } from './slam-watch.ts'
 import { bossBeatWatcher } from './boss-beat.ts'
 import { criticalFinishEvent } from './critical-finish.ts'
@@ -367,7 +367,7 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       if (music) { music.volume = V.bgm * volume('bgm'); if (on && !s.offers.length && !chestHeld) { if (music.paused) void music.play().catch(() => undefined) } else if (!music.paused) music.pause() }
       if (!live) { prev.run = null; pendingHeroVoice = null; return NONE }
       // 판이 바뀐 것은 씨앗이 아니라 판 그 자체로 가린다 (씨앗이 NaN 이면 매 프레임 처음으로 돌아가 비기 외침·신음이 프레임마다 다시 났다 · 형 11-16)
-      if (prev.run !== s) { pendingHeroVoice = null; pickedWere = s.pickedOrbs ?? 0; popAt = -9; popN = 0; chestsWere = s.chests?.length ?? 0; thudN = thudD = 0; championAt = -9; Object.assign(voiceMem, newVoiceMemory()) }
+      if (prev.run !== s) { pendingHeroVoice = null; pickedWere = collectedOrbs(s); popAt = -9; popN = 0; chestsWere = s.chests?.length ?? 0; thudN = thudD = 0; championAt = -9; Object.assign(voiceMem, newVoiceMemory()) }
       if (prev.run !== s) Object.assign(prev, { attack: 0, hurt: 0, kills: s.kills, skillCd: 0, offers: 0, level: s.level, wakes: s.wakes, barrage: 0, elites: 0, boss: s.boss, state: 'playing', run: s })
       const barrage = s.shots.reduce((k, b) => k + Number(b.kind === 'barrage'), 0), elites = s.enemies.reduce((k, e) => k + Number(e.kind === 'elite'), 0)
       const swing = s.finishSpearCast && !(s.skillAction?.cast.awakened ?? s.skillAction?.cast.tru) && s.skillAction
@@ -431,7 +431,7 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       thudN += hitN; thudD += hitD
       if (thudN > 0 && (!ctx || ctx.currentTime - thudAt >= V.thudGap)) { if (room()) { thudAt = ctx!.currentTime; thud(thudN, thudD / thudN) } thudN = thudD = 0 }
       // Only actual collections make a sound. Banked XP may feed the HUD for seconds.
-      const pickedTotal = s.pickedOrbs ?? 0
+      const pickedTotal = collectedOrbs(s)
       const picked = pickedTotal - pickedWere
       pickedWere = pickedTotal
       const chests = s.chests?.length ?? 0; if (chests > chestsWere) sfx('fall', V.fall); chestsWere = chests
