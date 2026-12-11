@@ -6,7 +6,7 @@
      → 그 뒤 node tools/sprite-kit/headgear.mjs 를 돌려 src/realm/data/spritePx.ts 를 다시 쓴다(이 스크립트가 부른다).
   2. src/tune/params.ts HAEBI_IDLE.plans: 계획 한 줄(덧띠 칸 수는 그림에서 센다 · 쓰러짐 18→20→21→19 · 개성 동작 22~25 · atk8 이면 공격 여덟 칸 · act 면 xGeom).
   3. src/raid/hero-hd.ts HERO_HD: 옛 2배 그림 연결을 뺀다(칸 표 HERO_HD_SHEETS 와 각성 띠는 그대로 — 시험이 표를 요구한다).
-  4. src/duel/view.ts PX_DUEL: 겨루기도 새 도트 띠를 쓰게.
+  4. src/duel/sprite-source.ts PX_DUEL: 겨루기도 새 도트 띠를 쓰게.
 끝나면: npm run typecheck · npm test → 커밋. 화면 확인은 따로(넓은 칸은 tools/out/cellshot.html 방식).
 """
 import io
@@ -85,7 +85,7 @@ def main(argv):
     print('옛 2배 그림 연결:', '뺌' if n else '없음(그대로)')
 
     # 4. duel PX_DUEL
-    p = ROOT + 'src/duel/view.ts'
+    p = ROOT + 'src/duel/sprite-source.ts'
     s = io.open(p, encoding='utf-8').read()
     m = re.search(r"const PX_DUEL: ReadonlySet<string> = new Set\(\[(.*?)\]\)", s)
     assert m, 'PX_DUEL 을 못 찾음'

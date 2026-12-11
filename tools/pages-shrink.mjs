@@ -156,17 +156,15 @@ const drop = (p, why) => { dropped.push([rel(p), statSync(p).size, why]); rmSync
     if (keepHd.size === 0 || !existsSync(dir)) say('HERO_HD 를 못 읽어 2배 띠를 그대로 둔다')
     else for (const p of readdirSync(dir).filter((n) => n.endsWith('_hd.png')).map((n) => join(dir, n))) if (!keepHd.has(rel(p))) drop(p, '연결 안 된 2배 띠 (HERO_HD 에 없음)')
   } catch (e) { say('2배 띠 규칙을 건너뛴다: ' + (e?.message ?? e)) }
-  // 옛 겨루기 띠(duel/sprites): duel/view.ts 는 PX_DUEL 에 든 장수면 anim-px 띠를 쓰고 duel/sprites 를 부르지 않는다(그 폴더를 부르는 곳은 그 한 줄뿐).
-  // 그 한 줄의 꼴이 바뀌었거나 목록을 못 읽으면 빼지 않는다.
-  try {
-    const view = readFileSync(join(ROOT, 'src/duel/view.ts'), 'utf8')
-    const guard = view.includes('DUEL_ATLASES[s] !== undefined && !PX_DUEL.has(s) ? img(' + '`realm/duel/sprites/gen-${s}.png`')
-    const list = /const PX_DUEL: ReadonlySet<string> = new Set\(\[([^\]]*)\]\)/.exec(view)
-    const px = new Set((list?.[1] ?? '').split(',').map((x) => x.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean))
+  // 모든 겨루기 모드에서 본 띠를 쓰는 장수만 제외한다. 대표전에서만 본 띠를 쓰는 장수의 일반 겨루기 그림은 보존한다.
+  {
+    const { usesMainDuelStrip } = await import(pathToFileURL(join(ROOT, 'src/duel/sprite-source.ts')).href)
     const dir = join(DIST, 'realm', 'duel', 'sprites')
-    if (!guard || px.size === 0 || !existsSync(dir)) say('PX_DUEL 을 못 읽어 옛 겨루기 띠를 그대로 둔다')
-    else for (const n of readdirSync(dir)) { const m = /^gen-(.+)\.png$/.exec(n); if (m && px.has(m[1])) drop(join(dir, n), '옛 겨루기 띠 (PX_DUEL 장수는 anim-px 띠를 쓴다)') }
-  } catch (e) { say('옛 겨루기 띠 규칙을 건너뛴다: ' + (e?.message ?? e)) }
+    if (existsSync(dir)) for (const name of readdirSync(dir)) {
+      const sprite = /^gen-(.+)\.png$/.exec(name)?.[1]
+      if (sprite && usesMainDuelStrip(sprite)) drop(join(dir, name), '옛 겨루기 띠 (PX_DUEL 장수는 anim-px 띠를 쓴다)')
+    }
+  }
   // 세로 타이틀(start-9x16.*): 11-28 게임이 가로 고정이 된 뒤 startgate.ts 는 pickStartArt(HAVE, false, …) 로만 부른다 → 세로 꼴은 고를 수 없다.
   // 누가 세로 인수를 다시 넘기면(그 줄에 false 가 아니면) 빼지 않는다.
   {
