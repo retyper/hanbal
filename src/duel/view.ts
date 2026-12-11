@@ -5,7 +5,7 @@ import { ARENA_REACH, COUNTER, opponent, isMaster, arenaRate, createArena, stepA
 import { duelRepresentative, duelRepresentatives } from './representative-roster.ts'
 import { grabSkillAction, observeRepresentativeAttack, rangedRepresentative, representativeAttackCel, representativeGrab, type RepresentativeAttack } from './representative-motion.ts'
 import { basicFile } from '../raid/basic-motion.ts'
-import { basicRootX, walkRegistration } from '../raid/hero-registration.ts'
+import { basicRootX, combatPlateScale, nativeCombatPlate, walkRegistration } from '../raid/hero-registration.ts'
 import { drawPaintedSkill, skillCel, skillCelFile } from '../raid/skill-cels.ts'
 import { signatureCel, signatureKit } from '../raid/signature-moves.ts'
 import { drawSignature } from '../raid/signature-view.ts'
@@ -935,8 +935,10 @@ function representativeBodyHeight(im: HTMLImageElement, spriteId: string): numbe
     : H * .16
 }
 
-function drawRepresentativeCel(im: HTMLImageElement, col: number, row: number, rootX: number, body: number, face: number): void {
-  const width = 208, height = 160, scale = body / 100
+function drawRepresentativeCel(im: HTMLImageElement, col: number, row: number, rootX: number, spriteId: string, body: number, face: number): void {
+  const nativeScale = body / (SPRITE_PX['gen-' + spriteId]?.bodyPx ?? 100)
+  const scale = combatPlateScale(spriteId, nativeScale, body)
+  const width = 208, height = 160
   ctx.scale(face, 1)
   ctx.imageSmoothingEnabled = false
   ctx.drawImage(im, col * width, row * height, width, height, -rootX * scale, -150 * scale, width * scale, height * scale)
@@ -952,7 +954,9 @@ function drawRepresentativeFighter(side: Side, f: Fighter, im: HTMLImageElement)
   if (counter?.kind === 'grapple' && counter.owner === side && artReady(art.skill)) {
     const elapsed = (duel.t - counter.since) / P.duel.hz
     const kit = hero.kit
-    ctx.scale(face * body / 50, body / 50)
+    // Jumong's crest is included in the bow pose, the whip artist used a 169px standing cel.
+    const scale = body / 50 * (kit === 'bow' ? 138 / 124 : kit === 'whip' ? 188 / 169 : 1)
+    ctx.scale(face * scale, scale)
     ctx.imageSmoothingEnabled = false
     if (signatureKit(kit)) {
       representativePose[side] = { name: 'grab', cel: signatureCel(kit, elapsed), face: face }
@@ -968,7 +972,8 @@ function drawRepresentativeFighter(side: Side, f: Fighter, im: HTMLImageElement)
   const guarding = duel.counter?.kind === 'opening' ? duel.counter.owner === side : f.action === 'guard'
   if (guarding && artReady(guardArt)) {
     // Turn from the planted foot into the brace. Contact briefly pushes the shoulders back.
-    if (!calmMotion) {
+    const native = nativeCombatPlate(hero.sprite)
+    if (!calmMotion && !native) {
       const parried = counter?.kind === 'opening'
       const age = (duel.t - (parried ? counter.since : f.since)) / P.duel.hz
       const lean = parried ? -.045 * Math.max(0, 1 - age / .12) : .025 * Math.max(0, 1 - age / .09)
@@ -976,7 +981,7 @@ function drawRepresentativeFighter(side: Side, f: Fighter, im: HTMLImageElement)
     }
     const col = duelRepresentatives.indexOf(hero)
     representativePose[side] = { name: 'guard', cel: col, face }
-    drawRepresentativeCel(guardArt, col, 0, 83, body, face)
+    drawRepresentativeCel(guardArt, col, 0, 83, hero.sprite, body, face)
     return true
   }
   const swing = representativeAttacks[side]
@@ -984,7 +989,7 @@ function drawRepresentativeFighter(side: Side, f: Fighter, im: HTMLImageElement)
     const cel = representativeAttackCel(swing, duel.t)
     if (cel === null) return false
     representativePose[side] = { name: 'attack', cel, face: swing.face }
-    drawRepresentativeCel(art.basic, cel % 8, swing.row, basicRootX(hero.sprite), body, swing.face)
+    drawRepresentativeCel(art.basic, cel % 8, swing.row, basicRootX(hero.sprite), hero.sprite, body, swing.face)
     return true
   }
   return false

@@ -15,6 +15,15 @@ export function walkRegistration(path:string, frame:number, height:number):numbe
   return offset*height/160
 }
 
+/** These plates retain the main 160px strip's pixel density. */
+export function nativeCombatPlate(sprite:string):boolean {
+  return sprite==='jumong' || sprite==='base-g-38-chopal-palmae' || sprite==='gaon' || sprite==='malgalgi'
+}
+
+export function combatPlateScale(sprite:string, nativeScale:number, displayedBodyHeight:number):number {
+  return nativeCombatPlate(sprite) ? nativeScale : displayedBodyHeight / 100
+}
+
 export function basicRootX(sprite:string):number {
   return sprite==='ara' ? 83 : 104
 }

@@ -52,6 +52,7 @@ jobs:
       # Pages 한도 1GB · 사이트 판만 줄인다 (원본·스팀 판은 그대로 · 무엇을 왜: tools/pages-shrink.mjs 머리말)
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libjpeg-turbo-progs python3-pil
       - run: /usr/bin/python3 tools/check-ara-pivot.py
+      - run: /usr/bin/python3 tools/check-duel-guards.py
       # 구운 결과 캐시 · 원본 내용 해시로 찾으니 새로 들어온 파일만 굽는다 (캐시가 없으면 다 새로 굽고 결과는 같다)
       - id: shrink-cache
         uses: actions/cache/restore@v4

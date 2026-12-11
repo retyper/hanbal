@@ -16,7 +16,7 @@ import { launchPose } from './spear-launch.ts'
 import { drawLaunchGround,drawSpearEarth } from './spear-impact-view.ts'
 import {slingFlight,signatureKit} from './signature-moves.ts'
 import {drawSignature} from './signature-view.ts'
-import { basicRootX, hasRegisteredWalk, walkRegistration } from './hero-registration.ts'
+import { basicRootX, hasRegisteredWalk, combatPlateScale, walkRegistration } from './hero-registration.ts'
 import { basicFile, basicFrame } from './basic-motion.ts'
 import { drawPaintedSkill, skillCelFile, spearNumberLift, fitSpearNumberLift, SPEAR_CEL_CONTACT } from './skill-cels.ts'
 import { drawSkillMesh } from './skill-mesh.ts'
@@ -445,7 +445,7 @@ function drawBasic(ctx:CanvasRenderingContext2D,images:Map<string,HTMLImageEleme
   // The HD strip has slightly more padding above the head.
   const foot=actor==='ara' ? height*8/160 : geometry ? (geometry.cell[1]-geometry.feet)*height/geometry.cell[1] : 0
   const body=actor==='ara' ? (path.endsWith('_hd.png') ? 131 : 135)/160 : heroArt.body
-  const scale=height*body/100
+  const scale=combatPlateScale(actor, height/160, height*body)
   const sx=(frame%8)*208, sy=Math.floor(frame/8)*160
   ctx.save()
   ctx.translate(Math.round(s.x),Math.round(s.y-foot))
