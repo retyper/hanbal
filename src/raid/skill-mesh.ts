@@ -48,6 +48,21 @@ export function drawSkillMesh(ctx: CanvasRenderingContext2D, p: SpatialPose, kit
   const sash=section(waist,p.hipYaw,4.65,5.25)
   wrap(sash,section(add(waist,[0,-2,0]),p.hipYaw,4.7,5.3),leather)
   ring(p.shoulder,add(p.shoulder,[0,-6,0]),2,2.2,flesh)
+  // Stretch an equipped cloth sample between two cross sections on each flank.
+  // The back-facing panel is culled along with its underlying mesh.
+  function clothPanels(top: V3, bottom: V3, turns: readonly [number,number], widths: readonly [number,number],
+    depths: readonly [number,number], texture: HTMLCanvasElement, colour: string) {
+    for (const side of [-1,1]) {
+      const corner=(c:V3,angle:number,w:number,z:number)=>add(c,yaw([w,0,z*side],angle))
+      const a=corner(top,turns[0],-widths[0],depths[0]), b=corner(top,turns[0],widths[0],depths[0])
+      const c=corner(bottom,turns[1],widths[1],depths[1]), d=corner(bottom,turns[1],-widths[1],depths[1])
+      face(side>0?[a,b,c,d]:[b,a,d,c],colour,texture)
+    }
+  }
+  if (skin) {
+    clothPanels(mix(p.shoulder,chest,.32),waist,[p.chestYaw,p.hipYaw],[3.6,3.1],[5.8,4.85],skin.chest,cloth)
+    clothPanels(waist,add(p.hip,[0,2,0]),[p.hipYaw,p.hipYaw],[3.0,4.3],[4.9,5.7],skin.skirt,cloth)
+  }
   const head=(v:V3)=>add(p.shoulder,yaw(v,p.chestYaw))
   const jaw=section(head([1,-4,0]),p.chestYaw,3.1,3.4),temple=section(head([.7,-10,0]),p.chestYaw,4.5,4.1)
   wrap(jaw,temple,flesh);wrap(temple,section(head([0,-13,0]),p.chestYaw,2.7,2.5),'#38323a')
