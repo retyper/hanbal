@@ -14,6 +14,7 @@ export const SKILL_BEATS = {
 
 export interface SkillAction {
   cast: CastState
+  weightedSpear?: true
   elapsed: number
   released: boolean
   castFace?: number
@@ -21,6 +22,28 @@ export interface SkillAction {
   strike?: number
   landAt?: number
   returnFrom?: { x: number; y: number }
+}
+
+export const SPEAR_WHIP_START = .608
+const weightedBeat = { contact: SKILL_BEATS.spear.contact, settle: .68 } as const
+export const skillBeat = (kit: Kit, a: SkillAction) => kit==='spear' && a.weightedSpear ? weightedBeat : SKILL_BEATS[kit]
+
+// Play the same joint path with a longer preload, a compressed downswing and
+// a slower recovery. Contact remains fixed to the simulation's damage step.
+const spearClock = [
+  [0,0],[.105,.055],[.226,.144],[.284,.18],[.33,.23],[.408,.29],
+  [.575,.46],[SPEAR_WHIP_START,.505],[.64,.59],[.669,.655],[.70,.70],
+  [.78,.75],[.85,.79],[.975,.85],[1.11,.94],[1.28,1.04],[1.38,1.08],
+] as const
+function weightTime(t: number) {
+  for (let i=1;i<spearClock.length;i++) {
+    const [end,b]=spearClock[i]!
+    if(t<=end) {
+      const [start,a]=spearClock[i-1]!
+      return a+(b-a)*(t-start)/(end-start)
+    }
+  }
+  return 1.08
 }
 
 type Point = readonly [number, number]
@@ -182,7 +205,7 @@ const otherFrames = Object.fromEntries(Object.entries(weaponPoses).map(([kit, be
 })) as Record<keyof typeof weaponPoses, Frame[]>
 export function skillRigFrame(kit: Kit, a: SkillAction) {
   if (kit !== 'spear' && kit !== 'dagger') return frameAt(otherFrames[kit], a.elapsed)
-  if (kit === 'spear') return frameAt(spearFrames, a.elapsed)
+  if (kit === 'spear') return frameAt(spearFrames, a.weightedSpear ? weightTime(a.elapsed) : a.elapsed)
   if (a.landAt !== undefined) return frameAt(landingFrames, a.elapsed - a.landAt)
   if (a.strike !== undefined) return frameAt(cutFrames[a.strike]!, a.elapsed - (a.strikeAt ?? a.elapsed))
   return frameAt(daggerFrames, a.elapsed)

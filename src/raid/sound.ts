@@ -12,6 +12,7 @@
  * 소리 끔·크기는 본편 설정(hanbal.realm.mute · hanbal.realm.volume.*)을 따른다. 출처: public/realm/sfx/CREDITS.txt · public/sfx/CREDITS.txt
  */
 import { HAEBI_SOUND as V, HAEBI_IMPACT as IMPACT, HAEBI_FEEL_TIERS as F, HAEBI_ULT as U, HAEBI_AWAKEN_ULT as AC, HAEBI_JACKPOT as JP, HAEBI_KO as KO, HAEBI_BOSS_VOICE as BV, HAEBI_BOSS_BEAST as BB, type FeelTier } from '../tune/params.ts'
+import { SPEAR_WHIP_START } from './skill-motion.ts'
 import type { HaebiRun, Kit } from './haebi.ts'
 import { slamWatcher } from './slam-watch.ts'
 import { bossBeatWatcher } from './boss-beat.ts'
@@ -370,7 +371,7 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       if (prev.run !== s) Object.assign(prev, { attack: 0, hurt: 0, kills: s.kills, skillCd: 0, offers: 0, level: s.level, wakes: s.wakes, barrage: 0, elites: 0, boss: s.boss, state: 'playing', run: s })
       const barrage = s.shots.reduce((k, b) => k + Number(b.kind === 'barrage'), 0), elites = s.enemies.reduce((k, e) => k + Number(e.kind === 'elite'), 0)
       const swing = s.finishSpearCast && !(s.skillAction?.cast.awakened ?? s.skillAction?.cast.tru) && s.skillAction
-      if (on && swing && !swing.released && swing.elapsed >= .505 && !seen.has(swing)) {
+      if (on && swing && !swing.released && swing.elapsed >= (swing.weightedSpear ? SPEAR_WHIP_START : .505) && !seen.has(swing)) {
         seen.add(swing)
         play('weapon', WEAPON.spear[0][0]!, V.swing * volume('sfx'), 0, .88, V.maxVoices)
       }

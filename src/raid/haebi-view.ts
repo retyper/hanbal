@@ -6,7 +6,7 @@ import { drawBulgasari, drawBulgasariFall, drawBulgasariGround, drawBulgasariThr
 import { drawGumiho, drawGumihoFall, drawGumihoGround, drawGumihoThreats } from './gumiho-view.ts'
 import { drawShaman, drawShamanFall, drawShamanGround, drawShamanThreats } from './shaman-view.ts'
 import { fieldTransform, heroCacheHeight, wantsHeroHd } from './surface.ts'
-import { skillRigFrame, SKILL_BEATS } from './skill-motion.ts'
+import { skillRigFrame, skillBeat } from './skill-motion.ts'
 import { brakeTravel, spatialSkillPose } from './skill-space.ts'
 import { drawSpearEarth } from './spear-impact-view.ts'
 import { drawPaintedSkill, skillCelFile, SPEAR_CEL_CONTACT } from './skill-cels.ts'
@@ -321,7 +321,7 @@ export function heroFrame(s: HaebiRun, portrait = false, menuTime = 0) {
  */
 /** 12-01 보스에게 맞은 순간 (boss-feel.ts) — 흰 섬광 · 히트스톱 동안 붙든 칸 */
 function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, path: string, density: number) {
-  const action = s.skillAction!, kit = s.kit, beat = SKILL_BEATS[kit]
+  const action = s.skillAction!, kit = s.kit, beat = skillBeat(kit,action)
   const h = heroH(s), face = ((kit === 'spear' || kit === 'dagger') && action.castFace) || s.face || 1
   ctx.save()
   ctx.translate(Math.round(s.x),Math.round(s.y))

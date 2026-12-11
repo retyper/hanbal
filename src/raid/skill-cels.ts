@@ -1,5 +1,5 @@
 import type { Kit } from './haebi.ts'
-import { SKILL_BEATS, type SkillAction } from './skill-motion.ts'
+import { SKILL_BEATS, SPEAR_WHIP_START, type SkillAction } from './skill-motion.ts'
 
 type CelKey = readonly [from: number, cel: number]
 const SPEAR = 'raid/ult-haesol.webp'
@@ -13,12 +13,19 @@ const spearSwing: readonly CelKey[] = [
   [.658,8],[.679,20],[SKILL_BEATS.spear.contact,9],[.762,21],[.792,26],[.824,10],[.862,22],
   [.891,11],[.964,23],[1.02,0],
 ]
+const weightedSwing: readonly CelKey[] = [
+  [0,0],[.035,12],[.095,27],[.151,33],[.190,28],[.255,2],[.282,14],
+  [.309,24],[.337,15],[.361,3],[.386,16],[.407,4],[.443,25],[.575,5],
+  [SPEAR_WHIP_START,17],[.624,6],[.637,18],[.648,7],[.659,19],[.669,8],[.685,20],
+  [SKILL_BEATS.spear.contact,9],[.747,29],[.817,30],[.920,34],
+  [1.018,31],[1.12,35],[1.185,32],[1.334,0],
+]
 const vanish: readonly CelKey[] = [[0,0],[.052,12],[.104,1],[.185,2],[.287,14]]
 const landing: readonly CelKey[] = [[0,22],[.018,24],[.05,8],[.075,25],[.099,9],[.12,26],[.15,23],[.178,10],[.205,27],[.24,14],[.264,1],[.29,11]]
 // Contact, follow-through and preparation for the next actual target.
 const cuts = [[3,13,14],[4,15,16],[17,5,18],[19,6,20],[7,21,12]] as const
 const groundTips: Readonly<Partial<Record<number, readonly [number, number]>>> = {
-  9:[62.3,6.7], 21:[57.1,9.6], 10:[61.7,4.5], 22:[63.5,4.9], 26:[61.4,10.2],
+  9:[62.3,6.7], 21:[57.1,9.6], 10:[61.7,4.5], 22:[63.5,4.9], 26:[61.4,10.2], 29:[63,6], 30:[63,6],
 }
 
 export function skillCelFile(appearance: string, kit: Kit) {
@@ -37,7 +44,7 @@ function timedCel(keys: readonly CelKey[], t: number) {
 }
 
 export function skillCel(kit: 'dagger'|'spear', action: SkillAction) {
-  if (kit==='spear') return timedCel(spearSwing,action.elapsed)
+  if (kit==='spear') return timedCel(action.weightedSpear ? weightedSwing : spearSwing,action.elapsed)
   if (action.landAt!==undefined) return timedCel(landing,action.elapsed-action.landAt)
   if (action.strike===undefined) return timedCel(vanish,action.elapsed)
   const age=action.elapsed-(action.strikeAt??action.elapsed)
@@ -60,24 +67,27 @@ const bladeArc = [
   { cel:9,  x:62.3, y:6.7,   atX:63, atY:6 },
 ] as const
 
-function drawBladeTrail(ctx: CanvasRenderingContext2D, cel: number, elapsed: number, dx: number, dy: number) {
+const weightedArc = [[-56,-87],[-53,-100],[-21,-127],[-10,-122],[20,-111],[36,-98],[60,-55],[58,-34],[63,6]] as const
+function drawBladeTrail(ctx: CanvasRenderingContext2D, cel: number, action: SkillAction, dx: number, dy: number) {
   const i = bladeArc.findIndex(key => key.cel === cel)
   if (i < 2) return
   const tail = bladeArc[i-2]!, bend = bladeArc[i-1]!, tip = bladeArc[i]!
+  const [tx,ty] = action.weightedSpear ? weightedArc[i-2]! : [tail.atX,tail.atY]
+  const [bx,by] = action.weightedSpear ? weightedArc[i-1]! : [bend.atX,bend.atY]
   const x = tip.x + dx, y = tip.y + dy
-  const length = Math.hypot(x-tail.atX,y-tail.atY) || 1
+  const length = Math.hypot(x-tx,y-ty) || 1
   const width = Math.min(5,length*.09)
-  const nx = -(y-tail.atY)*width/length, ny = (x-tail.atX)*width/length
-  const fade = Math.max(0,1-Math.max(0,elapsed-SKILL_BEATS.spear.contact)/.046)
+  const nx = -(y-ty)*width/length, ny = (x-tx)*width/length
+  const fade = Math.max(0,1-Math.max(0,action.elapsed-SKILL_BEATS.spear.contact)/.046)
   if (!fade) return
   ctx.save()
   ctx.globalAlpha *= fade*.72
   ctx.fillStyle = '#d6dbbd'
-  ctx.beginPath(); ctx.moveTo(tail.atX,tail.atY)
-  ctx.quadraticCurveTo(bend.atX,bend.atY,x,y)
-  ctx.quadraticCurveTo(bend.atX+nx*2,bend.atY+ny*2,tail.atX,tail.atY); ctx.fill()
+  ctx.beginPath(); ctx.moveTo(tx,ty)
+  ctx.quadraticCurveTo(bx,by,x,y)
+  ctx.quadraticCurveTo(bx+nx*2,by+ny*2,tx,ty); ctx.fill()
   ctx.strokeStyle = '#fff0cb'; ctx.lineWidth = 1.2
-  ctx.beginPath(); ctx.moveTo(bend.atX,bend.atY); ctx.lineTo(x,y); ctx.stroke()
+  ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(x,y); ctx.stroke()
   ctx.restore()
 }
 
@@ -86,9 +96,10 @@ export function drawPaintedSkill(ctx: CanvasRenderingContext2D, image: HTMLImage
   const cell=skillCel(kit,action)
   const tip=kit==='spear' ? groundTips[cell] : undefined
   const x=tip ? SPEAR_CEL_CONTACT[0]-tip[0] : hipX
-  const y=tip ? SPEAR_CEL_CONTACT[1]-tip[1] : heelY
+  const air = action.weightedSpear && !reduced ? Math.max(0,Math.min(1,(action.elapsed-.288)/(.70-.288))) : 0
+  const y=tip ? SPEAR_CEL_CONTACT[1]-tip[1] : heelY - 14*4*air*(1-air)
   ctx.save()
-  if (kit==='spear' && !reduced) drawBladeTrail(ctx,cell,action.elapsed,x,y)
+  if (kit==='spear' && !reduced) drawBladeTrail(ctx,cell,action,x,y)
   ctx.translate(x,y)
   if (kit==='dagger' && action.landAt!==undefined) ctx.scale(landingFace,1)
   ctx.drawImage(image,cell%6*344,Math.floor(cell/6)*296,344,296,-83,-127,172,148)
