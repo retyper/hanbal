@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHaebi, stepHaebi, choose, xpNeeded } from '../src/raid/haebi.ts'
-import { skillCel, spearNumberLift } from '../src/raid/skill-cels.ts'
+import { skillCel, spearNumberLift, fitSpearNumberLift } from '../src/raid/skill-cels.ts'
 import type { SkillAction } from '../src/raid/skill-motion.ts'
 
 test('Haesol coils on the ground, snaps through the swing, absorbs and settles before guard',()=>{
@@ -13,6 +13,9 @@ test('damage labels keep their lateral spacing and lift continuously past Haesol
   const lift=(x:number,y=-20)=>spearNumberLift(x,y,1,.70)
   assert.equal(lift(2),114)
   assert.equal(lift(180),0)
+  assert.ok(49-fitSpearNumberLift(186.25,49,16,0,470,true)>65)
+  assert.ok(449-fitSpearNumberLift(186.25,449,16,0,470,true)<=454)
+  assert.ok(39-fitSpearNumberLift(186.25,39,16,0,470,false)>=16)
   assert.equal(lift(0,400),0)
   assert.ok(Math.abs(lift(-49.9)-lift(-50.1))<1)
   assert.ok(Math.abs(lift(49.9)-lift(50.1))<1)

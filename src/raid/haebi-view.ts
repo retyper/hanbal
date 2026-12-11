@@ -9,7 +9,7 @@ import { fieldTransform, heroCacheHeight, wantsHeroHd } from './surface.ts'
 import { skillRigFrame, skillBeat } from './skill-motion.ts'
 import { brakeTravel, spatialSkillPose } from './skill-space.ts'
 import { drawSpearEarth } from './spear-impact-view.ts'
-import { drawPaintedSkill, skillCelFile, spearNumberLift, SPEAR_CEL_CONTACT } from './skill-cels.ts'
+import { drawPaintedSkill, skillCelFile, spearNumberLift, fitSpearNumberLift, SPEAR_CEL_CONTACT } from './skill-cels.ts'
 import { drawSkillMesh } from './skill-mesh.ts'
 import { drawSkillRig, drawShadowAura, rigSkin } from './skill-rig-view.ts'
 import { HERO_HD, HERO_HD_SHEETS } from './hero-hd.ts'
@@ -657,10 +657,13 @@ function trackNumbers(s: HaebiRun, isBig?: (f: object) => boolean) {
   }
   for (let i = nums.length - 1; i >= 0; i--) if (s.t - nums[i]!.t >= nums[i]!.life) nums.splice(i, 1)
 }
-function drawNumbers(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, viewTime = s.t, frozen = false) {
+const belowCaster = new WeakMap<NonNullable<HaebiRun['skillAction']>,boolean>()
+function drawNumbers(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, viewTime = s.t, frozen = false, top = 0, bottom:number = C.height) {
   const hit = images.get('raid/hit.png')
   const swing=s.skillAction?.weightedSpear ? s.skillAction : undefined
   const bodyScale=swing ? heroH(s)*C.heroBodyRef/50 : 1
+  if (swing && !belowCaster.has(swing)) belowCaster.set(swing,s.y-top<150*bodyScale && bottom-s.y>s.y-top)
+  const below=!!swing && belowCaster.get(swing)===true
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'
   for (const p of nums) {
     if (frozen && p.big) continue
@@ -668,7 +671,7 @@ function drawNumbers(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImag
     const x = p.x + p.vx * age, y = p.y + p.vy * age + p.g * age * age / 2
     const popT = FEEL.numberPopTime, pa = viewTime - p.pop, peak = p.crit ? FEEL.numberCriticalPop : FEEL.numberPop, scale = pa < popT ? peak - (peak - 1) * pa / popT : 1
     const size = p.crit ? C.numCritSize : p.kill ? C.numKill : C.numSize
-    const lift = swing ? spearNumberLift(x-s.x,y-s.y,bodyScale,swing.elapsed) : 0
+    const lift = swing ? fitSpearNumberLift(spearNumberLift(x-s.x,y-s.y,bodyScale,swing.elapsed),y,size*scale,top,bottom,below) : 0
     ctx.save(); ctx.translate(x, y-lift); ctx.rotate(p.spin * Math.sin(age * 34) * (1 - k)); ctx.scale(scale, scale)
     ctx.globalAlpha = k < .72 ? 1 : (1 - k) / .28
     // 치명타: 숫자 뒤 작은 터짐 (빛으로 더함)
@@ -1310,7 +1313,8 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   // 붉은 예고(공격이 떨어질 자리)는 이제 땅 표식 차례에 깐다 (형 11-23 「패턴이 인물 위로 그려지는 건 이상하다 · 던파·테일즈위버도 그렇게 안 한다」) — 여기는 실제로 터지는 물줄기만
   for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.attack&&e.giant.state==='strike')drawImugiWater(ctx,e.giant.attack)
   // 피해 숫자 — 알갱이로 튀어 나간다 (trackNumbers · drawNumbers)
-  trackNumbers(s, feel?.isBig); ctx.save(); drawNumbers(ctx, images, s, s.t + (ending?.effectTime ?? 0), finishFrames.some(f => f.big && f.age < f.hold)); ctx.restore()
+  const numberView = cam && s.skillAction?.weightedSpear ? fieldView(cam) : undefined
+  trackNumbers(s, feel?.isBig); ctx.save(); drawNumbers(ctx, images, s, s.t + (ending?.effectTime ?? 0), finishFrames.some(f => f.big && f.age < f.hold),numberView?.top,numberView?.bottom); ctx.restore()
   trackBreaks(s); drawBreakText(ctx, s)   // 64-BREAK 「부위 파괴!」
   drawWellHeal(ctx, s); drawHeroWater(ctx, s); trackCap(s); drawCap(ctx, s)   // 최고 레벨 「수련을 모두 마쳤습니다」 · 66-CAP 「+금 · 회복」
   drawChampionOverlays(ctx, images, s, mobHeight, cam ? fieldView(cam) : undefined)

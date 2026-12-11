@@ -118,6 +118,12 @@ export function spearNumberLift(dx:number,dy:number,bodyScale:number,elapsed:num
   return 114*bodyScale*x*x*(3-2*x)*y*y*(3-2*y)*phase
 }
 
+export function fitSpearNumberLift(lift:number,y:number,padding:number,top:number,bottom:number,below:boolean) {
+  // Keep some of the original vertical spacing even when several labels reach the edge.
+  const room=below ? bottom-padding-y : y-padding-top
+  return (below?-1:1)*Math.min(lift*(below ? .56 : 1),.8*Math.max(0,room))
+}
+
 export function drawPaintedSkill(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
   kit: 'dagger'|'spear', action: SkillAction, hipX: number, heelY: number, landingFace: number, reduced: boolean) {
   const cell=skillCel(kit,action)
