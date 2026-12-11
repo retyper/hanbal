@@ -3,12 +3,14 @@
   py -3 -I tools/skill-cut-bake.py            → public/realm/skill-body/{,aw1/,aw2/}cut/<id>.webp 전부 (있는 것은 건너뜀)
   py -3 -I tools/skill-cut-bake.py --force    → 다시 굽기
   py -3 -I tools/skill-cut-bake.py --sheet N  → tools/out/skill-cut/sheet-*.jpg (무작위 N 장을 불 바탕 위에 · 눈 검사용)
-  py -3 -I tools/skill-cut-bake.py --only <id>[,<id>]   → 그 id 만
+  py -3 -I tools/skill-cut-bake.py --only <id>[,<id>]   → 그 id의 모든 형태. 기본형만 구울 때는 base/<id>, 각성형은 aw1/<id> 또는 aw2/<id>.
 
 자르는 상자: 몸통(가장 큰 덩어리) 아래쪽 가운데 x 를 잡고, 그 둘레 좁은 기둥에서 위에서부터 처음 넓어지는 줄 = 머리 끝.
 머리 크기 = (발 - 머리 끝) × HEAD · 상자 = 머리 끝 위 TOP 머리 · 높이 TALL 머리 · 너비 = 높이 × ASPECT.
 나쁜 것은 tools/skill-cut-override.json 에 { "<폴더>/<id>": { "dx": 0.05, "dy": -0.03, "s": 1.1 } } (비율 · 상자 높이 기준) 로 밀거나,
 { "head": [x, y, 크기] } (머리 가운데 x · 머리 끝 y · 머리 크기 — 그림 너비·높이에 대한 비율) 로 머리를 손으로 짚는다. 폴더는 '' · 'aw1/' · 'aw2/'.
+검게 지워지는 의상은 solid에 원화 픽셀 좌표로 안쪽 다각형을 지정한다.
+원화와 컷을 대조한 뒤 tools/check-skill-cuts.py --record-list <검수한 ID 목록>으로 기록한다.
 """
 import glob, json, os, random, sys
 import numpy as np
@@ -152,6 +154,12 @@ def bake(a, box, alpha, ov):
     ch, cw = box['ch'] * s, box['cw'] * s
     x0 = box['x0'] + (box['cw'] - cw) / 2 + ov.get('dx', 0) * box['ch']
     y0 = box['y0'] + ov.get('dy', 0) * box['ch']
+    # Dark cloth can share the plate colour. Protect traced garment interiors in source pixels.
+    if ov.get('solid'):
+        mask = np.zeros((h, w), np.uint8)
+        for polygon in ov['solid']:
+            cv2.fillPoly(mask, [np.asarray(polygon, dtype=np.int32)], 255)
+        alpha = np.maximum(alpha, cv2.GaussianBlur(mask, (5, 5), 0).astype(np.float32) / 255)
     rgba = np.dstack([a, (alpha * 255).astype(np.uint8)])
     im = Image.fromarray(rgba)
     crop = im.crop((round(x0), round(y0), round(x0 + cw), round(y0 + ch))).resize((OUTW, OUTH), Image.Resampling.LANCZOS)
@@ -196,7 +204,7 @@ def main():
     if '--review' in args:
         review(); return
     ovr = json.load(open(OVR, encoding='utf-8')) if os.path.exists(OVR) else {}
-    todo = [x for x in sources() if only is None or x[1] in only or x[0] + x[1] in only]
+    todo = [x for x in sources() if only is None or x[1] in only or x[0] + x[1] in only or (not x[0] and 'base/' + x[1] in only)]
     if sheet_n:
         random.seed(int(os.environ.get('SEED', '7')))
         todo = random.sample(todo, min(sheet_n, len(todo)))
@@ -243,4 +251,5 @@ def main():
         print('baked', len(made))
 
 
-main()
+if __name__ == '__main__':
+    main()
