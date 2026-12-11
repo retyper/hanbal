@@ -489,7 +489,7 @@ export const rangedMob = (kind: MobKind) => ['archer', 'slinger', 'firearcher', 
 /** 59-WIDE: 봇·옛 부름처럼 범위를 안 넘기면 장수 화면(1배) 틀로 잰다 */
 const SIM_VIEW = { left: 0, top: 0, right: 0, bottom: 0 }
 export function barrageArcher(s: HaebiRun, view: { left: number; top: number; right: number; bottom: number } = s.wide ? simView(s, SIM_VIEW) : { left: 0, top: 0, right: C.width, bottom: C.height }) {
-  return s.enemies.find(e => e.kind === 'archer' && e.hp > 0 && e.flee === undefined && e.x >= view.left && e.x <= view.right && e.y >= view.top && e.y <= view.bottom)
+  return s.enemies.find(e => e.kind === 'archer' && e.hp > 0 && !e.launch && e.flee === undefined && e.x >= view.left && e.x <= view.right && e.y >= view.top && e.y <= view.bottom)
 }
 /** 판이 끝나고 받는 금 (형 11-16: 「중간 패배는 적게, 다 깨면 클리어로 더 많이」) · 시련·선봉은 없음 */
 export function runGold(s: HaebiRun) {
@@ -843,7 +843,7 @@ function hit(s: HaebiRun, e: Mob, amount: number, knock = true, origin: { x: num
     death.launch=e.launch
     death.life=death.total=Math.max(death.life,e.launch.start+spearLandingEnd+.12-s.t)
   }
-  if (primaryDirection !== undefined) tagCriticalFinish(s.fx[s.fx.length - 1]!, primaryDirection)
+  if (primaryDirection !== undefined && !death.launch) tagCriticalFinish(death, primaryDirection)
   if (recoveryHit) s.fx[s.fx.length - 1]!.recoveryHit = true
   if (s.mode === 'stage' && (e.kind === 'elite' || e.bossRole === 'midboss')) {
     const large = e.bornAt !== undefined && s.t - e.bornAt <= CH.fastSeconds
@@ -2346,7 +2346,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
     spawnMob(s, 'boss'); s.captains++
     announce(s, `제${s.captains} 전위대장 출현 · 금빛 표적을 향해 돌파하라`)
   }
-  const source = s.mode === 'stage' ? input.barrageSource === undefined ? barrageArcher(s) : s.enemies.find(e => e.id === input.barrageSource && e.kind === 'archer' && e.hp > 0 && onField(s, e)) : undefined
+  const source = s.mode === 'stage' ? input.barrageSource === undefined ? barrageArcher(s) : s.enemies.find(e => e.id === input.barrageSource && e.kind === 'archer' && e.hp > 0 && !e.launch && onField(s, e)) : undefined
   // 발사자가 안 보이는 동안 밀린 사격을 쌓아 두지 않는다.
   if (s.mode === 'stage' && !source) s.nextBarrage = Math.max(s.nextBarrage, s.t)
   if (s.mode !== 'vanguard' && (s.mode !== 'stage' || source) && s.t >= s.nextBarrage) {
