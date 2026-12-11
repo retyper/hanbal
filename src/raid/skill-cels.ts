@@ -1,5 +1,5 @@
 import type { Kit } from './haebi.ts'
-import { SKILL_BEATS, SPEAR_WHIP_START, type SkillAction } from './skill-motion.ts'
+import { SKILL_BEATS, SPEAR_WHIP_START, skillRigFrame, type SkillAction } from './skill-motion.ts'
 
 type CelKey = readonly [from: number, cel: number]
 const SPEAR = 'raid/ult-haesol.webp'
@@ -15,8 +15,8 @@ const spearSwing: readonly CelKey[] = [
 ]
 const weightedSwing: readonly CelKey[] = [
   [0,0],[.028,12],[.061,27],[.169,33],[.214,28],[.263,2],[.282,14],
-  [.309,24],[.337,15],[.361,3],[.386,16],[.407,4],[.443,25],[.575,5],
-  [SPEAR_WHIP_START,17],[.624,6],[.637,18],[.648,7],[.659,19],[.669,8],[.685,20],
+  [.309,24],[.337,15],[.361,3],[.386,16],[.407,4],[.443,25],[.492,36],[.552,37],
+  [SPEAR_WHIP_START,38],[.626,39],[.647,40],[.666,41],[.685,20],
   [SKILL_BEATS.spear.contact,9],[.747,29],[.817,30],[.920,34],
   [1.018,31],[1.12,35],[1.185,32],[1.334,0],
 ]
@@ -67,13 +67,31 @@ const bladeArc = [
   { cel:9,  x:62.3, y:6.7,   atX:63, atY:6 },
 ] as const
 
-const weightedArc = [[-56,-87],[-53,-100],[-21,-127],[-10,-122],[20,-111],[36,-98],[60,-55],[58,-34],[63,6]] as const
+// Cel-local spearhead and its sampled world-space position in the painted swing.
+const turningBlade = [
+  {cel:37,x:-74.7,y:-63.4,t:.552},
+  {cel:38,x:-56.3,y:-81,t:SPEAR_WHIP_START},
+  {cel:39,x:-39.2,y:-93.5,t:.626},
+  {cel:40,x:32.5,y:-90.2,t:.647},
+  {cel:41,x:61.1,y:-39.8,t:.666},
+  {...bladeArc[7]!,t:.685},{...bladeArc[8]!,t:.70},
+] as const
+function jumpLift(t: number) {
+  const u=Math.max(0,Math.min(1,(t-.288)/(.70-.288)))
+  return 56*u*(1-u)
+}
+const turningTrail = turningBlade.map(key=>{
+  const t=key.t
+  const {pose}=skillRigFrame('spear',{elapsed:t,weightedSpear:true} as SkillAction)
+  return {...key,atX:key.x+pose.hip[0],atY:key.y+Math.max(pose.foot[1],pose.rearFoot[1])-jumpLift(t)}
+})
 function drawBladeTrail(ctx: CanvasRenderingContext2D, cel: number, action: SkillAction, dx: number, dy: number) {
-  const i = bladeArc.findIndex(key => key.cel === cel)
+  const arc = action.weightedSpear ? turningTrail : bladeArc
+  const i = arc.findIndex(key => key.cel === cel)
   if (i < 2) return
-  const tail = bladeArc[i-2]!, bend = bladeArc[i-1]!, tip = bladeArc[i]!
-  const [tx,ty] = action.weightedSpear ? weightedArc[i-2]! : [tail.atX,tail.atY]
-  const [bx,by] = action.weightedSpear ? weightedArc[i-1]! : [bend.atX,bend.atY]
+  const tail = arc[i-2]!, bend = arc[i-1]!, tip = arc[i]!
+  const [tx,ty] = [tail.atX,tail.atY]
+  const [bx,by] = [bend.atX,bend.atY]
   const x = tip.x + dx, y = tip.y + dy
   const length = Math.hypot(x-tx,y-ty) || 1
   const width = Math.min(5,length*.09)
@@ -91,13 +109,23 @@ function drawBladeTrail(ctx: CanvasRenderingContext2D, cel: number, action: Skil
   ctx.restore()
 }
 
+/** Move damage text horizontally beyond the hands while the painted spear is in motion.
+ * dx and dy are relative to the actor's ground position, in field coordinates. */
+export function spearNumberX(dx:number,dy:number,bodyScale:number,halfText:number,side:number,elapsed:number) {
+  const clearance=34*bodyScale+halfText
+  if (Math.abs(dx)>=clearance) return dx
+  const blend=Math.max(0,Math.min(1,elapsed/.10,(1.38-elapsed)/.14,
+    (dy/bodyScale+152)/16,(22-dy/bodyScale)/14))
+  return dx+((side<0?-clearance:clearance)-dx)*blend
+}
+
 export function drawPaintedSkill(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
   kit: 'dagger'|'spear', action: SkillAction, hipX: number, heelY: number, landingFace: number, reduced: boolean) {
   const cell=skillCel(kit,action)
   const tip=kit==='spear' ? groundTips[cell] : undefined
   const x=tip ? SPEAR_CEL_CONTACT[0]-tip[0] : hipX
-  const air = action.weightedSpear && !reduced ? Math.max(0,Math.min(1,(action.elapsed-.288)/(.70-.288))) : 0
-  const y=tip ? SPEAR_CEL_CONTACT[1]-tip[1] : heelY - 14*4*air*(1-air)
+  const lift = action.weightedSpear && !reduced ? jumpLift(action.elapsed) : 0
+  const y=tip ? SPEAR_CEL_CONTACT[1]-tip[1] : heelY-lift
   ctx.save()
   if (kit==='spear' && !reduced) drawBladeTrail(ctx,cell,action,x,y)
   ctx.translate(x,y)
