@@ -12,7 +12,7 @@
  *    - video: 각성 숨 영상·열전 승패 영상 · 세로 720 이하 · H.264 crf 32 · 소리 aac 64k (12-08 한도)
  *    - title: 본편 타이틀 영상 둘 · 세로 900 이하 · H.264 crf 26 · 소리 없음 (11-29)
  *    - png: 256색 팔레트 + 오차 확산 (libimagequant 품질 100) · 원본과 견주어 문턱을 못 넘으면 원본 그대로
- *    - jpg: 원본과 같은 표준 양자화 표로 품질만 2 낮춰 다시 (트렐리스 · 프로그레시브) · 문턱을 못 넘으면 원본 그대로 · 비기 전신은 그대로
+ *    - jpg: 원본과 같은 표준 양자화 표로 품질만 2 낮춰 다시 (트렐리스 · 프로그레시브) · 문턱을 못 넘으면 원본 그대로 · 비기 전신 JPEG는 계수 무손실 재포장 뒤 픽셀 전체가 같을 때만 채택
  *    - webp: 맞은 초상(hit)·비기 컷인 띠(cut) · 잠깐 번쩍 뜨는 그림만 품질 70
  *    - bgm: 20초 넘는 배경음 가운데 비트레이트가 높은 것만 (vorbis q5 · mp3 V2)
  *    - voice: 장수 목소리 ogg (vorbis q3 · 12-08 q4 에서 · 띠 12종 들어갈 자리)
@@ -80,6 +80,11 @@ const KINDS = {
     test: (r) => /^realm\/raid\/ending\/[^/]+\.jpe?g$/.test(r),
     set: { quality: 80, mozjpeg: true, trellisQuantisation: true, overshootDeringing: true, optimiseScans: true, optimiseCoding: true, progressive: true, chromaSubsampling: '4:2:0' },
     guard: { ratio: 0.9, psnr: 33 },
+  },
+  portraitLossless: {
+    test: (r) => /^realm\/skill-body\/(?:aw1\/)?[^/]+\.jpg$/.test(r),
+    set: ['-copy', 'all', '-optimize', '-progressive'],
+    guard: { ratio: 1 },
   },
   jpg: {
     test: (r) => /\.jpe?g$/.test(r) && !r.startsWith('realm/skill-body/'),
@@ -281,6 +286,14 @@ const BAKE = {
   async ending(path, src) {
     const out = await sharp(src).jpeg(KINDS.ending.set).toBuffer()
     return { out, m: await measured(src, out) }
+  },
+  async portraitLossless(path, src, tmp) {
+    await run(process.env.JPEGTRAN ?? 'jpegtran', [...KINDS.portraitLossless.set, '-outfile', tmp, path])
+    const out = readFileSync(tmp)
+    if (out.length >= src.length) return null
+    const before = await rgba(src), after = await rgba(out)
+    if (before.info.width !== after.info.width || before.info.height !== after.info.height || !before.data.equals(after.data)) return null
+    return { out }
   },
   async jpg(path, src) {
     const q = jpegQuality(src)

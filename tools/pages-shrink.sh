@@ -5,7 +5,7 @@
 #   - 빼기: 등록 안 된 각성 영상 · 부르는 곳 없는 진각성 전신 jpg · 진각성 DLC 가 꺼진 빌드의 진각성 그림·영상 · 시험 찌꺼기(_tmp)·카톡
 #   - 같은 형식으로 다시 굽기: 각성·승패 영상(세로 960 · crf 30) · png 256색 · jpg 품질 -2 · 잠깐 뜨는 webp · 긴 배경음 · 목소리
 #   - 다 줄인 뒤 PAGES_LIMIT_MB(기본 950)를 넘으면 실패한다
-# CI(ubuntu)에서 돈다: .github/workflows/deploy.yml · ffmpeg 는 apt, sharp 는 임시 폴더에 받는다 (package.json 은 그대로)
+# CI(ubuntu)에서 돈다: .github/workflows/deploy.yml · ffmpeg와 jpegtran은 apt, sharp 는 임시 폴더에 받는다 (package.json 은 그대로)
 # 구운 결과는 ~/.cache/pages-shrink 에 원본 내용 해시로 남긴다 (CI 는 actions/cache 로 이어 쓴다 · 없으면 다 새로 굽는다)
 set -euo pipefail
 D=${1:-dist}
