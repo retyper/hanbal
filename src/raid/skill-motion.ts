@@ -1,4 +1,5 @@
 import type { CastState, Kit } from './haebi.ts'
+import {signatureKit,signatureMoves} from './signature-moves.ts'
 
 // Seconds after the cut-in, at normal play speed. Contact is shared by the picture and the simulation.
 export const SKILL_BEATS = {
@@ -14,6 +15,8 @@ export const SKILL_BEATS = {
 
 export interface SkillAction {
   cast: CastState
+  signature?: true
+  castAim?: number
   weightedSpear?: true
   elapsed: number
   released: boolean
@@ -27,7 +30,13 @@ export interface SkillAction {
 export const SPEAR_FLIGHT = {takeoff:.335,apex:.397,fall:.631,land:SKILL_BEATS.spear.contact} as const
 export const SPEAR_WHIP_START = .642
 const weightedBeat = { contact: SKILL_BEATS.spear.contact, settle: .68 } as const
-export const skillBeat = (kit: Kit, a: SkillAction) => kit==='spear' && a.weightedSpear ? weightedBeat : SKILL_BEATS[kit]
+export function skillBeat(kit:Kit,a:SkillAction) {
+  if(a.signature && signatureKit(kit)){
+    const move=signatureMoves[kit], contact=move.frames[7]
+    return {contact,settle:move.end-contact}
+  }
+  return kit==='spear' && a.weightedSpear ? weightedBeat : SKILL_BEATS[kit]
+}
 
 // Play the same joint path with a longer preload, a compressed downswing and
 // a slower recovery. Contact remains fixed to the simulation's damage step.

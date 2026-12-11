@@ -1,5 +1,7 @@
 import { drawDamageDigits } from './damage-digits.ts'
 import { criticalFinishFrames, criticalFinishFocus, criticalFinishHandled, drawCriticalFinishFrames } from './critical-finish.ts'
+import { enemyWeaponImpactPose } from './weapon-reaction.ts'
+import { drawWeaponContact } from './weapon-reaction-view.ts'
 import {drawImugiParent,drawImugiThreats,drawImugiWater} from './imugi-view.ts'
 import { drawTiger, drawTigerFall, drawTigerGround, drawTigerThreats } from './tiger-view.ts'
 import { drawBulgasari, drawBulgasariFall, drawBulgasariGround, drawBulgasariThreats } from './bulgasari-view.ts'
@@ -10,6 +12,8 @@ import { skillRigFrame, skillBeat } from './skill-motion.ts'
 import { brakeTravel, spatialSkillPose } from './skill-space.ts'
 import { launchPose } from './spear-launch.ts'
 import { drawLaunchGround,drawSpearEarth } from './spear-impact-view.ts'
+import {signatureKit} from './signature-moves.ts'
+import {drawSignature} from './signature-view.ts'
 import { drawPaintedSkill, skillCelFile, spearNumberLift, fitSpearNumberLift, SPEAR_CEL_CONTACT } from './skill-cels.ts'
 import { drawSkillMesh } from './skill-mesh.ts'
 import { drawSkillRig, drawShadowAura, rigSkin } from './skill-rig-view.ts'
@@ -323,7 +327,7 @@ export function heroFrame(s: HaebiRun, portrait = false, menuTime = 0) {
 /** 12-01 보스에게 맞은 순간 (boss-feel.ts) — 흰 섬광 · 히트스톱 동안 붙든 칸 */
 function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, path: string, density: number) {
   const action = s.skillAction!, kit = s.kit, beat = skillBeat(kit,action)
-  const h = heroH(s), face = ((kit === 'spear' || kit === 'dagger') && action.castFace) || s.face || 1
+  const h = heroH(s), face = ((action.signature || kit === 'spear' || kit === 'dagger') && action.castFace) || s.face || 1
   ctx.save()
   ctx.translate(Math.round(s.x),Math.round(s.y))
   const { pose, opacity } = skillRigFrame(kit, action)
@@ -345,9 +349,11 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
   ctx.globalAlpha *= opacity * (1 - Math.min(1,native))
   const img = images.get(path), cell = HERO_HD_SHEETS[path]?.cell
   const skin=()=>rigSkin(img,cell?.[0] ?? (img?.width ?? 1) / stripCells(path),cell?.[1] ?? img?.height ?? 1)
-  if (kit === 'spear' || kit === 'dagger') {
-    const file=skillCelFile(awakenedLook(s)?heroArt.awake:heroArt.base,kit)
-    const painting=file && images.get(file)
+  const file=skillCelFile(awakenedLook(s)?heroArt.awake:heroArt.base,kit)
+  const painting=file && images.get(file)
+  if (action.signature && signatureKit(kit) && painting) {
+    drawSignature(ctx,painting,kit,action.elapsed)
+  } else if (kit === 'spear' || kit === 'dagger') {
     let impactX: number, impactY: number
     if (painting) {
       const landingFace=action.returnFrom && (action.returnFrom.x-s.x)*face<0 ? -1 : 1
@@ -1070,7 +1076,9 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       // 무당이 북돋운 적 · 성난 광전사: 발밑 붉은 기운
       if (e.buff > 0 || e.kind === 'berserker' && e.hp < e.max / 2) { ctx.save(); ctx.globalAlpha = .45 + .25 * Math.sin(s.t * 12 + e.id); ctx.fillStyle = '#ff3b2f'; ctx.beginPath(); ctx.ellipse(e.x, e.y + 2, 22, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore() }
       if (target) decal(ctx, images, 'mark-target', e.x, e.y, 100, 45)
-      const warning = chargeRecoil(e), recoil = Math.max(warning, Math.max(0, Math.min(1, e.flash / FEEL.mobFlash))), white = e.flash > FEEL.mobFlash - FEEL.whiteTime || warning > 1 - FEEL.whiteTime / FEEL.mobFlash
+      const weaponReaction = s.representativeImpact ? enemyWeaponImpactPose(e, s.t) : null
+      const warning = chargeRecoil(e), recoil = Math.max(warning, weaponReaction ? 0 : Math.max(0, Math.min(1, e.flash / FEEL.mobFlash)))
+      const white = (weaponReaction?.white ?? e.flash > FEEL.mobFlash - FEEL.whiteTime) || warning > 1 - FEEL.whiteTime / FEEL.mobFlash
       const steady = !!e.champion || e.kind === 'boss' || e.kind === 'iron' || e.kind === 'bear'
       const airborne=e.launch && launchPose(e.launch,s.t)
       const lag = steady || airborne ? 0 : Math.sign(e.x - s.x) * C.knockback * recoil
@@ -1079,7 +1087,9 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       if (ko) ctx.globalAlpha = a0 * (1 - ko * KO.fadeNear * Math.max(0, 1 - Math.hypot(e.x - s.x, e.y - s.y) / KO.fadeR))
       const warlordOn = isWarlord(e), look = warlordOn ? warlordLook(e, s.stage) : null, flinch = !warlordOn && landingActive() ? flinchOf(e.x, e.y) : null, shift = warlordOn ? entryShift(e) : null
       if (airborne) drawLaunchGround(ctx,e.x,e.y,airborne.height,airborne.landing,h)
-      ctx.translate(e.x + jitter - lag + (flinch?.x ?? 0) + (shift?.x ?? 0), e.y + (look?.dy ?? 0) + (flinch?.y ?? 0) + (shift?.y ?? 0))
+      const react = weaponReaction && !airborne && !calmMotion ? weaponReaction : null
+      ctx.translate(e.x + jitter - lag + (flinch?.x ?? 0) + (shift?.x ?? 0) + (react?.x ?? 0), e.y + (look?.dy ?? 0) + (flinch?.y ?? 0) + (shift?.y ?? 0) + (react?.y ?? 0))
+      if (react) { ctx.rotate(react.tilt); ctx.scale(react.sx, react.sy) }
       if (airborne) {
         ctx.translate(0,-airborne.height*(calmMotion ? .45 : 1));ctx.rotate(calmMotion?0:airborne.tilt)
         ctx.scale(1+.10*airborne.compression,1-.15*airborne.compression)
@@ -1092,7 +1102,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       if (recovery > 0 && !look?.slam) ctx.rotate(face * B.view.recoveryLean * recovery)
       ctx.scale(1 + (FEEL.squashX - 1) * recoil, 1 + (FEEL.squashY - 1) * recoil)
       const frame = look?.frame ?? championPose(e, motion?.frame) ?? (e.wind > 0 ? 13 : archerFrame(s, e) ?? 4 + Math.floor(s.t * 8 + e.id) % 8)
-      sprite(ctx, images, warlord(e.kind, s.stage), 0, 0, drawH, wave >= 0 || white || airborne ? 18 : frame, face, white ? 'white' : e.flash > 0)
+      sprite(ctx, images, warlord(e.kind, s.stage), 0, 0, drawH, wave >= 0 || white || airborne || weaponReaction?.hurt && !warlordOn && !e.champion && e.kind !== 'boss' ? 18 : frame, face, white ? 'white' : e.flash > 0)
       fieldTransform(ctx, bz, bx, by); ctx.globalAlpha = a0
       if (look && look.glint > 0) drawWarlordGlint(ctx, e, drawH, face, look.glint)
       if (e === archer) {
@@ -1229,8 +1239,10 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
     if (f.kind === 'hit' ? hitSkip-- > 0 : f.kind === 'death' && deathSkip-- > 0) continue   // 쓰러지는 몸도 새것 drawDeaths 개만
     const remaining = f.life - (ending?.effectTime ?? 0); if (remaining <= 0) continue
     const age = 1 - remaining / f.total; ctx.save(); ctx.globalAlpha = Math.min(1, remaining / f.total * 1.5); ctx.strokeStyle = f.color; ctx.fillStyle = f.color; ctx.lineWidth = 3
-    if (particleBudget > 0 && (f.kind === 'hit' || f.kind === 'death')) particleBudget -= drawImpactParticles(ctx, images, f, age, particleBudget)
-    if ((f.kind === 'hit' || f.kind === 'death') && flareBudget > 0 && age * f.total < HIT_FLARE.glowTime) { flareBudget--; drawHitFlare(ctx, f, age) }   // 타격 섬광 (GAP §15-1 · 한 방에 쓰러지는 놈이 대부분이라 쓰러짐에도)
+    if (!f.weaponImpact && particleBudget > 0 && (f.kind === 'hit' || f.kind === 'death')) particleBudget -= drawImpactParticles(ctx, images, f, age, particleBudget)
+    if (flareBudget > 0 && f.weaponImpact) {
+      if (drawWeaponContact(ctx, f.weaponImpact, age * f.total)) flareBudget--
+    } else if ((f.kind === 'hit' || f.kind === 'death') && flareBudget > 0 && age * f.total < HIT_FLARE.glowTime) { flareBudget--; drawHitFlare(ctx, f, age) }   // 타격 섬광 (GAP §15-1 · 한 방에 쓰러지는 놈이 대부분이라 쓰러짐에도)
     if (f.kind === 'bolt') {
       const img=images.get('raid/lightning-strip.png'),dx=f.x2-f.x,dy=f.y2-f.y
       ctx.translate(f.x,f.y-20);ctx.rotate(Math.atan2(dy,dx))
@@ -1325,7 +1337,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
         ctx.restore()
       }
       effectStrip(ctx,images,'death',f.x,f.y+12,f.r*1.6,age)
-    } else stamp(ctx, images, 'raid/hit.png', f.x, f.y, 30 * (1 - age * .5))
+    } else if (!f.weaponImpact) stamp(ctx, images, 'raid/hit.png', f.x, f.y, 30 * (1 - age * .5))
     ctx.restore()
   }
   drawBossAir(ctx)   // 12-01 보스 타격 먼지·돌 파편·장수 피해 숫자

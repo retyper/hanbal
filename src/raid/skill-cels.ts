@@ -1,4 +1,5 @@
 import type { Kit } from './haebi.ts'
+import {signatureKit,signatureMoves} from './signature-moves.ts'
 import { SKILL_BEATS, SPEAR_FLIGHT, SPEAR_WHIP_START, skillRigFrame, type SkillAction } from './skill-motion.ts'
 
 type CelKey = readonly [from: number, cel: number]
@@ -20,10 +21,12 @@ const weightedSwing: readonly CelKey[] = [
   [SKILL_BEATS.spear.contact,9],[.747,29],[.817,30],[.920,34],
   [1.018,31],[1.12,35],[1.185,32],[1.334,0],
 ]
-const vanish: readonly CelKey[] = [[0,0],[.052,12],[.104,1],[.185,2],[.287,14]]
-const landing: readonly CelKey[] = [[0,22],[.018,24],[.05,8],[.075,25],[.099,9],[.12,26],[.15,23],[.178,10],[.205,27],[.24,14],[.264,1],[.29,11]]
-// Contact, follow-through and preparation for the next actual target.
-const cuts = [[3,13,14],[4,15,16],[17,5,18],[19,6,20],[7,21,12]] as const
+const soriCrouch = 28
+const vanish: readonly CelKey[] = [[0,0],[.052,soriCrouch],[.104,1],[.185,2],[.287,14]]
+const landing: readonly CelKey[] = [[0,22],[.018,24],[.05,8],[.075,25],[.099,9],[.12,26],[.15,34],[.178,10],[.205,35],[.264,11]]
+// The five contact cels keep their original beats. Each contact turns through
+// a new painted follow-through before the next target.
+const cuts = [[3,29,14],[4,30,16],[17,31,18],[19,32,20],[7,33,soriCrouch]] as const
 const groundTips: Readonly<Partial<Record<number, readonly [number, number]>>> = {
   9:[62.3,6.7], 21:[57.1,9.6], 10:[61.7,4.5], 22:[63.5,4.9], 26:[61.4,10.2], 29:[63,6], 30:[63,6],
 }
@@ -31,6 +34,8 @@ const groundTips: Readonly<Partial<Record<number, readonly [number, number]>>> =
 export function skillCelFile(appearance: string, kit: Kit) {
   if (appearance==='anim-px/gen-haesol.png' && kit==='spear') return SPEAR
   if (appearance==='anim-px/gen-sori.png' && kit==='dagger') return DAGGER
+  if(signatureKit(kit) && appearance==='anim-px/gen-'+signatureMoves[kit].actor+'.png')
+    return 'raid/ult-'+signatureMoves[kit].actor+'.webp'
   return undefined
 }
 
