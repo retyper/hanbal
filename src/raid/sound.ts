@@ -369,7 +369,12 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       if (prev.run !== s) { pendingHeroVoice = null; known = new WeakSet(); dropsWere = 0; chestsWere = s.chests?.length ?? 0; xpWas = s.xp; thudN = thudD = 0; championAt = -9; Object.assign(voiceMem, newVoiceMemory()) }
       if (prev.run !== s) Object.assign(prev, { attack: 0, hurt: 0, kills: s.kills, skillCd: 0, offers: 0, level: s.level, wakes: s.wakes, barrage: 0, elites: 0, boss: s.boss, state: 'playing', run: s })
       const barrage = s.shots.reduce((k, b) => k + Number(b.kind === 'barrage'), 0), elites = s.enemies.reduce((k, e) => k + Number(e.kind === 'elite'), 0)
-      if (s.attack > prev.attack) { play('weapon', any(WEAPON[kit][0]), V.swing * volume('sfx'), 0, WEAPON[kit][1] * (.95 + (n % 5) * .025), V.maxVoices) }  // 평타엔 목소리 없음 (형 11-16: 「기합은 스킬 쓸 때만」)
+      const swing = s.finishSpearCast && !(s.skillAction?.cast.awakened ?? s.skillAction?.cast.tru) && s.skillAction
+      if (on && swing && !swing.released && swing.elapsed >= .505 && !seen.has(swing)) {
+        seen.add(swing)
+        play('weapon', WEAPON.spear[0][0]!, V.swing * volume('sfx'), 0, .88, V.maxVoices)
+      }
+      if (s.attack > prev.attack && !swing) { play('weapon', any(WEAPON[kit][0]), V.swing * volume('sfx'), 0, WEAPON[kit][1] * (.95 + (n % 5) * .025), V.maxVoices) }  // 평타엔 목소리 없음 (형 11-16: 「기합은 스킬 쓸 때만」)
       if (s.hurt > prev.hurt) { sfx('hurt', V.hurt); say(ouch, V.groan, V.groanGap) }
       // 쓰러진 수만큼 한꺼번에 — 줄 세우지 않는다 (형: 「겹쳐서도 들려야 하는데 … 순서대로 들림」)
       // 묶음은 hitGap 초에 한 번 (늑대 떼에 프레임마다 넷씩 새로 틀어 동시에 수십 개 · 11-18) · 그 사이 쓰러진 것은 다음 묶음 수에 든다

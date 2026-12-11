@@ -8,6 +8,7 @@ import { drawShaman, drawShamanFall, drawShamanGround, drawShamanThreats } from 
 import { fieldTransform, heroCacheHeight, wantsHeroHd } from './surface.ts'
 import { skillRigFrame, SKILL_BEATS } from './skill-motion.ts'
 import { brakeTravel, spatialSkillPose } from './skill-space.ts'
+import { drawSpearEarth } from './spear-impact-view.ts'
 import { drawPaintedSkill, skillCelFile, SPEAR_CEL_CONTACT } from './skill-cels.ts'
 import { drawSkillMesh } from './skill-mesh.ts'
 import { drawSkillRig, drawShadowAura, rigSkin } from './skill-rig-view.ts'
@@ -349,7 +350,7 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
     let impactX: number, impactY: number
     if (painting) {
       const landingFace=action.returnFrom && (action.returnFrom.x-s.x)*face<0 ? -1 : 1
-      drawPaintedSkill(ctx,painting,kit,action,pose.hip[0],Math.max(pose.foot[1],pose.rearFoot[1]),landingFace)
+      drawPaintedSkill(ctx,painting,kit,action,pose.hip[0],Math.max(pose.foot[1],pose.rearFoot[1]),landingFace,calmMotion)
       impactX=SPEAR_CEL_CONTACT[0]
       impactY=SPEAR_CEL_CONTACT[1]
     } else {
@@ -548,6 +549,12 @@ function drawUlt(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageEle
     ctx.restore()
     stamp(ctx, images, 'raid/arrow.png', f.x + Math.cos(f.angle) * head, f.y - C.heroShotHeight + Math.sin(f.angle) * head, 150, f.angle)
   } else if (kit === 'spear') {
+    const art = skillCelFile(awakenedLook(s) ? heroArt.awake : heroArt.base,kit)
+    if (f.face !== undefined && art && images.has(art) && !(f.awakened ?? f.tru)) {
+      const h = heroH(s)
+      drawSpearEarth(ctx,images,f,age,h*C.heroBodyRef/50,h,calmMotion)
+      return
+    }
     // 용오름 창: 창날 여덟이 몸 둘레를 돌며 솟구친다 (솟음마다 고리가 넓어진다)
     const rr = f.r * (.55 + .45 * age)
     ctx.save(); ctx.globalAlpha *= 1 - age; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(f.x, f.y, rr, rr * .6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore()

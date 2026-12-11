@@ -17,7 +17,8 @@ import { HAEBI_JACKPOT as JACKPOT, HAEBI_CHAMPION as CHAMP } from './tune/params
 import { HAEBI_CAP_VIEW as CAP_VIEW, HAEBI_BOSS_CHEST as BOSS_CHEST } from './tune/params.ts'
 import { ChestShow, chestShowWarmHtml } from './raid/chest-show.ts'
 import './raid/chest-show.css'
-import { CHEST_RULES, jackpotOdds } from './raid/haebi.ts'
+import { HAESOL_EARTH } from './raid/spear-impact-view.ts'
+import { CHEST_RULES, jackpotOdds, holdingSpearRewards } from './raid/haebi.ts'
 import { whipStyleOf } from './raid/whip-style.ts'
 import { t, lang } from './i18n/index.ts'
 import { pn, rk, rmsg } from './i18n/raid.ts'
@@ -39,6 +40,7 @@ import { hitPortrait, hitStrength, hitArtKey, hitKeyPath, warmHitArt } from './u
 import { raidSound } from './raid/sound.ts'
 import { flyPick, pickFrom } from './raid/pick-fly.ts'
 import { swayCards } from './ui/fx/sway.ts'
+import { HERO_BUST } from './realm/data/hero-bust.ts'
 import { DEFAULT_HERO, DEMON_STAGE, SEAL_STAGE, loadRoster, stampDemons, type RosterHero } from './raid/link.ts'
 import { TRUE_WAKE } from './realm/data/awaken2.ts'
 import { DLC } from './realm/dlc.ts'
@@ -108,15 +110,20 @@ const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 const sprite = query.get('sprite') ?? 'haebi'
 const askedKit = query.get('kit') as Kit | null
 const kit: Kit = askedKit && askedKit in KITS ? askedKit : KIT_BY_SPRITE[sprite] ?? 'sword'
-const HERO = { name: esc(pn(query.get('name') ?? '해비')), bust: query.get('bust') ?? 'w-95-michuhol-haebi', home: esc(query.get('home') ?? '미추홀의 장수'),
-  awake: query.get('awake') ?? (sprite === 'haebi' ? 'aw1-haebi' : undefined), video: query.has('bust') ? query.get('video') === '1' : true }
+const HAEBI: RosterHero = { id: DEFAULT_HERO, name: '해비', home: '미추홀의 장수', bust: 'w-95-michuhol-haebi', sprite: 'haebi', awake: 'aw1-haebi', kit: 'axe', video: true }
+const HAESOL: RosterHero = { id: 'us-ruler', name: '해솔', home: '읍차', bust: HERO_BUST['us-ruler']!, sprite: 'haesol', awake: 'aw1-haesol', kit: 'spear', video: true }
+const rosterHero = loadRoster().find(h => h.sprite === sprite && (!query.has('hero') || h.id === query.get('hero')))
+const entryHero = rosterHero ?? (sprite === HAESOL.sprite ? HAESOL : sprite === HAEBI.sprite ? HAEBI : undefined)
+const heroName = pn(query.get('name') ?? entryHero?.name ?? HAEBI.name)
+const HERO = { name: esc(heroName), bust: query.get('bust') ?? entryHero?.bust ?? HAEBI.bust, home: esc(query.get('home') ?? entryHero?.home ?? HAEBI.home),
+  awake: query.get('awake') ?? entryHero?.awake, video: query.has('bust') ? query.get('video') === '1' : entryHero?.video ?? true }
 /** 묶음 이름·무기·비기 — 영어 화면이면 영어 (판 규칙의 KITS 는 그대로 · i18n/raid.ts) */
 const K = { ...KITS[kit], title: rk(KITS[kit].title), weapon: rk(KITS[kit].weapon), skill: rk(KITS[kit].skill) }, weapon = K.weapon
 /** 칸 이름·설명 · 비기 이름 — 그릴 때만 옮긴다 */
 const ntext = (p: Power) => { const x = nodeText(kit, p); return { name: rk(x.name), desc: rmsg(x.desc) } }
 const ultL = (tru: boolean) => rmsg(ultName(kit, tru))
 /** 본편 장수 id — 열전 깸을 장수마다 적는다 (본편 진각성 자격 · raid/link.ts) */
-const heroId = query.get('hero') ?? DEFAULT_HERO
+const heroId = query.get('hero') ?? entryHero?.id ?? DEFAULT_HERO
 /** 목소리 결 — 본편이 넘기면 그대로, 아니면 초상 이름의 앞 글자(w·l = 여인) */
 const sound = raidSound((query.get('sex') ?? (/^[wl]-/.test(HERO.bust) ? 'f' : 'm')) === 'f', kit, () => DLC.trueWake && TRUE_WAKE.has(heroId) && (meta.heroes[heroId] ?? []).includes(SEAL_STAGE))   // 진각성(DLC)한 장수면 「진」 비기가 진각성 계단 소리·진동
 setHeroArt(sprite, HERO.awake)
@@ -141,7 +148,7 @@ const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec 
 /** createHaebi 에 넘기는 판 옵션 — 판 기록에도 이것 그대로 적는다 (다시 돌리기) */
 /** 82-HARD 이번 판이 「험」인가 — 켜 두었고 이 스테이지를 깬 적이 있을 때 (진위 이야기 판은 아님) */
 const hardNow = () => mode === 'stage' && !jinwiTale && meta.hardOn && hardOpen(meta, stage)
-const runOpts = (): RaidOpts => ({ skillMotion: true, ...mode === 'stage' ? { stage, shortRun: true, ...(hardNow() ? { hard: true as const } : {}), bonus: jinwiTale ? {} : activeShop(meta), ...(jinwiTale ? { jinwiTale: true as const } : {}) } : {}, ...mode === 'trial' ? { awaken: false, simRules: '53B' as const } : { permanentAwake: awakening.permanentAwake, appearanceAwake: awakening.appearanceAwake, simRules: mode === 'stage' ? raidRulesForStage(stage) : '56B' as const }, mastery, kitRules: KIT_RULES, thornRules: THORN_RULES, ...(kit === 'whip' ? { whipStyle: whipStyleOf(sprite) } : {}), ...(mode === 'stage' ? { chestRules: CHEST_RULES, mapRules: MAP_RULES, blockRules: SOLID_RULES, anchorRules: ANCHOR_RULES, phantomRules: PHANTOM_RULES, buffRules: BUFF_RULES, breakRules: BREAK_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, capRules: CAP_RULES, bossChestRules: BOSSCHEST_RULES, buildUpRules: BUILDUP_RULES, awakeCapRules: AWAKECAP_RULES, bossDuelRules: BOSSDUEL_RULES, bossHitRules: BOSSHIT_RULES, wallRules: WALL_RULES, paceRules: PACE_RULES, gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, breachRules: BREACH_RULES, autoRebuild: true, smoothGiantSteps: true } : {}) })
+const runOpts = (): RaidOpts => ({ skillMotion: true, ...(kit === 'spear' && sprite === 'haesol' ? { finishSpearCast: true as const } : {}), ...mode === 'stage' ? { stage, shortRun: true, ...(hardNow() ? { hard: true as const } : {}), bonus: jinwiTale ? {} : activeShop(meta), ...(jinwiTale ? { jinwiTale: true as const } : {}) } : {}, ...mode === 'trial' ? { awaken: false, simRules: '53B' as const } : { permanentAwake: awakening.permanentAwake, appearanceAwake: awakening.appearanceAwake, simRules: mode === 'stage' ? raidRulesForStage(stage) : '56B' as const }, mastery, kitRules: KIT_RULES, thornRules: THORN_RULES, ...(kit === 'whip' ? { whipStyle: whipStyleOf(sprite) } : {}), ...(mode === 'stage' ? { chestRules: CHEST_RULES, mapRules: MAP_RULES, blockRules: SOLID_RULES, anchorRules: ANCHOR_RULES, phantomRules: PHANTOM_RULES, buffRules: BUFF_RULES, breakRules: BREAK_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, capRules: CAP_RULES, bossChestRules: BOSSCHEST_RULES, buildUpRules: BUILDUP_RULES, awakeCapRules: AWAKECAP_RULES, bossDuelRules: BOSSDUEL_RULES, bossHitRules: BOSSHIT_RULES, wallRules: WALL_RULES, paceRules: PACE_RULES, gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, breachRules: BREACH_RULES, autoRebuild: true, smoothGiantSteps: true } : {}) })
 const newRun = (seed: number, opts: RaidOpts = runOpts()) => { const r = createHaebi(seed, mode, kit, opts); if (r.message.endsWith('첫 조합을 향해')) { r.message = ''; r.messageTime = 0 }  /* 시작 군말 띠는 걷는다 (형 11-16) */ return r }
 root.innerHTML = `<div id="layout"><header><div><small>장수 열전 · 독립 모드</small><h1>${HERO.name} <em>${K.title}</em></h1></div><div id="hud"><small id="phase"></small><b id="clock"></b></div><div class="head-actions"><button id="pause" disabled aria-label="${t('raid.pause.aria')}">Ⅱ</button></div></header>
 <aside id="character"><div id="portrait-media"><img id="hero-portrait" src="${import.meta.env.BASE_URL}realm/bust-hd/${HERO.bust}.jpg" alt="${HERO.name} 원화"><video id="hero-video" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" hidden aria-label="각성 ${HERO.name} 영상"></video><button id="portrait-toggle" type="button" aria-label="${t('raid.portrait.still')}" aria-controls="hero-portrait hero-video" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 0 0-13.6-5.7L4 7m0-4v4h4M4 14a8 8 0 0 0 13.6 5.7L20 17m0 4v-4h-4"/></svg></button></div><div class="portrait-title"><span>${HERO.home}</span><b id="rank-title">${HERO.name}</b></div><div id="reaction">${weapon} 하나로 시작하는 열전</div><div id="combo-badges"></div><i class="frame-knots"></i></aside>
@@ -172,7 +179,7 @@ const KIT_BG: Record<Kit, CutBg> = { axe: 'earth', bow: 'arrow', spear: 'wind', 
 ensureCutinBandCss()
 $('arena').insertAdjacentHTML('beforeend', '<div id="skill-cutin" hidden aria-hidden="true"></div>')
 let cutinUntil = 0
-const bigCutin = new RaidAwakeningCutin($('skill-cutin'), import.meta.env.BASE_URL + 'realm/', HERO.bust, K.skill, pn(query.get('name') ?? '해비'))
+const bigCutin = new RaidAwakeningCutin($('skill-cutin'), import.meta.env.BASE_URL + 'realm/', HERO.bust, K.skill, heroName)
 /**
  * 비기 컷인 · 각성 컷인 — 본편과 같은 띠(ui/cutin-band.ts). 판 안에서 각성해 있으면 1차 각성 윗몸 → 기본 윗몸 → 각성 초상 순.
  * 띠를 새로 그려 넣으니 애니는 매번 처음부터 · 화면을 누르면 걷힌다 (판은 그대로 돈다).
@@ -402,7 +409,7 @@ function renderStageMenu() {
  * 얼굴 링 (ui/realm/hero-ring.ts · 58-B) — 데려갈 장수 · 단련터와 같은 고리. 한 명만 고른다: 고르면 목소리와 공격 한 번 ·
  * 고른 장수를 한 번 더 고르거나(Enter) 아래 「○○로 바꾸기」로 그 장수의 열전을 연다. 지금 장수를 고르면 그대로 닫는다.
  */
-const HAEBI: RosterHero = { id: DEFAULT_HERO, name: '해비', home: '미추홀의 장수', bust: 'w-95-michuhol-haebi', sprite: 'haebi', awake: 'aw1-haebi', kit: 'axe', video: true }
+
 const ART = import.meta.env.BASE_URL + 'realm/'
 let heroRing: RingHandle | null = null
 /** 얼굴 링 모양은 처음 열 때 한 번 (#shop 아래에서만) */
@@ -524,7 +531,7 @@ function prepareHeroRaster(zoom: number) {
   const density = zoom * Math.max(canvas.width / C.width, canvas.height / C.height), key = Math.ceil(density * 16) + ''
   if (key !== heroWarmKey) { heroWarmKey = key; warmHeroSprites(images, density) }
   // 덧 띠(gen-X-x.png · 20 칸부터)는 없어도 판이 돈다 — 오면 굽고, 못 받으면 쓰러짐 18 → 19 그대로
-  for (const path of [...heroHdFiles(density), ...heroCompanionFiles(), ...heroDashFiles(), ...(paintedSkill ? [paintedSkill] : [])]) if (!hdRequested.has(path)) {
+  for (const path of [...heroHdFiles(density), ...heroCompanionFiles(), ...heroDashFiles(), ...(paintedSkill ? [paintedSkill] : []), ...(paintedSkill && kit==='spear' ? [HAESOL_EARTH] : [])]) if (!hdRequested.has(path)) {
     hdRequested.add(path); const img = new Image()
     img.onload = () => { void img.decode().catch(() => {}).then(() => { images.set(path, img); heroWarmKey = ''; prepareHeroRaster(cam.zoom) }) }
     img.onerror = () => {} // Optional HD failure keeps approved base art.
@@ -1169,6 +1176,7 @@ function nextJackpot(): Chest | undefined {
   if (!run.jackpots) return undefined
   const seen = jackpotShown.get(run)
   if (!seen) { jackpotShown.set(run, new Set((run.chests ?? []).filter(c => c.jackpot).map(c => c.id))); return undefined }
+  if (holdingSpearRewards(run)) return undefined
   return run.chests?.find(c => c.jackpot !== undefined && !seen.has(c.id))
 }
 const chestShow = new ChestShow(root, {

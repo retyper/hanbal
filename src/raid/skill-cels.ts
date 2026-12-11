@@ -10,7 +10,7 @@ const DAGGER = 'raid/ult-sori.webp'
 const spearSwing: readonly CelKey[] = [
   [0,0],[.044,12],[.081,1],[.137,13],[.174,2],[.199,14],[.220,24],[.240,15],[.264,3],
   [.284,16],[.305,4],[.34,25],[.46,5],[.505,17],[.548,6],[.586,18],[.616,7],[.636,19],
-  [.658,8],[.679,20],[SKILL_BEATS.spear.contact,9],[.721,21],[.75,26],[.802,10],[.851,22],
+  [.658,8],[.679,20],[SKILL_BEATS.spear.contact,9],[.762,21],[.792,26],[.824,10],[.862,22],
   [.891,11],[.964,23],[1.02,0],
 ]
 const vanish: readonly CelKey[] = [[0,0],[.052,12],[.104,1],[.185,2],[.287,14]]
@@ -46,13 +46,49 @@ export function skillCel(kit: 'dagger'|'spear', action: SkillAction) {
 
 export const SPEAR_CEL_CONTACT = [63,6] as const
 
+// Blade endpoints measured in the painted cells. The head of the ribbon follows
+// the current ink. Older points already include the airborne displacement.
+const bladeArc = [
+  { cel:5,  x:-63.4,y:-48.5, atX:-56,atY:-76 },
+  { cel:17, x:-59.3,y:-62.8, atX:-53,atY:-91 },
+  { cel:6,  x:-25.8,y:-92.6, atX:-21,atY:-119 },
+  { cel:18, x:-10.2,y:-95.0, atX:-12,atY:-113 },
+  { cel:7,  x:24.0, y:-90.6, atX:20, atY:-105 },
+  { cel:19, x:39.6, y:-81.8, atX:36, atY:-94 },
+  { cel:8,  x:62.2, y:-44.9, atX:60, atY:-52 },
+  { cel:20, x:61.6, y:-29.5, atX:58, atY:-33 },
+  { cel:9,  x:62.3, y:6.7,   atX:63, atY:6 },
+] as const
+
+function drawBladeTrail(ctx: CanvasRenderingContext2D, cel: number, elapsed: number, dx: number, dy: number) {
+  const i = bladeArc.findIndex(key => key.cel === cel)
+  if (i < 2) return
+  const tail = bladeArc[i-2]!, bend = bladeArc[i-1]!, tip = bladeArc[i]!
+  const x = tip.x + dx, y = tip.y + dy
+  const length = Math.hypot(x-tail.atX,y-tail.atY) || 1
+  const width = Math.min(5,length*.09)
+  const nx = -(y-tail.atY)*width/length, ny = (x-tail.atX)*width/length
+  const fade = Math.max(0,1-Math.max(0,elapsed-SKILL_BEATS.spear.contact)/.046)
+  if (!fade) return
+  ctx.save()
+  ctx.globalAlpha *= fade*.72
+  ctx.fillStyle = '#d6dbbd'
+  ctx.beginPath(); ctx.moveTo(tail.atX,tail.atY)
+  ctx.quadraticCurveTo(bend.atX,bend.atY,x,y)
+  ctx.quadraticCurveTo(bend.atX+nx*2,bend.atY+ny*2,tail.atX,tail.atY); ctx.fill()
+  ctx.strokeStyle = '#fff0cb'; ctx.lineWidth = 1.2
+  ctx.beginPath(); ctx.moveTo(bend.atX,bend.atY); ctx.lineTo(x,y); ctx.stroke()
+  ctx.restore()
+}
+
 export function drawPaintedSkill(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
-  kit: 'dagger'|'spear', action: SkillAction, hipX: number, heelY: number, landingFace: number) {
+  kit: 'dagger'|'spear', action: SkillAction, hipX: number, heelY: number, landingFace: number, reduced: boolean) {
   const cell=skillCel(kit,action)
   const tip=kit==='spear' ? groundTips[cell] : undefined
   const x=tip ? SPEAR_CEL_CONTACT[0]-tip[0] : hipX
   const y=tip ? SPEAR_CEL_CONTACT[1]-tip[1] : heelY
   ctx.save()
+  if (kit==='spear' && !reduced) drawBladeTrail(ctx,cell,action.elapsed,x,y)
   ctx.translate(x,y)
   if (kit==='dagger' && action.landAt!==undefined) ctx.scale(landingFace,1)
   ctx.drawImage(image,cell%6*344,Math.floor(cell/6)*296,344,296,-83,-127,172,148)
