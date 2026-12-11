@@ -6,6 +6,8 @@ import { drawBulgasari, drawBulgasariFall, drawBulgasariGround, drawBulgasariThr
 import { drawGumiho, drawGumihoFall, drawGumihoGround, drawGumihoThreats } from './gumiho-view.ts'
 import { drawShaman, drawShamanFall, drawShamanGround, drawShamanThreats } from './shaman-view.ts'
 import { fieldTransform, heroCacheHeight, wantsHeroHd } from './surface.ts'
+import { skillRigFrame, SKILL_BEATS } from './skill-motion.ts'
+import { drawSkillRig, drawShadowAura, rigSkin } from './skill-rig-view.ts'
 import { HERO_HD, HERO_HD_SHEETS } from './hero-hd.ts'
 import { championLaneContains, championPose, championMotion, championRecovery, drawChampionTells, drawChampionOverlays, drawGroundChests, isWarlord, warlordLook, drawWarlordGlint, drawWarlordGround, drawWarlordCrack } from './champion-view.ts'
 import { drawTellCircles, drawTellMarks, drawTellShapes, giantTell } from './tell-fill.ts'
@@ -313,8 +315,37 @@ export function heroFrame(s: HaebiRun, portrait = false, menuTime = 0) {
  * 판 좌표·발밑 표식·그림자는 그대로 s.x/s.y. 변형이 없으면 예전처럼 곧바로 찍는다(save/restore 없이).
  */
 /** 12-01 보스에게 맞은 순간 (boss-feel.ts) — 흰 섬광 · 히트스톱 동안 붙든 칸 */
+function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, path: string, density: number) {
+  const action = s.skillAction!, kit = s.kit, beat = SKILL_BEATS[kit]
+  const h = heroH(s), face = s.face || 1
+  ctx.save()
+  ctx.translate(Math.round(s.x),Math.round(s.y))
+  const { pose, opacity } = skillRigFrame(kit, action)
+  const recover = action.elapsed - (action.landAt ?? beat.contact)
+  const native = Math.max(0, 1 - action.elapsed / .06,
+    kit === 'dagger' && action.landAt === undefined ? 0 : (recover - beat.settle + .09) / .09)
+  const scale = h * C.heroBodyRef / 50
+  if (action.returnFrom && action.landAt !== undefined && !calmMotion) {
+    const trail = Math.max(0, 1 - (action.elapsed - action.landAt) / .075) ** 2
+    ctx.translate((action.returnFrom.x - s.x) * trail, (action.returnFrom.y - s.y) * trail)
+  }
+  ctx.save(); ctx.translate(0,-h*.03); ctx.scale(face * scale,scale)
+  if (calmMotion && kit === 'spear') ctx.translate(0,Math.max(0,-Math.max(pose.foot[1],pose.rearFoot[1])-1)*.7)
+  ctx.imageSmoothingEnabled = false
+  if (kit === 'dagger' && !action.released && !calmMotion) drawShadowAura(ctx, action.elapsed)
+  ctx.globalAlpha *= opacity * (1 - Math.min(1,native))
+  const img = images.get(path), cell = HERO_HD_SHEETS[path]?.cell
+  drawSkillRig(ctx, pose, kit, rigSkin(img,cell?.[0] ?? (img?.width ?? 1) / stripCells(path),cell?.[1] ?? img?.height ?? 1),action.elapsed)
+  ctx.restore()
+  if (native > 0) {
+    ctx.globalAlpha *= Math.min(1,native)
+    sprite(ctx, images, path, 0, 0, h, idleFrame(s.t), face, false, density)
+  }
+  ctx.restore()
+}
 let heroWhite = false, heldHeroFrame = 0
 function drawHero(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, path: string, density: number, pose: HeroPose) {
+  if (s.skillAction && s.state === 'playing') { drawSkillActor(ctx, images, s, path, density); return }
   const h = heroH(s), plain = pose.sx === 1 && pose.sy === 1 && !pose.lean
   const x = Math.round(s.x + pose.dx), y = Math.round(s.y), ox = plain ? x : 0, oy = plain ? y : 0
   if (!plain) { ctx.save(); ctx.translate(x, y); ctx.transform(pose.sx, 0, -pose.lean, pose.sy, 0, 0) }
@@ -1052,7 +1083,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       heroWhite = false
       heroRedraw = () => drawHero(ctx, images, s, heroPath, density, pose)
       // 큰 몸·목책 뒤에 들어가면 그 몸을 그린 뒤 단색 하늘빛으로 한 번 더 (몸을 옅게 하지 않는다 · 12-01)
-      heroSilhouette = () => { const a = ctx.globalAlpha; ctx.globalAlpha = a * BFEEL.behind.alpha.v; sprite(ctx, images, heroPath, Math.round(s.x + pose.dx), Math.round(s.y), heroH(s), pose.frame, pose.face, 'sky', density); ctx.globalAlpha = a }
+      heroSilhouette = () => { if (s.skillAction && s.state === 'playing') { ctx.save(); ctx.globalAlpha *= BFEEL.behind.alpha.v; drawSkillActor(ctx, images, s, heroPath, density); ctx.restore(); return }; const a = ctx.globalAlpha; ctx.globalAlpha = a * BFEEL.behind.alpha.v; sprite(ctx, images, heroPath, Math.round(s.x + pose.dx), Math.round(s.y), heroH(s), pose.frame, pose.face, 'sky', density); ctx.globalAlpha = a }
       if (aura) { drawAura(ctx, aura, true, auraAt); drawAuraBurst(ctx, aura, auraAt, s.t - auraMem.burst) }
     }
   }
