@@ -15,7 +15,9 @@ import { pairKey, relationOf } from '../../src/realm/diplomacy.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { GUJI_WORLD } from '../../src/realm/data/regions/gujibong-geo.ts'
 import { GUJI_PLACES, NINE_GAN } from '../../src/realm/data/regions/gujibong.ts'
-import { HERO_BUST, FACTION_ART } from '../../src/realm/data/art.ts'
+import { boardRoutes } from '../../src/ui/realm/roadlayout.ts'
+import { curvePts } from '../../src/ui/realm/mapgeo.ts'
+import { HERO_BUST, FACTION_ART, REGION_ART } from '../../src/realm/data/art.ts'
 import { CHAPTERS } from '../../src/realm/data/campaign.ts'
 import { noteIron } from '../../src/realm/paths.ts'
 import { advance, checkOutcome } from '../../src/realm/season.ts'
@@ -43,6 +45,18 @@ describe('캠페인 4장 — 구지봉의 노래', () => {
     assert.equal(seen.size, Object.keys(r.nodes).length, '이어지지 않은 고을이 있다')
     for (const h of [...Object.values(r.heroes), ...(r.wanderers ?? []).map((w) => w.hero)]) assert.ok(HERO_BUST[h.id] !== undefined, `${h.id} 얼굴 없음`)
     for (const f of Object.keys(r.factions)) assert.ok(FACTION_ART[f] !== undefined, `${f} 깃발 없음`)
+  })
+
+  it('망산도와 탈해 진영 사이 뱃길은 해안 접근부 사이에서 섬을 가로지르지 않는다', () => {
+    const realm = startRegion('gujibong', 1, 'garak')
+    const route = boardRoutes(realm).get('g21')!
+    const { w, h } = REGION_ART.gujibong
+    const { lon0, lon1, lat0, lat1 } = GUJI_WORLD.proj
+    const wet = curvePts(route, 128).map(([x, y]) =>
+      !GUJI_WORLD.onLand(lon0 + x / w * (lon1 - lon0), lat1 - y / h * (lat1 - lat0)))
+    const first = wet.indexOf(true), last = wet.lastIndexOf(true)
+    assert.ok(first >= 0 && last > first)
+    assert.ok(wet.slice(first, last + 1).every(Boolean), '뱃길 중간에 육지 통과')
   })
 
   it('장 차례 — 3장(주몽)을 이기면 4장이 열린다', () => {

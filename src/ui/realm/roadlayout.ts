@@ -160,6 +160,20 @@ function candidates(rd: Road): Pt[][] {
   return out
 }
 
+// 망산도와 탈해 진영 사이에 표시할 항로. 현대 바탕의 물길을 따르는 그림 좌표다.
+// 고대의 항해 경로나 접안지를 특정하지 않는다.
+const GUJIBONG_SEA_VIA: readonly Pt[] = [
+  [0.44458, 0.60061],
+  [0.44458, 0.60148],
+  [0.43278, 0.60497],
+  [0.42256, 0.62326],
+  [0.42414, 0.65026],
+  [0.29363, 0.67204],
+  [0.22209, 0.71821],
+  [0.23388, 0.77308],
+  [0.2441, 0.78441],
+]
+
 const layCache = new Map<string, Map<string, Pt[]>>()
 
 /**
@@ -291,6 +305,16 @@ export function layRoads(key: string, region: RegionId, edges: readonly REdge[],
     if (!moved) break
   }
   const res = new Map(roads.map((rd, i) => [rd.ed.id, cur[i]!.pts] as const))
+  if (region === 'gujibong') {
+    const crossing = roads.find(({ ed }) => ed.id === 'g21' && ed.kind === 'sea')
+    if (crossing !== undefined) {
+      // 뭍길을 서로 밀고 펴는 처리 뒤에도 이 뱃길은 해안 밖에 둔다.
+      const a = towns[crossing.ia], b = towns[crossing.ib]
+      const via = GUJIBONG_SEA_VIA.map(([x, y]): Pt => [x * W, y * H])
+      if (a?.id === 'gj-mangsan' && b?.id === 'gj-tahae-camp') res.set(crossing.ed.id, [a.p, ...via, b.p])
+      else if (a?.id === 'gj-tahae-camp' && b?.id === 'gj-mangsan') res.set(crossing.ed.id, [a.p, ...via.reverse(), b.p])
+    }
+  }
   layCache.set(key, res)
   return res
 }
