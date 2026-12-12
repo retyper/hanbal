@@ -7,6 +7,7 @@ import './duel/arena-controls.css'
 import {duelRepresentative} from './duel/representative-roster.ts'
 import {showRepresentativeSelect} from './duel/representative-select.ts'
 import { mountDuel } from './duel/view.ts'
+import { loadRoster } from './raid/link.ts'
 import { GEN_OWN, HERO_BUST } from './realm/data/art.ts'
 import { guardMedia } from './ui/media-guard.ts'
 guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
@@ -14,17 +15,19 @@ guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
 const params = new URLSearchParams(location.search)
 const num = (k: string, d: number): number => { const v = Number(params.get(k)); return params.get(k) !== null && Number.isFinite(v) ? v : d }
 const NAMES: Record<string, string> = {
-  aryeong: '알영', haebi: '해비', jumong: '주몽', soseono: '소서노', onjo: '온조', ara: '아라', gamsil: '감실', soebi: '쇠비', eomni: '엄니',
+  aryeong: '알영', haebi: '해비', jumong: '주몽', soseono: '소서노', onjo: '온조', ara: '아라', gamsil: '감실', mir: '궁수 미르', soebi: '쇠비', eomni: '엄니',
   malgalgi: '말갈기', daeso: '대소', hyeokgeose: '혁거세', duman: '두만', heo: '허황옥', irang: '이랑', gureum: '구름', beombal: '범발', dalli: '달리',
 }
-/** 띠 이름 → 초상 id (본편 표 그대로) */
-const portraitOf = (key: string): string | undefined => {
-  for (const [rid, k] of Object.entries(GEN_OWN)) if (k === key && HERO_BUST[rid] !== undefined) return HERO_BUST[rid]
-  return undefined
-}
-const side = (key: string, mu: number) => {
-  const p = portraitOf(key)
-  return { name: NAMES[key] ?? key, mu, sprite: key, ...(p !== undefined ? { portrait: p } : {}) }
+/** 각성했어도 이름·초상은 원래 장수의 것이고 전투 띠는 고른 형태 그대로다. */
+const side = (sprite: string, mu: number) => {
+  const base = sprite.replace(/^aw[12]-/, '')
+  const owner = Object.entries(GEN_OWN).find(([id, key]) => key === base && HERO_BUST[id] !== undefined)?.[0]
+  const saved = base === sprite ? undefined : loadRoster().find(hero => hero.id === owner || hero.awake === sprite)
+  const id = owner ?? saved?.id
+  const portrait = id !== undefined && Object.hasOwn(HERO_BUST, id) ? HERO_BUST[id] : undefined
+  const knownName = Object.hasOwn(NAMES, base) ? NAMES[base] : saved?.name ?? (base === sprite ? undefined : duelRepresentative(base)?.name)
+  const name = knownName ?? (portrait === undefined ? sprite : base)
+  return { name, mu, sprite, ...(portrait !== undefined ? { portrait } : {}) }
 }
 const meKey = params.get('me') ?? 'aryeong'
 const foeKey = params.get('foe') ?? 'haebi'
