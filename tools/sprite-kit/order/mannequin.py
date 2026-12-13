@@ -7,7 +7,19 @@ import argparse, json, math
 from PIL import Image, ImageDraw
 p = argparse.ArgumentParser(); p.add_argument('actor'); p.add_argument('action'); p.add_argument('out'); p.add_argument('--cells', default=''); p.add_argument('--cols', type=int, default=4)
 A = p.parse_args(); Z = 3
-rig = json.load(open('public/realm/omake/rigs.json', encoding='utf8'))['actors'][A.actor][A.action]
+ALL = json.load(open('public/realm/omake/rigs.json', encoding='utf8'))['actors']
+top, _, legs = A.actor.partition('+')  # 'haesol+sori' = 윗몸은 haesol, 다리 차례는 sori(걷기 1번이 뒤꿈치 딛기)
+rig = ALL[top][A.action]
+if legs and legs != top:
+    for i, low in ALL[legs][A.action].items():
+        up = rig[i] if top != 'ara' else low; dx, dy = (low['joints']['hip'][k] - up['joints']['hip'][k] for k in (0, 1))
+        J = {k: v if k in ('hip', 'rightKnee', 'rightFoot', 'leftKnee', 'leftFoot') else [up['joints'][k][0] + dx, up['joints'][k][1] + dy] for k, v in low['joints'].items()}
+        W = [[x + dx, y + dy] for x, y in up['weapon']]
+        if top == 'ara': hx, hy = J['rightHand']; W = [[hx, hy], [hx + 51, hy + 35]]  # 칼은 여덟 칸 내내 앞쪽 아래 한 기울기
+        if i in '37':  # 넘김: 나가는 발은 아직 안 닿았다. 닿은 그림을 주면 다음 디딤 칸과 같은 그림이 온다(walk-lint W2)
+            f = max(('right', 'left'), key=lambda t: J[t + 'Foot'][0]); J[f + 'Foot'] = [J[f + 'Foot'][0] - 8, J[f + 'Foot'][1] - 11]; J[f + 'Knee'] = [J[f + 'Knee'][0] + 2, J[f + 'Knee'][1] - 7]
+            low = {**low, 'soles': {k: ([[x - 8, y - 11] for x, y in v] if k == f else v) for k, v in (low.get('soles') or {}).items()}}
+        rig[i] = {**low, 'joints': J, 'weapon': W, 'frontArm': up['frontArm']}
 ids = [int(v) for v in A.cells.split(',')] if A.cells else sorted(map(int, rig))
 NEAR, FAR, BODY, HEAD, STEEL, BG = (238, 134, 48), (66, 120, 214), (186, 184, 176), (214, 212, 204), (96, 96, 92), (65, 72, 67)
 pts = [q for i in ids for q in [*rig[str(i)]['joints'].values(), *rig[str(i)]['weapon']]]
