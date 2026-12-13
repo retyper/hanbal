@@ -19,6 +19,7 @@
  * 띠 칸 차례 (src/realm/data/art.ts 의 GEN_ANIM 설명 · 20컷): 서기 0~3 · 걷기 4~11 · 공격 12~17 · 움찔 18 · 쓰러짐 19
  * 런타임 의존 없음. TS 모듈은 node --experimental-strip-types 로 읽는다 (art.ts 를 먼저 읽어야 지역 자료의 순환 읽기가 풀린다).
  */
+import { WOMEN as GALLERY_WOMEN, MEN as GALLERY_MEN, galleryStamp } from './downed-lint.mjs'
 import { torsoBreaks } from './sprite-torso.mjs'
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -88,7 +89,25 @@ function checkNewGalleryCast() {
   return { pass: 0, fails: [{ id: 'new-gallery-cast', msg: run.error?.message || run.stderr?.trim() || '새 장수 검사 실패' }] }
 }
 
+/** 새 여장수 쓰러짐: 눈 판정(tools/downed-lint.mjs --gallery)이 지금 그림 바이트에 붙어 있고 합격이어야 한다 (형 12-13 「여자들은 고정적으로 뒤태」) */
+function checkGalleryFalls() {
+  const verdicts = existsSync(P('tools/downed-gallery.json')) ? JSON.parse(readFileSync(P('tools/downed-gallery.json'), 'utf8')) : {}
+  const cast = JSON.parse(readFileSync(P('public/realm/omake/new-cast/motions.json'), 'utf8'))
+  const fails = []; let pass = 0
+  for (const a of Array.isArray(cast) ? cast : cast.actors) {
+    if (GALLERY_MEN.includes(a.sprite)) continue
+    const v = verdicts[a.sprite]
+    const why = !GALLERY_WOMEN.includes(a.sprite) ? '남녀가 안 적혔다 → downed-lint.mjs 의 WOMEN/MEN'
+      : v === undefined || v.stamp !== galleryStamp(a.actions.fall.at(-1)) ? `지금 그림을 아직 안 봤다 → node tools/downed-lint.mjs --gallery ${a.sprite}`
+        : v.pass ? '' : v.problems.join(' · ')
+    if (why === '') pass++
+    else fails.push({ id: 'fall:' + a.sprite, msg: `${a.sprite} 쓰러짐 · ${why}` })
+  }
+  return { pass, fails }
+}
+
 const CHECKS = {
+  L21: { name: '새 여장수 쓰러짐', blocks: '여장수가 뒷모습·머리 왼쪽·허리와 골반선 규칙을 어기고 쓰러지거나, 그 검사를 안 거치고 등록되는 것을 막는다' },
   L20: { name: '새 감상실 장수', blocks: '동작 칸·투명 경계·좌우 디딤·보행 명암·도약과 접촉 시점을 검사한다' },
   L19: { name: '아라 배경 누끼', blocks: '막기·피격·섬광참에서 확인한 배경 자국이 칼날 밖에 다시 나타나는지 검사한다' },
   L18: { name: '해솔 용오름창의 팔 윤곽', blocks: '두 손이 창을 쥔 공중 자세에서 허리 뒤로 별도 손이 그려지는 오류를 검출한다' },
@@ -522,7 +541,7 @@ async function main() {
     id: r.key + ':waist:' + f.cell,
     msg: r.key + ' 칸 ' + f.cell + ' 허리 ' + (f.axis ?? 'y') + '=' + f.y + (f.issue === 'gap' ? ' 상하체 사이가 비었다' : ' 상체와 골반 중심이 옆으로 어긋났다')
   }))) }
-  const res = { L1: l1, L2: l2, L3: l3, L4: l4, L5: l5, L6: l6, L7: l7, L8: l8, L9: checkSoriLanding(), L10: checkPaintedCharacter('check-malgalgi-costume'), L11: checkPaintedCharacter('check-soseono-spear'), L12: checkPaintedCharacter('check-soseono-costume'), L13: l13, L14: checkPaintedCharacter('check-soseono-walk'), L15: checkPaintedCharacter('check-sori-style'), L16: checkPaintedCharacter('check-jumong-scale'), L17: checkPaintedCharacter('check-jumong-walk'), L18: checkPaintedCharacter('check-haesol-waist'), L19: checkPaintedCharacter('check-ara-matte'), L20: checkNewGalleryCast() }
+  const res = { L1: l1, L2: l2, L3: l3, L4: l4, L5: l5, L6: l6, L7: l7, L8: l8, L9: checkSoriLanding(), L10: checkPaintedCharacter('check-malgalgi-costume'), L11: checkPaintedCharacter('check-soseono-spear'), L12: checkPaintedCharacter('check-soseono-costume'), L13: l13, L14: checkPaintedCharacter('check-soseono-walk'), L15: checkPaintedCharacter('check-sori-style'), L16: checkPaintedCharacter('check-jumong-scale'), L17: checkPaintedCharacter('check-jumong-walk'), L18: checkPaintedCharacter('check-haesol-waist'), L19: checkPaintedCharacter('check-ara-matte'), L20: checkNewGalleryCast(), L21: checkGalleryFalls() }
   if (args.has('--queue')) {
     mkdirSync(OUT, { recursive: true })
     const l6ByKey = new Map(l6.fails.map(f => [f.id.replace(/^unseen:/, '').split('@')[0], f.msg]))

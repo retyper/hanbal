@@ -15,13 +15,49 @@
    "key": "gen-aw1-base-w-12-court-dancer",
    "png": "D:/에셋창고/asset-loop/gate/b25/gen-aw1-base-w-12-court-dancer/gen-aw1-base-w-12-court-dancer.png",
    "why": "12-08 얼굴·가슴 앞 · 엉덩이 언덕 (새 관문·내 6배 확대)"
+  },
+  {
+   "key": "hwalmi",
+   "cell": "tools/sprite-kit/fall-cases/bad-hwalmi.png",
+   "why": "형 12-13 「여자들은 고정적으로 뒤태」 · 앞 엎드림·머리 오른쪽"
+  },
+  {
+   "key": "irang",
+   "cell": "tools/sprite-kit/fall-cases/bad-irang.png",
+   "why": "형 12-13 「여자들은 고정적으로 뒤태」 · 옆모습·얼굴이 보임"
+  },
+  {
+   "key": "gureum",
+   "cell": "tools/sprite-kit/fall-cases/bad-gureum.png",
+   "why": "형 12-13 「여자들은 고정적으로 뒤태」 · 머리 오른쪽·머리카락이 등을 덮음"
+  },
+  {
+   "key": "halla",
+   "cell": "tools/sprite-kit/fall-cases/bad-halla.png",
+   "why": "형 12-13 「여자들은 고정적으로 뒤태」 · 머리 오른쪽·무릎 꿇은 언덕"
+  },
+  {
+   "key": "bira",
+   "cell": "tools/sprite-kit/fall-cases/bad-bira.png",
+   "why": "형 12-13 「여자들은 고정적으로 뒤태」 · 앞보고 엎드림·머리 오른쪽"
+  },
+  {
+   "key": "goeun",
+   "cell": "tools/sprite-kit/fall-cases/bad-goeun.png",
+   "why": "형 12-13 「여자들은 고정적으로 뒤태」 · 얼굴이 앞·머리 오른쪽"
+  },
+  {
+   "key": "danbi",
+   "cell": "tools/sprite-kit/fall-cases/bad-danbi.png",
+   "why": "형 12-13 「여자들은 고정적으로 뒤태」 · 머리 오른쪽·납작함"
+  },
+  {
+   "key": "noeul",
+   "cell": "tools/sprite-kit/fall-cases/bad-noeul.png",
+   "why": "형 12-13 「여자들은 고정적으로 뒤태」 · 옆으로 납작함"
   }
  ],
  "good": [
-  {
-   "key": "gen-gamsil",
-   "png": "public/realm/anim-px/gen-gamsil.png"
-  },
   {
    "key": "gen-aw1-aryeong",
    "png": "public/realm/anim-px/gen-aw1-aryeong.png"
@@ -31,16 +67,20 @@
    "png": "public/realm/anim-px/gen-aryeong.png"
   },
   {
-   "key": "gen-aw1-nuri",
-   "png": "public/realm/anim-px/gen-aw1-nuri.png"
-  },
-  {
    "key": "gen-aw1-gaon",
    "png": "public/realm/anim-px/gen-aw1-gaon.png"
   },
   {
    "key": "gen-aw1-haebi",
    "png": "public/realm/anim-px/gen-aw1-haebi.png"
+  },
+  {
+   "key": "areum",
+   "cell": "tools/sprite-kit/fall-cases/good-areum.png"
+  },
+  {
+   "key": "byeol",
+   "cell": "tools/sprite-kit/fall-cases/good-byeol.png"
   }
  ],
  "doubt": [
@@ -48,6 +88,16 @@
    "key": "gen-aw1-gamsil",
    "png": "public/realm/anim-px/gen-aw1-gamsil.png",
    "why": "옛 띠 · 앞보고 머리 오른쪽(지금 쓰러짐 규칙과 다름) · 머리 뒤 어깨가 목을 가림 · 린트가 두 번 중 한 번 떨어뜨림 · 형 판정 전엔 시험에서 뺌"
+  },
+  {
+   "key": "gen-gamsil",
+   "png": "public/realm/anim-px/gen-gamsil.png",
+   "why": "12-13: 옛 승인 띠지만 지금 규칙과 다르다(앞보고 머리 오른쪽) · 형 판정 전엔 시험에서 뺌"
+  },
+  {
+   "key": "gen-aw1-nuri",
+   "png": "public/realm/anim-px/gen-aw1-nuri.png",
+   "why": "12-13: 옛 승인 띠지만 지금 규칙과 다르다(옆모습으로 납작해 허리와 골반선이 안 읽힘) · 형 판정 전엔 시험에서 뺌"
   }
  ]
 }
