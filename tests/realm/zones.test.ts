@@ -6,14 +6,17 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 
 import { REGION_ART } from '../../src/realm/data/art.ts'
 import { REGION_IDS, placeOf, regionNations, startRegion, worldGeoOf } from '../../src/realm/data/regions/index.ts'
 import { startYeongnam } from '../../src/realm/data/regions/yeongnam.ts'
 import { ZONES } from '../../src/realm/data/zones/index.ts'
-import { mapHtml } from '../../src/ui/realm/mapview.ts'
-import { bakeRegion, canonicalRealm, naturalLines, zoneHash } from '../../tools/zonegeo.ts'
+import { mapHtml, MY_LAND } from '../../src/ui/realm/mapview.ts'
+import { paintMapCanvas } from '../../src/ui/realm/mapcanvas.ts'
+import { bakeRegion, canonicalRealm, naturalLines, territory, zoneHash } from '../../tools/zonegeo.ts'
 import { ferryAt, landClipD, landClipSvg } from '../../src/ui/realm/mapgeo.ts'
+import { parsePoly } from '../../src/ui/realm/mapsmooth.ts'
 
 describe('고을 구역', () => {
   for (const region of REGION_IDS) {
@@ -119,6 +122,87 @@ describe('고을 구역', () => {
       const r = startRegion(region, 3, regionNations(region)[0]!)
       for (const id of Object.keys(r.nodes)) assert.ok(ZONES[region]!.fill[id] !== undefined, `${region} ${id}`)
     }
+  })
+
+  it('긴 뭍 경계는 접점을 고정하고 양쪽 고을이 같은 굽이를 쓰며 도곽을 유지한다', () => {
+    const area = territory(160, 96, 160, {
+      seeds: [{ x: 35, y: 48, size: 1 }, { x: 125, y: 48, size: 1 }],
+      rivers: [], rough: [], land: null,
+    }, 20)
+    const common = area.edges.filter(({ j }) => j !== -1)
+    assert.equal(common.length, 1)
+    const border = parsePoly(common[0]!.d)[0]!.pts
+    assert.deepEqual([border[0], border.at(-1)].sort((a, b) => a![1] - b![1]), [[80, 0], [80, 96]])
+    assert.ok(border.some(([x]) => x !== 80), '긴 변 중간에 굽이가 생겨야 한다')
+    assert.ok(border.every(([x]) => Math.abs(x - 80) <= 2), '굽이는 격자 1/4칸 안에 있다')
+    const joined = (points: readonly (readonly [number, number])[]) => points.map((point) => point.join(',')).join(';')
+    for (const path of area.fills) {
+      const points = parsePoly(path)[0]!.pts
+      const ring = joined([...points, ...points])
+      assert.ok(ring.includes(joined(border)) || ring.includes(joined([...border].reverse())))
+    }
+    for (const { d } of area.edges.filter(({ j }) => j === -1)) {
+      assert.ok(parsePoly(d)[0]!.pts.some(([x]) => x === 0 || x === 160))
+    }
+  })
+
+  it('열 판의 캔버스는 구운 바깥선과 같은 나라 경계선을 그리며 물 고리를 비운다', () => {
+    class TestPath {
+      readonly d: string
+      constructor(d: string) { this.d = d }
+    }
+    const globals = {
+      document: { createElement: () => ({ getContext: () => null }) },
+      window: { devicePixelRatio: 1, clearTimeout: () => {} },
+      location: { search: '?mapfx=0' },
+      Path2D: TestPath,
+    }
+    const prior = Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const)
+    for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { value, configurable: true })
+    const wrongBorders: string[] = []
+    const wrongClip: string[] = []
+    try {
+      for (const region of REGION_IDS) {
+        const r = canonicalRealm(region)
+        delete r.known
+        const z = ZONES[region]!
+        const key = /data-cvkey="([^"]+)"/.exec(mapHtml(r, r.player, '/', [], ''))?.[1]
+        assert.ok(key, region)
+        const noOp = () => {}
+        let ownFill = ''
+        let land: string | undefined
+        let landRule: string | undefined
+        const strokes: string[] = []
+        const context = {
+          fillStyle: '', clearRect: noOp, setTransform: noOp, save: noOp, restore: noOp, setLineDash: noOp, drawImage: noOp,
+          fill(path: TestPath) { if (this.fillStyle === MY_LAND) ownFill = path.d },
+          clip(path: TestPath, rule?: string) { if (land === undefined) { land = path.d; landRule = rule } },
+          stroke(path: TestPath) { strokes.push(path.d) },
+        }
+        const map = { dataset: { region, zl: 'near' } }
+        const cv = { dataset: { cvkey: key }, clientWidth: 1000, closest: (sel: string) => sel === '.map' ? map : null, getContext: () => context }
+        const wrap = { addEventListener: noOp, querySelector: () => cv }
+        paintMapCanvas(wrap as unknown as HTMLElement)
+        const owned = new Set(Object.keys(r.nodes).sort().filter((id) => r.nodes[id]!.owner === r.player))
+        const expectedFill = [...owned].map((id) => z.fill[id]).join('')
+        const expectedBorder = z.edge.filter(([a, b]) => owned.has(a) !== owned.has(b)).map(([, , d]) => d).join('')
+        if (ownFill !== expectedFill || !strokes.includes(expectedBorder)) wrongBorders.push(region)
+        if (land !== landClipD(region, z.w, z.h) || landRule !== 'evenodd') wrongClip.push(region)
+      }
+    } finally {
+      for (const [key, descriptor] of prior) {
+        if (descriptor === undefined) Reflect.deleteProperty(globalThis, key)
+        else Object.defineProperty(globalThis, key, descriptor)
+      }
+    }
+    assert.deepEqual({ wrongBorders, wrongClip }, { wrongBorders: [], wrongClip: [] })
+  })
+
+  it('국경 굽기 도구가 존재하지 않는 판을 다시 쓰기 전에 알려 준다', () => {
+    const run = spawnSync(process.execPath, ['--experimental-strip-types', 'tools/bake-zones.ts', 'not-a-board', 'gujibong'], { encoding: 'utf8', windowsHide: true })
+    assert.notEqual(run.status, 0)
+    assert.match(run.stderr, /없는 판: not-a-board/)
+    assert.equal(run.stdout, '')
   })
 
   it('지도 — 국경은 화면 px 굵기, 같은 나라 고을은 한 패스로 칠한다', () => {

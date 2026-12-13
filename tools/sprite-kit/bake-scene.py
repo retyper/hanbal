@@ -398,14 +398,19 @@ def fall(path, name, scene, tag='down', k4=1.0, flip4=False, kall=1.0):
         gap = min(bx0 - x0, x1 - bx1, by0 - y0)
         whole = full[by0:by1, bx0:bx1].copy()
         whole[..., 3] = np.where(m[by0:by1, bx0:bx1], whole[..., 3], 0)
-        g = game(Image.fromarray(whole), scale * (k4 if n == 3 else 1.0))   # k4: 누운 칸만의 배율(견본의 누운 사람이 작게 들어갔을 때)
-        gm = np.asarray(g)[..., 3] > 0
-        gy, gx = np.nonzero(gm)
-        g2 = g.crop((gx.min(), gy.min(), gx.max() + 1, gy.max() + 1))
+        source = Image.fromarray(whole)
+        pose_scale = scale * (k4 if n == 3 else 1.0)
+        g = game(source, pose_scale)
+        g2 = g.crop(g.getchannel('A').getbbox())
         note = ''
-        if g2.size[0] > CELL_W:
-            note = f' · 폭 {g2.size[0]} > 칸 {CELL_W} (줄여 넣음)'
-            g2 = g2.resize((CELL_W, round(g2.size[1] * CELL_W / g2.size[0])), Image.BOX)
+        # 쓰러질 때도 발 기준선을 유지하고, 깃·무기 끝과 칸 경계 사이에 2px를 남긴다.
+        max_width, max_height = CELL_W - 4, FOOT - 2
+        if g2.width > max_width or g2.height > max_height:
+            note = f' · 여백에 맞춤 {g2.width}×{g2.height}'
+            # 원화에서 최종 크기로 다시 굽는다. 이미 색을 줄인 도트의 가는 선을 두 번 보간하지 않는다.
+            fit = min(pose_scale, max_width / source.width, max_height / source.height)
+            g = game(source, fit)
+            g2 = g.crop(g.getchannel('A').getbbox())
         if n == 3 and flip4:   # 누운 칸 좌우 뒤집기 (11-23 형 「눕는 방향 x축 180도 돌려야」 — 셋째 칸과 다리 방향이 이어지게)
             g2 = g2.transpose(Image.FLIP_LEFT_RIGHT)
         cell = Image.new('RGBA', (CELL_W, CELL), (0, 0, 0, 0))

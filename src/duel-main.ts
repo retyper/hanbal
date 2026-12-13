@@ -10,6 +10,7 @@ import { mountDuel } from './duel/view.ts'
 import { loadRoster } from './raid/link.ts'
 import { GEN_OWN, HERO_BUST } from './realm/data/art.ts'
 import { guardMedia } from './ui/media-guard.ts'
+declare const __DUEL_CAST_NAMES__: Readonly<Record<string, string | undefined>>
 guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
 
 const params = new URLSearchParams(location.search)
@@ -22,11 +23,12 @@ const NAMES: Record<string, string> = {
 const side = (sprite: string, mu: number) => {
   const base = sprite.replace(/^aw[12]-/, '')
   const owner = Object.entries(GEN_OWN).find(([id, key]) => key === base && HERO_BUST[id] !== undefined)?.[0]
-  const saved = base === sprite ? undefined : loadRoster().find(hero => hero.id === owner || hero.awake === sprite)
+  const saved = loadRoster().find(hero => hero.id === owner || (base !== sprite && hero.awake === sprite))
   const id = owner ?? saved?.id
   const portrait = id !== undefined && Object.hasOwn(HERO_BUST, id) ? HERO_BUST[id] : undefined
-  const knownName = Object.hasOwn(NAMES, base) ? NAMES[base] : saved?.name ?? (base === sprite ? undefined : duelRepresentative(base)?.name)
-  const name = knownName ?? (portrait === undefined ? sprite : base)
+  const knownName = Object.hasOwn(NAMES, base) ? NAMES[base] : saved?.name ?? duelRepresentative(base)?.name
+  const castName = id !== undefined && Object.hasOwn(__DUEL_CAST_NAMES__, id) ? __DUEL_CAST_NAMES__[id] : undefined
+  const name = knownName ?? castName ?? (portrait === undefined ? sprite : base)
   return { name, mu, sprite, ...(portrait !== undefined ? { portrait } : {}) }
 }
 const meKey = params.get('me') ?? 'aryeong'

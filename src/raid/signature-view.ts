@@ -1,12 +1,8 @@
-import {signatureCel,signatureMoves,releaseCel,type SignatureKit} from './signature-moves.ts'
+import {drawSwordTrail, signatureSwordTrailProgress} from '../duel/sword-trail.ts'
+import {signatureSpriteFrame,signatureMoves,releaseCel,type SignatureKit} from './signature-moves.ts'
 
-// All six plates share a 188-pixel standing height and a heel line at 242.
-// Horizontal origins follow the stance, leaving room for the extending weapon.
-const stanceX:Record<SignatureKit,number>={axe:128,sword:102,bow:140,magic:128,sling:98,whip:112}
-const cell=256
-const unitsPerPixel=50/188
 export function drawSignature(ctx: CanvasRenderingContext2D, art:HTMLImageElement, kit:SignatureKit,time:number,classic=false,reduced=false) {
-  const n=signatureCel(kit,time,classic)
+  const { id: n, crop, rect } = signatureSpriteFrame(kit, time, classic)
   const beat=signatureMoves[kit].frames[releaseCel]
   if(!classic && !reduced && kit==='bow' && n>=8 && n<12){
     const t=(time-signatureMoves.bow.frames[8])/(beat-signatureMoves.bow.frames[8])
@@ -18,7 +14,10 @@ export function drawSignature(ctx: CanvasRenderingContext2D, art:HTMLImageElemen
     }
     ctx.restore()
   }
-  ctx.drawImage(art,n%4*cell,Math.floor(n/4)*cell,cell,cell,-stanceX[kit]*unitsPerPixel,-242*unitsPerPixel,cell*unitsPerPixel,cell*unitsPerPixel)
+  if (kit === 'sword') {
+    drawSwordTrail(ctx, { source: art.src, id: n, crop, rect }, signatureSwordTrailProgress(time, classic), reduced)
+  }
+  ctx.drawImage(art, ...crop, ...rect)
   if(!classic && !reduced && kit==='magic' && time>=beat && time<beat+.26){
     const k=(time-beat)/.26
     ctx.save();ctx.translate(-18,-28);ctx.globalAlpha*=(1-k)*.80;ctx.strokeStyle='#ffe398';ctx.lineWidth=1.1

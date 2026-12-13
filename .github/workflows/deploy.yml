@@ -41,7 +41,10 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       # 에셋 린트 (12-03 · 사람이 잡은 그림 흠 = 검사 하나 · 기준선에 없는 새 실패면 배포를 멈춘다 · docs/realm/production/ASSET-GATE.md)
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libjpeg-turbo-progs python3-pil
       - run: npm run lint:assets
+        env:
+          SPRITE_PYTHON: /usr/bin/python3
       - run: npm test
       - run: npm run build
         env:
@@ -50,7 +53,6 @@ jobs:
       # 둔다 — Actions 로그에서 "왜 빨간불인가"가 한 줄로 읽혀야 한다.
       - run: npm run budget
       # Pages 한도 1GB · 사이트 판만 줄인다 (원본·스팀 판은 그대로 · 무엇을 왜: tools/pages-shrink.mjs 머리말)
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libjpeg-turbo-progs python3-pil
       - run: /usr/bin/python3 tools/check-ara-pivot.py
       - run: /usr/bin/python3 tools/check-duel-guards.py
       - run: /usr/bin/python3 tools/check-skill-cuts.py

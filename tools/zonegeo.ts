@@ -31,11 +31,12 @@ import { ISLES, LAND, MOUNTAINS, RIVERS } from '../src/realm/data/regions/yeongn
 import { YEONGNAM_NATION_IDS, startYeongnam, yeongnamPos } from '../src/realm/data/regions/yeongnam.ts'
 import { worldGeoOf } from '../src/realm/data/regions/index.ts'
 import { reliefLandRings } from '../src/realm/data/regions/geoframe.ts'
-import { RELIEF_RIDGES } from './relief-ridges.ts'
+import { readTerrain, wetPixel, type WaterSurface } from './relief-ridges.ts'
 import type { ZoneData } from '../src/realm/data/zones/index.ts'
 import type { Realm, RegionId } from '../src/realm/types.ts'
 import { P as TUNE } from '../src/tune/params.ts'
 import { curvePts, ferryAt, routePoints, segCross, type Pt } from '../src/ui/realm/mapgeo.ts'
+import { wobble } from '../src/ui/realm/mapsmooth.ts'
 import { boardTowns, layRoads, terrReach } from '../src/ui/realm/roadlayout.ts'
 
 /** 판마다 구울 때 쓰는 처음 판 — 고을 자리·종류·길은 판을 어떻게 열든 같다 (빈 땅이 된 고을도 구역은 처음 종류로) */
@@ -57,12 +58,16 @@ export function canonicalRealm(region: RegionId): Realm {
 /** 구역을 굽는 지형·해상도·길·고을 입력을 기록한다. 값이 바뀌면 tools/bake-zones.ts 로 다시 굽는다. */
 export function zoneHash(region: RegionId, r: Realm, cellDiv = CELL_DIV): string {
   const RA = REGION_ART[region]
+  const terrain = naturalLines(region, RA.w, RA.h)
+  const { towns } = boardTowns(r, true)
+  const routes = layRoads(region + ':bake', region, Object.values(r.edges), towns, RA.w, RA.h)
   let s = JSON.stringify({
     w: RA.w, h: RA.h, reach: terrReach(region), cellDiv,
-    terrain: naturalLines(region, RA.w, RA.h),
+    terrain: { ...terrain, water: terrain.water?.hash },
     riverCost: RIVER_COST, roughMultiplier: ROUGH_MUL,
     roadCorridor: TUNE.realm.roadCorridor, roadCorridorReach: TUNE.realm.roadCorridorReach,
     borderSmooth: TUNE.realm.borderSmooth, borderSimplify: TUNE.realm.borderSimplify,
+    borderBend: [TUNE.realmMap.borderWobbleSeg, TUNE.realmMap.borderWobbleAmp, BORDER_BEND_CELL],
   })
   for (const n of Object.values(r.nodes).sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const p = nodePos(region, n.id) ?? [0.5, 0.5]
@@ -72,7 +77,7 @@ export function zoneHash(region: RegionId, r: Realm, cellDiv = CELL_DIV): string
     const a = nodePos(region, e.a) ?? [0.5, 0.5]
     const b = nodePos(region, e.b) ?? [0.5, 0.5]
     const shape = routePoints(region, e, a, b, 1, 1)
-    s += '|' + [e.id, e.a, e.b, e.kind, JSON.stringify(shape), JSON.stringify(ferryAt(region, e, 1, 1))].join(':')
+    s += '|' + [e.id, e.a, e.b, e.kind, JSON.stringify(shape), JSON.stringify(routes.get(e.id)), JSON.stringify(ferryAt(region, e, 1, 1))].join(':')
   }
   let h = 2166136261
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
@@ -81,13 +86,17 @@ export function zoneHash(region: RegionId, r: Realm, cellDiv = CELL_DIV): string
 
 /**
  * 땅을 가를 자연의 금 — 판마다의 강 · 산줄기 · 뭍 (그림 좌표).
- * 변한 축소판은 밑그림뿐이라 강·뭍 자료가 없다 — 그 판은 거리만으로 가른다.
+ * 지형 바탕이 있는 판은 그림과 함께 구운 수면과 높이 격자를 읽는다.
  */
 export function naturalLines(region: RegionId, W: number, H: number): {
-  rivers: Pt[][]; rough: Array<[number, number, number, number]>; land: Pt[][] | null; landParity?: true; ridges?: RidgeGrid
+  rivers: Pt[][]; rough: Array<[number, number, number, number]>; land: Pt[][] | null; landParity?: true; ridges?: RidgeGrid; water?: WaterSurface
 } {
   const g = worldGeoOf(region)
   if (region !== 'yeongnam' && g === null) return { rivers: [], rough: [], land: null }
+  if (g?.reliefLand !== undefined) {
+    const { water, ridges } = readTerrain(region)
+    return { rivers: [], rough: [], land: reliefLandRings(g.reliefLand, W, H), landParity: true, water, ridges }
+  }
   const pos = g !== null ? g.pos : yeongnamPos
   const px = ([lon, lat]: readonly [number, number]): Pt => {
     const [x, y] = pos(lon, lat)
@@ -99,10 +108,6 @@ export function naturalLines(region: RegionId, W: number, H: number): {
     const b = px([lon1, lat0])
     return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])] as [number, number, number, number]
   })
-  if (g?.reliefLand !== undefined) {
-    const ridges = (RELIEF_RIDGES as Partial<Record<RegionId, RidgeGrid>>)[region]
-    return { rivers, rough: ridges === undefined ? rough : [], land: reliefLandRings(g.reliefLand, W, H), landParity: true, ...(ridges === undefined ? {} : { ridges }) }
-  }
   const land = g !== null ? [...g.lands, ...g.isles].map((l) => l.map(px)) : [LAND, ...ISLES].map((l) => l.map(px))
   return { rivers, rough, land }
 }
@@ -151,6 +156,7 @@ export interface TerritoryIn {
   /** 바탕 윤곽에서 겹친 짝수 고리는 물로 남긴다. */
   readonly landParity?: true
   /** 바탕의 높이 격자에서 뽑은 능선 비용 (0~255). */
+  readonly water?: WaterSurface
   readonly ridges?: RidgeGrid
   /** 두 끝 고을(seeds 번호)을 잇는 길 — 그려지는 곡선 위의 촘촘한 점들. 뱃길은 넣지 않는다 (바다는 땅이 아니다) */
   readonly roads?: ReadonlyArray<{ readonly a: number; readonly b: number; readonly pts: readonly Pt[] }>
@@ -168,6 +174,8 @@ export interface Territory {
 /** 강을 건너는 값 · 산 속 걸음의 배수 — R(퍼지는 끝)에 대한 몫. 화면의 생김새라 params 가 아니라 여기 */
 const RIVER_COST = 0.55
 const ROUGH_MUL = 1.9
+/** 뭍 경계 잔 굽이의 최대 폭은 격자 1/4칸 이내다. */
+const BORDER_BEND_CELL = 0.25
 
 export function territory(W: number, H: number, R: number, inp: TerritoryIn, cellDiv = 10): Territory {
   // 칸 크기 — 고을 땅 하나의 반지름이 cellDiv 칸 남짓 (판 크기가 아니라 고을 크기에 맞춘다 — 세로로 긴 판은 고을이 빽빽해 칸이 크면 계단이 진다)
@@ -179,7 +187,7 @@ export function territory(W: number, H: number, R: number, inp: TerritoryIn, cel
 
   // 뭍 — 줄마다 다각형 변과의 교점으로 칸을 칠한다 (짝홀 · 조각마다 따로 · 합집합)
   const land = new Uint8Array(N)
-  if (inp.land === null) land.fill(1)
+  if (inp.water !== undefined || inp.land === null) land.fill(1)
   else {
     // 다각형마다 위아래 끝 — 그 줄에 안 걸치는 다각형은 건너뛴다 (섬이 수백 개다)
     const spans = inp.land.map((poly) => {
@@ -212,6 +220,24 @@ export function territory(W: number, H: number, R: number, inp: TerritoryIn, cel
   }
   // 강 — 꺾은선을 반 칸씩 밟아 칸과 그 이웃(대각으로 새지 않게)을 표시
   const river = new Uint8Array(N)
+  if (inp.water) {
+    const surface = inp.water
+    // Assign each source pixel to its owning territory cell by its pixel centre.
+    const bound = (index: number, extent: number, pixels: number) =>
+      Math.max(0, Math.min(pixels, Math.ceil(index * cs / extent * pixels - .5)))
+    const xs = Array.from({length: cols + 1}, (_, x) => bound(x, W, surface.w))
+    const ys = Array.from({length: rows + 1}, (_, y) => bound(y, H, surface.h))
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const x0 = xs[x]!, x1 = xs[x+1]!, y0 = ys[y]!, y1 = ys[y+1]!
+      const c = idx(x,y), area = (x1-x0)*(y1-y0)
+      if (area === 0) { land[c] = 0; continue }
+      let wet = 0
+      for (let v = y0; v < y1; v++) for (let u = x0; u < x1; u++) wet += wetPixel(surface, u, v)
+      land[c] = 2*wet < area ? 1 : 0
+      // Even a one-source-pixel channel spanning a cell incurs a crossing cost.
+      river[c] = wet >= Math.min(x1-x0, y1-y0) ? 1 : 0
+    }
+  }
   for (const pl of inp.rivers) {
     for (let k = 1; k < pl.length; k++) {
       const [ax, ay] = pl[k - 1]!
@@ -445,9 +471,17 @@ export function territory(W: number, H: number, R: number, inp: TerritoryIn, cel
   const P = (v: number): [number, number] => [(v % V) * cs, Math.floor(v / V) * cs]
 
   // 이웃이 같은 구간 하나를 다듬는다 — 두 고을이 같은 구간을 같게 쓰도록 바른 방향(작은 꼭짓점 번호에서)으로 셈해 둔다
-  type Run = { canon: Pt[]; closed: boolean; tol: number; pts: Pt[] }
+  type Run = { canon: Pt[]; closed: boolean; sharedLand: boolean; tol: number; pts: Pt[] }
   const runs = new Map<string, Run>()
-  const smooth = (r: Run): Pt[] => chaikin(r.tol > 0 ? simplify(r.canon, r.tol, r.closed) : r.canon, TUNE.realm.borderSmooth, r.closed)
+  const smooth = (r: Run): Pt[] => {
+    const simplified = r.tol > 0 ? simplify(r.canon, r.tol, r.closed) : r.canon
+    if (!r.sharedLand || r.closed || r.tol === 0) return chaikin(simplified, TUNE.realm.borderSmooth, r.closed)
+    // 양쪽 고을이 읽는 점열 하나에 굽이를 굽는다. 해안·미개척지 바깥선과 접점은 고정한다.
+    const maxBend = Math.min(TUNE.realmMap.borderWobbleAmp, cs * BORDER_BEND_CELL) / 1.35
+    const run = { pts: simplified, lab: new Array<number>(simplified.length - 1).fill(0), closed: false }
+    const bent = wobble(run, TUNE.realmMap.borderWobbleSeg, maxBend)
+    return chaikin(bent.pts, TUNE.realm.borderSmooth, false)
+  }
   /** 구간을 적어 두고 그 열쇠와 이 고을이 그은 쪽(뒤집혔나)을 돌려준다 */
   const runOf = (vs: number[], a: number, b: number, closed: boolean): { key: string; rev: boolean } => {
     let key: string
@@ -466,7 +500,7 @@ export function territory(W: number, H: number, R: number, inp: TerritoryIn, cel
       canon = rev ? vs.slice().reverse() : vs
       key = `o:${Math.min(a, b)}:${Math.max(a, b)}:${canon[0]}:${canon[canon.length - 1]}:${canon.length}`
     }
-    if (!runs.has(key)) runs.set(key, { canon: canon.map(P), closed, tol: cs * TUNE.realm.borderSimplify, pts: [] })
+    if (!runs.has(key)) runs.set(key, { canon: canon.map(P), closed, sharedLand: b >= 0, tol: cs * TUNE.realm.borderSimplify, pts: [] })
     return { key, rev }
   }
   /** 이 고을이 그은 쪽으로 돌려 놓은 다듬은 구간 */

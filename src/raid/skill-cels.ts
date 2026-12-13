@@ -4,8 +4,9 @@ import {signatureKit,signatureMoves} from './signature-moves.ts'
 import { SKILL_BEATS, SPEAR_FLIGHT, SPEAR_WHIP_START, daggerPoseTime, skillRigFrame, type SkillAction } from './skill-motion.ts'
 
 type CelKey = readonly [from: number, cel: number]
-const SPEAR = 'raid/ult-haesol.webp'
+export const HAESOL_SPEAR_ART = 'raid/ult-haesol.webp'
 const DAGGER = 'raid/ult-sori.webp'
+const paintedRect = [-83, -127, 172, 148] as const
 
 // The shaft and the hand are part of each painted cel. Coordinates below are in
 // the same 50-unit actor space as the rig. The heel line is the local y origin.
@@ -38,8 +39,13 @@ const groundTips: Readonly<Partial<Record<number, readonly [number, number]>>> =
   9:[62.3,6.7], 21:[57.1,9.6], 10:[61.7,4.5], 22:[63.5,4.9], 26:[61.4,10.2], 29:[63,6], 30:[63,6],
 }
 
+export function soseonoSpearFile(appearance: string) {
+  if (appearance === 'anim-px/gen-soseono.png') return 'raid/ult-soseono.webp'
+  if (appearance === 'anim-px/gen-aw1-soseono.png') return 'raid/ult-aw1-soseono.webp'
+}
+
 export function skillCelFile(appearance: string, kit: Kit) {
-  if (appearance==='anim-px/gen-haesol.png' && kit==='spear') return SPEAR
+  if (kit === 'spear') return appearance === 'anim-px/gen-haesol.png' ? HAESOL_SPEAR_ART : soseonoSpearFile(appearance)
   if (appearance==='anim-px/gen-sori.png' && kit==='dagger') return DAGGER
   if(signatureKit(kit) && appearance==='anim-px/gen-'+signatureMoves[kit].actor+'.png')
     return 'raid/ult-'+signatureMoves[kit].actor+'.webp'
@@ -65,6 +71,30 @@ export function skillCel(kit: 'dagger'|'spear', action: SkillAction) {
 }
 
 export const SPEAR_CEL_CONTACT = [63,6] as const
+
+const soseonoRecoveryStart = .925
+const soseonoRecoveryPlant = 1.02
+const soseonoSwing: readonly CelKey[] = [
+  [0,0],[.08,1],[.18,2],[.24,3],[.30,4],[.38,5],[.49,6],[.60,7],
+  [SKILL_BEATS.spear.contact,8],[.765,9],[.84,10],[soseonoRecoveryStart,11],
+]
+
+export function soseonoSpearSpriteFrame(elapsed: number, heelY: number, reduced: boolean) {
+  const id = timedCel(soseonoSwing,elapsed)
+  const returnProgress = Math.max(0,Math.min(1,(elapsed-soseonoRecoveryStart)/(soseonoRecoveryPlant-soseonoRecoveryStart)))
+  const remaining = id === 11 ? 1-returnProgress*returnProgress*(3-2*returnProgress) : 0
+  // Match the forward planting of cel 10 before the final cel returns home.
+  const x = 31*remaining
+  const y = remaining ? SPEAR_CEL_CONTACT[1]*remaining : id >= 3 && id <= 7 ? Math.min(0,heelY+1)*(reduced ? .3 : 1) : 0
+  return { id, crop: [id % 4 * 344, Math.floor(id / 4) * 296, 344, 296] as const,
+    rect: [paintedRect[0]+x,paintedRect[1]+y,paintedRect[2],paintedRect[3]] as const }
+}
+
+export function drawSoseonoSpear(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
+  elapsed: number, heelY: number, reduced: boolean) {
+  const {crop, rect} = soseonoSpearSpriteFrame(elapsed,heelY,reduced)
+  ctx.drawImage(image,...crop,...rect)
+}
 
 // Blade endpoints measured in the painted cells. The head of the ribbon follows
 // the current ink. Older points already include the airborne displacement.
@@ -140,21 +170,31 @@ export function fitSpearNumberLift(lift:number,y:number,padding:number,top:numbe
   return (below?-1:1)*Math.min(lift*(below ? .56 : 1),.8*Math.max(0,room))
 }
 
+export function paintedSkillSpriteFrame(kit: 'dagger' | 'spear', action: SkillAction,
+  hipX: number, heelY: number, landingFace: number, reduced: boolean) {
+  const id = skillCel(kit, action)
+  const tip = kit === 'spear' ? groundTips[id] : undefined
+  const lift = action.weightedSpear && !reduced ? jumpLift(action.elapsed) : 0
+  // The new arrival faces left in the atlas. The two original ready poses face right.
+  const face = kit === 'dagger' && action.landAt !== undefined
+    ? (action.extendedPose && id < 36 ? -landingFace : landingFace) : 1
+  return {
+    id,
+    x: tip ? SPEAR_CEL_CONTACT[0] - tip[0] : hipX,
+    y: tip ? SPEAR_CEL_CONTACT[1] - tip[1] : heelY - lift,
+    face,
+    crop: [id % 6 * 344, Math.floor(id / 6) * 296, 344, 296] as const,
+    rect: paintedRect,
+  }
+}
+
 export function drawPaintedSkill(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
   kit: 'dagger'|'spear', action: SkillAction, hipX: number, heelY: number, landingFace: number, reduced: boolean) {
-  const cell=skillCel(kit,action)
-  const tip=kit==='spear' ? groundTips[cell] : undefined
-  const x=tip ? SPEAR_CEL_CONTACT[0]-tip[0] : hipX
-  const lift = action.weightedSpear && !reduced ? jumpLift(action.elapsed) : 0
-  const y=tip ? SPEAR_CEL_CONTACT[1]-tip[1] : heelY-lift
+  const { id, x, y, face, crop, rect } = paintedSkillSpriteFrame(kit, action, hipX, heelY, landingFace, reduced)
   ctx.save()
-  if (kit==='spear' && !reduced) drawBladeTrail(ctx,cell,action,x,y)
+  if (kit==='spear' && !reduced) drawBladeTrail(ctx,id,action,x,y)
   ctx.translate(x,y)
-  if (kit==='dagger' && action.landAt!==undefined) {
-    // The new arrival faces left in the atlas. The two original ready poses face right.
-    const orient=action.extendedPose && cell<36 ? -landingFace : landingFace
-    ctx.scale(orient,1)
-  }
-  ctx.drawImage(image,cell%6*344,Math.floor(cell/6)*296,344,296,-83,-127,172,148)
+  if (face !== 1) ctx.scale(face,1)
+  ctx.drawImage(image, ...crop, ...rect)
   ctx.restore()
 }

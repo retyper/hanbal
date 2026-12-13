@@ -10,6 +10,7 @@ import { fate, type Outcome } from './battle.ts'
 import { fieldGrade } from './field-grade.ts'
 import { siteSeasons } from '../field/scenario.ts'
 import type { Realm, Tactic } from './types.ts'
+import type { DuelSide } from '../duel/view.ts'
 
 export interface FieldMission {
   key: string
@@ -23,7 +24,7 @@ export interface FieldMission {
 }
 export interface CampaignFrame extends HTMLIFrameElement {
   /** heroStrips: 장수 id → 전투 띠 이름(본편 generalSprite · 각성 모습 포함 · 그림에만) — art.ts 를 여기서 부르면 순환 참조라 본편 화면이 채운다 */
-  campaignBattle?: {mission:FieldMission; nations:[string,string]; heroStrips?:Readonly<Record<string,string>>; practice?:true; finish:(orders:string, capture?:boolean)=>void}
+  campaignBattle?: {mission:FieldMission; nations:[string,string]; heroStrips?:Readonly<Record<string,string>>; duelSides?:Readonly<Record<string,DuelSide>>; duelTier?:number; duelBg?:string; practice?:true; finish:(orders:string, capture?:boolean)=>void}
 }
 type FrameBattle = NonNullable<CampaignFrame['campaignBattle']>
 

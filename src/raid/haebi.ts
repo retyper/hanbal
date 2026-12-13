@@ -5,7 +5,7 @@ import { tagPrimaryShot, primaryShotDirection, tagCriticalFinish } from './criti
 import { impactWeaponOf, missileImpactWeapon, rememberWeaponImpact, type ImpactCue, type WeaponImpact } from './weapon-reaction.ts'
 import { HAEBI_RUN as C, HAEBI_VANGUARD as V, HAEBI_STAGES as ST, HAEBI_MOBS as M, HAEBI_SHOP as SH, HAEBI_GOLD as G, HAEBI_ULT as U, HAEBI_TREE as T, HAEBI_AWAKEN as A, HAEBI_SURVIVOR_PACE as SP } from '../tune/params.ts'
 import { makeRng } from '../core/rng.ts'
-import { HAEBI_CHAMPION as CH } from '../tune/params.ts'
+import { HAEBI_CHAMPION as CH, HAEBI_ANIM } from '../tune/params.ts'
 import { HAEBI_GIANT as GI } from '../tune/params.ts'
 import type { WhipStyle } from './whip-style.ts'
 import { closestPoint, type Contact, type Shape, type Point } from './giant-core.ts'
@@ -235,7 +235,7 @@ export interface KitZone { kind: 'crack' | 'wall' | 'snare'; x: number; y: numbe
 export interface KitState { still: number; aim: number; runAim: number; runT: number; swing: number; sealAt: number; sealLeft: number; zones: KitZone[]; mark: number; step: number; stepped: boolean; focused: boolean; boltIdle: number }
 export const AXE_SWING_COLOR = '#ffe2a0'
 export const AXE_CRACK_COLOR = '#d9a85a'
-export interface Effect { whipBeat?: number; weaponImpact?: WeaponImpact; spearDebris?:true; launchAt?:number; launch?:SpearLaunch; anchoredDeath?:true; x: number; y: number; x2: number; y2: number; r: number; angle: number; life: number; total: number; kind: 'hit' | 'slash' | 'blast' | 'bolt' | 'skill' | 'ult' | 'death' | 'spike' | 'thrust' | 'buff' | 'ring' | 'thud'; color: string; mob?: Mob['kind']; face?: number; n?: number; crit?: boolean; ult?: Kit; tru?: boolean; awakened?: boolean; empowered?: boolean; awakenedRelease?: boolean; castSeq?: number; championCue?: 'enter' | 'roar' | 'recovery' | 'quake'; recoveryHit?: boolean; /** 64-BREAK 부위가 부서진 순간 (화면이 「부위 파괴!」) */ partBreak?: boolean; /** 66-CAP 최고 레벨 뒤 보상으로 받은 금 (화면이 「+금 · 회복」) */ capGold?: number; /** 68-BOSSCHEST 올릴 것이 없어 금으로 받은 보스 전리품 */ bossGold?: number; /** 채찍(W5): 1 말채찍이 뻗는 줄 · 2 되감기로 돌아오는 줄 (화면이 줄 사슬로 그린다) */ lash?: 1 | 2; /** 67-BUILD2 우물이 한 번에 채운 체력 (화면이 물보라와 「+N」) */ wellHeal?: number }
+export interface Effect { magicStroke?: true; paintedSwordSwing?: true; whipBeat?: number; weaponImpact?: WeaponImpact; spearDebris?:true; launchAt?:number; launch?:SpearLaunch; anchoredDeath?:true; x: number; y: number; x2: number; y2: number; r: number; angle: number; life: number; total: number; kind: 'hit' | 'slash' | 'blast' | 'bolt' | 'skill' | 'ult' | 'death' | 'spike' | 'thrust' | 'buff' | 'ring' | 'thud'; color: string; mob?: Mob['kind']; face?: number; n?: number; crit?: boolean; ult?: Kit; tru?: boolean; awakened?: boolean; empowered?: boolean; awakenedRelease?: boolean; castSeq?: number; championCue?: 'enter' | 'roar' | 'recovery' | 'quake'; recoveryHit?: boolean; /** 64-BREAK 부위가 부서진 순간 (화면이 「부위 파괴!」) */ partBreak?: boolean; /** 66-CAP 최고 레벨 뒤 보상으로 받은 금 (화면이 「+금 · 회복」) */ capGold?: number; /** 68-BOSSCHEST 올릴 것이 없어 금으로 받은 보스 전리품 */ bossGold?: number; /** 채찍(W5): 1 말채찍이 뻗는 줄 · 2 되감기로 돌아오는 줄 (화면이 줄 사슬로 그린다) */ lash?: 1 | 2; /** 67-BUILD2 우물이 한 번에 채운 체력 (화면이 물보라와 「+N」) */ wellHeal?: number }
 /** 이어지는 비기(용오름 창의 솟음 · 환영난무의 순간 이동 · 돌벼락의 물결) — 남은 수 n · 다음까지 t 초 · 처음 자리 · 이미 벤 적 · k 힘 몫(되받아치기는 작게) */
 export interface UltState { whipVolley?: true; strikeFace?: number; n: number; t: number; x: number; y: number; used: number[]; k: number }
 export interface Drop { x: number; y: number; value: number; age: number }
@@ -815,7 +815,9 @@ export const ultName = (kit: Kit, tru: boolean) => tru ? `진 ${KITS[kit].skill}
 function fx(s: HaebiRun, kind: Effect['kind'], x: number, y: number, r = 18, color = '#ffdba0', angle = 0, x2 = x, y2 = y) {
   if (s.fx.length >= C.maxFx) s.fx.shift()
   const life = kind === 'bolt' ? .24 : kind === 'death' ? .45 : kind === 'skill' ? .65 : .32
-  s.fx.push({ kind, x, y, r, color, angle, x2, y2, life, total: life })
+  const effect: Effect = { kind, x, y, r, color, angle, x2, y2, life, total: life }
+  s.fx.push(effect)
+  return effect
 }
 /** 맞는 쪽이 덜 받는 몫 — 무당이 북돋운 적 */
 const guard = (e: Mob) => e.buff > 0 ? 1 - M.shamanArmor : 1
@@ -1191,7 +1193,7 @@ function hurt(s: HaebiRun, amount: number, floor = 0) {
   if (floor > 0) loss = Math.max(loss, floor * s.maxHp * (1 - s.ranks.tough * T.tough))
   // 영웅의 투지 보호막이 먼저 받는다 · 다 깎이면 깨지는 빛
   if (s.ward > 0) { const took = Math.min(s.ward, loss); s.ward -= took; loss -= took; if (s.ward <= 0) { s.ward = 0; fx(s, 'ring', s.x, s.y, A.gritShieldBurst, '#bfe8ff') } }
-  if (loss > 0) { s.hp -= loss; s.hurt = .3 }
+  if (loss > 0) { s.hp -= loss; s.hurt = HAEBI_ANIM.hurtDuration }
   // 되받아치기 (버팀 끝 · 81-THORN 전 옛 판): 맞으면 다음 걸음에 비기가 작게 터진다
   if (s.ranks.capC && !s.thorn && !s.cool.counter) { s.counterDue = true; s.cool.counter = T.counterCd - T.counterCdStep * (s.ranks.capC - 1) }
 }
@@ -1282,7 +1284,7 @@ function primary(s: HaebiRun, target: Mob, angle: number, dist: number, power: n
     const r = (C.bellRadius + C.bellRankRadius * s.ranks.bell) * area
     if (!s.cool.bell && dist < r) {
       s.cool.bell = C.bellCooldown / tempo; startAttack(s)
-      fx(s, 'ring', s.x, s.y, r, '#f3dc8a')
+      fx(s, 'ring', s.x, s.y, r, '#f3dc8a', angle).magicStroke = true
       for (const e of s.enemies) if (inRadius(e, s.x, s.y, r)) hit(s, e, (C.bellDamage + C.bellRankDamage * s.ranks.bell) * power, true, undefined, undefined, false, e.x < s.x ? -1 : 1)
       if (s.palisade) wallHit(s, disk(s.x, s.y, r), 'melee')
       for (let i = 0; i < cap; i++) shoot(s, 'soul', angle + (i - (cap - 1) / 2) * 1.2, (C.soulDamage + C.soulRankDamage * s.ranks.soul) * power * capShare(cap, T.cap.magic.a), s.x, s.y, s.x, s.y, 1)
@@ -1691,7 +1693,7 @@ function primary58(s: HaebiRun, target: Mob, angle: number, dist: number, power:
     const P = K.bell, g = Math.min(1, k.still / P.groundTime), r = (C.bellRadius + C.bellRankRadius * s.ranks.bell) * area * (1 + P.radius * g)
     if (!primaryContact(s,'bell',dist,r,C.bellCooldown/tempo,angle,target)) return
     startAttack(s)
-    fx(s, 'ring', s.x, s.y, r, g >= 1 ? '#ffd36a' : '#f3dc8a')
+    fx(s, 'ring', s.x, s.y, r, g >= 1 ? '#ffd36a' : '#f3dc8a', angle).magicStroke = true
     const hits = collect(() => { for (const e of s.enemies) if (inRadius(e, s.x, s.y, r)) hit(s, e, (C.bellDamage + C.bellRankDamage * s.ranks.bell) * power * (1 + P.damage * g), true, undefined, undefined, false, e.x < s.x ? -1 : 1) })
     if (s.palisade) wallHit(s, disk(s.x, s.y, r), 'melee')
     for (let i = 0; i < cap; i++) shoot(s, 'soul', angle + (i - (cap - 1) / 2) * 1.2, (C.soulDamage + C.soulRankDamage * s.ranks.soul) * power * capShare(cap, T.cap.magic.a), s.x, s.y, s.x, s.y, 1)

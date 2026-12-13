@@ -99,3 +99,12 @@ export function mergePlan(plan: readonly FieldInput[], add: readonly FieldInput[
   }
   return out
 }
+
+/** Returns true when the group should start the order immediately. */
+export function queueGroupOrder<T extends object>(queue:T[], order:T, append:boolean, limit:number):boolean {
+  if (append && queue.length >= limit) return false
+  const start = !append || queue.length === 0
+  if (!append) queue.length = 0
+  queue.push({...order})
+  return start
+}

@@ -83,12 +83,12 @@ export function otherEnd(ed: REdge, from: string): string | null {
 }
 
 export function neighbors(r: Realm, node: string): string[] {
-  const out: string[] = []
+  const out = new Set<string>()
   for (const ed of Object.values(r.edges)) {
     const o = otherEnd(ed, node)
-    if (o !== null) out.push(o)
+    if (o !== null) out.add(o)
   }
-  return out.sort()
+  return [...out].sort()
 }
 
 /** 길 하나를 지나는 계절 수 — 옛 판(한 턴 한 계절)의 셈 */
@@ -928,6 +928,7 @@ export function approachOptions(r: Realm, ed: REdge, to: string): Approach[] {
   const out: Approach[] = ['road']
   if (node === undefined || node.owner === null || node.kind === 'sodo') return out
   out.push('night')
+  if (ed.waterway === 'river') return out
   if (ed.kind === 'ford' || ed.kind === 'reeds' || ed.tags.includes('shallows')) out.push('ford')
   if (ed.kind === 'pass' || ed.kind === 'forest' || ed.tags.includes('pines') || node.kind === 'fort' || node.tags.includes('high')) out.push('ridge')
   if (node.kind === 'fort' || node.tags.includes('high')) out.push('cliff')
@@ -1527,7 +1528,7 @@ function fight(
       x.march = null
       x.at = node.id
       x.came = r.season
-      lines.push({ kind: 'arrive', army: x.id, node: node.id })
+      lines.push({ kind: 'arrive', army: x.id, node: node.id, ...arrivalRoute(r, m.edge) })
     }
   }
   const defenders = armiesAt(r, node.id).filter((d) => !allied(r, a.faction, d.faction))
@@ -1554,7 +1555,7 @@ function fight(
       amb = hides(guard === null ? c : Math.min(1, Math.max(0, guard.ap === 'cliff' ? c - R.cnWatchHit : c + R.cnWatchMiss))) ? 'success' : 'caught'
     } else if (ap !== 'road') {
       const size = -ambushSizePenalty(headcount(forceOf(r, x))) + ambushTraitOf(heroOf(r, x), ed.kind)
-      const p0 = ambushChance(conceal(ed, node, season) + approachConceal(ap) + concealBonus(r, x.faction, ed.kind), heroOf(r, x)?.ryak ?? 1, bestRyak(r, defenders), size, w.lull, w.alert)
+      const p0 = ambushChance(conceal(ed, node, season) + approachConceal(ap) + concealBonus(r, x.faction, ed.kind, ed.waterway), heroOf(r, x)?.ryak ?? 1, bestRyak(r, defenders), size, w.lull, w.alert)
       const p = guard === null ? p0 : guardAdjust(p0, ap, guard.ap)
       amb = hides(p) ? 'success' : 'caught'
     }
@@ -1562,7 +1563,7 @@ function fight(
   })
   const won = legs.filter((x) => x.ambush === 'success')
   // 갈대밭·뱃길(땅) — 숨기 덤을 받고 먹힌 기습 (hooks.concealBonus)
-  const hid = won.find((x) => concealBonus(r, x.army.faction, x.edge.kind) > 0)
+  const hid = won.find((x) => concealBonus(r, x.army.faction, x.edge.kind, x.edge.waterway) > 0)
   if (hid !== undefined) noteCustom(r, lines, hid.army.faction, hid.edge.kind === 'sea' ? 'landPort' : 'landReeds', { node: node.id, m: 1 })
   const ambush = won.length > 0 ? 'success' : legs.some((x) => x.ambush === 'caught') ? 'caught' : 'none'
   // 성문이 닫히기 전에 들이쳤나 — 밤길·여울·절벽이 먹히면 성을 건너뛴다. 산기슭만 먹혔으면 성을 반쯤 비켜 뒤를 친다
@@ -1757,6 +1758,8 @@ function fight(
   const yielded = takeYielded(r, res, atkWon ? 'a' : atkLost ? 'd' : null, atkWon ? r.armies[a.id] : atkLost ? defenders.find((d) => r.armies[d.id] !== undefined) : undefined, atkWon ? defenders : atks)
   lines.push({
     kind: 'battle', node: node.id, attacker: a.id, allies: atks.slice(1).map((x) => x.id),
+    ...arrivalRoute(r, lead.edge),
+    ...(legs.some(leg => arrivalRoute(r, leg.edge.id).edge) ? { arrivalEdges: Object.fromEntries(legs.map(leg => [leg.army.id, leg.edge.id])) } : {}),
     pincer: new Set(legs.map((x) => x.edge.id)).size >= 2, defender: defFaction, ambush, p, outcome, captured, killed,
     ...(captives.length > 1 ? { captives } : {}), ...(fallen.length > 1 ? { fallen } : {}),
     ...(mission && tactic?.open ? {fieldMission:mission} : {}),
@@ -1790,18 +1793,26 @@ function chainOn(r: Realm, a: Army, room: number, lines: ReportLine[]): void {
     room -= f
     a.at = to
     a.came = r.season
-    lines.push({ kind: 'arrive', army: a.id, node: to })
+    lines.push({ kind: 'arrive', army: a.id, node: to, ...arrivalRoute(r, ed.id) })
     if (freeSite(n)) haulAt(r, a.faction, to, lines)
   }
 }
+/** 두 길이 같은 고을을 잇는 경우 보고에 실제로 밟은 길을 남긴다. */
+function arrivalRoute(r: Realm, id: string): { edge?: string } {
+  const ed = r.edges[id]
+  if (ed && Object.values(r.edges).some(other => other.id !== id && otherEnd(other, ed.a) === ed.b)) return { edge: id }
+  return {}
+}
+
 /** 싸움 없이 들어간다 — 군대가 고을에 닿고, 남의 땅이면 쥔다 (동맹의 땅은 지나갈 뿐) */
 function walkIn(r: Realm, live: readonly Army[], node: RNode, lines: ReportLine[]): void {
   const lead = live[0]!
   for (const a of live) {
+    const route = a.march ? arrivalRoute(r, a.march.edge) : {}
     a.march = null
     a.at = node.id
     a.came = r.season
-    lines.push({ kind: 'arrive', army: a.id, node: node.id })
+    lines.push({ kind: 'arrive', army: a.id, node: node.id, ...route })
   }
   // 아무도 안 쥔 빈땅은 군대가 밟아도 우리 땅이 아니다 — 새 마을은 개척단만 연다 (형 11-03: "군사가 밟기만 하면 내 영토 · 몇 턴만 지나면 엄청 많은데 다 텅텅 빈 땅")
   if (node.kind === 'wild' && node.owner === null) return

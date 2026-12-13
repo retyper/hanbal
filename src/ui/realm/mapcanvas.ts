@@ -21,6 +21,7 @@ export interface MapCanvasData {
   readonly H: number
   /** 뭍 밖을 잘라 낼 패스 ('' 면 안 자른다) */
   readonly land: string
+  readonly landRule: CanvasFillRule
   /** 나라 땅 안쪽 빛 */
   readonly fills: ReadonlyArray<{ readonly d: string; readonly col: string; readonly a: number }>
   /** 미리 구운 안쪽 띠 (없으면 안 그린다) */
@@ -166,7 +167,7 @@ export function drawMapCanvas(cv: HTMLCanvasElement, data: MapCanvasData, view: 
   // 1. 땅빛 — 뭍 안에서만
   if (!view.hideTerr) {
     g.save()
-    if (data.land !== '') g.clip(path(data.land))
+    if (data.land !== '') g.clip(path(data.land), data.landRule)
     // evenodd — 편 국경의 고리는 돌아가는 쪽이 제각각이고 땅 속 섬(남의 땅)이 구멍이다 (곧은 구역 조각은 겹치지 않아 결과가 같다)
     for (const f of data.fills) { g.globalAlpha = f.a; g.fillStyle = f.col; g.fill(path(f.d), 'evenodd') }
     if (data.band !== null) { g.globalAlpha = 1; g.drawImage(data.band, 0, 0, W, H) }

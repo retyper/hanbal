@@ -59,7 +59,13 @@ class ExtractionTest(unittest.TestCase):
                 if report.get('idleDrawnFrames'):
                     poses=[im.crop((i*w,0,(i+1)*w,im.height)).tobytes() for i in range(4)]
                     self.assertEqual(len(set(poses)),report['idleDrawnFrames'])
-                    self.assertEqual(poses[1],poses[3])
+                    if hero['pipeline'] == 'generated-master':
+                        self.assertEqual(poses[1], poses[3], key)
+                    else:
+                        sources = [f['masterPose'] for f in report['frames'][:4]]
+                        for i in range(4):
+                            for j in range(i):
+                                self.assertEqual(poses[i] == poses[j], sources[i] == sources[j], key)
                     for i in range(4):
                         box=im.crop((i*w,0,(i+1)*w,im.height)).getbbox()
                         self.assertGreater(box[0],1);self.assertLess(box[2],w-1)

@@ -251,9 +251,20 @@ async function main() {
       // 형이 비교판을 보고 그 후보 sha1 을 승인했으면 구도 변화는 형이 본 것이다 (12-07 물가: 물 갈고리 → 덩이쇠 · 폭 ×0.68)
       if (moved && !ownerApproved(ownerApprovals, key, item.sha1)) test.issues.push(`layout: 서기 칸 0 의 구도가 지금 띠와 다르다 (폭 ×${moved.w} · 면적 ×${moved.a}) — 말 탄 장수·무기·자세가 바뀌었나`)
     }
-    const run = spawnSync('py', ['-3', '-X', 'utf8', '-I', join(root, 'tools/sprite-kit/anim-check.py'), item.file, 'cw=' + cell[0], 'ch=' + cell[1], 'root=' + (cell[0] >> 1), 'foot=' + sole], { encoding: 'utf8' })
+    const launcher = process.platform === 'win32' && !process.env.SPRITE_PYTHON
+    const python = process.env.SPRITE_PYTHON || (launcher ? 'py' : 'python3')
+    const pythonArgs = [...(launcher ? ['-3'] : []), '-B', '-X', 'utf8']
+    if (key === 'gen-aw1-soseono' && item.hd) {
+      const gait = spawnSync(python, [...pythonArgs, join(root, 'tools/sprite-kit/check-soseono-walk.py'),
+        '--sheets', item.file, item.hd.file], {encoding:'utf8',windowsHide:true})
+      if (gait.status !== 0) test.issues.push('walk: ' + (gait.error?.message || gait.stdout || gait.stderr || '검사 실패').trim())
+    }
+    const run = spawnSync(python, [...pythonArgs, '-I', join(root, 'tools/sprite-kit/anim-check.py'), item.file, 'cw=' + cell[0], 'ch=' + cell[1], 'root=' + (cell[0] >> 1), 'foot=' + sole], { encoding: 'utf8' })
     if (run.error) { test.issues.push('anim-check: python 을 못 돌렸다 (' + run.error.message + ')'); continue }
-    if (run.status !== 0) test.issues.push(...(run.stdout + run.stderr).split('\n').filter(l => /불합격|FAIL|잘림/.test(l)).slice(0, 6).map(l => 'anim-check: ' + l.trim()))
+    if (run.status !== 0) {
+      const details = (run.stdout + run.stderr).split('\n').filter(l => /불합격|FAIL|잘림/.test(l)).slice(0,6)
+      for (const line of details.length ? details : ['검사가 종료 코드 ' + run.status + '로 실패했다']) test.issues.push('anim-check: ' + line.trim())
+    }
   }
   for (const item of candidates) {
     if (inspect.get(item.key)?.issues.length) item.status = 'technical-review-failed'

@@ -94,6 +94,7 @@ export async function creditsBodyHtml(base: string): Promise<string> {
     + `<section>${h2(t('credits.sound'))}<p class="cr-lead">${esc(t('credits.sound.lead'))}</p>${sound}`
     + `<p class="cr-note">${esc(t('credits.sound.kogl'))}</p></section>`
     + `<section>${h2(t('credits.terrain'))}`
+    + row('국사편찬위원회 역사지리정보DB', '공공누리 제1유형', '1910년 5월 행정구역 GIS를 가공해 주요 간척 지역의 매립 전 해안과 섬을 표현했습니다.', 'https://hgis.history.go.kr/pro_g1/dataset.do')
     + row('ESA WorldCover 2021 v200', 'CC BY 4.0', '© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021), processed by ESA WorldCover consortium. Adapted for the campaign and world maps.', 'https://esa-worldcover.org/en/data-access')
     + row('Mapzen Terrain Tiles', '', 'Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. ETOPO1 courtesy of NOAA. Relief shading adapted for the campaign and world maps.', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md') + '</section>'
     + `<section>${h2(t('credits.fonts'))}${FONTS.map(([n, lic, who, url, use]) => row(n, lic, `${who} · ${t(use)}`, url)).join('')}</section>`

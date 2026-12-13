@@ -3,6 +3,7 @@ import { landingBeat } from '../raid/skill-travel.ts'
 import { skillBeat, type SkillAction } from '../raid/skill-motion.ts'
 import { releaseCel, signatureKit, signatureMoves, whipVolley } from '../raid/signature-moves.ts'
 import type { Kit } from '../raid/haebi.ts'
+import { P } from '../tune/params.ts'
 import { duelRepresentative } from './representative-roster.ts'
 import type { Fighter, GrabTiming } from './arena.ts'
 
@@ -53,19 +54,24 @@ export function grabSkillAction(kit: 'dagger' | 'spear', elapsed: number): Skill
   return action
 }
 
+// A beat belongs to the first simulation tick on which its authored cel can be drawn.
+function paintedBeat(seconds: number): number {
+  const hz = P.duel.hz
+  return Math.ceil(seconds * hz - 1e-9) / hz
+}
+
 export function representativeGrab(sprite: string): RepresentativeGrab | null {
   const kit = duelRepresentative(sprite)?.kit
   if (kit === undefined) return null
   if (signatureKit(kit)) {
     const move = signatureMoves[kit]
-    const contact = move.frames[releaseCel]
-    return { kit, contact, duration: move.end, beats: kit === 'whip' ? whipVolley.map(hit=>hit.time) : [contact] }
+    const contact = paintedBeat(move.frames[releaseCel])
+    return { kit, contact, duration: move.end, beats: kit === 'whip' ? whipVolley.map(hit => paintedBeat(hit.time)) : [contact] }
   }
-  if (kit === 'dagger') return { kit, beats: Array.from({length:DAGGER_CUTS}, (_,i)=>DAGGER_CONTACT+i*DAGGER_CADENCE), contact: DAGGER_CONTACT, duration: DAGGER_LAND + landingBeat.end }
+  if (kit === 'dagger') return { kit, beats: Array.from({length:DAGGER_CUTS}, (_,i)=>paintedBeat(DAGGER_CONTACT + i * DAGGER_CADENCE)), contact: paintedBeat(DAGGER_CONTACT), duration: DAGGER_LAND + landingBeat.end }
   const {contact, settle} = skillBeat(kit, grabSkillAction(kit, 0))
-  return { kit, beats:[contact], contact, duration: contact + settle }
+  const release = paintedBeat(contact)
+  return { kit, beats:[release], contact: release, duration: contact + settle }
 }
 
-export function rangedRepresentative(kit: Kit): kit is 'bow' | 'sling' | 'magic' {
-  return kit === 'bow' || kit === 'sling' || kit === 'magic'
-}
+export {isRangedWeapon as rangedRepresentative} from './weapon-profile.ts'

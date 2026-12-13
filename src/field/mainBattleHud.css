@@ -207,6 +207,15 @@
   #field.field-mvp:not(.touch) .fd-go { min-height: 46px; }
 }
 
+@media (max-width: 760px) and (max-height: 500px) {
+  #field.field-mvp #fd-edge { left: 50%; }
+  #field.field-mvp #fd-edge .fd-side { width: clamp(26px,5vw,38px); }
+  #field.field-mvp #fd-strip { column-gap: 5px; }
+  #field.field-mvp #fd-strip .fd-cells { gap: 2px; padding: 3px; }
+  #field.field-mvp #fd-strip .fd-slot .fd-cell { min-width: clamp(52px,9vw,63px); }
+  #field.field-mvp #fd-strip .fd-opt { min-width: 50px; padding-inline: 3px; }
+}
+
 #field #fd-hud .fd-spd button {
   display: grid; place-items: center;
 }

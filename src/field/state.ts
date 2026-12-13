@@ -40,6 +40,8 @@ export function hashField(s: FieldState): string {
   h = mix(h, s.tick); h = mix(h, s.seed); h = mix(h, s.end === null ? 0 : END_CODE[s.end])
   // 장부(log.dropped · accepted)는 판 상태가 아니라 해시에 안 넣는다 — 버려진 입력이 있어도 기록 재생이 같은 해시를 낸다
   if(s.capture!==undefined)h=mix(h,s.capture)
+  if (s.duel) { h = mix(h, s.duel.tick); h = mix(h, s.duel.result + 3) }
+  if (s.duelLocked) h = mix(h, 1)
   h = mix(h, s.winner); for (const n of s.used) h = mix(h, n); h = mix(h, s.broken[0]); h = mix(h, s.broken[1])
   // 시험판(mvp)만 섞는다 — 옛 판의 해시는 그대로
   if (s.mvp === 1) h = mix(h, s.mvp)
@@ -56,7 +58,7 @@ export function hashField(s: FieldState): string {
     h = mix(h, s.lineup[k]); h = mix(h, s.breakTick[k]); h = mix(h, s.breakWhy[k]); h = mix(h, s.stood[k]); h = mix(h, s.standTick[k]); h = mix(h, s.bladeTick[k]) }
   for (const q of s.squads) {
     if(q.wet!==undefined)h=mix(h,q.wet)
-    if (q.formation) { h = mix(h, q.formation.dir); h = mix(h, q.formation.width) }
+    if (q.formation) { h = mix(h, q.formation.dir); h = mix(h, q.formation.width); if (q.formation.wedge) h = mix(h, 1) }
     if (q.slopeMomentum) { h = mix(h, q.slopeMomentum); h = mix(h, q.slopeDir ?? -1) }
     h = hs(h, q.kind); h = hs(h, q.grp); h = mix(h, q.morale0); h = mix(h, q.flank); h = mix(h, q.homeU); h = mix(h, q.homeV)
     h = mix(h, q.id); h = mix(h, q.side); h = mix(h, q.men); h = mix(h, q.menMax); h = mix(h, q.fresh)

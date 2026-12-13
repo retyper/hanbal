@@ -4,6 +4,9 @@ import {createRequire} from 'node:module'
 const {decodePng}=createRequire(import.meta.url)('../tools/png.mjs') as {
   decodePng(file:URL):{w:number,px:Uint8Array}
 }
+import {idlePlan} from '../src/raid/hero-idle.ts'
+import {companionPlace} from '../src/raid/strip-geom.ts'
+import {SPRITE_PX} from '../src/realm/data/spritePx.ts'
 import {walkRegistration} from '../src/raid/hero-registration.ts'
 
 // Measure the head band on the actual standing / walking art. The sword and
@@ -30,3 +33,26 @@ for(const hd of [false,true]){
     }
   })
 }
+
+// The first secondary idle cell is the same whole neutral drawing. Its pixels
+// must land on the same world coordinates when switching textures.
+for (const actor of ['ara', 'haesol']) {
+  test(actor+' keeps the same rooted silhouette when the idle flourish starts',()=>{
+    const path='anim-px/gen-'+actor+'.png', meta=SPRITE_PX['gen-'+actor]!;
+    const plan=idlePlan(path)!, index=plan.quirk![0]!-20;
+    const main=decodePng(new URL('../public/realm/'+path,import.meta.url));
+    const extra=decodePng(new URL('../public/realm/'+path.replace('.png','-x.png'),import.meta.url));
+    const width=extra.w/(plan.cells-20), size=plan.xGeom!.h;
+    const offset=companionPlace(width,size,1,meta.feet,plan.xGeom);
+    let count=0, separated=0;
+    for(let y=0;y<meta.cell[1];y++) for(let x=0;x<meta.cell[0];x++){
+      const alpha=main.px[(y*main.w+x)*4+3]!;
+      const sx=x-meta.cell[0]/2-offset.left, sy=y-meta.feet-offset.top;
+      const other=sx<0||sy<0||sx>=width||sy>=size ? 0 : extra.px[(sy*extra.w+width*index+sx)*4+3]!;
+      if(alpha>=128||other>=128)count++;
+      if((alpha>=128)!==(other>=128))separated++;
+    }
+    assert.ok(count>1000 && separated/count<.02,'changed neutral silhouette '+separated+'/'+count);
+  });
+}
+

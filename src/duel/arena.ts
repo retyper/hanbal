@@ -1,4 +1,8 @@
 /** 장수 겨루기. 화면 크기와 무관한 100×52 경기장에서 고정 틱으로 진행한다. */
+import type { Kit } from '../raid/haebi.ts';
+import { DUEL_WEAPONS, isRangedWeapon } from './weapon-profile.ts';
+import { canReachWithDagger, daggerContactGeometry, FIGHTER_RADIUS, isDaggerSide, usesDaggerContact, type ArenaGeometry, type ContactPoint, type DaggerContactGeometry } from './contact-geometry.ts';
+import { observeRepresentativeAttack, type RepresentativeAttack } from './representative-motion.ts';
 import { makeRng } from '../core/rng.ts';
 import { P } from '../tune/params.ts';
 import { tierOf, type DuelOpts, type Outcome } from './sim.ts';
@@ -10,6 +14,7 @@ export interface ArenaInput {
   /** Queued press also survives a quick press/release between simulation ticks. */
   attackPressed?: boolean;
   guardPressed?: boolean;
+  evadePressed?: boolean;
 }
 export type Action = 'idle' | 'attack' | 'guard' | 'hit';
 export type Side = 'me' | 'foe';
@@ -33,14 +38,21 @@ export interface GrabTiming { beats: readonly number[]; duration: number }
 type GrabMoves = Readonly<Record<Side, GrabTiming | null>>
 export interface Arena {
   grabMoves: GrabMoves;
+  geometry: ArenaGeometry | undefined;
+  swings: Record<Side, RepresentativeAttack | undefined>;
+  daggerContactSince: number;
+  lastDaggerContact?: DaggerContactGeometry & { tick: number; side: Side };
   opts: DuelOpts;
   reach: Readonly<Record<Side,number>>;
+  weapons: Readonly<Record<Side,Kit>>;
   me: Fighter;
   foe: Fighter;
   t: number;
   end: number;
   over: Outcome | null;
   counter: ({ kind: 'opening' } | { kind: 'grapple'; breaksPosture: boolean; lastBeat?: number }) & { owner: Side; since: number } | null;
+  evade: { since: number; x: number; y: number } | null;
+  evadeReadyAt: number;
   seenSwing: number;
   guardAt: number;
   riposteAt: number;
@@ -55,14 +67,43 @@ export interface Strike {
   target: Side;
   contact: Contact;
   damage: number;
+  point?: ContactPoint;
 }
 export const ARENA_REACH = 13;
-const meleeRanges = {me:ARENA_REACH,foe:ARENA_REACH} as const;
+const PLAYER_SPEED = 29;
+type ArenaOpts = DuelOpts & { weapons?: Readonly<Record<Side,Kit>> };
 function withinGrapple(s:Arena):boolean {
   return Math.hypot(s.me.x-s.foe.x,s.me.y-s.foe.y)<=ARENA_REACH;
 }
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const ticks = (seconds: number) => Math.max(1, Math.round(seconds * P.duel.hz));
+const EVADE_TICKS = ticks(.20);
+const EVADE_SAFE_TICKS = ticks(.12);
+const EVADE_DISTANCE = 12;
+
+function advanceEvade(s: Arena, input: ArenaInput): boolean {
+  if (s.evade && s.t - s.evade.since >= EVADE_TICKS) s.evade = null;
+  const f = s.me;
+  if (input.evadePressed && s.t >= s.evadeReadyAt && s.t >= f.readyAt) {
+    const directed = Math.hypot(input.x, input.y) > 0;
+    const dx = directed ? input.x : s.foe.x - f.x;
+    const dy = directed ? input.y : s.foe.y - f.y;
+    const length = Math.hypot(dx, dy);
+    s.evade = { since: s.t, x: length ? dx / length : f.faceX, y: length ? dy / length : f.faceY };
+    s.evadeReadyAt = s.t + ticks(.8);
+    act(f, 'idle', s.t);
+    f.readyAt = s.t + EVADE_TICKS;
+    f.hitAt = -1;
+  }
+  if (!s.evade) return false;
+  const age = s.t - s.evade.since;
+  // Front-load the step, then brake. The discrete weights sum to one.
+  const step = EVADE_DISTANCE * (2 * (EVADE_TICKS - age) - 1) / (EVADE_TICKS * EVADE_TICKS);
+  f.x = clamp(f.x + step * s.evade.x, 4, 96);
+  f.y = clamp(f.y + step * s.evade.y, 3, 49);
+  f.walking = true;
+  return true;
+}
 export const COUNTER = {
   guard: .30, guardRecovery: .48, perfect: .10,
   opening: .50, slowDuration: .15, slowScale: .30,
@@ -72,12 +113,15 @@ export function arenaRate(s: Arena): number {
   return s.counter?.kind === 'opening' && s.t - s.counter.since < ticks(COUNTER.slowDuration)
     ? COUNTER.slowScale : 1;
 }
-export function createArena(opts: DuelOpts, reach:Readonly<Record<Side,number>>=meleeRanges, grabMoves:GrabMoves={me:null,foe:null}): Arena {
+export function createArena(opts: ArenaOpts, rangeOverride?:Readonly<Record<Side,number>>, grabMoves:GrabMoves={me:null,foe:null}, geometry?: ArenaGeometry): Arena {
   const fighter = (x: number, dir: number, hp: number): Fighter => ({
     x, y: 26, hp, maxHp: hp, posture: 0, faceX: dir, faceY: 0, walking: false,
     action: 'idle', since: 0, readyAt: 0, hitAt: -1, guardReadyAt: 0,
   });
-  return { opts, reach, grabMoves, me: fighter(28, 1, P.duel.hp), foe: fighter(72, -1, Math.round(P.duel.hp * tierOf({ opts }).foeHp)),
+  const weapons = opts.weapons ?? {me:'sword',foe:'sword'};
+  const reach = rangeOverride ?? {me:DUEL_WEAPONS[weapons.me].reach, foe:DUEL_WEAPONS[weapons.foe].reach};
+  return { opts, reach, weapons, grabMoves, me: fighter(28, 1, P.duel.hp), foe: fighter(72, -1, Math.round(P.duel.hp * tierOf({ opts }).foeHp)),
+    geometry, swings: { me: undefined, foe: undefined }, daggerContactSince: -1, evade: null, evadeReadyAt: 0,
     seenSwing: -1, guardAt: -1, riposteAt: -1, counter: null, heldGuard: false, heldAttack: false,
     t: 0, end: P.duel.length, over: null, nextAttack: 1, strafe: (opts.seed & 1) ? 1 : -1, rng: makeRng(opts.seed >>> 0) };
 }
@@ -87,7 +131,7 @@ function act(f: Fighter, action: Action, t: number): void {
     f.since = t;
   }
 }
-function advance(f: Fighter, other: Fighter, input: ArenaInput, t: number, wind: number, speed: number): void {
+function advance(f: Fighter, other: Fighter, input: ArenaInput, t: number, wind: number, recovery: number, speed: number): void {
   f.walking = false;
   if (t < f.readyAt)
     return;
@@ -108,10 +152,13 @@ function advance(f: Fighter, other: Fighter, input: ArenaInput, t: number, wind:
     f.action = 'attack';
     f.since = t;
     f.hitAt = t + ticks(wind);
-    f.readyAt = f.hitAt + ticks(.31);
+    f.readyAt = f.hitAt + ticks(recovery);
     return;
   }
   act(f, 'idle', t);
+  walk(f, input, speed);
+}
+function walk(f: Fighter, input: Pick<ArenaInput, 'x' | 'y'>, speed: number): void {
   const len = Math.hypot(input.x, input.y);
   if (!len)
     return;
@@ -120,10 +167,36 @@ function advance(f: Fighter, other: Fighter, input: ArenaInput, t: number, wind:
   f.y = clamp(f.y + input.y * step, 3, 49);
   f.walking = true;
 }
-function connect(f: Fighter, target: Fighter, reach:number): boolean {
-  const dx = target.x - f.x, dy = target.y - f.y;
-  return Math.hypot(dx, dy) <= reach && dx * f.faceX + dy * f.faceY >= 0 && Math.abs(dx * f.faceY - dy * f.faceX) <= 7;
+// Choose an exit the threat cannot cover along this edge. Basing available room
+// on the opponent keeps the direction stable while we round a corner.
+function alongWall(target: number, away: number, lo: number, hi: number, clearance: number, fallback: number): number {
+  if (target - lo < clearance && hi - target < clearance) return hi - target > target - lo ? 1 : -1;
+  if (target - lo < clearance) return 1;
+  if (hi - target < clearance) return -1;
+  return Math.sign(away) || fallback;
 }
+function connect(f: Fighter, target: Fighter, reach: number, kit: Kit): boolean {
+  const dx = target.x - f.x, dy = target.y - f.y;
+  // A melee weapon can reach the near edge of the opponent's body.
+  // Ranged travel distance and the committed attack lane keep their own limits.
+  const contactReach = reach + (isRangedWeapon(kit) ? 0 : FIGHTER_RADIUS);
+  return Math.hypot(dx, dy) <= contactReach && dx * f.faceX + dy * f.faceY >= 0 &&
+    Math.abs(dx * f.faceY - dy * f.faceX) <= DUEL_WEAPONS[kit].halfWidth;
+}
+function strikeAt(s: Arena, side: Side, evading = false): { point?: ContactPoint } | null {
+  if (!isDaggerSide(s, side)) {
+    const f = s[side];
+    return !evading && f.hitAt === s.t && connect(f, s[opponent(side)], s.reach[side], s.weapons[side]) ? {} : null;
+  }
+  if (s.daggerContactSince === s[side].since) return null;
+  const contact = daggerContactGeometry(s, side);
+  if (!contact) return null;
+  s.lastDaggerContact = { ...contact, side, tick: s.t };
+  if (evading || contact.point === null) return null;
+  s.daggerContactSince = s[side].since;
+  return { point: contact.point };
+}
+
 // Hero attributes use the campaign's 1–10 scale, including equipped duel bonuses.
 export function isMaster(opts: DuelOpts): boolean {
   return opts.muFoe >= 10 || opts.foeParryMaster === true;
@@ -133,9 +206,10 @@ export function perfectTicks(opts:DuelOpts, side:Side):number {
   const seconds = COUNTER.perfect + clamp(gap, -8, 8) * .009;
   return ticks(clamp(seconds * (side === 'me' && isMaster(opts) ? .7 : 1), .033, .17));
 }
-function resolveStrike(s: Arena, target: Side, out: Strike[]): void {
+function resolveStrike(s: Arena, target: Side, out: Strike[], point?: ContactPoint): void {
   const source = opponent(target), attacker = s[source], defender = s[target];
   const power = source === 'me' ? s.opts.muMe : s.opts.muFoe;
+  const location = point ? { point } : {};
   const masterParry = target === 'foe' && isMaster(s.opts);
   if (masterParry) {
     defender.action = 'guard';
@@ -147,7 +221,7 @@ function resolveStrike(s: Arena, target: Side, out: Strike[]): void {
   const block = defender.action === 'guard';
   if (block && s.t - defender.since < perfectTicks(s.opts,target)) {
     if (!withinGrapple(s)) {
-      out.push({target,contact:'parry',damage:0});
+      out.push({target,contact:'parry',damage:0,...location});
       return;
     }
     attacker.posture += P.duel.perfectPosture;
@@ -160,24 +234,28 @@ function resolveStrike(s: Arena, target: Side, out: Strike[]): void {
       const tier = clamp(s.opts.tier ?? 1, 0, 6);
       s.riposteAt = s.rng.next() < .65 + tier * .045 ? s.t + ticks(.18 + s.rng.next() * .22) : -1;
     }
-    out.push({ target, contact: 'parry', damage: 0 });
+    out.push({ target, contact: 'parry', damage: 0, ...location });
     return;
   }
   if (!(source === 'foe' && block && isMaster(s.opts))) {
     (block ? attacker : defender).posture += P.duel.goodPosture;
   }
-  const amount = block ? 1 : Math.round(clamp(12 + (power - 5) * 1.4, 6, 26));
+  const amount = block ? 1 : Math.round(DUEL_WEAPONS[s.weapons[source]].damage * clamp(12 + (power - 5) * 1.4, 6, 26) / 12);
   defender.hp = Math.max(0, defender.hp - amount);
   if (!block) {
+    if (target === 'me') s.evade = null;
+    const interrupted = defender.action === 'attack' && defender.hitAt > s.t;
+    const stunEnd = s.t + ticks(.16);
+    defender.readyAt = interrupted ? stunEnd : Math.max(defender.readyAt, stunEnd);
     defender.action = 'hit';
     defender.since = s.t;
-    defender.readyAt = s.t + ticks(.16);
     defender.hitAt = -1;
   }
-  out.push({ target, contact: block ? 'block' : 'hit', damage: amount });
+  out.push({ target, contact: block ? 'block' : 'hit', damage: amount, ...location });
 }
 function startGrapple(s: Arena, owner: Side, events: Strike[], breaksPosture = false): void {
   const victim = opponent(owner);
+  s.evade = null;
   s.counter = { kind: 'grapple', owner, since: s.t, breaksPosture };
   if (breaksPosture) s[victim].posture = 0;
   for (const fighter of [s.me, s.foe]) {
@@ -228,12 +306,17 @@ function counterStep(s: Arena, pressed: boolean): Strike[] {
 // React once to a wind-up that was already visible on the previous tick.
 function planGuard(s: Arena, distance: number): boolean {
   const swing = s.me;
-  if (swing.action !== 'attack' || s.t > swing.hitAt || distance > s.reach.me + 2) return false;
+  if (swing.action !== 'attack' || s.t > swing.hitAt) return false;
+  if (isDaggerSide(s, 'me') ? !canReachWithDagger(s, 'me') : distance > s.reach.me + 2) return false;
   if (s.seenSwing !== swing.since) {
     s.seenSwing = swing.since;
     const tier = clamp(s.opts.tier ?? 1, 0, 6);
     const reacts = s.rng.next() < clamp(.50 + .055 * tier + .04 * (s.opts.muFoe - s.opts.muMe), .15, .95);
-    s.guardAt = reacts ? s.t + ticks(.008 + s.rng.next() * .19) : -1;
+    // Some defenders wait for the final .20 s of a long swing; others guard on sight.
+    const windup = swing.hitAt - swing.since;
+    const wait = Math.max(0, windup - ticks(.20));
+    const patient = reacts && wait > 0 && s.rng.next() < .50 + tier * .05;
+    s.guardAt = reacts ? s.t + ticks(.008 + s.rng.next() * .19) + (patient ? wait : 0) : -1;
   }
   return s.t === s.guardAt;
 }
@@ -255,28 +338,112 @@ export function stepArena(s: Arena, input: ArenaInput): Strike[] {
   const guarding = planGuard(s, dist);
   const preparingGuard = s.me.action === 'attack' && s.seenSwing === s.me.since &&
     s.guardAt >= s.t && s.guardAt <= s.me.hitAt && s.foe.guardReadyAt <= s.guardAt;
-  const mayAttack = !preparingGuard && !guarding && dist <= s.reach.foe - 2 && s.t >= s.nextAttack && s.t >= s.foe.readyAt;
-  const sidestep = dist < s.reach.foe + 2 && s.t < s.nextAttack;
-  const enemy = { x: sidestep ? -dy * s.strafe : dx, y: sidestep ? dx * s.strafe : dy, attack: mayAttack, guard: guarding };
-  advance(s.me, s.foe, { ...input, guard: guardPress }, s.t, .17, 29);
-  advance(s.foe, s.me, enemy, s.t, clamp(.46 - (s.opts.tier ?? 1) * .025 - .016 * (s.opts.muFoe - 5), .23, .54), 19 + clamp(s.opts.tier ?? 1, 0, 6));
+  const me = DUEL_WEAPONS[s.weapons.me], foe = DUEL_WEAPONS[s.weapons.foe];
+  const enemySpeed = 19 + clamp(s.opts.tier ?? 1, 0, 6);
+  const reaction = ticks(.05);
+  const swing = s.me;
+  const dodge = !isMaster(s.opts) && swing.action === 'attack' && s.guardAt < 0 &&
+    s.seenSwing === swing.since && s.t - swing.since >= reaction && s.t <= swing.hitAt &&
+    dist <= s.reach.me + 1 && (swing.hitAt - swing.since - reaction) * enemySpeed / P.duel.hz > me.halfWidth;
+  const ranged = isRangedWeapon(s.weapons.foe);
+  const tell = clamp(.29 - (s.opts.tier ?? 1) * .025 - .016 * (s.opts.muFoe - 5), .06, .37);
+  // The draw or cast already shows the attack. Count part of it toward the AI's tell.
+  const foeWindup = foe.windup + (ranged ? Math.max(0, tell - foe.windup / 2) : tell);
+  const attackDistance = ranged ? s.reach.foe : s.reach.foe - 2;
+  const shootingDistance = Math.min(attackDistance, s.reach.me + PLAYER_SPEED * foeWindup + 1);
+  const longer = s.reach.foe >= s.reach.me + 5;
+  const retreatForShot = (ranged ? longer : s.reach.foe >= s.reach.me + 10) && dist < shootingDistance &&
+    s.nextAttack > 1 && s.t < s.nextAttack + ticks(foeWindup);
+  const waiting = s.t < s.nextAttack || retreatForShot;
+  const mayAttack = !dodge && !preparingGuard && !guarding && !waiting &&
+    s.t >= s.foe.readyAt && (isDaggerSide(s, 'foe') ? canReachWithDagger(s, 'foe') : dist <= attackDistance);
+  const shorter = s.reach.me >= s.reach.foe + 5;
+  const sidestep = waiting && dist < (shorter ? s.reach.foe - 2 : s.reach.foe + 2);
+  let x = sidestep ? -dy * s.strafe : dx;
+  let y = sidestep ? dx * s.strafe : dy;
+  if (waiting && longer && dist < shootingDistance) {
+    x = -dx;
+    y = -dy;
+    // At a wall, escape along its open edge instead of continuing to walk into it.
+    const wallX = (x < 0 && s.foe.x <= 4.5) || (x > 0 && s.foe.x >= 95.5);
+    const wallY = (y < 0 && s.foe.y <= 3.5) || (y > 0 && s.foe.y >= 48.5);
+    if (wallX) {
+      x = 0;
+      y = alongWall(s.me.y, y, 3, 49, Math.sqrt(Math.max(0, shootingDistance ** 2 - dx ** 2)), s.strafe);
+    } else if (wallY) {
+      y = 0;
+      x = alongWall(s.me.x, x, 4, 96, Math.sqrt(Math.max(0, shootingDistance ** 2 - dy ** 2)), s.strafe);
+    }
+  }
+  if (!waiting && !mayAttack && isDaggerSide(s, 'foe')) {
+    // Circle to the same ground lane with room for the blade in front.
+    const gap = s.reach.foe - FIGHTER_RADIUS / 2;
+    const toward = Math.sign(dx) || Math.sign(s.foe.faceX) || 1;
+    const near = s.me.x - toward * gap;
+    const attackX = near >= 4 && near <= 96 ? near : s.me.x + toward * gap;
+    x = attackX - s.foe.x;
+    y = dy;
+  }
+  if (dodge) {
+    // Pick a side of the committed attack line. Leave enough room at the boundary.
+    const nx = -swing.faceY, ny = swing.faceX;
+    const offset = -dx * nx - dy * ny;
+    let side = Math.abs(offset) > .05 ? Math.sign(offset) : s.strafe;
+    const clearance = me.halfWidth + 1;
+    const endX = s.foe.x + nx * side * clearance, endY = s.foe.y + ny * side * clearance;
+    if (endX < 4 || endX > 96 || endY < 3 || endY > 49) side = -side;
+    x = nx * side;
+    y = ny * side;
+  }
+  const enemy = { x, y, attack: mayAttack, guard: guarding };
+  // A fresh press can whiff. During a held melee combo, let the player's
+  // movement close the gap before committing the next swing.
+  const closing = input.x * dx + input.y * dy < 0;
+  const dagger = isDaggerSide(s, 'me');
+  const approaching = !attackPress && (dagger
+    ? (input.x !== 0 || input.y !== 0) && !canReachWithDagger(s, 'me')
+    : closing && !isRangedWeapon(s.weapons.me) && dist > s.reach.me);
+  const lead = P.duel.daggerPursuit;
+  const pursuing = dagger && input.x * dx < 0 && !guardPress &&
+    (input.attack || s.me.action === 'attack' && s.t < s.me.readyAt);
+  const followLane = pursuing && Math.abs(input.y) < lead.manualDepth &&
+    Math.abs(dy) <= me.halfWidth + FIGHTER_RADIUS && dist <= s.reach.me * lead.distance;
+  const movement = { ...input, y: followLane ? clamp(-dy * lead.depthResponse, -lead.depthLimit, lead.depthLimit) : input.y };
+  if (!advanceEvade(s, input)) {
+    advance(s.me, s.foe, { ...movement, attack: input.attack && !approaching, guard: guardPress },
+      s.t, me.windup, me.recovery, PLAYER_SPEED);
+    // Keep the forward step against a retreat through the wind-up and a missed recovery.
+    // The blade still has to cross the defender in its release pose.
+    if (pursuing && retreatForShot && enemy.x * dx < 0 && !guarding && s.foe.readyAt <= s.t &&
+        s.me.action === 'attack' && s.me.since < s.t && s.t < s.me.readyAt &&
+        s.daggerContactSince !== s.me.since) walk(s.me, movement, PLAYER_SPEED);
+  }
+  advance(s.foe, s.me, enemy, s.t, foeWindup, foe.recovery, enemySpeed);
+  if (usesDaggerContact(s.geometry)) {
+    s.swings.me = observeRepresentativeAttack(s.me, s.swings.me);
+    s.swings.foe = observeRepresentativeAttack(s.foe, s.swings.foe);
+  }
   if (mayAttack) {
-    s.nextAttack = s.t + ticks(.9 + s.rng.next() * .55);
+    s.nextAttack = s.t + ticks(foe.windup + foe.recovery + .42 + s.rng.next() * .55);
     s.strafe = s.rng.next() < .5 ? -1 : 1;
   }
   const mx = s.foe.x - s.me.x, my = s.foe.y - s.me.y, len = Math.hypot(mx, my);
-  if (len < 4) {
-    const k = (4 - len) / 2, nx = len ? mx / len : 1, ny = len ? my / len : 0;
+  const separation = FIGHTER_RADIUS * 2;
+  if (len < separation) {
+    const k = (separation - len) / 2, nx = len ? mx / len : 1, ny = len ? my / len : 0;
     s.me.x = clamp(s.me.x - nx * k, 4, 96);
     s.foe.x = clamp(s.foe.x + nx * k, 4, 96);
     s.me.y = clamp(s.me.y - ny * k, 3, 49);
     s.foe.y = clamp(s.foe.y + ny * k, 3, 49);
   }
-  const fromMe = s.me.hitAt === s.t && connect(s.me, s.foe, s.reach.me);
-  const fromFoe = s.foe.hitAt === s.t && connect(s.foe, s.me, s.reach.foe);
+  const fromMe = strikeAt(s, 'me');
+  const evadingContact = s.evade !== null && s.t - s.evade.since < EVADE_SAFE_TICKS;
+  const fromFoe = strikeAt(s, 'foe', evadingContact);
   const out: Strike[] = [];
-  if (fromMe) resolveStrike(s, 'foe', out);
-  if (fromFoe && s.foe.hitAt === s.t) resolveStrike(s, 'me', out);
+  // Both normal attacks have already reached contact. A master's forced parry can still interrupt.
+  const trade = fromMe && fromFoe && !isMaster(s.opts) && s.me.action === 'attack' && s.foe.action === 'attack';
+  if (fromMe) resolveStrike(s, 'foe', out, fromMe.point);
+  if (fromFoe && (trade || s.foe.action === 'attack')) resolveStrike(s, 'me', out, fromFoe.point);
   if (out.length && s.me.hp > 0 && s.foe.hp > 0) {
     const meBroken = s.me.posture >= P.duel.posture;
     // A master only yields to the player's confirmed parry and fresh grab input.

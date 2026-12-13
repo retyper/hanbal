@@ -9,6 +9,9 @@ import { NATION_IDS, startRealm } from './byeonhan-mini.ts'
 import { capitalOnly, keepRivals } from './rivals.ts'
 import { modernizeNames } from '../placenames.ts'
 import { P } from '../../../tune/params.ts'
+import { inlandWaterways, mahanEstuary } from './inland-waterways.ts'
+import { STRATEGY_ROADS } from './strategy-roads.ts'
+import { curvePts } from './route-curve.ts'
 import { SOUTH_WORLD } from './south-geo.ts'
 import { SOUTH_NATION_IDS, southGeo, startSouth } from './south.ts'
 import { WORLD_GEO } from './world-geo.ts'
@@ -60,18 +63,46 @@ export function startRegion(region: RegionId, seed: number, player: string, edit
   return P.realm.monthClock >= 1 ? monthClock(r) : r
 }
 
+/** 지난 판에도 새 물길을 연결한다. 진행 중인 행군과 그때 저장한 남은 달은 보존한다. */
+export function refreshSavedRoutes(r: Realm): Realm {
+  const region = regionOf(r)
+  const additions = inlandWaterways(region).filter(e => !r.edges[e.id] && r.nodes[e.a] && r.nodes[e.b])
+  const oldEstuary = r.edges[mahanEstuary.id]
+  if (region === 'mahan' && oldEstuary?.kind === 'sea' && !oldEstuary.coastalEnd
+    && oldEstuary.a === mahanEstuary.a && oldEstuary.b === mahanEstuary.b) {
+    additions.push({ ...oldEstuary, coastalEnd: mahanEstuary.b })
+  }
+  const updated = additions.length ? { ...r, edges: { ...r.edges, ...Object.fromEntries(additions.map(e => [e.id, e])) } } : r
+  return updated.clock === 'month' ? monthClock(updated) : updated
+}
+
 /**
  * 달 시계를 건다 — 한 턴 = 한 달 (형 10-31 · calendar.ts). 길마다 지도 위 길이(km)를 적어 둔다 (행군 달 수 · season.marchTurns).
  * 고을 자리(경위도)가 없는 판(변한 축소판)은 길이를 안 적는다 — 그 판의 길은 한 달 길로 친다.
  */
 export function monthClock(r: Realm): Realm {
   const roadKm: Record<string, number> = {}
+  const roads = r.region && STRATEGY_ROADS[r.region]
+  const geo = worldGeoOf(r.region)
   for (const id of Object.keys(r.edges).sort()) {
     const e = r.edges[id]!
     const a = lonLatOf(r.region, e.a)
     const b = lonLatOf(r.region, e.b)
     if (a === undefined || b === undefined) continue
-    roadKm[id] = Math.round(kmBetween(a, b) * 10) / 10
+    const route = roads?.[e.id]
+    let length = r.roadKm?.[e.id] ?? kmBetween(a, b)
+    if (geo && route && route[0] === e.a && route[1] === e.b && route[2] === e.kind) {
+      const {lon0, lon1, lat0, lat1} = geo.proj
+      const points = curvePts(route[3])
+      length = 0
+      let last = a
+      for (const [x, y] of points.slice(1)) {
+        const next = [lon0 + x*(lon1-lon0), lat1 - y*(lat1-lat0)] as const
+        length += kmBetween(last, next)
+        last = next
+      }
+    }
+    roadKm[e.id] = Math.round(length * 10) / 10
   }
   return { ...r, clock: 'month', ...(Object.keys(roadKm).length > 0 ? { roadKm } : {}) }
 }

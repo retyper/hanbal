@@ -178,6 +178,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .btn.sm { padding: 3px 9px; font-size: 13px; margin-left: auto; } .ap .btn.wide { width: 100%; justify-content: center; margin-top: 10px; padding: 11px; }
 .ap .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 /* 넓은 단추 옆 ? — 한 줄에 (형 10-27: "개척단 옆에 물음표가 아니라 위에 뜬금없이 물음표") */
+.ap .route-pick .route-choice { display: flex; align-items: center; justify-content: space-between; text-align: left; min-height: 42px; gap: 8px; }
+.ap .route-choice small { display: block; white-space: normal; }
+.ap .route-choice[aria-pressed="true"] b::before { content: '✓ '; }
 .ap .btnq { flex-wrap: nowrap; align-items: center; } .ap .btnq > .btn.wide { flex: 1; width: auto; margin-top: 0; }
 .ap .btns.dis { justify-content: flex-end; margin-top: 14px; padding-top: 8px; border-top: 1px dashed #4a3a28; }
 .ap .menu3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; } .ap .menu3 .btn { margin: 0; display: flex; justify-content: center; align-items: center; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

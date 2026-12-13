@@ -27,7 +27,7 @@ export interface TpSquad { readonly src: string; readonly ar: number; readonly r
 /** 걷는 군대의 생김 — 지도 말과 같은 그림띠(mapSquad) · 군기 빛 */
 export interface TpLook { readonly squad: readonly TpSquad[]; readonly c: string; readonly c2: string }
 /** 군대가 선 곳 — 고을, 또는 길 위 (from → to 의 몫 f) */
-export type TpLoc = { readonly node: string } | { readonly from: string; readonly to: string; readonly f: number }
+export type TpLoc = ({ readonly node: string } | { readonly from: string; readonly to: string; readonly f: number }) & { readonly edge?: string }
 /** 한 토막 걸음 — 지도 몫 좌표(0..1) · 두 끝이 고을 자리인가 길 위 자리인가 (말이 서는 자리가 다르다) */
 export interface TpLeg { readonly pts: readonly Pt[]; readonly a: 'node' | 'road'; readonly b: 'node' | 'road' }
 export interface TpWalk {
@@ -55,7 +55,7 @@ export interface TurnPlan { readonly walks: readonly TpWalk[]; readonly clashes:
 /** 지도 모양 — 고을 자리 · 두 고을 사이 길(a → b 방향) · 모두 지도 몫 좌표 */
 export interface TpGeo {
   pos(id: string): Pt | undefined
-  route(a: string, b: string): readonly Pt[] | null
+  route(a: string, b: string, edge?: string): readonly Pt[] | null
 }
 
 export interface TpInput {
@@ -77,14 +77,14 @@ export interface TpInput {
   readonly threats: readonly string[]
 }
 
-const locOf = (a: Army): TpLoc => (a.march !== null ? { from: a.march.from, to: a.march.to, f: ROAD_F } : { node: a.at })
-const isNode = (l: TpLoc): l is { readonly node: string } => 'node' in l
+const locOf = (a: Army): TpLoc => (a.march !== null ? { from: a.march.from, to: a.march.to, edge: a.march.edge, f: ROAD_F } : { node: a.at })
+const isNode = (l: TpLoc): l is { readonly node: string; readonly edge?: string } => 'node' in l
 const lenOf = (p: readonly Pt[]): number => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1]); return s }
 
 /** s 에서 e 까지 지도 몫 좌표의 꺾은선 — 길을 따라 (길이 없으면 곧게). 못 그리거나 거의 안 움직였으면 null */
 export function pathOf(geo: TpGeo, s: TpLoc, e: TpLoc): Pt[] | null {
-  const seg = (a: string, b: string, f0: number, f1: number): Pt[] | null => {
-    const r = geo.route(a, b)
+  const seg = (a: string, b: string, f0: number, f1: number, edge?: string): Pt[] | null => {
+    const r = geo.route(a, b, edge)
     if (r !== null && r.length >= 2) return f0 <= f1 ? trimPolyline(r, f0, f1) : trimPolyline([...r].reverse(), 1 - f0, 1 - f1)
     const p = geo.pos(a)
     const q = geo.pos(b)
@@ -107,19 +107,19 @@ export function pathOf(geo: TpGeo, s: TpLoc, e: TpLoc): Pt[] | null {
     cur = s.node
   } else {
     // 같은 길 위에서 — 앞으로 · 거꾸로 · 떠난 고을로 돌아감
-    if (!isNode(e) && e.from === s.from && e.to === s.to) return add(seg(s.from, s.to, s.f, e.f)) ? done() : null
-    if (!isNode(e) && e.from === s.to && e.to === s.from) return add(seg(s.from, s.to, s.f, 1 - e.f)) ? done() : null
-    if (isNode(e) && e.node === s.from) return add(seg(s.from, s.to, s.f, 0)) ? done() : null
-    if (!add(seg(s.from, s.to, s.f, 1))) return null
+    if (!isNode(e) && e.edge === s.edge && e.from === s.from && e.to === s.to) return add(seg(s.from, s.to, s.f, e.f, s.edge)) ? done() : null
+    if (!isNode(e) && e.edge === s.edge && e.from === s.to && e.to === s.from) return add(seg(s.from, s.to, s.f, 1 - e.f, s.edge)) ? done() : null
+    if (isNode(e) && e.node === s.from) return add(seg(s.from, s.to, s.f, 0, s.edge)) ? done() : null
+    if (!add(seg(s.from, s.to, s.f, 1, s.edge))) return null
     cur = s.to
   }
   if (isNode(e)) {
-    if (e.node !== cur && !add(seg(cur, e.node, 0, 1))) return null
+    if (e.node !== cur && !add(seg(cur, e.node, 0, 1, e.edge))) return null
     return done()
   }
-  if (e.to === cur) return add(seg(e.to, e.from, 0, 1 - e.f)) ? done() : null // 그 길에 거꾸로 들어선다
+  if (e.to === cur) return add(seg(e.to, e.from, 0, 1 - e.f, e.edge)) ? done() : null // 그 길에 거꾸로 들어선다
   if (e.from !== cur && !add(seg(cur, e.from, 0, 1))) return null
-  return add(seg(e.from, e.to, 0, e.f)) ? done() : null
+  return add(seg(e.from, e.to, 0, e.f, e.edge)) ? done() : null
 }
 
 const legOf = (geo: TpGeo, s: TpLoc, e: TpLoc): TpLeg | null => {
@@ -128,23 +128,25 @@ const legOf = (geo: TpGeo, s: TpLoc, e: TpLoc): TpLeg | null => {
 }
 
 /** 싸우러 간 군대가 멈춰 서는 곳 — 그 고을로 드는 길 끝 (들판 싸움이면 그 길 가운데) */
-function approach(r: Realm, geo: TpGeo, s: TpLoc, l: Extract<ReportLine, { kind: 'battle' }>): TpLoc {
+function approach(r: Realm, geo: TpGeo, s: TpLoc, l: Extract<ReportLine, { kind: 'battle' }>, army: string): TpLoc {
   const B = l.node
-  const edge = (a: string, b: string): boolean => geo.route(a, b) !== null
+  const id = l.arrivalEdges?.[army] ?? l.edge
+  const onEdge = id ? { edge: id } : {}
+  const edge = (a: string, b: string): boolean => geo.route(a, b, id) !== null
   if (l.field === true && l.edge !== undefined) {
     const ed = r.edges[l.edge]
     if (ed !== undefined) {
-      if (!isNode(s) && ((s.from === ed.a && s.to === ed.b) || (s.from === ed.b && s.to === ed.a))) return { from: s.from, to: s.to, f: 0.5 }
-      if (isNode(s) && (s.node === ed.a || s.node === ed.b)) return { from: s.node, to: s.node === ed.a ? ed.b : ed.a, f: 0.5 }
-      return { from: ed.a, to: ed.b, f: 0.5 }
+      if (!isNode(s) && ((s.from === ed.a && s.to === ed.b) || (s.from === ed.b && s.to === ed.a))) return { from: s.from, to: s.to, f: 0.5, ...onEdge }
+      if (isNode(s) && (s.node === ed.a || s.node === ed.b)) return { from: s.node, to: s.node === ed.a ? ed.b : ed.a, f: 0.5, ...onEdge }
+      return { from: ed.a, to: ed.b, f: 0.5, ...onEdge }
     }
   }
   if (!isNode(s)) {
-    if (s.to === B) return { from: s.from, to: B, f: Math.max(s.f, NEAR_F) }
-    if (edge(s.to, B)) return { from: s.to, to: B, f: NEAR_F }
+    if (s.to === B) return { from: s.from, to: B, f: Math.max(s.f, NEAR_F), ...onEdge }
+    if (edge(s.to, B)) return { from: s.to, to: B, f: NEAR_F, ...onEdge }
   } else {
     if (s.node === B) return { node: B }
-    if (edge(s.node, B)) return { from: s.node, to: B, f: NEAR_F }
+    if (edge(s.node, B)) return { from: s.node, to: B, f: NEAR_F, ...onEdge }
   }
   return { node: B }
 }
@@ -163,7 +165,7 @@ export function planTurn(x: TpInput): TurnPlan {
     let at: Pt | undefined
     if (l.field === true && l.edge !== undefined) {
       const ed = after.edges[l.edge] ?? before.edges[l.edge]
-      const rt = ed !== undefined ? geo.route(ed.a, ed.b) : null
+      const rt = ed !== undefined ? geo.route(ed.a, ed.b, ed.id) : null
       if (rt !== null && rt.length >= 2) at = trimPolyline(rt, 0.5, 0.5)[0]
     }
     at ??= geo.pos(l.node)
@@ -190,20 +192,32 @@ export function planTurn(x: TpInput): TurnPlan {
     if (!ours && !x.foes.has(id)) continue
     const s = locOf(a0)
     const e = a1 !== undefined ? locOf(a1) : null
+    const arrivals = x.lines.filter((l): l is Extract<ReportLine, { kind: 'arrive' }> => l.kind === 'arrive' && l.army === id)
     const ci = atkOf.get(id) ?? -1
     let go: TpLeg | null = null
     let back: TpLeg | null = null
     if (ci >= 0) {
       const c = clashes[ci]!
-      const ap = approach(after.edges[lineOf[ci]!.edge ?? ''] !== undefined ? after : before, geo, s, lineOf[ci]!)
-      if (e !== null && !c.field && isNode(e) && e.node === c.node) go = legOf(geo, s, e) // 쳐서 들어앉았다
+      const ap = approach(after.edges[lineOf[ci]!.edge ?? ''] !== undefined ? after : before, geo, s, lineOf[ci]!, id)
+      if (e !== null && !c.field && isNode(e) && e.node === c.node) go = legOf(geo, s, { ...e, ...(ap.edge ? {edge: ap.edge} : {}) }) // 쳐서 들어앉았다
       else {
         go = legOf(geo, s, ap)
         if (e !== null) back = legOf(geo, ap, e)
       }
-    } else if (e !== null) go = legOf(geo, s, e)
+    } else if (e !== null) {
+      const stops: TpLoc[] = arrivals.map(l => ({node: l.node, ...(l.edge ? {edge: l.edge} : {})}))
+      if (!isNode(e) || !arrivals.length || e.node !== arrivals[arrivals.length - 1]!.node) stops.push(e)
+      const pts: Pt[] = []
+      let start = s
+      for (const stop of stops) {
+        const part = pathOf(geo, start, stop)
+        if (part) pts.push(...(pts.length ? part.slice(1) : part))
+        start = stop
+      }
+      if (pts.length > 1) go = { pts, a: isNode(s) ? 'node' : 'road', b: isNode(e) ? 'node' : 'road' }
+    }
     if (go === null && back === null) continue
-    walks.push({ army: id, foe: !ours, look: x.look(a, a1 !== undefined ? after : before), go, back, clash: ci, gone: a1 === undefined, lines: x.lines.filter((l) => l.kind === 'arrive' && l.army === id) })
+    walks.push({ army: id, foe: !ours, look: x.look(a, a1 !== undefined ? after : before), go, back, clash: ci, gone: a1 === undefined, lines: arrivals })
   }
   // 우리 군대부터 (한 번에 걷는 수를 넘으면 뒤의 것이 빠진다)
   walks.sort((p, q) => Number(p.foe) - Number(q.foe) || (p.army < q.army ? -1 : p.army > q.army ? 1 : 0))
@@ -410,12 +424,11 @@ export function playTurn(plan: TurnPlan, host: TpHost): TurnPlayer {
     const y = mr.top + q[1] * sc
     return x >= wr.left - EDGE_PAD && x <= wr.right + EDGE_PAD && y >= wr.top - EDGE_PAD && y <= wr.bottom + EDGE_PAD
   }
-  /** 한 토막 걸음의 px 마디 — 두 끝의 말 자리가 다르면(고을 ↔ 길 위) 그 사이를 고르게 잇는다 */
+  // Join the road from the visible token, follow the road itself, then step out to the destination token.
   const legPx = (l: TpLeg): Pt[] => {
     const a = l.a === 'node' ? offNode : offRoad
     const b = l.b === 'node' ? offNode : offRoad
-    const pts = resample(l.pts, STEPS)
-    return pts.map((p, i) => { const t = i / (pts.length - 1); return px(p, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]) })
+    return [px(l.pts[0]!, a), ...l.pts.map(p => px(p)), px(l.pts[l.pts.length - 1]!, b)]
   }
 
   // 화면 밖은 거른다 — 카메라는 그대로 (형이 보는 곳만) · 거른 것은 처음부터 지도에 그대로 보인다
@@ -476,18 +489,21 @@ export function playTurn(plan: TurnPlan, host: TpHost): TurnPlayer {
     el.style.cssText = `width:${ww.toFixed(1)}px;height:${H.toFixed(1)}px;--tc:${w.look.c};--tc2:${w.look.c2}`
     const k = ((([...w.army].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7)) % 97) + 97) % 97 / 97
     el.innerHTML = `<i class="tply-fl"></i><i class="tply-b"><i class="tply-sq${sq.r !== undefined ? ' v2' : ''}${sq.m === true ? ' mg' : ''}" style="--ar:${sq.ar.toFixed(3)};${sq.r !== undefined ? `--r:${sq.r.toFixed(3)};` : ''}--k:${k.toFixed(2)}"><u style="background-image:url('${sq.src}')"></u></i></i>`
-    // 같은 길을 함께 걷는 군대가 한 몸으로 겹치지 않게 옆으로 조금씩
+    // Spread the tokens at their resting positions. On the road they follow its centerline.
     const jx = ((i % 3) - 1) * ww * 0.35
-    const tr = (p: Pt): string => `translate(${(p[0] - ww / 2 + jx).toFixed(1)}px, ${(p[1] - H).toFixed(1)}px)`
+    const tokenPoint = (p: Pt): Pt => [p[0] + jx, p[1]]
+    const tr = (p: Pt): string => `translate(${(p[0] - ww / 2).toFixed(1)}px, ${(p[1] - H).toFixed(1)}px)`
     const faceLeft = (p: Pt[]): boolean => p[p.length - 1]![0] < p[0]![0] - 0.5
     const first = x.go ?? x.back!
-    el.style.transform = tr(first[0]!)
+    el.style.transform = tr(tokenPoint(first[0]!))
     el.classList.toggle('flip', faceLeft(first))
     const t0 = x.go !== null ? T.walkAt[i]! : x.clash >= 0 ? T.clashAt[x.clash]! : x.back !== null ? T.backAt[i]! : host.lead
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: t0, fill: 'backwards' })
     layer.append(el)
     const move = (pts: Pt[], t: number, ms: number): void => {
-      el.animate(pts.map((p, j) => ({ transform: tr(p), offset: j / (pts.length - 1) })), { duration: ms, delay: t, fill: 'forwards', easing: 'linear' })
+      const route = [tokenPoint(pts[0]!), ...pts.slice(1, -1), tokenPoint(pts[pts.length - 1]!)]
+      const sampled = resample(route, STEPS)
+      el.animate(sampled.map((p, j) => ({ transform: tr(p), offset: j / (sampled.length - 1) })), { duration: ms, delay: t, fill: 'forwards', easing: 'linear' })
     }
     if (x.go !== null) move(x.go, T.walkAt[i]!, T.walkMs)
     const stand = (t: number): void => at(t, () => { el.classList.add('rest') })

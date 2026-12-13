@@ -1,15 +1,22 @@
+import { drawFanGust, FAN_GUST, FAN_SWISH, usesFan } from '../fan-effects.ts'
+import { drawSwordTrail, basicSwordTrailProgress } from './sword-trail.ts'
 import { usesMainDuelStrip } from './sprite-source.ts'
 import { landscapeBlocked, onGameRotation } from '../ui/landscape.ts'
 /** 장수 겨루기: 등장·격투·결과를 시험판과 본편에서 함께 쓴다. */
 import { type Outcome, tierOf } from './sim.ts'
-import { ARENA_REACH, COUNTER, opponent, isMaster, arenaRate, createArena, stepArena, type Fighter, type Side, type Strike } from './arena.ts'
+import { kitOfSprite } from '../raid/hero-kit.ts'
+import { COUNTER, opponent, isMaster, arenaRate, createArena, stepArena, type Fighter, type Side, type Strike } from './arena.ts'
 import { duelRepresentative, duelRepresentatives } from './representative-roster.ts'
 import { cutHeroPath } from '../ui/cutin-band.ts'
 import { drawVersus } from './versus.ts'
 import { grabReaction } from './grab-reaction.ts'
+import { basicEffectGeometry, grabEffectGeometry, type EffectView } from './weapon-effect-geometry.ts'
+import { drawWeaponCue, drawWeaponGround, weaponCueExpired, type WeaponCue } from './weapon-effects.ts'
+import { drawDuelImpact, duelImpact, type DuelImpact, type ImpactKind, type ImpactTrail } from './impact-effects.ts'
+import { arenaSpriteScale, gaonBodyFrame, isDaggerSide, projectArenaPoint, usesDaggerContact, type ArenaGeometry } from './contact-geometry.ts'
 import { grabSkillAction, observeRepresentativeAttack, rangedRepresentative, representativeAttackCel, representativeGrab, type RepresentativeAttack } from './representative-motion.ts'
-import { basicFile } from '../raid/basic-motion.ts'
-import { basicRootX, combatPlateScale, nativeCombatPlate, walkRegistration } from '../raid/hero-registration.ts'
+import { basicFile, basicRecoveryFrame } from '../raid/basic-motion.ts'
+import { basicRootX, combatPlateScale, nativeCombatPlate, snapCelOrigin, walkRegistration } from '../raid/hero-registration.ts'
 import { drawPaintedSkill, skillCel, skillCelFile } from '../raid/skill-cels.ts'
 import { signatureCel, signatureKit } from '../raid/signature-moves.ts'
 import { drawSignature } from '../raid/signature-view.ts'
@@ -20,9 +27,10 @@ import { pn } from '../i18n/raid.ts'
 import { makeRng } from '../core/rng.ts'
 import { AWAKEN_ART, AWAKEN_LOOP, loopFile } from '../realm/data/awaken-art.ts'
 import { SPRITE_PX } from '../realm/data/spritePx.ts'
-import { DUEL_ATLASES, LEGACY_ATLAS, arenaAttackFrame, fighterMotion, pxAtlas, type FighterAtlas } from './fighter-motion.ts'
+import { DUEL_ATLASES, LEGACY_ATLAS, arenaAttackFrame, arenaWalkFrame, fighterMotion, pxAtlas, type FighterAtlas } from './fighter-motion.ts'
 import { HAEBI_KO as KO, HAEBI_END as KO_END } from '../tune/params.ts'
 import { fallCells, fallTime, koSkippable } from '../raid/ko.ts'
+import { representativeReactionFile, representativeReactionPlate } from '../raid/representative-reaction.ts'
 import { STRIP_CELLS, usesCompanion } from '../raid/hero-idle.ts'
 import { companionPlace } from '../raid/strip-geom.ts'
 import { HitClock, drawHitPortrait, hitArtKey, hitArtPath, hitFocusSlide, hitStrength, type HitForm } from '../ui/hit-portrait.ts'
@@ -102,6 +110,7 @@ const img = (src: string, fallback?: string): HTMLImageElement => {
   void i.decode().catch(() => undefined)
   return i
 }
+const weaponFxSheet = img('realm/duel/weapon-impact.png')
 const bg = img(cfg.bg ?? 'realm/battle/battle-field.jpg')
 /** 흥분한 군사 줄 (형 11-11: 전쟁통 한가운데니 군중은 군사 · 누끼로 바탕 위에) — 뒤쪽은 카메라를 보는 줄 · 앞줄은 등을 보이는 줄 */
 const crowdBack = [1, 2, 3, 4, 5, 6].map((i) => [img(`realm/duel/crowd/f${i}.png`)]) // 정면(소리치는) 군사 낱장
@@ -126,10 +135,10 @@ const grabMoves = {
   me: representatives.me ? representativeGrab(representatives.me.sprite) : null,
   foe: representatives.foe ? representativeGrab(representatives.foe.sprite) : null,
 }
-const reaches = representative ? {
-  me: representatives.me?.reach ?? ARENA_REACH,
-  foe: representatives.foe?.reach ?? ARENA_REACH,
-} : undefined
+const weapons = {
+  me: kitOfSprite(cfg.me.sprite.replace(/^aw[12]-/, '')),
+  foe: kitOfSprite(cfg.foe.sprite.replace(/^aw[12]-/, '')),
+}
 const repArt = (side: Side) => {
   const hero = representatives[side]
   const basic = hero && basicFile(hero.sprite, hero.kit)
@@ -145,6 +154,10 @@ const strip = (s: string): HTMLImageElement => pxMode
   : img(`realm/anim2/gen-${s}.png`)
 const sprMe = strip(cfg.me.sprite)
 const sprFoe = strip(cfg.foe.sprite)
+const reactionImages = new Map([...new Set([cfg.me.sprite, cfg.foe.sprite])].flatMap(sprite => {
+  const path = pxMode ? representativeReactionFile(sprite) : undefined
+  return path ? [[sprite, img('realm/' + path)] as const] : []
+}))
 const foePid = cfg.foe.portrait
 const mePid = cfg.me.portrait
 function entranceArt(side: DuelSide) {
@@ -224,9 +237,11 @@ function noise(dur: number, vol: number, lp: number, delay = 0): void {
  * 형 11-09 고름: 막음·정확·연타 튕김·연타 맞음 셋·내가 맞음·체간 무너짐·겨루기 시작 = 형이 받아 준 것(_h) · 치명 베기 = crit_a · 적장 휘두름 = swing_b.
  * 연타 맞음은 셋을 번갈아 (같은 소리가 연달아 나지 않게 · 촥촥촥이 다르게). 주소의 ?sfx=good:b 로 후보(a·b·c)를 바꿔 듣는다.
  */
-type SndSlot = 'good' | 'hurt' | 'swing' | 'rushHit' | 'intro' | 'parry' | 'heavy' | 'break'
+type SndSlot = 'fanSwish' | 'fanGust' | 'good' | 'hurt' | 'swing' | 'rushHit' | 'intro' | 'parry' | 'heavy' | 'break' | 'evade'
 const SND_FILES: Record<SndSlot, readonly string[]> = {
-  break: ['break_h.mp3'], parry: ['perfect_h1.mp3', 'perfect_h2.mp3'], heavy: ['crit_a.ogg'],
+  fanSwish: ['../raid/' + FAN_SWISH.split('/').at(-1)!],
+  fanGust: ['../raid/' + FAN_GUST.split('/').at(-1)!],
+  evade: ['evade.wav'], break: ['break_h.mp3'], parry: ['perfect_h1.mp3', 'perfect_h2.mp3'], heavy: ['crit_a.ogg'],
   good: ['good_h.mp3'], hurt: ['hurt_h.mp3'], swing: ['swing_b.ogg'],
   rushHit: ['rushHit_h1.mp3', 'rushHit_h2.mp3', 'rushHit_h3.mp3'], intro: ['intro_h.wav'],
 }
@@ -274,9 +289,23 @@ function startBgm(): void { if (bgm !== null && bgm.paused) void bgm.play().catc
 onDoc('visibilitychange', () => { if (document.hidden) bgm?.pause(); else if (bgmStarted) startBgm() })
 let bgmStarted = false
 const SFX = {
-  good: () => { snd('swing', 0.5); if (!snd('good')) { tone(1150, 0.2, 'triangle', 0.2); noise(0.05, 0.3, 6000) } },
-  miss: () => { snd('swing', 0.6); if (!snd('hurt')) { noise(0.25, 0.75, 650); tone(110, 0.25, 'sine', 0.45, 0.5) } },
+  evade: () => {
+    let gain = 1
+    if (params.has('silent')) return
+    try {
+      if (localStorage.getItem('hanbal.realm.mute') === '1') return
+      const set = Number(localStorage.getItem('hanbal.realm.volume.sfx') ?? 1)
+      if (Number.isFinite(set)) gain = Math.max(0, Math.min(1, set))
+    } catch { /* Storage is optional in embedded play. */ }
+    if (gain > 0 && !snd('evade', .84 * gain)) {
+      noise(.09, .23 * gain, 3200)
+      noise(.07, .18 * gain, 620, .11)
+    }
+  },
+  good: (swing = true) => { if (swing) snd('swing', 0.5); if (!snd('good')) { tone(1150, 0.2, 'triangle', 0.2); noise(0.05, 0.3, 6000) } },
+  miss: (swing = true) => { if (swing) snd('swing', 0.6); if (!snd('hurt')) { noise(0.25, 0.75, 650); tone(110, 0.25, 'sine', 0.45, 0.5) } },
   rushHit: () => { if (!snd('rushHit', 0.8)) { noise(0.08, 0.45, 2200); tone(260, 0.07, 'square', 0.08, 0.6) } },
+  fan: (strong: boolean) => { if (!snd(strong ? 'fanGust' : 'fanSwish', strong ? .72 : .58)) noise(strong ? .23 : .10, .18, 1800) },
   flag: () => { bgmStarted = true; startBgm(); if (!snd('intro')) { tone(220, 0.5, 'sawtooth', 0.12, 2); noise(0.6, 0.25, 900) } },
 }
 loadSounds() // 처음부터 받아 둔다 (소리판은 첫 손짓에 깨어난다)
@@ -293,13 +322,16 @@ const loaded = (im: HTMLImageElement | null): boolean => im === null || (im.comp
 const fightArtReady = (): boolean => loaded(sprMe) && loaded(sprFoe) && loaded(foeArt) &&
   loaded(guardArt) && DUEL_SIDES.every(side => loaded(representativeArt[side].basic) && loaded(representativeArt[side].skill))
 
-let duel = createArena({ seed, muMe, muFoe, tier, foeParryMaster:cfg.foe.parryMaster === true }, reaches, grabMoves)
+const geometry: ArenaGeometry = { sprites: { me: cfg.me.sprite, foe: cfg.foe.sprite }, representative, px: pxMode,
+  viewport: { width: 0, height: 0 }, calm: calmMotion }
+const fitted = usesDaggerContact(geometry)
+let duel = createArena({ seed, muMe, muFoe, tier, weapons, foeParryMaster:cfg.foe.parryMaster === true }, undefined, grabMoves, geometry)
 const contactTick: Record<Side, number> = { me: -1, foe: -1 }
 const representativeAttacks: Record<Side, RepresentativeAttack | undefined> = { me: undefined, foe: undefined }
 const representativePose: Record<Side, { name: string; cel: number; face: number } | null> = { me: null, foe: null }
 type RangedKit = 'bow' | 'sling' | 'magic'
 type Point = { x: number; y: number }
-interface DuelShot { kit: RangedKit; from: Point; to: Point; started: number; connected: boolean }
+interface DuelShot { kit: RangedKit; from: Point; to: Point; started: number; connected: boolean; fan?: 'swish' | 'gust' }
 const shots: DuelShot[] = []
 const controls = arenaControls(host, advanceScreen)
 cleanups.push(controls.close)
@@ -310,6 +342,8 @@ interface Pop { x: number; y: number; vx: number; vy: number; text: string; colo
 interface Spark { x: number; y: number; vx: number; vy: number; t0: number; life: number; color: string }
 const pops: Pop[] = []
 const sparks: Spark[] = []
+const impacts: DuelImpact[] = []
+const weaponCues: WeaponCue[] = []
 let hurtAt = -1e9
 let foeHurtAt = -1e9
 
@@ -500,6 +534,8 @@ function resize(): void {
   safeTopPx = -1; rewarm = true
   dpr = Math.min(dprCap, devicePixelRatio || 1)
   W = innerWidth; H = innerHeight
+  geometry.viewport = { width: W, height: H }
+  impacts.length = 0; weaponCues.length = 0
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr)
 }
 on('resize', resize)
@@ -540,13 +576,13 @@ flagBtn?.addEventListener('click', () => {
 skipBtn.addEventListener('click', fight)
 
 function begin(): void {
-  duel = createArena({ seed, muMe, muFoe, tier, foeParryMaster:cfg.foe.parryMaster === true }, reaches, grabMoves)
+  duel = createArena({ seed, muMe, muFoe, tier, weapons, foeParryMaster:cfg.foe.parryMaster === true }, undefined, grabMoves, geometry)
   contactTick.me = contactTick.foe = -1
   representativeAttacks.me = representativeAttacks.foe = undefined
   representativePose.me = representativePose.foe = null
   shots.length = 0
   controls.show(false)
-  pops.length = 0; sparks.length = 0
+  pops.length = 0; sparks.length = 0; impacts.length = 0; weaponCues.length = 0
   acc = 0; last = 0; shake = 0
   hurtAt = -1e9; foeHurtAt = -1e9; meHit.reset(); foeHit.reset()
   mode = 'intro'; modeAt = performance.now(); endAt = 0; fightWantAt = -1
@@ -610,11 +646,14 @@ const RESULT: Record<string, { word: string; col: string }> = {
 }
 let endAt = 0
 const END_MS = 1500
-/** 쓰러짐 KO 막 길이(ms) — 끝이 쓰러짐(ko · kod)이면 맞은 멈춤 + 쓰러지는 칸 + 누운 채 멈춤 뒤에 결과 글 (HAEBI_KO) · 그 밖은 0 */
+/** Show the result when all defeated fighters have finished falling. */
 function koMs(): number {
-  if (duel.over !== 'ko' && duel.over !== 'kod') return 0
-  const a = atlasOf(duel.over === 'ko' ? sprFoe : sprMe)
-  return (KO_END.defeat.freeze + fallTime(fallCells(a.fall, a.hit, a.dead)) + KO.hold) * 1000
+  if (duel.over === null || (duel.me.hp > 0 && duel.foe.hp > 0)) return 0
+  const duration = (im: HTMLImageElement): number => {
+    const a = atlasOf(im)
+    return (KO_END.defeat.freeze + fallTime(fallCells(a.fall, a.hit, a.dead)) + KO.hold) * 1000
+  }
+  return Math.max(duel.me.hp === 0 ? duration(sprMe) : 0, duel.foe.hp === 0 ? duration(sprFoe) : 0)
 }
 function drawEnd(now: number): void {
   const r = RESULT[duel.over ?? 'draw'] as { word: string; col: string }
@@ -649,48 +688,137 @@ function burst(x: number, y: number, n: number, color: string, speed: number, no
     sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t0: now, life: 320 + (i % 5) * 70, color })
   }
 }
-function position(f: Fighter) {
+function position(f: Point): Point {
   // 원근이 있는 들판. 위쪽 HUD와 아래 조작 영역 사이에 발을 놓는다.
-  return { x: W * (.07 + .86 * f.x / 100), y: H * (.46 + .39 * f.y / 52) }
+  return projectArenaPoint(f, geometry.viewport, fitted)
 }
 const SHOT_MS: Record<RangedKit, number> = { bow: 140, sling: 175, magic: 240 }
 const SHOT_COLOR: Record<RangedKit, string> = { bow: '#fff0bc', sling: '#f1d0a3', magic: '#ffe68e' }
 
-function addRepresentativeShot(kit: RangedKit, side: Side, to: Point, now: number, connected: boolean): void {
-  const from = position(duel[side])
-  from.y -= H * .115
-  if (connected) {
-    const d = Math.hypot(to.x - from.x, to.y - H * .115 - from.y) || 1
-    const stop = Math.min(H * .028, d * .22) / d
-    to = { x: to.x + (from.x - to.x) * stop, y: to.y + (from.y + H * .115 - to.y) * stop }
+function torso(point: Point): Point {
+  const at = position(point)
+  return { x: at.x, y: at.y - H * P.duel.impact.torsoH }
+}
+
+function nearSide(source: Side, target: Side): Point {
+  const from = torso(duel[source]), to = torso(duel[target])
+  const dx = from.x - to.x, dy = from.y - to.y
+  const d = Math.hypot(dx, dy) || 1
+  const offset = Math.min(H * P.duel.impact.nearSideH, d * .30) / d
+  return { x: to.x + dx * offset, y: to.y + dy * offset }
+}
+
+function strikePoint(e: Strike): Point {
+  return e.point ?? nearSide(opponent(e.target), e.target)
+}
+
+const fanSide = (side: Side): boolean => usesFan(cfg[side].sprite, weapons[side])
+
+function weaponTrail(side: Side): ImpactTrail {
+  const kit = weapons[side]
+  if (rangedRepresentative(kit)) return 'none'
+  return kit === 'spear' || kit === 'dagger' ? 'thrust' : 'swing'
+}
+
+function effectView(side: Side): EffectView {
+  const frame = (who: Side) => ({
+    sprite: cfg[who].sprite, foot: position(duel[who]), atlas: atlasOf(who==='me' ? sprMe : sprFoe),
+    body: representativeBodyHeight(who==='me' ? sprMe : sprFoe, cfg[who].sprite),
+  })
+  return {attacker: frame(side), defender: frame(opponent(side)), reduced: calmMotion}
+}
+
+function effectOrigin(side:Side, strike?:Strike) {
+  if (!representatives[side]) return null
+  const view=effectView(side)
+  if (strike?.contact==='counterHit' && grabMoves[side]) return grabEffectGeometry(duel,side,view,strike)
+  const swing=representativeAttacks[side]
+  return swing ? basicEffectGeometry(duel,side,swing,view,strike) : null
+}
+
+// Damage, block and parry keep their simulation point. A whiff follows the drawn weapon only.
+function impact(kind: ImpactKind, side: Side, fallback: Point, now: number, strike?: Strike): void {
+  const visual=effectOrigin(side,strike)
+  const from=visual?.from ?? torso(duel[side])
+  const point=visual?.to ?? fallback
+  const grab=strike?.contact==='counterHit'
+  if (!fanSide(side) && !calmMotion && artReady(weaponFxSheet)) {
+    const kit=weapons[side], defender=opponent(side)
+    const painter=effectView(side).attacker
+    const weapon=visual?.weapon ?? point
+    const groundSource={x:weapon.x,y:Math.max(painter.foot.y-painter.body*.06,Math.min(painter.foot.y+painter.body*.08,weapon.y))}
+    const dx=point.x-from.x, dy=point.y-from.y
+    const length=Math.hypot(dx,dy)
+    const aim=visual?.aim ?? (length ? {x:dx/length,y:dy/length} : {x:duel[side].faceX<0?-1:1,y:0})
+    const beat=visual?.beat ?? 0
+    const row=representativeAttacks[side]?.row ?? 0
+    const reverse=grab ? (kit==='dagger'||kit==='whip') && beat%2===1 : row===1 && (kit==='sword'||kit==='axe'||kit==='whip')
+    weaponCues.push({
+      kit, mode:kind==='miss' ? 'miss' : grab ? 'grab' : 'basic',
+      point:kind==='miss' && rangedRepresentative(kit) ? from : point, aim,
+      foot:position(duel[defender]), groundSource, body:painter.body, reverse, start:now,
+    })
+    if (kind==='hit' || kind==='miss') return
   }
-  shots.push({ kit, from, to: { x: to.x, y: to.y - H * .115 }, started: now, connected })
+  impacts.push(duelImpact(kind,calmMotion || artReady(weaponFxSheet) || grab ? 'none' : weaponTrail(side),from,point,now))
+}
+
+function whiffImpact(side: Side, now: number): void {
+  // Ara's painted sword sweeps through empty space as she swings.
+  if (representatives[side]?.sprite === 'ara' && artReady(representativeArt[side].basic)) return
+  if (weaponTrail(side) === 'none') return // The projectile already shows its complete path.
+  const f = duel[side], reach = duel.reach[side]
+  const dagger = duel.lastDaggerContact
+  if (dagger?.tick === duel.t && dagger.side === side) {
+    const blade = dagger.blades[0]!
+    const tip = blade.reduce((end, p) => f.faceX * (p.x - end.x) > 0 ? p : end)
+    impact('miss', side, tip, now)
+    return
+  }
+  impact('miss', side, torso({
+    x: Math.max(4, Math.min(96, f.x + f.faceX * reach)),
+    y: Math.max(3, Math.min(49, f.y + f.faceY * reach)),
+  }), now)
+}
+
+function addRepresentativeShot(kit: RangedKit, from: Point, to: Point, now: number, connected: boolean, fan?: DuelShot['fan']): void {
+  shots.push({ kit, from, to, started: now, connected, ...(fan ? { fan } : {}) })
+  if (fan) SFX.fan(fan === 'gust')
 }
 
 function updateRepresentativeAttacks(strikes: readonly Strike[], now: number): void {
   for (const side of DUEL_SIDES) {
-    const hero = representatives[side]
-    if (!hero) continue
+    const kit = weapons[side]
     const f = duel[side], target = opponent(side)
-    const swing = observeRepresentativeAttack(f, representativeAttacks[side])
+    const swing = fitted ? duel.swings[side] : observeRepresentativeAttack(f, representativeAttacks[side])
     representativeAttacks[side] = swing
-    if (!swing || swing.hitAt !== duel.t || !rangedRepresentative(hero.kit)) continue
-    const connected = strikes.some(strike => strike.target === target && ['hit', 'block', 'parry'].includes(strike.contact))
+    if (!swing || swing.hitAt !== duel.t || !rangedRepresentative(kit)) continue
+    const connected = strikes.find(strike => strike.target === target &&
+      (strike.contact === 'hit' || strike.contact === 'block' || strike.contact === 'parry'))
     if (!connected && (f.action !== 'attack' || f.since !== swing.since)) continue
-    const to = connected ? position(duel[target]) : position({
-      ...f, x: Math.max(4, Math.min(96, f.x + swing.aimX * hero.reach)),
-      y: Math.max(3, Math.min(49, f.y + swing.aimY * hero.reach)),
+    const to = connected ? strikePoint(connected) : torso({
+      x: Math.max(4, Math.min(96, f.x + swing.aimX * duel.reach[side])),
+      y: Math.max(3, Math.min(49, f.y + swing.aimY * duel.reach[side])),
     })
-    addRepresentativeShot(hero.kit, side, to, now, connected)
+    const visual=effectOrigin(side,connected)
+    addRepresentativeShot(kit, visual?.from ?? torso(f), visual?.to ?? to, now, connected !== undefined, fanSide(side) ? 'swish' : undefined)
+    if (!connected) impact('miss',side,to,now)
   }
 }
 
 function drawRepresentativeShots(now: number): void {
   for (let i = shots.length - 1; i >= 0; i--) {
     const shot = shots[i]!
-    const t = (now - shot.started) / SHOT_MS[shot.kit]
+    const t = (now - shot.started) / (shot.fan === 'gust' ? 380 : SHOT_MS[shot.kit])
     if (t >= 1) { shots.splice(i, 1); continue }
     const { from, to, kit } = shot
+    if (shot.fan) {
+      const strong = shot.fan === 'gust'
+      const direction = Math.sign(to.x - from.x) || 1
+      const reach = direction * Math.max(H * .06, Math.abs(to.x - from.x))
+      drawFanGust(ctx, from.x, from.y, reach, to.y - from.y - H * (strong ? .08 : .035), strong ? 3 : 1, t)
+      continue
+    }
     // Impact is in the current arena tick. Keep the last part of the flight
     // briefly visible, while a miss continues onward along the original aim.
     const k = shot.connected ? 1 : Math.min(1, .28 + t * 1.35)
@@ -722,14 +850,12 @@ function drawRepresentativeShots(now: number): void {
   }
 }
 
-function grabImpact(side:Side, kit:NonNullable<ReturnType<typeof representativeGrab>>['kit'], now:number): void {
-  const target = position(duel[opponent(side)])
-  const color = rangedRepresentative(kit) ? SHOT_COLOR[kit] : kit === 'dagger' ? '#e5edff' : '#ffd7a1'
-  if (rangedRepresentative(kit)) addRepresentativeShot(kit, side, target, now, true)
-  if (!calmMotion) {
-    burst(target.x, target.y - H * .115, kit === 'axe' || kit === 'spear' ? 19 : 12, color, kit === 'axe' ? 5 : 3.5, now)
-    shake = P.duel.shake * (kit === 'axe' || kit === 'spear' ? .75 : .40)
-  }
+function grabImpact(side:Side, kit:NonNullable<ReturnType<typeof representativeGrab>>['kit'], now:number, strike:Strike): void {
+  const visual=effectOrigin(side,strike)
+  const point=visual?.to ?? strikePoint(strike)
+  if (rangedRepresentative(kit)) addRepresentativeShot(kit, visual?.from ?? torso(duel[side]), point, now, true, fanSide(side) ? 'gust' : undefined)
+  impact('hit',side,point,now,strike)
+  if (!calmMotion) shake = P.duel.shake * (kit === 'axe' || kit === 'spear' ? .75 : .40)
   if (kit === 'axe' || kit === 'spear') {
     if (!snd('heavy', .75)) SFX.rushHit()
   } else SFX.rushHit()
@@ -740,26 +866,33 @@ function contact(e: Strike, now: number): void {
   const attacker = opponent(e.target)
   if ((e.contact === 'hit' || e.contact === 'block') && duel[attacker].hitAt === duel.t) contactTick[attacker] = duel.t
   const p = position(f), y = p.y - H * .12
+  const labelOffset = Math.sign(p.x - position(duel[attacker]).x) * H * P.duel.impact.labelSideH
+  const labelY = y - H * P.duel.impact.labelLiftH
   if (e.contact === 'parry' || e.contact === 'grapple') {
     const parry = e.contact === 'parry'
-    if (parry) {
-      if (!snd('parry')) tone(2050,.25,'triangle',.19)
-    } else if (!snd('break',.9)) {
-      tone(110,.35,'triangle',.38,.35)
-    }
+    const counter = duel.counter
+    const opened = parry && counter?.kind === 'opening' && counter.owner === e.target && counter.since === duel.t
+    const postureBreak = !parry && counter?.kind === 'grapple' && counter.breaksPosture
+    if (parry && !snd('parry')) tone(2050,.25,'triangle',.19)
+    if ((opened || postureBreak) && !snd('break',.9)) tone(110,.35,'triangle',.38,.35)
     const color = parry ? '#effcff' : '#ffd57b'
-    if (!calmMotion) burst(p.x,y,parry ? 18 : 12,color,4,now)
-    if (parry) pops.push({ x:p.x,y,vx:0,vy:-H*.10,text:tr(ours ? 'duel.parry' : 'duel.enemyParry'),color,t0:now,size:Math.max(20,H*.06) })
+    if (parry) impact('parry', attacker, strikePoint(e), now, e)
+    else if (!calmMotion) {
+      const caught = grabMoves[attacker] ? grabEffectGeometry(duel,attacker,effectView(attacker),e) : undefined
+      const at = caught?.to ?? nearSide(attacker,e.target)
+      burst(at.x,at.y,7,color,2.5,now)
+    }
+    if (parry) pops.push({ x:p.x + labelOffset,y:labelY,vx:0,vy:-H*.10,text:tr(ours ? 'duel.parry' : 'duel.enemyParry'),color,t0:now,size:Math.max(20,H*.06) })
     return
   }
   const grab = e.contact === 'counterHit' ? grabMoves[attacker] : null
   if (grab) {
-    grabImpact(attacker, grab.kit, now)
+    grabImpact(attacker, grab.kit, now, e)
     if (ours) { hurtAt = now; meHit.hit(now,hitStrength(e.damage,f.maxHp)) }
     else { foeHurtAt = now; foeHit.hit(now,hitStrength(e.damage,f.maxHp)) }
-  } else if (e.contact === 'block') SFX.good()
+  } else if (e.contact === 'block') SFX.good(!fanSide(attacker))
   else {
-    if (ours) { SFX.miss(); hurtAt = now; meHit.hit(now, hitStrength(e.damage, f.maxHp)) }
+    if (ours) { SFX.miss(!fanSide(attacker)); hurtAt = now; meHit.hit(now, hitStrength(e.damage, f.maxHp)) }
     else { SFX.rushHit(); foeHurtAt = now; foeHit.hit(now, hitStrength(e.damage, f.maxHp)) }
     shake = calmMotion ? 0 : P.duel.shake * .35
   }
@@ -767,9 +900,11 @@ function contact(e: Strike, now: number): void {
     tone(92, .20, 'triangle', .3, .35)
     if (!calmMotion) shake = P.duel.shake * .65
   }
-  const color = e.contact === 'block' ? '#d2eaf7' : ours ? '#ff917c' : '#ffe0a0'
-  if (!calmMotion) burst(p.x,y,8,color,3,now)
-  pops.push({ x:p.x,y,vx:0,vy:-H*.11,text:e.contact==='block'?tr('duel.block'):e.damage > 0 ? '−'+e.damage : '',color,t0:now,size:Math.max(18,H*.053) })
+  const blocked = e.contact === 'block'
+  const color = blocked ? '#d2eaf7' : ours ? '#ff917c' : '#ffe0a0'
+  if (!grab) impact(blocked ? 'block' : 'hit', attacker, strikePoint(e), now, e)
+  pops.push({ x:p.x + labelOffset,y:labelY,vx:0,vy:-H*.11,
+    text:blocked ? tr('duel.block') : e.damage > 0 ? '−'+e.damage : '',color,t0:now,size:Math.max(18,H*.053) })
 }
 
 function cover(im: HTMLImageElement, x: number, y: number, w: number, h: number): void {
@@ -779,7 +914,7 @@ function cover(im: HTMLImageElement, x: number, y: number, w: number, h: number)
 }
 const PX_NAME = /\/(gen-[^/]+)\.png/
 /** 띠 그림의 칸 표 · 도트인가 · 발 줄 — 그림 주소마다 한 번 (틀마다 주소에 정규식·includes 를 네 번씩 돌렸다) · 주소가 바뀌면(없는 그림 → 옛 띠) 다시 */
-interface SprMeta { readonly src: string; readonly atlas: FighterAtlas; readonly px: boolean; readonly feet: number | undefined }
+interface SprMeta { readonly src: string; readonly name: string; readonly atlas: FighterAtlas; readonly px: boolean; readonly feet: number | undefined }
 const SPR_META = new WeakMap<HTMLImageElement, SprMeta>()
 function sprMeta(im: HTMLImageElement): SprMeta {
   const src = im.src
@@ -787,7 +922,7 @@ function sprMeta(im: HTMLImageElement): SprMeta {
   if (m === undefined || m.src !== src) {
     const name = (PX_NAME.exec(src) ?? [])[1], sheet = src.includes('/duel/sprites/')
     const px = src.includes('/anim-px/')
-    m = { src, atlas: sheet ? DUEL_ATLASES[name?.slice(4) ?? ''] ?? LEGACY_ATLAS : px ? pxAtlas(name?.slice(4) ?? '') : LEGACY_ATLAS, px: sheet || px, feet: SPRITE_PX[name ?? '']?.feet }
+    m = { src, name: name?.slice(4) ?? '', atlas: sheet ? DUEL_ATLASES[name?.slice(4) ?? ''] ?? LEGACY_ATLAS : px ? pxAtlas(name?.slice(4) ?? '') : LEGACY_ATLAS, px: sheet || px, feet: SPRITE_PX[name ?? '']?.feet }
     SPR_META.set(im, m)
   }
   return m
@@ -805,13 +940,19 @@ function companionImg(im: HTMLImageElement): HTMLImageElement | null {
   return c
 }
 const ready = (im: HTMLImageElement | null): im is HTMLImageElement => im !== null && im.complete && im.naturalWidth > 0
-const LEAN = new WeakMap<FighterAtlas, FighterAtlas>()
-/** 지금 그릴 수 있는 칸 표 — 덧 띠가 아직이면 20 칸 넘는 칸을 뺀다 */
+const LEAN = new WeakMap<FighterAtlas, Map<number, FighterAtlas>>()
+/** Optional sheets join the active motion only once their textures are ready. */
 function atlasOf(im: HTMLImageElement): FighterAtlas {
-  const a = sprMeta(im).atlas
-  if (!a.plan || !usesCompanion(a.plan) || ready(companionImg(im))) return a
-  let lean = LEAN.get(a)
-  if (lean === undefined) { lean = pxAtlas((PX_NAME.exec(im.src) ?? [])[1]?.slice(4) ?? '', false); LEAN.set(a, lean) }
+  const { atlas, name, px } = sprMeta(im)
+  if (!px) return atlas
+  const companion = !atlas.plan || !usesCompanion(atlas.plan) || ready(companionImg(im))
+  const reaction = !reactionImages.has(name) || ready(reactionImages.get(name) ?? null)
+  if (companion && reaction) return atlas
+  const key = Number(companion) * 2 + Number(reaction)
+  let layouts = LEAN.get(atlas)
+  if (!layouts) { layouts = new Map(); LEAN.set(atlas, layouts) }
+  let lean = layouts.get(key)
+  if (!lean) { lean = pxAtlas(name, companion, reaction); layouts.set(key, lean) }
   return lean
 }
 /**
@@ -843,6 +984,24 @@ function folded(im: HTMLImageElement, cells: number): Fold | null {
 function sprite(im: HTMLImageElement, frame: number, x: number, base: number, h: number, flip: boolean, tint: string | null, registration?: (height: number) => number): void {
   if (!im.complete || im.naturalWidth === 0) return
   const meta = sprMeta(im), isPx = meta.px
+  const reaction = representativeReactionPlate(meta.name, frame)
+  const reactionImage = reaction ? reactionImages.get(meta.name) ?? null : null
+  if (reaction && ready(reactionImage)) {
+    const scale = duelPixelScale(im.naturalHeight), [left, top, width, height] = reaction.rect
+    const ox = left * scale, oy = top * scale
+    ctx.save(); ctx.translate(Math.round(x), Math.round(base)); if (flip) ctx.scale(-1, 1)
+    ctx.imageSmoothingEnabled = false
+    snapCelOrigin(ctx, ox, oy)
+    if (tint === null) ctx.drawImage(reactionImage, ...reaction.crop, ox, oy, width * scale, height * scale)
+    else {
+      if (tintCv.width < width || tintCv.height < height) { tintCv.width = Math.max(width, tintCv.width); tintCv.height = Math.max(height, tintCv.height) }
+      tintCx.clearRect(0, 0, width, height); tintCx.imageSmoothingEnabled = false
+      tintCx.globalCompositeOperation = 'source-over'; tintCx.drawImage(reactionImage, ...reaction.crop, 0, 0, width, height)
+      tintCx.globalCompositeOperation = 'source-atop'; tintCx.fillStyle = tint; tintCx.fillRect(0, 0, width, height)
+      ctx.drawImage(tintCv, 0, 0, width, height, ox, oy, width * scale, height * scale)
+    }
+    ctx.restore(); return
+  }
   // 20 칸부터는 덧 띠에서 (발 줄·배율은 본 띠 그대로) · 아직 없으면 누운 칸
   let cells = meta.atlas.cells
   const mainCh0 = im.naturalHeight
@@ -854,7 +1013,7 @@ function sprite(im: HTMLImageElement, frame: number, x: number, base: number, h:
   const cw = im.naturalWidth / cells, ch = im.naturalHeight
   const mainCh = xg !== undefined ? mainCh0 : ch   // 배율·발 줄은 본 띠 칸 높이로 (xGeom 덧 띠만 — 칸 높이가 달라도 몸 크기가 같게 · 없으면 예전 그대로)
   // 도트는 정수 배율 · 정수 자리 — 점이 네모로 또렷하게 (옛 띠는 매끄럽게 늘린다) · 발 줄(manifest)이 base 에 닿게 칸을 그만큼 내린다
-  const sc = isPx ? Math.max(1, Math.round(Math.min(W, H) * P.duel.pxFill / mainCh)) : 0 // 화면 짧은 변 기준 (폰 390 → 1배 · 데스크톱 768 → 2배)
+  const sc = isPx ? duelPixelScale(mainCh) : 0
   const w = isPx ? cw * sc : h * (cw / ch)
   let ox = -w / 2, oy = -h
   if (isPx) {
@@ -867,6 +1026,7 @@ function sprite(im: HTMLImageElement, frame: number, x: number, base: number, h:
   const src = fold?.src ?? im, sx = fold !== null ? (frame % fold.cols) * cw : frame * cw, sy = fold !== null ? Math.floor(frame / fold.cols) * ch : 0
   ctx.save(); ctx.translate(x, base); if (flip) ctx.scale(-1, 1)
   ctx.imageSmoothingEnabled = !isPx
+  if (isPx) snapCelOrigin(ctx, ox, oy)
   if (tint === null) ctx.drawImage(src, sx, sy, cw, ch, ox, oy, w, h)
   else {
     // 번쩍임은 장수 모양에만 — 따로 그린 판에서 물들여 옮긴다 (판 위에 바로 칠하면 칸 네모가 통째로 물든다)
@@ -909,20 +1069,31 @@ function grapplePose(f: Fighter, atlas: FighterAtlas, owner: Side, phase: number
     frame: grappling ? phase < clasp - .055 ? claspFrame : strike : phase < clasp ? atlas.idle[0]! : atlas.hit,
   }
 }
+function duelPixelScale(height: number): number {
+  return fitted ? arenaSpriteScale(geometry.viewport) : Math.max(1, Math.round(Math.min(W, H) * P.duel.pxFill / height))
+}
+
 function representativeBodyHeight(im: HTMLImageElement, spriteId: string): number {
   const height = im.naturalHeight
   return height > 0 && sprMeta(im).px
-    ? (SPRITE_PX['gen-' + spriteId]?.bodyPx ?? height * .7) * Math.max(1, Math.round(Math.min(W, H) * P.duel.pxFill / height))
+    ? (SPRITE_PX['gen-' + spriteId]?.bodyPx ?? height * .7) * duelPixelScale(height)
     : H * .16
 }
 
-function drawRepresentativeCel(im: HTMLImageElement, col: number, row: number, rootX: number, spriteId: string, body: number, face: number): void {
+function drawRepresentativeCel(im: HTMLImageElement, col: number, row: number, rootX: number, spriteId: string, body: number, face: number, trailProgress?: number): void {
   const nativeScale = body / (SPRITE_PX['gen-' + spriteId]?.bodyPx ?? 100)
   const scale = combatPlateScale(spriteId, nativeScale, body)
   const width = 208, height = 160
   ctx.scale(face, 1)
   ctx.imageSmoothingEnabled = false
-  ctx.drawImage(im, col * width, row * height, width, height, -rootX * scale, -150 * scale, width * scale, height * scale)
+  const left = -rootX * scale, top = -150 * scale
+  snapCelOrigin(ctx, left, top)
+  const crop = [col * width, row * height, width, height] as const
+  const rect = [left, top, width * scale, height * scale] as const
+  if (trailProgress !== undefined) {
+    drawSwordTrail(ctx, { source: im.src, id: row * 8 + col, crop, rect }, trailProgress, calmMotion)
+  }
+  ctx.drawImage(im, ...crop, ...rect)
 }
 
 function drawRepresentativeFighter(side: Side, f: Fighter, im: HTMLImageElement): boolean {
@@ -970,7 +1141,15 @@ function drawRepresentativeFighter(side: Side, f: Fighter, im: HTMLImageElement)
     const cel = representativeAttackCel(swing, duel.t)
     if (cel === null) return false
     representativePose[side] = { name: 'attack', cel, face: swing.face }
-    drawRepresentativeCel(art.basic, cel % 8, swing.row, basicRootX(hero.sprite), hero.sprite, body, swing.face)
+    const recovery = basicRecoveryFrame(hero.sprite, cel)
+    if (recovery !== null && sprMeta(im).px && ready(im)) {
+      sprite(im, recovery, 0, 0, H * .23, swing.face < 0, null)
+    } else {
+      const progress = hero.sprite === 'ara' ? basicSwordTrailProgress({
+        started: swing.since, duration: swing.readyAt - swing.since, contact: swing.hitAt - swing.since,
+      }, duel.t) : undefined
+      drawRepresentativeCel(art.basic, cel % 8, swing.row, basicRootX(hero.sprite), hero.sprite, body, swing.face, progress)
+    }
     return true
   }
   return false
@@ -979,17 +1158,20 @@ function drawRepresentativeFighter(side: Side, f: Fighter, im: HTMLImageElement)
 function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
   const isMe = f === duel.me, atlas = atlasOf(im)
   const side = isMe ? 'me' : 'foe'
-  const lost = isMe ? duel.over === 'kod' : duel.over === 'ko'
+  const lost = duel.over !== null && f.hp === 0
   const kind = !lost && duel.over !== null ? 'idle' : f.action
   const age = (duel.t - f.since) * 1000 / P.duel.hz
   let frame = !lost && kind === 'attack'
     ? arenaAttackFrame(atlas, duel.t, f.since, f.hitAt, f.readyAt, duel.t < f.hitAt || contactTick[isMe ? 'me' : 'foe'] === f.hitAt)
-    : fighterMotion(atlas, { kind, t0: now - age }, now, false, lost ? 'dead' : null, lost ? now - endAt : undefined, calmMotion).frame
-  const stride = Math.floor(duel.t / Math.max(1,P.duel.hz*.095))
+    : fighterMotion(atlas, { kind, t0: now - age }, now, false, lost ? 'dead' : null, lost ? now - endAt : undefined, calmMotion, (f.readyAt - f.since) * 1000 / P.duel.hz).frame
   if (!lost && f.walking && kind === 'idle') {
-    frame = atlas.attack[0] === 5 ? 1 + stride % 4 : 4 + stride % 8
+    frame = arenaWalkFrame(atlas, duel.t)
   } else if (!lost && kind === 'guard') {
     frame = atlas.guard[atlas.guard.length - 1] ?? frame
+  }
+  if (fitted && !lost && duel.over === null && geometry.sprites[side] === 'gaon' &&
+      (kind === 'idle' || kind === 'hit')) {
+    frame = gaonBodyFrame(f, duel.t, geometry.companion, calmMotion)
   }
   const counter = duel.counter
   const phase = counter ? (duel.t - counter.since) / P.duel.hz : 0
@@ -1014,6 +1196,11 @@ function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
   if (reaction && !calmMotion) {
     ctx.rotate(away * reaction.lean)
     ctx.scale(1, 1 - reaction.crouch)
+  }
+  if (isMe && duel.evade && !lost && !calmMotion) {
+    const remaining = Math.max(0, (f.readyAt - duel.t) / (f.readyAt - duel.evade.since))
+    ctx.rotate(duel.evade.x * remaining * .16)
+    ctx.scale(1, 1 - remaining * .15)
   }
   if (paired) ctx.rotate(paired.tilt)
   else if (recoil) ctx.rotate(-f.faceX * recoil * (deflected ? .18 : .035))
@@ -1165,10 +1352,19 @@ function drawDuel(now: number): void {
   if (crowdReady(crowdFar)) drawCrowd(crowdRow(crowdFar, 0, W, ft - H * R.crowdFarLift, H * R.crowdFarH, 3, CROWD_SHADE_FAR, { refH: FAR_REF_H, faceCenter: true }), now, R.crowdBob * 0.4 * cheer, R.crowdFarAlpha)
   if (crowdReady(crowdBack)) drawCrowd(crowdRow(crowdBack, 0, W, ft + H * R.crowdBackFeet, H * R.crowdBackH, 1, CROWD_SHADE_BACK), now, R.crowdBob * 0.6 * cheer, R.crowdBackAlpha)
   pm('crowdBack')
+  for (const cue of weaponCues) drawWeaponGround(ctx,cue,now)
   const fighters = duel.me.y <= duel.foe.y ? [duel.me,duel.foe] : [duel.foe,duel.me]
   for (const fighter of fighters) arenaFighter(fighter, fighter === duel.me ? sprMe : sprFoe, now)
-  if (representative) drawRepresentativeShots(now)
-  // 불꽃
+  drawRepresentativeShots(now)
+  for (let i=weaponCues.length-1;i>=0;i--) {
+    const cue=weaponCues[i]!
+    if (weaponCueExpired(cue,now)) weaponCues.splice(i,1)
+    else drawWeaponCue(ctx,weaponFxSheet,cue,now)
+  }
+  for (let i = impacts.length - 1; i >= 0; i--) {
+    if (!drawDuelImpact(ctx, impacts[i]!, now, H, calmMotion)) impacts.splice(i, 1)
+  }
+  // 잡기 불꽃
   for (let i = sparks.length - 1; i >= 0; i--) {
     const s = sparks[i] as Spark; const age = now - s.t0
     if (age > s.life) { sparks.splice(i, 1); continue }
@@ -1313,16 +1509,27 @@ function frame(now: number): void {
         if (acc < wallMs) break
         acc -= wallMs
         const resolvingCounter = duel.counter !== null
+        if (fitted) geometry.companion = ready(companionImg(geometry.sprites.me === 'gaon' ? sprMe : sprFoe))
         const strikes = stepArena(duel, controls.read())
-        if (representative) updateRepresentativeAttacks(strikes, now)
+        if (duel.evade?.since === duel.t) SFX.evade()
+        updateRepresentativeAttacks(strikes, now)
         for (const strike of strikes) contact(strike, now)
-        if (!resolvingCounter && (['me', 'foe'] as const).some(side =>
-          duel[side].action === 'attack' && duel[side].hitAt === duel.t &&
-          !strikes.some(strike => strike.target === opponent(side)))) {
-          snd('swing', P.duel.whiffGain)
+        if (!resolvingCounter) {
+          let whiffed = false
+          for (const side of DUEL_SIDES) {
+            if (duel[side].action !== 'attack' || strikes.some(strike => strike.target === opponent(side))) continue
+            const dagger = duel.lastDaggerContact
+            const finished = isDaggerSide(duel, side)
+              ? dagger?.side === side && dagger.tick === duel.t && dagger.lastActiveTick
+              : duel[side].hitAt === duel.t
+            if (!finished) continue
+            whiffImpact(side, now)
+            if (!fanSide(side)) whiffed = true
+          }
+          if (whiffed) snd('swing', P.duel.whiffGain)
         }
       }
-      controls.state(duel.me.action === 'guard' && duel.t < duel.me.readyAt, duel.counter)
+      controls.state(duel.me.action === 'guard' && duel.t < duel.me.readyAt, duel.counter, duel.evade ? 'active' : duel.t < duel.evadeReadyAt ? 'cooldown' : 'ready')
       if (duel.over !== null) {
         mode = 'end'; endAt = now; controls.show(false)
       }

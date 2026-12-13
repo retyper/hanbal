@@ -37,29 +37,7 @@ export function smoothPath(p: readonly Pt[]): string {
   return d
 }
 
-/** smoothPath 가 그리는 곡선 위의 점들 — 구간마다 n 등분 (길이 서로·금과 엇갈리는지 잴 때 · roadlayout · tools/realm-tangle.ts) */
-export function curvePts(p: readonly Pt[], n = 6): Pt[] {
-  if (p.length <= 2) return p.slice()
-  const out: Pt[] = [p[0]!]
-  for (let i = 0; i < p.length - 1; i++) {
-    const p0 = p[Math.max(0, i - 1)]!
-    const p1 = p[i]!
-    const p2 = p[i + 1]!
-    const p3 = p[Math.min(p.length - 1, i + 2)]!
-    const c1: Pt = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]
-    const c2: Pt = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
-    for (let k = 1; k <= n; k++) {
-      const t = k / n
-      const u = 1 - t
-      const a = u * u * u
-      const b = 3 * u * u * t
-      const c = 3 * u * t * t
-      const d = t * t * t
-      out.push([a * p1[0] + b * c1[0] + c * c2[0] + d * p2[0], a * p1[1] + b * c1[1] + c * c2[1] + d * p2[1]])
-    }
-  }
-  return out
-}
+export { curvePts } from '../../realm/data/regions/route-curve.ts'
 
 /** 두 선분 ab · cd 가 엇갈리는 자리 (끝끼리 닿는 것은 빼고) — 없으면 null */
 export function segCross(a: Pt, b: Pt, c: Pt, d: Pt): Pt | null {
@@ -224,10 +202,7 @@ export function landClipSvg(region: RegionId, W: number, H: number): string {
  * 길마다 고른 간격으로 점을 다시 찍고, 다른 길의 점과 `gap` 보다 가까우면 서로 밀어 낸다 (세 번).
  * 두 끝 고을 둘레(`endR`)는 그대로 둔다 — 고을에서 길이 갈라지는 자리는 모여야 맞다. 판마다 한 번 셈해 둔다.
  */
-const sepCache = new Map<string, Map<string, Pt[]>>()
-export function separatedRoutes(key: string, routes: ReadonlyArray<readonly [string, readonly Pt[]]>, gap: number, endR: number): Map<string, Pt[]> {
-  const hit = sepCache.get(key)
-  if (hit !== undefined) return hit
+export function separatedRoutes(routes: ReadonlyArray<readonly [string, readonly Pt[]]>, gap: number, endR: number): Map<string, Pt[]> {
   const step = gap * 0.8
   // 다시 찍기 — 꺾은선을 step 간격으로
   const pts = routes.map(([id, p]) => {
@@ -281,7 +256,5 @@ export function separatedRoutes(key: string, routes: ReadonlyArray<readonly [str
       }
     }
   }
-  const res = new Map(pts.map((r) => [r.id, r.out as Pt[]]))
-  sepCache.set(key, res)
-  return res
+  return new Map(pts.map((r) => [r.id, r.out as Pt[]]))
 }

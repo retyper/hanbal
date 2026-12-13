@@ -5,6 +5,7 @@ import { HAEBI_ANIM as A, HAEBI_RUN as C } from '../src/tune/params.ts'
 import { createHaebi, stepHaebi, spawnMob, KITS, type HaebiRun, type Kit } from '../src/raid/haebi.ts'
 import { attackFrame, attackRole, heroPose } from '../src/raid/hero-motion.ts'
 import { heroFrame } from '../src/raid/haebi-view.ts'
+import { hasRegisteredWalk } from '../src/raid/hero-registration.ts'
 
 const idle = { x: 0, y: 0 }
 const opts = { stride: 70, cells: 4 }
@@ -172,4 +173,22 @@ test('반대 방향으로 이동해도 남은 공격 칸은 같은 쪽이며 걸
   }
   stepHaebi(s, { x: 1, y: 0 }, 1 / 120)
   assert.equal(heroPose(s, opts).face, 1)
+})
+
+
+test('각성 소서노의 그려진 체중 이동은 열전에서 몸통을 다시 늘이거나 기울이지 않는다', () => {
+  for (const path of ['anim-px/gen-aw1-soseono.png', 'anim-px/gen-aw1-soseono_hd.png']) {
+    const run = createHaebi(3, 'stage', 'spear')
+    run.spawn = 99
+    const options = { stride: 70, cells: 8, registeredWalk: hasRegisteredWalk(path) }
+    const drawn = new Set<number>()
+    heroPose(run, options)
+    for (let tick = 0; tick < 100; tick++) {
+      stepHaebi(run, {x: 1, y: 0}, 1 / 120)
+      const pose = heroPose(run, options)
+      drawn.add(pose.frame)
+      assert.deepEqual([pose.sx, pose.sy, pose.lean], [1, 1, 0], path)
+    }
+    assert.equal(drawn.size, 8)
+  }
 })

@@ -25,22 +25,22 @@ export function isCapitalNode(r: Realm, node: string): boolean {
 
 /** 그 고을과 길로 맞닿은 고을 — id 순서 */
 function nextTo(r: Realm, node: string): string[] {
-  const out: string[] = []
+  const out = new Set<string>()
   for (const ed of Object.values(r.edges)) {
-    if (ed.a === node) out.push(ed.b)
-    else if (ed.b === node) out.push(ed.a)
+    if (ed.a === node) out.add(ed.b)
+    else if (ed.b === node) out.add(ed.a)
   }
-  return out.sort()
+  return [...out].sort()
 }
 
 // ───────── 여러 곳이 함께 묻는 셈
 
 /** 그 나라 군대가 이 길로 숨어 갈 때 더 숨는 몫 — 갈대밭(갈대·나루 길) · 뱃길(바닷길) */
-export function concealBonus(r: Realm, faction: string | null | undefined, kind: EdgeKind): number {
+export function concealBonus(r: Realm, faction: string | null | undefined, kind: EdgeKind, waterway?: 'river'): number {
   if (faction == null) return 0
   let c = 0
   if ((kind === 'reeds' || kind === 'ford') && hasCustom(r, faction, 'landReeds')) c += P.realm.landReedsConceal
-  if (kind === 'sea' && hasCustom(r, faction, 'landPort')) c += P.realm.landPortConceal
+  if (kind === 'sea' && waterway !== 'river' && hasCustom(r, faction, 'landPort')) c += P.realm.landPortConceal
   return c
 }
 

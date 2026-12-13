@@ -1,7 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ambushMap, crossMap, forestMap, groundAt, highMap, holdMap, mapFor, meetMap, stakeMap, walkable } from '../../src/field/map.ts'
+import { ambushMap, crossMap, fieldMapForSite, forestMap, groundAt, highMap, holdMap, mapFor, meetMap, stakeMap, walkable } from '../../src/field/map.ts'
 import type { MapMeta } from '../../src/field/map.ts'
+import { elevationAt, fieldBowDistance } from '../../src/field/bowRange.ts'
+import { readField } from '../../src/field/viewRead.ts'
+import { FIELD_BENDS } from '../../src/realm/data/regions/field-bends.generated.ts'
+import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { createField, runField as runFieldRaw, stepField } from '../../src/field/sim.ts'
 import { hashField } from '../../src/field/state.ts'
 import { plainSetup } from '../../src/field/scenario.ts'
@@ -252,5 +256,52 @@ test('고갯길: 본편 고갯길은 좁은 숲길 + 지키는 편 고개 마루
     const a = runField(plainSetup(seed, 1300, true, mapFor(meta({ edgeKind: 'pass' }))!)), b = runField(plainSetup(seed, 1300, true, mapFor(meta({ edgeKind: 'pass' }))!))
     assert.ok(a.end !== null && a.end !== 'invalid')
     assert.equal(hashField(a), hashField(b))
+  }
+})
+
+test('미리미동국 고갯길은 나무 아래 산비탈과 길의 높이가 이어진다', () => {
+  const realm = startRegion('yeongnam', 7, 'saro')
+  const edge = realm.edges.y31!
+  const site = realm.nodes[edge.b]!
+  const bend = FIELD_BENDS.yeongnam!.y31!
+  for (const defender of [0, 1] as const) {
+    const map = fieldMapForSite(site, edge, defender, 'march', 'none', bend)!
+    const state = createField({ ...plainSetup(7, 1200, true, map), mvp: true })
+    const camp = map.camps[defender], path = map.approachTrail!
+    const point = (u: number, v: number) => ({u: U(u+.5)-1, v: U(v+.5)-1})
+    const highRoad = point(camp.u, Math.floor(path[camp.u]!.y))
+    const shoulder = point(camp.u, camp.v-39)
+    const lowerU = camp.u + camp.face * (P.field.passSaddleCells + 16)
+    const lowerRoad = point(lowerU, Math.floor(path[lowerU]!.y))
+    const nearShoulder = point(camp.u, camp.v-35)
+    const height = ({u,v}: ReturnType<typeof point>) => elevationAt(state.map.cells, map.w, u, v)
+    assert.equal(groundAt(map, shoulder.u, shoulder.v), G_WOOD, '산비탈 소나무의 엄폐는 유지')
+    assert.equal(groundAt(map, highRoad.u, highRoad.v), G_HIGH, '마루 길은 열린 고지')
+    assert.ok(height(shoulder) > height(highRoad), JSON.stringify({
+      defender, shoulder:height(shoulder), road:height(highRoad),
+    }))
+    assert.ok(height(lowerRoad) > 80, '아래쪽 길에서 오르막이 시작된다')
+    assert.ok(Math.abs(height(nearShoulder) - height(shoulder)) < 100, '숲의 재질 경계가 단차를 만들지 않는다')
+    assert.ok(fieldBowDistance(state, shoulder, lowerRoad) > fieldBowDistance(state, highRoad, lowerRoad))
+    assert.equal(readField(state).elevations, state.map.elevations, '전장 화면에도 시뮬과 같은 높이표가 전달된다')
+  }
+})
+
+test('고갯길 벼랑은 길을 비우고 비탈이 오르는 방향을 보여 준다', () => {
+  const realm = startRegion('yeongnam', 7, 'saro')
+  const edge = realm.edges.y31!
+  for (const defender of [0, 1] as const) {
+    const map = fieldMapForSite(realm.nodes[edge.b]!, edge, defender, 'march', 'none', FIELD_BENDS.yeongnam!.y31!)!
+    const rock = map.deco!.filter(d => d.k.startsWith('cliff-'))
+    assert.ok(rock.length >= 4)
+    assert.ok(new Set(rock.map(d => d.heightCells)).size > 3, '바위 키가 획일적이지 않다')
+    const ends = rock.filter(d => d.k === 'cliff-end-left' || d.k === 'cliff-end-right')
+    assert.ok(ends.length > 0, '오르막 방향이 있는 벼랑 끝을 사용')
+    for (const d of rock) assert.equal(groundAt(map, U(d.u), U(d.v)), G_WOOD, '벼랑의 발밑은 숲 비탈')
+    for (const d of ends) {
+      const west = elevationAt(map.cells, map.w, U(d.u-2), U(d.v))
+      const east = elevationAt(map.cells, map.w, U(d.u+2), U(d.v))
+      assert.equal(d.k, east > west ? 'cliff-end-left' : 'cliff-end-right')
+    }
   }
 })

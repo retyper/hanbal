@@ -14,6 +14,8 @@ import type { NodeKind, Realm, REdge, RegionId } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { worldGeoOf } from '../../realm/data/regions/index.ts'
 import { ZONES } from '../../realm/data/zones/index.ts'
+import { STRATEGY_ROADS } from '../../realm/data/regions/strategy-roads.ts'
+import { STRATEGY_CROSSINGS } from '../../realm/data/regions/strategy-crossings.ts'
 import { curvePts, ferryAt, routePoints, segCross, separatedRoutes, type Pt } from './mapgeo.ts'
 
 /** 고을 땅의 크기 배수 — 큰 고을이 조금 넓다 */
@@ -174,21 +176,61 @@ const GUJIBONG_SEA_VIA: readonly Pt[] = [
   [0.2441, 0.78441],
 ]
 
-const layCache = new Map<string, Map<string, Pt[]>>()
+/** Existing ford symbols use a confirmed wet point when the displayed curve contains one. */
+export function roadCrossingAt(region: RegionId, edge: REdge, W: number, H: number, road: readonly Pt[]): Pt | null {
+  const at = STRATEGY_CROSSINGS[region]?.[edge.id]
+  if (edge.kind !== 'ford' || !at) return null
+  const point: Pt = [at[0] * W, at[1] * H]
+  return distTo(point, curvePts(road, 12)) <= 1.5 ? point : null
+}
+
+type Layout = { readonly input: string; readonly routes: Map<string, Pt[]> }
+const layoutCache = new Map<string, Layout>()
+
+function bakedRoads(region: RegionId, edges: readonly REdge[], towns: readonly Town[], W: number, H: number): Map<string, Pt[]> | undefined {
+  const board = STRATEGY_ROADS[region]
+  if (!board) return undefined
+  const byId = new Map(towns.map(town => [town.id, town.p] as const))
+  const roads = new Map<string, Pt[]>()
+  for (const edge of edges) {
+    const baked = board[edge.id]
+    const a = byId.get(edge.a), b = byId.get(edge.b)
+    if (!baked || !a || !b || edge.a !== baked[0] || edge.b !== baked[1] || edge.kind !== baked[2]) return undefined
+    const points = baked[3]
+    const first = points[0]!, last = points[points.length - 1]!
+    if (Math.hypot(first[0] * W - a[0], first[1] * H - a[1]) > .01 ||
+        Math.hypot(last[0] * W - b[0], last[1] * H - b[1]) > .01) return undefined
+    roads.set(edge.id, [a, ...points.slice(1, -1).map(([x, y]): Pt => [x * W, y * H]), b])
+  }
+  return roads
+}
+
+/** The renderer and zone bake share the exact same path for the canonical board. */
+export function layRoads(key: string, region: RegionId, edges: readonly REdge[], towns: readonly Town[], W: number, H: number): Map<string, Pt[]> {
+  const input = JSON.stringify([region, W, H, P.realm.roadClear,
+    edges.map(({ id, a, b, kind }) => [id, a, b, kind]),
+    towns.map(({ id, p, size }) => [id, p, size]),
+  ])
+  const cached = layoutCache.get(key)
+  if (cached?.input === input) return cached.routes
+  const routes = bakedRoads(region, edges, towns, W, H) ?? layUnbakedRoads(region, edges, towns, W, H)
+  layoutCache.set(key, { input, routes })
+  return routes
+}
+
+
 
 /**
  * 판의 길 모양 (그림 좌표, 길마다 a → b) — 서로 밀어 둔 물길에서 시작해 꼬인 길만 다른 모양으로 바꾼다.
- * `region` 판의 `edges` 를 `towns`(고을 자리) 위에 놓는다. `key` 로 한 번만 셈한다.
+ * 구운 길이 없는 지도와 지형 이전의 비교 기준에 사용한다.
  */
-export function layRoads(key: string, region: RegionId, edges: readonly REdge[], towns: readonly Town[], W: number, H: number): Map<string, Pt[]> {
-  const hit = layCache.get(key)
-  if (hit !== undefined) return hit
+export function layUnbakedRoads(region: RegionId, edges: readonly REdge[], towns: readonly Town[], W: number, H: number): Map<string, Pt[]> {
   const { gap, endR, hub, clear } = roadScale(region)
   const R = terrReach(region)
   const at = new Map(towns.map((t, i) => [t.id, i] as const))
   const sorted = [...edges].sort((x, y) => (x.id < y.id ? -1 : 1))
   const base = sorted.map((ed) => routePoints(region, ed, towns[at.get(ed.a)!]?.p ?? [0, 0], towns[at.get(ed.b)!]?.p ?? [0, 0], W, H))
-  const sep = separatedRoutes(`${key}:sep`, sorted.map((ed, i) => [ed.id, base[i]!] as const), gap, endR)
+  const sep = separatedRoutes(sorted.map((ed, i) => [ed.id, base[i]!] as const), gap, endR)
   const roads: Road[] = sorted.map((ed, i) => ({ ed, ia: at.get(ed.a) ?? -1, ib: at.get(ed.b) ?? -1, base: base[i]!, sep: sep.get(ed.id) ?? base[i]! }))
   const ferry = roads.map((rd) => (rd.ed.kind === 'ford' ? ferryAt(region, rd.ed, W, H) : null))
   // 고을마다 땅을 셈하는 대강 — 걸음이 가장 짧은 고을의 땅 (큰 고을은 조금 앞에서 출발 · 구역 굽기 tools/zonegeo.ts 와 같은 뜻)
@@ -315,7 +357,6 @@ export function layRoads(key: string, region: RegionId, edges: readonly REdge[],
       else if (a?.id === 'gj-tahae-camp' && b?.id === 'gj-mangsan') res.set(crossing.ed.id, [a.p, ...via.reverse(), b.p])
     }
   }
-  layCache.set(key, res)
   return res
 }
 

@@ -122,7 +122,7 @@ export function isCoast(r: Realm, node: string): boolean {
   const n = r.nodes[node]
   if (n === undefined || n.kind === 'sodo') return false
   if (n.kind === 'port') return true
-  return Object.values(r.edges).some((e) => (e.a === node || e.b === node) && (e.kind === 'sea' || e.kind === 'mudflat'))
+  return Object.values(r.edges).some((e) => (e.a === node || e.b === node) && ((e.kind === 'sea' && e.waterway !== 'river' && (!e.coastalEnd || e.coastalEnd === node)) || e.kind === 'mudflat'))
 }
 
 /** 강가 고을 — 여울·갈대 꼬리표가 있거나 나루(여울목)·갈대 길이 닿는다. 논이 좋아 쌀이 더 난다 */
@@ -130,7 +130,7 @@ export function isRiverside(r: Realm, node: string): boolean {
   const n = r.nodes[node]
   if (n === undefined || n.kind === 'sodo') return false
   if (n.tags.includes('reeds') || n.tags.includes('shallows')) return true
-  return Object.values(r.edges).some((e) => (e.a === node || e.b === node) && (e.kind === 'ford' || e.kind === 'reeds'))
+  return Object.values(r.edges).some((e) => (e.a === node || e.b === node) && (e.waterway === 'river' || e.kind === 'ford' || e.kind === 'reeds'))
 }
 
 /** 땅의 결 — 가을걷이 배수. 강가는 논이 좋고, 높은 터·산성은 밭이 척박하다 (둘 다면 강가가 이긴다) */
@@ -536,13 +536,8 @@ export function stepWorks(r: Realm, lines: ReportLine[]): void {
   r.works = keep
 }
 
-/** 이 길이 `from` 과 `to` 를 잇는가 — 이으면 그 길 */
-function edgeBetween(r: Realm, from: string, to: string) {
-  for (const id of Object.keys(r.edges).sort()) {
-    const ed = r.edges[id]!
-    if ((ed.a === from && ed.b === to) || (ed.a === to && ed.b === from)) return ed
-  }
-  return null
+function openConnection(r: Realm, from: string, to: string): boolean {
+  return Object.values(r.edges).some(ed => ((ed.a === from && ed.b === to) || (ed.a === to && ed.b === from)) && blockedWhy(ed, r) === null)
 }
 
 /**
@@ -580,8 +575,7 @@ export function settleLimit(r: Realm, faction: string, from: string, to: string)
   if (a === undefined || b === undefined || a.owner !== faction || a.kind === 'sodo') return 0
   // 빈땅 · 주인 없는 철광·포구(군대로는 못 쥔다 · 개척으로 편입 · 형 11-05)
   if ((b.kind !== 'wild' && !freeSite(b)) || (b.owner !== null && b.owner !== faction)) return 0
-  const ed = edgeBetween(r, from, to)
-  if (ed === null || blockedWhy(ed, r) !== null) return 0
+  if (!openConnection(r, from, to)) return 0
   if (Object.values(r.armies).some((x) => x.at === to && x.march === null && x.faction !== faction)) return 0
   const sent = spentThisSeason(r, a.settledOut) // 달 시계 — 이번 계절에 이미 떠나보낸 집
   const share = Math.floor((a.hh + sent) * R.settleShare * shareOpen(r)) - sent
@@ -664,8 +658,7 @@ export function migrateLimit(r: Realm, faction: string, from: string, to: string
   const b = r.nodes[to]
   if (a === undefined || b === undefined || a.owner !== faction || b.owner !== faction || a.kind === 'sodo' || b.kind === 'sodo') return 0
   // 길로 맞닿은 이웃 고을끼리만 — 멀리 한 번에 옮기는 지름길이 개척단을 앞질렀다 (형 11-03: "이주시켜서 개척단보다 빠르게 인구 분배")
-  const ed = edgeBetween(r, from, to)
-  if (ed === null || blockedWhy(ed, r) !== null) return 0
+  if (!openConnection(r, from, to)) return 0
   // 한 계절 몫은 계절 처음의 집 기준 — 이미 내보낸 만큼 뺀다 (형: "최대로 해서 옮기기 적용했는데 왜 더 옮겨지는거임? 2개씩 계속 쌓임")
   const sent = spentThisSeason(r, a.movedOut)
   const share = Math.floor((a.hh + sent) * R.migrateShare * shareOpen(r)) - sent

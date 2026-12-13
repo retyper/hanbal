@@ -19,20 +19,23 @@
  */
 import {recoverCrossing,inWater,fortGoal,defenseTick,wallCover,objectiveTick,updateFortGates} from './terrainTactics.ts'
 import { roll } from '../core/rng.ts'
+import { armyFormationTargets, FORMATION_PRESETS, wedgeFallBack } from './army-formation.ts'
 import { P } from '../tune/params.ts'
 import { bindElevations, bowDistance, elevationAt, fieldBowDistance } from './bowRange.ts'
 import { clamp, dist2, idiv, isqrt, nearestDir, stepToward } from './num.ts'
 import { campPointU, groundAt, walkable } from './map.ts'
 import { G_BLOCK, G_DEEP, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, G_FORD, G_RIVER, FIELD_SEASONS, GRPS, HERO_ART_DEFAULT, HERO_ARTS, HERO_DIR, HERO_DIRS, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_RETREAT, OP_SKILL, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, WHY_NONE, CMD_COUNTER, CMD_HEIGHT, OP_AIM, OP_RALLY, ORD_HOLD, ORD_ATTACK, ORD_CHARGE, ORD_FLANK, ORD_MOVE, ORD_NONE, ORD_VOLLEY, HIT_PLAIN, HIT_GOOD, HIT_BLOCKED, LOSS_ARROW, LOSS_BLADE, KIND_BEATS } from './types.ts'
-import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_CALL, OP_CAPTURE_HERO, STANCE_NONE, TARGET_FLAGSHIP } from './types.ts'
+import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, STANCE_NONE, TARGET_FLAGSHIP } from './types.ts'
 import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, MoveFormation, Point, Squad, UnitKind } from './types.ts'
-import { addShock, auraOf, emit, gritTick, heroInput, heroMove, heroStrike, heroTakeHits, pruneEvents, standOf } from './hero.ts'
+import { addShock, auraOf, emit, gritTick, heroInput, heroMove, heroStrike, heroTakeHits, hurtHero, pruneEvents, standOf } from './hero.ts'
 import { armyInit, armyInput, armyTick, flankStep, follows, runMul, standing } from './army.ts'
 
 const NO_INPUTS: readonly FieldInput[] = []
 const ROW: Readonly<Record<Grp, number>> = { front: 0, bows: 1, horse: 2 }
 const MILLI = 1000
 const RESCUE_READY_SEC = 2
+const DUEL_REACH_CELLS = 6
+const DUEL_RELEASE_CELLS = DUEL_REACH_CELLS + 1
 const sq = (x: number): number => x * x
 const noCause = (): MoraleBy => ({ arrows: 0, melee: 0, flank: 0, hero: 0, domino: 0, push: 0 })
 /**
@@ -323,7 +326,8 @@ function formationTargets(s: FieldState, qs: readonly Squad[], tu: number, tv: n
   const offsets = bodies.map(q => {
     const middle = edge + idiv(q.bw, 2)
     edge += q.bw + gap
-    const u = mul(middle, -dv), v = mul(middle, du)
+    const fallBack = formation.wedge ? wedgeFallBack(middle) : 0
+    const u = mul(middle, -dv) - mul(fallBack, du), v = mul(middle, du) - mul(fallBack, dv)
     const ru = idiv(Math.abs(du) * q.bd + Math.abs(dv) * q.bw, 2 * MILLI)
     const rv = idiv(Math.abs(dv) * q.bd + Math.abs(du) * q.bw, 2 * MILLI)
     loU = Math.max(loU, ru - u); hiU = Math.min(hiU, lastX - ru - u)
@@ -343,7 +347,10 @@ export function groupMoveTargets(s: FieldState, g: number, u: number, v: number,
 }
 
 function moveGroup(s: FieldState, qs: readonly Squad[], tu: number, tv: number, formation?: MoveFormation): void {
-  const placements = moveTargets(s, qs, tu, tv, formation)
+  applyMoves(s, moveTargets(s, qs, tu, tv, formation), formation)
+}
+
+function applyMoves(s: FieldState, placements: readonly MoveTarget[], formation?: MoveFormation, deploy = false): void {
   for (const { id, u, v, bw, bd } of placements) {
     const q = s.squads[id]!
     q.manual = 1
@@ -356,7 +363,55 @@ function moveGroup(s: FieldState, qs: readonly Squad[], tu: number, tv: number, 
     q.bw = bw; q.bd = bd
     delete q.breach
     q.goal = { u, v }
+    if (deploy) { q.u = u; q.v = v; q.face = formation!.dir }
   }
+}
+
+/** Use the same destinations for the card, movement preview and the recorded order. */
+export function fieldArmyFormation(s: FieldState, groups: readonly (0 | 1 | 2 | 4 | 5)[], at: Point,
+  dir: number, line: number, width: number | undefined = FORMATION_PRESETS[line]?.width) {
+  const preset = FORMATION_PRESETS[line]
+  if (!preset || width === undefined) return []
+  const shape = { dir, width }
+  const ranks = groups.flatMap(g => {
+    const formation = g === 0 && preset.wedge ? { ...shape, wedge: true as const } : shape
+    const squads = groupMoveTargets(s, g, at.u, at.v, formation)
+    if (!squads.length) return []
+    return [{ g, width: squads.reduce((sum, q) => sum + q.bw, 0) + (squads.length - 1) * idiv(P.field.unit, 3),
+      depth: Math.max(...squads.map(q => q.bd)) }]
+  })
+  return armyFormationTargets(ranks, at, shape, preset, { u: lastU(s.map), v: lastV(s.map) })
+}
+
+function formationOrder(s: FieldState, line: number, deploy: boolean) {
+  if (s.mvp !== 1 || s.map.rule === 'sea') return []
+  const groups = [0, 1, 2, 4, 5] as const
+  const front = ordered(s, 0).filter(q => q.men > 0)
+  const remaining = front.length > 0 ? front : groups.flatMap(g => ordered(s, g)).filter(q => q.men > 0)
+  if (!remaining.length) return []
+  const camp = s.map.camps[0]
+  const at = deploy ? { u: campU(s, 0), v: campV(s, 0) } : {
+    u: idiv(remaining.reduce((n, q) => n + q.u, 0), remaining.length),
+    v: idiv(remaining.reduce((n, q) => n + q.v, 0), remaining.length),
+  }
+  const dir = camp.axis === 0 ? (camp.face > 0 ? 0 : 8) : (camp.face > 0 ? 4 : 12)
+  const moves = fieldArmyFormation(s, groups, at, dir, line).map(p => ({
+    ...p, targets: groupMoveTargets(s, p.g, p.u, p.v, p.formation),
+  }))
+  return moves.every(p => p.targets.every(q => q.clear)) ? moves : []
+}
+
+export function fieldFormationAvailable(s: FieldState, line: number): boolean {
+  return formationOrder(s, line, false).length > 0
+}
+
+/** Deployment can be drawn before the start button. Replay applies it on tick zero. */
+export function applyFieldFormation(s: FieldState, line: number, deploy: boolean): boolean {
+  const moves = formationOrder(s, line, deploy)
+  if (!moves.length) return false
+  s.lineup[0] = line
+  for (const p of moves) applyMoves(s, p.targets, p.formation, deploy)
+  return true
 }
 
 /** 병종의 처음 사기 — 장정(militia)은 편 사기의 militiaMoralePermille (다른 병종은 편 사기 그대로) */
@@ -501,6 +556,8 @@ function inputOk(s: FieldState, i: FieldInput): boolean {
   const inMap = i.u >= 0 && i.v >= 0 && i.u <= s.map.u * unit && i.v <= s.map.w * unit
   if (i.formation && i.op !== OP_MOVE) return false
   switch (i.op) {
+    case OP_DUEL: return i.g === 3 && i.v === 0 && Math.abs(i.u) <= 1 && liveDuelPair(s) !== null
+    case OP_FORMATION: return i.g === 0 && (i.v === 0 || (i.v === 1 && s.tick === 0)) && formationOrder(s, i.u, i.v === 1).length > 0
     case OP_CAPTURE_HERO: return i.g === 3 && i.u === 0 && i.v === 0 && liveCaptureChance(s) > 0
     case OP_BREACH: {
       const piece = s.map.pieces.find(p => p.id === i.u)
@@ -508,6 +565,7 @@ function inputOk(s: FieldState, i: FieldInput): boolean {
     }
     case OP_MOVE: return inMap && (!i.formation || (i.g !== 3 && Number.isInteger(i.formation.dir) && i.formation.dir >= 0 && i.formation.dir < HERO_DIRS
       && Number.isInteger(i.formation.width) && i.formation.width >= FORMATION_MIN_WIDTH && i.formation.width <= FORMATION_MAX_WIDTH
+      && (!i.formation.wedge || i.g === 0)
       && groupMoveTargets(s, i.g, i.u, i.v, i.formation).every(p => p.clear)))
     case OP_AUTO: return true
     // 앞줄은 0~2 (STANCE_*) · 활·기병은 0~3 (CMD_*) — 무리마다 뜻이 다르다 (types.ts OP_STANCE)
@@ -522,6 +580,15 @@ function inputOk(s: FieldState, i: FieldInput): boolean {
     case OP_CALL: return i.g === 3 && s.mvp === 1
     default: return false
   }
+}
+
+/** Only two upright commanders within reach of a challenge can start a duel. */
+export function liveDuelPair(s: FieldState): readonly [Hero, Hero] | null {
+  if (s.mvp !== 1 || s.map.rule === 'sea' || s.end !== null || s.duelLocked) return null
+  const me = s.heroes.find(h => h.side === 0), foe = s.heroes.find(h => h.side === 1)
+  if (!me || !foe || me.stun > 0 || foe.stun > 0) return null
+  const reach = DUEL_REACH_CELLS * P.field.unit
+  return dist2(me.u, me.v, foe.u, foe.v) <= reach * reach && bladeLine(s.map, me, foe) ? [me, foe] : null
 }
 
 /** Close contact must be made by a living melee formation or the allied commander. */
@@ -565,6 +632,15 @@ function applyInput(s: FieldState, i: FieldInput): void {
   // 정수가 아닌 입력은 기록에 못 들어간다 (기록 전체가 안 읽히므로 받는 쪽에서 버린다)
   if (![i.g, i.op, i.u, i.v].every(Number.isInteger) || !(i.g >= 0 && i.g <= (s.mvp === 1 ? (s.base !== undefined ? 5 : 4) : 3)) || !inputOk(s, i)) { s.log.dropped++; return }
   s.log.accepted.push({ tick: i.tick, g: i.g, op: i.op, u: i.u, v: i.op === OP_DASH ? 0 : i.v, ...(i.formation ? { formation: i.formation } : {}) })
+  if (i.op === OP_DUEL) {
+    const [me, foe] = liveDuelPair(s)!
+    s.duel = { tick: s.tick, result: i.u as -1 | 0 | 1 }
+    s.duelLocked = true
+    const loser = i.u > 0 ? foe : i.u < 0 ? me : null
+    if (loser) hurtHero(s, loser, loser.hp, true)
+    return
+  }
+  if (i.op === OP_FORMATION) { applyFieldFormation(s, i.u, i.v === 1); return }
   if (i.op === OP_CAPTURE_HERO) {
     const capture = s.heroCapture!
     const caught = roll(s.seed, 0, capture.key + ':captureHero') * MILLI < liveCaptureChance(s)
@@ -1483,6 +1559,10 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
     if (q.daze > 0) q.daze--
   }
   heroMove(s, K, side => sideAsleep(s, side))
+  if (s.duelLocked) {
+    const [me, foe] = s.heroes
+    if (!me || !foe || dist2(me.u, me.v, foe.u, foe.v) > sq(DUEL_RELEASE_CELLS * P.field.unit)) delete s.duelLocked
+  }
   gritTick(s, side => sideMorale(s, side))
   s.tick++
   judge(s)

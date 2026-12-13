@@ -568,12 +568,12 @@ export function applyHeroOrders(r: Realm, orders: readonly Order[], lines: Repor
 // ───────── 자리 정리
 
 function neighborsOf(r: Realm, node: string): string[] {
-  const out: string[] = []
+  const out = new Set<string>()
   for (const e of Object.values(r.edges)) {
-    if (e.a === node) out.push(e.b)
-    else if (e.b === node) out.push(e.a)
+    if (e.a === node) out.add(e.b)
+    else if (e.b === node) out.add(e.a)
   }
-  return out.sort()
+  return [...out].sort()
 }
 
 /** 나라의 아무 제 고을 — 도읍이 먼저, 없으면 id 순서 첫 고을 */

@@ -192,7 +192,7 @@ export function movesOf(r: Realm, faction: string, a: Army): Move[] {
     const k = known[to]
     const v = winVs(r, faction, to, myF, { force: forceOf(r, a), edge: ed.kind })
     const al = k?.alert ? alertRange(k.alert.v, ageSeasons(r, k.alert.season)) : null
-    const p0 = ambushChance(conceal(ed, node, season) + concealBonus(r, faction, ed.kind), myRyak, R.aiAssumeRyak, size + ambushTraitOf(a.hero !== null ? (r.heroes[a.hero] ?? null) : null, ed.kind), 0, al === null ? R.aiAssumeAlert : al[1])
+    const p0 = ambushChance(conceal(ed, node, season) + concealBonus(r, faction, ed.kind, ed.waterway), myRyak, R.aiAssumeRyak, size + ambushTraitOf(a.hero !== null ? (r.heroes[a.hero] ?? null) : null, ed.kind), 0, al === null ? R.aiAssumeAlert : al[1])
     // 숨어 닿을 몫 — 조건(숨음 ≥ 문턱)과 저들이 밤길을 지킬 몫으로 (형 11-05: 주사위 말고 조건)
     const ambushP = hideShare(hideOf(r, faction, to, 'night', p0))
     // 풍습 — 고갯목은 고갯길 한 계절 더 (hooks.passExtra · 판정 season.applyOrders 와 같다)
@@ -242,7 +242,7 @@ export function approachMoves(r: Realm, faction: string, a: Army, m: Move): Appr
     }
     const p = ap === 'cliff'
       ? cliffChance(r, a)
-      : ambushChance(conceal(m.edge, node, season) + approachConceal(ap) + concealBonus(r, faction, m.edge.kind), myRyak, R.aiAssumeRyak, size, 0, al === null ? R.aiAssumeAlert : al[1])
+      : ambushChance(conceal(m.edge, node, season) + approachConceal(ap) + concealBonus(r, faction, m.edge.kind, m.edge.waterway), myRyak, R.aiAssumeRyak, size, 0, al === null ? R.aiAssumeAlert : al[1])
     const hit = ap === 'ridge' ? mid(m.win, m.winAmbush) : m.winAmbush
     out.push({ ap, p, hide: hideOf(r, faction, m.to, ap, p), hit, miss: m.winCaught, seasons })
   }

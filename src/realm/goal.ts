@@ -71,15 +71,15 @@ export function goalReach(r: Realm, faction: string, from: string): Map<string, 
 }
 
 /** 갈 곳까지의 걸음들 — [떠나는 고을, 닿는 고을] (지도에 길 전체를 화살로) · 닿지 못하면 빈 줄 */
-export function goalRoute(r: Realm, faction: string, from: string, goal: string): Array<readonly [string, string]> {
-  const out: Array<readonly [string, string]> = []
+export function goalRoute(r: Realm, faction: string, from: string, goal: string): Array<readonly [string, string, string]> {
+  const out: Array<readonly [string, string, string]> = []
   let at = from
   for (let i = 0; i < Object.keys(r.nodes).length && at !== goal; i++) {
     const step = goalReach(r, faction, at).get(goal)
     const e = step !== undefined ? r.edges[step.edge] : undefined
     if (e === undefined) return []
     const to = e.a === at ? e.b : e.a
-    out.push([at, to])
+    out.push([at, to, e.id])
     at = to
   }
   return at === goal ? out : []

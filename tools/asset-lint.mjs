@@ -19,9 +19,12 @@
  * 띠 칸 차례 (src/realm/data/art.ts 의 GEN_ANIM 설명 · 20컷): 서기 0~3 · 걷기 4~11 · 공격 12~17 · 움찔 18 · 쓰러짐 19
  * 런타임 의존 없음. TS 모듈은 node --experimental-strip-types 로 읽는다 (art.ts 를 먼저 읽어야 지역 자료의 순환 읽기가 풀린다).
  */
+import { torsoBreaks } from './sprite-torso.mjs'
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { pathToFileURL } from 'node:url'
+import { pathToFileURL, fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
+import { skillCelFile } from '../src/raid/skill-cels.ts'
 import { decodePng, encodePng, spriteStrip } from './png.mjs'
 import { motionFindings } from './asset-motion.mjs'
 import { stripCellMetrics, cellStyleFindings } from './asset-cellstyle.mjs'
@@ -53,7 +56,51 @@ const IDLE = [0, 1, 2, 3]
 const ATTACK = [12, 13, 14, 15, 16, 17]
 const GENERIC = new Set(['g-sword', 'g-bow', 'g-spear', 'w-spear', 'w-bow', 'mount'])
 
+function checkSoriLanding() {
+  const selected = skillCelFile('anim-px/gen-sori.png', 'dagger')
+  const file = selected && P('public/realm/' + selected)
+  const fail = msg => ({ pass: 0, fails: [{ id: 'sori-landing', msg }] })
+  if (!file || !existsSync(file)) return fail('소리 환영난무 시트를 찾을 수 없음')
+  const useLauncher = !process.env.SPRITE_PYTHON && process.platform === 'win32'
+  const python = process.env.SPRITE_PYTHON || (useLauncher ? 'py' : 'python3')
+  const check = fileURLToPath(P('tools/sprite-kit/check-sori-landing.py'))
+  const run = spawnSync(python, [...(useLauncher ? ['-3'] : []), '-B', check, fileURLToPath(file)], { encoding: 'utf8' })
+  if (run.status !== 0) return fail(run.error?.message || (run.stderr + run.stdout).trim())
+  return { pass: 6, fails: [] }
+}
+
+function checkPaintedCharacter(scriptName) {
+  const launcher = !process.env.SPRITE_PYTHON && process.platform === 'win32'
+  const python = process.env.SPRITE_PYTHON || (launcher ? 'py' : 'python3')
+  const script = fileURLToPath(P('tools/sprite-kit/'+scriptName+'.py'))
+  const run = spawnSync(python, [...(launcher ? ['-3'] : []), '-B', script], { encoding: 'utf8' })
+  if (run.stdout?.trim()) return JSON.parse(run.stdout)
+  return { pass: 0, fails: [{ id: scriptName, msg: run.error?.message || run.stderr?.trim() || scriptName+' 검사 실패' }] }
+}
+
+function checkNewGalleryCast() {
+  const launcher = !process.env.SPRITE_PYTHON && process.platform === 'win32'
+  const python = process.env.SPRITE_PYTHON || (launcher ? 'py' : 'python3')
+  const paths = ['tools/sprite-kit/new-cast-gate.py', 'public/realm',
+    'public/realm/omake/new-cast/motions.json', 'tools/sprite-kit/new-cast-walk-traces.json']
+  const run = spawnSync(python, [...(launcher ? ['-3'] : []), '-B', ...paths.map(path => fileURLToPath(P(path))), '--published'], { encoding: 'utf8' })
+  if (run.stdout?.trim()) return JSON.parse(run.stdout)
+  return { pass: 0, fails: [{ id: 'new-gallery-cast', msg: run.error?.message || run.stderr?.trim() || '새 장수 검사 실패' }] }
+}
+
 const CHECKS = {
+  L20: { name: '새 감상실 장수', blocks: '동작 칸·투명 경계·좌우 디딤·보행 명암·도약과 접촉 시점을 검사한다' },
+  L19: { name: '아라 배경 누끼', blocks: '막기·피격·섬광참에서 확인한 배경 자국이 칼날 밖에 다시 나타나는지 검사한다' },
+  L18: { name: '해솔 용오름창의 팔 윤곽', blocks: '두 손이 창을 쥔 공중 자세에서 허리 뒤로 별도 손이 그려지는 오류를 검출한다' },
+  L16: { name: '주몽의 동작 간 키', blocks: '감상실·겨루기의 실제 재생 배율에서 활 대기에서 평타·비기로 넘어갈 때 몸이 줄어드는 현상을 막는다' },
+  L17: { name: '주몽 보행 보폭', blocks: '감상실 원화에서 통과 뒤 보폭이 한 컷 만에 최대가 되는 양발 전환을 검출한다' },
+  L15: { name: '소리 등신비와 등 윤곽', blocks: '기본·고전·고해상도 대기와 걷기에서 얼굴 크기와 등 뒤 금빛 테두리를 검사한다' },
+  L14: { name: '각성 소서노 보행 접지', blocks: '실제 그림에서 지지발과 반대 발의 교대, 급격한 보폭 변화, 키와 잘림을 검사한다' },
+  L13: { name: '상체·골반 연결', blocks: '허리 높이에서 상체와 하체가 끊기거나 옆으로 어긋난 프레임을 찾는다' },
+  L12: { name: '소서노 복식 색', blocks: '걷기 여덟 장에 보이는 붉은 천과 금실 색을 같은 형태의 전투 동작에 대조한다' },
+  L11: { name: '소서노 창', blocks: '일반·각성 대기와 걷기에서 창의 길이와 각도를 해솔의 원화에 맞춰 본다' },
+  L10: { name: '말갈기 복식·체형', blocks: '승인한 대기 체형과 황토 저고리가 전투·각성·고전 표시에서도 이어지는지 본다' },
+  L9: { name: '소리 착지 두건', blocks: '소리가 착지할 때 두건·낮은 매듭과 맨얼굴이 바뀌는 것을 막는다' },
   L1: { name: '장수-제띠', blocks: '장수가 제 그림 대신 다른 사람(기본 띠 견지 아라 등)으로 전장에 서는 것을 막는다' },
   L2: { name: '대두', blocks: '머리만 큰 옛 비율(3등신) 띠가 4.5등신 장수들 사이에 섞이는 것을 막는다' },
   L3: { name: '같은-사람', blocks: '서 있을 때와 공격할 때 옷·머리색이 달라 다른 사람처럼 보이는 띠를 막는다' },
@@ -327,6 +374,7 @@ export async function inspectSpriteFiles(files) {
       const issues = [
         ...checkL2([row], users, looks).fails.map(f => f.msg),
         ...checkL3([row], users).fails.map(f => f.msg),
+        ...torsoBreaks(s).map(v => `anatomy: torso ${v.issue} at cell ${v.cell}, y ${v.y}`),
         ...motion.flatMap(issue => issue.frames.map(frame => `${issue.code}: ${issue.phase} ${frame}`)),
         // L8 칸마다 결·몸 (형 12-07) — 서기 칸 0 과 그림체·키가 달라진 칸
         ...cellStyleFindings(stripCellMetrics(s)).map(i => `cellstyle: ${i.what} ${i.cell} (${i.d})`),
@@ -469,7 +517,12 @@ async function main() {
     id: r.key + ':cell:' + cell,
     msg: r.key + ' 칸 ' + cell + ' · 서기 칸 0 과 ' + r.issues.filter(i => i.cell === cell).map(i => ({ outline:'윤곽', contrast:'명암', texture:'질감', dark:'어둠', sat:'채도', height:'키', head:'머리 폭' })[i.what] + ' ' + i.d).join(' · ') + ' 차이',
   }))) }
-  const res = { L1: l1, L2: l2, L3: l3, L4: l4, L5: l5, L6: l6, L7: l7, L8: l8 }
+  const torso = inspected.map(r => ({ key: r.key, findings: torsoBreaks(r.s) }))
+  const l13 = { pass: torso.filter(r => !r.findings.length).length, fails: torso.flatMap(r => r.findings.map(f => ({
+    id: r.key + ':waist:' + f.cell,
+    msg: r.key + ' 칸 ' + f.cell + ' 허리 ' + (f.axis ?? 'y') + '=' + f.y + (f.issue === 'gap' ? ' 상하체 사이가 비었다' : ' 상체와 골반 중심이 옆으로 어긋났다')
+  }))) }
+  const res = { L1: l1, L2: l2, L3: l3, L4: l4, L5: l5, L6: l6, L7: l7, L8: l8, L9: checkSoriLanding(), L10: checkPaintedCharacter('check-malgalgi-costume'), L11: checkPaintedCharacter('check-soseono-spear'), L12: checkPaintedCharacter('check-soseono-costume'), L13: l13, L14: checkPaintedCharacter('check-soseono-walk'), L15: checkPaintedCharacter('check-sori-style'), L16: checkPaintedCharacter('check-jumong-scale'), L17: checkPaintedCharacter('check-jumong-walk'), L18: checkPaintedCharacter('check-haesol-waist'), L19: checkPaintedCharacter('check-ara-matte'), L20: checkNewGalleryCast() }
   if (args.has('--queue')) {
     mkdirSync(OUT, { recursive: true })
     const l6ByKey = new Map(l6.fails.map(f => [f.id.replace(/^unseen:/, '').split('@')[0], f.msg]))

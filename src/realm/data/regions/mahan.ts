@@ -9,6 +9,7 @@
  * 이김: 목지 도읍 · 원산성 · 금현성을 쥔다 (scenario · campaign.ts). 위례 도읍을 잃으면 진다.
  * 고을·장수 id 는 mh- — 다른 판의 같은 이름과 엉키지 않게. 마한은 넓은 판의 목지국 깃발을 그대로 쓴다(id mokji).
  */
+import { inlandWaterways, mahanEstuary } from './inland-waterways.ts'
 import { PEOPLE_SCALE } from '../../migrate.ts'
 import { pairKey } from '../../diplomacy.ts'
 import { chapterScenario } from '../campaign.ts'
@@ -58,12 +59,13 @@ const EDGES: REdge[] = [
   e('h05', 'mh-hannaru', 'mh-handeul', 'field'),
   e('h06', 'mh-handeul', 'mh-jinwi', 'field'), // 두 나라의 경계 — 마한이 올라오는 길
   e('h07', 'mh-jinwi', 'mh-mokji-cap', 'field'),
-  e('h08', 'mh-hannaru', 'mh-asan', 'sea'), // 바닷길 — 서해 갯가를 따라 아산만으로
+  mahanEstuary, // 바닷길 — 서해 갯가를 따라 아산만으로
   e('h09', 'mh-mokji-cap', 'mh-asan', 'field'),
   e('h10', 'mh-asan', 'mh-wonsan', 'field'),
   e('h11', 'mh-mokji-cap', 'mh-geumhyeon', 'forest'),
   e('h12', 'mh-wonsan', 'mh-geumhyeon', 'pass'), // 차령 고개
   e('h13', 'mh-namhan', 'mh-geumhyeon', 'pass'), // 산줄기를 타고 내려가는 먼 길
+  ...inlandWaterways('mahan'),
 ]
 
 const FACTIONS: Faction[] = [

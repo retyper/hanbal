@@ -1,3 +1,5 @@
+import { spriteStrip } from './png.mjs'
+import { torsoBreaks } from './sprite-torso.mjs'
 import {motionFindings} from './asset-motion.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -112,3 +114,29 @@ test('walk validation rejects a half-cycle copied into the opposite stride', () 
   assert.deepEqual(findWalkRepeat([3, 4, 5, 6, 3, 4, 5, 6])?.frames, [4, 5, 6, 7, 8, 9, 10, 11])
   assert.equal(findWalkRepeat([3, 4, 5, 6, 3, 4, 5, 7]), undefined)
 })
+
+function soseonoIdle() {
+  const cw = 272, ch = 160
+  const atlas = spriteStrip(new URL('../public/realm/anim-px/gen-aw1-soseono.png', import.meta.url), [cw, ch], 20, 20)
+  const px = new Uint8Array(cw * ch * 4)
+  for (let y = 0; y < ch; y++) px.set(atlas.px.subarray(y * atlas.w * 4, (y * atlas.w + cw) * 4), y * cw * 4)
+  return { img: { w: cw, h: ch, px }, cw, ch, cells: 1 }
+}
+
+test('a missing attachment or a shifted lower body is detected in the real standing sprite', () => {
+  const intact = soseonoIdle()
+  assert.deepEqual(torsoBreaks(intact), [])
+  for (const mutation of ['gap', 'offset']) {
+    const sprite = soseonoIdle(), { img, cw, ch } = sprite
+    const cut = 98
+    if (mutation === 'gap') img.px.fill(0, cut * cw * 4, (cut + 2) * cw * 4)
+    else for (let y = cut; y < ch; y++) {
+      const offset = y * cw * 4
+      const scan = img.px.slice(offset, offset + cw * 4)
+      img.px.fill(0, offset, offset + cw * 4)
+      img.px.set(scan.subarray(0, (cw - 82) * 4), offset + 82 * 4)
+    }
+    assert.ok(torsoBreaks(sprite).some(f => f.issue === mutation), mutation)
+  }
+})
+

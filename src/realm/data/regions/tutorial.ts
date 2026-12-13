@@ -10,6 +10,7 @@
  * 상대 AI 는 먼저 치지 않는다 (ai.aiOrders). 이김: 미추홀 도읍을 쥐면 (season.checkOutcome).
  * 고을·장수 id 는 tut- — 다른 판의 같은 이름과 엉키지 않게 (지금의 지명 · 명치판 그림이 id 로 붙는다).
  */
+import { inlandWaterways } from './inland-waterways.ts'
 import { PEOPLE_SCALE } from '../../migrate.ts'
 import { chapterScenario } from '../campaign.ts'
 import type { Army, Faction, Hero, NodeIntel, REdge, Realm, RNode, Stock, Watch } from '../../types.ts'
@@ -47,6 +48,7 @@ const EDGES: REdge[] = [
   e('e34', 'tut-wirye-cap', 'tut-solmoe', 'ford'), // 한강을 건너 남한산 기슭
   e('t01', 'tut-galdae', 'tut-gaetgol', 'field'), // 들길 — 한 계절에 닿는다
   e('e10', 'tut-gaetgol', 'tut-michuhol-cap', 'field'),
+  ...inlandWaterways('tutorial'),
 ]
 
 const FACTIONS: Array<Omit<Faction, 'mind'>> = [

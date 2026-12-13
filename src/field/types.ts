@@ -65,6 +65,10 @@ export const OP_CALL = 10
 export const OP_BREACH = 11
 /** One live attempt on a weakened enemy commander. g=3, u=v=0. */
 export const OP_CAPTURE_HERO = 12
+/** Duel result: g=3, u=-1 (loss), 0 (draw), or 1 (win), v=0. */
+export const OP_DUEL = 13
+/** Army formation: g=0, u=preset index, v=1 for deployment or 0 for marching. */
+export const OP_FORMATION = 14
 
 /** 방향 번호의 수 */
 export const HERO_DIRS = 16
@@ -268,7 +272,7 @@ export interface Hero {
   runIn: number
 }
 
-export interface MoveFormation { dir: number; width: number }
+export interface MoveFormation { dir: number; width: number; wedge?: true }
 export interface FieldInput { tick: number; g: InputGroup; op: number; u: number; v: number; formation?: MoveFormation }
 
 /**
@@ -457,6 +461,8 @@ export interface FieldState {
   /** 적 진영 안에서 방해받지 않고 점령한 틱 수 */
   capture?: number
   heroCapture?: { key: string; guaranteed: boolean; result: 'caught' | 'escaped' | null }
+  duel?: { tick: number; result: -1 | 0 | 1 }
+  duelLocked?: true
   tick: number
   seed: number
   map: FieldMap

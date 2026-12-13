@@ -83,6 +83,8 @@ export interface REdge {
   readonly a: string
   readonly b: string
   readonly kind: EdgeKind
+  readonly waterway?: 'river'
+  readonly coastalEnd?: string
   readonly tags: readonly Tag[]
 }
 
@@ -1230,7 +1232,7 @@ export type ReportLine =
     }
   /** 연달아 진 나라가 군사를 거두고 숨을 고른다 — until 턴까지 새 출정이 없다 (달 시계 · rout.ts) */
   | { readonly kind: 'beaten'; readonly faction: string; readonly until: number }
-  | { readonly kind: 'arrive'; readonly army: string; readonly node: string }
+  | { readonly kind: 'arrive'; readonly army: string; readonly node: string; readonly edge?: string }
   | { readonly kind: 'split'; readonly army: string; readonly id: string }
   | { readonly kind: 'merge'; readonly army: string; readonly into: string }
   | { readonly kind: 'take'; readonly faction: string; readonly node: string }
@@ -1260,6 +1262,7 @@ export type ReportLine =
        */
       readonly field?: boolean
       readonly edge?: string
+      readonly arrivalEdges?: Readonly<Record<string, string>>
       /** 라운드마다 (tactics.ts) — 옛 보고에는 없다 */
       readonly rounds?: readonly RoundLog[]
       /** 앞선 군대의 진군 방식 · 절벽에서 떨어졌나 */

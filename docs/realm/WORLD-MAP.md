@@ -85,3 +85,13 @@
 1. 마한(−1,0) 조각을 받아 영남 조각과 잇는다 — 이음매를 본다.
 2. 발견: 정찰·사신으로 마한이 펼쳐지고, 마한 나라들이 판에 든다.
 3. 지도 다듬기(길을 휘게 · 고을마다 땅 · 강을 또렷이)가 조각 지도에서도 돈다.
+
+## 매립 전 해안과 길 다시 굽기
+
+경기만·천수만·금강과 새만금·영산강 하구·광양만·낙동강 하구는 국사편찬위원회의 1910년 행정구역 GIS에서 바다와 섬을 추출해 현대 지형의 간척 흔적을 걷었다. 1910년 자료에 빠진 월미도는 1919년 윤곽을 사용했다. 두 연도의 기록은 대규모 근현대 매립 이전의 근사치다. 고대의 하구 퇴적·조석·수심까지 복원한 자료는 아니다. [역사지리정보DB 자료 개방](https://hgis.history.go.kr/pro_g1/dataset.do) · [인천연구원 1910년 해안도](https://www.ii.re.kr/storage/report/BB0000007483.pdf#page=65)
+
+1. 원자료를 갱신할 때만 Shapely 2로 `python tools/bake-historical-coast.py 원본.gpkg tools/historical-coast.json`을 실행한다. 보통의 재생성은 저장소에 든 윤곽을 쓴다.
+2. `tools/bake-strategy-relief.py`에 판 이름과 `--cache`, `--output`, `--layers`, `--terrain-out tools/strategy-terrain`을 준다. 같은 수면으로 배경 WebP, 도로용 전해상도 층, 국경용 격자를 만든다. 배경은 `public/realm/map-han` 또는 `map-world`에 둔다.
+3. `node --experimental-strip-types tools/export-road-input.ts graph.json`으로 경위도·고을·원래 도로를 내보낸다. `tools/bake-relief-land.py tools/strategy-terrain src/realm/data/regions 판이름 --graph graph.json`으로 게임의 뭍 윤곽을 굽는다.
+4. `tools/bake-strategy-roads.py 층경로 graph.json audit.json --output src/realm/data/regions/strategy-roads.ts --markers src/realm/data/regions/strategy-crossings.ts`로 길과 나루를 구운 뒤 같은 도구에 실제 표시 경로(`export-road-input.ts`의 `--rendered`)를 `--rendered`로 넘겨 건넘을 검사한다.
+5. `node --experimental-strip-types tools/bake-zones.ts`로 고을 경계를 갱신하고 `--check`로 재현성을 확인한다. `python tools/check-strategy-terrain.py`와 `tests/realm/historical-coast.test.ts`가 배경색·물 판정·대표 섬을 검사한다.

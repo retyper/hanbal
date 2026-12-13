@@ -30,10 +30,32 @@ def back_boot(im):
     assert spans, 'boot missing'
     return spans[0]
 
+
+def blade_tip(frame):
+    """The furthest bright steel pixel in front of Ara, using the contact cel itself."""
+    steel = []
+    for y in range(12, 140):
+        for x in range(CELL[0] // 2, CELL[0]):
+            red, green, blue, alpha = frame.getpixel((x, y))
+            if alpha >= 110 and min(red, green, blue) >= 125 and max(red, green, blue) - min(red, green, blue) <= 62:
+                steel.append((x, y))
+    assert steel, 'no blade tip visible in the forward arc'
+    return max(steel)
+
+
+def check_followup_reach(frames):
+    forward_tip, rising_tip, recoil_tip = [blade_tip(frames[i]) for i in (4, 12, 13)]
+    forward_reach = forward_tip[0] - PIVOT
+    rising_reach = rising_tip[0] - PIVOT
+    assert rising_reach >= .90 * forward_reach, f'second swing loses reach: {rising_reach} vs {forward_reach}'
+    assert recoil_tip[1] < rising_tip[1] and recoil_tip[0] < rising_tip[0], 'blade does not rise and retract after contact'
+
+
 def check():
     neutral = cell(Image.open(ROOT/'anim-px/gen-ara.png').convert('RGBA'),0,20)
     strip = Image.open(ROOT/'raid/basic-ara.webp').convert('RGBA')
     frames = [cell(strip,i,8) for i in range(16)]
+    check_followup_reach(frames)
     xs = [round(head_x(frames[i])-PIVOT,1) for i in (0,7,8,15)]
     expected = (head_x(neutral)-104)*100/135
     assert max(abs(x-expected) for x in xs)<=2, f'idle / swing boundary head offsets {xs}, expected {expected:.1f}'

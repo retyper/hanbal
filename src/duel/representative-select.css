@@ -4,6 +4,8 @@
   padding:clamp(8px,3vh,26px) max(20px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom));
   color:#ebdfcb; font-family:'Gowun Batang',serif;
 }
+.duel-selection header {display:flex; align-items:center; justify-content:space-between; gap:12px}
+.duel-selection header a {display:grid; min-height:44px; align-items:center; color:inherit; font:700 14px system-ui; text-underline-offset:4px}
 .duel-selection h1 {margin:0; font-size:clamp(20px,4.4vh,37px); font-weight:700}
 .duel-selection-sides {display:grid; grid-template-columns:1fr 1fr; gap:clamp(12px,3vw,36px); min-height:0}
 .duel-selection label {display:grid; position:relative; isolation:isolate; overflow:hidden; align-content:end;

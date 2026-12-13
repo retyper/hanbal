@@ -7,6 +7,10 @@ export function showRepresentativeSelect(params:URLSearchParams){
   form.method='get'
   const heading=document.createElement('h1')
   heading.textContent='장수 겨루기'
+  const header=document.createElement('header')
+  const gallery=document.createElement('a')
+  gallery.textContent='무예 감상실'
+  header.append(heading,gallery)
   const sides=document.createElement('div')
   sides.className='duel-selection-sides'
   for(const [side,label,defaultHero] of [['me','내 장수','ara'],['foe','상대 장수','haebi']] as const){
@@ -23,6 +27,7 @@ export function showRepresentativeSelect(params:URLSearchParams){
     function portrait(){
       const hero=duelRepresentative(select.value)!
       image.src='realm/bust-hd/'+hero.portrait+'.jpg'
+      if (side==='me') gallery.href='omake.html?from=duel&sprite='+encodeURIComponent(hero.sprite)
     }
     portrait()
     select.addEventListener('change',portrait)
@@ -39,7 +44,7 @@ export function showRepresentativeSelect(params:URLSearchParams){
     field.type='hidden';field.name=key;field.value=value
     form.append(field)
   }
-  form.append(heading,sides,start)
+  form.append(header,sides,start)
   document.body.append(form)
   window.addEventListener('keydown', event => {
     if (event.code !== 'KeyZ' && event.code !== 'KeyX') return

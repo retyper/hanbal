@@ -50,7 +50,7 @@ function paint(m: VModel, soft = false, paintedCoast = false): HTMLCanvasElement
   // 들판(섞임)은 언덕을 칸이 아니라 모양(hills)으로 따로 그린다 (hillLayer) — 여기서는 높은 터 칸을 평지로 친다
   // 여름 장마의 불은 개울도 칸이 아니라 매끈한 모양으로 따로 그린다 (floodLayer)
   const flood = soft && m.monsoon && !m.shore
-  const hasFace = m.hills.length > 0 || m.seasonalFort?.earth || m.seasonalFort?.hill
+  const hasFace = m.elevations !== undefined || m.hills.length > 0 || m.seasonalFort?.earth || m.seasonalFort?.hill
   // 철 강(seasonalRiver)은 drawSeasonRiver 가 굽이치는 둑으로 따로 그린다 — 여기서 칸대로 칠하면 그 밑에 자로 자른 띠가 비친다
   const ownRiver = m.seasonalRiver !== undefined
   const cells = hasFace || flood || ownRiver ? m.cells.map(g => (g === HIGH && hasFace) || ((g === SHALLOW || g === FORD) && flood) || ((g === RIVER || g === FORD) && ownRiver) ? 0 : g) : m.cells
@@ -302,6 +302,7 @@ export function extendTerrain(m: VModel): VModel {
 const reliefLayers = new WeakMap<Readonly<Uint8Array>, HTMLCanvasElement | null>()
 /** Light the same surface used by movement and archery. Cache per battlefield. */
 export function drawRelief(ctx: CanvasRenderingContext2D, m: VModel, w: number, h: number): void {
+  if (m.elevations) return
   let layer = reliefLayers.get(m.cells)
   if (layer === undefined) {
     layer = null

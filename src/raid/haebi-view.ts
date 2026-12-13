@@ -1,3 +1,4 @@
+import { drawFanGust, usesFan } from '../fan-effects.ts'
 import {drawLandingDust,landingBeat,landingSample,swordBrake} from './skill-travel.ts'
 import {drawAxeEarth} from './axe-earth.ts'
 import { drawDamageDigits } from './damage-digits.ts'
@@ -17,8 +18,9 @@ import { drawLaunchGround,drawSpearEarth } from './spear-impact-view.ts'
 import {slingFlight,signatureKit} from './signature-moves.ts'
 import {drawSignature} from './signature-view.ts'
 import { basicRootX, hasRegisteredWalk, combatPlateScale, walkRegistration } from './hero-registration.ts'
-import { basicFile, basicFrame } from './basic-motion.ts'
-import { drawPaintedSkill, skillCelFile, spearNumberLift, fitSpearNumberLift, SPEAR_CEL_CONTACT } from './skill-cels.ts'
+import { drawSwordTrail, basicSwordTrailProgress } from '../duel/sword-trail.ts'
+import { basicFile, basicFrame, basicRecoveryFrame } from './basic-motion.ts'
+import { drawPaintedSkill, drawSoseonoSpear, skillCelFile, soseonoSpearFile, spearNumberLift, fitSpearNumberLift, HAESOL_SPEAR_ART, SPEAR_CEL_CONTACT } from './skill-cels.ts'
 import { drawSkillMesh } from './skill-mesh.ts'
 import { drawSkillRig, drawShadowAura, rigSkin } from './skill-rig-view.ts'
 import { HERO_HD, HERO_HD_SHEETS } from './hero-hd.ts'
@@ -36,6 +38,7 @@ import { companionPlace, companionScale } from './strip-geom.ts'
 import { SPRITE_PX } from '../realm/data/spritePx.ts'
 import { companionOf, idlePlan, idleSeed, isCompanion, planFrame, spriteName, stripCells, usablePlan, usesCompanion, STRIP_CELLS } from './hero-idle.ts'
 import { fallCells, koFrame, koZoom } from './ko.ts'
+import { representativeFall, representativeHit, representativeReactionFile, representativeReactionPlate } from './representative-reaction.ts'
 import { HAEBI_KO as KO } from '../tune/params.ts'
 import { rk } from '../i18n/raid.ts'
 import { t as tr } from '../i18n/index.ts'
@@ -146,7 +149,11 @@ function whiteStrip(src: CanvasImageSource, width: number, height: number) {
 function xGeomOf(path: string) { const xg = idlePlan(path)?.xGeom, main = SPRITE_PX[`gen-${spriteName(path)}`]; return xg && main ? { xg, ch: main.cell[1], feet: main.feet } : null }
 export function sprite(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, path: string, x: number, y: number, height: number, frame: number, face = 1, flash: boolean | 'white' | 'sky' = false, density?: number, rim = 0, at?: { left: number; top: number }) {
   // 20 칸부터는 덧 띠(gen-X-x.png)에서 — 아직 없으면 누운 칸 19 (빈 칸을 그리지 않는다 · 부르는 쪽은 usablePlan 으로 미리 거른다)
-  if (frame >= STRIP_CELLS && !isCompanion(path)) {
+  const actor = spriteName(path)
+  const plate = representativeReactionPlate(actor, frame)
+  const reactionImage = plate ? images.get(plate.source) : undefined
+  const reaction = reactionImage && plate ? plate : undefined
+  if (!reaction && frame >= STRIP_CELLS && !isCompanion(path)) {
     const cp = companionOf(path)
     if (companionReady(images, cp)) {
       const g = xGeomOf(path)
@@ -157,13 +164,20 @@ export function sprite(ctx: CanvasRenderingContext2D, images: Map<string, HTMLIm
     }
     frame = KO.fall[1]
   }
-  const img = images.get(path); if (!img) return
+  const img = reactionImage ?? images.get(path); if (!img) return
   const layout = HERO_HD_SHEETS[path], nativeH = layout?.cell[1] ?? img.height, n = stripCells(path)
-  const b = bakedStrip(img, density === undefined ? height : heroCacheHeight(height, density, nativeH), density !== undefined, layout, n)
+  const b = reaction ? null : bakedStrip(img, density === undefined ? height : heroCacheHeight(height, density, nativeH), density !== undefined, layout, n)
   let src: CanvasImageSource = img, sx: number, sy = 0, sw: number, sh: number, dw: number, dh: number
-  if (b) { src = b.c; sx = (frame % b.cols) * b.fw; sy = Math.floor(frame / b.cols) * b.fh; sw = b.fw; sh = b.fh; dh = density === undefined ? b.fh : height; dw = density === undefined ? b.fw : b.fw * height / b.fh }
+  if (reaction) {
+    const main = SPRITE_PX['gen-' + actor]!
+    const scale = height / main.cell[1]
+    const [left, aboveGround, w, h] = reaction.rect
+    ;[sx, sy, sw, sh] = reaction.crop
+    dw = w * scale; dh = h * scale
+    at = { left: left * scale, top: (aboveGround - main.cell[1] + main.feet) * scale }
+  } else if (b) { src = b.c; sx = (frame % b.cols) * b.fw; sy = Math.floor(frame / b.cols) * b.fh; sw = b.fw; sh = b.fh; dh = density === undefined ? b.fh : height; dw = density === undefined ? b.fw : b.fw * height / b.fh }
   else { sw = layout?.cell[0] ?? img.width / n; sh = nativeH; sx = (frame % (layout?.cols ?? n)) * sw; sy = Math.floor(frame / (layout?.cols ?? n)) * sh; dh = height; dw = height * sw / sh }
-  if (density !== undefined) dw = Math.round(height * (layout?.cell[0] ?? img.width / n) / nativeH)
+  if (!reaction && density !== undefined) dw = Math.round(height * (layout?.cell[0] ?? img.width / n) / nativeH)
   // 폰 프레임 (11-17): save/restore 대신 옮긴 만큼 되돌린다 — 적 230 명마다 save 가 판 그리기의 8% 를 먹었다
   const tx = Math.round(x), ty = Math.round(y), dx = at ? Math.round(at.left) : -Math.round(dw / 2) + walkRegistration(path,frame,dh), top = at ? Math.round(at.top) : -dh
   const smooth = ctx.imageSmoothingEnabled
@@ -274,14 +288,21 @@ export function setHeroArt(baseKey: string, awakeKey?: string) { const b = genAr
  * 그만큼 키워 몸 키(정수리~발)를 보통 모습과 같게 한다 — 본편 전장이 genArtOf().body 로 맞추는 것과 같은 법. 몸 비가 같으면 그대로다
  */
 const heroH = (s: HaebiRun) => C.heroPx * (awakenedLook(s) ? heroArt.fitAwake : heroArt.fit)   // 11-22 정수리 기준 (각성 그림도 제 몸 비로 · 예전 grow 와 같은 뜻)
-export const heroSkillFile = (kit: Kit) => skillCelFile(heroArt.base,kit)
 export const heroArtFiles = () => [...new Set([heroArt.base, heroArt.awake])]
+export const heroSkillFiles = (kit: Kit) => heroArtFiles().flatMap(appearance => {
+  const file = skillCelFile(appearance,kit)
+  return file ? [file] : []
+})
 /** 계획이 20 칸 넘게 쓰는 장수의 덧 띠 (없어도 판은 돈다 — 부르는 쪽이 실패를 삼킨다) */
 /** 덧 띠를 굽는 키 배율 (그림 높이 ÷ 본 띠 칸 높이 · 규격 없으면 1) */
 const xScale = (path: string) => { const g = xGeomOf(path); return g ? companionScale(g.ch, g.xg) : 1 }
 /** 이 장수의 대시 칸 그림 (있으면 · 없어도 판은 돈다) */
 export const heroDashFiles = () => heroArtFiles().map(dashPathOf).filter((p): p is string => !!p)
 export const heroCompanionFiles = () => heroArtFiles().filter(p => usesCompanion(idlePlan(p))).map(companionOf)
+export const heroReactionFiles = () => heroArtFiles().flatMap(p => {
+  const source = representativeReactionFile(spriteName(p))
+  return source ? [source] : []
+})
 /** 마지막으로 판을 그린 그림 묶음 — 덧 띠가 왔는지 보려고 (화면 쪽 기억) */
 let viewImages: Map<string, HTMLImageElement> | null = null
 /** 지금 그릴 수 있는 계획 — 덧 띠가 아직이면 20 칸 넘는 칸을 뺀다 (hero-idle.ts usablePlan) */
@@ -292,7 +313,12 @@ const heroSprite = (s: HaebiRun, images?: Map<string, HTMLImageElement>, density
   return hd && wantsHeroHd(density) && images?.has(hd) ? hd : normal
 }
 /** 이 판 장수 띠의 쓰러지는 칸 차례 (raid/ko.ts · 계획에 없으면 18 → 19) */
-export const heroFallCells = (s: HaebiRun) => fallCells(planOf(heroSprite(s))?.fall)
+const reactionReady = (path: string) => {
+  const source = representativeReactionFile(spriteName(path))
+  return source !== undefined && companionReady(viewImages, source)
+}
+const heroFallOf = (path: string) => fallCells((reactionReady(path) ? representativeFall(spriteName(path)) : undefined) ?? planOf(path)?.fall)
+export const heroFallCells = (s: HaebiRun) => heroFallOf(heroSprite(s))
 /** 장수를 그리는 키(판 px · 정수리~발) — 쓰러짐 KO 카메라가 누운 몸 폭을 셈한다 */
 export const heroDrawHeight = (s: HaebiRun) => heroH(s)
 export function heroHdFiles(density: number): string[] { return wantsHeroHd(density) ? [...new Set([heroArt.base, heroArt.awake].flatMap(p => HERO_HD[p] ? [HERO_HD[p]!] : []))] : [] }
@@ -314,7 +340,12 @@ const calmMotion = typeof matchMedia === 'function' && matchMedia('(prefers-redu
 const idleOf = (path: string) => { const plan = planOf(path); return plan ? { plan, seed: idleSeed(spriteName(path)) } : undefined }
 /** 12-01 띠마다 그린 보폭 (params walkStrideBy · 없으면 1) */
 const strideBy = (file: string) => C.walkStrideBy[/gen-(.+?)(?:_hd)?[.]png$/.exec(file)?.[1] ?? ""] ?? 1
-const poseOptions = (s: HaebiRun) => ({ stride: C.walkStride * C.heroPx * heroArt.body * strideBy(heroArt.base), cells: WALK_CYCLE[heroSprite(s)] ?? 8, idle: idleOf(heroSprite(s)), registeredWalk:hasRegisteredWalk(heroSprite(s)), calm: calmMotion })
+const poseOptions = (s: HaebiRun) => {
+  const path = heroSprite(s)
+  return { stride: C.walkStride * C.heroPx * heroArt.body * strideBy(heroArt.base), cells: WALK_CYCLE[path] ?? 8,
+    idle: idleOf(path), registeredWalk: hasRegisteredWalk(path), calm: calmMotion,
+    paintedHit: reactionReady(path) ? representativeHit(spriteName(path)) : undefined }
+}
 /** 장수 칸 — 초상(portrait)은 판 상태만으로(걷지 않음 · 기억 없음) · 판 위는 heroPose 와 같다 */
 export function heroFrame(s: HaebiRun, portrait = false, menuTime = 0) {
   if (!portrait) return heroPose(s, poseOptions(s)).frame
@@ -385,22 +416,28 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
     }
     if (dx || dy) returnYaw=Math.atan2(dy,-dx*face)
   }
+  const appearance=awakenedLook(s)?heroArt.awake:heroArt.base
+  const file=skillCelFile(appearance,kit)
+  const painting=file && images.get(file)
+  const soseonoSpear=kit === 'spear' && painting && file === soseonoSpearFile(appearance)
+  const heelY=Math.max(pose.foot[1],pose.rearFoot[1])
   ctx.save(); ctx.translate(0,-h*.03); ctx.scale(face * scale,scale)
-  if (calmMotion && kit === 'spear') ctx.translate(0,Math.max(0,-Math.max(pose.foot[1],pose.rearFoot[1])-1)*.7)
+  if (calmMotion && kit === 'spear' && !soseonoSpear) ctx.translate(0,Math.max(0,-heelY-1)*.7)
   ctx.imageSmoothingEnabled = false
   if (kit === 'dagger' && !action.released && !calmMotion) drawShadowAura(ctx, action.elapsed)
   ctx.globalAlpha *= opacity * (1 - Math.min(1,native))
   const img = images.get(path), cell = HERO_HD_SHEETS[path]?.cell
   const skin=()=>rigSkin(img,cell?.[0] ?? (img?.width ?? 1) / stripCells(path),cell?.[1] ?? img?.height ?? 1)
-  const file=skillCelFile(awakenedLook(s)?heroArt.awake:heroArt.base,kit)
-  const painting=file && images.get(file)
   if (action.signature && signatureKit(kit) && painting) {
     drawSignature(ctx,painting,kit,action.elapsed,!action.extendedPose,calmMotion)
   } else if (kit === 'spear' || kit === 'dagger') {
     let impactX: number, impactY: number
     if (painting) {
-      const landingFace=action.landingPath ? -action.landingPath.face*face : action.returnFrom && (action.returnFrom.x-s.x)*face<0 ? -1 : 1
-      drawPaintedSkill(ctx,painting,kit,action,action.landingPath?0:pose.hip[0],action.landingPath?0:Math.max(pose.foot[1],pose.rearFoot[1]),landingFace,calmMotion)
+      if (soseonoSpear) drawSoseonoSpear(ctx,painting,action.elapsed,heelY,calmMotion)
+      else {
+        const landingFace=action.landingPath ? -action.landingPath.face*face : action.returnFrom && (action.returnFrom.x-s.x)*face<0 ? -1 : 1
+        drawPaintedSkill(ctx,painting,kit,action,action.landingPath?0:pose.hip[0],action.landingPath?0:heelY,landingFace,calmMotion)
+      }
       impactX=SPEAR_CEL_CONTACT[0]
       impactY=SPEAR_CEL_CONTACT[1]
     } else {
@@ -431,16 +468,21 @@ function basicImage(images:Map<string,HTMLImageElement>,s:HaebiRun) {
   return file ? images.get(file) : undefined
 }
 
-function drawBasic(ctx:CanvasRenderingContext2D,images:Map<string,HTMLImageElement>,s:HaebiRun,path:string,sky=false) {
+function drawBasic(ctx:CanvasRenderingContext2D,images:Map<string,HTMLImageElement>,s:HaebiRun,path:string,density:number,sky=false) {
   const swing=s.basicSwing
   if (!swing || s.state!=='playing' || s.dash || s.cast || s.skillAction || s.hurt>0) return false
   const sheet=basicImage(images,s)
   if (!sheet) return false
   const frame=basicFrame(swing,s.t)
   const actor=spriteName(heroArt.base)
+  const height=heroH(s)
+  const recovery = basicRecoveryFrame(actor, frame)
+  if (recovery !== null && images.has(path)) {
+    sprite(ctx, images, path, s.x, s.y, height, recovery, swing.face, sky ? 'sky' : heroWhite ? 'white' : false, density)
+    return true
+  }
   const rootX=basicRootX(actor)
   const geometry=SPRITE_PX['gen-'+actor]
-  const height=heroH(s)
   // Ara's neutral cels were sampled from the visible body and boot pixels.
   // The HD strip has slightly more padding above the head.
   const foot=actor==='ara' ? height*8/160 : geometry ? (geometry.cell[1]-geometry.feet)*height/geometry.cell[1] : 0
@@ -452,7 +494,12 @@ function drawBasic(ctx:CanvasRenderingContext2D,images:Map<string,HTMLImageEleme
   ctx.scale(swing.face*scale,scale)
   ctx.imageSmoothingEnabled=false
   const ink=sky ? tintStrip(sheet,sheet.width,sheet.height,BFEEL.behind.color) : sheet
-  ctx.drawImage(ink??sheet,sx,sy,208,160,-rootX,-150,208,160)
+  const crop = [sx, sy, 208, 160] as const
+  const rect = [-rootX, -150, 208, 160] as const
+  if (actor === 'ara' && !sky) {
+    drawSwordTrail(ctx, { source: sheet.src, id: frame, crop, rect }, basicSwordTrailProgress(swing, s.t), calmMotion)
+  }
+  ctx.drawImage(ink??sheet, ...crop, ...rect)
   if (heroWhite && !sky) {
     const white=tintStrip(sheet,sheet.width,sheet.height,'#ffffff')
     if (white) ctx.drawImage(white,sx,sy,208,160,-rootX,-150,208,160)
@@ -462,7 +509,7 @@ function drawBasic(ctx:CanvasRenderingContext2D,images:Map<string,HTMLImageEleme
 }
 function drawHero(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, path: string, density: number, pose: HeroPose) {
   if (s.skillAction && s.state === 'playing') { drawSkillActor(ctx, images, s, path, density); return }
-  if (drawBasic(ctx,images,s,path)) return
+  if (drawBasic(ctx,images,s,path,density)) return
   const h = heroH(s), plain = pose.sx === 1 && pose.sy === 1 && !pose.lean
   const x = Math.round(s.x + pose.dx), y = Math.round(s.y), ox = plain ? x : 0, oy = plain ? y : 0
   if (!plain) { ctx.save(); ctx.translate(x, y); ctx.transform(pose.sx, 0, -pose.lean, pose.sy, 0, 0) }
@@ -473,7 +520,12 @@ function drawHero(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageEl
   }
   const dash = s.dash > 0 ? dashReady(images, path) : null   // 대시 칸이 있는 장수는 대시하는 동안 그 한 칸
   if (dash) { drawDashDust(ctx, s); drawDashCell(ctx, images, dash, ox, oy, h, s.face, 1 + (DASH.stretch - 1) * (s.dash / C.dashTime), DASH.hop * (s.dash / C.dashTime)) }
-  else sprite(ctx, images, path, ox, oy, h, pose.frame, pose.face, heroWhite ? 'white' : s.hurt > 0, density, s.inv > 0 ? C.heroRim : 0)   // 11-23 형 「던파 슈퍼아머도 아닌데 왜 상시 노란 테두리」 → 무적(회피) 동안만
+  else {
+    const falling = s.state === 'lost' && representativeFall(spriteName(path))?.includes(pose.frame)
+    const flash = falling ? false : heroWhite ? 'white' : s.hurt > 0
+    const rim = !falling && s.inv > 0 ? C.heroRim : 0
+    sprite(ctx, images, path, ox, oy, h, pose.frame, pose.face, flash, density, rim)
+  }
   if (awakenedLook(s) && !dash) {
     // 각성: 몸이 금빛으로 맥박친다 (같은 그림을 빛으로 한 번 더)
     const op = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .16 + .12 * Math.sin(s.t * 7)
@@ -607,9 +659,22 @@ function drawSnares(ctx: CanvasRenderingContext2D, s: HaebiRun) {
   }
 }
 /** 비기 그림 (판 상태는 읽기만) — f.ult 묶음마다 꼴이 다르다. 폰 프레임: filter·shadowBlur·그라디언트 없이 그림 띠와 선만 */
+function drawRaidFan(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, age: number, skill: boolean, angle: number) {
+  // The existing damage reaches around the caster, so the dust fans out on both sides.
+  const direction = Math.cos(angle) < 0 ? -1 : 1
+  const reach = radius * direction
+  drawFanGust(ctx, x, y - C.heroShotHeight, reach, -radius * .38, skill ? 4 : 2, age)
+  drawFanGust(ctx, x, y, -reach, -radius * .17, skill ? 3 : 1, age)
+}
+
 function drawUlt(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, f: HaebiRun['fx'][number], age: number) {
   const kit = f.ult!, color = (f.awakened ?? f.tru) ? TRUE_COLOR[kit] : ULT_COLOR[kit], len = Math.hypot(f.x2 - f.x, f.y2 - f.y), lead = f.kind === 'skill'
   if (kit === 'axe') return true
+  if (usesFan(spriteName(heroArt.base), kit)) {
+    if (lead) drawRaidFan(ctx, f.x, f.y, 260, age, true, s.face < 0 ? Math.PI : 0)
+    else drawFanGust(ctx, f.x - 28, f.y - 12, 56, -18, 2, age)
+    return true
+  }
   if (drawAwakeUlt(ctx, images, f, age, 0, (x, y, alpha) => {
     ctx.save(); ctx.globalAlpha *= alpha; sprite(ctx, images, heroSprite(s), x, y, heroH(s), 12, Math.cos(f.angle) < 0 ? -1 : 1); ctx.restore()
   })) return true
@@ -625,7 +690,7 @@ function drawUlt(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageEle
     stamp(ctx, images, 'raid/arrow.png', f.x + Math.cos(f.angle) * head, f.y - C.heroShotHeight + Math.sin(f.angle) * head, 150, f.angle)
   } else if (kit === 'spear') {
     const art = skillCelFile(awakenedLook(s) ? heroArt.awake : heroArt.base,kit)
-    if (f.face !== undefined && art && images.has(art) && !(f.awakened ?? f.tru)) {
+    if (f.face !== undefined && art === HAESOL_SPEAR_ART && images.has(art) && !(f.awakened ?? f.tru)) {
       const h = heroH(s)
       drawSpearEarth(ctx,images,f,age,h*C.heroBodyRef/50,h,calmMotion)
       return
@@ -1241,13 +1306,15 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       // 몸놀림은 한 프레임에 한 번만 묻는다 (회피 잔상·몸·각성 빛이 같은 칸) — 맞은 순간 멈춤 · 움직임 줄이기 · 판 끝 연출 · 저사양을 함께 넘긴다
       const heroPath = heroSprite(s, images, density), pose = heroPose(s, { ...poseOptions(s), paintedBasic:!!basicImage(images,s), stopped: feel?.stopped ?? false, still: calmMotion || !!ending?.active, low: criticalLow })
       // 쓰러짐 KO — 맞은 멈춤 뒤 띠의 쓰러지는 칸을 차례로 (raid/ko.ts · 끝 칸에 머문다) · 막이 끝나 결과 창 뒤에도 누운 채
-      if (ending?.kind === 'defeat') { pose.frame = koFrame(fallCells(planOf(heroPath)?.fall), ending.elapsed - END.defeat.freeze); pose.ghosts = 0 }
+      if (ending?.kind === 'defeat') { pose.frame = koFrame(heroFallOf(heroPath), ending.elapsed - END.defeat.freeze); pose.ghosts = 0 }
       { const dashStrip = dashReady(images, heroPath); if (dashStrip) { trackDashGhosts(s); drawDashGhosts(ctx, images, s, dashStrip, heroH(s)) } else { trackGhosts(s, heroPath, pose.frame); drawGhosts(ctx, images, s, heroH(s)) } }
       // 오라: 뒤 겹(몸 뒤 빛 · 뒤 가닥) → 몸 → 앞 겹(앞 가닥 · 불티) · 발밑 고리와 표식은 땅 표식 차례에 이미 그렸다
       if (aura) drawAura(ctx, aura, false, auraAt)
       drawCast(ctx, s)
       const hit = heroHitLook()
-      if (hit.hold) pose.frame = heldHeroFrame; else heldHeroFrame = pose.frame
+      // The defeat clock has its own freeze and advances every subsequent KO cel.
+      if (hit.hold && !(ending?.kind === 'defeat' && reactionReady(heroPath))) pose.frame = heldHeroFrame
+      else heldHeroFrame = pose.frame
       heroWhite = hit.white
       if (hit.dx || hit.dy) ctx.translate(hit.dx, hit.dy)
       drawHero(ctx, images, s, heroPath, density, pose)
@@ -1255,7 +1322,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       heroWhite = false
       heroRedraw = () => drawHero(ctx, images, s, heroPath, density, pose)
       // 큰 몸·목책 뒤에 들어가면 그 몸을 그린 뒤 단색 하늘빛으로 한 번 더 (몸을 옅게 하지 않는다 · 12-01)
-      heroSilhouette = () => { if (s.skillAction && s.state === 'playing') { ctx.save(); ctx.globalAlpha *= BFEEL.behind.alpha.v; drawSkillActor(ctx, images, s, heroPath, density); ctx.restore(); return }; const a = ctx.globalAlpha; ctx.globalAlpha = a * BFEEL.behind.alpha.v; if (!drawBasic(ctx,images,s,heroPath,true)) sprite(ctx, images, heroPath, Math.round(s.x + pose.dx), Math.round(s.y), heroH(s), pose.frame, pose.face, 'sky', density); ctx.globalAlpha = a }
+      heroSilhouette = () => { if (s.skillAction && s.state === 'playing') { ctx.save(); ctx.globalAlpha *= BFEEL.behind.alpha.v; drawSkillActor(ctx, images, s, heroPath, density); ctx.restore(); return }; const a = ctx.globalAlpha; ctx.globalAlpha = a * BFEEL.behind.alpha.v; if (!drawBasic(ctx,images,s,heroPath,density,true)) sprite(ctx, images, heroPath, Math.round(s.x + pose.dx), Math.round(s.y), heroH(s), pose.frame, pose.face, 'sky', density); ctx.globalAlpha = a }
       if (aura) { drawAura(ctx, aura, true, auraAt); drawAuraBurst(ctx, aura, auraAt, s.t - auraMem.burst) }
     }
   }
@@ -1397,7 +1464,9 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       for (let i = 1; i <= 6; i++) ctx.lineTo(reach * i / 6, (i % 2 === 1 ? 6 : -5) * (1 - i / 7))
       ctx.stroke()
     } else if (f.kind === 'slash') {
-      effectStrip(ctx,images,'slash',f.x,f.y-C.heroShotHeight,f.r,age,f.angle)
+      if (!f.paintedSwordSwing || !basicImage(images,s)) {
+        effectStrip(ctx,images,'slash',f.x,f.y-C.heroShotHeight,f.r,age,f.angle)
+      }
     } else if (f.kind === 'thud') {
       // 돌팔매가 떨어진 자리: 흙먼지 고리 + 작은 터짐 (맞는 둘레 그대로)
       ctx.globalAlpha *= 1 - age; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (.5 + .5 * age), f.r * .55 * (.5 + .5 * age), 0, 0, Math.PI * 2); ctx.stroke()
@@ -1408,6 +1477,8 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       const nativeAwake = f.ult ? drawUlt(ctx, images, s, f, age) : false
       if (!f.ult) impact(ctx, images, f.x, f.y - 12, f.r, age)
       if (!nativeAwake && (f.awakened ?? f.tru) && f.kind === 'ult') { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#ffd66a'; ctx.lineWidth = 3; ctx.globalAlpha = Math.max(0, 1 - age); const r = 14 + 46 * age; ctx.beginPath(); ctx.ellipse(f.x, f.y, r, r * .5, 0, 0, Math.PI * 2); ctx.stroke() }
+    } else if (f.kind === 'ring' && f.magicStroke && usesFan(spriteName(heroArt.base), s.kit)) {
+      drawRaidFan(ctx, f.x, f.y, f.r, age, false, f.angle)
     } else if (f.kind === 'ring') {
       // 방울 파동 · 만신 굿: 고리가 맞는 범위까지 퍼지며 옅어진다
       const img = images.get('raid/bell-ring.png'), r = f.r * (.35 + .65 * age)

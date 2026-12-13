@@ -1,3 +1,5 @@
+import { FAN_GUST, FAN_SWISH } from '../fan-effects.ts'
+import { slingTurnAt } from './signature-moves.ts'
 /**
  * 열전 소리 (형 11-15: 「피격 시 신음·기합 소리도 필요」). 판 상태를 읽기만 한다 — 프레임마다 지난 값과 견주어 바뀐 것만 낸다.
  * 형 11-15 밤 지적 뒤 다시 지음:
@@ -117,9 +119,10 @@ export const popHz = (step: number) => V.popHz * V.popStep ** Math.min(V.popStep
  * trueWake: 이 장수가 진각성했나 (DLC · 화면이 판 밖 기록을 읽어 넘김) — 맞으면 판 안 각성 중 「진」 비기가 진각성 계단으로 난다
  * 기술 계단(HAEBI_FEEL_TIERS): 누름엔 기합 + 「탁」 · 터짐엔 skill_hit + 낮은 울림(각성부터) + 높은 종 꼬리(진각성) · 크리티컬은 맑은 「핑」(한 프레임 한 번 · crit.gap 틈)
  */
-export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = () => false) {
+export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = () => false, fan = false) {
+  const [weaponFiles, weaponRate] = fan ? [[FAN_SWISH], 1.15] : WEAPON[kit]
   const ouch: Voice = female ? 'hurt_f' : 'hurt_m', shout: Voice = female ? 'skill_f' : 'skill_m'
-  const mine = [...new Set([...WEAPON[kit][0], ...Object.values(FILES).flat(), ...[ouch, shout, 'die' as const, 'roar' as const].flatMap(k => voiceFiles(k)), ...[...BOSS_F].flatMap(k => voiceFiles(k)), ...BEAST_FILES])]
+  const mine = [...new Set([...weaponFiles, ...Object.values(FILES).flat(), ...[ouch, shout, 'die' as const, 'roar' as const].flatMap(k => voiceFiles(k)), ...[...BOSS_F].flatMap(k => voiceFiles(k)), ...BEAST_FILES])]
   // 화면이 열리자마자 받아 둔다 (풀기는 손길 뒤 — 브라우저 규칙)
   const raw = new Map(mine.map(f => [f, fetch(BASE + f).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)] as const))
   const clips = new Map<string, Clip>(), last = new Map<string, number>()
@@ -379,13 +382,13 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       }
       const windup=s.skillAction
       if(kit==='sling' && windup?.extendedPose && !windup.released){
-        const phase=windup.elapsed>=.99?3:windup.elapsed>=.76?2:windup.elapsed>=.35?1:0
+        const phase=slingTurnAt(windup.elapsed)
         if(on && phase>(whirlPhase.get(windup)??0)){
-          const sweep=play('slingOrbit',SLING.whirl,V.whirl*(.40+.12*phase)*volume('sfx'),0,.92+.22*phase,V.maxVoices+F.reserve,bus)
+          const sweep=play('slingOrbit',SLING.whirl,V.whirl*(.38+.095*phase)*volume('sfx'),0,.88+.16*phase,V.maxVoices+F.reserve,bus)
           if(sweep)whirlPhase.set(windup,phase)
         }
       }
-      if (s.attack > prev.attack && !swing && !(windup?.extendedPose && windup.released)) { play('weapon', any(WEAPON[kit][0]), V.swing * volume('sfx'), 0, WEAPON[kit][1] * (.95 + (n % 5) * .025), V.maxVoices) }  // 평타엔 목소리 없음 (형 11-16: 「기합은 스킬 쓸 때만」)
+      if (s.attack > prev.attack && !swing && !(windup?.extendedPose && windup.released)) { play('weapon', any(weaponFiles), V.swing * volume('sfx'), 0, weaponRate * (.95 + (n % 5) * .025), V.maxVoices) }  // 평타엔 목소리 없음 (형 11-16: 「기합은 스킬 쓸 때만」)
       if (s.hurt > prev.hurt) { sfx('hurt', V.hurt); say(ouch, V.groan, V.groanGap) }
       // 쓰러진 수만큼 한꺼번에 — 줄 세우지 않는다 (형: 「겹쳐서도 들려야 하는데 … 순서대로 들림」)
       // 묶음은 hitGap 초에 한 번 (늑대 떼에 프레임마다 넷씩 새로 틀어 동시에 수십 개 · 11-18) · 그 사이 쓰러진 것은 다음 묶음 수에 든다
@@ -413,7 +416,7 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       const fresh: typeof s.fx = []
       for (const e of s.fx) if (!seen.has(e)) { seen.add(e); fresh.push(e); if (e.kind === 'death' && e.mob !== undefined && !NO_GROAN.has(e.mob)) humanDown++; if (e.kind === 'hit' || e.kind === 'death') { hitN++; hitD += e.n ?? 0; if (e.crit) { if (e.kind === 'death' && isBig?.(e)) bigFinish = true; else crits++ } } if (e.kind === 'death' && criticalFinishEvent(e)) finishes++; 
         if (e.recoveryHit && ctx && ctx.currentTime - championAt >= IMPACT.cooldown) { championAt = ctx.currentTime; const t = tierOf(false); if (!skill || RANK[t] > RANK[skill]) skill = t }
-        if (e.kind === 'bolt') sfx('bolt', V.magic, V.magicGap); else if (e.kind === 'spike') sfx('earth', V.magic, V.magicGap); else if (e.kind === 'skill') { const t = tierOf((e.awakened ?? e.tru) === true); if (!skill || RANK[t] > RANK[skill]) skill = t } else if (e.kind === 'thud' || e.kind === 'ult' && e.ult === 'sling') sfx('stone', V.stone, V.stoneGap, .9 + (n % 5) * .05) }
+        if (e.kind === 'bolt') sfx('bolt', V.magic, V.magicGap); else if (e.kind === 'spike') sfx('earth', V.magic, V.magicGap); else if (e.kind === 'skill' && fan && e.ult === 'magic') { play('fanGust', FAN_GUST, V.swing * volume('sfx'), 0, .85, V.maxVoices + F.reserve, bus) } else if (e.kind === 'skill') { const t = tierOf((e.awakened ?? e.tru) === true); if (!skill || RANK[t] > RANK[skill]) skill = t } else if (e.kind === 'thud' || e.kind === 'ult' && e.ult === 'sling') sfx('stone', V.stone, V.stoneGap, .9 + (n % 5) * .05) }
       // 목소리 고르기 (boss-voice.ts) — 남자 비명은 사람 적이 쓰러질 때만 · 여자 보스는 웃음·피격·비명 · 포효는 방울 무녀면 방울로
       const gboss = s.enemies.find(e => e.kind === 'boss' && e.giant && e.hp > 0)
       const boss: VoiceBoss | null = gboss?.giant ? { kind: gboss.giant.kind, state: gboss.giant.state, hp: gboss.hp, max: gboss.max } : null

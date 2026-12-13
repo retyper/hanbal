@@ -11,6 +11,7 @@
  * 발견: 나라마다 제 땅과 이웃만 알고 시작한다 (Realm.known — discovery.ts).
  * 집·품·군사 수는 영남 판처럼 옛 눈금으로 적고 PEOPLE_SCALE 배로 연다.
  */
+import { inlandWaterways } from './inland-waterways.ts'
 import { initialKnown } from '../../discovery.ts'
 import { PEOPLE_SCALE } from '../../migrate.ts'
 import type { Army, Faction, Hero, Mind, NodeIntel, REdge, Realm, RegionId, RNode, Stock, Watch } from '../../types.ts'
@@ -48,7 +49,7 @@ const NEW_NODES: RNode[] = [
   node('m-wansan-cap', '완산 도읍', 'capital', ['palisade'], 'wansan', 400, [127.15, 35.82]), // 전주 — 지리지 "본래 백제 완산"
   node('m-gosaburi-cap', '고사부리 도읍', 'capital', ['palisade'], 'gosaburi', 300, [126.84, 35.62]), // 정읍 고부 — 지리지 "본래 백제 고사부리"
   node('m-balla-cap', '발라 도읍', 'capital', ['palisade'], 'balla', 450, [126.72, 35.02]), // 나주 — 지리지 "본래 백제 발라" (영산강 큰 무덤의 고장)
-  node('m-balla-port', '목포 포구', 'port', [], 'balla', 150, [126.47, 34.8]),
+  node('m-balla-port', '목포 포구', 'port', [], 'balla', 150, [126.47015, 34.81460]),
   node('m-mujin-cap', '무진 도읍', 'capital', ['palisade', 'high'], 'mujin', 350, [126.92, 35.16]), // 광주 — 지리지 "본래 백제 무진주"
   node('m-gampyeong-cap', '감평 도읍', 'capital', ['palisade'], 'gampyeong', 300, [127.48, 34.98]), // 순천 — 지리지 "본래 백제 감평"
   node('m-gampyeong-port', '여수 포구', 'port', [], 'gampyeong', 120, [127.66, 34.97]),
@@ -237,7 +238,7 @@ const byId = <T extends { id: string }>(xs: readonly T[]): Record<string, T> =>
 
 const Y = YEONGNAM_DATA
 const NODES: readonly RNode[] = [...Y.NODES, ...NEW_NODES]
-const EDGES: readonly REdge[] = [...Y.EDGES, ...NEW_EDGES]
+const EDGES: readonly REdge[] = [...Y.EDGES, ...NEW_EDGES, ...inlandWaterways('south')]
 const STARTS: readonly NationStart[] = [...Y.NATION_STARTS, ...NEW_STARTS]
 const HEROES: readonly Hero[] = [...Y.HEROES, ...NEW_HEROES]
 const ARMIES: readonly Army[] = [...Y.ARMIES, ...NEW_ARMIES]

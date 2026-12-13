@@ -7,14 +7,34 @@ import type {SkillAction} from '../src/raid/skill-motion.ts'
 import {drawAxeEarth} from '../src/raid/axe-earth.ts'
 import type {Effect} from '../src/raid/haebi.ts'
 
-test('the pouch completes three orbits before the empty sling releases',()=>{
-  const seen:number[]=[]
-  for(let i=0;i<=Math.ceil(signatureMoves.sling.end*60);i++){
-    const cel=signatureCel('sling',i/60)
-    if(cel!==seen.at(-1))seen.push(cel)
+test('the four sling revolutions accelerate continuously into release and a drawn recovery',()=>{
+  const changes:{id:number;tick:number}[]=[]
+  for(let tick=0;tick<=Math.ceil(signatureMoves.sling.end*60);tick++){
+    const id=signatureCel('sling',tick/60)
+    if(id!==changes.at(-1)?.id) changes.push({id,tick})
   }
-  assert.deepEqual(seen.filter(n=>n===4||n===10||n===12),[4,10,4,10,4,10,12])
+  const starts=changes.filter(frame=>frame.id===4).map(frame=>frame.tick)
+  const throwPrep=changes.find(frame=>frame.id===11)!.tick
+  const release=changes.find(frame=>frame.id===12)!.tick
+  assert.equal(starts.length,4,'four distinct passes of the pouch')
+  const turns=starts.map((start,index)=>(starts[index+1]??throwPrep)-start)
+  for(let i=1;i<turns.length;i++) assert.ok(turns[i]! < turns[i-1]!, 'each full turn must take fewer ticks')
+  assert.ok(turns[0]! >= 3*turns.at(-1)!)
+  assert.ok(release-throwPrep<=2,'the last turn feeds straight into release')
+  assert.equal(changes.filter(frame=>frame.id===10).length,4)
+  assert.deepEqual(changes.filter(frame=>frame.id>12).map(frame=>frame.id),[13,14,15,16,17,18,19,20,21,22,23])
+  assert.ok(signatureMoves.sling.end-release/60>=.9)
+  // The duel renderer can advance six simulation ticks between paints.
+  for (let offset=0;offset<6;offset++) {
+    const recovery=new Set<number>()
+    for(let tick=offset;tick<signatureMoves.sling.end*60;tick+=6) {
+      const cel=signatureCel('sling',tick/60)
+      if(cel>12) recovery.add(cel)
+    }
+    assert.deepEqual([...recovery],[13,14,15,16,17,18,19,20,21,22,23], 'recovery at render offset '+offset)
+  }
 })
+
 test('dagger skids after palm contact and preserves facing from slide to idle',()=>{
   for(const sign of [-1,1]){
     const travel=(t:number)=>brakeTravel(160*sign,0,t,50,true)
@@ -25,10 +45,15 @@ test('dagger skids after palm contact and preserves facing from slide to idle',(
       const action={elapsed:t,landAt:0,extendedPose:true} as SkillAction
       const cel=skillCel('dagger',action)
       assert.equal(cel,expected)
-      let flip=0
-      const ctx={save(){},restore(){},translate(){},drawImage(){},scale(x:number){flip=x}} as unknown as CanvasRenderingContext2D
+      let horizontalScale=1
+      let drawnScale:number|undefined
+      const ctx={
+        save(){},restore(){},translate(){},
+        scale(x:number){horizontalScale*=x},
+        drawImage(){drawnScale=horizontalScale},
+      } as unknown as CanvasRenderingContext2D
       drawPaintedSkill(ctx,{} as HTMLImageElement,'dagger',action,0,0,sign,false)
-      assert.equal(flip*(cel>=36?-1:1),-sign)
+      assert.equal(drawnScale,cel>=36?sign:-sign)
     }
   }
 })

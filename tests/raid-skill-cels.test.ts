@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {skillCel,skillCelFile} from '../src/raid/skill-cels.ts'
+import {drawSoseonoSpear,HAESOL_SPEAR_ART,skillCel,skillCelFile,soseonoSpearSpriteFrame,SPEAR_CEL_CONTACT} from '../src/raid/skill-cels.ts'
+import {heroSkillFiles,setHeroArt} from '../src/raid/haebi-view.ts'
 import {SKILL_BEATS,type SkillAction} from '../src/raid/skill-motion.ts'
 
 const at=(elapsed:number,extra:Partial<SkillAction>={})=>({elapsed,...extra}) as SkillAction
@@ -11,6 +12,46 @@ test('the equipped costume and weapon must both match the painted strip',()=>{
   assert.equal(skillCelFile('anim-px/gen-sori.png','spear'),undefined)
   assert.equal(skillCelFile('anim-px/gen-aw1-sori.png','dagger'),undefined)
   assert.equal(skillCelFile('anim-px/gen-haebi.png','spear'),undefined)
+})
+
+test('Soseono uses a separate painted spear animation for each equipped form', () => {
+  assert.equal(skillCelFile('anim-px/gen-soseono.png','spear'),'raid/ult-soseono.webp')
+  assert.equal(skillCelFile('anim-px/gen-aw1-soseono.png','spear'),'raid/ult-aw1-soseono.webp')
+  assert.equal(skillCelFile('anim-px/gen-aw1-soseono.png','sword'),undefined)
+  assert.equal(skillCelFile('anim-px/gen-aw1-haesol.png','spear'),undefined)
+  setHeroArt('soseono','aw1-soseono')
+  assert.deepEqual(heroSkillFiles('spear'),['raid/ult-soseono.webp','raid/ult-aw1-soseono.webp'])
+  setHeroArt('haesol')
+  assert.deepEqual(heroSkillFiles('spear'),[HAESOL_SPEAR_ART])
+  setHeroArt('sori','aw1-sori')
+  assert.deepEqual(heroSkillFiles('dagger'),['raid/ult-sori.webp'])
+  setHeroArt('haebi','aw1-haebi')
+})
+
+test('Soseono draws all twelve cels, plants the spear on the shared beat, and returns to the native root', () => {
+  const {contact,settle}=SKILL_BEATS.spear
+  const rendered=Array.from({length:109},(_,i)=>soseonoSpearSpriteFrame(i/100,-28,false))
+  assert.deepEqual([...new Set(rendered.map(frame=>frame.id))],[0,1,2,3,4,5,6,7,8,9,10,11])
+  assert.equal(soseonoSpearSpriteFrame(contact-.001,-1,false).id,7)
+  assert.equal(soseonoSpearSpriteFrame(contact,-1,false).id,8)
+  for (const elapsed of [contact,.78,.88]) {
+    const {rect}=soseonoSpearSpriteFrame(elapsed,-28,false)
+    assert.deepEqual([rect[0]+292/2,rect[1]+266/2],SPEAR_CEL_CONTACT)
+  }
+  assert.deepEqual(soseonoSpearSpriteFrame(.925,-1,false).rect,[-52,-121,172,148])
+  const returning=soseonoSpearSpriteFrame(.972,-1,false).rect
+  const returned=soseonoSpearSpriteFrame(contact+settle,-1,false).rect
+  assert.ok(returning[0]>returned[0] && returning[0]<-52)
+  assert.deepEqual(returned,soseonoSpearSpriteFrame(0,-1,false).rect)
+  assert.ok(soseonoSpearSpriteFrame(.38,-28,true).rect[1]>soseonoSpearSpriteFrame(.38,-28,false).rect[1])
+  for (const frame of rendered) {
+    assert.deepEqual(frame.crop,[frame.id%4*344,Math.floor(frame.id/4)*296,344,296])
+  }
+  const draws: unknown[][]=[]
+  const ctx={drawImage: (...args: unknown[])=>draws.push(args)} as unknown as CanvasRenderingContext2D
+  const atlas={} as HTMLImageElement
+  drawSoseonoSpear(ctx,atlas,contact,-1,false)
+  assert.deepEqual(draws,[[atlas,0,592,344,296,-83,-127,172,148]])
 })
 
 test('the spear holds the arch, reaches the contact cel on release, then returns to guard',()=>{

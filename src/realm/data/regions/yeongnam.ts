@@ -66,7 +66,7 @@ const NODES: RNode[] = [
   node('y-goja-v', '갯벌 마을', 'village', [], 'goja', 200, [128.42, 34.95]), // 통영 쪽 — 그림의 바닷가에 맞춰 올렸다
   node('y-samul-cap', '사물 도읍', 'port', ['palisade'], 'samul', 300, [128.07, 35.07]), // 사천 — 지리지 "본래 사물현"
   // ── 낙동강 가운데
-  node('y-miri-cap', '추화 도읍', 'capital', ['palisade', 'moat', 'iron'], /* 쇠가 묻힌 땅 — 밀양 사촌 제철 유적 */ 'miri', 600, [128.75, 35.49]), // 밀양 [설]
+  node('y-miri-cap', '추화 도읍', 'capital', ['palisade', 'moat', 'iron'], /* 쇠가 묻힌 땅 — 밀양 사촌 제철 유적 */ 'miri', 600, [128.7507, 35.4956]), // 밀양 [설]
   node('y-miri-v', '삼랑 나루 마을', 'village', ['reeds', 'shallows'], 'miri', 300, [128.82, 35.41]), // 삼랑진
   node('y-bihwa-cap', '비화 도읍', 'capital', ['palisade'], 'bihwa', 400, [128.5, 35.54]), // 창녕 — 『삼국유사』 오가야
   node('y-chopal-cap', '초팔 도읍', 'capital', ['palisade'], 'chopal', 300, [128.27, 35.57]), // 합천 초계 — 신라본기 파사이사금
@@ -88,7 +88,7 @@ const NODES: RNode[] = [
   node('y-sodo-west', '가야산 소도', 'sodo', ['sodo'], null, 0, [128.12, 35.82]),
   // 빈땅 — 일구면 마을이 된다 (FLOW §2)
   wild('y-w-geochang', '거창 들', ['pines'], 200, [127.92, 35.68]),
-  wild('y-w-jinju', '진주 들', [], 300, [128.08, 35.19]),
+  wild('y-w-jinju', '진주 들', [], 300, [128.07055, 35.1963]),
   wild('y-w-sancheong', '산청 골', ['pines'], 150, [127.88, 35.4]),
   wild('y-w-neoreun', '너른벌', ['pasture'], 250, [128.95, 35.14]), // 낙동강 하구의 너른 들 — 일구면 말을 친다
   wild('y-w-gomgol', '곰골', ['high'], 150, [129.05, 35.45]),

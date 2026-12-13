@@ -895,6 +895,12 @@ export function warGround(r: Realm, l: BattleLine): WarGround {
 }
 
 /** def — 우리가 지키는 싸움. 성문 싸움이면 우리 성이 왼쪽에 선 그림으로 (형 10-23: "우리 고을에 쳐들어온 공성전이면 우리 성이 좌측에 있는 이미지여야") */
+function battleDuelSide(h: Hero, px: boolean): DuelSide {
+  const portrait = bustOf(h.id)
+  const sprite = (px ? PX_HERO[h.id] : undefined) ?? generalSprite(h)
+  return { name: h.name, mu: duelMuOf(h), parryMaster: duelParryMasterOf(h), sprite, ...(portrait !== undefined ? { portrait } : {}) }
+}
+
 function warBg(art: string, g: WarGround, def = false): string {
   if (g === 'gate' && def) return `${art}battle/battle-gate-def.jpg`
   return WAR_BG_READY.has(g) ? `${art}battle/battle-${g}.jpg` : `${art}${WAR_BG_FALLBACK[g]}.jpg`
@@ -3622,7 +3628,7 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
   const place = after.nodes[l.node]?.name ?? prev.nodes[l.node]?.name ?? ''
   const foe = fname(foeF)
   const fleet = l.field === true && (l.via === 'sea' || l.via === 'mudflat')
-  const sub = l.field === true ? tr(fleet ? 'war.sea.met' : 'war.openhtml.1', { foe })
+  const sub = l.field === true ? tr(fleet ? l.edge && after.edges[l.edge]?.waterway === 'river' ? 'war.river.met' : 'war.sea.met' : 'war.openhtml.1', { foe })
     : weAtk ? tr('war.openhtml.2', { place })
     : tr('war.openhtml.3', { foe, place })
   const ground = warGround(prev, l)
@@ -4473,7 +4479,13 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
     const foe = l.atkFaction === host.me ? l.defender : l.atkFaction!
     // 장수마다 제 전투 띠 이름 (카드 싸움과 같은 고름 · 형 12-03 「아군 장수는 왜 죄다 견지 아라」)
     const heroStrips = Object.fromEntries(mission.sides.flatMap(s => { const gh = s.hero ? prev.heroes[s.hero.id] : undefined; return gh ? [[gh.id, generalSprite(gh, P.realm.tacArtMinStat)]] : [] }))
-    frame.campaignBattle = {mission,nations:[host.me,foe],heroStrips,...(host.practice ? {practice:true as const} : {}),finish(orders,capture) {
+    const duelSides = Object.fromEntries(mission.sides.flatMap(s => {
+      const gh = s.hero ? prev.heroes[s.hero.id] : undefined
+      return gh ? [[gh.id, battleDuelSide(gh, host.px === true)]] : []
+    }))
+    const duelTier = prev.region === 'tutorial' ? 0 : clampTier(prev.tier ?? 1)
+    const duelBg = warBg(host.art, warGround(prev, l), l.atkFaction !== host.me)
+    frame.campaignBattle = {mission,nations:[host.me,foe],heroStrips,duelSides,duelTier,duelBg,...(host.practice ? {practice:true as const} : {}),finish(orders,capture) {
       if (!frame.isConnected || t.line?.key !== key) return
       done[key] = {cmds:[],fieldOrders:orders,...(capture !== undefined ? {fieldCapture:capture} : {})}
       delete frame.campaignBattle
@@ -4916,12 +4928,11 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
       const foe = (pd.foeHeroes ?? []).map((h) => prev.heroes[h.id]).filter((h): h is Hero => h !== undefined)
         .sort((a, b) => b.mu - a.mu || (a.id < b.id ? -1 : 1))[0]
       if (me !== undefined && foe !== undefined) {
-        const side = (h: Hero): DuelSide => { const b = bustOf(h.id); return { name: h.name, mu: duelMuOf(h), parryMaster: duelParryMasterOf(h), sprite: host.px === true ? (PX_HERO[h.id] ?? generalSprite(h)) : generalSprite(h), ...(b !== undefined ? { portrait: b } : {}) } }
         let seed = 0
         for (const ch of `${key}:${pd.round}`) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0
         const line = t.line
         const bgUrl = line !== null ? warBg(host.art, warGround(prev, line), line.atkFaction !== host.me) : undefined
-        void mountDuel({ me: side(me), foe: side(foe), tier: prev.region === 'tutorial' ? 0 : clampTier(prev.tier ?? 1), seed, ...(host.px === true ? { px: true } : {}), ...(bgUrl !== undefined ? { bg: bgUrl } : {}) }).then((res) => {
+        void mountDuel({ me: battleDuelSide(me, host.px === true), foe: battleDuelSide(foe, host.px === true), tier: prev.region === 'tutorial' ? 0 : clampTier(prev.tier ?? 1), seed, ...(host.px === true ? { px: true } : {}), ...(bgUrl !== undefined ? { bg: bgUrl } : {}) }).then((res) => {
           if (res !== undefined) sel.duel = res
           fightNow(key)
         })

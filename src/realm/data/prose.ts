@@ -215,7 +215,7 @@ function nodeName(r: Realm, id: string): string {
 export function fieldName(r: Realm, edge: string): string {
   const e = r.edges[edge]
   if (e === undefined) return '들판'
-  return `${josa(nodeName(r, e.a), '과', '와')} ${nodeName(r, e.b)} 사이 ${EDGE_NAME[e.kind]}`
+  return `${josa(nodeName(r, e.a), '과', '와')} ${nodeName(r, e.b)} 사이 ${e.waterway === 'river' ? t('road.riverName') : EDGE_NAME[e.kind]}`
 }
 
 /** 남의 나라가 걸어온 청 한 줄 — 무엇을 주고 무엇을 바라나 */
@@ -1167,6 +1167,7 @@ export function battleName(r: Realm, l: Pick<Battle, 'node' | 'field' | 'edge' |
   let root = rootName(node?.name ?? l.node)
   // 고을 이름의 첫 마디가 땅 낱말뿐이면("갯벌 마을" → 갯벌) 그 땅 주인 나라 이름으로 — "갯벌 바다 싸움" 대신 "가락 바다 싸움"
   if (GENERIC_ROOT.has(root) && node?.owner != null) root = (r.factions[node.owner]?.name ?? root).replace(/(국|부)$/, '')
+  if (l.edge && r.edges[l.edge]?.waterway === 'river') return lang() === 'en' ? t('bn.river', { root: rn(root) }) : `${root} 강 싸움`
   const kind = l.field === true && l.edge !== undefined ? r.edges[l.edge]?.kind : l.via
   if (lang() === 'en') return battleNameEn(rn(root), kind, l.field !== true && node !== undefined && (node.kind === 'capital' || node.kind === 'fort' || node.tags.includes('palisade') || l.approach === 'cliff'))
   switch (kind) {

@@ -23,6 +23,11 @@ export function basicFile(sprite:string,kit:Kit):string|null {
   return isRepresentative(sprite,kit) || kit==='spear' && sprite==='haesol' ? 'raid/basic-'+sprite+'.webp' : null
 }
 
+/** Ara's final recovery pose is the same authored pose as her neutral cel. */
+export function basicRecoveryFrame(sprite: string, cel: number): number | null {
+  return sprite === 'ara' && (cel === 7 || cel === 15) ? 0 : null
+}
+
 export function beginBasic(s:HaebiRun, interval:number, angle:number, target:number) {
   const [seconds, fraction]=timing[s.kit]
   const duration=Math.min(seconds,interval)

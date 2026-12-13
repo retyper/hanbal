@@ -18,7 +18,7 @@ import { startGfxSafe } from './ui/gfxsafe.ts'
 import { armCursorPress } from './ui/cursor.ts'
 // 갤럭시(Xclipse) 크롬은 부드러운 그러데이션·filter 색 함수를 못 그린다 — 그 기기에서만 되는 꼴로 바꿔 끼운다 (gfxsafe.ts · 형 10-28)
 startGfxSafe()
-import { startRegion } from './realm/data/regions/index.ts'
+import { refreshSavedRoutes, startRegion } from './realm/data/regions/index.ts'
 import { headcount } from './realm/battle.ts'
 import { forceOf, seasonOf } from './realm/season.ts'
 import { isOldTutorial, migrate, remapOldTutorial, remapOldTutorialJson } from './realm/migrate.ts'
@@ -137,7 +137,12 @@ function normalize(s0: Saved): Saved | null {
     // 옛 판이면 사람의 눈금을 키운다 (migrate.ts — 위서 동이전의 규모)
     if (s.realm) migrate(s.realm)
     if (s.before) migrate(s.before)
-    return s
+    // 새로 명령할 길의 거리를 현재 지도에서 읽는다. 출발한 군대의 남은 달은 저장값이다.
+    return {
+      ...s,
+      realm: refreshSavedRoutes(s.realm),
+      before: s.before ? refreshSavedRoutes(s.before) : s.before,
+    }
   } catch {
     return null
   }

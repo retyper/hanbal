@@ -10,6 +10,7 @@ import { HAEBI_ANIM as A, HAEBI_RUN as C, HAEBI_IDLE as I } from '../tune/params
 import { attackFacing, KITS, type HaebiRun, type Kit } from './haebi.ts'
 import { planFrame, type IdlePlan } from './hero-idle.ts'
 import { planAttackCell, type AttackPlan } from './attack-plan.ts'
+import { representativeHitCell } from './representative-reaction.ts'
 
 /**
  * 공격 칸 역할 한 벌 (params HAEBI_ANIM.roles) — plan 이 있으면 띠의 공격 계획(attack-plan.ts)에서 만든 역할:
@@ -37,7 +38,7 @@ export interface PoseOptions {
   /** 걷기 한 바퀴에 몸이 나아가는 거리(px) · 걷기 칸 수 */
   stride: number; cells: number
   /** 맞은 순간 멈춤 중(RaidFeel.stopped) · 몸 변형 끔(움직임 줄이기 설정·판 끝 연출) · 저사양(잔상 끔) */
-  stopped?: boolean; still?: boolean; low?: boolean; paintedBasic?:boolean; registeredWalk?:boolean
+  stopped?: boolean; still?: boolean; low?: boolean; paintedBasic?:boolean; registeredWalk?:boolean; paintedHit?: readonly number[] | undefined
   /** 띠의 서기 계획과 씨앗 (hero-idle.ts · 없으면 예전 서기) · calm 움직임 줄이기 — 서기 base 칸만 */
   idle?: { plan: IdlePlan; seed: number } | undefined; calm?: boolean
 }
@@ -142,6 +143,7 @@ function heroPoseOf(s: HaebiRun, m: Memo, role: AttackRole, o: PoseOptions): Her
   const rc = o.idle?.plan.rise, sinceRev = s.t - m.revAt
   if (rc && rc.length >= 2 && sinceRev < A.riseTime) return neutral(sinceRev < A.riseTime * A.riseSplit ? rc[0]! : rc[1]!, s.face, m.lean)
   if (s.hurt > 0) {
+    if (o.paintedHit) return neutral(representativeHitCell(o.paintedHit, A.hurtDuration - s.hurt, A.hurtDuration), s.face, 0)
     // 계획에 맞음 두 칸이 있으면: 약하게 맞음 = 움츠림 · 크게 맞음 = 움츠림 hurtSnap 초 → 젖혀짐 (참고: 던파 맞음 2칸 · ART-SKELETON §12)
     const hc = o.idle?.plan.hurt
     if (hc && hc.length >= 2) return neutral(m.strong && s.t - m.hurtAt >= A.hurtSnap ? hc[1]! : hc[0]!, s.face, m.lean)

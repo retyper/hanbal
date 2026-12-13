@@ -39,7 +39,7 @@ export const GUJI_PLACES: Readonly<Record<string, readonly [number, number]>> = 
   'gj-reeds': [128.92, 35.19], // 강어귀 갈대밭
   'gj-jinyeong': [128.75, 35.3], // 진영 들
   'gj-sineo': [128.96, 35.24], // 신어산 소도 — 물고기 두 마리의 산
-  'gj-mangsan': [128.8, 35.1], // 망산도 포구 — 허황옥의 배가 닿은 곳 [설]
+  'gj-mangsan': [128.80082547, 35.10215592], // 망산도 포구 — 허황옥의 배가 닿은 곳 [설]
   'gj-hwangsan': [129.02, 35.4], // 황산강 나루 (낙동강의 옛 이름)
   // 탈해는 바다에서 왔다 — 남쪽 큰 섬에 배를 대고 때를 엿본다 (지음)
   'gj-tahae-camp': [128.62, 34.95],

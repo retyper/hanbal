@@ -1,6 +1,7 @@
 import { P, HAEBI_END as E, HAEBI_ANIM as RA } from '../tune/params.ts'
 import { planAttackCell, type AttackPlan } from '../raid/attack-plan.ts'
 import { fallCells, koFrame } from '../raid/ko.ts'
+import { representativeFall, representativeGuard, representativeHit, representativeHitCell } from '../raid/representative-reaction.ts'
 import { idlePlan, idleSeed, planFrame, usablePlan, type IdlePlan } from '../raid/hero-idle.ts'
 import { GENERATED_DUEL_KEYS } from '../realm/data/duelGenerated.ts'
 import { DRAWN_IDLE } from '../realm/data/drawnIdle.ts'
@@ -13,6 +14,8 @@ export interface FighterAtlas {
   cells: number
   idle: readonly number[]
   idleMs?: number
+  /** 본 띠 걷기 4–11칸의 누적 끝 시간(초) */
+  walkEnds?: readonly number[]
   attack: readonly number[]
   windup: readonly number[]
   guard: readonly number[]
@@ -23,6 +26,7 @@ export interface FighterAtlas {
   plan?: IdlePlan
   seed?: number
   fall?: readonly number[]
+  paintedHit?: readonly number[]
 }
 export const LEGACY_ATLAS: FighterAtlas = {
   cells: 20, idle: [0,1,2,3], attack: [12,13,14,15,16,17], windup: [12,13],
@@ -32,11 +36,16 @@ export const LEGACY_ATLAS: FighterAtlas = {
  * 도트 띠(public/realm/anim-px/gen-<이름>.png)의 칸 표 — 정규 20칸(LEGACY_ATLAS · 본 띠는 늘 20칸)에 띠마다 서기 계획·쓰러지는 칸을 얹는다 (열전과 같은 표 · HAEBI_IDLE.plans).
  * 20 칸부터는 덧 띠(gen-<이름>-x.png) — companion = false 면 아직 안 와서 그 칸을 뺀 계획 (쓰러짐 18 → 19 · 버릇 없음)
  */
-export function pxAtlas(name: string, companion = true): FighterAtlas {
+export function pxAtlas(name: string, companion = true, reaction = true): FighterAtlas {
+  const walkEnds = name === 'aw1-soseono' ? AWAKENED_SOSEONO_WALK_ENDS : undefined
   const full = idlePlan(`anim-px/gen-${name}.png`)
-  if (!full) return LEGACY_ATLAS
-  const plan = usablePlan(full, companion)
-  return { ...LEGACY_ATLAS, plan, seed: idleSeed(name), ...(plan.fall ? { fall: plan.fall } : {}) }
+  const plan = full ? usablePlan(full, companion) : undefined
+  const fall = (reaction ? representativeFall(name) : undefined) ?? plan?.fall
+  const paintedHit = reaction ? representativeHit(name) : undefined
+  const guard = reaction ? representativeGuard(name) : undefined
+  if (!plan && !fall && !paintedHit && !walkEnds) return LEGACY_ATLAS
+  return { ...LEGACY_ATLAS, ...(plan ? { plan, seed: idleSeed(name) } : {}),
+    ...(guard === undefined ? {} : { guard: [guard] }), ...(fall ? { fall } : {}), ...(paintedHit ? { paintedHit } : {}), ...(walkEnds ? { walkEnds } : {}) }
 }
 // Source pose 7 has an incomplete spear; it is deliberately never selected.
 const BASE_DUEL_ATLASES: Readonly<Record<string, FighterAtlas>> = {
@@ -59,6 +68,25 @@ export const DUEL_ATLASES: Readonly<Record<string,FighterAtlas>> = Object.fromEn
     const layout=DRAWN_IDLE[key]
     return [key,layout?{...atlas,cells:layout.cells,idle:layout.frames,idleMs:650}:atlas]
   }))
+
+const WALK_FRAME_SECONDS = .095
+// 60 Hz 실전에서 재어 본 지지발 이동량과 두 번의 발 교대를 기준으로 잡은 누적 박자.
+const AWAKENED_SOSEONO_WALK_ENDS = [6, 9, 13, 19, 23, 29, 34, 40].map(tick => tick / 60)
+
+export function arenaWalkFrame(atlas: FighterAtlas, tick: number, hz = P.duel.hz): number {
+  if (atlas.walkEnds) {
+    const phase = tick % arenaWalkCycleTicks(atlas, hz)
+    return 4 + atlas.walkEnds.findIndex(end => phase < Math.round(end * hz))
+  }
+  const stride = Math.floor(tick / Math.max(1, hz * WALK_FRAME_SECONDS))
+  return atlas.attack[0] === 5 ? 1 + stride % 4 : 4 + stride % 8
+}
+
+export function arenaWalkCycleTicks(atlas: FighterAtlas, hz = P.duel.hz): number {
+  if (atlas.walkEnds) return Math.round(atlas.walkEnds.at(-1)! * hz)
+  const cells = atlas.attack[0] === 5 ? 4 : 8
+  return Math.ceil(cells * Math.max(1, hz * WALK_FRAME_SECONDS))
+}
 
 function contactIndex(atlas: FighterAtlas): number {
   const index = atlas.attack.indexOf(RA.roles.strike.contact)
@@ -85,14 +113,15 @@ export function arenaAttackFrame(atlas: FighterAtlas, tick: number, start: numbe
  * endAge 끝난 뒤 ms — 쓰러짐(dead)은 맞은 멈춤(HAEBI_END.defeat.freeze) 뒤 쓰러지는 칸을 차례로 (raid/ko.ts · 열전 KO 와 같은 박자) · 없으면 바로 누운 칸
  */
 export function fighterMotion(atlas: FighterAtlas, anim: FighterAnim, now: number, rush: boolean,
-  ending: 'dead' | 'hurt' | null = null, endAge?: number, calm = false): { frame: number; dx: number } {
+  ending: 'dead' | 'hurt' | null = null, endAge?: number, calm = false, hitLength?: number): { frame: number; dx: number } {
   const R = P.duel, age = Math.max(0, now - anim.t0)
   if (ending === 'dead' && endAge !== undefined) return { frame: koFrame(fallCells(atlas.fall, atlas.hit, atlas.dead), endAge / 1000 - E.defeat.freeze), dx: 0 }
   if (ending !== null) return { frame: ending === 'dead' ? atlas.dead : atlas.hit, dx: 0 }
-  if (anim.kind === 'hit' && age < R.fighterHitMs) {
+  const hitSpan = atlas.paintedHit ? hitLength ?? R.fighterHitMs : R.fighterHitMs
+  if (anim.kind === 'hit' && age < hitSpan) {
     const decay = 1 - age / R.fighterHitMs
     const hurt = atlas.plan?.hurt
-    const frame = hurt?.[age < RA.hurtSnap * 1000 ? 0 : 1] ?? atlas.hit
+    const frame = atlas.paintedHit ? representativeHitCell(atlas.paintedHit, age, hitSpan) : hurt?.[age < RA.hurtSnap * 1000 ? 0 : 1] ?? atlas.hit
     return { frame, dx: -R.fighterRecoil * decay * (1 + 0.25 * Math.sin(age / R.fighterJoltMs)) }
   }
   if (anim.kind === 'guard' && age < R.fighterGuardMs) {

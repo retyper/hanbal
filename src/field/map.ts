@@ -1,4 +1,4 @@
-import { bindElevations } from './bowRange.ts'
+import { bindElevations, elevationAt } from './bowRange.ts'
 import { layShore } from './shore.ts'
 import { placeSiteScenery, plantApproachWood, placeReedBeds, type SiteRoute } from './siteScenery.ts'
 import { mountainSample, smoothGrade, tablelandHeights } from './tableland.ts'
@@ -424,33 +424,41 @@ export function openMap(): FieldMap {
 }
 
 /** 고갯길 벼랑·돌무더기·쓰러진 나무 (그림만 · 칸·길 찾기·판정은 건드리지 않는다) — 길 양옆 숲 가장자리에 놓고, 마루 앞뒤는 큰 벼랑, 길가 한 곳에 서낭당 */
-function passScenery(map: FieldMap, campU: number, face: number): Deco[] {
+function passScenery(map: FieldMap, campU: number, face: number, routeKey: string): Deco[] {
   const F = P.field, U = map.u, W = map.w, cv0 = idiv(W, 2), out: Deco[] = []
   const wood = (cu: number, cv: number): boolean => cu >= 0 && cv >= 0 && cu < U && cv < W && map.cells[cu * W + cv] === G_WOOD
-  // 길 가장자리: 가운데에서 바깥으로 첫 숲 칸 (side -1 위쪽 · 1 아래쪽)
-  const edge = (cu: number, side: number): number => { let cv = cv0; while (cv >= 0 && cv < W && !wood(cu, cv)) cv += side; return cv }
-  // 그림 키(칸) 만큼 길 쪽으로 덮으니, 아래쪽은 그만큼 숲 안쪽에 세운다
-  const clear: Record<string, number> = { 'cliff-pine': 5, 'cliff-tall': 6, 'cliff-wide': 2, 'fallen-pine': 1, cairn: 3, 'pine-curved': 4 }
+  // 굽은 길의 중심에서 바깥으로 처음 만나는 숲 칸.
+  const edge = (cu: number, side: number): number => { let cv = Math.round(map.approachTrail?.[cu]?.y ?? cv0); while (cv >= 0 && cv < W && !wood(cu, cv)) cv += side; return cv }
   const put = (k: string, cu: number, side: number, key: string): boolean => {
-    const e = edge(cu, side), cv = side > 0 ? e + clear[k]! : e - 1
+    const e = edge(cu, side), cv = side > 0 ? e + (k === 'cairn' ? 3 : 1) : e - 1
     if (!wood(cu, cv)) return false
-    out.push({ k, u: cu + 0.5, v: cv + 0.5 + roll(0, 0, `passd:y:${key}`) * 0.4 })
+    out.push({ k, u: cu + 0.5, v: cv + 0.5 + roll(0, 0, 'passd:y:'+key) * 0.4 })
     return true
   }
   const ahead = (cu: number): number => (cu - campU) * face
   const s0 = F.passSaddleCells + F.passCliffSaddleFromCells, s1 = s0 + F.passCliffSaddleLenCells
-  const big = ['cliff-pine', 'cliff-wide', 'cliff-pine', 'cliff-tall'], small = ['cliff-tall', 'pine-curved', 'cliff-wide', 'pine-curved']
   let cairnAt = -1
   for (const side of [-1, 1]) {
-    let cu = 4
+    let cu = 4 + Math.floor(roll(0, side, routeKey) * 9), previous = ''
     while (cu < U - 4) {
-      const key = `${side}:${cu}`, h = (n: string): number => roll(0, 0, `passd:${n}:${key}`)
-      const a = ahead(cu), inSaddle = a >= s0 && a <= s1
-      if (h('p') * 1000 < F.passCliffPermille) {
-        const list = inSaddle ? big : small
-        put(list[Math.floor(h('k') * list.length) % list.length]!, cu, side, key)
+      const key = routeKey+':'+side+':'+cu, h = (n: string): number => roll(0, 0, 'passd:'+n+':'+key)
+      // 아래쪽 바위 그림의 몸통은 길 방향으로 솟으므로 뿌리를 숲 안쪽에 더 깊게 둔다.
+      const cv = edge(cu, side) + side * (1 + Math.floor(h('inset') * 6) + (side > 0 ? 5 : 0))
+      if (wood(cu, cv) && h('p') * 1000 < F.passCliffPermille) {
+        const u = cu + .5, v = cv + .3 + h('row') * .4
+        const z = (x: number) => elevationAt(map.cells, W, x * F.unit, v * F.unit)
+        const grade = z(u + 2) - z(u - 2)
+        const a = ahead(cu), inSaddle = a >= s0 && a <= s1
+        const slopeEnd = grade > 0 ? 'cliff-end-left' : 'cliff-end-right'
+        const bedrock = Math.abs(grade) >= 32 ? slopeEnd : 'cliff-wide'
+        const choices = inSaddle ? [bedrock, 'cliff-pine', 'cliff-scree'] : [bedrock, 'cliff-scree', 'rock-moss', 'pine-curved']
+        const fresh = choices.filter(k => k !== previous)
+        const k = fresh[Math.floor(h('shape') * fresh.length)]!
+        const height = k === 'rock-moss' ? 2.1 : k === 'pine-curved' ? 4.5 : inSaddle ? 4.6 : 3.3
+        out.push({ k, u, v, heightCells: height * (.8 + .4 * h('height')) })
+        previous = k
       }
-      cu += F.passCliffGapCells + Math.floor(h('g') * 4)
+      cu += F.passCliffGapCells + 2 + Math.floor(h('gap') * 9)
     }
   }
   // 서낭당: 마루 바로 앞 길가에 하나 (진영 터를 벤 자리가 끝나 길이 좁아지는 곳 · 위쪽 숲 가장자리)
@@ -472,18 +480,29 @@ function passScenery(map: FieldMap, campU: number, face: number): Deco[] {
  */
 export function passMap(defender: 0 | 1 = 1, route?: SiteRoute): FieldMap {
   const F = P.field, map = forestMap(F.passRoadCells, 0,route,defender), U = map.u, W = map.w, c = map.camps[defender]
-  // 마루 끝은 굽이친다 (줄마다 ±4칸 · 이웃 일곱 칸으로 고르게) — 곧은 금이면 자로 그은 둑처럼 보였다
-  const raw = Array.from({ length: W }, (_, cv) => (roll(0, 0, route ? `saddle:${route.id}:${cv}` : `saddle:${cv}`) * 2 - 1) * 6)
-  const edge = raw.map((_, cv) => { let t = 0; for (let k = -3; k <= 3; k++) t += raw[Math.max(0, Math.min(W - 1, cv + k))]!; return Math.round(t / 7) })
-  for (let cu = 0; cu < U; cu++) {
-    // 마루: 지키는 진영 터에서 뒤쪽 끝까지 (앞쪽은 passSaddleCells 만큼 내려온다)
-    const ahead = (cu - c.u) * c.face
-    for (let cv = 0; cv < W; cv++) if (ahead <= F.passSaddleCells + edge[cv]! && map.cells[cu * W + cv] === G_PLAIN) map.cells[cu * W + cv] = G_HIGH
+  const elevations = new Uint16Array(map.cells.length)
+  const center = W / 2, saddle = F.passSaddleCells
+  // 완만한 오르막이 좌우 산비탈 사이의 고개로 이어진다. 숲의 높이도 같은 산등성이에서 구한다.
+  for (let u = 0; u < U; u++) {
+    const ahead = (u + .5 - c.u) * c.face
+    const climb = smoothGrade((saddle + 28 - ahead) / 34)
+    const foothill = smoothGrade((saddle + 56 - ahead) / 50)
+    const x = (defender === 1 ? u + .5 : U - u - .5) / U
+    const road = map.approachTrail ? (map.approachTrail[u]!.y + map.approachTrail[u + 1]!.y) / 2 : center
+    for (let v = 0; v < W; v++) {
+      const shoulder = smoothGrade((Math.abs(v + .5 - road) - F.passRoadCells * .3) / 25)
+      const relief = mountainSample(1 - x, (v + .5) / W)
+      const height = Math.round(610 * climb + foothill * (95 * relief + shoulder * (215 + 155 * relief)))
+      const i = u * W + v
+      elevations[i] = height
+      if (height >= 520 && map.cells[i] === G_PLAIN) map.cells[i] = G_HIGH
+    }
   }
-  map.deco = [...(map.deco ?? []), ...passScenery(map, c.u, c.face)]
+  bindElevations(map.cells, elevations)
+  map.deco = [...(map.deco ?? []), ...passScenery(map, c.u, c.face,route?.id ?? 'pass')]
   const camps: [Camp, Camp] = [...map.camps]
   camps[defender] = { ...c, hold: true }
-  return { ...map, rule: 'high', highOwner: defender, camps }
+  return { ...map, rule: 'high', highOwner: defender, camps, elevations }
 }
 
 /**

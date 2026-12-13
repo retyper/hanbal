@@ -119,7 +119,7 @@ def bake(out,key,job=None):
     if walk_source:sources[walk_source.relative_to(ROOT).as_posix()]=hashlib.sha256(walk_source.read_bytes()).hexdigest()
     report=dict(sources=sources,
         cell=[width,160],feet=frames[0].getbbox()[3],bodyPx=job.get('bodyPx',frames[0].getbbox()[3]-frames[0].getbbox()[1]),cells=20,kind='general',generationCalls=1,correctionCalls=job.get('correctionCalls',0),
-        faceRetouch=False,idleStretch=False,idleDrawnFrames=3,frames=[reports[i] for i in main],
+        faceRetouch=False,idleStretch=False,idleDrawnFrames=len(set(main[:4])),frames=[reports[i] for i in main],
         contact=[15 if bow else 14,round(tx/width,2),round(ty/160,2)],duelCells=20,duelAtlas=atlas,excludedMasterPoses=job.get('excludedMasterPoses',[]),
         **({'walk8':dict(cells=list(range(4,12)),scale=round(walk_factor,4))} if walk_source else {}),
         **({'bodyPxRaw':frames[0].getbbox()[3]-frames[0].getbbox()[1]} if 'bodyPx' in job else {}))  # bodyPx 를 밖에서 정한 판(각성 띠 = 비각성 띠의 몸 키)

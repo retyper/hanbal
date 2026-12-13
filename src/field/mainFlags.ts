@@ -22,6 +22,7 @@ export interface FlagsHandlers {
   onLine(i: number): void
   onGo(): void
   onCapture?(): void
+  onDuel?(): void
   /** 시험판(?mvp): 장수 칸의 기술 단추 k(0 내닫기 · 1 비기 · 2 모여라)를 눌렀다 · 올렸다(-1 내림) */
   onHero?(k: number): void
   onHeroHover?(k: number): void
@@ -33,7 +34,7 @@ export type Tone = 'ok' | 'why'
 /** 아래 띠가 알아야 하는 바깥 사정 — cmd: 앞줄·활·기병이 지금 고른 명령 번호(알아서면 -1) · sentGroup: 무리를 한 번이라도 보냈는가 · touch: 손으로 쓰는 화면인가 */
 /** big: 앞줄이 지금 고른 명령 번호(0 돌격 · 1 방진 · 없으면 -1) · aiming: 찍는 중인 큰 수 번호(2 화살비 · 3 옆치기 · 아니면 -1) */
 /** cmdG: 시험판(?mvp)이면 고른 무리 번호(0~2 · 장수나 없으면 -1) — 큰 수 줄은 그 무리의 것만 Z X 차례로 · 진 고르기·안내 줄은 숨는다 · 옛 판은 undefined */
-export interface FlagsCtx { line: number; foeLine: number; front: number; volley: boolean; flank: boolean; aiming: number; sentGroup: boolean; touch: boolean; cmdG?: number; heroBtns?: readonly HeroBtn[]; capturePct?: number; allSelected?: boolean }
+export interface FlagsCtx { line: number; foeLine: number; front: number; volley: boolean; flank: boolean; aiming: number; sentGroup: boolean; touch: boolean; cmdG?: number; heroBtns?: readonly HeroBtn[]; capturePct?: number; allSelected?: boolean; duel?: boolean }
 /** 시험판(?mvp): 무리마다 제 큰 수 (BIG_ARTS 번호 · 무리 번호 g 자리) — 앞줄 돌격·방진·길 트기 · 활 화살비 · 날개 둘·장수는 없음 (기병 길은 사람이 오른쪽 누름으로 그린다) */
 export const MVP_CMDS: readonly (readonly number[])[] = [[0, 1, OPEN_PATH_ART], [2], [], [], [], []]
 export interface FlagsView {
@@ -74,7 +75,10 @@ const CSS = `
 #fd-big{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(var(--fd-bar,64px) + 12px + env(safe-area-inset-bottom));display:flex;gap:6px;background:#000d;border:1px solid ${GOLD}88;border-radius:10px;padding:6px;z-index:3}
 #fd-big[hidden],.touch #fd-big[hidden]{display:none}
 #fd-lines{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--fd-bar,64px) + 12px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:4}
-#fd-lines[hidden]{display:none}
+#fd-lines[hidden],.fd-duel[hidden]{display:none}
+#field .fd-duel{position:absolute;right:calc(8px + env(safe-area-inset-right));bottom:calc(var(--fd-bar,64px) + 12px + env(safe-area-inset-bottom));z-index:4}
+.fd-duel img{width:32px;height:32px;object-fit:contain}
+@media(max-height:500px){.fd-duel{min-height:46px}.fd-duel img{width:22px;height:22px}}
 .field-mvp #fd-lines{max-width:calc(100% - 20px)}
 .field-mvp .fd-line{min-height:58px;width:82px}
 .field-mvp .fd-line svg{width:66px;height:32px}
@@ -135,9 +139,9 @@ const CSS = `
 
 /** 진 그림 (대 넷의 병종 점과 기병 자리) — 0 방패 벽 · 1 창 쐐기 · 2 넓은 날개 */
 const LINE_DOTS: readonly (readonly (readonly [number, number, number])[])[] = [
-  [[10, 8, 0], [20, 8, 0], [30, 8, 0], [40, 8, 0], [50, 8, 0], [22, 22, 1], [38, 22, 1], [8, 34, 2], [52, 34, 2]],
-  [[30, 6, 0], [22, 14, 0], [38, 14, 0], [14, 22, 0], [46, 22, 0], [24, 32, 1], [36, 32, 1], [6, 36, 2], [54, 36, 2]],
-  [[6, 22, 0], [16, 14, 0], [44, 14, 0], [54, 22, 0], [26, 28, 1], [34, 28, 1], [4, 6, 2], [56, 6, 2]],
+  [[14, 9, 0], [22, 9, 0], [30, 9, 0], [38, 9, 0], [46, 9, 0], [21, 27, 1], [30, 27, 1], [39, 27, 1], [6, 17, 2], [54, 17, 2]],
+  [[25, 7, 0], [35, 7, 0], [16, 18, 0], [44, 18, 0], [22, 35, 1], [30, 35, 1], [38, 35, 1], [7, 22, 2], [53, 22, 2]],
+  [[17, 15, 0], [25, 15, 0], [35, 15, 0], [43, 15, 0], [21, 32, 1], [30, 32, 1], [39, 32, 1], [4, 6, 2], [56, 6, 2]],
 ]
 const LINE_COLORS = ['var(--fd-side-0)', '#9fd39a', '#ffd27a'] as const
 export function lineSvg(i: number, front = ''): string {
@@ -145,6 +149,7 @@ export function lineSvg(i: number, front = ''): string {
   return `<svg viewBox="0 0 60 42" aria-hidden="true">${dots.map(d => `<circle cx="${d[0]}" cy="${d[1]}" r="${d[2] === 0 ? 3.2 : 2.8}" fill="${front !== '' && d[2] === 0 ? front : LINE_COLORS[d[2]]}"/>`).join('')}</svg>`
 }
 export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): FlagsView {
+  let lineKey = ''
   const lowScreen = matchMedia('(max-height: 500px)')
   const style = document.createElement('style')
   style.textContent = CSS
@@ -166,7 +171,13 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
   const orders = document.createElement('div')
   orders.id = 'fd-orders'
   orders.append(selName, big)
-  root.append(hint, say, tip, orders, lines, foe, strip)
+  const duel = document.createElement('button')
+  duel.type = 'button'; duel.className = 'fd-line fd-duel'; duel.dataset['duel'] = ''
+  duel.title = t('field.duel.tip')
+  duel.hidden = true
+  duel.innerHTML = '<img src="' + base + cmdIcon('duel') + '" alt=""><b>' + t('war.cmdName.duel') + '</b>'
+  duel.addEventListener('click', () => h.onDuel?.())
+  root.append(hint, say, tip, orders, lines, foe, strip, duel)
   const cells = strip.querySelector('.fd-cells') as HTMLDivElement
   const go = strip.querySelector('.fd-go') as HTMLButtonElement
   const practice = document.createElement('a')
@@ -230,6 +241,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
         q.side === 0 && q.men > 0 && inGroup(m, q, g) && (q.flee || q.morale * 1000 < q.morale0 * P.field.waverPermille))) : []
       const fronts = m.squads.filter(q => q.side === 0 && q.grp === 'front')
       const militia = fronts.length > 0 && fronts.every(q => q.kind === 'militia')
+      duel.hidden = c.duel !== true
       const key = [m.rule, militia, c.line, c.foeLine, ui.phase, lowScreen.matches ? 1 : 0, ui.sel.join(''), alive.join(''), c.front, c.volley ? 1 : 0, c.flank ? 1 : 0, c.aiming, c.allSelected === true, c.sentGroup ? 1 : 0, c.touch ? 1 : 0, m.end === null ? 0 : 1, c.cmdG ?? 'x', c.capturePct ?? 0, men.join(','), wavering.join(','), (c.heroBtns ?? []).map(b => b.sec + (b.passive ?? '')).join(',')].join('|')
       if (key === sig) return
       sig = key
@@ -280,7 +292,9 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
         : ui.phase === 'ready')
       lines.hidden = !showLines
       foe.hidden = ui.phase !== 'ready' || mvp
-      if (showLines) {
+      const nextLineKey = `${c.line}:${c.foeLine}`
+      if (showLines && nextLineKey !== lineKey) {
+        lineKey = nextLineKey
         lines.innerHTML = [0, 1, 2].map(i => `<button class="fd-line${c.line === i ? ' on' : ''}" type="button" data-line="${i}" aria-pressed="${c.line === i}" title="${t(`field.line.desc.${i}` as Key)}">${lineSvg(i)}<b>${t(`field.line.${i}` as Key)}</b></button>`).join('')
         foe.innerHTML = `${lineSvg(c.foeLine, 'var(--fd-side-1)')}${img('icon/unit-spear.png')}${img('icon/unit-archer.png')}${img('icon/unit-buyeo-cavalry.png')}`
       }

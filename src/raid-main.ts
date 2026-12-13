@@ -1,3 +1,4 @@
+import { usesFan } from './fan-effects.ts'
 import { bindGameFullscreen, landscapeBlocked, onGameRotation } from './ui/landscape.ts'
 import { createEndingVideo } from './raid/ending-video.ts'
 import './raid/ending-video.css'
@@ -18,6 +19,7 @@ import { HAEBI_CAP_VIEW as CAP_VIEW, HAEBI_BOSS_CHEST as BOSS_CHEST } from './tu
 import { ChestShow, chestShowWarmHtml } from './raid/chest-show.ts'
 import './raid/chest-show.css'
 import { HAESOL_EARTH } from './raid/spear-impact-view.ts'
+import { HAESOL_SPEAR_ART } from './raid/skill-cels.ts'
 import { CHEST_RULES, jackpotOdds, holdingSpearRewards } from './raid/haebi.ts'
 import { whipStyleOf } from './raid/whip-style.ts'
 import { t, lang } from './i18n/index.ts'
@@ -29,8 +31,9 @@ import { pushRaids } from './net/sync.ts'
 import { newCam, followCam, nextLevel, closest, toField, fieldView, clampCenter, bossFrameZoom, cameraBounds } from './raid/camera.ts'
 import { fieldBounds } from './raid/wide.ts'
 import { loadMeta, saveMeta, buy, refund, refundFee, record, recordJackpots, heroJackpots, shopCost, shopMax, stageOpen, stageName as baseStageName, pickStage, hardOpen, hardCleared, activeShop, toggleOff, SHOP, STAGE_ORDER, type ShopKey } from './raid/meta.ts'
-import { drawField, imagePaths, setHeroArt, heroArtFiles, heroHdFiles, heroCompanionFiles, heroDashFiles, heroSkillFile, warmHeroSprites, heroFallCells, heroDrawHeight } from './raid/haebi-view.ts'
+import { drawField, imagePaths, setHeroArt, heroArtFiles, heroHdFiles, heroCompanionFiles, heroReactionFiles, heroDashFiles, heroSkillFiles, warmHeroSprites, heroFallCells, heroDrawHeight } from './raid/haebi-view.ts'
 import { fallTime, koSkippable, koTargetZoom, koZoom } from './raid/ko.ts'
+import { isRepresentativeFall } from './raid/representative-reaction.ts'
 import { HAEBI_KO as KO } from './tune/params.ts'
 import { powerIcon, installPowerHints, comboIcon, rankMark, treeInfo, BRANCH_COLOR } from './raid/power-ui.ts'
 import { KIT_BY_SPRITE } from './raid/kit-table.ts'
@@ -120,14 +123,23 @@ const heroName = pn(query.get('name') ?? entryHero?.name ?? HAEBI.name)
 const HERO = { name: esc(heroName), bust: query.get('bust') ?? entryHero?.bust ?? HAEBI.bust, home: esc(query.get('home') ?? entryHero?.home ?? HAEBI.home),
   awake: query.get('awake') ?? entryHero?.awake, video: query.has('bust') ? query.get('video') === '1' : entryHero?.video ?? true }
 /** 묶음 이름·무기·비기 — 영어 화면이면 영어 (판 규칙의 KITS 는 그대로 · i18n/raid.ts) */
-const K = { ...KITS[kit], title: rk(KITS[kit].title), weapon: rk(KITS[kit].weapon), skill: rk(KITS[kit].skill) }, weapon = K.weapon
+const fan = usesFan(sprite, kit)
+const fanLabel = lang() === 'en'
+  ? { title: 'Wind Fan', weapon: 'Fan', skill: 'Whirlwind', basic: 'Fan Gust', upgrade: 'Stronger Gust', basicDesc: 'Gusts strike nearby enemies and grow wider while standing still.', upgradeDesc: 'Fan gusts deal more damage.' }
+  : { title: '바람을 부르는 부채', weapon: '부채', skill: '돌풍', basic: '부채 바람', upgrade: '바람 다스리기', basicDesc: '주변의 적을 바람으로 치고, 한곳에 머무르면 바람이 더 넓게 퍼집니다.', upgradeDesc: '부채 바람의 피해가 커집니다.' }
+const K = { ...KITS[kit], ...(fan ? fanLabel : { title: rk(KITS[kit].title), weapon: rk(KITS[kit].weapon), skill: rk(KITS[kit].skill) }) }, weapon = K.weapon
 /** 칸 이름·설명 · 비기 이름 — 그릴 때만 옮긴다 */
-const ntext = (p: Power) => { const x = nodeText(kit, p); return { name: rk(x.name), desc: rmsg(x.desc) } }
-const ultL = (tru: boolean) => rmsg(ultName(kit, tru))
+const ntext = (p: Power) => {
+  if (fan && p === 'bell') return { name: fanLabel.basic, desc: fanLabel.basicDesc }
+  if (fan && p === 'hone') return { name: fanLabel.upgrade, desc: fanLabel.upgradeDesc }
+  const x = nodeText(kit, p)
+  return { name: rk(x.name), desc: rmsg(x.desc) }
+}
+const ultL = (tru: boolean) => fan ? fanLabel.skill : rmsg(ultName(kit, tru))
 /** 본편 장수 id — 열전 깸을 장수마다 적는다 (본편 진각성 자격 · raid/link.ts) */
 const heroId = query.get('hero') ?? entryHero?.id ?? DEFAULT_HERO
 /** 목소리 결 — 본편이 넘기면 그대로, 아니면 초상 이름의 앞 글자(w·l = 여인) */
-const sound = raidSound((query.get('sex') ?? (/^[wl]-/.test(HERO.bust) ? 'f' : 'm')) === 'f', kit, () => DLC.trueWake && TRUE_WAKE.has(heroId) && (meta.heroes[heroId] ?? []).includes(SEAL_STAGE))   // 진각성(DLC)한 장수면 「진」 비기가 진각성 계단 소리·진동
+const sound = raidSound((query.get('sex') ?? (/^[wl]-/.test(HERO.bust) ? 'f' : 'm')) === 'f', kit, () => DLC.trueWake && TRUE_WAKE.has(heroId) && (meta.heroes[heroId] ?? []).includes(SEAL_STAGE), fan)   // 진각성(DLC)한 장수면 「진」 비기가 진각성 계단 소리·진동
 setHeroArt(sprite, HERO.awake)
 /** 판 밖 기록 (금·상점·휘장) — 독립 열전만 쓴다 */
 const meta = loadMeta()
@@ -526,7 +538,7 @@ function refundAsk(fee: number) {
 const canvas = $<HTMLCanvasElement>('field'), ctx = canvas.getContext('2d', { alpha: false })!   // 판은 늘 바탕을 다 칠한다 — 불투명이면 폰이 겹치기를 덜 한다
 const images = new Map<string, HTMLImageElement>(), keys = new Set<string>()
 canvas.style.aspectRatio = C.width + '/' + C.height
-const paintedSkill = heroSkillFile(kit)
+const paintedSkills = heroSkillFiles(kit)
 const paintedBasic = basicFile(sprite,kit)
 const hdRequested = new Set<string>()
 let heroWarmKey = ''
@@ -534,7 +546,7 @@ function prepareHeroRaster(zoom: number) {
   const density = zoom * Math.max(canvas.width / C.width, canvas.height / C.height), key = Math.ceil(density * 16) + ''
   if (key !== heroWarmKey) { heroWarmKey = key; warmHeroSprites(images, density) }
   // 덧 띠(gen-X-x.png · 20 칸부터)는 없어도 판이 돈다 — 오면 굽고, 못 받으면 쓰러짐 18 → 19 그대로
-  for (const path of [...heroHdFiles(density), ...heroCompanionFiles(), ...heroDashFiles(), ...(paintedBasic ? [paintedBasic] : []), ...(paintedSkill ? [paintedSkill] : []), ...(paintedSkill && kit==='spear' ? [HAESOL_EARTH] : [])]) if (!hdRequested.has(path)) {
+  for (const path of [...heroHdFiles(density), ...heroCompanionFiles(), ...heroReactionFiles(), ...heroDashFiles(), ...(paintedBasic ? [paintedBasic] : []), ...paintedSkills, ...(paintedSkills.includes(HAESOL_SPEAR_ART) ? [HAESOL_EARTH] : [])]) if (!hdRequested.has(path)) {
     hdRequested.add(path); const img = new Image()
     img.onload = () => { void img.decode().catch(() => {}).then(() => { images.set(path, img); heroWarmKey = ''; prepareHeroRaster(cam.zoom) }) }
     img.onerror = () => {} // Optional HD failure keeps approved base art.
@@ -865,7 +877,7 @@ function card(k: Pick, free = false) {
     const p = POWERS[k], tx = ntext(k), at = nodeAt(kit, k)!, cap = at.branch !== 'd' && at.tier === TREE.tiers.length - 1, color = BRANCH_COLOR[at.branch], rank = run.ranks[k]
     // 68-BOSSCHEST 보스 전리품 칸은 한꺼번에 여러 단계 — 금빛 띠 (조합 카드의 금테 띠와 같은 결)
     const loot = bossLootOpen(run), up = loot ? BOSS_CHEST.ranks : 1
-    return `<button data-up="${k}" class="branch-card branch-${at.branch}${cap ? ' cap-card' : ''}${loot ? ' boss-loot-card' : ''}" aria-label="${t('raid.lv.card', { name: tx.name, branch: rk(branchName(kit, at.branch)), to: Math.min(p.max, rank + up), max: p.max, desc: tx.desc })}" style="--accent:${cap ? color : p.color};--c:${color}">${loot ? `<i class="ribbon boss-loot">${lootRibbon()}</i>` : cap ? `<i class="ribbon cap">${t('raid.lv.cap')}</i>` : ''}<span class="rune">${powerIcon(k, kit)}</span>${rank ? '' : `<small class="gain new">${t('raid.lv.gain')}</small>`}<b>${tx.name}</b>${levelPips(rank, p.max, up)}<span>${tx.desc}</span><em>${routeHint(k)}</em></button>`
+    return `<button data-up="${k}" class="branch-card branch-${at.branch}${cap ? ' cap-card' : ''}${loot ? ' boss-loot-card' : ''}" aria-label="${t('raid.lv.card', { name: tx.name, branch: fan && at.branch === "a" ? fanLabel.weapon : rk(branchName(kit, at.branch)), to: Math.min(p.max, rank + up), max: p.max, desc: tx.desc })}" style="--accent:${cap ? color : p.color};--c:${color}">${loot ? `<i class="ribbon boss-loot">${lootRibbon()}</i>` : cap ? `<i class="ribbon cap">${t('raid.lv.cap')}</i>` : ''}<span class="rune">${powerIcon(k, kit)}</span>${rank ? '' : `<small class="gain new">${t('raid.lv.gain')}</small>`}<b>${tx.name}</b>${levelPips(rank, p.max, up)}<span>${tx.desc}</span><em>${routeHint(k)}</em></button>`
   }
   const c = comboOf(k), r = comboRank(run, k), next = r + 1
   const pips = Array.from({ length: TREE.max }, (_, i) => `<i class="${i < r ? 'on' : i === r ? 'new' : ''}"></i>`).join('')
@@ -1267,12 +1279,23 @@ function frame(now: number) {
   if (live && !chestShow.active) { const c = nextJackpot(); if (c) beginChestShow(c) }
   else if (chestShow.active) chestShow.advance(Math.min(wallDt, JACKPOT.view.frameCap))
   if (live) {
-    ending.observe(run); ending.advance(wallDt, endWasActive && !rotationBlocked)
+    ending.observe(run)
+    const down = ending.kind === 'defeat' ? heroFallCells(run) : undefined
+    const fallEnd = down ? END.defeat.freeze + fallTime(down) : 0
+    const paintedFall = down && isRepresentativeFall(down)
+    const stillFalling = paintedFall && ending.elapsed < fallEnd
+    // A delayed frame cannot move the authored KO clock across two drawings.
+    const elapsed = stillFalling ? Math.min(wallDt, Math.min(...KO.representativeSteps) / 2) : wallDt
+    ending.advance(elapsed, endWasActive && !rotationBlocked)
+    if (stillFalling && ending.elapsed >= fallEnd) sound.knockdown(0)
     const events = ending.events()
     if (events.start) {
       skipCutin(); resetInput()
       // 쓰러짐 KO — 떨림 · 땅에 닿는 때(맞은 멈춤 + 쓰러지는 칸) 낮은 「쿵」
-      if (ending.kind === 'defeat') { haptics().hurt(1); sound.knockdown(END.defeat.freeze + fallTime(heroFallCells(run))) }
+      if (ending.kind === 'defeat') {
+        haptics().hurt(1)
+        if (!paintedFall) sound.knockdown(fallEnd)
+      }
     }
     if (events.stamp && ending.kind !== 'retreat') { sound.ending(ending.kind === 'victory'); if (ending.kind === 'victory') haptics().win() }
     const boss = giantMob(run)
@@ -1300,7 +1323,8 @@ function frame(now: number) {
     const endCam = zoom ? { zoom: cam.zoom * (1 + END.cameraZoom * zoom), x: cam.x + (run.x - cam.x) * zoom, y: cam.y + (run.y - cam.y) * zoom }
       : ko ? { zoom: cam.zoom + (koTargetZoom(cam.zoom, heroDrawHeight(run), C.width) - cam.zoom) * ko, x: cam.x + (run.x - cam.x) * Math.min(1, ko), y: cam.y + (koY - cam.y) * Math.min(1, ko) } : cam
     if (zoom || ko) Object.assign(endCam, clampCenter(endCam.zoom, endCam.x, endCam.y, camBounds()))
-    prepareHeroRaster(endCam.zoom)
+    // The authored KO plate draws natively and has already loaded during play.
+    if (ending.kind !== 'defeat' || !isRepresentativeFall(heroFallCells(run))) prepareHeroRaster(endCam.zoom)
     if (fieldChanged(endCam)) {
       drawField(ctx, images, run, destination, endCam, feel, ending.kind ? ending : undefined, fieldLowGraphics)
       drawEnding(ctx, ending, runGold(run), images, ending.kind === 'defeat' && !calmEnd ? { x: C.width / 2 + (run.x - endCam.x) * endCam.zoom, y: C.height / 2 + (koY - endCam.y) * endCam.zoom, width: heroDrawHeight(run) * KO.lieWidth * endCam.zoom } : undefined)

@@ -3,16 +3,26 @@
  * 판 상태는 읽지도 쓰지도 않는다: 시계(쓰러지기 시작한 뒤 초)와 칸 차례만 받는다.
  */
 import { HAEBI_KO as K, HAEBI_END as E } from '../tune/params.ts'
+import { isRepresentativeFall } from './representative-reaction.ts'
 
 /** 쓰러지는 칸 차례 — 띠 계획에 있으면 그것 · 없으면 맞음 18 → 누움 19 (겨루기 옛 띠는 hit → dead) */
-export const fallCells = (fall?: readonly number[], hit: number = K.fall[0], dead: number = K.fall[1]): readonly number[] => fall?.length ? fall.slice(0, K.maxCells) : [hit, dead]
+export const fallCells = (fall?: readonly number[], hit: number = K.fall[0], dead: number = K.fall[1]): readonly number[] => fall?.length ? (isRepresentativeFall(fall) ? fall : fall.slice(0, K.maxCells)) : [hit, dead]
 /** 다 쓰러지기까지 초 (칸 수 − 1) × fallStep */
-export const fallTime = (cells: readonly number[]) => K.fallStep * Math.max(0, cells.length - 1)
+const representativeFallTime = K.representativeSteps.reduce((sum, t) => sum + t, 0)
+export const fallTime = (cells: readonly number[]) => isRepresentativeFall(cells) ? representativeFallTime : K.fallStep * Math.max(0, cells.length - 1)
 /** 쓰러지기 시작한 뒤 t 초의 칸 — 앞 칸은 빨리 넘어가고 마지막 넘어감은 느리다 (1 − (1 − k)^ease) · t < 0(맞은 멈춤)이면 첫 칸 · 끝나면 마지막 칸 */
 export function koFrame(cells: readonly number[], t: number): number {
   const n = cells.length, d = fallTime(cells)
   if (n <= 1 || !(t > 0)) return cells[0]!
-  if (t >= d) return cells[n - 1]!
+  if (t >= d - 1e-9) return cells[n - 1]!
+  if (isRepresentativeFall(cells)) {
+    let elapsed = 0
+    for (const [i, span] of K.representativeSteps.entries()) {
+      elapsed += span
+      if (t < elapsed - 1e-9) return cells[i]!
+    }
+    return cells[n - 1]!
+  }
   const p = 1 - (1 - t / d) ** K.ease
   return cells[Math.min(n - 1, Math.floor(p * (n - 1)))]!
 }

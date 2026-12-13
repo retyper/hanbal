@@ -150,7 +150,7 @@ export function battleCard(before: Realm, after: Realm, l: Battle, viewer: strin
   // 차례로 뜰 줄들
   const steps: string[] = []
   // 이번 계절에 떠난 군대는 넘기기 전 판에 행군이 없다 — 떠난 고을과 싸운 고을을 잇는 길로 찾는다
-  const edge = lead.march !== null
+  const edge = l.edge !== undefined ? before.edges[l.edge] : lead.march !== null
     ? before.edges[lead.march.edge]
     : Object.values(before.edges).find((e) => (e.a === lead.at && e.b === l.node) || (e.b === lead.at && e.a === l.node))
   const who = tr('bc.who', { who: atkHero?.name ?? armyOf(lead.faction) })

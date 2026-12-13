@@ -20,6 +20,7 @@
 import { P } from '../../tune/params.ts'
 import { t as tr } from '../../i18n/index.ts'
 import { BUILDER_ANIM, VILLAGER_ANIM } from '../../realm/data/art.ts'
+import type { PalaceAppearance } from './settlement-growth.ts'
 
 /** 터 넷 — 가운데 x · 터 아랫단 y · 폭 (그림 비율) · 차례: 왼위 · 오른위 · 왼아래 · 오른아래. 11-08 바탕을 울타리 친 빈 마을(town/ground-field.png)로 바꾸며 광장의 빈 땅에 맞춰 다시 잼 · 터는 바탕에 그려져 있지 않고 town/lot.png 를 터마다 얹는다 (형 11-08: "만들지 못하는 공간들에 구역이 또 있고 성의 없어 보인다") */
 const LOTS: ReadonlyArray<{ readonly x: number; readonly y: number; readonly w: number }> = [
@@ -93,8 +94,7 @@ export interface TownViewIn {
     readonly on: boolean; readonly html: string
     /** 왕좌에 앉힐 군주 — 바탕 지운 초상 img (없으면 빈 글) · 궁 안 그림(palace-in-<단>)의 왕좌 자리에 */
     readonly king?: string
-    /** 궁궐 단 (1~4) — 머리 그림이 단마다 바뀐다 (town/palace-hall-<단>.jpg · 없으면 palace-hall.jpg) */
-    readonly tier: number
+    readonly appearance: PalaceAppearance
     /** 쌓는 중 — 궁궐 그림의 건물 자리에 비계 */
     readonly building: boolean
     /** 앉힐 장수 고르기 상자 (열려 있으면) */
@@ -320,10 +320,12 @@ export function townViewHtml(t: TownViewIn): string {
     return `<div class="townv pal" role="dialog" aria-label="${tr('town.capitalAria', { name: esc(t.name) })}">`
       + `<div class="tvtop pal2-top"><b>${tr('town.palace')}</b><small class="pal2-cap">${tr('town.capitalHead', { name: esc(t.name) })}</small><div class="tvhave pal2-have">${t.stock}</div>`
       + `<button class="pal2-tin" data-act="palace-tab" data-v="0">${ic(t.art, 'settle-hamlet')}<span>${tr('town.seeInside')}</span></button><button class="tvx" data-act="town-out" aria-label="${tr('town.exit')}">✕</button></div>`
-      + `<div class="pal2-scene t${Math.max(1, Math.min(4, pal.tier))}${pal.building ? ' building' : ''}" style="--rail:url('${t.art}town/palace-rail-${pal.tier >= 4 ? 4 : 1}.webp')"><div class="pal2-stage"><img class="pal2-bg" src="${t.art}town/palace-in-${Math.max(1, Math.min(4, pal.tier))}.jpg" alt="">${pal.building ? `<img class="pal2-scaf" src="${t.art}town/palace-scaffold.webp" alt="">` : ''}</div>${pal.king ? `<div class="pal2-throne">${pal.king}</div>` : ''}<div class="pal2-ui">${pal.html}</div></div>`
+      + `<div class="pal2-scene t${pal.appearance.tier}${pal.building ? ' building' : ''}" style="--rail:url('${t.art}town/palace-rail-${pal.appearance.tier >= 4 ? 4 : 1}.webp')"><div class="pal2-stage"><img class="pal2-bg" src="${t.art}${pal.appearance.interior}" alt="">${pal.building ? `<img class="pal2-scaf" src="${t.art}town/palace-scaffold.webp" alt="">` : ''}</div>${pal.king ? `<div class="pal2-throne">${pal.king}</div>` : ''}<div class="pal2-ui">${pal.html}</div></div>`
       + `${pal.seatBox}${stamp}</div>`
   }
-  const palBand = pal !== undefined ? `<button class="tvpband" data-act="palace-tab" data-v="1">${ic(t.art, 'treasure-silla-crown')}<b>${tr('town.palace')}</b><span>${tr('town.palaceBand')}</span><i>➜</i></button>` : ''
+  const palBand = pal !== undefined
+    ? `<button class="tvpband" data-act="palace-tab" data-v="1" style="--pal-exterior:url('${t.art}${pal.appearance.exterior}')" data-tip="${esc([tr('town.palaceBand'), pal.appearance.benefit].filter(Boolean).join(' · '))}">${ic(t.art, 'treasure-silla-crown')}<b>${esc(pal.appearance.name)}</b><span>${tr('pal.tier', { n: pal.appearance.tier })}</span><i>➜</i></button>`
+    : ''
   return `<div class="townv${t.fresh ? ' fresh' : ''}${pal !== undefined ? ' hascap' : ''}" role="dialog" aria-label="${tr('town.insideAria', { name: esc(t.name) })}">`
     + `<div class="tvtop"><b>${esc(t.name)}</b>`
     + `<span class="tvst" data-tip="${tr('town.tipHouses', { n: t.hh })}">${ic(t.art, 'settle-hamlet')}${t.hh}</span>`
@@ -396,7 +398,7 @@ export const TOWN_CSS = `
 .ap .tvx { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1px solid #c9a45a; background: #1c1610e0; color: #f3e6c8; font-size: 18px; cursor: var(--cur-ptr, pointer); }
 /* 궁전 띠 · 궁전 판 (도읍 · 큰 공사 넷 + 큰 잔치 · 한 화면 · 구르지 않는다) */
 .ap .townv.hascap { grid-template-areas: "top" "band" "stage" "dock" "bar"; grid-template-rows: auto auto auto 1fr auto; }
-.ap .tvpband { grid-area: band; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px; border: 0; border-bottom: 1px solid #c9a45a; background: url(__ART__town/palace-hall.jpg) center/cover, #2a1f14; color: #ffe2a0; font: inherit; font-size: 16px; cursor: var(--cur-ptr, pointer); text-shadow: 0 1px 3px #000; -webkit-tap-highlight-color: transparent; }
+.ap .tvpband { grid-area: band; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px; border: 0; border-bottom: 1px solid #c9a45a; background: linear-gradient(90deg,#26170bdf,#26170b30), var(--pal-exterior) center 62%/cover, #2a1f14; color: #ffe2a0; font: inherit; font-size: 16px; cursor: var(--cur-ptr, pointer); text-shadow: 0 1px 3px #000; -webkit-tap-highlight-color: transparent; }
 .ap .tvpband img { width: 30px; height: 30px; object-fit: contain; }
 .ap .tvpband span { font-size: 13px; color: #f3e6c8; margin-right: auto; }
 /* 궁전 한 장면 (궁전 A안 · 형 11-30) — 위 띠 + 궁궐 그림 한 판 · 그 위에 조정 자리 셋(앞마당) · 궁궐 올리기(오른쪽 아래) · 큰 공사 단추(왼쪽 아래) · 굴리지 않는다

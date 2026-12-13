@@ -79,6 +79,7 @@ import { HAEBI_RUN, HAEBI_STAGES, P } from '../../tune/params.ts'
 import { MAP_CSS, roadSvg, ROUTE_SIGN_NAME, mapHtml, noReachWhy, tokAnchorDx, visibleNodes, warmNextSeason, type RouteSign, type MapMarch, type MapTarget, type MapToken } from './mapview.ts'
 import { TURNPLAY_CSS, planTurn, playTurn, type TpItem, type TpLook, type TurnPlayer } from './turnplay.ts'
 import { boardRoutes } from './roadlayout.ts'
+import { curvePts } from './mapgeo.ts'
 import { LEGACY_CSS, bringHtml, clearBring, loadBring, toggleBring } from './legacy.ts'
 import { HRING_CSS, mountRing, ringCard, ringHtml as heroRingHtml, type RingHandle, type RingOpts } from './hero-ring.ts'
 import { calmMotion, swayCards } from '../fx/sway.ts'
@@ -86,6 +87,7 @@ import { personOf, sameIds } from '../../realm/person.ts'
 import { TOWN_CSS, TOWN_CSS_ART, townCheer, townVeilHtml, townViewHtml, type TownSlot } from './townview.ts'
 import { artReady, artUrls } from './artwait.ts'
 import { townFort, townGround, townSprite } from '../../realm/data/town-art.ts'
+import { palaceAppearance, palaceNames as PALACE_NAME } from './settlement-growth.ts'
 import { RISE_CSS, riseGraphHtml } from './risegraph.ts'
 import { BOOK_CSS, bookHtml, bookSwipe, bookTurn, shelfHtml, type Book } from './bookshelf.ts'
 import { CROWN_CSS, crownRowHtml, flyCrowns, newCrowns } from './crowns.ts'
@@ -166,7 +168,7 @@ import { loadTip, tipHtml, tipReadMs } from './loadtips.ts'
 import { worldMapReady } from './worldmap.ts'
 import { loadBar } from './loadbar.ts'
 import { WORKS, clearBlocked, clearCost, houseRoomShare, lotCap, lotOf, lvGain, lvOf, sitesOf, workBlocked, workCost, workEffect, workOptions, worksOf, type WorkWhat } from '../../realm/works.ts'
-import { PALACE_NAME as PALACE_NAME_KO, SEATS, SEAT_DEFS as SEAT_DEFS_KO, autoDraftOn, canPalace, heroSeat, palaceBlocked, palaceCost, palaceTier, seatBlocked, seatDraftMul, seatFx as seatFxKo, seatHero, seatOpen, type PalaceTier, type Seat } from '../../realm/palace.ts'
+import { SEATS, SEAT_DEFS as SEAT_DEFS_KO, autoDraftOn, canPalace, heroSeat, palaceBlocked, palaceCost, palaceTier, seatBlocked, seatDraftMul, seatFx as seatFxKo, seatHero, seatOpen, type PalaceTier, type Seat } from '../../realm/palace.ts'
 import { WONDERS, WONDER_ORDER, canWonder, feastBlocked, feastNext, feastOdds, feastPour, greatOpen, rivalWonders, wonderBlocked, wonderEffect, wonderNode, wonderStageCost, wonderWorkOf, type FeastGot, type WonderId } from '../../realm/wonders.ts'
 import { postGain } from '../../realm/postgain.ts'
 import { hasScale, marketIn, marketOf, scaleBuyPrice, scaleLimit, scaleRoom, scaleSellPrice, sellCap, sellLimit, sellPrice, wishReady, WISH_GRADE_NAME, type Offer } from '../../realm/merchant.ts'
@@ -194,7 +196,6 @@ const REL_NAME = nameTable('rel', { war: '전쟁', neutral: '중립', truce: '�
 /** 난이도 단계의 이름 · 한 줄 — 영어는 i18n/content-en.ts (lvl.N) */
 const levelName = (n: number): string => tc(`lvl.name.${clampTier(n)}`, levelNameKo(n))
 const LEVEL_LINE: readonly string[] = (() => { const a: string[] = [...LEVEL_LINE_KO]; LEVEL_LINE_KO.forEach((s, i) => Object.defineProperty(a, i, { get: () => tc(`lvl.line.${i}`, s), enumerable: true })); return a })()
-const PALACE_NAME = nameTable('palace', PALACE_NAME_KO as Readonly<Record<string, string>>) as typeof PALACE_NAME_KO
 /** 궁전 자리가 거는 힘 한 줄 — 영어 화면은 앞말만 바꾼다(수는 palace.seatFx 그대로) */
 const SEAT_FX_EN: ReadonlyArray<readonly [string, string]> = [['일터 소출 ', 'Work output '], ['새 군사 사기 ', 'New troop morale '], ['징병 곡식 ', 'Draft grain '], ['제사 힘 ', 'Rite power '], ['흉조 ', 'Bad omens ']]
 const seatFx = (s: Seat, h: Hero): string[] => (lang() === 'en' ? seatFxKo(s, h).map((x) => SEAT_FX_EN.reduce((y, [k, e]) => (y.startsWith(k) ? e + y.slice(k.length) : y), x)) : seatFxKo(s, h))
@@ -520,7 +521,7 @@ type Ask = EnvoyAsk
 type Envoy = Extract<Order, { kind: 'envoy' }>
 type Sheet =
   | { kind: 'army' } | { kind: 'draft' } | { kind: 'people' } | { kind: 'diplo' } | { kind: 'scout' } | { kind: 'nation' } | { kind: 'help' }
-  | { kind: 'node'; id: string } | { kind: 'heroes' } | { kind: 'hero'; id: string } | { kind: 'log' } | { kind: 'place' } | { kind: 'market' }
+  | { kind: 'route'; id: string } | { kind: 'node'; id: string } | { kind: 'heroes' } | { kind: 'hero'; id: string } | { kind: 'log' } | { kind: 'place' } | { kind: 'market' }
 
 /** 지금 사이가 뜻하는 것 — 나라 카드 밑 한 줄 */
 const REL_NOW = {
@@ -2175,19 +2176,20 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const ed = c !== undefined && a.march === null ? r.edges[c.edge] : undefined
       // 군대 하나에 화살 하나 — 이번 계절 걸음(길 위 · 이번에 고른 것)에 먼 갈 곳까지 남은 고을을 잇는다 (형 10-30: "화살표가 왜 이렇게 툭툭 끊어지고")
       const g = goalOf(a)
-      const step = a.march !== null ? { from: a.march.from, to: a.march.to, left: a.march.left as number | null, ambush: a.march.ambush }
-        : ed !== undefined ? { from: a.at, to: otherEnd(ed, a.at)!, left: null, ambush: c!.ambush } : null
-      const then = g !== undefined ? goalRoute(r, me(), step?.to ?? a.at, g).map(([, y]) => y) : []
-      const first = step ?? (then.length > 0 ? { from: a.at, to: then.shift()!, left: null, ambush: false } : null)
+      const step = a.march !== null ? { from: a.march.from, to: a.march.to, edge: a.march.edge, left: a.march.left as number | null, ambush: a.march.ambush }
+        : ed !== undefined ? { from: a.at, to: otherEnd(ed, a.at)!, edge: ed.id, left: null, ambush: c!.ambush } : null
+      const then = g !== undefined ? goalRoute(r, me(), step?.to ?? a.at, g) : []
+      const next = step === null ? then.shift() : undefined
+      const first = step ?? (next ? { from: next[0], to: next[1], edge: next[2], left: null, ambush: false } : null)
       if (first === null) continue
       const rest = g !== undefined && then.length > 0 ? goalReach(r, me(), a.march !== null ? a.march.to : a.at).get(g)?.seasons : undefined
-      marches.push({ ...first, ...(then.length > 0 ? { then } : {}), ...(rest !== undefined ? { eta: rest + (a.march?.left ?? 0) } : {}) })
+      marches.push({ ...first, ...(then.length > 0 ? { then: then.map(leg => leg[1]), thenEdges: then.map(leg => leg[2]) } : {}), ...(rest !== undefined ? { eta: rest + (a.march?.left ?? 0) } : {}) })
     }
     // 우리를 지키러 오는 동맹 군대는 적이 아니다 — 초록 화살 「도우러」
-    for (const a of seenMarches(r, me())) if (a.march !== null && a.lent?.to !== me()) marches.push({ from: a.march.from, to: a.march.to, left: a.march.left, foe: true })
-    for (const a of lentToMe(r)) if (a.march !== null) marches.push({ from: a.march.from, to: a.march.to, left: a.march.left, ally: true })
+    for (const a of seenMarches(r, me())) if (a.march !== null && a.lent?.to !== me()) marches.push({ from: a.march.from, to: a.march.to, edge: a.march.edge, left: a.march.left, foe: true })
+    for (const a of lentToMe(r)) if (a.march !== null) marches.push({ from: a.march.from, to: a.march.to, edge: a.march.edge, left: a.march.left, ally: true })
     // 개척단 — 흙빛 점선 (이번 계절 고른 길은 남은 계절 없이)
-    for (const p of partiesOf(r, me())) if (p.march !== null) marches.push({ from: p.march.from, to: p.march.to, left: realm!.parties?.[p.id]?.march != null ? p.march.left : null, people: true })
+    for (const p of partiesOf(r, me())) if (p.march !== null) marches.push({ from: p.march.from, to: p.march.to, edge: p.march.edge, left: realm!.parties?.[p.id]?.march != null ? p.march.left : null, people: true })
     const ps = partySel !== '' ? r.parties?.[partySel] : undefined
     // 척후를 보낸 고을은 고른 고을처럼 금빛 고리를 돌리지 않는다 — 작은 「척후」 표만 (형 10-27: "클릭하라고 지시하는 것 같다")
     const sel = ps !== undefined ? (ps.march?.from ?? ps.at) : sheet?.kind === 'node' ? sheet.id : ring
@@ -2202,7 +2204,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         squad: mapSquad(kinds, hero, ART),
         army: a.id, node: a.at, men: headcount(forceOf(r, a)), morale: a.morale, sel: armySel.includes(a.id), going: pick[a.id] !== undefined,
         img: file !== undefined ? `${ART}bust/${file}.jpg` : `${ART}icon/${UNIT_ICON[top]}.png`,
-        ...(a.march !== null ? { march: { from: a.march.from, to: a.march.to, left: a.march.left } } : {}),
+        ...(a.march !== null ? { march: { from: a.march.from, to: a.march.to, edge: a.march.edge, left: a.march.left } } : {}),
         ...(a.faction !== me() ? { ally: a.faction } : {}),
         // 이번 계절 시킨 일이 없는 우리 군대 — 「명령?」 (길 위 · 떠나기로 함 · 남이 빌려준 군대는 빼고)
         // 한 번 눌러 본 뒤로 영영 안 뜨던 것을 — 가끔 2초씩 떴다 사라지게 (형 10-29: "가끔 「명령?」 2초간 떴다 없어지게 하는 거 괜찮았는데 왜 안 뜨지?")
@@ -2221,7 +2223,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const file = hero !== undefined ? faceFile(hero.id) : undefined
       tokens.push({ army: a.id, node: a.march.from, men: known ? headcount(forceOf(r, a)) : 0, sel: false, going: false, foe: a.faction,
         img: file !== undefined ? `${ART}bust/${file}.jpg` : `${ART}icon/${UNIT_ICON[kinds[0] ?? 'spear']}.png`, squad: mapSquad(known ? kinds : [], hero, ART),
-        ...(known ? { known: true } : {}), ...(sneaky.has(a.id) ? { sneak: true } : {}), march: { from: a.march.from, to: a.march.to, left: a.march.left } })
+        ...(known ? { known: true } : {}), ...(sneaky.has(a.id) ? { sneak: true } : {}), march: { from: a.march.from, to: a.march.to, edge: a.march.edge, left: a.march.left } })
     }
     // 빈땅에 둔 척후도 그 고을에 머무는 적을 본다. 길 위의 적과 달리 고을 위에 말을 둔다.
     for (const a of seenScoutedStationary(r, me())) {
@@ -2237,7 +2239,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       tokens.push({ army: p.id, node: p.march?.from ?? p.at, men: p.hh, sel: partySel === p.id, going: p.march !== null && was == null, img: `${ART}icon/unit-porters.png`, party: true, ...(p.readyAt !== undefined && p.readyAt > r.season ? { prep: p.readyAt - r.season } : {}),
         // 떠 있는 짐꾼 그림 대신 걷는 이주민 하나 (형 11-03: 병사처럼) — 서 있을 땐 첫 컷, 길 위에선 여덟 컷을 다 걷는다
         squad: [{ src: `${ART}${MIGRANT_ANIM.file}`, ar: MIGRANT_ANIM.ar, m: true }],
-        ...(was != null ? { march: { from: was.from, to: was.to, left: was.left } } : {}) })
+        ...(was != null ? { march: { from: was.from, to: was.to, edge: was.edge, left: was.left } } : {}) })
     }
     const a0 = armySel.length > 0 ? r.armies[armySel[0]!] : undefined
     const a = a0?.faction === me() ? a0 : undefined
@@ -2735,13 +2737,14 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const step = Math.min(st.step ?? 0, ags.length)
     const on = step < ags.length
     const man = st.man === true || ags.length === 0
-    const head = `<div class="sthd"><h2>${tr('cn.title')}${on ? ` <small>${tr('cn.agenda', { n: step + 1, m: ags.length })}</small>` : ''}</h2><p>${tr('cn.fightTo', { army: esc(armyName(r, a)), node: esc(to?.name ?? '') })}${m !== undefined ? ` · ${turnsLabel(r, m.seasons)} · ${m.win !== null ? fightFeel(m.win[0], m.win[1]) : unknownFeel()}` : ''}</p>`
+    const route = visibleRoute(r, ed)
+    const head = `<div class="sthd"><h2>${tr('cn.title')}${on ? ` <small>${tr('cn.agenda', { n: step + 1, m: ags.length })}</small>` : ''}</h2><p>${tr('cn.fightTo', { army: esc(armyName(r, a)), node: esc(to?.name ?? '') })}${route !== '' ? ` · ${esc(route)}` : ''}${m !== undefined ? ` · ${turnsLabel(r, m.seasons)} · ${m.win !== null ? fightFeel(m.win[0], m.win[1]) : unknownFeel()}` : ''}</p>`
       + (on ? `<button class="stx" data-act="strat-x"${st.next ? ' data-v="keep"' : ''} aria-label="${st.next ? tr('cn.keep') : tr('cn.quit')}">✕</button>` : '') + `</div>`
     // 갯골 첫 회의는 병력 배분부터 고른다. 장수의 발언은 결정 카드에서 다시 들을 수 있다.
     const firstCouncil = r.region === 'tutorial' && r.season === 0 && to?.id === 'tut-gaetgol' && step === 0
     const beat = st.beat ?? (firstCouncil && on ? ags[step]!.voices.length : 0)
     const inner = on && m !== undefined ? agendaHtml(r, a, probe, m, ags[step]!, beat)
-      : `<div class="stbody">${note !== '' ? `<div class="banner bad">${tx(note)}</div>` : ''}${summaryHtml(ags)}`
+      : `<div class="stbody">${note !== '' ? `<div class="banner bad">${tx(note)}</div>` : ''}${summaryHtml(ags, route)}`
         + (ags.length > 0 ? `<button class="stman${man ? ' on' : ''}" data-act="st-man"><span>${tr('cn.manual')}</span><i>${man ? '▴' : '▾'}</i></button>` : '')
         + `${man ? sortiePanel(r, a, 'strat') : ''}</div>${sortieBar(r, a)}`
     ov.innerHTML = `<div class="stbox${ags.length > 0 ? ' cnx' : ''}" style="--bg:url('${ART}event/${COUNCIL_ART}.jpg')">${head}${inner}</div>`
@@ -2869,7 +2872,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     for (const v of ag.voices) {
       const face = v.hero !== null ? bust(v.hero, v.proven === true ? 'cof gold' : 'cof') : rh !== undefined ? bust(rh, 'cof') : ''
       const on = sortieD.chose?.[ag.id] === v.label
-      h += `<button class="cnopt${on ? ' on' : ''}" data-act="cn-pick" data-ag="${ag.id}" data-l="${esc(v.label)}">${face}<span class="cot"><small>${v.hero !== null ? tr('cn.say', { name: esc(v.hero.name) }) : tr('cn.mine')}</small><b>${esc(v.label)}</b><span>${hilite(r, me(), voiceDoes(r, a, probe, m, v))}</span></span></button>`
+      const label = v.opt.k === 'route' && v.opt.ap === 'road' ? visibleRoute(r, m.edge) || v.label : v.label
+      h += `<button class="cnopt${on ? ' on' : ''}" data-act="cn-pick" data-ag="${ag.id}" data-l="${esc(v.label)}">${face}<span class="cot"><small>${v.hero !== null ? tr('cn.say', { name: esc(v.hero.name) }) : tr('cn.mine')}</small><b>${esc(label)}</b><span>${hilite(r, me(), voiceDoes(r, a, probe, m, v))}</span></span></button>`
     }
     return h + `</div><button class="cnre" data-act="cn-replay">${tr('cn.replay')}</button></div>`
   }
@@ -2885,7 +2889,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }
     if (o.k === 'route') {
       const lead = o.lead !== undefined ? r.heroes[o.lead] : undefined
-      return `${APPROACH_NAME[o.ap]}${lead !== undefined ? tr('cn.leadsSfx', { name: lead.name }) : ''}`
+      const label = o.ap === 'road' ? visibleRoute(r, m.edge) || APPROACH_NAME.road : APPROACH_NAME[o.ap]
+      return `${label}${lead !== undefined ? tr('cn.leadsSfx', { name: lead.name }) : ''}`
     }
     if (o.k === 'ration') return tr('cn.rationCost', { when: turnsLabel(r, m.seasons + seasons(r, o.extra)), grain: rationCost(r, probe, m.seasons, o.extra).toLocaleString('ko-KR') })
     if (o.k === 'pincer') {
@@ -2902,11 +2907,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }
 
   /** 회의를 다 했다 — 안건마다 고른 것 (누르면 그 안건으로 돌아가 고친다) */
-  function summaryHtml(ags: readonly Agenda[]): string {
+  function summaryHtml(ags: readonly Agenda[], route: string): string {
     if (ags.length === 0) return `<p class="cnnone">${tr('cn.none')}</p>`
     let h = `<div class="cnsum"><h3>${tr('cn.decided')}</h3>`
     ags.forEach((ag, i) => {
-      const c = sortieD.chose?.[ag.id]
+      const chosen = sortieD.chose?.[ag.id]
+      const opt = ag.voices.find(v => v.label === chosen)?.opt
+      const c = opt?.k === 'route' && opt.ap === 'road' && route !== '' ? route : chosen
       const off = sortieD.wait === true && ag.id !== 'wait'
       h += `<button class="cnsr${off ? ' off' : ''}" data-act="cn-goto" data-i="${i}"><span>${esc(ag.title)}</span><b>${esc(off ? '-' : (c ?? tr('cn.unchosen')))}</b><i>${tr('cn.fix')}</i></button>`
     })
@@ -3034,6 +3041,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       h += hints.length > 0 ? `<details class="hintd"><summary>${tr('mc.hints', { n: hints.length })}</summary><ul class="hints">${hints.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''
       const chosen: Approach = c?.approach ?? (c?.ambush === true ? 'night' : 'road')
       const moves = approachMoves(r, me(), a, m)
+      const route = visibleRoute(r, m.edge)
       // 군막 — 장수 둘이 저마다 길 하나를 권하고 적이 지킬 길목을 읽는다 (council-lines.ts · COUNCIL.md 1주 조각 ②)
       // 전략 회의 화면에서는 안건이 이미 말했다 — 길 단추에 얼굴을 또 붙이지 않는다 (quiet)
       const advs = quiet ? [] : adviseMarch(r, me(), a, m.to, moves, expLeaving)
@@ -3049,7 +3057,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         // 한 줄에 하나 — 왼쪽은 이름과 얻고 거는 것, 오른쪽은 판세 (좁은 폰에서도 읽히게) · 권한 장수가 있으면 얼굴과 한 줄
         h += `<button class="hw ${x.ap !== 'road' ? 'amb ' : ''}${chosen === x.ap ? 'on' : ''}${adv !== undefined ? ' adv' : ''}" data-act="ap" data-army="${key}" data-v="${x.ap}" data-adv="${adv?.hero.id ?? ''}" data-tip="${esc(`${turnText(r, does.gain)}. ${does.risk}`)}"${deny}>`
         if (adv !== undefined) h += `<span class="hwa">${bust(adv.hero, 'hwf')}<span class="hws"><b>${esc(adv.hero.name)}</b> ${esc(adv.say)}<small>${esc(adv.readSay)}</small></span></span>`
-        h += `<span class="hwl"><b>${APPROACH_NAME[x.ap]}${x.seasons !== m.seasons ? ` <small>${turnsLabel(r, x.seasons)}</small>` : ''}</b>`
+        h += `<span class="hwl"><b>${x.ap === 'road' && route !== '' ? esc(route) : APPROACH_NAME[x.ap]}${x.seasons !== m.seasons ? ` <small>${turnsLabel(r, x.seasons)}</small>` : ''}</b>`
         h += `</span><span class="hwr">`
         if (x.ap === 'road') h += `<span class="ln">${feel(x.hit)}</span>`
         else {
@@ -3147,6 +3155,17 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return h + `</div>`
   }
 
+  function routeName(edge: REdge): string {
+    if (edge.waterway === 'river') return tr('route.river')
+    return tr(edge.kind === 'sea' ? 'route.sea' : 'route.land')
+  }
+
+  function visibleRoute(r: Realm, edge: REdge): string {
+    const parallel = Object.values(r.edges).some(other => other.id !== edge.id &&
+      (other.a === edge.a && other.b === edge.b || other.a === edge.b && other.b === edge.a))
+    return edge.kind === 'sea' || parallel ? routeName(edge) : ''
+  }
+
   /** 출정 띠 — 판 맨 아래에 붙어 굴려도 보인다 (형: "설정을 싹 마치고 맨 아래 출정버튼 · 하단고정") */
   /**
    * 가는 곳이 싸울 곳이면 「출정」, 우리 땅·동맹 땅이면 「이동」 (형 10-24: "맨날 출정이 아니라 적국이면 공격하러 간다는 걸, 군사 이동이면 이동이라고")
@@ -3173,7 +3192,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const why = waiting ? null : sent <= 0 ? tr('cn.pickSend') : !all ? splitBlocked(r, a, sent, total) : dest === undefined ? tr('cn.pickDest') : null
     // 결정 — 고른 것이 한 줄에 (몇 명 · 어디로 · 어느 길 · 누가 이끄나) · 기다리면 그 말
     const lead = sortieD.lead !== undefined ? r.heroes[sortieD.lead] : undefined
-    const how = m !== undefined && m.hostile ? ` · ${APPROACH_SHORT[sortieD.approach]}${lead !== undefined ? tr('cn.leadsSfx', { name: lead.name }) : ''}` : ''
+    const route = m === undefined ? '' : visibleRoute(r, m.edge)
+    const approach = m?.hostile && (route === '' || sortieD.approach !== 'road') ? APPROACH_SHORT[sortieD.approach] : ''
+    const how = [route, approach].filter(Boolean).map(label => ` · ${label}`).join('') +
+      (lead !== undefined && m?.hostile ? tr('cn.leadsSfx', { name: lead.name }) : '')
     const label = waiting ? tr('cn.decideWait', { turn: turnWord(r) }) : why !== null ? why : dest !== undefined
       ? tr('cn.decideGo', { kind: m !== undefined && !m.hostile ? tr('cn.move') : tr('cn.sortie'), n: sent.toLocaleString('ko-KR'), dest, when: m !== undefined ? tr('cn.hint', { when: turnsLabel(r, m.seasons) }) : '', how })
       : tr('cn.keepSplit', { n: sent.toLocaleString('ko-KR') })
@@ -3269,6 +3291,24 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       h += `<div class="banner good">${tr('sor.pincer', { name: esc(r.nodes[to]!.name), k: legs.length, two: two ? tr('sor.two') : '' })} ${w === null ? unknownFeel() : fightFeel(w[0], w[1])}</div>`
     }
     return h
+  }
+
+  function routeSheet(r: Realm, to: string): string {
+    const army = r.armies[armySel[0] ?? '']
+    if (army === undefined || army.faction !== me() || army.march !== null) return ''
+    const moves = movesOf(r, me(), army).filter(m => m.to === to)
+    const buttons = moves.map(m => {
+      const name = routeName(m.edge)
+      const when = turnsLabel(r, m.seasons)
+      const km = r.roadKm?.[m.edge.id]
+      const distance = km === undefined ? when : km.toLocaleString(lang(), { maximumFractionDigits: 1 }) + ' km · ' + when
+      const picked = armySel.every(id => pick[id]?.edge === m.edge.id)
+      const warning = m.blocked !== null ? `<small class="hno">${esc(turnText(r, HARD_LINE[m.blocked]))}</small>` : ''
+      return `<button class="btn wide route-choice${picked ? ' on' : ''}" data-act="go" data-node="${to}" data-edge="${m.edge.id}"
+        aria-pressed="${picked}" data-tip="${esc(name + ' · ' + distance)}"><span><b>${esc(name)}</b>${warning}</span><span>${esc(distance)}</span></button>`
+    }).join('')
+    return `<div class="route-pick" role="dialog" aria-labelledby="route-pick-title">
+      <h3 id="route-pick-title">${esc(tr('route.destination', { node: r.nodes[to]?.name ?? '' }))}</h3>${buttons}</div>`
   }
 
   function armySheet(r: Realm): string {
@@ -7271,6 +7311,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       + ` <button class="btn ghost" data-act="credits-open">${tr('more.credits')}</button>`
       // 새 전투 시험 (BATTLE-LIVE 0번) — 이 기기에서만 켜진다 · 형과 지인이 켜고 꺼 보며 견준다 (형 10-28)
       + ` <button class="btn ghost" data-act="spar-open" data-tip="${tr('more.sparTip')}">${tr('more.spar')}</button>`
+      + (f.kind === 'title' ? ` <a class="btn ghost" href="${(import.meta.env?.BASE_URL ?? '/')}omake.html">${tr('more.omake')}</a>` : '')
       // 판 기록 — 판 밖(첫 화면 · 끝 화면)에서도 받는다. 아래 「나라」 탭은 판 안에서만 보여 찾기 어려웠다 (형 10-26: "나라 탭이 어딨음??")
       + (host.gameCount() > 0 ? ` <button class="btn ghost" data-act="export" data-tip="${tr('tp.exportTip', { n: host.gameCount() })}">${tr('more.export')}</button>` : '') + `</p><button class="btn fmx" data-act="fmore-x">${tr('more.close')}</button></div></details>`
     switch (f.kind) {
@@ -7875,11 +7916,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const stock = GOODS.map((g) => `<span class="${have[g] < 1 ? 'no' : ''}" data-tip="${esc(GOOD_NAME[g])} ${Math.floor(have[g])}">${icon(GOOD_ICON[g])}${Math.floor(have[g])}</span>`).join('')
     // 도읍이면 궁전 띠 — 큰 공사·큰 잔치가 여기 산다 (형 11-10: 나라 탭에 묻혀 있는 줄도 몰랐다)
     const isCap = r.factions[me()]?.capital === n.id
+    const appearance = palaceAppearance(r, n)
     const hallH = isCap ? palaceHtml(r) : ''
     const greatH = isCap ? greatHtml(r) : ''
     const pp = leftPlan().factions[me()]?.palace
-    const palace = hallH !== '' || greatH !== ''
-      ? { on: palaceOn, html: palaceBodyHtml(hallH, greatH), king: ((): string => { const k = r.factions[me()]?.ruler; const h = k !== undefined ? r.heroes[k] : undefined; return h !== undefined && faceFile(h.id) !== undefined ? standing(h) : '' })(), tier: palaceTier(leftPlan(), me()), building: pp?.busy !== undefined || musters.some((o) => o.kind === 'palace'), seatBox: seatPickHtml(leftPlan()) }
+    const palace = appearance !== null && (hallH !== '' || greatH !== '')
+      ? { on: palaceOn, html: palaceBodyHtml(hallH, greatH), king: ((): string => { const k = r.factions[me()]?.ruler; const h = k !== undefined ? r.heroes[k] : undefined; return h !== undefined && faceFile(h.id) !== undefined ? standing(h) : '' })(), appearance, building: pp?.busy !== undefined || musters.some((o) => o.kind === 'palace'), seatBox: seatPickHtml(leftPlan()) }
       : undefined
     const html = townViewHtml({ id: n.id, name: rn(n.name), hh: n.hh, bg, art: ART, fresh: townFresh, slots, lots: cap, pick: townPick, stamp, stock, ...(palace !== undefined ? { palace } : {}) })
     if (peek !== undefined) return html
@@ -8150,6 +8192,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (sheet !== null) {
       switch (sheet.kind) {
         case 'army': body = armySheet(r); break
+        case 'route': body = routeSheet(r, sheet.id); break
         case 'draft': body = draftSheet(r); break
         case 'people': body = peopleSheet(r); break
         case 'place': body = placeSheet(); break
@@ -8166,7 +8209,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }
     // 판을 새로 열 때만 카드가 한 장씩 펼쳐진다 (형: "하스스톤은 … 촤라락 하고 별개의 오브젝트가 서로다른 시간순서로 펴지고") —
     // 같은 판을 다시 그릴 때(숫자 ± 따위)는 펼치지 않는다
-    const sk = sheet === null ? '' : sheet.kind === 'node' || sheet.kind === 'hero' ? `${sheet.kind}:${sheet.id}` : sheet.kind
+    const sk = sheet === null ? '' : sheet.kind === 'node' || sheet.kind === 'hero' || sheet.kind === 'route' ? `${sheet.kind}:${sheet.id}` : sheet.kind
     const newSheet = sk !== lastSheet
     sh.classList.toggle('deal', sk !== '' && newSheet)
     lastSheet = sk
@@ -8439,7 +8482,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const { w: W, h: H } = REGION_ART[region]
     const routes = boardRoutes(next)
     const edges = new Map<string, REdge>()
-    for (const ed of [...Object.values(prev.edges), ...Object.values(next.edges)]) { edges.set(`${ed.a}|${ed.b}`, ed); edges.set(`${ed.b}|${ed.a}`, ed) }
+    // 예전 보고에는 길 ID가 없다. 추가된 항로가 원래 육로를 덮지 않도록 먼저 있던 길을 보존한다.
+    for (const ed of [...Object.values(prev.edges), ...Object.values(next.edges)]) {
+      if (edges.has(`${ed.a}|${ed.b}`)) continue
+      edges.set(`${ed.a}|${ed.b}`, ed)
+      edges.set(`${ed.b}|${ed.a}`, ed)
+    }
     const visA = visibleNodes(next, me())
     const visB = visibleNodes(prev, me())
     const seen = (n: string): boolean => visA.has(n) || visB.has(n)
@@ -8458,12 +8506,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         before: prev, after: next, lines: rep.lines, me: me(), seen, heard, foes, look: tpLook,
         geo: {
           pos: (id) => nodePos(region, id),
-          route: (a, b) => {
-            const ed = edges.get(`${a}|${b}`)
+          route: (a, b, id) => {
+            const ed = id !== undefined ? next.edges[id] ?? prev.edges[id] : edges.get(`${a}|${b}`)
             const pts = ed !== undefined ? routes.get(ed.id) : undefined
             if (ed === undefined) return null // 길이 없으면 곧게 (turnplay 가 그린다)
             if (pts === undefined || pts.length < 2) { const p = nodePos(region, a); const q = nodePos(region, b); return p !== undefined && q !== undefined ? [p, q] : null }
-            const f = pts.map(([x, y]) => [x / W, y / H] as const)
+            const f = curvePts(pts).map(([x, y]) => [x / W, y / H] as const)
             return ed.a === a ? f : f.reverse()
           },
         },
@@ -8847,6 +8895,19 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }, true)
   // 전체 화면 — 처음 손이 닿는 그 순간에 (형 10-23: "게임 시작하자마자 되어야 하는 거 아님?").
   // 브라우저는 손짓 없이는 못 켜게 막는다 — 첫 화면·불러오는 화면을 포함해 어디든 처음 누르면 켠다 (손을 뗄 때가 브라우저가 허락하는 때)
+  root.addEventListener('keydown', ev => {
+    const target = ev.target
+    if ((ev.key === 'Enter' || ev.key === ' ') && target instanceof HTMLElement && target.matches('.nd[data-route-choice]')) {
+      ev.preventDefault()
+      target.click()
+    } else if (ev.key === 'Escape' && sheet?.kind === 'route') {
+      ev.preventDefault()
+      const to = sheet.id
+      sheet = null
+      paint()
+      root.querySelector<HTMLElement>(`.nd[data-route-choice][data-node="${to}"]`)?.focus({ preventScroll: true })
+    }
+  })
   root.addEventListener('click', (ev) => {
     if (tokPress.swallow(ev.target)) return // 꾹 눌러 설명 창을 띄운 손 — 고르기가 아니다
     // 길 보기는 지도를 누르면 접힌다 — ✕ 를 찾지 않아도 (형 10-27)
@@ -9608,10 +9669,28 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       }
       case 'go': {
         // 지도에서 고른 곳으로 — 싸울 곳이면 군대 판을 열어 어떻게 칠지 고르게 한다. 제 고을(머문다)이나 같은 곳을 다시 누르면 머문다
-        const edge = d['edge'] ?? ''
+        let edge = d['edge'] ?? ''
         if (armySel.length === 0 || r === null) break
         const army = armySel[0]!
         const goal = d['goal']
+        const to = d['node']
+        const selected = r.armies[army]
+        if (d['routeChoice'] !== undefined && selected !== undefined && to !== undefined) {
+          const options = movesOf(r, me(), selected).filter(m => m.to === to)
+          if (options.length > 1) {
+            openSheet({ kind: 'route', id: to })
+            root.querySelector<HTMLElement>('.route-choice')?.focus({ preventScroll: true })
+            return
+          }
+          if (options.length === 1) edge = options[0]!.edge.id
+          else break
+        }
+        if (sheet?.kind === 'route') {
+          const routes = selected === undefined ? [] : movesOf(r, me(), selected)
+          if (to !== sheet.id || !routes.some(m => m.to === to && m.edge.id === edge)) break
+          sheet = null
+          if (armySel.every(id => pick[id]?.edge === edge)) break
+        }
         if (edge === '' || (goal === undefined && armySel.every((id) => pick[id]?.edge === edge && pick[id]?.goal === undefined)) || (goal !== undefined && armySel.every((id) => pick[id]?.goal === goal))) {
           for (const id of armySel) {
             delete pick[id]

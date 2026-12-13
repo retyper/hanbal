@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DUEL_ATLASES, LEGACY_ATLAS, arenaAttackFrame, fighterMotion, pxAtlas } from '../src/duel/fighter-motion.ts'
+import { DUEL_ATLASES, LEGACY_ATLAS, arenaAttackFrame, arenaWalkCycleTicks, arenaWalkFrame, fighterMotion, pxAtlas } from '../src/duel/fighter-motion.ts'
 import { createArena, stepArena } from '../src/duel/arena.ts'
 import { HAEBI_ANIM, P } from '../src/tune/params.ts'
 import { DRAWN_IDLE } from '../src/realm/data/drawnIdle.ts'
@@ -110,4 +110,36 @@ test('덧 띠를 받기 전에는 없는 공격 칸을 사용하지 않는다', 
   const loading = pxAtlas('beom', false)
   assert.ok(full.plan?.attack?.cells.some(cell => cell >= 20))
   assert.equal(loading.plan?.attack, undefined)
+})
+
+test('각성 소서노의 도트 걷기는 발의 이동 거리에 따라 각 칸을 유지한다', () => {
+  const expected = [6, 3, 4, 6, 4, 6, 5, 6]
+  for (const sheet of [pxAtlas('aw1-soseono'), pxAtlas('aw1-soseono', false, false)]) {
+    const total = expected.reduce((sum, ticks) => sum + ticks, 0)
+    assert.equal(arenaWalkCycleTicks(sheet), total)
+    const first = expected.flatMap((ticks, index) => Array<number>(ticks).fill(4 + index))
+    assert.deepEqual(Array.from({ length: 2 * total }, (_, tick) => arenaWalkFrame(sheet, tick)), [...first, ...first])
+  }
+})
+
+test('도트 전용 걷기 박자는 Hz를 바꿔도 한 바퀴를 유지하고 다른 띠에 퍼지지 않는다', () => {
+  const awakened = pxAtlas('aw1-soseono')
+  for (const [hz, expected] of [
+    [30, [3, 2, 2, 3, 2, 3, 2, 3]],
+    [120, [12, 6, 8, 12, 8, 12, 10, 12]],
+  ] as const) {
+    const poses = expected.flatMap((ticks, index) => Array<number>(ticks).fill(4 + index))
+    assert.equal(arenaWalkCycleTicks(awakened, hz), poses.length)
+    assert.deepEqual(Array.from({ length: poses.length }, (_, tick) => arenaWalkFrame(awakened, tick, hz)), poses)
+    assert.equal(arenaWalkFrame(awakened, poses.length, hz), 4)
+  }
+  for (const [atlas, first, count] of [
+    [pxAtlas('soseono'), 4, 8], [pxAtlas('jumong'), 4, 8],
+    [DUEL_ATLASES['aw1-soseono']!, 4, 8], [DUEL_ATLASES.soseono!, 1, 4],
+    [LEGACY_ATLAS, 4, 8],
+  ] as const) {
+    assert.equal(arenaWalkCycleTicks(atlas, 60), Math.ceil(count * 5.7))
+    for (let tick = 0; tick < 150; tick++)
+      assert.equal(arenaWalkFrame(atlas, tick, 60), first + Math.floor(tick / 5.7) % count)
+  }
 })
