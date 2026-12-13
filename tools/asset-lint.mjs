@@ -83,8 +83,8 @@ function checkNewGalleryCast() {
   const launcher = !process.env.SPRITE_PYTHON && process.platform === 'win32'
   const python = process.env.SPRITE_PYTHON || (launcher ? 'py' : 'python3')
   const paths = ['tools/sprite-kit/new-cast-gate.py', 'public/realm',
-    'public/realm/omake/new-cast/motions.json', 'tools/sprite-kit/new-cast-walk-traces.json']
-  const run = spawnSync(python, [...(launcher ? ['-3'] : []), '-B', ...paths.map(path => fileURLToPath(P(path))), '--published'], { encoding: 'utf8' })
+    'public/realm/omake/new-cast/motions.json']
+  const run = spawnSync(python, [...(launcher ? ['-3'] : []), '-B', ...paths.map(path => fileURLToPath(P(path)))], { encoding: 'utf8' })
   if (run.stdout?.trim()) return JSON.parse(run.stdout)
   return { pass: 0, fails: [{ id: 'new-gallery-cast', msg: run.error?.message || run.stderr?.trim() || '새 장수 검사 실패' }] }
 }
@@ -93,7 +93,10 @@ function checkNewGalleryCast() {
 function checkGalleryFalls() {
   const verdicts = existsSync(P('tools/downed-gallery.json')) ? JSON.parse(readFileSync(P('tools/downed-gallery.json'), 'utf8')) : {}
   const cast = JSON.parse(readFileSync(P('public/realm/omake/new-cast/motions.json'), 'utf8'))
+  // 감상실이 실제로 읽는 것은 합친 파일이다. 원본만 바꾸고 다시 안 구우면 검사는 초록인데 화면엔 옛 그림이 나온다 (12-13 여장수 쓰러짐에서 실제로 났다)
+  const played = new Map(JSON.parse(readFileSync(P('public/realm/omake/motions.json'), 'utf8')).additionalActors.map((a) => [a.sprite, JSON.stringify(a)]))
   const fails = []; let pass = 0
+  for (const a of cast) if (played.get(a.sprite) !== JSON.stringify(a)) fails.push({ id: 'played:' + a.sprite, msg: `${a.sprite} · 감상실에 옛 동작이 나온다 → node --experimental-strip-types tools/bake-omake-motions.ts` })
   for (const a of Array.isArray(cast) ? cast : cast.actors) {
     if (GALLERY_MEN.includes(a.sprite)) continue
     const v = verdicts[a.sprite]
@@ -106,9 +109,31 @@ function checkGalleryFalls() {
   return { pass, fails }
 }
 
+/** 걷기: 이름 예외도 손으로 찍은 좌표도 없이 그림에서 직접 잰다. 못 잰 규칙은 통과로 세지 않고 따로 알린다 (형 12-13 「아름 다리 이상한데 5번프레임부터」) */
+function checkWalks() {
+  const launcher = !process.env.SPRITE_PYTHON && process.platform === 'win32'
+  const python = process.env.SPRITE_PYTHON || (launcher ? 'py' : 'python3')
+  const out = fileURLToPath(P('tools/out/walk-lint.json'))
+  const run = spawnSync(python, [...(launcher ? ['-3'] : []), '-B', '-X', 'utf8', fileURLToPath(P('tools/sprite-kit/walk-lint.py')),
+    '--motions', fileURLToPath(P('public/realm/omake/motions.json')), '--json', out], { encoding: 'utf8', timeout: 900_000 })
+  if (![0, 1, 2].includes(run.status)) return { pass: 0, fails: [{ id: 'walk-lint', msg: run.error?.message || run.stderr?.trim().slice(-300) || '걷기 검사가 안 돌았다' }] }
+  const fails = []; let pass = 0; const blind = []
+  for (const a of JSON.parse(readFileSync(out, 'utf8')).actors) {
+    const id = a.id
+    for (const [rule, r] of Object.entries(a.rules)) {
+      if (r.state === 'fail') fails.push({ id: `${id}:${rule}`, msg: `${id} ${rule} ${r.name} · ${r.findings.map((x) => x.text).join(' / ').slice(0, 300)}` })
+      else if (r.state === 'unknown') blind.push(`${id} ${rule}`)
+      else pass++
+    }
+  }
+  if (blind.length) console.log(`L22 못 잰 것 ${blind.length} (통과가 아니다 · 눈으로 본다): ${blind.join(', ')}`)
+  return { pass, fails }
+}
+
 const CHECKS = {
+  L22: { name: '감상실 걷기', blocks: '앞뒤 다리가 바뀌거나, 같은 걸음을 되풀이해 절뚝이거나, 칸마다 얼굴·옷·무기 기울기가 달라지는 걷기를 막는다' },
   L21: { name: '새 여장수 쓰러짐', blocks: '여장수가 뒷모습·머리 왼쪽·허리와 골반선 규칙을 어기고 쓰러지거나, 그 검사를 안 거치고 등록되는 것을 막는다' },
-  L20: { name: '새 감상실 장수', blocks: '동작 칸·투명 경계·좌우 디딤·보행 명암·도약과 접촉 시점을 검사한다' },
+  L20: { name: '새 감상실 장수', blocks: '동작 칸 수·잘림·빈 칸·같은 그림 되풀이·맞는 칸·활 도약이 어긋난 새 장수를 막는다(이름 예외 없음)' },
   L19: { name: '아라 배경 누끼', blocks: '막기·피격·섬광참에서 확인한 배경 자국이 칼날 밖에 다시 나타나는지 검사한다' },
   L18: { name: '해솔 용오름창의 팔 윤곽', blocks: '두 손이 창을 쥔 공중 자세에서 허리 뒤로 별도 손이 그려지는 오류를 검출한다' },
   L16: { name: '주몽의 동작 간 키', blocks: '감상실·겨루기의 실제 재생 배율에서 활 대기에서 평타·비기로 넘어갈 때 몸이 줄어드는 현상을 막는다' },
@@ -541,7 +566,7 @@ async function main() {
     id: r.key + ':waist:' + f.cell,
     msg: r.key + ' 칸 ' + f.cell + ' 허리 ' + (f.axis ?? 'y') + '=' + f.y + (f.issue === 'gap' ? ' 상하체 사이가 비었다' : ' 상체와 골반 중심이 옆으로 어긋났다')
   }))) }
-  const res = { L1: l1, L2: l2, L3: l3, L4: l4, L5: l5, L6: l6, L7: l7, L8: l8, L9: checkSoriLanding(), L10: checkPaintedCharacter('check-malgalgi-costume'), L11: checkPaintedCharacter('check-soseono-spear'), L12: checkPaintedCharacter('check-soseono-costume'), L13: l13, L14: checkPaintedCharacter('check-soseono-walk'), L15: checkPaintedCharacter('check-sori-style'), L16: checkPaintedCharacter('check-jumong-scale'), L17: checkPaintedCharacter('check-jumong-walk'), L18: checkPaintedCharacter('check-haesol-waist'), L19: checkPaintedCharacter('check-ara-matte'), L20: checkNewGalleryCast(), L21: checkGalleryFalls() }
+  const res = { L1: l1, L2: l2, L3: l3, L4: l4, L5: l5, L6: l6, L7: l7, L8: l8, L9: checkSoriLanding(), L10: checkPaintedCharacter('check-malgalgi-costume'), L11: checkPaintedCharacter('check-soseono-spear'), L12: checkPaintedCharacter('check-soseono-costume'), L13: l13, L14: checkPaintedCharacter('check-soseono-walk'), L15: checkPaintedCharacter('check-sori-style'), L16: checkPaintedCharacter('check-jumong-scale'), L17: checkPaintedCharacter('check-jumong-walk'), L18: checkPaintedCharacter('check-haesol-waist'), L19: checkPaintedCharacter('check-ara-matte'), L20: checkNewGalleryCast(), L21: checkGalleryFalls(), L22: checkWalks() }
   if (args.has('--queue')) {
     mkdirSync(OUT, { recursive: true })
     const l6ByKey = new Map(l6.fails.map(f => [f.id.replace(/^unseen:/, '').split('@')[0], f.msg]))

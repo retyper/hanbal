@@ -9,6 +9,7 @@ import argparse
 import cv2, numpy as np
 from PIL import Image
 p = argparse.ArgumentParser(); p.add_argument('src'); p.add_argument('out'); p.add_argument('--top', type=int, required=True); p.add_argument('--height', type=float, default=138)
+p.add_argument('--cut', action='append', default=[], help='몸과 붙은 무기를 떼는 금: "칸:x,y;x,y;..." (원화 좌표 · 금 아래가 땅에 놓인 물건)')
 A = p.parse_args()
 CW, CH, ROOT, FLOOR = 360, 224, 132, 207
 im = np.asarray(Image.open(A.src).convert('RGB')).astype(np.int16); H, W = im.shape[:2]
@@ -34,9 +35,13 @@ for y0, y1 in ((0, mid), (mid, H)):
         if len(gap) == 0: raise SystemExit(f'칸 사이가 붙었다: 줄 {y0} 칸 {k}')
         run = np.split(gap, np.where(np.diff(gap) > 1)[0] + 1); best = max(run, key=len); edge.append(a + int(best.mean()))
     edge.append(W); cells += [(edge[k], y0, edge[k + 1], y1) for k in range(4)]
+CUT = {int(q.split(':')[0]): np.array([[float(v) for v in t.split(',')] for t in q.split(':')[1].split(';')]) for q in A.cut}
 def parts(c):
     """몸(가장 큰 덩어리)과 떨어진 물건을 가른다."""
-    x0, y0, x1, y1 = c; m = ink[y0:y1, x0:x1].astype(np.uint8); k, l, s, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+    x0, y0, x1, y1 = c; m = ink[y0:y1, x0:x1].astype(np.uint8); line = CUT.get(cells.index(c) + 1)
+    if line is not None:
+        low = (np.arange(y0, y1)[:, None] >= np.interp(np.arange(x0, x1), line[:, 0], line[:, 1])[None]) & (m > 0); return (m > 0) & ~low, low
+    k, l, s, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
     big = 1 + int(np.argmax(s[1:, 4])); floor = s[big, 1] + s[big, 3]
     item = [i for i in range(1, k) if i != big and s[i, 4] > 250 and s[i, 1] + s[i, 3] > floor + 4]
     return (m > 0) & ~np.isin(l, item), np.isin(l, item)
