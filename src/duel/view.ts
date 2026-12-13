@@ -1,5 +1,6 @@
 import { drawFanGust, FAN_GUST, FAN_SWISH, usesFan } from '../fan-effects.ts'
-import { drawSwordTrail, basicSwordTrailProgress } from './sword-trail.ts'
+import { drawShotTrail, drawWeaponTrail, hasWeaponTrail, type TrailCue } from './weapon-trail.ts'
+import { basicTrail, drawPaintedSkillTrail } from './skill-trail.ts'
 import { usesMainDuelStrip } from './sprite-source.ts'
 import { landscapeBlocked, onGameRotation } from '../ui/landscape.ts'
 /** 장수 겨루기: 등장·격투·결과를 시험판과 본편에서 함께 쓴다. */
@@ -693,7 +694,6 @@ function position(f: Point): Point {
   return projectArenaPoint(f, geometry.viewport, fitted)
 }
 const SHOT_MS: Record<RangedKit, number> = { bow: 140, sling: 175, magic: 240 }
-const SHOT_COLOR: Record<RangedKit, string> = { bow: '#fff0bc', sling: '#f1d0a3', magic: '#ffe68e' }
 
 function torso(point: Point): Point {
   const at = position(point)
@@ -763,9 +763,14 @@ function impact(kind: ImpactKind, side: Side, fallback: Point, now: number, stri
   impacts.push(duelImpact(kind,calmMotion || artReady(weaponFxSheet) || grab ? 'none' : weaponTrail(side),from,point,now))
 }
 
+function paintsTrail(side: Side): boolean {
+  const hero = representatives[side]
+  return !!hero && hasWeaponTrail(hero.sprite, weapons[side]) && artReady(representativeArt[side].basic)
+}
+
 function whiffImpact(side: Side, now: number): void {
-  // Ara's painted sword sweeps through empty space as she swings.
-  if (representatives[side]?.sprite === 'ara' && artReady(representativeArt[side].basic)) return
+  // The painted weapon's own trail already sweeps through the empty space.
+  if (paintsTrail(side)) return
   if (weaponTrail(side) === 'none') return // The projectile already shows its complete path.
   const f = duel[side], reach = duel.reach[side]
   const dagger = duel.lastDaggerContact
@@ -802,7 +807,7 @@ function updateRepresentativeAttacks(strikes: readonly Strike[], now: number): v
     })
     const visual=effectOrigin(side,connected)
     addRepresentativeShot(kit, visual?.from ?? torso(f), visual?.to ?? to, now, connected !== undefined, fanSide(side) ? 'swish' : undefined)
-    if (!connected) impact('miss',side,to,now)
+    if (!connected && !paintsTrail(side)) impact('miss',side,to,now)
   }
 }
 
@@ -822,31 +827,9 @@ function drawRepresentativeShots(now: number): void {
     // Impact is in the current arena tick. Keep the last part of the flight
     // briefly visible, while a miss continues onward along the original aim.
     const k = shot.connected ? 1 : Math.min(1, .28 + t * 1.35)
-    const tail = Math.max(.10, k - .65 - (1 - t) * .18)
     const arc = kit === 'sling' ? H * .05 : 0
     const at = (u: number) => ({ x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u - Math.sin(Math.PI * u) * arc })
-    const a = at(tail), m = at((tail + k) * .5), b = at(k)
-    const dir = Math.atan2(b.y - m.y, b.x - m.x)
-    const scale = Math.max(.75, H / 580)
-    ctx.save()
-    ctx.strokeStyle = ctx.fillStyle = SHOT_COLOR[kit]
-    ctx.globalAlpha = (1 - t) * (kit === 'magic' ? .65 : .85)
-    ctx.lineWidth = scale * (kit === 'bow' ? 1.5 : 2.5)
-    ctx.beginPath(); ctx.moveTo(a.x, a.y)
-    ctx.quadraticCurveTo(m.x, 2 * m.y - (a.y + b.y) / 2, b.x, b.y)
-    ctx.stroke()
-    ctx.translate(b.x, b.y); ctx.rotate(dir); ctx.scale(scale, scale)
-    if (kit === 'bow') {
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-7, -3); ctx.lineTo(-7, 3); ctx.closePath(); ctx.fill()
-      ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-24, 0); ctx.stroke()
-    } else if (kit === 'sling') {
-      ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(-1, -3); ctx.lineTo(3, -2); ctx.lineTo(4, 1); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill()
-    } else {
-      ctx.lineWidth = 1.3
-      ctx.beginPath(); ctx.ellipse(0, 0, 2 + t * 7, 6 + t * 12, 0, 0, Math.PI * 2); ctx.stroke()
-      ctx.beginPath(); ctx.ellipse(-7, 0, 2 + t * 6, 3 + t * 8, 0, 0, Math.PI * 2); ctx.stroke()
-    }
-    ctx.restore()
+    drawShotTrail(ctx, kit, at, k, t, H * P.duel.trail.shot.bodyH)
   }
 }
 
@@ -1080,7 +1063,7 @@ function representativeBodyHeight(im: HTMLImageElement, spriteId: string): numbe
     : H * .16
 }
 
-function drawRepresentativeCel(im: HTMLImageElement, col: number, row: number, rootX: number, spriteId: string, body: number, face: number, trailProgress?: number): void {
+function drawRepresentativeCel(im: HTMLImageElement, col: number, row: number, rootX: number, spriteId: string, body: number, face: number, trail?: TrailCue): void {
   const nativeScale = body / (SPRITE_PX['gen-' + spriteId]?.bodyPx ?? 100)
   const scale = combatPlateScale(spriteId, nativeScale, body)
   const width = 208, height = 160
@@ -1090,10 +1073,9 @@ function drawRepresentativeCel(im: HTMLImageElement, col: number, row: number, r
   snapCelOrigin(ctx, left, top)
   const crop = [col * width, row * height, width, height] as const
   const rect = [left, top, width * scale, height * scale] as const
-  if (trailProgress !== undefined) {
-    drawSwordTrail(ctx, { source: im.src, id: row * 8 + col, crop, rect }, trailProgress, calmMotion)
-  }
+  if (trail) drawWeaponTrail(ctx, 'back', trail, { rect }, calmMotion)
   ctx.drawImage(im, ...crop, ...rect)
+  if (trail) drawWeaponTrail(ctx, 'front', trail, { rect }, calmMotion)
 }
 
 function drawRepresentativeFighter(side: Side, f: Fighter, im: HTMLImageElement): boolean {
@@ -1116,7 +1098,9 @@ function drawRepresentativeFighter(side: Side, f: Fighter, im: HTMLImageElement)
     } else {
       const action = grabSkillAction(kit, elapsed)
       representativePose[side] = { name: 'grab', cel: skillCel(kit, action), face: face }
+      drawPaintedSkillTrail(ctx, 'back', hero.sprite, kit, action, 0, 0, -1, calmMotion)
       drawPaintedSkill(ctx, art.skill, kit, action, 0, 0, -1, calmMotion)
+      drawPaintedSkillTrail(ctx, 'front', hero.sprite, kit, action, 0, 0, -1, calmMotion)
     }
     return true
   }
@@ -1145,10 +1129,8 @@ function drawRepresentativeFighter(side: Side, f: Fighter, im: HTMLImageElement)
     if (recovery !== null && sprMeta(im).px && ready(im)) {
       sprite(im, recovery, 0, 0, H * .23, swing.face < 0, null)
     } else {
-      const progress = hero.sprite === 'ara' ? basicSwordTrailProgress({
-        started: swing.since, duration: swing.readyAt - swing.since, contact: swing.hitAt - swing.since,
-      }, duel.t) : undefined
-      drawRepresentativeCel(art.basic, cel % 8, swing.row, basicRootX(hero.sprite), hero.sprite, body, swing.face, progress)
+      const trail = basicTrail(hero.sprite, hero.kit, swing.row, (duel.t - swing.hitAt) / P.duel.hz, (swing.readyAt - swing.hitAt) / P.duel.hz)
+      drawRepresentativeCel(art.basic, cel % 8, swing.row, basicRootX(hero.sprite), hero.sprite, body, swing.face, trail)
     }
     return true
   }

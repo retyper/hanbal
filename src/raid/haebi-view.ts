@@ -18,7 +18,7 @@ import { drawLaunchGround,drawSpearEarth } from './spear-impact-view.ts'
 import {slingFlight,signatureKit} from './signature-moves.ts'
 import {drawSignature} from './signature-view.ts'
 import { basicRootX, hasRegisteredWalk, combatPlateScale, walkRegistration } from './hero-registration.ts'
-import { drawSwordTrail, basicSwordTrailProgress } from '../duel/sword-trail.ts'
+import { drawPaintedSkillTrail } from '../duel/skill-trail.ts'
 import { basicFile, basicFrame, basicRecoveryFrame } from './basic-motion.ts'
 import { drawPaintedSkill, drawSoseonoSpear, skillCelFile, soseonoSpearFile, spearNumberLift, fitSpearNumberLift, HAESOL_SPEAR_ART, SPEAR_CEL_CONTACT } from './skill-cels.ts'
 import { drawSkillMesh } from './skill-mesh.ts'
@@ -436,7 +436,10 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
       if (soseonoSpear) drawSoseonoSpear(ctx,painting,action.elapsed,heelY,calmMotion)
       else {
         const landingFace=action.landingPath ? -action.landingPath.face*face : action.returnFrom && (action.returnFrom.x-s.x)*face<0 ? -1 : 1
-        drawPaintedSkill(ctx,painting,kit,action,action.landingPath?0:pose.hip[0],action.landingPath?0:heelY,landingFace,calmMotion)
+        const hipX=action.landingPath?0:pose.hip[0], soleY=action.landingPath?0:heelY, actor=spriteName(appearance)
+        drawPaintedSkillTrail(ctx,'back',actor,kit,action,hipX,soleY,landingFace,calmMotion)
+        drawPaintedSkill(ctx,painting,kit,action,hipX,soleY,landingFace,calmMotion)
+        drawPaintedSkillTrail(ctx,'front',actor,kit,action,hipX,soleY,landingFace,calmMotion)
       }
       impactX=SPEAR_CEL_CONTACT[0]
       impactY=SPEAR_CEL_CONTACT[1]
@@ -496,9 +499,7 @@ function drawBasic(ctx:CanvasRenderingContext2D,images:Map<string,HTMLImageEleme
   const ink=sky ? tintStrip(sheet,sheet.width,sheet.height,BFEEL.behind.color) : sheet
   const crop = [sx, sy, 208, 160] as const
   const rect = [-rootX, -150, 208, 160] as const
-  if (actor === 'ara' && !sky) {
-    drawSwordTrail(ctx, { source: sheet.src, id: frame, crop, rect }, basicSwordTrailProgress(swing, s.t), calmMotion)
-  }
+  // 평타 궤적은 여기서 그리지 않는다: 열전은 위에서 본 판이라 조준 방향 초승달(fx 'slash')이 맞는 쪽을 보여 준다. 몸 옆 궤적을 더하면 둘로 엇갈린다 (12-13)
   ctx.drawImage(ink??sheet, ...crop, ...rect)
   if (heroWhite && !sky) {
     const white=tintStrip(sheet,sheet.width,sheet.height,'#ffffff')

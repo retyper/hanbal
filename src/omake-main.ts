@@ -1,5 +1,6 @@
 import { drawFanGust, fanArtworkCue, usesFan } from './fan-effects.ts'
-import { drawSwordTrail } from './duel/sword-trail.ts'
+import { galleryTrail, widenForTrails } from './duel/gallery-trail.ts'
+import { drawWeaponTrail, trailStroke } from './duel/weapon-trail.ts'
 import { duelRepresentative } from './duel/representative-roster.ts'
 import { drawMannequin, migrateRigPose, type RigPose } from './omake-mannequin.ts'
 import './omake.css'
@@ -136,15 +137,8 @@ function paintArtwork(frame: Frame): void {
     const [left, top, width, height] = frame.rect
     const tick = Math.min(frame.ticks - 1, Math.floor(timeInFrame * motions.hz / 1000))
     const [x, y] = frame.positions?.[tick] ?? [left, top]
-    if (actor.sprite === 'ara' && typeof frame.id === 'number') {
-      // The gallery splits the damage tick from the hold of the same painted cel.
-      let prior = 0, tail = 0
-      const sameCel = (other?: Frame) => other?.id === frame.id && other.source === frame.source
-      for (let i = index - 1; sameCel(frames[i]); i--) prior += frames[i]!.ticks
-      for (let i = index + 1; sameCel(frames[i]); i++) tail += frames[i]!.ticks
-      const progress = (prior + timeInFrame * motions.hz / 1000) / Math.max(1, prior + frame.ticks + tail)
-      drawSwordTrail(real, { ...frame, id: frame.id }, progress, reducedMotion.matches)
-    }
+    const trail = galleryTrail(actor.sprite, action, frames, index, timeInFrame / 1000, motions.hz)
+    if (trail) drawWeaponTrail(real, 'back', trail.cue, trail, reducedMotion.matches)
     if (actor.sprite === 'goeun' && fanContact >= 0 && index >= fanContact) {
       const cue = fanArtworkCue(action)
       const contact = frames[fanContact]!
@@ -153,12 +147,15 @@ function paintArtwork(frame: Frame): void {
       if (cue) drawFanGust(real, cx + cue.anchor[0], cy + cue.anchor[1], cue.reach, cue.rise, cue.curls, progress)
     }
     if (frame.flip) {
+      real.save()
       real.translate(x + width, y)
       real.scale(-1, 1)
       real.drawImage(image, ...frame.crop, 0, 0, width, height)
+      real.restore()
     } else {
       real.drawImage(image, ...frame.crop, x, y, width, height)
     }
+    if (trail) drawWeaponTrail(real, 'front', trail.cue, trail, reducedMotion.matches)
   }
 }
 
@@ -218,7 +215,7 @@ function selectActor(sprite: string, preferred = action, firstFrame = 0): void {
   const chosen = motions.actors.find(entry => entry.sprite === sprite)
   if (chosen === undefined) return
   actor = chosen
-  bounds = actorExtent(actor)
+  bounds = widenForTrails(actor.sprite, actor.actions, actorExtent(actor))
   actorPick.value = sprite
   review.textContent = actor.review ?? ''
   review.hidden = !actor.review
@@ -250,7 +247,7 @@ function animate(now: number): void {
     duration = Math.max(1, frames[index]!.ticks) * 1000 / motions.hz
   }
   if (index !== oldIndex || fanContact >= 0 && index >= fanContact) paint()
-  else if ((frames[index]?.positions || actor.sprite === 'ara' && (action === 'basicA' || action === 'basicB' || action === 'skill')) &&
+  else if ((frames[index]?.positions || trailStroke(actor.sprite, action)) &&
       previousTick !== Math.floor(timeInFrame * motions.hz / 1000)) paintArtwork(frames[index]!)
   animation = requestAnimationFrame(animate)
 }

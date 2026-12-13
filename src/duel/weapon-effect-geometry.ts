@@ -13,7 +13,7 @@ import { grabReaction } from './grab-reaction.ts'
 import { EFFECT_ART } from './effect-landmarks.ts'
 import { grabSkillAction, representativeAttackCel, representativeGrab, type RepresentativeAttack } from './representative-motion.ts'
 import { duelRepresentative } from './representative-roster.ts'
-import { basicSwordSweep } from './sword-trail.ts'
+import { weaponSweep } from './weapon-trail.ts'
 import { DUEL_WEAPONS, isRangedWeapon } from './weapon-profile.ts'
 
 type Pixel = readonly [number, number]
@@ -270,7 +270,7 @@ export function basicEffectGeometry(s: Arena, side: Side, swing: RepresentativeA
   const visible = strike?.contact === 'hit' && !strike.point && !view.defender.contact && trace.edge && trace.priorEdge
     ? firstPaintedContact(s, side, view, strike,
       trace.edge.map(point), trace.priorEdge.map(point),
-      attacker.sprite === 'ara' && kit === 'sword' ? basicSwordSweep(swing.row).map(([inner, tip]) => [point(inner), point(tip)] as const) : undefined)
+      weaponSweep(attacker.sprite, swing.row === 1 ? 'basicB' : 'basicA')?.map(([inner, tip]) => [point(inner), point(tip)] as const))
     : undefined
   const to = strike ? visible?.point ?? targetPoint(s, side, view, from, weapon, strike, face, projectile)
     : projectile ? missAim(s, side, swing, from) : weapon

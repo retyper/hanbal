@@ -3698,6 +3698,44 @@ export const SPEC = {
       shards: { hit: 6, block: 5, parry: 8 },
       torsoH: .16, nearSideH: .04, labelSideH: .10, labelLiftH: .055,
     },
+    // 무기 궤적 (src/duel/weapon-trail.ts) — 길이·두께는 서 있는 키의 몫, 각은 도, 시간은 ms.
+    // 칸 시간의 근거: 쿠노이치 세키렌 효과 묶음에서 잰 주인공 베기 네 벌이 60ms 씩 4~6칸(0.25~0.35초) ·
+    // 둘째 칸에 가장 크고 그 뒤 깎여 사라진다. 우리는 커지는 칸 없이 타격 칸에 곧바로 다 뜬다.
+    trail: {
+      stageMs: { sword: 50, axe: 58, spear: 46, dagger: 34, whip: 50, bow: 42, sling: 46, magic: 62 },
+      recoveryShare: .9,
+      // 단계마다 꼬리가 깎인 자리(0 꼬리 · 1 머리)와 남은 두께. 배열 길이 = 칸 수, 그 뒤엔 없다
+      erode: [0, .34, .62, .83], thin: [1, .86, .62, .36],
+      // 베기: span = 초승달이 감는 각, least = 앞 칸이 가까워도 이만큼은 감는다, width = 머리 두께
+      arc: {
+        sword: { span: 168, least: 96, width: .30, taper: .85, teeth: 7 },
+        axe: { span: 112, least: 96, width: .42, taper: .72, teeth: 6 },
+        spear: { span: 130, least: 90, width: .22, taper: .85, teeth: 4 },
+      },
+      core: .40, coreFrom: .06, coreEase: .42, toothDepth: .62, floorGap: 2, floorKnee: .45, floorEase: 40,
+      twin: { span: 100, least: 88, width: .15, taper: .8, teeth: 3, gap: .12, lag: 24 },
+      stab: { length: .54, width: .078, gap: .085, shoulder: .30, teeth: 2 },
+      lash: { span: 200, least: 118, width: .085, taper: .7, teeth: 2 },
+      crack: { rays: [-46, -8, 31], length: [.15, .27, .17], width: .032, start: .02, drift: .03 },
+      thrust: { length: 1.15, width: .115, shoulder: .36, teeth: 5, flank: { gap: .18, back: [.14, .30], length: .56, width: .030 } },
+      burst: {
+        bow: { rays: [-31, 0, 24], length: [.20, .50, .25], width: .036, start: .03, drift: .05 },
+        sling: { rays: [-38, 3, 33], length: [.23, .40, .26], width: .056, start: .02, drift: .05 },
+      },
+      ring: { radius: [.19, .28, .36, .43], inner: .56, width: [.072, .062, .046, .030], flat: .84, open: [138, 116, 86, 48] },
+      // 앞 겹: 얼굴·몸통에서 이만큼 떨어진, 머리 쪽 frontFrom 뒤의 궤적만 장수 앞에 온다
+      keepOut: .40, frontFrom: .70,
+      // 맞은 자리를 고르는 칼날의 길: 예비 자세에서 from 만큼 지난 뒤부터 · depth = 칼날에서 쓰는 몫
+      sweep: { from: .08, steps: 8, depth: .52 },
+      needle: { shorten: .62, thin: 1.7 },
+      shot: { width: { bow: .030, sling: .048, magic: .036 }, bodyH: .32, length: .85, texel: .0105, wave: [.09, .20] },
+      color: {
+        sword: ['#f8fdff', '#86cdea', '#1c3550'], axe: ['#fff6df', '#f0a04b', '#4a2112'],
+        spear: ['#f6fff0', '#8fd9a8', '#173d33'], dagger: ['#fbf4ff', '#b99af0', '#2f1f52'],
+        whip: ['#fff8e2', '#eec25c', '#4c2f12'], bow: ['#fffceb', '#f2d98a', '#4a3817'],
+        sling: ['#fff7ea', '#dcb283', '#45301f'], magic: ['#fffbe4', '#f6cf63', '#52380f'],
+      },
+    },
     whiffGain: k(0.42, 0, 1, 0.01, '일기토에서 헛친 무기의 휘두름 소리 크기'),
     fighterWindupMs: k(250, 100, 500, 10, '겨루기 공격 예비 자세 전환', 'ms'),
     fighterIdleMs: k(180, 100, 400, 10, '겨루기 대기 프레임 간격', 'ms'),
