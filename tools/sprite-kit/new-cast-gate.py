@@ -11,8 +11,24 @@ import sys
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 ACTIONS = {"idle": 4, "walk": 8, "basicA": 5, "basicB": 5, "guard": 1, "hit": 2, "fall": 8, "skill": (16, 20)}
+# 누운 몸 길이 / 선 키. 생성 그림은 누우면 몸통·다리만 길어진다: 옛 여덟 장 1.21~1.35 → bake-fall.py --neck 뒤 1.07~1.14 (12-13)
+LIE_MAX = 1.18
+
+
+def lying(actor, root):
+    """머리부터 발끝까지. 몸(가장 큰 덩어리)에서 두께가 절반 넘는 열부터 세어 흩어진 머리카락과 뻗은 팔은 뺀다."""
+    def body(f):
+        x, y, w, h = f["crop"]
+        with Image.open(root / f["source"]) as image:
+            m = np.asarray(image.convert("RGBA").crop((x, y, x + w, y + h)))[..., 3] > 128
+        lab, n = ndimage.label(m, np.ones((3, 3)))
+        return lab == 1 + int(np.argmax(ndimage.sum(m, lab, range(1, n + 1))))
+    rows = np.where(body(actor["actions"]["idle"][0]).any(1))[0]
+    thick = body(actor["actions"]["fall"][-1]).sum(0)
+    return (np.where(thick > 0)[0][-1] - np.where(thick >= .5 * thick.max())[0][0] + 1) / (rows[-1] - rows[0] + 1)
 
 
 def problems(actor, root):
@@ -57,6 +73,8 @@ def problems(actor, root):
         marks = [i for i, f in enumerate(frames) if f.get("contact")]
         if not marks or marks[0] < 2 or marks[-1] > len(frames) - 2:
             out.append(f"{action} 맞는 칸이 {[m + 1 for m in marks]} · 앞에 준비 둘, 뒤에 거둠 하나가 있어야 한다")
+    if not out and (long := lying(actor, root)) > LIE_MAX:
+        out.append(f"쓰러지면 몸이 길어진다: 누운 길이가 선 키의 {long:.2f}배 (기준 {LIE_MAX})")
     if actor["kit"] == "bow" and "skill" in actor["actions"]:
         s = actor["actions"]["skill"]
         if any(f.get("contact") and f["rect"][1] != s[0]["rect"][1] for f in s):
