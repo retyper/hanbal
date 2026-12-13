@@ -228,7 +228,8 @@ def measure(cells):
     M['hx'], M['hy'] = hx, hy
     M['legs'] = [split_legs(b, H) for b in B]
     feet = [b[int(OY - .20 * H):OY + 3] for b in B]
-    M['span'] = [float(np.ptp(np.where(f.sum(0) >= 2)[0]) / H) for f in feet]
+    # 긴 치맛자락 끝이 이 띠 맨 위에 걸치면 발로 세어 벌어짐이 틀린다(고은 12-13: 7번 30% ↔ 실제 17%) → 띠 안쪽까지 내려온 세로줄만 발이다
+    hem = round(.035 * H); M['span'] = [float(np.ptp(np.where((f.sum(0) >= 2) & (f[hem:].sum(0) >= 1))[0]) / H) for f in feet]
     M['body'] = B; return M
 
 

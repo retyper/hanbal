@@ -6,7 +6,7 @@
  *
  * 나가는 것: 0000.png ... (칸이 바뀔 때마다 한 장) · reel.json (칸 이름표와 시각 · 콘솔 오류)
  */
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from './tmp-root.ts'
@@ -35,25 +35,34 @@ try {
     else if (m.method === 'Runtime.exceptionThrown') errors.push(String(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text))
     else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') errors.push(`${m.params.entry.text} ${m.params.entry.url ?? ''}`)
   }
-  const call = (method: string, params: object = {}): Promise<any> => new Promise((r) => { const k = ++id; waits.set(k, r); ws.send(JSON.stringify({ id: k, method, params })) })
+  const call = (method: string, params: object = {}): Promise<any> => new Promise((r, no) => {
+    // 재생하는 사이 누가 파일을 저장하면 페이지가 새로 열려 답이 영영 안 온다 (12-13) → 25초면 그만두고 다시 한다
+    const k = ++id; const t = setTimeout(() => { waits.delete(k); no(new Error(`${method} 답이 없다 (재생 중에 파일이 바뀌었나)`)) }, 25_000)
+    waits.set(k, (v) => { clearTimeout(t); r(v) }); ws.send(JSON.stringify({ id: k, method, params }))
+  })
   await call('Runtime.enable'); await call('Log.enable'); await call('Page.enable')
-  await call('Page.navigate', { url: `${BASE}?sprite=${ACTOR}&action=${ACTION}` })
-  const ready = await call('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `new Promise(r => { const t0 = Date.now(); const k = setInterval(() => { const b = document.getElementById('play'); if ((b && !b.disabled) || Date.now() - t0 > 15000) { clearInterval(k); r(!!b && !b.disabled) } }, 100) })` })
-  if (ready.result?.value !== true) throw new Error(`감상실이 안 열렸다: ${errors.join(' / ')}`)
-  // 멈춰 있으면 재생을 누르고, 칸 이름표가 바뀔 때마다 캔버스를 받는다 (두 바퀴 또는 6초)
-  const got = await call('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `new Promise(done => {
-    const c = document.getElementById('sprite'), f = document.getElementById('frame'), out = []; let last = null; const t0 = performance.now();
-    const a = f.textContent; setTimeout(() => { if (f.textContent === a) document.getElementById('play').click() }, 400);
-    const step = () => { const s = f.textContent; if (s !== last) { last = s; out.push({ at: Math.round(performance.now() - t0), label: s, png: c.toDataURL('image/png') }) }
-      if (performance.now() - t0 > 6000 || out.length > 40) done({ actor: document.getElementById('actor').value, action: document.getElementById('action').value, frames: out }); else requestAnimationFrame(step) }
-    requestAnimationFrame(step) })` })
-  const v = got.result.value as { actor: string; action: string; frames: { at: number; label: string; png: string }[] }
+  const play = async (): Promise<{ actor: string; action: string; frames: { at: number; label: string; png: string }[] }> => {
+    await call('Page.navigate', { url: `${BASE}?sprite=${ACTOR}&action=${ACTION}` })
+    const ready = await call('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `new Promise(r => { const t0 = Date.now(); const k = setInterval(() => { const b = document.getElementById('play'); if ((b && !b.disabled) || Date.now() - t0 > 15000) { clearInterval(k); r(!!b && !b.disabled) } }, 100) })` })
+    if (ready.result?.value !== true) throw new Error(`감상실이 안 열렸다: ${errors.join(' / ')}`)
+    // 멈춰 있으면 재생을 누르고, 칸 이름표가 바뀔 때마다 캔버스를 받는다 (두 바퀴 또는 6초)
+    const got = await call('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `new Promise(done => {
+      const c = document.getElementById('sprite'), f = document.getElementById('frame'), out = []; let last = null; const t0 = performance.now();
+      const a = f.textContent; setTimeout(() => { if (f.textContent === a) document.getElementById('play').click() }, 400);
+      const step = () => { const s = f.textContent; if (s !== last) { last = s; out.push({ at: Math.round(performance.now() - t0), label: s, png: c.toDataURL('image/png') }) }
+        if (performance.now() - t0 > 6000 || out.length > 40) done({ actor: document.getElementById('actor').value, action: document.getElementById('action').value, frames: out }); else requestAnimationFrame(step) }
+      requestAnimationFrame(step) })` })
+    return got.result.value as { actor: string; action: string; frames: { at: number; label: string; png: string }[] }
+  }
+  let v = await play().catch(() => null)
+  if (v === null) { errors.length = 0; v = await play() }
   v.frames.forEach((f, i) => writeFileSync(join(OUT, `${String(i).padStart(4, '0')}.png`), Buffer.from(f.png.split(',')[1]!, 'base64')))
   writeFileSync(join(OUT, 'reel.json'), JSON.stringify({ actor: v.actor, action: v.action, errors, frames: v.frames.map(({ at, label }) => ({ at, label })) }, null, 1))
   console.log(`${v.actor} ${v.action} · 받은 칸 ${v.frames.length} · 콘솔 오류 ${errors.length}`)
   ws.close()
 } finally {
-  chrome.kill()
+  // 크롬은 자식 프로세스까지 끈다 (부모만 끄면 화면 없는 크롬이 남는다)
+  if (process.platform === 'win32' && chrome.pid !== undefined) spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); else chrome.kill()
   await sleep(500)
   for (let i = 0; i < 12 && existsSync(prof); i++) { try { rmSync(prof, { recursive: true, force: true }) } catch { await sleep(400) } }
 }

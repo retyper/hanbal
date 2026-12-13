@@ -38,6 +38,13 @@ def problems(actor, root):
                 out.append(f"{action} {n}번 칸이 비었다")
             if ink[0].any() or ink[-1].any() or ink[:, 0].any() or ink[:, -1].any():
                 out.append(f"{action} {n}번 그림이 칸 끝에서 잘렸다")
+            # 실제로 그려지는 발 높이: 땅에 있는 동작은 바닥선(0) 둘레여야 한다. 땅에 놓인 무기는 조금 아래까지
+            if action in ("idle", "walk", "guard", "hit", "fall") and ink.any():
+                tops = [q[1] for q in f.get("positions", [])] or [f["rect"][1]]
+                low = int(np.where(ink.any(1))[0].max()) + 1
+                for top in (min(tops), max(tops)):
+                    if not -8 <= top + low <= 18:
+                        out.append(f"{action} {n}번 발이 바닥에서 {top + low:+d}px 벗어나 그려진다"); break
             if f["ticks"] < 1:
                 out.append(f"{action} {n}번 시간이 0")
             key = sha256(cell.tobytes()).digest()

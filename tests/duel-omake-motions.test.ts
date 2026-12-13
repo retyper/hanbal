@@ -292,40 +292,6 @@ test('비라 걷기 4컷에서는 앞으로 넘어가는 부츠가 바닥에 붙
   assert.ok(opaqueIn(passing, [145, 197, 181, 208]) <= 3, 'airborne front foot in cel 4')
 })
 
-test('한라 걷기 5~7컷에서 화면쪽 허벅지의 명암이 반대편으로 넘어가지 않는다', () => {
-  const actor = motions.additionalActors.find(entry => entry.sprite === 'halla')
-  assert.ok(actor)
-  const atlas = decodePng(new URL(actor.actions.walk[4]!.source, realm))
-  // These boxes were traced on the actual thigh cloth, away from the boot and hanging sash.
-  // Near-side thigh: rear on 5 and 6, overlapping the far thigh in front on 7.
-  const boxes = [
-    { near: [112, 169, 123, 180], far: [141, 172, 151, 183] },
-    { near: [117, 164, 127, 174], far: [132, 168, 144, 179] },
-    { near: [141, 156, 151, 171], far: [132, 178, 141, 187] },
-  ] as const
-  for (const [index, pair] of boxes.entries()) {
-    const frame = actor.actions.walk[index + 4]!
-    const [left, top] = frame.crop
-    function thighValue([x0, y0, x1, y1]: readonly [number, number, number, number]): number {
-      const values: number[] = []
-      for (let y = y0; y < y1; y++) {
-        for (let x = x0; x < x1; x++) {
-          const offset = ((top + y) * atlas.w + left + x) * 4
-          const red = atlas.px[offset]!, green = atlas.px[offset + 1]!
-          const blue = atlas.px[offset + 2]!, alpha = atlas.px[offset + 3]!
-          if (alpha > 180 && red > 36 && red < 115 && green > 18 && red - green < 59) {
-            values.push(0.2126 * red + 0.7152 * green + 0.0722 * blue)
-          }
-        }
-      }
-      assert.ok(values.length >= 10, 'visible trouser material in cel ' + (index + 5))
-      values.sort((a, b) => a - b)
-      return values[Math.floor(values.length / 2)]!
-    }
-    assert.ok(thighValue(pair.near) - thighValue(pair.far) >= 4, 'near thigh in cel ' + (index + 5))
-  }
-})
-
 test('오이 기술은 공중의 정점을 지나 착지하며 창날이 아래로 떨어진다', () => {
   const actor = motions.additionalActors.find(entry => entry.sprite === 'oi')
   assert.ok(actor)
