@@ -1,3 +1,11 @@
+## 2026-12-13 밤 Claude 인수 뒤 (여기부터 · 브랜치 claude/takeover-1213 · 푸시 안 함)
+- 새 장수 15명: 걷기 검사(L22) 흠 0, 여장수 쓰러짐 열 명 모두 뒷모습(L21), 누운 길이 검사(L20, 선 키의 1.18배까지). 쓰러짐은 bake-fall.py(--neck 으로 목 아래를 줄임) → install-fall.py, 걷기는 bake-walk.py.
+- 감상실은 public/realm/omake/motions.json 을 읽는다. new-cast/motions.json 을 고치면 tools/bake-omake-motions.ts 를 꼭 다시 돌린다.
+- 궤적은 src/duel/weapon-trail.ts, 상수는 P.duel.trail. 열전 평타에는 그리지 않는다.
+- 도트 결 기준은 말갈기와 소리(형 12-13 「제일 깔끔하고 좋다」): 테두리 반투명 2% 아래. 도구 tools/sprite-kit/crisp-edge.py, 그림 적용은 형 답을 기다린다.
+- 말갈기·각성 말갈기 새 쓰러짐: D:/에셋창고/asset-loop/falls-2/fit/. 형 승인 뒤 넣는다. 같이 그린 소리·소서노는 먼저 것보다 낫지 않아 넣지 않는다.
+- 남은 일: L22 기준선(옛 대표 9명) 기록, asset-lint 와 전체 npm test 한 번(다른 일이 안 돌 때), 열전 궤적 다시 보기, 열전 적 셋(extra-5/baked) 형 판정, 새 장수 실전 연결.
+
 ## ★★ C 드라이브 SSD 고장 중 — 모든 AI 는 C 를 건드리지 않는다 (형 11-30 「C는 앞으로 어떤 ai건 주의해서 망가진곳 안건드리게 명시해놔 · 아직 SSD살 돈이 없어」)
 - C: = ADATA SU650 240GB SSD(디스크 0). **11-13 부터 불량 블록(시스템 기록 disk ID 7)이 늘어 11-29 25번 · 11-30 45번**, 블루스크린 KERNEL_DATA_INPAGE_ERROR · 「Boot device」 화면으로 꺼졌다(11-21 · 11-23 · 11-30). 새 SSD 를 살 때까지 이대로 쓴다.
 - **금지:** C 전체·큰 폴더 훑기(du · `Get-ChildItem -Recurse` 를 C:\ · AppData · .codex · 사용자 폴더에) · chkdsk /r · 조각 모음 · 디스크 속도 시험 · C 에 큰 파일 쓰기(그림·영상·스냅샷·빌드·설치·캐시) · C 의 큰 폴더 옮기기/지우기(형이 시킬 때만).
