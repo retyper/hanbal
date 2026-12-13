@@ -61,7 +61,7 @@ export function fileOf(slot: FieldSlot, base: string, files: Readonly<Partial<Re
 }
 
 /** 엔진 사건 줄에서 최근 몇 틱 몫 (소리 모델이 앞 프레임 이후 것만 고른다 · 그리기 사이에 틱이 몇 번 돌아도 놓치지 않게) */
-const EVENT_KINDS: ReadonlySet<string> = new Set(['impact', 'rout', 'volley', 'gateBreak', 'loss', 'flankHit', 'artHit', 'heroDash', 'heroSkill', 'sideBreak', 'stand', 'regroup'])
+const EVENT_KINDS: ReadonlySet<string> = new Set(['trap', 'impact', 'rout', 'volley', 'gateBreak', 'loss', 'flankHit', 'artHit', 'heroDash', 'heroSkill', 'sideBreak', 'stand', 'regroup'])
 function recentEvents(s: FieldState): SoundEngineEvent[] {
   const out: SoundEngineEvent[] = []
   const from = s.tick - P.field.maxCatchUpTicks * 2
@@ -102,6 +102,8 @@ export interface FieldSound {
   unlock(sea?: boolean): void
   warmVoice(url: string): void
   voice(url: string, offset: number): () => void
+  /** 장면 하나의 소리를 곧바로 한 번 (사로잡기 장면 · 본편 소리 표의 이름) */
+  cue(name: Slot, vol: number, rate?: number): void
   /** 매 그리기 프레임에 한 번 — events 를 안 주면 앞뒤 프레임 차이에서 뽑는다 (F2c 사건 줄이 오면 그것을 넘긴다) */
   frame(frame: SoundFrame, cam: SoundCam, events: readonly SoundEvent[] | null, nowMs: number): void
   /** 깃발을 꽂은 순간 (돌격 · 방진 · 길 트기 · 기병 · 이동) */
@@ -250,6 +252,19 @@ export function createFieldSound(base: string = import.meta.env?.BASE_URL ?? '/'
     },
     warmVoice(url) {
       if (unlocked && ctx) void bufferOf(ctx, url)
+    },
+    cue(name, vol, rate = 1) {
+      const c = ctx, sfx = soundVolume('sfx')
+      if (!unlocked || !c || fieldMuted() || sfx <= 0) return
+      const [file = '', from = '0'] = snd(name).split('#t=')
+      void bufferOf(c, base + file).then(buffer => {
+        if (!buffer || document.hidden || fieldMuted()) return
+        const src = c.createBufferSource(), gain = c.createGain()
+        src.buffer = buffer; src.playbackRate.value = rate; gain.gain.value = Math.min(1, vol * sfx)
+        src.connect(gain).connect(c.destination)
+        src.onended = () => { src.disconnect(); gain.disconnect() }
+        src.start(0, Math.min(Number(from), Math.max(0, buffer.duration - 0.05)))
+      })
     },
     voice(url, offset) {
       const c = ctx

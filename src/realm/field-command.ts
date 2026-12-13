@@ -1,5 +1,6 @@
 import { mapFor, type MapMeta } from '../field/map.ts'
 import { parse } from '../field/rec.ts'
+import { trapsLeft } from '../field/traps.ts'
 import { heroGap2, runField, sideMorale } from '../field/sim.ts'
 import { P } from '../tune/params.ts'
 import { roll } from '../core/rng.ts'
@@ -141,7 +142,7 @@ export function resolveField(m:FieldMission | undefined,tactic:Tactic | undefine
     : attempt !== null ? (attempt === 'caught' && s.winner === 0 ? foeId : null)
     : tactic.fieldCapture !== false && foeId !== null && roll(m.seed, season, `${m.key}:fieldcap`) < fieldCaptureOdds(s, grade).p ? foeId : null
   const losingSide = a === 0 ? 'd' as const : 'a' as const
-  return {outcome:a === 0 ? grade : reverse[grade],na:atk.fraction,nd:def.fraction,ga:atk.groups,gd:def.groups,dma:atk.delta,dmd:def.delta,
+  return {...(s.map.traps ? {traps:trapsLeft(s)} : {}),outcome:a === 0 ? grade : reverse[grade],na:atk.fraction,nd:def.fraction,ga:atk.groups,gd:def.groups,dma:atk.delta,dmd:def.delta,
     ...(atk.away ? {unarrivedA:atk.away} : {}),...(def.away ? {unarrivedD:def.away} : {}),
     captured:captive ? losingSide : null,broke,duel:null,rounds:[],led:true,taken:captive ? [{side:losingSide,hero:captive}] : [],fell:[],chiefA:setup.sides[a].hero?.id ?? null,chiefD:setup.sides[d].hero?.id ?? null,
     fedA:false,fedD:false,endWhy:s.end === 'retreat' || s.end === 'men' || s.end === 'morale' ? s.end : grade === 'draw' ? 'draw' : 'share',

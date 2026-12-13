@@ -235,7 +235,8 @@ function headPatch(c, b) {
   const d = away(tip, b.pivot), u = [(b.pivot[0] - tip[0]) / d, (b.pivot[1] - tip[1]) / d], r = b.tall * .15
   return patchAt(c, [tip[0] + u[0] * r * .85, tip[1] + u[1] * r * .85], r, tip, [tip[0] + u[0] * r * 2, tip[1] + u[1] * r * 2])
 }
-function matchHead(c, b, head) {
+/** rise: 내려치기(1)의 앞 칸은 머리가 어깨 위, 올려베기(-1)는 어깨 아래에서 찾는다 (주문서 동작 차례 · 닮음만 보면 소비의 치켜든 망치가 무릎 아래로 읽혔다) */
+function matchHead(c, b, head, rise = 0) {
   const score = (cx, cy, cos, sin, flip, step) => {
     let sum = 0, n = 0
     for (let i = 0; i < head.patch.length; i += step) {
@@ -256,6 +257,7 @@ function matchHead(c, b, head) {
       const cos = Math.cos(a), sin = Math.sin(a)
       const ox = (head.tip[0] - head.center[0]) * flip, oy = head.tip[1] - head.center[1], out = Math.hypot(ox, oy)
       for (const y of ys) for (const x of xs) {
+        if ((y - b.pivot[1]) * rise > 0) continue
         // 머리 끝은 몸에서 바깥을 본다 — 앞뒤가 닮은 망치가 거꾸로 맞지 않게
         const gx = x - b.pivot[0], gy = y - b.pivot[1]
         if ((ox * cos - oy * sin) * gx + (ox * sin + oy * cos) * gy < .2 * out * Math.hypot(gx, gy)) continue
@@ -280,11 +282,11 @@ const knife = { reach: .42, thick: .08, minLength: .07, sat: .42, minOutside: .7
 const EMPTY = .8
 const MIN_LIKE = .74
 const round = p => p.map(n => Math.round(n * 10) / 10)
-function tracked(c, b, heads) {
-  const best = heads.map(head => matchHead(c, b, head)).sort((p, q) => q.like - p.like)[0]
+function tracked(c, b, heads, rise) {
+  const best = heads.map(head => matchHead(c, b, head, rise)).sort((p, q) => q.like - p.like)[0]
   return !best || best.like < MIN_LIKE ? [null, `무기 조각 닮음 ${(best?.like ?? 0).toFixed(2)} < ${MIN_LIKE}`] : [best, '']
 }
-function measure(kit, frame, contact, heads) {
+function measure(kit, frame, contact, heads, rise) {
   const c = cell(frame), b = body(c)
   let line = null, why = ''
   if (kit === 'sword') line = metal(c, b, { reach: .30, thick: .12, minLength: .17 })
@@ -302,7 +304,7 @@ function measure(kit, frame, contact, heads) {
   else if (kit === 'magic') line = bellPoint(c, b)
   else if (kit === 'axe') {
     if (contact) line = headPatch(c, b)
-    else [line, why] = tracked(c, b, heads)
+    else [line, why] = tracked(c, b, heads, rise)
   }
   const at = { cel: frame.id, body: b.tall, pivot: round(b.pivot) }
   return line ? { ...at, root: round(line.root), tip: round(line.tip), ...(line.path ? { path: line.path } : {}), ...(line.like ? { like: +line.like.toFixed(2) } : {}) }
@@ -323,7 +325,7 @@ for (const actor of cast) {
     for (const [i, frame] of frames.entries()) {
       if (!frame.contact) continue
       const prior = frames[i - 1]
-      const now = measure(actor.kit, frame, true), before = measure(actor.kit, prior, false, heads)
+      const now = measure(actor.kit, frame, true), before = measure(actor.kit, prior, false, heads, { basicA: 1, basicB: -1 }[action] ?? 0)
       marks.push([actor.name, action, prior, before], [actor.name, action, frame, now])
       if (now.why) missing.push(`${actor.name} ${action} 타격 칸 ${frame.id}: ${now.why}`)
       else if (before.why) missing.push(`${actor.name} ${action} 앞 칸 ${prior.id}: ${before.why}`)

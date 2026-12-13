@@ -1,3 +1,17 @@
+## 2026-12-14 밤 — 새 장수 22명 실전 연결 · 쓰러짐 넷 교체 · 첫 배포
+- 새 장수 22명은 감상실·겨루기·열전·맵에 모두 선다(src/duel/cast-roster.ts · tools/sprite-kit/order/to-battle.py). 각성 띠(aw1-)는 아직 옛 그림이다.
+- **쓰러짐을 새 그림으로 바꾼 넷: 해솔·소리·소서노·각성 소서노.** 옛 것은 「뒤태와 선」 규칙(세 번 물음)을 어겼다. 옛 파일은 D:/에셋창고/asset-loop/fall-old-1214/ · 원화는 asset-loop/fall-4 · fall-5 · fall-6/b. 형이 옛 것이 낫다면 그 파일을 되돌리고 weapon-rig.py → bake 세 개.
+- 무기를 내려놓을 때 몸이 10~24화소 뜨던 흠: tools/sprite-kit/order/settle.py(bake.py 쓰러짐에 연결 · --check).
+- 검사가 바뀐 곳: asset-vision 은 같은 물음을 세 번 하고 두 번 이상 짚은 칸만 흠 · 여장수 누운 칸은 downed-lint 세 표 · check-ara-pivot 은 둘째 평타의 내딛기를 허용(시작·끝 발만 제자리) · check-duel-guards 는 같은 사람 물감 대조 · measure-weapon-lines 는 내려치기 앞 칸 무기를 어깨 위에서만 찾는다.
+- landscape-audit 은 기본 포트가 5174(다른 판)다. 이 저장소 판을 잴 때는 --port 로 제 vite 를 준다.
+- 배포 길: master 푸시 → .github/workflows/deploy.yml. 푸시 전 로컬에서 lint:assets · npm test · build · check-ara-pivot/check-duel-guards/check-skill-cuts 를 같은 차례로.
+- 다음: asset-loop/cast-6 여섯 명(을음·쇠눈·물범·소금비·사공·곰) 등록 → 각성 띠 → 다음 주문.
+
+## 2026-12-14 형 요청 (폰으로 하다가) — 다음 할 일
+- [x] **소모성 방어 준비: 함정 구덩이 · 마름쇠** (형 「목책이후에 더 소모성으로 방어 강화할거 있었으면 좋겠다. 함정이라던가.」): 목책 두른 제 고을에 놓는다. 명령한 달에 바로 놓이고, 적이 밟은 만큼 사라지고, 남은 것은 다음 싸움까지 간다. 고을을 잃으면 없어진다. 나라 쪽 src/realm/traps.ts, 전장 src/field/traps.ts · viewTraps.ts, 값은 params 의 field.pit*·caltrop*·trap* 와 realm.trap*. 시뮬(우리 900명 가만히 · 6판): 적 1200 은 함정 없으면 0승, 두 벌이면 6승. 적 2000 은 있어도 0승. AI 나라는 아직 놓지 않는다.
+- [x] 지도 국경: 조각난 땅과 끊긴 금을 tools/zonegeo.ts 로 다시 구움 · 군대 숫자 칸 안에 사기 막대 · 이름표 비키기 src/ui/realm/declutter.ts. 설명 docs/realm/MAP-LOD.md.
+- [x] 전투: 명령받은 대가 닿은 뒤 굳던 것(Squad.post) · 공격 이동 단추(OP_SWEEP) · 진형 카드가 장수 칸을 덮던 것 · 시작 직후 멈춤(병사 그림을 미리 굽기) · 사로잡기 성공과 실패를 전투 안에서(playFieldCapture). 재는 도구 tools/field-defense-sim.ts.
+
 ## 2026-12-13 밤 Claude 인수 뒤 (여기부터 · 브랜치 claude/takeover-1213 · 푸시 안 함)
 - 새 장수 15명: 걷기 검사(L22) 흠 0, 여장수 쓰러짐 열 명 모두 뒷모습(L21), 누운 길이 검사(L20, 선 키의 1.18배까지). 쓰러짐은 bake-fall.py(--neck 으로 목 아래를 줄임) → install-fall.py, 걷기는 bake-walk.py.
 - 감상실은 public/realm/omake/motions.json 을 읽는다. new-cast/motions.json 을 고치면 tools/bake-omake-motions.ts 를 꼭 다시 돌린다.

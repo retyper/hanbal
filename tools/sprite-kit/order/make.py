@@ -9,12 +9,15 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[2]; PUB = ROOT / 'public/realm'; BG = (65, 72, 67)
 out, actions, names = Path(sys.argv[1]), sys.argv[2].split(','), sys.argv[3:]
 heroes, rules = (json.loads((HERE / f).read_text('utf8')) for f in ('heroes.json', 'rules.json'))
-BODY = {'spear': 'haesol', 'axe': 'haebi', 'sword': 'ara', 'dagger': 'sori', 'bow': 'jumong', 'magic': 'gaon', 'whip': 'malgalgi'}
-LEG = ['가까운 다리가 앞에서 뒤꿈치로 땅을 짚는다. 먼 다리는 뒤로 뻗어 발끝이 땅에 있다.', '가까운 다리에 몸무게가 실려 무릎이 조금 굽는다. 먼 다리는 뒤에서 발을 떼어 무릎을 접는다.',
-       '가까운 다리로 곧게 선다. 먼 다리는 무릎을 접어 가까운 다리 너머로 지나간다.', '가까운 다리가 뒤로 밀며 뒤꿈치가 든다. 먼 다리가 앞으로 나갔지만 발이 아직 땅에 닿지 않고 떠 있다.']
+BODY = {'spear': 'haesol', 'axe': 'haebi', 'sword': 'ara', 'dagger': 'sori', 'bow': 'jumong', 'magic': 'gaon', 'whip': 'malgalgi', 'sling': 'base-g-38-chopal-palmae'}
+LEG = ['가까운 다리가 앞에서 뒤꿈치로 땅을 짚는다. 먼 다리는 뒤로 뻗어 발끝이 땅에 있다.', '가까운 다리에 몸무게가 실려 무릎이 조금 굽는다. 먼 다리는 뒤에서 발을 떼어 무릎을 접는다. 든 발은 가까운 무릎과 같은 높이까지 올라온다.',
+       '가까운 다리로 곧게 선다. 먼 다리는 무릎을 접어 가까운 다리 너머로 지나간다.', '가까운 다리가 뒤로 밀며 뒤꿈치만 조금 든다. 그 신의 앞쪽 절반은 땅에 납작하게 닿아 있다. 먼 다리가 앞으로 나갔지만 발이 아직 땅에 닿지 않고 가까운 발목 높이에 떠 있다.']
 LEG += [s.replace('가까운', '#').replace('먼', '가까운').replace('#', '먼') for s in LEG]
 CARRY = {'spear': '두 손으로 창을 비스듬히 든다. 가까운 손이 뒤, 먼 손이 앞이고 창날은 오른쪽 위다. 여덟 칸 내내 그대로 든다.', 'axe': '두 손으로 긴 자루를 비스듬히 든다. 가까운 손이 뒤, 먼 손이 앞이고 쇠머리는 오른쪽 위다. 여덟 칸 내내 그대로 든다.',
-         'sword': '가까운 손에 칼을 쥐고 칼끝은 앞쪽 아래다. 먼 빈손은 힘을 빼고 다리와 엇갈려 자연스럽게 흔든다. 빈손을 가슴까지 들지 않는다.'}
+         'sword': '가까운 손에 칼을 쥐고 칼끝은 앞쪽 아래다. 먼 빈손은 힘을 빼고 다리와 엇갈려 자연스럽게 흔든다. 빈손을 가슴까지 들지 않는다.',
+         'dagger': '가까운 손에 단검을 쥐고 칼끝은 앞쪽 아래다. 두 팔을 다리와 엇갈려 조금씩 흔들되 손이 가슴까지 올라가지 않는다.', 'bow': '먼 손에 활을 세워 들고 여덟 칸 내내 그대로 든다. 활은 당기지 않고 화살도 걸지 않는다. 활채 크기와 휨이 칸마다 같다. 가까운 빈손은 힘을 빼고 허리 옆에서 조금 흔든다.',
+         'magic': '가까운 손의 물건을 가슴 앞에 든 채 여덟 칸 내내 그대로 든다. 먼 빈손은 힘을 빼고 허리 옆에서 조금 흔든다.', 'whip': '가까운 손에 둥글게 감은 채찍을 허리 옆으로 내려 든다. 감긴 크기와 매듭이 칸마다 같다. 먼 빈손은 힘을 빼고 허리 옆에서 조금 흔든다.',
+         'sling': '가까운 손에 돌팔매 끈을 내려 들고 끈 길이가 칸마다 같다. 돌은 걸지 않는다. 먼 빈손은 힘을 빼고 허리 옆에서 조금 흔든다.'}
 STAND = {'spear': '두 손으로 창을 비스듬히 잡고 창날은 오른쪽 위, 자루 끝은 왼쪽 아래다. 가까운 손이 허리께, 먼 손이 가슴 앞이다.', 'axe': '두 손으로 긴 자루를 비스듬히 잡고 쇠머리는 오른쪽 위다. 가까운 손이 허리께, 먼 손이 가슴 앞이다.', 'sword': '가까운 손에 칼을 쥐고 칼끝을 앞쪽으로 겨눈다. 먼 빈손은 힘을 빼고 허리 옆에 둔다.'}
 HIT = {'spear': (['창을 허리 뒤로 당긴다', '무게를 뒷발에 싣고 창끝을 적에게 맞춘다', '때림: 앞발을 내디디며 창끝을 오른쪽 가슴 높이로 곧게 찌른다', '창끝이 조금 내려가며 팔이 풀린다', '창을 거두어 선 자세로 돌아간다'],
                  ['창끝을 오른쪽 위로 든다', '가까운 손을 얼굴 옆까지 들어 창끝이 앞쪽 아래를 본다', '때림: 깊이 내디디며 적의 다리로 낮고 길게 찌른다', '창끝이 조금 더 내려가며 팔이 풀린다', '창을 거두어 선 자세로 돌아간다']),
@@ -34,9 +37,9 @@ def mann(body, act, cells, cols, path): subprocess.run([sys.executable, '-X', 'u
 rig = json.loads((PUB / 'omake/rigs.json').read_text('utf8'))['actors']
 for n in names:
     h = heroes[n]; D = out / n; R = D / 'ref'; R.mkdir(parents=True, exist_ok=True); (D / 'out').mkdir(exist_ok=True); body = BODY[h['kit']]
-    Image.open(PUB / 'bust-hd' / (h['bust'] + '.jpg')).save(R / 'portrait.png')
-    s = Image.open(PUB / f'anim-px/gen-{n}.png').convert('RGBA').crop((0, 0, 208, 160)); onbg(s.resize((832, 640), 0)).save(R / 'now.png')
-    m = Image.open(PUB / 'anim-px/gen-malgalgi.png').convert('RGBA').crop((0, 0, 208, 160)); onbg(m.resize((832, 640), 0)).save(R / 'style.png')
+    if 'idle' in actions: Image.open(PUB / 'bust-hd' / (h['bust'] + '.jpg')).save(R / 'portrait.png')
+    if 'idle' in actions: s = Image.open(PUB / f'anim-px/gen-{n}.png').convert('RGBA').crop((0, 0, 208, 160)); onbg(s.resize((832, 640), 0)).save(R / 'now.png')
+    if 'idle' in actions: m = Image.open(PUB / 'anim-px/gen-malgalgi.png').convert('RGBA').crop((0, 0, 208, 160)); onbg(m.resize((832, 640), 0)).save(R / 'style.png')
     if actions != ['idle'] and not (R / 'same.png').exists(): sys.exit(f'{n}: 합격한 서 있는 그림 ref/same.png 이 먼저 있어야 합니다')
     T = [f"# {h['name']} 전투 그림 (그림만 만든다)", '', '너의 일은 **그림 생성뿐**이다. 자르기, 붙이기, 크기 맞추기, 저장소 수정, 판정은 하지 않는다. 내장 이미지 생성 도구만 쓰고 API 는 부르지 않는다. 쓰는 곳은 이 폴더의 out/ 뿐이다.', '', f"## 이 사람\n{h['look']}\n{h['wear']}\n무기: {h['weapon']}.", '', '늘 오른쪽의 적을 본다(살짝 보는 사람 쪽으로 열린 옆모습). **가까운** 팔다리 = 보는 사람 쪽(이 사람의 오른팔, 오른다리). **먼** 팔다리 = 몸 너머(왼팔, 왼다리).', '', '## 모든 장이 지킬 것'] + ['- ' + r['say'] for r in rules['all'] if 'same.png' not in r['say'] or actions != ['idle']]
     for a in actions:
@@ -59,6 +62,6 @@ for n in names:
                 if h['sex'] == 'f': [Image.open(f'D:/에셋창고/asset-loop/falls-2/ref/{f}.png').save(R / f'{t}.png') for f, t in (('pose', 'pose-fall'), ('last-pose', 'pose-fall-8'))]; p = 1; refs.append('ref/pose-fall-8.png = 8번 칸 자세 견본 셋(옷은 따르지 않는다)')
             if p: refs.append(f'ref/pose-{a}.png = 칸마다의 자세와 차례만. ' + ('인형의 주황은 가까운 팔다리, 파랑은 먼 팔다리다. 인형의 빛깔과 생김새는 따르지 않는다' if a != 'fall' else '그 사람의 옷과 머리와 얼굴은 따르지 않는다'))
         rs = rules[a if a != 'fall' else 'fall_' + h['sex']]
-        T += ['', f"## {NAME[a]}: out/{n}-{a}.png", f'한 장에 가로 {c}칸, 세로 {r}줄. 왼쪽 위부터 1번이다. 칸 크기와 사람 크기는 모두 같고 사람끼리, 무기끼리 닿지 않게 넉넉히 띄운다.', '첨부는 이것만: ' + ' / '.join(refs)] + [f'{i+1}. {t.strip()}' for i, t in enumerate(rows)] + ([CARRY[h['kit']]] if a == 'walk' else [STAND[h['kit']]] if a == 'idle' else []) + ['- ' + x['say'] for x in rs]
+        T += ['', f"## {NAME[a]}: out/{n}-{a}.png", f'한 장에 가로 {c}칸, 세로 {r}줄. 왼쪽 위부터 1번이다. 칸 크기와 사람 크기는 모두 같고 사람끼리, 무기끼리 닿지 않게 넉넉히 띄운다.', '첨부는 이것만: ' + ' / '.join(refs)] + [f'{i+1}. {t.strip()}' for i, t in enumerate(rows)] + ([h.get('carry') or CARRY[h['kit']]] + ['- 2번과 6번의 든 발은 높이와 앞뒤 자리가 똑같다. 4번과 8번의 든 발도 그렇다. 자로 잰 듯 맞춘다.'] + (['- ' + h['walk']] if 'walk' in h else []) if a == 'walk' else [STAND[h['kit']]] if a == 'idle' else []) + ['- ' + x['say'] for x in rs]
     T += ['', '## 내는 법', f'그림은 서로 기다리지 말고 **한꺼번에** 만든다(모두 {len(actions)}장). 한 장에 많아야 두 번 만들고 나은 쪽을 낸다. 배경까지 있는 원본 그대로 out/ 에 둔다. out/원본.md 에 한 줄씩: 낸 파일, 원래 파일 이름, 눈에 보이는 흠. 「통과」라고 적지 않는다.']
     (D / '주문.md').write_text('\n'.join(T) + '\n', 'utf8'); print(D / '주문.md', sum(map(len, T)), '자')

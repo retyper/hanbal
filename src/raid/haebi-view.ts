@@ -205,6 +205,8 @@ export function sprite(ctx: CanvasRenderingContext2D, images: Map<string, HTMLIm
 /**
  * 영웅 대시 한 칸 (HAEBI_DASH · 화면만): 대시 칸 그림 경로 — 이 띠 장수에게 대시 칸이 없으면 null (그러면 예전 그대로)
  */
+/** 부채 평타의 고리 빛깔(haebi.ts 방울 평타 둘)과 그 바람이 부는 쪽 */
+const FAN_RINGS = new Set(['#f3dc8a', '#ffd36a']), fanAngles = new WeakMap<object, number>()
 export const dashPathOf = (strip: string) => spriteName(strip) in DASH_CELLS ? `anim-px/dash/gen-${spriteName(strip)}.png` : null
 /** 지금 그릴 수 있는 대시 칸 (그림이 읽혔고 서기 띠 규격이 있다) */
 function dashReady(images: Map<string, HTMLImageElement> | null, strip: string) {
@@ -1478,8 +1480,11 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       const nativeAwake = f.ult ? drawUlt(ctx, images, s, f, age) : false
       if (!f.ult) impact(ctx, images, f.x, f.y - 12, f.r, age)
       if (!nativeAwake && (f.awakened ?? f.tru) && f.kind === 'ult') { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#ffd66a'; ctx.lineWidth = 3; ctx.globalAlpha = Math.max(0, 1 - age); const r = 14 + 46 * age; ctx.beginPath(); ctx.ellipse(f.x, f.y, r, r * .5, 0, 0, Math.PI * 2); ctx.stroke() }
-    } else if (f.kind === 'ring' && f.magicStroke && usesFan(spriteName(heroArt.base), s.kit)) {
-      drawRaidFan(ctx, f.x, f.y, f.r, age, false, f.angle)
+    } else if (f.kind === 'ring' && FAN_RINGS.has(f.color) && usesFan(spriteName(heroArt.base), s.kit)) {
+      // 부채 바람의 쪽은 화면이 처음 볼 때 정해 들고 있는다(판 상태에는 쓰지 않는다)
+      let angle = fanAngles.get(f)
+      if (angle === undefined) fanAngles.set(f, angle = s.basicSwing?.angle ?? (s.face < 0 ? Math.PI : 0))
+      drawRaidFan(ctx, f.x, f.y, f.r, age, false, angle)
     } else if (f.kind === 'ring') {
       // 방울 파동 · 만신 굿: 고리가 맞는 범위까지 퍼지며 옅어진다
       const img = images.get('raid/bell-ring.png'), r = f.r * (.35 + .65 * age)

@@ -16,6 +16,7 @@ import { ZONE as SOUTH } from './south.ts'
 import { ZONE as TUTORIAL } from './tutorial.ts'
 import { ZONE as WORLD } from './world.ts'
 import { ZONE as YEONGNAM } from './yeongnam.ts'
+import { unpackPath } from './pack.ts'
 
 export interface ZoneData {
   /** 구운 때의 고을 자리·종류·길 (tools/zonegeo.ts zoneHash) — 다르면 다시 구울 때 */
@@ -31,6 +32,20 @@ export interface ZoneData {
   readonly edge: ReadonlyArray<readonly [string, string, string]>
 }
 
-export const ZONES: Readonly<Partial<Record<RegionId, ZoneData>>> = {
+/** 파일에 적힌 모양 — 패스만 pack.ts 로 짧게 적혀 있다 */
+export type PackedZone = ZoneData
+
+const PACKED: Readonly<Partial<Record<RegionId, PackedZone>>> = {
   'byeonhan-mini': BYEONHAN, jumong: JUMONG, mahan: MAHAN, seorabeol: SEORABEOL, gujibong: GUJIBONG, daemusin: DAEMUSIN, south: SOUTH, tutorial: TUTORIAL, world: WORLD, yeongnam: YEONGNAM,
 }
+
+/** 판마다의 구역 — 처음 볼 때 한 번 편다 (한 판만 켜면 그 판만) */
+export const ZONES: Readonly<Partial<Record<RegionId, ZoneData>>> = Object.defineProperties({}, Object.fromEntries(
+  Object.entries(PACKED).map(([region, z]) => {
+    let open: ZoneData | undefined
+    return [region, { enumerable: true, get: (): ZoneData => open ??= {
+      ...z,
+      fill: Object.fromEntries(Object.entries(z.fill).map(([id, d]) => [id, unpackPath(d)])),
+      edge: z.edge.map(([a, b, d]) => [a, b, unpackPath(d)] as const),
+    } }]
+  })))

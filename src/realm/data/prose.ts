@@ -6,7 +6,7 @@ import { CARDS, GRAND_FEST } from './cards.ts'
 import { DESTS } from './dests.ts'
 import { P } from '../../tune/params.ts'
 import type { Equip, Outcome, UnitKind } from '../battle.ts'
-import type { Art, Ask, BuildWhat, Deed, Cmd, DiscoverHow, EdgeKind, Good, Grp, PlotOp, EnvoyAsk, NodeKind, Realm, Relation, ReportLine, RoundLog, RoundOrder, SeasonOfYear, Tag, Why } from '../types.ts'
+import type { Art, Ask, BuildWhat, Deed, Cmd, DiscoverHow, EdgeKind, Good, Grp, PlotOp, EnvoyAsk, NodeKind, TrapWhat, Realm, Relation, ReportLine, RoundLog, RoundOrder, SeasonOfYear, Tag, Why } from '../types.ts'
 import { groupOf } from '../tactics.ts'
 import { monthly, monthOf, seasonOf, seasons, yearOf, type ClockKind, type Clocked } from '../calendar.ts'
 import type { ConcealWhy } from '../season.ts'
@@ -73,7 +73,7 @@ export function goodsLine(g: Partial<Record<Good, number>>): string {
 }
 
 /** 지을 것의 이름 */
-export const BUILD_NAME: Record<BuildWhat, string> = { palisade: '목책', moat: '해자', earthwall: '흙성' }
+export const BUILD_NAME: Record<BuildWhat | TrapWhat, string> = { palisade: '목책', moat: '해자', earthwall: '흙성', pit: '함정 구덩이', caltrop: '마름쇠' }
 
 export const UNIT_NAME: Record<UnitKind, string> = {
   spear: '창병', bow: '궁수', pike: '장창병', shield: '방패병', horse: '기병', crossbow: '쇠뇌병', boat: '수군',
@@ -152,12 +152,17 @@ export const SEASON_LINE: Readonly<Record<SeasonOfYear, string>> = {
 }
 
 /** 영어 화면의 보고 줄 — 첫 30분에 자주 뜨는 것만 먼저 (나머지는 한국어 틀 그대로 · docs/realm/I18N.md 「12-01 첫 30분」) */
+const trapList = (l: { readonly pit: number; readonly caltrop: number }): string =>
+  (['pit', 'caltrop'] as const).filter((k) => l[k] > 0).map((k) => t('rpt.trapN', { what: t(k === 'pit' ? 'trap.pit' : 'trap.caltrop'), n: l[k] })).join(' · ')
+
 function reportTextEn(line: ReportLine, viewer: string, node: (id: string) => string): string | null {
   switch (line.kind) {
     case 'merchant': return line.come ? t('rpt.merchantCome', { node: node(line.node) }) : t('rpt.merchantGo', { node: node(line.node) })
     case 'scout':
       if (line.faction !== viewer) return null
       return t(line.detected ? 'rpt.scoutSeen' : 'rpt.scout', { node: node(line.node) })
+    case 'trap': return line.faction === viewer ? t('rpt.trap', { node: node(line.node), what: t(line.what === 'pit' ? 'trap.pit' : 'trap.caltrop') }) : null
+    case 'trapUsed': return line.faction === viewer ? t('rpt.trapUsed', { node: node(line.node), list: trapList(line) }) : null
     default: return null
   }
 }
@@ -852,6 +857,10 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       return line.done
         ? `${node(line.node)}에 ${josa(BUILD_NAME[line.what], "이", "가")} 섰다.`
         : `${node(line.node)}에 ${josa(BUILD_NAME[line.what], '을', '를')} 짓기 시작했다. ${monthly(after) ? '석 달 뒤에' : '이 계절이 끝나면'} 선다.`
+    case 'trap':
+      return line.faction === viewer ? t('rpt.trap', { node: node(line.node), what: BUILD_NAME[line.what] }) : null
+    case 'trapUsed':
+      return line.faction === viewer ? t('rpt.trapUsed', { node: node(line.node), list: trapList(line) }) : null
     case 'merchant':
       if (line.faction !== viewer) return null
       return line.come ? `떠돌이 상단이 ${node(line.node)}에 들렀다. 물건이 몇 가지 있다.` : `상단이 ${josa(node(line.node), '을', '를')} 떠났다.`

@@ -1053,6 +1053,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .roadkey { position: absolute; right: 14px; top: calc(var(--toph) + var(--legh) + 8px); z-index: 6; display: flex; flex-direction: column; align-items: flex-end; }
 .ap .roadkey:has(.rk) { z-index: 12; } /* 펼친 표는 「우리 땅」·「지난 기록」 위로 */
 .ap.sheet-open .roadkey, .ap.choosing .roadkey { display: none; }
+.ap:has(.nring.own) .roadkey:not(:has(.rk)) { visibility: hidden; } /* 고을 둘레 단추가 떠 있는 동안 「?」는 비킨다 · 작은 폰에서 고을지기 단추와 겹쳐 눌렸다 */
 /* 우리 땅으로 — 왼쪽 위, 깃발 줄 밑 (확대 단추와 떨어져) */
 .ap .homebtn { position: absolute; left: 12px; top: calc(var(--toph) + var(--legh) + 8px); z-index: 6; padding: 6px 12px; border-radius: 12px;
   border: 1px solid #6a5236; background: #1f1710e6; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: var(--cur-ptr, pointer); box-shadow: 0 0 0 1px #0006; }

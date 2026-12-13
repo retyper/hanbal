@@ -4,6 +4,7 @@ import { drawSeasonGateRoad, drawSeasonRiver, groundSeason, seasonScenery } from
 import { drawUplandApproach, drawUplandScenery } from './viewUpland.ts'
 import { groundOverlap } from './viewGroundPeriod.ts'
 import { groundMaterial } from './viewGroundMaterial.ts'
+import { drawTraps } from './viewTraps.ts'
 import { flagDims } from './viewBanner.ts'
 
 import { drawDecals, drawGroundTile, drawVignette, groundTilePending } from './viewDecals.ts'
@@ -33,7 +34,7 @@ import { bowDistance, elevationAt } from './bowRange.ts'
 import { drawRiverFort, drawSeasonFort } from './viewRiverFort.ts'
 import { drawFortDamage, noteFortDamage, resetFortDamage, wallStrikeDirection } from './viewFortDamage.ts'
 import { casualtyFrame, hitFrame, knockFrame, RUN_START, HOLD_START } from './viewUnitMotion.ts'
-import { battleBanner, fieldUnitStrip, riverFortImage, riverFortPending, riverFortTroop } from './viewArt.ts'
+import { battleBanner, fieldUnitPending, fieldUnitStrip, riverFortImage, riverFortPending, riverFortTroop } from './viewArt.ts'
 import { drawFlood, drawSeasonTint, drawWeather } from './viewSeason.ts'
 import { sideColors as SIDE_COLOR } from './viewLivery.ts'
 import { fieldFacing, type VLoss, type VModel, type VSquad } from './viewRead.ts'
@@ -727,6 +728,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       ctx.fillStyle = glow; ctx.fillRect(x-3*F.cellPx,y-3*F.cellPx,6*F.cellPx,6*F.cellPx)
     }
   }
+  if (cur.traps) drawTraps(ctx, art, cur)
   drawRaidPasses(ctx,cur,cam.zoom)
   if (cur.objective) drawSiteGround(ctx,cur.objective,cam.zoom)
   if (cur.season !== null && groundReady) drawSeasonTint(ctx, cur.season, view) // 판 밖 여백까지 (판 둘레에 네모 테가 서지 않게)
@@ -791,8 +793,9 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       const kk = stripKey(art, q.grp, q.kind)
       const unit = fieldUnitStrip(art, q.kind, side)
       const extra = unit ? fieldUnitStrip(art, q.kind, side, true) : null
-      const uniform = unit ?? (cur.riverFort || cur.paintedFort ? riverFortTroop(art, q.kind, side) : null)
-      const strip = uniform ?? stripFor(art, q.grp, q.kind)
+      const waiting = unit === null && fieldUnitPending(art, q.kind)
+      const uniform = unit ?? (!waiting && (cur.riverFort || cur.paintedFort) ? riverFortTroop(art, q.kind, side) : null)
+      const strip = uniform ?? (waiting ? null : stripFor(art, q.grp, q.kind))
       const brkT = cur.breakTick[side], broken = brkT >= 0
       const oBrk = cur.breakTick[side === 0 ? 1 : 0], winRaise = oBrk >= 0 && (cur.tick - oBrk) / F.hz < F.winRaiseSec
       const fleeing = q.flee === 1 || broken

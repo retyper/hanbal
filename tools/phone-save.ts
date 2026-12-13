@@ -167,5 +167,10 @@ if (kind === 'ask') {
   console.log('ask', ak, other)
 }
 const quiet = kind === 'fest' && process.env.FEST !== 'card' || kind === 'captive' || kind === 'woo' || kind === 'woo0' || kind === 'pincer' || (kind === 'town' && process.env.TOWN !== 'done') || (kind === 'great' && process.env.GREAT !== 'done') || (kind === 'palace' && process.env.PALACE !== 'done') // 보고 없이 판 위에서 연다
+// FENCE=1 — 우리 고을마다 목책을 두르고 곳간을 채운다 (함정 단추)
+if (process.env.FENCE !== undefined) {
+  for (const n of Object.values(next.nodes)) if (n.owner === next.player && !n.tags.includes('palisade')) next.nodes[n.id] = { ...n, tags: [...n.tags, 'palisade'] }
+  Object.assign(next.stock[next.player]!, { wood: 200, grain: 900, iron: 60 })
+}
 writeFileSync(out, JSON.stringify({ v: 2, nation: process.env.NATION ?? 'us', seed, log: [], realm: next, before: quiet ? null : r0, report: quiet ? null : report }))
 console.log('ok', kind, g.name, w.name)

@@ -14,7 +14,7 @@ import { P } from '../tune/params.ts'
 import { fieldBowDistance } from './bowRange.ts'
 import { clamp, dist2, idiv, isqrt, stepToward } from './num.ts'
 import { emit, trySkill } from './hero.ts'
-import { sideMorale, alarmed, avgU, banks, campU, canVolleyAt, detour, fwd, fitBody, lastU, lastV, leash, m, members, mul, mvpRider, nearestFoe, perTickAt, rankCmp, still, ticksOf, lateSquad } from './sim.ts'
+import { clearPost, sideMorale, alarmed, avgU, banks, campU, canVolleyAt, detour, fwd, fitBody, lastU, lastV, leash, m, members, mul, mvpRider, nearestFoe, perTickAt, rankCmp, still, ticksOf, lateSquad } from './sim.ts'
 import { ORD_MOVE, ORD_ATTACK, CMD_FIRE, CMD_HEIGHT, FORM_AUTO, FORM_CHARGE, FORM_HOLD, FORM_OPEN, GRPS, OP_RALLY, OP_STANCE, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_NONE, ORD_VOLLEY, STANCE_CHARGE, STANCE_HOLD, WHY_NO_MEN, WHY_NONE, WHY_NOT_YET } from './types.ts'
 import { LINE_SHIELD, LINE_WEDGE, LINE_WINGS, STANCE_NONE, STANCE_OPEN } from './types.ts'
 import type { FieldInput, FieldState, Grp, Hero, Point, Squad } from './types.ts'
@@ -91,6 +91,7 @@ function setOrder(s: FieldState, side: 0 | 1, g: Grp, ord: number, at: Point | n
 /** 대들에 명령을 건다 (시험판의 날개 하나처럼 무리의 일부만) */
 function setOrderOf(qs: readonly Squad[], s: FieldState, ord: number, at: Point | null): void {
   for (const q of qs) {
+    clearPost(q)
     q.order = ord; q.orderTick = s.tick; q.orderAt = at ? { ...at } : null
     q.manual = 0; q.foe = -1; q.ran = 0; q.hitTick = -1
     if (q.grp === 'front') q.form = ord === ORD_CHARGE ? FORM_CHARGE : ord === ORD_HOLD ? FORM_HOLD : q.form === FORM_OPEN ? FORM_OPEN : FORM_AUTO
@@ -210,6 +211,8 @@ export function armyTick(s: FieldState, full: boolean): void {
     if (fall && q.manual === 1) { q.manual = 0; q.foe = -1 }
     // 시험판(mvp)의 사람 편: 명령 받고 선 대도 무너지면 손을 놓고 달아난다 (그 자리에 서서 끝까지 깎이지 않게)
     if (q.flee === 1 && q.manual === 1 && still(s, q.side)) { q.manual = 0; q.foe = -1; q.order = ORD_NONE }
+    if (q.flee === 1 && q.post) clearPost(q)
+    else arrive(s, q)
   }
   // 진 자리·목표는 retargetMs 마다(입력이 들어온 틱에는 곧바로) · 예고·명령 끝은 틱마다
   // 시험판(mvp)의 적은 큰 수(예고 옆치기 · 알아서 방진·돌격·큰 외침)를 안 쓴다 — 다가와 정면으로 싸우고 기병은 날개를 지킨다
@@ -223,7 +226,11 @@ export function armyTick(s: FieldState, full: boolean): void {
   if (full && guard !== undefined && s.ai[guard] === 1) garrisonVolley(s, guard)
   // 적 AI 의 수는 두 편 다 같은 틱 상태로 먼저 정하고 나서 건다 (한 편이 먼저 건 수를 다른 편이 같은 틱에 읽으면 거울 판이 어긋난다)
   if (full && tricks) { const acts = ([0, 1] as const).flatMap(side => follows(s, side) ? aiTactics(s, side) : []); for (const a of acts) a() }
-  for (const side of [0, 1] as const) if (follows(s, side)) { moveAnchor(s, side); if (full) { place(s, side); holdCamp(s, side) } }
+  for (const side of [0, 1] as const) {
+    if (follows(s, side)) { moveAnchor(s, side); if (full) { place(s, side); holdCamp(s, side) } }
+    // 장수가 없거나 쓰러져도 보낸 자리는 지킨다
+    else if (full) keepPosts(s, side, engaged(s, side))
+  }
 }
 
 /** A defending commander designates a visible approach for the same timed area volley as a player. */
@@ -319,15 +326,55 @@ function done(s: FieldState, side: 0 | 1, qs: readonly Squad[]): void {
   setOrderOf(qs, s, ORD_NONE, null)
   if (qs[0] !== undefined) s.route[side * 3 + ROW[qs[0].grp]] = []
   if (!still(s, side)) return
-  for (const q of live(qs)) { q.manual = 1; q.order = ORD_MOVE; q.goal = { u: q.u, v: q.v } }
+  for (const q of live(qs)) q.post = { u: q.u, v: q.v }
+}
+
+/** 사람이 보낸 대가 그 자리에 닿으면 손을 떼고 그 자리를 맡긴다 — 닿은 뒤에는 다가온 적과 스스로 맞선다 (보낸 대가 맞기만 하고 서 있던 것 · 형 12-14) */
+function arrive(s: FieldState, q: Squad): void {
+  const near = (p: Point): boolean => dist2(q.u, q.v, p.u, p.v) <= sq(cells(P.field.arriveCells))
+  if (q.sweep && q.post && near(q.post)) delete q.sweep
+  if (!still(s, q.side) || q.men <= 0 || q.manual !== 1 || q.order !== ORD_MOVE || q.breach !== undefined || !q.goal || !near(q.goal)) return
+  q.post = { ...q.goal }
+  q.manual = 0; q.order = ORD_NONE
+}
+
+/** 제자리를 맡은 대와 어택 땅으로 가는 대 — 닿는 적과 맞붙고, 없으면 그 자리로 (지키는 대는 자리에서 멀리 쫓지 않는다) */
+function keepPost(s: FieldState, q: Squad, free: (t: Squad, q: Squad) => boolean, taken: Map<number, number>): void {
+  const post = q.post!
+  if (q.lock >= 0 && s.squads[q.lock]!.men > 0) { const e = s.squads[q.lock]!; q.target = e.id; q.goal = detour(s, q, e); return }
+  if (q.grp === 'bows') {
+    q.target = -1
+    q.goal = nearestFoe(s, q, (t, d) => d <= sq(Math.max(0, fieldBowDistance(s, q, t) - cells(P.field.bowStandoffCells)))) ? null : post
+    return
+  }
+  const reach = cells(q.sweep ? P.field.holdTriggerCells : q.grp === 'horse' ? P.field.horseGuardCells : P.field.autoEngageCells)
+  const e = nearestFoe(s, q, (t, d) => d <= sq(reach) && t.flee === 0 && (q.sweep === 1 || (dist2(t.u, t.v, post.u, post.v) <= sq(2 * reach) && (q.grp !== 'horse' || t.grp === 'horse'))) && free(t, q))
+  q.target = e ? e.id : -1
+  if (!e) { q.goal = post; return }
+  taken.set(e.id, (taken.get(e.id) ?? 0) + 1)
+  // 제 앞에 걸친 적이면 줄을 지킨 채 곧게 앞으로
+  q.goal = Math.abs(e.v - q.v) * 2 <= q.bw + e.bw ? { u: e.u, v: q.v } : detour(s, q, e)
+}
+
+/** 적 대마다 우리 대 몇이 맞물려 있나 */
+function engaged(s: FieldState, side: 0 | 1): Map<number, number> {
+  const taken = new Map<number, number>()
+  for (const q of s.squads) if (q.side === side && q.men > 0 && q.lock >= 0) taken.set(q.lock, (taken.get(q.lock) ?? 0) + 1)
+  return taken
+}
+const roomFor = (taken: Map<number, number>) => (t: Squad, q: Squad): boolean => q.lock === t.id || (taken.get(t.id) ?? 0) < P.field.foeCapPerSquad
+
+function keepPosts(s: FieldState, side: 0 | 1, taken: Map<number, number>): void {
+  const free = roomFor(taken)
+  for (const q of sorted(s, s.squads.filter(q => q.side === side && q.men > 0 && q.post !== undefined && q.manual === 0 && q.foe < 0 && q.flee === 0))) keepPost(s, q, free, taken)
 }
 
 /** 진 자리와 목표 (장수를 따르는 편) */
 function place(s: FieldState, side: 0 | 1): void {
   // 맞물림 상한 (52 §1-2) — 적 대마다 우리 대가 몇이 붙어 있나 (맞물림 + 이번에 정한 목표) · foeCapPerSquad 넘게는 안 간다
-  const taken = new Map<number, number>()
-  for (const q of s.squads) if (q.side === side && q.men > 0 && q.lock >= 0) taken.set(q.lock, (taken.get(q.lock) ?? 0) + 1)
-  const free = (t: Squad, q: Squad): boolean => q.lock === t.id || (taken.get(t.id) ?? 0) < P.field.foeCapPerSquad
+  const taken = engaged(s, side)
+  const free = roomFor(taken)
+  keepPosts(s, side, taken)
   // 찾아 싸우기 — 한 번 맞붙은 뒤 huntSec 넘게 맞물린 앞줄이 없으면 거리와 상관없이 가까운 적에게 간다 (남은 대끼리 서로 비켜 서서 시간만 가는 판을 막는다)
   const hunt = s.frontLockTick[side] >= 0 && s.tick - s.frontLockTick[side] > ticksOf(P.field.huntSec) && !still(s, side)
   const f = fwd(side)
@@ -343,7 +390,7 @@ function place(s: FieldState, side: 0 | 1): void {
     if (qs.length === 0) continue
     const q0 = qs[0]!
     // 시험판(mvp)의 사람 편은 명령 받은 대(날개 하나 등)만 빼고 나머지는 진 자리를 지킨다
-    const own = (q: Squad): boolean => q.manual === 1 || q.foe >= 0
+    const own = (q: Squad): boolean => q.manual === 1 || q.foe >= 0 || q.post !== undefined
     if (still(s, side) ? qs.every(own) : own(q0)) { s.anchor[idx] = centerOf(qs); continue }
     let anchor = g === 'bows' ? bowsAnchor(s, F, side, frontD, q0.bd) : F
     if (q0.order === ORD_HOLD && q0.orderAt) anchor = q0.orderAt
@@ -476,7 +523,7 @@ function holdCamp(s: FieldState, side: 0 | 1): void {
   if (!s.map.camps[side].hold) return
   const al = alarmed(s, side), bank = banks(s)
   for (const q of s.squads) {
-    if (q.side !== side || q.men <= 0 || q.manual === 1 || q.foe >= 0) continue
+    if (q.side !== side || q.men <= 0 || q.manual === 1 || q.foe >= 0 || q.post) continue
     if (!al) { q.goal = null; q.target = -1; continue }
     if (q.goal) q.goal = leash(s, q, q.goal, bank)
   }

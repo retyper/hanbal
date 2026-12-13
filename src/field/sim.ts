@@ -25,8 +25,9 @@ import { bindElevations, bowDistance, elevationAt, fieldBowDistance } from './bo
 import { clamp, dist2, idiv, isqrt, nearestDir, stepToward } from './num.ts'
 import { campPointU, groundAt, walkable } from './map.ts'
 import { G_BLOCK, G_DEEP, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, G_FORD, G_RIVER, FIELD_SEASONS, GRPS, HERO_ART_DEFAULT, HERO_ARTS, HERO_DIR, HERO_DIRS, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_RETREAT, OP_SKILL, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, WHY_NONE, CMD_COUNTER, CMD_HEIGHT, OP_AIM, OP_RALLY, ORD_HOLD, ORD_ATTACK, ORD_CHARGE, ORD_FLANK, ORD_MOVE, ORD_NONE, ORD_VOLLEY, HIT_PLAIN, HIT_GOOD, HIT_BLOCKED, LOSS_ARROW, LOSS_BLADE, KIND_BEATS } from './types.ts'
-import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, STANCE_NONE, TARGET_FLAGSHIP } from './types.ts'
+import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_SWEEP, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, STANCE_NONE, TARGET_FLAGSHIP } from './types.ts'
 import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, MoveFormation, Point, Squad, UnitKind } from './types.ts'
+import { onCaltrops, trapStrike } from './traps.ts'
 import { addShock, auraOf, emit, gritTick, heroInput, heroMove, heroStrike, heroTakeHits, hurtHero, pruneEvents, standOf } from './hero.ts'
 import { armyInit, armyInput, armyTick, flankStep, follows, runMul, standing } from './army.ts'
 
@@ -147,7 +148,7 @@ function invalidSetup(s: LiveSetup): boolean {
 
 export function createField(setup: LiveSetup): FieldState {
   // 목책이 부서지면 칸이 바뀌므로 판은 지도 사본(칸 · 조각)을 쥔다 — 같은 지도로 다시 시작해도 안 변한다
-  const map: FieldMap = { ...setup.map, ...(setup.map.elevations ? {elevations:setup.map.elevations.slice()} : {}), cells: setup.map.cells.slice(), pieces: setup.map.pieces.map(p => ({ ...p, rem: 0 })) }
+  const map: FieldMap = { ...setup.map, ...(setup.map.elevations ? {elevations:setup.map.elevations.slice()} : {}), cells: setup.map.cells.slice(), pieces: setup.map.pieces.map(p => ({ ...p, rem: 0 })), ...(setup.map.traps ? { traps: setup.map.traps.map(t => ({ ...t })) } : {}) }
   if (map.elevations) bindElevations(map.cells,map.elevations)
   const s: FieldState = { ...(setup.captureHero ? { heroCapture: { key: setup.key, guaranteed: setup.captureHero.guaranteed, result: null } } : {}), tick: 0, seed: setup.seed, map, squads: [], heroes: [], anchor: [], route: [[], [], [], [], [], []], grpWhy: [0, 0, 0], grpWhyTick: [-1, -1, -1], stats: { flankHits: [0, 0], artMorale: [0, 0], killed: [0, 0], lost: [0, 0], moraleBy: [noCause(), noCause()] }, lineup: [0, 0], breakTick: [-1, -1], breakWhy: [0, 0], stood: [0, 0], standTick: [-1, -1], bladeTick: [0, 0], planTick: [-1, -1], ai: [setup.sides?.[0]?.player ? 0 : 1, setup.sides?.[1]?.player ? 0 : 1], frontLockTick: [-1, -1], used: [0, 0, 0, 0], broken: [0, 0], end: null, winner: -1, log: { dropped: 0, accepted: [], events: [] } }
   if (invalidSetup(setup)) { s.end = 'invalid'; return s }
@@ -350,11 +351,19 @@ function moveGroup(s: FieldState, qs: readonly Squad[], tu: number, tv: number, 
   applyMoves(s, moveTargets(s, qs, tu, tv, formation), formation)
 }
 
-function applyMoves(s: FieldState, placements: readonly MoveTarget[], formation?: MoveFormation, deploy = false): void {
+/** 사람이 보낸 자리를 지운다 (새 명령이 오면) */
+export function clearPost(q: Squad): void { delete q.post; delete q.sweep }
+
+/** how: march 찍은 대로 곧장 · sweep 가며 닿는 적과 싸운다(어택 땅) · reform 진형 바꾸기(맞물린 대는 싸우던 적을 마저 상대하고 제자리로) */
+function applyMoves(s: FieldState, placements: readonly MoveTarget[], formation?: MoveFormation, deploy = false, how: 'march' | 'sweep' | 'reform' = 'march'): void {
   for (const { id, u, v, bw, bd } of placements) {
     const q = s.squads[id]!
-    q.manual = 1
-    q.order = ORD_MOVE
+    clearPost(q)
+    const fights = how === 'sweep' || (how === 'reform' && q.lock >= 0)
+    if (fights) { q.post = { u, v }; if (how === 'sweep') q.sweep = 1 }
+    q.manual = fights ? 0 : 1
+    q.order = fights ? ORD_NONE : ORD_MOVE
+    q.orderAt = null
     q.orderTick = s.tick
     q.foe = -1
     q.target = -1
@@ -383,6 +392,18 @@ export function fieldArmyFormation(s: FieldState, groups: readonly (0 | 1 | 2 | 
   return armyFormationTargets(ranks, at, shape, preset, { u: lastU(s.map), v: lastV(s.map) })
 }
 
+/** 설 수 있는 가장 가까운 칸 가운데 (같은 거리면 칸 차례 · 하나도 없으면 그 자리 그대로) */
+function standNear(s: FieldState, p: Point): Point {
+  const unit = P.field.unit, half = idiv(unit, 2)
+  let best: Point = { u: p.u, v: p.v }, bd = Infinity
+  for (let cu = 0; cu < s.map.u; cu++) for (let cv = 0; cv < s.map.w; cv++) {
+    if (!walkable(groundAt(s.map, cu * unit + half, cv * unit + half))) continue
+    const u = cu * unit + half, v = cv * unit + half, d = dist2(p.u, p.v, u, v)
+    if (d < bd) { bd = d; best = { u, v } }
+  }
+  return best
+}
+
 function formationOrder(s: FieldState, line: number, deploy: boolean) {
   if (s.mvp !== 1 || s.map.rule === 'sea') return []
   const groups = [0, 1, 2, 4, 5] as const
@@ -398,7 +419,8 @@ function formationOrder(s: FieldState, line: number, deploy: boolean) {
   const moves = fieldArmyFormation(s, groups, at, dir, line).map(p => ({
     ...p, targets: groupMoveTargets(s, p.g, p.u, p.v, p.formation),
   }))
-  return moves.every(p => p.targets.every(q => q.clear)) ? moves : []
+  // 한 대의 자리가 물이나 벽에 걸려도 진형 전체를 물리지 않는다 — 그 대만 가장 가까운 설 수 있는 자리로 옮긴다
+  return moves.map(p => ({ ...p, targets: p.targets.map(q => q.clear ? q : { ...q, ...standNear(s, q), clear: true }) }))
 }
 
 export function fieldFormationAvailable(s: FieldState, line: number): boolean {
@@ -410,7 +432,7 @@ export function applyFieldFormation(s: FieldState, line: number, deploy: boolean
   const moves = formationOrder(s, line, deploy)
   if (!moves.length) return false
   s.lineup[0] = line
-  for (const p of moves) applyMoves(s, p.targets, p.formation, deploy)
+  for (const p of moves) applyMoves(s, p.targets, p.formation, deploy, 'reform')
   return true
 }
 
@@ -531,8 +553,8 @@ function arriveReinf(s: FieldState): void {
         const p = reservePosition(s, squad, lane)
         squad.u = squad.homeU = p.u
         squad.v = squad.homeV = p.v
-        squad.manual = 1
-        squad.order = ORD_HOLD
+        if (still(s, r.side)) squad.post = { ...p } // 기다리는 동안에도 다가온 적에게는 맞선다
+        else { squad.manual = 1; squad.order = ORD_HOLD }
         squad.orderTick = s.tick
       } else if (ridge) {
         const foe = nearestFoe(s, squad, () => true)
@@ -567,6 +589,7 @@ function inputOk(s: FieldState, i: FieldInput): boolean {
       && Number.isInteger(i.formation.width) && i.formation.width >= FORMATION_MIN_WIDTH && i.formation.width <= FORMATION_MAX_WIDTH
       && (!i.formation.wedge || i.g === 0)
       && groupMoveTargets(s, i.g, i.u, i.v, i.formation).every(p => p.clear)))
+    case OP_SWEEP: return inMap && s.mvp === 1 && i.g !== 3
     case OP_AUTO: return true
     // 앞줄은 0~2 (STANCE_*) · 활·기병은 0~3 (CMD_*) — 무리마다 뜻이 다르다 (types.ts OP_STANCE)
     case OP_STANCE: return i.g < 3 && i.u >= 0 && i.u <= (i.g === 0 ? STANCE_OPEN : CMD_HEIGHT)
@@ -658,6 +681,7 @@ function applyInput(s: FieldState, i: FieldInput): void {
       const h = s.heroes.find(h => h.side === 0)
       if (h) { heroInput(s, { ...i, op: OP_MOVE, ...contact(h) }); h.breach = p.id }
     } else for (const q of ordered(s, i.g)) {
+      clearPost(q)
       q.goal = contact(q); q.manual = 1; q.order = ORD_MOVE; q.orderTick = s.tick; q.breach = p.id
       if (q.formation) { delete q.formation; fitBody(q) }
       q.foe = -1; q.target = -1
@@ -671,7 +695,12 @@ function applyInput(s: FieldState, i: FieldInput): void {
   // 판 끝 경계(칸 수 × unit)를 누른 것도 받되 판 안 마지막 단위로 붙인다
   const tu = clamp(i.u, 0, lastU(s.map)), tv = clamp(i.v, 0, lastV(s.map))
   if (i.op === OP_MOVE) { moveGroup(s, ordered(s, i.g), tu, tv, i.formation); return }
+  if (i.op === OP_SWEEP) {
+    applyMoves(s, moveTargets(s, ordered(s, i.g), tu, tv).map(q => q.clear ? q : { ...q, ...standNear(s, q) }), undefined, false, 'sweep')
+    return
+  }
   for (const q of members(s, 0, i.g)) {
+    clearPost(q)
     q.manual = 0
     q.foe = -1
     q.goal = null
@@ -684,6 +713,7 @@ function applyInput(s: FieldState, i: FieldInput): void {
 function attackGroup(s: FieldState, qs: readonly Squad[], foe: number): void {
   const e = s.squads[foe]!, bank = banks(s)
   for (const q of qs) {
+    clearPost(q)
     q.manual = 0
     q.foe = foe
     q.order = ORD_ATTACK
@@ -720,7 +750,7 @@ function retarget(s: FieldState): void {
     if (q.foe >= 0 && s.squads[q.foe]!.men <= 0) q.foe = -1
     if (q.foe >= 0) { const f = s.squads[q.foe]!; q.target = f.id; q.goal = leash(s, q, detour(s, q, f), bank); continue }
     // 장수를 따르는 편은 army.ts 가 목표를 정한다 (기본 행동 · 큰 수)
-    if (follows(s, q.side)) continue
+    if (follows(s, q.side) || q.post) continue
     let e = nearestFoe(s, q, () => true)
     q.target = e ? e.id : -1
     // 돕기 — 같은 편 앞줄이 맞물려 있고 내가 supportCells 안에서 놀고 있으면 그 적에게 간다
@@ -784,7 +814,7 @@ export function banks(s: FieldState): [number | null, number | null] {
 /** 지키는 편(hold)의 목표를 물가 안쪽으로, 시작 자리에서 leashCells 안으로 자른다 (활도 같다 · 정수 제곱근으로 줄여 가까운 점) */
 export function leash(s: FieldState, q: Squad, goal: Point, bank: readonly [number | null, number | null]): Point {
   const cp = s.map.camps[q.side]
-  if (s.map.defense && s.ai[q.side] === 0 && (q.manual === 1 || q.foe >= 0)) return goal
+  if (s.map.defense && s.ai[q.side] === 0 && (q.manual === 1 || q.foe >= 0 || q.post)) return goal
   if (!cp.hold) return goal
   const b = bank[q.side]
   const g = b === null ? goal : { u: cp.face > 0 ? Math.min(goal.u, b) : Math.max(goal.u, b), v: goal.v }
@@ -800,7 +830,7 @@ export function leash(s: FieldState, q: Squad, goal: Point, bank: readonly [numb
 /** 지키는 편이 이 자리로 가도 되나 — 한계(leash)·물가를 넘지 않거나, 넘었어도 더 나가지 않을 때만 (밀어내기·미끄러짐도 이것으로 자른다 · 45 §2-17) */
 export function holdOk(s: FieldState, q: Squad, x: number, y: number, bank: readonly [number | null, number | null]): boolean {
   const cp = s.map.camps[q.side]
-  if (s.map.defense && s.ai[q.side] === 0 && (q.manual === 1 || q.foe >= 0)) return true
+  if (s.map.defense && s.ai[q.side] === 0 && (q.manual === 1 || q.foe >= 0 || q.post)) return true
   if (!cp.hold) return true
   const r2 = sq(P.field.leashCells * P.field.unit)
   const d = dist2(x, y, q.homeU, q.homeV)
@@ -849,8 +879,9 @@ export function detour(s: FieldState, q: Squad, e: Point): Point {
  * 본 물줄기를 찍은 명령이나 적을 직접 찍은 공격은 돌려 보내지 않는다. */
 export function riverMoveGoal(s: FieldState, q: Squad, goal: Point): Point {
   const r = s.map.river, U = P.field.unit
-  if (!r || s.ai[q.side] !== 0 || q.manual !== 1 || q.order !== ORD_MOVE) return goal
-  const peers = s.squads.filter(p => p.side === q.side && p.grp === q.grp && (q.grp !== 'horse' || wingOf(s,p) === wingOf(s,q)) && p.men > 0 && p.goal !== null && p.order === ORD_MOVE)
+  const sent = (p: Squad): boolean => (p.manual === 1 && p.order === ORD_MOVE) || (p.post !== undefined && p.target < 0)
+  if (!r || s.ai[q.side] !== 0 || !sent(q)) return goal
+  const peers = s.squads.filter(p => p.side === q.side && p.grp === q.grp && (q.grp !== 'horse' || wingOf(s,p) === wingOf(s,q)) && p.men > 0 && p.goal !== null && (p.order === ORD_MOVE || sent(p)))
   const v = idiv(peers.reduce((n,p)=>n+p.goal!.v,0),Math.max(1,peers.length))
   const ford = r.fords.find(([a,b])=>v>=a*U&&v<b*U)
   if (!ford) return goal
@@ -1263,6 +1294,7 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
   }
   // 장수의 칼 (같은 틱에 한꺼번에) · 버텨라 (곁의 우리 대가 받는 피해 배수)
   const toHero = heroStrike(s, dmg, hits)
+  trapStrike(s, dmg, hits, K.perTickDen)
   for (const q of s.squads) if (dmg[q.id]! > 0) dmg[q.id] = mul(dmg[q.id]!, standOf(s, q))
   for (const q of s.squads) {
     if (q.men <= 0) continue
@@ -1508,7 +1540,7 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
   // 걸음은 모두 같은 틱 처음 자리에서 정하고 한꺼번에 옮긴다 (id 차례로 옮기면 먼저 도는 편이 뒤 편의 멈춤 판단을 바꿔 쏠린다)
   const run = new Array<boolean>(s.squads.length).fill(false)
   const moves: Array<Point | null> = s.squads.map(q => {
-    if (!q.goal || q.men <= 0 || q.sleep > 0) return null
+    if (!q.goal || q.men <= 0 || q.sleep > 0 || q.snag) return null
     if (q.lock >= 0 && q.manual === 0) return null
     if (q.manual === 0 && q.target >= 0) {
       const e = s.squads[q.target]!
@@ -1524,7 +1556,7 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
     const goal = fortGoal(s,q,raw)
     const horse = q.grp === 'horse'
     const carry = horse && !q.flee && !q.wet && !q.shoveN ? carriedMomentum(q, goal) : 0
-    const speed = mul(mul(base, rm), MILLI + mul(carry, P.field.horseSlopeSpeedPermille))
+    const speed = mul(mul(mul(base, rm), MILLI + mul(carry, P.field.horseSlopeSpeedPermille)), onCaltrops(s, q) ? P.field.caltropSpeedPermille : MILLI)
     // A mixed reserve's cavalry advances with its infantry until the front makes contact.
     const screen = horse && q.order === ORD_ATTACK && lateSquad(s, q) && s.reinf?.some(r => r.morale0 !== undefined) &&
       q.foe >= 0 && reserveScreen(s, q)
@@ -1548,7 +1580,7 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
     } else if (q.slopeMomentum) q.slopeMomentum = 0
   }
   unstack(s, bank)
-  for (const q of s.squads) if (q.formation && (q.manual !== 1 || q.order !== ORD_MOVE || q.flee === 1)) {
+  for (const q of s.squads) if (q.formation && ((q.post === undefined && (q.manual !== 1 || q.order !== ORD_MOVE)) || q.flee === 1)) {
     delete q.formation
     if (q.men > 0) fitBody(q)
   }
@@ -1557,6 +1589,7 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
     if (q.sleep > 0) q.sleep--
     if(inWater(s,q))q.ran=0
     if (q.daze > 0) q.daze--
+    if (q.snag && --q.snag <= 0) delete q.snag
   }
   heroMove(s, K, side => sideAsleep(s, side))
   if (s.duelLocked) {

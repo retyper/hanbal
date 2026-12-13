@@ -508,10 +508,12 @@ export const MAP_CSS = `
 .map .tok.unit.foe .squad { transform: scaleX(-1); }
 .map .tok.unit.foe .squad::after { border-color: #e0604a99; }
 .map .tok.unit .flag { left: -2%; top: -46%; height: 80%; }
-/* 병사 그림 말 — 사람 수(초록) 바로 밑에 사기 막대(노랑) · 숫자 칸에 가려 안 보였다 */
-.map .tok.unit .hp { position: relative; order: 9; left: auto; right: auto; top: auto; width: 46%; margin-top: 2px; box-shadow: 0 0 0 1px #201811, 0 1px 3px #000a; }
+/* 병사 그림 말 — 사기 막대(노랑)는 사람 수 칸 안 아래쪽에 앉는다. 칸 밖에 매달려 있을 땐 고을 이름표가 덮었다 (형 12-14 「아군 사기가 안보이잖아가려서」) ·
+   이름표는 숫자 칸을 비켜 놓이므로(declutter) 숫자가 보이면 사기도 보인다 */
+.map .tok.unit:not(.foe) > b { padding-bottom: calc(var(--mor) + 2px); min-width: calc(var(--tw) * .9); box-sizing: border-box; text-align: center; }
+.map .tok.unit .hp { --in: 3px; position: relative; order: 9; z-index: 3; left: auto; right: auto; top: auto; height: var(--mor); margin-top: calc(-1 * var(--mor) - var(--in)); box-shadow: 0 0 0 1px #000; background: #4a4038; }
 /* One unit per army. The narrow body hitbox leaves neighboring towns clickable. */
-.map .tok.unit { --tw: clamp(26px, calc(4.2cqh / var(--z, 1) * var(--zs, 1) * var(--ls, 1)), 46px); display: flex; flex-direction: column; align-items: center; width: calc(var(--tw) * 1.15); }
+.map .tok.unit { --mor: ${P.realm.mapMoralePx}px; --tw: clamp(26px, calc(4.2cqh / var(--z, 1) * var(--zs, 1) * var(--ls, 1)), 46px); display: flex; flex-direction: column; align-items: center; width: calc(var(--tw) * 1.15); }
 .map .tok.unit .squad { width: 100%; height: calc(var(--tw) * 1.8); aspect-ratio: auto; pointer-events: auto; }
 .map .tok.unit .sq { margin: 0; pointer-events: none; }
 .map .tok.unit .sq:nth-child(n+2) { display: none; }
@@ -523,7 +525,7 @@ export const MAP_CSS = `
 .map .tok .unk { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; z-index: 4; font-style: normal; font-weight: 900; font-size: 1.4em; color: #ffd27a; background: #201811e6; box-shadow: inset 0 0 0 2px var(--tc, #c8402a); pointer-events: none; }
 .map .tok.unit > .unk { position: absolute; left: auto; right: -10%; top: 0; width: calc(var(--tw) * .5); font-size: calc(var(--tw) * .4); }
 .map .tok.unit > b, .map .tok.unit .hp { grid-column: 1 / span 2; grid-row: auto; }
-.map .tok.unit .hp { width: 70%; }
+.map .tok.unit .hp { width: calc(var(--tw) * .68); }
 @media (prefers-reduced-motion: reduce) { .map .tok.unit .sq u::before { animation: none !important; translate: calc(var(--i0, 0%) * (1 - var(--nf, 8)) / var(--nf, 8)) 0; } .map .tok.unit.sel .squad::after { animation: none; } }
 .map .tok .flag { position: absolute; left: 4%; top: -34%; width: 6%; height: 70%; background: #5a3a1a; border-radius: 2px; z-index: -1; }
 .map .tok .flag::after { content: ''; position: absolute; left: 100%; top: 0; width: 520%; height: 34%; min-height: 6px; background: linear-gradient(90deg, var(--tc, #c8402a), var(--tc2, var(--tc, #c8402a))); clip-path: polygon(0 0, 100% 0, 80% 50%, 100% 100%, 0 100%); transform-origin: left center; animation: tokflag 1.1s ease-in-out infinite alternate; }
@@ -534,7 +536,7 @@ export const MAP_CSS = `
 .map .tok img { width: 100%; aspect-ratio: 1; border-radius: 50%; object-fit: cover; border: 2.5px solid var(--tc, #9fd18b); background: #201811; box-shadow: 0 0 0 2.5px var(--tc2, #201811), 0 0 0 3.5px #201811, 0 2px 4px #0008; }
 .map .tok .hp { position: absolute; left: 12%; right: 12%; top: calc(100% - 1.05em); height: 4px; border-radius: 2px; background: #201811; overflow: hidden; z-index: 1; }
 .map .tok .hp::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 1) * 100%); background: linear-gradient(90deg, #6aa84f, #b6e08f); }
-.map .tok .hp.mor { height: 5px; } .map .tok .hp.mor::after { background: #f2c94c; box-shadow: inset 0 -1px 0 #b8892a; } /* 사기 — 노랑 · 낮으면 붉은 주황 */
+.map .tok .hp.mor { height: var(--mor, 5px); } .map .tok .hp.mor::after { background: #f2c94c; box-shadow: inset 0 -1px 0 #b8892a; } /* 사기 — 노랑 · 낮으면 붉은 주황 */
 .map .tok .hp.mor.low::after { background: #e8673a; box-shadow: inset 0 -1px 0 #9a3a1a; }
 .map .tok .dir { position: absolute; left: 50%; top: 50%; width: 150%; height: 150%; transform: translate(-50%, -50%) rotate(var(--a, 0deg)); pointer-events: none; }
 .map .tok .dir::after { content: ''; position: absolute; right: -2px; top: 50%; transform: translateY(-50%); border: .4em solid transparent; border-left: .62em solid #f3e6c8; filter: drop-shadow(0 0 2px #000); }
@@ -614,7 +616,7 @@ export const MAP_CSS = `
 .map[data-zl="far"] .lb:not(.lkeep), .map[data-zl="mid"][data-dense] .lb:not(.lkeep):not(.lmid) { display: none; }
 /* 간소화 단계 (docs/realm/MAP-LOD.md · 형 11-04: "이 정도 축소되면 더 간소화") — 단계는 배율과 화면 빽빽함(zoom.ts tierOf) 가운데 간소한 쪽.
    중간: 이름표는 이름만(특산 칸·옛 이름·깃발 칩 없음) · 길 기호 없음 · 군대는 얼굴과 수만(걷는 군사 그림·「명령?」 없음) · 「개척단 필요」는 고른 곳만
-   멀리: 위 + 나라 이름 · 도읍과 지킬 곳(.lkeep) 이름만 · 군대 줄(사기 바) 없음 */
+   멀리: 위 + 나라 이름 · 도읍과 지킬 곳(.lkeep) 이름만 (사기 막대는 숫자 칸 안이라 남는다) */
 .map:not([data-zl="near"]) .lb .lbg, .map:not([data-zl="near"]) .lb .lbf, .map:not([data-zl="near"]) svg .rsign, .map:not([data-zl="near"]) svg .tw { display: none; }
 .map:not([data-zl="near"]) .lb small:not(.nowi) { display: none !important; }
 .map:not([data-zl="near"]) .tok .ask { display: none; }
@@ -622,7 +624,7 @@ export const MAP_CSS = `
 .map:not([data-zl="near"]) .tok.unit { grid-template-columns: var(--tw); }
 .map:not([data-zl="near"]) .nd:not(.sel) .stl, .map:not([data-zl="near"]) .nd:not(.sel) .frtb { display: none; }
 .map[data-zl="mid"] .lb:not(.lkeep):not(.lmid) { display: none; }
-.map[data-zl="far"] .tok .hp { display: none; }
+.map[data-zl="far"] .tok:not(.unit) .hp { display: none; }
 .map[data-zl="far"] .lb.k-cap.me { display: flex; }
 .map .nnms { position: absolute; inset: 0; z-index: 5; pointer-events: none; display: none; }
 .map[data-zl="far"] .nnms { display: block; }

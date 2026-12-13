@@ -11,6 +11,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { REGION_IDS } from '../src/realm/data/regions/index.ts'
 import type { ZoneData } from '../src/realm/data/zones/index.ts'
+import { packPath } from '../src/realm/data/zones/pack.ts'
 import type { RegionId } from '../src/realm/types.ts'
 
 const args = process.argv.slice(2)
@@ -34,13 +35,13 @@ if (stub) for (const region of regions) if (existsSync(zoneFile(region))) fail(`
 const q = (s: string): string => JSON.stringify(s)
 function format(z: ZoneData): string {
   let s = '// 구운 고을 구역 — tools/bake-zones.ts 가 만든다. 손으로 고치지 말 것 (고을 자리·길을 바꾸면 다시 굽는다)\n'
-  s += "import type { ZoneData } from './index.ts'\n\n"
-  s += `export const ZONE: ZoneData = {\n  hash: ${q(z.hash)},\n  w: ${z.w},\n  h: ${z.h},\n`
+  s += "import type { PackedZone } from './index.ts'\n\n"
+  s += `export const ZONE: PackedZone = {\n  hash: ${q(z.hash)},\n  w: ${z.w},\n  h: ${z.h},\n`
   s += `  size: { ${Object.entries(z.size).map(([id, v]) => `${q(id)}: ${v}`).join(', ')} },\n`
   s += '  fill: {\n'
-  for (const [id, d] of Object.entries(z.fill)) s += `    ${q(id)}: ${q(d)},\n`
+  for (const [id, d] of Object.entries(z.fill)) s += `    ${q(id)}: ${q(packPath(d))},\n`
   s += '  },\n  edge: [\n'
-  for (const [a, b, d] of z.edge) s += `    [${q(a)}, ${q(b)}, ${q(d)}],\n`
+  for (const [a, b, d] of z.edge) s += `    [${q(a)}, ${q(b)}, ${q(packPath(d))}],\n`
   s += '  ],\n}\n'
   return s
 }

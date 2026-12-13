@@ -1,5 +1,6 @@
 import { approachBend } from './data/regions/field-approach.ts'
 import { settlementGround } from '../field/map.ts'
+import { applyTrap, spendTraps, trapFort } from './traps.ts'
 import { campaignMission, resolveField } from './field-command.ts'
 import { canVanguard } from './vanguard.ts'
 /**
@@ -232,6 +233,7 @@ export function fortMul(node: RNode, season: SeasonOfYear): number {
   let t = 1
   if (node.kind === 'fort') t *= R.fortSanseong
   if (node.tags.includes('palisade')) t *= R.fortPalisade
+  t *= trapFort(node) // 성벽 밖에 놓아 둔 함정 (traps.ts)
   if (node.tags.includes('high')) t *= R.fortHigh
   if (node.tags.includes('moat') && season !== 'winter') t *= R.fortMoat
   if (node.tags.includes('earthwall')) t *= R.fortEarth // 달벌 흙성 (다벌 — data/customs.ts)
@@ -827,6 +829,7 @@ function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]
     else if (o.kind === 'guard') applyGuard(r, o, lines)
     else if (o.kind === 'arm') applyArm(r, o, lines)
     else if (o.kind === 'build') applyBuild(r, o, lines)
+    else if (o.kind === 'trap') applyTrap(r, o, lines)
     else if (o.kind === 'work') applyWork(r, o, lines)
     else if (o.kind === 'clearLot') applyClearLot(r, o, lines)
     else if (o.kind === 'wonder') applyWonder(r, o, lines)
@@ -1770,6 +1773,8 @@ function fight(
     ...(fell ? { fell: true } : {}), ...(res.pending !== undefined ? { pending: res.pending } : {}), ...(res.led ? { led: true } : {}),
   })
   lines.push(...scattered)
+  const sprung = spendTraps(node, node.owner !== defFaction, res.traps)
+  if (sprung !== null && node.owner === defFaction && sprung.pit + sprung.caltrop > 0) lines.push({ kind: 'trapUsed', faction: defFaction, node: node.id, ...sprung })
 }
 
 

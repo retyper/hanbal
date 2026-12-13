@@ -24,8 +24,10 @@ export interface CapFxCast {
   readonly foe: CapFxFig
   /** 사로잡은 우리 장수 — 없으면(장수 없이 이긴 싸움) 적장만 · 줄은 화면 밖에서 */
   readonly us: CapFxFig | null
+  /** 참이면 사로잡지 못한 판 — 적장이 버티다 줄을 끊고 뒤로 뛰어 물러난다 (형 12-14) */
+  readonly escaped?: boolean
 }
-export type CapFxCue = 'throw' | 'wrap' | 'snap'
+export type CapFxCue = 'throw' | 'wrap' | 'snap' | 'break'
 export interface CapFxHooks {
   /** 소리 — i 는 감김 차례(0~2) */
   readonly sound: (cue: CapFxCue, i: number) => void
@@ -35,9 +37,9 @@ export interface CapFxHooks {
 }
 
 export const CAPFX_CSS = `
-.ap .capfx { position: absolute; inset: 0; z-index: 76; overflow: hidden; background: #0d0f0c; cursor: var(--cur-ptr, pointer); animation: capfxIn .22s ease-out both; }
-.ap .capfx.out { animation: capfxOut var(--fo, .34s) ease-in forwards; pointer-events: none; }
-.ap .capfx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.capfx { position: absolute; inset: 0; z-index: 76; overflow: hidden; background: #0d0f0c; cursor: var(--cur-ptr, pointer); animation: capfxIn .22s ease-out both; }
+.capfx.out { animation: capfxOut var(--fo, .34s) ease-in forwards; pointer-events: none; }
+.capfx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 @keyframes capfxIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes capfxOut { to { opacity: 0; } }
 `
@@ -175,10 +177,11 @@ export function playCaptureFx(host: HTMLElement, cast: CapFxCast, hooks: CapFxHo
   const nWrap = C.wrapHeights.length
   const wrapsEnd = wrapAt(nWrap - 1) + C.wrapS
   const tightAt = wrapsEnd + C.tightGapS
-  const snapAt = tightAt + C.tightS
+  const esc = cast.escaped === true, tightS = esc ? C.escTightS : C.tightS
+  const snapAt = tightAt + tightS
   /** 진짜 시계에서 「탁」 멈춤이 끝나는 때 */
   const stopEnd = snapAt + C.hitstopS
-  const cardAt = stopEnd + Math.max(C.droopS, C.crouchS) + C.holdS
+  const cardAt = stopEnd + (esc ? C.escHopS : Math.max(C.droopS, C.crouchS)) + C.holdS
   /** 보이는 시계 — 「탁」 멈춤 동안 서 있다 */
   const vis = (x: number): number => (x < snapAt ? x : x < stopEnd ? snapAt : x - C.hitstopS)
   const hits: number[] = [...Array.from({ length: nWrap }, (_, i) => wrapAt(i) + C.wrapS), snapAt]
@@ -218,7 +221,7 @@ export function playCaptureFx(host: HTMLElement, cast: CapFxCast, hooks: CapFxHo
   // ── 줄 (베를레 마디) ──
   const N = Math.max(4, Math.round(C.ropeNodes))
   const rope: Pt[] = []
-  let ropeLive = false, acc = 0
+  let ropeLive = false, acc = 0, cutLen = 0
   const STEP = 1 / 120
 
   // ── 먼지·짚 올 ──
@@ -254,7 +257,13 @@ export function playCaptureFx(host: HTMLElement, cast: CapFxCast, hooks: CapFxHo
     }
     // 들어올 때 한 번 휘청
     const enter = Math.exp(-C.joltDecay * tv) * Math.sin(2 * Math.PI * C.joltHz * 0.5 * tv) * C.joltPx * f.bodyPx * 1.4
-    const pull = ease(clamp01((tv - tightAt) / C.tightS)) * C.pullPx * f.bodyPx
+    if (esc && tv >= tightAt) {
+      const u = clamp01((tv - tightAt) / tightS), hop = clamp01((tv - snapAt) / C.escHopS), free = tv >= snapAt
+      // 묶인 채 버틴다 — 점점 크게 비틀다가, 끊기면 뒤로 뛰어 물러난다
+      const strain = free ? 0 : Math.sin((tv - tightAt) * 2 * Math.PI * C.joltHz * 1.4) * C.escStrain * u * f.bodyPx
+      return { dx: strain + ease(hop) * C.escHop * f.bodyPx, dy: -4 * hop * (1 - hop) * C.escHopH * f.bodyPx, rot: 0, sy: free ? 1 - 0.1 * Math.exp(-C.joltDecay * (tv - snapAt - C.escHopS)) * (hop >= 1 ? 1 : 0) : 1 - 0.05 * u, shear: free ? -Math.tan(8 * DEG) * (1 - ease(hop)) : Math.tan(Math.sin((tv - tightAt) * 21) * 5 * u * DEG) }
+    }
+    const pull = ease(clamp01((tv - tightAt) / tightS)) * C.pullPx * f.bodyPx
     const cr = ease((tv - snapAt) / C.crouchS)
     const dr = ease((tv - snapAt) / C.droopS)
     return { dx: dx + enter - pull, dy: cr * C.droopSink * f.bodyPx, rot: 0, sy: (1 - Math.min(0.12, sq)) * (1 - C.crouch * cr), shear: Math.tan(dr * C.droopDeg * DEG) }
@@ -262,7 +271,8 @@ export function playCaptureFx(host: HTMLElement, cast: CapFxCast, hooks: CapFxHo
   /** 우리 장수 — 줄이 팽팽해지면 뒤로 젖히며 반 걸음 물러난다 */
   const usPose = (tv: number): Pose => {
     const u = us!
-    const p = ease((tv - tightAt) / (C.tightS + C.hitstopS * 0.5))
+    const p = ease((tv - tightAt) / (tightS + C.hitstopS * 0.5))
+    if (esc && tv >= snapAt) { const b = ease((tv - snapAt) / C.escHopS); return { dx: -(C.usStepBack + b * C.escUsBack) * u.bodyPx, dy: 0, rot: -C.usLeanDeg * 2 * (1 - b) * DEG, sy: 1, shear: 0 } }
     const recoil = tv >= snapAt ? Math.exp(-C.joltDecay * (tv - snapAt)) * 0.3 : 0
     return { dx: -(p + recoil) * C.usStepBack * u.bodyPx, dy: 0, rot: -(p + recoil) * C.usLeanDeg * DEG, sy: 1, shear: 0 }
   }
@@ -350,7 +360,8 @@ export function playCaptureFx(host: HTMLElement, cast: CapFxCast, hooks: CapFxHo
     }
     // 적장 — 맞음 칸 · 왼쪽(우리 쪽)을 본다 · 발을 축으로 움찔·눌림·주저앉음·숙임
     {
-      const n = Math.round(C.foeCell)
+      // 줄을 끊고 나면 다시 선 자세 (서기 칸)
+      const n = esc && tv >= snapAt + C.escHopS * 0.5 ? Math.floor(tv / C.idleCellS) % 4 : Math.round(C.foeCell)
       const [sx, sy] = cellXY(f.s, n)
       g.save()
       g.globalAlpha = inA
@@ -367,7 +378,18 @@ export function playCaptureFx(host: HTMLElement, cast: CapFxCast, hooks: CapFxHo
       for (let j = 0; j <= n; j++) { const q = coilPt(i, from + ((to - from) * j) / n, p, wide); out.push({ x: q.x, y: q.y + dy }) }
       return out
     }
-    for (let i = 0; i < nWrap; i++) {
+    if (esc && tv >= snapAt) for (let i = 0; i < nWrap; i++) {
+      // 끊긴 고리 — 토막이 나서 튀었다가 떨어진다
+      const u = tv - snapAt
+      for (let k = 0; k < 2; k++) {
+        const side = k === 0 ? -1 : 1, c = coil(i), at = foeWorld(c.cx, c.cy, foePose(snapAt - 1e-3)), r = c.rx * f.sc
+        const x = at.x + side * (r * 0.5 + u * f.bodyPx * (0.7 + 0.35 * hash(i, k))), y = Math.min(f.y + 2, at.y - u * f.bodyPx * (0.5 + 0.4 * hash(i, k + 5)) + u * u * f.bodyPx * 2.6), turn = side * u * (5 + 4 * hash(i, k + 9)) * (y >= f.y ? 0.4 : 1)
+        const seg: XY[] = []
+        for (let j = 0; j <= 6; j++) { const a = (j / 6 - 0.5) * 2.2, lx = Math.sin(a) * r * 0.6, ly = (Math.cos(a) - 0.7) * r * 0.5; seg.push({ x: x + lx * Math.cos(turn) - ly * Math.sin(turn), y: y + lx * Math.sin(turn) + ly * Math.cos(turn) }) }
+        drawRope(g, seg, rw * 0.92)
+      }
+    }
+    else for (let i = 0; i < nWrap; i++) {
       const u = (tv - wrapAt(i)) / C.wrapS
       if (u <= 0) continue
       const wide = cinch(i, tv)
@@ -438,11 +460,13 @@ export function playCaptureFx(host: HTMLElement, cast: CapFxCast, hooks: CapFxHo
       ropeLive = true
       for (let i = 0; i < N; i++) rope.push({ x: A.x, y: A.y + i, px: A.x, py: A.y + i })
     }
+    const cut = esc && tv >= snapAt // 끊긴 뒤 — 끝이 풀려 우리 장수 손에서 늘어진다
     const straight = Math.hypot(E.x - A.x, E.y - A.y)
-    const taut = clamp01((tv - tightAt) / C.tightS)
-    const len = Math.max(H * 0.03, straight * (C.ropeSlack + (0.995 - C.ropeSlack) * ease(taut))) / (N - 1)
+    const taut = cut ? 0 : clamp01((tv - tightAt) / tightS)
+    if (cut && !cutLen) cutLen = Math.hypot(E.x - A.x, E.y - A.y) * 0.55 / (N - 1)
+    const len = cut ? cutLen : Math.max(H * 0.03, straight * (C.ropeSlack + (0.995 - C.ropeSlack) * ease(taut))) / (N - 1)
     const gy = C.ropeGravity * H * dt * dt * (1 - taut)
-    for (let i = 1; i < N - 1; i++) {
+    for (let i = 1; i < (cut ? N : N - 1); i++) {
       const q = rope[i]!
       const vx = (q.x - q.px) * C.ropeDamp, vy = (q.y - q.py) * C.ropeDamp
       q.px = q.x; q.py = q.y
@@ -450,7 +474,8 @@ export function playCaptureFx(host: HTMLElement, cast: CapFxCast, hooks: CapFxHo
     }
     const a0 = rope[0]!, an = rope[N - 1]!
     a0.px = a0.x; a0.py = a0.y; a0.x = A.x; a0.y = A.y
-    an.px = an.x; an.py = an.y; an.x = E.x; an.y = E.y
+    if (!cut) { an.px = an.x; an.py = an.y; an.x = E.x; an.y = E.y }
+    const floor = H * C.groundY
     for (let it = 0; it < 18; it++) {
       for (let i = 0; i < N - 1; i++) {
         const a = rope[i]!, b = rope[i + 1]!
@@ -458,11 +483,12 @@ export function playCaptureFx(host: HTMLElement, cast: CapFxCast, hooks: CapFxHo
         // 줄은 늘어나지 않고 줄어들 수는 있다(느슨하면 처진다)
         if (d <= len) continue
         const k = (d - len) / d
-        const wa = i === 0 ? 0 : i + 1 === N - 1 ? 1 : 0.5, wb = 1 - wa
+        const wa = i === 0 ? 0 : i + 1 === N - 1 && !cut ? 1 : 0.5, wb = 1 - (i === 0 ? 0 : wa)
         a.x += dx * k * wa; a.y += dy * k * wa
         b.x -= dx * k * wb; b.y -= dy * k * wb
       }
-      a0.x = A.x; a0.y = A.y; an.x = E.x; an.y = E.y
+      a0.x = A.x; a0.y = A.y
+      if (cut) { for (const q of rope) if (q.y > floor) q.y = floor } else { an.x = E.x; an.y = E.y }
     }
   }
 
@@ -492,14 +518,14 @@ export function playCaptureFx(host: HTMLElement, cast: CapFxCast, hooks: CapFxHo
     // 소리 · 떨림 — 던짐 · 감김 셋 · 「탁」
     cue(-1, C.throwAt, () => hooks.sound('throw', 0))
     for (let i = 0; i < nWrap; i++) cue(i, hits[i]!, () => { hooks.sound('wrap', i); hooks.buzz([18]) })
-    cue(99, snapAt, () => { hooks.sound('snap', 0); hooks.buzz([30, 30, 60]) })
+    cue(99, snapAt, () => { hooks.sound(esc ? 'break' : 'snap', 0); hooks.buzz(esc ? [60, 20, 20] : [30, 30, 60]) })
     // 맞을 때마다 먼지 (적장 발께)
     for (let k = 0; k < hits.length; k++) if (tv >= hits[k]! && !spawned.has(k)) {
       spawned.add(k)
       const p = foePose(hits[k]!)
       spawn(k, foe.x + p.dx, foe.y, foe.bodyPx, hits[k]!)
     }
-    if (t >= C.throwAt && t < snapAt) {
+    if (t >= C.throwAt && (t < snapAt || (esc && t >= stopEnd))) {
       acc += dt
       while (acc >= STEP) { acc -= STEP; ropeStep(vis(t - acc), STEP) }
     } else if (t >= stopEnd && ropeLive) {

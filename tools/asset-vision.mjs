@@ -7,7 +7,9 @@
  *     --candidate-dir=D:/... — 운영 띠 대신 이 폴더의 후보를 읽는다. 결과 캐시도 이 폴더에 쓴다.
  *     --again — 이미 본 띠도 다시 (기본은 파일이 바뀐 띠만 · 결과는 파일 sha1 로 묶인다)
  *
- * 한 띠 = 한 물음: 20칸 전부를 5×4 비교판에 담아 대기 자세와 비교한다.
+ * 여장수의 누운 칸(19)은 이 한 번의 물음으로 정하지 않는다. 승인 견본과 나란히 크게 놓고 세 번 묻는 쓰러짐 검사(downed-lint)를 **늘** 같이 돌려 그 판정을 쓴다
+ *   (12-14: 작은 칸을 한 번 물으면 형이 승인한 말갈기도, 세 번 다 통과한 다섯 명도 떨어졌고, 거꾸로 통과한 띠의 누운 칸은 아무도 다시 안 봤다)
+ * 한 띠 = 같은 물음 세 번, 다수결: 20칸 전부를 5×4 비교판에 담아 대기 자세와 비교한다.
  * 결과: tools/asset-vision-cache.json (저장소에 커밋 · CI 의 asset-lint L6 가 이 결과만 읽는다 — CI 는 API 를 부르지 않는다)
  * 줄 그림(증거): D:/에셋창고/tmp/asset-vision/<열쇠>.png
  * 키는 tools/claude-review.mjs 와 같은 차례로 읽고 찍지 않는다 · 쓴 토큰은 tools/out/api-ledger.tsv
@@ -130,9 +132,21 @@ async function main() {
     while (next < todo.length) {
       const k = todo[next++]
       try {
-        const v = await one(k)
-        if (v.refusal) { err++; console.log(`${k}: 거절`); continue }
-        cache[k] = { schema: REVIEW_SCHEMA, sha1: v.sha1, same: !!v.same, confidence: v.confidence ?? null, problems: v.problems ?? [], model: v.model, ...(woman(k) ? { fallRule: true } : {}), at: new Date().toISOString().slice(0, 10) }
+        // 늘 세 번 묻고 두 번 이상 같은 칸을 짚은 것만 흠이다(downed-lint 와 같은 셈). 한 번 물으면 통과도 낙제도 물을 때마다 바뀌었다(12-14 협보·각성 소서노 걷기)
+        const asked = await Promise.all([one(k), one(k), one(k)])
+        if (asked.some(a => a.refusal)) { err++; console.log(`${k}: 거절`); continue }
+        const twice = [...new Set(asked.flatMap(a => a.problems.map(p => p.cell)))].filter(c => asked.filter(a => a.problems.some(p => p.cell === c)).length >= 2).sort((a, b) => a - b)
+        const v = { ...asked[0], problems: twice.map(c => asked.flatMap(a => a.problems).find(p => p.cell === c)), confidence: Math.min(...asked.map(a => a.confidence ?? 0)), votes: 3 }
+        v.same = v.problems.length === 0 && asked.filter(a => a.same).length >= 1
+        let fall = {}
+        if (woman(k)) {
+          const { downedLint } = await import('./downed-lint.mjs')
+          const d = await downedLint(k, spriteFile(k), client)
+          v.problems = [...v.problems.filter(p => p.cell !== COUNT - 1), ...d.problems.map(p => ({ cell: p.cell, what: p.what }))]
+          v.same = v.problems.length === 0 && d.pass
+          fall = { fallRule: true, fall: { pass: d.pass, votes: d.hits } }
+        }
+        cache[k] = { schema: REVIEW_SCHEMA, sha1: v.sha1, same: !!v.same, confidence: v.confidence ?? null, problems: v.problems ?? [], model: v.model, votes: v.votes, ...fall, at: new Date().toISOString().slice(0, 10) }
         if (!v.same) { bad++; console.log(`✗ ${k} (${v.confidence}): ${(v.problems ?? []).map(p => `칸${p.cell} ${p.what}`).join(' / ')}`) }
         fs.writeFileSync(cacheFile, JSON.stringify(Object.fromEntries(Object.entries(cache).sort()), null, 1) + '\n')
       } catch (e) { err++; console.log(`${k}: 오류 ${String(e.message || e).slice(0, 160)}`) }
@@ -142,4 +156,4 @@ async function main() {
   console.log(`끝: 본 띠 ${todo.length - err} · 다른 사람 ${bad} · 오류·거절 ${err} → ${path.relative(process.cwd(), cacheFile)} · 줄 그림 ${out}`)
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) await main()
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main().catch((e) => { console.error(e); process.exitCode = 1 }) // await 를 붙이면 downed-lint 가 이 파일을 되부를 때 서로 기다리다 조용히 끝난다

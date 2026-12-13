@@ -1,3 +1,4 @@
+import { layTraps, type TrapStock } from './traps.ts'
 import { bindElevations, elevationAt } from './bowRange.ts'
 import { layShore } from './shore.ts'
 import { placeSiteScenery, plantApproachWood, placeReedBeds, type SiteRoute } from './siteScenery.ts'
@@ -196,6 +197,8 @@ export function nightRaidMap(m: FieldMap, defender: 0 | 1, success: boolean): Fi
 
 /** 본편이 이미 가진 값으로 맵을 고른다 (season.ts fight() 의 값 · 22 §2). 본편 연결은 L2 이므로 시나리오가 손으로 만든다 */
 export interface MapMeta {
+  /** 지키는 고을이 놓아 둔 함정 수 */
+  traps?: TrapStock
   edgeKind: string
   nodeKind: string
   landing?: 'sea' | 'mudflat'
@@ -280,6 +283,7 @@ export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
   const map = mapForApproach(meta,defender)
   if (!map || map.rule === 'sea') return map
   if (meta.landing) layShore(map,meta.landing,defender)
+  if (meta.traps) layTraps(map,defender,meta.traps)
   if (meta.site) {
     if (meta.edgeKind === 'reeds' || meta.site.tags.includes('reeds')) placeReedBeds(map,meta.siteRoute?.id ?? meta.site.id)
     if (meta.edgeKind === 'forest' || meta.edgeKind === 'pass' ||
@@ -295,7 +299,7 @@ export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
 export const landingKind = (kind: REdge['kind']): REdge['kind'] => kind === 'sea' ? 'ford' : kind === 'mudflat' ? 'reeds' : kind
 
 export function settlementGround(
-  node: Pick<RNode, 'kind' | 'tags' | 'walled'> & Partial<Pick<RNode, 'id'>>,
+  node: Pick<RNode, 'kind' | 'tags' | 'walled'> & Partial<Pick<RNode, 'id' | 'traps'>>,
   edge: (Pick<REdge, 'kind' | 'tags'> & Partial<Pick<REdge,'id'>>) | undefined,
   approach: MapMeta['approach'] = 'march',
   ambush: MapMeta['ambush'] = 'none',
@@ -309,6 +313,7 @@ export function settlementGround(
     ...(node.id ? {site:{id:node.id,kind:node.kind,tags:node.tags},siteRoute:{id:node.id+':'+(edge?.id??'site'),bend}} : {}),
     field: false,
     water: false,
+    ...(node.traps ? { traps: node.traps } : {}),
     approach,
     ambush,
     tags: {

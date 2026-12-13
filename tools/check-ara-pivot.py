@@ -61,7 +61,9 @@ def check():
     assert max(abs(x-expected) for x in xs)<=2, f'idle / swing boundary head offsets {xs}, expected {expected:.1f}'
     for row in (0,8):
         boots=[back_boot(im) for im in frames[row:row+8]]
-        assert max(boots)-min(boots)<=4, f'support-foot excursion {boots}'
+        # 둘째 평타는 한 발 내디디며 올려 벤다(12-12 새 동작). 시작과 끝만 제자리면 된다. 첫째는 뒷발을 박고 벤다.
+        planted = boots if row == 0 else [boots[0], boots[-1]]
+        assert max(planted)-min(planted)<=4, f'support-foot excursion {boots}'
         for i,im in enumerate(frames[row:row+8]):
             left,top,right,bottom=im.getchannel('A').getbbox()
             assert left>=5 and top>=5 and 208-right>=6 and bottom<=154, f'cell {i+row} margin'

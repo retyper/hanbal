@@ -32,6 +32,7 @@ function hashMap(map: FieldMap): number {
   for (const [a,b] of map.fort?.sidePasses ?? []) { h = mix(h,a); h = mix(h,b) }
   for (const c of map.camps) { h = mix(h, c.u); h = mix(h, c.v); h = mix(h, c.face); h = mix(h, c.spread); h = mix(h, c.axis); h = mix(h, c.hold ? 1 : 0); h = mix(h, c.asleep ?? 0) }
   for (const p of map.pieces) { h = mix(h, p.id); h = mix(h, p.kind === 'stake' ? 1 : p.kind === 'gate' ? 2 : 3); h = mix(h, p.u0); h = mix(h, p.v0); h = mix(h, p.u1); h = mix(h, p.v1); h = mix(h, p.hp); h = mix(h, p.owner); h = mix(h, p.rem ?? 0) }
+  for (const t of map.traps ?? []) { h = mix(h, t.kind === 'pit' ? 201 : 202); h = mix(h, t.u); h = mix(h, t.v); h = mix(h, t.owner); h = mix(h, t.left) }
   return h
 }
 
@@ -58,7 +59,9 @@ export function hashField(s: FieldState): string {
     h = mix(h, s.lineup[k]); h = mix(h, s.breakTick[k]); h = mix(h, s.breakWhy[k]); h = mix(h, s.stood[k]); h = mix(h, s.standTick[k]); h = mix(h, s.bladeTick[k]) }
   for (const q of s.squads) {
     if(q.wet!==undefined)h=mix(h,q.wet)
+    if (q.snag) h = mix(h, 300 + q.snag)
     if (q.formation) { h = mix(h, q.formation.dir); h = mix(h, q.formation.width); if (q.formation.wedge) h = mix(h, 1) }
+    if (q.post) { h = mix(h, q.post.u); h = mix(h, q.post.v); h = mix(h, q.sweep ?? 0) }
     if (q.slopeMomentum) { h = mix(h, q.slopeMomentum); h = mix(h, q.slopeDir ?? -1) }
     h = hs(h, q.kind); h = hs(h, q.grp); h = mix(h, q.morale0); h = mix(h, q.flank); h = mix(h, q.homeU); h = mix(h, q.homeV)
     h = mix(h, q.id); h = mix(h, q.side); h = mix(h, q.men); h = mix(h, q.menMax); h = mix(h, q.fresh)
@@ -87,7 +90,7 @@ export function snapshot(s: FieldState): FieldState {
     ...s,
     map: { ...s.map, ...(s.map.river?{river:{...s.map.river,fords:s.map.river.fords.map(p=>[...p] as const)}}:{}),
       ...(s.map.fort?{fort:{...s.map.fort,...(s.map.fort.sidePasses?{sidePasses:s.map.fort.sidePasses.map(p=>[...p] as const)}:{})}}:{}),
-      ...(s.map.defense?{defense:{...s.map.defense}}:{}), cells, ...(elevations ? {elevations} : {}), pieces: s.map.pieces.map(p => ({ ...p })) },
+      ...(s.map.defense?{defense:{...s.map.defense}}:{}), cells, ...(elevations ? {elevations} : {}), pieces: s.map.pieces.map(p => ({ ...p })), ...(s.map.traps ? { traps: s.map.traps.map(t => ({ ...t })) } : {}) },
     squads: s.squads.map(q => ({ ...q, goal: q.goal ? { ...q.goal } : null, orderAt: q.orderAt ? { ...q.orderAt } : null })),
     heroes: s.heroes.map(e => ({ ...e, goal: e.goal ? { ...e.goal } : null, hitIds: [...e.hitIds] })),
     stats: { flankHits: [...s.stats.flankHits], artMorale: [...s.stats.artMorale], killed: [...s.stats.killed], lost: [...s.stats.lost], moraleBy: [{ ...s.stats.moraleBy[0] }, { ...s.stats.moraleBy[1] }] } as FieldState['stats'],

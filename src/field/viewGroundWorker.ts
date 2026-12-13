@@ -1,6 +1,9 @@
 import { restore } from './viewGroundRestore.ts'
 
-self.onmessage = ({data:original}: MessageEvent<ImageBitmap>) => {
+self.onmessage = async ({data}: MessageEvent<string>) => {
+  const answer = await fetch(data)
+  if (!answer.ok) throw new Error(`ground ${answer.status}`)
+  const original = await createImageBitmap(await answer.blob())
   const canvas = new OffscreenCanvas(original.width,original.height)
   const ctx = canvas.getContext('2d',{willReadFrequently:true})!
   ctx.drawImage(original,0,0)

@@ -151,17 +151,19 @@ test('a projectile starts at the painted release point even when its target is a
 
 test('Ara only uses the painted sweep when it crosses the rendered recipient', () => {
   // The independent alpha overlay uses Sori's current hurt cel 34. At x=616
-  // B's rising sweep reaches her sleeve, but the final blade points above it.
+  // B's rising sweep first grazes her front knee, but the final blade points above it.
+  // Her contact cels were pulled back onto the planted foot (A 11 px, B 9 px), so
+  // she stands that much closer (x1.38) and the blade meets Sori where it did.
   const cases = [
-    { row: 0, tick: 55, victimX: 630, visible: undefined },
-    { row: 1, tick: 84, victimX: 528, visible: undefined },
-    { row: 1, tick: 84, victimX: 616, visible: { left: 603, top: 170, right: 614, bottom: 222 } },
+    { row: 0, tick: 55, attackerX: 483.72, victimX: 630, visible: undefined },
+    { row: 1, tick: 84, attackerX: 480.96, victimX: 528, visible: undefined },
+    { row: 1, tick: 84, attackerX: 480.96, victimX: 616, visible: { left: 602, top: 234, right: 608, bottom: 246 } },
   ]
   for (const sample of cases) {
     const arena = fixture('ara', 'me', 1)
     arena.t = sample.tick
     const attack = { since: sample.tick - 10, hitAt: sample.tick, readyAt: sample.tick + 18, face: 1, aimX: 1, aimY: 0, row: sample.row }
-    const render = { attacker: { sprite: 'ara', foot: { x: 468.54, y: 280 }, body: 138 },
+    const render = { attacker: { sprite: 'ara', foot: { x: sample.attackerX, y: 280 }, body: 138 },
       defender: { sprite: 'sori', foot: { x: sample.victimX, y: 280 }, body: 138 } }
     const event: Strike = { target: 'foe', contact: 'hit', damage: 12 }
     const result = basicEffectGeometry(arena, 'me', attack, render, event)!
@@ -172,7 +174,7 @@ test('Ara only uses the painted sweep when it crosses the rendered recipient', (
       assert.ok(x >= visible.left - 1 && x <= visible.right + 1 && y >= visible.top - 1 && y <= visible.bottom + 1,
         JSON.stringify(result.to))
     }
-    const mirrored = { attacker: { ...render.attacker, foot: { x: 531.46, y: 280 } },
+    const mirrored = { attacker: { ...render.attacker, foot: { x: 1000 - sample.attackerX, y: 280 } },
       defender: { ...render.defender, foot: { x: 1000 - sample.victimX, y: 280 } } }
     arena.foe.faceX = 1
     const left = basicEffectGeometry(arena, 'me', { ...attack, face: -1 }, mirrored, event)!
@@ -185,7 +187,7 @@ test('Ara only uses the painted sweep when it crosses the rendered recipient', (
 test('a visible blade crossing wins over the sweep, without counting its grip or endpoint beyond the body', () => {
   const arena=fixture('ara','me',1)
   arena.t=20
-  const render={attacker:{sprite:'ara',foot:{x:468.54,y:280},body:138},
+  const render={attacker:{sprite:'ara',foot:{x:483.72,y:280},body:138},
     defender:{sprite:'sori',foot:{x:592,y:280},body:138}}
   const swing={since:10,hitAt:20,readyAt:39,face:1,aimX:1,aimY:0,row:0}
   const hit: Strike={target:'foe',contact:'hit',damage:12}
@@ -194,7 +196,7 @@ test('a visible blade crossing wins over the sweep, without counting its grip or
   // The current pixel overlay crosses the thigh first, near (580, 229). The
   // weapon artist marks separate grip, metal base, and tip points.
   assert.ok(Math.abs(visual.to.x-580) < 1 && Math.abs(visual.to.y-229) < 1)
-  const metalBase = { x: 468.54 + (160.5 - 83) * 1.38, y: 280 + (111.5 - 150) * 1.38 }
+  const metalBase = { x: 483.72 + (149.5 - 83) * 1.38, y: 280 + (111.5 - 150) * 1.38 }
   assert.ok(visual.to.x > metalBase.x && visual.to.x < visual.weapon.x)
   const u = (visual.to.x - metalBase.x) / (visual.weapon.x - metalBase.x)
   assert.ok(Math.abs(metalBase.y + (visual.weapon.y - metalBase.y) * u - visual.to.y) < 1e-9)

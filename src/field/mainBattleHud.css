@@ -244,3 +244,30 @@
 #field .fd-fleet-target { width:16px; height:23px; transform:translate(-50%,-110%); filter:sepia(.55) saturate(1.8) drop-shadow(0 2px 2px #131013); }
 #field .fd-fleet-odds { width:18px; height:18px; transform:translate(-50%,-165%); filter:drop-shadow(0 1px 2px #0c1820); }
 #field .fd-fleet-marks > span[hidden], .fd-campend #field .fd-fleet-marks { display:none; }
+
+/* 싸우는 중의 진형 카드는 부대 칸과 한 줄 — 다른 단추를 덮지 않는다 */
+#field.field-mvp #fd-strip #fd-lines {
+  position: static; transform: none; flex: 0 1 auto; gap: 3px; padding: 3px 4px;
+  border: 1px solid var(--fd-stroke); border-radius: 3px; background: var(--fd-panel); box-shadow: 0 2px 6px #06080770;
+}
+#field.field-mvp #fd-strip #fd-lines[hidden] { display: none; }
+#field.field-mvp #fd-strip #fd-lines .fd-line {
+  min-width: 56px; min-height: 46px; padding: 2px 5px; border: 1px solid #666b5b; border-radius: 2px;
+  background: #2b3029; color: #f1ead9; box-shadow: none;
+}
+#field.field-mvp #fd-strip #fd-lines .fd-line.on { border-color: #f0d394; background: #514936; }
+#field.field-mvp #fd-strip #fd-lines .fd-line svg { width: 44px; height: 28px; }
+#field.field-mvp #fd-strip #fd-lines .fd-line b { font-size: 11px; white-space: nowrap; }
+/* 좁은 폰(667~760): 부대 칸 일곱 · 장수 기술 · 진형 카드가 한 줄에 다 들어가게 */
+@media (max-width: 760px) {
+  #field.field-mvp #fd-strip { gap: 4px; column-gap: 4px; padding-inline: 5px; }
+  #field.touch.field-mvp #fd-strip .fd-cells, #field.field-mvp #fd-strip .fd-cells { gap: 1px; padding: 2px; }
+  #field.touch.field-mvp #fd-strip .fd-slot .fd-cell, #field.field-mvp #fd-strip .fd-slot .fd-cell { min-width: 49px; padding-inline: 1px; }
+  #field.touch.field-mvp #fd-strip .fd-slot .fd-cell { grid-template-columns: 26px auto; }
+  #field.touch.field-mvp #fd-strip .fd-unit-art { width: 26px; }
+  #field.touch.field-mvp #fd-strip .fd-cell b { font-size: 10.5px; letter-spacing: -.03em; }
+  #field.field-mvp #fd-strip #fd-orders { padding: 2px; }
+  #field.field-mvp #fd-strip .fd-opt, #field.touch.field-mvp #fd-strip .fd-opt { min-width: 45px; padding-inline: 1px; font-size: 11px; letter-spacing: -.03em; }
+  #field.field-mvp #fd-strip #fd-lines { gap: 2px; padding: 2px; }
+  #field.field-mvp #fd-strip #fd-lines .fd-line { width: 54px; min-width: 50px; padding-inline: 2px; }
+}

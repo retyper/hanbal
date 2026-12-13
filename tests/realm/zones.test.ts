@@ -124,6 +124,84 @@ describe('고을 구역', () => {
     }
   })
 
+  // 형 12-14 「이거 국경들 제대로 그려진거 맞아?」 — 호수·강 조각마다 작은 고리가 떴고, 남은 쐐기 틈 때문에 국경이 두 줄로 갈라졌다
+  it('땅 안의 호수와 좁은 강은 이웃이 나눠 갖고 고리를 남기지 않으며, 넓은 바다는 비워 둔다', () => {
+    const sq = (x0: number, y0: number, x1: number, y1: number): Array<[number, number]> => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+    const inp = (holes: Array<Array<[number, number]>>) => ({
+      seeds: [{ x: 80, y: 100, size: 1 }, { x: 240, y: 100, size: 1 }], rivers: [], rough: [], land: [sq(0, 0, 320, 200), ...holes], landParity: true as const,
+    })
+    const dry = territory(320, 200, 400, inp([]), 40)
+    const lakes = territory(320, 200, 400, inp([sq(60, 40, 80, 60), sq(150, 90, 170, 110)]), 40) // 땅 속 호수 · 경계 위 호수
+    for (const t of [dry, lakes]) {
+      assert.ok(t.fills.every((d) => parsePoly(d).length === 1), '고을마다 고리 하나')
+      assert.equal(t.edges.filter((e) => e.j === -1 && e.d.endsWith('Z')).length, 0, '물 조각의 닫힌 고리가 없다')
+      assert.equal(t.edges.filter((e) => e.j !== -1).length, 1, '두 땅의 금은 한 줄')
+    }
+    const strait = territory(320, 200, 400, inp([sq(120, 0, 200, 200)]), 40)
+    assert.equal(strait.edges.filter((e) => e.j !== -1).length, 0, '넓은 바다 너머와는 맞닿지 않는다')
+  })
+
+  it('열 판 모두 이웃한 두 고을이 같은 금을 쓰고, 땅 안에 뜬 고리가 없다', () => {
+    for (const region of REGION_IDS) {
+      const z = ZONES[region]!
+      const rings = Object.entries(z.fill).map(([id, d]) => [id, parsePoly(d).map((p) => p.pts)] as const)
+      const joined = new Map(rings.map(([id, ps]) => [id, ps.map((pts) => [...pts, ...pts].map((q) => q.join(',')).join(';')).join('|')]))
+      const inside = (pts: ReadonlyArray<readonly [number, number]>, x: number, y: number): boolean => {
+        let odd = false
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const [ax, ay] = pts[i]!
+          const [bx, by] = pts[j]!
+          if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) odd = !odd
+        }
+        return odd
+      }
+      for (const [a, b, d] of z.edge) {
+        const pts = parsePoly(d)[0]!.pts
+        if (b !== '') {
+          const one = pts.map((q) => q.join(',')).join(';')
+          const two = [...pts].reverse().map((q) => q.join(',')).join(';')
+          for (const id of [a, b]) assert.ok(joined.get(id)!.includes(one) || joined.get(id)!.includes(two), `${region} ${a}–${b}: ${id} 의 둘레가 이 금을 안 쓴다`)
+        } else if (d.endsWith('Z')) {
+          // 닫힌 바깥 고리는 섬이나 홀로 선 땅의 둘레뿐 — 제 땅이나 남의 땅에 둘러싸인 고리는 호수 찌꺼기다
+          const [x, y] = pts[0]!
+          const own = pts.map((q) => q.join(',')).sort().join(';')
+          for (const [id, ps] of rings) for (const ring of ps) {
+            if (ring.map((q) => q.join(',')).sort().join(';') === own) continue
+            assert.ok(!inside(ring, x, y), `${region} ${a}: ${id} 땅 안에 뜬 고리 (${x}, ${y})`)
+          }
+        }
+      }
+    }
+  })
+
+  // 형이 처음 여는 변한 판의 국경이 자로 그은 사다리꼴이었다 (12-14)
+  it('열 판 모두 폰 기본 배율에서 100px 넘게 곧은 국경이 없다', () => {
+    // 폰 가로(1000×428) 기본 배율에서 잰 지도 폭(px)
+    const shown: Record<string, number> = {
+      tutorial: 1076, mahan: 956, jumong: 1039, seorabeol: 1443, gujibong: 956, daemusin: 956, 'byeonhan-mini': 956, yeongnam: 1658, south: 1533, world: 2002,
+    }
+    const ruled: string[] = []
+    for (const region of REGION_IDS) {
+      const z = ZONES[region]!
+      const px = shown[region]! / z.w
+      assert.ok(px > 0, `${region} 의 화면 폭을 적어 둔다`)
+      const off = ([x, y]: readonly [number, number]): boolean => x <= 0 || y <= 0 || x >= z.w || y >= z.h // 그림 밖은 화면에 없다
+      for (const [a, b, d] of z.edge) {
+        const p = parsePoly(d)[0]!.pts
+        for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) {
+          const dx = p[j]![0] - p[i]![0]
+          const dy = p[j]![1] - p[i]![1]
+          const len = Math.hypot(dx, dy)
+          if (len * px <= 100 || (off(p[i]!) && off(p[j]!))) continue
+          let bow = 0
+          for (let k = i + 1; k < j; k++) bow = Math.max(bow, Math.abs((p[k]![0] - p[i]![0]) * dy - (p[k]![1] - p[i]![1]) * dx) / len)
+          if (bow * px < 1.5) ruled.push(`${region} ${a}|${b} ${(len * px).toFixed(0)}px`)
+        }
+      }
+    }
+    assert.deepEqual([...new Set(ruled)], [])
+  })
+
   it('긴 뭍 경계는 접점을 고정하고 양쪽 고을이 같은 굽이를 쓰며 도곽을 유지한다', () => {
     const area = territory(160, 96, 160, {
       seeds: [{ x: 35, y: 48, size: 1 }, { x: 125, y: 48, size: 1 }],
@@ -161,6 +239,7 @@ describe('고을 구역', () => {
     for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { value, configurable: true })
     const wrongBorders: string[] = []
     const wrongClip: string[] = []
+    const brokenLine: string[] = [] // 금은 뭍으로 자르지 않는다 — 강 위와 바닷가에서 조각나지 않게
     try {
       for (const region of REGION_IDS) {
         const r = canonicalRealm(region)
@@ -173,11 +252,15 @@ describe('고을 구역', () => {
         let land: string | undefined
         let landRule: string | undefined
         const strokes: string[] = []
+        const clippedStrokes: string[] = []
+        const clips: string[][] = [[]]
         const context = {
-          fillStyle: '', clearRect: noOp, setTransform: noOp, save: noOp, restore: noOp, setLineDash: noOp, drawImage: noOp,
+          fillStyle: '', clearRect: noOp, setTransform: noOp, setLineDash: noOp, drawImage: noOp,
           fill(path: TestPath) { if (this.fillStyle === MY_LAND) ownFill = path.d },
-          clip(path: TestPath, rule?: string) { if (land === undefined) { land = path.d; landRule = rule } },
-          stroke(path: TestPath) { strokes.push(path.d) },
+          save() { clips.push([...clips.at(-1)!]) },
+          restore() { if (clips.length > 1) clips.pop() },
+          clip(path: TestPath, rule?: string) { clips.at(-1)!.push(path.d); if (land === undefined) { land = path.d; landRule = rule } },
+          stroke(path: TestPath) { strokes.push(path.d); if (clips.at(-1)!.includes(land ?? '')) clippedStrokes.push(path.d) },
         }
         const map = { dataset: { region, zl: 'near' } }
         const cv = { dataset: { cvkey: key }, clientWidth: 1000, closest: (sel: string) => sel === '.map' ? map : null, getContext: () => context }
@@ -187,6 +270,7 @@ describe('고을 구역', () => {
         const expectedFill = [...owned].map((id) => z.fill[id]).join('')
         const expectedBorder = z.edge.filter(([a, b]) => owned.has(a) !== owned.has(b)).map(([, , d]) => d).join('')
         if (ownFill !== expectedFill || !strokes.includes(expectedBorder)) wrongBorders.push(region)
+        if (clippedStrokes.includes(expectedBorder)) brokenLine.push(region)
         if (land !== landClipD(region, z.w, z.h) || landRule !== 'evenodd') wrongClip.push(region)
       }
     } finally {
@@ -196,6 +280,7 @@ describe('고을 구역', () => {
       }
     }
     assert.deepEqual({ wrongBorders, wrongClip }, { wrongBorders: [], wrongClip: [] })
+    assert.deepEqual(brokenLine, [])
   })
 
   it('국경 굽기 도구가 존재하지 않는 판을 다시 쓰기 전에 알려 준다', () => {

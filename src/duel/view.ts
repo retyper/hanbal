@@ -8,6 +8,8 @@ import { type Outcome, tierOf } from './sim.ts'
 import { kitOfSprite } from '../raid/hero-kit.ts'
 import { COUNTER, opponent, isMaster, arenaRate, createArena, stepArena, type Fighter, type Side, type Strike } from './arena.ts'
 import { duelRepresentative, duelRepresentatives } from './representative-roster.ts'
+import { duelCastMember } from './cast-roster.ts'
+import { CAST_ACTIONS, CAST_HZ, castContactRect, castPose, castRect, castSwing, castWeapon, loadCast, type CastActor, type CastPose } from './cast-motion.ts'
 import { cutHeroPath } from '../ui/cutin-band.ts'
 import { drawVersus } from './versus.ts'
 import { grabReaction } from './grab-reaction.ts'
@@ -15,7 +17,7 @@ import { basicEffectGeometry, grabEffectGeometry, type EffectView } from './weap
 import { drawWeaponCue, drawWeaponGround, weaponCueExpired, type WeaponCue } from './weapon-effects.ts'
 import { drawDuelImpact, duelImpact, type DuelImpact, type ImpactKind, type ImpactTrail } from './impact-effects.ts'
 import { arenaSpriteScale, gaonBodyFrame, isDaggerSide, projectArenaPoint, usesDaggerContact, type ArenaGeometry } from './contact-geometry.ts'
-import { grabSkillAction, observeRepresentativeAttack, rangedRepresentative, representativeAttackCel, representativeGrab, type RepresentativeAttack } from './representative-motion.ts'
+import { grabSkillAction, observeRepresentativeAttack, rangedRepresentative, representativeAttackCel, weaponGrab, type RepresentativeAttack } from './representative-motion.ts'
 import { basicFile, basicRecoveryFrame } from '../raid/basic-motion.ts'
 import { basicRootX, combatPlateScale, nativeCombatPlate, snapCelOrigin, walkRegistration } from '../raid/hero-registration.ts'
 import { drawPaintedSkill, skillCel, skillCelFile } from '../raid/skill-cels.ts'
@@ -127,18 +129,41 @@ const CROWD_SHADE_FAR = 'rgba(48,38,28,1)'
 const CROWD_SHADE_BACK = `rgba(40,29,20,${P.duel.crowdShadeBack})`
 const pxMode = cfg.px !== false && params.get('px') !== '0'
 const DUEL_SIDES = ['me', 'foe'] as const
+const artReady = (im: HTMLImageElement | null): im is HTMLImageElement => im !== null && im.complete && im.naturalWidth > 0
 const representative = cfg.standalone !== true || cfg.representative === true
 const representatives = {
   me: representative ? duelRepresentative(cfg.me.sprite) : undefined,
   foe: representative ? duelRepresentative(cfg.foe.sprite) : undefined,
 }
-const grabMoves = {
-  me: representatives.me ? representativeGrab(representatives.me.sprite) : null,
-  foe: representatives.foe ? representativeGrab(representatives.foe.sprite) : null,
-}
 const weapons = {
   me: kitOfSprite(cfg.me.sprite.replace(/^aw[12]-/, '')),
   foe: kitOfSprite(cfg.foe.sprite.replace(/^aw[12]-/, '')),
+}
+/** 여덟 동작을 새로 그린 장수 (cast-roster.ts). 자료가 안 오면 옛 띠로 싸운다 */
+interface CastArt { actor: CastActor; sheets: ReadonlyMap<string, HTMLImageElement> }
+const castMembers = {
+  me: representative && pxMode ? duelCastMember(cfg.me.sprite) : undefined,
+  foe: representative && pxMode ? duelCastMember(cfg.foe.sprite) : undefined,
+}
+const castArt: Record<Side, CastArt | undefined> = { me: undefined, foe: undefined }
+const castWaiting: Record<Side, boolean> = { me: castMembers.me !== undefined, foe: castMembers.foe !== undefined }
+for (const side of DUEL_SIDES) {
+  const hero = castMembers[side]
+  if (!hero) continue
+  void loadCast(hero.sprite).then(actor => {
+    castWaiting[side] = false
+    if (!actor) return
+    const sources = new Set(CAST_ACTIONS.flatMap(action => actor.actions[action].map(frame => frame.source)))
+    castArt[side] = { actor, sheets: new Map([...sources].map(source => [source, img('realm/' + source)])) }
+  })
+}
+const castReady = (side: Side): CastArt | null => {
+  const art = castArt[side]
+  return art && [...art.sheets.values()].every(artReady) ? art : null
+}
+const grabMoves = {
+  me: representatives.me || castMembers.me ? weaponGrab(weapons.me) : null,
+  foe: representatives.foe || castMembers.foe ? weaponGrab(weapons.foe) : null,
 }
 const repArt = (side: Side) => {
   const hero = representatives[side]
@@ -190,7 +215,6 @@ const FACE_ZOOM = 1.15
 /** 머리 창에서 피격 그림을 밀 몫 [가로, 세로] (0~1 · 남는 몫 가운데 얼마를 왼쪽·위로 넘길지) */
 const faceHitSlide = (pid: string | undefined): readonly [number, number] => { const s = hitFocusSlide(hitArtKey('bust', pid), 1, 1, FACE_ZOOM, FACE_ZOOM); return [s?.[0] ?? 0.5, s?.[1] ?? 0] }
 const meFaceHitSlide = faceHitSlide(mePid), foeFaceHitSlide = faceHitSlide(foePid)
-const artReady = (im: HTMLImageElement | null): im is HTMLImageElement => im !== null && im.complete && im.naturalWidth > 0
 const calmMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 /**
  * 각성 영상은 전투 전의 짧은 등장 컷에서만, 원래 화면비 그대로 쓴다.
@@ -321,7 +345,8 @@ let entrancePending = false
 let fightWantAt = -1
 const loaded = (im: HTMLImageElement | null): boolean => im === null || (im.complete && im.naturalWidth > 0)
 const fightArtReady = (): boolean => loaded(sprMe) && loaded(sprFoe) && loaded(foeArt) &&
-  loaded(guardArt) && DUEL_SIDES.every(side => loaded(representativeArt[side].basic) && loaded(representativeArt[side].skill))
+  loaded(guardArt) && DUEL_SIDES.every(side => loaded(representativeArt[side].basic) && loaded(representativeArt[side].skill) &&
+    !castWaiting[side] && (castArt[side] === undefined || castReady(side) !== null))
 
 const geometry: ArenaGeometry = { sprites: { me: cfg.me.sprite, foe: cfg.foe.sprite }, representative, px: pxMode,
   viewport: { width: 0, height: 0 }, calm: calmMotion }
@@ -728,7 +753,24 @@ function effectView(side: Side): EffectView {
   return {attacker: frame(side), defender: frame(opponent(side)), reduced: calmMotion}
 }
 
-function effectOrigin(side:Side, strike?:Strike) {
+interface EffectOrigin { from: Point; weapon?: Point; to?: Point; aim?: Point; beat?: number | undefined }
+
+/** 새로 그린 장수: 때리는 칸에 그려진 무기 끝에서 타격과 화살이 나온다. */
+function castOrigin(side: Side, strike?: Strike): EffectOrigin | null {
+  const art = castReady(side), counter = duel.counter
+  if (!art || strike?.contact === 'grapple') return null
+  const grab = strike?.contact === 'counterHit' && counter?.kind === 'grapple'
+  const beat = grab ? counter.lastBeat ?? 0 : 0
+  const row = representativeAttacks[side]?.row
+  const weapon = castWeapon(art.actor, grab ? 'skill' : row === 1 ? 'basicB' : 'basicA', beat)
+  if (!weapon) return null
+  const foot = position(duel[side]), face = duel[side].faceX < 0 ? -1 : 1, scale = duelPixelScale(CAST_CELL)
+  const tip = { x: foot.x + face * weapon.tip.x * scale, y: foot.y + weapon.tip.y * scale }
+  return { from: tip, weapon: tip, beat, ...(strike || rangedRepresentative(weapons[side]) ? {} : { to: tip }) }
+}
+
+function effectOrigin(side:Side, strike?:Strike): EffectOrigin | null | undefined {
+  if (castMembers[side]) return castOrigin(side, strike)
   if (!representatives[side]) return null
   const view=effectView(side)
   if (strike?.contact==='counterHit' && grabMoves[side]) return grabEffectGeometry(duel,side,view,strike)
@@ -764,8 +806,8 @@ function impact(kind: ImpactKind, side: Side, fallback: Point, now: number, stri
 }
 
 function paintsTrail(side: Side): boolean {
-  const hero = representatives[side]
-  return !!hero && hasWeaponTrail(hero.sprite, weapons[side]) && artReady(representativeArt[side].basic)
+  const hero = representatives[side] ?? castMembers[side]
+  return !!hero && hasWeaponTrail(hero.sprite, weapons[side]) && (castMembers[side] ? castReady(side) !== null : artReady(representativeArt[side].basic))
 }
 
 function whiffImpact(side: Side, now: number): void {
@@ -833,7 +875,7 @@ function drawRepresentativeShots(now: number): void {
   }
 }
 
-function grabImpact(side:Side, kit:NonNullable<ReturnType<typeof representativeGrab>>['kit'], now:number, strike:Strike): void {
+function grabImpact(side:Side, kit:NonNullable<ReturnType<typeof weaponGrab>>['kit'], now:number, strike:Strike): void {
   const visual=effectOrigin(side,strike)
   const point=visual?.to ?? strikePoint(strike)
   if (rangedRepresentative(kit)) addRepresentativeShot(kit, visual?.from ?? torso(duel[side]), point, now, true, fanSide(side) ? 'gust' : undefined)
@@ -1137,6 +1179,66 @@ function drawRepresentativeFighter(side: Side, f: Fighter, im: HTMLImageElement)
   return false
 }
 
+/** 새 장수의 그림도 대표 장수 띠(칸 높이 160)와 같은 화소 크기로 그렸다. */
+const CAST_CELL = 160
+
+interface CastState { lost: boolean; now: number; frame: number; atlas: FighterAtlas; reaction: boolean; thrown: boolean }
+
+function castNow(side: Side, f: Fighter, actor: CastActor, s: CastState): { pose: CastPose; face: number; trail?: TrailCue } {
+  const face = f.faceX < 0 ? -1 : 1, counter = duel.counter
+  const still = (): CastPose => castPose(actor, 'idle', calmMotion ? 0 : s.now * CAST_HZ / 1000, true)
+  if (s.lost) return { face, pose: castPose(actor, 'fall', calmMotion ? Infinity : (s.now - endAt) * CAST_HZ / 1000) }
+  if (duel.over !== null) return { face, pose: still() }
+  if (counter?.kind === 'grapple') {
+    if (counter.owner === side) {
+      const elapsed = (duel.t - counter.since) / P.duel.hz, pose = castPose(actor, 'skill', elapsed * CAST_HZ)
+      const beats = grabMoves[side]!.beats, strike = beats.filter(at => elapsed + 1e-9 >= at).length - 1
+      return { face, pose, ...(strike < 0 || !hasWeaponTrail(actor.sprite, weapons[side]) ? {} :
+        { trail: { sprite: actor.sprite, action: 'skill', strike, age: elapsed - beats[strike]! + 1e-9 } }) }
+    }
+    const hurt = s.atlas.plan?.hurt
+    if (s.reaction ? s.frame === (s.atlas.idle[0] ?? 0) : !s.thrown) return { face, pose: still() }
+    return { face, pose: { action: 'hit', index: s.reaction && s.frame === hurt?.[0] ? 0 : actor.actions.hit.length - 1, tick: 0 } }
+  }
+  if (counter?.kind === 'opening') return { face, pose: castPose(actor, counter.owner === side ? 'guard' : 'hit', Infinity) }
+  const swing = representativeAttacks[side]
+  if (f.action === 'attack' && swing?.since === f.since) {
+    const trail = duel.t < swing.hitAt ? undefined :
+      basicTrail(actor.sprite, weapons[side], swing.row, (duel.t - swing.hitAt) / P.duel.hz, (swing.readyAt - swing.hitAt) / P.duel.hz)
+    return { face: swing.face, pose: castSwing(actor, swing, duel.t), ...(trail ? { trail } : {}) }
+  }
+  if (f.action === 'guard') return { face, pose: castPose(actor, 'guard', 0) }
+  if (f.action === 'hit') return { face, pose: castPose(actor, 'hit', (duel.t - f.since) / P.duel.hz * CAST_HZ) }
+  return { face, pose: f.walking ? castPose(actor, 'walk', duel.t / P.duel.hz * CAST_HZ, true) : still() }
+}
+
+function drawCastFighter(side: Side, f: Fighter, s: CastState, tint: string | null): boolean {
+  const art = castReady(side)
+  if (!art) return false
+  const { actor, sheets } = art, { pose, face, trail } = castNow(side, f, actor, s)
+  const frame = actor.actions[pose.action][pose.index]!, sheet = sheets.get(frame.source)!
+  const scale = duelPixelScale(CAST_CELL), [left, top, width, height] = castRect(actor, pose)
+  representativePose[side] = { name: pose.action, cel: pose.index, face }
+  ctx.scale(face * scale, scale)
+  ctx.imageSmoothingEnabled = false
+  snapCelOrigin(ctx, left, top)
+  const rect = trail ? castContactRect(actor, trail.action, trail.strike) : null
+  if (trail && rect) drawWeaponTrail(ctx, 'back', trail, { rect }, calmMotion)
+  ctx.save()
+  if (frame.flip) { ctx.translate(2 * left + width, 0); ctx.scale(-1, 1) }
+  if (tint === null) ctx.drawImage(sheet, ...frame.crop, left, top, width, height)
+  else {
+    tintCv.width = Math.max(width, tintCv.width); tintCv.height = Math.max(height, tintCv.height)
+    tintCx.clearRect(0, 0, width, height); tintCx.imageSmoothingEnabled = false
+    tintCx.globalCompositeOperation = 'source-over'; tintCx.drawImage(sheet, ...frame.crop, 0, 0, width, height)
+    tintCx.globalCompositeOperation = 'source-atop'; tintCx.fillStyle = tint; tintCx.fillRect(0, 0, width, height)
+    ctx.drawImage(tintCv, 0, 0, width, height, left, top, width, height)
+  }
+  ctx.restore()
+  if (trail && rect) drawWeaponTrail(ctx, 'front', trail, { rect }, calmMotion)
+  return true
+}
+
 function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
   const isMe = f === duel.me, atlas = atlasOf(im)
   const side = isMe ? 'me' : 'foe'
@@ -1186,11 +1288,14 @@ function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
   }
   if (paired) ctx.rotate(paired.tilt)
   else if (recoil) ctx.rotate(-f.faceX * recoil * (deflected ? .18 : .035))
-  if (!drawRepresentativeFighter(side, f, im)) {
+  const tint = !reaction && !lost && kind === 'hit' && age < 110 ? 'rgba(255,229,190,.55)' : null
+  const cast = castMembers[side] !== undefined && drawCastFighter(side, f,
+    { lost, now, frame, atlas, reaction: reaction !== null, thrown: paired !== null && paired.frame === atlas.hit }, tint)
+  if (!cast && !drawRepresentativeFighter(side, f, im)) {
     const araWalk = representatives[side]?.sprite === 'ara' && !lost && f.walking && kind === 'idle'
     const walkPath = im.src.includes('/anim-px/') ? 'anim-px/gen-ara.png' : ''
     const registration = araWalk ? (height: number) => walkRegistration(walkPath, frame, height) : undefined
-    sprite(im,paired?.frame ?? frame,0,0,H*.23,f.faceX<0,!reaction && !lost && kind==='hit' && age<110 ? 'rgba(255,229,190,.55)' : null,registration)
+    sprite(im,paired?.frame ?? frame,0,0,H*.23,f.faceX<0,tint,registration)
   }
   ctx.restore()
 }

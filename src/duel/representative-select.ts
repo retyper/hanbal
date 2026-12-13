@@ -1,4 +1,4 @@
-import {duelRepresentatives,duelRepresentative} from './representative-roster.ts'
+import {duelHero,duelHeroes} from './cast-roster.ts'
 import './representative-select.css'
 
 export function showRepresentativeSelect(params:URLSearchParams){
@@ -22,10 +22,10 @@ export function showRepresentativeSelect(params:URLSearchParams){
     const select=document.createElement('select')
     select.name=side
     select.setAttribute('aria-label',label)
-    for(const hero of duelRepresentatives)select.add(new Option(hero.name+' · '+hero.weapon,hero.sprite))
-    select.value=duelRepresentative(params.get(side)??'')?.sprite??defaultHero
+    for(const hero of duelHeroes)select.add(new Option(hero.name+' · '+hero.weapon,hero.sprite))
+    select.value=duelHero(params.get(side)??'')?.sprite??defaultHero
     function portrait(){
-      const hero=duelRepresentative(select.value)!
+      const hero=duelHero(select.value)!
       image.src='realm/bust-hd/'+hero.portrait+'.jpg'
       if (side==='me') gallery.href='omake.html?from=duel&sprite='+encodeURIComponent(hero.sprite)
     }

@@ -47,6 +47,8 @@ export interface RNode {
   readonly lotsOpen?: number
   /** 다 지은 큰 공사 (wonders.ts) — 고을과 함께 넘어간다 · 그 고을을 쥔 나라가 힘을 갖는다. 옛 저장에는 없다 */
   readonly wonder?: import('./wonders.ts').WonderId
+  /** 성벽 밖에 놓아 둔 함정 — 밟힌 만큼 사라진다 (traps.ts). 옛 저장에는 없다 */
+  traps?: import('../field/traps.ts').TrapStock
   /** 토성 궁성 (palace.ts) — 4단 궁궐이 선 도읍은 지킴이 한 단 더 든든하다 */
   walled?: true
   readonly kind: NodeKind
@@ -1183,6 +1185,8 @@ export type Order =
   | { readonly kind: 'arm'; readonly army: string; readonly unit?: UnitKind }
   /** 짓기 (나무의 쓰임) — 제 고을에 목책 또는 (목책이 있으면) 해자. 나무·곡식이 들고 다음 계절부터 선다 (economy.buildCost) */
   | { readonly kind: 'build'; readonly faction: string; readonly node: string; readonly what: BuildWhat }
+  /** 함정 놓기 — 목책을 두른 제 고을에 · 그 달에 바로 놓인다 (traps.ts) */
+  | { readonly kind: 'trap'; readonly faction: string; readonly node: string; readonly what: TrapWhat }
   /** 터 닦기 — 잠긴 터 하나를 연다 (works.ts) */
   | { readonly kind: 'clearLot'; readonly faction: string; readonly node: string }
   /** 큰 공사에 한 단을 붓는다 (wonders.ts) · 큰 잔치를 연다 */
@@ -1202,6 +1206,7 @@ export type Order =
 
 /** 지을 수 있는 것 — 그 고을 꼬리표가 된다 */
 /** earthwall — 흙성 (다벌의 나라 고리 「달벌 흙성」만 · data/customs.ts) */
+export type TrapWhat = import('../field/types.ts').TrapKind
 export type BuildWhat = 'palisade' | 'moat' | 'earthwall'
 
 /**
@@ -1381,6 +1386,9 @@ export type ReportLine =
   | { readonly kind: 'partyBack'; readonly faction: string; readonly party: string; readonly node: string; readonly by: string; readonly back: string; readonly n: number }
   /** 짓기 — 시작했다(done false) · 섰다(done true) */
   | { readonly kind: 'build'; readonly faction: string; readonly node: string; readonly what: BuildWhat; readonly done: boolean }
+  | { readonly kind: 'trap'; readonly faction: string; readonly node: string; readonly what: TrapWhat }
+  /** 싸움에서 밟혀 사라진 함정 수 */
+  | { readonly kind: 'trapUsed'; readonly faction: string; readonly node: string; readonly pit: number; readonly caltrop: number }
   | { readonly kind: 'work'; readonly faction: string; readonly node: string; readonly what: import('./works.ts').WorkWhat; readonly done: boolean; readonly lv?: number }
   | { readonly kind: 'clearLot'; readonly faction: string; readonly node: string; readonly done: boolean }
   /** 큰 공사 (wonders.ts) — pour 한 단을 부었다 · stage 한 단이 다 섰다 · done 다 지었다 · beaten 남이 먼저 지어 몫을 돌려받았다 · lost 고을을 잃어 무너졌다 */

@@ -9,7 +9,7 @@ import type { Order, Realm } from './types.ts'
 
 /** 판을 바꾸는 명령 — 치기 · 짓기 · 뽑기 · 정찰 · 외교 · 혼인 · 개척 · 공작. 답 · 경계 · 장수 맡기기 같은 살림은 세지 않는다 */
 const ACTIVE: ReadonlySet<Order['kind']> = new Set<Order['kind']>([
-  'march', 'assault', 'scout', 'draft', 'settle', 'party', 'plot', 'envoy', 'build', 'work', 'wed', 'expedition', 'hire', 'arm', 'call', 'wonder', 'feast',
+  'march', 'assault', 'scout', 'draft', 'settle', 'party', 'plot', 'envoy', 'build', 'trap', 'work', 'wed', 'expedition', 'hire', 'arm', 'call', 'wonder', 'feast',
 ])
 
 export interface IdleState {

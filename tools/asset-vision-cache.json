@@ -17,11 +17,27 @@
  },
  "gen-ara": {
   "schema": 2,
-  "notes": "Reviewed all 20 regenerated base frames. The bob, dress and chest plate silhouette are consistent with the previous idle model. Both lamellar pauldrons, chest armor plates and sash remain obvious in recoil and defeat. Readable sword in all wielded motions and no visible magenta matte.",
+  "sha1": "860d3ee7a191514aadb808b122634304334b9a37",
+  "same": true,
+  "confidence": 0.6,
   "problems": [],
-  "sha1": "2ed3f44eb82c4be06dd99002e044a18774112f0f",
-  "model": "codex-local-visual",
-  "same": true
+  "model": "claude-opus-5-5",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-ara_hd": {
   "schema": 2,
@@ -32,21 +48,52 @@
   "same": true
  },
  "gen-areum": {
-  "sha1": "35d0e6e2d11e83c8a5a0aee4cf975c8a35e5fdda",
+  "schema": 2,
+  "sha1": "e7d6097d7fa18082dff38395ab2e9348a6a70627",
   "same": true,
-  "confidence": 0.75,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 1
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-aryeong": {
   "schema": 2,
-  "sha1": "2973cd4a03c5e0292e6e5d42ca9f867100210f92",
+  "sha1": "20ab7bb6df25b623e294381c3d4866a227e464bc",
   "same": true,
+  "confidence": 0.6,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Checked the 20 frames. The gold fillet, dark braid, cream waist wrap, divided olive panels, bronze leaf-shaped spear and hanging green pendant continue through standing, stepping and thrust. In 19 the same sash and layered panels are visible while lying away. The original weapon and boots are in frame in standing and attack.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 2
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-aryeong_hd": {
   "schema": 2,
@@ -1034,12 +1081,28 @@
   "at": "2026-12-04"
  },
  "gen-aw1-malgalgi": {
-  "sha1": "21b83925bd22e4aeb281efe316a1be871d55caeb",
+  "schema": 2,
+  "sha1": "4190017ea87ae6680ef777917c5e91a1dcbd0f4c",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 1
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-aw1-mari": {
   "sha1": "4445ff7f7e4d3761f3e66c8901c88b0bd60225bb",
@@ -1246,12 +1309,28 @@
  },
  "gen-aw1-soseono": {
   "schema": 2,
-  "sha1": "df93a0daa137310e4b8ec03b037579ece681450d",
+  "sha1": "a772b3fc4dbb4ca503b26ea09430e373669140c3",
   "same": true,
   "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-08"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-aw1-soseono_hd": {
   "schema": 2,
@@ -1531,25 +1610,13 @@
   "at": "2026-12-02"
  },
  "gen-base-g-38-chopal-palmae": {
-  "sha1": "99f030348135b3fb77d13adae453d1f22ff9a146",
-  "same": false,
-  "confidence": 0.75,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "Face looks younger and boyish with no mustache or goatee; cell 1 is a mature bearded man"
-   },
-   {
-    "cell": 4,
-    "what": "Clean-shaven, youthful face instead of the mature bearded face in cell 1"
-   },
-   {
-    "cell": 5,
-    "what": "Clean-shaven, youthful face instead of the mature bearded face in cell 1"
-   }
-  ],
+  "schema": 2,
+  "sha1": "8b96d29de52d6c1f191b866c5dc6945efbccee0f",
+  "same": true,
+  "confidence": 0.52,
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-13"
  },
  "gen-base-g-40-anya-adan": {
   "sha1": "50eb5cdf6d20313b31ac49f7e1c6447e1b011c1e",
@@ -2426,20 +2493,38 @@
   "at": "2026-12-02"
  },
  "gen-beomi": {
-  "model": "codex-local-visual",
-  "notes": "Checked all 20 frames. Six new attack frames preserve the dark spiky hair, adult face, shoulder mantle, skirt and boots and restore a complete cord-bound stone blade in all six, including full reach in 15. Original run and idle pixels retained.",
+  "schema": 2,
+  "sha1": "4d9728c20f82202e946c402c24a9f8897c5ff4ae",
   "same": true,
-  "problems": [],
-  "sha1": "bf14f3f01117c409100f4a5c184edd53938bf242",
-  "schema": 2
- },
- "gen-bira": {
-  "sha1": "c828f5b5ef78f6bff307f05aa2bb635b7fdee028",
-  "same": true,
-  "confidence": 0.85,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
+ },
+ "gen-bira": {
+  "schema": 2,
+  "sha1": "d71d9f5f24bfd3b19859f718a3d3e4e047dd90ec",
+  "same": true,
+  "confidence": 0.6,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "fallRule": true,
+  "at": "2026-12-13"
  },
  "gen-biryu": {
   "sha1": "1a35a8657e984e6c9df7ad26e145e0746e17de64",
@@ -2458,12 +2543,28 @@
   "at": "2026-12-02"
  },
  "gen-byeol": {
-  "sha1": "77729d96ee43abddbc7db7a5f674f544d3e5b1f3",
+  "schema": 2,
+  "sha1": "351a982674ab3d4e438ff8ea2060fdeb9ff3e599",
   "same": true,
-  "confidence": 0.75,
+  "confidence": 0.5,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 1
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-daemusin": {
   "schema": 2,
@@ -2476,12 +2577,13 @@
   "at": "2026-12-04"
  },
  "gen-daeso": {
-  "sha1": "ae440b0d433a5d2a6426d268298c70c80c923c97",
+  "schema": 2,
+  "sha1": "b1e8937dc77adf7d26fc5c8a9210c76bc4125950",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-13"
  },
  "gen-dalbit": {
   "sha1": "10244bc22186ceb76041da96e7d78f7960039ab8",
@@ -2519,12 +2621,28 @@
   "at": "2026-12-04"
  },
  "gen-danbi": {
-  "sha1": "61190436967d890fe997d1ca9f48436a7318d95f",
+  "schema": 2,
+  "sha1": "2f3da5f4b7b6937debc8c4bf2457108fb2f62cf6",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-dangung": {
   "model": "codex-local-visual",
@@ -2632,12 +2750,14 @@
   "schema": 2
  },
  "gen-gaon": {
-  "sha1": "ededff836de1b5d2a7948478b76d43f675a977d5",
+  "schema": 2,
+  "sha1": "7a2ebefc6ecb78ce63f5a46b7ed03cac6914fa60",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "at": "2026-12-13"
  },
  "gen-geota": {
   "sha1": "2d49e4d3c76f6f430276dfefc0d4f79a18fc1bcd",
@@ -2664,12 +2784,14 @@
   "at": "2026-12-02"
  },
  "gen-goeun": {
-  "sha1": "b09aebc7508047901c671d43dc725cd40d7728a3",
+  "schema": 2,
+  "sha1": "4685b933840a4a4e8d6ba4c0c71bdb094e44cc23",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "at": "2026-12-13"
  },
  "gen-gom": {
   "model": "codex-local-visual",
@@ -2688,12 +2810,28 @@
   "at": "2026-12-02"
  },
  "gen-gureum": {
-  "sha1": "9c1f2ff7b622ed5e7421a712d9d58cfc2ed3973c",
+  "schema": 2,
+  "sha1": "684c558634bc3eef00f14671c2af1eea740b2757",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 2
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-guryema": {
   "sha1": "290b053b2870b1a45fa7d9927e066f67f087d18f",
@@ -2712,12 +2850,14 @@
   "schema": 2
  },
  "gen-haebi": {
-  "model": "codex-local-visual",
-  "sha1": "6a21fa5b0111f5695178aeabb2ac23a9f8109053",
-  "notes": "All 20 compared. Single asymmetric curved axe, not a sledge, stays readable when lifted in 12–14. Corrected recoil 18 shows navy skirt with red trim, tall dark knee/leg covering and boots, the same slender adult and high red-tied hair. Complete pose boundaries.",
+  "schema": 2,
+  "sha1": "6e4f577807b5098b11d85c524826202257442ed2",
   "same": true,
+  "confidence": 0.58,
   "problems": [],
-  "schema": 2
+  "model": "claude-opus-5-5",
+  "fallRule": true,
+  "at": "2026-12-13"
  },
  "gen-haebi_hd": {
   "model": "codex-local-visual",
@@ -2736,29 +2876,61 @@
   "at": "2026-12-02"
  },
  "gen-haesol": {
-  "sha1": "58d765d8624d551e3d73772e1f117eb5e74aacb3",
+  "schema": 2,
+  "sha1": "e041252e9d91145efcebd4f0906d40db12708572",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 1
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-halla": {
-  "sha1": "793040097861ffc6457934764d876265788a64dd",
+  "schema": 2,
+  "sha1": "097c54326b5c9c9339fd7d63742cc43d2aa0d97e",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 1
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-heo": {
   "schema": 2,
-  "sha1": "6f104f4bc80399446624a2c2197adcfc759b9284",
+  "sha1": "f12f50c518e7eb9646939e38ed4b23e4bfd58d98",
   "same": true,
+  "confidence": 0.58,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Checked all 20 frames. The headpiece and face, dark wavy hair, dark navy and gold split panels, bronze boots and gold spear with red tassel remain continuous. The attack changes from braced to extended and retracts to a guard. Both boots and navy panels remain in the side-lying pose.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "at": "2026-12-13"
  },
  "gen-heo_hd": {
   "schema": 2,
@@ -2787,46 +2959,66 @@
   "at": "2026-12-02"
  },
  "gen-hojin": {
-  "sha1": "5f0fd607e464f9992bfc6f01a2e66767708ef8f5",
+  "schema": 2,
+  "sha1": "f581a46a98900ba8b257aff7f0127c32f849968c",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.62,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-13"
  },
  "gen-hwalmi": {
-  "sha1": "33bace43552423c34ccfb0ce4a11c2b7f3cec50a",
+  "schema": 2,
+  "sha1": "2aae25dffd0240ca9e7b77a7f53d2634f18d3d3c",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-hyeokgeose": {
   "schema": 2,
-  "sha1": "3b4534cd4132beee36c0d72247d04c8fb0caf2a9",
+  "sha1": "f9ef0ef3326f6fb7842a13871975034fc170548b",
   "same": true,
+  "confidence": 0.58,
   "problems": [],
-  "confidence": null,
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty frames. Frames 14–15 retain the gilded sword and pale-gold pattern from the same master. The tip is inside the cell and the hair, headband and pose match the unchanged attack and recovery.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "at": "2026-12-13"
  },
  "gen-hyeopbo": {
-  "sha1": "afa93eea838b5efa3e8fb4f0550dc33cab9e61eb",
+  "schema": 2,
+  "sha1": "9f50753e9453f2a5243c9c7a6b178b5e2dc870ff",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.38,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-13"
  },
  "gen-irang": {
-  "sha1": "14346d4cfa99bcef0df44ef1dea2d22718c49d28",
+  "schema": 2,
+  "sha1": "bbf077c186096eebecb5441d73b2565ec3859825",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "at": "2026-12-13"
  },
  "gen-jibaekho": {
   "sha1": "d9dc108710204f049efc0ff26bed4d1e25204e76",
@@ -2861,12 +3053,13 @@
   "at": "2026-12-02"
  },
  "gen-jumong": {
-  "sha1": "7c8a5bd21d2d9e046680ca5a860515c658184842",
+  "schema": 2,
+  "sha1": "8e36173e947ae8ea830fd3f2a15aa40d2e34040e",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-13"
  },
  "gen-keundol": {
   "schema": 2,
@@ -2904,20 +3097,38 @@
   "at": "2026-12-04"
  },
  "gen-malgalgi": {
-  "sha1": "8fbe173591c854de4ad9ddaae311c3ba146bfb3b",
+  "schema": 2,
+  "sha1": "3d6a36a8419d84cf03233768c28562dee83e6f3b",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-mari": {
-  "sha1": "0dee04a8f5328695e3edaa170f32ee70c13cedc2",
+  "schema": 2,
+  "sha1": "e6d5d1717a7a704f8d3e1b7466359b55424078b0",
   "same": true,
-  "confidence": 0.86,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-13"
  },
  "gen-maro": {
   "same": true,
@@ -2978,12 +3189,28 @@
   "at": "2026-12-04"
  },
  "gen-noeul": {
-  "sha1": "d5e7400e71b6f45d57a9b1bcfc336e9c2b8b0344",
+  "schema": 2,
+  "sha1": "19838fa6629f9792301f50cf5f1adf07dc4f0755",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-nuri": {
   "schema": 2,
@@ -3031,12 +3258,13 @@
   "at": "2026-12-04"
  },
  "gen-oi": {
-  "sha1": "1fb6fb821a1550afcabf3813c2cbe81681bc7868",
+  "schema": 2,
+  "sha1": "308d481f19677a3f263c0e5a483d8f157b27f345",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-13"
  },
  "gen-olddaeso": {
   "sha1": "8998d896185f4ea7981b7f8417f73ec312c2b7e2",
@@ -3048,11 +3276,12 @@
  },
  "gen-onjo": {
   "schema": 2,
-  "notes": "Reviewed all 20 regenerated poses. The same adult face and gold crown, deep navy embroidered robe, brass lamellar and black fur are preserved through movement. Chest and shoulder armor stay visible in stance, walk, preparation and recovery. The darkest fur remains visible under or behind the draped robe and through defeat. Long sword is uncut.",
+  "sha1": "6a01ec7b8070e67f6d6c46fa78d7da14683d724a",
+  "same": true,
+  "confidence": 0.56,
   "problems": [],
-  "sha1": "6dc32a603d7177a2d3095efc4b5071cec1fade59",
-  "model": "codex-local-visual",
-  "same": true
+  "model": "claude-opus-5-5",
+  "at": "2026-12-13"
  },
  "gen-onjo_hd": {
   "schema": 2,
@@ -3122,12 +3351,29 @@
   "at": "2026-12-04"
  },
  "gen-soebi": {
-  "sha1": "93ae5e6e180e13dddc5b799e7420f49356a02b36",
+  "schema": 2,
+  "sha1": "be37151595d29c926e307a2e278a688238ced573",
   "same": true,
-  "confidence": 0.7,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 1
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-soebo": {
   "schema": 2,
@@ -3171,29 +3417,62 @@
   "notes": "All 20 frames compared. Recoil now matches the same dark short beard and young face and navy robe, brass tassels, double-feather helmet, quiver and short curved bow. Only frame 18 changes."
  },
  "gen-sori": {
-  "sha1": "9ebb16ceb99c202f95d37a75a5fb94f9c40757ad",
+  "schema": 2,
+  "sha1": "33195812e26f2e383dbf3fda7709dfe79459e9fb",
   "same": true,
-  "confidence": 0.72,
+  "confidence": 0.5,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-soseono": {
   "schema": 2,
-  "sha1": "720a94557174ad2675e78f8cbfa7c6dd42035340",
+  "sha1": "cef915b90e2dfcd7121bf39d5e0851bb9b98665c",
   "same": true,
-  "confidence": 0.62,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-04"
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-suro": {
-  "sha1": "106db8caa1c89b4c2db3ca7f23b606323d8d6eba",
+  "schema": 2,
+  "sha1": "d886dc5b0425edfeef632539cf56d214c11e4e1a",
   "same": true,
-  "confidence": 0.88,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "at": "2026-12-13"
  },
  "gen-tahae": {
   "sha1": "b897ed45eeba43c8f8083b78b233bd3d4e525ae1",

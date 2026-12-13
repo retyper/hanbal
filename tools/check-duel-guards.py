@@ -9,39 +9,32 @@ from PIL import Image
 REALM = Path(__file__).resolve().parents[1] / 'public/realm'
 ACTORS = ('jumong', 'base-g-38-chopal-palmae', 'gaon', 'malgalgi')
 CELL = (208, 160)
-TILE = 5
 
 
 def solid_bounds(image):
     return image.getchannel('A').point(lambda alpha: 255 if alpha >= 192 else 0).getbbox()
 
 
-def tiles(image, region):
-    """Collect detailed opaque patches, excluding transparent canvas and flat fills."""
-    left, top, right, bottom = region
-    for y in range(top, bottom - TILE + 1):
-        for x in range(left, right - TILE + 1):
-            patch = image.crop((x, y, x + TILE, y + TILE))
-            if patch.getchannel('A').getextrema()[0] < 200 or len(patch.getcolors()) < 8:
-                continue
-            yield (x, y), patch.tobytes()
+def same_person(original, figure):
+    """통째로 새로 그린 그림끼리 견준다(12-13). 화소를 오려 붙였는지가 아니라 머리와 몸통의 물감이 같은 사람 것인지 본다."""
+    def inks(image):
+        l, t, r, b = solid_bounds(image); h = b - t; out = []
+        for top, bottom in ((0, .30), (.30, .62)):
+            c = Counter((R >> 5, G >> 5, B >> 5) for R, G, B, A in image.crop((l, t + round(top*h), r, t + round(bottom*h))).getdata() if A >= 200)
+            n = sum(c.values()); out.append({k: v / n for k, v in c.items()})
+        return out
+    return min(sum(min(a.get(k, 0), b.get(k, 0)) for k in a) for a, b in zip(inks(original), inks(figure)))
 
 
-def rigid_matches(original, guard, region, neutral_to_guard):
-    """Count source patches that survived at the same scale and share one translation."""
-    dx, dy = neutral_to_guard
-    offsets = Counter()
-    left, top, right, bottom = region
-    search = (max(0,left+dx-25), max(0,top+dy-16),
-              min(guard.width,right+dx+25), min(guard.height,bottom+dy+16))
-    matches = {}
-    for pos, value in tiles(guard, search):
-        matches.setdefault(value, []).append(pos)
-    for (x, y), value in tiles(original, region):
-        for gx, gy in matches.get(value, ()):
-            if abs(gx-x-dx) <= 25 and abs(gy-y-dy) <= 16:
-                offsets[gx-x,gy-y] += 1
-    return max(offsets.values(), default=0)
+SAME_PERSON = .72  # 같은 장수 .78~.81, 가장 닮은 남남(아라와 소리) .68
+
+
+def nearest_ink(alpha, point, reach=5):
+    """손으로 찍은 관절은 윤곽에서 몇 화소 벗어날 수 있다. 가장 가까운 몸 화소로 옮겨 잇는다."""
+    x, y = map(round, point)
+    near = [(abs(dx) + abs(dy), x + dx, y + dy) for dx in range(-reach, reach+1) for dy in range(-reach, reach+1)
+            if 0 <= x+dx < alpha.width and 0 <= y+dy < alpha.height and alpha.getpixel((x+dx, y+dy)) >= 192]
+    return min(near)[1:] if near else (x, y)
 
 
 def guard_reads_as_defense(actor, guard, pose):
@@ -54,15 +47,14 @@ def guard_reads_as_defense(actor, guard, pose):
     if abs(foot[0]-back_foot[0]) < 50:
         return False
     if actor == 'jumong':
-        return max(near_hand[1], far_hand[1]) <= head[1]+18 and min(y for _, y in weapon) <= head[1]-18
+        # 활을 얼굴부터 허리 앞까지 세우고 빈손은 가슴 앞에 든다
+        return (min(y for _, y in weapon) <= head[1] and max(y for _, y in weapon) >= neck[1]+20 and
+                max(x for x, _ in weapon) > head[0]+20 and max(near_hand[1], far_hand[1]) <= hip[1])
     if actor == 'base-g-38-chopal-palmae':
         return near_hand[1] <= neck[1] and far_hand[1] <= neck[1]+16 and near_hand[0] > head[0]+8
     if actor == 'gaon':
-        # The bronze bell guards the chest; the ward must be visible in front of the open palm.
-        if far_hand[0] < head[0]+28 or near_hand[1] >= hip[1]-12:
-            return False
-        area = guard.crop((far_hand[0]+5, far_hand[1]-39, guard.width, far_hand[1]+29))
-        return sum(a>140 and r>155 and r>g and g>b+14 for r,g,b,a in area.getdata()) >= 12
+        # 방울을 얼굴 앞에 들고 다른 팔로 가슴을 가린다
+        return min(y for _, y in weapon) <= neck[1] and max(x for x, _ in weapon) > head[0]+8 and max(near_hand[1], far_hand[1]) < hip[1]-12
     return max(near_hand[1], far_hand[1]) <= neck[1]+7 and min(near_hand[0], far_hand[0]) > head[0]
 
 
@@ -110,11 +102,12 @@ def check_gaon_supporting_hand(basic, poses):
     """Use the painted joints to check the new full-body attack cels."""
     from collections import deque
 
-    def connects(alpha, start, finish, margin=4):
+    def connects(alpha, start, finish, margin=12):
         left = max(0, min(start[0], finish[0])-margin)
         right = min(CELL[0], max(start[0], finish[0])+margin+1)
         top = max(0, min(start[1], finish[1])-margin)
         bottom = min(CELL[1], max(start[1], finish[1])+margin+1)
+        start, finish = nearest_ink(alpha, start), nearest_ink(alpha, finish)
         visiting = deque([start])
         seen = {start}
         while visiting:
@@ -142,14 +135,14 @@ def check_gaon_supporting_hand(basic, poses):
 
         pose = poses[str(cel)]
         _, neck, hip, _, right_elbow, right_hand, _, left_elbow, left_hand, _, rear_boot, _, front_boot = map(tuple, pose['j'])
-        grip, throat, mouth = map(tuple, pose['w'])
+        grip, throat, mouth = map(tuple, pose['w'][:3])  # 때리는 칸에는 나팔 아랫입술 점이 하나 더 있다
 
         if not connects(alpha, left_hand, left_elbow):
             yield f'gaon basic {cel} supporting fingers are disconnected from the sleeve'
         bell_connections = ((right_elbow, right_hand), (right_hand, grip), (grip, throat), (throat, mouth))
         if not all(connects(alpha, a, b) for a, b in bell_connections):
             yield f'gaon basic {cel} bell, hand and sleeve must stay connected'
-        if not all(alpha.getpixel(boot) >= 192 for boot in (rear_boot, front_boot)):
+        if not all(alpha.getpixel(nearest_ink(alpha, boot)) >= 192 for boot in (rear_boot, front_boot)):
             yield f'gaon basic {cel} missing a boot at the foot line'
 
         if cel in (4, 12):
@@ -173,7 +166,6 @@ def check():
         base = Image.open(REALM/f'anim-px/gen-{actor}.png').convert('RGBA')
         idle = base.crop((0,0,w,h))
         # The four new braces retain their own neutral boot materials under the bent knees.
-        leg_source = idle
         guard = atlas.crop((column*CELL[0],0,(column+1)*CELL[0],CELL[1]))
         if not guard_reads_as_defense(actor,guard,rig[actor]['guard']):
             failures.append(f'{actor}: guard silhouette or weapon does not cover front')
@@ -195,12 +187,10 @@ def check():
                     failures.append(f'{actor} basic {cel} proportions, materials or planted feet')
             continue
         # Decorative hats, hair, facial features and boot materials should survive changing arms.
-        head = rigid_matches(idle,guard,(l,t,r,t+round(.43*height)),neutral_to_guard)
-        ll,lt,lr,lb = solid_bounds(leg_source)
-        leg = rigid_matches(leg_source,guard,(ll,lb-round(.30*height),lr,lb),neutral_to_guard)
+        person = same_person(idle, guard)
         ratio = (gb-gt)/height
-        print(f'{actor}: height {gb-gt}/{height} ({ratio:.3f}), rigid head {head}, lower leg {leg}')
-        if not (.87 <= ratio <= 1.07 and head >= 8 and leg >= 8 and
+        print(f'{actor}: height {gb-gt}/{height} ({ratio:.3f}), same person {person:.2f}')
+        if not (.87 <= ratio <= 1.07 and person >= SAME_PERSON and
                 abs(gb - (b + neutral_to_guard[1])) <= 2 and gl > 0 and gr < CELL[0]):
             failures.append(actor)
         basic = Image.open(REALM/f'raid/basic-{actor}.webp').convert('RGBA')
@@ -217,10 +207,9 @@ def check():
                 'gaon': (0,0,0,0),
             }[actor][idx]
             neutral = base.crop((ref_cel*w,0,(ref_cel+1)*w,h))
-            head_matches = rigid_matches(neutral,pose,(l,t,r,t+round(.43*height)),
-                                         (104-w//2,150-entry['feet']))
-            if not (.88 <= (bb-bt)/height <= 1.07 and head_matches >= 8):
-                failures.append(f'{actor} basic {cel} height={bb-bt}, rigid head={head_matches}')
+            person = same_person(neutral, pose)
+            if not (.88 <= (bb-bt)/height <= 1.07 and person >= SAME_PERSON):
+                failures.append(f'{actor} basic {cel} height={bb-bt}, same person={person:.2f}')
     if failures:
         raise SystemExit('Guard identity/registration failed: ' + ', '.join(failures))
 

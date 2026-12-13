@@ -18,13 +18,13 @@ async function prepare(source: HTMLImageElement): Promise<Surface> {
   if (typeof OffscreenCanvas !== 'undefined' && typeof Worker !== 'undefined' && typeof createImageBitmap === 'function') {
     let worker: Worker | undefined
     try {
-      const bitmap = await createImageBitmap(source)
       worker = new Worker(new URL('./viewGroundWorker.ts', import.meta.url), {type:'module'})
       const job = worker
       return await new Promise<ImageBitmap>((resolve,reject) => {
         job.onmessage = event => resolve(event.data as ImageBitmap)
         job.onerror = reject
-        job.postMessage(bitmap,[bitmap])
+        // 그림을 푸는 일까지 일꾼에게 맡긴다 (여기서 풀면 싸움 시작에 화면이 1초 멈췄다)
+        job.postMessage(new URL(source.currentSrc || source.src, location.href).href)
       })
     } catch { /* The same material can be prepared on the main canvas. */ }
     finally { worker?.terminate() }

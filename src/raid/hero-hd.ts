@@ -1,5 +1,7 @@
 /** Native master rebake only. Missing entries deliberately retain their approved base assets. */
 export const HERO_HD: Readonly<Record<string, string>> = {
+  'anim-px/gen-aryeong.png': 'anim-px/gen-aryeong_hd.png',
+  'anim-px/gen-heo.png': 'anim-px/gen-heo_hd.png',
   'anim-px/gen-jumong.png': 'anim-px/gen-jumong_hd.png',
   'anim-px/gen-haebi.png': 'anim-px/gen-haebi_hd.png',
   'anim-px/gen-gaon.png': 'anim-px/gen-gaon_hd.png',
@@ -19,8 +21,6 @@ export const HERO_HD: Readonly<Record<string, string>> = {
   'anim-px/gen-aw1-base-w-36-baekje-maena.png': 'anim-px/gen-aw1-base-w-36-baekje-maena_hd.png',
   'anim-px/gen-base-w-21-baekje-court-dancer.png': 'anim-px/gen-base-w-21-baekje-court-dancer_hd.png',
   'anim-px/gen-maenun.png': 'anim-px/gen-maenun_hd.png',
-  'anim-px/gen-aryeong.png': 'anim-px/gen-aryeong_hd.png',
-  'anim-px/gen-heo.png': 'anim-px/gen-heo_hd.png',
   'anim-px/gen-dangung.png': 'anim-px/gen-dangung_hd.png',
   'anim-px/gen-aw1-hogong.png': 'anim-px/gen-aw1-hogong_hd.png',
   'anim-px/gen-hogong.png': 'anim-px/gen-hogong_hd.png',
@@ -31,9 +31,7 @@ export const HERO_HD: Readonly<Record<string, string>> = {
   'anim-px/gen-aw1-jumong.png': 'anim-px/gen-aw1-jumong_hd.png',
   'anim-px/gen-aw1-dangung.png': 'anim-px/gen-aw1-dangung_hd.png',
   'anim-px/gen-aw1-onjo.png': 'anim-px/gen-aw1-onjo_hd.png',
-  'anim-px/gen-onjo.png': 'anim-px/gen-onjo_hd.png',
   'anim-px/gen-aw1-haedal.png': 'anim-px/gen-aw1-haedal_hd.png',
-  'anim-px/gen-hojin.png': 'anim-px/gen-hojin_hd.png',
   'anim-px/gen-haedal.png': 'anim-px/gen-haedal_hd.png',
   'anim-px/gen-jinha.png': 'anim-px/gen-jinha_hd.png',
   'anim-px/gen-soseono.png': 'anim-px/gen-soseono_hd.png',
@@ -61,6 +59,8 @@ export const HERO_HD: Readonly<Record<string, string>> = {
 
 /** NativeHD atlas stays within4096 before upload: frame order is row-major,20 frames. */
 export const HERO_HD_SHEETS: Readonly<Record<string, { cell: readonly [number, number]; cols: number }>> = {
+  'anim-px/gen-heo_hd.png': { cell: [704, 320], cols: 5 },
+  'anim-px/gen-aryeong_hd.png': { cell: [672, 320], cols: 6 },
   'anim-px/gen-jumong_hd.png': { cell: [384, 320], cols: 10 },
   'anim-px/gen-haebi_hd.png': { cell: [400, 320], cols: 10 },
   'anim-px/gen-gaon_hd.png': { cell: [416, 320], cols: 9 },
@@ -98,7 +98,6 @@ export const HERO_HD_SHEETS: Readonly<Record<string, { cell: readonly [number, n
   'anim-px/gen-aw1-base-w-56-dongokjeo-sogeum_hd.png': { cell: [352, 320], cols: 11 },
   'anim-px/gen-aw1-base-w-53-hwanna-gabi_hd.png': { cell: [336, 320], cols: 12 },
   'anim-px/gen-aw1-base-w-38-sangdang-bulmae_hd.png': { cell: [336, 320], cols: 12 },
-  'anim-px/gen-aryeong_hd.png': { cell: [608, 320], cols: 6 },
   'anim-px/gen-areum_hd.png': { cell: [464, 320], cols: 8 },
   'anim-px/gen-base-w-38-sangdang-bulmae_hd.png': { cell: [400, 320], cols: 10 },
   'anim-px/gen-base-w-36-baekje-maena_hd.png': { cell: [384, 320], cols: 10 },
@@ -139,7 +138,6 @@ export const HERO_HD_SHEETS: Readonly<Record<string, { cell: readonly [number, n
   'anim-px/gen-gomok_hd.png': { cell: [416, 320], cols: 9 },
   'anim-px/gen-aw1-base-g-38-chopal-palmae_hd.png': { cell: [400, 320], cols: 10 },
   'anim-px/gen-mir_hd.png': { cell: [400, 320], cols: 10 },
-  'anim-px/gen-heo_hd.png': { cell: [528, 320], cols: 7 },
   'anim-px/gen-aw1-mir_hd.png': { cell: [352, 320], cols: 11 },
   'anim-px/gen-aw1-jumong_hd.png': { cell: [352, 320], cols: 11 },
   'anim-px/gen-aw1-heo_hd.png': { cell: [528, 320], cols: 7 },

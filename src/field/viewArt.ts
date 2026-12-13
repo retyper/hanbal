@@ -47,6 +47,8 @@ export interface Art {
   base: string
   manifest: Record<string, Entry> | null
   fieldUnits?: Record<string, Entry>
+  /** 이번 프레임에 새로 구운 병사 그림 수 — 한 장까지만 (프레임마다 화면 쪽이 0 으로 되돌린다) */
+  baked?: number
   strips: Map<string, { ready: boolean; strip: Strip }>
   ground: HTMLImageElement
   pieces: Map<string, HTMLImageElement>
@@ -54,11 +56,19 @@ export interface Art {
   propMan?: Record<string, { seasons?: Record<string, string> }> | null
 }
 
-const load = (src: string): HTMLImageElement => { const i = new Image(); i.decoding = 'async'; i.src = src; return i }
+/** 다 풀린(디코드된) 그림 — 안 풀린 그림을 캔버스에 찍으면 그 프레임이 풀릴 때까지 멈춘다 (싸움 시작의 끊김 · 12-14) */
+const decoded = new WeakSet<HTMLImageElement>()
+const load = (src: string): HTMLImageElement => {
+  const i = new Image(); i.decoding = 'async'; i.src = src
+  const done = (): void => { decoded.add(i) }
+  if (typeof i.decode === 'function') i.decode().then(done, done); else decoded.add(i)
+  return i
+}
+const usable = (i: HTMLImageElement): boolean => i.complete && i.naturalWidth > 0 && decoded.has(i)
 
 export function loadArt(base: string): Art {
   const art: Art = { base, manifest: null, strips: new Map(), ground: load(`${base}raid/ground-forest.webp`), pieces: new Map() }
-  fetch(`${base}anim-px/field-units/manifest.json`).then(r => r.json()).then((units: Record<string, Entry>) => { art.fieldUnits = units }).catch(() => {})
+  fetch(`${base}anim-px/field-units/manifest.json`).then(r => r.json()).then((units: Record<string, Entry>) => { art.fieldUnits = units }).catch(() => { art.fieldUnits = {} })
   fetch(`${base}anim-px/manifest.json`).then(r => r.json()).then((m: Record<string, Entry>) => { art.manifest = m }).catch(() => { art.manifest = {} })
   return art
 }
@@ -72,10 +82,11 @@ export function bakeLayout(cw: number, ch: number, n: number, wantH: number, max
 }
 
 /** 띠를 구워 캔버스 한 장으로 (mirror 면 칸마다 좌우를 뒤집어서) */
-export function bakeSheet(src: CanvasImageSource, cw: number, ch: number, n: number, lay: { fw: number; fh: number; cols: number; rows: number }, mirror: boolean): HTMLCanvasElement {
+export function bakeSheet(src: CanvasImageSource, cw: number, ch: number, n: number, lay: { fw: number; fh: number; cols: number; rows: number }, mirror: boolean, read = false): HTMLCanvasElement {
   const cv = document.createElement('canvas')
   cv.width = lay.cols * lay.fw; cv.height = lay.rows * lay.fh
-  const g = cv.getContext('2d') as CanvasRenderingContext2D
+  // 구운 뒤 화소를 읽을 판은 처음부터 메모리에 둔다 (그래픽 카드에서 되읽으면 0.3~0.5초씩 멈췄다)
+  const g = cv.getContext('2d', read ? { willReadFrequently: true } : undefined) as CanvasRenderingContext2D
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'
   for (let i = 0; i < n; i++) {
     const dx = (i % lay.cols) * lay.fw, dy = Math.floor(i / lay.cols) * lay.fh
@@ -115,9 +126,9 @@ function makeStrip(img: CanvasImageSource, e: Entry, n: number, specKey: string,
   const wantH = e.cell[1] * drawH / e.bodyPx * F.bakeUpPermille / 1000
   const lay = bakeLayout(e.cell[0], e.cell[1], n, wantH, F.bakeMaxPx)
   const r = lay.fh / e.cell[1]
-  const base = bakeSheet(img, e.cell[0], e.cell[1], n, lay, false)
+  const base = bakeSheet(img, e.cell[0], e.cell[1], n, lay, false, dye !== undefined)
   if (dye) {
-    const maskSheet = bakeSheet(dye.mask, e.cell[0], e.cell[1], n, lay, false)
+    const maskSheet = bakeSheet(dye.mask, e.cell[0], e.cell[1], n, lay, false, true)
     const ctx = base.getContext('2d')!
     const pixels = ctx.getImageData(0, 0, base.width, base.height)
     const data = maskSheet.getContext('2d')!.getImageData(0, 0, base.width, base.height).data
@@ -154,10 +165,38 @@ export function fieldUnitStrip(art: Art, kind: string, side: 0 | 1, extra = fals
   const cached = art.strips.get(key)
   if (cached) return cached.strip
   const source = combatImage(art, path + '.png'), mask = combatImage(art, path + '-mask.png')
-  if (!source || !mask) return null
+  if (!source || !mask || (art.baked ?? 0) > 0) return null
+  art.baked = 1
   const strip = makeStrip(source, entry, extra ? 22 : CELLS, kind, false, { mask, side })
   art.strips.set(key, { ready: true, strip })
   return strip
+}
+
+/** 이 병종의 새 그림을 아직 받는 중인가 — 그동안 옛 그림을 대신 굽지 않는다 (두 벌을 굽느라 멈췄다) */
+export function fieldUnitPending(art: Art, kind: string): boolean {
+  if (art.fieldUnits === undefined) return true
+  if (!art.fieldUnits[kind]) return false
+  // 받다가 깨진 것만 옛 그림으로 넘어간다
+  return ![`${kind}.png`, `${kind}-mask.png`].some(f => {
+    const img = art.pieces.get(`anim-px/field-units/${f}`)
+    return img !== undefined && img.complete && img.naturalWidth === 0
+  })
+}
+
+/** 싸움에 나오는 병종 그림을 미리 굽는다 — 한 번 부를 때 한 장만 (한 프레임에 몰리지 않게). 다 됐으면 true */
+export function warmFieldUnits(art: Art, kinds: readonly string[]): boolean {
+  if (art.manifest === null || art.fieldUnits === undefined) return false
+  let waiting = false
+  for (const kind of kinds) {
+    if (!art.fieldUnits[kind]) continue
+    for (const side of [0, 1] as const) for (const extra of [false, true]) {
+      if (fieldUnitStrip(art, kind, side, extra)) continue
+      const name = `anim-px/field-units/${kind}${extra ? '-extra' : ''}`
+      const broken = [`${name}.png`, `${name}-mask.png`].some(f => { const img = art.pieces.get(f); return img !== undefined && img.complete && img.naturalWidth === 0 })
+      if (!broken) waiting = true
+    }
+  }
+  return !waiting
 }
 
 function stripFile(art: Art, key: string, specKey: string, n: number): Strip | null {
@@ -236,7 +275,7 @@ export function propImg(art: Art, name: string, season: string | null = null): H
     i = load(`${art.base}field-props/${file}`)
     art.pieces.set(key, i)
   }
-  return i.complete && i.naturalWidth > 0 ? i : null
+  return usable(i) ? i : null
 }
 export function battleBanner(art: Art, side: 0 | 1): HTMLImageElement | null {
   const flag = flagIcon(fieldNations[side]) ?? (side === 0 ? 'nflag-anya' : 'nflag-bullae')
@@ -253,13 +292,13 @@ export function combatImage(art: Art, key: string): HTMLImageElement | null {
     if (typeof Image === 'undefined') return null
     img = load(art.base + key); art.pieces.set(key, img)
   }
-  return img.complete && img.naturalWidth > 0 ? img : null
+  return usable(img) ? img : null
 }
 
 export function pieceImg(art: Art, name: string): HTMLImageElement | null {
   let i = art.pieces.get(name)
   if (i === undefined) { i = load(`${art.base}fx/field/${name}.png`); art.pieces.set(name, i) }
-  return i.complete && i.naturalWidth > 0 ? i : null
+  return usable(i) ? i : null
 }
 
 const riverUniform: Entry = { cell: [160, 160], feet: 145, bodyPx: 124, kind: 'soldier' }
@@ -294,11 +333,11 @@ export function riverFortTroop(art: Art, kind: string, side: number): Strip | nu
 /** 그 그림을 아직 받는 중인가 (받다 실패했으면 false — 그때는 옛 바닥으로 그린다) */
 export function riverFortPending(art: Art, name: string): boolean {
   const img = art.pieces.get(`riverfort:${name}`)
-  return img === undefined || !img.complete
+  return img === undefined || !img.complete || (img.naturalWidth > 0 && !decoded.has(img))
 }
 export function riverFortImage(art: Art, name: string): HTMLImageElement | null {
   const key = `riverfort:${name}`
   let img = art.pieces.get(key)
   if (!img) { img = load(`${art.base}field-riverfort/${name}.webp`); art.pieces.set(key, img) }
-  return img.complete && img.naturalWidth > 0 ? img : null
+  return usable(img) ? img : null
 }

@@ -164,13 +164,22 @@ export function drawMapCanvas(cv: HTMLCanvasElement, data: MapCanvasData, view: 
     c.stroke(path(d))
   }
 
-  // 1. 땅빛 — 뭍 안에서만
+  /** 우리 땅 둘레 — 아래 넓고 옅은 우리 빛 + 위 또렷한 짙은 파랑 한 줄 (내 땅은 늘 파랑 · 메모리 show-not-read) */
+  const mySoft = (d: string, s: NonNullable<MapCanvasData['soft']>): void => {
+    line(d, data.myLand, s.underPx * u, s.underA)
+    line(d, s.myLine, s.linePx * u, s.lineA)
+  }
+
+  // 1. 땅빛(뭍 안에서만)과 금
   if (!view.hideTerr) {
     g.save()
     if (data.land !== '') g.clip(path(data.land), data.landRule)
     // evenodd — 편 국경의 고리는 돌아가는 쪽이 제각각이고 땅 속 섬(남의 땅)이 구멍이다 (곧은 구역 조각은 겹치지 않아 결과가 같다)
     for (const f of data.fills) { g.globalAlpha = f.a; g.fillStyle = f.col; g.fill(path(f.d), 'evenodd') }
     if (data.band !== null) { g.globalAlpha = 1; g.drawImage(data.band, 0, 0, W, H) }
+    g.restore()
+    // 금은 뭍으로 자르지 않는다 — 자르면 강을 건널 때와 바닷가에서 끊어진 조각으로 뜬다 (형 12-14). 금 자체가 해안을 따라 구워져 있다
+    g.save()
     for (const x of data.rims) {
       g.save()
       g.clip(path(x.own), 'evenodd')
@@ -179,12 +188,8 @@ export function drawMapCanvas(cv: HTMLCanvasElement, data: MapCanvasData, view: 
     }
     if (view.near) for (const t of data.towns) line(t.d, t.col, data.px.town * u, t.a, [data.px.townDash * u, data.px.townDash * 0.8 * u])
     for (const k of data.inks) line(k.d, '#1a120a', data.px.ink * u, k.a)
-    if (data.gold !== '' && data.soft !== undefined) {
-      // 아래 넓고 옅은 우리 빛 + 위 또렷한 짙은 파랑 한 줄 (내 땅은 늘 파랑 · 메모리 show-not-read)
-      const s = data.soft
-      line(data.gold, data.myLand, s.underPx * u, s.underA)
-      line(data.gold, s.myLine, s.linePx * u, s.lineA)
-    } else if (data.gold !== '') {
+    if (data.gold !== '' && data.soft !== undefined) mySoft(data.gold, data.soft)
+    else if (data.gold !== '') {
       const w = data.px.myEdge * u
       // 숨 쉬던 빛 대신 가만한 번짐 한 겹 — 움직임이 없어도 우리 땅이 도드라진다
       line(data.gold, data.myLand, w * 2.2, 0.16)

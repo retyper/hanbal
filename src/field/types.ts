@@ -67,6 +67,8 @@ export const OP_BREACH = 11
 export const OP_CAPTURE_HERO = 12
 /** Duel result: g=3, u=-1 (loss), 0 (draw), or 1 (win), v=0. */
 export const OP_DUEL = 13
+/** 공격하며 이동 (어택 땅) — 그 자리까지 가며 닿는 적과 스스로 싸우고, 다 치우면 이어서 간다 */
+export const OP_SWEEP = 15
 /** Army formation: g=0, u=preset index, v=1 for deployment or 0 for marching. */
 export const OP_FORMATION = 14
 
@@ -126,6 +128,8 @@ export interface Squad {
   direct?: 1 | undefined
   /** 도하 뒤 진형을 회복하는 남은 틱. 마른 땅에서만 줄어든다. */
   wet?: number
+  /** 함정 구덩이에 빠져 못 움직이는 남은 틱 */
+  snag?: number
   id: number
   side: 0 | 1
   grp: Grp
@@ -140,6 +144,10 @@ export interface Squad {
   goal: Point | null
   /** 이동 명령의 도착 방향(16방위)과 폭(천분율) */
   formation?: MoveFormation
+  /** 사람이 보낸 자리 — 닿은 뒤(또는 어택 땅으로 가는 동안) 이 자리를 지키며 닿는 적과 스스로 맞선다 */
+  post?: Point
+  /** 어택 땅으로 가는 중 (닿으면 걷힌다) */
+  sweep?: 1
   /** 직접 돌파 명령으로 지정한 시설의 id. */
   breach?: number
   /** 앞줄 자세 0 돌격 · 1 방진 · 2 길 트기 · 3 기본(STANCE_NONE · 세모에 안 낀다) (활·기병은 무시) */
@@ -284,7 +292,7 @@ export interface FieldInput { tick: number; g: InputGroup; op: number; u: number
  * 사기 문턱: 처음 사기의 P.field.waverPermille(70%) 아래 = 흔들림 · P.realm.tacBreakMorale(55%) 아래 = 무너짐(rout · flee).
  * 줄은 끝없이 자라지 않는다: 마지막 eventKeepSec 초만 남긴다 (화면은 읽은 마지막 틱 뒤의 줄만 읽는다)
  */
-export type FieldEventKind = 'reinf' | 'heroDash' | 'heroSkill' | 'heroDown' | 'heroUp' | 'impact' | 'rout' | 'gateBreak' | 'volley' | 'loss' | 'omen' | 'flankHit' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroBash'
+export type FieldEventKind = 'trap' | 'reinf' | 'heroDash' | 'heroSkill' | 'heroDown' | 'heroUp' | 'impact' | 'rout' | 'gateBreak' | 'volley' | 'loss' | 'omen' | 'flankHit' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroBash'
 /**
  * (C2 판의 법칙 묶음 · 52 §6 · 검수 B5) sideBreak 편이 무너짐 — 편 사기(또는 사람)가 문턱 아래로 간 틱에 한 번 · id -1 · (u, v) = 그 편 산 대의 가운데 ·
  *   n = 1 사람 · 2 사기 · 그 뒤 P.field.sideBreakSec 동안 그 편의 남은 대가 모두 달아나고 나서 판이 끝난다 (end · winner 는 그때 선다).
@@ -389,7 +397,12 @@ export type MapRule = 'meet' | 'cross' | 'stake' | 'ambush' | 'high' | 'hold' | 
 /** 지도 — cells[cu * w + cv] 가 칸마다 바닥 종류 (u, w 는 칸 수). JSON 을 거치지 않는다(Uint8Array) */
 export interface Shore { readonly kind: 'sea' | 'mudflat'; readonly side: 0 | 1 }
 
+/** 지키는 고을이 미리 놓은 한 번 쓰는 방비 (traps.ts) — left: 구덩이 1/0 · 마름쇠는 더 다치게 할 사람(천분) · at: 처음 밟힌 틱 */
+export type TrapKind = 'pit' | 'caltrop'
+export interface Trap { id: number; kind: TrapKind; owner: 0 | 1; u: number; v: number; left: number; at?: number }
+
 export interface FieldMap {
+  traps?: Trap[]
   siteTerrain?: true
   approachTrail?: readonly {x:number;y:number}[]
   shore?: Shore

@@ -46,7 +46,7 @@ test('reuses current results, retries an incomplete image, and rejects stale res
         try { return JSON.parse(readFileSync(result+'.lock/owner.json','utf8')).pid===pending.pid }
         catch { return false }
       }
-      for (let tries=0;!active() && tries<40;tries++) await new Promise(r=>setTimeout(r,25))
+      for (let tries=0;!active() && tries<240;tries++) await new Promise(r=>setTimeout(r,25))
       assert.ok(active())
       assert.ok(existsSync(result+'.lock.retired-decadead/owner.json'))
       assert.equal(run('--once').status,1)

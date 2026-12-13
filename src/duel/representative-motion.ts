@@ -60,9 +60,8 @@ function paintedBeat(seconds: number): number {
   return Math.ceil(seconds * hz - 1e-9) / hz
 }
 
-export function representativeGrab(sprite: string): RepresentativeGrab | null {
-  const kit = duelRepresentative(sprite)?.kit
-  if (kit === undefined) return null
+/** 앞잡기의 타격 시점과 길이는 무기마다 하나다. 대표 장수도 새 장수도 같은 값을 쓴다. */
+export function weaponGrab(kit: Kit): RepresentativeGrab {
   if (signatureKit(kit)) {
     const move = signatureMoves[kit]
     const contact = paintedBeat(move.frames[releaseCel])
@@ -72,6 +71,11 @@ export function representativeGrab(sprite: string): RepresentativeGrab | null {
   const {contact, settle} = skillBeat(kit, grabSkillAction(kit, 0))
   const release = paintedBeat(contact)
   return { kit, beats:[release], contact: release, duration: contact + settle }
+}
+
+export function representativeGrab(sprite: string): RepresentativeGrab | null {
+  const kit = duelRepresentative(sprite)?.kit
+  return kit === undefined ? null : weaponGrab(kit)
 }
 
 export {isRangedWeapon as rangedRepresentative} from './weapon-profile.ts'

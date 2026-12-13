@@ -4,7 +4,7 @@
  * 화면·손·소리는 src/duel/view.ts (본편 전투판도 같은 것을 띄운다).
  */
 import './duel/arena-controls.css'
-import {duelRepresentative} from './duel/representative-roster.ts'
+import {duelHero} from './duel/cast-roster.ts'
 import {showRepresentativeSelect} from './duel/representative-select.ts'
 import { mountDuel } from './duel/view.ts'
 import { loadRoster } from './raid/link.ts'
@@ -26,7 +26,7 @@ const side = (sprite: string, mu: number) => {
   const saved = loadRoster().find(hero => hero.id === owner || (base !== sprite && hero.awake === sprite))
   const id = owner ?? saved?.id
   const portrait = id !== undefined && Object.hasOwn(HERO_BUST, id) ? HERO_BUST[id] : undefined
-  const knownName = Object.hasOwn(NAMES, base) ? NAMES[base] : saved?.name ?? duelRepresentative(base)?.name
+  const knownName = Object.hasOwn(NAMES, base) ? NAMES[base] : saved?.name ?? duelHero(base)?.name
   const castName = id !== undefined && Object.hasOwn(__DUEL_CAST_NAMES__, id) ? __DUEL_CAST_NAMES__[id] : undefined
   const name = knownName ?? castName ?? (portrait === undefined ? sprite : base)
   return { name, mu, sprite, ...(portrait !== undefined ? { portrait } : {}) }
@@ -34,7 +34,7 @@ const side = (sprite: string, mu: number) => {
 const meKey = params.get('me') ?? 'aryeong'
 const foeKey = params.get('foe') ?? 'haebi'
 if (params.get('set') === 'representative') {
-  const me=duelRepresentative(meKey), foe=duelRepresentative(foeKey)
+  const me=duelHero(meKey), foe=duelHero(foeKey)
   if (params.has('me') && params.has('foe') && me && foe) {
     void mountDuel({me:{...me,mu:num('muMe',me.mu)},foe:{...foe,mu:num('muFoe',foe.mu)},
       tier:num('tier',1),seed:num('seed',1),standalone:true,representative:true})

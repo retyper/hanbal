@@ -174,6 +174,7 @@ import { postGain } from '../../realm/postgain.ts'
 import { hasScale, marketIn, marketOf, scaleBuyPrice, scaleLimit, scaleRoom, scaleSellPrice, sellCap, sellLimit, sellPrice, wishReady, WISH_GRADE_NAME, type Offer } from '../../realm/merchant.ts'
 import { QUALITY_CSS, gfxRowHtml, quality, setGfxPref, startQuality } from './quality.ts'
 import { CAPFX_CSS, playCaptureFx, type CapFxCast, type CapFxFig } from './capturefx.ts'
+import { canTrap, trapCost, TRAP_KINDS, trapsAt } from '../../realm/traps.ts'
 import { perfClear, perfRowHtml, perfText, startPerfLog } from './perflog.ts'
 import { HOWWIN_CSS, bannerHtml, closeHowWin, howWinDue, howWinMark, lessons, lossOf, openLessons, showBanner, syncPin, type HowKit, type LessonGo, type Loss } from './howwin.ts'
 import type { Side, SyncState } from '../../net/sync.ts'
@@ -883,6 +884,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   let scenesLeft = 0
   /** 이번 넘김에 전장에서 본 싸움의 열쇠 (battle line key) */
   let warWatched = new Set<string>()
+  /** 그 가운데 실시간 전장에서 직접 싸운 판 (카드로 본 싸움은 빼고) */
+  let fieldFought = new Set<string>()
   root.innerHTML = `<header class="top"></header><div class="mapwrap"></div><div class="seasonp" aria-hidden="true">${seasonParticles()}</div><div class="legend"></div><div class="zbtns"><button data-act="layers" class="lyb" aria-label="${tr('layers.aria')}">👁</button><button data-act="zin">＋</button><button data-act="zout">－</button></div><div class="layers"></div><button class="next" data-act="next"></button><div class="todo"></div><div class="selbar"></div><div class="roadkey"></div><div class="tutband"></div><div class="goalb"></div>`
     + `<nav class="tabs"></nav><div class="back" data-act="close"></div><section class="sheet"></section><div class="modal"></div><div class="plbox"></div>`
   const $ = (sel: string): HTMLElement => root.querySelector<HTMLElement>(sel)!
@@ -3870,6 +3873,19 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return shortOf({ wood: bc.wood, grain: bc.grain }) || tr('bw.cant')
   }
 
+  /** 함정 단추 둘 — 고을 카드와 「우리 고을로 오는 적」 줄이 같이 쓴다 (목책을 두른 고을에만) */
+  function trapBtns(r: Realm, id: string, sm = false): string {
+    const n = r.nodes[id]
+    if (n === undefined || n.owner !== me() || !n.tags.includes('palisade')) return ''
+    return TRAP_KINDS.map((k) => {
+      const on = musters.some((o) => o.kind === 'trap' && o.node === id && o.what === k)
+      const have = trapsAt(n, k), c = trapCost(n, k), what = tr(`trap.${k}`)
+      const st = left(), can = on || (c !== null && (Object.entries(c) as Array<[Good, number]>).every(([g, v]) => st[g] >= v))
+      const text = on ? tr('trap.laying', { what }) : c === null ? tr('trap.full', { what }) : `${tr(have > 0 ? 'trap.fill' : 'trap.lay', { what })} ${costHtml(c)}`
+      return `<button class="btn ${sm ? 'sm ' : ''}${on ? 'on' : ''}" data-act="trap" data-node="${id}" data-what="${k}" data-tip="${esc(`${tr(`trap.${k}Does`)}. ${tr('trap.note')}`)}"${can ? '' : noBtn(c === null ? tr('trap.full', { what }) : shortOf(c) || tr('bw.cant'))}>${icon(`settle-${k}`, 'wki')}${text} <small class="num">${have}/${P.field.trapSetMax}</small></button>`
+    }).join('')
+  }
+
   /** 남과 맞닿은 우리 고을 가운데 지금 두를 수 있는 곳 — 「한꺼번에 두르기」 (값은 이미 고른 것 뒤에 남는 곳간으로 센다) */
   function wallPlan(r: Realm): { list: Array<{ node: string; what: BuildWhat }>; wood: number; grain: number; ok: boolean; why: string } {
     const front = (id: string): boolean => Object.values(r.edges).some((e) => {
@@ -3924,6 +3940,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       h += `<div class="row foerow">${emblem(a.faction)}<span class="fet">${esc(realm!.factions[a.faction]?.name ?? '')} → <b>${esc(realm!.nodes[to]?.name ?? '')}</b> · ${turnsLabel(r, a.march!.left)}${suspect.has(a.id) ? ` · <span class="sus">${tr('th.sus')}</span>` : ''}</span>`
       h += `<button class="btn sm ${on ? 'on' : ''}" data-act="guard" data-node="${to}"${can ? '' : noBtn(tr('th.cant'))}>${tr('th.guard', { cost: costHtml({ grain: guardCost().grain }) })}</button></div>`
       h += guardPathHtml(r, to)
+      const traps = trapBtns(r, to, true)
+      if (traps !== '') h += `<div class="btns">${traps}</div>`
     }
     return h
   }
@@ -6346,6 +6364,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         if (all.list.length > 1) h += `<div class="btns"><button class="btn" data-act="wallall"${all.ok ? '' : noBtn(all.why)}>${icon('settle-palisade', 'wki')}${tr('node.wallAll', { n: all.list.length })} ${costHtml({ wood: all.wood, grain: all.grain })}</button></div>`
       }
       }
+      { const traps = trapBtns(r, id); if (traps !== '') h += `<h4>${tr('trap.head')}</h4><div class="btns">${traps}</div><p class="mute">${tr('trap.note')}</p>` }
       // 고을 일터 — 고을마다 하나 · 땅에 맞는 것만 · 둘째 줄은 첫째 줄이 우리 땅 어딘가에 있어야 (works.ts · 형 11-03 "마을 내정")
       h += workCardHtml(r, id)
     }
@@ -6435,6 +6454,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const ok = going === undefined && (queued || (canBuild(r, me(), id, what) && left().wood >= bc.wood && left().grain >= bc.grain))
         const label = going !== undefined ? tr('ring.left', { when: turnsLabel(r, Math.max(1, going.done - r.season + 1)) }) : BUILD_NAME[what]
         bs.push(rb('build', icon(what === 'moat' ? 'settle-moat' : 'settle-palisade'), label, ` data-what="${what}" data-tip="${esc(tr('ring.buildTip', { what: BUILD_NAME[what], when: turnsLabel(r, seasons(r, 1)) }))}"${ok ? '' : noBtn(buildWhy(r, id, what))}`, queued || going !== undefined ? ' on' : ''))
+      }
+      // 함정 — 목책을 두른 고을 (한 번 누르면 놓을 수 있는 것을 다 놓는다)
+      if (r.nodes[id]?.tags.includes('palisade')) {
+        const laying = musters.some((o) => o.kind === 'trap' && o.node === id)
+        const need = TRAP_KINDS.filter((k) => trapCost(r.nodes[id], k) !== null)
+        const ok = laying || need.some((k) => canTrap(r, me(), id, k))
+        if (laying || need.length > 0) bs.push(rb('trap', icon('settle-pit'), tr('trap.ring'), ` data-what="all" data-tip="${esc(tr('trap.note'))}"${ok ? '' : noBtn(shortOf(trapCost(r.nodes[id], need[0]!) ?? {}) || tr('bw.cant'))}`, laying ? ' on' : ''))
       }
       // 전군 집결 — 북을 울려 모든 군대를 이 고을로 (형 11-04: "마을 토글 버튼 중에 집결 버튼") · 모일 군대가 있거나 모이는 중일 때만
       {
@@ -6964,6 +6990,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'plot': ic = PLOT_ICON[l.op]; break
       case 'mystery': case 'rumor': case 'confess': ic = 'plot-schemes'; break
       case 'build': ic = 'settle-palisade'; break
+      case 'trap': ic = `settle-${l.what}`; break
+      case 'trapUsed': ic = 'settle-pit'; break
       case 'rite': ic = 'status-good-omen'; break
       case 'blocked': ic = 'settle-pass'; break
       case 'relicSave': ic = 'status-good-omen'; break
@@ -7511,6 +7539,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (l.kind !== 'battle' || l.captured === null) continue
       const x = r.heroes[l.captured]
       if (x === undefined || x.status !== 'captive') continue
+      // 전장에서 직접 싸운 판은 사로잡는 장면을 그 싸움 안에서 이미 보았다 (형 12-14) — 뒤에서 다시 틀지 않는다
+      if (x.captor === me() && l.key !== undefined && fieldFought.has(l.key)) continue
       // 우리가 잡았다 — 카드 앞에 생포 연출 (규칙이 사로잡았다고 한 장수만 · 그 싸움의 우리 총대장이 잡은 것으로 · 바탕은 그 싸움터)
       if (x.captor === me()) {
         const side = l.atkFaction === me() ? 0 : 1
@@ -9367,6 +9397,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         fastNext = false
         // 우리가 낄 싸움이 있으면 전장이 먼저 열린다 — 합마다 직접 지휘하고, 그 명령으로 넘긴다 (battlefield.ts)
         const finish = (tactics: Record<string, Tactic>): void => {
+          fieldFought = new Set(Object.entries(tactics).flatMap(([key, t]) => t.fieldOrders !== undefined ? [key] : []))
           warWatched = new Set(Object.keys(tactics)) // 전장에서 본 싸움 — 소식판에서 다시 펼치지 않는다
           warOn = false
           const cmds: Order[] = Object.entries(tactics).map(([key, t]) => ({ kind: 'command', key, cmds: t.cmds, ...(t.fieldOrders !== undefined ? {fieldOrders:t.fieldOrders, ...(t.fieldCapture !== undefined ? {fieldCapture:t.fieldCapture} : {})} : {}), ...(t.dusk !== undefined && t.dusk.length > 0 ? { dusk: t.dusk } : {}) }))
@@ -10069,6 +10100,17 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'chero': compose.hero = d['id'] ?? ''; envoyPick = ''; bark(d['id']); break
       case 'deeds': { const t = d['to']!; if (deedsOpen.has(t)) deedsOpen.delete(t); else deedsOpen.add(t); break }
       case 'fopen': { const t = d['to']!; if (diploOpen.has(t) || compose.to === t) { diploOpen.delete(t); if (compose.to === t) compose.to = '' } else diploOpen.add(t); break }
+      case 'trap': {
+        const node = d['node']!, all = d['what'] === 'all'
+        const same = (o: Order): boolean => o.kind === 'trap' && o.node === node && (all || o.what === d['what'])
+        if (musters.some(same)) { musters = musters.filter((o) => !same(o)); break }
+        for (const what of all ? TRAP_KINDS : [d['what'] as 'pit' | 'caltrop']) {
+          const c = trapCost(realm!.nodes[node], what), st = left()
+          if (c !== null && (Object.entries(c) as Array<[Good, number]>).every(([g, v]) => st[g] >= v)) musters = [...musters, { kind: 'trap', faction: me(), node, what }]
+        }
+        fastNext = true
+        break
+      }
       case 'build': {
         const node = d['node']!
         const same = (o: Order): boolean => o.kind === 'build' && o.node === node

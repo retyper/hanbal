@@ -20,7 +20,7 @@ import { approachBend } from './realm/data/regions/field-approach.ts'
 import { mvpHighMap, nightRaidMap, mvpMap, fortMap, riverMap, fieldMapForSite, forestMap, passMap, openMap } from './field/map.ts'
 import { battleNations, fieldKits, setFieldNations } from './field/viewLivery.ts'
 import type { Saved } from './ui/realm/saves.ts'
-import { bustOf, GEN_OWN } from './realm/data/art.ts'
+import { bustOf, genArtOf, GEN_OWN } from './realm/data/art.ts'
 import { applyFieldFormation, beatsKind, createField, fieldArmyFormation, fieldFormationAvailable, liveDuelPair, FORMATION_MAX_WIDTH, FORMATION_MIN_WIDTH, groupMoveTargets, liveCaptureChance, stepField, type MoveTarget } from './field/sim.ts'
 import { t, type Key } from './i18n/index.ts'
 import { aimInput, attackInputs, attackMoveTarget, cmdInput, dashInput, frontInput, rallyInput, heroDirInput, keysDir, mergePlan, queueGroupOrder, nearestFoe, sendInputs, skillInput, BIG_ARTS, CMDS, OPEN_PATH_ART, type CmdGroup, type InputCtx } from './field/input.ts'
@@ -34,7 +34,7 @@ import { elevationAt } from './field/bowRange.ts'
 import { touchFormation } from './field/mainFormationDrag.ts'
 import { drawCapMark, drawHeroHp, drawKeyTags, drawMarks, drawMovePreview, drawOdds, drawPaths, drawVolley, drawVolleyZone, drawWhiteFlags, reachRadius, type Odds, type Reach, type VolleyPath, type Path, type Volley, type Box, type Mark, type MarkShape, type Ring } from './field/mainFlagMarks.ts'
 import { seaHullHit } from './field/viewSea.ts'
-import { G_HIGH, HERO_DIR, HIT_BLOCKED, LINES, OP_BREACH, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, OP_AUTO, OP_MOVE, TARGET_FLAGSHIP, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type InputGroup, type MoveFormation } from './field/types.ts'
+import { G_HIGH, HERO_DIR, HIT_BLOCKED, LINES, OP_BREACH, OP_SWEEP, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, OP_AUTO, OP_MOVE, TARGET_FLAGSHIP, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type InputGroup, type MoveFormation } from './field/types.ts'
 import { nearestDir } from './field/num.ts'
 import { roll } from './core/rng.ts'
 import { mountMini, type Mini } from './field/mainMini.ts'
@@ -43,12 +43,14 @@ import { barPct, bladeLeftOf, mountHud, type EndCap, type EndStats, type EndWhy,
 import { downhillDust } from './field/viewHit.ts'
 import { mountCavalryScene } from './field/mainCavalryScene.ts'
 import { mountFleetMarks } from './field/mainFleetMarks.ts'
+import { haptics } from './ui/haptics.ts'
+import { quality } from './ui/realm/quality.ts'
 import { createFieldSound, soundCamOf, soundFrameOf } from './field/mainSound.ts'
 import type { FlagKind } from './field/mainSoundModel.ts'
 import { advance } from './field/viewLoop.ts'
 import { readField, type VLoss, type VModel } from './field/viewRead.ts'
 import { clampCenter, clusterCenter, fitZoom, followCam, frameBox, newCam, nextLevel, toField, toScreen, wholeZoom, type Rect, type Viewport } from './field/viewCamera.ts'
-import { battleBanner, combatImage, heroStripNames, loadArt } from './field/viewArt.ts'
+import { battleBanner, combatImage, heroStripNames, loadArt, warmFieldUnits } from './field/viewArt.ts'
 import { cmdIcon } from './field/mainCmdIcons.ts'
 import { bannerSpot, drawField, focusPoints, ownFlagTip, resetFx, setFieldSel, worldSize } from './field/view.ts'
 import { setDecalSeed } from './field/viewDecals.ts'
@@ -78,6 +80,12 @@ html,body{margin:0;height:100%;background:#10140d;overflow:hidden;font-family:sy
 #field{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #field :is(input,textarea,[contenteditable]){user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 #fd-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.fd-cap{position:fixed;inset:0;z-index:2147483000;font-family:'Gowun Dodum','Malgun Gothic',sans-serif}
+.fd-capcard{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:0 24px;box-sizing:border-box;text-align:center;background:#0008;color:#f3ecd8}
+.fd-capcard[hidden]{display:none}
+.fd-capcard b{font-family:'Song Myung','Gowun Batang',serif;font-weight:400;font-size:clamp(30px,10vh,54px);color:#ffd27a;text-shadow:0 2px 0 #3a2208,0 4px 14px #000}
+.fd-capcard.away b{color:#f0a58e}
+.fd-capcard span{font-size:clamp(15px,4.4vh,20px);text-shadow:0 1px 4px #000}
 #fd-rotate{position:absolute;inset:0;background:#10140df0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 16px;box-sizing:border-box}
 #fd-rotate[hidden]{display:none}
 #fd-rf{position:absolute;left:0;top:0;pointer-events:none;z-index:4}
@@ -230,6 +238,7 @@ let hitStopUntil = 0
 let acc = 0
 let last = 0
 let raf = 0
+let warmed = false, warmSince = 0
 let firstPainted = false
 let blocked = false
 let introLeft = P.field.introMs
@@ -655,6 +664,8 @@ const tasks: Task[][] = [[], [], [], [], [], []]
 function issue(g: InputGroup, k: Task): void {
   const ic = inputCtx()
   if (k.kind === 'breach') { accept([{ tick: ic.tick, g, op: OP_BREACH, u: k.id, v: 0 }]); return }
+  // 공격 이동: 무리는 엔진이 대마다 알아서 싸우며 간다 · 장수는 stepTasks 가 곁의 적을 골라 준다
+  if (k.kind === 'attackMove' && g !== 3) { accept([{ tick: ic.tick, g, op: OP_SWEEP, u: Math.round(k.u), v: Math.round(k.v) }]); return }
   accept(k.kind === 'attack' ? attackInputs([g], k.id, ic) : sendInputs([g], k.u, k.v, ic, k.kind === 'move' ? k.formation : undefined))
 }
 /** 그 마디가 끝났나 — 땅은 무리 가운데가 arriveCells 안 · 적은 그 대가 달아나거나 쓰러짐 */
@@ -667,7 +678,7 @@ function taskDone(g: InputGroup, k: Task): boolean {
   }
   if (g !== 3) {
     const within = P.field.arriveCells * P.field.unit
-    return squadsOf(g).every(q => !q.goal || (q.u - q.goal.u) ** 2 + (q.v - q.goal.v) ** 2 <= within ** 2)
+    return squadsOf(g).every(q => q.posted || k.kind !== 'attackMove' && (!q.goal || (q.u - q.goal.u) ** 2 + (q.v - q.goal.v) ** 2 <= within ** 2))
   }
   const at = fromOf(g)
   if (at === null) return true
@@ -680,7 +691,7 @@ function stepTasks(): void {
     const list = tasks[g]!
     if (list.length === 0 || queue.some(i => i.g === g)) continue
     const next = list[0]!
-    if (next.kind === 'attackMove' && advanceAttackMove(g, next)) continue
+    if (g === 3 && next.kind === 'attackMove' && advanceAttackMove(g, next)) continue
     if (!taskDone(g, next)) continue
     list.shift(); markEpoch++
     if (list.length > 0) issue(g, list[0]!)
@@ -1085,6 +1096,49 @@ async function openFieldDuel(): Promise<void> {
   }
 }
 
+/**
+ * 적장 사로잡기 장면 — 싸움을 그 자리에 멈추고, 묶었는지 줄을 끊고 달아났는지를 보여 준 뒤 그대로 잇는다
+ * (형 12-14 「사로잡는 연출과 실패하는 연출은 전부 전투중에 발생해야」). 결과는 판이 이미 정했고 여기서는 보여 주기만 한다.
+ */
+async function playFieldCapture(caught: boolean, won = false): Promise<void> {
+  const idOf = (side: 0 | 1): string | undefined => campaign?.mission.sides[side].hero?.id ?? state.heroes.find(h => h.side === side)?.id
+  const foe = idOf(1), us = idOf(0)
+  if (duelOpen || document.hidden || foe === undefined) return
+  const battle = state
+  duelOpen = true
+  root.inert = true
+  keysHeld.clear(); slow = false; heldPick = -1; padDir = -1
+  clearDrag(); cancelAttackMove()
+  fsnd.hush()
+  const stage = document.createElement('div')
+  stage.className = 'fd-cap'
+  document.body.appendChild(stage)
+  const cardMs = P.realm.captureFx.fieldCardMs
+  try {
+    const { CAPFX_CSS, playCaptureFx } = await import('./ui/realm/capturefx.ts')
+    const fig = (id: string) => { const a = genArtOf(heroStripNames.get(id) ?? id); return { file: a.file, body: a.body } }
+    const art = import.meta.env.BASE_URL + 'realm/'
+    stage.innerHTML = `<style>${CAPFX_CSS}</style><div class="fd-capcard${caught ? '' : ' away'}" hidden><b>${t(caught ? 'field.cap.caught' : 'field.cap.away')}</b><span>${t(won ? 'field.cap.heldHow' : caught ? 'field.cap.caughtHow' : 'field.cap.awayHow')}</span></div>`
+    const card = stage.querySelector<HTMLElement>('.fd-capcard')!
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await new Promise<void>(next => {
+      playCaptureFx(stage, { art, bg: campaign?.duelBg ?? `${art}battle/battle-field.jpg`, foe: fig(foe), us: us === undefined ? null : fig(us), escaped: !caught }, {
+        sound: (cue, i) => { if (cue === 'throw') fsnd.cue('cmd_capture', 0.5); else if (cue === 'wrap') fsnd.cue('tap_drum', 0.34, 0.92 + i * 0.08); else fsnd.cue('tap_arms', cue === 'break' ? 0.75 : 0.62, cue === 'break' ? 0.8 : 1) },
+        buzz: p => { haptics().buzz(p) }, low: quality() === 'low',
+      }, next)
+    })
+    card.hidden = false
+    await new Promise<void>(next => { const id = setTimeout(next, cardMs); stage.addEventListener('click', () => { clearTimeout(id); next() }, { once: true }) })
+  } catch (error) {
+    console.error('[field] capture scene failed', error)
+  } finally {
+    stage.remove()
+    duelOpen = false
+    root.inert = false
+    if (state === battle) markEpoch++
+    wake()
+  }
+}
+
 const handlers = {
   onCell: pickGroup,
   onAll: () => setSel(pickables(cur, ui), true),
@@ -1092,6 +1146,7 @@ const handlers = {
   onLine: pickLine,
   onGo: goBattle,
   onDuel: () => { void openFieldDuel() },
+  onSweep: () => { if (attackMoveArmed) cancelAttackMove(); else armAttackMove() },
   onCapture: () => {
     if (ui.phase !== 'play' || liveCaptureChance(state) === 0 || queue.some(i => i.op === OP_CAPTURE_HERO)) return
     accept([{ tick: inputCtx().tick, g: 3, op: OP_CAPTURE_HERO, u: 0, v: 0 }])
@@ -1235,7 +1290,7 @@ function mvpPaths(): Path[] {
 // ---- 포인터: 한 손가락/왼쪽 = 고르기 · 오른쪽(PC) · 땅 누름(폰) = 보내기 · 두 손가락 = 둘러보기 ----
 const ptrs = new Map<number, { x: number; y: number }>()
 type Placement = { u: number; v: number; groups: readonly InputGroup[] }
-type FieldDrag = { id: number; x0: number; y0: number; x: number; y: number; mouse: boolean; right: boolean; moved: boolean; friendly: InputGroup | -1; held: boolean; holdTimer?: number; placement: Placement | null; zoom: number; formation?: MoveFormation }
+type FieldDrag = { id: number; x0: number; y0: number; x: number; y: number; mouse: boolean; right: boolean; moved: boolean; friendly: InputGroup | -1; held: boolean; holdTimer?: number; placement: Placement | null; zoom: number; sweep?: boolean; formation?: MoveFormation }
 let drag: FieldDrag | null = null
 
 function placementVisible(d: FieldDrag): boolean {
@@ -1364,6 +1419,22 @@ function confirmPlacement(d: FieldDrag, p: Placement, now: number, chain: boolea
   if (!MVP) { sentGroup = true; fsnd.order('move') }
 }
 
+function armAttackMove(): void {
+  if (ui.sel.length === 0 || ui.phase === 'end' || cur.end !== null) return
+  if (aiming !== -1) cancelAim()
+  clearDrag()
+  attackMoveArmed = true
+  cv.style.cursor = 'var(--cur-atk, crosshair)'
+  markEpoch++
+  flags.say(t(touchMode ? 'field.attackMoveTouch' : 'field.attackMoveAim'), 'ok', performance.now())
+}
+/** 공격 이동 — 찍은 곳에 적이나 우리 부대가 있어도 아무것도 고르지 않고 늘 그 땅으로 간다. 가는 길의 적과는 알아서 싸운다 (형 12-14) */
+function attackMoveAt(px: number, py: number, now: number, chain: boolean): void {
+  const at = toField(cam, vp, px, py), u = unitsOf(at.x), v = unitsOf(at.y)
+  if (!inField(u, v)) { flags.say(t('field.order.outside'), 'why', now); return }
+  cancelAttackMove()
+  mvpGive({ kind: 'attackMove', u, v }, now, chain)
+}
 function cancelAttackMove(): void {
   if (!attackMoveArmed) return
   attackMoveArmed = false
@@ -1378,16 +1449,9 @@ function onDown(e: PointerEvent): void {
   if (mouse && e.button !== 0 && !right) return
   e.preventDefault()
   if (attackMoveArmed && mouse) {
-    cancelAttackMove()
-    if (!right) {
-      const at = toField(cam, vp, e.clientX, e.clientY)
-      if (structureOrder(at, e.timeStamp, e.shiftKey)) return
-      const foe = enemyAt(e.clientX, e.clientY)
-      if (foe && foe.id >= 0) mvpGive({ kind:'attack', id:foe.id }, e.timeStamp, e.shiftKey)
-      else if (foe?.id === TARGET_FLAGSHIP) mvpSend(e.clientX, e.clientY, e.timeStamp, e.shiftKey)
-      else mvpGive({ kind:'attackMove', u:unitsOf(at.x), v:unitsOf(at.y) }, e.timeStamp, e.shiftKey)
-      return
-    }
+    if (right) cancelAttackMove()
+    else attackMoveAt(e.clientX, e.clientY, e.timeStamp, e.shiftKey)
+    return
   }
   if (aiming === -1 && e.timeStamp < aimGraceUntil) return
   if (aiming !== -1) {
@@ -1401,6 +1465,11 @@ function onDown(e: PointerEvent): void {
     clearDrag()
     const m = midOf()
     two = { sx: m.x, sy: m.y, cx: pan?.x ?? tgt?.x ?? cam.x, cy: pan?.y ?? tgt?.y ?? cam.y, d0: spanOf(), z0: userZoom }
+    return
+  }
+  // 폰의 공격 이동은 손을 뗀 자리로 (두 손가락으로 지도를 옮기는 동안에는 나가지 않는다)
+  if (attackMoveArmed) {
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse, right, moved: false, friendly: -1, held: false, placement: null, zoom: cam.zoom, sweep: true }
     return
   }
   const friendly = friendlyAt(e.clientX, e.clientY)
@@ -1446,6 +1515,7 @@ function onUp(e: PointerEvent): void {
   const d = drag
   clearDrag()
   if (blocked || helpOpen || ui.phase === 'end' || cur.end !== null || aiming !== -1) return
+  if (d.sweep) { if (attackMoveArmed) attackMoveAt(e.clientX, e.clientY, e.timeStamp, false); return }
   // The last preview is the command; lifting a finger can shift its reported contact point.
   if (d.mouse || (d.x === d.x0 && d.y === d.y0)) updateDrag(d, e.clientX, e.clientY)
   if (!d.right && !d.moved && !d.held && d.friendly !== -1 && cellWhy(cur, d.friendly) === null) {
@@ -1549,7 +1619,7 @@ function paint(now: number, alpha: number): void {
     k.x = cam.x; k.y = cam.y; k.z = cam.zoom; k.sel = selKey; k.epoch = markEpoch; k.banners = loadedBanners
   }
   flags.frame(now)
-  flags.sync(cur, ui, { line: MVP && !lineChosen ? -1 : lineChoice, foeLine: cur.lineup[1], front: ordOf('front') === ORD_CHARGE ? 0 : ordOf('front') === ORD_HOLD ? 1 : -1, volley: ordOf('bows') === ORD_VOLLEY, flank: ordOf('horse') === ORD_FLANK, aiming, sentGroup, touch: touchMode, ...(MVP ? { allSelected, duel: mvpRunning() && liveDuelPair(state) !== null, cmdG: ui.sel.length === 1 ? ui.sel[0]! : -1, heroBtns: mvpHeroBtns(), capturePct: ui.phase === 'play' ? liveCaptureChance(state) / 10 : 0 } : {}) })
+  flags.sync(cur, ui, { sweep: attackMoveArmed, line: MVP && !lineChosen ? -1 : lineChoice, foeLine: cur.lineup[1], front: ordOf('front') === ORD_CHARGE ? 0 : ordOf('front') === ORD_HOLD ? 1 : -1, volley: ordOf('bows') === ORD_VOLLEY, flank: ordOf('horse') === ORD_FLANK, aiming, sentGroup, touch: touchMode, ...(MVP ? { allSelected, duel: mvpRunning() && liveDuelPair(state) !== null, cmdG: ui.sel.length === 1 ? ui.sel[0]! : -1, heroBtns: mvpHeroBtns(), capturePct: ui.phase === 'play' ? liveCaptureChance(state) / 10 : 0 } : {}) })
   if (MVP) { const lit = paused || ui.phase !== 'play' ? 0 : speed; if (lit !== speedLit) { speedLit = lit; hud.setSpeed(lit) } }
   tutorial(now)
   root.classList.toggle('touch', touchMode)
@@ -1823,7 +1893,8 @@ function frame(now: number): void {
   raf = requestAnimationFrame(frame)
   const dtMs = last === 0 ? 0 : now - last
   last = now
-  watchLoad(dtMs)
+  art.baked = 0
+  if (warmed) watchLoad(dtMs)
   const stepMs = 1000 / P.field.hz
   if (heroStart === null) { const h = heroNow(); if (h !== undefined) heroStart = { u: h.u, v: h.v } }
   // 시험판은 찍는 중이 저절로 풀리지 않는다 (멈춘 채 오래 고르다 풀린 뒤 Esc 가 멈춤을 뒤집던 것) — 찍기·오른쪽 누름·Esc 로만 끝난다
@@ -1846,6 +1917,7 @@ function frame(now: number): void {
       if (capture && capture !== beforeCapture) {
         flags.say(t(capture === 'caught' ? 'field.cap.caught' : 'field.cap.away'), capture === 'caught' ? 'ok' : 'why', now)
         markEpoch++
+        void playFieldCapture(capture === 'caught')
       }
       // 이번 틱에 들어간 입력은 줄에서 뺀다 (sim 이 틱 번호가 같은 것만 받는다)
       if (queue.length > 0) queue = queue.filter(q => q.tick >= state.tick)
@@ -1867,7 +1939,10 @@ function frame(now: number): void {
       noteBreak()
       if (LAB) labTick()
     }
-    if (cur.end !== null) { ui.phase = 'end'; clearDrag(); endAt = now; fsnd.end(cur.winner === 0); if (LAB) labEnd() }
+    if (cur.end !== null) { ui.phase = 'end'; clearDrag(); endAt = now; fsnd.end(cur.winner === 0); if (LAB) labEnd()
+      // 배우는 판은 이기면 적장이 꼭 잡힌다 — 싸우는 중에 묶지 않았으면 이긴 그 자리에서 보여 준다
+      if (cur.winner === 0 && campaign?.mission.tutorialCaptive && state.heroCapture?.result !== 'caught') void playFieldCapture(true, true)
+    }
   }
   // 틱이 바뀌었거나 깃발을 새로 꽂았을 때 한 번 (시작 화면에서 꽂은 깃발 소리도 바로 나게)
   if (!paused && !blocked && (state.tick !== soundTick || markEpoch !== soundEpoch)) {
@@ -1900,7 +1975,13 @@ function frame(now: number): void {
   followTarget(dt / 1000, MVP && (ui.phase !== 'play' || paused))
   paint(now, blocked ? 1 : Math.min(1, acc / stepMs))
   // 본편 틀 안이면 첫 그림을 그렸다고 알린다 — 본편은 그때까지 VS 들머리를 띄워 두고 이 틀을 가려 둔다 (11-30 깜빡임 · battlefield.ts commandField)
-  if (!firstPainted) { firstPainted = true; if (campaign) { try { window.frameElement?.dispatchEvent(new Event('fieldready')) } catch { /* 틀 밖 */ } } }
+  // 병사 그림을 다 굽고 나서 본편에 「준비됐다」고 알린다 — 싸움이 시작된 뒤 굽느라 멈추지 않게 (너무 오래 걸리면 그냥 연다)
+  if (!warmed) {
+    warmSince ||= now
+    const kinds = [...new Set([...state.squads.map(q => q.kind as string), ...(state.reinf ?? []).map(r => r.kind as string)])]
+    warmed = warmFieldUnits(art, kinds) || now - warmSince > P.field.warmMaxMs
+  }
+  if (!firstPainted && warmed) { firstPainted = true; if (campaign) { try { window.frameElement?.dispatchEvent(new Event('fieldready')) } catch { /* 틀 밖 */ } } }
 }
 
 function wake(): void {
@@ -1983,13 +2064,7 @@ addEventListener('keydown', e => {
     }
     if (e.code === 'KeyA' && ui.sel.length > 0 && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault()
-      if (!e.repeat) {
-        if (aiming !== -1) cancelAim()
-        attackMoveArmed = true
-        cv.style.cursor = 'var(--cur-atk, crosshair)'
-        markEpoch++
-        flags.say(t('field.attackMoveAim'), 'ok', performance.now())
-      }
+      if (!e.repeat) armAttackMove()
       return
     }
   }
@@ -2060,7 +2135,7 @@ hud = mountHud(root, {
   onSpeed: setSpeed,
 }, import.meta.env.BASE_URL + 'realm/', MVP, !!campaign, fieldEndButton(campaign))
 hud.setZoom(0)
-mini = mountMini(root, { onOrder: MVP ? (x, y, chain) => { if (ui.phase !== 'end' && cur.end === null) mvpGive({ kind: 'move', u: Math.max(0, Math.min(cur.mapUUnits, unitsOf(x))), v: Math.max(0, Math.min(cur.mapVUnits, unitsOf(y))) }, performance.now(), chain) } : undefined, onPan: (x, y) => { const hh = heroNow(); pan = { x, y, until: ui.phase === 'ready' ? Infinity : performance.now() + P.field.miniPanMs }; miniHero = hh === undefined ? null : { u: hh.u, v: hh.v }; paintKey.x = NaN } })
+mini = mountMini(root, { onOrder: MVP ? (x, y, chain) => { if (ui.phase !== 'end' && cur.end === null) mvpGive({ kind: attackMoveArmed ? 'attackMove' : 'move', u: Math.max(0, Math.min(cur.mapUUnits, unitsOf(x))), v: Math.max(0, Math.min(cur.mapVUnits, unitsOf(y))) }, performance.now(), chain) } : undefined, onPan: (x, y) => { const hh = heroNow(); pan = { x, y, until: ui.phase === 'ready' ? Infinity : performance.now() + P.field.miniPanMs }; miniHero = hh === undefined ? null : { u: hh.u, v: hh.v }; paintKey.x = NaN } })
 flags = mountFlags(root, import.meta.env.BASE_URL + 'realm/', handlers)
 help = mountHelp(root, import.meta.env.BASE_URL + 'realm/', MVP, () => {
   if (cur.raid) return t(cur.raid.success ? (cur.raid.defender ? 'field.brief.in' : 'field.brief.woken') :
@@ -2094,6 +2169,7 @@ function watchDpr(): void {
 function onDprChange(): void { resize(); wake(); watchDpr() }
 watchDpr()
 wake()
+if (import.meta.env.DEV) (window as unknown as Record<string, unknown>)['__fieldCapture'] = (caught: boolean): void => { void playFieldCapture(caught) }
 ;(window as unknown as Record<string, unknown>)['__fieldPads'] = (): { padTop: number; padBottom: number; zoom: number; x: number; y: number; vp: Viewport } => ({ padTop, padBottom, zoom: cam.zoom, x: cam.x, y: cam.y, vp })
 /** 시험·보고용 손잡이: 대마다 화면 자리(px)와 사람 수·달아남 · 편 사기 · 틱 · 멈춤 (읽기만 한다) */
 ;(window as unknown as Record<string, unknown>)['__fieldSquads'] = (): unknown => ({

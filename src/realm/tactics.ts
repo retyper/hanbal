@@ -145,6 +145,8 @@ function duelist(s: Side, who: string | undefined): SideHero | undefined {
 const NO_ARTS: ReadonlySet<string> = new Set()
 
 export interface FightResult {
+  /** 전장에서 안 밟히고 남은 함정 수 (실시간 전장만) */
+  readonly traps?: Readonly<Record<'pit' | 'caltrop', number>>
   readonly outcome: Outcome
   /** 처음 사람에 대한 남은 몫 0~1 — 부른 쪽이 군대에 곱한다 */
   readonly na: number
