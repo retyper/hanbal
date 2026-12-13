@@ -962,7 +962,7 @@ export const gaonContactRects: Readonly<Record<GaonContactPlate, Readonly<Record
       [-7,-5,-32,-17], [-7,-5,14,33], [-5,-3,-32,-16], [-5,-3,13,34], [-3,-1,-32,-15], [-3,-1,21,34],
     ],
   },
-  // raid/reaction-gaon.png SHA-256 55252f9975d13f75332b56afeecefc205073c6cd02eb0e3f63ddc425d93864b1
+  // raid/reaction-gaon.png SHA-256 b6e68831bd007dcb0aeb8df38414abb5a1a92fa542c92d2641aee9628845e456
   fall: {
     100: [
       [-143,-141,-3,0], [-143,-141,1,3], [-141,-139,-8,10], [-139,-137,-12,13], [-137,-135,-14,14], [-135,-133,-16,15], [-133,-131,-18,16],

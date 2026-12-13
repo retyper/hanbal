@@ -12,10 +12,11 @@ p = argparse.ArgumentParser(); p.add_argument('src'); p.add_argument('out'); p.a
 p.add_argument('--cut', action='append', default=[], help='몸과 붙은 무기를 떼는 금: "칸:x,y;x,y;..." (원화 좌표 · 금 아래가 땅에 놓인 물건)')
 p.add_argument('--neck', default='', help='누운 칸의 목 자리 "7:118;8:128" = 발끝에서 목까지(구운 화소). 그 아래 몸을 --body 길이로 줄인다')
 p.add_argument('--body', default='7:104;8:112', help='목 아래 몸 길이(구운 화소). 선 키 138 에 머리 38 이면 100 이고 발끝이 펴진 만큼 더한다')
+p.add_argument('--cell', default='360x224:132:207', help='칸 가로x세로:뿌리 x:바닥 y. 대표 장수의 두 배 판(raid/reaction-*.png)은 480x448:240:408')
 A = p.parse_args()
 pair = lambda q: {int(t.split(':')[0]): float(t.split(':')[1]) for t in q.split(';') if t}
 NECK, BODY = pair(A.neck), pair(A.body)
-CW, CH, ROOT, FLOOR = 360, 224, 132, 207
+_c = A.cell.split(':'); (CW, CH), ROOT, FLOOR = map(int, _c[0].split('x')), int(_c[1]), int(_c[2])
 im = np.asarray(Image.open(A.src).convert('RGB')).astype(np.int16); H, W = im.shape[:2]
 bg = np.median(np.concatenate([im[:12].reshape(-1, 3), im[-12:].reshape(-1, 3)]), 0)
 r, g, b = im[..., 0], im[..., 1], im[..., 2]
