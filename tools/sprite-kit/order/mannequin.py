@@ -41,6 +41,7 @@ for n, i in enumerate(ids):
     arm(other[near['arm']], FAR); leg(other[near['leg']], FAR)
     limb(o, [J['neck'], J['hip']], 21, BODY); leg(near['leg'], NEAR)
     x, y = J['head']; r = 17; q = (o[0] + (x - x0) * Z, o[1] + (y - y0) * Z); d.ellipse((q[0] - r * Z, q[1] - r * Z, q[0] + r * Z, q[1] + r * Z), fill=HEAD, outline=(70, 70, 66), width=Z)
-    if len(c['weapon']) > 1: limb(o, c['weapon'], 4, STEEL)
+    w = c['weapon']; w = [w[0], *w[-2:]] if c['kind'] == 'axe' else [w[0], w[-1]] if c['kind'] in ('spear', 'sword') and len(w) > 1 else w  # 자루는 늘 곧게(휜 인형을 주면 휜 무기가 온다)
+    if len(w) > 1: limb(o, w, 4, STEEL)
     arm(near['arm'], NEAR)
 im.save(A.out); print(A.out, im.size, ids)

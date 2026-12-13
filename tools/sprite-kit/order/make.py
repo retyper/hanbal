@@ -15,6 +15,7 @@ LEG = ['가까운 다리가 앞에서 뒤꿈치로 땅을 짚는다. 먼 다리�
 LEG += [s.replace('가까운', '#').replace('먼', '가까운').replace('#', '먼') for s in LEG]
 CARRY = {'spear': '두 손으로 창을 비스듬히 든다. 가까운 손이 뒤, 먼 손이 앞이고 창날은 오른쪽 위다. 여덟 칸 내내 그대로 든다.', 'axe': '두 손으로 긴 자루를 비스듬히 든다. 가까운 손이 뒤, 먼 손이 앞이고 쇠머리는 오른쪽 위다. 여덟 칸 내내 그대로 든다.',
          'sword': '가까운 손에 칼을 쥐고 칼끝은 앞쪽 아래다. 먼 빈손은 힘을 빼고 다리와 엇갈려 자연스럽게 흔든다. 빈손을 가슴까지 들지 않는다.'}
+STAND = {'spear': '두 손으로 창을 비스듬히 잡고 창날은 오른쪽 위, 자루 끝은 왼쪽 아래다. 가까운 손이 허리께, 먼 손이 가슴 앞이다.', 'axe': '두 손으로 긴 자루를 비스듬히 잡고 쇠머리는 오른쪽 위다. 가까운 손이 허리께, 먼 손이 가슴 앞이다.', 'sword': '가까운 손에 칼을 쥐고 칼끝을 앞쪽으로 겨눈다. 먼 빈손은 힘을 빼고 허리 옆에 둔다.'}
 HIT = {'spear': (['창을 허리 뒤로 당긴다', '무게를 뒷발에 싣고 창끝을 적에게 맞춘다', '때림: 앞발을 내디디며 창끝을 오른쪽 가슴 높이로 곧게 찌른다', '창끝이 조금 내려가며 팔이 풀린다', '창을 거두어 선 자세로 돌아간다'],
                  ['창끝을 오른쪽 위로 든다', '가까운 손을 얼굴 옆까지 들어 창끝이 앞쪽 아래를 본다', '때림: 깊이 내디디며 적의 다리로 낮고 길게 찌른다', '창끝이 조금 더 내려가며 팔이 풀린다', '창을 거두어 선 자세로 돌아간다']),
        'axe': (['자루를 어깨 쪽으로 끌어올린다', '쇠머리를 머리 뒤로 넘기고 뒷발에 무게를 싣는다', '때림: 앞발을 디디며 오른쪽 허리 높이로 내려친다', '쇠머리가 무릎 앞까지 내려가며 무게에 몸이 숙는다', '무거운 자루를 끌어 올려 선 자세로 돌아간다'],
@@ -37,10 +38,13 @@ for n in names:
     s = Image.open(PUB / f'anim-px/gen-{n}.png').convert('RGBA').crop((0, 0, 208, 160)); onbg(s.resize((832, 640), 0)).save(R / 'now.png')
     m = Image.open(PUB / 'anim-px/gen-malgalgi.png').convert('RGBA').crop((0, 0, 208, 160)); onbg(m.resize((832, 640), 0)).save(R / 'style.png')
     if actions != ['idle'] and not (R / 'same.png').exists(): sys.exit(f'{n}: 합격한 서 있는 그림 ref/same.png 이 먼저 있어야 합니다')
-    T = [f"# {h['name']} 전투 그림 (그림만 만든다)", '', '너의 일은 **그림 생성뿐**이다. 자르기, 붙이기, 크기 맞추기, 저장소 수정, 판정은 하지 않는다. 내장 이미지 생성 도구만 쓰고 API 는 부르지 않는다. 쓰는 곳은 이 폴더의 out/ 뿐이다.', '', f"## 이 사람\n{h['look']}\n{h['wear']}\n무기: {h['weapon']}.", '', '늘 오른쪽을 보는 옆모습이다. **가까운** 팔다리 = 보는 사람 쪽(이 사람의 오른팔, 오른다리). **먼** 팔다리 = 몸 너머(왼팔, 왼다리).', '', '## 모든 장이 지킬 것'] + ['- ' + r['say'] for r in rules['all'] if 'same.png' not in r['say'] or actions != ['idle']]
+    T = [f"# {h['name']} 전투 그림 (그림만 만든다)", '', '너의 일은 **그림 생성뿐**이다. 자르기, 붙이기, 크기 맞추기, 저장소 수정, 판정은 하지 않는다. 내장 이미지 생성 도구만 쓰고 API 는 부르지 않는다. 쓰는 곳은 이 폴더의 out/ 뿐이다.', '', f"## 이 사람\n{h['look']}\n{h['wear']}\n무기: {h['weapon']}.", '', '늘 오른쪽의 적을 본다(살짝 보는 사람 쪽으로 열린 옆모습). **가까운** 팔다리 = 보는 사람 쪽(이 사람의 오른팔, 오른다리). **먼** 팔다리 = 몸 너머(왼팔, 왼다리).', '', '## 모든 장이 지킬 것'] + ['- ' + r['say'] for r in rules['all'] if 'same.png' not in r['say'] or actions != ['idle']]
     for a in actions:
         c, r = GRID[a]; refs = ['ref/same.png = 이 사람(얼굴, 머리, 옷, 빛깔, 신, 무기, 비율, 그림 결은 여기서만)']
-        if a == 'idle': refs = ['ref/portrait.png = 이 사람의 얼굴, 머리 모양, 옷 빛깔', 'ref/now.png = 선 자세, 무기를 쥔 손, 몸 크기, 아래옷 짜임', 'ref/style.png = 다른 사람. 그림 결(또렷한 도트 명암, 짙은 한 겹 윤곽)과 머리와 몸의 비율만 본다. 옷과 얼굴과 자세는 따르지 않는다']; rows = ['숨을 들이쉬기 전, 가만히 선다', '가슴과 어깨가 조금 올라간다', '가장 높이 들이쉰 때, 머리카락 끝이 조금 흔들린다', '숨을 내쉬며 내려온다']
+        if a == 'idle':
+            refs = ['ref/portrait.png = 이 사람의 얼굴, 머리 모양, 옷 빛깔', 'ref/now.png = 선 자세, 무기를 쥔 손, 몸 크기, 아래옷 짜임', 'ref/style.png = 다른 사람. 그림 결(또렷한 도트 명암, 짙은 한 겹 윤곽)과 머리와 몸의 비율만 본다. 옷과 얼굴과 자세는 따르지 않는다']; rows = ['숨을 들이쉬기 전, 가만히 선다', '가슴과 어깨가 조금 올라간다', '가장 높이 들이쉰 때, 머리카락 끝이 조금 흔들린다', '숨을 내쉬며 내려온다']
+            mann(body, 'idle', (0,), 1, str(R / 'pose-idle.png')); refs[1] = 'ref/pose-idle.png = 선 자세(발 벌림, 무릎, 두 손). 인형의 주황은 가까운 팔다리, 파랑은 먼 팔다리다. 인형의 생김새는 따르지 않는다'
+            refs[0] = ('ref/portrait.png = 얼굴 생김새 / ref/design.png = 이 사람의 머리, 옷, 빛깔, 신, 무기(뻣뻣한 자세는 버린다)') if (R / 'design.png').exists() else refs[0] + ' / ref/now.png = 아래옷 짜임과 무기'
         else:
             p = str(R / f'pose-{a}.png')
             if a == 'walk': mann(body + '+sori', 'walk', range(8), c, p); rows = [l + ' ' for l in LEG]
@@ -55,6 +59,6 @@ for n in names:
                 if h['sex'] == 'f': [Image.open(f'D:/에셋창고/asset-loop/falls-2/ref/{f}.png').save(R / f'{t}.png') for f, t in (('pose', 'pose-fall'), ('last-pose', 'pose-fall-8'))]; p = 1; refs.append('ref/pose-fall-8.png = 8번 칸 자세 견본 셋(옷은 따르지 않는다)')
             if p: refs.append(f'ref/pose-{a}.png = 칸마다의 자세와 차례만. ' + ('인형의 주황은 가까운 팔다리, 파랑은 먼 팔다리다. 인형의 빛깔과 생김새는 따르지 않는다' if a != 'fall' else '그 사람의 옷과 머리와 얼굴은 따르지 않는다'))
         rs = rules[a if a != 'fall' else 'fall_' + h['sex']]
-        T += ['', f"## {NAME[a]}: out/{n}-{a}.png", f'한 장에 가로 {c}칸, 세로 {r}줄. 왼쪽 위부터 1번이다. 칸 크기와 사람 크기는 모두 같고 사람끼리, 무기끼리 닿지 않게 넉넉히 띄운다.', '첨부는 이것만: ' + ' / '.join(refs)] + [f'{i+1}. {t.strip()}' for i, t in enumerate(rows)] + ([CARRY[h['kit']]] if a == 'walk' else []) + ['- ' + x['say'] for x in rs]
+        T += ['', f"## {NAME[a]}: out/{n}-{a}.png", f'한 장에 가로 {c}칸, 세로 {r}줄. 왼쪽 위부터 1번이다. 칸 크기와 사람 크기는 모두 같고 사람끼리, 무기끼리 닿지 않게 넉넉히 띄운다.', '첨부는 이것만: ' + ' / '.join(refs)] + [f'{i+1}. {t.strip()}' for i, t in enumerate(rows)] + ([CARRY[h['kit']]] if a == 'walk' else [STAND[h['kit']]] if a == 'idle' else []) + ['- ' + x['say'] for x in rs]
     T += ['', '## 내는 법', f'그림은 서로 기다리지 말고 **한꺼번에** 만든다(모두 {len(actions)}장). 한 장에 많아야 두 번 만들고 나은 쪽을 낸다. 배경까지 있는 원본 그대로 out/ 에 둔다. out/원본.md 에 한 줄씩: 낸 파일, 원래 파일 이름, 눈에 보이는 흠. 「통과」라고 적지 않는다.']
     (D / '주문.md').write_text('\n'.join(T) + '\n', 'utf8'); print(D / '주문.md', sum(map(len, T)), '자')
