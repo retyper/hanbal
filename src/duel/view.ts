@@ -1,5 +1,5 @@
 import { drawFanGust, FAN_GUST, FAN_SWISH, usesFan } from '../fan-effects.ts'
-import { drawShotTrail, drawWeaponTrail, hasWeaponTrail, type TrailCue } from './weapon-trail.ts'
+import { drawShotTrail, drawWeaponTrail, hasWeaponTrail, trailFollows, trailStroke, type TrailCue } from './weapon-trail.ts'
 import { basicTrail, drawPaintedSkillTrail } from './skill-trail.ts'
 import { usesMainDuelStrip } from './sprite-source.ts'
 import { landscapeBlocked, onGameRotation } from '../ui/landscape.ts'
@@ -1172,7 +1172,7 @@ function drawRepresentativeFighter(side: Side, f: Fighter, im: HTMLImageElement)
       sprite(im, recovery, 0, 0, H * .23, swing.face < 0, null)
     } else {
       const trail = basicTrail(hero.sprite, hero.kit, swing.row, (duel.t - swing.hitAt) / P.duel.hz, (swing.readyAt - swing.hitAt) / P.duel.hz)
-      drawRepresentativeCel(art.basic, cel % 8, swing.row, basicRootX(hero.sprite), hero.sprite, body, swing.face, trail)
+      drawRepresentativeCel(art.basic, cel % 8, swing.row, basicRootX(hero.sprite), hero.sprite, body, swing.face, trail && { ...trail, cel })
     }
     return true
   }
@@ -1222,8 +1222,10 @@ function drawCastFighter(side: Side, f: Fighter, s: CastState, tint: string | nu
   ctx.scale(face * scale, scale)
   ctx.imageSmoothingEnabled = false
   snapCelOrigin(ctx, left, top)
-  const rect = trail ? castContactRect(actor, trail.action, trail.strike) : null
-  if (trail && rect) drawWeaponTrail(ctx, 'back', trail, { rect }, calmMotion)
+  const stroke = trail && trailStroke(actor.sprite, trail.action, trail.strike)
+  const rect = !trail || !stroke ? null : trailFollows(stroke) ? [left, top, width, height] as const : castContactRect(actor, trail.action, trail.strike)
+  const cue = trail && { ...trail, cel: frame.id }
+  if (cue && rect) drawWeaponTrail(ctx, 'back', cue, { rect }, calmMotion)
   ctx.save()
   if (frame.flip) { ctx.translate(2 * left + width, 0); ctx.scale(-1, 1) }
   if (tint === null) ctx.drawImage(sheet, ...frame.crop, left, top, width, height)
@@ -1235,7 +1237,7 @@ function drawCastFighter(side: Side, f: Fighter, s: CastState, tint: string | nu
     ctx.drawImage(tintCv, 0, 0, width, height, left, top, width, height)
   }
   ctx.restore()
-  if (trail && rect) drawWeaponTrail(ctx, 'front', trail, { rect }, calmMotion)
+  if (cue && rect) drawWeaponTrail(ctx, 'front', cue, { rect }, calmMotion)
   return true
 }
 

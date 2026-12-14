@@ -5,7 +5,16 @@
 - 검사가 바뀐 곳: asset-vision 은 같은 물음을 세 번 하고 두 번 이상 짚은 칸만 흠 · 여장수 누운 칸은 downed-lint 세 표 · check-ara-pivot 은 둘째 평타의 내딛기를 허용(시작·끝 발만 제자리) · check-duel-guards 는 같은 사람 물감 대조 · measure-weapon-lines 는 내려치기 앞 칸 무기를 어깨 위에서만 찾는다.
 - landscape-audit 은 기본 포트가 5174(다른 판)다. 이 저장소 판을 잴 때는 --port 로 제 vite 를 준다.
 - 배포 길: master 푸시 → .github/workflows/deploy.yml. 푸시 전 로컬에서 lint:assets · npm test · build · check-ara-pivot/check-duel-guards/check-skill-cuts 를 같은 차례로.
-- 다음: asset-loop/cast-6 여섯 명(을음·쇠눈·물범·소금비·사공·곰) 등록 → 각성 띠 → 다음 주문.
+- 첫 배포 성공(실행 49165630991 · 커밋 13a8de3a3). 공개 사이트에서 새 장수 파일까지 확인했다. 사이트 한도 950MB 에 바짝 붙어 있다(배경음을 사이트판만 더 눌렀다).
+- cast-6 여섯 명(을음·쇠눈·물범·소금비·사공·곰) 등록: 새 장수가 모두 28명. 쇠눈 걷기 2번 칸과 곰 쓰러짐은 다시 그린 것(asset-loop/cast-6b), 곰 쓰러짐 첫 칸은 맞는 칸을 빌렸다. 아직 공개 사이트에는 없다.
+- walk-lint 의 무기 찾기: 앞으로 흔들린 손의 칼을 놓치고 옷깃을 짚던 것을 고쳤다(을음). 자가 시험 18개 통과.
+- 주문 도구(order/make.py)에 활 장수 동작표가 생겼다. 활시위와 메긴 화살은 그리지 않게 하고 당긴 칸만 활채가 휜다.
+- cast-7 여섯 명(오간·마려·매화·송비·미르·달리) 등록: 새 장수가 모두 34명. 활 다섯의 시위와 화살은 tools/sprite-kit/order/bowstring.py 가 얹는다(손 자리는 asset-loop/cast-7/<이름>/string.json, 시위 없는 원판은 fit/<동작>-bare.png). to-battle.py 는 26·30칸 각성 계획도 맞춘다.
+- 형이 감상실에서 짚은 흠(12-14): 아라 걷기에서 손이 검을 비빔 → fix-grip-walk.py, 아라 평타 B 다시 그림 → one-row.py, 궤적이 다음 칸에서 무기와 벌어짐 → weapon-trail.ts strokeAt(무기가 떠난 칸은 안 그린다), 단검·창 줄이 여럿 → 하나, 마네킹 팔다리가 몸 밖 → 관절을 다시 찍음. 활·채찍·돌팔매·방울은 형이 맞다고 해서 그대로 둔다.
+- 새 검사: tools/sprite-kit/joint-lint.py(관절이 몸 위에 있는가 · 팔 길이 · 걷는 동안 쥔 자리), tests/omake-rig.test.ts, tests/weapon-trail.test.ts. 눈으로는 tools/trail-sheet.ts → trail-sheet.py. 쌍단검 장수는 달래(wander-21) 한 명뿐이다.
+- cast-7 다시 그린 것은 asset-loop/cast-7c·7d: 매화·미르 쓰러짐(머리카락·화살통이 등과 허리를 덮던 것), 마려 걷기 7번. 매화는 깃털이 길어 headgear.json 이 13 이다. 새 매화 덧 띠에는 버릇·일어남 칸이 없다.
+- 괭이·도끼 머리를 신과 가르는 것은 tools/measure-weapon-lines.mjs headPatch. 새 도끼 장수를 넣으면 trail-sheet 로 궤적이 날에 붙는지 본다.
+- 다음: 각성 띠(aw1-)와 대시 칸. 말 탄 장수(비류·거타·쇠보 등)는 지금 주문 틀에 안 맞아 뒤로 미뤘다.
 
 ## 2026-12-14 형 요청 (폰으로 하다가) — 다음 할 일
 - [x] **소모성 방어 준비: 함정 구덩이 · 마름쇠** (형 「목책이후에 더 소모성으로 방어 강화할거 있었으면 좋겠다. 함정이라던가.」): 목책 두른 제 고을에 놓는다. 명령한 달에 바로 놓이고, 적이 밟은 만큼 사라지고, 남은 것은 다음 싸움까지 간다. 고을을 잃으면 없어진다. 나라 쪽 src/realm/traps.ts, 전장 src/field/traps.ts · viewTraps.ts, 값은 params 의 field.pit*·caltrop*·trap* 와 realm.trap*. 시뮬(우리 900명 가만히 · 6판): 적 1200 은 함정 없으면 0승, 두 벌이면 6승. 적 2000 은 있어도 0승. AI 나라는 아직 놓지 않는다.

@@ -92,10 +92,11 @@ test('싸움 자세: 가까이 적이 있으면 stance 칸 · 떠난 뒤 stanceL
 
 test('매화 계획과 덧 띠 · 겨루기도 도트 띠', () => {
   const m = idlePlan('anim-px/gen-maehwa.png')!
-  assert.equal(m.cells, 30); assert.deepEqual(m.hurt, [26, 27]); assert.deepEqual(m.rise, [28, 29]); assert.deepEqual(m.fall, [18, 20, 21, 19]); assert.deepEqual(m.quirk, [22, 23, 24, 25]); assert.deepEqual(m.quirkTimes, [.28, .3, .42, .25])
+  // 12-14 새로 그린 매화: 덧 띠는 쓰러짐 넷 · 활 쏘기 다섯 · 맞음 둘 (옛 그림의 버릇·일어남 칸은 새 사람과 섞이지 않게 뺐다)
+  assert.equal(m.cells, 31); assert.deepEqual(m.fall, [20, 21, 22, 23]); assert.deepEqual(m.attack!.cells, [24, 25, 26, 27, 28]); assert.equal(m.attack!.hit, 2); assert.deepEqual(m.hurt, [29, 30]); assert.equal(m.quirk, undefined); assert.equal(m.rise, undefined)
   const png = readFileSync(new URL('../public/realm/anim-px/gen-maehwa-x.png', import.meta.url)), main = readFileSync(new URL('../public/realm/anim-px/gen-maehwa.png', import.meta.url))
-  assert.equal(png.readUInt32BE(16), main.readUInt32BE(16) / 20 * 10); assert.equal(png.readUInt32BE(20), main.readUInt32BE(20))
-  assert.deepEqual(pxAtlas('maehwa').fall, [18, 20, 21, 19])
+  assert.equal(png.readUInt32BE(16), main.readUInt32BE(16) / 20 * (m.cells - 20)); assert.equal(png.readUInt32BE(20), m.xGeom!.h)
+  assert.deepEqual(pxAtlas('maehwa').fall, [20, 21, 22, 23])
   // 달빛 (덧 띠 「머리카락 넘기기」)
   const d = idlePlan('anim-px/gen-base-w-31-dabeol-dalbit.png')!
   assert.equal(d.cells, 30); assert.deepEqual(d.hurt, [26, 27]); assert.deepEqual(d.quirk, [22, 23, 24, 25]); assert.deepEqual(d.quirkTimes, [.28, .42, .3, .25]); assert.deepEqual(d.fall, [18, 20, 21, 19])
@@ -132,5 +133,5 @@ test('새 길로 다시 그린 띠(범 · 매화 · 달빛)는 옛 2배 띠를 �
     assert.deepEqual(px.cell, [208, 160]); assert.equal(px.feet, 154, k)
   }
   assert.equal(SPRITE_PX['gen-beom']!.bodyPx, 136); assert.equal(SPRITE_PX['gen-base-w-31-dabeol-dalbit']!.bodyPx, 139)
-  assert.equal(SPRITE_PX['gen-maehwa']!.bodyPx, 131, '매화 139 에서 깃털 모자 8 (headgear.json) 을 뺀 키')
+  assert.equal(SPRITE_PX['gen-maehwa']!.bodyPx, 136, '매화 149 에서 두건 위로 솟은 깃털 13 (headgear.json) 을 뺀 키')
 })

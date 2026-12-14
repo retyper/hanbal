@@ -30,6 +30,18 @@ const roster = [
   { sprite: 'heo', id: 'gj-heo', mu: 3, name: '허황옥', kit: 'spear', weapon: '창', portrait: 'l-L3-heo-hwangok' },
   { sprite: 'hyeopbo', id: 'jm-hyeopbo', mu: 5, name: '협보', kit: 'sword', weapon: '검', portrait: 'g-06-strategist' },
   { sprite: 'beomi', id: 'sr-jinji-1', mu: 6, name: '범이', kit: 'spear', weapon: '창', portrait: 'w-93-saro-beomi' },
+  { sprite: 'eureum', id: 'mh-eureum', mu: 6, name: '을음', kit: 'sword', weapon: '검', portrait: 'g-73-baekje-eureum' },
+  { sprite: 'soenun', id: 'gwanna-2', mu: 7, name: '쇠눈', kit: 'spear', weapon: '창', portrait: 'w-42-gwanna-soenun' },
+  { sprite: 'mulbeom', id: 'bukokjeo-1', mu: 5, name: '물범', kit: 'spear', weapon: '작살', portrait: 'w-70-bukokjeo-mulbeom' },
+  { sprite: 'sogeumbi', id: 'dongokjeo-2', mu: 5, name: '소금비', kit: 'sword', weapon: '검', portrait: 'w-44-okjeo-sogeumbi' },
+  { sprite: 'sagong', id: 'samul-1', mu: 5, name: '사공', kit: 'axe', weapon: '노', portrait: 'w-73-samul-sagong' },
+  { sprite: 'gom', id: 'ungcheon-1', mu: 5, name: '곰', kit: 'axe', weapon: '몽둥이', portrait: 'w-82-ungcheon-gom' },
+  { sprite: 'ogan', id: 'mh-ogan', mu: 7, name: '오간', kit: 'bow', weapon: '활', portrait: 'g-13-baekje-general' },
+  { sprite: 'maryeo', id: 'tut-maryeo', mu: 5, name: '마려', kit: 'axe', weapon: '괭이', portrait: 'g-89-baekje-maryeo' },
+  { sprite: 'maehwa', id: 'wander-02', mu: 6, name: '매화', kit: 'bow', weapon: '활', portrait: 'w-03-goguryeo-archer' },
+  { sprite: 'songbi', id: 'jm-songbi', mu: 6, name: '송비', kit: 'bow', weapon: '활', portrait: 'w-52-biryuna-songbi' },
+  { sprite: 'mir', id: 'dm-mir', mu: 7, name: '미르', kit: 'bow', weapon: '활', portrait: 'w-97-goguryeo-mir' },
+  { sprite: 'dalli', id: 'maga-ruler', mu: 6, name: '달리', kit: 'bow', weapon: '활', portrait: 'w-54-maga-dalli' },
 ] as const satisfies readonly { sprite: string; id: string; mu: number; name: string; kit: Kit; weapon: string; portrait: string }[]
 
 export const duelCast = roster.map(hero => ({ ...hero, reach: DUEL_WEAPONS[hero.kit].reach }))

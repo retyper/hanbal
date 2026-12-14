@@ -56,7 +56,7 @@ export function castRect(actor: CastActor, pose: CastPose): readonly [number, nu
   return [x, y, frame.rect[2], frame.rect[3]]
 }
 
-/** 때리는 칸이 놓이는 자리 — 궤적은 몸이 움직여도 여기 남는다. */
+/** 때리는 칸이 놓이는 자리 — 화살·돌·방울 물결은 몸이 움직여도 여기 남는다. */
 export function castContactRect(actor: CastActor, action: TrailAction, strike = 0): readonly [number, number, number, number] | null {
   const frames = actor.actions[action], index = frames.flatMap((frame, i) => frame.contact ? [i] : [])[strike]
   return index === undefined ? null : castRect(actor, { action, index, tick: 0 })

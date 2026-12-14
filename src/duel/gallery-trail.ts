@@ -1,4 +1,4 @@
-import { isTrailAction, rasterTrail, trailKit, trailStroke, type TrailCue, type TrailFrame } from './weapon-trail.ts'
+import { isTrailAction, rasterTrail, trailFollows, trailKit, trailStroke, type TrailCue, type TrailFrame } from './weapon-trail.ts'
 
 type Box = readonly [x: number, y: number, width: number, height: number]
 type Edges = readonly [left: number, top: number, right: number, bottom: number]
@@ -22,8 +22,9 @@ export function galleryTrail(sprite: string, action: string, frames: readonly Ga
         const stroke = trailStroke(sprite, action, strike)
         if (!stroke) return null
         if (stroke.cel !== contact.id) continue
-        const [x, y] = contact.positions?.[0] ?? contact.rect
-        return { cue: { sprite, action, strike, age }, rect: [x, y, contact.rect[2], contact.rect[3]], flip: contact.flip }
+        const now = frames[index]!, held = trailFollows(stroke) ? now : contact
+        const tick = held === now ? Math.min(now.ticks - 1, Math.floor(secondsInFrame * hz)) : 0, [x, y] = held.positions?.[tick] ?? held.rect
+        return { cue: { sprite, action, strike, age, cel: now.id }, rect: [x, y, held.rect[2], held.rect[3]], flip: held.flip }
       }
     }
     if (i > 0) age += frames[i - 1]!.ticks / hz

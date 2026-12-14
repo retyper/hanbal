@@ -63,3 +63,17 @@ test('every reviewed weapon rig remains tied to its source artwork and displayed
   }
   assert.equal(seen.size,Object.keys(rig.textures).length)
 })
+
+test('마네킹 팔은 늘어나지 않고, 걷는 동안 손은 무기의 같은 자리를 쥔다 (형 12-14)', () => {
+  const apart = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1])
+  const arm = (pose: Pose, side: 'right' | 'left') => apart(pose.joints[side + 'Shoulder']!, pose.joints[side + 'Elbow']!) + apart(pose.joints[side + 'Elbow']!, pose.joints[side + 'Hand']!)
+  for (const { sprite, actions } of motions.actors) {
+    const rest = rig.actors[sprite]!.idle!['0']!, length = Math.max(arm(rest, 'right'), arm(rest, 'left'))
+    // 활을 쭉 편 팔(주몽 1.64배)이 가장 길다
+    for (const action of Object.keys(actions)) if (action !== 'fall') for (const [index, pose] of Object.entries(rig.actors[sprite]![action]!)) {
+      for (const side of ['right', 'left'] as const) assert.ok(arm(pose, side) <= length * 1.7, `${sprite} ${action} ${index} ${side}: ${(arm(pose, side) / length).toFixed(2)}배`)
+    }
+    const grip = Object.values(rig.actors[sprite]!.walk!).filter(pose => pose.weapon.length).map(pose => apart(pose.weapon.at(-1)!, pose.joints[sprite === 'jumong' ? 'leftHand' : 'rightHand']!))
+    if (grip.length) assert.ok(Math.max(...grip) - Math.min(...grip) <= 4, `${sprite}: 손~무기 끝 ${grip.map(n => n.toFixed(0))}`)
+  }
+})

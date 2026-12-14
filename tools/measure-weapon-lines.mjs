@@ -231,7 +231,16 @@ function headPatch(c, b) {
   if (front < b.pivot[0] + b.tall * .3) return null
   const head = []
   for (let i = 0; i < b.A.length; i++) if (b.A[i] && i % c.w >= front - b.tall * .13) head.push([i % c.w, Math.floor(i / c.w)])
-  const tip = head.reduce((a, p) => away(p, b.pivot) > away(a, b.pivot) ? p : a)
+  // 앞으로 내디딘 신이 같은 세로 띠에 들면 신코가 머리로 읽힌다(마려 12-14) → 띠 안에서 이어진 덩이로 갈라, 바닥에 붙은 신은 다른 덩이가 있을 때 뺀다
+  const at = new Map(head.map(p => [p[1] * c.w + p[0], p])), clumps = []
+  for (const [k, p] of at) {
+    at.delete(k); const one = [p]
+    for (const [x, y] of one) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const j = (y + dy) * c.w + x + dx, q = at.get(j); if (q) { at.delete(j); one.push(q) } }
+    clumps.push(one)
+  }
+  const shoe = k => Math.max(...k.map(p => p[1])) >= b.bottom - 2 && Math.min(...k.map(p => p[1])) > b.bottom - b.tall * .14
+  const off = clumps.filter(k => !shoe(k)).flat(), blade = off.length > b.tall * .25 ? off : head
+  const tip = blade.reduce((a, p) => away(p, b.pivot) > away(a, b.pivot) ? p : a)
   const d = away(tip, b.pivot), u = [(b.pivot[0] - tip[0]) / d, (b.pivot[1] - tip[1]) / d], r = b.tall * .15
   return patchAt(c, [tip[0] + u[0] * r * .85, tip[1] + u[1] * r * .85], r, tip, [tip[0] + u[0] * r * 2, tip[1] + u[1] * r * 2])
 }
@@ -329,7 +338,11 @@ for (const actor of cast) {
       marks.push([actor.name, action, prior, before], [actor.name, action, frame, now])
       if (now.why) missing.push(`${actor.name} ${action} 타격 칸 ${frame.id}: ${now.why}`)
       else if (before.why) missing.push(`${actor.name} ${action} 앞 칸 ${prior.id}: ${before.why}`)
-      list.push({ source: frame.source, contact: now, prior: before })
+      // 휘두른 뒤 칸: 궤적 머리가 칼끝을 따라가려면 다음 칸의 칼끝도 있어야 한다 (형 12-14 「공격이펙트 끝이 검이랑 약간어긋남」)
+      const next = frames.slice(i + 1).find(f => f.id !== frame.id), after = next && measure(actor.kit, next, true, heads)
+      if (after) marks.push([actor.name, action, next, after])
+      if (after?.why) missing.push(`${actor.name} ${action} 뒤 칸 ${next.id}: ${after.why}`)
+      list.push({ source: frame.source, contact: now, prior: before, ...(after ? { after } : {}) })
     }
   }
 }

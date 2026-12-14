@@ -9,7 +9,7 @@ import cv2, numpy as np
 from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0, str(Path(__file__).resolve().parent)); import farleg, settle; crisp = importlib.import_module('crisp-edge')
 GRID = {'idle': (4, 1), 'walk': (4, 2), 'attack': (5, 2), 'react': (3, 1), 'skill': (4, 4), 'fall': (4, 2)}
-p = argparse.ArgumentParser(); p.add_argument('src'); p.add_argument('action', choices=GRID); p.add_argument('out'); p.add_argument('--same'); p.add_argument('--scale', type=float); p.add_argument('--height', type=float, default=138); p.add_argument('--anchor'); p.add_argument('--zoom', type=int, default=1)
+p = argparse.ArgumentParser(); p.add_argument('src'); p.add_argument('action', choices=GRID); p.add_argument('out'); p.add_argument('--same'); p.add_argument('--ranged', action='store_true', help='활·돌팔매: 화살이 날아가 맞으니 무기 끝의 앞거리를 재지 않는다'); p.add_argument('--scale', type=float); p.add_argument('--height', type=float, default=138); p.add_argument('--anchor'); p.add_argument('--zoom', type=int, default=1)
 A = p.parse_args(); C, R = GRID[A.action]; N = C * R
 CW, CH, OX, FLOOR = (480, 320, 180, 303) if A.action == 'skill' else (360, 224, 132, 207); Z = A.zoom; CW, CH, OX, FLOOR = CW * Z, CH * Z, OX * Z, FLOOR * Z  # zoom 2 = 열전의 두 배 띠
 im = np.asarray(Image.open(A.src).convert('RGB')).astype(np.int16); H, W = im.shape[:2]; bad, note = [], []
@@ -89,6 +89,11 @@ def hist(v): h, _ = np.histogramdd(v, bins=(6, 10, 10), range=((0, 100), (-30, 5
 if ref is not None:  # 한 장이 통째로 조금 밝거나 어둡게 온 것은 서기에 맞춘다(한 자릿수 퍼센트 안에서만. 더 다르면 아래에서 걸린다)
     gain = float(np.clip(tone(ref)[0][0] / np.median([tone(c)[0][0] for c in cells]), .9, 1.12)); note.append(f'밝기 {gain:.2f}배')
     for k, c in enumerate(cells): c[..., :3] = (c[..., :3] * gain).clip(0, 255).round(); sheet[k // C * CH:k // C * CH + CH, k % C * CW:k % C * CW + CW] = c
+if ref is not None and A.action != 'fall':  # 빛깔 진하기도 같은 법으로(매화·미르 12-14: 평타와 기술만 8% 진하게 왔다). 쓰러짐은 뒷모습이라 옷 몫이 달라 건드리지 않는다
+    size = lambda c: math.hypot(*tone(c)[0][1:]); vivid = float(np.clip(size(ref) / np.median([size(c) for c in cells]), .88, 1.12)); note.append(f'진하기 {vivid:.2f}배')
+    for k, c in enumerate(cells):
+        px = c[..., :3].astype(np.float32); grey = (px @ np.array([.299, .587, .114], np.float32))[..., None]
+        c[..., :3] = (grey + (px - grey) * vivid).clip(0, 255).round(); sheet[k // C * CH:k // C * CH + CH, k % C * CW:k % C * CW + CW] = c
 base = [ref] if ref is not None else [cells[0]]; t0, v0 = tone(base[0]); h0 = hist(v0); drift = []
 for k, c in enumerate(cells):
     t, v = tone(c); drift.append((round(float(abs(t[0] - t0[0])), 1), round(float(math.hypot(*(t[1:] - t0[1:]))), 1), round(float(np.minimum(hist(v), h0).sum()), 2)))
@@ -104,9 +109,9 @@ if A.action in ('idle', 'walk'):
         if abs(h - A.height) > (3 if A.action == 'idle' else 7) * Z: bad.append(f'{k+1}번 키 {h} (서기 {A.height:.0f})')
 if A.action == 'attack':
     reach = [int(np.where(cells[k][..., 3].any(0))[0].max()) - OX for k in (2, 7)]; note.append(f'리치 {reach}')
-    if abs(reach[0] - reach[1]) > 18: bad.append(f'두 평타의 앞거리가 다르다 {reach}')
+    if not A.ranged and abs(reach[0] - reach[1]) > 18: bad.append(f'두 평타의 앞거리가 다르다 {reach}')
 if A.action == 'walk':
-    cells, missed = farleg.shade(cells); bad += [f'{k}번 두 다리를 못 갈랐다(먼 다리를 눈으로 본다)' for k in missed]
+    cells, missed = farleg.shade(cells); cells, more = farleg.balance(cells); note.append(f'더 어둡게 {more}'); bad += [f'{k}번 두 다리를 못 갈랐다(먼 다리를 눈으로 본다)' for k in missed]
     for k, c in enumerate(cells): sheet[k // C * CH:k // C * CH + CH, k % C * CW:k % C * CW + CW] = c
 soft = [crisp.soft_share(c) for c in cells]
 if max(soft) > .02: bad.append(f'테두리가 흐리다 {max(soft):.3f}')

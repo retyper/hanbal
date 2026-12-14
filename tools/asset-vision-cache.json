@@ -17,11 +17,12 @@
  },
  "gen-ara": {
   "schema": 2,
-  "sha1": "860d3ee7a191514aadb808b122634304334b9a37",
+  "sha1": "a736b3ef7578dc5efde5a997ff02792d6ea5b1e8",
   "same": true,
   "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
+  "votes": 3,
   "fallRule": true,
   "fall": {
    "pass": true,
@@ -34,7 +35,7 @@
     "lost_limb": 0,
     "no_neck": 0,
     "head_right": 0,
-    "line_hidden": 0
+    "line_hidden": 1
    }
   },
   "at": "2026-12-13"
@@ -2603,12 +2604,29 @@
   "at": "2026-12-04"
  },
  "gen-dalli": {
-  "sha1": "933611878988b30f30fc125e5b48d58560a1aa94",
+  "schema": 2,
+  "sha1": "4aad7293962bb09eb96f93c7fbc7282fca5faeea",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.5,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-damul": {
   "schema": 2,
@@ -2694,12 +2712,14 @@
   "at": "2026-12-04"
  },
  "gen-eureum": {
-  "sha1": "5dc04fac373a5c382caedc271ae4b786ac6a110f",
-  "notes": "Independently compared the 20-frame sheets and checked native-size source and candidate frames 12–19, 0, and 4. Compact adult proportions, same dark wrapped cap with horizontal gold hairpin, trimmed black mustache/beard, olive robe with ochre panel and cream cuffs through idle, walking, raising, striking and recoil. One straight steel sword, no extra slash trace. Complete hands, feet and sword in cell bounds. Falls onto his side with the blade resting in front.",
   "schema": 2,
-  "model": "codex-local-visual",
+  "sha1": "7c64f6afd460b499e1eb20d1ce7b30276cd7c2f9",
   "same": true,
-  "problems": []
+  "confidence": 0.45,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-13"
  },
  "gen-g-bow": {
   "sha1": "9675c7cee703fae72c96a14c21b4c74530d01696",
@@ -2794,12 +2814,29 @@
   "at": "2026-12-13"
  },
  "gen-gom": {
-  "model": "codex-local-visual",
-  "notes": "Checked all 20 frames. Six attack frames preserve wild brown hair, mature face and muscular arms, crop top and open midriff, brown gloves, fur layers, fitted trousers and the knotted single wooden club.",
+  "schema": 2,
+  "sha1": "6b70a770f2b9b80af6c4bfe6dd037691eda37b1a",
   "same": true,
+  "confidence": 0.55,
   "problems": [],
-  "sha1": "e917179798485c3a204a24ff3d5a81090cc8898d",
-  "schema": 2
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-gomok": {
   "sha1": "9cad590fa3b25891b357e9d546d55445b3a4ccc4",
@@ -3071,12 +3108,29 @@
   "at": "2026-12-04"
  },
  "gen-maehwa": {
-  "sha1": "27d98615f14a021daae2c2b1b9ccfeccba09e757",
+  "schema": 2,
+  "sha1": "0ff582f82df7503c4b1b1b7ff5ac13cd56c93d70",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.5,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-maenun": {
   "schema": 2,
@@ -3139,12 +3193,14 @@
   "model": "codex-local-visual"
  },
  "gen-maryeo": {
-  "same": true,
-  "problems": [],
   "schema": 2,
-  "notes": "Compared all 20. The hit now bends both legs into a low grounded contact in cell 14, avoiding the miniaturized overhead pose. 12–17 maintain the older adult's mustache and trim goatee, brown wrap and straw load, same dark boots and curved pick. Hands and weapon tips inside each pose.",
-  "sha1": "0113ae93574aaac179585e22883fa46d6ba20aa2",
-  "model": "codex-local-visual"
+  "sha1": "f5f5cf6fc2dd288afd9929d1e5318542b5ed0c41",
+  "same": true,
+  "confidence": 0.5,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-13"
  },
  "gen-mdallae": {
   "sha1": "f04ec49210de28e73428d0e9d5e02cea841c96d6",
@@ -3155,20 +3211,54 @@
   "at": "2026-12-02"
  },
  "gen-mir": {
-  "sha1": "d708498f503aaba7af7b344e061f6105adf2e140",
+  "schema": 2,
+  "sha1": "b42ba42e9da740a18f036bd4b8e6e933720e89e7",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-mulbeom": {
-  "sha1": "55026c232e2ff6bfae5f1ef306b34716534628e5",
+  "schema": 2,
+  "sha1": "eb8e7131b4ec177c3bdef92bd4aac9e32defc0e4",
   "same": true,
-  "confidence": 0.72,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 2
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-mulsae": {
   "sha1": "e423b1f7a9a98750515f94828745cc75f5a2d02b",
@@ -3249,13 +3339,13 @@
  },
  "gen-ogan": {
   "schema": 2,
-  "sha1": "adc941d85a9a8a1cbad65c221cb5d6cabc97c5a4",
+  "sha1": "de409cdb178436b0f0656b51af3ed7fd84b1bcbd",
   "same": true,
+  "confidence": 0.5,
   "problems": [],
-  "confidence": null,
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty frames. Only downed 19 changes. The tied hair, blue and brown lamellar armor, quiver and recurve bow are intact inside the cell.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-13"
  },
  "gen-oi": {
   "schema": 2,
@@ -3301,12 +3391,28 @@
  },
  "gen-sagong": {
   "schema": 2,
-  "sha1": "c08b93b456916e124c5e47a61e4d7b0ac93f7a23",
+  "sha1": "ad6b56efb95a0944530901a2d343841828d1327e",
   "same": true,
+  "confidence": 0.55,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty cells. Standing, walking, hit and down stayed exact. The six attacks preserve her adult face, high ponytail, slate vest, rope and wrapped calves. The horizontal and lowered lunges are distinct, with complete oval paddles, all hands and both feet within the frames.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 1,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-sdallae": {
   "sha1": "fe4b6027d367a6103e62ca66f37d1d541c3931a5",
@@ -3385,28 +3491,79 @@
   "at": "2026-12-07"
  },
  "gen-soenun": {
-  "sha1": "72fef4ce0efdfc4c0d3a7057194988612e0243a7",
+  "schema": 2,
+  "sha1": "8c7437cf14e67acd20d3226571dff89b7fdd39b5",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-sogeumbi": {
-  "sha1": "64c013d5a9348dccb96d83d11ce637bf0d138905",
-  "notes": "Installed frames 0–11 and 18–19 compared against new 12–17. Attack preparation, windup, swing, thrust and recover consistently show the adult woman's muscular arms and broad shoulders, red-brown hair tie, shoulder pack, dark brown waist wrap and the same sword. Weapons and limbs are inside all bounds.",
   "schema": 2,
+  "sha1": "5f72baba4808835c9309c831413b0cc0a612d383",
   "same": true,
+  "confidence": 0.55,
   "problems": [],
-  "model": "codex-local-visual"
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-songbi": {
   "schema": 2,
+  "sha1": "12df2230c3ce8d148e9ad19dbb303cf47ad99b7e",
   "same": true,
-  "sha1": "f8a42839cf0f3cd888405af845cf6a0e68862371",
-  "notes": "Reviewed the full 20-frame board. The changed recoil is now the same height and facial scale as the established idle; it keeps the braided dark updo, red tie, striped boots and spotted ochre coat with crimson hem and cuffs. Other animation pixels are identical.",
-  "model": "codex-local-visual",
-  "problems": []
+  "confidence": 0.55,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 1,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-13"
  },
  "gen-songyang": {
   "schema": 2,

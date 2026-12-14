@@ -15,7 +15,7 @@ export function drawSignature(ctx: CanvasRenderingContext2D, art:HTMLImageElemen
     }
     ctx.restore()
   }
-  const trail = signatureTrail(kit, time, classic)
+  const trail = { ...signatureTrail(kit, time, classic), cel: n }
   drawWeaponTrail(ctx, 'back', trail, { rect }, reduced)
   ctx.drawImage(art, ...crop, ...rect)
   drawWeaponTrail(ctx, 'front', trail, { rect }, reduced)

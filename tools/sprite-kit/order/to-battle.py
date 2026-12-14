@@ -2,7 +2,7 @@
   py -3 -X utf8 tools/sprite-kit/order/to-battle.py 장수... | all      → 뒤이어 node tools/sprite-kit/headgear.mjs
 본 띠 gen-X.png (20칸 · 높이 160 · 뿌리 = 칸 한가운데 · 발 줄 154): 0 서기 · 1 숨 · 2 눈 감음 · 3 숨 · 4~11 걷기 · 12~17 공격 · 18 맞음 · 19 누움
 곁 띠 gen-X-x.png (360×224 · 뿌리 132 · 발 줄 207): 20~23 쓰러짐 넷 · 24~28 공격 다섯 · 29·30 맞음 둘
-각성 띠(aw1-X)의 계획이 38칸이면 곁 띠도 그 차례(높이 224 · 뿌리 92 · 발 줄 216)를 지켜 두 모습의 박자가 같다: 20·21 쓰러짐 · 22~25 숨 · 26~33 공격 · 34·35 맞음 · 36·37 일어섬
+각성 띠(aw1-X)의 계획이 38칸이면 곁 띠도 그 차례(높이 224 · 뿌리 92 · 발 줄 216)를 지켜 두 모습의 박자가 같다: 20·21 쓰러짐 · 22~25 숨 · 26~33 공격 · 34·35 맞음 · 36·37 일어섬 (버릇 칸이 없는 계획은 22~25 를, 공격 칸이 없는 26·30칸 계획은 26~33 을 빼고 당긴다)
 --hd=<주문 폴더>: 원화가 있는 장수는 2배 띠 gen-X_hd.png 도 굽는다(hero-hd 표와 장부까지)
 같이 고치는 곳: anim-px/manifest.json · tune/params.ts(HAEBI_IDLE.plans) · raid/hero-hd.ts · raid/dash-cells.ts(옛 그림을 안 섞는다) · battle-strikes.ts(무기 끝)
 """
@@ -26,15 +26,16 @@ for n in names:
     cells = rest + a['walk'] + [b[0], b[1], b[2], b[2], b[3], b[4]] + [a['hit'][1], a['fall'][7]]; r = [reach(f) for f in cells]
     half = max(max(-q[0], q[1] + 1) for q in r) + 3; w = max(208, -(-2 * half // 16) * 16); main = Image.new('RGBA', (w * 20, H))
     for i, (f, q) in enumerate(zip(cells, r)): put(main, i, w, w // 2, FEET, f, max(0, q[3] - (H - 1 - FEET)))
-    params = (ROOT / 'src/tune/params.ts').read_bytes().decode('utf8'); twin = re.search(rf"(?m)^    '?aw1-{re.escape(n)}'?: (\{{ cells: 38,(?:.|\n)*?\}},)\r?\n(?=    \S|  \}})", params)
+    params = (ROOT / 'src/tune/params.ts').read_bytes().decode('utf8'); twin = re.search(rf"(?m)^    '?aw1-{re.escape(n)}'?: (\{{ cells: (?:26|30|34|38),(?:.|\n)*?\}},)\r?\n(?=    \S|  \}})", params)
     if twin:
-        plan = twin[1]; hit = int(re.search(r'hit: (\d)', plan)[1]); g = {k: int(re.search(k + r': (\d+)', plan[plan.index('xGeom'):])[1]) for k in ('h', 'root', 'foot')}
-        extra = [a['fall'][3], a['fall'][5]] + [rest[2], rest[1], rest[3], rest[0]] + ([b[0], b[0], b[1], b[1], b[2], b[3], b[4], b[4]] if hit == 4 else [b[0], b[1], b[1], b[2], b[3], b[3], b[4], b[4]]) + a['hit'] + [a['hit'][1], b[4]]
+        plan = twin[1]; own = 'attack:' in plan; hit = int(re.search(r'hit: (\d)', plan)[1]) if own else 0
+        g = {k: int(re.search(k + r': (\d+)', plan[plan.index('xGeom'):])[1]) for k in ('h', 'root', 'foot')} if 'xGeom' in plan else {'h': H, 'root': 0, 'foot': FEET}   # 규격이 없는 계획의 덧 띠는 본 띠와 같은 칸(뿌리 = 한가운데)
+        extra = [a['fall'][3], a['fall'][5]] + ([rest[2], rest[1], rest[3], rest[0]] if 'quirk:' in plan else []) + ([] if not own else [b[0], b[0], b[1], b[1], b[2], b[3], b[4], b[4]] if hit == 4 else [b[0], b[1], b[1], b[2], b[3], b[3], b[4], b[4]]) + a['hit'] + [a['hit'][1], b[4]]
     else:
         g = {'h': XH, 'root': XR, 'foot': XF}; extra = [a['fall'][k] for k in (1, 3, 5, 7)] + b + a['hit']
         plan = f"{{ cells: {20 + len(extra)}, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: {{ cells: [24, 25, 26, 27, 28], times: {[round(f['ticks'] / 60, 2) for f in b]}, hit: 2 }}, hurt: [29, 30], xGeom: {{ h: {XH}, root: {XR}, foot: {XF} }} }},"
-    q = [reach(f) for f in extra]; left = -min(v[0] for v in q); cut_ = left - g['root']; cut_ > 0 and print(f'  {n}: 곁 띠 왼쪽이 {cut_}px 넘친다')
-    xw = -(-(g['root'] + max(v[1] for v in q) + 4) // 8) * 8; side = Image.new('RGBA', (xw * len(extra), g['h']))
+    q = [reach(f) for f in extra]; g['root'] = g['root'] or -(-(max(max(-v[0], v[1] + 1) for v in q) + 4) // 8) * 8; left = -min(v[0] for v in q); cut_ = left - g['root']; cut_ > 0 and print(f'  {n}: 곁 띠 왼쪽이 {cut_}px 넘친다')
+    xw = g['root'] * 2 if twin and 'xGeom' not in plan else -(-(g['root'] + max(v[1] for v in q) + 4) // 8) * 8; side = Image.new('RGBA', (xw * len(extra), g['h']))
     for i, f in enumerate(extra): put(side, i, xw, g['root'], g['foot'], f)
     if HD:
         cols = 4096 // (w * 2); big = Image.new('RGBA', (cols * w * 2, -(-20 // cols) * H * 2)); work = HD / n / 'fit2'; work.mkdir(exist_ok=True); sheets = {}

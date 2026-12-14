@@ -25,6 +25,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.cluster.vq import kmeans2
 from scipy.optimize import linprog
+sys.path.insert(0, str(Path(__file__).resolve().parent)); import bowfind
 
 # ── 문턱 ────────────────────────────────────────────────────────────────────────────────────────
 # 길이는 모두 키(H) 몫이다. 근거는 2026-12-13 의 25벌(첫 커밋 8b245457a 의 그림) 분포와 형의 판정.
@@ -186,6 +187,15 @@ def straight_lines(c, H):
 def adiff(a, b): return (np.asarray(a) - b + 90) % 180 - 90
 
 
+def bow_track(cells, H):
+    """활은 휘어서 곧은 선 찾기가 칸마다 활채의 다른 토막을 짚는다(매화 12-14: 실제 3도를 8도로 읽었다) → 두 끝을 이은 줄로 잰다. 모든 칸에서 같은 길이로 찾을 때만 쓴다."""
+    t = [bowfind.bow(c)[1] for c in cells]
+    if any(q is None for q in t): return None
+    d = [np.subtract(q[1], q[0]) for q in t]; n = [float(np.hypot(*v)) / H for v in d]
+    if min(n) < .42 or max(n) / min(n) > 1.6: return None   # 신이 활 끝을 가린 칸은 짧게 잡히지만 기울기는 그대로다
+    return [(1., k, float(-np.degrees(np.arctan2(v[1], v[0]))), 0., 0.) for k, v in zip(n, d)]
+
+
 def weapon_track(L):
     """길이와 자리가 칸마다 같은 곧은 선 = 손에 쥔 무기. 기울기는 묶는 조건에 넣지 않는다(그걸 재려는 것이니까)."""
     best = None
@@ -196,6 +206,9 @@ def weapon_track(L):
             row = []
             for q in L:
                 hit = [p for p in q if ok(p) and abs(p[1] / o[1] - 1) < .35 and np.hypot(p[3] - o[3], p[4] - o[4]) < .08 and abs(adiff(p[2], o[2])) < 50]
+                # 쥔 손이 앞으로 흔들리면 무기도 같이 나간다. 길이와 기울기가 그대로인 선이 손 닿는 데 있으면 그것이 무기다(을음 12-14: 5·6번에서 칼 대신 누런 깃을 짚었다)
+                far = [p for p in q if ok(p) and abs(p[1] / o[1] - 1) < .12 and abs(p[3] - o[3]) < .3 and abs(p[4] - o[4]) < .12 and abs(adiff(p[2], o[2])) < 6]
+                if far and not any(abs(adiff(p[2], o[2])) < 6 for p in hit): hit = far
                 row.append(min(hit, key=lambda p: abs(p[1] / o[1] - 1) + 4 * np.hypot(p[3] - o[3], p[4] - o[4]) - .5 * p[0] / p[1]) if hit else None)
             r = np.array([x for x in row if x]); n = len(r)
             if n < len(L) - 1: continue
@@ -230,6 +243,8 @@ def measure(cells):
     feet = [b[int(OY - .20 * H):OY + 3] for b in B]
     # 긴 치맛자락 끝이 이 띠 맨 위에 걸치면 발로 세어 벌어짐이 틀린다(고은 12-13: 7번 30% ↔ 실제 17%) → 띠 안쪽까지 내려온 세로줄만 발이다
     hem = round(.035 * H); M['span'] = [float(np.ptp(np.where((f.sum(0) >= 2) & (f[hem:].sum(0) >= 1))[0]) / H) for f in feet]
+    # 든 발이 띠의 윗선(.20H)에 걸치면 한두 화소 차이로 들어왔다 나갔다 한다(오간·마려 12-14: 33% ↔ 14% 인데 그림은 같다) → 짝은 높이를 바꿔 가며 같이 잰다
+    M['spans'] = [[float(np.ptp(np.where(b[int(OY - t * H):OY + 3].sum(0) >= 2)[0]) / H) for t in (.17, .20, .23, .26)] for b in B]
     M['body'] = B; return M
 
 
@@ -276,7 +291,7 @@ class Rules:
         M = self.M; s = M['span']; self.pairs = []
         if self.hidden: self.unk['W1'] = '치마나 도포가 발까지 가려 걸음을 못 쟀습니다'; return
         for i in range(4):
-            j = i + 4; ds = abs(s[i] - s[j]); a, b = self.legs[i], self.legs[j]
+            j = i + 4; ds = min([abs(s[i] - s[j])] + [abs(p - q) for p, q in zip(M['spans'][i], M['spans'][j])]); a, b = self.legs[i], self.legs[j]
             la, lb = (max(q[0]['y'], q[1]['y']) if q else None for q in (a, b)); dl = abs(la - lb) if a and b else 0
             iou = shift_iou(M['low'][i], M['low'][j], int(.09 * M['H'])); self.pairs.append((ds, dl, iou))
             why = []
@@ -383,7 +398,7 @@ class Rules:
                     self.bad('W4', [i], f'머리 색이 {i + 1}번에서만 다릅니다. {word} 몫이 {p * 100:.0f}%인데 {j + 1}번은 {q * 100:.0f}%', own[i], T['W4_one'])
 
     def w5(self):
-        self.track = tr = weapon_track([straight_lines(c, self.M['H']) for c in self.c]); n = self.n
+        self.track = tr = bow_track(self.c, self.M['H']) or weapon_track([straight_lines(c, self.M['H']) for c in self.c]); n = self.n
         if tr is None: self.unk['W5'] = '칸마다 이어지는 곧은 무기 선을 못 찾았습니다(활·채찍·망치이거나 손·소매에 가린 무기)'; return
         got = [i for i in range(n) if tr[i]]; deg = lambda i: adiff(tr[i][2], 0)
         for a, b in zip(got, got[1:] + got[:1]):

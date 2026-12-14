@@ -20,6 +20,8 @@ export interface TrailCue {
   strike?: number
   /** 타격 순간부터 흐른 초 */
   age: number
+  /** 지금 그려지는 그림 칸 — 때린 다음 칸으로 넘어갔으면 궤적 머리도 그 칸의 무기 끝까지 간다 */
+  cel?: number | string
   /** 빨리 휘두르면 궤적도 짧게 (1 = 제 길이) */
   haste?: number
 }
@@ -43,6 +45,19 @@ export function isTrailAction(action: string): action is TrailAction {
 
 export function trailStroke(sprite: string, action: string, strike = 0): TrailStroke | undefined {
   return isTrailAction(action) ? TRAIL_TRACES[sprite]?.[action]?.[strike] : undefined
+}
+
+const carried = new WeakMap<TrailStroke, TrailStroke>()
+/** 검·도끼·창·단검의 궤적은 무기에 붙어 다닌다. 활·돌팔매·채찍·방울은 놓은 자리에 남는다 (형 12-14 「활이랑 채찍 돌팔매는 딱잘맞았던거같음」). */
+export const trailFollows = ({ shape }: TrailStroke) => shape === 'arc' || shape === 'thrust' || shape === 'stab'
+/** 그 칸에서 그릴 궤적: 때린 칸은 그대로, 다음 칸은 무기가 더 간 자리까지 이어 붙인다. 무기가 길을 떠난 칸이면 null. */
+export function strokeAt(stroke: TrailStroke, cel?: number | string): TrailStroke | null {
+  if (cel === undefined || cel === stroke.cel || !trailFollows(stroke)) return stroke
+  if (stroke.after?.cel !== cel) return null
+  if (stroke.after.turn === 0 && stroke.shape === 'arc') return stroke
+  let next = carried.get(stroke)
+  if (!next) carried.set(stroke, next = { ...stroke, turns: [...stroke.turns, stroke.after.turn], poses: [...stroke.poses, stroke.after.pose] })
+  return next
 }
 
 /** 무기가 맞는 장수인가 — 같은 이름에 다른 무기를 들린 판은 궤적을 빌리지 않는다. */
@@ -176,7 +191,7 @@ function drawCrescent(grid: Grid, sections: readonly Section[], width: number, s
 }
 
 /** 뾰족한 쐐기 줄기: 끝에서 좁고 어깨에서 가장 넓고 뒤로 갈라지며 준다. */
-function drawNeedle(grid: Grid, tip: Point, dir: Point, length: number, half: number, stage: number, shape: { shoulder: number; teeth: number }, seed = 0) {
+function drawNeedle(grid: Grid, tip: Point, dir: Point, length: number, half: number, stage: number, shape: { shoulder: number; teeth: number }) {
   // 짧아지기보다 먼저 가늘어진다 — 뭉툭한 조각으로 남지 않게
   const reach = length * (1 - T.erode[stage]! * T.needle.shorten), thin = T.thin[stage]! ** T.needle.thin
   const tail: Point = [tip[0] - dir[0] * reach, tip[1] - dir[1] * reach], pad = half + 2
@@ -188,7 +203,7 @@ function drawNeedle(grid: Grid, tip: Point, dir: Point, length: number, half: nu
     if (s < -.5 / reach || s > 1) continue
     const wide = half * thin * (s < shape.shoulder ? Math.max(.08, (Math.max(0, s) / shape.shoulder) ** 1.35) : (1 - (s - shape.shoulder) / (1 - shape.shoulder)) ** .8)
     const off = Math.abs(q)
-    const row = Math.floor((q / half + 1) / 2 * shape.teeth), end = 1 - T.toothDepth * 1.6 * uneven(row + 7 + seed) * Math.min(1, off / half + .25)
+    const row = Math.floor((q / half + 1) / 2 * shape.teeth), end = 1 - T.toothDepth * 1.6 * uneven(row + 7) * Math.min(1, off / half + .25)
     const ink = off > wide ? off <= wide + 1.1 && wide > 1.6 && s < .8 ? EDGE : EMPTY : s > end && off > .8 ? EMPTY : off <= Math.max(.7, wide * T.core) && s < .82 ? CORE : TINT
     grid.put((y - grid.y) * grid.w + x - grid.x, ink, 1 - s)
   }
@@ -248,19 +263,9 @@ export function rasterTrail(kit: Kit, stroke: TrailStroke, stage: number): Trail
     Math.max(...sections.map(s => Math.max(s.tip[0], s.pivot[0]))) + pad, Math.max(...sections.map(s => Math.max(s.tip[1], s.pivot[1]))) + pad)
   let grid: Grid
   if (stroke.shape === 'arc') {
-    const shape = T.arc[kit === 'axe' || kit === 'spear' ? kit : 'sword']
+    const shape = T.arc[kit === 'axe' || kit === 'spear' || kit === 'dagger' ? kit : 'sword']
     const sections = sweepSections(stroke, shape)
     drawCrescent(grid = along(sections, 2), sections, shape.width * body, stage, shape)
-  } else if (stroke.shape === 'twin') {
-    const shape = T.twin, sections = sweepSections(stroke, shape)
-    drawCrescent(grid = along(sections, shape.gap * body + 2), sections, shape.width * body, stage, shape)
-    // 둘째 줄: 바깥으로 한 뼘, 조금 늦게
-    const lag = Math.round(shape.lag / shape.span * (sections.length - 1))
-    const second = sections.slice(0, sections.length - lag).map(({ tip: p, pivot: c }): Section => {
-      const [ux, uy] = unit(p, c)
-      return { pivot: c, tip: [p[0] - ux * shape.gap * body, p[1] - uy * shape.gap * body] }
-    })
-    drawCrescent(grid, second, shape.width * body * .7, stage, shape)
   } else if (stroke.shape === 'lash') {
     const shape = T.lash, sections = sweepSections(stroke, shape)
     drawCrescent(grid = along(sections, body * .4), sections, shape.width * body, stage, shape)
@@ -270,16 +275,9 @@ export function rasterTrail(kit: Kit, stroke: TrailStroke, stage: number): Trail
     const shape = T.thrust
     const dir = unit(root, tip)
     drawNeedle(grid = around(shape.length * body), tip, dir, shape.length * body, shape.width * body, stage, shape)
-    // 양옆에서 뒤처져 따라오는 바람 줄
-    for (const side of [-1, 1]) {
-      const back = shape.flank.back[side < 0 ? 0 : 1]! * body, off = side * shape.flank.gap * body
-      drawNeedle(grid, [tip[0] - dir[0] * back - dir[1] * off, tip[1] - dir[1] * back + dir[0] * off], dir, shape.flank.length * body, shape.flank.width * body, stage, { shoulder: .35, teeth: 1 }, side)
-    }
   } else if (stroke.shape === 'stab') {
     const shape = T.stab, dir = unit(root, tip)
     drawNeedle(grid = around(shape.length * body), tip, dir, shape.length * body, shape.width * body, stage, shape)
-    const g = shape.gap * body
-    drawNeedle(grid, [tip[0] - dir[0] * g * 2 - dir[1] * g * 1.5, tip[1] - dir[1] * g * 2 + dir[0] * g * 1.5], dir, shape.length * body * .72, shape.width * body * .7, stage, shape, 3)
   } else if (stroke.shape === 'burst') {
     const shape = T.burst[kit === 'sling' ? 'sling' : 'bow']
     drawRays(grid = around((Math.max(...shape.length) + shape.start + shape.drift * TRAIL_STAGES) * body), tip, unit(root, tip), body, stage, shape)
@@ -332,12 +330,16 @@ function bake(kit: Kit, stroke: TrailStroke, stage: number): Baked {
  */
 export function drawWeaponTrail(ctx: CanvasRenderingContext2D, layer: TrailLayer, cue: TrailCue, frame: TrailFrame, reduced = false): boolean {
   if (reduced) return false
-  const stroke = trailStroke(cue.sprite, cue.action, cue.strike)
+  const struck = trailStroke(cue.sprite, cue.action, cue.strike)
+  if (!struck) return false
+  const stroke = strokeAt(struck, cue.cel)
   if (!stroke) return false
   const kit = TRAIL_TRACES[cue.sprite]!.kit as Kit
   if (cue.age < -1e-6) {
     // 감아 드는 동안 한 프레임에 한 단계씩 미리 굽는다 — 첫 타격 프레임이 늦지 않게
-    if (layer === 'back') for (let stage = 0; stage < TRAIL_STAGES; stage++) if (!baked.get(stroke)?.[stage]) { bake(kit, stroke, stage); break }
+    if (layer === 'back') warm: for (const path of new Set([struck, strokeAt(struck, struck.after?.cel) ?? struck])) {
+      for (let stage = 0; stage < TRAIL_STAGES; stage++) if (!baked.get(path)?.[stage]) { bake(kit, path, stage); break warm }
+    }
     return false
   }
   const stage = trailStage(kit, cue.age, cue.haste)

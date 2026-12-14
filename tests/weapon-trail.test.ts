@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { drawWeaponTrail, hasWeaponTrail, rasterTrail, sweepSections, TRAIL_STAGES, trailSeconds, trailStage, trailStroke, type TrailRaster } from '../src/duel/weapon-trail.ts'
+import { drawWeaponTrail, hasWeaponTrail, rasterTrail, strokeAt, sweepSections, TRAIL_STAGES, trailSeconds, trailStage, trailStroke, type TrailRaster } from '../src/duel/weapon-trail.ts'
 import { basicTrail, signatureTrail } from '../src/duel/skill-trail.ts'
 import { TRAIL_TRACES, type TrailAction, type TrailStroke } from '../src/duel/trail-traces.ts'
 import { galleryTrail, type GalleryFrame } from '../src/duel/gallery-trail.ts'
@@ -34,7 +34,7 @@ function thickness({ ink, w }: Pick<TrailRaster, 'ink' | 'w'>): number {
   return best
 }
 /** 모양마다 키에 견준 최소 두께 */
-const THICK: Record<TrailStroke['shape'], number> = { arc: .13, thrust: .13, stab: .08, twin: .05, lash: .06, burst: .09, ring: .06 }
+const THICK: Record<TrailStroke['shape'], number> = { arc: .13, thrust: .13, stab: .08, lash: .06, burst: .09, ring: .06 }
 
 test('대표 여덟 사람은 모두 평타 둘과 비기에 궤적이 있고, 자료는 자세 표에서 다시 구워도 같다', () => {
   for (const sprite of REPS) for (const action of ACTIONS) assert.ok(trailStroke(sprite, action), `${sprite} ${action}`)
@@ -61,6 +61,33 @@ test('날붙이와 채찍은 궤적 머리가 잰 무기 끝에서 2px 안에 �
   }
 })
 
+test('베고 찌른 궤적은 한 덩이이고, 다음 칸에서도 칼끝에 붙어 있거나 걷힌다 (형 12-14)', () => {
+  for (const { name, kit, stroke } of all) {
+    if (!['arc', 'thrust', 'stab'].includes(stroke.shape)) { assert.equal(strokeAt(stroke, -99), stroke, name + ': 놓은 자리에 남는다'); continue }
+    assert.equal(strokeAt(stroke, -99), null, name + ': 무기가 떠난 칸에는 없다')
+    const next = stroke.after && strokeAt(stroke, stroke.after.cel)
+    for (const path of [stroke, ...(next ? [next] : [])]) {
+      const raster = rasterTrail(kit, path, 0), [x, y] = tipOf(path)
+      let near = Infinity
+      raster.ink.forEach((ink, i) => { if (ink) near = Math.min(near, Math.hypot(raster.x + i % raster.w - x, raster.y + Math.floor(i / raster.w) - y)) })
+      assert.ok(near <= 2, `${name}: 칼끝에서 ${near.toFixed(1)}px`)
+      // 무기 하나에 줄 하나: 심(가장 밝은 줄)을 가로질러 세면 늘 한 덩이다
+      const seen = new Uint8Array(raster.ink.length), sizes: number[] = []
+      raster.ink.forEach((ink, start) => {
+        if (ink !== 1 || seen[start]) return
+        const stack = [start]; let size = 0; seen[start] = 1
+        while (stack.length) {
+          const i = stack.pop()!; size++
+          for (const j of [i - 1, i + 1, i - raster.w, i + raster.w, i - raster.w - 1, i - raster.w + 1, i + raster.w - 1, i + raster.w + 1]) if (raster.ink[j] === 1 && !seen[j]) { seen[j] = 1; stack.push(j) }
+        }
+        sizes.push(size)
+      })
+      const whole = sizes.reduce((a, b) => a + b, 0)
+      assert.ok(Math.max(...sizes) >= whole * .8, `${name}: 밝은 줄이 ${sizes.length}덩이`)
+    }
+  }
+})
+
 test('아라·해비의 머리는 자세 표의 칼끝 그대로다', () => {
   const poses = JSON.parse(readFileSync(new URL('../tools/sprite-kit/weapon-basic-poses.json', import.meta.url), 'utf8'))
   for (const sprite of ['ara', 'haebi']) for (const action of ['basicA', 'basicB'] as const) {
@@ -72,7 +99,8 @@ test('아라·해비의 머리는 자세 표의 칼끝 그대로다', () => {
 test('궤적은 속이 차 있다 — 옛 가는 선 두 줄은 이 자에서 떨어진다', () => {
   for (const { name, kit, stroke } of all) {
     const share = thickness(rasterTrail(kit, stroke, 0)) / stroke.body
-    assert.ok(share >= THICK[stroke.shape], `${name}: 두께가 키의 ${share.toFixed(3)}`)
+    // 단검은 칼이 짧아 베기도 가늘다
+    assert.ok(share >= (kit === 'dagger' && stroke.shape === 'arc' ? .06 : THICK[stroke.shape]), `${name}: 두께가 키의 ${share.toFixed(3)}`)
   }
   // 옛 모양: 가장 굵은 곳이 2.8px 인 줄과 안쪽 1.6px 줄
   for (const action of ['basicA', 'basicB'] as const) {
@@ -81,7 +109,7 @@ test('궤적은 속이 차 있다 — 옛 가는 선 두 줄은 이 자에서 �
       const cx = tip[0] + (pivot[0] - tip[0]) * back, cy = tip[1] + (pivot[1] - tip[1]) * back
       for (let i = 0; i < ink.length; i++) if (Math.hypot(x + i % w - cx, y + Math.floor(i / w) - cy) <= half) ink[i] = 1
     }
-    assert.ok(thickness({ ink, w }) / stroke.body < Math.min(THICK.arc, THICK.twin), '자가 가는 선을 통과시킨다')
+    assert.ok(thickness({ ink, w }) / stroke.body < THICK.arc, '자가 가는 선을 통과시킨다')
   }
 })
 

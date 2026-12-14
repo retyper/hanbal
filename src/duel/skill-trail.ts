@@ -26,10 +26,10 @@ export function drawPaintedSkillTrail(ctx: CanvasRenderingContext2D, layer: Trai
   action: SkillAction, hipX: number, heelY: number, landingFace: number, reduced: boolean): boolean {
   if (reduced || !action.released || !hasWeaponTrail(sprite, kit)) return false
   if (kit === 'dagger' && (action.strike === undefined || action.landAt !== undefined)) return false
-  const { x, y, rect } = paintedSkillSpriteFrame(kit, action, hipX, heelY, landingFace, reduced)
+  const { id, x, y, rect } = paintedSkillSpriteFrame(kit, action, hipX, heelY, landingFace, reduced)
   const placed: Rect = [x + rect[0], y + rect[1], rect[2], rect[3]]
   return drawWeaponTrail(ctx, layer, {
-    sprite, action: 'skill', strike: action.strike ?? 0,
+    sprite, action: 'skill', strike: action.strike ?? 0, cel: id,
     age: action.elapsed - (kit === 'dagger' ? action.strikeAt! : skillBeat(kit, action).contact) + 1e-9,
   }, { rect: placed })
 }

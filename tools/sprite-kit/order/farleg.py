@@ -4,8 +4,13 @@
 import cv2, numpy as np
 # 칸마다 먼 다리가 어느 덩이인가: 왼쪽, 오른쪽, 든 발(up), 디딘 발(down)
 FAR = ['left', 'left', 'up', 'right', 'right', 'right', 'down', 'left']
+def legs_only(a):
+    """활이나 칼처럼 가는 것을 걷어 낸다. 늘어뜨린 활 끝이 다리로 세여 2번은 두 다리가 다 어둡고 6번은 활만 어두웠다(12-14)"""
+    e = lambda k: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)); p = np.pad(a.astype(np.uint8), ((0, 12), (0, 0)), mode='edge')
+    o = (cv2.dilate(cv2.morphologyEx(p, cv2.MORPH_OPEN, e(9)), e(5))[:-12] > 0) & a; n, l, s, _ = cv2.connectedComponentsWithStats(o.astype(np.uint8), connectivity=8)
+    return l == 1 + s[1:, 4].argmax()
 def far_mask(c, which):
-    a = c[..., 3] > 0; ys, xs = np.where(a); top, floor = ys.min(), ys.max(); H = floor - top; hip = top + round(H * .6); seeds = None
+    a = legs_only(c[..., 3] > 0); ys, xs = np.where(a); top, floor = ys.min(), ys.max(); H = floor - top; hip = top + round(H * .6); seeds = None
     for y in range(floor - 4, hip + round(H * .06), -1):  # 두 다리가 아직 떨어져 있는 가장 높은 줄
         n, l, s, _ = cv2.connectedComponentsWithStats(a[y:].astype(np.uint8), connectivity=8)
         big = [i for i in range(1, n) if s[i, 4] > H * .35]
@@ -26,6 +31,17 @@ def far_mask(c, which):
     rgb = np.where(a[..., None], c[..., :3], 0).astype(np.uint8); up = lambda v, i: cv2.resize(v, None, fx=k, fy=k, interpolation=i)
     m = up(mark.astype(np.float32), cv2.INTER_NEAREST).astype(np.int32); cv2.watershed(up(rgb, cv2.INTER_CUBIC), m)
     vote = np.stack([(m == i).reshape(a.shape[0], k, a.shape[1], k).sum((1, 3)) for i in (1, 2, 3)]); return a & (vote.argmax(0) == 0) & (vote.sum(0) > 0)
+def level(c, m):
+    v = c[m][:, :3].astype(float) @ (.299, .587, .114); return float(np.median(v[v > 30])) if (v > 30).sum() > 30 else None
+def balance(cells, most=.84):
+    """어둡게 한 뒤에도 먼 다리가 반 바퀴 짝의 같은 자리(가까운 다리)만큼 밝으면 마저 어둡게 한다(원화가 먼 다리를 더 밝게 그린 칸: 매화·송비·미르·달리 6번)"""
+    out, did = [c.copy() for c in cells], []
+    for k in range(8):
+        far, near = far_mask(cells[k], FAR[k]), far_mask(cells[(k + 4) % 8], FAR[k])
+        a, b = (None if m is None else level(cells[q], m) for q, m in ((k, far), ((k + 4) % 8, near)))
+        if a is None or b is None or a <= b * most: continue
+        f = max(.72, b * most / a); out[k][far, :3] = (out[k][far, :3] * f).round().astype(np.uint8); did.append((k + 1, round(a / b, 2), round(f, 2)))
+    return out, did
 def shade(cells, keep=.82):
     out, missed = [], []
     for k, c in enumerate(cells):

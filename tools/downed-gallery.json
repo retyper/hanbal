@@ -68,5 +68,68 @@
   "stamp": "426a5f82557fb58ea707412080fbae69203ffdd164b5f40b7691a5571890d39a",
   "pass": true,
   "problems": []
+ },
+ "soenun": {
+  "stamp": "27952d7c3601ae88e2812ea8f22b9e420ee804c62215333ddb59183a4923fd0e",
+  "pass": true,
+  "problems": []
+ },
+ "mulbeom": {
+  "stamp": "2f0c8bbfe43b50a31c9bc4da5ee9456c6fc057e4a6a05756c6af509f432939e8",
+  "pass": true,
+  "problems": []
+ },
+ "sogeumbi": {
+  "stamp": "2fff9f77e52eeb35f29005a7b4d935ac9e8c8c97c719c1196d3eda36e2d7a45e",
+  "pass": true,
+  "problems": []
+ },
+ "sagong": {
+  "stamp": "654eaf0d572d501405bcb9e695f1fde9f7b7cc7755a7fa436709ee0d0bdadae2",
+  "pass": true,
+  "problems": []
+ },
+ "gom": {
+  "stamp": "2cd119a57d7198fe2cbbb2b2786b3937825e4619db72453659cf7bc4c8f4cc0d",
+  "pass": true,
+  "problems": []
+ },
+ "ogan": {
+  "stamp": "e1c6d7431dcb1f6e63598e4e8b263e958466c4740d2819a0deef41083f1abb46",
+  "pass": false,
+  "problems": [
+   "등과 골반의 뒤 또는 뒤 3/4 방향이 읽히지 않음 (3/3)",
+   "머리가 오른쪽(견본은 왼쪽) (3/3)",
+   "허리에서 골반으로 이어지는 선이 안 읽힘 (3/3)"
+  ]
+ },
+ "maryeo": {
+  "stamp": "880ae1ff89d12cc6400f42220d6888d329255ff2727d66a6823943f7252b9bf5",
+  "pass": false,
+  "problems": [
+   "등과 골반의 뒤 또는 뒤 3/4 방향이 읽히지 않음 (3/3)",
+   "머리가 오른쪽(견본은 왼쪽) (3/3)",
+   "허리에서 골반으로 이어지는 선이 안 읽힘 (3/3)"
+  ]
+ },
+ "maehwa": {
+  "stamp": "63b57c374f09acbe1424e761be032026dcd7a2014a298fe082126b00a63f6350",
+  "pass": true,
+  "problems": []
+ },
+ "songbi": {
+  "stamp": "93bc2c15811c13a922c9ab039b68a0b7628bf94c6413956285681ca9e93e4224",
+  "pass": true,
+  "problems": []
+ },
+ "mir": {
+  "stamp": "2573f4376ee25364f380efe66ae2e7df44f37cb2a14feb765cda5e17a334ba9e",
+  "pass": true,
+  "problems": []
+ },
+ "dalli": {
+  "stamp": "39436da2893e0895e384d7251ca119a04fa3e394725c6c4dfe78d71453a51ada",
+  "pass": true,
+  "problems": []
  }
 }

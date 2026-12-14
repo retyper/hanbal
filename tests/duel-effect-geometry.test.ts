@@ -149,15 +149,16 @@ test('a projectile starts at the painted release point even when its target is a
   }
 })
 
-test('Ara only uses the painted sweep when it crosses the rendered recipient', () => {
-  // The independent alpha overlay uses Sori's current hurt cel 34. At x=616
-  // B's rising sweep first grazes her front knee, but the final blade points above it.
+test('Ara strikes with the blade she is drawn holding, never past its reach', () => {
+  // 12-14: B's contact cel was redrawn with the sword in the near hand. The blade now
+  // lies almost level (y 81 to 74 in the cel) and meets Sori's chest itself at x=616.
   // Her contact cels were pulled back onto the planted foot (A 11 px, B 9 px), so
   // she stands that much closer (x1.38) and the blade meets Sori where it did.
   const cases = [
     { row: 0, tick: 55, attackerX: 483.72, victimX: 630, visible: undefined },
-    { row: 1, tick: 84, attackerX: 480.96, victimX: 528, visible: undefined },
-    { row: 1, tick: 84, attackerX: 480.96, victimX: 616, visible: { left: 602, top: 234, right: 608, bottom: 246 } },
+    { row: 1, tick: 84, attackerX: 480.96, victimX: 700, visible: undefined },
+    { row: 1, tick: 84, attackerX: 480.96, victimX: 616, visible: { left: 602, top: 177, right: 612, bottom: 183 } },
+    { row: 1, tick: 84, attackerX: 480.96, victimX: 640, visible: undefined },
   ]
   for (const sample of cases) {
     const arena = fixture('ara', 'me', 1)
@@ -168,7 +169,7 @@ test('Ara only uses the painted sweep when it crosses the rendered recipient', (
     const event: Strike = { target: 'foe', contact: 'hit', damage: 12 }
     const result = basicEffectGeometry(arena, 'me', attack, render, event)!
     const { visible } = sample
-    assert.equal(result.contactBasis, visible ? 'sweep' : 'body')
+    assert.equal(result.contactBasis, visible ? 'edge' : 'body')
     if (visible) {
       const { x, y } = result.to
       assert.ok(x >= visible.left - 1 && x <= visible.right + 1 && y >= visible.top - 1 && y <= visible.bottom + 1,
