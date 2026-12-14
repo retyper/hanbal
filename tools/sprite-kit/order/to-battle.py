@@ -46,9 +46,10 @@ def awake(n, w, raw, tip):
     for f in (PX / f'gen-{n}_hd.png', REALM / f'duel/sprites/gen-{n}.png'):
         if f.exists(): OLD.mkdir(exist_ok=True); shutil.move(str(f), str(OLD / f'{f.parent.name}-{f.name}'))
 for n in names:
-    a = cast[n]['actions']; top = lambda act: -min(reach(f)[2] for f in a[act]); back = lambda act: -min(reach(f)[0] for f in a[act]); act = min(('basicA', 'basicB'), key=lambda k: (top(k) > FEET, back(k) > 92, k)); b = a[act]; assert top(act) <= FEET, (n, '무기가 칸 위로 넘친다', top(act))
+    a = cast[n]['actions']; top = lambda act: -min(reach(f)[2] for f in a[act]); back = lambda act: -min(reach(f)[0] for f in a[act]); act = min(('basicA', 'basicB'), key=lambda k: (max(0, top(k) - FEET), back(k) > 92, k)); b = a[act]; assert -reach(b[2])[2] <= FEET, (n, '때리는 칸의 무기가 칸 위로 넘친다', top(act))
+    m = [f if -reach(f)[2] <= FEET else b[0] if i < 2 else b[2] for i, f in enumerate(b)]; m != b and print(f'  {n}: 본 띠에서 무기가 칸 위로 {top(act) - FEET}px 넘치는 칸은 옆 칸으로 (곁 띠는 그대로)')
     old = a['idle'][1]['ticks'] > a['idle'][2]['ticks']; rest = [a['idle'][k] for k in ((0, 1, 2, 3) if old else (0, 2, 1, 3))]
-    cells = rest + a['walk'] + [b[0], b[1], b[2], b[2], b[3], b[4]] + [a['hit'][1], a['fall'][7]]; r = [reach(f) for f in cells]
+    cells = rest + a['walk'] + [m[0], m[1], m[2], m[2], m[3], m[4]] + [a['hit'][1], a['fall'][7]]; r = [reach(f) for f in cells]
     half = max(max(-q[0], q[1] + 1) for q in r) + 3; w = max(208, -(-2 * half // 16) * 16); main = Image.new('RGBA', (w * 20, H))
     for i, (f, q) in enumerate(zip(cells, r)): put(main, i, w, w // 2, FEET, f, max(0, q[3] - (H - 1 - FEET)))
     mate = n[4:] if n.startswith('aw1-') else f'aw1-{n}'

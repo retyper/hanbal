@@ -91,8 +91,8 @@ const STATES: State[] = [
   { name: 'title-cont', what: '첫 화면(이어 하기 칸 있음 · 로고와 겹침)', save: 'none', stayTitle: true, pre: '', expect: '.front.title [data-act="continue"], .front.title .cont' },
   { name: 'newgame', what: '새 판 고르기(판)', pre: `await clk('[data-act="fr-new"]', 1500)` },
   { name: 'newgame-board', what: '새 판 고르기(판 자세히)', pre: `await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-board"]', 2000)` },
-  { name: 'newgame-nation', what: '새 판 고르기(나라 자세히)', pre: `await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-board"]', 2000); await clk('[data-act="fr-nation"]', 1500)` },
-  { name: 'newgame-nation2', what: '새 판 고르기(변한 나라 자세히 · 칭호 여럿)', pre: `localStorage.setItem('hanbal.realm.unlock', JSON.stringify({ won: [], tutorial: 'done' })); await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-board"][data-v="byeonhan-mini"]', 2000); await clk('[data-act="fr-nation"]', 1500); await clk('[data-act="tier-pick"][data-v="1"]', 600)` },
+  { name: 'newgame-nation', what: '새 판 고르기(나라 자세히)', pre: `await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-board"]', 2000);`, expect: '.front.detail .dmap', noScroll: '.front.detail .dpanel' },
+  { name: 'newgame-nation2', what: '새 판 고르기(변한 나라 자세히 · 칭호 여럿)', pre: `localStorage.setItem('hanbal.realm.unlock', JSON.stringify({ won: [], tutorial: 'done' })); await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-board"][data-v="byeonhan-mini"]', 2000); await clk('[data-act="tier-pick"][data-v="1"]', 600)`, expect: '.front.detail .dmap', noScroll: '.front.detail .dpanel' },
   { name: 'saves', what: '저장 창', pre: `await clk('[data-act="save-open-title"]', 1500)` },
   // 82-HARD 열전 출전 화면(「험」 켜기 줄)과 상점(산 강화 끄기) — 여울까지 깬 계정 · 험 켬 · 체력 칸 꺼 둠
   { name: 'raid-menu', what: '열전 출전(험 켜기)', url: 'raid.html', seed: { 'hanbal.raid.meta': '{"gold": 9000, "spent": 2000, "shop": {"might": 4, "vigor": 3, "armor": 2}, "cleared": {"forest": true, "ford": true}, "best": {}, "runs": 5, "heroes": {}, "jackpots": {}, "hard": {}, "hardOn": true, "off": ["vigor"]}' }, pre: `for (let i = 0; i < 60 && !document.querySelector('.hard-row .hard-tog'); i++) await W8(500)`, expect: '.hard-row .hard-tog' },
@@ -146,8 +146,8 @@ const STATES: State[] = [
   { name: 'cmd-exp', what: '명령: 원정', save: 'none', pre: `await tab('heroes'); await clk('[data-act="htab"][data-v="cmd"]', 1000); await clk('.cmdc[data-job="exp"]', 1300); const hs = document.querySelectorAll('[data-act="cmd-hero"]'); if (hs[1]) { hs[1].click(); await W8(1000) }`, noScroll: '.modal' },
   { name: 'cmd-wed', what: '명령: 혼인', save: 'none@8', pre: `await tab('heroes'); await clk('[data-act="htab"][data-v="cmd"]', 1000); await clk('.cmdc[data-job="wed"]', 1300); const hs = document.querySelectorAll('[data-act="cmd-hero"]'); if (hs[1]) { hs[1].click(); await W8(1000) }`, noScroll: '.modal' },
   { name: 'node-ring', fresh: true, what: '우리 고을 둘레 단추', save: 'none', pre: `await own('[data-act="town-in"]')`, expect: '.nring .nrb, .nring .nrh' },
-  { name: 'node-ring-trap', fresh: true, what: '목책 두른 고을 둘레 단추(함정)', save: 'pincer:FENCE=1', pre: `await own('[data-act="town-in"]'); await clk('.nring [data-act="trap"]', 900)`, expect: '.nring [data-act="trap"]' },
-  { name: 'node-detail-trap', what: '목책 두른 고을 자세히(함정 단추 둘)', save: 'pincer:FENCE=1', pre: `await own('[data-act="town-in"]'); await clk('.nring [data-act="nr-more"]', 1400); await clk('.sheet [data-act="trap"]', 900); document.querySelector('.sheet [data-act="trap"]').scrollIntoView({ block: 'center' }); await W8(500)`, expect: '.sheet [data-act="trap"]' },
+  { name: 'node-ring-def', fresh: true, what: '목책 두른 고을 둘레 단추(방어)', save: 'pincer:FENCE=1', pre: `await own('[data-act="town-in"]'); await W8(300)`, expect: '.nring [data-act="nr-def"]' },
+  { name: 'node-detail-def', what: '고을 자세히의 방어 칸(목책 · 해자 · 함정)', save: 'pincer:FENCE=1', pre: `await own('[data-act="town-in"]'); await clk('.nring [data-act="nr-def"]', 1400); await clk('.sheet [data-act="trap"]', 900)`, expect: '.sheet [data-act="trap"]', noScroll: '.sheet' },
   { name: 'node-detail', what: '우리 고을 자세히(판)', save: 'pincer', pre: `await own('[data-act="town-in"]'); await clk('.nring [data-act="nr-more"]', 1400)`, expect: '.ap.sheet-open' },
   { name: 'node-detail-cap', what: '도읍 자세히(전군 집결 · 경계 강화)', save: 'pincer', pre: `await shut(); const cap = document.querySelector('.nd.cap, .nd[data-cap]'); const nds = [...document.querySelectorAll('.nd:not([data-act])')]; for (const n of (cap ? [cap, ...nds] : nds)) { n.click(); await W8(700); if (document.querySelector('.nring [data-act="rally"]')) break } await clk('.nring [data-act="nr-more"]', 1400)`, expect: '[data-act="rally"]' },
   // 형 12-01 스크린샷의 판 — 고을 자세히에서 「경계 강화」·「전군 집결」 자리까지 굴려 둔다 (전/후 그림)
@@ -304,6 +304,12 @@ const MEASURE = (noScroll: string, notchL: number): string => `(() => {
   // c 굴림 — 굴리지 않을 판
   for (const [e, b] of shown) {
     const s = getComputedStyle(e)
+    // 감추는 판 밖으로 통째로 밀려난 속 (12-14 나라 정하기: 난이도 줄이 폰에서 사라졌는데 안 보이는 것은 위에서 안 재서 놓쳤다)
+    if (NOSCROLL !== '' && e.matches(NOSCROLL) && /hidden|clip/.test(s.overflowY)) {
+      let out = 0
+      for (const c of e.children) { const q = c.getBoundingClientRect(); if (q.height > 0) out = Math.max(out, b.top - q.top, q.bottom - b.bottom) }
+      if (out > 3) hit(e, 'c', '감춘 판 밖으로 ' + Math.round(out) + 'px')
+    }
     if (!/auto|scroll/.test(s.overflowY) || e.scrollHeight <= e.clientHeight + 4 || b.height < 40) continue
     const no = NOSCROLL !== '' && (e.matches(NOSCROLL) || e.closest(NOSCROLL))
     // 보고판(.mcard[rep-fast])은 이 달 소식 목록이라 굴리는 판으로 둔다 (확인 단추는 아래 붙박이) · 사건 카드·떴다 사라지는 상자는 굴리면 안 된다

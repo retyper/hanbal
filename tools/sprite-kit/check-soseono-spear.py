@@ -47,7 +47,7 @@ def check(realm):
     reference = json.loads((REALM/'omake/rigs.json').read_text('utf8'))['actors']['haesol']
     passed, failures = 0, []
     for key,body in [('soseono',133),('aw1-soseono',138)]:
-        for density in (1,2):
+        for density in ((1,) if key=='soseono' else (1,2)):  # 비각성은 12-14 새 그림부터 2배 띠가 없다
             name = 'anim-px/gen-'+key+('_hd' if density==2 else '')+'.png'
             sheet=Image.open(realm/name).convert('RGBA')
             cols,rows = (7,3) if density==2 else (20,1)

@@ -1501,12 +1501,14 @@
   "at": "2026-12-02"
  },
  "gen-base-g-04-jinhan-giant": {
-  "sha1": "a72ae13f43c82cdafddaaf98cff1a684f3611532",
+  "schema": 2,
+  "sha1": "3cf257c6f70a0a692ea69b7772e946ed9632e8c0",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.5,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-base-g-05-mahan-chieftain": {
   "sha1": "9d8e95f981c8226c367ec92fb80893c8a40b996a",
@@ -1695,12 +1697,14 @@
   "at": "2026-12-07"
  },
  "gen-base-g-37-eumjeup-jeup": {
-  "sha1": "c92ed69e966b8a0c8e0830f75a803ecaf7bf50c6",
+  "schema": 2,
+  "sha1": "34fd68a5acd306b05cb0f3920e0e19455b9de85f",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-base-g-38-chopal-palmae": {
   "schema": 2,
@@ -1745,12 +1749,14 @@
   "at": "2026-12-07"
  },
  "gen-base-g-44-maga-malgup": {
-  "sha1": "318dff0edc21e6456310f0733c78edfc6fd86df3",
+  "schema": 2,
+  "sha1": "316b924ac06c4d9a86052128c979265b9d7ce527",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.52,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-base-g-45-dabeol-deulgae": {
   "sha1": "160dc278081a6b91ad783d91d8fec64a4af7edbc",
@@ -1895,12 +1901,14 @@
   "at": "2026-12-02"
  },
  "gen-base-g-61-apdok-ap": {
-  "sha1": "ceb5f2c916a9f58f2fd2745180edc1d96538db28",
+  "schema": 2,
+  "sha1": "ead1d4b0a628a04f4d0e20074a9da23a37cf77bb",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.45,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-base-g-61-heomcheuk-bawi": {
   "sha1": "fcee65a869cbb4d83a83a050e42ac97a6cbf6b46",
@@ -2541,25 +2549,29 @@
   "at": "2026-12-02"
  },
  "gen-base-w-83-gyeonji-beodeul": {
-  "sha1": "4757801ddf42bad0ad0f28e1e5a30b41ac6a30c6",
-  "same": false,
+  "schema": 2,
+  "sha1": "65a382387f314b7596852bf813f6207a1e58eca3",
+  "same": true,
   "confidence": 0.6,
-  "problems": [
-   {
-    "cell": 3,
-    "what": "more mature, taller proportions with a smaller head relative to the body; side braid replaced by a tied-back bun; bodice looks like an open leather vest with belt"
-   },
-   {
-    "cell": 4,
-    "what": "older, more serious look with leaner, taller proportions; no visible side braid; vest-over-shirt layering instead of the laced bodice"
-   },
-   {
-    "cell": 5,
-    "what": "older, taller proportions with a smaller head; hair tied back without the braid; open leather vest instead of the bodice"
-   }
-  ],
+  "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 1
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-bdanbi": {
   "sha1": "f0ef67c752926163e677ee64a7750bd38a1a447d",
@@ -2570,12 +2582,29 @@
   "at": "2026-12-02"
  },
  "gen-beom": {
-  "sha1": "486229b14ba17d8c53b56e9bd15a734d5df77233",
+  "schema": 2,
+  "sha1": "0490805f3f88d5a2ee3f7f63ebd984fb5d8bda1f",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.52,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-beombal": {
   "sha1": "b91eee6fbb244a9808633175ba02da8f88dea3f6",
@@ -2873,12 +2902,29 @@
   "at": "2026-12-02"
  },
  "gen-gaennae": {
-  "sha1": "bab394f2a12a93b5b65d6e45d98c10b8a358fa83",
+  "schema": 2,
+  "sha1": "541c92eee9dc7ae83ca96572da0ba3ed75f208ef",
   "same": true,
-  "confidence": 0.72,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-gamsil": {
   "schema": 2,
@@ -2932,12 +2978,14 @@
   "at": "2026-12-02"
  },
  "gen-geumbawi": {
-  "sha1": "7c296dfdfde16d0d6a9939d3dee1d326ea91d99c",
+  "schema": 2,
+  "sha1": "e275a99687438d00d3af9320c6cc0e0c964bd177",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.5,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-geumha": {
   "sha1": "2832d29386b3ca0979e80105a58b38c47f81ccdb",
@@ -3024,12 +3072,14 @@
   "at": "2026-12-02"
  },
  "gen-gwaeyu": {
-  "sha1": "762fba544303e7ed2efc983bd6c4864a1aa8c1b5",
-  "problems": [],
-  "notes": "Reviewed all 20 frames. The eight new walk poses retain the heavy dark bronze lamellar armor and fur, long black beard and high knot from the idle, plus the complete wide sword with ring pommel. Clear branches of weight shift and feet stay contained.",
-  "model": "codex-local-visual",
+  "schema": 2,
+  "sha1": "dc49f70a543780488943c4238a577f44fab13ef1",
   "same": true,
-  "schema": 2
+  "confidence": 0.58,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-haebi": {
   "schema": 2,
@@ -3149,6 +3199,16 @@
   "model": "claude-opus-5-5",
   "at": "2026-12-13"
  },
+ "gen-horselord": {
+  "schema": 2,
+  "sha1": "38142e18e5ae129a2317f6010d8abb53b96afcd6",
+  "same": true,
+  "confidence": 0.4,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
+ },
  "gen-hwalmi": {
   "schema": 2,
   "sha1": "2aae25dffd0240ca9e7b77a7f53d2634f18d3d3c",
@@ -3229,12 +3289,14 @@
   "schema": 2
  },
  "gen-jita": {
-  "sha1": "61108096424b048e38f5f727a790a0aac91e536a",
+  "schema": 2,
+  "sha1": "76fe0665ff36b1072781fce407dbe971b62e026d",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-jumong": {
   "schema": 2,
@@ -3763,11 +3825,12 @@
  },
  "gen-soseono": {
   "schema": 2,
-  "sha1": "cef915b90e2dfcd7121bf39d5e0851bb9b98665c",
+  "sha1": "ec8c925eea9374ccde0f23e547adac379cd39858",
   "same": true,
-  "confidence": 0.6,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
+  "votes": 3,
   "fallRule": true,
   "fall": {
    "pass": true,
@@ -3783,7 +3846,7 @@
     "line_hidden": 0
    }
   },
-  "at": "2026-12-13"
+  "at": "2026-12-14"
  },
  "gen-suro": {
   "schema": 2,
@@ -3850,6 +3913,16 @@
   "problems": [],
   "model": "claude-opus-5-5",
   "at": "2026-12-02"
+ },
+ "gen-youth": {
+  "schema": 2,
+  "sha1": "f567c702e85becae78fd21718e0b4511dc0cf996",
+  "same": true,
+  "confidence": 0.42,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-yucheongan": {
   "same": true,

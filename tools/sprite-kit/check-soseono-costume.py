@@ -141,6 +141,8 @@ def check(realm):
                  (f'anim-px/gen-{key}.png', 20, 1, 20),
                  (f'anim-px/gen-{key}_hd.png', 7, 3, 20),
                  (f'raid/reaction-{key}.png', 4, 2, 8)]
+        if key == 'soseono':  # 12-14 새 그림은 2배 띠와 따로 둔 반응 판이 없다. 맞기와 쓰러짐은 본 띠(-x)에 있다
+            paths = paths[1:2]
         reference = None
         for name, columns, rows, cells in paths:
             with Image.open(realm / name) as source:

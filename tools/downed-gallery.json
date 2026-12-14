@@ -170,5 +170,25 @@
   "stamp": "811e3efc36bd6ad3faa9e10ebfc303c1257405a21b78a7e0c1992b58da631b49",
   "pass": true,
   "problems": []
+ },
+ "soseono": {
+  "stamp": "d674c7e3474d047c670965e8998d48f368ee9283c43ddfdb2dc8dad93cff0b03",
+  "pass": true,
+  "problems": []
+ },
+ "base-w-83-gyeonji-beodeul": {
+  "stamp": "23da33fbcfbd162bf07137dd76baeff941e8a8305b561c1f2643a6c98809ac01",
+  "pass": true,
+  "problems": []
+ },
+ "gaennae": {
+  "stamp": "871527c21f83a98d63b1ccaa49cb46ee78437b9be80d836bc1f7f41a50487885",
+  "pass": true,
+  "problems": []
+ },
+ "beom": {
+  "stamp": "f86c33608965d7f1c9f19ccf84bc3aa86ac1b18a90fd5afd62e59460a1c7603d",
+  "pass": true,
+  "problems": []
  }
 }

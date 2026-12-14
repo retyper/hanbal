@@ -240,6 +240,28 @@ def weapon_track(L):
     return None if best is None else best[1]
 
 
+def find_weapon(cells, H):
+    """칸마다 무기의 곧은 선(길이·각도·가운데). 못 찾으면 None"""
+    tr = bow_track(cells, H)
+    if tr is not None: return tr
+    L = [straight_lines(c, H) for c in cells]; tr = weapon_track(L)
+    # 손에서 먼 선이고 손 둘레에 다른 후보도 없으면 무기를 잰 것이 아니다 → 못 잼. 다른 후보가 있다고 그쪽으로 바꾸지는 않는다(협보 12-14: 칼을 버리고 옷자락을 골랐다)
+    if tr and sum(bool(held(c, [q], H, .08)) for c, q in zip(cells, tr) if q) * 2 < sum(q is not None for q in tr) and not weapon_track([held(c, q, H) for c, q in zip(cells, L)]): tr = None
+    return tr
+
+
+def drop_blade(b, q, H, c):
+    """무릎 아래로 내려온 넓은 칼끝은 다리가 아니다(괴유 12-14: 큰칼을 앞다리로 재어 걸음 차례까지 틀렸다). 선은 날의 한쪽 모서리를 짚기도 하니 날 너비만큼 넉넉히 보고, 떨어져 나온 덩이의 거의 다가 무기 선 위에 있을 때만 뺀다 → 무기와 겹친 다리는 그대로 남는다. 활은 가늘어 body_mask 가 이미 걷었으니 빼지 않는다(노을 12-14: 활줄 곁의 든 발을 칼끝으로 알고 지웠다)."""
+    u = np.array([np.cos(np.radians(q[2])), -np.sin(np.radians(q[2]))]); Y, X = np.mgrid[:b.shape[0], :b.shape[1]]; dx, dy = X - OX - q[3] * H, Y - OY - q[4] * H
+    band = (np.abs(dx * u[1] - dy * u[0]) < .10 * H) & (np.abs(dx * u[0] + dy * u[1]) < .75 * q[1] * H); b = b.copy()
+    tint = np.ptp(c[..., :3].astype(int), axis=2)  # 쇠는 잿빛이고 가죽신은 밤빛이다. 앞으로 든 발이 칼끝과 겹쳐도 발은 남긴다(젊은이 12-15: 4번의 신을 칼로 지워 절뚝인다고 읽었다)
+    for t in range(int(.36 * H), int(.06 * H), -1):
+        n, l, st, _ = cv2.connectedComponentsWithStats(b[OY - t:].astype(np.uint8), connectivity=4)
+        for i in range(1, n):
+            if st[i, 1] + st[i, 3] < t - 2 and band[OY - t:][l == i].mean() > .9 and np.median(tint[OY - t:][l == i]) < 26: b[OY - t:][l == i] = False
+    return b
+
+
 def shift_iou(a, b, r):
     best = 0
     for dx in range(-r, r + 1):
@@ -256,7 +278,8 @@ def measure(cells):
     if F is not None: hx, hy = F[2][:, 0], F[2][:, 1]
     else:            # 얼굴이 없으면 윗몸 화소의 무게중심
         pts = [np.argwhere(b[int(OY - H):int(OY - .6 * H)]) for b in B]; hx = np.array([p[:, 1].mean() for p in pts]); hy = np.array([OY - H] * n)
-    M['hx'], M['hy'] = hx, hy
+    M['hx'], M['hy'] = hx, hy; M['weapon'] = find_weapon(cells, H)
+    if M['weapon'] and bow_track(cells, H) is None: B = [b if q is None else drop_blade(b, q, H, c) for b, q, c in zip(B, M['weapon'], cells)]
     M['legs'] = [split_legs(b, H) for b in B]
     feet = [b[int(OY - .20 * H):OY + 3] for b in B]
     # 긴 치맛자락 끝이 이 띠 맨 위에 걸치면 발로 세어 벌어짐이 틀린다(고은 12-13: 7번 30% ↔ 실제 17%) → 띠 안쪽까지 내려온 세로줄만 발이다
@@ -416,11 +439,7 @@ class Rules:
                     self.bad('W4', [i], f'머리 색이 {i + 1}번에서만 다릅니다. {word} 몫이 {p * 100:.0f}%인데 {j + 1}번은 {q * 100:.0f}%', own[i], T['W4_one'])
 
     def w5(self):
-        H = self.M['H']; n = self.n; tr = bow_track(self.c, H)
-        if tr is None:
-            L = [straight_lines(c, H) for c in self.c]; tr = weapon_track(L)
-            # 손에서 먼 선이고 손 둘레에 다른 후보도 없으면 무기를 잰 것이 아니다 → 못 잼. 다른 후보가 있다고 그쪽으로 바꾸지는 않는다(협보 12-14: 칼을 버리고 옷자락을 골랐다)
-            if tr and sum(bool(held(c, [q], H, .08)) for c, q in zip(self.c, tr) if q) * 2 < sum(q is not None for q in tr) and not weapon_track([held(c, q, H) for c, q in zip(self.c, L)]): tr = None
+        n = self.n; tr = self.M['weapon']
         self.track = tr
         if tr is None: self.unk['W5'] = '칸마다 이어지는 곧은 무기 선을 못 찾았습니다(활·채찍·망치이거나 손·소매에 가린 무기)'; return
         got = [i for i in range(n) if tr[i]]; deg = lambda i: adiff(tr[i][2], 0)

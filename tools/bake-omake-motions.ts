@@ -30,7 +30,6 @@ type MotionActor = { sprite: string; name: string; kit: Kit; actions: Record<Act
 type MotionEntry = Pick<MotionActor, 'sprite' | 'name' | 'kit'> & { mu: number }
 
 const additionalForms: readonly [sprite: string, name: string][] = [
-  ['soseono', '소서노'],
   ['aw1-soseono', '소서노 (각성)'],
 ]
 const hz = P.duel.hz

@@ -124,7 +124,7 @@ def sheets_as_cels(sheet, scale):
     if sheet.width % columns or sheet.height != rows*NATIVE_HEIGHT*scale:
         raise ValueError(f'unexpected {scale}x atlas grid: {sheet.size}')
     w,h=sheet.width//columns,NATIVE_HEIGHT*scale
-    if w not in (272*scale,280*scale):
+    if w not in (272*scale,288*scale):
         raise ValueError(f'unexpected {scale}x cell width: {w}')
     return [sheet.crop((i%columns*w,i//columns*h,(i%columns+1)*w,(i//columns+1)*h)) for i in (*STANCE,*WALK)]
 
@@ -144,11 +144,11 @@ def check_cels(frames, name, awakened=True):
 
 def check_sheets(native, hd, awakened=True):
     results=[]
-    for scale,path in enumerate((Path(native),Path(hd)),1):
+    for scale,path in enumerate([Path(path) for path in (native,hd) if path],1):
         try:
             with Image.open(path) as sheet:
                 frames=sheets_as_cels(sheet,scale)
-            expected_width = 272 if awakened else 280
+            expected_width = 272 if awakened else 288  # 비각성은 12-14 새 그림(2배 띠 없음)
             if frames[0].width != expected_width*scale:
                 raise ValueError(f'wrong form: expected {expected_width}px native cell')
             results.append(check_cels(frames,path.name,awakened))
@@ -164,7 +164,7 @@ def merge(results):
 
 def check(realm=REALM):
     directory=Path(realm)/'anim-px'
-    return merge([check_sheets(directory/f'gen-{actor}.png',directory/f'gen-{actor}_hd.png', awakened=(actor=='aw1-soseono')) for actor in ('soseono','aw1-soseono')])
+    return merge([check_sheets(directory/f'gen-{actor}.png',directory/f'gen-{actor}_hd.png' if actor=='aw1-soseono' else None, awakened=(actor=='aw1-soseono')) for actor in ('soseono','aw1-soseono')])
 
 
 def self_test(ready, walking, previous_wide):

@@ -1,5 +1,6 @@
 {
  "_readme": "원화 기준 열전 무기 묶음 (11-16 무기 감사 · tools/sprite-kit/weapon-audit-20261116.json) · raid-kit-table.mjs 가 원장 무기 뒤에 덮어쓴다",
+ "youth": "sword",
  "base-g-07-drunk-warrior": "dagger",
  "base-g-22-ungcheon-gomnae": "sword",
  "base-g-18-daegaya-king": "magic",

@@ -43,8 +43,8 @@ const VERDICTS = 'tools/downed-gallery.json'
 const GALLERY = 'public/realm/omake/new-cast/motions.json'
 /** 각성한 모습(aw1-)은 평소 장수를 따른다 */
 const both = (names) => names.flatMap((n) => [n, 'aw1-' + n])
-export const WOMEN = both(['hwalmi', 'irang', 'gureum', 'halla', 'bira', 'goeun', 'danbi', 'areum', 'byeol', 'noeul', 'aryeong', 'soebi', 'heo', 'beomi', 'soenun', 'mulbeom', 'sogeumbi', 'sagong', 'gom', 'maehwa', 'songbi', 'mir', 'dalli', 'gamsil', 'baram', 'nuri', 'jinha', 'dangung', 'bakdal'])
-export const MEN = both(['onjo', 'hojin', 'mari', 'oi', 'daeso', 'hyeokgeose', 'suro', 'hyeopbo', 'eureum', 'ogan', 'maryeo', 'duman'])
+export const WOMEN = both(['hwalmi', 'irang', 'gureum', 'halla', 'bira', 'goeun', 'danbi', 'areum', 'byeol', 'noeul', 'aryeong', 'soebi', 'heo', 'beomi', 'soenun', 'mulbeom', 'sogeumbi', 'sagong', 'gom', 'maehwa', 'songbi', 'mir', 'dalli', 'gamsil', 'baram', 'nuri', 'jinha', 'dangung', 'bakdal', 'soseono', 'base-w-83-gyeonji-beodeul', 'gaennae', 'beom'])
+export const MEN = both(['onjo', 'hojin', 'mari', 'oi', 'daeso', 'hyeokgeose', 'suro', 'hyeopbo', 'eureum', 'ogan', 'maryeo', 'duman', 'youth', 'geumbawi', 'gwaeyu', 'horselord', 'base-g-04-jinhan-giant', 'base-g-61-apdok-ap', 'base-g-37-eumjeup-jeup', 'jita', 'base-g-44-maga-malgup'])
 
 export const galleryStamp = (f) => createHash('sha256').update(fs.readFileSync(`public/realm/${f.source}`)).update(f.crop.join(',')).digest('hex')
 

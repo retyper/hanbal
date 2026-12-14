@@ -39,7 +39,7 @@ SKILL = {'spear': ['선 자세에서 창을 고쳐 쥔다. 창날은 오른쪽 �
                  '뒷무릎을 땅 가까이 낮춰 자리를 잡는다. 활은 무릎 앞에 있다', '앉은 자세에서 먼 팔로 활을 앞으로 든다', '힘껏 당겼다: 먼 팔은 오른쪽으로 곧게, 가까운 손은 뺨 옆. 활채 두 끝이 사람 쪽으로 깊이 휜다', '때림: 막 놓았다. 가까운 손이 뺨 뒤에서 펴지고 활채가 바로 펴진다',
                  '가까운 손이 뒤로 길게 흐르며 버틴다', '활을 내리며 몸을 숙인다', '일어선다', '선 자세로 돌아온다']}
 # 단검, 도술, 채찍은 사람마다 동작이 달라서 평소 띠의 칸을 자세 견본으로 준다(poses). 줄 글은 그 칸들을 말로 옮긴 것이다
-STAND |= {'dagger': '가까운 손에 단검을 거꾸로 쥐지 않고 아래로 내려 든다. 먼 빈손은 힘을 빼고 허리 옆에 둔다.', 'staff': '먼 손으로 긴 지팡이를 몸 앞에 곧게 세워 짚는다. 갈고리와 방울은 머리 위 오른쪽이다. 가까운 빈손은 허리 옆에 둔다.', 'fan': '가까운 손에 부채를 가슴 앞에 든다. 먼 빈손은 힘을 빼고 허리 옆에 둔다.', 'whip': '가까운 손에 둥글게 감은 채찍을 허리 옆으로 내려 든다. 먼 손은 가볍게 주먹을 쥐고 허리 앞에 둔다.'}
+STAND |= {'magic': '가까운 손의 물건을 가슴 앞에 들고 먼 빈손은 힘을 빼고 허리 옆에 둔다.', 'dagger': '가까운 손에 단검을 거꾸로 쥐지 않고 아래로 내려 든다. 먼 빈손은 힘을 빼고 허리 옆에 둔다.', 'staff': '먼 손으로 긴 지팡이를 몸 앞에 곧게 세워 짚는다. 갈고리와 방울은 머리 위 오른쪽이다. 가까운 빈손은 허리 옆에 둔다.', 'fan': '가까운 손에 부채를 가슴 앞에 든다. 먼 빈손은 힘을 빼고 허리 옆에 둔다.', 'whip': '가까운 손에 둥글게 감은 채찍을 허리 옆으로 내려 든다. 먼 손은 가볍게 주먹을 쥐고 허리 앞에 둔다.'}
 CARRY |= {'staff': '먼 손으로 긴 지팡이를 몸 앞에 세워 들고 여덟 칸 내내 그대로 든다. 지팡이 끝은 땅에서 조금 떠 있다. 가까운 빈손은 힘을 빼고 허리 옆에서 조금 흔든다.', 'fan': '가까운 손에 부채를 가슴 앞에 든 채 여덟 칸 내내 그대로 든다. 먼 빈손은 힘을 빼고 허리 옆에서 조금 흔든다.'}
 HIT |= {'dagger': (['선 자세에서 어깨를 조금 낮춘다', '무릎을 굽히고 단검을 허리 뒤로 당긴다', '때림: 크게 내디디며 단검을 오른쪽 가슴 높이로 곧게 찌른다', '찌른 팔 그대로 뒤가 풀린다', '단검을 거두어 선 자세로 돌아간다'], ['선 자세에서 다시 몸을 낮춘다', '더 낮추어 단검을 허리 아래에 둔다', '때림: 앞으로 솟으며 단검을 오른쪽 위로 올려 벤다. 칼끝이 얼굴보다 높다', '올려 벤 팔이 조금 내려온다', '선 자세로 돌아간다']),
         'staff': (['선 자세에서 지팡이를 고쳐 쥔다', '두 손으로 지팡이를 몸 쪽으로 당기고 무릎을 굽힌다', '때림: 크게 내디디며 방울을 오른쪽 위로 내민다. 먼 빈손도 앞으로 편다', '방울을 거두며 몸이 낮다', '선 자세로 돌아간다'], ['선 자세에서 지팡이를 조금 든다', '지팡이를 비스듬히 낮추고 빈손을 앞으로 편다', '때림: 크게 내디디며 지팡이를 머리 위로 곧게 들어 방울을 울린다. 빈손은 오른쪽으로 곧게 편다', '지팡이를 오른쪽 아래로 눕힌다', '선 자세로 돌아간다']),
@@ -87,9 +87,9 @@ def drawn(n):  # 주문서가 생기기 전에 그린 장수: 이름과 무기�
 for n in names:
     h = heroes.get(n) or drawn(n); vamp = 'awake' in h and h['sex'] == 'f'; fits = lambda r: r.get('who') in (None, '각성 여장수' if vamp else '각성 여장수 말고')
     D = out / n; R = D / 'ref'; R.mkdir(parents=True, exist_ok=True); (D / 'out').mkdir(exist_ok=True); body = BODY[h['kit']]; move = h.get('moves', h['kit'])
-    if 'idle' in actions: Image.open(PUB / ('awaken-hd' if 'awake' in h else 'bust-hd') / (h['bust'] + '.jpg')).save(R / 'portrait.png')
+    if 'idle' in actions: Image.open(next(p for d in (('awaken-hd',) if 'awake' in h else ('bust-hd', 'bust')) if (p := PUB / d / (h['bust'] + '.jpg')).exists())).save(R / 'portrait.png')
     if 'idle' in actions and 'awake' in h: b = h['awake']; onbg(first(b)).save(R / 'base.png')  # 각성은 같은 사람이 옷만 갈아입은 것이다
-    if 'idle' in actions and 'awake' not in h: onbg(first(n)).save(R / 'now.png')
+    if 'idle' in actions and 'awake' not in h: onbg(first(h.get('stand', n))).save(R / 'now.png')  # stand = 아직 전투 그림이 없는 새 사람이 자세와 몸 크기를 빌려 올 장수
     if 'idle' in actions: m = Image.open(PUB / 'anim-px/gen-malgalgi.png').convert('RGBA').crop((0, 0, 208, 160)); onbg(m.resize((832, 640), 0)).save(R / 'style.png')
     if actions == ['dash'] and not (R / 'same.png').exists(): onbg(first(n)).save(R / 'same.png')
     if actions != ['idle'] and not (R / 'same.png').exists(): sys.exit(f'{n}: 합격한 서 있는 그림 ref/same.png 이 먼저 있어야 합니다')

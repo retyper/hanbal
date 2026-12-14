@@ -13,8 +13,10 @@ def kinds(v, m):
     return {'살': m & (L > 45) & (h > 35) & (h < 66) & (C > 15) & (C < 42), '흰': m & (L > 65) & (C < 16), '금': m & (h >= 66) & (h < 92) & (C > 28), '풀': m & (h > 110) & (h < 190) & (C > 8) & (L > 35), '붉': m & ((h < 30) | (h > 310)) & (C > 20) & (L > 30)}
 def ends(v, m): return {k: np.percentile(v[..., 0][g], (50, 85)) for k, g in kinds(v, m).items() if g.sum() > 150}
 fit = Path(sys.argv[1]); idle = np.asarray(Image.open(fit / ('idle-bare.png' if (fit / 'idle-bare.png').exists() else 'idle.png')).convert('RGBA')); ref = ends(lab(idle), idle[..., 3] > 200); fail = False
-for act in sys.argv[2:]:
+over = next((float(x[7:]) for x in sys.argv if x.startswith('--over=')), 0)  # 살빛이나 흰 옷감의 밝은 끝이 이만큼 넘게 다를 때만 고친다
+for act in [x for x in sys.argv[2:] if x[0] != '-']:
     p = fit / f'{act}.png'; a = np.asarray(Image.open(p).convert('RGBA')).copy(); v = lab(a); m = a[..., 3] > 200; now = ends(v, m); both = [k for k in now if k in ref]
+    if over and not ('살' in both and abs(float((ref['살'] - now['살']).mean())) > over or '흰' in both and abs(float(ref['흰'][1] - now['흰'][1])) > over): print('✓', act, '그대로'); continue
     k = float(np.clip(np.median([(ref[q][1] - KNEE) / max(now[q][1] - KNEE, 5) for q in both]), .7, 1.15)); L = v[..., 0]; v[..., 0] = np.where(L > KNEE, KNEE + (L - KNEE) * k, L); note = ''
     if '살' in both:
         mid = ends(v, m); d = float(np.clip((ref['살'] - mid['살']).mean(), -8, 8)) if '살' in mid else 0; C, h = np.hypot(v[..., 1], v[..., 2]), np.degrees(np.arctan2(v[..., 2], v[..., 1]))
