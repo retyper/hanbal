@@ -1,5 +1,5 @@
 /**
- * 열전에서 장수가 실제로 어떤 그림으로 움직이는지 찍는다 (서기 · 걷기 · 공격 · 맞음). 소리는 끈다.
+ * 열전에서 장수가 실제로 어떤 그림으로 움직이는지 찍는다 (서기 · 걷기 · 대시 · 공격). 소리는 끈다.
  *   node --experimental-strip-types tools/battle-look.ts <나갈 폴더> <뿌리 주소> 장수...
  */
 import { spawn } from 'node:child_process'
@@ -29,7 +29,7 @@ try {
     await ev(`[...document.querySelectorAll('.review-tools button')].find(b => b.textContent === '검수 도구 닫기')?.click()`); await ev(`document.querySelector('#overlay:not([hidden]) .choices button')?.click()`); await sleep(400)
     await ev(`window.__raid().inv = 999`)
     const shot = async (name: string) => { const clip = await ev(`(() => { const r = window.__raid(), c = document.getElementById('field'), b = c.getBoundingClientRect(); return { x: 0, y: 0, width: 1280, height: 720, scale: 1 } })()`); const r = await call('Page.captureScreenshot', { format: 'jpeg', quality: 88, clip }); writeFileSync(join(DIR, `${who}-${name}.jpg`), Buffer.from(r.data, 'base64')) }
-    await shot('1-서기'); await key('keydown', 'd'); await sleep(420); await shot('2-걷기'); await key('keyup', 'd')
+    await shot('1-서기'); await key('keydown', 'd'); await sleep(420); await shot('2-걷기'); await key('keydown', 'Shift'); await sleep(90); await shot('4-대시'); await key('keyup', 'Shift'); await key('keyup', 'd')
     let got = 0
     for (let i = 0; i < 400 && got < 2; i++) { await ev(`document.querySelector('#overlay:not([hidden]) .choices button')?.click()`); if (await ev(`(window.__raid().attack ?? 0) > 0`)) { await shot(`3-공격${++got}`); await sleep(350) } else await sleep(40) }
     console.log(who, '찍음', got)

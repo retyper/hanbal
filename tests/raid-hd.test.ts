@@ -9,7 +9,10 @@ import { drawEnding } from '../src/raid/ending-view.ts'
 import { RaidEnding } from '../src/raid/ending.ts'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { HERO_HD_SHEETS } from '../src/raid/hero-hd.ts'
+import { HERO_HD, HERO_HD_SHEETS } from '../src/raid/hero-hd.ts'
+import { SPRITE_PX } from '../src/realm/data/spritePx.ts'
+import { duelCast } from '../src/duel/cast-roster.ts'
+const { decodePng } = await import(new URL('../tools/png.mjs', import.meta.url).href) as { decodePng: (file: URL) => { w: number; h: number; px: Uint8Array } }
 import { readdirSync } from 'node:fs'
 
 function context() {
@@ -41,11 +44,21 @@ test('53-A actual CSS content controls backing, low tier uses DPR1, pointer logi
   setHeroArt(noHd)
   assert.deepEqual(heroHdFiles(4), [], 'a hero without a baked 2x strip never asks for one (11-22: Dana now has one)')
 })
-test('approved Aryeong and Heo pairs load only at HD density', () => {
-  for (const key of ['aryeong', 'heo']) {
-    setHeroArt(key)
-    assert.deepEqual(heroHdFiles(1), [])
-    assert.deepEqual(heroHdFiles(2), [`anim-px/gen-${key}_hd.png`])
+// 12-14: 허와 알영의 2배 띠에 몸이 한 배로 들어가 서 있을 때만 절반 크기로 보였다 → 새로 그린 장수는 2배 띠 없이 한 결로 그리고, 남은 2배 띠는 몸 키를 잰다
+test('새로 그린 장수는 2배 띠를 부르지 않는다', () => {
+  for (const { sprite: key } of duelCast) { setHeroArt(key); assert.deepEqual(heroHdFiles(2).filter(f => f === `anim-px/gen-${key}_hd.png`), [], key) }
+})
+test('2배 띠의 선 몸은 본 띠의 두 배다', () => {
+  const tall = (file: string, cw: number, ch: number, cols: number) => {
+    const { w, h, px } = decodePng(new URL(`../public/realm/${file}`, import.meta.url)), rows: number[] = []
+    assert.ok(w >= cw * cols && h >= ch, file)
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (px[(y * w + x) * 4 + 3]! > 100) { rows.push(y); break }
+    return rows.at(-1)! - rows[0]! + 1
+  }
+  for (const [path, hd] of Object.entries(HERO_HD)) {
+    const main = SPRITE_PX[path.slice(8, -4)]!, sheet = HERO_HD_SHEETS[hd]!
+    const ratio = tall(hd, sheet.cell[0], sheet.cell[1], sheet.cols) / tall(path, main.cell[0], main.cell[1], 20)
+    assert.ok(ratio > 1.8 && ratio < 2.1, `${path} 2배 띠의 몸이 본 띠의 ${ratio.toFixed(2)}배`)
   }
 })
 test('53-A density cache preserves logical size, folds wideHD, prewarms white without getImageData', () => {

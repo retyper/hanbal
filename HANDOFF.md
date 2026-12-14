@@ -14,7 +14,10 @@
 - 새 검사: tools/sprite-kit/joint-lint.py(관절이 몸 위에 있는가 · 팔 길이 · 걷는 동안 쥔 자리), tests/omake-rig.test.ts, tests/weapon-trail.test.ts. 눈으로는 tools/trail-sheet.ts → trail-sheet.py. 쌍단검 장수는 달래(wander-21) 한 명뿐이다.
 - cast-7 다시 그린 것은 asset-loop/cast-7c·7d: 매화·미르 쓰러짐(머리카락·화살통이 등과 허리를 덮던 것), 마려 걷기 7번. 매화는 깃털이 길어 headgear.json 이 13 이다. 새 매화 덧 띠에는 버릇·일어남 칸이 없다.
 - 괭이·도끼 머리를 신과 가르는 것은 tools/measure-weapon-lines.mjs headPatch. 새 도끼 장수를 넣으면 trail-sheet 로 궤적이 날에 붙는지 본다.
-- 다음: 각성 띠(aw1-)와 대시 칸. 말 탄 장수(비류·거타·쇠보 등)는 지금 주문 틀에 안 맞아 뒤로 미뤘다.
+- 새 장수 34명 대시 칸: order/make.py <폴더> dash → draw.sh → bake.py dash(왼쪽 선 자세가 크기 자) → anim-px/dash 에 넣고 dash-install.mjs. 원화 asset-loop/dash-2, 옛 그림 dash-old-1214.
+- 허·알영의 2배 띠(_hd)는 몸이 한 배로 들어가 열전에서 서 있을 때 절반 크기였다 → 뺐다(hd-old-1214). 새로 그린 장수는 2배 띠를 쓰지 않는다. tests/raid-hd.test.ts 가 남은 2배 띠의 몸 키를 잰다.
+- 열전 눈 확인은 tools/battle-look.ts <폴더> <주소> 장수…(서기·걷기·대시·공격).
+- 다음: 각성 띠(aw1-). 말 탄 장수(비류·거타·쇠보 등)는 지금 주문 틀에 안 맞아 뒤로 미뤘다.
 
 ## 2026-12-14 형 요청 (폰으로 하다가) — 다음 할 일
 - [x] **소모성 방어 준비: 함정 구덩이 · 마름쇠** (형 「목책이후에 더 소모성으로 방어 강화할거 있었으면 좋겠다. 함정이라던가.」): 목책 두른 제 고을에 놓는다. 명령한 달에 바로 놓이고, 적이 밟은 만큼 사라지고, 남은 것은 다음 싸움까지 간다. 고을을 잃으면 없어진다. 나라 쪽 src/realm/traps.ts, 전장 src/field/traps.ts · viewTraps.ts, 값은 params 의 field.pit*·caltrop*·trap* 와 realm.trap*. 시뮬(우리 900명 가만히 · 6판): 적 1200 은 함정 없으면 0승, 두 벌이면 6승. 적 2000 은 있어도 0승. AI 나라는 아직 놓지 않는다.

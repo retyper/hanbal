@@ -8,10 +8,10 @@ from pathlib import Path
 import cv2, numpy as np
 from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0, str(Path(__file__).resolve().parent)); import farleg, settle; crisp = importlib.import_module('crisp-edge')
-GRID = {'idle': (4, 1), 'walk': (4, 2), 'attack': (5, 2), 'react': (3, 1), 'skill': (4, 4), 'fall': (4, 2)}
+GRID = {'idle': (4, 1), 'walk': (4, 2), 'attack': (5, 2), 'react': (3, 1), 'skill': (4, 4), 'fall': (4, 2), 'dash': (2, 1)}
 p = argparse.ArgumentParser(); p.add_argument('src'); p.add_argument('action', choices=GRID); p.add_argument('out'); p.add_argument('--same'); p.add_argument('--ranged', action='store_true', help='활·돌팔매: 화살이 날아가 맞으니 무기 끝의 앞거리를 재지 않는다'); p.add_argument('--scale', type=float); p.add_argument('--height', type=float, default=138); p.add_argument('--anchor'); p.add_argument('--zoom', type=int, default=1)
-A = p.parse_args(); C, R = GRID[A.action]; N = C * R
-CW, CH, OX, FLOOR = (480, 320, 180, 303) if A.action == 'skill' else (360, 224, 132, 207); Z = A.zoom; CW, CH, OX, FLOOR = CW * Z, CH * Z, OX * Z, FLOOR * Z  # zoom 2 = 열전의 두 배 띠
+A = p.parse_args(); A.height *= A.zoom; C, R = GRID[A.action]; N = C * R
+CW, CH, OX, FLOOR = (480, 320, 180, 303) if A.action == 'skill' else (240, 224, 92, 216) if A.action == 'dash' else (360, 224, 132, 207); Z = A.zoom; CW, CH, OX, FLOOR = CW * Z, CH * Z, OX * Z, FLOOR * Z  # zoom 2 = 열전의 두 배 띠
 im = np.asarray(Image.open(A.src).convert('RGB')).astype(np.int16); H, W = im.shape[:2]; bad, note = [], []
 edge = np.concatenate([im[:12].reshape(-1, 3), im[-12:].reshape(-1, 3), im[:, :12].reshape(-1, 3), im[:, -12:].reshape(-1, 3)]); bg = np.median(edge, 0); spread = np.abs(edge - bg).max(-1)
 if np.percentile(spread, 98) > 22: bad.append(f'배경이 한 빛깔이 아니다(차이 {np.percentile(spread, 98):.0f})')
@@ -45,11 +45,11 @@ for b in order:
 def torso_head(a):  # 몸통 줄(가장 두꺼운 곳)과 정수리: 무기처럼 가는 것은 열어서 지운다
     k = max(3, round(a.shape[0] * .05)) | 1; o = cv2.morphologyEx(a.astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
     n, l, s, c = cv2.connectedComponentsWithStats(o); i = 1 + int(np.argmax(s[1:, 4])); ys, xs = np.where(l == i); top = ys.min(); h = ys.max() - top
-    return top, ys.max() + 1, xs[ys < top + h * .16].mean()
+    return top, ys.max() + 1, xs[ys < top + h * .16].mean(), xs.mean()
 body = [torso_head(f[0]) for f in figs]
-if A.action == 'walk': body = [(t, f[0].shape[0], x) for (t, _, x), f in zip(body, figs)]  # 걷기는 발이 늘 맨 아래다. 가는 발목이 지워져 키가 짧게 재이는 것을 막는다
+if A.action == 'walk': body = [(t, f[0].shape[0], x) for (t, _, x, _), f in zip(body, figs)]  # 걷기는 발이 늘 맨 아래다. 가는 발목이 지워져 키가 짧게 재이는 것을 막는다
 tall = [b[1] - b[0] for b in body]
-pick = {'idle': range(4), 'walk': range(8), 'attack': (0, 4, 5, 9), 'react': (0,), 'skill': (0, 15), 'fall': (0, 1)}[A.action]
+pick = {'idle': range(4), 'walk': range(8), 'attack': (0, 4, 5, 9), 'react': (0,), 'skill': (0, 15), 'fall': (0, 1), 'dash': (0,)}[A.action]
 S = A.scale or A.height / np.median([tall[i] for i in pick])
 row = [1.0] * N
 if A.action == 'walk':  # 윗줄과 아랫줄이 조금 다른 크기로 오면 걸을 때 커졌다 작아진다. 줄마다 같은 키로 맞춘다
@@ -76,7 +76,9 @@ for k, (m, c, x, y) in enumerate(figs):
         X = round((x - (q + .5) * W / C) * S) + (round(refhead) if refhead is not None else 0); lift = max(0, round((ground[r] - (y + m.shape[0] - r * H / R)) * S)) if A.action == 'skill' else 0
     elif anchor == 'head': X = round((refhead or 0) - body[k][2] * S * row[k])
     else: X = round((refheel if refheel is not None else -heel(s) - 0) - (heel(s) if refheel is not None else 0)); X = X if refheel is not None else round(-body[0][2] * S) + (heel(down(figs[0][0], figs[0][1])) - heel(s))
-    X += OX; Y = FLOOR - h - lift; cell = np.zeros((CH, CW, 4), np.uint8); xa, ya, xb, yb = max(0, X), max(0, Y), min(CW, X + w), min(CH, Y + h)
+    X += OX
+    if A.action == 'dash' and k: X = int(np.clip(OX + 12 * Z - body[k][3] * S, 1, max(1, CW - 1 - w))); lift = 2 * Z  # 몸통이 뿌리 바로 앞 · 긴 창은 칸 안으로 당긴다
+    Y = FLOOR - h - lift; cell = np.zeros((CH, CW, 4), np.uint8); xa, ya, xb, yb = max(0, X), max(0, Y), min(CW, X + w), min(CH, Y + h)
     if X < 0 or Y < 0 or X + w > CW or Y + h > CH: bad.append(f'{k+1}번이 칸을 넘는다(왼 {X} 위 {Y} 오른 {X+w-CW})')
     cell[ya:yb, xa:xb] = s[ya - Y:yb - Y, xa - X:xb - X]
     if A.action == 'fall': cell, _ = settle.settle(cell, FLOOR, 3 * Z)
@@ -115,4 +117,5 @@ if A.action == 'walk':
     for k, c in enumerate(cells): sheet[k // C * CH:k // C * CH + CH, k % C * CW:k % C * CW + CW] = c
 soft = [crisp.soft_share(c) for c in cells]
 if max(soft) > .02: bad.append(f'테두리가 흐리다 {max(soft):.3f}')
+if A.action == 'dash': sheet = cells[1]  # 첫 칸은 크기를 재는 자일 뿐이다
 Image.fromarray(sheet).save(A.out, optimize=True); print('배율', round(S, 4), '키', high, *note); print('빛깔(밝기·색·닮음)', drift); [print('✗', b) for b in bad]; print('✓' if not bad else f'✗ {len(bad)}곳'); sys.exit(bool(bad))

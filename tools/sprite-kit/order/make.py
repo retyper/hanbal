@@ -3,7 +3,7 @@
   2) 그 그림이 합격하면:  py -3 -X utf8 tools/sprite-kit/order/make.py <나갈 폴더> walk,attack,react,skill,fall aryeong
 <나갈 폴더>/<장수>/ 에 주문.md 와 ref/ 가 생긴다. 2) 는 ref/same.png(합격한 서 있는 그림)가 있어야 돈다.
 """
-import json, subprocess, sys
+import json, re, subprocess, sys
 from pathlib import Path
 from PIL import Image
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[2]; PUB = ROOT / 'public/realm'; BG = (65, 72, 67)
@@ -33,18 +33,26 @@ SKILL = {'spear': ['선 자세에서 창을 고쳐 쥔다', '몸을 낮추고 �
          'bow': ['선 자세에서 활을 고쳐 쥔다', '무릎을 굽힌다', '깊이 웅크려 힘을 모은다', '두 발이 땅에서 떨어진다. 뒤로 뛰어오른다', '두 무릎을 가슴 쪽으로 모으며 높이 뜬다', '가장 높은 곳. 활은 먼 손에 있고 가까운 팔을 뒤로 편다', '몸을 펴며 내려오기 시작한다', '두 발을 아래로 뻗는다', '앞발 무릎을 세우고 뒷무릎을 땅 가까이 낮춰 내려앉는다', '앉은 자세에서 활을 앞으로 든다', '힘껏 당겼다: 먼 팔은 오른쪽으로 곧게, 가까운 손은 뺨 옆. 활채 두 끝이 사람 쪽으로 깊이 휜다', '때림: 막 놓았다. 가까운 손이 뺨 옆에서 펴지고 활채가 바로 펴진다', '가까운 손이 뒤로 길게 흐른다', '그대로 버티며 적을 본다', '활을 내리며 일어선다', '선 자세로 돌아온다']}
 FALL = {'f': ['맞고 휘청이며 몸을 돌리기 시작한다', '등이 온전히 보인다', '뒷모습 그대로 무릎이 꺾인다', '무릎을 꿇고 윗몸이 왼쪽으로 기운다', '왼손으로 땅을 짚으며 왼쪽으로 무너진다', '윗몸이 땅에 닿고 무기가 손을 떠난다', '다리가 오른쪽으로 펴진다', '다 누웠다. 힘이 빠졌다'],
         'm': ['맞고 윗몸이 앞으로 꺾인다', '비틀거리며 한 발을 내디딘다', '무릎이 꺾인다', '두 무릎을 꿇는다', '한 손으로 오른쪽 땅을 짚는다', '윗몸이 오른쪽으로 엎어지고 무기가 손을 떠난다', '두 다리가 왼쪽으로 펴진다', '다 누웠다. 힘이 빠졌다']}
-GRID = {'idle': (4, 1), 'walk': (4, 2), 'attack': (5, 2), 'react': (3, 1), 'skill': (4, 4), 'fall': (4, 2)}
-NAME = {'idle': '서기', 'walk': '걷기', 'attack': '평타 둘', 'react': '막기와 맞기', 'skill': '기술', 'fall': '쓰러짐'}
+GRID = {'idle': (4, 1), 'walk': (4, 2), 'attack': (5, 2), 'react': (3, 1), 'skill': (4, 4), 'fall': (4, 2), 'dash': (2, 1)}
+NAME = {'idle': '서기', 'walk': '걷기', 'attack': '평타 둘', 'react': '막기와 맞기', 'skill': '기술', 'fall': '쓰러짐', 'dash': '뛰어드는 자세'}
+DRAG = '두 손으로 자루를 잡아 무기 머리를 허리 뒤 왼쪽 아래로 끌고 간다. 도착하면 바로 올려 칠 수 있는 자리다.'
+DASH = {'spear': '두 손으로 창을 허리 옆에 낮게 끼고 창끝은 오른쪽을 본다. 가까운 손이 뒤, 먼 손이 앞이다.', 'axe': DRAG, 'sword': '가까운 손의 칼을 허리 뒤 왼쪽 아래로 낮게 끌고 칼끝은 왼쪽을 본다. 먼 빈손은 앞으로 나와 균형을 잡는다.',
+        'dagger': '가까운 손의 단검을 허리 옆에 낮게 감추고 먼 빈손은 앞으로 나와 있다. 단검은 한 자루뿐이다.', 'bow': '먼 손에 활을 쥐고 몸 앞 낮은 곳에 비스듬히 든다. 가까운 손은 뒤로 흘러 있다. 활시위와 메긴 화살은 그리지 않는다.',
+        'magic': '가까운 손의 물건을 몸 뒤쪽 낮은 곳에 들고 먼 빈손은 앞으로 나와 있다.', 'whip': '가까운 손에 둥글게 감은 채찍을 허리 뒤에 들고 먼 빈손은 앞으로 나와 있다.', 'sling': '가까운 손의 돌팔매 끈이 뒤로 흐르고 먼 빈손은 앞으로 나와 있다.'}
 def onbg(im): b = Image.new('RGB', im.size, BG); b.paste(im, (0, 0), im); return b
 def mann(body, act, cells, cols, path): subprocess.run([sys.executable, '-X', 'utf8', HERE / 'mannequin.py', body, act, path, '--cells', ','.join(map(str, cells)), '--cols', str(cols)], check=True, cwd=ROOT)
 rig = json.loads((PUB / 'omake/rigs.json').read_text('utf8'))['actors']
 # 활은 당기면 휜다. 「무기는 휘지 않는다」를 그대로 주면 당긴 칸이 막대기가 된다
 BENT = '활은 모든 칸에서 같은 활, 같은 무늬다. 당긴 칸에서만 활채 두 끝이 사람 쪽으로 깊이 휘고 나머지 칸은 선 자세와 같은 휨이다. 활채가 부러지듯 꺾이지 않고, 활을 쥔 손은 늘 먼 손이다. 활시위와 메긴 화살은 어느 칸에도 없다.'
+def drawn(n):  # 주문서가 생기기 전에 그린 장수: 이름과 무기는 겨루기 명단에서, 생김새는 선 그림에서 온다
+    m = re.search(rf"sprite: '{n}'.*?name: '([^']+)', kit: '([^']+)', weapon: '([^']+)'", (ROOT / 'src/duel/cast-roster.ts').read_text('utf8'))
+    return {'name': m[1], 'kit': m[2], 'look': 'ref/same.png 에 있는 바로 그 어른이다.', 'wear': '옷과 신과 장신구는 모두 ref/same.png 그대로다.', 'weapon': f'{m[3]}. 모양과 길이는 ref/same.png 그대로다'}
 for n in names:
-    h = heroes[n]; D = out / n; R = D / 'ref'; R.mkdir(parents=True, exist_ok=True); (D / 'out').mkdir(exist_ok=True); body = BODY[h['kit']]
+    h = heroes.get(n) or drawn(n); D = out / n; R = D / 'ref'; R.mkdir(parents=True, exist_ok=True); (D / 'out').mkdir(exist_ok=True); body = BODY[h['kit']]
     if 'idle' in actions: Image.open(PUB / 'bust-hd' / (h['bust'] + '.jpg')).save(R / 'portrait.png')
     if 'idle' in actions: s = Image.open(PUB / f'anim-px/gen-{n}.png').convert('RGBA').crop((0, 0, 208, 160)); onbg(s.resize((832, 640), 0)).save(R / 'now.png')
     if 'idle' in actions: m = Image.open(PUB / 'anim-px/gen-malgalgi.png').convert('RGBA').crop((0, 0, 208, 160)); onbg(m.resize((832, 640), 0)).save(R / 'style.png')
+    if actions == ['dash'] and not (R / 'same.png').exists(): onbg(Image.open(PUB / f'anim-px/gen-{n}.png').convert('RGBA').crop((0, 0, 208, 160)).resize((832, 640), 0)).save(R / 'same.png')
     if actions != ['idle'] and not (R / 'same.png').exists(): sys.exit(f'{n}: 합격한 서 있는 그림 ref/same.png 이 먼저 있어야 합니다')
     T = [f"# {h['name']} 전투 그림 (그림만 만든다)", '', '너의 일은 **그림 생성뿐**이다. 자르기, 붙이기, 크기 맞추기, 저장소 수정, 판정은 하지 않는다. 내장 이미지 생성 도구만 쓰고 API 는 부르지 않는다. 쓰는 곳은 이 폴더의 out/ 뿐이다.', '', f"## 이 사람\n{h['look']}\n{h['wear']}\n무기: {h['weapon']}.", '', '늘 오른쪽의 적을 본다(살짝 보는 사람 쪽으로 열린 옆모습). **가까운** 팔다리 = 보는 사람 쪽(이 사람의 오른팔, 오른다리). **먼** 팔다리 = 몸 너머(왼팔, 왼다리).', '', '## 모든 장이 지킬 것'] + ['- ' + (BENT if h['kit'] == 'bow' and '휘거나 꺾이지' in r['say'] else r['say']) for r in rules['all'] if 'same.png' not in r['say'] or actions != ['idle']]
     for a in actions:
@@ -62,6 +70,7 @@ for n in names:
                 rows = [f'(윗줄 {i+1}) {t}' for i, t in enumerate(HIT[h['kit']][0])] + [f'(아랫줄 {i+1}) {t}' for i, t in enumerate(HIT[h['kit']][1])]
             if a == 'react': p = None; rows = ['막기: 무기를 몸 앞에 세워 받아낸다', '맞기 1: 윗몸과 머리가 왼쪽으로 확 밀린다', '맞기 2: 무릎을 굽혀 버티며 고개를 되돌린다']
             if a == 'skill': p = None; rows = SKILL[h['kit']]
+            if a == 'dash': p = None; rows = ['선 자세. ref/same.png 와 똑같이 선다. 크기를 재는 자다', '낮게 땅을 스치며 오른쪽의 적에게 한달음에 파고든다. 윗몸이 허리부터 오른쪽으로 45도쯤 숙고, 머리는 앞을 똑바로 본다. 먼 다리는 앞으로 깊이 굽어 무릎이 배 앞까지 왔고, 가까운 다리는 뒤로 길게 뻗어 발끝이 막 땅을 차고 떠난다. ' + DASH[h['kit']]]
             if a == 'fall':
                 p = None; rows = FALL[h['sex']]
                 if h['sex'] == 'f': [Image.open(f'D:/에셋창고/asset-loop/falls-2/ref/{f}.png').save(R / f'{t}.png') for f, t in (('pose', 'pose-fall'), ('last-pose', 'pose-fall-8'))]; p = 1; refs.append('ref/pose-fall-8.png = 8번 칸 자세 견본 셋(옷은 따르지 않는다)')
