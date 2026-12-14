@@ -2,6 +2,7 @@
  * 나라의 글 — 이름·문장은 코드가 아니라 데이터에 둔다 (docs/realm/BUILD.md §1-6)
  * 고증 검토(lore-lens)가 코드를 안 읽고 이 파일만 본다. 숫자는 여기 없다 (P.realm).
  */
+import { homesN, menN } from '../../i18n/heads.ts'
 import { CARDS, GRAND_FEST } from './cards.ts'
 import { DESTS } from './dests.ts'
 import { P } from '../../tune/params.ts'
@@ -209,7 +210,7 @@ function armyName(r: Realm, id: string): string {
   // 장수 없는 군대가 여럿일 수 있다 (나누기) — 사람 수로 가른다
   let n = 0
   for (const v of Object.values(a.mix)) n += v ?? 0
-  return `${f}의 군대(${n}명)`
+  return `${f}의 군대(${menN(n)}명)`
 }
 
 function nodeName(r: Realm, id: string): string {
@@ -338,7 +339,7 @@ function customText(line: Extract<ReportLine, { kind: 'custom' }>, viewer: strin
     case 'dalcheon':
       return ours ? '달천 철광에서 쇠돌을 캔다. 쇠가 곱으로 난다. 광부는 군사로 뽑지 않는다.' : null
     case 'sonoe':
-      return ours ? `${at}에서 쇠뇌병 ${n}명을 세웠다: 쇠뇌가 방패를 뚫는다.` : null
+      return ours ? `${at}에서 쇠뇌병 ${menN(n)}명을 세웠다: 쇠뇌가 방패를 뚫는다.` : null
     case 'ireoseom':
       if (ours) return `${at} 사람들이 들고일어나 ${josa(o, '을', '를')} 몰아냈다! 도읍을 되찾았다: 다만 집이 크게 줄었다.`
       if (line.other === viewer) return `${at}에서 ${f} 사람들이 들고일어나 우리 지킴이를 몰아냈다. 도읍을 비워 둔 탓이다.`
@@ -375,7 +376,7 @@ function customText(line: Extract<ReportLine, { kind: 'custom' }>, viewer: strin
       return m > 0 ? `뱃길로 숨어 ${at}에 닿았다: 돛을 내리고 물결에 섞였다.` : `뱃길: ${at}에서 수군을 나무 반만 들여 뽑았다.`
     case 'landReeds':
       if (!ours) return null
-      return m > 0 ? `갈대밭에 숨어 ${josa(at, '으로', '로')} 다가갔다.` : `여름 큰물: 강가 고을에서 집 ${n}채가 떠내려갔다.`
+      return m > 0 ? `갈대밭에 숨어 ${josa(at, '으로', '로')} 다가갔다.` : `여름 큰물: 강가 고을에서 집 ${homesN(n)}채가 떠내려갔다.`
     case 'landHigh':
       if (ours && m > 0) return `고갯목: ${josa(at, '을', '를')} 반값에 둘렀다. 고개 나라는 막는 데 익숙하다.`
       if (ours) return `${at} 고갯목에서 바위를 굴려 ${o}의 기세를 꺾었다.`
@@ -410,13 +411,13 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (a?.faction !== viewer) return null
       if (line.lost === undefined) return `${BLOCKED_LINE[line.why]}. ${josa(nameArmy(line.army), '은', '는')} 떠나지 못했다.`
       return line.why === 'winterPass'
-        ? `${josa(nameArmy(line.army), '이', '가')} 눈 덮인 고개를 넘는다. 얼어서 ${line.lost}명을 잃고 한 ${turnWord(after)} 더 걸린다.`
-        : `${josa(nameArmy(line.army), '이', '가')} 불어난 나루를 건넌다. 물살에 ${line.lost}명이 떠내려갔고 한 ${turnWord(after)} 더 걸린다.`
+        ? `${josa(nameArmy(line.army), '이', '가')} 눈 덮인 고개를 넘는다. 얼어서 ${menN(line.lost)}명을 잃고 한 ${turnWord(after)} 더 걸린다.`
+        : `${josa(nameArmy(line.army), '이', '가')} 불어난 나루를 건넌다. 물살에 ${menN(line.lost)}명이 떠내려갔고 한 ${turnWord(after)} 더 걸린다.`
     }
     case 'hungry': {
       const a = after.armies[line.army] ?? before.armies[line.army]
       if (a?.faction !== viewer) return null
-      return `${josa(nameArmy(line.army), '은', '는')} 군량이 떨어졌다. 배를 곯아 ${line.lost}명이 흩어지고 사기가 꺾였다.`
+      return `${josa(nameArmy(line.army), '은', '는')} 군량이 떨어졌다. 배를 곯아 ${menN(line.lost)}명이 흩어지고 사기가 꺾였다.`
     }
     case 'scatter': {
       // 진 군대가 흩어졌다 (season.fallBack · FOCUS C) — 우리 군대거나, 우리가 이긴 싸움의 적 군대만
@@ -424,12 +425,12 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (!ours && line.by !== viewer) return null
       const army = nameArmy(line.army)
       const hero = line.hero !== undefined ? (after.heroes[line.hero]?.name ?? '?') : null
-      if (!line.wiped) return `${josa(army, '이', '가')} 지고 물러나는 길에 ${line.lost}명이 달아났다.`
-      if (!line.cut) return `${josa(army, '은', '는')} 지고 남은 ${line.lost}명마저 흩어졌다.`
+      if (!line.wiped) return `${josa(army, '이', '가')} 지고 물러나는 길에 ${menN(line.lost)}명이 달아났다.`
+      if (!line.cut) return `${josa(army, '은', '는')} 지고 남은 ${menN(line.lost)}명마저 흩어졌다.`
       const fate = hero === null ? ''
         : line.fate === 'captive' ? (ours ? ` ${josa(hero, '이', '가')} ${fname(line.by)}에 사로잡혔다.` : ` 이끌던 ${josa(hero, '을', '를')} 사로잡았다.`)
           : ` ${josa(hero, '은', '는')} 다친 몸으로 빠져나왔다.`
-      return `${josa(army, '은', '는')} 물러날 길이 끊겨 ${line.lost}명이 모두 흩어졌다.${fate}`
+      return `${josa(army, '은', '는')} 물러날 길이 끊겨 ${menN(line.lost)}명이 모두 흩어졌다.${fate}`
     }
     case 'beaten':
       // 연달아 진 나라가 숨을 고른다 (rout.ts) — 언제까지 안 쳐들어오는지 숫자로 (보드게임처럼 예측할 수 있게)
@@ -485,17 +486,17 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       // 싸움 소식은 퍼진다 (SYSTEMS §2-2) — 남의 싸움도 한 줄은 들린다
       // 항복한 군사를 거뒀다 (season.takeYielded)
       const y = line.yielded
-      const yl = y !== undefined && y.join + y.hh > 0 ? ` 무기를 버린 ${y.n}명 가운데 ${y.join}명이 ${(y.side === 'a') === weAtk ? '우리' : '적의'} 군대에 들었다${y.hh > 0 ? `. ${y.hh}집이 고을에 자리 잡았다` : ''}.` : ''
+      const yl = y !== undefined && y.join + y.hh > 0 ? ` 무기를 버린 ${menN(y.n)}명 가운데 ${menN(y.join)}명이 ${(y.side === 'a') === weAtk ? '우리' : '적의'} 군대에 들었다${y.hh > 0 ? `. ${homesN(y.hh)}집이 고을에 자리 잡았다` : ''}.` : ''
       return ours ? head + odds + amb + cap + dead + yl : `소문. ${head}`
     }
     case 'harvest':
       return line.faction === viewer ? `추수. 곡식 ${line.grain}섬이 창고에 들었다.` : null
     case 'draft':
-      return line.faction === viewer ? `${node(line.node)}에서 ${UNIT_NAME[line.unit]} ${line.n}명을 뽑았다.` : null
+      return line.faction === viewer ? `${node(line.node)}에서 ${UNIT_NAME[line.unit]} ${menN(line.n)}명을 뽑았다.` : null
     case 'disband': {
       const a = before.armies[line.army]
       if (a?.faction !== viewer) return null
-      return `${josa(nameArmy(line.army), '을', '를')} 집으로 돌려보냈다. ${node(line.node)}에 ${line.n}집이 돌아왔다.`
+      return `${josa(nameArmy(line.army), '을', '를')} 집으로 돌려보냈다. ${node(line.node)}에 ${homesN(line.n)}집이 돌아왔다.`
     }
     case 'relicSave': {
       // 지닌 유물이 살렸다 — 오리모양 토기(장수) · 진묘수(고을)
@@ -523,7 +524,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
         if (a === undefined) return null
         let n = 0
         for (const v of Object.values(a.mix)) n += v ?? 0
-        return `${who} 알아서 ${node(a.at)}의 군사 ${n}명을 맡았다.`
+        return `${who} 알아서 ${node(a.at)}의 군사 ${menN(n)}명을 맡았다.`
       }
       if (line.node === undefined) return null
       return line.far === true
@@ -532,13 +533,13 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     }
     case 'party':
       if (line.faction !== viewer) return null
-      return `${node(line.node)}에서 개척단 ${line.n}가구가 떠났다. 빈땅에 닿으면 마을을 연다.`
+      return `${node(line.node)}에서 개척단 ${homesN(line.n)}가구가 떠났다. 빈땅에 닿으면 마을을 연다.`
     case 'partyLost':
       if (line.faction !== viewer) return null
-      return `개척단 ${line.n}가구가 ${josa(node(line.node), '에서', '에서')} 적을 만나 흩어졌다.`
+      return `개척단 ${homesN(line.n)}가구가 ${josa(node(line.node), '에서', '에서')} 적을 만나 흩어졌다.`
     case 'partyBack':
       if (line.faction !== viewer) return null
-      return `${josa(fname(line.by), '이', '가')} ${josa(node(line.node), '을', '를')} 먼저 일궜다. 개척단 ${line.n}가구가 ${josa(node(line.back), '으로', '로')} 돌아와 다음 갈 곳을 기다린다.`
+      return `${josa(fname(line.by), '이', '가')} ${josa(node(line.node), '을', '를')} 먼저 일궜다. 개척단 ${homesN(line.n)}가구가 ${josa(node(line.back), '으로', '로')} 돌아와 다음 갈 곳을 기다린다.`
     case 'haul':
       // 주인 없는 철광·포구에 쌓인 것을 거뒀다 (형 11-05) · 남의 것은 우리 땅에 맞닿은 곳만 소문으로
       if (line.faction === viewer) return `우리 군사가 ${node(line.node)}에 쌓인 것을 거둬 왔다: ${goodsLine(line.goods)}. 머물면 철마다 거두고, 비우면 다시 쌓인다.`
@@ -546,7 +547,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       return `소문. ${josa(fname(line.faction), '이', '가')} ${node(line.node)}에 쌓인 것을 거둬 갔다.`
     case 'settle':
       // 개척은 계절을 넘기면 바로 자리 잡는다 — 길 위에 머물지 않는다
-      if (line.faction === viewer) return `${node(line.from)}의 백성 ${line.n}가구가 ${josa(node(line.to), '에', '에')} 자리 잡았다. 새 마을이 선다.`
+      if (line.faction === viewer) return `${node(line.from)}의 백성 ${homesN(line.n)}가구가 ${josa(node(line.to), '에', '에')} 자리 잡았다. 새 마을이 선다.`
       // 남의 개척은 우리 땅에 맞닿은 곳만 — 먼 곳 소문은 달마다 보고를 채워 조용한 달이 없었다 (loop-lens 11-01: 둘째 달 줄의 대부분)
       if (!Object.values(after.edges).some((e) => (e.a === line.to && after.nodes[e.b]?.owner === viewer) || (e.b === line.to && after.nodes[e.a]?.owner === viewer))) return null
       return `소문. ${josa(fname(line.faction), '이', '가')} ${josa(node(line.to), '에', '에')} 사람을 보냈다.`
@@ -555,14 +556,14 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       return `${josa(after.heroes[line.hero]?.name ?? '', '이', '가')} ${josa(node(line.to), '으로', '로')} 가서 ${josa(after.heroes[line.with]?.name ?? '', '과', '와')} 함께 지낸다.`
     case 'place':
       if (line.faction !== viewer) return null
-      return `백성 ${line.n}가구를 새로 나누어 살게 했다. ${line.to.map(node).join('·')}에 사람이 늘었다. 옮긴 고을은 자리 잡느라 한동안 집이 늘지 않는다.`
+      return `백성 ${homesN(line.n)}가구를 새로 나누어 살게 했다. ${line.to.map(node).join('·')}에 사람이 늘었다. 옮긴 고을은 자리 잡느라 한동안 집이 늘지 않는다.`
     case 'migrate':
       // 남의 나라 집 옮기기는 들리지 않는다
       if (line.faction !== viewer) return null
-      if (line.walk === true && line.from === line.to) return `개척단 ${line.n}가구가 ${josa(node(line.to), '으로', '로')} 돌아와 다시 자리 잡았다.`
-      if (line.walk === true) return `${node(line.from)}의 백성 ${line.n}가구가 ${josa(node(line.to), '으로', '로')} 옮겨 와 자리 잡았다.`
-      if (line.auto === true) return `${josa(node(line.from), '이', '가')} 붐벼 집 ${josa(String(line.n), '이', '가')} ${josa(node(line.to), '으로', '로')} 옮겨 갔다.`
-      return `${node(line.from)}의 집 ${josa(String(line.n), '을', '를')} ${josa(node(line.to), '으로', '로')} 옮겼다. 두 고을은 자리 잡느라 한동안 집이 늘지 않는다.`
+      if (line.walk === true && line.from === line.to) return `개척단 ${homesN(line.n)}가구가 ${josa(node(line.to), '으로', '로')} 돌아와 다시 자리 잡았다.`
+      if (line.walk === true) return `${node(line.from)}의 백성 ${homesN(line.n)}가구가 ${josa(node(line.to), '으로', '로')} 옮겨 와 자리 잡았다.`
+      if (line.auto === true) return `${josa(node(line.from), '이', '가')} 붐벼 집 ${josa(homesN(line.n), '이', '가')} ${josa(node(line.to), '으로', '로')} 옮겨 갔다.`
+      return `${node(line.from)}의 집 ${josa(homesN(line.n), '을', '를')} ${josa(node(line.to), '으로', '로')} 옮겼다. 두 고을은 자리 잡느라 한동안 집이 늘지 않는다.`
     case 'contest':
       if (line.faction !== viewer) return null
       return line.won
@@ -591,7 +592,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       // 큰 제사 — 우리 것은 제사철마다 사슬, 남의 것은 소문
       if (line.faction === viewer) {
         const left = Math.max(0, line.need - line.chain)
-        const hhLine = line.hh >= line.hhNeed ? '집도 넉넉하다.' : `집이 ${line.hhNeed - line.hh}채 더 있어야 큰 제사를 열 수 있다.`
+        const hhLine = line.hh >= line.hhNeed ? '집도 넉넉하다.' : `집이 ${homesN(line.hhNeed - line.hh)}채 더 있어야 큰 제사를 열 수 있다.`
         return left > 0
           ? `제사 사슬 ${line.chain}/${line.need}: 한 번도 거르지 않았다. ${left}번 더 지내면 큰 제사를 연다. ${hhLine}`
           : `제사 사슬을 다 이었다. 가을에 집이 넉넉하면 큰 제사가 열린다. ${hhLine}`
@@ -700,7 +701,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     case 'arm': {
       if (line.faction !== viewer) return null
       if (line.unit !== undefined) {
-        return `${nameArmy(line.army)}의 ${UNIT_NAME[line.unit]} ${line.n ?? 0}명이 철 ${josa(String(line.iron), '을', '를')} 들여 ${josa(GEAR_NAME[line.unit][line.equip], '을', '를')} 들었다.`
+        return `${nameArmy(line.army)}의 ${UNIT_NAME[line.unit]} ${menN(line.n ?? 0)}명이 철 ${josa(String(line.iron), '을', '를')} 들여 ${josa(GEAR_NAME[line.unit][line.equip], '을', '를')} 들었다.`
       }
       return `${josa(nameArmy(line.army), '이', '가')} 철 ${josa(String(line.iron), '을', '를')} 들여 무장을 한 단계씩 올렸다.`
     }
@@ -782,7 +783,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (line.card === 'exile' && line.hero !== undefined) bits.push(`${josa(who, '이', '가')} 우리 장수가 됐다`)
       if (line.grain !== undefined) bits.push(`곡식 ${line.grain > 0 ? '+' : ''}${line.grain}`)
       if (line.iron !== undefined) bits.push(`쇠 ${line.iron > 0 ? '+' : ''}${line.iron}`)
-      if (line.hh !== undefined) bits.push(`집 ${line.hh}`)
+      if (line.hh !== undefined) bits.push(`집 ${homesN(line.hh)}`)
       if (line.card === 'drought' || line.card === 'bounty' || line.card === 'locust') {
         const m = after.harvestMod?.[viewer]
         if (m !== undefined && m.year === yearOf(after, after.season - 1) && m.mul !== 1) bits.push(`올 가을걷이 ${m.mul > 1 ? '+' : ''}${Math.round((m.mul - 1) * 100)}%`)
@@ -795,6 +796,8 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       return `${by}: 다음 계절, ${line.card !== null ? `「${CARDS[line.card].name}」의 조짐이 보인다` : '조용한 계절이 보인다'}. 점괘는 틀릴 때도 있다.`
     }
     // 원정 (SYSTEMS §15-4) — 우리 것만
+    case 'spirit':
+      return line.faction === viewer ? `${josa(after.heroes[line.hero]?.name ?? '?', '이', '가')} 소도의 ${josa(SPIRIT_KO[line.stage], '을', '를')} 쓰러뜨리고 돌아왔다. 곡식 ${line.grain}섬과 쇠 ${josa(String(line.iron), '을', '를')} 얻었다.` : null
     case 'expGo': {
       if (line.faction !== viewer) return null
       return `${josa(after.heroes[line.hero]?.name ?? '?', '이', '가')} ${josa(DESTS[line.dest].name, '으로', '로')} 원정을 떠났다. ${turnsLabel(after, line.back - after.season + 1)} 뒤 돌아온다.`
@@ -866,14 +869,14 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       return line.come ? `떠돌이 상단이 ${node(line.node)}에 들렀다. 물건이 몇 가지 있다.` : `상단이 ${josa(node(line.node), '을', '를')} 떠났다.`
     case 'buy':
       if (line.faction !== viewer) return null
-      return line.what === 'merc' && line.unit !== undefined ? `상단에서 ${UNIT_NAME[line.unit]} 용병 ${line.n}명을 곡식 ${line.price}에 샀다.`
+      return line.what === 'merc' && line.unit !== undefined ? `상단에서 ${UNIT_NAME[line.unit]} 용병 ${menN(line.n)}명을 곡식 ${line.price}에 샀다.`
         : line.what === 'drum' ? `상단에서 큰 북을 곡식 ${line.price}에 샀다. 우리 군대의 사기가 올랐다.`
         : line.what === 'heal' ? `상단에서 약초와 꿀을 곡식 ${line.price}에 샀다. 다쳐 누웠던 장수들이 일어났다.`
         : line.what === 'seed' ? `상단에서 좋은 씨앗을 곡식 ${line.price}에 샀다. 다가오는 가을걷이가 늘겠다.`
         : line.what === 'silk' ? `상단에서 비단을 곡식 ${line.price}에 사서 이웃 나라들에 보냈다.`
           : `상단에서 ${line.good !== undefined ? GOOD_NAME[line.good] : ''} ${line.n}단을 곡식 ${line.price}섬에 샀다.`
     case 'call':
-      return line.faction === viewer ? `${node(line.node)}에 곳간을 열었다. 곡식 ${line.grain}섬을 내자 떠도는 백성 ${line.n}집이 길을 따라 들어온다.` : null
+      return line.faction === viewer ? `${node(line.node)}에 곳간을 열었다. 곡식 ${line.grain}섬을 내자 떠도는 백성 ${homesN(line.n)}집이 길을 따라 들어온다.` : null
     case 'wish':
       return line.faction === viewer ? (line.reward === 'famed' ? '상단이 큰 주문을 받고 이름난 장수를 모셔 왔다. 값 없이 들일 수 있다.' : line.reward === 'hero' ? '상단이 주문을 받고 떠도는 장수 하나를 소개했다. 값 없이 들일 수 있다.' : '상단이 주문을 받고 먼 나라의 소문을 전했다.') : null
     case 'scale':
@@ -1117,7 +1120,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       const a = before.armies[line.army] ?? after.armies[line.army]
       let n = 0
       if (a !== undefined) for (const v of Object.values(a.mix)) n += v ?? 0
-      const size = n > 0 ? ` ${Math.max(10, Math.round(n / 10) * 10)}명 남짓.` : ''
+      const size = n > 0 ? ` ${menN(Math.max(10, Math.round(n / 10) * 10))}명 남짓.` : ''
       const hint = line.suspect === true ? ' 낌새가 수상하다. 몰래 치려는 것 같다.' : ''
       return `${fname(line.faction)} 군대가 ${node(line.from)}에서 ${josa(node(line.to), '으로', '로')} 가고 있다.${size}${hint}`
     }
@@ -1248,9 +1251,12 @@ export function storyCtx(r: Realm, l: { readonly start?: Battle['start'] | undef
   }
 }
 
+/** 소도의 신령 이름 (raid/giant.ts GIANT_NAMES 와 같은 이름) */
+const SPIRIT_KO = { forest: '구미호', ford: '이무기', palisade: '불가사리' } as const
+
 const ix = (s: 'a' | 'd'): 0 | 1 => (s === 'a' ? 0 : 1)
 const opp = (s: 'a' | 'd'): 'a' | 'd' => (s === 'a' ? 'd' : 'a')
-const ppl = (n: number): string => `${Math.round(n).toLocaleString('ko-KR')}명`
+const ppl = (n: number): string => `${menN(n)}명`
 
 /**
  * 한 합의 이야기 — 두세 문장 (형: "누가 얼마가 어떻게 공격한거고 그게 어떻게 된거고 몇명이 어떻게 침투해서 어떤작전으로 시도를 했고

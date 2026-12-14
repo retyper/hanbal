@@ -21,7 +21,7 @@ import { fieldView, inView, type Cam, type Viewport } from './viewCamera.ts'
 import { ATTACK0, ATTACK_N, DOWN, HIT, RUN_N, STAND0, STAND_N, WALK0, WALK_N, heroKey, heroStrip, pieceImg, propImg, holdStripFor, runStripFor, sheetOf, stripFor, stripKey, type Art, type Strip } from './viewArt.ts'
 import { dotPh, hash2 } from './viewDots.ts'
 import { dotDied, dotsOf, offU, offV, peekDots, resetForm, rowCount, rowOfDot, stepDots } from './viewForm.ts'
-import { FORM_HOLD, FORM_SCATTER, FORM_WALL, ORD_VOLLEY, moraleOf } from './viewFxRead.ts'
+import { FORM_HOLD, FORM_SCATTER, FORM_WALL, ORD_DIRECT, ORD_VOLLEY, moraleOf } from './viewFxRead.ts'
 import { drawRain, resetRain } from './viewRain.ts'
 import { drawDash, queueDash, resetDash } from './viewDash.ts'
 import { FLAG_FALLEN, arrowHitProgress, arrowRecoil, bashDirOf, bashPoseOf, knockOf, knockSide, bracedAt, drawOmens, drawRegroupZone, drawShouts, drawStands, isShouting, liftOf, noteShouts, raisedAt, riseTilt, standingAt, drawPops, noteOmens, flagTilt, ingestHits, kickOf, resetHit, scatterOf, sc, shake, shakeAt, viewClock } from './viewHit.ts'
@@ -844,13 +844,14 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
           fx.directCycle.set(q.id, cycle)
           const x = unitsToPx(qu), y = unitsToPx(qv)
           const dx = tqu - x, dy = tqv - y, span = Math.max(1, Math.hypot(dx, dy))
-          for (let i = 0; i < 4; i++) {
-            const spread = (i - 1.5) * F.cellPx / 10
+          const shafts = q.order === ORD_DIRECT ? F.directShafts : 4 // 명령한 직사는 빽빽하게
+          for (let i = 0; i < shafts; i++) {
+            const spread = (i - (shafts - 1) / 2) * F.cellPx / 10
             const sx = -dy / span * spread, sy = dx / span * spread
             fx.shots.push({
               x0: x + sx, y0: y + sy - baseH * .5,
               x1: tqu + sx, y1: tqv + sy - baseH * .4,
-              t0: nowMs + i * F.arrowDirectMs / 4, side, direct: 1,
+              t0: nowMs + (i * 7 % shafts) * F.arrowDirectMs / shafts, side, direct: 1,
             })
           }
         }
@@ -858,7 +859,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       const od = aq === undefined ? undefined : peekDots(aq.id), osl = aq === undefined ? undefined : fx.slots.get(aq.id)
       const melee = fighting && q.grp !== 'bows'
       // 시험판: 찍은 자리로 걸어가는 동안(그 대가 아직 안 닿음)은 화살비를 그리지 않는다
-      const volley = q.grp === 'bows' && q.order === ORD_VOLLEY && q.orderAt !== null && cur.tick - q.orderTick < F.volleySec * F.hz && ((q.u - q.orderAt.u) ** 2 + (q.v - q.orderAt.v) ** 2 <= bowDistance(elevationAt(cur.cells, cur.mapW, q.u, q.v, cur.tableland), elevationAt(cur.cells, cur.mapW, q.orderAt.u, q.orderAt.v, cur.tableland), cur.mvp, cur.monsoon, true) ** 2)
+      const volley = q.grp === 'bows' && q.pressed === undefined && q.order === ORD_VOLLEY && q.orderAt !== null && cur.tick - q.orderTick < F.volleySec * F.hz && ((q.u - q.orderAt.u) ** 2 + (q.v - q.orderAt.v) ** 2 <= bowDistance(elevationAt(cur.cells, cur.mapW, q.u, q.v, cur.tableland), elevationAt(cur.cells, cur.mapW, q.orderAt.u, q.orderAt.v, cur.tableland), cur.mvp, cur.monsoon, true) ** 2)
       if (volley) { const rx = unitsToPx(q.orderAt!.u), ry = unitsToPx(q.orderAt!.v); if (rainRing.length < 3 || rainRing[rainRing.length - 3] !== rx || rainRing[rainRing.length - 2] !== ry) rainRing.push(rx, ry, rx >= unitsToPx(q.u) ? 1 : -1); rain.push(unitsToPx(qu), unitsToPx(qv), q.id * 137) }
       let chance = 0, flinch = 0, mor = 1, mf = 0, mn = 0
       if (melee) {

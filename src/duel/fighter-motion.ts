@@ -16,6 +16,8 @@ export interface FighterAtlas {
   idleMs?: number
   /** 본 띠 걷기 4–11칸의 누적 끝 시간(초) */
   walkEnds?: readonly number[]
+  /** 걷는 칸 [첫 칸, 개수] (없으면 4~11 여덟 칸) */
+  walk?: readonly [first: number, count: number]
   attack: readonly number[]
   windup: readonly number[]
   guard: readonly number[]
@@ -48,28 +50,41 @@ export function pxAtlas(name: string, companion = true, reaction = true): Fighte
     ...(guard === undefined ? {} : { guard: [guard] }), ...(fall ? { fall } : {}), ...(paintedHit ? { paintedHit } : {}), ...(walkEnds ? { walkEnds } : {}) }
 }
 // Source pose 7 has an incomplete spear; it is deliberately never selected.
+// 5 칸은 내닫는 그림이라 공격에 안 넣는다 — 준비가 긴 망치에서 회피처럼 보였다 (형 12-15 신지 큰돌)
 const BASE_DUEL_ATLASES: Readonly<Record<string, FighterAtlas>> = {
   ...Object.fromEntries(GENERATED_DUEL_KEYS.map(key => [key, {
-    cells: key==='eomni'?18:16, idle: key==='eomni'?[16,17,16,17]:[0], idleMs: key==='eomni'?650:undefined, attack: [5,6,7,8,9,0], windup: [0,6],
-    guard: [11,10], stagger: [12,13], hit: 14, dead: 15,
+    cells: key==='eomni'?18:16, idle: key==='eomni'?[16,17,16,17]:[0], idleMs: key==='eomni'?650:undefined, attack: [6,7,8,9,0], windup: [0,6],
+    guard: [11,10], stagger: [12,13], hit: 14, dead: 15, walk: [1,4] as const,
   }])),
-  aryeong: { cells: 19, idle: [16,17,18,17], idleMs: 650, attack: [5,10,7,8,9,0], windup: [0,10],
-    guard: [11,10], stagger: [12,13], hit: 14, dead: 15 },
-  soseono: { cells: 19, idle: [16,17,18,17], idleMs:650, attack: [5,10,7,8,9,0], windup: [0,10],
-    guard: [11,10], stagger: [12,13], hit: 14, dead: 15 },
-  heo: { cells: 19, idle: [16,17,18,17], idleMs:650, attack: [5,10,7,8,9,0], windup: [0,10],
-    guard: [11,10], stagger: [12,13], hit: 14, dead: 15 },
-  gamsil: { cells: 19, idle: [16,17,18,17], idleMs:650, attack: [5,10,7,8,9,0], windup: [0,10],
-    guard: [11,10], stagger: [12,13], hit: 14, dead: 15 },
+  aryeong: { cells: 19, idle: [16,17,18,17], idleMs: 650, attack: [10,7,8,9,0], windup: [0,10],
+    guard: [11,10], stagger: [12,13], hit: 14, dead: 15, walk: [1,4] },
+  soseono: { cells: 19, idle: [16,17,18,17], idleMs:650, attack: [10,7,8,9,0], windup: [0,10],
+    guard: [11,10], stagger: [12,13], hit: 14, dead: 15, walk: [1,4] },
+  heo: { cells: 19, idle: [16,17,18,17], idleMs:650, attack: [10,7,8,9,0], windup: [0,10],
+    guard: [11,10], stagger: [12,13], hit: 14, dead: 15, walk: [1,4] },
+  gamsil: { cells: 19, idle: [16,17,18,17], idleMs:650, attack: [10,7,8,9,0], windup: [0,10],
+    guard: [11,10], stagger: [12,13], hit: 14, dead: 15, walk: [1,4] },
+}
+
+/**
+ * 옛 20칸 띠는 장수마다 걷기·공격이 시작하는 칸이 다르다 — 공격 앞까지만 걷는다 (걷다가 칼을 들고 찌르던 것 · 형 12-15 신지 큰돌을 보다 찾음).
+ * 공격이 9 로 시작하는 띠는 3~8 이 걷기이고 9 는 내닫는 그림이라 공격에서도 뺀다
+ */
+function ownCells(atlas: FighterAtlas): FighterAtlas {
+  if (atlas.walk) return atlas
+  if (atlas.attack[0] === 9) return { ...atlas, walk: [3, 6], attack: atlas.attack.slice(1) }
+  const strike = atlas.attack.find(cell => cell > 0)!
+  return strike < 12 ? { ...atlas, walk: [4, strike - 4] } : atlas
 }
 
 export const DUEL_ATLASES: Readonly<Record<string,FighterAtlas>> = Object.fromEntries(
   Object.entries({...BASE_DUEL_ATLASES,...(DRAWN_IDLE.haebi?{haebi:LEGACY_ATLAS}:{}),...FULL20_ATLASES,...AWAKENED_ATLASES}).map(([key,atlas])=>{
-    const layout=DRAWN_IDLE[key]
-    return [key,layout?{...atlas,cells:layout.cells,idle:layout.frames,idleMs:650}:atlas]
+    const layout=DRAWN_IDLE[key], fit=ownCells(atlas)
+    return [key,layout?{...fit,cells:layout.cells,idle:layout.frames,idleMs:650}:fit]
   }))
 
 const WALK_FRAME_SECONDS = .095
+const WALK_CELLS = [4, 8] as const
 // 60 Hz 실전에서 재어 본 지지발 이동량과 두 번의 발 교대를 기준으로 잡은 누적 박자.
 const AWAKENED_SOSEONO_WALK_ENDS = [6, 9, 13, 19, 23, 29, 34, 40].map(tick => tick / 60)
 
@@ -79,12 +94,13 @@ export function arenaWalkFrame(atlas: FighterAtlas, tick: number, hz = P.duel.hz
     return 4 + atlas.walkEnds.findIndex(end => phase < Math.round(end * hz))
   }
   const stride = Math.floor(tick / Math.max(1, hz * WALK_FRAME_SECONDS))
-  return atlas.attack[0] === 5 ? 1 + stride % 4 : 4 + stride % 8
+  const [first, count] = atlas.walk ?? WALK_CELLS
+  return first + stride % count
 }
 
 export function arenaWalkCycleTicks(atlas: FighterAtlas, hz = P.duel.hz): number {
   if (atlas.walkEnds) return Math.round(atlas.walkEnds.at(-1)! * hz)
-  const cells = atlas.attack[0] === 5 ? 4 : 8
+  const [, cells] = atlas.walk ?? WALK_CELLS
   return Math.ceil(cells * Math.max(1, hz * WALK_FRAME_SECONDS))
 }
 

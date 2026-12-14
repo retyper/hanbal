@@ -6,6 +6,7 @@
  * 깎인 몫은 밝은 잔상으로 hudGhostMs 남았다가 줄고 · 한 번에 chunkPermille 넘게 깎이면 그 몫이 덩어리째 떨어진다.
  * 판 상태는 VModel 로만 읽는다. 시간이 지나 바뀌는 것(잔상 · 다시 누름 대기)은 타이머를 예약하지 않고 frame(now) 이 챙긴다.
  */
+import { men as shownMen } from '../i18n/heads.ts'
 import { t, type Key } from '../i18n/index.ts'
 import { P } from '../tune/params.ts'
 import type { VModel } from './viewRead.ts'
@@ -308,10 +309,11 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   /** 결과 판 큰 숫자 칸 (같은 숫자면 다시 안 그린다 — 차오르는 움직임이 처음부터 다시 돌지 않게) */
   let bigKey = ''
   /** 큰 숫자 하나: 낱말은 숫자 문장(「쓰러뜨린 적 {n}명」)을 숫자 자리에서 갈라 위 이름 · 뒤 단위로 쓴다 (말뭉치는 그대로) */
-  const bigNum = (k: Key, n: number, i: number): string => {
+  const bigNum = (k: Key, n0: number, i: number): string => {
     const [head = '', tail = ''] = t(k, { n: '\u0001' }).split('\u0001')
     const unit = tail.trim() === '' ? '' : `<small>${tail.trim()}</small>`
     const delay = `--fd-cd:calc(var(--fd-ed,0ms) + var(--fd-pop,320ms) + ${i * P.field.endCountGapMs}ms);--fd-cms:${P.field.endCountMs}ms`
+    const n = k === 'field.res.killed' || k === 'field.res.lost' ? shownMen(n0) : n0 // 병사 수만 보이는 눈금으로 (i18n/heads.ts)
     return COUNT_OK
       ? `<span class="fd-n"><i>${head.trim()}</i><b class="fd-cnt" style="--fd-to:${Math.max(0, Math.round(n))};${delay}">${unit}</b></span>`
       : `<span class="fd-n"><i>${head.trim()}</i><b>${n.toLocaleString()}${unit}</b></span>`

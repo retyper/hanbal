@@ -130,8 +130,9 @@ test('새 길로 다시 그린 띠(범 · 매화 · 달빛)는 옛 2배 띠를 �
   for (const k of ['beom', 'maehwa', 'base-w-31-dabeol-dalbit']) {
     assert.equal(HERO_HD[`anim-px/gen-${k}.png`], undefined, k)
     const px = SPRITE_PX[`gen-${k}`]!
-    assert.deepEqual(px.cell, [208, 160]); assert.equal(px.feet, 154, k)
+    assert.deepEqual(px.cell, [k === 'beom' ? 240 : 208, 160]); assert.equal(px.feet, 154, k)
   }
-  assert.equal(SPRITE_PX['gen-beom']!.bodyPx, 136); assert.equal(SPRITE_PX['gen-base-w-31-dabeol-dalbit']!.bodyPx, 139)
+  assert.equal(SPRITE_PX['gen-beom']!.bodyPx, 140) // 12-15 새 그림 (칸 240×160)
+ ; assert.equal(SPRITE_PX['gen-base-w-31-dabeol-dalbit']!.bodyPx, 139)
   assert.equal(SPRITE_PX['gen-maehwa']!.bodyPx, 136, '매화 149 에서 두건 위로 솟은 깃털 13 (headgear.json) 을 뺀 키')
 })

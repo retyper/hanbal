@@ -24,7 +24,7 @@ import { P } from '../tune/params.ts'
 import { bindElevations, bowDistance, elevationAt, fieldBowDistance } from './bowRange.ts'
 import { clamp, dist2, idiv, isqrt, nearestDir, stepToward } from './num.ts'
 import { campPointU, groundAt, walkable } from './map.ts'
-import { G_BLOCK, G_DEEP, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, G_FORD, G_RIVER, FIELD_SEASONS, GRPS, HERO_ART_DEFAULT, HERO_ARTS, HERO_DIR, HERO_DIRS, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_RETREAT, OP_SKILL, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, WHY_NONE, CMD_COUNTER, CMD_HEIGHT, OP_AIM, OP_RALLY, ORD_HOLD, ORD_ATTACK, ORD_CHARGE, ORD_FLANK, ORD_MOVE, ORD_NONE, ORD_VOLLEY, HIT_PLAIN, HIT_GOOD, HIT_BLOCKED, LOSS_ARROW, LOSS_BLADE, KIND_BEATS } from './types.ts'
+import { G_BLOCK, G_DEEP, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, G_FORD, G_RIVER, FIELD_SEASONS, GRPS, HERO_ART_DEFAULT, HERO_ARTS, HERO_DIR, HERO_DIRS, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_RETREAT, OP_SKILL, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, WHY_NONE, CMD_COUNTER, CMD_HEIGHT, CMD_DIRECT, OP_AIM, OP_RALLY, ORD_HOLD, ORD_ATTACK, ORD_CHARGE, ORD_FLANK, ORD_MOVE, ORD_NONE, ORD_VOLLEY, ORD_DIRECT, HIT_PLAIN, HIT_GOOD, HIT_BLOCKED, LOSS_ARROW, LOSS_BLADE, KIND_BEATS } from './types.ts'
 import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_SWEEP, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, STANCE_NONE, TARGET_FLAGSHIP } from './types.ts'
 import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, MoveFormation, Point, Squad, UnitKind } from './types.ts'
 import { onCaltrops, trapStrike } from './traps.ts'
@@ -214,7 +214,7 @@ export function createField(setup: LiveSetup): FieldState {
         const stance = (P.field.stanceStart === 1 ? STANCE_NONE : Math.floor(roll(s.seed, 0, `stance:${id}`) * 3)) as 0 | 1 | 2 | 3
         s.squads.push({ id, side, grp, kind: parts[i]!.kind, men: cnt, menMax: cnt, fresh: men > 0 ? idiv(fresh * cnt, men) : 0, u, v, homeU: u, homeV: v, lock: -1, sleep: ticksOf(cp.asleep ?? 0), daze: 0, rem: 0, held: 0, flank: 0, stance, morale0: kindMorale(ls.morale, parts[i]!.kind), shock: 0, goal: null, manual: 0, target: -1, hp: cnt * MILLI, morale: kindMorale(ls.morale, parts[i]!.kind), foe: -1, calm: 0, form: 0, cmd: -1, reach: grp === 'bows' ? P.field.bowRangeCells * unit : 0, aim: -1,
           order: ORD_NONE, orderTick: -1, orderAt: null, ran: 0, bonus: 0, hitTick: -1, flee: 0,
-          bw: 0, bd: 0, face: side === 0 ? 0 : HERO_DIRS / 2, pushed: 0, regrouped: 0, countered: 0, shoveU: 0, shoveV: 0, shoveN: 0 })
+          bw: 0, bd: 0, face: side === 0 ? 0 : HERO_DIRS / 2, pushed: 0, regrouped: 0, countered: 0, shoveU: 0, shoveV: 0, shoveN: 0, pressed: undefined, shot: undefined, direct: undefined })
         fitBody(s.squads[id]!)
       }
     })
@@ -567,7 +567,7 @@ function arriveReinf(s: FieldState): void {
       const id = s.squads.length
       s.squads.push({ id, side: r.side, grp, kind: r.kind, men: cnt, menMax: cnt, fresh: 0, u, v, homeU: clamp(hu - f * 6 * unit, 0, L), homeV: clamp(hv + along, 0, W), lock: -1, sleep: 0, daze: 0, rem: 0, held: 0, flank: 0, stance: STANCE_NONE, morale0, shock: 0, goal: null, manual: 0, target: -1, hp: cnt * MILLI, morale: morale0, foe: -1, calm: 0, form: 0, cmd: -1, reach: grp === 'bows' ? P.field.bowRangeCells * unit : 0, aim: -1,
         order: ORD_NONE, orderTick: -1, orderAt: null, ran: 0, bonus: 0, hitTick: -1, flee: 0,
-        bw: 0, bd: 0, face: r.side === 0 ? 0 : HERO_DIRS / 2, pushed: 0, regrouped: 0, countered: 0, shoveU: 0, shoveV: 0, shoveN: 0 })
+        bw: 0, bd: 0, face: r.side === 0 ? 0 : HERO_DIRS / 2, pushed: 0, regrouped: 0, countered: 0, shoveU: 0, shoveV: 0, shoveN: 0, pressed: undefined, shot: undefined, direct: undefined })
       const squad = s.squads[id]!
       fitBody(squad)
       if (rally) {
@@ -618,7 +618,7 @@ function inputOk(s: FieldState, i: FieldInput): boolean {
       && Number.isInteger(i.formation.width) && i.formation.width >= FORMATION_MIN_WIDTH && i.formation.width <= FORMATION_MAX_WIDTH))
     case OP_AUTO: return true
     // 앞줄은 0~2 (STANCE_*) · 활·기병은 0~3 (CMD_*) — 무리마다 뜻이 다르다 (types.ts OP_STANCE)
-    case OP_STANCE: return i.g < 3 && i.u >= 0 && i.u <= (i.g === 0 ? STANCE_OPEN : CMD_HEIGHT)
+    case OP_STANCE: return i.g < 3 && i.u >= 0 && i.u <= (i.g === 0 ? STANCE_OPEN : i.g === 1 ? CMD_DIRECT : CMD_HEIGHT)
     case OP_ATTACK: return i.v === 0 && (liveFoe(s, i.u) ||
       (i.u === TARGET_FLAGSHIP && (i.g === 3 || s.mvp === 1) && s.heroes.some(h => h.side === 1 && h.stun === 0)))
     case OP_HERO_DIR: return i.g === 3 && i.u >= 0 && i.u < HERO_DIRS && (i.v === 0 || i.v === 1)
@@ -1157,10 +1157,12 @@ function woodClear(map: FieldMap, a: Point, b: Point): boolean {
 }
 
 /** Both wings must bracket the actual shot. An intervening friendly formation closes the lane. */
-function directLane(s: FieldState, bow: Squad, target: Squad): boolean {
+const directLane = (s: FieldState, bow: Squad, target: Squad): boolean => straightLane(s, bow, target) === 2
+/** 곧은 길 — 0 막힘(우리 대·벽이 사이에 있다) · 1 비어 있음 · 2 앞줄이 벌려 준 틈 */
+function straightLane(s: FieldState, bow: Squad, target: Squad): 0 | 1 | 2 {
   const du = target.u - bow.u, dv = target.v - bow.v
   const length2 = du * du + dv * dv
-  if (length2 === 0) return false
+  if (length2 === 0) return 0
   const length = isqrt(length2), au = Math.abs(du), av = Math.abs(dv)
   const safety = idiv(P.field.unit, 3) * length
   const flankReach = (P.field.openGapCells + P.field.spreadVCells) * P.field.unit * length
@@ -1174,12 +1176,34 @@ function directLane(s: FieldState, bow: Squad, target: Squad): boolean {
     const across = du * v - dv * u
     const width = idiv(av * ally.bd + au * ally.bw, 2)
     const edge = Math.abs(across) - width
-    if (edge <= safety) return false
+    if (edge <= safety) return 0
     if (ally.grp !== 'front' || ally.stance !== STANCE_OPEN || along <= 0 || along >= length2 || edge > flankReach) continue
     if (across < 0) left = true
     else right = true
   }
-  return left && right && clearLine(s.map, bow, target) && !wallCover(s, bow, target)
+  return !clearLine(s.map, bow, target) || wallCover(s, bow, target) ? 0 : left && right ? 2 : 1
+}
+
+/** 활에 적 근접병(앞줄·기병)이 붙어 있나 — 붙은 대는 화살비도 직사도 못 한다 (형 12-15 「눈앞에 적이있는데 화살비를 어떻게 쏘겠어」) */
+const pressedBy = (s: FieldState, q: Squad): boolean => s.squads.some(e => e.side !== q.side && e.grp !== 'bows' && e.men > 0 && e.flee === 0 && e.sleep <= 0 && touching(e, q) && bladeLine(s.map, e, q))
+/** 활마다 지금 붙잡혔는지 · 직사할 적이 있는지 (맞붙기 앞에 한 번 · 화면의 단추와 명령이 같은 것을 읽는다) */
+function readBows(s: FieldState): void {
+  const near = sq(P.field.directNearCells * P.field.unit)
+  const open = [0, 1].map(side => s.squads.some(q => q.side === side && q.men > 0 && q.grp === 'front' && q.stance === STANCE_OPEN))
+  for (const q of s.squads) {
+    if (q.grp !== 'bows') continue
+    const up = q.men > 0 && q.flee === 0 && q.sleep <= 0
+    q.pressed = up && pressedBy(s, q) ? 1 : undefined
+    const ok = (t: Squad, d: number): boolean => {
+      // 값싼 것부터 거른다 — 벌린 앞줄이 없고 멀면 길을 잴 것도 없다 (틱마다 도는 자리)
+      if (t.flee === 1 || (d > near && !open[q.side]) || !inReach(s, q, t, d)) return false
+      const lane = straightLane(s, q, t)
+      return (lane === 2 || (lane === 1 && d <= near)) && !covered(s, q, t)
+    }
+    const kept = q.shot !== undefined ? s.squads[q.shot]! : null
+    q.shot = !up || q.pressed === 1 || s.map.rule === 'sea' ? undefined
+      : kept !== null && kept.men > 0 && ok(kept, dist2(q.u, q.v, kept.u, kept.v)) ? kept.id : nearestFoe(s, q, ok)?.id
+  }
 }
 
 function fight(s: FieldState, K: Kit): [boolean, boolean] {
@@ -1197,6 +1221,7 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
   const lock0 = s.squads.map(q => q.lock)
   // loss 사건을 나눌 몫 — 맞은 대마다 [친 쪽 id(장수는 -1 - 편), 종류, 몫] 셋씩
   const hits: number[][] = s.squads.map(() => [])
+  readBows(s)
   // 맞물림 — 앞줄은 맞붙는 거리 안의 가장 가까운 적 앞줄·기병과 맞물린다 (기병은 안 맞물려 옆으로 돌아간다)
   for (const q of s.squads) {
     q.lock = -1
@@ -1233,7 +1258,7 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     if (q.men <= 0 || q.sleep > 0 || q.grp !== 'bows' || q.flee === 1) continue
     const ok = (t: Squad, d: number): boolean => inReach(s, q, t, d) && !covered(s, q, t)
     let t = nearestFoe(s, q, (t, d) => t.grp === 'bows' && (q.cmd === CMD_COUNTER || first[t.id]! >= 0) && ok(t, d))
-    const at = q.order === ORD_VOLLEY ? q.orderAt : null
+    const at = q.order === ORD_VOLLEY && q.pressed === undefined ? q.orderAt : null
     if (at && dist2(q.u, q.v, at.u, at.v) <= sq(fieldBowDistance(s, q, at, true))) {
       const r2 = sq(P.field.volleyRadiusCells * P.field.unit)
       let best: Squad | null = null, bd = 0
@@ -1252,6 +1277,9 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     const t = s.squads[q.foe]!
     if (t.men > 0 && (q.grp === 'bows' ? inReach(s, q, t, dist2(q.u, q.v, t.u, t.v)) && !covered(s, q, t) : touching(q, t) && bladeLine(s.map, q, t))) aim[q.id] = t.id
   }
+  // 직사 명령 — 열린 길(또는 바로 앞)의 적에게 곧게 몰아 쏜다 (찍은 적이 그 길에 있으면 그 적이 먼저)
+  const straight = new Array<boolean>(n).fill(false)
+  for (const q of s.squads) if (q.grp === 'bows' && q.order === ORD_DIRECT && q.shot !== undefined && s.squads[q.shot]!.men > 0) { aim[q.id] = q.shot; straight[q.id] = true }
   // 적장을 쏘는 활 — 받은 대는 늘, 아닌 대는 쏠 적 대가 없을 때 (그 틱엔 다른 대를 안 쏜다)
   for (const q of s.squads) {
     const h = s.heroes.find(h => h.side !== q.side)
@@ -1308,6 +1336,7 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     v = mul(v, kindMul(K, q.kind, e.kind))
     // 화살비(찍은 자리)에 몰아 쏨 · 돌격 덤 (부딪힌 순간 chargeImpactPermille → chargeBonusSec 에 걸쳐 1)
     if (focus[q.id]) v = mul(v, P.field.volleyFocusPermille)
+    if (straight[q.id]) v = mul(v, P.field.directPermille)
     if (q.bonus > 0) v = mul(v, MILLI + idiv((P.field.chargeImpactPermille - MILLI) * q.bonus, Math.max(1, ticksOf(P.field.chargeBonusSec))))
     // 첫 칼 — 자는 대 · 깬 뒤 edgeSec 동안
     if (e.sleep > 0 || e.daze > 0) v = mul(v, K.edge)
@@ -1334,7 +1363,7 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     q.aim = q.men > 0 && q.sleep <= 0 && aim[q.id]! >= 0 ? aim[q.id]! : q.lock
     if (q.grp === 'bows') {
       const target = s.squads[q.aim]
-      q.direct = s.map.rule !== 'sea' && target !== undefined && q.order !== ORD_VOLLEY && openFront[q.side] && directLane(s, q, target) ? 1 : undefined
+      q.direct = straight[q.id] || (s.map.rule !== 'sea' && target !== undefined && q.order !== ORD_VOLLEY && openFront[q.side] && directLane(s, q, target)) ? 1 : undefined
     }
   }
   // 활이 쏜다 (읽기용 · volleyEventSec 마다 한 줄)

@@ -478,6 +478,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .draftc.big .dbig img { width: 56px; height: 56px; object-fit: contain; filter: drop-shadow(0 2px 2px #0008); }
 .ap .draftc.big .dbig b { font-size: 13px; } .ap .draftc.big .dbig small { font-size: 11px; color: var(--mute); }
 /* 병종 이름은 줄을 바꾸지 않고 글자만 작아진다 (형 10-25) */
+.ap .defcard .dfgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 4px 0; word-break: keep-all; }
+.ap .dfb { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 70px; padding: 5px 8px; border-radius: 12px; border: 1px solid var(--line); background: #221b16; color: var(--ink); font: inherit; text-align: left; cursor: var(--cur-ptr, pointer); }
+.ap .dfb > img { width: 42px; height: 42px; flex: none; object-fit: contain; filter: drop-shadow(0 2px 2px #0008); }
+.ap .dfb > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .ap .dfb > span > b { font-size: 14px; } .ap .dfb > span > b em { font-style: normal; color: var(--mute); font-size: 12px; }
+.ap .dfb > span > small { font-size: 12px; line-height: 1.25; color: var(--mute); } .ap .dfb > span > i { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-style: normal; font-size: 12px; } .ap .dfb > span > i u { text-decoration: none; color: var(--mute); }
+.ap .dfb.on { border-color: var(--gold); background: #2a2416; box-shadow: 0 0 0 2px #d9b36a55; } .ap .dfb.on > span > i { color: var(--gold); }
+.ap .dfb[aria-disabled="true"]:not(.on):not(.done) > img { opacity: .45; } .ap .dfb.done[aria-disabled="true"] { opacity: 1; filter: none; } .ap .dfb.done > span > i { color: var(--good); }
 .ap .draftc .dbig button, .ap .draftc .seg button { container-type: inline-size; min-width: 0; }
 .ap .draftc .dbig b, .ap .draftc .dbig small, .ap .draftc .seg button { white-space: nowrap; }
 .ap .draftc.big .dbig b { font-size: min(13px, 19cqw); } .ap .draftc.big .dbig small { font-size: min(11px, 15cqw); }
@@ -1478,7 +1485,7 @@ export const UI_CSS = `
 .ap .btn.ghost { color: #c9bea6; } /* filter(saturate·brightness)는 뺐다 — 폰에서 흐린 단추가 보라색이거나 아예 안 보였다 (형 10-28) */
 .ap .btn:disabled, .ap .btn:disabled:hover, .ap .btn[aria-disabled="true"], .ap .btn[aria-disabled="true"]:hover { filter: grayscale(.7) brightness(.7); opacity: .6; transform: none; }
 /* 못 하는 단추(noBtn · aria-disabled) — 예전 :disabled 꼴 그대로 흐리게. 누르면 까닭과 소리 (위원회 11-04 UX ④ · disabled 는 눌러도 아무 일 없었다) */
-.ap button[aria-disabled="true"]:not(.btn):not(.nrb):not(.limwhy) { opacity: .45; cursor: var(--cur-def, default); }
+.ap button[aria-disabled="true"]:not(.btn):not(.nrb):not(.limwhy):not(.dfb.done) { opacity: .45; cursor: var(--cur-def, default); }
 .ap .draftc.big .dbig button[aria-disabled="true"] { opacity: .45; }
 .ap .btn.sm { border-width: 7px 9px; border-image-width: 7px 9px; padding: 1px 4px; }
 .ap .btn.wide { padding: 7px 8px; } .ap .btn.big { padding: 7px 18px; }

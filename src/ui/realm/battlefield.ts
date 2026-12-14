@@ -1,3 +1,4 @@
+import { homesN, men as shownMen, menN } from '../../i18n/heads.ts'
 import type { CampaignFrame } from '../../realm/field-command.ts'
 import { mountVanguard } from '../../raid/vanguard-bridge.ts'
 import { breakthroughText } from '../../realm/vanguard.ts'
@@ -719,7 +720,7 @@ function actRow(x: Act, ourS: 'a' | 'd', art: string, mixA: Readonly<Partial<Rec
     const res = `<span class="res">${badge} ${word}</span>`
     let tail = x.breakthrough !== undefined ? `<span class="kept">${breakthroughText(x.breakthrough)}</span>` : ''
     if ((x.tl ?? 0) > 0) tail += `<span class="loss">${us ? tr('war.duskrow.2') : tr('war.duskrow.1')} −${x.tl}</span>`
-    if ((x.sl ?? 0) > 0) tail += `<span class="loss own">${us ? tr('war.duskrow.1') : tr('war.duskrow.2')} −${x.sl}</span>`
+    if ((x.sl ?? 0) > 0) tail += `<span class="loss own">${us ? tr('war.duskrow.1') : tr('war.duskrow.2')} −${menN(x.sl!)}</span>`
     // 물러나기 — 잃은 수만 있으면 「−21」을 남은 수로 읽었다 (형 10-25: "330명이 21명 됐음 · 21명이 죽은 거 아닌가?") — 빠져나간 수를 곁에
     if (x.c === 'retreat' && x.res === 'ok' && x.n !== undefined) tail += `<span class="kept">${tr('war.actrow.10', { n: x.n })}</span>`
     h += us
@@ -1432,7 +1433,7 @@ function lookHtml(lk: Look | undefined, k: string): string {
   // 칸은 일곱 — 이름 | 우리 최악 ~ 최선 | 적 최악 ~ 최선. 왼쪽이 플레이어에게 가장 나쁠 때 · 오른쪽이 가장 좋을 때.
   // 나쁜 숫자는 붉게 · 좋은 숫자는 녹색으로, 클수록 짙게 · 0 은 회색 (형 10-26: "돌격을 선택하면 붉은 숫자가 방진보다 많으니 나쁘다고 알고")
   const c = lookCells(n)
-  const num = (x: LookCell, unit: string): string => `<b style="color:${cellColor(x)}${x.k > 0.6 ? ';font-weight:900' : ''}">${signed(x.v)}<small>${unit}</small></b>`
+  const num = (x: LookCell, unit: string): string => `<b style="color:${cellColor(x)}${x.k > 0.6 ? ';font-weight:900' : ''}">${signed(unit === '' ? x.v : shownMen(x.v))}<small>${unit}</small></b>`
   // 폭이 없는 확정값도 최악 · 최선 두 칸에 같은 숫자로 (형 10-27: "범위가 없고 확정이면 중앙에 −60 이렇게만 나오던데 그냥 최악 최선 값을 똑같이")
   const pair = (x: [LookCell, LookCell], unit: string): string => `${num(x[0], unit)}<i>~</i>${num(x[1], unit)}`
   const table = `<span class="wgx"><i></i><span class="wgk us">${tr('war.lookhtml.8', { v1: n.cap !== undefined ? `<small> ${tr('war.lookhtml.7')}</small>` : '' })}</span><span class="wgk foe">${tr('war.duskrow.2')}</span>`
@@ -1556,7 +1557,8 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
    * 세는 숫자 — 옛 값을 보이다가 막대가 줄기 시작하는 때(--bd)에 새 값으로 빠르게 센다 (형 10-29: "바 줄어들 때 그제야 숫자가 줄어들어야지").
    * 줄 때는 잃은 토막이 줄어드는 길이만큼(warChunkFlashS 반 + warChunkShrinkS) · 오를 때는 막대가 자라는 .4초. 숫자는 CSS 셈(counter)이라 글에는 안 남는다
    */
-  const cnt = (a: number, b: number): string => {
+  const cnt = (a0: number, b0: number): string => {
+    const a = shownMen(a0), b = shownMen(b0) // 보이는 눈금으로 센다 (i18n/heads.ts)
     if (a === b) return String(b)
     const k = `wc${kn++}`
     keys += `@keyframes ${k}{from{--wc:${a}}to{--wc:${b}}}`
@@ -2119,8 +2121,8 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
     const yl = l.yielded
     if (yl !== undefined && yl.join + yl.hh > 0) {
       const mine = (yl.side === 'a') === (l.atkFaction === me)
-      h += `<p class="wyld ${mine ? 'us' : 'foe'}"><img src="${art}icon/status-betrayal.png" alt="${tr('war.warhtml.90')}"><b>${yl.n}</b><i>▶</i>`
-        + `${yl.join > 0 ? `<img src="${art}icon/unit-spear.png" alt="${tr('war.warhtml.91')}"><b>+${yl.join}</b>` : ''}${yl.hh > 0 ? `<img src="${art}icon/settle-farm-village.png" alt="${tr('war.warhtml.92')}"><b>+${yl.hh}</b>` : ''}</p>`
+      h += `<p class="wyld ${mine ? 'us' : 'foe'}"><img src="${art}icon/status-betrayal.png" alt="${tr('war.warhtml.90')}"><b>${menN(yl.n)}</b><i>▶</i>`
+        + `${yl.join > 0 ? `<img src="${art}icon/unit-spear.png" alt="${tr('war.warhtml.91')}"><b>+${menN(yl.join)}</b>` : ''}${yl.hh > 0 ? `<img src="${art}icon/settle-farm-village.png" alt="${tr('war.warhtml.92')}"><b>+${homesN(yl.hh)}</b>` : ''}</p>`
     }
     h += `<button class="btn pri wide" data-war="next">${left > 1 ? tr('war.warhtml.93') : tr('war.warhtml.94', { turnWord: turnWord(after) })}</button></div>`
   }
@@ -3636,7 +3638,7 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
   const seaWar = warGround(prev, l) === 'sea'
   const mixHtml = (i: 0 | 1): string => {
     const mx = Object.entries(i === 1 ? splitMilitia(st?.mix?.[i] ?? {}, l.militia) : st?.mix?.[i] ?? {}).filter(([, v]) => (v ?? 0) > 0).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))
-    return mx.length > 0 ? `<div class="womix">${mx.map(([k, v]) => `<span><img src="${art}icon/sol-${SOLS.has(solArt(k, seaWar)) ? solArt(k, seaWar) : 'spear'}.png" alt=""><b>${esc(k === 'militia' ? tr('war.wartip.27') : UNIT_NAME[k as keyof typeof UNIT_NAME] ?? k)}</b>${(v ?? 0).toLocaleString('ko-KR')}</span>`).join('')}</div>` : ''
+    return mx.length > 0 ? `<div class="womix">${mx.map(([k, v]) => `<span><img src="${art}icon/sol-${SOLS.has(solArt(k, seaWar)) ? solArt(k, seaWar) : 'spear'}.png" alt=""><b>${esc(k === 'militia' ? tr('war.wartip.27') : UNIT_NAME[k as keyof typeof UNIT_NAME] ?? k)}</b>${menN(v ?? 0)}</span>`).join('')}</div>` : ''
   }
   const side = (cls: string, f: string | undefined, hero: string | null, n: number, fallback: string, i: 0 | 1): string =>
     `<div class="wosd ${cls}" style="--c:${color(f)}">${emb(f)}<span class="wpf big">${face(hero, art, fallback)}<i></i></span><b>${esc(hname(hero, f))}</b><span>${tr('war.openhtml.4', { fname: esc(fname(f)), n: n.toLocaleString('ko-KR') })}</span>${mixHtml(i)}</div>`

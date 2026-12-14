@@ -50,7 +50,7 @@ import { loadTip, tipHtml, tipReadMs } from './ui/realm/loadtips.ts'
 import { worldMapReady } from './ui/realm/worldmap.ts'
 import { loadBar, type LoadBar } from './ui/realm/loadbar.ts'
 import { showBoot } from './ui/realm/boot.ts'
-import { openingSeen, playOpening } from './ui/realm/opening.ts'
+import { openingSeen } from './ui/realm/opening.ts'
 import { openCredits } from './ui/realm/credits.ts'
 import { placeIcon } from './ui/realm/settlement-growth.ts'
 import { generalSprite, MIGRANT_ANIM, SOL_ANIM2, genArtOf } from './realm/data/art.ts'
@@ -531,7 +531,7 @@ const app = mountRealmApp(root, {
     saveGames(games)
     sync.dirty(true)
     app.show(state.realm, null, null, true) // 새 판 — 서막부터
-    if (region !== 'tutorial' && !openingSeen()) playOpening(import.meta.env.BASE_URL) // 이 기기에서 처음 판을 여는 때 한 번 (끝나면 아래 서막이 그대로 보인다)
+    if (region !== 'tutorial' && !openingSeen()) app.opening() // 이 기기에서 처음 판을 여는 때 한 번 (끝나면 아래 서막이 그대로 보인다)
   },
   slots: () => loadSlots().filter((x) => x.seed !== state?.seed),
   onResume(seed) {

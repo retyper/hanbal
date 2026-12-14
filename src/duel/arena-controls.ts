@@ -1,10 +1,13 @@
 import type { Arena, ArenaInput } from './arena.ts'
 import { t } from '../i18n/index.ts'
+import { HAEBI_STICK as STICK } from '../tune/params.ts'
 
 export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) {
   const panel = document.createElement('div')
   panel.className = 'arena-controls'
   panel.hidden = true
+  const zone = document.createElement('div')
+  zone.className = 'arena-zone'
   const pad = document.createElement('div')
   pad.className = 'arena-pad'
   pad.title = t('duel.guide')
@@ -48,20 +51,22 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) 
   const evade = makeButton('evade', 'C')
   const guard = makeButton('guard', 'X')
   const attack = makeButton('attack', 'Z')
-  panel.append(pad, actions)
+  panel.append(zone, pad, actions)
   host.append(panel)
 
   const keys = new Set<string>()
   const held = new Map<number, HTMLButtonElement>()
   let stick: number | null = null
   let x = 0, y = 0
+  /** 막대 받침의 가운데 · 쉬는 자리 (화면 px) */
+  let ox = 0, oy = 0, homeX = 0, homeY = 0
   let queuedGuard = false
   let queuedAttack = false
   let queuedEvade = false
   function resetStick() {
     stick = null
     x = y = 0
-    knob.style.transform = ''
+    knob.style.transform = pad.style.transform = ''
   }
   function pointerHeld(button: HTMLButtonElement) {
     for (const owner of held.values()) if (owner === button) return true
@@ -85,24 +90,38 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) 
     evade.removeAttribute('aria-disabled')
     paint()
   }
+  /** 손가락을 끈 만큼 — 끝을 넘겨 끌면 받침이 따라온다 (열전과 같은 막대 · raid-main stickMove) */
   function aim(e: PointerEvent) {
-    const r = pad.getBoundingClientRect()
-    const dx = (e.clientX - r.left - r.width / 2) / (r.width * .35)
-    const dy = (e.clientY - r.top - r.height / 2) / (r.height * .35)
-    const length = Math.max(1, Math.hypot(dx, dy))
-    x = dx / length
-    y = dy / length
-    knob.style.transform = `translate(${x * r.width * .27}px, ${y * r.height * .27}px)`
+    const over = Math.hypot(e.clientX - ox, e.clientY - oy) - STICK.radius
+    if (over > 0) {
+      const a = Math.atan2(e.clientY - oy, e.clientX - ox)
+      ox += Math.cos(a) * over * STICK.follow
+      oy += Math.sin(a) * over * STICK.follow
+    }
+    const dx = e.clientX - ox, dy = e.clientY - oy
+    const length = Math.hypot(dx, dy), reach = Math.max(STICK.radius, length)
+    const live = length >= STICK.dead
+    x = live ? dx / reach : 0
+    y = live ? dy / reach : 0
+    pad.style.transform = `translate(${ox - homeX}px, ${oy - homeY}px)`
+    knob.style.transform = `translate(${dx / reach * pad.offsetWidth * .27}px, ${dy / reach * pad.offsetWidth * .27}px)`
   }
-  pad.onpointerdown = e => {
+  // 화면 어디를 눌러도 그 자리에 막대가 온다 (형 12-15 「화면 어딜 눌러도 열전때 처럼 컨트롤 가능해야지」) — 왼쪽 아래 막대는 쉬는 자리다
+  zone.onpointerdown = e => {
     if (stick !== null || e.button !== 0) return
     e.preventDefault()
     stick = e.pointerId
-    pad.setPointerCapture(stick)
+    zone.setPointerCapture(stick)
+    const r = pad.getBoundingClientRect()
+    homeX = r.left + r.width / 2
+    homeY = r.top + r.height / 2
+    const onPad = Math.hypot(e.clientX - homeX, e.clientY - homeY) <= r.width / 2
+    ox = onPad ? homeX : e.clientX
+    oy = onPad ? homeY : e.clientY
     aim(e)
   }
-  pad.onpointermove = e => { if (stick === e.pointerId) aim(e) }
-  pad.onlostpointercapture = pad.onpointercancel = pad.onpointerup = e => {
+  zone.onpointermove = e => { if (stick === e.pointerId) aim(e) }
+  zone.onlostpointercapture = zone.onpointercancel = zone.onpointerup = e => {
     if (stick === e.pointerId) resetStick()
   }
   function queueButton(button: HTMLButtonElement) {

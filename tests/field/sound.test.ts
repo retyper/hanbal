@@ -459,7 +459,7 @@ test('고리는 잠깐 빠졌다 돌아와도 다시 시작하지 않는다 · �
   assert.ok(out.actions.every(a => a.op === 'mute' || a.op === 'stop'))
   const m = planLoops(planLoops(r.run, [], 20100).run, [], 20200)
   assert.equal(m.actions.length, 0) // 이미 조용하면 되풀이해 시키지 않는다
-  assert.ok(Math.abs(out.actions.find(a => a.op === 'mute')?.tc ?? P.field.soundLoopTailMs / 3000 - P.field.soundLoopTailMs / 3000) < 1e-9)
+  assert.ok(Math.abs((out.actions.find(a => a.op === 'mute')?.tc ?? P.field.soundLoopTailMs / 3000) - P.field.soundLoopTailMs / 3000) < 1e-9)
   // hold 보다 오래 빠졌다가 돌아오면 그때서야 멈추고 새로 시작한다
   const gone = planLoops(r.run, [], 20000 + hold + 100)
   assert.ok(gone.actions.some(a => a.op === 'stop'))

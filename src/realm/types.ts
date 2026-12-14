@@ -1018,7 +1018,7 @@ export interface Realm {
   /** 짓는 중 — 이 계절 끝에 그 고을 꼬리표가 된다 (economy.applyBuild · stepBuilds) */
   builds?: Array<{ readonly faction: string; readonly node: string; readonly what: BuildWhat; readonly done: number }>
   /** 짓는 중인 고을 일터 (works.ts) — 목책 줄과 따로 */
-  works?: Array<{ readonly faction: string; readonly node: string; readonly what: import('./works.ts').WorkWhat; readonly done: number; readonly lv?: number; readonly lot?: number }>
+  works?: Array<{ readonly faction: string; readonly node: string; readonly what: import('./works.ts').WorkWhat; readonly done: number; readonly lv?: number; readonly lot?: number; readonly at?: number }>
   /** 닦는 중인 터 (works.ts · 터 닦기) */
   clears?: Array<{ readonly faction: string; readonly node: string; readonly done: number }>
   /** 짓는 중인 큰 공사 (wonders.ts · 위원회 11-08 ⑦) — 나라마다 하나. 옛 저장에는 없다 */
@@ -1046,6 +1046,8 @@ export interface Realm {
   jinwiTale?: 'open' | 'won'
   /** 열전 표적을 깨서 평정한 고을 — 고을 id · 깬 턴 · 스테이지 · 장수 (raid-bounty.ts · 형 11-22) · 지도에 깃발 · 옛 저장에는 없다 */
   raidWins?: { readonly node: string; readonly t: number; readonly stage: 'forest' | 'ford' | 'palisade' | 'snow' | 'fortress'; readonly hero: string }[]
+  /** 소도의 신령 (spirit.ts) — 잡은 수 · 마지막으로 잡은 턴 · 마지막 신령 · 대신 간 장수. 옛 저장에는 없다 */
+  spirits?: { readonly n: number; readonly t: number; readonly last?: 'forest' | 'ford' | 'palisade'; readonly trip?: { readonly hero: string; readonly stage: 'forest' | 'ford' | 'palisade'; readonly from: number; readonly army?: string } }
   /** 다음 상단이 올 턴 — 나라마다 */
   marketNext?: Record<string, number>
   /**
@@ -1197,7 +1199,7 @@ export type Order =
   | { readonly kind: 'seat'; readonly faction: string; readonly seat: import('./palace.ts').Seat; readonly hero: string | null }
   | { readonly kind: 'autoDraft'; readonly faction: string; readonly on: boolean }
   /** 고을 일터 짓기 (works.ts) */
-  | { readonly kind: 'work'; readonly faction: string; readonly node: string; readonly what: import('./works.ts').WorkWhat; /** 손댈 터 (빈 터 차례면 새 터) · 없으면 같은 일터의 첫 터 */ readonly lot?: number }
+  | { readonly kind: 'work'; readonly faction: string; readonly node: string; readonly what: import('./works.ts').WorkWhat; /** 손댈 터 (빈 터 차례면 새 터) · 없으면 같은 일터의 첫 터 */ readonly lot?: number; /** 새로 세울 마을 그림의 자리 (works.plotsOf) */ readonly at?: number }
   /** 상단에서 사기 · 팔기 (merchant.ts) */
   | { readonly kind: 'buy'; readonly faction: string; readonly offer: string }
   | { readonly kind: 'sell'; readonly faction: string; readonly good: Good; readonly n: number }
@@ -1366,6 +1368,8 @@ export type ReportLine =
   | { readonly kind: 'ask'; readonly ask: Ask }
   /** 청에 답했다 (답이 없어 거절로 친 것도) */
   | { readonly kind: 'answered'; readonly ask: string; readonly yes: boolean; readonly from: string; readonly askKind: AskKind }
+  /** 대신 보낸 장수가 소도의 신령을 잡고 돌아왔다 (spirit.ts) */
+  | { readonly kind: 'spirit'; readonly faction: string; readonly hero: string; readonly stage: 'forest' | 'ford' | 'palisade'; readonly grain: number; readonly iron: number }
   /** 경계 강화 */
   | { readonly kind: 'guard'; readonly faction: string; readonly node: string }
   /**

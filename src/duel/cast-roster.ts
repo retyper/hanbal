@@ -49,6 +49,18 @@ const roster = [
   { sprite: 'jinha', id: 'mh-jinwang', mu: 4, name: '진하', kit: 'magic', weapon: '방울대', portrait: 'g-76-mokji-jinha' },
   { sprite: 'dangung', id: 'haseulla-ruler', mu: 6, name: '단궁', kit: 'bow', weapon: '활', portrait: 'w-51-haseulla-dangung' },
   { sprite: 'bakdal', id: 'bullae-ruler', mu: 6, name: '박달', kit: 'bow', weapon: '활', portrait: 'w-57-bullae-bakdal' },
+  { sprite: 'soseono', id: 'mh-soseono', mu: 3, name: '소서노', kit: 'spear', weapon: '창', portrait: 'l-L2-soseono' },
+  { sprite: 'geumbawi', id: 'mh-mahan-3', mu: 6, name: '금바위', kit: 'sword', weapon: '검', portrait: 'g-86-mokji-geumbawi' },
+  { sprite: 'gwaeyu', id: 'dm-gwaeyu', mu: 10, name: '괴유', kit: 'sword', weapon: '큰칼', portrait: 'g-98-goguryeo-gwaeyu' },
+  { sprite: 'horselord', id: 'dm-buyeo-1', mu: 7, name: '너른', kit: 'sword', weapon: '검', portrait: 'g-10-buyeo-horse-lord' },
+  { sprite: 'base-g-04-jinhan-giant', id: 'guya-2', mu: 6, name: '마루', kit: 'axe', weapon: '도끼', portrait: 'g-04-jinhan-giant' },
+  { sprite: 'base-g-61-apdok-ap', id: 'apdok-1', mu: 5, name: '압', kit: 'axe', weapon: '도끼', portrait: 'g-61-apdok-ap' },
+  { sprite: 'base-w-83-gyeonji-beodeul', id: 'wander-05', mu: 3, name: '버들', kit: 'dagger', weapon: '낫', portrait: 'w-83-gyeonji-beodeul' },
+  { sprite: 'base-g-37-eumjeup-jeup', id: 'eumjeup-ruler', mu: 4, name: '즙', kit: 'magic', weapon: '호리병', portrait: 'g-37-eumjeup-jeup' },
+  { sprite: 'gaennae', id: 'michuhol-2', mu: 4, name: '갯내', kit: 'dagger', weapon: '단검', portrait: 'w-37-michuhol-gaennae' },
+  { sprite: 'beom', id: 'golbeol-ruler', mu: 7, name: '범', kit: 'dagger', weapon: '쇠 손톱', portrait: 'w-60-golbeol-beom' },
+  { sprite: 'jita', id: 'sr-jita', mu: 4, name: '지타', kit: 'dagger', weapon: '단검', portrait: 'g-81-saro-jita' },
+  { sprite: 'base-g-44-maga-malgup', id: 'maga-1', mu: 7, name: '말굽', kit: 'whip', weapon: '채찍', portrait: 'g-44-maga-malgup' },
 ] as const satisfies readonly { sprite: string; id: string; mu: number; name: string; kit: Kit; weapon: string; portrait: string }[]
 
 export const duelCast = roster.map(hero => ({ ...hero, reach: DUEL_WEAPONS[hero.kit].reach }))
@@ -57,7 +69,10 @@ export const duelCast = roster.map(hero => ({ ...hero, reach: DUEL_WEAPONS[hero.
 const awakened: readonly (typeof roster)[number]['sprite'][] = ['onjo', 'suro', 'hojin', 'mari', 'oi', 'daeso', 'hyeokgeose', 'hyeopbo', 'maryeo']
 export const duelAwakened = awakened.map(base => ({ ...duelCast.find(hero => hero.sprite === base)!, sprite: `aw1-${base}` as const }))
 
-export const duelCastMember = (sprite: string) => [...duelCast, ...duelAwakened].find(hero => hero.sprite === sprite)
+/** 이름도 초상도 사람마다 다른 자녀들이 함께 쓰는 그림. 겨루기 고르기 목록에는 없다 */
+export const duelShared = [{ sprite: 'youth', kit: 'sword' as Kit, weapon: '검', name: '젊은이', mu: 5, reach: DUEL_WEAPONS.sword.reach }] as const
+
+export const duelCastMember = (sprite: string) => [...duelCast, ...duelAwakened, ...duelShared].find(hero => hero.sprite === sprite)
 
 /** 겨루기에서 고를 수 있는 장수 전부 — 대표 여덟 먼저 */
 export const duelHeroes = [...duelRepresentatives, ...duelCast]

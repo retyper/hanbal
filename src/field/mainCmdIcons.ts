@@ -5,7 +5,7 @@
  * 그림: public/realm/ui/cmd/<이름>.png (128 둥근 판 · Codex CMDICON 12-03 + 옛 2×2 판 넷을 낱장으로)
  */
 export const CMD_ICON_NAMES = ['dash', 'charge', 'hold', 'volley', 'flank', 'rally', 'shout', 'stand', 'snipe', 'vanguard', 'ambush', 'feint', 'order', 'rite', 'sway',
-  'open', 'ford', 'rocks', 'gate', 'ram', 'counter', 'fire', 'height', 'punch', 'pursue', 'guard', 'drum', 'duel', 'capture', 'retreat', 'feast',
+  'open', 'direct', 'ford', 'rocks', 'gate', 'ram', 'counter', 'fire', 'height', 'punch', 'pursue', 'guard', 'drum', 'duel', 'capture', 'retreat', 'feast',
 ] as const
 export type CmdIconName = typeof CMD_ICON_NAMES[number]
 

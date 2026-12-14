@@ -15,7 +15,7 @@ import { fieldBowDistance } from './bowRange.ts'
 import { clamp, dist2, idiv, isqrt, stepToward } from './num.ts'
 import { emit, trySkill } from './hero.ts'
 import { clearPost, sideMorale, alarmed, avgU, banks, campU, canVolleyAt, detour, fwd, fitBody, lastU, lastV, leash, m, members, mul, mvpRider, nearestFoe, perTickAt, rankCmp, still, ticksOf, lateSquad } from './sim.ts'
-import { ORD_MOVE, ORD_ATTACK, CMD_FIRE, CMD_HEIGHT, FORM_AUTO, FORM_CHARGE, FORM_HOLD, FORM_OPEN, GRPS, OP_RALLY, OP_STANCE, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_NONE, ORD_VOLLEY, STANCE_CHARGE, STANCE_HOLD, WHY_NO_MEN, WHY_NONE, WHY_NOT_YET } from './types.ts'
+import { ORD_MOVE, ORD_ATTACK, CMD_FIRE, CMD_HEIGHT, CMD_VOLLEY, CMD_DIRECT, WHY_NO_LANE, WHY_PRESSED, FORM_AUTO, FORM_CHARGE, FORM_HOLD, FORM_OPEN, GRPS, OP_RALLY, OP_STANCE, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_NONE, ORD_VOLLEY, ORD_DIRECT, STANCE_CHARGE, STANCE_HOLD, WHY_NO_MEN, WHY_NONE, WHY_NOT_YET } from './types.ts'
 import { LINE_SHIELD, LINE_WEDGE, LINE_WINGS, STANCE_NONE, STANCE_OPEN } from './types.ts'
 import type { FieldInput, FieldState, Grp, Hero, Point, Squad } from './types.ts'
 
@@ -165,6 +165,16 @@ export function armyInput(s: FieldState, i: FieldInput, side: 0 | 1 = 0): void {
     return
   }
   if (i.op === OP_STANCE) {
+    const qs = live(groupOf(s, side, g))
+    if (g === 'bows' && (i.u === CMD_VOLLEY || i.u === CMD_DIRECT) && qs.every(q => q.pressed === 1)) return why(WHY_PRESSED)
+    if (g === 'bows' && i.u === CMD_DIRECT) {
+      // 직사 — 쏠 길이 있는 대만 나서고, 한 번 더 누르면 푼다
+      if (qs.some(q => q.order === ORD_DIRECT)) { done(s, side, qs.filter(q => q.order === ORD_DIRECT)); return }
+      const can = qs.filter(q => q.shot !== undefined)
+      if (can.length === 0) return why(WHY_NO_LANE)
+      setOrderOf(can, s, ORD_DIRECT, null)
+      return
+    }
     for (const q of groupOf(s, side, g)) q.cmd = i.u
     // 활 0 · 기병 0 은 찍지 않고 눌러도 된다: 화살비는 가장 가까운 적 앞줄 자리에 · 옆치기는 적 활에
     if (g === 'bows' && i.u === 0) { const t = nearestTo(s, foe, centerOf(live(groupOf(s, side, g))), q => q.grp === 'front'); if (t) setOrder(s, side, g, ORD_VOLLEY, { u: t.u, v: t.v }) }
@@ -173,7 +183,10 @@ export function armyInput(s: FieldState, i: FieldInput, side: 0 | 1 = 0): void {
   }
   // OP_AIM — 화살비는 찍은 자리 · 옆치기는 찍은 자리에 가장 가까운 적 대
   const at = { u: clamp(i.u, 0, lastU(s.map)), v: clamp(i.v, 0, lastV(s.map)) }
-  if (g === 'bows') { setOrder(s, side, g, ORD_VOLLEY, at); return }
+  if (g === 'bows') {
+    if (live(groupOf(s, side, g)).every(q => q.pressed === 1)) return why(WHY_PRESSED)
+    setOrder(s, side, g, ORD_VOLLEY, at); return
+  }
   const t = nearestTo(s, foe, at, () => true)
   if (t) startFlank(s, side, t)
 }
@@ -248,7 +261,7 @@ export function armyTick(s: FieldState, full: boolean): void {
 function garrisonVolley(s: FieldState, side: 0 | 1): void {
   const bows = live(groupOf(s, side, 'bows'))
   if (s.breakTick[side] >= 0 || !bows.length || bows.some(q => q.order !== ORD_NONE || q.manual || q.foe >= 0 || q.hunt)) return
-  const ready = bows.filter(q => !q.flee && !q.sleep)
+  const ready = bows.filter(q => !q.flee && !q.sleep && q.pressed === undefined)
   if (!ready.length) return
   const targets = s.squads.filter(e => e.side !== side && e.men > 0 && !e.flee && ready.some(q => canVolleyAt(s, q, e)))
   const centre = centerOf(ready)
@@ -289,6 +302,9 @@ function aiTactics(s: FieldState, side: 0 | 1): Array<() => void> {
   const ready = P.field.aiSkill === 3 ? h.grit >= MILLI : behind && (h.artCd === 0 || h.grit >= MILLI)
   if (P.field.aiSkill >= 1 && ready && h.art === 'shout' && h.stun === 0 && h.dash === 0
     && s.squads.some(q => q.side === foe && q.men > 0 && q.flee === 0 && dist2(q.u, q.v, h.u, h.v) <= sq(cells(P.field.heroArtCells)))) acts.push(() => trySkill(s, h, h.u, h.v))
+  // 적 활도 같은 규칙 — 앞이 열려 있고 근접병이 안 붙었으면 곧게 쏜다
+  const can = live(groupOf(s, side, 'bows')).filter(q => q.order === ORD_NONE && q.manual !== 1 && q.foe < 0 && !q.hunt && q.shot !== undefined)
+  if (can.length > 0) acts.push(() => setOrderOf(can, s, ORD_DIRECT, null))
   const fr = live(groupOf(s, side, 'front'))
   if (fr.length === 0) return acts
   const ord = fr[0]!.order, fc = centerOf(fr), r2 = sq(cells(P.field.aiHoldCells))
@@ -316,13 +332,15 @@ function expire(s: FieldState, side: 0 | 1): void {
   const groups = GRPS.flatMap(g => g === 'horse' && still(s, side) ? [members(s, side, 2), members(s, side, 4)] : [groupOf(s, side, g)])
   if (still(s, side) && s.base !== undefined) groups.push(members(s, side, 5))
   // 같은 무리라도 덩어리마다 다른 명령을 받았으면 끝도 따로 본다
-  for (const qs of groups.flatMap(still(s, side) ? byOrder : qs => [qs])) {
+  for (const qs of groups.flatMap(qs => still(s, side) || qs.some(q => q.order === ORD_DIRECT) ? byOrder(qs) : [qs])) {
     const q0 = qs[0]
     if (!q0 || q0.order === ORD_NONE) continue
     const age = s.tick - q0.orderTick
     // 시험판의 사람 편: 찍은 자리가 아직 닿지 않으면(걸어가는 중) 화살비 시계를 멈춰 둔다 — 닿은 때부터 volleySec
     if (q0.order === ORD_VOLLEY && q0.orderAt && still(s, side) && !volleyInReach(s, qs, q0.orderAt)) { for (const q of qs) q.orderTick = s.tick }
     else if (q0.order === ORD_VOLLEY && age >= ticksOf(P.field.volleySec)) done(s, side, qs)
+    // 직사는 길이 열려 있는 동안 이어진다 — 막히거나 근접병이 붙으면 잠깐 뒤 풀린다
+    else if (q0.order === ORD_DIRECT) { if (qs.some(q => q.men > 0 && q.shot !== undefined)) { for (const q of qs) q.orderTick = s.tick } else if (age >= ticksOf(P.field.directGraceSec)) done(s, side, qs) }
     else if (q0.order === ORD_FLANK) {
       const t = q0.target >= 0 ? s.squads[q0.target]! : null
       const hit = qs.reduce((a, q) => q.hitTick >= 0 && (a < 0 || q.hitTick < a) ? q.hitTick : a, -1)
@@ -418,6 +436,7 @@ function place(s: FieldState, side: 0 | 1): void {
     if (still(s, side) ? qs.every(own) : own(q0)) { s.anchor[idx] = centerOf(qs); continue }
     let anchor = g === 'bows' ? bowsAnchor(s, F, side, frontD, q0.bd) : F
     if (q0.order === ORD_HOLD && q0.orderAt) anchor = q0.orderAt
+    if (q0.order === ORD_DIRECT) anchor = centerOf(qs)
     if (q0.order === ORD_VOLLEY && q0.orderAt) {
       // 화살비 — 찍은 자리가 닿는 거리(의 volleyReachPermille) 안에 들 때까지 다가간다 · 들면 선다
       // 시험판의 사람 편: 활 대 하나라도 닿으면 선다 (화면의 「닿는 땅」 = 대마다 닿는 원의 합 그대로)
@@ -466,6 +485,7 @@ function place(s: FieldState, side: 0 | 1): void {
       if (q.grp === 'bows') {
         // 활은 진 자리로 가되 적이 닿는 거리(bowStandoffCells 덜)에 들면 그 자리에 서서 쏜다 (맞붙는 줄 안으로 따라 들어가지 않는다)
         q.target = -1
+        if (q.order === ORD_DIRECT) { q.goal = null; return } // 직사는 그 자리에 버티고 서서 쏜다
         // 칼날 든 적이 bowsBackoffCells 안에 오면 (앞줄이 깨져 활이 맨 앞이 되면) 뒤로 물러나 거리를 벌린다 · 아니면 서서 쏜다
         const close = nearestFoe(s, q, (t, d) => t.grp !== 'bows' && t.flee === 0 && d <= sq(cells(P.field.bowsBackoffCells)))
         if (close) { q.goal = { u: clamp(q.u - f * cells(P.field.bowsBackoffCells + 2), 0, lastU(s.map)), v: q.v }; return }

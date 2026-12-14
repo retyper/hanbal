@@ -19,6 +19,9 @@ const SHADE = 'rgba(30,22,10,0.26)'
 const HIGH_SOIL = 'rgba(105,96,71,.10)'
 /** 낮은 언덕의 그늘 (들판 섞임 · 흐리기 전) */
 const CLIFF_LOW = ['rgba(30,22,10,0.34)', 'rgba(30,22,10,0.2)', 'rgba(30,22,10,0.1)', 'rgba(30,22,10,0.04)'] as const
+const HILL_FOOT = 'rgba(38,28,12,0.2)'
+/** 성 앞 외딴 언덕의 발치 그늘 [크기, 아래로 내린 칸] */
+const HILL_STEPS = [[1.08, 1.6], [1.02, 1], [.97, .5]] as const
 const CLIFF = ['rgba(30,22,10,0.6)', 'rgba(30,22,10,0.4)', 'rgba(30,22,10,0.22)', 'rgba(30,22,10,0.1)'] as const
 const SHALLOW = 1, DEEP = 2, BLOCK = 3, HIGH = 4, WOOD = 5, MUD = 6, ICE = 7, FORD = 8, RIVER = 9
 /** 여울: 모래 바닥이 비치는 얕은 물 */
@@ -171,6 +174,13 @@ function drawHills(ctx: CanvasRenderingContext2D, map: VModel, art: Art, cell: n
       const width = (lobe.ru + 2) * 2 * cell, height = (lobe.rv + 2) * 2 * cell
       const x = lobe.u * cell - width / 2, y = lobe.v * cell - height / 2
       ctx.save()
+      if (map.seasonalFort) { // 성 앞의 외딴 언덕은 작아서 능선 그림만으로는 안 읽힌다. 아래쪽에 층진 그늘을 깐다
+        ctx.fillStyle = HILL_FOOT
+        for (const [k, drop] of HILL_STEPS) {
+          ctx.beginPath(); ctx.ellipse(lobe.u * cell, (lobe.v + drop) * cell, lobe.ru * k * cell, lobe.rv * k * cell, 0, 0, Math.PI * 2); ctx.fill()
+        }
+        ctx.drawImage(image, x, y, width, height)
+      }
       // Let the meadow grain continue through the summit; the ridgeline supplies the relief.
       ctx.globalAlpha = .58
       ctx.drawImage(image, x, y, width, height)

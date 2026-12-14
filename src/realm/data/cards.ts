@@ -249,7 +249,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     beats: ['가을 사냥 철이 되었다.', '장수들이 군사를 모아 들로 나갈 채비를 한다.'],
     ask: '사냥을 어찌할까?',
     opts: [
-      { name: '사냥이라 알리고 몰래 친다', does: '목지 군대의 사기가 꺾인다' },
+      { name: '사냥 행렬로 국경을 돌며 겁을 준다', does: '목지 군대가 겁을 먹어 사기가 꺾인다' },
       { name: '정말 사냥한다', does: '군대 사기와 장수의 정이 오른다' },
     ],
   },

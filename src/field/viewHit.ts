@@ -6,6 +6,7 @@
  * 사건은 틱이 바뀔 때 한 번만 읽는다. 읽는 곳: VModel.events(impact) · loss(how 4 부딪힘) · 있으면 flankHit·artHit.
  */
 import { t as translate } from '../i18n/index.ts'
+import { menN } from '../i18n/heads.ts'
 import { P } from '../tune/params.ts'
 import { hash2 } from './viewDots.ts'
 import { HIT_BLOCKED, HIT_GOOD, LOSS_ARROW, LOSS_IMPACT, eventsOf, moraleOf } from './viewFxRead.ts'
@@ -314,7 +315,7 @@ export function drawPops(ctx: CanvasRenderingContext2D, clk: number, zoom: numbe
     const px = (hit.heavy ? F.lossHeavyPx : F.lossPx) * scale / zoom
     const kick = 1 + .24 * Math.max(0, 1 - (clk - hit.last) / 125)
     const y = hit.y - baseH * .55 - (F.lossRisePx * (1 - (1 - age) * (1 - age)) + (compactView ? F.compactMarksLiftPx : 0)) / zoom
-    const text = '−' + hit.n
+    const text = '−' + menN(hit.n)
     ctx.save()
     ctx.font = `800 ${px * kick}px ${HUD_FONT}`
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'

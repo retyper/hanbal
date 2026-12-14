@@ -135,7 +135,7 @@ const TAP: ReadonlyArray<readonly [RegExp, TapSlot | 'ui_open' | 'wed']> = [
   // 지도의 고을을 누른다 — 바둑돌 놓듯 · 나라 비추기도 지도 위의 일
   [/^(node|focus)$/, 'tap_map'],
   // 판을 연다
-  [/^(fr-start|fr-board|fr-nation|fr-again|fr-endless|fr-tutorial|fr-new|newgame|continue)$/, 'tap_drum'],
+  [/^(fr-start|fr-board|fr-turn|fr-again|fr-endless|fr-tutorial|fr-new|newgame|continue)$/, 'tap_drum'],
 ]
 /** 형의 파일이 오기 전에 대신 내는 소리 — null 이면 소리 없이 (지금까지와 같게) */
 const TAP_STANDIN: Readonly<Record<TapSlot, Slot | null>> = {

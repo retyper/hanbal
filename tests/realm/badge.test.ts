@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 
 import { NATIONS } from '../../src/realm/data/nations.ts'
 import type { RegionId } from '../../src/realm/types.ts'
-import { nationsHtml, type FrontKit } from '../../src/ui/realm/front.ts'
+import { detailHtml, firstNation, sideNation, type FrontKit } from '../../src/ui/realm/front.ts'
 import { badgeRank, markWon, nationWon } from '../../src/ui/realm/unlock.ts'
 
 before(() => {
@@ -36,15 +36,24 @@ describe('휘장', () => {
     assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 10].map(badgeRank), [0, 1, 2, 2, 3, 3, 4, 4])
   })
 
-  it('나라 고르기에 휘장이 붙는다', () => {
+  it('나라 정하기에 휘장이 붙고 화살로 한 바퀴 돈다', () => {
     const id = NATIONS[0]!.id
     const kit: FrontKit = {
       art: '/', esc: (s) => s, icon: (n) => `[${n}]`, emblem: (f) => `{${f}}`, face: (f) => `(${f})`,
       nations: (_r: RegionId) => NATIONS, won: (_r, n) => (n === id ? 3 : 0),
     }
-    const h = nationsHtml(kit, 'byeonhan-mini')
+    const setup = { difficulty: '', ready: false, next: '' }
+    const h = detailHtml(kit, 'byeonhan-mini', id, setup)
     assert.ok(h.includes('난세 3') && h.includes('ui/badge/won-2.png')) // 휘장은 청동 메달 그림 (11-01)
     assert.ok(h.includes(`휘장 1/${NATIONS.length}`))
-    assert.ok(!nationsHtml({ ...kit, won: () => 0 }, 'byeonhan-mini').includes('휘장'))
+    assert.ok(!detailHtml({ ...kit, won: () => 0 }, 'byeonhan-mini', id, setup).includes('휘장'))
+    const seen = new Set<string>()
+    let at = firstNation(kit, 'byeonhan-mini')
+    for (let i = 0; i < NATIONS.length; i++) { seen.add(at); at = sideNation(kit, 'byeonhan-mini', at, 1) }
+    assert.equal(seen.size, NATIONS.length)
+    assert.equal(at, firstNation(kit, 'byeonhan-mini'))
+    assert.equal(sideNation(kit, 'byeonhan-mini', sideNation(kit, 'byeonhan-mini', id, -1), 1), id)
+    const jumong: FrontKit = { ...kit, nations: () => [{ ...NATIONS[0]!, id: 'goguryeo' }, NATIONS[1]!] }
+    assert.ok(!detailHtml(jumong, 'jumong', 'goguryeo', setup).includes('fr-turn')) // 장은 제 나라 하나
   })
 })

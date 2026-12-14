@@ -97,7 +97,7 @@ type ReactionPose = { j: PosePoint[]; w: PosePoint[]; occluded?: string[] }
 test('오마케 피격과 쓰러짐의 관절 표식은 실제 재생하는 모든 원본 셀에 있다', () => {
   const url = new URL('../tools/sprite-kit/weapon-reaction-poses.json', import.meta.url)
   const poses = JSON.parse(readFileSync(url, 'utf8')) as Record<string, Record<'hit' | 'fall', Record<string, ReactionPose>>>
-  assert.deepEqual(Object.keys(poses).sort(), [...motions.actors, ...motions.additionalActors.filter(a => a.sprite.endsWith('soseono'))].map(a => a.sprite).sort())
+  assert.deepEqual(Object.keys(poses).sort(), [...motions.actors, ...motions.additionalActors.filter(a => a.sprite === 'aw1-soseono')].map(a => a.sprite).sort())
   for (const { sprite, actions } of motions.actors) for (const action of ['hit', 'fall'] as const) {
     const table = poses[sprite]?.[action]
     assert.ok(table, `${sprite} ${action}`)
@@ -121,10 +121,10 @@ test('오마케 피격과 쓰러짐의 관절 표식은 실제 재생하는 모�
   assert.equal(new Set(Object.values(slinger.hit).map(pose => JSON.stringify(pose.j))).size, 3)
 })
 
-test('소서노의 일반·각성 감상은 자기 겨루기 원화와 재생 시간을 유지한다', () => {
-  const added = motions.additionalActors.filter(a => a.sprite.endsWith('soseono'))
+test('소서노의 각성 감상은 자기 겨루기 원화와 재생 시간을 유지한다', () => {
+  const added = motions.additionalActors.filter(a => a.sprite === 'aw1-soseono')
   assert.ok(added, '소서노 두 형태가 기존 감상실에 누락됐다')
-  assert.deepEqual(added.map(a => a.sprite), ['soseono', 'aw1-soseono'])
+  assert.deepEqual(added.map(a => a.sprite), ['aw1-soseono'])
   for (const {sprite, actions} of added) {
     const atlas = pxAtlas(sprite)
     const meta = SPRITE_PX['gen-' + sprite]!

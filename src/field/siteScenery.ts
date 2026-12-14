@@ -46,6 +46,10 @@ export function placeSiteScenery(map: FieldMap, site: {id:string;kind:NodeKind;t
 
 export type SiteRoute = { id: string; bend: number }
 
+/** 고을의 터(벽 안과 벽 앞 ring 칸)는 들어온 길의 숲·갈대가 덮지 않는다 (field/sites.ts) */
+const homeGround = (map: FieldMap, u: number): boolean =>
+  map.fort?.ring !== undefined && (u-map.fort.wall)*(map.fort.side===0?1:-1) <= map.fort.ring
+
 /** Plant terrain cover beyond the approach, deployments, and traversable gaps in the fort. */
 export function plantApproachWood(map: FieldMap, key: string, defender: 0|1): void {
   const [a,b] = map.camps
@@ -64,6 +68,7 @@ export function plantApproachWood(map: FieldMap, key: string, defender: 0|1): vo
           if (Math.abs(v-center)<13 || (u-x)*(u-x)+(v-y)*(v-y)>radius*radius) continue
           if (map.camps.some(c=>Math.abs(u-c.u)<12&&Math.abs(v-c.v)<=c.spread/2+3)) continue
           if (map.fort && (Math.abs(u-map.fort.wall)<5 || map.fort.sidePasses?.some(([from,to])=>v>=from-3&&v<to+3))) continue
+          if (homeGround(map,u)) continue
           const i=u*map.w+v
           if (map.cells[i]!==G_PLAIN) continue
           map.cells[i]=G_WOOD
@@ -93,7 +98,7 @@ export function placeReedBeds(map: FieldMap, key: string): void {
       const depth = Math.round((1-shoulder*shoulder)*(3+2*roll(v,side,key)))
       for(let d=0;d<depth;d++) {
         const u=edge+side*d
-        if(u<0||u>=map.u||map.cells[u*map.w+v]!==G_PLAIN) continue
+        if(u<0||u>=map.u||map.cells[u*map.w+v]!==G_PLAIN||homeGround(map,u)) continue
         map.cells[u*map.w+v]=G_MUD
         map.siteTerrain=true
         if(d>0&&roll(v,d,key)<.20) deco.push({k:'reeds-big',u:u+.5,v:v+.5,heightCells:2.9})

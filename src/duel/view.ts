@@ -534,6 +534,8 @@ function drawCrowd(row: readonly Soldier[], now: number, amp: number, mul: numbe
   }
   ctx.globalAlpha = 1
 }
+/** 땅이 시작되는 화면 높이 — 장수가 가장 뒤로 물러선 자리 바로 위 (배경 그림의 땅 선과 군중의 발을 여기 맞춘다) */
+const groundLine = (): number => projectArenaPoint({ x: 50, y: 0 }, geometry.viewport, fitted).y - H * P.duel.bgGroundRoom
 /** 바탕(전장 그림 + 어둡게 덮는 그라디언트)은 크기가 바뀔 때만 한 번 굽는다 — 화면 가득 큰 그림을 매 프레임 늘려 그리던 것 */
 let bgBaked: HTMLCanvasElement | null = null
 let bgKey = ''
@@ -546,8 +548,11 @@ function bakedBg(): HTMLCanvasElement | null {
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr)
   const c = cv.getContext('2d') as CanvasRenderingContext2D
   c.setTransform(dpr, 0, 0, dpr, 0, 0)
-  const s = Math.max(W / bg.naturalWidth, H / bg.naturalHeight)
-  c.drawImage(bg, (W - bg.naturalWidth * s) / 2, (H - bg.naturalHeight * s) / 2, bg.naturalWidth * s, bg.naturalHeight * s)
+  // 그림의 땅 선을 장수가 서는 자리에 맞춘다 — 위로 당기고, 아래가 모자라면 그만큼 키운다
+  const g = P.duel.bgGround[/battle-([a-z-]+)\.jpg/.exec(bg.src)?.[1] ?? ''] ?? P.duel.bgGroundElse, line = groundLine()
+  const s = Math.max(W / bg.naturalWidth, H / bg.naturalHeight, (H - line) / ((1 - g) * bg.naturalHeight))
+  const top = Math.min(0, Math.max(H - bg.naturalHeight * s, line - g * bg.naturalHeight * s))
+  c.drawImage(bg, (W - bg.naturalWidth * s) / 2, top, bg.naturalWidth * s, bg.naturalHeight * s)
   // 뒷줄 군사는 여기 굽지 않는다 — 사람마다 따로 들썩이게 위 판에 매 틀 (drawDuel · 12-01)
   const shade = c.createLinearGradient(0, 0, 0, H)
   shade.addColorStop(0, 'rgba(8,5,3,.7)'); shade.addColorStop(0.55, 'rgba(8,5,3,.5)'); shade.addColorStop(0.82, 'rgba(8,5,3,.2)'); shade.addColorStop(1, 'rgba(8,5,3,.35)')
@@ -1445,7 +1450,7 @@ function bar(x: number, y: number, ow: number, h: number, v: number, col: string
 function drawDuel(now: number): void {
   const d = duel
   const R = P.duel
-  const ft = H * 0.35
+  const ft = groundLine()
   // 바탕 — 전장 그림 한 장 (형 11-09: 배경은 하나 · 아래서 싸우는 장수도 같은 배경 위)
   // 위는 어둡게(띠·숫자가 읽히게) · 아래 땅은 밝게(장수들이 보이게)
   pm('pre')

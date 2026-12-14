@@ -46,9 +46,9 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  'w-01-silla-princess':BOTH,'w-08-mahan-warrior':BOTH,'w-12-court-dancer':BOTH,'w-18-jinhan-salt-widow':BOTH,'w-20-gaya-smith-daughter':BOTH,'w-04-gaya-swordswoman':BOTH,
  // 넷째 줄 (11-30 · 형 통과) — 압독 여왕 · 감실 · 마루는 패배가 생성 도구에서 거절돼 승리만
  'w-09-byeonhan-smith':BOTH,'w-22-dongye-tiger-huntress':BOTH,'w-23-usisan-whale-queen':BOTH,'w-28-michuhol-bira':BOTH,'w-38-sangdang-bulmae':BOTH,
- 'w-24-apdok-queen':BOTH,'w-33-gammun-gamsil':['victory'],'w-46-geonma-maru':BOTH,
+ 'w-24-apdok-queen':BOTH,'w-33-gammun-gamsil':BOTH,'w-46-geonma-maru':BOTH,
  // 다섯째 줄 (11-30 · 형 통과) — 오디는 패배가 거절돼 승리만 · 달빛은 다시 그리는 중
- 'w-32-golbeol-budeul':BOTH,'w-34-chopal-deulme':BOTH,'w-36-baekje-maena':BOTH,'w-37-michuhol-gaennae':BOTH,'w-41-hwanna-beodeul':BOTH,'w-42-gwanna-soenun':BOTH,'w-35-jomun-odi':['victory'],
+ 'w-32-golbeol-budeul':BOTH,'w-34-chopal-deulme':BOTH,'w-36-baekje-maena':BOTH,'w-37-michuhol-gaennae':BOTH,'w-41-hwanna-beodeul':BOTH,'w-42-gwanna-soenun':BOTH,'w-35-jomun-odi':BOTH,
  // 여섯째·일곱째 줄 (11-30) — 소금(다리 셋)·활미(활이 홀로 섬) 패배는 다시 그리는 중 · 박달 승리 거절
  'w-31-dabeol-dalbit':BOTH,'w-45-tamna-oreumbi':BOTH,'w-47-gosaburi-baram':BOTH,'w-51-haseulla-dangung':BOTH,'w-54-maga-dalli':BOTH,'w-58-tamna-halla':BOTH,'w-59-jomun-irang':BOTH,'w-60-golbeol-beom':BOTH,'w-62-byeokjin-byeol':BOTH,'w-64-miri-dallae':BOTH,
  'w-43-uga-nuri':BOTH,'w-44-okjeo-sogeumbi':BOTH,'w-49-goryong-gureum':BOTH,'w-53-hwanna-gabi':BOTH,'w-56-dongokjeo-sogeum':BOTH,'w-65-goguryeo-hwalmi':BOTH,'w-57-bullae-bakdal':BOTH,
@@ -72,7 +72,7 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  'g-87-wae-chief':BOTH,'g-88-wander-soeul':BOTH,'g-90-haengin-gomok':BOTH,'g-91-biryu-songyang':BOTH,'g-92-goguryeo-mari':BOTH,'g-93-jomun-solgae':BOTH,'g-95-goguryeo-daemusin':BOTH,'g-97-tahae':BOTH,
  // 남장수 스물셋째 줄 (11-30 · 남장수 마지막)
  // 스물넷째 줄 전설 (11-30) — 승리 뒤 북은 받아 둔다 · 선녀 패배는 거절돼 승리만 · 허황옥(16)은 그리지 않는다
- 'l-L1-yuhwa':BOTH,'l-L4-bari-gongju':BOTH,'l-L5-seonyeo':['victory'],'l-L6-jeonggyeon-moju':BOTH,'l-L7-aryeong':BOTH,'l-L8-nangnang-princess':BOTH,'l-L9-ungnyeo':BOTH,'l-L10-pyeonggang':BOTH,
+ 'l-L1-yuhwa':BOTH,'l-L4-bari-gongju':BOTH,'l-L5-seonyeo':BOTH,'l-L6-jeonggyeon-moju':BOTH,'l-L7-aryeong':BOTH,'l-L8-nangnang-princess':BOTH,'l-L9-ungnyeo':BOTH,'l-L10-pyeonggang':BOTH,
  // 스물넷째 줄 여장수 다섯 (11-30) — 연이·단비(18)는 그리지 않는다
  'w-06-buyeo-huntress':BOTH,'w-55-guga-nuri':BOTH,'w-97-goguryeo-mir':BOTH,'w-103-tahae-neoul':BOTH,'w-104-buyeo-darae':BOTH,
  // 스물다섯째 줄 (11-30 · 형 「최소나이 전부 20살」 뒤 빼 뒀던 여섯) — 허황옥 승리 v2(팔 길이 고침) · 연이·단비 패배는 민무늬 바탕 v2

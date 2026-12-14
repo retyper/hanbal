@@ -158,8 +158,8 @@ export const CARDS_EN: Readonly<Record<string, string>> = {
   'card.mhhunt.beat0': 'The autumn hunting season has come.',
   'card.mhhunt.beat1': 'The heroes gather troops and make ready for the field.',
   'card.mhhunt.ask': 'What about the hunt?',
-  'card.mhhunt.opt0.name': 'Call it a hunt, strike in secret',
-  'card.mhhunt.opt0.does': 'The Mokji army loses morale',
+  'card.mhhunt.opt0.name': 'Parade the hunt along their border',
+  'card.mhhunt.opt0.does': 'The Mokji army takes fright and loses morale',
   'card.mhhunt.opt1.name': 'Truly hunt',
   'card.mhhunt.opt1.does': 'Army morale and hero bonds rise',
 

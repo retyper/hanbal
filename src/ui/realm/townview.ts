@@ -17,6 +17,7 @@
  * 폰 그래픽 한도 (메모리 mobile-gpu-layer-limit): 넓은 칸에 transform·filter 애니 금지 · 부드러운 linear-gradient 금지 —
  * 움직이는 건 작은 사람 칸·작은 도장뿐이고, 밝아지기는 opacity 로.
  */
+import { homesN } from '../../i18n/heads.ts'
 import { P } from '../../tune/params.ts'
 import { t as tr } from '../../i18n/index.ts'
 import { BUILDER_ANIM, VILLAGER_ANIM } from '../../realm/data/art.ts'
@@ -79,6 +80,8 @@ export interface TownViewIn {
   readonly bg: string
   readonly art: string
   readonly slots: readonly TownSlot[]
+  /** 터마다 그림의 자리 (LOTS 차례 · works.plotsOf) */
+  readonly places: readonly number[]
   /** 이 땅의 터 수 (works.lotCap) */
   readonly lots: number
   /** 고른 터와 (빈 터면) 지을 일터 */
@@ -141,7 +144,7 @@ function lotHtml(t: TownViewIn, s: TownSlot, i: number, sel: boolean): string {
 }
 
 function lotInner(t: TownViewIn, s: TownSlot, i: number, sel: boolean): string {
-  const L = LOTS[i]!
+  const L = LOTS[t.places[i]!]!
   // 땅에 깔린 터(논·소금밭·빈 터·잠긴 터)는 늘 사람 밑 — 터의 아랫변으로 z 를 매기면 그 위를 걷는 주민이 땅속으로 들어갔다 (형 11-17)
   const flat = s.k !== 'work' || /work-(paddy|saltpan)/.test(s.sprite ?? '')
   const pos = `left:${pct(L.x)};top:${pct(L.y)};width:${pct(L.w)};z-index:${flat ? 2 : zOf(L.y)}`
@@ -241,8 +244,8 @@ function dockHtml(t: TownViewIn, s: TownSlot | undefined): { dock: string; bar: 
   const bar = picked === null
     ? `<button class="tvgo"${deny(s.options.length > 0 ? tr('town.pickFirst') : tr('town.noWork'))}>${tr('town.pickBtn')}</button>`
     : picked.on
-      ? `<button class="tvgo on" data-act="work" data-node="${node}" data-lot="${Math.max(0, Math.min(t.slots.length - 1, t.pick.lot))}" data-what="${picked.what}">${tr('town.buildOn', { name: esc(picked.name) })}<small>${tr('town.undo')}</small></button>`
-      : `<button class="tvgo" data-act="work" data-node="${node}" data-lot="${Math.max(0, Math.min(t.slots.length - 1, t.pick.lot))}" data-what="${picked.what}"${deny(picked.why)}>${ic(t.art, picked.icon)}${tr('town.buildGo', { name: esc(picked.name), cost: picked.cost })}<span class="whenc"><b>⏳${esc(s.when)}</b></span></button>`
+      ? `<button class="tvgo on" data-act="work" data-node="${node}" data-lot="${Math.max(0, Math.min(t.slots.length - 1, t.pick.lot))}" data-what="${picked.what}" data-at="${t.places[t.pick.lot] ?? 0}">${tr('town.buildOn', { name: esc(picked.name) })}<small>${tr('town.undo')}</small></button>`
+      : `<button class="tvgo" data-act="work" data-node="${node}" data-lot="${Math.max(0, Math.min(t.slots.length - 1, t.pick.lot))}" data-what="${picked.what}" data-at="${t.places[t.pick.lot] ?? 0}"${deny(picked.why)}>${ic(t.art, picked.icon)}${tr('town.buildGo', { name: esc(picked.name), cost: picked.cost })}<span class="whenc"><b>⏳${esc(s.when)}</b></span></button>`
   return { dock, bar }
 }
 
@@ -272,7 +275,7 @@ export function townViewHtml(t: TownViewIn): string {
     if (i < workers) {
       // 공사판 안 — 돌 테두리 안쪽 마당에 둥글게 서서 말뚝을 박는다. 터 그림(z = zOf(L.y))보다 위에 그린다:
       // 전엔 발 자리(y)로 z 를 매겨 터 그림 뒤에 깔려 하나도 안 보였다 (11-09 폰 스크린샷)
-      const L = LOTS[busyAt]!
+      const L = LOTS[t.places[busyAt]!]!
       const ang = Math.PI * (0.15 + 0.7 * (i + 0.5) / workers)
       const x = L.x + Math.cos(ang) * L.w * 0.3
       const y = L.y - L.w * 0.3 + Math.sin(ang) * L.w * 0.1
@@ -328,7 +331,7 @@ export function townViewHtml(t: TownViewIn): string {
     : ''
   return `<div class="townv${t.fresh ? ' fresh' : ''}${pal !== undefined ? ' hascap' : ''}" role="dialog" aria-label="${tr('town.insideAria', { name: esc(t.name) })}">`
     + `<div class="tvtop"><b>${esc(t.name)}</b>`
-    + `<span class="tvst" data-tip="${tr('town.tipHouses', { n: t.hh })}">${ic(t.art, 'settle-hamlet')}${t.hh}</span>`
+    + `<span class="tvst" data-tip="${tr('town.tipHouses', { n: t.hh })}">${ic(t.art, 'settle-hamlet')}${homesN(t.hh)}</span>`
     + `<span class="tvst" data-tip="${tr('town.tipHands', { n, per: Math.round(P.realm.townHHPerWalker) })}">${ic(t.art, 'unit-porters')}${n}</span>`
     + `<span class="tvst" data-tip="${tr('town.tipLots', { built, lots: t.lots })}">${ic(t.art, 'settle-clearing')}${built}/${t.lots}</span>`
     + `<button class="tvx" data-act="town-out" aria-label="${tr('town.exitTown')}">✕</button></div>`
@@ -423,7 +426,7 @@ export const TOWN_CSS = `
   -webkit-mask-image: linear-gradient(180deg, #000 66%, transparent 92%); mask-image: linear-gradient(180deg, #000 66%, transparent 92%); }
 /* 군주 앞에도 같은 난간 한 마디 (12-08 눈 검수 「왕좌 위 상반신이 떠 있다」) */
 .ap .pal2-throne::after { content: ''; position: absolute; left: -8%; right: -8%; bottom: 4%; height: 26%; background: var(--rail) center bottom / 100% 100% no-repeat; filter: brightness(.8) drop-shadow(0 4px 6px #000c); pointer-events: none; }
-.ap .pal2-throne > img.nocut { -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); }
+.ap .pal2-throne > img.nocut { -webkit-mask: radial-gradient(ellipse 50% 62% at 50% 44%, #000 50%, transparent 100%), linear-gradient(#0000, #000 16%); -webkit-mask-composite: source-in; mask: radial-gradient(ellipse 50% 62% at 50% 44%, #000 50%, transparent 100%), linear-gradient(#0000, #000 16%); mask-composite: intersect; }
 /* 가장자리만 어둡게 — 위 띠 밑 작은 그림자 하나 · 글은 저마다 어두운 판·글자 그림자로 읽힌다 (온 화면 띠·그라디언트·거르개 없음) */
 .ap .pal2-top { position: relative; z-index: 2; box-shadow: 0 2px 6px #000b; }
 /* 쌓는 중 — 궁 안 뒷벽 앞에 나무 비계(그림 town/palace-scaffold.webp · Codex 12-08 · 가운데 왕좌 자리는 비어 있다) · 궁 안 그림과 같은 무대에 겹친다
@@ -463,7 +466,7 @@ export const TOWN_CSS = `
 .ap .pal2-face.fig { width: var(--fh); height: var(--fh); margin-inline: calc(var(--fh) * -.1); border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
 .ap .pal2-face.fig > img { display: block; width: 100%; height: 100%; object-fit: cover; filter: drop-shadow(0 0 5px #000a);
   -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 96%); mask-image: linear-gradient(180deg, #000 70%, transparent 96%); }
-.ap .pal2-face.fig > img.nocut { -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 60%, transparent 100%); }
+.ap .pal2-face.fig > img.nocut { -webkit-mask: radial-gradient(ellipse 50% 62% at 50% 44%, #000 50%, transparent 100%), linear-gradient(#0000, #000 16%); -webkit-mask-composite: source-in; mask: radial-gradient(ellipse 50% 62% at 50% 44%, #000 50%, transparent 100%), linear-gradient(#0000, #000 16%); mask-composite: intersect; }
 .ap .pal2-seat.chosen .pal2-face.fig, .ap .pal2-seat.open .pal2-face.fig { box-shadow: none; }
 /* 빈 자리·잠긴 자리 = 사람 실루엣 (12-08 눈 검수 「동전 같은 원」) · 빈 자리는 따뜻한 그림자 + 「+」 · 잠긴 자리는 검은 그림자 + 자물쇠 */
 /* 빈·잠긴 자리 = 을음 실루엣 그림(ghost-silhouette.webp · 금빛 테까지 구워 둠) · 필터·반투명 없이 (형 12-08 「실루엣으로 줘야지 반투명은 뭐냐」) */

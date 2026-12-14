@@ -1,3 +1,4 @@
+import { menN } from '../i18n/heads.ts'
 import { isBreakthrough, breakthroughReward } from './vanguard.ts'
 /**
  * 직접 지휘하는 싸움 — 전투 2판: 세 무리를 깃발마다 따로 부린다 (docs/realm/BATTLE.md §전투 2판 · 형 2026-10-19:
@@ -465,7 +466,7 @@ function retreatParts(c: Ctx, st: State, mine: 'a' | 'd', guard: boolean, dark: 
   const ry = (me.hero?.ryak ?? 5) - 5
   if (ry !== 0) out.push([`우리 장수 지략 ${me.hero?.ryak ?? 5}`, R.tacRetRyak * ry])
   if (foeHorse < 1) out.push(['적에게 말이 없다. 걸어서는 못 따라잡는다', R.tacRetNoChase])
-  else if (chase > 0) out.push([`적 말 ${Math.round(foeHorse)}명이 쫓는다`, -R.tacRetChase * chase])
+  else if (chase > 0) out.push([`적 말 ${menN(foeHorse)}명이 쫓는다`, -R.tacRetChase * chase])
   if (myM < 1) out.push(['사기가 꺾였다', -R.tacRetMorale * (1 - myM)])
   if (dark) out.push(['어둠', R.tacRetDark])
   if (foeM < R.tacHoldSteady) out.push(['적이 흔들린다', R.tacRetWaver])

@@ -6,6 +6,7 @@
  *  - 확률: warLookPctStep 단위 · 0%·100% 는 참일 때만
  * 엔진이 셈한 폭이 한 값이면(퇴각처럼 굴림이 없으면) 그 값 하나만.
  */
+import { menN } from '../../i18n/heads.ts'
 import type { Look } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 
@@ -97,7 +98,7 @@ export function cellColor(c: LookCell): string {
 
 /** 잃을 사람 — 「−40~−70명」 · 「0명」 */
 export function menText(x: readonly [number, number]): string {
-  const t = (v: number): string => (v === 0 ? '0' : `−${v}`)
+  const t = (v: number): string => (v === 0 ? '0' : `−${menN(v)}`)
   return x[0] === x[1] ? `${t(x[0])}명` : `${t(x[0])}~${t(x[1])}명`
 }
 

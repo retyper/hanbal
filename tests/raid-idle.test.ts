@@ -7,7 +7,10 @@ import { existsSync, readFileSync } from 'node:fs'
 import { heroPose, idleFrame } from '../src/raid/hero-motion.ts'
 import { createHaebi, stepHaebi, KIT_RULES } from '../src/raid/haebi.ts'
 
-const beom = idlePlan('anim-px/gen-beom.png')!
+/** 게임에 든 범 계획 — 12-15 새 그림부터 눈 감음·큰 숨 칸이 없다 (서기 두 칸 + 버릇) */
+const installed = idlePlan('anim-px/gen-beom.png')!
+/** 셈을 보는 본보기 계획 — 눈 감음·큰 숨·버릇·쓰러짐이 다 있는 꼴 (옛 범의 값) */
+const beom: IdlePlan = { cells: 38, base: [0, 1], hold: 2.4, blink: 2, breath: [3], fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .3, .38, .25] }
 /** 버릇까지 붙은 띠 (범에 「손톱 살피기」가 붙은 뒤와 같은 꼴) */
 /** 범 계획 (덧 띠 22~25 「손톱 살피기」까지) · 버릇 칸 초를 고르게 한 판 */
 const withQuirk: IdlePlan = beom
@@ -19,8 +22,8 @@ test('계획이 없는 띠는 예전 서기 그대로 (칸마다)', () => {
     assert.equal(planFrame(DEFAULT_IDLE, idleSeed('horselord'), t), old, `${t}`)
     assert.equal(idleFrame(t), old)
   }
-  assert.equal(idlePlan('anim-px/gen-horselord.png'), null)
-  assert.equal(stripCells('anim-px/gen-horselord.png'), 20); assert.equal(stripCells('anim-px/gen-dalbit_hd.png'), 20)
+  assert.equal(idlePlan('anim-px/gen-aw1-gomok.png'), null)
+  assert.equal(stripCells('anim-px/gen-aw1-gomok.png'), 20); assert.equal(stripCells('anim-px/gen-dalbit_hd.png'), 20)
   assert.equal(spriteName('anim-px/gen-base-g-62-beonye-hanul_hd.png'), 'base-g-62-beonye-hanul')
   assert.equal(stripCells('anim-px/gen-beom.png'), STRIP_CELLS, '본 띠는 늘 20칸')
 })
@@ -34,11 +37,13 @@ test('덧 띠: 20 칸부터는 gen-X-x.png · 본 띠는 20칸 그대로 · 덧 
   assert.equal(lean.cells, STRIP_CELLS); assert.equal(lean.fall, undefined, '쓰러짐은 18 → 19 로'); assert.equal(lean.quirk, undefined)
   assert.equal(usablePlan(beom, true), beom); assert.equal(usablePlan(withQuirk, false).quirk, undefined)
   for (let i = 0; i < 600 * 20; i++) assert.ok(planFrame(usablePlan(withQuirk, false), idleSeed('beom'), i / 20) < STRIP_CELLS)
-  // 설치한 범 덧 띠: 같은 칸 크기(208×160) · 칸 수 = cells − 20 · 비어 있지 않다
+  // 설치한 범 덧 띠: 칸 수 = cells − 20 · 비어 있지 않다
   const png = readFileSync(new URL('../public/realm/anim-px/gen-beom-x.png', import.meta.url)), main = readFileSync(new URL('../public/realm/anim-px/gen-beom.png', import.meta.url))
   assert.ok(png.length > 1000)
-  assert.equal(png.readUInt32BE(20), main.readUInt32BE(20), '같은 칸 키')
-  assert.equal(png.readUInt32BE(16), main.readUInt32BE(16) / STRIP_CELLS * (I.plans.beom.cells - STRIP_CELLS), '칸 폭 같고 칸 수 = cells − 20')
+  // 새 그림의 덧 띠는 제 칸 규격(xGeom)을 적는다 — 그림 키가 적은 값과 같고, 뿌리·발 줄이 칸 안에 있다
+  const g = installed.xGeom!, wide = png.readUInt32BE(16) / (installed.cells - STRIP_CELLS)
+  assert.equal(png.readUInt32BE(20), g.h, '칸 키 = xGeom.h'); assert.ok(Number.isInteger(wide), '칸 수 = cells − 20')
+  assert.ok(g.root > 0 && g.root < wide && g.foot > 0 && g.foot < g.h, '뿌리·발 줄은 칸 안')
   assert.equal(main.readUInt32BE(16) % STRIP_CELLS, 0, '본 띠는 20칸 그대로'); assert.ok(existsSync(new URL('../public/realm/anim-px/gen-beom.png', import.meta.url)))
 })
 

@@ -6,6 +6,7 @@
  * 가로축은 실제 날짜, 세로축은 현재 지표의 값 — 긴 판에서도 변화량을 읽을 수 있게 한다.
  * 옛 판 기록엔 모든 나라 값(all)이 없거나 앞의 셋뿐이다 — 없는 값은 그 줄을 비운다.
  */
+import { homes, men } from '../../i18n/heads.ts'
 import type { History } from './front.ts'
 import { lang, t as tr } from '../../i18n/index.ts'
 
@@ -30,6 +31,9 @@ type Metric = (typeof METRICS)[number]
 const axisNumber = (v: number): string => v >= 10000
   ? new Intl.NumberFormat(lang() === 'en' ? 'en-US' : 'ko-KR', { notation: 'compact', maximumFractionDigits: 1 }).format(v)
   : Math.round(v).toLocaleString(lang() === 'en' ? 'en-US' : 'ko-KR')
+
+/** 보이는 눈금 — 병사·집만 (i18n/heads.ts) */
+const shownOf = (m: Metric, v: number): number => (m.key === 'men' ? men(v) : m.key === 'hh' ? homes(v) : v)
 
 export interface RiseKit {
   readonly me: string
@@ -83,11 +87,11 @@ export function riseGraphHtml(h: History, k: RiseKit): string {
     const theirs = others.map((f) => ({ f, v: seriesOf(h, f, k.me, m) }))
     const max = Math.max(1, ...mine.map((v) => v ?? 0), ...theirs.flatMap((x) => x.v.map((v) => v ?? 0)))
     const last = [...mine].reverse().find((v) => v !== null) ?? 0
-    tabs += `<label for="${id}-${j}"><b>${m.name}</b><small>${Math.round(last).toLocaleString(lang() === 'en' ? 'en-US' : 'ko-KR')}${m.unit}</small></label>`
+    tabs += `<label for="${id}-${j}"><b>${m.name}</b><small>${Math.round(shownOf(m, last)).toLocaleString(lang() === 'en' ? 'en-US' : 'ko-KR')}${m.unit}</small></label>`
     let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${tr('rg.aria', { name: m.name })}">`
     for (const fraction of [0, .5, 1]) {
       const y = BOTTOM - fraction * (BOTTOM - TOP)
-      const value = axisNumber(max * fraction)
+      const value = axisNumber(shownOf(m, max * fraction))
       svg += `<line x1="${LEFT}" y1="${y}" x2="${RIGHT}" y2="${y}" stroke="#ffffff2c" stroke-width="1"/>`
       svg += `<text x="${LEFT - 5}" y="${y + 3}" text-anchor="end" fill="#cfc3ad" font-size="${AXIS_FONT}">${value}${m.unit}</text>`
     }

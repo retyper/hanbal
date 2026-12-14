@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { CAST_ACTIONS, castPose, castSwing, castWeapon, type CastActor } from '../src/duel/cast-motion.ts'
-import { duelAwakened, duelCast, duelHeroes } from '../src/duel/cast-roster.ts'
+import { duelAwakened, duelCast, duelHeroes, duelShared } from '../src/duel/cast-roster.ts'
 import { weaponGrab } from '../src/duel/representative-motion.ts'
 import { DUEL_WEAPONS } from '../src/duel/weapon-profile.ts'
 import { kitOfSprite } from '../src/raid/hero-kit.ts'
@@ -17,7 +17,8 @@ const regions = ['seorabeol', 'south', 'world', 'mahan', 'jumong', 'yeongnam'].m
   readFileSync(new URL('../src/realm/data/heroes-pool.ts', import.meta.url), 'utf8')
 
 test('감상실의 새 장수는 모두 겨루기에 나오고 그림 · 무기 · 초상이 본편과 같다', () => {
-  assert.deepEqual([...duelCast, ...duelAwakened].map(hero => hero.sprite).sort(), actors.map(actor => actor.sprite).sort())
+  assert.deepEqual([...duelCast, ...duelAwakened, ...duelShared].map(hero => hero.sprite).sort(), actors.map(actor => actor.sprite).sort())
+  for (const hero of duelShared) assert.equal(kitOfSprite(hero.sprite), hero.kit)
   for (const hero of duelAwakened) assert.equal(AWAKENED_BY_BASE[hero.sprite.slice(4)], hero.sprite)
   assert.equal(new Set(duelHeroes.map(hero => hero.sprite)).size, duelHeroes.length)
   for (const hero of duelCast) {

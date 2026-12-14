@@ -1,8 +1,8 @@
 /** KO art shared by the raid, duel and motion gallery. The ordinary sheet remains the fallback. */
 const actors = new Set(['ara', 'haebi', 'sori', 'haesol', 'jumong', 'base-g-38-chopal-palmae', 'gaon', 'malgalgi'])
-const doubleDensity = new Set(['malgalgi', 'aw1-malgalgi', 'soseono', 'aw1-soseono'])
+const doubleDensity = new Set(['malgalgi', 'aw1-malgalgi', 'aw1-soseono'])
 const malgalgiRecovery = new Set(['malgalgi', 'aw1-malgalgi'])
-const soseonoForms = new Set(['soseono', 'aw1-soseono'])
+const soseonoForms = new Set(['aw1-soseono'])
 const slinger = 'base-g-38-chopal-palmae'
 const width = 240, height = 224, columns = 4, root = 120, foot = 204
 const fall = [100, 101, 102, 103, 104, 105, 106, 107] as const

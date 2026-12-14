@@ -15,12 +15,13 @@ test('the equipped costume and weapon must both match the painted strip',()=>{
 })
 
 test('Soseono uses a separate painted spear animation for each equipped form', () => {
-  assert.equal(skillCelFile('anim-px/gen-soseono.png','spear'),'raid/ult-soseono.webp')
+  // 비각성 소서노는 12-14 부터 새로 그린 전투 띠의 기술 칸을 쓴다 (형 「일단 새걸로 가자」) · 각성은 전용 그림 그대로
+  assert.equal(skillCelFile('anim-px/gen-soseono.png','spear'),undefined)
   assert.equal(skillCelFile('anim-px/gen-aw1-soseono.png','spear'),'raid/ult-aw1-soseono.webp')
   assert.equal(skillCelFile('anim-px/gen-aw1-soseono.png','sword'),undefined)
   assert.equal(skillCelFile('anim-px/gen-aw1-haesol.png','spear'),undefined)
   setHeroArt('soseono','aw1-soseono')
-  assert.deepEqual(heroSkillFiles('spear'),['raid/ult-soseono.webp','raid/ult-aw1-soseono.webp'])
+  assert.deepEqual(heroSkillFiles('spear'),['raid/ult-aw1-soseono.webp'])
   setHeroArt('haesol')
   assert.deepEqual(heroSkillFiles('spear'),[HAESOL_SPEAR_ART])
   setHeroArt('sori','aw1-sori')

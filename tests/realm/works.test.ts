@@ -10,11 +10,32 @@ import assert from 'node:assert/strict'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { advance } from '../../src/realm/season.ts'
-import { canWork, lotCap, lvOf, workBlocked, workCost, workLv, workMulAt, worksOf } from '../../src/realm/works.ts'
+import { canWork, lotCap, lvOf, plotsOf, sitesOf, workBlocked, workCost, workLv, workMulAt, worksOf } from '../../src/realm/works.ts'
 import { P } from '../../src/tune/params.ts'
 import type { Order, Realm } from '../../src/realm/types.ts'
 
 const work = (r: Realm, what: 'paddy' | 'yard', lot?: number): Order => ({ kind: 'work', faction: r.player, node: 'our-cap', what, ...(lot !== undefined ? { lot } : {}) })
+
+describe('마을의 자리', () => {
+  it('고른 빈 터에 그대로 선다 · 다음 것도 남의 자리를 밀지 않는다', () => {
+    let r = byeonhanMini(7)
+    const put = (what: 'paddy' | 'yard', at?: number): void => {
+      r.stock[r.player]!.grain = 100000
+      r = advance(r, [{ ...work(r, what, sitesOf(r.nodes['our-cap']).length), ...(at !== undefined ? { at } : {}) } as Order]).next
+      for (let i = 0; i < 12 && (r.works ?? []).length > 0; i++) r = advance(r, []).next
+    }
+    const n0 = sitesOf(r.nodes['our-cap']).length
+    put('paddy', 3)
+    assert.deepEqual(plotsOf(sitesOf(r.nodes['our-cap'])).slice(n0), [3])
+    const before = plotsOf(sitesOf(r.nodes['our-cap']))
+    put('yard')
+    const after = plotsOf(sitesOf(r.nodes['our-cap']))
+    assert.deepEqual(after.slice(0, before.length), before)
+    assert.equal(new Set(after).size, after.length)
+    assert.deepEqual(plotsOf([{ what: 'paddy', lv: 1 }, { what: 'yard', lv: 2 }]), [0, 1]) // 옛 저장
+    assert.deepEqual(plotsOf([{ what: 'paddy', lv: 1, at: 2 }, { what: 'yard', lv: 2, at: 2 }]), [2, 0]) // 겹친 값
+  })
+})
 
 /** 일터 주문을 넣고 다 설 때까지 돌린다 */
 function build(r0: Realm, what: 'paddy' | 'yard', lot?: number): Realm {

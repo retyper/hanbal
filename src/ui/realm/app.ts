@@ -2,6 +2,7 @@ import { lobbyFilm } from './title-film.ts'
 import { awakeningVisible } from '../../realm/awakening.ts'
 import { AWAKENING_KEY, campaignAwakeningProofs, checkpointCampaignAwakening, freezePalisadeAwakening, mergeAwakeningProofs, readAwakeningProfile, setHeroAwakeningAppearance } from './awakening-store.ts'
 import { mapSquad } from './map-unit.ts'
+import { homesN, menN } from '../../i18n/heads.ts'
 import { hasAwakeningTrial, legacyAwakeningOpen } from '../../realm/trial-rules.ts'
 import { kitOfSprite } from '../../raid/hero-kit.ts'
 import { josa } from '../../core/josa.ts'
@@ -13,6 +14,7 @@ import { trialBlock, completeTrial } from '../../realm/awakening-trial.ts'
 import { introOf, openingHint } from '../../realm/data/campaign-intros.ts'
 import { campaignRaidOpen as raidOpen, markRaid, noteRaidIntro, raidIntroOpen, raidMonthHeroes, raidMonthOpen, raidUsed } from '../../realm/raid-month.ts'
 import { bountyReward, grantRaidBounty, mapRaidBounty, recentRaidWins, type RaidBounty } from '../../realm/raid-bounty.ts'
+import { SPIRIT_STAGES, sendSpirit, sendWhy, spiritOf, spiritReward, winSpirit, type Spirit } from '../../realm/spirit.ts'
 import { JINWI_TALE, isJinwiTaleCampaign, jinwiTaleOf, noteJinwiTale, winJinwiTale } from '../../realm/raid-tale.ts'
 import { RAID_BANNER_CSS, raidBannerHtml } from './raid-banner.ts'
 /**
@@ -52,7 +54,7 @@ import {
 } from '../../realm/data/prose.ts'
 import { canEscort, envoyChanceFor, envoyClash, envoyOptions, favorOf, friendly, jointTargets, lentEta, openAsks, relationOf } from '../../realm/diplomacy.ts'
 import {
-  GOODS, armCost, buildCost, canBuild, canGuard, draftCost, draftIronCost, draftLimit, draftNeeds, draftPay, goodOf, guardCost, hhGrowth, isCoast, militiaMen, nextBuild, nodeHarvest, nodeYield, nodeSpecials, upkeepOf, riteAllowed, riteCost,
+  GOODS, addGood, armCost, buildCost, canBuild, canGuard, draftCost, draftIronCost, draftLimit, draftNeeds, draftPay, goodOf, guardCost, hhGrowth, isCoast, militiaMen, nextBuild, nodeHarvest, nodeYield, nodeSpecials, upkeepOf, riteWhy, riteCost,
   autoFlows, crowdOf, migratePath, fieldMul, homeRoom, inboundOf, inboundRate, isRiverside, placeLimit, placeNodes, workMul,
   goodsWorth,
   callCost, callLimit, callWhy, draftWhy, grainAtSeasonEnd, isWoody, shareOpen, stockOf, freeSite, soilOf,
@@ -67,7 +69,7 @@ import { draftScouts, parseScoutKeep, scoutCap, scoutTargets, townCount, watched
 import { NIGHT_OPS, PLOT_OPS, exposeChance, assassinArrows, assassinBow, assassinGuard, bowUpCost, escapeChance, plotAgents, plotCap, plotChance, plotCost, plotTargets, rescueGuard } from '../../realm/plots.ts'
 import { allianceWhy, leaderOf, tookRecently, truceWhy, winningAgainst } from '../../realm/stance.ts'
 // 등용 대사 — 장수마다 한 마디 (형 10-24: "장수마다 각각 등용 대사 개성 있고 다양하고 독특하게")
-import { startRegion } from '../../realm/data/regions/index.ts'
+import { placeOf, startRegion } from '../../realm/data/regions/index.ts'
 import { hireLine } from '../../i18n/hire.ts'
 import { seatWhyL } from '../../i18n/seat-why.ts'
 import { DESTS, DEST_IDS, EXP_SEASONS, destReachable, expAmount, expBlock, expOdds, onExpedition } from '../../realm/expedition.ts'
@@ -96,7 +98,7 @@ import { LEAGUE_CSS, leagueChipHtml, leagueToastHtml } from './league.ts'
 import { BOND_CSS, endBondsHtml } from './bonds.ts'
 import { DEX_CSS, clanHeroes, dexHtml, dexToastHtml, loadDex, recordDex, toggleDexAwake, type DexBoard } from './dex.ts'
 import { recBurst, recCss, recDot, recsOf, syncBook, visitRec, workRec, yardHasUpgrade, type Rec } from './recommend.ts'
-import { loadMeta } from '../../raid/meta.ts'
+import { loadMeta, stageOpen } from '../../raid/meta.ts'
 import { DEX_AWOKE, DEX_SERVED, dexCatalog, heroGrade } from '../../realm/dex.ts'
 import { DRILL_CSS, drillLevel, engraveRun, hasDrill, hydrateDrillFaces, loadDrill, raiseHero, yardAct, yardAfterPaint, yardBack, yardHtml, yardRaised, yardReset, yardSearch, yardStripHtml, yardBeforePaint, type DrillKit } from './drill.ts'
 import { applyDrill, earnedOf } from '../../realm/drill.ts'
@@ -143,7 +145,7 @@ import { SAVE_CSS, saveBoxHtml, type SaveAsk } from './savebox.ts'
 import { defaultLabel, type SaveMeta } from './saves.ts'
 import { nationKit } from './kitcolor.ts'
 import { handsOf, idleHeroes, ownHand, ownHandsIn } from '../../realm/hands.ts'
-import { pactOf } from '../../realm/suzerain.ts'
+import { pactOf, suzerainOpen } from '../../realm/suzerain.ts'
 import { ironOf, riteOf } from '../../realm/paths.ts'
 import { diploTips, type DiploTip } from '../../realm/advice.ts'
 import { MOOD_CSS, MOOD_WORD, moodImg, moodOf } from './mood.ts'
@@ -157,7 +159,7 @@ import { reportEn } from '../../i18n/story-en.ts'
 import { openCredits } from './credits.ts'
 import { playEnding, playOpening } from './opening.ts'
 import { playTrailer } from './trailer.ts'
-import { BOARDS, FRONT_CSS, PROLOGUE_STEPS, cutImg, prologueBeats, chronicleOf, customsHtml, winNeed, boardHtml, detailHtml, endingHtml, nationsHtml, prologueHtml, slotsHtml, titleHtml, type FrontKit, type History, type SlotInfo } from './front.ts'
+import { BOARDS, FRONT_CSS, PROLOGUE_STEPS, cutImg, prologueBeats, chronicleOf, customsHtml, winNeed, boardHtml, detailHtml, endingHtml, firstNation, sideNation, pickable, prologueHtml, slotsHtml, titleHtml, type FrontKit, type History, type SlotInfo } from './front.ts'
 import { SCENE_SOUND, VOLUME_CSS, makeMusic, playOnce, preRoll, setSoundVolume, snd, sndFile, soundVolume, tapSlot, volumeRowsHtml, warmOnce } from './sound.ts'
 import { exileArt, exileBeats, fugitiveBeats, quarrelArt, quarrelBeats, romanceBeats, romanceFlip, sayOfBeat } from './card-lines.ts'
 import { HERO_POOL } from '../../realm/data/heroes-pool.ts'
@@ -167,14 +169,14 @@ import { haptics } from '../haptics.ts'
 import { loadTip, tipHtml, tipReadMs } from './loadtips.ts'
 import { worldMapReady } from './worldmap.ts'
 import { loadBar } from './loadbar.ts'
-import { WORKS, clearBlocked, clearCost, houseRoomShare, lotCap, lotOf, lvGain, lvOf, sitesOf, workBlocked, workCost, workEffect, workOptions, worksOf, type WorkWhat } from '../../realm/works.ts'
+import { WORKS, clearBlocked, clearCost, houseRoomShare, lotCap, lotOf, lvGain, lvOf, plotsOf, sitesOf, workBlocked, workCost, workEffect, workOptions, worksOf, type WorkWhat } from '../../realm/works.ts'
 import { SEATS, SEAT_DEFS as SEAT_DEFS_KO, autoDraftOn, canPalace, heroSeat, palaceBlocked, palaceCost, palaceTier, seatBlocked, seatDraftMul, seatFx as seatFxKo, seatHero, seatOpen, type PalaceTier, type Seat } from '../../realm/palace.ts'
 import { WONDERS, WONDER_ORDER, canWonder, feastBlocked, feastNext, feastOdds, feastPour, greatOpen, rivalWonders, wonderBlocked, wonderEffect, wonderNode, wonderStageCost, wonderWorkOf, type FeastGot, type WonderId } from '../../realm/wonders.ts'
 import { postGain, withPosts } from '../../realm/postgain.ts'
 import { hasScale, marketIn, marketOf, scaleBuyPrice, scaleLimit, scaleRoom, scaleSellPrice, sellCap, sellLimit, sellPrice, wishReady, WISH_GRADE_NAME, type Offer } from '../../realm/merchant.ts'
 import { QUALITY_CSS, gfxRowHtml, quality, setGfxPref, startQuality } from './quality.ts'
 import { CAPFX_CSS, playCaptureFx, type CapFxCast, type CapFxFig } from './capturefx.ts'
-import { canTrap, trapCost, TRAP_KINDS, trapsAt } from '../../realm/traps.ts'
+import { trapCost, TRAP_KINDS, trapsAt } from '../../realm/traps.ts'
 import { perfClear, perfRowHtml, perfText, startPerfLog } from './perflog.ts'
 import { HOWWIN_CSS, bannerHtml, closeHowWin, howWinDue, howWinMark, lessons, lossOf, openLessons, showBanner, syncPin, type HowKit, type LessonGo, type Loss } from './howwin.ts'
 import type { Side, SyncState } from '../../net/sync.ts'
@@ -188,6 +190,7 @@ freezePalisadeAwakening(localStorage)   // 12-08 각성 문을 바꾸기 전에 
 /** 이름표 표 — 한국어 표는 그대로, 화면만 말에 맞게 (src/i18n/names.ts) */
 const GOOD_NAME = nameTable('good', GOOD_NAME_KO)
 const BUILD_NAME = nameTable('build', BUILD_NAME_KO)
+const BUILD_ORDER = ['palisade', 'earthwall', 'moat'] as const satisfies readonly BuildWhat[]
 const UNIT_NAME = nameTable('unit', UNIT_NAME_KO)
 const ASK_NAME = nameTable('ask', ASK_NAME_KO)
 const ASK_KIND_NAME = nameTable('askKind', ASK_KIND_NAME_KO)
@@ -522,7 +525,7 @@ type Ask = EnvoyAsk
 type Envoy = Extract<Order, { kind: 'envoy' }>
 type Sheet =
   | { kind: 'army' } | { kind: 'draft' } | { kind: 'people' } | { kind: 'diplo' } | { kind: 'scout' } | { kind: 'nation' } | { kind: 'help' }
-  | { kind: 'route'; id: string } | { kind: 'node'; id: string } | { kind: 'heroes' } | { kind: 'hero'; id: string } | { kind: 'log' } | { kind: 'place' } | { kind: 'market' }
+  | { kind: 'route'; id: string } | { kind: 'node'; id: string } | { kind: 'heroes' } | { kind: 'hero'; id: string } | { kind: 'log' } | { kind: 'place' } | { kind: 'market' } | { kind: 'defense'; id: string }
 
 /** 지금 사이가 뜻하는 것 — 나라 카드 밑 한 줄 */
 const REL_NOW = {
@@ -701,7 +704,7 @@ function townCam(nd: HTMLElement | null | undefined, cls: 'tvdive' | 'tvrise'): 
 }
 const bust = (h: Hero | undefined, cls = 'face'): string =>
   h !== undefined && faceFile(h.id) !== undefined ? `<img class="${cls}" src="${ART}bust/${faceFile(h.id)}.jpg" alt="">` : `<span class="${cls} noface"></span>`
-/** 바탕을 지운 서 있는 초상 (bust-cut · 궁전 조정 자리 등) — 초상이 없으면 둥근 얼굴 */
+/** 둘레를 흐린 서 있는 초상 (front.cutImg · 궁전 조정 자리 등) — 초상이 없으면 둥근 얼굴 */
 const standing = (h: Hero | undefined, cls = 'face'): string =>
   h !== undefined && faceFile(h.id) !== undefined ? cutImg(`${ART}bust/${faceFile(h.id)}.jpg`) : bust(h, cls)
 /** 우리 나라 — 깃발마다 금빛 후광을 두른다 (형 2026-10-20: "사용자의 나라는 로그에서 아이콘도 뭔가 후광이 있거나 특별하게 … 내나라가 어느나란지도 모르겠어서") */
@@ -737,6 +740,19 @@ function boardRuler(region: RegionId, nation: string): string | undefined {
     BOARD_RULERS.set(region, m)
   }
   return m[nation]
+}
+
+/** 나라 고르기의 지도 · 우리 도읍과 이 판의 모든 도읍 자리 (자유판은 겨룰 나라만 남기므로 빈 옛터까지 고을 id 로 찾는다) */
+const BOARD_SEATS = new Map<string, readonly [number, number] | undefined>()
+const BOARD_CAPS = new Map<RegionId, ReadonlyArray<readonly [number, number]>>()
+function boardSeats(region: RegionId, nation: string): { mine: readonly [number, number] | undefined; all: ReadonlyArray<readonly [number, number]> } {
+  const key = `${region}|${nation}`
+  if (!BOARD_SEATS.has(key)) {
+    const r = startRegion(region, 1, nation)
+    BOARD_SEATS.set(key, placeOf(region, r.factions[nation]?.capital ?? ''))
+    if (!BOARD_CAPS.has(region)) BOARD_CAPS.set(region, nationsOf(region).length < 2 || chapterOfRegion(region) !== undefined ? [] : Object.keys(r.nodes).filter((x) => x.endsWith('-cap')).flatMap((x) => { const p = placeOf(region, x); return p !== undefined ? [p] : [] }))
+  }
+  return { mine: BOARD_SEATS.get(key), all: BOARD_CAPS.get(region)! }
 }
 
 function nationFace(id: string, cls = 'nface', ruler?: string): string {
@@ -787,7 +803,7 @@ const DRILL_KIT: DrillKit = {
 
 /** 판의 앞과 끝(front.ts)이 쓰는 그림 손 */
 const KIT: FrontKit = {
-  art: ART, esc, icon, nations: nationsOf, face: nationFace, boardRuler,
+  art: ART, esc, icon, nations: nationsOf, face: nationFace, boardRuler, seats: boardSeats,
   emblem: (f, cls) => emblem(f, cls),
   bust: (id) => (faceFile(id) !== undefined ? `${ART}bust/${faceFile(id)}.jpg` : null),
   rulerBust: (id, ruler) => { const hid = ruler ?? LIVE_RULER[id] ?? rulerId(id), file = hid !== undefined ? faceFile(hid) : undefined; return file !== undefined ? `${ART}bust/${file}.jpg` : null },
@@ -823,7 +839,7 @@ export interface PastGame {
   readonly seed?: number
 }
 
-type Front = { kind: 'title' } | { kind: 'boards' } | { kind: 'nations'; region: RegionId } | { kind: 'detail'; region: RegionId; id: string } | { kind: 'annals' }
+type Front = { kind: 'title' } | { kind: 'boards' } | { kind: 'detail'; region: RegionId; id: string } | { kind: 'annals' }
   /** 도감 — back: 돌아갈 판 바깥 화면 (null 이면 판으로) */
   | { kind: 'dex'; board: DexBoard; sel: string | null; back: Front | null }
   /** 단련터 — 끝 화면(end)에서 오면 그 판의 우리 장수, 첫 화면(title)에서 오면 단련 기록이 있는 모두 (drill.ts · HERO-GROWTH ★ §C) */
@@ -831,7 +847,7 @@ type Front = { kind: 'title' } | { kind: 'boards' } | { kind: 'nations'; region:
   /** 옛 무덤 — 이긴 판의 상자 셋 (relics.ts · HERO-GROWTH ★ §B). fresh 면 방금 연 상자가 터진다 */
   | { kind: 'tomb'; fresh: boolean }
 
-export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm | null, before: Realm | null, report: Report | null, fresh?: boolean): void; cloudChanged(): void; introOver(): void; trailer(onDone?: () => void): boolean } {
+export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm | null, before: Realm | null, report: Report | null, fresh?: boolean): void; cloudChanged(): void; introOver(): void; trailer(onDone?: () => void): boolean; opening(): boolean } {
   const style = document.createElement('style')
   style.textContent = FIT_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + recCss() + LANDSCAPE_MAP_CSS + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
   document.head.appendChild(style)
@@ -879,6 +895,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   /** 켤 때의 차례(제작사 → 트레일러 → 로딩바)가 끝나 「아무 키나 누르세요」가 뜨기 전엔 음악을 안 튼다 (형 12-10 「hephaestosian 나올 때부터 나오던데 그러면 안 됨」) · 스플래시가 없는 쪽(?credits 등)은 처음부터 풀림 */
   let introHold = document.getElementById('splash') !== null
   const music = makeMusic(BASE, muted, () => introHold || root.querySelector('.nightov') !== null || openingOn, () => soundVolume('bgm')) // 밤 판·오프닝이 떠 있으면 조용히 — 밤 판은 제 소리를 낸다
+  const filmHooks = { muted, hush: (on: boolean): void => { openingOn = on; music.refresh() } }
   let warOn = false
   /** 줄 서 있거나 떠 있는 장면(사로잡음·등용·혼례…) 수 — 각성 연출은 이것이 다 걷힌 뒤에 (playScenes) */
   let scenesLeft = 0
@@ -1206,7 +1223,27 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   // 맡기기·이끌기는 나누기처럼 먼저 해 본 판에 든다 — 장수 카드가 바뀐 자리를 바로 보인다
   // 들이기도 든다 — 들인 떠돌이가 바로 우리 장수로 보이고 군대를 이끌 수 있게 (형: "들인다 했을때 바로 적용되어야 하고 군사배치에도 쓸수 있어야 함")
   const planWith = (ss: readonly Order[]): Realm => planned(realm!, [...armyOrders, ...ss, ...heroOrders.filter((o) => o.kind === 'hire' || o.kind === 'assign' || o.kind === 'lead')])
-  const plan = (): Realm => planWith(settles)
+  // 상인·저울과 이번 달 사고판 값은 곳간에 바로 든다 (형 12-14 「식량 모자랐는데 상인한테 팔아서 돈 마련했구만 그렇게 하자마자 제사가 안지내지고」)
+  const plan = (): Realm => {
+    const p = planWith(settles)
+    const got = tradeGain()
+    if (got !== null) for (const g of GOODS) addGood(p, me(), g, got[g])
+    return p
+  }
+  let tradeCache: { key: string; got: Record<Good, number> } | null = null
+  /** 이번 달 상인·저울과 사고팔아 곳간이 바뀌는 몫. 고른 것이 없으면 null */
+  function tradeGain(): Record<Good, number> | null {
+    const deals = musters.filter((o) => o.kind === 'sell' || o.kind === 'buy' || o.kind === 'scale')
+    if (deals.length === 0) return null
+    const key = JSON.stringify([realm!.season, realm!.stock[me()], deals])
+    if (tradeCache?.key !== key) {
+      const p = planned(realm!, soldFirst(deals))
+      tradeCache = { key, got: Object.fromEntries(GOODS.map((g) => [g, goodOf(p.stock[me()], g) - goodOf(realm!.stock[me()], g)])) as Record<Good, number> }
+    }
+    return tradeCache.got
+  }
+  /** 상인에게 판 값을 먼저 받는다. 그래야 그 곡식으로 이번 달 징병·개척·제사를 치른다 */
+  const soldFirst = (orders: readonly Order[]): Order[] => [...orders.filter((o) => o.kind === 'sell'), ...orders.filter((o) => o.kind !== 'sell')]
 
   // ───────── 개척단 — 꾸리기(party)·옮기기(partyGo) 명령은 settles 에 든다 (계획 판에 바로 보인다 · parties.ts)
   type FormOrder = Extract<Order, { kind: 'party' }>
@@ -1240,12 +1277,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   function left(): Record<Good, number> {
     const key = JSON.stringify([realm!.season, armyOrders, settles, heroOrders, musters, guards, guardAp, rite, plots, envoys])
     if (leftCache !== null && leftCache.key === key) return leftCache.st
-    const p = planned(realm!, [
+    const p = planned(realm!, soldFirst([
       // 큰 잔치는 굴림이 든 일이라 미리 해 보지 않는다 — 부을 곡식만 아래에서 뺀다 (결과가 먼저 보이지 않게)
       ...armyOrders, ...settles, ...musters.filter((o) => o.kind !== 'disband' && o.kind !== 'feast'),
       ...guards.map(guardOrder),
       ...heroOrders.filter((o) => o.kind === 'hire' || o.kind === 'assign' || o.kind === 'lead'),
-    ])
+    ]))
     const st = Object.fromEntries(GOODS.map((g) => [g, goodOf(p.stock[me()], g)])) as Record<Good, number>
     const pay = (c: { grain: number; iron: number } | null): void => {
       if (c !== null) { st.grain -= c.grain; st.iron -= c.iron }
@@ -1514,7 +1551,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const a = p.armies[o.army]
       if (a === undefined) return ''
       place = p.nodes[a.at]?.name ?? ''; what = tr('chan.leadWhat'); ic = 'unit-general'
-      men = `<span class="jmen">${icon('unit-spear', 'jri')}${headcount(forceOf(p, a)).toLocaleString('ko-KR')}</span>`
+      men = `<span class="jmen">${icon('unit-spear', 'jri')}${menN(headcount(forceOf(p, a)))}</span>`
     } else return ''
     const away = (o.kind === 'assign' ? o.node : p.armies[(o as { army: string }).army]?.at) !== far
     const inner = `${bust(h, 'jrf')}<b>${esc(h.name)}</b><i class="jarr">›</i>${icon(ic, 'jri')}<span class="jpl">${esc(place)}</span>${men}<small>${what}${away ? tr('chan.far') : ''}</small>`
@@ -1578,7 +1615,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
 
   function ordersNow(): Order[] {
     const p = plan()
-    const out: Order[] = [...armyOrders, ...settles, ...heroOrders, ...musters, ...councils]
+    const out: Order[] = soldFirst([...armyOrders, ...settles, ...heroOrders, ...musters, ...councils])
     for (const [army, c] of Object.entries(pick)) {
       const a = p.armies[army]
       if (c !== undefined && a !== undefined && a.march === null) out.push({ kind: 'march', army, edge: c.edge, ambush: c.ambush, ...(c.approach !== undefined ? { approach: c.approach } : {}), ...(c.ration !== undefined ? { ration: c.ration } : {}), ...(c.follow === true ? { follow: true } : {}), ...(c.adviser !== undefined ? { adviser: c.adviser } : {}) })
@@ -1630,7 +1667,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return [
       [tr('fr.w.conquest'), cl(held / Math.max(1, need))],
       // 맹주 — 손잡은 나라를 채우는 데 반, 맹약을 네 계절 버티는 데 반
-      [tr('fr.w.suzerain'), pact.score < pact.need || pact.vassals < P.realm.suzerainMinVassals ? cl(pact.score / Math.max(1, pact.need)) * 0.5 : 0.5 + cl(streak / S) * 0.5],
+      ...(!suzerainOpen(r) ? [] : [[tr('fr.w.suzerain'), pact.score < pact.need || pact.vassals < P.realm.suzerainMinVassals ? cl(pact.score / Math.max(1, pact.need)) * 0.5 : 0.5 + cl(streak / S) * 0.5] as [string, number]]),
       [tr('fr.w.iron'), io.gate ? cl(io.iron / Math.max(1, io.need)) : 0],
       [tr('fr.w.rite'), cl(Math.min(ri.chain / Math.max(1, ri.need), ri.hh / Math.max(1, ri.hhNeed)))],
     ]
@@ -1918,7 +1955,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const go =a.march !== null ? `<p>${esc(tr('hold.going', { to: r.nodes[a.march.to]?.name ?? '', when: arriveWhen(r, a.march.left) }))}</p>` : ''
     if (foe) return `<div class="whh">${emblem(a.faction)}<b>${esc(r.factions[a.faction]?.name ?? '')}</b><small>${tr('hold.enemyArmy')}</small></div>${go}<p class="whn">${tr('hold.pickToStrike')}</p>`
     const hero = a.hero !== null ? r.heroes[a.hero] : undefined
-    const rows = (Object.entries(a.mix) as [UnitKind, number][]).filter(([, n]) => n > 0).map(([k, n]) => `<span>${UNIT_NAME[k]}</span><b>${n}</b>`).join('')
+    const rows = (Object.entries(a.mix) as [UnitKind, number][]).filter(([, n]) => n > 0).map(([k, n]) => `<span>${UNIT_NAME[k]}</span><b>${menN(n)}</b>`).join('')
     return `<div class="whh">${bust(hero)}<b>${esc(armyName(r, a))}</b><small>${tr('hold.men', { n: headcount(forceOf(r, a)) })}</small></div>`
       + `<div class="wrwhy">${rows}<span>${tr('hold.morale')}</span><b class="${a.morale < P.realm.mapMoraleLow ? 'dn' : 'up'}">${Math.round(a.morale * 100)}%</b></div>${go}`
   }
@@ -2050,7 +2087,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // 계절 이름을 누르면 지난 기록 — 따로 있던 「지난 기록」 단추를 대신한다 (형 10-28: 그 자리만큼 목표 띠를 올려 지도를 넓게)
     return `<button class="tl" data-act="log-open" aria-label="${tr('top.logAria')}">${icon(SEASON_ICON[season], 'sic')}<b>${esc(dateLabel(r))}</b><i class="tlx">📜</i></button>`
       + `<div class="tr">${(['grain', 'iron', 'salt', 'wood', 'horse'] as const).filter((g) => g === 'grain' || g === 'iron' || goodOf(st, g) > 0).map((g) => goodStat(r, g, goodOf(st, g))).join('')}`
-      + `<span class="stat" data-fx="men" data-tip="${tr('top.men')}">${icon('unit-spear')}<b>${men}</b></span>`
+      + `<span class="stat" data-fx="men" data-tip="${tr('top.men')}">${icon('unit-spear')}<b>${menN(men)}</b></span>`
       + `<button class="stat nat" data-act="tab" data-tab="nation" aria-label="${esc(nation?.name ?? '')}" data-tip="${esc(nation?.name ?? '')}">${bust(r.heroes[r.factions[me()]?.ruler ?? rulerId(me())], 'tface')}${emblem(me())}<b>${esc(nation?.name ?? '')}</b></button></div>`
   }
 
@@ -2107,7 +2144,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const g = el.dataset['g'] ?? el.dataset['fx']!
       const b = el.querySelector('b')
       if (b === null) continue
-      const to = Number(b.textContent)
+      const to = Number((b.textContent ?? '').replaceAll(',', '')) // 군사 수는 쉼표가 찍힌다
+      const fmt = (v: number): string => (g === 'men' ? v.toLocaleString('ko-KR') : String(v))
       const from = lastTop.get(g)
       lastTop.set(g, to)
       if (from === undefined || from === to || fresh || still) continue
@@ -2116,7 +2154,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (root.querySelectorAll('.top .dpop').length < P.realm.fxPopMax) {
         const pop = document.createElement('i')
         pop.className = `dpop ${d > 0 ? 'up' : 'down'}`
-        pop.textContent = `${d > 0 ? '+' : '−'}${Math.abs(d)}`
+        pop.textContent = `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}`
         pop.style.animationDelay = `${wait}ms`
         el.appendChild(pop)
         pop.addEventListener('animationend', () => pop.remove())
@@ -2128,14 +2166,14 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       void el.offsetWidth
       el.classList.add(d > 0 ? 'bump' : 'dent')
       const dur = turn ? P.realm.uiRollMs : P.realm.uiRollPlanMs
-      b.textContent = String(from)
+      b.textContent = fmt(from)
       const t0 = performance.now() + wait
       const step = (now: number): void => {
         const k = Math.max(0, Math.min(1, (now - t0) / dur))
         const e = 1 - (1 - k) ** 3
-        b.textContent = String(Math.round(from + d * e))
+        b.textContent = fmt(Math.round(from + d * e))
         if (k < 1 && b.isConnected) requestAnimationFrame(step)
-        else b.textContent = String(to)
+        else b.textContent = fmt(to)
       }
       requestAnimationFrame(step)
     }
@@ -2195,7 +2233,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     for (const p of partiesOf(r, me())) if (p.march !== null) marches.push({ from: p.march.from, to: p.march.to, edge: p.march.edge, left: realm!.parties?.[p.id]?.march != null ? p.march.left : null, people: true })
     const ps = partySel !== '' ? r.parties?.[partySel] : undefined
     // 척후를 보낸 고을은 고른 고을처럼 금빛 고리를 돌리지 않는다 — 작은 「척후」 표만 (형 10-27: "클릭하라고 지시하는 것 같다")
-    const sel = ps !== undefined ? (ps.march?.from ?? ps.at) : sheet?.kind === 'node' ? sheet.id : ring
+    const sel = ps !== undefined ? (ps.march?.from ?? ps.at) : sheet?.kind === 'node' || sheet?.kind === 'defense' ? sheet.id : ring
     // 지도에서 바로 움직인다 (형: "다른게임에서는 지도에서 바로 배치 조절하는거 같은데") — 말을 누르고, 밝아진 고을을 누른다
     // 길 위의 군대도 말을 둔다 — 길 가운데쯤에 (형: "내 군대 번예연이 군대가 지도에서 안보임")
     const tokens: MapToken[] = [...sorted(Object.values(r.armies)).filter((a) => a.faction === me()), ...lentToMe(r)].map((a) => {
@@ -2316,8 +2354,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     for (const l of report?.lines ?? []) if (l.kind === 'haul' && l.faction === me()) hauled.set(l.node, l.goods)
     if (hauled.size > 0 && haulRung !== r.season) { haulRung = r.season; window.setTimeout(() => ding(snd('coins'), P.realm.haulCoinVol), 500) }
     // 열전 표적 · 평정한 고을 (realm/raid-bounty.ts · 형 11-22) — 판의 셈은 읽지 않는다 · 화면만
-    const bty = mapRaidBounty(r)
-    const raidMap = { bounty: bty === null ? null : { node: bty.node, stage: bty.stage, open: raidMonthOpen(r) }, pacified: recentRaidWins(r).map((w) => ({ node: w.node, stage: w.stage, fresh: w.t === r.season })) }
+    const spirit = spiritNow(r), bty = spirit ?? mapRaidBounty(r)
+    const raidMap = { bounty: bty === null ? null : { node: bty.node, stage: bty.stage, open: raidMonthOpen(r), ...(spirit !== null ? { spirit: tr(`spirit.name.${spirit.stage}`) } : {}) }, pacified: recentRaidWins(r).map((w) => ({ node: w.node, stage: w.stage, fresh: w.t === r.season })) }
     return mapHtml(r, me(), ART, marches, sel, focus, tokens, targets, fr, stl, burn, going, taken, held, scouts, hauled, raidMap)
   }
 
@@ -2481,12 +2519,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         + `${bought > 0 ? `<button class="btn ghost" data-act="buyx" data-offer="${o.id}">−</button>` : ''}</div>`
     }
     const ps = pendingSell()
+    const base = planWith(settles) // 팔 몫은 이번 달 거래를 얹기 전 곳간에서 센다 (고른 몫은 아래에서 뺀다)
     const room = Math.max(0, sellCap(r, me()) - m.sold - ps.grain)
     h += `</div><h3>${tr('mk.sellHead')}</h3><p class="mute">${tr('mk.room', { n: room })}</p><div class="mkls">`
     for (const g of ['salt', 'iron', 'wood', 'horse'] as const) {
-      const have = Math.floor(goodOf(r.stock[me()], g)) - (ps.by[g] ?? 0)
+      const have = Math.floor(goodOf(base.stock[me()], g)) - (ps.by[g] ?? 0)
       const per = sellPrice(g, 10) / 10
-      const lim = Math.max(0, Math.min(have, per > 0 ? Math.floor(room / per) : 0, sellLimit(r, me(), g) - (ps.by[g] ?? 0)))
+      const lim = Math.max(0, Math.min(have, per > 0 ? Math.floor(room / per) : 0, sellLimit(base, me(), g) - (ps.by[g] ?? 0)))
       if (have <= 0 && (ps.by[g] ?? 0) === 0) continue
       const ten = Math.min(10, lim)
       h += `<div class="mkrow">${icon(GOOD_ICON[g], 'wki')}<div class="mkt"><b>${GOOD_NAME[g]} ${have}</b><small class="mute">${ps.by[g] !== undefined ? tr('mk.sellPlan', { n: ps.by[g]! }) : ''}${tr('mk.per10', { n: sellPrice(g, 10) })}</small></div>`
@@ -2980,7 +3019,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const when = a.march !== null ? (a.march.left <= 1 ? tr('foe.nextTurn', { turn: turnWord(r) }) : tr('foe.after', { when: turnsLabel(r, a.march.left) })) : ''
     const head = to !== '' ? tr('foe.headTo', { nation, to, when }) : tr('foe.head', { nation })
     if (!foeKnown(r, a)) return tr('foe.unknown', { head, from: r.nodes[a.march?.from ?? a.at]?.name ?? '' })
-    const mix = (Object.entries(a.mix) as Array<[UnitKind, number]>).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${UNIT_NAME[k]} ${v}`).join(' · ')
+    const mix = (Object.entries(a.mix) as Array<[UnitKind, number]>).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${UNIT_NAME[k]} ${menN(v)}`).join(' · ')
     const hero = a.hero !== null ? r.heroes[a.hero] : undefined
     return tr('foe.known', { head, n: headcount(forceOf(r, a)), mix, hero: hero !== undefined ? tr('foe.hero', { name: hero.name }) : tr('foe.noHero') })
   }
@@ -3128,8 +3167,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const v = sortieD.take[k] ?? 0
       const step = Math.max(5, Math.round(n / 10 / 5) * 5)
       h += `<div class="sprow">${icon(UNIT_ICON[k])}<span class="spn">${UNIT_NAME[k]}</span><span class="stepper sm">`
-      h += `<button data-act="sq" data-army="${a.id}" data-kind="${k}" data-d="${-step}">−</button><b>${v}</b>`
-      h += `<button data-act="sq" data-army="${a.id}" data-kind="${k}" data-d="${step}">+</button></span><span class="mute">/ ${n}</span></div>`
+      h += `<button data-act="sq" data-army="${a.id}" data-kind="${k}" data-d="${-step}">−</button><b>${menN(v)}</b>`
+      h += `<button data-act="sq" data-army="${a.id}" data-kind="${k}" data-d="${step}">+</button></span><span class="mute">/ ${menN(n)}</span></div>`
     }
     h += mode === 'split'
       ? `<div class="spsum">${tr('cn.splits', { sent, rest: total - sent })}</div>`
@@ -3238,7 +3277,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const hero = a.hero !== null ? r.heroes[a.hero] : undefined
       const leadChip = hero !== undefined ? `<span class="pch ${p.parts.lead >= 1.15 ? 'good' : ''}" data-tip="${esc(lead)}">${bust(hero, 'pchf')}${p.parts.lead >= 1.15 ? '<i>★</i>' : ''}</span>` : `<span class="pch bad" data-tip="${esc(lead)}">${icon('unit-general', 'pchi')}<i>✕</i></span>`
       const morCls = p.parts.morale < 0.9 ? 'bad' : p.parts.morale > 1.05 ? 'good' : ''
-      const chips = `<span class="pch" data-tip="${tr('gear.men', { n: headcount(forceOf(r, a)) })}">${icon(UNIT_ICON.spear, 'pchi')}<b>${headcount(forceOf(r, a)).toLocaleString('ko-KR')}</b></span>`
+      const chips = `<span class="pch" data-tip="${tr('gear.men', { n: headcount(forceOf(r, a)) })}">${icon(UNIT_ICON.spear, 'pchi')}<b>${menN(headcount(forceOf(r, a)))}</b></span>`
         + `<span class="pch" data-tip="${esc(gear)}">${icon(GEAR_IC[near], 'pchi')}<b>${esc(TIER_NAME[near])}</b></span>`
         + leadChip
         + `<span class="pch ${morCls}" data-tip="${esc(mor)}">${icon(p.parts.morale < 0.9 ? 'status-morale-down' : 'status-morale-up', 'pchi')}<span class="pmb"><i style="width:${Math.round(Math.max(0.05, Math.min(1, p.parts.morale / 1.3)) * 100)}%"></i></span></span>`
@@ -3250,7 +3289,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     for (const [k, rows] of Object.entries(kitLines(a)) as Array<[UnitKind, Array<{ tier: Equip; n: number }>]>) {
       const n = rows.reduce((s, x) => s + x.n, 0)
       if (n <= 0) continue
-      h += `<div class="kitrow">${icon(UNIT_ICON[k])}<b>${UNIT_NAME[k]} ${n}</b><span class="kt">${rows.slice().reverse().map((x) => `${esc(GEAR_NAME[k]?.[x.tier] ?? TIER_NAME[x.tier])} ${x.n}`).join(' · ')}</span>`
+      h += `<div class="kitrow">${icon(UNIT_ICON[k])}<b>${UNIT_NAME[k]} ${menN(n)}</b><span class="kt">${rows.slice().reverse().map((x) => `${esc(GEAR_NAME[k]?.[x.tier] ?? TIER_NAME[x.tier])} ${menN(x.n)}`).join(' · ')}</span>`
       const ac = canArm ? armCost(r, a.id, k) : null
       const on = musters.some((o) => o.kind === 'arm' && o.army === a.id && o.unit === k)
       if (ac !== null) {
@@ -3324,7 +3363,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const disbanding = musters.some((o) => o.kind === 'disband' && o.army === a.id)
       const fresh = freshArmy === a.id
       h += `<div class="acard${fresh ? ' fresh' : ''}">${bust(hero)}<div class="ab">${fresh ? `<div class="banner good">${goWord(r, a, pick[a.id]?.edge)}: ${pick[a.id] !== undefined && r.edges[pick[a.id]!.edge] !== undefined ? tr('as.leaving', { to: esc(r.nodes[otherEnd(r.edges[pick[a.id]!.edge]!, a.at)!]?.name ?? '') }) : tr('as.stays')}</div>` : ''}<div class="an"><b>${esc(armyName(r, a))}</b>`
-      h += `<span class="mute">${esc(r.nodes[a.at]?.name ?? '')} · ${tr('dy.count', { n: headcount(forceOf(r, a)) })}</span></div><div class="units">`
+      h += `<span class="mute">${esc(r.nodes[a.at]?.name ?? '')} · ${tr('hold.men', { n: headcount(forceOf(r, a)) })}</span></div><div class="units">`
       h += `</div>${gearBlock(r, a)}`
       if (realm!.armies[a.id] === undefined) h += `<div class="mute">${tr('as.split', { turn: turnWord(realm!) })}</div>`
       if (a.march !== null) {
@@ -3496,9 +3535,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (ic !== null) h += `<label class="chk"><input type="checkbox" data-act="diron" data-node="${n.id}" ${draftIron[n.id] === true ? 'checked' : left().iron < ic.iron ? 'disabled' : ''}> ${tr('dc.equip', { gear: esc(GEAR_NAME[unit]?.[ic.to] ?? TIER_NAME[ic.to]), cost: costHtml({ iron: ic.iron }) })}</label>`
       // 뽑은 만큼 일손이 빠진다 (season.draftArmy · draftHHPerMan) — 글 대신 집 ▼ 칩 (가을걷이는 봄 띠가 이미 말한다)
       const hhLoss = Math.round(want * P.realm.draftHHPerMan)
-      h += `<div class="stepper"><button data-act="dn" data-node="${n.id}" data-d="${-step}">−</button><b>${want}</b>`
+      h += `<div class="stepper"><button data-act="dn" data-node="${n.id}" data-d="${-step}">−</button><b>${menN(want)}</b>`
       h += `<button data-act="dn" data-node="${n.id}" data-d="${step}">+</button><span class="mute">${tr('dc.max', { n: lim })}</span>${lim < militiaMen(r, n.id) ? limWhyHtml(draftWhy(r, me(), n.id, unit), unit) : ''}${costHtml({ grain: Math.ceil(dp.grain), ...(dp.iron > 0 ? { iron: dp.iron } : {}) })}`
-      h += `${hhLoss > 0 ? `<span class="cost"><b class="cg" title="${tr('dc.hh', { n: hhLoss })}"><i>▼</i>${icon('settle-farm-village', 'cgi')}${hhLoss}</b></span>` : ''}</div>`
+      h += `${hhLoss > 0 ? `<span class="cost"><b class="cg" title="${tr('dc.hh', { n: hhLoss })}"><i>▼</i>${icon('settle-farm-village', 'cgi')}${homesN(hhLoss)}</b></span>` : ''}</div>`
       // 뽑기 단추는 숫자 줄 밑에 크게 한 줄 — 이게 뽑는 단추라고 바로 알게 (형 10-27)
       h += `<div class="btns dgo"><button class="btn pri men wide" data-act="draft" data-node="${n.id}"${want <= 0 ? noBtn(lim > 0 ? tr('dc.pickN') : unitWhy(unit)) : ''}>${tr('dc.draftN', { n: want })}</button></div>`
       h += mine()
@@ -3886,6 +3925,42 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }).join('')
   }
 
+  /**
+   * 방어: 목책 · 흙성 · 해자 · 함정을 한 자리에 모은다 (형 12-14 「마을 방어 관련된건 방어버튼으로 하고」). 고을 둘레의 「방어」 단추가 이 자리로 온다.
+   * 규칙은 그대로다. 짓는 것은 한 번에 하나, 함정은 목책을 두른 고을에만.
+   */
+  function defenseHtml(r: Realm, id: string): string {
+    const n = r.nodes[id]
+    if (n === undefined || n.owner !== me()) return ''
+    const going = (r.builds ?? []).find((b) => b.node === id), next = nextBuild(r, id), st = left()
+    const tile = (o: { act: string; what: string; ic: string; name: string; does: string; state: string; on?: boolean; done?: boolean; no?: string }): string =>
+      `<button class="dfb${o.on ? ' on' : ''}${o.done ? ' done' : ''}" data-act="${o.act}" data-node="${id}" data-what="${o.what}"${o.no ? noBtn(o.no) : ''}>${icon(o.ic)}<span><b>${o.name}</b><small>${o.does}</small><i>${o.state}</i></span></button>`
+    const walls = BUILD_ORDER.filter((w) => w !== 'earthwall' || n.tags.includes(w) || next === w || going?.what === w).map((w) => {
+      const base = { act: 'build', what: w, ic: w === 'moat' ? 'settle-moat' : 'settle-palisade', name: BUILD_NAME[w], does: tr(`def.${w}Does`) }
+      if (n.tags.includes(w)) return tile({ ...base, done: true, state: tr('def.stands'), no: tr('def.stands') })
+      if (going?.what === w) return tile({ ...base, on: true, state: tr('def.left', { when: turnsLabel(r, Math.max(1, going.done - r.season + 1)) }), no: buildWhy(r, id, w) })
+      if (going !== undefined || next !== w) return tile({ ...base, state: tr('def.after', { what: BUILD_NAME[going?.what ?? next ?? 'palisade'] }), no: tr('def.after', { what: BUILD_NAME[going?.what ?? next ?? 'palisade'] }) })
+      const on = musters.some((o) => o.kind === 'build' && o.node === id), c = buildCost(w, r, me())
+      const ok = on || (canBuild(r, me(), id, w) && st.wood >= c.wood && st.grain >= c.grain)
+      return tile({ ...base, on, state: on ? tr('def.starts', { when: turnsLabel(r, seasons(r, 1)) }) : `${costHtml({ wood: c.wood, grain: c.grain })}<u>${turnsLabel(r, seasons(r, 1))}</u>`, ...(ok ? {} : { no: buildWhy(r, id, w) }) })
+    })
+    const fenced = n.tags.includes('palisade')
+    const traps = TRAP_KINDS.map((k) => {
+      const c = trapCost(n, k), have = `${trapsAt(n, k)}/${P.field.trapSetMax}`
+      const base = { act: 'trap', what: k, ic: `settle-${k}`, name: `${tr(`trap.${k}`)}${fenced ? ` <em class="num">${have}</em>` : ''}`, does: tr(`trap.${k}Does`) }
+      if (!fenced) return tile({ ...base, state: tr('def.after', { what: BUILD_NAME.palisade }), no: tr('trap.need') })
+      if (c === null) return tile({ ...base, done: true, state: tr('def.laid'), no: tr('trap.full', { what: tr(`trap.${k}`) }) })
+      const on = musters.some((o) => o.kind === 'trap' && o.node === id && o.what === k)
+      const ok = on || (Object.entries(c) as Array<[Good, number]>).every(([g, v]) => st[g] >= v)
+      return tile({ ...base, on, state: on ? tr('def.laying') : costHtml(c), ...(ok ? {} : { no: shortOf(c) || tr('bw.cant') }) })
+    })
+    let h = `<div class="defcard"><h3>${icon('settle-palisade', 'wki')} ${tr('def.title')} · ${esc(n.name)}</h3><div class="dfgrid">${walls.join('')}${traps.join('')}</div>`
+    // 맞닿은 고을 한꺼번에: 고을마다 같은 목책을 하나씩 누르는 잡일을 걷는다 (형 11-03: "다 똑같은 목책만 일일이 지어 줘야 하고 귀찮은데")
+    const all = wallPlan(r)
+    if (all.list.length > 1) h += `<div class="btns"><button class="btn" data-act="wallall"${all.ok ? '' : noBtn(all.why)}>${icon('settle-palisade', 'wki')}${tr('node.wallAll', { n: all.list.length })} ${costHtml({ wood: all.wood, grain: all.grain })}</button></div>`
+    return `${h}<p class="mute">${tr('trap.note')}</p></div>`
+  }
+
   /** 남과 맞닿은 우리 고을 가운데 지금 두를 수 있는 곳 — 「한꺼번에 두르기」 (값은 이미 고른 것 뒤에 남는 곳간으로 센다) */
   function wallPlan(r: Realm): { list: Array<{ node: string; what: BuildWhat }>; wood: number; grain: number; ok: boolean; why: string } {
     const front = (id: string): boolean => Object.values(r.edges).some((e) => {
@@ -3959,12 +4034,15 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     h += `<div class="mute">${tr('rt.need')}</div>`
     // 무엇을 내고 무엇을 얻는지 단추에 그림과 함께 (형: "제사지낼때 무슨손실나는지 버튼에 아예 보이게 만들어. 이미지 함께")
     const st = left()
-    const short = !rite && (st.grain < rc.grain || st.iron < rc.iron)
-    const cost = `<span class="cost"><span>${icon('good-rice')}${tr('rt.grain', { n: rc.grain })}${st.grain < rc.grain && !rite ? ` <i class="short">${tr('rt.short')}</i>` : ''}</span>${rc.iron > 0 ? `<span>${icon('treasure-iron-ingots')}${tr('rt.iron', { n: rc.iron })}${st.iron < rc.iron && !rite ? ` <i class="short">${tr('rt.short')}</i>` : ''}</span>` : ''}</span>`
+    const need = rite ? { grain: 0, iron: 0 } : rc // 이미 골랐으면 left() 가 제사 값을 뺀 몫이다
+    const noGrain = st.grain < need.grain, noIron = st.iron < need.iron
+    const short = !rite && (noGrain || noIron)
+    const cost = `<span class="cost"><span>${icon('good-rice')}${tr('rt.grain', { n: rc.grain })}${noGrain ? ` <i class="short">${tr('rt.short')}</i>` : ''}</span>${rc.iron > 0 ? `<span>${icon('treasure-iron-ingots')}${tr('rt.iron', { n: rc.iron })}${noIron ? ` <i class="short">${tr('rt.short')}</i>` : ''}</span>` : ''}</span>`
     const gain = season === 'spring' ? tr('rt.gainSpring') : tr('rt.gainAutumn')
     const label = season === 'spring' ? tr('rt.labelSpring') : tr('rt.labelAutumn')
-    if (season !== 'spring' && season !== 'autumn') h += `<div class="mute">${tr('rt.off')}</div>`
-    else if (!rite && !riteAllowed(r, me())) h += `<div class="btns"><button class="btn wide ritebtn" data-act="rite"${noBtn(tr('rt.noNear'))}><b>${label}</b>${cost}<span class="gain">${gain}</span></button></div>`
+    const why = riteWhy(r, me())
+    if (why === 'season') h += `<div class="mute">${tr('rt.off')}</div>`
+    else if (why !== null) h += `<div class="btns"><button class="btn wide ritebtn" data-act="rite"${noBtn(tr(why === 'done' ? 'rt.done' : 'rt.noNear'))}><b>${label}</b>${cost}<span class="gain">${gain}</span></button></div>`
     else h += `<div class="btns"><button class="btn ${rite ? 'on' : ''} wide ritebtn" data-act="rite"${short ? noBtn(tr('rt.noGoods')) : ''}><b>${rite ? tr('rt.undo', { label }) : label}</b>${cost}<span class="gain">${gain}</span></button></div>`
     return h + `</div>`
   }
@@ -4685,21 +4763,23 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // awake = 각성 전투 띠 이름(겉모습만) · 판 안 각성 자격(도깨비 도장)은 열전 화면이 영웅전 표와 제 기록을 직접 읽는다 (raid/link.ts demonSealed · 각성 v2 가7)
     if (look.awake !== undefined) q.set('awake', look.awake)
     // 이번 달 열전 표적 — 그 땅에 어울리는 스테이지를 먼저 고르게 (열렸으면) · 이기면 그 고을이 평정된다 (realm/raid-bounty.ts)
-    const bounty = tale ? null : mapRaidBounty(realm)
+    const spirit = tale ? null : spiritNow(realm)
+    const bounty = tale || spirit !== null ? null : mapRaidBounty(realm)
     if (tale) {
       q.set('tale', JINWI_TALE.id)
       q.set('stage', JINWI_TALE.stage)
-    } else if (bounty !== null) q.set('stage', bounty.stage)
+    } else if (spirit !== null) q.set('stage', spirit.stage)
+    else if (bounty !== null) q.set('stage', bounty.stage)
     else if (isJinwiTaleCampaign(realm)) q.set('stage', SEAL_STAGE)
     const ov = openFrame(`${import.meta.env.BASE_URL}raid.html?${q}`, `${h.name}의 열전`, true)
     const frame = ov.querySelector('iframe')!
     frame.allow = 'fullscreen'
-    activeRaid = { campaign: realm, hero: id, token, frame, overlay: ov, counted: false, bounty, tale, paid: false }
-    const done = new MutationObserver(() => { if (ov.isConnected) return; done.disconnect(); if (activeRaid?.overlay === ov) activeRaid = null; syncRaidLink(); saveDraft(); paint() })
+    activeRaid = { campaign: realm, hero: id, token, frame, overlay: ov, counted: false, bounty, spirit, tale, paid: false }
+    const done = new MutationObserver(() => { if (ov.isConnected) return; done.disconnect(); if (activeRaid?.overlay === ov) activeRaid = null; syncRaidLink(true); saveDraft(); paint() })
     done.observe(root, { childList: true })
   }
   /** 본편에서 연 열전 하나 — 출전 알림을 받으면 그 장수의 이번 달 출전으로 적는다 (한 틀에 한 번) */
-  let activeRaid: { campaign: Realm; hero: string; token: string; frame: HTMLIFrameElement; overlay: HTMLDivElement; counted: boolean; bounty: RaidBounty | null; tale: boolean; paid: boolean } | null = null
+  let activeRaid: { campaign: Realm; hero: string; token: string; frame: HTMLIFrameElement; overlay: HTMLDivElement; counted: boolean; bounty: RaidBounty | null; spirit: Spirit | null; tale: boolean; paid: boolean } | null = null
   function countRaid(a: NonNullable<typeof activeRaid>): void {
     if (a.counted || realm === null || realm !== a.campaign) return
     a.counted = true
@@ -4712,18 +4792,22 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     paint()
   }
   const awakeningKV = { getItem: (key: string) => localStorage.getItem(key), setItem: (key: string, value: string) => localStorage.setItem(key, value), removeItem: (key: string) => localStorage.removeItem(key) }
-  function syncAwakening(): boolean {
+  /**
+   * 사람 단위 각성 기록을 이 판에 옮긴다. 연출은 **방금 열전에서 각성했을 때만**(fresh · 열전 틀이 열려 있는 동안) 나온다 —
+   * 새 판을 열거나 이미 각성해 둔 장수를 얻었을 때는 능력과 모습만 조용히 이어받는다 (형 12-15 「1장 시작하자마자 소서노 자동각성됨」)
+   */
+  function syncAwakening(fresh = false): boolean {
     if (realm === null || host.isolated) return false
     const merged = mergeAwakeningProofs(awakeningKV, campaignAwakeningProofs(realm))
     if (!merged.ok) { goToast(merged.why ?? '각성 기록을 보존했습니다.'); return false }
     const result = checkpointCampaignAwakening(realm, readAwakeningProfile(awakeningKV), next => host.onCheckpoint ? host.onCheckpoint(next) : '각성 보상을 저장할 수 없습니다.')
     if (result.why) { goToast(result.why); return false }
-    if (result.changed) { realm = result.next; queueAscend(realm, result.lines) } // 열전에서 깨어난 장수도 본편에서 각성 연출을 한 번 본다
+    if (result.changed) { realm = result.next; if (fresh || activeRaid !== null) queueAscend(realm, result.lines) }
     return result.changed
   }
-  function syncRaidLink(): boolean {
+  function syncRaidLink(fresh = false): boolean {
     if (realm === null || host.isolated) return false
-    const awakeningChanged = syncAwakening()
+    const awakeningChanged = syncAwakening(fresh)
     const r = realm!
     const list: RosterHero[] = []
     for (const h of Object.values(r.heroes)) {
@@ -4737,7 +4821,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return true
   }
   // 열전을 다른 탭에서 깼다 — 돌아오면 진각성 칸이 곧바로 켜진다
-  window.addEventListener('storage', (e) => { if ((e.key === META_KEY || e.key === AWAKENING_KEY || e.key === 'hanbal.realm.dex') && syncRaidLink()) paint() })
+  window.addEventListener('storage', (e) => { if ((e.key === META_KEY || e.key === AWAKENING_KEY || e.key === 'hanbal.realm.dex') && syncRaidLink(true)) paint() })
 
   let activeTrial: { campaign: Realm; hero: string; token: string; frame: HTMLIFrameElement; overlay: HTMLDivElement } | null = null
   function openHaebiTrial(id: string): void {
@@ -4779,6 +4863,15 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const why = host.onCheckpoint ? host.onCheckpoint(next) : null
         realm = next; a.campaign = next
         goToast(why ?? tr('rb.jinwi.won'))
+        paint()
+        return
+      }
+      if (a.spirit !== null) {
+        const got = winSpirit(next, a.spirit)
+        if (got === null) return
+        const why = host.onCheckpoint ? host.onCheckpoint(next) : null
+        realm = next; a.campaign = next
+        goToast(why ?? tr('spirit.won', { name: tr(`spirit.name.${a.spirit.stage}`), grain: got.grain, iron: got.iron }), 'big')
         paint()
         return
       }
@@ -5165,7 +5258,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         : x.status !== 'free' ? '' : raidOpen(r, x.id) ? jinwiTaleButton() : `<p class="mute">${esc(raidShutText(r))}</p>`
       cards += `<div class="rb-card">${raidBannerFor(r, true, true)}${action}</div>`
     }
-    if (ours && bo !== undefined && raidIntroOpen(r) && (!isJinwiTaleCampaign(r) || rqR || tw && !(r.raidSeals ?? []).includes(x.id))) {
+    if (ours && bo !== undefined && raidIntroOpen(r) && (!isJinwiTaleCampaign(r) || spiritNow(r) !== null || rqR || tw && !(r.raidSeals ?? []).includes(x.id))) {
       const sealed = (r.raidSeals ?? []).includes(x.id), stage = rk(HAEBI_STAGES[SEAL_STAGE].name)
       const rOpen = raidOpen(r, x.id), go = rqR && rOpen
       const wake = tw && rOpen ? `<small class="mute">${sealed ? tr('aw.sealDone', { stage }) : tr('aw.sealHow', { stage })}</small>` : ''
@@ -5484,7 +5577,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const on = scouts.includes(id)
       const keep = scoutKeep.includes(id)
       h += `<div class="srow"><button class="row ${on ? 'prs' : ''}" data-act="scout" data-node="${id}">${emblem(n.owner)}<span class="dest">${watched.has(id) ? '👁 ' : ''}${esc(n.name)}</span>`
-      h += `<span class="sub">${v !== null ? `${span(v[0], v[1], (x) => String(Math.round(x)))}${militiaNote(r, id)} · ${age === 0 ? tr('node.agoNow', { turn: turnWord(r) }) : tr('node.ago', { when: turnsLabel(r, age!) })}` : tr('scout.unseen')}</span></button>`
+      h += `<span class="sub">${v !== null ? `${span(v[0], v[1], menN)}${militiaNote(r, id)} · ${age === 0 ? tr('node.agoNow', { turn: turnWord(r) }) : tr('node.ago', { when: turnsLabel(r, age!) })}` : tr('scout.unseen')}</span></button>`
       // 📌 고정 — 매 계절 저절로 여기로
       h += `<button class="pin${keep ? ' prs' : ''}" data-act="scout-keep" data-node="${id}" data-tip="${keep ? tr('scout.pinOn', { turn: turnWord(r) }) : tr('scout.pinOff', { turn: turnWord(r) })}" aria-label="${tr('scout.pinAria')}">📌</button></div>`
     }
@@ -5670,7 +5763,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (r.scenario !== undefined) h += `<div class="paths chapg"><h4>${tr('nation.chapGoal')} <small>${tr('nation.chapGoalSub')}</small></h4>${goalRowsHtml(r, esc)}</div>`
     else h += pathsHtml(r, held, need)
     h += `<div class="grid4"><div>${icon('settle-farm-village')}<b>${mine.length}</b><span>${tr('nation.towns')}</span></div>`
-    h += `<div>${icon('good-hemp')}<b>${Math.floor(mine.reduce((s, n) => s + n.hh, 0))}</b><span>${tr('nation.houses')}</span></div>`
+    h += `<div>${icon('good-hemp')}<b>${homesN(Math.floor(mine.reduce((s, n) => s + n.hh, 0)))}</b><span>${tr('nation.houses')}</span></div>`
     h += `<div>${icon('good-rice')}<b>${Math.floor(st.grain)}</b><span>${tr('good.grain')}</span></div>`
     h += `<div>${icon('treasure-iron-ingots')}<b>${Math.floor(st.iron)}</b><span>${tr('good.iron')}</span></div></div>`
     if (palaceHtml(r) !== '' || greatHtml(r) !== '') h += `<button class="palrow" data-act="palace-go">${icon('treasure-silla-crown', 'wki')}<span>${tr('nation.palrow')}</span><b>${tr('nation.palrowGo')}</b></button>` // 곳간을 부을 곳은 도읍 판으로 옮겼다 (형 11-10)
@@ -6025,7 +6118,18 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const head = `<div class="awh" data-tip="${esc(cleared ? tr('aw.cleared') : tr('aw.notCleared', { n: done, all: AWAKEN_STAGES.length }))}" data-more="${esc(how + (x.ascended === true ? ` ${tr('aw.keepTip')}` : ''))}"><b>${tr('aw.title')}</b><small>${done}/${AWAKEN_STAGES.length}</small><i class="awq">?</i></div>`
     return `<div class="trial-card awk${cleared ? ' full' : ''}" style="margin:12px 0">${head}<div class="awrow">${slots}</div>${toggle}</div>`
   }
+  /** 지금 소도에 깃든 신령 — 열전에서 열린 판만 (앞 판을 깨야 다음이 열린다) */
+  function spiritNow(r: Realm): Spirit | null {
+    if (!raidIntroOpen(r)) return null // 아직 지도에 안 보이는 때는 없는 것으로 — 처음 보이는 달에 큰 소식이 뜬다
+    const m = loadMeta()
+    return spiritOf(r, SPIRIT_STAGES.filter((s) => stageOpen(m, s)))
+  }
   function raidBannerFor(r: Realm, small = false, tale = false): string {
+    const sp = tale ? null : spiritNow(r)
+    if (sp !== null) {
+      const got = spiritReward(r), place = nm(r.nodes[sp.node]?.name ?? '')
+      return raidBannerHtml(ART, { stage: sp.stage, spirit: true, story: { title: tr('spirit.title', { name: tr(`spirit.name.${sp.stage}`) }), line: tr('spirit.line', { place }) }, place, grain: got.grain, iron: got.iron, grainIcon: GOOD_ICON.grain, ironIcon: GOOD_ICON.iron }, small)
+    }
     const b = tale ? null : mapRaidBounty(r), rw = bountyReward(r)
     const story = tale ? { title: tr('rb.jinwi.title'), line: tr('rb.jinwi.line') } : undefined
     const stage = tale ? JINWI_TALE.stage : b?.stage ?? (isJinwiTaleCampaign(r) ? SEAL_STAGE : 'forest')
@@ -6043,24 +6147,30 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const r = realm
     if (!raidIntroOpen(r)) return
     if (!raidMonthOpen(r)) { goToast(raidShutText(r)); return }
-    const pinned = isJinwiTaleCampaign(r) ? start : undefined
+    const sp = spiritNow(r)
+    const pinned = isJinwiTaleCampaign(r) && sp === null ? start : undefined
     const heroes = Object.values(r.heroes).filter(h => (pinned === undefined || h.id === pinned) && h.faction === r.player && raidLook(r, h) !== null && raidOpen(r, h.id))
     if (heroes.length === 0) { goToast(tr('rb.none')); return }
     const has = (id: string | null | undefined): id is string => id != null && heroes.some((h) => h.id === id)
     raidPick = has(start) ? start : has(raidPick) ? raidPick : heroes[0]!.id
     const opts: RingOpts = {
       heroes: heroes.map((h) => ringCard(ART, { id: h.id, name: h.name, nameHtml: nameHtml(h.name), from: r.factions[h.faction]?.name ?? '', lv: null, body: h, awake: awakeningVisible(h) })),
-      max: 1, picked: [raidPick], start: raidPick, top: raidBannerFor(r),
+      max: 1, picked: [raidPick], start: raidPick, top: raidBannerFor(r), frontPicks: true,
       text: { title: '', party: '', prev: tr('lc.prev'), next: tr('lc.next'), lv: (n) => tr('dx.drill', { n }) },
       onToggle: (id) => { raidPick = id; return [id] },
-      onFront: (id) => { raidPick = id },
+      onFront: (id) => { raidPick = id; const b = root.querySelector('.rbov [data-act="spirit-send"]'); if (b !== null) b.outerHTML = sendBtn(id) },
       onPicked: DRILL_KIT.voice,
+    }
+    // 각성한 장수는 대신 보낸다 — 못 보내는 장수도 단추는 두고 까닭을 말한다 (각성하면 무엇이 되는지 보이게)
+    const sendBtn = (id: string): string => {
+      const why = sendWhy(r, id), got = spiritReward(r, true)
+      return `<button class="btn ghost" data-act="spirit-send"${why !== null ? noBtn(tr(`spirit.why.${why}`)) : ` data-tip="${esc(tr('spirit.send'))}" data-more="${esc(tr('spirit.sendTip', { turn: turnWord(r), grain: got.grain, iron: got.iron }))}"`}>${icon('settle-farm-village')}${tr('spirit.send')}</button>`
     }
     let ov = root.querySelector<HTMLElement>('.rbov')
     if (ov === null) { root.insertAdjacentHTML('beforeend', '<div class="rbov" role="dialog"></div>'); ov = root.querySelector<HTMLElement>('.rbov')! }
     ov.setAttribute('aria-label', tr('first.raid.title'))
     raidRing?.dispose()
-    ov.innerHTML = `<div class="hrgscr">${heroRingHtml(opts)}<div class="hrg-go"><button class="btn pri rb-go" data-act="rb-go">${tr('rb.go')}</button></div></div><button class="rb-x" data-act="rb-x" aria-label="${tr('more.closeAria')}">✕</button>`
+    ov.innerHTML = `<div class="hrgscr">${heroRingHtml(opts)}<div class="hrg-go">${sp !== null ? sendBtn(raidPick) : ''}<button class="btn pri rb-go" data-act="rb-go">${tr('rb.go')}</button></div></div><button class="rb-x" data-act="rb-x" aria-label="${tr('more.closeAria')}">✕</button>`
     const ringEl = ov.querySelector<HTMLElement>('.hrg')
     raidRing = ringEl !== null ? mountRing(ringEl, opts) : null
   }
@@ -6200,8 +6310,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const clock = Array.from({ length: S }, (_, i) => `<i class="${i < streak ? 'on' : ''}"></i>`).join('')
     let h = `<div class="paths"><h4 class="qh">${tr('paths.h')} <small>${tr('paths.hSub')}</small>${guideBtn('paths')}</h4>`
     h += `<div class="path"><b>${tr('paths.conquest')}</b>${bar(held, need)}<span>${tr('paths.capitals', { a: held, b: need })}</span></div>`
-    h += `<div class="path"><b>${tr('paths.suzerain')}</b>${bar(pact.score, pact.need, 'pact')}<span data-tip="${tr('paths.vassalTip')}">${tr('paths.vassals', { a: pact.vassals, b: pact.need })}</span></div>`
-    h += `<div class="path sub"><span class="clock">${clock}</span><span class="mute">${streak > 0 ? tr('paths.pact', { a: streak, b: S }) : tr('paths.pactIdle')}</span></div>`
+    const lordship = suzerainOpen(r)
+    if (lordship) h += `<div class="path"><b>${tr('paths.suzerain')}</b>${bar(pact.score, pact.need, 'pact')}<span data-tip="${tr('paths.vassalTip')}">${tr('paths.vassals', { a: pact.vassals, b: pact.need })}</span></div>`
+    if (lordship) h += `<div class="path sub"><span class="clock">${clock}</span><span class="mute">${streak > 0 ? tr('paths.pact', { a: streak, b: S }) : tr('paths.pactIdle')}</span></div>`
     // 철과 뱃길 — 철광·포구를 둘 다 쥐고 창고 철을 문턱까지 (paths.ironOf)
     const io = ironOf(r, me())
     h += `<div class="path"><b>${tr('paths.iron')}</b>${bar(io.gate ? io.iron : 0, io.need, 'iron')}<span>${tr('paths.ironN', { a: io.iron, b: io.need })}</span></div>`
@@ -6368,22 +6479,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       h += `<div class="btns"><button class="btn ${guarded ? 'on' : ''}" data-act="guard" data-node="${id}" data-tip="${tr('node.guardTip')}"${guarded || (canGuard(r, me(), id) && left().grain >= guardCost().grain) ? '' : noBtn(shortOf({ grain: guardCost().grain }) || tr('node.guardDone'))}>${tr('node.guard')} ${costHtml({ grain: guardCost().grain })}</button></div>`
       h += guardPathHtml(r, id)
       h += rallyHtml(r, id)
-      // 목책·해자 — 나무로 짓는다 (땅마다 나는 것). 다음 계절에 선다
-      const nb = nextBuild(r, id)
-      const queued = musters.some((o) => o.kind === 'build' && o.node === id) || (r.builds ?? []).some((b) => b.node === id)
-      const going = (r.builds ?? []).find((b) => b.node === id) // 짓는 중 — 몇 달 남았나 (형 11-01: "시간이 안 나와서 문제")
-      if (nb !== null) {
-        const bc = buildCost(nb, r, me())
-        const ok = queued || (canBuild(r, me(), id, nb) && left().wood >= bc.wood && left().grain >= bc.grain)
-        h += `<div class="btns"><button class="btn ${queued ? 'on' : ''}" data-act="build" data-node="${id}" data-what="${nb}"${ok ? '' : noBtn(buildWhy(r, id, nb))}>${going !== undefined ? tr('node.building', { what: BUILD_NAME[going.what], when: turnsLabel(r, Math.max(1, going.done - r.season + 1)) }) : queued ? tr('node.buildStart', { what: BUILD_NAME[nb], when: turnsLabel(r, seasons(r, 1)) }) : `${tr('node.wallIt', { what: BUILD_NAME[nb] })} ${costHtml({ wood: bc.wood, grain: bc.grain })}`}</button></div>`
-        h += `<p class="mute">${nb === 'palisade' ? tr('node.palNote') : tr('node.fenceNote')} ${tr('node.takesTo', { when: turnsLabel(r, seasons(r, 1)) })}</p>`
-      // 맞닿은 고을 한꺼번에 — 고을마다 같은 목책을 하나씩 누르는 잡일을 걷는다 (형 11-03: "다 똑같은 목책만 일일이 지어 줘야 하고 귀찮은데")
-      {
-        const all = wallPlan(r)
-        if (all.list.length > 1) h += `<div class="btns"><button class="btn" data-act="wallall"${all.ok ? '' : noBtn(all.why)}>${icon('settle-palisade', 'wki')}${tr('node.wallAll', { n: all.list.length })} ${costHtml({ wood: all.wood, grain: all.grain })}</button></div>`
-      }
-      }
-      { const traps = trapBtns(r, id); if (traps !== '') h += `<h4>${tr('trap.head')}</h4><div class="btns">${traps}</div><p class="mute">${tr('trap.note')}</p>` }
+      h += `<div class="btns"><button class="btn wide" data-act="nr-def" data-node="${id}">${icon('settle-palisade', 'wki')}${tr('def.title')}</button></div>`
       // 고을 일터 — 고을마다 하나 · 땅에 맞는 것만 · 둘째 줄은 첫째 줄이 우리 땅 어딘가에 있어야 (works.ts · 형 11-03 "마을 내정")
       h += workCardHtml(r, id)
     }
@@ -6394,7 +6490,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       let force = tr('node.unseen')
       if (f) {
         const v = visibleRange({ f0: f.f0, src: f.src, u: f.u }, ageSeasons(r, f.season))
-        force = v === null ? tr('node.tooOld') : `${span(v[0], v[1], (x) => String(Math.round(x)))}${militiaNote(r, id)} · ${r.season === f.season ? tr('node.agoNow', { turn: turnWord(r) }) : tr('node.ago', { when: turnsLabel(r, r.season - f.season) })}`
+        force = v === null ? tr('node.tooOld') : `${span(v[0], v[1], menN)}${militiaNote(r, id)} · ${r.season === f.season ? tr('node.agoNow', { turn: turnWord(r) }) : tr('node.ago', { when: turnsLabel(r, r.season - f.season) })}`
       }
       let alert = ''
       if (known?.alert) {
@@ -6462,24 +6558,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         else if (near) bs.push(rb('party', icon('unit-porters'), tr('ring.party'), `${partySize(r, me(), id) > 0 ? '' : noBtn(partyWhy(r, id))} data-tip="${esc(tr('ring.partyTip', { when: turnsLabel(r, Math.max(1, Math.round(P.realm.partyPrepTurns))) }))}"`))
       }
       const done = musters.reduce((s, o) => s + (o.kind === 'draft' && o.node === id ? o.n : 0), 0)
-      bs.push(rb('nr-draft', icon('unit-spear'), done > 0 ? `+${done}` : tr('node.draft'), draftLimit(r, me(), id) - done > 0 || done > 0 ? '' : noBtn(tr('ring.noLevy')), done > 0 ? ' on' : ''))
+      bs.push(rb('nr-draft', icon('unit-spear'), done > 0 ? `+${menN(done)}` : tr('node.draft'), draftLimit(r, me(), id) - done > 0 || done > 0 ? '' : noBtn(tr('ring.noLevy')), done > 0 ? ' on' : ''))
       { const cb = callBtn(r, id, true); if (cb !== '') bs.push(cb) }
-      const nb = nextBuild(r, id)
-      const going = (r.builds ?? []).find((b) => b.node === id)
-      if (nb !== null || going !== undefined) {
-        const what = going?.what ?? nb!
-        const queued = musters.some((o) => o.kind === 'build' && o.node === id)
-        const bc = buildCost(what, r, me())
-        const ok = going === undefined && (queued || (canBuild(r, me(), id, what) && left().wood >= bc.wood && left().grain >= bc.grain))
-        const label = going !== undefined ? tr('ring.left', { when: turnsLabel(r, Math.max(1, going.done - r.season + 1)) }) : BUILD_NAME[what]
-        bs.push(rb('build', icon(what === 'moat' ? 'settle-moat' : 'settle-palisade'), label, ` data-what="${what}" data-tip="${esc(tr('ring.buildTip', { what: BUILD_NAME[what], when: turnsLabel(r, seasons(r, 1)) }))}"${ok ? '' : noBtn(buildWhy(r, id, what))}`, queued || going !== undefined ? ' on' : ''))
-      }
-      // 함정 — 목책을 두른 고을 (한 번 누르면 놓을 수 있는 것을 다 놓는다)
-      if (r.nodes[id]?.tags.includes('palisade')) {
-        const laying = musters.some((o) => o.kind === 'trap' && o.node === id)
-        const need = TRAP_KINDS.filter((k) => trapCost(r.nodes[id], k) !== null)
-        const ok = laying || need.some((k) => canTrap(r, me(), id, k))
-        if (laying || need.length > 0) bs.push(rb('trap', icon('settle-pit'), tr('trap.ring'), ` data-what="all" data-tip="${esc(tr('trap.note'))}"${ok ? '' : noBtn(shortOf(trapCost(r.nodes[id], need[0]!) ?? {}) || tr('bw.cant'))}`, laying ? ' on' : ''))
+      // 방어: 목책 · 해자 · 함정은 이 단추 하나로 모았다 (형 12-14). 짓거나 놓는 중이면 켜진 채로 남은 때가 보인다
+      {
+        const going = (r.builds ?? []).find((b) => b.node === id)
+        const on = going !== undefined || musters.some((o) => (o.kind === 'build' || o.kind === 'trap') && o.node === id)
+        bs.push(rb('nr-def', icon(nextBuild(r, id) === 'palisade' ? 'settle-palisade' : nextBuild(r, id) === null ? 'settle-pit' : 'settle-moat'), going !== undefined ? tr('ring.left', { when: turnsLabel(r, Math.max(1, going.done - r.season + 1)) }) : tr('def.title'), ` data-tip="${esc(tr('def.tip'))}"`, on ? ' on' : ''))
       }
       // 전군 집결 — 북을 울려 모든 군대를 이 고을로 (형 11-04: "마을 토글 버튼 중에 집결 버튼") · 모일 군대가 있거나 모이는 중일 때만
       {
@@ -6518,7 +6603,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       let force = tr('ring.unseen')
       if (f) {
         const v = visibleRange({ f0: f.f0, src: f.src, u: f.u }, ageSeasons(r, f.season))
-        force = v === null ? tr('ring.tooOld') : `${span(v[0], v[1], (x) => String(Math.round(x)))}${militiaNote(r, id)}${r.season === f.season ? '' : tr('ring.agoSfx', { when: turnsLabel(r, r.season - f.season) })}`
+        force = v === null ? tr('ring.tooOld') : `${span(v[0], v[1], menN)}${militiaNote(r, id)}${r.season === f.season ? '' : tr('ring.agoSfx', { when: turnsLabel(r, r.season - f.season) })}`
       }
       h += `<div class="nrl">${icon('unit-spear')}<span>${tr('node.force')} <b>${force}</b></span>${gains !== '' ? `<span class="nrg">${gains}</span>` : ''}</div>`
       h += `<div class="nrbs">`
@@ -6767,6 +6852,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const big = g.kind === 'wanderer' || g.kind === 'skill'
         c = [big ? 0.92 : g.kind === 'none' ? 0.3 : 0.6, { ev: 'event-expedition-return', hero: g.kind === 'wanderer' ? after.heroes[g.hero] ?? null : after.heroes[l.hero] ?? null,
           line: tr('sn.expBack', { dest: DESTS[l.dest].name, hero: after.heroes[l.hero]?.name ?? '', extra: g.kind === 'wanderer' ? tr('sn.follow', { name: after.heroes[g.hero]?.name ?? '' }) : g.kind === 'skill' ? tr('sn.learn', { trait: TRAIT[g.trait]?.name ?? '' }) : '' }) }]
+      } else if (l.kind === 'spirit' && l.faction === pl) {
+        c = [0.94, { ev: 'event-expedition-return', hero: after.heroes[l.hero] ?? null, line: tr('spirit.back', { hero: after.heroes[l.hero]?.name ?? '', name: tr(`spirit.name.${l.stage}`) }) }]
       } else if (l.kind === 'wed' && l.faction === pl) {
         c = [0.7, { ev: 'event-marriage', hero: after.heroes[l.a] ?? null, line: tr('sn.wed', { a: after.heroes[l.a]?.name ?? '', b: after.heroes[l.b]?.name ?? '' }) }]
       } else if (l.kind === 'birth' && l.faction === pl) {
@@ -6869,7 +6956,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const pacts = (r.region ?? 'byeonhan-mini') === 'tutorial' ? [] : pactBigs(r, report).filter((x) => !landSeen.has(x.key))
     const backs = (r.region ?? 'byeonhan-mini') === 'tutorial' ? [] : freedBigs(r, report).filter((x) => !landSeen.has(x.key))
     const meets = (r.region ?? 'byeonhan-mini') === 'tutorial' ? [] : meetBigs(r, report).filter((x) => !landSeen.has(x.key))
-    const bigs = [...lands.map((x) => landBig(r, x)), ...pacts, ...wins, ...backs, ...meets]
+    const bigs = [...lands.map((x) => landBig(r, x)), ...spiritBigs(r).filter((x) => !landSeen.has(x.key)), ...pacts, ...wins, ...backs, ...meets]
     if (bigs.length > 0) return bigCardHtml(r, bigs[0]!, bigs.length - 1)
     // 달 시계의 조용한 달 — 빈 보고 판을 띄우지 않고 지도 위 한 줄로 (FOCUS (I) 초반은 빨리 넘어가야 · 한 계절에 세 번 누르는데 빈 판을 세 번 닫게 하지 않는다)
     if (monthly(r) && decide === '' && cards.every((c) => c === '') && onUs.length === 0 && between.length === 0 && lines.length === 0 && fallen(before, r).length === 0 && sceneOf(before, r, report) === '') {
@@ -7027,6 +7114,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'retake': ic = 'settle-capital'; break
       case 'card': ic = CARDS[l.card].icon; break
       case 'omen': ic = 'status-good-omen'; break
+      case 'spirit': ic = 'status-good-omen'; break
       case 'expGo': case 'expStay': case 'expBack': ic = 'settle-port-town'; break
       case 'birth': ic = 'status-good-omen'; break
       case 'custom': ic = CUSTOM_ICON[l.id] ?? 'status-good-omen'; break
@@ -7167,6 +7255,15 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return out
   }
 
+  /** 소도에 신령이 깃들었다 — 어디에 · 누가 (그 달에 한 번 · spirit.ts) */
+  function spiritBigs(r: Realm): Big[] {
+    const s = spiritNow(r)
+    if (s === null || before === null || spiritNow(before) !== null) return []
+    const name = tr(`spirit.name.${s.stage}`), place = nm(r.nodes[s.node]?.name ?? '')
+    const stage = `<div class="pact spv"><img class="pactbg" src="${ART}event/event-wonder-sotdae.jpg" alt=""><img class="spvb" src="${ART}raid/spirit-${s.stage}.webp" alt=""></div>`
+    return [{ key: `${r.season}:spirit:${s.stage}`, art: 'event-wonder-sotdae', good: true, tone: 'plain', flags: '', title: tr('spirit.come', { place, name }), sub: tr('spirit.comeSub'), small: name, sfx: snd('bad_big'), stage }]
+  }
+
   /** 땅의 바뀜 — 어디 · 누구에게서/누구에게 */
   function landBig(r: Realm, x: { key: string; node: string; won: boolean; other: string | null }): Big {
     const n = r.nodes[x.node]!
@@ -7300,7 +7397,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const carry = retainMaxOf(t)
       const carryText = region === 'tutorial' ? tr('tp.tutorial') : carry > 0 ? tr('tp.carryShort', { n: carry }) : tr('tp.noCarryShort')
       const grade = (LEVEL_LINE[t] ?? '').split(':', 1)[0] ?? ''
-      const body = `<b>${t > open ? '🔒 ' : ''}${esc(levelName(t))}<span>${esc(grade)}</span></b><small>${carryText}</small>`
+      const body = `<b>${t > open ? '<i class="lk">🔒</i> ' : ''}${esc(levelName(t))}<span>${esc(grade)}</span></b><small>${carryText}</small>`
       h += t <= open
         ? `<button class="trow${t === pick ? ' on' : ''}${t === TIER_MAX ? ' apex' : ''}" data-act="tier-pick" data-v="${t}" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}" aria-pressed="${t === pick}" title="${esc(LEVEL_LINE[t] ?? '')}">${body}</button>`
         : `<button class="trow locked" data-act="busy" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}"${noBtn(tr('tp.locked'))}>${body}</button>`
@@ -7378,7 +7475,6 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'tomb': return tombRun(realm) ? tombHtml(RELIC_KIT, realm, f.fresh) : ''
       case 'annals': return annalsHtml()
       case 'boards': return boardHtml(KIT, realm !== null && !realm.outcome, unlockedBoards(realm?.region ?? null), tierWon)
-      case 'nations': return nationsHtml(KIT, f.region, chapterOfRegion(f.region)?.nation)
       case 'detail': {
         const tier = selectedTier(f.region)
         const ready = tier !== undefined
@@ -7910,16 +8006,20 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const cap = lotCap(n)
     // 빈 터엔 이 땅에 맞는 일터 모두 — 이미 지은 것도 또 지을 수 있다
     const opts = workOptions(r, n.id)
-    // 이번 달 새로 지을 일터는 터 하나에만 비친다 — 고른 터가 빈 터면 거기, 아니면 첫 빈 터 (형 11-09: 모든 터에 그 그림이 깜빡거림)
+    // 그림의 자리 — 선 일터와 짓는 일터가 차지하고 남은 자리가 앞에서부터 빈 터 · 잠긴 터 (works.plotsOf)
+    const places = plotsOf(going !== undefined && gLot >= sites.length ? [...sites, { what: going.what, lv: 1, ...(going.at !== undefined ? { at: going.at } : {}) }] : sites)
+    for (let at = 0; places.length < 4; at++) if (!places.includes(at)) places.push(at)
+    // 이번 달 새로 지을 일터는 명령한 그 터에만 비친다. 다른 터를 눌러 봐도 명령은 안 옮겨 간다 (형 12-14)
     const firstEmpty = slots.length
-    const planLot = townPick !== null && townPick.lot >= firstEmpty && townPick.lot < Math.min(cap, 4) ? townPick.lot : firstEmpty
+    const asked = queued?.at !== undefined ? places.indexOf(queued.at) : -1
+    const planLot = asked >= firstEmpty && asked < Math.min(cap, 4) ? asked : firstEmpty
     while (slots.length < Math.min(cap, 4)) {
       const here = slots.length === planLot
       slots.push({
         k: 'empty', when: turnsLabel(r, turnsOf(1)),
         tip: tr('tw.emptyTip', { n: opts.length, a: slots.length + 1, b: cap }),
         // 빈 터마다 같은 타일 — 둘째 빈 터를 눌러도 「맞는 일터가 없다」고 하지 않게 (11-08 · 한 고을 한 달 하나는 whyOf 가 막는다)
-        options: opts.map((w) => ({ what: w, name: WORKS[w].name, icon: WORKS[w].icon, sprite: sp(w, 1), cost: costHtml(workCost(w)), eff: workEffect(w, 1), does: WORKS[w].does, why: whyOf(w, 1, sites.length), on: here && queued?.what === w && qLot >= sites.length })),
+        options: opts.map((w) => ({ what: w, name: WORKS[w].name, icon: WORKS[w].icon, sprite: sp(w, 1), cost: costHtml(workCost(w)), eff: workEffect(w, 1), does: WORKS[w].does, why: !here && queued !== undefined ? tr('work.oneAtATime') : whyOf(w, 1, sites.length), on: here && queued?.what === w && qLot >= sites.length })),
       })
     }
     // 잠긴 터 — 맨 앞 하나는 닦을 수 있다 (형 11-08: "공사를 해서 더 만들 수 있게") · 닦는 중이면 그 터에 비계
@@ -7972,7 +8072,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const palace = appearance !== null && (hallH !== '' || greatH !== '')
       ? { on: palaceOn, html: palaceBodyHtml(hallH, greatH), king: ((): string => { const k = r.factions[me()]?.ruler; const h = k !== undefined ? r.heroes[k] : undefined; return h !== undefined && faceFile(h.id) !== undefined ? standing(h) : '' })(), appearance, building: pp?.busy !== undefined || musters.some((o) => o.kind === 'palace'), seatBox: seatPickHtml(leftPlan()) }
       : undefined
-    const html = townViewHtml({ id: n.id, name: rn(n.name), hh: n.hh, bg, art: ART, fresh: townFresh, slots, lots: cap, pick: townPick, stamp, stock, ...(palace !== undefined ? { palace } : {}) })
+    const html = townViewHtml({ id: n.id, name: rn(n.name), hh: n.hh, bg, art: ART, fresh: townFresh, slots, places, lots: cap, pick: townPick, stamp, stock, ...(palace !== undefined ? { palace } : {}) })
     if (peek !== undefined) return html
     seatJust = null // 앉힌 자리의 번쩍은 한 번만
     if (ov === null) {
@@ -8036,6 +8136,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // 글 길이만큼 머물고 걷힌다 · 값이 깨져도 걷힌다 (메모리 notices-must-dismiss)
     const life = noticeMs(el.textContent ?? '', P.realm.threatWarnMs)
     window.setTimeout(() => threatClose(el), Number.isFinite(life) && life > 0 ? life : P.realm.noticeMaxMs)
+  }
+  /** 달을 넘기거나 싸움이 열리면 지난 예고를 곧바로 걷는다 (형 12-15 「전투실행되도 계속 떠있어서 짜증남」) */
+  function threatDrop(): void {
+    window.clearTimeout(threatTimer)
+    threatTimer = 0
+    root.querySelector('.thw')?.remove()
   }
   function threatClose(el: HTMLElement): void {
     if (!el.isConnected || el.classList.contains('out')) return
@@ -8254,11 +8360,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         case 'help': body = helpSheet(); break
         case 'log': body = logSheet(); break
         case 'node': body = nodeSheet(r, sheet.id); break
+        case 'defense': body = defenseHtml(r, sheet.id); break
       }
     }
     // 판을 새로 열 때만 카드가 한 장씩 펼쳐진다 (형: "하스스톤은 … 촤라락 하고 별개의 오브젝트가 서로다른 시간순서로 펴지고") —
     // 같은 판을 다시 그릴 때(숫자 ± 따위)는 펼치지 않는다
-    const sk = sheet === null ? '' : sheet.kind === 'node' || sheet.kind === 'hero' || sheet.kind === 'route' ? `${sheet.kind}:${sheet.id}` : sheet.kind
+    const sk = sheet === null ? '' : sheet.kind === 'node' || sheet.kind === 'hero' || sheet.kind === 'route' || sheet.kind === 'defense' ? `${sheet.kind}:${sheet.id}` : sheet.kind
     const newSheet = sk !== lastSheet
     sh.classList.toggle('deal', sk !== '' && newSheet)
     lastSheet = sk
@@ -8802,6 +8909,38 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   // ───────── 폰 뒤로가기 — 웹 페이지 뒤로가 아니라 열린 창부터 닫는다 (형 2026-10-20: "뒤로가기 누르면 … 그냥 웹페이지 뒤로가버리는데")
   // 지킴 칸 하나를 쌓아 두고, 뒤로가기가 그 칸을 걷으면(popstate) 한 겹 닫고 다시 쌓는다. 처음 화면에서 누르면 그때 페이지를 떠난다.
   /** 한 겹 닫는다 — 닫은 게 있으면 true */
+  /** 나라 정하기 화면에 이 나라를 세운다 · 양옆 군주의 초상은 미리 받아 둔다 (넘길 때 빈 자리가 안 보이게) */
+  function nationStand(region: RegionId, id: string): void {
+    front = { kind: 'detail', region, id }
+    $('.mapwrap').scrollTop = 0
+    paint()
+    for (const d of [1, -1]) {
+      const side = sideNation(KIT, region, id, d)
+      const b = side !== id ? KIT.rulerBust?.(side, boardRuler(region, side)) : null
+      if (b != null) new Image().src = b.replace('/bust/', '/bust-hd/')
+    }
+  }
+  function nationTurn(step: number): void {
+    if (front?.kind !== 'detail' || pickable(KIT, front.region).length < 2) return
+    nationStand(front.region, sideNation(KIT, front.region, front.id, step))
+    root.querySelector('.front.detail .dfig')?.animate([{ opacity: 0, transform: `translateX(${step * 7}%)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .3, 1)' })
+  }
+  // 나라는 자판 ← → 와 옆으로 밀기로도 바꾼다 (형 12-14)
+  window.addEventListener('keydown', (ev) => {
+    if (front?.kind !== 'detail' || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') || bringAsk !== null || ev.target instanceof HTMLInputElement) return
+    ev.preventDefault()
+    ding(snd('tap_drum'), 0.35)
+    nationTurn(ev.key === 'ArrowLeft' ? -1 : 1)
+  })
+  let swipe: { x: number; y: number } | null = null
+  root.addEventListener('pointerdown', (ev) => { swipe = front?.kind === 'detail' && (ev.target as HTMLElement).closest('.front.detail') !== null ? { x: ev.clientX, y: ev.clientY } : null })
+  root.addEventListener('pointerup', (ev) => {
+    const s0 = swipe
+    swipe = null
+    if (s0 === null || bringAsk !== null) return
+    const dx = ev.clientX - s0.x
+    if (Math.abs(dx) > P.realm.nationSwipePx && Math.abs(dx) > 2 * Math.abs(ev.clientY - s0.y)) nationTurn(dx < 0 ? 1 : -1)
+  })
   function backOne(): boolean {
     // 열전(열전·각성 시련·선봉) 틀이 떠 있으면 판에 알린다 — 판 중이면 멈춤 창 · 출전 화면이면 「본편으로」와 같다 · 곧장 본편으로 빠지지 않는다 (11-19 형 · raid-main backPressed)
     const raidFrame = document.querySelector<HTMLIFrameElement>('iframe[src*="raid.html"]')
@@ -8816,8 +8955,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         else front = front.back
       } else if (front.kind === 'drill') { if (yardBack()) { front = { ...front, slot: null }; paint() } else yardLeave(); return true }
       else if (front.kind === 'tomb') { front = null; fastNext = true }
-      else if (front.kind === 'detail') front = { kind: 'nations', region: front.region }
-      else if (front.kind === 'nations') front = { kind: 'boards' }
+      else if (front.kind === 'detail') front = { kind: 'boards' }
       else if (front.kind === 'boards') front = { kind: 'title' }
       else return false // 처음 화면 — 떠난다
       paint()
@@ -9095,13 +9233,14 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'fr-back': front = { kind: 'title' }; paint(); return
       case 'lobby': saveDraft(); front = { kind: 'title' }; sheet = null; armySel = []; ring = ''; clearParty(); paint(); return
       case 'fr-board': // 캠페인의 장도 자유 판처럼 나라 → 세기 → 데려갈 장수 (형 11-02 · 장은 나라가 하나뿐이어도 고르게)
-        front = { kind: 'nations', region: d['v'] as RegionId }; $('.mapwrap').scrollTop = 0; paint(); return
+        // 목록 없이 바로 군주를 세운 화면으로 · 나라는 화살로 바꾼다 (형 12-14)
+        nationStand(d['v'] as RegionId, firstNation(KIT, d['v'] as RegionId)); return
       case 'fr-tutorial': host.onNewGame('baekje', 'tutorial', 0); return // 0장은 늘 촌장 (형 11-02)
       case 'fr-locked': return
       case 'tut-end': markTutorialOver('done'); front = { kind: 'title' }; paint(); return
       // 튜토리얼 다음은 1:1 자유 판 (형 11-04)
-      case 'tut-next': markTutorialOver('done'); front = { kind: 'nations', region: 'byeonhan-mini' }; $('.mapwrap').scrollTop = 0; paint(); return
-      case 'fr-nation': if (front !== null && front.kind === 'nations') front = { kind: 'detail', region: front.region, id: d['id']! }; $('.mapwrap').scrollTop = 0; paint(); return
+      case 'tut-next': markTutorialOver('done'); nationStand('byeonhan-mini', firstNation(KIT, 'byeonhan-mini')); return
+      case 'fr-turn': nationTurn(Number(d['d'])); return
       case 'fr-start': {
         if (front?.kind !== 'detail') return
         const tier = selectedTier(front.region)
@@ -9165,7 +9304,19 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'haebi-trial': openHaebiTrial(d['id']!); return
       case 'raid-tale': openRaidStage(JINWI_TALE.hero, true); return
       case 'raid-stage': raidPopup(d['id']); return
-      case 'raid-bounty': if (realm !== null && mapRaidBounty(realm) !== null) raidPopup(); return
+      case 'raid-bounty': if (realm !== null && (spiritNow(realm) !== null || mapRaidBounty(realm) !== null)) raidPopup(); return
+      case 'spirit-send': {
+        const id = raidPick, sp = realm !== null ? spiritNow(realm) : null
+        if (realm === null || id === null || sp === null || !raidMonthOpen(realm)) return
+        const next = structuredClone(realm)
+        if (!sendSpirit(next, id, sp)) return
+        markRaid(next, id)
+        const why = host.onCheckpoint ? host.onCheckpoint(next) : null
+        raidClose()
+        realm = next
+        goToast(why ?? tr('spirit.sent', { who: next.heroes[id]?.name ?? '', turn: turnWord(next) }), 'big')
+        paint(); return
+      }
       case 'rb-x': raidClose(); return
       case 'rb-go': { const id = raidPick; raidClose(); if (id !== null) openRaidStage(id, false); return }
       case 'spar-open': fmoreOpen = false; openSpar(); return
@@ -9305,8 +9456,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'export': host.onExport(); return
       case 'lang-set': { const l = d['v'] as Lang; if (LANGS.includes(l) && l !== lang()) { setLang(l); const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString()) } return }
       case 'credits-open': void openCredits(BASE); return
-      case 'trailer-open': fmoreOpen = false; root.querySelector<HTMLDetailsElement>('.fmore')?.removeAttribute('open'); playTrailer(BASE, undefined, { muted, hush: (on) => { openingOn = on; music.refresh() } }); return
-      case 'opening-open': fmoreOpen = false; root.querySelector<HTMLDetailsElement>('.fmore')?.removeAttribute('open'); playOpening(BASE, undefined, { muted, hush: (on) => { openingOn = on; music.refresh() } }); return
+      case 'trailer-open': fmoreOpen = false; root.querySelector<HTMLDetailsElement>('.fmore')?.removeAttribute('open'); playTrailer(BASE, undefined, filmHooks); return
+      case 'opening-open': fmoreOpen = false; root.querySelector<HTMLDetailsElement>('.fmore')?.removeAttribute('open'); playOpening(BASE, undefined, filmHooks); return
       case 'epilogue': if (realm?.scenario !== undefined) playEnding(BASE, realm.scenario.id); return
       case 'fmore-x': fmoreOpen = false; root.querySelector<HTMLDetailsElement>('.fmore')?.removeAttribute('open'); return
       case 'gfx': if (front !== null) fmoreOpen = true; setGfxPref(d['v']); paint(); return
@@ -9414,6 +9565,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const ai = aiOrders(realm)
         const prev = realm
         fastNext = false
+        threatDrop()
         // 우리가 낄 싸움이 있으면 전장이 먼저 열린다 — 합마다 직접 지휘하고, 그 명령으로 넘긴다 (battlefield.ts)
         const finish = (tactics: Record<string, Tactic>): void => {
           fieldFought = new Set(Object.entries(tactics).flatMap(([key, t]) => t.fieldOrders !== undefined ? [key] : []))
@@ -9517,6 +9669,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'nr-draft':
         openSheet({ kind: 'node', id: d['node']! })
         requestAnimationFrame(() => scrollInside(root.querySelector<HTMLElement>('.sheet .draftc'), 'start'))
+        return
+      case 'nr-def':
+        openSheet({ kind: 'defense', id: d['node']! })
         return
       // 「군사 보내기」 — 그 군대를 골라 그 고을의 갈 곳을 누른 것과 같다 (전략 회의·먼 길도 그 길로)
       case 'send-army': {
@@ -10243,9 +10398,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const what = d['what'] as WorkWhat
         // 마을 안에선 터 차례(lot)까지 — 같은 일터가 여러 터일 수 있다 (형 11-09) · 고을 판의 단추는 lot 없이 (같은 일터의 첫 터)
         const lot = d['lot'] !== undefined ? Number(d['lot']) : undefined
-        const had = musters.some((o) => o.kind === 'work' && o.node === node && o.what === what && o.lot === lot)
+        const at = d['at'] !== undefined ? Number(d['at']) : undefined // 빈 터는 고른 그 자리에 선다 (형 12-14)
+        const had = musters.some((o) => o.kind === 'work' && o.node === node && o.what === what && o.lot === lot && o.at === at)
         musters = musters.filter((o) => !(o.kind === 'work' && o.node === node))
-        if (!had) musters = [...musters, { kind: 'work', faction: me(), node, what, ...(lot !== undefined ? { lot } : {}) }]
+        if (!had) musters = [...musters, { kind: 'work', faction: me(), node, what, ...(lot !== undefined ? { lot } : {}), ...(at !== undefined ? { at } : {}) }]
         // 마을 안의 큰 단추 — 고르면 북 · 거두면 툭 (WWE · 메모리 wwe-overreaction-ux)
         if (townIn === node) { ding(snd(had ? 'tap_cancel' : 'tap_drum'), had ? 0.4 : 0.6); buzz(had ? [20] : [12, 40, 24]) }
         break
@@ -10429,9 +10585,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   return {
     /** 시작 화면이 떴다 — 음악을 풀어 준다 (realm-main 의 스플래시 걷기) */
     introOver(): void { if (!introHold) return; introHold = false; music.refresh() },
-    trailer(onDone?: () => void): boolean {
-      return playTrailer(BASE, onDone, { muted, hush: (on) => { openingOn = on; music.refresh() } })
-    },
+    trailer(onDone?: () => void): boolean { return playTrailer(BASE, onDone, filmHooks) },
+    /** 처음 판을 열 때의 오프닝 — 영상 음악만 들리게 판 음악을 멈춘다 (형 12-14 「배경음악이 영상음악이랑 같이 재생되고있음」) */
+    opening(): boolean { return playOpening(BASE, undefined, filmHooks) },
     cloudChanged() {
       // 고르기 카드는 판 위·첫 화면 어디서든 맨 위에
       root.querySelector('.cloudpick')?.remove()

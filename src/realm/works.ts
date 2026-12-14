@@ -84,7 +84,12 @@ export function workCost(what: WorkWhat, lv = 1): Partial<Record<Good, number>> 
 }
 
 /** 터 하나에 선 일터와 그 단 */
-export interface Site { readonly what: WorkWhat; readonly lv: number }
+export interface Site {
+  readonly what: WorkWhat
+  readonly lv: number
+  /** 마을 그림에서 선 자리(0~3) · 없으면 앞에서부터 빈 자리 (plotsOf) */
+  readonly at?: number
+}
 
 /** 이 고을의 터들 — 터 차례대로 (같은 일터가 여럿일 수 있다) · 옛 판은 n.lots(일터 → 단) · 그 전 판은 n.work·workLv 하나 */
 export function sitesOf(n: RNode | undefined): Site[] {
@@ -92,6 +97,19 @@ export function sitesOf(n: RNode | undefined): Site[] {
   if (n.sites !== undefined) return [...n.sites]
   const old = (w: WorkWhat): number => n.lots?.[w] ?? (n.work === w ? n.workLv ?? 1 : 0)
   return WORK_ORDER.map((w) => ({ what: w, lv: old(w) })).filter((s) => s.lv > 0)
+}
+
+/** 터마다 마을 그림의 어느 자리인가. 고른 자리에 선다 (형 12-14 「다른 터 누르면 설치가 다른터로 바뀌는데」) · 옛 판은 앞에서부터 */
+export function plotsOf(sites: readonly Site[]): number[] {
+  const used = new Set(sites.flatMap((s) => (s.at !== undefined ? [s.at] : [])))
+  const seen = new Set<number>()
+  let next = 0
+  return sites.map((s) => {
+    let at = s.at
+    if (at === undefined || seen.has(at)) { while (used.has(next)) next++; at = next }
+    used.add(at); seen.add(at)
+    return at
+  })
 }
 
 /** 이 고을의 이 일터 가운데 가장 높은 단 (없으면 0) */
@@ -159,10 +177,10 @@ export function canClear(r: Realm, faction: string, node: string): boolean {
 }
 
 /** 그 터에 일터를 세운다(단까지) — 터 차례가 끝이면 새 터 · 옛 n.work·workLv·lots 는 sites 로 옮겨 적는다 */
-export function withSite(n: RNode, lot: number, what: WorkWhat, lv: number): RNode {
+export function withSite(n: RNode, lot: number, what: WorkWhat, lv: number, at?: number): RNode {
   const sites = sitesOf(n)
-  if (lot < sites.length) sites[lot] = { what, lv }
-  else sites.push({ what, lv })
+  if (lot < sites.length) sites[lot] = { ...sites[lot], what, lv }
+  else sites.push({ what, lv, ...(at !== undefined && !plotsOf(sites).includes(at) ? { at } : {}) })
   const { work: _w, workLv: _l, lots: _o, ...rest } = n
   return { ...rest, sites }
 }

@@ -11,7 +11,8 @@ import { mountainSample, smoothGrade, tablelandHeights } from './tableland.ts'
  * 목책 마디·문은 열전 palisade.ts 의 마디·문 틀을 쓰지 않고 자료(Piece)만 새로 둔다 (열전 파일은 안 건드린다 · 마디 깨기는 F2b).
  * 칸 순서: cells[cu * w + cv]. 해시·기록은 cells 를 직접 훑는다 (JSON 을 거치지 않는다).
  */
-import { P } from '../tune/params.ts'
+import { P, SITE_PLANS } from '../tune/params.ts'
+import { layShapes, sitePlan, type SitePlan } from './sites.ts'
 import type { RNode, REdge } from '../realm/types.ts'
 import { G_BLOCK, G_DEEP, G_FORD, G_HIGH, G_ICE, G_MUD, G_PLAIN, G_RIVER, G_SHALLOW, G_WOOD } from './types.ts'
 import type { Camp, Deco, FieldMap, FieldSeason, Ground, Hill, MapRule, Piece } from './types.ts'
@@ -56,9 +57,9 @@ export function mvpMap(): FieldMap {
 }
 
 /** 넓은 얕은 강 도하전. 수비 진영 가까이에 강이 있고, 세 여울 밖도 건널 수 있다. */
-export function riverMap(defender: 0 | 1 = 1, bend = 0): FieldMap {
+export function riverMap(defender: 0 | 1 = 1, bend = 0, bankCells = P.field.riverBankCells): FieldMap {
   const m = mvpMap(), F = P.field, c = m.camps[defender]
-  const center = c.u + c.face * F.riverBankCells
+  const center = c.u + c.face * bankCells
   const lo = center - idiv(F.riverWidthCells, 2), hi = lo + F.riverWidthCells
   const fords: [number, number][] = [1, 2, 3].map(i => { const v = idiv(m.w * i, 4) - idiv(F.riverFordCells, 2) + bend; return [v, v + F.riverFordCells] })
   const deco: Deco[] = []
@@ -78,15 +79,18 @@ export function riverMap(defender: 0 | 1 = 1, bend = 0): FieldMap {
   return {...m,rule:'cross',camps,deco,river:{lo,hi,defender,fords},defense:{side:defender,u:c.u,v:c.v}}
 }
 
-/** 목책과 해자: 가운데 통로, 구간별 돌파, 양 끝 우회가 모두 실제 지형이다. */
-export function fortMap(defender: 0 | 1 = 1, palisade = true, moat = false, river = false, earthwall = false, highland = false, strength = earthwall ? P.realm.fortEarth : 1, bend = 0): FieldMap {
-  const m = river ? riverMap(defender,bend) : mvpMap(), F = P.field, c=m.camps[defender]
+/** 목책과 해자: 가운데 통로, 구간별 돌파, 양 끝 우회가 모두 실제 지형이다. plan 을 주면 그 고을의 터(field/sites.ts)에 세운다. */
+export function fortMap(defender: 0 | 1 = 1, palisade = true, moat = false, river = false, earthwall = false, highland = false, strength = earthwall ? P.realm.fortEarth : 1, bend = 0, plan?: SitePlan): FieldMap {
+  const F = P.field
+  // 강은 들어온 길의 땅이다. 고을의 터보다 바깥에서 흐른다
+  const siteBank = F.mvpStakeFromCampCells + SITE_PLANS.ring + 2 + idiv(F.riverWidthCells, 2)
+  const m = river ? riverMap(defender,bend,plan ? siteBank : undefined) : mvpMap(), c=m.camps[defender]
   const wall=c.u+c.face*F.mvpStakeFromCampCells-(defender===0?1:0), v0=0,v1=m.w
   const gateWidth=Math.min(F.gateCells,m.w-12)
-  const mid=idiv(m.w,2),g0=mid-idiv(gateWidth,2),g1=g0+gateWidth
-  const formationTop = mid - idiv(c.spread, 2)
+  const mid=idiv(m.w,2)+(plan?.gate??0),g0=mid-idiv(gateWidth,2),g1=g0+gateWidth
+  const formationTop = idiv(m.w, 2) - idiv(c.spread, 2)
   const north=Math.max(1,Math.min(formationTop + F.fortEdgeCells-2,g0-5))
-  const sidePasses: [number,number][]=[[north,north+4],[m.w-north-4,m.w-north]]
+  const sidePasses: [number,number][]=plan ? plan.passes.map(([a,b])=>[idiv(m.w,2)+a,idiv(m.w,2)+b]) : [[north,north+4],[m.w-north-4,m.w-north]]
   const pieces:Piece[]=[], trench=moat ? (defender===0?wall+2:wall-F.moatWidthCells-1) : null
   const put=(kind:Piece['kind'],u:number,a:number,b:number,width:number,hp:number):void=>{
     if(a>=b)return
@@ -94,7 +98,7 @@ export function fortMap(defender: 0 | 1 = 1, palisade = true, moat = false, rive
     pieces.push(p)
     for(let x=p.u0;x<p.u1;x++)for(let y=a;y<b;y++)m.cells[x*m.w+y]=kind==='moat'?G_DEEP:G_BLOCK
   }
-  const cuts=[v0,...sidePasses[0]!,g0,g1,...sidePasses[1]!,v1]
+  const cuts=[v0,...[...sidePasses,[g0,g1]].sort((a,b)=>a[0]!-b[0]!).flat(),v1]
   for(let i=0;i+1<cuts.length;i++){
     const start=cuts[i]!,end=cuts[i+1]!
     if(sidePasses.some(([a])=>a===start))continue
@@ -116,8 +120,9 @@ export function fortMap(defender: 0 | 1 = 1, palisade = true, moat = false, rive
       if ((crest || highland) && m.cells[u * m.w + v] === G_PLAIN) m.cells[u * m.w + v] = G_HIGH
     }
   }
+  if (plan) layShapes(m, plan, wall, c.face)
   return {...m,rule:'stake',pieces,camps:m.camps.map((p,i)=>({...p,hold:i===defender})) as [Camp,Camp],deco:m.deco??[],
-    fort:{side:defender,wall,moat:trench,v0,v1,sidePasses,...(earthwall?{earth:true as const}:{}),...(highland?{hill:true as const}:{})},defense:{side:defender,u:c.u,v:c.v},highOwner:earthwall||highland?defender:m.highOwner}
+    fort:{side:defender,wall,moat:trench,v0,v1,sidePasses,...(earthwall?{earth:true as const}:{}),...(highland?{hill:true as const}:{}),...(plan?{ring:SITE_PLANS.ring}:{})},defense:{side:defender,u:c.u,v:c.v},highOwner:earthwall||highland?defender:m.highOwner}
 }
 
 /** 비교용 — 평지에서 적 편이 제자리를 지킨다 (지형의 몫을 가르는 대조군) */
@@ -232,7 +237,7 @@ function mapForApproach(meta: MapMeta, defender: 0 | 1): FieldMap | null {
   if (meta.water) return meta.field && meta.nodeKind === 'field' ? { ...mvpMap(), rule: 'sea' } : null
   if (t.moat || t.earthwall || t.palisade || t.palace) {
     const strength = (t.earthwall ? P.realm.fortEarth : 1) * (t.palace ? P.realm.palaceFort : 1)
-    const fort = fortMap(defender,t.palisade===true,t.moat===true,crossing,!!(t.earthwall || t.palace),t.highland===true,strength,meta.siteRoute?.bend)
+    const fort = fortMap(defender,t.palisade===true,t.moat===true,crossing,!!(t.earthwall || t.palace),t.highland===true,strength,meta.siteRoute?.bend,meta.site && sitePlan(meta.site))
     if (meta.ambush === 'none') return fort
     if (meta.approach === 'night' && fort.pieces.some(p => p.kind === 'gate')) return nightRaidMap(fort, defender, meta.ambush === 'success')
     return landAmbush(fort, defender, meta.ambush === 'success')

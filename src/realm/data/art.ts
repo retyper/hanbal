@@ -407,6 +407,7 @@ const LEGACY_GEN_ANIM: Readonly<Partial<Record<string, { ar: number; body: numbe
   'w-spear': { ar: 180 / 160, body: 0.934 }, // 11-04 우하단 두 컷(걷기 8 · 쓰러짐)을 별표 없는 장으로 갈아 끼움
   'w-bow': { ar: 154 / 160, body: 0.968, bow: true }, // 11-11 동작 8컷만 새로(제미나이 edu Pro · 14·15칸에서 활이 빠지던 것) · 11-10 bow 빠져 있어 여궁수가 적 코앞까지 달려가 쐈다(형: 활 쏘는 장수는 제자리에서) · 11-04 우하단 두 컷(걷기 8 · 쓰러짐)을 별표 없는 장으로 갈아 끼움
   mount: { ar: 246 / 160, body: 0.968, mount: true },
+  youth: { ar: 1.75, body: 0.8625 }, // 12-14 형 「자녀 캐릭터들이 … 너무 수염나고 어른같은 무사들이네. 적당한걸로 하나 만들어줘」: 판에서 태어나 자란 아들과 가문의 젊은이
   // 제 그림 (GEN_OWN) — 글 주문만으로 받은 장수 (docs/realm/GENERAL-SPRITES.md)
   jumong: { ar: 140 / 160, body: 0.900, bow: true }, // 11-08 초상대로 다시 (형: 「투구 쓰고 원본과 다르다」 · 제미나이 걷기 4×2 + 동작 4×2 → 20컷 · assets_src/realm/gemini/generals2)
   onjo: { ar: 157 / 160, body: 0.900 }, // 11-08 초상대로 다시 (형: 「투구 쓰고 원본과 다르다」 · 제미나이 걷기 4×2 + 동작 4×2 → 20컷 · assets_src/realm/gemini/generals2)
@@ -519,13 +520,14 @@ export const GEN_OWN: Readonly<Record<string,string>> = {...LEGACY_GEN_OWN,...FU
 type GenLook = { readonly id?: string; readonly ascended?: boolean; readonly awakeningLook?: boolean; readonly look: 'g' | 'w'; readonly traits: readonly string[]; readonly mu: number; readonly tong: number; readonly ryak: number; readonly chi: number; readonly deok: number }
 /**
  * 장수 → 싸움터에 설 그림 (순수). 제 그림이 있으면 그것 · 명궁이면 활 · 통솔이 가장 높고 비기가 날 만큼(tacArtMinStat) 높은 남자는 말 탄 장수 ·
- * 여인은 창 · 남자는 무예가 가장 높으면 언월도, 아니면 환두대도. 장수가 없으면(민병) 환두대도.
+ * 여인은 창 · 자녀와 가문의 젊은이(kid- · clan-)인 남자는 수염 없는 청년 · 남자는 무예가 가장 높으면 언월도, 아니면 환두대도. 장수가 없으면(민병) 환두대도.
  */
 export function generalSprite(h: GenLook | null | undefined, minStat = 7): string {
   if (h === null || h === undefined) return 'g-sword'
   const own = h.id !== undefined ? GEN_OWN[h.id] : undefined
   if (own !== undefined) return (h.ascended && h.awakeningLook !== false && AWAKENED_BY_BASE[own]) || own
   const w = h.look === 'w'
+  if (!w && (h.id?.startsWith('kid-') || h.id?.startsWith('clan-'))) return 'youth'
   if (h.traits.includes('archer')) return w ? 'w-bow' : 'g-bow'
   if (w) return 'w-spear'
   const top = Math.max(h.mu, h.tong, h.ryak, h.chi, h.deok)

@@ -40,7 +40,6 @@ const groundTips: Readonly<Partial<Record<number, readonly [number, number]>>> =
 }
 
 export function soseonoSpearFile(appearance: string) {
-  if (appearance === 'anim-px/gen-soseono.png') return 'raid/ult-soseono.webp'
   if (appearance === 'anim-px/gen-aw1-soseono.png') return 'raid/ult-aw1-soseono.webp'
 }
 

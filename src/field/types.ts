@@ -105,10 +105,13 @@ export const WHY_BUSY = 6
 export const WHY_NO_WAVERING = 7
 export const WHY_NOT_YET = 8
 export const WHY_NO_MEN = 9
+/** 직사 — 열린 길도 바로 앞의 적도 없다 · 활 — 근접병이 붙어 있어 화살비·직사를 못 한다 */
+export const WHY_NO_LANE = 10
+export const WHY_PRESSED = 11
 /** 앞줄 모양 (Squad.form) — 0 알아서 · 1 돌격(쐐기) · 2 방진(촘촘한 네모 · 멈춤) · 3 길 트기(가운데가 벌어진 두 줄) */
 export const FORM_AUTO = 0, FORM_CHARGE = 1, FORM_HOLD = 2, FORM_OPEN = 3
 /** 활 명령 · 기병 명령 (Squad.cmd · -1 이면 알아서) */
-export const CMD_VOLLEY = 0, CMD_COUNTER = 1, CMD_FIRE = 2, CMD_HEIGHT = 3
+export const CMD_VOLLEY = 0, CMD_COUNTER = 1, CMD_FIRE = 2, CMD_HEIGHT = 3, CMD_DIRECT = 4
 export const CMD_FLANK = 0, CMD_PUNCH = 1, CMD_PURSUE = 2, CMD_GUARD = 3
 /**
  * 무리 명령 (Squad.order · 51 §2) — 0 기본 행동(명령 없음: 장수를 따라 진을 맞춰 오고 닿는 적과 알아서 맞붙는다) ·
@@ -116,6 +119,8 @@ export const CMD_FLANK = 0, CMD_PUNCH = 1, CMD_PURSUE = 2, CMD_GUARD = 3
  * 5 따로 보냄(OP_MOVE · 그 자리에 선다) · 6 적을 쳐라(OP_ATTACK)
  */
 export const ORD_NONE = 0, ORD_CHARGE = 1, ORD_HOLD = 2, ORD_VOLLEY = 3, ORD_FLANK = 4, ORD_MOVE = 5, ORD_ATTACK = 6
+/** 활의 직사 — 앞줄이 길을 터 주었거나 적이 바로 앞일 때만 · 근접병이 붙은 대는 못 쏜다 (형 12-15) */
+export const ORD_DIRECT = 7
 /** impact 사건의 how — 0 보통 · 1 상성이 맞음(돌격 덤·옆치기·기병이 활을 침) · 2 막힘(방진에 막힌 기병·돌격 — 친 쪽이 튕겨 난다) */
 export const HIT_PLAIN = 0, HIT_GOOD = 1, HIT_BLOCKED = 2
 
@@ -127,6 +132,10 @@ export interface Point { u: number; v: number }
 export interface Squad {
   /** 읽기용 · 이번 조준이 앞줄의 열린 틈을 지나는 직사 */
   direct?: 1 | undefined
+  /** 읽기용 · 활에 적 근접병이 붙어 있다 (화살비·직사를 못 한다) */
+  pressed?: 1 | undefined
+  /** 읽기용 · 지금 직사할 수 있는 적 대의 id */
+  shot?: number | undefined
   /** 도하 뒤 진형을 회복하는 남은 틱. 마른 땅에서만 줄어든다. */
   wet?: number
   /** 함정 구덩이에 빠져 못 움직이는 남은 틱 */
@@ -417,7 +426,7 @@ export interface FieldMap {
   /** 공수전의 목표: 지키는 편 진영을 점령하거나 제한 시간까지 지킨다. */
   defense?: { readonly side: 0 | 1; readonly u: number; readonly v: number }
   /** 구간별 방어시설. 기존 시험용 목책과 구분해 실제 통로·엄폐를 계산한다. */
-  fort?: { readonly side: 0 | 1; readonly wall: number; readonly moat: number | null; readonly v0: number; readonly v1: number; readonly sidePasses?: ReadonlyArray<readonly [number, number]>; readonly earth?: true; readonly hill?: true }
+  fort?: { readonly side: 0 | 1; readonly wall: number; readonly moat: number | null; readonly v0: number; readonly v1: number; readonly sidePasses?: ReadonlyArray<readonly [number, number]>; readonly earth?: true; readonly hill?: true; readonly ring?: number }
   v: 1
   u: number
   w: number

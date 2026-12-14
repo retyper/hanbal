@@ -22,7 +22,7 @@ export function isVassal(r: Realm, vassal: string, lord: string): boolean {
 }
 
 /**
- * 맹약의 셈 — `f` 와 손잡은(동맹·조공국) 나라 · 셈에 드는 나라(살아 있는 아는 나라) · 이기려면 필요한 수(절반 넘게).
+ * 맹약의 셈 — `f` 와 손잡은(동맹·조공국) 나라 · 셈에 드는 나라(살아 있는 아는 나라) · 이기려면 필요한 수(모두 · 속국만).
  * 배우는 판은 셈하지 않는다 (나라가 둘뿐).
  */
 export interface Pact { have: string[]; vassals: number; allies: number; score: number; pool: number; need: number }
@@ -35,6 +35,9 @@ export function pactOf(r: Realm, f: string): Pact {
   // 아는 나라를 모두 속국으로 (형 10-30: "맹주도 속국 동맹이 아니라 다 속국으로") — 동맹은 셈에 안 든다
   return { have, vassals, allies, score: vassals, pool: pool.length, need: pool.length }
 }
+
+/** 이 판에서 맹주가 될 수 있나. 맞설 나라가 suzerainMinPool 보다 적은 판(1:1)은 길을 보여 주지 않는다 */
+export const suzerainOpen = (r: Realm): boolean => r.region !== 'tutorial' && Object.keys(r.factions).length - 1 >= P.realm.suzerainMinPool
 
 /** 지금 맹주의 셈을 채웠나 (그리고 셈할 나라가 있나) */
 // 동맹만으로는 진왕이 아니다 — 바치는 나라(조공국)가 suzerainMinVassals 는 있어야 (진왕은 받드는 나라가 있었다)

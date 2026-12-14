@@ -14,7 +14,8 @@ import assert from 'node:assert/strict'
 import { ambushSizePenalty } from '../../src/realm/battle.ts'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { allyFoe, pairKey } from '../../src/realm/diplomacy.ts'
-import { riteAllowed, riteCost } from '../../src/realm/economy.ts'
+import { riteAllowed, riteCost, riteWhy } from '../../src/realm/economy.ts'
+import { sellLimit } from '../../src/realm/merchant.ts'
 import { approachMoves, movesOf } from '../../src/realm/estimate.ts'
 import { advance, nodeStrength } from '../../src/realm/season.ts'
 import { P } from '../../src/tune/params.ts'
@@ -164,6 +165,20 @@ describe('소도 제사', () => {
     const poor = byeonhanMini(1)
     poor.stock['us']!.grain = riteCost(poor, 'us').grain - 1
     assert.equal(riteAllowed(poor, 'us'), false)
+  })
+
+  it('곡식이 모자라도 상인에게 판 값으로 그 달에 제사를 지낸다 (형 12-14)', () => {
+    const r = byeonhanMini(1)
+    const need = riteCost(r, 'us').grain
+    r.stock['us']!.grain = need - 1
+    r.stock['us']!.salt = 400
+    r.markets = { us: { faction: 'us', at: 'us-cap', until: r.season + 1, sold: 0, offers: [] } }
+    assert.equal(riteAllowed(r, 'us'), false)
+    assert.equal(riteWhy(r, 'us'), null) // 막는 것은 곳간뿐이다. 화면은 고른 거래를 얹은 곳간으로 단추를 켠다
+    const n = sellLimit(r, 'us', 'salt')
+    assert.ok(n > 0)
+    const { report } = advance(r, [{ kind: 'sell', faction: 'us', good: 'salt', n }, { kind: 'rite', faction: 'us' }])
+    assert.equal(report.lines.some((l) => l.kind === 'rite' && l.faction === 'us'), true)
   })
 
   it('규칙에 안 맞는 제사는 아무 일도 없다', () => {

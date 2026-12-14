@@ -177,9 +177,10 @@ export function drawSeasonFort(ctx: CanvasRenderingContext2D, art: Art, m: VMode
   const wall=m.pieces.some(p=>p.kind==='stake') ? riverFortImage(art,'wall') : null
   const ditch=f.moat != null ? riverFortImage(art,'moat-bank') : null
   const earth=f.earth ? riverFortImage(art,'earth') : null
+  const hill=f.hill ? riverFortImage(art,'hill') : null
   const model={...m,paintedFort:f,...(m.seasonalRiver ? {riverFort:m.seasonalRiver} : {})}
   if (trail) drawSideTrails(ctx,model,cp,trail)
-  if (earth) drawRelief(ctx,model,cp,earth,null)
+  if (earth || hill) drawRelief(ctx,model,cp,earth,hill)
   drawApron(ctx,model,cp,wall,ditch)
   drawDamagedFort(ctx, art, m, f.moat != null ? riverFortImage(art, 'moat-bank') : null,
     f.moat != null ? riverFortImage(art, 'filled') : null, null, 0)

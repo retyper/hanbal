@@ -514,7 +514,7 @@ export function applyWork(r: Realm, o: Extract<Order, { kind: 'work' }>, lines: 
     if (g === 'grain') stockOf(r, o.faction).grain -= v
     else addGood(r, o.faction, g, -v)
   }
-  ;(r.works ??= []).push({ faction: o.faction, node: o.node, what: o.what, done: r.season + Math.max(1, Math.round(P.realm.workTurns * (lv > 1 ? P.realm.workLvTurnsMul : 1))) - 1, ...(lv > 1 ? { lv } : {}), lot })
+  ;(r.works ??= []).push({ faction: o.faction, node: o.node, what: o.what, done: r.season + Math.max(1, Math.round(P.realm.workTurns * (lv > 1 ? P.realm.workLvTurnsMul : 1))) - 1, ...(lv > 1 ? { lv } : {}), lot, ...(lv === 1 && o.at !== undefined ? { at: o.at } : {}) })
   lines.push({ kind: 'work', faction: o.faction, node: o.node, what: o.what, done: false, ...(lv > 1 ? { lv } : {}) })
 }
 
@@ -530,7 +530,7 @@ export function stepWorks(r: Realm, lines: ReportLine[]): void {
     const sites = sitesOf(n)
     const i = lv === 1 ? sites.length : lotOf(n, w.what, w.lot)
     if (lv === 1 ? sites.length >= lotCap(n) : sites[i]?.what !== w.what || sites[i]?.lv !== lv - 1) continue
-    r.nodes[w.node] = withSite(n, i, w.what, lv)
+    r.nodes[w.node] = withSite(n, i, w.what, lv, w.at)
     lines.push({ kind: 'work', faction: w.faction, node: w.node, what: w.what, done: true, ...(lv > 1 ? { lv } : {}) })
   }
   r.works = keep
@@ -956,15 +956,20 @@ export function sodoNeighbors(r: Realm, faction: string): string[] {
  * 곡식이 riteCost 이상이면. 봄 제사는 그해에 한 번만 (이미 지냈으면 안 된다).
  */
 export function riteAllowed(r: Realm, faction: string): boolean {
-  const season = seasonOf(r)
-  if (season !== 'spring' && season !== 'autumn') return false
-  if (r.factions[faction] === undefined || sodoNeighbors(r, faction).length === 0) return false
-  if (season === 'spring' && r.blessed?.[faction] === yearOf(r)) return false
-  // 달 시계 — 제사는 그 계절에 한 번 (석 달 내내 지낼 수 있으면 가을 사기가 세 번 오른다)
-  if (monthly(r) && r.riteSeason?.[faction] === seasonIdx(r)) return false
-  const c = riteCost(r, faction, season)
+  if (riteWhy(r, faction) !== null) return false
+  const c = riteCost(r, faction)
   const s = stockOf(r, faction)
   return s.grain >= c.grain && s.iron >= c.iron
+}
+
+/** 곳간 말고 제사를 막는 것: 계절이 아니다 · 소도 곁 고을이 없다 · 이번에 이미 지냈다. 없으면 null (화면은 곳간을 「이번 달 고른 것까지 치른 몫」으로 따로 본다) */
+export function riteWhy(r: Realm, faction: string): 'season' | 'near' | 'done' | null {
+  const season = seasonOf(r)
+  if (season !== 'spring' && season !== 'autumn') return 'season'
+  if (r.factions[faction] === undefined || sodoNeighbors(r, faction).length === 0) return 'near'
+  if (season === 'spring' && r.blessed?.[faction] === yearOf(r)) return 'done'
+  // 달 시계 — 제사는 그 계절에 한 번 (석 달 내내 지낼 수 있으면 가을 사기가 세 번 오른다)
+  return monthly(r) && r.riteSeason?.[faction] === seasonIdx(r) ? 'done' : null
 }
 
 /** 2 — 제사: 나라마다 첫 명령 하나만. 봄은 그해 수확에 축복, 가을은 모든 군대 사기 + */

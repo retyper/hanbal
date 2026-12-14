@@ -18,12 +18,13 @@ import { practiceConfig } from './field/practice.ts'
 import { mountLab, savedLabConfig, type Lab, type LabRecord } from './field/mainLab.ts'
 import { approachBend } from './realm/data/regions/field-approach.ts'
 import { mvpHighMap, nightRaidMap, mvpMap, fortMap, riverMap, fieldMapForSite, forestMap, passMap, openMap } from './field/map.ts'
+import type { NodeKind } from './realm/types.ts'
 import { battleNations, fieldKits, setFieldNations } from './field/viewLivery.ts'
 import type { Saved } from './ui/realm/saves.ts'
 import { bustOf, genArtOf, GEN_OWN } from './realm/data/art.ts'
 import { applyFieldFormation, beatsKind, createField, fieldArmyFormation, marchFormation, fieldFormationAvailable, liveDuelPair, FORMATION_MAX_WIDTH, FORMATION_MIN_WIDTH, groupMoveTargets, liveCaptureChance, stepField, type MoveTarget } from './field/sim.ts'
 import { t, type Key } from './i18n/index.ts'
-import { aimInput, attackInputs, attackMoveTarget, cmdInput, dashInput, frontInput, rallyInput, heroDirInput, keysDir, mergePlan, queueGroupOrder, nearestFoe, sendInputs, skillInput, BIG_ARTS, CMDS, OPEN_PATH_ART, type CmdGroup, type InputCtx } from './field/input.ts'
+import { aimInput, attackInputs, attackMoveTarget, cmdInput, dashInput, frontInput, rallyInput, heroDirInput, keysDir, mergePlan, queueGroupOrder, nearestFoe, sendInputs, skillInput, BIG_ARTS, CMDS, DIRECT_ART, OPEN_PATH_ART, type CmdGroup, type InputCtx } from './field/input.ts'
 import { actionOf, firstKeyLabel, KEYS } from './field/actions.ts'
 import { AFTER_ORDER, ALL_GROUPS, inGroup, MVP_GROUPS, MVP_ALL_KEY, mvpGroupKey, mvpGroupOfKey, pickables, aimExpired, aimPress, aimTap, cellWhy, inBox, GRP_OF, normalizeSel, candAt, onlyOf, pickBlocks, pickedIds, tapBlock, type PickCand, type UiState } from './field/pickmodel.ts'
 import { mountFlags, MVP_CMDS, MVP_FLAG_KEYS, type FlagsView, type HeroBtn } from './field/mainFlags.ts'
@@ -34,7 +35,7 @@ import { elevationAt } from './field/bowRange.ts'
 import { touchFormation } from './field/mainFormationDrag.ts'
 import { drawBlockOrders, drawCapMark, drawHeroHp, drawKeyTags, drawMarks, drawMovePreview, drawOdds, drawPaths, drawVolley, drawVolleyZone, drawWhiteFlags, reachRadius, type Odds, type Reach, type VolleyPath, type Path, type Volley, type Box, type Mark, type MarkShape, type Ring } from './field/mainFlagMarks.ts'
 import { seaHullHit } from './field/viewSea.ts'
-import { G_HIGH, HERO_DIR, HIT_BLOCKED, LINES, OP_BREACH, OP_STANCE, OP_SWEEP, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, OP_AUTO, OP_MOVE, TARGET_FLAGSHIP, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type InputGroup, type MoveFormation } from './field/types.ts'
+import { G_HIGH, HERO_DIR, HIT_BLOCKED, LINES, OP_BREACH, OP_STANCE, OP_SWEEP, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, OP_AUTO, OP_MOVE, TARGET_FLAGSHIP, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, ORD_DIRECT, CMD_DIRECT, FIELD_SEASONS, type FieldInput, type FieldSeason, type InputGroup, type MoveFormation } from './field/types.ts'
 import { nearestDir } from './field/num.ts'
 import { roll } from './core/rng.ts'
 import { mountMini, type Mini } from './field/mainMini.ts'
@@ -140,6 +141,8 @@ function savedSiteMap(site: string, defender: 0 | 1) {
   document.body.textContent = issue
   throw new Error(issue)
 }
+/** 시험장의 터 (?map=stake&ground=mountain|shore|field&town=이름) */
+const TEST_SITE: Readonly<Record<string, NodeKind>> = { mountain: 'fort', shore: 'port', field: 'village' }
 const makeMap = () => {
   const def=query.get('role')==='defend'?0:1
   const site = query.get('site')
@@ -148,7 +151,7 @@ const makeMap = () => {
   }
   switch (query.get('map')) {
     case 'cross': case 'river': return riverMap(def)
-    case 'stake': return fortMap(def)
+    case 'stake': { const kind = TEST_SITE[query.get('ground') ?? '']; return kind ? fieldMapForSite({ id: query.get('town') ?? 'test', kind, tags: [], walled: true }, undefined, def) ?? fortMap(def) : fortMap(def) }
     case 'moat': return fortMap(def,false,true)
     case 'fort': return fortMap(def,true,true)
     case 'riverFort': case 'earthFort': return fortMap(def,true,true,query.get('map')==='riverFort',query.get('map')==='earthFort' || query.get('relief')==='earth' || query.get('relief')==='both',query.get('relief')==='hill' || query.get('relief')==='both')
@@ -890,6 +893,13 @@ function setSpeed(n: 0 | 1 | 2): void {
   else if (ui.phase === 'play' && paused) { paused = false; hud.setPaused(false) }
 }
 
+/** 활의 수를 지금 못 쓰는 까닭 — 근접병이 붙으면 화살비·직사 둘 다 · 앞이 안 열렸으면 직사 (형 12-15) */
+function bowsOff(): { volley?: string; direct?: string } {
+  const bows = cur.squads.filter(q => q.side === 0 && q.grp === 'bows' && q.men > 0 && q.flee === 0)
+  if (bows.length === 0) return {}
+  if (bows.every(q => q.pressed === 1)) { const w = t('field.herowhy.11'); return { volley: w, direct: w } }
+  return bows.some(q => q.shot !== undefined) ? {} : { direct: t('field.herowhy.10') }
+}
 /** 큰 수 넷 (Z 돌격 · X 방진 · C 화살비 · V 옆치기) — 앞의 둘은 바로 · 뒤의 둘은 누르면 땅을 찍을 때까지 판이 느려진다 */
 function pressBig(i: number): void {
   if (i === OPEN_PATH_ART) {
@@ -897,6 +907,15 @@ function pressBig(i: number): void {
     return
   }
   const now = performance.now()
+  const off = i === 2 ? bowsOff().volley : i === DIRECT_ART ? bowsOff().direct : undefined
+  if (off !== undefined && cellWhy(cur, 1) === null) { flags.say(off, 'why', now); return }
+  if (i === DIRECT_ART) {
+    if (cellWhy(cur, 1) !== null) { flags.say(t(`field.why.${cellWhy(cur, 1)!}` as Key, { g: gName(1) }), 'why', now); return }
+    cancelAim(); volleyAt = null
+    accept([{ tick: inputCtx().tick, g: 1, op: OP_STANCE, u: CMD_DIRECT, v: 0 }])
+    tasks[1]!.length = 0; sentGroup = true; fsnd.order('open')
+    return
+  }
   const r = aimPress(aiming, i)
   if (r.act === 'direct') { cancelAim(); pressCmd(0, i); return }
   if (r.act === 'cancel') { cancelAim(); return }
@@ -1678,7 +1697,7 @@ function paint(now: number, alpha: number): void {
     k.x = cam.x; k.y = cam.y; k.z = cam.zoom; k.sel = selKey; k.epoch = markEpoch; k.banners = loadedBanners
   }
   flags.frame(now)
-  flags.sync(cur, ui, { sweep: attackMoveArmed, line: MVP && !lineChosen ? -1 : lineChoice, foeLine: cur.lineup[1], front: ordOf('front') === ORD_CHARGE ? 0 : ordOf('front') === ORD_HOLD ? 1 : -1, volley: ordOf('bows') === ORD_VOLLEY, flank: ordOf('horse') === ORD_FLANK, aiming, sentGroup, touch: touchMode, ...(MVP ? { allSelected, duel: mvpRunning() && liveDuelPair(state) !== null, cmdG: ui.sel.length === 1 ? ui.sel[0]! : -1, heroBtns: mvpHeroBtns(), capturePct: ui.phase === 'play' ? liveCaptureChance(state) / 10 : 0 } : {}) })
+  flags.sync(cur, ui, { sweep: attackMoveArmed, line: MVP && !lineChosen ? -1 : lineChoice, foeLine: cur.lineup[1], front: ordOf('front') === ORD_CHARGE ? 0 : ordOf('front') === ORD_HOLD ? 1 : -1, volley: ordOf('bows') === ORD_VOLLEY, direct: ordOf('bows') === ORD_DIRECT, bowsOff: bowsOff(), flank: ordOf('horse') === ORD_FLANK, aiming, sentGroup, touch: touchMode, ...(MVP ? { allSelected, duel: mvpRunning() && liveDuelPair(state) !== null, cmdG: ui.sel.length === 1 ? ui.sel[0]! : -1, heroBtns: mvpHeroBtns(), capturePct: ui.phase === 'play' ? liveCaptureChance(state) / 10 : 0 } : {}) })
   if (MVP) { const lit = paused || ui.phase !== 'play' ? 0 : speed; if (lit !== speedLit) { speedLit = lit; hud.setSpeed(lit) } }
   tutorial(now)
   root.classList.toggle('touch', touchMode)

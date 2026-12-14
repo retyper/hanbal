@@ -26,6 +26,8 @@ import { UNIT_NAME as UNIT_NAME_KO, battleName, dateLabel, josa, seasonLabel } f
 import { nameTable } from '../../i18n/names.ts'
 import type { Realm, RegionId, ReportLine } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
+import { suzerainOpen } from '../../realm/suzerain.ts'
+import { ironOf, riteOf } from '../../realm/paths.ts'
 import { winFxHtml } from './winfx.ts'
 import { levelName as levelNameKo, clampTier } from '../../realm/tier.ts'
 import { tc } from '../../i18n/content.ts'
@@ -92,6 +94,8 @@ export interface FrontKit {
   readonly bust?: (hero: string) => string | null
   /** 나라 군주의 초상(bust/…jpg) — 나라 정하기 화면에 크게 세운다 */
   readonly rulerBust?: (nation: string, ruler?: string) => string | null
+  /** 그 나라로 시작하는 도읍 자리 [경도, 위도] 와 이 판의 모든 도읍 */
+  readonly seats?: (region: RegionId, nation: string) => { readonly mine: readonly [number, number] | undefined; readonly all: ReadonlyArray<readonly [number, number]> }
   /** 그 나라로 이긴 가장 높은 난세 단계 — 휘장 (unlock.nationWon). 없으면 0 */
   readonly won?: (region: RegionId, nation: string) => number
 }
@@ -296,22 +300,18 @@ export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<
 
 // ───────── 나라 고르기 · 자세히
 
-/** `only` — 캠페인의 장은 그 장의 나라 하나만 (형 11-02: 하나뿐이어도 고르게) */
-export function nationsHtml(k: FrontKit, region: RegionId, only?: string): string {
-  // 캠페인의 장은 판 목록(BOARDS)에 없는 것도 있다 — 장 이름으로 (gujibong · daemusin)
-  const title = BOARDS.find((x) => x.id === region)?.name ?? CHAPTERS.find((c) => c.region === region)?.name ?? ''
-  const all = k.nations(region).filter((n) => only === undefined || n.id === only)
-  const wonN = all.filter((n) => (k.won?.(region, n.id) ?? 0) > 0).length
-  let h = `<div class="front choose"><div class="fhead"><button class="btn ghost" data-act="fr-new">${t('fr.backStories')}</button><h2>${t('fr.whichNation', { title: k.esc(title) })}</h2>`
-  if (wonN > 0) h += `<span class="wonc">${t('fr.crests', { a: wonN, b: all.length })}</span>`
-  h += `</div><div class="ncards">`
-  for (const n of all) {
-    const w = k.won?.(region, n.id) ?? 0
-    h += `<button class="ncard pick" data-act="fr-nation" data-id="${n.id}">${k.face(n.id, 'nface', k.boardRuler?.(region, n.id))}<div class="nb">`
-    h += `<div class="an">${k.emblem(n.id)}<b>${k.esc(n.name)}</b><span class="mute">${k.esc(placeText(n.place))}</span>${n.hard ? `<span class="hard">${t('fr.hardTag')}</span>` : ''}${w > 0 ? `<span class="wonb"><img src="${k.art}ui/badge/won-${badgeRank(w)}.png" alt=""><small>${t('fr.turmoil', { n: w })}</small></span>` : ''}</div>`
-    h += `<p>${k.esc(n.blurb)}</p>${barsHtml(n)}</div></button>`
-  }
-  return h + `</div></div>`
+/** 이 판에서 고를 수 있는 나라 · 캠페인의 장은 그 장의 나라 하나만 */
+export const pickable = (k: FrontKit, region: RegionId): readonly NationInfo[] => {
+  const only = chapterOfRegion(region)?.nation
+  return k.nations(region).filter((n) => only === undefined || n.id === only)
+}
+/** 처음 서 있을 나라 · 어렵다고 적히지 않은 첫 나라 */
+export const firstNation = (k: FrontKit, region: RegionId): string => { const all = pickable(k, region); return (all.find((n) => n.hard !== true) ?? all[0]!).id }
+/** 옆 나라 · 끝에서 처음으로 돈다 */
+export const sideNation = (k: FrontKit, region: RegionId, id: string, step: number): string => {
+  const all = pickable(k, region)
+  const i = all.findIndex((n) => n.id === id)
+  return all[(i + step + all.length) % all.length]!.id
 }
 
 function barsHtml(n: NationInfo): string {
@@ -323,26 +323,56 @@ function barsHtml(n: NationInfo): string {
   return h + `</div>`
 }
 
-/** 바탕을 지운 초상(bust-cut · tools/bust-cutout.py) · 없으면 큰 초상(bust-hd)에 둥근 번짐(nocut) */
-export const cutImg = (small: string): string =>
-  `<img src="${small.replace('/bust/', '/bust-cut/').replace(/\.jpg$/, '.webp')}" onerror="this.onerror=null;this.classList.add('nocut');this.src='${small.replace('/bust/', '/bust-hd/')}'" alt="">`
+/** 서 있는 초상 — 큰 초상(bust-hd)의 둘레를 부드럽게 흐린다. 바탕을 오려 낸 그림은 머리카락·어깨가 잘려 걷었다 (형 12-15 「애매하게 자를거면 차라리 전처럼 주변배경 흐리게 해」) */
+export const cutImg = (small: string): string => `<img class="nocut" src="${small.replace('/bust/', '/bust-hd/')}" alt="">`
 /** 자리 글의 「(설)」 꼬리 — 학설이라는 표시는 사료 줄(src)이 맡는다 (12-07 형: 화면에 「(설)」 같은 말) */
 const placeText = (s: string): string => s.replace(/\s*\((설|theory)\)/g, '')
 
 /**
- * 나라 정하기 (12-07 형 「ui 진짜 이게 최선이야?」): 판 그림을 깔고 군주를 크게 세운다 · 오른쪽에 나라의 결과 난세 칭호 · 아래 붙박이 시작 단추.
- * 시작 단추는 칭호를 골랐을 때만 빛난다.
+ * 어디서 시작하나 (형 12-14 「각 나라마다 지도에서 어디쯤에 시작하는지도 보여주고」). 옛 지도에서 한반도 남쪽을 늘 담고,
+ * 이 판의 도읍이 더 북쪽에 있으면 그만큼 넓힌다. 우리 도읍은 파란 깃발 자리, 다른 나라 도읍은 작은 점.
+ */
+function seatMapHtml(k: FrontKit, region: RegionId, id: string): string {
+  const seats = k.seats?.(region, id)
+  if (seats?.mine === undefined) return ''
+  const O = OLD_PROJ
+  const at = ([lon, lat]: readonly [number, number]): readonly [number, number] => [(lon - O.lon0) / (O.lon1 - O.lon0), ((O.lat1 - lat) / (O.lat1 - O.lat0)) * OLD_HW]
+  const dots = [seats.mine, ...seats.all].map(at)
+  const [x0, y0] = at([125.3, 38.7]), [x1, y1] = at([130.1, 34.0])
+  const pad = 0.035
+  const l = Math.min(x0, ...dots.map((p) => p[0] - pad)), r = Math.max(x1, ...dots.map((p) => p[0] + pad))
+  const t0 = Math.min(y0, ...dots.map((p) => p[1] - pad)), b = Math.max(y1, ...dots.map((p) => p[1] + pad))
+  const w = Math.min(Math.max(r - l, b - t0), OLD_HW)
+  const left = Math.min(Math.max((l + r - w) / 2, 0), 1 - w), top = Math.min(Math.max((t0 + b - w) / 2, 0), OLD_HW - w)
+  const pos = ([x, y]: readonly [number, number]): string => `left:${(((x - left) / w) * 100).toFixed(1)}%;top:${(((y - top) / w) * 100).toFixed(1)}%`
+  const mine = dots[0]!
+  return `<div class="dmap" role="img" aria-label="${t('fr.seatAria')}"><img src="${k.art}map/oldmap.jpg" alt="" style="width:${(100 / w).toFixed(1)}%;left:${((-left / w) * 100).toFixed(1)}%;top:${((-top / w) * 100).toFixed(1)}%">`
+    + dots.slice(1).filter((p) => Math.hypot(p[0] - mine[0], p[1] - mine[1]) > 1e-4).map((p) => `<s style="${pos(p)}"></s>`).join('')
+    + `<b style="${pos(mine)}"><i></i>${k.emblem(id, 'dmf')}</b></div>`
+}
+
+/** 옆 나라로 넘기는 화살 · 상자 없이 금빛 꺾쇠만 */
+const turnBtn = (d: -1 | 1): string => `<button class="dturn ${d < 0 ? 'l' : 'r'}" data-act="fr-turn" data-d="${d}" aria-label="${t(d < 0 ? 'fr.prevNation' : 'fr.nextNation')}"><svg viewBox="0 0 40 80" aria-hidden="true"><path d="${d < 0 ? 'M30 8 10 40l20 32' : 'M10 8l20 32-20 32'}"/></svg></button>`
+
+/**
+ * 나라 정하기 (12-07 형 「ui 진짜 이게 최선이야?」): 판 그림을 깔고 군주를 크게 세운다 · 오른쪽에 시작하는 자리, 나라의 결, 난세 칭호 · 아래 붙박이 시작 단추.
+ * 12-14 형: 나라 목록 화면을 없애고 여기로 바로 들어와 화살로 나라를 바꾼다. 시작 단추는 칭호를 골랐을 때만 빛난다.
  */
 export function detailHtml(k: FrontKit, region: RegionId, id: string, setup: { difficulty: string; ready: boolean; next: string }): string {
-  const n = k.nations(region).find((x) => x.id === id)
-  if (n === undefined) return nationsHtml(k, region)
+  const all = pickable(k, region)
+  const i = Math.max(0, all.findIndex((x) => x.id === id))
+  const n = all[i]!
   const board = BOARDS.find((b) => b.id === region)
-  const bust = k.rulerBust?.(id, k.boardRuler?.(region, id)) ?? null
+  const bust = k.rulerBust?.(n.id, k.boardRuler?.(region, n.id)) ?? null
+  const won = (x: NationInfo): number => k.won?.(region, x.id) ?? 0
+  const crests = all.filter((x) => won(x) > 0).length
   let h = `<div class="front detail stage" style="--board-art:url('${k.art}${board?.art ?? 'keyart/tutorial.jpg'}')">`
-  h += `<div class="fhead"><button class="btn ghost" data-act="fr-board" data-v="${region}">${t('fr.otherNation')}</button></div>`
-  if (bust !== null) h += `<figure class="dfig" aria-hidden="true">${cutImg(bust)}</figure>`
-  h += `<div class="dname">${k.emblem(id, 'dem')}<div><b>${k.esc(n.name)}</b><span>${k.esc(placeText(n.place))}</span></div></div>`
-  h += `<div class="dpanel"><p class="blurb">${k.esc(n.blurb)}</p><div class="dextras">${customsHtml(k, id)}${barsHtml(n)}</div>${n.hard ? `<p class="hard">${t('fr.hardWarn')}</p>` : ''}${setup.difficulty}<p class="src">${k.esc(n.source)}</p></div>`
+  h += `<div class="fhead"><button class="btn ghost" data-act="fr-new">${t('fr.backStories')}</button>${crests > 0 && all.length > 1 ? `<span class="wonc">${t('fr.crests', { a: crests, b: all.length })}</span>` : ''}</div>`
+  if (bust !== null) h += `<figure class="dfig" data-nation="${n.id}" aria-hidden="true">${cutImg(bust)}</figure>`
+  if (all.length > 1) h += turnBtn(-1) + turnBtn(1)
+  h += `<div class="dname">${k.emblem(n.id, 'dem')}<div><b>${k.esc(n.name)}</b><span>${k.esc(placeText(n.place))}${all.length > 1 ? `<em>${i + 1} / ${all.length}</em>` : ''}</span></div>`
+    + `${won(n) > 0 ? `<span class="wonb"><img src="${k.art}ui/badge/won-${badgeRank(won(n))}.png" alt=""><small>${t('fr.turmoil', { n: won(n) })}</small></span>` : ''}</div>`
+  h += `<div class="dpanel"><div class="dtop">${seatMapHtml(k, region, n.id)}<div class="dabout"><p class="blurb">${k.esc(n.blurb)}</p>${n.hard ? `<p class="hard">${t('fr.hardWarn')}</p>` : ''}${barsHtml(n)}</div><div class="dextras">${customsHtml(k, n.id)}</div></div>${setup.difficulty}<p class="src">${k.esc(n.source)}</p></div>`
   h += `<div class="dstart"><button class="btn pri big${setup.ready ? ' ready' : ''}" data-act="fr-start"${setup.ready ? '' : ' disabled'}>${setup.next}</button></div></div>`
   return h
 }
@@ -484,7 +514,7 @@ export function prologueHtml(k: FrontKit, r: Realm, step: number, beat = 0): str
     // 장(캠페인)·배우는 판은 목표가 하나 — 크게 한 줄 · 자유 판은 넷 가운데 하나 (app.pathShares 와 같은 넷)
     const free = ch === undefined && region !== 'tutorial'
     const one = ch !== undefined ? k.esc(ch.goal) : region === 'tutorial' ? t('fr.goalTutWin') : t('fr.goalHold', { n: need })
-    const paths = free ? `<ol class="gpaths">${winPaths().map(([ic, name, what], i) => `<li style="--d:${(0.35 + i * 0.18).toFixed(2)}s">${k.icon(ic, 'gpi')}<b>${name}</b><span>${i === 0 ? t('fr.goalHold', { n: need }) : what}</span></li>`).join('')}</ol>` : ''
+    const paths = free ? `<ol class="gpaths">${winPaths(r).map(([ic, name, what], i) => `<li style="--d:${(0.35 + i * 0.18).toFixed(2)}s">${k.icon(ic, 'gpi')}<b>${name}</b><span>${i === 0 ? t('fr.goalHold', { n: need }) : what}</span></li>`).join('')}</ol>` : ''
     const head = `<div class="gbox"><span class="gtag">${t('fr.goalTag')}</span>${ch !== undefined ? `<small class="gch">${chapterTag(ch.n)} · ${k.esc(ch.name)}</small>` : ''}`
       + (free ? `<p class="gone">${t('fr.goalAny')}</p>${paths}` : `<p class="gone big">${one}</p>`)
       + `<p class="glose">${t('fr.goalLose')}</p></div>`
@@ -498,13 +528,17 @@ export function prologueHtml(k: FrontKit, r: Realm, step: number, beat = 0): str
     + `<button class="btn ghost" data-act="pl-skip">${t('pro.skip')}</button><button class="btn pri big" data-act="pl-next">${last ? t('pro.first') : t('pro.next')}</button></div></div>`
 }
 
-/** 자유 판의 승리 길 넷 — 아이콘 · 이름 · 한 줄 (자세한 것은 판 위 「?」 · app GUIDE.paths) */
-const winPaths = (): ReadonlyArray<readonly [string, string, string]> => [
-  ['settle-capital', t('fr.w.conquest'), ''],
-  ['ask-alliance', t('fr.w.suzerain'), t('fr.w.suzerainLine')],
-  ['settle-iron-town', t('fr.w.iron'), t('fr.w.ironLine')],
-  ['status-good-omen', t('fr.w.rite'), t('fr.w.riteLine')],
-]
+/** 자유 판의 승리 길 — 아이콘 · 이름 · 한 줄. 숫자는 이 판의 실제 문턱이다 (자세한 것은 판 위 「?」 · app GUIDE.paths) */
+function winPaths(r: Realm): ReadonlyArray<readonly [string, string, string]> {
+  const iron = ironOf(r, r.player ?? ''), rite = riteOf(r, r.player ?? '')
+  const homes = Object.values(r.nodes).reduce((s, n) => s + (n.owner !== null ? n.hh : 0), 0)
+  return [
+    ['settle-capital', t('fr.w.conquest'), ''],
+    ...(suzerainOpen(r) ? [['ask-alliance', t('fr.w.suzerain'), t('fr.w.suzerainLine')] as const] : []),
+    ['settle-iron-town', t('fr.w.iron'), t('fr.w.ironLine', { n: iron.need })],
+    ['status-good-omen', t('fr.w.rite'), t('fr.w.riteLine', { n: rite.need, p: Math.round((rite.hhNeed / Math.max(1, homes)) * 100) })],
+  ]
+}
 
 // ───────── 끝 — 연대기
 
@@ -923,11 +957,6 @@ export const FRONT_CSS = `
 .ap .front .wonb img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 3px #000a); }
 .ap .front .wonb small { margin-top: 1px; font-size: 11px; font-weight: 700; color: #e8c070; white-space: nowrap; }
 .ap .front .wonc { margin-left: auto; font-size: 13px; color: #e8c070; }
-/* 나라 고르기: 머리는 붙박이(sticky 아님) · 목록만 굴린다 — 폰에서 머리 위로 카드가 올라와 보였다 (형 11-11 "상단 이상") */
-.ap .front.choose { display: flex; flex-direction: column; overflow: hidden; }
-.ap .front.choose .fhead { position: static; flex: none; }
-.ap .front.choose .fhead h2 { font-size: clamp(15px, 4.6vw, 20px); }
-.ap .front.choose .ncards { flex: 1 1 auto; min-height: 0; overflow-y: auto; width: 100%; max-width: 980px; margin: 0 auto; padding: 8px 14px 24px; box-sizing: border-box; }
 /* 자세히 */
 .ap .front .dcard { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.4fr); gap: clamp(14px,3vw,36px); max-width: 900px; margin: 16px auto; padding: 0 16px 16px; }
 .ap .front .dsummary, .ap .front .dsetup { min-width: 0; }
@@ -1154,8 +1183,7 @@ export const FRONT_CSS = `
 /* 바탕을 지운 초상은 아래만 흐리게 · 못 지운 초상(nocut)은 네모 바탕을 둥글게 번져 지운다 */
 .ap .prologue.talk .sfig img { display: block; width: 100%; height: 100%; object-fit: cover;
   -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); }
-.ap .prologue.talk .sfig img.nocut {
-  -webkit-mask-image: radial-gradient(ellipse 50% 62% at 50% 44%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 62% at 50% 44%, #000 62%, transparent 100%); }
+.ap .prologue.talk .sfig img.nocut { -webkit-mask: radial-gradient(ellipse 50% 62% at 50% 44%, #000 50%, transparent 100%), linear-gradient(#0000, #000 16%); -webkit-mask-composite: source-in; mask: radial-gradient(ellipse 50% 62% at 50% 44%, #000 50%, transparent 100%), linear-gradient(#0000, #000 16%); mask-composite: intersect; }
 /* 마지막 지령: 두 사람은 그대로 서 있고(얼굴이 보이게) 지령 상자는 대사 자리(아래)에 · 12-08 눈 검수 「목표 상자가 세 인물 얼굴을 통째로 가린다」 */
 .ap .prologue.talk.ord .sfig { filter: brightness(.55) saturate(.7); }
 .ap .prologue.talk .stitle { position: absolute; z-index: 4; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; text-shadow: 0 2px 8px #000; }
@@ -1206,20 +1234,40 @@ export const FRONT_CSS = `
 .ap .front.detail.stage .fhead { position: absolute; top: 0; left: 0; z-index: 4; background: none; padding: calc(10px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-left)); }
 .ap .front.detail.stage .dfig { --fw: min(50vw, 100dvh); position: absolute; z-index: 1; margin: 0; bottom: 0; left: max(0px, calc(25vw - var(--fw) / 2)); width: var(--fw); aspect-ratio: 1; animation: tv .9s ease-out both; }
 .ap .front.detail.stage .dfig img { display: block; width: 100%; height: 100%; object-fit: cover; filter: drop-shadow(0 0 6px #0008);
-  -webkit-mask-image: linear-gradient(180deg, #000 74%, transparent); mask-image: linear-gradient(180deg, #000 74%, transparent); }
-.ap .front.detail.stage .dfig img.nocut { -webkit-mask-image: radial-gradient(ellipse 50% 62% at 50% 44%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 62% at 50% 44%, #000 62%, transparent 100%); }
+  -webkit-mask: linear-gradient(180deg, #000 74%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(180deg, #000 74%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-composite: intersect; }
+.ap .front.detail.stage .dfig img.nocut { -webkit-mask: radial-gradient(ellipse 50% 62% at 50% 44%, #000 50%, transparent 100%), linear-gradient(#0000, #000 16%); -webkit-mask-composite: source-in; mask: radial-gradient(ellipse 50% 62% at 50% 44%, #000 50%, transparent 100%), linear-gradient(#0000, #000 16%); mask-composite: intersect; }
 .ap .front.detail.stage .dname { position: absolute; z-index: 2; left: max(14px, env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; text-shadow: 0 2px 10px #000, 0 0 3px #000; }
 .ap .front.detail.stage .dname b { display: block; font-family: 'Gowun Batang', serif; font-size: clamp(26px, 8dvh, 52px); line-height: 1.05; color: var(--gold); }
 .ap .front.detail.stage .dname span { display: block; font-size: clamp(12px, 3dvh, 15px); color: #e3d8c0; }
 .ap .front.detail.stage .dname img.dem { width: clamp(38px, 11dvh, 70px); height: clamp(38px, 11dvh, 70px); filter: drop-shadow(0 2px 6px #000); }
-.ap .front.detail.stage .dpanel { position: absolute; z-index: 2; right: max(14px, env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); bottom: calc(clamp(50px, 13dvh, 66px) + 18px + env(safe-area-inset-bottom)); width: min(560px, 48vw);
+.ap .front.detail.stage .dpanel { position: absolute; z-index: 2; right: max(14px, env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); bottom: calc(clamp(62px, 13dvh + 14px, 80px) + 14px + env(safe-area-inset-bottom)); width: min(700px, 48vw);
   display: flex; flex-direction: column; justify-content: center; gap: clamp(4px, 1.4dvh, 10px); overflow: hidden; }
-.ap .front.detail.stage .dpanel .blurb { margin: 0; font-size: clamp(13px, 3.3dvh, 16px); line-height: 1.55; color: #efe6d2; }
-.ap .front.detail.stage .bar { font-size: 13px; } .ap .front.detail.stage .bar i { color: #d9ccb0; }
+.ap .front.detail.stage .dpanel .blurb { margin: 0; font-size: clamp(13px, 3.3dvh, 18px); line-height: 1.55; color: #efe6d2; }
+.ap .front.detail.stage .dtop { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(6px, 1.2dvh, 12px) clamp(12px, 1.4vw, 22px); }
+.ap .front.detail.stage .dmap { grid-row: 1 / span 2; margin: 5px; } .ap .front.detail.stage .dtop > .dabout:first-child, .ap .front.detail.stage .dtop > .dabout:first-child + .dextras { grid-column: 1 / -1; }
+.ap .front.detail.stage .dabout { min-width: 0; display: flex; flex-direction: column; gap: clamp(3px, 1dvh, 12px); } .ap .front.detail.stage .dextras { min-width: 0; }
+.ap .front.detail.stage .dmap { position: relative; flex: none; width: clamp(104px, 31dvh, 300px); aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: #c8b088; box-shadow: 0 0 0 1px #6a4a2a, 0 0 0 4px #17110c, 0 0 0 5px #a5824a, 0 10px 26px #000a; }
+.ap .front.detail.stage .dmap > img { position: absolute; max-width: none; filter: sepia(.35) saturate(.9) contrast(1.08); }
+.ap .front.detail.stage .dmap > s { position: absolute; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #f6ead0; box-shadow: 0 0 0 1px #4a3018; }
+.ap .front.detail.stage .dmap > b { position: absolute; z-index: 1; width: 0; height: 0; }
+.ap .front.detail.stage .dmap > b > i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: #3f8fe0; border: 2px solid #fff; box-shadow: 0 0 0 1px #14304e, 0 1px 5px #000a; }
+.ap .front.detail.stage .dmap > b > i::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid #3f8fe0; animation: dmping 1.9s ease-out infinite; }
+.ap .front.detail.stage .dmap .dmf { position: absolute; left: 0; bottom: 8px; width: clamp(24px, 7dvh, 46px); height: clamp(24px, 7dvh, 46px); transform: translateX(-50%); filter: drop-shadow(0 2px 3px #000c); }
+@keyframes dmping { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ap .front.detail.stage .dmap > b > i::after { animation: none; } }
+/* 옆 나라 화살: 군주의 양옆 */
+.ap .front.detail.stage .dturn { position: absolute; z-index: 3; top: 50%; width: clamp(44px, 5vw, 76px); height: clamp(84px, 26dvh, 190px); transform: translateY(-50%); display: grid; place-items: center; padding: 0; border: 0; background: none; color: #f3cf85; cursor: var(--cur-ptr, pointer); }
+.ap .front.detail.stage .dturn.l { left: max(2px, env(safe-area-inset-left)); } .ap .front.detail.stage .dturn.r { left: calc(25vw + min(25vw, 50dvh) - clamp(40px, 4vw, 70px)); }
+.ap .front.detail.stage .dturn svg { width: 44%; height: 56%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 2px #000) drop-shadow(0 0 7px #000c); transition: transform .14s, color .14s; }
+.ap .front.detail.stage .dturn.l:is(:hover, :focus-visible) svg { transform: translateX(-5px); color: #fff0c4; } .ap .front.detail.stage .dturn.r:is(:hover, :focus-visible) svg { transform: translateX(5px); color: #fff0c4; }
+.ap .front.detail.stage .dturn:active svg { transform: scale(.86); }
+.ap .front.detail.stage .dname em { margin-left: 10px; font-style: normal; color: #f3cf85; }
+.ap .front.detail.stage .fhead { display: flex; align-items: center; gap: 12px; }
+.ap .front.detail.stage .bar { font-size: 13px; } .ap .front.detail.stage .bar i { color: #d9ccb0; } :root:lang(en) .ap .front.detail.stage .bar i { width: auto; min-width: 46px; padding-right: 5px; }
 .ap .front.detail.stage .carmy { font-size: 13px; }
 .ap .front.detail.stage .dpanel .src { margin: 0; font-size: 11px; color: #8f8778; }
 .ap .front.detail.stage .dpanel .hard { margin: 0; }
-.ap .front.detail.stage .dstart { position: absolute; z-index: 3; right: max(14px, env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); width: min(560px, 48vw); padding: 0; }
+.ap .front.detail.stage .dstart { position: absolute; z-index: 3; right: max(14px, env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); width: min(700px, 48vw); padding: 0; }
 .ap .front.detail.stage .dstart .btn { width: 100%; min-height: clamp(44px, 12dvh, 58px); justify-content: center; font-size: clamp(15px, 4dvh, 19px); letter-spacing: .08em; }
 .ap .front.detail.stage .dstart .btn[disabled] { filter: grayscale(.85) brightness(.55); box-shadow: none; cursor: var(--cur-def, default); }
 .ap .front.detail.stage .dstart .btn.ready { animation: dglow 2.4s ease-in-out infinite; }
@@ -1239,7 +1287,16 @@ export const FRONT_CSS = `
 .ap .front.detail.stage .dextras { display: block; }
 @media (orientation: landscape) and (max-height: 440px) {
   .ap .front.detail.stage .dpanel .src, .ap .front.detail.stage .tierp .trow small { display: none; }
-  .ap .front.detail.stage .dpanel .blurb { line-height: 1.4; }
+  .ap .front.detail.stage .dpanel .blurb { line-height: 1.35; }
+  /* 폰: 고른 난이도의 풀이는 제목 옆에 · 자물쇠는 숫자 곁에 */
+  .ap .front.detail.stage .tierp { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 2px 10px; } .ap .front.detail.stage .tierp .tlist { grid-row: 2; grid-column: 1 / -1; }
+  .ap .front.detail.stage .tierp .texplain { grid-row: 1; grid-column: 2; margin: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ap .front.detail.stage .tierp .trow { position: relative; padding: 4px 1px 3px; } .ap .front.detail.stage .tierp .trow b { white-space: nowrap; } .ap .front.detail.stage .tierp .trow .lk { position: absolute; top: 2px; right: 3px; font-size: 10px; } .ap .front.detail.stage .tierp .trow b span { white-space: normal; line-height: 1.15; }
+  :root:lang(en) .ap .front.detail.stage .tierp .trow b { white-space: normal; font-size: 10.5px; line-height: 1.08; text-align: center; } :root:lang(en) .ap .front.detail.stage .tierp .trow { justify-content: flex-start; } :root:lang(en) .ap .front.detail.stage .tierp .trow b span { font-size: 10px; margin-top: 2px; }
+  /* 폰: 지도 옆엔 결만, 풍습은 그 아래 한 줄 */
+  .ap .front.detail.stage .dmap { grid-row: 1; width: clamp(88px, 27dvh, 118px); } .ap .front.detail.stage .dextras { grid-column: 1 / -1; }
+  .ap .front.detail.stage .dextras :is(.carmy, .kl) { display: none; }
+  .ap .front.detail.stage .custs { flex-wrap: nowrap; } .ap .front.detail.stage .cust { flex-direction: row; justify-content: center; max-width: none; gap: 5px; padding: 4px 6px 3px; } .ap .front.detail.stage .cust .cuic { width: 24px; height: 24px; } .ap .front.detail.stage .cust b { font-size: 12px; }
 }
 @media (orientation: portrait) {
   .ap .front.detail.stage { overflow-y: auto; display: flex; flex-direction: column; }

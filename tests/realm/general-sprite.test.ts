@@ -24,6 +24,10 @@ describe('장수 그림 고르기', () => {
     assert.equal(generalSprite(h({ tong: 6, mu: 5 })), 'g-sword') // 통솔이 가장 높아도 7 밑이면 말이 아니다
     assert.equal(generalSprite(h({ mu: 8 })), 'g-spear')
     assert.equal(generalSprite(h({ ryak: 8 })), 'g-sword')
+    for (const id of ['kid-a-b', 'clan-saro-1']) { // 12-14 형: 자녀가 수염 난 무사로 나오지 않는다
+      assert.equal(generalSprite(h({ id, mu: 9, traits: ['archer'] })), 'youth')
+      assert.equal(generalSprite(h({ id, look: 'w' })), 'w-spear')
+    }
   })
   it('제 그림이 있으면 그것', () => {
     for (const [id, k] of Object.entries(GEN_OWN)) assert.equal(generalSprite(h({ id, traits: ['archer'] })), k)

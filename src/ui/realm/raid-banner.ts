@@ -17,6 +17,8 @@ export interface RaidBannerData {
   /** 표적 고을 이름 · 표적 없이 장수 판에서 열면 '' */
   readonly place: string
   readonly story?: { readonly title: string; readonly line: string }
+  /** 소도의 신령 — 두목 자리에 신령의 얼굴을 세우고 보상도 보인다 (realm/spirit.ts) */
+  readonly spirit?: true
   readonly grain: number
   readonly iron: number
   readonly grainIcon: string
@@ -27,10 +29,10 @@ export interface RaidBannerData {
 export function raidBannerHtml(art: string, b: RaidBannerData, small = false): string {
   const st = HAEBI_STAGES[b.stage]
   const context = b.story?.line ?? (b.place ? t('rb.near', { place: b.place }) : t('rb.solo'))
-  const reward = b.story ? '' : b.place !== ''
+  const reward = b.story && b.spirit !== true ? '' : b.place !== ''
     ? `<span class="rb-rw"><i><img src="${art}icon/${b.grainIcon}.png" alt="">${b.grain}</i><i><img src="${art}icon/${b.ironIcon}.png" alt="">${b.iron}</i><i><img src="${art}raid/chest.png" alt=""></i></span>` : `<span class="rb-rw"><i><img src="${art}raid/coins.png" alt=""></i><i><img src="${art}raid/chest.png" alt=""></i></span>`
-  return `<div class="rb-ban${small ? ' sm' : ''}" style="--rb-bg:url('${art}raid/${st.bg}')">`
-    + `<img class="rb-boss" src="${art}raid/boss-face-${b.stage}.webp" alt="">`
+  return `<div class="rb-ban${small ? ' sm' : ''}${b.spirit === true ? ' rbsp' : ''}" style="--rb-bg:url('${art}raid/${st.bg}')">`
+    + `<img class="rb-boss" src="${art}raid/${b.spirit === true ? 'spirit' : 'boss-face'}-${b.stage}.webp" alt="">`
     + `<img class="rb-em" src="${art}raid/emblem-${b.stage}.png" alt="">`
     + `<span class="rb-t"><b>${esc(b.story?.title ?? rk(st.name))}</b><span>${esc(context)}</span></span>${reward}</div>`
 }
@@ -40,6 +42,8 @@ export const RAID_BANNER_CSS = `
 .map .nd .rbty { position: absolute; display: block; box-sizing: border-box; left: 50%; top: -34%; z-index: 7; width: clamp(40px, 140%, 64px); height: auto; aspect-ratio: 1; min-height: 0; padding: 0; overflow: visible; transform: translate(-50%, -100%); border: 2px solid #ffd27a; border-radius: 50%; background: #1b120a; box-shadow: 0 0 0 3px #00000099, 0 0 16px #ffb84a; cursor: var(--cur-ptr, pointer); }
 .map .nd .rbty img { position: absolute; inset: 8%; width: 84%; height: 84%; max-width: none; object-fit: contain; pointer-events: none; }
 .map .nd .rbty span { position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); padding: 1px 4px; border-radius: 3px; background: #23180eee; color: #ffdf9d; font: 700 9px/1.25 system-ui,sans-serif; white-space: nowrap; pointer-events: none; }
+.map .nd .rbty.rbsp { width: clamp(52px, 170%, 84px); }
+.map .nd .rbty.rbsp img { inset: 2%; width: 96%; height: 96%; border-radius: 50%; }
 .map .nd .rbty.shut { animation: none; border-color: #6a5a48; box-shadow: 0 0 0 3px #00000088; }
 .map .nd .rbty.shut img { opacity: .45; }
 .map .nd .rbty i { position: absolute; left: 100%; top: 0; margin: -3px 0 0 3px; display: grid; place-items: center; width: 20px; height: 20px; box-sizing: border-box; border: 1px solid #a88453; border-radius: 50%; background: #251b11; color: #ffd27a; }
@@ -56,6 +60,12 @@ export const RAID_BANNER_CSS = `
 .ap .rb-ban::before { content: ''; position: absolute; inset: 0; z-index: 1; background: #0d0905b8; }
 .ap .rb-ban > * { position: relative; z-index: 2; }
 .ap .rb-ban > .rb-boss { position: absolute; z-index: 0; right: -4px; bottom: 0; height: 118%; max-width: 46%; object-fit: contain; object-position: right bottom; opacity: .55; pointer-events: none; }
+.ap .rb-ban.rbsp > .rb-boss { opacity: .95; height: 96%; bottom: 2%; z-index: 1; }
+.ap .rb-ban.rbsp > .rb-t { max-width: 62%; }
+/* 신령이 깃들었다 — 소식 큰 그림 위의 신령 */
+.ap .pact.spv .spvb { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 78%; max-width: 70%; object-fit: contain; }
+/* 구미호 그림은 왼쪽 소매가 잘려 있다 — 잘린 변을 액자 끝에 붙인다 */
+.ap .pact.spv .spvb[src*="forest"] { left: 0; transform: none; }
 .ap .rb-em { flex: none; width: 62px; height: 62px; object-fit: contain; filter: drop-shadow(0 2px 6px #000); }
 .ap .rb-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ap .rb-t b { font-size: 19px; color: #ffe2a0; line-height: 1.15; }

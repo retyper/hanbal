@@ -10,6 +10,7 @@ import { mountDuel } from './duel/view.ts'
 import { loadRoster } from './raid/link.ts'
 import { GEN_OWN, HERO_BUST } from './realm/data/art.ts'
 import { guardMedia } from './ui/media-guard.ts'
+import { P } from './tune/params.ts'
 declare const __DUEL_CAST_NAMES__: Readonly<Record<string, string | undefined>>
 guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
 
@@ -31,17 +32,19 @@ const side = (sprite: string, mu: number) => {
   const name = knownName ?? castName ?? (portrait === undefined ? sprite : base)
   return { name, mu, sprite, ...(portrait !== undefined ? { portrait } : {}) }
 }
+/** 배경 시험 — ?bg=pass (battle-<이름>.jpg) · 없는 이름은 들판 */
+const bgKey = params.get('bg') ?? '', bg = Object.hasOwn(P.duel.bgGround, bgKey) ? { bg: `${import.meta.env.BASE_URL}realm/battle/battle-${bgKey}.jpg` } : {}
 const meKey = params.get('me') ?? 'aryeong'
 const foeKey = params.get('foe') ?? 'haebi'
 if (params.get('set') === 'representative') {
   const pick=(sprite:string)=>duelHero(sprite)??duelCastMember(sprite), me=pick(meKey), foe=pick(foeKey)
   if (params.has('me') && params.has('foe') && me && foe) {
     void mountDuel({me:{...me,mu:num('muMe',me.mu)},foe:{...foe,mu:num('muFoe',foe.mu)},
-      tier:num('tier',1),seed:num('seed',1),standalone:true,representative:true})
+      tier:num('tier',1),seed:num('seed',1),standalone:true,...bg,representative:true})
   } else {
     showRepresentativeSelect(params)
   }
 } else {
   void mountDuel({me:side(meKey,num('muMe',5)),foe:side(foeKey,num('muFoe',5)),
-    tier:num('tier',1),seed:num('seed',1),standalone:true})
+    tier:num('tier',1),seed:num('seed',1),standalone:true,...bg})
 }

@@ -48,6 +48,7 @@ import { stepCoalition } from './coalition.ts'
 import { applyFeast, applyWonder, stepWonders, wonderFort, wonderMorale } from './wonders.ts'
 import { applyAutoDraft, applyPalace, applySeat, autoDraftOn, palaceWall, seatMorale, stepPalace } from './palace.ts'
 import { sendExpeditions, stepExpeditions } from './expedition.ts'
+import { stepSpirit } from './spirit.ts'
 import { goalReach, goalSteps } from './goal.ts'
 import { resolveCard, stepCards } from './events.ts'
 import { stepFestival } from './festival.ts'
@@ -2090,6 +2091,7 @@ export function advance(
     stepHeroes(r, lines) // 9 — 회유 · 맡은 고을의 경계·철 · 떠돌이
   }
   stepServed(r) // 9 — 함께한 턴 (정 칸의 「함께한 지 n달」)
+  stepSpirit(r, lines) // 9 — 소도의 신령에게 대신 간 장수가 돌아온다
   stepExpeditions(r, lines) // 9 — 돌아온 원정이 짐을 푼다
   expireRelations(r, lines) // 9
   if (end) {

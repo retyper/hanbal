@@ -26,6 +26,20 @@ export const HAEBI_VANGUARD = {
   frontPower: [1, 1.35, 1.55, 1.75], frontLoss: [0, .04, .08, .12],
 } as const
 
+/**
+ * 고을의 터 셋 (형 12-14 · docs/realm/battle-study/57). out 은 벽에서 바깥으로, row 는 판 가운데에서 센 칸.
+ * gate 는 문이 가운데에서 벗어난 줄, passes 는 벽에 난 샛길. ring 안쪽은 들어온 길이 바꾸지 못한다.
+ */
+export const SITE_PLANS = {
+  ring: 18,
+  /** 들: 문 앞 옆으로 언덕 하나. 활을 올리면 벽 너머를 쏜다 */
+  field: { gate: 0, passes: [[-26, -22], [22, 26]], shapes: [{ kind: 'hill', out: 10, row: -16, ru: 5, rv: 8 }] },
+  /** 산: 문은 바위 사이 좁은 목이고 뒷길 하나가 넓다 */
+  mountain: { gate: 8, passes: [[-34, -26]], shapes: [{ kind: 'rock', out: 16, row: -8, ru: 4, rv: 4 }, { kind: 'rock', out: 16, row: 24, ru: 4, rv: 6 }] },
+  /** 물가: 한쪽 샛길이 넓지만 그 앞이 갯벌이다 */
+  shore: { gate: -8, passes: [[-26, -22], [20, 27]], shapes: [{ kind: 'mud', out: 11, row: 23, ru: 7, rv: 9 }] },
+} as const
+
 /** 열전 소리 크기(0~1)와 같은 소리가 겹치지 않게 두는 틈(초) — src/raid/sound.ts (형 11-15: 기합·신음) */
 export const HAEBI_SOUND = {
   bgm: .2, swing: .3, hurt: .6, buy: .7, groan: .7, groanGap: .5,
@@ -1577,6 +1591,15 @@ export const HAEBI_IMPACT = {
 export const HAEBI_IDLE = {
   blinkTime: .18, blinkEvery: [3.2, 5.6], breathTime: .7, breathEvery: [9, 14], quirkStep: .28, quirkEvery: [7, 11], gap: .6, cycle: 60, stanceR: 260, stanceLinger: 1.5,
   plans: {
+    'base-g-44-maga-malgup': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    jita: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    'base-g-37-eumjeup-jeup': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    'base-w-83-gyeonji-beodeul': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    'base-g-61-apdok-ap': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    'base-g-04-jinhan-giant': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    youth: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    horselord: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    gwaeyu: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     dangung: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     jinha: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .3, .25], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     duman: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
@@ -1643,7 +1666,7 @@ export const HAEBI_IDLE = {
     // 12-01 남장수 덧 띠만(본 띠는 옛 그림 그대로 · tools/out/male-base/rb/xs-bake.py) — 덧 띠 칸 폭은 그림 폭 ÷ 칸 수라 본 띠 칸 폭과 달라도 된다(strip-geom.ts)
     eureum: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     keundol: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    geumbawi: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    geumbawi: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     'base-g-61-heomcheuk-bawi': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-15-shaman-man': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-62-beonye-hanul': { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], hurt: [26, 27], rise: [28, 29] },
@@ -1654,8 +1677,7 @@ export const HAEBI_IDLE = {
     onjo: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     jumong: { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], hurt: [26, 27], rise: [28, 29] },
     // 12-01 남장수 새 비율 본 띠 끝
-    beom: { cells: 38, base: [0, 1], hold: 2.4, blink: 2, breath: [3], fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .3, .38, .25],
-      attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.08, .07, .05, .07, .06, .07, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37] },
+    beom: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .3, .38, .25], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.08, .07, .05, .07, .06, .07, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     haebi: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28],
       attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     areum: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
@@ -1714,7 +1736,7 @@ export const HAEBI_IDLE = {
     sori: { cells: 38, base: [0, 1], hold: 1.2, blink: 2, quirk: [30, 31, 32, 33], quirkTimes: [.22, .24, .52, .28], fall: [18, 20, 21, 19], attack: { cells: [22, 23, 24, 25, 26, 27, 28, 29], times: [.09, .08, .075, .035, .09, .09, .12, .22], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-w-12-court-dancer': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], attack: { cells: [22, 23, 24, 25, 26, 27, 28, 29], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     hwalmi: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
-    gaennae: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], attack: { cells: [22, 23, 24, 25, 26, 27, 28, 29], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    gaennae: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     dokmudeom: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], attack: { cells: [22, 23, 24, 25, 26, 27, 28, 29], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-w-14-feast-spy': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], attack: { cells: [22, 23, 24, 25, 26, 27, 28, 29], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-w-25-bihwa-priestess': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .3, .25], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
@@ -1760,7 +1782,7 @@ export const HAEBI_IDLE = {
     'aw1-sinneoul': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     // 12-01 AWR 스물다섯 — 옛 각성 띠(20칸)를 새 방식(본 띠 20 + 덧 띠)으로 갈아 끼움 (tools/out/aw1-line/install/awr-install.py) · 박자·맞히는 칸은 비각성 줄 그대로 · 소리는 새 띠에 개성 동작이 있어 22~25 · 달리는 덧 띠가 쓰러짐+맞음 여섯 칸(명활 달래 꼴)
     'aw1-haebi': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    soseono: { cells: 20, base: [0, 1], hold: 2.4, blink: 2, breath: [1, 3, 0] },
+    soseono: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     'aw1-soseono': { cells: 20, base: [0, 1], hold: 2.4, blink: 2, breath: [1, 3, 0] },
     'aw1-malgalgi': { cells: 38, base: [0, 1], hold: 2.4, blink: 2, breath: [1, 3, 0], fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .22, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'aw1-sori': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
@@ -3758,6 +3780,10 @@ export const SPEC = {
     loopWaitMs: k(650, 0, 1500, 50, '겨루기 등장 영상이 준비되기를 기다리는 최대 시간(ms) · 넘으면 이번 등장은 그림으로 고정'),
     loopFadeMs: k(220, 50, 1000, 10, '겨루기 등장 컷: 암전으로 전투에 넘기는 시간(ms)'),
     fighterGapW: k(0.5, 0.2, 0.8, 0.02, '겨루기 아래 두 장수: 사이 (화면 폭 비율 · 형 11-11: 너무 붙어 있다)'),
+    /** 배경 그림마다 설 수 있는 땅이 시작되는 높이(그림 높이 비율) — 이 선을 장수가 서는 자리 맨 위에 맞춘다. 안 맞추면 고개·숲에서 공중에 뜬다 (형 12-15) */
+    bgGround: { field: .45, ford: .62, forest: .59, 'gate-def': .49, gate: .52, night: .51, pass: .67, 'pass-lanes': .7, sea: .53, snow: .48 } as Readonly<Record<string, number>>,
+    bgGroundElse: k(0.6, 0.3, 0.9, 0.01, '겨루기 배경: 표에 없는 그림의 땅 시작 높이 (그림 높이 비율)'),
+    bgGroundRoom: k(0.03, 0, 0.1, 0.005, '겨루기 배경: 장수가 가장 뒤로 물러섰을 때 발과 땅 선 사이 (화면 높이 비율 · 군중이 서는 자리)'),
     pxFill: k(0.5, 0.2, 2, 0.05, '겨루기 도트 장수: 칸 키(160)를 화면 짧은 변의 몇 배로 맞출지 (정수 배율로 반올림 · 0.5 면 폰 390 폭은 1배 · 데스크톱 768 높이는 2배)'),
     /** 겨루기 캔버스 DPR 상한 — 11-12 폰 1.5·데스크톱 2 → 3 (렌더 굽기로 빨라진 뒤 형: "애들이 너무 뿌얘 · 해상도 올려") · 버거우면 dprDropMs 로 0.5 씩 내린다 */
     dprCap: k(3, 1, 3, 0.25, '겨루기 캔버스 DPR 상한'),
@@ -3791,7 +3817,7 @@ export const SPEC = {
     crowdShadeBack: k(1, 0, 1, 0.05, '겨루기 뒷줄 군사: 흙빛 그림자로 칠하는 정도 (1 = 실루엣 · 흰 옷이 하얀 도장처럼 떠 보였다)'),
     crowdShadeFront: k(1, 0, 1, 0.05, '겨루기 앞줄 군사: 역광 그림자로 칠하는 정도 (1 = 실루엣)'),
     crowdFarH: k(0.085, 0.02, 0.2, 0.005, '겨루기 먼 줄 군사(창병·깃발·방패·북 옆모습): 창병 키 (화면 높이 비율)'),
-    crowdFarLift: k(0.06, -0.05, 0.15, 0.005, '겨루기 먼 줄 군사: 발이 들판 윗선보다 위에 서는 정도 (화면 높이 비율 · 뒷줄 너머)'),
+    crowdFarLift: k(0.035, -0.05, 0.15, 0.005, '겨루기 먼 줄 군사: 발이 들판 윗선보다 위에 서는 정도 (화면 높이 비율 · 뒷줄 너머)'),
     crowdFarAlpha: k(1, 0.2, 1, 0.05, '겨루기 먼 줄 군사: 짙기 배수 (사람마다 짙기에 곱함)'),
     // 12-01 아트 판정: 화면 한가운데 빈 검은 상자 「적장 빈틈」 → 초상이 오기 전엔 액자를 안 그리고 · 빈틈이 열리는 순간 금빛으로 터진다
     panelFadeMs: k(260, 0, 1000, 20, '겨루기 적장 액자: 초상이 늦게 왔을 때 떠오르는 시간', 'ms'),
@@ -4126,6 +4152,9 @@ export const SPEC = {
     /** 무리의 기본 행동 · 큰 수 · 상성 · 돌격의 쾅 · 도미노 · 적의 큰 수 (src/field/army.ts · C2 묶음 2 · 51 시제품 §2·§3·§7·§8) — 시작값 */
     followHero: k(1, 0, 1, 1, '1 이면 장수가 있는 편의 무리는 명령이 없을 때 장수를 따라 진을 맞춰 온다 (51 §2) · 0 이면 옛 임시 AI (제각기 가까운 적에게 · F2c-1 재기용)'),
     wedgeStepCells: k(1, 0, 4, 1, '돌격 쐐기: 가운데 대가 바깥 대보다 한 칸씩 앞선다', '칸'),
+    directNearCells: k(6, 2, 14, 1, '직사: 앞줄이 길을 트지 않아도 적이 이 안에 들어오면 곧게 쏠 수 있다', '칸'),
+    directPermille: k(2200, 1000, 3000, 50, '직사 명령: 곧게 쏘는 화살의 세기 배수 (천분율 · 길 트기 덤 위에 곱한다)'),
+    directGraceSec: k(1, 0, 5, 0.5, '직사 명령: 쏠 길이 막힌 뒤 명령이 풀리기까지', '초'),
     openGapCells: k(2, 0, 8, 1, '길 트기: 두 줄 사이를 이만큼 더 벌린다 (양쪽)', '칸'),
     followFrontCells: k(5, 2, 12, 1, '기본 행동: 앞줄은 장수 앞 이 칸에 줄 맞춰 선다 (51 「4~6칸」)', '칸'),
     followBowsBackCells: k(2, 0, 12, 1, '기본 행동: 활은 장수 뒤 이 칸', '칸'),
@@ -4437,6 +4466,7 @@ export const SPEC = {
     corpseMs: k(900, 200, 3000, 50, '쓰러진 병사가 누워 있다 사라지는 시간', 'ms'),
     corpseMax: k(80, 10, 300, 10, '누워 있는 병사를 한 번에 그리는 수 상한'),
     arrowFlightMs: k(380, 150, 1000, 10, '화살 한 대가 나는 시간', 'ms'),
+    directShafts: k(11, 4, 24, 1, '직사 명령: 한 번에 그리는 곧은 화살 수'), /*vfx*/
     arrowDirectMs: k(130, 60, 350, 10, '길 트기 직사 화살이 나는 시간', 'ms'),
     arrowCycleMs: k(900, 400, 2000, 50, '활 한 점이 화살을 쏘는 간격', 'ms'),
     arrowLenCells: k(1.4, 0.5, 3, 0.1, '화살 한 대의 길이', '칸'),
@@ -4734,7 +4764,7 @@ export const SPEC = {
     soundGallopFarPct: k(60, 10, 100, 5, '소리: 질주 발굽이 적에게서 soundGallopRangeCells 만큼 멀 때의 크기 (가까워질수록 100 으로 · 접촉 직전이 가장 큼)', '%'),
     soundLoopTailMs: k(150, 0, 600, 10, '소리: 이어지는 소리가 끊길 때 꼬리 (쾅과 함께 질주가 끊긴다)', 'ms'),
     soundLoopFadeMs: k(400, 0, 1500, 50, '소리: 이어지는 소리의 세기·빠르기가 바뀌는 데 걸리는 시간 (고리는 끊지 않는다)', 'ms'),
-    soundLoopHoldMs: k(3000, 0, 8000, 100, '소리: 목표에서 빠진 이어지는 소리를 살려 두는 시간 (이보다 오래 빠졌을 때만 멈추고 다음에 새로 튼다)', 'ms'),
+    soundLoopHoldMs: k(4000, 0, 8000, 100, '소리: 목표에서 빠진 이어지는 소리를 살려 두는 시간 (이보다 오래 빠졌을 때만 멈추고 다음에 새로 튼다)', 'ms'),
     /** 화면 검수 고침 (docs/realm/battle-study/42-feel-lens-f3.md) */
     edgeLowPermille: k(200, 50, 500, 10, '사기 띠: 남은 몫이 이 아래면 깜박인다 (천분율)'),
     endSlowMs: k(400, 0, 1500, 50, '끝난 뒤 이 시간 동안 그리는 시계를 느리게 돌린다 (마지막 한 방을 볼 틈)', 'ms'),
@@ -5515,6 +5545,8 @@ export const SPEC = {
     // 장정은 그 집들의 사내가 나와 막는 것 — 집 둘에 하나꼴. 대신 갑옷도 진형도 없어 한 사람 한 사람은 약하다(militiaMorale).
     militiaPerHH: k(0.5, 0, 1.5, 0.01, '장정: 가호 하나당 나와 막는 사내 (집 둘에 하나꼴)'),
     militiaMorale: k(0.25, 0.05, 1, 0.01, '장정의 싸움 힘 — 농사꾼이라 갑옷·진형·훈련이 없다 (사기 자리에 곱한다)'),
+    menShown: k(5, 1, 20, 1, '화면에 내는 병사 수의 배수 — 판의 셈은 그대로 (i18n/heads.ts · 형 12-15 「다뽑아도 3천명 보기 힘든게임」)', '배'),
+    homesShown: k(2, 1, 10, 1, '화면에 내는 집 수의 배수 — 변한 판의 집 합이 동이전 호수에 맞는 값 (i18n/heads.ts)', '배'),
     peoplePerHH: k(5, 3, 8, 0.5, '가호 하나의 식구 — 화면의 "사람" 수 (동이전 가·구 셈)'),
     militiaFortMul: k(2, 1, 4, 0.1, '장정: 산성은 이만큼 곱한다 (사람은 적고 성은 높다)'),
     militiaCapitalMul: k(1.5, 1, 4, 0.1, '장정: 국읍은 이만큼 곱한다 (나라가 무너지는 자리라 다 나와 막는다)'),
@@ -5571,6 +5603,10 @@ export const SPEC = {
     raidMonthAll: k(1, 1, 10, 1, '장수 열전: 본편 한 달(턴)에 장수 전체가 출전할 수 있는 횟수 · 그 한 번은 지도 위 열전 표적', '번'),
     raidBountyGrain: k(120, 0, 2000, 10, '열전 표적을 깨면 곳간에 드는 곡식 (판 크기 realmScale 를 곱함)'),
     raidBountyIron: k(30, 0, 500, 5, '열전 표적을 깨면 곳간에 드는 쇠 (판 크기 realmScale 를 곱함)'),
+    spiritBackMonths: k(3, 1, 24, 1, '소도의 신령을 잡은 뒤 다른 신령이 깃들 때까지 (spirit.ts)', '달'),
+    spiritGrain: k(240, 0, 4000, 10, '소도의 신령을 손으로 잡으면 드는 곡식 (판 크기 realmScale 를 곱함)'),
+    spiritIron: k(45, 0, 1000, 5, '소도의 신령을 손으로 잡으면 드는 쇠 (판 크기 realmScale 를 곱함)'),
+    spiritSentShare: k(0.5, 0.1, 1, 0.05, '각성한 장수를 대신 보냈을 때 받는 몫 — 손으로 잡을 까닭이 남게'),
     raidPacifyMonths: k(6, 1, 36, 1, '열전 표적을 깬 고을이 「평정」 깃발을 달고 표적에서 빠지는 달 수', '달'),
     attackWarnWin: k(0.4, 0.1, 0.7, 0.05, '출정 확인 — 보이는 최악 승률이 이 밑이면 「승산이 N%뿐입니다. 그래도 치시겠습니까?」를 한 번 묻는다 (PLAYTEST-1112 TOP 1: 5판 모두 큰 패배로 접었다)'),    idleRecSeasons: k(3, 1, 8, 1, '판을 바꾸는 명령 없이 이만큼 계절이 지나면 추천 딱지를 셋까지 늘려 할 일을 권한다 (PLAYTEST-1112 TOP 2)'),    idleArmyMen: k(400, 100, 2000, 50, '이만큼 이상의 군대가 한 고을에서 idleRecSeasons 계절 놀면 「군사 N명이 놀고 있습니다」를 권한다 (PLAYTEST-1112 TOP 2)'),
     mapAskEveryS: k(10, 4, 40, 1, '지도: 할 일 없는 우리 군대 위 「명령?」이 몇 초마다 한 번 2초쯤 떴다 사라지나 (군대마다 때가 어긋난다)'),
@@ -5590,6 +5626,7 @@ export const SPEC = {
     mapRoadStub: k(0.42, 0, 1, 0.01, '지도: 한 끝만 아는 길은 아는 쪽에서 이만큼(길이 비율)까지 보인다 — 옆 고을은 몰라도 길이 나 있는 건 보이게 (형 11-04: 거창 위로 길이 있는지 아예 안 보여)'),
     mapRoadStubFade: k(0.6, 0, 1, 0.05, '지도: 한 끝만 아는 길의 앞 몇 할은 또렷하고 그 뒤는 흐려진다 — 또렷한 몫'),
     mapRoadStubOp: k(0.8, 0, 1, 0.05, '지도: 한 끝만 아는 길의 진하기 (흐린 꼬리는 이것의 반)'),
+    nationSwipePx: k(48, 20, 160, 4, '나라 고르기: 이만큼 옆으로 밀면 옆 나라로 (형 12-14 · 목록 대신 화살과 밀기)', 'px'),
     townZoomMs: k(560, 100, 2000, 10, '마을 안: 카메라가 지도 속 그 고을로 파고드는 시간 — 지도가 그 고을을 축으로 커지며 어두워지고, 그 끝에 마을 안이 다가온다 (형 11-05: "카메라가 마을로 들어가는 연출 · 마을 혼자 커지면 안 된다")', 'ms'),
     townFadeMs: k(380, 50, 1500, 10, '마을 안: 마을 판이 다가오며 밝아지는 시간 · 나갈 때 지도가 그 고을에서 물러나는 시간', 'ms'),
     townArtWaitMs: k(1200, 0, 4000, 50, '마을 안: 누른 때부터 마을 그림(바탕·일터)을 받아 풀기를 기다리는 가장 긴 시간 — 파고드는 동안(townZoomMs) 함께 받고, 덜 됐으면 어두운 막 그대로 조금 더 기다린다 (11-30 깜빡임: 바탕 없는 판이 0.7초 비쳤다)', 'ms'),
@@ -5751,7 +5788,7 @@ export const SPEC = {
     envoyHeldWar: k(0.15, 0, 1, 0.01, '전쟁 중인 나라에 사신으로 간 장수가 붙잡힐 확률'),
     // 맹주의 길 — 진왕 (VICTORY §1)
     tributeSeasons: k(8, 2, 20, 1, '조공을 바치기로 한 나라는 이만큼 조공국으로 남는다', '계절'),
-    suzerainSeasons: k(4, 1, 12, 1, '맹주: 살아 있는 아는 나라 절반 넘게와 손잡은 채 이만큼 내리 버티면 이긴다', '계절'),
+    suzerainSeasons: k(4, 1, 12, 1, '맹주: 살아 있는 아는 나라를 모두 속국으로 둔 채 이만큼 내리 버티면 이긴다', '계절'),
     suzerainMinVassals: k(1, 0, 5, 1, '맹주: 손잡은 나라 가운데 속국(조공국)이 이만큼은 있어야 — 동맹만으로는 진왕이 아니다'),
     suzerainMinPool: k(3, 1, 10, 1, '맹주: 셈할 나라가 이만큼은 있어야 (작은 판에서 둘과 손잡고 끝나지 않게)'),
     suzerainRumorShare: k(0.75, 0.3, 1, 0.05, '맹주: 남이 필요한 수의 이만큼에 닿으면 소문이 온다'),

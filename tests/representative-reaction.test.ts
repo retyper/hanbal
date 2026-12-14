@@ -58,7 +58,7 @@ test('쓰러짐 여덟 자세와 팔매 피격 세 자세는 실제 감상실에
   }
 })
 test('고해상도 반응 원화는 원래 몸 크기와 발 기준을 사용한다', () => {
-  for (const sprite of ['malgalgi', 'aw1-malgalgi', 'soseono', 'aw1-soseono']) {
+  for (const sprite of ['malgalgi', 'aw1-malgalgi', 'aw1-soseono']) {
     const atlas = pxAtlas(sprite)
     const cells = fallCells(atlas.fall, atlas.hit, atlas.dead)
     assert.deepEqual(cells, [100, 101, 102, 103, 104, 105, 106, 107], sprite)

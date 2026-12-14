@@ -61,6 +61,7 @@ export function hashField(s: FieldState): string {
     if(q.wet!==undefined)h=mix(h,q.wet)
     if (q.snag) h = mix(h, 300 + q.snag)
     if (q.hunt) h = mix(h, 401)
+    if (q.shot !== undefined) h = mix(h, 500 + q.shot)
     if (q.formation) { h = mix(h, q.formation.dir); h = mix(h, q.formation.width); if (q.formation.wedge) h = mix(h, 1) }
     if (q.post) { h = mix(h, q.post.u); h = mix(h, q.post.v); h = mix(h, q.sweep ?? 0) }
     if (q.slopeMomentum) { h = mix(h, q.slopeMomentum); h = mix(h, q.slopeDir ?? -1) }

@@ -6,6 +6,7 @@
 import { josa } from '../realm/data/prose.ts'
 import { en } from './en.ts'
 import { ko, type Key } from './ko.ts'
+import { headVars } from './heads.ts'
 import { lang, type Lang } from './lang.ts'
 import { nm } from './roman.ts'
 
@@ -32,7 +33,7 @@ function fill(msg: string, vars: Vars | undefined, from: Lang): string {
 
 export function tIn(l: Lang, key: Key, vars?: Vars): string {
   const own = l === 'en' ? en[key] : undefined
-  return fill(own ?? ko[key], vars, own !== undefined ? 'en' : 'ko')
+  return fill(own ?? ko[key], headVars(key, vars), own !== undefined ? 'en' : 'ko')
 }
 
 export function t(key: Key, vars?: Vars): string {
