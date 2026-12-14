@@ -17,6 +17,8 @@
 - 새 장수 34명 대시 칸: order/make.py <폴더> dash → draw.sh → bake.py dash(왼쪽 선 자세가 크기 자) → anim-px/dash 에 넣고 dash-install.mjs. 원화 asset-loop/dash-2, 옛 그림 dash-old-1214.
 - 허·알영의 2배 띠(_hd)는 몸이 한 배로 들어가 열전에서 서 있을 때 절반 크기였다 → 뺐다(hd-old-1214). 새로 그린 장수는 2배 띠를 쓰지 않는다. tests/raid-hd.test.ts 가 남은 2배 띠의 몸 키를 잰다.
 - 열전 눈 확인은 tools/battle-look.ts <폴더> <주소> 장수…(서기·걷기·대시·공격).
+- **각성 띠 기준(형 12-14 「비각성과 각성이 차이가 커야 유저들이 알아볼까말까함 · 에셋에서는 차이들을 부각해서 노출도 올리고」):** 얼굴과 키만 같고 윤곽·큰 빛깔·드러난 살을 크게 바꾼다. 주문은 heroes.json 의 aw1-<이름>(awake: 평소 이름), 규칙은 rules.json 의 awake. 재는 것은 tools/sprite-kit/awake-diff.py(합격선 1.0 은 Claude 가 정한 값 · 미르 0.95 · 온조 0.81 · 게임의 옛 각성은 가장 높은 것이 0.92).
+- 시험 둘 다 그림: 미르 asset-loop/aw1-2/aw1-mir/fit, 온조 asset-loop/aw1-2b/aw1-onjo/fit(서기·걷기·평타·막기와 맞기·기술·쓰러짐·대시). **형 판정 대기 · 게임에는 아직 안 넣었다.** 굽고 나서 order/tonematch.py 로 살빛과 밝은 끝을 서기에 맞춘다(온조가 동작마다 살이 4~12 밝았다).
 - 다음: 각성 띠(aw1-). 말 탄 장수(비류·거타·쇠보 등)는 지금 주문 틀에 안 맞아 뒤로 미뤘다.
 
 ## 2026-12-14 형 요청 (폰으로 하다가) — 다음 할 일
