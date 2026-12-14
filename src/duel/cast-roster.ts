@@ -42,6 +42,13 @@ const roster = [
   { sprite: 'songbi', id: 'jm-songbi', mu: 6, name: '송비', kit: 'bow', weapon: '활', portrait: 'w-52-biryuna-songbi' },
   { sprite: 'mir', id: 'dm-mir', mu: 7, name: '미르', kit: 'bow', weapon: '활', portrait: 'w-97-goguryeo-mir' },
   { sprite: 'dalli', id: 'maga-ruler', mu: 6, name: '달리', kit: 'bow', weapon: '활', portrait: 'w-54-maga-dalli' },
+  { sprite: 'gamsil', id: 'gammun-2', mu: 3, name: '감실', kit: 'magic', weapon: '방울', portrait: 'w-33-gammun-gamsil' },
+  { sprite: 'duman', id: 'bukokjeo-ruler', mu: 6, name: '두만', kit: 'spear', weapon: '창', portrait: 'g-34-bukokjeo-duman' },
+  { sprite: 'baram', id: 'gosaburi-ruler', mu: 4, name: '바람', kit: 'dagger', weapon: '단검', portrait: 'w-47-gosaburi-baram' },
+  { sprite: 'nuri', id: 'guga-ruler', mu: 4, name: '누리', kit: 'spear', weapon: '창', portrait: 'w-55-guga-nuri' },
+  { sprite: 'jinha', id: 'mh-jinwang', mu: 4, name: '진하', kit: 'magic', weapon: '방울대', portrait: 'g-76-mokji-jinha' },
+  { sprite: 'dangung', id: 'haseulla-ruler', mu: 6, name: '단궁', kit: 'bow', weapon: '활', portrait: 'w-51-haseulla-dangung' },
+  { sprite: 'bakdal', id: 'bullae-ruler', mu: 6, name: '박달', kit: 'bow', weapon: '활', portrait: 'w-57-bullae-bakdal' },
 ] as const satisfies readonly { sprite: string; id: string; mu: number; name: string; kit: Kit; weapon: string; portrait: string }[]
 
 export const duelCast = roster.map(hero => ({ ...hero, reach: DUEL_WEAPONS[hero.kit].reach }))

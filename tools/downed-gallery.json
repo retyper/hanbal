@@ -10,7 +10,7 @@
   "problems": []
  },
  "gureum": {
-  "stamp": "1c3e372d086e5e4b4a13cf69b709c6ba091ee9b4564c7c1eec6f6742fb0832a7",
+  "stamp": "a255e0451986da522598084f2997bd506d16a4b4e7989ae4ebbfe0694fb93a07",
   "pass": true,
   "problems": []
  },
@@ -20,7 +20,7 @@
   "problems": []
  },
  "bira": {
-  "stamp": "6eba80a30c0291c2aae58ff5bf302a8d12c2f160122b669085d6fe37afd54dec",
+  "stamp": "a3e72568202a9a8a24440e90afa65c095e2d1ae52fe79ea8638c082e83b2ac17",
   "pass": true,
   "problems": []
  },
@@ -30,7 +30,7 @@
   "problems": []
  },
  "danbi": {
-  "stamp": "fd67019807cff8fd161cb7d4046592651d8e5bdc9b0677967eb168d0701d46e6",
+  "stamp": "328a92ee52d4fb603b9e29724eee95afa7d23997ce6a1d8db0e2977b2c3e0fcc",
   "pass": true,
   "problems": []
  },
@@ -129,6 +129,45 @@
  },
  "dalli": {
   "stamp": "39436da2893e0895e384d7251ca119a04fa3e394725c6c4dfe78d71453a51ada",
+  "pass": true,
+  "problems": []
+ },
+ "gamsil": {
+  "stamp": "7f348040c499aeef646e47d8f186fbd54b79a014439bafb700ffce26212a2c8c",
+  "pass": true,
+  "problems": []
+ },
+ "duman": {
+  "stamp": "1db9774afa3f1cfca004b37668e603d2a4e8ac3efd4ccaa750401ee8cbaa8034",
+  "pass": false,
+  "problems": [
+   "등과 골반의 뒤 또는 뒤 3/4 방향이 읽히지 않음 (3/3)",
+   "머리가 오른쪽(견본은 왼쪽) (3/3)",
+   "허리에서 골반으로 이어지는 선이 안 읽힘 (3/3)"
+  ]
+ },
+ "baram": {
+  "stamp": "ed3bd519b7d1f05d92ffa207aa5ec368563574e11f665ae67edc65dd5fca118d",
+  "pass": true,
+  "problems": []
+ },
+ "nuri": {
+  "stamp": "566f3677b894686a5a8480d27122825d42464a3ce5f8889a7fdbf3b7108143ac",
+  "pass": true,
+  "problems": []
+ },
+ "jinha": {
+  "stamp": "074796621987228eb7566e44d2ea627595910670e904a16cf60fbeca7a33594e",
+  "pass": true,
+  "problems": []
+ },
+ "dangung": {
+  "stamp": "bd6ded170a292d38d2291ddbba390d1c21fd8792741a6c6520053eda7db230df",
+  "pass": true,
+  "problems": []
+ },
+ "bakdal": {
+  "stamp": "811e3efc36bd6ad3faa9e10ebfc303c1257405a21b78a7e0c1992b58da631b49",
   "pass": true,
   "problems": []
  }

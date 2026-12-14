@@ -7,7 +7,7 @@ import argparse, importlib, json, math, sys
 from pathlib import Path
 import cv2, numpy as np
 from PIL import Image
-sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0, str(Path(__file__).resolve().parent)); import farleg, settle; crisp = importlib.import_module('crisp-edge')
+sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0, str(Path(__file__).resolve().parent)); import farleg, holes, settle; crisp = importlib.import_module('crisp-edge')
 GRID = {'idle': (4, 1), 'walk': (4, 2), 'attack': (5, 2), 'react': (3, 1), 'skill': (4, 4), 'fall': (4, 2), 'dash': (2, 1)}
 p = argparse.ArgumentParser(); p.add_argument('src'); p.add_argument('action', choices=GRID); p.add_argument('out'); p.add_argument('--same'); p.add_argument('--ranged', action='store_true', help='활·돌팔매: 화살이 날아가 맞으니 무기 끝의 앞거리를 재지 않는다'); p.add_argument('--scale', type=float); p.add_argument('--height', type=float, default=138); p.add_argument('--anchor'); p.add_argument('--zoom', type=int, default=1)
 A = p.parse_args(); A.height *= A.zoom; C, R = GRID[A.action]; N = C * R
@@ -118,4 +118,4 @@ if A.action == 'walk':
 soft = [crisp.soft_share(c) for c in cells]
 if max(soft) > .02: bad.append(f'테두리가 흐리다 {max(soft):.3f}')
 if A.action == 'dash': sheet = cells[1]  # 첫 칸은 크기를 재는 자일 뿐이다
-Image.fromarray(sheet).save(A.out, optimize=True); print('배율', round(S, 4), '키', high, *note); print('빛깔(밝기·색·닮음)', drift); [print('✗', b) for b in bad]; print('✓' if not bad else f'✗ {len(bad)}곳'); sys.exit(bool(bad))
+whole, pin = holes.fill(Image.fromarray(sheet)); whole.save(A.out, optimize=True); pin and print('바늘구멍 메움', pin); print('배율', round(S, 4), '키', high, *note); print('빛깔(밝기·색·닮음)', drift); [print('✗', b) for b in bad]; print('✓' if not bad else f'✗ {len(bad)}곳'); sys.exit(bool(bad))

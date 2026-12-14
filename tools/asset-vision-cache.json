@@ -1435,20 +1435,54 @@
   "at": "2026-12-04"
  },
  "gen-bakdal": {
-  "sha1": "f0071cd2d060649014f61026bbb86e8c8b0db7d0",
+  "schema": 2,
+  "sha1": "14d165213f2c5dd3e41223e726dbbb9992dfc7c1",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-baram": {
-  "sha1": "cadc1b461e4c9c12daf977651e3f8cb6b3a14fd8",
+  "schema": 2,
+  "sha1": "58cc6bd84e70e8da654e7c700afbb8751c3c52ac",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-base-g-01-master-smith": {
   "sha1": "f599a7aa0f5c2658d1363679358f3536eb08a400",
@@ -2577,13 +2611,28 @@
  },
  "gen-bira": {
   "schema": 2,
-  "sha1": "d71d9f5f24bfd3b19859f718a3d3e4e047dd90ec",
+  "sha1": "cf29b1d53bc028de8ecb0223066f590d0873f73c",
   "same": true,
-  "confidence": 0.6,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
+  "votes": 3,
   "fallRule": true,
-  "at": "2026-12-13"
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-biryu": {
   "sha1": "1a35a8657e984e6c9df7ad26e145e0746e17de64",
@@ -2665,6 +2714,41 @@
   "schema": 2,
   "sha1": "4aad7293962bb09eb96f93c7fbc7282fca5faeea",
   "same": true,
+  "confidence": 0.55,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 1
+   }
+  },
+  "at": "2026-12-14"
+ },
+ "gen-damul": {
+  "schema": 2,
+  "sha1": "a853cbf06e8fcc7150883fd970fa993e6e8fa55c",
+  "same": true,
+  "problems": [],
+  "confidence": null,
+  "model": "codex-local-visual",
+  "notes": "Compared all 20 frames. Idle 0–3 now have clearer legs and measured 4.125 proportions. Crown, beard, fur, blade and armor match unchanged walk, attack, hit and down. Entire silhouette fits all four cells.",
+  "at": "2026-12-04"
+ },
+ "gen-danbi": {
+  "schema": 2,
+  "sha1": "7e2302f8de20f0aee3ef8ed416a8636498f274c6",
+  "same": true,
   "confidence": 0.5,
   "problems": [],
   "model": "claude-opus-5-5",
@@ -2684,25 +2768,16 @@
     "line_hidden": 0
    }
   },
-  "at": "2026-12-13"
+  "at": "2026-12-14"
  },
- "gen-damul": {
+ "gen-dangung": {
   "schema": 2,
-  "sha1": "a853cbf06e8fcc7150883fd970fa993e6e8fa55c",
-  "same": true,
-  "problems": [],
-  "confidence": null,
-  "model": "codex-local-visual",
-  "notes": "Compared all 20 frames. Idle 0–3 now have clearer legs and measured 4.125 proportions. Crown, beard, fur, blade and armor match unchanged walk, attack, hit and down. Entire silhouette fits all four cells.",
-  "at": "2026-12-04"
- },
- "gen-danbi": {
-  "schema": 2,
-  "sha1": "2f3da5f4b7b6937debc8c4bf2457108fb2f62cf6",
+  "sha1": "0daea5561ce3313c3004989b9baa1916eb1fc9ae",
   "same": true,
   "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
+  "votes": 3,
   "fallRule": true,
   "fall": {
    "pass": true,
@@ -2718,15 +2793,7 @@
     "line_hidden": 0
    }
   },
-  "at": "2026-12-13"
- },
- "gen-dangung": {
-  "model": "codex-local-visual",
-  "problems": [],
-  "sha1": "4db780c5c89ccf540a933e17a8dc2c3fbc589f59",
-  "same": true,
-  "notes": "Compared all 20 at tactical scale. Red-brown coat, the archer's angular young adult face, warm spotted mantle and leopard-tied high hair carry through draw and recoil. Walk stride is stable. The single stave maintains its grip and the bowstring runs tip-to-tip with a taut draw at full nock and open draw hand after release. All margins clear.",
-  "schema": 2
+  "at": "2026-12-14"
  },
  "gen-dangung_hd": {
   "model": "codex-local-visual",
@@ -2753,12 +2820,14 @@
   "notes": "All 20 frames compared with idle. Corrected six distinct dagger throws retain the warm brown feather cloak, tight dark trousers, leather belt, long dark hair and original wristband. No green color or clipped silhouette; walk, recoil and defeat kept."
  },
  "gen-duman": {
-  "sha1": "1e44dad3e6291bcc670f6f5e1e5dbcbb72f82413",
+  "schema": 2,
+  "sha1": "08f0af3d83360a1b219220171938cb9659861215",
   "same": true,
-  "confidence": 0.6,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-eomni": {
   "schema": 2,
@@ -2812,12 +2881,29 @@
   "at": "2026-12-02"
  },
  "gen-gamsil": {
-  "model": "codex-local-visual",
-  "sha1": "6b71e2c3ae8d9c042198469016a9049b3c41100b",
-  "notes": "Visually checked all 20. Dark low wrap, open shoulders, ocher-orange shawl and high tied dark hair stay consistent into both attack-contact frames and recovery, with the same gold sphere/bell at end of shaft. Replaced attack 14 without baked-in swing streak, clean margins.",
+  "schema": 2,
+  "sha1": "704b9c50a34be36121a9e7f93a93498070203157",
   "same": true,
+  "confidence": 0.58,
   "problems": [],
-  "schema": 2
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-gamsil_hd": {
   "model": "codex-local-visual",
@@ -2906,11 +2992,12 @@
  },
  "gen-gureum": {
   "schema": 2,
-  "sha1": "684c558634bc3eef00f14671c2af1eea740b2757",
+  "sha1": "87f47ba9c54320f54653b602728e92f38894b7ba",
   "same": true,
-  "confidence": 0.6,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
+  "votes": 3,
   "fallRule": true,
   "fall": {
    "pass": true,
@@ -2923,10 +3010,10 @@
     "lost_limb": 0,
     "no_neck": 0,
     "head_right": 0,
-    "line_hidden": 2
+    "line_hidden": 0
    }
   },
-  "at": "2026-12-13"
+  "at": "2026-12-14"
  },
  "gen-guryema": {
   "sha1": "290b053b2870b1a45fa7d9927e066f67f087d18f",
@@ -3124,12 +3211,14 @@
   "schema": 2
  },
  "gen-jinha": {
-  "model": "codex-local-visual",
-  "sha1": "cb2820ee35882ee4f37bc33739c2d27f97dbc24b",
-  "notes": "All 20 compared. Preserved high black updo with dangling beads, rust layered clothing, and original three-loop brass staff head through attack; no baked swing streak in corrected cell 14 and complete outlines.",
+  "schema": 2,
+  "sha1": "c83d0af25319819d7c8debfbfbcb372bb8525094",
   "same": true,
+  "confidence": 0.5,
   "problems": [],
-  "schema": 2
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-jinha_hd": {
   "model": "codex-local-visual",
@@ -3169,7 +3258,7 @@
   "schema": 2,
   "sha1": "0ff582f82df7503c4b1b1b7ff5ac13cd56c93d70",
   "same": true,
-  "confidence": 0.5,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
   "votes": 3,
@@ -3188,7 +3277,7 @@
     "line_hidden": 0
    }
   },
-  "at": "2026-12-13"
+  "at": "2026-12-14"
  },
  "gen-maenun": {
   "schema": 2,
@@ -3272,7 +3361,7 @@
   "schema": 2,
   "sha1": "b42ba42e9da740a18f036bd4b8e6e933720e89e7",
   "same": true,
-  "confidence": 0.58,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
   "votes": 3,
@@ -3291,7 +3380,7 @@
     "line_hidden": 0
    }
   },
-  "at": "2026-12-13"
+  "at": "2026-12-14"
  },
  "gen-mulbeom": {
   "schema": 2,
@@ -3362,12 +3451,28 @@
  },
  "gen-nuri": {
   "schema": 2,
-  "sha1": "02e4ce2e397309201cd299a6957080da3633b6af",
+  "sha1": "2431eecac38da1cb7cc72e34b6ff018fe800f41f",
   "same": true,
+  "confidence": 0.55,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Reviewed all twenty cells. Frames 15 and 16 keep the white padded sleeves, cream bun decoration and dark knee-length trousers, and both hands grasp the same long spear with its leaf-shaped head. The rest of the sheet is preserved.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-ocheongan": {
   "schema": 2,
@@ -3399,11 +3504,11 @@
   "schema": 2,
   "sha1": "de409cdb178436b0f0656b51af3ed7fd84b1bcbd",
   "same": true,
-  "confidence": 0.5,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
   "votes": 3,
-  "at": "2026-12-13"
+  "at": "2026-12-14"
  },
  "gen-oi": {
   "schema": 2,
@@ -3575,9 +3680,9 @@
  },
  "gen-sogeumbi": {
   "schema": 2,
-  "sha1": "036051179213c17bcb14c15fb6c6a16c6a18a271",
+  "sha1": "74003510c2196da3aa38c1a507e2b26dabeeee13",
   "same": true,
-  "confidence": 0.55,
+  "confidence": 0.56,
   "problems": [],
   "model": "claude-opus-5-5",
   "votes": 3,
@@ -3602,7 +3707,7 @@
   "schema": 2,
   "sha1": "12df2230c3ce8d148e9ad19dbb303cf47ad99b7e",
   "same": true,
-  "confidence": 0.55,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
   "votes": 3,
@@ -3621,7 +3726,7 @@
     "line_hidden": 0
    }
   },
-  "at": "2026-12-13"
+  "at": "2026-12-14"
  },
  "gen-songyang": {
   "schema": 2,

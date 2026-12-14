@@ -196,6 +196,22 @@ def bow_track(cells, H):
     return [(1., k, float(-np.degrees(np.arctan2(v[1], v[0]))), 0., 0.) for k, v in zip(n, d)]
 
 
+def held(c, lines, H, near=.06):
+    """손을 지나는 선만 남긴다. 손에 쥔 것이 무기이니 옷자락의 곧은 단은 무기가 아니다(진하 12-14: 방울대 대신 겉옷 자락을 재고 9도 튄다고 했다)"""
+    a = np.asarray(c).astype(np.uint8); lab = cv2.cvtColor(a[..., :3], cv2.COLOR_RGB2LAB).astype(int); n, mark, st, ce = cv2.connectedComponentsWithStats(bowfind.skin(a).astype(np.uint8), connectivity=8)
+    spot = [(st[i, 4], (ce[i][0] - OX) / H, (ce[i][1] - OY) / H, np.median(lab[mark == i], 0)) for i in range(1, n) if st[i, 4] >= 8]; face = max([q for q in spot if q[2] < -.72], key=lambda q: q[0], default=None)
+    if not face: return lines
+    hands = [q[1:3] for q in spot if -.72 < q[2] < -.2 and abs(q[3][1] - face[3][1]) < 8 and abs(q[3][2] - face[3][2]) < 12]  # 주황 소매 단도 살빛에 걸린다 → 얼굴과 같은 살만
+    if not hands: return lines  # 장갑 낀 손은 살빛으로 못 찾는다
+    keep = []
+    for q in lines:
+        u = np.array([np.cos(np.radians(q[2])), -np.sin(np.radians(q[2]))])
+        for h in hands:
+            v = np.subtract(h, q[3:5]); t = np.clip(v @ u, -q[1] / 2, q[1] / 2)
+            if np.hypot(*(v - t * u)) < near: keep.append(q); break
+    return keep
+
+
 def weapon_track(L):
     """길이와 자리가 칸마다 같은 곧은 선 = 손에 쥔 무기. 기울기는 묶는 조건에 넣지 않는다(그걸 재려는 것이니까)."""
     best = None
@@ -400,7 +416,12 @@ class Rules:
                     self.bad('W4', [i], f'머리 색이 {i + 1}번에서만 다릅니다. {word} 몫이 {p * 100:.0f}%인데 {j + 1}번은 {q * 100:.0f}%', own[i], T['W4_one'])
 
     def w5(self):
-        self.track = tr = bow_track(self.c, self.M['H']) or weapon_track([straight_lines(c, self.M['H']) for c in self.c]); n = self.n
+        H = self.M['H']; n = self.n; tr = bow_track(self.c, H)
+        if tr is None:
+            L = [straight_lines(c, H) for c in self.c]; tr = weapon_track(L)
+            # 손에서 먼 선이고 손 둘레에 다른 후보도 없으면 무기를 잰 것이 아니다 → 못 잼. 다른 후보가 있다고 그쪽으로 바꾸지는 않는다(협보 12-14: 칼을 버리고 옷자락을 골랐다)
+            if tr and sum(bool(held(c, [q], H, .08)) for c, q in zip(self.c, tr) if q) * 2 < sum(q is not None for q in tr) and not weapon_track([held(c, q, H) for c, q in zip(self.c, L)]): tr = None
+        self.track = tr
         if tr is None: self.unk['W5'] = '칸마다 이어지는 곧은 무기 선을 못 찾았습니다(활·채찍·망치이거나 손·소매에 가린 무기)'; return
         got = [i for i in range(n) if tr[i]]; deg = lambda i: adiff(tr[i][2], 0)
         for a, b in zip(got, got[1:] + got[:1]):
