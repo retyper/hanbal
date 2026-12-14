@@ -4777,6 +4777,7 @@ export const SPEC = {
     flagWaveMs: k(1100, 300, 4000, 50, '깃 천이 한 번 펄럭이는 시간 (그리기 시계)', 'ms'), /*vfx*/
     flagWavePermille: k(160, 0, 500, 10, '깃 천 끝이 위아래로 흔들리는 폭 (천 세로의 천분율)'), /*vfx*/
     flagNumPx: k(12, 8, 20, 1, '깃 곁 부대 번호(1~5) 글자 크기 (화면)', 'px'),
+    blockOrderPx: k(26, 12, 60, 1, '앞줄 덩어리 머리 위 명령 그림(방진·돌격)의 화면 크기', 'px'),
     groundTileOn: k(1, 0, 1, 1, '기준 들판(철 없는 평지)의 바닥을 땅 타일(ui/kit/ground.jpg)로 깐다 (0 이면 옛 들판 그림)'), /*vfx*/
     groundTileCells: k(24, 6, 80, 1, '전장 땅 타일(ui/kit/ground.jpg) 한 장의 크기', '칸'), /*vfx*/
     decalMin: k(40, 0, 96, 2, '땅 장식(풀 무더기·돌·바퀴 자국·창·화살) 최소 수'), /*vfx*/

@@ -94,7 +94,8 @@ export const rallyInput = (ctx: InputCtx): FieldInput => ({ tick: ctx.tick, g: 3
 export function mergePlan(plan: readonly FieldInput[], add: readonly FieldInput[]): FieldInput[] {
   let out = plan.slice()
   for (const i of add) {
-    out = out.filter(x => !(x.g === i.g && (x.op === i.op || i.op === OP_AUTO)))
+    // 덩어리 몇에게만 내린 것은 같은 덩어리들의 것만 갈아 끼운다 (다른 덩어리에게 꽂아 둔 것은 남는다)
+    out = out.filter(x => !(x.g === i.g && (x.op === i.op || i.op === OP_AUTO) && (!i.only || x.only?.join() === i.only.join())))
     out.push(i)
   }
   return out

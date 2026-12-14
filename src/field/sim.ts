@@ -280,7 +280,16 @@ export function members(s: FieldState, side: 0 | 1, g: number): Squad[] {
 export const lateSquad = (s: FieldState, q: Squad): boolean => s.base !== undefined && q.id >= s.base && still(s, q.side)
 
 /** 명령을 받는 우리 대 — 시험판(mvp)은 달아나는 대(흰 깃)를 빼고 (장수가 다시 세우기 전에는 못 부린다) */
-const ordered = (s: FieldState, g: number): Squad[] => members(s, 0, g).filter(q => s.mvp !== 1 || q.flee === 0)
+type Only = readonly number[] | undefined
+const ordered = (s: FieldState, g: number, only?: Only): Squad[] => members(s, 0, g).filter(q => (s.mvp !== 1 || q.flee === 0) && (!only || only.includes(q.id)))
+/** 무리의 일부만 부리는 명령의 꼴 — 시험판에서, 그 무리의 대 번호가 겹치지 않고 오름차순으로 */
+const ONLY_OPS: readonly number[] = [OP_MOVE, OP_SWEEP, OP_ATTACK, OP_AUTO, OP_BREACH, OP_STANCE]
+function onlyOk(s: FieldState, i: FieldInput): boolean {
+  if (!i.only) return true
+  const ids = members(s, 0, i.g).map(q => q.id)
+  return s.mvp === 1 && i.g !== 3 && i.only.length > 0 && ONLY_OPS.includes(i.op) && (i.op !== OP_STANCE || i.g === 0)
+    && i.only.every((id, k) => ids.includes(id) && (k === 0 || i.only![k - 1]! < id))
+}
 
 export interface MoveTarget extends Point { id: number; men: number; bw: number; bd: number; dir: number; clear: boolean }
 export const FORMATION_MIN_WIDTH = 600
@@ -347,19 +356,19 @@ function formationTargets(s: FieldState, qs: readonly Squad[], tu: number, tv: n
  * 가는 쪽을 보는 대형 — 무리들이 한가운데에서 찍은 곳을 볼 때의 향으로 줄을 세운다. 옆으로만 만들어진 판에서 위아래로 가면 게걸음이던 것 (형 12-14).
  * 앞(적 쪽)으로 가는 무리 하나는 null — 시작 줄 그대로.
  */
-export function marchFormation(s: FieldState, groups: readonly (0 | 1 | 2 | 4 | 5)[], at: Point, line: number): { g: FieldInput['g']; u: number; v: number; formation: MoveFormation }[] | null {
-  const live = groups.flatMap(g => ordered(s, g)).filter(q => q.men > 0)
+export function marchFormation(s: FieldState, groups: readonly (0 | 1 | 2 | 4 | 5)[], at: Point, line: number, only?: Only): { g: FieldInput['g']; u: number; v: number; formation: MoveFormation }[] | null {
+  const live = groups.flatMap(g => ordered(s, g, only)).filter(q => q.men > 0)
   if (live.length === 0 || s.map.rule === 'sea') return null
   const u = idiv(live.reduce((n, q) => n + q.u, 0), live.length), v = idiv(live.reduce((n, q) => n + q.v, 0), live.length)
   const du = at.u - u, dv = at.v - v
   if (du * du + dv * dv < sq(P.field.turnMarchCells * P.field.unit)) return null
   const ahead = du > 0 && Math.abs(dv) <= Math.abs(du)
   if (ahead) return null
-  return fieldArmyFormation(s, groups, at, nearestDir(du, dv), line)
+  return fieldArmyFormation(s, groups, at, nearestDir(du, dv), line, undefined, only)
 }
 
-export function groupMoveTargets(s: FieldState, g: number, u: number, v: number, formation?: MoveFormation): MoveTarget[] {
-  return moveTargets(s, ordered(s, g), u, v, formation)
+export function groupMoveTargets(s: FieldState, g: number, u: number, v: number, formation?: MoveFormation, only?: Only): MoveTarget[] {
+  return moveTargets(s, ordered(s, g, only), u, v, formation)
 }
 
 function moveGroup(s: FieldState, qs: readonly Squad[], tu: number, tv: number, formation?: MoveFormation): void {
@@ -393,13 +402,13 @@ function applyMoves(s: FieldState, placements: readonly MoveTarget[], formation?
 
 /** Use the same destinations for the card, movement preview and the recorded order. */
 export function fieldArmyFormation(s: FieldState, groups: readonly (0 | 1 | 2 | 4 | 5)[], at: Point,
-  dir: number, line: number, width: number | undefined = FORMATION_PRESETS[line]?.width) {
+  dir: number, line: number, width: number | undefined = FORMATION_PRESETS[line]?.width, only?: Only) {
   const preset = FORMATION_PRESETS[line]
   if (!preset || width === undefined) return []
   const shape = { dir, width }
   const ranks = groups.flatMap(g => {
     const formation = g === 0 && preset.wedge ? { ...shape, wedge: true as const } : shape
-    const squads = groupMoveTargets(s, g, at.u, at.v, formation)
+    const squads = groupMoveTargets(s, g, at.u, at.v, formation, only)
     if (!squads.length) return []
     return [{ g, width: squads.reduce((sum, q) => sum + q.bw, 0) + (squads.length - 1) * idiv(P.field.unit, 3),
       depth: Math.max(...squads.map(q => q.bd)) }]
@@ -592,6 +601,7 @@ function inputOk(s: FieldState, i: FieldInput): boolean {
   const unit = P.field.unit
   const inMap = i.u >= 0 && i.v >= 0 && i.u <= s.map.u * unit && i.v <= s.map.w * unit
   if (i.formation && i.op !== OP_MOVE && i.op !== OP_SWEEP) return false
+  if (!onlyOk(s, i)) return false
   switch (i.op) {
     case OP_DUEL: return i.g === 3 && i.v === 0 && Math.abs(i.u) <= 1 && liveDuelPair(s) !== null
     case OP_FORMATION: return i.g === 0 && (i.v === 0 || (i.v === 1 && s.tick === 0)) && formationOrder(s, i.u, i.v === 1).length > 0
@@ -603,7 +613,7 @@ function inputOk(s: FieldState, i: FieldInput): boolean {
     case OP_MOVE: return inMap && (!i.formation || (i.g !== 3 && Number.isInteger(i.formation.dir) && i.formation.dir >= 0 && i.formation.dir < HERO_DIRS
       && Number.isInteger(i.formation.width) && i.formation.width >= FORMATION_MIN_WIDTH && i.formation.width <= FORMATION_MAX_WIDTH
       && (!i.formation.wedge || i.g === 0)
-      && groupMoveTargets(s, i.g, i.u, i.v, i.formation).every(p => p.clear)))
+      && groupMoveTargets(s, i.g, i.u, i.v, i.formation, i.only).every(p => p.clear)))
     case OP_SWEEP: return inMap && s.mvp === 1 && i.g !== 3 && (!i.formation || (Number.isInteger(i.formation.dir) && i.formation.dir >= 0 && i.formation.dir < HERO_DIRS
       && Number.isInteger(i.formation.width) && i.formation.width >= FORMATION_MIN_WIDTH && i.formation.width <= FORMATION_MAX_WIDTH))
     case OP_AUTO: return true
@@ -670,7 +680,7 @@ function applyInput(s: FieldState, i: FieldInput): void {
   }
   // 정수가 아닌 입력은 기록에 못 들어간다 (기록 전체가 안 읽히므로 받는 쪽에서 버린다)
   if (![i.g, i.op, i.u, i.v].every(Number.isInteger) || !(i.g >= 0 && i.g <= (s.mvp === 1 ? (s.base !== undefined ? 5 : 4) : 3)) || !inputOk(s, i)) { s.log.dropped++; return }
-  s.log.accepted.push({ tick: i.tick, g: i.g, op: i.op, u: i.u, v: i.op === OP_DASH ? 0 : i.v, ...(i.formation ? { formation: i.formation } : {}) })
+  s.log.accepted.push({ tick: i.tick, g: i.g, op: i.op, u: i.u, v: i.op === OP_DASH ? 0 : i.v, ...(i.formation ? { formation: i.formation } : {}), ...(i.only ? { only: i.only } : {}) })
   if (i.op === OP_DUEL) {
     const [me, foe] = liveDuelPair(s)!
     s.duel = { tick: s.tick, result: i.u as -1 | 0 | 1 }
@@ -696,7 +706,7 @@ function applyInput(s: FieldState, i: FieldInput): void {
     if (i.g === 3) {
       const h = s.heroes.find(h => h.side === 0)
       if (h) { heroInput(s, { ...i, op: OP_MOVE, ...contact(h) }); h.breach = p.id }
-    } else for (const q of ordered(s, i.g)) {
+    } else for (const q of ordered(s, i.g, i.only)) {
       clearPost(q)
       q.goal = contact(q); q.manual = 1; q.order = ORD_MOVE; q.orderTick = s.tick; q.breach = p.id
       if (q.formation) { delete q.formation; fitBody(q) }
@@ -707,15 +717,15 @@ function applyInput(s: FieldState, i: FieldInput): void {
   if (i.op === OP_STANCE || i.op === OP_AIM || i.op === OP_RALLY) { armyInput(s, i); return }
   if (i.op === OP_CALL) { callReinf(s, 0); return }
   if (i.g === 3) { heroInput(s, i); return }
-  if (i.op === OP_ATTACK) { attackGroup(s, ordered(s, i.g), i.u); return }
+  if (i.op === OP_ATTACK) { attackGroup(s, ordered(s, i.g, i.only), i.u); return }
   // 판 끝 경계(칸 수 × unit)를 누른 것도 받되 판 안 마지막 단위로 붙인다
   const tu = clamp(i.u, 0, lastU(s.map)), tv = clamp(i.v, 0, lastV(s.map))
-  if (i.op === OP_MOVE) { moveGroup(s, ordered(s, i.g), tu, tv, i.formation); return }
+  if (i.op === OP_MOVE) { moveGroup(s, ordered(s, i.g, i.only), tu, tv, i.formation); return }
   if (i.op === OP_SWEEP) {
-    applyMoves(s, moveTargets(s, ordered(s, i.g), tu, tv, i.formation).map(q => q.clear ? q : { ...q, ...standNear(s, q) }), i.formation, false, 'sweep')
+    applyMoves(s, moveTargets(s, ordered(s, i.g, i.only), tu, tv, i.formation).map(q => q.clear ? q : { ...q, ...standNear(s, q) }), i.formation, false, 'sweep')
     return
   }
-  for (const q of members(s, 0, i.g)) {
+  for (const q of members(s, 0, i.g).filter(q => !i.only || i.only.includes(q.id))) {
     clearPost(q)
     q.manual = 0
     q.foe = -1

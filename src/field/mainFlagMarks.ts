@@ -346,6 +346,18 @@ export function drawHeroHp(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam
  * 노란 숫자 딱지 대신 깃 곁에 작은 번호 (고른 무리는 금빛) — 12-01 아트 판정
  */
 export interface KeyTag { x: number; y: number; label: string; sel: boolean; tip?: { x: number; y: number; h: number } | undefined }
+/** 앞줄 덩어리 머리 위의 명령 그림 (방진·돌격) — 화면에서 늘 같은 크기 · 고른 덩어리는 조금 크다 */
+export function drawBlockOrders(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, marks: readonly { x: number; y: number; img: HTMLImageElement | null; sel: boolean }[]): void {
+  if (marks.length === 0) return
+  ctx.save()
+  ctx.translate(vp.w / 2, vp.h / 2); ctx.scale(cam.zoom, cam.zoom); ctx.translate(-cam.x, -cam.y)
+  for (const m of marks) {
+    if (!m.img) continue
+    const s = P.field.blockOrderPx * (m.sel ? 1.2 : 1) / cam.zoom
+    ctx.drawImage(m.img, m.x - s / 2, m.y - s, s, s)
+  }
+  ctx.restore()
+}
 export function drawKeyTags(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, tags: readonly KeyTag[]): void {
   if (tags.length === 0) return
   const z = cam.zoom, fs = P.field.flagNumPx / z

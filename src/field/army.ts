@@ -146,6 +146,7 @@ export function armyInput(s: FieldState, i: FieldInput, side: 0 | 1 = 0): void {
   if (live(groupOf(s, side, g)).length === 0) return why(WHY_NO_MEN)
   if (i.op === OP_STANCE && g !== 'front' && (i.u === CMD_FIRE || i.u === CMD_HEIGHT)) return why(WHY_NOT_YET)
   why(WHY_NONE)
+  if (i.op === OP_STANCE && g === 'front' && i.only) { blockStance(s, live(groupOf(s, side, 'front')).filter(q => q.flee === 0 && i.only!.includes(q.id)), i.u as 0 | 1 | 2); return }
   if (i.op === OP_STANCE && g === 'front') {
     const qs = groupOf(s, side, 'front')
     for (const q of qs) q.stance = i.u as 0 | 1 | 2
@@ -175,6 +176,16 @@ export function armyInput(s: FieldState, i: FieldInput, side: 0 | 1 = 0): void {
   if (g === 'bows') { setOrder(s, side, g, ORD_VOLLEY, at); return }
   const t = nearestTo(s, foe, at, () => true)
   if (t) startFlank(s, side, t)
+}
+
+/** 앞줄의 덩어리 몇만 자세를 바꾼다 — 방진은 선 자리를 저마다 지키고, 나머지 덩어리는 하던 일을 그대로 한다 (형 12-14 「어떤건 방진 어떤건 돌격」) */
+function blockStance(s: FieldState, qs: readonly Squad[], stance: 0 | 1 | 2): void {
+  const free = stance === STANCE_HOLD && qs.every(q => q.order === ORD_HOLD)
+  setOrderOf(qs, s, stance === STANCE_CHARGE ? ORD_CHARGE : stance === STANCE_HOLD && !free ? ORD_HOLD : ORD_NONE, null)
+  for (const q of qs) {
+    if (stance === STANCE_OPEN) { q.stance = STANCE_OPEN; q.form = FORM_OPEN; fitBody(q) }
+    if (stance !== STANCE_CHARGE) q.post = { u: q.u, v: q.v }
+  }
 }
 
 /** 대들의 가운데 — u 는 편마다 반대로 반올림한다 (거울 판에서 정확히 뒤집히게 · avgU) */
@@ -304,7 +315,8 @@ function expire(s: FieldState, side: 0 | 1): void {
   // 시험판(mvp)의 사람 편: 기병은 날개 둘이 따로 명령을 받는다 · 「적을 쳐라」는 그 적이 달아나도 끝
   const groups = GRPS.flatMap(g => g === 'horse' && still(s, side) ? [members(s, side, 2), members(s, side, 4)] : [groupOf(s, side, g)])
   if (still(s, side) && s.base !== undefined) groups.push(members(s, side, 5))
-  for (const qs of groups) {
+  // 같은 무리라도 덩어리마다 다른 명령을 받았으면 끝도 따로 본다
+  for (const qs of groups.flatMap(still(s, side) ? byOrder : qs => [qs])) {
     const q0 = qs[0]
     if (!q0 || q0.order === ORD_NONE) continue
     const age = s.tick - q0.orderTick
@@ -319,6 +331,16 @@ function expire(s: FieldState, side: 0 | 1): void {
     // 돌격은 산 대가 모두 맞물리면 끝 (자세는 그대로 · 검수 W7) · 「적을 쳐라」는 그 적이 사라지면 끝
     else if (q0.order === ORD_ATTACK && qs.every(q => !q.hunt && (q.foe < 0 || (still(s, side) && s.squads[q.foe]!.flee === 1)))) done(s, side, qs)
   }
+}
+
+/** 같은 때 같은 명령을 받은 대끼리 */
+function byOrder(qs: readonly Squad[]): Squad[][] {
+  const out: Squad[][] = []
+  for (const q of qs) {
+    const same = out.find(o => o[0]!.order === q.order && o[0]!.orderTick === q.orderTick)
+    if (same) same.push(q); else out.push([q])
+  }
+  return out
 }
 
 /** 명령이 끝났다 — 기본 행동으로 · 시험판(mvp)의 사람 편은 진 자리로 돌아가지 않고 그 자리에 선다 (다음 명령을 기다린다 · 저절로 빠지지 않는다) */
@@ -341,6 +363,8 @@ function arrive(s: FieldState, q: Squad): void {
 /** 제자리를 맡은 대와 어택 땅으로 가는 대 — 닿는 적과 맞붙고, 없으면 그 자리로 (지키는 대는 자리에서 멀리 쫓지 않는다) */
 function keepPost(s: FieldState, q: Squad, free: (t: Squad, q: Squad) => boolean, taken: Map<number, number>): void {
   const post = q.post!
+  // 선 자리를 지키는 방진 — 다가온 적을 받되 쫓아 나가지 않는다
+  if (q.order === ORD_HOLD) { q.target = -1; q.goal = post; return }
   if (q.lock >= 0 && s.squads[q.lock]!.men > 0) { const e = s.squads[q.lock]!; q.target = e.id; q.goal = detour(s, q, e); return }
   if (q.grp === 'bows') {
     q.target = -1
@@ -422,7 +446,8 @@ function place(s: FieldState, side: 0 | 1): void {
     qs.forEach((q, i) => {
       if (still(s, side) && own(q)) return
       const o = slotOf(q, i, qs.length, frontHalf, s.lineup[side], wideOf(qs))
-      const slot = { u: clamp(anchor.u + o.u, 0, lastU(s.map)), v: clamp(anchor.v + o.v, 0, lastV(s.map)) }
+      const base = q.order === ORD_HOLD && q.orderAt ? q.orderAt : anchor
+      const slot = { u: clamp(base.u + o.u, 0, lastU(s.map)), v: clamp(base.v + o.v, 0, lastV(s.map)) }
       // 기병 날개는 실제 앞줄보다 앞서지 않는다 — 장수가 앞서 걸으면 기준점이 앞줄보다 빨리 가서(따라붙기) 빠른 기병만 기준점 자리로 달려가
       // 앞줄보다 먼저 적 줄에 혼자 닿았다 (우리 기병만 날개 싸움에서 지던 까닭 · 입력 없는 장수는 앞줄을 앞지르지 않아 안 났다)
       if (q.grp === 'horse' && fqs.length > 0 && P.field.horseBehindFront === 1) {

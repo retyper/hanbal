@@ -286,7 +286,9 @@ export interface Hero {
 }
 
 export interface MoveFormation { dir: number; width: number; wedge?: true }
-export interface FieldInput { tick: number; g: InputGroup; op: number; u: number; v: number; formation?: MoveFormation }
+export interface FieldInput { tick: number; g: InputGroup; op: number; u: number; v: number; formation?: MoveFormation
+  /** 무리 g 가운데 이 대들만 (번호 오름차순 · 없으면 무리 전부) — 덩어리마다 따로 부린다 (형 12-14 「토탈워처럼」) */
+  only?: readonly number[] }
 
 /**
  * 사건 줄 (화면·소리가 읽는 읽기용 줄 · 셈에 되먹이지 않는다 · 재생에서도 같은 줄이 나온다)

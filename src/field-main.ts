@@ -25,16 +25,16 @@ import { applyFieldFormation, beatsKind, createField, fieldArmyFormation, marchF
 import { t, type Key } from './i18n/index.ts'
 import { aimInput, attackInputs, attackMoveTarget, cmdInput, dashInput, frontInput, rallyInput, heroDirInput, keysDir, mergePlan, queueGroupOrder, nearestFoe, sendInputs, skillInput, BIG_ARTS, CMDS, OPEN_PATH_ART, type CmdGroup, type InputCtx } from './field/input.ts'
 import { actionOf, firstKeyLabel, KEYS } from './field/actions.ts'
-import { AFTER_ORDER, ALL_GROUPS, inGroup, MVP_GROUPS, MVP_ALL_KEY, mvpGroupKey, mvpGroupOfKey, pickables, aimExpired, aimPress, aimTap, cellWhy, groupsInBox, GRP_OF, normalizeSel, pickAt, type PickCand, type UiState } from './field/pickmodel.ts'
+import { AFTER_ORDER, ALL_GROUPS, inGroup, MVP_GROUPS, MVP_ALL_KEY, mvpGroupKey, mvpGroupOfKey, pickables, aimExpired, aimPress, aimTap, cellWhy, inBox, GRP_OF, normalizeSel, candAt, onlyOf, pickBlocks, pickedIds, tapBlock, type PickCand, type UiState } from './field/pickmodel.ts'
 import { mountFlags, MVP_CMDS, MVP_FLAG_KEYS, type FlagsView, type HeroBtn } from './field/mainFlags.ts'
 import { mountArrows, mountPad, type Arrows, type Pad, type PadBtn } from './field/mainPad.ts'
 import { mountFirst, mountSteps, type First, type Steps } from './field/mainHelp.ts'
 import { mountHelp, type Help } from './field/mainCard.ts'
 import { elevationAt } from './field/bowRange.ts'
 import { touchFormation } from './field/mainFormationDrag.ts'
-import { drawCapMark, drawHeroHp, drawKeyTags, drawMarks, drawMovePreview, drawOdds, drawPaths, drawVolley, drawVolleyZone, drawWhiteFlags, reachRadius, type Odds, type Reach, type VolleyPath, type Path, type Volley, type Box, type Mark, type MarkShape, type Ring } from './field/mainFlagMarks.ts'
+import { drawBlockOrders, drawCapMark, drawHeroHp, drawKeyTags, drawMarks, drawMovePreview, drawOdds, drawPaths, drawVolley, drawVolleyZone, drawWhiteFlags, reachRadius, type Odds, type Reach, type VolleyPath, type Path, type Volley, type Box, type Mark, type MarkShape, type Ring } from './field/mainFlagMarks.ts'
 import { seaHullHit } from './field/viewSea.ts'
-import { G_HIGH, HERO_DIR, HIT_BLOCKED, LINES, OP_BREACH, OP_SWEEP, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, OP_AUTO, OP_MOVE, TARGET_FLAGSHIP, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type InputGroup, type MoveFormation } from './field/types.ts'
+import { G_HIGH, HERO_DIR, HIT_BLOCKED, LINES, OP_BREACH, OP_STANCE, OP_SWEEP, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, OP_AUTO, OP_MOVE, TARGET_FLAGSHIP, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, FIELD_SEASONS, type FieldInput, type FieldSeason, type InputGroup, type MoveFormation } from './field/types.ts'
 import { nearestDir } from './field/num.ts'
 import { roll } from './core/rng.ts'
 import { mountMini, type Mini } from './field/mainMini.ts'
@@ -273,7 +273,7 @@ let aiming = -1, aimSince = 0
 /** 찍는 중이 저절로 취소된 직후 이 시각까지는 누름이 장수 공격으로 새지 않게 삼킨다 */
 let aimGraceUntil = 0
 let heldPick = -1
-let hoverG = -1
+let hoverG = -1, hoverBlock = -1
 /** 시험판: 마우스를 올린 적 대 (상성 세모를 크게) */
 let hoverFoe = -1
 let aimCur: HTMLImageElement
@@ -479,7 +479,7 @@ function restart(): void {
   introLeft = P.field.introMs
   fsnd.stop(); soundTick = -1; soundEpoch = markEpoch
   endAt = 0; viewMs = 0; pan = null; tgt = null; lossAcc = []; hist.length = 0; flyQ.length = 0; breakMor = null; bashN = 0
-  ui.phase = 'ready'; ui.sel = [3]; allSelected = false; cancelAttackMove(); helpFolded = MVP
+  ui.phase = 'ready'; ui.sel = [3]; ui.only = undefined; allSelected = false; cancelAttackMove(); helpFolded = MVP
   queue = []; plan = []; stagedLine = null; lineChosen = false
   lastGoal.fill(null); lastShape.fill('move'); nudgeAt.fill(0); for (const l of tasks) l.length = 0
   volleyAt = null
@@ -524,6 +524,10 @@ const unitsOf = (px: number): number => Math.round(px / P.field.cellPx * P.field
 const pxOf = (u: number): number => u / P.field.unit * P.field.cellPx
 const gName = (g: number): string => t(`field.g.${g}`  as Key)
 const squadsOf = (g: number): VModel['squads'] => cur.squads.filter(q => q.side === 0 && q.men > 0 && (!MVP || q.flee === 0) && inGroup(cur, q, g as InputGroup))
+/** 무리 g 에서 지금 고른 덩어리들 (덩어리를 따로 고르지 않았으면 무리 전부) */
+const chosenOf = (g: InputGroup): VModel['squads'] => { const only = onlyOf(cur, ui, g); return only ? squadsOf(g).filter(q => only.includes(q.id)) : squadsOf(g) }
+/** 명령에 붙이는 덩어리 번호 — 무리 전부면 아무것도 안 붙인다 */
+const withOnly = (only: readonly number[] | undefined): { only?: readonly number[] } => only ? { only } : {}
 function inputCtx(): InputCtx {
   return { tick: ui.phase === 'ready' ? 0 : state.tick, mapUUnits: cur.mapUUnits, mapVUnits: cur.mapVUnits }
 }
@@ -531,12 +535,12 @@ function inputCtx(): InputCtx {
 /** 고른 것을 바꾼다 (쓰러진 것은 빠지고 비면 장수로 돌아온다) */
 /** 시험판: 판이 돌고 있나 (싸우는 중 · 멈추지 않음 · 조작표 닫힘 · 끝나지 않음) */
 function mvpRunning(): boolean { return ui.phase === 'play' && !paused && !helpOpen && cur.end === null }
-function setSel(g: readonly InputGroup[], all = false): void {
+function setSel(g: readonly InputGroup[], all = false, only?: readonly number[]): void {
   if (allSelected !== all) { allSelected = all; markEpoch++ }
   cancelAttackMove()
   const next = normalizeSel(cur, [...g].sort((a, b) => a - b) as InputGroup[])
-  if (next.length === ui.sel.length && next.every((x, i) => x === ui.sel[i])) return
-  ui.sel = next
+  if (next.length === ui.sel.length && next.every((x, i) => x === ui.sel[i]) && only?.join() === ui.only?.join()) return
+  ui.sel = next; ui.only = only
   markEpoch++
 }
 
@@ -557,7 +561,7 @@ function pickCands(): PickCand[] {
     // 시험판: 달아나는 대(흰 깃)는 못 고른다
     if (q.side !== 0 || q.men <= 0 || (MVP && q.flee === 1)) continue
     const s = toScreen(cam, vp, pxOf(q.u), pxOf(q.v))
-    out.push({ g: (q.late === true ? 5 : MVP && q.grp === 'horse' && q.wing === 1 ? 4 : GRP_OF.indexOf(q.grp)) as InputGroup, x: s.x, y: s.y, reach })
+    out.push({ g: (q.late === true ? 5 : MVP && q.grp === 'horse' && q.wing === 1 ? 4 : GRP_OF.indexOf(q.grp)) as InputGroup, x: s.x, y: s.y, reach, ...(MVP ? { id: q.id } : {}) })
   }
   const h = heroNow()
   if (h !== undefined) { const s = toScreen(cam, vp, pxOf(h.u), pxOf(h.v)); out.push({ g: 3, x: s.x, y: s.y, reach: 0 }) }
@@ -665,17 +669,23 @@ function sendAt(px: number, py: number, now: number, chain = false, ground = fal
 }
 
 /** 시험판(?mvp)의 길 한 마디 — 땅(그리로) 또는 적 대(그 대를 친다) */
-type Task = { kind: 'breach'; id: number } | { kind: 'move'; u: number; v: number; formation?: MoveFormation } |
-  { kind: 'attack'; id: number } | { kind: 'attackMove'; u: number; v: number; engaged?: number; formation?: MoveFormation }
+type Task = ({ kind: 'breach'; id: number } | { kind: 'move'; u: number; v: number; formation?: MoveFormation } |
+  { kind: 'attack'; id: number } | { kind: 'attackMove'; u: number; v: number; engaged?: number; formation?: MoveFormation }) & { /** 무리 가운데 이 덩어리들만 */ only?: readonly number[] }
 /** 무리마다(g 0~4) 길 — 맨 앞이 지금 하는 것 · Shift 로 잇는다 (mvpPathMax 까지) */
 const tasks: Task[][] = [[], [], [], [], [], []]
 /** 한 마디를 입력으로 (기병·앞줄·활·장수 모두 같은 문법 · 기병은 있는 자리에서 곧게 달려든다) */
 function issue(g: InputGroup, k: Task): void {
-  const ic = inputCtx()
-  if (k.kind === 'breach') { accept([{ tick: ic.tick, g, op: OP_BREACH, u: k.id, v: 0 }]); return }
+  const ic = inputCtx(), only = withOnly(liveOnly(g, k))
+  if (k.only && !only.only) return
+  if (k.kind === 'breach') { accept([{ tick: ic.tick, g, op: OP_BREACH, u: k.id, v: 0, ...only }]); return }
   // 공격 이동: 무리는 엔진이 대마다 알아서 싸우며 간다 · 장수는 stepTasks 가 곁의 적을 골라 준다
-  if (k.kind === 'attackMove' && g !== 3) { accept([{ tick: ic.tick, g, op: OP_SWEEP, u: Math.round(k.u), v: Math.round(k.v), ...(k.formation ? { formation: k.formation } : {}) }]); return }
-  accept(k.kind === 'attack' ? attackInputs([g], k.id, ic) : sendInputs([g], k.u, k.v, ic, k.kind === 'move' ? k.formation : undefined))
+  if (k.kind === 'attackMove' && g !== 3) { accept([{ tick: ic.tick, g, op: OP_SWEEP, u: Math.round(k.u), v: Math.round(k.v), ...(k.formation ? { formation: k.formation } : {}), ...only }]); return }
+  accept((k.kind === 'attack' ? attackInputs([g], k.id, ic) : sendInputs([g], k.u, k.v, ic, k.kind === 'move' ? k.formation : undefined)).map(i => ({ ...i, ...only })))
+}
+/** 그 마디를 맡은 덩어리 가운데 아직 부릴 수 있는 것 */
+function liveOnly(g: InputGroup, k: Task): readonly number[] | undefined {
+  const ids = k.only && squadsOf(g).filter(q => k.only!.includes(q.id)).map(q => q.id).sort((a, b) => a - b)
+  return ids?.length ? ids : undefined
 }
 /** 그 마디가 끝났나 — 땅은 무리 가운데가 arriveCells 안 · 적은 그 대가 달아나거나 쓰러짐 */
 function taskDone(g: InputGroup, k: Task): boolean {
@@ -687,7 +697,7 @@ function taskDone(g: InputGroup, k: Task): boolean {
   }
   if (g !== 3) {
     const within = P.field.arriveCells * P.field.unit
-    return squadsOf(g).every(q => q.posted || k.kind !== 'attackMove' && (!q.goal || (q.u - q.goal.u) ** 2 + (q.v - q.goal.v) ** 2 <= within ** 2))
+    return squadsOf(g).filter(q => !k.only || k.only.includes(q.id)).every(q => q.posted || k.kind !== 'attackMove' && (!q.goal || (q.u - q.goal.u) ** 2 + (q.v - q.goal.v) ** 2 <= within ** 2))
   }
   const at = fromOf(g)
   if (at === null) return true
@@ -747,7 +757,10 @@ function mvpGive(k: Task, now: number, chain: boolean, selected = ui.sel): void 
   const sq = k.kind === 'attack' ? cur.squads[k.id] : undefined
   for (const g of selected) {
     if (k.kind === 'breach' && (g === 1 || (g !== 0 && cur.pieces.find(p => p.id === k.id)?.kind === 'moat'))) continue
-    if (queueGroupOrder(tasks[g]!, k, chain, P.field.mvpPathMax)) issue(g, k)
+    const only = onlyOf(cur, ui, g), mine: Task = { ...k, ...withOnly(only) }
+    // 다른 덩어리의 길에 이어 붙이지 않는다
+    const same = tasks[g]!.every(t => t.only?.join() === only?.join())
+    if (queueGroupOrder(tasks[g]!, mine, chain && same, P.field.mvpPathMax)) issue(g, mine)
   }
   if (sq !== undefined) foeFlash.push({ id: sq.id, at: now })
   markEpoch++
@@ -918,6 +931,15 @@ function pressCmd(g: CmdGroup, idx: number): void {
   const name = CMDS[g]![idx]
   if (name === undefined) return
   // 앞줄 큰 수는 같은 것을 한 번 더 보내면 엔진이 푼다 (화면이 따로 알아서를 보내지 않는다)
+  const only = g === 0 ? onlyOf(cur, ui, g) : undefined
+  if (only) {
+    // 고른 덩어리만 — 무리 전체의 단추 기억은 건드리지 않는다
+    accept([{ tick: inputCtx().tick, g, op: OP_STANCE, u: idx, v: 0, only }])
+    if (idx === 0 && ui.phase === 'play') usedCharge = true
+    if (tasks[g]!.some(t => !t.only || t.only.some(id => only.includes(id)))) tasks[g]!.length = 0
+    fsnd.order(name as FlagKind); sentGroup = true
+    return
+  }
   const i = g === 0 && idx < 2 ? frontInput(idx as 0 | 1, inputCtx()) : cmdInput(g, idx, cmdNow[g]!, inputCtx())
   accept([i])
   if (g === 0 && idx === 0 && ui.phase === 'play') usedCharge = true
@@ -1184,7 +1206,7 @@ function ringsNow(now: number): Ring[] {
     const h = heroNow()
     if (h !== undefined) out.push({ x: pxOf(h.u), y: pxOf(h.v), rx: P.field.ringHeroCells * c, ry: P.field.ringHeroCells * c * 0.45, kind: 'dim', phase: 0 })
   }
-  if (hoverG >= 0 && hoverG !== 3 && !ui.sel.includes(hoverG as InputGroup)) out.push(...groupRings(squadsOf(hoverG), 'hover', 0))
+  if (hoverG >= 0 && hoverG !== 3 && !(hoverBlock >= 0 ? pickedIds(cur, ui).includes(hoverBlock) : ui.sel.includes(hoverG as InputGroup))) out.push(...groupRings(squadsOf(hoverG).filter(q => hoverBlock < 0 || q.id === hoverBlock), 'hover', 0))
   // 시험판은 고른 무리를 병사마다 발밑 테로 밝히므로(view setFieldSel) 무리 둘레 네모·장수 고리를 안 그린다
   if (!MVP) for (const g of ui.sel) {
     if (g === 3) {
@@ -1235,9 +1257,9 @@ function flagShown(g: number): boolean {
   return moving || queue.some(i => i.g === g && i.op === OP_MOVE)
 }
 /** 고른 칸 무리의 자리(점선 시작) */
-function fromOf(g: number): { x: number; y: number } | null {
+function fromOf(g: number, only?: readonly number[]): { x: number; y: number } | null {
   if (g === 3) { const e = heroNow(); return e ? { x: pxOf(e.u), y: pxOf(e.v) } : null }
-  const mine = squadsOf(g)
+  const mine = squadsOf(g).filter(q => !only || only.includes(q.id))
   if (mine.length === 0) return null
   return { x: pxOf(mine.reduce((s, q) => s + q.u, 0) / mine.length), y: pxOf(mine.reduce((s, q) => s + q.v, 0) / mine.length) }
 }
@@ -1286,7 +1308,7 @@ function mvpPathPts(g: InputGroup): { x: number; y: number; attack: boolean }[] 
 function mvpPaths(): Path[] {
   const out: Path[] = []
   for (const g of MVP_GROUPS) {
-    const pts = mvpPathPts(g), from = fromOf(g)
+    const pts = mvpPathPts(g), from = fromOf(g, tasks[g]![0]?.only)
     if (pts.length === 0 || from === null) continue
     out.push({ g, pts: [from, ...pts.map(p => ({ x: p.x, y: p.y }))], sel: ui.sel.includes(g) })
   }
@@ -1296,7 +1318,7 @@ function mvpPaths(): Path[] {
 // ---- 포인터: 한 손가락/왼쪽 = 고르기 · 오른쪽(PC) · 땅 누름(폰) = 보내기 · 두 손가락 = 둘러보기 ----
 const ptrs = new Map<number, { x: number; y: number }>()
 type Placement = { u: number; v: number; groups: readonly InputGroup[] }
-type FieldDrag = { id: number; x0: number; y0: number; x: number; y: number; mouse: boolean; right: boolean; moved: boolean; friendly: InputGroup | -1; held: boolean; holdTimer?: number; placement: Placement | null; zoom: number; sweep?: boolean; formation?: MoveFormation }
+type FieldDrag = { id: number; x0: number; y0: number; x: number; y: number; mouse: boolean; right: boolean; moved: boolean; friendly: InputGroup | -1; /** 누른 덩어리 번호 (깃·장수는 -1) */ block: number; held: boolean; holdTimer?: number; placement: Placement | null; zoom: number; sweep?: boolean; formation?: MoveFormation }
 let drag: FieldDrag | null = null
 
 function placementVisible(d: FieldDrag): boolean {
@@ -1327,7 +1349,7 @@ function setUserZoom(z: number): void {
   paintKey.x = NaN
 }
 /** 이미 무리를 잡아 뒀을 때는 몸 바로 위의 탭만 선택으로 받는다. */
-function friendlyAt(x: number, y: number): InputGroup | -1 {
+function friendlyAt(x: number, y: number): PickCand | null {
   const cands = pickCands()
   if (MVP) {
     for (const tag of keyTags()) {
@@ -1337,13 +1359,13 @@ function friendlyAt(x: number, y: number): InputGroup | -1 {
   }
   const scale = ui.sel.some(g => g !== 3) ? P.field.pickSelectedPermille / 1000 : 1
   const candidates = scale === 1 ? cands : cands.map(c => ({ ...c, reach: c.reach * scale }))
-  const hit = pickAt(candidates, x, y, P.field.pickRadiusPx * scale, P.field.heroPickPermille)
-  if (hit === -1) return hit
+  const hit = candAt(candidates, x, y, P.field.pickRadiusPx * scale, P.field.heroPickPermille)
+  if (hit === null) return hit
   const foe = enemyAt(x, y)
   if (!foe) return hit
   const p = toScreen(cam, vp, pxOf(foe.u), pxOf(foe.v))
   const enemyDistance2 = (p.x - x) ** 2 + (p.y - y) ** 2
-  return candidates.some(c => c.g === hit && (c.x - x) ** 2 + (c.y - y) ** 2 <= enemyDistance2) ? hit : -1
+  return candidates.some(c => c.g === hit.g && (c.x - x) ** 2 + (c.y - y) ** 2 <= enemyDistance2) ? hit : null
 }
 
 function placementAt(x: number, y: number, overFriendly: boolean): Placement | null {
@@ -1377,7 +1399,8 @@ function updateDrag(d: FieldDrag, x: number, y: number): void {
 
 function placementMoves(d: FieldDrag, p: Placement) {
   const preset = MVP && allSelected && cur.rule !== 'sea' ? FORMATION_PRESETS[lineChoice] : undefined
-  const origins = p.groups.map(g => ({ g, from: fromOf(g) }))
+  const only = ui.only, pick = (g: InputGroup) => onlyOf(cur, ui, g)
+  const origins = p.groups.map(g => ({ g, from: fromOf(g, pick(g)) }))
   const present = origins.flatMap(item => item.from ? [item.from] : [])
   const n = Math.max(1, present.length)
   const x = present.reduce((sum, at) => sum + at.x, 0) / n
@@ -1385,16 +1408,16 @@ function placementMoves(d: FieldDrag, p: Placement) {
   const dir = preset ? nearestDir(p.u - unitsOf(x), p.v - unitsOf(y)) : -1
   const formation = d.formation ?? (preset ? { dir: Math.max(0, dir), width: preset.width } : undefined)
   if (!formation) {
-    const places = MVP ? marchFormation(state, p.groups.filter(g => g !== 3), p, lineChoice) : null
-    if (places && places.every(i => groupMoveTargets(state, i.g, i.u, i.v, i.formation).every(q => q.clear))) return places
+    const places = MVP ? marchFormation(state, p.groups.filter(g => g !== 3), p, lineChoice, only) : null
+    if (places && places.every(i => groupMoveTargets(state, i.g, i.u, i.v, i.formation, pick(i.g)).every(q => q.clear))) return places
     return origins.map(({ g, from }) => ({
       g, u: p.u + (from ? unitsOf(from.x - x) : 0), v: p.v + (from ? unitsOf(from.y - y) : 0), formation,
     }))
   }
   if (p.groups.length < 2) return p.groups.map(g => ({ g, u: p.u, v: p.v, formation }))
   const [du, dv] = HERO_DIR[formation.dir]!
-  if (preset) return fieldArmyFormation(state, p.groups.filter(g => g !== 3), p, formation.dir, lineChoice, formation.width)
-  const widths = p.groups.map(g => groupMoveTargets(state, g, p.u, p.v, formation).reduce((n, q) => n + q.bw + P.field.unit, 0))
+  if (preset) return fieldArmyFormation(state, p.groups.filter(g => g !== 3), p, formation.dir, lineChoice, formation.width, only)
+  const widths = p.groups.map(g => groupMoveTargets(state, g, p.u, p.v, formation, pick(g)).reduce((n, q) => n + q.bw + P.field.unit, 0))
   let start = -widths.reduce((a, b) => a + b, 0) / 2
   return p.groups.map((g, i) => {
     const width = widths[i]!, side = start + width / 2
@@ -1411,7 +1434,7 @@ function previewAt(d: FieldDrag | null): MoveTarget[] {
   const c = inputCtx()
   return placementMoves(d, p).flatMap(({ g, u, v, formation }) => {
     const target = sendInputs([g], u, v, c, formation)[0]!
-    return groupMoveTargets(state, g, target.u, target.v, target.formation).filter(q => q.men > 0)
+    return groupMoveTargets(state, g, target.u, target.v, target.formation, onlyOf(cur, ui, g)).filter(q => q.men > 0)
   })
 }
 
@@ -1447,8 +1470,8 @@ function attackMoveAt(px: number, py: number, now: number, chain: boolean): void
   cancelAttackMove()
   // 여러 무리를 한 점으로 보내면 서로 막힌다 — 가는 쪽을 보는 진을 짜서 무리마다 제자리로
   const groups = ui.sel.filter((g): g is 0 | 1 | 2 | 4 | 5 => g !== 3)
-  const places = marchFormation(state, groups, { u, v }, lineChoice) ??
-    (groups.length > 1 && cur.rule !== 'sea' ? fieldArmyFormation(state, groups, { u, v }, 0, lineChoice) : null)
+  const places = marchFormation(state, groups, { u, v }, lineChoice, ui.only) ??
+    (groups.length > 1 && cur.rule !== 'sea' ? fieldArmyFormation(state, groups, { u, v }, 0, lineChoice, undefined, ui.only) : null)
   if (!places) { mvpGive({ kind: 'attackMove', u, v }, now, chain); return }
   for (const p of places) mvpGive({ kind: 'attackMove', u: p.u, v: p.v, formation: p.formation }, now, chain, [p.g])
   if (ui.sel.includes(3)) mvpGive({ kind: 'attackMove', u, v }, now, chain, [3])
@@ -1487,13 +1510,13 @@ function onDown(e: PointerEvent): void {
   }
   // 폰의 공격 이동은 손을 뗀 자리로 (두 손가락으로 지도를 옮기는 동안에는 나가지 않는다)
   if (attackMoveArmed) {
-    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse, right, moved: false, friendly: -1, held: false, placement: null, zoom: cam.zoom, sweep: true }
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse, right, moved: false, friendly: -1, block: -1, held: false, placement: null, zoom: cam.zoom, sweep: true }
     return
   }
-  const friendly = friendlyAt(e.clientX, e.clientY)
+  const touched = friendlyAt(e.clientX, e.clientY), friendly = touched?.g ?? -1
   const placement = !mouse || right || friendly === -1 ? placementAt(e.clientX, e.clientY, friendly !== -1) : null
   if (right && !placement) { sendAt(e.clientX, e.clientY, e.timeStamp, e.shiftKey, friendly !== -1); return }
-  const d: FieldDrag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse, right, moved: false, friendly, held: false, placement, zoom: cam.zoom }
+  const d: FieldDrag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse, right, moved: false, friendly, block: touched?.id ?? -1, held: false, placement, zoom: cam.zoom }
   drag = d
   if (!mouse && friendly !== -1 && ui.sel.length > 0) {
     d.holdTimer = window.setTimeout(() => {
@@ -1537,13 +1560,18 @@ function onUp(e: PointerEvent): void {
   // The last preview is the command; lifting a finger can shift its reported contact point.
   if (d.mouse || (d.x === d.x0 && d.y === d.y0)) updateDrag(d, e.clientX, e.clientY)
   if (!d.right && !d.moved && !d.held && d.friendly !== -1 && cellWhy(cur, d.friendly) === null) {
-    setSel([d.friendly])
+    // 덩어리를 누르면 그 덩어리만 · 같은 것을 한 번 더 누르면 무리 전부 · Shift 는 더하고 뺀다 (깃은 무리 전부)
+    const pick = d.block < 0 ? { sel: [d.friendly], only: undefined } : tapBlock(cur, ui, d.friendly, d.block, e.shiftKey)
+    setSel(pick.sel, false, pick.only)
     return
   }
   if (boxing(d)) {
-    const live = pickables(cur, ui), hit = groupsInBox(pickCands(), d.x0, d.y0, e.clientX, e.clientY).filter(g => live.includes(g))
+    const live = pickables(cur, ui), hit = inBox(pickCands(), d.x0, d.y0, e.clientX, e.clientY).filter(c => live.includes(c.g))
     // 빈 네모는 고른 것을 그대로 둔다 · Shift 는 더한다
-    if (hit.length > 0) { setSel(e.shiftKey ? [...new Set([...ui.sel, ...hit])] : hit) }
+    if (hit.length > 0) {
+      const ids = hit.flatMap(c => c.id === undefined ? [] : [c.id]), pick = pickBlocks(cur, e.shiftKey ? [...pickedIds(cur, ui), ...ids] : ids, hit.some(c => c.g === 3) || (e.shiftKey && ui.sel.includes(3)))
+      setSel(pick.sel, false, pick.only)
+    }
     markEpoch++
     return
   }
@@ -1604,15 +1632,15 @@ let drawnMaterialVersion = -1
 function paint(now: number, alpha: number): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   const box = boxNow()
-  const hv = mouse.in && !touchMode && aiming === -1 && ui.phase !== 'end' && now - mouse.at < P.field.hoverRingMs ? pickAt(pickCands(), mouse.x, mouse.y, P.field.pickRadiusPx, P.field.heroPickPermille) : -1
-  if (hv !== hoverG) { hoverG = hv; markEpoch++ }
+  const hv = mouse.in && !touchMode && aiming === -1 && ui.phase !== 'end' && now - mouse.at < P.field.hoverRingMs ? candAt(pickCands(), mouse.x, mouse.y, P.field.pickRadiusPx, P.field.heroPickPermille) : null
+  if ((hv?.g ?? -1) !== hoverG || (hv?.id ?? -1) !== hoverBlock) { hoverG = hv?.g ?? -1; hoverBlock = hv?.id ?? -1; markEpoch++ }
   const hf = MVP && mouse.in && !touchMode && ui.phase !== 'end' && now - mouse.at < P.field.hoverRingMs ? enemyAt(mouse.x, mouse.y)?.id ?? -1 : -1
   if (hf !== hoverFoe) { hoverFoe = hf; markEpoch++ }
   if (aiming !== -1 && !touchMode && !MVP) { aimCur.hidden = false; aimCur.style.transform = `translate(${Math.round(mouse.x - 24)}px,${Math.round(mouse.y - 24)}px)` }
   // 멈춤·끝(잠잠해진 뒤)·가로 안내 중에는 바뀐 것이 없으면 다시 안 그린다
   const calm = paused || frozen(now)
   const k = paintKey
-  const selKey = ui.sel.join('')
+  const selKey = ui.sel.join('') + (ui.only ? ':' + ui.only.join() : '')
   const materialVersion = groundMaterialVersion()
   const routFlag = MVP ? combatImage(art, 'fx/skill/sway/white-flag.png') : null
   const loadedBanners = Number(battleBanner(art, 0) !== null) + 2 * Number(battleBanner(art, 1) !== null) + 4 * Number(routFlag !== null)
@@ -1620,7 +1648,7 @@ function paint(now: number, alpha: number): void {
   if (!blocked && !same) {
     drawnMaterialVersion = materialVersion
     // 시험판: 고른 무리만 밝힌다 (병사마다 발밑 테 · 깃이 커지고 빛남) · 안 고른 무리는 아무 표시 없음
-    if (MVP) setFieldSel(ui.sel.flatMap(g => g === 3 ? [] : squadsOf(g).map(q => q.id)), ui.sel.includes(3), [ui.sel.includes(0), ui.sel.includes(1), ui.sel.includes(2), ui.sel.includes(4)])
+    if (MVP) setFieldSel(pickedIds(cur, ui), ui.sel.includes(3), ([0, 1, 2, 4] as const).map(g => ui.sel.includes(g) && !onlyOf(cur, ui, g)))
     setDecalSeed(seed)
     const paths = MVP ? mvpPaths() : []
     const rings = ringsNow(now), placement = previewAt(drag)
@@ -1643,7 +1671,8 @@ function paint(now: number, alpha: number): void {
       if (fleetMarks) {
         const tags = keyTags().map(k => ({x: pxOf(k.u), y: pxOf(k.v), label: k.label, selected: ui.sel.includes(k.g)}))
         fleetMarks.paint(cam, vp, tags, marks(), oddsNow(), foeMarks())
-      } else drawKeyTags(ctx, vp, cam, keyTags().map(k => ({ x: pxOf(k.u), y: pxOf(k.v), label: k.label, sel: ui.sel.includes(k.g), tip: ownFlagTip(k.g) })))
+      } else drawKeyTags(ctx, vp, cam, keyTags().map(k => ({ x: pxOf(k.u), y: pxOf(k.v), label: k.label, sel: ui.sel.includes(k.g) && !onlyOf(cur, ui, k.g), tip: ownFlagTip(k.g) })))
+      drawBlockOrders(ctx, vp, cam, blockOrders())
       drawCapMark(ctx, vp, cam, capMarkAt(), viewMs)
     }
     k.x = cam.x; k.y = cam.y; k.z = cam.zoom; k.sel = selKey; k.epoch = markEpoch; k.banners = loadedBanners
@@ -1680,7 +1709,7 @@ function paint(now: number, alpha: number): void {
 function oddsNow(): Odds[] {
   const g = ui.sel.length === 1 ? ui.sel[0]! : -1
   if (g < 0 || g === 3 || ui.phase === 'end' || cur.end !== null) return []
-  const mine = squadsOf(g)[0]
+  const mine = chosenOf(g as InputGroup)[0]
   if (mine === undefined) return []
   const out: Odds[] = []
   for (const q of cur.squads) {
@@ -1693,6 +1722,13 @@ function oddsNow(): Odds[] {
     out.push({ x: pxOf(q.u), y: pxOf(q.v) - bodyRect(q).h / 2 - P.field.soldierCells * P.field.cellPx, up: win ? true : lose ? false : null, slope, big: q.id === hoverFoe || tasks[g]!.some(k => k.kind === 'attack' && k.id === q.id) })
   }
   return out
+}
+/** 앞줄 덩어리마다 지금 자세 (방진·돌격) — 덩어리마다 다른 명령을 내려도 한눈에 보이게 그 머리 위에 명령 그림 */
+function blockOrders(): { x: number; y: number; img: HTMLImageElement | null; sel: boolean }[] {
+  if (ui.phase === 'end' || cur.end !== null) return []
+  const picked = pickedIds(cur, ui)
+  return cur.squads.filter(q => q.side === 0 && q.grp === 'front' && q.men > 0 && q.flee === 0 && (q.order === ORD_HOLD || q.order === ORD_CHARGE)).map(q => ({
+    x: pxOf(q.u), y: pxOf(q.v) - bodyRect(q).h / 2 - P.field.soldierCells * P.field.cellPx, img: combatImage(art, cmdIcon(q.order === ORD_HOLD ? 'hold' : 'charge')), sel: picked.includes(q.id) }))
 }
 /** 적장 머리 위 표적 자리 (작은 세모) */
 function foeMarks(): { x: number; y: number }[] {
@@ -1794,7 +1830,7 @@ function endStats(): EndStats | undefined {
 }
 /** 그 무리의 지금 명령 ORD_* (엔진이 정한 것 · 대마다 같다) */
 function ordOf(grp: string): number {
-  const q = cur.squads.find(e => e.side === 0 && e.grp === grp && e.men > 0 && e.flee === 0)
+  const mine = cur.squads.filter(e => e.side === 0 && e.grp === grp && e.men > 0 && e.flee === 0), q = mine.find(e => ui.only?.includes(e.id)) ?? mine[0]
   if (q === undefined) return 0
   // 엔진이 끝난 명령을 되돌리기 전에는 「맞물려 있거나 받은 지 orderLitSec 초 안」일 때만 걸린 것으로 본다
   return q.aim >= 0 || cur.tick - q.orderTick <= P.field.hz * P.field.orderLitSec ? q.order : 0
@@ -1993,6 +2029,11 @@ function frame(now: number): void {
   if (MVP && ui.phase === 'play' && !paused && cur.end === null) stepTasks()
   const keep = normalizeSel(cur, ui.sel)
   if (keep !== ui.sel) { ui.sel = keep; markEpoch++ }
+  // 고른 덩어리가 쓰러지거나 달아나면 그것만 빠진다
+  if (ui.only && ui.only.some(id => !cur.squads[id] || cur.squads[id]!.men <= 0 || cur.squads[id]!.flee === 1)) {
+    const left = ui.only.filter(id => cur.squads[id] && cur.squads[id]!.men > 0 && cur.squads[id]!.flee === 0), pick = pickBlocks(cur, left, ui.sel.includes(3))
+    ui.only = pick.only; ui.sel = pick.sel.length || MVP ? pick.sel : [3]; markEpoch++
+  }
   watchNudge(now)
   walkHero()
   watchWhy(now)
@@ -2205,7 +2246,7 @@ if (import.meta.env.DEV) (window as unknown as Record<string, unknown>)['__field
 ;(window as unknown as Record<string, unknown>)['__fieldPads'] = (): { padTop: number; padBottom: number; zoom: number; x: number; y: number; vp: Viewport } => ({ padTop, padBottom, zoom: cam.zoom, x: cam.x, y: cam.y, vp })
 /** 시험·보고용 손잡이: 대마다 화면 자리(px)와 사람 수·달아남 · 편 사기 · 틱 · 멈춤 (읽기만 한다) */
 ;(window as unknown as Record<string, unknown>)['__fieldSquads'] = (): unknown => ({
-  tick: state.tick, phase: ui.phase, paused, sel: ui.sel, winner: cur.winner, objective: cur.objective, pieces: cur.pieces.map(p=>({...p})), morale: cur.morale, flankHits: cur.stats.flankHits, end: cur.end,
+  tick: state.tick, phase: ui.phase, paused, sel: ui.sel, only: ui.only ?? null, winner: cur.winner, objective: cur.objective, pieces: cur.pieces.map(p=>({...p})), morale: cur.morale, flankHits: cur.stats.flankHits, end: cur.end,
   squads: cur.squads.map(q => ({ id: q.id, side: q.side, grp: q.grp, kind: q.kind, wing: q.wing, men: q.men, flee: q.flee, morale: q.morale, order: q.order, u: q.u, v: q.v, goal: q.goal, face: q.face, stance: q.stance, aim: q.aim, direct: q.direct, bw: q.bw, bd: q.bd, placed: q.placed, ...toScreen(cam, vp, pxOf(q.u), pxOf(q.v)) })),
   heroes: cur.heroes.map(h => ({ side: h.side, id: h.id, hp: h.hp, stun: h.stun, atk: h.atk, u: h.u, v: h.v, ...toScreen(cam, vp, pxOf(h.u), pxOf(h.v)) })),
   toScreen: (u: number, v: number) => toScreen(cam, vp, pxOf(u), pxOf(v)),

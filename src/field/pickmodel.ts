@@ -12,6 +12,8 @@ export interface UiState {
   phase: Phase
   /** 고른 무리·장수 (g 오름차순 · 늘 하나 이상) */
   sel: readonly InputGroup[]
+  /** 고른 무리 가운데 이 덩어리(대 번호)들만 · 없으면 고른 무리 전부 (형 12-14 「덩어리들을 개별적으로」) */
+  only?: readonly number[] | undefined
 }
 /** 칸이 못 눌리는 까닭 이름 (말은 화면이 붙인다) */
 export type CellWhy = 'gone' | 'none'
@@ -19,14 +21,47 @@ export type CellWhy = 'gone' | 'none'
 export const GRP_OF: readonly string[] = ['front', 'bows', 'horse']
 export const ALL_GROUPS: readonly InputGroup[] = [0, 1, 2, 3]
 
+/** 우리 무리 g 의 부릴 수 있는 덩어리 번호 (달아나는 대는 뺀다) */
+const blocksOf = (m: VModel, g: InputGroup): number[] => g === 3 ? [] : m.squads.filter(q => q.side === 0 && q.men > 0 && (!m.mvp || q.flee === 0) && inGroup(m, q, g)).map(q => q.id)
+/** 고른 것 가운데 무리 g 의 덩어리 · 무리 전부면 undefined (명령에 붙이는 only) */
+export function onlyOf(m: VModel, ui: Pick<UiState, 'only'>, g: InputGroup): readonly number[] | undefined {
+  if (!ui.only || g === 3) return undefined
+  const all = blocksOf(m, g), some = all.filter(id => ui.only!.includes(id)).sort((a, b) => a - b)
+  return some.length === 0 || some.length === all.length ? undefined : some
+}
+/** 덩어리 번호들(과 장수) → 고른 것. 무리가 다 찼으면 무리 전부를 고른 것과 같다 */
+export function pickBlocks(m: VModel, ids: readonly number[], hero: boolean): { sel: InputGroup[]; only: readonly number[] | undefined } {
+  const sel: InputGroup[] = [], kept: number[] = []
+  let part = false
+  for (const g of MVP_GROUPS) {
+    const all = blocksOf(m, g), mine = all.filter(id => ids.includes(id))
+    if (mine.length === 0) continue
+    sel.push(g); kept.push(...mine); part ||= mine.length < all.length
+  }
+  if (hero) sel.push(3)
+  return { sel: sel.sort((a, b) => a - b), only: part ? kept.sort((a, b) => a - b) : undefined }
+}
+/** 지금 고른 덩어리 번호 모두 (무리째 고른 것도 풀어서) */
+export const pickedIds = (m: VModel, ui: Pick<UiState, 'sel' | 'only'>): number[] => ui.sel.flatMap(g => onlyOf(m, ui, g) ?? blocksOf(m, g))
+/** 덩어리를 누르면: 그 덩어리만 · 이미 그것만 골랐으면 무리 전부 · Shift 는 더하거나 뺀다 */
+export function tapBlock(m: VModel, ui: Pick<UiState, 'sel' | 'only'>, g: InputGroup, id: number, add: boolean): { sel: InputGroup[]; only: readonly number[] | undefined } {
+  const now = pickedIds(m, ui), hero = ui.sel.includes(3)
+  if (add) return pickBlocks(m, now.includes(id) ? now.filter(x => x !== id) : [...now, id], hero)
+  return now.length === 1 && now[0] === id && !hero ? { sel: [g], only: undefined } : pickBlocks(m, [id], false)
+}
+
+/** 끌어서 친 네모(화면 px)에 닿은 것들 */
+export function inBox<T extends { x: number; y: number; reach: number }>(cands: readonly T[], x0: number, y0: number, x1: number, y1: number): T[] {
+  const l = Math.min(x0, x1), r = Math.max(x0, x1), t = Math.min(y0, y1), b = Math.max(y0, y1)
+  return cands.filter(c => {
+    const dx = c.x - Math.max(l, Math.min(r, c.x)), dy = c.y - Math.max(t, Math.min(b, c.y))
+    return dx * dx + dy * dy <= (c.reach * c.reach) / 4
+  })
+}
+
 /** 끌어서 친 네모(화면 px)에 닿은 무리들 — 대의 몸(reach)이 네모에 걸치면 든다 (형 12-14 「스타크래프트처럼 드래그해서 골라 선택」) */
 export function groupsInBox(cands: readonly { g: InputGroup; x: number; y: number; reach: number }[], x0: number, y0: number, x1: number, y1: number): InputGroup[] {
-  const l = Math.min(x0, x1), r = Math.max(x0, x1), t = Math.min(y0, y1), b = Math.max(y0, y1), out = new Set<InputGroup>()
-  for (const c of cands) {
-    const dx = c.x - Math.max(l, Math.min(r, c.x)), dy = c.y - Math.max(t, Math.min(b, c.y))
-    if (dx * dx + dy * dy <= (c.reach * c.reach) / 4) out.add(c.g)
-  }
-  return [...out].sort((a, b) => a - b)
+  return [...new Set(inBox(cands, x0, y0, x1, y1).map(c => c.g))].sort((a, b) => a - b)
 }
 
 /** 대 q 가 무리 g 에 드나 (0 앞줄 · 1 활 · 2 기병 — 시험판은 위 날개만 · 4 아래 날개(시험판)) */
@@ -84,7 +119,7 @@ export function normalizeSel(m: VModel, sel: readonly InputGroup[]): readonly In
 }
 
 /** 맵 위에서 눌러 잡을 수 있는 것 하나 — 화면 px 좌표 · reach 는 그것의 몸집(잡히는 반경에 더한다) */
-export interface PickCand { g: InputGroup; x: number; y: number; reach: number }
+export interface PickCand { g: InputGroup; x: number; y: number; reach: number; /** 덩어리(대) 번호 · 깃·장수는 없다 */ id?: number }
 
 /**
  * 누른 점 (x, y)(화면 px)에서 가까운 것을 고른다. 반경 안(몸집 포함)에 든 것 가운데 가장 가까운 것 ·
@@ -92,12 +127,15 @@ export interface PickCand { g: InputGroup; x: number; y: number; reach: number }
  * 거리는 제곱으로 비교한다 (제곱근을 안 쓴다).
  */
 export function pickAt(cands: readonly PickCand[], x: number, y: number, radius: number, heroPermille: number): InputGroup | -1 {
-  let best: InputGroup | -1 = -1, bestScore = Infinity
+  return candAt(cands, x, y, radius, heroPermille)?.g ?? -1
+}
+export function candAt(cands: readonly PickCand[], x: number, y: number, radius: number, heroPermille: number): PickCand | null {
+  let best: PickCand | null = null, bestScore = Infinity
   for (const c of cands) {
     const dx = c.x - x, dy = c.y - y, d2 = dx * dx + dy * dy, r = radius + c.reach
     if (d2 > r * r) continue
     const score = c.g === 3 ? d2 * heroPermille * heroPermille / 1_000_000 : d2
-    if (score < bestScore) { bestScore = score; best = c.g }
+    if (score < bestScore) { bestScore = score; best = c }
   }
   return best
 }

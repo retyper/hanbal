@@ -9,7 +9,7 @@
 import { t, type Key } from '../i18n/index.ts'
 import { P } from '../tune/params.ts'
 import { firstKeyLabel, keyLabel, type ActionName } from './actions.ts'
-import { cellWhy, inGroup, MVP_GROUPS, mvpGroupKey, pickables, type UiState } from './pickmodel.ts'
+import { cellWhy, inGroup, onlyOf, MVP_GROUPS, mvpGroupKey, pickables, type UiState } from './pickmodel.ts'
 import { BIG_ARTS, OPEN_PATH_ART } from './input.ts'
 import { cmdIcon, isCmdIcon } from './mainCmdIcons.ts'
 import type { InputGroup } from './types.ts'
@@ -319,7 +319,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
         selName.hidden = k < 0 || ui.phase === 'end' || m.end !== null
         if (!selName.hidden) {
           const name = m.rule === 'sea' ? t(('field.sea.g.' + g) as Key) : g === 0 && militia ? t('lab.kind.militia') : g === 2 || g === 4 || g === 5 ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g}` as Key)
-          selName.innerHTML = `<i>${mvpGroupKey(g as InputGroup)}</i>${name}${g === 3 ? '' : ` · ${men[k]}`}`
+          selName.innerHTML = `<i>${mvpGroupKey(g as InputGroup)}</i>${name}${g === 3 ? '' : ` · ${onlyOf(m, ui, g as InputGroup)?.reduce((n, id) => n + m.squads[id]!.men, 0) ?? men[k]}`}`
           root.style.setProperty('--fd-bigh', big.hidden ? '0px' : `${big.offsetHeight + 6}px`)
         }
       }
