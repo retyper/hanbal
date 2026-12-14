@@ -4490,6 +4490,7 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
       done[key] = {cmds:[],fieldOrders:orders,...(capture !== undefined ? {fieldCapture:capture} : {})}
       delete frame.campaignBattle
       frame.remove()
+      for (const v of heldVideos.splice(0)) if (v.isConnected) void v.play().catch(() => { /* 걷힌 영상 */ })
       cur = null; sel = {}; active = undefined; upto = undefined
       // 전장 기록을 다시 못 돌리면(기록 형식이 어긋남) 검은 덮개에 갇히지 않게 카드 정산으로 넘긴다 (형 12-02 「대승인데 까만 화면에서 안 넘어감」)
       try { advanceTo() } catch (e) {
@@ -4502,11 +4503,18 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
     ov.append(frame)
     return how === 'early' ? undefined : showField(frame, how)
   }
+  let heldVideos: HTMLVideoElement[] = []
   /** 가려 둔 전장 틀을 보인다 — 'hold' 면 첫 그림을 그린 뒤(이미 그렸으면 곧바로) */
   function showField(frame: CampaignFrame, how: 'now' | 'hold'): Promise<void> | undefined {
     frame.dataset['shown'] = '1'
     clearTimers(); stopChain(); stopStrikes?.()
-    const show = (): void => { frame.style.opacity = ''; frame.style.pointerEvents = ''; frame.focus() }
+    const show = (): void => {
+      frame.style.opacity = ''; frame.style.pointerEvents = ''; frame.focus()
+      // 전장이 화면을 다 덮으면 밑은 그리지 않는다 (appstyle 의 data-live · 형 12-14 프레임) · 영상은 전장이 걷힐 때 다시 튼다
+      frame.dataset['live'] = '1'
+      heldVideos = [...document.querySelectorAll('video')].filter(v => !v.paused)
+      for (const v of heldVideos) v.pause()
+    }
     if (how === 'now' || frame.dataset['ready'] === '1') { show(); return undefined }
     return new Promise((done) => {
       const go = (): void => { window.clearTimeout(cap); frame.removeEventListener('fieldready', go); show(); done() }

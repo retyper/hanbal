@@ -779,7 +779,9 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
         (elevationAt(cur.cells,cur.mapW,q.u,q.v,cur.tableland)-elevationAt(cur.cells,cur.mapW,pq!.u,pq!.v,cur.tableland))*F.unit/length : 0
       const incline = grade/(Math.abs(grade)+F.slopeHalfGrade)
       // 싸우는 중 = 엔진이 실제로 치고 있는 상대(aim)가 있다 — 손으로 몰았든 알아서든 같다 (target 은 가려는 적이라 손으로 몬 대는 -1)
-      const aq = q.aim >= 0 ? cur.squads[q.aim] : undefined
+      // 적장을 치는 대 — 적장 자리에 한 사람짜리 대가 있는 셈으로 그린다 (화살·칼이 적장에게 간다)
+      const rival = q.onHero ? cur.heroes.find(h => h.side !== q.side) : undefined
+      const aq: VSquad | undefined = rival ? { ...q, id: -9, side: rival.side, u: rival.u, v: rival.v, men: 1 } : q.aim >= 0 ? cur.squads[q.aim] : undefined
       const fighting = cur.end === null && aq !== undefined && aq.men > 0
       const hitWall = cur.end === null && !fighting ? wallStrikeDirection(q.id) : 0
       if (tickNew) { if (q.pushed > (fx.pushed.get(q.id) ?? q.pushed)) notePush(q.id, nowMs); fx.pushed.set(q.id, q.pushed) }

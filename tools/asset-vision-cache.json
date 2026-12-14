@@ -74,11 +74,12 @@
  },
  "gen-aryeong": {
   "schema": 2,
-  "sha1": "20ab7bb6df25b623e294381c3d4866a227e464bc",
+  "sha1": "421bf9b07a1958baa45a8c9c18419e6f7680863d",
   "same": true,
-  "confidence": 0.6,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
+  "votes": 3,
   "fallRule": true,
   "fall": {
    "pass": true,
@@ -91,10 +92,10 @@
     "lost_limb": 0,
     "no_neck": 0,
     "head_right": 0,
-    "line_hidden": 2
+    "line_hidden": 0
    }
   },
-  "at": "2026-12-13"
+  "at": "2026-12-14"
  },
  "gen-aryeong_hd": {
   "schema": 2,
@@ -815,12 +816,14 @@
   "at": "2026-12-02"
  },
  "gen-aw1-daeso": {
-  "sha1": "af7a5d2e3647c383a3470836d6bcb3aab61ce00d",
+  "schema": 2,
+  "sha1": "927101b346d800883cb5ea5eceab99abce0719ec",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.45,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-aw1-dallae2": {
   "sha1": "459df48309c5c3283cd2a1f8af20b11d28928c7d",
@@ -1029,13 +1032,35 @@
   "notes": "설치본, 기본 및 HD 20칸 대조 완료. 상투, 짙은 짧은 턱수염, 청색·금색 갑주와 단검이 전 동작에서 이어진다. 보행 중 허리의 밝은 끈 외 달라진 착용부가 없고 쓰러짐에서 자세와 무기가 완전히 들어왔다.",
   "at": "2026-12-04"
  },
- "gen-aw1-hyeopbo": {
-  "sha1": "783f0bca239f9c21b0ba654697cd423af776da07",
+ "gen-aw1-hojin": {
+  "schema": 2,
+  "sha1": "9716adce05f9c5b6e63503c6d2a058d193a670c3",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
+ },
+ "gen-aw1-hyeokgeose": {
+  "schema": 2,
+  "sha1": "66a5369f80dfefc72b05680989c59bc7b89b1515",
+  "same": true,
+  "confidence": 0.42,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
+ },
+ "gen-aw1-hyeopbo": {
+  "schema": 2,
+  "sha1": "bd68673e60cbbeaa02df4fbb2e77e215ce0b582d",
+  "same": true,
+  "confidence": 0.55,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-aw1-irang": {
   "sha1": "45f589a795dfe61b0a3c0309133a24d61e72998a",
@@ -1106,12 +1131,14 @@
   "at": "2026-12-13"
  },
  "gen-aw1-mari": {
-  "sha1": "4445ff7f7e4d3761f3e66c8901c88b0bd60225bb",
+  "schema": 2,
+  "sha1": "c2cb9e84b703c0e6990a97ae820ca2b5ef6e821b",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-aw1-maro": {
   "sha1": "6119270d92fdc9648b00cab9699f295f6dd52ae6",
@@ -1120,6 +1147,16 @@
   "problems": [],
   "model": "claude-opus-5-5",
   "at": "2026-12-02"
+ },
+ "gen-aw1-maryeo": {
+  "schema": 2,
+  "sha1": "10f6315e89c443421b22da01758a4d9b2dc6faf4",
+  "same": true,
+  "confidence": 0.5,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-aw1-mdallae": {
   "schema": 2,
@@ -1215,14 +1252,25 @@
   "model": "claude-opus-5-5",
   "at": "2026-12-02"
  },
+ "gen-aw1-oi": {
+  "schema": 2,
+  "sha1": "7a20ca62148d1a528647728e340c188adbdd2b60",
+  "same": true,
+  "confidence": 0.55,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
+ },
  "gen-aw1-onjo": {
   "schema": 2,
-  "sha1": "8e9bfd60b0147cd2b192af4e021c29fd63503e95",
+  "sha1": "bff0e8609305179b3aaf804c1dfad73660dfa599",
   "same": true,
+  "confidence": 0.4,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "기본과 HD 20칸. 남색 금장 갑옷, 관과 검 변형을 확인했고 14번 검 뒤의 검은 호를 제거했다. 손잡이를 쥔 양손과 은색 칼끝이 모두 보인다.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-aw1-onjo_hd": {
   "schema": 2,
@@ -1341,6 +1389,16 @@
   "problems": [],
   "model": "claude-opus-5-5",
   "at": "2026-12-08"
+ },
+ "gen-aw1-suro": {
+  "schema": 2,
+  "sha1": "a72aeaadcae59dc834278696ce657eb8940a19d7",
+  "same": true,
+  "confidence": 0.4,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-aw1-tahae": {
   "sha1": "40f0b7b597a2df0d0bb305c031c485379959f752",
@@ -3517,7 +3575,7 @@
  },
  "gen-sogeumbi": {
   "schema": 2,
-  "sha1": "5f72baba4808835c9309c831413b0cc0a612d383",
+  "sha1": "036051179213c17bcb14c15fb6c6a16c6a18a271",
   "same": true,
   "confidence": 0.55,
   "problems": [],
@@ -3538,7 +3596,7 @@
     "line_hidden": 0
    }
   },
-  "at": "2026-12-13"
+  "at": "2026-12-14"
  },
  "gen-songbi": {
   "schema": 2,

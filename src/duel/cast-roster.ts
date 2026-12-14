@@ -46,7 +46,11 @@ const roster = [
 
 export const duelCast = roster.map(hero => ({ ...hero, reach: DUEL_WEAPONS[hero.kit].reach }))
 
-export const duelCastMember = (sprite: string) => duelCast.find(hero => hero.sprite === sprite)
+/** 각성한 모습도 동작 전부를 새로 그린 장수 (형 12-14 「비각성과 각성이 차이가 커야」). 이름 · 무예 · 무기는 평소와 같고 그림만 다르다 */
+const awakened: readonly (typeof roster)[number]['sprite'][] = ['onjo', 'suro', 'hojin', 'mari', 'oi', 'daeso', 'hyeokgeose', 'hyeopbo', 'maryeo']
+export const duelAwakened = awakened.map(base => ({ ...duelCast.find(hero => hero.sprite === base)!, sprite: `aw1-${base}` as const }))
+
+export const duelCastMember = (sprite: string) => [...duelCast, ...duelAwakened].find(hero => hero.sprite === sprite)
 
 /** 겨루기에서 고를 수 있는 장수 전부 — 대표 여덟 먼저 */
 export const duelHeroes = [...duelRepresentatives, ...duelCast]

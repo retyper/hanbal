@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { CAST_ACTIONS, castPose, castSwing, castWeapon, type CastActor } from '../src/duel/cast-motion.ts'
-import { duelCast, duelHeroes } from '../src/duel/cast-roster.ts'
+import { duelAwakened, duelCast, duelHeroes } from '../src/duel/cast-roster.ts'
 import { weaponGrab } from '../src/duel/representative-motion.ts'
 import { DUEL_WEAPONS } from '../src/duel/weapon-profile.ts'
 import { kitOfSprite } from '../src/raid/hero-kit.ts'
 import { GEN_OWN, HERO_BUST } from '../src/realm/data/art.ts'
+import { AWAKENED_BY_BASE } from '../src/realm/data/awakenedSpritesGenerated.ts'
 import { P } from '../src/tune/params.ts'
 
 const realm = new URL('../public/realm/', import.meta.url)
@@ -16,7 +17,8 @@ const regions = ['seorabeol', 'south', 'world', 'mahan', 'jumong', 'yeongnam'].m
   readFileSync(new URL('../src/realm/data/heroes-pool.ts', import.meta.url), 'utf8')
 
 test('감상실의 새 장수는 모두 겨루기에 나오고 그림 · 무기 · 초상이 본편과 같다', () => {
-  assert.deepEqual(duelCast.map(hero => hero.sprite), actors.map(actor => actor.sprite))
+  assert.deepEqual([...duelCast, ...duelAwakened].map(hero => hero.sprite).sort(), actors.map(actor => actor.sprite).sort())
+  for (const hero of duelAwakened) assert.equal(AWAKENED_BY_BASE[hero.sprite.slice(4)], hero.sprite)
   assert.equal(new Set(duelHeroes.map(hero => hero.sprite)).size, duelHeroes.length)
   for (const hero of duelCast) {
     assert.equal(kitOfSprite(hero.sprite), hero.kit, hero.name)
@@ -31,7 +33,7 @@ test('감상실의 새 장수는 모두 겨루기에 나오고 그림 · 무기 
 
 test('평타와 앞잡기의 때리는 칸이 실제 타격 틱에 뜬다', () => {
   for (const actor of actors) {
-    const kit = kitOfSprite(actor.sprite), weapon = DUEL_WEAPONS[kit], hz = P.duel.hz
+    const kit = kitOfSprite(actor.sprite.replace(/^aw1-/, '')), weapon = DUEL_WEAPONS[kit], hz = P.duel.hz
     for (const row of [0, 1]) for (const pace of [.6, 1]) {
       const hitAt = 100 + Math.round(weapon.windup * pace * hz), readyAt = hitAt + Math.round(weapon.recovery * pace * hz)
       const swing = { row, since: 100, hitAt, readyAt }

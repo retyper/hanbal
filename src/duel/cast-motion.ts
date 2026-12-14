@@ -62,6 +62,20 @@ export function castContactRect(actor: CastActor, action: TrailAction, strike = 
   return index === undefined ? null : castRect(actor, { action, index, tick: 0 })
 }
 
+/**
+ * 내딛기 — 그려진 무기 끝이 규칙의 닿는 거리에 못 미치는 만큼 때리는 순간 앞으로 내디딘다 (화소 · 발 기준).
+ * 초기 장수들의 창·채찍 끝이 70~100화소 모자라 허공에서 맞는 것처럼 보였다 (형 12-14 「공격범위도 어이없었고」 · tools/duel-reach-check.ts).
+ * want: 때리는 순간 무기 끝이 있어야 할 거리 · 앞 절반은 힘을 모으고 뒤 절반에 나간다. 거둘 때 제자리로 돌아온다.
+ */
+export function castLunge(actor: CastActor, swing: { row: number; since: number; hitAt: number; readyAt: number }, now: number, want: number): number {
+  const tip = castWeapon(actor, swing.row === 1 ? 'basicB' : 'basicA')
+  const short = tip ? Math.max(0, want - tip.tip.x) : 0
+  if (short === 0) return 0
+  if (now >= swing.hitAt) return Math.round(short * Math.max(0, 1 - Math.max(0, (now - swing.hitAt) / Math.max(1, swing.readyAt - swing.hitAt) - .3) / .7))
+  const t = Math.max(0, (now - swing.since) / Math.max(1, swing.hitAt - swing.since) - .4) / .6
+  return Math.round(short * t * t)
+}
+
 /** 때리는 순간 무기 뿌리와 끝 (발 뿌리 기준) — 화살이 떠나는 자리와 헛친 자리 */
 export function castWeapon(actor: CastActor, action: TrailAction, strike = 0) {
   const pose = trailStroke(actor.sprite, action, strike)?.poses.at(-1), rect = castContactRect(actor, action, strike)

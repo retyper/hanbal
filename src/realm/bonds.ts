@@ -58,26 +58,6 @@ export function bondTierOf(total: number): 0 | 1 | 2 | 3 | 4 | 5 {
   return t as 0 | 1 | 2 | 3 | 4 | 5
 }
 
-export interface BondTierInfo {
-  /** 단 이름 — 0단은 아직 사이라 부를 것이 없다 */
-  readonly name: string
-  /** 이 단이 열어 주는 것 (한 줄) */
-  readonly reward: string
-}
-
-/**
- * 단 이름과 보상 — 2단 정 더함 · 3단 기억한 재주 · 5단 덤 동행은 applyBonds 가 판을 열 때 붙인다.
- * TODO(BONDS §6): 1단 판 시작 동행 고르기 · 4단 사사품 (화면·설계가 더 필요하다)
- */
-export const BOND_TIERS: readonly BondTierInfo[] = [
-  { name: '', reward: '' },
-  { name: '이름 아는 사이', reward: '명부에 오름' },
-  { name: '정든 사이', reward: '시작 정 더함' },
-  { name: '믿는 사이', reward: '기억한 재주' },
-  { name: '굳은 사이', reward: '사사품' },
-  { name: '한마음', reward: '덤 동행' },
-]
-
 /** 다음 단까지 얼마나 찼나 (0~1) — 5단은 1 */
 export function bondFill(total: number): number {
   const t = bondTierOf(total)
@@ -86,13 +66,6 @@ export function bondFill(total: number): number {
   const lo = t === 0 ? 0 : th[t - 1]!
   const hi = th[t]!
   return Math.max(0, Math.min(1, (total - lo) / (hi - lo)))
-}
-
-/** 숫자 없이 말로 — 다음 단까지 얼마나 남았나 */
-export function bondWord(total: number): string {
-  if (bondTierOf(total) >= 5) return '한마음이다'
-  const f = bondFill(total)
-  return f >= 0.85 ? '조금 남았다' : f >= 0.6 ? '거의 다 왔다' : f >= 0.3 ? '절반쯤 왔다' : '이제 막 쌓는다'
 }
 
 /** 판 밖에서 기억하는 한 사람 몫 — 쌓은 몫과 지난 판에 눈뜬 재주 (ui/realm/bonds.ts 의 저장과 같은 모양) */

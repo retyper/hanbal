@@ -4,7 +4,7 @@
  * 화면·손·소리는 src/duel/view.ts (본편 전투판도 같은 것을 띄운다).
  */
 import './duel/arena-controls.css'
-import {duelHero} from './duel/cast-roster.ts'
+import {duelCastMember, duelHero} from './duel/cast-roster.ts'
 import {showRepresentativeSelect} from './duel/representative-select.ts'
 import { mountDuel } from './duel/view.ts'
 import { loadRoster } from './raid/link.ts'
@@ -34,7 +34,7 @@ const side = (sprite: string, mu: number) => {
 const meKey = params.get('me') ?? 'aryeong'
 const foeKey = params.get('foe') ?? 'haebi'
 if (params.get('set') === 'representative') {
-  const me=duelHero(meKey), foe=duelHero(foeKey)
+  const pick=(sprite:string)=>duelHero(sprite)??duelCastMember(sprite), me=pick(meKey), foe=pick(foeKey)
   if (params.has('me') && params.has('foe') && me && foe) {
     void mountDuel({me:{...me,mu:num('muMe',me.mu)},foe:{...foe,mu:num('muFoe',foe.mu)},
       tier:num('tier',1),seed:num('seed',1),standalone:true,representative:true})

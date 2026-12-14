@@ -40,7 +40,7 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) 
     path.setAttribute('d', icons[action])
     icon.append(path)
     const hint = document.createElement('kbd')
-    hint.textContent = action === 'evade' ? `${label} · ${shortcut}` : shortcut
+    hint.append(label, Object.assign(document.createElement('i'), { textContent: shortcut }))
     element.append(icon, hint)
     actions.append(element)
     return element

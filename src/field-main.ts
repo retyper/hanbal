@@ -21,11 +21,11 @@ import { mvpHighMap, nightRaidMap, mvpMap, fortMap, riverMap, fieldMapForSite, f
 import { battleNations, fieldKits, setFieldNations } from './field/viewLivery.ts'
 import type { Saved } from './ui/realm/saves.ts'
 import { bustOf, genArtOf, GEN_OWN } from './realm/data/art.ts'
-import { applyFieldFormation, beatsKind, createField, fieldArmyFormation, fieldFormationAvailable, liveDuelPair, FORMATION_MAX_WIDTH, FORMATION_MIN_WIDTH, groupMoveTargets, liveCaptureChance, stepField, type MoveTarget } from './field/sim.ts'
+import { applyFieldFormation, beatsKind, createField, fieldArmyFormation, marchFormation, fieldFormationAvailable, liveDuelPair, FORMATION_MAX_WIDTH, FORMATION_MIN_WIDTH, groupMoveTargets, liveCaptureChance, stepField, type MoveTarget } from './field/sim.ts'
 import { t, type Key } from './i18n/index.ts'
 import { aimInput, attackInputs, attackMoveTarget, cmdInput, dashInput, frontInput, rallyInput, heroDirInput, keysDir, mergePlan, queueGroupOrder, nearestFoe, sendInputs, skillInput, BIG_ARTS, CMDS, OPEN_PATH_ART, type CmdGroup, type InputCtx } from './field/input.ts'
 import { actionOf, firstKeyLabel, KEYS } from './field/actions.ts'
-import { AFTER_ORDER, ALL_GROUPS, inGroup, MVP_GROUPS, MVP_ALL_KEY, mvpGroupKey, mvpGroupOfKey, pickables, aimExpired, aimPress, aimTap, cellWhy, GRP_OF, normalizeSel, pickAt, type PickCand, type UiState } from './field/pickmodel.ts'
+import { AFTER_ORDER, ALL_GROUPS, inGroup, MVP_GROUPS, MVP_ALL_KEY, mvpGroupKey, mvpGroupOfKey, pickables, aimExpired, aimPress, aimTap, cellWhy, groupsInBox, GRP_OF, normalizeSel, pickAt, type PickCand, type UiState } from './field/pickmodel.ts'
 import { mountFlags, MVP_CMDS, MVP_FLAG_KEYS, type FlagsView, type HeroBtn } from './field/mainFlags.ts'
 import { mountArrows, mountPad, type Arrows, type Pad, type PadBtn } from './field/mainPad.ts'
 import { mountFirst, mountSteps, type First, type Steps } from './field/mainHelp.ts'
@@ -80,7 +80,8 @@ html,body{margin:0;height:100%;background:#10140d;overflow:hidden;font-family:sy
 #field{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #field :is(input,textarea,[contenteditable]){user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 #fd-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.fd-cap{position:fixed;inset:0;z-index:2147483000;font-family:'Gowun Dodum','Malgun Gothic',sans-serif}
+.fd-capscene{position:fixed;inset:0;z-index:2147483000;font-family:'Gowun Dodum','Malgun Gothic',sans-serif}
+body:has(>.fd-capscene) .tipb{display:none!important}
 .fd-capcard{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:0 24px;box-sizing:border-box;text-align:center;background:#0008;color:#f3ecd8}
 .fd-capcard[hidden]{display:none}
 .fd-capcard b{font-family:'Song Myung','Gowun Batang',serif;font-weight:400;font-size:clamp(30px,10vh,54px);color:#ffd27a;text-shadow:0 2px 0 #3a2208,0 4px 14px #000}
@@ -169,6 +170,8 @@ let lineChoice = 0
 let stagedLine: number | null = null
 let lineChosen = false
 let duelOpen = false
+/** 겨루기 창을 못 띄운 판 — 같은 판에서 되풀이해 열지 않는다 */
+let duelBroken: ReturnType<typeof createField> | null = null
 let allSelected = false
 let attackMoveArmed = false
 
@@ -214,7 +217,7 @@ let baseSquads = state.squads.length
 let cur: VModel = readField(state)
 // The rainy river repaints translucent glyphs, banks and weather together.
 // Keep this scene on Canvas 2D's software backend to avoid stalls in that composite.
-const ctx = cv.getContext('2d', { alpha: false, ...(cur.monsoon && cur.seasonalRiver ? { willReadFrequently: true } : {}) }) as CanvasRenderingContext2D
+const ctx = cv.getContext('2d', { alpha: false }) as CanvasRenderingContext2D
 let prev: VModel | null = null
 /** 아직 그림이 못 읽은 깎임 사건 (한 프레임에 틱이 여럿 돌아도 안 빠진다) · 위쪽 숫자를 늦춰 보이려는 판 기록 */
 let lossAcc: VLoss[] = []
@@ -590,6 +593,12 @@ function seaEnemyAt(x: number, y: number): { u: number; v: number; id: number } 
 
 function enemyAt(px: number, py: number): { u: number; v: number; id: number } | null {
   if (cur.rule === 'sea') return seaEnemyAt(px, py)
+  // 적장의 몸을 먼저 본다 — 병사 대 속에 서 있어 대가 늘 이기던 것
+  const rival = enemyFlagship()
+  if (rival) {
+    const s = toScreen(cam, vp, pxOf(rival.u), pxOf(rival.v)), r = P.field.sendAttackPx
+    if (Math.abs(s.x - px) <= r && py <= s.y + r / 2 && py >= s.y - r * 2) return { u: rival.u, v: rival.v, id: TARGET_FLAGSHIP }
+  }
   let best: { u: number; v: number; id: number } | null = null, bestD2 = Infinity
   const reach = P.field.spreadVCells * P.field.cellPx * cam.zoom
   for (const q of cur.squads) {
@@ -657,7 +666,7 @@ function sendAt(px: number, py: number, now: number, chain = false, ground = fal
 
 /** 시험판(?mvp)의 길 한 마디 — 땅(그리로) 또는 적 대(그 대를 친다) */
 type Task = { kind: 'breach'; id: number } | { kind: 'move'; u: number; v: number; formation?: MoveFormation } |
-  { kind: 'attack'; id: number } | { kind: 'attackMove'; u: number; v: number; engaged?: number }
+  { kind: 'attack'; id: number } | { kind: 'attackMove'; u: number; v: number; engaged?: number; formation?: MoveFormation }
 /** 무리마다(g 0~4) 길 — 맨 앞이 지금 하는 것 · Shift 로 잇는다 (mvpPathMax 까지) */
 const tasks: Task[][] = [[], [], [], [], [], []]
 /** 한 마디를 입력으로 (기병·앞줄·활·장수 모두 같은 문법 · 기병은 있는 자리에서 곧게 달려든다) */
@@ -665,7 +674,7 @@ function issue(g: InputGroup, k: Task): void {
   const ic = inputCtx()
   if (k.kind === 'breach') { accept([{ tick: ic.tick, g, op: OP_BREACH, u: k.id, v: 0 }]); return }
   // 공격 이동: 무리는 엔진이 대마다 알아서 싸우며 간다 · 장수는 stepTasks 가 곁의 적을 골라 준다
-  if (k.kind === 'attackMove' && g !== 3) { accept([{ tick: ic.tick, g, op: OP_SWEEP, u: Math.round(k.u), v: Math.round(k.v) }]); return }
+  if (k.kind === 'attackMove' && g !== 3) { accept([{ tick: ic.tick, g, op: OP_SWEEP, u: Math.round(k.u), v: Math.round(k.v), ...(k.formation ? { formation: k.formation } : {}) }]); return }
   accept(k.kind === 'attack' ? attackInputs([g], k.id, ic) : sendInputs([g], k.u, k.v, ic, k.kind === 'move' ? k.formation : undefined))
 }
 /** 그 마디가 끝났나 — 땅은 무리 가운데가 arriveCells 안 · 적은 그 대가 달아나거나 쓰러짐 */
@@ -726,11 +735,7 @@ function mvpSend(px: number, py: number, now: number, chain: boolean, ground = f
   const w = toField(cam, vp, px, py)
   if (structureOrder(w, now, chain)) return
   const foe = ground ? null : enemyAt(px, py)
-  if (foe?.id === TARGET_FLAGSHIP && ui.sel.includes(3)) {
-    mvpGive({ kind: 'attack', id: TARGET_FLAGSHIP }, now, chain, [3])
-    mvpGive({ kind: 'move', u: foe.u, v: foe.v }, now, chain, ui.sel.filter(g => g !== 3))
-    return
-  }
+  if (foe?.id === TARGET_FLAGSHIP && (cur.rule !== 'sea' || ui.sel.includes(3))) { mvpGive({ kind: 'attack', id: TARGET_FLAGSHIP }, now, chain, cur.rule === 'sea' ? [3] : ui.sel); return }
   const sq = foe !== null && foe.id >= 0 ? cur.squads[foe.id] : undefined
   const k: Task = sq !== undefined ? { kind: 'attack', id: sq.id }
     : { kind: 'move', u: Math.max(0, Math.min(cur.mapUUnits, foe === null ? unitsOf(w.x) : foe.u)), v: Math.max(0, Math.min(cur.mapVUnits, foe === null ? unitsOf(w.y) : foe.v)) }
@@ -1088,6 +1093,7 @@ async function openFieldDuel(): Promise<void> {
     queue.unshift({ tick: state.tick, g: 3, op: OP_DUEL, u: result === 'win' ? 1 : result === 'lose' ? -1 : 0, v: 0 })
   } catch (error) {
     console.error('[field] duel failed to open', error)
+    duelBroken = battle
   } finally {
     duelOpen = false
     root.inert = false
@@ -1111,17 +1117,17 @@ async function playFieldCapture(caught: boolean, won = false): Promise<void> {
   clearDrag(); cancelAttackMove()
   fsnd.hush()
   const stage = document.createElement('div')
-  stage.className = 'fd-cap'
+  stage.className = 'fd-capscene'
   document.body.appendChild(stage)
   const cardMs = P.realm.captureFx.fieldCardMs
   try {
-    const { CAPFX_CSS, playCaptureFx } = await import('./ui/realm/capturefx.ts')
+    const [{ CAPFX_CSS, playCaptureFx }, { playEscapeFx }] = await Promise.all([import('./ui/realm/capturefx.ts'), import('./ui/realm/escapefx.ts')])
     const fig = (id: string) => { const a = genArtOf(heroStripNames.get(id) ?? id); return { file: a.file, body: a.body } }
     const art = import.meta.env.BASE_URL + 'realm/'
     stage.innerHTML = `<style>${CAPFX_CSS}</style><div class="fd-capcard${caught ? '' : ' away'}" hidden><b>${t(caught ? 'field.cap.caught' : 'field.cap.away')}</b><span>${t(won ? 'field.cap.heldHow' : caught ? 'field.cap.caughtHow' : 'field.cap.awayHow')}</span></div>`
     const card = stage.querySelector<HTMLElement>('.fd-capcard')!
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await new Promise<void>(next => {
-      playCaptureFx(stage, { art, bg: campaign?.duelBg ?? `${art}battle/battle-field.jpg`, foe: fig(foe), us: us === undefined ? null : fig(us), escaped: !caught }, {
+      ;(caught ? playCaptureFx : playEscapeFx)(stage, { art, bg: campaign?.duelBg ?? `${art}battle/battle-field.jpg`, foe: fig(foe), us: us === undefined ? null : fig(us) }, {
         sound: (cue, i) => { if (cue === 'throw') fsnd.cue('cmd_capture', 0.5); else if (cue === 'wrap') fsnd.cue('tap_drum', 0.34, 0.92 + i * 0.08); else fsnd.cue('tap_arms', cue === 'break' ? 0.75 : 0.62, cue === 'break' ? 0.8 : 1) },
         buzz: p => { haptics().buzz(p) }, low: quality() === 'low',
       }, next)
@@ -1294,7 +1300,7 @@ type FieldDrag = { id: number; x0: number; y0: number; x: number; y: number; mou
 let drag: FieldDrag | null = null
 
 function placementVisible(d: FieldDrag): boolean {
-  return d.friendly === -1 || d.right || d.moved || d.held
+  return !boxing(d) && (d.friendly === -1 || d.right || d.moved || d.held)
 }
 
 function clearDrag(): void {
@@ -1347,10 +1353,14 @@ function placementAt(x: number, y: number, overFriendly: boolean): Placement | n
   return inField(u, v) && !enemyStructure(u, v) && (overFriendly || !enemyAt(x, y)) ? { u, v, groups } : null
 }
 
+/** 마우스 왼쪽으로 끄는 중인가 — 네모로 우리 무리를 고른다 */
+const boxing = (d: FieldDrag): boolean => MVP && d.mouse && !d.right && d.moved && d.sweep !== true
+
 function updateDrag(d: FieldDrag, x: number, y: number): void {
   d.x = x; d.y = y
   const dx = x - d.x0, dy = y - d.y0
   d.moved ||= dx ** 2 + dy ** 2 >= P.field.dragMinPx ** 2
+  if (boxing(d)) { markEpoch++; return } // 왼쪽 끌기 = 네모로 고르기 (대형 끌기는 오른쪽)
   if (!d.placement) return
   if (!d.mouse) {
     const formation = touchFormation(dx, dy, d.formation)
@@ -1375,6 +1385,8 @@ function placementMoves(d: FieldDrag, p: Placement) {
   const dir = preset ? nearestDir(p.u - unitsOf(x), p.v - unitsOf(y)) : -1
   const formation = d.formation ?? (preset ? { dir: Math.max(0, dir), width: preset.width } : undefined)
   if (!formation) {
+    const places = MVP ? marchFormation(state, p.groups.filter(g => g !== 3), p, lineChoice) : null
+    if (places && places.every(i => groupMoveTargets(state, i.g, i.u, i.v, i.formation).every(q => q.clear))) return places
     return origins.map(({ g, from }) => ({
       g, u: p.u + (from ? unitsOf(from.x - x) : 0), v: p.v + (from ? unitsOf(from.y - y) : 0), formation,
     }))
@@ -1433,7 +1445,13 @@ function attackMoveAt(px: number, py: number, now: number, chain: boolean): void
   const at = toField(cam, vp, px, py), u = unitsOf(at.x), v = unitsOf(at.y)
   if (!inField(u, v)) { flags.say(t('field.order.outside'), 'why', now); return }
   cancelAttackMove()
-  mvpGive({ kind: 'attackMove', u, v }, now, chain)
+  // 여러 무리를 한 점으로 보내면 서로 막힌다 — 가는 쪽을 보는 진을 짜서 무리마다 제자리로
+  const groups = ui.sel.filter((g): g is 0 | 1 | 2 | 4 | 5 => g !== 3)
+  const places = marchFormation(state, groups, { u, v }, lineChoice) ??
+    (groups.length > 1 && cur.rule !== 'sea' ? fieldArmyFormation(state, groups, { u, v }, 0, lineChoice) : null)
+  if (!places) { mvpGive({ kind: 'attackMove', u, v }, now, chain); return }
+  for (const p of places) mvpGive({ kind: 'attackMove', u: p.u, v: p.v, formation: p.formation }, now, chain, [p.g])
+  if (ui.sel.includes(3)) mvpGive({ kind: 'attackMove', u, v }, now, chain, [3])
 }
 function cancelAttackMove(): void {
   if (!attackMoveArmed) return
@@ -1522,6 +1540,13 @@ function onUp(e: PointerEvent): void {
     setSel([d.friendly])
     return
   }
+  if (boxing(d)) {
+    const live = pickables(cur, ui), hit = groupsInBox(pickCands(), d.x0, d.y0, e.clientX, e.clientY).filter(g => live.includes(g))
+    // 빈 네모는 고른 것을 그대로 둔다 · Shift 는 더한다
+    if (hit.length > 0) { setSel(e.shiftKey ? [...new Set([...ui.sel, ...hit])] : hit) }
+    markEpoch++
+    return
+  }
   if (d.placement) {
     if (d.placement.groups.every(g => ui.sel.includes(g))) confirmPlacement(d, d.placement, e.timeStamp, d.right && e.shiftKey)
     return
@@ -1541,7 +1566,11 @@ function onCancel(e: PointerEvent): void {
 }
 
 /** 쥐고 있는 네모 (판 px) */
-function boxNow(): Box | null { return null }
+function boxNow(): Box | null {
+  if (drag === null || !boxing(drag)) return null
+  const a = toField(cam, vp, drag.x0, drag.y0), b = toField(cam, vp, drag.x, drag.y)
+  return { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }
+}
 
 /** 푼 카메라(또 시작 화면)를 화살표·가장자리로 옮긴다 */
 function movePan(dt: number): void {
@@ -1565,6 +1594,7 @@ function movePan(dt: number): void {
     else if (now - edgeSince >= P.field.mvpEdgeRestMs) { dx += ex; dy += ey }
   }
   if (dx === 0 && dy === 0) return
+  if (drag !== null && boxing(drag)) return // 네모를 치는 동안은 판이 흐르지 않는다
   const base = pan ?? { x: tgt?.x ?? cam.x, y: tgt?.y ?? cam.y }
   const step = P.field.camPanPxPerSec * dt / cam.zoom
   pan = { x: base.x + dx * step, y: base.y + dy * step, until: MVP && ui.phase === 'play' ? performance.now() + P.field.panBackMs : Infinity }
@@ -1904,7 +1934,7 @@ function frame(now: number): void {
   if (!paused && !helpOpen && !blocked && cur.end === null && ui.phase === 'play') {
     const a = advance(acc, simMs * cavalryScene.clockRate(), P.field.hz, P.field.maxCatchUpTicks)
     acc = a.acc
-    for (let i = 0; i < a.ticks && state.end === null; i++) {
+    for (let i = 0; i < a.ticks && state.end === null && !duelOpen; i++) {
       const beforeCapture = state.heroCapture?.result
       const beforeDuel = state.duel
       stepField(state, queue)
@@ -1938,6 +1968,8 @@ function frame(now: number): void {
       }
       noteBreak()
       if (LAB) labTick()
+      // 두 장수가 닿으면 누르지 않아도 1:1 대결이 열린다 (형 12-14 「어떤 전투에서든 장수끼리 가까이 있으면 1:1대결 되어야」) · 비기면 떨어졌다 다시 만날 때까지 안 열린다
+      if (MVP && !LAB && !duelOpen && duelBroken !== state && liveDuelPair(state)) void openFieldDuel()
     }
     if (cur.end !== null) { ui.phase = 'end'; clearDrag(); endAt = now; fsnd.end(cur.winner === 0); if (LAB) labEnd()
       // 배우는 판은 이기면 적장이 꼭 잡힌다 — 싸우는 중에 묶지 않았으면 이긴 그 자리에서 보여 준다

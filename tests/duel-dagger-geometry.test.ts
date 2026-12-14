@@ -17,10 +17,13 @@ function setup(x: number, depth = 0, face = 1, width = 1000, height = 428, maste
   return arena
 }
 
-function swing(arena: ReturnType<typeof createArena>): Strike[] {
+function swing(arena: ReturnType<typeof createArena>, parry = false): Strike[] {
   stepArena(arena, tap)
   const out: Strike[] = []
-  while (arena.t < arena.me.readyAt && arena.t < 1000) out.push(...stepArena(arena, idle))
+  while (arena.t < arena.me.readyAt && arena.t < 1000) {
+    if (parry) Object.assign(arena, { foePlan: 'parry' }), Object.assign(arena.foe, { action: 'guard', since: arena.t, readyAt: 1000 })
+    out.push(...stepArena(arena, idle))
+  }
   return out
 }
 
@@ -86,10 +89,10 @@ test('the second blade has its own shape and the viewport does not decide damage
 
 test('master parry still requires the blade to reach the braced target', () => {
   const near = setup(9, 0, 1, 1000, 428, true)
-  assert.equal(swing(near)[0]?.contact, 'parry')
+  assert.equal(swing(near, true)[0]?.contact, 'parry')
   assert.equal(near.foe.hp, near.foe.maxHp)
   const far = setup(9, 7, 1, 1000, 428, true)
-  assert.deepEqual(swing(far), [])
+  assert.deepEqual(swing(far, true), [])
   assert.equal(far.counter, null)
 })
 

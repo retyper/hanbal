@@ -211,7 +211,7 @@ export function armyTick(s: FieldState, full: boolean): void {
     if (fall && q.manual === 1) { q.manual = 0; q.foe = -1 }
     // 시험판(mvp)의 사람 편: 명령 받고 선 대도 무너지면 손을 놓고 달아난다 (그 자리에 서서 끝까지 깎이지 않게)
     if (q.flee === 1 && q.manual === 1 && still(s, q.side)) { q.manual = 0; q.foe = -1; q.order = ORD_NONE }
-    if (q.flee === 1 && q.post) clearPost(q)
+    if (q.flee === 1 && (q.post || q.hunt)) clearPost(q)
     else arrive(s, q)
   }
   // 진 자리·목표는 retargetMs 마다(입력이 들어온 틱에는 곧바로) · 예고·명령 끝은 틱마다
@@ -236,7 +236,7 @@ export function armyTick(s: FieldState, full: boolean): void {
 /** A defending commander designates a visible approach for the same timed area volley as a player. */
 function garrisonVolley(s: FieldState, side: 0 | 1): void {
   const bows = live(groupOf(s, side, 'bows'))
-  if (s.breakTick[side] >= 0 || !bows.length || bows.some(q => q.order !== ORD_NONE || q.manual || q.foe >= 0)) return
+  if (s.breakTick[side] >= 0 || !bows.length || bows.some(q => q.order !== ORD_NONE || q.manual || q.foe >= 0 || q.hunt)) return
   const ready = bows.filter(q => !q.flee && !q.sleep)
   if (!ready.length) return
   const targets = s.squads.filter(e => e.side !== side && e.men > 0 && !e.flee && ready.some(q => canVolleyAt(s, q, e)))
@@ -317,7 +317,7 @@ function expire(s: FieldState, side: 0 | 1): void {
       if (!t || t.men <= 0 || age >= ticksOf(P.field.flankMaxSec) || (hit >= 0 && s.tick - hit >= ticksOf(P.field.flankStaySec))) done(s, side, qs)
     } else if (q0.order === ORD_CHARGE && (age >= ticksOf(P.field.chargeMaxSec) || live(qs).every(q => q.lock >= 0))) done(s, side, qs)
     // 돌격은 산 대가 모두 맞물리면 끝 (자세는 그대로 · 검수 W7) · 「적을 쳐라」는 그 적이 사라지면 끝
-    else if (q0.order === ORD_ATTACK && qs.every(q => q.foe < 0 || (still(s, side) && s.squads[q.foe]!.flee === 1))) done(s, side, qs)
+    else if (q0.order === ORD_ATTACK && qs.every(q => !q.hunt && (q.foe < 0 || (still(s, side) && s.squads[q.foe]!.flee === 1)))) done(s, side, qs)
   }
 }
 
@@ -390,7 +390,7 @@ function place(s: FieldState, side: 0 | 1): void {
     if (qs.length === 0) continue
     const q0 = qs[0]!
     // 시험판(mvp)의 사람 편은 명령 받은 대(날개 하나 등)만 빼고 나머지는 진 자리를 지킨다
-    const own = (q: Squad): boolean => q.manual === 1 || q.foe >= 0 || q.post !== undefined
+    const own = (q: Squad): boolean => q.manual === 1 || q.foe >= 0 || q.hunt === 1 || q.post !== undefined
     if (still(s, side) ? qs.every(own) : own(q0)) { s.anchor[idx] = centerOf(qs); continue }
     let anchor = g === 'bows' ? bowsAnchor(s, F, side, frontD, q0.bd) : F
     if (q0.order === ORD_HOLD && q0.orderAt) anchor = q0.orderAt
@@ -523,7 +523,7 @@ function holdCamp(s: FieldState, side: 0 | 1): void {
   if (!s.map.camps[side].hold) return
   const al = alarmed(s, side), bank = banks(s)
   for (const q of s.squads) {
-    if (q.side !== side || q.men <= 0 || q.manual === 1 || q.foe >= 0 || q.post) continue
+    if (q.side !== side || q.men <= 0 || q.manual === 1 || q.foe >= 0 || q.hunt || q.post) continue
     if (!al) { q.goal = null; q.target = -1; continue }
     if (q.goal) q.goal = leash(s, q, q.goal, bank)
   }

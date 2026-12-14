@@ -10,12 +10,12 @@ LIKE = {'spear': 'mari', 'axe': 'areum', 'sword': 'byeol', 'bow': 'noeul'}; HIT 
 file = CAST / 'motions.json'; actors = json.loads(file.read_text('utf8')); by = {a['sprite']: a for a in actors}
 PART = {'idle': ('idle', 4, 0, 4), 'walk': ('walk', 4, 0, 8), 'basicA': ('attack', 5, 0, 5), 'basicB': ('attack', 5, 5, 5), 'guard': ('react', 3, 0, 1), 'hit': ('react', 3, 1, 2), 'skill': ('skill', 4, 0, 16), 'fall': ('fall', 4, 0, 8)}
 for n in sys.argv[2:]:
-    fit, h, like = Path(sys.argv[1]) / n / 'fit', heroes[n], by[LIKE[heroes[n]['kit']]]; (CAST / n).mkdir(exist_ok=True); acts = {}
+    fit, h, like = Path(sys.argv[1]) / n / 'fit', heroes[n], by[LIKE.get(heroes[n]['kit'], heroes[n].get('awake'))]; (CAST / n).mkdir(exist_ok=True); acts = {}
     for s in {p[0] for p in PART.values()}: Image.open(fit / f'{s}.png').save(CAST / n / f'{s}.png', optimize=True)
     for act, (sheet, cols, first, count) in PART.items():
         w, hh, ox, floor = (480, 320, 180, 303) if act == 'skill' else (360, 224, 132, 207); ticks = [f['ticks'] for f in like['actions'][act]]; assert len(ticks) == count, (n, act)
         acts[act] = [{'source': f'omake/new-cast/{n}/{sheet}.png', 'id': i, 'crop': [i % cols * w, i // cols * hh, w, hh], 'rect': [-ox, -floor, w, hh], 'flip': False, 'ticks': ticks[i - first],
-                      **({'contact': True} if (act.startswith('basic') and i - first == 2) or (act == 'skill' and i == HIT) else {})} for i in range(first, first + count)]
+                      **({'contact': True} if (act.startswith('basic') and i - first == 2) or (act == 'skill' and (i == HIT if heroes[n]['kit'] in LIKE else like['actions'][act][i].get('contact'))) else {})} for i in range(first, first + count)]
     new = {'sprite': n, 'name': h['name'], 'kit': h['kit'], 'actions': acts}
     if n in by: actors[actors.index(by[n])] = new
     else: actors.append(new)

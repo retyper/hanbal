@@ -9,7 +9,7 @@ function release(weapon:string, distance:number, guard=false){
   s.me.x=10; s.foe.x=10+distance
   s.foe.readyAt=100
   s.me.hitAt=1; s.me.action='attack'; s.me.readyAt=20
-  if(guard)s.foe.action='guard'
+  if(guard){s.foe.action='guard';s.foePlan='parry';s.seenSwing=s.me.since}
   const strikes=stepArena(s,{x:0,y:0,attack:false,guard:false})
   return {s,strikes}
 }

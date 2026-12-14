@@ -280,7 +280,10 @@ export function heroTakeHits(s: FieldState, fromHero: readonly number[]): void {
     near.sort((a, b) => heroGap2(h, a) - heroGap2(h, b) || rankCmp(s, a, b))
     for (const t of near.slice(0, P.field.heroFoeCap)) men += t.men
     // 대에게 맞은 몫(squadMenRef 명마다 heroHitPerSec)과 적장의 칼(초당 체력)을 같은 분모로 모아 나머지를 들고 간다
-    const num = men * P.field.heroHitPerSec + fromHero[k]! * P.field.squadMenRef + h.rem
+    // 활 — 적장을 겨눈 대의 화살 (heroFoeCap 과 따로 센다 · 멀리서라 덜 아프다)
+    let bows = 0
+    for (const t of s.squads) if (t.side !== h.side && t.grp === 'bows' && t.onHero) bows += t.men
+    const num = men * P.field.heroHitPerSec + bows * P.field.heroShotPerSec + fromHero[k]! * P.field.squadMenRef + h.rem
     const d = idiv(num, heroDen)
     h.rem = num - d * heroDen
     hurtHero(s, h, d, fromHero[k]! > 0)

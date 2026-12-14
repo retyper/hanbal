@@ -43,23 +43,36 @@ function withHolder(r: Realm, node: string, who: Hero | null): Realm {
   return { ...r, heroes }
 }
 
+/** 이번 계절 이미 정한 맡기기를 앉혀 본 얕은 사본 — 방금 한 사람을 보낸 고을이 다음 장수에게 또 빈 고을로 보이지 않게 (형 12-14) */
+export function withPosts(r: Realm, posts: readonly { readonly hero: string; readonly node: string | null }[]): Realm {
+  let v = r
+  for (const o of posts) {
+    const h = v.heroes[o.hero]
+    if (h === undefined) continue
+    v = o.node !== null ? withHolder(v, o.node, h) : { ...v, heroes: { ...v.heroes, [h.id]: { ...h, post: null } } }
+  }
+  return v
+}
+
 export function postGain(r: Realm, hero: string, node: string): PostGain {
   const x = r.heroes[hero]
   const n = r.nodes[node]
   const holder = postHero(r, node)
   if (x === undefined || n === undefined) return { grain: 0, grow: 0, militia: 0, alert: 0, iron: 0, ironhand: false, front: false, replaces: null, score: 0 }
-  const base = withHolder(r, node, null)
+  // 이미 맡은 장수가 있으면 그 장수와 견준다 — 빈 고을로 셈해 같은 고을이 늘 추천이었고 장수만 자꾸 바뀌었다 (형 12-14)
+  const other = holder !== null && holder.id !== hero ? holder : null
+  const base = withHolder(r, node, other)
   const on = withHolder(r, node, x)
   const grain = nodeHarvest(on, node) - nodeHarvest(base, node)
   const gb = growMul(base, node)
   const grow = gb > 0 ? Math.round((growMul(on, node) / gb - 1) * 100) : 0
   const militia = militiaMen(on, node) - militiaMen(base, node)
   const alert = Math.round((alertFloor(on, node) - alertFloor(base, node)) * 100)
-  const iron = (hasTrait(x, 'smith') ? P.realm.traitSmith : 0) + ((nodeYield(on, node).iron ?? 0) - (nodeYield(base, node).iron ?? 0))
+  const iron = (hasTrait(x, 'smith') ? P.realm.traitSmith : 0) - (other !== null && hasTrait(other, 'smith') ? P.realm.traitSmith : 0) + ((nodeYield(on, node).iron ?? 0) - (nodeYield(base, node).iron ?? 0))
   const front = neighbors(r, node).some((id) => { const o = r.nodes[id]?.owner; return o !== null && o !== undefined && o !== n.owner })
-  const ironhand = hasTrait(x, 'ironhand')
+  const ironhand = hasTrait(x, 'ironhand') && !(other !== null && hasTrait(other, 'ironhand'))
   // 점수 — 곡식 한 섬 = 1 · 장정 둘 = 1 · 쇠 = 곡식 셋 (달마다라 열둘) · 맞닿은 고을의 장정·경계는 곱절
   const f = front ? 2 : 1
   const score = grain + (militia / 2) * f + iron * 3 * 12 + alert * f + grow * n.hh * 0.02 + (ironhand ? 20 * f : 0)
-  return { grain, grow, militia, alert, iron, ironhand, front, replaces: holder !== null && holder.id !== hero ? holder.id : null, score }
+  return { grain, grow, militia, alert, iron, ironhand, front, replaces: other?.id ?? null, score }
 }

@@ -7,7 +7,7 @@
  *  - 저장하지 못하는 곳이면 조용히 건너뛴다
  */
 import { P } from '../../tune/params.ts'
-import { BOND_TIERS, bondFill, bondTierOf, bondWord, dexDeed, runDeeds, type BondMemory } from '../../realm/bonds.ts'
+import { bondFill, bondTierOf, dexDeed, runDeeds, type BondMemory } from '../../realm/bonds.ts'
 import { DEX_CAUGHT, DEX_SERVED, dexCatalog, type Dex } from '../../realm/dex.ts'
 import type { Realm } from '../../realm/types.ts'
 import { TRAIT } from '../../realm/data/traits.ts'
@@ -176,8 +176,8 @@ export function rosterHtml(k: BondKit, expanded: boolean): string {
   for (const [id, p] of shown) {
     const x = cat.get(id)!
     const t = bondTierOf(p)
-    const next = t < 5 ? BOND_TIERS[t + 1]!.reward : ''
-    h += `<div class="bdrow t${t}" data-tip="${k.esc(t > 0 ? BOND_TIERS[t]!.name : tr('bd.strangers'))}">${face(k, id)}<div class="bdm"><b>${nameHtml(x.name)}</b>${pips(t)}<span class="bdbar"><i style="width:${(bondFill(p) * 100).toFixed(0)}%"></i></span>${perks(k, t, keeps[id]?.keep)}</div><span class="bdn"><small>${k.esc(bondWord(p))}</small>${next !== '' ? `<em>${k.esc(next)}</em>` : `<em>${tr('bd.full')}</em>`}</span></div>`
+    const next = t < 5 ? tr(`bd.reward${t + 1}` as 'bd.reward1') : ''
+    h += `<div class="bdrow t${t}" data-tip="${k.esc(t < 5 ? tr('bd.tierNext', { n: t, p: Math.floor(bondFill(p) * 100) }) : tr('bd.tier', { n: t }))}">${face(k, id)}<div class="bdm"><b>${nameHtml(x.name)}</b>${pips(t)}<span class="bdbar"><i style="width:${(bondFill(p) * 100).toFixed(0)}%"></i></span>${perks(k, t, keeps[id]?.keep)}</div><span class="bdn"><small>${tr('bd.tier', { n: t })}</small>${next !== '' ? `<em>${k.esc(next)}</em>` : `<em>${tr('bd.full')}</em>`}</span></div>`
   }
   h += '</div>'
   if (rows.length > shown.length) h += `<p class="bdmore"><button class="btn ghost sm" data-act="dex-sel" data-id="more">${tr('bd.more', { n: rows.length - shown.length })}</button></p>`
@@ -204,7 +204,7 @@ export function endBondsHtml(k: BondKit, r: Realm): string {
     const t1 = bondTierOf(after)
     const f0 = t0 < t1 ? 0 : bondFill(before)
     const delay = (0.15 + i * 0.35).toFixed(2)
-    const stamp = t1 > t0 ? `<b class="bdstamp" style="animation-delay:${(0.15 + i * 0.35 + 0.9).toFixed(2)}s">${k.esc(t1 >= 5 ? tr('bondWord.sworn') : BOND_TIERS[t1]!.name)}</b>` : ''
+    const stamp = t1 > t0 ? `<b class="bdstamp" style="animation-delay:${(0.15 + i * 0.35 + 0.9).toFixed(2)}s">${tr('bd.tier', { n: t1 })}</b>` : ''
     h += `<div class="bdrow t${t1}">${face(k, id)}<div class="bdm"><b>${nameHtml(r.heroes[id]!.name)}</b>${pips(t1)}<span class="bdbar"><i class="old" style="width:${(f0 * 100).toFixed(0)}%"></i><i class="up" style="--to:${(bondFill(after) * 100).toFixed(0)}%;--from:${(f0 * 100).toFixed(0)}%;animation-delay:${delay}s"></i></span></div>${stamp}</div>`
   })
   if (rows.length > END_SHOW) h += `<p class="mute bdlast">${tr('bd.others', { n: rows.length - END_SHOW })}</p>`

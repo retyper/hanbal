@@ -78,9 +78,12 @@ const CSS = `
 #fd-big[hidden],.touch #fd-big[hidden]{display:none}
 #fd-lines{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--fd-bar,64px) + 12px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:4}
 #fd-lines[hidden],.fd-duel[hidden]{display:none}
-#field .fd-duel{position:absolute;right:calc(8px + env(safe-area-inset-right));bottom:calc(var(--fd-bar,64px) + 12px + env(safe-area-inset-bottom));z-index:4}
-.fd-duel img{width:32px;height:32px;object-fit:contain}
-@media(max-height:500px){.fd-duel{min-height:46px}.fd-duel img{width:22px;height:22px}}
+/* 장수 겨루기 부름: 왼쪽 아래 명령 줄 바로 위에 크게 (형 12-14 「너무 멀리 너무 작게 떠서 뜨는 줄 몰랐음」) */
+#field .fd-duel{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(158px + env(safe-area-inset-bottom));z-index:6;flex-direction:row;gap:10px;width:auto;min-width:210px;min-height:68px;padding:8px 18px 8px 12px;border:3px solid #ffd27a;background:#4a1712f2;color:#ffe9b8;animation:fd-duel-call .7s ease-in-out infinite alternate}
+#field .fd-duel b{font-size:22px;white-space:nowrap}
+.fd-duel img{width:46px;height:46px;object-fit:contain}
+@keyframes fd-duel-call{from{transform:scale(1)}to{transform:scale(1.06)}}
+@media(max-height:500px){#field .fd-duel{bottom:calc(84px + env(safe-area-inset-bottom));min-width:170px;min-height:54px;padding:5px 14px 5px 9px}#field .fd-duel b{font-size:18px}.fd-duel img{width:36px;height:36px}}
 .field-mvp #fd-lines{max-width:calc(100% - 20px)}
 .field-mvp .fd-line{min-height:58px;width:82px}
 .field-mvp .fd-line svg{width:66px;height:32px}

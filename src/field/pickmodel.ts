@@ -19,6 +19,16 @@ export type CellWhy = 'gone' | 'none'
 export const GRP_OF: readonly string[] = ['front', 'bows', 'horse']
 export const ALL_GROUPS: readonly InputGroup[] = [0, 1, 2, 3]
 
+/** 끌어서 친 네모(화면 px)에 닿은 무리들 — 대의 몸(reach)이 네모에 걸치면 든다 (형 12-14 「스타크래프트처럼 드래그해서 골라 선택」) */
+export function groupsInBox(cands: readonly { g: InputGroup; x: number; y: number; reach: number }[], x0: number, y0: number, x1: number, y1: number): InputGroup[] {
+  const l = Math.min(x0, x1), r = Math.max(x0, x1), t = Math.min(y0, y1), b = Math.max(y0, y1), out = new Set<InputGroup>()
+  for (const c of cands) {
+    const dx = c.x - Math.max(l, Math.min(r, c.x)), dy = c.y - Math.max(t, Math.min(b, c.y))
+    if (dx * dx + dy * dy <= (c.reach * c.reach) / 4) out.add(c.g)
+  }
+  return [...out].sort((a, b) => a - b)
+}
+
 /** 대 q 가 무리 g 에 드나 (0 앞줄 · 1 활 · 2 기병 — 시험판은 위 날개만 · 4 아래 날개(시험판)) */
 export function inGroup(m: VModel, q: VModel['squads'][number], g: InputGroup): boolean {
   // 원군은 무리 5 에만 든다 (sim members 와 같게)

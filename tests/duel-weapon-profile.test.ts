@@ -46,7 +46,9 @@ test('every kit reaches its contact boundary and diagonal targets can evade a na
     assert.ok(strike(hero.kit,'me',boundary).damage>0,hero.kit)
     assert.equal(strike(hero.kit,'me',boundary+.1).damage,0,hero.kit)
   }
-  assert.equal(strike('spear','me',8,5).damage,0)
-  assert.ok(strike('axe','me',8,5).damage>0)
-  assert.equal(strike('bow','me',22,4).damage,0)
+  // 유저의 조준은 적장을 따라가므로, 비켜서서 피하는 것은 유저가 맞는 쪽에서 본다 (형 12-14)
+  assert.equal(strike('spear','foe',8,5).damage,0)
+  assert.ok(strike('axe','foe',8,5).damage>0)
+  assert.equal(strike('bow','foe',22,4).damage,0)
+  assert.ok(strike('spear','me',8,5).damage>0)
 })

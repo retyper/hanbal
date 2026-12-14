@@ -305,15 +305,17 @@ export function capKin(id: string): CapKin {
   if (/^(n|o|d|t|u)-/.test(id)) return 'dongye'
   return 'jinbyeon'
 }
-/** 도읍 기호 — 목책을 둘렀으면 갈래의 성, 아니면 울 없는 군장 마을. 동예·옥저는 늘 읍락 (목책 그림과 실제가 어긋나지 않게) */
-export function capitalIcon(n: RNode): string {
-  const kin = capKin(n.id)
-  if (kin === 'dongye') return 'capital-dongye'
-  return n.tags.includes('palisade') ? `capital-${kin}` : 'capital-open'
+/**
+ * 도읍 기호 — 갈래마다 다른 마을이 궁궐 단(1~4)을 따라 커진다 (형 12-14 「성 사진 붙여넣은거야? 이게무슨 스티커냐」).
+ * 1·2단은 목책을 둘렀는지에 따라 그림이 갈리고(w), 3단은 목책 궁 · 4단은 토성·돌성이다 (tools/sprite-kit/order/cap-bake.py).
+ */
+export function capitalIcon(n: RNode, tier = 1): string {
+  return `capital-${capKin(n.id)}-${tier}${tier < 3 && n.tags.includes('palisade') ? 'w' : ''}`
 }
 
-export function nodeIcon(n: RNode): string {
-  if (n.kind === 'capital' || n.id.endsWith('-cap')) return capitalIcon(n)
+/** tier — 우리 도읍의 궁궐 단 (남의 도읍은 단을 모르므로 1) */
+export function nodeIcon(n: RNode, tier = 1): string {
+  if (n.kind === 'capital' || n.id.endsWith('-cap')) return capitalIcon(n, tier)
   if (n.kind === 'wild') return n.owner === null || n.hh <= 0 ? KIND_ICON.wild : (SETTLED_ICON[n.id] ?? (n.tags.includes('pasture') ? 'settle-horse-ranch' : 'settle-hamlet'))
   // 마을은 지은 것이 보인다 — 해자 · 목책 (형: "짓기·자원이 지도에 안 보인다")
   if (n.kind === 'village' && NODE_ICON[n.id] === undefined) {

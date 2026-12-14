@@ -76,7 +76,7 @@ test('AWR 5th batch: twelve heroes switch to the new strip with the base plan; G
   for(const base of ['base-w-39-gosaburi-galmae','hwalmi'])assert.equal(AWAKENED_BY_BASE[base],undefined)
 })
 
-test('AWM 1st batch: nine male heroes switch to the new strip with the base plan; Maryeo stays on the base strip',()=>{
+test('AWM 1st batch: nine male heroes switch to the new strip with the base plan',()=>{
   // 12-01 tools/out/aw1-line/install/awm1-install.py · 마려는 공격 칸이 비각성 옷 임시라 넣지 않았다
   for(const base of ['ogan','base-g-63-heomcheuk-beogeum','base-g-88-wander-soeul','alpyeong','daeso','odogan','adogan','musoe','ocheongan']){
     const key=AWAKENED_BY_BASE[base]
@@ -86,7 +86,7 @@ test('AWM 1st batch: nine male heroes switch to the new strip with the base plan
     assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)
     assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
   }
-  assert.equal(AWAKENED_BY_BASE['maryeo'],undefined)
+  assert.equal(AWAKENED_BY_BASE['maryeo'],'aw1-maryeo') // 12-14 동작 전부를 새로 그렸다
 })
 
 test('AWM 2nd batch: male heroes switch to the new strip with the base plan; Gamnamu and Dalgu stay on the base strip',()=>{

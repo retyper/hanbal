@@ -9,14 +9,14 @@ import { kitOfSprite } from '../raid/hero-kit.ts'
 import { COUNTER, opponent, isMaster, arenaRate, createArena, stepArena, type Fighter, type Side, type Strike } from './arena.ts'
 import { duelRepresentative, duelRepresentatives } from './representative-roster.ts'
 import { duelCastMember } from './cast-roster.ts'
-import { CAST_ACTIONS, CAST_HZ, castContactRect, castPose, castRect, castSwing, castWeapon, loadCast, type CastActor, type CastPose } from './cast-motion.ts'
+import { CAST_ACTIONS, CAST_HZ, castContactRect, castLunge, castPose, castRect, castSwing, castWeapon, loadCast, type CastActor, type CastPose } from './cast-motion.ts'
 import { cutHeroPath } from '../ui/cutin-band.ts'
 import { drawVersus } from './versus.ts'
 import { grabReaction } from './grab-reaction.ts'
 import { basicEffectGeometry, grabEffectGeometry, type EffectView } from './weapon-effect-geometry.ts'
 import { drawWeaponCue, drawWeaponGround, weaponCueExpired, type WeaponCue } from './weapon-effects.ts'
 import { drawDuelImpact, duelImpact, type DuelImpact, type ImpactKind, type ImpactTrail } from './impact-effects.ts'
-import { arenaSpriteScale, gaonBodyFrame, isDaggerSide, projectArenaPoint, usesDaggerContact, type ArenaGeometry } from './contact-geometry.ts'
+import { arenaSpriteScale, FIGHTER_RADIUS, gaonBodyFrame, isDaggerSide, projectArenaPoint, usesDaggerContact, type ArenaGeometry } from './contact-geometry.ts'
 import { grabSkillAction, observeRepresentativeAttack, rangedRepresentative, representativeAttackCel, weaponGrab, type RepresentativeAttack } from './representative-motion.ts'
 import { basicFile, basicRecoveryFrame } from '../raid/basic-motion.ts'
 import { basicRootX, combatPlateScale, nativeCombatPlate, snapCelOrigin, walkRegistration } from '../raid/hero-registration.ts'
@@ -24,6 +24,7 @@ import { drawPaintedSkill, skillCel, skillCelFile } from '../raid/skill-cels.ts'
 import { signatureCel, signatureKit } from '../raid/signature-moves.ts'
 import { drawSignature } from '../raid/signature-view.ts'
 import { arenaControls } from './arena-controls.ts'
+import { duelGuide } from './guide.ts'
 import { P } from '../tune/params.ts'
 import { t as tr } from '../i18n/index.ts'
 import { pn } from '../i18n/raid.ts'
@@ -336,7 +337,7 @@ const SFX = {
 loadSounds() // 처음부터 받아 둔다 (소리판은 첫 손짓에 깨어난다)
 
 // ── 판
-type Mode = 'field' | 'zoom' | 'intro' | 'duel' | 'end'
+type Mode = 'field' | 'zoom' | 'intro' | 'guide' | 'ready' | 'duel' | 'end'
 let mode: Mode = cfg.standalone === true ? 'field' : 'duel'
 let modeAt = 0
 let entranceSource: HTMLVideoElement | HTMLImageElement | null = null
@@ -580,7 +581,7 @@ const hudBarH = (): number => Math.round(Math.max(10, Math.min(20, hudTw() * 0.1
 // ── 손
 function advanceScreen(): boolean {
   if (mode === 'field' && flagBtn) { flagBtn.click(); return true }
-  if (mode === 'zoom') return true
+  if (mode === 'zoom' || mode === 'guide' || mode === 'ready') return true
   if (mode === 'intro') { fight(); return true }
   if (mode !== 'end') return false
   const age = performance.now() - endAt
@@ -602,7 +603,7 @@ flagBtn?.addEventListener('click', () => {
 skipBtn.addEventListener('click', fight)
 
 function begin(): void {
-  duel = createArena({ seed, muMe, muFoe, tier, weapons, foeParryMaster:cfg.foe.parryMaster === true }, undefined, grabMoves, geometry)
+  duel = createArena({ seed, muMe, muFoe, tier, weapons, foeParryMaster:cfg.foe.parryMaster === true, opening: { gap: P.duel.openGap, holdSec: P.duel.openHoldSec } }, undefined, grabMoves, geometry)
   contactTick.me = contactTick.foe = -1
   representativeAttacks.me = representativeAttacks.foe = undefined
   representativePose.me = representativePose.foe = null
@@ -635,8 +636,15 @@ function fight(): void {
   foeLoop?.pause()
   skipBtn.hidden = true
   controls.show(true); acc = 0; last = 0
-  mode = 'duel'; modeAt = performance.now()
+  modeAt = performance.now()
+  // 첫 겨루기에서는 손잡이 설명부터 — 다 읽고 누를 때까지 기다린다 (형 12-14 「어떻게 싸우는지도 모르는데 너무 빠르게 시작」)
+  if (cfg.standalone !== true && duelGuide(host, getReady, isMaster(duel.opts))) mode = 'guide'
+  else getReady()
 }
+/** 마주 서서 「준비」 → 「시작!」 — 그동안 셈이 멈춰 있고 손잡이 자리를 볼 수 있다 */
+function getReady(): void { mode = 'ready'; modeAt = performance.now(); controls.reset(); snd('evade', 0.5) }
+function go(now: number): void { mode = 'duel'; modeAt = now; goAt = now; acc = 0; last = now; controls.reset(); snd('intro') }
+let goAt = -1e9
 
 /** Face-off uses the same entrants as the following battle, including campaign opponents with an entrance film. */
 function drawEntrance(now: number): void {
@@ -755,6 +763,15 @@ function effectView(side: Side): EffectView {
 
 interface EffectOrigin { from: Point; weapon?: Point; to?: Point; aim?: Point; beat?: number | undefined }
 
+/** 이번 휘두름에서 앞으로 내딛는 화소 (그림 화소 · 쏘는 무기는 없음) — 상대 몸통 앞까지, 멀면 무기가 닿는 끝까지만 */
+function lungeOf(side: Side, actor: CastActor, at = duel.t): number {
+  const swing = representativeAttacks[side]
+  if (!swing || rangedRepresentative(weapons[side])) return 0
+  const me = position(duel[side]), foe = position(duel[opponent(side)]), unit = position({ x: 1, y: 0 }).x - position({ x: 0, y: 0 }).x
+  const reach = Math.min(Math.abs(foe.x - me.x), (duel.reach[side] + FIGHTER_RADIUS) * unit) / duelPixelScale(CAST_CELL)
+  return castLunge(actor, swing, at, reach - P.duel.lungeBodyPx)
+}
+
 /** 새로 그린 장수: 때리는 칸에 그려진 무기 끝에서 타격과 화살이 나온다. */
 function castOrigin(side: Side, strike?: Strike): EffectOrigin | null {
   const art = castReady(side), counter = duel.counter
@@ -765,7 +782,8 @@ function castOrigin(side: Side, strike?: Strike): EffectOrigin | null {
   const weapon = castWeapon(art.actor, grab ? 'skill' : row === 1 ? 'basicB' : 'basicA', beat)
   if (!weapon) return null
   const foot = position(duel[side]), face = duel[side].faceX < 0 ? -1 : 1, scale = duelPixelScale(CAST_CELL)
-  const tip = { x: foot.x + face * weapon.tip.x * scale, y: foot.y + weapon.tip.y * scale }
+  const step = grab || !representativeAttacks[side] ? 0 : lungeOf(side, art.actor, representativeAttacks[side]!.hitAt)
+  const tip = { x: foot.x + face * (weapon.tip.x + step) * scale, y: foot.y + weapon.tip.y * scale }
   return { from: tip, weapon: tip, beat, ...(strike || rangedRepresentative(weapons[side]) ? {} : { to: tip }) }
 }
 
@@ -1275,7 +1293,9 @@ function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
   const body = reaction ? representativeBodyHeight(im, isMe ? cfg.me.sprite : cfg.foe.sprite) : 0
   const away = -f.faceX
   const slide = reaction ? (position({...f, x: Math.max(4, Math.min(96, f.x + away * 3))}).x - at.x) * reaction.slide : 0
-  const groundX = x + slide + (calmMotion ? 0 : (reaction?.push ?? 0) * body * away)
+  const lunger = f.action === 'attack' && duel.over === null && !counter ? castReady(side) : null
+  const step = lunger ? (f.faceX < 0 ? -1 : 1) * lungeOf(side, lunger.actor) * duelPixelScale(CAST_CELL) : 0
+  const groundX = x + slide + step + (calmMotion ? 0 : (reaction?.push ?? 0) * body * away)
   ctx.fillStyle='rgba(17,13,9,.4)'; ctx.beginPath(); ctx.ellipse(groundX,y,H*.055,H*.012,0,0,2*Math.PI);ctx.fill()
   ctx.save()
   ctx.translate(groundX, y - (calmMotion ? 0 : (reaction?.lift ?? 0) * body))
@@ -1347,6 +1367,13 @@ const popSprite = (text: string, size: number, color: string): TextSprite => tex
 /** 시작 이름판 (형 11-09 · 양쪽에서 미끄러져 와 부딪힘) — 글자 크기 · ⚔ 는 쉴 때와 톡 커질 때(1.4배) 두 판 */
 const introFs = (): number => Math.round(Math.min(W, H) * 0.075)
 const introSprite = (text: string, color: string, px = introFs()): TextSprite => textSprite(text, px, 900, color, null, 'rgba(20,8,2,.9)', introFs() * 0.14, true)
+/** 「준비」·「시작!」 — 크게 떨어져 앉았다가 걷힌다 */
+function callout(word: string, color: string, age: number, life: number): void {
+  const inK = Math.min(1, age / 130), out = Math.min(1, Math.max(0, (life - age) / 140))
+  ctx.save(); ctx.globalAlpha = inK * out
+  ctx.translate(W / 2, H * 0.36); const z = 1 + (1 - inK) * 0.9 + (1 - out) * 0.25; ctx.scale(z, z)
+  putText(endSprite(word, color), 0, 0, 'center'); ctx.restore()
+}
 /** 끝 글 「승리 · 패배 · 비김」 — 쾅 떨어지는 동안(2.4배→1배)은 두 배로 구운 판을 줄여서 · 앉은 뒤는 제 크기 판 */
 const endFs = (): number => Math.round(Math.min(W, H) * 0.2)
 const endSprite = (word: string, col: string, k = 1): TextSprite => textSprite(word, endFs() * k, 900, '#fffaf0', col, 'rgba(30,12,4,.95)', endFs() * 0.12 * k, true)
@@ -1576,7 +1603,8 @@ function frame(now: number): void {
   if (!warmed) warmed = warmImages()
   if (PROF) pt = performance.now()
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  if (mode === 'intro' || mode === 'duel' || mode === 'end') ctx.clearRect(0, 0, W, H)
+  if (mode === 'ready' && now - modeAt >= P.duel.readyMs) go(now)
+  if (mode !== 'field' && mode !== 'zoom') ctx.clearRect(0, 0, W, H)
   const sx = shake > 0 ? (((now * 7) % 13) / 13 - 0.5) * shake : 0
   const sy = shake > 0 ? (((now * 11) % 17) / 17 - 0.5) * shake : 0
   shake = Math.max(0, shake - 0.7)
@@ -1626,7 +1654,11 @@ function frame(now: number): void {
     drawDuel(now)
 
     if (mode === 'end') drawEnd(now)
-    if (mode === 'duel' && now - modeAt < 450) { ctx.fillStyle = `rgba(0,0,0,${1 - (now - modeAt) / 450})`; ctx.fillRect(-20, -20, W + 40, H + 40) }
+    if (mode === 'ready') {
+      const age = now - modeAt
+      if (age < 300) { ctx.fillStyle = `rgba(0,0,0,${1 - age / 300})`; ctx.fillRect(-20, -20, W + 40, H + 40) }
+      callout(tr('duel.ready'), '#e9d6a6', age, P.duel.readyMs)
+    } else if (mode === 'duel' && now - goAt < P.duel.goMs) callout(tr('duel.go'), '#ffcf5e', now - goAt, P.duel.goMs)
   }
   ctx.restore()
   if (PROF) {

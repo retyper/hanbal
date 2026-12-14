@@ -56,6 +56,9 @@ export interface Arena {
   seenSwing: number;
   guardAt: number;
   riposteAt: number;
+  /** 적장이 이번 휘두름을 어떻게 받기로 했나 · 잇달아 막거나 피한 수 (defendRun 이 차면 다음 한 대는 반드시 들어간다) */
+  foePlan: 'open' | 'guard' | 'parry' | 'dodge';
+  foeRun: number;
   heldGuard: boolean;
   heldAttack: boolean;
   nextAttack: number;
@@ -71,7 +74,9 @@ export interface Strike {
 }
 export const ARENA_REACH = 13;
 const PLAYER_SPEED = 29;
-type ArenaOpts = DuelOpts & { weapons?: Readonly<Record<Side,Kit>> };
+type ArenaOpts = DuelOpts & { weapons?: Readonly<Record<Side,Kit>>;
+  /** 시작 자리와 여유 — gap 두 장수 사이(판 0~100) · holdSec 이 동안 적이 먼저 치지 않는다 (형 12-14 「서로 너무 가까이 시작해서 내가 뚜들겨 맞고 시작함」) */
+  opening?: { readonly gap: number; readonly holdSec: number } };
 function withinGrapple(s:Arena):boolean {
   return Math.hypot(s.me.x-s.foe.x,s.me.y-s.foe.y)<=ARENA_REACH;
 }
@@ -120,10 +125,11 @@ export function createArena(opts: ArenaOpts, rangeOverride?:Readonly<Record<Side
   });
   const weapons = opts.weapons ?? {me:'sword',foe:'sword'};
   const reach = rangeOverride ?? {me:DUEL_WEAPONS[weapons.me].reach, foe:DUEL_WEAPONS[weapons.foe].reach};
-  return { opts, reach, weapons, grabMoves, me: fighter(28, 1, P.duel.hp), foe: fighter(72, -1, Math.round(P.duel.hp * tierOf({ opts }).foeHp)),
+  const half = (opts.opening?.gap ?? 44) / 2;
+  return { opts, reach, weapons, grabMoves, me: fighter(50 - half, 1, P.duel.hp), foe: fighter(50 + half, -1, Math.round(P.duel.hp * tierOf({ opts }).foeHp)),
     geometry, swings: { me: undefined, foe: undefined }, daggerContactSince: -1, evade: null, evadeReadyAt: 0,
-    seenSwing: -1, guardAt: -1, riposteAt: -1, counter: null, heldGuard: false, heldAttack: false,
-    t: 0, end: P.duel.length, over: null, nextAttack: 1, strafe: (opts.seed & 1) ? 1 : -1, rng: makeRng(opts.seed >>> 0) };
+    seenSwing: -1, guardAt: -1, riposteAt: -1, foePlan: 'open', foeRun: 0, counter: null, heldGuard: false, heldAttack: false,
+    t: 0, end: P.duel.length, over: null, nextAttack: opts.opening ? ticks(opts.opening.holdSec) : 1, strafe: (opts.seed & 1) ? 1 : -1, rng: makeRng(opts.seed >>> 0) };
 }
 function act(f: Fighter, action: Action, t: number): void {
   if (action !== f.action) {
@@ -175,18 +181,19 @@ function alongWall(target: number, away: number, lo: number, hi: number, clearan
   if (hi - target < clearance) return -1;
   return Math.sign(away) || fallback;
 }
-function connect(f: Fighter, target: Fighter, reach: number, kit: Kit): boolean {
+function connect(f: Fighter, target: Fighter, reach: number, kit: Kit, lenient = false): boolean {
   const dx = target.x - f.x, dy = target.y - f.y;
   // A melee weapon can reach the near edge of the opponent's body.
   // Ranged travel distance and the committed attack lane keep their own limits.
   const contactReach = reach + (isRangedWeapon(kit) ? 0 : FIGHTER_RADIUS);
   return Math.hypot(dx, dy) <= contactReach && dx * f.faceX + dy * f.faceY >= 0 &&
-    Math.abs(dx * f.faceY - dy * f.faceX) <= DUEL_WEAPONS[kit].halfWidth;
+    // 유저 무기는 적장의 몸 너비만큼 너그럽다 — 눈에는 몸을 지나갔는데 헛친 것으로 나던 것 (형 12-14 「내 평타가 안 먹히는 거」)
+    Math.abs(dx * f.faceY - dy * f.faceX) <= DUEL_WEAPONS[kit].halfWidth + (lenient ? FIGHTER_RADIUS : 0);
 }
 function strikeAt(s: Arena, side: Side, evading = false): { point?: ContactPoint } | null {
   if (!isDaggerSide(s, side)) {
     const f = s[side];
-    return !evading && f.hitAt === s.t && connect(f, s[opponent(side)], s.reach[side], s.weapons[side]) ? {} : null;
+    return !evading && f.hitAt === s.t && connect(f, s[opponent(side)], s.reach[side], s.weapons[side], side === 'me' && s.foePlan !== 'dodge') ? {} : null;
   }
   if (s.daggerContactSince === s[side].since) return null;
   const contact = daggerContactGeometry(s, side);
@@ -210,16 +217,9 @@ function resolveStrike(s: Arena, target: Side, out: Strike[], point?: ContactPoi
   const source = opponent(target), attacker = s[source], defender = s[target];
   const power = source === 'me' ? s.opts.muMe : s.opts.muFoe;
   const location = point ? { point } : {};
-  const masterParry = target === 'foe' && isMaster(s.opts);
-  if (masterParry) {
-    defender.action = 'guard';
-    defender.since = s.t;
-    defender.hitAt = -1;
-    defender.walking = false;
-    defender.readyAt = s.t + ticks(COUNTER.guard);
-  }
   const block = defender.action === 'guard';
-  if (block && s.t - defender.since < perfectTicks(s.opts,target)) {
+  // 유저의 패링은 누른 때로, 적장의 패링은 휘두름마다 미리 정한 대로 (planGuard) — 적장이 막는 족족 패링이 되던 것
+  if (block && (target === 'foe' ? s.foePlan === 'parry' : s.t - defender.since < perfectTicks(s.opts,target))) {
     if (!withinGrapple(s)) {
       out.push({target,contact:'parry',damage:0,...location});
       return;
@@ -232,14 +232,12 @@ function resolveStrike(s: Arena, target: Side, out: Strike[], point?: ContactPoi
     s.counter = { kind: 'opening', owner: target, since: s.t };
     if (target === 'foe') {
       const tier = clamp(s.opts.tier ?? 1, 0, 6);
-      s.riposteAt = s.rng.next() < .65 + tier * .045 ? s.t + ticks(.18 + s.rng.next() * .22) : -1;
+      s.riposteAt = s.rng.next() < P.duel.foeRiposte + tier * P.duel.foeRiposteTier ? s.t + ticks(.30 + s.rng.next() * .16) : -1;
     }
     out.push({ target, contact: 'parry', damage: 0, ...location });
     return;
   }
-  if (!(source === 'foe' && block && isMaster(s.opts))) {
-    (block ? attacker : defender).posture += P.duel.goodPosture;
-  }
+  (block ? attacker : defender).posture += P.duel.goodPosture;
   const amount = block ? 1 : Math.round(DUEL_WEAPONS[s.weapons[source]].damage * clamp(12 + (power - 5) * 1.4, 6, 26) / 12);
   defender.hp = Math.max(0, defender.hp - amount);
   if (!block) {
@@ -268,14 +266,16 @@ function startGrapple(s: Arena, owner: Side, events: Strike[], breaksPosture = f
   s.me.faceY = s.foe.faceY = 0;
   events.push({ target: victim, contact: 'grapple', damage: 0 });
 }
-function counterStep(s: Arena, pressed: boolean): Strike[] {
+function counterStep(s: Arena, pressed: boolean, escape: boolean): Strike[] {
   const events: Strike[] = [];
   const counter = s.counter!;
   const owner = counter.owner, victim = opponent(owner);
   const age = s.t - counter.since;
   if (counter.kind === 'opening') {
     const wantsRiposte = owner === 'me' ? pressed : s.t === s.riposteAt;
-    if (wantsRiposte && age <= ticks(COUNTER.opening)) startGrapple(s, owner, events);
+    // 튕겨 나간 뒤에도 막기나 회피를 누르면 빠져나온다 — 손쓸 길 없이 잡히지 않게 (형 12-14 「불합리하다고 느끼는 건 최소화」)
+    if (owner === 'foe' && escape) { s.counter = null; s.me.action = 'idle'; s.me.since = s.t; s.me.readyAt = s.t; }
+    else if (wantsRiposte && age <= ticks(COUNTER.opening)) startGrapple(s, owner, events);
     else if (age >= ticks(COUNTER.opening)) s.counter = null;
     return events;
   }
@@ -311,7 +311,15 @@ function planGuard(s: Arena, distance: number): boolean {
   if (s.seenSwing !== swing.since) {
     s.seenSwing = swing.since;
     const tier = clamp(s.opts.tier ?? 1, 0, 6);
-    const reacts = s.rng.next() < clamp(.50 + .055 * tier + .04 * (s.opts.muFoe - s.opts.muMe), .15, .95);
+    const D = P.duel, gap = s.opts.muFoe - s.opts.muMe, master = isMaster(s.opts);
+    const roll = s.rng.next(), skill = s.rng.next();
+    const guard = clamp(D.foeGuard + D.foeGuardTier * tier + D.foeGuardMu * gap + (master ? D.foeGuardMaster : 0), .10, D.foeGuardMax);
+    const dodge = isRangedWeapon(s.weapons.me) ? D.foeDodgeShot : D.foeDodge;
+    const spent = s.foeRun >= D.foeRunMax;
+    const reacts = !spent && roll < guard;
+    const parry = clamp(D.foeParry + D.foeParryTier * tier + (master ? D.foeParryMaster : 0), 0, .6);
+    s.foePlan = reacts ? (skill < parry ? 'parry' : 'guard') : !spent && roll < guard + dodge ? 'dodge' : 'open';
+    s.foeRun = s.foePlan === 'open' ? 0 : s.foeRun + 1;
     // Some defenders wait for the final .20 s of a long swing; others guard on sight.
     const windup = swing.hitAt - swing.since;
     const wait = Math.max(0, windup - ticks(.20));
@@ -329,7 +337,7 @@ export function stepArena(s: Arena, input: ArenaInput): Strike[] {
   s.heldGuard = input.guard;
   s.heldAttack = input.attack;
   if (s.counter) {
-    const events = counterStep(s, attackPress);
+    const events = counterStep(s, attackPress, guardPress || input.evadePressed === true);
     finish(s);
     return events;
   }
@@ -342,7 +350,7 @@ export function stepArena(s: Arena, input: ArenaInput): Strike[] {
   const enemySpeed = 19 + clamp(s.opts.tier ?? 1, 0, 6);
   const reaction = ticks(.05);
   const swing = s.me;
-  const dodge = !isMaster(s.opts) && swing.action === 'attack' && s.guardAt < 0 &&
+  const dodge = s.foePlan === 'dodge' && swing.action === 'attack' && s.guardAt < 0 &&
     s.seenSwing === swing.since && s.t - swing.since >= reaction && s.t <= swing.hitAt &&
     dist <= s.reach.me + 1 && (swing.hitAt - swing.since - reaction) * enemySpeed / P.duel.hz > me.halfWidth;
   const ranged = isRangedWeapon(s.weapons.foe);
@@ -436,18 +444,22 @@ export function stepArena(s: Arena, input: ArenaInput): Strike[] {
     s.me.y = clamp(s.me.y - ny * k, 3, 49);
     s.foe.y = clamp(s.foe.y + ny * k, 3, 49);
   }
+  // 휘두르거나 당기는 동안 유저의 조준은 적장을 따라간다 — 적장이 일부러 비켜설 때(foePlan dodge)만 빗나간다
+  if (s.me.action === 'attack' && s.t <= s.me.hitAt && s.foePlan !== 'dodge' && s.seenSwing === s.me.since) {
+    const ax = s.foe.x - s.me.x, ay = s.foe.y - s.me.y, al = Math.hypot(ax, ay);
+    if (al > 0) { s.me.faceX = ax / al; s.me.faceY = ay / al; }
+  }
   const fromMe = strikeAt(s, 'me');
   const evadingContact = s.evade !== null && s.t - s.evade.since < EVADE_SAFE_TICKS;
   const fromFoe = strikeAt(s, 'foe', evadingContact);
   const out: Strike[] = [];
-  // Both normal attacks have already reached contact. A master's forced parry can still interrupt.
-  const trade = fromMe && fromFoe && !isMaster(s.opts) && s.me.action === 'attack' && s.foe.action === 'attack';
+  // Both normal attacks have already reached contact.
+  const trade = fromMe && fromFoe && s.me.action === 'attack' && s.foe.action === 'attack';
   if (fromMe) resolveStrike(s, 'foe', out, fromMe.point);
   if (fromFoe && (trade || s.foe.action === 'attack')) resolveStrike(s, 'me', out, fromFoe.point);
   if (out.length && s.me.hp > 0 && s.foe.hp > 0) {
     const meBroken = s.me.posture >= P.duel.posture;
-    // A master only yields to the player's confirmed parry and fresh grab input.
-    const foeBroken = !isMaster(s.opts) && s.foe.posture >= P.duel.posture;
+    const foeBroken = s.foe.posture >= P.duel.posture;
     if (meBroken && foeBroken) {
       // A simultaneous break leaves neither fighter in control of a grapple.
       s.me.posture = s.foe.posture = 0;

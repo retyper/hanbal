@@ -41,8 +41,10 @@ const KO = { wrong_view: '등과 골반의 뒤 또는 뒤 3/4 방향이 읽히�
 const VERDICTS = 'tools/downed-gallery.json'
 // 감상실 새 장수: 남녀를 여기 적는다. 어느 쪽에도 없는 이름이 나오면 멈춘다(말없이 빠지지 않게)
 const GALLERY = 'public/realm/omake/new-cast/motions.json'
-export const WOMEN = ['hwalmi', 'irang', 'gureum', 'halla', 'bira', 'goeun', 'danbi', 'areum', 'byeol', 'noeul', 'aryeong', 'soebi', 'heo', 'beomi', 'soenun', 'mulbeom', 'sogeumbi', 'sagong', 'gom', 'maehwa', 'songbi', 'mir', 'dalli']
-export const MEN = ['onjo', 'hojin', 'mari', 'oi', 'daeso', 'hyeokgeose', 'suro', 'hyeopbo', 'eureum', 'ogan', 'maryeo']
+/** 각성한 모습(aw1-)은 평소 장수를 따른다 */
+const both = (names) => names.flatMap((n) => [n, 'aw1-' + n])
+export const WOMEN = both(['hwalmi', 'irang', 'gureum', 'halla', 'bira', 'goeun', 'danbi', 'areum', 'byeol', 'noeul', 'aryeong', 'soebi', 'heo', 'beomi', 'soenun', 'mulbeom', 'sogeumbi', 'sagong', 'gom', 'maehwa', 'songbi', 'mir', 'dalli'])
+export const MEN = both(['onjo', 'hojin', 'mari', 'oi', 'daeso', 'hyeokgeose', 'suro', 'hyeopbo', 'eureum', 'ogan', 'maryeo'])
 
 export const galleryStamp = (f) => createHash('sha256').update(fs.readFileSync(`public/realm/${f.source}`)).update(f.crop.join(',')).digest('hex')
 

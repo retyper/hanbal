@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { militiaMen, nodeHarvest } from '../../src/realm/economy.ts'
-import { postGain } from '../../src/realm/postgain.ts'
+import { postGain, withPosts } from '../../src/realm/postgain.ts'
 import { P } from '../../src/tune/params.ts'
 
 describe('고을 맡기의 득', () => {
@@ -34,5 +34,20 @@ describe('고을 맡기의 득', () => {
     assert.ok(smith.iron >= P.realm.traitSmith)
     assert.equal(postGain(r, 'guya-1', 'guya-cap').ironhand, true)
     assert.equal(postGain(r, 'us-1', 'our-north').ironhand, false)
+  })
+})
+
+describe('고을 맡기의 추천 (형 12-14 「다음 장수가 또 추천으로 그 고을 맡으라고 또 나온다」)', () => {
+  it('방금 보낸 장수가 앉은 고을은 빈 고을로 셈하지 않는다', () => {
+    const r = byeonhanMini(1)
+    const ids = Object.values(r.heroes).filter(h => h.faction === r.player).map(h => h.id)
+    const [a, b] = [ids.find(i => i === 'us-1')!, ids.find(i => i !== 'us-1')!]
+    const v = withPosts(r, [{ hero: a, node: 'our-north' }])
+    assert.equal(postGain(r, b, 'our-north').replaces, null)
+    const g = postGain(v, b, 'our-north')
+    assert.equal(g.replaces, a)
+    // 같은 장수끼리 견주면 득이 없다 · 바꾸는 득은 빈 고을에 앉히는 득보다 작다
+    assert.ok(g.score < postGain(r, b, 'our-north').score)
+    assert.equal(r.heroes[a]!.post ?? null, null)
   })
 })

@@ -31,6 +31,23 @@ SKILL = {'spear': ['선 자세에서 창을 고쳐 쥔다', '몸을 낮추고 �
          'axe': ['선 자세에서 자루를 고쳐 쥔다', '쇠머리를 무겁게 뒤로 끌기 시작한다', '쇠머리를 뒤쪽 땅에 내려놓는다', '몸을 뒤로 틀고 무릎을 굽힌다', '이를 악물고 힘을 모은다', '쇠머리가 땅에서 떨어진다', '뒤쪽 위로 크게 돈다', '머리 뒤까지 올라간다', '머리 위에서 온몸이 활처럼 젖혀진다', '앞발을 크게 내디딘다', '쇠머리가 머리 앞을 지난다', '때림: 오른쪽 땅을 온몸으로 내려친다', '땅에 박힌 채 몸이 숙어 있다', '그대로 버티며 숨을 쉰다', '무겁게 쇠머리를 뽑아 올린다', '선 자세로 돌아온다'],
          'sword': ['선 자세에서 칼을 허리로 거둔다', '몸을 낮춘다', '더 낮추며 칼끝을 뒤로 보낸다', '깊이 낮춘 채 힘을 모은다', '눈이 적을 겨눈다', '뒷발 뒤꿈치가 든다', '뒷발로 땅을 박찬다', '몸이 낮게 앞으로 튀어나간다', '두 발이 크게 벌어진 채 미끄러지듯 나간다', '칼이 뒤에서 앞으로 나오기 시작한다', '칼이 가슴 앞을 지난다', '때림: 칼을 오른쪽으로 크게 벤다. 앞발로 버티며 멈춘다', '벤 자세 그대로 버틴다', '미끄러짐이 멎고 자락만 뒤늦게 따라온다', '칼을 털고 몸을 일으킨다', '선 자세로 돌아온다'],
          'bow': ['선 자세에서 활을 고쳐 쥔다', '무릎을 굽힌다', '깊이 웅크려 힘을 모은다', '두 발이 땅에서 떨어진다. 뒤로 뛰어오른다', '두 무릎을 가슴 쪽으로 모으며 높이 뜬다', '가장 높은 곳. 활은 먼 손에 있고 가까운 팔을 뒤로 편다', '몸을 펴며 내려오기 시작한다', '두 발을 아래로 뻗는다', '앞발 무릎을 세우고 뒷무릎을 땅 가까이 낮춰 내려앉는다', '앉은 자세에서 활을 앞으로 든다', '힘껏 당겼다: 먼 팔은 오른쪽으로 곧게, 가까운 손은 뺨 옆. 활채 두 끝이 사람 쪽으로 깊이 휜다', '때림: 막 놓았다. 가까운 손이 뺨 옆에서 펴지고 활채가 바로 펴진다', '가까운 손이 뒤로 길게 흐른다', '그대로 버티며 적을 본다', '활을 내리며 일어선다', '선 자세로 돌아온다']}
+# 단검, 도술, 채찍은 사람마다 동작이 달라서 평소 띠의 칸을 자세 견본으로 준다(poses). 줄 글은 그 칸들을 말로 옮긴 것이다
+STAND |= {'dagger': '가까운 손에 단검을 거꾸로 쥐지 않고 아래로 내려 든다. 먼 빈손은 힘을 빼고 허리 옆에 둔다.', 'staff': '먼 손으로 긴 지팡이를 몸 앞에 곧게 세워 짚는다. 갈고리와 방울은 머리 위 오른쪽이다. 가까운 빈손은 허리 옆에 둔다.', 'fan': '가까운 손에 부채를 가슴 앞에 든다. 먼 빈손은 힘을 빼고 허리 옆에 둔다.', 'whip': '가까운 손에 둥글게 감은 채찍을 허리 옆으로 내려 든다. 먼 손은 가볍게 주먹을 쥐고 허리 앞에 둔다.'}
+CARRY |= {'staff': '먼 손으로 긴 지팡이를 몸 앞에 세워 들고 여덟 칸 내내 그대로 든다. 지팡이 끝은 땅에서 조금 떠 있다. 가까운 빈손은 힘을 빼고 허리 옆에서 조금 흔든다.', 'fan': '가까운 손에 부채를 가슴 앞에 든 채 여덟 칸 내내 그대로 든다. 먼 빈손은 힘을 빼고 허리 옆에서 조금 흔든다.'}
+HIT |= {'dagger': (['선 자세에서 어깨를 조금 낮춘다', '무릎을 굽히고 단검을 허리 뒤로 당긴다', '때림: 크게 내디디며 단검을 오른쪽 가슴 높이로 곧게 찌른다', '찌른 팔 그대로 뒤가 풀린다', '단검을 거두어 선 자세로 돌아간다'], ['선 자세에서 다시 몸을 낮춘다', '더 낮추어 단검을 허리 아래에 둔다', '때림: 앞으로 솟으며 단검을 오른쪽 위로 올려 벤다. 칼끝이 얼굴보다 높다', '올려 벤 팔이 조금 내려온다', '선 자세로 돌아간다']),
+        'staff': (['선 자세에서 지팡이를 고쳐 쥔다', '두 손으로 지팡이를 몸 쪽으로 당기고 무릎을 굽힌다', '때림: 크게 내디디며 방울을 오른쪽 위로 내민다. 먼 빈손도 앞으로 편다', '방울을 거두며 몸이 낮다', '선 자세로 돌아간다'], ['선 자세에서 지팡이를 조금 든다', '지팡이를 비스듬히 낮추고 빈손을 앞으로 편다', '때림: 크게 내디디며 지팡이를 머리 위로 곧게 들어 방울을 울린다. 빈손은 오른쪽으로 곧게 편다', '지팡이를 오른쪽 아래로 눕힌다', '선 자세로 돌아간다']),
+        'fan': (['선 자세에서 부채를 가슴 앞에 둔다', '부채를 비스듬히 기울여 얼굴 옆에 당긴다', '때림: 크게 내디디며 부채를 오른쪽 얼굴 높이로 곧게 뻗어 바람을 친다', '뻗은 부채가 조금 내려온다', '선 자세로 돌아간다'], ['선 자세에서 부채를 가슴 앞에 둔다', '부채를 허리 아래로 내리고 몸을 낮춘다', '때림: 크게 내디디며 부채를 오른쪽 허리 높이로 낮게 휩쓴다', '부채가 무릎 높이까지 내려가며 몸이 깊이 낮다', '선 자세로 돌아간다']),
+        'whip': (['선 자세. 채찍은 감겨 있다', '가까운 손을 왼쪽 뒤로 보내 채찍을 풀어 뒤로 늘어뜨린다', '때림: 크게 내디디며 가까운 손을 오른쪽 어깨 높이로 뻗는다. 채찍이 손에서 오른쪽으로 길게 뻗는다', '팔이 조금 내려가고 채찍 끝이 처진다', '채찍을 감아 선 자세로 돌아간다'], ['선 자세. 채찍은 감겨 있다', '가까운 손을 왼쪽 아래로 보내 채찍을 크게 둥글린다', '때림: 내디디며 허리 높이로 오른쪽을 길게 휩쓴다', '가까운 손이 얼굴 앞 위로 올라가고 채찍이 머리 위로 휜다', '채찍을 감아 선 자세로 돌아간다'])}
+SKILL |= {'dagger': ['선 자세에서 어깨를 낮춘다', '몸을 낮추고 단검을 뒤로 감춘다', '깊이 웅크려 먼 손끝으로 땅을 짚는다', '때림: 튀어나가며 단검을 오른쪽으로 곧게 찌른다', '다시 깊이 웅크린다', '때림: 솟으며 단검을 머리 위로 곧게 올려 벤다', '단검을 머리 뒤로 넘긴다', '때림: 오른쪽 무릎 높이로 비껴 내려 벤다', '몸을 틀어 단검을 허리 뒤에 둔다', '때림: 낮은 자세로 오른쪽 허리 높이를 찌른다', '더 깊이 찌른다', '때림: 땅을 박차고 떠올라 단검을 앞으로 내민다', '두 다리를 뒤로 뻗고 몸을 눕혀 오른쪽 아래로 내리꽂는다', '낮게 내려앉아 단검으로 땅을 긋는다', '단검을 거두며 몸을 일으킨다', '선 자세로 돌아온다'],
+          'staff': ['선 자세', '빈손을 가슴에 댄다', '지팡이를 비스듬히 당기며 무릎을 굽힌다', '뒤꿈치가 들리며 몸이 조금 숙는다', '두 손으로 지팡이를 감싸고 힘을 모은다', '몸이 펴지기 시작한다', '두 팔을 양옆으로 크게 벌린다', '방울을 오른쪽으로 내밀고 가슴을 편다', '때림: 두 발로 땅을 딛고 방울을 오른쪽 어깨 높이로 크게 울린다. 빈손은 왼쪽으로 뻗는다', '두 발이 땅에서 떠오른다', '떠오른 채 방울을 앞으로 내민다', '가장 높이 떠서 방울을 오른쪽 위로 든다', '천천히 내려온다', '발끝이 땅에 닿는다', '지팡이를 거두며 선다', '선 자세로 돌아온다'],
+          'fan': ['선 자세', '부채를 가슴 앞에서 조금 든다', '먼 손을 가슴 앞으로 올린다', '무릎을 굽히며 두 소매를 모은다', '두 소매로 몸을 감싸고 힘을 모은다', '부채를 왼쪽으로 빼고 먼 손을 앞으로 편다', '먼 손끝이 오른쪽 위를 가리킨다', '부채를 어깨 뒤로 당긴다', '때림: 두 발이 땅에서 떠오르며 부채를 뒤에서 앞으로 크게 부친다. 먼 손은 오른쪽으로 뻗는다', '떠오른 채 소매가 크게 날린다', '부채를 왼쪽 위로 든다', '몸을 옆으로 휘며 부채를 머리 높이로 든다', '부채가 가장 높다. 자락이 둥글게 퍼진다', '부채를 내리며 내려온다', '두 발로 서서 부채를 가슴 앞에 모은다', '선 자세로 돌아온다'],
+          'whip': ['선 자세. 채찍은 감겨 있다', '채찍을 풀기 시작한다', '채찍을 왼쪽에서 둥글린다', '둥글린 채찍을 어깨 높이로 올린다', '가까운 손을 머리 위로 들어 채찍을 왼쪽 위로 크게 돌린다', '머리 위에서 크게 한 바퀴 돌린다', '채찍이 머리 뒤로 넘어간다', '때림: 가까운 손을 오른쪽으로 곧게 뻗는다. 채찍이 어깨 높이로 곧게 뻗는다', '채찍이 물결치며 끝이 처진다', '손을 당기자 채찍이 물결친다', '채찍이 오른쪽 땅을 긋는다', '손을 얼굴 앞으로 들어 채찍을 오른쪽에서 둥글게 되돌린다', '채찍이 손으로 돌아온다', '채찍을 감기 시작한다', '거의 감았다', '선 자세로 돌아온다']}
+LASH = '채찍은 모든 칸에서 같은 채찍이다. 감은 칸에서는 늘 같은 크기로 감겨 있고, 푼 칸에서는 굵기가 고른 한 줄로 부드럽게 휜다. 끊기거나 두 줄이 되지 않고, 쥔 손이 바뀌지 않는다.'
+MINE = ('staff', 'fan', 'dagger', 'whip')
+def poses(n, acts, cols, path):  # 평소 띠의 칸을 주문서의 칸 차례대로 늘어놓은 자세 견본
+    by = {a['sprite']: a for a in json.loads((PUB / 'omake/new-cast/motions.json').read_text('utf8'))}[n]['actions']; fs = [f for a in acts for f in by[a]]; W, H = 360, 260; s = Image.new('RGB', (W * cols, H * -(-len(fs) // cols)), BG)
+    for i, f in enumerate(fs): x, y, w, h = f['crop']; c = Image.open(PUB / f['source']).convert('RGBA').crop((x, y, x + w, y + h)); s.paste(c, (i % cols * W + W // 2 + f['rect'][0], i // cols * H + 240 + f['rect'][1]), c)
+    s.save(path)
 FALL = {'f': ['맞고 휘청이며 몸을 돌리기 시작한다', '등이 온전히 보인다', '뒷모습 그대로 무릎이 꺾인다', '무릎을 꿇고 윗몸이 왼쪽으로 기운다', '왼손으로 땅을 짚으며 왼쪽으로 무너진다', '윗몸이 땅에 닿고 무기가 손을 떠난다', '다리가 오른쪽으로 펴진다', '다 누웠다. 힘이 빠졌다'],
         'm': ['맞고 윗몸이 앞으로 꺾인다', '비틀거리며 한 발을 내디딘다', '무릎이 꺾인다', '두 무릎을 꿇는다', '한 손으로 오른쪽 땅을 짚는다', '윗몸이 오른쪽으로 엎어지고 무기가 손을 떠난다', '두 다리가 왼쪽으로 펴진다', '다 누웠다. 힘이 빠졌다']}
 GRID = {'idle': (4, 1), 'walk': (4, 2), 'attack': (5, 2), 'react': (3, 1), 'skill': (4, 4), 'fall': (4, 2), 'dash': (2, 1)}
@@ -40,6 +57,7 @@ DASH = {'spear': '두 손으로 창을 허리 옆에 낮게 끼고 창끝은 오
         'dagger': '가까운 손의 단검을 허리 옆에 낮게 감추고 먼 빈손은 앞으로 나와 있다. 단검은 한 자루뿐이다.', 'bow': '먼 손에 활을 쥐고 몸 앞 낮은 곳에 비스듬히 든다. 가까운 손은 뒤로 흘러 있다. 활시위와 메긴 화살은 그리지 않는다.',
         'magic': '가까운 손의 물건을 몸 뒤쪽 낮은 곳에 들고 먼 빈손은 앞으로 나와 있다.', 'whip': '가까운 손에 둥글게 감은 채찍을 허리 뒤에 들고 먼 빈손은 앞으로 나와 있다.', 'sling': '가까운 손의 돌팔매 끈이 뒤로 흐르고 먼 빈손은 앞으로 나와 있다.'}
 def onbg(im): b = Image.new('RGB', im.size, BG); b.paste(im, (0, 0), im); return b
+def first(n): im = Image.open(PUB / f'anim-px/gen-{n}.png').convert('RGBA'); w = im.width // 20; return im.crop((0, 0, w, 160)).resize((w * 4, 640), 0)  # 본 띠 첫 칸. 칸 폭은 장수마다 다르다
 def mann(body, act, cells, cols, path): subprocess.run([sys.executable, '-X', 'utf8', HERE / 'mannequin.py', body, act, path, '--cells', ','.join(map(str, cells)), '--cols', str(cols)], check=True, cwd=ROOT)
 rig = json.loads((PUB / 'omake/rigs.json').read_text('utf8'))['actors']
 # 활은 당기면 휜다. 「무기는 휘지 않는다」를 그대로 주면 당긴 칸이 막대기가 된다
@@ -48,36 +66,47 @@ def drawn(n):  # 주문서가 생기기 전에 그린 장수: 이름과 무기�
     m = re.search(rf"sprite: '{n}'.*?name: '([^']+)', kit: '([^']+)', weapon: '([^']+)'", (ROOT / 'src/duel/cast-roster.ts').read_text('utf8'))
     return {'name': m[1], 'kit': m[2], 'look': 'ref/same.png 에 있는 바로 그 어른이다.', 'wear': '옷과 신과 장신구는 모두 ref/same.png 그대로다.', 'weapon': f'{m[3]}. 모양과 길이는 ref/same.png 그대로다'}
 for n in names:
-    h = heroes.get(n) or drawn(n); D = out / n; R = D / 'ref'; R.mkdir(parents=True, exist_ok=True); (D / 'out').mkdir(exist_ok=True); body = BODY[h['kit']]
+    h = heroes.get(n) or drawn(n); vamp = 'awake' in h and h['sex'] == 'f'; fits = lambda r: r.get('who') in (None, '각성 여장수' if vamp else '각성 여장수 말고')
+    D = out / n; R = D / 'ref'; R.mkdir(parents=True, exist_ok=True); (D / 'out').mkdir(exist_ok=True); body = BODY[h['kit']]; move = h.get('moves', h['kit'])
     if 'idle' in actions: Image.open(PUB / ('awaken-hd' if 'awake' in h else 'bust-hd') / (h['bust'] + '.jpg')).save(R / 'portrait.png')
-    if 'idle' in actions and 'awake' in h: b = h['awake']; onbg(Image.open(PUB / f'anim-px/gen-{b}.png').convert('RGBA').crop((0, 0, 208, 160)).resize((832, 640), 0)).save(R / 'base.png')  # 각성은 같은 사람이 옷만 갈아입은 것이다
-    if 'idle' in actions: s = Image.open(PUB / f'anim-px/gen-{n}.png').convert('RGBA').crop((0, 0, 208, 160)); onbg(s.resize((832, 640), 0)).save(R / 'now.png')
+    if 'idle' in actions and 'awake' in h: b = h['awake']; onbg(first(b)).save(R / 'base.png')  # 각성은 같은 사람이 옷만 갈아입은 것이다
+    if 'idle' in actions and 'awake' not in h: onbg(first(n)).save(R / 'now.png')
     if 'idle' in actions: m = Image.open(PUB / 'anim-px/gen-malgalgi.png').convert('RGBA').crop((0, 0, 208, 160)); onbg(m.resize((832, 640), 0)).save(R / 'style.png')
-    if actions == ['dash'] and not (R / 'same.png').exists(): onbg(Image.open(PUB / f'anim-px/gen-{n}.png').convert('RGBA').crop((0, 0, 208, 160)).resize((832, 640), 0)).save(R / 'same.png')
+    if actions == ['dash'] and not (R / 'same.png').exists(): onbg(first(n)).save(R / 'same.png')
     if actions != ['idle'] and not (R / 'same.png').exists(): sys.exit(f'{n}: 합격한 서 있는 그림 ref/same.png 이 먼저 있어야 합니다')
-    T = [f"# {h['name']} 전투 그림 (그림만 만든다)", '', '너의 일은 **그림 생성뿐**이다. 자르기, 붙이기, 크기 맞추기, 저장소 수정, 판정은 하지 않는다. 내장 이미지 생성 도구만 쓰고 API 는 부르지 않는다. 쓰는 곳은 이 폴더의 out/ 뿐이다.', '', f"## 이 사람\n{h['look']}\n{h['wear']}\n무기: {h['weapon']}.", '', '늘 오른쪽의 적을 본다(살짝 보는 사람 쪽으로 열린 옆모습). **가까운** 팔다리 = 보는 사람 쪽(이 사람의 오른팔, 오른다리). **먼** 팔다리 = 몸 너머(왼팔, 왼다리).', '', '## 모든 장이 지킬 것'] + (['- ' + r['say'] for r in rules['awake'] if actions == ['idle'] or r['by'] in ('awake-diff 살 · 눈', '눈')] if 'awake' in h else []) + ['- ' + (BENT if h['kit'] == 'bow' and '휘거나 꺾이지' in r['say'] else r['say']) for r in rules['all'] if 'same.png' not in r['say'] or actions != ['idle']]
+    T = [f"# {h['name']} 전투 그림 (그림만 만든다)", '', '너의 일은 **그림 생성뿐**이다. 자르기, 붙이기, 크기 맞추기, 저장소 수정, 판정은 하지 않는다. 내장 이미지 생성 도구만 쓰고 API 는 부르지 않는다. 쓰는 곳은 이 폴더의 out/ 뿐이다.', '', f"## 이 사람\n{h['look']}\n{h['wear']}\n무기: {h['weapon']}.", '', '늘 오른쪽의 적을 본다(살짝 보는 사람 쪽으로 열린 옆모습). **가까운** 팔다리 = 보는 사람 쪽(이 사람의 오른팔, 오른다리). **먼** 팔다리 = 몸 너머(왼팔, 왼다리).', '', '## 모든 장이 지킬 것'] + (['- ' + r['say'] for r in rules['awake'] if fits(r) and (actions == ['idle'] or r['by'] in ('awake-diff 살 · 눈', '눈'))] if 'awake' in h else []) + ['- ' + ({'bow': BENT, 'whip': LASH}.get(h['kit'], r['say']) if '휘거나 꺾이지' in r['say'] else r['say']) for r in rules['all'] if 'same.png' not in r['say'] or actions != ['idle']]
     for a in actions:
-        c, r = GRID[a]; refs = ['ref/same.png = 이 사람(얼굴, 머리, 옷, 빛깔, 신, 무기, 비율, 그림 결은 여기서만)']
+        c, r = GRID[a]; refs = ['ref/same.png = 이 사람(얼굴, 머리, 옷, 빛깔, 신, 무기, 비율, 그림 결은 여기서만)'] if not vamp else ['ref/same.png = 이 사람(얼굴, 머리, 옷, 빛깔, 신, 무기, 비율, 그림 결, 그리고 **몸매**는 여기서만). 가슴, 허리, 골반, 허벅지의 크기가 모든 칸에서 same.png 과 똑같다. 움직이거나 웅크려도 줄거나 부풀지 않는다']
         if a == 'idle':
             refs = ['ref/portrait.png = 이 사람의 얼굴, 머리 모양, 옷 빛깔', 'ref/now.png = 선 자세, 무기를 쥔 손, 몸 크기, 아래옷 짜임', 'ref/style.png = 다른 사람. 그림 결(또렷한 도트 명암, 짙은 한 겹 윤곽)과 머리와 몸의 비율만 본다. 옷과 얼굴과 자세는 따르지 않는다']; rows = ['숨을 들이쉬기 전, 가만히 선다', '가슴과 어깨가 조금 올라간다', '가장 높이 들이쉰 때, 머리카락 끝이 조금 흔들린다', '숨을 내쉬며 내려온다']
-            mann(body, 'idle', (0,), 1, str(R / 'pose-idle.png')); refs[1] = 'ref/pose-idle.png = 선 자세(발 벌림, 무릎, 두 손). 인형의 주황은 가까운 팔다리, 파랑은 먼 팔다리다. 인형의 생김새는 따르지 않는다'
+            if move in MINE: poses(h.get('awake', n), ('idle',), 4, str(R / 'pose-idle.png')); refs[1] = 'ref/pose-idle.png = 네 칸의 선 자세(발 벌림, 두 손, 무기를 든 자리). 옷은 따르지 않는다'
+            else: mann(body, 'idle', (0,), 1, str(R / 'pose-idle.png')); refs[1] = 'ref/pose-idle.png = 선 자세(발 벌림, 무릎, 두 손). 인형의 주황은 가까운 팔다리, 파랑은 먼 팔다리다. 인형의 생김새는 따르지 않는다'
             if 'awake' in h: refs[2] = 'ref/base.png = **바로 이 사람의 평소 모습.** 얼굴, 머리와 몸의 비율, 키, 손 크기, 그림 결은 이것을 그대로 따른다. 옷과 머리 장식은 따르지 않는다 / ref/style.png = 다른 사람. 도트 알의 잘기, 짙은 한 겹 윤곽, 네댓 단계 명암만 이 그림처럼'
-            refs[0] = ('ref/portrait.png = 얼굴 생김새 / ref/design.png = 이 사람의 머리, 옷, 빛깔, 신, 무기(뻣뻣한 자세는 버린다)') if (R / 'design.png').exists() else refs[0] + ' / ref/now.png = 아래옷 짜임과 무기' if 'awake' not in h else 'ref/portrait.png = 각성한 얼굴과 기세. 옷은 위의 글을 따른다'
+            refs[0] = ('ref/portrait.png = 얼굴 생김새 / ref/design.png = 이 사람의 머리, 옷, 빛깔, 신, 무기(뻣뻣한 자세는 버린다)') if (R / 'design.png').exists() else refs[0] + ' / ref/now.png = 아래옷 짜임과 무기' if 'awake' not in h else 'ref/portrait.png = 각성한 얼굴과 기세' + (', 그리고 **몸매(가슴의 크기, 잘록한 허리)**' if vamp else '') + ('. ref/wear.png = 이 사람이 입을 옷, 머리 장식, 무기, 빛깔(몸매와 자세는 따르지 않는다)' if (R / 'wear.png').exists() else '. 옷은 위의 글을 따른다')
+            if vamp:  # 평소 전투 그림이나 인형을 같이 붙이면 글로 무어라 써도 그 몸을 베낀다(12-14 쇠비·별·허황옥 시험). 몸은 견본에서만 온다
+                Image.open(HERE / 'ref/body-f.png').convert('RGB').save(R / 'body.png')
+                refs = ['out/one.png(먼저 만든 그 그림) = 이 사람의 얼굴, 머리, 옷, 무기, **몸매와 서는 자세** 전부']
         else:
             p = str(R / f'pose-{a}.png')
             if a == 'walk': mann(body + '+sori', 'walk', range(8), c, p); rows = [l + ' ' for l in LEG]
-            if a == 'attack':
+            if a == 'attack' and move in MINE: poses(h.get('awake', n), ('basicA', 'basicB'), 5, p)
+            elif a == 'attack':
                 for k in 'AB': mann(body, 'basic' + k, (1, 3, 4, 6, 7), 5, str(R / f'_{k}.png'))
                 q = [Image.open(R / f'_{k}.png') for k in 'AB']; W = max(i.width for i in q); b = Image.new('RGB', (W, sum(i.height for i in q)), BG); b.paste(q[0], (0, 0)); b.paste(q[1], (0, q[0].height)); b.save(p); [(R / f'_{k}.png').unlink() for k in 'AB']
-                rows = [f'(윗줄 {i+1}) {t}' for i, t in enumerate(HIT[h['kit']][0])] + [f'(아랫줄 {i+1}) {t}' for i, t in enumerate(HIT[h['kit']][1])]
+            if a == 'attack':
+                rows = [f'(윗줄 {i+1}) {t}' for i, t in enumerate(HIT[move][0])] + [f'(아랫줄 {i+1}) {t}' for i, t in enumerate(HIT[move][1])]
             if a == 'react': p = None; rows = ['막기: 무기를 몸 앞에 세워 받아낸다', '맞기 1: 윗몸과 머리가 왼쪽으로 확 밀린다', '맞기 2: 무릎을 굽혀 버티며 고개를 되돌린다']
-            if a == 'skill': p = None; rows = SKILL[h['kit']]
+            if a == 'skill': p = None; rows = SKILL[move]
+            if a in ('react', 'skill') and move in MINE: p = str(R / f'pose-{a}.png'); poses(h.get('awake', n), ('guard', 'hit') if a == 'react' else ('skill',), c, p)
             if a == 'dash': p = None; rows = ['선 자세. ref/same.png 와 똑같이 선다. 크기를 재는 자다', '낮게 땅을 스치며 오른쪽의 적에게 한달음에 파고든다. 윗몸이 허리부터 오른쪽으로 45도쯤 숙고, 머리는 앞을 똑바로 본다. 먼 다리는 앞으로 깊이 굽어 무릎이 배 앞까지 왔고, 가까운 다리는 뒤로 길게 뻗어 발끝이 막 땅을 차고 떠난다. ' + DASH[h['kit']]]
             if a == 'fall':
                 p = None; rows = FALL[h['sex']]
                 if h['sex'] == 'f': [Image.open(f'D:/에셋창고/asset-loop/falls-2/ref/{f}.png').save(R / f'{t}.png') for f, t in (('pose', 'pose-fall'), ('last-pose', 'pose-fall-8'))]; p = 1; refs.append('ref/pose-fall-8.png = 8번 칸 자세 견본 셋(옷은 따르지 않는다)')
-            if p: refs.append(f'ref/pose-{a}.png = 칸마다의 자세와 차례만. ' + ('인형의 주황은 가까운 팔다리, 파랑은 먼 팔다리다. 인형의 빛깔과 생김새는 따르지 않는다' if a != 'fall' else '그 사람의 옷과 머리와 얼굴은 따르지 않는다'))
+            if p: refs.append(f'ref/pose-{a}.png = 칸마다의 자세와 차례만. ' + ('인형의 주황은 가까운 팔다리, 파랑은 먼 팔다리다. 인형의 빛깔과 생김새는 따르지 않는다' if a == 'walk' or a == 'attack' and move not in MINE else '그 사람의 옷과 머리와 얼굴은 따르지 않는다'))
         rs = rules[a if a != 'fall' else 'fall_' + h['sex']]
-        T += ['', f"## {NAME[a]}: out/{n}-{a}.png", f'한 장에 가로 {c}칸, 세로 {r}줄. 왼쪽 위부터 1번이다. 칸 크기와 사람 크기는 모두 같고 사람끼리, 무기끼리 닿지 않게 넉넉히 띄운다.', '첨부는 이것만: ' + ' / '.join(refs)] + [f'{i+1}. {t.strip()}' for i, t in enumerate(rows)] + ([h.get('carry') or CARRY[h['kit']]] + ['- 2번과 6번의 든 발은 높이와 앞뒤 자리가 똑같다. 4번과 8번의 든 발도 그렇다. 자로 잰 듯 맞춘다.'] + (['- ' + h['walk']] if 'walk' in h else []) if a == 'walk' else [STAND[h['kit']]] if a == 'idle' else []) + ['- ' + x['say'] for x in rs]
-    T += ['', '## 내는 법', f'그림은 서로 기다리지 말고 **한꺼번에** 만든다(모두 {len(actions)}장). 한 장에 많아야 두 번 만들고 나은 쪽을 낸다. 배경까지 있는 원본 그대로 out/ 에 둔다. out/원본.md 에 한 줄씩: 낸 파일, 원래 파일 이름, 눈에 보이는 흠. 「통과」라고 적지 않는다.']
+        if a == 'idle' and vamp:  # 두 단계: 몸 견본을 고쳐서 옷을 입히고(윤곽이 남는다), 그 한 사람으로 네 칸을 만든다
+            T += ['', '## 먼저 한 사람: out/one.png', '정사각 한 장. **ref/body.png 을 고치기 도구로 고친 그림이다.** 몸의 바깥 윤곽, 크기, 자리, 자세를 그대로 두고 그 위에 옷을 입힌다. 가슴은 ref/body.png 과 똑같이 크고 둥글게 앞으로 나와 있고, 허리는 똑같이 가늘고, 골반과 엉덩이와 허벅지는 ref/body.png 의 크기 그대로다. 조금이라도 더 부풀리면 실패다. 옷은 몸에 달라붙어 이 굴곡을 그대로 드러내며, 가슴을 눌러 납작하게 하거나 허리를 굵게 하는 천과 갑옷은 없다. 앞섶은 깊게 파여 가슴골이 보인다.',
+                  '첨부: ref/body.png = 고칠 그림(몸과 자세는 여기서만) / ref/portrait.png = 얼굴 생김새, 머리 빛깔, 살빛' + (' / ref/wear.png = 옷의 짜임과 빛깔, 머리 장식, 신, 무기와 쥔 손만 본다. **이 그림의 작은 가슴, 굵은 허리, 다리 자세를 따르면 실패다**' if (R / 'wear.png').exists() else ''), STAND[move], '만든 뒤 body.png 과 나란히 놓고 가슴이나 허리 굴곡이 줄었거나 엉덩이와 허벅지가 더 커졌으면 한 번만 다시 만든다.']
+        T += ['', f"## {NAME[a]}: out/{n}-{a}.png", f'한 장에 가로 {c}칸, 세로 {r}줄. 왼쪽 위부터 1번이다. 칸 크기와 사람 크기는 모두 같고 사람끼리, 무기끼리 닿지 않게 넉넉히 띄운다.', '첨부는 이것만: ' + ' / '.join(refs)] + [f'{i+1}. {t.strip()}' for i, t in enumerate(rows)] + ([h.get('carry') or CARRY[move]] + ['- 2번과 6번의 든 발은 높이와 앞뒤 자리가 똑같다. 4번과 8번의 든 발도 그렇다. 자로 잰 듯 맞춘다.'] + (['- ' + h['walk']] if 'walk' in h else []) if a == 'walk' else [STAND[move]] if a == 'idle' else []) + ['- ' + x['say'] for x in rs if fits(x)]
+    T += ['', '## 내는 법', ('out/one.png 를 먼저 만들고, 그것을 첨부해 서기를 만든다.' if vamp and actions == ['idle'] else f'그림은 서로 기다리지 말고 **한꺼번에** 만든다(모두 {len(actions)}장).') + f' 한 장에 많아야 두 번 만들고 나은 쪽을 낸다. 배경까지 있는 원본 그대로 out/ 에 둔다. out/원본.md 에 한 줄씩: 낸 파일, 원래 파일 이름, 눈에 보이는 흠. 「통과」라고 적지 않는다.']
     (D / '주문.md').write_text('\n'.join(T) + '\n', 'utf8'); print(D / '주문.md', sum(map(len, T)), '자')

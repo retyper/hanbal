@@ -62,7 +62,8 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.arena-actions kbd { display: block; font-size: 10px; line-height: 1; }
+.arena-actions kbd { display: block; font-size: clamp(11px, 2.6vh, 14px); font-weight: 700; line-height: 1; }
+.arena-actions kbd i { margin-left: 4px; padding: 0 4px; border-radius: 3px; background: #0007; font-style: normal; font-weight: 600; opacity: .85; }
 .arena-actions button.held, .arena-actions button:focus-visible {
   filter: brightness(1.46);
 }
@@ -71,4 +72,4 @@
   --hex-face: linear-gradient(155deg, #946628, #4b2b12 78%);
   background: #eac16c;
 }
-@media (pointer: coarse) { .arena-pad kbd { display: none; } }
+@media (pointer: coarse) { .arena-pad kbd, .arena-actions kbd i { display: none; } }

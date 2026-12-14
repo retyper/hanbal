@@ -35,7 +35,11 @@ function swing(kit: Kit, angle: number, excess: number, master = false) {
   stepArena(arena, { ...idle, attack: true, attackPressed: true })
   const strikes: Strike[] = []
   const impact = arena.me.hitAt
-  while (arena.t < impact) strikes.push(...stepArena(arena, idle))
+  while (arena.t < impact) {
+    // 적장의 패링은 휘두름마다 미리 정한다 (foePlan)
+    if (master) Object.assign(arena, { foePlan: 'parry' }, arena.t === impact - 1 ? { guardAt: -1 } : {}), Object.assign(arena.foe, { action: 'guard', since: arena.t, readyAt: 90 })
+    strikes.push(...stepArena(arena, idle))
+  }
   return { arena, strikes }
 }
 

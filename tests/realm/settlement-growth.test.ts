@@ -12,15 +12,15 @@ function marker(r: Realm, id: string): string {
   return html.slice(start, html.indexOf('</div>', start))
 }
 
-test('완공된 궁전 단의 원화와 효과가 도읍 표식에 반영된다', () => {
+test('도읍 그림이 완공된 궁궐 단을 따라 바뀌고 사진을 덧대지 않는다', () => {
   const r = startMahan(21)
   const id = r.factions[r.player]!.capital
   r.factions[r.player]!.palace = { tier: 1, stage: 2, busy: 6 }
-  assert.match(marker(r, id), /palace-hall-1\.jpg/)
-  assert.doesNotMatch(marker(r, id), /palace-hall-2\.jpg/)
+  assert.match(marker(r, id), /capital-\w+-1w?\.png/)
+  assert.doesNotMatch(marker(r, id), /capital-\w+-2|palace-hall|stgrowth/)
 
   r.factions[r.player]!.palace = { tier: 2, stage: 0 }
-  assert.match(marker(r, id), /palace-hall-2\.jpg/)
+  assert.match(marker(r, id), /capital-\w+-2w?\.png/)
   assert.match(marker(r, id), /큰 마루 집/)
   assert.match(marker(r, id), /재상.*대장군/)
 })
@@ -59,7 +59,7 @@ test('미발견·기억만 있는 적 고을의 현재 단계와 효능은 표�
 
   r.intel[r.player]![id] = { land: true, force: null, alert: null }
   r.intel[r.player]![fort.id] = { land: true, force: null, alert: null }
-  assert.doesNotMatch(marker(r, id), /palace-hall-3|목책 궁/)
+  assert.doesNotMatch(marker(r, id), /capital-\w+-3|목책 궁/)
   assert.doesNotMatch(marker(r, fort.id), /work-yard-3/)
   assert.ok(!mapHtml(r, r.player, '/', [], '').includes(workEffect('yard', 3)))
 })

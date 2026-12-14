@@ -299,7 +299,6 @@ export const AWAKEN_LOOP: ReadonlySet<string> = new Set([
   'g-89-baekje-maryeo', // manual intake 2026-11-14
   'g-86-mokji-geumbawi', // manual intake 2026-11-14
   'g-83-mokji-keundol', // manual intake 2026-11-14
-  'w-97-goguryeo-mir', // 11-14 user approved 7ef20eea; current hanbok/bow source
   'w-51-haseulla-dangung', // 11-13 사용자 일단 통과 · 머리 줄 원본 교정 필요 기록
   'w-38-sangdang-bulmae', // 11-13 Gemini Jay · 작업 후 회복/호흡판 사용자 통과
   'w-23-usisan-whale-queen', // 11-13 Gemini Jay · 사용자 채택, 다음 편은 호흡/후행 강화
@@ -360,7 +359,6 @@ export const AWAKEN_LOOP: ReadonlySet<string> = new Set([
   'l-L6-jeonggyeon-moju', // 11-10 정견모주 1차 (Flow Jay) · 형: 낫배드
   'w-02-goguryeo-lady', // 11-10 고운 1차 (Flow) · 형: 낫배드
   'w-55-guga-nuri', // 11-10 구가 누리 1차 (Flow) · 형: 굿
-  'w-49-goryong-gureum', // 11-10 구름 1차 (Flow) · 형: 나이스
   'w-34-chopal-deulme', // 11-10 들메 1차 (Flow) · 형: 중간에 얼굴이 조금 덜 예뻐지지만 나이스
   'w-25-bihwa-priestess', // 11-10 빛나 1차 (Flow Jay) · 방울 춤 제자리 뛰기 · 형: 좋아좋아
   'w-41-hwanna-beodeul', // 11-10 버들 1차 (Flow Jay) · 형: 시위가 혼자 당겨져서 소리째 거꾸로 돌림 (앞으로 돈 원본은 assets_src/realm/retired/awaken-loop)
@@ -373,13 +371,11 @@ export const AWAKEN_LOOP: ReadonlySet<string> = new Set([
   'w-01-silla-princess', // 11-07 고은 · 부채 든 손 교정본 · 기존 세로 영상 회수
   'w-19-buyeo-fur-princess', // 11-07 가온 · 수정꽃을 바라보며 호흡
   'w-66-saro-noeul', // 11-08 낮 노을 v2 · 시위를 늦췄다 다시 만작 · 쏘고 다시 거는 동작 (형: 넣어 · 화살은 쏘니 없어지는 게 맞다) · 완 v2 는 눈이 번갈아 감겨 뺐다 (형)
-  'l-L3-heo-hwangok', // 11-08 형이 모아 둔 판 (옛 -aw) · 허황옥
   'l-L4-bari-gongju', // 11-08 형이 모아 둔 판 · 바리공주
   'w-03-goguryeo-archer', // 11-08 형이 모아 둔 판 · 고구려 궁수
   'w-57-bullae-bakdal', // 11-08 형이 모아 둔 판 · 박달
   'w-65-goguryeo-hwalmi', // 11-08 형이 모아 둔 판 · 혜미
   'w-37-michuhol-gaennae', // 11-08 낮 갯내 v2 · 무릎을 굽혀 몸을 흔드는 견제 후 단검을 던져 받는다 (형: 첫 판은 부자연스럽고 더 움직였으면)
-  'w-62-byeokjin-byeol', // 11-08 별 · 새 집게 자세로 다시 (형: 좋음) · 옛 자세 MP4 는 assets_src/realm/retired/awaken-loop
   'w-32-golbeol-budeul', // 11-08 부들 · 갈대 속 경쟁자를 보고 몸을 기울인다 (형: 괜찮다)
   'w-54-maga-dalli', // 11-08 달리 · 등의 활을 고쳐 메며 웃는다 (형: 좋음)
   'w-74-balla-dokmudeom', // 11-08 독무덤 · 독무덤 항아리에 손을 얹고 고개 숙임 (형: 어울림)
@@ -387,16 +383,13 @@ export const AWAKEN_LOOP: ReadonlySet<string> = new Set([
   'g-13-baekje-general', // 11-05 오간 — 옛 튜토리얼 각성 장수 (11-05 저녁부터 튜토리얼 각성은 말갈기 · 그 영상은 다음 Veo 첫 차례)
   'l-L2-soseono', // 11-05 1장 소서노 · v2: 숨 따라 가슴·옷이 오르내린다 (형: "개쩐다")
   'w-95-michuhol-haebi', // 11-08 해비 · 세로 판 (형이 모아 둔 판 · 옛 정사각 판은 지움 — 형: 정사각으로 억지로 만든 영상은 안 쓴다)
-  'w-30-guya-soebi', // 11-05 쇠비 — 형의 최애 · 숨을 더 세게(가슴이 또렷이 출렁)
   'w-33-gammun-gamsil', // 11-05 감실 — 형의 최애 · 출렁임을 걸면 제미나이가 거절해(그림이 드러나서) 잔잔한 숨으로
   'w-35-jomun-odi', // 11-08 낮 오디 v2 · 세로 근접 · 웃으며 발돋움하고 누에고치를 띄운다 (형: 넣어) · 옛 정사각 판은 assets_src/realm/retired/awaken-loop
   'g-74-saro-hyeokgeose', // 11-11 혁거세 1차 (Flow u/4 · 가슴에 손 얹어 맹세 · 이상 없음 · 형 규칙: 남장수는 비정상만 아니면 넣는다)
-  'g-71-baekje-onjo', // 11-11 온조 1차 (Flow u/0 · 검을 가슴 앞에 세웠다 들어 올림 · 형: 나쁘지 않아)
   'w-56-dongokjeo-sogeum', // 11-11 소금 1차 (젊게 다시 그린 그림 · Flow · 소금 상자 튕겨 흩뿌림 · 형: 합격)
   'w-104-buyeo-darae', // 11-11 다래 1차 (Flow u/1) · 제자리 뜀·늑대털 모자 귀·목걸이 (형: 일단 ok)
   'w-102-garak-dana', // 11-11 다나 v2 (Flow u/5) · 제자리 두 번 뛰고 손끝으로 쇄골 금장식 · 윙크 (형: 훌륭해) · 옛 v1(보류)은 assets_src/realm/retired/awaken-loop
   'w-77-sabeol-malgalgi', // 11-05 밤 말갈기 — 튜토리얼 각성 장수 · 판 없이 세로로 가까이 (쇠비처럼 · 형: "세로로 더 가까이가 훨씬 낫다")
-  'w-90-saro-danbi', // 11-11 사로 단비 1차 (Flow 11-10 · 형: 오케이)
   'w-21-baekje-court-dancer', // 11-13 연이 1차 (Flow u/0 · Omni 1.2 Flash · 10초 세로) · 형: 아주 훌륭해
   'w-48-mujin-mudeung', // 11-13 무등 1차 (Flow u/1 · 10초 세로) · 끝 움직임 감소 경고 보존 · 형: 넣어
   'w-40-mujin-munui', // 11-13 무늬 1차 (Flow u/5 · 10초 세로) · 움직임 검사 좋음 · 형: 넣어

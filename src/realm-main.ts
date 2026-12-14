@@ -52,7 +52,8 @@ import { loadBar, type LoadBar } from './ui/realm/loadbar.ts'
 import { showBoot } from './ui/realm/boot.ts'
 import { openingSeen, playOpening } from './ui/realm/opening.ts'
 import { openCredits } from './ui/realm/credits.ts'
-import { generalSprite, MIGRANT_ANIM, SOL_ANIM2, genArtOf, nodeIcon } from './realm/data/art.ts'
+import { placeIcon } from './ui/realm/settlement-growth.ts'
+import { generalSprite, MIGRANT_ANIM, SOL_ANIM2, genArtOf } from './realm/data/art.ts'
 import { guardMedia } from './ui/media-guard.ts'
 guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
 
@@ -432,7 +433,7 @@ function hideSplashWhenReady(bootDone: Promise<void>): void {
   // (형 11-03: "스플래시가 게임에 필요한 소스들이 다 로드될 때까지 기다리는 용도가 되어야지 · 빨리 넘어가면 뭐해 맵이 로딩도 안 되어 있는데")
   const r = state?.realm ?? null
   const game: string[] = r === null ? [] : [
-    ...new Set(Object.values(r.nodes).map((n) => `${art}icon/${nodeIcon(n)}.png`)),
+    ...new Set(Object.values(r.nodes).map((n) => `${art}icon/${placeIcon(r, r.player, n)}.png`)),
     ...Object.keys(SOL_ANIM2).map((k) => `${art}anim-px/${k}.png`),
     ...new Set(Object.values(r.heroes).map((h) => `${art}${genArtOf(generalSprite(h)).file}`)),
     `${art}${MIGRANT_ANIM.file}`,

@@ -608,6 +608,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 /* 장수 겨루기(.duelx · body 에 고정)가 떠 있는 동안은 나라 판·전투판을 통째로 숨기고 멈춘다 — 폰에서 밑이 같이 그려져 겨루기가 버벅였다 (형 11-11) */
 html.duel-open .ap > * { visibility: hidden; }
 html.duel-open .ap * { animation-play-state: paused !important; }
+/* 실시간 전장이 화면을 덮은 동안도 같다 — 밑의 나라 판·싸움 판을 그리지 않는다 (형 12-14 프레임) */
+.ap:has(iframe[data-live]) > *:not(:has(iframe[data-live])):not(iframe), .ap :has(> iframe[data-live]) > *:not(iframe) { visibility: hidden !important; }
+.ap:has(iframe[data-live]) *:not(iframe) { animation-play-state: paused !important; }
 .ap .nightov [data-close] { position: absolute; right: 10px; top: 10px; z-index: 1; font-size: 13px; padding: 4px 10px; }
 /* 눕힌 밤 판의 위는 화면 오른쪽 — 판의 오른쪽 위 = 화면 오른쪽 아래. 단추를 아래 오른쪽 모서리를 축으로 90° 돌려 그 자리에 */
 .ap .nightov.rot [data-close] { top: auto; bottom: 10px; transform-origin: 100% 100%; transform: rotate(90deg) translateY(100%); }

@@ -3,7 +3,7 @@
 서기(idle)는 기준이라 --same 이 없다. 나머지는 구운 서기 띠를 --same 으로 준다. 걸리면 종료 코드 1.
 칸: 360×224 뿌리 132 바닥 207. 기술만 480×320 뿌리 180 바닥 303(높이 뛰고 무기가 길다).
 """
-import argparse, importlib, math, sys
+import argparse, importlib, json, math, sys
 from pathlib import Path
 import cv2, numpy as np
 from PIL import Image
@@ -113,7 +113,7 @@ if A.action == 'attack':
     reach = [int(np.where(cells[k][..., 3].any(0))[0].max()) - OX for k in (2, 7)]; note.append(f'리치 {reach}')
     if not A.ranged and abs(reach[0] - reach[1]) > 18: bad.append(f'두 평타의 앞거리가 다르다 {reach}')
 if A.action == 'walk':
-    cells, missed = farleg.shade(cells); cells, more = farleg.balance(cells); note.append(f'더 어둡게 {more}'); bad += [f'{k}번 두 다리를 못 갈랐다(먼 다리를 눈으로 본다)' for k in missed]
+    who = Path(sys.argv[1]).stem.rsplit('-', 1)[0]; bare = who.startswith('aw1-') and json.loads((Path(__file__).resolve().parent / 'heroes.json').read_text('utf8'))[who]['sex'] == 'f'; cells, missed, gains = farleg.even(cells, bare); cells, more = farleg.balance(cells, bare=bare); note.append(f'먼 다리 되돌림 {gains} 더 어둡게 {more}'); bad += [f'{k}번 두 다리를 못 갈랐다(먼 다리를 눈으로 본다)' for k in missed]
     for k, c in enumerate(cells): sheet[k // C * CH:k // C * CH + CH, k % C * CW:k % C * CW + CW] = c
 soft = [crisp.soft_share(c) for c in cells]
 if max(soft) > .02: bad.append(f'테두리가 흐리다 {max(soft):.3f}')

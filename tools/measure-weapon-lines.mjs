@@ -3,7 +3,7 @@
  *
  *   node --experimental-strip-types tools/measure-weapon-lines.mjs [--sheet <폴더>]
  *
- * 손으로 찍은 점은 하나도 없다. 무기마다 재는 길이 다르다.
+ * 무기마다 재는 길이 다르다. 화소로 못 잡은 각성 칸 몇은 눈으로 찍은 자리(tools/weapon-line-hand.json · 보기 order/linegrid.py)를 쓴다.
  *  - 칼·단검(타격 칸만)·창날: 몸에서 멀고 길쭉한, 색이 옅은 밝은 덩어리(쇠) → 주축의 두 끝
  *  - 창대: 창날에서 뒤로 물러나며 「가운데만 차고 양옆이 빈」 길이 가장 긴 각
  *  - 채찍: 몸을 열림(opening)으로 지우고 남은 가는 선 → 손에서 끝까지 화소를 밟아 간 길
@@ -138,6 +138,38 @@ function shaft(c, b, head) {
   }
   const length = b.tall * .62
   return { root: [head.tip[0] + Math.cos(best.a) * length, head.tip[1] + Math.sin(best.a) * length], tip: head.tip, score: best.score / (b.tall * .46) }
+}
+
+/** 금빛·물들인 무기(각성)는 쇠 빛으로 못 찾는다 → 모양으로 찾는다: 몸 밖으로 가늘고 곧게 뻗은 것 가운데 끝이 가장 먼 것.
+ * 끝에서 몸 쪽으로 「가운데는 차고 양옆은 빈」 줄이 이어지는 만큼이 날(창대)이다. 머리카락·띠는 곧지 않아 점수가 낮다 */
+function rod(c, b, contact) {
+  const wide = near(b.mask, c.w, c.h, 1, 1), T = new Uint8Array(b.A.length)
+  for (let i = 0; i < T.length; i++) T[i] = b.A[i] && !wide[i] ? 1 : 0
+  const solid = (x, y) => { x = Math.round(x); y = Math.round(y); return x >= 0 && y >= 0 && x < c.w && y < c.h ? b.A[y * c.w + x] : 0 }
+  const shoe = y => y > b.bottom - b.tall * .09
+  let best = null
+  for (const points of blobs(T, c.w, c.h)) {
+    if (points.length < b.tall * .2) continue
+    const tips = [[1, 0], [.7, .7], [.7, -.7], [0, -1], [-.7, -.7], [-1, 0], [-.7, .7]].map(([ux, uy]) => points.reduce((a, p) => p[0] * ux + p[1] * uy > a[0] * ux + a[1] * uy ? p : a))
+    for (const tip of tips) {
+      if (shoe(tip[1]) || away(tip, b.pivot) < b.tall * .42 || contact && tip[0] < b.pivot[0] + b.tall * .25) continue
+      const guess = Math.atan2(b.pivot[1] - tip[1], b.pivot[0] - tip[0])
+      for (let d = -50; d <= 50; d++) {
+        const a = guess + d * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a)
+        let run = 0, gap = 0, side = 0
+        for (let q = 2; q < b.tall * .62 && gap < 3; q++) {
+          const x = tip[0] + ux * q, y = tip[1] + uy * q
+          if (!solid(x, y)) { gap++; continue }
+          const flank = solid(x - uy * 6, y + ux * 6) + solid(x + uy * 6, y - ux * 6)
+          if (flank === 2) { gap++; continue }
+          gap = 0; side += flank; run = q
+        }
+        const score = (run - side * .35) * away(tip, b.pivot)
+        if (run > b.tall * .2 && side < run * .6 && (!best || score > best.score)) best = { tip, root: [tip[0] + ux * run, tip[1] + uy * run], score }
+      }
+    }
+  }
+  return best
 }
 
 function lash(c, b) {
@@ -295,10 +327,11 @@ function tracked(c, b, heads, rise) {
   const best = heads.map(head => matchHead(c, b, head, rise)).sort((p, q) => q.like - p.like)[0]
   return !best || best.like < MIN_LIKE ? [null, `무기 조각 닮음 ${(best?.like ?? 0).toFixed(2)} < ${MIN_LIKE}`] : [best, '']
 }
-function measure(kit, frame, contact, heads, rise) {
+function measure(kit, frame, contact, heads, rise, awake, mark) {
   const c = cell(frame), b = body(c)
+  if (mark) return { cel: frame.id, body: b.tall, pivot: round(b.pivot), root: mark.slice(0, 2), tip: mark.slice(2) }
   let line = null, why = ''
-  if (kit === 'sword') line = metal(c, b, { reach: .30, thick: .12, minLength: .17 })
+  if (kit === 'sword') line = metal(c, b, { reach: .30, thick: .12, minLength: .17 }) ?? (awake && rod(c, b, contact))
   else if (kit === 'dagger') {
     // 앞 칸의 단검은 살·옷에 묻혀 색으로도 조각으로도 가려지지 않았다 → 재지 않고 비운다
     if (contact) line = metal(c, b, knife)
@@ -308,6 +341,7 @@ function measure(kit, frame, contact, heads, rise) {
     const head = metal(c, b, { reach: .42, thick: .10, minLength: .06, sat: .30 })
     line = head && shaft(c, b, head)
     if (line && line.score < .3) { why = `창대 줄이 약함 ${line.score.toFixed(2)}`; line = null }
+    if (awake && (!line || line.tip[1] > b.bottom - b.tall * .09)) { const thin = rod(c, b, contact); if (thin) { line = thin; why = '' } }  // 흰 신을 창날로 읽은 칸(알영)도 모양으로 다시 찾는다
   } else if (kit === 'whip') line = lash(c, b)
   else if (kit === 'bow') line = bowRelease(c, b)
   else if (kit === 'magic') line = bellPoint(c, b)
@@ -320,26 +354,28 @@ function measure(kit, frame, contact, heads, rise) {
     : { ...at, why: why || '무기 화소를 가려내지 못함' }
 }
 
+const hand = JSON.parse(readFileSync(new URL('tools/weapon-line-hand.json', root), 'utf8'))
 const result = {}, missing = []
 const marks = []
 for (const actor of cast) {
   if (actor.sprite === 'goeun') { missing.push('고은: 부채 — 전용 바람 효과(src/fan-effects.ts)를 그대로 쓴다'); continue }
   // 한 장수의 모든 타격 칸에서 무기 조각을 떠 두고, 앞 칸에서는 그 조각을 찾는다
+  const awake = actor.sprite.startsWith('aw1-')
   const cutter = { axe: headPatch }[actor.kit]
   const heads = cutter && ['basicA', 'basicB', 'skill'].flatMap(action => actor.actions[action].filter(f => f.contact))
     .map(f => { const c = cell(f); return cutter(c, body(c)) }).filter(Boolean)
   const strokes = result[actor.sprite] = { name: actor.name, kit: actor.kit }
   for (const action of ['basicA', 'basicB', 'skill']) {
-    const frames = actor.actions[action], list = strokes[action] = []
+    const frames = actor.actions[action], list = strokes[action] = [], at = f => hand[actor.sprite]?.[`${action}:${f.id}`]
     for (const [i, frame] of frames.entries()) {
       if (!frame.contact) continue
       const prior = frames[i - 1]
-      const now = measure(actor.kit, frame, true), before = measure(actor.kit, prior, false, heads, { basicA: 1, basicB: -1 }[action] ?? 0)
+      const now = measure(actor.kit, frame, true, heads, 0, awake, at(frame)), before = measure(actor.kit, prior, false, heads, { basicA: 1, basicB: -1 }[action] ?? 0, awake, at(prior))
       marks.push([actor.name, action, prior, before], [actor.name, action, frame, now])
       if (now.why) missing.push(`${actor.name} ${action} 타격 칸 ${frame.id}: ${now.why}`)
       else if (before.why) missing.push(`${actor.name} ${action} 앞 칸 ${prior.id}: ${before.why}`)
       // 휘두른 뒤 칸: 궤적 머리가 칼끝을 따라가려면 다음 칸의 칼끝도 있어야 한다 (형 12-14 「공격이펙트 끝이 검이랑 약간어긋남」)
-      const next = frames.slice(i + 1).find(f => f.id !== frame.id), after = next && measure(actor.kit, next, true, heads)
+      const next = frames.slice(i + 1).find(f => f.id !== frame.id), after = next && measure(actor.kit, next, true, heads, 0, awake, at(next))
       if (after) marks.push([actor.name, action, next, after])
       if (after?.why) missing.push(`${actor.name} ${action} 뒤 칸 ${next.id}: ${after.why}`)
       list.push({ source: frame.source, contact: now, prior: before, ...(after ? { after } : {}) })
@@ -349,21 +385,23 @@ for (const actor of cast) {
 writeFileSync(output, JSON.stringify(result, null, 1) + '\n')
 console.log(missing.length ? '못 잰 것\n  ' + missing.join('\n  ') : '모두 쟀다')
 
+const onlyAt = process.argv.indexOf('--only')
+if (onlyAt > 0) marks.splice(0, marks.length, ...marks.filter(m => process.argv[onlyAt + 1].split(',').includes(m[0])))
 if (sheetDir) {
   mkdirSync(sheetDir, { recursive: true })
   const W = 360, H = 224, cols = 8, rows = Math.ceil(marks.length / cols), px = new Uint8Array(W * cols * H * rows * 4)
   const dot = (x, y, r, g, b) => { x = Math.round(x); y = Math.round(y); const i = (y * W * cols + x) * 4; if (x >= 0 && y >= 0 && x < W * cols && y < H * rows) px.set([r, g, b, 255], i) }
   marks.forEach(([, , frame, m], n) => {
-    const ox = n % cols * W, oy = Math.floor(n / cols) * H, c = cell(frame)
+    const c = cell(frame), sx = (c.w - W) >> 1, sy = c.h - H, ox0 = n % cols * W, oy0 = Math.floor(n / cols) * H, ox = ox0 - sx, oy = oy0 - sy
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = (y * c.w + x) * 4, a = x < c.w && y < c.h ? c.px[i + 3] / 255 : 0, edge = x === 0 || y === 0
+      const i = ((y + sy) * c.w + x + sx) * 4, a = x + sx >= 0 && x + sx < c.w && y + sy >= 0 ? c.px[i + 3] / 255 : 0, edge = x === 0 || y === 0
       const bg = edge ? 110 : 62
-      dot(ox + x, oy + y, ...[0, 1, 2].map(k => a ? c.px[i + k] * a + bg * (1 - a) : bg))
+      dot(ox0 + x, oy0 + y, ...[0, 1, 2].map(k => a ? c.px[i + k] * a + bg * (1 - a) : bg))
     }
     const seg = (p, q, col) => { const d = Math.max(1, Math.ceil(away(p, q) * 2)); for (let k = 0; k <= d; k++) dot(ox + p[0] + (q[0] - p[0]) * k / d, oy + p[1] + (q[1] - p[1]) * k / d, ...col) }
     const box = (p, s, col) => { for (let dy = -s; dy <= s; dy++) for (let dx = -s; dx <= s; dx++) dot(ox + p[0] + dx, oy + p[1] + dy, ...col) }
     box(m.pivot, 1, [90, 170, 255])
-    if (m.why) { seg([4, 4], [30, 30], [255, 40, 40]); seg([30, 4], [4, 30], [255, 40, 40]); return }
+    if (m.why) { seg([sx + 4, sy + 4], [sx + 30, sy + 30], [255, 40, 40]); seg([sx + 30, sy + 4], [sx + 4, sy + 30], [255, 40, 40]); return }
     if (m.path) m.path.slice(1).forEach((p, i) => seg(m.path[i], p, [60, 255, 120]))
     else seg(m.root, m.tip, [60, 255, 120])
     box(m.tip, 2, [255, 0, 255])

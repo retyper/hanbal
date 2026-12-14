@@ -343,6 +343,21 @@ function formationTargets(s: FieldState, qs: readonly Squad[], tu: number, tv: n
   })
 }
 
+/**
+ * 가는 쪽을 보는 대형 — 무리들이 한가운데에서 찍은 곳을 볼 때의 향으로 줄을 세운다. 옆으로만 만들어진 판에서 위아래로 가면 게걸음이던 것 (형 12-14).
+ * 앞(적 쪽)으로 가는 무리 하나는 null — 시작 줄 그대로.
+ */
+export function marchFormation(s: FieldState, groups: readonly (0 | 1 | 2 | 4 | 5)[], at: Point, line: number): { g: FieldInput['g']; u: number; v: number; formation: MoveFormation }[] | null {
+  const live = groups.flatMap(g => ordered(s, g)).filter(q => q.men > 0)
+  if (live.length === 0 || s.map.rule === 'sea') return null
+  const u = idiv(live.reduce((n, q) => n + q.u, 0), live.length), v = idiv(live.reduce((n, q) => n + q.v, 0), live.length)
+  const du = at.u - u, dv = at.v - v
+  if (du * du + dv * dv < sq(P.field.turnMarchCells * P.field.unit)) return null
+  const ahead = du > 0 && Math.abs(dv) <= Math.abs(du)
+  if (ahead) return null
+  return fieldArmyFormation(s, groups, at, nearestDir(du, dv), line)
+}
+
 export function groupMoveTargets(s: FieldState, g: number, u: number, v: number, formation?: MoveFormation): MoveTarget[] {
   return moveTargets(s, ordered(s, g), u, v, formation)
 }
@@ -352,7 +367,7 @@ function moveGroup(s: FieldState, qs: readonly Squad[], tu: number, tv: number, 
 }
 
 /** 사람이 보낸 자리를 지운다 (새 명령이 오면) */
-export function clearPost(q: Squad): void { delete q.post; delete q.sweep }
+export function clearPost(q: Squad): void { delete q.post; delete q.sweep; delete q.hunt }
 
 /** how: march 찍은 대로 곧장 · sweep 가며 닿는 적과 싸운다(어택 땅) · reform 진형 바꾸기(맞물린 대는 싸우던 적을 마저 상대하고 제자리로) */
 function applyMoves(s: FieldState, placements: readonly MoveTarget[], formation?: MoveFormation, deploy = false, how: 'march' | 'sweep' | 'reform' = 'march'): void {
@@ -576,7 +591,7 @@ const liveFoe = (s: FieldState, id: number): boolean => id >= 0 && id < s.squads
 function inputOk(s: FieldState, i: FieldInput): boolean {
   const unit = P.field.unit
   const inMap = i.u >= 0 && i.v >= 0 && i.u <= s.map.u * unit && i.v <= s.map.w * unit
-  if (i.formation && i.op !== OP_MOVE) return false
+  if (i.formation && i.op !== OP_MOVE && i.op !== OP_SWEEP) return false
   switch (i.op) {
     case OP_DUEL: return i.g === 3 && i.v === 0 && Math.abs(i.u) <= 1 && liveDuelPair(s) !== null
     case OP_FORMATION: return i.g === 0 && (i.v === 0 || (i.v === 1 && s.tick === 0)) && formationOrder(s, i.u, i.v === 1).length > 0
@@ -589,12 +604,13 @@ function inputOk(s: FieldState, i: FieldInput): boolean {
       && Number.isInteger(i.formation.width) && i.formation.width >= FORMATION_MIN_WIDTH && i.formation.width <= FORMATION_MAX_WIDTH
       && (!i.formation.wedge || i.g === 0)
       && groupMoveTargets(s, i.g, i.u, i.v, i.formation).every(p => p.clear)))
-    case OP_SWEEP: return inMap && s.mvp === 1 && i.g !== 3
+    case OP_SWEEP: return inMap && s.mvp === 1 && i.g !== 3 && (!i.formation || (Number.isInteger(i.formation.dir) && i.formation.dir >= 0 && i.formation.dir < HERO_DIRS
+      && Number.isInteger(i.formation.width) && i.formation.width >= FORMATION_MIN_WIDTH && i.formation.width <= FORMATION_MAX_WIDTH))
     case OP_AUTO: return true
     // 앞줄은 0~2 (STANCE_*) · 활·기병은 0~3 (CMD_*) — 무리마다 뜻이 다르다 (types.ts OP_STANCE)
     case OP_STANCE: return i.g < 3 && i.u >= 0 && i.u <= (i.g === 0 ? STANCE_OPEN : CMD_HEIGHT)
     case OP_ATTACK: return i.v === 0 && (liveFoe(s, i.u) ||
-      (i.u === TARGET_FLAGSHIP && i.g === 3 && s.map.rule === 'sea' && s.heroes.some(h => h.side === 1 && h.stun === 0)))
+      (i.u === TARGET_FLAGSHIP && (i.g === 3 || s.mvp === 1) && s.heroes.some(h => h.side === 1 && h.stun === 0)))
     case OP_HERO_DIR: return i.g === 3 && i.u >= 0 && i.u < HERO_DIRS && (i.v === 0 || i.v === 1)
     case OP_DASH: return i.g === 3 && i.u >= -1 && i.u < HERO_DIRS
     case OP_SKILL: return i.g === 3 && inMap
@@ -607,7 +623,7 @@ function inputOk(s: FieldState, i: FieldInput): boolean {
 
 /** Only two upright commanders within reach of a challenge can start a duel. */
 export function liveDuelPair(s: FieldState): readonly [Hero, Hero] | null {
-  if (s.mvp !== 1 || s.map.rule === 'sea' || s.end !== null || s.duelLocked) return null
+  if (s.mvp !== 1 || s.end !== null || s.duelLocked) return null
   const me = s.heroes.find(h => h.side === 0), foe = s.heroes.find(h => h.side === 1)
   if (!me || !foe || me.stun > 0 || foe.stun > 0) return null
   const reach = DUEL_REACH_CELLS * P.field.unit
@@ -696,7 +712,7 @@ function applyInput(s: FieldState, i: FieldInput): void {
   const tu = clamp(i.u, 0, lastU(s.map)), tv = clamp(i.v, 0, lastV(s.map))
   if (i.op === OP_MOVE) { moveGroup(s, ordered(s, i.g), tu, tv, i.formation); return }
   if (i.op === OP_SWEEP) {
-    applyMoves(s, moveTargets(s, ordered(s, i.g), tu, tv).map(q => q.clear ? q : { ...q, ...standNear(s, q) }), undefined, false, 'sweep')
+    applyMoves(s, moveTargets(s, ordered(s, i.g), tu, tv, i.formation).map(q => q.clear ? q : { ...q, ...standNear(s, q) }), i.formation, false, 'sweep')
     return
   }
   for (const q of members(s, 0, i.g)) {
@@ -711,6 +727,11 @@ function applyInput(s: FieldState, i: FieldInput): void {
 
 /** 무리에 「적을 쳐라」 — 손을 떼되(manual 0) 그 적만 노린다 · 그 적이 사라지면 알아서로 (retarget 이 푼다) */
 function attackGroup(s: FieldState, qs: readonly Squad[], foe: number): void {
+  if (foe === TARGET_FLAGSHIP) {
+    const h = s.heroes.find(h => h.side === 1)
+    if (h) for (const q of qs) { clearPost(q); q.manual = 0; q.foe = -1; q.target = -1; q.hunt = 1; q.order = ORD_ATTACK; q.orderTick = s.tick; q.goal = q.men > 0 ? { u: h.u, v: h.v } : null }
+    return
+  }
   const e = s.squads[foe]!, bank = banks(s)
   for (const q of qs) {
     clearPost(q)
@@ -725,6 +746,12 @@ function attackGroup(s: FieldState, qs: readonly Squad[], foe: number): void {
 
 /** 시험판(mvp)에서 사람이 쥔 편인가 — 장수를 안 따라 제자리를 지킨다 (명령한 무리만 움직인다) */
 export const still = (s: FieldState, side: 0 | 1): boolean => s.mvp === 1 && s.ai[side] === 0
+
+/** 이 대가 지금 그 장수를 칠 수 있나 — 칼은 맞붙는 거리 · 활은 사거리 안이고 막힌 데가 없을 때 */
+export function hitsHero(s: FieldState, q: Squad, h: Hero): boolean {
+  if (h.side === q.side || q.men <= 0 || q.flee === 1 || q.sleep > 0) return false
+  return q.grp === 'bows' ? inReach(s, q, h, dist2(q.u, q.v, h.u, h.v)) : heroGap2(h, q) <= sq(P.field.unit) && bladeLine(s.map, q, h)
+}
 
 /** 한 편의 산 대가 모두 자고 있나 (그 편 장수도 안 걷는다 · 45 §2-19) */
 export const sideAsleep = (s: FieldState, side: 0 | 1): boolean => s.squads.every(q => q.side !== side || q.men <= 0 || q.sleep > 0)
@@ -746,6 +773,12 @@ function retarget(s: FieldState): void {
     if (q.manual === 1 || q.men <= 0) continue
     // 무너져 달아나는 대 (장수를 안 따르는 편) — 제 진영 뒤로 (장수를 따르는 편은 army.ts place)
     if (q.flee === 1 && !follows(s, q.side)) { q.target = -1; q.goal = { u: clamp(campU(s, q.side) - fwd(q.side) * P.field.fleeBackCells * P.field.unit, 0, lastU(s.map)), v: q.v }; continue }
+    // 「적장을 쳐라」 — 적장이 서 있는 동안 쫓아간다 · 닿으면(활은 쏠 수 있으면) 서서 친다 · 쓰러지면 알아서로
+    if (q.hunt) {
+      const h = s.heroes.find(h => h.side !== q.side)
+      if (h && h.stun <= 0) { q.target = -1; q.goal = hitsHero(s, q, h) ? null : detour(s, q, h); continue }
+      delete q.hunt
+    }
     // 「적을 쳐라」 — 그 적이 살아 있으면 그 적만 (지키는 편의 경보도 안 본다 · 사람이 시킨 일이다) · 사라졌으면 알아서로
     if (q.foe >= 0 && s.squads[q.foe]!.men <= 0) q.foe = -1
     if (q.foe >= 0) { const f = s.squads[q.foe]!; q.target = f.id; q.goal = leash(s, q, detour(s, q, f), bank); continue }
@@ -814,7 +847,7 @@ export function banks(s: FieldState): [number | null, number | null] {
 /** 지키는 편(hold)의 목표를 물가 안쪽으로, 시작 자리에서 leashCells 안으로 자른다 (활도 같다 · 정수 제곱근으로 줄여 가까운 점) */
 export function leash(s: FieldState, q: Squad, goal: Point, bank: readonly [number | null, number | null]): Point {
   const cp = s.map.camps[q.side]
-  if (s.map.defense && s.ai[q.side] === 0 && (q.manual === 1 || q.foe >= 0 || q.post)) return goal
+  if (s.map.defense && s.ai[q.side] === 0 && (q.manual === 1 || q.foe >= 0 || q.hunt || q.post)) return goal
   if (!cp.hold) return goal
   const b = bank[q.side]
   const g = b === null ? goal : { u: cp.face > 0 ? Math.min(goal.u, b) : Math.max(goal.u, b), v: goal.v }
@@ -830,7 +863,7 @@ export function leash(s: FieldState, q: Squad, goal: Point, bank: readonly [numb
 /** 지키는 편이 이 자리로 가도 되나 — 한계(leash)·물가를 넘지 않거나, 넘었어도 더 나가지 않을 때만 (밀어내기·미끄러짐도 이것으로 자른다 · 45 §2-17) */
 export function holdOk(s: FieldState, q: Squad, x: number, y: number, bank: readonly [number | null, number | null]): boolean {
   const cp = s.map.camps[q.side]
-  if (s.map.defense && s.ai[q.side] === 0 && (q.manual === 1 || q.foe >= 0 || q.post)) return true
+  if (s.map.defense && s.ai[q.side] === 0 && (q.manual === 1 || q.foe >= 0 || q.hunt || q.post)) return true
   if (!cp.hold) return true
   const r2 = sq(P.field.leashCells * P.field.unit)
   const d = dist2(x, y, q.homeU, q.homeV)
@@ -847,7 +880,7 @@ export function holdOk(s: FieldState, q: Squad, x: number, y: number, bank: read
 export function detour(s: FieldState, q: Squad, e: Point): Point {
   const river = s.map.river, unit = P.field.unit
   // 적 AI만 자기 줄에서 가까운 여울을 쓴다. 사람이 찍은 이동/공격 경로는 바꾸지 않는다.
-  if (river && s.ai[q.side] === 1 && q.manual === 0 && q.foe < 0) {
+  if (river && s.ai[q.side] === 1 && q.manual === 0 && q.foe < 0 && !q.hunt) {
     const lo = river.lo * unit, hi = river.hi * unit
     const left = q.u < lo, right = q.u >= hi
     if ((left && e.u >= hi) || (right && e.u < lo) || (!left && !right)) {
@@ -1082,7 +1115,7 @@ function covered(s: FieldState, shooter: Squad, t: Squad): boolean {
 }
 /** 맞붙기 — 모든 대가 한꺼번에 치고 (순서에 안 따른다) 피해와 옆구리 맞음을 모았다가 한 번에 깎는다. 돌려주는 값: 편마다 칼날이 닿았나 (같이 닿기) */
 /** 활 q 가 거리² d 의 적 t 에 닿나 — 시험판(mvp)은 낮은 데서 높은 터 위로 쏘면 mvpBowUpReachPermille 만큼 짧다 */
-function inReach(s: FieldState, q: Squad, t: Squad, d: number, volley = false): boolean {
+function inReach(s: FieldState, q: Squad, t: Point, d: number, volley = false): boolean {
   if (groundAt(s.map, q.u, q.v) === G_RIVER) return false
   const r = fieldBowDistance(s, q, t, volley)
   return d <= r * r && woodClear(s.map, q, t)
@@ -1208,6 +1241,12 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     if (q.men <= 0 || q.sleep > 0 || q.foe < 0 || q.flee === 1) continue
     const t = s.squads[q.foe]!
     if (t.men > 0 && (q.grp === 'bows' ? inReach(s, q, t, dist2(q.u, q.v, t.u, t.v)) && !covered(s, q, t) : touching(q, t) && bladeLine(s.map, q, t))) aim[q.id] = t.id
+  }
+  // 적장을 쏘는 활 — 받은 대는 늘, 아닌 대는 쏠 적 대가 없을 때 (그 틱엔 다른 대를 안 쏜다)
+  for (const q of s.squads) {
+    const h = s.heroes.find(h => h.side !== q.side)
+    q.onHero = h && h.stun <= 0 && h.dash <= 0 && (q.hunt === 1 || (q.grp === 'bows' && aim[q.id]! < 0)) && hitsHero(s, q, h) ? 1 : undefined
+    if (q.onHero && q.grp === 'bows') aim[q.id] = -1
   }
   // 맞물림 상한 (52 §1-2) — 한 적 대를 칼날로 치는 대는 foeCapPerSquad 까지 (맞물린 대 → 몸이 가까운 차례 → 시작 자리) · 남는 대는 기다린다
   capMelee(s, aim)
@@ -1451,15 +1490,11 @@ function judge(s: FieldState): void {
   if (b0 < 0 && b1 < 0) return
   const first = b0 < 0 ? b1 : b1 < 0 ? b0 : Math.min(b0, b1)
   if (s.tick - first < ticksOf(P.field.sideBreakSec)) return
+  // 그사이 다른 편도 무너졌으면 비김 — 두 막대가 다 0 인데 한 틱 먼저 무너졌다고 지던 것 (형 12-14 「동시에 사기 0 되면 무승부 아닌가?」)
+  if (b0 >= 0 && b1 >= 0) { s.end = s.breakWhy[0] === 2 || s.breakWhy[1] === 2 ? 'morale' : 'men'; s.winner = -1; return }
   // 먼저 무너진 편이 진다 · 끝 까닭은 편 차례에 안 기댄다 — 먼저 무너진 어느 편이든 사기로 무너졌으면 사기
-  const lose: [boolean, boolean] = [b0 === first, b1 === first]
-  s.end = (lose[0] && s.breakWhy[0] === 2) || (lose[1] && s.breakWhy[1] === 2) ? 'morale' : 'men'
-  if (lose[0] !== lose[1]) { s.winner = lose[0] ? 1 : 0; return }
-  // 둘 다 같은 틱에 무너졌으면 체력 합 → 사람 × 사기 → 그래도 같으면 비김 (굴림으로 가르면 쏠림은 없어도 동전 던지기가 된다)
-  const hpOf = (side: number): number => s.squads.reduce((a, q) => a + (q.side === side ? q.hp : 0), 0)
-  const pw = (t: { men: number; morale: number }): number => t.men * t.morale
-  const byHp = hpOf(0) - hpOf(1), byPw = pw(tot[0]!) - pw(tot[1]!)
-  s.winner = byHp !== 0 ? (byHp > 0 ? 0 : 1) : byPw !== 0 ? (byPw > 0 ? 0 : 1) : -1
+  const loser = b0 >= 0 ? 0 : 1
+  s.end = s.breakWhy[loser] === 2 ? 'morale' : 'men'; s.winner = loser === 0 ? 1 : 0
 }
 
 /** 편의 산 대 가운데 (없으면 진영 자리 · u 는 편마다 반대로 반올림) */
@@ -1549,7 +1584,7 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
     // 같이 닿기 — 맡긴 대는 제 편 칼날이 닿기 전까지 가장 느린 무리 걸음으로 간다 (기병 혼자 먼저 닿지 않게 · 「적을 쳐라」를 받은 대는 제 걸음)
     // 장수를 따르는 편은 진 자리로 제 걸음 · 돌격·옆치기 들이침은 달리고 무너진 대는 도망친다 (army.ts runMul)
     const fol = follows(s, q.side)
-    const base = q.manual === 0 && q.foe < 0 && !fol && !contact[q.side] ? Math.min(speedPerSec(q.grp), march[q.side]!) : speedPerSec(q.grp)
+    const base = q.manual === 0 && q.foe < 0 && !q.hunt && !fol && !contact[q.side] ? Math.min(speedPerSec(q.grp), march[q.side]!) : speedPerSec(q.grp)
     const rm = inWater(s,q) || (q.wet??0)>0 ? MILLI : fol || mvpRider(s, q) ? runMul(s, q) : MILLI
     run[q.id] = rm > MILLI
     const raw = s.map.river ? riverMoveGoal(s, q, detour(s, q, q.goal)) : q.goal

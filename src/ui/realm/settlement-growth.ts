@@ -1,5 +1,6 @@
 import { t } from '../../i18n/index.ts'
 import { nameTable, tnFrom } from '../../i18n/names.ts'
+import { nodeIcon } from '../../realm/data/art.ts'
 import { townSprite } from '../../realm/data/town-art.ts'
 import { PALACE_NAME, SEATS, SEAT_DEFS, palaceTier, palaceWall, seatOpen, type PalaceTier } from '../../realm/palace.ts'
 import type { Realm, RNode } from '../../realm/types.ts'
@@ -27,13 +28,19 @@ export function palaceAppearance(r: Realm, n: RNode): PalaceAppearance | null {
   return { tier, name: palaceNames[tier], exterior: `town/palace-hall-${tier}.jpg`, interior: `town/palace-in-${tier}.jpg`, benefit: benefits.join(' / ') }
 }
 
+/** 지도와 고을 판에 쓰는 마을 그림 — 우리 도읍은 궁궐 단을 따라 커진다 */
+export function placeIcon(r: Realm, me: string, n: RNode): string {
+  return nodeIcon(n, n.owner === me && r.factions[me]?.capital === n.id ? palaceTier(r, me) : 1)
+}
+
 export function siteLabel(site: Site): string {
   return t('town.siteEffect', { name: WORKS[site.what].name, tier: t('pal.tier', { n: site.lv }), effect: workEffect(site.what, site.lv) })
 }
 
 interface SettlementMark {
   readonly kind: 'palace' | 'work' | 'cleared'
-  readonly art: string
+  /** 마을 그림에 얹는 작은 그림 — 도읍은 마을 그림 자체가 단을 따라 바뀌므로 없다 */
+  readonly art: string | null
   readonly label: string
 }
 
@@ -41,7 +48,7 @@ interface SettlementMark {
 export function settlementMark(r: Realm, n: RNode, sites: readonly Site[] = sitesOf(n)): SettlementMark | null {
   const palace = palaceAppearance(r, n)
   if (palace) {
-    return { kind: 'palace', art: palace.exterior,
+    return { kind: 'palace', art: null,
       label: [palace.name, t('pal.tier', { n: palace.tier }), palace.benefit].filter(Boolean).join(' · ') }
   }
   const main = sites.reduce<Site | undefined>((best, site) => best === undefined || site.lv > best.lv ? site : best, undefined)

@@ -33,20 +33,41 @@ function hash01(n: number): number {
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296
 }
 
-/** 장마 빗줄기 — 보이는 판(판 px 사각) 위로 짧은 사선 (화면 크기를 배율로 나눠 판 px 로) */
-export function drawWeather(ctx: CanvasRenderingContext2D, view: { left: number; top: number; right: number; bottom: number }, nowMs: number, zoom: number, low: boolean): void {
-  const n = Math.round(P.field.mvpRainDrops * (low ? 0.5 : 1))
-  if (n <= 0) return
-  const w = view.right - view.left, h = view.bottom - view.top
-  const len = RAIN_LEN / zoom, fall = RAIN_SPEED / zoom * nowMs / 1000
-  ctx.beginPath()
+/** 빗줄기 판 하나의 크기(화면 px) — 네 변이 이어져 어디에 깔아도 이음매가 없다 */
+const RAIN_TILE = 512
+let rainTile: HTMLCanvasElement | null = null, rainDrops = -1
+/** 빗줄기 판 — 처음 한 번만 굽는다. 줄 수는 1920×1080 화면에 mvpRainDrops 개가 보이던 촘촘함 그대로 */
+function rainOf(drops: number): HTMLCanvasElement {
+  if (rainTile !== null && rainDrops === drops) return rainTile
+  const cv = document.createElement('canvas'), T = RAIN_TILE
+  cv.width = T; cv.height = T
+  const c = cv.getContext('2d') as CanvasRenderingContext2D, n = Math.max(4, Math.round(drops * T * T / (1920 * 1080)))
+  c.strokeStyle = RAIN_COLOR; c.lineWidth = 1.2
+  c.beginPath()
   for (let i = 0; i < n; i++) {
-    const x0 = hash01(i * 2 + 1) * w, off = hash01(i * 2 + 2) * h
-    const y = (off + fall * (0.8 + 0.4 * hash01(i + 977))) % h
-    const x = (x0 - y * RAIN_SLANT + w * 4) % w
-    ctx.moveTo(view.left + x, view.top + y); ctx.lineTo(view.left + x - len * RAIN_SLANT, view.top + y + len)
+    const x = hash01(i * 2 + 1) * T, y = hash01(i * 2 + 2) * T
+    for (const ox of [0, T]) for (const oy of [0, -T]) { c.moveTo(x + ox, y + oy); c.lineTo(x + ox - RAIN_LEN * RAIN_SLANT, y + oy + RAIN_LEN) }
   }
-  ctx.strokeStyle = RAIN_COLOR; ctx.globalAlpha = 0.45; ctx.lineWidth = Math.max(1, 1.2 / zoom); ctx.stroke(); ctx.globalAlpha = 1
+  c.stroke()
+  rainTile = cv; rainDrops = drops
+  return cv
+}
+/**
+ * 장마 빗줄기 — 미리 구운 판을 두 겹(빠르기가 다르다) 깔아 내린다.
+ * 줄 수백 개를 한 경로로 매 장 새로 긋던 때는 그래픽 카드가 못 그려 화면 크기 가림판을 CPU 로 만들었고, 장마 판마다 75 → 5fps 로 떨어졌다 (형 12-14 · tools/field-trace.ts)
+ */
+export function drawWeather(ctx: CanvasRenderingContext2D, view: { left: number; top: number; right: number; bottom: number }, nowMs: number, zoom: number, low: boolean): void {
+  const drops = Math.round(P.field.mvpRainDrops * (low ? 0.5 : 1))
+  if (drops <= 0) return
+  const T = RAIN_TILE, w = (view.right - view.left) * zoom, h = (view.bottom - view.top) * zoom
+  ctx.save()
+  ctx.translate(view.left, view.top); ctx.scale(1 / zoom, 1 / zoom); ctx.globalAlpha = 0.45
+  for (const [k, speed] of [[0, 0.85], [1, 1.15]] as const) {
+    const tile = rainOf(Math.round(drops / 2)), fall = RAIN_SPEED * speed * nowMs / 1000 + k * 211
+    const y0 = fall % T - T, x0 = -((fall * RAIN_SLANT + k * 173) % T)
+    for (let y = y0; y < h; y += T) for (let x = x0; x < w; x += T) ctx.drawImage(tile, x, y)
+  }
+  ctx.restore()
 }
 
 const FLOW_COLOR = '#c8d4d4'

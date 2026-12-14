@@ -215,7 +215,9 @@ def weapon_track(L):
             # 옷 주름이 우연히 이어진 것보다 끊김 없이 길고 길이·자리가 고른 선을 고른다
             fill = (r[:, 0] / r[:, 1]).mean(); wob = np.std(r[:, 1]) / r[:, 1].mean() + 3 * np.hypot(*r[:, 3:5].std(0))
             # 진짜 무기는 길이가 고르고(흔들림 7% 안) 적어도 반은 같은 기울기다. 옷 주름·머리 타래·방울 끈은 13% 위로 흔들린다
-            if fill < (.7 if r[:, 1].mean() > .5 else .85) or wob > .30 or r[:, 1].mean() < .2 or np.std(r[:, 1]) > .10 * r[:, 1].mean(): continue
+            # 자루가 두 손과 몸에 가려 끊겨도, 키의 절반이 넘는 선이 모든 칸에서 길이와 기울기가 같으면 그것이 무기다(호진 12-14: 도끼 자루 34도를 버리고 망토 깃을 짚었다)
+            rigid = n == len(L) and r[:, 1].min() > .5 and np.ptp(adiff(r[:, 2], r[0, 2])) < 3
+            if fill < (.55 if rigid else .7 if r[:, 1].mean() > .5 else .85) or wob > .30 or r[:, 1].mean() < .2 or np.std(r[:, 1]) > .10 * r[:, 1].mean(): continue
             if max((np.abs(adiff(r[:, 2], a)) < 2.5).sum() for a in r[:, 2]) < len(L) / 2: continue
             sc = fill + 1.2 * min(r[:, 1].mean(), .6) - 1.5 * wob
             if best is None or sc > best[0]: best = (sc, row)

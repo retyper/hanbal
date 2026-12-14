@@ -108,7 +108,7 @@ function mvpCardHtml(base: string, touch: boolean): string {
   const img = (p: string): string => `<img src="${base}${p}" alt="">`
   // 1 앞줄 · 2 활 · 3 위 날개 · 4 아래 날개 · 5 장수
   const pick = ['1', '2', '3', '4', '5', '6'].map(n => `<kbd>${n}</kbd>`).join('') + `<span>${t('field.mvp.pick')}</span><b class="arr">→</b><span>${t('field.mvp.flags')}</span>` + ['Q', 'W', 'E', 'R'].map(n => `<kbd>${n}</kbd>`).join('')
-  const order = `<i class="mouse"></i><span>${t('field.mvp.order')}</span><kbd>Shift</kbd><span>${t('field.mvp.chain')}</span>`
+  const order = `<span>${t('field.mvp.box')}</span><i class="mouse"></i><span>${t('field.mvp.order')}</span><kbd>Shift</kbd><span>${t('field.mvp.chain')}</span>`
   const pause = `<kbd>Space</kbd><span>${t('field.mvp.pause')}</span>`
   const arr = '<b class="arr">▶</b>'
   const beats = img('icon/unit-spear.png') + arr + img('icon/unit-buyeo-cavalry.png') + arr + img('icon/unit-archer.png') + arr + img('icon/unit-spear.png')
