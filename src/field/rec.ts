@@ -2,7 +2,7 @@
  * 입력 기록 — 한 줄 `b36(틱),g,op,b36(u),b36(v)` 를 `;` 로 잇는다 (열전 src/raid/runlog.ts 의 b36 줄이기를 본받음).
  * 화면은 틱 번호만 적어 sim 에 넘긴다 (화면 상태가 sim 에 새지 않는다). 한 판 평균 20~60줄 · 1KB 안쪽.
  */
-import { OP_MOVE, type FieldInput, type InputGroup } from './types.ts'
+import { OP_MOVE, OP_SWEEP, type FieldInput, type InputGroup } from './types.ts'
 
 const b36 = (n: number): string => n.toString(36)
 const NUM = /^-?[0-9a-z]+$/
@@ -19,7 +19,7 @@ export function parse(text: string): FieldInput[] | null {
     const f = line.split(',')
     if ((f.length !== 5 && f.length !== 7 && f.length !== 8) || !NUM.test(f[0]!) || !/^[0-5]$/.test(f[1]!) || !/^[0-9]+$/.test(f[2]!) || !NUM.test(f[3]!) || !NUM.test(f[4]!)) return null
     const op = Number(f[2])
-    if (f.length > 5 && (op !== OP_MOVE || !NUM.test(f[5]!) || !NUM.test(f[6]!) || (f.length === 8 && f[7] !== "1"))) return null
+    if (f.length > 5 && ((op !== OP_MOVE && op !== OP_SWEEP) || !NUM.test(f[5]!) || !NUM.test(f[6]!) || (f.length === 8 && f[7] !== "1"))) return null
     const formation = f.length > 5 ? { dir: parseInt(f[5]!, 36), width: parseInt(f[6]!, 36), ...(f.length === 8 ? { wedge: true as const } : {}) } : undefined
     out.push({ tick: parseInt(f[0]!, 36), g: Number(f[1]) as InputGroup, op, u: parseInt(f[3]!, 36), v: parseInt(f[4]!, 36), ...(formation ? { formation } : {}) })
   }

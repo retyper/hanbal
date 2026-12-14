@@ -2,6 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createField, marchFormation, members, stepField } from '../../src/field/sim.ts'
+import { hashField } from '../../src/field/state.ts'
+import { parse, serialize } from '../../src/field/rec.ts'
 import { openMap } from '../../src/field/map.ts'
 import { HERO_DIR, OP_ATTACK, OP_MOVE, OP_SWEEP, TARGET_FLAGSHIP, type FieldInput, type LiveSetup, type LiveSide } from '../../src/field/types.ts'
 import { groupsInBox } from '../../src/field/pickmodel.ts'
@@ -57,4 +59,21 @@ test('다 무너지기 전에 두 편이 모두 무너지면 비긴다', () => {
   while (s.end === null && s.tick < 30 * P.field.hz) stepField(s, [])
   assert.equal(s.winner, -1)
   assert.equal(s.end, 'morale')
+})
+
+test('받아들인 명령은 무엇이든 기록에서 다시 읽히고 같은 판이 된다 (공격 이동의 줄 모양이 빠져 전투 결과가 거부될 뻔했다 · 12-14)', () => {
+  const setup = battle(), s = createField(setup), u = members(s, 0, 0)[0]!.u
+  const plan = marchFormation(s, [0, 1], { u, v: 10 * unit }, 0)!
+  stepField(s, plan.map(p => ({ tick: 0, op: OP_SWEEP, ...p }) as FieldInput))
+  for (let i = 0; i < 20 * P.field.hz; i++) stepField(s, [])
+  stepField(s, plan.map(p => ({ tick: s.tick, op: OP_MOVE, ...p }) as FieldInput))
+  stepField(s, [{ tick: s.tick, g: 2, op: OP_ATTACK, u: TARGET_FLAGSHIP, v: 0 } as FieldInput])
+  for (let i = 0; i < 20 * P.field.hz; i++) stepField(s, [])
+  assert.equal(s.log.dropped, 0)
+  assert.ok(s.log.accepted.some(i => i.op === OP_SWEEP && i.formation))
+  const log = parse(serialize(s.log.accepted))
+  assert.deepEqual(log, s.log.accepted)
+  const again = createField(setup)
+  while (again.tick < s.tick) stepField(again, log!.filter(i => i.tick === again.tick))
+  assert.equal(hashField(again), hashField(s))
 })
