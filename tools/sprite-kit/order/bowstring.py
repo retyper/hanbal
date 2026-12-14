@@ -20,7 +20,7 @@ for act in GRID:
         grip = cells.get(str(i)); x0, y0 = i % cols * W, i // cols * H; cell = sheet.crop((x0, y0, x0 + W, y0 + H)); a = np.asarray(cell).copy()
         if not a[..., 3].any(): continue
         (hx, hy), tips = bow(a)
-        if isinstance(grip, dict): tips = [tuple(t) for t in grip['tips']]; (hx, hy), grip = grip['hand'], None  # 옷·몸에 겹쳐 못 찾은 칸은 손으로 찍는다
+        if isinstance(grip, dict): tips = [tuple(t) for t in grip['tips']]; (hx, hy), grip = grip['hand'], grip.get('grip')  # 옷·몸에 겹쳐 못 찾은 칸은 손으로 찍는다
         if not tips or not grip and not 60 < math.dist(*tips) < 130: print(f'{name} {act} {i + 1}번: 활 끝을 못 찾음 {tips}'); continue
         over = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(over)
         if grip and len(grip) == 4: tips[0] = tuple(grip[2:])  # 활 윗고자가 머리 깃에 닿은 칸은 손으로 찍은 자리를 쓴다

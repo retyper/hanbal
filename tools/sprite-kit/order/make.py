@@ -49,18 +49,20 @@ def drawn(n):  # 주문서가 생기기 전에 그린 장수: 이름과 무기�
     return {'name': m[1], 'kit': m[2], 'look': 'ref/same.png 에 있는 바로 그 어른이다.', 'wear': '옷과 신과 장신구는 모두 ref/same.png 그대로다.', 'weapon': f'{m[3]}. 모양과 길이는 ref/same.png 그대로다'}
 for n in names:
     h = heroes.get(n) or drawn(n); D = out / n; R = D / 'ref'; R.mkdir(parents=True, exist_ok=True); (D / 'out').mkdir(exist_ok=True); body = BODY[h['kit']]
-    if 'idle' in actions: Image.open(PUB / 'bust-hd' / (h['bust'] + '.jpg')).save(R / 'portrait.png')
+    if 'idle' in actions: Image.open(PUB / ('awaken-hd' if 'awake' in h else 'bust-hd') / (h['bust'] + '.jpg')).save(R / 'portrait.png')
+    if 'idle' in actions and 'awake' in h: b = h['awake']; onbg(Image.open(PUB / f'anim-px/gen-{b}.png').convert('RGBA').crop((0, 0, 208, 160)).resize((832, 640), 0)).save(R / 'base.png')  # 각성은 같은 사람이 옷만 갈아입은 것이다
     if 'idle' in actions: s = Image.open(PUB / f'anim-px/gen-{n}.png').convert('RGBA').crop((0, 0, 208, 160)); onbg(s.resize((832, 640), 0)).save(R / 'now.png')
     if 'idle' in actions: m = Image.open(PUB / 'anim-px/gen-malgalgi.png').convert('RGBA').crop((0, 0, 208, 160)); onbg(m.resize((832, 640), 0)).save(R / 'style.png')
     if actions == ['dash'] and not (R / 'same.png').exists(): onbg(Image.open(PUB / f'anim-px/gen-{n}.png').convert('RGBA').crop((0, 0, 208, 160)).resize((832, 640), 0)).save(R / 'same.png')
     if actions != ['idle'] and not (R / 'same.png').exists(): sys.exit(f'{n}: 합격한 서 있는 그림 ref/same.png 이 먼저 있어야 합니다')
-    T = [f"# {h['name']} 전투 그림 (그림만 만든다)", '', '너의 일은 **그림 생성뿐**이다. 자르기, 붙이기, 크기 맞추기, 저장소 수정, 판정은 하지 않는다. 내장 이미지 생성 도구만 쓰고 API 는 부르지 않는다. 쓰는 곳은 이 폴더의 out/ 뿐이다.', '', f"## 이 사람\n{h['look']}\n{h['wear']}\n무기: {h['weapon']}.", '', '늘 오른쪽의 적을 본다(살짝 보는 사람 쪽으로 열린 옆모습). **가까운** 팔다리 = 보는 사람 쪽(이 사람의 오른팔, 오른다리). **먼** 팔다리 = 몸 너머(왼팔, 왼다리).', '', '## 모든 장이 지킬 것'] + ['- ' + (BENT if h['kit'] == 'bow' and '휘거나 꺾이지' in r['say'] else r['say']) for r in rules['all'] if 'same.png' not in r['say'] or actions != ['idle']]
+    T = [f"# {h['name']} 전투 그림 (그림만 만든다)", '', '너의 일은 **그림 생성뿐**이다. 자르기, 붙이기, 크기 맞추기, 저장소 수정, 판정은 하지 않는다. 내장 이미지 생성 도구만 쓰고 API 는 부르지 않는다. 쓰는 곳은 이 폴더의 out/ 뿐이다.', '', f"## 이 사람\n{h['look']}\n{h['wear']}\n무기: {h['weapon']}.", '', '늘 오른쪽의 적을 본다(살짝 보는 사람 쪽으로 열린 옆모습). **가까운** 팔다리 = 보는 사람 쪽(이 사람의 오른팔, 오른다리). **먼** 팔다리 = 몸 너머(왼팔, 왼다리).', '', '## 모든 장이 지킬 것'] + (['- ' + r['say'] for r in rules['awake'] if actions == ['idle'] or r['by'] in ('awake-diff 살 · 눈', '눈')] if 'awake' in h else []) + ['- ' + (BENT if h['kit'] == 'bow' and '휘거나 꺾이지' in r['say'] else r['say']) for r in rules['all'] if 'same.png' not in r['say'] or actions != ['idle']]
     for a in actions:
         c, r = GRID[a]; refs = ['ref/same.png = 이 사람(얼굴, 머리, 옷, 빛깔, 신, 무기, 비율, 그림 결은 여기서만)']
         if a == 'idle':
             refs = ['ref/portrait.png = 이 사람의 얼굴, 머리 모양, 옷 빛깔', 'ref/now.png = 선 자세, 무기를 쥔 손, 몸 크기, 아래옷 짜임', 'ref/style.png = 다른 사람. 그림 결(또렷한 도트 명암, 짙은 한 겹 윤곽)과 머리와 몸의 비율만 본다. 옷과 얼굴과 자세는 따르지 않는다']; rows = ['숨을 들이쉬기 전, 가만히 선다', '가슴과 어깨가 조금 올라간다', '가장 높이 들이쉰 때, 머리카락 끝이 조금 흔들린다', '숨을 내쉬며 내려온다']
             mann(body, 'idle', (0,), 1, str(R / 'pose-idle.png')); refs[1] = 'ref/pose-idle.png = 선 자세(발 벌림, 무릎, 두 손). 인형의 주황은 가까운 팔다리, 파랑은 먼 팔다리다. 인형의 생김새는 따르지 않는다'
-            refs[0] = ('ref/portrait.png = 얼굴 생김새 / ref/design.png = 이 사람의 머리, 옷, 빛깔, 신, 무기(뻣뻣한 자세는 버린다)') if (R / 'design.png').exists() else refs[0] + ' / ref/now.png = 아래옷 짜임과 무기'
+            if 'awake' in h: refs[2] = 'ref/base.png = **바로 이 사람의 평소 모습.** 얼굴, 머리와 몸의 비율, 키, 손 크기, 그림 결은 이것을 그대로 따른다. 옷과 머리 장식은 따르지 않는다 / ref/style.png = 다른 사람. 도트 알의 잘기, 짙은 한 겹 윤곽, 네댓 단계 명암만 이 그림처럼'
+            refs[0] = ('ref/portrait.png = 얼굴 생김새 / ref/design.png = 이 사람의 머리, 옷, 빛깔, 신, 무기(뻣뻣한 자세는 버린다)') if (R / 'design.png').exists() else refs[0] + ' / ref/now.png = 아래옷 짜임과 무기' if 'awake' not in h else 'ref/portrait.png = 각성한 얼굴과 기세. 옷은 위의 글을 따른다'
         else:
             p = str(R / f'pose-{a}.png')
             if a == 'walk': mann(body + '+sori', 'walk', range(8), c, p); rows = [l + ' ' for l in LEG]
