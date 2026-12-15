@@ -631,7 +631,9 @@ body .stage-pick button[data-stage] img.emblem{width:clamp(26px,6vh,44px);height
 .stall #mk-buy em{font-style:normal;font-family:var(--num);color:#ffd36a}
 .stall #mk-buy.poor{filter:grayscale(.6) brightness(.8)}
 @keyframes mkc-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.stall .mk-say{position:absolute;left:24%;top:30%;z-index:4;max-width:max(160px,15.5cqw);margin:0;padding:max(6px,.5cqw) max(10px,.9cqw);border:10px solid transparent;border-image:url('/realm/ui/card.png') 22 fill / 10px stretch;font-family:var(--serif);font-weight:700;font-size:max(13px,1.2cqw);line-height:1.4;color:#f3e8d2;word-break:keep-all;filter:drop-shadow(0 .4cqw .6cqw #0009);pointer-events:none}
+.stall .mk-say{position:absolute;left:24%;top:30%;z-index:4;max-width:max(190px,18cqw);min-width:max(120px,10cqw);margin:0;padding:1.05em 1.5em 1.75em 1.7em;background:url('/realm/raid/keep-bubble-left.webp') center/100% 100% no-repeat;text-align:center;font-family:var(--serif);font-weight:700;font-size:max(13px,1.2cqw);line-height:1.35;color:#3a2312;word-break:keep-all;filter:drop-shadow(0 .4cqw .6cqw #0009);pointer-events:none}
+/* 건드리면 「흡!」: 뾰족 풍선 (형 12-15 「말풍선이랑 대사도」) */
+.stall .mk-say.hup{background-image:url('/realm/raid/keep-bubble-hup.webp');padding:1.5em 2.1em 1.95em 2.1em;color:#5a1d10}
 .stall .mk-say.pop{animation:mkc-up .25s ease-out}
 .stallshop .stall-top{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:8px 10px;background:linear-gradient(#0b0907e6,#0b090700);pointer-events:none}
 .stallshop .stall-top>*{pointer-events:auto}
@@ -647,3 +649,8 @@ body .stage-pick button[data-stage] img.emblem{width:clamp(26px,6vh,44px);height
 #shop.stallup{background:#0b0907;backdrop-filter:none;overflow:hidden}
 #shop.stallup .stall.dim{pointer-events:none;filter:blur(3px) brightness(.45)}
 #shop.stallup>.panel{position:relative;z-index:1}
+/* 상인을 건드림 (형 12-15 「흔들림(햅틱과 이미지 떨림)」) — 움찔: 뒤로 빠지며 잘게 떨림 · 좋아함: 몸을 꼬듯 천천히 두어 번 흔들림 */
+.stall .mk-keep.flinch{animation:keep-flinch .42s cubic-bezier(.2,.8,.3,1)}
+.stall .mk-keep.swoon{animation:keep-swoon .9s ease-in-out}
+@keyframes keep-flinch{0%{transform:none}12%{transform:translate(-2.2%,1%) rotate(-1.6deg) scale(.985)}24%{transform:translate(1.6%,.6%) rotate(1.2deg)}36%{transform:translate(-1.4%,.8%) rotate(-1deg)}48%{transform:translate(1%,.4%) rotate(.7deg)}62%{transform:translate(-.6%,.2%) rotate(-.4deg)}78%{transform:translate(.3%,0)}100%{transform:none}}
+@keyframes keep-swoon{0%{transform:none}22%{transform:rotate(-2.2deg) translateY(.6%)}46%{transform:rotate(1.8deg) translateY(-.4%) scale(1.01)}68%{transform:rotate(-1.2deg)}86%{transform:rotate(.6deg)}100%{transform:none}}

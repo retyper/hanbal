@@ -119,6 +119,12 @@ export type FeelTier = keyof typeof HAEBI_FEEL_TIERS.tiers
  * fieldHurt 본편 싸움에서 우리 장수가 크게 맞을 때(겨루기 짐·쓰러짐) ms · win 이김 · bigWin 대승(본편 몰아냄) — 떨기·쉬기 ms 번갈아
  * 아이폰 사파리는 진동이 없어 조용히 넘어간다. 끄기는 본편 설정(hanbal.realm.haptics)
  */
+/**
+ * 장터 상인 손맛 (형 12-15 「터치하면 가슴을 가리면서 흡! 약간 싫어하는 · 산 뒤 터치하면 약간 좋아하는 소리 · 흔들림(햅틱과 이미지 떨림)」)
+ * coverBuzz 안 산 손님이 건드림(짧게 한 번) · likeBuzz 산 뒤(잔잔히 두근) · voice 목소리 크기 · holdMs 그 얼굴이 머무는 시간
+ * 말 상자는 lineBase + 글자 × linePerChar ms (lineMin~lineMax) 뒤 걷힌다
+ */
+export const MARKET_KEEP = { coverBuzz: [45], likeBuzz: [18, 60, 18, 60, 34], voice: .95, holdMs: 1900, lineBase: 1800, linePerChar: 90, lineMin: 2600, lineMax: 5200 } as const
 export const HAPTICS = {
   hurt: [15, 40], hurtFull: .15, hurtGap: 180, fieldHurt: 40,
   win: [30, 40, 30, 40, 60, 60, 120], bigWin: [30, 40, 30, 40, 30, 40, 60, 60, 60, 60, 160],

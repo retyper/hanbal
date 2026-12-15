@@ -13,7 +13,7 @@ import { slingTurnAt } from './signature-moves.ts'
  * 기술 계단(11-19 형: 「기술 쓸 때 사운드·햅틱 · 크리티컬은 핑 · 초반 사운드 너무 심하면 안 됨 · 진각성은 더 임팩트」): 비기 < 각성 비기 < 진각성 비기 · 크리티컬 「핑」 — HAEBI_FEEL_TIERS · 진동은 frame 이 돌려주는 사건으로 화면이 낸다.
  * 소리 끔·크기는 본편 설정(hanbal.realm.mute · hanbal.realm.volume.*)을 따른다. 출처: public/realm/sfx/CREDITS.txt · public/sfx/CREDITS.txt
  */
-import { HAEBI_SOUND as V, HAEBI_IMPACT as IMPACT, HAEBI_FEEL_TIERS as F, HAEBI_ULT as U, HAEBI_AWAKEN_ULT as AC, HAEBI_JACKPOT as JP, HAEBI_KO as KO, HAEBI_BOSS_VOICE as BV, HAEBI_BOSS_BEAST as BB, type FeelTier } from '../tune/params.ts'
+import { HAEBI_SOUND as V, HAEBI_IMPACT as IMPACT, HAEBI_FEEL_TIERS as F, HAEBI_ULT as U, HAEBI_AWAKEN_ULT as AC, HAEBI_JACKPOT as JP, HAEBI_KO as KO, HAEBI_BOSS_VOICE as BV, HAEBI_BOSS_BEAST as BB, type FeelTier , MARKET_KEEP as MK } from '../tune/params.ts'
 import { SPEAR_WHIP_START } from './skill-motion.ts'
 import { collectedOrbs, type HaebiRun, type Kit } from './haebi.ts'
 import { slamWatcher } from './slam-watch.ts'
@@ -83,6 +83,9 @@ const VOICE = {
   boss_f_laugh: [1, 2, 3, 4, 5, 6].map(n => `${X}boss_f_laugh_${n}.ogg`),   // 1~3 루미 · 4~6 레다 (11-24 형 「어떤 건 루미 어떤 건 레다」)
   boss_f_hurt: [] as string[],   // 11-24 형 「여자 보스는 맞을 때마다 신음할 필요가 없어」 — 파일을 두지 않는다(who 의 hurt 도 꺼 둠)
   boss_f_scream: [X + 'boss_f_scream_1.ogg', X + 'boss_f_scream_2.ogg'],   // 레다 (11-24 형 「꼬리만 레다로」)
+  /** 장터 상인 (형 12-15) — 안 산 손님이 건드리면 「흡!」 · 산 뒤엔 좋아하는 소리. 파일이 없으면 빈 묶음이라 소리도 404 도 없다 */
+  keep_hup: [1, 2, 3].map(n => `${X}keep_hup_${n}.ogg`),   // 레다 「흡!」 (AI 스튜디오 TTS 12-15)
+  keep_like: [1, 2, 3].map(n => `${X}keep_like_${n}.ogg`),   // 레다 「흐응…」
 } as const
 type Voice = keyof typeof VOICE
 const BOSS_F: ReadonlySet<Voice> = new Set(['boss_f_laugh', 'boss_f_hurt', 'boss_f_scream'])
@@ -343,6 +346,8 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       burst: (tier: number) => { sfx(CHEST_JINGLE[Math.max(0, Math.min(CHEST_JINGLE.length - 1, tier))]!, JP.view.jingleVol); if (tier >= CHEST_JINGLE.length - 1) sfx('skillHit', JP.view.jingleVol) },
       freeze: () => sfx('chestFreeze', JP.view.freezeVol),
     },
+    /** 장터 상인을 건드렸다 — 안 산 손님 「흡!」 · 산 뒤 좋아하는 소리 (raid-main keepTouch) */
+    keep: (warm: boolean) => say(warm ? 'keep_like' : 'keep_hup', MK.voice),
     /** 파일을 다 풀었나 (들어 보기 · 시험) */
     ready: () => ready,
     /**

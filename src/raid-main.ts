@@ -13,7 +13,7 @@ import { runFrame, speedOf, nextSpeed, speedLevel } from './raid/speed.ts'
 import { RaidFeel } from './raid/impact.ts'
 import { RaidEnding } from './raid/ending.ts'
 import { drawEnding } from './raid/ending-view.ts'
-import { HAEBI_END as END } from './tune/params.ts'
+import { HAEBI_END as END, MARKET_KEEP as MK } from './tune/params.ts'
 import { HAEBI_JACKPOT as JACKPOT, HAEBI_CHAMPION as CHAMP } from './tune/params.ts'
 import { HAEBI_CAP_VIEW as CAP_VIEW, HAEBI_BOSS_CHEST as BOSS_CHEST } from './tune/params.ts'
 import { ChestShow, chestShowWarmHtml } from './raid/chest-show.ts'
@@ -557,21 +557,21 @@ const goodArt = (k: GoodKey) => `${import.meta.env.BASE_URL}realm/relic/${GD.ite
  * 물건을 누르면 고른 것이 들리고 상인이 그쪽을 가리키며 설명 상자 · 「사기」. 상인을 누르면 놀리는 얼굴. 모자라면 삐죽 · 사면 두 팔 벌려 웃음.
  * 사례: Slay the Spire 상인(물건을 바닥에 펼쳐 값 붙임 · 상인을 누르면 말) · Hades 카론(사면 반응) · 다키스트 던전 상점(가게 그림 위 물건)
  */
-type KeepPose = 'idle' | 'happy' | 'tease' | 'pout' | 'point'
+type KeepPose = 'idle' | 'happy' | 'tease' | 'pout' | 'point' | 'cover' | 'like'
 const keepSrc = (p: KeepPose) => `${import.meta.env.BASE_URL}realm/raid/merchant-${p}.webp`
 const STALL = `${import.meta.env.BASE_URL}realm/raid/stall-`
 let keepPose: KeepPose = 'idle', keepTimer = 0, keepLineTimer = 0, keepPokes = 0
 let mkPick: GoodKey | null = null
-const keepLine = (k: 'greet' | 'poke' | 'pick' | 'poor' | 'buy' | 'full' | 'roll' | 'sold', name = '', n = 0): string =>
-  t(`raid.keep.${k}${n % (k === 'poke' ? 4 : k === 'greet' || k === 'buy' || k === 'pick' ? 3 : 2)}` as Parameters<typeof t>[0], { name })
+const keepLine = (k: 'greet' | 'cover' | 'like' | 'pick' | 'poor' | 'buy' | 'full' | 'roll' | 'sold', name = '', n = 0): string =>
+  t(`raid.keep.${k}${n % (k === 'cover' || k === 'like' ? 4 : k === 'greet' || k === 'buy' || k === 'pick' ? 3 : 2)}` as Parameters<typeof t>[0], { name })
 /** 상인의 얼굴과 말 — 잠깐 바꿨다가 기본으로 돌아온다 (말 상자도 걷힌다 · 메모리 「알림은 반드시 걷힌다」) */
-function keepSay(pose: KeepPose, line: string, ms = Math.min(5200, Math.max(2600, 1800 + line.length * 90))): void {
+function keepSay(pose: KeepPose, line: string, ms = Math.min(MK.lineMax, Math.max(MK.lineMin, MK.lineBase + line.length * MK.linePerChar)), move: 'cheer' | 'flinch' | 'swoon' = 'cheer'): void {
   keepPose = pose
   const el = document.querySelector<HTMLImageElement>('#shop .mk-keep'), say = document.querySelector<HTMLElement>('#shop .mk-say')
-  if (el) { el.src = keepSrc(pose); el.classList.remove('cheer'); void el.offsetWidth; el.classList.add('cheer') }
-  if (say) { say.textContent = line; say.hidden = false; say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop') }
+  if (el) { el.src = keepSrc(pose); el.classList.remove('cheer', 'flinch', 'swoon'); void el.offsetWidth; el.classList.add(move) }
+  if (say) { say.textContent = line; say.hidden = false; say.classList.toggle('hup', move === 'flinch'); say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop') }
   clearTimeout(keepTimer); clearTimeout(keepLineTimer)
-  if (pose !== 'idle') keepTimer = window.setTimeout(() => { keepPose = 'idle'; const e = document.querySelector<HTMLImageElement>('#shop .mk-keep'); if (e) e.src = keepSrc('idle') }, Math.min(ms, 1800))
+  if (pose !== 'idle') keepTimer = window.setTimeout(() => { keepPose = 'idle'; const e = document.querySelector<HTMLImageElement>('#shop .mk-keep'); if (e) e.src = keepSrc('idle') }, Math.min(ms, MK.holdMs))
   keepLineTimer = window.setTimeout(() => { const e = document.querySelector<HTMLElement>('#shop .mk-say'); if (e) e.hidden = true }, ms)
 }
 const SPOTS = [44, 58.5, 73, 87.5] // 물건 넷의 가로 자리(가게 그림 폭 %) — 왼쪽 3분의 1 은 상인
@@ -614,9 +614,16 @@ function renderMarket() {
     if (to) playBuyFx({ host: $('shop'), from, to, goldEl: $('shop').querySelector('.stall-gold'), oldGold, newGold: meta.gold, coinHtml: COIN, label: goodName(k), level: 1, maxed: false, rise: `${goodName(k)}!` })
     sound.unlock(); sound.buy(buyArrive(1), false)
   }
-  $('shop').querySelector<HTMLButtonElement>('.mk-keepb')!.onclick = () => { keepPokes++; keepSay('tease', keepLine('poke', '', keepPokes)) }
+  // 상인을 건드림 (형 12-15) — 이번 장터에서 산 게 없으면 가슴을 가리며 「흡!」 움찔 · 산 뒤면 발그레 좋아함 · 둘 다 폰 떨림
+  $('shop').querySelector<HTMLButtonElement>('.mk-keepb')!.onclick = () => {
+    const warm = meta.market.sold.length > 0
+    keepPokes++
+    keepSay(warm ? 'like' : 'cover', keepLine(warm ? 'like' : 'cover', '', keepPokes), undefined, warm ? 'swoon' : 'flinch')
+    sound.unlock(); sound.keep(warm)
+    haptics().buzz(warm ? MK.likeBuzz : MK.coverBuzz)
+  }
   $('shop').querySelectorAll<HTMLButtonElement>('[data-back]').forEach(b => b.onclick = () => { if (returnGood(meta, Number(b.dataset.back))) { saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu() } })
-  $('mk-roll').onclick = () => { if (!rerollMarket(meta)) { nudge($('mk-roll')); keepSay('pout', keepLine('poor', '', meta.runs)); return } mkPick = null; saveMeta(meta); renderShop(); $('shop').querySelector('.stall')?.classList.add('rolled'); keepSay('point', keepLine('roll', '', meta.market.rolls ?? 0)); sound.unlock(); sound.buy(buyArrive(0), false) }
+  $('mk-roll').onclick = () => { if (!rerollMarket(meta)) { nudge($('mk-roll')); keepSay('pout', keepLine('poor', '', meta.runs)); return } mkPick = null; saveMeta(meta); renderShop(); $('shop').querySelector('.stall')?.classList.add('rolled'); keepSay('tease', keepLine('roll', '', meta.market.rolls ?? 0)); sound.unlock(); sound.buy(buyArrive(0), false) }
   $('close-shop').onclick = () => { $('shop').hidden = true; $('shop').classList.remove('stallshop'); mkPick = null; clearTimeout(keepTimer); clearTimeout(keepLineTimer) }
   if (fresh) keepSay('idle', keepLine('greet', '', meta.runs))
   keyHints(root)
