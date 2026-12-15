@@ -2,7 +2,7 @@
 import type { PackedZone } from './index.ts'
 
 export const ZONE: PackedZone = {
-  hash: "69668c52",
+  hash: "af79f2e7",
   w: 989,
   h: 727,
   size: { "tut-acha": 1, "tut-gaetgol": 1, "tut-galdae": 1, "tut-michuhol-cap": 1.1, "tut-sodo": 0.7, "tut-solmoe": 0.85, "tut-wirye-cap": 1.3 },

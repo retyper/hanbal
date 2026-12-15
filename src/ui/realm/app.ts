@@ -162,7 +162,7 @@ import { reportEn } from '../../i18n/story-en.ts'
 import { openCredits } from './credits.ts'
 import { playEnding, playOpening } from './opening.ts'
 import { playTrailer } from './trailer.ts'
-import { BOARDS, FRONT_CSS, PROLOGUE_STEPS, cutImg, prologueBeats, chronicleOf, customsHtml, winNeed, boardHtml, detailHtml, endingHtml, firstNation, sideNation, pickable, prologueHtml, slotsHtml, titleHtml, type FrontKit, type History, type SlotInfo } from './front.ts'
+import { TIER_TINT, goalBeats, BOARDS, FRONT_CSS, PROLOGUE_STEPS, cutImg, prologueBeats, chronicleOf, customsHtml, winNeed, boardHtml, detailHtml, endingHtml, firstNation, sideNation, pickable, prologueHtml, slotsHtml, titleHtml, type FrontKit, type History, type SlotInfo } from './front.ts'
 import { SCENE_SOUND, VOLUME_CSS, makeMusic, playOnce, preRoll, setSoundVolume, snd, sndFile, soundVolume, tapSlot, volumeRowsHtml, warmOnce } from './sound.ts'
 import { exileArt, exileBeats, fugitiveBeats, quarrelArt, quarrelBeats, romanceBeats, romanceFlip, sayOfBeat } from './card-lines.ts'
 import { HERO_POOL } from '../../realm/data/heroes-pool.ts'
@@ -7478,7 +7478,6 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }
 
   /** 칭호 동그라미 빛 — 촌장의 흙빛에서 천손의 붉은 금빛으로 오른다 (나라 정하기 화면 .trow::before) */
-  const TIER_TINT = ['#a98a5c', '#c2a064', '#d9b56a', '#e8c55e', '#f0b04a', '#f08a3e', '#ff5a4a']
   function tierHtml(region: RegionId): string {
     const open = tierOpen(region)
     const pick = selectedTier(region)
@@ -7486,6 +7485,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // 동행 수도 단계마다 다르다 — 고를 때 보이게 (형 10-24: "난이도에 따라 데려갈 장수 숫자가 변하면 선택할 때 알려 줘야")
     // 가로 화면에서 촌장부터 천손까지 두 줄로 보여 준다.
     const last = region === 'tutorial' ? 0 : TIER_MAX
+    const wonUp = front?.kind === 'detail' && front.region === region ? nationWon(region, front.id) : 0
     let h = `<div class="tierp"><b>${tr('tp.head')}</b><div class="tlist">`
     for (let t = 0; t <= last; t++) {
       const carry = retainMaxOf(t)
@@ -7493,7 +7493,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const grade = (LEVEL_LINE[t] ?? '').split(':', 1)[0] ?? ''
       const body = `<b>${t > open ? '<i class="lk">🔒</i> ' : ''}${esc(levelName(t))}<span>${esc(grade)}</span></b><small>${carryText}</small>`
       h += t <= open
-        ? `<button class="trow${t === pick ? ' on' : ''}${t === TIER_MAX ? ' apex' : ''}" data-act="tier-pick" data-v="${t}" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}" aria-pressed="${t === pick}" title="${esc(LEVEL_LINE[t] ?? '')}">${body}</button>`
+        ? `<button class="trow${t === pick ? ' on' : ''}${t === TIER_MAX ? ' apex' : ''}${t >= 1 && t <= wonUp ? ' won' : ''}" data-act="tier-pick" data-v="${t}" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}" aria-pressed="${t === pick}" title="${esc(LEVEL_LINE[t] ?? '')}">${body}</button>`
         : `<button class="trow locked" data-act="busy" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}"${noBtn(tr('tp.locked'))}>${body}</button>`
     }
     const note = pick === undefined ? '' : LEVEL_LINE[pick] ?? '' // 「난이도를 고르면 설명을 볼 수 있습니다」 뺌 (12-09 unslop K1)
@@ -9020,8 +9020,37 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }
   function nationTurn(step: number): void {
     if (front?.kind !== 'detail' || pickable(KIT, front.region).length < 2) return
+    // 형 12-16 「화살표로 넘어가면 쓱 하고 한번에 등장하지 않고 깜빡거리면서 나타나는게 짜증남」 — 판 전체를 새로 그리면
+    // 그림(배경·옛 지도·초상)이 풀리기 전 한두 틀이 비었다. 옛 화면을 덮개로 남겨 두고 새 그림이 다 풀린 뒤 한 번에 걷는다.
+    root.querySelectorAll('.front-ghost').forEach((g) => g.remove())
+    const old = root.querySelector<HTMLElement>('.front.detail')
+    const box = old?.getBoundingClientRect()
+    const ghost = old?.cloneNode(true) as HTMLElement | undefined
     nationStand(front.region, sideNation(KIT, front.region, front.id, step))
-    root.querySelector('.front.detail .dfig')?.animate([{ opacity: 0, transform: `translateX(${step * 7}%)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .3, 1)' })
+    const now = root.querySelector<HTMLElement>('.front.detail')
+    const fig = now?.querySelector<HTMLElement>('.dfig') ?? null
+    if (fig !== null) fig.style.opacity = '0'
+    if (ghost !== undefined && box !== undefined && now?.parentElement != null) {
+      ghost.classList.add('front-ghost')
+      ghost.removeAttribute('data-act')
+      ghost.style.cssText += `;position:fixed;left:0;top:0;width:${box.width}px;height:${box.height}px;margin:0;z-index:60;pointer-events:none`
+      now.parentElement.appendChild(ghost)
+      const g = ghost.getBoundingClientRect() // 조상에 transform 이 있으면 fixed 기준이 달라진다 — 잰 만큼 맞춘다
+      ghost.style.left = `${box.left - g.left}px`
+      ghost.style.top = `${box.top - g.top}px`
+    }
+    const imgs = now !== null ? [...now.querySelectorAll('img')] : []
+    const ready = Promise.all(imgs.map((im) => im.decode().catch(() => undefined)))
+    void Promise.race([ready, new Promise((ok) => window.setTimeout(ok, P.realm.nationTurnWaitMs))]).then(() => {
+      if (ghost?.isConnected === true) {
+        ghost.querySelector<HTMLElement>('.dfig')?.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-step * 5}%)` }], { duration: P.realm.nationTurnMs * 0.6, easing: 'ease-in', fill: 'forwards' })
+        ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: P.realm.nationTurnMs, easing: 'ease-out', fill: 'forwards' }).onfinish = () => ghost.remove()
+      }
+      if (fig?.isConnected === true) {
+        fig.style.opacity = ''
+        fig.animate([{ opacity: 0, transform: `translateX(${step * 7}%)` }, { opacity: 1, transform: 'none' }], { duration: P.realm.nationTurnMs, easing: 'cubic-bezier(.2, .8, .3, 1)' })
+      }
+    })
   }
   // 나라는 자판 ← → 와 옆으로 밀기로도 바꾼다 (형 12-14)
   window.addEventListener('keydown', (ev) => {
@@ -9334,7 +9363,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const v = d['v'] === 'free' ? 'free' : 'campaign', card = root.querySelector<HTMLElement>(`.bmode.${v}`)
         if (card === null || card.classList.contains('go')) { boardMode = v; paint(); return }
         card.classList.add('go')
-        setTimeout(() => { if (front?.kind === 'boards') { boardMode = v; paint() } }, 420)
+        card.parentElement?.classList.add(`pick-${v}`) // 다른 유물은 물러나고 고른 것이 다가온다 (형 12-16)
+        setTimeout(() => { if (front?.kind === 'boards') { boardMode = v; paint() } }, P.realm.modePickMs)
         return
       }
       case 'lobby': saveDraft(); front = { kind: 'title' }; sheet = null; armySel = []; ring = ''; clearParty(); paint(); return
@@ -9539,6 +9569,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         }
         // 한 장면 안에서는 말하는 사람만 바뀐다 (형 12-07 대화 장면)
         if (d['act'] === 'pl-next' && story && plBeat < prologueBeats(prologue) - 1) { plBeat++; paint(); return }
+        // 자유 판 서막의 셋째 장 = 승리 카드 여러 장 + 할 일 한 장 (형 12-16 「넘기는거 여러장이어도 되니까」)
+        if (d['act'] === 'pl-next' && !story && realm !== null && prologue === PROLOGUE_STEPS - 1 && plBeat < goalBeats(realm) - 1) { plBeat++; paint(); return }
         if (d['act'] === 'pl-next' && prologue < PROLOGUE_STEPS - 1) { prologue++; plBeat = 0; paint(); return }
         // 서막이 걷히고 지도가 열린다 — 한지가 걷히며 본 땅이 번진다
         prologue = null

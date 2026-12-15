@@ -18,7 +18,7 @@ import { startYeongnam } from '../../src/realm/data/regions/yeongnam.ts'
 import { josa } from '../../src/realm/data/prose.ts'
 import { checkOutcome } from '../../src/realm/season.ts'
 import type { RegionId } from '../../src/realm/types.ts'
-import { BOARDS, PROLOGUE_STEPS, boardHtml, chronicleOf, endingHtml, prologueHtml, titleHtml, winNeed, type FrontKit } from '../../src/ui/realm/front.ts'
+import { BOARDS, PROLOGUE_STEPS, boardHtml, goalBeats, chronicleOf, endingHtml, prologueHtml, titleHtml, winNeed, type FrontKit } from '../../src/ui/realm/front.ts'
 
 const KIT: FrontKit = {
   art: '/', esc: (s) => s, icon: (n) => `[${n}]`, emblem: (f) => `{${f}}`, face: (f) => `(${f})`,
@@ -74,8 +74,11 @@ describe('판의 앞과 끝', () => {
     assert.ok(prologueHtml(KIT, r, 0).includes('기원후 2세기'))
     const you = prologueHtml(KIT, r, 1)
     assert.ok(you.includes('사로국') && you.includes(r.heroes[r.factions['saro']!.ruler!]!.name))
-    const goal = prologueHtml(KIT, r, 2)
-    assert.ok(goal.includes(`<b>${winNeed('yeongnam')}</b>곳`) && goal.includes('첫 봄을 연다'))
+    // 셋째 장 = 승리 카드 한 장씩 (형 12-16) — 첫 카드는 정복 승리, 마지막 장에서 첫 봄을 연다
+    const goal = prologueHtml(KIT, r, 2, 0)
+    assert.ok(goal.includes(`<b>${winNeed('yeongnam')}</b>곳`) && goal.includes('정복 승리') && !goal.includes('첫 봄을 연다'))
+    const lastGoal = prologueHtml(KIT, r, 2, goalBeats(r) - 1)
+    assert.ok(lastGoal.includes('첫 봄을 연다') && lastGoal.includes('우리 도읍을 잃으면 집니다'))
   })
 
   it('끝 화면 — 연대기는 우리 일만 · 이긴 싸움을 센다', () => {

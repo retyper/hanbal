@@ -2,7 +2,7 @@
 import type { PackedZone } from './index.ts'
 
 export const ZONE: PackedZone = {
-  hash: "4a172e9d",
+  hash: "2393d6c4",
   w: 847,
   h: 1262,
   size: { "dm-biryusu": 0.85, "dm-bukmyeong": 0.85, "dm-buyeo-cap": 1.3, "dm-buyeo-east": 1, "dm-buyeo-west": 1, "dm-gungnae-cap": 1.3, "dm-imul": 0.85, "dm-jeokgok": 0.85, "dm-jolbon": 1, "dm-mire": 0.85 },

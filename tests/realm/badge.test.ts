@@ -44,9 +44,9 @@ describe('휘장', () => {
     }
     const setup = { difficulty: '', ready: false, next: '' }
     const h = detailHtml(kit, 'byeonhan-mini', id, setup)
-    assert.ok(h.includes('난세 3') && h.includes('ui/badge/won-2.png')) // 휘장은 청동 메달 그림 (11-01)
-    assert.ok(h.includes(`휘장 1/${NATIONS.length}`))
-    assert.ok(!detailHtml({ ...kit, won: () => 0 }, 'byeonhan-mini', id, setup).includes('휘장'))
+    assert.ok(h.includes('class="wonb"') && h.includes('<i>4</i>') && h.includes('승리')) // 이긴 표는 난이도 단추와 같은 동그라미·숫자 (12-16 형 「일관성이 없음」)
+    assert.ok(h.includes(`이긴 나라 1/${NATIONS.length}`))
+    assert.ok(!detailHtml({ ...kit, won: () => 0 }, 'byeonhan-mini', id, setup).includes('class="wonb"'))
     const seen = new Set<string>()
     let at = firstNation(kit, 'byeonhan-mini')
     for (let i = 0; i < NATIONS.length; i++) { seen.add(at); at = sideNation(kit, 'byeonhan-mini', at, 1) }

@@ -2,7 +2,7 @@
 import type { PackedZone } from './index.ts'
 
 export const ZONE: PackedZone = {
-  hash: "3d60fdf4",
+  hash: "dc205935",
   w: 706,
   h: 622,
   size: { "sr-aryeong": 0.85, "sr-daesu-cap": 1.3, "sr-gari-cap": 1.3, "sr-goheo-cap": 1.3, "sr-goya-cap": 1.3, "sr-hyeongsan": 0.85, "sr-jinji-cap": 1.3, "sr-najeong-cap": 1.3, "sr-shore": 0.85, "sr-toham": 0.7, "sr-wae-camp": 0.95, "sr-yangsan-cap": 1.3 },
@@ -17,7 +17,7 @@ export const ZONE: PackedZone = {
     "sr-najeong-cap": ".-t5ix4W1W3W1o1g1a1w1W1e2Ss1e1Y1o1Iy10e2Qy1m1m1g2a1Y3QY3Ea30c3Dc3Ps24g2Uu1w1i1s2g1c2i1w1g1g1i1Ug1o1g1c2s1w3W3Y8Y1W5Hs2v1W2x2y1X4w1b3u1l2w1x1e2_1W4h5w1VX4v1l1x29Z4Eh5a1Z5Kx40v5RXAp2v10W2_6Md30v1DX1RFPRJf1Hv1Fd2Rp1f1Z1v1Hd20z1Z1r1d2j1f3b1j4Hl40j4Il4c1j4g1n3m1r2Y2X2W4_1yHt1!",
     "sr-shore": ".ylBsv5W1Y10SLa1d1k1t1u1Z1o1Di16a1USIa16g13o1Dw1Hg1JUPER0L6DE7M0S5MDEL8R0H67G4KEU0SDSRSh1URu1Ds20o3Em43y3Ji3d1u2v1e2b1k2Ls23-2Ea38u20m27a2Du1Hi1JSPER0P8JEHKFU5k10W26o2Ga30o2FW2Rm1f1SVa1Lg19o10w1Fk1Ra1f1Ov1Ej1QZ1a1Nk1Fw1Jc1TMj10_2V_2XBd1v5Dd40x3En33z2Jb2d1n1v1Tp1l1l1X2f1t2b1f3Lj37n38r3Ov38_29Z2Z1j1X3Vs7l4w3l2k2_1W2_1m1_1g1Z2c1Z2Y1b2Sb2w1Z2s2_1o3z1k4t1s3d1-2La21g1Es1DW2h1g2d2s2Z3e2f2w1n1o1PW20!",
     "sr-toham": ".ylBiq50g5_10n1Qv1o1d2g2r2a3f2e2_1i1r1Ef1DZ22z2Mr3e1j4u1n3-1r2W2v1a2Rc2X1c2b1a2f1a2l1W2_1W2j2W2v3m2r7m4_7_3h4n2f3j2d3v2Z3Z3v2j2j2v1n2d1X4VY4_5o2Z3k2d2w2_1a3v1o2_1W2b2k1l2Sr2m1X2W2n1o2X1a3Dy2Js2Tk2Z1e2f1i2Nk27o2As2Ug2Y1Y2i1q1o1i1u1W2i1s2Sg3EY40o3Ha3X1s2r1c2d2e2d1e25u2c1Y5Y4!",
-    "sr-wae-camp": ".kmCka6s20o2Ik2a1i2q1e2e2q1e2a1e2Ic20e2Dw1Rg1h1St1Ev1Ut1g1v1w1v1c2X2Ul2Dt2v1Z3Z3d2_2h1z2Dt2Er2Mh2S_1a1r1i1f1s1VW2L!",
+    "sr-wae-camp": ".smCmx5W40o3Aa3Ms2W1e2i1W2o1u1u1o1W2i1e2W1o2M-2Ac30o37a3Ds2Je2Tw1b1u1n1w1z1u1b2w1z2g1n3Ud4Ex40d4Dn3Tz2f1d2v1x1t1n1v1d1t1Rv1Ld2Dr25Z30n3Ab3Mz2W1n2g1d2o1_1w1t1W2n1e2h1s2Va3L!",
     "sr-yangsan-cap": ".Yn7cx3W2YAm1o4o1m2y1k1e2Ec1M8SPa1t1g1Ve23Y3MW4o1y4Su46s4Dq4X1m4Dm34m2Ok1g1ESIEM1W1VW2X4W2x1i1Z1g1No1Fw1Ng1Z1Sx1GX40_2X8r1v3f1b2f1n1h1Tf1f1h1v1f1b2h1r2t1v1f2Tr23b3Qb3EZ30X3DX3Pf2Z1l1l1Px10d2Hx1X1n1r1d1d2Rv1Vf1Z1Vn1V_2W2_1Sr1E_18n20Z3Mh2g1n1W2Ns20a27o1DW1LERMLSDa17i10k18o1Es1Mu1Sk1e1a1o1Qy1Ee2EOEJEZ2En3e1v2W2_1w2d1o3Da3Ls2Re2Z1u1f1i1d1SZ1EV0R8LEDS7W20!",
   },
   edge: [
@@ -57,6 +57,6 @@ export const ZONE: PackedZone = {
     ["sr-shore", "", ".ylBsv5W1Y10SLa1d1k1t1u1Z1o1Di16a1USIa16g13o1Dw1Hg1JUPER0L6DE7M0S5MDEL8R0H67G4KEU0SDSRSh1URu1Ds20o3Em43y3Ji3d1u2v1e2b1k2Ls23-2Ea38u20m27a2Du1Hi1JSPER0P8JEHKFU5k10W26o2Ga30o2FW2Rm1f1SVa1Lg19o10w1Fk1Ra1f1Ov1Ej1QZ1a1Nk1Fw1Jc1TMj10_2V"],
     ["sr-shore", "sr-toham", ".ap9oa7s7l4w3l2k2_1W2_1m1_1g1Z2c1Z2Y1b2Sb2w1Z2s2_1o3z1k4t1s3d1-2La21g1Es1DW2h1g2d2s2Z3e2f2w1n1o1PW20"],
     ["sr-toham", "", ".ylBiq50g5"],
-    ["sr-wae-camp", "", ".kmCka6s20o2Ik2a1i2q1e2e2q1e2a1e2Ic20e2Dw1Rg1h1St1Ev1Ut1g1v1w1v1c2X2Ul2Dt2v1Z3Z3d2_2h1z2Dt2Er2Mh2S_1a1r1i1f1s1VW2L!"],
+    ["sr-wae-camp", "", ".smCmx5W40o3Aa3Ms2W1e2i1W2o1u1u1o1W2i1e2W1o2M-2Ac30o37a3Ds2Je2Tw1b1u1n1w1z1u1b2w1z2g1n3Ud4Ex40d4Dn3Tz2f1d2v1x1t1n1v1d1t1Rv1Ld2Dr25Z30n3Ab3Mz2W1n2g1d2o1_1w1t1W2n1e2h1s2Va3L!"],
   ],
 }

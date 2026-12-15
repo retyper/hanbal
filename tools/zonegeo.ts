@@ -67,7 +67,7 @@ export function zoneHash(region: RegionId, r: Realm, cellDiv = CELL_DIV): string
     riverCost: RIVER_COST, roughMultiplier: ROUGH_MUL,
     roadCorridor: TUNE.realm.roadCorridor, roadCorridorReach: TUNE.realm.roadCorridorReach,
     borderSmooth: TUNE.realm.borderSmooth, borderSimplify: TUNE.realm.borderSimplify,
-    borderGap: TUNE.realm.borderGap, borderRiverCells: TUNE.realm.borderRiverCells, borderCrumb: TUNE.realm.borderCrumb, borderFinger: TUNE.realm.borderFinger,
+    borderGap: TUNE.realm.borderGap, borderRiverCells: TUNE.realm.borderRiverCells, borderCrumb: TUNE.realm.borderCrumb, borderFinger: TUNE.realm.borderFinger, borderIsle: [TUNE.realm.borderIsleMin, TUNE.realm.borderIsleSea],
     terrainBorder: [FINE_CELL, FINE_BAND, RIDGE_WEIGHT, GRAIN_WEIGHT, SHORE_HALF, FRAME_OUT, LONGEST_RULE, RULE_BOW],
     borderBend: [TUNE.realmMap.borderWobbleSeg, TUNE.realmMap.borderWobbleAmp, BORDER_BEND_CELL],
   })
@@ -460,6 +460,7 @@ export function territory(W: number, H: number, R: number, inp: TerritoryIn, cel
   sweepCrumbs(grid, owner, home, TUNE.realm.borderCrumb * (R / cs) ** 2)
   const k = Math.round(cs / FINE_CELL)
   const board = inp.water === undefined || k < 2 ? { ...grid, cs, owner, div: 1 } : refine(W, H, R, inp, inp.water, { ...grid, cs, owner, land }, k)
+  isleWaters(board, inp.seeds, R)
   return contour(inp.seeds.length, board, inp.water === undefined ? 0 : R)
 }
 
@@ -637,6 +638,46 @@ function sweepCrumbs(g: Grid, owner: Int16Array, home: ReadonlySet<number>, crum
     let best = 0
     for (const [o, n] of [...around].sort((a, b) => a[0] - b[0])) if (o > 0 && n > best) { best = n; to = o - 1 }
     if (to >= 0 || cells.length < crumb) for (const c of cells) owner[c] = to
+  }
+}
+
+/**
+ * 작은 섬의 바다 — 뭍이 몇 칸뿐인 섬 고을은 둘레 바다(와 임자 없는 칸)를 제 땅으로 갖는다. 고을 자리에서 번져 반지름 안만,
+ * 남의 땅은 건너지 않는다 (형 12-16 「가덕도는 내가 개척했는데 왜 영토가 안그러지는지?」 — 가덕도 구역이 21×18 화소라 섬 위 점으로만 보였다).
+ * 다른 고을의 땅은 그대로다 — 섬이 작은 고을만 바뀐다.
+ */
+function isleWaters(b: Board, seeds: TerritoryIn['seeds'], R: number): void {
+  const { cols, rows, cs, owner } = b
+  const N = cols * rows
+  const count = new Int32Array(seeds.length)
+  for (let c = 0; c < N; c++) if (owner[c]! >= 0 && owner[c]! < seeds.length) count[owner[c]!]!++
+  const min = TUNE.realm.borderIsleMin * (R / cs) ** 2
+  const rad = TUNE.realm.borderIsleSea * R
+  const side = (c: number): number[] => { const x = c % cols; return [x + 1 < cols ? c + 1 : -1, x > 0 ? c - 1 : -1, c + cols < N ? c + cols : -1, c - cols].filter((n) => n >= 0) }
+  // 남의 땅과 맞닿은 칸 — 섬 바다는 여기까지 오지 않는다 (해협 건너 두 섬의 바다가 붙어 금이 생기지 않게)
+  const nearOther = (c: number, i: number): boolean => side(c).some((n) => owner[n]! >= 0 && owner[n] !== i)
+  // 진짜 섬만 — 다른 고을과 한 변도 맞닿지 않은 고을 (바닷가 고을의 땅이 작은 것은 그대로)
+  const touches = new Uint8Array(seeds.length)
+  for (let c = 0; c < N; c++) { const o = owner[c]!; if (o >= 0 && o < seeds.length && nearOther(c, o)) touches[o] = 1 }
+  for (const [i, s] of seeds.entries()) {
+    if (count[i]! >= min || touches[i] === 1) continue
+    const sx = Math.min(cols - 1, Math.max(0, Math.floor(s.x / cs)))
+    const sy = Math.min(rows - 1, Math.max(0, Math.floor(s.y / cs)))
+    const seen = new Uint8Array(N)
+    const q = [sy * cols + sx]
+    seen[q[0]!] = 1
+    while (q.length > 0) {
+      const c = q.pop()!
+      if (owner[c]! < 0) owner[c] = i
+      for (const n of side(c)) {
+        if (seen[n] === 1) continue
+        seen[n] = 1
+        const nx = n % cols
+        if (Math.hypot((nx + 0.5) * cs - s.x, ((n - nx) / cols + 0.5) * cs - s.y) > rad) continue
+        if ((owner[n]! >= 0 && owner[n] !== i) || nearOther(n, i)) continue
+        q.push(n)
+      }
+    }
   }
 }
 

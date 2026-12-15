@@ -41,6 +41,8 @@ import { riseGraphHtml } from './risegraph.ts'
 
 /** 층의 이름 (CUSTOMS §8-1) — 결에 속한 모두 · 그 나라 이야기 · 그 나라 땅 */
 const UNIT_NAME = nameTable('unit', UNIT_NAME_KO)
+/** 난이도 동그라미 빛 — 촌장의 흙빛에서 천손의 붉은 금빛으로 (난이도 단추 · 이름 옆 이긴 표가 같은 빛·같은 숫자) */
+export const TIER_TINT: readonly string[] = ['#a98a5c', '#c2a064', '#d9b56a', '#e8c55e', '#f0b04a', '#f08a3e', '#ff5a4a']
 const tierLabel = (tier: CustomTier): string => t(tier === 'kyeol' ? 'fr.tierKyeol' : tier === 'nation' ? 'fr.tierNation' : 'fr.tierLand')
 
 /**
@@ -280,7 +282,7 @@ export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<
     const why = demoLocked(c.region) ? t('fr.demoLocked') : prev ? t('fr.prevWin', { name: chapterTag(prev.n) }) : lockWhy(c.region, names)
     const wins = tierWon?.(c.region) ?? 0
     const seal = wins > 0 ? `<img class="cleared" src="${k.art}ui/badge/won-${badgeRank(wins)}.png" alt="${t('fr.cleared')}">` : ''
-    h += `<button class="bcard chap${open ? '' : ' locked'}" ${open ? `data-act="fr-board" data-v="${c.region}"` : 'data-act="fr-locked"'} data-peek>
+    h += `<button class="bcard chap${open ? '' : ' locked'}" style="--i:${i}" ${open ? `data-act="fr-board" data-v="${c.region}"` : 'data-act="fr-locked"'} data-peek>
       <span class="bth" style="background-image:url('${k.art}${c.art}')">${seal}</span>
       <span class="btitle"><small>${chapterTag(c.n)} · ${k.esc(c.hero)}</small><b>${k.esc(c.name)}</b><span>${k.esc(c.era)}</span>${open ? '' : `<em>${k.esc(why)}</em>`}</span>${peek}</button>`
   })
@@ -289,6 +291,7 @@ export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<
   h = h.slice(0, c0)
   const f0 = h.length
   h += `<div class="bcards">`
+  let fi = 0
   for (const b of BOARDS) {
     if (CHAPTERS.some((c) => c.region === b.id)) continue // 장으로 올라간 판
     const open = unlocked === undefined || unlocked.has(b.id)
@@ -302,7 +305,7 @@ export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<
     const nn = boardNations(b.id)
     const peek = `<span class="peek"><small>${k.esc(b.era)}</small><b>${k.esc(b.name)}</b><span class="ph">${k.esc(b.hook)}</span><span class="pp">${k.esc(b.play)}</span>`
       + `<span class="pm"><i>${t('fr.nationsPm', { n: nn })}</i><i>${goal}</i><i>${t('fr.runLen', { len: b.length })}</i>${won}</span></span>`
-    h += `<button class="bcard${open ? '' : ' locked'}" data-act="${open ? 'fr-board' : 'fr-locked'}" data-v="${b.id}" data-peek>
+    h += `<button class="bcard${open ? '' : ' locked'}" style="--i:${fi++}" data-act="${open ? 'fr-board' : 'fr-locked'}" data-v="${b.id}" data-peek>
       <span class="bth" style="background-image:url('${k.art}${b.art}')"></span>
       <span class="btitle"><small>${nn}${t('fr.nationUnit')}${nn === 2 ? t('fr.oneOnOne') : ''}${badge && open ? ` · ${k.esc(badge)}` : ''}</small><b>${k.esc(b.name)}</b><span>${k.esc(b.era)}</span>${open ? '' : `<em>${k.esc(demoLocked(b.id) ? t('fr.demoLocked') : lockWhy(b.id, names))}</em>`}</span>${peek}</button>`
   }
@@ -396,7 +399,8 @@ export function detailHtml(k: FrontKit, region: RegionId, id: string, setup: { d
   if (bust !== null) h += `<figure class="dfig" data-nation="${n.id}" aria-hidden="true">${cutImg(bust)}</figure>`
   if (all.length > 1) h += turnBtn(-1) + turnBtn(1)
   h += `<div class="dname">${k.emblem(n.id, 'dem')}<div><b>${k.esc(n.name)}</b><span>${k.esc(placeText(n.place))}${all.length > 1 ? `<em>${i + 1} / ${all.length}</em>` : ''}</span></div>`
-    + `${won(n) > 0 ? `<span class="wonb"><img src="${k.art}ui/badge/won-${badgeRank(won(n))}.png" alt=""><small>${t('fr.turmoil', { n: won(n) })}</small></span>` : ''}</div>`
+    // 형 12-16 「난세인지 난이도인지 휘장이랑 뭐 일관성이 없음」 — 이긴 표는 난이도 단추와 같은 동그라미(같은 숫자·같은 빛) + 칭호 이름
+    + `${won(n) > 0 ? `<span class="wonb" style="--tc:${TIER_TINT[clampTier(won(n))]}"><i>${clampTier(won(n)) + 1}</i><small>${t('fr.turmoil', { lv: levelName(won(n)) })}</small></span>` : ''}</div>`
   h += `<div class="dpanel"><div class="dtop">${seatMapHtml(k, region, n.id)}<div class="dabout"><p class="blurb">${k.esc(n.blurb)}</p>${n.hard ? `<p class="hard">${t('fr.hardWarn')}</p>` : ''}${barsHtml(n)}${reachHtml(k, region, n.id)}</div><div class="dextras">${customsHtml(k, n.id)}</div></div>${setup.difficulty}<p class="src">${k.esc(n.source)}</p></div>`
   h += `<div class="dstart"><button class="btn pri big${setup.ready ? ' ready' : ''}" data-act="fr-start"${setup.ready ? '' : ' disabled'}>${setup.next}</button></div></div>`
   return h
@@ -526,7 +530,6 @@ export function prologueHtml(k: FrontKit, r: Realm, step: number, beat = 0): str
       // 나라의 결과 풍습 — 고르기 판과 같은 카드 (형 10-26: "게임시작할때 2페이지에 그나라 군주나올때 국가 개성 정보들 다 알려줘야할듯")
       + `<p>${k.esc(n?.blurb ?? '')}</p>${customsHtml(k, me, f?.customs)}${carriedHtml(k, r)}</div></div>`
   } else {
-    const need = winNeed(region)
     // 세 갈래 — 갈래마다 할 수 있는 일을 게임 속 그림과 함께 (형 10-25: "첩자가 아니라 공작 · 화친 동맹 교역 첩자 … 아이콘들과 함께 설명")
     const ways: Array<[string, string, string, ReadonlyArray<readonly [string, string]>]> = [
       ['unit-spear', t('fr.g.army'), t('fr.g.armyLine'), [['unit-spear', t('fr.g.draft')], ['route-column', t('fr.g.march')], ['war-surrender', t('fr.g.capture')]]],
@@ -534,36 +537,52 @@ export function prologueHtml(k: FrontKit, r: Realm, step: number, beat = 0): str
       ['plot-schemes', t('fr.g.plot'), t('fr.g.plotLine'), [['status-spy', t('fr.g.spy')], ['status-morale-down', t('fr.g.rumor')], ['unit-archer', t('fr.g.assassin')], ['status-famine', t('fr.g.arson')],
         ...(r.known !== undefined ? [['unit-scouts', t('fr.g.scout')] as const] : [])]],
     ]
-    // 캠페인의 장이면 그 장의 목표를 (CAMPAIGN.md)
-    const ch = chapterOfRegion(region)
-    // 장(캠페인)·배우는 판은 목표가 하나 — 크게 한 줄 · 자유 판은 넷 가운데 하나 (app.pathShares 와 같은 넷)
-    const free = ch === undefined && region !== 'tutorial'
-    const one = ch !== undefined ? k.esc(ch.goal) : region === 'tutorial' ? t('fr.goalTutWin') : t('fr.goalHold', { n: need })
-    const paths = free ? `<ol class="gpaths">${winPaths(r).map(([ic, name, what], i) => `<li style="--d:${(0.35 + i * 0.18).toFixed(2)}s">${k.icon(ic, 'gpi')}<b>${name}</b><span>${i === 0 ? t('fr.goalHold', { n: need }) : what}</span></li>`).join('')}</ol>` : ''
-    const head = `<div class="gbox"><span class="gtag">${t('fr.goalTag')}</span>${ch !== undefined ? `<small class="gch">${chapterTag(ch.n)} · ${k.esc(ch.name)}</small>` : ''}`
-      + (free ? `<p class="gone">${t('fr.goalAny')}</p>${paths}` : `<p class="gone big">${one}</p>`)
-      + `<p class="glose">${t('fr.goalLose')}</p></div>`
-    body = `<div class="pl pgoal">${head}<div class="ways">`
+    // 형 12-16 「승리목표는 하나하나 임펙트있고 심플하게 · 이런 승리 저런승리 · 넘기는거 여러장이어도 되니까」 — 승리 길마다 한 장(큰 그림·이름·한 줄),
+    // 마지막 장에 할 수 있는 일(군대·사신·공작)과 지는 조건
+    const goals = goalCards(r)
+    if (beat < goals.length) {
+      const g = goals[beat]!
+      const many = goals.length > 1
+      body = `<div class="pl pwin" data-way="${g.key}">`
+        + `<p class="wcount">${many ? t('fr.winOf', { i: beat + 1, n: goals.length }) : t('fr.goalTag')}</p>`
+        + `<div class="vcard"><span class="wring"><i class="wrays" aria-hidden="true"></i>${k.icon(g.ic, 'wbig')}</span>`
+        + `<h3>${g.name}</h3><p class="wline">${g.line}</p>${g.flav !== '' ? `<p class="wflav">${g.flav}</p>` : ''}</div>`
+        + `<p class="wany">${many ? t('fr.goalAny') : t('fr.goalLose')}</p></div>`
+    } else body = `<div class="pl pgoal"><p class="glose big">${t('fr.goalLose')}</p><div class="ways">`
       + ways.map(([ic, t, d, subs]) => `<div class="way">${k.icon(ic, 'wic')}<b>${t}</b><span>${d}<span class="wsub">${subs.map(([si, sn]) => `<i>${k.icon(si, 'wsi')}${sn}</i>`).join('')}</span></span></div>`).join('')
       + `</div><p class="ptip">${r.clock === 'month' ? t('pro.tipMonth') : t('pro.tipSeason')} ${t('pro.tipAll')}</p></div>`
   }
-  const dots = Array.from({ length: PROLOGUE_STEPS }, (_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('')
-  const last = step >= PROLOGUE_STEPS - 1
-  return `<div class="prologue s${step}"><div class="pin">${body}</div><div class="pnav"><span class="pdots">${dots}</span>`
+  // 점 = 넘기는 장 전부 (서막 둘 + 승리 카드 + 할 일 한 장)
+  const pages = PROLOGUE_STEPS - 1 + goalBeats(r)
+  const at = step < PROLOGUE_STEPS - 1 ? step : PROLOGUE_STEPS - 1 + beat
+  const dots = Array.from({ length: pages }, (_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('')
+  const last = step >= PROLOGUE_STEPS - 1 && beat >= goalBeats(r) - 1
+  return `<div class="prologue s${step} b${beat}"><div class="pin">${body}</div><div class="pnav"><span class="pdots">${dots}</span>`
     + `<button class="btn ghost" data-act="pl-skip">${t('pro.skip')}</button><button class="btn pri big" data-act="pl-next">${last ? t('pro.first') : t('pro.next')}</button></div></div>`
 }
 
-/** 자유 판의 승리 길 — 아이콘 · 이름 · 한 줄. 숫자는 이 판의 실제 문턱이다 (자세한 것은 판 위 「?」 · app GUIDE.paths) */
-function winPaths(r: Realm): ReadonlyArray<readonly [string, string, string]> {
+interface GoalCard { readonly key: string; readonly ic: string; readonly name: string; readonly line: string; readonly flav: string }
+/**
+ * 승리 카드 — 자유 판은 승리 길마다 한 장(아이콘 · 「OO 승리」 · 짧은 한 줄 · 결 한 줄), 장·배우는 판은 목표 한 장.
+ * 숫자는 이 판의 실제 문턱이다 (자세한 것은 판 위 「?」 · app GUIDE.paths)
+ */
+function goalCards(r: Realm): readonly GoalCard[] {
+  const region = r.region ?? 'byeonhan-mini'
+  const ch = chapterOfRegion(region)
+  if (ch !== undefined) return [{ key: 'chapter', ic: 'settle-capital', name: t('fr.goalTag'), line: esc(ch.goal), flav: `${chapterTag(ch.n)} · ${esc(ch.name)}` }]
+  if (region === 'tutorial') return [{ key: 'tutorial', ic: 'settle-capital', name: t('fr.goalTag'), line: t('fr.goalTutWin'), flav: '' }]
   const iron = ironOf(r, r.player ?? ''), rite = riteOf(r, r.player ?? '')
   const homes = Object.values(r.nodes).reduce((s, n) => s + (n.owner !== null ? n.hh : 0), 0)
   return [
-    ['settle-capital', t('fr.w.conquest'), ''],
-    ...(suzerainOpen(r) ? [['ask-alliance', t('fr.w.suzerain'), t('fr.w.suzerainLine')] as const] : []),
-    ['settle-iron-town', t('fr.w.iron'), t('fr.w.ironLine', { n: iron.need })],
-    ['status-good-omen', t('fr.w.rite'), t('fr.w.riteLine', { n: rite.need, p: Math.round((rite.hhNeed / Math.max(1, homes)) * 100) })],
+    { key: 'conquest', ic: 'settle-capital', name: t('fr.win.conquest'), line: t('fr.goalHold', { n: winNeed(region) }), flav: t('fr.wf.conquest') },
+    ...(suzerainOpen(r) ? [{ key: 'suzerain', ic: 'ask-alliance', name: t('fr.win.suzerain'), line: t('fr.ws.suzerain'), flav: t('fr.wf.suzerain') }] : []),
+    { key: 'iron', ic: 'settle-iron-town', name: t('fr.win.iron'), line: t('fr.ws.iron', { n: iron.need }), flav: t('fr.wf.iron') },
+    { key: 'rite', ic: 'status-good-omen', name: t('fr.win.rite'), line: t('fr.ws.rite', { n: rite.need, p: Math.round((rite.hhNeed / Math.max(1, homes)) * 100) }), flav: t('fr.wf.rite') },
   ]
 }
+/** 서막 셋째 장 안의 넘김 수 — 승리 카드 + 할 일 한 장 (app 의 pl-next) */
+export const goalBeats = (r: Realm): number => goalCards(r).length + 1
+const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
 // ───────── 끝 — 연대기
 
@@ -991,10 +1010,59 @@ export const FRONT_CSS = `
   .ap .boards .bcard { grid-template-columns:30% minmax(0,1fr); gap:8px; }
 }
 @media (max-width:520px) { .ap .boards .bcards { grid-template-columns:1fr; } }
+/* ── 형 12-16 「캠페인이랑 자유게임 선택하는거 너무 밋밋하게 등장함」: 두 유물이 어둠에서 차례로 떠오른다 · 뒤에 빛무리 · 고르면 다른 쪽은 물러나고 고른 쪽이 다가온다 */
+.ap .front.boards.modes { position: relative; isolation: isolate; }
+.ap .front.boards.modes::before { content: ''; position: absolute; inset: -10vh -10vw; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 60% 55% at 50% 58%, #4a321455, transparent 70%), radial-gradient(ellipse at 50% 120%, #000 30%, transparent 70%); animation: mdark 1.2s ease-out both; }
+.ap .front.boards.modes::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
+  background-image: radial-gradient(1.5px 1.5px at 12% 80%, #ffcf7a, transparent), radial-gradient(1px 1px at 30% 90%, #ffd98f, transparent), radial-gradient(1.5px 1.5px at 55% 85%, #ffbe5c, transparent), radial-gradient(1px 1px at 72% 95%, #ffe0a0, transparent), radial-gradient(1.5px 1.5px at 88% 82%, #ffc46a, transparent);
+  background-size: 100% 100%; animation: members 9s linear infinite; }
+.ap .front.boards.modes .fhead h2 { animation: mtitle .9s cubic-bezier(.2, .9, .3, 1) both; }
+.ap .boards .bmode { animation: mrise 1.1s cubic-bezier(.2, .9, .3, 1) .15s backwards; transition: opacity .4s ease, transform .5s cubic-bezier(.2, .9, .3, 1), filter .4s ease; }
+.ap .boards .bmode.free { animation-delay: .45s; }
+.ap .boards .bmart::before { content: ''; position: absolute; inset: 8%; z-index: -1; border-radius: 50%; background: radial-gradient(circle, #ffcf7a66, #c8822a22 45%, transparent 70%); filter: blur(10px); animation: mglow 3.6s ease-in-out 1.2s infinite alternate, mfade 1s ease-out .6s both; }
+.ap .boards .bmode.free .bmart::before { background: radial-gradient(circle, #9fe0ff55, #3a7aa022 45%, transparent 70%); animation-delay: 1.5s, .9s; }
+.ap .boards .bmode:hover .bmart::before, .ap .boards .bmode.go .bmart::before { inset: -2%; filter: blur(14px) brightness(1.4); }
+.ap .boards .bmtx { animation: mfade .8s ease-out .9s both; }
+.ap .boards .bmode.free .bmtx { animation-delay: 1.15s; }
+.ap .boards .bmtx b { letter-spacing: .14em; }
+.ap .boards .bmodes.pick-campaign .bmode.free, .ap .boards .bmodes.pick-free .bmode.campaign { opacity: 0; transform: scale(.88); filter: brightness(.3) blur(3px); }
+.ap .boards .bmodes.pick-campaign .bmode.campaign { transform: translateX(25%) scale(1.08); }
+.ap .boards .bmodes.pick-free .bmode.free { transform: translateX(-25%) scale(1.08); }
+@keyframes mrise { 0% { opacity: 0; transform: translateY(46px) scale(.9); filter: brightness(0) blur(8px); } 55% { opacity: 1; filter: brightness(1.35) blur(0); } 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes mtitle { from { opacity: 0; letter-spacing: .5em; filter: blur(4px); } to { opacity: 1; filter: none; } }
+@keyframes mdark { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mglow { from { opacity: .55; transform: scale(.94); } to { opacity: 1; transform: scale(1.06); } }
+@keyframes mfade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes members { from { transform: translateY(0); opacity: .0; } 15% { opacity: .55; } 85% { opacity: .55; } to { transform: translateY(-70vh); opacity: 0; } }
+/* ── 형 12-16 「시나리오 고를때도 하나하나 연출 · 대충 웹페이지 처럼 리스트하지 말고」: 장마다 세로로 긴 그림 카드가 옆으로 늘어서 하나씩 올라온다 · 올리면 들리고 그림이 다가온다 */
+.ap .boards:not(.modes) .bcards { display: flex; gap: clamp(10px, 1.6vw, 22px); overflow-x: auto; overflow-y: visible; scroll-snap-type: x proximity; padding: 14px 6px 22px; margin-top: clamp(4px, 1.5vh, 16px); scrollbar-width: thin; scrollbar-color: #8a6a3a transparent; }
+.ap .boards:not(.modes) .bcard { position: relative; flex: 0 0 clamp(168px, 21vw, 260px); height: clamp(230px, 62vh, 460px); display: block; padding: 0; border: 0; border-radius: 4px; overflow: hidden; scroll-snap-align: start; background: #0c0a08;
+  box-shadow: 0 12px 26px #000c, 0 0 0 1px #6b5432; animation: ccin .75s cubic-bezier(.2, .9, .3, 1) calc(var(--i, 0) * 110ms + 150ms) backwards; transition: transform .3s cubic-bezier(.2, .9, .3, 1.2), box-shadow .3s ease; }
+.ap .boards:not(.modes) .bcard:hover, .ap .boards:not(.modes) .bcard:focus-visible { background: #0c0a08; transform: translateY(-8px); box-shadow: 0 18px 34px #000d, 0 0 0 2px #e8c46a, 0 0 26px #e8c46a55; outline: none; }
+.ap .boards:not(.modes) .bcard .bth { position: absolute; inset: 0; width: auto; height: 100%; aspect-ratio: auto; transition: transform 1.2s cubic-bezier(.2, .8, .3, 1), filter .4s ease; filter: brightness(.82); }
+.ap .boards:not(.modes) .bcard:hover .bth, .ap .boards:not(.modes) .bcard:focus-visible .bth { transform: scale(1.08); filter: brightness(1); }
+.ap .boards:not(.modes) .bcard::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, #0008 0%, transparent 22%, transparent 42%, #0b0906e8 78%, #0b0906 100%); }
+.ap .boards:not(.modes) .bcard .btitle { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 0 clamp(10px, 1.2vw, 16px) clamp(12px, 2.4vh, 20px); text-align: center; justify-items: center; gap: clamp(2px, .8vh, 6px); }
+.ap .boards:not(.modes) .bcard .btitle small { order: -1; font-size: clamp(11px, 1.9vh, 13px); letter-spacing: .28em; color: #e8c46a; text-shadow: 0 1px 3px #000; }
+.ap .boards:not(.modes) .bcard .btitle b { font-size: clamp(18px, 4.4vh, 28px); line-height: 1.2; color: #fff3d8; text-shadow: 0 2px 8px #000, 0 0 18px #0009; }
+.ap .boards:not(.modes) .bcard .btitle > span { font-size: clamp(11px, 1.9vh, 13px); color: #d7c8a8; text-shadow: 0 1px 3px #000; }
+.ap .boards:not(.modes) .bcard .btitle > span::before { content: ''; display: block; width: 36px; height: 1px; margin: 0 auto clamp(3px, .8vh, 6px); background: linear-gradient(90deg, transparent, #e8c46a, transparent); }
+.ap .boards:not(.modes) .bcard .btitle em { font-size: 11.5px; color: #e6c890; }
+.ap .boards:not(.modes) .bcard .cleared { z-index: 3; width: clamp(34px, 7vh, 48px); right: 8px; top: 8px; }
+.ap .boards:not(.modes) .bcard.locked .bth { filter: grayscale(.85) brightness(.4); }
+.ap .boards:not(.modes) .bcard.locked .btitle b { color: #b9ad94; }
+.ap .boards:not(.modes) .bcard.locked::after { content: '🔒'; position: absolute; left: 50%; top: 38%; z-index: 2; transform: translate(-50%, -50%); font-size: clamp(22px, 5vh, 34px); opacity: .85; filter: grayscale(1) drop-shadow(0 2px 4px #000); }
+.ap .boards:not(.modes) .future-chapters { margin-top: 2px; animation: mfade .8s ease-out 1s both; }
+@keyframes ccin { 0% { opacity: 0; transform: translateY(60px) rotateX(18deg); filter: brightness(0); } 60% { opacity: 1; filter: brightness(1.25); } 100% { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ap .front.boards.modes::after, .ap .boards .bmart::before { animation: none; }
+  .ap .boards .bmode, .ap .boards:not(.modes) .bcard { animation-duration: .01s; animation-delay: 0s; }
+}
 .ap .prologue .pgoal .gl .gch, .ap .front .pgoal .gl .gch { display: block; font-size: clamp(15px, 1.8vw, 18px); letter-spacing: .12em; color: #8a5a2a; margin-bottom: 10px; }
 /* 나라 고르기 — 옛 .choose 와 같은 카드 · 휘장(이 나라로 이겼다)은 단계따라 구리 → 은 → 금 → 붉은 금 */
 .ap .front .wonb { margin-left: auto; display: inline-flex; flex-direction: column; align-items: center; line-height: 1; }
-.ap .front .wonb img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 3px #000a); }
+.ap .front .wonb i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font: 700 17px / 1 'Gowun Batang', serif; font-style: normal; color: #1a120a; background: radial-gradient(circle at 35% 30%, #fff8, transparent 55%), var(--tc, #b08a52); box-shadow: 0 0 0 2px #0009, 0 0 10px var(--tc, #b08a52); }
 .ap .front .wonb small { margin-top: 1px; font-size: 11px; font-weight: 700; color: #e8c070; white-space: nowrap; }
 .ap .front .wonc { margin-left: auto; font-size: 13px; color: #e8c070; }
 /* 자세히 */
@@ -1124,6 +1192,33 @@ export const FRONT_CSS = `
 .ap .prologue .pgoal .gpaths .gpi { width: 32px; height: 32px; object-fit: contain; } .ap .prologue .pgoal .gpaths li > b { color: #7a1f10; font-size: 16px; white-space: nowrap; }
 .ap .prologue .pgoal .gpaths li > span { font-size: 13.5px; line-height: 1.4; color: #3a2412; word-break: keep-all; overflow-wrap: anywhere; } .ap .prologue .pgoal .gpaths li > span b { color: #7a1f10; }
 .ap .prologue .pgoal .glose { margin: 8px 0 0; font-size: 13.5px; font-weight: 700; color: #7a1f10; }
+.ap .prologue .pgoal:not(:has(.gbox)) .ways { gap: clamp(10px, 6.6vh, 38px); margin: clamp(6px, 3.4vh, 20px) 0 clamp(8px, 4.4vh, 26px); }
+.ap .prologue .pgoal:not(:has(.gbox)) .wsub { font-size: clamp(12px, 3.2vh, 15px); }
+.ap .prologue .pgoal:not(:has(.gbox)) .wsi { width: clamp(16px, 4.4vh, 22px); height: clamp(16px, 4.4vh, 22px); }
+.ap .prologue .pgoal:not(:has(.gbox)) .glose.big { font-size: clamp(18px, 5.4vh, 26px); }
+.ap .prologue .pgoal:not(:has(.gbox)) .way { grid-template-columns: clamp(40px, 11vh, 60px) max-content minmax(0, 1fr); gap: clamp(8px, 1.4vw, 14px); font-size: clamp(14px, 3.9vh, 18px); }
+.ap .prologue .pgoal:not(:has(.gbox)) .wic { width: clamp(38px, 10vh, 56px); height: clamp(38px, 10vh, 56px); }
+.ap .prologue .pgoal:not(:has(.gbox)) .way b { font-size: clamp(17px, 5vh, 24px); color: #7a1f10; }
+.ap .prologue .pgoal .glose.big { margin: 0 0 12px; text-align: center; font-size: clamp(16px, 2.2vw, 20px); letter-spacing: .08em; }
+/* 승리 카드 한 장 (형 12-16 「하나하나 임펙트있고 심플하게」) — 큰 원 안의 그림 · 붉은 먹 이름 · 한 줄 · 결 한 줄. 장마다 도장 찍히듯 내려앉고 원 뒤 빛살이 돈다 */
+.ap .prologue .pwin { display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(4px, 1.4vh, 12px); }
+.ap .prologue .pwin .wcount { margin: 0; font-size: 14px; letter-spacing: .35em; color: #8a5a2a; animation: wfade .5s ease-out both; }
+.ap .prologue .pwin .vcard { display: flex; flex-direction: column; align-items: center; gap: clamp(2px, 1vh, 8px); animation: wdrop .62s cubic-bezier(.2, 1.3, .35, 1) .08s both; }
+.ap .prologue .pwin .wring { position: relative; display: grid; place-items: center; width: clamp(96px, 26vh, 168px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, #fff6dc 0 52%, #e9c77a 53% 56%, #7a1f10 57% 61%, #f3e2b8 62%); box-shadow: 0 8px 22px #5a2a0a55, inset 0 0 0 2px #7a1f1044; }
+.ap .prologue .pwin .wrays { position: absolute; inset: -26%; border-radius: 50%; z-index: -1; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, #d9a54a55 0 6deg, transparent 6deg 18deg); -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%); animation: wspin 24s linear infinite, wfade 1s ease-out .3s both; }
+.ap .prologue .pwin .wbig { width: 64%; height: 64%; object-fit: contain; filter: drop-shadow(0 3px 4px #0005); }
+.ap .prologue .pwin h3 { margin: clamp(2px, 1vh, 8px) 0 0; font-family: var(--display, 'Gowun Batang'), serif; font-size: clamp(30px, 8.5vh, 54px); line-height: 1.1; letter-spacing: .06em; color: #7a1f10; text-shadow: 0 2px 0 #fff8, 0 4px 14px #7a1f1033; }
+.ap .prologue .pwin .wline { margin: 0; font-size: clamp(16px, 4.2vh, 23px); font-weight: 700; color: #3a2412; word-break: keep-all; animation: wfade .5s ease-out .45s both; }
+.ap .prologue .pwin .wline b { color: #7a1f10; font-size: 1.15em; }
+.ap .prologue .pwin .wflav { margin: 0; font-size: clamp(13px, 3.2vh, 16px); color: #8a5a2a; letter-spacing: .12em; animation: wfade .6s ease-out .7s both; }
+.ap .prologue .pwin .wany { margin: clamp(2px, 1vh, 8px) 0 0; font-size: 13.5px; color: #6a5634; animation: wfade .6s ease-out .9s both; }
+.ap .prologue .pwin .wany b { color: #7a1f10; }
+@keyframes wdrop { 0% { opacity: 0; transform: scale(1.5) translateY(-8%); filter: blur(4px); } 60% { opacity: 1; filter: none; } 100% { opacity: 1; transform: none; } }
+@keyframes wfade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ap .prologue .pwin .wrays { animation: none; } }
 
 /* Landscape has room across the page even when the available height is small. */
 .ap .prologue .pnav { flex: none; }
@@ -1148,6 +1243,8 @@ export const FRONT_CSS = `
   .ap .prologue .custs { gap: 4px; }
   .ap .prologue .cust { min-width: 60px; }
   .ap .prologue .pgoal { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 10px clamp(12px, 3vw, 32px); align-items: center; }
+  .ap .prologue .pgoal:not(:has(.gbox)) { grid-template-columns: minmax(0, 1fr); max-width: 760px; margin: 0 auto; }
+  .ap .prologue .pgoal .glose.big { margin: 0; }
   .ap .prologue .pgoal .gbox { margin: 0; padding: 8px; }
   .ap .prologue .pgoal .gpaths { gap: 3px; }
   .ap .prologue .pgoal .gpaths li { grid-template-columns: 22px auto minmax(0, 1fr); gap: 5px; padding: 3px 5px; }
@@ -1325,6 +1422,9 @@ export const FRONT_CSS = `
 .ap .front.detail.stage .tierp .trow b span { font-size: 11px; }
 .ap .front.detail.stage .tierp .trow small { font-size: 11.5px; color: #e6d6b4; }
 .ap .front.detail.stage .tierp .trow.on { transform: translateY(-2px); }
+/* 이 나라로 이긴 난이도 — 오른쪽 위 작은 ✓ (이름 옆 이긴 표와 같은 뜻) */
+.ap .front.detail.stage .tierp .trow { position: relative; }
+.ap .front.detail.stage .tierp .trow.won::after { content: '✓'; position: absolute; top: 2px; right: 4px; font: 700 12px / 1 sans-serif; color: #ffe39a; text-shadow: 0 1px 2px #000; }
 .ap .front.detail.stage .tierp .texplain { min-height: 0; margin: 2px 0 0; }
 .ap .front.detail.stage .dextras { display: block; }
 @media (orientation: landscape) and (max-height: 440px) {

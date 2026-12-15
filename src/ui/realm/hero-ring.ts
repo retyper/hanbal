@@ -155,7 +155,8 @@ const partyHtml = (o: RingOpts, picked: readonly string[]): string => {
       ? `<button class="hrg-pf" data-i="${i}" aria-label="${esc(x.name)}"${x.face !== null ? ` style="background-image:url('${esc(x.face)}')"` : ''}></button>`
       : '<span class="hrg-pf none"></span>'
   }
-  return h + `<em>${esc(o.text.party)}</em>`
+  // 「가운데 초상을 눌러 선택」 설명 줄은 뺐다 (형 12-16 「쓸데없는 설명줄은 불필요함」) · 빈 칸이 스스로 말한다
+  return h
 }
 
 /** 링의 뼈대 — 처음 그림부터 앞 장수의 그림 · 정보가 보인다 (돌리기는 mountRing) */

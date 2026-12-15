@@ -17,15 +17,20 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { origArtOf, origReview, isWoman, ANCHOR } from './asset-orig-vision.mjs'
 import { downedLint } from './downed-lint.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const HOME = process.env.ASSET_LOOP_HOME ?? 'D:/에셋창고/asset-loop'
+/** 자료 하드 — 12-16 새 윈도우 뒤 옛 D: 가 F: 가 됐다. D 로 되돌리면 D 를 쓴다 */
+const DISK = existsSync('D:/에셋창고') ? 'D:' : 'F:'
+const HOME = process.env.ASSET_LOOP_HOME ?? `${DISK}/에셋창고/asset-loop`
 const STATE = join(HOME, 'state.json')
-const CODEX = process.env.CODEX_EXE ?? 'C:/Users/my/AppData/Local/OpenAI/Codex/bin/79f2a96ec42073e9/codex.exe'
-const CODEX_HOME = process.env.CODEX_HOME_DIR ?? 'D:/.codex'
+// npm -g @openai/codex 의 실행 파일 (12-16 · 옛 Codex 앱 경로는 옛 C 와 함께 사라짐)
+const CODEX = process.env.CODEX_EXE ?? join(process.env.APPDATA ?? '', 'npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe')
+// 로그인은 새 윈도우의 기본 자리(~/.codex) · 옛 F:/.codex 는 옛 계정 소유라 못 읽는다
+const CODEX_HOME = process.env.CODEX_HOME_DIR ?? join(homedir(), '.codex')
 const BATCH = Number(process.env.ASSET_LOOP_BATCH ?? 3)
 /** Codex 줄 수 — 그림은 서버에서 구워 PC 부담이 작다 (형 12-08 「크레딧 넘쳐나니 빨리」) · 관문은 하나씩 */
 const LANES = Number(process.env.ASSET_LOOP_LANES ?? 3)
@@ -100,8 +105,11 @@ function launch(s) {
   const batch = s.next++
   const dir = order(s, batch, keys)
   const env = { ...process.env, CODEX_HOME }
+  mkdirSync(join(CODEX_HOME, 'generated_images'), { recursive: true })
+  // 주문서 속 옛 D: 경로를 지금 자료 하드로 (12-16)
+  if (DISK !== 'D:') { const f = join(dir, '주문.md'); writeFileSync(f, readFileSync(f, 'utf8').replace(/\bD:([\\/])/g, `${DISK}$1`).replace(/[DF]:[\\/]flutter[\\/]arrow_game_one/g, ROOT.replace(/\\/g, '/'))) }
   const out = openSync(join(dir, 'run.log'), 'a'), err = openSync(join(dir, 'run.err'), 'a'), inp = openSync(join(dir, '주문.md'), 'r')
-  const p = spawn(CODEX, ['exec', '-C', dir, '--skip-git-repo-check', '-s', 'workspace-write', '--add-dir', 'D:\\.codex\\generated_images', '-o', join(dir, 'run-last.md'), '-'], { env, stdio: [inp, out, err], detached: true, windowsHide: true })
+  const p = spawn(CODEX, ['exec', '-C', dir, '--skip-git-repo-check', '-s', 'workspace-write', '--add-dir', join(CODEX_HOME, 'generated_images'), '-o', join(dir, 'run-last.md'), '-'], { env, stdio: [inp, out, err], detached: true, windowsHide: true })
   p.unref()
   for (const k of keys) { s.items[k].status = 'drawing'; s.items[k].batch = batch; s.items[k].tries++ }
   s.runs.push({ batch, pid: p.pid, keys, started: now() })

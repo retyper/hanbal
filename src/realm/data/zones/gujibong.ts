@@ -2,7 +2,7 @@
 import type { PackedZone } from './index.ts'
 
 export const ZONE: PackedZone = {
-  hash: "def0aaca",
+  hash: "56f820e9",
   w: 636,
   h: 574,
   size: { "gj-ado-cap": 1.3, "gj-garak-cap": 1.3, "gj-hwangsan": 0.85, "gj-jinyeong": 0.85, "gj-mangsan": 1.1, "gj-ocheon-cap": 1.3, "gj-odo-cap": 1.3, "gj-pido-cap": 1.3, "gj-reeds": 0.85, "gj-sincheon-cap": 1.3, "gj-sineo": 0.7, "gj-singwi-cap": 1.3, "gj-soedun": 0.9, "gj-tahae-camp": 0.95, "gj-yeodo-cap": 1.3, "gj-yucheon-cap": 1.3, "gj-yusu-cap": 1.3 },
