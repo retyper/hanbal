@@ -190,5 +190,45 @@
   "stamp": "f86c33608965d7f1c9f19ccf84bc3aa86ac1b18a90fd5afd62e59460a1c7603d",
   "pass": true,
   "problems": []
+ },
+ "base-w-64-miri-dallae": {
+  "stamp": "f8a2271960c3f4245d7ddd2d85f80145363a3e7a275ac094318a0a36c014a58e",
+  "pass": true,
+  "problems": []
+ },
+ "base-w-23-usisan-whale-queen": {
+  "stamp": "bba1caf8668fb8d6924522dc5656801cd613fa29b9a8e83de8cd271517008bf2",
+  "pass": true,
+  "problems": []
+ },
+ "base-w-25-bihwa-priestess": {
+  "stamp": "be27e7819e21b6f27ed4050b596981f010717ac4656c632226ae8137cfb5098c",
+  "pass": true,
+  "problems": []
+ },
+ "base-w-24-apdok-queen": {
+  "stamp": "1266f3a988bd0bd5f1bb3f91362505c6b66865e381685376bc63654fbe7036fe",
+  "pass": true,
+  "problems": []
+ },
+ "base-w-61-iseo-sinae": {
+  "stamp": "ad2a3faab98d52cbd626c53371144077159b0f4ffdf4db1f11b6205a6cd31fdf",
+  "pass": true,
+  "problems": []
+ },
+ "haedal": {
+  "stamp": "29ed64cfbb80fd8e95f3b6d35e020a0909115efcd0adbece40285939c1ca7eec",
+  "pass": true,
+  "problems": []
+ },
+ "wan": {
+  "stamp": "810ccc92165ac1fdf332386f33ac1ac072ddf4ac926e3f4b4c70304967aad038",
+  "pass": true,
+  "problems": []
+ },
+ "singwigan": {
+  "stamp": "2dcfc3fca94c75478f8ece971e14e0e16a5119ba2e43aab7c93986068af1082f",
+  "pass": true,
+  "problems": []
  }
 }

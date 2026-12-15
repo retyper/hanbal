@@ -178,6 +178,13 @@ const drop = (p, why) => { dropped.push([rel(p), statSync(p).size, why]); rmSync
   const aw2 = join(DIST, 'realm', 'skill-body', 'aw2')
   if (/skill-body\/aw2\/(?!cut\/)/.test(bundle)) say('skill-body/aw2/*.jpg 를 쓰는 코드가 생겨 그대로 둔다')
   else if (existsSync(aw2)) for (const n of readdirSync(aw2)) if (n.endsWith('.jpg')) drop(join(aw2, n), '부르는 곳 없는 진각성 전신')
+  // 누끼 초상(bust-cut): 12-15 형 「애매하게 자를거면 차라리 전처럼 주변배경 흐리게」로 걷었다(front.ts cutImg 은 bust-hd 를 쓴다).
+  // 번들에 파일 이름까지 적힌 것(떠나는 사람 실루엣)만 남긴다. 이름을 만들어 부르는 코드(bust-cut/ 뒤가 글자가 아닌 것)가 다시 생기면 빼지 않는다.
+  {
+    const dir = join(DIST, 'realm', 'bust-cut'), uses = [...bundle.matchAll(/bust-cut\/([a-zA-Z0-9_.-]*)/g)].map((m) => m[1])
+    if (uses.length === 0 || uses.some((u) => !u.endsWith('.webp'))) say('bust-cut 주소를 만드는 코드를 못 가려 그대로 둔다')
+    else if (existsSync(dir)) for (const n of readdirSync(dir)) if (!uses.includes(n)) drop(join(dir, n), '걷어 낸 누끼 초상')
+  }
   // 진각성 묶음 (11-18 형: 진각성은 DLC · 본편 빌드에서 끔 → src/realm/dlc.ts DLC.trueWake = false).
   // 진각성 그림·영상의 주소를 만드는 곳은 넷뿐이고 모두 DLC.trueWake 를 거친다:
   //   app.ts 장수 판(진각성 칸 · 진각성 초상·영상)은 TRUE_WAKE.has (= DLC.trueWake && …) · 싸움터의 진각성 장면(battlefield.ts)은 판의 셈이 낸

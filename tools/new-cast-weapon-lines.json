@@ -13074,5 +13074,4809 @@
     }
    }
   ]
+ },
+ "daemusin": {
+  "name": "대무신왕",
+  "kit": "bow",
+  "basicA": [
+   {
+    "source": "omake/new-cast/daemusin/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 131,
+     "pivot": [
+      131.3,
+      122.2
+     ],
+     "root": [
+      143.7,
+      125.4
+     ],
+     "tip": [
+      183,
+      124
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 130,
+     "pivot": [
+      131.7,
+      122.8
+     ],
+     "root": [
+      155.1,
+      118.5
+     ],
+     "tip": [
+      194,
+      116
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 130,
+     "pivot": [
+      127.2,
+      122.8
+     ],
+     "root": [
+      141.3,
+      126
+     ],
+     "tip": [
+      180,
+      131
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/daemusin/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 112,
+     "pivot": [
+      151.4,
+      134.3
+     ],
+     "root": [
+      177.5,
+      135.1
+     ],
+     "tip": [
+      211,
+      133
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 112,
+     "pivot": [
+      157.1,
+      134.3
+     ],
+     "root": [
+      187.9,
+      131.5
+     ],
+     "tip": [
+      221,
+      126
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 117,
+     "pivot": [
+      143.1,
+      131.1
+     ],
+     "root": [
+      164.3,
+      135.4
+     ],
+     "tip": [
+      199,
+      141
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/daemusin/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 104,
+     "pivot": [
+      180.9,
+      235.4
+     ],
+     "root": [
+      198.9,
+      258.8
+     ],
+     "tip": [
+      230,
+      256
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 102,
+     "pivot": [
+      177,
+      236.7
+     ],
+     "root": [
+      204.9,
+      242.2
+     ],
+     "tip": [
+      235,
+      237
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 107,
+     "pivot": [
+      174,
+      233.5
+     ],
+     "root": [
+      188.2,
+      249.2
+     ],
+     "tip": [
+      220,
+      245
+     ]
+    }
+   }
+  ]
+ },
+ "base-g-40-anya-adan": {
+  "name": "아단",
+  "kit": "sword",
+  "basicA": [
+   {
+    "source": "omake/new-cast/base-g-40-anya-adan/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 125,
+     "pivot": [
+      155.5,
+      126
+     ],
+     "root": [
+      201,
+      145
+     ],
+     "tip": [
+      241,
+      159
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 132,
+     "pivot": [
+      132.7,
+      121.5
+     ],
+     "root": [
+      99,
+      85
+     ],
+     "tip": [
+      60,
+      68
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 120,
+     "pivot": [
+      152.9,
+      129.2
+     ],
+     "root": [
+      185,
+      161
+     ],
+     "tip": [
+      222,
+      185
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/base-g-40-anya-adan/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 132,
+     "pivot": [
+      139.3,
+      121.5
+     ],
+     "root": [
+      180,
+      110
+     ],
+     "tip": [
+      227,
+      102
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 132,
+     "pivot": [
+      130.5,
+      121.5
+     ],
+     "root": [
+      95,
+      157
+     ],
+     "tip": [
+      62,
+      174
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 136,
+     "pivot": [
+      126.2,
+      119
+     ],
+     "root": [
+      166,
+      86
+     ],
+     "tip": [
+      191,
+      59
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/base-g-40-anya-adan/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 123,
+     "pivot": [
+      179.6,
+      223.3
+     ],
+     "root": [
+      222,
+      220
+     ],
+     "tip": [
+      271,
+      217
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 122,
+     "pivot": [
+      178.1,
+      223.9
+     ],
+     "root": [
+      171,
+      235
+     ],
+     "tip": [
+      227,
+      219
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 127,
+     "pivot": [
+      183.6,
+      220.7
+     ],
+     "root": [
+      231,
+      220
+     ],
+     "tip": [
+      277,
+      217
+     ]
+    }
+   }
+  ]
+ },
+ "base-w-64-miri-dallae": {
+  "name": "달래",
+  "kit": "spear",
+  "basicA": [
+   {
+    "source": "omake/new-cast/base-w-64-miri-dallae/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 124,
+     "pivot": [
+      177.3,
+      126.6
+     ],
+     "root": [
+      199.6,
+      131.1
+     ],
+     "tip": [
+      276,
+      123
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 130,
+     "pivot": [
+      149.9,
+      122.8
+     ],
+     "root": [
+      153.8,
+      130.2
+     ],
+     "tip": [
+      234,
+      122
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 124,
+     "pivot": [
+      173,
+      126.6
+     ],
+     "root": [
+      188.1,
+      134.1
+     ],
+     "tip": [
+      265,
+      132
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/base-w-64-miri-dallae/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 116,
+     "pivot": [
+      158.4,
+      131.8
+     ],
+     "root": [
+      199.1,
+      160.7
+     ],
+     "tip": [
+      270,
+      173
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 126,
+     "pivot": [
+      143.1,
+      125.4
+     ],
+     "root": [
+      155.9,
+      141.6
+     ],
+     "tip": [
+      229,
+      169
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 114,
+     "pivot": [
+      157.4,
+      133
+     ],
+     "root": [
+      195.6,
+      166.1
+     ],
+     "tip": [
+      264,
+      184
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/base-w-64-miri-dallae/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 108,
+     "pivot": [
+      203.4,
+      232.9
+     ],
+     "root": [
+      236.9,
+      269.4
+     ],
+     "tip": [
+      297,
+      299
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 141,
+     "pivot": [
+      175.7,
+      185.8
+     ],
+     "root": [
+      166.8,
+      168
+     ],
+     "tip": [
+      223,
+      101
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 98,
+     "pivot": [
+      186.4,
+      237.3
+     ],
+     "root": [
+      216.4,
+      274.4
+     ],
+     "tip": [
+      271,
+      301
+     ]
+    }
+   }
+  ]
+ },
+ "base-g-41-goja-bau": {
+  "name": "바우",
+  "kit": "spear",
+  "basicA": [
+   {
+    "source": "omake/new-cast/base-g-41-goja-bau/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 128,
+     "pivot": [
+      180.3,
+      124.1
+     ],
+     "root": [
+      207,
+      134.7
+     ],
+     "tip": [
+      286,
+      127
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 136,
+     "pivot": [
+      152.4,
+      119
+     ],
+     "root": [
+      164,
+      132.5
+     ],
+     "tip": [
+      248,
+      125
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 127,
+     "pivot": [
+      168.7,
+      124.7
+     ],
+     "root": [
+      183.7,
+      142.2
+     ],
+     "tip": [
+      262,
+      134
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/base-g-41-goja-bau/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 122,
+     "pivot": [
+      154.2,
+      127.9
+     ],
+     "root": [
+      196.7,
+      161.1
+     ],
+     "tip": [
+      270,
+      180
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 130,
+     "pivot": [
+      130.5,
+      122.8
+     ],
+     "root": [
+      149,
+      137.2
+     ],
+     "tip": [
+      223,
+      169
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 122,
+     "pivot": [
+      144.3,
+      127.9
+     ],
+     "root": [
+      178.4,
+      160.9
+     ],
+     "tip": [
+      249,
+      188
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/base-g-41-goja-bau/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 110,
+     "pivot": [
+      191,
+      231.6
+     ],
+     "root": [
+      224.7,
+      268
+     ],
+     "tip": [
+      286,
+      298
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 133,
+     "pivot": [
+      171.7,
+      187.9
+     ],
+     "root": [
+      178,
+      168.1
+     ],
+     "tip": [
+      223,
+      99
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 98,
+     "pivot": [
+      177.6,
+      238.3
+     ],
+     "root": [
+      211.7,
+      277.1
+     ],
+     "tip": [
+      268,
+      300
+     ]
+    }
+   }
+  ]
+ },
+ "base-g-42-dokro-garam": {
+  "name": "가람",
+  "kit": "spear",
+  "basicA": [
+   {
+    "source": "omake/new-cast/base-g-42-dokro-garam/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 127,
+     "pivot": [
+      170.8,
+      124.7
+     ],
+     "root": [
+      195.4,
+      135.2
+     ],
+     "tip": [
+      274,
+      130
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 132,
+     "pivot": [
+      145.4,
+      121.5
+     ],
+     "root": [
+      158.7,
+      134.6
+     ],
+     "tip": [
+      240,
+      125
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 125,
+     "pivot": [
+      163.3,
+      126
+     ],
+     "root": [
+      186.8,
+      144.1
+     ],
+     "tip": [
+      264,
+      137
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/base-g-42-dokro-garam/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 121,
+     "pivot": [
+      153.1,
+      128.6
+     ],
+     "root": [
+      191.3,
+      162.3
+     ],
+     "tip": [
+      264,
+      181
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 128,
+     "pivot": [
+      126.3,
+      124.1
+     ],
+     "root": [
+      140.8,
+      144.2
+     ],
+     "tip": [
+      213,
+      177
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 118,
+     "pivot": [
+      145.4,
+      130.5
+     ],
+     "root": [
+      175.6,
+      167.1
+     ],
+     "tip": [
+      244,
+      193
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/base-g-42-dokro-garam/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 114,
+     "pivot": [
+      190.1,
+      229
+     ],
+     "root": [
+      221.6,
+      264.9
+     ],
+     "tip": [
+      285,
+      296
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 133,
+     "pivot": [
+      175.2,
+      197.9
+     ],
+     "root": [
+      172.8,
+      177.6
+     ],
+     "tip": [
+      220,
+      110
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 105,
+     "pivot": [
+      184.1,
+      233.8
+     ],
+     "root": [
+      209.3,
+      274.1
+     ],
+     "tip": [
+      269,
+      300
+     ]
+    }
+   }
+  ]
+ },
+ "base-g-17-saro-isageum": {
+  "name": "아로",
+  "kit": "sword",
+  "basicA": [
+   {
+    "source": "omake/new-cast/base-g-17-saro-isageum/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 125,
+     "pivot": [
+      149.1,
+      126
+     ],
+     "root": [
+      188,
+      152
+     ],
+     "tip": [
+      237,
+      157
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 132,
+     "pivot": [
+      133.2,
+      121.5
+     ],
+     "root": [
+      102,
+      93
+     ],
+     "tip": [
+      68,
+      76
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 119,
+     "pivot": [
+      148,
+      129.8
+     ],
+     "root": [
+      178,
+      171
+     ],
+     "tip": [
+      224,
+      190
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/base-g-17-saro-isageum/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 135,
+     "pivot": [
+      142.6,
+      119.6
+     ],
+     "root": [
+      177,
+      119
+     ],
+     "tip": [
+      219,
+      109
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 133,
+     "pivot": [
+      134.4,
+      120.9
+     ],
+     "root": [
+      129,
+      158
+     ],
+     "tip": [
+      75,
+      184
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 135,
+     "pivot": [
+      139.1,
+      119.6
+     ],
+     "root": [
+      167,
+      94
+     ],
+     "tip": [
+      200,
+      68
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/base-g-17-saro-isageum/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 113,
+     "pivot": [
+      176.2,
+      229.7
+     ],
+     "root": [
+      213,
+      231
+     ],
+     "tip": [
+      255,
+      223
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 113,
+     "pivot": [
+      167.5,
+      229.7
+     ],
+     "root": [
+      161,
+      238
+     ],
+     "tip": [
+      216,
+      225
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 114,
+     "pivot": [
+      178.3,
+      228
+     ],
+     "root": [
+      215,
+      233
+     ],
+     "tip": [
+      256,
+      225
+     ]
+    }
+   }
+  ]
+ },
+ "base-w-23-usisan-whale-queen": {
+  "name": "소금",
+  "kit": "spear",
+  "basicA": [
+   {
+    "source": "omake/new-cast/base-w-23-usisan-whale-queen/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 125,
+     "pivot": [
+      181.8,
+      126
+     ],
+     "root": [
+      192.4,
+      140.7
+     ],
+     "tip": [
+      269,
+      129
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 134,
+     "pivot": [
+      148.8,
+      120.2
+     ],
+     "root": [
+      146.7,
+      140.1
+     ],
+     "tip": [
+      229,
+      129
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 125,
+     "pivot": [
+      171.5,
+      126
+     ],
+     "root": [
+      173.9,
+      146.2
+     ],
+     "tip": [
+      251,
+      138
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/base-w-23-usisan-whale-queen/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 118,
+     "pivot": [
+      162,
+      130.5
+     ],
+     "root": [
+      192.4,
+      157.9
+     ],
+     "tip": [
+      263,
+      177
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 130,
+     "pivot": [
+      135.4,
+      122.8
+     ],
+     "root": [
+      143.3,
+      139.3
+     ],
+     "tip": [
+      219,
+      167
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 121,
+     "pivot": [
+      152,
+      128.6
+     ],
+     "root": [
+      175.5,
+      158.4
+     ],
+     "tip": [
+      247,
+      181
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/base-w-23-usisan-whale-queen/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 101,
+     "pivot": [
+      198.3,
+      234.4
+     ],
+     "root": [
+      226.7,
+      270.5
+     ],
+     "tip": [
+      282,
+      300
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 121,
+     "pivot": [
+      182.2,
+      208.6
+     ],
+     "root": [
+      173.9,
+      192.6
+     ],
+     "tip": [
+      222,
+      135
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 101,
+     "pivot": [
+      186.6,
+      237.4
+     ],
+     "root": [
+      206.1,
+      274.9
+     ],
+     "tip": [
+      263,
+      301
+     ]
+    }
+   }
+  ]
+ },
+ "base-w-25-bihwa-priestess": {
+  "name": "빛나",
+  "kit": "magic",
+  "basicA": [
+   {
+    "source": "omake/new-cast/base-w-25-bihwa-priestess/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 127,
+     "pivot": [
+      158.8,
+      124.7
+     ],
+     "root": [
+      248.3,
+      67.3
+     ],
+     "tip": [
+      248.3,
+      67.3
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 129,
+     "pivot": [
+      146.3,
+      123.4
+     ],
+     "root": [
+      188.8,
+      74
+     ],
+     "tip": [
+      188.8,
+      74
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 123,
+     "pivot": [
+      149.6,
+      127.3
+     ],
+     "root": [
+      224.6,
+      111.9
+     ],
+     "tip": [
+      224.6,
+      111.9
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/base-w-25-bihwa-priestess/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 127,
+     "pivot": [
+      162,
+      124.7
+     ],
+     "root": [
+      233.9,
+      60.6
+     ],
+     "tip": [
+      233.9,
+      60.6
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 128,
+     "pivot": [
+      141.2,
+      124.1
+     ],
+     "root": [
+      205,
+      169
+     ],
+     "tip": [
+      205,
+      169
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 121,
+     "pivot": [
+      146.3,
+      128.6
+     ],
+     "root": [
+      224,
+      184
+     ],
+     "tip": [
+      224,
+      184
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/base-w-25-bihwa-priestess/skill.png",
+    "contact": {
+     "cel": 8,
+     "body": 131,
+     "pivot": [
+      166.5,
+      218.2
+     ],
+     "root": [
+      240.3,
+      202.8
+     ],
+     "tip": [
+      240.3,
+      202.8
+     ]
+    },
+    "prior": {
+     "cel": 7,
+     "body": 139,
+     "pivot": [
+      173.3,
+      213
+     ],
+     "root": [
+      235,
+      181.8
+     ],
+     "tip": [
+      235,
+      181.8
+     ]
+    },
+    "after": {
+     "cel": 9,
+     "body": 121,
+     "pivot": [
+      167.1,
+      215.6
+     ],
+     "root": [
+      236.8,
+      199.8
+     ],
+     "tip": [
+      236.8,
+      199.8
+     ]
+    }
+   }
+  ]
+ },
+ "base-w-24-apdok-queen": {
+  "name": "압독 누리",
+  "kit": "magic",
+  "basicA": [
+   {
+    "source": "omake/new-cast/base-w-24-apdok-queen/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 135,
+     "pivot": [
+      158.6,
+      119.6
+     ],
+     "root": [
+      226.9,
+      96.3
+     ],
+     "tip": [
+      226.9,
+      96.3
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 137,
+     "pivot": [
+      138.9,
+      118.3
+     ],
+     "root": [
+      157,
+      99
+     ],
+     "tip": [
+      157,
+      99
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 128,
+     "pivot": [
+      163.1,
+      124.1
+     ],
+     "root": [
+      230.4,
+      113.8
+     ],
+     "tip": [
+      230.4,
+      113.8
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/base-w-24-apdok-queen/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 130,
+     "pivot": [
+      157.4,
+      122.8
+     ],
+     "root": [
+      228.2,
+      137.6
+     ],
+     "tip": [
+      228.2,
+      137.6
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 135,
+     "pivot": [
+      136.9,
+      119.6
+     ],
+     "root": [
+      161,
+      149
+     ],
+     "tip": [
+      161,
+      149
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 116,
+     "pivot": [
+      156.5,
+      131.8
+     ],
+     "root": [
+      218.1,
+      163.3
+     ],
+     "tip": [
+      218.1,
+      163.3
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/base-w-24-apdok-queen/skill.png",
+    "contact": {
+     "cel": 8,
+     "body": 129,
+     "pivot": [
+      201.4,
+      218.4
+     ],
+     "root": [
+      232,
+      216
+     ],
+     "tip": [
+      232,
+      216
+     ]
+    },
+    "prior": {
+     "cel": 7,
+     "body": 136,
+     "pivot": [
+      169.4,
+      215
+     ],
+     "root": [
+      140,
+      201
+     ],
+     "tip": [
+      140,
+      201
+     ]
+    },
+    "after": {
+     "cel": 9,
+     "body": 124,
+     "pivot": [
+      190.8,
+      219.6
+     ],
+     "root": [
+      219.8,
+      193.5
+     ],
+     "tip": [
+      219.8,
+      193.5
+     ]
+    }
+   }
+  ]
+ },
+ "base-w-61-iseo-sinae": {
+  "name": "시내",
+  "kit": "magic",
+  "basicA": [
+   {
+    "source": "omake/new-cast/base-w-61-iseo-sinae/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 135,
+     "pivot": [
+      163.5,
+      119.6
+     ],
+     "root": [
+      236,
+      98
+     ],
+     "tip": [
+      236,
+      98
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 137,
+     "pivot": [
+      135.6,
+      118.3
+     ],
+     "root": [
+      154,
+      104
+     ],
+     "tip": [
+      154,
+      104
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 129,
+     "pivot": [
+      171.2,
+      123.4
+     ],
+     "root": [
+      232,
+      113
+     ],
+     "tip": [
+      232,
+      113
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/base-w-61-iseo-sinae/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 128,
+     "pivot": [
+      178.8,
+      124.1
+     ],
+     "root": [
+      231,
+      142
+     ],
+     "tip": [
+      231,
+      142
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 130,
+     "pivot": [
+      136.1,
+      122.8
+     ],
+     "root": [
+      160,
+      148
+     ],
+     "tip": [
+      160,
+      148
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 111,
+     "pivot": [
+      162,
+      135
+     ],
+     "root": [
+      221,
+      171
+     ],
+     "tip": [
+      221,
+      171
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/base-w-61-iseo-sinae/skill.png",
+    "contact": {
+     "cel": 8,
+     "body": 120,
+     "pivot": [
+      183.4,
+      218.2
+     ],
+     "root": [
+      218,
+      213
+     ],
+     "tip": [
+      218,
+      213
+     ]
+    },
+    "prior": {
+     "cel": 7,
+     "body": 137,
+     "pivot": [
+      173.5,
+      214.3
+     ],
+     "root": [
+      145,
+      197
+     ],
+     "tip": [
+      145,
+      197
+     ]
+    },
+    "after": {
+     "cel": 9,
+     "body": 120,
+     "pivot": [
+      180.9,
+      215.2
+     ],
+     "root": [
+      133,
+      242
+     ],
+     "tip": [
+      133,
+      242
+     ]
+    }
+   }
+  ]
+ },
+ "keundol": {
+  "name": "큰돌",
+  "kit": "axe",
+  "basicA": [
+   {
+    "source": "omake/new-cast/keundol/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 131,
+     "pivot": [
+      154.6,
+      122.2
+     ],
+     "root": [
+      203.2,
+      151
+     ],
+     "tip": [
+      237,
+      171
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 151,
+     "pivot": [
+      126.7,
+      109.4
+     ],
+     "root": [
+      105.7,
+      92.9
+     ],
+     "tip": [
+      80.6,
+      60.3
+     ],
+     "like": 0.77
+    },
+    "after": {
+     "cel": 3,
+     "body": 116,
+     "pivot": [
+      168.9,
+      131.8
+     ],
+     "root": [
+      209.1,
+      177.8
+     ],
+     "tip": [
+      232,
+      204
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/keundol/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 137,
+     "pivot": [
+      150.8,
+      118.3
+     ],
+     "root": [
+      192.4,
+      106.9
+     ],
+     "tip": [
+      232,
+      96
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 133,
+     "pivot": [
+      113.1,
+      120.9
+     ],
+     "root": [
+      82.2,
+      156.7
+     ],
+     "tip": [
+      57.1,
+      189.3
+     ],
+     "like": 0.78
+    },
+    "after": {
+     "cel": 8,
+     "body": 140,
+     "pivot": [
+      150.7,
+      116.4
+     ],
+     "root": [
+      187,
+      94.6
+     ],
+     "tip": [
+      223,
+      73
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/keundol/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 105,
+     "pivot": [
+      164.9,
+      234.8
+     ],
+     "root": [
+      220,
+      281.6
+     ],
+     "tip": [
+      244,
+      302
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 119,
+     "pivot": [
+      170.8,
+      225.8
+     ],
+     "root": [
+      206.2,
+      220.7
+     ],
+     "tip": [
+      245.4,
+      218.4
+     ],
+     "like": 0.84
+    },
+    "after": {
+     "cel": 12,
+     "body": 109,
+     "pivot": [
+      177.3,
+      232.2
+     ],
+     "root": [
+      226.4,
+      279.4
+     ],
+     "tip": [
+      250,
+      302
+     ]
+    }
+   }
+  ]
+ },
+ "maenun": {
+  "name": "매눈",
+  "kit": "bow",
+  "basicA": [
+   {
+    "source": "omake/new-cast/maenun/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 138,
+     "pivot": [
+      129.5,
+      117.7
+     ],
+     "root": [
+      135.7,
+      117.6
+     ],
+     "tip": [
+      177,
+      115
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 138,
+     "pivot": [
+      134.9,
+      117.7
+     ],
+     "root": [
+      138.6,
+      115.8
+     ],
+     "tip": [
+      180,
+      115
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 138,
+     "pivot": [
+      127.5,
+      117.7
+     ],
+     "root": [
+      131.7,
+      126.1
+     ],
+     "tip": [
+      173,
+      123
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/maenun/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 129,
+     "pivot": [
+      143.8,
+      123.4
+     ],
+     "root": [
+      158.6,
+      115.8
+     ],
+     "tip": [
+      197,
+      111
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 129,
+     "pivot": [
+      149.4,
+      123.4
+     ],
+     "root": [
+      170.3,
+      111
+     ],
+     "tip": [
+      209,
+      111
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 129,
+     "pivot": [
+      143.1,
+      123.4
+     ],
+     "root": [
+      154.3,
+      124.9
+     ],
+     "tip": [
+      193,
+      123
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/maenun/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 114,
+     "pivot": [
+      181.3,
+      229
+     ],
+     "root": [
+      200,
+      231.3
+     ],
+     "tip": [
+      234,
+      228
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 115,
+     "pivot": [
+      182.2,
+      228.4
+     ],
+     "root": [
+      207.1,
+      232.2
+     ],
+     "tip": [
+      241,
+      226
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 119,
+     "pivot": [
+      176,
+      224.8
+     ],
+     "root": [
+      194.5,
+      220.9
+     ],
+     "tip": [
+      230,
+      217
+     ]
+    }
+   }
+  ]
+ },
+ "songyang": {
+  "name": "송양왕",
+  "kit": "bow",
+  "basicA": [
+   {
+    "source": "omake/new-cast/songyang/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 134,
+     "pivot": [
+      136.3,
+      120.2
+     ],
+     "root": [
+      147.8,
+      125.5
+     ],
+     "tip": [
+      188,
+      126
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 133,
+     "pivot": [
+      139.3,
+      120.9
+     ],
+     "root": [
+      157.1,
+      118.6
+     ],
+     "tip": [
+      197,
+      118
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 133,
+     "pivot": [
+      132.4,
+      120.9
+     ],
+     "root": [
+      145.6,
+      126.9
+     ],
+     "tip": [
+      185,
+      133
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/songyang/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 125,
+     "pivot": [
+      153.7,
+      126
+     ],
+     "root": [
+      170.5,
+      126.3
+     ],
+     "tip": [
+      208,
+      125
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 125,
+     "pivot": [
+      155.3,
+      126
+     ],
+     "root": [
+      178.6,
+      122.1
+     ],
+     "tip": [
+      216,
+      120
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 125,
+     "pivot": [
+      150.3,
+      126
+     ],
+     "root": [
+      166.5,
+      135.7
+     ],
+     "tip": [
+      204,
+      137
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/songyang/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 109,
+     "pivot": [
+      182.7,
+      232.2
+     ],
+     "root": [
+      204.4,
+      238.8
+     ],
+     "tip": [
+      237,
+      237
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 113,
+     "pivot": [
+      177.5,
+      229.7
+     ],
+     "root": [
+      206.2,
+      234.5
+     ],
+     "tip": [
+      240,
+      232
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 119,
+     "pivot": [
+      169.8,
+      224.8
+     ],
+     "root": [
+      190.5,
+      225.5
+     ],
+     "tip": [
+      226,
+      222
+     ]
+    }
+   }
+  ]
+ },
+ "guryema": {
+  "name": "구례마",
+  "kit": "bow",
+  "basicA": [
+   {
+    "source": "omake/new-cast/guryema/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 137,
+     "pivot": [
+      132.3,
+      118.3
+     ],
+     "root": [
+      143,
+      111.8
+     ],
+     "tip": [
+      184,
+      109
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 136,
+     "pivot": [
+      133.7,
+      119
+     ],
+     "root": [
+      150.2,
+      107.6
+     ],
+     "tip": [
+      191,
+      106
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 136,
+     "pivot": [
+      128.4,
+      119
+     ],
+     "root": [
+      140.2,
+      129.7
+     ],
+     "tip": [
+      181,
+      131
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/guryema/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 124,
+     "pivot": [
+      146,
+      126.6
+     ],
+     "root": [
+      167,
+      118.4
+     ],
+     "tip": [
+      204,
+      115
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 123,
+     "pivot": [
+      145.7,
+      127.3
+     ],
+     "root": [
+      176.2,
+      118
+     ],
+     "tip": [
+      213,
+      116
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 124,
+     "pivot": [
+      143.8,
+      126.6
+     ],
+     "root": [
+      156.9,
+      135
+     ],
+     "tip": [
+      194,
+      133
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/guryema/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 116,
+     "pivot": [
+      194.5,
+      227.8
+     ],
+     "root": [
+      217.2,
+      220.9
+     ],
+     "tip": [
+      252,
+      220
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 117,
+     "pivot": [
+      194,
+      227.1
+     ],
+     "root": [
+      223.1,
+      233.1
+     ],
+     "tip": [
+      258,
+      229
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 114,
+     "pivot": [
+      192.9,
+      229
+     ],
+     "root": [
+      215,
+      224.6
+     ],
+     "tip": [
+      249,
+      221
+     ]
+    }
+   }
+  ]
+ },
+ "haedal": {
+  "name": "해달",
+  "kit": "bow",
+  "basicA": [
+   {
+    "source": "omake/new-cast/haedal/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 137,
+     "pivot": [
+      136.5,
+      118.3
+     ],
+     "root": [
+      145.9,
+      113.3
+     ],
+     "tip": [
+      187,
+      112
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 137,
+     "pivot": [
+      138,
+      118.3
+     ],
+     "root": [
+      164,
+      108.4
+     ],
+     "tip": [
+      205,
+      105
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 137,
+     "pivot": [
+      133.3,
+      118.3
+     ],
+     "root": [
+      140.9,
+      118.6
+     ],
+     "tip": [
+      182,
+      120
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/haedal/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 117,
+     "pivot": [
+      164.4,
+      131.1
+     ],
+     "root": [
+      182.9,
+      128.5
+     ],
+     "tip": [
+      218,
+      127
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 118,
+     "pivot": [
+      167.7,
+      130.5
+     ],
+     "root": [
+      201.9,
+      122.3
+     ],
+     "tip": [
+      237,
+      118
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 117,
+     "pivot": [
+      166.3,
+      131.1
+     ],
+     "root": [
+      181.9,
+      136.4
+     ],
+     "tip": [
+      217,
+      136
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/haedal/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 112,
+     "pivot": [
+      194.6,
+      230.3
+     ],
+     "root": [
+      216.4,
+      232.8
+     ],
+     "tip": [
+      250,
+      231
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 113,
+     "pivot": [
+      186.6,
+      229.7
+     ],
+     "root": [
+      220.6,
+      234
+     ],
+     "tip": [
+      254,
+      228
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 121,
+     "pivot": [
+      191.2,
+      224.6
+     ],
+     "root": [
+      209.8,
+      225.2
+     ],
+     "tip": [
+      246,
+      222
+     ]
+    }
+   }
+  ]
+ },
+ "jibaekho": {
+  "name": "지백호",
+  "kit": "spear",
+  "basicA": [
+   {
+    "source": "omake/new-cast/jibaekho/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 126,
+     "pivot": [
+      169.2,
+      125.4
+     ],
+     "root": [
+      186.2,
+      132.8
+     ],
+     "tip": [
+      264,
+      126
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 134,
+     "pivot": [
+      138.5,
+      120.2
+     ],
+     "root": [
+      144.4,
+      129.5
+     ],
+     "tip": [
+      227,
+      121
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 122,
+     "pivot": [
+      164,
+      127.9
+     ],
+     "root": [
+      181.6,
+      135
+     ],
+     "tip": [
+      257,
+      129
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/jibaekho/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 121,
+     "pivot": [
+      150.9,
+      128.6
+     ],
+     "root": [
+      186.8,
+      151.8
+     ],
+     "tip": [
+      260,
+      168
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 128,
+     "pivot": [
+      136.5,
+      124.1
+     ],
+     "root": [
+      151.5,
+      132.8
+     ],
+     "tip": [
+      226,
+      160
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 119,
+     "pivot": [
+      143.3,
+      129.8
+     ],
+     "root": [
+      171.3,
+      155.9
+     ],
+     "tip": [
+      241,
+      180
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/jibaekho/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 99,
+     "pivot": [
+      189.6,
+      237.6
+     ],
+     "root": [
+      231.5,
+      276.9
+     ],
+     "tip": [
+      288,
+      301
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 121,
+     "pivot": [
+      175.1,
+      211.6
+     ],
+     "root": [
+      182.5,
+      190.1
+     ],
+     "tip": [
+      226,
+      129
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 98,
+     "pivot": [
+      177.4,
+      239.3
+     ],
+     "root": [
+      209.9,
+      276.8
+     ],
+     "tip": [
+      266,
+      300
+     ]
+    }
+   }
+  ]
+ },
+ "olddaeso": {
+  "name": "대소",
+  "kit": "whip",
+  "basicA": [
+   {
+    "source": "omake/new-cast/olddaeso/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 134,
+     "pivot": [
+      170.9,
+      120.2
+     ],
+     "root": [
+      216,
+      115
+     ],
+     "tip": [
+      298,
+      121
+     ],
+     "path": [
+      [
+       216,
+       115
+      ],
+      [
+       228,
+       110
+      ],
+      [
+       240,
+       108
+      ],
+      [
+       252,
+       105
+      ],
+      [
+       266,
+       103
+      ],
+      [
+       278,
+       103
+      ],
+      [
+       290,
+       109
+      ],
+      [
+       298,
+       121
+      ]
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 137,
+     "pivot": [
+      161.8,
+      118.3
+     ],
+     "root": [
+      122,
+      146
+     ],
+     "tip": [
+      110,
+      204
+     ],
+     "path": [
+      [
+       122,
+       146
+      ],
+      [
+       112,
+       149
+      ],
+      [
+       104,
+       157
+      ],
+      [
+       98,
+       167
+      ],
+      [
+       104,
+       177
+      ],
+      [
+       113,
+       187
+      ],
+      [
+       112,
+       195
+      ],
+      [
+       110,
+       204
+      ]
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 135,
+     "pivot": [
+      167,
+      119.6
+     ],
+     "root": [
+      195,
+      144
+     ],
+     "tip": [
+      249,
+      181
+     ],
+     "path": [
+      [
+       195,
+       144
+      ],
+      [
+       205,
+       139
+      ],
+      [
+       217,
+       143
+      ],
+      [
+       227,
+       142
+      ],
+      [
+       239,
+       149
+      ],
+      [
+       246,
+       159
+      ],
+      [
+       247,
+       171
+      ],
+      [
+       249,
+       181
+      ]
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/olddaeso/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 135,
+     "pivot": [
+      168.4,
+      119.6
+     ],
+     "root": [
+      206,
+      137
+     ],
+     "tip": [
+      294,
+      152
+     ],
+     "path": [
+      [
+       206,
+       137
+      ],
+      [
+       220,
+       136
+      ],
+      [
+       232,
+       136
+      ],
+      [
+       246,
+       135
+      ],
+      [
+       258,
+       133
+      ],
+      [
+       271,
+       134
+      ],
+      [
+       283,
+       138
+      ],
+      [
+       294,
+       152
+      ]
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 137,
+     "pivot": [
+      140.6,
+      118.3
+     ],
+     "root": [
+      106,
+      192
+     ],
+     "tip": [
+      99,
+      146
+     ],
+     "path": [
+      [
+       106,
+       192
+      ],
+      [
+       97,
+       190
+      ],
+      [
+       87,
+       186
+      ],
+      [
+       77,
+       178
+      ],
+      [
+       71,
+       166
+      ],
+      [
+       79,
+       156
+      ],
+      [
+       89,
+       147
+      ],
+      [
+       99,
+       146
+      ]
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 138,
+     "pivot": [
+      167.8,
+      117.7
+     ],
+     "root": [
+      167,
+      67
+     ],
+     "tip": [
+      233,
+      83
+     ],
+     "path": [
+      [
+       167,
+       67
+      ],
+      [
+       175,
+       58
+      ],
+      [
+       185,
+       56
+      ],
+      [
+       197,
+       54
+      ],
+      [
+       209,
+       55
+      ],
+      [
+       221,
+       61
+      ],
+      [
+       231,
+       71
+      ],
+      [
+       233,
+       83
+      ]
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/olddaeso/skill.png",
+    "contact": {
+     "cel": 7,
+     "body": 135,
+     "pivot": [
+      172.8,
+      215.6
+     ],
+     "root": [
+      210,
+      203
+     ],
+     "tip": [
+      288,
+      213
+     ],
+     "path": [
+      [
+       210,
+       203
+      ],
+      [
+       222,
+       204
+      ],
+      [
+       233,
+       203
+      ],
+      [
+       245,
+       203
+      ],
+      [
+       255,
+       203
+      ],
+      [
+       267,
+       203
+      ],
+      [
+       279,
+       204
+      ],
+      [
+       288,
+       213
+      ]
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 135,
+     "pivot": [
+      184.8,
+      215.6
+     ],
+     "root": [
+      170,
+      169
+     ],
+     "tip": [
+      126,
+      200
+     ],
+     "path": [
+      [
+       170,
+       169
+      ],
+      [
+       160,
+       166
+      ],
+      [
+       148,
+       166
+      ],
+      [
+       138,
+       167
+      ],
+      [
+       126,
+       170
+      ],
+      [
+       116,
+       180
+      ],
+      [
+       116,
+       192
+      ],
+      [
+       126,
+       200
+      ]
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 136,
+     "pivot": [
+      170.3,
+      215
+     ],
+     "root": [
+      192,
+      217
+     ],
+     "tip": [
+      276,
+      258
+     ],
+     "path": [
+      [
+       192,
+       217
+      ],
+      [
+       205,
+       213
+      ],
+      [
+       219,
+       211
+      ],
+      [
+       233,
+       220
+      ],
+      [
+       244,
+       232
+      ],
+      [
+       258,
+       235
+      ],
+      [
+       271,
+       245
+      ],
+      [
+       276,
+       258
+      ]
+     ]
+    }
+   },
+   {
+    "source": "omake/new-cast/olddaeso/skill.png",
+    "contact": {
+     "cel": 8,
+     "body": 136,
+     "pivot": [
+      170.3,
+      215
+     ],
+     "root": [
+      192,
+      217
+     ],
+     "tip": [
+      276,
+      258
+     ],
+     "path": [
+      [
+       192,
+       217
+      ],
+      [
+       205,
+       213
+      ],
+      [
+       219,
+       211
+      ],
+      [
+       233,
+       220
+      ],
+      [
+       244,
+       232
+      ],
+      [
+       258,
+       235
+      ],
+      [
+       271,
+       245
+      ],
+      [
+       276,
+       258
+      ]
+     ]
+    },
+    "prior": {
+     "cel": 7,
+     "body": 135,
+     "pivot": [
+      172.8,
+      215.6
+     ],
+     "root": [
+      210,
+      203
+     ],
+     "tip": [
+      288,
+      213
+     ],
+     "path": [
+      [
+       210,
+       203
+      ],
+      [
+       222,
+       204
+      ],
+      [
+       233,
+       203
+      ],
+      [
+       245,
+       203
+      ],
+      [
+       255,
+       203
+      ],
+      [
+       267,
+       203
+      ],
+      [
+       279,
+       204
+      ],
+      [
+       288,
+       213
+      ]
+     ]
+    },
+    "after": {
+     "cel": 9,
+     "body": 136,
+     "pivot": [
+      170.1,
+      215
+     ],
+     "root": [
+      195,
+      225
+     ],
+     "tip": [
+      254,
+      253
+     ],
+     "path": [
+      [
+       195,
+       225
+      ],
+      [
+       207,
+       223
+      ],
+      [
+       219,
+       230
+      ],
+      [
+       224,
+       242
+      ],
+      [
+       222,
+       254
+      ],
+      [
+       233,
+       264
+      ],
+      [
+       244,
+       259
+      ],
+      [
+       254,
+       253
+      ]
+     ]
+    }
+   },
+   {
+    "source": "omake/new-cast/olddaeso/skill.png",
+    "contact": {
+     "cel": 9,
+     "body": 136,
+     "pivot": [
+      170.1,
+      215
+     ],
+     "root": [
+      195,
+      225
+     ],
+     "tip": [
+      254,
+      253
+     ],
+     "path": [
+      [
+       195,
+       225
+      ],
+      [
+       207,
+       223
+      ],
+      [
+       219,
+       230
+      ],
+      [
+       224,
+       242
+      ],
+      [
+       222,
+       254
+      ],
+      [
+       233,
+       264
+      ],
+      [
+       244,
+       259
+      ],
+      [
+       254,
+       253
+      ]
+     ]
+    },
+    "prior": {
+     "cel": 8,
+     "body": 136,
+     "pivot": [
+      170.3,
+      215
+     ],
+     "root": [
+      192,
+      217
+     ],
+     "tip": [
+      276,
+      258
+     ],
+     "path": [
+      [
+       192,
+       217
+      ],
+      [
+       205,
+       213
+      ],
+      [
+       219,
+       211
+      ],
+      [
+       233,
+       220
+      ],
+      [
+       244,
+       232
+      ],
+      [
+       258,
+       235
+      ],
+      [
+       271,
+       245
+      ],
+      [
+       276,
+       258
+      ]
+     ]
+    },
+    "after": {
+     "cel": 10,
+     "body": 136,
+     "pivot": [
+      170.3,
+      215
+     ],
+     "root": [
+      208,
+      301
+     ],
+     "tip": [
+      239,
+      300
+     ],
+     "path": [
+      [
+       208,
+       301
+      ],
+      [
+       212,
+       297
+      ],
+      [
+       218,
+       298
+      ],
+      [
+       222,
+       298
+      ],
+      [
+       226,
+       298
+      ],
+      [
+       230,
+       297
+      ],
+      [
+       236,
+       297
+      ],
+      [
+       239,
+       300
+      ]
+     ]
+    }
+   },
+   {
+    "source": "omake/new-cast/olddaeso/skill.png",
+    "contact": {
+     "cel": 10,
+     "body": 136,
+     "pivot": [
+      170.3,
+      215
+     ],
+     "root": [
+      208,
+      301
+     ],
+     "tip": [
+      239,
+      300
+     ],
+     "path": [
+      [
+       208,
+       301
+      ],
+      [
+       212,
+       297
+      ],
+      [
+       218,
+       298
+      ],
+      [
+       222,
+       298
+      ],
+      [
+       226,
+       298
+      ],
+      [
+       230,
+       297
+      ],
+      [
+       236,
+       297
+      ],
+      [
+       239,
+       300
+      ]
+     ]
+    },
+    "prior": {
+     "cel": 9,
+     "body": 136,
+     "pivot": [
+      170.1,
+      215
+     ],
+     "root": [
+      195,
+      225
+     ],
+     "tip": [
+      254,
+      253
+     ],
+     "path": [
+      [
+       195,
+       225
+      ],
+      [
+       207,
+       223
+      ],
+      [
+       219,
+       230
+      ],
+      [
+       224,
+       242
+      ],
+      [
+       222,
+       254
+      ],
+      [
+       233,
+       264
+      ],
+      [
+       244,
+       259
+      ],
+      [
+       254,
+       253
+      ]
+     ]
+    },
+    "after": {
+     "cel": 11,
+     "body": 136,
+     "pivot": [
+      170.5,
+      215
+     ],
+     "root": [
+      190,
+      203
+     ],
+     "tip": [
+      234,
+      253
+     ],
+     "path": [
+      [
+       190,
+       203
+      ],
+      [
+       200,
+       187
+      ],
+      [
+       216,
+       179
+      ],
+      [
+       232,
+       187
+      ],
+      [
+       244,
+       205
+      ],
+      [
+       244,
+       221
+      ],
+      [
+       236,
+       237
+      ],
+      [
+       234,
+       253
+      ]
+     ]
+    }
+   },
+   {
+    "source": "omake/new-cast/olddaeso/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 136,
+     "pivot": [
+      170.5,
+      215
+     ],
+     "root": [
+      190,
+      203
+     ],
+     "tip": [
+      234,
+      253
+     ],
+     "path": [
+      [
+       190,
+       203
+      ],
+      [
+       200,
+       187
+      ],
+      [
+       216,
+       179
+      ],
+      [
+       232,
+       187
+      ],
+      [
+       244,
+       205
+      ],
+      [
+       244,
+       221
+      ],
+      [
+       236,
+       237
+      ],
+      [
+       234,
+       253
+      ]
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 136,
+     "pivot": [
+      170.3,
+      215
+     ],
+     "root": [
+      208,
+      301
+     ],
+     "tip": [
+      239,
+      300
+     ],
+     "path": [
+      [
+       208,
+       301
+      ],
+      [
+       212,
+       297
+      ],
+      [
+       218,
+       298
+      ],
+      [
+       222,
+       298
+      ],
+      [
+       226,
+       298
+      ],
+      [
+       230,
+       297
+      ],
+      [
+       236,
+       297
+      ],
+      [
+       239,
+       300
+      ]
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 138,
+     "pivot": [
+      170,
+      213.7
+     ],
+     "root": [
+      194,
+      222
+     ],
+     "tip": [
+      241,
+      241
+     ],
+     "path": [
+      [
+       194,
+       222
+      ],
+      [
+       203,
+       229
+      ],
+      [
+       206,
+       237
+      ],
+      [
+       209,
+       247
+      ],
+      [
+       217,
+       254
+      ],
+      [
+       227,
+       256
+      ],
+      [
+       235,
+       250
+      ],
+      [
+       241,
+       241
+      ]
+     ]
+    }
+   },
+   {
+    "source": "omake/new-cast/olddaeso/skill.png",
+    "contact": {
+     "cel": 12,
+     "body": 138,
+     "pivot": [
+      170,
+      213.7
+     ],
+     "root": [
+      194,
+      222
+     ],
+     "tip": [
+      241,
+      241
+     ],
+     "path": [
+      [
+       194,
+       222
+      ],
+      [
+       203,
+       229
+      ],
+      [
+       206,
+       237
+      ],
+      [
+       209,
+       247
+      ],
+      [
+       217,
+       254
+      ],
+      [
+       227,
+       256
+      ],
+      [
+       235,
+       250
+      ],
+      [
+       241,
+       241
+      ]
+     ]
+    },
+    "prior": {
+     "cel": 11,
+     "body": 136,
+     "pivot": [
+      170.5,
+      215
+     ],
+     "root": [
+      190,
+      203
+     ],
+     "tip": [
+      234,
+      253
+     ],
+     "path": [
+      [
+       190,
+       203
+      ],
+      [
+       200,
+       187
+      ],
+      [
+       216,
+       179
+      ],
+      [
+       232,
+       187
+      ],
+      [
+       244,
+       205
+      ],
+      [
+       244,
+       221
+      ],
+      [
+       236,
+       237
+      ],
+      [
+       234,
+       253
+      ]
+     ]
+    },
+    "after": {
+     "cel": 13,
+     "body": 138,
+     "pivot": [
+      169.3,
+      213.7
+     ],
+     "root": [
+      200,
+      257
+     ],
+     "tip": [
+      217,
+      275
+     ],
+     "path": [
+      [
+       200,
+       257
+      ],
+      [
+       203,
+       255
+      ],
+      [
+       205,
+       257
+      ],
+      [
+       209,
+       261
+      ],
+      [
+       212,
+       265
+      ],
+      [
+       216,
+       269
+      ],
+      [
+       218,
+       271
+      ],
+      [
+       217,
+       275
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ "wan": {
+  "name": "살해 완",
+  "kit": "bow",
+  "basicA": [
+   {
+    "source": "omake/new-cast/wan/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 124,
+     "pivot": [
+      132,
+      112.6
+     ],
+     "root": [
+      141.8,
+      131.1
+     ],
+     "tip": [
+      179,
+      132
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 123,
+     "pivot": [
+      134.8,
+      112.3
+     ],
+     "root": [
+      158.4,
+      110.4
+     ],
+     "tip": [
+      195,
+      106
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 122,
+     "pivot": [
+      131.3,
+      112.9
+     ],
+     "root": [
+      139.5,
+      137.8
+     ],
+     "tip": [
+      176,
+      140
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/wan/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 127,
+     "pivot": [
+      149.1,
+      124.7
+     ],
+     "root": [
+      162,
+      113.3
+     ],
+     "tip": [
+      200,
+      110
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 127,
+     "pivot": [
+      151.2,
+      124.7
+     ],
+     "root": [
+      177,
+      113
+     ],
+     "tip": [
+      215,
+      110
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 128,
+     "pivot": [
+      152.7,
+      124.1
+     ],
+     "root": [
+      163.7,
+      123.5
+     ],
+     "tip": [
+      202,
+      121
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/wan/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 109,
+     "pivot": [
+      184.1,
+      232.2
+     ],
+     "root": [
+      209.3,
+      230.5
+     ],
+     "tip": [
+      242,
+      229
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 110,
+     "pivot": [
+      181.5,
+      231.6
+     ],
+     "root": [
+      218.1,
+      227.5
+     ],
+     "tip": [
+      251,
+      225
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 109,
+     "pivot": [
+      187.8,
+      231.2
+     ],
+     "root": [
+      201.3,
+      235
+     ],
+     "tip": [
+      234,
+      235
+     ]
+    }
+   }
+  ]
+ },
+ "sobeol": {
+  "name": "소벌도리",
+  "kit": "magic",
+  "basicA": [
+   {
+    "source": "omake/new-cast/sobeol/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 124,
+     "pivot": [
+      163,
+      126.6
+     ],
+     "root": [
+      247.7,
+      66.5
+     ],
+     "tip": [
+      247.7,
+      66.5
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 126,
+     "pivot": [
+      145.4,
+      125.4
+     ],
+     "root": [
+      182.9,
+      75.5
+     ],
+     "tip": [
+      182.9,
+      75.5
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 117,
+     "pivot": [
+      154,
+      131.1
+     ],
+     "root": [
+      232.7,
+      118.8
+     ],
+     "tip": [
+      232.7,
+      118.8
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/sobeol/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 129,
+     "pivot": [
+      161.7,
+      123.4
+     ],
+     "root": [
+      232.6,
+      44.9
+     ],
+     "tip": [
+      232.6,
+      44.9
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 124,
+     "pivot": [
+      149.9,
+      126.6
+     ],
+     "root": [
+      215.5,
+      115.4
+     ],
+     "tip": [
+      215.5,
+      115.4
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 118,
+     "pivot": [
+      140.9,
+      125.5
+     ],
+     "root": [
+      104.8,
+      141
+     ],
+     "tip": [
+      104.8,
+      141
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/sobeol/skill.png",
+    "contact": {
+     "cel": 8,
+     "body": 128,
+     "pivot": [
+      164.5,
+      220.1
+     ],
+     "root": [
+      251.8,
+      202.6
+     ],
+     "tip": [
+      251.8,
+      202.6
+     ]
+    },
+    "prior": {
+     "cel": 7,
+     "body": 133,
+     "pivot": [
+      166.4,
+      216.9
+     ],
+     "root": [
+      240.6,
+      183.1
+     ],
+     "tip": [
+      240.6,
+      183.1
+     ]
+    },
+    "after": {
+     "cel": 9,
+     "body": 125,
+     "pivot": [
+      162.1,
+      222
+     ],
+     "root": [
+      249.2,
+      205.5
+     ],
+     "tip": [
+      249.2,
+      205.5
+     ]
+    }
+   }
+  ]
+ },
+ "damul": {
+  "name": "대왕 다물",
+  "kit": "sword",
+  "basicA": [
+   {
+    "source": "omake/new-cast/damul/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 130,
+     "pivot": [
+      154.3,
+      122.8
+     ],
+     "root": [
+      181,
+      143
+     ],
+     "tip": [
+      226,
+      156
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 137,
+     "pivot": [
+      143.5,
+      118.3
+     ],
+     "root": [
+      109,
+      82
+     ],
+     "tip": [
+      81,
+      70
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 126,
+     "pivot": [
+      156,
+      125.4
+     ],
+     "root": [
+      184,
+      156
+     ],
+     "tip": [
+      221,
+      183
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/damul/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 135,
+     "pivot": [
+      142.5,
+      119.6
+     ],
+     "root": [
+      181,
+      107
+     ],
+     "tip": [
+      220,
+      95
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 134,
+     "pivot": [
+      146.6,
+      120.2
+     ],
+     "root": [
+      168,
+      152
+     ],
+     "tip": [
+      200,
+      178
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 137,
+     "pivot": [
+      136.2,
+      118.3
+     ],
+     "root": [
+      180,
+      85
+     ],
+     "tip": [
+      215,
+      59
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/damul/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 114,
+     "pivot": [
+      181.7,
+      229
+     ],
+     "root": [
+      209,
+      241
+     ],
+     "tip": [
+      252,
+      242
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 114,
+     "pivot": [
+      181.4,
+      229
+     ],
+     "root": [
+      178,
+      236
+     ],
+     "tip": [
+      225,
+      210
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 125,
+     "pivot": [
+      189.8,
+      222
+     ],
+     "root": [
+      215,
+      236
+     ],
+     "tip": [
+      260,
+      237
+     ]
+    }
+   }
+  ]
+ },
+ "singwigan": {
+  "name": "신귀간",
+  "kit": "dagger",
+  "basicA": [
+   {
+    "source": "omake/new-cast/singwigan/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 124,
+     "pivot": [
+      163.1,
+      126.6
+     ],
+     "root": [
+      225,
+      122
+     ],
+     "tip": [
+      247,
+      124
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 128,
+     "pivot": [
+      135.2,
+      124.1
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 3,
+     "body": 124,
+     "pivot": [
+      156.4,
+      126.6
+     ],
+     "root": [
+      215,
+      124
+     ],
+     "tip": [
+      236,
+      124
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/singwigan/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 119,
+     "pivot": [
+      160,
+      129.8
+     ],
+     "root": [
+      221,
+      103
+     ],
+     "tip": [
+      243,
+      96
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 117,
+     "pivot": [
+      134.1,
+      131.1
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 8,
+     "body": 117,
+     "pivot": [
+      154.4,
+      131.1
+     ],
+     "root": [
+      209,
+      112
+     ],
+     "tip": [
+      231,
+      107
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/singwigan/skill.png",
+    "contact": {
+     "cel": 3,
+     "body": 121,
+     "pivot": [
+      168.6,
+      224.6
+     ],
+     "root": [
+      231,
+      217
+     ],
+     "tip": [
+      255,
+      219
+     ]
+    },
+    "prior": {
+     "cel": 2,
+     "body": 96,
+     "pivot": [
+      172.6,
+      239.6
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 4,
+     "body": 95,
+     "pivot": [
+      167.4,
+      241.2
+     ],
+     "why": "무기 화소를 가려내지 못함"
+    }
+   },
+   {
+    "source": "omake/new-cast/singwigan/skill.png",
+    "contact": {
+     "cel": 5,
+     "body": 119,
+     "pivot": [
+      158.3,
+      225.8
+     ],
+     "root": [
+      179,
+      172
+     ],
+     "tip": [
+      178,
+      150
+     ]
+    },
+    "prior": {
+     "cel": 4,
+     "body": 95,
+     "pivot": [
+      167.4,
+      241.2
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 6,
+     "body": 119,
+     "pivot": [
+      176.4,
+      225.8
+     ],
+     "root": [
+      145,
+      191
+     ],
+     "tip": [
+      128,
+      200
+     ]
+    }
+   },
+   {
+    "source": "omake/new-cast/singwigan/skill.png",
+    "contact": {
+     "cel": 7,
+     "body": 113,
+     "pivot": [
+      183.2,
+      229.7
+     ],
+     "root": [
+      232,
+      261
+     ],
+     "tip": [
+      248,
+      275
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 119,
+     "pivot": [
+      176.4,
+      225.8
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 8,
+     "body": 118,
+     "pivot": [
+      166.2,
+      226.5
+     ],
+     "why": "무기 화소를 가려내지 못함"
+    }
+   },
+   {
+    "source": "omake/new-cast/singwigan/skill.png",
+    "contact": {
+     "cel": 9,
+     "body": 119,
+     "pivot": [
+      165.4,
+      225.8
+     ],
+     "root": [
+      217,
+      224
+     ],
+     "tip": [
+      239,
+      225
+     ]
+    },
+    "prior": {
+     "cel": 8,
+     "body": 118,
+     "pivot": [
+      166.2,
+      226.5
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 10,
+     "body": 112,
+     "pivot": [
+      171.5,
+      230.3
+     ],
+     "root": [
+      234,
+      225
+     ],
+     "tip": [
+      255,
+      227
+     ]
+    }
+   },
+   {
+    "source": "omake/new-cast/singwigan/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 126,
+     "pivot": [
+      169.1,
+      217.4
+     ],
+     "root": [
+      220,
+      213
+     ],
+     "tip": [
+      240,
+      215
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 112,
+     "pivot": [
+      171.5,
+      230.3
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 12,
+     "body": 65,
+     "pivot": [
+      186.2,
+      217.4
+     ],
+     "root": [
+      225,
+      270
+     ],
+     "tip": [
+      240,
+      285
+     ]
+    }
+   }
+  ]
+ },
+ "pidogan": {
+  "name": "피도간",
+  "kit": "axe",
+  "basicA": [
+   {
+    "source": "omake/new-cast/pidogan/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 127,
+     "pivot": [
+      161.7,
+      124.7
+     ],
+     "root": [
+      209,
+      165.2
+     ],
+     "tip": [
+      238,
+      190
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 129,
+     "pivot": [
+      138.3,
+      123.4
+     ],
+     "root": [
+      108.5,
+      95.9
+     ],
+     "tip": [
+      93.2,
+      59.3
+     ],
+     "like": 0.77
+    },
+    "after": {
+     "cel": 3,
+     "body": 119,
+     "pivot": [
+      172.8,
+      128.8
+     ],
+     "root": [
+      208,
+      177.1
+     ],
+     "tip": [
+      229,
+      206
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/pidogan/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 132,
+     "pivot": [
+      158.2,
+      121.5
+     ],
+     "root": [
+      211.3,
+      110.2
+     ],
+     "tip": [
+      250,
+      102
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 136,
+     "pivot": [
+      128.7,
+      119
+     ],
+     "root": [
+      103.1,
+      162.9
+     ],
+     "tip": [
+      72.6,
+      188.1
+     ],
+     "like": 0.85
+    },
+    "after": {
+     "cel": 8,
+     "body": 133,
+     "pivot": [
+      160.4,
+      120.9
+     ],
+     "root": [
+      206.3,
+      97.9
+     ],
+     "tip": [
+      242,
+      80
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/pidogan/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 112,
+     "pivot": [
+      177,
+      230.3
+     ],
+     "root": [
+      216.8,
+      275.7
+     ],
+     "tip": [
+      239,
+      301
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 138,
+     "pivot": [
+      190.6,
+      213.7
+     ],
+     "root": [
+      162.5,
+      200.1
+     ],
+     "tip": [
+      169.4,
+      161.1
+     ],
+     "like": 0.76
+    },
+    "after": {
+     "cel": 12,
+     "body": 111,
+     "pivot": [
+      180.7,
+      231
+     ],
+     "root": [
+      219.3,
+      275.8
+     ],
+     "tip": [
+      241,
+      301
+     ]
+    }
+   }
+  ]
  }
 }

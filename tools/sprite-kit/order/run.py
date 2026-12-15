@@ -58,12 +58,13 @@ for n in names:
         code, t = run([*PY, HERE / 'posecheck.py', '--sheet', fit / 'skill.png', heroes[n].get('moves', kit)])
         if code: bad['skill'] = [t]
     if kit == 'bow' and not bad and set(new) - {'fall', 'dash'}:  # 시위와 화살을 얹는다. 못 찾은 칸이 있으면 넣지 않는다
+        if 'idle' not in new and ((out / f'{n}-idle.png').exists() or (fit / 'idle-bare.png').exists()): new.append('idle')  # 앞 검사가 다른 동작에서 멈추면 서기만 시위 없이 남았다(매눈·송양왕·완 12-15)
         code, t = run([*PY, HERE / 'bowstring.py', root, n, '--only', ','.join(new), '--view', root / n / '시위.png']); f = [l for l in t.splitlines() if '못 찾음' in l]
         if code or f: bad['시위'] = f or [t.splitlines()[-1]]
     (root / n / '결과.json').write_text(json.dumps(bad, ensure_ascii=False, indent=1), 'utf8')
     print('✗' if bad else '✓', n, json.dumps(bad, ensure_ascii=False)[:400] if bad else ''); good += [] if bad else [n]
 if good and '--check' not in sys.argv:
-    steps = [[*PY, HERE / 'register.py', root, *good], [*PY, HERE / 'settle.py', *good], [*PY, HERE / 'to-battle.py', *good], ['node', 'tools/sprite-kit/headgear.mjs'], ['node', 'tools/sprite-kit/write-spritepx.mjs'],
+    steps = [[*PY, HERE / 'register.py', root, *good], [*PY, HERE / 'harmonize.py', *good], [*PY, HERE / 'settle.py', *good], [*PY, HERE / 'to-battle.py', *good], ['node', 'tools/sprite-kit/headgear.mjs'], ['node', 'tools/sprite-kit/write-spritepx.mjs'],
              [*NODE, 'tools/measure-weapon-lines.mjs'], [*NODE, 'tools/bake-omake-motions.ts'], [*NODE, 'tools/bake-duel-effect-landmarks.ts'], [*NODE, 'tools/bake-weapon-trails.ts']]
     for s in steps:
         code, t = run(s)

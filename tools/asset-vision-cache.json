@@ -1561,12 +1561,14 @@
   "at": "2026-12-02"
  },
  "gen-base-g-17-saro-isageum": {
-  "sha1": "40c12ab8dcef70f3a39ef74cbda3a7a4a475a500",
+  "schema": 2,
+  "sha1": "fe2629bc190acc02829aa5271861c9bb9c9c1df1",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.5,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-base-g-18-daegaya-king": {
   "sha1": "ae0dd23f26ea69a0c628df6f0b989ed220de56b8",
@@ -1716,28 +1718,34 @@
   "at": "2026-12-13"
  },
  "gen-base-g-40-anya-adan": {
-  "sha1": "50eb5cdf6d20313b31ac49f7e1c6447e1b011c1e",
+  "schema": 2,
+  "sha1": "beaf7f88ed159e42a3876aceb6c66cd9fa13ad10",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-base-g-41-goja-bau": {
-  "sha1": "611da22890e6c8876b881843fb322d3d633e317c",
+  "schema": 2,
+  "sha1": "1e6b0932040c9888a74db91c692b2bbe5d60f976",
   "same": true,
-  "confidence": 0.86,
+  "confidence": 0.45,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-base-g-42-dokro-garam": {
   "schema": 2,
-  "sha1": "eb69bf11c92789aaef4783bfc0d533ca3fbf0dc9",
+  "sha1": "fe0d11286997b32e7d5091ca800b0b198964f7c0",
   "same": true,
-  "model": "codex-local-visual",
-  "notes": "Independently compared the full 20-frame sheets and installed/candidate cells 0, 4, 7, and 11–19 at native size on dark backing. The short black mustache and goatee are now visibly present in the neutral and all walking silhouettes, remain consistent in the thrust, recovery and recoil, and naturally turn partly away in the prone pose. Same dark topknot, lapis beads, wrapped blue coat, boots and single steel-headed spear. Hands, toes, shaft and blade tip are contained, and contours show no light fringe or baked strike trail.",
-  "problems": []
+  "confidence": 0.58,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-base-g-43-hwanna-amnok": {
   "schema": 2,
@@ -2221,29 +2229,79 @@
   "at": "2026-12-02"
  },
  "gen-base-w-23-usisan-whale-queen": {
-  "sha1": "7467898c161b8b78b5c525a6d1ce28794954cf3c",
+  "schema": 2,
+  "sha1": "fd198d89fa45e96313ed56fa54d155dd15fa11ad",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 1
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-base-w-24-apdok-queen": {
-  "sha1": "4bd2b15d333e68155ce20a3b0a8a14f157d50401",
+  "schema": 2,
+  "sha1": "630f919da8c75a9cda1918d7222090403c0c9d53",
   "same": true,
-  "confidence": 0.72,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-base-w-25-bihwa-priestess": {
   "schema": 2,
-  "sha1": "a962cdcc8fb38031bfe6bb19294eba981233f233",
+  "sha1": "dad0d03deed2512734772d03027b45ad2b630d17",
   "same": true,
+  "confidence": 0.55,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all 20 base and HD cells against the existing priestess idle. High red-tied half-up brown hair, cream wrap and ink-blue cuffs, navy full-length pleats instead of violet, red ties, bronze waist bowl and clustered ritual staff retain their palette and identity. Walking shows stepping, cast reaches and returns, hit recoils and downed pose stays side-on with the full staff alongside. No drawn backdrop.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-base-w-25-bihwa-priestess_hd": {
   "schema": 2,
@@ -2465,20 +2523,54 @@
   "at": "2026-12-07"
  },
  "gen-base-w-61-iseo-sinae": {
-  "sha1": "becf181d91b9e16593f7fa612c347cd5aa45e57d",
+  "schema": 2,
+  "sha1": "987cb850adde912503647280878cea7754379a3b",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-base-w-64-miri-dallae": {
-  "sha1": "f2e6437dd138ab6ffc6f98189773323e6a77e6cb",
+  "schema": 2,
+  "sha1": "c3010e88fa7ef3b2fc4f187d2889f2df9bc27e4e",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 2
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-base-w-71-yeonna-neoul": {
   "sha1": "1f8234110c067913a1fd22f540760f35a9e77faf",
@@ -2550,9 +2642,9 @@
  },
  "gen-base-w-83-gyeonji-beodeul": {
   "schema": 2,
-  "sha1": "65a382387f314b7596852bf813f6207a1e58eca3",
+  "sha1": "922ff73ce53cb7c19dda201f09359adfbab79bd9",
   "same": true,
-  "confidence": 0.6,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
   "votes": 3,
@@ -2705,13 +2797,13 @@
  },
  "gen-daemusin": {
   "schema": 2,
-  "sha1": "89fa0f37463d42cecf956eeca57fa7dca1952185",
+  "sha1": "9e0f741f9eb6f45821ff361e39fbebfd0cded783",
   "same": true,
+  "confidence": 0.55,
   "problems": [],
-  "confidence": null,
-  "model": "codex-local-visual",
-  "notes": "Compared all 20 frames with approved pose 0. Only frame 18 changes. Both boots, quiver, hand, two feathers and bowed weapon are still visible. Helmet, cloak, fur and face remain consistent.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-daeso": {
   "schema": 2,
@@ -2766,13 +2858,13 @@
  },
  "gen-damul": {
   "schema": 2,
-  "sha1": "a853cbf06e8fcc7150883fd970fa993e6e8fa55c",
+  "sha1": "2e9297aaa7ef6b6c29d5337e8d31f0cead199e30",
   "same": true,
+  "confidence": 0.55,
   "problems": [],
-  "confidence": null,
-  "model": "codex-local-visual",
-  "notes": "Compared all 20 frames. Idle 0–3 now have clearer legs and measured 4.125 proportions. Crown, beard, fur, blade and armor match unchanged walk, attack, hit and down. Entire silhouette fits all four cells.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-danbi": {
   "schema": 2,
@@ -2903,9 +2995,9 @@
  },
  "gen-gaennae": {
   "schema": 2,
-  "sha1": "541c92eee9dc7ae83ca96572da0ba3ed75f208ef",
+  "sha1": "8adbd2dfbe4f7b7ec1bf9a7903499eb6c922b9ae",
   "same": true,
-  "confidence": 0.58,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
   "votes": 3,
@@ -3064,12 +3156,14 @@
   "at": "2026-12-14"
  },
  "gen-guryema": {
-  "sha1": "290b053b2870b1a45fa7d9927e066f67f087d18f",
+  "schema": 2,
+  "sha1": "d6b0f8985f270cdd6276528320747da5005af607",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-gwaeyu": {
   "schema": 2,
@@ -3100,12 +3194,29 @@
   "schema": 2
  },
  "gen-haedal": {
-  "sha1": "a017c64c82e9dbc3093d311943393b3f8784cb55",
+  "schema": 2,
+  "sha1": "e7bf8a172e3a1bdafb6a00341c4ceacb591d7cb0",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.52,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-haesol": {
   "schema": 2,
@@ -3263,12 +3374,14 @@
   "at": "2026-12-13"
  },
  "gen-jibaekho": {
-  "sha1": "d9dc108710204f049efc0ff26bed4d1e25204e76",
-  "problems": [],
-  "notes": "Reviewed all 20 frames. Eight edited walk poses retain broad build, tousled high knot and beard, bone necklace, warm brown tunic, light sleeves, spotted light fur cape and one clearly complete leaf-point spear.",
-  "model": "codex-local-visual",
+  "schema": 2,
+  "sha1": "f297efdb686ee654554325b237216a0a8b8089fa",
   "same": true,
-  "schema": 2
+  "confidence": 0.5,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-jinha": {
   "schema": 2,
@@ -3309,12 +3422,13 @@
  },
  "gen-keundol": {
   "schema": 2,
-  "sha1": "a24184cf4bbee0af245028c809e8c32174f1fb53",
+  "sha1": "bf0107a8302be72288ba954c9621f415f4a0d397",
   "same": true,
+  "confidence": 0.45,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty with the archived master. Blue beads and bronze pendant, lamellar armor, beard, topknot and square stone hammer match through walk and attack. Windup, contact, lowered follow-through and return visibly differ. The hit and side-down have complete boots, arm and hammer.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-maehwa": {
   "schema": 2,
@@ -3343,12 +3457,13 @@
  },
  "gen-maenun": {
   "schema": 2,
-  "sha1": "b83c45136e46ff45f78620da7253b7497bc4e2ad",
+  "sha1": "535063ccec5370ac67ef25ad75ffdef711475f13",
   "same": true,
+  "confidence": 0.55,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared the 20-frame candidate to the original. The narrow face, low topknot and feather, leather shoulder strap, short recurve bow and warm-black lamellar remain consistent between all motions. Both legs alternate, the full draw has a clean string triangle, and the recovery and side-lying pose show the entire bow. No cut or white silhouette.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-maenun_hd": {
   "schema": 2,
@@ -3582,12 +3697,14 @@
   "at": "2026-12-13"
  },
  "gen-olddaeso": {
-  "sha1": "8998d896185f4ea7981b7f8417f73ec312c2b7e2",
-  "problems": [],
-  "notes": "Reviewed all 20 frames. The six regenerated attack frames use a single tapered leather whip consistent with the idle; no bow or arrows remain in the attack. Cream fur collar, long silver beard, decorated hat and crimson-gold coat remain visible and both boots fit.",
-  "model": "codex-local-visual",
+  "schema": 2,
+  "sha1": "da71100b579075b22d438c301afa6caaef7e26cd",
   "same": true,
-  "schema": 2
+  "confidence": 0.52,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-onjo": {
   "schema": 2,
@@ -3607,12 +3724,14 @@
   "same": true
  },
  "gen-pidogan": {
-  "model": "codex-local-visual",
-  "sha1": "b749b47467f18f816d4b549c6b5500ec22cb037d",
-  "problems": [],
-  "notes": "Compared all 20 after combining two newly generated source sheets. Corrected adult idle at 3.88 from the accepted technical sheet, then the other sheet's eight walks consistently carry the pointed ivory tooth necklace and fur mantle, pale cuff, tied topknot and curved axe. 14 and 15 are distinct fully extended to receding swings without contact trails, scale follows remaining attacks and both hands/feet are contained.",
+  "schema": 2,
+  "sha1": "742dd850839283698b52a407bcbe161292314677",
   "same": true,
-  "schema": 2
+  "confidence": 0.5,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-sagong": {
   "schema": 2,
@@ -3656,12 +3775,29 @@
   "at": "2026-12-02"
  },
  "gen-singwigan": {
-  "sha1": "67a62cc66a3d1f40f2da84f732370dd0d8bb056f",
+  "schema": 2,
+  "sha1": "0a90bf6b7df786c5e57ec9a8b89ea589076493f7",
   "same": true,
-  "confidence": 0.72,
+  "confidence": 0.56,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-sinneoul": {
   "schema": 2,
@@ -3674,12 +3810,13 @@
  },
  "gen-sobeol": {
   "schema": 2,
-  "sha1": "2e616197d9d98c5874f73534d58316356bdf6e28",
+  "sha1": "fe9cbe1d015eff8591e1e9d89b8794ab4ea756e0",
   "same": true,
+  "confidence": 0.55,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty from the archive. The older narrow face, long white beard and high knot persist while walking, instead of the old clean-shaven younger actor. Brown mantle, cream clothes and knotted ritual staff match throughout, including hit and down. No edge clipping.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-soebi": {
   "schema": 2,
@@ -3792,11 +3929,13 @@
  },
  "gen-songyang": {
   "schema": 2,
-  "model": "codex-local-visual",
+  "sha1": "25b34886935050c4b69d15c773d39c4c37724094",
   "same": true,
+  "confidence": 0.55,
   "problems": [],
-  "sha1": "b6c9402a00c84d7e943384a0616b8d02c1e1736f",
-  "notes": "All 20 frames compared. Recoil now matches the same dark short beard and young face and navy robe, brass tassels, double-feather helmet, quiver and short curved bow. Only frame 18 changes."
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-14"
  },
  "gen-sori": {
   "schema": 2,
@@ -3899,12 +4038,29 @@
   "at": "2026-12-02"
  },
  "gen-wan": {
-  "sha1": "fdf38727d3a42c195bb77db220b293b976fe53fb",
+  "schema": 2,
+  "sha1": "d84bbb20c2495b4f433d7967ceff657dde467cdb",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.6,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 1
+   }
+  },
+  "at": "2026-12-14"
  },
  "gen-yeodogan": {
   "sha1": "de42273337f216d2c328ec15f834c2bfbe974892",
