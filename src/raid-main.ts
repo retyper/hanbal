@@ -386,6 +386,12 @@ const leaveToRealm = () => location.replace('about:blank')   // 본편 틀이 ab
 if (toRealm) $('menu').querySelector('.note')!.insertAdjacentHTML('beforeend', toRealm)
 $('menu').addEventListener('click', e => { if ((e.target as Element).closest('#to-realm')) leaveToRealm() })
 root.insertAdjacentHTML('beforeend', '<div id="shop" hidden></div>')
+// 출정 줄 (12-15 형 · 사례 41-sortie-cases) — 금·보따리·장수 바꾸기 · 상인 얼굴 · 큰 출정 단추를 판 맨 아래 한 줄로 붙박는다
+{
+  const st = $('start'), bar = document.createElement('div'); bar.className = 'sortie-bar'
+  st.before(bar); bar.append($('menu').querySelector('.note')!, st)
+  const keys = $('menu').querySelector('.controls'); if (keys) bar.before(keys)
+}
 const durationLabel = () => runDuration(run) % 60 ? t('raid.m.minSec', { m: Math.floor(runDuration(run) / 60), s: Math.floor(runDuration(run) % 60) }) : t('raid.m.min', { m: runDuration(run) / 60 })
 const stageName = (id: StageId) => rk(baseStageName(id))
 function startLabel(): string {
@@ -429,10 +435,18 @@ function renderStageMenu() {
   const hardOk = !jinwiTale && hardOpen(meta, stage), hardIsOn = hardOk && meta.hardOn
   const hardRow = document.createElement('div'); hardRow.className = 'hard-row'
   if (!jinwiTale) pick.append(hardRow)
-  hardRow.innerHTML = `<button class="hard-tog${hardIsOn ? ' on' : ''}" aria-pressed="${hardIsOn}" ${hardOk ? '' : 'disabled'}><b>${t('raid.hard.name')}</b><span>${hardOk ? t('raid.hard.on') : t('raid.hard.locked')}</span></button>`
-  hardRow.querySelector<HTMLButtonElement>('.hard-tog')!.onclick = () => { cancelBegin(); meta.hardOn = !meta.hardOn; saveMeta(meta); run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu() }
+  // 난이도 아이콘 둘 (12-15 형 「험 아이콘 줄」 · 사례 Brotato 위험도) — 보통(칼 둘) · 험(해골 + 금 ×1.5). 긴 풀이는 올리면/꾹 누르면
+  const IC = import.meta.env.BASE_URL + 'realm/icon/'
+  hardRow.innerHTML = `<button class="diff${hardIsOn ? '' : ' on'}" data-hard="0" aria-pressed="${!hardIsOn}" title="${t('raid.hard.normalTip')}"><img src="${IC}war-melee.png" alt="" draggable="false"><b>${t('raid.hard.normal')}</b></button>`
+    + `<button class="diff hard${hardIsOn ? ' on' : ''}${hardOk ? '' : ' locked'}" data-hard="1" aria-pressed="${hardIsOn}" ${hardOk ? '' : 'aria-disabled="true"'} title="${hardOk ? t('raid.hard.on') : t('raid.hard.locked')}"><img src="${IC}war-skull.png" alt="" draggable="false"><b>${t('raid.hard.name')}</b><em>${hardOk ? t('raid.hard.chip') : '🔒'}</em></button>`
+  hardRow.querySelectorAll<HTMLButtonElement>('.diff').forEach(b => b.onclick = () => {
+    const want = b.dataset.hard === '1'
+    if (want && !hardOk) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); return }
+    if (meta.hardOn === want) return
+    cancelBegin(); meta.hardOn = want; saveMeta(meta); run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu()
+  })
   pick.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(b => b.onclick = () => { cancelBegin(); stage = b.dataset.stage as typeof stage; run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu() })
-  menu.querySelector('.note')!.innerHTML = jinwiTale ? t('raid.jinwi.note') + toRealm : `<span class="gold-line">${COIN}<b>${meta.gold.toLocaleString()}</b></span>${meta.pack.length ? `<span class="pack-line" title="${t('raid.mk.carry')}" aria-label="${t('raid.mk.carry')} · ${meta.pack.map(goodName).join(', ')}">${meta.pack.map(k => `<img src="${goodArt(k)}" alt="" draggable="false">`).join('')}</span>` : ''}<button id="open-shop"><img class="shop-ic" src="${import.meta.env.BASE_URL}realm/icon/settle-market.png" alt="" draggable="false">${t('raid.m.shop')}</button>${campaignToken ? '' : `<button id="open-heroes">${t('raid.m.swap')}</button>`}${toRealm}`
+  menu.querySelector('.note')!.innerHTML = jinwiTale ? t('raid.jinwi.note') + toRealm : `<span class="gold-line">${COIN}<b>${meta.gold.toLocaleString()}</b></span>${meta.pack.length ? `<span class="pack-line" title="${t('raid.mk.carry')}" aria-label="${t('raid.mk.carry')} · ${meta.pack.map(goodName).join(', ')}">${meta.pack.map(k => `<img src="${goodArt(k)}" alt="" draggable="false">`).join('')}</span>` : ''}<button id="open-shop" class="shop-face-btn" aria-label="${t('raid.m.shop')}"><img class="shop-face" src="${import.meta.env.BASE_URL}realm/raid/merchant-face.webp" alt="" draggable="false"><span>${t('raid.m.shopShort')}</span></button>${campaignToken ? '' : `<button id="open-heroes">${t('raid.m.swap')}</button>`}${toRealm}`
   if (!jinwiTale) $('open-shop').onclick = () => { cancelBegin(); renderShop(); $('shop').hidden = false }
   if (!campaignToken) $('open-heroes').onclick = () => { cancelBegin(); $('shop').hidden = false; renderHeroes() }
   if (!$<HTMLButtonElement>('start').disabled) $('start').textContent = startLabel()
@@ -442,7 +456,8 @@ function renderStageMenu() {
 /** 혼 홈 셋 + 각성 단추 — 출전 단추 오른쪽 (12-15 형 「3개 잡고 1명 각성」) · 각성한 장수·이름 없는 장수·진위 이야기는 없음 */
 function renderSoulRow() {
   let host = document.getElementById('soul-host')
-  if (!host) { $('start').insertAdjacentHTML('afterend', '<div id="soul-host"></div>'); host = $('soul-host') }
+  // 혼 홈은 장수 그림 위에 (12-15 형 「장수 그림 위 혼 홈」) — 이름 바로 위
+  if (!host) { document.querySelector('#character .portrait-title')!.insertAdjacentHTML('afterbegin', '<div id="soul-host"></div>'); host = $('soul-host') }
   host.hidden = jinwiTale || awakening.permanentAwake || !awakeningPersonAllowed(heroId)
   if (host.hidden) { host.replaceChildren(); return }
   mountSoulRow(host, { art: import.meta.env.BASE_URL + 'realm/', hero: heroId, name: HERO.name, lang: lang() === 'en' ? 'en' : 'ko', kv: localStorage,
@@ -799,7 +814,7 @@ async function begin(sameSeed = false) {
   saveLog()
   followCam(cam, run.x, run.y, 0, true, undefined, camBounds())   // 새 판은 카메라를 곧바로 장수에게
   skipCutin()
-  $('menu').hidden = true; $('play').hidden = false; $('overlay').hidden = true; $<HTMLButtonElement>('pause').disabled = false; schedule()
+  $('menu').hidden = true; $('play').hidden = false; $('overlay').hidden = true; $<HTMLButtonElement>('pause').disabled = false; document.getElementById('soul-host')?.toggleAttribute('hidden', true); schedule()
   warmCutinInArena()   // 판이 보이는 이 틀에 띠를 판 크기로 미리 (첫 비기 컷인 끊김)
   $<HTMLButtonElement>('start').blur(); window.scrollTo(0, 0)
   layoutTrial()
