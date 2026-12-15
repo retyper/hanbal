@@ -535,12 +535,22 @@ let shopTab: 'market' | 'up' | null = null
 const shopTabs = () => `<div class="shop-tabs" role="tablist">${(['market', 'up'] as const).map(k => `<button role="tab" data-tab="${k}" aria-selected="${shopTab === k}" class="${shopTab === k ? 'on' : ''}"><img src="${import.meta.env.BASE_URL}realm/${k === 'market' ? 'icon/settle-market.png' : 'raid/shop-might.png'}" alt="" draggable="false">${t(k === 'market' ? 'raid.mk.tabMarket' : 'raid.mk.tabUp')}</button>`).join('')}</div>`
 function bindShopTabs() { $('shop').querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.onclick = () => { shopOffMode = false; shopTab = b.dataset.tab as 'market' | 'up'; renderShop() }) }
 const goodName = (k: GoodKey) => t(`raid.good.${k}` as const)
+/** 장터 상인 (형 12-15 「상점 전용 여자 상인 · 사면 웃으며 두 팔을 펼쳐」) — 사면 잠깐 웃는 그림으로 바뀐다 */
+const KEEP = { idle: `${import.meta.env.BASE_URL}realm/raid/merchant-idle.webp`, happy: `${import.meta.env.BASE_URL}realm/raid/merchant-happy.webp` }
+let keepHappyUntil = 0, keepTimer = 0
+function keepCheer(): void {
+  keepHappyUntil = performance.now() + 1600
+  const el = document.querySelector<HTMLImageElement>('#shop .mk-keep')
+  if (el) { el.src = KEEP.happy; el.classList.remove('cheer'); void el.offsetWidth; el.classList.add('cheer') }
+  clearTimeout(keepTimer)
+  keepTimer = window.setTimeout(() => { const e = document.querySelector<HTMLImageElement>('#shop .mk-keep'); if (e) { e.src = KEEP.idle; e.classList.remove('cheer') } }, 1600)
+}
 const goodArt = (k: GoodKey) => `${import.meta.env.BASE_URL}realm/relic/${GD.items[k].art}.png`
 /** 장터 — 물건 넷 · 보따리 셋 · 물건 바꾸기 (사례: Brotato 판 사이 상점 · Hades 보따리 장수) */
 function renderMarket() {
   heroRing?.dispose(); heroRing = null; $('shop').classList.remove('hrgshop')
   const stock = marketStock(meta), sold = meta.market.sold, rc = rerollCost(meta), full = meta.pack.length >= GD.packMax, rollPoor = meta.gold < rc
-  $('shop').innerHTML = `<div class="panel shop market">${shopTabs()}<h2>${COIN}${meta.gold.toLocaleString()}</h2><p>${t('raid.mk.note')}</p><div class="mk-grid">${stock.map(k => {
+  $('shop').innerHTML = `<div class="panel shop market"><img class="mk-keep" src="${performance.now() < keepHappyUntil ? KEEP.happy : KEEP.idle}" alt="" draggable="false">${shopTabs()}<h2>${COIN}${meta.gold.toLocaleString()}</h2><p>${t('raid.mk.note')}</p><div class="mk-grid">${stock.map(k => {
     const g = GD.items[k], up = SHOP.find(s => s.key === g.key)!, isSold = sold.includes(k), poor = !isSold && meta.gold < g.cost
     return `<button data-good="${k}" class="mk-card${isSold ? ' sold' : poor ? ' poor' : full ? ' full' : ''}" ${isSold ? 'disabled' : poor || full ? 'aria-disabled="true"' : ''}><img src="${goodArt(k)}" alt="" draggable="false"><b>${goodName(k)}</b><small>${rk(up.name)} +${g.add}</small><span>${rmsg(up.desc(g.add))}</span><em>${isSold ? t('raid.mk.sold') : `${COIN}${g.cost.toLocaleString()}${poor ? ` · ${t('raid.m.short')}` : full ? ` · ${t('raid.mk.full')}` : ''}`}</em></button>`
   }).join('')}</div><div class="mk-foot"><div class="mk-pack"><b>${t('raid.mk.pack', { n: meta.pack.length, max: GD.packMax })}</b>${Array.from({ length: GD.packMax }, (_, i) => { const k = meta.pack[i]; return k ? `<button data-back="${i}" title="${t('raid.mk.packTip')}" aria-label="${goodName(k)} · ${t('raid.mk.packTip')}"><img src="${goodArt(k)}" alt="" draggable="false"></button>` : '<i aria-hidden="true"></i>' }).join('')}</div><div class="shop-actions"><button id="mk-roll" class="${rollPoor ? 'poor' : ''}" ${rollPoor ? 'aria-disabled="true"' : ''}><i class="rf-ic" aria-hidden="true">↻</i>${t('raid.mk.reroll')} <em>${COIN}${rc.toLocaleString()}</em></button><button id="close-shop" class="primary">${t('raid.m.close')}</button></div></div></div>`
@@ -550,7 +560,7 @@ function renderMarket() {
   $('shop').querySelectorAll<HTMLButtonElement>('[data-good]').forEach(b => b.onclick = () => {
     const k = b.dataset.good as GoodKey, oldGold = meta.gold, from = $('shop').querySelector('.panel.shop h2')!.getBoundingClientRect()
     if (!buyGood(meta, k)) { nudge(b); return }
-    saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu()
+    saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu(); keepCheer()
     const to = $('shop').querySelectorAll<HTMLElement>('.mk-pack [data-back]')[meta.pack.length - 1]
     if (to) playBuyFx({ host: $('shop'), from, to, goldEl: $('shop').querySelector('.panel.shop h2'), oldGold, newGold: meta.gold, coinHtml: COIN, label: goodName(k), level: 1, maxed: false, rise: `${goodName(k)}!` })
     sound.unlock(); sound.buy(buyArrive(1), false)

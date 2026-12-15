@@ -585,6 +585,12 @@ body .stage-pick button[data-stage] img.emblem{width:clamp(26px,6vh,44px);height
 .shop-tabs button{display:inline-flex;align-items:center;gap:6px;min-height:40px;min-width:96px;justify-content:center;padding:4px 14px 4px 8px;background:#122019;border:1px solid #4d4630;border-radius:999px;color:#c9bea2;font:inherit;font-size:clamp(12px,2.2vh,15px);cursor:var(--cur-ptr,pointer)}
 .shop-tabs button img{width:clamp(20px,4.4vh,28px);height:clamp(20px,4.4vh,28px);object-fit:contain}
 .shop-tabs button.on{background:linear-gradient(180deg,#5a4520,#2b2112);border-color:#e8c46a;color:#ffe3a0}
+.panel.shop.market{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(8px,2vw,20px);max-width:1280px}
+.panel.shop.market>*{grid-column:2}
+.panel.shop.market>.mk-keep{grid-column:1;grid-row:1/span 5;align-self:end;width:clamp(120px,21vw,280px);max-height:calc(100dvh - 60px);object-fit:contain;object-position:bottom;margin-top:clamp(-70px,-7vh,-20px);pointer-events:none;user-select:none;transform-origin:50% 100%}
+.mk-keep.cheer{animation:keep-cheer .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes keep-cheer{0%{transform:scale(.96) translateY(6px)}60%{transform:scale(1.04) translateY(-6px)}100%{transform:none}}
+@media(orientation:portrait) and (max-width:700px){.panel.shop.market{display:block}.panel.shop.market>.mk-keep{display:none}}
 .mk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.4vh,12px)}
 .mk-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:clamp(6px,1.4vh,12px) 8px;background:#122019;border:1px solid #4d4630;border-radius:8px;color:#e8dfc7;font:inherit;cursor:var(--cur-ptr,pointer);transition:transform .12s}
 .mk-card:active{transform:scale(.96)}
