@@ -1487,12 +1487,14 @@
   "at": "2026-12-14"
  },
  "gen-base-g-01-master-smith": {
-  "sha1": "f599a7aa0f5c2658d1363679358f3536eb08a400",
+  "schema": 2,
+  "sha1": "71aa0219119128e1bc4f2d643874bda8302e5e9c",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.5,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-15"
  },
  "gen-base-g-03-sea-trader": {
   "sha1": "b88f7970411db263ce3f925db1dce8beda47eca0",
@@ -1785,12 +1787,14 @@
   "at": "2026-12-02"
  },
  "gen-base-g-46-uga-nureongso": {
-  "sha1": "54511dcc943c6d52df681393be6a45738295c482",
+  "schema": 2,
+  "sha1": "1a910f91fa557cb9bc30c61e47514ec09ea686d2",
   "same": true,
-  "confidence": 0.88,
+  "confidence": 0.4,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-15"
  },
  "gen-base-g-47-guga-sanyanggae": {
   "sha1": "83b7cc53cc07f10a74b64395ea739e451541b761",
@@ -1916,12 +1920,14 @@
   "at": "2026-12-15"
  },
  "gen-base-g-60-golbeol-golgae": {
-  "sha1": "b2fffbb44f4464aae1b5c7356bc1d06c2bd8f7b8",
+  "schema": 2,
+  "sha1": "9088597e98025146cd734c7e4f9579c662176217",
   "same": true,
-  "confidence": 0.9,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-15"
  },
  "gen-base-g-61-apdok-ap": {
   "schema": 2,
