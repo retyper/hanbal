@@ -148,6 +148,7 @@ import { defaultLabel, type SaveMeta } from './saves.ts'
 import { nationKit } from './kitcolor.ts'
 import { handsOf, idleHeroes, ownHand, ownHandsIn } from '../../realm/hands.ts'
 import { pactOf, suzerainOpen } from '../../realm/suzerain.ts'
+import { reachOf } from '../../realm/reach.ts'
 import { ironOf, riteOf } from '../../realm/paths.ts'
 import { diploTips, type DiploTip } from '../../realm/advice.ts'
 import { MOOD_CSS, MOOD_WORD, moodImg, moodOf } from './mood.ts'
@@ -752,6 +753,13 @@ function boardRuler(region: RegionId, nation: string): string | undefined {
 /** 나라 고르기의 지도 · 우리 도읍과 이 판의 모든 도읍 자리 (자유판은 겨룰 나라만 남기므로 빈 옛터까지 고을 id 로 찾는다) */
 const BOARD_SEATS = new Map<string, readonly [number, number] | undefined>()
 const BOARD_CAPS = new Map<RegionId, ReadonlyArray<readonly [number, number]>>()
+/** 나라 카드의 지름길 — 시작 판에서 잰다 (가8) · 장 판·한 나라 판은 없음 */
+const BOARD_REACH = new Map<string, ReturnType<typeof reachOf> | null>()
+function boardReach(region: RegionId, nation: string): ReturnType<typeof reachOf> | null {
+  const key = `${region}|${nation}`
+  if (!BOARD_REACH.has(key)) BOARD_REACH.set(key, nationsOf(region).length < 2 || chapterOfRegion(region) !== undefined ? null : reachOf(startRegion(region, 1, nation), nation))
+  return BOARD_REACH.get(key)!
+}
 function boardSeats(region: RegionId, nation: string): { mine: readonly [number, number] | undefined; all: ReadonlyArray<readonly [number, number]> } {
   const key = `${region}|${nation}`
   if (!BOARD_SEATS.has(key)) {
@@ -810,7 +818,7 @@ const DRILL_KIT: DrillKit = {
 
 /** 판의 앞과 끝(front.ts)이 쓰는 그림 손 */
 const KIT: FrontKit = {
-  art: ART, esc, icon, nations: nationsOf, face: nationFace, boardRuler, seats: boardSeats,
+  art: ART, esc, icon, nations: nationsOf, face: nationFace, boardRuler, seats: boardSeats, reach: boardReach,
   emblem: (f, cls) => emblem(f, cls),
   bust: (id) => (faceFile(id) !== undefined ? `${ART}bust/${faceFile(id)}.jpg` : null),
   rulerBust: (id, ruler) => { const hid = ruler ?? LIVE_RULER[id] ?? rulerId(id), file = hid !== undefined ? faceFile(hid) : undefined; return file !== undefined ? `${ART}bust/${file}.jpg` : null },

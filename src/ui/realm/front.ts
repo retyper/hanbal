@@ -95,6 +95,8 @@ export interface FrontKit {
   /** 나라 군주의 초상(bust/…jpg) — 나라 정하기 화면에 크게 세운다 */
   readonly rulerBust?: (nation: string, ruler?: string) => string | null
   /** 그 나라로 시작하는 도읍 자리 [경도, 위도] 와 이 판의 모든 도읍 */
+  /** 나라 카드의 지름길 — 가장 가까운 철광·포구·소도까지 걸음 (realm/reach.ts · 가8) · 장 판·한 나라 판은 null */
+  readonly reach?: (region: RegionId, nation: string) => { readonly iron: number | null; readonly port: number | null; readonly sodo: number | null } | null
   readonly seats?: (region: RegionId, nation: string) => { readonly mine: readonly [number, number] | undefined; readonly all: ReadonlyArray<readonly [number, number]> }
   /** 그 나라로 이긴 가장 높은 난세 단계 — 휘장 (unlock.nationWon). 없으면 0 */
   readonly won?: (region: RegionId, nation: string) => number
@@ -327,6 +329,16 @@ export const sideNation = (k: FrontKit, region: RegionId, id: string, step: numb
   return all[(i + step + all.length) % all.length]!.id
 }
 
+/** 지름길 칩 셋 — 그림표 + 「쥐고 시작」 또는 「n걸음」 (그 판에서 잰 값만) */
+function reachHtml(k: FrontKit, region: RegionId, id: string): string {
+  const rc = k.reach?.(region, id)
+  if (rc === null || rc === undefined) return ''
+  const chip = (ic: string, name: string, v: number | null): string => v === null ? ''
+    : `<span class="rchip${v === 0 ? ' own' : ''}" title="${k.esc(name)}">${k.icon(ic, 'rci')}<b>${k.esc(name)}</b><em>${v === 0 ? t('fr.reachOwn') : t('fr.reachSteps', { n: v })}</em></span>`
+  const h = chip('settle-iron-town', t('fr.reachIron'), rc.iron) + chip('settle-port-town', t('fr.reachPort'), rc.port) + chip('settle-sodo-village', t('fr.reachSodo'), rc.sodo)
+  return h === '' ? '' : `<div class="reach">${h}</div>`
+}
+
 function barsHtml(n: NationInfo): string {
   let h = `<div class="bars">`
   for (const [key, label] of [['army', t('fr.barArmy')], ['grain', t('fr.barGrain')], ['militia', t('fr.barMilitia')], ['terrain', t('fr.barTerrain')]] as const) {
@@ -385,7 +397,7 @@ export function detailHtml(k: FrontKit, region: RegionId, id: string, setup: { d
   if (all.length > 1) h += turnBtn(-1) + turnBtn(1)
   h += `<div class="dname">${k.emblem(n.id, 'dem')}<div><b>${k.esc(n.name)}</b><span>${k.esc(placeText(n.place))}${all.length > 1 ? `<em>${i + 1} / ${all.length}</em>` : ''}</span></div>`
     + `${won(n) > 0 ? `<span class="wonb"><img src="${k.art}ui/badge/won-${badgeRank(won(n))}.png" alt=""><small>${t('fr.turmoil', { n: won(n) })}</small></span>` : ''}</div>`
-  h += `<div class="dpanel"><div class="dtop">${seatMapHtml(k, region, n.id)}<div class="dabout"><p class="blurb">${k.esc(n.blurb)}</p>${n.hard ? `<p class="hard">${t('fr.hardWarn')}</p>` : ''}${barsHtml(n)}</div><div class="dextras">${customsHtml(k, n.id)}</div></div>${setup.difficulty}<p class="src">${k.esc(n.source)}</p></div>`
+  h += `<div class="dpanel"><div class="dtop">${seatMapHtml(k, region, n.id)}<div class="dabout"><p class="blurb">${k.esc(n.blurb)}</p>${n.hard ? `<p class="hard">${t('fr.hardWarn')}</p>` : ''}${barsHtml(n)}${reachHtml(k, region, n.id)}</div><div class="dextras">${customsHtml(k, n.id)}</div></div>${setup.difficulty}<p class="src">${k.esc(n.source)}</p></div>`
   h += `<div class="dstart"><button class="btn pri big${setup.ready ? ' ready' : ''}" data-act="fr-start"${setup.ready ? '' : ' disabled'}>${setup.next}</button></div></div>`
   return h
 }
@@ -1274,7 +1286,8 @@ export const FRONT_CSS = `
 .ap .front.detail.stage .dpanel .blurb { margin: 0; font-size: clamp(13px, 3.3dvh, 18px); line-height: 1.55; color: #efe6d2; }
 .ap .front.detail.stage .dtop { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(6px, 1.2dvh, 12px) clamp(12px, 1.4vw, 22px); }
 .ap .front.detail.stage .dmap { grid-row: 1 / span 2; margin: 5px; } .ap .front.detail.stage .dtop > .dabout:first-child, .ap .front.detail.stage .dtop > .dabout:first-child + .dextras { grid-column: 1 / -1; }
-.ap .front.detail.stage .dabout { min-width: 0; display: flex; flex-direction: column; gap: clamp(3px, 1dvh, 12px); } .ap .front.detail.stage .dextras { min-width: 0; }
+.ap .front.detail.stage .dabout { min-width: 0; display: flex; flex-direction: column; gap: clamp(3px, 1dvh, 12px); }
+.ap .front .reach { display: flex; flex-wrap: wrap; gap: 4px 10px; } .ap .front .reach .rchip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #d9ccb0; white-space: nowrap; } .ap .front .reach .rchip b { font-weight: 600; } .ap .front .reach .rchip em { font-style: normal; color: #ffd977; } .ap .front .reach .rchip.own em { color: #9fe08a; } .ap .front .reach .rci { width: 22px; height: 22px; object-fit: contain; } .ap .front.detail.stage .dextras { min-width: 0; }
 .ap .front.detail.stage .dmap { position: relative; flex: none; width: clamp(104px, 31dvh, 300px); aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: #c8b088; box-shadow: 0 0 0 1px #6a4a2a, 0 0 0 4px #17110c, 0 0 0 5px #a5824a, 0 10px 26px #000a; }
 .ap .front.detail.stage .dmap > img { position: absolute; max-width: none; filter: sepia(.35) saturate(.9) contrast(1.08); }
 .ap .front.detail.stage .dmap > s { position: absolute; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #f6ead0; box-shadow: 0 0 0 1px #4a3018; }
