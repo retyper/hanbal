@@ -84,8 +84,8 @@ const VOICE = {
   boss_f_hurt: [] as string[],   // 11-24 형 「여자 보스는 맞을 때마다 신음할 필요가 없어」 — 파일을 두지 않는다(who 의 hurt 도 꺼 둠)
   boss_f_scream: [X + 'boss_f_scream_1.ogg', X + 'boss_f_scream_2.ogg'],   // 레다 (11-24 형 「꼬리만 레다로」)
   /** 장터 상인 (형 12-15) — 안 산 손님이 건드리면 「흡!」 · 산 뒤엔 좋아하는 소리. 파일이 없으면 빈 묶음이라 소리도 404 도 없다 */
-  keep_hup: [1, 2, 3].map(n => `${X}keep_hup_${n}.ogg`),   // 레다 「흡!」 (AI 스튜디오 TTS 12-15)
-  keep_like: [1, 2, 3].map(n => `${X}keep_like_${n}.ogg`),   // 레다 「흐응…」
+  keep_hup: [1, 2, 3].map(n => `${X}keep_hup_${n}.ogg`),   // 레다 「흡!」 셋 (AI 스튜디오 TTS · 형 12-15 고름)
+  keep_like: [1, 2, 3].map(n => `${X}keep_like_${n}.ogg`),   // 대사 없는 소리만 (형 12-15 고름): 레다 a · 루미 a · 레다 c 앞 웃음(대사 「좋아라」 앞 1.35초)
 } as const
 type Voice = keyof typeof VOICE
 const BOSS_F: ReadonlySet<Voice> = new Set(['boss_f_laugh', 'boss_f_hurt', 'boss_f_scream'])
