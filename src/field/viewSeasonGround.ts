@@ -45,7 +45,8 @@ export function seasonScenery(m: VModel): readonly Decoration[] {
 }
 
 type RoadPoint = {x:number; y:number}
-const gateTrails = new WeakMap<object,{ tile:HTMLCanvasElement; x:number; y:number; winter:boolean }>()
+// 열쇠는 내용 글 — 판 그림 복사가 틀마다 fort 를 새로 만들어 물건 열쇠는 틀마다 빗나갔다 (형 12-15 「바다싸움 렉」)
+const gateTrails = new Map<string,{ tile:HTMLCanvasElement; x:number; y:number; winter:boolean }>()
 
 /** The through road joins the map entrances, actual gate, gap in the trench and middle ford. */
 export function seasonGatePath(m: VModel): RoadPoint[] {
@@ -83,7 +84,7 @@ export function seasonGatePath(m: VModel): RoadPoint[] {
 }
 
 export function drawSeasonGateRoad(g:CanvasRenderingContext2D, art:Art, m:VModel):void {
-  const key=m.seasonalFort ?? m.approachTrail
+  const key=JSON.stringify(m.seasonalFort ?? m.approachTrail)
   if (!key) return
   const trail=riverFortImage(art,'side-trail')
   if (!trail) return
@@ -101,7 +102,7 @@ export function drawSeasonGateRoad(g:CanvasRenderingContext2D, art:Art, m:VModel
       const u=x+local/cell
       return .88*(river ? Math.max(0,Math.min(1,Math.max(river.lo-u,u-river.hi))) : 1)
     },winter)
-    cached={tile,x,y,winter}; gateTrails.set(key,cached)
+    cached={tile,x,y,winter}; if (gateTrails.size > 8) gateTrails.clear(); gateTrails.set(key,cached)
   }
   g.drawImage(cached.tile,cached.x*cell,cached.y*cell)
 }

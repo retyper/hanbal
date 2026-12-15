@@ -405,7 +405,7 @@ export interface Camp {
  * 맵의 hp 는 치는 편(주인이 아닌 편) 사람 1,000명마다의 체력이고, 판을 만들 때 치는 편 사람 수를 곱한다 (F2c-1).
  * rem 은 판 사본에서만 쓰는 깎다 남은 몫이다 (맵을 지을 때는 없다).
  */
-export interface Piece { id: number; kind: 'stake' | 'gate' | 'moat'; u0: number; v0: number; u1: number; v1: number; hp: number; owner: 0 | 1; rem?: number; maxHp?: number; open?: boolean }
+export interface Piece { id: number; kind: 'stake' | 'gate' | 'moat'; u0: number; v0: number; u1: number; v1: number; hp: number; owner: 0 | 1; rem?: number; maxHp?: number; open?: boolean; /** 샛길을 막은 얕은 목책 (형 12-15) — 체력이 낮고 듬성한 말뚝으로 그린다 */ weak?: true }
 
 /** 맵의 규칙 이름 — 지어진 것만 (공성·수상은 mapFor 가 null) · hold 는 평지에서 한 편이 지키는 비교용 */
 export type MapRule = 'meet' | 'cross' | 'stake' | 'ambush' | 'high' | 'hold' | 'sea'

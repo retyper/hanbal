@@ -16,7 +16,7 @@ export interface VSquad { /** 적장을 치는 중 */ onHero?: 1; direct?: 1; /*
 /** dir 걷는 방향 · face 보는 쪽 · dash 내닫는 남은 틱 · dashCd/artCd 쿨타임 남은 틱 · artOn 비기 이어지는 틱 · why/whyTick 마지막으로 못 쓴 까닭 · atk 이번 틱에 친 것 · art 비기 이름 · mu/tong 능력치 */
 export interface VHero { side: 0 | 1; id: string; u: number; v: number; stun: number; goal: { u: number; v: number } | null; dir: number; face: number; dash: number; dashDir: number; dashCd: number; art: string; artCd: number; artOn: number; why: number; whyTick: number; atk: number; mu: number; tong: number; grit: number; gritN: number; runIn: number; bangTick: number; /** 체력 (장수 체력 고리) */ hp: number }
 /** 바닥에 놓인 조각 (목책 마디·문) — 칸 단위 · hp 0 이하면 부서진 것 */
-export interface VPiece { owner?: 0 | 1; id: number; kind: 'stake' | 'gate' | 'moat'; u0: number; v0: number; u1: number; v1: number; hp: number; maxHp: number; open?: boolean }
+export interface VPiece { owner?: 0 | 1; id: number; kind: 'stake' | 'gate' | 'moat'; u0: number; v0: number; u1: number; v1: number; hp: number; maxHp: number; open?: boolean; weak?: true }
 /** 방금 돈 틱에 난 부딪힘·무너짐·활 한 번 (kind impact 처음 맞물림 · rout 사기가 꺾임 · volley 활이 쏨 · how 는 impact 의 상성 구분 · 0 보통 1 맞음 2 막힘 · 없으면 0) */
 export interface VEvent { direct?: 1; downhill?: 1; kind: 'trap' | 'reinf' | 'impact' | 'rout' | 'volley' | 'omen' | 'flankHit' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroSkill' | 'heroDown' | 'heroBash'; side: 0 | 1; id: number; u: number; v: number; n: number; how: number; to: number; pts: { u: number; v: number }[]; r: number }
 /** 친 대 id(장수면 -1) · 맞은 대 id · 줄어든 사람 수 · 종류 */
@@ -159,7 +159,7 @@ export function readField(s: FieldState): VModel {
     grpWhy: [s.grpWhy[0], s.grpWhy[1], s.grpWhy[2]],
     grpWhyTick: [s.grpWhyTick[0], s.grpWhyTick[1], s.grpWhyTick[2]],
     ...(s.map.defense?{objective:{...s.map.defense,status:captureStatus(s),progress:(s.capture??0)/(P.field.captureSec*P.field.hz),left:Math.max(0,P.field.defenseLimitSec-s.tick/P.field.hz)}}:{}),
-    pieces: s.map.pieces.map(p => ({ owner: p.owner, id: p.id, kind: p.kind, u0: p.u0, v0: p.v0, u1: p.u1, v1: p.v1, hp: p.hp, maxHp:p.maxHp??p.hp, open:p.open===true })),
+    pieces: s.map.pieces.map(p => ({ owner: p.owner, id: p.id, kind: p.kind, u0: p.u0, v0: p.v0, u1: p.u1, v1: p.v1, hp: p.hp, maxHp:p.maxHp??p.hp, open:p.open===true, ...(p.weak ? { weak: true as const } : {}) })),
     ...(s.map.traps ? { traps: s.map.traps.map(t => ({ kind: t.kind, owner: t.owner, u: t.u, v: t.v, sprung: t.at !== undefined, share: t.kind === 'pit' ? t.left : t.left / (P.field.caltropMen * 1000) })) } : {}),
     end: s.end,
     winner: s.winner,

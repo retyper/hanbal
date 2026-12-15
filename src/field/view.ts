@@ -266,7 +266,7 @@ function addProps(m: VModel, art: Art, view: ReturnType<typeof fieldView>, paint
   const F = P.field, cp = F.cellPx
   for (const p of m.pieces) {
     if(p.kind==='moat')continue
-    if (painted || m.seasonalFort) {
+    if ((painted || m.seasonalFort) && !p.weak) {
       if (p.hp <= 0) continue
       const x = (p.u0 + p.u1) * cp / 2, y = p.v1 * cp
       const h = (p.v1 - p.v0 + 0.7) * cp
@@ -281,14 +281,16 @@ function addProps(m: VModel, art: Art, view: ReturnType<typeof fieldView>, paint
     }
     if (p.kind === 'stake') {
       if (p.hp <= 0) continue
-      const x = (p.u0 + p.u1) / 2 * cp, n = Math.max(1, Math.ceil((p.v1 - p.v0) / F.stakeGapCells))
+      // 얕은 목책(샛길)은 허술하게 얽은 말뚝 덩이(fx/field/broken) — 깨기 쉬운 곳이 눈에 보이게 (형 12-15)
+      const gap = p.weak ? 1.2 : F.stakeGapCells, tall = p.weak ? 1.5 * cp : F.stakeHeightCells * cp
+      const x = (p.u0 + p.u1) / 2 * cp, n = Math.max(1, Math.ceil((p.v1 - p.v0) / gap))
       for (let i = 0; i < n; i++) {
         const y = (p.v0 + (i + 0.5) * (p.v1 - p.v0) / n) * cp
-        if (!inView(view, x, y, F.stakeHeightCells * cp)) continue
-        const img = pieceImg(art, `stake-${String(1 + hash2(p.id, i) % STAKE_VARIANTS).padStart(2, '0')}`)
+        if (!inView(view, x, y, tall)) continue
+        const img = pieceImg(art, p.weak ? 'broken' : `stake-${String(1 + hash2(p.id, i) % STAKE_VARIANTS).padStart(2, '0')}`)
         if (img === null) continue
         const d = nextItem()
-        d.kind = 2; d.x = x; d.y = y; d.img = img; d.h = F.stakeHeightCells * cp
+        d.kind = 2; d.x = x; d.y = y; d.img = img; d.h = tall
       }
     } else {
       const x = (p.u0 + p.u1) / 2 * cp, y = (p.v0 + p.v1) / 2 * cp

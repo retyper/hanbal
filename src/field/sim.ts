@@ -30,6 +30,7 @@ import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, 
 import { onCaltrops, trapStrike } from './traps.ts'
 import { addShock, auraOf, emit, gritTick, heroInput, heroMove, heroStrike, heroTakeHits, hurtHero, pruneEvents, standOf } from './hero.ts'
 import { armyInit, armyInput, armyTick, flankStep, follows, runMul, standing } from './army.ts'
+import { routeGoal } from './route.ts'
 
 const NO_INPUTS: readonly FieldInput[] = []
 const ROW: Readonly<Record<Grp, number>> = { front: 0, bows: 1, horse: 2 }
@@ -1639,7 +1640,7 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
       const enemy = s.squads[q.foe]!
       if (boxGap2At(q, q.u, q.v, enemy) <= sq(P.field.unit * P.field.supportCells)) return null
     }
-    const p = walk(s, K, q.side, q.u, q.v, goal, perTickAt(screen ? Math.min(speed, speedPerSec('front')) : speed, s.tick), horse)
+    const p = walk(s, K, q.side, q.u, q.v, routeGoal(s.map, q, goal), perTickAt(screen ? Math.min(speed, speedPerSec('front')) : speed, s.tick), horse)
     // 몸 — 적 몸 앞 가장자리에서 멈추고 우리 몸과는 겹치지 않게 (틱 처음 자리 기준 · 차례에 안 기댄다)
     return bodyStep(s, q, p)
   })

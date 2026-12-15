@@ -110,7 +110,7 @@ test('a forest approach retains outlying woodland at a fortified settlement', ()
   const fort = map.fort!
   assert.ok(map.pieces.some(p=>p.kind==='gate'))
   for (const [from,to] of fort.sidePasses ?? []) {
-    for (let v=from; v<to; v++) assert.equal(map.cells[fort.wall*map.w+v],G_PLAIN)
+    for (let v=from; v<to; v++) assert.ok(map.pieces.some(p=>p.weak===true&&p.u0===fort.wall&&v>=p.v0&&v<p.v1),'샛길은 숲이 아니라 얕은 목책 (12-15)')
   }
 })
 

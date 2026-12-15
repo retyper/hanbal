@@ -21,7 +21,7 @@ function isolated(map=fortMap(1,true,true),kind='front'){
  const s=createField({...plainSetup(4,1200,false,map),mvp:true}),q=s.squads.find(q=>q.side===0&&q.grp===kind)!,e=s.squads.find(q=>q.side===1&&q.grp==='front')!
  keepOnly(s,[q,e]);Object.assign(e,{u:155*U,v:2*U,manual:1,goal:null});return {s,q,e}
 }
-test('양쪽 역할 모두 방어선이 맵 끝에 닿고 두 샛길과 가운데 통로만 열린다',()=>{
+test('양쪽 역할 모두 방어선이 맵 끝에 닿고 가운데 통로만 열린다 · 두 샛길은 얕은 목책 (12-15)',()=>{
  for(const side of [0,1] as const){const m=fortMap(side,true,true)
  assert.equal(m.defense?.side,side);assert.ok(m.pieces.filter(p=>p.kind==='stake').length>2)
  const trench=m.pieces.find(p=>p.kind==='moat')!,gate=m.pieces.find(p=>p.kind==='gate')!
@@ -31,7 +31,8 @@ test('양쪽 역할 모두 방어선이 맵 끝에 닿고 두 샛길과 가운�
  assert.equal(f.v0,0);assert.equal(f.v1,m.w);assert.equal(trails.length,2)
  for(let v=0;v<m.w;v++){
    const path=trails.some(([a,b])=>v>=a&&v<b), gateRow=v>=gate.v0&&v<gate.v1
-   assert.equal(groundAt(m,gate.u0*U,v*U),path?G_PLAIN:G_BLOCK)
+   assert.equal(groundAt(m,gate.u0*U,v*U),G_BLOCK)
+   assert.equal(m.pieces.some(p=>p.weak===true&&v>=p.v0&&v<p.v1),path,'샛길 칸만 얕은 목책')
    assert.equal(groundAt(m,trench.u0*U,v*U),path||gateRow?G_PLAIN:G_DEEP)
  }
  }

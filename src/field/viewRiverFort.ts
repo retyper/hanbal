@@ -15,8 +15,10 @@ type RiverSlice = { left: number; right: number; height: number }
 const apron = 16
 const verticalApron = 32
 type TrailStamps = Array<{ image: HTMLCanvasElement; x: number; y: number }>
-const dryTrails = new WeakMap<object, TrailStamps>()
-const winterTrails = new WeakMap<object, TrailStamps>()
+// 판 그림 복사(snapshot)는 틀마다 fort 를 새로 만든다 — 물건을 열쇠로 쓰면 틀마다 길을 화소로 새로 구워 바닷가 판이 5fps 였다 (형 12-15 「바다싸움 렉」) · 내용 글을 열쇠로
+const dryTrails = new Map<string, TrailStamps>()
+const winterTrails = new Map<string, TrailStamps>()
+const trailKey = (f: object, river: object | undefined): string => JSON.stringify([f, river ?? null])
 const trailPx = 36
 
 function reliefRuns(m: VModel): [number, number][] {
@@ -70,7 +72,8 @@ function drawSideTrails(g: CanvasRenderingContext2D, m: VModel, px: number, trai
   const end = far + 16, start = -19
   const winter = m.season === 'winter'
   const trailCache = winter ? winterTrails : dryTrails
-  let cached = trailCache.get(f)
+  const key = trailKey(f, river)
+  let cached = trailCache.get(key)
   if (!cached) {
     cached = []
     for (const [index, [a, b]] of (f.sidePasses ?? []).entries()) {
@@ -112,7 +115,8 @@ function drawSideTrails(g: CanvasRenderingContext2D, m: VModel, px: number, trai
       },winter)
       cached.push({image,x,y})
     }
-    trailCache.set(f,cached)
+    if (trailCache.size > 8) trailCache.clear()
+    trailCache.set(key,cached)
   }
   for (const stamp of cached) g.drawImage(stamp.image, stamp.x*px, stamp.y*px,
     stamp.image.width*px/trailPx, stamp.image.height*px/trailPx)

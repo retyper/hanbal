@@ -8,6 +8,7 @@
  */
 import { P } from '../tune/params.ts'
 import { passageGoal } from './terrainTactics.ts'
+import { routeGoal } from './route.ts'
 import { clamp, dist2, idiv, isqrt, nearestDir } from './num.ts'
 import { banks, bladeLine, heroGap2, hitArc, m, mul, perTickAt, rankCmp, shove, ticksOf, walk, type Kit } from './sim.ts'
 import { HERO_DIR, HIT_GOOD, LOSS_ART, LOSS_HERO, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_SKILL, TARGET_FLAGSHIP, WHY_BUSY, WHY_COOL, WHY_DOWN, WHY_FAR, WHY_NO_ART, WHY_NO_TARGET, WHY_NONE } from './types.ts'
@@ -320,7 +321,7 @@ export function heroMove(s: FieldState, K: Kit, asleep: (side: 0 | 1) => boolean
     // 도움닫기 (3차-나) — 손으로 몰아 걸은 거리를 1초 걸음까지 쌓고, 안 걸으면 1초에 다 뺀다
     const drain = (): void => { h.runIn = Math.max(0, h.runIn - perTickAt(heroSpeed(), s.tick)) }
     if (!goal || asleep(h.side)) { drain(); continue }
-    const next=h.dir>=0?goal:passageGoal(s,h,goal)
+    const next=h.dir>=0?goal:routeGoal(s.map,h,passageGoal(s,h,goal))
     const p = walk(s, K, h.side, h.u, h.v, next, perTickAt(heroSpeed(), s.tick))
     if (blocked(s, h, p)) { wallBang(s, h, p); drain(); continue }
     const f = nearestDir(p.u - h.u, p.v - h.v)

@@ -53,21 +53,24 @@ test('반대편 수비 장수가 출성할 때만 공격 장수도 문간을 통
   assert.equal(gate.hp,hp);assert.equal(groundAt(s.map,gate.u0*U,v),G_BLOCK)
 })
 
+// 12-15 형 「샛길은 뚫어놓지 말고 더 약한 목책으로 바꿔두고 맵에 보이는 길로 힌트」 — 샛길은 얕은 목책: 이동만으로는 못 지나고, 돌파하면 보통 목책보다 빨리 깨진다
 for(const index of [0,1] as const){
-  test(`공격 기병이 ${index===0?'북쪽':'남쪽'} 샛길을 따라 해자와 닫힌 성문 옆을 통과한다`,()=>{
+  test(`${index===0?'북쪽':'남쪽'} 샛길은 얕은 목책 · 돌파하면 보통 구간보다 빨리 깨지고 그 길로 들어간다`,()=>{
     const s=createField({...plainSetup(5,1200,false,fortMap(1,true,true)),mvp:true})
-    const gate=s.map.pieces.find(p=>p.kind==='gate')!,moat=s.map.pieces.find(p=>p.kind==='moat')!
+    const gate=s.map.pieces.find(p=>p.kind==='gate')!
     const [top,bottom]=s.map.fort!.sidePasses![index]!,v=(top+bottom)*U/2
-    const q=s.squads.find(q=>q.side===0&&q.grp==='horse')!,e=s.squads.find(q=>q.side===1)!
+    const weak=s.map.pieces.find(p=>p.weak&&p.v0===top)!, wall=s.map.pieces.find(p=>p.kind==='stake'&&!p.weak)!
+    assert.ok(weak,'샛길에 얕은 목책'); assert.ok(weak.hp<wall.hp/2,`얕은 목책 ${weak.hp} · 보통 ${wall.hp}`)
+    assert.equal(groundAt(s.map,weak.u0*U,v),G_BLOCK,'샛길은 뚫려 있지 않다')
+    const q=s.squads.find(q=>q.side===0&&q.grp==='front')!,e=s.squads.find(q=>q.side===1)!
     keepOnly(s,[q,e]);Object.assign(e,{manual:1,goal:null,u:150*U,v:32*U})
-    Object.assign(q,{u:(moat.u0-4)*U,v:v+(index===0?4:-4)*U})
-    stepField(s,[{tick:s.tick,g:2,op:OP_MOVE,u:(gate.u1+5)*U,v}])
-    let passed=false
-    for(let i=0;i<30*P.field.hz&&q.u<(gate.u1+2)*U;i++){
-      stepField(s)
-      if(q.u>=moat.u0*U&&q.u<gate.u1*U){passed=true;assert.ok(q.v>=top*U&&q.v<bottom*U)}
-    }
-    assert.ok(passed);assert.ok(q.u>gate.u1*U);assert.equal(groundAt(s.map,gate.u0*U,(gate.v0+1)*U),G_BLOCK)
+    Object.assign(q,{u:(weak.u0-3)*U,v})
+    stepField(s,[{tick:s.tick,g:0,op:OP_BREACH,u:weak.id,v:0}])
+    for(let i=0;i<45*P.field.hz&&weak.hp>0&&s.end===null;i++)stepField(s)
+    assert.equal(weak.hp,0);assert.equal(groundAt(s.map,weak.u0*U,v),G_PLAIN)
+    stepField(s,[{tick:s.tick,g:0,op:OP_MOVE,u:(gate.u1+5)*U,v}])
+    for(let i=0;i<20*P.field.hz&&q.u<(gate.u1+2)*U&&s.end===null;i++)stepField(s)
+    assert.ok(q.u>gate.u1*U,'깬 샛길로 들어간다');assert.equal(groundAt(s.map,gate.u0*U,(gate.v0+1)*U),G_BLOCK,'성문은 그대로')
   })
 }
 
@@ -87,7 +90,7 @@ test('명시적으로 성문을 돌파한 뒤 새 이동 명령으로 열린 문
   for(let i=0;i<15*P.field.hz&&q.u<gate.u1*U&&s.end===null;i++)stepField(s)
   assert.ok(q.u>=gate.u1*U)
 })
-test('성을 가로지르는 이동은 샛길과 열린 문을 찾으며 구조물 공격으로 바뀌지 않는다', () => {
+test('성을 가로지르는 이동은 구조물 공격으로 바뀌지 않는다 · 샛길도 얕은 목책이라 이동만으로는 못 들어간다 (12-15)', () => {
   const s = createField({ ...plainSetup(7, 1200, false, fortMap(1, true, true)), mvp: true })
   const gate = s.map.pieces.find(p => p.kind === 'gate')!
   const moat = s.map.pieces.find(p => p.kind === 'moat')!
@@ -101,7 +104,7 @@ test('성을 가로지르는 이동은 샛길과 열린 문을 찾으며 구조�
   stepField(s, [{ tick: s.tick, g: 0, op: OP_MOVE, u, v }])
   for (let i = 0; i < 55 * P.field.hz && q.u < u - U && s.end === null; i++) stepField(s)
   assert.deepEqual(s.map.pieces.map(p => p.hp), hp, '이동 명령만으로 시설을 치지 않는다')
-  assert.ok(q.u > gate.u1 * U, '통과 가능한 샛길이 있을 때 성으로 들어간다')
+  assert.ok(q.u < gate.u0 * U, '열린 길이 없으면 성 밖에 머문다 (깨려면 돌파 명령)')
 })
 
 test('돌파 명령은 선택한 구간만 깎고, 뒤이어 보낸 이동은 공격을 중단한다', () => {

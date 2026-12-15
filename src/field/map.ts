@@ -110,6 +110,8 @@ export function fortMap(defender: 0 | 1 = 1, palisade = true, moat = false, rive
       if(trench!==null && !gate)put('moat',trench,a,b,F.moatWidthCells,F.moatWorkHp)
     }
   }
+  // 샛길: 뚫어 두지 않고 얕은 목책으로 막는다 — 깨기 쉬운 곳 · 그리로 가는 길(drawSideTrails)이 힌트 (형 12-15)
+  if (palisade || earthwall) for (const [a, b] of sidePasses) { put('stake', wall, a, b, 1, Math.round(F.fortPassHp * strength)); pieces[pieces.length - 1]!.weak = true }
   if (earthwall || highland) for (let u = 0; u < m.u; u++) {
     const inside = (wall - u) * c.face
     if (inside < 1) continue
