@@ -8,7 +8,7 @@
  "base-g-38-chopal-palmae": "sling",
  "base-g-45-dabeol-deulgae": "sword",
  "base-g-60-golbeol-golgae": "axe",
- "base-g-66-geonma-malbalgup": "sword",
+ "base-g-66-geonma-malbalgup": "whip",
  "base-g-68-mujin-bitgoeul": "sword",
  "base-w-05-baekje-queen": "magic",
  "base-w-45-tamna-oreumbi": "whip",
@@ -29,5 +29,7 @@
  "olddaeso": "whip",
  "sobeol": "magic",
  "gaon": "magic",
- "base-w-24-apdok-queen": "magic"
+ "base-w-24-apdok-queen": "magic",
+ "base-g-05-mahan-chieftain": "whip",
+ "_1216": "12-16 원화대로 새 띠: 마한 족장 그물 · 건마 말발굽 채찍 → 채찍 묶음 (Claude 밤샘 · 형 확인 대기)"
 }
