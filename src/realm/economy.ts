@@ -143,7 +143,22 @@ export function landMul(r: Realm, node: string): number {
 }
 
 /** 가을걷이 배수 — 다스림(군장·맡은 장수) × 땅의 결 */
-export const fieldMul = (r: Realm, node: string): number => harvestMul(r, node) * landMul(r, node) * workMulAt(r, node, 'harvest') // 논 (works.ts)
+export const fieldMul = (r: Realm, node: string): number => harvestMul(r, node) * landMul(r, node) * workMulAt(r, node, 'harvest') * taxHarvest(r.nodes[node]) // 논 (works.ts) · 세율
+
+/** 고을 세율 (형 12-15) — 가볍게: 덜 거두고 집이 빨리 는다 · 무겁게: 더 거두고 집이 덜 는다 · 보통은 1 */
+export const taxHarvest = (n: { tax?: 0 | 2 } | undefined): number => n?.tax === 0 ? P.realm.taxLightHarvest : n?.tax === 2 ? P.realm.taxHeavyHarvest : 1
+export const taxGrow = (n: { tax?: 0 | 2 } | undefined): number => n?.tax === 0 ? P.realm.taxLightGrow : n?.tax === 2 ? P.realm.taxHeavyGrow : 1
+/** 세율을 매길 수 있는 고을 — 제 고을이고 빈땅·소도가 아니다 */
+export function canTax(r: Realm, faction: string, node: string): boolean {
+  const n = r.nodes[node]
+  return n !== undefined && n.owner === faction && n.kind !== 'wild' && n.kind !== 'sodo'
+}
+export function applyTax(r: Realm, o: Extract<Order, { kind: 'tax' }>): void {
+  if (!canTax(r, o.faction, o.node)) return
+  const n = r.nodes[o.node]!
+  if (o.level === 1) delete n.tax
+  else n.tax = o.level
+}
 
 /** 일손 배수 — 철·나무·소금·말은 사는 집이 많을수록 더 난다 (workMin ~ workMax) */
 export function workMul(hh: number): number {
@@ -1123,8 +1138,9 @@ export function hhGrowth(r: Realm, node: string): { per: number; why: string[] }
   if (grain < upkeepOf(r, f, season === 'winter')) return { per: -Math.round(n.hh * R.hhHunger), why: [...why, 'hunger'] }
   if ((n.uprooted ?? -1) >= r.season) return { per: 0, why: [...why, 'uprooted'] }
   const crowded = n.kind !== 'wild' && crowdOf(n) > 1
-  const g = growMul(r, node) * (crowded ? R.crowdGrowMul : 1)
+  const g = growMul(r, node) * taxGrow(n) * (crowded ? R.crowdGrowMul : 1)
   if (growMul(r, node) > 1) why.push('post')
+  if (n.tax !== undefined) why.push(n.tax === 0 ? 'taxLight' : 'taxHeavy')
   if (crowded) why.push('crowded')
   if (n.kind === 'wild') {
     const room = homeRoom(n) // 품 (움집 마을이 서면 더)
@@ -1258,7 +1274,7 @@ export function stepEconomy(r: Realm, season: number, fought: ReadonlySet<string
       else if (n.kind === 'wild') {
         const room = homeRoom(n) // 품 (움집 마을이 서면 더)
         if (n.hh > 0 && n.hh < room) n.hh = Math.min(room, Math.max(n.hh + 1, Math.round(n.hh * (1 + R.settleGrow * growMul(r, n.id)))))
-      } else n.hh = Math.round(n.hh * (1 + R.hhGrowth * growMul(r, n.id) * (crowdOf(n) > 1 ? R.crowdGrowMul : 1))) // 붐비면 덜 는다
+      } else n.hh = Math.round(n.hh * (1 + R.hhGrowth * growMul(r, n.id) * taxGrow(n) * (crowdOf(n) > 1 ? R.crowdGrowMul : 1))) // 붐비면 덜 는다 · 세율
     }
   }
   // 봄이 끝날 때 심는다 — 봄 징병(1단계)이 지난 뒤의 가호

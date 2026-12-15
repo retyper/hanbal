@@ -58,7 +58,7 @@ import {
   GOODS, addGood, armCost, buildCost, canBuild, canGuard, draftCost, draftIronCost, draftLimit, draftNeeds, draftPay, goodOf, guardCost, hhGrowth, isCoast, militiaMen, nextBuild, nodeHarvest, nodeYield, nodeSpecials, upkeepOf, riteWhy, riteCost,
   autoFlows, crowdOf, migratePath, fieldMul, homeRoom, inboundOf, inboundRate, isRiverside, placeLimit, placeNodes, workMul,
   goodsWorth,
-  callCost, callLimit, callWhy, draftWhy, grainAtSeasonEnd, isWoody, shareOpen, stockOf, freeSite, soilOf,
+  callCost, callLimit, callWhy, canTax, draftWhy, grainAtSeasonEnd, isWoody, shareOpen, stockOf, freeSite, soilOf,
 } from '../../realm/economy.ts'
 import { goalReach, goalRoute } from '../../realm/goal.ts'
 import { approachMoves, armyPower, jointWin, matchupHints, movesOf, type Move } from '../../realm/estimate.ts'
@@ -542,7 +542,7 @@ const ASK_NEEDS: Partial<Record<Ask, 'goods' | 'place' | 'confirm'>> = { trade: 
 /** 집이 느는(주는) 까닭 — economy.hhGrowth 의 열쇠 */
 const GROWTH_WHY: Readonly<Record<string, string>> = {
   crowded: tr('why.crowded'), uprooted: tr('why.uprooted'),
-  fed: tr('why.fed'), hunger: tr('why.hunger'), post: tr('why.post'), settle: tr('why.settle'), full: tr('why.full'), threat: tr('why.threat'),
+  fed: tr('why.fed'), hunger: tr('why.hunger'), post: tr('why.post'), settle: tr('why.settle'), full: tr('why.full'), threat: tr('why.threat'), taxLight: tr('why.taxLight'), taxHeavy: tr('why.taxHeavy'),
 }
 /** 빈 몫 — 다섯 물건 */
 const noGoods = (): Record<Good, number> => ({ grain: 0, iron: 0, salt: 0, wood: 0, horse: 0 })
@@ -3483,6 +3483,25 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
    * 곳간 열기 · 유민 부르기 단추 (economy.applyCall · 위원회 11-04 림월드 ①) — 곡식을 내면 유민이 길을 따라 걸어 들어온다.
    * 고른 뒤 다시 누르면 거둔다 · 못 하면 까닭과 소리 (disabled 금지)
    */
+  /**
+   * 고을 세율 세 칸 (형 12-15 · 문명의 생산력) — 가볍게 · 보통 · 무겁게. 칸마다 곡식과 집 그림에 배수를 붙여 읽지 않고 보이게.
+   * 고른 것은 이번 달 끝에 걸린다(명령) · 고른 칸이 금빛
+   */
+  function taxRow(r: Realm, id: string): string {
+    if (!canTax(r, me(), id)) return ''
+    const R = P.realm, nd = r.nodes[id]!
+    const queued = musters.find((o): o is Extract<Order, { kind: 'tax' }> => o.kind === 'tax' && o.node === id)
+    const cur = queued?.level ?? nd.tax ?? 1
+    const pct = (m: number): string => (m === 1 ? '' : m > 1 ? `+${Math.round((m - 1) * 100)}%` : `−${Math.round((1 - m) * 100)}%`)
+    const cell = (lv: 0 | 1 | 2): string => {
+      const hm = lv === 0 ? R.taxLightHarvest : lv === 2 ? R.taxHeavyHarvest : 1
+      const gm = lv === 0 ? R.taxLightGrow : lv === 2 ? R.taxHeavyGrow : 1
+      const fx = lv === 1 ? '' : `<span class="txfx">${icon(GOOD_ICON.grain, 'cgi')}${pct(hm)} ${icon('settle-farm-village', 'cgi')}${pct(gm)}</span>`
+      return `<button class="${cur === lv ? 'on' : ''}" data-act="tax" data-node="${id}" data-v="${lv}" data-tip="${esc(tr(lv === 0 ? 'tax.tip0' : lv === 2 ? 'tax.tip2' : 'tax.tip1'))}">${tr(lv === 0 ? 'tax.lv0' : lv === 2 ? 'tax.lv2' : 'tax.lv1')}${fx}</button>`
+    }
+    return `<div class="taxrow"><b>${tr('tax.h')}</b><div class="seg taxseg">${cell(0)}${cell(1)}${cell(2)}</div></div>`
+  }
+
   function callBtn(r: Realm, id: string, ring: boolean): string {
     // 「유민」은 낯선 말이었다 — 화면엔 「곡식 → 백성」 그림과 「+n집」 · 설명은 꾹 누르면(PC 는 올리면) (형 11-04: "눌러 봐도 뭐 하는 건지 알 수 있게 만들지를 않았잖아")
     const pic = `<span class="cpic">${icon(GOOD_ICON.grain)}<i>›</i>${icon('unit-porters')}</span>`
@@ -6506,6 +6525,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       }
       h += draftCard(r, id, true)
       h += callBtn(r, id, false)
+      h += taxRow(r, id)
       // 장터 저울 — 장터가 선 고을이면 (위원회 11-04 림월드 ③)
       if (lvOf(r.nodes[id], 'market') > 0) h += `<div class="btns"><button class="btn" data-act="market">${icon('settle-market', 'wki')}${tr('node.market')}</button></div>`
       h += `<div class="btns"><button class="btn ${guarded ? 'on' : ''}" data-act="guard" data-node="${id}" data-tip="${tr('node.guardTip')}"${guarded || (canGuard(r, me(), id) && left().grain >= guardCost().grain) ? '' : noBtn(shortOf({ grain: guardCost().grain }) || tr('node.guardDone'))}>${tr('node.guard')} ${costHtml({ grain: guardCost().grain })}</button></div>`
@@ -10325,6 +10345,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const node = d['node']!
         const same = (o: Order): boolean => o.kind === 'build' && o.node === node
         musters = musters.some(same) ? musters.filter((o) => !same(o)) : [...musters, { kind: 'build', faction: me(), node, what: d['what'] as 'palisade' | 'moat' }]
+        break
+      }
+      case 'tax': {
+        // 고을 세율 — 지금 값과 같으면 걸어 둔 명령만 거둔다
+        const node = d['node']!, lv = Number(d['v']) as 0 | 1 | 2
+        musters = musters.filter((o) => !(o.kind === 'tax' && o.node === node))
+        if ((r?.nodes[node]?.tax ?? 1) !== lv) musters = [...musters, { kind: 'tax', faction: me(), node, level: lv }]
         break
       }
       case 'call': {

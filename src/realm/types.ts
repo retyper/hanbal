@@ -72,6 +72,8 @@ export interface RNode {
   inbound?: { readonly faction: string; readonly n: number }
   /** 곳간을 열어 유민을 부른 턴 (economy.applyCall · 고을마다 한 계절에 한 번) */
   calledAt?: number
+  /** 고을 세율 (형 12-15 · 문명의 생산력) — 0 가볍게 · 2 무겁게 · 없으면 보통. 무거우면 가을걷이 + · 집이 덜 는다 (economy.taxHarvest · taxGrow) */
+  tax?: 0 | 2
   /** 지금 주인이 이 고을을 쥔 계절 (차지·개척·다시 일어남) — 화면의 「최근에 차지한 고을 먼저」 (형 10-27). 판 처음부터 쥔 고을은 없음 */
   takenAt?: number
   /** 개척으로 이 마을을 연 나라 (빈 땅에 처음 선 때만 · 차지한 고을엔 없다) — 새내기 유예(grace.freshSpared)가 묻는다. 옛 저장에는 없다 */
@@ -1122,6 +1124,8 @@ export type Order =
   | { readonly kind: 'migrate'; readonly faction: string; readonly from: string; readonly to: string; readonly n: number }
   /** 집 자동 분배 켜기·끄기 (Faction.migrateOff) */
   | { readonly kind: 'migrateAuto'; readonly faction: string; readonly on: boolean }
+  /** 고을 세율 바꾸기 — 0 가볍게 · 1 보통 · 2 무겁게 (economy.applyTax) */
+  | { readonly kind: 'tax'; readonly faction: string; readonly node: string; readonly level: 0 | 1 | 2 }
   /** 소도 제사 — 봄·가을에, 소도와 길로 맞닿은 고을을 쥔 나라만. 곡식이 든다 (economy.riteAllowed · riteCost) */
   | { readonly kind: 'rite'; readonly faction: string }
   /** 장의 겨루기 — 밤 판에서 손으로 쏜 결과 (2장 송양의 활쏘기 · scenario.resolveContests) */

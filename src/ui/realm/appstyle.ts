@@ -445,6 +445,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .seg { display: flex; border: 1px solid #6a5236; border-radius: 10px; overflow: hidden; }
 .ap .seg button { flex: 1; padding: 6px 4px; border: 0; background: #241a12; color: var(--mute); font: inherit; font-size: 13px; cursor: var(--cur-ptr, pointer); }
 .ap .seg button.on { background: #3a3020; color: var(--gold); }
+.ap .taxrow { display: flex; align-items: center; gap: 8px; margin: 6px 0; } .ap .taxrow > b { flex: none; color: var(--gold); font-size: 13px; }
+.ap .taxseg { flex: 1; } .ap .taxseg button { display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 44px; justify-content: center; }
+.ap .taxseg .txfx { display: flex; align-items: center; gap: 2px; font-size: 11px; white-space: nowrap; } .ap .taxseg .txfx .cgi { width: 20px; height: 20px; }
 /* 얼굴로 고르기 — 함께 보낼 장수 · 암살에 보낼 이 (이름 글자 대신 명치판) */
 .ap .fpick { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
 .ap .fpick button { width: 54px; height: 54px; padding: 0; border-radius: 50%; overflow: hidden; border: 2px solid var(--line); background: #1e160f; color: var(--mute);
