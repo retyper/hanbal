@@ -9,6 +9,7 @@ import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { advance } from '../../src/realm/season.ts'
 import type { ReportLine } from '../../src/realm/types.ts'
 import { P } from '../../src/tune/params.ts'
+import { menN } from '../../src/i18n/heads.ts'
 import { flagSrc } from '../../src/ui/realm/battlefield.ts'
 import { CMD_ICON } from '../../src/field/mainCmdIcons.ts'
 import { LESSON_ORDER, lessons, lossOf } from '../../src/ui/realm/howwin.ts'
@@ -42,7 +43,7 @@ describe('이기는 법', () => {
     assert.ok(pages.every((p) => p.html.includes('lsn-go')))
     // 그림 밑에 짠 그림(병사·깃발·숫자)이 붙고, 이번 싸움의 숫자는 그 짠 그림에 든다
     assert.ok(pages.every((p) => p.html.includes('lsn-pic') && p.html.includes('lsn-dg')))
-    assert.ok(pages[0]!.html.includes('적 240'))
+    assert.ok(pages[0]!.html.includes(`적 ${menN(240)}`), '적 수는 보이는 눈금으로 (i18n/heads.ts hw.foeN)')
     const last = pages[pages.length - 1]!
     assert.equal(last.id, 'few')
     assert.ok(last.html.includes('좌원') && last.html.includes('삼국사기 고구려본기 신대왕 8년'))

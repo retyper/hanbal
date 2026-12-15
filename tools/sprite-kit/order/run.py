@@ -73,5 +73,7 @@ if good and '--check' not in sys.argv:
     lost = [l.strip() for l in t.splitlines() if any(l.strip().startswith(heroes[n]['name'] + ' ') for n in good) and '재지 않음' not in l]
     print('무기 끝 못 잡은 칸:', *(lost or ['없음']), sep='\n  ')
     print('볼 것(분홍 점이 무기 끝에 있는가 · 틀린 칸은 tools/weapon-line-hand.json 에 적고 표를 다시 굽는다):', look / 'new-cast-lines.png')
+    miss = [n for n in good if f"sprite: '{n}'" not in (ROOT / 'src/duel/cast-roster.ts').read_text('utf8')]  # 12-15 22명이 겨루기 명단에 빠져 tests/duel-cast 가 깨졌다
+    if miss: print('겨루기 명단(src/duel/cast-roster.ts)과 PX_DUEL(src/duel/sprite-source.ts)에 아직 없다:', *miss)
     print('넣음', *good)
 sys.exit(len(good) < len(names or rest))

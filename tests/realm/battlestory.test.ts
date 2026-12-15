@@ -11,6 +11,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { fightRounds, type Side } from '../../src/realm/tactics.ts'
+import { menN } from '../../src/i18n/heads.ts'
 import { battleName, endStory, roundStory, type StoryCtx } from '../../src/realm/data/prose.ts'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import type { Pending, Realm, RoundOrder } from '../../src/realm/types.ts'
@@ -74,7 +75,7 @@ describe('싸움 이야기 (prose.roundStory · endStory)', () => {
           // 사로잡기 — 날랜 무리와 호위의 사람 수
           if (a.c === 'capture' && a.s === 'a') {
             const line = story.find((x) => x.includes('날랜 무리'))
-            assert.ok(line !== undefined && line.includes(`${a.n}명`) && line.includes(`${(a.guard ?? 0).toLocaleString('ko-KR')}명`), `사로잡기 — ${story.join(' ')}`)
+            assert.ok(line !== undefined && line.includes(`${menN(a.n ?? 0)}명`) && line.includes(`${menN(a.guard ?? 0)}명`), `사로잡기 — ${story.join(' ')}`)
             assert.ok(a.res === 'ok' ? line.includes('사로잡았다') : line.includes('막혔다'))
           }
         }
@@ -91,7 +92,7 @@ describe('싸움 이야기 (prose.roundStory · endStory)', () => {
     const c = CTX(MIXES[0]!, MIXES[1]!)
     const rounds = [{ a: 'charge', d: 'hold', beat: 'd', push: 0.4, na: 0.5, nd: 0.9, ma: 0.6, md: 1, ga: { front: 40, bows: 30, horse: 15 } }] as const
     assert.match(endStory({ outcome: 'routed', endWhy: 'captured', rounds }, c), /^주몽이 사로잡히자/)
-    assert.match(endStory({ outcome: 'lose', endWhy: 'men', rounds }, c), /우리 군사가 200명에서 100명으로 줄자/)
+    assert.match(endStory({ outcome: 'lose', endWhy: 'men', rounds }, c), new RegExp(`우리 군사가 ${menN(200)}명에서 ${menN(100)}명으로 줄자`))
     assert.match(endStory({ outcome: 'lose', endWhy: 'morale', rounds }, c), /우리 창병·방패병이 꺾이자 기세가 무너져/)
     assert.match(endStory({ outcome: 'draw', endWhy: 'draw', rounds }, c), /날이 저물자/)
   })

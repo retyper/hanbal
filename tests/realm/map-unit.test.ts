@@ -3,11 +3,12 @@ import assert from 'node:assert/strict'
 import { mapSquad } from '../../src/ui/realm/map-unit.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { mapHtml } from '../../src/ui/realm/mapview.ts'
+import { menN } from '../../src/i18n/heads.ts'
 test('unit tokens omit portrait and flag but retain army selection and count',()=>{
  const r=startRegion('byeonhan-mini',7,'us'),a=Object.values(r.armies)[0]!
  const html=mapHtml(r,r.player,'/realm/',[],'',null,[{army:a.id,node:a.at,men:321,sel:false,going:false,img:'portrait-to-remove.jpg',squad:mapSquad(['spear'],undefined,'/realm/')}])
  const token=html.match(/<button class="tok[\s\S]*?<\/button>/)![0]
- assert.ok(token.includes('data-army="'+a.id+'"'));assert.ok(token.includes('321'))
+ assert.ok(token.includes('data-army="'+a.id+'"'));assert.ok(token.includes(menN(321)), '병사 수는 보이는 눈금으로 (i18n/heads.ts)')
  assert.ok(!token.includes('portrait-to-remove'));assert.ok(!token.includes('class="flag"'))
 })
 test('map army uses one commander, awakening variant, or a single ordinary soldier',()=>{

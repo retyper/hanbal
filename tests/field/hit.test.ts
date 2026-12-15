@@ -5,6 +5,7 @@ import { createField, stepField } from '../../src/field/sim.ts'
 import { plainSetup } from '../../src/field/scenario.ts'
 import { readField } from '../../src/field/viewRead.ts'
 import { FLAG_FALLEN, clockSt, flagTilt, ingestHits, kickOf, pops, resetHit, scatterOf, sc, shake, shakeAt, viewClock } from '../../src/field/viewHit.ts'
+import { menN } from '../../src/i18n/heads.ts'
 
 function model() {
   const s = createField(plainSetup(3, 1200))
@@ -82,7 +83,7 @@ test('화살을 맞은 대의 일부만 움찔하고 실제 인원 손실은 대
   const labels: string[] = []
   const brush = {save(){}, restore(){}, strokeText(){}, fillText(s: string){labels.push(s)}, measureText(s: string){return {width:s.length*9}}}
   drawPops(brush as unknown as CanvasRenderingContext2D,1060,1,20,{ pieces:new Map() } as Parameters<typeof drawPops>[4])
-  assert.deepEqual(labels.sort(), ['−1','−2'].sort())
+  assert.deepEqual(labels.sort(), ['−' + menN(1), '−' + menN(2)].sort(), '판의 1·2 명은 보이는 눈금으로 (i18n/heads.ts)')
 })
 
 
@@ -118,8 +119,8 @@ test('같은 대 피해는 떠 있는 동안 한 숫자로 더하고 · 작은 �
   const foeId = target.id
   ingestHits(m, [{ from: -1, to: foeId, n: 2, how: 1 }], 1000, 1000, null, true)
   ingestHits(m, [{ from: -1, to: foeId, n: 3, how: 1 }], 1330, 1330, null, true)
-  assert.equal(draw(1380)[0]?.text, '−5')
-  assert.equal(draw(1380, false)[0]?.text, '−5', '큰 화면도 같은 숫자 하나다')
+  assert.equal(draw(1380)[0]?.text, '−' + menN(5))
+  assert.equal(draw(1380, false)[0]?.text, '−' + menN(5), '큰 화면도 같은 숫자 하나다')
   assert.deepEqual(draw(1330 + P.field.lossMs + 20), [], '노출 시간이 지나면 걷힌다')
 
   resetHit()

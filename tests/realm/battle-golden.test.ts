@@ -6,16 +6,17 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { GOLDEN_N, POLICIES, goldenA, goldenB, RUNS, RUNS_MONTH } from './battle-golden-kit.ts'
 
+// 12-15 B·C 의 mahan 2 · jumong 1 은 첫 일터 한 달(P.realm.workFirstTurns 3→1) 때문에 다시 구웠다 — 그 값을 3 으로 돌리면 옛 값과 같다
 const GOLDEN: Record<string, string> = {
   'A auto': '459e7134 oc[draw:31,lose:56,rout:109,routed:38,win:66] ew[captured:69,draw:31,morale:69,retreat:3,share:116,withdraw:12]',
   'A good': '2b74986 oc[draw:23,lose:28,rout:179,routed:27,win:43] ew[captured:89,draw:23,morale:122,share:50,withdraw:16]',
   'A still': 'c6eeb3a1 oc[draw:41,lose:57,rout:97,routed:28,win:77] ew[captured:13,draw:41,morale:108,share:128,withdraw:10]',
   'B tutorial 1': '43ebba64 fd418ee7 ours:2',
-  'B mahan 2': 'c156d743 d6ae8d6e ours:19',
-  'B jumong 1': '6260ae01 20f339eb ours:7',
+  'B mahan 2': 'a13c45d7 b3ff133a ours:19',
+  'B jumong 1': '1d097a2d 6b217b73 ours:7',
   'C tutorial 1': 'c11af2bd 24b723e1 ours:2',
-  'C mahan 2': 'ee2f7010 a1605b2f ours:3',
-  'C jumong 1': '56bf49a4 e1e55f2 ours:4',
+  'C mahan 2': 'ee2f7010 43461f8c ours:3',
+  'C jumong 1': '75df4978 602978f9 ours:4',
 }
 
 for (const p of POLICIES) {
