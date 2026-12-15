@@ -10,6 +10,7 @@
 import { P } from '../../tune/params.ts'
 import type { Realm } from '../../realm/types.ts'
 import { winNeed } from './front.ts'
+import { t } from '../../i18n/index.ts'
 import { nearGoals } from './goalband.ts'
 
 /** 정복 승리에 쓰는 도읍 셈 — 쥔 수 · 쥐어야 할 수 (배우는 판·이야기 장은 없다) */
@@ -37,7 +38,7 @@ export function crownTargets(r: Realm, me: string): ReadonlySet<string> {
 export function crownRowHtml(r: Realm, me: string, art: string): string {
   if (!crownPhase(r, me)) return ''
   const c = crownCount(r, me)!
-  let h = `<span class="crownrow" data-tip="도읍 ${c.held}/${c.need}: 다 쥐면 이긴다">`
+  let h = `<span class="crownrow" data-tip="${t('crown.tip', { a: c.held, b: c.need })}">`
   for (let i = 0; i < c.need; i++) h += `<img class="${i < c.held ? 'on' : ''}" src="${art}icon/crown-gold.png" alt="">`
   return h + '</span>'
 }

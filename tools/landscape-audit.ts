@@ -133,6 +133,7 @@ const STATES: State[] = [
   { name: 'tab-heroes', what: '탭: 장수(명령)', save: 'none', pre: `await tab('heroes'); await clk('[data-act="htab"][data-v="cmd"]', 1000)`, expect: '.ap.sheet-open' },
   { name: 'tab-heroes-list', what: '장수 목록', save: 'none', pre: `await tab('heroes'); await clk('[data-act="htab"][data-v="mine"]', 1000)`, expect: '.ap.sheet-open' },
   { name: 'tab-nation', what: '탭: 나라', save: 'none', pre: `await tab('nation')`, expect: '.ap.sheet-open' },
+  { name: 'tab-nation-mypath', what: '탭: 나라 · 내 길(철과 뱃길) 고름 (12-15 가7)', save: 'none', pre: `await tab('nation'); const k = document.querySelector('[data-act="my-path"][data-path="ironsea"]'); k && k.scrollIntoView({ block: 'center' }); await clk('[data-act="my-path"][data-path="ironsea"]', 900); const m = document.querySelector('.path.mine'); m && m.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 300))`, expect: '.path.mine' },
   { name: 'tab-palace', what: '탭: 궁전', save: 'palace:PALACE=2', pre: `await tab('palace')`, expect: '[data-act="seat-open"]', noScroll: '.pal2-gbox, .townv' },
   { name: 'tab-palace1', what: '궁전(큰 마루 집 · 1단)', save: 'palace:PALACE=1', pre: `await tab('palace')`, expect: '[data-act="seat-open"]', noScroll: '.pal2-gbox, .townv' },
   { name: 'tab-palace4', what: '궁전(토성 궁성 · 세 자리)', save: 'palace:PALACE=4', pre: `await tab('palace')`, expect: '[data-act="seat-open"]', noScroll: '.pal2-gbox, .townv' },

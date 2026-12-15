@@ -49,7 +49,7 @@ export interface TownOption {
   /** 이번 달 이것으로 고름 (다음 달 선다) */
   readonly on: boolean
   /** 보태는 이기는 길 — 그림표와 이름 (자유 판만 · 없으면 null) */
-  readonly path?: { readonly icon: string; readonly name: string } | null
+  readonly path?: { readonly icon: string; readonly name: string; /** 내 길(가7)이면 금빛 */ readonly mine?: boolean } | null
 }
 
 /** 터 하나에 무엇이 서 있나 */
@@ -239,7 +239,7 @@ function dockHtml(t: TownViewIn, s: TownSlot | undefined): { dock: string; bar: 
   const picked = s.options.find((o) => o.on) ?? s.options.find((o) => o.what === t.pick.what) ?? null
   const tiles = s.options.map((o) => {
     const on = picked?.what === o.what
-    return `<button class="tvtile${on ? ' on' : ''}${o.why !== null ? ' lk' : ''}" data-act="town-what" data-what="${o.what}"${deny(o.why)}>${ic(t.art, o.icon, 'tvti')}${o.path ? `<i class="tvpath">${ic(t.art, o.path.icon, 'tvpi')}<b>+</b></i>` : ''}<b>${esc(o.name)}</b><em class="tveff">▲ ${esc(o.eff)}</em><small>${o.why !== null ? '🔒' : o.cost}</small></button>`
+    return `<button class="tvtile${on ? ' on' : ''}${o.why !== null ? ' lk' : ''}" data-act="town-what" data-what="${o.what}"${deny(o.why)}>${ic(t.art, o.icon, 'tvti')}${o.path ? `<i class="tvpath${o.path.mine ? ' mine' : ''}">${ic(t.art, o.path.icon, 'tvpi')}<b>+</b></i>` : ''}<b>${esc(o.name)}</b><em class="tveff">▲ ${esc(o.eff)}</em><small>${o.why !== null ? '🔒' : o.cost}</small></button>`
   }).join('')
   const dock = `<div class="tvfh"><b>${tr('town.emptyLot')}</b><span>${s.options.length > 0 ? tr('town.pickWhat', { when: esc(s.when) }) : tr('town.noWork')}</span></div>`
     + `<div class="tvtiles">${tiles}</div>`
@@ -708,6 +708,7 @@ ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k} { --ar: ${v.ar.toFixed(4)}; } .ap 
 .ap .tvtile { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 96px; padding: 8px 3px 6px; border-radius: 12px; border: 1px solid #6a5236; background: #2a2016; color: #f3e6c8; font: inherit; cursor: var(--cur-ptr, pointer); -webkit-tap-highlight-color: transparent; }
 .ap .tvtile .tvti { width: clamp(36px, 11vw, 56px); height: clamp(36px, 11vw, 56px); object-fit: contain; }
 .ap .tvtile .tvpath { position: absolute; top: 3px; right: 3px; display: flex; align-items: center; font-style: normal; } .ap .tvtile .tvpath b { font-size: 12px; color: #ffd977; margin-left: -3px; text-shadow: 0 1px 2px #000; }
+.ap .tvtile .tvpath.mine { filter: drop-shadow(0 0 3px #ffd977); } .ap .tvtile .tvpath.mine b { color: #fff3b0; }
 .ap .tvpi { width: 20px; height: 20px; object-fit: contain; filter: drop-shadow(0 1px 2px #000); vertical-align: middle; } .ap .tvpathl { white-space: nowrap; color: #ffd977; }
 .ap .tvtile b { max-width: 100%; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ap .tvtile small { max-width: 100%; font-size: 11px; color: #d9ccb0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }

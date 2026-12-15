@@ -445,6 +445,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .seg { display: flex; border: 1px solid #6a5236; border-radius: 10px; overflow: hidden; }
 .ap .seg button { flex: 1; padding: 6px 4px; border: 0; background: #241a12; color: var(--mute); font: inherit; font-size: 13px; cursor: var(--cur-ptr, pointer); }
 .ap .seg button.on { background: #3a3020; color: var(--gold); }
+.ap .refwar { flex: none; margin-left: 4px; padding: 1px 6px; border-radius: 8px; background: #6a1e14; color: #ffd0c0; font-size: 11px; white-space: nowrap; }
 .ap .taxrow { display: flex; align-items: center; gap: 8px; margin: 6px 0; } .ap .taxrow > b { flex: none; color: var(--gold); font-size: 13px; }
 .ap .taxseg { flex: 1; } .ap .taxseg button { display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 44px; justify-content: center; }
 .ap .taxseg .txfx { display: flex; align-items: center; gap: 2px; font-size: 11px; white-space: nowrap; } .ap .taxseg .txfx .cgi { width: 20px; height: 20px; }
@@ -1133,6 +1134,11 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .paths h4 { margin: 0 0 6px; color: var(--gold); flex-wrap: wrap; } .ap .paths h4 small { font-size: 12px; color: #e8d8b0; font-weight: 400; }
 .ap .paths .path { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; margin: 4px 0; font-size: 13px; }
 .ap .paths .path.sub, .ap .paths .path.rival { grid-template-columns: auto 1fr; }
+.ap .paths .path.pk { grid-template-columns: 36px 44px 1fr auto; margin: 1px 0; } html[data-lang="en"] .ap .paths .path.pk { grid-template-columns: 36px 76px 1fr auto; }
+.ap .paths .mypin { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #8a7a5c; font-size: 19px; line-height: 36px; cursor: pointer; } .ap .paths .mypin.on { color: #ffd977; }
+.ap .paths .path.mine { background: #ffd97714; border-radius: 6px; box-shadow: inset 0 0 0 1px #ffd97755; } .ap .paths .path.mine b { color: #ffd977; }
+.ap .mypill { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 3px; margin-right: 4px; border-radius: 12px; background: #1a120acc; border: 1px solid #ffd97799; color: #ffd977; font-size: 12px; min-height: 26px; cursor: pointer; }
+.ap .mypill .mpi { width: 20px; height: 20px; object-fit: contain; } .ap .mypill .mpb { width: 34px; height: 5px; border-radius: 3px; background: #ffffff22; overflow: hidden; } .ap .mypill .mpb i { display: block; height: 100%; background: #ffd977; }
 .ap .paths .pbar { position: relative; height: 9px; border-radius: 5px; background: #3a2c1e; overflow: hidden; }
 .ap .paths .pbar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #8a6a30, #e0bd78); }
 .ap .paths .pbar.pact i { background: linear-gradient(90deg, #3f6f8f, #8fc0e0); }

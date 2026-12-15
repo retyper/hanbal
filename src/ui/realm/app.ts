@@ -545,6 +545,24 @@ const ASK_NEEDS: Partial<Record<Ask, 'goods' | 'place' | 'confirm'>> = { trade: 
 const pathTag = (p: 'conquest' | 'suzerain' | 'ironsea' | 'rite'): { icon: string; name: string } =>
   p === 'conquest' ? { icon: 'settle-capital', name: tr('fr.w.conquest') } : p === 'suzerain' ? { icon: 'ask-alliance', name: tr('fr.w.suzerain') }
     : p === 'ironsea' ? { icon: 'settle-iron-town', name: tr('fr.w.iron') } : { icon: 'status-good-omen', name: tr('fr.w.rite') }
+type PathKey = 'conquest' | 'suzerain' | 'ironsea' | 'rite'
+const MY_PATH_KEY = 'hanbal.realm.mypath'
+/** 자유 판의 「내 길」(civ-rim/30 가7) — 판(seed·나라)마다 하나 · 언제든 바꾼다 · 화면 꾸밈뿐이라 판 저장 밖 */
+function myPathOf(r: Realm, f: string): PathKey | null {
+  if (r.scenario !== undefined || r.region === 'tutorial') return null
+  try {
+    const v: unknown = (JSON.parse(localStorage.getItem(MY_PATH_KEY) ?? '{}') as Record<string, unknown>)[`${r.seed}|${f}`]
+    return v === 'conquest' || v === 'suzerain' || v === 'ironsea' || v === 'rite' ? v : null
+  } catch { return null }
+}
+function setMyPath(r: Realm, f: string, p: PathKey | null): void {
+  try {
+    const all = JSON.parse(localStorage.getItem(MY_PATH_KEY) ?? '{}') as Record<string, string>
+    if (p === null) delete all[`${r.seed}|${f}`]
+    else all[`${r.seed}|${f}`] = p
+    localStorage.setItem(MY_PATH_KEY, JSON.stringify(all))
+  } catch { /* 저장이 막혀도 판은 돈다 */ }
+}
 const GROWTH_WHY: Readonly<Record<string, string>> = {
   crowded: tr('why.crowded'), uprooted: tr('why.uprooted'),
   fed: tr('why.fed'), hunger: tr('why.hunger'), post: tr('why.post'), settle: tr('why.settle'), full: tr('why.full'), threat: tr('why.threat'), taxLight: tr('why.taxLight'), taxHeavy: tr('why.taxHeavy'),
@@ -1685,6 +1703,16 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return n
   }
 
+  /** 깃발 줄 맨 앞의 「내 길」 알약 (가7) — 그림표 + 찬 몫 · 누르면 나라 판의 승리 조건 */
+  function myPathPill(r: Realm): string {
+    const p = myPathOf(r, me())
+    if (p === null) return ''
+    const tag = pathTag(p)
+    const v = new Map(pathShares(r)).get(tag.name)
+    if (v === undefined) return ''
+    const pc = Math.round(v * 100)
+    return `<button class="mypill" data-act="tab" data-tab="nation" data-tip="${esc(tr('mypath.pill', { path: tag.name, n: pc }))}">${icon(tag.icon, 'mpi')}<span class="mpb"><i style="width:${Math.max(4, pc)}%"></i></span><b>${pc}%</b></button>`
+  }
   /** 승리 조건 넷이 얼마나 찼나 (0~1) — 우리 쪽 · 판의 길 판(pathsHtml)과 같은 셈 */
   function pathShares(r: Realm, f: string = me()): Array<[string, number]> {
     if (r.region === 'tutorial' || r.scenario !== undefined) return []
@@ -4274,7 +4302,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const open = !sel && compose.to === to && compose.ask === ask
       h += `<button class="btn${sm}${sel ? ' on' : ''}${open ? ' open' : ''}${ask === 'break' ? ' ghost' : ''}" ${sel ? `data-act="unenvoy" data-key="${k}"` : `data-act="compose" data-to="${to}" data-ask="${ask}"`} ${clash || (!sel && handsOut(r)) ? noBtn(clash ? tr('dip.clash') : tr('dip.handsFull')) : ''}>`
       // 청마다 그림 — 화친·교역·선물·조공 요구… (형 10-24: "이것들도 다 아이콘 만들어 와 · 직관화")
-      h += `${icon(`ask-${ask}`, 'aic')}<span class="al">${askLabel(r, to, ask)}${sel ? tr('dip.sentMark') : ''}</span>${sel || sure ? '' : envoyFeel(c[0], c[1], ask)}</button>`
+      h += `${icon(`ask-${ask}`, 'aic')}<span class="al">${askLabel(r, to, ask)}${sel ? tr('dip.sentMark') : ''}</span>${sel || sure ? '' : envoyFeel(c[0], c[1], ask)}${ask === 'tribute' && relationOf(r, me(), to).state !== 'war' ? `<span class="refwar">${tr('dip.refuseWar')}</span>` : ''}</button>`
       // 꾸미는 칸은 누른 단추 바로 밑에 (형 10-25: "누르면 바로밑에 열려야 하는데 너무 멀리 조공요구 밑에서 열림")
       if (open) h += composeHtml(r, to)
     }
@@ -6371,19 +6399,21 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const streak = r.suzerain?.[me()]?.streak ?? 0
     const S = P.realm.suzerainSeasons
     const clock = Array.from({ length: S }, (_, i) => `<i class="${i < streak ? 'on' : ''}"></i>`).join('')
+    const mp = myPathOf(r, me())
+    const pk = (p: PathKey): string => `<div class="path pk${mp === p ? ' mine' : ''}"><button class="mypin${mp === p ? ' on' : ''}" data-act="my-path" data-path="${p}" aria-pressed="${mp === p}" data-tip="${tr(mp === p ? 'mypath.unpin' : 'mypath.pin')}">${mp === p ? '★' : '☆'}</button>`
     let h = `<div class="paths"><h4 class="qh">${tr('paths.h')} <small>${tr('paths.hSub')}</small>${guideBtn('paths')}</h4>`
-    h += `<div class="path"><b>${tr('paths.conquest')}</b>${bar(held, need)}<span>${tr('paths.capitals', { a: held, b: need })}</span></div>`
+    h += `${pk('conquest')}<b>${tr('paths.conquest')}</b>${bar(held, need)}<span>${tr('paths.capitals', { a: held, b: need })}</span></div>`
     const lordship = suzerainOpen(r)
-    if (lordship) h += `<div class="path"><b>${tr('paths.suzerain')}</b>${bar(pact.score, pact.need, 'pact')}<span data-tip="${tr('paths.vassalTip')}">${tr('paths.vassals', { a: pact.vassals, b: pact.need })}</span></div>`
+    if (lordship) h += `${pk('suzerain')}<b>${tr('paths.suzerain')}</b>${bar(pact.score, pact.need, 'pact')}<span data-tip="${tr('paths.vassalTip')}">${tr('paths.vassals', { a: pact.vassals, b: pact.need })}</span></div>`
     if (lordship) h += `<div class="path sub"><span class="clock">${clock}</span><span class="mute">${streak > 0 ? tr('paths.pact', { a: streak, b: S }) : tr('paths.pactIdle')}</span></div>`
     // 철과 뱃길 — 철광·포구를 둘 다 쥐고 창고 철을 문턱까지 (paths.ironOf)
     const io = ironOf(r, me())
-    h += `<div class="path"><b>${tr('paths.iron')}</b>${bar(io.gate ? io.iron : 0, io.need, 'iron')}<span>${tr('paths.ironN', { a: io.iron, b: io.need })}</span></div>`
+    h += `${pk('ironsea')}<b>${tr('paths.iron')}</b>${bar(io.gate ? io.iron : 0, io.need, 'iron')}<span>${tr('paths.ironN', { a: io.iron, b: io.need })}</span></div>`
     h += `<div class="path sub"><span class="mute">${io.mine ? tr('paths.mine') : tr('paths.noMine')} · ${io.port ? tr('paths.port') : tr('paths.noPort')}${io.gate ? '' : tr('paths.both')}</span></div>`
     // 큰 제사 — 사슬(봄·가을 제사를 내리) · 집 막대
     const ri = riteOf(r, me())
     const chain = Array.from({ length: ri.need }, (_, i) => `<i class="${i < ri.chain ? 'on' : ''}" title="${i % 2 === 0 ? tr('paths.spring') : tr('paths.autumn')}"></i>`).join('')
-    h += `<div class="path"><b>${tr('paths.rite')}</b>${bar(ri.hh, ri.hhNeed, 'rite')}<span>${tr('paths.homes', { a: ri.hh.toLocaleString('ko-KR'), b: ri.hhNeed.toLocaleString('ko-KR') })}</span></div>`
+    h += `${pk('rite')}<b>${tr('paths.rite')}</b>${bar(ri.hh, ri.hhNeed, 'rite')}<span>${tr('paths.homes', { a: ri.hh.toLocaleString('ko-KR'), b: ri.hhNeed.toLocaleString('ko-KR') })}</span></div>`
     h += `<div class="path sub"><span class="clock rite">${chain}</span><span class="mute">${tr('paths.chain', { a: ri.chain, b: ri.need })}</span></div>`
     // 남의 철과 뱃길 · 큰 제사 — 소문으로 들은 것 (아는 나라만)
     for (const key of Object.keys(r.pathNear ?? {}).sort()) {
@@ -8086,7 +8116,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         k: 'empty', when: turnsLabel(r, turnsOf(1)),
         tip: tr('tw.emptyTip', { n: opts.length, a: slots.length + 1, b: cap }),
         // 빈 터마다 같은 타일 — 둘째 빈 터를 눌러도 「맞는 일터가 없다」고 하지 않게 (11-08 · 한 고을 한 달 하나는 whyOf 가 막는다)
-        options: opts.map((w) => ({ what: w, name: WORKS[w].name, icon: WORKS[w].icon, sprite: sp(w, 1), cost: costHtml(workCost(w)), eff: workEffect(w, 1), does: WORKS[w].does, path: r.scenario === undefined && r.region !== 'tutorial' && (WORK_PATH[w] !== 'suzerain' || suzerainOpen(r)) ? pathTag(WORK_PATH[w]) : null, why: !here && queued !== undefined ? tr('work.oneAtATime') : whyOf(w, 1, sites.length), on: here && queued?.what === w && qLot >= sites.length })),
+        options: opts.map((w) => ({ what: w, name: WORKS[w].name, icon: WORKS[w].icon, sprite: sp(w, 1), cost: costHtml(workCost(w)), eff: workEffect(w, 1), does: WORKS[w].does, path: r.scenario === undefined && r.region !== 'tutorial' && (WORK_PATH[w] !== 'suzerain' || suzerainOpen(r)) ? { ...pathTag(WORK_PATH[w]), mine: myPathOf(r, me()) === WORK_PATH[w] } : null, why: !here && queued !== undefined ? tr('work.oneAtATime') : whyOf(w, 1, sites.length), on: here && queued?.what === w && qLot >= sites.length })),
       })
     }
     // 잠긴 터 — 맨 앞 하나는 닦을 수 있다 (형 11-08: "공사를 해서 더 만들 수 있게") · 닦는 중이면 그 터에 비계
@@ -8386,7 +8416,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // 답할 청이 남았으면 깃발 줄 끝에 사신 알림 — 누르면 외교 판
     const waiting = openAsks(realm, me()).filter((a) => answers[a.id] === undefined).length
     // 결승선 왕관 줄 — 깃발 줄 맨 앞 (위원회 11-08 · crowns.ts) · 이번 계절에 쥔 도읍이 있으면 그 고을에서 왕관이 날아와 박힌다
-    morph($('.legend'), crownRowHtml(r, me(), ART) + legendHtml(r) + (waiting > 0 ? `<button class="askpill" data-act="tab" data-tab="diplo">${icon('good-tribute-bell')}${tr('legend.envoys', { n: waiting })}</button>` : ''))
+    morph($('.legend'), myPathPill(r) + crownRowHtml(r, me(), ART) + legendHtml(r) + (waiting > 0 ? `<button class="askpill" data-act="tab" data-tab="diplo">${icon('good-tribute-bell')}${tr('legend.envoys', { n: waiting })}</button>` : ''))
     $('.next').innerHTML = `${nextPreview(r)}${nextWord(r)} <span>›</span>`
     if (crownQueue.length > 0) { const q = crownQueue; crownQueue = []; setTimeout(() => flyCrowns(root, q, ART), P.realm.crownFlyDelayMs) }
     scheduleWinAhead(r)
@@ -9339,6 +9369,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const tier = Number(d['v'])
         if (!Number.isInteger(tier) || tier < 0 || tier > tierOpen(front.region)) return
         tierPick[front.region] = tier; paint(); return
+      }
+      case 'my-path': {
+        // 내 길 고르기 (가7) — 같은 것을 다시 누르면 풀린다
+        if (realm === null) break
+        const p = d['path'] as PathKey
+        setMyPath(realm, me(), myPathOf(realm, me()) === p ? null : p)
+        break
       }
       case 'goal-fold': {
         try { localStorage.setItem(GOAL_FOLD_KEY, goalFolded() ? '0' : '1') } catch { /* 이번 기기는 기억 못 한다 */ }
