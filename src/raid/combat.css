@@ -622,7 +622,7 @@ body .stage-pick button[data-stage] img.emblem{width:clamp(26px,6vh,44px);height
 @keyframes tag-sway{0%,100%{rotate:-1.5deg}50%{rotate:1.5deg}}
 @keyframes tag-swing{0%{rotate:0}25%{rotate:7deg}55%{rotate:-4deg}80%{rotate:2deg}100%{rotate:0}}
 .stall.rolled .ware .wart{animation:shop-pop .35s}
-.stall .mk-card2{position:absolute;left:max(40%,calc(24% + 166px));right:3%;bottom:calc(47% + .4cqw);z-index:5;display:flex;align-items:center;gap:max(8px,1cqw);padding:max(6px,.6cqw) max(10px,1cqw);border:11px solid transparent;border-image:url('/realm/ui/card.png') 22 fill / 11px stretch;filter:drop-shadow(0 .5cqw .8cqw #000a);animation:mkc-up .22s ease-out}
+.stall .mk-card2{position:absolute;left:max(40%,calc(22.5% + max(180px,19cqw) + 10px));right:3%;bottom:calc(47% + .4cqw);z-index:5;display:flex;align-items:center;gap:max(8px,1cqw);padding:max(6px,.6cqw) max(10px,1cqw);border:11px solid transparent;border-image:url('/realm/ui/card.png') 22 fill / 11px stretch;filter:drop-shadow(0 .5cqw .8cqw #000a);animation:mkc-up .22s ease-out}
 .stall .mkc-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .stall .mkc-t b{font-family:var(--serif);font-size:max(14px,1.45cqw);color:#ffe3a0}
 .stall .mkc-t small{font-size:max(12px,1.1cqw);color:#f3e8d2;line-height:1.3;word-break:keep-all}
@@ -631,9 +631,12 @@ body .stage-pick button[data-stage] img.emblem{width:clamp(26px,6vh,44px);height
 .stall #mk-buy em{font-style:normal;font-family:var(--num);color:#ffd36a}
 .stall #mk-buy.poor{filter:grayscale(.6) brightness(.8)}
 @keyframes mkc-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.stall .mk-say{position:absolute;left:24%;top:30%;z-index:4;max-width:max(190px,18cqw);min-width:max(120px,10cqw);margin:0;padding:1.05em 1.5em 1.75em 1.7em;background:url('/realm/raid/keep-bubble-left.webp') center/100% 100% no-repeat;text-align:center;font-family:var(--serif);font-weight:700;font-size:max(13px,1.2cqw);line-height:1.35;color:#3a2312;word-break:keep-all;filter:drop-shadow(0 .4cqw .6cqw #0009);pointer-events:none}
-/* 건드리면 「흡!」: 뾰족 풍선 (형 12-15 「말풍선이랑 대사도」) */
-.stall .mk-say.hup{background-image:url('/realm/raid/keep-bubble-hup.webp');padding:1.5em 2.1em 1.95em 2.1em;color:#5a1d10}
+/* 상인 대사 (형 12-15 「다른 게임에서 어떻게 하나 봐라」) — Hades 상점 카론처럼: 인물 가슴 높이에 어깨와 겹쳐 붙은 대사 판 + 왼쪽 위 모서리에 걸친 이름 판 */
+.stall .mk-say{position:absolute;left:22.5%;top:38%;z-index:4;box-sizing:border-box;width:max-content;min-width:max(150px,13cqw);max-width:max(180px,19cqw);margin:0;padding:max(12px,1.05cqw) max(8px,.75cqw) max(4px,.35cqw);border:11px solid transparent;border-image:url('/realm/ui/card.png') 22 fill / 11px stretch;box-shadow:0 .6cqw 1.4cqw #000a;pointer-events:none}
+.stall .mk-say b{position:absolute;left:max(6px,.6cqw);top:calc(-11px - .95em);padding:1px max(9px,.8cqw) 0;border:7px solid transparent;border-image:url('/realm/raid/ui-tooltip.png') 48 / 7px stretch;background:#1d1611 padding-box;font-family:var(--display);font-weight:400;font-size:max(16px,1.45cqw);line-height:1.25;color:#e2c37a;white-space:nowrap;box-shadow:0 .3cqw .7cqw #0009}
+.stall .mk-say p{margin:0;font-family:var(--serif);font-weight:700;font-size:max(13px,1.2cqw);line-height:1.4;color:#f3e8d2;word-break:keep-all;text-wrap:pretty}
+/* 건드리면 「흡!」: 이름 판이 붉어지고 대사 판 안쪽에 붉은 테 */
+.stall .mk-say.hup{box-shadow:0 .6cqw 1.4cqw #000a,inset 0 0 0 2px #c4472f}.stall .mk-say.hup b{color:#f08a68}.stall .mk-say.hup p{color:#ffd6c8}
 .stall .mk-say.pop{animation:mkc-up .25s ease-out}
 .stallshop .stall-top{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:8px 10px;background:linear-gradient(#0b0907e6,#0b090700);pointer-events:none}
 .stallshop .stall-top>*{pointer-events:auto}

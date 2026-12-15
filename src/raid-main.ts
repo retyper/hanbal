@@ -569,7 +569,7 @@ function keepSay(pose: KeepPose, line: string, ms = Math.min(MK.lineMax, Math.ma
   keepPose = pose
   const el = document.querySelector<HTMLImageElement>('#shop .mk-keep'), say = document.querySelector<HTMLElement>('#shop .mk-say')
   if (el) { el.src = keepSrc(pose); el.classList.remove('cheer', 'flinch', 'swoon'); void el.offsetWidth; el.classList.add(move) }
-  if (say) { say.textContent = line; say.hidden = false; say.classList.toggle('hup', move === 'flinch'); say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop') }
+  if (say) { const p = say.querySelector('p'); if (p) p.textContent = line; say.hidden = false; say.classList.toggle('hup', move === 'flinch'); say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop') }
   clearTimeout(keepTimer); clearTimeout(keepLineTimer)
   if (pose !== 'idle') keepTimer = window.setTimeout(() => { keepPose = 'idle'; const e = document.querySelector<HTMLImageElement>('#shop .mk-keep'); if (e) e.src = keepSrc('idle') }, Math.min(ms, MK.holdMs))
   keepLineTimer = window.setTimeout(() => { const e = document.querySelector<HTMLElement>('#shop .mk-say'); if (e) e.hidden = true }, ms)
@@ -589,7 +589,7 @@ function renderMarket() {
     const g = GD.items[mkPick], up = SHOP.find(s => s.key === g.key)!, i = stock.indexOf(mkPick), poor = meta.gold < g.cost
     card = `<div class="mk-card2" style="--x:${SPOTS[i] ?? 50}%"><div class="mkc-t"><b>${goodName(mkPick)}</b><small>${rk(up.name)} +${g.add} · ${rmsg(up.desc(g.add))}</small><i>${t('raid.mk.note')}</i></div><button id="mk-buy" class="${poor || full ? 'poor' : ''}"${poor || full ? ' aria-disabled="true"' : ''}>${t('raid.mk.buy')} <em>${COIN}${g.cost.toLocaleString()}${poor ? ` · ${t('raid.m.short')}` : full ? ` · ${t('raid.mk.full')}` : ''}</em></button></div>`
   }
-  $('shop').innerHTML = `<div class="stall"><img class="st-bg" src="${STALL}bg.webp" alt="" draggable="false"><button class="mk-keepb" aria-label="${t('raid.keep.name')}"><img class="mk-keep" src="${keepSrc(keepPose)}" alt="" draggable="false"></button><img class="st-fg" src="${STALL}counter.webp" alt="" draggable="false">${wares}${card}<p class="mk-say" hidden></p></div>`
+  $('shop').innerHTML = `<div class="stall"><img class="st-bg" src="${STALL}bg.webp" alt="" draggable="false"><button class="mk-keepb" aria-label="${t('raid.keep.name')}"><img class="mk-keep" src="${keepSrc(keepPose)}" alt="" draggable="false"></button><img class="st-fg" src="${STALL}counter.webp" alt="" draggable="false">${wares}${card}<div class="mk-say" hidden><b>${t('raid.keep.name')}</b><p></p></div></div>`
     + `<div class="stall-top">${shopTabs()}<h2 class="stall-gold">${COIN}${meta.gold.toLocaleString()}</h2><button id="mk-roll" class="${rollPoor ? 'poor' : ''}" ${rollPoor ? 'aria-disabled="true"' : ''}><i class="rf-ic" aria-hidden="true">↻</i>${t('raid.mk.reroll')} <em>${COIN}${rc.toLocaleString()}</em></button><button id="close-shop" class="stall-x" aria-label="${t('raid.m.close')}">✕</button></div>`
     + `<div class="stall-foot"><div class="mk-pack"><b>${t('raid.mk.pack', { n: meta.pack.length, max: GD.packMax })}</b>${Array.from({ length: GD.packMax }, (_, i) => { const k = meta.pack[i]; return k ? `<button data-back="${i}" title="${t('raid.mk.packTip')}" aria-label="${goodName(k)} · ${t('raid.mk.packTip')}"><img src="${goodArt(k)}" alt="" draggable="false"></button>` : '<i aria-hidden="true"></i>' }).join('')}</div></div>`
   bindShopTabs()
