@@ -96,7 +96,6 @@ export const DASH_CELLS: Readonly<Record<string, number>> = {
   daeso: 1,
   dallae2: 1,
   darae: 1,
-  dokmudeom: 1,
   eomni: 1,
   eureum: 1,
   gaon: 1,
@@ -127,5 +126,4 @@ export const DASH_CELLS: Readonly<Record<string, number>> = {
   sori: 1,
   suro: 1,
   tneoul: 1,
-  yucheongan: 1,
 }

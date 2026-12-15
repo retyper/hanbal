@@ -8,12 +8,14 @@
   "schema": 2
  },
  "gen-alpyeong": {
-  "model": "codex-local-visual",
-  "notes": "Checked all 20 frames, including six new attack frames. Lavender-grey knee-length cloak, navy inner coat, cream cuffs, headband and beard stay the same; knotted wooden staff, tied strips and hook remain intact. Existing standing, gait and death untouched.",
+  "schema": 2,
+  "sha1": "008c5992c7f64c30e8ee7005aaf8a519f123d41a",
   "same": true,
+  "confidence": 0.55,
   "problems": [],
-  "sha1": "35613c8938f18af40ba5ec3cd83c6207664fc876",
-  "schema": 2
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-15"
  },
  "gen-ara": {
   "schema": 2,
@@ -1587,12 +1589,14 @@
   "at": "2026-12-02"
  },
  "gen-base-g-20-samul-sea-lord": {
-  "sha1": "0d4e45e0cded0417e1b7e9346632b5931b74afce",
+  "schema": 2,
+  "sha1": "f45049352e46108a2fce58ad53309a620d8f8f3b",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 0.58,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-15"
  },
  "gen-base-g-22-ungcheon-gomnae": {
   "sha1": "2eab8ea47bd004fa0bc55abd7814ff8a9499790e",
@@ -1612,12 +1616,13 @@
  },
  "gen-base-g-24-wansan-onsan": {
   "schema": 2,
-  "sha1": "85b74ef319c35e7ba16aa6e4c170ee60b2b8d64d",
+  "sha1": "f93312af8a557aef4781fcde3a5a532b57c59398",
   "same": true,
-  "confidence": 0.62,
+  "confidence": 0.55,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-04"
+  "votes": 3,
+  "at": "2026-12-15"
  },
  "gen-base-g-25-balla-keunmoe": {
   "schema": 2,
@@ -1893,12 +1898,14 @@
   "at": "2026-12-02"
  },
  "gen-base-g-60-eupcha-hangyeol": {
-  "sha1": "b4c0c2999f46b0985a71a0225e2df9f59ae7697b",
+  "schema": 2,
+  "sha1": "07412561cac95f8fa2d69bfed5deff35b898cd74",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.45,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-15"
  },
  "gen-base-g-60-golbeol-golgae": {
   "sha1": "b2fffbb44f4464aae1b5c7356bc1d06c2bd8f7b8",
@@ -2934,11 +2941,28 @@
  },
  "gen-dokmudeom": {
   "schema": 2,
-  "model": "codex-local-visual",
+  "sha1": "24f8a4e16d6ea0d703cdc41c3f29faf32325d8da",
   "same": true,
+  "confidence": 0.55,
   "problems": [],
-  "sha1": "bef3546ee040ebed356ffe9dbc792e1d0021e0b3",
-  "notes": "All 20 frames compared with idle. Corrected six distinct dagger throws retain the warm brown feather cloak, tight dark trousers, leather belt, long dark hair and original wristband. No green color or clipped silhouette; walk, recoil and defeat kept."
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-15"
  },
  "gen-duman": {
   "schema": 2,
@@ -4081,12 +4105,29 @@
   "at": "2026-12-14"
  },
  "gen-yucheongan": {
-  "same": true,
-  "problems": [],
   "schema": 2,
-  "notes": "Compared all 20. In 12–17 the adult face, lower open V neckline with cream edging, brass hairpins, cream cuffs and skirt, russet wrap and copper curved staff now follow standing and walk. Hands and staff stay within the cell; no change of costume or effects.",
-  "sha1": "3f0ecc23c4dc994c2808888d6dd550b1083389f3",
-  "model": "codex-local-visual"
+  "sha1": "7099b9a2aea7495c41b3b30d0b14160cfc0999a6",
+  "same": true,
+  "confidence": 0.6,
+  "problems": [],
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "votes": {
+    "wrong_view": 0,
+    "lump": 0,
+    "wrung": 0,
+    "mound": 0,
+    "folded": 0,
+    "lost_limb": 0,
+    "no_neck": 0,
+    "head_right": 0,
+    "line_hidden": 0
+   }
+  },
+  "at": "2026-12-15"
  },
  "gen-yusugan": {
   "schema": 2,

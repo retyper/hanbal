@@ -31,7 +31,7 @@ for n in names:
         if not src.exists():
             if not dst.exists() and act != 'dash': bad[act] = ['그림이 없다']
             continue
-        cmd = [*PY, HERE / 'bake.py', src, act, dst, *([] if act == 'idle' else ['--same', fit / 'idle.png']), *far]; code, t = run(cmd); f = faults(t)
+        cmd = [*PY, HERE / 'bake.py', src, act, dst, *([] if act == 'idle' else ['--same', fit / 'idle.png']), *far, *(['--scale', str(heroes[n]['bakeScale'][act])] if act in heroes.get(n, {}).get('bakeScale', {}) else [])]; code, t = run(cmd); f = faults(t)  # bakeScale: 키로 못 맞추는 칸(12-15 한결 맞음: 무릎 굽혀 낮은데 깃발 자루는 그대로 높아 몸이 작아짐 · 자루 길이로 맞춘 배율)
         if f and act != 'idle' and all('빛깔' in l or '곳' in l for l in f):  # 빛깔만 다르면 서기에 맞춘다
             code, t = run([*PY, HERE / 'tonematch.py', fit, act]); f = faults(t); code = 1 if f or '✓' not in t else 0
         elif not f and act != 'idle':  # 옷빛은 맞는데 살빛만 칙칙하거나 밝은 띠(갯내 공격 12-15: 살이 6.8 어두웠다)

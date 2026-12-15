@@ -17878,5 +17878,1226 @@
     }
    }
   ]
+ },
+ "base-g-20-samul-sea-lord": {
+  "name": "사물 군주",
+  "kit": "spear",
+  "basicA": [
+   {
+    "source": "omake/new-cast/base-g-20-samul-sea-lord/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 126,
+     "pivot": [
+      171,
+      125.4
+     ],
+     "root": [
+      189.4,
+      137.7
+     ],
+     "tip": [
+      267,
+      129
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 132,
+     "pivot": [
+      149.5,
+      121.5
+     ],
+     "root": [
+      160.3,
+      136.5
+     ],
+     "tip": [
+      241,
+      123
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 126,
+     "pivot": [
+      161.1,
+      125.4
+     ],
+     "root": [
+      175.5,
+      141
+     ],
+     "tip": [
+      253,
+      131
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/base-g-20-samul-sea-lord/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 117,
+     "pivot": [
+      146.2,
+      131.1
+     ],
+     "root": [
+      187.4,
+      165.4
+     ],
+     "tip": [
+      258,
+      182
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 123,
+     "pivot": [
+      136.3,
+      127.3
+     ],
+     "root": [
+      151.3,
+      144.5
+     ],
+     "tip": [
+      222,
+      173
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 118,
+     "pivot": [
+      149.6,
+      130.5
+     ],
+     "root": [
+      178.9,
+      164.1
+     ],
+     "tip": [
+      249,
+      185
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/base-g-20-samul-sea-lord/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 107,
+     "pivot": [
+      195.9,
+      221.5
+     ],
+     "why": "무기 화소를 가려내지 못함"
+    },
+    "prior": {
+     "cel": 10,
+     "body": 127,
+     "pivot": [
+      169.1,
+      180.7
+     ],
+     "root": [
+      175.4,
+      156.3
+     ],
+     "tip": [
+      226,
+      96
+     ]
+    },
+    "after": {
+     "cel": 12,
+     "body": 99,
+     "pivot": [
+      190.9,
+      226.6
+     ],
+     "why": "무기 화소를 가려내지 못함"
+    }
+   }
+  ]
+ },
+ "dokmudeom": {
+  "name": "독무덤",
+  "kit": "dagger",
+  "basicA": [
+   {
+    "source": "omake/new-cast/dokmudeom/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 128,
+     "pivot": [
+      171.4,
+      124.1
+     ],
+     "root": [
+      226,
+      116
+     ],
+     "tip": [
+      243,
+      115
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 129,
+     "pivot": [
+      132.4,
+      123.4
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 3,
+     "body": 128,
+     "pivot": [
+      168.9,
+      124.1
+     ],
+     "root": [
+      225,
+      115
+     ],
+     "tip": [
+      242,
+      116
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/dokmudeom/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 133,
+     "pivot": [
+      173.9,
+      120.9
+     ],
+     "root": [
+      213,
+      85
+     ],
+     "tip": [
+      227,
+      75
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 125,
+     "pivot": [
+      135.9,
+      126
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 8,
+     "body": 131,
+     "pivot": [
+      171.4,
+      121.2
+     ],
+     "root": [
+      214,
+      91
+     ],
+     "tip": [
+      230,
+      82
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/dokmudeom/skill.png",
+    "contact": {
+     "cel": 3,
+     "body": 116,
+     "pivot": [
+      172.2,
+      227.8
+     ],
+     "root": [
+      234,
+      218
+     ],
+     "tip": [
+      249,
+      219
+     ]
+    },
+    "prior": {
+     "cel": 2,
+     "body": 91,
+     "pivot": [
+      175.1,
+      243.8
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 4,
+     "body": 87,
+     "pivot": [
+      173.9,
+      246.3
+     ],
+     "root": [
+      141,
+      278
+     ],
+     "tip": [
+      137,
+      290
+     ]
+    }
+   },
+   {
+    "source": "omake/new-cast/dokmudeom/skill.png",
+    "contact": {
+     "cel": 5,
+     "body": 121,
+     "pivot": [
+      172.3,
+      224.6
+     ],
+     "root": [
+      196,
+      166
+     ],
+     "tip": [
+      194,
+      149
+     ]
+    },
+    "prior": {
+     "cel": 4,
+     "body": 87,
+     "pivot": [
+      173.9,
+      246.3
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 6,
+     "body": 126,
+     "pivot": [
+      179.4,
+      221.4
+     ],
+     "why": "무기 화소를 가려내지 못함"
+    }
+   },
+   {
+    "source": "omake/new-cast/dokmudeom/skill.png",
+    "contact": {
+     "cel": 7,
+     "body": 115,
+     "pivot": [
+      180.6,
+      228.4
+     ],
+     "root": [
+      235,
+      264
+     ],
+     "tip": [
+      245,
+      273
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 126,
+     "pivot": [
+      179.4,
+      221.4
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 8,
+     "body": 117,
+     "pivot": [
+      172.2,
+      227.1
+     ],
+     "root": [
+      209,
+      239
+     ],
+     "tip": [
+      224,
+      233
+     ]
+    }
+   },
+   {
+    "source": "omake/new-cast/dokmudeom/skill.png",
+    "contact": {
+     "cel": 9,
+     "body": 126,
+     "pivot": [
+      172.5,
+      221.4
+     ],
+     "why": "무기 화소를 가려내지 못함"
+    },
+    "prior": {
+     "cel": 8,
+     "body": 117,
+     "pivot": [
+      172.2,
+      227.1
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 10,
+     "body": 118,
+     "pivot": [
+      175.3,
+      226.5
+     ],
+     "root": [
+      232,
+      220
+     ],
+     "tip": [
+      245,
+      221
+     ]
+    }
+   },
+   {
+    "source": "omake/new-cast/dokmudeom/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 118,
+     "pivot": [
+      183.8,
+      218.5
+     ],
+     "root": [
+      233,
+      214
+     ],
+     "tip": [
+      249,
+      216
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 118,
+     "pivot": [
+      175.3,
+      226.5
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 12,
+     "body": 69,
+     "pivot": [
+      185.2,
+      216.8
+     ],
+     "root": [
+      240,
+      268
+     ],
+     "tip": [
+      249,
+      279
+     ]
+    }
+   }
+  ]
+ },
+ "alpyeong": {
+  "name": "알평",
+  "kit": "axe",
+  "basicA": [
+   {
+    "source": "omake/new-cast/alpyeong/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 135,
+     "pivot": [
+      153.3,
+      119.6
+     ],
+     "root": [
+      193.8,
+      153.2
+     ],
+     "tip": [
+      225,
+      179
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 132,
+     "pivot": [
+      132.2,
+      121.5
+     ],
+     "root": [
+      114.4,
+      90.3
+     ],
+     "tip": [
+      103,
+      51.1
+     ],
+     "like": 0.8
+    },
+    "after": {
+     "cel": 3,
+     "body": 122,
+     "pivot": [
+      165.4,
+      127.9
+     ],
+     "root": [
+      193.1,
+      167.9
+     ],
+     "tip": [
+      214,
+      198
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/alpyeong/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 136,
+     "pivot": [
+      148.5,
+      119
+     ],
+     "root": [
+      180.1,
+      106.2
+     ],
+     "tip": [
+      218,
+      91
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 137,
+     "pivot": [
+      123.1,
+      118.3
+     ],
+     "root": [
+      96.4,
+      151.8
+     ],
+     "tip": [
+      71.3,
+      183.6
+     ],
+     "like": 0.87
+    },
+    "after": {
+     "cel": 8,
+     "body": 137,
+     "pivot": [
+      152.2,
+      118.3
+     ],
+     "root": [
+      177,
+      95.1
+     ],
+     "tip": [
+      207,
+      67
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/alpyeong/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 117,
+     "pivot": [
+      176.2,
+      227.1
+     ],
+     "root": [
+      214.7,
+      273.9
+     ],
+     "tip": [
+      237,
+      301
+     ]
+    },
+    "prior": {
+     "cel": 10,
+     "body": 122,
+     "pivot": [
+      178.7,
+      221.9
+     ],
+     "root": [
+      193.7,
+      211
+     ],
+     "tip": [
+      218.2,
+      178.4
+     ],
+     "like": 0.79
+    },
+    "after": {
+     "cel": 12,
+     "body": 119,
+     "pivot": [
+      177.6,
+      225.8
+     ],
+     "root": [
+      214.3,
+      273.7
+     ],
+     "tip": [
+      236,
+      302
+     ]
+    }
+   }
+  ]
+ },
+ "base-g-24-wansan-onsan": {
+  "name": "온산",
+  "kit": "dagger",
+  "basicA": [
+   {
+    "source": "omake/new-cast/base-g-24-wansan-onsan/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 132,
+     "pivot": [
+      176.4,
+      121.5
+     ],
+     "root": [
+      224,
+      115
+     ],
+     "tip": [
+      244,
+      117
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 128,
+     "pivot": [
+      137.7,
+      124.1
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 3,
+     "body": 127,
+     "pivot": [
+      167.6,
+      124.7
+     ],
+     "root": [
+      214,
+      120
+     ],
+     "tip": [
+      233,
+      122
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/base-g-24-wansan-onsan/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 132,
+     "pivot": [
+      168.9,
+      121.5
+     ],
+     "why": "무기 화소를 가려내지 못함"
+    },
+    "prior": {
+     "cel": 6,
+     "body": 117,
+     "pivot": [
+      142.6,
+      131.1
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 8,
+     "body": 130,
+     "pivot": [
+      173.8,
+      122.8
+     ],
+     "root": [
+      210,
+      95
+     ],
+     "tip": [
+      230,
+      82
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/base-g-24-wansan-onsan/skill.png",
+    "contact": {
+     "cel": 3,
+     "body": 124,
+     "pivot": [
+      170.3,
+      222.6
+     ],
+     "root": [
+      229,
+      213
+     ],
+     "tip": [
+      250,
+      214
+     ]
+    },
+    "prior": {
+     "cel": 2,
+     "body": 97,
+     "pivot": [
+      170.9,
+      238.9
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 4,
+     "body": 93,
+     "pivot": [
+      175,
+      241.5
+     ],
+     "why": "무기 화소를 가려내지 못함"
+    }
+   },
+   {
+    "source": "omake/new-cast/base-g-24-wansan-onsan/skill.png",
+    "contact": {
+     "cel": 5,
+     "body": 123,
+     "pivot": [
+      172.3,
+      223.3
+     ],
+     "root": [
+      201,
+      171
+     ],
+     "tip": [
+      196,
+      152
+     ]
+    },
+    "prior": {
+     "cel": 4,
+     "body": 93,
+     "pivot": [
+      175,
+      241.5
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 6,
+     "body": 122,
+     "pivot": [
+      181.2,
+      223.9
+     ],
+     "root": [
+      147,
+      188
+     ],
+     "tip": [
+      132,
+      198
+     ]
+    }
+   },
+   {
+    "source": "omake/new-cast/base-g-24-wansan-onsan/skill.png",
+    "contact": {
+     "cel": 7,
+     "body": 118,
+     "pivot": [
+      172,
+      226.5
+     ],
+     "root": [
+      221,
+      262
+     ],
+     "tip": [
+      241,
+      273
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 122,
+     "pivot": [
+      181.2,
+      223.9
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 8,
+     "body": 110,
+     "pivot": [
+      170.7,
+      231.6
+     ],
+     "root": [
+      211,
+      243
+     ],
+     "tip": [
+      223,
+      237
+     ]
+    }
+   },
+   {
+    "source": "omake/new-cast/base-g-24-wansan-onsan/skill.png",
+    "contact": {
+     "cel": 9,
+     "body": 122,
+     "pivot": [
+      181.3,
+      223.9
+     ],
+     "why": "무기 화소를 가려내지 못함"
+    },
+    "prior": {
+     "cel": 8,
+     "body": 110,
+     "pivot": [
+      170.7,
+      231.6
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 10,
+     "body": 117,
+     "pivot": [
+      190.6,
+      227.1
+     ],
+     "why": "무기 화소를 가려내지 못함"
+    }
+   },
+   {
+    "source": "omake/new-cast/base-g-24-wansan-onsan/skill.png",
+    "contact": {
+     "cel": 11,
+     "body": 117,
+     "pivot": [
+      180.2,
+      218.1
+     ],
+     "why": "무기 화소를 가려내지 못함"
+    },
+    "prior": {
+     "cel": 10,
+     "body": 117,
+     "pivot": [
+      190.6,
+      227.1
+     ],
+     "why": "칼날이 몸에 묻혀 앞 칸에서는 재지 않음"
+    },
+    "after": {
+     "cel": 12,
+     "body": 72,
+     "pivot": [
+      177.6,
+      218.9
+     ],
+     "why": "무기 화소를 가려내지 못함"
+    }
+   }
+  ]
+ },
+ "yucheongan": {
+  "name": "유천간",
+  "kit": "magic",
+  "basicA": [
+   {
+    "source": "omake/new-cast/yucheongan/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 126,
+     "pivot": [
+      168.7,
+      125.4
+     ],
+     "root": [
+      259.4,
+      77.3
+     ],
+     "tip": [
+      259.4,
+      77.3
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 134,
+     "pivot": [
+      140.9,
+      120.2
+     ],
+     "root": [
+      191.9,
+      89.2
+     ],
+     "tip": [
+      191.9,
+      89.2
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 122,
+     "pivot": [
+      157.7,
+      127.9
+     ],
+     "root": [
+      228.4,
+      106.5
+     ],
+     "tip": [
+      228.4,
+      106.5
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/yucheongan/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 125,
+     "pivot": [
+      163.2,
+      126
+     ],
+     "root": [
+      264.9,
+      97
+     ],
+     "tip": [
+      264.9,
+      97
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 133,
+     "pivot": [
+      139.5,
+      120.9
+     ],
+     "root": [
+      186.5,
+      123.2
+     ],
+     "tip": [
+      186.5,
+      123.2
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 128,
+     "pivot": [
+      149.2,
+      124.1
+     ],
+     "root": [
+      192.1,
+      148
+     ],
+     "tip": [
+      192.1,
+      148
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/yucheongan/skill.png",
+    "contact": {
+     "cel": 8,
+     "body": 129,
+     "pivot": [
+      168.4,
+      219.4
+     ],
+     "root": [
+      253.2,
+      201.1
+     ],
+     "tip": [
+      253.2,
+      201.1
+     ]
+    },
+    "prior": {
+     "cel": 7,
+     "body": 132,
+     "pivot": [
+      159.6,
+      217.5
+     ],
+     "root": [
+      238.6,
+      191.2
+     ],
+     "tip": [
+      238.6,
+      191.2
+     ]
+    },
+    "after": {
+     "cel": 9,
+     "body": 130,
+     "pivot": [
+      164.9,
+      218.8
+     ],
+     "root": [
+      246.6,
+      196.6
+     ],
+     "tip": [
+      246.6,
+      196.6
+     ]
+    }
+   }
+  ]
+ },
+ "base-g-60-eupcha-hangyeol": {
+  "name": "한결",
+  "kit": "magic",
+  "basicA": [
+   {
+    "source": "omake/new-cast/base-g-60-eupcha-hangyeol/attack.png",
+    "contact": {
+     "cel": 2,
+     "body": 128,
+     "pivot": [
+      171.2,
+      124.1
+     ],
+     "root": [
+      277.4,
+      114.6
+     ],
+     "tip": [
+      277.4,
+      114.6
+     ]
+    },
+    "prior": {
+     "cel": 1,
+     "body": 136,
+     "pivot": [
+      150.2,
+      119
+     ],
+     "root": [
+      186.1,
+      73.9
+     ],
+     "tip": [
+      186.1,
+      73.9
+     ]
+    },
+    "after": {
+     "cel": 3,
+     "body": 126,
+     "pivot": [
+      162.6,
+      125.4
+     ],
+     "root": [
+      246.7,
+      142
+     ],
+     "tip": [
+      246.7,
+      142
+     ]
+    }
+   }
+  ],
+  "basicB": [
+   {
+    "source": "omake/new-cast/base-g-60-eupcha-hangyeol/attack.png",
+    "contact": {
+     "cel": 7,
+     "body": 128,
+     "pivot": [
+      166.4,
+      124.1
+     ],
+     "root": [
+      276.4,
+      150.4
+     ],
+     "tip": [
+      276.4,
+      150.4
+     ]
+    },
+    "prior": {
+     "cel": 6,
+     "body": 135,
+     "pivot": [
+      148.5,
+      119.6
+     ],
+     "root": [
+      223.1,
+      132.5
+     ],
+     "tip": [
+      223.1,
+      132.5
+     ]
+    },
+    "after": {
+     "cel": 8,
+     "body": 125,
+     "pivot": [
+      163.7,
+      126
+     ],
+     "root": [
+      214.3,
+      147.9
+     ],
+     "tip": [
+      214.3,
+      147.9
+     ]
+    }
+   }
+  ],
+  "skill": [
+   {
+    "source": "omake/new-cast/base-g-60-eupcha-hangyeol/skill.png",
+    "contact": {
+     "cel": 8,
+     "body": 125,
+     "pivot": [
+      160.2,
+      222
+     ],
+     "root": [
+      251.6,
+      209.2
+     ],
+     "tip": [
+      251.6,
+      209.2
+     ]
+    },
+    "prior": {
+     "cel": 7,
+     "body": 138,
+     "pivot": [
+      156.1,
+      213.7
+     ],
+     "root": [
+      231.6,
+      149.9
+     ],
+     "tip": [
+      231.6,
+      149.9
+     ]
+    },
+    "after": {
+     "cel": 9,
+     "body": 125,
+     "pivot": [
+      164.9,
+      222
+     ],
+     "root": [
+      247.8,
+      197.9
+     ],
+     "tip": [
+      247.8,
+      197.9
+     ]
+    }
+   }
+  ]
  }
 }

@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
 """걷기 5~8번에서 먼 다리(5 앞 · 6 딛은 · 7 딛은 · 8 뒤에 딛은)에 그늘을 더한다. 자세는 맞는데 먼 다리를 가까운 다리만큼 밝게 칠한 그림에만 쓴다(walk-lint W3 이 「거의 같습니다」).
   py -3 -X utf8 tools/sprite-kit/order/farshade.py <받은 걷기 그림> 6,8 [--by .16]      받은 그대로는 …-받은그대로.png 로 둔다. 다시 돌려도 겹쳐 어두워지지 않는다"""
-import os, shutil, sys
+import hashlib, os, shutil, sys
 import cv2, numpy as np
 from PIL import Image
 src = sys.argv[1]; todo = [int(c) for c in sys.argv[2].split(',')]; by = float(sys.argv[sys.argv.index('--by') + 1]) if '--by' in sys.argv else .16
-keep = src.replace('.png', '-받은그대로.png')
-if not os.path.exists(keep): shutil.copy2(src, keep)
+keep = src.replace('.png', '-받은그대로.png'); mark = src.replace('.png', '-그늘.sha1')
+sha = lambda p: hashlib.sha1(open(p, 'rb').read()).hexdigest()
+# 12-15: 다시 받은 걷기를 같은 이름에 두면 옛 「받은그대로」가 새 그림을 덮었다(한결 두 번). 지금 그림이 이 도구가 마지막에 쓴 것이 아니면 새로 받은 것이다
+if not os.path.exists(keep) or not (os.path.exists(mark) and open(mark).read().strip() == sha(src)): shutil.copy2(src, keep)
 a = np.asarray(Image.open(keep).convert('RGB')).copy(); H, W = a.shape[:2]
 for c in todo:
     assert 5 <= c <= 8; x0, x1 = W * (c - 5) // 4, W * (c - 4) // 4; cell = a[H // 2:, x0:x1]
@@ -22,4 +24,4 @@ for c in todo:
     g = np.minimum(cv2.GaussianBlur(m.astype(np.float32), (0, 0), 2.2) * 1.3, 1) * on * np.clip((np.arange(len(on)) - knee) / (h * .05), 0, 1)[:, None]
     v = cv2.cvtColor(cell.astype(np.float32) / 255, cv2.COLOR_RGB2LAB); v[..., 0] *= 1 - by * g; v[..., 1:] *= (1 - by * .5 * g)[..., None]
     out = (cv2.cvtColor(v, cv2.COLOR_LAB2RGB).clip(0, 1) * 255).round().astype(np.uint8); cell[...] = np.where(g[..., None] > .01, out, cell); print(f'{c}번 그늘 {int(m.sum())}화소')
-Image.fromarray(a).save(src)
+Image.fromarray(a).save(src); open(mark, 'w').write(sha(src))
