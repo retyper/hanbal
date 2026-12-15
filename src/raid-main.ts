@@ -397,6 +397,8 @@ function startLabel(): string {
 }
 /** 독립 열전 출전 화면: 스테이지 다섯(11-16 설원 고개·불타는 산성 더함 · 앞을 깨면 다음이 열림 · 깨면 휘장) + 금 + 상점 (형 11-16 다이센카식) */
 const STAGE_GLYPH: Record<string, string> = { forest: '林', ford: '灘', palisade: '柵', snow: '雪', fortress: '城' }
+/** 출전 화면 단계 카드의 바탕 — 그 판의 땅 그림 (12-15 형 「글로만 된 단추」) */
+const STAGE_CARD_BG: Record<string, string> = { forest: 'forest.webp', ford: 'ford.webp', palisade: 'ground-palisade.webp' }
 function renderStageMenu() {
   renderAwakeningChoice()
   if (trialEntryClosed()) {
@@ -408,11 +410,19 @@ function renderStageMenu() {
   if (mode !== 'stage') return
   const menu = $('menu')
   const rules = raidRulesForStage(stage), giantTitle = rules === '55-IMUGI' ? GIANT_NAMES.imugi : rules === '55-TIGER' ? GIANT_NAMES.tiger : rules === '57-BULGASARI' ? GIANT_NAMES.bulgasari : rules === '55-GUMIHO' ? GIANT_NAMES.gumiho : rules === '55-SHAMAN' ? GIANT_NAMES.shaman : null
-  menu.querySelector('p')!.textContent = jinwiTale ? t('raid.jinwi.brief') : stage === 'palisade' ? t('raid.palisade.brief', { minute: bossMinute() }) : giantTitle ? t('raid.m.briefGiant', { mid: clock(midbossTime(run)), m: bossMinute(), boss: rk(giantTitle) }) : t('raid.m.briefStage', { m: bossMinute() })
+  const briefText = jinwiTale ? t('raid.jinwi.brief') : stage === 'palisade' ? t('raid.palisade.brief', { minute: bossMinute() }) : giantTitle ? t('raid.m.briefGiant', { mid: clock(midbossTime(run)), m: bossMinute(), boss: rk(giantTitle) }) : t('raid.m.briefStage', { m: bossMinute() })
+  // 12-15 형 「긴 설명 글 벽」 — 보스가 나오는 판은 글 대신 그림 한 줄(두목 얼굴 · 나오는 때 · 받는 것). 긴 글은 눌러 보는 풀이로 (사례: Darkest Dungeon 임무 아이콘 · Into the Breach 폰판 정보 상자)
+  const briefP = menu.querySelector('p')!
+  briefP.classList.toggle('brief-chips', !jinwiTale && giantTitle !== null)
+  if (!jinwiTale && giantTitle !== null) {
+    const A = import.meta.env.BASE_URL + 'realm/raid/', boss = rk(giantTitle)
+    briefP.title = briefText; briefP.setAttribute('aria-label', briefText)
+    briefP.innerHTML = `<span class="bfc"><img src="${A}boss-face-${stage}.webp" alt=""><b>${boss}</b><em>${t('raid.m.chipAt', { m: bossMinute() })}</em></span><span class="bfc"><img src="${A}emblem-${stage}.png" alt="">${t('raid.m.chipEmblem')}</span><span class="bfc"><img src="${A}aw-gem-${stage}.png" alt="">${t('raid.m.chipSoul', { boss })}</span>`
+  } else { briefP.removeAttribute('title'); briefP.removeAttribute('aria-label'); briefP.textContent = briefText }
   const pick = menu.querySelector('.journey')!; pick.className = 'journey stage-pick'
   pick.innerHTML = jinwiTale ? '' : STAGE_ORDER.filter(id => !stageLocked || id === stage).map(id => {
     const open = stageOpen(meta, id) || stageLocked, best = meta.best[id]
-    return `<button data-stage="${id}" class="${id === stage ? 'on' : ''}" ${open ? '' : `disabled title="${t('raid.m.lockTip')}" data-lock="${t('raid.m.lock')}"`} aria-pressed="${id === stage}"><img class="emblem ${meta.cleared[id] ? 'got' : ''}" src="${import.meta.env.BASE_URL}realm/raid/emblem-${id}.png" alt="${STAGE_GLYPH[id]}"><b>${stageName(id)}</b><small>${!open ? t('raid.m.lockShort') : meta.cleared[id] ? t('raid.m.got') : best ? t(best > runDuration(run) ? 'raid.m.prev' : 'raid.m.best', { c: clock(best) }) : t('raid.m.first')}</small>${hardCleared(meta, heroId, id) ? `<i class="hard-star" title="${t('raid.hard.star')}">★</i>` : ''}</button>`
+    return `<button data-stage="${id}" class="${id === stage ? 'on' : ''}" ${open ? '' : `disabled title="${t('raid.m.lockTip')}" data-lock="${t('raid.m.lock')}"`} aria-pressed="${id === stage}"><i class="sp-bg" style="background-image:url(${import.meta.env.BASE_URL}realm/raid/${STAGE_CARD_BG[id]})"></i><img class="sp-boss" src="${import.meta.env.BASE_URL}realm/raid/boss-face-${id}.webp" alt="" draggable="false"><img class="emblem ${meta.cleared[id] ? 'got' : ''}" src="${import.meta.env.BASE_URL}realm/raid/emblem-${id}.png" alt="${STAGE_GLYPH[id]}"><b>${stageName(id)}</b><small>${!open ? t('raid.m.lockShort') : meta.cleared[id] ? t('raid.m.got') : best ? t(best > runDuration(run) ? 'raid.m.prev' : 'raid.m.best', { c: clock(best) }) : t('raid.m.first')}</small>${hardCleared(meta, heroId, id) ? `<i class="hard-star" title="${t('raid.hard.star')}">★</i>` : ''}</button>`
   }).join('')
   // 82-HARD 「험」 켜기 — 스테이지 칸 줄의 빈 두 칸에 (높이를 더 쓰지 않는다 · 깬 스테이지에서만 · 켜 둔 것은 meta 에 남는다)
   const hardOk = !jinwiTale && hardOpen(meta, stage), hardIsOn = hardOk && meta.hardOn
