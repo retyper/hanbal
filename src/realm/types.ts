@@ -1124,6 +1124,8 @@ export type Order =
   | { readonly kind: 'migrate'; readonly faction: string; readonly from: string; readonly to: string; readonly n: number }
   /** 집 자동 분배 켜기·끄기 (Faction.migrateOff) */
   | { readonly kind: 'migrateAuto'; readonly faction: string; readonly on: boolean }
+  /** 곡식으로 서두르기 — 그 고을에서 짓는 일터가 이번 달 끝에 선다 (works.rushCost · economy.applyRush) */
+  | { readonly kind: 'rush'; readonly faction: string; readonly node: string }
   /** 고을 세율 바꾸기 — 0 가볍게 · 1 보통 · 2 무겁게 (economy.applyTax) */
   | { readonly kind: 'tax'; readonly faction: string; readonly node: string; readonly level: 0 | 1 | 2 }
   /** 소도 제사 — 봄·가을에, 소도와 길로 맞닿은 고을을 쥔 나라만. 곡식이 든다 (economy.riteAllowed · riteCost) */

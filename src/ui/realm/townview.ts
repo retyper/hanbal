@@ -65,7 +65,7 @@ export type TownSlot =
       /** 꾹 누르면 — 숫자 */
       readonly tip: string
     }
-  | { readonly k: 'going'; readonly what: string; readonly name: string; readonly icon: string; readonly left: string; readonly prog: number; readonly tip: string }
+  | { readonly k: 'going'; readonly what: string; readonly name: string; readonly icon: string; readonly left: string; readonly prog: number; readonly tip: string; /** 곡식으로 서두르기 (가9) — 없으면 단추 없음 */ readonly rush?: { readonly label: string; readonly why: string | null; readonly on: boolean } | null }
   | { readonly k: 'empty'; readonly options: readonly TownOption[]; readonly when: string; readonly tip: string }
   | {
       readonly k: 'locked'; readonly why: string
@@ -206,7 +206,8 @@ function dockHtml(t: TownViewIn, s: TownSlot | undefined): { dock: string; bar: 
     return {
       dock: `<div class="tvfh">${ic(t.art, s.icon)}<b>${esc(s.name)}</b><span>${tr('town.building')}</span></div>`
         + `<div class="tvgoing"><img src="${t.art}town/build.png" alt=""><div class="tvprog"><i style="--p:${Math.round(s.prog * 100)}%"></i></div><b>${tr('town.leftTime', { left: esc(s.left) })}</b></div>`,
-      bar: `<button class="tvgo"${deny(busyWhy)}>${tr('town.buildingBar', { name: esc(s.name), left: esc(s.left) })}</button>`,
+      bar: s.rush ? `<button class="tvgo${s.rush.on ? ' on' : ' pri'}" data-act="town-rush"${deny(s.rush.why)}>${esc(s.rush.label)}</button>`
+        : `<button class="tvgo"${deny(busyWhy)}>${tr('town.buildingBar', { name: esc(s.name), left: esc(s.left) })}</button>`,
     }
   }
   if (s.k === 'work') {

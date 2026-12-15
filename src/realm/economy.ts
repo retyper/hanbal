@@ -25,7 +25,7 @@ import { TIERS, kitOf, lowestTier, nextTier, scaleMen, upgradeKind } from './kit
 import { wonderHarvestMul, wonderIronMul } from './wonders.ts'
 import { seatDraftMul } from './palace.ts'
 import type { Army, BuildWhat, Good, Goods, Order, ReportLine, Realm, RNode, SeasonOfYear, Stock } from './types.ts'
-import { bestWorkLv, canClear, canWork, clearCost, cutMul, houseRoomShare, lotCap, lotOf, lvOf, sitesOf, targetLv, withSite, workCost, workMulAt, workTurnsOf } from './works.ts'
+import { bestWorkLv, canClear, rushCost, rushWhy, canWork, clearCost, cutMul, houseRoomShare, lotCap, lotOf, lvOf, sitesOf, targetLv, withSite, workCost, workMulAt, workTurnsOf } from './works.ts'
 
 function menIn(mix: Readonly<Partial<Record<string, number>>>): number {
   let n = 0
@@ -152,6 +152,13 @@ export const taxGrow = (n: { tax?: 0 | 2 } | undefined): number => n?.tax === 0 
 export function canTax(r: Realm, faction: string, node: string): boolean {
   const n = r.nodes[node]
   return n !== undefined && n.owner === faction && n.kind !== 'wild' && n.kind !== 'sodo'
+}
+/** 곡식으로 서두르기 — 값을 치르고 그 일터가 이번 달 끝에 선다 (works.rushCost) */
+export function applyRush(r: Realm, o: Extract<Order, { kind: 'rush' }>): void {
+  if (rushWhy(r, o.faction, o.node) !== null) return
+  const c = rushCost(r, o.faction, o.node)!
+  stockOf(r, o.faction).grain -= c.grain
+  r.works = (r.works ?? []).map((w) => (w.faction === o.faction && w.node === o.node ? { ...w, done: r.season } : w))
 }
 export function applyTax(r: Realm, o: Extract<Order, { kind: 'tax' }>): void {
   if (!canTax(r, o.faction, o.node)) return

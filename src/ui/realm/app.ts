@@ -173,7 +173,7 @@ import { loadTip, tipHtml, tipReadMs } from './loadtips.ts'
 import { worldMapReady } from './worldmap.ts'
 import { loadBar } from './loadbar.ts'
 import { townPowerParts } from '../../realm/works.ts'
-import { WORKS, WORK_PATH, clearBlocked, clearCost, houseRoomShare, lotCap, lotOf, lvGain, lvOf, plotsOf, sitesOf, workBlocked, workCost, workEffect, workOptions, workTurnsOf, worksOf, type WorkWhat } from '../../realm/works.ts'
+import { WORKS, WORK_PATH, rushCost, rushWhy, clearBlocked, clearCost, houseRoomShare, lotCap, lotOf, lvGain, lvOf, plotsOf, sitesOf, workBlocked, workCost, workEffect, workOptions, workTurnsOf, worksOf, type WorkWhat } from '../../realm/works.ts'
 import { SEATS, SEAT_DEFS as SEAT_DEFS_KO, autoDraftOn, canPalace, heroSeat, palaceBlocked, palaceCost, palaceTier, seatBlocked, seatDraftMul, seatFx as seatFxKo, seatHero, seatOpen, type PalaceTier, type Seat } from '../../realm/palace.ts'
 import { WONDERS, WONDER_ORDER, canWonder, feastBlocked, feastNext, feastOdds, feastPour, greatOpen, rivalWonders, wonderBlocked, wonderEffect, wonderNode, wonderStageCost, wonderWorkOf, type FeastGot, type WonderId } from '../../realm/wonders.ts'
 import { postGain, withPosts } from '../../realm/postgain.ts'
@@ -8065,7 +8065,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     })
     if (going !== undefined && gLot >= sites.length) {
       const g = goingOf(going)!
-      slots.push({ k: 'going', what: going.what, name: WORKS[going.what].name, icon: WORKS[going.what].icon, left: g.left, prog: g.prog, tip: tr('work.building', { name: WORKS[going.what].name, when: g.left }) })
+      // 곡식으로 서두르기 (가9) — 줄일 달이 있을 때만 단추 · 못 하면 까닭 · 다시 누르면 거둔다
+      const rc = rushCost(r, me(), n.id), rushOn = musters.some((o) => o.kind === 'rush' && o.node === n.id)
+      const rush = rc === null ? null : { label: rushOn ? tr('rush.on') : tr('rush.btn', { n: rc.grain }), why: rushOn ? null : rushWhy(leftPlan(), me(), n.id), on: rushOn }
+      slots.push({ k: 'going', what: going.what, name: WORKS[going.what].name, icon: WORKS[going.what].icon, left: g.left, prog: g.prog, tip: tr('work.building', { name: WORKS[going.what].name, when: g.left }), rush })
     }
     const cap = lotCap(n)
     // 빈 터엔 이 땅에 맞는 일터 모두 — 이미 지은 것도 또 지을 수 있다
@@ -10541,6 +10544,14 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         break
       }
       case 'town-what': townPick = { lot: townPick?.lot ?? 0, what: d['what'] as WorkWhat }; break
+      case 'town-rush': {
+        // 곡식으로 서두르기 (가9) — 걸어 둔 것이면 거둔다
+        const node = townIn
+        if (node === null || r === null) break
+        if (musters.some((o) => o.kind === 'rush' && o.node === node)) { musters = musters.filter((o) => !(o.kind === 'rush' && o.node === node)); break }
+        if (rushWhy(leftPlan(), me(), node) === null) musters = [...musters, { kind: 'rush', faction: me(), node }]
+        break
+      }
       case 'town-stamp-x': townStampOut(); return
       case 'dmode': diploMode = d['v'] as 'envoy' | 'plot' | 'scout'; break
       case 'plot-open':

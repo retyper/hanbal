@@ -56,6 +56,26 @@ const WORKS_KO: Readonly<Record<WorkWhat, WorkDef>> = {
 }
 
 /**
+ * 곡식으로 서두르기 (형 12-15 「돈이 있으면 건너뛰어 사버림」 · civ-rim/30 가9) — 짓는 일터를 이번 달 끝에 세운다.
+ * 값 = 줄이는 달 × rushGrainPerTurn (단이 오르면 곱). 나라의 첫 일터에는 안 건다 (첫 일터는 이미 한 달).
+ */
+export function rushCost(r: Realm, faction: string, node: string): { readonly grain: number; readonly turns: number } | null {
+  const w = (r.works ?? []).find((x) => x.faction === faction && x.node === node)
+  if (w === undefined) return null
+  const turns = w.done - r.season
+  if (turns <= 0) return null
+  return { grain: Math.round(turns * P.realm.rushGrainPerTurn * Math.pow(P.realm.workLvCostMul, Math.max(0, (w.lv ?? 1) - 1))), turns }
+}
+/** 서두를 수 없는 까닭 — 되면 null */
+export function rushWhy(r: Realm, faction: string, node: string): string | null {
+  const c = rushCost(r, faction, node)
+  if (c === null) return t('rush.none')
+  if (!Object.values(r.nodes).some((n) => n.owner === faction && sitesOf(n).length > 0)) return t('rush.first')
+  if (goodOf(stockOf(r, faction), 'grain') < c.grain) return t('rush.grain', { n: c.grain })
+  return null
+}
+
+/**
  * 일터가 보태는 이기는 길 (형 12-15 「선택지가 분명하고 효과가 알기쉽게」 · civ-rim/30 가6) — 일터 카드에 그 길의 그림표 + 를 단다.
  * 철과 뱃길: 쇠가 더 남 · 큰 제사: 집과 곡식 · 맹주: 상단과 장터 · 정복: 군사·말·소금·무장
  */

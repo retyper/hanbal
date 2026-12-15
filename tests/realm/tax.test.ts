@@ -53,3 +53,27 @@ describe('고을 세율', () => {
     assert.ok(light.hh >= mid.hh && mid.hh >= heavy.hh, `집 ${light.hh} ${mid.hh} ${heavy.hh}`)
   })
 })
+
+// 곡식으로 서두르기 (가9 · works.rushCost · economy.applyRush)
+import { rushCost, rushWhy, sitesOf } from '../../src/realm/works.ts'
+describe('곡식으로 서두르기', () => {
+  it('짓는 일터가 이번 달 끝에 선다 · 곡식이 줄인 달만큼 든다 · 첫 일터는 안 된다', () => {
+    let r = byeonhanMini(1)
+    r.stock['us']!.grain = 5000
+    const home = Object.values(r.nodes).find((n) => n.owner === 'us' && n.kind !== 'sodo' && n.kind !== 'wild')!
+    // 첫 일터가 없으면 서두르지 못한다
+    r.works = [{ faction: 'us', node: home.id, what: 'paddy', done: r.season + 3 }]
+    assert.equal(rushWhy(r, 'us', home.id) !== null, !Object.values(r.nodes).some((n) => n.owner === 'us' && sitesOf(n).length > 0))
+    // 일터 하나를 세워 둔 판으로
+    r.nodes[home.id] = { ...home, sites: [{ what: 'yard', lv: 1 }] } as typeof home
+    const c = rushCost(r, 'us', home.id)!
+    assert.equal(c.turns, 3)
+    assert.equal(rushWhy(r, 'us', home.id), null)
+    const before = r.stock['us']!.grain
+    const plain = advance(r, []).next
+    r = advance(r, [{ kind: 'rush', faction: 'us', node: home.id }]).next
+    assert.ok(sitesOf(r.nodes[home.id]!).some((s) => s.what === 'paddy'), '이번 달 끝에 섰다')
+    assert.ok(!sitesOf(plain.nodes[home.id]!).some((s) => s.what === 'paddy'), '안 서두르면 아직')
+    assert.ok(plain.stock['us']!.grain - r.stock['us']!.grain >= c.grain - 1, `곡식 ${before} → ${r.stock['us']!.grain}`)
+  })
+})
