@@ -1840,12 +1840,14 @@
   "at": "2026-12-02"
  },
  "gen-base-g-52-tamna-oreum": {
-  "sha1": "3a5027402d277e61c7c1031ae28f9a500bb02e24",
+  "schema": 2,
+  "sha1": "57bdc1f371491e3495848ed6566c3714f2befeb5",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 0.45,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-15"
  },
  "gen-base-g-53-baekje-haeru": {
   "schema": 2,
@@ -1867,13 +1869,13 @@
  },
  "gen-base-g-55-saro-bakdal": {
   "schema": 2,
-  "sha1": "8e221baf38ddf7a4884f01e4122e203f90726230",
+  "sha1": "c82bd92cc4e03d021a63962336c16d9a32ec4049",
   "same": true,
+  "confidence": 0.4,
   "problems": [],
-  "confidence": null,
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty frames. The restored downed pose keeps the wrapped headband, octagonal shield motif, and intact spear inside the cell.",
-  "at": "2026-12-04"
+  "model": "claude-opus-5-5",
+  "votes": 3,
+  "at": "2026-12-15"
  },
  "gen-base-g-56-haseulla-gwahama": {
   "sha1": "e78eadd1397dc54cebe1093a616de53abf2ac49f",
