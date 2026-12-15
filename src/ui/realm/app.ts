@@ -1400,7 +1400,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (h.woundedUntil !== undefined && h.woundedUntil > r.season) { const n = h.woundedUntil - r.season; return pair('hurt', { turns: turnsLabel(r, n) }) }
     if (h.awayUntil !== undefined && h.awayUntil >= r.season) return pair('away')
     const seat = heroSeat(r, id)
-    if (seat !== null) return pair('seat', { seat: SEAT_DEFS[seat].name })
+    if (seat !== null) return pair('seat', { seat: tnFrom('seat', seat, SEAT_DEFS[seat].name) })
     const pl = plots.find((o): o is Extract<Order, { kind: 'plot' }> => o.kind === 'plot' && o.agent === id)
     if (pl !== undefined) return NIGHT_OPS.has(pl.op) ? pair('assassin') : pair('plot', { op: PLOT_NAME[pl.op] })
     const ev = Object.values(envoys).find((e) => e.hero === id)
@@ -5709,7 +5709,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const busy = st?.busy !== undefined
     const to = Math.min(4, tier + 1) as PalaceTier
     const c = palaceCost(p, me(), to)
-    const why = queued ? null : palaceBlocked(p, me()) ?? (canPalace(p, me()) ? null : shortOf({ grain: c.grain, wood: c.wood, iron: c.iron }))
+    const why = queued ? null : seatWhyL(palaceBlocked(p, me())) ?? (canPalace(p, me()) ? null : shortOf({ grain: c.grain, wood: c.wood, iron: c.iron }))
     const label = tier >= 4 ? tr('pal.top') : busy ? tr('pal.building', { when: turnsLabel(r, Math.max(1, (st!.busy ?? r.season) - r.season + 1)) }) : (st?.stage ?? 0) > 0 ? tr('pal.nth', { n: (st?.stage ?? 0) + 1 }) : tr('pal.raise', { name: PALACE_NAME[to] })
     const opens: Record<number, string> = { 2: tr('pal.open2'), 3: tr('pal.open3'), 4: tr('pal.open4') }
     // 제천 대회 띠 — 위 띠 아래 얇게
@@ -5765,7 +5765,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const cards = heroes.slice(0, 9).map((x) => {
       const why = x.id === cur?.id ? null : seatWhyL(seatBlocked(p, me(), s, x.id)) ?? (heroSeat(p, x.id) !== null ? null : heroBusy(p, x.id))
       const here = heroSeat(p, x.id)
-      const tag = x.id === cur?.id ? `<i class="cjtag">${tr('seat.on')}</i>` : here !== null && here !== s ? `<i class="cjtag">${tr('seat.from', { name: SEAT_DEFS[here].name })}</i>` : ''
+      const tag = x.id === cur?.id ? `<i class="cjtag">${tr('seat.on')}</i>` : here !== null && here !== s ? `<i class="cjtag">${tr('seat.from', { name: tnFrom('seat', here, SEAT_DEFS[here].name) })}</i>` : ''
       return `<button class="cjpk${x.id === cur?.id ? ' on' : ''}${why !== null && x.id !== cur?.id ? ' off' : ''}" data-act="seat-set" data-seat="${s}" data-id="${x.id}"${why !== null && x.id !== cur?.id ? noBtn(why) : ''}>${bust(x, 'cjpf')}<b>${nameHtml(x.name)}</b><span class="cjnum">${STAT_NAME[d.stat]} <s>${x[d.stat]}</s></span>${why !== null && x.id !== cur?.id ? `<i class="cjwhy">${esc(why)}</i>` : seatFx(s, x).map((t) => `<i class="cjfx">${esc(t)}</i>`).join('')}${tag}</button>`
     }).join('')
     return `<div class="cjov" data-act="seat-x"><div class="cjbox"><div class="cjhd"><span class="cjic"><img src="${ART}icon/${d.icon}.png" alt=""></span><b>${d.name}</b><small>${tr('seat.stat', { stat: STAT_NAME[d.stat] })}</small><button class="tvx" data-act="seat-x" aria-label="${tr('more.closeAria')}">✕</button></div>${cards !== '' ? `<div class="cjlist">${cards}</div>` : `<p class="mute">${tr('seat.none')}</p>`}${cur !== null ? `<button class="btn ghost" data-act="seat-clear" data-seat="${s}">${tr('seat.clear')}</button>` : ''}</div></div>`

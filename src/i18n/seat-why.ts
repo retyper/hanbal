@@ -13,6 +13,10 @@ const EN: Readonly<Record<string, string>> = {
   '길 위에 있습니다': 'Away on the road',
   '다쳐 누웠습니다': 'Laid up with wounds',
   '도읍이 있어야 합니다': 'Needs a capital',
+  '배우는 판에서는 짓지 않습니다': 'Not built in the tutorial',
+  '이미 토성 궁성입니다': 'Already an earthen palace',
+  '이 이야기에서는 큰 마루 집까지 짓습니다': 'This story builds up to the great hall only',
+  '한 번을 쌓는 중입니다': 'A stage is being built',
 }
 
 export function seatWhyL(s: string | null): string | null {

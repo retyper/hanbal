@@ -70,7 +70,7 @@ export const GOOD_UNIT: Record<Good, string> = { grain: '섬', iron: '덩이', s
 
 /** 몫을 글로 — "곡식 30 · 소금 10" (없는 것은 뺀다) */
 export function goodsLine(g: Partial<Record<Good, number>>): string {
-  return (['grain', 'iron', 'salt', 'wood', 'horse'] as const).filter((k) => (g[k] ?? 0) > 0).map((k) => `${GOOD_NAME[k]} ${g[k]}`).join(' · ')
+  return (['grain', 'iron', 'salt', 'wood', 'horse'] as const).filter((k) => (g[k] ?? 0) > 0).map((k) => `${lang() === 'en' ? t(`good.${k}` as const) : GOOD_NAME[k]} ${g[k]}`).join(' · ')
 }
 
 /** 지을 것의 이름 */
@@ -227,6 +227,17 @@ export function fieldName(r: Realm, edge: string): string {
 /** 남의 나라가 걸어온 청 한 줄 — 무엇을 주고 무엇을 바라나 */
 export function askLine(a: Ask, from: string, place = '', c: ClockKind = {}): string {
   const goods = goodsLine
+  if (lang() === 'en') {
+    switch (a.kind) {
+      case 'truce': return `${from} offers peace: no raids on each other, and the markets open.`
+      case 'alliance': return `${from} offers an alliance against a common enemy.`
+      case 'trade': return `${from} offers ${goods(a.give)} for ${goods(a.take)}.`
+      case 'tribute': return `${from} bows and offers ${goods(a.give)} as tribute.`
+      case 'demand': return `${from} demands ${goods(a.take)}. Refuse, and it means war.`
+      case 'joint': return `${from} asks us to strike ${place !== '' ? `${place} ` : ''}together within ${spanLabel(c, P.realm.pledgeSeasons)}. If we accept, we must attack too. Breaking the promise badly sours relations.`
+      case 'aid': return `Our ally ${from} asks for ${goods(a.take)}. Refusing will disappoint them.`
+    }
+  }
   switch (a.kind) {
     case 'truce': return `${josa(from, '이', '가')} 화친하자고 한다. 서로 치지 않고 장터를 연다.`
     case 'alliance': return `${josa(from, '이', '가')} 동맹을 맺자고 한다. 같은 적을 함께 치자고 한다.`

@@ -13,6 +13,7 @@
 import { roll } from '../core/rng.ts'
 import { P } from '../tune/params.ts'
 import { monthly, type ClockKind } from './calendar.ts'
+import { lang } from '../i18n/lang.ts'
 import { RELIC, RELICS, poolOf, type RelicDef, type RelicFx, type RelicNumKind, type RelicTier } from './data/relics.ts'
 import type { GrowStat, Hero, Realm, RegionId } from './types.ts'
 
@@ -389,6 +390,7 @@ const turnOf = (c: ClockKind): string => (monthly(c) ? '달' : '계절')
 /** 효과 한 조각의 글 — 판이 하는 그대로 */
 export function fxText(f: RelicFx, lv = 1, c: ClockKind = NEW_CLOCK): string {
   const v = relicValue(f, lv)
+  if (lang() === 'en') return fxTextEn(f, v, c)
   switch (f.kind) {
     case 'stat': return `${STAT_WORD[f.stat]} +${v}`
     case 'room': return `${STAT_WORD[f.stat]} 그릇 +${v}`
@@ -410,6 +412,34 @@ export function fxText(f: RelicFx, lv = 1, c: ClockKind = NEW_CLOCK): string {
     case 'altar': return `큰 제사 길에 내리 지낼 제사 −${v}`
     case 'ward': return `맡은 고을에 쳐들어온 적을 싸움 없이 돌려보낸다 (판마다 ${v}번)`
     case 'stealth': return `자객·구출로 보내면 들킬 몫 −${pct(1 - v)}`
+  }
+}
+
+const STAT_EN: Readonly<Record<GrowStat, string>> = { mu: 'Might', tong: 'Command', ryak: 'Strategy', chi: 'Rule', deok: 'Charm' }
+/** 효과 한 조각의 영어 글 (fxText 와 같은 값) */
+function fxTextEn(f: RelicFx, v: number, c: ClockKind): string {
+  const turn = (n: number): string => `${n} ${monthly(c) ? (n === 1 ? 'month' : 'months') : (n === 1 ? 'season' : 'seasons')}`
+  switch (f.kind) {
+    case 'stat': return `${STAT_EN[f.stat]} +${v}`
+    case 'room': return `${STAT_EN[f.stat]} cap +${v}`
+    case 'morale': return `Morale of the army led +${pct(v)}`
+    case 'horse': return `Strength of cavalry led +${pct(v - 1)}`
+    case 'bond': return `Bonds grow ${times(v)}× faster`
+    case 'iron': return `Iron +${v} in the town held (each season)`
+    case 'farm': return `Harvest +${pct(v)} in the town held`
+    case 'crown': return `Realm harvest +${pct(v)} when the ruler carries it`
+    case 'envoy': return `Envoys it travels with are accepted +${pct(v)} more often`
+    case 'duel': return `Duel might +${v}`
+    case 'chant': return `The special art becomes a war rite · Rite morale +${pct(v - 1)}`
+    case 'steady': return `Troops fighting alongside lose ${pct(1 - v)} less morale in lost clashes`
+    case 'escape': return `Escapes wounded instead of being captured or felled (${v} per game)`
+    case 'march': return `The army led arrives ${turn(v)} sooner (at least ${turn(1)})`
+    case 'feast': return `Army feasts cost −${pct(1 - v)} grain`
+    case 'woo': return `Wears down resistance ${times(v)}× faster when winning someone over`
+    case 'blessing': return `Realm rites ${times(v)}× as strong (like shaman blood)`
+    case 'altar': return `Great Rite path needs ${v} fewer rites in a row`
+    case 'ward': return `Turns back enemies attacking the town held without a fight (${v} per game)`
+    case 'stealth': return `Assassins and rescuers sent are spotted −${pct(1 - v)} less`
   }
 }
 
