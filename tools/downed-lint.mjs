@@ -14,11 +14,12 @@ import { spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import Anthropic from '@anthropic-ai/sdk'
 import { apiKey } from './asset-vision.mjs'
+import { ASSET_ROOT } from './data-disk.mjs'
 
 const MAN = 'public/realm/anim-px/manifest.json'
-const REF = 'D:/에셋창고/install-1207/redo-1207/ref-fall/승인-쓰러짐-누리옛띠-달빛-매화.png'
+const REF = ASSET_ROOT + '/install-1207/redo-1207/ref-fall/승인-쓰러짐-누리옛띠-달빛-매화.png'
 const LEDGER = 'tools/out/api-ledger.tsv'
-const TMP = 'D:/에셋창고/tmp/downed-lint'
+const TMP = ASSET_ROOT + '/tmp/downed-lint'
 const RUNS = 3
 const TOTAL_FAIL = 4
 

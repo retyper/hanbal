@@ -9,6 +9,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { ASSET_ROOT } from './data-disk.mjs'
 import { pathToFileURL } from 'node:url'
 import Anthropic from '@anthropic-ai/sdk'
 import { apiKey } from './asset-vision.mjs'
@@ -73,7 +74,7 @@ export async function origReview(key, file, outDir, owner = '') {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const [key, file] = process.argv.slice(2)
   const out = process.argv.find((a) => a.startsWith('--out='))?.slice(6)
-  const v = await origReview(key, file, 'D:/에셋창고/tmp/orig-vision')
+  const v = await origReview(key, file, ASSET_ROOT + '/tmp/orig-vision')
   console.log(JSON.stringify(v, null, 1))
   if (out) fs.writeFileSync(out, JSON.stringify(v, null, 1) + '\n')
   if (!v.pass) process.exitCode = 2

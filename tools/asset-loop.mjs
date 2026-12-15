@@ -18,13 +18,14 @@ import { spawn, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { homedir } from 'node:os'
+import { ASSET_ROOT } from './data-disk.mjs'
 import { fileURLToPath } from 'node:url'
 import { origArtOf, origReview, isWoman, ANCHOR } from './asset-orig-vision.mjs'
 import { downedLint } from './downed-lint.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** 자료 하드 — 12-16 새 윈도우 뒤 옛 D: 가 F: 가 됐다. D 로 되돌리면 D 를 쓴다 */
-const DISK = existsSync('D:/에셋창고') ? 'D:' : 'F:'
+const DISK = ASSET_ROOT.slice(0, 2)
 const HOME = process.env.ASSET_LOOP_HOME ?? `${DISK}/에셋창고/asset-loop`
 const STATE = join(HOME, 'state.json')
 // npm -g @openai/codex 의 실행 파일 (12-16 · 옛 Codex 앱 경로는 옛 C 와 함께 사라짐)

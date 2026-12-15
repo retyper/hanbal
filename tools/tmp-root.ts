@@ -5,5 +5,6 @@
 import { existsSync } from 'node:fs'
 import { tmpdir as osTmp } from 'node:os'
 
-const D_TMP = 'D:/에셋창고/tmp'
-export const tmpdir = (): string => (existsSync(D_TMP) ? D_TMP : osTmp())
+// 12-16: 자료 하드가 F: 로 바뀜 · 50MB 부트 파티션 D: 에는 쓰지 않는다
+const D_TMP = ['D:/에셋창고/asset-loop/state.json', 'F:/에셋창고/asset-loop/state.json'].filter(existsSync).map((f) => f.slice(0, 2) + '/에셋창고/tmp')[0] ?? ''
+export const tmpdir = (): string => (D_TMP && existsSync(D_TMP) ? D_TMP : osTmp())
