@@ -4,6 +4,7 @@
  * 다 올렸으면 「최대!」 도장. 화면 전용 · 판(haebi.ts)과 무관 · 숨은 탭이면 하지 않는다(규칙 4).
  */
 import { HAEBI_SHOP_FX as F } from '../tune/params.ts'
+import { t as t2 } from '../i18n/index.ts'
 
 export interface BuyFx { host: HTMLElement; from: DOMRect; to: HTMLElement; goldEl: HTMLElement | null; oldGold: number; newGold: number; coinHtml: string; label: string; level: number; maxed: boolean }
 
@@ -29,7 +30,7 @@ export function playBuyFx(o: BuyFx): void {
   window.setTimeout(() => {
     if (!o.to.isConnected) return
     o.to.classList.remove('sjx-pop'); void o.to.offsetWidth; o.to.classList.add('sjx-pop'); o.to.style.setProperty('--sjx-ms', `${F.popMs}ms`); o.to.style.setProperty('--sjx-pop', String(F.pop))
-    const t = document.createElement('span'); t.className = 'sjx-rise' + (o.maxed ? ' max' : ''); t.textContent = o.maxed ? `${o.label} 최대!` : `${o.label} Lv.${o.level}!`
+    const t = document.createElement('span'); t.className = 'sjx-rise' + (o.maxed ? ' max' : ''); t.textContent = o.maxed ? `${o.label} ${t2('raid.m.max')}` : `${o.label} Lv.${o.level}!`
     const r = o.to.getBoundingClientRect(); t.style.left = `${r.left + r.width / 2}px`; t.style.top = `${r.top + r.height * .2}px`
     t.style.setProperty('--rise', `${-F.rise}px`); t.style.animationDuration = `${F.lift}s`
     o.host.appendChild(t); t.addEventListener('animationend', () => t.remove(), { once: true })

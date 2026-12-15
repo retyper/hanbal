@@ -25,7 +25,7 @@ import { TIERS, kitOf, lowestTier, nextTier, scaleMen, upgradeKind } from './kit
 import { wonderHarvestMul, wonderIronMul } from './wonders.ts'
 import { seatDraftMul } from './palace.ts'
 import type { Army, BuildWhat, Good, Goods, Order, ReportLine, Realm, RNode, SeasonOfYear, Stock } from './types.ts'
-import { bestWorkLv, canClear, canWork, clearCost, cutMul, houseRoomShare, lotCap, lotOf, lvOf, sitesOf, targetLv, withSite, workCost, workMulAt } from './works.ts'
+import { bestWorkLv, canClear, canWork, clearCost, cutMul, houseRoomShare, lotCap, lotOf, lvOf, sitesOf, targetLv, withSite, workCost, workMulAt, workTurnsOf } from './works.ts'
 
 function menIn(mix: Readonly<Partial<Record<string, number>>>): number {
   let n = 0
@@ -514,7 +514,7 @@ export function applyWork(r: Realm, o: Extract<Order, { kind: 'work' }>, lines: 
     if (g === 'grain') stockOf(r, o.faction).grain -= v
     else addGood(r, o.faction, g, -v)
   }
-  ;(r.works ??= []).push({ faction: o.faction, node: o.node, what: o.what, done: r.season + Math.max(1, Math.round(P.realm.workTurns * (lv > 1 ? P.realm.workLvTurnsMul : 1))) - 1, ...(lv > 1 ? { lv } : {}), lot, ...(lv === 1 && o.at !== undefined ? { at: o.at } : {}) })
+  ;(r.works ??= []).push({ faction: o.faction, node: o.node, what: o.what, done: r.season + workTurnsOf(r, o.faction, lv) - 1, ...(lv > 1 ? { lv } : {}), lot, ...(lv === 1 && o.at !== undefined ? { at: o.at } : {}) })
   lines.push({ kind: 'work', faction: o.faction, node: o.node, what: o.what, done: false, ...(lv > 1 ? { lv } : {}) })
 }
 

@@ -220,6 +220,8 @@ export const TIP_CSS = `
   background: #1c1a16f2; border: 1px solid #8a7444; color: #f1e6cc; font-size: 13.5px; line-height: 1.45; text-align: left;
   box-shadow: 0 6px 22px #000a; pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; visibility: hidden; }
 .ap .tipb.on { opacity: 1; transform: none; visibility: visible; }
+/* 첫 이야기와 계절 띠가 지나가는 동안에는 연출 위에 안 뜬다 */
+.ap:has(> .seasonfx, .prologue) .tipb { display: none; }
 .ap .tipb b { display: block; color: var(--gold); margin-bottom: 3px; } .ap .tipb span { display: block; }
 /* 펼침 — 카드의 설명 (숨긴 .peek 의 안을 그대로) */
 .ap .peek { display: none; }

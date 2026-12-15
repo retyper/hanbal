@@ -1,6 +1,8 @@
 import {treeModel,treeNodeClasses,type TreeEdge,type TreeNode} from './tree-model.ts'
 import {powerIcon,comboIcon,BRANCH_COLOR} from './power-ui.ts'
 import type {HaebiRun,Branch,Power,Combo} from './haebi.ts'
+import {rmsg} from '../i18n/raid.ts'
+import {t as tr} from '../i18n/index.ts'
 type Model=ReturnType<typeof treeModel>
 export interface SkillRect {readonly left:number;readonly top:number;readonly right:number;readonly bottom:number}
 export interface SkillPoint {readonly x:number;readonly y:number}
@@ -16,13 +18,13 @@ export function skillTreeHtml(s:HaebiRun):string {
  const node=(n:TreeNode)=>{
   const data=n.kind==='power'?`data-node="${n.id}"`:n.kind==='combo'?`data-combo="${n.id}"`:'data-ult="1"'
   const art=n.kind==='power'?powerIcon(n.id as Power,s.kit):n.kind==='combo'?comboIcon(n.id as Combo):powerIcon('capA')
-  const conditions=n.requirements.map(r=>`<span class="skill-requirement ${r.met?'is-met':'is-unmet'}">${esc(byId.get(r.from)!.name)} <b>${r.have}/${r.need}단</b></span>`).join('')
-  const gate=n.gate?`<span class="skill-requirement ${n.gate.met?'is-met':'is-unmet'}">갈래 누적 <b>${n.gate.have}/${n.gate.need}회</b></span>`:''
-  const any=n.kind==='ult'?`<span class="skill-any">조합 하나 ${n.requirements[0]?.need??0}단</span>`:''
+  const conditions=n.requirements.map(r=>`<span class="skill-requirement ${r.met?'is-met':'is-unmet'}">${esc(rmsg(byId.get(r.from)!.name))} <b>${tr('raid.tree.rank',{a:r.have,b:r.need})}</b></span>`).join('')
+  const gate=n.gate?`<span class="skill-requirement ${n.gate.met?'is-met':'is-unmet'}">${tr('raid.tree.gate')} <b>${tr('raid.tree.times',{a:n.gate.have,b:n.gate.need})}</b></span>`:''
+  const any=n.kind==='ult'?`<span class="skill-any">${tr('raid.tree.any',{n:n.requirements[0]?.need??0})}</span>`:''
   const color=n.branch?BRANCH_COLOR[n.branch]:'#ead298',locked=!n.open&&!n.rank
-  return `<div class="${treeNodeClasses(n)} skill-node tree-${n.kind}" ${data} data-tree-id="${n.id}" data-branch="${n.branch??''}" data-gate-have="${n.gate?.have??0}" data-gate-need="${n.gate?.need??0}" role="button" tabindex="0" aria-label="${esc(n.name)} 설명 보기, ${n.rank}/${n.max}단계${n.offered?', 지금 고를 수 있습니다':locked?', 잠겨 있습니다':''}" style="--tree-color:${color}"><span class="tree-node-picture">${art}${locked?'<span class="skill-lock" aria-hidden="true">🔒</span>':''}</span><span class="skill-node-copy"><b class="skill-node-name">${esc(n.name)}</b><span class="tree-rank skill-node-rank">${n.rank}/${n.max}</span><small class="skill-node-conditions">${any}${conditions}${gate}</small></span></div>`
+  return `<div class="${treeNodeClasses(n)} skill-node tree-${n.kind}" ${data} data-tree-id="${n.id}" data-branch="${n.branch??''}" data-gate-have="${n.gate?.have??0}" data-gate-need="${n.gate?.need??0}" role="button" tabindex="0" aria-label="${esc(tr('raid.tree.aria',{name:rmsg(n.name),a:n.rank,b:n.max}))}${n.offered?tr('raid.tree.canPick'):locked?tr('raid.tree.locked'):''}" style="--tree-color:${color}"><span class="tree-node-picture">${art}${locked?'<span class="skill-lock" aria-hidden="true">🔒</span>':''}</span><span class="skill-node-copy"><b class="skill-node-name">${esc(rmsg(n.name))}</b><span class="tree-rank skill-node-rank">${n.rank}/${n.max}</span><small class="skill-node-conditions">${any}${conditions}${gate}</small></span></div>`
  }
- const heads=m.branches.map(b=>`<h3 data-branch="${b.id}" style="color:${BRANCH_COLOR[b.id]}">${esc(b.name)}</h3>`).join('')
+ const heads=m.branches.map(b=>`<h3 data-branch="${b.id}" style="color:${BRANCH_COLOR[b.id]}">${esc(rmsg(b.name))}</h3>`).join('')
  const branches=m.branches.map(b=>`<section class="skill-branch" data-skill-branch="${b.id}">${b.tiers.map((row,t)=>`<div class="skill-tier" data-tier="${t}">${row.map(node).join('')}</div>`).join('')}</section>`).join('')
  const edges=m.edges.map(e=>`<path class="tree-edge ${e.met?'is-open':'is-closed'}" ${edgeData(e)} style="--edge-color:${byId.get(e.from)!.branch?BRANCH_COLOR[byId.get(e.from)!.branch!]:'#ead298'}"/>`).join('')
  // 65-BUILD 판은 갈래 넷 (설치) — 줄 수는 CSS 가 --branches 로 받는다

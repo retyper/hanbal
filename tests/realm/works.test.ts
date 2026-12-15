@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { advance } from '../../src/realm/season.ts'
-import { canWork, lotCap, lvOf, plotsOf, sitesOf, workBlocked, workCost, workLv, workMulAt, worksOf } from '../../src/realm/works.ts'
+import { canWork, lotCap, lvOf, plotsOf, sitesOf, workBlocked, workCost, workLv, workMulAt, workTurnsOf, worksOf } from '../../src/realm/works.ts'
 import { P } from '../../src/tune/params.ts'
 import type { Order, Realm } from '../../src/realm/types.ts'
 
@@ -34,6 +34,25 @@ describe('마을의 자리', () => {
     assert.equal(new Set(after).size, after.length)
     assert.deepEqual(plotsOf([{ what: 'paddy', lv: 1 }, { what: 'yard', lv: 2 }]), [0, 1]) // 옛 저장
     assert.deepEqual(plotsOf([{ what: 'paddy', lv: 1, at: 2 }, { what: 'yard', lv: 2, at: 2 }]), [2, 0]) // 겹친 값
+  })
+})
+
+describe('나라의 첫 일터는 그 달에 선다 (형 12-15 · 첫 두 달에 끝나는 일이 없었다)', () => {
+  it('첫째는 workFirstTurns · 둘째부터와 단 올리기는 제 달 수 · 두 곳을 함께 시키면 하나만 빠르다', () => {
+    let r = byeonhanMini(7)
+    for (const n of Object.values(r.nodes)) if (n.owner === r.player) r.nodes[n.id] = { ...n, sites: [], works: undefined } as typeof n
+    const have = (x: Realm): number => Object.values(x.nodes).filter((n) => n.owner === x.player).reduce((a, n) => a + sitesOf(n).length, 0)
+    assert.equal(have(r), 0)
+    assert.equal(workTurnsOf(r, r.player), P.realm.workFirstTurns)
+    assert.equal(workTurnsOf(r, r.player, 1, true), P.realm.workTurns, '이번 달에 다른 곳에도 시켰으면 둘째는 제 달 수')
+    assert.equal(workTurnsOf(r, r.player, 2), Math.round(P.realm.workTurns * P.realm.workLvTurnsMul))
+    r.stock[r.player]!.grain = 100000
+    r = advance(r, [work(r, 'paddy')]).next
+    assert.equal(have(r), 1, '다음 달 보고에 다 서 있다')
+    assert.equal(workTurnsOf(r, r.player), P.realm.workTurns)
+    r.stock[r.player]!.grain = 100000
+    r = advance(r, [work(r, 'yard', 1)]).next
+    assert.equal(have(r), 1, '둘째는 아직 짓는 중')
   })
 })
 

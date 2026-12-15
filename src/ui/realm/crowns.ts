@@ -3,12 +3,14 @@
  * 정복 승리에 쥐어야 할 도읍을 왕관으로 센다. 정복이 crownShowAt 몫을 넘으면
  *  - 위 깃발 줄 맨 앞에 왕관 줄(쥔 도읍만큼 금빛으로 켜짐)
  *  - 지도 위 아직 못 쥔 도읍마다 떠 있는 왕관
+ *  - 이야기 장은 처음부터, 목표 띠가 말하는 가까운 자리 둘 위에 (civ-rim/30 가4)
  *  - 도읍을 쥔 계절엔 그 고을에서 왕관이 날아와 줄에 박힌다
  * 판을 읽기만 한다 (절대 규칙 2) · 글 없이 그림으로 (메모리 show-not-read).
  */
 import { P } from '../../tune/params.ts'
 import type { Realm } from '../../realm/types.ts'
 import { winNeed } from './front.ts'
+import { nearGoals } from './goalband.ts'
 
 /** 정복 승리에 쓰는 도읍 셈 — 쥔 수 · 쥐어야 할 수 (배우는 판·이야기 장은 없다) */
 export function crownCount(r: Realm, me: string): { held: number; need: number } | null {
@@ -24,8 +26,9 @@ export function crownPhase(r: Realm, me: string): boolean {
   return c !== null && c.need > 0 && c.held / c.need >= P.realm.crownShowAt && c.held < c.need
 }
 
-/** 지도에 왕관을 띄울 도읍 — 남의 도읍 가운데 아직 우리가 못 쥔 것 */
+/** 지도에 왕관을 띄울 곳 — 장이면 목표 띠의 가까운 자리 둘, 자유 판이면 남의 도읍 가운데 아직 우리가 못 쥔 것 */
 export function crownTargets(r: Realm, me: string): ReadonlySet<string> {
+  if (r.scenario !== undefined && me === r.player) return new Set(nearGoals(r).map((x) => x.node))
   if (!crownPhase(r, me)) return new Set()
   return new Set(Object.values(r.factions).map((f) => f.capital).filter((c) => r.nodes[c] !== undefined && r.nodes[c]!.owner !== me))
 }

@@ -227,6 +227,17 @@ export function workEffect(what: WorkWhat, lv: number): string {
   }
 }
 
+/**
+ * 일터가 서는 데 걸리는 달. 나라의 **첫 일터**만 workFirstTurns(한 달) — 첫 두 달은 서른 판 모두 끝나는 일이 없었다
+ * (형 12-15 문명 글 「시작하면 할 일이 바쁨」 · civ-rim/30 가2-1). 남의 나라도 같다
+ * queued = 이번 달에 이미 시킨 다른 일터가 있나 (화면이 두 곳을 다 한 달이라고 적지 않게)
+ */
+export function workTurnsOf(r: Realm, faction: string, lv = 1, queued = false): number {
+  const R = P.realm
+  const first = lv === 1 && !queued && !(r.works ?? []).some((w) => w.faction === faction) && !Object.values(r.nodes).some((n) => n.owner === faction && sitesOf(n).length > 0)
+  return Math.max(1, Math.round(first ? R.workFirstTurns : R.workTurns * (lv > 1 ? R.workLvTurnsMul : 1)))
+}
+
 /** 그 나라가 가진 이 일터 가운데 가장 높은 단 (없으면 0) */
 export function bestWorkLv(r: Realm, faction: string, what: WorkWhat): number {
   let best = 0

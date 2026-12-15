@@ -31,6 +31,7 @@ import { HAEBI_IDLE } from '../../tune/params.ts'
 import { AWAKEN_ART } from '../../realm/data/awaken-art.ts'
 import { STAT_NAME } from '../../realm/data/prose.ts'
 import type { Hero } from '../../realm/types.ts'
+import { nm } from '../../i18n/roman.ts'
 
 /** 링 한 칸의 장수 — 그림 주소 · 정보 · 전투 띠 (다 만들어서 넘긴다) */
 export interface RingHero {
@@ -123,7 +124,7 @@ export function ringFaces(art: string, bust: string | undefined, awake: boolean)
 export function ringCard(art: string, x: { readonly id: string; readonly name: string; readonly nameHtml: string; readonly from: string; readonly lv: number | null; readonly body: Hero | undefined; readonly awake: boolean }): RingHero {
   const body = x.body
   return {
-    id: x.id, name: x.name, nameHtml: x.nameHtml, from: x.from, lv: x.lv,
+    id: x.id, name: x.name, nameHtml: x.nameHtml, from: nm(x.from), lv: x.lv,
     ...ringFaces(art, bustOf(x.id), x.awake),
     stats: body !== undefined ? STATS.map((s) => [STAT_NAME[s], body[s]] as const) : [],
     sprite: body !== undefined ? art + genArtOf(generalSprite({ ...body, ascended: x.awake, awakeningLook: x.awake })).file : null,

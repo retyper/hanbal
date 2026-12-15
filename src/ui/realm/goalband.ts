@@ -8,7 +8,7 @@ import { goalState, seasonsLeft } from '../../realm/scenario.ts'
 import type { Goal, Realm } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { t, type Key } from '../../i18n/index.ts'
-import { rn } from '../../i18n/roman.ts'
+import { nm, rn } from '../../i18n/roman.ts'
 
 const native = (n: number): string => (n === 0 ? '' : n >= 1 && n <= 10 ? t(`gb.n.${n}` as Key) : String(n))
 
@@ -21,11 +21,49 @@ function goalLabel(r: Realm, g: Goal): string {
       if (g.take === true) return t('gb.takeAll', { names })
       return t(g.how === 'ally' ? 'gb.ally' : g.how === 'tribute' ? 'gb.tribute' : 'gb.allyOrTribute', { names })
     }
-    case 'fell': return t('gb.fell', { name: r.heroes[g.hero]?.name ?? g.hero })
+    case 'fell': return t('gb.fell', { name: nm(r.heroes[g.hero]?.name ?? g.hero) })
     case 'event': return g.id
     case 'survive': return t('goal.survive', { n: g.seasons })
     case 'trade': return t('gb.trade', { n: native(g.partners) })
   }
+}
+
+/** 지도 위 그 자리에 뜨는 왕관과 같은 그림 (crowns.ts) */
+const GOAL_ICON = `${import.meta.env?.BASE_URL ?? '/'}realm/icon/crown-gold.png`
+
+/** 한 목표에서 아직 못 이룬 자리 — 고을이면 그 고을, 나라면 그 도읍, 장수면 그 장수가 선 곳 */
+function targetsOf(r: Realm, g: Goal): string[] {
+  const me = r.player
+  if (g.kind === 'hold') return g.nodes.filter((id) => r.nodes[id] !== undefined && r.nodes[id]!.owner !== me)
+  if (g.kind === 'submit') return g.factions.filter((f) => r.factions[f] !== undefined && !goalState({ ...r, scenario: { id: '', win: [] } } as Realm, { ...g, factions: [f] }).done).flatMap((f) => r.factions[f]?.capital ?? [])
+  if (g.kind === 'fell') { const a = Object.values(r.armies).find((x) => x.hero === g.hero); const at = a?.at ?? r.factions[r.heroes[g.hero]?.faction ?? '']?.capital; return at != null ? [at] : [] }
+  return []
+}
+
+/**
+ * 가까운 자리 — 남은 목표 가운데 우리 땅에서 가장 가까운 둘과 걸음 수 (형 12-15 「뭘로 승리하는지 늘 분명해야」 · civ-rim/30 가3).
+ * 하나만 짚지 않는다: 고르는 것은 손님 몫. 걸음은 길로 잰다
+ */
+export function nearGoals(r: Realm, take = 2): Array<{ readonly node: string; readonly steps: number }> {
+  const sc = r.scenario ?? chapterOfRegion(r.region ?? 'byeonhan-mini')?.scenario
+  if (sc === undefined || r.outcome !== undefined && r.outcome !== null) return []
+  const left = new Set(sc.win.flatMap((g) => targetsOf(r, g)))
+  if (left.size === 0) return []
+  const steps = new Map<string, number>()
+  let front = Object.values(r.nodes).filter((n) => n.owner === r.player).map((n) => n.id).sort()
+  for (const id of front) steps.set(id, 0)
+  for (let k = 1; front.length > 0; k++) {
+    const next: string[] = []
+    for (const e of Object.values(r.edges)) for (const [a, b] of [[e.a, e.b], [e.b, e.a]] as const) if (steps.get(a) === k - 1 && !steps.has(b)) { steps.set(b, k); next.push(b) }
+    front = next
+  }
+  return [...left].filter((id) => (steps.get(id) ?? 0) > 0).map((node) => ({ node, steps: steps.get(node)! })).sort((a, b) => a.steps - b.steps || (a.node < b.node ? -1 : 1)).slice(0, take)
+}
+
+function nearHtml(r: Realm, esc: (s: string) => string): string {
+  const near = nearGoals(r)
+  if (near.length === 0) return ''
+  return `<div class="gnear" title="${t('gb.near')}"><img src="${GOAL_ICON}" alt="${t('gb.near')}">${near.map((x) => `<button class="gnr" data-act="goal-at" data-to="${x.node}">${esc(rn(r.nodes[x.node]!.name))} <small>${t('gb.steps', { n: x.steps })}</small></button>`).join('')}</div>`
 }
 
 /**
@@ -40,8 +78,9 @@ export function goalBandHtml(r: Realm, esc: (s: string) => string, folded = fals
   const states = sc.win.map((g) => done || goalState({ ...r, scenario: sc }, g).done)
   const marks = states.map((ok) => (ok ? '◆' : '◇')).join('')
   let h = `<button class="gbh" data-act="goal-fold" aria-expanded="${folded ? 'false' : 'true'}"><small>${chapterTag(ch.n)}</small><b>${esc(ch.name)}</b><span class="gmk">${folded ? marks : ''}</span><i class="gfold">${folded ? '▸' : '▾'}</i></button>`
-  if (folded) return h
-  return h + goalRowsHtml(r, esc)
+  // 접어도 가까운 자리 둘은 남는다 — 다음에 어디로 갈지는 늘 보인다
+  if (folded) return h + nearHtml(r, esc)
+  return h + goalRowsHtml(r, esc) + nearHtml(r, esc)
 }
 
 /** 장의 목표 줄들 — 좌상단 띠와 나라 판의 「이 장의 승리 조건」이 같이 쓴다 */
@@ -98,5 +137,9 @@ export const GOAL_CSS = `
 .ap :is(.goalb, .chapg) .gbr.gleft { color: #c8bea8; } .ap :is(.goalb, .chapg) .gbr.gleft.warn { color: #f0a080; }
 .ap :is(.goalb, .chapg) .gbar { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: #0007; overflow: hidden; }
 .ap :is(.goalb, .chapg) .gbar > i { display: block; height: 100%; background: linear-gradient(90deg, #8a6a3a, #e8c070); }
+.ap .goalb .gnear { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 5px 0 2px; }
+.ap .goalb .gnear > img { width: 20px; height: 15px; object-fit: contain; }
+.ap .goalb .gnr { padding: 4px 5px; white-space: nowrap; border: 1px solid #8a7347; border-radius: 6px; background: #1b1410cc; color: #f3e6c8; font: inherit; font-size: 11.5px; cursor: var(--cur-ptr, pointer); }
+.ap .goalb .gnr small { color: #e8c070; font-size: 11px; } .ap .goalb .gnr:active { background: #3a2a16; }
 .ap.choosing .goalb { display: none; }
 `

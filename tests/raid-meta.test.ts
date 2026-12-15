@@ -227,5 +227,7 @@ test('출전 시각은 실제 수치: 스테이지 두목19분·제한20분30초
   const { readFileSync } = await import('node:fs')
   const src = readFileSync(new URL('../src/raid-main.ts', import.meta.url), 'utf8')
   assert.ok(!/15분 가까이|20분을 버티고/.test(src))
-  assert.match(src, /\$\{bossMinute\(\)\}분을 버틴 뒤 오는 두목/)
+  assert.match(src, /t\('raid\.m\.briefStage', \{ m: bossMinute\(\) \}\)/)
+  const { ko } = await import('../src/i18n/ko.ts')
+  assert.match((ko as Record<string, string>)['raid.m.briefStage']!, /\{m\}분을 버틴 뒤 오는 두목/)
 })

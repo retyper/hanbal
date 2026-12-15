@@ -197,7 +197,7 @@ html, body { overscroll-behavior: none; }
 .stage-pick img.emblem.got{filter:drop-shadow(0 0 8px #ffcf6a99);background:none;border:0}
 .stage-pick button:disabled img.emblem{filter:grayscale(1) brightness(.3)}
 /* 스테이지 다섯 (11-16): 좁은 화면에선 잠긴 칸의 까닭 줄 대신 「잠김」 띠 — 줄이 늘어 출전 화면이 넘치지 않게 */
-.stage-pick button:disabled::after{content:'잠김';position:absolute;top:clamp(14px,4vh,30px);left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;color:#f0dfb0;background:#000a;border:1px solid #8a7550;padding:1px 6px;border-radius:4px;white-space:nowrap}
+.stage-pick button[data-lock]:disabled::after{content:attr(data-lock);position:absolute;top:clamp(14px,4vh,30px);left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;color:#f0dfb0;background:#000a;border:1px solid #8a7550;padding:1px 6px;border-radius:4px;white-space:nowrap}
 @media(orientation:portrait) and (max-width:700px),(orientation:landscape) and (max-height:600px){.stage-pick button:disabled small{display:none}.stage-pick .emblem,.stage-pick img.emblem{width:clamp(30px,6.5vh,52px);height:clamp(30px,6.5vh,52px)}.stage-pick button{padding:5px 3px}}
 @media(orientation:landscape) and (max-height:420px){#menu .controls{display:none}.stage-pick .emblem,.stage-pick img.emblem{width:clamp(26px,8vh,34px);height:clamp(26px,8vh,34px)}.stage-pick button:disabled::after{top:8px}}
 #overlay:has(>.panel.result){background:#050d13d9;backdrop-filter:none}

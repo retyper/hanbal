@@ -469,7 +469,7 @@ function campaignPrologue(k: FrontKit, r: Realm, ch: Chapter, intro: CampaignInt
   const speaker = who >= 0 ? r.heroes[intro.cast[who]!] : undefined
   const title = `<header class="stitle${step === 0 && beat === 0 ? ' big' : ''}" aria-hidden="true"><small>${k.esc(ch.era)}</small><h2>${k.esc(ch.name)}</h2></header>`
   const bottom = order
-    ? `<div class="sorder" data-opening-target="${intro.first.target}"><small>${t('fr.goalTag')}</small><strong>${k.esc(openingHint(r, intro.first))}</strong><p>${k.esc(ch.goal)}</p>`
+    ? `<div class="sorder" data-opening-target="${intro.first.target}"><small>${t('fr.goalTag')}</small><strong>${k.esc(ch.goal)}</strong><p><em>${t('fr.firstMove')}</em> ${k.esc(openingHint(r, intro.first))}</p>`
       + `<button class="btn pri big" data-act="pl-next">${korean ? '지도 펼치기' : 'Open the map'}</button></div>`
     : `<div class="sbox ${who === 0 ? 'l' : 'r'}"><b class="sname">${k.esc(rn(speaker?.name ?? ''))}</b>`
       + `<p>${k.esc(introLine(words[who]!))}</p><i class="snext" aria-hidden="true"></i></div>`
@@ -1206,7 +1206,8 @@ export const FRONT_CSS = `
 .ap .prologue.talk .sorder { position: absolute; z-index: 5; inset: auto 0 max(10px, env(safe-area-inset-bottom)); margin: 0 auto; height: fit-content; max-height: calc(100% - 90px); overflow: hidden; width: min(520px, 62vw); box-sizing: border-box; text-align: center;
   padding: clamp(14px, 4vh, 26px) clamp(16px, 3vw, 28px); border: 1px solid #b98d56; background: #160f0cf2; box-shadow: 0 0 0 3px #120d0bcc, 0 14px 40px #000c; animation: ink .8s ease-out both; }
 .ap .prologue.talk .sorder small { color: #f0cf98; letter-spacing: .12em; font-size: clamp(13px, 3.2vh, 16px); }
-.ap .prologue.talk .sorder strong { display: block; margin: 4px 0 6px; color: #ffdd9b; font-size: clamp(18px, 5.4vh, 28px); font-weight: 400; font-family: var(--display); }
+.ap .prologue.talk .sorder strong { display: block; margin: 4px 0 6px; color: #ffdd9b; font-size: clamp(17px, 4.8vh, 25px); line-height: 1.3; word-break: keep-all; text-wrap: balance; font-weight: 400; font-family: var(--display); }
+.ap .prologue.talk .sorder p em { margin-right: 4px; color: #f0cf98; font-style: normal; }
 .ap .prologue.talk .sorder p { margin: 0 0 clamp(10px, 3vh, 18px); font-size: clamp(13px, 3.4vh, 16px); line-height: 1.5; color: #eadcc0; }
 @media (orientation: portrait) {
   .ap .prologue.talk .sfig { --fw: 60vw; }

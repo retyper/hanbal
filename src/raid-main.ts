@@ -38,7 +38,6 @@ import { HAEBI_KO as KO } from './tune/params.ts'
 import { powerIcon, installPowerHints, comboIcon, rankMark, treeInfo, BRANCH_COLOR } from './raid/power-ui.ts'
 import { KIT_BY_SPRITE } from './raid/kit-table.ts'
 import { cutBandHtml, cutHeroPath, ensureCutinBandCss, type CutBg } from './ui/cutin-band.ts'
-import { josa } from './core/josa.ts'
 import { hitPortrait, hitStrength, hitArtKey, hitKeyPath, warmHitArt } from './ui/hit-portrait.ts'
 import { raidSound } from './raid/sound.ts'
 import { flyPick, pickFrom } from './raid/pick-fly.ts'
@@ -86,7 +85,7 @@ import { skillTreeHtml, drawTreeLinks, flashTreeParents, highlightTreePath } fro
 import { guardMedia } from './ui/media-guard.ts'
 import { haptics } from './ui/haptics.ts'
 /** 금은 글자 대신 동전 그림 (형 11-19 「금도 아이콘으로 해야겠음 텍스트 말고」) */
-const COIN = `<img class="coin" src="${import.meta.env.BASE_URL}realm/raid/coins.png" alt="금" draggable="false">`
+const COIN = `<img class="coin" src="${import.meta.env.BASE_URL}realm/raid/coins.png" alt="${t('raid.m.gold')}" draggable="false">`
 guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
 
 const root = document.querySelector<HTMLDivElement>('#raid')!
@@ -122,6 +121,12 @@ const entryHero = rosterHero ?? (sprite === HAESOL.sprite ? HAESOL : sprite === 
 const heroName = pn(query.get('name') ?? entryHero?.name ?? HAEBI.name)
 const HERO = { name: esc(heroName), bust: query.get('bust') ?? entryHero?.bust ?? HAEBI.bust, home: esc(query.get('home') ?? entryHero?.home ?? HAEBI.home),
   awake: query.get('awake') ?? entryHero?.awake, video: query.has('bust') ? query.get('video') === '1' : entryHero?.video ?? true }
+/** 「백제의 장수」 — 영어 화면이면 Hero of Baekje (본편이 넘긴 글 · raid/link.ts 명부) */
+function homeL(s: string): string {
+  if (lang() !== 'en') return s
+  const m = /^(.+)의 장수$/.exec(s)
+  return m === null ? pn(s) : m[1] === '떠돌이' ? t('raid.m.wander') : t('raid.m.home', { f: pn(m[1]!) })
+}
 /** 묶음 이름·무기·비기 — 영어 화면이면 영어 (판 규칙의 KITS 는 그대로 · i18n/raid.ts) */
 const fan = usesFan(sprite, kit)
 const fanLabel = lang() === 'en'
@@ -164,9 +169,9 @@ const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec 
 const hardNow = () => mode === 'stage' && !jinwiTale && meta.hardOn && hardOpen(meta, stage)
 const runOpts = (): RaidOpts => ({ ...(basicFile(sprite,kit) ? {basicMotion:true as const} : {}), ...(mode === 'stage' && stage === 'forest' ? {shopProgression:true as const} : {}), survivorPace: true, skillMotion: true, ...(isRepresentative(sprite,kit) ? { representativeImpact:true as const, extendedPose:true as const, ...((kit==='dagger'||kit==='sword')?{fixedLanding:true as const}:{}) } : {}), ...(kit === 'spear' && sprite === 'haesol' ? { finishSpearCast: true as const, weightedSpear: true as const, spearLaunch: true as const } : {}), ...mode === 'stage' ? { stage, shortRun: true, ...(!jinwiTale ? { pacedGrowth: true as const } : {}), ...(hardNow() ? { hard: true as const } : {}), bonus: jinwiTale ? {} : activeShop(meta), ...(jinwiTale ? { jinwiTale: true as const } : {}) } : {}, ...mode === 'trial' ? { awaken: false, simRules: '53B' as const } : { permanentAwake: awakening.permanentAwake, appearanceAwake: awakening.appearanceAwake, simRules: mode === 'stage' ? raidRulesForStage(stage) : '56B' as const }, mastery, kitRules: KIT_RULES, thornRules: THORN_RULES, ...(kit === 'whip' ? { whipStyle: whipStyleOf(sprite) } : {}), ...(mode === 'stage' ? { chestRules: CHEST_RULES, mapRules: MAP_RULES, blockRules: SOLID_RULES, anchorRules: ANCHOR_RULES, phantomRules: PHANTOM_RULES, buffRules: BUFF_RULES, breakRules: BREAK_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, capRules: CAP_RULES, bossChestRules: BOSSCHEST_RULES, buildUpRules: BUILDUP_RULES, awakeCapRules: AWAKECAP_RULES, bossDuelRules: BOSSDUEL_RULES, bossHitRules: BOSSHIT_RULES, wallRules: WALL_RULES, paceRules: PACE_RULES, gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, breachRules: BREACH_RULES, autoRebuild: true, smoothGiantSteps: true } : {}) })
 const newRun = (seed: number, opts: RaidOpts = runOpts()) => { const r = createHaebi(seed, mode, kit, opts); if (r.message.endsWith('첫 조합을 향해')) { r.message = ''; r.messageTime = 0 }  /* 시작 군말 띠는 걷는다 (형 11-16) */ return r }
-root.innerHTML = `<div id="layout"><header><div><small>장수 열전 · 독립 모드</small><h1>${HERO.name} <em>${K.title}</em></h1></div><div id="hud"><small id="phase"></small><b id="clock"></b></div><div class="head-actions"><button id="pause" disabled aria-label="${t('raid.pause.aria')}">Ⅱ</button></div></header>
-<aside id="character"><div id="portrait-media"><img id="hero-portrait" src="${import.meta.env.BASE_URL}realm/bust-hd/${HERO.bust}.jpg" alt="${HERO.name} 원화"><video id="hero-video" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" hidden aria-label="각성 ${HERO.name} 영상"></video><button id="portrait-toggle" type="button" aria-label="${t('raid.portrait.still')}" aria-controls="hero-portrait hero-video" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 0 0-13.6-5.7L4 7m0-4v4h4M4 14a8 8 0 0 0 13.6 5.7L20 17m0 4v-4h-4"/></svg></button></div><div class="portrait-title"><span>${HERO.home}</span><b id="rank-title">${HERO.name}</b></div><div id="reaction">${weapon} 하나로 시작하는 열전</div><div id="combo-badges"></div><i class="frame-knots"></i></aside>
-<main><section id="menu"><span class="eyebrow">${jinwiTale ? t('rb.jinwi.title') : '장수 열전'}</span><h2>${HERO.name}<em>${K.title}</em></h2><p>능력을 고르고 두 힘을 묶어, ${bossMinute()}분을 버틴 뒤 오는 두목을 쓰러뜨리세요.</p><div class="journey"><span><b>01</b> 붉은 고리를 피하고</span><span><b>02</b> 두 힘을 묶어</span><span><b>03</b> 두목을 잡습니다</span></div><button id="start" class="primary" disabled aria-label="불러오는 중"><i class="load-dots" aria-hidden="true"><b></b><b></b><b></b></i></button><p class="controls">이동 WASD·방향키·화면 누르기 · 회피 Shift · 비기 Space · 투지 E · 배속 X · 일시정지 Esc</p><p class="note">본편의 병력과 따로인 한 판입니다.</p></section>
+root.innerHTML = `<div id="layout"><header><div><small>${t('raid.pause.eyebrow')}</small><h1>${HERO.name} <em>${K.title}</em></h1></div><div id="hud"><small id="phase"></small><b id="clock"></b></div><div class="head-actions"><button id="pause" disabled aria-label="${t('raid.pause.aria')}">Ⅱ</button></div></header>
+<aside id="character"><div id="portrait-media"><img id="hero-portrait" src="${import.meta.env.BASE_URL}realm/bust-hd/${HERO.bust}.jpg" alt="${t('raid.m.still', { name: HERO.name })}"><video id="hero-video" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" hidden aria-label="${t('raid.m.video', { name: HERO.name })}"></video><button id="portrait-toggle" type="button" aria-label="${t('raid.portrait.still')}" aria-controls="hero-portrait hero-video" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 0 0-13.6-5.7L4 7m0-4v4h4M4 14a8 8 0 0 0 13.6 5.7L20 17m0 4v-4h-4"/></svg></button></div><div class="portrait-title"><span>${homeL(HERO.home)}</span><b id="rank-title">${HERO.name}</b></div><div id="reaction">${t('raid.m.say0', { weapon })}</div><div id="combo-badges"></div><i class="frame-knots"></i></aside>
+<main><section id="menu"><span class="eyebrow">${jinwiTale ? t('rb.jinwi.title') : t('raid.pause.eyebrow')}</span><h2>${HERO.name}<em>${K.title}</em></h2><p>${t('raid.m.brief', { m: bossMinute() })}</p><div class="journey"><span><b>01</b> ${t('raid.m.step1')}</span><span><b>02</b> ${t('raid.m.step2')}</span><span><b>03</b> ${t('raid.m.step3')}</span></div><button id="start" class="primary" disabled aria-label="${t('raid.m.loading')}"><i class="load-dots" aria-hidden="true"><b></b><b></b><b></b></i></button><p class="controls">${t('raid.m.keys')}</p><p class="note"></p></section>
 <section id="play" hidden><div id="arena"><canvas id="field" width="${C.width}" height="${C.height}" aria-label="${t('raid.hud.field', { name: HERO.name })}"></canvas><div id="combat-hud"><div class="health-line"><b>${HERO.name}</b><span id="buff-row" hidden></span><span id="health">180 / 180</span></div><div class="bar hp"><span class="hp-track"><i id="hp-fill"></i><em id="hp-chunk"></em><b id="hp-ward" hidden></b></span></div><div id="wake-bar" class="grit" aria-label="${t('raid.hud.gritBar')}"><i id="wake-fill"></i></div><div id="loadout" aria-label="${t('raid.hud.loadout')}"></div></div><div id="score"><b id="kills"></b><small>${t('raid.hud.kills')}</small><b id="level"></b></div><div id="xp-bar" class="bar xp" data-max="${CAP_VIEW.max}"><i id="xp-fill"></i></div><div id="announcement" aria-live="polite"></div><div id="streak"></div><footer><button id="wake" class="grit" hidden aria-label="${t('raid.hud.gritKey')}"><b>${t('raid.hud.grit')}</b><small>E</small></button><span id="hint">${t('raid.hud.hint')}</span><button id="dash">${t('raid.hud.dash')}</button><button id="skill" class="primary" data-kit="${kit}">${t('raid.hud.skillKey', { name: K.skill })}</button></footer><div id="stick" hidden aria-hidden="true"><i></i></div><i class="frame-knots"></i></div></section></main></div><div id="power-tooltip" role="tooltip" hidden></div><div id="overlay" hidden></div>`
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const endingMediaHost = document.createElement('div')
@@ -186,8 +191,8 @@ let giantZoomRestore: number | null = null
 let giantAutoFraming = false
 let giantFitZoom: number = GIANT.cameraZoom
 function restoreGiantZoom() { giantAutoFraming = false; if (giantZoomRestore !== null) { cam.level = giantZoomRestore; giantZoomRestore = null; paintZoom() } }
-const giantResultLine = () => { const g = giantHUD(run); return run.state === 'lost' && g ? `<p>보스 남은 체력 ${Math.ceil(100 * Math.max(0, g.hp) / g.max)}%</p>` : '' }
-root.insertAdjacentHTML('beforeend', `<div id="rotate-guide" hidden><div><span style="font-size:44px">↻</span><h2>폰을 가로로 돌려 주세요</h2><p>확대 ${josa(HERO.name, '과', '와')} 전장을 함께 보며 싸웁니다.<br>회전하는 동안 전투는 멈춰 있습니다.</p></div></div>`)
+const giantResultLine = () => { const g = giantHUD(run); return run.state === 'lost' && g ? `<p>${t('raid.m.bossHp', { n: Math.ceil(100 * Math.max(0, g.hp) / g.max) })}</p>` : '' }
+root.insertAdjacentHTML('beforeend', `<div id="rotate-guide" hidden><div><span style="font-size:44px">↻</span><h2>${t('raid.m.rotate')}</h2><p>${t('raid.m.rotateNote')}</p></div></div>`)
 /** 비기 컷인 띠의 기운 바탕 — 묶음마다 (fx/skill/bg/<결>.webp) */
 const KIT_BG: Record<Kit, CutBg> = { axe: 'earth', bow: 'arrow', spear: 'wind', sword: 'bolt', dagger: 'shadow', magic: 'spirit', sling: 'earth', whip: 'wind' }
 ensureCutinBandCss()
@@ -244,7 +249,7 @@ function warmCutinInArena() {
   warmDom($('arena'), [firstCutinLayer()], true).then(ok => { cutinWarm = ok })
 }
 function skipCutin() { bigCutin.clear(); cutinUntil = 0; if (!$('skill-cutin').hidden) { $('skill-cutin').hidden = true; $('skill-cutin').innerHTML = ''; cutinUntil = 0 } }
-$('pause').insertAdjacentHTML('beforebegin', '<button id="fullscreen" type="button">전체화면</button>')
+$('pause').insertAdjacentHTML('beforebegin', `<button id="fullscreen" type="button">${t('raid.full')}</button>`)
 const fullscreenButton = $<HTMLButtonElement>('fullscreen')
 fullscreenButton.textContent = '⛶'
 fullscreenButton.setAttribute('aria-label', t('raid.full'))
@@ -352,38 +357,38 @@ speedBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropag
 speedBtn.addEventListener('click', e => { if (e.detail === 0) cycleSpeed(); speedBtn.blur() })   // 키보드로 눌렀을 때만
 speedBtn.addEventListener('animationend', () => speedBtn.classList.remove('pop'))
 paintSpeed()
-if (campaignToken) root.querySelector('header small')!.textContent = `본편 · ${HERO.name}의 열전`
+if (campaignToken) root.querySelector('header small')!.textContent = t('raid.m.tale', { name: HERO.name })
 if (trialToken) {
   document.body.classList.add('campaign-trial')
-  root.querySelector('header small')!.textContent = `본편 · ${HERO.name}의 각성 시련`
-  $('menu').querySelector('.note')!.textContent = `두목을 쓰러뜨리고 돌아가면 본편의 ${josa(HERO.name, '이', '가')} 각성합니다.`
+  root.querySelector('header small')!.textContent = t('raid.m.trial', { name: HERO.name })
+  $('menu').querySelector('.note')!.textContent = t('raid.m.trialNote', { name: HERO.name })
 }
 if (mode === 'vanguard') {
   document.body.classList.add('campaign-vanguard')
-  root.querySelector('header small')!.textContent = '본편 합전 · 선봉에 서기'
-  $('menu').querySelector('h2')!.innerHTML = awakening.permanentAwake ? '각성의 힘으로<br><em>본대가 나아갈 길을 열어라.</em>' : '선봉에 서서<br><em>본대가 나아갈 길을 열어라.</em>'
-  $('menu').querySelector('p')!.textContent = `${(([a, b]) => `${josa(a!, '과', '와')} ${josa(b!, '을', '를')}`)(kitCombos(kit).filter(c => c.kit === kit).map(c => c.name))} 갖추고 출전합니다. 최대 3분 동안 전위대장 셋을 격파하세요.`
-  $('menu').querySelector('.journey')!.innerHTML = '<span><b>1 돌파</b> 적 앞줄 −4% · 아군 힘 +35%</span><span><b>2 돌파</b> −8% · +55%</span><span><b>3 돌파</b> −12% · +75%</span>'
-  $('menu').querySelector('.note')!.textContent = '한 전투에 한 번. 돌파 후 이번 합의 앞줄 싸움에 반영됩니다. 중도 귀환·패배도 확보한 성과는 유지되며 각성은 풀리지 않습니다.'
+  root.querySelector('header small')!.textContent = t('raid.m.van')
+  $('menu').querySelector('h2')!.innerHTML = `${t(awakening.permanentAwake ? 'raid.m.vanAwake' : 'raid.m.vanLead')}<br><em>${t('raid.m.vanOpen')}</em>`
+  $('menu').querySelector('p')!.textContent = (([a, b]) => t('raid.m.vanBrief', { a: a!, b: b! }))(kitCombos(kit).filter(c => c.kit === kit).map(c => rk(c.name)))
+  $('menu').querySelector('.journey')!.innerHTML = `<span><b>${t('raid.m.vanN', { n: 1 })}</b> ${t('raid.m.van1')}</span><span><b>${t('raid.m.vanN', { n: 2 })}</b> −8% · +55%</span><span><b>${t('raid.m.vanN', { n: 3 })}</b> −12% · +75%</span>`
+  $('menu').querySelector('.note')!.textContent = t('raid.m.vanNote')
 }
 /**
  * 본편으로 나가는 길 (11-19 형: 「열전에 닫기는 없애도 되지 않을까 · 정지하고 거기까지의 돈 얻는 거 확인하고 끝내야지」) — 본편 틀의 「닫기」는 없다.
  * 판 밖(출전 화면)은 「본편으로」 · 판 중에는 멈춤 → 물러나기 → 결과 → 「본편으로」. 선봉은 본편 쪽 「출전 취소」가 따로 있다 (raid/vanguard-bridge.ts)
  */
-const toRealm = window.parent !== window && mode !== 'vanguard' ? '<button id="to-realm">본편으로</button>' : ''
+const toRealm = window.parent !== window && mode !== 'vanguard' ? `<button id="to-realm">${t('raid.m.back')}</button>` : ''
 const leaveToRealm = () => location.replace('about:blank')   // 본편 틀이 about:blank 를 보면 닫는다 (app.ts openFrame)
 if (toRealm) $('menu').querySelector('.note')!.insertAdjacentHTML('beforeend', toRealm)
 $('menu').addEventListener('click', e => { if ((e.target as Element).closest('#to-realm')) leaveToRealm() })
 root.insertAdjacentHTML('beforeend', '<div id="shop" hidden></div>')
-const durationLabel = () => `${Math.floor(runDuration(run) / 60)}분${runDuration(run) % 60 ? ` ${Math.floor(runDuration(run) % 60)}초` : ''}`
+const durationLabel = () => runDuration(run) % 60 ? t('raid.m.minSec', { m: Math.floor(runDuration(run) / 60), s: Math.floor(runDuration(run) % 60) }) : t('raid.m.min', { m: runDuration(run) / 60 })
 const stageName = (id: StageId) => rk(baseStageName(id))
 function startLabel(): string {
   if (trialEntryClosed()) return t('raid.palisade.awake')
-  if (mode === 'vanguard') return `${awakening.permanentAwake ? '각성 ' : ''}${HERO.name} 출전 · 최대 3분`
+  if (mode === 'vanguard') return t('raid.m.go', { name: awakening.permanentAwake ? t('raid.m.awakeName', { name: HERO.name }) : HERO.name, d: t('raid.m.min', { m: 3 }) })
   if (jinwiTale) return t('raid.jinwi.start', { duration: clock(runDuration(run)) })
-  if (mode === 'trial') return `${HERO.name} 출전 · ${durationLabel()}`
+  if (mode === 'trial') return t('raid.m.goTrial', { name: HERO.name, d: durationLabel() })
   if (stage === 'palisade') return t('raid.palisade.start', { duration: clock(runDuration(run)) })
-  return `${stageName(stage)} 출전 · 최대 ${durationLabel()}`
+  return t('raid.m.goStage', { name: stageName(stage), d: durationLabel() })
 }
 /** 독립 열전 출전 화면: 스테이지 다섯(11-16 설원 고개·불타는 산성 더함 · 앞을 깨면 다음이 열림 · 깨면 휘장) + 금 + 상점 (형 11-16 다이센카식) */
 const STAGE_GLYPH: Record<string, string> = { forest: '林', ford: '灘', palisade: '柵', snow: '雪', fortress: '城' }
@@ -398,11 +403,11 @@ function renderStageMenu() {
   if (mode !== 'stage') return
   const menu = $('menu')
   const rules = raidRulesForStage(stage), giantTitle = rules === '55-IMUGI' ? GIANT_NAMES.imugi : rules === '55-TIGER' ? GIANT_NAMES.tiger : rules === '57-BULGASARI' ? GIANT_NAMES.bulgasari : rules === '55-GUMIHO' ? GIANT_NAMES.gumiho : rules === '55-SHAMAN' ? GIANT_NAMES.shaman : null
-  menu.querySelector('p')!.textContent = jinwiTale ? t('raid.jinwi.brief') : stage === 'palisade' ? t('raid.palisade.brief', { minute: bossMinute() }) : giantTitle ? `${clock(midbossTime(run))}의 중간 보스를 넘고 ${bossMinute()}분에 나타나는 ${josa(giantTitle, '을', '를')} 쓰러뜨리면 휘장을 받습니다. 쓰러져도 버틴 만큼 금을 받아 상점에서 영구 강화를 삽니다.` : `${bossMinute()}분을 버틴 뒤 오는 두목을 쓰러뜨리면 휘장과 많은 금을 받습니다. 쓰러져도 버틴 만큼 금을 받아 상점에서 영구 강화를 삽니다.`
+  menu.querySelector('p')!.textContent = jinwiTale ? t('raid.jinwi.brief') : stage === 'palisade' ? t('raid.palisade.brief', { minute: bossMinute() }) : giantTitle ? t('raid.m.briefGiant', { mid: clock(midbossTime(run)), m: bossMinute(), boss: rk(giantTitle) }) : t('raid.m.briefStage', { m: bossMinute() })
   const pick = menu.querySelector('.journey')!; pick.className = 'journey stage-pick'
   pick.innerHTML = jinwiTale ? '' : STAGE_ORDER.filter(id => !stageLocked || id === stage).map(id => {
     const open = stageOpen(meta, id) || stageLocked, best = meta.best[id]
-    return `<button data-stage="${id}" class="${id === stage ? 'on' : ''}" ${open ? '' : 'disabled title="앞 스테이지를 깨면 열립니다"'} aria-pressed="${id === stage}"><img class="emblem ${meta.cleared[id] ? 'got' : ''}" src="${import.meta.env.BASE_URL}realm/raid/emblem-${id}.png" alt="${STAGE_GLYPH[id]}"><b>${stageName(id)}</b><small>${!open ? '앞을 깨면 열립니다' : meta.cleared[id] ? '휘장 획득' : best ? `${best > runDuration(run) ? '이전 기록' : '최고'} ${clock(best)}` : '첫 도전'}</small>${hardCleared(meta, heroId, id) ? `<i class="hard-star" title="${t('raid.hard.star')}">★</i>` : ''}</button>`
+    return `<button data-stage="${id}" class="${id === stage ? 'on' : ''}" ${open ? '' : `disabled title="${t('raid.m.lockTip')}" data-lock="${t('raid.m.lock')}"`} aria-pressed="${id === stage}"><img class="emblem ${meta.cleared[id] ? 'got' : ''}" src="${import.meta.env.BASE_URL}realm/raid/emblem-${id}.png" alt="${STAGE_GLYPH[id]}"><b>${stageName(id)}</b><small>${!open ? t('raid.m.lockShort') : meta.cleared[id] ? t('raid.m.got') : best ? t(best > runDuration(run) ? 'raid.m.prev' : 'raid.m.best', { c: clock(best) }) : t('raid.m.first')}</small>${hardCleared(meta, heroId, id) ? `<i class="hard-star" title="${t('raid.hard.star')}">★</i>` : ''}</button>`
   }).join('')
   // 82-HARD 「험」 켜기 — 스테이지 칸 줄의 빈 두 칸에 (높이를 더 쓰지 않는다 · 깬 스테이지에서만 · 켜 둔 것은 meta 에 남는다)
   const hardOk = !jinwiTale && hardOpen(meta, stage), hardIsOn = hardOk && meta.hardOn
@@ -411,7 +416,7 @@ function renderStageMenu() {
   hardRow.innerHTML = `<button class="hard-tog${hardIsOn ? ' on' : ''}" aria-pressed="${hardIsOn}" ${hardOk ? '' : 'disabled'}><b>${t('raid.hard.name')}</b><span>${hardOk ? t('raid.hard.on') : t('raid.hard.locked')}</span></button>`
   hardRow.querySelector<HTMLButtonElement>('.hard-tog')!.onclick = () => { cancelBegin(); meta.hardOn = !meta.hardOn; saveMeta(meta); run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu() }
   pick.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(b => b.onclick = () => { cancelBegin(); stage = b.dataset.stage as typeof stage; run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu() })
-  menu.querySelector('.note')!.innerHTML = jinwiTale ? t('raid.jinwi.note') + toRealm : `<span class="gold-line">${COIN}<b>${meta.gold.toLocaleString()}</b></span><button id="open-shop">상점 · 영구 강화</button>${campaignToken ? '' : '<button id="open-heroes">장수 바꾸기</button>'}${toRealm}`
+  menu.querySelector('.note')!.innerHTML = jinwiTale ? t('raid.jinwi.note') + toRealm : `<span class="gold-line">${COIN}<b>${meta.gold.toLocaleString()}</b></span><button id="open-shop">${t('raid.m.shop')}</button>${campaignToken ? '' : `<button id="open-heroes">${t('raid.m.swap')}</button>`}${toRealm}`
   if (!jinwiTale) $('open-shop').onclick = () => { cancelBegin(); renderShop(); $('shop').hidden = false }
   if (!campaignToken) $('open-heroes').onclick = () => { cancelBegin(); $('shop').hidden = false; renderHeroes() }
   if (!$<HTMLButtonElement>('start').disabled) $('start').textContent = startLabel()
@@ -457,11 +462,11 @@ function renderHeroes() {
     const aw = looks(h.id), tw = DLC.trueWake && TRUE_WAKE.has(h.id), k = KITS[h.kit]
     const won = STAGE_ORDER.filter(s => (meta.heroes[h.id] ?? []).includes(s))
     return {
-      id: h.id, name: h.name, nameHtml: esc(h.name), from: h.home, lv: null, stats: [],
+      id: h.id, name: pn(h.name), nameHtml: esc(pn(h.name)), from: homeL(h.home), lv: null, stats: [],
       ...ringFaces(ART, h.bust, aw),
       sprite: ART + genArtOf(aw && h.awake ? h.awake : h.sprite).file,
-      extra: `<b class="rh-kit">${esc(k?.weapon ?? '')}</b>${k ? `<small class="rh-ult">${esc(k.skill)}</small>` : ''}${tw ? `<i class="tw${sealed(h.id) ? ' ok' : ''}">${sealed(h.id) ? '진 ✓' : '진'}</i>` : ''}${jackpotLine(h.id, 'rh-jp', 'small')}${won.map(s => `<img class="rh-em" src="${ART}raid/emblem-${s}.png" alt="${esc(stageName(s))}" title="${esc(stageName(s))} 휘장">`).join('')}`,
-      mark: tw ? (sealed(h.id) ? '진 ✓' : '진') : '',
+      extra: `<b class="rh-kit">${esc(rk(k?.weapon ?? ''))}</b>${k ? `<small class="rh-ult">${esc(rk(k.skill))}</small>` : ''}${tw ? `<i class="tw${sealed(h.id) ? ' ok' : ''}">${t('raid.m.true')}${sealed(h.id) ? ' ✓' : ''}</i>` : ''}${jackpotLine(h.id, 'rh-jp', 'small')}${won.map(s => `<img class="rh-em" src="${ART}raid/emblem-${s}.png" alt="${esc(stageName(s))}" title="${esc(t('raid.m.emblem', { name: stageName(s) }))}">`).join('')}`,
+      mark: tw ? t('raid.m.true') + (sealed(h.id) ? ' ✓' : '') : '',
     }
   })
   let pick = heroId
@@ -472,23 +477,23 @@ function renderHeroes() {
     if (h.awake) q.set('awake', h.awake)
     location.replace(`${location.pathname}?${q}`)
   }
-  const note = `본편에서 우리 장수가 되면 여기에 섭니다. ${DLC.trueWake ? `진 표시 장수는 ${josa(stageName(SEAL_STAGE), '을', '를')} 깨면 본편에서 진각성할 수 있습니다.` : '진각성은 추후 내려받을 묶음으로 준비 중입니다.'}`
+  const note = `${t('raid.m.pickNote')} ${DLC.trueWake ? t('raid.m.pickTrue', { name: stageName(SEAL_STAGE) }) : t('raid.m.pickDlc')}`
   const opts: RingOpts = {
     heroes, max: 1, picked: [pick], start: heroId,
-    text: { title: '데려갈 장수', party: '', prev: '이전 장수', next: '다음 장수', lv: n => String(n) },
-    top: `<div class="rh-top"><h4 class="hrg-title">데려갈 장수 <small>${list.length}명</small></h4><p class="rh-note">${esc(note)}</p></div>`,
+    text: { title: t('raid.m.pick'), party: '', prev: t('raid.m.pickPrev'), next: t('raid.m.pickNext'), lv: n => String(n) },
+    top: `<div class="rh-top"><h4 class="hrg-title">${t('raid.m.pick')} <small>${t('raid.m.pickN', { n: list.length })}</small></h4><p class="rh-note">${esc(note)}</p></div>`,
     // 한 명만 — 고리를 돌려 앞에 온 장수가 곧 고른 장수(아래 큰 단추 하나로 바꾼다) · 앞 장수를 한 번 더 누르면 바로 바꾼다. 예전엔 앞에 와도 눌러서 골라야 하고 단추를 또 눌러 두 번이었다
     frontPicks: true, onFront: id => { pick = id; paintGo() },
     onToggle: id => { if (id === pick) { choose(id); return [pick] } pick = id; paintGo(); return [pick] },
     onPicked: heroVoice,
   }
   $('shop').classList.add('hrgshop')
-  $('shop').innerHTML = `<div class="hrgscr">${ringHtml(opts)}<div class="hrg-go"><button id="close-shop">닫기</button><button id="hero-go" class="primary" hidden><span></span></button></div></div>`
+  $('shop').innerHTML = `<div class="hrgscr">${ringHtml(opts)}<div class="hrg-go"><button id="close-shop">${t('raid.m.close')}</button><button id="hero-go" class="primary" hidden><span></span></button></div></div>`
   const go = $<HTMLButtonElement>('hero-go')
   function paintGo() {
     const h = list.find(x => x.id === pick)
     go.hidden = !h || h.id === heroId
-    if (h) go.querySelector('span')!.textContent = `${josa(h.name, '으로', '로')} 바꾸기`
+    if (h) go.querySelector('span')!.textContent = t('raid.m.swapTo', { name: pn(h.name) })
   }
   go.onclick = () => choose(pick)
   $('close-shop').onclick = closeHeroes
@@ -501,14 +506,14 @@ let shopOffMode = false
 function renderShop() {
   heroRing?.dispose(); heroRing = null; $('shop').classList.remove('hrgshop')
   const fee = refundFee(meta), refundPoor = meta.spent > 0 && meta.gold < fee
-  $('shop').innerHTML = `<div class="panel shop"><small>장수 열전 · 판 밖 상점</small><h2>${COIN}${meta.gold.toLocaleString()}</h2><p>산 것은 다음 판부터 모든 장수에게 붙습니다. 되돌리기는 금을 내야 합니다.</p><div class="shop-grid${shopOffMode ? ' offmode' : ''}">${SHOP.map(it => {
+  $('shop').innerHTML = `<div class="panel shop"><small>${t('raid.m.shopHead')}</small><h2>${COIN}${meta.gold.toLocaleString()}</h2><p>${t('raid.m.shopNote')}</p><div class="shop-grid${shopOffMode ? ' offmode' : ''}">${SHOP.map(it => {
     const lv = meta.shop[it.key], max = shopMax(it.key), full = lv >= max, cost = full ? 0 : shopCost(it.key, lv), poor = !full && meta.gold < cost
     const off = meta.off.includes(it.key), tag = lv > 0 ? `<i class="shop-off${off ? '' : ' on'}" aria-hidden="true">${off ? t('raid.shop.offOff') : `${t('raid.shop.offOn')} ✓`}</i>` : ''
-    const face = `<img class="rune" src="${import.meta.env.BASE_URL}realm/raid/shop-${it.key}.png" alt="${it.glyph}"><b>${it.name} <i>${lv}/${max}</i></b><small>${it.desc(full ? lv : lv + 1)}</small>`
+    const face = `<img class="rune" src="${import.meta.env.BASE_URL}realm/raid/shop-${it.key}.png" alt="${it.glyph}"><b>${rk(it.name)} <i>${lv}/${max}</i></b><small>${rmsg(it.desc(full ? lv : lv + 1))}</small>`
     // 82-HARD 끄기 고르기 중이면 칸을 누르면 끄고 켠다 (사지 않는다 · 안 산 칸은 못 누른다)
     if (shopOffMode) return `<div class="shop-cell${off ? ' off' : ''}"><button data-buy="${it.key}" ${lv > 0 ? `aria-pressed="${!off}"` : 'aria-disabled="true" class="poor"'}>${face}<em>${lv > 0 ? (off ? t('raid.shop.offOff') : `${t('raid.shop.offOn')} ✓`) : '-'}</em></button>${tag}</div>`
-    return `<div class="shop-cell${off ? ' off' : ''}"><button data-buy="${it.key}" class="${full ? 'maxed' : poor ? 'poor' : ''}" ${full || poor ? 'aria-disabled="true"' : ''}>${face}<em>${full ? '다 올림' : poor ? `${COIN}${cost} · 모자람` : `${COIN}${cost}`}</em></button>${tag}</div>`
-  }).join('')}</div><div class="shop-actions"><button id="off-mode" class="${shopOffMode ? 'on' : ''}" aria-pressed="${shopOffMode}" ${Object.values(meta.shop).some(v => v > 0) ? '' : 'disabled'} title="${t('raid.shop.offHint')}">${t('raid.shop.offMode')}${shopOffMode ? ' ✓' : ''}</button><button id="refund" class="${refundPoor ? 'poor' : ''}" ${meta.spent ? '' : 'disabled'} ${refundPoor ? 'aria-disabled="true"' : ''} aria-label="전부 되돌리기 · 값 금 ${fee}${refundPoor ? ' · 모자람' : ''}"><i class="rf-ic" aria-hidden="true">↺</i>전부 되돌리기 <em>${COIN}${fee.toLocaleString()}${refundPoor ? ' · 모자람' : ''}</em></button><button id="close-shop" class="primary">닫기</button></div>${refundAsk(fee)}</div>`
+    return `<div class="shop-cell${off ? ' off' : ''}"><button data-buy="${it.key}" class="${full ? 'maxed' : poor ? 'poor' : ''}" ${full || poor ? 'aria-disabled="true"' : ''}>${face}<em>${full ? t('raid.m.maxed') : poor ? `${COIN}${cost} · ${t('raid.m.short')}` : `${COIN}${cost}`}</em></button>${tag}</div>`
+  }).join('')}</div><div class="shop-actions"><button id="off-mode" class="${shopOffMode ? 'on' : ''}" aria-pressed="${shopOffMode}" ${Object.values(meta.shop).some(v => v > 0) ? '' : 'disabled'} title="${t('raid.shop.offHint')}">${t('raid.shop.offMode')}${shopOffMode ? ' ✓' : ''}</button><button id="refund" class="${refundPoor ? 'poor' : ''}" ${meta.spent ? '' : 'disabled'} ${refundPoor ? 'aria-disabled="true"' : ''} aria-label="${t('raid.m.reset')} · ${t('raid.m.gold')} ${fee}${refundPoor ? ` · ${t('raid.m.short')}` : ''}"><i class="rf-ic" aria-hidden="true">↺</i>${t('raid.m.reset')} <em>${COIN}${fee.toLocaleString()}${refundPoor ? ` · ${t('raid.m.short')}` : ''}</em></button><button id="close-shop" class="primary">${t('raid.m.close')}</button></div>${refundAsk(fee)}</div>`
   // 금이 모자란 칸·되돌리기를 누르면 흔들린다 (못 하는 까닭 · 값 옆 「모자람」)
   const nudge = (b: HTMLElement) => { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge') }
   $('shop').querySelectorAll<HTMLButtonElement>('[data-buy]').forEach(b => b.onclick = () => {
@@ -518,7 +523,7 @@ function renderShop() {
     saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu()
     // 11-23 형 「상점 구매할 때도 제대로 사는 기분」 — 동전이 날아가 박히고 · 칸이 번쩍 · 금 숫자가 줄어든다 · 짤랑 (raid/shop-juice.ts)
     const to = $('shop').querySelector<HTMLElement>(`[data-buy="${key}"]`), level = meta.shop[key], maxed = level >= shopMax(key)
-    if (to) playBuyFx({ host: $('shop'), from, to, goldEl: $('shop').querySelector('.panel.shop h2'), oldGold, newGold: meta.gold, coinHtml: COIN, label: SHOP.find(it => it.key === key)?.name ?? '', level, maxed })
+    if (to) playBuyFx({ host: $('shop'), from, to, goldEl: $('shop').querySelector('.panel.shop h2'), oldGold, newGold: meta.gold, coinHtml: COIN, label: rk(SHOP.find(it => it.key === key)?.name ?? ''), level, maxed })
     sound.unlock(); sound.buy(buyArrive(level), maxed)
   })
   // 82-HARD 산 강화 끄기 고르기 — 누른 채면 칸을 눌러 끄고 켠다 (값 없음 · 금·산 단계 그대로)
@@ -533,7 +538,7 @@ function renderShop() {
 }
 /** 되돌리기를 묻는 상자 (브라우저 confirm 대신 · 그림 셈: 돌려받는 금 + · 내는 값 −) */
 function refundAsk(fee: number) {
-  return `<div id="refund-ask" class="refund-ask" role="dialog" aria-label="전부 되돌리기" hidden><div><b><i class="rf-ic" aria-hidden="true">↺</i>전부 되돌리기</b><p>되돌리면 금 ${josa(fee.toLocaleString(), '을', '를')} 냅니다.</p><div class="ask-sum"><span class="back">${COIN}<b>+${meta.spent.toLocaleString()}</b></span><span class="pay">${COIN}<b>−${fee.toLocaleString()}</b></span></div><div class="ask-acts"><button id="refund-no">그만두기</button><button id="refund-yes" class="primary">되돌리기</button></div></div></div>`
+  return `<div id="refund-ask" class="refund-ask" role="dialog" aria-label="${t('raid.m.reset')}" hidden><div><b><i class="rf-ic" aria-hidden="true">↺</i>${t('raid.m.reset')}</b><p>${t('raid.m.resetAsk', { n: fee.toLocaleString() })}</p><div class="ask-sum"><span class="back">${COIN}<b>+${meta.spent.toLocaleString()}</b></span><span class="pay">${COIN}<b>−${fee.toLocaleString()}</b></span></div><div class="ask-acts"><button id="refund-no">${t('raid.m.resetNo')}</button><button id="refund-yes" class="primary">${t('raid.m.resetYes')}</button></div></div></div>`
 }
 const canvas = $<HTMLCanvasElement>('field'), ctx = canvas.getContext('2d', { alpha: false })!   // 판은 늘 바탕을 다 칠한다 — 불투명이면 폰이 겹치기를 덜 한다
 const images = new Map<string, HTMLImageElement>(), keys = new Set<string>()
@@ -635,7 +640,7 @@ warmHitArt(hitArtUrl(false).url); if (awakening.permanentAwake) warmAwake()
 function renderAwakeningChoice() {
   let choice = document.getElementById('awakening-choice')
   if (!choice) {
-    $('start').insertAdjacentHTML('beforebegin', '<div id="awakening-choice" hidden><button id="awakening-look" role="switch" aria-checked="true">각성 모습</button><small>모습만 바뀝니다. 각성의 힘은 유지됩니다.</small><p id="awakening-error" role="status" hidden></p></div>')
+    $('start').insertAdjacentHTML('beforebegin', `<div id="awakening-choice" hidden><button id="awakening-look" role="switch" aria-checked="true">${t('raid.m.look')}</button><small>${t('raid.m.lookNote')}</small><p id="awakening-error" role="status" hidden></p></div>`)
     choice = $('awakening-choice')
     $('awakening-look').onclick = () => {
       if (live) return
@@ -690,7 +695,7 @@ onGameRotation(layoutTrial)
 let pendingSeed = vanguardToken ? Number(query.get('seed')) >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0]!
 const notifyVanguardStart = () => { if (vanguardToken) window.parent.postMessage({ type: 'hanbal.haebi.vanguard-start', token: vanguardToken }, location.origin) }
 const base = import.meta.env.BASE_URL + 'realm/'
-Promise.all([...imagePaths, ...heroArtFiles(), ...(jinwiTale ? ['icon/sol-boat.png'] : [])].map(path => new Promise<void>((resolve, reject) => { const img = new Image(); img.onload = () => { images.set(path, img); resolve() }; img.onerror = reject; img.src = base + path }))).then(async () => { await Promise.all(heroArtFiles().map(p => images.get(p)?.decode().catch(() => {}))); heroWarmKey = ''; prepareHeroRaster(cam.zoom); warmFx(images); baseArtReady = true; $<HTMLButtonElement>('start').disabled = trialEntryClosed(); $('start').textContent = startLabel(); renderStageMenu(); schedule(); setTimeout(warmFirstViews, WARM.afterMs) }).catch(() => { $('start').textContent = '그림을 불러오지 못했어요. 새로고침해 주세요.' })
+Promise.all([...imagePaths, ...heroArtFiles(), ...(jinwiTale ? ['icon/sol-boat.png'] : [])].map(path => new Promise<void>((resolve, reject) => { const img = new Image(); img.onload = () => { images.set(path, img); resolve() }; img.onerror = reject; img.src = base + path }))).then(async () => { await Promise.all(heroArtFiles().map(p => images.get(p)?.decode().catch(() => {}))); heroWarmKey = ''; prepareHeroRaster(cam.zoom); warmFx(images); baseArtReady = true; $<HTMLButtonElement>('start').disabled = trialEntryClosed(); $('start').textContent = startLabel(); renderStageMenu(); schedule(); setTimeout(warmFirstViews, WARM.afterMs) }).catch(() => { $('start').textContent = t('raid.m.artFail') })
 function resetInput() { keys.clear(); destination = null; stickEnd(); dashAt = skillAt = wakeAt = -9; acc = 0 }
 async function begin(sameSeed = false) {
   if (beginning || trialEntryClosed()) return
@@ -699,12 +704,12 @@ async function begin(sameSeed = false) {
   // 거대 보스 판은 그 보스의 부위 그림을 먼저 데운다 (여울 이무기 · 설원 백두 대호 · 목책 돌파 불가사리 · 숲 산길 구미호 · 불타는 산성 불의 무녀 장군)
   const giantArt = mode === 'stage' ? raidRulesForStage(selected) === '55-IMUGI' ? prewarmImugiArt : raidRulesForStage(selected) === '55-TIGER' ? prewarmTigerArt : raidRulesForStage(selected) === '57-BULGASARI' ? prewarmBulgasariArt : raidRulesForStage(selected) === '55-GUMIHO' ? prewarmGumihoArt : raidRulesForStage(selected) === '55-SHAMAN' ? prewarmShamanArt : null : null
   if (giantArt) {
-    beginning = true; $<HTMLButtonElement>('start').disabled = true; $('start').textContent = '그림을 불러오는 중…'
+    beginning = true; $<HTMLButtonElement>('start').disabled = true; $('start').textContent = t('raid.m.artLoad')
     const ready = await giantArt(selected, images, base).catch(() => false)
     if (revision !== startRevision) return
     beginning = false
     if (stage !== selected || !$('shop').hidden) { $<HTMLButtonElement>('start').disabled = !baseArtReady || trialEntryClosed(); renderStageMenu(); return }
-    if (!ready) { $('start').textContent = '그림을 불러오지 못했어요. 새로고침해 주세요.'; return }
+    if (!ready) { $('start').textContent = t('raid.m.artFail'); return }
     $<HTMLButtonElement>('start').disabled = !baseArtReady || trialEntryClosed()
   }
   refreshWakeKind()
@@ -998,19 +1003,19 @@ function showOverlay() {
     if ($('chest-odds')) $('chest-odds').onclick = openOdds
     $<HTMLInputElement>('short-cutin').onchange = () => { shortCutin = $<HTMLInputElement>('short-cutin').checked; try { localStorage.setItem(SHORT_CUTIN_KEY, shortCutin ? '1' : '0') } catch { /* current window only */ } }
     $('resume').onclick = () => { if (rotationBlocked) { $('pause-note').textContent = reason; return }; paused = false; shown = ''; last = 0; showOverlay() }; $('quit').onclick = menu
-    if (vanguardToken) { $('quit').textContent = '지금 확보한 돌파로 귀환'; $('quit').onclick = withdraw }
-    else if (mode === 'stage') { $('quit').textContent = '물러나기 · 버틴 만큼 금 받기'; $('quit').onclick = withdraw }
-    else if (trialToken) { $('quit').textContent = '물러나기'; $('quit').onclick = withdraw } // 본편에서 연 시련은 다시 고르는 화면 없이 결과로 (다시 도전은 본편 장수 판에서)
+    if (vanguardToken) { $('quit').textContent = t('raid.m.vanQuit'); $('quit').onclick = withdraw }
+    else if (mode === 'stage') { $('quit').textContent = t('raid.m.quitGold'); $('quit').onclick = withdraw }
+    else if (trialToken) { $('quit').textContent = t('raid.m.quit'); $('quit').onclick = withdraw } // 본편에서 연 시련은 다시 고르는 화면 없이 결과로 (다시 도전은 본편 장수 판에서)
   } else {
     placeAutoPick($('hud'))
     // 이겼다 — 결과 판이 뜨는 그 박자에 다다닥 (11-19 형: 「듀오링고처럼 햅틱 막 지랄 나 주면」) · 판마다 한 번 (탭을 다녀와 다시 그려도 또 떨지 않는다)
     // 독립 열전: 판이 끝나면 한 번만 금을 주고 기록한다 (지면 버틴 만큼 · 깨면 휘장 + 깸 금)
-    const winTitle = jinwiTale ? t('raid.jinwi.won') : mode !== 'stage' ? '열전 완수' : run.stage === 'palisade' ? t('raid.palisade.won') : `${stageName(run.stage)} 토벌 완료`
-    const elapsed = `${Math.floor(run.t / 60)}분 ${Math.floor(run.t % 60)}초`
-    const battleStats = jinwiTale ? '' : ` · ${run.kills.toLocaleString()}명 격파 · Lv.${run.level}${mode === 'stage' ? ` · 정예 ${run.elites} <img class="result-chests" src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt="획득 상자"> ${run.chestsClaimed ?? 0}` : ''}`
-    overlay.innerHTML = `<div class="panel result ${run.state}"><h2>${run.state === 'won' ? winTitle : run.hp <= 0 ? '도전 실패' : run.t < runDuration(run) ? '철수' : '시간 초과 · 두목 생존'}</h2><p>${elapsed}${battleStats}</p>${jinwiTale ? '' : giantResultLine() + jackpotLine(heroId)}<div class="result-combos">${kitCombos(kit).filter(c => run.combos.includes(c.id)).map(c => `<b>${comboIcon(c.id)}${c.name} ${rankMark(comboRank(run, c.id))}</b>`).join('')}</div>${jinwiTale ? `<p>${t(run.state === 'won' ? 'raid.jinwi.return' : 'raid.jinwi.unfinished')}</p>` : mode === 'stage' ? `<p class="reward">${COIN}<b>+${reward.gold.toLocaleString()}</b> · 보유 ${COIN}${meta.gold.toLocaleString()}${reward.first ? ` · <strong><img class="won-emblem" src="${import.meta.env.BASE_URL}realm/raid/emblem-${run.stage}.png" alt="">${stageName(run.stage)} 휘장 획득</strong>` : ''}${reward.heroFirst && run.stage === SEAL_STAGE && TRUE_WAKE.has(heroId) ? ` · <strong class="tw-open">본편에서 ${josa(HERO.name, '이', '가')} 진각성할 수 있습니다</strong>` : ''}</p>` : ''}${mode === 'stage' ? '' : '<p>본편 병력 손실 없음</p>'}${fromCampaign ? `<div class="result-acts">${window.parent !== window ? '<button id="return" class="primary">본편으로</button>' : ''}</div>` : `<div class="result-acts"><button id="new-run" class="primary">다시 출전</button><div>${mode === 'stage' ? '<button id="to-shop">상점</button>' : ''}<button id="quit">스테이지 고르기</button>${window.parent !== window ? '<button id="return">본편으로</button>' : ''}</div></div>`}</div>`
+    const winTitle = jinwiTale ? t('raid.jinwi.won') : mode !== 'stage' ? t('raid.m.won') : run.stage === 'palisade' ? t('raid.palisade.won') : t('raid.m.wonStage', { name: stageName(run.stage) })
+    const elapsed = t('raid.m.minSec', { m: Math.floor(run.t / 60), s: Math.floor(run.t % 60) })
+    const battleStats = jinwiTale ? '' : ` · ${t('raid.m.kills', { n: run.kills.toLocaleString() })} · Lv.${run.level}${mode === 'stage' ? ` · ${t('raid.m.elites', { n: run.elites })} <img class="result-chests" src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt="${t('raid.m.chests')}"> ${run.chestsClaimed ?? 0}` : ''}`
+    overlay.innerHTML = `<div class="panel result ${run.state}"><h2>${run.state === 'won' ? winTitle : run.hp <= 0 ? t('raid.m.lost') : run.t < runDuration(run) ? t('raid.m.left') : t('raid.m.late')}</h2><p>${elapsed}${battleStats}</p>${jinwiTale ? '' : giantResultLine() + jackpotLine(heroId)}<div class="result-combos">${kitCombos(kit).filter(c => run.combos.includes(c.id)).map(c => `<b>${comboIcon(c.id)}${rk(c.name)} ${rankMark(comboRank(run, c.id))}</b>`).join('')}</div>${jinwiTale ? `<p>${t(run.state === 'won' ? 'raid.jinwi.return' : 'raid.jinwi.unfinished')}</p>` : mode === 'stage' ? `<p class="reward">${COIN}<b>+${reward.gold.toLocaleString()}</b> · ${t('raid.m.have')} ${COIN}${meta.gold.toLocaleString()}${reward.first ? ` · <strong><img class="won-emblem" src="${import.meta.env.BASE_URL}realm/raid/emblem-${run.stage}.png" alt="">${t('raid.m.emblemGot', { name: stageName(run.stage) })}</strong>` : ''}${reward.heroFirst && run.stage === SEAL_STAGE && TRUE_WAKE.has(heroId) ? ` · <strong class="tw-open">${t('raid.m.trueOpen', { name: HERO.name })}</strong>` : ''}</p>` : ''}${mode === 'stage' ? '' : `<p>${t('raid.m.noLoss')}</p>`}${fromCampaign ? `<div class="result-acts">${window.parent !== window ? `<button id="return" class="primary">${t('raid.m.back')}</button>` : ''}</div>` : `<div class="result-acts"><button id="new-run" class="primary">${t('raid.m.again')}</button><div>${mode === 'stage' ? `<button id="to-shop">${t('raid.m.toShop')}</button>` : ''}<button id="quit">${t('raid.m.stages')}</button>${window.parent !== window ? `<button id="return">${t('raid.m.back')}</button>` : ''}</div></div>`}</div>`
     if (vanguardToken) {
-      overlay.querySelector('h2')!.textContent = run.breaches === 3 ? '길은 열었다. 본대여, 진격하라!' : `${run.breaches}/3 돌파 확보 · 본대로 귀환`
+      overlay.querySelector('h2')!.textContent = run.breaches === 3 ? t('raid.m.vanWon') : t('raid.m.vanPart', { n: run.breaches })
       overlay.querySelector('.result-combos')!.textContent = isBreakthrough(run.breaches) ? breakthroughText(run.breaches) : ''
     }
     // 본편에서 연 판은 결과 화면에 「다시 출전」·「스테이지 고르기」가 없다 (형 11-19 · 한 달에 한 번) — 「본편으로」만
@@ -1022,14 +1027,14 @@ function showOverlay() {
     if ($('return')) {
       const back = $<HTMLButtonElement>('return')
       if (vanguardToken) {
-        back.textContent = '돌파 성과를 반영하고 합전 계속'
+        back.textContent = t('raid.m.vanGo')
         back.onclick = () => { back.disabled = true; window.parent.postMessage({ type: 'hanbal.haebi.vanguard-result', token: vanguardToken, breaches: run.breaches, elapsed: run.t }, location.origin) }
       } else if (trialToken && run.state === 'won') {
-        back.textContent = '각성하고 본편으로 귀환'
+        back.textContent = t('raid.m.wakeGo')
         back.onclick = () => {
-          back.disabled = true; back.textContent = '각성 보상 저장 중…'
+          back.disabled = true; back.textContent = t('raid.m.wakeSave')
           window.parent.postMessage({ type: 'hanbal.haebi.trial-result', token: trialToken, result: run.state, elapsed: run.t }, location.origin)
-          window.setTimeout(() => { if (back.isConnected) { back.disabled = false; back.textContent = '귀환 다시 시도' } }, 4000)
+          window.setTimeout(() => { if (back.isConnected) { back.disabled = false; back.textContent = t('raid.m.retry') } }, 4000)
         }
       } else back.onclick = () => location.replace('about:blank')
     }
@@ -1059,7 +1064,7 @@ function backPressed() {
 window.addEventListener('message', e => { if (e.origin === location.origin && e.source === window.parent && e.data?.type === 'hanbal.raid.back') backPressed() })
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || e.source !== window.parent || !trialToken || e.data?.token !== trialToken || e.data?.type !== 'hanbal.haebi.trial-error') return
-  const back = $<HTMLButtonElement>('return'); if (back) { back.disabled = false; back.textContent = '귀환 다시 시도'; back.insertAdjacentHTML('afterend', '<p class="save-error"></p>'); $('overlay').querySelector('.save-error')!.textContent = String(e.data.reason) }
+  const back = $<HTMLButtonElement>('return'); if (back) { back.disabled = false; back.textContent = t('raid.m.retry'); back.insertAdjacentHTML('afterend', '<p class="save-error"></p>'); $('overlay').querySelector('.save-error')!.textContent = String(e.data.reason) }
 })
 /** 값이 바뀔 때만 DOM 에 쓴다 — 같은 글자·폭을 매 프레임 다시 써도 폰은 화면 배치·그리기를 다시 해서 프레임이 20 으로 떨어졌다 (11-16 형 · 갤럭시 플립7) */
 const hudLast = new Map<string, string>()
@@ -1125,7 +1130,7 @@ function updateHud() {
   // 각성 막대 — 차는 동안 · 각성(투지) 동안은 남은 시간이 줄어든다 (바뀔 때만 씀)
   setWidth('wake-fill', gaugeRatio(run) * 100, C.hudBarStep); setFlag('wake-bar', 'on', run.form !== 'normal')
   setText('rank-title', awakenedLook(run) ? t('raid.hud.awake', { name: HERO.name }) : HERO.name)
-  setText('reaction', !live ? mode === 'vanguard' ? '내가 길을 열겠다. 뒤따라와!' : `${weapon} 하나로 시작하는 열전` : run.hurt > 0 ? '버텨낼 수 있어!' : run.attack > 0 ? '길을 열어라!' : awakenedLook(run) ? '이제, 몰아칠 차례다.' : run.moving ? '내 뒤를 따라와.' : '빈틈을 기다리는 중')
+  setText('reaction', !live ? mode === 'vanguard' ? t('raid.m.say1') : t('raid.m.say0', { weapon }) : run.hurt > 0 ? t('raid.m.say2') : run.attack > 0 ? t('raid.m.say3') : awakenedLook(run) ? t('raid.m.say4') : run.moving ? t('raid.m.say5') : t('raid.m.say6'))
   setFlag('character', 'awakened', awakenedLook(run)); setFlag('character', 'hurt', run.hurt > 0)
   setFlag('layout', 'in-run', live)   // 싸우는 동안 초상 옆 글(고을·이름·한마디)은 걷는다 (형 11-16: 「백제의 장수 · 길을 열어라 같은 텍스트 다 없애」)
   setText('announcement', run.messageTime > 0 ? rmsg(run.message) : ''); setFlag('announcement', 'visible', !ending.active && run.messageTime > 0)

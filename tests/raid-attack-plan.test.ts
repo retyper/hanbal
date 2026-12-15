@@ -28,7 +28,9 @@ test('계획 없는 열전 공격의 칸·런지 회귀와 기존 겨루기 칸'
   }
   const d: number[] = []
   for (const atlas of [LEGACY_ATLAS, DUEL_ATLASES.aryeong!]) for (const kind of ['attack', 'windup', 'idle', 'hit', 'guard'] as const) for (let t = 0; t < 1500; t += 7) d.push(fighterMotion(atlas, { kind, t0: 0 }, t, false).frame)
-  assert.equal(hash(d), '78334a06a67ea0f95f1a68ff9ecc2761660d4f9405988d8c0497bd4f53310cd1')
+  // 12-15 형 「큰돌은 공격할 때 준비 자세가 회피 자세」: 5번(내닫는 칸)은 공격에 다시 섞이지 않는다
+  assert.ok(!DUEL_ATLASES.aryeong!.attack.includes(5))
+  assert.equal(hash(d), 'a9a75b09807a6ca4d2cfbb202ca5123100fe0382141288a42bf61c87d22f61c6')
 })
 
 test('planAttackCell: 맞힘 칸은 hitAt 에 서고 제 초를 지킨다 · 앞은 줄이거나 붙들고 · 뒤는 남은 시간 안에 · 끝나면 null', () => {

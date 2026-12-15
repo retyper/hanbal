@@ -84,7 +84,7 @@ describe('움집 마을 — 품을 늘린다', () => {
     assert.equal(stockOf(plain, r.player).grain - stockOf(built, r.player).grain, R.workGrain)
     assert.equal(goodOf(stockOf(plain, r.player), 'wood') - goodOf(stockOf(built, r.player), 'wood'), R.workHouseWood)
     assert.ok(g0 > 0 && w0 > 0)
-    assert.ok((built.works ?? []).some((w) => w.what === 'housing' && w.node === 'our-cap'))
+    assert.equal(lvOf(built.nodes['our-cap'], 'housing'), 1, '첫 일터는 그 달에 선다 (workFirstTurns)')
   })
 })
 

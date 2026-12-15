@@ -7,6 +7,7 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { menN } from '../../src/i18n/heads.ts'
 
 import { NATIONS } from '../../src/realm/data/nations.ts'
 import { YEONGNAM_NATIONS } from '../../src/realm/data/nations-yeongnam.ts'
@@ -115,11 +116,11 @@ describe('판의 앞과 끝', () => {
     ])
     const [won, rec, loss] = ch.events
     const guya = r.factions['guya']!.name
-    assert.ok(won!.d!.includes('3,000명') && won!.d!.includes('2,500명'), '서로 몇 명으로 붙었나')
-    assert.ok(won!.d!.includes('2,400명') && won!.d!.includes('250명'), '끝났을 때 서로 몇 명 남았나')
+    assert.ok(won!.d!.includes(`${menN(3000)}명`) && won!.d!.includes(`${menN(2500)}명`), '서로 몇 명으로 붙었나')
+    assert.ok(won!.d!.includes(`${menN(2400)}명`) && won!.d!.includes(`${menN(250)}명`), '끝났을 때 서로 몇 명 남았나')
     assert.ok(won!.d!.includes(theirs.name) && won!.d!.includes('사로잡았다'), '누구를 사로잡았나')
     assert.ok(rec!.t.includes(`사로잡은 ${guya} 장수`) && rec!.d!.includes('옥중에서') && rec!.d!.includes(ours.name), '누가 어디서 어떻게 우리 편이 됐나')
-    assert.ok(loss!.lose === true && loss!.d!.includes('4,000명') && ch.lost === 1, '진 싸움도 본기에 (끝 화면 필름엔 안 건다)')
+    assert.ok(loss!.lose === true && loss!.d!.includes(`${menN(4000)}명`) && ch.lost === 1, '진 싸움도 본기에 (끝 화면 필름엔 안 건다)')
   })
 })
 

@@ -92,6 +92,7 @@ import { townFort, townGround, townSprite } from '../../realm/data/town-art.ts'
 import { palaceAppearance, palaceNames as PALACE_NAME, placeIcon } from './settlement-growth.ts'
 import { RISE_CSS, riseGraphHtml } from './risegraph.ts'
 import { BOOK_CSS, bookHtml, bookSwipe, bookTurn, shelfHtml, type Book } from './bookshelf.ts'
+import { SOON_CSS, soonHtml } from './soon.ts'
 import { CROWN_CSS, crownRowHtml, flyCrowns, newCrowns } from './crowns.ts'
 import { WONDER_CSS } from './wondermap.ts'
 import { LEAGUE_CSS, leagueChipHtml, leagueToastHtml } from './league.ts'
@@ -169,7 +170,7 @@ import { haptics } from '../haptics.ts'
 import { loadTip, tipHtml, tipReadMs } from './loadtips.ts'
 import { worldMapReady } from './worldmap.ts'
 import { loadBar } from './loadbar.ts'
-import { WORKS, clearBlocked, clearCost, houseRoomShare, lotCap, lotOf, lvGain, lvOf, plotsOf, sitesOf, workBlocked, workCost, workEffect, workOptions, worksOf, type WorkWhat } from '../../realm/works.ts'
+import { WORKS, clearBlocked, clearCost, houseRoomShare, lotCap, lotOf, lvGain, lvOf, plotsOf, sitesOf, workBlocked, workCost, workEffect, workOptions, workTurnsOf, worksOf, type WorkWhat } from '../../realm/works.ts'
 import { SEATS, SEAT_DEFS as SEAT_DEFS_KO, autoDraftOn, canPalace, heroSeat, palaceBlocked, palaceCost, palaceTier, seatBlocked, seatDraftMul, seatFx as seatFxKo, seatHero, seatOpen, type PalaceTier, type Seat } from '../../realm/palace.ts'
 import { WONDERS, WONDER_ORDER, canWonder, feastBlocked, feastNext, feastOdds, feastPour, greatOpen, rivalWonders, wonderBlocked, wonderEffect, wonderNode, wonderStageCost, wonderWorkOf, type FeastGot, type WonderId } from '../../realm/wonders.ts'
 import { postGain, withPosts } from '../../realm/postgain.ts'
@@ -849,7 +850,7 @@ type Front = { kind: 'title' } | { kind: 'boards' } | { kind: 'detail'; region: 
 
 export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm | null, before: Realm | null, report: Report | null, fresh?: boolean): void; cloudChanged(): void; introOver(): void; trailer(onDone?: () => void): boolean; opening(): boolean } {
   const style = document.createElement('style')
-  style.textContent = FIT_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + recCss() + LANDSCAPE_MAP_CSS + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
+  style.textContent = FIT_CSS + SOON_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + recCss() + LANDSCAPE_MAP_CSS + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
   document.head.appendChild(style)
   root.classList.add('ap')
   // 그래픽 단계 저사양 · 보통 · 고사양 (quality.ts · 형 10-29: 폰 절전 모드에서 그림이 다 깨졌다)
@@ -903,7 +904,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   let warWatched = new Set<string>()
   /** 그 가운데 실시간 전장에서 직접 싸운 판 (카드로 본 싸움은 빼고) */
   let fieldFought = new Set<string>()
-  root.innerHTML = `<header class="top"></header><div class="mapwrap"></div><div class="seasonp" aria-hidden="true">${seasonParticles()}</div><div class="legend"></div><div class="zbtns"><button data-act="layers" class="lyb" aria-label="${tr('layers.aria')}">👁</button><button data-act="zin">＋</button><button data-act="zout">－</button></div><div class="layers"></div><button class="next" data-act="next"></button><div class="todo"></div><div class="selbar"></div><div class="roadkey"></div><div class="tutband"></div><div class="goalb"></div>`
+  root.innerHTML = `<header class="top"></header><div class="mapwrap"></div><div class="seasonp" aria-hidden="true">${seasonParticles()}</div><div class="legend"></div><div class="zbtns"><button data-act="layers" class="lyb" aria-label="${tr('layers.aria')}">👁</button><button data-act="zin">＋</button><button data-act="zout">－</button></div><div class="layers"></div><button class="next" data-act="next"></button><div class="soonb"></div><div class="todo"></div><div class="selbar"></div><div class="roadkey"></div><div class="tutband"></div><div class="goalb"></div>`
     + `<nav class="tabs"></nav><div class="back" data-act="close"></div><section class="sheet"></section><div class="modal"></div><div class="plbox"></div>`
   const $ = (sel: string): HTMLElement => root.querySelector<HTMLElement>(sel)!
   const zoom = attachZoom($('.mapwrap'))
@@ -945,13 +946,28 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   /** 새 판의 서막 몇째 장 — null 이면 없음 */
   let prologue: number | null = null
   let plBeat = 0 // 서막 장면 안 말 차례 (front.ts prologueBeats)
-  let goalsFoldedOnEntry = false
+  /** 새 판의 첫 화면 — 장의 겨루기 단추만 숨긴다 (목표 띠는 처음부터 편다 · 형 12-15 「승리 관련된 게 숨겨져 있음」) */
+  let freshEntry = false
   /** 끝난 판의 지도를 둘러보는 중 */
   let looking = false
   let sheet: Sheet | null = null
   /** 이번 계절의 명령 거리 */
   let armyOrders: Order[] = [] // 나누기·모으기 — 화면은 이걸 먼저 해 본 판을 보인다
   let musters: Order[] = [] // 징병·해산
+  /** 그 고을이 한가운데 오게 지도를 옮긴다 — 지도 끝 너머(구름 그림이 삐져나온 자리)까지 밀지 않는다 */
+  const centreMap = (node: string): void => {
+    const wrap = $('.mapwrap')
+    const el = wrap.querySelector<HTMLElement>(`.nd[data-node="${node}"]`), map = wrap.querySelector<HTMLElement>('.map')
+    if (el === null || map === null) return
+    const cl = (v: number, max: number): number => Math.max(0, Math.min(v, max))
+    wrap.scrollTo({
+      left: cl(map.offsetLeft + el.offsetLeft - wrap.clientWidth / 2, map.offsetLeft + map.offsetWidth - wrap.clientWidth),
+      top: cl(map.offsetTop + el.offsetTop - wrap.clientHeight / 2, map.offsetTop + map.offsetHeight - wrap.clientHeight),
+      behavior: 'smooth',
+    })
+  }
+  /** 이번 달에 다른 고을에도 일터를 시켰나 — 첫 일터만 한 달이라(workTurnsOf) 둘째부터는 제 달 수를 적는다 */
+  const workElsewhere = (node: string): boolean => musters.some((o) => o.kind === 'work' && o.node !== node)
   let settles: Order[] = [] // 개척 — 나누기처럼 먼저 해 본 판에 든다 (그래야 남은 몫·곡식이 맞게 보인다)
   const pick: Record<string, { edge: string; ambush: boolean; approach?: Approach; ration?: Ration; goal?: string; rally?: boolean; follow?: boolean; adviser?: string } | undefined> = {}
   /** 먼 갈 곳을 거둔 군대 — 이번 계절 「머문다」를 눌렀다 (형 10-25 · goal.ts) */
@@ -2567,7 +2583,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }
     if (going !== undefined && lvOf(n, going.what) === 0) h += `<div class="wkc">${icon(WORKS[going.what].icon, 'wki')}${tr('work.building', { name: WORKS[going.what].name, when: turnsLabel(r, Math.max(1, going.done - r.season + 1)) })}</div>`
     if (opts.length === 0) return h
-    h += `<div class="wkc"><span class="mute">${tr('work.newLot', { when: turnsLabel(r, Math.max(1, Math.round(P.realm.workTurns))) })}</span></div><div class="btns wkb">`
+    h += `<div class="wkc"><span class="mute">${tr('work.newLot', { when: turnsLabel(r, workTurnsOf(r, me(), 1, workElsewhere(id))) })}</span></div><div class="btns wkb">`
     for (const w of opts) {
       const d = WORKS[w]
       const c = workCost(w)
@@ -2575,7 +2591,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const lock = workBlocked(r, me(), id, w)
       const short = shortOf(c as Partial<Record<Good, number>>)
       const why = queuedHere !== undefined && !queued ? tr('work.oneAtATime') : lock ?? (short !== '' ? short : null)
-      h += `<button class="btn${queued ? ' on' : ''}" data-act="work" data-node="${id}" data-what="${w}"${queued || why === null ? '' : noBtn(why)}>${icon(d.icon, 'wki')}<b>${d.name}</b>${lock !== null ? ` <span class="mute">🔒 ${esc(lock)}</span>` : ` ${costHtml(c)}${whenChip(turnsLabel(r, Math.max(1, Math.round(P.realm.workTurns))))}`}<small class="mute"> ${esc(d.does)}</small></button>`
+      h += `<button class="btn${queued ? ' on' : ''}" data-act="work" data-node="${id}" data-what="${w}"${queued || why === null ? '' : noBtn(why)}>${icon(d.icon, 'wki')}<b>${d.name}</b>${lock !== null ? ` <span class="mute">🔒 ${esc(lock)}</span>` : ` ${costHtml(c)}${whenChip(turnsLabel(r, workTurnsOf(r, me(), 1, workElsewhere(id))))}`}<small class="mute"> ${esc(d.does)}</small></button>`
     }
     return h + '</div>'
   }
@@ -7972,7 +7988,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const queued = musters.find((o): o is Extract<Order, { kind: 'work' }> => o.kind === 'work' && o.node === n.id)
     const max = Math.round(R.workLvMax)
     const sp = (w: WorkWhat, lv: number): string | null => { const s = townSprite(w, lv); return s !== null ? `${ART}${s}` : null }
-    const turnsOf = (lv: number): number => Math.max(1, Math.round(R.workTurns * (lv > 1 ? R.workLvTurnsMul : 1)))
+    const turnsOf = (lv: number): number => workTurnsOf(r, me(), lv, workElsewhere(n.id))
     const goingOf = (w: typeof going): { left: string; prog: number } | null => {
       if (w === undefined) return null
       const left = Math.max(1, w.done - r.season + 1)
@@ -8323,9 +8339,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     $('.next').innerHTML = `${nextPreview(r)}${nextWord(r)} <span>›</span>`
     if (crownQueue.length > 0) { const q = crownQueue; crownQueue = []; setTimeout(() => flyCrowns(root, q, ART), P.realm.crownFlyDelayMs) }
     scheduleWinAhead(r)
+    morph($('.soonb'), soonHtml(r, me(), ART, esc))
     morph($('.todo'), todoHtml(r))
-    const foldGoals = goalsFoldedOnEntry || goalFolded()
-    const hideOpeningContest = goalsFoldedOnEntry && r.season === 0
+    const foldGoals = goalFolded()
+    const hideOpeningContest = freshEntry && r.season === 0
     morph($('.goalb'), goalBandHtml(r, esc, foldGoals) + (hideOpeningContest ? '' : contestHtml(r)))
     $('.goalb').classList.toggle('folded', foldGoals)
     let tabs = ''
@@ -9265,10 +9282,16 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         tierPick[front.region] = tier; paint(); return
       }
       case 'goal-fold': {
-        const fold = !(goalsFoldedOnEntry || goalFolded())
-        goalsFoldedOnEntry = false
-        try { localStorage.setItem(GOAL_FOLD_KEY, fold ? '1' : '0') } catch { goalsFoldedOnEntry = fold }
+        try { localStorage.setItem(GOAL_FOLD_KEY, goalFolded() ? '0' : '1') } catch { /* 이번 기기는 기억 못 한다 */ }
         paint(); return
+      }
+      case 'goal-at': {
+        // 목표 띠의 가까운 자리 — 지도를 그리로 옮기고 그 고을을 고른다
+        const to = d['to']!
+        sheet = null; armySel = []; ring = to
+        paint()
+        centreMap(to)
+        return
       }
       case 'fr-look': looking = true; paint(); return
       case 'bring': toggleBring(d['id']!, Number(d['max'] ?? 0)); if (bringAsk !== null) bringPopup(); else paint(); return
@@ -9828,19 +9851,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       }
       case 'home': {
         // 우리 도읍으로 지도를 옮긴다 (형: "내나라가 지도상에서 정확히 어딘지 가늠이 안됨")
-        const wrap = $('.mapwrap')
         const cap = realm !== null ? realm.factions[me()]?.capital : undefined
-        const el = cap !== undefined ? wrap.querySelector<HTMLElement>(`.nd[data-node="${cap}"]`) : null
-        const map = wrap.querySelector<HTMLElement>('.map')
-        // 지도 끝 너머(구름 그림이 삐져나온 자리)까지 밀지 않는다
-        const cl = (v: number, max: number): number => Math.max(0, Math.min(v, max))
-        if (el !== null && map !== null) {
-          wrap.scrollTo({
-            left: cl(map.offsetLeft + el.offsetLeft - wrap.clientWidth / 2, map.offsetLeft + map.offsetWidth - wrap.clientWidth),
-            top: cl(map.offsetTop + el.offsetTop - wrap.clientHeight / 2, map.offsetTop + map.offsetHeight - wrap.clientHeight),
-            behavior: 'smooth',
-          })
-        }
+        if (cap !== undefined) centreMap(cap)
         return
       }
       case 'jump': scrollInside($('.sheet').querySelector(`#${d['to']}`), 'start', true); return
@@ -10608,7 +10620,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const firstCommand = fresh && r?.region === 'tutorial'
       prologue = fresh ? 0 : null
       plBeat = 0
-      goalsFoldedOnEntry = fresh && !firstCommand
+      freshEntry = fresh && !firstCommand
       looking = false
       resetTurn()
       syncRaidLink()

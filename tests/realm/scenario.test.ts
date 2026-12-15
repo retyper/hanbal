@@ -8,11 +8,13 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { CHAPTERS, chapterOfRegion, chapterScenario } from '../../src/realm/data/campaign.ts'
+import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { startTutorial } from '../../src/realm/data/regions/tutorial.ts'
 import { pairKey } from '../../src/realm/diplomacy.ts'
 import { goalState, markEvent, scenarioOutcome, seasonsLeft } from '../../src/realm/scenario.ts'
 import { checkOutcome } from '../../src/realm/season.ts'
-import { goalBandHtml } from '../../src/ui/realm/goalband.ts'
+import { crownTargets } from '../../src/ui/realm/crowns.ts'
+import { goalBandHtml, nearGoals } from '../../src/ui/realm/goalband.ts'
 
 const esc = (s: string): string => s
 
@@ -79,6 +81,17 @@ describe('캠페인의 장', () => {
     a.marks = ['x']
     assert.equal(b.marks, undefined)
     assert.notEqual(a.win, b.win)
+  })
+
+  it('가까운 자리 — 남은 목표 가운데 우리 땅에서 가까운 둘 · 접어도 남는다 · 쥐면 빠진다 (형 12-15)', () => {
+    const r = startRegion('mahan', 3, 'baekje')
+    const near = nearGoals(r)
+    assert.deepEqual(near.map((x) => x.node), ['mh-geumhyeon', 'mh-mokji-cap'])
+    assert.ok(near[0]!.steps >= 1 && near[0]!.steps <= near[1]!.steps)
+    assert.deepEqual([...crownTargets(r, 'baekje')], near.map((x) => x.node), '지도 왕관은 띠가 말하는 자리와 같다')
+    assert.ok(goalBandHtml(r, esc, true).includes('data-to="mh-geumhyeon"'), '접어도 보인다')
+    r.nodes['mh-geumhyeon'] = { ...r.nodes['mh-geumhyeon']!, owner: 'baekje' }
+    assert.ok(!nearGoals(r).some((x) => x.node === 'mh-geumhyeon'))
   })
 
   it('목표 띠 — 장이면 보이고, 옛 배우는 판 저장(장이 없음)에도 보인다', () => {

@@ -10,7 +10,7 @@ function beginFixture(){
  const js=ts.transpileModule(fn.map(n=>n.getText(file)).join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText
  let finish!:(ready:boolean)=>void, entered=false
  const ready=new Promise<boolean>(resolve=>{finish=resolve}),button={disabled:false,textContent:'ford 출전'},shop={hidden:true},stop=new Error('entered-start-commit')
- const sandbox=createContext({stage:'ford',startRevision:0,beginning:false,baseArtReady:true,mode:'stage',images:new Map(),base:'/realm/',trialEntryClosed:()=>false,sound:{unlock(){}},raidRulesForStage:(s:string)=>s==='ford'?'55-IMUGI':'56B',prewarmImugiArt:()=>ready,$:(id:string)=>id==='shop'?shop:button,startLabel:()=>sandbox.stage+' 출전',renderStageMenu:()=>{button.textContent=sandbox.stage+' 출전'},refreshWakeKind:()=>{entered=true;throw stop}})
+ const sandbox=createContext({t:(key:string)=>key,stage:'ford',startRevision:0,beginning:false,baseArtReady:true,mode:'stage',images:new Map(),base:'/realm/',trialEntryClosed:()=>false,sound:{unlock(){}},raidRulesForStage:(s:string)=>s==='ford'?'55-IMUGI':'56B',prewarmImugiArt:()=>ready,$:(id:string)=>id==='shop'?shop:button,startLabel:()=>sandbox.stage+' 출전',renderStageMenu:()=>{button.textContent=sandbox.stage+' 출전'},refreshWakeKind:()=>{entered=true;throw stop}})
  runInContext(js,sandbox)
  const pending=(runInContext('begin()',sandbox) as Promise<void>).catch(e=>{if(e!==stop)throw e})
  return {sandbox,button,shop,finish,pending,entered:()=>entered,cancel:()=>runInContext("if(typeof cancelBegin==='function')cancelBegin()",sandbox)}

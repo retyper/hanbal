@@ -125,6 +125,20 @@ export const RAID_EN: Readonly<Record<string, string>> = {
   '부위 파괴!': 'Part Broken!', '수련을 모두 마쳤습니다': 'Training Complete', '한계를 넘어섭니다': 'Beyond the Limit',
   // ── 판의 때 (phase) ──
   '첫 불씨': 'First Spark', '힘의 결합': 'Powers Combine', '폭풍의 진격': 'Storm Advance', '압도': 'Overwhelm', '마지막 두목': 'Final Boss',
+  // ── 상점 (meta.ts SHOP) ──
+  '힘': 'Might',
+  '체력': 'Health',
+  '갑옷': 'Armor',
+  '회복': 'Recovery',
+  '손놀림': 'Quick Hands',
+  '발놀림': 'Quick Feet',
+  '끌어오기': 'Magnet',
+  '깨달음': 'Insight',
+  '부활': 'Revival',
+  '다시 고르기': 'Reroll',
+  '전리품': 'Spoils',
+  '급소': 'Weak Spot',
+  '화면 전체의 기세를 끌어옵니다': 'Pulls in momentum from the whole screen',
 }
 
 /** 판이 쥔 알림 글(haebi.ts announce · 한국어로 만들어진다)의 영어 틀 — 앞에서부터 처음 맞는 것. $1 … 는 rk 로 다시 옮긴다 */
@@ -147,4 +161,19 @@ export const RAID_MSG_EN: readonly (readonly [RegExp, string])[] = [
   [/^전위 돌파 (\d+)\/3$/, 'Vanguard $1/3'],
   [/^진 (.+)$/, 'True $1'],
   [/^몸에 부딪힌 적이 피해를 입고 튕겨 나갑니다$/, 'Enemies that collide with you take damage and are knocked back'],
+  // 스킬 트리의 끝 칸 (tree-model.ts)
+  [/^(.+) 강화$/, '$1 Up'],
+  // 상점 설명 (meta.ts SHOP)
+  [/^모든 공격 피해 \+(\d+)%$/, 'All attack damage +$1%'],
+  [/^최대 체력 \+(\d+)$/, 'Max health +$1'],
+  [/^받는 피해 −([\d.]+)$/, 'Damage taken −$1'],
+  [/^초마다 체력 \+([\d.]+)$/, 'Health per second +$1'],
+  [/^공격 속도 \+(\d+)%$/, 'Attack speed +$1%'],
+  [/^이동 속도 \+(\d+)%$/, 'Move speed +$1%'],
+  [/^기세 줍는 거리 \+(\d+)%$/, 'Momentum pickup range +$1%'],
+  [/^기세 얻는 양 \+(\d+)%$/, 'Momentum gained +$1%'],
+  [/^쓰러지면 (\d+)번 다시 일어남$/, 'Revive times per run: $1'],
+  [/^판마다 다시 고르기 \+(\d+)번$/, 'Rerolls per run +$1'],
+  [/^판이 끝나고 받는 금 \+(\d+)%$/, 'Gold after each run +$1%'],
+  [/^(\d+)% 확률로 두 배 피해$/, '$1% chance of double damage'],
 ]
