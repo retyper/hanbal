@@ -529,7 +529,7 @@ function renderHeroes() {
     onToggle: id => { if (id === pick) { choose(id); return [pick] } pick = id; paintGo(); return [pick] },
     onPicked: heroVoice,
   }
-  $('shop').classList.add('hrgshop')
+  $('shop').classList.remove('stallshop', 'stallup'); $('shop').classList.add('hrgshop')
   $('shop').innerHTML = `<div class="hrgscr">${ringHtml(opts)}<div class="hrg-go"><button id="close-shop">${t('raid.m.close')}</button><button id="hero-go" class="primary" hidden><span></span></button></div></div>`
   const go = $<HTMLButtonElement>('hero-go')
   function paintGo() {
@@ -550,47 +550,83 @@ let shopTab: 'market' | 'up' | null = null
 const shopTabs = () => `<div class="shop-tabs" role="tablist">${(['market', 'up'] as const).map(k => `<button role="tab" data-tab="${k}" aria-selected="${shopTab === k}" class="${shopTab === k ? 'on' : ''}"><img src="${import.meta.env.BASE_URL}realm/${k === 'market' ? 'icon/settle-market.png' : 'raid/shop-might.png'}" alt="" draggable="false">${t(k === 'market' ? 'raid.mk.tabMarket' : 'raid.mk.tabUp')}</button>`).join('')}</div>`
 function bindShopTabs() { $('shop').querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.onclick = () => { shopOffMode = false; shopTab = b.dataset.tab as 'market' | 'up'; renderShop() }) }
 const goodName = (k: GoodKey) => t(`raid.good.${k}` as const)
-/** 장터 상인 (형 12-15 「상점 전용 여자 상인 · 사면 웃으며 두 팔을 펼쳐」) — 사면 잠깐 웃는 그림으로 바뀐다 */
-const KEEP = { idle: `${import.meta.env.BASE_URL}realm/raid/merchant-idle.webp`, happy: `${import.meta.env.BASE_URL}realm/raid/merchant-happy.webp` }
-let keepHappyUntil = 0, keepTimer = 0
-function keepCheer(): void {
-  keepHappyUntil = performance.now() + 1600
-  const el = document.querySelector<HTMLImageElement>('#shop .mk-keep')
-  if (el) { el.src = KEEP.happy; el.classList.remove('cheer'); void el.offsetWidth; el.classList.add('cheer') }
-  clearTimeout(keepTimer)
-  keepTimer = window.setTimeout(() => { const e = document.querySelector<HTMLImageElement>('#shop .mk-keep'); if (e) { e.src = KEEP.idle; e.classList.remove('cheer') } }, 1600)
-}
 const goodArt = (k: GoodKey) => `${import.meta.env.BASE_URL}realm/relic/${GD.items[k].art}.png`
-/** 장터 — 물건 넷 · 보따리 셋 · 물건 바꾸기 (사례: Brotato 판 사이 상점 · Hades 보따리 장수) */
+/**
+ * 장터 — 가게 앞에 선 손님 눈높이 (형 12-15 「상점은 상점처럼 · 칠판이 아니라 공간감 · 상인과 인터렉션」).
+ * 16:9 가게 그림을 화면 아래에 붙이고, 상인은 계산대 뒤(앞 판이 허리 아래를 가림), 물건 넷은 보자기 위, 값은 계산대 앞에 매단 나무 값표.
+ * 물건을 누르면 고른 것이 들리고 상인이 그쪽을 가리키며 설명 상자 · 「사기」. 상인을 누르면 놀리는 얼굴. 모자라면 삐죽 · 사면 두 팔 벌려 웃음.
+ * 사례: Slay the Spire 상인(물건을 바닥에 펼쳐 값 붙임 · 상인을 누르면 말) · Hades 카론(사면 반응) · 다키스트 던전 상점(가게 그림 위 물건)
+ */
+type KeepPose = 'idle' | 'happy' | 'tease' | 'pout' | 'point'
+const keepSrc = (p: KeepPose) => `${import.meta.env.BASE_URL}realm/raid/merchant-${p}.webp`
+const STALL = `${import.meta.env.BASE_URL}realm/raid/stall-`
+let keepPose: KeepPose = 'idle', keepTimer = 0, keepLineTimer = 0, keepPokes = 0
+let mkPick: GoodKey | null = null
+const keepLine = (k: 'greet' | 'poke' | 'pick' | 'poor' | 'buy' | 'full' | 'roll' | 'sold', name = '', n = 0): string =>
+  t(`raid.keep.${k}${n % (k === 'poke' ? 4 : k === 'greet' || k === 'buy' || k === 'pick' ? 3 : 2)}` as Parameters<typeof t>[0], { name })
+/** 상인의 얼굴과 말 — 잠깐 바꿨다가 기본으로 돌아온다 (말 상자도 걷힌다 · 메모리 「알림은 반드시 걷힌다」) */
+function keepSay(pose: KeepPose, line: string, ms = Math.min(5200, Math.max(2600, 1800 + line.length * 90))): void {
+  keepPose = pose
+  const el = document.querySelector<HTMLImageElement>('#shop .mk-keep'), say = document.querySelector<HTMLElement>('#shop .mk-say')
+  if (el) { el.src = keepSrc(pose); el.classList.remove('cheer'); void el.offsetWidth; el.classList.add('cheer') }
+  if (say) { say.textContent = line; say.hidden = false; say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop') }
+  clearTimeout(keepTimer); clearTimeout(keepLineTimer)
+  if (pose !== 'idle') keepTimer = window.setTimeout(() => { keepPose = 'idle'; const e = document.querySelector<HTMLImageElement>('#shop .mk-keep'); if (e) e.src = keepSrc('idle') }, Math.min(ms, 1800))
+  keepLineTimer = window.setTimeout(() => { const e = document.querySelector<HTMLElement>('#shop .mk-say'); if (e) e.hidden = true }, ms)
+}
+const SPOTS = [44, 58.5, 73, 87.5] // 물건 넷의 가로 자리(가게 그림 폭 %) — 왼쪽 3분의 1 은 상인
 function renderMarket() {
-  heroRing?.dispose(); heroRing = null; $('shop').classList.remove('hrgshop')
+  heroRing?.dispose(); heroRing = null; $('shop').classList.remove('hrgshop', 'stallup'); $('shop').classList.add('stallshop')
+  const fresh = $('shop').hidden || $('shop').querySelector('.stall') === null
   const stock = marketStock(meta), sold = meta.market.sold, rc = rerollCost(meta), full = meta.pack.length >= GD.packMax, rollPoor = meta.gold < rc
-  $('shop').innerHTML = `<div class="panel shop market"><img class="mk-keep" src="${performance.now() < keepHappyUntil ? KEEP.happy : KEEP.idle}" alt="" draggable="false">${shopTabs()}<h2>${COIN}${meta.gold.toLocaleString()}</h2><p>${t('raid.mk.note')}</p><div class="mk-grid">${stock.map(k => {
-    const g = GD.items[k], up = SHOP.find(s => s.key === g.key)!, isSold = sold.includes(k), poor = !isSold && meta.gold < g.cost
-    return `<button data-good="${k}" class="mk-card${isSold ? ' sold' : poor ? ' poor' : full ? ' full' : ''}" ${isSold ? 'disabled' : poor || full ? 'aria-disabled="true"' : ''}><img src="${goodArt(k)}" alt="" draggable="false"><b>${goodName(k)}</b><small>${rk(up.name)} +${g.add}</small><span>${rmsg(up.desc(g.add))}</span><em>${isSold ? t('raid.mk.sold') : `${COIN}${g.cost.toLocaleString()}${poor ? ` · ${t('raid.m.short')}` : full ? ` · ${t('raid.mk.full')}` : ''}`}</em></button>`
-  }).join('')}</div><div class="mk-foot"><div class="mk-pack"><b>${t('raid.mk.pack', { n: meta.pack.length, max: GD.packMax })}</b>${Array.from({ length: GD.packMax }, (_, i) => { const k = meta.pack[i]; return k ? `<button data-back="${i}" title="${t('raid.mk.packTip')}" aria-label="${goodName(k)} · ${t('raid.mk.packTip')}"><img src="${goodArt(k)}" alt="" draggable="false"></button>` : '<i aria-hidden="true"></i>' }).join('')}</div><div class="shop-actions"><button id="mk-roll" class="${rollPoor ? 'poor' : ''}" ${rollPoor ? 'aria-disabled="true"' : ''}><i class="rf-ic" aria-hidden="true">↻</i>${t('raid.mk.reroll')} <em>${COIN}${rc.toLocaleString()}</em></button><button id="close-shop" class="primary">${t('raid.m.close')}</button></div></div></div>`
+  if (mkPick !== null && (!stock.includes(mkPick) || sold.includes(mkPick))) mkPick = null
+  const wares = stock.map((k, i) => {
+    const g = GD.items[k], isSold = sold.includes(k), poor = !isSold && meta.gold < g.cost
+    return `<button data-good="${k}" class="ware${isSold ? ' sold' : poor ? ' poor' : ''}${mkPick === k ? ' on' : ''}" style="--x:${SPOTS[i] ?? 50}%" aria-pressed="${mkPick === k}" aria-label="${goodName(k)} · ${isSold ? t('raid.mk.sold') : `${t('raid.m.gold')} ${g.cost}`}"${isSold ? ' disabled' : ''}><img class="wpad" src="${STALL}pad.webp" alt="" draggable="false"><img class="wart" src="${goodArt(k)}" alt="" draggable="false"><span class="wtag"><em>${isSold ? t('raid.mk.sold') : `${COIN}${g.cost.toLocaleString()}`}</em></span></button>`
+  }).join('')
+  let card = ''
+  if (mkPick !== null) {
+    const g = GD.items[mkPick], up = SHOP.find(s => s.key === g.key)!, i = stock.indexOf(mkPick), poor = meta.gold < g.cost
+    card = `<div class="mk-card2" style="--x:${SPOTS[i] ?? 50}%"><div class="mkc-t"><b>${goodName(mkPick)}</b><small>${rk(up.name)} +${g.add} · ${rmsg(up.desc(g.add))}</small><i>${t('raid.mk.note')}</i></div><button id="mk-buy" class="${poor || full ? 'poor' : ''}"${poor || full ? ' aria-disabled="true"' : ''}>${t('raid.mk.buy')} <em>${COIN}${g.cost.toLocaleString()}${poor ? ` · ${t('raid.m.short')}` : full ? ` · ${t('raid.mk.full')}` : ''}</em></button></div>`
+  }
+  $('shop').innerHTML = `<div class="stall"><img class="st-bg" src="${STALL}bg.webp" alt="" draggable="false"><button class="mk-keepb" aria-label="${t('raid.keep.name')}"><img class="mk-keep" src="${keepSrc(keepPose)}" alt="" draggable="false"></button><img class="st-fg" src="${STALL}counter.webp" alt="" draggable="false">${wares}${card}<p class="mk-say" hidden></p></div>`
+    + `<div class="stall-top">${shopTabs()}<h2 class="stall-gold">${COIN}${meta.gold.toLocaleString()}</h2><button id="mk-roll" class="${rollPoor ? 'poor' : ''}" ${rollPoor ? 'aria-disabled="true"' : ''}><i class="rf-ic" aria-hidden="true">↻</i>${t('raid.mk.reroll')} <em>${COIN}${rc.toLocaleString()}</em></button><button id="close-shop" class="stall-x" aria-label="${t('raid.m.close')}">✕</button></div>`
+    + `<div class="stall-foot"><div class="mk-pack"><b>${t('raid.mk.pack', { n: meta.pack.length, max: GD.packMax })}</b>${Array.from({ length: GD.packMax }, (_, i) => { const k = meta.pack[i]; return k ? `<button data-back="${i}" title="${t('raid.mk.packTip')}" aria-label="${goodName(k)} · ${t('raid.mk.packTip')}"><img src="${goodArt(k)}" alt="" draggable="false"></button>` : '<i aria-hidden="true"></i>' }).join('')}</div></div>`
   bindShopTabs()
   const nudge = (b: HTMLElement) => { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge') }
-  $('shop').querySelectorAll<HTMLElement>('[data-good], #mk-roll').forEach(b => b.addEventListener('animationend', e => { if (e.animationName === 'skill-nudge') b.classList.remove('nudge') }))
+  $('shop').querySelectorAll<HTMLElement>('[data-good], #mk-roll, #mk-buy').forEach(b => b.addEventListener('animationend', e => { if (e.animationName === 'skill-nudge') b.classList.remove('nudge') }))
   $('shop').querySelectorAll<HTMLButtonElement>('[data-good]').forEach(b => b.onclick = () => {
-    const k = b.dataset.good as GoodKey, oldGold = meta.gold, from = $('shop').querySelector('.panel.shop h2')!.getBoundingClientRect()
-    if (!buyGood(meta, k)) { nudge(b); return }
-    saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu(); keepCheer()
-    const to = $('shop').querySelectorAll<HTMLElement>('.mk-pack [data-back]')[meta.pack.length - 1]
-    if (to) playBuyFx({ host: $('shop'), from, to, goldEl: $('shop').querySelector('.panel.shop h2'), oldGold, newGold: meta.gold, coinHtml: COIN, label: goodName(k), level: 1, maxed: false, rise: `${goodName(k)}!` })
-    sound.unlock(); sound.buy(buyArrive(1), false)
+    const k = b.dataset.good as GoodKey
+    if (sold.includes(k)) { keepSay('pout', keepLine('sold')); return }
+    mkPick = mkPick === k ? null : k
+    renderMarket()
+    if (mkPick !== null) keepSay(meta.gold < GD.items[k].cost ? 'pout' : 'point', meta.gold < GD.items[k].cost ? keepLine('poor', goodName(k), meta.runs) : keepLine('pick', goodName(k), stock.indexOf(k) + meta.runs))
   })
+  const buy = $('shop').querySelector<HTMLButtonElement>('#mk-buy')
+  if (buy && mkPick !== null) buy.onclick = () => {
+    const k = mkPick!, oldGold = meta.gold, from = $('shop').querySelector('.stall-gold')!.getBoundingClientRect()
+    if (meta.pack.length >= GD.packMax) { nudge(buy); keepSay('pout', keepLine('full')); return }
+    if (!buyGood(meta, k)) { nudge(buy); keepSay('pout', keepLine('poor', goodName(k), meta.runs)); return }
+    mkPick = null
+    saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu()
+    keepSay('happy', keepLine('buy', goodName(k), meta.pack.length + meta.runs))
+    const to = $('shop').querySelectorAll<HTMLElement>('.mk-pack [data-back]')[meta.pack.length - 1]
+    if (to) playBuyFx({ host: $('shop'), from, to, goldEl: $('shop').querySelector('.stall-gold'), oldGold, newGold: meta.gold, coinHtml: COIN, label: goodName(k), level: 1, maxed: false, rise: `${goodName(k)}!` })
+    sound.unlock(); sound.buy(buyArrive(1), false)
+  }
+  $('shop').querySelector<HTMLButtonElement>('.mk-keepb')!.onclick = () => { keepPokes++; keepSay('tease', keepLine('poke', '', keepPokes)) }
   $('shop').querySelectorAll<HTMLButtonElement>('[data-back]').forEach(b => b.onclick = () => { if (returnGood(meta, Number(b.dataset.back))) { saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu() } })
-  $('mk-roll').onclick = () => { if (!rerollMarket(meta)) { nudge($('mk-roll')); return } saveMeta(meta); renderShop(); $('shop').querySelector('.mk-grid')?.classList.add('rolled'); sound.unlock(); sound.buy(buyArrive(0), false) }
-  $('close-shop').onclick = () => { $('shop').hidden = true }
+  $('mk-roll').onclick = () => { if (!rerollMarket(meta)) { nudge($('mk-roll')); keepSay('pout', keepLine('poor', '', meta.runs)); return } mkPick = null; saveMeta(meta); renderShop(); $('shop').querySelector('.stall')?.classList.add('rolled'); keepSay('point', keepLine('roll', '', meta.market.rolls ?? 0)); sound.unlock(); sound.buy(buyArrive(0), false) }
+  $('close-shop').onclick = () => { $('shop').hidden = true; $('shop').classList.remove('stallshop'); mkPick = null; clearTimeout(keepTimer); clearTimeout(keepLineTimer) }
+  if (fresh) keepSay('idle', keepLine('greet', '', meta.runs))
   keyHints(root)
 }
 function renderShop() {
   shopTab ??= SHOP.every(it => meta.shop[it.key] >= shopMax(it.key)) ? 'market' : 'up'
   if (shopTab === 'market') { renderMarket(); return }
-  heroRing?.dispose(); heroRing = null; $('shop').classList.remove('hrgshop')
+  heroRing?.dispose(); heroRing = null; $('shop').classList.remove('hrgshop', 'stallshop'); $('shop').classList.add('stallup')
   const fee = refundFee(meta), refundPoor = meta.spent > 0 && meta.gold < fee
-  $('shop').innerHTML = `<div class="panel shop">${shopTabs()}<h2>${COIN}${meta.gold.toLocaleString()}</h2><p>${t('raid.m.shopNote')}</p><div class="shop-grid${shopOffMode ? ' offmode' : ''}">${SHOP.map(it => {
+  $('shop').innerHTML = `<div class="stall dim" aria-hidden="true"><img class="st-bg" src="${STALL}bg.webp" alt="" draggable="false"></div><div class="panel shop">${shopTabs()}<h2>${COIN}${meta.gold.toLocaleString()}</h2><p>${t('raid.m.shopNote')}</p><div class="shop-grid${shopOffMode ? ' offmode' : ''}">${SHOP.map(it => {
     const lv = meta.shop[it.key], max = shopMax(it.key), full = lv >= max, cost = full ? 0 : shopCost(it.key, lv), poor = !full && meta.gold < cost
     const off = meta.off.includes(it.key), tag = lv > 0 ? `<i class="shop-off${off ? '' : ' on'}" aria-hidden="true">${off ? t('raid.shop.offOff') : `${t('raid.shop.offOn')} ✓`}</i>` : ''
     const face = `<img class="rune" src="${import.meta.env.BASE_URL}realm/raid/shop-${it.key}.png" alt="${it.glyph}"><b>${rk(it.name)} <i>${lv}/${max}</i></b><small>${rmsg(it.desc(full ? lv : lv + 1))}</small>`
