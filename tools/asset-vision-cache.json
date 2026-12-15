@@ -1566,13 +1566,13 @@
  },
  "gen-base-g-17-saro-isageum": {
   "schema": 2,
-  "sha1": "fe2629bc190acc02829aa5271861c9bb9c9c1df1",
+  "sha1": "f262af7601f7b61ffde92af51508a8224def0a38",
   "same": true,
-  "confidence": 0.5,
+  "confidence": 0.45,
   "problems": [],
   "model": "claude-opus-5-5",
   "votes": 3,
-  "at": "2026-12-14"
+  "at": "2026-12-15"
  },
  "gen-base-g-18-daegaya-king": {
   "sha1": "ae0dd23f26ea69a0c628df6f0b989ed220de56b8",
@@ -1970,12 +1970,14 @@
   "at": "2026-12-02"
  },
  "gen-base-g-63-chopal-yeoul": {
-  "sha1": "88b36deb86dd49df79525b08ad7cf1459af60e3f",
+  "schema": 2,
+  "sha1": "10b74a33742159c8199e2d8d2a6f8863df172559",
   "same": true,
-  "confidence": 0.86,
+  "confidence": 0.4,
   "problems": [],
   "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "votes": 3,
+  "at": "2026-12-15"
  },
  "gen-base-g-63-heomcheuk-beogeum": {
   "sha1": "a1c43d1171388b31b56b5e9ac58d70b61136c876",
