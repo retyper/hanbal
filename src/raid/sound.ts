@@ -25,7 +25,7 @@ import { NO_GROAN, newVoiceMemory, voiceCalls, type VoiceBoss, beastKind } from 
 export interface FeelEvents { cast: FeelTier | null; skill: FeelTier | null; crit: boolean }
 const NONE: FeelEvents = { cast: null, skill: null, crit: false }
 /** 기술 계단 크기 — 한 번 쓸 때 나는 합성·파일 소리 크기의 합 (기합 목소리는 계단마다 같아 뺀다 · 시험·들어 보기) */
-export const tierLoud = (tier: FeelTier) => { const t = F.tiers[tier]; return t.cast + t.hit + t.boom + t.tail }
+export const tierLoud = (tier: FeelTier) => { const t = F.tiers[tier]; return t.cast + t.rise + t.hit + t.boom + t.tail + t.thunder }
 const RANK: Record<FeelTier, number> = { skill: 0, awake: 1, true: 2 }
 
 const BASE: string = import.meta.env?.BASE_URL ?? '/'
@@ -174,13 +174,15 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
   /** 합성 소리를 낼 수 있나 — 꺼짐 · 가려진 탭 · 소리 수 한도면 못 낸다 */
   const room = (extra = 0) => !!ctx && !muted() && !document.hidden && voices < V.maxVoices + extra
   /** 짧은 소리 한 번 — 노드들을 이어 out 에 모으고, 끝나면 풀어 소리 수에서 뺀다 */
-  function voice(c: AudioContext, len: number, vol: number, build: (out: GainNode, t: number, nodes: AudioNode[]) => AudioScheduledSourceNode[], dest: AudioNode | null = null, delay = 0) {
+  function voice(c: AudioContext, len: number, vol: number, build: (out: GainNode, t: number, nodes: AudioNode[]) => AudioScheduledSourceNode[], dest: AudioNode | null = null, delay = 0, swell = false) {
     const t = c.currentTime + delay, out = c.createGain(), nodes: AudioNode[] = [out]
-    out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(vol, t + .004); out.gain.exponentialRampToValueAtTime(.001, t + len)
+    // swell: 차오르다 끝에서 뚝 (비기 상승음) · 아니면 바로 올라 사라짐
+    if (swell) { out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(vol, t + len); out.gain.exponentialRampToValueAtTime(.001, t + len + .05) }
+    else { out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(vol, t + .004); out.gain.exponentialRampToValueAtTime(.001, t + len) }
     out.connect(dest ?? c.destination)
     const srcs = build(out, t, nodes); voices++
     srcs[0]!.onended = () => { voices--; for (const x of [...srcs, ...nodes]) x.disconnect() }
-    for (const x of srcs) { x.start(t); x.stop(t + len + .01) }
+    for (const x of srcs) { x.start(t); x.stop(t + len + (swell ? .06 : .01)) }
   }
   /** 치명타 마무리 「홈런」 — 「둑」(짧고 굵은 저음) → 멈춤(hold) 뒤 「팡」(비기 터짐 소리를 높게) + 맑은 종 꼬리 「~~」 (11-23 형 · 클라우드 메도우) */
   let finishAt = -9
@@ -253,6 +255,33 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       return [osc, nz]
     }, bus)
   }
+  /** 비기 상승음 — 누른 뒤 터질 때까지 띠 노이즈와 톱니파가 올라가며 차오른다 (12-16 형 「웅장하고 도파민」) */
+  function riser(tier: FeelTier, sec: number) {
+    const c = ctx!, len = Math.max(.08, Math.min(F.riserMaxS, sec)), [lo, hi] = F.riserHz, [t0, t1] = F.riserTone
+    voice(c, len, F.tiers[tier].rise * volume('sfx'), (out, t, nodes) => {
+      const saw = c.createOscillator(), sg = c.createGain()
+      saw.type = 'sawtooth'; saw.frequency.setValueAtTime(t0, t); saw.frequency.exponentialRampToValueAtTime(t1, t + len); sg.gain.value = F.riserToneMix
+      saw.connect(sg).connect(out); nodes.push(sg)
+      if (!noise) return [saw]
+      const nz = c.createBufferSource(), bp = c.createBiquadFilter()
+      nz.buffer = noise; nz.loop = true; bp.type = 'bandpass'; bp.Q.value = F.riserQ
+      bp.frequency.setValueAtTime(lo, t); bp.frequency.exponentialRampToValueAtTime(hi, t + len)
+      nz.connect(bp).connect(out); nodes.push(bp)
+      return [saw, nz]
+    }, bus, 0, true)
+  }
+  /** 터진 뒤 「우르르」 — 낮게 닫혀 가는 노이즈 꼬리 (천둥·무너짐) */
+  function thunder(tier: FeelTier) {
+    const c = ctx!, k = F.tiers[tier], len = k.thunderMs / 1000, [hi, lo] = F.thunderCut
+    if (!noise) return
+    voice(c, len, k.thunder * volume('sfx'), (out, t, nodes) => {
+      const nz = c.createBufferSource(), lp = c.createBiquadFilter()
+      nz.buffer = noise; nz.loop = true; lp.type = 'lowpass'
+      lp.frequency.setValueAtTime(hi, t); lp.frequency.exponentialRampToValueAtTime(lo, t + len)
+      nz.connect(lp).connect(out); nodes.push(lp)
+      return [nz]
+    }, bus)
+  }
   /** 낮은 울림 — 아래로 가라앉는 사인 + 둘째 배음(폰 스피커는 아주 낮은 소리를 못 낸다) */
   function boom(tier: FeelTier) {
     const c = ctx!, k = F.tiers[tier], len = k.boomMs / 1000, [hi, lo] = F.boomHz
@@ -282,7 +311,10 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
     play('skillHit', any(FILES.skillHit), k.hit * volume('sfx'), 0, 1, V.maxVoices + F.reserve, bus)
     if (k.boom > 0 && room(F.reserve)) boom(tier)
     if (k.tail > 0 && room(F.reserve)) chime(F.tailHz, F.tailRatios, k.tailMs / 1000, k.tail * volume('sfx'), bus)
+    if (k.thunder > 0 && room(F.reserve)) thunder(tier)
   }
+  /** 누름부터 터짐까지 (판·들어 보기 같은 길이 · HAEBI_ULT cast·trueCast ÷ slow) */
+  const castSec = (tier: FeelTier) => (tier === 'skill' ? U.cast : U.trueCast) / U.slow
   /** 판 안 각성 중 「진」 비기 — 진각성한 장수면 진각성 계단 */
   const tierOf = (tru: boolean): FeelTier => tru ? trueWake() ? 'true' : 'awake' : 'skill'
   const any = (list: readonly string[]) => list[n++ % list.length]!
@@ -307,7 +339,7 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
     const c = ctx
     ready = Promise.all([...raw.keys()].map(f => decode(c, f))).then(() => undefined)
     // 「둑」·「탁」의 거친 결 — 흰 노이즈 한 조각을 한 번 만들어 돌려 쓴다
-    try { const len = Math.ceil(ctx.sampleRate * Math.max(V.thudMs[1], F.castMs) / 1000), d = (noise = ctx.createBuffer(1, len, ctx.sampleRate)).getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1 } catch { noise = null }
+    try { const len = Math.ceil(ctx.sampleRate * Math.max(V.thudMs[1], F.castMs, 1000) / 1000), d = (noise = ctx.createBuffer(1, len, ctx.sampleRate)).getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1 } catch { noise = null }
     try { const k = ctx.createDynamicsCompressor(); k.threshold.value = F.busDb; k.ratio.value = F.busRatio; k.connect(ctx.destination); bus = k } catch { bus = null }
     music = track(BGM)
   }
@@ -358,8 +390,8 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       unlock(); await ready
       if (!ctx) return 0
       if (kind === 'crit') { if (room()) critHit(); onHit?.(); return 0 }
-      say(shout, V.skill); if (room(F.reserve)) castTick(kind)
-      const wait = (kind === 'skill' ? U.cast : U.trueCast) / U.slow * 1000
+      say(shout, V.skill); if (room(F.reserve)) castTick(kind); if (room(F.reserve)) riser(kind, castSec(kind))
+      const wait = castSec(kind) * 1000
       setTimeout(() => { impact(kind); onHit?.() }, wait)
       return wait
     },
@@ -406,7 +438,7 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
         cast = tierOf(s.cast?.kind === 'ult' && (s.cast.awakened ?? s.cast.tru))
         if (s.cast?.kind === 'ult' && s.cast.awakened && s.cast.seq !== undefined && heroVoiceFile && clips.has(heroVoiceFile)) pendingHeroVoice = { cast: s.cast, file: heroVoiceFile }
         else say(shout, V.skill)
-        if (room(F.reserve)) castTick(cast); if (kit === 'sling' && !s.extendedPose) sfx('whirl', V.whirl)
+        if (room(F.reserve)) castTick(cast); if (room(F.reserve)) riser(cast, castSec(cast)); if (kit === 'sling' && !s.extendedPose) sfx('whirl', V.whirl)
       }
       if (pendingHeroVoice) {
         if (s.cast !== pendingHeroVoice.cast || s.state !== 'playing') pendingHeroVoice = null

@@ -27,7 +27,7 @@ class FakeCtx {
   get currentTime() { return clock }
   resume() { this.state = 'running'; return Promise.resolve() }
   createGain() { return { ...node(), gain: param((x) => { if (x > 0) synths.push({ vol: x, hz: [], end: null }) }) } }
-  createBiquadFilter() { return { ...node(), type: '', frequency: plain() } }
+  createBiquadFilter() { return { ...node(), type: '', frequency: plain(), Q: plain() } }
   createDynamicsCompressor() { return { ...node(), threshold: plain(), ratio: plain() } }
   createBuffer(_c: number, len: number) { return { getChannelData: () => new Float32Array(len) } }
   createBufferSource() {
@@ -69,16 +69,15 @@ test('계단 값 — 소리 크기·진동 길이·박 수가 비기 < 각성 < 
   const loud = TIERS.map(tierLoud), buzz = TIERS.map(t => sum(skillPattern(t))), beats = TIERS.map(t => Math.ceil(skillPattern(t).length / 2))
   for (let i = 1; i < 3; i++) { assert.ok(loud[i]! > loud[i - 1]!, `크기 ${TIERS[i]}`); assert.ok(buzz[i]! > buzz[i - 1]!, `진동 ${TIERS[i]}`) }
   assert.deepEqual(beats, [1, 2, 3])
-  for (const k of ['cast', 'hit', 'boom', 'tail'] as const) for (let i = 1; i < 3; i++) assert.ok(F.tiers[TIERS[i]!][k] >= F.tiers[TIERS[i - 1]!][k], `${k} 가 계단을 거스름`)
-  assert.equal(F.tiers.skill.boom, 0); assert.equal(F.tiers.skill.tail, 0); assert.equal(F.tiers.awake.tail, 0)
-  // 비기는 예전(skill_hit .6 하나)보다 크지 않다 — 형: 「초반 사운드 너무 심하면 안 됨」
-  assert.ok(F.tiers.skill.hit < V.skillHit && tierLoud('skill') <= V.skillHit + .05)
+  for (const k of ['cast', 'rise', 'hit', 'boom', 'tail', 'thunder'] as const) for (let i = 1; i < 3; i++) assert.ok(F.tiers[TIERS[i]!][k] >= F.tiers[TIERS[i - 1]!][k], `${k} 가 계단을 거스름`)
+  // 12-16 형 「스킬 소리가 웅장하고 도파민 나오게」 — 비기부터 울림·상승음·우르르가 있다 (11-19 「초반은 작게」를 뒤집음)
+  for (const t of TIERS) assert.ok(F.tiers[t].boom > 0 && F.tiers[t].rise > 0 && F.tiers[t].thunder > 0, t)
   assert.ok(F.crit.ping < tierLoud('skill') && F.crit.ping < F.tiers.skill.hit)
   assert.ok(F.crit.hz > V.thudHz[0] * 10 && F.crit.ms < F.tiers.awake.boomMs)   // 「둑」(85~150Hz)과 귀로 갈리는 높은 쇳소리 · 짧게
   assert.ok(F.crit.buzz < skillPattern('skill')[0]!)
 })
 
-test('비기가 터지면 계단마다 크게 — 울림은 각성부터 · 종 꼬리는 진각성만 · 사건으로 돌려준다', async () => {
+test('비기가 터지면 계단마다 크게 — 울림·종 꼬리·우르르 모두 · 사건으로 돌려준다', async () => {
   const total: number[] = []
   for (const tier of TIERS) {
     const { snd, s } = await fresh(tier === 'true')
@@ -86,11 +85,11 @@ test('비기가 터지면 계단마다 크게 — 울림은 각성부터 · 종 
     const ev = snd.frame(s, true, false)
     assert.equal(ev.skill, tier)
     const hz = synths.flatMap(v => v.hz)
-    assert.equal(hz.includes(F.boomHz[0]), tier !== 'skill', `${tier} 울림`)
-    assert.equal(hz.includes(F.tailHz), tier === 'true', `${tier} 종 꼬리`)
+    assert.ok(hz.includes(F.boomHz[0]), `${tier} 울림`)
+    assert.ok(hz.includes(F.tailHz), `${tier} 종 꼬리`)
     assert.ok(near(files[0]!, F.tiers[tier].hit))
     total.push(sum(synths.map(v => v.vol)) + sum(files))
-    assert.ok(near(total[total.length - 1]!, tierLoud(tier) - F.tiers[tier].cast), tier)
+    assert.ok(near(total[total.length - 1]!, tierLoud(tier) - F.tiers[tier].cast - F.tiers[tier].rise), tier)
   }
   assert.ok(total[0]! < total[1]! && total[1]! < total[2]!)
 })
@@ -103,6 +102,7 @@ test('비기를 누르면 기합(그대로) + 계단마다 「탁」', async () 
     assert.equal(ev.cast, tier)
     const tick = synths.find(v => v.hz[0] === F.castHz)
     assert.ok(tick && near(tick.vol, F.tiers[tier].cast), tier)
+    assert.ok(synths.some(v => v.hz[0] === F.riserTone[0] && near(v.vol, F.tiers[tier].rise)), `${tier} 상승음`)
     assert.ok(files.some(f => near(f, V.skill)), '기합 목소리 크기 그대로')
   }
 })

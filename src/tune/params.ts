@@ -98,19 +98,22 @@ export const HAEBI_BOSS_BEAST = {
  * tiers 한 줄에 한 계단 — skill 비기(평상) · awake 각성 비기(판 안 각성 중 「진」 비기) · true 진각성 비기(DLC · src/realm/dlc.ts 가 켜질 때)
  *   cast 누를 때 「탁」 크기 · hit 터질 때 skill_hit.ogg 크기 · boom 낮은 울림 크기 · boomMs 그 길이 · tail 높은 종 꼬리 크기 · tailMs 그 길이 · buzz 터질 때 진동 ms(떨기·쉬기 번갈아)
  *   비기 hit 는 예전 HAEBI_SOUND.skillHit(.6)보다 낮춰 위 계단의 머리 공간을 둔다 (기합 목소리 HAEBI_SOUND.skill 은 그대로)
+ * 12-16 형 「스킬 소리가 웅장하고 도파민 나오게 · 별소리 없어서 아쉽다」 → 11-19 의 「초반은 작게」를 뒤집어 비기부터 울림·꼬리를 넣고 세 계단을 다 키움.
+ *   rise 누른 뒤 터질 때까지 차오르는 상승음(띠 노이즈 + 톱니파가 riserHz 로 올라감) 크기 · thunder 터진 뒤 「우르르」 낮은 노이즈 꼬리 크기 · thunderMs 그 길이
  * crit 맑은 「핑」 — ping 크기 · hz 첫 배음 높이 · ms 길이 · gap 묶음 틈(초 · 한 프레임 한 번) · buzz 진동 ms · buzzGap 진동 사이 ms
  * castHz·castMs 「탁」 높이·길이 · castNoise 「탁」 노이즈 몫 · castCut 「탁」 노이즈 띠 Hz · boomHz 울림 [시작, 끝] Hz(폰 스피커가 들리게 둘째 배음 boomOver 몫을 겹침)
  * tailHz·tailRatios 종 배음 · pingRatios 핑 배음 · chimeFall 배음마다 작아지는 몫(높은 배음일수록 작고 빨리 사라짐) · reserve 기술 소리만 maxVoices 위로 더 쓸 수 있는 소리 수 · busDb·busRatio 기술 소리 묶음 압축(겹쳐도 찢어지지 않게)
  */
 export const HAEBI_FEEL_TIERS = {
   tiers: {
-    skill: { cast: .12, hit: .42, boom: 0, boomMs: 0, tail: 0, tailMs: 0, buzz: [18] },
-    awake: { cast: .18, hit: .55, boom: .5, boomMs: 420, tail: 0, tailMs: 0, buzz: [32, 50, 48] },
-    true: { cast: .24, hit: .62, boom: .64, boomMs: 680, tail: .24, tailMs: 1400, buzz: [42, 45, 58, 45, 130] },
+    skill: { cast: .2, hit: .55, boom: .42, boomMs: 460, tail: .08, tailMs: 650, rise: .16, thunder: .3, thunderMs: 750, buzz: [24] },
+    awake: { cast: .24, hit: .66, boom: .6, boomMs: 680, tail: .14, tailMs: 1000, rise: .22, thunder: .42, thunderMs: 1050, buzz: [32, 50, 48] },
+    true: { cast: .3, hit: .74, boom: .74, boomMs: 950, tail: .26, tailMs: 1600, rise: .28, thunder: .55, thunderMs: 1450, buzz: [42, 45, 58, 45, 130] },
   },
   crit: { ping: .3, hz: 2350, ms: 210, gap: .12, buzz: 10, buzzGap: 220 },
   castHz: 260, castMs: 70, castNoise: .6, castCut: 2600, boomHz: [72, 38], boomOver: .55,
-  tailHz: 1560, tailRatios: [1, 2.76, 5.4], pingRatios: [1, 2.32, 4.25], chimeFall: 1.6, reserve: 3, busDb: -12, busRatio: 4,
+  tailHz: 1560, tailRatios: [1, 2.76, 5.4], pingRatios: [1, 2.32, 4.25], chimeFall: 1.6, reserve: 5,
+  riserHz: [320, 3600], riserQ: 1.4, riserTone: [110, 440], riserToneMix: .35, riserMaxS: 1.2, thunderCut: [1600, 80], busDb: -12, busRatio: 4,
 } as const
 export type FeelTier = keyof typeof HAEBI_FEEL_TIERS.tiers
 /**
