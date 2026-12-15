@@ -93,7 +93,9 @@ ${rows.join('\n')}
 }
 
 function launch(s) {
-  const keys = Object.entries(s.items).filter(([, v]) => v.status === 'queued').sort((a, b) => b[1].pri - a[1].pri).slice(0, BATCH).map(([k]) => k)
+  // 비각성(gen-base) 먼저 — 각성은 비각성 띠가 다 나간 뒤 (형 12-14 「비각성 먼저 완성도 있게」)
+  const rank = ([k, v]) => (k.startsWith('gen-base-') ? 1e6 : 0) + v.pri
+  const keys = Object.entries(s.items).filter(([, v]) => v.status === 'queued').sort((a, b) => rank(b) - rank(a)).slice(0, BATCH).map(([k]) => k)
   if (keys.length === 0) return false
   const batch = s.next++
   const dir = order(s, batch, keys)
