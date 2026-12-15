@@ -6,7 +6,7 @@
 import { HAEBI_SHOP_FX as F } from '../tune/params.ts'
 import { t as t2 } from '../i18n/index.ts'
 
-export interface BuyFx { host: HTMLElement; from: DOMRect; to: HTMLElement; goldEl: HTMLElement | null; oldGold: number; newGold: number; coinHtml: string; label: string; level: number; maxed: boolean }
+export interface BuyFx { host: HTMLElement; from: DOMRect; to: HTMLElement; goldEl: HTMLElement | null; oldGold: number; newGold: number; coinHtml: string; label: string; level: number; maxed: boolean; /** 솟는 글을 이것으로 (장터 물건 「금관!」) */ rise?: string }
 
 /** 동전이 닿는 데 걸리는 초 (소리를 이 박자에 건다) */
 export const buyArrive = (level: number) => F.fly + F.stagger * Math.min(F.coins + Math.min(F.maxExtra, level), F.coins + F.maxExtra) * .6
@@ -30,7 +30,7 @@ export function playBuyFx(o: BuyFx): void {
   window.setTimeout(() => {
     if (!o.to.isConnected) return
     o.to.classList.remove('sjx-pop'); void o.to.offsetWidth; o.to.classList.add('sjx-pop'); o.to.style.setProperty('--sjx-ms', `${F.popMs}ms`); o.to.style.setProperty('--sjx-pop', String(F.pop))
-    const t = document.createElement('span'); t.className = 'sjx-rise' + (o.maxed ? ' max' : ''); t.textContent = o.maxed ? `${o.label} ${t2('raid.m.max')}` : `${o.label} Lv.${o.level}!`
+    const t = document.createElement('span'); t.className = 'sjx-rise' + (o.maxed ? ' max' : ''); t.textContent = o.rise ?? (o.maxed ? `${o.label} ${t2('raid.m.max')}` : `${o.label} Lv.${o.level}!`)
     const r = o.to.getBoundingClientRect(); t.style.left = `${r.left + r.width / 2}px`; t.style.top = `${r.top + r.height * .2}px`
     t.style.setProperty('--rise', `${-F.rise}px`); t.style.animationDuration = `${F.lift}s`
     o.host.appendChild(t); t.addEventListener('animationend', () => t.remove(), { once: true })

@@ -7,7 +7,7 @@ import { createHaebi, runGold, spawnMob, stepHaebi, NO_BONUS } from '../src/raid
 import { activeShop, hardCleared, hardOpen, record, refund, toggleOff, type RaidMeta } from '../src/raid/meta.ts'
 
 const hash = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).digest('hex')
-const meta = (): RaidMeta => ({ gold: 0, spent: 0, shop: { ...NO_BONUS }, cleared: {}, best: {}, runs: 0, heroes: {}, jackpots: {}, hard: {}, hardOn: false, off: [] })
+const meta = (): RaidMeta => ({ gold: 0, spent: 0, shop: { ...NO_BONUS }, cleared: {}, best: {}, runs: 0, heroes: {}, jackpots: {}, hard: {}, hardOn: false, off: [], pack: [], market: { run: 0, rolls: 0, sold: [] } })
 
 test('험을 안 켠 판은 상태에 흔적이 없다 (옛 기록·해시 그대로) · 스테이지 판이 아니면 켜지지 않는다', () => {
   assert.equal(hash(createHaebi(7, 'stage', 'axe', {})), hash(createHaebi(7, 'stage', 'axe', { stage: 'forest' })))

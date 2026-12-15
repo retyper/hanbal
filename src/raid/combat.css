@@ -579,3 +579,33 @@ body .stage-pick button[data-stage] img.emblem{width:clamp(26px,6vh,44px);height
 #menu .bfc b{font-family:var(--serif);color:#ffd27a}
 #menu .bfc em{font-style:normal;color:#c9b88e;font-size:.9em}
 @media (pointer:coarse){#menu .controls{display:none}}
+
+/* 상점 갈래 · 장터 (형 12-15 「상점에 아무것도 없던데. 좀 상점답게」) — 물건은 유물 그림 그대로 크게 · 보따리 셋 */
+.shop-tabs{display:flex;justify-content:center;gap:8px;margin-bottom:2px}
+.shop-tabs button{display:inline-flex;align-items:center;gap:6px;min-height:40px;min-width:96px;justify-content:center;padding:4px 14px 4px 8px;background:#122019;border:1px solid #4d4630;border-radius:999px;color:#c9bea2;font:inherit;font-size:clamp(12px,2.2vh,15px);cursor:var(--cur-ptr,pointer)}
+.shop-tabs button img{width:clamp(20px,4.4vh,28px);height:clamp(20px,4.4vh,28px);object-fit:contain}
+.shop-tabs button.on{background:linear-gradient(180deg,#5a4520,#2b2112);border-color:#e8c46a;color:#ffe3a0}
+.mk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.4vh,12px)}
+.mk-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:clamp(6px,1.4vh,12px) 8px;background:#122019;border:1px solid #4d4630;border-radius:8px;color:#e8dfc7;font:inherit;cursor:var(--cur-ptr,pointer);transition:transform .12s}
+.mk-card:active{transform:scale(.96)}
+.mk-card>img{width:clamp(52px,15vh,112px);height:clamp(52px,15vh,112px);object-fit:contain;filter:drop-shadow(0 4px 8px #000a)}
+.mk-card b{font-family:var(--serif);font-size:clamp(13px,2.4vh,17px);color:#ffe3a0}
+.mk-card small{font-size:clamp(10px,1.7vh,12px);color:#b9ae92}
+.mk-card span{font-size:clamp(10px,1.7vh,13px);color:#e8dfc7;text-align:center;word-break:keep-all;line-height:1.3}
+.mk-card em{margin-top:auto;padding-top:4px;font-style:normal;font-family:var(--num);font-size:clamp(13px,2.4vh,17px);color:#ffd36a}
+.mk-card.poor em{color:#d9826a}.mk-card.poor,.mk-card.full{opacity:.75}
+.mk-card.sold{opacity:.4;filter:grayscale(1)}
+.mk-card.sold em{color:#b9ae92}
+.mk-grid.rolled .mk-card{animation:shop-pop .3s}
+.mk-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:clamp(6px,1.4vh,12px);flex-wrap:wrap}
+.mk-foot .shop-actions{margin:0}
+.mk-pack{display:flex;align-items:center;gap:8px}
+.mk-pack b{font-size:clamp(11px,1.9vh,14px);color:#c9bea2;font-weight:400;white-space:nowrap}
+.mk-pack button,.mk-pack i{width:clamp(36px,8vh,52px);height:clamp(36px,8vh,52px);border-radius:50%;border:1px dashed #6b6250;background:#0d1a16}
+.mk-pack button{display:grid;place-items:center;padding:2px;border:1px solid #e8c46a;background:#2b2112;cursor:var(--cur-ptr,pointer)}
+.mk-pack button img{width:100%;height:100%;object-fit:contain}
+#menu .pack-line{display:inline-flex;gap:2px;vertical-align:middle;margin:0 6px}
+#menu .pack-line img{width:clamp(22px,5vh,30px);height:clamp(22px,5vh,30px);object-fit:contain}
+@media (max-height:400px){.mk-card span{display:none}.mk-card>img{width:40px;height:40px}.mk-card{gap:0;padding:4px 6px}.shop-tabs button img{width:18px;height:18px}}
+@media (max-height:400px){.panel.shop{position:relative}.panel.shop>.shop-tabs{position:absolute;left:clamp(12px,3vh,24px);top:clamp(8px,2vh,16px);margin:0}.panel.shop>.shop-tabs button{min-height:36px;min-width:80px}}
+@media (max-height:400px){.panel.shop .shop-actions{margin-top:6px}.panel.shop .shop-actions button{padding-top:6px;padding-bottom:6px}}

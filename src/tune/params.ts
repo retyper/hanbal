@@ -1425,6 +1425,29 @@ export const HAEBI_SHOP = {
  *  min 600 = 숲 한 판(이김 1,312)의 절반쯤 — 초반엔 한 판 벌이 반을 내야 다시 찍는다 · share .15 = 다 산 상점(37,335)이면 5,600 ≈ 여울 한두 판
  */
 export const HAEBI_REFUND = { share: .15, min: 600, round: 10 } as const
+/**
+ * 상점 「장터」 (형 12-15 「상점에 아무것도 없던데. 좀 상점답게 구현해」) — 영구 강화를 다 올린 뒤에도 금 쓸 곳.
+ * 판마다 바뀌는 물건 slots 개 · 산 물건은 보따리에 들어가 다음 판 한 번만 그 강화 칸을 add 단 더한다(단 끝을 넘어도) · 판을 시작하면 보따리가 빈다.
+ * 판이 끝나면 새 물건 · 금을 내고 물건 바꾸기(reroll + 이번에 바꾼 번수 × rerollGrow) · 보따리는 packMax 칸 · 보따리 물건은 시작 전이면 값 그대로 되돌린다.
+ * 사례: Brotato 판 사이 상점(물건 네 칸 · 다시 굴리기 값이 오른다) · Hades 의 보따리 장수 · Dead Cells 의 상인.
+ * 값: 판 하나 벌이 숲 1,312(상점 0) ~ 여울 이김 4,000 (HAEBI_REFUND 근거) · 물건 하나 = 숲 반 판 ~ 한 판. 그림은 유물 그림(realm/relic)을 빌린다.
+ */
+export const HAEBI_GOODS = {
+  slots: 4, reroll: 150, rerollGrow: 150, packMax: 3,
+  items: {
+    crown: { key: 'might', add: 3, cost: 900, art: 'crown' },
+    houbowl: { key: 'vigor', add: 4, cost: 600, art: 'houbowl' },
+    mirror: { key: 'armor', add: 2, cost: 700, art: 'mirror' },
+    horncup: { key: 'regen', add: 3, cost: 600, art: 'horncup' },
+    tiger: { key: 'haste', add: 2, cost: 800, art: 'tiger-claw' },
+    shoes: { key: 'swift', add: 2, cost: 500, art: 'shoes' },
+    bell: { key: 'wisdom', add: 2, cost: 700, art: 'shaman-bell' },
+    duck: { key: 'revive', add: 1, cost: 1500, art: 'duck' },
+    brush: { key: 'reroll', add: 2, cost: 500, art: 'brush' },
+    goldbelt: { key: 'greed', add: 5, cost: 1000, art: 'goldbelt' },
+    gogok: { key: 'luck', add: 2, cost: 800, art: 'gogok' },
+  },
+} as const
 /** 판이 끝나면 받는 금 — 지면 적게, 다 깨면 많이 (형 11-16) · 스테이지 gold 배수 · greed 강화를 곱한다 */
 export const HAEBI_GOLD = { perKill: .05, perElite: 12, perMinute: 6, clear: 400 } as const
 /**

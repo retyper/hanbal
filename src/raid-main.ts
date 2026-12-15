@@ -33,7 +33,8 @@ import { putRaidGame, sealLeftovers, sendAllRaids, type RaidGame, type RaidOpts 
 import { pushRaids } from './net/sync.ts'
 import { newCam, followCam, nextLevel, closest, toField, fieldView, clampCenter, bossFrameZoom, cameraBounds } from './raid/camera.ts'
 import { fieldBounds } from './raid/wide.ts'
-import { loadMeta, saveMeta, buy, refund, refundFee, record, recordJackpots, heroJackpots, shopCost, shopMax, stageOpen, stageName as baseStageName, pickStage, hardOpen, hardCleared, activeShop, toggleOff, SHOP, STAGE_ORDER, type ShopKey } from './raid/meta.ts'
+import { loadMeta, saveMeta, buy, refund, refundFee, record, recordJackpots, heroJackpots, shopCost, shopMax, stageOpen, stageName as baseStageName, pickStage, hardOpen, hardCleared, activeShop, toggleOff, SHOP, STAGE_ORDER, type ShopKey, marketStock, rerollCost, rerollMarket, buyGood, returnGood, packBonus, type GoodKey } from './raid/meta.ts'
+import { HAEBI_GOODS as GD } from './tune/params.ts'
 import { drawField, imagePaths, setHeroArt, heroArtFiles, heroHdFiles, heroCompanionFiles, heroReactionFiles, heroDashFiles, heroSkillFiles, heroCastSkillFiles, setCastSkill, warmHeroSprites, heroFallCells, heroDrawHeight } from './raid/haebi-view.ts'
 import { loadCast } from './duel/cast-motion.ts'
 import { fallTime, koSkippable, koTargetZoom, koZoom } from './raid/ko.ts'
@@ -172,7 +173,7 @@ const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec 
 /** createHaebi 에 넘기는 판 옵션 — 판 기록에도 이것 그대로 적는다 (다시 돌리기) */
 /** 82-HARD 이번 판이 「험」인가 — 켜 두었고 이 스테이지를 깬 적이 있을 때 (진위 이야기 판은 아님) */
 const hardNow = () => mode === 'stage' && !jinwiTale && meta.hardOn && hardOpen(meta, stage)
-const runOpts = (): RaidOpts => ({ ...(basicFile(sprite,kit) ? {basicMotion:true as const} : {}), ...(mode === 'stage' && stage === 'forest' ? {shopProgression:true as const} : {}), survivorPace: true, skillMotion: true, ultPace: true, bossFixRules: BOSSFIX_RULES, ...(isRepresentative(sprite,kit) ? { representativeImpact:true as const, extendedPose:true as const, ...((kit==='dagger'||kit==='sword')?{fixedLanding:true as const}:{}) } : {}), ...(kit === 'spear' && sprite === 'haesol' ? { finishSpearCast: true as const, weightedSpear: true as const, spearLaunch: true as const } : {}), ...mode === 'stage' ? { stage, shortRun: true, ...(!jinwiTale ? { pacedGrowth: true as const } : {}), ...(hardNow() ? { hard: true as const } : {}), bonus: jinwiTale ? {} : activeShop(meta), ...(jinwiTale ? { jinwiTale: true as const } : {}) } : {}, ...mode === 'trial' ? { awaken: false, simRules: '53B' as const } : { permanentAwake: awakening.permanentAwake, appearanceAwake: awakening.appearanceAwake, simRules: mode === 'stage' ? raidRulesForStage(stage) : '56B' as const }, mastery, kitRules: KIT_RULES, thornRules: THORN_RULES, ...(kit === 'whip' ? { whipStyle: whipStyleOf(sprite) } : {}), ...(mode === 'stage' ? { chestRules: CHEST_RULES, mapRules: MAP_RULES, blockRules: SOLID_RULES, anchorRules: ANCHOR_RULES, phantomRules: PHANTOM_RULES, buffRules: BUFF_RULES, breakRules: BREAK_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, capRules: CAP_RULES, bossChestRules: BOSSCHEST_RULES, buildUpRules: BUILDUP_RULES, awakeCapRules: AWAKECAP_RULES, bossDuelRules: BOSSDUEL_RULES, bossHitRules: BOSSHIT_RULES, wallRules: WALL_RULES, paceRules: PACE_RULES, gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, breachRules: BREACH_RULES, autoRebuild: true, smoothGiantSteps: true } : {}) })
+const runOpts = (): RaidOpts => ({ ...(basicFile(sprite,kit) ? {basicMotion:true as const} : {}), ...(mode === 'stage' && stage === 'forest' ? {shopProgression:true as const} : {}), survivorPace: true, skillMotion: true, ultPace: true, bossFixRules: BOSSFIX_RULES, ...(isRepresentative(sprite,kit) ? { representativeImpact:true as const, extendedPose:true as const, ...((kit==='dagger'||kit==='sword')?{fixedLanding:true as const}:{}) } : {}), ...(kit === 'spear' && sprite === 'haesol' ? { finishSpearCast: true as const, weightedSpear: true as const, spearLaunch: true as const } : {}), ...mode === 'stage' ? { stage, shortRun: true, ...(!jinwiTale ? { pacedGrowth: true as const } : {}), ...(hardNow() ? { hard: true as const } : {}), bonus: jinwiTale ? {} : packBonus(activeShop(meta), mode === 'stage' ? meta.pack : []), ...(jinwiTale ? { jinwiTale: true as const } : {}) } : {}, ...mode === 'trial' ? { awaken: false, simRules: '53B' as const } : { permanentAwake: awakening.permanentAwake, appearanceAwake: awakening.appearanceAwake, simRules: mode === 'stage' ? raidRulesForStage(stage) : '56B' as const }, mastery, kitRules: KIT_RULES, thornRules: THORN_RULES, ...(kit === 'whip' ? { whipStyle: whipStyleOf(sprite) } : {}), ...(mode === 'stage' ? { chestRules: CHEST_RULES, mapRules: MAP_RULES, blockRules: SOLID_RULES, anchorRules: ANCHOR_RULES, phantomRules: PHANTOM_RULES, buffRules: BUFF_RULES, breakRules: BREAK_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, capRules: CAP_RULES, bossChestRules: BOSSCHEST_RULES, buildUpRules: BUILDUP_RULES, awakeCapRules: AWAKECAP_RULES, bossDuelRules: BOSSDUEL_RULES, bossHitRules: BOSSHIT_RULES, wallRules: WALL_RULES, paceRules: PACE_RULES, gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, breachRules: BREACH_RULES, autoRebuild: true, smoothGiantSteps: true } : {}) })
 const newRun = (seed: number, opts: RaidOpts = runOpts()) => { const r = createHaebi(seed, mode, kit, opts); if (r.message.endsWith('첫 조합을 향해')) { r.message = ''; r.messageTime = 0 }  /* 시작 군말 띠는 걷는다 (형 11-16) */ return r }
 root.innerHTML = `<div id="layout"><header><div><small>${t('raid.pause.eyebrow')}</small><h1>${HERO.name} <em>${K.title}</em></h1></div><div id="hud"><small id="phase"></small><b id="clock"></b></div><div class="head-actions"><button id="pause" disabled aria-label="${t('raid.pause.aria')}">Ⅱ</button></div></header>
 <aside id="character"><div id="portrait-media"><img id="hero-portrait" src="${import.meta.env.BASE_URL}realm/bust-hd/${HERO.bust}.jpg" alt="${t('raid.m.still', { name: HERO.name })}"><video id="hero-video" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" hidden aria-label="${t('raid.m.video', { name: HERO.name })}"></video><button id="portrait-toggle" type="button" aria-label="${t('raid.portrait.still')}" aria-controls="hero-portrait hero-video" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 0 0-13.6-5.7L4 7m0-4v4h4M4 14a8 8 0 0 0 13.6 5.7L20 17m0 4v-4h-4"/></svg></button></div><div class="portrait-title"><span>${homeL(HERO.home)}</span><b id="rank-title">${HERO.name}</b></div><div id="reaction">${t('raid.m.say0', { weapon })}</div><div id="combo-badges"></div><i class="frame-knots"></i></aside>
@@ -431,7 +432,7 @@ function renderStageMenu() {
   hardRow.innerHTML = `<button class="hard-tog${hardIsOn ? ' on' : ''}" aria-pressed="${hardIsOn}" ${hardOk ? '' : 'disabled'}><b>${t('raid.hard.name')}</b><span>${hardOk ? t('raid.hard.on') : t('raid.hard.locked')}</span></button>`
   hardRow.querySelector<HTMLButtonElement>('.hard-tog')!.onclick = () => { cancelBegin(); meta.hardOn = !meta.hardOn; saveMeta(meta); run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu() }
   pick.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(b => b.onclick = () => { cancelBegin(); stage = b.dataset.stage as typeof stage; run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu() })
-  menu.querySelector('.note')!.innerHTML = jinwiTale ? t('raid.jinwi.note') + toRealm : `<span class="gold-line">${COIN}<b>${meta.gold.toLocaleString()}</b></span><button id="open-shop"><img class="shop-ic" src="${import.meta.env.BASE_URL}realm/icon/settle-market.png" alt="" draggable="false">${t('raid.m.shop')}</button>${campaignToken ? '' : `<button id="open-heroes">${t('raid.m.swap')}</button>`}${toRealm}`
+  menu.querySelector('.note')!.innerHTML = jinwiTale ? t('raid.jinwi.note') + toRealm : `<span class="gold-line">${COIN}<b>${meta.gold.toLocaleString()}</b></span>${meta.pack.length ? `<span class="pack-line" title="${t('raid.mk.carry')}" aria-label="${t('raid.mk.carry')} · ${meta.pack.map(goodName).join(', ')}">${meta.pack.map(k => `<img src="${goodArt(k)}" alt="" draggable="false">`).join('')}</span>` : ''}<button id="open-shop"><img class="shop-ic" src="${import.meta.env.BASE_URL}realm/icon/settle-market.png" alt="" draggable="false">${t('raid.m.shop')}</button>${campaignToken ? '' : `<button id="open-heroes">${t('raid.m.swap')}</button>`}${toRealm}`
   if (!jinwiTale) $('open-shop').onclick = () => { cancelBegin(); renderShop(); $('shop').hidden = false }
   if (!campaignToken) $('open-heroes').onclick = () => { cancelBegin(); $('shop').hidden = false; renderHeroes() }
   if (!$<HTMLButtonElement>('start').disabled) $('start').textContent = startLabel()
@@ -529,10 +530,42 @@ function renderHeroes() {
 }
 /** 82-HARD 상점에서 「강화 끄고 켜기」를 누른 채인가 (화면만의 상태 · 닫으면 풀린다) */
 let shopOffMode = false
+/** 상점 갈래 — 장터(판마다 바뀌는 물건) · 강화(영구). 처음 열 때 강화를 다 올렸으면 장터부터 (형 12-15) */
+let shopTab: 'market' | 'up' | null = null
+const shopTabs = () => `<div class="shop-tabs" role="tablist">${(['market', 'up'] as const).map(k => `<button role="tab" data-tab="${k}" aria-selected="${shopTab === k}" class="${shopTab === k ? 'on' : ''}"><img src="${import.meta.env.BASE_URL}realm/${k === 'market' ? 'icon/settle-market.png' : 'raid/shop-might.png'}" alt="" draggable="false">${t(k === 'market' ? 'raid.mk.tabMarket' : 'raid.mk.tabUp')}</button>`).join('')}</div>`
+function bindShopTabs() { $('shop').querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.onclick = () => { shopOffMode = false; shopTab = b.dataset.tab as 'market' | 'up'; renderShop() }) }
+const goodName = (k: GoodKey) => t(`raid.good.${k}` as const)
+const goodArt = (k: GoodKey) => `${import.meta.env.BASE_URL}realm/relic/${GD.items[k].art}.png`
+/** 장터 — 물건 넷 · 보따리 셋 · 물건 바꾸기 (사례: Brotato 판 사이 상점 · Hades 보따리 장수) */
+function renderMarket() {
+  heroRing?.dispose(); heroRing = null; $('shop').classList.remove('hrgshop')
+  const stock = marketStock(meta), sold = meta.market.sold, rc = rerollCost(meta), full = meta.pack.length >= GD.packMax, rollPoor = meta.gold < rc
+  $('shop').innerHTML = `<div class="panel shop market">${shopTabs()}<h2>${COIN}${meta.gold.toLocaleString()}</h2><p>${t('raid.mk.note')}</p><div class="mk-grid">${stock.map(k => {
+    const g = GD.items[k], up = SHOP.find(s => s.key === g.key)!, isSold = sold.includes(k), poor = !isSold && meta.gold < g.cost
+    return `<button data-good="${k}" class="mk-card${isSold ? ' sold' : poor ? ' poor' : full ? ' full' : ''}" ${isSold ? 'disabled' : poor || full ? 'aria-disabled="true"' : ''}><img src="${goodArt(k)}" alt="" draggable="false"><b>${goodName(k)}</b><small>${rk(up.name)} +${g.add}</small><span>${rmsg(up.desc(g.add))}</span><em>${isSold ? t('raid.mk.sold') : `${COIN}${g.cost.toLocaleString()}${poor ? ` · ${t('raid.m.short')}` : full ? ` · ${t('raid.mk.full')}` : ''}`}</em></button>`
+  }).join('')}</div><div class="mk-foot"><div class="mk-pack"><b>${t('raid.mk.pack', { n: meta.pack.length, max: GD.packMax })}</b>${Array.from({ length: GD.packMax }, (_, i) => { const k = meta.pack[i]; return k ? `<button data-back="${i}" title="${t('raid.mk.packTip')}" aria-label="${goodName(k)} · ${t('raid.mk.packTip')}"><img src="${goodArt(k)}" alt="" draggable="false"></button>` : '<i aria-hidden="true"></i>' }).join('')}</div><div class="shop-actions"><button id="mk-roll" class="${rollPoor ? 'poor' : ''}" ${rollPoor ? 'aria-disabled="true"' : ''}><i class="rf-ic" aria-hidden="true">↻</i>${t('raid.mk.reroll')} <em>${COIN}${rc.toLocaleString()}</em></button><button id="close-shop" class="primary">${t('raid.m.close')}</button></div></div></div>`
+  bindShopTabs()
+  const nudge = (b: HTMLElement) => { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge') }
+  $('shop').querySelectorAll<HTMLElement>('[data-good], #mk-roll').forEach(b => b.addEventListener('animationend', e => { if (e.animationName === 'skill-nudge') b.classList.remove('nudge') }))
+  $('shop').querySelectorAll<HTMLButtonElement>('[data-good]').forEach(b => b.onclick = () => {
+    const k = b.dataset.good as GoodKey, oldGold = meta.gold, from = $('shop').querySelector('.panel.shop h2')!.getBoundingClientRect()
+    if (!buyGood(meta, k)) { nudge(b); return }
+    saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu()
+    const to = $('shop').querySelectorAll<HTMLElement>('.mk-pack [data-back]')[meta.pack.length - 1]
+    if (to) playBuyFx({ host: $('shop'), from, to, goldEl: $('shop').querySelector('.panel.shop h2'), oldGold, newGold: meta.gold, coinHtml: COIN, label: goodName(k), level: 1, maxed: false, rise: `${goodName(k)}!` })
+    sound.unlock(); sound.buy(buyArrive(1), false)
+  })
+  $('shop').querySelectorAll<HTMLButtonElement>('[data-back]').forEach(b => b.onclick = () => { if (returnGood(meta, Number(b.dataset.back))) { saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu() } })
+  $('mk-roll').onclick = () => { if (!rerollMarket(meta)) { nudge($('mk-roll')); return } saveMeta(meta); renderShop(); $('shop').querySelector('.mk-grid')?.classList.add('rolled'); sound.unlock(); sound.buy(buyArrive(0), false) }
+  $('close-shop').onclick = () => { $('shop').hidden = true }
+  keyHints(root)
+}
 function renderShop() {
+  shopTab ??= SHOP.every(it => meta.shop[it.key] >= shopMax(it.key)) ? 'market' : 'up'
+  if (shopTab === 'market') { renderMarket(); return }
   heroRing?.dispose(); heroRing = null; $('shop').classList.remove('hrgshop')
   const fee = refundFee(meta), refundPoor = meta.spent > 0 && meta.gold < fee
-  $('shop').innerHTML = `<div class="panel shop"><small>${t('raid.m.shopHead')}</small><h2>${COIN}${meta.gold.toLocaleString()}</h2><p>${t('raid.m.shopNote')}</p><div class="shop-grid${shopOffMode ? ' offmode' : ''}">${SHOP.map(it => {
+  $('shop').innerHTML = `<div class="panel shop">${shopTabs()}<h2>${COIN}${meta.gold.toLocaleString()}</h2><p>${t('raid.m.shopNote')}</p><div class="shop-grid${shopOffMode ? ' offmode' : ''}">${SHOP.map(it => {
     const lv = meta.shop[it.key], max = shopMax(it.key), full = lv >= max, cost = full ? 0 : shopCost(it.key, lv), poor = !full && meta.gold < cost
     const off = meta.off.includes(it.key), tag = lv > 0 ? `<i class="shop-off${off ? '' : ' on'}" aria-hidden="true">${off ? t('raid.shop.offOff') : `${t('raid.shop.offOn')} ✓`}</i>` : ''
     const face = `<img class="rune" src="${import.meta.env.BASE_URL}realm/raid/shop-${it.key}.png" alt="${it.glyph}"><b>${rk(it.name)} <i>${lv}/${max}</i></b><small>${rmsg(it.desc(full ? lv : lv + 1))}</small>`
@@ -540,6 +573,7 @@ function renderShop() {
     if (shopOffMode) return `<div class="shop-cell${off ? ' off' : ''}"><button data-buy="${it.key}" ${lv > 0 ? `aria-pressed="${!off}"` : 'aria-disabled="true" class="poor"'}>${face}<em>${lv > 0 ? (off ? t('raid.shop.offOff') : `${t('raid.shop.offOn')} ✓`) : '-'}</em></button>${tag}</div>`
     return `<div class="shop-cell${off ? ' off' : ''}"><button data-buy="${it.key}" class="${full ? 'maxed' : poor ? 'poor' : ''}" ${full || poor ? 'aria-disabled="true"' : ''}>${face}<em>${full ? t('raid.m.maxed') : poor ? `${COIN}${cost} · ${t('raid.m.short')}` : `${COIN}${cost}`}</em></button>${tag}</div>`
   }).join('')}</div><div class="shop-actions"><button id="off-mode" class="${shopOffMode ? 'on' : ''}" aria-pressed="${shopOffMode}" ${Object.values(meta.shop).some(v => v > 0) ? '' : 'disabled'} title="${t('raid.shop.offHint')}">${t('raid.shop.offMode')}${shopOffMode ? ' ✓' : ''}</button><button id="refund" class="${refundPoor ? 'poor' : ''}" ${meta.spent ? '' : 'disabled'} ${refundPoor ? 'aria-disabled="true"' : ''} aria-label="${t('raid.m.reset')} · ${t('raid.m.gold')} ${fee}${refundPoor ? ` · ${t('raid.m.short')}` : ''}"><i class="rf-ic" aria-hidden="true">↺</i>${t('raid.m.reset')} <em>${COIN}${fee.toLocaleString()}${refundPoor ? ` · ${t('raid.m.short')}` : ''}</em></button><button id="close-shop" class="primary">${t('raid.m.close')}</button></div>${refundAsk(fee)}</div>`
+  bindShopTabs()
   // 금이 모자란 칸·되돌리기를 누르면 흔들린다 (못 하는 까닭 · 값 옆 「모자람」)
   const nudge = (b: HTMLElement) => { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge') }
   $('shop').querySelectorAll<HTMLButtonElement>('[data-buy]').forEach(b => b.onclick = () => {
@@ -746,6 +780,7 @@ async function begin(sameSeed = false) {
   if (!sameSeed && !vanguardToken) pendingSeed = crypto.getRandomValues(new Uint32Array(1))[0]!
   closeLog(true)   // 앞 판이 끝을 안 적었으면 (드묾) 「떠남」으로
   const opts = runOpts()
+  if (mode === 'stage' && !jinwiTale && meta.pack.length) { meta.pack = []; saveMeta(meta) }   // 보따리는 이 판에 다 쓴다 (opts.bonus 에 이미 들었다)
   sound.stopEnding()
   chestShow.finish(); endingVideo.clear(); hidePowerHint(); notifyVanguardStart(); restoreGiantZoom(); giantCameraOwner = null; giantHud.update(null, 0); run = newRun(pendingSeed, opts); live = true; paused = false; shown = ''; loadoutKey = ''; resetInput(); last = 0
   // 판 기록 — 시작 시각은 화면 쪽 벽시계 · 판 옵션은 createHaebi 에 넘긴 그것 (runlog.ts)

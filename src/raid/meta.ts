@@ -3,7 +3,7 @@
  * · 중간 패배는 조금, 다 깨면 많이 · 스테이지를 깨면 휘장」). 본편 저장(hanbal.realm.*)과 따로인 한 칸.
  * 상점 값은 언제든 전부 되돌려 받는다 (다이센카와 같이) · 다만 되돌리기 값을 낸다 (11-19 형 · refundFee).
  */
-import { HAEBI_SHOP as SH, HAEBI_STAGES as ST, HAEBI_WALL as WALL, HAEBI_REFUND as RF } from '../tune/params.ts'
+import { HAEBI_SHOP as SH, HAEBI_STAGES as ST, HAEBI_WALL as WALL, HAEBI_REFUND as RF, HAEBI_GOODS as GD } from '../tune/params.ts'
 import { NO_BONUS, type Bonus, type Kit, type StageId } from './haebi.ts'
 import { META_KEY } from './link.ts'
 import { DLC } from '../realm/dlc.ts'
@@ -37,10 +37,16 @@ export interface RaidMeta { gold: number; spent: number; shop: Bonus; cleared: P
   /** 출전 화면에서 「험」을 켜 두었나 — 다음에 열어도 그대로 (깬 스테이지에서만 실제로 켜진다 · hardOpen) */
   hardOn: boolean
   /** 82-HARD 산 강화 가운데 꺼 둔 칸 (Vampire Survivors 의 PowerUp 끄기) — 값 없이 켰다 껐다 · 금은 돌려주지 않는다 · 산 단계는 그대로 */
-  off: ShopKey[] }
+  off: ShopKey[]
+  /** 장터에서 사서 다음 판에 들고 갈 물건 (판을 시작하면 빈다 · HAEBI_GOODS) */
+  pack: GoodKey[]
+  /** 지금 장터 — run 번째 판 뒤의 물건 · rolls 이번에 바꾼 번수 · sold 이번 물건 가운데 산 것 */
+  market: { run: number; rolls: number; sold: GoodKey[] } }
+export type GoodKey = keyof typeof GD.items
+export const GOODS = Object.keys(GD.items) as GoodKey[]
 export interface JackpotRecord { five: number; eight: number }
 const KEY = META_KEY
-const fresh = (): RaidMeta => ({ gold: 0, spent: 0, shop: { ...NO_BONUS }, cleared: {}, best: {}, runs: 0, heroes: {}, jackpots: {}, hard: {}, hardOn: false, off: [] })
+const fresh = (): RaidMeta => ({ gold: 0, spent: 0, shop: { ...NO_BONUS }, cleared: {}, best: {}, runs: 0, heroes: {}, jackpots: {}, hard: {}, hardOn: false, off: [], pack: [], market: { run: 0, rolls: 0, sold: [] } })
 
 /** 다음 단계 값 — 단계가 오를수록 비싸진다 */
 export const shopCost = (key: ShopKey, lv: number) => Math.round(SH[key].cost * (lv + 1) ** SH.growth)
@@ -83,7 +89,7 @@ export function loadMeta(): RaidMeta {
     const m = JSON.parse(raw) as Partial<RaidMeta>
     const shop = { ...NO_BONUS }
     for (const k of Object.keys(shop) as ShopKey[]) shop[k] = Math.max(0, Math.min(shopMax(k), Math.floor(Number(m.shop?.[k] ?? 0)) || 0))
-    return { gold: Math.max(0, Math.floor(Number(m.gold) || 0)), spent: Math.max(0, Math.floor(Number(m.spent) || 0)), shop, cleared: m.cleared ?? {}, best: m.best ?? {}, runs: Math.max(0, Number(m.runs) || 0), heroes: cleanHeroes(m.heroes), jackpots: cleanJackpots(m.jackpots), hard: cleanHeroes(m.hard), hardOn: m.hardOn === true, off: Array.isArray(m.off) ? [...new Set(m.off.filter((k): k is ShopKey => typeof k === 'string' && k in shop))] : [] }
+    return { gold: Math.max(0, Math.floor(Number(m.gold) || 0)), spent: Math.max(0, Math.floor(Number(m.spent) || 0)), shop, cleared: m.cleared ?? {}, best: m.best ?? {}, runs: Math.max(0, Number(m.runs) || 0), heroes: cleanHeroes(m.heroes), jackpots: cleanJackpots(m.jackpots), hard: cleanHeroes(m.hard), hardOn: m.hardOn === true, off: Array.isArray(m.off) ? [...new Set(m.off.filter((k): k is ShopKey => typeof k === 'string' && k in shop))] : [], pack: cleanGoods(m.pack).slice(0, GD.packMax), market: { run: count(m.market?.run), rolls: count(m.market?.rolls), sold: cleanGoods(m.market?.sold) } }
   } catch { return fresh() }
 }
 export function saveMeta(m: RaidMeta) { try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* 사생활 창 등 — 이번 판만 */ } }
@@ -98,6 +104,33 @@ export function buy(m: RaidMeta, key: ShopKey) {
  */
 export const refundFee = (m: Pick<RaidMeta, 'spent'>) => m.spent <= 0 ? 0 : Math.min(m.spent, Math.max(RF.min, Math.round(m.spent * RF.share / RF.round) * RF.round))
 /** 산 것을 모두 되돌린다 — 지금 가진 금에서 값(refundFee)을 내고 쓴 금을 전부 돌려받는다 · 금이 모자라거나 쓴 금이 없으면 false */
+const cleanGoods = (x: unknown): GoodKey[] => Array.isArray(x) ? x.filter((k): k is GoodKey => typeof k === 'string' && k in GD.items) : []
+/** 지금 장터 — 판이 끝났으면(runs 가 바뀌면) 새 물건 */
+export function marketNow(m: RaidMeta) { if (m.market.run !== m.runs) m.market = { run: m.runs, rolls: 0, sold: [] }; return m.market }
+/** 장터 물건 slots 개 — 판 번호와 바꾼 번수로 정해진다(같은 기록이면 같은 물건 · 다시 열어도 그대로) */
+export function marketStock(m: RaidMeta): GoodKey[] {
+  const mk = marketNow(m), pool = [...GOODS], out: GoodKey[] = []
+  let h = (Math.imul(m.runs + 1, 2654435761) ^ Math.imul(mk.rolls + 7, 40503)) >>> 0
+  while (out.length < GD.slots && pool.length) { h = (Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9) >>> 0; out.push(pool.splice(h % pool.length, 1)[0]!) }
+  return out
+}
+export const rerollCost = (m: RaidMeta) => GD.reroll + marketNow(m).rolls * GD.rerollGrow
+/** 금을 내고 장터 물건을 바꾼다 · 모자라면 false */
+export function rerollMarket(m: RaidMeta) { const c = rerollCost(m); if (m.gold < c) return false; m.gold -= c; m.market.rolls++; m.market.sold = []; return true }
+/** 장터 물건을 보따리에 산다 — 이번 물건에 있고 · 안 팔렸고 · 보따리에 자리가 있고 · 금이 있으면 */
+export function buyGood(m: RaidMeta, k: GoodKey) {
+  if (!marketStock(m).includes(k) || m.market.sold.includes(k) || m.pack.length >= GD.packMax || m.gold < GD.items[k].cost) return false
+  m.gold -= GD.items[k].cost; m.market.sold.push(k); m.pack.push(k); return true
+}
+/** 보따리 i 번째 물건을 값 그대로 되돌린다 (판 시작 전) — 지금 장터의 그 물건이면 다시 살 수 있게 */
+export function returnGood(m: RaidMeta, i: number) {
+  const k = m.pack[i]; if (k === undefined) return false
+  m.pack.splice(i, 1); m.gold += GD.items[k].cost
+  const s = marketNow(m).sold.indexOf(k); if (s >= 0) m.market.sold.splice(s, 1)
+  return true
+}
+/** 보따리 물건을 강화에 더한다 — 이번 판 한 번만 (단 끝을 넘어도) */
+export function packBonus(b: Bonus, pack: readonly GoodKey[]): Bonus { const o = { ...b }; for (const k of pack) o[GD.items[k].key] += GD.items[k].add; return o }
 export function refund(m: RaidMeta) {
   const fee = refundFee(m); if (m.spent <= 0 || m.gold < fee) return false
   m.gold += m.spent - fee; m.spent = 0; m.shop = { ...NO_BONUS }; m.off = []; return true
