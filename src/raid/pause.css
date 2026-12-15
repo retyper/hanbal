@@ -16,3 +16,15 @@
   .pause-heading p{margin:6px 0;font-size:13px}
   .pause-confirm{padding-top:4px}
 }
+/* 12-15 형 「일시정지 창 더 잘」 — 설명 글 대신 이번 판 줄 · 단추 그림을 크게 · 물러나기는 백기 + 받을 금(엽전) */
+.pause-run{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:10px 0 2px;font-size:14px;color:#e8d9b0}
+.pause-run span{display:inline-flex;align-items:center;gap:5px}
+.pause-run span+span::before{content:'·';margin-right:9px;color:#8f7d55}
+.pause-run img{width:20px;height:20px;image-rendering:pixelated}
+#pause-note[hidden]{display:none}
+.panel.pause-panel .tree-btn img,.panel.pause-panel #chest-odds img,.panel.pause-panel .pz-ic{width:30px;height:30px;object-fit:contain}
+.panel.pause-panel #quit{gap:8px}
+.pz-gold{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:2px 8px;border-radius:10px;background:#0d1612cc;border:1px solid #8f7440;color:#ffd27a;font-weight:700;font-size:14px}
+.pz-gold img{width:18px;height:18px}
+@media(max-width:600px),(max-height:600px){.pause-run{margin:4px 0 0;font-size:12px}.panel.pause-panel .tree-btn img,.panel.pause-panel #chest-odds img,.panel.pause-panel .pz-ic{width:24px;height:24px}}
+@media (max-height:400px){.pause-heading small{display:none}.panel.pause-panel{gap:8px;padding:12px 18px}.pause-heading h2{font-size:21px;margin:0}.pause-actions{gap:8px}.panel.pause-panel button{height:42px;min-height:42px}}

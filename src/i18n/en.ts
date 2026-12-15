@@ -292,6 +292,7 @@ export const en: Partial<Record<Key, string>> = {
   'rb.go': 'Prepare for Raid',
   'rb.solo': 'Solo Hunt',
   'rb.near': 'Near {place} · Solo Hunt',
+  'rb.rest': 'Awakened heroes rest for three months after a raid. {who} can go again in {n} {turn}(s).',
   'rb.shut': "{who} already went on this {turn}'s raid. You can try again next {turn}.",
   'rb.none': 'No hero can go on a raid this month.',
   'spirit.name.forest': 'Gumiho',

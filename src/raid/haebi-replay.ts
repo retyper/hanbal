@@ -1,5 +1,5 @@
 // Deterministic, ordinary-input bot for balance probes and the dev review page.
-import { HAEBI_RUN as C, HAEBI_MOBS as M, HAEBI_PALISADE as WL } from '../tune/params.ts'
+import { HAEBI_RUN as C, HAEBI_MOBS as M, HAEBI_PALISADE as WL, HAEBI_BOSS_FIX as BF } from '../tune/params.ts'
 import { createHaebi, choose, stepHaebi, isCombo, KITS, nodeAt, branchPoints, wakeReady, ultOpen, breachGoal, type BreachGoal, type Branch, type HaebiRun, type Kit, type Pick, type Power, type RunInput } from './haebi.ts'
 import { fieldBounds } from './wide.ts'
 import { bearsHp } from './build.ts'
@@ -145,9 +145,13 @@ export function botInput(s: HaebiRun, react = 0): RunInput {
   const laneWind = (k: string) => k === 'runner' ? M.runnerWind : k === 'tiger' ? M.tigerWind : k === 'hunter' ? M.hunterWind : 0
   const lane = s.enemies.find(e => laneWind(e.kind) > 0 && e.act > 0 && e.act <= laneWind(e.kind) - react && Math.abs((s.x - e.x) * e.vy - (s.y - e.y) * e.vx) < 40 && (s.x - e.x) * e.vx + (s.y - e.y) * e.vy > 0)
   if (lane && !danger && !ring) { x = -lane.vy; y = lane.vx }
+  // 86-BOSS 즉사기: 붉은 원을 보고 react 초 뒤 원 밖으로 달아난다 (발밑 원은 따라오기가 멈춘 뒤 옆으로) · 터지기 직전에도 안이면 구른다
+  const doom = s.doom && s.t - s.doom.from >= react && (s.doom.kind === 'self' || s.t - s.doom.from >= BF.doomTrack) ? s.doom : null
+  const doomIn = !!doom && Math.hypot(s.x - doom.x, s.y - doom.y) < doom.r + 30
+  if (doom && doomIn) { x = s.x - doom.x || 1; y = s.y - doom.y || 1 }
   const len = Math.hypot(x, y) || 1
   // 각성 막대가 차면 바로 누른다 (사람도 단추가 뜨면 누른다 · 11-17 각성 단추)
-  return { x: x / len, y: y / len, skill: ultOpen(s) && s.skillCd === 0 && s.enemies.some(e => Math.hypot(e.x - s.x, e.y - s.y) < 230), dash: !!danger && s.dashCd === 0, wake: wakeReady(s), ...(s.build?.firm ? { fix: true } : {}) }
+  return { x: x / len, y: y / len, skill: ultOpen(s) && s.skillCd === 0 && s.enemies.some(e => Math.hypot(e.x - s.x, e.y - s.y) < 230), dash: (!!danger || doomIn && doom!.at - s.t < .35) && s.dashCd === 0, wake: wakeReady(s), ...(s.build?.firm ? { fix: true } : {}) }
 }
 export function replay(seed = 7, until: number = C.duration, route: Route = 'storm', onMinute?: (s: HaebiRun) => void, kit: Kit = 'axe', opts: Parameters<typeof createHaebi>[3] = {}) {
   const s = createHaebi(seed, 'stage', kit, opts); let minute = 1

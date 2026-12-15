@@ -14,7 +14,7 @@ import { HAEBI_AWAKEN_ULT as AC } from '../tune/params.ts'
 import { HAEBI_KITS as K } from '../tune/params.ts'
 import { HAEBI_JACKPOT as JP } from '../tune/params.ts'
 import { initChampion, stepChampion, championDamageScale, championRecover, spawnView, type ChampionHooks, type ChampionPattern, type ChampionState, type SpawnView } from './champion.ts'
-import { HAEBI_PALISADE as WL, HAEBI_BREAK as BR, HAEBI_HARD as HD } from '../tune/params.ts'
+import { HAEBI_PALISADE as WL, HAEBI_BREAK as BR, HAEBI_HARD as HD, HAEBI_BOSS_FIX as BF } from '../tune/params.ts'
 import { createPalisade, chainPalisade, lineOf, lineOpen, damagePiece, piecesHit, tickPalisade, wallAim, wallMove, wallSettle, type Palisade, type WallPiece } from './palisade.ts'
 import { HAEBI_BREACH as HB } from '../tune/params.ts'
 import { HAEBI_WIDE as WD } from '../tune/params.ts'
@@ -213,7 +213,7 @@ export type StageId = keyof typeof ST
 export type Bonus = Record<Exclude<keyof typeof SH, 'growth'>, number>
 export const NO_BONUS: Bonus = { might: 0, vigor: 0, armor: 0, regen: 0, haste: 0, swift: 0, magnet: 0, wisdom: 0, revive: 0, reroll: 0, greed: 0, luck: 0 }
 /** daze: 진탕격에 맞아 멈춘 남은 시간 · act: 창돌격꾼·범 예고(+)·돌진(−) 시간 · 투창 사냥꾼 겨눔(+) · 방화꾼 다음 불바닥까지 · vx·vy: 돌진·던질 방향 · buff: 무당이 북돋운 남은 시간 */
-export interface Mob { launch?:SpearLaunch; id: number; x: number; y: number; hp: number; max: number; kind: MobKind; cd: number; flash: number; wind: number; aimX: number; aimY: number; act: number; vx: number; vy: number; buff: number; poison: number; pdps: number; daze: number; bornAt?: number; /** 59-WIDE 큰 놈 사냥: 아직 장수 화면에 들어온 적 없는 정예 (그동안 bornAt 을 지금으로 밀어 「빨리 잡기」가 처음 본 때부터 세어진다) */ unseen?: boolean; /** 58-KITS 단검 독 겹 */ stack?: number; /** 65-BUILD 끌려가 치고 있는 망루 id (없으면 장수) */ aggro?: number; /** 67-BUILD2 혼줄에 닿아 느려진 남은 초 */ slow?: number; /** 71-BOSSDUEL 마지막 두목이 나와 달아나는 남은 초 (치지도 맞지도 않고 다 달아나면 보상 없이 사라진다) */ flee?: number; /** 71-BOSSDUEL 우두머리가 부른 졸개 (달아나지 않는다) */ summoned?: true; /** 채찍 올가미(W3): pull = 장수 앞으로 끌려오는 중 (c,n 장수에서 적 쪽 방향 · t 남은 초) · lasso = 느려진 남은 초 */ pull?: { c: number; n: number; t: number; x?: number; y?: number }; lasso?: number; /** 올가미에 끌려온 적 — 다음 한 번의 말채찍이 늘 끝 구간으로 친다 (조합 당겨 치기) */ driven?: true; phase?: 1 | 2 | 3; pattern?: ChampionPattern | null; patternSeq?: number; recovery?: number; champion?: ChampionState; bossRole?: 'midboss' | 'giant'; giant?: GiantState; /** 83-BREACH 막사 (s.breach.tents 번호 · 걷지도 치지도 않는다 · 부수면 그 막사가 멈춘다) */ tent?: number; /** 83-BREACH 막사에서 나온 잡졸 (막사 번호) */ from?: number }
+export interface Mob { launch?:SpearLaunch; id: number; x: number; y: number; hp: number; max: number; kind: MobKind; cd: number; flash: number; wind: number; aimX: number; aimY: number; act: number; vx: number; vy: number; buff: number; poison: number; pdps: number; daze: number; /** 86-BOSS 큰 부위를 부순 횟수 (다음 기절이 짧아진다) */ breaks?: number; /** 86-BOSS 다음 즉사기 때 · 이번에 낼 꼴 */ doomNext?: number; doomKind?: 'self' | 'mark'; bornAt?: number; /** 59-WIDE 큰 놈 사냥: 아직 장수 화면에 들어온 적 없는 정예 (그동안 bornAt 을 지금으로 밀어 「빨리 잡기」가 처음 본 때부터 세어진다) */ unseen?: boolean; /** 58-KITS 단검 독 겹 */ stack?: number; /** 65-BUILD 끌려가 치고 있는 망루 id (없으면 장수) */ aggro?: number; /** 67-BUILD2 혼줄에 닿아 느려진 남은 초 */ slow?: number; /** 71-BOSSDUEL 마지막 두목이 나와 달아나는 남은 초 (치지도 맞지도 않고 다 달아나면 보상 없이 사라진다) */ flee?: number; /** 71-BOSSDUEL 우두머리가 부른 졸개 (달아나지 않는다) */ summoned?: true; /** 채찍 올가미(W3): pull = 장수 앞으로 끌려오는 중 (c,n 장수에서 적 쪽 방향 · t 남은 초) · lasso = 느려진 남은 초 */ pull?: { c: number; n: number; t: number; x?: number; y?: number }; lasso?: number; /** 올가미에 끌려온 적 — 다음 한 번의 말채찍이 늘 끝 구간으로 친다 (조합 당겨 치기) */ driven?: true; phase?: 1 | 2 | 3; pattern?: ChampionPattern | null; patternSeq?: number; recovery?: number; champion?: ChampionState; bossRole?: 'midboss' | 'giant'; giant?: GiantState; /** 83-BREACH 막사 (s.breach.tents 번호 · 걷지도 치지도 않는다 · 부수면 그 막사가 멈춘다) */ tent?: number; /** 83-BREACH 막사에서 나온 잡졸 (막사 번호) */ from?: number }
 export interface Chest { id: number; eliteId: number; x: number; y: number; bornAt: number; pickedAt?: number; state: 'ground' | 'opened' | 'claimed' | 'expired'; choicesRemaining: number; gold: number; large: boolean;
   /** 60-JACKPOT: boss = 중간 보스 상자(조합 하나를 고른다) · jackpot = 정예 상자가 터뜨린 것 */ boss?: boolean; jackpot?: ChestJackpot }
 /** 60-JACKPOT 정예 상자가 터뜨린 것 — count 단계(1·3·5·8) · picks 오른 칸(차례대로) · opened 그 가운데 새로 연 조합 · bonus 올릴 칸이 없어 엽전으로 바뀐 금 */
@@ -240,6 +240,8 @@ export interface Effect { paintedSwordSwing?: true; whipBeat?: number; weaponImp
 export interface UltState { whipVolley?: true; strikeFace?: number; n: number; t: number; x: number; y: number; used: number[]; k: number }
 export interface Drop { x: number; y: number; value: number; age: number }
 type Cool = 'counter' | 'axe' | 'gale' | 'ember' | 'thunder' | 'orbit' | 'bow' | 'rain' | 'volley' | 'spear' | 'javelin' | 'grove' | 'sword' | 'wave' | 'tempest' | 'dagger' | 'knife' | 'shadow' | 'bell' | 'soul' | 'rite' | 'storm' | 'sling' | 'skip' | 'boulder' | 'lash' | 'lasso' | 'snare'
+/** 86-BOSS 최종 보스의 즉사기 — self 보스 둘레 · mark 장수 발밑 (예고 동안 따라오다 멈춘다) · at 터지는 때 · from 예고 시작 */
+export interface BossDoom { owner: number; kind: 'self' | 'mark'; x: number; y: number; r: number; from: number; at: number }
 export interface HaebiRun {
   mode: 'stage' | 'trial' | 'vanguard'; stage: StageId; bonus: Bonus; maxHp: number; revives: number; elites: number; kit: Kit; breaches: number; captains: number;
   seed: number; t: number; x: number; y: number; hp: number; face: number; moving: boolean;
@@ -255,7 +257,7 @@ export interface HaebiRun {
   /** 82-HARD 「험」으로 들어온 판 (opts.hard · 스테이지 판만 · 켜졌을 때만 생긴다) */
   hard?: true; combos: Combo[]; comboRanks: Partial<Record<Combo, number>>; xp: number; level: number; offers: Pick[]; rerolls: number;
   /** 시전 (HAEBI_ULT.cast · HAEBI_AWAKEN.cast) — 비기·각성을 누른 뒤 터지기까지 · 그동안 판이 느려지고 장수는 다치지 않는다 · tru = 진 비기(각성 중) · trueUlt = 지금 도는 비기가 진 비기 */
-  basicMotion?:true; basicSwing?:BasicSwing; basicCount?:number;
+  basicMotion?:true; basicSwing?:BasicSwing; basicCount?:number; ultPace?: true;
   shopProgression?: true; survivorPace?: true; lastGritAt?: number; spearLaunch?:true; growthBank?: number; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; skillAction?: SkillAction; fixedLanding?:true; extendedPose?: true; representativeImpact?: true;
   cast: CastState | null; trueUlt: boolean;
   /**56A: qualification, appearance and the accepted manual-ult charge are independent. Legacy runs omit these fields. */
@@ -300,6 +302,8 @@ export interface HaebiRun {
   bossChest?: true;
   /** 71-BOSSDUEL 보스전은 보스와 겨루게 (opts.bossDuelRules · 스테이지 판만) */
   duel?: true;
+  /** 86-BOSS 최종 보스 개편 (opts.bossFixRules · 스테이지 판만) */
+  bossFix?: true; /** 86-BOSS 예고 중인 즉사기 */ doom?: BossDoom;
   /** 72-BOSSHIT 거대 보스의 큰 공격은 최대 체력의 몫 아래로 안 내려간다 (opts.bossHitRules · 스테이지 판만) */
   bossHit?: true;
   /** 새 일반 열전의 짧은 시간표. 옛 기록에는 이 값이 없다. */
@@ -319,7 +323,7 @@ export function random(s: HaebiRun) { const rng = makeRng(s.seed); const n = rng
  * awaken remains the fallback qualification alias. Explicit53B, plus default trial/vanguard, preserve timed-awake rules.
  * mastery: 숲·여울·목책을 다 깬 장수 (막대 절반으로 시작)
  */
-export interface HaebiOpts { basicMotion?:true; fixedLanding?:true; extendedPose?: true; representativeImpact?: true; spearLaunch?:true; shopProgression?: true; survivorPace?: true; pacedGrowth?: true; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; shortRun?: true; jinwiTale?: true; smoothGiantSteps?: true; stage?: StageId; bonus?: Partial<Bonus>; awaken?: boolean; mastery?: boolean; permanentAwake?: boolean; appearanceAwake?: boolean; simRules?: '53B' | '56A' | '56B' | '55-IMUGI' | '56C' | '55-TIGER' | '57-BULGASARI' | '55-GUMIHO' | '55-SHAMAN'; /** 58-KITS 무기 개성 — 스테이지 규칙과 따로 켠다 (판 기록 opts 에 그대로 남아 재생도 같다) */ kitRules?: '58-KITS'; /** 60-JACKPOT 상자 — 정예 상자는 고르지 않고 터지고, 중간 보스 상자는 조합 하나를 고른다 (스테이지 판만 · 판 기록 opts 에 남아 재생도 같다) */ chestRules?: '60-JACKPOT'; /** 59-WIDE 넓은 맵 — 열전 스테이지 판에만 켜진다 (시련·선봉에 넘겨도 한 장짜리 그대로 · 판 기록 opts 에 남아 재생도 같다) */ mapRules?: '59-WIDE'; /** 61-SOLID 넓은 맵의 나무·바위·목책이 장수와 적을 막는다 (무기는 통과 · 59-WIDE 판에서만 · 판 기록 opts 에 남아 재생도 같다) */ blockRules?: '61-SOLID'; /** 62-ANCHOR 장수는 제 발로만 움직인다 — 단검의 그림자 걸음·환영난무가 장수를 순간이동시키지 않는다 (형 11-23 「때리다가 갑자기 순간이동 · 보스전에서 원하지 않는 곳으로」 · 판 기록 opts 에 남는다) */ anchorRules?: '62-ANCHOR'; /** 73-PHANTOM 환영난무는 장수가 직접 옮겨 다니며 벤다 (62-ANCHOR 위에 얹는다) */ phantomRules?: '73-PHANTOM'; /** 74-BUFF 우물이 지속 회복 버프(물기운)가 된다 — 쿨타임이 찼을 때 닿으면 HAEBI_BUILD2.well.time 초 동안 총량을 고르게 채운다 (67-BUILD2 판에서만 · 판 기록 opts 에 남는다) */ buffRules?: '74-BUFF'; /** 64-BREAK 부위 파괴가 느껴지게 — 몸통 피해가 가까운 부위로 번지고 · 부위 체력 낮춤 · 부서지면 그로기와 더 큰 피해 (판 기록 opts 에 남는다) */ breakRules?: '64-BREAK'; /** 66-CAP 최고 레벨 뒤 기세 막대가 다시 차면 회복과 판 금으로 바꾼다 (HAEBI_CAP · 판 기록 opts 에 남는다) */ capRules?: '66-CAP'; /** 68-BOSSCHEST 중간 보스 상자가 늘 카드 셋 (안 연 조합 → 조합 단계 → 갈래 끝·주 무기 두 단계 · HAEBI_BOSS_CHEST · 판 기록 opts 에 남는다) */ bossChestRules?: '68-BOSSCHEST'; /** 71-BOSSDUEL 보스전 잡졸을 줄인다 — 마지막 두목이 살아 있으면 저절로 나오는 잡졸 bossSpawn 배·적 상한 bossCap · 중간 보스면 midbossSpawn 배 · 마지막 두목이 나오는 순간 보통 잡졸은 달아나 사라진다 (HAEBI_BOSS_DUEL · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossDuelRules?: '71-BOSSDUEL'; /** 72-BOSSHIT 거대 보스의 큰 공격은 맞으면 최대 체력의 큰 몫이 깎인다 (HAEBI_BOSS_HIT · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossHitRules?: '72-BOSSHIT'; /** 70-AWAKECAP 영구 각성(permanentAwake)으로 들어온 판은 최고 레벨 60 · 51~60 은 막대가 더 길고 레벨 힘은 반 (겉모습 각성 appearanceAwake 는 상관없다 · HAEBI_CAP60 · 66-CAP 판에서만 · 판 기록 opts 에 남는다) */ awakeCapRules?: '70-AWAKECAP' | '70B-AWAKECAP'; /** 69-BUILDUP 설치 갈래에 화력·장전 칸 (종류 칸을 쓰지 않는다 · 얹힐 설치물을 가진 판에만 나온다 · HAEBI_BUILDUP · 65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ buildUpRules?: '69-BUILDUP' | '69B-BUILDUP'; /** 67-BUILD2 설치 갈래에 장승·솟대·봉수대·포차·우물을 더한다 (65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ build2Rules?: '67-BUILD2'; /** 65-BUILD 레벨업 카드의 네 번째 갈래 「설치」 — 고르면 망루·목책·항아리가 장수 앞에 서서 판 끝까지 남는다 · 장수·적은 지나가지 못하고 장수가 몸으로 밀어 옮긴다 (판 기록 opts 에 남는다) */ buildRules?: '65-BUILD'; /** 75-WALL 항아리·솟대·봉수대·우물도 체력이 있어 잡졸·정예가 물어 부순다 · 부서진 것은 효과가 끊긴다 (65-BUILD 판에서만 · HAEBI_BREAKABLE · 판 기록 opts 에 남는다) */ wallRules?: '75-WALL'; /** 76-PACE 초반 곡선 — 생성 속도 계단을 잇고 첫 정예를 당긴다 (HAEBI_PACE · 스테이지 판만 · 판 기록 opts 에 남는다) */ paceRules?: '76-PACE'; /** 78-GAP 건물은 구석을 봉하지 못한다 — 건물끼리·건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다 (65-BUILD 판에서만 · HAEBI_GAP · 판 기록 opts 에 남는다) */ gapRules?: '78-GAP'; /** 79-FIRM 설치물은 단단하다 — 틈 없이 맞닿고 · 몸은 그림 발치대로 네모 · 밀면 민 걸음 그대로 따라오고 · 무너진 것은 장수가 곁에서 눌러 다시 세운다 (65-BUILD 판에서만 · 78-GAP 보다 먼저 · HAEBI_FIRM · 판 기록 opts 에 남는다) */ firmRules?: '79-FIRM'; /** 80-FENCE5 목책은 치지 못하는 대신 단계마다 하나씩 다섯까지 (65-BUILD 판에서만 · 판 기록 opts 에 남는다 · 형 11-30) */ fenceRules?: '80-FENCE5'; /** 새 판은 장수가 잔해에 닿으면 수리한다. 이전 기록은 fix 입력으로 재생한다. */ autoRebuild?: true; /** 채찍 묶음의 말투 — crack 딱 · noose 올가미 (whip 판에만 · 판 기록 opts 에 남아 재생도 같다) */ whipStyle?: WhipStyle
+export interface HaebiOpts { basicMotion?:true; /** 12-15 비기 컷신·동작을 길게 (SKILL_BEATS_PACED · paceWall) */ ultPace?: true; fixedLanding?:true; extendedPose?: true; representativeImpact?: true; spearLaunch?:true; shopProgression?: true; survivorPace?: true; pacedGrowth?: true; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; shortRun?: true; jinwiTale?: true; smoothGiantSteps?: true; stage?: StageId; bonus?: Partial<Bonus>; awaken?: boolean; mastery?: boolean; permanentAwake?: boolean; appearanceAwake?: boolean; simRules?: '53B' | '56A' | '56B' | '55-IMUGI' | '56C' | '55-TIGER' | '57-BULGASARI' | '55-GUMIHO' | '55-SHAMAN'; /** 58-KITS 무기 개성 — 스테이지 규칙과 따로 켠다 (판 기록 opts 에 그대로 남아 재생도 같다) */ kitRules?: '58-KITS'; /** 60-JACKPOT 상자 — 정예 상자는 고르지 않고 터지고, 중간 보스 상자는 조합 하나를 고른다 (스테이지 판만 · 판 기록 opts 에 남아 재생도 같다) */ chestRules?: '60-JACKPOT'; /** 59-WIDE 넓은 맵 — 열전 스테이지 판에만 켜진다 (시련·선봉에 넘겨도 한 장짜리 그대로 · 판 기록 opts 에 남아 재생도 같다) */ mapRules?: '59-WIDE'; /** 61-SOLID 넓은 맵의 나무·바위·목책이 장수와 적을 막는다 (무기는 통과 · 59-WIDE 판에서만 · 판 기록 opts 에 남아 재생도 같다) */ blockRules?: '61-SOLID'; /** 62-ANCHOR 장수는 제 발로만 움직인다 — 단검의 그림자 걸음·환영난무가 장수를 순간이동시키지 않는다 (형 11-23 「때리다가 갑자기 순간이동 · 보스전에서 원하지 않는 곳으로」 · 판 기록 opts 에 남는다) */ anchorRules?: '62-ANCHOR'; /** 73-PHANTOM 환영난무는 장수가 직접 옮겨 다니며 벤다 (62-ANCHOR 위에 얹는다) */ phantomRules?: '73-PHANTOM'; /** 74-BUFF 우물이 지속 회복 버프(물기운)가 된다 — 쿨타임이 찼을 때 닿으면 HAEBI_BUILD2.well.time 초 동안 총량을 고르게 채운다 (67-BUILD2 판에서만 · 판 기록 opts 에 남는다) */ buffRules?: '74-BUFF'; /** 64-BREAK 부위 파괴가 느껴지게 — 몸통 피해가 가까운 부위로 번지고 · 부위 체력 낮춤 · 부서지면 그로기와 더 큰 피해 (판 기록 opts 에 남는다) */ breakRules?: '64-BREAK'; /** 66-CAP 최고 레벨 뒤 기세 막대가 다시 차면 회복과 판 금으로 바꾼다 (HAEBI_CAP · 판 기록 opts 에 남는다) */ capRules?: '66-CAP'; /** 68-BOSSCHEST 중간 보스 상자가 늘 카드 셋 (안 연 조합 → 조합 단계 → 갈래 끝·주 무기 두 단계 · HAEBI_BOSS_CHEST · 판 기록 opts 에 남는다) */ bossChestRules?: '68-BOSSCHEST'; /** 71-BOSSDUEL 보스전 잡졸을 줄인다 — 마지막 두목이 살아 있으면 저절로 나오는 잡졸 bossSpawn 배·적 상한 bossCap · 중간 보스면 midbossSpawn 배 · 마지막 두목이 나오는 순간 보통 잡졸은 달아나 사라진다 (HAEBI_BOSS_DUEL · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossDuelRules?: '71-BOSSDUEL'; bossFixRules?: '86-BOSS'; /** 72-BOSSHIT 거대 보스의 큰 공격은 맞으면 최대 체력의 큰 몫이 깎인다 (HAEBI_BOSS_HIT · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossHitRules?: '72-BOSSHIT'; /** 70-AWAKECAP 영구 각성(permanentAwake)으로 들어온 판은 최고 레벨 60 · 51~60 은 막대가 더 길고 레벨 힘은 반 (겉모습 각성 appearanceAwake 는 상관없다 · HAEBI_CAP60 · 66-CAP 판에서만 · 판 기록 opts 에 남는다) */ awakeCapRules?: '70-AWAKECAP' | '70B-AWAKECAP'; /** 69-BUILDUP 설치 갈래에 화력·장전 칸 (종류 칸을 쓰지 않는다 · 얹힐 설치물을 가진 판에만 나온다 · HAEBI_BUILDUP · 65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ buildUpRules?: '69-BUILDUP' | '69B-BUILDUP'; /** 67-BUILD2 설치 갈래에 장승·솟대·봉수대·포차·우물을 더한다 (65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ build2Rules?: '67-BUILD2'; /** 65-BUILD 레벨업 카드의 네 번째 갈래 「설치」 — 고르면 망루·목책·항아리가 장수 앞에 서서 판 끝까지 남는다 · 장수·적은 지나가지 못하고 장수가 몸으로 밀어 옮긴다 (판 기록 opts 에 남는다) */ buildRules?: '65-BUILD'; /** 75-WALL 항아리·솟대·봉수대·우물도 체력이 있어 잡졸·정예가 물어 부순다 · 부서진 것은 효과가 끊긴다 (65-BUILD 판에서만 · HAEBI_BREAKABLE · 판 기록 opts 에 남는다) */ wallRules?: '75-WALL'; /** 76-PACE 초반 곡선 — 생성 속도 계단을 잇고 첫 정예를 당긴다 (HAEBI_PACE · 스테이지 판만 · 판 기록 opts 에 남는다) */ paceRules?: '76-PACE'; /** 78-GAP 건물은 구석을 봉하지 못한다 — 건물끼리·건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다 (65-BUILD 판에서만 · HAEBI_GAP · 판 기록 opts 에 남는다) */ gapRules?: '78-GAP'; /** 79-FIRM 설치물은 단단하다 — 틈 없이 맞닿고 · 몸은 그림 발치대로 네모 · 밀면 민 걸음 그대로 따라오고 · 무너진 것은 장수가 곁에서 눌러 다시 세운다 (65-BUILD 판에서만 · 78-GAP 보다 먼저 · HAEBI_FIRM · 판 기록 opts 에 남는다) */ firmRules?: '79-FIRM'; /** 80-FENCE5 목책은 치지 못하는 대신 단계마다 하나씩 다섯까지 (65-BUILD 판에서만 · 판 기록 opts 에 남는다 · 형 11-30) */ fenceRules?: '80-FENCE5'; /** 새 판은 장수가 잔해에 닿으면 수리한다. 이전 기록은 fix 입력으로 재생한다. */ autoRebuild?: true; /** 채찍 묶음의 말투 — crack 딱 · noose 올가미 (whip 판에만 · 판 기록 opts 에 남아 재생도 같다) */ whipStyle?: WhipStyle
   /** 81-THORN 되받아치기가 몸통 박치기 피해로 (THORN_RULES · 판 기록 opts 에 남는다) */ thornRules?: '81-THORN';
   /** 82-HARD 「험」 — 적 체력·피해·수·두목 체력·금에 HAEBI_HARD 를 한 번 더 곱하고 정예가 더 자주 (스테이지 판만 · 판 기록 opts 에 남는다) */ hard?: true;
   /** 83-BREACH 목책 돌파 큰 판 — 목책 판(56C · 57-BULGASARI)에만 켜진다: 세로 길 · 목책 두 줄 · 궁수 · 막사 · 본진을 깨면 성주 → 불가사리 (BREACH_RULES · 판 기록 opts 에 남는다) */ breachRules?: '83-BREACH' }
@@ -361,6 +365,8 @@ export const THORN_RULES = '81-THORN' as const
 export const BREACH_RULES = '83-BREACH' as const
 /** 새 판이 쓰는 보스전 잡졸 줄임 규칙 */
 export const BOSSDUEL_RULES = '71-BOSSDUEL' as const
+/** 86-BOSS 최종 보스 개편 (형 12-15 「최종보스들이 너무 약하고 쉬움」 · 잡몹 없음 · 기절할수록 다음 기절이 짧아짐 · 약점만 부위가 크게 깎임 · 머리 치명 · 스테이지 판만) */
+export const BOSSFIX_RULES = '86-BOSS' as const
 export const BOSSHIT_RULES = '72-BOSSHIT' as const
 /** 새 판이 쓰는 각성 최고 레벨 60 규칙 */
 export const AWAKECAP_RULES = '70B-AWAKECAP' as const
@@ -383,6 +389,7 @@ export function createHaebi(seed = 7, mode: HaebiRun['mode'] = 'stage', kit: Kit
     attack: 0, hurt: 0, inv: 0, dash: 0, dashCd: 0, skillCd: 0, ult: null,
     cool: { counter: 0, axe: 0, gale: 0, ember: 0, thunder: 0, orbit: 0, bow: 0, rain: 0, volley: 0, spear: 0, javelin: 0, grove: 0, sword: 0, wave: 0, tempest: 0, dagger: 0, knife: 0, shadow: 0, bell: 0, soul: 0, rite: 0, storm: 0, sling: 0, skip: 0, boulder: 0, ...(kit === 'whip' ? { lash: 0, lasso: 0, snare: 0 } : {}) } as HaebiRun['cool'],
     ...(opts.basicMotion ? {basicMotion:true as const} : {}),
+    ...(opts.ultPace ? {ultPace:true as const} : {}),
     ...(opts.survivorPace ? { survivorPace: true as const } : {}),
     ...(opts.shopProgression && opts.survivorPace && mode === 'stage' && stage === 'forest' ? {shopProgression:true as const} : {}),
     ...(opts.survivorPace || opts.pacedGrowth ? { growthBank: 0 } : {}),
@@ -437,6 +444,7 @@ export function createHaebi(seed = 7, mode: HaebiRun['mode'] = 'stage', kit: Kit
   if (opts.chestRules === CHEST_RULES && mode === 'stage') s.jackpots = { pity: 0, five: 0, eight: 0, ranks: 0 }
   if (opts.bossChestRules === BOSSCHEST_RULES && s.jackpots) s.bossChest = true
   if (opts.bossDuelRules === BOSSDUEL_RULES && mode === 'stage') s.duel = true
+  if (opts.bossFixRules === BOSSFIX_RULES && mode === 'stage') s.bossFix = true
   if (opts.bossHitRules === BOSSHIT_RULES && mode === 'stage') s.bossHit = true
   if (opts.paceRules === PACE_RULES && mode === 'stage') { s.pace = true; s.nextElite = PC.eliteFirst * ST[stage].length }
   if (opts.shortRun === true && mode === 'stage') { s.shortRun = true; s.nextElite = SR.eliteFirst * ST[stage].length }
@@ -478,7 +486,7 @@ export const usesPalisade = (s: HaebiRun) => s.palisade !== undefined
 /** 83-BREACH 목책 돌파 큰 판 */
 export const usesBreach = (s: HaebiRun) => s.breach !== undefined
 export const raidRulesForStage = (stage: StageId) => stage === 'ford' ? '55-IMUGI' as const : stage === 'palisade' ? '57-BULGASARI' as const : stage === 'snow' ? '55-TIGER' as const : stage === 'forest' ? '55-GUMIHO' as const : stage === 'fortress' ? '55-SHAMAN' as const : '56B' as const
-export const runDuration = (s: HaebiRun) => s.breach ? HB.timeCap : s.jinwiTale ? JT.bossAt + JT.fightBudget : s.shortRun || usesGiantBoss(s) ? bossTime(s) + GI.fightBudget : pacingDuration(s)
+export const runDuration = (s: HaebiRun) => s.breach ? HB.timeCap : s.jinwiTale ? JT.bossAt + JT.fightBudget : s.shortRun || usesGiantBoss(s) ? bossTime(s) + GI.fightBudget + (s.bossFix ? BF.budgetPlus : 0) : pacingDuration(s)
 export const midbossTime = (s: HaebiRun) => s.jinwiTale ? Infinity : bossTime(s) * GI.midFraction
 export const giantMob = (s: HaebiRun) => s.giantFlow?.finalOwner ?? s.enemies.find(e => e.giant)
 export function giantHUD(s: HaebiRun) {
@@ -856,20 +864,28 @@ function hit(s: HaebiRun, e: Mob, amount: number, knock = true, origin: { x: num
   if (recoveryHit) { if (e.giant) giantRecoveryHit(e.giant); else e.champion!.recoveryHitUsed = true }
   // 급소 (상점 「행운」) — 강화가 없으면 난수를 뽑지 않는다 (예전 판과 같은 차례)
   const crit = !periodic && s.bonus.luck > 0 && random(s) < s.bonus.luck * SH.luck.step
+    // 86-BOSS: 머리를 맞히면 따로 치명을 굴린다 (형 「머리쪽 치명타가 더 잘 들어가는것도 아님」 · 몬헌 약점 특효)
+    || (!!s.bossFix && !periodic && contact?.partId === 'head' && random(s) < BF.headCrit)
   amount *= guard(e) * (crit ? 2 : 1) * championDamageScale(e, origin)
   if (e.giant && contact) {
     // 64-BREAK: 부서져 멈춰 선 동안 더 아프다
     if (s.breakOn && e.daze > 0) amount *= BR.groggyDamage
     // 부위가 처음 부서지면(백두 대호) 아파서 포효한다 — 맞은 자리에 등장·포효와 같은 큰 반응
-    let brokeId: string | null = giantStruck(e.giant, contact.partId, amount) ? contact.partId : null
+    // 86-BOSS: 부위는 약점(머리)에서만 크게 깎인다 — 타점 많은 공격이 노리지 않아도 늘 부수던 것 (형 12-15)
+    const partCut = s.bossFix ? amount * (contact.partId === 'head' ? BF.partHead : BF.partOther) : amount
+    let brokeId: string | null = giantStruck(e.giant, contact.partId, partCut) ? contact.partId : null
     // 64-BREAK: 몸통(체력 칸 없는 조각)에 맞으면 가장 가까운 성한 부위로도 번진다 — 범위 공격만으로도 부위가 깨진다
-    if (s.breakOn && !periodic && giantHpKey(e.giant, contact.partId) === null) { const near = nearestLiveHpPart(e.giant, contact.point); if (near && giantStruck(e.giant, near.id, amount * BR.spill)) brokeId = near.id }
+    if (s.breakOn && !periodic && giantHpKey(e.giant, contact.partId) === null) { const near = nearestLiveHpPart(e.giant, contact.point); if (near && giantStruck(e.giant, near.id, partCut * (s.bossFix ? BF.spill : BR.spill))) brokeId = near.id }
     if (brokeId !== null) {
       fx(s, 'ring', contact.point.x, contact.point.y, 65, '#e8dcc0'); s.fx[s.fx.length - 1]!.championCue = 'roar'
       if (s.breakOn) {
         // 큰 부위(머리·팔·다리)는 그로기 · 작은 부위(꼬리 마디 등)는 잠깐 휘청 — 꼬리마다 멈추면 보스가 너무 자주 선다
         const key = giantHpKey(e.giant, brokeId), max = key === null ? 0 : (e.giant.partMax as Record<string, number>)[key] ?? 0
-        e.daze = Math.max(e.daze, max >= e.max * BR.majorShare ? BR.groggy : BR.groggyMinor); s.fx[s.fx.length - 1]!.partBreak = true
+        // 86-BOSS: 작은 부위는 기절 없음 · 큰 부위도 부술 때마다 다음 기절이 짧아진다 (던파 무력화 · 몬헌 기절 내성)
+        const major = max >= e.max * BR.majorShare
+        if (!s.bossFix) e.daze = Math.max(e.daze, major ? BR.groggy : BR.groggyMinor)
+        else if (major) { const n = e.breaks ?? 0; e.daze = Math.max(e.daze, Math.max(BF.groggyMin, BR.groggy * BF.groggyDecay ** n)); e.breaks = n + 1 }
+        s.fx[s.fx.length - 1]!.partBreak = true
       }
     }
     amount *= contact.weakScale
@@ -1167,7 +1183,7 @@ export function spawnMob(s: HaebiRun, kind?: Mob['kind'], view?: SpawnView, sing
 /** One parent Mob. The thirteen parts never enter enemies or allocate rewards. */
 export function spawnGiant(s: HaebiRun, view?: SpawnView): Mob | undefined {
   if (!s.giantFlow || s.giantFlow.finalSpawned) return undefined
-  const kind = giantKind(s), hp = giantMaxHp(kind) * (s.jinwiTale ? JT.bossHp * (s.survivorPace ? SP.storyBossHp : 1) : s.shortRun ? SR.bossHp : 1) * (s.hard ? HD.giantHp * HD.boost[s.stage] : 1), bounds = spawnView(view), e: Mob = { id: s.next++, x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2, hp, max: hp, kind: 'boss', cd: 0, flash: 0, wind: 0, aimX: 0, aimY: 0, act: 0, vx: 0, vy: 0, buff: 0, poison: 0, pdps: 0, daze: 0, bornAt: s.t, bossRole: 'giant' }
+  const kind = giantKind(s), hp = giantMaxHp(kind) * (s.bossFix ? BF.hp : 1) * (s.jinwiTale ? JT.bossHp * (s.survivorPace ? SP.storyBossHp : 1) : s.shortRun ? SR.bossHp : 1) * (s.hard ? HD.giantHp * HD.boost[s.stage] : 1), bounds = spawnView(view), e: Mob = { id: s.next++, x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2, hp, max: hp, kind: 'boss', cd: 0, flash: 0, wind: 0, aimX: 0, aimY: 0, act: 0, vx: 0, vy: 0, buff: 0, poison: 0, pdps: 0, daze: 0, bornAt: s.t, bossRole: 'giant' }
   // 불가사리는 목책의 큰 문으로 들어온다 (목책 · 장수 쪽을 넘긴다 · 다른 거대 보스는 쓰지 않는다)
   e.giant = kind === 'bulgasari' ? createGiant(kind, e, Math.round(s.t * 120), s.palisade, s.x) : createGiant(kind, e, Math.round(s.t * 120)); s.enemies.push(e)
   if (s.smoothGiantSteps && e.giant.kind !== 'imugi') e.giant.smoothSteps = true
@@ -1930,7 +1946,7 @@ function startUlt(s: HaebiRun, shortCutin = false) {
     if (usesAwakenedCast(s)) {
       const awakened = isPermanentAwake(s), previous = s.awakenedCasts!
       const slow = awakened ? AC.slow : AC.normalSlow
-      const wall = awakened ? AC.firstWall * (shortCutin || previous > 0 ? AC.shortFactor : 1) : empowered ? AC.normalEmpoweredWall : AC.normalWall
+      const wall = awakened ? AC.firstWall * (shortCutin || previous > 0 ? AC.shortFactor : 1) : empowered ? (s.ultPace ? AC.paceEmpoweredWall : AC.normalEmpoweredWall) : s.ultPace ? AC.paceWall : AC.normalWall
       if (awakened) s.awakenedCasts = previous + 1
       s.cast = { kind: 'ult', t: wall * slow, total: wall * slow, tru: false, awakened, empowered, slow, ...(awakened ? { seq: s.awakenedCasts! } : {}) }
       return
@@ -2343,6 +2359,29 @@ function catapultStep(s: HaebiRun, it: Structure, dt: number, tempo: number) {
 }
 // ── 71-BOSSDUEL 보스전은 보스와 겨루게 (HAEBI_BOSS_DUEL) ──
 /** 마지막 두목(옛 두목 · 거대 보스)이 살아 있나 */
+/** 86-BOSS 즉사기 (형 12-15 「피하지 않으면 즉사하는 기술 · 몬헌 제노지바같이」 · 던파 패턴 파훼)
+ *  최종 거대 보스가 doomEvery 초마다 doomTell 초 예고한 뒤 터뜨린다 — 원 안에 있으면 체력의 doomFloor 배 (회피·시전 무적이면 산다).
+ *  self 보스 둘레 큰 원(멀리 달아난다)과 mark 장수 발밑 원(따라오다 멈추면 옆으로 빠진다)을 번갈아 낸다. 예고 중 보스가 기절하면 끊긴다. */
+function stepDoom(s: HaebiRun) {
+  const boss = s.enemies.find(e => e.giant && e.kind === 'boss' && e.bossRole !== 'midboss' && e.hp > 0 && e.giant.state !== 'entry' && e.giant.state !== 'dead')
+  const d = s.doom
+  if (d && (!boss || boss.id !== d.owner || boss.daze > 0)) { if (boss && boss.id === d.owner) { fx(s, 'ring', d.x, d.y, d.r, '#e8dcc0'); boss.doomNext = s.t + BF.doomEvery } delete s.doom; return }
+  if (!boss) return
+  if (!d) {
+    boss.doomNext ??= s.t + BF.doomFirst
+    if (s.t < boss.doomNext || boss.daze > 0) return
+    const kind = boss.doomKind ?? 'self'; boss.doomKind = kind === 'self' ? 'mark' : 'self'
+    s.doom = kind === 'self' ? { owner: boss.id, kind, x: boss.x, y: boss.y, r: BF.doomSelfR, from: s.t, at: s.t + BF.doomTell } : { owner: boss.id, kind, x: s.x, y: s.y, r: BF.doomMarkR, from: s.t, at: s.t + BF.doomTell }
+    fx(s, 'ring', boss.x, boss.y, 120, '#ff5a3a'); s.fx[s.fx.length - 1]!.championCue = 'roar'
+    return
+  }
+  if (d.kind === 'self') { d.x = boss.x; d.y = boss.y }
+  else if (s.t - d.from < BF.doomTrack) { d.x = s.x; d.y = s.y }
+  if (s.t < d.at) return
+  fx(s, 'ring', d.x, d.y, d.r, '#ff3a22'); s.fx[s.fx.length - 1]!.partBreak = true
+  if (Math.hypot(s.x - d.x, s.y - d.y) < d.r + WL.heroR) hurt(s, 0, BF.doomFloor)
+  boss.doomNext = s.t + BF.doomEvery; delete s.doom
+}
 const finalBossAlive = (s: HaebiRun) => s.boss && s.enemies.some(e => e.kind === 'boss' && e.bossRole !== 'midboss' && e.hp > 0)
 /** 저절로 나오는 잡졸의 몫 — 마지막 두목 bossSpawn · 중간 보스 midbossSpawn · 그 밖 1 */
 const duelSpawn = (s: HaebiRun) => finalBossAlive(s) ? BD.bossSpawn : s.enemies.some(e => e.bossRole === 'midboss' && e.hp > 0) ? BD.midbossSpawn : 1
@@ -2351,7 +2390,7 @@ const duelCap = (s: HaebiRun) => finalBossAlive(s) ? BD.bossCap : C.maxEnemies
 /** 마지막 두목이 나온 순간 — 판 위 보통 잡졸이 달아난다 (정예 · 우두머리 · 부른 졸개 · 두목 · 거대 보스는 남는다) · 두목이 등장 고리를 안 띄웠으면 포효 고리 (fxAt 두목을 부르기 전 fx 수) */
 function bossRout(s: HaebiRun, fxAt: number) {
   if (!s.fx.slice(fxAt).some(f => f.championCue === 'enter')) { const b = s.enemies.find(e => e.kind === 'boss' && e.bossRole !== 'midboss' && e.hp > 0); if (b) fx(s, 'ring', b.x, b.y - 20, BD.roar, BD.roarColor) }
-  for (const e of s.enemies) if (e.hp > 0 && e.kind !== 'boss' && e.kind !== 'elite' && !e.giant && !e.champion && !e.summoned && e.bossRole === undefined && e.tent === undefined) e.flee = BD.flee
+  for (const e of s.enemies) if (e.hp > 0 && e.kind !== 'boss' && (e.kind !== 'elite' || s.bossFix) && !e.giant && !e.champion && !e.summoned && e.bossRole === undefined && e.tent === undefined) e.flee = BD.flee
 }
 /** 달아나는 잡졸 한 걸음 — 장수에게서 멀어지고 · 다 달아나면 흙먼지를 남기고 보상 없이 사라진다 (쓰러뜨린 것이 아니다) */
 function fleeStep(s: HaebiRun, e: Mob, dt: number) {
@@ -2446,6 +2485,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
     const cue = stepGiant(e.giant, e, { dt, tick: Math.round(s.t * 120), player: s, speed: C.speed * (1 + s.bonus.swift * SH.swift.step + s.ranks.nimble * T.nimbleMove) * boost.move, dazed: e.daze > 0, random: () => random(s), ...wall })
     if (cue) { fx(s, 'ring', e.x, e.y, 65, '#e8dcc0'); s.fx[s.fx.length - 1]!.championCue = cue }
   }
+  if (s.bossFix) stepDoom(s)
   const power = powerScale(s) * boost.power, area = areaScale(s), tempo = (1 + s.ranks.tempo * C.tempoStep + s.bonus.haste * SH.haste.step) * boost.tempo
   if (s.palisade) { tickPalisade(s.palisade, dt); if (pushed) heroBash(s, pushed, dx, dy, power, tempo) }
   // 3층 비기 강화 (조합 하나를 끝 단계로)
@@ -2476,7 +2516,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
       else if (s.skillMotion) {
         const standard = !(c.awakened ?? c.tru)
         const signature = s.representativeImpact && impactWeaponOf(s.kit) && s.kit !== 'dagger' && normalManualArt(c)
-        const action: SkillAction = { cast: c, castFace: s.face, elapsed: 0, released: false }
+        const action: SkillAction = { cast: c, castFace: s.face, elapsed: 0, released: false, ...(s.ultPace ? { paced: true as const } : {}) }
         if (s.weightedSpear && s.kit === 'spear' && standard) action.weightedSpear = true
         if (s.extendedPose && (signature || s.kit==='dagger' && normalManualArt(c))) action.extendedPose=true
         if (signature) {
@@ -2564,7 +2604,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
   if (s.breach) breachStep(s, dt)
   s.spawn -= dt
   const rate = s.mode === 'vanguard' ? V.spawnEarly + (V.spawnLate - V.spawnEarly) * s.t / V.duration : spawnRate(s)
-  if (rate > 0 && s.spawn <= 0) { if (s.enemies.length < (s.duel ? duelCap(s) : C.maxEnemies)) spawnMob(s); s.spawn = 1 / (rate * stg(s, 'spawn') * (respite(s) ? C.respiteSpawn : 1) * (s.duel ? duelSpawn(s) : 1) * (s.breach ? HB.spawn : 1)) }
+  if (rate > 0 && s.spawn <= 0 && !(s.bossFix && finalBossAlive(s))) { if (s.enemies.length < (s.duel ? duelCap(s) : C.maxEnemies)) spawnMob(s); s.spawn = 1 / (rate * stg(s, 'spawn') * (respite(s) ? C.respiteSpawn : 1) * (s.duel ? duelSpawn(s) : 1) * (s.breach ? HB.spawn : 1)) }
   if (!s.jinwiTale && s.mode !== 'vanguard' && s.t >= s.nextElite && s.nextElite < bossTime(s)) { spawnMob(s, 'elite', input.viewBounds); s.nextElite += (s.shortRun ? SR.eliteEvery : C.eliteEvery) * ST[s.stage].length * (s.hard ? HD.eliteEvery : 1); if (s.mode !== 'stage') announce(s, `${ST[s.stage].eliteName} · 쓰러뜨리면 기세 대량 획득`) }
   // 83-BREACH: 중간·끝 보스는 시간이 아니라 진척에 — 본진이 뚫리면 성주 · 성주가 쓰러지면 불가사리
   if (s.giantFlow && !s.giantFlow.midSpawned && (s.breach ? breachMidDue(s) : s.t >= midbossTime(s))) { spawnMob(s, 'boss', input.viewBounds); const mid = s.enemies[s.enemies.length - 1]!; mid.bossRole = 'midboss'; mid.hp *= giantMidHpScale(giantKind(s)); mid.max = mid.hp; s.giantFlow.midSpawned = true; if (s.breach) breachCastellan(s, mid) }
@@ -2843,7 +2883,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
   if (s.giantFlow) for (const e of s.enemies) if (e.giant) {
     // 백두 대호 포효(눈보라)는 띠 안의 장수를 바깥으로 밀어낸다 · 불가사리 흡수는 끌어당긴다 (장수가 설 수 있는 판 안까지 · 성한 목책은 넘지 않는다)
     const hitFloor = s.jinwiTale ? JT.hitFloor : s.shortRun ? SR.hitFloor : BH.share
-    commitGiant(e.giant, e, s, amount => hurt(s, amount * (s.jinwiTale ? JT.bossDamage : 1), s.bossHit && amount >= BH.from ? hitFloor * amount / BH.ref : 0), e.daze > 0, (dx, dy) => { if(s.skillAction?.landingPath || s.skillAction?.swordDash)return; const ox = s.x, oy = s.y; s.x = heroX(s, s.x + dx); s.y = heroY(s, s.y + dy); if (s.palisade) wallMove(s.palisade, s, ox, oy, WL.heroR) })
+    commitGiant(e.giant, e, s, amount => hurt(s, amount * (s.jinwiTale ? JT.bossDamage : 1) * (s.bossFix ? BF.hitScale : 1), s.bossHit && amount >= BH.from ? hitFloor * amount / BH.ref : 0), e.daze > 0, (dx, dy) => { if(s.skillAction?.landingPath || s.skillAction?.swordDash)return; const ox = s.x, oy = s.y; s.x = heroX(s, s.x + dx); s.y = heroY(s, s.y + dy); if (s.palisade) wallMove(s.palisade, s, ox, oy, WL.heroR) })
     syncGiantPose(e.giant, e, Math.round(s.t * 120))
   }
   for (const d of s.drops) {

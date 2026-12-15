@@ -12,6 +12,20 @@ export const SKILL_BEATS = {
   whip: { contact: .32, settle: .30 },
   magic: { contact: .48, settle: .32 },
 } as const satisfies Record<Kit, { contact: number; settle: number }>
+/**
+ * 12-15 형 「스킬 모션도 너무 빠르다 · 롤 궁극기 애니메이션 전체 시간의 평균 정도」: 롤 단발 R 몸 동작 평균 약 1.0초(공식 위키 9명).
+ * 창(이미 1.08초 · 그림 칸 시각이 묶임)만 두고 나머지를 1.4배 — 무기 평균 0.71초 → 약 1.0초. opts.ultPace 판(실제 플레이)에서만 · 옛 판 기록은 그대로.
+ */
+export const SKILL_BEATS_PACED = {
+  spear: SKILL_BEATS.spear,
+  dagger: { contact: .48, settle: .45 },
+  axe: { contact: .62, settle: .39 },
+  sword: { contact: .32, settle: .29 },
+  bow: { contact: .53, settle: .31 },
+  sling: { contact: .64, settle: .46 },
+  whip: { contact: .45, settle: .42 },
+  magic: { contact: .67, settle: .45 },
+} as const satisfies Record<Kit, { contact: number; settle: number }>
 
 import {landingBeat,type TravelPath,type SwordDash} from './skill-travel.ts'
 
@@ -19,6 +33,8 @@ export interface SkillAction {
   landingPath?:TravelPath
   swordDash?:SwordDash
   cast: CastState
+  /** 12-15 SKILL_BEATS_PACED 로 (opts.ultPace) */
+  paced?: true
   signature?: true
   extendedPose?: true
   castAim?: number
@@ -49,7 +65,7 @@ export function skillBeat(kit:Kit,a:SkillAction) {
   }
   if(kit==='dagger' && a.landingPath)return {contact:.64,settle:landingBeat.end}
   if(kit==='dagger' && a.extendedPose)return {contact:.64,settle:.78}
-  return kit==='spear' && a.weightedSpear ? weightedBeat : SKILL_BEATS[kit]
+  return kit==='spear' && a.weightedSpear ? weightedBeat : (a.paced ? SKILL_BEATS_PACED : SKILL_BEATS)[kit]
 }
 
 // Play the same joint path with a longer preload, a compressed downswing and

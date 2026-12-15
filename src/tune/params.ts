@@ -452,7 +452,12 @@ export const FX_AURA = {
  * sling 돌벼락: range 안에서 가장 많이 걸리는 자리를 골라 그 둘레 radius 에 waves 물결 × stones 개 돌이 gap 초 간격으로 떨어진다 (돌마다 둘레 splash · 가운데일수록 여러 번)
  */
 /**56B wall-time policy; legacy HAEBI_ULT values below stay unchanged for53B/56A replay. */
-export const HAEBI_AWAKEN_ULT = { normalWall: .4, normalEmpoweredWall: .5, normalSlow: .5, firstWall: 1.8, slow: .1, shortFactor: .5, enemyDaze: .3,
+/** paceWall · paceEmpoweredWall: 12-15 형 「스킬 컷신도 너무 빨리 없어진다」 · opts.ultPace 판의 보통 비기 컷신 .4 → .8초 · 강화 .5 → .9초 (화면 시각) */
+/** stamp*: 12-15 형 「각성 기술 컷신이 덜 화려 · 네 글자면 글자 하나하나 쾅쾅쾅쾅」 — 기술 이름 글자가 하나씩 크게 떨어져 박힌다. 시전 진행도(0~1)로: from 첫 글자 · span 마지막 글자까지 · dur 한 글자가 박히는 데 · scale 떨어질 때 크기 · shakePx·shakeDur 박힐 때 제목 흔들림 */
+/** 각성 컷신 배경 (raid/awakening-warp.ts · 형 12-15 「차자자자자 원근감」) · streaks·lowStreaks 빛 줄기 수(저사양) · loops 시전 동안 한 줄기가 몇 번 날아오나 · accel 가까울수록 빨라지는 거듭제곱 · trail 줄기 길이(거리 비) · width 가장 굵을 때 · sparks·spark 불티 수·크기 · bgZoom 바탕이 당겨지는 몫 · bgAlpha 바탕 밝기 · vanishX·Y 소실점(장수 뒤) */
+export const HAEBI_AWAKEN_WARP = { streaks: 72, lowStreaks: 26, loops: 2.6, accel: 2.2, trail: .32, width: 5, sparks: 48, spark: 4, bgZoom: .35, bgAlpha: .55, vanishX: .4, vanishY: .45 } as const
+export const HAEBI_AWAKEN_STAMP = { from: .16, span: .46, dur: .07, scale: 2.8, shakePx: 8, shakeDur: .09 } as const
+export const HAEBI_AWAKEN_ULT = { normalWall: .4, normalEmpoweredWall: .5, paceWall: .8, paceEmpoweredWall: .9, normalSlow: .5, firstWall: 1.8, slow: .1, shortFactor: .5, enemyDaze: .3,
   enterFraction: .24, exitSeconds: .12, slideX: .42, slideY: .2, startScale: .94, dim: .72, bowArtHeight: 250, bowFallHeight: 220, magicArtHeight: 200 } as const
 export const HAEBI_SURVIVOR_PACE = {
   standard: { first: 8, second: 12, step: 2, max: 20 },
@@ -744,6 +749,22 @@ export const HAEBI_SHAMAN = {
  * 64-BREAK 부위 파괴가 느껴지게 (docs/realm/RAID-BOSS-SIEGE-20261123.md §2 · 형 11-23 「그로기도 없고 · 부위보다 보스가 먼저 죽음」) — 거대 보스 다섯 모두.
  * spill 몸통(체력 칸 없는 조각)에 맞은 피해 가운데 가장 가까운 성한 부위로도 가는 몫 · partScale 부위 체력 배수 · groggy 큰 부위(보스 체력의 majorShare 이상)가 부서진 순간 멈춰 선 초 · groggyMinor 작은 부위 · groggyDamage 그동안 받는 피해 배수
  */
+/**
+ * 86-BOSS 최종 보스 개편 (형 12-15 「최종보스들이 너무 약하고 쉬움 · 부위파괴되느라 계속 기절 · 타점이 많아 그냥 항상 부위파괴 · 머리 치명타가 더 잘 들어가는 것도 아님」 · 던파 무력화 · 몬헌 제노지바 육질 머리 70 몸 25)
+ * partHead · partOther: 부위 깎기에 곱함 (본체 피해는 그대로) · spill: 몸통 맞은 몫이 가까운 부위로 번지는 몫 (옛 .4)
+ * headCrit: 머리에 맞으면 따로 굴리는 치명 확률 · groggyDecay: 큰 부위를 부술 때마다 다음 기절에 곱함 · groggyMin: 기절 바닥(초)
+ */
+/** 86-BOSS 즉사기 예고 그림 (raid/haebi-view.ts drawDoom) · base 처음부터 깔리는 붉은 바닥 · fillMax 차오르는 속 · rim·rimWidth 테 · pulse 테 맥박(빨라진다) · flash 터지기 직전 흰 테가 켜지는 남은 초 */
+/** 혼 셋 각성 단추 (raid/soul-row.ts) · burstMs 각성을 누른 뒤 고리가 터지고 화면이 각성 모습으로 바뀌기까지 */
+export const HAEBI_SOUL_VIEW = { burstMs: 900 } as const
+export const HAEBI_DOOM_VIEW = { color: '#d0200f', dark: '#3a0603', base: .14, fillMax: .5, rimWidth: 7, rimDarkWidth: 13, pulse: 7, pulseUp: 14, flash: .45, flashColor: '#fff1d6' } as const
+export const HAEBI_BOSS_FIX = { partHead: 1.5, partOther: .4, spill: .1, headCrit: .3, groggyDecay: .55, groggyMin: .6,
+  /** 즉사기 (형 「피하지 않으면 즉사하는 기술 · 몬헌 제노지바같이」) · doomFirst 나오고 몇 초 뒤 첫 번 · doomEvery 다음까지 · doomTell 예고 초 · doomTrack 장수 발밑 원이 따라오는 초(뒤는 멈춤) · doomSelfR 보스 둘레 원 · doomMarkR 발밑 원(px) · doomFloor 최대 체력의 몇 배를 깎나 · hitScale 보스 평타 피해 배 · hp 최종 보스 체력 배 */
+  doomFirst: 12, doomEvery: 22, doomTell: 3, doomTrack: 1.6, doomSelfR: 430, doomMarkR: 210, doomFloor: 9, hitScale: 1.5,
+  /** 최종 거대 보스 체력 배 (봇 판 보스전 가운데값 약 60초 → 몬헌·던파처럼 2~3분 · 12-15 잼: tools/raid-stage-balance.ts BOSSFIX=on) */
+  hp: 2.4,
+  /** 보스전 시간 한도에 더하는 초 — 체력이 늘어 거의 다 잡고 시간 초과로 지던 판(12-15 잼 숲 칼·마법) */
+  budgetPlus: 90 } as const
 export const HAEBI_BREAK = { spill: .4, partScale: .7, groggy: 2.5, groggyMinor: .8, majorShare: .04, groggyDamage: 1.5, crackAt: .3 } as const
 /**
  * 65-BUILD 설치 갈래 — 레벨업 카드의 네 번째 갈래 (docs/realm/QUESTIONS-20261122.md §2 A ★ · 형 11-23 「왜 아직 구현이 안 돼 있어」).
@@ -1183,7 +1204,7 @@ export const HAEBI_JACKPOT = {
     burstHold: .3, burstMs: 320, burstPop: 1.35, glowMs: 420, edgeMs: 900,
     runeHold: .45, runeMs: 260, runeGapMin: .25, rowMs: 180, tail: .5, mergeSeconds: .6, mergeFrom: 1.3,
     freezeAt: 2, freezeLag: .1, pushSeconds: 2.5, pushPx: 5, pushGuard: .2, skipGuard: .5, skipHold: .7, frameCap: .25,
-    coins: [6, 14, 28, 48], lowCoins: .35, coinSize: [14, 22], coinRise: 150, coinSpread: 190, coinFall: 120, coinMs: [700, 1150], coinWave: 12, coinGap: 90,
+    coins: [6, 14, 28, 48], lowCoins: .35, coinSize: [26, 38], /** 12-15 형 「나온 개수에 따라 바닥에 깔리는 보물 양도 · 상자 안에 보물이 안 보인다」 — 단계마다 열린 상자 그림(raid/chest-full-N.png · 조금·가득·넘침) · 보물 낱개(raid/treasure/*.png)는 떨어져 연출 끝까지 남는다 */ fullChest: [1, 2, 3, 3], treasure: ['coin', 'coin', 'coin-tilt', 'coins', 'ingot', 'gogok', 'earring', 'beads', 'bangle'], coinRise: 150, coinSpread: 190, coinFall: 250, coinMs: [700, 1150], coinWave: 12, coinGap: 90,
     // 11-22 Claude(형 「알아서 결정해 봐」): 상자가 PC 에서도 200px 에 묶여 작았다 → 최대 360 · 단계마다 더 크게(tierScale) · 룬도 같은 몫
     chest: 360, chestShare: .52, tierScale: [.82, .92, 1, 1.12], glow: 2, glowLow: 1.3, rune: 120, dim: .62,
     drumRate: 1.122, drumBase: .8, drumVol: .5, jingleVol: .6, freezeVol: .5,
@@ -1591,6 +1612,8 @@ export const HAEBI_IMPACT = {
 export const HAEBI_IDLE = {
   blinkTime: .18, blinkEvery: [3.2, 5.6], breathTime: .7, breathEvery: [9, 14], quirkStep: .28, quirkEvery: [7, 11], gap: .6, cycle: 60, stanceR: 260, stanceLinger: 1.5,
   plans: {
+    'base-g-60-eupcha-hangyeol': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    'base-g-20-samul-sea-lord': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     pidogan: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     singwigan: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     damul: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
@@ -1649,7 +1672,7 @@ export const HAEBI_IDLE = {
     'base-g-27-maek-maekdol': { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], hurt: [26, 27], rise: [28, 29] },
     'base-g-70-siljik-pado': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-56-haseulla-gwahama': { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], hurt: [26, 27], rise: [28, 29] },
-    'base-g-24-wansan-onsan': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'base-g-24-wansan-onsan': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     'base-g-67-gosaburi-buri': { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], hurt: [26, 27], rise: [28, 29] },
     'base-g-65-sangdang-soemangchi': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-54-mokji-mahan': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
@@ -1750,7 +1773,7 @@ export const HAEBI_IDLE = {
     'base-w-12-court-dancer': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], attack: { cells: [22, 23, 24, 25, 26, 27, 28, 29], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     hwalmi: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     gaennae: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
-    dokmudeom: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], attack: { cells: [22, 23, 24, 25, 26, 27, 28, 29], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    dokmudeom: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-w-14-feast-spy': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], attack: { cells: [22, 23, 24, 25, 26, 27, 28, 29], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-w-25-bihwa-priestess': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .3, .25], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     sincheongan: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .3, .25], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
@@ -5613,6 +5636,7 @@ export const SPEC = {
     // 장수 열전은 장수마다 본편 한 달에 이만큼 (형 11-19 「한 달에 장수들 열전 다 하고 다음 달」 · realm/raid-month.ts · 옛 계절 시계 판은 한 계절에)
     raidPerMonth: k(1, 1, 5, 1, '장수 열전: 본편에서 한 장수가 한 달(턴)에 출전할 수 있는 횟수 · 출전 단추를 눌러 판이 시작될 때 센다'),
     // 11-22 형 「열전은 한 달에 한 캐릭터만 한 번」 — 장수 전체에서 한 달에 이만큼 (그 한 번은 지도 위 열전 표적 · realm/raid-bounty.ts)
+    awakenRaidRest: k(1, 0, 4, 1, '장수 열전: 각성한 장수는 열전에 다녀오면 이 계절 수 뒤에야 다시 나간다 (형 12-15 「각성캐릭 보내고 나면 한달만에 오지말고 3개월로」 · 달 시계면 석 달)', '계절'),
     raidMonthAll: k(1, 1, 10, 1, '장수 열전: 본편 한 달(턴)에 장수 전체가 출전할 수 있는 횟수 · 그 한 번은 지도 위 열전 표적', '번'),
     raidBountyGrain: k(120, 0, 2000, 10, '열전 표적을 깨면 곳간에 드는 곡식 (판 크기 realmScale 를 곱함)'),
     raidBountyIron: k(30, 0, 500, 5, '열전 표적을 깨면 곳간에 드는 쇠 (판 크기 realmScale 를 곱함)'),

@@ -19,6 +19,7 @@ import {slingFlight,signatureKit} from './signature-moves.ts'
 import {drawSignature} from './signature-view.ts'
 import { basicRootX, hasRegisteredWalk, combatPlateScale, walkRegistration } from './hero-registration.ts'
 import { drawPaintedSkillTrail } from '../duel/skill-trail.ts'
+import { castPose, castRect, type CastActor } from '../duel/cast-motion.ts'
 import { basicFile, basicFrame, basicRecoveryFrame } from './basic-motion.ts'
 import { drawPaintedSkill, drawSoseonoSpear, skillCelFile, soseonoSpearFile, spearNumberLift, fitSpearNumberLift, HAESOL_SPEAR_ART, SPEAR_CEL_CONTACT } from './skill-cels.ts'
 import { drawSkillMesh } from './skill-mesh.ts'
@@ -27,7 +28,7 @@ import { HERO_HD, HERO_HD_SHEETS } from './hero-hd.ts'
 import { championLaneContains, championPose, championMotion, championRecovery, drawChampionTells, drawChampionOverlays, drawGroundChests, isWarlord, warlordLook, drawWarlordGlint, drawWarlordGround, drawWarlordCrack } from './champion-view.ts'
 import { drawTellCircles, drawTellMarks, drawTellShapes, giantTell } from './tell-fill.ts'
 import { beginBossFeel, entryShift, bossShake, drawBossAir, drawBossGround, drawBossScreen, flinchOf, heldGiant, heroHitLook, landingActive, takeHeroBehind } from './boss-feel.ts'
-import { RAID_BOSS_FEEL as BFEEL } from '../tune/params.ts'
+import { RAID_BOSS_FEEL as BFEEL, HAEBI_DOOM_VIEW } from '../tune/params.ts'
 import { HAEBI_RUN as C, HAEBI_MOBS as M, HAEBI_CHAMPION as B, HAEBI_STAGES as ST, HAEBI_ULT as U, HAEBI_FX as K, HAEBI_PALISADE as WL } from '../tune/params.ts'
 import { genArtOf } from '../realm/data/art.ts'
 import { bossTime, AXE_CRACK_COLOR, AXE_SWING_COLOR, areaScale, awakenedLook, barrageArcher, charge, missileLife, slamRadius, slamWindup, type HaebiRun, type Kit, type Missile, type Mob, type StageId } from './haebi.ts'
@@ -295,6 +296,20 @@ export const heroSkillFiles = (kit: Kit) => heroArtFiles().flatMap(appearance =>
   const file = skillCelFile(appearance,kit)
   return file ? [file] : []
 })
+/**
+ * 12-15 형 「기술 쓸 때 부채인지 네모인지 이상한 게 에셋을 가림」: 기술 그림을 따로 둔 대표 장수가 아니면 코드 인형(skill-rig · 조각난 몸 + 하늘색 날)이 그려졌다.
+ * 그 장수가 겨루기·감상실에서 쓰는 제 기술 칸(new-cast motions.json 의 skill)이 있으면 그것을 튼다. 맞는 칸(contact)이 판의 맞는 때에 오게 앞뒤를 따로 늘이고 줄인다.
+ */
+const castSkills = new Map<string, CastActor>()
+export function setCastSkill(actor: CastActor) { if (actor.actions.skill?.some(f => f.contact && !f.flip)) castSkills.set(actor.sprite, actor) }
+export const heroCastSkillFiles = () => [...new Set([...castSkills.values()].flatMap(a => a.actions.skill.map(f => f.source)))]
+function castSkillCel(appearance: string, action: NonNullable<HaebiRun['skillAction']>, beat: { contact: number; settle: number }) {
+  const actor = castSkills.get(spriteName(appearance)); if (!actor) return undefined
+  const frames = actor.actions.skill, ticks = (n: number) => frames.slice(0, n).reduce((t, f) => t + f.ticks, 0)
+  const contact = ticks(frames.findIndex(f => f.contact)), total = ticks(frames.length), hitAt = action.landAt ?? beat.contact, t = action.elapsed
+  const tick = t < hitAt ? Math.min(contact - 1, t / Math.max(hitAt, 1e-3) * contact) : contact + Math.min(1, (t - hitAt) / Math.max(beat.settle, 1e-3)) * (total - contact - 1)
+  return { actor, pose: castPose(actor, 'skill', tick) }
+}
 /** 계획이 20 칸 넘게 쓰는 장수의 덧 띠 (없어도 판은 돈다 — 부르는 쪽이 실패를 삼킨다) */
 /** 덧 띠를 굽는 키 배율 (그림 높이 ÷ 본 띠 칸 높이 · 규격 없으면 1) */
 const xScale = (path: string) => { const g = xGeomOf(path); return g ? companionScale(g.ch, g.xg) : 1 }
@@ -422,6 +437,14 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
   const file=skillCelFile(appearance,kit)
   const painting=file && images.get(file)
   const soseonoSpear=kit === 'spear' && painting && file === soseonoSpearFile(appearance)
+  const cel = painting ? undefined : castSkillCel(appearance, action, beat), celFrame = cel && cel.actor.actions.skill[cel.pose.index], celImg = celFrame && images.get(celFrame.source), main = cel && SPRITE_PX['gen-' + cel.actor.sprite]
+  if (cel && celFrame && celImg && main) {
+    // 본 띠와 같은 화소 눈금(to-battle.py 1:1) · 발 줄은 본 띠 칸 아래에서 (칸 높이 − 발 줄) 위 — sprite() 의 반응 판과 같은 법
+    const k = h / main.cell[1], [x, y, w, hh] = castRect(cel.actor, cel.pose), [sx, sy, sw, sh] = celFrame.crop
+    ctx.scale(face, 1); ctx.imageSmoothingEnabled = false
+    ctx.drawImage(celImg, sx, sy, sw, sh, Math.round(x * k), Math.round((y + main.feet - main.cell[1]) * k), Math.round(w * k), Math.round(hh * k))
+    ctx.restore(); return
+  }
   const heelY=Math.max(pose.foot[1],pose.rearFoot[1])
   ctx.save(); ctx.translate(0,-h*.03); ctx.scale(face * scale,scale)
   if (calmMotion && kit === 'spear' && !soseonoSpear) ctx.translate(0,Math.max(0,-heelY-1)*.7)
@@ -910,6 +933,8 @@ function collectThreats(s: HaebiRun) {
     else if (b.kind === 'barrage') on = zone(s, b.x, b.y, C.barrageRadius, 1 - b.life / C.barrageDelay, b.life) || on
     else if (b.kind === 'flame') { flames.push(b); on = Math.hypot(s.x - b.x, s.y - b.y) < b.radius || on }
   }
+  // 86-BOSS 즉사기 — 같은 예고 원으로 (안에 서 있으면 경고가 같이 뜬다)
+  const d = s.doom; if (d) on = zone(s, d.x, d.y, d.r, (s.t - d.from) / (d.at - d.from), d.at - s.t) || on
   return on
 }
 /**
@@ -961,6 +986,18 @@ function drawThreats(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImag
     ctx.strokeStyle = F.rim; ctx.lineWidth = F.rimWidth; ctx.stroke()
   }
   drawTellCircles(ctx, zones, zoneN)
+  if (s.doom) drawDoom(ctx, s, s.doom)
+  ctx.globalAlpha = a
+}
+/** 86-BOSS 즉사기 — 붉은 바닥이 가장자리까지 차오르면 터진다 · 테 맥박이 점점 빨라지고 마지막엔 흰 테 (몬헌·던파 즉사 예고) */
+function drawDoom(ctx: CanvasRenderingContext2D, s: HaebiRun, d: NonNullable<HaebiRun['doom']>) {
+  const V = HAEBI_DOOM_VIEW, a = ctx.globalAlpha, k = Math.max(0, Math.min(1, (s.t - d.from) / (d.at - d.from))), left = d.at - s.t
+  const beat = .55 + .45 * Math.sin((s.t - d.from) * (V.pulse + V.pulseUp * k) * Math.PI)
+  ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, TAU); ctx.fillStyle = V.color; ctx.globalAlpha = a * V.base; ctx.fill()
+  ctx.beginPath(); ctx.arc(d.x, d.y, d.r * k, 0, TAU); ctx.globalAlpha = a * V.fillMax * (.6 + .4 * k); ctx.fill()
+  ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, TAU)
+  ctx.strokeStyle = V.dark; ctx.lineWidth = V.rimDarkWidth; ctx.globalAlpha = a * .8; ctx.stroke()
+  ctx.strokeStyle = left < V.flash ? V.flashColor : V.color; ctx.lineWidth = V.rimWidth; ctx.globalAlpha = a * (left < V.flash ? 1 : beat); ctx.stroke()
   ctx.globalAlpha = a
 }
 /** 내 기술이 떨어질 자리 (화살비) — 가는 금빛 테와 안으로 모이는 빛 알뿐: 피할 필요가 없으니 적의 표식보다 덜 눈에 띄게 · 붉은빛은 쓰지 않는다. 길 둘로 모아 칠한다 */

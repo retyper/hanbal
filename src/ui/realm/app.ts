@@ -7,12 +7,13 @@ import { hasAwakeningTrial, legacyAwakeningOpen } from '../../realm/trial-rules.
 import { kitOfSprite } from '../../raid/hero-kit.ts'
 import { josa } from '../../core/josa.ts'
 import { KITS, trialWinValid } from '../../raid/haebi.ts'
-import { AWAKEN_STAGES, hasDemonSeal, mergeRoster, raidSealed, META_KEY, SEAL_STAGE, type RosterHero } from '../../raid/link.ts'
+import { AWAKEN_STAGES, mergeRoster, raidSealed, META_KEY, SEAL_STAGE, type RosterHero } from '../../raid/link.ts'
+import { heroSouls, loadSouls } from '../../raid/souls.ts'
 /** 각성 시련의 무기 묶음 — 각성 전 전투 그림의 무기로 */
 const trialKit = (x: Parameters<typeof generalSprite>[0] & object) => kitOfSprite(generalSprite({ ...x, ascended: false }))
 import { trialBlock, completeTrial } from '../../realm/awakening-trial.ts'
 import { introOf, openingHint } from '../../realm/data/campaign-intros.ts'
-import { campaignRaidOpen as raidOpen, markRaid, noteRaidIntro, raidIntroOpen, raidMonthHeroes, raidMonthOpen, raidUsed } from '../../realm/raid-month.ts'
+import { campaignRaidOpen as raidOpen, markRaid, noteRaidIntro, raidIntroOpen, raidMonthHeroes, raidMonthOpen, raidRestLeft, raidUsed } from '../../realm/raid-month.ts'
 import { bountyReward, grantRaidBounty, mapRaidBounty, recentRaidWins, type RaidBounty } from '../../realm/raid-bounty.ts'
 import { SPIRIT_STAGES, sendSpirit, sendWhy, spiritOf, spiritReward, winSpirit, type Spirit } from '../../realm/spirit.ts'
 import { JINWI_TALE, isJinwiTaleCampaign, jinwiTaleOf, noteJinwiTale, winJinwiTale } from '../../realm/raid-tale.ts'
@@ -4770,7 +4771,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (h === undefined || look === null) return
     // 장수마다 본편 한 달에 한 번 (형 11-19 · raid-month.ts) — 이번 달 이미 나간 장수는 카드가 잠겨 있지만 한 번 더 막는다
     if (!raidIntroOpen(realm) || tale && (h.status !== 'free' || jinwiTaleOf(realm, id) !== 'open')) return
-    if (!raidOpen(realm, id)) { goToast(raidShutText(realm)); return }
+    if (!raidOpen(realm, id)) { goToast(raidShutText(realm, id)); return }
     if (activeRaid?.overlay.isConnected) return
     saveDraft()
     // campaign = 이 틀의 표 — 출전하면 열전이 이 표로 알린다 ('hanbal.raid.start') · 이 틀에서는 한 판만 · 결과 화면은 「본편으로」만 (raid-main.ts)
@@ -5257,7 +5258,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     let cards = '', top = '' // top: 추천 점이 붙은 카드 하나 — 이름 바로 밑으로 끌어올린다
     const rqT = rq?.to === 'trial', rqR = rq?.to === 'raid', rqDot = recDot(tr('rec.badge'))
     if (ours && bo !== undefined && !legacyAwakeningOpen()) {
-      const heroes = loadMeta().heroes, cleared = hasDemonSeal(loadDex(), heroes, x.id)
+      // 12-15 혼 셋 각성: 칸은 이 장수에게 끼운 혼 (각성한 장수는 셋 다 찬 채로) · 끼우기는 열전 출전 화면에서
+      const souls = loadSouls(localStorage), heroes: Record<string, string[]> = Object.fromEntries(sameIds(x.id).map(id => [id, x.ascended === true ? [...AWAKEN_STAGES] : [...heroSouls(souls, id)]])), cleared = x.ascended === true
       const done = AWAKEN_STAGES.filter(st => sameIds(x.id).some(id => heroes[id]?.includes(st) === true)).length
       const toggle = x.ascended === true ? `<button class="btn" data-act="awakening-look" data-id="${x.id}" aria-pressed="${awakeningVisible(x)}">${awakeningVisible(x) ? tr('aw.lookOn') : tr('aw.lookOff')}</button>` : ''
       cards += awakenSlotsHtml(x, heroes, cleared, done, toggle)
@@ -5271,7 +5273,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const tale = ours ? jinwiTaleOf(r, x.id) : null
     if (tale !== null) {
       const action = tale === 'won' ? `<p class="mute">${tr('rb.jinwi.memory')}</p>`
-        : x.status !== 'free' ? '' : raidOpen(r, x.id) ? jinwiTaleButton() : `<p class="mute">${esc(raidShutText(r))}</p>`
+        : x.status !== 'free' ? '' : raidOpen(r, x.id) ? jinwiTaleButton() : `<p class="mute">${esc(raidShutText(r, x.id))}</p>`
       cards += `<div class="rb-card">${raidBannerFor(r, true, true)}${action}</div>`
     }
     if (ours && bo !== undefined && raidIntroOpen(r) && (!isJinwiTaleCampaign(r) || spiritNow(r) !== null || rqR || tw && !(r.raidSeals ?? []).includes(x.id))) {
@@ -5280,7 +5282,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const wake = tw && rOpen ? `<small class="mute">${sealed ? tr('aw.sealDone', { stage }) : tr('aw.sealHow', { stage })}</small>` : ''
       const btn = rOpen
         ? `<button class="btn pri rb-go${go ? ' rq-go' : ''}" data-act="raid-stage" data-id="${x.id}">${tr('rb.go')}${go ? rqDot : ''}</button>`
-        : `<div class="rb-lock" role="note"><i>🔒</i>${esc(raidShutText(r))}<i>🌙</i></div>`
+        : `<div class="rb-lock" role="note"><i>🔒</i>${esc(raidShutText(r, x.id))}<i>🌙</i></div>`
       const card = `<div class="rb-card${go ? ' rq-on' : ''}">${raidBannerFor(r, true)}${btn}${wake}</div>`
       if (go) top = card; else cards += card
     }
@@ -6113,7 +6115,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }
 
   /** 이번 달 열전을 다녀온 장수 — 「이번 달 열전은 ○○이 다녀왔습니다」 */
-  function raidShutText(r: Realm): string {
+  function raidShutText(r: Realm, id?: string): string {
+    // 12-15 각성한 장수는 열전에 다녀오면 석 달 쉰다 — 그 장수 카드에는 쉼을 알린다
+    const rest = id !== undefined ? raidRestLeft(r, id) : 0
+    if (rest > 0) return tr('rb.rest', { who: r.heroes[id!]?.name ?? '', n: rest, turn: turnWord(r) })
     const name = raidMonthHeroes(r).map((id) => r.heroes[id]?.name).find((x) => x !== undefined) ?? ''
     return tr('rb.shut', { who: name, turn: turnWord(r) })
   }
@@ -6129,7 +6134,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const slots = AWAKEN_STAGES.map((st, i) => {
       const on = sameIds(x.id).some(id => heroes[id]?.includes(st) === true)
       const glow = on && e !== undefined ? `<img class="awglow" src="${ART}fx/awaken/orb-${e}.png" alt="">` : ''
-      return `<i class="awsk${on ? ' on' : ''}" style="--i:${i}" data-tip="${esc(rk(HAEBI_STAGES[st].name))}" data-more="${esc(tr(on ? 'aw.slotDone' : 'aw.slotTodo'))}">${glow}<img class="awem" src="${ART}raid/${on ? `aw-gem-${st}` : 'aw-socket-off'}.png" alt="">${on ? '<b>✓</b>' : ''}</i>`
+      return `<i class="awsk${on ? ' on' : ''}" style="--i:${i}" data-tip="${esc(tr('soul.name', { name: tr(`spirit.name.${st}`) }))}" data-more="${esc(tr(on ? 'aw.slotDone' : 'aw.slotTodo'))}">${glow}<img class="awem" src="${ART}raid/${on ? `aw-gem-${st}` : 'aw-socket-off'}.png" alt="">${on ? '<b>✓</b>' : ''}</i>`
     }).join('')
     const head = `<div class="awh" data-tip="${esc(cleared ? tr('aw.cleared') : tr('aw.notCleared', { n: done, all: AWAKEN_STAGES.length }))}" data-more="${esc(how + (x.ascended === true ? ` ${tr('aw.keepTip')}` : ''))}"><b>${tr('aw.title')}</b><small>${done}/${AWAKEN_STAGES.length}</small><i class="awq">?</i></div>`
     return `<div class="trial-card awk${cleared ? ' full' : ''}" style="margin:12px 0">${head}<div class="awrow">${slots}</div>${toggle}</div>`

@@ -306,6 +306,7 @@ export const ko = {
   'rb.go': '열전 준비',
   'rb.solo': '단독 토벌',
   'rb.near': '{place} 인근 · 단독 토벌',
+  'rb.rest': '{who|은/는} 각성한 장수라 열전에 다녀오면 석 달을 쉽니다. {n}{turn} 뒤에 다시 출전할 수 있습니다.',
   'rb.shut': '이번 {turn} 열전은 {who|이/가} 다녀왔습니다. 다음 {turn}에 다시 출전할 수 있습니다.',
   'rb.none': '이번 달 열전에 나갈 수 있는 장수가 없습니다.',
   'spirit.name.forest': '구미호',

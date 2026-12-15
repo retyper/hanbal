@@ -9,6 +9,10 @@
  */
 import type { Realm, ReportLine } from './types.ts'
 import { P } from '../tune/params.ts'
+import { seasons } from './calendar.ts'
+
+/** 열전 한도를 보는 판 — 각성 쉼(raidRestLeft)은 장수·시계가 있을 때만 */
+type RaidBook = Pick<Realm, 'season' | 'raidRuns'> & Partial<Pick<Realm, 'heroes' | 'clock'>>
 
 /** 한 장수가 한 달에 나갈 수 있는 횟수 (params raidPerMonth · 적어도 1) */
 export const raidCap = (): number => Math.max(1, Math.round(P.realm.raidPerMonth))
@@ -41,7 +45,14 @@ export function raidMonthHeroes(r: Pick<Realm, 'season' | 'raidRuns'>): string[]
 }
 
 /** 이번 턴에 이 장수로 열전에 더 나갈 수 있나 — 장수마다 한도와 장수 전체 한도를 둘 다 본다 */
-export const raidOpen = (r: Pick<Realm, 'season' | 'raidRuns'>, id: string): boolean => raidUsed(r, id) < raidCap() && raidMonthOpen(r)
+export const raidOpen = (r: RaidBook, id: string): boolean => raidUsed(r, id) < raidCap() && raidMonthOpen(r) && raidRestLeft(r, id) === 0
+/** 각성한 장수가 열전에 다녀온 뒤 다시 나가기까지 남은 턴 (형 12-15 「각성캐릭 보내고 나면 한달만에 오지말고 3개월로」) · 0 이면 나갈 수 있다 */
+export function raidRestLeft(r: RaidBook, id: string): number {
+  if (r.heroes?.[id]?.ascended !== true) return 0
+  const e = r.raidRuns?.[id]
+  if (e === undefined || e === null || typeof e.t !== 'number') return 0
+  return Math.max(0, e.t + seasons(r, P.realm.awakenRaidRest) - r.season)
+}
 
 // 행군·외교 같은 첫 결과가 나왔을 때 연다. 조용한 시작과 옛 저장은 세 달 뒤에 연다.
 export function raidIntroOpen(r: Pick<Realm, 'region' | 'season' | 'raidIntroReady'>): boolean {
@@ -65,7 +76,8 @@ export function markRaid(r: Realm, id: string): void {
   const n = raidUsed(r, id) + 1
   const keep: Record<string, { t: number; n: number }> = {}
   const book = r.raidRuns !== null && typeof r.raidRuns === 'object' ? r.raidRuns : {}
-  for (const [k, e] of Object.entries(book)) if (e !== null && typeof e === 'object' && e.t === r.season) keep[k] = { t: e.t, n: e.n }
+  // 지난 턴 기록은 걷되, 각성 쉼(raidRestLeft)이 남은 장수의 기록은 둔다
+  for (const [k, e] of Object.entries(book)) if (e !== null && typeof e === 'object' && (e.t === r.season || raidRestLeft(r, k) > 0)) keep[k] = { t: e.t, n: e.n }
   keep[id] = { t: r.season, n }
   r.raidRuns = keep
 }

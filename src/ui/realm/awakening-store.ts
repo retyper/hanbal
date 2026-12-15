@@ -3,6 +3,7 @@ import type { KV } from './saves.ts'
 import type { Realm, ReportLine } from '../../realm/types.ts'
 import { personOf, DEX_DEMON } from '../../realm/person.ts'
 import { clearedAll } from '../../raid/link.ts'
+import { consumeSouls, loadSouls, saveSouls, soulsStarted, startSouls } from '../../raid/souls.ts'
 import { applyCampaignAwakening, awakeningPersonAllowed, campaignAwakeningProofs, mergeAwakeningProfile, type AwakeningProfile, type AwakeningProof } from '../../realm/awakening.ts'
 
 export const AWAKENING_KEY = 'hanbal.realm.awakening.v1'
@@ -32,6 +33,8 @@ export function storedAwakeningProofs(kv: KV): AwakeningProof[] {
   const roster = parse(get(kv, 'hanbal.raid.roster'))
   if (Array.isArray(roster)) for (const h of roster) if (obj(h) && typeof h['id'] === 'string' && h['ascended'] === true && (h['id'] !== 'tut-malgalgi' || h['trialCleared'] === true))
     out.push({ heroId: h['id'], unlocked: true, ...(typeof h['awakeningLook'] === 'boolean' ? { appearanceAwake: h['awakeningLook'] } : {}) })
+  // 12-15 혼 시대: 「그 장수로 세 판을 다 깸」·도깨비 도장은 더는 각성 증거가 아니다 — 시대가 열릴 때 각성 기록에 박아 두었다 (startSoulEra)
+  if (soulsStarted(kv)) return out
   const meta = parse(get(kv, 'hanbal.raid.meta'))
   if (obj(meta) && obj(meta['heroes'])) for (const [id, stages] of Object.entries(meta['heroes']))
     if (clearedAll(stages)) out.push({ heroId: id, unlocked: true })
@@ -87,6 +90,26 @@ export function freezePalisadeAwakening(kv: KV): void {
     if (Array.isArray(stages) && stages.includes('palisade')) proofs.push({ heroId: id, unlocked: true })
   if (proofs.length > 0 && !mergeAwakeningProofs(kv, proofs).ok) return
   try { kv.setItem(FROZEN_KEY, '1') } catch { /* 다음에 다시 */ }
+}
+/**
+ * 혼 시대를 연다 (한 번 · 12-15 형 「3개 잡고 1명 각성」) — 옛 증거로 이미 각성한 장수를 각성 기록에 먼저 박고(풀리지 않게),
+ * 옛 규칙에서 반쯤 온 장수는 깬 판만큼 혼을 끼운 채로 옮긴다. 각성 기록을 쓸 수 없으면 아무것도 바꾸지 않고 다음에 다시 해 본다.
+ */
+export function startSoulEra(kv: KV): boolean {
+  if (soulsStarted(kv)) return true
+  if (!mergeAwakeningProofs(kv, []).ok) return false
+  startSouls(kv, id => readHeroAwakening(kv, id).permanentAwake)
+  return soulsStarted(kv)
+}
+/** 혼 셋으로 각성 — 각성 기록을 먼저 쓰고, 쓰였을 때만 끼운 셋이 사라진다 */
+export function awakenWithSouls(kv: KV, id: string): AwakeningWrite {
+  if (!awakeningPersonAllowed(id)) return { ok: false, changed: false, why: '각성할 수 없는 장수입니다.' }
+  const souls = loadSouls(kv)
+  if (!consumeSouls(souls, id)) return { ok: false, changed: false, why: '혼 셋을 모두 끼워야 각성합니다.' }
+  const done = mergeAwakeningProofs(kv, [{ heroId: id, unlocked: true }])
+  if (!done.ok) return done
+  if (!saveSouls(kv, souls)) return { ok: false, changed: true, why: '혼 기록을 저장하지 못했습니다.' }
+  return { ok: true, changed: true }
 }
 export function setHeroAwakeningAppearance(kv: KV, id: string, on: boolean): AwakeningWrite {
   const old = writable(kv)

@@ -23,6 +23,7 @@ test('56-B duplicate body load failures retain the valid portrait and stale call
  class Element {
   hidden=false;className='';textContent='';style:Record<string,string>={};dataset:Record<string,string>={};children:unknown[]=[]
   classList={add(){},toggle(){}}
+  setAttribute(){} getContext(){return null} clientWidth=0; clientHeight=0  // 12-15 글자 쾅쾅·배경 줄기 (가짜 DOM 은 그리지 않는다)
   append(...nodes:unknown[]){this.children.push(...nodes)}
   replaceChildren(...nodes:unknown[]){this.children=nodes}
   replaceChild(node:unknown,old:unknown){this.children[this.children.indexOf(old)]=node}

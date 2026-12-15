@@ -7,7 +7,7 @@ import { fieldPixels, raidGraphicsPref, raidLowGraphics, RaidResolution } from '
 import { heroStatusRow } from './raid/fx-status.ts'
 import { breakthroughText, isBreakthrough } from './realm/vanguard.ts'
 import { HAEBI_RUN as C, HAEBI_STICK as STICK, HAEBI_TREE as TREE, HAEBI_ULT as ULT, HAEBI_AWAKEN as AWK, HAEBI_ZOOM as ZOOM, HAEBI_SPEED as SPEED, HAEBI_GIANT as GIANT } from './tune/params.ts'
-import { createHaebi, THORN_RULES, runDuration, bossTime, midbossTime, raidRulesForStage, FENCE5_RULES, BREACH_RULES, KIT_RULES, MAP_RULES, SOLID_RULES, ANCHOR_RULES, PHANTOM_RULES, BUFF_RULES, BREAK_RULES, BUILD_RULES, BUILD2_RULES, CAP_RULES, BOSSCHEST_RULES, BUILDUP_RULES, AWAKECAP_RULES, BOSSDUEL_RULES, BOSSHIT_RULES, WALL_RULES, GAP_RULES, FIRM_RULES, PACE_RULES, bossLootOpen, giantMob, giantHUD, championViewNeeded, stepHaebi, barrageArcher, choose, reroll, POWERS, kitCombos, KITS, xpNeeded, phase, runGold, isCombo, comboOf, comboRank, gaugeRatio, awakenedLook, usesPermanentAwakening, normalizedRaidOpts, castWallSeconds, nodeText, nodeAt, branchName, wakeReady, ultName, ultOpen, runBranches, branchNodes, maxLevel, type Kit, type Power, type Pick, type Chest, type HaebiRun, type RunInput, type StageId } from './raid/haebi.ts'
+import { createHaebi, THORN_RULES, runDuration, bossTime, midbossTime, raidRulesForStage, FENCE5_RULES, BREACH_RULES, KIT_RULES, MAP_RULES, SOLID_RULES, ANCHOR_RULES, PHANTOM_RULES, BUFF_RULES, BREAK_RULES, BUILD_RULES, BUILD2_RULES, CAP_RULES, BOSSCHEST_RULES, BUILDUP_RULES, AWAKECAP_RULES, BOSSDUEL_RULES, BOSSFIX_RULES, BOSSHIT_RULES, WALL_RULES, GAP_RULES, FIRM_RULES, PACE_RULES, bossLootOpen, giantMob, giantHUD, championViewNeeded, stepHaebi, barrageArcher, choose, reroll, POWERS, kitCombos, KITS, xpNeeded, phase, runGold, isCombo, comboOf, comboRank, gaugeRatio, awakenedLook, usesPermanentAwakening, normalizedRaidOpts, castWallSeconds, nodeText, nodeAt, branchName, wakeReady, ultName, ultOpen, runBranches, branchNodes, maxLevel, type Kit, type Power, type Pick, type Chest, type HaebiRun, type RunInput, type StageId } from './raid/haebi.ts'
 import { startRecord, recInput, gridInput, recPick, recReroll, recQuit, withdrawRun, sealInput, finishRecord, STEP, type Recorder } from './raid/runlog.ts'
 import { runFrame, speedOf, nextSpeed, speedLevel } from './raid/speed.ts'
 import { RaidFeel } from './raid/impact.ts'
@@ -18,6 +18,9 @@ import { HAEBI_JACKPOT as JACKPOT, HAEBI_CHAMPION as CHAMP } from './tune/params
 import { HAEBI_CAP_VIEW as CAP_VIEW, HAEBI_BOSS_CHEST as BOSS_CHEST } from './tune/params.ts'
 import { ChestShow, chestShowWarmHtml } from './raid/chest-show.ts'
 import './raid/chest-show.css'
+import './raid/soul-row.css'
+import { mountSoulRow } from './raid/soul-row.ts'
+import { gainSoul, loadSouls, saveSouls, type SoulKind } from './raid/souls.ts'
 import { HAESOL_EARTH } from './raid/spear-impact-view.ts'
 import { HAESOL_SPEAR_ART } from './raid/skill-cels.ts'
 import { CHEST_RULES, jackpotOdds, holdingSpearRewards } from './raid/haebi.ts'
@@ -31,7 +34,8 @@ import { pushRaids } from './net/sync.ts'
 import { newCam, followCam, nextLevel, closest, toField, fieldView, clampCenter, bossFrameZoom, cameraBounds } from './raid/camera.ts'
 import { fieldBounds } from './raid/wide.ts'
 import { loadMeta, saveMeta, buy, refund, refundFee, record, recordJackpots, heroJackpots, shopCost, shopMax, stageOpen, stageName as baseStageName, pickStage, hardOpen, hardCleared, activeShop, toggleOff, SHOP, STAGE_ORDER, type ShopKey } from './raid/meta.ts'
-import { drawField, imagePaths, setHeroArt, heroArtFiles, heroHdFiles, heroCompanionFiles, heroReactionFiles, heroDashFiles, heroSkillFiles, warmHeroSprites, heroFallCells, heroDrawHeight } from './raid/haebi-view.ts'
+import { drawField, imagePaths, setHeroArt, heroArtFiles, heroHdFiles, heroCompanionFiles, heroReactionFiles, heroDashFiles, heroSkillFiles, heroCastSkillFiles, setCastSkill, warmHeroSprites, heroFallCells, heroDrawHeight } from './raid/haebi-view.ts'
+import { loadCast } from './duel/cast-motion.ts'
 import { fallTime, koSkippable, koTargetZoom, koZoom } from './raid/ko.ts'
 import { isRepresentativeFall } from './raid/representative-reaction.ts'
 import { HAEBI_KO as KO } from './tune/params.ts'
@@ -47,7 +51,7 @@ import { DEFAULT_HERO, DEMON_STAGE, SEAL_STAGE, loadRoster, stampDemons, type Ro
 import { TRUE_WAKE } from './realm/data/awaken2.ts'
 import { DLC } from './realm/dlc.ts'
 import { legacyAwakeningOpen } from './realm/trial-rules.ts'
-import { AWAKENING_KEY, freezePalisadeAwakening, readAwakeningProfile, readHeroAwakening, setHeroAwakeningAppearance } from './ui/realm/awakening-store.ts'
+import { AWAKENING_KEY, freezePalisadeAwakening, startSoulEra, awakenWithSouls, readAwakeningProfile, readHeroAwakening, setHeroAwakeningAppearance } from './ui/realm/awakening-store.ts'
 import { hringCss, mountRing, ringFaces, ringHtml, type RingHandle, type RingHero, type RingOpts } from './ui/realm/hero-ring.ts'
 import { awakeningPersonAllowed } from './realm/awakening.ts'
 import { personOf } from './realm/person.ts'
@@ -151,6 +155,7 @@ const meta = loadMeta()
 /** 영구 자격·모습은 출전 경계에서만 읽는다. 판과 재생은 이 snapshot만 쓴다. */
 stampDemons()
 freezePalisadeAwakening(localStorage)   // 12-08 각성 문을 바꾸기 전에 목책으로 각성한 장수를 박아 둔다
+startSoulEra(localStorage)   // 12-15 혼 셋 각성 — 옛 각성은 박아 두고, 반쯤 깬 장수는 깬 만큼 혼을 끼운 채로
 let awakening = readHeroAwakening(localStorage, heroId)
 const trialEntryClosed = () => mode === 'trial' && !legacyAwakeningOpen()
 const mastery = (['forest', 'ford', 'palisade'] as const).every(id => (meta.heroes[heroId] ?? []).includes(id))
@@ -167,11 +172,11 @@ const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec 
 /** createHaebi 에 넘기는 판 옵션 — 판 기록에도 이것 그대로 적는다 (다시 돌리기) */
 /** 82-HARD 이번 판이 「험」인가 — 켜 두었고 이 스테이지를 깬 적이 있을 때 (진위 이야기 판은 아님) */
 const hardNow = () => mode === 'stage' && !jinwiTale && meta.hardOn && hardOpen(meta, stage)
-const runOpts = (): RaidOpts => ({ ...(basicFile(sprite,kit) ? {basicMotion:true as const} : {}), ...(mode === 'stage' && stage === 'forest' ? {shopProgression:true as const} : {}), survivorPace: true, skillMotion: true, ...(isRepresentative(sprite,kit) ? { representativeImpact:true as const, extendedPose:true as const, ...((kit==='dagger'||kit==='sword')?{fixedLanding:true as const}:{}) } : {}), ...(kit === 'spear' && sprite === 'haesol' ? { finishSpearCast: true as const, weightedSpear: true as const, spearLaunch: true as const } : {}), ...mode === 'stage' ? { stage, shortRun: true, ...(!jinwiTale ? { pacedGrowth: true as const } : {}), ...(hardNow() ? { hard: true as const } : {}), bonus: jinwiTale ? {} : activeShop(meta), ...(jinwiTale ? { jinwiTale: true as const } : {}) } : {}, ...mode === 'trial' ? { awaken: false, simRules: '53B' as const } : { permanentAwake: awakening.permanentAwake, appearanceAwake: awakening.appearanceAwake, simRules: mode === 'stage' ? raidRulesForStage(stage) : '56B' as const }, mastery, kitRules: KIT_RULES, thornRules: THORN_RULES, ...(kit === 'whip' ? { whipStyle: whipStyleOf(sprite) } : {}), ...(mode === 'stage' ? { chestRules: CHEST_RULES, mapRules: MAP_RULES, blockRules: SOLID_RULES, anchorRules: ANCHOR_RULES, phantomRules: PHANTOM_RULES, buffRules: BUFF_RULES, breakRules: BREAK_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, capRules: CAP_RULES, bossChestRules: BOSSCHEST_RULES, buildUpRules: BUILDUP_RULES, awakeCapRules: AWAKECAP_RULES, bossDuelRules: BOSSDUEL_RULES, bossHitRules: BOSSHIT_RULES, wallRules: WALL_RULES, paceRules: PACE_RULES, gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, breachRules: BREACH_RULES, autoRebuild: true, smoothGiantSteps: true } : {}) })
+const runOpts = (): RaidOpts => ({ ...(basicFile(sprite,kit) ? {basicMotion:true as const} : {}), ...(mode === 'stage' && stage === 'forest' ? {shopProgression:true as const} : {}), survivorPace: true, skillMotion: true, ultPace: true, bossFixRules: BOSSFIX_RULES, ...(isRepresentative(sprite,kit) ? { representativeImpact:true as const, extendedPose:true as const, ...((kit==='dagger'||kit==='sword')?{fixedLanding:true as const}:{}) } : {}), ...(kit === 'spear' && sprite === 'haesol' ? { finishSpearCast: true as const, weightedSpear: true as const, spearLaunch: true as const } : {}), ...mode === 'stage' ? { stage, shortRun: true, ...(!jinwiTale ? { pacedGrowth: true as const } : {}), ...(hardNow() ? { hard: true as const } : {}), bonus: jinwiTale ? {} : activeShop(meta), ...(jinwiTale ? { jinwiTale: true as const } : {}) } : {}, ...mode === 'trial' ? { awaken: false, simRules: '53B' as const } : { permanentAwake: awakening.permanentAwake, appearanceAwake: awakening.appearanceAwake, simRules: mode === 'stage' ? raidRulesForStage(stage) : '56B' as const }, mastery, kitRules: KIT_RULES, thornRules: THORN_RULES, ...(kit === 'whip' ? { whipStyle: whipStyleOf(sprite) } : {}), ...(mode === 'stage' ? { chestRules: CHEST_RULES, mapRules: MAP_RULES, blockRules: SOLID_RULES, anchorRules: ANCHOR_RULES, phantomRules: PHANTOM_RULES, buffRules: BUFF_RULES, breakRules: BREAK_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, capRules: CAP_RULES, bossChestRules: BOSSCHEST_RULES, buildUpRules: BUILDUP_RULES, awakeCapRules: AWAKECAP_RULES, bossDuelRules: BOSSDUEL_RULES, bossHitRules: BOSSHIT_RULES, wallRules: WALL_RULES, paceRules: PACE_RULES, gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, breachRules: BREACH_RULES, autoRebuild: true, smoothGiantSteps: true } : {}) })
 const newRun = (seed: number, opts: RaidOpts = runOpts()) => { const r = createHaebi(seed, mode, kit, opts); if (r.message.endsWith('첫 조합을 향해')) { r.message = ''; r.messageTime = 0 }  /* 시작 군말 띠는 걷는다 (형 11-16) */ return r }
 root.innerHTML = `<div id="layout"><header><div><small>${t('raid.pause.eyebrow')}</small><h1>${HERO.name} <em>${K.title}</em></h1></div><div id="hud"><small id="phase"></small><b id="clock"></b></div><div class="head-actions"><button id="pause" disabled aria-label="${t('raid.pause.aria')}">Ⅱ</button></div></header>
 <aside id="character"><div id="portrait-media"><img id="hero-portrait" src="${import.meta.env.BASE_URL}realm/bust-hd/${HERO.bust}.jpg" alt="${t('raid.m.still', { name: HERO.name })}"><video id="hero-video" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" hidden aria-label="${t('raid.m.video', { name: HERO.name })}"></video><button id="portrait-toggle" type="button" aria-label="${t('raid.portrait.still')}" aria-controls="hero-portrait hero-video" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 0 0-13.6-5.7L4 7m0-4v4h4M4 14a8 8 0 0 0 13.6 5.7L20 17m0 4v-4h-4"/></svg></button></div><div class="portrait-title"><span>${homeL(HERO.home)}</span><b id="rank-title">${HERO.name}</b></div><div id="reaction">${t('raid.m.say0', { weapon })}</div><div id="combo-badges"></div><i class="frame-knots"></i></aside>
-<main><section id="menu"><span class="eyebrow">${jinwiTale ? t('rb.jinwi.title') : t('raid.pause.eyebrow')}</span><h2>${HERO.name}<em>${K.title}</em></h2><p>${t('raid.m.brief', { m: bossMinute() })}</p><div class="journey"><span><b>01</b> ${t('raid.m.step1')}</span><span><b>02</b> ${t('raid.m.step2')}</span><span><b>03</b> ${t('raid.m.step3')}</span></div><button id="start" class="primary" disabled aria-label="${t('raid.m.loading')}"><i class="load-dots" aria-hidden="true"><b></b><b></b><b></b></i></button><p class="controls">${t('raid.m.keys')}</p><p class="note"></p></section>
+<main><section id="menu"><span class="eyebrow">${jinwiTale ? t('rb.jinwi.title') : t('raid.pause.eyebrow')}</span><h2>${HERO.name}<em>${K.title}</em></h2><p>${mode === 'stage' ? '' : t('raid.m.brief', { m: bossMinute() })}</p><div class="journey">${mode === 'stage' ? '' : `<span><b>01</b> ${t('raid.m.step1')}</span><span><b>02</b> ${t('raid.m.step2')}</span><span><b>03</b> ${t('raid.m.step3')}</span>`}</div><button id="start" class="primary" disabled aria-label="${t('raid.m.loading')}"><i class="load-dots" aria-hidden="true"><b></b><b></b><b></b></i></button><p class="controls">${t('raid.m.keys')}</p><p class="note"></p></section>
 <section id="play" hidden><div id="arena"><canvas id="field" width="${C.width}" height="${C.height}" aria-label="${t('raid.hud.field', { name: HERO.name })}"></canvas><div id="combat-hud"><div class="health-line"><b>${HERO.name}</b><span id="buff-row" hidden></span><span id="health">180 / 180</span></div><div class="bar hp"><span class="hp-track"><i id="hp-fill"></i><em id="hp-chunk"></em><b id="hp-ward" hidden></b></span></div><div id="wake-bar" class="grit" aria-label="${t('raid.hud.gritBar')}"><i id="wake-fill"></i></div><div id="loadout" aria-label="${t('raid.hud.loadout')}"></div></div><div id="score"><b id="kills"></b><small>${t('raid.hud.kills')}</small><b id="level"></b></div><div id="xp-bar" class="bar xp" data-max="${CAP_VIEW.max}"><i id="xp-fill"></i></div><div id="announcement" aria-live="polite"></div><div id="streak"></div><footer><button id="wake" class="grit" hidden aria-label="${t('raid.hud.gritKey')}"><b>${t('raid.hud.grit')}</b><small>E</small></button><span id="hint">${t('raid.hud.hint')}</span><button id="dash">${t('raid.hud.dash')}</button><button id="skill" class="primary" data-kit="${kit}">${t('raid.hud.skillKey', { name: K.skill })}</button></footer><div id="stick" hidden aria-hidden="true"><i></i></div><i class="frame-knots"></i></div></section></main></div><div id="power-tooltip" role="tooltip" hidden></div><div id="overlay" hidden></div>`
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const endingMediaHost = document.createElement('div')
@@ -198,7 +203,7 @@ const KIT_BG: Record<Kit, CutBg> = { axe: 'earth', bow: 'arrow', spear: 'wind', 
 ensureCutinBandCss()
 $('arena').insertAdjacentHTML('beforeend', '<div id="skill-cutin" hidden aria-hidden="true"></div>')
 let cutinUntil = 0
-const bigCutin = new RaidAwakeningCutin($('skill-cutin'), import.meta.env.BASE_URL + 'realm/', HERO.bust, K.skill, heroName)
+const bigCutin = new RaidAwakeningCutin($('skill-cutin'), import.meta.env.BASE_URL + 'realm/', HERO.bust, K.skill, heroName, KIT_BG[kit], () => fieldLowGraphics)
 /**
  * 비기 컷인 · 각성 컷인 — 본편과 같은 띠(ui/cutin-band.ts). 판 안에서 각성해 있으면 1차 각성 윗몸 → 기본 윗몸 → 각성 초상 순.
  * 띠를 새로 그려 넣으니 애니는 매번 처음부터 · 화면을 누르면 걷힌다 (판은 그대로 돈다).
@@ -416,11 +421,22 @@ function renderStageMenu() {
   hardRow.innerHTML = `<button class="hard-tog${hardIsOn ? ' on' : ''}" aria-pressed="${hardIsOn}" ${hardOk ? '' : 'disabled'}><b>${t('raid.hard.name')}</b><span>${hardOk ? t('raid.hard.on') : t('raid.hard.locked')}</span></button>`
   hardRow.querySelector<HTMLButtonElement>('.hard-tog')!.onclick = () => { cancelBegin(); meta.hardOn = !meta.hardOn; saveMeta(meta); run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu() }
   pick.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(b => b.onclick = () => { cancelBegin(); stage = b.dataset.stage as typeof stage; run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu() })
-  menu.querySelector('.note')!.innerHTML = jinwiTale ? t('raid.jinwi.note') + toRealm : `<span class="gold-line">${COIN}<b>${meta.gold.toLocaleString()}</b></span><button id="open-shop">${t('raid.m.shop')}</button>${campaignToken ? '' : `<button id="open-heroes">${t('raid.m.swap')}</button>`}${toRealm}`
+  menu.querySelector('.note')!.innerHTML = jinwiTale ? t('raid.jinwi.note') + toRealm : `<span class="gold-line">${COIN}<b>${meta.gold.toLocaleString()}</b></span><button id="open-shop"><img class="shop-ic" src="${import.meta.env.BASE_URL}realm/icon/settle-market.png" alt="" draggable="false">${t('raid.m.shop')}</button>${campaignToken ? '' : `<button id="open-heroes">${t('raid.m.swap')}</button>`}${toRealm}`
   if (!jinwiTale) $('open-shop').onclick = () => { cancelBegin(); renderShop(); $('shop').hidden = false }
   if (!campaignToken) $('open-heroes').onclick = () => { cancelBegin(); $('shop').hidden = false; renderHeroes() }
   if (!$<HTMLButtonElement>('start').disabled) $('start').textContent = startLabel()
+  renderSoulRow()
   keyHints(root)
+}
+/** 혼 홈 셋 + 각성 단추 — 출전 단추 오른쪽 (12-15 형 「3개 잡고 1명 각성」) · 각성한 장수·이름 없는 장수·진위 이야기는 없음 */
+function renderSoulRow() {
+  let host = document.getElementById('soul-host')
+  if (!host) { $('start').insertAdjacentHTML('afterend', '<div id="soul-host"></div>'); host = $('soul-host') }
+  host.hidden = jinwiTale || awakening.permanentAwake || !awakeningPersonAllowed(heroId)
+  if (host.hidden) { host.replaceChildren(); return }
+  mountSoulRow(host, { art: import.meta.env.BASE_URL + 'realm/', hero: heroId, name: HERO.name, lang: lang() === 'en' ? 'en' : 'ko', kv: localStorage,
+    awaken: () => awakenWithSouls(localStorage, heroId),
+    done: () => { refreshWakeKind(); void bigCutin.prewarm(awakening.appearanceAwake); run = newRun(7); renderStageMenu(); updatePortrait(); updateHud() } })
 }
 /**
  * 데려갈 장수 — 본편에서 모은 우리 장수만 (본편이 raid/link.ts 에 적어 둔다 · 해비는 늘). 고르면 그 장수의 겉모습으로 열전을 다시 연다.
@@ -551,13 +567,15 @@ function prepareHeroRaster(zoom: number) {
   const density = zoom * Math.max(canvas.width / C.width, canvas.height / C.height), key = Math.ceil(density * 16) + ''
   if (key !== heroWarmKey) { heroWarmKey = key; warmHeroSprites(images, density) }
   // 덧 띠(gen-X-x.png · 20 칸부터)는 없어도 판이 돈다 — 오면 굽고, 못 받으면 쓰러짐 18 → 19 그대로
-  for (const path of [...heroHdFiles(density), ...heroCompanionFiles(), ...heroReactionFiles(), ...heroDashFiles(), ...(paintedBasic ? [paintedBasic] : []), ...paintedSkills, ...(paintedSkills.includes(HAESOL_SPEAR_ART) ? [HAESOL_EARTH] : [])]) if (!hdRequested.has(path)) {
+  for (const path of [...heroHdFiles(density), ...heroCompanionFiles(), ...heroReactionFiles(), ...heroDashFiles(), ...(paintedBasic ? [paintedBasic] : []), ...paintedSkills, ...heroCastSkillFiles(), ...(paintedSkills.includes(HAESOL_SPEAR_ART) ? [HAESOL_EARTH] : [])]) if (!hdRequested.has(path)) {
     hdRequested.add(path); const img = new Image()
     img.onload = () => { void img.decode().catch(() => {}).then(() => { images.set(path, img); heroWarmKey = ''; prepareHeroRaster(cam.zoom) }) }
     img.onerror = () => {} // Optional HD failure keeps approved base art.
     img.src = import.meta.env.BASE_URL + 'realm/' + path
   }
 }
+// 12-15 기술 칸: 장수 제 기술 그림(겨루기와 같은 것)이 오면 판 그리기에 등록하고 그림을 받는다 · 못 받으면 예전 인형
+for (const who of new Set([sprite, HERO.awake ?? sprite])) void loadCast(who).then(actor => { if (actor) { setCastSkill(actor); prepareHeroRaster(cam.zoom) } })
 const fieldResolution = new RaidResolution(), touchScreen = matchMedia('(pointer: coarse)')
 let fieldLowGraphics = raidLowGraphics(), fieldAutoResolution = false
 let resolutionRun: HaebiRun | null = null
@@ -938,8 +956,12 @@ function settleRun() {
   if (settledRun === run) return
   settledRun = run; closeLog()
   // 결과 저장 시점은 그대로. 연출 중 탭을 닫아도 보상과 판 기록을 잃지 않는다.
-  if (mode === 'stage' && !jinwiTale && rewarded !== run) { rewarded = run; const gold = runGold(run); reward = { gold, ...record(meta, run.stage, gold, run.state === 'won', run.t, heroId, run.hard === true) }; if (run.jackpots) recordJackpots(meta, heroId, run.jackpots.five, run.jackpots.eight); saveMeta(meta); if (run.state === 'won' && run.stage === DEMON_STAGE) { stampDemons(); refreshWakeKind() } }
+  if (mode === 'stage' && !jinwiTale && rewarded !== run) { rewarded = run; const gold = runGold(run); reward = { gold, ...record(meta, run.stage, gold, run.state === 'won', run.t, heroId, run.hard === true) }; if (run.state === 'won') { const souls = loadSouls(localStorage), got = gainSoul(souls, run.stage); if (got && saveSouls(localStorage, souls)) reward.soul = got }; if (run.jackpots) recordJackpots(meta, heroId, run.jackpots.five, run.jackpots.eight); saveMeta(meta); if (run.state === 'won' && run.stage === DEMON_STAGE) { stampDemons(); refreshWakeKind() } }
 }
+/** 이긴 판의 혼 (12-15) — 보석 그림 + 「구미호의 혼을 얻었습니다」 */
+const soulGotLine = () => reward.soul ? `<p class="soul-got"><img src="${import.meta.env.BASE_URL}realm/raid/aw-gem-${reward.soul}.png" alt="">${t('soul.got', { soul: t('soul.name', { name: t(`spirit.name.${reward.soul}`) }) })}</p>` : ''
+/** 멈춤 창 머리의 이번 판 줄 (12-15 형 「일시정지 창 더 잘」) — 시간 · Lv · 격파 · 상자 */
+const pauseRunLine = () => `<div class="pause-run"><span>${t('raid.m.minSec', { m: Math.floor(run.t / 60), s: Math.floor(run.t % 60) })}</span><span>Lv.${run.level}</span><span>${t('raid.m.kills', { n: run.kills.toLocaleString() })}</span>${mode === 'stage' ? `<span><img src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt="${t('raid.m.chests')}">${run.chestsClaimed ?? 0}</span>` : ''}</div>`
 const chestGoldSeen = new WeakMap<HaebiRun, Set<number>>()
 function chestBurst(id: number) {
   let seen = chestGoldSeen.get(run)
@@ -992,7 +1014,7 @@ function showOverlay() {
   } else if (state === 'pause') {
     placeAutoPick($('hud'))
     const reason = t('raid.pause.rotate')
-    overlay.innerHTML = `<div class="panel pause-panel" role="dialog" aria-labelledby="pause-title"><div class="pause-heading"><small>${t('raid.pause.eyebrow')}</small><h2 id="pause-title">${t('raid.pause.title')}</h2><p id="pause-note" role="status">${rotationBlocked ? reason : t('raid.pause.wait')}</p></div><div class="pause-actions">${treeButton}${run.jackpots ? `<button id="chest-odds"><img src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt="">${t('raid.chest.odds')}</button>` : ''}<button id="quit" title="${t('raid.pause.quitTip')}">${t('raid.pause.quit')}</button></div><label class="pause-short-cutin"><input id="short-cutin" type="checkbox" ${shortCutin ? 'checked' : ''}>${t('raid.pause.short')}</label><div class="pause-confirm"><button id="resume" class="primary" aria-disabled="${rotationBlocked}" title="${rotationBlocked ? reason : t('raid.pause.resumeTip')}">${t('raid.pause.resume')}</button></div></div>`
+    overlay.innerHTML = `<div class="panel pause-panel" role="dialog" aria-labelledby="pause-title"><div class="pause-heading"><small>${t('raid.pause.eyebrow')}</small><h2 id="pause-title">${t('raid.pause.title')}</h2>${pauseRunLine()}<p id="pause-note" role="status"${rotationBlocked ? '' : ' hidden'}>${rotationBlocked ? reason : ''}</p></div><div class="pause-actions">${treeButton}${run.jackpots ? `<button id="chest-odds"><img src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt="">${t('raid.chest.odds')}</button>` : ''}<button id="quit" title="${t('raid.pause.quitTip')}">${t('raid.pause.quit')}</button></div><label class="pause-short-cutin"><input id="short-cutin" type="checkbox" ${shortCutin ? 'checked' : ''}>${t('raid.pause.short')}</label><div class="pause-confirm"><button id="resume" class="primary" aria-disabled="${rotationBlocked}" title="${rotationBlocked ? reason : t('raid.pause.resumeTip')}">${t('raid.pause.resume')}</button></div></div>`
     // 터치는 브라우저의 :active 지연을 기다리지 않고 누른 순간 반응한다.
     overlay.querySelectorAll<HTMLButtonElement>('.pause-panel button').forEach(b => {
       const release = () => b.classList.remove('pressed')
@@ -1004,7 +1026,8 @@ function showOverlay() {
     $<HTMLInputElement>('short-cutin').onchange = () => { shortCutin = $<HTMLInputElement>('short-cutin').checked; try { localStorage.setItem(SHORT_CUTIN_KEY, shortCutin ? '1' : '0') } catch { /* current window only */ } }
     $('resume').onclick = () => { if (rotationBlocked) { $('pause-note').textContent = reason; return }; paused = false; shown = ''; last = 0; showOverlay() }; $('quit').onclick = menu
     if (vanguardToken) { $('quit').textContent = t('raid.m.vanQuit'); $('quit').onclick = withdraw }
-    else if (mode === 'stage') { $('quit').textContent = t('raid.m.quitGold'); $('quit').onclick = withdraw }
+    // 12-15 형 「물러나기 옆에 백기 · 금 받기 글은 빼」 — 받을 금은 글 대신 엽전과 숫자로 (보상은 그대로)
+    else if (mode === 'stage') { $('quit').innerHTML = `<img class="pz-ic" src="${import.meta.env.BASE_URL}realm/icon/war-surrender.png" alt="">${t('raid.m.quitGold')}${jinwiTale ? '' : `<span class="pz-gold">${COIN}+${runGold(run).toLocaleString()}</span>`}`; $('quit').onclick = withdraw }
     else if (trialToken) { $('quit').textContent = t('raid.m.quit'); $('quit').onclick = withdraw } // 본편에서 연 시련은 다시 고르는 화면 없이 결과로 (다시 도전은 본편 장수 판에서)
   } else {
     placeAutoPick($('hud'))
@@ -1013,7 +1036,7 @@ function showOverlay() {
     const winTitle = jinwiTale ? t('raid.jinwi.won') : mode !== 'stage' ? t('raid.m.won') : run.stage === 'palisade' ? t('raid.palisade.won') : t('raid.m.wonStage', { name: stageName(run.stage) })
     const elapsed = t('raid.m.minSec', { m: Math.floor(run.t / 60), s: Math.floor(run.t % 60) })
     const battleStats = jinwiTale ? '' : ` · ${t('raid.m.kills', { n: run.kills.toLocaleString() })} · Lv.${run.level}${mode === 'stage' ? ` · ${t('raid.m.elites', { n: run.elites })} <img class="result-chests" src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt="${t('raid.m.chests')}"> ${run.chestsClaimed ?? 0}` : ''}`
-    overlay.innerHTML = `<div class="panel result ${run.state}"><h2>${run.state === 'won' ? winTitle : run.hp <= 0 ? t('raid.m.lost') : run.t < runDuration(run) ? t('raid.m.left') : t('raid.m.late')}</h2><p>${elapsed}${battleStats}</p>${jinwiTale ? '' : giantResultLine() + jackpotLine(heroId)}<div class="result-combos">${kitCombos(kit).filter(c => run.combos.includes(c.id)).map(c => `<b>${comboIcon(c.id)}${rk(c.name)} ${rankMark(comboRank(run, c.id))}</b>`).join('')}</div>${jinwiTale ? `<p>${t(run.state === 'won' ? 'raid.jinwi.return' : 'raid.jinwi.unfinished')}</p>` : mode === 'stage' ? `<p class="reward">${COIN}<b>+${reward.gold.toLocaleString()}</b> · ${t('raid.m.have')} ${COIN}${meta.gold.toLocaleString()}${reward.first ? ` · <strong><img class="won-emblem" src="${import.meta.env.BASE_URL}realm/raid/emblem-${run.stage}.png" alt="">${t('raid.m.emblemGot', { name: stageName(run.stage) })}</strong>` : ''}${reward.heroFirst && run.stage === SEAL_STAGE && TRUE_WAKE.has(heroId) ? ` · <strong class="tw-open">${t('raid.m.trueOpen', { name: HERO.name })}</strong>` : ''}</p>` : ''}${mode === 'stage' ? '' : `<p>${t('raid.m.noLoss')}</p>`}${fromCampaign ? `<div class="result-acts">${window.parent !== window ? `<button id="return" class="primary">${t('raid.m.back')}</button>` : ''}</div>` : `<div class="result-acts"><button id="new-run" class="primary">${t('raid.m.again')}</button><div>${mode === 'stage' ? `<button id="to-shop">${t('raid.m.toShop')}</button>` : ''}<button id="quit">${t('raid.m.stages')}</button>${window.parent !== window ? `<button id="return">${t('raid.m.back')}</button>` : ''}</div></div>`}</div>`
+    overlay.innerHTML = `<div class="panel result ${run.state}"><h2>${run.state === 'won' ? winTitle : run.hp <= 0 ? t('raid.m.lost') : run.t < runDuration(run) ? t('raid.m.left') : t('raid.m.late')}</h2><p>${elapsed}${battleStats}</p>${jinwiTale ? '' : giantResultLine() + soulGotLine() + jackpotLine(heroId)}<div class="result-combos">${kitCombos(kit).filter(c => run.combos.includes(c.id)).map(c => `<b>${comboIcon(c.id)}${rk(c.name)} ${rankMark(comboRank(run, c.id))}</b>`).join('')}</div>${jinwiTale ? `<p>${t(run.state === 'won' ? 'raid.jinwi.return' : 'raid.jinwi.unfinished')}</p>` : mode === 'stage' ? `<p class="reward">${COIN}<b>+${reward.gold.toLocaleString()}</b> · ${t('raid.m.have')} ${COIN}${meta.gold.toLocaleString()}${reward.first ? ` · <strong><img class="won-emblem" src="${import.meta.env.BASE_URL}realm/raid/emblem-${run.stage}.png" alt="">${t('raid.m.emblemGot', { name: stageName(run.stage) })}</strong>` : ''}${reward.heroFirst && run.stage === SEAL_STAGE && TRUE_WAKE.has(heroId) ? ` · <strong class="tw-open">${t('raid.m.trueOpen', { name: HERO.name })}</strong>` : ''}</p>` : ''}${mode === 'stage' ? '' : `<p>${t('raid.m.noLoss')}</p>`}${fromCampaign ? `<div class="result-acts">${window.parent !== window ? `<button id="return" class="primary">${t('raid.m.back')}</button>` : ''}</div>` : `<div class="result-acts"><button id="new-run" class="primary">${t('raid.m.again')}</button><div>${mode === 'stage' ? `<button id="to-shop">${t('raid.m.toShop')}</button>` : ''}<button id="quit">${t('raid.m.stages')}</button>${window.parent !== window ? `<button id="return">${t('raid.m.back')}</button>` : ''}</div></div>`}</div>`
     if (vanguardToken) {
       overlay.querySelector('h2')!.textContent = run.breaches === 3 ? t('raid.m.vanWon') : t('raid.m.vanPart', { n: run.breaches })
       overlay.querySelector('.result-combos')!.textContent = isBreakthrough(run.breaches) ? breakthroughText(run.breaches) : ''
@@ -1041,7 +1064,7 @@ function showOverlay() {
   }
   keyHints(root)
 }
-let rewarded: HaebiRun | null = null, reward = { gold: 0, first: false, heroFirst: false }
+let rewarded: HaebiRun | null = null, reward: { gold: number; first: boolean; heroFirst: boolean; soul?: SoulKind } = { gold: 0, first: false, heroFirst: false }
 /** 그 장수의 상자 대박 기록 한 줄 (5개·8개가 터진 번수 · 한 번도 없으면 빈 글) — 결과 창과 장수 바꾸기 고리가 같이 쓴다 */
 function jackpotLine(id: string, cls = 'result-jackpots', tag = 'p') {
   const j = heroJackpots(meta, id)

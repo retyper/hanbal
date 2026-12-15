@@ -159,7 +159,7 @@ export class ChestShow {
     el.innerHTML = `<i class="cs-dim" aria-hidden="true"></i>${tier >= 2 && !this.low ? '<i class="cs-edge" aria-hidden="true"></i>' : ''}<div class="cs-stage" aria-hidden="true"><i class="cs-glow"></i><img class="cs-chest" src="${this.hooks.art}chest.png" alt="" draggable="false"><div class="cs-runes"></div></div><div class="cs-row" aria-hidden="true"></div>${this.plan.freeze ? `<button class="cs-push" hidden>${this.hooks.label()}</button>` : ''}`
     this.host.appendChild(el)
     // 터진 그림을 미리 받아 둔다 (터지는 틀에 그림을 푸느라 끊기지 않게)
-    const open = doc.createElement('img'); open.src = this.hooks.art + 'chest-open.png'; void open.decode?.().catch(() => undefined)
+    const open = doc.createElement('img'); open.src = this.fullChest(); void open.decode?.().catch(() => undefined)
     const chest = this.q('.cs-chest')
     if (!this.low) this.q('.cs-dim')?.animate([{ opacity: 0 }, { opacity: v.dim }], { duration: v.enter * 1000, easing: 'ease-out' })
     chest?.animate([{ transform: `translateY(${-v.enterDrop}px) scale(.35)`, opacity: 0 }, { transform: 'translateY(6px) scale(1.08)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: v.enter * 1000, easing: 'ease-out', fill: 'backwards' })
@@ -242,7 +242,7 @@ export class ChestShow {
     const plan = this.plan!, v = this.v
     this.burst = true
     this.el?.classList.add('open')
-    const chest = this.q<HTMLImageElement>('.cs-chest'); if (chest) chest.src = this.hooks.art + 'chest-open.png'
+    const chest = this.q<HTMLImageElement>('.cs-chest'); if (chest) chest.src = this.fullChest()
     if (!loud) return
     this.hooks.burst(plan.tier)
     chest?.animate([{ transform: `scale(${v.burstPop})` }, { transform: 'scale(.94)', offset: .6 }, { transform: 'none' }], { duration: v.burstMs, easing: 'ease-out' })
@@ -254,19 +254,23 @@ export class ChestShow {
     this.coinWave()
   }
 
-  /** 엽전 한 물결 — 낱낱이 솟았다 떨어진다 */
+  /** 나온 개수 단계의 열린 상자 (조금·가득·넘침) */
+  private fullChest(): string { const n = this.v.fullChest[this.plan?.tier ?? 0] ?? 1; return `${this.hooks.art}chest-full-${n}.png` }
+
+  /** 보물 한 물결 — 낱낱이 솟았다 바닥에 떨어져 연출이 끝날 때까지 깔려 있다 (12-15 형) */
   private coinWave(): void {
     const stage = this.q('.cs-stage'), v = this.v; if (!stage) { this.coinsLeft = []; return }
     const doc = stage.ownerDocument
     for (const c of this.coinsLeft.splice(0, v.coinWave)) {
-      const coin = doc.createElement('i'); coin.className = 'cs-coin'; coin.style.cssText = `width:${c.size.toFixed(0)}px;height:${c.size.toFixed(0)}px`
+      const coin = doc.createElement('img'); coin.className = 'cs-loot'; coin.alt = ''; coin.draggable = false
+      coin.src = `${this.hooks.art}treasure/${v.treasure[Math.floor(Math.abs(c.dx * 7.3 + c.spin) % v.treasure.length)]}.png`; coin.style.cssText = `width:${c.size.toFixed(0)}px;height:${c.size.toFixed(0)}px`
       stage.appendChild(coin)
       const a = coin.animate([
         { transform: 'translate(0,0) scale(.4) rotate(0deg)', opacity: 1 },
         { transform: `translate(${(c.dx * .6).toFixed(1)}px,${(-c.rise).toFixed(1)}px) scale(1) rotate(${(c.spin * .5).toFixed(0)}deg)`, opacity: 1, offset: .45, easing: 'ease-in' },
-        { transform: `translate(${c.dx.toFixed(1)}px,${(c.fall - c.rise * .2).toFixed(1)}px) scale(.85) rotate(${c.spin.toFixed(0)}deg)`, opacity: 0 },
+        { transform: `translate(${c.dx.toFixed(1)}px,${(c.fall - c.rise * .2).toFixed(1)}px) scale(.85) rotate(${(c.spin * .15).toFixed(0)}deg)`, opacity: 1 },
       ], { duration: c.ms, easing: 'ease-out', fill: 'forwards' })
-      a.onfinish = () => coin.remove()
+      void a
     }
     this.coinAt = this.clock + v.coinGap / 1000
   }
