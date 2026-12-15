@@ -171,6 +171,7 @@ import { haptics } from '../haptics.ts'
 import { loadTip, tipHtml, tipReadMs } from './loadtips.ts'
 import { worldMapReady } from './worldmap.ts'
 import { loadBar } from './loadbar.ts'
+import { townPowerParts } from '../../realm/works.ts'
 import { WORKS, clearBlocked, clearCost, houseRoomShare, lotCap, lotOf, lvGain, lvOf, plotsOf, sitesOf, workBlocked, workCost, workEffect, workOptions, workTurnsOf, worksOf, type WorkWhat } from '../../realm/works.ts'
 import { SEATS, SEAT_DEFS as SEAT_DEFS_KO, autoDraftOn, canPalace, heroSeat, palaceBlocked, palaceCost, palaceTier, seatBlocked, seatDraftMul, seatFx as seatFxKo, seatHero, seatOpen, type PalaceTier, type Seat } from '../../realm/palace.ts'
 import { WONDERS, WONDER_ORDER, canWonder, feastBlocked, feastNext, feastOdds, feastPour, greatOpen, rivalWonders, wonderBlocked, wonderEffect, wonderNode, wonderStageCost, wonderWorkOf, type FeastGot, type WonderId } from '../../realm/wonders.ts'
@@ -2557,6 +2558,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
    * 터는 땅 크기대로 — 도읍이 가장 많다 (형 11-05: "논을 지으면 다른 걸 못 짓는 게 말이 안 돼 · 도읍 땅이 제일 크고")
    * 한 고을은 한 번에 하나만 짓는다 (일손)
    */
+  /** 고을 일손 한 줄 — 빠르기와 그 몫 (형 12-15 문명의 생산력 · works.townPower) */
+  function townPowerHtml(r: Realm, id: string): string {
+    const p = townPowerParts(r, id), v = (x: number): string => x.toFixed(1).replace(/\.0$/, '')
+    const sum = p.people + p.capital + p.post + p.works + p.wonder
+    const parts = [tr('work.pPeople', { v: v(p.people) }), p.capital > 0 ? tr('work.pCap', { v: v(p.capital) }) : '', p.post > 0 ? tr('work.pPost', { v: v(p.post) }) : '', p.works > 0 ? tr('work.pWorks', { v: v(p.works) }) : '', p.wonder > 0 ? tr('work.pWonder', { v: v(p.wonder) }) : ''].filter(Boolean).join(' · ')
+    return `<div class="wkc tpow${sum >= 1.3 ? ' fast' : sum < 0.9 ? ' slow' : ''}" data-tip="${esc(tr('work.powerTip'))}"><b>${tr('work.power', { v: v(sum) })}</b> <span class="mute">${esc(parts)}</span></div>`
+  }
   function workCardHtml(r: Realm, id: string): string {
     const n = r.nodes[id]!
     if (n.kind === 'sodo' || (n.kind === 'wild' && n.hh <= 0)) return ''
@@ -2569,6 +2577,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const queuedHere = musters.find((o): o is Extract<Order, { kind: 'work' }> => o.kind === 'work' && o.node === id)
     const lots = Array.from({ length: cap }, (_, i) => `<i class="wklot${i < built.length ? ' on' : ''}"></i>`).join('')
     let h = `<div class="wkc"><b>${tr('work.head')}</b> <span class="wklots" data-tip="${tr('work.lotTip', { n: cap })}">${lots}</span> <span class="mute">${tr('work.lots', { a: built.length, b: cap })}</span></div>`
+    h += townPowerHtml(r, id)
     for (const [w, lv] of built) {
       const d = WORKS[w]
       const stars = '★'.repeat(lv) + '☆'.repeat(Math.max(0, max - lv))
@@ -2584,7 +2593,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }
     if (going !== undefined && lvOf(n, going.what) === 0) h += `<div class="wkc">${icon(WORKS[going.what].icon, 'wki')}${tr('work.building', { name: WORKS[going.what].name, when: turnsLabel(r, Math.max(1, going.done - r.season + 1)) })}</div>`
     if (opts.length === 0) return h
-    h += `<div class="wkc"><span class="mute">${tr('work.newLot', { when: turnsLabel(r, workTurnsOf(r, me(), 1, workElsewhere(id))) })}</span></div><div class="btns wkb">`
+    h += `<div class="wkc"><span class="mute">${tr('work.newLot', { when: turnsLabel(r, workTurnsOf(r, me(), 1, workElsewhere(id), id)) })}</span></div><div class="btns wkb">`
     for (const w of opts) {
       const d = WORKS[w]
       const c = workCost(w)
@@ -2592,7 +2601,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const lock = workBlocked(r, me(), id, w)
       const short = shortOf(c as Partial<Record<Good, number>>)
       const why = queuedHere !== undefined && !queued ? tr('work.oneAtATime') : lock ?? (short !== '' ? short : null)
-      h += `<button class="btn${queued ? ' on' : ''}" data-act="work" data-node="${id}" data-what="${w}"${queued || why === null ? '' : noBtn(why)}>${icon(d.icon, 'wki')}<b>${d.name}</b>${lock !== null ? ` <span class="mute">🔒 ${esc(lock)}</span>` : ` ${costHtml(c)}${whenChip(turnsLabel(r, workTurnsOf(r, me(), 1, workElsewhere(id))))}`}<small class="mute"> ${esc(d.does)}</small></button>`
+      h += `<button class="btn${queued ? ' on' : ''}" data-act="work" data-node="${id}" data-what="${w}"${queued || why === null ? '' : noBtn(why)}>${icon(d.icon, 'wki')}<b>${d.name}</b>${lock !== null ? ` <span class="mute">🔒 ${esc(lock)}</span>` : ` ${costHtml(c)}${whenChip(turnsLabel(r, workTurnsOf(r, me(), 1, workElsewhere(id), id)))}`}<small class="mute"> ${esc(d.does)}</small></button>`
     }
     return h + '</div>'
   }
@@ -7993,7 +8002,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const queued = musters.find((o): o is Extract<Order, { kind: 'work' }> => o.kind === 'work' && o.node === n.id)
     const max = Math.round(R.workLvMax)
     const sp = (w: WorkWhat, lv: number): string | null => { const s = townSprite(w, lv); return s !== null ? `${ART}${s}` : null }
-    const turnsOf = (lv: number): number => workTurnsOf(r, me(), lv, workElsewhere(n.id))
+    const turnsOf = (lv: number): number => workTurnsOf(r, me(), lv, workElsewhere(n.id), n.id)
     const goingOf = (w: typeof going): { left: string; prog: number } | null => {
       if (w === undefined) return null
       const left = Math.max(1, w.done - r.season + 1)

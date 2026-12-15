@@ -12,11 +12,11 @@ const GOLDEN: Record<string, string> = {
   'A good': '2b74986 oc[draw:23,lose:28,rout:179,routed:27,win:43] ew[captured:89,draw:23,morale:122,share:50,withdraw:16]',
   'A still': 'c6eeb3a1 oc[draw:41,lose:57,rout:97,routed:28,win:77] ew[captured:13,draw:41,morale:108,share:128,withdraw:10]',
   'B tutorial 1': '43ebba64 fd418ee7 ours:2',
-  'B mahan 2': 'a13c45d7 b3ff133a ours:19',
-  'B jumong 1': '1d097a2d 6b217b73 ours:7',
+  'B mahan 2': '82e043f3 eac20559 ours:19',
+  'B jumong 1': '117a4c89 560db5b1 ours:7',
   'C tutorial 1': 'c11af2bd 24b723e1 ours:2',
   'C mahan 2': 'ee2f7010 43461f8c ours:3',
-  'C jumong 1': '75df4978 602978f9 ours:4',
+  'C jumong 1': 'fb4ced86 423fa14d ours:4',
 }
 
 for (const p of POLICIES) {

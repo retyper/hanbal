@@ -514,7 +514,7 @@ export function applyWork(r: Realm, o: Extract<Order, { kind: 'work' }>, lines: 
     if (g === 'grain') stockOf(r, o.faction).grain -= v
     else addGood(r, o.faction, g, -v)
   }
-  ;(r.works ??= []).push({ faction: o.faction, node: o.node, what: o.what, done: r.season + workTurnsOf(r, o.faction, lv) - 1, ...(lv > 1 ? { lv } : {}), lot, ...(lv === 1 && o.at !== undefined ? { at: o.at } : {}) })
+  ;(r.works ??= []).push({ faction: o.faction, node: o.node, what: o.what, done: r.season + workTurnsOf(r, o.faction, lv, false, o.node) - 1, ...(lv > 1 ? { lv } : {}), lot, ...(lv === 1 && o.at !== undefined ? { at: o.at } : {}) })
   lines.push({ kind: 'work', faction: o.faction, node: o.node, what: o.what, done: false, ...(lv > 1 ? { lv } : {}) })
 }
 

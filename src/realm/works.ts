@@ -14,12 +14,13 @@
  */
 import { P } from '../tune/params.ts'
 import { seatWorkMul } from './palace.ts'
+import { postHero } from './heroes.ts'
 import { goodOf, isCoast, isRiverside, isWoody, stockOf } from './economy.ts'
 import type { Good, Realm, RNode } from './types.ts'
 import { localized } from '../i18n/content.ts'
 import { t } from '../i18n/index.ts'
 
-export type WorkWhat = 'paddy' | 'saltpan' | 'smelter' | 'lumber' | 'ranch' | 'yard' | 'market' | 'smithy' | 'jeotgal' | 'housing'
+export type WorkWhat = 'paddy' | 'saltpan' | 'smelter' | 'lumber' | 'ranch' | 'yard' | 'market' | 'smithy' | 'jeotgal' | 'housing' | 'office'
 
 export interface WorkDef {
   readonly name: string
@@ -50,12 +51,14 @@ const WORKS_KO: Readonly<Record<WorkWhat, WorkDef>> = {
   // 움집 마을 — 고을이 품는 집(economy.homeRoom)을 늘린다 (형 12-01: "고을이 꽉차는 경우가 많은데 주거시설 늘리는 건물도 추가해줘") ·
   // 플레이어만 짓는다: AI 가 지으면 옛 판·같은 씨앗의 흐름(골든)이 달라진다 (ai.builds 가 거른다) · 그림은 임시로 개척 마을 그림
   housing: { name: '움집 마을', does: '이 고을이 품는 집이 는다 (단마다)', icon: 'settle-housing', land: (_r, n) => village(n) },
+  // 관아 — 도읍 밖 고을의 관청. 일손이 오르고 세(가을걷이)가 더 걷힌다 (형 12-15 「문명처럼 고을마다 생산력·세금」 · 도읍은 궁궐이 맡는다) · 플레이어만 짓는다(ai.builds)
+  office: { name: '관아', does: '이 고을 일손이 오르고 가을걷이 세가 더 걷힌다 (단마다)', icon: 'settle-office', land: (r, n) => village(n) && n.kind !== 'wild' && (n.owner === null || r.factions[n.owner]?.capital !== n.id) },
 }
 
 /** 영어 화면이면 이름·효과 글만 영어 (content-en.ts work.<id>.name · .does · 12-07) */
 export const WORKS: Readonly<Record<WorkWhat, WorkDef>> = Object.fromEntries(Object.entries(WORKS_KO).map(([k, v]) => [k, localized(v, `work.${k}`, ['name', 'does'])])) as Record<WorkWhat, WorkDef>
 
-export const WORK_ORDER: readonly WorkWhat[] = ['paddy', 'saltpan', 'smelter', 'lumber', 'ranch', 'yard', 'market', 'smithy', 'jeotgal', 'housing']
+export const WORK_ORDER: readonly WorkWhat[] = ['paddy', 'saltpan', 'smelter', 'lumber', 'ranch', 'yard', 'market', 'smithy', 'jeotgal', 'housing', 'office']
 
 /** 움집 마을이 품(homeRoom)에 더하는 몫 — 터마다 단의 몫(lvGain)을 더해 workHouseRoom 배, 한 고을 끝 workHouseRoomMax */
 export function houseRoomShare(n: RNode | undefined): number {
@@ -215,6 +218,7 @@ export function workEffect(what: WorkWhat, lv: number): string {
   const cut = (base: number): string => `−${Math.round((1 - cutMul(base, lv)) * 100)}%`
   switch (what) {
     case 'paddy': return t('eff.harvest', { v: up(R.workPaddyMul) })
+    case 'office': return t('eff.office', { v: up(R.workOfficeTax), p: `+${(R.townPowerOffice * lvGain(lv)).toFixed(1)}` })
     case 'saltpan': return t('eff.salt', { v: up(R.workGoodMul) })
     case 'smelter': return t('eff.iron', { v: up(R.workSmelterMul) })
     case 'lumber': return t('eff.wood', { v: up(R.workGoodMul) })
@@ -232,10 +236,37 @@ export function workEffect(what: WorkWhat, lv: number): string {
  * (형 12-15 문명 글 「시작하면 할 일이 바쁨」 · civ-rim/30 가2-1). 남의 나라도 같다
  * queued = 이번 달에 이미 시킨 다른 일터가 있나 (화면이 두 곳을 다 한 달이라고 적지 않게)
  */
-export function workTurnsOf(r: Realm, faction: string, lv = 1, queued = false): number {
+export function workTurnsOf(r: Realm, faction: string, lv = 1, queued = false, node?: string): number {
   const R = P.realm
   const first = lv === 1 && !queued && !(r.works ?? []).some((w) => w.faction === faction) && !Object.values(r.nodes).some((n) => n.owner === faction && sitesOf(n).length > 0)
-  return Math.max(1, Math.round(first ? R.workFirstTurns : R.workTurns * (lv > 1 ? R.workLvTurnsMul : 1)))
+  if (first) return Math.max(1, Math.round(R.workFirstTurns))
+  const base = R.workTurns * (lv > 1 ? R.workLvTurnsMul : 1)
+  // 고을 일손 — 고을이 주어지면 그 고을의 빠르기로 (형 12-15 문명의 생산력) · 안 주면 옛 셈
+  const p = node === undefined ? 1 : townPower(r, node)
+  return Math.min(Math.max(R.workTurnsMax, Math.round(base)), Math.max(1, Math.round(base / p)))
+}
+
+/** 고을 일손의 몫 — 무엇이 빠르기를 만드는가 (화면이 「사람 · 도읍 · 장수 · 일터」로 보인다) */
+export interface TownPowerParts { readonly people: number; readonly capital: number; readonly post: number; readonly works: number; readonly wonder: number }
+
+export function townPowerParts(r: Realm, node: string): TownPowerParts {
+  const R = P.realm
+  const n = r.nodes[node]
+  if (n === undefined) return { people: 1, capital: 0, post: 0, works: 0, wonder: 0 }
+  const people = Math.min(R.townPowerMax, Math.max(R.townPowerMin, n.hh / R.townPowerHH))
+  const capital = n.owner !== null && r.factions[n.owner]?.capital === node ? R.townPowerCapital : 0
+  // 맡은 이 — 도읍은 군주, 다른 고을은 맡긴 장수. 다스림(chi)이 높을수록 더 빠르다 (위인)
+  const h = postHero(r, node)
+  const post = h === null ? 0 : (capital === 0 ? R.townPowerPost : 0) + Math.max(0, (h.chi - 5) * R.townPowerChi)
+  const works = Math.min(R.townPowerWorkMax, sitesOf(n).reduce((a, s) => a + s.lv, 0) * R.townPowerWork) + R.townPowerOffice * gainOf(n, 'office')
+  const wonder = n.wonder !== undefined && n.wonder !== null ? R.townPowerWonder : 0
+  return { people, capital, post, works, wonder }
+}
+
+/** 고을 일손 (문명의 생산력) — 사람이 많고 · 도읍이고 · 장수가 맡고 · 일터가 많이 선 고을일수록 빨리 짓는다 */
+export function townPower(r: Realm, node: string): number {
+  const p = townPowerParts(r, node)
+  return p.people + p.capital + p.post + p.works + p.wonder
 }
 
 /** 그 나라가 가진 이 일터 가운데 가장 높은 단 (없으면 0) */
@@ -297,7 +328,7 @@ export function workMulAt(r: Realm, node: string, what: 'harvest' | 'draft' | Go
   // 터마다 일터 — 그 효과를 내는 일터들의 몫을 더해서 (같은 일터 여러 터면 더해진다 · 없으면 1)
   // 재상이 앉았으면 일터 소출이 더 난다 (palace.ts · 징병 일터는 빼고)
   const seat = what === 'draft' ? 1 : seatWorkMul(r, n.owner)
-  if (what === 'harvest') return upMulG(R.workPaddyMul, gainOf(n, 'paddy')) * seat
+  if (what === 'harvest') return upMulG(R.workPaddyMul, gainOf(n, 'paddy')) * upMulG(R.workOfficeTax, gainOf(n, 'office')) * seat
   if (what === 'draft') return upMulG(R.workYardMul, gainOf(n, 'yard'))
   if (what === 'salt') return upMulG(R.workGoodMul, gainOf(n, 'saltpan')) * seat
   if (what === 'iron') return upMulG(R.workSmelterMul, gainOf(n, 'smelter')) * seat

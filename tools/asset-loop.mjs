@@ -45,7 +45,7 @@ const manifest = () => JSON.parse(readFileSync(join(ROOT, 'public/realm/anim-px/
 const hdReg = () => JSON.parse(readFileSync(join(ROOT, 'tools/sprite-kit/hero-hd2.json'), 'utf8'))
 const alive = (pid) => { try { process.kill(pid, 0); return true } catch { return false } }
 
-/** 큐 채우기 — 장수 띠(gen-base · gen-aw1) 먼저, 그다음 걸린 칸이 많은 차례 */
+/** 큐 채우기 — 비각성 장수 띠(gen-base) 먼저, 각성(gen-aw1)은 그 뒤(형 12-14 「비각성 먼저 완성도 있게」), 그다음 걸린 칸이 많은 차례 */
 function seed(s) {
   const base = JSON.parse(readFileSync(join(ROOT, 'tools/asset-lint-baseline.json'), 'utf8'))
   const cells = new Map()
@@ -59,7 +59,7 @@ function seed(s) {
     if (SKIP.has(k) || s.items[k] !== undefined || man[k] === undefined) continue
     if (only !== undefined && !only.some((p) => k.startsWith(p))) continue
     const hero = k.startsWith('gen-base-') || k.startsWith('gen-aw1-')
-    s.items[k] = { status: 'queued', cells: cs.sort((a, b) => a - b), bigHead: big.has(k), tries: 0, notes: [], pri: (hero ? 1000 : 0) + cs.length + (big.has(k) ? 50 : 0) }
+    s.items[k] = { status: 'queued', cells: cs.sort((a, b) => a - b), bigHead: big.has(k), tries: 0, notes: [], pri: (k.startsWith('gen-base-') ? 2000 : hero ? 1000 : 0) + cs.length + (big.has(k) ? 50 : 0) }
     n++
   }
   log(`큐에 ${n}개 더함 · 모두 ${Object.keys(s.items).length}`)
@@ -120,7 +120,7 @@ async function gate(s, batch, k) {
   let rep = null
   try { rep = JSON.parse(readFileSync(join(G, 'report.json'), 'utf8')) } catch { /* 아래에서 실패로 */ }
   const x = (rep?.report ?? rep ?? []).find?.((e) => e.key === k)
-  if (x === undefined) { fail(s, k, `관문이 답을 못 냄 (${(r.stderr ?? '').split('\n').filter(Boolean).pop()?.slice(0, 160) ?? ''})`); return }
+  if (x === undefined) { fail(s, k, `관문이 답을 못 냄 (${((r.stderr ?? '').split('\n').find((l) => /^\w*Error:/.test(l)) ?? (r.stderr ?? '').split('\n').filter(Boolean).pop() ?? '').slice(0, 160)})`); return }
   if (x.status === 'needs-owner-approval' || x.status === 'eligible') {
     // 원화 관문 (형 12-08 「원화 기준으로 · 괴물 같은 걸 왜 못 찾지」) · 칸끼리만 보던 눈 검수 뒤에 원화·승인 띠와 견준다
     let o

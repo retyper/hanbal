@@ -270,6 +270,8 @@ export const CONTENT_EN: Readonly<Record<string, string>> = {
   'work.jeotgal.does': 'Armies in the field use half the salt and can stay out longer',
   'work.housing.name': 'Pit-house village',
   'work.housing.does': 'This town can house more families (per level)',
+  'work.office.name': 'Magistrate hall',
+  'work.office.does': 'This town works faster and pays more harvest tax (per level)',
   'wonder.sotdae.name': 'Sotdae Grove',
   'wonder.furnace.name': 'Great Iron Furnace',
   'wonder.dolmen.name': 'Great Dolmen Tomb',
