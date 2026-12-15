@@ -172,7 +172,7 @@ import { loadTip, tipHtml, tipReadMs } from './loadtips.ts'
 import { worldMapReady } from './worldmap.ts'
 import { loadBar } from './loadbar.ts'
 import { townPowerParts } from '../../realm/works.ts'
-import { WORKS, clearBlocked, clearCost, houseRoomShare, lotCap, lotOf, lvGain, lvOf, plotsOf, sitesOf, workBlocked, workCost, workEffect, workOptions, workTurnsOf, worksOf, type WorkWhat } from '../../realm/works.ts'
+import { WORKS, WORK_PATH, clearBlocked, clearCost, houseRoomShare, lotCap, lotOf, lvGain, lvOf, plotsOf, sitesOf, workBlocked, workCost, workEffect, workOptions, workTurnsOf, worksOf, type WorkWhat } from '../../realm/works.ts'
 import { SEATS, SEAT_DEFS as SEAT_DEFS_KO, autoDraftOn, canPalace, heroSeat, palaceBlocked, palaceCost, palaceTier, seatBlocked, seatDraftMul, seatFx as seatFxKo, seatHero, seatOpen, type PalaceTier, type Seat } from '../../realm/palace.ts'
 import { WONDERS, WONDER_ORDER, canWonder, feastBlocked, feastNext, feastOdds, feastPour, greatOpen, rivalWonders, wonderBlocked, wonderEffect, wonderNode, wonderStageCost, wonderWorkOf, type FeastGot, type WonderId } from '../../realm/wonders.ts'
 import { postGain, withPosts } from '../../realm/postgain.ts'
@@ -540,6 +540,10 @@ const REL_NOW = {
 /** 자세한 것이 필요한 사신 — goods: 곡식·철 · place: 고을 · confirm: 다짐 */
 const ASK_NEEDS: Partial<Record<Ask, 'goods' | 'place' | 'confirm'>> = { trade: 'goods', gift: 'goods', aid: 'goods', tribute: 'goods', joint: 'place', troops: 'place', break: 'confirm' }
 /** 집이 느는(주는) 까닭 — economy.hhGrowth 의 열쇠 */
+/** 이기는 길의 그림표와 이름 — 시작 화면의 길 넷(front.winPaths)과 같은 그림 */
+const pathTag = (p: 'conquest' | 'suzerain' | 'ironsea' | 'rite'): { icon: string; name: string } =>
+  p === 'conquest' ? { icon: 'settle-capital', name: tr('fr.w.conquest') } : p === 'suzerain' ? { icon: 'ask-alliance', name: tr('fr.w.suzerain') }
+    : p === 'ironsea' ? { icon: 'settle-iron-town', name: tr('fr.w.iron') } : { icon: 'status-good-omen', name: tr('fr.w.rite') }
 const GROWTH_WHY: Readonly<Record<string, string>> = {
   crowded: tr('why.crowded'), uprooted: tr('why.uprooted'),
   fed: tr('why.fed'), hunger: tr('why.hunger'), post: tr('why.post'), settle: tr('why.settle'), full: tr('why.full'), threat: tr('why.threat'), taxLight: tr('why.taxLight'), taxHeavy: tr('why.taxHeavy'),
@@ -8071,7 +8075,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         k: 'empty', when: turnsLabel(r, turnsOf(1)),
         tip: tr('tw.emptyTip', { n: opts.length, a: slots.length + 1, b: cap }),
         // 빈 터마다 같은 타일 — 둘째 빈 터를 눌러도 「맞는 일터가 없다」고 하지 않게 (11-08 · 한 고을 한 달 하나는 whyOf 가 막는다)
-        options: opts.map((w) => ({ what: w, name: WORKS[w].name, icon: WORKS[w].icon, sprite: sp(w, 1), cost: costHtml(workCost(w)), eff: workEffect(w, 1), does: WORKS[w].does, why: !here && queued !== undefined ? tr('work.oneAtATime') : whyOf(w, 1, sites.length), on: here && queued?.what === w && qLot >= sites.length })),
+        options: opts.map((w) => ({ what: w, name: WORKS[w].name, icon: WORKS[w].icon, sprite: sp(w, 1), cost: costHtml(workCost(w)), eff: workEffect(w, 1), does: WORKS[w].does, path: r.scenario === undefined && r.region !== 'tutorial' && (WORK_PATH[w] !== 'suzerain' || suzerainOpen(r)) ? pathTag(WORK_PATH[w]) : null, why: !here && queued !== undefined ? tr('work.oneAtATime') : whyOf(w, 1, sites.length), on: here && queued?.what === w && qLot >= sites.length })),
       })
     }
     // 잠긴 터 — 맨 앞 하나는 닦을 수 있다 (형 11-08: "공사를 해서 더 만들 수 있게") · 닦는 중이면 그 터에 비계

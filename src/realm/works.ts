@@ -55,6 +55,16 @@ const WORKS_KO: Readonly<Record<WorkWhat, WorkDef>> = {
   office: { name: '관아', does: '이 고을 일손이 오르고 가을걷이 세가 더 걷힌다 (단마다)', icon: 'settle-office', land: (r, n) => village(n) && n.kind !== 'wild' && (n.owner === null || r.factions[n.owner]?.capital !== n.id) },
 }
 
+/**
+ * 일터가 보태는 이기는 길 (형 12-15 「선택지가 분명하고 효과가 알기쉽게」 · civ-rim/30 가6) — 일터 카드에 그 길의 그림표 + 를 단다.
+ * 철과 뱃길: 쇠가 더 남 · 큰 제사: 집과 곡식 · 맹주: 상단과 장터 · 정복: 군사·말·소금·무장
+ */
+export const WORK_PATH: Readonly<Record<WorkWhat, 'conquest' | 'suzerain' | 'ironsea' | 'rite'>> = {
+  paddy: 'rite', housing: 'rite', office: 'rite',
+  smelter: 'ironsea', market: 'suzerain',
+  saltpan: 'conquest', lumber: 'conquest', ranch: 'conquest', yard: 'conquest', smithy: 'conquest', jeotgal: 'conquest',
+}
+
 /** 영어 화면이면 이름·효과 글만 영어 (content-en.ts work.<id>.name · .does · 12-07) */
 export const WORKS: Readonly<Record<WorkWhat, WorkDef>> = Object.fromEntries(Object.entries(WORKS_KO).map(([k, v]) => [k, localized(v, `work.${k}`, ['name', 'does'])])) as Record<WorkWhat, WorkDef>
 

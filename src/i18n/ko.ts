@@ -480,6 +480,7 @@ export const ko = {
   'town.upGo': '{name} {n}단으로 올리기 {cost}',
   'town.pickWhat': '무엇을 세울까요 · {when} 걸려 섭니다',
   'town.noWork': '이 땅에 맞는 일터가 없습니다',
+  'town.pathPlus': '{path}에 보탬',
   'town.tileHint': '타일을 누르면 설명이 보입니다',
   'town.pickFirst': '위 타일에서 지을 것을 먼저 고르세요',
   'town.pickBtn': '지을 것을 고르세요',

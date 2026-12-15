@@ -163,6 +163,7 @@ const STATES: State[] = [
   { name: 'army-sel', fresh: true, what: '군대 고름(지도 띠)', save: 'none', pre: `await shut(); await clk('.tok', 1200)`, expect: '.selbar' },
   { name: 'army-sheet', what: '군대 자세히(명령 판)', save: 'none', pre: `await tab('army'); const a = document.querySelector('.sheet [data-act="open"], .sheet .acard'); if (a) { a.click(); await W8(1200) }`, expect: '.ap.sheet-open' },
   { name: 'town', what: '마을 안 보기', save: 'town', pre: `await own('[data-act="town-in"]'); await clk('[data-act="town-in"]', 4500)` },
+  { name: 'town-lot', what: '마을 안 빈 터 · 일터 고르기 (12-15 길 표)', save: 'town', pre: `await own('[data-act="town-in"]'); await clk('[data-act="town-in"]', 4500); const lots = [...document.querySelectorAll('[data-act="town-lot"]')]; const empty = lots.find(b => !b.querySelector('img')) ?? lots[lots.length - 1]; empty?.click(); await new Promise(r => setTimeout(r, 900))` },
   { name: 'great', what: '큰 공사 상자', save: 'great', pre: `await tab('palace'); await clk('[data-act="pal-great"]', 1500)`, noScroll: '.modal, .plbox' },
   { name: 'seat', what: '장수 고르기 상자(궁전 자리)', save: 'palace:PALACE=4', pre: `await tab('palace'); await clk('[data-act="seat-open"]', 1500)`, noScroll: '.modal, .plbox' },
   { name: 'card-quarrel', what: '사건 카드(다툼 · 고르기 셋)', save: 'quarrel-town', pre: `await W8(600)` },
@@ -377,7 +378,7 @@ const MEASURE = (noScroll: string, notchL: number): string => `(() => {
   }
   const visRect = (e, b) => {
     let l = Math.max(0, b.left), t = Math.max(0, b.top), r = Math.min(VW, b.right), bt = Math.min(VH, b.bottom)
-    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.overflowX !== 'visible' || s.overflowY !== 'visible') { const q = p.getBoundingClientRect(); l = Math.max(l, q.left); t = Math.max(t, q.top); r = Math.min(r, q.right); bt = Math.min(bt, q.bottom) } }
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.overflowX !== 'visible' || s.overflowY !== 'visible') { const q = p.getBoundingClientRect(); /* 굴리는 판은 테두리 안쪽(padding box)에서 자른다 — 브라우저와 같게 (12-15) */ const cl = q.left + p.clientLeft, ct = q.top + p.clientTop; l = Math.max(l, cl); t = Math.max(t, ct); r = Math.min(r, p.clientWidth > 0 ? cl + p.clientWidth : q.right); bt = Math.min(bt, p.clientHeight > 0 ? ct + p.clientHeight : q.bottom) } }
     return { left: l, top: t, right: r, bottom: bt, width: Math.max(0, r - l), height: Math.max(0, bt - t) }
   }
   const clicks = content.filter(([e]) => isClick(e) && top.get(e) && !e.closest('.tabs'))

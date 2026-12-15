@@ -48,6 +48,8 @@ export interface TownOption {
   readonly why: string | null
   /** 이번 달 이것으로 고름 (다음 달 선다) */
   readonly on: boolean
+  /** 보태는 이기는 길 — 그림표와 이름 (자유 판만 · 없으면 null) */
+  readonly path?: { readonly icon: string; readonly name: string } | null
 }
 
 /** 터 하나에 무엇이 서 있나 */
@@ -236,11 +238,11 @@ function dockHtml(t: TownViewIn, s: TownSlot | undefined): { dock: string; bar: 
   const picked = s.options.find((o) => o.on) ?? s.options.find((o) => o.what === t.pick.what) ?? null
   const tiles = s.options.map((o) => {
     const on = picked?.what === o.what
-    return `<button class="tvtile${on ? ' on' : ''}${o.why !== null ? ' lk' : ''}" data-act="town-what" data-what="${o.what}"${deny(o.why)}>${ic(t.art, o.icon, 'tvti')}<b>${esc(o.name)}</b><em class="tveff">▲ ${esc(o.eff)}</em><small>${o.why !== null ? '🔒' : o.cost}</small></button>`
+    return `<button class="tvtile${on ? ' on' : ''}${o.why !== null ? ' lk' : ''}" data-act="town-what" data-what="${o.what}"${deny(o.why)}>${ic(t.art, o.icon, 'tvti')}${o.path ? `<i class="tvpath">${ic(t.art, o.path.icon, 'tvpi')}<b>+</b></i>` : ''}<b>${esc(o.name)}</b><em class="tveff">▲ ${esc(o.eff)}</em><small>${o.why !== null ? '🔒' : o.cost}</small></button>`
   }).join('')
   const dock = `<div class="tvfh"><b>${tr('town.emptyLot')}</b><span>${s.options.length > 0 ? tr('town.pickWhat', { when: esc(s.when) }) : tr('town.noWork')}</span></div>`
     + `<div class="tvtiles">${tiles}</div>`
-    + `<p class="tvdoes${picked === null ? ' hint' : ''}">${picked !== null ? `<b class="tveff">▲ ${esc(picked.eff)}</b> ${esc(picked.does)}${picked.why !== null ? ` · 🔒 ${esc(picked.why)}` : ''}` : tr('town.tileHint')}</p>`
+    + `<p class="tvdoes${picked === null ? ' hint' : ''}">${picked !== null ? `<b class="tveff">▲ ${esc(picked.eff)}</b> ${esc(picked.does)}${picked.path ? ` · <span class="tvpathl">${ic(t.art, picked.path.icon, 'tvpi')}${esc(tr('town.pathPlus', { path: picked.path.name }))}</span>` : ''}${picked.why !== null ? ` · 🔒 ${esc(picked.why)}` : ''}` : tr('town.tileHint')}</p>`
   const bar = picked === null
     ? `<button class="tvgo"${deny(s.options.length > 0 ? tr('town.pickFirst') : tr('town.noWork'))}>${tr('town.pickBtn')}</button>`
     : picked.on
@@ -704,6 +706,8 @@ ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k} { --ar: ${v.ar.toFixed(4)}; } .ap 
 .ap .tvtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; align-content: start; gap: 8px; flex: none; } /* 줄 높이는 안 내용만큼 — 정해 둔 높이에 가두니 값 칩이 타일 밖으로 흘렀다 */
 .ap .tvtile { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 96px; padding: 8px 3px 6px; border-radius: 12px; border: 1px solid #6a5236; background: #2a2016; color: #f3e6c8; font: inherit; cursor: var(--cur-ptr, pointer); -webkit-tap-highlight-color: transparent; }
 .ap .tvtile .tvti { width: clamp(36px, 11vw, 56px); height: clamp(36px, 11vw, 56px); object-fit: contain; }
+.ap .tvtile .tvpath { position: absolute; top: 3px; right: 3px; display: flex; align-items: center; font-style: normal; } .ap .tvtile .tvpath b { font-size: 12px; color: #ffd977; margin-left: -3px; text-shadow: 0 1px 2px #000; }
+.ap .tvpi { width: 20px; height: 20px; object-fit: contain; filter: drop-shadow(0 1px 2px #000); vertical-align: middle; } .ap .tvpathl { white-space: nowrap; color: #ffd977; }
 .ap .tvtile b { max-width: 100%; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ap .tvtile small { max-width: 100%; font-size: 11px; color: #d9ccb0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
 .ap .tvtile small .cost { margin: 0; gap: 2px; justify-content: center; font-size: 11px; } .ap .tvtile small .cgi { width: 14px; height: 14px; } .ap .tvtile small .cost .cg { padding: 0 4px 0 2px; font-size: 11px; } .ap .tvtile small .cost .cg i { display: none; }
@@ -758,7 +762,7 @@ ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k} { --ar: ${v.ar.toFixed(4)}; } .ap 
   .ap .tvtop { border-right: 1px solid #3a2c1e; }
   .ap .tvx { position: fixed; top: 12px; right: 14px; z-index: 70; width: auto; height: 44px; padding: 0 18px 0 14px; border-radius: 22px; border-width: 2px; font-size: 16px; font-weight: 700; box-shadow: 0 4px 14px #000c; }
   .ap .tvx::after { content: ' ${tr('town.exit')}'; }
-  .ap .tvdock { padding-top: 64px; }
+  .ap .tvdock { padding-top: 8px; border-top: 64px solid #1c1610; } /* 나가기 단추 자리는 굴리는 판 밖 — 일터 타일이 단추 밑으로 말려 들지 않게 (12-15 landscape-audit town-lot) */
   /* 궁전 판은 위 띠 안에 둔다 (마을 안 보기 곁) · 장수 고르기 상자의 ✕ 는 상자 머리에 그대로 (화면 구석으로 떠 「나가기」로 보였다) */
   .ap .pal2-top .tvx { position: static; height: 38px; padding: 0 14px 0 10px; border-width: 1px; font-size: 14px; box-shadow: none; }
   .ap .cjhd .tvx { position: static; width: 38px; height: 38px; padding: 0; border-radius: 50%; border-width: 1px; font-size: 18px; font-weight: 400; box-shadow: none; }

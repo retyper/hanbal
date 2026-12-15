@@ -466,6 +466,7 @@ export const en: Partial<Record<Key, string>> = {
   'town.upGo': 'Upgrade {name} to tier {n} {cost}',
   'town.pickWhat': 'What to build? Takes {when}',
   'town.noWork': 'No workplace suits this land',
+  'town.pathPlus': 'Helps {path}',
   'town.tileHint': 'Tap a tile to see what it does',
   'town.pickFirst': 'Pick what to build from the tiles above first',
   'town.pickBtn': 'Pick what to build',
