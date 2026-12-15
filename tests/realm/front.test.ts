@@ -59,7 +59,7 @@ describe('판의 앞과 끝', () => {
   it('판 고르기 다섯(배우는 판이 맨 위) · 이기는 도읍 수는 판정과 같은 값', () => {
     assert.equal(BOARDS.length, 5)
     assert.equal(BOARDS[0]!.id, 'tutorial')
-    const h = boardHtml(KIT, false)
+    const h = boardHtml(KIT, false, undefined, undefined, 'campaign') + boardHtml(KIT, false, undefined, undefined, 'free')
     for (const b of BOARDS) assert.ok(h.includes(`data-v="${b.id}"`) && (b.id === 'tutorial' || h.includes(`도읍 ${winNeed(b.id)}곳`)))
     // 도읍을 winNeed 만큼 쥐면 checkOutcome 이 이김
     const r = startRegion('yeongnam', 2, 'saro') // 실제로 여는 판 — 타국 수가 정해져 있다 (rivals.ts)
@@ -124,8 +124,17 @@ describe('판의 앞과 끝', () => {
   })
 })
 
+it('시나리오 고르기 첫 화면은 큰 갈래 둘(캠페인 · 자유 게임) · 고른 뒤에 그 갈래만 (형 12-15)', () => {
+  const pick = boardHtml(KIT, false)
+  assert.equal((pick.match(/data-act="fr-mode"/g) ?? []).length, 2)
+  assert.ok(pick.includes('data-v="campaign"') && pick.includes('data-v="free"') && !pick.includes('data-act="fr-board"'))
+  const camp = boardHtml(KIT, false, undefined, undefined, 'campaign'), free = boardHtml(KIT, false, undefined, undefined, 'free')
+  assert.ok(camp.includes('bcards chaps') && !free.includes('bcards chaps'))
+  assert.ok(free.includes('data-v="byeonhan-mini"') && !camp.includes('data-v="byeonhan-mini"'))
+})
+
 it('groups unreleased chapters under one status while retaining their story previews', () => {
-  const html = boardHtml(KIT, false)
+  const html = boardHtml(KIT, false, undefined, undefined, 'campaign')
   assert.equal((html.match(/준비 중/g) ?? []).length, 1)
   assert.ok(html.includes('자명고') && html.includes('삼성혈') && html.includes('나무 사자'))
   assert.ok(!html.includes('곧 열립니다'))

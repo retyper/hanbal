@@ -943,6 +943,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   /** 판 바깥의 화면 — 처음엔 첫 화면 */
   const syncLobbyFilm = lobbyFilm(ART + 'title/')
   let front: Front | null = { kind: 'title' }
+  /** 시나리오 고르기의 갈래 — null 이면 큰 갈래 둘(캠페인 · 자유 게임)을 먼저 보인다 (12-15 형) */
+  let boardMode: 'campaign' | 'free' | null = null
   /** 옛 무덤 — 고른 상자가 떨리는 중 (그동안 다른 누름은 먹지 않는다) */
   let tombShaking = false
   /** 새 판의 서막 몇째 장 — null 이면 없음 */
@@ -7504,7 +7506,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'drill': return yardHtml(DRILL_KIT, { ...f, leaveArmed: yardArmed })
       case 'tomb': return tombRun(realm) ? tombHtml(RELIC_KIT, realm, f.fresh) : ''
       case 'annals': return annalsHtml()
-      case 'boards': return boardHtml(KIT, realm !== null && !realm.outcome, unlockedBoards(realm?.region ?? null), tierWon)
+      case 'boards': return boardHtml(KIT, realm !== null && !realm.outcome, unlockedBoards(realm?.region ?? null), tierWon, boardMode)
       case 'detail': {
         const tier = selectedTier(f.region)
         const ready = tier !== undefined
@@ -8987,7 +8989,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       } else if (front.kind === 'drill') { if (yardBack()) { front = { ...front, slot: null }; paint() } else yardLeave(); return true }
       else if (front.kind === 'tomb') { front = null; fastNext = true }
       else if (front.kind === 'detail') front = { kind: 'boards' }
-      else if (front.kind === 'boards') front = { kind: 'title' }
+      else if (front.kind === 'boards') { if (boardMode !== null) boardMode = null; else front = { kind: 'title' } }
       else return false // 처음 화면 — 떠난다
       paint()
       return true
@@ -9260,8 +9262,16 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         savePaint()
         return
       }
-      case 'fr-new': case 'newgame': front = { kind: 'boards' }; sheet = null; looking = false; paint(); return
-      case 'fr-back': front = { kind: 'title' }; paint(); return
+      case 'fr-new': case 'newgame': front = { kind: 'boards' }; boardMode = null; sheet = null; looking = false; paint(); return
+      case 'fr-back': if (front?.kind === 'boards' && boardMode !== null) boardMode = null; else front = { kind: 'title' }; paint(); return
+      // 갈래 고르기 — 책이 펼쳐지고(거울이 밝아지고) 나서 그 갈래의 목록으로 (12-15 형 「고서를 여는 느낌 · 유물로 연출」)
+      case 'fr-mode': {
+        const v = d['v'] === 'free' ? 'free' : 'campaign', card = root.querySelector<HTMLElement>(`.bmode.${v}`)
+        if (card === null || card.classList.contains('go')) { boardMode = v; paint(); return }
+        card.classList.add('go')
+        setTimeout(() => { if (front?.kind === 'boards') { boardMode = v; paint() } }, 420)
+        return
+      }
       case 'lobby': saveDraft(); front = { kind: 'title' }; sheet = null; armySel = []; ring = ''; clearParty(); paint(); return
       case 'fr-board': // 캠페인의 장도 자유 판처럼 나라 → 세기 → 데려갈 장수 (형 11-02 · 장은 나라가 하나뿐이어도 고르게)
         // 목록 없이 바로 군주를 세운 화면으로 · 나라는 화살로 바꾼다 (형 12-14)

@@ -112,6 +112,11 @@ export const ko = {
   // 판 고르기
   'boards.back': '‹ 처음으로',
   'boards.title': '시나리오 선택',
+  'boards.backModes': '‹ 뒤로',
+  'boards.modeCampDesc': '삼국사기와 삼국유사의 그날을 한 장씩 따라갑니다.',
+  'boards.modeCampMeta': '{n}장 · 깬 장 {w}',
+  'boards.modeFreeDesc': '나라 하나를 골라 이 땅의 패권을 다툽니다.',
+  'boards.modeFreeMeta': '판 {n}개',
   'boards.warn': '새 게임을 시작하면 지금 판은 끝난 판으로 기록됩니다.',
   'boards.freeTitle': '자유 게임',
   'detail.start': '게임 시작',

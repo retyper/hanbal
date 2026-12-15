@@ -245,12 +245,26 @@ function agoText(iso: string): string {
  * 판 고르기 — 위에서부터 배우는 판 → 작은 판 → … 차례로 열린다 (unlock.ts). 잠긴 판은 자물쇠와 여는 길.
  * `unlocked` 가 없으면 다 열린 것으로 (시험)
  */
-export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<RegionId>, tierWon?: (r: RegionId) => number): string {
-  let h = `<div class="front boards"><div class="fhead"><button class="btn ghost" data-act="fr-back">${t('boards.back')}</button><h2>${t('boards.title')}</h2></div>`
+export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<RegionId>, tierWon?: (r: RegionId) => number, mode: 'campaign' | 'free' | null = null): string {
+  const freeFirst = unlocked !== undefined && unlocked.has('byeonhan-mini') && (tierWon?.('byeonhan-mini') ?? 0) === 0
+  // 12-15 형 「시나리오 하나하나 무게감이 없고 캠페인 · 자유게임 2개 먼저 선택」 · 「고서를 여는 느낌 · 유물로 연출」 — 첫 화면은 큰 갈래 둘
+  if (mode === null) {
+    const chaps = CHAPTERS.filter((c) => c.region !== null), won = chaps.filter((c) => (tierWon?.(c.region!) ?? 0) > 0).length
+    const frees = BOARDS.filter((b) => !CHAPTERS.some((c) => c.region === b.id)).length
+    const A = `${k.art}ui/front/`
+    const card = (v: 'campaign' | 'free', shut: string, open: string, name: string, desc: string, meta: string, badge: string) =>
+      `<button class="bmode ${v}" data-act="fr-mode" data-v="${v}"><span class="bmart"><img class="shut" src="${A}${shut}" alt="" draggable="false"><img class="open" src="${A}${open}" alt="" draggable="false"></span>`
+      + `<span class="bmtx">${badge ? `<i>${k.esc(badge)}</i>` : ''}<b>${name}</b><span>${desc}</span><small>${meta}</small></span></button>`
+    return `<div class="front boards modes"><div class="fhead"><button class="btn ghost" data-act="fr-back">${t('boards.back')}</button><h2>${t('boards.title')}</h2></div><div class="bmodes">`
+      + card('campaign', 'book-closed.webp', 'book-open.webp', t('fr.campaign'), t('boards.modeCampDesc'), t('boards.modeCampMeta', { n: chaps.length, w: won }), '')
+      + card('free', 'relic-free.webp', 'relic-free-lit.webp', t('boards.freeTitle'), t('boards.modeFreeDesc'), t('boards.modeFreeMeta', { n: frees }), freeFirst ? t('fr.upNext') : '')
+      + `</div>${hasGame ? `<p class="fine">${t('boards.warn')}</p>` : ''}</div>`
+  }
+  let h = `<div class="front boards"><div class="fhead"><button class="btn ghost" data-act="fr-back">${t('boards.backModes')}</button><h2>${mode === 'campaign' ? t('fr.campaign') : t('boards.freeTitle')}</h2></div>`
   const names = Object.fromEntries(BOARDS.map((b) => [b.id, b.name])) as Partial<Record<RegionId, string>>
   // 캠페인 — 사료의 사건 하나가 한 장 (CAMPAIGN.md · 형: "문명처럼 … 특수한 승리조건"). 장은 배우는 차례로 열린다
   const c0 = h.length
-  h += `<h3 class="bsec"><b>${t('fr.campaign')}</b></h3><div class="bcards chaps">`
+  h += `<div class="bcards chaps">`
   const upcoming: string[] = []
   CHAPTERS.forEach((c, i) => {
     const prev = CHAPTERS[i - 1]
@@ -272,7 +286,7 @@ export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<
   const camp = h.slice(c0) + '</div>' + (upcoming.length ? `<div class="future-chapters"><strong>${t('fr.building')}</strong>${upcoming.join('')}</div>` : '')
   h = h.slice(0, c0)
   const f0 = h.length
-  h += `<h3 class="bsec"><b>${t('boards.freeTitle')}</b></h3><div class="bcards">`
+  h += `<div class="bcards">`
   for (const b of BOARDS) {
     if (CHAPTERS.some((c) => c.region === b.id)) continue // 장으로 올라간 판
     const open = unlocked === undefined || unlocked.has(b.id)
@@ -292,8 +306,7 @@ export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<
   }
   const free = h.slice(f0) + '</div>'
   h = h.slice(0, f0)
-  const freeFirst = unlocked !== undefined && unlocked.has('byeonhan-mini') && (tierWon?.('byeonhan-mini') ?? 0) === 0
-  h += freeFirst ? free + camp : camp + free
+  h += mode === 'campaign' ? camp : free
   h += `${hasGame ? `<p class="fine">${t('boards.warn')}</p>` : ''}</div>`
   return h
 }
@@ -927,6 +940,21 @@ export const FRONT_CSS = `
 /* 이야기 선택 화면 */
 .ap .front.boards { box-sizing: border-box; max-width: 1180px; margin-inline: auto; padding: 0 clamp(12px, 3vw, 40px) 28px; }
 .ap .boards .fhead { padding-inline: 0; }
+.ap .boards .bmodes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(12px,3vw,40px); margin-top:clamp(8px,3vh,32px); }
+.ap .boards .bmode { position:relative; display:flex; flex-direction:column; align-items:center; gap:clamp(4px,1.4vh,14px); padding:clamp(8px,2vh,24px) 12px; background:none; border:0; color:inherit; font:inherit; cursor:var(--cur-ptr,pointer); }
+.ap .boards .bmart { position:relative; display:block; width:min(100%, 56vh, 480px); aspect-ratio:1; }
+.ap .boards .bmart img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transition:opacity .35s ease, transform .35s ease; }
+.ap .boards .bmart .open { opacity:0; }
+.ap .boards .bmode:hover .open, .ap .boards .bmode:focus-visible .open, .ap .boards .bmode.go .open { opacity:1; }
+.ap .boards .bmode:hover .shut, .ap .boards .bmode:focus-visible .shut, .ap .boards .bmode.go .shut { opacity:0; }
+.ap .boards .bmode.go .bmart img { transform:scale(1.06); }
+.ap .boards .bmode:active .bmart img { transform:scale(.97); }
+.ap .boards .bmtx { display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; }
+.ap .boards .bmtx b { font:400 clamp(22px,4.4vh,38px)/1.2 var(--display); color:#f0dfb6; }
+.ap .boards .bmtx span { font-size:clamp(12px,2.2vh,16px); color:#c9b99a; word-break:keep-all; }
+.ap .boards .bmtx small { font-size:clamp(11px,1.9vh,14px); color:#a8966f; }
+.ap .boards .bmtx i { font-style:normal; font-size:clamp(11px,1.8vh,13px); color:#1d150b; background:#e8c46a; border-radius:999px; padding:1px 10px; }
+@media (max-height:460px) { .ap .boards .bmart { width:min(100%, 56vh); } .ap .boards .bmodes { margin-top:0; } .ap .boards .bmode { padding-top:0; gap:2px; } }
 .ap .boards .bsec { display:flex; align-items:center; gap:16px; margin:18px 0 10px; }
 .ap .boards .bsec::after { content:''; flex:1; height:1px; background:#665644; }
 .ap .boards .bsec b { font:400 clamp(18px,2vw,24px)/1.3 var(--display); color:#e4d2ad; }
