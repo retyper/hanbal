@@ -138,7 +138,7 @@
   }
  },
  "aw1-base-w-06-buyeo-huntress": {
-  "bytes": 1864269,
+  "bytes": 1789961,
   "cell": [
    464,
    320
@@ -146,13 +146,13 @@
   "cols": 8,
   "feet": 308,
   "scale": {
-   "grid": 1.27778
+   "grid": 1.19313
   },
-  "sha256": "4d8753a0db7da3dfc764bc4c0aa9d65476d386b1be4217947d7bf1c92cd9751d",
-  "sourceSha256": "93dae99145c31de4d426b5c4a0e58402225202e753d560fc821b69ce3cb187b7",
+  "sha256": "6a703c3808020b7de288003e4329ccd11d942f1ac4b0bca312edb9efa964fed1",
   "sources": {
-   "grid": "gen-aw1-base-w-06-buyeo-huntress-retry1.png"
-  }
+   "grid": "work/sheet-3.png"
+  },
+  "sourceSha256": "d11eef219aca31ab08f014502d90b9af91f250ee4812d48b1ebc6d01ba363e30"
  },
  "aw1-base-w-08-mahan-warrior": {
   "bytes": 1311861,

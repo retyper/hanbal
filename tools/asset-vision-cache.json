@@ -444,21 +444,35 @@
  },
  "gen-aw1-base-w-06-buyeo-huntress": {
   "schema": 2,
-  "sha1": "285478be44f4cde299f2bfd73129132fa2a5d5e7",
+  "sha1": "86e55e551e1093956abf0c9e135ce5444fcea392",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "기본 및 HD 20칸 대조 완료. 흰 모피 외투와 머리 장식, 가죽 갑주가 이어지고 창의 잎형 촉과 자루 전체가 찌르기 여섯 칸 및 쓰러짐에서 보인다.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 흰 이리 가죽 두건·털 팔토시·검은 가슴띠·비취 목걸이·검은 창 · 비각성(흰 털 외투)과 빛깔·윤곽 뚜렷이 다름 · 걷기 교대 · 창 찌르기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 골반 솟음 · HD 같은 그림 · Claude Code 눈 (12-17 새벽)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-base-w-06-buyeo-huntress_hd": {
   "schema": 2,
-  "sha1": "20822f451aae7e4835b8e4c684cd3c4a5a348a2d",
+  "sha1": "179a66c87af93cdba5005703c36956196771465c",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "기본 및 HD 20칸 대조 완료. 흰 모피 외투와 머리 장식, 가죽 갑주가 이어지고 창의 잎형 촉과 자루 전체가 찌르기 여섯 칸 및 쓰러짐에서 보인다.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 흰 이리 가죽 두건·털 팔토시·검은 가슴띠·비취 목걸이·검은 창 · 비각성(흰 털 외투)과 빛깔·윤곽 뚜렷이 다름 · 걷기 교대 · 창 찌르기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 골반 솟음 · HD 같은 그림 · Claude Code 눈 (12-17 새벽)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-base-w-08-mahan-warrior": {
   "sha1": "ea62b01a677a85a5f6f48565f410914e123c1313",
