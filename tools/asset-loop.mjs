@@ -104,9 +104,9 @@ ${rows.join('\n')}
 
 function launch(s) {
   // 비각성(gen-base) 먼저 — 각성은 비각성 띠가 다 나간 뒤 (형 12-14 「비각성 먼저 완성도 있게」)
-  // 형 12-14 「비각성 먼저」 — 각성(gen-aw1-*) 띠는 형이 다시 열 때까지 그리지 않는다 (12-16 밤 비각성이 끝나자 각성을 그려 Codex 몫을 썼다)
+  // 형 12-14 「비각성 먼저」 → 12-16 밤 형 「각성띠도 해」로 다시 엶 · 비각성이 큐에 있으면 늘 먼저 · 각성은 ASSET_LOOP_LANES=1 BATCH=1 로 한 사람씩(12-14 각성 여럿 한꺼번에 두 번 떨어짐)
   const rank = ([k, v]) => (k.startsWith('gen-base-') ? 1e6 : 0) + v.pri
-  const keys = Object.entries(s.items).filter(([k, v]) => v.status === 'queued' && k.startsWith('gen-base-')).sort((a, b) => rank(b) - rank(a)).slice(0, BATCH).map(([k]) => k)
+  const keys = Object.entries(s.items).filter(([k, v]) => v.status === 'queued' && (k.startsWith('gen-base-') || k.startsWith('gen-aw1-'))).sort((a, b) => rank(b) - rank(a)).slice(0, BATCH).map(([k]) => k)
   if (keys.length === 0) return false
   const batch = s.next++
   const dir = order(s, batch, keys)
