@@ -817,12 +817,19 @@
  },
  "gen-aw1-beomi": {
   "schema": 2,
-  "sha1": "dcc723840742c25a52497afee6cab6f4c6fccf51",
+  "sha1": "46faedd6fc41a52c8bfc589d527be56635e67bae",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Reviewed all twenty cells. The hit now preserves the separate striped pieces, dark swept hair, fur boot cuffs and the short tasselled spear. Side-down face and hair match, with both boots and fingers in view. All prior standing, walking and attacks are exact.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 범 가죽 가슴띠·송곳니 목걸이·머리띠·탄탄한 몸·창 · 걷기 교대 · 창 찌르기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 골반 솟음 · Claude Code 눈 (12-17 새벽)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-bira": {
   "sha1": "a4e4756454a7a5e5c129415b886e26c69366b34b",
