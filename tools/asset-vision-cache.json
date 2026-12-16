@@ -1496,12 +1496,19 @@
  },
  "gen-aw1-yucheongan": {
   "schema": 2,
-  "sha1": "167b91b78a684123d6e6e7fc2aef73ef714d2e7d",
+  "sha1": "e2f0dc1c756e45bff8fec60f2d39d8226561c220",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty. The new recoil and back-facing side-down preserve the gold feather in her bun, off-shoulder navy top, distinct gold-edged skirt layers, dark boots and separate leg wraps. Her entire ring-headed staff is present in both poses and the active frames are exact.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 검보라·붉은 띠 옷·드러난 어깨·금 항아리·이삭 머리꽂이·말린 지팡이 · 비각성과 뚜렷이 다름 · 걷기 교대 · 지팡이 휘두르기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 골반 솟음 · Claude Code 눈 (12-17 새벽)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-yusugan": {
   "schema": 2,
