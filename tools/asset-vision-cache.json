@@ -448,12 +448,19 @@
  },
  "gen-aw1-base-w-102-garak-dana": {
   "schema": 2,
-  "sha1": "b7e435102971282df441feae59617bd51fbf2b2e",
+  "sha1": "923edaf62117cb6bd7cce5183201fc446cd332b5",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty. The recoil now retains short leather tassets over separate roomy red-brown trousers. The new down pose turns the face away, with the red ribbon, quiver, strap and tassets aligned to the same model and both boots and whole recurve bow visible. Frames 0 through 17 are untouched.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 붉은 비단 옷·드러난 어깨·트인 치마·머리띠·활 · 비각성 띠와 뚜렷이 다름 · 걷기 교대 · 활 당김 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 골반 솟음 · Claude Code 눈 (12-17 새벽)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-base-w-12-court-dancer": {
   "schema": 2,
