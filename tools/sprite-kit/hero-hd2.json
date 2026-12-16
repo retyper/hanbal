@@ -1202,7 +1202,7 @@
   }
  },
  "base-w-71-yeonna-neoul": {
-  "bytes": 1494311,
+  "bytes": 1558524,
   "cell": [
    480,
    320
@@ -1210,19 +1210,15 @@
   "cols": 8,
   "feet": 312,
   "scale": {
-   "attack": 1.1311,
-   "hdx": 0.9049,
-   "walk": 0.9684
+   "grid": 1.1536437246963562
   },
-  "sha256": "986fde49676a98ed70aec1da4d2c27837a4cd8f135ee0a45bac29542d22db31c",
+  "sha256": "12c46049eee7c9a1fc40f84126973a7c1fa1b572d2dec693deb30731198b4c4c",
   "sources": {
-   "attack": "codex70/attack8_base-w-71-yeonna-neoul.png",
-   "hdx": "codex78/hdx_base-w-71-yeonna-neoul.png",
-   "walk": "codex68/walk8_base-w-71-yeonna-neoul.png"
+   "grid": "C:/Users/retyp/.codex/generated_images/01a27cde-11b2-7f51-ad34-dba9d5687bb6/exec-9a6eda4b-b7df-4baf-a838-897e8da4658c.png"
   }
  },
  "base-w-72-eumjeup-beol": {
-  "bytes": 1082744,
+  "bytes": 1524537,
   "cell": [
    416,
    320
@@ -1230,15 +1226,11 @@
   "cols": 9,
   "feet": 312,
   "scale": {
-   "attack": 1.0415,
-   "hdx": 0.7321,
-   "walk": 0.9049
+   "grid": 1.12
   },
-  "sha256": "68f27341b8c34c8f7af02ef28d7f49cf77143c2d2fc02bfaa8a122667975252c",
+  "sha256": "2c4ad13dbf6446f87e751a11c5223f4e9ceb1976e9e2221e5c75090c299522b2",
   "sources": {
-   "attack": "codex70/attack8_base-w-72-eumjeup-beol.png",
-   "hdx": "codex78/hdx_base-w-72-eumjeup-beol.png",
-   "walk": "codex68/walk8_base-w-72-eumjeup-beol.png"
+   "grid": "F:/에셋창고/asset-loop/b279/out/3661a4.png"
   }
  },
  "base-w-75-daegaya-soemoe": {
@@ -1279,7 +1271,7 @@
   }
  },
  "base-w-79-yangmaek-solmae": {
-  "bytes": 1277171,
+  "bytes": 1545149,
   "cell": [
    432,
    320
@@ -1287,15 +1279,11 @@
   "cols": 9,
   "feet": 312,
   "scale": {
-   "attack": 0.9822,
-   "hdx": 0.734,
-   "walk": 0.9667
+   "grid": 1.106719
   },
-  "sha256": "58801f900ee23ec9115b2f4bbcff07ec09db121832794efe2d84e3650ea3f4f8",
+  "sha256": "19e7b11df241ef91496c107efd4a2271cd8c3961485b0203a6f2190cfbd93a82",
   "sources": {
-   "attack": "codex70/attack8_base-w-79-yangmaek-solmae.png",
-   "hdx": "codex78/hdx_base-w-79-yangmaek-solmae.png",
-   "walk": "codex68/walk8_base-w-79-yangmaek-solmae.png"
+   "grid": "F:/에셋창고/asset-loop/b279/out/e3e3b9.png"
   }
  },
  "base-w-80-usan-gangchi": {

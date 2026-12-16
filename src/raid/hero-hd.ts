@@ -44,6 +44,9 @@ export const HERO_HD: Readonly<Record<string, string>> = {
   'anim-px/gen-base-w-40-mujin-munui.png': 'anim-px/gen-base-w-40-mujin-munui_hd.png',
   'anim-px/gen-base-w-18-jinhan-salt-widow.png': 'anim-px/gen-base-w-18-jinhan-salt-widow_hd.png',
   'anim-px/gen-base-w-29-golpo-janmul.png': 'anim-px/gen-base-w-29-golpo-janmul_hd.png',
+  'anim-px/gen-base-w-71-yeonna-neoul.png': 'anim-px/gen-base-w-71-yeonna-neoul_hd.png',
+  'anim-px/gen-base-w-72-eumjeup-beol.png': 'anim-px/gen-base-w-72-eumjeup-beol_hd.png',
+  'anim-px/gen-base-w-79-yangmaek-solmae.png': 'anim-px/gen-base-w-79-yangmaek-solmae_hd.png',
 }
 
 /** NativeHD atlas stays within4096 before upload: frame order is row-major,20 frames. */
