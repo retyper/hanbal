@@ -143,12 +143,20 @@
   "at": "2026-12-04"
  },
  "gen-aw1-areum": {
-  "sha1": "afbfde0f15209d8e842de7b58b79c3157df368ad",
+  "schema": 2,
+  "sha1": "dc718534d6dcc19885a6c030101590269b56933a",
   "same": true,
-  "confidence": 0.8,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 가죽 가슴띠·드러난 배·가죽 치마·고리 장식·머리띠·달군 큰 망치 · 비각성과 뚜렷이 다름 · 걷기 교대 · 망치 들어 내려찍기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 골반 솟음 · Claude Code 눈 (12-17 새벽)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-aryeong": {
   "sha1": "ab4b05152702ba306a4c8f536cadaef51aaf197e",
