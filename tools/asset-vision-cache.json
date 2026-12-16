@@ -251,21 +251,25 @@
  },
  "gen-aw1-base-g-38-chopal-palmae": {
   "schema": 2,
-  "sha1": "5bb3b1ce891e8d114269dd33c340570363a61efc",
+  "sha1": "48c20e2dc8880f34e60a145db75609e816662805",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "기본과 HD 20칸. 원래 모피와 가죽 옷, 머리, 투석구를 유지한다. 14번 갈고리처럼 튀어나온 잔상 제거 후 띠 두 줄과 작은 돌을 확인했다.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 털 갑옷·곱은옥·끈 팔매·짧은 수염 · 비각성과 윤곽·빛깔 뚜렷이 다름 · 4등신 · 걷기 교대 · 공격 팔매 돌림 · 맞음 젖힘 · 쓰러짐 팔매 바닥 · Claude Code 눈 (12-17 새벽)",
+  "at": "2026-12-16"
  },
  "gen-aw1-base-g-38-chopal-palmae_hd": {
   "schema": 2,
-  "sha1": "bd664dd12c31bf4fd13dd2e763c4b583b231f668",
+  "sha1": "4be4fa122b237020c02d414689a24fe19cb15919",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "기본과 HD 20칸. 원래 모피와 가죽 옷, 머리, 투석구를 유지한다. 14번 갈고리처럼 튀어나온 잔상 제거 후 띠 두 줄과 작은 돌을 확인했다.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 털 갑옷·곱은옥·끈 팔매·짧은 수염 · 비각성과 윤곽·빛깔 뚜렷이 다름 · 4등신 · 걷기 교대 · 공격 팔매 돌림 · 맞음 젖힘 · 쓰러짐 팔매 바닥 · Claude Code 눈 (12-17 새벽)",
+  "at": "2026-12-16"
  },
  "gen-aw1-base-g-41-goja-bau": {
   "schema": 2,

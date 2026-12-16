@@ -104,7 +104,7 @@
   }
  },
  "aw1-base-g-38-chopal-palmae": {
-  "bytes": 1745514,
+  "bytes": 1277170,
   "cell": [
    400,
    320
@@ -112,13 +112,13 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "grid": 1.15
+   "grid": 1.138211
   },
-  "sha256": "f808da4b5b3184f118f811f435ed5550eccb8145ff88874e1eeffd65f8297506",
-  "sourceSha256": "1a7dbf34cbd92972bce5f5725369604bd62a8707623dfeb2799b74906a43af6c",
+  "sha256": "268afe226a633879435be31658691609860e0d5ba3ec2646ff87f1544c918dc0",
   "sources": {
-   "grid": "gen-aw1-base-g-38-chopal-palmae.png"
-  }
+   "grid": "sheet-chopal-palmae.png"
+  },
+  "sourceSha256": "08288ff7349da52ddab663b51f7b12d6650d6ecbeb2bd720c67b704126095199"
  },
  "aw1-base-w-02-goguryeo-lady": {
   "bytes": 1159950,
