@@ -345,12 +345,15 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-g-57-bihwa-neup": {
-  "sha1": "d6bbbaae5d533181cf27fcb29bb095ca8b3fce5b",
+  "schema": 2,
+  "sha1": "d9b32cf9e08250672799fafff89ec5c6f24bca72",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 금빛 짚 도롱이·굵은 그물·곱은옥·청동 장식 판·삼지창 · 비각성(풀빛 도롱이)과 빛깔·윤곽 뚜렷이 다름(다시 그림) · 걷기 교대 · 삼지창 찌르기 · 맞음 젖힘 · 19 엎어짐 · Claude Code 눈 (12-17 새벽)",
+  "at": "2026-12-16"
  },
  "gen-aw1-base-g-58-usan-uhae": {
   "schema": 2,
