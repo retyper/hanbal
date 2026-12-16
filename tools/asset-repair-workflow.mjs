@@ -8,6 +8,8 @@ import { inspectSpriteFiles } from './asset-lint.mjs'
 import { spriteStrip } from './png.mjs'
 import { regenerateMissing, validSourceGrid } from './asset-regeneration.mjs'
 import { HERO_HD_SHEETS } from '../src/raid/hero-hd.ts'
+import { duelCast } from '../src/duel/cast-roster.ts'
+const NO_HD = new Set(duelCast.map(({sprite})=>sprite))
 import { isAdultWoman, loadCache, REVIEW_SCHEMA, rowOf } from './asset-vision.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -66,6 +68,19 @@ export function enableReviewedHd(source, keys) {
   return entries.length ? source.slice(0,end)+newline+entries.join(newline)+source.slice(end) : source
 }
 
+/** HD 짜임 표(HERO_HD_SHEETS)에 없는 줄을 더한다 — 12-15 에 옛 HD 등록을 뺀 장수(압독 왕비·이서 신애·미리 달래)는 새 HD 가 처음 들어올 때 짜임도 같이 적어야 런타임이 칸을 자른다 */
+export function enableReviewedHdSheets(source, sheets) {
+  const declaration = 'export const HERO_HD_SHEETS: Readonly<Record<string, { cell: readonly [number, number]; cols: number }>> = {'
+  const start = source.indexOf(declaration)
+  const newline = source.includes('\r\n') ? '\r\n' : '\n'
+  const end = source.indexOf(newline+'}',start)
+  if (start < 0 || end < 0) throw new Error('Missing runtime HD sheet layouts')
+  const table = source.slice(start,end), seen = new Set()
+  const entries = sheets.filter(({key})=>!table.includes(`'anim-px/${key}_hd.png':`) && !seen.has(key) && seen.add(key))
+    .map(({key,cell,cols})=>`  'anim-px/${key}_hd.png': { cell: [${cell[0]}, ${cell[1]}], cols: ${cols} },`)
+  return entries.length ? source.slice(0,end)+newline+entries.join(newline)+source.slice(end) : source
+}
+
 /**
  * 형 승인 (형 12-07 「누리물가쇠보 통과라고??? … 지랄났네」) — 이미 게임에 있는 띠(승인된 띠)를 갈아 끼우려면
  * tools/asset-owner-approvals.json 에 그 후보의 sha1 이 적혀 있어야 한다. 형이 비교판을 보고 「넣어」라고 한 것만 Claude 가 적는다.
@@ -119,11 +134,14 @@ function applyBatch(eligible, visual) {
     if (registered.length) {
       const registryBytes = readFileSync(hdRegistryPath)
       const registry = JSON.parse(registryBytes)
-      for (const {key,hd} of registered) registry[key.slice(4)] = hd.metadata
+      for (const {key,hd} of registered) if (!NO_HD.has(key.slice(4))) registry[key.slice(4)] = hd.metadata
       writes.push({file:hdRegistryPath,before:registryBytes,after:JSON.stringify(registry,null,1)+'\n'})
       const runtimeBytes = readFileSync(hdRuntimePath)
       const runtime = runtimeBytes.toString('utf8')
-      const enabled = enableReviewedHd(runtime,registered.map(({key})=>key))
+      // 겨루기 명단(새로 그린 장수)은 2배 띠를 켜지 않는다 — 12-14 허·알영처럼 HD 에 몸이 한 배로 들어가 절반 크기로 보였다 (tests/raid-hd.test.ts)
+      const runtimeHd = registered.filter(({key})=>!NO_HD.has(key.slice(4)))
+      const enabled = enableReviewedHdSheets(enableReviewedHd(runtime,runtimeHd.map(({key})=>key)),
+        runtimeHd.map(({key,hd})=>({key,cell:hd.layout.cell,cols:hd.layout.cols})))
       if (enabled !== runtime) writes.push({file:hdRuntimePath,before:runtimeBytes,after:enabled})
     }
     const completed = []
@@ -228,9 +246,11 @@ async function main() {
       return candidate
     }
     if (hdProduction) {
-      const layout = HERO_HD_SHEETS['anim-px/'+hdKey+'.png']
-      if (!layout) return {...candidate,status:'unknown-hd-layout'}
       const metadataFile = join(inbox,job.key+'-native-hd.json')
+      // 등록된 짜임이 없으면(12-15 에 옛 HD 등록을 뺀 장수) 새 그림과 같이 온 native-hd.json 의 칸·열을 쓴다 — 넣을 때 짜임 표에도 적힌다
+      const native = existsSync(metadataFile) ? readJson(metadataFile) : undefined
+      const layout = HERO_HD_SHEETS['anim-px/'+hdKey+'.png'] ?? (native?.cell && native?.cols ? { cell:native.cell, cols:native.cols } : undefined)
+      if (!layout) return {...candidate,status:'unknown-hd-layout'}
       const metadata = existsSync(metadataFile) ? readJson(metadataFile) : hdRegistry[job.key.slice(4)]
       if (!validHdMetadata(metadata,readFileSync(hdFile),layout)) return {...candidate,status:'needs-hd-provenance'}
       candidate.hd = { key:hdKey, live:hdLive, file:hdFile, sha1:hdCandidate, source:hdProduction, layout, metadata }

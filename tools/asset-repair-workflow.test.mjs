@@ -5,7 +5,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {packedRejection,validSourceGrid} from './asset-regeneration.mjs'
 import {createHash} from 'node:crypto'
-import {enableReviewedHd,ownerApproved,reviewBlock,validHdMetadata} from './asset-repair-workflow.mjs'
+import {enableReviewedHd,enableReviewedHdSheets,ownerApproved,reviewBlock,validHdMetadata} from './asset-repair-workflow.mjs'
 import {cellStyleFindings} from './asset-cellstyle.mjs'
 test('a compact input sheet must supply exactly one cell per selected destination', ()=>{
   assert.equal(validSourceGrid([2,1],[18,19]),true)
@@ -57,6 +57,13 @@ test('publishing approved native pairs adds runtime mappings once', ()=>{
   const result = enableReviewedHd(source,['gen-a','gen-b','gen-b'])
   assert.equal(result,source.replace('}\n',"  'anim-px/gen-b.png': 'anim-px/gen-b_hd.png',\n}\n"))
   assert.equal(enableReviewedHd(result,['gen-a','gen-b']),result)
+})
+test('새 HD 가 처음 들어오면 짜임 표에도 한 번만 적힌다 (12-16 압독 왕비·이서 신애·미리 달래)', ()=>{
+  const head = "export const HERO_HD_SHEETS: Readonly<Record<string, { cell: readonly [number, number]; cols: number }>> = {\n"
+  const source = head+"  'anim-px/gen-a_hd.png': { cell: [384, 320], cols: 10 },\n}\n"
+  const result = enableReviewedHdSheets(source,[{key:'gen-a',cell:[1,1],cols:1},{key:'gen-b',cell:[368,320],cols:11},{key:'gen-b',cell:[368,320],cols:11}])
+  assert.equal(result,source.replace('}\n',"  'anim-px/gen-b_hd.png': { cell: [368, 320], cols: 11 },\n}\n"))
+  assert.equal(enableReviewedHdSheets(result,[{key:'gen-b',cell:[368,320],cols:11}]),result)
 })
 test('replacing an approved strip needs the owner to approve that exact candidate (형 12-07)', ()=>{
   assert.equal(ownerApproved({}, 'gen-x', 'abc'), false)
