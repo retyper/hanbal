@@ -175,12 +175,20 @@
   "at": "2026-12-02"
  },
  "gen-aw1-baram": {
-  "sha1": "25ee190bb4f0c5364c52f91fea4ec568c2144a69",
+  "schema": 2,
+  "sha1": "ad6b0f2707068c7bef86699611e027aace0890ca",
   "same": true,
-  "confidence": 0.8,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 짙은 초록 겉옷·청동 어깨 갑옷·흰 목도리·구슬 띠·풀어 날리는 머리·환두대도 · 비각성과 뚜렷이 다름 · 걷기 교대 · 칼 들어 찌르기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 골반 솟음 · Claude Code 눈 (12-17 새벽)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-base-g-03-sea-trader": {
   "sha1": "2afcd26f9946db3e8a1419e045e4903da3b0b48b",
