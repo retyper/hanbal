@@ -3,7 +3,7 @@
 - **눈 검수 대기 22 → 넣음 17 · 다시 그림 5.** 넣음: 술꾼 무사 g-07(지난번 EPERM 풀림) · 고구려 소나 g-49 · 여장수 15(백제 왕비·부여 사냥꾼·마한 전사·해적 선장·가락 다나·어린 궁수·이서 장군·다벌 달빛·초팔 들메·백제 매나·고사부리 갈매·건마 마루·환나 가비·감평 뱃사공·벽진 별빛 · 19칸 작은 판·HD 직접 봄). 독립 검수 셋 + 내가 활 시위·19칸·일꾼이 짚은 칸 다시.
 - **다시 그림 5 (큐 맨 앞 pri 9000 · 19칸만):** 잔치 첩자 w-14 · 동예 범 사냥꾼 w-22 · 목지 진하 w-27 · 우산 강치 w-80 — 쓰러짐이 위에서 본 납작한 좌우 같은 엎드림이라 엉덩이 선 없음. 무진 무등 w-48 — 같은 흠 + 원화는 나이 든 얼굴인데 띠가 앳됨(얼굴은 20칸 모두). 장부 백업 state.json.bak-1216night.
 - 시험 고침: raid-attack-plan 「달빛은 HD 없음」→ 새 띠는 제 HD 판을 같이 가짐. 린트 새 실패 0 · tsc · 시험 1430 통과 · ara-pivot·duel-guards 통과.
-- 그림 고리는 아직 멈춤(형 말 없이 안 켬 · 켜면 무료 모드 · API 잠금 그대로). 형 판정 대기 8 은 아래 절 그대로.
+- 그림 고리 다시 켬(형 「해」 · run-1216.out · 무료 모드 · API 잠금 그대로). **Codex 격리:** CLI 의 workspace-write 가 「registered Core owns these sandbox accounts」(Codex 앱 샌드박스 서비스와 판이 어긋남)로 명령마다 관리자 허용 창을 띄우고 실패 → 형 허락(「go」)으로 고리의 Codex 만 danger-full-access(tools/asset-loop.mjs SANDBOX · 되돌리기 CODEX_SANDBOX=workspace-write) · Codex 앱 설정은 그대로. 형 판정 대기 8 은 아래 절 그대로.
 
 ## ★ 2026-12-16 오후 마무리 — 다음 세션은 여기부터 (형: 파일 옮기기 때문에 세션 끔)
 **상태:** 그림 고리 멈춤 · 매시간 점검 cron 지움 · 내가 띄운 vite·node 없음. 저장소는 이 작업 사본(F:/에셋창고/tmp/hanbal-trailer-release-1080 · 가지 claude/takeover-1213 → origin master 로 푸시). 파일을 옮긴 뒤 경로가 바뀌면 tools/data-disk.mjs(ASSET_ROOT 후보)와 F:/에셋창고/asset-loop/공통.md 의 경로부터 고친다.

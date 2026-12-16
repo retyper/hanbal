@@ -34,6 +34,8 @@ const STATE = join(HOME, 'state.json')
 const CODEX = process.env.CODEX_EXE ?? join(process.env.APPDATA ?? '', 'npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe')
 // 로그인은 새 윈도우의 기본 자리(~/.codex) · 옛 F:/.codex 는 옛 계정 소유라 못 읽는다
 const CODEX_HOME = process.env.CODEX_HOME_DIR ?? join(homedir(), '.codex')
+// 12-16 밤: 새 윈도우에서 Codex 앱의 샌드박스 서비스가 격리 계정을 잡고 있어 CLI 의 workspace-write 가 명령마다 관리자 허용 창을 띄우고 실패했다(형 「몇번씩이나 예를 해야」) · 형 허락으로 격리 없이 · 되돌리려면 CODEX_SANDBOX=workspace-write
+const SANDBOX = process.env.CODEX_SANDBOX ?? 'danger-full-access'
 const BATCH = Number(process.env.ASSET_LOOP_BATCH ?? 3)
 /** Codex 줄 수 — 그림은 서버에서 구워 PC 부담이 작다 (형 12-08 「크레딧 넘쳐나니 빨리」) · 관문은 하나씩 */
 const LANES = Number(process.env.ASSET_LOOP_LANES ?? 3)
@@ -113,7 +115,7 @@ function launch(s) {
   // 주문서 속 옛 D: 경로를 지금 자료 하드로 (12-16)
   if (DISK !== 'D:') { const f = join(dir, '주문.md'); writeFileSync(f, readFileSync(f, 'utf8').replace(/\bD:([\\/])/g, `${DISK}$1`).replace(/[DF]:[\\/]flutter[\\/]arrow_game_one/g, ROOT.replace(/\\/g, '/'))) }
   const out = openSync(join(dir, 'run.log'), 'a'), err = openSync(join(dir, 'run.err'), 'a'), inp = openSync(join(dir, '주문.md'), 'r')
-  const p = spawn(CODEX, ['exec', '-C', dir, '--skip-git-repo-check', '-s', 'workspace-write', '--add-dir', join(CODEX_HOME, 'generated_images'), '-o', join(dir, 'run-last.md'), '-'], { env, stdio: [inp, out, err], detached: true, windowsHide: true })
+  const p = spawn(CODEX, ['exec', '-C', dir, '--skip-git-repo-check', '-s', SANDBOX, ...(SANDBOX === 'workspace-write' ? ['--add-dir', join(CODEX_HOME, 'generated_images')] : []), '-o', join(dir, 'run-last.md'), '-'], { env, stdio: [inp, out, err], detached: true, windowsHide: true })
   p.unref()
   for (const k of keys) { s.items[k].status = 'drawing'; s.items[k].batch = batch; s.items[k].tries++ }
   s.runs.push({ batch, pid: p.pid, keys, started: now() })
