@@ -919,12 +919,19 @@
  },
  "gen-aw1-dokmudeom": {
   "schema": 2,
-  "sha1": "2260bc0081ccafb138db58b894457e2589e7519e",
+  "sha1": "9e961744fe2d87998c5c27b0ac555018f1071251",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "reviewed all twenty. Same dark head wrap, reddish pelt, belt and separate brown trousers appear as she guards her brow and drops to her side. The entire dagger and both boots are present.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 붉은 옷·털 어깨·푸른 구슬 목걸이·둥근 금 장식·머리띠·비수 · 비각성과 뚜렷이 다름 · 걷기 교대 · 비수 찌르기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 골반 솟음 · Claude Code 눈 (12-17 새벽)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-eomni": {
   "sha1": "9dcbdf2ff439ecdb85164191ea9810c2f5329f41",
