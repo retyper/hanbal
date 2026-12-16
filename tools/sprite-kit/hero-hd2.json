@@ -787,7 +787,7 @@
   }
  },
  "base-w-14-feast-spy": {
-  "bytes": 1101628,
+  "bytes": 1307698,
   "cell": [
    400,
    320
@@ -795,16 +795,15 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "attack": 1.1311,
-   "hdx": 0.7624,
-   "walk": 0.9452
+   "grid": 0.163188
   },
-  "sha256": "716974b5bcc72d445d94ef1dcac71d7df20abcb8eb2aa73e7a9babef201386fa",
+  "sha256": "6b91923a9c020bdef67d2d98579586dd9ea1f4636c341722eeee9790c23b7e48",
   "sources": {
-   "attack": "codex70/attack8_base-w-14-feast-spy.png",
-   "hdx": "codex78/hdx_base-w-14-feast-spy.png",
-   "walk": "codex68/walk8_base-w-14-feast-spy.png"
-  }
+   "grid": "D:/에셋창고/asset-loop/b295/out/work/source-w-14-feast-spy-19.png",
+   "previousAtlas": "D:/에셋창고/asset-loop/b287/out/gen-base-w-14-feast-spy_hd.png",
+   "previousGrid": "D:/에셋창고/asset-loop/b287/out/review/s0.png"
+  },
+  "sourceSha256": "d8f3f99329bbf8d2f1710b1b917074341aa64f8c82ecf6042e142f3534196353"
  },
  "base-w-17-mahan-pearl-diver": {
   "bytes": 1464314,
@@ -860,7 +859,7 @@
   }
  },
  "base-w-22-dongye-tiger-huntress": {
-  "bytes": 1544237,
+  "bytes": 1483180,
   "cell": [
    480,
    320
@@ -868,16 +867,15 @@
   "cols": 8,
   "feet": 312,
   "scale": {
-   "attack": 1.2052,
-   "hdx": 0.7908,
-   "walk": 0.7462
+   "grid": 0.189715
   },
-  "sha256": "ae30bb7de569f93c1876a2cabe05f07a28a8ddeed9419f55dc8c4eb7c85bbf9d",
+  "sha256": "22a1cc6f1e18fbf5f7f280716ce2ae29651e88650b175ba2d43837923ea27343",
   "sources": {
-   "attack": "codex70/attack8_base-w-22-dongye-tiger-huntress.png",
-   "hdx": "codex78/hdx_base-w-22-dongye-tiger-huntress.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-22-dongye-tiger-huntress-prop20261117-walk.png"
-  }
+   "grid": "D:/에셋창고/asset-loop/b295/out/work/source-w-22-dongye-tiger-huntress-19.png",
+   "previousAtlas": "D:/에셋창고/asset-loop/b287/out/gen-base-w-22-dongye-tiger-huntress_hd.png",
+   "previousGrid": "D:/에셋창고/asset-loop/b287/out/review/s1.png"
+  },
+  "sourceSha256": "cafeeb839119c03471450ea64126e40441a95345b850f77d593463fbbc301719"
  },
  "base-w-26-iseo-tomboy-general": {
   "bytes": 1468442,
@@ -896,7 +894,7 @@
   }
  },
  "base-w-27-mokji-jinha": {
-  "bytes": 1601611,
+  "bytes": 1513361,
   "cell": [
    400,
    320
@@ -904,16 +902,15 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "attack": 1.1646,
-   "hdx": 0.8094,
-   "walk": 0.7862
+   "grid": 0.166195
   },
-  "sha256": "aaff168c0a79979d0390fc4a891af645cd10758b8a335c92b63abbaad83f8c1c",
+  "sha256": "9a140670f8a0767488a26fdc9544252507c90f1ee45f927e76402cbcdf3c5853",
   "sources": {
-   "attack": "codex70/attack8_base-w-27-mokji-jinha.png",
-   "hdx": "codex78/hdx_base-w-27-mokji-jinha.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-27-mokji-jinha-prop20261117-walk.png"
-  }
+   "grid": "D:/에셋창고/asset-loop/b295/out/work/source-w-27-mokji-jinha-19-v2.png",
+   "previousAtlas": "D:/에셋창고/asset-loop/b287/out/gen-base-w-27-mokji-jinha_hd.png",
+   "previousGrid": "D:/에셋창고/asset-loop/b287/out/review/s2.png"
+  },
+  "sourceSha256": "955237386a41812becb4f1ba4e019c5dbd4c3e8408a4f3e95570ea5305b12fb0"
  },
  "base-w-29-golpo-janmul": {
   "bytes": 1944599,
@@ -1109,7 +1106,7 @@
   "sourceSha256": "23bb988ef010cc937d34a40e0cb5abd354826d13a1316fba668a49851a2d3e59"
  },
  "base-w-48-mujin-mudeung": {
-  "bytes": 1646668,
+  "bytes": 1762972,
   "cell": [
    480,
    320
@@ -1117,15 +1114,14 @@
   "cols": 8,
   "feet": 312,
   "scale": {
-   "attack": 1.2837,
-   "hdx": 0.7977,
-   "walk": 0.7642
+   "grid": 1.033708,
+   "fall19": 0.19929006
   },
-  "sha256": "5b8ede65422a5d1803ee830c01c435ceea5ad64795491f6eefaf3e5cc4798d61",
+  "sha256": "c826449fc3245cd9f44fbbeccf5c9195a37f92d23ef70515fd5d1bce42285ed4",
   "sources": {
-   "attack": "codex70/attack8_base-w-48-mujin-mudeung.png",
-   "hdx": "codex78/hdx_base-w-48-mujin-mudeung.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-48-mujin-mudeung-prop20261117-walk.png"
+   "grid": "C:/Users/retyp/.codex/generated_images/01a27d17-a53f-7d10-b883-82d77a5de657/exec-d2e4798f-24a8-4281-9c32-27549ef360a0.png",
+   "fall19": "D:/.codex/generated_images/01a27f31-ee3c-7743-8652-b7f95982d499/exec-fbcafe53-25fa-4a9a-b0cb-53359427374d.png",
+   "face": "D:/.codex/generated_images/01a27f31-ee3c-7743-8652-b7f95982d499/exec-498e7295-8777-43da-b537-00d0eacc013f.png"
   }
  },
  "base-w-50-siljik-mulga": {
@@ -1242,7 +1238,7 @@
   }
  },
  "base-w-80-usan-gangchi": {
-  "bytes": 1466882,
+  "bytes": 1123377,
   "cell": [
    480,
    320
@@ -1250,15 +1246,13 @@
   "cols": 8,
   "feet": 312,
   "scale": {
-   "attack": 1.122,
-   "hdx": 0.7775,
-   "walk": 0.6717
+   "grid": 1.2380952380952381,
+   "fall19": 0.27539062
   },
-  "sha256": "ed63ceb8a8b16551056ff002e1cceca69c1f3003a75b71170f617b8542744044",
+  "sha256": "5588f62bb647bab3a1e60734425e98392cb298a43e2732d53d6180ab9bc49bcf",
   "sources": {
-   "attack": "codex70/attack8_base-w-80-usan-gangchi.png",
-   "hdx": "codex78/hdx_base-w-80-usan-gangchi.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-80-usan-gangchi-prop20261117-walk.png"
+   "grid": "C:/Users/retyp/.codex/generated_images/01a27d0d-3e82-7a52-a207-214ede9da3eb/exec-76c463ae-4700-4804-a50c-2bf5d6eac620.png",
+   "fall19": "D:/.codex/generated_images/01a27f31-ee3c-7743-8652-b7f95982d499/exec-1a9ccb24-c9f6-4276-8771-197b0a7545fa.png"
   }
  },
  "base-w-81-byeokjin-byeolbit": {

@@ -1706,12 +1706,14 @@
  },
  "gen-base-g-35-dabeol-dalgu": {
   "schema": 2,
-  "sha1": "d2008b5d00f9fc35a65c858af14b43d7a0fd88c5",
+  "sha1": "254c9848ec03aa99a885e0be39fa925b8b76bd62",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Reviewed all 20 cells. The six changing attack poses retain the original tied hair, gray beard, rounded bronze belt, fur edging, beads and knotted wood. Turn, full swing and recovery read distinctly and the club remains entirely inside each cell. Existing other poses are unchanged.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "다시 그림 흠 풀림(19 낮은 뒤 3/4·엉덩이 선 / 달구 굽은 지팡이 원화대로 / 버금 걷기 바지) · 0~18 은 지난 합격 판과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "at": "2026-12-16"
  },
  "gen-base-g-36-gammun-gamdol": {
   "schema": 2,
@@ -2016,12 +2018,15 @@
   "at": "2026-12-15"
  },
  "gen-base-g-63-heomcheuk-beogeum": {
-  "sha1": "a1c43d1171388b31b56b5e9ac58d70b61136c876",
+  "schema": 2,
+  "sha1": "bf10b68fb3e5dda3e05d229e895a18461769bdec",
   "same": true,
-  "confidence": 0.88,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "다시 그림 흠 풀림(19 낮은 뒤 3/4·엉덩이 선 / 달구 굽은 지팡이 원화대로 / 버금 걷기 바지) · 0~18 은 지난 합격 판과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "at": "2026-12-16"
  },
  "gen-base-g-64-michuhol-sogeumkkun": {
   "schema": 2,
@@ -2361,12 +2366,36 @@
   "at": "2026-12-16"
  },
  "gen-base-w-14-feast-spy": {
-  "sha1": "28b2aa81c2770ec0d544c074749b9e937b0d5709",
+  "schema": 2,
+  "sha1": "67d247196d18837b30dedd18e68d7f3d4741b4a8",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "다시 그림 흠 풀림(19 낮은 뒤 3/4·엉덩이 선 / 달구 굽은 지팡이 원화대로 / 버금 걷기 바지) · 0~18 은 지난 합격 판과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-14-feast-spy_hd": {
+  "schema": 2,
+  "sha1": "773c961d5386e449c9d31eca451446ba4869e3a4",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "다시 그림 흠 풀림(19 낮은 뒤 3/4·엉덩이 선 / 달구 굽은 지팡이 원화대로 / 버금 걷기 바지) · 0~18 은 지난 합격 판과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-17-mahan-pearl-diver": {
   "schema": 2,
@@ -2429,12 +2458,36 @@
   "at": "2026-12-07"
  },
  "gen-base-w-22-dongye-tiger-huntress": {
-  "sha1": "45c0b2ebcad7a20c1e04efa711d2782062862383",
+  "schema": 2,
+  "sha1": "4d6188df1c156a1baa8f19c1672a7231abca37d6",
   "same": true,
-  "confidence": 0.8,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "다시 그림 흠 풀림(19 낮은 뒤 3/4·엉덩이 선 / 달구 굽은 지팡이 원화대로 / 버금 걷기 바지) · 0~18 은 지난 합격 판과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-22-dongye-tiger-huntress_hd": {
+  "schema": 2,
+  "sha1": "86c22c7f5c157091db5a216da92e444f50f431ef",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "다시 그림 흠 풀림(19 낮은 뒤 3/4·엉덩이 선 / 달구 굽은 지팡이 원화대로 / 버금 걷기 바지) · 0~18 은 지난 합격 판과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-23-usisan-whale-queen": {
   "schema": 2,
@@ -2553,12 +2606,36 @@
   "at": "2026-12-16"
  },
  "gen-base-w-27-mokji-jinha": {
-  "sha1": "2f2b44841f8cd90a160fc70e8e459395c88dfc11",
+  "schema": 2,
+  "sha1": "a437322ad510f146f78ddaf5d916ab2cab416885",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "다시 그림 흠 풀림(19 낮은 뒤 3/4·엉덩이 선 / 달구 굽은 지팡이 원화대로 / 버금 걷기 바지) · 0~18 은 지난 합격 판과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-27-mokji-jinha_hd": {
+  "schema": 2,
+  "sha1": "9ac7f916069093ef3ca9f671e0d52fcfda6cc78e",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "다시 그림 흠 풀림(19 낮은 뒤 3/4·엉덩이 선 / 달구 굽은 지팡이 원화대로 / 버금 걷기 바지) · 0~18 은 지난 합격 판과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-29-golpo-janmul": {
   "schema": 2,
@@ -2829,12 +2906,36 @@
   "at": "2026-12-16"
  },
  "gen-base-w-48-mujin-mudeung": {
-  "sha1": "24a897da309fa568d15ebb592ff2d8fa36e73486",
+  "schema": 2,
+  "sha1": "a4753beefeb4a0c22bc1629a29b38cb8c00a055a",
   "same": true,
-  "confidence": 0.68,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "다시 그림 흠 풀림(19 낮은 뒤 3/4·엉덩이 선 / 달구 굽은 지팡이 원화대로 / 버금 걷기 바지) · 0~18 은 지난 합격 판과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-48-mujin-mudeung_hd": {
+  "schema": 2,
+  "sha1": "5dd3e30fdf0dc4b2898607dbe4fb4b9d23823377",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "다시 그림 흠 풀림(19 낮은 뒤 3/4·엉덩이 선 / 달구 굽은 지팡이 원화대로 / 버금 걷기 바지) · 0~18 은 지난 합격 판과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-50-siljik-mulga": {
   "schema": 2,
@@ -3097,12 +3198,36 @@
   "at": "2026-12-16"
  },
  "gen-base-w-80-usan-gangchi": {
-  "sha1": "45f47c66849b285c7e38cb862057572f26120574",
+  "schema": 2,
+  "sha1": "9438da110f890c35492a3d44b35846c5dd6c0c1a",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "다시 그림 흠 풀림(19 낮은 뒤 3/4·엉덩이 선 / 달구 굽은 지팡이 원화대로 / 버금 걷기 바지) · 0~18 은 지난 합격 판과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-80-usan-gangchi_hd": {
+  "schema": 2,
+  "sha1": "56e7924700015dde91669d89bedc8a62fe0ebb76",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "다시 그림 흠 풀림(19 낮은 뒤 3/4·엉덩이 선 / 달구 굽은 지팡이 원화대로 / 버금 걷기 바지) · 0~18 은 지난 합격 판과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-81-byeokjin-byeolbit": {
   "schema": 2,
