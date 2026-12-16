@@ -20,8 +20,10 @@ import { dirname, join } from 'node:path'
 import { homedir } from 'node:os'
 import { ASSET_ROOT } from './data-disk.mjs'
 import { fileURLToPath } from 'node:url'
-import { origArtOf, origReview, isWoman, ANCHOR } from './asset-orig-vision.mjs'
+import { origArtOf, origReview, origBoard, isWoman, ANCHOR } from './asset-orig-vision.mjs'
 import { downedLint } from './downed-lint.mjs'
+// 돈 나가는 Claude API(눈 검수·원화 관문·쓰러짐 린트)는 형이 그 실행을 허락할 때만 (12-16 · tools/asset-vision.mjs apiKey 잠금과 같은 스위치)
+const PAID = process.env.HANBAL_CLAUDE_API_ALLOW === '1'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** 자료 하드 — 12-16 새 윈도우 뒤 옛 D: 가 F: 가 됐다. D 로 되돌리면 D 를 쓴다 */
@@ -100,8 +102,9 @@ ${rows.join('\n')}
 
 function launch(s) {
   // 비각성(gen-base) 먼저 — 각성은 비각성 띠가 다 나간 뒤 (형 12-14 「비각성 먼저 완성도 있게」)
+  // 형 12-14 「비각성 먼저」 — 각성(gen-aw1-*) 띠는 형이 다시 열 때까지 그리지 않는다 (12-16 밤 비각성이 끝나자 각성을 그려 Codex 몫을 썼다)
   const rank = ([k, v]) => (k.startsWith('gen-base-') ? 1e6 : 0) + v.pri
-  const keys = Object.entries(s.items).filter(([, v]) => v.status === 'queued').sort((a, b) => rank(b) - rank(a)).slice(0, BATCH).map(([k]) => k)
+  const keys = Object.entries(s.items).filter(([k, v]) => v.status === 'queued' && k.startsWith('gen-base-')).sort((a, b) => rank(b) - rank(a)).slice(0, BATCH).map(([k]) => k)
   if (keys.length === 0) return false
   const batch = s.next++
   const dir = order(s, batch, keys)
@@ -127,11 +130,24 @@ async function gate(s, batch, k) {
   for (const f of [`${k}.png`, `${k}_hd.png`, `${k}-native-hd.json`]) if (existsSync(join(dir, f))) copyFileSync(join(dir, f), join(G, f))
   const Q = `${G}.queue.json`
   writeFileSync(Q, JSON.stringify([{ key: k, motion: 'all', findings: [`띠 고리 ${batch}번 · 0번 칸 결로 20칸`] }]) + '\n')
-  const r = spawnSync('npm', ['run', '-s', 'assets:repair', '--', G, Q, '--prepare', '--review=claude'], { cwd: ROOT, shell: true, encoding: 'utf8', timeout: 900_000 })
+  const r = spawnSync('npm', ['run', '-s', 'assets:repair', '--', G, Q, '--prepare', ...(PAID ? ['--review=claude'] : [])], { cwd: ROOT, shell: true, encoding: 'utf8', timeout: 900_000 })
   let rep = null
   try { rep = JSON.parse(readFileSync(join(G, 'report.json'), 'utf8')) } catch { /* 아래에서 실패로 */ }
   const x = (rep?.report ?? rep ?? []).find?.((e) => e.key === k)
   if (x === undefined) { fail(s, k, `관문이 답을 못 냄 (${((r.stderr ?? '').split('\n').find((l) => /^\w*Error:/.test(l)) ?? (r.stderr ?? '').split('\n').filter(Boolean).pop() ?? '').slice(0, 160)})`); return }
+  // 12-16 형 「검수랑 린트는 llm 안 쓴 자동인 줄 알았는데 또 크레딧 써버렸네」 — API 잠금이면 숫자 검사만 붙은 띠를
+  //   탈락으로 세지 않고 원화판·비교판(파이썬 · 무료)을 만들어 「눈 검수 대기」로 둔다. 눈 검수는 Claude Code 창에서 직접 본다.
+  if (!PAID && !(x.issues ?? []).length && /visual review has not passed/i.test(x.status ?? '')) {
+    let o = null
+    try { o = origBoard(k, join(G, `${k}.png`), join(HOME, 'orig')) } catch (e) { fail(s, k, `원화판 오류 ${String(e.message ?? e).slice(0, 120)}`); return }
+    it.status = 'eye'; it.sha1 = x.sha1; it.hdSha1 = x.hdSha1 ?? null; it.gate = G
+    mkdirSync(join(HOME, 'boards'), { recursive: true })
+    if (o) copyFileSync(o.board, join(HOME, 'boards', `${k}-orig.png`))
+    board(k, join(G, `${k}.png`))
+    appendFileSync(join(HOME, '눈-검수-대기.md'), `- ${now()} ${k} · ${batch}번 · sha1 ${x.sha1}${x.hdSha1 ? ` · hd ${x.hdSha1}` : ''} · gate ${G}${isWoman(k, it.orig) ? ' · 여장수(쓰러짐 칸 직접)' : ''}\n`)
+    log(`숫자 검사 통과 · 눈 검수 대기 ${k}`)
+    return
+  }
   if (x.status === 'needs-owner-approval' || x.status === 'eligible') {
     // 원화 관문 (형 12-08 「원화 기준으로 · 괴물 같은 걸 왜 못 찾지」) · 칸끼리만 보던 눈 검수 뒤에 원화·승인 띠와 견준다
     let o
@@ -216,6 +232,7 @@ function status() {
   for (const v of Object.values(s.items)) c[v.status] = (c[v.status] ?? 0) + 1
   console.log(JSON.stringify(c), '· 실행', s.runs.filter((r) => !r.gated).map((r) => `${r.batch}(pid ${r.pid}${alive(r.pid) ? '' : ' 끝'})`).join(' ') || '없음')
   for (const [k, v] of Object.entries(s.items)) if (v.status === 'passed') console.log('  승인 기다림', k, v.sha1)
+  for (const [k, v] of Object.entries(s.items)) if (v.status === 'eye') console.log('  눈 검수 대기(Claude Code 창)', k, v.sha1)
   for (const [k, v] of Object.entries(s.items)) if (v.status === 'held') console.log('  멈춤', k, v.notes.at(-1)?.slice(0, 120))
 }
 

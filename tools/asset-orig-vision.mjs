@@ -40,16 +40,24 @@ export function origArtOf(key) {
 }
 export const isWoman = (key, orig) => /(^|-)w-/.test(key) || /(^|\/)(w-|l-L2|l-L7)/.test(orig ?? '')
 
-/** owner — 형이 시킨 바꿈(원화와 달라도 받는다 · 예: 소서노 하의 팬티스타킹) */
-export async function origReview(key, file, outDir, owner = '') {
+/** 원화판만 만든다 (API 없음 · 12-16 눈 검수를 Claude Code 창에서 직접 볼 때) */
+export function origBoard(key, file, outDir) {
   const orig = origArtOf(key)
-  if (orig === null) return { pass: false, problems: [{ cell: null, kind: 'identity', what: '원화를 못 찾음' }] }
+  if (orig === null) return null
   const pool = ANCHOR[isWoman(key, orig) ? 'w' : 'm'].filter((a) => a !== key)
   const [a1, a2] = pool.length >= 2 ? pool : [...pool, ...ANCHOR[isWoman(key, orig) ? 'w' : 'm']].slice(0, 2)
   fs.mkdirSync(outDir, { recursive: true })
   const board = path.join(outDir, `${key}-orig.png`)
   const b = spawnSync('py', ['-3', '-X', 'utf8', '-I', 'tools/asset-orig-board.py', MAN, key, file, orig, a1, a2, board], { encoding: 'utf8' })
   if (b.status !== 0) throw new Error('비교판 실패: ' + (b.stderr || '').slice(-200))
+  return { board, orig }
+}
+
+/** owner — 형이 시킨 바꿈(원화와 달라도 받는다 · 예: 소서노 하의 팬티스타킹) */
+export async function origReview(key, file, outDir, owner = '') {
+  const made = origBoard(key, file, outDir)
+  if (made === null) return { pass: false, problems: [{ cell: null, kind: 'identity', what: '원화를 못 찾음' }] }
+  const { board, orig } = made
   const client = new Anthropic({ apiKey: apiKey() })
   const res = await client.beta.messages.create({
     model: MODEL, max_tokens: 3000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',

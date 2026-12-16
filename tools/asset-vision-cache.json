@@ -1832,12 +1832,15 @@
   "at": "2026-12-07"
  },
  "gen-base-g-51-biryuna-mulgyeol": {
-  "sha1": "0b185c5f92aca9da97cb0f067cf7281924cb5acb",
+  "schema": 2,
+  "sha1": "d70cbe633bf9ae7403da90d672d4dfba35bb7cdf",
   "same": true,
-  "confidence": 0.8,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "20칸 직접: 원화 푸른 옷·노·머리띠·목걸이 · 목 보임 · 팔둘다리둘 · 걷기 번갈아 · 공격 6칸 이어짐 · 쓰러짐 모로",
+  "at": "2026-12-16"
  },
  "gen-base-g-52-tamna-oreum": {
   "schema": 2,

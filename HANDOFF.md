@@ -14,6 +14,7 @@
 ### 밤샘 그림 점검 기록 (12-16 · Claude 한 시간마다)
 - 02:30 새 윈도우에 python 이 없어 관문이 모든 띠를 「python 을 못 돌렸다」로 떨어뜨리던 것 고침(winget Python 3.12 + pillow·numpy · 고리 PATH 에 py 런처) · 억울하게 깎인 시도 17개 되돌림. **고리를 띄울 땐 PATH 에 /c/Users/retyp/AppData/Local/Programs/Python/Launcher 를 넣는다.**
 - **12-16 아침 형 「검수랑 린트는 llm 안 쓴 자동인 줄 알았는데 또 날 속이고 크레딧 써버렸네」:** 그림 관문의 눈 검수·원화 관문·쓰러짐 린트는 Opus API 다(띠 하나에 4~7번) · 콘솔 이번 달 $278 · 잔액 -$0.27. Claude API 도구 넷(asset-vision·claude-review·claude-talk·ui-vision · 원화 관문·쓰러짐 린트는 asset-vision 의 키 함수를 씀)에 HANBAL_CLAUDE_API_ALLOW=1 잠금 · 밤샘 점검 cron 지움 · 그림 고리 멈춤. 형 허락 없이 다시 켜지 않는다.
+- 12:20 무료 모드로 고리 다시: API 잠금이면 숫자 검사(L2~L8·anim-check · 파이썬)만 붙은 띠를 탈락으로 세지 않고 「눈 검수 대기」(F:/에셋창고/asset-loop/눈-검수-대기.md)로 · 눈 검수는 Claude Code 창에서 직접(tools/asset-eye-approve.mjs · model claude-code-eye) · 각성(gen-aw1) 그리기 멈춤 · 공통.md 에 되풀이 흠 셋(걷기 4칸=서기 복사 · 윗몸 가로 흔들림 · 여장수 HD 19칸) · 넣음 1(비류나 물결 노 · 린트 새 실패 0 · 시험 1016 통과)
 - 10:30 점검: 고리 멈춤 유지 — **Anthropic API 크레딧 바닥(credit balance is too low)** · 그동안 「눈 검수 탈락(이유 없음)」 91건은 검수를 못 받은 것이라 시도 91(장수 42) 되돌림 · 크레딧 채워지면 고리 다시(PATH 에 py 런처) · 전투 골든 5 실패는 로컬 Node 26 탓(.node-version 22.19.0 에선 9/9 통과 · CI 성공) — Node 22.19.0 설치가 관리자 승인 대기
 - 09:30 점검: 넣음 0 · 새로 붙은 비각성 0 · 이번 시간 떨어짐 42(셋째 바퀴 · 거의 「Full visual review has not passed」) · 큐 63
 - 08:30 점검: 넣음 0 · 새로 붙은 비각성 0 · 이번 시간 떨어짐 18 · 비각성 둘째 바퀴가 끝나 고리가 각성 띠를 그리기 시작해서, 시도 다 쓴 비각성 46(HD 장부 문제 3 뺌)을 셋째 바퀴로 큐 앞에
