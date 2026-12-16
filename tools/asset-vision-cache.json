@@ -1223,12 +1223,19 @@
  },
  "gen-aw1-mdallae": {
   "schema": 2,
-  "sha1": "4c61534b317434de455b33c4531d462d17390b21",
+  "sha1": "371c4ca25eef54615728392f438ab3c108bae4a4",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty. Preserved 0 through 17 byte-for-byte. Same wrapped dark hair, fur shoulder and waist plates in hit and side-down poses, with consistent proportions. The short navy layers, fully visible boots and complete bronze tasselled spear are intact. No pink residue in the new frames.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 머리띠·땋은 머리·검푸른 가슴띠·털 어깨·찰갑 치마·창 · 비각성과 뚜렷이 다름 · 걷기 교대 · 창 찌르기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 떨군 머리 골반 솟음(다시 그림) · Claude Code 눈 (12-17 새벽)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-mir": {
   "schema": 2,
