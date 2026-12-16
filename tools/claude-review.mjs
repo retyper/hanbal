@@ -28,6 +28,8 @@ Do not nitpick tiny pixel differences. Be concrete about which cell and what.
 Answer ONLY with JSON: {"rows":[{"name":"<label written at the top-left of the row, or '-'>","ok":true|false,"problems":[{"cell":<1-based index of the new cell>,"kind":"identity|size|weapon|anatomy|pose|rendering","what":"<short, concrete>"}]}]}`
 
 function apiKey() {
+  // 12-16 형 「검수랑 린트는 llm 안 쓴 자동인 줄 알았는데 또 크레딧 써버렸네」 — Claude API 는 형이 그 실행을 허락할 때만 (HANBAL_CLAUDE_API_ALLOW=1)
+  if (process.env.HANBAL_CLAUDE_API_ALLOW !== '1') throw new Error('Claude API 잠김: 형 허락 없이 부르지 않는다 (HANBAL_CLAUDE_API_ALLOW=1)')
   // 키 찾는 차례: 환경 변수 HANBAL_CLAUDE_KEY(ANTHROPIC_API_KEY 는 쓰지 않는다 — 걸어 두면 Claude Code 가 구독 대신 그 키로 돈을 낸다) → ~/.keys/클로드키.txt → ~/Downloads/클로드키.txt (11-24 형이 Downloads 에서 치운 뒤 「따로 안전하게 저장 안 해 놨어?」 — 저장소 밖 ~/.keys 를 쓴다 · 키를 찍거나 옮기지 않는다)
   if (process.env.HANBAL_CLAUDE_KEY) return process.env.HANBAL_CLAUDE_KEY.trim()
   const p = [path.join(os.homedir(), '.keys', '클로드키.txt'), path.join(os.homedir(), 'Downloads', '클로드키.txt')].find(f => fs.existsSync(f))

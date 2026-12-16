@@ -43,6 +43,8 @@ export const isAdultWoman = (key, extra = []) => {
   return name.startsWith('base-w-') || namedWomen.has(name) || extra.includes(key) || extra.includes(base)
 }
 export function apiKey() {
+  // 12-16 형 「검수랑 린트는 llm 안 쓴 자동인 줄 알았는데 또 크레딧 써버렸네」 — Claude API 는 형이 그 실행을 허락할 때만 (HANBAL_CLAUDE_API_ALLOW=1)
+  if (process.env.HANBAL_CLAUDE_API_ALLOW !== '1') throw new Error('Claude API 잠김: 형 허락 없이 부르지 않는다 (HANBAL_CLAUDE_API_ALLOW=1)')
   if (process.env.HANBAL_CLAUDE_KEY) return process.env.HANBAL_CLAUDE_KEY.trim()
   const p = [path.join(os.homedir(), '.keys', '클로드키.txt'), path.join(os.homedir(), 'Downloads', '클로드키.txt')].find(f => fs.existsSync(f))
   if (!p) throw new Error('키가 없다: 환경 변수 HANBAL_CLAUDE_KEY 또는 ~/.keys/클로드키.txt')
