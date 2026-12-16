@@ -717,12 +717,19 @@
  },
  "gen-aw1-base-w-71-yeonna-neoul": {
   "schema": 2,
-  "sha1": "c7f09350ae62de955ccc75a3e3a817389c87732d",
+  "sha1": "1d0f58565518eb41ab2bb761fb35b82735707458",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "reviewed all twenty. Stagger and down preserve the single striped plume in her brown bun, purple-patterned short layers and separate dark trousers. Complete bronze spear and boots remain visible.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 보라 비단·털 깃·금빛 찰갑 어깨·깃털 머리꽂이·술 단 창 · 비각성과 뚜렷이 다름 · 걷기 교대 · 창 찌르기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 골반 솟음 · Claude Code 눈 (12-17 새벽)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-base-w-72-eumjeup-beol": {
   "sha1": "d3f4ecbab21a20161493cf5ccd292e72f815b007",
