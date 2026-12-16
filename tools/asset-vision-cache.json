@@ -977,12 +977,19 @@
  },
  "gen-aw1-goeun": {
   "schema": 2,
-  "sha1": "f0873f82732ebd52a786b3810ddd3e1c45645995",
+  "sha1": "2539d8951b2d3cb5bb0869b4b5d87c12cfeda0ef",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Reviewed all twenty. The new stagger and side-down preserve the gold flower headpiece, pinned braid, burgundy waist layers, ribbon sleeves and same brass-colored folding fan. The fan and hands now remain visible when down. The first eighteen poses remain exact.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 금관·비취 드림·붉은 춤옷·금 부채 · 비각성과 뚜렷이 다름 · 걷기 교대 · 부채 휘두르기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 뒤통수 머리결 골반 솟음(다시 그림) · Claude Code 눈 (12-17 새벽)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-gom": {
   "sha1": "dffdd4abe16e3692189a8c871ff51b7079df927a",
