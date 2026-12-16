@@ -353,12 +353,15 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-g-58-usan-uhae": {
-  "sha1": "8cb9f4f84ab156d414ed17a68ce5a5eaf37a9612",
+  "schema": 2,
+  "sha1": "ff01366ff4232caf10149a21c232a93f067c5088",
   "same": true,
-  "confidence": 0.8,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 표범 가죽 망토·곱은옥 가슴 장식·탈 얼굴 띠고리·금빛 장화·미역 감긴 몽둥이·웃는 얼굴 · 비각성과 뚜렷이 다름 · 걷기 교대 · 몽둥이 들어 내려치기 · 맞음 젖힘 · 19 엎어짐 · Claude Code 눈 (12-17 새벽)",
+  "at": "2026-12-16"
  },
  "gen-aw1-base-g-63-chopal-yeoul": {
   "schema": 2,
