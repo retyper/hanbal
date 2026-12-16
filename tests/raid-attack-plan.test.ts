@@ -130,7 +130,8 @@ test('새 길로 다시 그린 띠(범 · 매화 · 달빛)는 옛 2배 띠를 �
   const { HERO_HD } = await import('../src/raid/hero-hd.ts')
   const { SPRITE_PX } = await import('../src/realm/data/spritePx.ts')
   for (const k of ['beom', 'maehwa', 'base-w-31-dabeol-dalbit']) {
-    assert.equal(HERO_HD[`anim-px/gen-${k}.png`], undefined, k)
+    // 달빛은 12-16 새 띠가 제 HD 판(같은 시트에서 구운 _hd)을 같이 갖고 들어왔다 · 옛 2배 띠가 아니다
+    assert.equal(HERO_HD[`anim-px/gen-${k}.png`], k === 'base-w-31-dabeol-dalbit' ? `anim-px/gen-${k}_hd.png` : undefined, k)
     const px = SPRITE_PX[`gen-${k}`]!
     assert.deepEqual(px.cell, [k === 'beom' ? 240 : 208, 160]); assert.equal(px.feet, 154, k)
   }

@@ -1526,12 +1526,15 @@
   "at": "2026-12-15"
  },
  "gen-base-g-07-drunk-warrior": {
-  "sha1": "0f2be3e218760b4a1cab02e8df2dd321dc804211",
+  "schema": 2,
+  "sha1": "85f76e2504b4c97c66567d08a65f7e4ba4860a4c",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화대로 잔·술독 모든 칸 · 걷기 다리 교대 · 쓰러짐 술독 옆 엎드림 · 비율 원화 맞음 (12-16 밤 Claude Code 눈)",
+  "at": "2026-12-16"
  },
  "gen-base-g-08-veteran": {
   "schema": 2,
@@ -1828,13 +1831,14 @@
  },
  "gen-base-g-49-goguryeo-sona": {
   "schema": 2,
-  "sha1": "5f2d9f9c87d3b9cbae7c0aab681893779e106b92",
+  "sha1": "5ac949bd7d66b9250af9e3be9a509f44ff013e4e",
   "same": true,
-  "problems": [],
   "confidence": null,
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty frames, including the restored downed pose. Red skirt lamellae, dark fur, paired feather ornaments and the curved axe stay intact, with clear room at each cell edge.",
-  "at": "2026-12-04"
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "at": "2026-12-16"
  },
  "gen-base-g-50-bullae-gwaha": {
   "schema": 2,
@@ -2145,62 +2149,164 @@
   "at": "2026-12-02"
  },
  "gen-base-w-05-baekje-queen": {
-  "sha1": "3dae2c0e7b34ff857c896d09fb1d524f8d14636a",
+  "schema": 2,
+  "sha1": "495ca8f9de9583fb3455cc611c3416947fe3744f",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-05-baekje-queen_hd": {
+  "schema": 2,
+  "sha1": "c58c5302cf59b3f1c6b6f8fa0511b1a08da96c5d",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-06-buyeo-huntress": {
   "schema": 2,
-  "sha1": "2c1d957335a7d4b1063d3ae91ddb618dde030a67",
+  "sha1": "c0578419a390b4995835651da921b8f5563b2b74",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "현재 등록판과 기본·HD 20칸. 여백을 확보한 투명 새 원화 18칸, 정리한 찌르기 15·16번. 양 배경에서 모피·머리 자홍 외곽을 확인했고 기존과 같은 가죽·흰 모피의 색으로 15·16번 조명색을 맞췄다. 12–17 계속 진행되는 창 동작과 양손·잎형 창날이 보인다.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-06-buyeo-huntress_hd": {
   "schema": 2,
-  "sha1": "fdf537e12779d8f7adf3e267d80dec6db6e9d17f",
+  "sha1": "086c26b0a2a2e77d75c601e3979b73aafc4d608d",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "현재 등록판과 기본·HD 20칸. 여백을 확보한 투명 새 원화 18칸, 정리한 찌르기 15·16번. 양 배경에서 모피·머리 자홍 외곽을 확인했고 기존과 같은 가죽·흰 모피의 색으로 15·16번 조명색을 맞췄다. 12–17 계속 진행되는 창 동작과 양손·잎형 창날이 보인다.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-08-mahan-warrior": {
-  "sha1": "ecfd75a9c3d5d5368e819ae2dac43a7ed411d8b1",
+  "schema": 2,
+  "sha1": "0c75cc36ff5751b37c2a847dad877136b4c45902",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-08-mahan-warrior_hd": {
+  "schema": 2,
+  "sha1": "750972c7d53e6c4e7f1b3cc75c5c14ed6ba1c7a2",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-10-pirate-captain": {
-  "problems": [],
   "schema": 2,
-  "model": "codex-local-visual",
-  "notes": "Compared all 20. Dark coverage of torso has been retained in the 18 recoil pose, including high dark fabric visible between the leopard vest panels. Same face, red head scarf, gold leopard, boots, and leaf spear across the other phases. Contained regular margins, clean war-game-scale palette.",
-  "sha1": "84ebb22de99b7af1a144765b7122ad802eacb075",
-  "same": true
+  "sha1": "7b1717559decdaaf320679f864a13cc9c6f6554e",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-10-pirate-captain_hd": {
-  "problems": [],
   "schema": 2,
-  "model": "codex-local-visual",
-  "notes": "Checked 20 HD cells against the identity anchors. Recoil and 19 fall preserve the same dark costume underlayer, head tie, face shape and spotted vest; the outline and the hands in each thrust are clear. The spear, hair and shoe tips all have visible margins. No white halo.",
-  "sha1": "c3127262b7e542f8823b459c35d4819130892da3",
-  "same": true
+  "sha1": "29f4701bca3ebb7c43ed197176b25202f45a5abc",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-102-garak-dana": {
-  "sha1": "6dbee32c008857917d5da0e173ef25fcce5803ab",
+  "schema": 2,
+  "sha1": "fac95e0313dadf32e04b52a6a0abb1b35d54c3db",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-102-garak-dana_hd": {
+  "schema": 2,
+  "sha1": "5ff2cd0d999cb9255d6a117fe4f985fefff146d7",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-12-court-dancer": {
   "schema": 2,
@@ -2223,12 +2329,36 @@
   "at": "2026-12-07"
  },
  "gen-base-w-13-young-archer": {
-  "sha1": "b96cc2f331abf3849b008a480be8eed7aa1a5ec4",
+  "schema": 2,
+  "sha1": "6bca96431d851517aee28f8ace6b73bc70c25cd5",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-13-young-archer_hd": {
+  "schema": 2,
+  "sha1": "3288c36f694ef5e87d38176342ada45168c67268",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-14-feast-spy": {
   "sha1": "28b2aa81c2770ec0d544c074749b9e937b0d5709",
@@ -2391,12 +2521,36 @@
   "at": "2026-12-04"
  },
  "gen-base-w-26-iseo-tomboy-general": {
-  "sha1": "387e903385c014260efb35170ecbfc44e81e77ac",
+  "schema": 2,
+  "sha1": "64f8e0c035399a5605143bcc3aca2fbe4fa77957",
   "same": true,
-  "confidence": 0.8,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-26-iseo-tomboy-general_hd": {
+  "schema": 2,
+  "sha1": "93848792de62db275170d3ed852b1d355388acfa",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-27-mokji-jinha": {
   "sha1": "2f2b44841f8cd90a160fc70e8e459395c88dfc11",
@@ -2427,28 +2581,100 @@
   "at": "2026-12-07"
  },
  "gen-base-w-31-dabeol-dalbit": {
-  "sha1": "f68f87c7b2619db83568fdddce3447756bd02416",
+  "schema": 2,
+  "sha1": "166cf25023d905f193923a3ba620eb77bf46fb23",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-31-dabeol-dalbit_hd": {
+  "schema": 2,
+  "sha1": "d09a1635ad2e3a216ab9235f3a89d77d18f59801",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-34-chopal-deulme": {
-  "sha1": "bcb710def0bf374161043c60e4f1616eb60c40c9",
+  "schema": 2,
+  "sha1": "2a87391496990e32d0b230906e770ef2bff989c2",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-34-chopal-deulme_hd": {
+  "schema": 2,
+  "sha1": "9a8e2b987a8fda00d6e896828cf080c1e4af8149",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-36-baekje-maena": {
-  "sha1": "52e5c138d41bea5b243457b233a166680273fbdd",
+  "schema": 2,
+  "sha1": "06785bfa5258fc9bb2cb596f760bf41e11c61730",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-36-baekje-maena_hd": {
+  "schema": 2,
+  "sha1": "59dfba0a4d85d2ca66a8d13bcf52068b58407ab1",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-38-sangdang-bulmae": {
   "sha1": "c4fa2fde48b22be21da4580176f8c68f5cc9b1c7",
@@ -2459,12 +2685,36 @@
   "at": "2026-12-02"
  },
  "gen-base-w-39-gosaburi-galmae": {
-  "sha1": "8285bde7d11e63bc9db363d528e67fad4cb685f5",
+  "schema": 2,
+  "sha1": "b58ac62a9af82d9c6fe61b77341092a2612f0151",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-39-gosaburi-galmae_hd": {
+  "schema": 2,
+  "sha1": "3433d872a2893af376f287fcef6ebb1ab7d07fb5",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-40-mujin-munui": {
   "schema": 2,
@@ -2547,12 +2797,36 @@
   "at": "2026-12-07"
  },
  "gen-base-w-46-geonma-maru": {
-  "sha1": "9b94591f5c148e0e04ac1fb556afb4af7a39bfa5",
+  "schema": 2,
+  "sha1": "7bb205308c6a6b37e82c37fa1a167f02877f8a72",
   "same": true,
-  "confidence": 0.8,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-46-geonma-maru_hd": {
+  "schema": 2,
+  "sha1": "08c45a00d56ab7f76ad8bb4de0c6d678743e6814",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-48-mujin-mudeung": {
   "sha1": "24a897da309fa568d15ebb592ff2d8fa36e73486",
@@ -2583,12 +2857,36 @@
   "at": "2026-12-07"
  },
  "gen-base-w-53-hwanna-gabi": {
-  "sha1": "d7ce14d799d99cd9de58340ed185128914553da4",
+  "schema": 2,
+  "sha1": "b596c9a3ce5fbcae94895b4d7d5a63a66f94af38",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-53-hwanna-gabi_hd": {
+  "schema": 2,
+  "sha1": "b8b244aefd997c0f8261c4c420be5ebd13c5b617",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-56-dongokjeo-sogeum": {
   "schema": 2,
@@ -2735,12 +3033,36 @@
   "at": "2026-12-07"
  },
  "gen-base-w-76-gampyeong-baetsagong": {
-  "sha1": "f3f7fd277a7d65f5e58cbf5032adce69037657a4",
+  "schema": 2,
+  "sha1": "5577675b2fff7ca7ca2b96d9abc70b3c0c5a216d",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-76-gampyeong-baetsagong_hd": {
+  "schema": 2,
+  "sha1": "6de24e6e86e345d79a2a838a2fd422a5600bd55c",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-79-yangmaek-solmae": {
   "schema": 2,
@@ -2783,12 +3105,36 @@
   "at": "2026-12-02"
  },
  "gen-base-w-81-byeokjin-byeolbit": {
-  "sha1": "7964cc48d7a421ecde20eb6d58e5a44fe97cd003",
+  "schema": 2,
+  "sha1": "764bdd39d9f6bb0d0f2d56cf6313ae973b848144",
   "same": true,
-  "confidence": 0.86,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-base-w-81-byeokjin-byeolbit_hd": {
+  "schema": 2,
+  "sha1": "5cbf53b41d66d11cc7cd8e3cd3dde0a321061587",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화와 같은 사람·무기 · 걷기 다리 교대 · 공격 궤적 · 맞음 젖힘 · 쓰러짐 머리 왼쪽 뒤태(작은 판·HD 같은 자세) · 독립 검수 셋 + Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-83-gyeonji-beodeul": {
   "schema": 2,

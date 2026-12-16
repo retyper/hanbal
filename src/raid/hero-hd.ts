@@ -47,6 +47,19 @@ export const HERO_HD: Readonly<Record<string, string>> = {
   'anim-px/gen-base-w-71-yeonna-neoul.png': 'anim-px/gen-base-w-71-yeonna-neoul_hd.png',
   'anim-px/gen-base-w-72-eumjeup-beol.png': 'anim-px/gen-base-w-72-eumjeup-beol_hd.png',
   'anim-px/gen-base-w-79-yangmaek-solmae.png': 'anim-px/gen-base-w-79-yangmaek-solmae_hd.png',
+  'anim-px/gen-base-w-05-baekje-queen.png': 'anim-px/gen-base-w-05-baekje-queen_hd.png',
+  'anim-px/gen-base-w-08-mahan-warrior.png': 'anim-px/gen-base-w-08-mahan-warrior_hd.png',
+  'anim-px/gen-base-w-102-garak-dana.png': 'anim-px/gen-base-w-102-garak-dana_hd.png',
+  'anim-px/gen-base-w-13-young-archer.png': 'anim-px/gen-base-w-13-young-archer_hd.png',
+  'anim-px/gen-base-w-26-iseo-tomboy-general.png': 'anim-px/gen-base-w-26-iseo-tomboy-general_hd.png',
+  'anim-px/gen-base-w-31-dabeol-dalbit.png': 'anim-px/gen-base-w-31-dabeol-dalbit_hd.png',
+  'anim-px/gen-base-w-34-chopal-deulme.png': 'anim-px/gen-base-w-34-chopal-deulme_hd.png',
+  'anim-px/gen-base-w-36-baekje-maena.png': 'anim-px/gen-base-w-36-baekje-maena_hd.png',
+  'anim-px/gen-base-w-39-gosaburi-galmae.png': 'anim-px/gen-base-w-39-gosaburi-galmae_hd.png',
+  'anim-px/gen-base-w-46-geonma-maru.png': 'anim-px/gen-base-w-46-geonma-maru_hd.png',
+  'anim-px/gen-base-w-53-hwanna-gabi.png': 'anim-px/gen-base-w-53-hwanna-gabi_hd.png',
+  'anim-px/gen-base-w-76-gampyeong-baetsagong.png': 'anim-px/gen-base-w-76-gampyeong-baetsagong_hd.png',
+  'anim-px/gen-base-w-81-byeokjin-byeolbit.png': 'anim-px/gen-base-w-81-byeokjin-byeolbit_hd.png',
 }
 
 /** NativeHD atlas stays within4096 before upload: frame order is row-major,20 frames. */

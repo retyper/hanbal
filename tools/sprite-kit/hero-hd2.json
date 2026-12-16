@@ -673,7 +673,7 @@
   }
  },
  "base-w-05-baekje-queen": {
-  "bytes": 1387873,
+  "bytes": 1585918,
   "cell": [
    384,
    320
@@ -681,19 +681,15 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "attack": 0.9964,
-   "hdx": 0.7439,
-   "walk": 0.7185
+   "grid": 1.1322314049586777
   },
-  "sha256": "7162ba8e0ca2e24120715f16376c00da3d5f6e9d1fc675b246a61b42eb3ea072",
+  "sha256": "21c37fd2650e22e2c14ed3506360c4e47c83bf41036d2fd4902b44dac0c1dece",
   "sources": {
-   "attack": "codex70/attack8_base-w-05-baekje-queen.png",
-   "hdx": "codex78/hdx_base-w-05-baekje-queen.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-05-baekje-queen-prop20261117-walk.png"
+   "grid": "F:/에셋창고/asset-loop/b285/out/s2.png"
   }
  },
  "base-w-06-buyeo-huntress": {
-  "bytes": 1472820,
+  "bytes": 1772056,
   "cell": [
    480,
    320
@@ -701,16 +697,16 @@
   "cols": 8,
   "feet": 308,
   "scale": {
-   "grid": 1.27442
+   "grid": 1.112
   },
-  "sha256": "1aa3913cde3bcd4020cd9ced9ad988818083f0df8467df0fef954c1ad79f4291",
-  "sourceSha256": "abe799b70a4b5f9d8c4086b0c25f1520b9dca64a802a6ed0193667b085e93727",
+  "sha256": "edd617e9927aceae50b015146474ac7f948bf38fa5168087fb28172d435482ef",
   "sources": {
-   "grid": "gen-base-w-06-buyeo-huntress.png"
-  }
+   "grid": "F:\\에셋창고\\asset-loop\\b284\\out\\sheet0.png"
+  },
+  "sourceSha256": "24d60152c4d2fa3534aaeb413ee1a8c95d767d31ee1abaade6106f69101c01a9"
  },
  "base-w-08-mahan-warrior": {
-  "bytes": 1216432,
+  "bytes": 1441738,
   "cell": [
    480,
    320
@@ -718,19 +714,16 @@
   "cols": 8,
   "feet": 312,
   "scale": {
-   "attack": 1.0376,
-   "hdx": 0.8,
-   "walk": 0.9857
+   "grid": 1.29
   },
-  "sha256": "27dcd9d61f266f7f6896c25e39dd6325dca9b4099a505c15684fcfdde8ba2a7a",
+  "sha256": "e6619fc707da6f49769018f143f2afa27c6e4544146a668fa866dea54ce1bea0",
   "sources": {
-   "attack": "codex70/attack8_base-w-08-mahan-warrior.png",
-   "hdx": "codex78/hdx_base-w-08-mahan-warrior.png",
-   "walk": "codex68/walk8_base-w-08-mahan-warrior.png"
-  }
+   "grid": "F:/에셋창고/asset-loop/b286/out/review/s0.png"
+  },
+  "sourceSha256": "abf9eeccecdec32360e28156dae7e23c85cc26d4cf52b7383a882881bc018e6d"
  },
  "base-w-10-pirate-captain": {
-  "bytes": 1545364,
+  "bytes": 1596890,
   "cell": [
    528,
    320
@@ -738,16 +731,15 @@
   "cols": 7,
   "feet": 308,
   "scale": {
-   "grid": 1.17797
+   "grid": 1.0739299610894941
   },
-  "sha256": "bc65a29eca5ea872817814a31de2f7b79377a2c30d9c54a67ea07d7f3d69ccf9",
-  "sourceSha256": "15692cead99ebf2005e7e55c5e00fa22c7337613971a7969e44821b2e5a3c877",
+  "sha256": "ddd39e1f22cbd8add9cf3df856002fc5bdb0301188f77ecee4ed85cfc518e174",
   "sources": {
-   "grid": "gen-base-w-10-pirate-captain.png"
+   "grid": "C:/Users/retyp/.codex/generated_images/01a27d11-4530-74a1-88ec-ea724e09490b/exec-5b40aead-489d-47fd-87f5-fb39599ad9ff.png"
   }
  },
  "base-w-102-garak-dana": {
-  "bytes": 1088227,
+  "bytes": 1608488,
   "cell": [
    432,
    320
@@ -755,15 +747,11 @@
   "cols": 9,
   "feet": 312,
   "scale": {
-   "attack": 0.942,
-   "hdx": 0.7399,
-   "walk": 0.9718
+   "grid": 1.1982758620689655
   },
-  "sha256": "c58afbf4b5cc45289d0e0f8ffed4f38a0606278fb4e6473a488adf0cb0da575a",
+  "sha256": "b30751ff6bf9940f0bdc94d86864270cf1f6fe2177455b5aa82cadba4f24f511",
   "sources": {
-   "attack": "codex70/attack8_base-w-102-garak-dana.png",
-   "hdx": "codex75/hdx_base-w-102-garak-dana.png",
-   "walk": "codex68/walk8_base-w-102-garak-dana.png"
+   "grid": "F:/에셋창고/asset-loop/b283/out/f0.png"
   }
  },
  "base-w-12-court-dancer": {
@@ -783,7 +771,7 @@
   }
  },
  "base-w-13-young-archer": {
-  "bytes": 1223251,
+  "bytes": 1402904,
   "cell": [
    416,
    320
@@ -791,15 +779,11 @@
   "cols": 9,
   "feet": 312,
   "scale": {
-   "attack": 1.0575,
-   "hdx": 0.8,
-   "walk": 0.9169
+   "grid": 1.1358024691358024
   },
-  "sha256": "57818632723325aee44592b00864ac99e5fb07d7e6b2e1c25ac10def799097e5",
+  "sha256": "cf7e5b9e6e9aa73350a73cae82236213507a4fc810670a19bee44e2ff6a44aac",
   "sources": {
-   "attack": "codex70/attack8_base-w-13-young-archer.png",
-   "hdx": "codex78/hdx_base-w-13-young-archer.png",
-   "walk": "codex68/walk8_base-w-13-young-archer.png"
+   "grid": "C:/Users/retyp/.codex/generated_images/01a27d11-4530-74a1-88ec-ea724e09490b/exec-340a0fd1-9c1d-48e4-b386-ee5fb8200ed7.png"
   }
  },
  "base-w-14-feast-spy": {
@@ -896,7 +880,7 @@
   }
  },
  "base-w-26-iseo-tomboy-general": {
-  "bytes": 1207954,
+  "bytes": 1468442,
   "cell": [
    528,
    320
@@ -904,15 +888,11 @@
   "cols": 7,
   "feet": 312,
   "scale": {
-   "attack": 1.2321,
-   "hdx": 0.9231,
-   "walk": 0.6243
+   "grid": 1.2602739726027397
   },
-  "sha256": "75796f600eff4f2461540a62b998307fc3acdd80a36bbf051cc44336c091026d",
+  "sha256": "65ae19d375d1aa72d8f3a5455dad9c446627cdc660613c07de60de0dca066956",
   "sources": {
-   "attack": "codex70/attack8_base-w-26-iseo-tomboy-general.png",
-   "hdx": "codex78/hdx_base-w-26-iseo-tomboy-general.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-26-iseo-tomboy-general-prop20261117-walk.png"
+   "grid": "F:/에셋창고/asset-loop/b283/out/f1.png"
   }
  },
  "base-w-27-mokji-jinha": {
@@ -955,7 +935,7 @@
   }
  },
  "base-w-31-dabeol-dalbit": {
-  "bytes": 1293191,
+  "bytes": 1733559,
   "cell": [
    416,
    320
@@ -963,19 +943,15 @@
   "cols": 9,
   "feet": 312,
   "scale": {
-   "attack": 1,
-   "hdx": 0.8023,
-   "walk": 0.9517
+   "grid": 1.1779661016949152
   },
-  "sha256": "7e77322dcc6e520751396fee34d8ef9834fa204cc03b4537e0daefad183f1f10",
+  "sha256": "7e4361819b24119051139b4ef38ed76817815a15c9e2adbf703eb30e907f767d",
   "sources": {
-   "attack": "codex70/attack8_base-w-31-dabeol-dalbit.png",
-   "hdx": "codex78/hdx_base-w-31-dabeol-dalbit.png",
-   "walk": "codex68/walk8_base-w-31-dabeol-dalbit.png"
+   "grid": "F:/에셋창고/asset-loop/b283/out/f2.png"
   }
  },
  "base-w-34-chopal-deulme": {
-  "bytes": 1671982,
+  "bytes": 1468494,
   "cell": [
    528,
    320
@@ -983,19 +959,16 @@
   "cols": 7,
   "feet": 312,
   "scale": {
-   "attack": 1.1265,
-   "hdx": 0.8364,
-   "walk": 0.6823
+   "grid": 1.0909090909090908
   },
-  "sha256": "0d75e0b07bd835a381b29a57e07fa0172bc2dab3e719e518099b4f91fc977762",
+  "sha256": "76ecf48a9c2a3da7902f280fa703bd1939be03aa5a58b8d96a3cfcb12661efb5",
   "sources": {
-   "attack": "codex70/attack8_base-w-34-chopal-deulme.png",
-   "hdx": "codex78/hdx_base-w-34-chopal-deulme.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-34-chopal-deulme-prop20261117-walk.png"
+   "grid": "F:\\에셋창고\\asset-loop\\b288\\out\\v0.png",
+   "redraws": []
   }
  },
  "base-w-36-baekje-maena": {
-  "bytes": 1575872,
+  "bytes": 1545640,
   "cell": [
    384,
    320
@@ -1003,15 +976,11 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "attack": 1.0909,
-   "hdx": 0.8166,
-   "walk": 0.6551
+   "grid": 0.971831
   },
-  "sha256": "7429d38b5a33c4a3aa3bc5677c180710d8202c32218c9a20ed15bf8e8b7aaaf4",
+  "sha256": "ffd584cc3a7ec13f1b6744bc649c6ede57eec7d2a16b37e6e7475cc69a716134",
   "sources": {
-   "attack": "codex70/attack8_base-w-36-baekje-maena.png",
-   "hdx": "codex78/hdx_base-w-36-baekje-maena.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-36-baekje-maena-prop20261117-walk.png"
+   "grid": "C:/Users/retyp/.codex/generated_images/01a27d17-a53f-7d10-b883-82d77a5de657/exec-b23cfd1c-6eda-43cb-a76b-92865ed4c819.png"
   }
  },
  "base-w-38-sangdang-bulmae": {
@@ -1035,7 +1004,7 @@
   }
  },
  "base-w-39-gosaburi-galmae": {
-  "bytes": 1257028,
+  "bytes": 1695624,
   "cell": [
    384,
    320
@@ -1043,16 +1012,13 @@
   "cols": 10,
   "feet": 312,
   "scale": {
-   "attack": 0.6464,
-   "hdx": 0.6066,
-   "walk": 0.6259
+   "grid": 1.144
   },
-  "sha256": "28ce2f1efa17d277dcbb98957d6044201bc9c300efbd2fb3c4fcb428bccb1341",
+  "sha256": "5f3724a1e20d08668134f42ac715fe261e95184d7b90b15e8d4de1b6d4db352d",
   "sources": {
-   "attack": "codex83/attack8_base-w-39-gosaburi-galmae.png",
-   "hdx": "codex83/hdx_base-w-39-gosaburi-galmae.png",
-   "walk": "codex83/walk8_base-w-39-gosaburi-galmae.png"
-  }
+   "grid": "F:\\에셋창고\\asset-loop\\b284\\out\\sheet1.png"
+  },
+  "sourceSha256": "59fd05ce9ddf41f931a15dd744e66eabb8b7d3a04cb024a2e9818d4d1858a277"
  },
  "base-w-40-mujin-munui": {
   "bytes": 1853287,
@@ -1126,7 +1092,7 @@
   }
  },
  "base-w-46-geonma-maru": {
-  "bytes": 1499751,
+  "bytes": 1692225,
   "cell": [
    496,
    320
@@ -1134,16 +1100,13 @@
   "cols": 8,
   "feet": 312,
   "scale": {
-   "attack": 1.2603,
-   "hdx": 0.8288,
-   "walk": 0.7445
+   "grid": 1.114
   },
-  "sha256": "fcf72c541dbe9c007d3daf8e8b5ff2ffb0a25dfaac07ea1d970603d484959c72",
+  "sha256": "6f6df52ea85f2f76a2e6312ae2f9bd5e4cf4a06a934a823e0f22402cd5a9c8dd",
   "sources": {
-   "attack": "codex70/attack8_base-w-46-geonma-maru.png",
-   "hdx": "codex78/hdx_base-w-46-geonma-maru.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-46-geonma-maru-prop20261117-walk.png"
-  }
+   "grid": "F:\\에셋창고\\asset-loop\\b284\\out\\maru2.png"
+  },
+  "sourceSha256": "23bb988ef010cc937d34a40e0cb5abd354826d13a1316fba668a49851a2d3e59"
  },
  "base-w-48-mujin-mudeung": {
   "bytes": 1646668,
@@ -1182,7 +1145,7 @@
   }
  },
  "base-w-53-hwanna-gabi": {
-  "bytes": 1564476,
+  "bytes": 1525073,
   "cell": [
    336,
    320
@@ -1190,15 +1153,11 @@
   "cols": 12,
   "feet": 312,
   "scale": {
-   "attack": 1.0656,
-   "hdx": 0.7562,
-   "walk": 0.7017
+   "grid": 1.0817120622568093
   },
-  "sha256": "35c43139e43c10463096aa5d928e632cf2838396224781a5c8d714bcc360b0e6",
+  "sha256": "738d9bb961477463bfb8b3afeb145e90269f1437d84534eecfccc1612fea38bd",
   "sources": {
-   "attack": "codex70/attack8_base-w-53-hwanna-gabi.png",
-   "hdx": "codex78/hdx_base-w-53-hwanna-gabi.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-53-hwanna-gabi-prop20261117-walk.png"
+   "grid": "F:/에셋창고/asset-loop/b285/out/s0.png"
   }
  },
  "base-w-71-yeonna-neoul": {
@@ -1251,7 +1210,7 @@
   }
  },
  "base-w-76-gampyeong-baetsagong": {
-  "bytes": 1626159,
+  "bytes": 1198625,
   "cell": [
    496,
    320
@@ -1259,15 +1218,11 @@
   "cols": 8,
   "feet": 312,
   "scale": {
-   "attack": 1.1897,
-   "hdx": 0.8047,
-   "walk": 0.6985
+   "grid": 1.2543859649122806
   },
-  "sha256": "a5e32120c1c812c58d4bdb7f5b04004673a52ced35756653ba381b31d763928a",
+  "sha256": "fae18be13392a91ad367dc384479c1c76aa3d66a7c2dfb3d7d092cfa89a0728d",
   "sources": {
-   "attack": "codex70/attack8_base-w-76-gampyeong-baetsagong.png",
-   "hdx": "codex78/hdx_base-w-76-gampyeong-baetsagong.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-76-gampyeong-baetsagong-prop20261117-walk.png"
+   "grid": "C:/Users/retyp/.codex/generated_images/01a27d0d-3e82-7a52-a207-214ede9da3eb/exec-9ff42e0f-f893-48c5-ac84-0ce0def60702.png"
   }
  },
  "base-w-79-yangmaek-solmae": {
@@ -1307,7 +1262,7 @@
   }
  },
  "base-w-81-byeokjin-byeolbit": {
-  "bytes": 1552196,
+  "bytes": 1185139,
   "cell": [
    464,
    320
@@ -1315,15 +1270,11 @@
   "cols": 8,
   "feet": 312,
   "scale": {
-   "attack": 1.2661,
-   "hdx": 0.8519,
-   "walk": 0.7307
+   "grid": 1.3
   },
-  "sha256": "9bdafa5fd35d1ac5f112bfe1b6a0c15e218d290ccf195f0d9a1a26a6cf5f5bd3",
+  "sha256": "63dd97f77a009e704233979aff7e017032c23b464e54c1f46f9297d16a0b50c3",
   "sources": {
-   "attack": "codex70/attack8_base-w-81-byeokjin-byeolbit.png",
-   "hdx": "codex78/hdx_base-w-81-byeokjin-byeolbit.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/nonawakened-20261113/base-w-81-byeokjin-byeolbit-prop20261117-walk.png"
+   "grid": "C:/Users/retyp/.codex/generated_images/01a27d0d-3e82-7a52-a207-214ede9da3eb/exec-57bae691-a68c-4b8a-9d62-aa1332657fa2.png"
   }
  },
  "dalbit": {
