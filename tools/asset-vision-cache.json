@@ -651,12 +651,19 @@
  },
  "gen-aw1-base-w-48-mujin-mudeung": {
   "schema": 2,
-  "sha1": "54faf59d2c7818fb792d69e7d33914d8ca71824d",
+  "sha1": "6498116308c101270c211a90f2246a5e5dafbfec",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Reviewed all twenty. The two replacements retain the prominent braid, fur coat, wide separate trousers with light cuffs and brown boots. Stagger still covers the brow. The same feather-tipped spear is on the ground alongside the side-down pose. All 18 previous active poses are unchanged.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 털 망토·금빛 찰갑·땋은 머리·깃 단 창 · 비각성과 뚜렷이 다름 · 걷기 교대 · 창 찌르기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 망토 젖혀 골반 솟음 · Claude Code 눈 (12-17 새벽)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-base-w-53-hwanna-gabi": {
   "sha1": "8a7f3381b030ad1c5593e0467619d517453240dd",
