@@ -475,12 +475,36 @@
   "at": "2026-12-16"
  },
  "gen-aw1-base-w-08-mahan-warrior": {
-  "sha1": "ea62b01a677a85a5f6f48565f410914e123c1313",
+  "schema": 2,
+  "sha1": "5fe9ea0bebcd4b22c7e969f45d89efb7d2a8a906",
   "same": true,
-  "confidence": 0.85,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 보랏빛 올림머리·푸른 가슴 여밈·팔 문신·청동 방울 허리띠·창 · 비각성(짙은 초록 옷·갈색 머리)과 빛깔 뚜렷이 다름 · 걷기 교대 · 낮은 창 찌르기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 골반 솟음 · Claude Code 눈 (12-17 아침)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
+ },
+ "gen-aw1-base-w-08-mahan-warrior_hd": {
+  "schema": 2,
+  "sha1": "a2145dd80cb18d3d63ec52aa5f07a4d78684a5b9",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 보랏빛 올림머리·푸른 가슴 여밈·팔 문신·청동 방울 허리띠·창 · 비각성(짙은 초록 옷·갈색 머리)과 빛깔 뚜렷이 다름 · 걷기 교대 · 낮은 창 찌르기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 골반 솟음 · Claude Code 눈 (12-17 아침)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-base-w-10-pirate-captain": {
   "sha1": "d57c23283e16ca2168bcc57a2794ae9c912d9401",

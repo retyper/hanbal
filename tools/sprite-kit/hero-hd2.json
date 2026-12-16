@@ -155,7 +155,7 @@
   "sourceSha256": "d11eef219aca31ab08f014502d90b9af91f250ee4812d48b1ebc6d01ba363e30"
  },
  "aw1-base-w-08-mahan-warrior": {
-  "bytes": 1311861,
+  "bytes": 1139324,
   "cell": [
    448,
    320
@@ -163,16 +163,13 @@
   "cols": 9,
   "feet": 312,
   "scale": {
-   "attack": 1.0498,
-   "hdx": 0.759,
-   "walk": 0.7164
+   "grid": 1.11290323
   },
-  "sha256": "e5d6fbda99896e08c5e305e71f78194d323976adeef2e1f18ef19ec13b3b1890",
+  "sha256": "75bdec0ee1a1ff609cc084daedabc5015f250e02795468d8a7e8a7632e5acbb6",
   "sources": {
-   "attack": "codex70/attack8_aw1-base-w-08-mahan-warrior.png",
-   "hdx": "codex78/hdx_aw1-base-w-08-mahan-warrior.png",
-   "walk": "../flutter/arrow_game_one/tools/sprite-kit/awakened-20261114/intake-20261118/aw1-base-w-08-mahan-warrior-walk.png"
-  }
+   "grid": "review/sheet-3.png"
+  },
+  "sourceSha256": "6d0738c3a17bc2b7d394c397d34f6c5a1025f8ef790d267da5bb970afee38223"
  },
  "aw1-base-w-13-young-archer": {
   "bytes": 1342046,
