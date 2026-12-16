@@ -2516,28 +2516,35 @@
  },
  "gen-base-w-24-apdok-queen": {
   "schema": 2,
-  "sha1": "630f919da8c75a9cda1918d7222090403c0c9d53",
+  "sha1": "0414192e8b830c9eec167e60de2ce21a2981b613",
   "same": true,
-  "confidence": 0.58,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "votes": 3,
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화 소품대로(서기 폭 1.4배는 원화 소품 · 옛 띠보다 원화에 맞음) · 19 뒤 3/4·머리 왼쪽·엉덩이 선(작은 판·HD) · 0~18 은 298번과 같은 화소 · Claude Code 눈 (12-16 밤)",
   "fallRule": true,
   "fall": {
    "pass": true,
-   "votes": {
-    "wrong_view": 0,
-    "lump": 0,
-    "wrung": 0,
-    "mound": 0,
-    "folded": 0,
-    "lost_limb": 0,
-    "no_neck": 0,
-    "head_right": 0,
-    "line_hidden": 0
-   }
+   "by": "claude-code-eye"
   },
-  "at": "2026-12-14"
+  "at": "2026-12-16"
+ },
+ "gen-base-w-24-apdok-queen_hd": {
+  "schema": 2,
+  "sha1": "877bf5b7edcdc4ccbe2479c8fec6928f3a99c289",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화 소품대로(서기 폭 1.4배는 원화 소품 · 옛 띠보다 원화에 맞음) · 19 뒤 3/4·머리 왼쪽·엉덩이 선(작은 판·HD) · 0~18 은 298번과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-25-bihwa-priestess": {
   "schema": 2,
@@ -3001,28 +3008,35 @@
  },
  "gen-base-w-61-iseo-sinae": {
   "schema": 2,
-  "sha1": "987cb850adde912503647280878cea7754379a3b",
+  "sha1": "a9f1794c6cb91b30459b8f16cef5ca7e7e66f295",
   "same": true,
-  "confidence": 0.58,
+  "confidence": null,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "votes": 3,
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화 소품대로(서기 폭 1.4배는 원화 소품 · 옛 띠보다 원화에 맞음) · 19 뒤 3/4·머리 왼쪽·엉덩이 선(작은 판·HD) · 0~18 은 298번과 같은 화소 · Claude Code 눈 (12-16 밤)",
   "fallRule": true,
   "fall": {
    "pass": true,
-   "votes": {
-    "wrong_view": 0,
-    "lump": 0,
-    "wrung": 0,
-    "mound": 0,
-    "folded": 0,
-    "lost_limb": 0,
-    "no_neck": 0,
-    "head_right": 0,
-    "line_hidden": 0
-   }
+   "by": "claude-code-eye"
   },
-  "at": "2026-12-14"
+  "at": "2026-12-16"
+ },
+ "gen-base-w-61-iseo-sinae_hd": {
+  "schema": 2,
+  "sha1": "871c2d7e0d2e30070b9b9a10096751a73b798896",
+  "same": true,
+  "confidence": null,
+  "problems": [],
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "원화 소품대로(서기 폭 1.4배는 원화 소품 · 옛 띠보다 원화에 맞음) · 19 뒤 3/4·머리 왼쪽·엉덩이 선(작은 판·HD) · 0~18 은 298번과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-base-w-64-miri-dallae": {
   "schema": 2,
