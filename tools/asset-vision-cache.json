@@ -693,12 +693,19 @@
  },
  "gen-aw1-base-w-61-iseo-sinae": {
   "schema": 2,
-  "sha1": "a559b63222e24a04ca934bae7092b60b6925ac97",
+  "sha1": "18fa3bf2a3b3d5319d680140d29e358600e9619b",
   "same": true,
+  "confidence": null,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "reviewed the full sheet. The pale headband tails, dark blue and gold knee robe and brown boots match from standing through recoil and side-down. The replacement no longer continues the blue dress down to the boots.",
-  "at": "2026-12-04"
+  "model": "claude-code-eye",
+  "votes": 1,
+  "note": "각성 원화대로 하늘색 머리띠·털 깃·금빛 어깨 갑옷·곱은옥·산가지 · 비각성과 뚜렷이 다름 · 걷기 교대 · 손바닥 내밀기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 골반 솟음 · Claude Code 눈 (12-17 새벽)",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-eye"
+  },
+  "at": "2026-12-16"
  },
  "gen-aw1-base-w-64-miri-dallae": {
   "sha1": "d4282d1f024527f96d7cf3ad8dfc94a9af503ff3",
