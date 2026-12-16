@@ -1,3 +1,13 @@
+## ★ 2026-12-16 오후 마무리 — 다음 세션은 여기부터 (형: 파일 옮기기 때문에 세션 끔)
+**상태:** 그림 고리 멈춤 · 매시간 점검 cron 지움 · 내가 띄운 vite·node 없음. 저장소는 이 작업 사본(F:/에셋창고/tmp/hanbal-trailer-release-1080 · 가지 claude/takeover-1213 → origin master 로 푸시). 파일을 옮긴 뒤 경로가 바뀌면 tools/data-disk.mjs(ASSET_ROOT 후보)와 F:/에셋창고/asset-loop/공통.md 의 경로부터 고친다.
+- **★ Claude API 잠금 (형 「검수랑 린트는 llm 안 쓴 자동인 줄 알았는데 또 날 속이고 크레딧 써버렸네」):** 이번 달 콘솔 $278 대부분이 그림 관문의 Opus 눈 검수·원화 관문·쓰러짐 린트(12-13~15 장부 4,165번). Max 크레딧은 월 $100 · 다 씀 · 잔액 -$0.27. API 도구 넷(asset-vision·claude-review·claude-talk·ui-vision · 원화 관문·쓰러짐 린트 포함)은 `HANBAL_CLAUDE_API_ALLOW=1` 없으면 멈춘다. **형 허락 없이 켜지 않는다.** 12-12 큰 사용은 광장(gwangjang-deploy) 서버 키였다(형 확인).
+- **무료 그림 길 (API 0원):** `node tools/asset-loop.mjs run --every 120` (PATH 에 node·py 런처) → Codex(ChatGPT 구독)가 비각성만 그림 → 숫자 검사(L2~L8·anim-check)만 붙은 띠는 status `eye` · `F:/에셋창고/asset-loop/눈-검수-대기.md` → **눈 검수는 Claude Code 에서 직접**: 원화판+20칸 합친 그림 `py -3 F:/에셋창고/tmp/eye/combo.py boards/<키>-orig.png <gate>/<키>.png out.jpg` (칸만 `cells.py`) · 독립 검수 에이전트 셋에 나눠 맡기고 활 시위·여 19칸(HD 도)·다리는 내가 다시 → 합격 `node tools/asset-eye-approve.mjs <gate> <키> "<본 것>" [--downed]` → owner-approvals 에 sha1(·_hd) → `npm run -s assets:repair -- <gate> --apply` → lint:assets --shrink(새 실패 0) → 관련 시험 · tsc → 커밋·푸시. **state.json 을 고칠 땐 고리를 먼저 멈춘다**(돌고 있으면 덮어씀 · 오늘 한 번 덮였다).
+- **오늘 넣은 비각성:** 밤 15종 + 오후 21종(비류나 물결·진한 거인·노병·완산 온산·맥 맥돌·관나 쇠뫼·읍즙 즙·마가 말굽·구가 산양개·목지 마한·읍차 한결·압독 압·감문 감나무·미추홀 소금꾼·고사부리 부리·무진 빛고을·고룡 용·떠돌이 쇠울·연나 너울·읍즙 벌·양맥 솔매).
+- **다음 할 일:** ① 눈 검수 대기 22(장부 status eye · 목록 눈-검수-대기.md · 대부분 여장수라 19칸·HD 꼭) ② 술꾼 무사 g-07: 띠 파일이 다른 프로그램에 잡혀 EPERM — 파일 옮긴 뒤 다시 apply ③ 흠 2 다시 그림(다벌 달구 지팡이→몽둥이 · 험측 버금 바지 부풂) ④ 「승인 기다림」 passed 14 중 형 판정 대기 아닌 것 확인.
+- **형 판정 대기 8:** 대가야왕 g-18(공격 약함·관이 십자처럼) · 사물 해주 g-20(밧줄 vs 창 묶음·겨루기) · 안야 아단 g-40(승인 견본) · 고자 바우 g-41(숫돌 vs 창) · 다벌 들개 g-45(북채 vs 칼) · 하슬라 과하마 g-56(각궁보다 김) · 우시산 고래 여왕 w-23(얼굴 앳됨) · **실직 물가 w-50(형 12-07 승인 덩이쇠 → 작은 숫돌 · 옷 트임)**. 그밖에: 마한 족장·말발굽 채찍 묶음 확인 · 열전 비기 소리 귀 판정(public/realm/raid-sounds.html).
+- **새 PC 정리 끝난 것:** Node 22.19.0(.node-version 과 같음 · 26 지움 → 전체 시험 3182 중 3180 통과 · 실패 0 · 건너뜀 2 · 31분) · 50MB D:\에셋창고 지움 · python 3.12+pillow·numpy·scipy 등 · Codex CLI 로그인.
+- **Codex 공통 주문(공통.md)에 되풀이 흠 셋 추가:** 걷기 4칸=서기 복사 금지 · 걷기 윗몸 가로 3px 안 · 여장수 HD 19칸은 작은 판 자세 그대로.
+
 ## 2026-12-16 새 SSD·새 윈도우 뒤 첫 세션 (Claude)
 - **드라이브가 바뀌었다:** 옛 D:(자료 하드) = 지금 **F:** · 옛 C:(고장 SSD) = 지금 **E:**(읽기만 · 은퇴 예정) · 지금 D: 는 부트 파티션. 문서·도구 속 `D:/…` 는 `F:/…` 로 읽는다(도구 114곳이 D: 를 박아 둠 · 형이 디스크 관리에서 하드를 D 로 되돌리면 그대로 돈다).
 - 이 작업 사본의 objects 빌림 경로를 F: 로 고침(.git/objects/info/alternates · 옛 줄은 alternates.bak-D) · 두 저장소 safe.directory 등록.
