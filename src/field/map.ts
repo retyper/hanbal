@@ -232,10 +232,15 @@ function landAmbush(map: FieldMap, defender: 0 | 1, success: boolean): FieldMap 
   return {...map, camps}
 }
 
+/** A land battlefield can have a river to cross, including reed-lined banks. */
+export function hasRiverCrossing(meta: Pick<MapMeta, 'edgeKind' | 'landing' | 'water'>): boolean {
+  return !meta.water && !meta.landing && (meta.edgeKind === 'ford' || meta.edgeKind === 'reeds')
+}
+
 /** Open water on a route is a fleet encounter. Settlements keep their existing approach rules. */
 function mapForApproach(meta: MapMeta, defender: 0 | 1): FieldMap | null {
   const t = meta.tags
-  const crossing = !meta.landing && (meta.edgeKind === 'ford' || meta.edgeKind === 'reeds')
+  const crossing = hasRiverCrossing(meta)
   if (meta.water) return meta.field && meta.nodeKind === 'field' ? { ...mvpMap(), rule: 'sea' } : null
   if (t.moat || t.earthwall || t.palisade || t.palace) {
     const strength = (t.earthwall ? P.realm.fortEarth : 1) * (t.palace ? P.realm.palaceFort : 1)

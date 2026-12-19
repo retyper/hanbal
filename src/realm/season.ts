@@ -2,6 +2,7 @@ import { approachBend } from './data/regions/field-approach.ts'
 import { settlementGround } from '../field/map.ts'
 import { applyTrap, spendTraps, trapFort } from './traps.ts'
 import { campaignMission, resolveField } from './field-command.ts'
+import { raidDefenseAt } from './raid-bounty.ts'
 import { canVanguard } from './vanguard.ts'
 /**
  * 한 계절을 넘긴다 — advance(realm, orders, snipes) → { next, report } (docs/realm/SYSTEMS.md §12 · BUILD §1-2)
@@ -32,7 +33,7 @@ import {
 } from './diplomacy.ts'
 import {
   addGood, applyArm, applyBuild, applyGuard, applyWork, applyClearLot, stepWorks, stepClears, draftIronCost, foundCost, draftLimit, draftNeeds, draftPay, upkeepOf, militiaMen, onTake, resolveRites, settleCost, settleLimit, stepBuilds, stepEconomy,
-  applyCall, applyRush, applyTax, freeSite, haulAt, stepSites, migrateHouses, placeHouses, setMigrateAuto, spentThisSeason, stepInbound, stepMigration, stockOf,
+  applyCall, applyRush, applyTax, freeSite, haulAt, stepSites, migrateHouses, placeHouses, setMigrateAuto, spentThisSeason, stepInbound, stepMigration, stockOf, isolatedGarrison, supplyNetwork, stockRations,
 } from './economy.ts'
 import { hasCustom, noteCustom, noteOnce } from './data/customs.ts'
 import { concealBonus, passExtra, rescueCapital, riseState, siegeFort, stepCustoms } from './hooks.ts'
@@ -49,6 +50,7 @@ import { applyFeast, applyWonder, stepWonders, wonderFort, wonderMorale } from '
 import { applyAutoDraft, applyPalace, applySeat, autoDraftOn, palaceWall, seatMorale, stepPalace } from './palace.ts'
 import { sendExpeditions, stepExpeditions } from './expedition.ts'
 import { stepSpirit } from './spirit.ts'
+import { stepMalgalRaid } from './malgal-raid.ts'
 import { goalReach, goalSteps } from './goal.ts'
 import { resolveCard, stepCards } from './events.ts'
 import { stepFestival } from './festival.ts'
@@ -68,7 +70,7 @@ import {
 } from './heroes.ts'
 import { applyBuy, applyScale, applySell, applyWish, stepMarket } from './merchant.ts'
 import type {
-  Approach, Army, BattleStart, Cmd, EdgeKind, Hero, Order, Ration, Realm, REdge, Report, ReportLine, RNode, SeasonOfYear, SnipeZone, Tactic,
+  Approach, Army, Art, BattleStart, Cmd, EdgeKind, Hero, Order, Ration, Realm, REdge, Report, ReportLine, RNode, SeasonOfYear, SnipeZone, Tactic,
 } from './types.ts'
 
 export { blockedWhy, seasonOf }
@@ -558,6 +560,9 @@ function splitArmy(r: Realm, o: Extract<Order, { kind: 'split' }>, lines: Report
     id: o.id, faction: a.faction, hero, mix: {}, equip: a.equip, morale: a.morale, at: a.at, march: null,
     ...(a.food !== undefined ? { food: a.food } : {}), ...(a.came !== undefined ? { came: a.came } : {}),
   }
+  const value = Math.floor((a.foodValue ?? 0) * taken / total)
+  b.foodValue = value
+  a.foodValue = (a.foodValue ?? 0) - value
   giveMen(b, part)
   r.armies[o.id] = b
   lines.push({ kind: 'split', army: a.id, id: o.id })
@@ -576,6 +581,10 @@ function mergeArmy(r: Realm, o: Extract<Order, { kind: 'merge' }>, lines: Report
   giveMen(b, { mix: a.mix, kit: kitOf(a) }) // 병종마다 무장째 더한다
   if (na + nb > 0) b.morale = (a.morale * na + b.morale * nb) / (na + nb)
   if (heroOf(r, b) === null) b.hero = a.hero
+  if (a.food !== undefined || b.food !== undefined) {
+    b.food = Math.floor(((a.food ?? 0) * na + (b.food ?? 0) * nb) / Math.max(1, na + nb))
+    b.foodValue = b.food > 0 ? (a.foodValue ?? 0) + (b.foodValue ?? 0) : 0
+  }
   delete r.armies[a.id]
   lines.push({ kind: 'merge', army: a.id, into: b.id })
   return true
@@ -816,6 +825,7 @@ function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]
   for (const o of orders) {
     if (o.kind === 'split') splitArmy(r, o, lines)
     else if (o.kind === 'merge') { if (!mergeArmy(r, o, lines)) later.push(o) }
+    else if (o.kind === 'rationStock') { const a = r.armies[o.army]; if (a !== undefined && a.faction === r.player) stockRations(r, a, o.fill) }
     else if (o.kind === 'draft') draftArmy(r, o, lines)
     else if (o.kind === 'disband') disbandArmy(r, o, lines)
     else if (o.kind === 'turnBack') turnBack(r, o, lines)
@@ -912,8 +922,14 @@ function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]): v
     left = Math.max(1, left - marchCut(r, a, ed)) // 수레바퀴모양 토기 (relics.ts) · 말 탄 군대
     // 군량 — 길 계절에 더해 몇 계절치를 챙기나. 더 챙길수록 곡식이 들고, 0 이면 닿자마자 바닥이다
     const extra = rationFor(r, a, o.ration, left)
-    if (extra > 0) stockOf(r, a.faction).grain -= rationCost(r, a, left, extra)
-    a.food = left + seasons(r, extra) // 군량은 턴으로 센다 (달 시계면 계절치 하나가 석 달)
+    const local = isolatedGarrison(r, a)
+    if (extra > 0) {
+      const cost = rationCost(r, a, left, extra)
+      if (local !== undefined) local.localGrain = (local.localGrain ?? 0) - cost
+      else stockOf(r, a.faction).grain -= cost
+    }
+    a.foodValue = (a.foodValue ?? 0) + (extra > 0 ? rationCost(r, a, left, extra) : 0)
+    a.food = rationTurns(r, a, left, extra) // 군량은 턴으로 센다 (달 시계면 계절치 하나가 석 달)
     a.march = { from: a.at, to, edge: ed.id, left, ambush: approach !== 'road', ...(approach !== 'road' && approach !== 'night' ? { approach } : {}), ...(why !== null ? { hard: why } : {}), ...(o.follow === true ? { follow: true } : {}), ...(o.adviser !== undefined && r.heroes[o.adviser]?.faction === a.faction ? { adviser: o.adviser } : {}), aim: owner }
   }
   // 칠 채비 — 떠나지 않고 제 자리에 모여 다음 턴에 그 길로 친다 (ai.ts poised · 지도가 「다음 달 친다」로 보여 준다). 달 시계에서만
@@ -954,7 +970,9 @@ export function rationCost(r: Realm, a: Army, left: number, extra: number = P.re
   const R = P.realm
   if (extra <= 0) return 0
   const full = headcount(forceOf(r, a)) * R.rationPerSoldier * R.rationPack * (left / perSeason(r) + R.rationReserve) // 길 턴은 계절치로
-  return Math.ceil(R.rationReserve > 0 ? (full * extra) / R.rationReserve : full)
+  const wanted = left + seasons(r, extra)
+  const share = monthly(r) && wanted > 0 ? Math.max(0, wanted - (a.food ?? 0)) / wanted : 1
+  return Math.ceil((R.rationReserve > 0 ? (full * extra) / R.rationReserve : full) * share)
 }
 
 /** 명령의 군량 → 더 챙길 계절 수 (옛 'light' 0 · 'full' 기본) */
@@ -973,12 +991,25 @@ export function rationExtra(want: Ration | undefined): number | undefined {
  */
 export function rationFor(r: Realm, a: Army, want: Ration | undefined, left: number): number {
   const R = P.realm
-  const grain = stockOf(r, a.faction).grain
+  const grain = rationGrainOf(r, a)
   if (want === undefined) return grain >= rationCost(r, a, left) * R.aiRationRich ? R.rationReserve : 0
   if (want === 'full') return grain >= rationCost(r, a, left) ? R.rationReserve : 0
   let n = rationExtra(want)!
   while (n > 0 && grain < rationCost(r, a, left, n)) n--
   return n
+}
+
+export function rationTurns(r: Realm, a: Army, travel: number, extra: number): number {
+  const packed = a.food ?? 0
+  const supplied = r.nodes[a.at]?.owner === a.faction
+    && (extra > 0 || (!monthly(r) && isolatedGarrison(r, a) === undefined))
+  return supplied ? Math.max(packed, travel + seasons(r, extra)) : packed
+}
+
+export function rationGrainOf(r: Realm, a: Army): number {
+  const local = isolatedGarrison(r, a)
+  if (local !== undefined) return local.localGrain ?? 0
+  return r.nodes[a.at]?.owner === a.faction ? stockOf(r, a.faction).grain : 0
 }
 
 /** 절벽 타기가 될 확률 — 적을수록 · 무예 높을수록 · 산사람이면 */
@@ -1060,6 +1091,13 @@ export function groupPower(
   return new Set(atks.map((x) => x.edge.id)).size >= 2 ? f * P.realm.pincer : f
 }
 
+/** 정면 승산과 전투가 같은 수비군 사기로 계산한다. 토벌의 효과는 전투 시작값에만 반영한다. */
+function settlementDefense(r: Realm, armies: readonly Army[], attacker: string, defender: string | undefined, node: RNode): Force {
+  const force = mergeForces(r, armies)
+  if (attacker !== r.player || defender !== node.owner) return force
+  const raid = raidDefenseAt(r, node)
+  return raid === null ? force : { ...force, morale: force.morale * (1 - raid.drop) }
+}
 /**
  * 정면으로 치면 친 쪽이 이길 확률 — 판정(fight)의 맞붙기 전 승률과 같은 셈. 기습·저격·길목 지킴·원군 물결은 뺀다 · 판을 바꾸지 않는다.
  * 우리 고을로 오는 적의 예고(warn.ts)가 쓴다 — 화면의 「지킬 가망」과 판정이 같은 셈이어야 한다 (ODDS · 보정 시험).
@@ -1077,7 +1115,7 @@ export function frontOdds(r: Realm, legs: readonly { army: Army; edge: REdge }[]
   if (standing.reduce((s, d) => s + headcount(forceOf(r, d)), 0) < 1) return 1
   const season = seasonOf(r)
   const atkF = mergeForces(r, legs.map((x) => x.army))
-  const defF = mergeForces(r, standing)
+  const defF = settlementDefense(r, standing, a.faction, defFaction, node)
   const fort = siegeFort(r, a.faction, node, fortMul(node, season))
   const fa = groupPower(r, legs.map((x) => ({ army: x.army, edge: x.edge, ambush: 'none' as const })), defF, fort) * atkScale
   const fd = power(defF, atkF, { fort, crossing: false, ambush: 'none', snipeAtk: 1, snipeDef: 1, edge: legs[0]!.edge.kind, ambushed: false, port: node.kind === 'port' }, 'def')
@@ -1162,9 +1200,21 @@ function markLesson(r: Realm, a: Side, d: Side): void {
   if (r.region !== 'tutorial' && (a.lesson === true || d.lesson === true) && a.hero !== null && d.hero !== null) r.lessonDone = true
 }
 
+function lineArt(h: Hero): Art | undefined {
+  return canVanguard(h) ? 'vanguard' : relicHas(h, 'chant') ? 'rite' : heroArt(h)
+}
+
+/** 실제로 군대를 이끄는 장수의 지형 특기와 그 군대가 밟는 길. */
+export function terrainCommandOf(hero: Hero, army: Pick<Army, 'mix'>, via: EdgeKind | undefined, art = lineArt(hero)): NonNullable<Side['hero']>['terrainCommand'] {
+  const role = hasTrait(hero, 'mountain') ? 'mountain' : hasTrait(hero, 'river') ? 'river' : undefined
+  if (art !== 'ambush' || !role) return undefined
+  const approach = via === 'pass' ? 'mountain' : via === 'ford' ? 'river' : null
+  return { role, mix: army.mix, approach }
+}
+
 export function sideOf(
   r: Realm, armies: readonly Army[], f: Force, F: number, faction: string,
-  o: { water: boolean; edge?: EdgeKind; fire: boolean; flank: boolean; seen: boolean; moraleBonus?: number; captureBonus?: number; terrain?: Terrain },
+  o: { water: boolean; edge?: EdgeKind; fire: boolean; flank: boolean; seen: boolean; moraleBonus?: number; captureBonus?: number; terrain?: Terrain; routes?: ReadonlyMap<string, EdgeKind> },
 ): Side {
   const hs = sideHeroes(r, armies)
   const h = hs[0] ?? null
@@ -1173,10 +1223,13 @@ export function sideOf(
     // 잔무늬거울 — 비기가 진중 굿이 되고 굿의 사기가 오른다 · 팔주령 — 지는 합에서 사기가 덜 꺾인다 (relics.ts)
     const chant = relicHas(x, 'chant')
     const breakthrough = x.faction === r.player && canVanguard(x)
-    const art = canVanguard(x) ? 'vanguard' : chant ? 'rite' : heroArt(x)
+    const art = lineArt(x)
+    const army = armies.find(a => a.hero === x.id)
+    const terrainCommand = army ? terrainCommandOf(x, army, o.routes?.get(army.id) ?? o.edge, art) : undefined
     const steady = relicMul(x, 'steady')
     const wake = wakeOf(r, x)
     return {
+      ...(terrainCommand ? { terrainCommand } : {}),
       ...(breakthrough ? { breakthrough: true as const } : {}),
       id: x.id, mu: x.mu, ryak: x.ryak, coward: hasTrait(x, 'coward'), ...(art !== undefined ? { art } : {}), ...styleOf(x), ...(duel > 0 ? { duel } : {}),
       ...(chant ? { chant: relicMul(x, 'chant') } : {}), ...(steady !== 1 ? { steady } : {}), ...(wake !== null ? { wake } : {}), ...(wake !== null && trueWakeOf(r, x) ? { trueWake: true as const } : {}),
@@ -1613,7 +1666,7 @@ function fight(
   const xMul = zone === 'head' ? R.snipeHead : zone === 'body' ? R.snipeBody : zone === 'drum' ? R.snipeDrum : 1
   const capShot = zone === 'leg' ? R.captureLegShot : zone === 'body' ? R.captureBodyShot : 0
   const atkF = mergeForces(r, atks)
-  const defF = mergeForces(r, standing)
+  const defF = settlementDefense(r, standing, a.faction, defFaction, node)
   // 도읍 에우기(이서) — 남의 도읍을 칠 때 성의 덤을 덜 받는다 (hooks.siegeFort)
   const fort0 = siegeFort(r, a.faction, node, fortMul(node, season))
   const fort = overWall ? 1 : won.length > 0 ? Math.pow(fort0, R.apRidgeFort) : fort0
@@ -1667,7 +1720,7 @@ function fight(
   const reliefD = lateD.length > 0 && standing.length > lateD.length ? { relief: { mix: mergeForces(r, lateD).mix, at: R.reliefRound } } : {}
   const sa = knowFoe(lateHeroes({ ...sideOf(r, atks, atkF, fa, a.faction, {
     water, edge: edgeKind, fire, flank: flankWon, seen: freshSight(r, a.faction, node.id), moraleBonus: atkBonus + atkCustom,
-    captureBonus: playerIsAtk ? capShot : 0, terrain: atkTerrain,
+    captureBonus: playerIsAtk ? capShot : 0, terrain: atkTerrain, routes: new Map(legs.map(leg => [leg.army.id, leg.edge.kind])),
   }), ...reliefA }, lateA), knewA)
   const sd = knowFoe(lateHeroes({ ...sideOf(r, standing, defF, fd, defFaction, {
     water, edge: edgeKind, fire, flank: false, seen: ambush !== 'success', moraleBonus: defBonus,
@@ -1851,7 +1904,7 @@ function resolveMarches(
   const marching = byId(Object.values(r.armies).filter((a) => a.march !== null))
   for (const a of marching) {
     a.march!.left -= 1
-    if (a.food !== undefined) a.food -= 1 // 길 위에서 군량을 먹는다
+    if (a.food !== undefined) spendFieldFood(r, a, lines)
   }
   for (const g of arrivalGroups(marching.filter((a) => a.march!.left <= 0))) {
     // 앞의 싸움에서 흩어진 군대 · 지키는 원군으로 이미 들어간 군대는 빠진다
@@ -1910,27 +1963,38 @@ function resolveMarches(
  * 군량 (형: "식량은 어떻게 챙겨가고 보급은 어떻게" 2026-10-19) — 제 땅·동맹 땅에 머무는 군대는 보급이 닿아 다시 찬다.
  * 남의 땅·빈땅에 머무는 군대는 계절마다 먹고, 떨어지면 사기가 꺾이고 사람이 빠진다. 길 위의 군대는 resolveMarches 가 먹인다.
  */
-function stepFood(r: Realm, lines: ReportLine[]): void {
+function spendFieldFood(r: Realm, a: Army, lines: ReportLine[]): void {
   const R = P.realm
+  if ((a.food ?? 0) > 0) {
+    const food = a.food!
+    a.food = food - 1
+    a.foodValue = Math.floor((a.foodValue ?? 0) * a.food / food)
+    return
+  }
+  a.food = 0
+  const before = headcount(forceOf(r, a))
+  const morale = a.morale
+  scaleMix(a, 1 - R.rationHungryLoss / perSeason(r))
+  a.morale = Math.max(Math.min(R.moraleFloor, morale), morale - R.rationHungryMorale / perSeason(r))
+  lines.push({ kind: 'hungry', army: a.id, lost: Math.max(0, before - headcount(forceOf(r, a))), morale: Math.round((a.morale - morale) * 100), ...(r.nodes[a.at]?.owner === a.faction && a.march === null ? { node: a.at } : {}) })
+}
+
+function stepFood(r: Realm, lines: ReportLine[], fedOnRoad: ReadonlySet<string>): void {
+  const networks = new Map<string, Set<string>>()
   for (const a of byId(Object.values(r.armies))) {
     if (a.march !== null) continue
     const owner = r.nodes[a.at]?.owner ?? null
-    if (allied(r, a.faction, owner)) {
-      delete a.food
+    if (owner === a.faction || (!monthly(r) && allied(r, a.faction, owner))) {
+      if (!networks.has(a.faction)) networks.set(a.faction, supplyNetwork(r, a.faction))
+      if (!monthly(r) && isolatedGarrison(r, a, networks.get(a.faction)) === undefined) { delete a.food; delete a.foodValue }
       continue
     }
-    if (a.food === undefined) a.food = seasons(r, R.rationReserve)
-    a.food -= 1
-    if (a.food >= 0) continue
-    a.food = 0
-    const before = headcount(forceOf(r, a))
-    scaleMix(a, 1 - R.rationHungryLoss / perSeason(r)) // 계절치 몫 — 달 시계면 달마다 셋으로 나눠
-    a.morale = Math.max(R.moraleFloor, a.morale - R.rationHungryMorale / perSeason(r))
-    lines.push({ kind: 'hungry', army: a.id, lost: Math.max(0, before - headcount(forceOf(r, a))) })
+    if (fedOnRoad.has(a.id)) continue
+    if (a.food === undefined) a.food = seasons(r, P.realm.rationReserve)
+    spendFieldFood(r, a, lines)
   }
   for (const a of Object.values(r.armies)) if (headcount(forceOf(r, a)) < 1) delete r.armies[a.id]
 }
-
 /**
  * 기습 낌새 (형: "기습에 대비하거나" — 2026-10-18) — 우리 고을로 기습해 오는 보인 행군을 알아챘나.
  * 그 고을의 경계가 높을수록, 기습하는 장수의 략이 낮을수록 잘 챈다. 못 채면 그냥 행군으로 보인다.
@@ -2068,12 +2132,13 @@ export function advance(
   const led: Record<string, Tactic> = { ...tactics }
   for (const o of orders) if (o.kind === 'command' && led[o.key] === undefined) led[o.key] = { cmds: o.cmds, ...(o.fieldOrders !== undefined ? {fieldOrders:o.fieldOrders, ...(o.fieldCapture !== undefined ? {fieldCapture:o.fieldCapture} : {})} : {}), ...(o.dusk !== undefined ? { dusk: o.dusk } : {}) }
   const menBefore = menByFaction(r)
+  const fedOnRoad = new Set(Object.values(r.armies).filter(a => a.march !== null && a.food !== undefined).map(a => a.id))
   resolveMarches(r, snipes, led, lines, fought) // 3 · 4 · 5
   rallyMerge(r, lines) // 5 끝 — 집결이 닿은 고을의 장수 없는 군대를 하나로
   noteWarDead(r, menBefore) // 5 끝 — 달 시계: 싸움에서 잃은 사람 장부 (AI 징병 상한 · rout.ts)
   noteBeaten(r, lines) // 5 끝 — 달 시계: 연달아 진 AI 나라는 새 출정을 쉰다 (rout.ts)
   stepParties(r, lines) // 5 — 개척단이 한 턴 간다 · 빈땅에 닿으면 마을 · 적 곁이면 흩어진다
-  stepFood(r, lines) // 5 끝 — 남의 땅에 머무는 군대가 군량을 먹는다
+  stepFood(r, lines, fedOnRoad) // 5 끝 — 남의 땅에 머무는 군대가 군량을 먹는다
   stepSites(r, seasonOf(r), lines, perSeason(r)) // 5 끝 — 주인 없는 철광·포구: 달마다 쌓이고, 머무는 군대의 나라가 다 찬 몫을 거둔다 (형 11-05)
   sweepHeroes(r, lines) // 5 끝 — 잃은 고을에 혼자 있던 장수는 물러나거나 잡힌다
   // 계절마다 한 번 도는 일 — 달 시계면 그 계절의 마지막 달에만 (TIME-TABLE §3). 계절 단위 수치(params)를 그대로 쓴다.
@@ -2092,8 +2157,26 @@ export function advance(
     healWarDead(r) // 9 — 잃은 사람 장부가 아문다 (달 시계 · rout.ts)
     stepHeroes(r, lines) // 9 — 회유 · 맡은 고을의 경계·철 · 떠돌이
   }
+  if (monthly(r)) {
+    const networks = new Map<string, Set<string>>()
+    for (const a of byId(Object.values(r.armies))) {
+      if (a.march !== null || r.nodes[a.at]?.owner !== a.faction) continue
+      if (!networks.has(a.faction)) networks.set(a.faction, supplyNetwork(r, a.faction))
+      const net = networks.get(a.faction)!
+      const town = isolatedGarrison(r, a, net)
+      stockRations(r, a, true, !fedOnRoad.has(a.id), net)
+      if (!fedOnRoad.has(a.id)) spendFieldFood(r, a, lines)
+      if (end && (a.food ?? 0) >= perSeason(r) && a.morale < 1) {
+        const before = a.morale
+        a.morale = Math.min(1, a.morale + P.realm.fedMorale)
+        lines.push({ kind: 'supply', faction: a.faction, node: town?.id ?? r.factions[a.faction]!.capital, grain: town?.localGrain ?? stockOf(r, a.faction).grain, lost: 0, morale: Math.round((a.morale - before) * 100), ...(town !== undefined ? { isolated: true } : {}) })
+      }
+      if (headcount(forceOf(r, a)) < 1) delete r.armies[a.id]
+    }
+  }
+  stepMalgalRaid(r, lines) // 9 — 행군으로 모인 병력과 예고했던 조건으로 국경 습격을 판정한다
   stepServed(r) // 9 — 함께한 턴 (정 칸의 「함께한 지 n달」)
-  stepSpirit(r, lines) // 9 — 소도의 신령에게 대신 간 장수가 돌아온다
+  stepSpirit(r, lines) // 9 — 소도 토벌에서 돌아오거나, 시간이 지나면 다른 나라가 먼저 잡는다
   stepExpeditions(r, lines) // 9 — 돌아온 원정이 짐을 푼다
   expireRelations(r, lines) // 9
   if (end) {

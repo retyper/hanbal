@@ -6,17 +6,18 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { GOLDEN_N, POLICIES, goldenA, goldenB, RUNS, RUNS_MONTH } from './battle-golden-kit.ts'
 
+// 12-19 B·C: 군량·징병·월말 보고 개편의 결과를 기록했다. A의 독립 전투 결과와 B·C의 전투 수는 유지된다.
 // 12-15 B·C 의 mahan 2 · jumong 1 은 첫 일터 한 달(P.realm.workFirstTurns 3→1) 때문에 다시 구웠다 — 그 값을 3 으로 돌리면 옛 값과 같다
 const GOLDEN: Record<string, string> = {
   'A auto': '459e7134 oc[draw:31,lose:56,rout:109,routed:38,win:66] ew[captured:69,draw:31,morale:69,retreat:3,share:116,withdraw:12]',
   'A good': '2b74986 oc[draw:23,lose:28,rout:179,routed:27,win:43] ew[captured:89,draw:23,morale:122,share:50,withdraw:16]',
   'A still': 'c6eeb3a1 oc[draw:41,lose:57,rout:97,routed:28,win:77] ew[captured:13,draw:41,morale:108,share:128,withdraw:10]',
-  'B tutorial 1': '43ebba64 fd418ee7 ours:2',
-  'B mahan 2': '82e043f3 eac20559 ours:19',
-  'B jumong 1': '117a4c89 560db5b1 ours:7',
-  'C tutorial 1': 'c11af2bd 24b723e1 ours:2',
-  'C mahan 2': 'ee2f7010 43461f8c ours:3',
-  'C jumong 1': 'fb4ced86 423fa14d ours:4',
+  'B tutorial 1': '43ebba64 cbdcbda2 ours:2',
+  'B mahan 2': '450deb89 4d15d3ca ours:19',
+  'B jumong 1': 'f7d6d6bf d3a40576 ours:7',
+  'C tutorial 1': 'b5b759af a1f2d19f ours:2',
+  'C mahan 2': 'ba27f4b7 b3756821 ours:3',
+  'C jumong 1': '53e41aee 2011854c ours:4',
 }
 
 for (const p of POLICIES) {

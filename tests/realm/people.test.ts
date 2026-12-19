@@ -83,15 +83,16 @@ describe('군량 — 더 챙길 계절 수', () => {
 
   it('행군에 실린다 — 군량 = 길 계절 + 더 챙긴 계절 (길에서 한 계절 먹는다)', () => {
     const r = byeonhanMini(3)
-    r.stock['us']!.grain = 100000
-    // 두 계절 걸리는 고갯길 — 한 계절 지나도 아직 길 위다
-    const ed = Object.values(r.edges).find((e) => e.kind === 'pass')!
-    r.armies['a-us']!.at = ed.a
-    const two = advance(r, [{ kind: 'march', army: 'a-us', edge: ed.id, ambush: false, ration: 2 }]).next
-    const zero = advance(r, [{ kind: 'march', army: 'a-us', edge: ed.id, ambush: false, ration: 0 }]).next
-    assert.ok(two.armies['a-us']!.march !== null)
-    assert.equal((two.armies['a-us']!.food ?? 0) - (zero.armies['a-us']!.food ?? 0), 2)
-    assert.ok(two.stock['us']!.grain < zero.stock['us']!.grain)
+    r.stock['guya']!.grain = 100000
+    // 구야가 장악한 고갯길. 구야 마을에서 비축분을 싣고 떠난다.
+    const army = 'a-guya-1'
+    const ed = r.edges['e11']!
+    r.armies[army]!.at = ed.a
+    const two = advance(r, [{ kind: 'march', army, edge: ed.id, ambush: false, ration: 2 }]).next
+    const zero = advance(r, [{ kind: 'march', army, edge: ed.id, ambush: false, ration: 0 }]).next
+    assert.ok(two.armies[army]!.march !== null)
+    assert.equal((two.armies[army]!.food ?? 0) - (zero.armies[army]!.food ?? 0), 2)
+    assert.ok(two.stock['guya']!.grain < zero.stock['guya']!.grain)
   })
 })
 

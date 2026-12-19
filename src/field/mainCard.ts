@@ -51,6 +51,12 @@ const CSS = `
 #fd-help .fd-mv{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:16px}
 #fd-help .fd-mv img{width:34px;height:34px;object-fit:contain}
 #fd-help .fd-mv.beats{gap:4px;margin-top:8px}
+#fd-help .fd-guide-goal{margin:0;font-size:clamp(15px,2.1vw,19px);line-height:1.25;color:#ffe5a3}
+#fd-help .fd-guide-start{margin:5px 0 0;font-size:clamp(13px,1.7vw,16px);line-height:1.35}
+#fd-help .fd-guide-details{display:grid;gap:7px;margin:10px 0 4px;font-size:14px;line-height:1.4}
+#fd-help .fd-guide-details div{min-width:0}
+#fd-help .fd-guide-details dt{font-weight:700;color:#ffe5a3}
+#fd-help .fd-guide-details dd{margin:2px 0 0}
 #fd-help .x{margin:6px 0 0;font-size:12px;color:#f3ecd8aa}
 #fd-help.big.fd-hmvp{inset:calc(58px + env(safe-area-inset-top)) 0 auto 0;align-items:flex-start;padding:0 calc(var(--fd-miniw,0px) + 24px) 0 calc(12px + env(safe-area-inset-left))}
 #fd-help.big.fd-hmvp .card{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;padding:4px 10px;max-width:min(980px,100%);background:#10140dd9}
@@ -116,43 +122,86 @@ function mvpCardHtml(base: string, touch: boolean): string {
   return row(pick) + row(order) + row(pause) + `<div class="fd-mv beats">${beats}</div>`
 }
 
-export function mountHelp(root: HTMLElement, base: string, mvp = false, briefing = () => ''): Help {
+/** 캠페인에서는 준비 화면에 당장 할 일만, ? 안에는 조작과 지형 설명을 둔다. */
+function fillCampaignHelp(card: HTMLElement, brief: HelpBriefing, touch: boolean, compact: boolean, notes: readonly string[]): void {
+  const text = (tag: 'h2' | 'p', name: string, value: string): HTMLElement => {
+    const el = document.createElement(tag)
+    el.className = name
+    el.textContent = value
+    return el
+  }
+  card.replaceChildren(text('h2', 'fd-guide-goal', brief.goal || t('field.guide.engage')))
+  const command = t(touch ? 'field.guide.commandTouch' : 'field.guide.commandMouse')
+  card.append(text('p', 'fd-guide-start', compact ? brief.firstOrder ?? command : command))
+  if (compact) return
+
+  const details = document.createElement('dl')
+  details.className = 'fd-guide-details'
+  const add = (name: string, lines: readonly string[]): void => {
+    const row = document.createElement('div')
+    const title = document.createElement('dt')
+    title.textContent = name
+    row.append(title)
+    for (const line of lines) {
+      const item = document.createElement('dd')
+      item.textContent = line
+      row.append(item)
+    }
+    details.append(row)
+  }
+  add(t('field.guide.orders'), [t(touch ? 'field.guide.ordersTouch' : 'field.guide.ordersMouse')])
+  if (notes.length) add(t('field.guide.terrain'), notes)
+  card.append(details, text('p', 'x', t('field.guide.close')))
+}
+
+interface HelpBriefing {
+  goal: string
+  firstOrder?: string
+}
+
+export function mountHelp(root: HTMLElement, base: string, mvp: boolean, briefing: (touch: boolean) => HelpBriefing, onDismiss: () => void, terrainNotes: () => readonly string[], campaign: boolean): Help {
   const style = document.createElement('style')
   style.textContent = CSS
   document.head.append(style)
   const box = document.createElement('div')
   box.id = 'fd-help'; box.hidden = true
-  if (mvp) box.classList.add('fd-hmvp') // 시험판: 준비 화면의 조작표는 위 띠 밑에 납작하게 (판 가운데를 가리지 않게)
+  if (mvp) box.classList.add('fd-hmvp') // 준비 화면 조작표는 윗 띠 밑에 둔다.
+  if (campaign) box.classList.add('fd-hcampaign')
   const card = document.createElement('div')
   card.className = 'card'
   box.append(card)
   root.append(box)
   let built = ''
   let flyTimer = 0
-  const fill = (): void => {
+  const fill = (compact: boolean): void => {
     const touch = root.classList.contains('touch')
-    const brief = briefing()
-    const key = (touch ? 't' : 'p') + brief
+    const brief = briefing(touch)
+    const notes = compact ? [] : terrainNotes()
+    const key = JSON.stringify([touch, brief, notes, compact])
     if (key === built) return
     built = key
-    card.innerHTML = `${brief ? '<strong class="fd-brief">'+brief+'</strong>' : ''}${mvp ? mvpCardHtml(base, touch) : cardHtml(base, touch)}<p class="x">${t('field.help.close', { k: keyLabel(KEYS.help[0] ?? '') })}</p>`
+    if (campaign) {
+      fillCampaignHelp(card, brief, touch, compact, notes)
+      return
+    }
+    card.innerHTML = `${brief.goal ? '<strong class="fd-brief">'+brief.goal+'</strong>' : ''}${mvp ? mvpCardHtml(base, touch) : cardHtml(base, touch)}<p class="x">${t('field.help.close', { k: keyLabel(KEYS.help[0] ?? '') })}</p>`
   }
   const stop = (): void => { clearTimeout(flyTimer); box.classList.remove('fly') }
-  box.addEventListener('pointerdown', e => { if (box.classList.contains('big')) return; e.stopPropagation(); box.hidden = true })
+  box.addEventListener('pointerdown', e => { if (box.classList.contains('big')) return; e.stopPropagation(); box.hidden = true; onDismiss() })
   return {
     toggle() {
       stop()
       const wasBig = box.classList.contains('big') && !box.hidden
       box.classList.remove('big')
-      fill()
+      fill(false)
       box.hidden = wasBig ? false : !box.hidden
     },
     close() { stop(); box.hidden = true; box.classList.remove('big') },
     isOpen() { return !box.hidden && !box.classList.contains('big') },
     big(show) {
       if (show) {
-        if (!box.hidden) { fill(); return }
-        stop(); fill(); box.classList.add('big'); box.hidden = false
+        if (!box.hidden) { if (box.classList.contains('big')) fill(true); return }
+        stop(); fill(true); box.classList.add('big'); box.hidden = false
         return
       }
       if (!box.classList.contains('big') || box.hidden || box.classList.contains('fly')) return

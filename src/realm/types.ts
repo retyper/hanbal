@@ -80,6 +80,8 @@ export interface RNode {
   foundedBy?: string
   /** 주인 없는 철광·포구에 쌓인 것 — 군대가 밟으면 그 나라가 거둔다 (economy.stepSites · 형 11-05) */
   stash?: Partial<Record<Good, number>>
+  /** 도읍과 길이 끊긴 동안 이 고을에 쌓인 곡식 */
+  localGrain?: number
 }
 
 export interface REdge {
@@ -554,6 +556,7 @@ export interface RoundOrder {
  * 화면은 이것으로 "우리 기병 120이 왼쪽으로 돌아 적 궁수를 쳤다. 적 궁수 30이 쓰러졌다" 를 짓는다 (prose.roundStory)
  */
 export interface Act {
+  readonly terrainSupport?: import('../field/types.ts').TerrainRole
   readonly breakthrough?: import('./vanguard.ts').Breakthrough
   readonly s: 'a' | 'd'
   readonly g: Grp | 'lead'
@@ -794,6 +797,8 @@ export interface Army {
   march: March | null
   /** 남은 군량 (계절치) — 제 땅·동맹 땅에선 다시 찬다. 없으면 넉넉한 것으로 본다 (옛 판) */
   food?: number
+  /** 남은 군량의 유상 곡식. 옛 저장에서 없으면 되돌릴 곡식은 없다. */
+  foodValue?: number
   /** 이 고을에 닿은 계절 — 같은 계절에 적이 들이치면 원군으로 늦게 붙는다 (season.fight) */
   came?: number
   /** 동맹에게 빌려준 군대 — `to` 나라의 `node` 고을로 가서 `until` 계절까지 머물며 지킨다 (diplomacy troops). 그동안 AI 가 마음대로 안 움직인다 */
@@ -1047,9 +1052,11 @@ export interface Realm {
   /** 진위를 잡았을 때 열린 을음의 설화. 판에서 한 번 기록한다. */
   jinwiTale?: 'open' | 'won'
   /** 열전 표적을 깨서 평정한 고을 — 고을 id · 깬 턴 · 스테이지 · 장수 (raid-bounty.ts · 형 11-22) · 지도에 깃발 · 옛 저장에는 없다 */
-  raidWins?: { readonly node: string; readonly t: number; readonly stage: 'forest' | 'ford' | 'palisade' | 'snow' | 'fortress'; readonly hero: string }[]
-  /** 소도의 신령 (spirit.ts) — 잡은 수 · 마지막으로 잡은 턴 · 마지막 신령 · 대신 간 장수. 옛 저장에는 없다 */
-  spirits?: { readonly n: number; readonly t: number; readonly last?: 'forest' | 'ford' | 'palisade'; readonly trip?: { readonly hero: string; readonly stage: 'forest' | 'ford' | 'palisade'; readonly from: number; readonly army?: string } }
+  raidWins?: { readonly node: string; readonly t: number; readonly stage: 'forest' | 'ford' | 'palisade' | 'snow' | 'fortress'; readonly hero: string; readonly defender?: string }[]
+  /** 소도의 신령 (spirit.ts) — 잡은 수 · 마지막으로 잡은 턴 · 마지막 신령 · 깃든 신령과 경쟁 · 대신 간 장수. 옛 저장에는 없다 */
+  spirits?: { readonly n: number; readonly t: number; readonly last?: 'forest' | 'ford' | 'palisade'; readonly active?: import('./spirit.ts').SpiritPresence; readonly trip?: { readonly hero: string; readonly stage: 'forest' | 'ford' | 'palisade'; readonly from: number; readonly army?: string; readonly node?: string } }
+  /** 3장 말갈 습격. 없으면 예고 전, null이면 이 판에서 끝난 사건. */
+  malgalRaid?: import('./malgal-raid.ts').MalgalRaid | null
   /** 다음 상단이 올 턴 — 나라마다 */
   marketNext?: Record<string, number>
   /**
@@ -1082,6 +1089,7 @@ export type Order =
   | { readonly kind: 'goal'; readonly army: string; readonly node: string | null; readonly rally?: boolean }
   /** 서 있는 고을을 친다 — 동맹을 깨는 등으로 그 땅이 싸울 땅이 됐을 때, 길을 나서지 않고 그 자리에서 (형 10-24) */
   | { readonly kind: 'assault'; readonly army: string }
+  | { readonly kind: 'rationStock'; readonly army: string; readonly fill: boolean }
   /** 칠 채비 — 이번 달엔 떠나지 않고 모여, 다음 달 이 길로 친다 (Army.strike · AI 만 낸다 · 달 시계) */
   | { readonly kind: 'poise'; readonly army: string; readonly edge: string; readonly ambush: boolean; readonly est?: number }
   /** 전장에서 직접 내린 명령 — 그 판(key)의 라운드마다 (advance 가 tactics 로 받는다 · 판 기록에 남아 다시 돌려도 같다) */
@@ -1233,7 +1241,7 @@ export type ReportLine =
   /** 막힌 길 — lost 가 있으면 억지로 떠나 그만큼 잃었다 (2026-10-19 부터). 없으면 옛 보고: 떠나지 못했다 */
   | { readonly kind: 'blocked'; readonly army: string; readonly edge: string; readonly why: 'winterPass' | 'summerFord'; readonly lost?: number }
   /** 군량이 떨어졌다 — 사기가 꺾이고 lost 명이 빠졌다 */
-  | { readonly kind: 'hungry'; readonly army: string; readonly lost: number }
+  | { readonly kind: 'hungry'; readonly army: string; readonly lost: number; readonly morale?: number; readonly node?: string }
   /**
    * 진 군대가 흩어졌다 (달 시계 · FOCUS C) — 싸움 뒤 lost 명이 달아났다. wiped 면 군대가 다 흩어졌다:
    * cut 이면 물러날 곳이 끊겨 섬멸됐다(아니면 남은 사람이 너무 적었다). by = 이긴 나라. 섬멸된 군대를 이끈 장수가 있었으면 hero 와 그 운명
@@ -1326,6 +1334,7 @@ export type ReportLine =
   | { readonly kind: 'scale'; readonly faction: string; readonly good: Good; readonly n: number; readonly grain: number; readonly buy: boolean }
   | { readonly kind: 'wish'; readonly faction: string; readonly reward: 'hero' | 'news' | 'famed'; readonly who: string; /** 후반 큰 주문의 덤 — 곡식으로 돌려받은 양 */ readonly back?: number }
   | { readonly kind: 'cohabit'; readonly faction: string; readonly hero: string; readonly with: string; readonly to: string }
+  | { readonly kind: 'supply'; readonly faction: string; readonly node: string; readonly grain: number; readonly lost: number; readonly morale: number; readonly isolated?: true }
   | { readonly kind: 'hunger'; readonly faction: string; /** 굶어 흩어진 군사 수 */ readonly fled?: number }
   | { readonly kind: 'envoy'; readonly from: string; readonly to: string; readonly ask: EnvoyAsk; readonly accepted: boolean; readonly why?: Why; readonly about?: string; readonly hero?: string; readonly node?: string }
   /** 화친·동맹을 맺어 상대 땅으로 가던 군대가 발길을 돌렸다 — `node` 는 가려던 고을 */
@@ -1375,7 +1384,10 @@ export type ReportLine =
   /** 청에 답했다 (답이 없어 거절로 친 것도) */
   | { readonly kind: 'answered'; readonly ask: string; readonly yes: boolean; readonly from: string; readonly askKind: AskKind }
   /** 대신 보낸 장수가 소도의 신령을 잡고 돌아왔다 (spirit.ts) */
-  | { readonly kind: 'spirit'; readonly faction: string; readonly hero: string; readonly stage: 'forest' | 'ford' | 'palisade'; readonly grain: number; readonly iron: number }
+  | { readonly kind: 'spirit'; readonly faction: string; readonly hero: string; readonly stage: 'forest' | 'ford' | 'palisade'; readonly grain: number; readonly iron: number; readonly effects?: readonly import('./raid-news.ts').RaidNewsChange[] }
+  | { readonly kind: 'spirit-rival'; readonly faction: string; readonly node: string; readonly stage: 'forest' | 'ford' | 'palisade'; readonly grain: number; readonly iron: number; readonly effects?: readonly import('./raid-news.ts').RaidNewsChange[] }
+  | { readonly kind: 'malgal-warning'; readonly raid: import('./malgal-raid.ts').MalgalRaid }
+  | { readonly kind: 'malgal-result'; readonly faction: string; readonly node: string; readonly outcome: 'held' | 'looted' | 'cancelled'; readonly grain: number; readonly iron: number; readonly households: number }
   /** 경계 강화 */
   | { readonly kind: 'guard'; readonly faction: string; readonly node: string }
   /**
@@ -1477,6 +1489,8 @@ export type ReportLine =
   | {
       readonly kind: 'card'; readonly faction: string; readonly card: CardKind; readonly pick: 0 | 1 | 2; readonly grand?: true; readonly why?: QuarrelWhy
       readonly grain?: number; readonly iron?: number; readonly hh?: number; readonly good?: boolean; readonly hero?: string; readonly node?: string
+      readonly harvest?: number; readonly morale?: number; readonly foeMorale?: number; readonly favor?: number; readonly bond?: number
+      readonly watch?: number; readonly joined?: string
       /** 바다도적 막기에서 막은 물결 수 (손으로 쏜 판) */
       readonly held?: number
       /** 물결 셋을 흠 없이 막아 두목을 사로잡았다 (쇠 곱절) */

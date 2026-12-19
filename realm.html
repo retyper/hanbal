@@ -52,6 +52,7 @@
       html.booting #splash > * { visibility: hidden; animation: none; }
       /* 제작사 영상 — 아래 body 첫 스크립트가 바로 틀고 boot.ts 가 이어받는다 */
       #bootcards { position: fixed; inset: 0; z-index: 10000; background: #000; }
+      #bootcards, #bootcards * { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
       #bootcards video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
     </style>
     <script>

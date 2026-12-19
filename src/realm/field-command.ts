@@ -5,8 +5,8 @@ import { heroGap2, runField, sideMorale } from '../field/sim.ts'
 import { P } from '../tune/params.ts'
 import { roll } from '../core/rng.ts'
 import { dist2 } from '../field/num.ts'
-import { GRPS, KIND_GRP, type FieldState, type UnitKind, type LiveReinf, type LiveSetup, type LiveSide } from '../field/types.ts'
-import { groupMen, type Side, type FightResult } from './tactics.ts'
+import { GRPS, KIND_GRP, type FieldState, type OfficerTroops, type UnitKind, type LiveReinf, type LiveSetup, type LiveSide } from '../field/types.ts'
+import { groupMen, heroesOf, riverGuideMen, type Side, type FightResult } from './tactics.ts'
 import { fate, type Outcome } from './battle.ts'
 import { fieldGrade } from './field-grade.ts'
 import { siteSeasons } from '../field/scenario.ts'
@@ -25,7 +25,7 @@ export interface FieldMission {
 }
 export interface CampaignFrame extends HTMLIFrameElement {
   /** heroStrips: 장수 id → 전투 띠 이름(본편 generalSprite · 각성 모습 포함 · 그림에만) — art.ts 를 여기서 부르면 순환 참조라 본편 화면이 채운다 */
-  campaignBattle?: {mission:FieldMission; nations:[string,string]; heroStrips?:Readonly<Record<string,string>>; duelSides?:Readonly<Record<string,DuelSide>>; duelTier?:number; duelBg?:string; practice?:true; finish:(orders:string, capture?:boolean)=>void}
+  campaignBattle?: {mission:FieldMission; nations:[string,string]; heroStrips?:Readonly<Record<string,string>>; heroNames?:Readonly<Record<string,string>>; duelSides?:Readonly<Record<string,DuelSide>>; duelTier?:number; duelBg?:string; practice?:true; finish:(orders:string, capture?:boolean)=>void}
 }
 type FrameBattle = NonNullable<CampaignFrame['campaignBattle']>
 
@@ -41,6 +41,18 @@ export function fieldEndButton(c: FrameBattle | undefined): 'field.again' | 'fie
 export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta,militia:number): FieldMission | undefined {
   if ((!a.player && !d.player) || (ground.water && !(ground.field && ground.nodeKind === 'field'))) return
   const defender = a.player ? 1 : 0
+  function officerTroops(h: NonNullable<Side['hero']>, kind?: UnitKind): OfficerTroops[] {
+    const command = h.terrainCommand
+    if (!command || ground.water) return []
+    const groups = command.role === 'river' ? ['front', 'bows'] as const : ['front'] as const
+    const eligible = riverGuideMen(command.mix)
+    return groups.flatMap(group => {
+      const men = kind === undefined
+        ? eligible[group]
+        : kind !== 'militia' && KIND_GRP[kind] === group ? command.mix[kind] ?? 0 : 0
+      return men > 0 ? [{hero:h.id, role:command.role, group, men}] : []
+    })
+  }
   const army = (s:Side,levy:number): LiveSide => {
     const h = s.hero, art = h?.art
     const {boat = 0, ...land} = s.mix
@@ -49,6 +61,8 @@ export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta
     if (kinds.militia) kinds.spear = (kinds.spear ?? 0)-kinds.militia
     return {men:groupMen(s.mix),kinds,F:s.F,morale:Math.round(1000*Math.max(0,Math.min(1,s.morale+(s.moraleBonus ?? 0)))),
       hero:h ? {id:h.id,mu:h.mu*10,tong:(r.heroes[h.id]?.tong ?? h.mu)*10,art:art === 'stand' || art === 'shout' || art === 'snipe' || art === 'vanguard' ? art : 'none'} : null,
+      ...(s.aides?.length ? {aides:s.aides.map(h => h.id)} : {}),
+      ...(heroesOf(s).some(h => h.terrainCommand) ? {officers:heroesOf(s).flatMap(h => officerTroops(h))} : {}),
       seen:s.seen,player:s.player,form:0}
   }
   // Keep a late army together. Infantry, archers and horsemen of the same wave
@@ -60,7 +74,9 @@ export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta
     if (!relief) continue
     const kinds = Object.entries(relief.mix).filter(([,n])=>n>0)
     for (const [k,n] of kinds) {
+      const officers = k === 'boat' ? [] : (relief.heroes ?? []).flatMap(h => officerTroops(h, k as UnitKind))
       waves.push({side,kind:k === 'boat' ? 'spear' : k as UnitKind,men:n,sec:relief.at*P.field.timeSec,callSec:0,edge:1,
+        ...(officers.length ? {officers} : {}),
         ...(!ground.water && side === 0 && kinds.length === 1 && k === 'horse' ? {rescue:true} : {})})
     }
   }

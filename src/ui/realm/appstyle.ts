@@ -135,7 +135,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .next span { font-size: 20px; margin-left: 4px; }
 .ap .next .nxps { display: inline-flex; gap: 2px; margin: -6px 6px -6px -8px; vertical-align: middle; } .ap .next .nxps .nxp { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #00000040; font-style: normal; font-size: 15px; margin: 0; }
 .ap .next .nxps .nxp img { width: 22px; height: 22px; } .ap .next .nxps .nxp.foe { background: #7a1a10; color: #fff; }
-.ap .next .nxps .nxp.gr { width: auto; padding: 0 7px 0 3px; border-radius: 13px; display: inline-flex; gap: 2px; background: #2c4a1c; } .ap .next .nxps .nxp.gr img { width: 20px; height: 20px; } .ap .next .nxps .nxp.gr b { font-size: 13px; color: #d8f0a8; font-variant-numeric: tabular-nums; } .ap .next .nxps .nxp.gr.dn { background: #5a1c14; } .ap .next .nxps .nxp.gr.dn b { color: #ffc0a8; }
+.ap .next .nxps .nxp.gr { width: auto; padding: 0 7px 0 3px; border-radius: 13px; display: inline-flex; gap: 2px; background: #2c4a1c; } .ap .next .nxps .nxp.gr img { width: 20px; height: 20px; } .ap .next .nxps .nxp.gr b { font-size: 13px; color: #d8f0a8; font-variant-numeric: tabular-nums; } .ap .next .nxps .nxp.gr.dn { background: #5a1c14; } .ap .next .nxps .nxp.gr.dn b, .ap .next .nxps .nxp.gr b.draw { color: #ffc0a8; }
 /* 다음 달에 이긴다 — 금빛 「승리」가 숨 쉬듯 빛난다 (형 11-05) */
 .ap .next .nxps .nxp.win { width: auto; padding: 0 9px 0 4px; border-radius: 13px; display: inline-flex; align-items: center; gap: 3px; background: linear-gradient(#ffe48a, #c8901e); box-shadow: 0 0 10px #ffd76acc; animation: nxwin 1.4s ease-in-out infinite; } .ap .next .nxps .nxp.win img { width: 20px; height: 20px; } .ap .next .nxps .nxp.win b { font-size: 14px; color: #3a2204; font-weight: 900; }
 @keyframes nxwin { 50% { box-shadow: 0 0 20px #ffd76a; } }
@@ -180,6 +180,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 /* 넓은 단추 옆 ? — 한 줄에 (형 10-27: "개척단 옆에 물음표가 아니라 위에 뜬금없이 물음표") */
 .ap .route-pick .route-choice { display: flex; align-items: center; justify-content: space-between; text-align: left; min-height: 42px; gap: 8px; }
 .ap .route-choice small { display: block; white-space: normal; }
+.ap .route-choice .route-guide { color: #f9d585; }
 .ap .route-choice[aria-pressed="true"] b::before { content: '✓ '; }
 .ap .btnq { flex-wrap: nowrap; align-items: center; } .ap .btnq > .btn.wide { flex: 1; width: auto; margin-top: 0; }
 .ap .btns.dis { justify-content: flex-end; margin-top: 14px; padding-top: 8px; border-top: 1px dashed #4a3a28; }
@@ -738,6 +739,11 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .flow3 > i { align-self: center; font-style: normal; color: var(--gold); font-size: 13px; white-space: nowrap; }
 .ap .goer { margin: 8px 0; } .ap .gname { font-size: 14px; font-weight: 600; }
 .ap .story { color: #cfc6b4; font-style: italic; }
+.ap .malgal-notice { margin: 8px 0; padding: 8px 10px; border: 1px solid #a45b47; border-radius: 8px; background: #351812; }
+.ap .malgal-notice h4 { display: flex; align-items: center; gap: 6px; color: #ffcbad; margin: 0; }
+.ap .malgal-notice p { margin: 4px 0; }
+.ap .malgal-notice .ntab { grid-template-columns: minmax(0, 1fr) auto; row-gap: 3px; }
+.ap .malgal-notice .ntab > span { white-space: normal; }
 /* 고을 판 — 형편 · 생산 · 할 일 (이름표 | 값) */
 .ap .nsec { margin: 14px 0 4px; font-size: 13px; color: var(--gold); letter-spacing: .06em; border-bottom: 1px solid #4a3a28; padding-bottom: 3px; }
 .ap .ntab { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; align-items: baseline; font-size: 14.5px; }
@@ -883,6 +889,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 @keyframes csubin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .ap .cardc .cnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ap .cardc .cnav small { color: var(--mute); font-size: 12px; }
 .ap .cardc .cskip { border: 0; background: none; color: #cbbf9f; font-size: 12.5px; cursor: var(--cur-ptr, pointer); padding: 4px 6px; }
+.ap .cardc .copt .cmeaning { color: #eadcc1; white-space: normal; font-weight: 400; line-height: 1.3; word-break: keep-all; }
 .ap .cardc .cask { margin: 8px 0 8px; text-align: center; font-size: 17.5px; font-weight: 800; color: #ffe2a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) { .ap .cardc .csub { animation: none; } }
 /* 고을지기 자리 — 고을 판 맨 위 (비면 붉은 점선 · 실루엣과 ?) */
@@ -940,6 +947,12 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 /* 지도에서 고른 말 — 아래 띠 · 합치기 */
 .ap .selbar { position: absolute; left: 64px; right: 14px; bottom: calc(var(--tabh) + 70px); z-index: 7; display: none; align-items: center; gap: 8px; flex-wrap: wrap;
   padding: 6px 8px; border: 12px solid transparent; border-image: url(__ART__ui/frame-panel.png?v=3) 118 / 12px stretch; background: #1f1710f2 padding-box; filter: drop-shadow(0 6px 14px #000a); }
+.ap .selbar .sb-supply { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ap .selbar .sb-supply img { width: 16px; height: 16px; object-fit: contain; }
+.ap .selbar .sb-morale { margin-left: 6px; color: #f5d59a; }
+.ap .selbar .sb-ration-actions { display: flex; gap: 6px; margin-top: 3px; }
+.ap .selbar .sb-ration-actions .btn { white-space: nowrap; min-height: 36px; }
+.ap .food-alert { position: absolute; top: -3px; right: -4px; z-index: 5; display: grid; place-items: center; width: 17px; height: 17px; border: 1px solid #ffd7a5; border-radius: 50%; background: #83261b; color: #fff4ce; font: 900 12px/1 system-ui; pointer-events: none; }
 .ap .selbar .sbt b { display: flex; align-items: center; gap: 6px; }
 .ap.sel-open .selbar { display: flex; } .ap.sheet-open .selbar { display: none; }
 .ap .selbar .sbf { display: flex; } .ap .selbar .sbface { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid #ffd27a; margin-right: -8px; background: #3a2c1e; display: block; }
@@ -951,6 +964,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .stov .sthd { flex: none; padding: 14px 16px 10px; border-bottom: 1px solid #4a3826; background: linear-gradient(#2a1f14, #1f1710); }
 .ap .stov .sthd h2 { margin: 0; font-family: 'Gowun Batang', serif; font-size: 22px; color: #ffd27a; }
 .ap .stov .sthd p { margin: 4px 0 0; font-size: 13.5px; color: #e8dcc0; } .ap .stov .sthd p b { color: #ffe0a0; }
+.ap .stov .sthd .sortie-river { color: #dfc99e; line-height: 1.35; }
+.ap .stov .sthd .sortie-river.ready { color: #ffdd9a; font-weight: 700; }
 .ap .stov .stbody { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 16px; }
 .ap .stov .sortiebar { flex: none; position: static; margin: 0; }
 /* 결정 단추는 남은 폭만 — 긴 줄은 두 줄로 (그만둔다가 화면 밖으로 밀렸다) */

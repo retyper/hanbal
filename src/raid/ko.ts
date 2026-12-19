@@ -6,16 +6,22 @@ import { HAEBI_KO as K, HAEBI_END as E } from '../tune/params.ts'
 import { isRepresentativeFall } from './representative-reaction.ts'
 
 /** 쓰러지는 칸 차례 — 띠 계획에 있으면 그것 · 없으면 맞음 18 → 누움 19 (겨루기 옛 띠는 hit → dead) */
-export const fallCells = (fall?: readonly number[], hit: number = K.fall[0], dead: number = K.fall[1]): readonly number[] => fall?.length ? (isRepresentativeFall(fall) ? fall : fall.slice(0, K.maxCells)) : [hit, dead]
+const hasFullFall = (cells: readonly number[]): boolean => cells.length === K.representativeSteps.length + 1
+export function fallCells(fall?: readonly number[], hit: number = K.fall[0], dead: number = K.fall[1]): readonly number[] {
+  if (!fall?.length) return [hit, dead]
+  if (isRepresentativeFall(fall) || (hasFullFall(fall) && fall.at(-1) === dead)) return fall
+  if (fall.length <= K.maxCells) return fall
+  return [...fall.slice(0, K.maxCells - 1), fall.at(-1)!]
+}
 /** 다 쓰러지기까지 초 (칸 수 − 1) × fallStep */
 const representativeFallTime = K.representativeSteps.reduce((sum, t) => sum + t, 0)
-export const fallTime = (cells: readonly number[]) => isRepresentativeFall(cells) ? representativeFallTime : K.fallStep * Math.max(0, cells.length - 1)
+export const fallTime = (cells: readonly number[]) => hasFullFall(cells) ? representativeFallTime : K.fallStep * Math.max(0, cells.length - 1)
 /** 쓰러지기 시작한 뒤 t 초의 칸 — 앞 칸은 빨리 넘어가고 마지막 넘어감은 느리다 (1 − (1 − k)^ease) · t < 0(맞은 멈춤)이면 첫 칸 · 끝나면 마지막 칸 */
 export function koFrame(cells: readonly number[], t: number): number {
   const n = cells.length, d = fallTime(cells)
   if (n <= 1 || !(t > 0)) return cells[0]!
   if (t >= d - 1e-9) return cells[n - 1]!
-  if (isRepresentativeFall(cells)) {
+  if (hasFullFall(cells)) {
     let elapsed = 0
     for (const [i, span] of K.representativeSteps.entries()) {
       elapsed += span

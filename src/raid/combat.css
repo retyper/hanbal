@@ -230,6 +230,10 @@ html, body { overscroll-behavior: none; }
 .recipe .combo small{font-size:9px;color:#e8d29a;white-space:nowrap}
 .recipe .combo.got img{filter:drop-shadow(0 0 9px #ffcf6a)}
 /* 결과 창 (11-16 형: 「같은 운으로 재도전? 뭔 말 · 눈에 안 들어온다」) — 큰 「다시 출전」 하나 + 작은 버튼 줄 · 조합은 그림 */
+.campaign-raid-result{margin:12px auto 0;padding:10px 14px;max-width:500px;text-align:left;background:#221a14e8;border:1px solid #8b6839;color:#f6e6cb}
+.campaign-raid-result p,.campaign-raid-result h3{margin:0;font-size:inherit}
+.campaign-raid-result h3{margin-top:8px;color:#ffd78a}
+.campaign-raid-result ul{margin:5px 0 0;padding-inline-start:1.2em;line-height:1.4}
 .result-acts{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px}
 .result-acts>.primary{background:linear-gradient(#b78a44,#72501f);border-color:#efd49b;color:#fff3cf;text-shadow:0 1px 2px #251709;min-width:min(320px,70%);padding:14px 28px;font-size:clamp(17px,2.2vw,22px)}
 .result-acts>div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
@@ -402,6 +406,7 @@ footer #wake.pressed{transform:scale(.9);filter:brightness(1.3)}
 .panel.upgrade{position:relative}
 .lv-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:10px}
 .lv-head h2.lvup{grid-column:2}
+.lv-head .lv-actions{grid-column:3;display:flex;align-items:center;justify-content:flex-end;gap:5px;min-width:0;flex-wrap:wrap}
 .lv-have{grid-column:1;grid-row:1;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-start;align-content:flex-start;max-width:100%}
 .lv-have .have{position:relative;width:30px;height:30px;padding:2px;border:2px solid var(--c,#a18b5f);border-radius:6px;background:#0d1612e6;box-shadow:0 0 6px color-mix(in srgb,var(--c,#a18b5f) 45%,transparent)}
 .lv-have .have img{display:block;width:100%;height:100%;object-fit:contain}
@@ -411,7 +416,7 @@ footer #wake.pressed{transform:scale(.9);filter:brightness(1.3)}
 .choices small.gain{font-size:13px;font-weight:900;letter-spacing:.04em;color:#ffe08a;text-shadow:0 1px 2px #000}
 .choices small.gain.new{color:#10140f;background:var(--accent);padding:1px 12px;border-radius:9px;text-shadow:none}
 @media(orientation:landscape) and (max-height:600px){.lv-have .have{width:24px;height:24px;padding:1px;border-radius:5px}.lv-have .have b{font-size:9px;height:13px;line-height:13px;min-width:13px;right:-4px;bottom:-4px}.lv-have{gap:5px 4px}}
-@media(orientation:portrait) and (max-width:700px){.lv-head{grid-template-columns:1fr auto;gap:4px}.lv-head h2.lvup{grid-column:1;grid-row:2}.lv-have{grid-column:1/-1;grid-row:1}.lv-head .tree-btn{grid-column:2;grid-row:2}}
+@media(orientation:portrait) and (max-width:700px){.lv-head{grid-template-columns:1fr auto;gap:4px}.lv-head h2.lvup{grid-column:1;grid-row:2}.lv-have{grid-column:1/-1;grid-row:1}.lv-head .lv-actions{grid-column:2;grid-row:2}.lv-head .tree-btn{grid-column:2;grid-row:2}}
 /* 11-17 밤 형: 레벨업 창에 굴림막대가 생긴다 → 카드는 작게 · 왼쪽 위 가진 칸 아이콘은 크게 */
 .lv-have .have{width:40px;height:40px}
 .lv-have .have b{min-width:17px;height:17px;font-size:11px;line-height:17px}
@@ -528,7 +533,7 @@ img.coin{display:inline-block;width:1.5em;height:1.5em;vertical-align:-.38em;mar
 @keyframes chest-gold-flight{0%{opacity:0;transform:translate(0,8px) scale(.5)}15%{opacity:1}65%{opacity:1;transform:translate(var(--coin-x),var(--coin-y)) scale(1)}100%{opacity:0;transform:translate(var(--coin-x),calc(var(--coin-y) - 4px)) scale(.6)}}
 @media(prefers-reduced-motion:reduce){.chest-coinburst>img{animation:none}}
 /* 56-A: 요청된 출전 모습 스위치. 힘은 항상 유지된다. */
-#awakening-choice{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}#awakening-choice[hidden]{display:none}#awakening-choice small{font-size:11px;line-height:1.4;color:#c8c0a8}#awakening-look{padding:6px 12px;font-size:12px}#awakening-look[aria-checked=true]{border-color:#d5ba71;color:#ffe7ab}#awakening-error{flex-basis:100%;color:#ffce98}
+#awakening-choice{display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;min-width:0}#awakening-choice[hidden]{display:none}#awakening-choice small{font-size:11px;line-height:1.4;color:#c8c0a8}#awakening-look{padding:6px 12px;font-size:12px}#awakening-look[aria-checked=true]{border-color:#d5ba71;color:#ffe7ab}#awakening-error{flex-basis:100%;color:#ffce98}
 /* 상점 「샀다!」 (raid/shop-juice.ts · 11-23) — 동전이 날아가 박히고 · 칸이 부풀며 번쩍 · 글자가 솟는다 */
 .sjx-coin{position:fixed;z-index:400;width:36px;height:36px;margin:-18px 0 0 -18px;pointer-events:none;animation-name:sjx-fly;animation-timing-function:cubic-bezier(.35,0,.65,1);animation-fill-mode:both}
 .sjx-coin img{width:100%;height:100%}
@@ -561,7 +566,7 @@ img.coin{display:inline-block;width:1.5em;height:1.5em;vertical-align:-.38em;mar
 #auto-pick-toggle[aria-pressed=true]{border-color:#e3b66b;background:#634319}
 #auto-pick-toggle .auto-pick-state{min-width:2.4em;color:#d3c4a4;font-variant-numeric:tabular-nums;text-align:center}
 #auto-pick-toggle[aria-pressed=true] .auto-pick-state{color:#ffe19a}
-#hud>#auto-pick-toggle{position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);text-shadow:none}
+.head-actions #auto-pick-toggle{width:auto;height:auto;padding-inline:8px;text-shadow:none}
 
 /* 12-15 형 「긴 설명 글 벽 · 글로만 된 단추」 — 단계 카드는 그 판의 땅 그림 + 두목 얼굴, 설명은 그림 한 줄 (사례: Slay the Spire · Darkest Dungeon · Into the Breach) */
 body .stage-pick button[data-stage]{overflow:hidden;align-items:flex-start;justify-content:flex-end;min-height:clamp(64px,17vh,128px);padding:clamp(5px,1.2vh,10px) 10px;isolation:isolate}

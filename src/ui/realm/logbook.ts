@@ -20,9 +20,9 @@ export const LOG_FILTERS: ReadonlyArray<readonly [LogFilter, string]> = [
 const KINDS: Readonly<Record<Exclude<LogFilter, 'all'>, ReadonlySet<string>>> = {
   rel: new Set(['relation', 'suzerain', 'coalition', 'end']),
   envoy: new Set(['envoy', 'ask', 'answered', 'recall', 'pledge', 'lent', 'envoyHeld']),
-  war: new Set(['battle', 'take', 'sighted', 'blocked', 'relicSave']),
+  war: new Set(['battle', 'take', 'sighted', 'blocked', 'relicSave', 'malgal-warning', 'malgal-result']),
   plot: new Set(['plot', 'mystery', 'confess', 'rumor']),
-  home: new Set(['custom', 'harvest', 'draft', 'settle', 'migrate', 'place', 'disband', 'hunger', 'build', 'trap', 'trapUsed', 'rite', 'arm', 'market', 'spoil', 'bowUp', 'wed', 'birth', 'grown', 'recruit', 'persuade', 'exile', 'retake', 'expGo', 'expStay', 'expBack', 'spirit', 'card', 'omen']),
+  home: new Set(['custom', 'harvest', 'draft', 'settle', 'migrate', 'place', 'disband', 'hunger', 'hungry', 'supply', 'build', 'trap', 'trapUsed', 'rite', 'arm', 'market', 'spoil', 'bowUp', 'wed', 'birth', 'grown', 'recruit', 'persuade', 'exile', 'retake', 'expGo', 'expStay', 'expBack', 'spirit', 'card', 'omen']),
 }
 
 /** 계절 소식의 갈래 묶음 — 보고판에서 갈래마다 머리를 달아 묶는다 (형 10-25: "계절 지나서 생기는 로그는 너무 복잡하고 많은데 카테고리별로 묶어야") */
@@ -44,6 +44,7 @@ export function lineNations(r: Realm, l: ReportLine): string[] {
   }
   scan(l as unknown as Record<string, unknown>)
   if (l.kind === 'ask') scan(l.ask as unknown as Record<string, unknown>)
+  if (l.kind === 'malgal-warning') out.add(l.raid.faction)
   return [...out]
 }
 

@@ -107,6 +107,7 @@ const mode = query.has('vanguard') ? 'vanguard' : trialToken ? 'trial' : 'stage'
 const campaignToken = window.parent !== window && mode === 'stage' ? query.get('campaign') : null
 /** 본편에 열전 결과를 알렸나 (한 판에 한 번 · showOverlay) */
 let campaignReported = false
+let campaignSummary: { summary: string; changes: string[] } | null = null
 /** 본편에서 연 판 (열전 · 각성 시련 · 선봉) — 결과 화면에 「다시 출전」이 없다 */
 const jinwiTale = campaignToken !== null && query.get('tale') === 'jinwi'
 const fromCampaign = campaignToken !== null || trialToken !== null || vanguardToken !== null
@@ -309,7 +310,8 @@ const autoPickState = document.createElement('span')
 autoPickState.className = 'auto-pick-state'
 autoPickState.setAttribute('aria-hidden', 'true')
 autoPickButton.append(autoPickLabel, autoPickState)
-$('hud').append(autoPickButton)
+const autoPickDock = root.querySelector<HTMLElement>('.head-actions')!
+autoPickDock.prepend(autoPickButton)
 
 function showAutoPickState(left?: number): void {
   const state = !autoPick ? t('raid.lv.autoOff') : left === undefined ? t('raid.lv.autoOn') : t('raid.lv.autoLeft', { n: left })
@@ -751,6 +753,14 @@ heroVideo.muted = true; heroVideo.volume = 0
 let stillPortrait = matchMedia('(prefers-reduced-motion: reduce)').matches, mediaKey = '', videoFailed = false
 portraitToggle.onclick = () => { stillPortrait = !stillPortrait; mediaKey = ''; updatePortrait() }
 heroVideo.onerror = () => { videoFailed = true; mediaKey = ''; updatePortrait() }
+let portraitMotion = false
+function showPortraitFrame(): void {
+  const showVideo = portraitMotion && !videoFailed && heroVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
+  heroVideo.hidden = !showVideo
+  heroPortrait.hidden = showVideo
+}
+heroVideo.addEventListener('loadeddata', showPortraitFrame)
+heroVideo.addEventListener('playing', showPortraitFrame)
 // 각성 원화는 판 가운데 갑자기 바뀌니 미리 받아 둔다
 let awakeVoicePrepared = false
 const warmAwake = () => {
@@ -770,7 +780,7 @@ warmHitArt(hitArtUrl(false).url); if (awakening.permanentAwake) warmAwake()
 function renderAwakeningChoice() {
   let choice = document.getElementById('awakening-choice')
   if (!choice) {
-    $('start').insertAdjacentHTML('beforebegin', `<div id="awakening-choice" hidden><button id="awakening-look" role="switch" aria-checked="true">${t('raid.m.look')}</button><small>${t('raid.m.lookNote')}</small><p id="awakening-error" role="status" hidden></p></div>`)
+    $('start').closest('.sortie-bar')!.insertAdjacentHTML('beforebegin', `<div id="awakening-choice" hidden><button id="awakening-look" role="switch" aria-checked="true">${t('raid.m.look')}</button><small>${t('raid.m.lookNote')}</small><p id="awakening-error" role="status" hidden></p></div>`)
     choice = $('awakening-choice')
     $('awakening-look').onclick = () => {
       if (live) return
@@ -803,7 +813,8 @@ function updatePortrait() {
   const key = [awake, animate, playing].join(':'); if (key === mediaKey) return; mediaKey = key
   heroPortrait.src = import.meta.env.BASE_URL + 'realm/' + (awake ? 'awaken-hd' : 'bust-hd') + '/' + HERO.bust + '.jpg'
   heroVideo.poster = heroPortrait.src
-  heroVideo.hidden = !animate; heroPortrait.hidden = animate
+  portraitMotion = animate
+  showPortraitFrame()
   portraitToggle.hidden = !canToggle
   const label = t(stillPortrait ? 'raid.portrait.video' : 'raid.portrait.still')
   portraitToggle.setAttribute('aria-label', label)
@@ -1095,18 +1106,41 @@ function autoChoose(): void {
   const cards = [...$('overlay').querySelectorAll<HTMLButtonElement>('[data-up]')].filter(b => !b.disabled)
   cards[Math.floor(Math.random() * cards.length)]?.click()
 }
+function paintCampaignSummary(): void {
+  const acts = $('overlay').querySelector('.result.won .result-acts')
+  if (acts === null || campaignSummary === null) return
+  const section = document.createElement('section')
+  section.className = 'campaign-raid-result'
+  const summary = document.createElement('p')
+  summary.textContent = campaignSummary.summary
+  section.append(summary)
+  if (campaignSummary.changes.length > 0) {
+    const heading = document.createElement('h3')
+    heading.textContent = t('rb.news.title')
+    const list = document.createElement('ul')
+    for (const text of campaignSummary.changes) {
+      const item = document.createElement('li')
+      item.textContent = text
+      list.append(item)
+    }
+    section.append(heading, list)
+  }
+  acts.parentElement?.querySelector('.campaign-raid-result')?.remove()
+  acts.before(section)
+}
+
 function showOverlay() {
   if (run.state !== 'playing') { rotationBlocked = false; $('rotate-guide').hidden = true }
   if (live) {
     ending.observe(run)
     if (ending.kind) settleRun()
-    if (ending.active) { shown = ''; $('overlay').hidden = true; closeTree(); placeAutoPick($('hud')); return }
+    if (ending.active) { shown = ''; $('overlay').hidden = true; closeTree(); placeAutoPick(autoPickDock); return }
   }
   // 상자 연출이 도는 동안은 카드 창·멈춤 창을 띄우지 않는다 (끝나면 뜬다)
   const state = !live ? '' : run.state !== 'playing' ? run.state : chestShow.active ? '' : run.offers.length ? (run.choiceOrigin === 'chest' ? 'chest:' + run.chestChoice?.id : 'upgrade') + ':' + run.offerNonce + ':' + run.offers.join(',') : paused ? 'pause' : ''
   // 세로에서도 성장·나무·철수는 쓸 수 있다. 전투 재개는 회전 뒤에만 허용한다.
   $('rotate-guide').hidden = !rotationBlocked || state === 'pause' || state.startsWith('upgrade:') || state.startsWith('chest:') || chestShow.active
-  if (!state) { shown = ''; if (!$('overlay').hidden) $('overlay').hidden = true; closeTree(); placeAutoPick($('hud')); return }
+  if (!state) { shown = ''; if (!$('overlay').hidden) $('overlay').hidden = true; closeTree(); placeAutoPick(autoPickDock); return }
   if (state === shown) return
   hidePowerHint(); closeTree()
   shown = state; const overlay = $('overlay'); overlay.hidden = !state; if (!state) return
@@ -1125,7 +1159,7 @@ function showOverlay() {
     }
     $('tree-open').onclick = openTree
   } else if (state === 'pause') {
-    placeAutoPick($('hud'))
+    placeAutoPick(autoPickDock)
     const reason = t('raid.pause.rotate')
     overlay.innerHTML = `<div class="panel pause-panel" role="dialog" aria-labelledby="pause-title"><div class="pause-heading"><small>${t('raid.pause.eyebrow')}</small><h2 id="pause-title">${t('raid.pause.title')}</h2>${pauseRunLine()}<p id="pause-note" role="status"${rotationBlocked ? '' : ' hidden'}>${rotationBlocked ? reason : ''}</p></div><div class="pause-actions">${treeButton}${run.jackpots ? `<button id="chest-odds"><img src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt="">${t('raid.chest.odds')}</button>` : ''}<button id="quit" title="${t('raid.pause.quitTip')}">${t('raid.pause.quit')}</button></div><label class="pause-short-cutin"><input id="short-cutin" type="checkbox" ${shortCutin ? 'checked' : ''}>${t('raid.pause.short')}</label><div class="pause-confirm"><button id="resume" class="primary" aria-disabled="${rotationBlocked}" title="${rotationBlocked ? reason : t('raid.pause.resumeTip')}">${t('raid.pause.resume')}</button></div></div>`
     // 터치는 브라우저의 :active 지연을 기다리지 않고 누른 순간 반응한다.
@@ -1143,7 +1177,7 @@ function showOverlay() {
     else if (mode === 'stage') { $('quit').innerHTML = `<img class="pz-ic" src="${import.meta.env.BASE_URL}realm/icon/war-surrender.png" alt="">${t('raid.m.quitGold')}${jinwiTale ? '' : `<span class="pz-gold">${COIN}+${runGold(run).toLocaleString()}</span>`}`; $('quit').onclick = withdraw }
     else if (trialToken) { $('quit').textContent = t('raid.m.quit'); $('quit').onclick = withdraw } // 본편에서 연 시련은 다시 고르는 화면 없이 결과로 (다시 도전은 본편 장수 판에서)
   } else {
-    placeAutoPick($('hud'))
+    placeAutoPick(autoPickDock)
     // 이겼다 — 결과 판이 뜨는 그 박자에 다다닥 (11-19 형: 「듀오링고처럼 햅틱 막 지랄 나 주면」) · 판마다 한 번 (탭을 다녀와 다시 그려도 또 떨지 않는다)
     // 독립 열전: 판이 끝나면 한 번만 금을 주고 기록한다 (지면 버틴 만큼 · 깨면 휘장 + 깸 금)
     const winTitle = jinwiTale ? t('raid.jinwi.won') : mode !== 'stage' ? t('raid.m.won') : run.stage === 'palisade' ? t('raid.palisade.won') : t('raid.m.wonStage', { name: stageName(run.stage) })
@@ -1158,6 +1192,7 @@ function showOverlay() {
     if ($('new-run')) $('new-run').onclick = () => begin()
     if ($('quit')) $('quit').onclick = menu
     if ($('to-shop')) $('to-shop').onclick = () => { menu(); renderShop(); $('shop').hidden = false }
+    paintCampaignSummary()
     // 본편은 열전 결과를 받으면 해당 출전의 기록을 갱신한다.
     if (campaignToken && !campaignReported && (run.state === 'won' || run.state === 'lost')) { campaignReported = true; window.parent.postMessage({ type: 'hanbal.raid.result', token: campaignToken, result: run.state, stage, elapsed: run.t }, location.origin) }
     if ($('return')) {
@@ -1198,6 +1233,14 @@ function backPressed() {
   if (toRealm) leaveToRealm()
 }
 window.addEventListener('message', e => { if (e.origin === location.origin && e.source === window.parent && e.data?.type === 'hanbal.raid.back') backPressed() })
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || e.source !== window.parent || campaignToken === null || run.state !== 'won') return
+  const msg = e.data
+  if (msg?.type !== 'hanbal.raid.campaign-summary' || msg.token !== campaignToken || typeof msg.summary !== 'string'
+    || !Array.isArray(msg.changes) || !msg.changes.every((line: unknown) => typeof line === 'string')) return
+  campaignSummary = { summary: msg.summary, changes: msg.changes }
+  paintCampaignSummary()
+})
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || e.source !== window.parent || !trialToken || e.data?.token !== trialToken || e.data?.type !== 'hanbal.haebi.trial-error') return
   const back = $<HTMLButtonElement>('return'); if (back) { back.disabled = false; back.textContent = t('raid.m.retry'); back.insertAdjacentHTML('afterend', '<p class="save-error"></p>'); $('overlay').querySelector('.save-error')!.textContent = String(e.data.reason) }

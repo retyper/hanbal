@@ -9,6 +9,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { decide } from '../../src/realm/ai.ts'
+import { upkeepOf } from '../../src/realm/economy.ts'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { reportText } from '../../src/realm/data/prose.ts'
 import { PEOPLE_SCALE as S } from '../../src/realm/migrate.ts'
@@ -67,6 +68,8 @@ describe('진 군대가 흩어진다', () => {
   it('달 시계 — 진 군대는 물러나며 scatter 몫을 더 잃는다 · 싸움 판정은 그대로', () => {
     const run = (share: number): { men: number; lines: readonly ReportLine[]; outcome: string } => withKnobs({ scatterLose: share, scatterRouted: share, scatterFloor: 0 }, () => {
       const { r, home } = scene({ month: true, retreat: true, hero: false })
+      // 퇴각의 손실만 비교하도록 고립된 퇴로에서도 이번 달 군량을 한 달치 갖고 간다.
+      r.armies['a-def']!.food = 1
       const { next, report } = advance(r, [])
       const b = report.lines.find((l) => l.kind === 'battle')
       assert.ok(b !== undefined && b.kind === 'battle')
@@ -259,6 +262,8 @@ describe('AI 징병은 잃은 사람만큼 덜 뽑는다', () => {
         const base = byeonhanMini(1)
         ;(base as { clock?: 'month' }).clock = 'month'
         base.season = t
+        // 군량을 먼저 남겨도 징병할 곡식이 있는 조건에서 전사 장부만 비교한다.
+        base.stock[f]!.grain += P.realm.aiDraftReserve * upkeepOf(base, f, true)
         if (drafted(structuredClone(base), f) <= 0) continue
         const heavy = structuredClone(base)
         heavy.factions[f]!.warDead = 1e6

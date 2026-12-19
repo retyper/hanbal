@@ -15,7 +15,7 @@ import { heroSeat, seatRiteMul } from './palace.ts'
 import { seasonIdx, seasonNo, seasons } from './calendar.ts'
 import { HERO_POOL } from './data/heroes-pool.ts'
 import { TRAITS, TRAIT, type TraitGrade } from './data/traits.ts'
-import type { Art, EdgeKind, GrowStat, Hero, Order, Realm, ReportLine, RNode } from './types.ts'
+import type { Army, Art, EdgeKind, GrowStat, Hero, Order, Realm, ReportLine, RNode } from './types.ts'
 import { migratePath } from './economy.ts'
 import { relicBest, relicMul, relicSum } from './relics.ts'
 import { TRUE_WAKE } from './data/awaken2.ts'
@@ -234,10 +234,10 @@ export function alertFloor(r: Realm, node: string): number {
 export const ironhandAt = (r: Realm, node: string): boolean => hasTrait(postHero(r, node), 'ironhand')
 
 /** 군량 가산 — 잔치꾼이 이끄는 군대의 사람 수 × traitGlutton */
-export function gluttonMen(r: Realm, faction: string): number {
+export function gluttonMen(r: Realm, faction: string, include: (a: Army) => boolean = () => true): number {
   let n = 0
   for (const a of Object.values(r.armies)) {
-    if (a.faction !== faction || a.hero === null || !hasTrait(r.heroes[a.hero], 'glutton')) continue
+    if (a.faction !== faction || a.hero === null || !hasTrait(r.heroes[a.hero], 'glutton') || !include(a)) continue
     for (const v of Object.values(a.mix)) n += v ?? 0
   }
   return n * P.realm.traitGlutton

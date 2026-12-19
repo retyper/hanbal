@@ -15,7 +15,7 @@ import { startJumong } from '../../src/realm/data/regions/jumong.ts'
 import { bustOf } from '../../src/realm/data/art.ts'
 import { campaignRaidOpen, noteRaidIntro, markRaid, raidCap, raidMonthCap, raidMonthHeroes, raidMonthOpen, raidOpen, raidUsed } from '../../src/realm/raid-month.ts'
 import { grantRaidBounty, mapRaidBounty, raidBounty, recentRaidWins, stageForNode, RAID_STAGES } from '../../src/realm/raid-bounty.ts'
-import { advance } from '../../src/realm/season.ts'
+import { advance, frontOdds } from '../../src/realm/season.ts'
 import { JINWI_TALE, jinwiTaleOf, noteJinwiTale, winJinwiTale } from '../../src/realm/raid-tale.ts'
 import { recHeroes, recsOf, type RecBook } from '../../src/ui/realm/recommend.ts'
 import { getParam, setParam } from '../../src/tune/params.ts'
@@ -125,7 +125,8 @@ describe('열전 한 달에 한 번', () => {
   it('진위를 잡은 뒤 을음의 이야기만 열린다. 기록은 군량이나 성을 바꾸지 않는다', () => {
     const first = startMahan(2)
     const { hero, node, stage } = JINWI_TALE
-    const march = (army: string, edge: string) => ({ kind: 'march', army, edge, ambush: false } as const)
+    // 한내 들은 아직 우리 땅이 아니므로 진위로 가기 전에 군량을 챙긴다.
+    const march = (army: string, edge: string) => ({ kind: 'march', army, edge, ambush: false, ration: 'full' } as const)
     assert.equal(jinwiTaleOf(first, hero), null)
     assert.equal(stage, 'ford')
     const gathered = advance(advance(first, [march('a-mh-us2', 'h04'), march('a-mh-us', 'h01')]).next, [march('a-mh-us', 'h05')]).next
@@ -147,6 +148,15 @@ describe('열전 한 달에 한 번', () => {
     assert.equal(winJinwiTale(reread, hero), false, '같은 설화의 중복 완수 없음')
   })
 
+  it('잠긴 열전은 같은 고을에서 가장 가까운 열린 앞 단계로 표시한다', () => {
+    const r = byeonhanMini(1)
+    r.season = 3
+    const bounty = mapRaidBounty(r)!
+    assert.equal(bounty.stage, 'palisade')
+    assert.deepEqual(mapRaidBounty(r, ['forest']), { ...bounty, stage: 'forest' })
+    assert.deepEqual(mapRaidBounty(r, ['forest', 'ford']), { ...bounty, stage: 'ford' })
+    assert.deepEqual(mapRaidBounty(r, ['forest', 'ford', 'palisade']), bounty)
+  })
   it('지도에서 한 번 토벌하면 세 달 동안 새 표적이 떠오르지 않는다', () => {
     const r = byeonhanMini(1)
     r.season = 3
@@ -171,7 +181,44 @@ describe('열전 한 달에 한 번', () => {
     assert.ok(after === null || after.node !== b.node, '평정한 고을은 표적에서 빠진다')
   })
 
-  it('판의 셈은 평정 기록을 읽지 않는다', () => {
+  it('토벌 뒤 같은 고을을 칠 때만 방어군의 시작 사기와 정면 승산이 바뀐다', () => {
+    const base = startMahan(17)
+    base.season = 3
+    const a = base.armies['a-mh-us2']!
+    a.at = 'mh-handeul'
+    const node = 'mh-jinwi'
+    const edge = base.edges['h06']!
+    const bounty = { node, stage: stageForNode(base, base.nodes[node]!) }
+    const cleared = structuredClone(base)
+    assert.ok(grantRaidBounty(cleared, a.hero!, bounty))
+
+    const odds = (r: Realm) => frontOdds(r, [{ army: r.armies[a.id]!, edge }], node)
+    assert.ok(odds(cleared) > odds(base), '토벌한 쪽이 공격할 때 정면 승산이 올라간다')
+    assert.equal(odds({ ...cleared, raidWins: [] }), odds(base))
+    const saved = JSON.parse(JSON.stringify(cleared)) as Realm
+    assert.equal(odds(saved), odds(cleared), '다시 불러와도 효과가 남는다')
+    const expired = { ...saved, season: base.season + getParam('realm.raidPacifyMonths')! }
+    assert.equal(odds(expired), odds({ ...expired, raidWins: [] }), '기간이 지나면 원래 승산이다')
+    const legacy = structuredClone(saved)
+    legacy.raidWins = legacy.raidWins!.map(({ defender: _defender, ...win }) => win)
+    assert.equal(odds(legacy), odds(base), '예전 토벌 기록에는 방어군 효과를 소급하지 않는다')
+    const thirdParty = structuredClone(cleared)
+    thirdParty.nodes[node]!.owner = null
+    assert.equal(odds(thirdParty), odds({ ...thirdParty, raidWins: [] }), '주인이 바뀌면 새 방어군에 붙지 않는다')
+
+    const battle = (r: Realm) => {
+      const order = { kind: 'march', army: a.id, edge: edge.id, ambush: false } as const
+      const moved = advance(r, [order])
+      const arrived = advance(moved.next, [])
+      const l = [...moved.report.lines, ...arrived.report.lines].find(l => l.kind === 'battle' && l.node === node)
+      assert.ok(l?.kind === 'battle' && l.start, '행군으로 실제 고을 전투를 연다')
+      return l.start
+    }
+    const plain = battle(base), withRaid = battle(saved)
+    assert.equal(withRaid.morale[0], plain.morale[0], '공격군 사기는 그대로')
+    assert.ok(withRaid.morale[1] < plain.morale[1], '실제 전투에서도 방어군 사기가 낮다')
+  })
+  it('평정한 고을을 공격하지 않으면 토벌 기록은 달 진행에 영향을 주지 않는다', () => {
     const a = byeonhanMini(3), b = byeonhanMini(3)
     grantRaidBounty(b, recHeroes(b, b.player, bustOf)[0]!.id, raidBounty(b)!)
     const strip = (x: Realm) => { const c = structuredClone(x) as Partial<Realm>; delete c.raidWins; delete c.stock; return JSON.stringify(c) }

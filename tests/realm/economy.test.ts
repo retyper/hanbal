@@ -13,9 +13,10 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { roll } from '../../src/core/rng.ts'
+import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { NATIONS } from '../../src/realm/data/nations.ts'
 import { NATION_IDS, byeonhanMini, startRealm } from '../../src/realm/data/regions/byeonhan-mini.ts'
-import { draftCost, draftLimit, fieldMul, goodOf, hhOf, menOf, militiaMen, nodeYield, upkeepOf } from '../../src/realm/economy.ts'
+import { draftCost, draftLimit, fieldMul, goodOf, hhOf, menOf, militiaMen, nodeYield, upkeepOf, homeFoodTarget, monthSupplyDraw, stockRations, supplyNetwork } from '../../src/realm/economy.ts'
 import { militiaMul } from '../../src/realm/heroes.ts'
 import { advance, otherEnd, planned, seenMarches } from '../../src/realm/season.ts'
 import { P } from '../../src/tune/params.ts'
@@ -255,5 +256,50 @@ describe('징병·해산을 섞어 아무렇게나 돌려도', () => {
       }
       assert.deepEqual(r, again)
     }
+  })
+})
+
+describe('달 단위 보급', () => {
+  it('도읍 보충 예고는 고립 수비대와 영토 밖 부대를 빼고 실제 지출과 맞는다', () => {
+    const r = startRegion('jumong', 21, 'goguryeo')
+    const home = r.armies['a-jm-us']!
+    const island = r.armies['a-jm-us2']!
+    const out = Object.values(r.nodes).find(n => n.owner === null && n.kind !== 'sodo')!
+    const isolated = r.nodes['jm-eomri']!
+    const central = r.stock[r.player]!
+    for (const ed of Object.values(r.edges)) if (ed.a === isolated.id || ed.b === isolated.id) delete r.edges[ed.id]
+    island.at = isolated.id
+    isolated.localGrain = 60
+    const away = { ...home, id: 'supply-away-test', hero: null, at: out.id, food: 0, foodValue: 0 }
+    r.armies[away.id] = away
+    const draw = monthSupplyDraw(r, r.player)
+    assert.ok(draw > 0)
+    assert.ok(!supplyNetwork(r, r.player).has(isolated.id))
+    assert.equal(monthSupplyDraw(r, r.player, new Set([home.id])), 0)
+    const { next, report } = advance(r, [])
+    assert.equal(central.grain - next.stock[r.player]!.grain, draw)
+    assert.equal(next.armies[home.id]?.food, homeFoodTarget(r))
+    assert.equal(next.armies[island.id]?.food, homeFoodTarget(r))
+    assert.ok(next.nodes[isolated.id]!.localGrain! < 60)
+    assert.equal(next.armies[away.id]?.food, 0)
+    assert.ok(next.armies[away.id]!.morale < away.morale)
+    assert.ok(report.lines.some(line => line.kind === 'hungry' && line.army === away.id && line.lost > 0))
+  })
+
+  it('군량을 반복해서 싣고 내려도 창고나 지참 군량이 복제되지 않는다', () => {
+    const r = startRegion('jumong', 21, 'goguryeo')
+    const a = r.armies['a-jm-us']!
+    const stock = r.stock[r.player]!
+    const before = stock.grain
+    const paid = stockRations(r, a, true)
+    assert.ok(paid > 0)
+    assert.equal(stockRations(r, a, true), 0)
+    assert.equal(stockRations(r, a, false), -paid)
+    assert.equal(stockRations(r, a, false), 0)
+    assert.equal(stock.grain, before)
+    assert.equal(a.food, 0)
+    a.at = Object.values(r.nodes).find(n => n.owner === null)!.id
+    assert.equal(stockRations(r, a, true), 0)
+    assert.equal(stock.grain, before)
   })
 })

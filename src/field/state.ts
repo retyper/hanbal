@@ -50,7 +50,10 @@ export function hashField(s: FieldState): string {
   if (s.hillHold === 1) h = mix(h, 11)
   if (s.season !== undefined) h = mix(h, 101 + s.season)
   if (s.visualSeason !== undefined) h = mix(h, 110 + s.visualSeason)
-  for (const r of s.reinf ?? []) { h = mix(h, r.side); h = hs(h, r.kind); h = mix(h, r.men); h = mix(h, r.edge); h = mix(h, r.callSec); h = mix(h, r.tick); h = mix(h, r.done); h = mix(h, r.u); h = mix(h, r.v); h = mix(h, r.call); if (r.morale0 !== undefined) h = mix(h, r.morale0); if (r.rescue) { h = mix(h, 1); h = mix(h, r.pressureSince ?? -1) } }
+  for (const [key, used] of Object.entries(s.supportUsed ?? {}).sort()) {
+    h = hs(h, key); h = mix(h, used.squad); h = mix(h, used.until)
+  }
+  for (const r of s.reinf ?? []) { for (const o of r.officers ?? []) { h = hs(h, o.hero); h = hs(h, o.role); h = mix(h, o.men) } h = mix(h, r.side); h = hs(h, r.kind); h = mix(h, r.men); h = mix(h, r.edge); h = mix(h, r.callSec); h = mix(h, r.tick); h = mix(h, r.done); h = mix(h, r.u); h = mix(h, r.v); h = mix(h, r.call); if (r.morale0 !== undefined) h = mix(h, r.morale0); if (r.rescue) { h = mix(h, 1); h = mix(h, r.pressureSince ?? -1) } }
   for (const p of s.anchor) { h = mix(h, p.u); h = mix(h, p.v) }
   for (const r of s.route) { h = mix(h, r.length); for (const p of r) { h = mix(h, p.u); h = mix(h, p.v) } }
   for (const n of s.grpWhy) h = mix(h, n); for (const n of s.grpWhyTick) h = mix(h, n)
@@ -58,7 +61,9 @@ export function hashField(s: FieldState): string {
     const mb = s.stats.moraleBy[k]; h = mix(h, mb.arrows); h = mix(h, mb.melee); h = mix(h, mb.flank); h = mix(h, mb.hero); h = mix(h, mb.domino); h = mix(h, mb.push)
     h = mix(h, s.lineup[k]); h = mix(h, s.breakTick[k]); h = mix(h, s.breakWhy[k]); h = mix(h, s.stood[k]); h = mix(h, s.standTick[k]); h = mix(h, s.bladeTick[k]) }
   for (const q of s.squads) {
+    if (q.officer) { h = hs(h, q.officer.hero); h = hs(h, q.officer.role) }
     if(q.wet!==undefined)h=mix(h,q.wet)
+    if (q.guidedCrossing !== undefined) h = mix(h, 550 + q.guidedCrossing)
     if (q.snag) h = mix(h, 300 + q.snag)
     if (q.hunt) h = mix(h, 401)
     if (q.shot !== undefined) h = mix(h, 500 + q.shot)
@@ -111,6 +116,7 @@ export function snapshot(s: FieldState): FieldState {
     grpWhyTick: [...s.grpWhyTick] as FieldState['grpWhyTick'],
     used: [...s.used] as FieldState['used'],
     broken: [s.broken[0], s.broken[1]],
+    ...(s.supportUsed === undefined ? {} : { supportUsed: {...s.supportUsed} }),
     log: { dropped: s.log.dropped, accepted: [...s.log.accepted], events: [...s.log.events] },
     ...(s.reinf === undefined ? {} : { reinf: s.reinf.map(r => ({ ...r })) }),
   }

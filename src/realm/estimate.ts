@@ -6,6 +6,8 @@
  */
 import { P } from '../tune/params.ts'
 import { ageSeasons } from './calendar.ts'
+import { hasRiverCrossing, settlementGround } from '../field/map.ts'
+import { riverGuideMen } from './tactics.ts'
 import {
   ambushChance, ambushSizePenalty, hides, counterMul, fightHead, gearMul, headcount, leadMul, roleMul, strength, winChance, type Field, type Force, type UnitKind,
 } from './battle.ts'
@@ -15,7 +17,7 @@ import { freeSite, militiaMen } from './economy.ts'
 import { ambushTraitOf } from './heroes.ts'
 import { alertRange, seenMix, visibleRange } from './intel.ts'
 import {
-  approachConceal, approachOptions, blockedWhy, cliffChance, conceal, concealOf, forceOf, fortMul, marchCut, marchTurns, otherEnd, seasonOf, seenMarches,
+  approachConceal, approachOptions, blockedWhy, cliffChance, conceal, concealOf, forceOf, fortMul, marchCut, marchTurns, otherEnd, seasonOf, seenMarches, terrainCommandOf,
 } from './season.ts'
 import { concealBonus, passExtra, siegeFort } from './hooks.ts'
 import type { Approach, Army, EdgeKind, Realm, REdge } from './types.ts'
@@ -204,6 +206,20 @@ export function movesOf(r: Realm, faction: string, a: Army): Move[] {
     })
   }
   return out
+}
+
+/** 출정 편성에 표시할 물길잡이의 실제 발동 조건. */
+export function riverGuideStatus(r: Realm, army: Army, move: Pick<Move, 'edge' | 'to' | 'hostile' | 'blocked'>): 'ford' | 'direct' | 'other' | 'needsFoot' | 'closed' | null {
+  if (!move.hostile || army.hero === null) return null
+  const hero = r.heroes[army.hero], node = r.nodes[move.to]
+  if (!hero || !node) return null
+  const command = terrainCommandOf(hero, army, move.edge.kind)
+  if (command?.role !== 'river') return null
+  if (!hasRiverCrossing(settlementGround(node, move.edge))) return 'other'
+  const men = riverGuideMen(command.mix)
+  if (men.front + men.bows <= 0) return 'needsFoot'
+  if (move.blocked !== null) return 'closed'
+  return command.approach === 'river' ? 'ford' : 'direct'
 }
 
 /** 진군 방식 하나의 셈 — 고르는 화면이 말·색으로 보인다 (확률은 숫자로 안 보인다) */

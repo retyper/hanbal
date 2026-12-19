@@ -4,6 +4,7 @@
  */
 import { chapterOfRegion, chapterTag } from '../../realm/data/campaign.ts'
 import { seasonIdx } from '../../realm/calendar.ts'
+import { dateLabel } from '../../realm/data/prose.ts'
 import { goalState, seasonsLeft } from '../../realm/scenario.ts'
 import type { Goal, Realm } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
@@ -79,8 +80,11 @@ export function goalBandHtml(r: Realm, esc: (s: string) => string, folded = fals
   const marks = states.map((ok) => (ok ? '◆' : '◇')).join('')
   let h = `<button class="gbh" data-act="goal-fold" aria-expanded="${folded ? 'false' : 'true'}"><small>${chapterTag(ch.n)}</small><b>${esc(ch.name)}</b><span class="gmk">${folded ? marks : ''}</span><i class="gfold">${folded ? '▸' : '▾'}</i></button>`
   // 접어도 가까운 자리 둘은 남는다 — 다음에 어디로 갈지는 늘 보인다
-  if (folded) return h + nearHtml(r, esc)
-  return h + goalRowsHtml(r, esc) + nearHtml(r, esc)
+  const raid = r.malgalRaid
+  const warning = raid == null ? ''
+    : `<button type="button" class="gb-malgal" data-act="malgal-open">${esc(t('malgal.mapWarning', { place: rn(r.nodes[raid.node]?.name ?? ''), date: dateLabel(r, raid.due + 1) }))}</button>`
+  if (folded) return h + warning + nearHtml(r, esc)
+  return h + warning + goalRowsHtml(r, esc) + nearHtml(r, esc)
 }
 
 /** 장의 목표 줄들 — 좌상단 띠와 나라 판의 「이 장의 승리 조건」이 같이 쓴다 */
@@ -116,6 +120,7 @@ export function goalRowsHtml(r: Realm, esc: (s: string) => string): string {
 }
 
 export const GOAL_CSS = `
+.ap .gb-malgal { display: block; width: 100%; min-height: 28px; padding: 3px 8px; color: #ffd2b9; background: #482019; border: 1px solid #965443; border-radius: 4px; font: inherit; font-size: 12px; text-align: left; }
 /* 장의 겨루기 단추 (app.contestHtml) — 목표 띠 밑 */
 .ap .goalb .gcontest { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 7px 10px; border-radius: 10px; border: 1.5px solid #ffd27a; background: linear-gradient(#5a3a14, #2a1a0a); color: #ffe7b0; font: inherit; font-weight: 800; font-size: 13.5px; text-align: left; cursor: var(--cur-ptr, pointer); box-shadow: 0 0 12px #ffd27a66; animation: gcpulse 1.4s ease-in-out infinite alternate; }
 .ap .goalb .gcontest small { font-weight: 500; font-size: 11px; color: #e8d4a8; }

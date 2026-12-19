@@ -157,6 +157,37 @@ export function roadStrokes(d: string, kind: EdgeKind, k: number, op = 1): RoadO
   return out
 }
 
+/** 나루와 고갯길을 실제 지도 위에 그린다. 통행이 막히면 지형이 길 표면을 덮는다. */
+function crossingStrokes(kind: 'ford' | 'pass', closed: boolean, at: Pt, road: readonly Pt[], width: number): RoadOp[] {
+  const [x, y] = at
+  const [a, b] = [road[0]!, road[road.length - 1]!]
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+  const ux = (b[0] - a[0]) / len
+  const uy = (b[1] - a[1]) / len
+  const size = Math.min(width, len * .32)
+  const pt = (across: number, along: number) =>
+    `${(x + size * (ux * along - uy * across)).toFixed(1)} ${(y + size * (uy * along + ux * across)).toFixed(1)}`
+  const out: RoadOp[] = []
+  const stroke = (d: string, c: string, w: number, a: number) => out.push({ d, c, w: w * size, a, dash: null, cap: 'round', off: 0 })
+  if (kind === 'ford') {
+    const bed = `M${pt(-.86, -.12)}Q${pt(-.35, .32)} ${pt(.08, 0)}T${pt(.88, .02)}`
+    if (closed) stroke(bed, '#436e73', .67, .88)
+    stroke(bed, closed ? '#6ea9b0' : '#84aeb0', closed ? .38 : .17, closed ? .94 : .62)
+    for (const [shift, along] of [[-.55, -.15], [-.18, .12], [.24, -.15], [.54, .1]] as const) {
+      const wave = `M${pt(shift - .12, along)}q${(-uy * size * .08).toFixed(1)} ${(ux * size * .08).toFixed(1)} ${(-uy * size * .18).toFixed(1)} ${(ux * size * .18).toFixed(1)}`
+      stroke(wave, '#d9eeea', closed ? .045 : .022, closed ? .87 : .54)
+    }
+  } else {
+    for (const side of [-1, 1]) {
+      const rocks = `M${pt(side * .67, -.56)}L${pt(side * .37, -.34)} ${pt(side * .54, -.08)} ${pt(side * .27, .13)} ${pt(side * .56, .4)} ${pt(side * .76, .57)}`
+      stroke(rocks, '#4a433b', .21, .87)
+      stroke(rocks, closed ? '#ecf0e4' : '#a98c68', closed ? .15 : .08, .95)
+    }
+    if (closed) stroke(`M${pt(-.31, -.22)}Q${pt(.15, -.14)} ${pt(.35, .02)}M${pt(-.37, .02)}Q${pt(-.09, .17)} ${pt(.32, .26)}`, '#dfebe6', .1, .9)
+  }
+  return out
+}
+
 /**
  * 출정 화살의 꼴 (지도 좌표 · 화면의 생김새라 params 가 아니라 여기 둔다).
  * 흐르는 점선은 모두 한 마디(period) — keyframes 가 꼭 한 마디만큼 돌아 이음매에서 튀지 않는다 (형 10-30: "툭툭 끊어지고").
@@ -729,7 +760,7 @@ export function mapHtml(
   /** 지난 달 우리가 주인 없는 철광·포구에서 거둔 것 — 그 고을에서 「+n 철」이 떠오른다 (형 11-05: "내가 먹는 것도 실감이 안 남") */
   hauled: ReadonlyMap<string, Partial<Record<Good, number>>> = new Map(),
   /** 열전 표적(달마다 하나 · 누르면 출전 창) · 최근 평정한 고을(깃발) — realm/raid-bounty.ts · 형 11-22 */
-  raid: { readonly bounty: { readonly node: string; readonly stage: string; readonly open: boolean; /** 소도의 신령 이름 (spirit.ts) */ readonly spirit?: string } | null; readonly pacified: ReadonlyArray<{ readonly node: string; readonly stage: string; readonly fresh: boolean }> } = { bounty: null, pacified: [] },
+  raid: { readonly bounty: { readonly node: string; readonly stage: string; readonly open: boolean; /** 소도의 신령 이름 (spirit.ts) */ readonly spirit?: string } | null; readonly malgal?: { readonly node: string; readonly label: string }; readonly pacified: ReadonlyArray<{ readonly node: string; readonly stage: string; readonly fresh: boolean }> } = { bounty: null, pacified: [] },
 ): string {
   // 판마다 지도 그림·좌표계·기호 크기 (영남 판은 고을이 빽빽해 작게)
   const region = regionOf(r)
@@ -870,6 +901,12 @@ export function mapHtml(
       if (visible.length) at = visible.reduce((best, point) => (
         Math.hypot(point[0] - mid[0], point[1] - mid[1]) < Math.hypot(best[0] - mid[0], best[1] - mid[1]) ? point : best
       ))
+    }
+
+    if (ed.kind === 'ford' || ed.kind === 'pass') {
+      const terrain = crossingStrokes(ed.kind, shut, crossing ?? fr ?? midOf(pts), pts, signW * (shut ? 1.55 : 1.05))
+      if (cvMode) roadOps.push(...terrain)
+      else svg += terrain.map(op => `<path class="terrain-crossing" d="${op.d}" fill="none" stroke="${op.c}" stroke-width="${op.w}" opacity="${op.a}" stroke-linecap="${op.cap}" stroke-linejoin="round" pointer-events="none"/>`).join('')
     }
 
     // 길마다 기호를 단다 — 막힌 길은 왜 막혔는지가 그림이다 (눈 덮인 고개 · 불어난 나루)
@@ -1177,13 +1214,15 @@ export function mapHtml(
     // 열전 표적 — 스테이지 문장이 숨 쉬며 떠 있다 · 이번 달 열전을 다녀왔으면 자물쇠 (형 11-22 「열전 시작 버튼도 너무 텍스트」)
     const rb = raid.bounty !== null && raid.bounty.node === n.id
       ? `<button class="rbty${raid.bounty.spirit !== undefined ? ' rbsp' : ''}${raid.bounty.open ? '' : ' shut'}" data-act="raid-bounty" aria-label="${raid.bounty.open ? raid.bounty.spirit ?? tr('mapv.raidOpen') : tr('mapv.raidDone')}"><img src="${art}raid/${raid.bounty.spirit !== undefined ? `spirit-${raid.bounty.stage}.webp` : `emblem-${raid.bounty.stage}.png`}" alt=""><span>${raid.bounty.spirit ?? tr('mapv.raidTag')}</span>${raid.bounty.open ? '' : '<i aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 7V5a3 3 0 0 1 6 0v2"/><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M8 9.5v2"/></svg></i>'}</button>` : ''
+    const malgal = raid.malgal?.node === n.id
+      ? `<button class="rbty rbmalgal" data-act="malgal-open" aria-label="${raid.malgal.label}"><img src="${art}icon/status-bad-omen.png" alt=""><span>${tr('malgal.title')}</span></button>` : ''
     const rp = raid.pacified.find((w) => w.node === n.id)
     const rpac = rp !== undefined ? `<i class="rpac${rp.fresh ? ' fresh' : ''}" title="${tr('mapv.pacified')}"><img src="${art}raid/emblem-${rp.stage}.png" alt=""></i>` : ''
     const sct = scouting.includes(n.id) ? `<span class="sctmk" title="${tr('mapv.scoutTip')}"><img src="${art}icon/unit-scouts.png" alt="">${tr('mapv.scout')}</span>` : ''
     // 주인 없이 사람만 사는 고을 — 군대가 닿으면 철광·포구는 쌓인 것을 거두고(편입은 개척단 · 형 11-05) 그 밖은 싸움 없이 우리 땅 (season.walkIn · 형 10-31: "문명6 촌락처럼")
     const freeTake = owner === null && n.kind !== 'wild' && n.kind !== 'sodo' && n.hh > 0 && !Object.values(r.armies).some((a) => a.at === n.id && a.march === null)
       ? `<span class="frtb" title="${tr('mapv.freeTip')}">${nodeSpecials(r, n.id).slice(0, 2).map((g) => `<i class="frtp"><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}"></i>`).join('')}<i class="frts"><img src="${art}icon/unit-spear.png" alt=""></i></span>` : ''
-    nodes += `${crowns.has(n.id) ? `<i class="crownm"><img src="${art}icon/crown-gold.png" alt=""></i>` : ''}${wonderMark(r, me, n, art)}${holy}<span class="base"></span><img class="st" src="${art}icon/${placeIcon(r, me, n)}.png" alt="">${growthArt}${holyFront}<span class="ring"></span>${selected === n.id ? GEM : ''}${sct}${rb}${rpac}${taken.has(n.id) ? `<img class="burnsm won" src="${art}fx/smoke.png" alt=""><span class="plant"><i class="pole"></i><i class="cloth" style="--fc:${FACTION_ART[me]?.color ?? '#c9a45a'}"><img src="${art}icon/${FACTION_ART[me]?.emblem ?? 'emblem-shell'}.png" alt=""></i></span><i class="wonring"></i><span class="wonchip">${tr('mapv.taken')}</span>` : burning.has(n.id) ? `<img class="burnsm" src="${art}fx/smoke.png" alt=""><img class="burnfx" src="${art}fx/fire.png" alt="">` : lived && (!cvMode || fxOff()) ? '<i class="smk"></i>' : ''}${held.has(n.id) ? `<span class="heldchip">${tr('mapv.held')}</span>` : ''}${hauled.has(n.id) ? `<span class="haulchip">${(Object.entries(hauled.get(n.id)!) as Array<[Good, number]>).map(([g, v]) => `<b>+${v}</b><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}">`).join('')}</span>` : ''}${mist}${ice}${gface}${badge}${thr !== '' ? '<i class="thr">⚔</i>' : ''}${poisedAt.has(n.id) ? `<span class="strk"><i>⚔</i>${tr('mapv.strikeNext')}</span>` : ''}${tg !== undefined ? (tg.chip !== '' ? `<span class="tchip">${tg.chip}</span>` : '') : settleable.has(n.id) ? (settling.has(n.id) ? '' : `<span class="stl" title="${tr('mapv.settle')}"><i class="stlf"></i><b>${tr('mapv.settle')}</b></span>`) : freeTake !== '' ? freeTake : crowd}</div>`
+    nodes += `${crowns.has(n.id) ? `<i class="crownm"><img src="${art}icon/crown-gold.png" alt=""></i>` : ''}${wonderMark(r, me, n, art)}${holy}<span class="base"></span><img class="st" src="${art}icon/${placeIcon(r, me, n)}.png" alt="">${growthArt}${holyFront}<span class="ring"></span>${selected === n.id ? GEM : ''}${sct}${rb}${malgal}${rpac}${taken.has(n.id) ? `<img class="burnsm won" src="${art}fx/smoke.png" alt=""><span class="plant"><i class="pole"></i><i class="cloth" style="--fc:${FACTION_ART[me]?.color ?? '#c9a45a'}"><img src="${art}icon/${FACTION_ART[me]?.emblem ?? 'emblem-shell'}.png" alt=""></i></span><i class="wonring"></i><span class="wonchip">${tr('mapv.taken')}</span>` : burning.has(n.id) ? `<img class="burnsm" src="${art}fx/smoke.png" alt=""><img class="burnfx" src="${art}fx/fire.png" alt="">` : lived && (!cvMode || fxOff()) ? '<i class="smk"></i>' : ''}${held.has(n.id) ? `<span class="heldchip">${tr('mapv.held')}</span>` : ''}${hauled.has(n.id) ? `<span class="haulchip">${(Object.entries(hauled.get(n.id)!) as Array<[Good, number]>).map(([g, v]) => `<b>+${v}</b><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}">`).join('')}</span>` : ''}${mist}${ice}${gface}${badge}${thr !== '' ? '<i class="thr">⚔</i>' : ''}${poisedAt.has(n.id) ? `<span class="strk"><i>⚔</i>${tr('mapv.strikeNext')}</span>` : ''}${tg !== undefined ? (tg.chip !== '' ? `<span class="tchip">${tg.chip}</span>` : '') : settleable.has(n.id) ? (settling.has(n.id) ? '' : `<span class="stl" title="${tr('mapv.settle')}"><i class="stlf"></i><b>${tr('mapv.settle')}</b></span>`) : freeTake !== '' ? freeTake : crowd}</div>`
   }
   // 우리 군대의 말 — 고을 밑에 나란히. 누르면 고르고, 갈 곳이 지도에 밝아진다
   const byNode = new Map<string, MapToken[]>()
@@ -1199,7 +1238,7 @@ export function mapHtml(
   const ours = (t: MapToken): boolean => t.foe === undefined && t.ally === undefined && t.party !== true
   const tokBtn = (t: MapToken, ang?: number): string =>
     `<button class="tok${t.squad !== undefined ? ' unit' : ''}${ours(t) && t.march === undefined && !t.going ? ' idle' : ''}${t.sel ? ' sel' : ''}${t.going ? ' going' : ''}${t.pin === true ? ' pin' : ''}${t.ally !== undefined ? ' ally' : ''}${t.party === true ? ' party' : ''}${t.foe !== undefined ? ` foe${t.sneak === true ? ' sneak' : ''}` : ''}" data-act="${t.foe !== undefined ? 'foetok' : t.party === true ? 'ptok' : 'tok'}" data-army="${t.army}" style="${tokKit(t)}">`
-    + `${t.sel && t.squad === undefined ? GEM : ''}${ang !== undefined ? `<i class="dir" style="--a:${ang.toFixed(0)}deg"></i>` : ''}${t.wait === true ? `<i class="ask" style="--ae:${P.realm.mapAskEveryS}s;--ad:${(-(jit(t.army) * P.realm.mapAskEveryS)).toFixed(1)}s">${tr('mapv.ask')}</i>` : ''}${t.squad !== undefined ? `<span class="squad">${t.squad.map((q, j) => `<i class="sq${q.r !== undefined ? ' v2' : ''}${q.m === true ? ' mg' : ''}${q.general === true ? ' general' : ''}" style="--ar:${q.ar.toFixed(3)};${q.r !== undefined ? `--r:${q.r.toFixed(3)};` : ''}--j:${j};--k:${((([...t.army].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) + j * 53) % 97 + 97) % 97 / 97).toFixed(2)}"><u style="background-image:url('${q.src}')"></u></i>`).join('')}</span>` : ''}${t.squad === undefined ? `<img src="${t.img}" alt="">` : ''}${t.foe !== undefined && t.known !== true ? '<i class="unk">?</i>' : ''}${t.foe !== undefined ? '' : t.morale !== undefined ? `<i class="hp mor${t.morale < P.realm.mapMoraleLow ? ' low' : ''}" style="--p:${Math.max(0.06, Math.min(1, t.morale / P.realm.moraleMax)).toFixed(2)}"></i>` : `<i class="hp" style="--p:${Math.max(0.08, t.men / topMen).toFixed(2)}"></i>`}<b>${t.foe !== undefined ? (t.known === true ? tr('mapv.tokFoeN', { n: t.men }) : tr('mapv.tokFoe')) : `${t.ally !== undefined ? tr('mapv.tokAlly') : t.party === true ? (t.prep !== undefined && t.prep > 0 ? tr('mapv.tokPrep', { n: t.prep }) : tr('mapv.tokParty')) : ''}${t.party === true ? homesN(t.men) : menN(t.men)}`}</b></button>`
+    + `${t.hungry === true ? `<i class="food-alert" role="img" aria-label="${tr('sel.outOfRations')}" title="${tr('sel.outOfRations')}">!</i>` : ''}${t.sel && t.squad === undefined ? GEM : ''}${ang !== undefined ? `<i class="dir" style="--a:${ang.toFixed(0)}deg"></i>` : ''}${t.wait === true ? `<i class="ask" style="--ae:${P.realm.mapAskEveryS}s;--ad:${(-(jit(t.army) * P.realm.mapAskEveryS)).toFixed(1)}s">${tr('mapv.ask')}</i>` : ''}${t.squad !== undefined ? `<span class="squad">${t.squad.map((q, j) => `<i class="sq${q.r !== undefined ? ' v2' : ''}${q.m === true ? ' mg' : ''}${q.general === true ? ' general' : ''}" style="--ar:${q.ar.toFixed(3)};${q.r !== undefined ? `--r:${q.r.toFixed(3)};` : ''}--j:${j};--k:${((([...t.army].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) + j * 53) % 97 + 97) % 97 / 97).toFixed(2)}"><u style="background-image:url('${q.src}')"></u></i>`).join('')}</span>` : ''}${t.squad === undefined ? `<img src="${t.img}" alt="">` : ''}${t.foe !== undefined && t.known !== true ? '<i class="unk">?</i>' : ''}${t.foe !== undefined ? '' : t.morale !== undefined ? `<i class="hp mor${t.morale < P.realm.mapMoraleLow ? ' low' : ''}" style="--p:${Math.max(0.06, Math.min(1, t.morale)).toFixed(2)}"></i>` : `<i class="hp" style="--p:${Math.max(0.08, t.men / topMen).toFixed(2)}"></i>`}<b>${t.foe !== undefined ? (t.known === true ? tr('mapv.tokFoeN', { n: t.men }) : tr('mapv.tokFoe')) : `${t.ally !== undefined ? tr('mapv.tokAlly') : t.party === true ? (t.prep !== undefined && t.prep > 0 ? tr('mapv.tokPrep', { n: t.prep }) : tr('mapv.tokParty')) : ''}${t.party === true ? homesN(t.men) : menN(t.men)}`}</b></button>`
   let toks = ''
   // 길 위의 우리 군대 — 떠난 쪽에서 삼분의 일쯤 (가운데의 "n계절" 글씨를 안 가린다)
   for (const t of tokens) {
@@ -1322,6 +1361,7 @@ export interface MapToken {
   readonly men: number
   /** 그 군대의 사기 (1 = 100) — 있으면 말 밑 막대가 사기(노랑) · 사람 수는 초록 글씨 (형 10-28: 사건·제사로 사기가 오르내리는 게 보이게) */
   readonly morale?: number
+  readonly hungry?: true
   /** 장수 얼굴, 없으면 가장 많은 병종의 기호 */
   readonly img: string
   readonly sel: boolean

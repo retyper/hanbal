@@ -4,7 +4,7 @@
  * 돌격 = 뾰족한 세모 · 방진 = 네모 · 길 트기 = 제비꼬리 · 이동 = 가는 세모. 고른 깃은 금빛 테두리에 더 크다.
  * 빨간 원이 든 흰 바탕은 쓰지 않는다 (일장기 결 금지) — 내 편은 MY_LAND 파랑.
  */
-import { fieldView, type Cam, type Viewport } from './viewCamera.ts'
+import { fieldView, toScreen, type Cam, type Viewport } from './viewCamera.ts'
 import { compactCombatMarks, reserveCombatMark } from './viewCombatMarks.ts'
 import { P } from '../tune/params.ts'
 import { bowDistance, elevationAt } from './bowRange.ts'
@@ -389,6 +389,38 @@ const ROPE_DASH = 2.2, ROPE_GAP = 1.1
  * 부르는 쪽(field-main capMarkAt)이 판정과 같은 셈(fieldCaptureOdds)으로 「우리 칼이 적장 곁에 붙었고 적이 무너지는 중」일 때만 자리를 넘긴다.
  * at = 매단 꼭지 자리(판 px) · 화면에서는 늘 capMarkPx 크기 · 꼭지를 축으로 capMarkSwayDeg 만큼 흔들린다 (nowMs = 그리는 시계)
  */
+/** 도하 후 약해진 대는 피해 숫자가 없는 순간에도 부대 옆에 표시한다. */
+export function drawCrossingRecovery(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, troops: readonly { x: number; y: number; frac: number }[], label: string): void {
+  if (troops.length === 0) return
+  ctx.save()
+  ctx.font = 'bold 13px system-ui, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const width = Math.ceil(ctx.measureText(label).width) + 14
+  const drawn: { x: number; y: number }[] = []
+  for (const troop of troops) {
+    const at = toScreen(cam, vp, troop.x, troop.y)
+    if (at.x < 0 || at.x > vp.w || at.y < 0 || at.y > vp.h) continue
+    const x = Math.max(width / 2 + 2, Math.min(vp.w - width / 2 - 2, at.x))
+    const y = Math.max(58, at.y - 16)
+    const full = !drawn.some(p => Math.abs(p.x - x) < width + 3 && Math.abs(p.y - y) < 24)
+    if (full) drawn.push({ x, y })
+    const w = full ? width : 18
+    const mid = full ? x : at.x
+    const top = full ? y - 12 : at.y + 2
+    ctx.fillStyle = '#2d160d'
+    ctx.fillRect(mid - w / 2, top, w, 20)
+    ctx.strokeStyle = '#ffbd78'
+    ctx.lineWidth = 1
+    ctx.strokeRect(mid - w / 2, top, w, 20)
+    ctx.fillStyle = '#fff1d8'
+    ctx.fillText(full ? label : '↓', mid, top + 9)
+    ctx.fillStyle = '#ffb25f'
+    ctx.fillRect(mid - w / 2 + 1, top + 17, Math.max(0, Math.min(1, troop.frac)) * (w - 2), 2)
+  }
+  ctx.restore()
+}
+
 export function drawCapMark(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam, at: { x: number; y: number } | null, nowMs: number): void {
   if (at === null) return
   const z = cam.zoom, F = P.field, s = F.capMarkPx / ROPE_BOX / z

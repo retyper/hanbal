@@ -5,6 +5,8 @@ import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { advance } from '../../src/realm/season.ts'
 import { armyOfHero, isAway } from '../../src/realm/heroes.ts'
 import { SPIRIT_STAGES, sendSpirit, sendWhy, spiritOf, spiritReward, winSpirit } from '../../src/realm/spirit.ts'
+import * as spiritRules from '../../src/realm/spirit.ts'
+import { pairKey } from '../../src/realm/diplomacy.ts'
 import { P } from '../../src/tune/params.ts'
 import type { Realm } from '../../src/realm/types.ts'
 
@@ -61,4 +63,62 @@ test('각성한 장수만 대신 — 그달은 비우고 다음 달 돌아와 �
 test('신령이 있어도 판의 셈은 그대로 — 같은 씨앗은 같은 판', () => {
   const run = (): string => { let r = board(9); for (let i = 0; i < 6; i++) r = advance(r, []).next; return JSON.stringify(r) }
   assert.equal(run(), run())
+})
+
+
+test('예고한 기한에는 마한이 소도 신령의 군량과 쇠를 가져간다', () => {
+  let r = board()
+  spiritRules.noteSpiritArrival(r, ['forest'])
+  const spirit = spiritOf(r)!
+  const rival = spiritRules.spiritRival(r)!
+  assert.equal(spirit.stage, 'forest', '출현할 때 열린 신령으로 고정된다')
+  assert.equal(rival.faction, 'mokji')
+  assert.equal(rival.turns, 3)
+  assert.deepEqual(spiritRules.spiritRival(JSON.parse(JSON.stringify(r))), rival, '불러와도 마감은 같다')
+  for (const left of [2, 1]) {
+    r = advance(r, []).next
+    assert.deepEqual(spiritOf(r), spirit)
+    assert.equal(spiritRules.spiritRival(r)?.turns, left)
+  }
+  const due = advance(r, [])
+  const otherwise = structuredClone(r)
+  otherwise.spirits = { n: 0, t: 0 }
+  const baseline = advance(otherwise, [])
+  const lost = due.report.lines.find(l => l.kind === 'spirit-rival')
+  assert.ok(lost !== undefined)
+  assert.equal(lost.faction, 'mokji')
+  assert.equal(due.next.stock.mokji!.grain, baseline.next.stock.mokji!.grain + lost.grain)
+  assert.equal(due.next.stock.mokji!.iron, baseline.next.stock.mokji!.iron + lost.iron)
+  assert.deepEqual(due.next.stock.baekje, baseline.next.stock.baekje, '플레이어가 가진 자원을 뺏지 않는다')
+  assert.equal(spiritOf(due.next), null)
+  assert.equal(winSpirit(due.next, spirit), null, '이미 끝난 신령으로 보상을 중복 수령할 수 없다')
+  assert.ok(!advance(due.next, []).report.lines.some(l => l.kind === 'spirit-rival'))
+})
+
+test('기한에 직접 토벌하거나 각성 장수를 보내면 마한은 보상을 받지 못한다', () => {
+  let r = board(5)
+  spiritRules.noteSpiritArrival(r, ['forest'])
+  r = advance(advance(r, []).next, []).next
+  const spirit = spiritOf(r)!
+  const sent = structuredClone(r)
+  assert.ok(winSpirit(r, spirit))
+  assert.ok(!advance(r, []).report.lines.some(l => l.kind === 'spirit-rival'))
+  const hero = leader(sent)
+  sent.heroes[hero]!.ascended = true
+  assert.ok(sendSpirit(sent, hero, spirit))
+  const report = advance(sent, []).report
+  assert.ok(report.lines.some(l => l.kind === 'spirit'))
+  assert.ok(!report.lines.some(l => l.kind === 'spirit-rival'))
+})
+
+test('마한과 화친하면 선점이 취소되고 같은 신령이 소도에 남는다', () => {
+  let r = board()
+  spiritRules.noteSpiritArrival(r, ['forest'])
+  const s = spiritOf(r)!
+  r.relations[pairKey(r.player, 'mokji')] = { state: 'truce', until: r.season + 10 }
+  r = advance(r, []).next
+  assert.deepEqual(spiritOf(r), s)
+  assert.equal(spiritRules.spiritRival(r), null)
+  spiritRules.noteSpiritArrival(r, SPIRIT_STAGES)
+  assert.equal(spiritRules.spiritRival(r), null, '해제한 경쟁을 도로 열지 않는다')
 })

@@ -35,7 +35,7 @@ const EN: Record<NameNs, Readonly<Record<string, string>>> = {
   traitLine: {
     farmer: 'Autumn harvest in the town they govern +25%',
     mountain: 'Easier to stay hidden when ambushing by mountain passes',
-    river: 'Easier to stay hidden when ambushing by ferry or sea',
+    river: 'Their infantry and archers cross rivers faster on their first crossing. Easier to stay hidden when ambushing by ferry or sea.',
     glutton: 'Throws drinking feasts with the troops. The army they lead eats 20% more grain',
     coward: 'Flees first when beaten. Never captured, but army morale falls further',
     smith: 'The town they govern makes iron every season',

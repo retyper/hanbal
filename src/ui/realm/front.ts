@@ -395,7 +395,7 @@ export function detailHtml(k: FrontKit, region: RegionId, id: string, setup: { d
   const won = (x: NationInfo): number => k.won?.(region, x.id) ?? 0
   const crests = all.filter((x) => won(x) > 0).length
   let h = `<div class="front detail stage" style="--board-art:url('${k.art}${board?.art ?? 'keyart/tutorial.jpg'}')">`
-  h += `<div class="fhead"><button class="btn ghost" data-act="fr-new">${t('fr.backStories')}</button>${crests > 0 && all.length > 1 ? `<span class="wonc">${t('fr.crests', { a: crests, b: all.length })}</span>` : ''}</div>`
+  h += `<div class="fhead"><button class="btn ghost" data-act="fr-stories">${t('fr.backStories')}</button>${crests > 0 && all.length > 1 ? `<span class="wonc">${t('fr.crests', { a: crests, b: all.length })}</span>` : ''}</div>`
   if (bust !== null) h += `<figure class="dfig" data-nation="${n.id}" aria-hidden="true">${cutImg(bust)}</figure>`
   if (all.length > 1) h += turnBtn(-1) + turnBtn(1)
   h += `<div class="dname">${k.emblem(n.id, 'dem')}<div><b>${k.esc(n.name)}</b><span>${k.esc(placeText(n.place))}${all.length > 1 ? `<em>${i + 1} / ${all.length}</em>` : ''}</span></div>`
@@ -545,7 +545,7 @@ export function prologueHtml(k: FrontKit, r: Realm, step: number, beat = 0): str
       const many = goals.length > 1
       body = `<div class="pl pwin" data-way="${g.key}">`
         + `<p class="wcount">${many ? t('fr.winOf', { i: beat + 1, n: goals.length }) : t('fr.goalTag')}</p>`
-        + `<div class="vcard"><span class="wring"><i class="wrays" aria-hidden="true"></i>${k.icon(g.ic, 'wbig')}</span>`
+        + `<div class="vcard"><span class="wring"><i class="wstamp" aria-hidden="true"></i>${k.icon(g.ic, 'wbig')}</span>`
         + `<h3>${g.name}</h3><p class="wline">${g.line}</p>${g.flav !== '' ? `<p class="wflav">${g.flav}</p>` : ''}</div>`
         + `<p class="wany">${many ? t('fr.goalAny') : t('fr.goalLose')}</p></div>`
     } else body = `<div class="pl pgoal"><p class="glose big">${t('fr.goalLose')}</p><div class="ways">`
@@ -1012,8 +1012,8 @@ export const FRONT_CSS = `
 @media (max-width:520px) { .ap .boards .bcards { grid-template-columns:1fr; } }
 /* ── 형 12-16 「캠페인이랑 자유게임 선택하는거 너무 밋밋하게 등장함」: 두 유물이 어둠에서 차례로 떠오른다 · 뒤에 빛무리 · 고르면 다른 쪽은 물러나고 고른 쪽이 다가온다 */
 .ap .front.boards.modes { position: relative; isolation: isolate; }
-.ap .front.boards.modes::before { content: ''; position: absolute; inset: -10vh -10vw; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse 60% 55% at 50% 58%, #4a321455, transparent 70%), radial-gradient(ellipse at 50% 120%, #000 30%, transparent 70%); animation: mdark 1.2s ease-out both; }
+.ap .front.boards.modes::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 60% 55% at 50% 58%, #4a32144d, transparent 80%); animation: mdark 1.2s ease-out both; }
 .ap .front.boards.modes::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
   background-image: radial-gradient(1.5px 1.5px at 12% 80%, #ffcf7a, transparent), radial-gradient(1px 1px at 30% 90%, #ffd98f, transparent), radial-gradient(1.5px 1.5px at 55% 85%, #ffbe5c, transparent), radial-gradient(1px 1px at 72% 95%, #ffe0a0, transparent), radial-gradient(1.5px 1.5px at 88% 82%, #ffc46a, transparent);
   background-size: 100% 100%; animation: members 9s linear infinite; }
@@ -1200,14 +1200,14 @@ export const FRONT_CSS = `
 .ap .prologue .pgoal:not(:has(.gbox)) .wic { width: clamp(38px, 10vh, 56px); height: clamp(38px, 10vh, 56px); }
 .ap .prologue .pgoal:not(:has(.gbox)) .way b { font-size: clamp(17px, 5vh, 24px); color: #7a1f10; }
 .ap .prologue .pgoal .glose.big { margin: 0 0 12px; text-align: center; font-size: clamp(16px, 2.2vw, 20px); letter-spacing: .08em; }
-/* 승리 카드 한 장 (형 12-16 「하나하나 임펙트있고 심플하게」) — 큰 원 안의 그림 · 붉은 먹 이름 · 한 줄 · 결 한 줄. 장마다 도장 찍히듯 내려앉고 원 뒤 빛살이 돈다 */
+/* 승리 카드 한 장 (형 12-16 「하나하나 임펙트있고 심플하게」) — 큰 원 안의 그림 · 붉은 먹 이름 · 한 줄 · 결 한 줄. 장마다 도장이 찍히고 옅은 금빛 테두리가 번진다 */
 .ap .prologue .pwin { display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(4px, 1.4vh, 12px); }
 .ap .prologue .pwin .wcount { margin: 0; font-size: 14px; letter-spacing: .35em; color: #8a5a2a; animation: wfade .5s ease-out both; }
 .ap .prologue .pwin .vcard { display: flex; flex-direction: column; align-items: center; gap: clamp(2px, 1vh, 8px); animation: wdrop .62s cubic-bezier(.2, 1.3, .35, 1) .08s both; }
 .ap .prologue .pwin .wring { position: relative; display: grid; place-items: center; width: clamp(96px, 26vh, 168px); aspect-ratio: 1; border-radius: 50%;
   background: radial-gradient(circle, #fff6dc 0 52%, #e9c77a 53% 56%, #7a1f10 57% 61%, #f3e2b8 62%); box-shadow: 0 8px 22px #5a2a0a55, inset 0 0 0 2px #7a1f1044; }
-.ap .prologue .pwin .wrays { position: absolute; inset: -26%; border-radius: 50%; z-index: -1; pointer-events: none;
-  background: repeating-conic-gradient(from 0deg, #d9a54a55 0 6deg, transparent 6deg 18deg); -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%); animation: wspin 24s linear infinite, wfade 1s ease-out .3s both; }
+.ap .prologue .pwin .wstamp { position: absolute; inset: -8%; border-radius: 50%; z-index: -1; pointer-events: none;
+  border: 2px solid #b98b37; box-shadow: 0 0 18px #c6944b66; opacity: 0; animation: wstamp .65s ease-out .27s both; }
 .ap .prologue .pwin .wbig { width: 64%; height: 64%; object-fit: contain; filter: drop-shadow(0 3px 4px #0005); }
 .ap .prologue .pwin h3 { margin: clamp(2px, 1vh, 8px) 0 0; font-family: var(--display, 'Gowun Batang'), serif; font-size: clamp(30px, 8.5vh, 54px); line-height: 1.1; letter-spacing: .06em; color: #7a1f10; text-shadow: 0 2px 0 #fff8, 0 4px 14px #7a1f1033; }
 .ap .prologue .pwin .wline { margin: 0; font-size: clamp(16px, 4.2vh, 23px); font-weight: 700; color: #3a2412; word-break: keep-all; animation: wfade .5s ease-out .45s both; }
@@ -1217,8 +1217,8 @@ export const FRONT_CSS = `
 .ap .prologue .pwin .wany b { color: #7a1f10; }
 @keyframes wdrop { 0% { opacity: 0; transform: scale(1.5) translateY(-8%); filter: blur(4px); } 60% { opacity: 1; filter: none; } 100% { opacity: 1; transform: none; } }
 @keyframes wfade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes wspin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .ap .prologue .pwin .wrays { animation: none; } }
+@keyframes wstamp { 0% { opacity: 0; transform: scale(.84); } 25% { opacity: .55; } 100% { opacity: 0; transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .ap .prologue .pwin .wstamp { animation: none; } }
 
 /* Landscape has room across the page even when the available height is small. */
 .ap .prologue .pnav { flex: none; }
@@ -1368,7 +1368,7 @@ export const FRONT_CSS = `
 .ap .front.detail.stage { overflow: hidden; background: #0b0a0a; }
 .ap .front.detail.stage::before { content: ''; position: absolute; inset: 0; background: var(--board-art) center 40% / cover; opacity: .85; }
 .ap .front.detail.stage::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(90deg, #0b0a0a00 0%, #0b0a0a33 28%, #0b0a0ad0 50%, #0b0a0af0 100%), linear-gradient(0deg, #0b0a0ae0 0%, #0b0a0a00 38%); }
+  background: linear-gradient(90deg, #0b0a0a00 0%, #0b0a0a33 28%, #0b0a0a82 54%, #0b0a0ac7 100%), linear-gradient(0deg, #0b0a0aa0 0%, #0b0a0a00 32%); }
 .ap .front.detail.stage .fhead { position: absolute; top: 0; left: 0; z-index: 4; background: none; padding: calc(10px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-left)); }
 .ap .front.detail.stage .dfig { --fw: min(50vw, 100dvh); position: absolute; z-index: 1; margin: 0; bottom: 0; left: max(0px, calc(25vw - var(--fw) / 2)); width: var(--fw); aspect-ratio: 1; animation: tv .9s ease-out both; }
 .ap .front.detail.stage .dfig img { display: block; width: 100%; height: 100%; object-fit: cover; filter: drop-shadow(0 0 6px #0008);

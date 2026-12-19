@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { HAEBI_KO as K, HAEBI_END as E } from '../src/tune/params.ts'
 import { fallCells, fallTime, koFrame, koZoom, koDuration, koStampAt, koSkippable, koTargetZoom } from '../src/raid/ko.ts'
+import { idlePlan } from '../src/raid/hero-idle.ts'
 import { DUEL_ATLASES, LEGACY_ATLAS, fighterMotion, pxAtlas } from '../src/duel/fighter-motion.ts'
 
 const four = [18, 20, 21, 19]
@@ -52,4 +53,18 @@ test('겨루기: 쓰러짐은 끝난 뒤 시계로 칸을 넘기고 · 시계가
   for (let t = 0; t < 60000; t += 50) assert.ok([0, 1].includes(fighterMotion(beom, { kind: 'idle', t0: 0 }, t, false, null, undefined, true).frame), '움직임 줄이기면 base 만')
   const idle = new Set<number>(); for (let t = 0; t < 120000; t += 50) idle.add(fighterMotion(beom, { kind: 'idle', t0: 0 }, t, false).frame)
   assert.deepEqual([...idle].sort((a, b) => a - b), [0, 1, 22, 23, 24, 25], '범 새 그림(12-15)은 서기 두 칸과 버릇')
+})
+
+test('번예 달빛 기본·각성의 쓰러짐은 여덟 컷을 모두 재생하고 눕는 컷에서 멈춘다', () => {
+  for (const sprite of ['base-w-31-dabeol-dalbit', 'aw1-base-w-31-dabeol-dalbit']) {
+    const plan = idlePlan(`anim-px/gen-${sprite}.png`)!
+    const frames = fallCells(plan.fall)
+    assert.equal(plan.quirk, undefined)
+    assert.deepEqual(frames, [18, 27, 20, 21, 30, 31, 32, 19])
+    const shown = new Set<number>()
+    for (let t = 0; t < fallTime(frames); t += 1 / 60) shown.add(koFrame(frames, t))
+    shown.add(koFrame(frames, fallTime(frames)))
+    assert.deepEqual([...shown], [...frames])
+    assert.equal(koFrame(frames, 5), 19)
+  }
 })

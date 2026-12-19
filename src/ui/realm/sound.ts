@@ -127,7 +127,7 @@ const TAP: ReadonlyArray<readonly [RegExp, TapSlot | 'ui_open' | 'wed']> = [
   // 글 · 꾀 · 사신 — 붓과 도장
   [/^(compose|compose-go|ctarget|chero|plot|nat-plot|pagent|persuade|pby|answer|envoy|nat-diplo|dmode|dex-sel|nr-chief|nr-diplo)$/, 'tap_brush'],
   // 사람이 움직인다 — 정찰 · 원정 · 옮겨 살기
-  [/^(scout|exp-go|exp-dest|exp-len|settle|sn|sfrom|migrate|mig-[a-z]+|pgo|pp-[a-z]+|pl-[a-z]+|party|party-to|party-goal)$/, 'tap_move'],
+  [/^(scout|exp-go|exp-dest|exp-len|settle|sn|sfrom|migrate|mig-[a-z]+|pgo|pp-[a-z]+|party|party-to|party-goal)$/, 'tap_move'],
   // 방울은 혼인·제사에만 — 영웅전 장수 보기 · 사건 고르기 · 나라 비추기에도 울려 거슬렸다 (형 10-25: "방울 소리가 이상한 데서 계속 · 영웅전에서 장수 볼 때도")
   // 제사는 굿 소리 · 혼인은 가야금 (형 10-27: "제사는 굿 소리로 · 혼인은 가야금 아르페지오")
   [/^rite$/, 'tap_rite'],
@@ -135,7 +135,7 @@ const TAP: ReadonlyArray<readonly [RegExp, TapSlot | 'ui_open' | 'wed']> = [
   // 지도의 고을을 누른다 — 바둑돌 놓듯 · 나라 비추기도 지도 위의 일
   [/^(node|focus)$/, 'tap_map'],
   // 판을 연다
-  [/^(fr-start|fr-board|fr-turn|fr-again|fr-endless|fr-tutorial|fr-new|newgame|continue)$/, 'tap_drum'],
+  [/^(fr-start|fr-board|fr-turn|fr-again|fr-endless|fr-tutorial|fr-new|newgame|continue|pl-next|pl-skip)$/, 'tap_drum'],
 ]
 /** 형의 파일이 오기 전에 대신 내는 소리 — null 이면 소리 없이 (지금까지와 같게) */
 const TAP_STANDIN: Readonly<Record<TapSlot, Slot | null>> = {

@@ -26,7 +26,7 @@ import { clamp, dist2, idiv, isqrt, nearestDir, stepToward } from './num.ts'
 import { campPointU, groundAt, walkable } from './map.ts'
 import { G_BLOCK, G_DEEP, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, G_FORD, G_RIVER, FIELD_SEASONS, GRPS, HERO_ART_DEFAULT, HERO_ARTS, HERO_DIR, HERO_DIRS, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_RETREAT, OP_SKILL, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, WHY_NONE, CMD_COUNTER, CMD_HEIGHT, CMD_DIRECT, OP_AIM, OP_RALLY, ORD_HOLD, ORD_ATTACK, ORD_CHARGE, ORD_FLANK, ORD_MOVE, ORD_NONE, ORD_VOLLEY, ORD_DIRECT, HIT_PLAIN, HIT_GOOD, HIT_BLOCKED, LOSS_ARROW, LOSS_BLADE, KIND_BEATS } from './types.ts'
 import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_SWEEP, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, STANCE_NONE, TARGET_FLAGSHIP } from './types.ts'
-import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, MoveFormation, Point, Squad, UnitKind } from './types.ts'
+import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, MoveFormation, OfficerTroops, Point, Squad, UnitKind } from './types.ts'
 import { onCaltrops, trapStrike } from './traps.ts'
 import { addShock, auraOf, emit, gritTick, heroInput, heroMove, heroStrike, heroTakeHits, hurtHero, pruneEvents, standOf } from './hero.ts'
 import { armyInit, armyInput, armyTick, flankStep, follows, runMul, standing } from './army.ts'
@@ -147,6 +147,44 @@ function invalidSetup(s: LiveSetup): boolean {
   return bodies > P.field.bodiesMax
 }
 
+// Preserve each group's headcount while giving officers their army's share of squads.
+type SquadPart = { kind: UnitKind; men: number; officer?: NonNullable<Squad['officer']> }
+
+function attachOfficers(parts: readonly SquadPart[], group: Grp, officers: readonly OfficerTroops[] = []): readonly SquadPart[] {
+  const allocations = officers.filter(o => o.group === group && Number.isInteger(o.men) && o.men > 0)
+  if (allocations.length === 0) return parts
+  let index = 0
+  let remaining = allocations[0]?.men ?? 0
+  return parts.flatMap(part => {
+    const result: SquadPart[] = []
+    let rest = part.men
+    while (rest > 0 && allocations[index] && part.kind !== 'militia') {
+      const { hero, role } = allocations[index]!
+      const men = Math.min(rest, remaining)
+      result.push({ kind: part.kind, men, officer: { hero, role } })
+      rest -= men
+      remaining -= men
+      if (remaining === 0) remaining = allocations[++index]?.men ?? 0
+    }
+    if (rest > 0) result.push({ kind: part.kind, men: rest })
+    return result
+  })
+}
+
+function canSupport(s: FieldState, q: Squad, role: NonNullable<Squad['officer']>['role']): boolean {
+  if (q.officer?.role !== role || q.flee) return false
+  const used = s.supportUsed?.[`${q.side}:${role}`]
+  return used === undefined || (used.squad === q.id && s.tick <= used.until)
+}
+
+function recordSupport(s: FieldState, q: Squad, until: number): void {
+  const officer = q.officer!
+  const used = s.supportUsed ??= {}
+  const key = `${q.side}:${officer.role}` as const
+  if (used[key] === undefined) emit(s, { kind: 'officerSupport', side: q.side, id: q.id, u: q.u, v: q.v, n: 0, officer })
+  if (officer.role === 'mountain' || used[key] === undefined) used[key] = { squad: q.id, until }
+}
+
 export function createField(setup: LiveSetup): FieldState {
   // 목책이 부서지면 칸이 바뀌므로 판은 지도 사본(칸 · 조각)을 쥔다 — 같은 지도로 다시 시작해도 안 변한다
   const map: FieldMap = { ...setup.map, ...(setup.map.elevations ? {elevations:setup.map.elevations.slice()} : {}), cells: setup.map.cells.slice(), pieces: setup.map.pieces.map(p => ({ ...p, rem: 0 })), ...(setup.map.traps ? { traps: setup.map.traps.map(t => ({ ...t })) } : {}) }
@@ -171,7 +209,7 @@ export function createField(setup: LiveSetup): FieldState {
         const inset = Math.min(12 * P.field.unit, idiv(lastV(map), 2))
         p.v = clamp(p.v, inset, lastV(map) - inset)
       }
-      s.reinf.push({...(campaign ? {morale0:setup.sides[r.side].morale} : {}),...(r.rescue ? {rescue:true} : {}),side:r.side,kind:r.kind,men:r.men,edge:r.edge,callSec:r.callSec,
+      s.reinf.push({...(r.officers ? {officers:r.officers} : {}),...(campaign ? {morale0:setup.sides[r.side].morale} : {}),...(r.rescue ? {rescue:true} : {}),side:r.side,kind:r.kind,men:r.men,edge:r.edge,callSec:r.callSec,
         tick:r.sec >= 0 ? ticksOf(r.sec) : -1,done:0,u:p.u,v:p.v,call:r.sec >= 0 ? 0 : 1})
     }
   }
@@ -203,17 +241,18 @@ export function createField(setup: LiveSetup): FieldState {
       return cp.axis === 0 ? { u: bu - back, v: bv + along } : { u: bu + along, v: bv - back }
     }
     GRPS.forEach(grp => {
-      const men = ls.men[grp], n = squadCount(men)
-      const parts = groupKinds(ls, grp, n, s.lineup[side])
+      const men = ls.men[grp]
+      const parts = attachOfficers(groupKinds(ls, grp, squadCount(men), s.lineup[side]), grp, ls.officers)
+      const n = parts.length
       const fresh = Math.min(men, Math.max(0, ls.fresh?.[grp] ?? 0))
       for (let i = 0; i < n; i++) {
         const id = s.squads.length
-        const cnt = parts[i]!.men
+        const { men: cnt, officer } = parts[i]!
         const j = jit > 0 ? Math.floor(roll(s.seed, 0, `spawn:${id}`) * (2 * jit + 1)) - jit : 0
         const p = place(grp, i, n)
         const u = clamp(cp.axis === 1 ? p.u + j : p.u, 0, lastU(map)), v = clamp(cp.axis === 0 ? p.v + j : p.v, 0, lastV(map))
         const stance = (P.field.stanceStart === 1 ? STANCE_NONE : Math.floor(roll(s.seed, 0, `stance:${id}`) * 3)) as 0 | 1 | 2 | 3
-        s.squads.push({ id, side, grp, kind: parts[i]!.kind, men: cnt, menMax: cnt, fresh: men > 0 ? idiv(fresh * cnt, men) : 0, u, v, homeU: u, homeV: v, lock: -1, sleep: ticksOf(cp.asleep ?? 0), daze: 0, rem: 0, held: 0, flank: 0, stance, morale0: kindMorale(ls.morale, parts[i]!.kind), shock: 0, goal: null, manual: 0, target: -1, hp: cnt * MILLI, morale: kindMorale(ls.morale, parts[i]!.kind), foe: -1, calm: 0, form: 0, cmd: -1, reach: grp === 'bows' ? P.field.bowRangeCells * unit : 0, aim: -1,
+        s.squads.push({ id, side, grp, kind: parts[i]!.kind, ...(officer ? { officer } : {}), men: cnt, menMax: cnt, fresh: men > 0 ? idiv(fresh * cnt, men) : 0, u, v, homeU: u, homeV: v, lock: -1, sleep: ticksOf(cp.asleep ?? 0), daze: 0, rem: 0, held: 0, flank: 0, stance, morale0: kindMorale(ls.morale, parts[i]!.kind), shock: 0, goal: null, manual: 0, target: -1, hp: cnt * MILLI, morale: kindMorale(ls.morale, parts[i]!.kind), foe: -1, calm: 0, form: 0, cmd: -1, reach: grp === 'bows' ? P.field.bowRangeCells * unit : 0, aim: -1,
           order: ORD_NONE, orderTick: -1, orderAt: null, ran: 0, bonus: 0, hitTick: -1, flee: 0,
           bw: 0, bd: 0, face: side === 0 ? 0 : HERO_DIRS / 2, pushed: 0, regrouped: 0, countered: 0, shoveU: 0, shoveV: 0, shoveN: 0, pressed: undefined, shot: undefined, direct: undefined })
         fitBody(s.squads[id]!)
@@ -552,7 +591,9 @@ function arriveReinf(s: FieldState): void {
     }
     r.done = 1
     s.base ??= s.squads.length
-    const grp = KIND_GRP[r.kind], n = squadCount(r.men), unit = P.field.unit, L = lastU(s.map), W = lastV(s.map), f = fwd(r.side)
+    const grp = KIND_GRP[r.kind], size = squadCount(r.men), unit = P.field.unit, L = lastU(s.map), W = lastV(s.map), f = fwd(r.side)
+    const parts = attachOfficers(Array.from({length:size}, (_, i) => ({kind:r.kind, men:idiv(r.men, size) + (i < r.men % size ? 1 : 0)})), grp, r.officers)
+    const n = parts.length
     const top = s.squads.reduce((a, q) => q.side === r.side ? Math.max(a, q.morale0) : a, 0)
     const morale0 = kindMorale(r.morale0 ?? (top > 0 ? top : MILLI), r.kind)
     const rally = r.morale0 !== undefined && still(s, r.side)
@@ -562,11 +603,11 @@ function arriveReinf(s: FieldState): void {
     const kin = s.squads.filter(q => q.side === r.side && q.grp === grp)
     const hu = kin.length ? idiv(kin.reduce((a, q) => a + q.homeU, 0), kin.length) : camp, hv = kin.length ? idiv(kin.reduce((a, q) => a + q.homeV, 0), kin.length) : idiv(W, 2)
     for (let i = 0; i < n; i++) {
-      const cnt = idiv(r.men, n) + (i < r.men % n ? 1 : 0)
+      const { men: cnt, officer } = parts[i]!
       const along = idiv((2 * i + 1 - n) * 4 * unit, 2)
       const u = clamp(r.edge === 0 ? base.u : base.u + along, 0, L), v = clamp(r.edge === 0 ? base.v + along : base.v, 0, W)
       const id = s.squads.length
-      s.squads.push({ id, side: r.side, grp, kind: r.kind, men: cnt, menMax: cnt, fresh: 0, u, v, homeU: clamp(hu - f * 6 * unit, 0, L), homeV: clamp(hv + along, 0, W), lock: -1, sleep: 0, daze: 0, rem: 0, held: 0, flank: 0, stance: STANCE_NONE, morale0, shock: 0, goal: null, manual: 0, target: -1, hp: cnt * MILLI, morale: morale0, foe: -1, calm: 0, form: 0, cmd: -1, reach: grp === 'bows' ? P.field.bowRangeCells * unit : 0, aim: -1,
+      s.squads.push({ id, side: r.side, grp, kind: r.kind, ...(officer ? {officer} : {}), men: cnt, menMax: cnt, fresh: 0, u, v, homeU: clamp(hu - f * 6 * unit, 0, L), homeV: clamp(hv + along, 0, W), lock: -1, sleep: 0, daze: 0, rem: 0, held: 0, flank: 0, stance: STANCE_NONE, morale0, shock: 0, goal: null, manual: 0, target: -1, hp: cnt * MILLI, morale: morale0, foe: -1, calm: 0, form: 0, cmd: -1, reach: grp === 'bows' ? P.field.bowRangeCells * unit : 0, aim: -1,
         order: ORD_NONE, orderTick: -1, orderAt: null, ran: 0, bonus: 0, hitTick: -1, flee: 0,
         bw: 0, bd: 0, face: r.side === 0 ? 0 : HERO_DIRS / 2, pushed: 0, regrouped: 0, countered: 0, shoveU: 0, shoveV: 0, shoveN: 0, pressed: undefined, shot: undefined, direct: undefined })
       const squad = s.squads[id]!
@@ -939,9 +980,9 @@ export function riverMoveGoal(s: FieldState, q: Squad, goal: Point): Point {
 }
 
 /** 한 걸음 (1칸 이하) — 얕은 물과 올라가는 높은 터는 느리고, 깊은 물·막힘 칸에는 못 들어간다 (막히면 한 축으로 미끄러진다) */
-function stepOnce(s: FieldState, K: Kit, _side: 0 | 1, u: number, v: number, goal: Point, speed: number, horse = false): Point {
+function stepOnce(s: FieldState, K: Kit, _side: 0 | 1, u: number, v: number, goal: Point, speed: number, horse = false, climbSupport?: () => void, guideCrossing = false): Point {
   const climb = s.mvp === 1 ? P.field.mvpClimbPermille : K.climb
-  const slow = (g: number): number => g === G_SHALLOW ? (s.mvp === 1 ? (s.season === 1 ? P.field.mvpRainWaterPermille : P.field.mvpWaterSpeedPermille) : K.water) : g === G_RIVER ? P.field.riverWaterSpeedPermille : g === G_FORD ? (s.map.river ? P.field.riverFordSpeedPermille : P.field.mvpWaterSpeedPermille) : g === G_WOOD && horse ? P.field.mvpWoodHorsePermille : g === G_MUD ? P.field.mvpMudPermille : MILLI
+  const slow = (g: number): number => g === G_SHALLOW ? (s.mvp === 1 ? (s.season === 1 ? P.field.mvpRainWaterPermille : P.field.mvpWaterSpeedPermille) : K.water) : g === G_RIVER ? (guideCrossing ? MILLI : P.field.riverWaterSpeedPermille) : g === G_FORD ? (guideCrossing ? MILLI : s.map.river ? P.field.riverFordSpeedPermille : P.field.mvpWaterSpeedPermille) : g === G_WOOD && horse ? P.field.mvpWoodHorsePermille : g === G_MUD ? P.field.mvpMudPermille : MILLI
   const full = stepToward(u, v, goal.u, goal.v, speed)
   const here = groundAt(s.map, u, v), ahead = groundAt(s.map, full.u, full.v)
   let f = Math.min(slow(here), slow(ahead))
@@ -952,7 +993,11 @@ function stepOnce(s: FieldState, K: Kit, _side: 0 | 1, u: number, v: number, goa
   const rise = z(probe.u,probe.v) - z(u,v)
   const natural = terrain !== undefined || s.map.elevations !== undefined
   const grade = natural ? Math.abs(rise)/(Math.abs(rise)+P.field.slopeHalfGrade) : Math.min(1,Math.abs(rise)/200)
-  if (rise > 0) f = mul(f,MILLI-Math.round((MILLI-climb)*grade))
+  const penalty = rise > 0 ? Math.round((MILLI - climb) * grade) : 0
+  if (penalty > 0) {
+    if (climbSupport) climbSupport()
+    else f = mul(f, MILLI - penalty)
+  }
   if (rise < 0 && !horse) f = mul(f,MILLI+Math.round((P.field.mvpDownhillPermille-MILLI)*grade))
   // 철: 장마는 어디서나 느리고(mvpRainSpeedPermille) · 겨울은 눈에 조금 느리다(mvpSnowSpeedPermille)
   if (s.season === 1) f = mul(f, P.field.mvpRainSpeedPermille)
@@ -991,12 +1036,12 @@ function stepOnce(s: FieldState, K: Kit, _side: 0 | 1, u: number, v: number, goa
 }
 
 /** 땅을 보고 걷는다 — 틱당 걸음이 1칸을 넘으면 1칸 이하로 나눠 찍어 벽을 건너뛰지 않는다 (돌격 달리기가 걸음을 키운다 · 45 §2-11) */
-export function walk(s: FieldState, K: Kit, side: 0 | 1, u: number, v: number, goal: Point, speed: number, horse = false): Point {
+export function walk(s: FieldState, K: Kit, side: 0 | 1, u: number, v: number, goal: Point, speed: number, horse = false, climbSupport?: () => void, guideCrossing = false): Point {
   const unit = P.field.unit
   const n = Math.max(1, idiv(speed + unit - 1, unit))
   let p: Point = { u, v }
   for (let k = 0; k < n; k++) {
-    const nx = stepOnce(s, K, side, p.u, p.v, goal, idiv(speed * (k + 1), n) - idiv(speed * k, n), horse)
+    const nx = stepOnce(s, K, side, p.u, p.v, goal, idiv(speed * (k + 1), n) - idiv(speed * k, n), horse, climbSupport, guideCrossing)
     if (nx.u === p.u && nx.v === p.v) break
     p = nx
   }
@@ -1321,7 +1366,7 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     // 맞쏘기 명령 — 우리 활을 쏘는 적 활은 그 세기가 tacCounterCut 으로 꺾인다
     if (q.grp === 'bows' && e.grp === 'bows' && e.cmd === CMD_COUNTER && aim[e.id] === q.id) v = mul(v, K.counterCut)
     if (q.grp === 'bows' && wallCover(s,q,e)) v = mul(v,P.field.fortCoverPermille)
-    if ((q.wet??0)>0 && !inWater(s,q)) v = mul(v,P.field.riverRecoverAttack)
+    if ((q.wet ?? 0) > 0 && !inWater(s, q)) v = mul(v, P.field.riverRecoverAttack)
     if (groundAt(s.map, e.u, e.v) === G_RIVER) v = mul(v, P.field.riverTakenPermille)
     const gq = groundAt(s.map, q.u, q.v)
     if (gq === G_RIVER) v = mul(v, P.field.riverAttackPermille)
@@ -1608,6 +1653,21 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
   updateFortGates(s)
   shoves(s)
   const K = kit()
+  if (s.map.river) {
+    const middle = (s.map.river.lo + s.map.river.hi) * P.field.unit / 2
+    for (const q of s.squads) {
+      if (q.officer?.role !== 'river' || q.guidedCrossing === 3 || q.men <= 0 || q.flee) continue
+      const bank = q.u < middle ? 1 : 2
+      if (inWater(s, q)) {
+        if (q.guidedCrossing !== undefined) continue
+        recordSupport(s, q, s.tick)
+        q.guidedCrossing = bank
+      } else if (q.guidedCrossing !== undefined) {
+        if (q.guidedCrossing === bank) delete q.guidedCrossing
+        else { q.guidedCrossing = 3; q.wet = 0 }
+      }
+    }
+  }
   recoverCrossing(s)
   const contact = fight(s, K)
   const bank = banks(s)
@@ -1640,9 +1700,16 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
       const enemy = s.squads[q.foe]!
       if (boxGap2At(q, q.u, q.v, enemy) <= sq(P.field.unit * P.field.supportCells)) return null
     }
-    const p = walk(s, K, q.side, q.u, q.v, routeGoal(s.map, q, goal), perTickAt(screen ? Math.min(speed, speedPerSec('front')) : speed, s.tick), horse)
+    let aided = false
+    const climbSupport = q.grp === 'front' && canSupport(s, q, 'mountain') ? () => { aided = true } : undefined
+    const guideCrossing = !!s.map.river && q.officer?.role === 'river' && q.guidedCrossing !== 3 && !q.flee
+    const p = walk(s, K, q.side, q.u, q.v, routeGoal(s.map, q, goal), perTickAt(screen ? Math.min(speed, speedPerSec('front')) : speed, s.tick), horse, climbSupport, guideCrossing)
     // 몸 — 적 몸 앞 가장자리에서 멈추고 우리 몸과는 겹치지 않게 (틱 처음 자리 기준 · 차례에 안 기댄다)
-    return bodyStep(s, q, p)
+    const moved = bodyStep(s, q, p)
+    if (aided && moved && (moved.u !== q.u || moved.v !== q.v) && holdOk(s, q, moved.u, moved.v, bank)) {
+      recordSupport(s, q, s.tick + 1)
+    }
+    return moved
   })
   for (const q of s.squads) {
     const p = moves[q.id]

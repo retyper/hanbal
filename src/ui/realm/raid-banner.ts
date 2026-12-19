@@ -16,6 +16,7 @@ export interface RaidBannerData {
   readonly stage: RaidStage
   /** 표적 고을 이름 · 표적 없이 장수 판에서 열면 '' */
   readonly place: string
+  readonly effect?: string
   readonly story?: { readonly title: string; readonly line: string }
   /** 소도의 신령 — 두목 자리에 신령의 얼굴을 세우고 보상도 보인다 (realm/spirit.ts) */
   readonly spirit?: true
@@ -34,7 +35,7 @@ export function raidBannerHtml(art: string, b: RaidBannerData, small = false): s
   return `<div class="rb-ban${small ? ' sm' : ''}${b.spirit === true ? ' rbsp' : ''}" style="--rb-bg:url('${art}raid/${st.bg}')">`
     + `<img class="rb-boss" src="${art}raid/${b.spirit === true ? 'spirit' : 'boss-face'}-${b.stage}.webp" alt="">`
     + `<img class="rb-em" src="${art}raid/emblem-${b.stage}.png" alt="">`
-    + `<span class="rb-t"><b>${esc(b.story?.title ?? rk(st.name))}</b><span>${esc(context)}</span></span>${reward}</div>`
+    + `<span class="rb-t"><b>${esc(b.story?.title ?? rk(st.name))}</b><span>${esc(context)}</span>${b.effect === undefined ? '' : `<span>${esc(b.effect)}</span>`}</span>${reward}</div>`
 }
 
 export const RAID_BANNER_CSS = `
@@ -42,6 +43,8 @@ export const RAID_BANNER_CSS = `
 .map .nd .rbty { position: absolute; display: block; box-sizing: border-box; left: 50%; top: -34%; z-index: 7; width: clamp(40px, 140%, 64px); height: auto; aspect-ratio: 1; min-height: 0; padding: 0; overflow: visible; transform: translate(-50%, -100%); border: 2px solid #ffd27a; border-radius: 50%; background: #1b120a; box-shadow: 0 0 0 3px #00000099, 0 0 16px #ffb84a; cursor: var(--cur-ptr, pointer); }
 .map .nd .rbty img { position: absolute; inset: 8%; width: 84%; height: 84%; max-width: none; object-fit: contain; pointer-events: none; }
 .map .nd .rbty span { position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); padding: 1px 4px; border-radius: 3px; background: #23180eee; color: #ffdf9d; font: 700 9px/1.25 system-ui,sans-serif; white-space: nowrap; pointer-events: none; }
+.map .nd .rbty.rbmalgal { background: #351613; border-color: #ff9a76; box-shadow: 0 0 0 3px #0009, 0 0 12px #d75637; }
+.map .nd .rbty.rbmalgal span { background: #421711; color: #ffe1d2; }
 .map .nd .rbty.rbsp { width: clamp(52px, 170%, 84px); }
 .map .nd .rbty.rbsp img { inset: 2%; width: 96%; height: 96%; border-radius: 50%; }
 .map .nd .rbty.shut { animation: none; border-color: #6a5a48; box-shadow: 0 0 0 3px #00000088; }

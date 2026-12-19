@@ -130,6 +130,7 @@ export interface Point { u: number; v: number }
 
 /** 대 = 몸. 무리마다 4개 이하로 고정하고 대당 사람 수가 바뀐다 (한 편 사람 수 p90 1,305 · 최대 2,097) */
 export interface Squad {
+  officer?: FieldOfficer
   /** 읽기용 · 이번 조준이 앞줄의 열린 틈을 지나는 직사 */
   direct?: 1 | undefined
   /** 읽기용 · 활에 적 근접병이 붙어 있다 (화살비·직사를 못 한다) */
@@ -138,6 +139,8 @@ export interface Squad {
   shot?: number | undefined
   /** 도하 뒤 진형을 회복하는 남은 틱. 마른 땅에서만 줄어든다. */
   wet?: number
+  /** 첫 도하의 출발 쪽. 1 왼쪽, 2 오른쪽, 3 건너편 도착. */
+  guidedCrossing?: 1 | 2 | 3
   /** 함정 구덩이에 빠져 못 움직이는 남은 틱 */
   snag?: number
   id: number
@@ -308,7 +311,7 @@ export interface FieldInput { tick: number; g: InputGroup; op: number; u: number
  * 사기 문턱: 처음 사기의 P.field.waverPermille(70%) 아래 = 흔들림 · P.realm.tacBreakMorale(55%) 아래 = 무너짐(rout · flee).
  * 줄은 끝없이 자라지 않는다: 마지막 eventKeepSec 초만 남긴다 (화면은 읽은 마지막 틱 뒤의 줄만 읽는다)
  */
-export type FieldEventKind = 'trap' | 'reinf' | 'heroDash' | 'heroSkill' | 'heroDown' | 'heroUp' | 'impact' | 'rout' | 'gateBreak' | 'volley' | 'loss' | 'omen' | 'flankHit' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroBash'
+export type FieldEventKind = 'trap' | 'reinf' | 'heroDash' | 'heroSkill' | 'heroDown' | 'heroUp' | 'impact' | 'rout' | 'gateBreak' | 'volley' | 'loss' | 'omen' | 'flankHit' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroBash' | 'officerSupport'
 /**
  * (C2 판의 법칙 묶음 · 52 §6 · 검수 B5) sideBreak 편이 무너짐 — 편 사기(또는 사람)가 문턱 아래로 간 틱에 한 번 · id -1 · (u, v) = 그 편 산 대의 가운데 ·
  *   n = 1 사람 · 2 사기 · 그 뒤 P.field.sideBreakSec 동안 그 편의 남은 대가 모두 달아나고 나서 판이 끝난다 (end · winner 는 그때 선다).
@@ -321,6 +324,7 @@ export type FieldEventKind = 'trap' | 'reinf' | 'heroDash' | 'heroSkill' | 'hero
 /** loss 사건의 종류 (FieldEvent.how) — 0 칼 · 1 화살 · 2 장수 · 3 비기 · 4 부딪힘 */
 export const LOSS_BLADE = 0, LOSS_ARROW = 1, LOSS_HERO = 2, LOSS_ART = 3, LOSS_IMPACT = 4
 export interface FieldEvent {
+  officer?: FieldOfficer
   /** volley: 아군 앞줄의 열린 틈을 지나는 직사 */
   direct?: 1
   tick: number
@@ -359,7 +363,13 @@ export interface MoraleBy { arrows: number; melee: number; flank: number; hero: 
 export type MoraleCause = keyof MoraleBy
 export const MORALE_CAUSES: readonly MoraleCause[] = ['arrows', 'melee', 'flank', 'hero', 'domino', 'push']
 
+export type TerrainRole = 'mountain' | 'river'
+export interface FieldOfficer { readonly hero: string; readonly role: TerrainRole }
+export interface OfficerTroops extends FieldOfficer { readonly group: 'front' | 'bows'; readonly men: number }
+
 export interface LiveSide {
+  aides?: readonly string[]
+  officers?: readonly OfficerTroops[]
   men: Readonly<Record<Grp, number>>
   /** 병종별 사람 수 (있으면 무리 안의 대를 이 비율로 가른다 · 무리별 합은 men[grp] 와 같아야 한다 · 없으면 앞줄 방패·창 반반 · 활 4분의 3 활 · 4분의 1 쇠뇌) */
   kinds?: Readonly<Partial<Record<UnitKind, number>>>
@@ -471,9 +481,9 @@ export interface LiveSetup {
   reinf?: readonly [LiveReinf | null, LiveReinf | null]
 }
 /** 원군 하나 — kind 가 무리를 정한다(KIND_GRP) · sec ≥ 0 이면 그 초에 · -1 이면 대장의 원군 부르기(OP_CALL) 뒤 callSec 초에 · edge 0 뒤 · 1 위 · 2 아래 가장자리 */
-export interface LiveReinf { rescue?: true; kind: UnitKind; men: number; sec: number; callSec: number; edge: 0 | 1 | 2 }
+export interface LiveReinf { officers?: readonly OfficerTroops[]; rescue?: true; kind: UnitKind; men: number; sec: number; callSec: number; edge: 0 | 1 | 2 }
 /** 판 위의 원군 — tick: 오는 틱(-1 아직 안 부름) · done: 왔으면 1 · (u, v): 들어서는 자리 (판을 만들 때 정한다 · 화면이 예고 화살표를 여기에) */
-export interface ReinfState { /** Campaign reinforcements keep the side's starting morale. */ morale0?: number; rescue?: true; pressureSince?: number; side: 0 | 1; kind: UnitKind; men: number; edge: 0 | 1 | 2; callSec: number; tick: number; done: 0 | 1; u: number; v: number; /** 부르면 오는 원군이면 1 */ call: 0 | 1 }
+export interface ReinfState { officers?: readonly OfficerTroops[]; /** Campaign reinforcements keep the side's starting morale. */ morale0?: number; rescue?: true; pressureSince?: number; side: 0 | 1; kind: UnitKind; men: number; edge: 0 | 1 | 2; callSec: number; tick: number; done: 0 | 1; u: number; v: number; /** 부르면 오는 원군이면 1 */ call: 0 | 1 }
 
 export interface FieldLog {
   /** 버린 입력 수 (틀린 꼴 · 한 틱 입력 상한 inputPerTickMax 를 넘은 것) */
@@ -485,6 +495,7 @@ export interface FieldLog {
 }
 
 export interface FieldState {
+  supportUsed?: Partial<Record<`${0 | 1}:${TerrainRole}`, { squad: number; until: number }>>
   /** 처음 선 대의 수 — 이 번호부터는 원군 (첫 원군이 닿을 때 적는다 · 시험판의 무리 5) */
   base?: number
   /** 적 진영 안에서 방해받지 않고 점령한 틱 수 */

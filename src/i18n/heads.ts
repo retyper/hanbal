@@ -32,6 +32,8 @@ export const MEN: Table = table(`
   node.militia lo hi n
   node.levy n men
   node.status n men
+  malgal.garrison here need
+  malgal.warning need
   cn.allGo total
   cn.partGo go stay
   cn.splitN n
@@ -113,6 +115,9 @@ export const HOMES: Table = table(`
   node.hhOf hh men
   node.growNext per
   node.status hh
+  malgal.damage homes
+  malgal.warning homes
+  malgal.looted homes
   node.ptOn hh
   node.ptGo hh
   node.partyHH k

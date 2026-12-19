@@ -43,13 +43,24 @@
   top: calc(66px + env(safe-area-inset-top));
   padding-inline: calc(40px + env(safe-area-inset-left)) calc(40px + env(safe-area-inset-right));
 }
-#field #fd-help.big.fd-hmvp .fd-mv { display: none; }
+#field:has(#fd-mini:not([hidden])) #fd-help.big.fd-hcampaign {
+  padding-inline-end: calc(var(--fd-miniw, 0px) + 16px + env(safe-area-inset-right));
+}
+#field #fd-help.big.fd-hmvp:not(.fd-hcampaign) .fd-mv { display: none; }
 #field #fd-help.big.fd-hmvp .fd-brief { flex-basis: auto; }
-/* Full controls and unit counters stay in the ? panel during deployment. */
-#field #fd-help.big.fd-hmvp .card:not(:has(.fd-brief)) { display: none; }
+/* Non-campaign trials keep the full controls in the ? panel. */
+#field #fd-help.big.fd-hmvp:not(.fd-hcampaign) .card:not(:has(.fd-brief)) { display: none; }
 #field #fd-help.big.fd-hmvp .card {
   width: max-content; max-width: 100%; gap: 5px 12px;
   background: #20251df0; border: 1px solid #87775a; border-radius: 3px; padding: 7px 12px;
+}
+#field #fd-help.big.fd-hcampaign .card {
+  display: block; padding: 9px 13px;
+}
+#field #fd-help.fd-hcampaign:not(.big) .card {
+  max-width: min(560px,100%);
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
 }
 #field #fd-help.big .fd-brief { font-weight: 700; color: #f8e5bb; }
 #field #lab-tab, #field #lab-recbtn { border-radius: 0 3px 3px 0; }

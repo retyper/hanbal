@@ -17,7 +17,7 @@ import { realmScale, wealthThreat } from './scale.ts'
 import { CARDS, CARD_KINDS, QUARREL_WHYS, SEV_KINDS, cardFallback, type CardKind, type QuarrelWhy } from './data/cards.ts'
 import { isRiverside } from './economy.ts'
 import { HERO_POOL } from './data/heroes-pool.ts'
-import { addFavor } from './diplomacy.ts'
+import { addFavor, favorOf } from './diplomacy.ts'
 import { knownOf } from './discovery.ts'
 import { addBond, addTie, canWed, hasTrait, homeOf, isRuler, poolPrice, postHero, tieOf, wed, wedCost } from './heroes.ts'
 import { rivalOf } from './memory.ts'
@@ -527,7 +527,7 @@ function applyFx(r: Realm, f: string, fx: CardFx, tally: { grain: number; iron: 
     const g0 = st.grain
     if (wed(r, { kind: 'wed', faction: f, a: fx.wed[0], b: fx.wed[1] }, lines)) tally.grain += st.grain - g0
   }
-  if (fx.foe !== undefined) for (const a of Object.values(r.armies)) if (a.faction === fx.foe.faction) a.morale = Math.max(R.cardFishFloor, a.morale - fx.foe.d)
+  if (fx.foe !== undefined) for (const a of Object.values(r.armies)) if (a.faction === fx.foe.faction) a.morale = Math.max(Math.min(a.morale, R.cardFishFloor), a.morale - fx.foe.d)
   if (fx.wander !== undefined) {
     const p = HERO_POOL.find((h) => h.id === fx.wander)
     const at = r.factions[f]?.capital
@@ -564,6 +564,13 @@ export function resolveCard(r: Realm, orders: readonly Order[], lines: ReportLin
   if (held === undefined && cardPreview(r, c, pick)?.hand === true) pick = 2
   const plan = cardPreview(r, c, pick, undefined, held, perfect)!
   const tally = { grain: 0, iron: 0, hh: 0 }
+  const armies = Object.values(r.armies).map(a => ({ army: a, morale: a.morale }))
+  const favorBefore = Object.keys(r.factions).filter(o => o !== f).map(o => [o, favorOf(r, f, o)] as const)
+  const bondBefore = freeHeroes(r, f).map(h => ({ hero: h, bond: h.bond ?? 0 }))
+  const harvestBefore = r.harvestMod?.[f]
+  const watchBefore = Object.values(r.nodes).filter(n => n.owner === f).map(n => [n.id, r.watch[n.id]?.alert ?? 0] as const)
+  const newHero = plan.sure.join
+  const wasRecruited = newHero !== undefined && r.heroes[newHero] !== undefined
   applyFx(r, f, plan.sure, tally, lines)
   let good: boolean | undefined = plan.good
   if (plan.chance !== undefined) {
@@ -573,11 +580,22 @@ export function resolveCard(r: Realm, orders: readonly Order[], lines: ReportLin
   }
   const { grain, iron, hh } = tally
   const hero = plan.hero
+  const largest = (values: readonly number[]) => values.reduce((max, d) => Math.abs(d) > Math.abs(max) ? d : max, 0)
+  const morale = Math.round(100 * largest(armies.filter(x => x.army.faction === f).map(x => x.army.morale - x.morale)))
+  const foeMorale = Math.round(100 * largest(armies.filter(x => x.army.faction !== f).map(x => x.army.morale - x.morale)))
+  const favor = Math.round(largest(favorBefore.map(([o, was]) => favorOf(r, f, o) - was)))
+  const bond = Math.round(largest(bondBefore.map(x => (x.hero.bond ?? 0) - x.bond)))
+  const watch = Math.round(100 * largest(watchBefore.map(([id, alert]) => (r.watch[id]?.alert ?? 0) - alert)))
+  const joined = newHero !== undefined && !wasRecruited && r.heroes[newHero] !== undefined ? newHero : undefined
+  const harvestNow = r.harvestMod?.[f]
+  const harvest = harvestNow !== undefined ? Math.round((harvestNow.mul - 1) * 100) : 0
   lines.push({
     kind: 'card', faction: f, card: c.kind, pick, ...(grand ? { grand: true as const } : {}), ...(c.why !== undefined ? { why: c.why } : {}),
     ...(plan.good !== undefined && held !== undefined ? { held } : {}),
     ...(plan.good === true && perfect && held === 3 ? { perfect: true } : {}),
     ...(grain !== 0 ? { grain } : {}), ...(iron !== 0 ? { iron } : {}), ...(hh !== 0 ? { hh } : {}),
+    ...(morale !== 0 ? { morale } : {}), ...(foeMorale !== 0 ? { foeMorale } : {}), ...(favor !== 0 ? { favor } : {}), ...(bond !== 0 ? { bond } : {}),
+    ...(harvestNow !== harvestBefore ? { harvest } : {}), ...(watch !== 0 ? { watch } : {}), ...(joined !== undefined ? { joined } : {}),
     ...(good !== undefined ? { good } : {}), ...(hero !== undefined ? { hero } : {}), ...(c.node !== undefined ? { node: c.node } : {}),
   })
 }

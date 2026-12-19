@@ -1159,13 +1159,38 @@ export function hhGrowth(r: Realm, node: string): { per: number; why: string[] }
   return { per: Math.round(n.hh * (1 + R.hhGrowth * g)) - n.hh, why: [...why, 'fed'] }
 }
 
-/** 이 계절에 나라가 군대를 먹이는 데 드는 곡식 */
-export function upkeepOf(r: Realm, faction: string, winter: boolean): number {
+/** 국경 안에서 군량을 실어 나를 수 있는 길. 닫힌 나루와 고갯길은 끊긴다. */
+export function supplyNetwork(r: Realm, faction: string): Set<string> {
+  const capital = r.factions[faction]?.capital
+  if (capital === undefined || r.nodes[capital]?.owner !== faction) return new Set()
+  const links = new Map<string, string[]>()
+  for (const ed of Object.values(r.edges)) {
+    if (r.nodes[ed.a]?.owner !== faction || r.nodes[ed.b]?.owner !== faction || blockedWhy(ed, r) !== null) continue
+    links.set(ed.a, [...(links.get(ed.a) ?? []), ed.b])
+    links.set(ed.b, [...(links.get(ed.b) ?? []), ed.a])
+  }
+  const connected = new Set([capital])
+  for (const n of connected) for (const next of links.get(n) ?? []) connected.add(next)
+  return connected
+}
+
+export function isolatedGarrison(r: Realm, a: Army, connected = supplyNetwork(r, a.faction)): RNode | undefined {
+  const n = r.nodes[a.at]
+  return a.march === null && n?.owner === a.faction && !connected.has(n.id) ? n : undefined
+}
+
+/** 이 계절에 도읍 곳간에서 군대를 먹이는 데 드는 곡식 */
+
+export function upkeepOf(r: Realm, faction: string, winter: boolean, connected = supplyNetwork(r, faction)): number {
+  if (monthly(r)) return monthSupplyDraw(r, faction) * perSeason(r)
   // 제 땅 밖에 나간 군사는 더 먹는다 — 절인 양식(소금)이 있으면 그대로
   const away = (goodOf(stockOf(r, faction), 'salt') >= awaySalt(r, faction) ? 0 : awayMen(r, faction) * (P.realm.awayRation - 1))
     // 책화(동예) — 남의 땅을 밟으면 물어내야 한다: 밖에 나간 군사는 군량이 곱으로 든다 (data/customs.ts)
     + (hasCustom(r, faction, 'chaekhwa') ? awayMen(r, faction) * P.realm.chaekhwaAway : 0)
-  return Math.ceil((menOf(r, faction) + gluttonMen(r, faction) + away) * P.realm.rationPerSoldier * (winter ? P.realm.winterRation : 1))
+  const local = Object.values(r.armies).filter(a => a.faction === faction && isolatedGarrison(r, a, connected) !== undefined)
+  const localMen = local.reduce((sum, a) => sum + menIn(a.mix), 0)
+  const localIds = new Set(local.map(a => a.id))
+  return Math.ceil((menOf(r, faction) - localMen + gluttonMen(r, faction, a => !localIds.has(a.id)) + away) * P.realm.rationPerSoldier * (winter ? P.realm.winterRation : 1))
 }
 
 /** 고을을 뺏겼다 — 사람이 흩어진다 */
@@ -1181,12 +1206,22 @@ export function onTake(r: Realm, node: string): void {
  * 이번 계절이 끝날 때 곳간에 드나들 곡식 (난 것 + 바깥 교역 + 가을걷이 − 군량) — stepEconomy 의 곡식 셈을 읽기만 한다.
  * 「다음 달」 단추가 계절 끝 달에 보인다 (형 11-04: "다음 달에 들어올 곡식도 그 버튼에"). 겨울 썩음은 빼고 셈한다
  */
+function localGrainReserve(r: Realm, n: RNode, grown: number, pile: number): number {
+  if (!monthly(r) || n.owner === null || r.factions[n.owner]?.capital === n.id) return 0
+  return Math.min(pile, Math.floor(grown / perSeason(r)))
+}
+
 export function grainAtSeasonEnd(r: Realm, f: string): number {
   const R = P.realm
   const sname = seasonOf(r)
-  const nodes = Object.values(r.nodes).filter((n) => n.owner === f)
+  const connected = supplyNetwork(r, f)
+  const nodes = Object.values(r.nodes).filter((n) => connected.has(n.id))
   let g = 0
-  for (const n of nodes) g += goodOf(nodeYield(r, n.id, sname), 'grain')
+  for (const n of nodes) {
+    const grown = goodOf(nodeYield(r, n.id, sname), 'grain')
+    const pile = (n.localGrain ?? 0) + grown
+    g += pile - localGrainReserve(r, n, grown, pile)
+  }
   g += r.factions[f]?.income?.grain ?? 0
   if (sname === 'summer') {
     let sown = 0
@@ -1195,7 +1230,7 @@ export function grainAtSeasonEnd(r: Realm, f: string): number {
     const base = Math.round(sown * R.harvestPerHH * (f !== r.player ? tm.income : tm.ours) * harvestModOf(r, f) * wonderHarvestMul(r, f))
     g += base + (r.blessed?.[f] === yearOf(r) ? Math.round(base * R.riteHarvest * riteMul(r, f)) : 0)
   }
-  return g - upkeepOf(r, f, sname === 'winter')
+  return monthly(r) ? g : g - upkeepOf(r, f, sname === 'winter')
 }
 
 /**
@@ -1209,11 +1244,23 @@ export function stepEconomy(r: Realm, season: number, fought: ReadonlySet<string
     const s = stockOf(r, f)
     const fac = r.factions[f]!
     const nodes = Object.values(r.nodes).filter((n) => n.owner === f).sort((x, y) => (x.id < y.id ? -1 : 1))
+    const connected = supplyNetwork(r, f)
     // 땅마다 나는 것 — 철산·포구의 철 · 바닷가의 소금·물고기 · 숲의 나무 · 목장의 말 (nodeYield) · 바깥 교역
     const sname = season === 0 ? 'spring' : season === 1 ? 'summer' : season === 2 ? 'autumn' : 'winter'
     for (const n of nodes) {
       const y = nodeYield(r, n.id, sname)
-      for (const g of GOODS) if (goodOf(y, g) !== 0) s[g] = goodOf(s, g) + goodOf(y, g)
+      const grown = goodOf(y, 'grain')
+      const pile = (n.localGrain ?? 0) + grown
+      if (connected.has(n.id)) {
+        const reserve = localGrainReserve(r, n, grown, pile)
+        s.grain += pile - reserve
+        if (reserve > 0) n.localGrain = reserve
+        else delete n.localGrain
+      } else n.localGrain = pile
+      for (const g of GOODS) {
+        if (g === 'grain') continue
+        if (goodOf(y, g) !== 0) s[g] = goodOf(s, g) + goodOf(y, g)
+      }
     }
     if (fac.income !== undefined) {
       s.grain += fac.income.grain
@@ -1230,14 +1277,21 @@ export function stepEconomy(r: Realm, season: number, fought: ReadonlySet<string
       const blessed = r.blessed?.[f] === yearOf(r) ? Math.round(base * R.riteHarvest * riteMul(r, f)) : 0
       const grain = base + blessed
       if (grain > 0) {
-        s.grain += grain
+        // 같은 수확을 심은 몫에 따라 나눈다. 나머지는 도읍 몫에 보탠다.
+        let localGrain = 0
+        for (const n of nodes) if (!connected.has(n.id)) {
+          const share = Math.floor(grain * n.sown * fieldMul(r, n.id) / sown)
+          n.localGrain = (n.localGrain ?? 0) + share
+          localGrain += share
+        }
+        s.grain += grain - localGrain
         lines.push(blessed > 0 ? { kind: 'harvest', faction: f, grain, blessed } : { kind: 'harvest', faction: f, grain })
       }
     }
     // 군량 — 밖에 나간 군사는 절인 양식(소금)을 쓰거나, 없으면 더 먹는다 (upkeepOf 가 같은 셈을 한다)
-    const need = upkeepOf(r, f, winter)
+    const need = monthly(r) ? 0 : upkeepOf(r, f, winter, connected)
     const salted = awaySalt(r, f)
-    if (salted > 0 && goodOf(s, 'salt') >= salted) s.salt = goodOf(s, 'salt') - salted
+    if (!monthly(r) && salted > 0 && goodOf(s, 'salt') >= salted) s.salt = goodOf(s, 'salt') - salted
     let hungry = false
     if (s.grain >= need) s.grain -= need
     else {
@@ -1256,26 +1310,34 @@ export function stepEconomy(r: Realm, season: number, fought: ReadonlySet<string
         lines.push({ kind: 'spoil', faction: f, grain: rot })
       }
     }
+    const localHungry = new Set<string>()
+    for (const n of nodes) if (!monthly(r) && !connected.has(n.id) && feedGarrison(r, n, f, winter, lines)) localHungry.add(n.id)
     if (hungry) {
       // 굶은 군대는 흩어진다 — 사기만 깎여서는 곡식이 0 으로 떨어져도 벌이 안 보였다 (건마 201턴 기록 · 카드 A 11-11)
       let fled = 0
       for (const a of Object.values(r.armies)) {
         const n0 = menIn(a.mix)
-        if (a.faction !== f || n0 < R.hungerFleeMin) continue
+        if (a.faction !== f || n0 < R.hungerFleeMin || isolatedGarrison(r, a, connected) !== undefined) continue
         scaleMen(a, 1 - R.hungerFlee)
         fled += n0 - menIn(a.mix)
       }
       lines.push(fled > 0 ? { kind: 'hunger', faction: f, fled } : { kind: 'hunger', faction: f })
       for (const a of Object.values(r.armies)) {
-        if (a.faction === f) a.morale = Math.max(R.moraleFloor, a.morale - R.hungerMorale)
+        if (a.faction === f && isolatedGarrison(r, a, connected) === undefined) a.morale = Math.max(Math.min(R.moraleFloor, a.morale), a.morale - R.hungerMorale)
       }
     } else if (need > 0 && s.grain >= R.fedMoraleStock * need) {
       // 창고가 넉넉하다 — 꺾인 사기가 조금씩 돌아온다 (1 까지 · 그 위는 제사·막아낸 싸움으로) (형 10-31: "군량으로 인한 사기")
-      for (const a of Object.values(r.armies)) if (a.faction === f && a.morale < 1) a.morale = Math.min(1, a.morale + R.fedMorale)
+      let morale = 0
+      for (const a of Object.values(r.armies)) if (a.faction === f && a.morale < 1 && isolatedGarrison(r, a, connected) === undefined) {
+        const before = a.morale
+        a.morale = Math.min(1, a.morale + R.fedMorale)
+        morale = Math.max(morale, a.morale - before)
+      }
+      if (morale > 0) lines.push({ kind: 'supply', faction: f, node: fac.capital, grain: s.grain, lost: 0, morale: Math.round(morale * 100) })
     }
     // 가호 — 굶으면 줄고, 먹고 싸움이 없으면 는다. 개척한 빈땅은 품(room)까지 빨리 큰다
     for (const n of nodes) {
-      if (hungry) n.hh = Math.round(n.hh * (1 - R.hhHunger))
+      if (connected.has(n.id) ? hungry : localHungry.has(n.id)) n.hh = Math.round(n.hh * (1 - R.hhHunger))
       else if (fought.has(n.id)) continue
       else if ((n.uprooted ?? -1) >= r.season) continue // 억지로 옮긴 고을 — 자리 잡는 동안 안 는다
       else if (n.kind === 'wild') {
@@ -1286,6 +1348,74 @@ export function stepEconomy(r: Realm, season: number, fought: ReadonlySet<string
   }
   // 봄이 끝날 때 심는다 — 봄 징병(1단계)이 지난 뒤의 가호
   if (season === 0) for (const n of Object.values(r.nodes)) n.sown = n.hh
+}
+
+/** 고립된 고을에는 그곳 수확만 남고, 거기에 머무는 병사만 그 곡식을 먹는다. */
+function feedGarrison(r: Realm, n: RNode, f: string, winter: boolean, lines: ReportLine[]): boolean {
+  const garrison = Object.values(r.armies).filter(a => a.faction === f && a.march === null && a.at === n.id)
+  const soldiers = garrison.reduce((sum, a) => sum + menIn(a.mix), 0)
+  const gluttons = gluttonMen(r, f, a => a.march === null && a.at === n.id)
+  const R = P.realm
+  const need = Math.ceil((soldiers + gluttons) * R.rationPerSoldier * (winter ? R.winterRation : 1))
+  const grain = n.localGrain ?? 0
+  const hungry = grain < need
+  const rest = Math.max(0, grain - need)
+  n.localGrain = winter ? rest - Math.floor(rest * R.spoilShare) : rest
+  let lost = 0
+  let morale = 0
+  for (const a of garrison) {
+    const before = a.morale
+    if (hungry) {
+      const men = menIn(a.mix)
+      if (men >= R.hungerFleeMin) scaleMen(a, 1 - R.hungerFlee)
+      lost += men - menIn(a.mix)
+      a.morale = Math.max(Math.min(R.moraleFloor, before), before - R.hungerMorale)
+    } else if (n.localGrain >= R.fedMoraleStock * need && before < 1) a.morale = Math.min(1, before + R.fedMorale)
+    if (Math.abs(a.morale - before) > Math.abs(morale)) morale = a.morale - before
+  }
+  if (need > 0) lines.push({ kind: 'supply', faction: f, node: n.id, isolated: true, grain: n.localGrain, lost, morale: Math.round(morale * 100) })
+  return hungry
+}
+
+/** 주둔 중 지참 군량은 한 계절치를 목표로 채운다. */
+export const homeFoodTarget = (r: Realm): number => perSeason(r)
+
+export function turnRationPrice(r: Realm, a: Army): number {
+  const R = P.realm
+  const men = menIn(a.mix) + gluttonMen(r, a.faction, b => b.id === a.id)
+  return Math.ceil(men * R.rationPerSoldier * (seasonOf(r) === 'winter' ? R.winterRation : 1) / perSeason(r))
+}
+
+function rationBuy(r: Realm, a: Army, grain: number, eat: boolean): { add: number; paid: number } {
+  const unit = turnRationPrice(r, a)
+  const target = homeFoodTarget(r) + Number(eat)
+  const add = Math.max(0, Math.min(target - (a.food ?? 0), unit > 0 ? Math.floor(grain / unit) : target))
+  return { add, paid: add * unit }
+}
+
+/** 곡식을 산 곳간 또는 현지 창고로 남은 유상 군량만 돌려준다. */
+export function stockRations(r: Realm, a: Army, fill: boolean, eat = false, connected?: Set<string>): number {
+  if (a.march !== null || r.nodes[a.at]?.owner !== a.faction) return 0
+  const local = isolatedGarrison(r, a, connected)
+  const stock = stockOf(r, a.faction)
+  const grain = local === undefined ? stock.grain : local.localGrain ?? 0
+  const { add, paid } = fill ? rationBuy(r, a, grain, eat) : { add: -(a.food ?? 0), paid: (a.food ?? 0) > 0 ? -(a.foodValue ?? 0) : 0 }
+  a.food = (a.food ?? 0) + add
+  a.foodValue = (a.foodValue ?? 0) + paid
+  if (local === undefined) stock.grain -= paid
+  else local.localGrain = grain - paid
+  return paid
+}
+
+/** 도읍과 연결되고 다음 달에도 서 있을 군대의 자동 보충 비용. */
+export function monthSupplyDraw(r: Realm, f: string, departing: ReadonlySet<string> = new Set(), available = r.stock[f]?.grain ?? 0): number {
+  const connected = supplyNetwork(r, f)
+  let left = Math.max(0, available)
+  for (const a of Object.values(r.armies).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
+    if (a.faction !== f || a.march !== null || departing.has(a.id) || !connected.has(a.at)) continue
+    left -= rationBuy(r, a, left, true).paid
+  }
+  return Math.max(0, available) - left
 }
 
 /** 그해 가을걷이에 걸린 사건의 배수 (가뭄·풍년·메뚜기 — events.ts). 그해가 아니면 1 */

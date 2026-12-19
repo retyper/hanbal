@@ -707,7 +707,7 @@ function actRow(x: Act, ourS: 'a' | 'd', art: string, mixA: Readonly<Partial<Rec
     const other = x.s === 'a' ? 'd' : 'a'
     const r = ACT_RES[x.res]
     const good = r === 'even' ? '' : (r === 'ok') === us ? ' good' : ' bad'
-    const verb = x.c === 'art' && x.art !== undefined ? ART_NAME[x.art] : x.c === 'wake' && x.wake !== undefined ? WAKE_NAME[x.wake] : CMD_NAME[x.c]
+    const verb = x.terrainSupport === 'mountain' ? tr('war.officer.pass') : x.terrainSupport === 'river' ? tr('war.officer.ford') : x.c === 'art' && x.art !== undefined ? ART_NAME[x.art] : x.c === 'wake' && x.wake !== undefined ? WAKE_NAME[x.wake] : CMD_NAME[x.c]
     // 표시와 말은 늘 우리 눈으로 — 우리 일: 「우리 무리 → 적 무리 · 먹혔다」 · 적의 일은 거울로: 「당했다 · 우리 무리 ← 적 무리 적」
     // (형 11-02: "우리꺼였으면 적은 「당했다 ~병 ← 어쩌구 적」 이런 식으로 거꾸로 · 화살표도 두껍게")
     const badge = good === ' good' ? '✓' : good === ' bad' ? '✕' : '='
@@ -1587,7 +1587,7 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
     const now = Math.round(men0(i) * n(i))
     const old = Math.round(men0(i) * n0(i))
     const base = Math.max(0.05, st?.morale[i] ?? 1)
-    const mr = (x: number): number => Math.round(Math.max(0, Math.min(1.2, x / base)) * 83)
+    const mr = (x: number): number => Math.round(Math.max(0, Math.min(1, x / base)) * 100)
     const num = `<span class="wn">${tr('war.warhtml.1', { cnt: cnt(old, now) })}</span>`
     const hitFx = hitOf(i) !== '' ? `<img class="wfx-hit" src="${art}fx/impact.png" alt="">` : ''
     // 맞은 초상 (11-17 형 · ui/hit-portrait.ts) — 흔들림과 같은 때(--hd) 초상 위에 붉은 빛 · 빛 빠짐 · 크게 잃으면 세게 · 피격 그림이 없을 때만 금 (11-18 형)
@@ -1610,7 +1610,7 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
     return `<div class="ws ${cls}${hitOf(i)}${hero !== null && lostIds.has(hero) ? ' chiefgone' : ''}" style="--hd:${plan?.clash ?? STAGE_S[1] + 0.15}s;--bd:${tAt(2)}s"><span class="wpf">${face(hero, art, unitOf(i))}${hitPic}<i></i>${aides !== '' ? `<span class="waides">${aides}</span>` : ''}</span><b>${esc(name)}</b><span class="wnat">${roleChip((cls === 'us') === weAtk)}${em !== undefined ? `<img src="${art}icon/${em}.png" alt="">` : ''}${esc(fname(f))}</span>`
       // 무너지는 금 — 이 밑으로 떨어지면 그 편이 무너져 진다 (tactics: 군사 tacBreakMen · 사기는 처음의 tacBreakMorale) (형 10-24: "사기가 어느 정도 떨어지면 패배한다가 가로바에 표시")
       + `<div class="wbar men">${bar(Math.round(n(i) * 100), Math.round(n0(i) * 100))}${brk(Math.round(P.realm.tacBreakMen * 100), Math.round(n(i) * 100), tr('war.warhtml.2'))}</div>${num}`
-      + `<div class="wbar mor">${bar(mr(m(i)), mr(m0(i)))}${feastPv}${brk(st?.brk !== undefined ? mr(st.brk[i]) : Math.round(P.realm.tacBreakMorale * 83), mr(m(i)), tr('war.warhtml.3'))}</div><span class="wn">${tr('war.warhtml.4', { cnt: cnt(Math.round((m0(i) / base) * 100), Math.round((m(i) / base) * 100)) })}<small class="brkl"> ${tr('war.warhtml.5', { round: Math.round(((st?.brk?.[i] ?? P.realm.tacBreakMorale * base) / base) * 100) })}</small></span>${hitFx}</div>` // 맞은 불꽃은 맨 뒤에 — 앞에 끼면 초상이 새로 만들어져 깜빡였다 (paintNow 의 바뀐 곳만 고치기)
+      + `<div class="wbar mor">${bar(mr(m(i)), mr(m0(i)))}${feastPv}${brk(st?.brk !== undefined ? mr(st.brk[i]) : Math.round(P.realm.tacBreakMorale * 100), mr(m(i)), tr('war.warhtml.3'))}</div><span class="wn">${tr('war.warhtml.4', { cnt: cnt(Math.round((m0(i) / base) * 100), Math.round((m(i) / base) * 100)) })}<small class="brkl"> ${tr('war.warhtml.5', { round: Math.round(((st?.brk?.[i] ?? P.realm.tacBreakMorale * base) / base) * 100) })}</small></span>${hitFx}</div>` // 맞은 불꽃은 맨 뒤에 — 앞에 끼면 초상이 새로 만들어져 깜빡였다 (paintNow 의 바뀐 곳만 고치기)
   }
 
   /**
@@ -4485,9 +4485,12 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
       const gh = s.hero ? prev.heroes[s.hero.id] : undefined
       return gh ? [[gh.id, battleDuelSide(gh, host.px === true)]] : []
     }))
+    const ownSide = mission.sides[0]
+    const officers = [...(ownSide.aides ?? []), ...(ownSide.officers ?? []).map(o => o.hero), ...mission.waves.flatMap(w => (w.officers ?? []).map(o => o.hero))]
+    const heroNames = Object.fromEntries(officers.flatMap(id => prev.heroes[id] ? [[id, prev.heroes[id]!.name]] : []))
     const duelTier = prev.region === 'tutorial' ? 0 : clampTier(prev.tier ?? 1)
     const duelBg = warBg(host.art, warGround(prev, l), l.atkFaction !== host.me)
-    frame.campaignBattle = {mission,nations:[host.me,foe],heroStrips,duelSides,duelTier,duelBg,...(host.practice ? {practice:true as const} : {}),finish(orders,capture) {
+    frame.campaignBattle = {mission,nations:[host.me,foe],heroStrips,heroNames,duelSides,duelTier,duelBg,...(host.practice ? {practice:true as const} : {}),finish(orders,capture) {
       if (!frame.isConnected || t.line?.key !== key) return
       done[key] = {cmds:[],fieldOrders:orders,...(capture !== undefined ? {fieldCapture:capture} : {})}
       delete frame.campaignBattle

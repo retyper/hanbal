@@ -20,8 +20,9 @@ import { cmdIcon } from './mainCmdIcons.ts'
 export interface HudHandlers { onZoom(): void; onPause(): void; onAgain(): void; onHelp(): void; /** 결과 한 장에서 우리 진(0~2)을 눌렀다: 그 진으로 곧바로 다음 판 */ onNext(line: number): void; /** 시험판(?mvp)의 빠르기 단추: 0 멈춤 · 1 보통 · 2 두 배 */ onSpeed?(n: 0 | 1 | 2): void }
 /** 결과 한 장의 다음 판 미리보기: 다음 적의 진 · 우리 비기가 큰 외침인가 */
 export interface EndNext { foe: number; shout: boolean }
-/** 막대에 적는 숫자(%): 막대 길이와 같은 셈 — 0 이면 무너짐 · 막대 위 숫자와 끝 상자가 같은 식을 쓴다 */
+/** 사기 막대의 채움 비율. 0이면 부대가 무너진다. */
 export const barPct = (morale: number): number => Math.floor(barOf(morale) / 10)
+export const moraleLabelPct = (morale: number): number => morale > 1000 ? Math.round(morale / 10) : barPct(morale)
 /**
  * 아깝다 환산: 진 판에서 적 무너짐까지 남은 몫(천분율 · 막대의 %p 와 같은 사기 단위 ×10)을 우리 한 수의 몫으로 나눠
  * 가장 적게 드는 수와 그 번수를 낸다 (한도 nearMissMaxUses 를 넘으면 null · 몫이 0 이면 그 수는 뺀다)
@@ -383,7 +384,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
       if (k === key) return
       key = k
       for (const side of [0, 1] as const) {
-        pcts[side].textContent = `${barPct(m.morale[side])}%` // 막대가 빈 만큼 0 · 무너짐이 0
+        pcts[side].textContent = `${moraleLabelPct(m.morale[side])}%`
         fills[side].style.width = `${barOf(m.morale[side]) / 10}%`
         ghosts[side].style.width = `${ghostLen[side]! / 10}%`
       }
@@ -432,7 +433,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
       const loser = m.winner === 0 ? 1 : 0
       const kind = m.end === 'morale' && m.winner >= 0 && mor[loser] >= thr ? 'blades' : m.end
       const how = kind === 'capture' ? 'field.endwhy.capture' : kind === 'held' ? 'field.endwhy.held' : kind === 'morale' || kind === 'men' || kind === 'blades' ? `field.res.head.${m.winner === 0 ? 'win' : 'lose'}.${kind}` : 'field.endwhy.time'
-      endL1.textContent = `${t(how as Key)} · ${t('field.res.pair', { a: barPct(m.morale[0]), b: barPct(m.morale[1]) })}`
+      endL1.textContent = `${t(how as Key)} · ${t('field.res.pair', { a: moraleLabelPct(m.morale[0]), b: moraleLabelPct(m.morale[1]) })}`
       // 이긴 편의 막대에 남은 몫 (위 막대 숫자와 같은 식) · 환산은 그 편 사기가 문턱까지 남은 몫
       const g = Math.max(0, m.morale[m.winner === 0 ? 0 : 1] - thr), gap = barPct(m.morale[m.winner === 0 ? 0 : 1])
       // 진 판: 적 무너짐까지 N%p · 가장 적게 드는 수 (한도 안일 때만)

@@ -33,7 +33,7 @@ import { mountFirst, mountSteps, type First, type Steps } from './field/mainHelp
 import { mountHelp, type Help } from './field/mainCard.ts'
 import { elevationAt } from './field/bowRange.ts'
 import { touchFormation } from './field/mainFormationDrag.ts'
-import { drawBlockOrders, drawCapMark, drawHeroHp, drawKeyTags, drawMarks, drawMovePreview, drawOdds, drawPaths, drawVolley, drawVolleyZone, drawWhiteFlags, reachRadius, type Odds, type Reach, type VolleyPath, type Path, type Volley, type Box, type Mark, type MarkShape, type Ring } from './field/mainFlagMarks.ts'
+import { drawBlockOrders, drawCapMark, drawCrossingRecovery, drawHeroHp, drawKeyTags, drawMarks, drawMovePreview, drawOdds, drawPaths, drawVolley, drawVolleyZone, drawWhiteFlags, reachRadius, type Odds, type Reach, type VolleyPath, type Path, type Volley, type Box, type Mark, type MarkShape, type Ring } from './field/mainFlagMarks.ts'
 import { seaHullHit } from './field/viewSea.ts'
 import { G_HIGH, HERO_DIR, HIT_BLOCKED, LINES, OP_BREACH, OP_STANCE, OP_SWEEP, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, OP_AUTO, OP_MOVE, TARGET_FLAGSHIP, ORD_CHARGE, ORD_FLANK, ORD_HOLD, ORD_VOLLEY, ORD_DIRECT, CMD_DIRECT, FIELD_SEASONS, type FieldInput, type FieldSeason, type InputGroup, type MoveFormation } from './field/types.ts'
 import { nearestDir } from './field/num.ts'
@@ -174,7 +174,6 @@ let stagedLine: number | null = null
 let lineChosen = false
 let duelOpen = false
 /** 겨루기 창을 못 띄운 판 — 같은 판에서 되풀이해 열지 않는다 */
-let duelBroken: ReturnType<typeof createField> | null = null
 let allSelected = false
 let attackMoveArmed = false
 
@@ -316,7 +315,7 @@ let mini: Mini
 let camFight = false
 let helpOpen = false
 /** 시험판: 준비 화면의 조작표를 누름·Esc 로 접었나 (다시 시작하면 다시 편다) */
-let helpFolded = MVP
+let helpFolded = MVP && !campaign
 let slow = false
 /** ?touch=1 은 폰 배치를 강제한다 (헤드리스·PC 에서 폰 화면을 볼 때) */
 const forceTouch = query.has('touch')
@@ -482,7 +481,7 @@ function restart(): void {
   introLeft = P.field.introMs
   fsnd.stop(); soundTick = -1; soundEpoch = markEpoch
   endAt = 0; viewMs = 0; pan = null; tgt = null; lossAcc = []; hist.length = 0; flyQ.length = 0; breakMor = null; bashN = 0
-  ui.phase = 'ready'; ui.sel = [3]; ui.only = undefined; allSelected = false; cancelAttackMove(); helpFolded = MVP
+  ui.phase = 'ready'; ui.sel = [3]; ui.only = undefined; allSelected = false; cancelAttackMove(); helpFolded = MVP && !campaign
   queue = []; plan = []; stagedLine = null; lineChosen = false
   lastGoal.fill(null); lastShape.fill('move'); nudgeAt.fill(0); for (const l of tasks) l.length = 0
   volleyAt = null
@@ -1134,7 +1133,6 @@ async function openFieldDuel(): Promise<void> {
     queue.unshift({ tick: state.tick, g: 3, op: OP_DUEL, u: result === 'win' ? 1 : result === 'lose' ? -1 : 0, v: 0 })
   } catch (error) {
     console.error('[field] duel failed to open', error)
-    duelBroken = battle
   } finally {
     duelOpen = false
     root.inert = false
@@ -1693,6 +1691,10 @@ function paint(now: number, alpha: number): void {
       } else drawKeyTags(ctx, vp, cam, keyTags().map(k => ({ x: pxOf(k.u), y: pxOf(k.v), label: k.label, sel: ui.sel.includes(k.g) && !onlyOf(cur, ui, k.g), tip: ownFlagTip(k.g) })))
       drawBlockOrders(ctx, vp, cam, blockOrders())
       drawCapMark(ctx, vp, cam, capMarkAt(), viewMs)
+      const recovery = cur.squads.flatMap(q => q.crossingRecovery ? [{
+        x: pxOf(q.u), y: pxOf(q.v) - bodyRect(q).h / 2, frac: q.crossingRecovery / (P.field.riverRecoverSec * P.field.hz),
+      }] : [])
+      if (recovery.length) drawCrossingRecovery(ctx, vp, cam, recovery, t('field.crossing.weak', { pct: (1000 - P.field.riverRecoverAttack) / 10 }))
     }
     k.x = cam.x; k.y = cam.y; k.z = cam.zoom; k.sel = selKey; k.epoch = markEpoch; k.banners = loadedBanners
   }
@@ -2019,12 +2021,13 @@ function frame(now: number): void {
         if (ev.kind === 'impact') { if (ev.how === 1) fxGold = true; else if (ev.how === 2) fxBlocked = true }
         else if (ev.kind === 'regroup') flyQ.push({ id: ev.id, n: ev.n })
         else if (ev.kind === 'heroBash' && ev.side === 0) bashN++
+        else if (ev.kind === 'officerSupport' && ev.side === 0 && ev.officer) {
+          flags.say(t(ev.officer.role === 'mountain' ? 'field.officer.climb' : 'field.officer.cross', { name: campaign?.heroNames?.[ev.officer.hero] ?? ev.officer.hero }), 'ok', now)
+        }
         if (MVP) noteRes(ev)
       }
       noteBreak()
       if (LAB) labTick()
-      // 두 장수가 닿으면 누르지 않아도 1:1 대결이 열린다 (형 12-14 「어떤 전투에서든 장수끼리 가까이 있으면 1:1대결 되어야」) · 비기면 떨어졌다 다시 만날 때까지 안 열린다
-      if (MVP && !LAB && !duelOpen && duelBroken !== state && liveDuelPair(state)) void openFieldDuel()
     }
     if (cur.end !== null) { ui.phase = 'end'; clearDrag(); endAt = now; fsnd.end(cur.winner === 0); if (LAB) labEnd()
       // 배우는 판은 이기면 적장이 꼭 잡힌다 — 싸우는 중에 묶지 않았으면 이긴 그 자리에서 보여 준다
@@ -2138,7 +2141,7 @@ addEventListener('keydown', e => {
   keysHeld.add(e.code)
   // 시험판: 준비 화면의 조작표는 Esc 로 ? 단추에 접힌다
   if (drag?.placement && e.code === 'Escape') { e.preventDefault(); clearDrag(); return }
-  if (MVP && bigNow && e.code === 'Escape') { e.preventDefault(); helpFolded = true; return }
+  if (MVP && bigNow && e.code === 'Escape') { e.preventDefault(); helpFolded = true; paintKey.x = NaN; return }
   if (MVP && e.code === 'Escape' && attackMoveArmed) {
     e.preventDefault(); cancelAttackMove(); return
   }
@@ -2229,17 +2232,33 @@ hud = mountHud(root, {
 hud.setZoom(0)
 mini = mountMini(root, { onOrder: MVP ? (x, y, chain) => { if (ui.phase !== 'end' && cur.end === null) mvpGive({ kind: attackMoveArmed ? 'attackMove' : 'move', u: Math.max(0, Math.min(cur.mapUUnits, unitsOf(x))), v: Math.max(0, Math.min(cur.mapVUnits, unitsOf(y))) }, performance.now(), chain) } : undefined, onPan: (x, y) => { const hh = heroNow(); pan = { x, y, until: ui.phase === 'ready' ? Infinity : performance.now() + P.field.miniPanMs }; miniHero = hh === undefined ? null : { u: hh.u, v: hh.v }; paintKey.x = NaN } })
 flags = mountFlags(root, import.meta.env.BASE_URL + 'realm/', handlers)
-help = mountHelp(root, import.meta.env.BASE_URL + 'realm/', MVP, () => {
-  if (cur.raid) return t(cur.raid.success ? (cur.raid.defender ? 'field.brief.in' : 'field.brief.woken') :
-    (cur.raid.defender ? 'field.brief.caught' : 'field.brief.alarm'))
-  if (cur.pieces.some(p => p.kind === 'gate')) return t(cur.objective?.side === 0 ? 'field.brief.defend' : 'field.brief.siege')
-  if (cur.cells.includes(G_HIGH)) return t('field.brief.hill')
-  return ''
-})
+help = mountHelp(root, import.meta.env.BASE_URL + 'realm/', MVP, touch => {
+  if (cur.raid) return { goal: t(cur.raid.success ? (cur.raid.defender ? 'field.brief.in' : 'field.brief.woken') :
+    (cur.raid.defender ? 'field.brief.caught' : 'field.brief.alarm')) }
+  const gate = cur.pieces.find(p => p.kind === 'gate')
+  if (gate) {
+    if (cur.objective?.side === 0) return { goal: t('field.brief.defend') }
+    if (gate.hp <= 0 || gate.open) return { goal: t('field.brief.enter') }
+    return { goal: t('field.brief.siege'), firstOrder: t(touch ? 'field.guide.gateTouch' : 'field.guide.gateMouse') }
+  }
+  return { goal: cur.cells.includes(G_HIGH) ? t('field.brief.hill') : '' }
+}, () => { helpOpen = false; paintKey.x = NaN }, () => {
+  if (!campaign) return []
+  const us = campaign.mission.sides[0]
+  const officers = new Map([...(us.officers ?? []), ...campaign.mission.waves.filter(w => w.side === 0).flatMap(w => w.officers ?? [])].map(o => [o.hero, o]))
+  const notes = state.map.river && P.field.riverRecoverAttack < 1000 && P.field.riverRecoverSec > 0
+    ? [t('field.guide.river', { sec: P.field.riverRecoverSec, pct: Math.round((1000 - P.field.riverRecoverAttack) / 10) })] : []
+  for (const o of officers.values()) {
+    notes.push(t(o.role === 'mountain' ? 'field.officer.climbGuide' : 'field.officer.crossGuide', {
+      name: campaign.heroNames?.[o.hero] ?? o.hero,
+    }))
+  }
+  return notes
+}, !!campaign)
 // 시험판: 준비 화면의 조작표는 어디를 누르든 ? 단추에 접힌다 (누른 것은 그대로 한다)
-if (MVP) root.addEventListener('pointerdown', () => { if (bigNow) helpFolded = true }, true)
+if (MVP) root.addEventListener('pointerdown', () => { if (bigNow) { helpFolded = true; paintKey.x = NaN } }, true)
 if (LAB) lab = mountLab(root, labCfg, query.get('practice') === '' || (!query.has('practice') && savedLabConfig() === null), { onApply: cfg => { labCfg = cfg; seed = cfg.seed; restart() }, onLayout: () => { measurePads(); paintKey.x = NaN } })
-if (MVP) showFirstUse('field')
+if (MVP && !campaign) showFirstUse('field')
 first = mountFirst(root)
 arrows = mountArrows(root, import.meta.env.BASE_URL + 'realm/', g => { const gg = g as InputGroup; if (cellWhy(cur, gg) === null) setSel([gg]) })
 aimCur = document.createElement('img')
@@ -2266,7 +2285,7 @@ if (import.meta.env.DEV) (window as unknown as Record<string, unknown>)['__field
 /** 시험·보고용 손잡이: 대마다 화면 자리(px)와 사람 수·달아남 · 편 사기 · 틱 · 멈춤 (읽기만 한다) */
 ;(window as unknown as Record<string, unknown>)['__fieldSquads'] = (): unknown => ({
   tick: state.tick, phase: ui.phase, paused, sel: ui.sel, only: ui.only ?? null, winner: cur.winner, objective: cur.objective, pieces: cur.pieces.map(p=>({...p})), morale: cur.morale, flankHits: cur.stats.flankHits, end: cur.end,
-  squads: cur.squads.map(q => ({ id: q.id, side: q.side, grp: q.grp, kind: q.kind, wing: q.wing, men: q.men, flee: q.flee, morale: q.morale, order: q.order, u: q.u, v: q.v, goal: q.goal, face: q.face, stance: q.stance, aim: q.aim, direct: q.direct, bw: q.bw, bd: q.bd, placed: q.placed, ...toScreen(cam, vp, pxOf(q.u), pxOf(q.v)) })),
+  squads: cur.squads.map(q => ({ id: q.id, side: q.side, grp: q.grp, kind: q.kind, wing: q.wing, men: q.men, flee: q.flee, morale: q.morale, order: q.order, u: q.u, v: q.v, goal: q.goal, face: q.face, stance: q.stance, aim: q.aim, direct: q.direct, crossingRecovery: q.crossingRecovery, bw: q.bw, bd: q.bd, placed: q.placed, ...toScreen(cam, vp, pxOf(q.u), pxOf(q.v)) })),
   heroes: cur.heroes.map(h => ({ side: h.side, id: h.id, hp: h.hp, stun: h.stun, atk: h.atk, u: h.u, v: h.v, ...toScreen(cam, vp, pxOf(h.u), pxOf(h.v)) })),
   toScreen: (u: number, v: number) => toScreen(cam, vp, pxOf(u), pxOf(v)),
   events: state.log.events.slice(-80), orders: state.log.accepted.slice(-10),

@@ -611,6 +611,9 @@ const BRING_BOX = `
 .ap .bringov .bringbox.hrgbox { width: 100%; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; background: #120f0c; box-shadow: none; --hrg-bar: calc(68px + env(safe-area-inset-bottom)); }
 .ap .bringov .hrgbox .bx { z-index: 9; width: 44px; height: 44px; right: max(4px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top) + 2px); font-size: 20px; color: #e9dcc0; text-shadow: 0 1px 4px #000; }
 .ap .bringov .hrgbox .bringgo { height: var(--hrg-bar); box-sizing: border-box; align-items: center; padding: 0 14px env(safe-area-inset-bottom); background: #0d0a07e8; border-top: 1px solid #3a2e1e; }
+.ap .bringov .hrgbox .hrg-top { display: flex; align-items: center; gap: clamp(4px, 1.2cqw, 12px); }
+.ap .bringov .hrgbox .hrg-party { min-width: 0; gap: 4px; margin: 0; }
+.ap .bringov .hrgbox .hrg-pf { box-sizing: border-box; width: clamp(12px, 3.1cqw, 29px); height: auto; aspect-ratio: 1; }
 .ap .bringov .hrgbox .bringgo .btn { padding: 5px 14px; font-size: 17px; }
 @media (orientation: landscape) { .ap .bringov .hrgbox .bringgo { left: 50%; } }
 `
@@ -675,8 +678,8 @@ const RING_CSS = `
 @S .hrg-sbar i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #f6d48a; box-shadow: 0 0 8px #e3b45c; }
 @S .hrg-top { position: absolute; left: 14px; right: 52px; top: calc(env(safe-area-inset-top) + 8px); padding-bottom: 6px; z-index: 6; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 @S .hrg.hrg-own .hrg-top { right: 14px; }
-@S .hrg-title { margin: 0; font-family: var(--serif); font-size: clamp(19px, 5.6cqw, 28px); color: #f6d48a; font-weight: 700; }
-@S .hrg-title small { font-family: var(--body); font-size: .62em; color: #d6c8a8; font-weight: 400; margin-left: .3em; }
+@S .hrg-title { margin: 0; display: flex; align-items: baseline; gap: .4em; white-space: nowrap; font-family: var(--serif); font-size: clamp(19px, 5.6cqw, 28px); color: #f6d48a; font-weight: 700; }
+@S .hrg-title small { font-family: var(--body); font-size: .62em; color: #d6c8a8; font-weight: 400; flex: none; }
 @S .hrg-party { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: #d6c8a8; font-size: 13px; }
 @S .hrg-party em { font-style: normal; margin-left: 2px; }
 @S .hrg-pf { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 2px solid #e3b45c; background: #0c0b09 center 14% / cover no-repeat; cursor: var(--cur-ptr, pointer); flex: 0 0 auto; }

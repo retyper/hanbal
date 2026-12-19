@@ -24,6 +24,7 @@ import { isBreakthrough, breakthroughReward } from './vanguard.ts'
  */
 import { roll } from '../core/rng.ts'
 import { P } from '../tune/params.ts'
+import type { TerrainRole } from '../field/types.ts'
 import type { Outcome, UnitKind } from './battle.ts'
 import type { Act, Art, Clock, Cmd, Dusk, DuskAsk, DuskLog, EndWhy, Grp, Look, Pending, RoundLog, RoundOrder, Tactic } from './types.ts'
 
@@ -104,6 +105,7 @@ export interface Side {
 
 /** 싸움에 선 장수 하나 */
 export interface SideHero {
+  readonly terrainCommand?: { readonly role: TerrainRole; readonly mix: Side['mix']; readonly approach: TerrainRole | null }
   readonly breakthrough?: true
   readonly id: string; readonly mu: number; readonly ryak: number; readonly coward: boolean; readonly art?: Art; readonly style?: BattleStyle
   /** 겨루기에서만 더하는 무예 — 지닌 유물 (계림로 보검 · 비파형동검 — relics.ts) */
@@ -240,6 +242,12 @@ export function groupMen(mix: Readonly<Partial<Record<UnitKind, number>>>): Reco
   const out: Record<Grp, number> = { front: 0, bows: 0, horse: 0 }
   for (const [k, v] of Object.entries(mix) as Array<[UnitKind, number]>) out[groupOf(k)] += v ?? 0
   return out
+}
+
+/** 물길잡이가 이끄는 보병·궁병. 수군은 육상 편성에서 보병처럼 그려도 여기서는 제외한다. */
+export function riverGuideMen(mix: Side['mix']): Record<'front' | 'bows', number> {
+  const { front, bows } = groupMen(mix)
+  return { front: front - (mix.boat ?? 0), bows }
 }
 
 /** 깃발을 따로 드는 무리 — 전체의 tacGroupMin 넘게 (아니면 가까운 무리에 섞여 싸운다) */
@@ -563,7 +571,8 @@ function aiOrder(c: Ctx, me: Side, foe: Side, mine: 'a' | 'd', st: State, cap: n
   let lead: Cmd = 'drum'
   const arts = mine === 'a' ? st.artsA : st.artsD
   const lopts = leadOptions(me, foe, used, false, arts, mine === 'a' ? st.shakenA : st.shakenD)
-  const actor = artActor(me, foe, undefined, arts, false)
+  const specialist = heroesOf(me).find(h => !arts.has(h.id) && terrainArt(h, foe) !== undefined)
+  const actor = specialist ?? artActor(me, foe, undefined, arts, false)
   const champ = duelist(me, undefined)
   const coward = me.hero?.coward === true
   const style = me.hero?.style
@@ -583,7 +592,7 @@ function aiOrder(c: Ctx, me: Side, foe: Side, mine: 'a' | 'd', st: State, cap: n
   // 맡긴 싸움 — 사기가 흔들리면 곳간을 푼다 (호궤)
   else if (lopts.includes('feast') && (mine === 'a' ? st.ma : st.md) / Math.max(0.05, me.morale + (me.moraleBonus ?? 0)) < R.tacAiFeast) lead = 'feast'
   else if (lopts.includes('duel') && champ !== undefined && foe.hero !== null && champ.mu >= (duelist(foe, undefined)?.mu ?? 0) + 1 && r('duel') < 0.4) lead = 'duel'
-  else if (lopts.includes('art') && actor !== undefined && artNow(actor.art!, foe, foeRatio, r)) lead = 'art'
+  else if (lopts.includes('art') && actor !== undefined && (terrainArt(actor, foe) !== undefined || artNow(actor.art!, foe, foeRatio, r))) lead = 'art'
   const waker = lead === 'wake' ? wakeActor(me, undefined) : undefined
   const out: { front?: Cmd; bows?: Cmd; horse?: Cmd; lead: Cmd; who?: string } = { lead, ...(lead === 'art' && actor !== undefined ? { who: actor.id } : lead === 'duel' && champ !== undefined ? { who: champ.id } : waker !== undefined ? { who: waker.id } : {}) }
   if (groups.includes('front')) {
@@ -629,6 +638,14 @@ function aiOrder(c: Ctx, me: Side, foe: Side, mine: 'a' | 'd', st: State, cap: n
 }
 
 /** 맡긴 쪽이 비기를 쓸 때 — 항복 권유는 적이 흔들릴 때 · 거짓 퇴각은 적 앞줄이 달려드는 버릇일 때 · 나머지는 반쯤 일찍 */
+function terrainArt(actor: SideHero, foe: Side): 'front' | 'bows' | undefined {
+  const command = actor.terrainCommand
+  if (actor.art !== 'ambush' || !command || command.role !== command.approach) return undefined
+  const own = groupMen(command.mix), enemy = groupMen(foe.mix)
+  if (command.role === 'river' && own.bows > 0 && enemy.bows > 0) return 'bows'
+  if (own.front > 0 && enemy.front > 0) return 'front'
+}
+
 function artNow(art: Art, foe: Side, foeRatio: number, r: (k: string) => number): boolean {
   if (art === 'sway') return foeRatio < P.realm.tacHoldSteady
   if (art === 'feint') return groupsOf(foe.mix).includes('front') && frontHabit(foe) === 'charge' && r('art') < 0.6
@@ -1459,6 +1476,8 @@ function resolveRound(
 
   // ── 장수의 비기 — 한 판에 한 번 (heroes.heroArt). 앞줄이 맞붙기 전에 건다
   const feint: Record<'a' | 'd', boolean> = { a: false, d: false }
+  const coveringFire: Record<'a' | 'd', number> = { a: 1, d: 1 }
+  const fordGuides: Record<'a' | 'd', number> = { a: 0, d: 0 }
   const moraleOf = (x: 'a' | 'd'): number => (x === 'a' ? st.ma : st.md)
   const addMorale = (x: 'a' | 'd', v: number): void => { if (x === 'a') st.ma += v; else st.md += v }
   for (const x of ['a', 'd'] as const) {
@@ -1494,9 +1513,20 @@ function resolveRound(
         break
       }
       case 'ambush': {
-        const tg: Grp = has(y, 'bows') || men(y, 'bows') >= 1 ? 'bows' : 'front'
+        const preferred = terrainArt(actor, side(y).s)
+        const tg: Grp = preferred && men(y, preferred) >= 1 ? preferred : has(y, 'bows') || men(y, 'bows') >= 1 ? 'bows' : 'front'
+        const command = actor.terrainCommand
+        const riverLead = preferred === tg && command?.role === 'river'
+        if (riverLead) {
+          const own = riverGuideMen(command.mix)
+          fordGuides[x] = own.front
+          const archers = Math.min(men(x, 'bows'), own.bows)
+          // 먼저 도하한 궁병이 맞은편 활을 견제한다. 데려온 궁병 수만큼만 기존 맞쏘기의 효과를 낸다.
+          const share = tg === 'bows' ? Math.min(1, archers / men(y, 'bows')) : 0
+          coveringFire[y] = 1 - share * (1 - R.tacCounterCut)
+        }
         const tl = hurt(y, tg, men(y, tg) * R.tacArtAmbush)
-        acts.push({ s: x, g: 'lead', c: 'art', art, hero, n: 1, tg, tl, res: tl > 0 ? 'hit' : 'wasted' })
+        acts.push({ s: x, g: 'lead', c: 'art', art, hero, n: 1, tg, tl, ...(preferred === tg && command ? { terrainSupport: command.role } : {}), res: tl > 0 ? 'hit' : 'wasted' })
         break
       }
       case 'vanguard': {
@@ -1540,7 +1570,10 @@ function resolveRound(
       if (fc === 'ram') s *= R.tacRamMul
       if (fc === 'ford') s *= R.tacFordHold
       if (o.bows === 'height' && HOLDS.has(fc ?? 'hold')) s *= 1 + (R.tacHeight - 1) * 0.5
-      if (front(y) === 'ford' && CHARGES.has(fc ?? 'hold')) s *= R.tacFordCharge
+      if (front(y) === 'ford' && CHARGES.has(fc ?? 'hold')) {
+        const guidedShare = Math.min(1, fordGuides[x] / Math.max(1, men(x, 'front')))
+        s *= R.tacFordCharge + (1 - R.tacFordCharge) * guidedShare
+      }
       if (o.horse === 'punch' && has(x, 'horse')) s += pow(x, 'horse') * R.tacChargeMul
       return s * draw[x] * vanguard[x]
     }
@@ -1619,8 +1652,9 @@ function resolveRound(
     const n = start(x, 'bows')
     // 태백의 바람 — 이 합 그 쪽에는 화살이 안 닿는다
     if (noArrow[y]) { acts.push({ s: x, g: 'bows', c: ob, n, res: 'blocked' }); continue }
-    let s = pow(x, 'bows') * draw[x]
-    if (side(y).o.bows === 'counter' && has(y, 'bows') && men(y, 'bows') >= men(x, 'bows') * 0.5 && ob !== 'counter') s *= R.tacCounterCut
+    const countered = side(y).o.bows === 'counter' && has(y, 'bows') && men(y, 'bows') >= men(x, 'bows') * 0.5 && ob !== 'counter'
+    let s = pow(x, 'bows') * draw[x] * (countered ? R.tacCounterCut : 1)
+    const shootingShare = countered ? 1 : coveringFire[x]
     if (ob === 'height') s *= R.tacHeight
     if (front(x) === 'open') s *= R.tacOpenVolley
     if (ob === 'fire') {
@@ -1644,7 +1678,7 @@ function resolveRound(
     if (ob === 'counter') {
       if (!has(y, 'bows')) { acts.push({ s: x, g: 'bows', c: ob, n, res: 'wasted' }); continue }
       const p = clamp(edgeOf(s, pow(y, 'bows')) + jit(`cb-${x}`), 0.03, 0.97)
-      const tl = hurt(y, 'bows', men(y, 'bows') * L * p * R.tacVolleyLoss * lossScale * darkBows)
+      const tl = hurt(y, 'bows', men(y, 'bows') * L * p * R.tacVolleyLoss * lossScale * darkBows * shootingShare)
       acts.push({ s: x, g: 'bows', c: ob, n, tg: 'bows', tl, res: 'hit' })
       continue
     }
@@ -1657,7 +1691,7 @@ function resolveRound(
     if (tg === 'front' && yf !== undefined && HOLDS.has(yf)) { mul = R.tacVolleyHold; res = 'won' }
     else if (tg === 'front' && yf !== undefined && CHARGES.has(yf)) mul = R.tacVolleyCharge
     const p = clamp(edgeOf(s * mul, pow(y, tg) * 0.8) + jit(`vb-${x}`), 0.03, 0.97)
-    const tl = hurt(y, tg, men(y, tg) * L * p * R.tacVolleyLoss * lossScale * darkBows)
+    const tl = hurt(y, tg, men(y, tg) * L * p * R.tacVolleyLoss * lossScale * darkBows * shootingShare)
     if (res === 'won') beat ??= x
     acts.push({ s: x, g: 'bows', c: ob, n, tg, tl, res })
   }

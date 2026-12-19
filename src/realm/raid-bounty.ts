@@ -3,24 +3,42 @@
  *
  *  - 열전은 장수 전체에서 한 달에 한 번이다 (raid-month.ts raidMonthOpen). 그 한 번을 지도 위 사건으로 만든다:
  *    갈지 말지 · 어느 장수를 보낼지가 본게임의 결정이 된다.
- *  - 표적은 우리 땅 가장자리의 남의 고을·빈 땅 하나 · 시드와 달로 정한다(같은 판 같은 달 = 같은 표적). 판의 셈(sim)은 이것을 읽지 않는다 — 화면이 읽는다.
+ *  - 표적은 우리 땅 가장자리의 남의 고을·빈 땅 하나 · 시드와 달로 정한다(같은 판 같은 달 = 같은 표적). 이기면 우리 군대가 그 고을을 칠 때 수비군 사기가 낮다.
  *  - 이기면 그 고을이 「평정」되어 지도에 깃발이 서고(raidPacifyMonths 달) 곳간에 곡식·쇠가 든다 (grantRaidBounty · 화면이 열전 결과를 받아 부른다).
  */
 import type { Realm, RNode, Tag } from './types.ts'
 import { P } from '../tune/params.ts'
-import { neighbors } from './season.ts'
 import { seasonOf } from './calendar.ts'
 import { realmScale } from './scale.ts'
 import { raidIntroOpen } from './raid-month.ts'
 import { isJinwiTaleCampaign } from './raid-tale.ts'
 import { DLC } from './dlc.ts'
+import { spreadRaidNews, type RaidNewsChange } from './raid-news.ts'
 
 /** 열전 스테이지 (raid HAEBI_STAGES 의 다섯 · 시련 빼고) */
 export type RaidStage = 'forest' | 'ford' | 'palisade' | 'snow' | 'fortress'
 export const RAID_STAGES: readonly RaidStage[] = ['forest', 'ford', 'palisade', 'snow', 'fortress']
 
 export interface RaidBounty { readonly node: string; readonly stage: RaidStage }
-export interface RaidWin { readonly node: string; readonly t: number; readonly stage: RaidStage; readonly hero: string }
+export interface RaidWin { readonly node: string; readonly t: number; readonly stage: RaidStage; readonly hero: string; readonly defender?: string }
+
+const pacifyTurns = (): number => Math.max(1, Math.round(P.realm.raidPacifyMonths))
+
+export interface RaidDefenseEffect { readonly turns: number; readonly drop: number }
+
+export function bountyDefenseOffer(r: Realm, node: RNode): RaidDefenseEffect | null {
+  const drop = P.realm.raidDefenseMoraleDrop
+  return node.owner === null || node.owner === r.player || drop <= 0 ? null : { turns: pacifyTurns(), drop }
+}
+
+/** 토벌한 고을의 주인이 같을 때만 남는 공격 기회. 이전 저장의 깃발은 기록으로만 남는다. */
+export function raidDefenseAt(r: Realm, node: RNode): RaidDefenseEffect | null {
+  const offer = bountyDefenseOffer(r, node)
+  if (offer === null) return null
+  const win = recentRaidWins(r).reverse().find(w => w.node === node.id && w.defender === node.owner
+    && w.t <= r.season && w.t >= (node.takenAt ?? 0))
+  return win === undefined ? null : { ...offer, turns: offer.turns - (r.season - win.t) }
+}
 
 const has = (n: RNode, ...tags: Tag[]): boolean => tags.some((t) => n.tags.includes(t))
 
@@ -36,7 +54,7 @@ export function stageForNode(r: Realm, n: RNode): RaidStage {
 
 /** 최근에 평정한 고을 (raidPacifyMonths 안) — 지도에 깃발 · 표적으로 다시 안 뽑힌다 */
 export function recentRaidWins(r: Realm): RaidWin[] {
-  const keep = Math.max(1, Math.round(P.realm.raidPacifyMonths))
+  const keep = pacifyTurns()
   return (Array.isArray(r.raidWins) ? r.raidWins : []).filter((w) => w !== null && typeof w === 'object' && typeof w.node === 'string' && r.season - w.t < keep && r.nodes[w.node] !== undefined)
 }
 
@@ -48,7 +66,10 @@ export function raidBounty(r: Realm): RaidBounty | null {
   const calm = new Set(recentRaidWins(r).map((w) => w.node))
   const ok = (n: RNode | undefined): n is RNode => n !== undefined && n.owner !== me && n.kind !== 'sodo' && !calm.has(n.id)
   const edge = new Set<string>()
-  for (const n of mine) for (const o of neighbors(r, n.id)) if (ok(r.nodes[o])) edge.add(o)
+  for (const { a, b } of Object.values(r.edges)) {
+    if (r.nodes[a]?.owner === me && ok(r.nodes[b])) edge.add(b)
+    if (r.nodes[b]?.owner === me && ok(r.nodes[a])) edge.add(a)
+  }
   const pool = [...(edge.size > 0 ? edge : Object.values(r.nodes).filter(ok).map((n) => n.id))].sort()
   if (pool.length === 0) return null
   // 시드와 달로 하나 — 같은 판 같은 달이면 늘 같은 표적 (다시 열어도 바뀌지 않는다)
@@ -58,10 +79,13 @@ export function raidBounty(r: Realm): RaidBounty | null {
 }
 
 /** 첫 본편 행동 뒤에 연다. 지도 토벌을 마치면 새 표적은 세 달 뒤에 나온다. */
-export function mapRaidBounty(r: Realm): RaidBounty | null {
+export function mapRaidBounty(r: Realm, open: readonly RaidStage[] = RAID_STAGES): RaidBounty | null {
   const wins = Array.isArray(r.raidWins) ? r.raidWins : []
   if (isJinwiTaleCampaign(r) || !raidIntroOpen(r) || wins.some(w => w && w.t <= r.season && r.season - w.t < 3)) return null
-  return raidBounty(r)
+  const bounty = raidBounty(r)
+  if (bounty === null || open.includes(bounty.stage)) return bounty
+  const stage = RAID_STAGES.slice(0, RAID_STAGES.indexOf(bounty.stage)).filter(id => open.includes(id)).at(-1) ?? 'forest'
+  return { ...bounty, stage }
 }
 
 /** 표적을 깨면 받을 것 (배너에 보인다 · grantRaidBounty 와 같은 셈) */
@@ -71,16 +95,17 @@ export function bountyReward(r: Realm): { grain: number; iron: number } {
 }
 
 /** 표적을 깼다 — 곳간에 곡식·쇠 (판 크기만큼) · 평정 기록. 이미 이 달 이 고을을 깼으면 아무것도 안 한다. 준 것을 돌려준다 */
-export function grantRaidBounty(r: Realm, hero: string, b: RaidBounty): { grain: number; iron: number } | null {
+export function grantRaidBounty(r: Realm, hero: string, b: RaidBounty): { grain: number; iron: number; effects: RaidNewsChange[] } | null {
   const me = r.player
   const wins = Array.isArray(r.raidWins) ? r.raidWins : []
   if (wins.some((w) => w.node === b.node && w.t === r.season)) return null
   const st = r.stock[me]
-  if (st === undefined || r.nodes[b.node] === undefined) return null
+  const node = r.nodes[b.node]
+  if (st === undefined || node === undefined) return null
   const got = bountyReward(r)
   st.grain += got.grain
   st.iron += got.iron
   // 오래된 기록은 걷어 낸다 (판이 끝없이 불지 않게)
-  r.raidWins = [...recentRaidWins(r), { node: b.node, t: r.season, stage: b.stage, hero }]
-  return got
+  r.raidWins = [...recentRaidWins(r), { node: b.node, t: r.season, stage: b.stage, hero, ...(node.owner !== null && node.owner !== me ? { defender: node.owner } : {}) }]
+  return { ...got, effects: spreadRaidNews(r, b.node, me) }
 }

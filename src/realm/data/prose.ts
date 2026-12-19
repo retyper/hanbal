@@ -182,6 +182,7 @@ const UPSET = 0.35
 
 export { josa } from '../../core/josa.ts'
 import { josa } from '../../core/josa.ts'
+import type { RaidNewsChange } from '../raid-news.ts'
 
 /** 물건마다 어디에 쓰나 — 위 띠의 말풍선 (형: "소금은 어디다쓰는거지?") */
 export const GOOD_USE: Record<Good, string> = {
@@ -215,6 +216,14 @@ function armyName(r: Realm, id: string): string {
 
 function nodeName(r: Realm, id: string): string {
   return rn(r.nodes[id]?.name ?? id)
+}
+
+export function raidNewsLines(r: Realm, effects: readonly RaidNewsChange[] = []): string[] {
+  const signed = (n: number): string => n > 0 ? `+${n}` : `−${Math.abs(n)}`
+  return effects.map(({ node, low, high }) => t(low > 0 ? 'rb.news.rise' : 'rb.news.fall', {
+    place: nodeName(r, node),
+    amount: low === high ? signed(low) : `${signed(low)}~${signed(high)}`,
+  }))
 }
 
 /** 들판의 이름 — 길 양 끝 고을 사이 ("안개골 마을과 여울목 마을 사이 나루") */
@@ -428,7 +437,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     case 'hungry': {
       const a = after.armies[line.army] ?? before.armies[line.army]
       if (a?.faction !== viewer) return null
-      return `${josa(nameArmy(line.army), '은', '는')} 군량이 떨어졌다. 배를 곯아 ${menN(line.lost)}명이 흩어지고 사기가 꺾였다.`
+      return `${josa(nameArmy(line.army), '은', '는')} ${line.node !== undefined ? `${node(line.node)}에서 군량을 채우지 못했다.` : '현지 보급이 없어 지참 군량이 떨어졌다.'}${line.lost > 0 ? ` 군사 ${menN(line.lost)}명이 이탈했다.` : ''}${line.morale !== undefined ? (line.morale < 0 ? ` 사기 ${line.morale}%p.` : '') : ' 사기가 꺾였다.'}`
     }
     case 'scatter': {
       // 진 군대가 흩어졌다 (season.fallBack · FOCUS C) — 우리 군대거나, 우리가 이긴 싸움의 적 군대만
@@ -787,15 +796,23 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (line.card === 'quarrel' && line.good !== undefined) bits.push(line.good ? '둘이 스스로 풀고 술잔을 나눴다' : '앙금이 남았다: 둘 다 서운해한다')
       else if (line.card === 'romance' && line.good !== undefined) bits.push(line.good ? '둘의 마음이 깊어졌다' : '소문은 잠잠해졌다')
       else if (line.grand === true && line.good !== undefined) bits.push(line.pick === 0 ? (line.good ? '과녁을 맞혔다: 이름난 궁수가 도읍을 찾아왔다' : '화살이 빗나갔다') : (line.good ? '겨루기를 이겼다: 그 장수의 마음이 우리 쪽으로 기울었다' : '겨루기에 졌다'))
-      else if (line.good === true) bits.push(line.card === 'pirates' || line.card === 'bandits' ? (line.held !== undefined ? '물결 셋을 다 막았다: 도적을 물리쳤다' : '도적을 물리쳤다') : line.card === 'gogak' ? '고각을 가져왔다: 송양이 감히 다투지 못한다' : '다행히 그냥 지나갔다')
+      else if (line.good === true) bits.push(line.card === 'pirates' || line.card === 'bandits' ? (line.held !== undefined ? '물결 셋을 다 막았다: 도적을 물리쳤다' : '도적을 물리쳤다') : line.card === 'gogak' ? '부분노가 비류국의 북과 뿔나팔을 가져왔다' : '다행히 그냥 지나갔다')
       else if (line.good === false) bits.push(line.card === 'pirates' || line.card === 'bandits' ? (line.held !== undefined ? `${['첫', '둘째', '셋째'][line.held] ?? '셋째'} 물결에 목책이 뚫렸다` : '도적에게 당했다') : line.card === 'gogak' ? '들켰다: 송양이 크게 노했다' : '운이 나빴다')
       if (line.perfect === true) bits.push('두목을 사로잡았다')
-      if (line.card === 'fishbridge' && line.pick === 0) bits.push('쫓아오던 동부여 군사들이 물가에서 발을 구른다')
+      if (line.card === 'fishbridge' && line.pick === 0) bits.push('졸본의 정찰대가 강가에서 동부여군을 교란했다')
       if (line.card === 'exile' && line.hero !== undefined) bits.push(`${josa(who, '이', '가')} 우리 장수가 됐다`)
       if (line.grain !== undefined) bits.push(`곡식 ${line.grain > 0 ? '+' : ''}${line.grain}`)
       if (line.iron !== undefined) bits.push(`쇠 ${line.iron > 0 ? '+' : ''}${line.iron}`)
       if (line.hh !== undefined) bits.push(`집 ${homesN(line.hh)}`)
-      if (line.card === 'drought' || line.card === 'bounty' || line.card === 'locust') {
+      const delta = (n: number) => n > 0 ? `+${n}` : String(n)
+      if (line.morale !== undefined) bits.push(`아군 부대 사기 최대 ${delta(line.morale)}%p`)
+      if (line.foeMorale !== undefined) bits.push(`적군 부대 사기 최대 ${delta(line.foeMorale)}%p`)
+      if (line.favor !== undefined) bits.push(`호감 최대 ${delta(line.favor)}`)
+      if (line.bond !== undefined) bits.push(`장수와의 정 최대 ${delta(line.bond)}`)
+      if (line.watch !== undefined) bits.push(`고을 경계 최대 ${delta(line.watch)}%p`)
+      if (line.joined !== undefined && line.card !== 'exile') bits.push(`${josa(after.heroes[line.joined]?.name ?? '새 장수', '이', '가')} 합류했다`)
+      if (line.harvest !== undefined) bits.push(`올가을 수확 전망 ${delta(line.harvest)}%`)
+      else if (line.card === 'drought' || line.card === 'bounty' || line.card === 'locust') {
         const m = after.harvestMod?.[viewer]
         if (m !== undefined && m.year === yearOf(after, after.season - 1) && m.mul !== 1) bits.push(`올 가을걷이 ${m.mul > 1 ? '+' : ''}${Math.round((m.mul - 1) * 100)}%`)
       }
@@ -808,7 +825,27 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     }
     // 원정 (SYSTEMS §15-4) — 우리 것만
     case 'spirit':
-      return line.faction === viewer ? `${josa(after.heroes[line.hero]?.name ?? '?', '이', '가')} 소도의 ${josa(SPIRIT_KO[line.stage], '을', '를')} 쓰러뜨리고 돌아왔다. 곡식 ${line.grain}섬과 쇠 ${josa(String(line.iron), '을', '를')} 얻었다.` : null
+      return line.faction === viewer
+        ? [t('spirit.back', { hero: rn(after.heroes[line.hero]?.name ?? '?'), name: t(`spirit.name.${line.stage}`) }), t('rb.news.reward', { grain: line.grain, iron: line.iron }), ...raidNewsLines(after, line.effects)].join(' · ')
+        : null
+    case 'malgal-warning': {
+      const raid = line.raid
+      return raid.faction === viewer ? t('malgal.warning', {
+        place: node(raid.node), date: dateLabel(after, raid.due + 1), need: raid.defenders,
+        grain: raid.grain, iron: raid.iron, homes: raid.households,
+      }) : null
+    }
+    case 'malgal-result': {
+      if (line.faction !== viewer) return null
+      const place = node(line.node)
+      if (line.outcome === 'held') return t('malgal.held', { place, grain: line.grain, iron: line.iron })
+      if (line.outcome === 'looted') return t('malgal.looted', { place, homes: line.households })
+      return t('malgal.cancelled', { place })
+    }
+    case 'spirit-rival':
+      return viewer === after.player
+        ? [t('spirit.rivalWon', { faction: fname(line.faction), place: node(line.node), name: t(`spirit.name.${line.stage}`), grain: line.grain, iron: line.iron }), ...raidNewsLines(after, line.effects)].join(' · ')
+        : null
     case 'expGo': {
       if (line.faction !== viewer) return null
       return `${josa(after.heroes[line.hero]?.name ?? '?', '이', '가')} ${josa(DESTS[line.dest].name, '으로', '로')} 원정을 떠났다. ${turnsLabel(after, line.back - after.season + 1)} 뒤 돌아온다.`
@@ -963,8 +1000,14 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       }
       return null
     }
+    case 'supply': {
+      if (line.faction !== viewer) return null
+      if (line.isolated !== true) return `도읍의 군량이 넉넉해 부대 사기가 최대 +${line.morale}%p 회복됐다.`
+      const change = line.morale === 0 ? '' : ` 사기 최대 ${line.morale > 0 ? '+' : ''}${line.morale}%p.`
+      return `${node(line.node)}의 보급로가 끊겼다. 현지 곡식 ${line.grain}섬.${line.lost > 0 ? ` 군사 ${menN(line.lost)}명이 이탈했다.` : ''}${change}`
+    }
     case 'hunger':
-      return line.faction === viewer ? '곡식이 바닥났다. 군사들이 굶는다.' : null
+      return line.faction === viewer ? `도읍 군량이 부족해 부대 사기가 떨어졌다.${line.fled ? ` 군사 ${menN(line.fled)}명이 이탈했다.` : ''}` : null
     case 'envoy': {
       const about = line.about !== undefined ? fname(line.about) : ''
       // 남의 나라끼리 — 판이 움직이는 일(맺기·깨기)만 소문으로. 속셈은 그 나라에 첩자가 있거나 동맹일 때만 (형: "속셈은 아무에게나 드러내게 하지 말고")
@@ -1263,7 +1306,6 @@ export function storyCtx(r: Realm, l: { readonly start?: Battle['start'] | undef
 }
 
 /** 소도의 신령 이름 (raid/giant.ts GIANT_NAMES 와 같은 이름) */
-const SPIRIT_KO = { forest: '구미호', ford: '이무기', palisade: '불가사리' } as const
 
 const ix = (s: 'a' | 'd'): 0 | 1 => (s === 'a' ? 0 : 1)
 const opp = (s: 'a' | 'd'): 'a' | 'd' => (s === 'a' ? 'd' : 'a')
