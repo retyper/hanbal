@@ -16,7 +16,7 @@ import { grabReaction } from './grab-reaction.ts'
 import { basicEffectGeometry, grabEffectGeometry, type EffectView } from './weapon-effect-geometry.ts'
 import { drawWeaponCue, drawWeaponGround, weaponCueExpired, type WeaponCue } from './weapon-effects.ts'
 import { drawDuelImpact, duelImpact, type DuelImpact, type ImpactKind, type ImpactTrail } from './impact-effects.ts'
-import { arenaSpriteScale, FIGHTER_RADIUS, gaonBodyFrame, isDaggerSide, projectArenaPoint, usesDaggerContact, type ArenaGeometry } from './contact-geometry.ts'
+import { ARENA_FIELD_HEIGHT, arenaSpriteScale, FIGHTER_RADIUS, gaonBodyFrame, isDaggerSide, projectArenaPoint, usesDaggerContact, type ArenaGeometry } from './contact-geometry.ts'
 import { grabSkillAction, observeRepresentativeAttack, rangedRepresentative, representativeAttackCel, weaponGrab, type RepresentativeAttack } from './representative-motion.ts'
 import { basicFile, basicRecoveryFrame } from '../raid/basic-motion.ts'
 import { basicRootX, combatPlateScale, nativeCombatPlate, snapCelOrigin, walkRegistration } from '../raid/hero-registration.ts'
@@ -24,7 +24,7 @@ import { drawPaintedSkill, skillCel, skillCelFile } from '../raid/skill-cels.ts'
 import { signatureCel, signatureKit } from '../raid/signature-moves.ts'
 import { drawSignature } from '../raid/signature-view.ts'
 import { arenaControls } from './arena-controls.ts'
-import { duelGuide } from './guide.ts'
+import { duelGuide, duelKeys } from './guide.ts'
 import { P } from '../tune/params.ts'
 import { t as tr } from '../i18n/index.ts'
 import { pn } from '../i18n/raid.ts'
@@ -360,7 +360,7 @@ type RangedKit = 'bow' | 'sling' | 'magic'
 type Point = { x: number; y: number }
 interface DuelShot { kit: RangedKit; from: Point; to: Point; started: number; connected: boolean; fan?: 'swish' | 'gust' }
 const shots: DuelShot[] = []
-const controls = arenaControls(host, advanceScreen)
+const controls = arenaControls(host, advanceScreen, () => { if (mode !== 'duel' && mode !== 'ready') return; mode = 'guide'; controls.reset(); duelKeys(host, getReady) })
 cleanups.push(controls.close)
 let acc = 0
 let last = 0
@@ -1118,7 +1118,8 @@ function grapplePose(f: Fighter, atlas: FighterAtlas, owner: Side, phase: number
   }
 }
 function duelPixelScale(height: number): number {
-  return fitted ? arenaSpriteScale(geometry.viewport) : Math.max(1, Math.round(Math.min(W, H) * P.duel.pxFill / height))
+  // 그림 배율은 자리 배율(기준 판을 화면에 맞춘 배율)을 따라간다 — 기준 판(폰 가로 1000×428)에서의 정수 배율은 옛 그대로
+  return arenaSpriteScale(geometry.viewport) * (fitted ? 1 : Math.max(1, Math.round(ARENA_FIELD_HEIGHT * P.duel.pxFill / height)))
 }
 
 function representativeBodyHeight(im: HTMLImageElement, spriteId: string): number {

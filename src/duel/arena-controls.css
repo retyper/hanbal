@@ -74,3 +74,7 @@
   background: #eac16c;
 }
 @media (pointer: coarse) { .arena-pad kbd, .arena-actions kbd i { display: none; } }
+
+.arena-keys{pointer-events:auto;position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));z-index:3;min-height:30px;padding:4px 10px;font:600 12px system-ui;color:#e6d8af;background:#1d1710cc;border:1px solid #6a5433;border-radius:5px;cursor:var(--cur-ptr,pointer)}
+.arena-keys:hover{color:#ffe2a0;border-color:#b89a5a}
+@media (pointer: coarse) { .arena-keys { display: none; } }

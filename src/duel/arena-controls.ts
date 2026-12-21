@@ -1,8 +1,9 @@
 import type { Arena, ArenaInput } from './arena.ts'
 import { t } from '../i18n/index.ts'
 import { HAEBI_STICK as STICK } from '../tune/params.ts'
+import { bindCapture, bindCodes, bindLabel, onBindsChange } from '../input/binds.ts'
 
-export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) {
+export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean, openKeys?: () => void) {
   const panel = document.createElement('div')
   panel.className = 'arena-controls'
   panel.hidden = true
@@ -14,7 +15,8 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) 
   pad.setAttribute('aria-label', t('duel.move'))
   const knob = document.createElement('i')
   const moveHint = document.createElement('kbd')
-  moveHint.textContent = 'WASD / ↑↓←→'
+  const moveText = (): string => `${(['up', 'left', 'down', 'right'] as const).map(a => bindLabel('duel', a)).join('')} / ↑↓←→`
+  moveHint.textContent = moveText()
   pad.append(knob, moveHint)
   const actions = document.createElement('div')
   actions.className = 'arena-actions'
@@ -23,7 +25,9 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) 
     guard: 'M16 3l10 4v8c0 6-5 11-10 14C11 26 6 21 6 15V7l10-4zm0 5v15m-5-9h10',
     evade: 'M2 11h7m-8 5h6m-5 5h4M11 7l8 9-8 9m8-18 8 9-8 9',
   }
-  function makeButton(action: keyof typeof icons, shortcut: string): HTMLButtonElement {
+  const keyHints: Array<{ action: keyof typeof icons; button: HTMLButtonElement; hint: HTMLElement }> = []
+  function makeButton(action: keyof typeof icons): HTMLButtonElement {
+    const shortcut = bindLabel('duel', action)
     const element = document.createElement('button')
     element.type = 'button'
     element.dataset.action = action
@@ -43,15 +47,26 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) 
     path.setAttribute('d', icons[action])
     icon.append(path)
     const hint = document.createElement('kbd')
-    hint.append(label, Object.assign(document.createElement('i'), { textContent: shortcut }))
+    const keyHint = Object.assign(document.createElement('i'), { textContent: shortcut })
+    hint.append(label, keyHint)
+    keyHints.push({ action, button: element, hint: keyHint })
     element.append(icon, hint)
     actions.append(element)
     return element
   }
-  const evade = makeButton('evade', 'C')
-  const guard = makeButton('guard', 'X')
-  const attack = makeButton('attack', 'Z')
+  const evade = makeButton('evade')
+  const guard = makeButton('guard')
+  const attack = makeButton('attack')
   panel.append(zone, pad, actions)
+  // 키 설정 단추 (마우스·키보드로 할 때만 보인다) — 싸움을 멈추고 키를 바꾸는 판을 연다
+  if (openKeys !== undefined) {
+    const keysButton = document.createElement('button')
+    keysButton.type = 'button'
+    keysButton.className = 'arena-keys'
+    keysButton.textContent = t('duel.keysBtn')
+    keysButton.onclick = () => openKeys()
+    panel.append(keysButton)
+  }
   host.append(panel)
 
   const keys = new Set<string>()
@@ -72,8 +87,17 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) 
     for (const owner of held.values()) if (owner === button) return true
     return false
   }
-  const attackKeys = new Set(['KeyZ', 'KeyJ', 'Space'])
-  const guardKeys = new Set(['KeyX', 'KeyK'])
+  // 키는 전부 키 묶음 표(input/binds.ts)에서 — 사람이 바꾸면 여기 묶음과 단추 글자를 다시 읽는다
+  let attackKeys = new Set<string>(), guardKeys = new Set<string>(), evadeKeys = new Set<string>(), bindings = new Set<string>()
+  const moveKeys = { up: [] as readonly string[], down: [] as readonly string[], left: [] as readonly string[], right: [] as readonly string[] }
+  function readBinds() {
+    attackKeys = new Set(bindCodes('duel', 'attack')); guardKeys = new Set(bindCodes('duel', 'guard')); evadeKeys = new Set(bindCodes('duel', 'evade'))
+    for (const dir of ['up', 'down', 'left', 'right'] as const) moveKeys[dir] = bindCodes('duel', dir)
+    bindings = new Set([...moveKeys.up, ...moveKeys.down, ...moveKeys.left, ...moveKeys.right, ...attackKeys, ...guardKeys, ...evadeKeys])
+    moveHint.textContent = moveText()
+    for (const k of keyHints) { const label = bindLabel('duel', k.action); k.hint.textContent = label; k.button.setAttribute('aria-keyshortcuts', label) }
+  }
+  readBinds()
   const down = (binding: Set<string>) => [...binding].some(key => keys.has(key))
   const attacking = () => down(attackKeys) || pointerHeld(attack)
   const guarding = () => down(guardKeys) || pointerHeld(guard)
@@ -147,11 +171,10 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) 
       queueButton(button)
     }
   }
-  const bindings = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', ...attackKeys, ...guardKeys])
   function keyboard(e: KeyboardEvent) {
-    if (!bindings.has(e.code) || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
+    if (bindCapture.on || !bindings.has(e.code) || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
     if (panel.hidden) {
-      if (e.type === 'keydown' && !e.repeat && (e.code === 'KeyZ' || e.code === 'KeyX') && advanceScreen?.()) {
+      if (e.type === 'keydown' && !e.repeat && (attackKeys.has(e.code) || guardKeys.has(e.code)) && advanceScreen?.()) {
         e.preventDefault()
         e.stopImmediatePropagation()
       }
@@ -164,7 +187,7 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) 
     if (e.type === 'keyup') keys.delete(e.code)
     else {
       if (!e.repeat && guardKeys.has(e.code)) queuedGuard = true
-      if (e.code === 'KeyC' && !e.repeat && !keys.has(e.code)) queueButton(evade)
+      if (evadeKeys.has(e.code) && !e.repeat && !keys.has(e.code)) queueButton(evade)
       keys.add(e.code)
       if (!e.repeat && attackKeys.has(e.code)) queuedAttack = true
     }
@@ -177,7 +200,8 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) 
   }
   window.addEventListener('blur', reset, { signal })
   document.addEventListener('visibilitychange', reset, { signal })
-  const axis = (a: string, b: string) => Number(keys.has(a) || keys.has(b))
+  const stopBinds = onBindsChange(() => { reset(); readBinds() })
+  const axis = (codes: readonly string[]) => Number(codes.some(code => keys.has(code)))
   return {
     reset,
     state(guardingNow: boolean, counter: Arena['counter'], evadeStatus: 'ready' | 'active' | 'cooldown' = 'ready') {
@@ -200,14 +224,14 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean) 
     },
     read(): ArenaInput {
       const input = {
-        x: x + axis('KeyD', 'ArrowRight') - axis('KeyA', 'ArrowLeft'),
-        y: y + axis('KeyS', 'ArrowDown') - axis('KeyW', 'ArrowUp'),
+        x: x + axis(moveKeys.right) - axis(moveKeys.left),
+        y: y + axis(moveKeys.down) - axis(moveKeys.up),
         attack: queuedAttack || attacking(), guard: guarding(),
         attackPressed: queuedAttack, guardPressed: queuedGuard, evadePressed: queuedEvade,
       }
       queuedGuard = queuedAttack = queuedEvade = false
       return input
     },
-    close() { controller.abort(); reset() },
+    close() { controller.abort(); stopBinds(); reset() },
   }
 }

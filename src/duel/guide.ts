@@ -3,6 +3,7 @@
  * 한 번 읽고 시작한 기기에서는 다시 안 뜬다. 그림은 화면 아래 손잡이와 같은 것이라 자리가 바로 이어진다.
  */
 import { t } from '../i18n/index.ts'
+import { bindCapture, bindLabel, resetBinds, setBind, type BindAction } from '../input/binds.ts'
 
 const SEEN = 'duel.how'
 const ICONS = {
@@ -18,31 +19,63 @@ const CSS = `
 .duelhow li{display:flex;flex-direction:column;align-items:center;gap:6px;padding:clamp(10px,2.6vh,22px) 10px;text-align:center;background:#1d1710;border:1px solid #6a5433;border-radius:6px}
 .duelhow svg{width:clamp(34px,10vh,64px);aspect-ratio:1;fill:none;stroke:#ffe2a0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .duelhow b{font-size:clamp(16px,4.2vh,22px)}
-.duelhow b kbd{margin-left:6px;padding:1px 7px;border:1px solid #8a7347;border-radius:4px;font:700 .72em system-ui;color:#ffe2a0}
+.duelhow b kbd{margin-left:6px;padding:1px 7px;border:1px solid #8a7347;border-radius:4px;font:700 .72em system-ui;color:#ffe2a0;cursor:var(--cur-ptr,pointer)}
+.duelhow b kbd+kbd{margin-left:3px}
+.duelhow b kbd:hover{border-color:#ffe2a0}
+.duelhow b kbd.wait{background:#ffe2a0;color:#2b1a09}
+.duelhow .keyhelp{font-size:clamp(12px,3vh,15px);color:#bfae88}
+.duelhow .keyreset{min-height:36px;font-family:inherit;border-radius:6px;cursor:var(--cur-ptr,pointer);padding:4px 14px;font-size:clamp(13px,3.2vh,16px);color:#e6d8af;background:#1d1710;border:1px solid #6a5433}
+.duelhow .foot{display:flex;gap:12px;align-items:center}
 .duelhow p{margin:0;font-size:clamp(13px,3.3vh,16px);line-height:1.45;color:#d9cbac}
 .duelhow .mst{padding:8px 16px;border:1px solid #b4573f;border-radius:6px;color:#ffc9b6;background:#3a1610}
-.duelhow button{min-width:220px;min-height:52px;font-family:inherit;font-weight:700;font-size:clamp(17px,4.4vh,22px);color:#2b1a09;background:linear-gradient(180deg,#e7c47d,#c08a3e 55%,#8d5f26);border:1px solid #f4dfa6;border-radius:8px;cursor:var(--cur-ptr,pointer)}
-.duelhow button:active{transform:translateY(2px)}
-@media(pointer:coarse){.duelhow kbd{display:none}}
+.duelhow button.go{min-width:220px;min-height:52px;font-family:inherit;font-weight:700;font-size:clamp(17px,4.4vh,22px);color:#2b1a09;background:linear-gradient(180deg,#e7c47d,#c08a3e 55%,#8d5f26);border:1px solid #f4dfa6;border-radius:8px;cursor:var(--cur-ptr,pointer)}
+.duelhow button.go:active{transform:translateY(2px)}
+@media(pointer:coarse){.duelhow kbd,.duelhow .keyhelp,.duelhow .keyreset{display:none}}
 @media(max-width:620px){.duelhow ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `
+
+type Key = BindAction<'duel'>
+/** 조작법 판 — 키 글자는 키 묶음 표에서 읽고, 글자를 누른 뒤 새 키를 누르면 바뀐다 (Esc 는 그만둠). 닫으면 next */
+function panel(host: HTMLElement, next: () => void, master: boolean, title: string, done: string, onClose: () => void): void {
+  const el = document.createElement('div')
+  el.className = 'duelhow'
+  const chip = (a: Key): string => `<kbd data-bind="${a}" role="button" tabindex="0" title="${t('duel.keysHint')}">${bindLabel('duel', a)}</kbd>`
+  const item = (k: keyof typeof ICONS, name: string, keys: readonly Key[], line: string): string =>
+    `<li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${ICONS[k]}"/></svg><b>${name}${keys.map(chip).join('')}</b><p>${line}</p></li>`
+  el.innerHTML = `<style>${CSS}</style><h2>${title}</h2><ul>${item('move', t('duel.move'), ['up', 'left', 'down', 'right'], t('duel.howMove'))}${item('attack', t('duel.attack'), ['attack'], t('duel.howAttack'))}${item('guard', t('duel.guard'), ['guard'], t('duel.howGuard'))}${item('evade', t('duel.evade'), ['evade'], t('duel.howEvade'))}</ul>${master ? `<p class="mst">${t('duel.howMaster')}</p>` : ''}<p class="keyhelp">${t('duel.keysHint')}</p><div class="foot"><button type="button" class="keyreset">${t('duel.keysReset')}</button><button type="button" class="go">${done}</button></div>`
+  host.append(el)
+  const chips = [...el.querySelectorAll<HTMLElement>('kbd[data-bind]')]
+  const paint = (): void => { for (const c of chips) { c.textContent = bindLabel('duel', c.dataset['bind'] as Key); c.classList.remove('wait') } }
+  let waiting: HTMLElement | null = null
+  const stop = (): void => { waiting = null; bindCapture.on = false; paint() }
+  const onKey = (e: KeyboardEvent): void => {
+    if (waiting === null) return
+    e.preventDefault(); e.stopImmediatePropagation()
+    if (e.code !== 'Escape' && e.code !== '') setBind('duel', waiting.dataset['bind'] as Key, e.code)
+    stop()
+  }
+  window.addEventListener('keydown', onKey, true)
+  for (const c of chips) c.addEventListener('click', () => {
+    if (waiting === c) { stop(); return }
+    paint(); waiting = c; bindCapture.on = true
+    c.classList.add('wait'); c.textContent = t('duel.keysPress')
+  })
+  el.querySelector('.keyreset')!.addEventListener('click', () => { resetBinds('duel'); stop() })
+  const button = el.querySelector<HTMLButtonElement>('.go')!
+  button.addEventListener('click', () => {
+    stop(); window.removeEventListener('keydown', onKey, true)
+    onClose(); el.remove(); next()
+  })
+  button.focus({ preventScroll: true })
+}
+/** 싸우는 중에 연 키 설정 판 — 닫으면 next (다시 「준비」부터) */
+export function duelKeys(host: HTMLElement, next: () => void): void { panel(host, next, false, t('duel.keysTitle'), t('duel.keysDone'), () => undefined) }
 
 /** 설명이 필요하면 띄우고 참 — 「시작하기」를 누르면 next. 이미 읽었으면 거짓 (적장이 모두 튕겨 내는 명수면 늘 띄운다 — 규칙이 달라서) */
 export function duelGuide(host: HTMLElement, next: () => void, master: boolean): boolean {
   let seen = false
   try { seen = localStorage.getItem(SEEN) === '1' } catch { /* 저장이 막힌 곳 */ }
   if (seen && !master) return false
-  const el = document.createElement('div')
-  el.className = 'duelhow'
-  const item = (k: keyof typeof ICONS, name: string, key: string, line: string): string =>
-    `<li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${ICONS[k]}"/></svg><b>${name}<kbd>${key}</kbd></b><p>${line}</p></li>`
-  el.innerHTML = `<style>${CSS}</style><h2>${t('duel.howTitle')}</h2><ul>${item('move', t('duel.move'), 'WASD', t('duel.howMove'))}${item('attack', t('duel.attack'), 'Z', t('duel.howAttack'))}${item('guard', t('duel.guard'), 'X', t('duel.howGuard'))}${item('evade', t('duel.evade'), 'C', t('duel.howEvade'))}</ul>${master ? `<p class="mst">${t('duel.howMaster')}</p>` : ''}<button type="button">${t('duel.howGo')}</button>`
-  host.append(el)
-  const button = el.querySelector('button')!
-  button.addEventListener('click', () => {
-    try { localStorage.setItem(SEEN, '1') } catch { /* 저장이 막힌 곳 */ }
-    el.remove(); next()
-  })
-  button.focus({ preventScroll: true })
+  panel(host, next, master, t('duel.howTitle'), t('duel.howGo'), () => { try { localStorage.setItem(SEEN, '1') } catch { /* 저장이 막힌 곳 */ } })
   return true
 }

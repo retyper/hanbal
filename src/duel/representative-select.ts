@@ -1,3 +1,4 @@
+import { bindCodes } from '../input/binds.ts'
 import {duelHero,duelHeroes} from './cast-roster.ts'
 import './representative-select.css'
 
@@ -47,7 +48,7 @@ export function showRepresentativeSelect(params:URLSearchParams){
   form.append(header,sides,start)
   document.body.append(form)
   window.addEventListener('keydown', event => {
-    if (event.code !== 'KeyZ' && event.code !== 'KeyX') return
+    if (!bindCodes('duel', 'attack').includes(event.code) && !bindCodes('duel', 'guard').includes(event.code) && event.code !== 'Enter') return
     if (event.repeat || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return
     if (CSS.supports('selector(select:open)') && form.querySelector('select:open')) return
     event.preventDefault()

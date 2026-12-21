@@ -49,11 +49,16 @@ function onScreen(point: ContactPoint, viewport: ArenaViewport): ContactPoint {
   }
 }
 
-export function projectArenaPoint(point: ContactPoint, viewport: ArenaViewport, fitted = false): ContactPoint {
-  const { width, height } = fitted ? FIELD : viewport
-  const projected = { x: width * (.07 + .86 * point.x / 100), y: height * (.46 + .39 * point.y / 52) }
-  return fitted ? onScreen(projected, viewport) : projected
+/**
+ * 판 좌표 → 화면. 늘 기준 판(1000×428)에서 자리를 잡고 그 판을 화면에 맞춰 넣는다 — 장수 그림 배율(arenaSpriteScale)과 같은 배율이라
+ * 창이 어떤 크기·비율이어도 「칼이 닿아 보이는 거리 = 맞는 거리」가 같다.
+ * (옛 판은 자리를 창 폭에 · 그림을 창의 짧은 변에 맞춰, 넓은 PC 창에서는 칼이 닿아 보여도 훨씬 더 붙어야 맞았다 · 형 12-21)
+ */
+export function projectArenaPoint(point: ContactPoint, viewport: ArenaViewport, _fitted = true): ContactPoint {
+  return onScreen({ x: FIELD.width * (.07 + .86 * point.x / 100), y: FIELD.height * (.46 + .39 * point.y / 52) }, viewport)
 }
+/** 기준 판 높이 (그림 배율을 기준 판에서 정할 때) */
+export const ARENA_FIELD_HEIGHT = FIELD.height
 
 // Coordinates traced from public/realm/raid/basic-sori.webp column 4 of
 // each row. The hand and the sheath at her back are outside the attack.
