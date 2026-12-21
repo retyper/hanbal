@@ -21,7 +21,7 @@ import { fieldView, inView, type Cam, type Viewport } from './viewCamera.ts'
 import { ATTACK0, ATTACK_N, DOWN, HIT, RUN_N, STAND0, STAND_N, WALK0, WALK_N, heroKey, heroStrip, pieceImg, propImg, holdStripFor, runStripFor, sheetOf, stripFor, stripKey, type Art, type Strip } from './viewArt.ts'
 import { dotPh, hash2 } from './viewDots.ts'
 import { dotDied, dotsOf, offU, offV, peekDots, resetForm, rowCount, rowOfDot, stepDots } from './viewForm.ts'
-import { FORM_HOLD, FORM_SCATTER, FORM_WALL, LOSS_IMPACT, ORD_DIRECT, ORD_VOLLEY, moraleOf } from './viewFxRead.ts'
+import { FORM_HOLD, FORM_SCATTER, FORM_WALL, LOSS_ARROW, LOSS_IMPACT, ORD_DIRECT, ORD_VOLLEY, moraleOf } from './viewFxRead.ts'
 import { drawRain, resetRain } from './viewRain.ts'
 import { drawDash, queueDash, resetDash } from './viewDash.ts'
 import { FLAG_FALLEN, arrowHitProgress, arrowRecoil, bashDirOf, bashPoseOf, knockOf, knockSide, bracedAt, drawOmens, drawRegroupZone, drawShouts, drawStands, isShouting, liftOf, noteShouts, raisedAt, riseTilt, standingAt, drawPops, noteOmens, flagTilt, ingestHits, kickOf, resetHit, scatterOf, sc, shake, shakeAt, viewClock } from './viewHit.ts'
@@ -729,6 +729,11 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   fx.nowMs = nowMs; fx.attackers = 0
   for (const h of hits) {
     fx.lastHit.set(h.to, { src: h.from, how: h.how }); noteLoss(h, nowMs)
+    // 화살에 쓰러진 자리: 맞은 대 몸 안 여기저기서 흙이 튄다
+    if (h.how === LOSS_ARROW && h.n > 0) { const hit = cur.squads[h.to]; if (hit !== undefined) for (let j = 0; j < P.field.arrowHitPuffs; j++) {
+      const hh = hash2(hit.id * 53 + j, cur.tick), cp = P.field.cellPx
+      spawn(0, unitsToPx(hit.u) + ((hh % 200) / 100 - 1) * unitsToPx(hit.bd) * 0.6, unitsToPx(hit.v) + (((hh >>> 8) % 200) / 100 - 1) * unitsToPx(hit.bw) * 0.6, ((hh >>> 16) % 30) - 15, -14 - (hh >>> 20) % 14, nowMs + (hh >>> 4) % 160, 420, cp * 0.16)
+    } }
     // 들이받는 순간: 맞닿은 선을 따라 흙먼지가 터진다 (낱낱 · 기병이면 크게)
     if (h.how === LOSS_IMPACT && h.n > 0) { const by = cur.squads[h.from], hit = cur.squads[h.to]; if (by !== undefined && hit !== undefined) { impactDust(by, hit, nowMs); const o = fx.fling.get(h.to); if (o === undefined) fx.fling.set(h.to, { men: h.n, src: h.from }); else { o.men = Math.max(0, o.men) + h.n; o.src = h.from } } }
   }
@@ -877,10 +882,12 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       const kickCells = kickOf(q.id, nowMs)
       if (running && nowMs - (fx.dustAt.get(-1 - q.id) ?? -1e9) > F.runDustMs) {
         fx.dustAt.set(-1 - q.id, nowMs)
-        for (let j = 0; j < 2; j++) {
+        // 달리는 기병은 말마다 흙먼지 꼬리를 끈다 (그림 수의 runDustHorseSharePct · 알도 크게) — 보병은 대마다 두 알
+        const horseRun = q.grp === 'horse', puffs = horseRun ? Math.max(2, Math.round(dd.N * F.runDustHorseSharePct / 100)) : 2
+        for (let j = 0; j < puffs; j++) {
           const hh = hash2(q.id * 13 + j, Math.floor(nowMs / F.runDustMs)), kk = hh % dd.N
           if (sl.dead.has(kk)) continue
-          spawn(0, unitsToPx(qu) + dd.cu[kk]! * F.cellPx - face * F.cellPx * 0.4, unitsToPx(qv) + dd.cv[kk]! * F.cellPx, -face * (8 + hh % 10), -4 - hh % 6, nowMs, F.runDustLife, F.cellPx * 0.2)
+          spawn(0, unitsToPx(qu) + dd.cu[kk]! * F.cellPx - face * F.cellPx * 0.4, unitsToPx(qv) + dd.cv[kk]! * F.cellPx, -face * (8 + hh % 10) * (horseRun ? 2 : 1), -4 - hh % 6, nowMs, F.runDustLife * (horseRun ? F.runDustHorseLifeMul : 1), F.cellPx * (horseRun ? F.runDustHorseR : 0.2))
         }
       }
       // 들판(섞임)의 언덕 위: 대 머리 위에 작은 산 표 · 올라가며 걷는 동안 발밑에 흙먼지(느려진 것이 보이게)
