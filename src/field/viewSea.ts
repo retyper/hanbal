@@ -1,5 +1,6 @@
 import { P } from '../tune/params.ts'
 import { inView, type fieldView } from './viewCamera.ts'
+import { tileGrid } from './viewDecals.ts'
 import { heroStrip, battleBanner, combatImage, propImg, stripFor, sheetOf, ATTACK0, ATTACK_N, STAND0, type Art } from './viewArt.ts'
 import { sideColors } from './viewLivery.ts'
 import { groundOverlap } from './viewGroundPeriod.ts'
@@ -22,14 +23,13 @@ export function seaHullHit(dx: number, dy: number, group: string, dir: number, z
   return Math.abs(along) <= width / 2 + 6 && across >= -width * .32 - 6 && across <= width * .18 + 6
 }
 
-const waterPatterns = new WeakMap<CanvasRenderingContext2D, { pattern: CanvasPattern; width: number }>()
+let waterTile: HTMLCanvasElement | null = null
 
 function water(ctx: CanvasRenderingContext2D, art: Art, view: View, time: number): void {
   const {left, top, right, bottom} = view
   ctx.fillStyle = '#173e50'
   ctx.fillRect(left, top, right - left, bottom - top)
-  let tile = waterPatterns.get(ctx)
-  if (!tile) {
+  if (!waterTile) {
     const image = combatImage(art, 'map-world/sea-filler.webp')
     if (image) {
       const material = document.createElement('canvas')
@@ -45,17 +45,12 @@ function water(ctx: CanvasRenderingContext2D, art: Art, view: View, time: number
         repeat.width = material.width - groundOverlap
         repeat.height = material.height - groundOverlap
         repeat.getContext('2d')?.putImageData(pixels, 0, 0)
-        const pattern = ctx.createPattern(repeat, 'repeat')
-        if (pattern) { tile = {pattern, width:repeat.width}; waterPatterns.set(ctx, tile) }
+        waterTile = repeat
       }
     }
   }
-  if (tile) {
-    const offset = Math.floor(time / 240) % tile.width
-    tile.pattern.setTransform(new DOMMatrix().translate(offset, 0))
-    ctx.fillStyle = tile.pattern
-    ctx.fillRect(left, top, right - left, bottom - top)
-  }
+  // 무늬 채우기는 해전에서 프레임을 크게 떨어뜨렸다 (형 12-21 「해상전투 아직도 프레임드랍 심함」) — 타일 몇 장을 그냥 그린다
+  if (waterTile) tileGrid(ctx, waterTile, waterTile.width, waterTile.height, view, Math.floor(time / 240) % waterTile.width, 0)
 }
 
 function drawVessel(ctx: CanvasRenderingContext2D, art: Art, d: Deck, time: number, zoom: number, pick: string | null): void {

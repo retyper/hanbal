@@ -141,6 +141,12 @@ const CSS = `
 #fd-hint[hidden]{display:none}
 #fd-tip{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(var(--fd-bar,64px) + 84px + env(safe-area-inset-bottom));max-width:min(420px,70vw);background:#000d;border:1px solid ${GOLD}88;border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.4;color:#f3ecd8;pointer-events:none;z-index:5}
 #fd-tip[hidden]{display:none}
+#fd-tip b{display:block;color:${GOLD};font-size:14px}
+#fd-tip span{display:block}
+#fd-tip .fdt-good i,#fd-tip .fdt-bad i{display:inline-block;font-style:normal;font-weight:700;border-radius:4px;padding:0 6px;margin-right:6px;color:#10141a}
+#fd-tip .fdt-good i{background:#8fd18a}
+#fd-tip .fdt-bad i{background:#e58a7a}
+@media (max-height:500px){#fd-tip{left:calc(48px + env(safe-area-inset-left));bottom:calc(var(--fd-bar,64px) + 16px + env(safe-area-inset-bottom))}}
 #fd-hint span{background:#0009;border-radius:6px;padding:3px 7px;display:flex;align-items:center;gap:4px}
 `
 
@@ -225,6 +231,13 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
   })
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) big.addEventListener(ev, () => { hold = null; tip.hidden = true })
   big.addEventListener('click', e => { if (tipShown) { tipShown = false; e.stopImmediatePropagation() } }, true)
+  /** 명령 설명 판: 이름 · 하는 일 · 무엇에 강하고 약한가 (형 12-21 「방진에 따라 어떤 효과인지 어떤 방진에 강한지」) */
+  const showTip = (name: string): void => {
+    tip.innerHTML = `<b>${t(`war.cmdName.${name}` as Key)}</b><span>${t(`field.big.${name}` as Key)}</span><span class="fdt-good"><i>${t('field.tipGood')}</i>${t(`field.tipGood.${name}` as Key)}</span><span class="fdt-bad"><i>${t('field.tipBad')}</i>${t(`field.tipBad.${name}` as Key)}</span>`
+    tip.hidden = false
+  }
+  // 마우스는 올리기만 해도 뜬다 (손가락은 길게 누름 그대로)
+  big.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const name = ((e.target as HTMLElement).closest('.fd-opt') as HTMLElement | null)?.dataset['n']; if (name) showTip(name); else if (hold === null) tip.hidden = true })
   let sig = ''
   let sayUntil = 0
   let sayText = ''
@@ -290,7 +303,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
       const hb = (b: HeroBtn, k: number): string => b.passive !== undefined ? `<span class="fd-opt fd-passive fd-pv-${b.passive}" title="${t('field.mvp.stand.tip')}"><i>${t('field.mvp.stand.auto')}</i>${b.icon === '' ? '' : icon(b.icon)}<span>${b.label}</span>${b.passive === 'on' ? `<s class="fd-cds">${b.sec}</s>` : ''}</span>` : `<button class="fd-opt${b.frac > 0 ? ' cooling' : ''}" type="button" data-act="hero" data-i="${k}"><i>${cap(k)}</i>${b.icon === '' ? '' : icon(b.icon)}<span>${b.label}</span>${b.frac > 0 ? `<b class="fd-cd" style="height:${Math.round(b.frac * 100)}%"></b><s class="fd-cds">${b.sec}</s>` : ''}</button>`
       if (mvp && c.cmdG === 3 && c.heroBtns !== undefined && ui.phase !== 'end' && m.end === null) { big.hidden = false; big.innerHTML = `<span class="fd-bighead">${img(m.rule === 'sea' ? FLEET_ICON[3]! : CELL_ICON[3]!)}</span>` + c.heroBtns.map(hb).join('') }
       else if (mvp) big.innerHTML = !bigOn || mine === undefined ? '' : `<span class="fd-bighead">${img(m.rule === 'sea' ? FLEET_ICON[c.cmdG!]! : CELL_ICON[c.cmdG!]!)}</span>` + mine.map((i, k) => opt(i === OPEN_PATH_ART ? 'open' : i === DIRECT_ART ? 'direct' : BIG_ARTS[i]!, i, k)).join('')
-      else big.innerHTML = !bigOn ? '' : BIG_ARTS.map((name, i) => `<button class="fd-opt${(i < 2 && c.front === i) || (i === 2 && c.volley) || (i === 3 && c.flank) || c.aiming === i ? ' on' : ''}" type="button" data-act="big" data-i="${i}" data-n="${name}" title="${t(`field.big.${name}` as Key)}"><i>${firstKeyLabel(CMD_ACTION[i]!)}</i><img class="fd-who" src="${base}${CELL_ICON[BIG_WHO[i]!]!}" alt="">${icon(cmdIcon(name))}<span>${t(`war.cmdName.${name}` as Key)}</span></button>`).join('')
+      else big.innerHTML = !bigOn ? '' : BIG_ARTS.map((name, i) => `<button class="fd-opt${(i < 2 && c.front === i) || (i === 2 && c.volley) || (i === 3 && c.flank) || c.aiming === i ? ' on' : ''}" type="button" data-act="big" data-i="${i}" data-n="${name}"><i>${firstKeyLabel(CMD_ACTION[i]!)}</i><img class="fd-who" src="${base}${CELL_ICON[BIG_WHO[i]!]!}" alt="">${icon(cmdIcon(name))}<span>${t(`war.cmdName.${name}` as Key)}</span></button>`).join('')
       // 공격 이동 — 무엇을 골랐든 늘 있는 단추 (전체 · 무리 · 장수 모두)
       if (mvp && ui.sel.length > 0 && ui.phase === 'play' && m.end === null) {
         big.hidden = false
@@ -337,8 +350,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
     frame(nowMs) {
       if (hold !== null && !tipShown && nowMs - hold.t0 >= P.field.cmdHintMs) {
         tipShown = true
-        tip.textContent = t(`field.big.${hold.name}` as Key)
-        tip.hidden = false
+        showTip(hold.name)
       }
       if (sayText !== '' && nowMs >= sayUntil) { sayText = ''; paintSay() }
     },

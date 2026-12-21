@@ -21,7 +21,7 @@ import { fieldView, inView, type Cam, type Viewport } from './viewCamera.ts'
 import { ATTACK0, ATTACK_N, DOWN, HIT, RUN_N, STAND0, STAND_N, WALK0, WALK_N, heroKey, heroStrip, pieceImg, propImg, holdStripFor, runStripFor, sheetOf, stripFor, stripKey, type Art, type Strip } from './viewArt.ts'
 import { dotPh, hash2 } from './viewDots.ts'
 import { dotDied, dotsOf, offU, offV, peekDots, resetForm, rowCount, rowOfDot, stepDots } from './viewForm.ts'
-import { FORM_HOLD, FORM_SCATTER, FORM_WALL, ORD_DIRECT, ORD_VOLLEY, moraleOf } from './viewFxRead.ts'
+import { FORM_HOLD, FORM_SCATTER, FORM_WALL, LOSS_IMPACT, ORD_DIRECT, ORD_VOLLEY, moraleOf } from './viewFxRead.ts'
 import { drawRain, resetRain } from './viewRain.ts'
 import { drawDash, queueDash, resetDash } from './viewDash.ts'
 import { FLAG_FALLEN, arrowHitProgress, arrowRecoil, bashDirOf, bashPoseOf, knockOf, knockSide, bracedAt, drawOmens, drawRegroupZone, drawShouts, drawStands, isShouting, liftOf, noteShouts, raisedAt, riseTilt, standingAt, drawPops, noteOmens, flagTilt, ingestHits, kickOf, resetHit, scatterOf, sc, shake, shakeAt, viewClock } from './viewHit.ts'
@@ -96,14 +96,51 @@ function drawHighMarks(ctx: CanvasRenderingContext2D, at: readonly number[], zoo
 }
 
 /** born 이 앞날이면 아직 서 있다가 그때 맞음 칸 → 쓰러짐 칸으로 간다 (치는 쪽이 맞히는 순간에 맞춘다) · ph 는 서 있는 동안의 걸음 몫 */
-interface Corpse { x: number; y: number; side: 0 | 1; flip: boolean; strip: Strip | null; extra: Strip | null; h: number; born: number; ph: number; stained: boolean }
+/** air > 0 이면 들이받혀 날아가는 중 — (fx, fy) 만큼 밀려나며 up 높이로 뜬다 · 떨어지면 air 를 0 으로 */
+interface Corpse { x: number; y: number; side: 0 | 1; flip: boolean; strip: Strip | null; extra: Strip | null; h: number; born: number; ph: number; stained: boolean; air: number; fx: number; fy: number; up: number; spin: number }
 /** 대마다 점 자리(칸) 수와 쓰러진 자리 — 줄어들 점은 아무 데서나가 아니라 적과 맞닿은 쪽에서 고른다 */
 interface Slots { N: number; dead: Set<number> }
 /** 활이 쏜 한 대 — 맞는 점이 쓰러지는 순간(t0 + 나는 시간)에 닿는다 */
 interface Shot { x0: number; y0: number; x1: number; y1: number; t0: number; side: 0 | 1; direct?: 1 }
 /** 그리는 쪽 기억 — 점 수가 줄면 쓰러진 병사를 남기고 대의 마지막 방향을 기억한다 */
-const fx = { rain: [] as number[], rainRing: [] as number[], pushed: new Map<number, number>(), counts: new Map<number, number>(), menMax: new Map<number, number>(), face: new Map<number, 1 | -1>(), corpses: [] as Corpse[], tick: -1, slots: new Map<number, Slots>(), lastHit: new Map<number, { src: number; how: number }>(), shots: [] as Shot[], directCycle: new Map<number, number>(), nowMs: 0, attackers: 0, routeAt: [-1, -1, -1, -1, -1, -1] as number[], dustAt: new Map<number, number>(), sparkAt: new Map<number, number>() }
+const fx = { rain: [] as number[], rainRing: [] as number[], pushed: new Map<number, number>(), counts: new Map<number, number>(), menMax: new Map<number, number>(), face: new Map<number, 1 | -1>(), corpses: [] as Corpse[], fling: new Map<number, { men: number; src: number }>(), figs: new Map<number, number>(), tick: -1, slots: new Map<number, Slots>(), lastHit: new Map<number, { src: number; how: number }>(), shots: [] as Shot[], directCycle: new Map<number, number>(), nowMs: 0, attackers: 0, routeAt: [-1, -1, -1, -1, -1, -1] as number[], dustAt: new Map<number, number>(), sparkAt: new Map<number, number>() }
 const form0Hold = (q: VSquad): boolean => q.grp === 'front' && q.form === FORM_HOLD && q.flee !== 1
+/**
+ * 대 하나가 그리는 병사 수 — 사람 수에 맞춘다 (병사 그림 하나 = menPerDotRef 명 · 형 12-21 「유닛마다 하나의 오브젝트」「병졸폭이 너무 좁다」).
+ * 옛 값은 대마다 15·12·8 칸 고정이라 100명 대도 400명 대도 같은 두 줄 기둥이었다. 편의 합이 dotsPerSide 를 넘으면 그림 하나가 맡는 사람 수를 늘린다.
+ * 대를 처음 볼 때 한 번 정해 둔다 (원군이 와도 이미 선 대의 그림 수가 바뀌지 않게).
+ */
+function figuresOf(m: VModel, q: VSquad, lowShare: number): number {
+  const got = fx.figs.get(q.id)
+  if (got !== undefined) return got
+  const F = P.field
+  let sideMen = 0
+  for (const o of m.squads) if (o.side === q.side) sideMen += Math.max(o.men, o.menMax)
+  const per = Math.max(F.menPerDotRef, sideMen / F.dotsPerSide) * (q.grp === 'horse' ? F.horseFigureMul : 1)
+  const cap = Math.max(1, q.menMax)
+  const n = Math.max(1, Math.min(cap, Math.round(Math.min(F.dotsPerSquadMax, Math.max(F.dotsPerSquadMin, Math.round(cap / per))) * lowShare / 1000)))
+  fx.figs.set(q.id, n)
+  return n
+}
+/** 들이받은 자리의 흙먼지: 맞은 대의 친 쪽 가장자리를 따라 터져 친 쪽 반대로 퍼진다 */
+function impactDust(by: VSquad, hit: VSquad, nowMs: number): void {
+  const F = P.field, cp = F.cellPx, horse = by.grp === 'horse'
+  const bx = unitsToPx(by.u), by0 = unitsToPx(by.v), hx = unitsToPx(hit.u), hy = unitsToPx(hit.v)
+  const dx = hx - bx, dy = hy - by0, len = Math.hypot(dx, dy) || 1, nx = dx / len, ny = dy / len
+  const half = Math.max(cp, unitsToPx(Math.max(hit.bw, hit.bd)) / 2), n = horse ? F.impactDustHorse : F.impactDustFront
+  const cx = hx - nx * unitsToPx(hit.bd) / 2, cy = hy - ny * unitsToPx(hit.bd) / 2
+  for (let j = 0; j < n; j++) {
+    const hh = hash2(by.id * 97 + j, hit.id * 13 + Math.floor(nowMs)), along = ((hh % 200) / 100 - 1) * half, sp = 30 + (hh >>> 8) % 70
+    spawn(0, cx - ny * along, cy + nx * along, nx * sp + ((hh >>> 16) % 40 - 20), ny * sp * 0.6 - 10 - (hh >>> 20) % 26, nowMs + (hh >>> 4) % 120, F.impactDustLife, cp * (horse ? 0.42 : 0.28) * (0.7 + (hh >>> 12) % 60 / 100))
+  }
+}
+/** 시험용 읽기: 지금 날아가는 중인 병사 수와 그 가운데 자리(판 좌표) */
+export function airborne(): { n: number; u: number; v: number } {
+  let n = 0, x = 0, y = 0
+  for (const c of fx.corpses) if (c.air > 0 && fx.nowMs >= c.born) { n++; x += c.x; y += c.y }
+  const k = P.field.unit / P.field.cellPx
+  return n === 0 ? { n, u: 0, v: 0 } : { n, u: Math.round(x / n * k), v: Math.round(y / n * k) }
+}
 /** 시험용 읽기: 지금 쓰러진 점 수 · 쓰러지기를 기다리는(앞날 born) 점 수 · 이번 장에서 치는 모습으로 그린 점 수 */
 export function fxStats(): { dead: number; pending: number; attackers: number; alive: number } {
   let dead = 0, alive = 0
@@ -111,7 +148,7 @@ export function fxStats(): { dead: number; pending: number; attackers: number; a
   return { dead, alive, pending: fx.corpses.filter(c => c.born > fx.nowMs).length, attackers: fx.attackers }
 }
 /** 새 판이 시작되면 부른다 */
-export function resetFx(): void { fx.pushed.clear(); fx.counts.clear(); fx.menMax.clear(); fx.face.clear(); fx.corpses.length = 0; fx.tick = -1; fx.slots.clear(); fx.lastHit.clear(); fx.shots.length = 0; fx.directCycle.clear(); fx.routeAt.fill(-1); fx.dustAt.clear(); fx.sparkAt.clear(); flagSpot.clear(); flagLast = -1; resetForm(); resetMelee(); resetHit(); resetDash(); resetRain(); resetFortDamage() }
+export function resetFx(): void { fx.pushed.clear(); fx.counts.clear(); fx.menMax.clear(); fx.face.clear(); fx.corpses.length = 0; fx.fling.clear(); fx.figs.clear(); fx.tick = -1; fx.slots.clear(); fx.lastHit.clear(); fx.shots.length = 0; fx.directCycle.clear(); fx.routeAt.fill(-1); fx.dustAt.clear(); fx.sparkAt.clear(); flagSpot.clear(); flagLast = -1; resetForm(); resetMelee(); resetHit(); resetDash(); resetRain(); resetFortDamage() }
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 /** sim 단위 → 판 px */
@@ -203,8 +240,24 @@ function settleDots(q: VSquad, n: number, N0: number, cur: VModel, nowMs: number
     const x = unitsToPx(qu) + offU(q.id, bk) * cp, y = Math.min(worldH, Math.max(0, unitsToPx(qv) + offV(q.id, bk) * cp))
     const pd = peekDots(q.id)
     if (pd !== undefined) dotDied(pd, bk, nowMs)
-    const delay = hit !== undefined && foe !== undefined && foe.men > 0 ? strikeDelay(foe, x, y, hit.how, nowMs) : 0
-    fx.corpses.push({ x, y, side: q.side, flip, strip, extra, h: baseH, born: nowMs + delay, ph: dotPh(q.id, bk), stained: false })
+    // 들이받힌 병사는 친 쪽 반대로 튕겨 날아가 떨어진다 (기병이면 멀리 · 형 12-21 「앞줄이 퍽하고 죽어나가는」)
+    // (마지막 맞음만 보면 같은 틱의 칼 손실이 덮어써 한 번도 안 날아갔다 — 들이받혀 잃은 사람 수를 따로 세어 그만큼만 날린다)
+    const owed = fx.fling.get(q.id), ram = owed !== undefined && owed.men > 0 ? cur.squads[owed.src] : undefined
+    const flung = ram !== undefined
+    if (flung) owed!.men -= Math.max(1, q.menMax / sl.N)
+    const delay = flung ? (hash2(q.id * 7 + bk, 5) % 90) : hit !== undefined && foe !== undefined && foe.men > 0 ? strikeDelay(foe, x, y, hit.how, nowMs) : 0
+    const c: Corpse = { x, y, side: q.side, flip, strip, extra, h: baseH, born: nowMs + delay, ph: dotPh(q.id, bk), stained: false, air: 0, fx: 0, fy: 0, up: 0, spin: 0 }
+    if (flung) {
+      const F = P.field, hh = hash2(q.id * 31 + bk, sl.dead.size), horse = ram!.grp === 'horse'
+      const dx = x - unitsToPx(ram!.u), dy = y - unitsToPx(ram!.v), len = Math.hypot(dx, dy) || 1
+      const far = cp * (horse ? F.flingHorseCells : F.flingFrontCells) * (0.55 + (hh % 100) / 100)
+      c.fx = dx / len * far + ((hh >>> 8) % 100 / 100 - 0.5) * cp * 0.8
+      c.fy = dy / len * far * 0.6 + ((hh >>> 16) % 100 / 100 - 0.5) * cp * 1.2
+      c.air = F.flingMs * (0.75 + (hh >>> 4) % 50 / 100)
+      c.up = cp * F.flingUpCells * (horse ? 1 : 0.45) * (0.6 + (hh >>> 12) % 80 / 100)
+      c.spin = (c.fx >= 0 ? 1 : -1) * (1.2 + (hh >>> 20) % 100 / 60)
+    }
+    fx.corpses.push(c)
   }
   return sl
 }
@@ -674,7 +727,11 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   if (tickNew) noteFortDamage(cur, nowMs)
   fx.tick = cur.tick
   fx.nowMs = nowMs; fx.attackers = 0
-  for (const h of hits) { fx.lastHit.set(h.to, { src: h.from, how: h.how }); noteLoss(h, nowMs) }
+  for (const h of hits) {
+    fx.lastHit.set(h.to, { src: h.from, how: h.how }); noteLoss(h, nowMs)
+    // 들이받는 순간: 맞닿은 선을 따라 흙먼지가 터진다 (낱낱 · 기병이면 크게)
+    if (h.how === LOSS_IMPACT && h.n > 0) { const by = cur.squads[h.from], hit = cur.squads[h.to]; if (by !== undefined && hit !== undefined) { impactDust(by, hit, nowMs); const o = fx.fling.get(h.to); if (o === undefined) fx.fling.set(h.to, { men: h.n, src: h.from }); else { o.men = Math.max(0, o.men) + h.n; o.src = h.from } } }
+  }
   if (tickNew) { coolPress(1000 / F.hz); ingestHits(cur, hits, nowMs, realMs, prev, compact); noteOmens(cur, nowMs); noteShouts(cur, prev, nowMs, realMs) }
   shakeAt(realMs)
   const world = worldSize(cur)
@@ -768,7 +825,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     for (let i = 0; i < mine.length; i++) {
       const q = mine[i]!
       // 대마다 그림 칸이 고정이다 — 다만 처음 사람 수보다 많이 그리지 않는다(9명 대에 15명이 서 있던 것 · 형 12-02) · 잃은 비율만큼 뺀다
-      const N0 = Math.max(1, Math.min(Math.max(1, q.menMax), Math.round((q.grp === 'front' ? F.slotsFront : q.grp === 'bows' ? F.slotsBows : F.slotsHorse) * lowShare / 1000)))
+      const N0 = figuresOf(cur, q, lowShare)
       const mm = Math.max(fx.menMax.get(q.id) ?? 0, q.men)
       fx.menMax.set(q.id, mm)
       const n = q.men <= 0 ? 0 : Math.min(N0, Math.max(1, Math.ceil(N0 * q.men / mm)))
@@ -816,7 +873,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       if (n === 0) continue
       const form = fleeing || q.sleeping ? FORM_SCATTER : q.grp === 'front' ? q.form : 0
       const wall = kk === 'shield' && form === FORM_HOLD
-      const dd = dotsOf(q.id, sl.N, wall ? FORM_WALL : form, face, nowMs, sl.dead, wall ? 1 : (q.grp === 'horse' ? F.horseSpaceMul : q.grp === 'bows' ? F.bowsSpaceMul : 1) * (kk === 'shield' ? F.shieldSpaceMul : kk === 'crossbow' ? F.crossbowSpaceMul : 1), q.grp === 'front' ? F.depthFront : q.grp === 'bows' ? F.depthBows : F.depthHorse, wall ? 0 : q.bw / F.unit, wall ? 0 : q.bd / F.unit)
+      const dd = dotsOf(q.id, sl.N, wall ? FORM_WALL : form, face, nowMs, sl.dead, wall ? 1 : (q.grp === 'horse' ? F.horseSpaceMul : q.grp === 'bows' ? F.bowsSpaceMul : 1) * (kk === 'shield' ? F.shieldSpaceMul : kk === 'crossbow' ? F.crossbowSpaceMul : 1), q.grp === 'front' ? F.depthFront : q.grp === 'bows' ? F.depthBows : F.depthHorse, wall ? 0 : q.bw / F.unit * (q.grp === 'horse' ? F.figSpreadHorseW : F.figSpreadW), wall ? 0 : q.bd / F.unit * (q.grp === 'horse' ? F.figSpreadHorseD : F.figSpreadD))
       const kickCells = kickOf(q.id, nowMs)
       if (running && nowMs - (fx.dustAt.get(-1 - q.id) ?? -1e9) > F.runDustMs) {
         fx.dustAt.set(-1 - q.id, nowMs)
@@ -1017,6 +1074,18 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     const lyingMs = nowMs - c.born
     const d = nextItem()
     if (age < 0) { d.kind = 0; d.x = c.x; d.y = c.y; d.strip = c.strip; d.side = c.side; d.flip = c.flip; d.h = c.h; d.frame = pose(nowMs, c.ph, false, false); continue }
+    if (c.air > 0) {
+      // 날아가는 중: 맞음 칸으로 포물선 · 돌면서 · 떨어지면 그 자리에 눕고 흙먼지
+      const t = lyingMs / c.air
+      if (t < 1) {
+        d.kind = 0; d.x = c.x + c.fx * t; d.y = c.y + c.fy * t; d.lift = c.up * 4 * t * (1 - t); d.rot = c.spin * t
+        d.strip = c.strip; d.side = c.side; d.flip = c.flip; d.h = c.h; d.frame = HIT; d.flash = lyingMs < F.hitFlashMs
+        continue
+      }
+      c.x += c.fx; c.y += c.fy; c.born = nowMs - F.hitFrameMs; c.air = 0
+      for (let j = 0; j < 4; j++) spawn(0, c.x + (j - 1.5) * F.cellPx * 0.22, c.y, (j - 1.5) * 14, -6 - j * 3, nowMs, F.runDustLife, F.cellPx * 0.26)
+      d.x = c.x; d.y = c.y
+    }
     d.kind = 1; d.x = c.x; d.y = c.y; d.strip = c.extra ?? c.strip; d.side = c.side; d.flip = c.flip; d.h = c.h
     d.frame = c.extra ? casualtyFrame(lyingMs, F.hitFrameMs, F.corpseMs / 3) : lyingMs < F.hitFrameMs ? HIT : DOWN
     d.flash = lyingMs < F.hitFlashMs

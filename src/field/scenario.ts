@@ -48,7 +48,7 @@ export function prepareCavalryRescue(setup: LiveSetup): void {
 }
 
 /** 실험실(lab.html)의 땅 — 평지(시험판 대로) · 높은 터 · 개울 · 목책 · 밤 기습 먹힘 · 기습 들킴 (map.ts 에 있는 것 그대로) */
-export type PracticeGround = { defender: 0 | 1; river: boolean; palisade: boolean; moat: boolean; earthwall: boolean; highland: boolean; palace: boolean }
+export type PracticeGround = { defender: 0 | 1; river: boolean; palisade: boolean; moat: boolean; earthwall: boolean; highland: boolean; palace: boolean; /** 바닷길·갯벌로 들어오는 상륙 (본편의 바다 길 → 고을) */ landing?: 'sea' | 'mudflat'; /** 바다 위 싸움 (배끼리) */ fleet?: boolean }
 export const PRACTICE_GROUND: PracticeGround = { defender: 1, river: false, palisade: false, moat: false, earthwall: false, highland: false, palace: false }
 export type LabMap = 'site' | 'mix' | 'meet' | 'high' | 'cross' | 'river' | 'riverDef' | 'stake' | 'stakeDef' | 'moat' | 'moatDef' | 'fort' | 'fortDef' | 'riverFort' | 'riverFortDef' | 'ambushOk' | 'ambushBad'
 export const LAB_MAPS: readonly LabMap[] = ['mix', 'meet', 'high', 'cross', 'river', 'riverDef', 'stake', 'stakeDef', 'moat', 'moatDef', 'fort', 'fortDef', 'riverFort', 'riverFortDef', 'ambushOk', 'ambushBad', 'site']
@@ -78,6 +78,9 @@ export function labMap(m: LabMap, seed = 0, season?: FieldSeason, ground = PRACT
   switch (m) {
     case 'site':
       // Same land-route resolver used when entering a settlement from the campaign.
+      if (ground.fleet) return mapFor({ edgeKind: 'sea', nodeKind: 'field', tags: ground, approach: 'march', ambush: 'none', water: true, field: true }, ground.defender)!
+      if (ground.landing) return mapFor({ edgeKind: ground.landing === 'sea' ? 'ford' : 'reeds', nodeKind: 'village', tags: ground,
+        landing: ground.landing, approach: 'march', ambush: 'none', water: false, field: false }, ground.defender)!
       return mapFor({ edgeKind: ground.river ? 'ford' : 'field', nodeKind: 'field', tags: ground,
         approach: 'march', ambush: 'none', water: false, field: true }, ground.defender)!
     case 'high': return mvpHighMap()

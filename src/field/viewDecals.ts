@@ -29,8 +29,6 @@ const OK_GROUND = (c: number): boolean => c === 0 || c === 4
 interface Sheet { img: HTMLImageElement; flip: HTMLCanvasElement | null }
 let sheet: Sheet | null = null
 let tile: HTMLImageElement | null = null
-let tilePattern: CanvasPattern | null = null
-let tileCtx: CanvasRenderingContext2D | null = null
 
 /** 데칼 판과 땅 타일 — 처음 부를 때 받기 시작한다 */
 function sheetOf(base: string): Sheet | null {
@@ -47,27 +45,29 @@ function sheetOf(base: string): Sheet | null {
   }
   return s
 }
-/** 땅 타일 무늬 (받기 전이면 null) */
-export function groundTile(ctx: CanvasRenderingContext2D, base: string): { pat: CanvasPattern; size: number } | null {
+/** 땅 타일 그림 (받기 전이면 null) */
+function groundTile(base: string): HTMLImageElement | null {
   if (typeof Image === 'undefined') return null
   if (tile === null) { tile = new Image(); tile.decoding = 'async'; tile.src = base + GROUND_TILE }
-  if (!(tile.complete && tile.naturalWidth > 0)) return null
-  if (tilePattern === null || tileCtx !== ctx) { tilePattern = ctx.createPattern(tile, 'repeat'); tileCtx = ctx }
-  if (tilePattern === null) return null
-  return { pat: tilePattern, size: tile.naturalWidth }
+  return tile.complete && tile.naturalWidth > 0 ? tile : null
+}
+/**
+ * 이음매 없는 그림을 화면에 든 만큼 바둑판으로 그린다 (무늬 채우기 대신 · 한 화면에 몇 장) — 겹침 1px 은 확대했을 때 실금이 안 보이게.
+ * ox, oy 는 흐르는 물처럼 판을 미는 몫 (판 px)
+ */
+export function tileGrid(ctx: CanvasRenderingContext2D, img: CanvasImageSource, w: number, h: number, view: Readonly<Rect>, ox: number, oy: number): void {
+  const x0 = Math.floor((view.left - ox) / w), x1 = Math.ceil((view.right - ox) / w)
+  const y0 = Math.floor((view.top - oy) / h), y1 = Math.ceil((view.bottom - oy) / h)
+  for (let ty = y0; ty < y1; ty++) for (let tx = x0; tx < x1; tx++) ctx.drawImage(img, ox + tx * w, oy + ty * h, w + 1, h + 1)
 }
 /** 땅 타일을 받는 중인가 (실패했으면 false) */
 export const groundTilePending = (): boolean => tile !== null && !tile.complete
 /** 땅 타일을 판 칸 tileCells 크기로 깐다 (화면에 든 만큼) — 못 깔았으면 false */
 export function drawGroundTile(ctx: CanvasRenderingContext2D, base: string, view: Readonly<Rect>): boolean {
-  const t = groundTile(ctx, base)
+  const t = groundTile(base)
   if (t === null) return false
-  const size = P.field.groundTileCells * P.field.cellPx, s = size / t.size
-  ctx.save()
-  ctx.scale(s, s)
-  ctx.fillStyle = t.pat
-  ctx.fillRect(view.left / s, view.top / s, (view.right - view.left) / s, (view.bottom - view.top) / s)
-  ctx.restore()
+  // 무늬 채우기(createPattern + fillRect)는 화면 가득 깔 때 프레임을 초당 10장까지 떨어뜨렸다 (12-21 재 봄 · 빼면 60장) — 타일 몇 장을 그냥 그린다
+  tileGrid(ctx, t, P.field.groundTileCells * P.field.cellPx, P.field.groundTileCells * P.field.cellPx, view, 0, 0)
   return true
 }
 

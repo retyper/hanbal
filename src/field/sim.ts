@@ -1852,6 +1852,15 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
         hits[e.id]!.push(q.id, LOSS_IMPACT, extra)
       }
     }
+    // 들이받는 순간 그 자리에서 쓰러진다 (12-21): 막히면 들이받은 기병이 · 뚫리면 맞은 대가 — 작은 쪽 사람 수에 비례
+    const kill = blocked ? (q.grp === 'horse' ? P.field.impactBlockedLossPermille : 0) : q.grp === 'horse' ? (arc > 0 ? P.field.impactHorseFlankLossPermille : P.field.impactHorseLossPermille) : P.field.impactFrontLossPermille
+    if (kill > 0) {
+      const hurt = blocked ? q : e, by = blocked ? e : q
+      // 기병이 뚫으면 들이받은 기병 수만큼 쓸어 간다 (맞은 대의 impactMaxSharePermille 까지) · 나머지는 두 대 가운데 작은 쪽 기준
+      const extra = (!blocked && q.grp === 'horse' ? Math.min(q.men * kill, e.men * P.field.impactMaxSharePermille) : Math.min(q.men, e.men) * kill) * perTickDen
+      dmg[hurt.id]! += extra
+      hits[hurt.id]!.push(by.id, LOSS_IMPACT, extra)
+    }
     // 시험판(mvp): 기병이 활을 들이치면 그 둘레 mvpBowPanicCells 의 같은 편 활도 사기 mvpBowPanicShock 를 잃는다 (뒷줄이 통째로 흔들린다)
     if (!blocked && rider && arc > 0 && e.grp === 'bows') for (const o of s.squads) if (o !== e && o.side === e.side && o.grp === 'bows' && o.men > 0 && dist2(o.u, o.v, e.u, e.v) <= sq(P.field.mvpBowPanicCells * P.field.unit)) addShock(s, o, P.field.mvpBowPanicShock, 'domino')
     emit(s, { kind: 'impact', side: q.side, id: q.id, u: idiv(q.u + e.u, 2), v: idiv(q.v + e.v, 2), n: q.men + e.men, to: e.id, how: blocked ? HIT_BLOCKED : HIT_GOOD, ...(downhill ? { downhill: 1 } : {}) })

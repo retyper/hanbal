@@ -548,7 +548,8 @@ export function runMul(s: FieldState, q: Squad): number {
   // 시험판의 사람 편: 누른 때부터 달린다 (거리 문턱 없음) — 제 걸음의 mvpRunPermille 배까지 mvpRunAccelSec 안에 붙고, mvpRunSec 이 지나면 걷는다(도움닫기도 끝)
   if ((still(s, q.side) && charging) || mvpRider(s, q)) {
     const age = s.tick - q.orderTick, accT = Math.max(1, ticksOf(P.field.mvpRunAccelSec))
-    if (age >= ticksOf(P.field.mvpRunSec)) return MILLI
+    // 멀리서 찍어 달리기가 끝난 기병도 겨눈 적의 mvpChargeCells 안에 들면 다시 내달린다 (12-21: 판 처음 자리에서 찍으면 걸어가 붙어 「쾅」이 한 번도 안 났다)
+    if (age >= ticksOf(P.field.mvpRunSec)) return q.grp === 'horse' && mvpRider(s, q) && dist2(q.u, q.v, t.u, t.v) <= sq(cells(P.field.mvpChargeCells)) ? P.field.mvpRunPermille : MILLI
     // 겨울: 눈밭에서 기병 도움닫기가 약하다 (더 붙는 몫에 mvpSnowRunPermille)
     const top = q.grp === 'horse' && s.season === 3 ? MILLI + mul(P.field.mvpRunPermille - MILLI, P.field.mvpSnowRunPermille) : P.field.mvpRunPermille
     return MILLI + Math.max(1, idiv((top - MILLI) * Math.min(age + 1, accT), accT))

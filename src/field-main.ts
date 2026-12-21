@@ -53,7 +53,7 @@ import { readField, type VLoss, type VModel } from './field/viewRead.ts'
 import { clampCenter, clusterCenter, fitZoom, followCam, frameBox, newCam, nextLevel, toField, toScreen, wholeZoom, type Rect, type Viewport } from './field/viewCamera.ts'
 import { battleBanner, combatImage, heroStripNames, loadArt, warmFieldUnits } from './field/viewArt.ts'
 import { cmdIcon } from './field/mainCmdIcons.ts'
-import { bannerSpot, drawField, focusPoints, ownFlagTip, resetFx, setFieldSel, worldSize } from './field/view.ts'
+import { airborne, bannerSpot, drawField, focusPoints, ownFlagTip, resetFx, setFieldSel, worldSize } from './field/view.ts'
 import { setDecalSeed } from './field/viewDecals.ts'
 import type { DuelSide } from './duel/view.ts'
 declare const __DUEL_CAST_NAMES__: Readonly<Record<string, string | undefined>>
@@ -304,6 +304,8 @@ let heroStart: { u: number; v: number } | null = null
 const nudgeAt = [0, 0, 0, 0, 0, 0]
 /** 카메라: 장수를 따라가는 것이 기본 · Tab 은 싸움을 따라감 · Y 는 풀기(화살표·가장자리·휠로 옮긴다) */
 let camFree = false
+/** 시험·촬영용 카메라 고정 (sim 단위 자리 · 배율) — window.__fieldCam(u, v, zoom) · 인자 없이 부르면 푼다 */
+let camLock: { u: number; v: number; zoom: number } | null = null
 /** 미니맵을 눌러 옮긴 카메라가 풀려 돌아오는 때를 가리는 장수 자리 (장수가 움직이면 곧바로 돌아온다) */
 /** 큰 조작표를 이미 본 판 수 (저장 칸) */
 const HELP_KEY = 'hanbal.field.helpSeen'
@@ -447,6 +449,8 @@ function followTarget(dt: number, snap = false): void {
     const c = clampCenter(cam.zoom, Math.max(hx - mx, Math.min(hx + mx, cam.x)), Math.max(hy - my, Math.min(hy + my, cam.y)), vp, b)
     cam.x = c.x; cam.y = c.y
   }
+  // 시험·촬영용 고정 (tools/field-watch.ts · window.__fieldCam) — 걸려 있으면 그 자리·배율만 본다
+  if (camLock !== null) { cam.zoom = camLock.zoom; cam.x = pxOf(camLock.u); cam.y = pxOf(camLock.v) }
 }
 
 /** 장수에 가장 가까운 맞물림(우리 대가 싸우는 중이거나 적 대가 engageCells 안)의 가운데 · 없으면 null */
@@ -2282,6 +2286,8 @@ watchDpr()
 wake()
 if (import.meta.env.DEV) (window as unknown as Record<string, unknown>)['__fieldCapture'] = (caught: boolean): void => { void playFieldCapture(caught) }
 ;(window as unknown as Record<string, unknown>)['__fieldPads'] = (): { padTop: number; padBottom: number; zoom: number; x: number; y: number; vp: Viewport } => ({ padTop, padBottom, zoom: cam.zoom, x: cam.x, y: cam.y, vp })
+;(window as unknown as Record<string, unknown>)['__fieldAir'] = airborne
+;(window as unknown as Record<string, unknown>)['__fieldCam'] = (u?: number, v?: number, zoom = 2): void => { camLock = u === undefined || v === undefined ? null : { u, v, zoom } }
 /** 시험·보고용 손잡이: 대마다 화면 자리(px)와 사람 수·달아남 · 편 사기 · 틱 · 멈춤 (읽기만 한다) */
 ;(window as unknown as Record<string, unknown>)['__fieldSquads'] = (): unknown => ({
   tick: state.tick, phase: ui.phase, paused, sel: ui.sel, only: ui.only ?? null, winner: cur.winner, objective: cur.objective, pieces: cur.pieces.map(p=>({...p})), morale: cur.morale, flankHits: cur.stats.flankHits, end: cur.end,

@@ -165,7 +165,7 @@ export function drawParticles(ctx: CanvasRenderingContext2D, nowMs: number, zoom
       ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832); any = true
     }
     if (!any) continue
-    ctx.fillStyle = '#a89674'; ctx.globalAlpha = 0.15 + bin * 0.12; ctx.fill()
+    ctx.fillStyle = '#d8caa4'; ctx.globalAlpha = (P.field.dustAlphaPct + bin * P.field.dustAlphaStepPct) / 100; ctx.fill()
   }
   ctx.globalAlpha = 1
   ctx.beginPath()
