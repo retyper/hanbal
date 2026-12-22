@@ -1,6 +1,7 @@
 /** 장수 짝 (실험실만 · docs/realm/battle-study/61-hero-duo.md) */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
 import { LAB_DEFAULT, labSetup, mvpSetup, type LabConfig } from '../../src/field/scenario.ts'
 import { createField, members, stepField } from '../../src/field/sim.ts'
 import { hashField } from '../../src/field/state.ts'
@@ -54,4 +55,13 @@ test('창+활: 앞줄이 붙든 적에게 화살이 걸린다', () => {
   const s = createField(labSetup(cfg(['pinned', null]), 9)); let n = 0
   for (let i = 0; i < 60 * P.field.hz && s.end === null; i++) { stepField(s); n += s.log.events.filter(e => e.tick === s.tick - 1 && e.kind === 'duo').length }
   assert.ok(n > 0)
+})
+
+test('짝 얼굴은 파일 이름을 통째로 적는다 (사이트 판이 이름 적힌 초상만 싣는다)', () => {
+  const src = readFileSync(new URL('../../src/field/mainDuo.ts', import.meta.url), 'utf8')
+  assert.ok(!src.includes('bust-cut/${'))
+  for (const h of new Set(Object.values(DUO_HEROES).flat())) {
+    assert.ok(src.includes(`'realm/bust-cut/${h}.webp'`), h)
+    assert.ok(existsSync(new URL(`../../public/realm/bust-cut/${h}.webp`, import.meta.url)), h)
+  }
 })

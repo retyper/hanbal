@@ -4,7 +4,13 @@
 import { P } from '../tune/params.ts'
 import { DUO_HEROES, type DuoId } from './types.ts'
 
-export const duoFace = (hero: string): string => `${import.meta.env.BASE_URL}realm/bust-cut/${hero}.webp`
+/** 파일 이름을 통째로 적는다: 사이트 판(tools/pages-shrink.mjs)은 번들에 이름이 적힌 누끼 초상만 싣는다. 이름을 조립하면 안 쓰는 243장이 딸려 가 용량 한도에 걸린다 (12-22 배포 실패) */
+const FACE: Readonly<Record<string, string>> = {
+  'g-64-jumong': 'realm/bust-cut/g-64-jumong.webp',
+  'w-63-us-haesol': 'realm/bust-cut/w-63-us-haesol.webp',
+  'w-77-sabeol-malgalgi': 'realm/bust-cut/w-77-sabeol-malgalgi.webp',
+}
+export const duoFace = (hero: string): string => `${import.meta.env.BASE_URL}${FACE[hero] ?? ''}`
 
 const CSS = `
 #fd-duo{position:absolute;right:1%;bottom:0;height:min(34vh,280px);display:flex;pointer-events:none;z-index:7}
