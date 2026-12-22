@@ -18,7 +18,7 @@ export interface Mark { g: number; x: number; y: number; shape: MarkShape; sel: 
 export interface Box { x0: number; y0: number; x1: number; y1: number }
 /** 발밑 고리 (판 px · 반지름은 가로 rx · 세로 ry) — sel 은 고른 것(늘 떠 있다) · nudge 는 한 번 퍼지며 사라지는 「눌러 봐」 (phase 0~1) */
 /** w·h 가 있으면 타원이 아니라 몸 네모를 감싸는 둥근 네모 테 (판 px · 가운데 x, y) */
-export interface Ring { w?: number; h?: number; x: number; y: number; rx: number; ry: number; kind: 'sel' | 'dim' | 'hover' | 'nudge' | 'foe' | 'aura' | 'glow'; phase: number }
+export interface Ring { w?: number; h?: number; x: number; y: number; rx: number; ry: number; kind: 'sel' | 'dim' | 'hover' | 'duo' | 'nudge' | 'foe' | 'aura' | 'glow'; phase: number }
 
 /** 활 사거리 띠: 활 한 대의 사거리 반원 (판 px) · lit 은 적 대가 그 안에 든 것 · sel 은 고른 것 · 겨눈 줄은 (x, y) → (tx, ty) */
 export interface Band { x: number; y: number; r: number; face: 1 | -1; sel: boolean; lit: boolean; tx: number; ty: number; aim: boolean }
@@ -90,6 +90,7 @@ export function drawMarks(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     else if (r.kind === 'hover') { ctx.strokeStyle = '#f3ecd8'; ctx.globalAlpha = 0.8; ctx.lineWidth = Math.max(1, 1.5 / z) }
     else if (r.kind === 'aura') { ctx.strokeStyle = '#9cc8ff'; ctx.globalAlpha = r.phase > 0 ? 0.85 : 0.28; ctx.lineWidth = Math.max(1, (r.phase > 0 ? 3 : 2) / z) }
     else if (r.kind === 'glow') { ctx.fillStyle = GOLD; ctx.globalAlpha = 0.35; ctx.fill(); ctx.globalAlpha = 0.6; ctx.lineWidth = Math.max(1, 1.6 / z) }
+    else if (r.kind === 'duo') { ctx.globalAlpha = 0.65 + 0.35 * r.phase; ctx.lineWidth = Math.max(2.5, 4 / z) }
     else if (r.kind === 'sel' && r.w !== undefined) { ctx.globalAlpha = 0.7; ctx.lineWidth = Math.max(1.5, 1.5 / z) }
     else if (r.kind === 'sel') {
       ctx.globalAlpha = RING_FILL_ALPHA; ctx.fillStyle = GOLD; ctx.fill()

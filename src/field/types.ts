@@ -131,6 +131,8 @@ export interface Point { u: number; v: number }
 /** 대 = 몸. 무리마다 4개 이하로 고정하고 대당 사람 수가 바뀐다 (한 편 사람 수 p90 1,305 · 최대 2,097) */
 export interface Squad {
   officer?: FieldOfficer
+  /** 짝 arrowHorse 를 가진 적의 화살에 마지막으로 맞은 틱 (그 짝이 없으면 안 적는다) */
+  arrowAt?: number
   /** 읽기용 · 이번 조준이 앞줄의 열린 틈을 지나는 직사 */
   direct?: 1 | undefined
   /** 읽기용 · 활에 적 근접병이 붙어 있다 (화살비·직사를 못 한다) */
@@ -311,7 +313,7 @@ export interface FieldInput { tick: number; g: InputGroup; op: number; u: number
  * 사기 문턱: 처음 사기의 P.field.waverPermille(70%) 아래 = 흔들림 · P.realm.tacBreakMorale(55%) 아래 = 무너짐(rout · flee).
  * 줄은 끝없이 자라지 않는다: 마지막 eventKeepSec 초만 남긴다 (화면은 읽은 마지막 틱 뒤의 줄만 읽는다)
  */
-export type FieldEventKind = 'trap' | 'reinf' | 'heroDash' | 'heroSkill' | 'heroDown' | 'heroUp' | 'impact' | 'rout' | 'gateBreak' | 'volley' | 'loss' | 'omen' | 'flankHit' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroBash' | 'officerSupport'
+export type FieldEventKind = 'duo' | 'trap' | 'reinf' | 'heroDash' | 'heroSkill' | 'heroDown' | 'heroUp' | 'impact' | 'rout' | 'gateBreak' | 'volley' | 'loss' | 'omen' | 'flankHit' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroBash' | 'officerSupport'
 /**
  * (C2 판의 법칙 묶음 · 52 §6 · 검수 B5) sideBreak 편이 무너짐 — 편 사기(또는 사람)가 문턱 아래로 간 틱에 한 번 · id -1 · (u, v) = 그 편 산 대의 가운데 ·
  *   n = 1 사람 · 2 사기 · 그 뒤 P.field.sideBreakSec 동안 그 편의 남은 대가 모두 달아나고 나서 판이 끝난다 (end · winner 는 그때 선다).
@@ -366,6 +368,20 @@ export const MORALE_CAUSES: readonly MoraleCause[] = ['arrows', 'melee', 'flank'
 export type TerrainRole = 'mountain' | 'river'
 export interface FieldOfficer { readonly hero: string; readonly role: TerrainRole }
 export interface OfficerTroops extends FieldOfficer { readonly group: 'front' | 'bows'; readonly men: number }
+
+/**
+ * 장수 짝 (실험실만 · battle-study/61-hero-duo.md) — 두 장수를 같이 내보내야 켜지는 규칙. 한 사람이 깔고 다른 사람이 거둔다.
+ * arrowHorse 활+기병: 우리 화살에 맞은 적은 duoMarkSec 동안 줄이 흐트러져 기병을 정면에서도 못 막는다 ·
+ * anvil 창+기병: 우리 앞줄이 붙든 적을 기병이 옆·뒤로 들이치면 더 크게 꺾인다 · pinned 창+활: 우리 앞줄이 붙든 적에게 화살이 세다
+ */
+export type DuoId = 'arrowHorse' | 'anvil' | 'pinned'
+export const DUOS: readonly DuoId[] = ['arrowHorse', 'anvil', 'pinned']
+/** 짝의 두 장수 (초상 번호) — 깔는 사람 먼저 */
+export const DUO_HEROES: Readonly<Record<DuoId, readonly [string, string]>> = {
+  arrowHorse: ['g-64-jumong', 'w-77-sabeol-malgalgi'],
+  anvil: ['w-63-us-haesol', 'w-77-sabeol-malgalgi'],
+  pinned: ['w-63-us-haesol', 'g-64-jumong'],
+}
 
 export interface LiveSide {
   aides?: readonly string[]
@@ -475,6 +491,8 @@ export interface LiveSetup {
   season?: FieldSeason
   /** Calendar season when the battle rules use another season's weather (clear June). */
   visualSeason?: FieldSeason
+  /** 장수 짝 (실험실만) — 편마다 하나 또는 없음 */
+  duo?: readonly [DuoId | null, DuoId | null]
   /** 원군 (실험실 L2) — 편마다 하나 또는 없음 */
   captureHero?: { guaranteed: boolean }
   waves?: readonly (LiveReinf & {side:0|1})[]
@@ -495,6 +513,8 @@ export interface FieldLog {
 }
 
 export interface FieldState {
+  /** 장수 짝 (없으면 옛 판 그대로 · 해시도 그대로) */
+  duo?: readonly [DuoId | null, DuoId | null]
   supportUsed?: Partial<Record<`${0 | 1}:${TerrainRole}`, { squad: number; until: number }>>
   /** 처음 선 대의 수 — 이 번호부터는 원군 (첫 원군이 닿을 때 적는다 · 시험판의 무리 5) */
   base?: number

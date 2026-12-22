@@ -194,6 +194,7 @@ export function createField(setup: LiveSetup): FieldState {
   if (setup.mvp === true) s.mvp = 1
   if (setup.mvp === true && setup.mvpTricks === true) s.tricks = 1
   if (setup.mvp === true && setup.mvpHillHold === true) s.hillHold = 1
+  if (setup.mvp === true && setup.duo?.some(d => d !== null)) s.duo = [setup.duo[0], setup.duo[1]]
   if (setup.visualSeason !== undefined) s.visualSeason = FIELD_SEASONS.indexOf(setup.visualSeason) as 0 | 1 | 2 | 3
   if (setup.season !== undefined) s.season = FIELD_SEASONS.indexOf(setup.season) as 0 | 1 | 2 | 3
   // 원군 (실험실 L2 · 시험판만) — 정한 초에 오거나 부르면 온다
@@ -1252,6 +1253,15 @@ function readBows(s: FieldState): void {
   }
 }
 
+/** 이 대를 상대 앞줄이 붙들고 있나 (장수 짝 anvil · pinned) */
+const heldByFront = (s: FieldState, e: Squad): boolean => s.squads.some(q => q.side !== e.side && q.men > 0 && q.flee === 0 && q.grp === 'front' && (q.lock === e.id || e.lock === q.id))
+/** 상대의 짝이 지금 이 대에 걸려 있나 — 화면의 금빛 표와 셈이 같은 답을 쓴다 */
+export function duoLive(s: FieldState, e: Squad): boolean {
+  const duo = s.duo?.[e.side === 0 ? 1 : 0] ?? null
+  if (duo === null || e.men <= 0) return false
+  return duo === 'arrowHorse' ? e.arrowAt !== undefined && s.tick - e.arrowAt <= ticksOf(P.field.duoMarkSec) : heldByFront(s, e)
+}
+
 function fight(s: FieldState, K: Kit): [boolean, boolean] {
   const n = s.squads.length
   const dmg = new Array<number>(n).fill(0)
@@ -1383,6 +1393,15 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     // 화살비(찍은 자리)에 몰아 쏨 · 돌격 덤 (부딪힌 순간 chargeImpactPermille → chargeBonusSec 에 걸쳐 1)
     if (focus[q.id]) v = mul(v, P.field.volleyFocusPermille)
     if (straight[q.id]) v = mul(v, P.field.directPermille)
+    // 장수 짝 (실험실만) — 창+활: 앞줄이 붙든 적에게 화살이 세다 · 활+기병: 맞은 때를 적어 둔다
+    if (s.duo !== undefined && q.grp === 'bows' && v > 0) {
+      const duo = s.duo[q.side]
+      if (duo === 'pinned' && duoLive(s, e)) {
+        v = mul(v, P.field.duoPinnedArrowPermille)
+        if (s.tick % ticksOf(P.field.volleyEventSec) === 0) emit(s, { kind: 'duo', side: q.side, id: q.id, u: e.u, v: e.v, n: q.men, to: e.id })
+      }
+      if (duo === 'arrowHorse') e.arrowAt = s.tick
+    }
     if (q.bonus > 0) v = mul(v, MILLI + idiv((P.field.chargeImpactPermille - MILLI) * q.bonus, Math.max(1, ticksOf(P.field.chargeBonusSec))))
     // 첫 칼 — 자는 대 · 깬 뒤 edgeSec 동안
     if (e.sleep > 0 || e.daze > 0) v = mul(v, K.edge)
@@ -1832,7 +1851,10 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
     // 방진이거나 긴 창이면 기병 들이침이 막힌다 (긴 창은 방진이 아니어도 · C2 병종)
     // 시험판(mvp) 기병: 닿는 쪽(hitArc 0 앞 · 1 옆 · 2 뒤)으로 갈린다 — 기병을 이기는 병종(창)의 정면이면 막혀 튕긴다
     const rider = mvpRider(s, q), arc = rider ? hitArc(e, q) : 0
-    const blocked = (q.grp === 'horse' && e.grp === 'front' && (e.stance === STANCE_HOLD || e.kind === 'pike')) || (rider && arc === 0 && beatsKind(e.kind, q.kind))
+    // 장수 짝 (실험실만) — 활+기병: 화살에 흐트러진 적은 정면·방진에서도 못 막는다 · 창+기병: 앞줄이 붙든 적의 옆·뒤 (방진이어도 앞을 막느라 못 막는다)
+    const loose = q.grp === 'horse' && s.duo?.[q.side] === 'arrowHorse' && duoLive(s, e)
+    const anvil = q.grp === 'horse' && arc > 0 && s.duo?.[q.side] === 'anvil' && duoLive(s, e)
+    const blocked = !loose && !anvil && ((q.grp === 'horse' && e.grp === 'front' && (e.stance === STANCE_HOLD || e.kind === 'pike')) || (rider && arc === 0 && beatsKind(e.kind, q.kind)))
     const mover = blocked ? q : e
     const away = blocked ? e : q
     const downhill = !blocked && momentum >= 200
@@ -1845,7 +1867,7 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
     } else { q.bonus = ticksOf(P.field.chargeBonusSec); const base = q.grp === 'horse' ? (rider && arc > 0 && e.grp === 'bows' ? P.field.mvpBowFlankShock : P.field.flankHitShock) : s.lineup[q.side] === LINE_WEDGE ? mul(P.field.chargeHitShock, P.field.lineWedgeShockPermille) : P.field.chargeHitShock
       // 시험판(mvp): 높은 터에서 낮은 데로 내리치면 쾅이 mvpDownhillShockPermille 배
       const down = q.grp !== 'horse' && s.mvp === 1 && groundAt(s.map, q.u, q.v) === G_HIGH && groundAt(s.map, e.u, e.v) !== G_HIGH
-      addShock(s, e, mul(base, down ? P.field.mvpDownhillShockPermille : MILLI + slopeGain), q.grp === 'horse' ? 'flank' : 'melee')
+      addShock(s, e, mul(anvil ? mul(base, P.field.duoAnvilShockPermille) : base, down ? P.field.mvpDownhillShockPermille : MILLI + slopeGain), q.grp === 'horse' ? 'flank' : 'melee')
       if (downhill) {
         const extra = mul(Math.min(q.men, e.men) * P.field.horseImpactLossPermille, momentum) * perTickDen
         dmg[e.id]! += extra
@@ -1853,7 +1875,8 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
       }
     }
     // 들이받는 순간 그 자리에서 쓰러진다 (12-21): 막히면 들이받은 기병이 · 뚫리면 맞은 대가 — 작은 쪽 사람 수에 비례
-    const kill = blocked ? (q.grp === 'horse' ? P.field.impactBlockedLossPermille : 0) : q.grp === 'horse' ? (arc > 0 ? P.field.impactHorseFlankLossPermille : P.field.impactHorseLossPermille) : P.field.impactFrontLossPermille
+    const kill0 = blocked ? (q.grp === 'horse' ? P.field.impactBlockedLossPermille : 0) : q.grp === 'horse' ? (arc > 0 ? P.field.impactHorseFlankLossPermille : P.field.impactHorseLossPermille) : P.field.impactFrontLossPermille
+    const kill = blocked ? kill0 : loose ? mul(kill0, P.field.duoMarkLossPermille) : anvil ? mul(kill0, P.field.duoAnvilLossPermille) : kill0
     if (kill > 0) {
       const hurt = blocked ? q : e, by = blocked ? e : q
       // 기병이 뚫으면 들이받은 기병 수만큼 쓸어 간다 (맞은 대의 impactMaxSharePermille 까지) · 나머지는 두 대 가운데 작은 쪽 기준
@@ -1864,6 +1887,7 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
     // 시험판(mvp): 기병이 활을 들이치면 그 둘레 mvpBowPanicCells 의 같은 편 활도 사기 mvpBowPanicShock 를 잃는다 (뒷줄이 통째로 흔들린다)
     if (!blocked && rider && arc > 0 && e.grp === 'bows') for (const o of s.squads) if (o !== e && o.side === e.side && o.grp === 'bows' && o.men > 0 && dist2(o.u, o.v, e.u, e.v) <= sq(P.field.mvpBowPanicCells * P.field.unit)) addShock(s, o, P.field.mvpBowPanicShock, 'domino')
     emit(s, { kind: 'impact', side: q.side, id: q.id, u: idiv(q.u + e.u, 2), v: idiv(q.v + e.v, 2), n: q.men + e.men, to: e.id, how: blocked ? HIT_BLOCKED : HIT_GOOD, ...(downhill ? { downhill: 1 } : {}) })
+    if (loose || anvil) emit(s, { kind: 'duo', side: q.side, id: q.id, u: e.u, v: e.v, n: q.men, to: e.id })
     // 옆·뒤로 닿은 쾅은 있는 옆치기 표(flankHit)로 읽힌다
     if (!blocked && rider && arc > 0) { s.stats.flankHits[q.side]++; emit(s, { kind: 'flankHit', side: q.side, id: q.id, u: e.u, v: e.v, n: q.men, to: e.id }) }
   }

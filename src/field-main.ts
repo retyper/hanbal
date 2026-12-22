@@ -1,4 +1,5 @@
 import { FORMATION_PRESETS } from './field/army-formation.ts'
+import { mountDuo } from './field/mainDuo.ts'
 import { landscapeBlocked, onGameRotation } from './ui/landscape.ts'
 import { showFirstUse } from './ui/realm/firsts.ts'
 import './field/mainBattleHud.css'
@@ -1242,6 +1243,8 @@ function ringsNow(now: number): Ring[] {
     if (ph >= 1 || q === undefined || q.men <= 0) { foeFlash.splice(i, 1); continue }
     out.push(...groupRings([q], 'foe', ph))
   }
+  // 장수 짝이 걸린 적 — 금빛 모서리가 숨쉰다 (지금 노리면 짝이 터진다)
+  for (const q of cur.squads) if (q.duo) out.push(...groupRings([q], 'duo', 0.5 + 0.5 * Math.sin(now / 160)))
   const hh = heroNow()
   // 시험판: 장수 기술 단추에 올렸거나 막 누른 기술이 닿는 거리
   const rk = heroHoverK >= 0 ? heroHoverK : now < heroRangeUntil ? heroRangeK : -1
@@ -1883,6 +1886,7 @@ interface LabRun { samples: number[][]; events: LabRecord['events']; orders: num
 const newLabRec = (): LabRun => ({ samples: [], events: [], orders: [0, 0, 0, 0, 0, 0], pauses: 0, pausedMs: 0, fastMs: 0, wasPaused: false })
 let labRec: LabRun = newLabRec()
 let lab: Lab | null = null
+let duoCut: ReturnType<typeof mountDuo> | null = null
 /** 틱마다 (판이 도는 동안) — 5초마다 두 편 사기·사람 · 사건 */
 function labTick(): void {
   if (state.tick % (5 * P.field.hz) === 0) {
@@ -2028,6 +2032,7 @@ function frame(now: number): void {
         else if (ev.kind === 'officerSupport' && ev.side === 0 && ev.officer) {
           flags.say(t(ev.officer.role === 'mountain' ? 'field.officer.climb' : 'field.officer.cross', { name: campaign?.heroNames?.[ev.officer.hero] ?? ev.officer.hero }), 'ok', now)
         }
+        else if (LAB && ev.kind === 'duo' && ev.side === 0 && labCfg.duo?.[0]) duoCut?.hit(labCfg.duo[0], now)
         if (MVP) noteRes(ev)
       }
       noteBreak()
@@ -2261,6 +2266,7 @@ help = mountHelp(root, import.meta.env.BASE_URL + 'realm/', MVP, touch => {
 }, !!campaign)
 // 시험판: 준비 화면의 조작표는 어디를 누르든 ? 단추에 접힌다 (누른 것은 그대로 한다)
 if (MVP) root.addEventListener('pointerdown', () => { if (bigNow) { helpFolded = true; paintKey.x = NaN } }, true)
+if (LAB) duoCut = mountDuo(root)
 if (LAB) lab = mountLab(root, labCfg, query.get('practice') === '' || (!query.has('practice') && savedLabConfig() === null), { onApply: cfg => { labCfg = cfg; seed = cfg.seed; restart() }, onLayout: () => { measurePads(); paintKey.x = NaN } })
 if (MVP && !campaign) showFirstUse('field')
 first = mountFirst(root)

@@ -6,7 +6,7 @@
 import { labSetup, type LabConfig } from './scenario.ts'
 import { createField, members, stepField } from './sim.ts'
 import { P } from '../tune/params.ts'
-import { OP_ATTACK, OP_MOVE, type FieldInput } from './types.ts'
+import { OP_ATTACK, OP_MOVE, type DuoId, type FieldInput, type FieldState, type Squad } from './types.ts'
 
 export type LabBot = 'idle' | 'rear' | 'front'
 export const LAB_BOTS: readonly LabBot[] = ['idle', 'rear', 'front']
@@ -49,4 +49,63 @@ export const emptySum = (): LabBotSum => ({ games: 0, wins: 0, draws: 0, sec: 0,
 export function addRun(a: LabBotSum, r: LabBotRun): void {
   a.games++; if (r.win === 0) a.wins++; else if (r.win === -1) a.draws++
   a.sec += r.sec; if (r.hit) a.hits++; a.kills += r.kills; a.lost += r.lost
+}
+
+/**
+ * 장수 짝을 써 보는 봇 (61-hero-duo.md) — 짝이 없어도 같은 손놀림을 한다 (짝의 몫만 갈라 재려고).
+ * mark: 우리 화살에 맞은 적 앞줄에 두 날개를 정면으로 · hammer: 앞줄이 붙든 적의 뒤로 돌아 두 날개로 · pin: 앞줄이 붙든 적에 활을 몰아 쏜다
+ */
+export type DuoPlay = 'mark' | 'hammer' | 'pin'
+export const DUO_PLAYS: readonly DuoPlay[] = ['mark', 'hammer', 'pin']
+export const DUO_PLAY_OF: Readonly<Record<DuoId, DuoPlay>> = { arrowHorse: 'mark', anvil: 'hammer', pinned: 'pin' }
+export interface DuoRun { win: number; sec: number; fired: number }
+
+export function duoBot(cfg: LabConfig, seed: number, play: DuoPlay): DuoRun {
+  const s = createField(labSetup(cfg, seed))
+  const U = P.field.unit, every = Math.max(1, Math.trunc(P.field.hz / 2)), fresh = 3 * P.field.hz
+  const shot = new Map<number, number>()
+  const goal: Record<number, { id: number; stage: number }> = {}
+  let fired = 0
+  while (s.end === null) {
+    const inp: FieldInput[] = []
+    if (s.tick % every === 0) {
+      const foes = s.squads.filter(q => q.side === 1 && q.grp === 'front' && q.men > 0 && q.flee === 0)
+      if (play === 'pin') {
+        const t = foes.filter(q => q.lock >= 0).sort((a, b) => a.men - b.men || a.id - b.id)[0]
+        if (t !== undefined && goal[1]?.id !== t.id) { inp.push({ tick: s.tick, g: 1, op: OP_ATTACK, u: t.id, v: 0 }); goal[1] = { id: t.id, stage: 1 } }
+      } else for (const g of [2, 4] as const) wing(s, play, g, foes, inp)
+    }
+    stepField(s, inp)
+    for (const e of s.log.events) {
+      if (e.tick !== s.tick - 1 || e.side !== 0) continue
+      if (e.kind === 'volley' && e.to !== undefined) shot.set(e.to, s.tick)
+      if (e.kind === 'duo') fired++
+    }
+  }
+  return { win: s.winner, sec: s.tick / P.field.hz, fired }
+
+  function wing(s: FieldState, play: DuoPlay, g: 2 | 4, foes: readonly Squad[], inp: FieldInput[]): void {
+    const w = members(s, 0, g).filter(q => q.men > 0 && q.flee === 0)
+    if (w.length === 0) return
+    const cu = w.reduce((a, q) => a + q.u, 0) / w.length, cv = w.reduce((a, q) => a + q.v, 0) / w.length
+    const cur = goal[g], alive = cur !== undefined && foes.some(q => q.id === cur.id)
+    const far = (q: Squad): number => (q.u - cu) * (q.u - cu) + (q.v - cv) * (q.v - cv)
+    if (!alive) {
+      const ok = play === 'mark' ? foes.filter(q => s.tick - (shot.get(q.id) ?? -1e9) <= fresh) : foes.filter(q => q.lock >= 0)
+      const t = [...ok].sort((a, b) => far(a) - far(b) || a.id - b.id)[0]
+      if (t === undefined) return
+      goal[g] = { id: t.id, stage: play === 'mark' ? 2 : 1 }
+      if (play === 'mark') inp.push({ tick: s.tick, g, op: OP_ATTACK, u: t.id, v: 0 })
+      else inp.push({ tick: s.tick, g, op: OP_MOVE, ...behind(s, t, g) })
+      return
+    }
+    if (cur!.stage === 1) {
+      const t = s.squads[cur!.id]!, at = behind(s, t, g), r = 3 * U
+      if ((cu - at.u) * (cu - at.u) + (cv - at.v) * (cv - at.v) <= r * r || cu >= at.u - r) { inp.push({ tick: s.tick, g, op: OP_ATTACK, u: t.id, v: 0 }); cur!.stage = 2 }
+    }
+  }
+  function behind(s: FieldState, t: Squad, g: 2 | 4): { u: number; v: number } {
+    const W = s.map.w * U
+    return { u: Math.min(s.map.u * U - 1, t.u + 9 * U), v: g === 2 ? Math.max(3 * U, t.v - 12 * U) : Math.min(W - 3 * U, t.v + 12 * U) }
+  }
 }

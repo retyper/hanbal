@@ -47,6 +47,7 @@ export function hashField(s: FieldState): string {
   // 시험판(mvp)만 섞는다 — 옛 판의 해시는 그대로
   if (s.mvp === 1) h = mix(h, s.mvp)
   if (s.tricks === 1) h = mix(h, 7)
+  if (s.duo) for (const d of s.duo) h = hs(h, d ?? '-')
   if (s.hillHold === 1) h = mix(h, 11)
   if (s.season !== undefined) h = mix(h, 101 + s.season)
   if (s.visualSeason !== undefined) h = mix(h, 110 + s.visualSeason)
@@ -63,6 +64,7 @@ export function hashField(s: FieldState): string {
   for (const q of s.squads) {
     if (q.officer) { h = hs(h, q.officer.hero); h = hs(h, q.officer.role) }
     if(q.wet!==undefined)h=mix(h,q.wet)
+    if (q.arrowAt !== undefined) h = mix(h, 600 + q.arrowAt)
     if (q.guidedCrossing !== undefined) h = mix(h, 550 + q.guidedCrossing)
     if (q.snag) h = mix(h, 300 + q.snag)
     if (q.hunt) h = mix(h, 401)

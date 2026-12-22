@@ -7,7 +7,8 @@ import { t, type Key } from '../i18n/index.ts'
 import { P } from '../tune/params.ts'
 import { PRACTICES, practiceConfig } from './practice.ts'
 import { PRACTICE_GROUND, LAB_DEFAULT, LAB_MAPS, LAB_PRESETS, LAB_REINF, LAB_SCENES, type LabConfig, type LabSide } from './scenario.ts'
-import { FIELD_SEASONS, type FieldSeason, type LiveReinf } from './types.ts'
+import { DUO_HEROES, DUOS, FIELD_SEASONS, type DuoId, type FieldSeason, type LiveReinf } from './types.ts'
+import { duoFace } from './mainDuo.ts'
 import { LAB_BOTS, type LabBotSum } from './labbots.ts'
 
 export const LAB_KEY = 'zz.field.lab'
@@ -88,6 +89,10 @@ const CSS = `
 #lab-practice{width:100%;min-height:36px}
 #lab-side input[type=number]{width:70px}
 #lab-side .lab-go{background:${GOLD};color:#1a1305;border:0;font-weight:700}
+#lab-side .lab-duo{display:flex;gap:4px;align-items:center;width:100%;margin:4px 0;text-align:left;line-height:1.35;word-break:keep-all}
+#lab-side .lab-duo img{width:40px;height:48px;object-fit:cover;object-position:top}
+#lab-side .lab-duo img+img{margin-left:-14px}
+#lab-side .lab-duo.on{background:#3a2c0c;border-width:2px}
 #lab-side small{color:#f3ecd8aa}
 #lab-side .lab-base div{display:inline-block;margin-right:10px}
 #lab-side .lab-base b{color:#ffd27a}
@@ -140,6 +145,8 @@ export function mountLab(root: HTMLElement, first: LabConfig, firstVisit: boolea
 <div class="lab-row"><span>${t('lab.slot.5')}</span><span>${t('lab.hero')}</span></div>
 ${reinfHtml(s)}`
   }
+  /** 우리 장수 짝 — 하나를 누르면 켜지고 다시 누르면 꺼진다 */
+  const duoHtml = (): string => `<h3>${t('lab.duo')}</h3>${DUOS.map(d => `<button type="button" class="lab-duo${cfg.duo?.[0] === d ? ' on' : ''}" aria-pressed="${cfg.duo?.[0] === d}" data-duo="${d}">${DUO_HEROES[d].map(h => `<img src="${duoFace(h)}" alt="">`).join('')}<span><b>${t(`lab.duo.${d}`)}</b><br>${t(`lab.duo.${d}.rule`, { n: P.field.duoMarkSec })}</span></button>`).join('')}`
   /** 원군 줄 — 켜고 끄기 · 병종 · 사람 · 오는 때(우리는 R 로 부르면 / 정한 초 · 적은 정한 초) · 가장자리 */
   const reinfHtml = (s: 0 | 1): string => {
     const r = cfg.reinf?.[s] ?? null
@@ -184,7 +191,7 @@ ${reinfHtml(s)}`
 <h3>${t('lab.map')}</h3><div class="lab-row">${LAB_MAPS.map(m => `<button type="button" data-map="${m}" class="${m === cfg.map ? 'on' : ''}">${t(`lab.map.${m}` as Key)}</button>`).join('')}</div>
 ${groundHtml()}<h3>${t('lab.season')}</h3><div class="lab-row">${(['none', ...FIELD_SEASONS] as const).map(s => `<button type="button" data-season="${s}" class="${(cfg.season ?? 'none') === s ? 'on' : ''}">${t(`lab.season.${s}` as Key)}</button>`).join('')}</div>
 <div class="lab-row"><label><input type="checkbox" data-f="rescue"${cfg.rescue ? ' checked' : ''}> ${t('lab.practice.reserve')}</label></div>
-${sideHtml(0)}${sideHtml(1)}
+${sideHtml(0)}${duoHtml()}${sideHtml(1)}
 <h3>${t('lab.foeOpts')}</h3>
 <div class="lab-row"><label><input type="checkbox" data-f="tricks"${cfg.tricks ? ' checked' : ''}> ${t('lab.tricks')}</label></div>
 <div class="lab-row"><label><input type="checkbox" data-f="hillHold"${cfg.hillHold !== false ? ' checked' : ''}> ${t('lab.hillHold')}</label></div>
@@ -200,7 +207,7 @@ ${sideHtml(0)}${sideHtml(1)}
   // ---- 이 판의 봇 기준 (일꾼이 따로 돌린다 · 숨은 탭에서는 멈춘다 · 짜임마다 저장 칸에 남긴다) ----
   let worker: Worker | null = null, baseKey = '', baseDone = true
   // 열쇠에 시험판 값들을 같이 넣는다 (값을 고치면 남겨 둔 옛 기준을 쓰지 않게)
-  const knobs = JSON.stringify(Object.entries(P.field).filter(([k]) => k.startsWith('mvp') || k.startsWith('militia')))
+  const knobs = JSON.stringify(Object.entries(P.field).filter(([k]) => k.startsWith('mvp') || k.startsWith('duo') || k.startsWith('militia')))
   const keyOf = (c: LabConfig): string => JSON.stringify({ ...c, v: 1, knobs })
   /** 마지막으로 보인 봇 기준 (서랍을 다시 칠해도 남게) */
   let baseView: { b: Base | null; done: number; total: number } = { b: null, done: 0, total: 1 }
@@ -287,6 +294,8 @@ ${sideHtml(0)}${sideHtml(1)}
     const el = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null
     if (el === null) return
     const map = el.dataset['map'], preset = el.dataset['preset'], act = el.dataset['act'], scene = el.dataset['scene']
+    const duo = el.dataset['duo'] as DuoId | undefined
+    if (duo !== undefined) { cfg = { ...cfg, duo: [cfg.duo?.[0] === duo ? null : duo, null] }; apply(); return }
     if (map || preset || scene || act === 'newseed') setPracticeId('')
     if (scene !== undefined) { const sc = LAB_SCENES[scene as keyof typeof LAB_SCENES]; cfg = { ...cfg, sides: [structuredClone(sc.sides[0]), structuredClone(sc.sides[1])], foe: sc.foe, spread: sc.spread }; apply(); return }
     if (map !== undefined) { cfg = { ...cfg, map: map as LabConfig['map'] }; apply(); return }
