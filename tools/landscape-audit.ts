@@ -91,6 +91,10 @@ const STATES: State[] = [
   { name: 'title-cont', what: '첫 화면(이어 하기 칸 있음 · 로고와 겹침)', save: 'none', stayTitle: true, pre: '', expect: '.front.title [data-act="continue"], .front.title .cont' },
   { name: 'newgame', what: '새 판 고르기(판)', pre: `await clk('[data-act="fr-new"]', 1500)` },
   { name: 'newgame-camp', what: '새 판 고르기(캠페인 장 목록)', pre: `await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-mode"][data-v="campaign"]', 1200)`, expect: '.bcards.chaps' },
+  // 12-22 튜토리얼 다음 = 1장 마한 — 권하는 딱지가 붙은 두 화면과, 배우는 판 끝 단추(tut-next)가 여는 곳
+  { name: 'newgame-next', what: '새 판 고르기(튜토리얼을 마침 · 캠페인에 권하는 딱지)', pre: `localStorage.setItem('hanbal.realm.unlock', JSON.stringify({ won: [], tutorial: 'done' })); await clk('[data-act="fr-new"]', 1500)`, expect: '.bmode.campaign .bmtx i' },
+  { name: 'newgame-camp-next', what: '캠페인 장 목록(튜토리얼을 마침 · 1장에 딱지)', pre: `localStorage.setItem('hanbal.realm.unlock', JSON.stringify({ won: [], tutorial: 'done' })); await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-mode"][data-v="campaign"]', 1200)`, expect: '.bcard[data-v="mahan"]' },
+  { name: 'tut-next', what: '배우는 판 끝 단추를 누른 뒤(1장 마한 · 백제)', pre: `const b = document.querySelector('[data-act="fr-new"]'); b.dataset.act = 'tut-next'; await clk('[data-act="tut-next"]', 2500)`, expect: '.front.detail' },
   { name: 'newgame-free', what: '새 판 고르기(자유 게임 목록)', pre: `await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-mode"][data-v="free"]', 1200)`, expect: '.front.boards .bcards' },
   { name: 'newgame-board', what: '새 판 고르기(판 자세히)', pre: `await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-mode"][data-v="campaign"]', 1200); await clk('[data-act="fr-board"]', 2000)` },
   { name: 'newgame-nation', what: '새 판 고르기(나라 자세히)', pre: `await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-mode"][data-v="campaign"]', 1200); await clk('[data-act="fr-board"]', 2000);`, expect: '.front.detail .dmap', noScroll: '.front.detail .dpanel' },

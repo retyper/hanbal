@@ -1,7 +1,7 @@
 import { landscapeBlocked, onGameRotation } from '../landscape.ts'
 import { quality } from './quality.ts'
 
-const revision = 'soebi-veo-01'
+const revision = 'soebi-veo-02'
 
 export function titleAsset(base: string, name: string): string {
   return base + name + '?v=' + revision

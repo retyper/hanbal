@@ -250,7 +250,8 @@ function agoText(iso: string): string {
  * `unlocked` 가 없으면 다 열린 것으로 (시험)
  */
 export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<RegionId>, tierWon?: (r: RegionId) => number, mode: 'campaign' | 'free' | null = null): string {
-  const freeFirst = unlocked !== undefined && unlocked.has('byeonhan-mini') && (tierWon?.('byeonhan-mini') ?? 0) === 0
+  // 튜토리얼을 마치고 1장을 아직 못 이긴 사람에게 권할 곳은 캠페인 1장 (형 12-22 · 전에는 1:1 판)
+  const campFirst = unlocked !== undefined && unlocked.has('mahan') && (tierWon?.('mahan') ?? 0) === 0
   // 12-15 형 「시나리오 하나하나 무게감이 없고 캠페인 · 자유게임 2개 먼저 선택」 · 「고서를 여는 느낌 · 유물로 연출」 — 첫 화면은 큰 갈래 둘
   if (mode === null) {
     const chaps = CHAPTERS.filter((c) => c.region !== null), won = chaps.filter((c) => (tierWon?.(c.region!) ?? 0) > 0).length
@@ -260,8 +261,8 @@ export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<
       `<button class="bmode ${v}" data-act="fr-mode" data-v="${v}"><span class="bmart"><img class="shut" src="${A}${shut}" alt="" draggable="false"><img class="open" src="${A}${open}" alt="" draggable="false"></span>`
       + `<span class="bmtx">${badge ? `<i>${k.esc(badge)}</i>` : ''}<b>${name}</b><span>${desc}</span><small>${meta}</small></span></button>`
     return `<div class="front boards modes"><div class="fhead"><button class="btn ghost" data-act="fr-back">${t('boards.back')}</button><h2>${t('boards.title')}</h2></div><div class="bmodes">`
-      + card('campaign', 'book-closed.webp', 'book-open.webp', t('fr.campaign'), t('boards.modeCampDesc'), t('boards.modeCampMeta', { n: chaps.length, w: won }), '')
-      + card('free', 'relic-free.webp', 'relic-free-lit.webp', t('boards.freeTitle'), t('boards.modeFreeDesc'), t('boards.modeFreeMeta', { n: frees }), freeFirst ? t('fr.upNext') : '')
+      + card('campaign', 'book-closed.webp', 'book-open.webp', t('fr.campaign'), t('boards.modeCampDesc'), t('boards.modeCampMeta', { n: chaps.length, w: won }), campFirst ? t('fr.upNext') : '')
+      + card('free', 'relic-free.webp', 'relic-free-lit.webp', t('boards.freeTitle'), t('boards.modeFreeDesc'), t('boards.modeFreeMeta', { n: frees }), '')
       + `</div>${hasGame ? `<p class="fine">${t('boards.warn')}</p>` : ''}</div>`
   }
   let h = `<div class="front boards"><div class="fhead"><button class="btn ghost" data-act="fr-back">${t('boards.backModes')}</button><h2>${mode === 'campaign' ? t('fr.campaign') : t('boards.freeTitle')}</h2></div>`
@@ -284,9 +285,9 @@ export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<
     const seal = wins > 0 ? `<img class="cleared" src="${k.art}ui/badge/won-${badgeRank(wins)}.png" alt="${t('fr.cleared')}">` : ''
     h += `<button class="bcard chap${open ? '' : ' locked'}" style="--i:${i}" ${open ? `data-act="fr-board" data-v="${c.region}"` : 'data-act="fr-locked"'} data-peek>
       <span class="bth" style="background-image:url('${k.art}${c.art}')">${seal}</span>
-      <span class="btitle"><small>${chapterTag(c.n)} · ${k.esc(c.hero)}</small><b>${k.esc(c.name)}</b><span>${k.esc(c.era)}</span>${open ? '' : `<em>${k.esc(why)}</em>`}</span>${peek}</button>`
+      <span class="btitle"><small>${chapterTag(c.n)} · ${campFirst && c.region === 'mahan' ? t('fr.upNext') : k.esc(c.hero)}</small><b>${k.esc(c.name)}</b><span>${k.esc(c.era)}</span>${open ? '' : `<em>${k.esc(why)}</em>`}</span>${peek}</button>`
   })
-  // 캠페인 칸과 자유 판 칸을 따로 모았다가 — 튜토리얼을 마치고 1:1 을 아직 안 이긴 사람에겐 자유 판이 위로 (형 11-04: "캠페인 대신 1:1 일반게임")
+  // 캠페인 칸과 자유 판 칸을 따로 모은다
   const camp = h.slice(c0) + '</div>' + (upcoming.length ? `<div class="future-chapters"><strong>${t('fr.building')}</strong>${upcoming.join('')}</div>` : '')
   h = h.slice(0, c0)
   const f0 = h.length
@@ -299,9 +300,7 @@ export function boardHtml(k: FrontKit, hasGame: boolean, unlocked?: ReadonlySet<
     const goal = b.id === 'tutorial' ? t('fr.goalTut') : t('fr.goalWin', { n: winNeed(b.id) })
     const lv = levelName(tierWon?.(b.id) ?? 1)
     const won = b.id !== 'tutorial' && (tierWon?.(b.id) ?? 0) > 0 ? `<i>${t('fr.wonWith', { lv, suf: lang() === 'ko' ? josa(lv, '으로', '로').slice(lv.length) : '' })}</i>` : ''
-    // 튜토리얼을 마친 사람은 캠페인보다 1:1 자유 판부터 (형 11-04: "캠페인 대신 1:1 일반게임을 시켜야 할 거 같은데" · 막내가 1장 3분 만에 접었다)
-    const nextUp = b.id === 'byeonhan-mini' && open && unlocked !== undefined && (tierWon?.(b.id) ?? 0) === 0
-    const badge = nextUp ? t('fr.upNext') : b.badge
+    const badge = b.badge
     const nn = boardNations(b.id)
     const peek = `<span class="peek"><small>${k.esc(b.era)}</small><b>${k.esc(b.name)}</b><span class="ph">${k.esc(b.hook)}</span><span class="pp">${k.esc(b.play)}</span>`
       + `<span class="pm"><i>${t('fr.nationsPm', { n: nn })}</i><i>${goal}</i><i>${t('fr.runLen', { len: b.length })}</i>${won}</span></span>`
@@ -798,11 +797,9 @@ export function endingHtml(k: FrontKit, r: Realm, history: History, keep = '', f
   if (win && ch !== undefined) h += `<blockquote class="srcline">${k.esc(ch.source)}</blockquote>`
   // 단추 — 큰 것(다음 장 · 새 게임) 한 줄씩, 작은 것은 두 칸씩 · 기록 내보내기 같은 것은 맨 밑에 작게
   h += `<div class="btns endbtns"><div class="ebmain">`
-  // 튜토리얼 다음은 캠페인 1장이 아니라 1:1 자유 판 (형 11-04: "캠페인 대신 1:1 일반게임을 시켜야 할 거 같은데")
+  // 튜토리얼 다음도 캠페인 1장이다 (형 12-22 허락 · 11-04 에는 1:1 판이었다: 쇠의 바다는 첫 한 시간에 생포가 거의 안 온다 · FIRST-HOUR-20261122 끝 절)
   if (DEMO && win && region !== 'tutorial') h += `<p class="demoend">${t('end.demo')}</p>`
-  if (win && region === 'tutorial' && DEMO && nextCh !== undefined) h += `<button class="btn pri nextch" data-act="fr-board" data-v="${nextCh.region}">${t('end.nextCh', { tag: chapterTag(nextCh.n), name: k.esc(nextCh.name) })}</button>`
-  else if (win && region === 'tutorial') h += `<button class="btn pri nextch" data-act="fr-board" data-v="byeonhan-mini">${t('end.nextDuel', { name: k.esc(BOARDS.find((b) => b.id === 'byeonhan-mini')?.name ?? '') })}</button>`
-  else if (nextCh !== undefined) h += `<button class="btn pri nextch" data-act="fr-board" data-v="${nextCh.region}">${t('end.nextCh', { tag: chapterTag(nextCh.n), name: k.esc(nextCh.name) })}</button>`
+  if (nextCh !== undefined) h += `<button class="btn pri nextch" data-act="fr-board" data-v="${nextCh.region}">${t('end.nextCh', { tag: chapterTag(nextCh.n), name: k.esc(nextCh.name) })}</button>`
   // 새 게임이 맨 앞 — 무한 모드는 하고 싶은 사람만 고르는 곁길 (형 10-24: "무한모드를 1번 선택하게 되면 안 돼")
   h += `<button class="btn${nextCh !== undefined ? '' : ' pri'}" data-act="fr-new">${t('title.new')}</button></div><div class="ebsub">`
   h += `<button class="btn" data-act="fr-again">${k.esc(t('end.again', { me: name(me) }))}</button><button class="btn" data-act="fr-look">${t('end.look')}</button>`

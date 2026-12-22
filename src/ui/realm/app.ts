@@ -9495,8 +9495,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'fr-tutorial': host.onNewGame('baekje', 'tutorial', 0); return // 0장은 늘 촌장 (형 11-02)
       case 'fr-locked': return
       case 'tut-end': markTutorialOver('done'); front = { kind: 'title' }; paint(); return
-      // 튜토리얼 다음은 1:1 자유 판 (형 11-04)
-      case 'tut-next': markTutorialOver('done'); boardMode = 'free'; nationStand('byeonhan-mini', firstNation(KIT, 'byeonhan-mini')); return
+      // 튜토리얼 다음은 캠페인 1장 마한 (형 12-22 · 11-04 에는 1:1 자유 판)
+      case 'tut-next': markTutorialOver('done'); boardMode = 'campaign'; nationStand('mahan', firstNation(KIT, 'mahan')); return
       case 'fr-turn': nationTurn(Number(d['d'])); return
       case 'fr-start': {
         if (front?.kind !== 'detail') return

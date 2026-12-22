@@ -136,6 +136,16 @@ it('시나리오 고르기 첫 화면은 큰 갈래 둘(캠페인 · 자유 게�
   assert.ok(free.includes('data-v="byeonhan-mini"') && !camp.includes('data-v="byeonhan-mini"'))
 })
 
+it('튜토리얼 다음으로 권하는 곳은 캠페인 1장 마한 · 1장을 이기면 딱지가 사라진다 (형 12-22)', () => {
+  const open = new Set<RegionId>(['tutorial', 'byeonhan-mini', 'mahan'])
+  const tag = '튜토리얼 다음은 여기'
+  const modes = boardHtml(KIT, false, open, () => 0)
+  assert.ok(modes.indexOf(tag) > modes.indexOf('data-v="campaign"') && modes.indexOf(tag) < modes.indexOf('data-v="free"'))
+  assert.equal(boardHtml(KIT, false, open, () => 0, 'campaign').split(tag).length, 2)
+  assert.ok(!boardHtml(KIT, false, open, () => 0, 'free').includes(tag))
+  assert.ok(!boardHtml(KIT, false, open, (r) => (r === 'mahan' ? 1 : 0)).includes(tag))
+})
+
 it('groups unreleased chapters under one status while retaining their story previews', () => {
   const html = boardHtml(KIT, false, undefined, undefined, 'campaign')
   assert.equal((html.match(/준비 중/g) ?? []).length, 1)

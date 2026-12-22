@@ -182,7 +182,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .route-choice small { display: block; white-space: normal; }
 .ap .route-choice .route-guide { color: #f9d585; }
 .ap .route-choice[aria-pressed="true"] b::before { content: '✓ '; }
-.ap .btnq { flex-wrap: nowrap; align-items: center; } .ap .btnq > .btn.wide { flex: 1; width: auto; margin-top: 0; }
+.ap .btnq { flex-wrap: nowrap; align-items: center; } .ap .btnq > .qi { flex: none; margin: 0 6px; } .ap .btnq > .btn.wide { flex: 1; width: auto; margin-top: 0; }
 .ap .btns.dis { justify-content: flex-end; margin-top: 14px; padding-top: 8px; border-top: 1px dashed #4a3a28; }
 .ap .menu3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; } .ap .menu3 .btn { margin: 0; display: flex; justify-content: center; align-items: center; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ap .banner { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin: 6px 0; border-radius: 10px; background: #30241a; font-size: 14px; }
@@ -675,7 +675,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .qh { display: flex; align-items: center; gap: 8px; }
 .ap .qi { position: relative; width: 24px; height: 24px; border-radius: 50%; border: 1px solid #c9a45a; background: #241a0e; color: #f3d48a; font: inherit; font-size: 14px; font-weight: 700; line-height: 1; cursor: var(--cur-ptr, pointer); padding: 0; }
 /* 12-01 「?」 그림은 24px 그대로, 누르는 자리만 36px (landscape-audit d) */
-.ap .qi::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+.ap .qi::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
 .ap .guidebox { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: #000a; }
 .ap .guidebox .gbx { max-width: 440px; width: 100%; padding: 16px 18px; border-radius: 14px; background: #1f1710; border: 1px solid #c9a45a; box-shadow: 0 10px 40px #000c; }
 .ap .guidebox .gbx > b { display: block; font-size: 17px; color: var(--gold); margin-bottom: 6px; }
