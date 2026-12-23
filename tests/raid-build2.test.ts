@@ -191,27 +191,26 @@ test('67 그리기: 다섯이 그려지고 혼줄·표식·바위가 보이며 �
   assert.equal(hash(s), before)
 })
 
-test('88 장승: 하나만 서도 다가온 적을 혼불로 친다 · 둘이면 장승마다 친다 · 둘레의 잡졸을 모두 끈다 · 규칙이 꺼진 판은 예전 그대로', () => {
+test('88 장승: 하나만 서도 전기장에 닿은 적이 모두 다친다 · 투사체는 없다 · 둘이면 장승마다 · 둘레의 잡졸을 모두 끈다 · 규칙이 꺼진 판은 예전 그대로', () => {
   const make = (on: boolean) => {
     const s = createHaebi(5, 'stage', 'axe', { stage: 'forest', simRules: '56B', kitRules: KIT_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, ...(on ? { totemRules: TOTEM_RULES } : {}) })
     s.spawn = 1e9; s.nextElite = 1e9; s.nextBarrage = 1e9
     return s
   }
-  const shots = (s: HaebiRun) => s.shots.filter(b => b.kind === 'totem')
+  const F = B2.totem.field, tick = (s: HaebiRun) => stepHaebi(s, { x: 0, y: 0 }, 1 / 120)
   const s = make(true); pick(s, 'totem')
-  const t = items(s, 'totem')[0]!
-  const far = club(s, t.x + B2.totem.strike.range + 200, t.y, 1e6, 1001); far.cd = 9
-  stepHaebi(s, { x: 0, y: 0 }, 1 / 120); assert.equal(shots(s).length, 0, '멀면 안 쏜다')
-  far.x = t.x + 120
-  stepHaebi(s, { x: 0, y: 0 }, 1 / 120)
-  assert.equal(shots(s).length, 1, '적 하나에 혼불 하나'); assert.equal(far.aggro, t.id, '홀수 id 도 끌린다')
-  step(s, 1); assert.ok(far.hp < 1e6, '혼불에 다친다')
-  // 둘: 저마다 쏜다
+  const t = items(s, 'totem')[0]!; t.x += 900 // 장수의 도끼가 안 닿는 곳
+  const a = club(s, t.x + F.radius + 60, t.y, 1e6, 1001), b = club(s, t.x + F.radius + 60, t.y + 20, 1e6, 1002)
+  tick(s); assert.equal(a.hp, 1e6, '전기장 밖은 안 다친다'); assert.equal(a.aggro, t.id, '홀수 id 도 끌린다')
+  a.x = b.x = t.x + F.radius - 20; tick(s)
+  assert.ok(a.hp < 1e6 && b.hp < 1e6, '닿은 적 모두'); assert.equal(s.shots.length, 0, '투사체가 아니다')
+  // 둘: 겹친 곳에서는 장승마다 한 번씩
+  const one = 1e6 - a.hp
   pick(s, 'totem'); pick(s, 'totem')
-  const [p, q] = items(s, 'totem'); s.shots.length = 0; p!.cd = q!.cd = 0
-  far.x = (p!.x + q!.x) / 2; far.y = (p!.y + q!.y) / 2
-  stepHaebi(s, { x: 0, y: 0 }, 1 / 120); assert.equal(shots(s).length, 2, '장승마다 하나')
-  const off = make(false); pick(off, 'totem'); const o = items(off, 'totem')[0]!
-  const e = club(off, o.x + 120, o.y, 1e6, 1001); step(off, 1)
+  const [p, q] = items(s, 'totem'); p!.x = t.x; q!.x = p!.x + 60; q!.y = p!.y; p!.cd = q!.cd = 0
+  b.x = b.y = -1e4; a.x = p!.x + 30; a.y = p!.y - 70; a.hp = 1e6; tick(s)
+  assert.ok(1e6 - a.hp > one * 1.9, '장승마다')
+  const off = make(false); pick(off, 'totem'); const o = items(off, 'totem')[0]!; o.x += 900
+  const e = club(off, o.x + 60, o.y, 1e6, 1001); step(off, 1)
   assert.equal(e.hp, 1e6); assert.equal(e.aggro, undefined); assert.equal(off.build!.totem, undefined)
 })

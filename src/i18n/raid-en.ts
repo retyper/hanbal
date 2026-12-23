@@ -46,7 +46,7 @@ export const RAID_EN: Readonly<Record<string, string>> = {
   '주 무기 끝': 'Main Weapon Peak', '보조 끝': 'Secondary Peak', '되받아치기': 'Counter',
   '화살 망루': 'Arrow Tower', '장수 앞에 망루가 서서 가까운 적에게 화살을 쏩니다. 몸으로 밀어 옮길 수 있고, 3단계와 5단계에 하나씩 더 섭니다': 'A tower rises in front of you and shoots nearby enemies. Push it to move it. One more rises at ranks 3 and 5',
   '목책 바리케이드': 'Palisade Barricade', '장수 앞에 목책이 섭니다. 적은 지나가지 못하고 멈춰 서서 목책을 부수며, 부서져도 잠시 뒤 다시 섭니다': 'A palisade rises in front of you. Enemies stop to break it, and it rises again soon after',
-  '장승': 'Jangseung Post', '장승이 다가오는 적을 끌어모으고 혼불을 날려 공격합니다. 장승 둘 사이에 이어진 혼줄을 지나는 적은 다치고 느려집니다': 'A guardian post draws in nearby enemies and strikes them with spirit fire. Enemies crossing the spirit rope between two posts are hurt and slowed',
+  '장승': 'Jangseung Post', '장승이 다가오는 적을 끌어모으고 전기장에 닿은 적을 지집니다. 장승 둘 사이에 이어진 혼줄을 지나는 적은 다치고 느려집니다': 'A guardian post draws in nearby enemies and shocks every enemy that touches its field. Enemies crossing the spirit rope between two posts are hurt and slowed',
   '솟대': 'Sotdae Pole', '장수 앞에 솟대가 섭니다. 둘레에 들어온 적이 느려집니다': 'A bird pole rises in front of you. Enemies near it are slowed',
   '봉수대': 'Beacon Tower', '장수 앞에 봉수대가 섭니다. 때마다 연기를 올려 적이 가장 많이 뭉친 곳에 화살비를 부릅니다': 'A beacon tower rises in front of you. Its smoke calls arrow rain on the biggest pack',
   '투석기': 'Catapult', '장수 앞에 투석기가 섭니다. 멀리 뭉친 적에게 큰 바위를 던지고, 부서지면 잠시 뒤 다시 섭니다': 'A catapult rises in front of you. It hurls boulders at distant packs and rebuilds soon after breaking',

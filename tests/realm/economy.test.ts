@@ -16,7 +16,7 @@ import { roll } from '../../src/core/rng.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { NATIONS } from '../../src/realm/data/nations.ts'
 import { NATION_IDS, byeonhanMini, startRealm } from '../../src/realm/data/regions/byeonhan-mini.ts'
-import { draftCost, draftLimit, fieldMul, goodOf, hhOf, menOf, militiaMen, nodeYield, upkeepOf, homeFoodTarget, monthSupplyDraw, stockRations, supplyNetwork } from '../../src/realm/economy.ts'
+import { draftCost, draftLimit, fieldMul, goodOf, hhOf, menOf, militiaMen, nodeYield, upkeepOf, homeFoodTarget, monthSupplyDraw, stockRations, supplyNetwork, townFood, turnRationPrice } from '../../src/realm/economy.ts'
 import { militiaMul } from '../../src/realm/heroes.ts'
 import { advance, otherEnd, planned, seenMarches } from '../../src/realm/season.ts'
 import { P } from '../../src/tune/params.ts'
@@ -284,6 +284,23 @@ describe('달 단위 보급', () => {
     assert.equal(next.armies[away.id]?.food, 0)
     assert.ok(next.armies[away.id]!.morale < away.morale)
     assert.ok(report.lines.some(line => line.kind === 'hungry' && line.army === away.id && line.lost > 0))
+  })
+
+  it('끊긴 고을 군량 형편(townFood)은 실제로 굶는 달과 맞고, 이어진 고을에는 없다', () => {
+    const r = startRegion('jumong', 21, 'goguryeo')
+    const town = r.nodes['jm-eomri']!
+    const a = r.armies['a-jm-us2']!
+    assert.equal(townFood(r, r.factions[r.player]!.capital), null)
+    for (const ed of Object.values(r.edges)) if (ed.a === town.id || ed.b === town.id) delete r.edges[ed.id]
+    a.at = town.id; a.food = 0; a.foodValue = 0
+    town.localGrain = turnRationPrice(r, a) * 2
+    const f = townFood(r, town.id)!
+    assert.equal(f.left, 2)
+    assert.equal(f.eat, turnRationPrice(r, a))
+    assert.equal(f.road, false)
+    assert.ok(f.next === null || (f.next.n > 0 && f.next.turns >= 1))
+    let p = r
+    for (let i = 0; i < 2; i++) { const z = advance(p, []); assert.ok(!z.report.lines.some((l) => l.kind === 'hungry' && l.army === a.id), `${i + 1}달째 굶지 않는다`); p = z.next }
   })
 
   it('군량을 반복해서 싣고 내려도 창고나 지참 군량이 복제되지 않는다', () => {

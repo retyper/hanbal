@@ -6,10 +6,9 @@
  */
 import { HAEBI_BUILD as B, HAEBI_BUILD2 as B2 } from '../tune/params.ts'
 import type { Effect, HaebiRun, Missile } from './haebi.ts'
-import { sotdaeRadius, wellRadius, wellCool, totemLinks, standing, type Structure } from './build.ts'
+import { sotdaeRadius, wellRadius, wellCool, totemLinks, totemFieldRadius, standing, type Structure } from './build.ts'
 
 const V = B2.view
-const SOUL = 'raid/soul.png'
 const ART = { totem: 'raid/props/snow-3.webp', sotdae: 'icon/route-sotdae.png', beacon: 'raid/props/palisade-5.webp' } as const
 /** 투석기 부품 그림 (2배 크기 · view.pocha.scale 로 줄여 그린다) */
 const POCHA_ART = { frame: 'raid/pocha/frame.png', arm: 'raid/pocha/arm.png', pouch: 'raid/pocha/pouch.png', wheel: 'raid/pocha/wheel.png', weight: 'raid/pocha/weight.png', rock: 'raid/pocha/rock.png', plankA: 'raid/pocha/plankA.png', plankB: 'raid/pocha/plankB.png' } as const
@@ -17,7 +16,7 @@ const POCHA_ART = { frame: 'raid/pocha/frame.png', arm: 'raid/pocha/arm.png', po
 /** 우물 부품 그림 (2배 크기 · view.wellArt.scale 로 줄여 그린다 · 하나라도 아직 안 떴으면 캔버스 우물로 그린다) */
 const WELL_NAMES = ['rimBack', 'rimFront', 'waterFull', 'waterDry', 'post', 'roof', 'beam', 'pulley', 'bucket'] as const
 const WELL_ART = Object.fromEntries(WELL_NAMES.map(n => [n, `raid/well/${n}.png`])) as Record<typeof WELL_NAMES[number], string>
-export const BUILD2_PATHS = [ART.sotdae, SOUL, ...Object.values(POCHA_ART), ...Object.values(WELL_ART)]
+export const BUILD2_PATHS = [ART.sotdae, ...Object.values(POCHA_ART), ...Object.values(WELL_ART)]
 
 /** 쏜 순간(cd 가 다시 찬 때)을 화면 쪽에서 기억한다 — 봉수대 연기 · 투석기 팔 */
 const lastCd = new WeakMap<Structure, number>(), firedAt = new WeakMap<Structure, number>()
@@ -43,7 +42,7 @@ export function drawBuild2Ground(ctx: CanvasRenderingContext2D, s: HaebiRun) {
   const a = ctx.globalAlpha
   for (const it of b.items) {
     if (!standing(it)) continue
-    if (it.kind === 'totem' && b.totem) ring(ctx, it.x, it.y, B2.totem.strike.range, V.wisp.ring, V.wisp.ringAlpha, V.wisp.ringFill)
+    if (it.kind === 'totem' && b.totem) totemField(ctx, s, it)
     else if (it.kind === 'sotdae') ring(ctx, it.x, it.y, sotdaeRadius(s.ranks.sotdae), V.sotdaeRing, V.sotdaeAlpha, V.sotdaeAlpha / 3)
     else if (it.kind === 'well') { const k = wellFull(s, it); ring(ctx, it.x, it.y, wellRadius(s.ranks.well), V.wellRing, V.wellAlpha * (k >= 1 ? 1 : V.wellCold), V.wellFill * (k >= 1 ? 1 : V.wellCold)) }
   }
@@ -88,18 +87,43 @@ function stand(ctx: CanvasRenderingContext2D, img: HTMLImageElement | undefined,
   return w
 }
 
-/** 88-TOTEM 장승 둘레를 도는 혼불 셋 — 쏘면 사라졌다가(날아간 것이 그 혼불) 다시 피어오른다 · front 장승 앞을 지나는 것만 */
-function wisps(ctx: CanvasRenderingContext2D, img: HTMLImageElement, s: HaebiRun, it: Structure, h: number, front: boolean) {
-  const W = V.wisp, a = ctx.globalAlpha, k = Math.min(1, fired(s, it) / W.back)
-  if (k <= 0) return
-  for (let i = 0; i < B2.totem.strike.n; i++) {
-    const u = s.t * W.hz * Math.PI * 2 + it.id + i * Math.PI * 2 / B2.totem.strike.n, c = Math.cos(u), d = Math.sin(u)
-    if (d > 0 !== front) continue
-    ctx.save(); ctx.globalAlpha = a * k
-    ctx.translate(it.x + c * W.orbit, it.y - h * W.at + d * W.orbit * W.squash + Math.sin(u * 2 + i) * W.bob)
-    ctx.rotate(Math.atan2(c * W.squash, -d)); ctx.scale(k, k)
-    ctx.drawImage(img, -W.size / 2, -W.size / 2, W.size, W.size); ctx.restore()
+/** 화면만의 흔들림 — 같은 순간이면 같은 값 (0~1) */
+const jit = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v) }
+/** 번개 한 줄기를 두 번 긋는다 — 푸른 빛 위에 흰 심 (그림자 흐림 없이 · 폰) */
+function spark(ctx: CanvasRenderingContext2D, a: number) {
+  const Z = V.zap
+  ctx.globalAlpha = a * .35; ctx.strokeStyle = Z.glow; ctx.lineWidth = Z.glowW; ctx.stroke()
+  ctx.globalAlpha = a; ctx.strokeStyle = Z.core; ctx.lineWidth = Z.coreW; ctx.stroke()
+}
+/** 88-TOTEM 장승 전기장 — 옅은 푸른 바닥과 가장자리를 튀는 번개 줄기 (땅 차례) */
+function totemField(ctx: CanvasRenderingContext2D, s: HaebiRun, it: Structure) {
+  const Z = V.zap, a = ctx.globalAlpha, r = totemFieldRadius(s.ranks.totem), k = Math.floor(s.t * Z.hz) + it.id * 31, on = it.flash > 0 ? 1 : .6
+  ctx.globalAlpha = a * Z.fill * (on + jit(k) * .4); ctx.fillStyle = Z.glow; ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.lineJoin = 'round'
+  for (let i = 0; i < Z.arcs; i++) {
+    const from = i * Math.PI * 2 / Z.arcs + jit(k + i * 7) * 1.2
+    for (let j = 0; j <= Z.steps; j++) {
+      const u = from + Z.span * j / Z.steps, d = r + (jit(k * 3 + i * 17 + j * 5) - .5) * 2 * Z.jag
+      if (j) ctx.lineTo(it.x + Math.cos(u) * d, it.y + Math.sin(u) * d); else ctx.moveTo(it.x + Math.cos(u) * d, it.y + Math.sin(u) * d)
+    }
   }
+  spark(ctx, a * Z.alpha * on); ctx.globalAlpha = a
+}
+/** 88-TOTEM 전기장에 닿은 적에게 장승 머리에서 번개가 붙는다 */
+function totemBolts(ctx: CanvasRenderingContext2D, s: HaebiRun, it: Structure, h: number) {
+  if (it.flash <= 0) return
+  const Z = V.zap, a = ctx.globalAlpha, r = totemFieldRadius(s.ranks.totem), k = Math.floor(s.t * Z.hz) + it.id, y0 = it.y - h * Z.head
+  let n = 0
+  ctx.beginPath()
+  for (const e of s.enemies) {
+    if (e.hp <= 0 || e.giant || e.flee !== undefined || Math.hypot(e.x - it.x, e.y - it.y) > r + 18) continue
+    const tx = e.x, ty = e.y - 22
+    ctx.moveTo(it.x, y0)
+    for (let j = 1; j < 5; j++) ctx.lineTo(it.x + (tx - it.x) * j / 5 + (jit(k * 5 + e.id * 3 + j) - .5) * 2 * Z.boltJag, y0 + (ty - y0) * j / 5 + (jit(k * 7 + e.id + j * 11) - .5) * 2 * Z.boltJag)
+    ctx.lineTo(tx, ty)
+    if (++n >= Z.bolts) break
+  }
+  if (n) spark(ctx, a * Z.alpha * it.flash / B.flash); ctx.globalAlpha = a
 }
 /** 설치물 하나 (67 다섯) — 발밑(x, y)에서 위로 · 잔해·체력 띠·흙먼지·그림자는 fx-build 가 함께 그린다 */
 export function drawStructure2(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, it: Structure) {
@@ -117,10 +141,8 @@ export function drawStructure2(ctx: CanvasRenderingContext2D, images: Map<string
   }
   if (it.kind === 'totem') {
     if (down) { ctx.globalAlpha = a * B.view.rubbleAlpha; stand(ctx, images.get(ART.totem), it.x, it.y, h, B.view.rubbleSquash); ctx.globalAlpha = a; return }
-    const soul = s.build?.totem ? images.get(SOUL) : undefined
-    if (soul) wisps(ctx, soul, s, it, h, false)
     stand(ctx, images.get(ART.totem), it.x, it.y, h)
-    if (soul) wisps(ctx, soul, s, it, h, true)
+    if (s.build?.totem) totemBolts(ctx, s, it, h)
     if (it.flash > 0) { ctx.globalAlpha = a * it.flash / B.flash * .6; ctx.fillStyle = V.line; ctx.beginPath(); ctx.arc(it.x, it.y - h * .72, h * .16, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = a }
   } else if (it.kind === 'sotdae') {
     // 솟대 — 장대 그림 위에서 새가 가끔 깡충 (화면만)

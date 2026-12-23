@@ -58,7 +58,7 @@ import {
   GOODS, addGood, armCost, buildCost, canBuild, canGuard, draftCost, draftIronCost, draftLimit, draftNeeds, draftPay, goodOf, guardCost, hhGrowth, isCoast, militiaMen, nextBuild, nodeHarvest, nodeYield, nodeSpecials, upkeepOf, riteWhy, riteCost,
   autoFlows, crowdOf, migratePath, fieldMul, homeRoom, inboundOf, inboundRate, isRiverside, placeLimit, placeNodes, workMul,
   goodsWorth,
-  callCost, callLimit, callWhy, canTax, draftWhy, grainAtSeasonEnd, isWoody, shareOpen, stockOf, freeSite, soilOf, isolatedGarrison, homeFoodTarget, monthSupplyDraw, turnRationPrice,
+  callCost, callLimit, callWhy, canTax, draftWhy, grainAtSeasonEnd, isWoody, shareOpen, stockOf, freeSite, soilOf, isolatedGarrison, homeFoodTarget, supplyNetwork, townFood, monthSupplyDraw, turnRationPrice,
 } from '../../realm/economy.ts'
 import { goalReach, goalRoute } from '../../realm/goal.ts'
 import { approachMoves, armyPower, jointWin, matchupHints, movesOf, riverGuideStatus, type Move } from '../../realm/estimate.ts'
@@ -1707,6 +1707,26 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return n
   }
 
+  /** 끊긴 고을에 선 군대 — 몇 달 버티나 (지도 말 위의 쌀 표) */
+  function foodLeft(r: Realm, a: Army, net: Set<string>): { food?: number } {
+    if (a.faction !== me() || isolatedGarrison(r, a, net) === undefined) return {}
+    const f = townFood(r, a.at, net)
+    return f !== null && f.left <= P.realm.foodWarnTurns ? { food: f.left } : {}
+  }
+
+  /** 끊긴 고을의 군량 — 남은 곡식 · 달마다 먹는 것 · 다음에 들어올 것 · 버티는 달, 그리고 푸는 길 (형 12-23) */
+  function townFoodHtml(r: Realm, id: string, brief = false): string {
+    const f = r.nodes[id]?.owner === me() ? townFood(r, id) : null
+    if (f === null || (brief && f.eat <= 0)) return ''
+    const bad = f.eat > 0 && f.left <= P.realm.foodWarnTurns && (f.next === null || f.next.turns > f.left)
+    const cell = (k: string, v: string, cls = ''): string => `<span class="tfc${cls}"><small>${k}</small><b>${v}</b></span>`
+    let h = `<div class="tfood${bad ? ' bad' : ''}"><div class="tfh">${icon(bad ? 'status-famine' : 'good-rice', 'tfi')}<b>${f.eat <= 0 ? tr('tf.cut') : f.left <= 0 ? tr('tf.out') : tr('tf.left', { when: turnsLabel(r, f.left) })}</b></div><div class="tfr">`
+    h += cell(tr('tf.have'), f.grain.toLocaleString('ko-KR'))
+    if (f.eat > 0) h += cell(tr(monthly(r) ? 'tf.eatMonth' : 'tf.eatSeason'), `−${f.eat.toLocaleString('ko-KR')}`, ' dn')
+    h += f.next !== null ? cell(tr('tf.nextIn', { when: turnsLabel(r, f.next.turns) }), `+${f.next.n.toLocaleString('ko-KR')}`, ' up') : cell(tr('tf.next'), tr('tf.none'))
+    return h + `</div>${brief && !bad ? '' : `<p>${tr(f.road ? 'tf.road' : 'tf.land')}${bad ? ` ${tr('tf.fix')}` : ''}</p>`}</div>`
+  }
+
   function grainForArmy(r: Realm, a: Army): number {
     if (isolatedGarrison(r, a) !== undefined) return rationGrainOf(r, a)
     return Math.min(left().grain, rationGrainOf(r, a))
@@ -2304,6 +2324,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const sel = ps !== undefined ? (ps.march?.from ?? ps.at) : sheet?.kind === 'node' || sheet?.kind === 'defense' ? sheet.id : ring
     // 지도에서 바로 움직인다 (형: "다른게임에서는 지도에서 바로 배치 조절하는거 같은데") — 말을 누르고, 밝아진 고을을 누른다
     // 길 위의 군대도 말을 둔다 — 길 가운데쯤에 (형: "내 군대 번예연이 군대가 지도에서 안보임")
+    const net = supplyNetwork(r, me())
     const tokens: MapToken[] = [...sorted(Object.values(r.armies)).filter((a) => a.faction === me()), ...lentToMe(r)].map((a) => {
       const hero = a.hero !== null ? r.heroes[a.hero] : undefined
       const file = hero !== undefined ? faceFile(hero.id) : undefined
@@ -2314,6 +2335,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         army: a.id, node: a.at, men: headcount(forceOf(r, a)), morale: a.morale, sel: armySel.includes(a.id), going: pick[a.id] !== undefined,
         img: file !== undefined ? `${ART}bust/${file}.jpg` : `${ART}icon/${UNIT_ICON[top]}.png`,
         ...(a.faction === me() && a.food === 0 && (a.march !== null || r.nodes[a.at]?.owner !== me() || rationGrainOf(r, a) < turnRationPrice(r, a)) ? { hungry: true } : {}),
+        ...foodLeft(r, a, net),
         ...(a.march !== null ? { march: { from: a.march.from, to: a.march.to, edge: a.march.edge, left: a.march.left } } : {}),
         ...(a.faction !== me() ? { ally: a.faction } : {}),
         // 이번 계절 시킨 일이 없는 우리 군대 — 「명령?」 (길 위 · 떠나기로 함 · 남이 빌려준 군대는 빼고)
@@ -2809,7 +2831,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const ready = a.march === null && p.nodes[a.at]?.owner === me()
       const food = Math.max(0, a.food ?? 0)
       h += `<span class="sb-supply">${icon('good-rice', 'rci')}${tr('sel.rations', { left: turnsLabel(r, food) })} <span class="sb-morale">${tr('sel.morale', { n: Math.round(a.morale * 100) })}</span></span>`
-      h += `<div class="sb-ration-actions"><button class="btn sm" data-act="stock-rations" data-army="${a.id}" data-v="fill"${!ready || food >= homeFoodTarget(p) || grainForArmy(p, a) < turnRationPrice(p, a) ? ' disabled' : ''}>${tr('sel.fill')}</button><button class="btn sm" data-act="stock-rations" data-army="${a.id}" data-v="empty"${!ready || food <= 0 ? ' disabled' : ''}>${tr('sel.empty')}</button></div>`
+      h += `${a.march === null ? townFoodHtml(p, a.at, true) : ''}<div class="sb-ration-actions"><button class="btn sm" data-act="stock-rations" data-army="${a.id}" data-v="fill"${!ready || food >= homeFoodTarget(p) || grainForArmy(p, a) < turnRationPrice(p, a) ? ' disabled' : ''}>${tr('sel.fill')}</button><button class="btn sm" data-act="stock-rations" data-army="${a.id}" data-v="empty"${!ready || food <= 0 ? ' disabled' : ''}>${tr('sel.empty')}</button></div>`
     }
     return h + `</div><button class="sbx" data-act="selclose" aria-label="${tr('sel.unpick')}">✕</button>` + (swap && leadPop === first.id ? leadPickHtml(r, first) : '')
   }
@@ -3390,7 +3412,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const friendlyTown = r.nodes[a.at]?.owner === a.faction
     const supply = local !== undefined ? tr('mc.isolated', { grain: local.localGrain ?? 0 })
       : a.march !== null || !friendlyTown ? tr('mc.fieldFood', { left: turnsLabel(r, a.food ?? 0) }) : tr('mc.supplied')
-    h += `<p class="mute tip">${icon('good-rice', 'rci')}${esc(supply)}</p>`
+    h += local !== undefined && local.owner === me() ? townFoodHtml(r, local.id) : `<p class="mute tip">${icon('good-rice', 'rci')}${esc(supply)}</p>`
     const canArm = a.march === null && r.nodes[a.at]?.owner === me()
     const st = left()
     for (const [k, rows] of Object.entries(kitLines(a)) as Array<[UnitKind, Array<{ tier: Equip; n: number }>]>) {
@@ -3608,6 +3630,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }
 
   /** 이 고을에서 이 병종을 못 뽑는 까닭 — 단추를 죽이지 않고 누르면 이 말과 소리 (위원회 11-04 UX ⑤ · 기병이 골라지고 「군사 0명 뽑기」가 남았다) */
+  /** 이 병종을 여는 건물 (형 12-23 「건물 만들어질 때만 뽑게」) — 말은 말 목장 · 배 지을 나무는 목수 마을 */
+  const UNIT_WORK: Partial<Record<UnitKind, WorkWhat>> = { horse: 'ranch', boat: 'lumber' }
   const unitWhy = (u: UnitKind): string => u === 'horse' ? tr('uw.horse') : u === 'boat' ? tr('uw.boat') : u === 'crossbow' ? tr('uw.crossbow') : tr('uw.none')
   /** 「최대 n」을 막는 것 — 그림 한 칸 · 누르면 한 줄 (위원회 11-04 UX ⑫) */
   const limWhyHtml = (w: 'season' | 'cap' | 'grain' | 'goods', u: UnitKind): string => {
@@ -3641,6 +3665,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         h += `<div class="dbig">`
         for (const u of draftable(n, r, me())) {
           const ul = Math.max(0, Math.min(limAll, draftLimit(r, me(), n.id, u) - done))
+          // 잠긴 병종 — 그것을 여는 건물을 보이고, 이 고을에 지을 수 있으면 마을 안 그 건물로, 아니면 어디에 짓는지 한 줄
+          const wk = UNIT_WORK[u]
+          if (ul <= 0 && limAll > 0 && wk !== undefined) {
+            const here = workOptions(r, n.id).includes(wk) && lvOf(n, wk) === 0
+            h += `<button class="lk" ${here ? `data-act="town-in" data-what="${wk}"` : `data-act="dunit" data-unit="${u}"${noBtn(unitWhy(u))}`} data-node="${n.id}"><img src="${ART}icon/${UNIT_ICON[u]}.png" alt=""><b>${UNIT_NAME[u]}</b><small>${icon(WORKS[wk].icon, 'dlk')}${tr('dc.needWork', { w: WORKS[wk].name })}</small></button>`
+            continue
+          }
           h += `<button class="${u === unit ? 'on' : ''}" data-act="dunit" data-node="${n.id}" data-unit="${u}"${ul <= 0 ? noBtn(unitWhy(u)) : ''}><img src="${ART}icon/${UNIT_ICON[u]}.png" alt=""><b>${UNIT_NAME[u]}</b><small>${ul > 0 ? tr('dc.upTo', { n: ul }) : u === 'horse' ? tr('dc.noHorse') : u === 'boat' ? tr('dc.noWood') : u === 'crossbow' ? tr('dc.frameFull') : tr('dc.cant')}</small></button>`
         }
         h += `</div>`
@@ -6626,6 +6657,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         + `<span>${tr('node.grows')}</span><b>${tr('node.growNext', { per: `${g.per >= 0 ? '+' : ''}${g.per}`, why: g.why.length > 0 ? ` <small>${esc(g.why.map((w) => GROWTH_WHY[w] ?? w).join(' · '))}</small>` : '' })}</b>`
         + `<span>${tr('node.guardPow')}</span><b>${tr('node.levy', { n: militiaMen(r, id), worth: militiaMen(r, id) > 0 ? tr('node.worth', { n: militiaWorth(r, militiaMen(r, id)) }) : '', men })}</b>`
         + `<span>${tr('node.draft')}</span><b>${tr('node.draftMore', { n: draftLimit(r, me(), id) })}</b></div>`
+      h += townFoodHtml(r, id)
       // 고을 형편 · 나는 것 · 고을지기는 접어 둔다 — 제목 줄에 한 줄 요약
       h += fold('stat', tr('node.status', { hh: Math.floor(n.hh).toLocaleString('ko-KR'), n: militiaMen(r, id), men }), status)
       h += fold('yield', tr('node.yields'), nodeYieldHtml(r, id))

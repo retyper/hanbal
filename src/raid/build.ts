@@ -32,7 +32,7 @@ export const rebuildOf = (k: BuildKind) => k === 'tower' ? B.tower.rebuild : k =
  */
 export interface Structure { id: number; kind: BuildKind; x: number; y: number; hp: number; max: number; down: number; cd: number; flash: number; push: number; /** 75-WALL 판에서 놓인 무적이던 네 종류 — 체력이 있다 */ w?: true }
 /** items 선 것(놓인 차례) · nextId · jarXp 항아리가 더 얹어 준 기세(기록) */
-export interface BuildState { items: Structure[]; nextId: number; jarXp: number; /** 88-TOTEM 판 (장승마다 혼불을 날리고 둘레의 잡졸을 모두 끈다) */ totem?: true; /** 80-FENCE5 판 (목책 단계마다 하나 · 다섯까지) */ fence5?: true; /** 67-BUILD2 판 (여덟 종류) */ v2?: true; /** 69-BUILDUP 판 (화력·장전 칸) */ up?: true; /** 처음 낸 69-BUILDUP 판(옛 기록) — HAEBI_BUILDUP.v1 수치 */ upV1?: true; /** 75-WALL 판 (항아리·솟대·봉수대·우물도 체력이 있어 부서진다) */ wall?: true; /** 78-GAP 판 (건물끼리 · 건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다) */ gap?: true; /** 79-FIRM 판 (틈 없음 · 네모 몸 · 밀면 그대로 따라옴 · 잔해는 장수가 다시 세운다 · HAEBI_FIRM · 78-GAP 보다 먼저) */ firm?: true; autoRebuild?: true }
+export interface BuildState { items: Structure[]; nextId: number; jarXp: number; /** 88-TOTEM 판 (장승마다 전기장을 두르고 둘레의 잡졸을 모두 끈다) */ totem?: true; /** 80-FENCE5 판 (목책 단계마다 하나 · 다섯까지) */ fence5?: true; /** 67-BUILD2 판 (여덟 종류) */ v2?: true; /** 69-BUILDUP 판 (화력·장전 칸) */ up?: true; /** 처음 낸 69-BUILDUP 판(옛 기록) — HAEBI_BUILDUP.v1 수치 */ upV1?: true; /** 75-WALL 판 (항아리·솟대·봉수대·우물도 체력이 있어 부서진다) */ wall?: true; /** 78-GAP 판 (건물끼리 · 건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다) */ gap?: true; /** 79-FIRM 판 (틈 없음 · 네모 몸 · 밀면 그대로 따라옴 · 잔해는 장수가 다시 세운다 · HAEBI_FIRM · 78-GAP 보다 먼저) */ firm?: true; autoRebuild?: true }
 export const newBuild = (): BuildState => ({ items: [], nextId: 1, jarXp: 0 })
 
 /** 그 단계에서 서 있는 수 — 1 + extraAt 에 이른 수 (단계 0 이면 0) · 우물만 늘 하나 (단계가 오르면 개수 대신 채우는 몫·쿨타임이 좋아진다) */
@@ -63,8 +63,9 @@ export const beaconShare = (rank: number) => at(B2.beacon.share, B2.beacon.share
 export const catapultEvery = (rank: number) => B2.catapult.every - B2.catapult.everyStep * (rank - 1)
 export const catapultRadius = (rank: number) => at(B2.catapult.radius, B2.catapult.radiusStep, rank)
 export const catapultShare = (rank: number) => at(B2.catapult.share, B2.catapult.shareStep, rank)
-/** 장승 혼불 하나가 그때 잡졸 체력의 몇 몫을 깎나 (88-TOTEM) */
-export const totemStrikeShare = (rank: number) => at(B2.totem.strike.share, B2.totem.strike.shareStep, rank)
+/** 88-TOTEM 장승 전기장 — 한 번에 그때 잡졸 체력의 몇 몫 · 둘레 반지름 */
+export const totemFieldShare = (rank: number) => at(B2.totem.field.share, B2.totem.field.shareStep, rank)
+export const totemFieldRadius = (rank: number) => at(B2.totem.field.radius, B2.totem.field.radiusStep, rank)
 export const totemLineShare = (rank: number) => at(B2.totem.lineShare, B2.totem.lineStep, rank)
 export const jarRadius = (rank: number) => B.jar.radius + B.jar.radiusStep * (rank - 1)
 /** 항아리 둘레에서 쓰러진 적의 기세 배수 */
@@ -83,7 +84,7 @@ export function aggroNear(b: BuildState, body: { x: number; y: number }, id: num
   let best: Structure | undefined, d = Infinity
   for (const it of b.items) {
     const a = aggroOf(it.kind)
-    if (!a || !standing(it) || id % (b.totem && it.kind === 'totem' ? B2.totem.strike.aggroEvery : a.aggroEvery) !== 0) continue
+    if (!a || !standing(it) || id % (b.totem && it.kind === 'totem' ? B2.totem.field.aggroEvery : a.aggroEvery) !== 0) continue
     const n = Math.hypot(body.x - it.x, body.y - it.y)
     if (n < a.aggroR && n < d) { d = n; best = it }
   }

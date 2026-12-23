@@ -1159,13 +1159,13 @@ export function hhGrowth(r: Realm, node: string): { per: number; why: string[] }
   return { per: Math.round(n.hh * (1 + R.hhGrowth * g)) - n.hh, why: [...why, 'fed'] }
 }
 
-/** 국경 안에서 군량을 실어 나를 수 있는 길. 닫힌 나루와 고갯길은 끊긴다. */
-export function supplyNetwork(r: Realm, faction: string): Set<string> {
+/** 국경 안에서 군량을 실어 나를 수 있는 길. 닫힌 나루와 고갯길은 끊긴다 (open 이면 열린 셈). */
+export function supplyNetwork(r: Realm, faction: string, open = false): Set<string> {
   const capital = r.factions[faction]?.capital
   if (capital === undefined || r.nodes[capital]?.owner !== faction) return new Set()
   const links = new Map<string, string[]>()
   for (const ed of Object.values(r.edges)) {
-    if (r.nodes[ed.a]?.owner !== faction || r.nodes[ed.b]?.owner !== faction || blockedWhy(ed, r) !== null) continue
+    if (r.nodes[ed.a]?.owner !== faction || r.nodes[ed.b]?.owner !== faction || (!open && blockedWhy(ed, r) !== null)) continue
     links.set(ed.a, [...(links.get(ed.a) ?? []), ed.b])
     links.set(ed.b, [...(links.get(ed.b) ?? []), ed.a])
   }
@@ -1384,6 +1384,32 @@ export function turnRationPrice(r: Realm, a: Army): number {
   const R = P.realm
   const men = menIn(a.mix) + gluttonMen(r, a.faction, b => b.id === a.id)
   return Math.ceil(men * R.rationPerSoldier * (seasonOf(r) === 'winter' ? R.winterRation : 1) / perSeason(r))
+}
+
+/** 끊긴 고을의 군량 형편 — 화면이 읽는 셈 (형 12-23 「식량이 얼마 남았는지도 얼마나 채워지는지도 모른다」) */
+export interface TownFood {
+  /** 그 고을에 쌓인 곡식 */ readonly grain: number
+  /** 머무는 병사가 한 달(턴)에 먹는 곡식 */ readonly eat: number
+  /** 병사들이 버티는 달(턴) — 든 군량까지 · Infinity 면 먹을 군사가 없다 */ readonly left: number
+  /** 다음에 들어올 곡식(약) 과 그때까지 남은 달(턴) · 한 해 안에 없으면 null */ readonly next: { readonly n: number; readonly turns: number } | null
+  /** 눈·물이 길을 막아서만 끊겼다 (풀리면 이어진다) */ readonly road: boolean
+}
+export function townFood(r: Realm, node: string, connected?: Set<string>): TownFood | null {
+  const n = r.nodes[node]
+  if (n === undefined || n.owner === null || (connected ?? supplyNetwork(r, n.owner)).has(node)) return null
+  const men = Object.values(r.armies).filter((a) => a.faction === n.owner && a.march === null && a.at === node)
+  const eat = men.reduce((s, a) => s + turnRationPrice(r, a), 0)
+  const grain = n.localGrain ?? 0
+  const packed = men.reduce((s, a) => s + (a.food ?? 0) * turnRationPrice(r, a), 0)
+  const step = perSeason(r)
+  const first = seasonEndTurn(r) - r.season + 1
+  let next: TownFood['next'] = null
+  for (let i = 0; i < 4 && next === null; i++) {
+    const s = seasonOf(r, r.season + i * step)
+    const got = goodOf(nodeYield(r, node, s), 'grain') + (s === 'summer' ? nodeHarvest(r, node) : 0)
+    if (got > 0) next = { n: got, turns: first + i * step }
+  }
+  return { grain, eat, left: eat > 0 ? Math.floor((grain + packed) / eat) : Infinity, next, road: supplyNetwork(r, n.owner, true).has(node) }
 }
 
 function rationBuy(r: Realm, a: Army, grain: number, eat: boolean): { add: number; paid: number } {

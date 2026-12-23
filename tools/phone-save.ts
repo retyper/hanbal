@@ -178,7 +178,18 @@ if (kind === 'news') {
   gainXp(next.heroes[g.id]!, 'mu', 40, all); gainXp(next.heroes[w.id]!, 'chi', 3, all)
   Object.assign(report, { lines: all, season: next.season - 1 })
 }
-const quiet = kind === 'fest' && process.env.FEST !== 'card' || kind === 'captive' || kind === 'woo' || kind === 'woo0' || kind === 'pincer' || (kind === 'town' && process.env.TOWN !== 'done') || (kind === 'great' && process.env.GREAT !== 'done') || (kind === 'palace' && process.env.PALACE !== 'done') // 보고 없이 판 위에서 연다
+// 끊긴 고을 — 도읍과 이어지지 않은 우리 고을에 군대가 서 있고 곡식이 얼마 없다 (쌀 표 · 군량 상자 · 형 12-23)
+if (kind === 'cut') {
+  const cap = next.factions[next.player]!.capital
+  const at = Object.values(next.nodes).filter((n) => n.id !== cap && (n.owner === next.player || n.owner === null) && n.kind !== 'sodo' && n.kind !== 'wild').sort((a, b) => Number(b.owner !== null) - Number(a.owner !== null) || (a.id < b.id ? -1 : 1))[0]!
+  at.owner = next.player
+  for (const e of Object.values(next.edges)) if (e.a === at.id || e.b === at.id) delete next.edges[e.id]
+  const base = Object.values(next.armies).find((a) => a.faction === next.player && a.hero !== null) ?? Object.values(next.armies).find((a) => a.faction === next.player)!
+  next.armies['cut-1'] = { ...base, id: 'cut-1', at: at.id, march: null, hero: null, mix: { spear: 60, bow: 30 }, food: 0, foodValue: 0 }
+  at.localGrain = 2
+  console.log('cut', at.name)
+}
+const quiet = kind === 'cut' || kind === 'fest' && process.env.FEST !== 'card' || kind === 'captive' || kind === 'woo' || kind === 'woo0' || kind === 'pincer' || (kind === 'town' && process.env.TOWN !== 'done') || (kind === 'great' && process.env.GREAT !== 'done') || (kind === 'palace' && process.env.PALACE !== 'done') // 보고 없이 판 위에서 연다
 // FENCE=1 — 우리 고을마다 목책을 두르고 곳간을 채운다 (함정 단추)
 if (process.env.FENCE !== undefined) {
   for (const n of Object.values(next.nodes)) if (n.owner === next.player && !n.tags.includes('palisade')) next.nodes[n.id] = { ...n, tags: [...n.tags, 'palisade'] }

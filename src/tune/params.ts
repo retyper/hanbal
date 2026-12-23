@@ -813,8 +813,8 @@ export const HAEBI_BUILD = {
  * 놓기·남기·막기·밀기·3·5단계에 하나 더는 HAEBI_BUILD 와 같다 (ahead 장수 앞 거리 · r 몸 반지름). 체력이 있는 것은 (hp + hpStep × (단계−1)) × 판의 위협 배수 · 무너지면 rebuild 초 잔해 뒤 다시 선다.
  * 장승 totem: 망루보다 세게 끈다 — 붙어 싸우는 잡졸 가운데 id 가 aggroEvery 의 배수(둘에 하나)가 aggroR 안이면 장승을 친다 (닿는 여유 touch · 몸 피해 × bite / 초).
  *   장승이 둘 넘게 서면 저마다 가장 가까운 장승과 「혼줄」로 이어진다 (link px 안) · 줄 반폭 lineW 안에 든 적은 초마다 그때 잡졸 체력 × (lineShare + lineStep × (단계−1)) 를 잃고 lineSlowT 초 동안 빠르기가 lineSlow 배.
- *   strike 88-TOTEM 판(형 12-23 「한 개만 있을 때도 다가오는 적에게 자동으로 피해 · 둘일 때도 장승마다 · 어그로도」): 장승마다 every 초(맹공·장전으로 짧아짐)에 range 안의 가까운 적 n 마리에게 혼불을 하나씩 날린다
- *   (피해 그때 잡졸 체력 × (share + shareStep × (단계−1)) · 빠르기 speed · 꺾임 turn 라디안/초 · 처음 벌어지는 각 fan) · 끌림은 aggroEvery(1 = 둘레의 잡졸 모두)
+ *   field 88-TOTEM 판(형 12-23 「투사체 말고 전기장처럼 닿으면 데미지」): 장승마다 둘레 radius + radiusStep × (단계−1) 안에 닿은 적 모두가 every 초(맹공·장전으로 짧아짐)마다
+ *   그때 잡졸 체력 × (share + shareStep × (단계−1)) 를 잃는다 · 끌림은 aggroEvery(1 = 둘레의 잡졸 모두)
  * 솟대 sotdae: 무적 · 둘레 radius + radiusStep × (단계−1) 안의 적이 slow + slowStep × (단계−1) 만큼 느려진다 (가장 센 것 하나만 · 혼줄 느려짐과도 겹치지 않는다).
  * 봉수대 beacon: 무적 · every − everyStep × (단계−1) 초마다 연기를 올리고, 장수 화면에서 cluster px 안에 적이 가장 많이 뭉친 곳에 delay 초 뒤 화살비 (금빛 표식 먼저 · 둘레 radius + radiusStep × (단계−1) · 피해 그때 잡졸 체력 × (share + shareStep × (단계−1))).
  * 투석기 catapult: 망루처럼 체력이 있고 끌린다 (aggroR · 셋에 하나) · every − everyStep × (단계−1) 초마다 minRange~range 안에서 cluster px 안에 적이 가장 많은 곳(같으면 먼 곳)으로 바위를 던진다
@@ -839,14 +839,14 @@ export const HAEBI_BUILD = {
  */
 export const HAEBI_BUILD2 = {
   totem: { ahead: 80, r: 22, hp: 640, hpStep: 220, rebuild: 12, aggroR: 190, aggroEvery: 2, touch: 6, bite: 1, link: 420, lineW: 16, lineShare: .45, lineStep: .15, lineSlow: .55, lineSlowT: .6,
-    strike: { aggroEvery: 1, every: 1.2, range: 200, n: 3, share: .24, shareStep: .08, speed: 330, turn: 14, life: 1.4, radius: 12, fan: .9 } },
+    field: { aggroEvery: 1, every: .4, radius: 92, radiusStep: 9, share: .16, shareStep: .05 } },
   sotdae: { ahead: 70, r: 12, radius: 150, radiusStep: 15, slow: .25, slowStep: .06 },
   beacon: { ahead: 90, r: 26, every: 8, everyStep: .6, delay: 1, cluster: 120, radius: 115, radiusStep: 10, share: 1, shareStep: .3 },
   catapult: { ahead: 100, r: 32, hp: 320, hpStep: 110, rebuild: 12, aggroR: 140, aggroEvery: 3, touch: 6, bite: 1, every: 5.5, everyStep: .4, minRange: 170, range: 640, cluster: 110, flight: 1.1, radius: 125, radiusStep: 10, share: 1.3, shareStep: .35 },
   well: { ahead: 70, r: 26, radius: 120, radiusStep: 12, share: .25, shareStep: .09, cool: 30, coolStep: 3.5, time: 5, pulse: 1, buffMul: .4 },
   view: {
     h: { totem: 92, sotdae: 84, beacon: 92, catapult: 104, well: 40 }, shadow: 1.1,
-    wisp: { size: 26, fly: 34, orbit: 30, squash: .38, hz: .45, bob: 5, at: .62, back: .5, ring: '#9fe8ff', ringAlpha: .3, ringFill: .05 },
+    zap: { glow: '#4fb8ff', core: '#e8fbff', glowW: 7, coreW: 1.8, alpha: .8, fill: .15, arcs: 6, span: .8, steps: 7, jag: 7, hz: 14, bolts: 6, boltJag: 9, head: .72 },
     line: '#9fe8ff', lineW: 4, lineAlpha: .55, lineGlow: 12,
     sotdaeRing: '#d8f0ff', sotdaeAlpha: .22, wellRing: '#7fc8ff', wellAlpha: .3, wellFill: .08, wellCold: .35,
     water: { full: '#3f9fd6', shine: '#d6f4ff', dry: '#120d09', glow: .5 },
@@ -6045,6 +6045,7 @@ export const SPEC = {
     buildMoatGrain: k(60, 0, 400, 5, '해자 — 곡식 (일손)'),
     boatWood: k(0.1, 0, 1, 0.01, '수군 한 명을 뽑는 데 드는 나무 (배)'),
     settleWood: k(0.02, 0, 0.5, 0.005, '개척 — 옮기는 가호 하나당 나무 (집 짓기)'),
+    foodWarnTurns: k(3, 0, 12, 1, '떨어진 고을의 군량: 이만큼(턴) 아래로 남으면 지도 말 위에 쌀 표'),
     horsePerRider: k(1, 0, 3, 0.5, '기병 한 명을 뽑는 데 드는 말'),
     worthSalt: k(1.5, 0.1, 10, 0.1, '교역 — 소금 하나가 곡식 몇의 값인가'),
     worthWood: k(0.5, 0.1, 10, 0.1, '교역 — 나무 하나가 곡식 몇의 값인가'),

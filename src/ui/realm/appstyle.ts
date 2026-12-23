@@ -961,7 +961,13 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .selbar .sb-morale { margin-left: 6px; color: #f5d59a; }
 .ap .selbar .sb-ration-actions { display: flex; gap: 6px; margin-top: 3px; }
 .ap .selbar .sb-ration-actions .btn { white-space: nowrap; min-height: 36px; }
-.ap .food-alert { position: absolute; top: -3px; right: -4px; z-index: 5; display: grid; place-items: center; width: 17px; height: 17px; border: 1px solid #ffd7a5; border-radius: 50%; background: #83261b; color: #fff4ce; font: 900 12px/1 system-ui; pointer-events: none; }
+.ap .food-alert { position: absolute; top: -8px; right: -10px; z-index: 5; display: flex; align-items: center; gap: 1px; height: 18px; padding: 0 5px 0 2px; border: 1px solid #d9a852; border-radius: 9px; background: #3a2a14; color: #ffe2a0; font: 800 12px/1 system-ui; pointer-events: none; }
+.ap .food-alert img { width: 14px; height: 14px; object-fit: contain; animation: none; }
+.ap .food-alert.out { border-color: #ffb09a; background: #83261b; color: #fff4ce; }
+.ap .tfood { width: 100%; margin: 6px 0; } .ap .selbar .tfood { max-width: 430px; } .ap .tfood .tfh { display: flex; align-items: center; gap: 6px; font-size: 15px; } .ap .tfood.bad .tfh b { color: #ff9d80; }
+.ap .tfood .tfi, .ap .selbar .tfood .tfi { width: 22px; height: 22px; object-fit: contain; }
+.ap .tfood .tfr { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 3px 0; } .ap .tfood .tfc { display: flex; flex-direction: column; } .ap .tfood .tfc small { font-size: 12px; color: var(--mute); } .ap .tfood .tfc b { font-size: 16px; }
+.ap .tfood .tfc.dn b { color: #ff9d80; } .ap .tfood .tfc.up b { color: #a8dc8c; } .ap .tfood p { margin: 2px 0 0; font-size: 13px; color: var(--mute); }
 .ap .selbar .sbt b { display: flex; align-items: center; gap: 6px; }
 .ap.sel-open .selbar { display: flex; } .ap.sheet-open .selbar { display: none; }
 .ap .selbar .sbf { display: flex; } .ap .selbar .sbface { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid #ffd27a; margin-right: -8px; background: #3a2c1e; display: block; }
@@ -1534,6 +1540,8 @@ export const UI_CSS = `
 /* 못 하는 단추(noBtn · aria-disabled) — 예전 :disabled 꼴 그대로 흐리게. 누르면 까닭과 소리 (위원회 11-04 UX ④ · disabled 는 눌러도 아무 일 없었다) */
 .ap button[aria-disabled="true"]:not(.btn):not(.nrb):not(.limwhy):not(.dfb.done) { opacity: .45; cursor: var(--cur-def, default); }
 .ap .draftc.big .dbig button[aria-disabled="true"] { opacity: .45; }
+.ap .draftc.big .dbig button.lk { opacity: 1; } .ap .draftc.big .dbig button.lk > img { opacity: .4; }
+.ap .draftc.big .dbig button.lk { position: relative; } .ap .draftc.big .dbig button.lk small { max-width: 100%; text-align: center; color: #f0c878; } .ap .draftc.big .dbig button.lk small img { position: absolute; right: 8px; top: 6px; width: 30px; height: 30px; object-fit: contain; }
 .ap .btn.sm { border-width: 7px 9px; border-image-width: 7px 9px; padding: 1px 4px; }
 .ap .btn.wide { padding: 7px 8px; } .ap .btn.big { padding: 7px 18px; }
 .ap .btn.pri.men { filter: hue-rotate(-28deg) saturate(1.25); } .ap .btn.pri.home, .ap .btn.pri.move { filter: saturate(.85); }

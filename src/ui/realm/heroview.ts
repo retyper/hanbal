@@ -7,6 +7,7 @@
 import { STAT_NAME, spanLabel, turnsLabel } from '../../realm/data/prose.ts'
 import { GRADE_COLOR, GRADE_NAME, TRAIT } from '../../realm/data/traits.ts'
 import { armyOfHero, bondOf, bondTier, heroArt, honeyLeft, isRuler, levelOf, levelStat, levelXp } from '../../realm/heroes.ts'
+import { earnedOf } from '../../realm/drill.ts'
 import { ART_DOES, ART_ICON, ART_NAME } from './battlefield.ts'
 import type { GrowStat, Hero, Realm } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
@@ -292,6 +293,9 @@ export function growthHtml(r: Realm, h: Hero): string {
   const up = levelStat(h)
   s += `<div class="grow"><div class="lvh" data-tip="${tr('hv.xpTip')}"><b class="lvn">Lv ${levelOf(h)}</b>${xpBar(h)}</div>`
   if (up !== null) s += `<p class="lvnx">${tr('hv.nextStep', { stat: STAT_NAME[up] })}</p>`
+  const drill = h.drill?.lv ?? 0, merit = earnedOf(r, h.id)
+  s += `<p class="mute">${tr('hv.lvFrom', { run: levelOf(h) - 1 - drill, drill })}</p>`
+  if (r.region !== 'tutorial') s += `<p class="mute">${tr('hv.lvKeep', { n: merit })}</p>`
   return s + `</div>`
 }
 

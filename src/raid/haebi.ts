@@ -24,7 +24,7 @@ import { newWide, newBreachWide, fieldBounds, worldBounds, stepGate, simView, ri
 import { HAEBI_BUILD as BU, HAEBI_CAP as CP, HAEBI_FIRM as FM } from '../tune/params.ts'
 import { HAEBI_BREAKABLE as HW, HAEBI_BUILD2 as B2, HAEBI_BOSS_CHEST as BC, HAEBI_BUILDUP as B3, HAEBI_CAP60 as C60, HAEBI_BOSS_DUEL as BD, HAEBI_BOSS_HIT as BH, HAEBI_PACE as PC, HAEBI_SHORT_RUN as SR, HAEBI_JINWI_TALE as JT, HAEBI_GAP as GP } from '../tune/params.ts'
 import { addStatus, tickStatuses, type Status } from './status.ts'
-import { BUILD_KINDS, ALL_BUILD_KINDS, isBuild2Kind, hasHp, bearsHp, wallTouching, rebuildOf, aggroOf, aggroNear, sotdaeRadius, sotdaeSlow, wellRadius, wellShare, wellCool, beaconEvery, beaconRadius, beaconShare, catapultEvery, catapultRadius, catapultShare, totemLineShare, totemStrikeShare, segmentDistance, totemLinks, isBuildKind, newBuild, buildUnits, buildSpot, towerShare, towerFire, buildHp, standing, bodyR, pushOutOfBuild, touchingBuild, separateBuild, separateFirm, boxGap, pushBoxOut, fixTarget, gapBuild, fenceTouching, jarBonusAt, BUILD_UPS, isBuildUp, FIRE_KINDS, TIMED_KINDS, firepowerMul, reloadInterval, type BuildKind, type BuildState } from './build.ts'
+import { BUILD_KINDS, ALL_BUILD_KINDS, isBuild2Kind, hasHp, bearsHp, wallTouching, rebuildOf, aggroOf, aggroNear, sotdaeRadius, sotdaeSlow, wellRadius, wellShare, wellCool, beaconEvery, beaconRadius, beaconShare, catapultEvery, catapultRadius, catapultShare, totemLineShare, totemFieldShare, totemFieldRadius, segmentDistance, totemLinks, isBuildKind, newBuild, buildUnits, buildSpot, towerShare, towerFire, buildHp, standing, bodyR, pushOutOfBuild, touchingBuild, separateBuild, separateFirm, boxGap, pushBoxOut, fixTarget, gapBuild, fenceTouching, jarBonusAt, BUILD_UPS, isBuildUp, FIRE_KINDS, TIMED_KINDS, firepowerMul, reloadInterval, type BuildKind, type BuildState } from './build.ts'
 
 /**
  * 장수 열전 — 다이센카식 20분 판 (11-16 형: 「스테이지·판 밖 상점·휘장 · 무기 10단계 · 적 단계업」).
@@ -72,7 +72,7 @@ export const POWERS: Record<Power, { name: string; icon: string; max: number; co
   tower: { name: '화살 망루', icon: '樓', max: BU.max, color: '#e8b46a', desc: '장수 앞에 망루가 서서 가까운 적에게 화살을 쏩니다. 몸으로 밀어 옮길 수 있고, 3단계와 5단계에 하나씩 더 섭니다' },
   fence: { name: '목책 바리케이드', icon: '柵', max: BU.max, color: '#c98f5a', desc: '장수 앞에 목책이 섭니다. 적은 지나가지 못하고 멈춰 서서 목책을 부수며, 부서져도 잠시 뒤 다시 섭니다' },
   // ── 67-BUILD2 설치 갈래 다섯 (규칙이 켜진 판에만 카드·나무에 나온다) ──
-  totem: { name: '장승', icon: '將', max: BU.max, color: '#d9a46a', desc: '장승이 다가오는 적을 끌어모으고 혼불을 날려 공격합니다. 장승 둘 사이에 이어진 혼줄을 지나는 적은 다치고 느려집니다' },
+  totem: { name: '장승', icon: '將', max: BU.max, color: '#d9a46a', desc: '장승이 다가오는 적을 끌어모으고 전기장에 닿은 적을 지집니다. 장승 둘 사이에 이어진 혼줄을 지나는 적은 다치고 느려집니다' },
   sotdae: { name: '솟대', icon: '鳥', max: BU.max, color: '#cfe6f5', desc: '장수 앞에 솟대가 섭니다. 둘레에 들어온 적이 느려집니다' },
   beacon: { name: '봉수대', icon: '烽', max: BU.max, color: '#ff9a5a', desc: '장수 앞에 봉수대가 섭니다. 때마다 연기를 올려 적이 가장 많이 뭉친 곳에 화살비를 부릅니다' },
   catapult: { name: '투석기', icon: '石', max: BU.max, color: '#c8a070', desc: '장수 앞에 투석기가 섭니다. 멀리 뭉친 적에게 큰 바위를 던지고, 부서지면 잠시 뒤 다시 섭니다' },
@@ -222,7 +222,7 @@ export interface ChestJackpot { count: number; picks: Pick[]; opened: Combo[]; b
 export interface BreachTent { x: number; y: number; line: number; cd: number; id: number; burntAt?: number }
 /** 83-BREACH 판 — 막사들 · 성주가 나온 초 · 성주가 문을 안에서 부수고 나왔나(midAt) · 불가사리가 나올 초 */
 export interface BreachState { tents: BreachTent[]; midAt?: number; forced?: true; giantAt?: number }
-export interface Missile { /** 88-TOTEM 장승 혼불이 쫓는 적 */ aim?: number; x: number; y: number; vx: number; vy: number; life: number; kind: 'gale' | 'ember' | 'shard' | 'enemy' | 'arrow' | 'rain' | 'javelin' | 'wave' | 'barrage' | 'stone' | 'flame' | 'knife' | 'soul' | 'hurl' | 'pebble' | 'skip' | 'boulder' | 'tower' | 'totem' | 'signal' | 'lob' | 'lash' | 'lasso'; damage: number; radius: number; hit: number[]; angle: number; tx: number; ty: number; gen?: number; source?: number; championShot?: boolean;
+export interface Missile { x: number; y: number; vx: number; vy: number; life: number; kind: 'gale' | 'ember' | 'shard' | 'enemy' | 'arrow' | 'rain' | 'javelin' | 'wave' | 'barrage' | 'stone' | 'flame' | 'knife' | 'soul' | 'hurl' | 'pebble' | 'skip' | 'boulder' | 'tower' | 'signal' | 'lob' | 'lash' | 'lasso'; damage: number; radius: number; hit: number[]; angle: number; tx: number; ty: number; gen?: number; source?: number; championShot?: boolean;
   /** 58-KITS: big = 큰 한 방(겨눔 화살 · 셋째 칼 반달 · 모두 꿰뚫음 · 벽력이 튐) · landed = 떨어져 박힌 질풍 도끼 · tick = 박힌 도끼가 다시 치기까지 · ember 의 source = 부적이 붙은 적 */
   big?: boolean; landed?: boolean; tick?: number }
 /** 58-KITS 땅에 남는 것 — crack 산 가르기(갈라진 땅) · wall 창벽(가로 창날 줄) · (x,y) 에서 (cos,sin) 쪽 · 남은 life · 다음 치기까지 tick */
@@ -359,7 +359,7 @@ export const BUILD2_RULES = '67-BUILD2' as const
 export const BUILDUP_RULES = '69B-BUILDUP' as const
 /** 새 판이 쓰는 「목책은 단계마다 하나 · 다섯까지」 규칙 (형 11-30) */
 export const FENCE5_RULES = '80-FENCE5' as const
-/** 새 판이 쓰는 「장승마다 혼불로 친다」 규칙 (67-BUILD2 위에 얹는다 · 형 12-23) */
+/** 새 판이 쓰는 「장승마다 전기장」 규칙 (67-BUILD2 위에 얹는다 · 형 12-23) */
 export const TOTEM_RULES = '88-TOTEM' as const
 /** 81-THORN 되받아치기는 몸으로 부딪힌 적에게 피해 (12-08 형 「특수기술 작게 터지는 건 아예 없애야」 · 옛 기록은 옛 비기 터짐으로 재생) */
 export const THORN_RULES = '81-THORN' as const
@@ -1139,7 +1139,7 @@ const SPEED: Partial<Record<Missile['kind'], number>> = { pebble: 0, skip: C.ski
 const LIFE: Partial<Record<Missile['kind'], number>> = { pebble: C.slingFlight, enemy: C.enemyShotLife, skip: C.skipLife, boulder: C.boulderLife, arrow: C.bowLife, javelin: C.javelinLife, wave: C.waveLife, rain: C.rainDelay, barrage: C.barrageDelay, stone: M.lobDelay, flame: M.flameLife, knife: C.knifeLife, soul: C.soulLife, hurl: M.hunterLife, tower: BU.tower.life0 }
 /** 투사체 종류의 처음 수명(초) — 보는 쪽이 발사 직후 손끝 보정을 잴 때 같은 값을 쓴다 */
 export const missileLife = (kind: Missile['kind']) => LIFE[kind] ?? C.galeLife
-const RADIUS: Partial<Record<Missile['kind'], number>> = { skip: 14, boulder: C.boulderRadius, gale: 25, wave: C.waveRadius, javelin: 16, arrow: 10, barrage: C.barrageRadius, stone: M.lobRadius, flame: M.flameRadius, knife: 12, soul: 16, tower: BU.tower.radius, totem: B2.totem.strike.radius }
+const RADIUS: Partial<Record<Missile['kind'], number>> = { skip: 14, boulder: C.boulderRadius, gale: 25, wave: C.waveRadius, javelin: 16, arrow: 10, barrage: C.barrageRadius, stone: M.lobRadius, flame: M.flameRadius, knife: 12, soul: 16, tower: BU.tower.radius }
 function shoot(s: HaebiRun, kind: Missile['kind'], angle: number, damage: number, x = s.x, y = s.y, tx = x, ty = y, gen = 0) {
   if (s.shots.length >= C.maxShots) return undefined
   const speed = SPEED[kind] ?? C.galeSpeed
@@ -1149,7 +1149,7 @@ function shoot(s: HaebiRun, kind: Missile['kind'], angle: number, damage: number
 }
 /** 한 번 꿰뚫고 멈추는 수 — 도끼 묶음(gale·shard)은 예전 그대로 */
 function pierce(s: HaebiRun, b: Missile) {
-  if (b.kind === 'tower' || b.kind === 'totem') return 1   // 65-BUILD 망루 화살은 첫 적에서 멈춘다
+  if (b.kind === 'tower') return 1   // 65-BUILD 망루 화살은 첫 적에서 멈춘다
   if (b.big && b.kind === 'arrow') return Infinity   // 58-KITS 겨눔 화살 · 일제 사격
   if (b.kind === 'knife') return C.knifePierce + Math.floor(s.ranks.knife / 3)
   if (b.kind === 'soul') return 1
@@ -2339,22 +2339,22 @@ function denseSpot(s: HaebiRun, ok: (e: Mob) => boolean, cluster: number, from?:
   }
   return best
 }
-/** 88-TOTEM 장승 — 둘레의 가까운 적 n 마리에게 혼불을 하나씩 (장승마다 · 거리 같으면 먼저 나온 적) */
+/** 88-TOTEM 장승 — 전기장에 닿은 적 모두를 every 초마다 지진다 (장승마다) */
 function totemStep(s: HaebiRun, it: Structure, dt: number, tempo: number) {
-  const S = B2.totem.strike
   it.cd -= dt
   if (it.cd > 0) return
-  const picked: number[] = []
-  for (let i = 0; i < S.n; i++) {
-    const t = nearest(s, it.x, it.y, picked, S.range)
-    if (!t) break
-    picked.push(t.id)
-    const at = aimAt(t, it.x, it.y), a = Math.atan2(at.y - it.y, at.x - it.x) + (i === 0 ? 0 : i % 2 ? S.fan : -S.fan)
-    const m = shoot(s, 'totem', a, mobHp(s) * totemStrikeShare(s.ranks.totem) * fireMul(s), it.x, it.y)
-    if (m) { m.aim = t.id; m.life = S.life; m.vx = Math.cos(a) * S.speed; m.vy = Math.sin(a) * S.speed }
+  const rank = s.ranks.totem, r = totemFieldRadius(rank), damage = mobHp(s) * totemFieldShare(rank) * fireMul(s)
+  let touched = false
+  BUILD_TALLY.src = true
+  for (const e of [...s.enemies]) {
+    if (e.hp <= 0 || e.flee !== undefined) continue
+    const at = aimAt(e, it.x, it.y)
+    if (Math.hypot(at.x - it.x, at.y - it.y) > r + (e.giant ? 0 : mobRadius(e))) continue
+    hit(s, e, damage, false, { x: it.x, y: it.y }); touched = true
   }
-  if (!picked.length) { it.cd = 0; return }
-  it.cd = reloadIv(s, S.every / tempo); it.flash = BU.flash
+  BUILD_TALLY.src = false
+  if (!touched) { it.cd = 0; return }
+  it.cd = reloadIv(s, B2.totem.field.every / tempo); it.flash = BU.flash
 }
 /** 67-BUILD2 봉수대 — 장수 화면에서 가장 뭉친 곳에 delay 초 뒤 화살비 (금빛 표식이 먼저) */
 function beaconStep(s: HaebiRun, it: Structure, dt: number, tempo: number) {
@@ -2755,7 +2755,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
   if (s.palisade) for (const e of s.enemies) if (e.hp > 0 && !e.giant) wallSettle(s.palisade, e, mobRadius(e))
   // Iterate a snapshot: splitting missiles are simulated starting on the next tick.
   for (const b of [...s.shots]) {
-    BUILD_TALLY.src = b.kind === 'tower' || b.kind === 'totem' || b.kind === 'signal' || b.kind === 'lob'
+    BUILD_TALLY.src = b.kind === 'tower' || b.kind === 'signal' || b.kind === 'lob'
     const from = { x: b.x, y: b.y }
     const travel = b.championShot ? Math.max(0, Math.min(dt, b.life)) : dt
     b.x += b.vx * travel; b.y += b.vy * travel; b.life -= dt
@@ -2862,12 +2862,6 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
         const t = nearest(s, b.x, b.y)
         if (t) { const want = Math.atan2(aimAt(t, b.x, b.y).y - b.y, aimAt(t, b.x, b.y).x - b.x); let turn = want - b.angle; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); b.angle += Math.max(-C.soulTurn * dt, Math.min(C.soulTurn * dt, turn)); b.vx = Math.cos(b.angle) * C.soulSpeed; b.vy = Math.sin(b.angle) * C.soulSpeed }
       }
-      if (b.kind === 'totem') {
-        // 88-TOTEM 장승 혼불: 고른 적을 쫓는다 (먼저 쓰러졌으면 가까운 적으로)
-        const S = B2.totem.strike, t = s.enemies.find(e => e.id === b.aim && e.hp > 0) ?? nearest(s, b.x, b.y)
-        if (t) { const at = aimAt(t, b.x, b.y), want = Math.atan2(at.y - b.y, at.x - b.x) - b.angle; b.angle += Math.max(-S.turn * dt, Math.min(S.turn * dt, Math.atan2(Math.sin(want), Math.cos(want)))) }
-        b.vx = Math.cos(b.angle) * S.speed; b.vy = Math.sin(b.angle) * S.speed
-      }
       if (b.kind === 'wave' && !b.gen && b.life <= 0 && s.combos.includes('splitwave')) for (const turn of [-.6, .6]) shoot(s, 'wave', b.angle + turn, b.damage * C.splitDamage * cp(s, 'splitwave'), b.x, b.y, b.x, b.y, 1)
       for (const e of s.enemies) {
         if (e.hp <= 0 || b.hit.includes(e.id)) continue
@@ -2884,7 +2878,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
         const weapon = s.representativeImpact ? missileImpactWeapon[b.kind] : undefined
         hit(s, e, b.damage * (e.kind === 'shield' ? M.shieldBlock : 1), true, { x: b.x - b.vx * dt, y: b.y - b.vy * dt }, contact ?? undefined, false, primaryShotDirection(b), weapon ? { weapon, angle: Math.atan2(b.vy, b.vx) } : undefined)
         b.hit.push(e.id)
-        if (s.kits && b.kind !== 'tower' && b.kind !== 'totem') addOns(s, [e], !!b.big)
+        if (s.kits && b.kind !== 'tower') addOns(s, [e], !!b.big)
         if (b.kind === 'boulder' && e.hp > 0 && !steady(e)) { const v = Math.hypot(b.vx, b.vy) || 1; pushMob(s, e, b.vx / v * C.boulderKnock, b.vy / v * C.boulderKnock) }
         if (b.kind === 'skip') {
           // 연환석: 맞힌 적 곁의 다음 적으로 튄다 · 진탕격이면 멈춰 세운다 (두목·정예·철갑·곰은 버틴다)
