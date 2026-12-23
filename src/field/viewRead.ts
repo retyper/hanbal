@@ -18,7 +18,7 @@ export interface VHero { side: 0 | 1; id: string; u: number; v: number; stun: nu
 /** 바닥에 놓인 조각 (목책 마디·문) — 칸 단위 · hp 0 이하면 부서진 것 */
 export interface VPiece { owner?: 0 | 1; id: number; kind: 'stake' | 'gate' | 'moat'; u0: number; v0: number; u1: number; v1: number; hp: number; maxHp: number; open?: boolean; weak?: true }
 /** 방금 돈 틱에 난 부딪힘·무너짐·활 한 번 (kind impact 처음 맞물림 · rout 사기가 꺾임 · volley 활이 쏨 · how 는 impact 의 상성 구분 · 0 보통 1 맞음 2 막힘 · 없으면 0) */
-export interface VEvent { officer?: import('./types.ts').FieldOfficer; direct?: 1; downhill?: 1; kind: 'duo' | 'trap' | 'reinf' | 'impact' | 'rout' | 'volley' | 'omen' | 'flankHit' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroSkill' | 'heroDown' | 'heroBash' | 'officerSupport'; side: 0 | 1; id: number; u: number; v: number; n: number; how: number; to: number; pts: { u: number; v: number }[]; r: number }
+export interface VEvent { officer?: import('./types.ts').FieldOfficer; direct?: 1; downhill?: 1; kind: 'duo' | 'trap' | 'stone' | 'reinf' | 'impact' | 'rout' | 'volley' | 'omen' | 'flankHit' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroSkill' | 'heroDown' | 'heroBash' | 'officerSupport'; side: 0 | 1; id: number; u: number; v: number; n: number; how: number; to: number; pts: { u: number; v: number }[]; r: number }
 /** 친 대 id(장수면 -1) · 맞은 대 id · 줄어든 사람 수 · 종류 */
 export interface VLoss { from: number; to: number; n: number; how: number }
 /** 편마다 깎인 사기의 까닭별 몫 (천분율 × 사람 · 그 편 menMax 합으로 나누면 깎인 사기 천분율) */
@@ -50,6 +50,8 @@ export interface VModel {
   heroes: VHero[]
   pieces: VPiece[]
   /** 놓인 함정 — share 는 남은 몫(0~1) */
+  /** 투석기 — ready 자리 잡은 몫 · crew 남은 사람 몫 · shot 떨어질 자리와 날아간 몫(0~1) */
+  engines?: { side: 0 | 1; u: number; v: number; ready: number; crew: number; shot: { u: number; v: number; at: number; land: number } | null }[]
   traps?: { kind: 'pit' | 'caltrop'; owner: 0 | 1; u: number; v: number; sprung: boolean; share: number }[]
   end: string | null
   winner: number
@@ -118,7 +120,7 @@ function tickEvents(s: FieldState): VEvent[] {
   const ev = s.log.events
   for (let i = ev.length - 1; i >= 0 && ev[i]!.tick >= s.tick - 1; i--) {
     const e = ev[i]!
-    if (e.kind === 'trap' || e.kind === 'impact' || e.kind === 'rout' || e.kind === 'volley' || e.kind === 'omen' || e.kind === 'flankHit' || e.kind === 'artHit' || e.kind === 'sideBreak' || e.kind === 'stand' || e.kind === 'regroup' || e.kind === 'heroSkill' || e.kind === 'heroDown' || e.kind === 'heroBash' || e.kind === 'reinf' || e.kind === 'officerSupport' || e.kind === 'duo') out.push({ ...(e.officer ? { officer: {...e.officer} } : {}), ...(e.direct ? { direct: e.direct } : {}), ...(e.downhill ? { downhill: e.downhill } : {}), kind: e.kind, side: e.side, id: e.id, u: e.u, v: e.v, n: e.n, how: e.how ?? 0, to: e.to ?? -1, pts: e.pts === undefined ? [] : e.pts.map(p => ({ u: p.u, v: p.v })), r: e.r ?? 0 })
+    if (e.kind === 'trap' || e.kind === 'stone' || e.kind === 'impact' || e.kind === 'rout' || e.kind === 'volley' || e.kind === 'omen' || e.kind === 'flankHit' || e.kind === 'artHit' || e.kind === 'sideBreak' || e.kind === 'stand' || e.kind === 'regroup' || e.kind === 'heroSkill' || e.kind === 'heroDown' || e.kind === 'heroBash' || e.kind === 'reinf' || e.kind === 'officerSupport' || e.kind === 'duo') out.push({ ...(e.officer ? { officer: {...e.officer} } : {}), ...(e.direct ? { direct: e.direct } : {}), ...(e.downhill ? { downhill: e.downhill } : {}), kind: e.kind, side: e.side, id: e.id, u: e.u, v: e.v, n: e.n, how: e.how ?? 0, to: e.to ?? -1, pts: e.pts === undefined ? [] : e.pts.map(p => ({ u: p.u, v: p.v })), r: e.r ?? 0 })
   }
   return out.reverse()
 }
@@ -160,6 +162,7 @@ export function readField(s: FieldState): VModel {
     grpWhyTick: [s.grpWhyTick[0], s.grpWhyTick[1], s.grpWhyTick[2]],
     ...(s.map.defense?{objective:{...s.map.defense,status:captureStatus(s),progress:(s.capture??0)/(P.field.captureSec*P.field.hz),left:Math.max(0,P.field.defenseLimitSec-s.tick/P.field.hz)}}:{}),
     pieces: s.map.pieces.map(p => ({ owner: p.owner, id: p.id, kind: p.kind, u0: p.u0, v0: p.v0, u1: p.u1, v1: p.v1, hp: p.hp, maxHp:p.maxHp??p.hp, open:p.open===true, ...(p.weak ? { weak: true as const } : {}) })),
+    ...(s.engines ? { engines: s.engines.map(e => ({ side: e.side, u: e.u, v: e.v, ready: Math.min(1, e.set / Math.max(1, P.field.engineSetSec * P.field.hz)), crew: e.crew / (P.field.engineCrew * 1000), shot: e.shot ? { u: e.shot.u, v: e.shot.v, at: e.shot.at, land: e.shot.land } : null })) } : {}),
     ...(s.map.traps ? { traps: s.map.traps.map(t => ({ kind: t.kind, owner: t.owner, u: t.u, v: t.v, sprung: t.at !== undefined, share: t.kind === 'pit' ? t.left : t.left / (P.field.caltropMen * 1000) })) } : {}),
     end: s.end,
     winner: s.winner,

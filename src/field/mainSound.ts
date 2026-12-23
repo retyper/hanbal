@@ -61,7 +61,7 @@ export function fileOf(slot: FieldSlot, base: string, files: Readonly<Partial<Re
 }
 
 /** 엔진 사건 줄에서 최근 몇 틱 몫 (소리 모델이 앞 프레임 이후 것만 고른다 · 그리기 사이에 틱이 몇 번 돌아도 놓치지 않게) */
-const EVENT_KINDS: ReadonlySet<string> = new Set(['trap', 'impact', 'rout', 'volley', 'gateBreak', 'loss', 'flankHit', 'artHit', 'heroDash', 'heroSkill', 'sideBreak', 'stand', 'regroup'])
+const EVENT_KINDS: ReadonlySet<string> = new Set(['trap', 'stone', 'impact', 'rout', 'volley', 'gateBreak', 'loss', 'flankHit', 'artHit', 'heroDash', 'heroSkill', 'sideBreak', 'stand', 'regroup'])
 function recentEvents(s: FieldState): SoundEngineEvent[] {
   const out: SoundEngineEvent[] = []
   const from = s.tick - P.field.maxCatchUpTicks * 2

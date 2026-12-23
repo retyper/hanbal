@@ -28,6 +28,7 @@ import { G_BLOCK, G_DEEP, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, G_FORD, G_R
 import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_SWEEP, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, STANCE_NONE, TARGET_FLAGSHIP } from './types.ts'
 import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, MoveFormation, OfficerTroops, Point, Squad, UnitKind } from './types.ts'
 import { onCaltrops, trapStrike } from './traps.ts'
+import { engineOrders, engineStrike, engineTick, placeEngines } from './engines.ts'
 import { addShock, auraOf, emit, gritTick, heroInput, heroMove, heroStrike, heroTakeHits, hurtHero, pruneEvents, standOf } from './hero.ts'
 import { armyInit, armyInput, armyTick, flankStep, follows, runMul, standing } from './army.ts'
 import { routeGoal } from './route.ts'
@@ -273,6 +274,7 @@ export function createField(setup: LiveSetup): FieldState {
   const total = [0, 1].map(side => GRPS.reduce((a, g) => a + setup.sides[side]!.men[g], 0))
   // 시험판·실험실은 목책 체력을 mvpPiecePermille 배로 (문이 판 안에 깨질 만하게)
   for (const p of map.pieces) { p.hp = Math.max(1, idiv(idiv(p.hp * total[1 - p.owner]!, MILLI) * (s.mvp === 1 ? P.field.mvpPiecePermille : MILLI), MILLI)); p.maxHp=p.hp }
+  if (setup.engines) { const es = placeEngines(map, setup.engines); if (es.length > 0) s.engines = es }
   armyInit(s)
   return s
 }
@@ -917,7 +919,7 @@ export function leash(s: FieldState, q: Squad, goal: Point, bank: readonly [numb
 export function holdOk(s: FieldState, q: Squad, x: number, y: number, bank: readonly [number | null, number | null]): boolean {
   const cp = s.map.camps[q.side]
   if (s.map.defense && s.ai[q.side] === 0 && (q.manual === 1 || q.foe >= 0 || q.hunt || q.post)) return true
-  if (!cp.hold) return true
+  if (!cp.hold || q.sally) return true
   const r2 = sq(P.field.leashCells * P.field.unit)
   const d = dist2(x, y, q.homeU, q.homeV)
   if (d > r2 && d > dist2(q.u, q.v, q.homeU, q.homeV)) return false
@@ -1438,6 +1440,7 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
   // 장수의 칼 (같은 틱에 한꺼번에) · 버텨라 (곁의 우리 대가 받는 피해 배수)
   const toHero = heroStrike(s, dmg, hits)
   trapStrike(s, dmg, hits, K.perTickDen)
+  engineStrike(s, dmg, hits, K.perTickDen)
   for (const q of s.squads) if (dmg[q.id]! > 0) dmg[q.id] = mul(dmg[q.id]!, standOf(s, q))
   for (const q of s.squads) {
     if (q.men <= 0) continue
@@ -1669,6 +1672,8 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
   armyTick(s, retick || s.log.accepted.length > took)
   if (retick) retarget(s)
   defenseTick(s)
+  engineTick(s)
+  engineOrders(s)
   updateFortGates(s)
   shoves(s)
   const K = kit()

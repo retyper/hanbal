@@ -55,7 +55,7 @@ export const LAB_MAPS: readonly LabMap[] = ['mix', 'meet', 'high', 'cross', 'riv
 /** 실험실의 한 편 — 자리 1 가운데(앞줄 병종) · 2 뒷줄(활 병종) · 3·4 날개(기병 · 사람 수는 둘이 반씩) · 5 대장(장수) */
 export interface LabSide { front: { kind: 'spear' | 'pike' | 'shield' | 'militia'; men: number }; bows: { kind: 'bow' | 'crossbow'; men: number }; horse: number }
 /** 실험실 판 짜임 (기록에 그대로 남는다) — foe: 적 사람 수 배(천분율 · 짠 적 군에 곱한다) · spread: 그 배가 씨앗으로 흔들리는 폭(천분율) */
-export interface LabConfig { v: 1; map: LabMap; ground?: PracticeGround; rescue?: boolean; sides: [LabSide, LabSide]; tricks: boolean; foe: number; spread: number; seed: number; reinf: [LiveReinf | null, LiveReinf | null]; /** 높은 터: 적이 높은 곳을 지킴(참) / 거리가 닿으면 내려와 침(거짓) */ hillHold: boolean; /** 철 (없으면 기준 = 가을 · 들판은 개울 둘레와 소품이 바뀐다) */ season?: FieldSeason; /** 장수 짝 (편마다 · 없으면 짝 없음 = 옛 판 그대로) */ duo?: [DuoId | null, DuoId | null] }
+export interface LabConfig { v: 1; map: LabMap; ground?: PracticeGround; rescue?: boolean; sides: [LabSide, LabSide]; tricks: boolean; foe: number; spread: number; seed: number; reinf: [LiveReinf | null, LiveReinf | null]; /** 높은 터: 적이 높은 곳을 지킴(참) / 거리가 닿으면 내려와 침(거짓) */ hillHold: boolean; /** 철 (없으면 기준 = 가을 · 들판은 개울 둘레와 소품이 바뀐다) */ season?: FieldSeason; /** 장수 짝 (편마다 · 없으면 짝 없음 = 옛 판 그대로) */ duo?: [DuoId | null, DuoId | null]; /** 투석기 수 (편마다 · 성을 치는 편만 쓴다) */ engines?: [number, number] }
 /** 묶음 단추 — 고른 군 · 보병 많은 군 · 기병 많은 군 · 수가 적은 군(800) · 장정 군(앞줄이 장정) */
 export const LAB_PRESETS: Readonly<Record<'even' | 'foot' | 'horse' | 'small' | 'militia', LabSide>> = {
   militia: { front: { kind: 'militia', men: 600 }, bows: { kind: 'bow', men: 300 }, horse: 300 },
@@ -115,7 +115,7 @@ export function labSetup(cfg: LabConfig, seed: number = cfg.seed): LiveSetup {
     const front = all > 0 ? Math.trunc(n * l.front.men / all) : 0, bows = all > 0 ? Math.trunc(n * l.bows.men / all) : 0, horse = Math.max(0, n - front - bows)
     return { ...base, form: 0, men: { front, bows, horse }, kinds: { [l.front.kind]: front, [l.bows.kind]: bows, horse } }
   }
-  const setup: LiveSetup = { ...su, key: `lab:${cfg.map}:${seed}`, sides: [side(su.sides[0], cfg.sides[0], 1000), side(su.sides[1], cfg.sides[1], k)], mvp: true, mvpTricks: cfg.tricks, reinf: cfg.reinf ?? [null, null], ...(cfg.duo ? { duo: cfg.duo } : {}), ...(cfg.map === 'high' && cfg.hillHold !== false ? { mvpHillHold: true } : {}), ...(cfg.season !== undefined ? { season: cfg.season } : {}) }
+  const setup: LiveSetup = { ...su, key: `lab:${cfg.map}:${seed}`, sides: [side(su.sides[0], cfg.sides[0], 1000), side(su.sides[1], cfg.sides[1], k)], mvp: true, mvpTricks: cfg.tricks, reinf: cfg.reinf ?? [null, null], ...(cfg.duo ? { duo: cfg.duo } : {}), ...(cfg.engines?.some(n => n > 0) ? { engines: cfg.engines } : {}), ...(cfg.map === 'high' && cfg.hillHold !== false ? { mvpHillHold: true } : {}), ...(cfg.season !== undefined ? { season: cfg.season } : {}) }
   if (cfg.rescue) {
     prepareCavalryRescue(setup)
     const { men } = setup.sides[0]

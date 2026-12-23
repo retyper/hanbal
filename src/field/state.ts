@@ -66,6 +66,7 @@ export function hashField(s: FieldState): string {
     if(q.wet!==undefined)h=mix(h,q.wet)
     if (q.arrowAt !== undefined) h = mix(h, 600 + q.arrowAt)
     if (q.guidedCrossing !== undefined) h = mix(h, 550 + q.guidedCrossing)
+    if (q.sally) h = mix(h, 402)
     if (q.snag) h = mix(h, 300 + q.snag)
     if (q.hunt) h = mix(h, 401)
     if (q.shot !== undefined) h = mix(h, 500 + q.shot)
@@ -79,6 +80,7 @@ export function hashField(s: FieldState): string {
     h = mix(h, q.daze); h = mix(h, q.rem); h = mix(h, q.held); h = mix(h, q.foe); h = mix(h, q.calm); h = mix(h, q.form); h = mix(h, q.cmd); h = mix(h, q.reach); h = mix(h, q.aim)
     h = mix(h, q.order); h = mix(h, q.orderTick); h = mix(h, q.orderAt ? q.orderAt.u : -1); h = mix(h, q.orderAt ? q.orderAt.v : -1); h = mix(h, q.ran); h = mix(h, q.bonus); h = mix(h, q.hitTick); h = mix(h, q.flee) ; h = mix(h, q.bw); h = mix(h, q.bd); h = mix(h, q.face); h = mix(h, q.pushed); h = mix(h, q.regrouped); h = mix(h, q.countered); h = mix(h, q.shoveU); h = mix(h, q.shoveV); h = mix(h, q.shoveN)
   }
+  for (const e of s.engines ?? []) { h = mix(h, 700 + e.side); for (const n of [e.u, e.v, e.crew, e.set, e.cool, e.fired, e.shot?.u ?? -1, e.shot?.v ?? -1, e.shot?.piece ?? -2, e.shot?.land ?? -1]) h = mix(h, n) }
   for (const e of s.heroes) {
     h = hs(h, e.id)
     h = mix(h, e.side); h = mix(h, e.u); h = mix(h, e.v); h = mix(h, e.goal ? e.goal.u : -1); h = mix(h, e.goal ? e.goal.v : -1)
@@ -101,6 +103,7 @@ export function snapshot(s: FieldState): FieldState {
       ...(s.map.fort?{fort:{...s.map.fort,...(s.map.fort.sidePasses?{sidePasses:s.map.fort.sidePasses.map(p=>[...p] as const)}:{})}}:{}),
       ...(s.map.defense?{defense:{...s.map.defense}}:{}), cells, ...(elevations ? {elevations} : {}), pieces: s.map.pieces.map(p => ({ ...p })), ...(s.map.traps ? { traps: s.map.traps.map(t => ({ ...t })) } : {}) },
     squads: s.squads.map(q => ({ ...q, goal: q.goal ? { ...q.goal } : null, orderAt: q.orderAt ? { ...q.orderAt } : null })),
+    ...(s.engines ? { engines: s.engines.map(e => ({ ...e, shot: e.shot ? { ...e.shot } : null })) } : {}),
     heroes: s.heroes.map(e => ({ ...e, goal: e.goal ? { ...e.goal } : null, hitIds: [...e.hitIds] })),
     stats: { flankHits: [...s.stats.flankHits], artMorale: [...s.stats.artMorale], killed: [...s.stats.killed], lost: [...s.stats.lost], moraleBy: [{ ...s.stats.moraleBy[0] }, { ...s.stats.moraleBy[1] }] } as FieldState['stats'],
     lineup: [...s.lineup] as FieldState['lineup'],

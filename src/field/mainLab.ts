@@ -6,7 +6,7 @@
 import { t, type Key } from '../i18n/index.ts'
 import { P } from '../tune/params.ts'
 import { PRACTICES, practiceConfig } from './practice.ts'
-import { PRACTICE_GROUND, LAB_DEFAULT, LAB_MAPS, LAB_PRESETS, LAB_REINF, LAB_SCENES, type LabConfig, type LabSide } from './scenario.ts'
+import { PRACTICE_GROUND, LAB_DEFAULT, LAB_MAPS, LAB_PRESETS, LAB_REINF, LAB_SCENES, labMap, type LabConfig, type LabSide } from './scenario.ts'
 import { DUO_HEROES, DUOS, FIELD_SEASONS, type DuoId, type FieldSeason, type LiveReinf } from './types.ts'
 import { duoFace } from './mainDuo.ts'
 import { LAB_BOTS, type LabBotSum } from './labbots.ts'
@@ -143,7 +143,14 @@ export function mountLab(root: HTMLElement, first: LabConfig, firstVisit: boolea
 <div class="lab-row"><span>${t('lab.slot.2')}</span><select data-f="bowsKind" data-side="${s}">${opts(BOW_KINDS, l.bows.kind)}</select><input type="number" step="10" min="0" max="${MEN_MAX}" value="${l.bows.men}" data-f="bowsMen" data-side="${s}"></div>
 <div class="lab-row"><span>${t('lab.slot.34')}</span><span>${t('lab.kind.horse')}</span><input type="number" step="10" min="0" max="${MEN_MAX}" value="${l.horse}" data-f="horse" data-side="${s}"><small>${t('lab.wingNote')}</small></div>
 <div class="lab-row"><span>${t('lab.slot.5')}</span><span>${t('lab.hero')}</span></div>
-${reinfHtml(s)}`
+${engineHtml(s)}${reinfHtml(s)}`
+  }
+  /** 투석기 수 — 성벽이 있는 땅에서 치는 편에만 */
+  const engineHtml = (s: 0 | 1): string => {
+    const fort = labMap(cfg.map, cfg.seed, cfg.season, cfg.ground).fort
+    if (!fort || fort.side === s) return ''
+    const n = cfg.engines?.[s] ?? 0
+    return `<div class="lab-row"><label>${t('lab.engines')} <select data-f="engines" data-side="${s}">${Array.from({ length: P.field.engineMax + 1 }, (_, i) => `<option value="${i}"${i === n ? ' selected' : ''}>${i}</option>`).join('')}</select></label><small>${t('lab.enginesNote')}</small></div>`
   }
   /** 우리 장수 짝 — 하나를 누르면 켜지고 다시 누르면 꺼진다 */
   const duoHtml = (): string => `<h3>${t('lab.duo')}</h3>${DUOS.map(d => `<button type="button" class="lab-duo${cfg.duo?.[0] === d ? ' on' : ''}" aria-pressed="${cfg.duo?.[0] === d}" data-duo="${d}">${DUO_HEROES[d].map(h => `<img src="${duoFace(h)}" alt="">`).join('')}<span><b>${t(`lab.duo.${d}`)}</b><br>${t(`lab.duo.${d}.rule`, { n: P.field.duoMarkSec })}</span></button>`).join('')}`
@@ -207,7 +214,7 @@ ${sideHtml(0)}${duoHtml()}${sideHtml(1)}
   // ---- 이 판의 봇 기준 (일꾼이 따로 돌린다 · 숨은 탭에서는 멈춘다 · 짜임마다 저장 칸에 남긴다) ----
   let worker: Worker | null = null, baseKey = '', baseDone = true
   // 열쇠에 시험판 값들을 같이 넣는다 (값을 고치면 남겨 둔 옛 기준을 쓰지 않게)
-  const knobs = JSON.stringify(Object.entries(P.field).filter(([k]) => k.startsWith('mvp') || k.startsWith('duo') || k.startsWith('militia')))
+  const knobs = JSON.stringify(Object.entries(P.field).filter(([k]) => k.startsWith('mvp') || k.startsWith('duo') || k.startsWith('engine') || k.startsWith('militia')))
   const keyOf = (c: LabConfig): string => JSON.stringify({ ...c, v: 1, knobs })
   /** 마지막으로 보인 봇 기준 (서랍을 다시 칠해도 남게) */
   let baseView: { b: Base | null; done: number; total: number } = { b: null, done: 0, total: 1 }
@@ -262,6 +269,7 @@ ${sideHtml(0)}${duoHtml()}${sideHtml(1)}
     if (f === undefined) return
     setPracticeId('')
     if (f === 'rescue') { cfg = { ...cfg, rescue: el.checked }; apply(); return }
+    if (f === 'engines') { const e: [number, number] = [...(cfg.engines ?? [0, 0])]; e[s] = Number(el.value); cfg = { ...cfg, engines: e }; apply(); return }
     if (REINF_FIELDS.includes(f)) {
       const cur = cfg.reinf ?? [null, null]
       let r: LiveReinf | null = cur[s] === null ? null : { ...cur[s]! }

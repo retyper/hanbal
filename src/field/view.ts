@@ -5,6 +5,7 @@ import { drawUplandApproach, drawUplandScenery } from './viewUpland.ts'
 import { groundOverlap } from './viewGroundPeriod.ts'
 import { groundMaterial } from './viewGroundMaterial.ts'
 import { drawTraps } from './viewTraps.ts'
+import { drawEngines, drawStones } from './viewEngines.ts'
 import { flagDims } from './viewBanner.ts'
 
 import { drawDecals, drawGroundTile, drawVignette, groundTilePending } from './viewDecals.ts'
@@ -793,6 +794,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     }
   }
   if (cur.traps) drawTraps(ctx, art, cur)
+  if (cur.engines) drawEngines(ctx, art, cur, alpha, cam.zoom)
   drawRaidPasses(ctx,cur,cam.zoom)
   if (cur.objective) drawSiteGround(ctx,cur.objective,cam.zoom)
   if (cur.season !== null && groundReady) drawSeasonTint(ctx, cur.season, view) // 판 밖 여백까지 (판 둘레에 네모 테가 서지 않게)
@@ -1201,6 +1203,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     ctx.restore()
   }
   drawRain(ctx, nowMs, cam.zoom, rainRing, rain)
+  if (cur.engines) drawStones(ctx, art, cur, alpha)
   if (cur.monsoon) drawWeather(ctx, view, nowMs, cam.zoom, low)
   drawFortDamage(ctx, cur, nowMs, cam.zoom)
   drawRestingGuards(ctx,cur,cam.zoom)

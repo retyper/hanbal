@@ -143,6 +143,8 @@ export interface Squad {
   wet?: number
   /** 첫 도하의 출발 쪽. 1 왼쪽, 2 오른쪽, 3 건너편 도착. */
   guidedCrossing?: 1 | 2 | 3
+  /** 투석기를 치러 성 밖으로 나온 중 (engines.ts · 나가는 한계를 안 본다) */
+  sally?: 1
   /** 함정 구덩이에 빠져 못 움직이는 남은 틱 */
   snag?: number
   id: number
@@ -313,7 +315,7 @@ export interface FieldInput { tick: number; g: InputGroup; op: number; u: number
  * 사기 문턱: 처음 사기의 P.field.waverPermille(70%) 아래 = 흔들림 · P.realm.tacBreakMorale(55%) 아래 = 무너짐(rout · flee).
  * 줄은 끝없이 자라지 않는다: 마지막 eventKeepSec 초만 남긴다 (화면은 읽은 마지막 틱 뒤의 줄만 읽는다)
  */
-export type FieldEventKind = 'duo' | 'trap' | 'reinf' | 'heroDash' | 'heroSkill' | 'heroDown' | 'heroUp' | 'impact' | 'rout' | 'gateBreak' | 'volley' | 'loss' | 'omen' | 'flankHit' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroBash' | 'officerSupport'
+export type FieldEventKind = 'duo' | 'trap' | 'stone' | 'reinf' | 'heroDash' | 'heroSkill' | 'heroDown' | 'heroUp' | 'impact' | 'rout' | 'gateBreak' | 'volley' | 'loss' | 'omen' | 'flankHit' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroBash' | 'officerSupport'
 /**
  * (C2 판의 법칙 묶음 · 52 §6 · 검수 B5) sideBreak 편이 무너짐 — 편 사기(또는 사람)가 문턱 아래로 간 틱에 한 번 · id -1 · (u, v) = 그 편 산 대의 가운데 ·
  *   n = 1 사람 · 2 사기 · 그 뒤 P.field.sideBreakSec 동안 그 편의 남은 대가 모두 달아나고 나서 판이 끝난다 (end · winner 는 그때 선다).
@@ -443,6 +445,9 @@ export interface Shore { readonly kind: 'sea' | 'mudflat'; readonly side: 0 | 1 
 export type TrapKind = 'pit' | 'caltrop'
 export interface Trap { id: number; kind: TrapKind; owner: 0 | 1; u: number; v: number; left: number; at?: number }
 
+/** 투석기 한 대 (engines.ts · 시험장만) — crew: 남은 사람(천분) · set: 자리 잡은 틱 · cool: 다음 돌까지 · shot: 날아가는 돌(떨어질 자리 · 벽 조각 id 또는 -1 · 쏜 틱 · 떨어지는 틱) */
+export interface Engine { id: number; side: 0 | 1; u: number; v: number; crew: number; set: number; cool: number; fired: number; shot: { u: number; v: number; piece: number; at: number; land: number } | null }
+
 export interface FieldMap {
   traps?: Trap[]
   siteTerrain?: true
@@ -495,6 +500,8 @@ export interface LiveSetup {
   duo?: readonly [DuoId | null, DuoId | null]
   /** 원군 (실험실 L2) — 편마다 하나 또는 없음 */
   captureHero?: { guaranteed: boolean }
+  /** 투석기 (시험장만) — 편마다 대수 · 성을 치는 편만 놓인다 */
+  engines?: readonly [number, number]
   waves?: readonly (LiveReinf & {side:0|1})[]
   reinf?: readonly [LiveReinf | null, LiveReinf | null]
 }
@@ -515,6 +522,7 @@ export interface FieldLog {
 export interface FieldState {
   /** 장수 짝 (없으면 옛 판 그대로 · 해시도 그대로) */
   duo?: readonly [DuoId | null, DuoId | null]
+  engines?: Engine[]
   supportUsed?: Partial<Record<`${0 | 1}:${TerrainRole}`, { squad: number; until: number }>>
   /** 처음 선 대의 수 — 이 번호부터는 원군 (첫 원군이 닿을 때 적는다 · 시험판의 무리 5) */
   base?: number

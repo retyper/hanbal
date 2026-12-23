@@ -163,9 +163,9 @@ export function ingestHits(cur: VModel, hits: readonly VLoss[], clk: number, rea
     if (e.kind === 'volley') {
       const shooter = cur.squads[e.id], victim = cur.squads[e.to]
       if (shooter && victim) noteArrow(victim, shooter, clk, cur.tick)
-    } else if (e.kind === 'trap') {
-      // 덮개가 무너지며 이는 흙먼지
-      if (e.n > 0) for (let i = 0; i < P.field.pitDustN; i++) {
+    } else if (e.kind === 'trap' || e.kind === 'stone') {
+      // 덮개가 무너지거나 돌이 떨어지며 이는 흙먼지
+      if (e.kind === 'stone' || e.n > 0) for (let i = 0; i < P.field.pitDustN; i++) {
         const h = hash2(e.id * 31 + i, cur.tick), a = (h % 628) / 100, r = P.field.cellPx * P.field.pitDrawCells * (0.2 + (h >> 8) % 30 / 100)
         spawn(0, e.u / P.field.unit * P.field.cellPx + Math.cos(a) * r, e.v / P.field.unit * P.field.cellPx + Math.sin(a) * r * .4, Math.cos(a) * 14, -10 - (h >> 4) % 16, clk, P.field.pitDustLife, P.field.cellPx * .34)
       }

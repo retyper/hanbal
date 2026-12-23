@@ -25,6 +25,8 @@ export const PRACTICES: readonly Practice[] = [
   })),
   ...fortifications.flatMap(([id, ground]) => ([1, 0] as const).map(defender =>
     preset(id + (defender === 0 ? 'Def' : ''), 'siege', { map: 'site', ground: { ...PRACTICE_GROUND, ...ground, defender } }))),
+  preset('engine', 'siege', { map: 'stake', engines: [2, 0], foe: 1000, spread: 0 }),
+  preset('engineDef', 'siege', { map: 'stakeDef', engines: [0, 2], foe: 850, spread: 0 }),
   ...FIELD_SEASONS.map((season): Practice => ({ id: season, group: 'season', label: `lab.season.${season}`, settings: { season } })),
   preset('rescue', 'relief', { rescue: true, seed: 4 }),
   preset('holding', 'relief', { rescue: true, seed: 4, sides: [LAB_PRESETS.even, LAB_PRESETS.small], foe: 300, spread: 0 }),

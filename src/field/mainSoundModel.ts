@@ -121,6 +121,7 @@ export function eventsFromDiff(prev: SoundFrame | null, cur: SoundFrame): SoundE
       case 'gateBreak': ev.push({ kind: 'gateBreak', ...pos }); break
       // 함정 구덩이의 덮개가 무너진다 (마름쇠를 밟은 것은 n = 0 · 소리 없음)
       case 'trap': if (e.n > 0) ev.push({ kind: 'gateBreak', ...pos }); break
+      case 'stone': ev.push({ kind: 'gateBreak', ...pos }); break
       case 'artHit': ev.push({ kind: 'artHit', ...pos }); break
       case 'sideBreak': ev.push({ kind: 'sideBreak', ...pos, side: e.side }); break
       case 'stand': ev.push({ kind: 'stand', ...pos, side: e.side }); break
