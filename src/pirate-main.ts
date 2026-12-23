@@ -26,6 +26,8 @@ import { createPirate, pickBoon, stepPirate, type PickId, type PirateRun } from 
 import { pirateHooks } from './pirate/draw.ts'
 import { WAVE_COUNT } from './pirate/waves.ts'
 import { P } from './tune/params.ts'
+import { setHeroSkin } from './render/foeart.ts'
+import { sprite } from './render/sprites.ts'
 import { josa } from './core/josa.ts'
 import { guardMedia } from './ui/media-guard.ts'
 import { soundVolume } from './ui/realm/sound.ts'
@@ -40,6 +42,16 @@ const num = (k: string, d: number): number => {
   return params.get(k) !== null && Number.isFinite(v) ? v : d
 }
 const bandit = params.get('mode') === 'bandit'
+// 막아서는 이는 장군이다 — 활터의 맨옷 궁수 대신 찰갑 장군과 갑옷 팔 (형 12-23 「아직도 농사꾼복장」 · Codex 그림)
+setHeroSkin({
+  body: 'general-archer',
+  art: { jawU: 0.594, jawV: 0.203, bowU: 0.735, strU: 0.265, shV: 0.268, footV: 0.99 },
+  sleeve: '#3a3532',
+  skin: '#c98f68',
+  arm: { art: 'limb-general', skip: 0.06, upperCut: 0.74, w: 1.15 },
+})
+sprite('general-archer')
+sprite('limb-general')
 const missionId = params.get('id') ?? (bandit ? 'card-bandits' : 'card-pirates')
 const back = params.get('back') ?? 'realm.html'
 const tier = tierOf(num('bow', 0))

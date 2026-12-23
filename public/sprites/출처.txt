@@ -142,3 +142,7 @@ drone.png — "Pixel Art Drone" (OpenGameArt, CC0)
   animal-{hare,deer,pheasant}-{a,b,dead} · animal-carp-{a,dead} · animal-pond  ←  assets_src/animals-source.png (제미나이 · 4x3 · 마젠타 바탕)
     node tools/key-png.mjs assets_src/animals-source.png assets_src/animals-keyed.png 100 70
     node tools/cut-animals.mjs      # 전부 같은 배율(0.8)로 — 자세 A·B 의 크기 관계가 그림 그대로 남는다
+
+바다도적·산적 막기의 주인공 장군 — general-archer (팔 없는 몸) · limb-general (갑옷 팔)
+  2026-12-23. Codex 이미지 생성 (주문·원본·다른 두 벌: D:/에셋창고/tmp/codex-exec/pirate-general-1223). 형: "아직도 농사꾼복장 … 장군복장으로".
+  투명 PNG 를 높이 480 · 160 으로 줄임. 끼우는 자리: src/pirate-main.ts setHeroSkin.

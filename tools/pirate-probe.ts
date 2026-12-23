@@ -63,6 +63,7 @@ try {
     await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] })
     for (let i = 1; i <= 12; i++) { await call('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx - i * 10, y: cy + i * 3 }] }); await sleep(70) }
     await sleep(300)
+    if (process.env['PULL_PNG']) writeFileSync(process.env['PULL_PNG']!, Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64')) // 당긴 자세
     await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await sleep(120)
     const after = await ev('window.__pirate.run.shots')

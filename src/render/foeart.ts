@@ -340,6 +340,8 @@ export interface HeroSkin {
   readonly art: HeroArt
   readonly sleeve: string
   readonly skin: string
+  /** 팔 그림이 따로 있으면 그것 (ARM 과 같은 뜻 · 바다도적·산적 판의 장군) — 아직 안 떴으면 위의 선 */
+  readonly arm?: { readonly art: string; readonly skip: number; readonly upperCut: number; readonly w: number }
 }
 let heroSkin: HeroSkin | null = null
 export function setHeroSkin(s: HeroSkin | null): void {
@@ -457,6 +459,13 @@ export function drawArmArt(
 ): boolean {
   // 바꿔 끼운 몸(setHeroSkin)이면 주인공의 팔은 소매 색 선 — 윗팔과 아래팔은 소매, 손목 끝만 살색
   if (skin === 'hero' && heroSkin !== null) {
+    const own = heroSkin.arm
+    const im = own !== undefined ? sprite(own.art) : null
+    if (own !== undefined && im !== null) {
+      segment(ctx, im, own.skip, own.upperCut, x0, y0, jx, jy, wide * own.w)
+      segment(ctx, im, own.skip, 1, jx, jy, x1, y1, wide * own.w)
+      return true
+    }
     ctx.lineCap = 'round'
     ctx.strokeStyle = heroSkin.sleeve
     ctx.lineWidth = wide * 0.95
