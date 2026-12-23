@@ -46,14 +46,14 @@ export const RAID_EN: Readonly<Record<string, string>> = {
   '주 무기 끝': 'Main Weapon Peak', '보조 끝': 'Secondary Peak', '되받아치기': 'Counter',
   '화살 망루': 'Arrow Tower', '장수 앞에 망루가 서서 가까운 적에게 화살을 쏩니다. 몸으로 밀어 옮길 수 있고, 3단계와 5단계에 하나씩 더 섭니다': 'A tower rises in front of you and shoots nearby enemies. Push it to move it. One more rises at ranks 3 and 5',
   '목책 바리케이드': 'Palisade Barricade', '장수 앞에 목책이 섭니다. 적은 지나가지 못하고 멈춰 서서 목책을 부수며, 부서져도 잠시 뒤 다시 섭니다': 'A palisade rises in front of you. Enemies stop to break it, and it rises again soon after',
-  '장승': 'Jangseung Post', '장수 앞에 장승이 서서 둘레의 적을 끌어모읍니다. 장승 둘 사이에 이어진 혼줄을 지나는 적은 다치고 느려집니다': 'A guardian post rises in front of you and draws in nearby enemies. Enemies crossing the spirit rope between two posts are hurt and slowed',
+  '장승': 'Jangseung Post', '장승이 다가오는 적을 끌어모으고 혼불을 날려 공격합니다. 장승 둘 사이에 이어진 혼줄을 지나는 적은 다치고 느려집니다': 'A guardian post draws in nearby enemies and strikes them with spirit fire. Enemies crossing the spirit rope between two posts are hurt and slowed',
   '솟대': 'Sotdae Pole', '장수 앞에 솟대가 섭니다. 둘레에 들어온 적이 느려집니다': 'A bird pole rises in front of you. Enemies near it are slowed',
   '봉수대': 'Beacon Tower', '장수 앞에 봉수대가 섭니다. 때마다 연기를 올려 적이 가장 많이 뭉친 곳에 화살비를 부릅니다': 'A beacon tower rises in front of you. Its smoke calls arrow rain on the biggest pack',
-  '포차': 'Catapult', '장수 앞에 포차가 섭니다. 멀리 뭉친 적에게 큰 바위를 던지고, 부서지면 잠시 뒤 다시 섭니다': 'A catapult rises in front of you. It hurls boulders at distant packs and rebuilds soon after breaking',
+  '투석기': 'Catapult', '장수 앞에 투석기가 섭니다. 멀리 뭉친 적에게 큰 바위를 던지고, 부서지면 잠시 뒤 다시 섭니다': 'A catapult rises in front of you. It hurls boulders at distant packs and rebuilds soon after breaking',
   '우물': 'Well', '장수 앞에 우물이 섭니다. 가까이 가면 물기운이 몇 초 동안 체력을 채워 주고, 물이 다시 차오를 때까지 기다립니다': 'A well appears in front of you. Stand near it to heal for a few seconds, then wait for it to refill',
   '기세 항아리': 'Momentum Jar', '장수 앞에 항아리가 섭니다. 둘레에서 쓰러진 적이 기세를 더 줍니다. 몸으로 밀어 옮길 수 있습니다': 'A jar appears in front of you. Enemies that fall near it drop more momentum. Push it to move it',
-  '화력': 'Firepower', '망루 화살, 봉수대 화살비, 포차 바위, 장승 혼줄의 피해가 커집니다. 설치물 종류 칸을 쓰지 않습니다': 'More damage from towers, beacons, catapults and spirit ropes. Uses no build slot',
-  '장전': 'Reload', '망루, 봉수대, 포차가 더 자주 쏩니다. 설치물 종류 칸을 쓰지 않습니다': 'Towers, beacons and catapults fire more often. Uses no build slot',
+  '화력': 'Firepower', '망루 화살, 봉수대 화살비, 투석기 바위, 장승 혼줄의 피해가 커집니다. 설치물 종류 칸을 쓰지 않습니다': 'More damage from towers, beacons, catapults and spirit ropes. Uses no build slot',
+  '장전': 'Reload', '망루, 봉수대, 투석기가 더 자주 쏩니다. 설치물 종류 칸을 쓰지 않습니다': 'Towers, beacons and catapults fire more often. Uses no build slot',
 
   // ── 묶음마다 갈래 이름 · 바뀌는 칸 (NODE_TEXT) ──
   '파쇄': 'Crush', '질풍': 'Gale',

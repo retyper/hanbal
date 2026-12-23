@@ -46,7 +46,7 @@ export function pactSay(kind: PactKind, mind: Mind | undefined, vk: VoiceKind, c
 
 /** 말이 한 자씩 찍힌다 — 글자마다 늦춤(CSS). 다 찍히는 데 `per` 초씩 */
 export function typed(text: string, esc: (s: string) => string, start = 0.6, per = 0.035): string {
-  return [...text].map((ch, i) => `<i style="--d:${(start + i * per).toFixed(3)}s">${ch === ' ' ? '&nbsp;' : esc(ch)}</i>`).join('')
+  return [...text].map((ch, i) => `<i style="--d:${(start + i * per).toFixed(3)}s">${esc(ch)}</i>`).join('')
 }
 
 export const AUD_CSS = `
@@ -95,7 +95,7 @@ export const AUD_CSS = `
 .ap .pact .pflags .fem { width: 54px; height: 54px; } .ap .pact .pflags .fem:first-child { animation: pflagl .6s cubic-bezier(.3, 1.4, .5, 1) .5s both; } .ap .pact .pflags .fem:last-child { animation: pflagr .6s cubic-bezier(.3, 1.4, .5, 1) .5s both; }
 .ap .pact .pflags i { font-style: normal; font-size: 28px; color: var(--gold); text-shadow: 0 0 12px #000; animation: audpop .5s cubic-bezier(.3, 1.6, .5, 1) .95s both; }
 .ap .pact.bad .pflags i { color: #ff6a4a; }
-.ap .pact .psay { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: 6%; width: min(560px, 60%); z-index: 2; padding: 10px 14px; border-radius: 14px; background: #f3ead6; color: #2a1d10; font-size: clamp(14px, 2vw, 18px); line-height: 1.5; text-align: center; word-break: keep-all; text-wrap: balance; box-shadow: 0 6px 20px #000a; animation: audup .35s ease-out 1s both; }
+.ap .pact .psay { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: 6%; width: min(560px, 60%); z-index: 2; padding: 10px 14px; border-radius: 14px; background: #f3ead6; color: #2a1d10; font-size: clamp(14px, 2vw, 18px); line-height: 1.5; text-align: center; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; box-shadow: 0 6px 20px #000a; animation: audup .35s ease-out 1s both; }
 .ap .pact.bad .psay { background: #2a0e0a; color: #ffd8cc; border: 1.5px solid #c8503a; }
 .ap .pact .psay i { font-style: normal; opacity: 0; animation: audch .01s linear var(--d) forwards; }
 /* 새 나라 소개 — 깃발 하나가 크게 튀어나오고, 왼쪽 아래에 도읍과 우리와의 사이 (discovery.stepMeet · FOCUS G) */

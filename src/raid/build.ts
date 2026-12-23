@@ -3,7 +3,7 @@
  * 레벨업 카드의 네 번째 갈래 (docs/realm/QUESTIONS-20261122.md §2 A ★). 소환물이 아니라 건물이다 (형 11-23 · 다이센카):
  * 처음 고른 순간 장수 앞에 하나 서서 판 끝까지 남고 · 3·5단계에 하나씩 더 선다 (우물만 늘 하나) · 장수·적이 지나가지 못하고 · 장수가 몸으로 천천히 밀어 옮긴다.
  * 자리는 난수를 쓰지 않는다 — 장수 자리 · 가장 가까운 적 쪽 · 그 종류의 몇째인지로만 정해져 같은 씨앗이면 늘 같은 자리.
- * 67-BUILD2 (형 11-23 「건설물 여러가지 더 · 창의적이게」): 장승 · 솟대 · 봉수대 · 포차 · 우물 다섯을 더해 여덟 종류 · 종류 칸은 그대로 셋.
+ * 67-BUILD2 (형 11-23 「건설물 여러가지 더 · 창의적이게」): 장승 · 솟대 · 봉수대 · 투석기 · 우물 다섯을 더해 여덟 종류 · 종류 칸은 그대로 셋.
  * 수치는 모두 HAEBI_BUILD · HAEBI_BUILD2 (tune/params.ts).
  */
 import { HAEBI_BUILD as B, HAEBI_BUILD2 as B2, HAEBI_BUILDUP as B3, HAEBI_BREAKABLE as HW, HAEBI_GAP as GP, HAEBI_FIRM as FM } from '../tune/params.ts'
@@ -11,7 +11,7 @@ import { HAEBI_BUILD as B, HAEBI_BUILD2 as B2, HAEBI_BUILDUP as B3, HAEBI_BREAKA
 export type BuildKind = 'tower' | 'fence' | 'jar' | 'totem' | 'sotdae' | 'beacon' | 'catapult' | 'well'
 /** 65-BUILD 의 셋 — 카드·나무에 서는 차례 (망루 → 목책 → 항아리) */
 export const BUILD_KINDS: readonly BuildKind[] = ['tower', 'fence', 'jar']
-/** 67-BUILD2 가 더하는 다섯 (장승 · 솟대 · 봉수대 · 포차 · 우물) */
+/** 67-BUILD2 가 더하는 다섯 (장승 · 솟대 · 봉수대 · 투석기 · 우물) */
 export const BUILD2_KINDS: readonly BuildKind[] = ['totem', 'sotdae', 'beacon', 'catapult', 'well']
 export const ALL_BUILD_KINDS: readonly BuildKind[] = [...BUILD_KINDS, ...BUILD2_KINDS]
 /** 75-WALL 이 체력을 주는 넷 */
@@ -20,7 +20,7 @@ export const isBuildKind = (k: string): k is BuildKind => (ALL_BUILD_KINDS as re
 export const isBuild2Kind = (k: string): k is BuildKind => (BUILD2_KINDS as readonly string[]).includes(k)
 /** 종류마다 놓는 거리 ahead · 몸 반지름 r */
 const KP: Record<BuildKind, { ahead: number; r: number }> = { tower: B.tower, fence: B.fence, jar: B.jar, totem: B2.totem, sotdae: B2.sotdae, beacon: B2.beacon, catapult: B2.catapult, well: B2.well }
-/** 체력이 있어 무너지는 종류 (망루 · 목책 · 장승 · 포차) — 나머지는 무적 */
+/** 체력이 있어 무너지는 종류 (망루 · 목책 · 장승 · 투석기) — 나머지는 무적 */
 export const hasHp = (k: BuildKind) => k === 'tower' || k === 'fence' || k === 'totem' || k === 'catapult'
 /** 75-WALL 판의 항아리·솟대·봉수대·우물은 체력을 가진다 (it.w) — 그 판의 모든 설치물이 체력을 가진 셈 */
 export const bearsHp = (it: { kind: BuildKind; w?: true }) => hasHp(it.kind) || it.w === true
@@ -32,7 +32,7 @@ export const rebuildOf = (k: BuildKind) => k === 'tower' ? B.tower.rebuild : k =
  */
 export interface Structure { id: number; kind: BuildKind; x: number; y: number; hp: number; max: number; down: number; cd: number; flash: number; push: number; /** 75-WALL 판에서 놓인 무적이던 네 종류 — 체력이 있다 */ w?: true }
 /** items 선 것(놓인 차례) · nextId · jarXp 항아리가 더 얹어 준 기세(기록) */
-export interface BuildState { items: Structure[]; nextId: number; jarXp: number; /** 80-FENCE5 판 (목책 단계마다 하나 · 다섯까지) */ fence5?: true; /** 67-BUILD2 판 (여덟 종류) */ v2?: true; /** 69-BUILDUP 판 (화력·장전 칸) */ up?: true; /** 처음 낸 69-BUILDUP 판(옛 기록) — HAEBI_BUILDUP.v1 수치 */ upV1?: true; /** 75-WALL 판 (항아리·솟대·봉수대·우물도 체력이 있어 부서진다) */ wall?: true; /** 78-GAP 판 (건물끼리 · 건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다) */ gap?: true; /** 79-FIRM 판 (틈 없음 · 네모 몸 · 밀면 그대로 따라옴 · 잔해는 장수가 다시 세운다 · HAEBI_FIRM · 78-GAP 보다 먼저) */ firm?: true; autoRebuild?: true }
+export interface BuildState { items: Structure[]; nextId: number; jarXp: number; /** 88-TOTEM 판 (장승마다 혼불을 날리고 둘레의 잡졸을 모두 끈다) */ totem?: true; /** 80-FENCE5 판 (목책 단계마다 하나 · 다섯까지) */ fence5?: true; /** 67-BUILD2 판 (여덟 종류) */ v2?: true; /** 69-BUILDUP 판 (화력·장전 칸) */ up?: true; /** 처음 낸 69-BUILDUP 판(옛 기록) — HAEBI_BUILDUP.v1 수치 */ upV1?: true; /** 75-WALL 판 (항아리·솟대·봉수대·우물도 체력이 있어 부서진다) */ wall?: true; /** 78-GAP 판 (건물끼리 · 건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다) */ gap?: true; /** 79-FIRM 판 (틈 없음 · 네모 몸 · 밀면 그대로 따라옴 · 잔해는 장수가 다시 세운다 · HAEBI_FIRM · 78-GAP 보다 먼저) */ firm?: true; autoRebuild?: true }
 export const newBuild = (): BuildState => ({ items: [], nextId: 1, jarXp: 0 })
 
 /** 그 단계에서 서 있는 수 — 1 + extraAt 에 이른 수 (단계 0 이면 0) · 우물만 늘 하나 (단계가 오르면 개수 대신 채우는 몫·쿨타임이 좋아진다) */
@@ -63,6 +63,8 @@ export const beaconShare = (rank: number) => at(B2.beacon.share, B2.beacon.share
 export const catapultEvery = (rank: number) => B2.catapult.every - B2.catapult.everyStep * (rank - 1)
 export const catapultRadius = (rank: number) => at(B2.catapult.radius, B2.catapult.radiusStep, rank)
 export const catapultShare = (rank: number) => at(B2.catapult.share, B2.catapult.shareStep, rank)
+/** 장승 혼불 하나가 그때 잡졸 체력의 몇 몫을 깎나 (88-TOTEM) */
+export const totemStrikeShare = (rank: number) => at(B2.totem.strike.share, B2.totem.strike.shareStep, rank)
 export const totemLineShare = (rank: number) => at(B2.totem.lineShare, B2.totem.lineStep, rank)
 export const jarRadius = (rank: number) => B.jar.radius + B.jar.radiusStep * (rank - 1)
 /** 항아리 둘레에서 쓰러진 적의 기세 배수 */
@@ -71,17 +73,17 @@ export const jarShare = (rank: number) => 1 + B.jar.bonus + B.jar.bonusStep * (r
 export const standing = (it: Structure) => it.down <= 0 && (!bearsHp(it) || it.hp > 0)
 /** 이 잡졸이 망루에 끌리는 몫인가 — id 가 aggroEvery 의 배수 (난수 없이 늘 같은 놈) */
 export const aggroShare = (id: number) => id % B.tower.aggroEvery === 0
-/** 끄는 종류의 끌림 수치 (망루 · 포차 · 장승) — 그 밖은 null */
+/** 끄는 종류의 끌림 수치 (망루 · 투석기 · 장승) — 그 밖은 null */
 export const aggroOf = (k: BuildKind) => k === 'tower' ? B.tower : k === 'catapult' ? B2.catapult : k === 'totem' ? B2.totem : null
 /**
- * 이 잡졸(id)을 끄는, 몸에서 가장 가까운 서 있는 설치물 — 망루·포차는 id 가 셋의 배수일 때 aggroR 안 · 장승은 둘의 배수일 때 더 넓은 aggroR 안
+ * 이 잡졸(id)을 끄는, 몸에서 가장 가까운 서 있는 설치물 — 망루·투석기는 id 가 셋의 배수일 때 aggroR 안 · 장승은 둘의 배수일 때 더 넓은 aggroR 안
  * (65-BUILD 판에는 망루뿐이라 예전 셈 그대로)
  */
 export function aggroNear(b: BuildState, body: { x: number; y: number }, id: number) {
   let best: Structure | undefined, d = Infinity
   for (const it of b.items) {
     const a = aggroOf(it.kind)
-    if (!a || !standing(it) || id % a.aggroEvery !== 0) continue
+    if (!a || !standing(it) || id % (b.totem && it.kind === 'totem' ? B2.totem.strike.aggroEvery : a.aggroEvery) !== 0) continue
     const n = Math.hypot(body.x - it.x, body.y - it.y)
     if (n < a.aggroR && n < d) { d = n; best = it }
   }
@@ -212,9 +214,9 @@ export function totemLinks(b: BuildState): [Structure, Structure][] {
 export type BuildUp = 'firepower' | 'reload'
 export const BUILD_UPS: readonly BuildUp[] = ['firepower', 'reload']
 export const isBuildUp = (k: string): k is BuildUp => k === 'firepower' || k === 'reload'
-/** 화력이 얹히는 종류 — 피해를 주는 설치물 (망루 화살 · 장승 혼줄 · 봉수대 화살비 · 포차 바위) */
+/** 화력이 얹히는 종류 — 피해를 주는 설치물 (망루 화살 · 장승 혼줄 · 봉수대 화살비 · 투석기 바위) */
 export const FIRE_KINDS: readonly BuildKind[] = ['tower', 'totem', 'beacon', 'catapult']
-/** 장전이 얹히는 종류 — 때마다 쏘는 설치물 (망루 · 봉수대 · 포차) */
+/** 장전이 얹히는 종류 — 때마다 쏘는 설치물 (망루 · 봉수대 · 투석기) */
 export const TIMED_KINDS: readonly BuildKind[] = ['tower', 'beacon', 'catapult']
 /** 화력 단계의 피해 배수 */
 export const firepowerMul = (rank: number, v1 = false) => 1 + (v1 ? B3.v1.dmgStep : B3.dmgStep) * rank

@@ -24,7 +24,7 @@ import { newWide, newBreachWide, fieldBounds, worldBounds, stepGate, simView, ri
 import { HAEBI_BUILD as BU, HAEBI_CAP as CP, HAEBI_FIRM as FM } from '../tune/params.ts'
 import { HAEBI_BREAKABLE as HW, HAEBI_BUILD2 as B2, HAEBI_BOSS_CHEST as BC, HAEBI_BUILDUP as B3, HAEBI_CAP60 as C60, HAEBI_BOSS_DUEL as BD, HAEBI_BOSS_HIT as BH, HAEBI_PACE as PC, HAEBI_SHORT_RUN as SR, HAEBI_JINWI_TALE as JT, HAEBI_GAP as GP } from '../tune/params.ts'
 import { addStatus, tickStatuses, type Status } from './status.ts'
-import { BUILD_KINDS, ALL_BUILD_KINDS, isBuild2Kind, hasHp, bearsHp, wallTouching, rebuildOf, aggroOf, aggroNear, sotdaeRadius, sotdaeSlow, wellRadius, wellShare, wellCool, beaconEvery, beaconRadius, beaconShare, catapultEvery, catapultRadius, catapultShare, totemLineShare, segmentDistance, totemLinks, isBuildKind, newBuild, buildUnits, buildSpot, towerShare, towerFire, buildHp, standing, bodyR, pushOutOfBuild, touchingBuild, separateBuild, separateFirm, boxGap, pushBoxOut, fixTarget, gapBuild, fenceTouching, jarBonusAt, BUILD_UPS, isBuildUp, FIRE_KINDS, TIMED_KINDS, firepowerMul, reloadInterval, type BuildKind, type BuildState } from './build.ts'
+import { BUILD_KINDS, ALL_BUILD_KINDS, isBuild2Kind, hasHp, bearsHp, wallTouching, rebuildOf, aggroOf, aggroNear, sotdaeRadius, sotdaeSlow, wellRadius, wellShare, wellCool, beaconEvery, beaconRadius, beaconShare, catapultEvery, catapultRadius, catapultShare, totemLineShare, totemStrikeShare, segmentDistance, totemLinks, isBuildKind, newBuild, buildUnits, buildSpot, towerShare, towerFire, buildHp, standing, bodyR, pushOutOfBuild, touchingBuild, separateBuild, separateFirm, boxGap, pushBoxOut, fixTarget, gapBuild, fenceTouching, jarBonusAt, BUILD_UPS, isBuildUp, FIRE_KINDS, TIMED_KINDS, firepowerMul, reloadInterval, type BuildKind, type BuildState } from './build.ts'
 
 /**
  * 장수 열전 — 다이센카식 20분 판 (11-16 형: 「스테이지·판 밖 상점·휘장 · 무기 10단계 · 적 단계업」).
@@ -72,15 +72,15 @@ export const POWERS: Record<Power, { name: string; icon: string; max: number; co
   tower: { name: '화살 망루', icon: '樓', max: BU.max, color: '#e8b46a', desc: '장수 앞에 망루가 서서 가까운 적에게 화살을 쏩니다. 몸으로 밀어 옮길 수 있고, 3단계와 5단계에 하나씩 더 섭니다' },
   fence: { name: '목책 바리케이드', icon: '柵', max: BU.max, color: '#c98f5a', desc: '장수 앞에 목책이 섭니다. 적은 지나가지 못하고 멈춰 서서 목책을 부수며, 부서져도 잠시 뒤 다시 섭니다' },
   // ── 67-BUILD2 설치 갈래 다섯 (규칙이 켜진 판에만 카드·나무에 나온다) ──
-  totem: { name: '장승', icon: '將', max: BU.max, color: '#d9a46a', desc: '장수 앞에 장승이 서서 둘레의 적을 끌어모읍니다. 장승 둘 사이에 이어진 혼줄을 지나는 적은 다치고 느려집니다' },
+  totem: { name: '장승', icon: '將', max: BU.max, color: '#d9a46a', desc: '장승이 다가오는 적을 끌어모으고 혼불을 날려 공격합니다. 장승 둘 사이에 이어진 혼줄을 지나는 적은 다치고 느려집니다' },
   sotdae: { name: '솟대', icon: '鳥', max: BU.max, color: '#cfe6f5', desc: '장수 앞에 솟대가 섭니다. 둘레에 들어온 적이 느려집니다' },
   beacon: { name: '봉수대', icon: '烽', max: BU.max, color: '#ff9a5a', desc: '장수 앞에 봉수대가 섭니다. 때마다 연기를 올려 적이 가장 많이 뭉친 곳에 화살비를 부릅니다' },
-  catapult: { name: '포차', icon: '砲', max: BU.max, color: '#c8a070', desc: '장수 앞에 포차가 섭니다. 멀리 뭉친 적에게 큰 바위를 던지고, 부서지면 잠시 뒤 다시 섭니다' },
+  catapult: { name: '투석기', icon: '石', max: BU.max, color: '#c8a070', desc: '장수 앞에 투석기가 섭니다. 멀리 뭉친 적에게 큰 바위를 던지고, 부서지면 잠시 뒤 다시 섭니다' },
   well: { name: '우물', icon: '井', max: BU.max, color: '#8fd0ff', desc: '장수 앞에 우물이 섭니다. 가까이 가면 물기운이 몇 초 동안 체력을 채워 주고, 물이 다시 차오를 때까지 기다립니다' },
   jar: { name: '기세 항아리', icon: '甕', max: BU.max, color: '#e7c27a', desc: '장수 앞에 항아리가 섭니다. 둘레에서 쓰러진 적이 기세를 더 줍니다. 몸으로 밀어 옮길 수 있습니다' },
   // ── 69-BUILDUP 설치물 강화 칸 (종류 칸을 쓰지 않는다 · 얹힐 설치물을 가진 판에만 카드·나무에 나온다) ──
-  firepower: { name: '화력', icon: '烈', max: B3.max, color: '#ff8a4a', desc: '망루 화살, 봉수대 화살비, 포차 바위, 장승 혼줄의 피해가 커집니다. 설치물 종류 칸을 쓰지 않습니다' },
-  reload: { name: '장전', icon: '裝', max: B3.max, color: '#f0d070', desc: '망루, 봉수대, 포차가 더 자주 쏩니다. 설치물 종류 칸을 쓰지 않습니다' },
+  firepower: { name: '화력', icon: '烈', max: B3.max, color: '#ff8a4a', desc: '망루 화살, 봉수대 화살비, 투석기 바위, 장승 혼줄의 피해가 커집니다. 설치물 종류 칸을 쓰지 않습니다' },
+  reload: { name: '장전', icon: '裝', max: B3.max, color: '#f0d070', desc: '망루, 봉수대, 투석기가 더 자주 쏩니다. 설치물 종류 칸을 쓰지 않습니다' },
 }
 export const KITS: Record<Kit, { primary: Power; secondary: Power; title: string; weapon: string; skill: string }> = {
   axe: { primary: 'axe', secondary: 'gale', title: '폭풍을 가르는 도끼', weapon: '도끼', skill: '천지개벽' },
@@ -222,7 +222,7 @@ export interface ChestJackpot { count: number; picks: Pick[]; opened: Combo[]; b
 export interface BreachTent { x: number; y: number; line: number; cd: number; id: number; burntAt?: number }
 /** 83-BREACH 판 — 막사들 · 성주가 나온 초 · 성주가 문을 안에서 부수고 나왔나(midAt) · 불가사리가 나올 초 */
 export interface BreachState { tents: BreachTent[]; midAt?: number; forced?: true; giantAt?: number }
-export interface Missile { x: number; y: number; vx: number; vy: number; life: number; kind: 'gale' | 'ember' | 'shard' | 'enemy' | 'arrow' | 'rain' | 'javelin' | 'wave' | 'barrage' | 'stone' | 'flame' | 'knife' | 'soul' | 'hurl' | 'pebble' | 'skip' | 'boulder' | 'tower' | 'signal' | 'lob' | 'lash' | 'lasso'; damage: number; radius: number; hit: number[]; angle: number; tx: number; ty: number; gen?: number; source?: number; championShot?: boolean;
+export interface Missile { /** 88-TOTEM 장승 혼불이 쫓는 적 */ aim?: number; x: number; y: number; vx: number; vy: number; life: number; kind: 'gale' | 'ember' | 'shard' | 'enemy' | 'arrow' | 'rain' | 'javelin' | 'wave' | 'barrage' | 'stone' | 'flame' | 'knife' | 'soul' | 'hurl' | 'pebble' | 'skip' | 'boulder' | 'tower' | 'totem' | 'signal' | 'lob' | 'lash' | 'lasso'; damage: number; radius: number; hit: number[]; angle: number; tx: number; ty: number; gen?: number; source?: number; championShot?: boolean;
   /** 58-KITS: big = 큰 한 방(겨눔 화살 · 셋째 칼 반달 · 모두 꿰뚫음 · 벽력이 튐) · landed = 떨어져 박힌 질풍 도끼 · tick = 박힌 도끼가 다시 치기까지 · ember 의 source = 부적이 붙은 적 */
   big?: boolean; landed?: boolean; tick?: number }
 /** 58-KITS 땅에 남는 것 — crack 산 가르기(갈라진 땅) · wall 창벽(가로 창날 줄) · (x,y) 에서 (cos,sin) 쪽 · 남은 life · 다음 치기까지 tick */
@@ -323,7 +323,7 @@ export function random(s: HaebiRun) { const rng = makeRng(s.seed); const n = rng
  * awaken remains the fallback qualification alias. Explicit53B, plus default trial/vanguard, preserve timed-awake rules.
  * mastery: 숲·여울·목책을 다 깬 장수 (막대 절반으로 시작)
  */
-export interface HaebiOpts { basicMotion?:true; /** 12-15 비기 컷신·동작을 길게 (SKILL_BEATS_PACED · paceWall) */ ultPace?: true; fixedLanding?:true; extendedPose?: true; representativeImpact?: true; spearLaunch?:true; shopProgression?: true; survivorPace?: true; pacedGrowth?: true; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; shortRun?: true; jinwiTale?: true; smoothGiantSteps?: true; stage?: StageId; bonus?: Partial<Bonus>; awaken?: boolean; mastery?: boolean; permanentAwake?: boolean; appearanceAwake?: boolean; simRules?: '53B' | '56A' | '56B' | '55-IMUGI' | '56C' | '55-TIGER' | '57-BULGASARI' | '55-GUMIHO' | '55-SHAMAN'; /** 58-KITS 무기 개성 — 스테이지 규칙과 따로 켠다 (판 기록 opts 에 그대로 남아 재생도 같다) */ kitRules?: '58-KITS'; /** 60-JACKPOT 상자 — 정예 상자는 고르지 않고 터지고, 중간 보스 상자는 조합 하나를 고른다 (스테이지 판만 · 판 기록 opts 에 남아 재생도 같다) */ chestRules?: '60-JACKPOT'; /** 59-WIDE 넓은 맵 — 열전 스테이지 판에만 켜진다 (시련·선봉에 넘겨도 한 장짜리 그대로 · 판 기록 opts 에 남아 재생도 같다) */ mapRules?: '59-WIDE'; /** 61-SOLID 넓은 맵의 나무·바위·목책이 장수와 적을 막는다 (무기는 통과 · 59-WIDE 판에서만 · 판 기록 opts 에 남아 재생도 같다) */ blockRules?: '61-SOLID'; /** 62-ANCHOR 장수는 제 발로만 움직인다 — 단검의 그림자 걸음·환영난무가 장수를 순간이동시키지 않는다 (형 11-23 「때리다가 갑자기 순간이동 · 보스전에서 원하지 않는 곳으로」 · 판 기록 opts 에 남는다) */ anchorRules?: '62-ANCHOR'; /** 73-PHANTOM 환영난무는 장수가 직접 옮겨 다니며 벤다 (62-ANCHOR 위에 얹는다) */ phantomRules?: '73-PHANTOM'; /** 74-BUFF 우물이 지속 회복 버프(물기운)가 된다 — 쿨타임이 찼을 때 닿으면 HAEBI_BUILD2.well.time 초 동안 총량을 고르게 채운다 (67-BUILD2 판에서만 · 판 기록 opts 에 남는다) */ buffRules?: '74-BUFF'; /** 64-BREAK 부위 파괴가 느껴지게 — 몸통 피해가 가까운 부위로 번지고 · 부위 체력 낮춤 · 부서지면 그로기와 더 큰 피해 (판 기록 opts 에 남는다) */ breakRules?: '64-BREAK'; /** 66-CAP 최고 레벨 뒤 기세 막대가 다시 차면 회복과 판 금으로 바꾼다 (HAEBI_CAP · 판 기록 opts 에 남는다) */ capRules?: '66-CAP'; /** 68-BOSSCHEST 중간 보스 상자가 늘 카드 셋 (안 연 조합 → 조합 단계 → 갈래 끝·주 무기 두 단계 · HAEBI_BOSS_CHEST · 판 기록 opts 에 남는다) */ bossChestRules?: '68-BOSSCHEST'; /** 71-BOSSDUEL 보스전 잡졸을 줄인다 — 마지막 두목이 살아 있으면 저절로 나오는 잡졸 bossSpawn 배·적 상한 bossCap · 중간 보스면 midbossSpawn 배 · 마지막 두목이 나오는 순간 보통 잡졸은 달아나 사라진다 (HAEBI_BOSS_DUEL · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossDuelRules?: '71-BOSSDUEL'; bossFixRules?: '86-BOSS'; /** 72-BOSSHIT 거대 보스의 큰 공격은 맞으면 최대 체력의 큰 몫이 깎인다 (HAEBI_BOSS_HIT · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossHitRules?: '72-BOSSHIT'; /** 70-AWAKECAP 영구 각성(permanentAwake)으로 들어온 판은 최고 레벨 60 · 51~60 은 막대가 더 길고 레벨 힘은 반 (겉모습 각성 appearanceAwake 는 상관없다 · HAEBI_CAP60 · 66-CAP 판에서만 · 판 기록 opts 에 남는다) */ awakeCapRules?: '70-AWAKECAP' | '70B-AWAKECAP'; /** 69-BUILDUP 설치 갈래에 화력·장전 칸 (종류 칸을 쓰지 않는다 · 얹힐 설치물을 가진 판에만 나온다 · HAEBI_BUILDUP · 65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ buildUpRules?: '69-BUILDUP' | '69B-BUILDUP'; /** 67-BUILD2 설치 갈래에 장승·솟대·봉수대·포차·우물을 더한다 (65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ build2Rules?: '67-BUILD2'; /** 65-BUILD 레벨업 카드의 네 번째 갈래 「설치」 — 고르면 망루·목책·항아리가 장수 앞에 서서 판 끝까지 남는다 · 장수·적은 지나가지 못하고 장수가 몸으로 밀어 옮긴다 (판 기록 opts 에 남는다) */ buildRules?: '65-BUILD'; /** 75-WALL 항아리·솟대·봉수대·우물도 체력이 있어 잡졸·정예가 물어 부순다 · 부서진 것은 효과가 끊긴다 (65-BUILD 판에서만 · HAEBI_BREAKABLE · 판 기록 opts 에 남는다) */ wallRules?: '75-WALL'; /** 76-PACE 초반 곡선 — 생성 속도 계단을 잇고 첫 정예를 당긴다 (HAEBI_PACE · 스테이지 판만 · 판 기록 opts 에 남는다) */ paceRules?: '76-PACE'; /** 78-GAP 건물은 구석을 봉하지 못한다 — 건물끼리·건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다 (65-BUILD 판에서만 · HAEBI_GAP · 판 기록 opts 에 남는다) */ gapRules?: '78-GAP'; /** 79-FIRM 설치물은 단단하다 — 틈 없이 맞닿고 · 몸은 그림 발치대로 네모 · 밀면 민 걸음 그대로 따라오고 · 무너진 것은 장수가 곁에서 눌러 다시 세운다 (65-BUILD 판에서만 · 78-GAP 보다 먼저 · HAEBI_FIRM · 판 기록 opts 에 남는다) */ firmRules?: '79-FIRM'; /** 80-FENCE5 목책은 치지 못하는 대신 단계마다 하나씩 다섯까지 (65-BUILD 판에서만 · 판 기록 opts 에 남는다 · 형 11-30) */ fenceRules?: '80-FENCE5'; /** 새 판은 장수가 잔해에 닿으면 수리한다. 이전 기록은 fix 입력으로 재생한다. */ autoRebuild?: true; /** 채찍 묶음의 말투 — crack 딱 · noose 올가미 (whip 판에만 · 판 기록 opts 에 남아 재생도 같다) */ whipStyle?: WhipStyle
+export interface HaebiOpts { basicMotion?:true; /** 12-15 비기 컷신·동작을 길게 (SKILL_BEATS_PACED · paceWall) */ ultPace?: true; fixedLanding?:true; extendedPose?: true; representativeImpact?: true; spearLaunch?:true; shopProgression?: true; survivorPace?: true; pacedGrowth?: true; weightedSpear?: true; skillMotion?: true; finishSpearCast?: true; shortRun?: true; jinwiTale?: true; smoothGiantSteps?: true; stage?: StageId; bonus?: Partial<Bonus>; awaken?: boolean; mastery?: boolean; permanentAwake?: boolean; appearanceAwake?: boolean; simRules?: '53B' | '56A' | '56B' | '55-IMUGI' | '56C' | '55-TIGER' | '57-BULGASARI' | '55-GUMIHO' | '55-SHAMAN'; /** 58-KITS 무기 개성 — 스테이지 규칙과 따로 켠다 (판 기록 opts 에 그대로 남아 재생도 같다) */ kitRules?: '58-KITS'; /** 60-JACKPOT 상자 — 정예 상자는 고르지 않고 터지고, 중간 보스 상자는 조합 하나를 고른다 (스테이지 판만 · 판 기록 opts 에 남아 재생도 같다) */ chestRules?: '60-JACKPOT'; /** 59-WIDE 넓은 맵 — 열전 스테이지 판에만 켜진다 (시련·선봉에 넘겨도 한 장짜리 그대로 · 판 기록 opts 에 남아 재생도 같다) */ mapRules?: '59-WIDE'; /** 61-SOLID 넓은 맵의 나무·바위·목책이 장수와 적을 막는다 (무기는 통과 · 59-WIDE 판에서만 · 판 기록 opts 에 남아 재생도 같다) */ blockRules?: '61-SOLID'; /** 62-ANCHOR 장수는 제 발로만 움직인다 — 단검의 그림자 걸음·환영난무가 장수를 순간이동시키지 않는다 (형 11-23 「때리다가 갑자기 순간이동 · 보스전에서 원하지 않는 곳으로」 · 판 기록 opts 에 남는다) */ anchorRules?: '62-ANCHOR'; /** 73-PHANTOM 환영난무는 장수가 직접 옮겨 다니며 벤다 (62-ANCHOR 위에 얹는다) */ phantomRules?: '73-PHANTOM'; /** 74-BUFF 우물이 지속 회복 버프(물기운)가 된다 — 쿨타임이 찼을 때 닿으면 HAEBI_BUILD2.well.time 초 동안 총량을 고르게 채운다 (67-BUILD2 판에서만 · 판 기록 opts 에 남는다) */ buffRules?: '74-BUFF'; /** 64-BREAK 부위 파괴가 느껴지게 — 몸통 피해가 가까운 부위로 번지고 · 부위 체력 낮춤 · 부서지면 그로기와 더 큰 피해 (판 기록 opts 에 남는다) */ breakRules?: '64-BREAK'; /** 66-CAP 최고 레벨 뒤 기세 막대가 다시 차면 회복과 판 금으로 바꾼다 (HAEBI_CAP · 판 기록 opts 에 남는다) */ capRules?: '66-CAP'; /** 68-BOSSCHEST 중간 보스 상자가 늘 카드 셋 (안 연 조합 → 조합 단계 → 갈래 끝·주 무기 두 단계 · HAEBI_BOSS_CHEST · 판 기록 opts 에 남는다) */ bossChestRules?: '68-BOSSCHEST'; /** 71-BOSSDUEL 보스전 잡졸을 줄인다 — 마지막 두목이 살아 있으면 저절로 나오는 잡졸 bossSpawn 배·적 상한 bossCap · 중간 보스면 midbossSpawn 배 · 마지막 두목이 나오는 순간 보통 잡졸은 달아나 사라진다 (HAEBI_BOSS_DUEL · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossDuelRules?: '71-BOSSDUEL'; bossFixRules?: '86-BOSS'; /** 72-BOSSHIT 거대 보스의 큰 공격은 맞으면 최대 체력의 큰 몫이 깎인다 (HAEBI_BOSS_HIT · 스테이지 판만 · 판 기록 opts 에 남는다) */ bossHitRules?: '72-BOSSHIT'; /** 70-AWAKECAP 영구 각성(permanentAwake)으로 들어온 판은 최고 레벨 60 · 51~60 은 막대가 더 길고 레벨 힘은 반 (겉모습 각성 appearanceAwake 는 상관없다 · HAEBI_CAP60 · 66-CAP 판에서만 · 판 기록 opts 에 남는다) */ awakeCapRules?: '70-AWAKECAP' | '70B-AWAKECAP'; /** 69-BUILDUP 설치 갈래에 화력·장전 칸 (종류 칸을 쓰지 않는다 · 얹힐 설치물을 가진 판에만 나온다 · HAEBI_BUILDUP · 65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ buildUpRules?: '69-BUILDUP' | '69B-BUILDUP'; /** 67-BUILD2 설치 갈래에 장승·솟대·봉수대·투석기·우물을 더한다 (65-BUILD 판에서만 · 판 기록 opts 에 남는다) */ build2Rules?: '67-BUILD2'; /** 65-BUILD 레벨업 카드의 네 번째 갈래 「설치」 — 고르면 망루·목책·항아리가 장수 앞에 서서 판 끝까지 남는다 · 장수·적은 지나가지 못하고 장수가 몸으로 밀어 옮긴다 (판 기록 opts 에 남는다) */ buildRules?: '65-BUILD'; /** 75-WALL 항아리·솟대·봉수대·우물도 체력이 있어 잡졸·정예가 물어 부순다 · 부서진 것은 효과가 끊긴다 (65-BUILD 판에서만 · HAEBI_BREAKABLE · 판 기록 opts 에 남는다) */ wallRules?: '75-WALL'; /** 76-PACE 초반 곡선 — 생성 속도 계단을 잇고 첫 정예를 당긴다 (HAEBI_PACE · 스테이지 판만 · 판 기록 opts 에 남는다) */ paceRules?: '76-PACE'; /** 78-GAP 건물은 구석을 봉하지 못한다 — 건물끼리·건물과 땅 끝·고체 사이는 적 한 명이 지나갈 틈보다 가까이 못 붙는다 (65-BUILD 판에서만 · HAEBI_GAP · 판 기록 opts 에 남는다) */ gapRules?: '78-GAP'; /** 79-FIRM 설치물은 단단하다 — 틈 없이 맞닿고 · 몸은 그림 발치대로 네모 · 밀면 민 걸음 그대로 따라오고 · 무너진 것은 장수가 곁에서 눌러 다시 세운다 (65-BUILD 판에서만 · 78-GAP 보다 먼저 · HAEBI_FIRM · 판 기록 opts 에 남는다) */ firmRules?: '79-FIRM'; /** 80-FENCE5 목책은 치지 못하는 대신 단계마다 하나씩 다섯까지 (65-BUILD 판에서만 · 판 기록 opts 에 남는다 · 형 11-30) */ totemRules?: '88-TOTEM'; fenceRules?: '80-FENCE5'; /** 새 판은 장수가 잔해에 닿으면 수리한다. 이전 기록은 fix 입력으로 재생한다. */ autoRebuild?: true; /** 채찍 묶음의 말투 — crack 딱 · noose 올가미 (whip 판에만 · 판 기록 opts 에 남아 재생도 같다) */ whipStyle?: WhipStyle
   /** 81-THORN 되받아치기가 몸통 박치기 피해로 (THORN_RULES · 판 기록 opts 에 남는다) */ thornRules?: '81-THORN';
   /** 82-HARD 「험」 — 적 체력·피해·수·두목 체력·금에 HAEBI_HARD 를 한 번 더 곱하고 정예가 더 자주 (스테이지 판만 · 판 기록 opts 에 남는다) */ hard?: true;
   /** 83-BREACH 목책 돌파 큰 판 — 목책 판(56C · 57-BULGASARI)에만 켜진다: 세로 길 · 목책 두 줄 · 궁수 · 막사 · 본진을 깨면 성주 → 불가사리 (BREACH_RULES · 판 기록 opts 에 남는다) */ breachRules?: '83-BREACH' }
@@ -359,6 +359,8 @@ export const BUILD2_RULES = '67-BUILD2' as const
 export const BUILDUP_RULES = '69B-BUILDUP' as const
 /** 새 판이 쓰는 「목책은 단계마다 하나 · 다섯까지」 규칙 (형 11-30) */
 export const FENCE5_RULES = '80-FENCE5' as const
+/** 새 판이 쓰는 「장승마다 혼불로 친다」 규칙 (67-BUILD2 위에 얹는다 · 형 12-23) */
+export const TOTEM_RULES = '88-TOTEM' as const
 /** 81-THORN 되받아치기는 몸으로 부딪힌 적에게 피해 (12-08 형 「특수기술 작게 터지는 건 아예 없애야」 · 옛 기록은 옛 비기 터짐으로 재생) */
 export const THORN_RULES = '81-THORN' as const
 /** 83-BREACH 목책 돌파 큰 판 (12-07 형 「큰스테이지 만들어서 돌파를 시키건」 · 목책 판에만 · 옛 기록은 옛 판 그대로 재생) */
@@ -434,6 +436,7 @@ export function createHaebi(seed = 7, mode: HaebiRun['mode'] = 'stage', kit: Kit
     if (opts.autoRebuild) s.build!.autoRebuild = true
   }
   if (buildUp) s.build!.up = true
+  if (build2 && opts.totemRules === TOTEM_RULES) s.build!.totem = true
   if (build && opts.fenceRules === FENCE5_RULES) s.build!.fence5 = true
   // 처음 낸 69-BUILDUP 판(옛 기록)은 처음 수치 그대로 (HAEBI_BUILDUP.v1)
   if (buildUp && opts.buildUpRules === '69-BUILDUP') s.build!.upV1 = true
@@ -1136,7 +1139,7 @@ const SPEED: Partial<Record<Missile['kind'], number>> = { pebble: 0, skip: C.ski
 const LIFE: Partial<Record<Missile['kind'], number>> = { pebble: C.slingFlight, enemy: C.enemyShotLife, skip: C.skipLife, boulder: C.boulderLife, arrow: C.bowLife, javelin: C.javelinLife, wave: C.waveLife, rain: C.rainDelay, barrage: C.barrageDelay, stone: M.lobDelay, flame: M.flameLife, knife: C.knifeLife, soul: C.soulLife, hurl: M.hunterLife, tower: BU.tower.life0 }
 /** 투사체 종류의 처음 수명(초) — 보는 쪽이 발사 직후 손끝 보정을 잴 때 같은 값을 쓴다 */
 export const missileLife = (kind: Missile['kind']) => LIFE[kind] ?? C.galeLife
-const RADIUS: Partial<Record<Missile['kind'], number>> = { skip: 14, boulder: C.boulderRadius, gale: 25, wave: C.waveRadius, javelin: 16, arrow: 10, barrage: C.barrageRadius, stone: M.lobRadius, flame: M.flameRadius, knife: 12, soul: 16, tower: BU.tower.radius }
+const RADIUS: Partial<Record<Missile['kind'], number>> = { skip: 14, boulder: C.boulderRadius, gale: 25, wave: C.waveRadius, javelin: 16, arrow: 10, barrage: C.barrageRadius, stone: M.lobRadius, flame: M.flameRadius, knife: 12, soul: 16, tower: BU.tower.radius, totem: B2.totem.strike.radius }
 function shoot(s: HaebiRun, kind: Missile['kind'], angle: number, damage: number, x = s.x, y = s.y, tx = x, ty = y, gen = 0) {
   if (s.shots.length >= C.maxShots) return undefined
   const speed = SPEED[kind] ?? C.galeSpeed
@@ -1146,7 +1149,7 @@ function shoot(s: HaebiRun, kind: Missile['kind'], angle: number, damage: number
 }
 /** 한 번 꿰뚫고 멈추는 수 — 도끼 묶음(gale·shard)은 예전 그대로 */
 function pierce(s: HaebiRun, b: Missile) {
-  if (b.kind === 'tower') return 1   // 65-BUILD 망루 화살은 첫 적에서 멈춘다
+  if (b.kind === 'tower' || b.kind === 'totem') return 1   // 65-BUILD 망루 화살은 첫 적에서 멈춘다
   if (b.big && b.kind === 'arrow') return Infinity   // 58-KITS 겨눔 화살 · 일제 사격
   if (b.kind === 'knife') return C.knifePierce + Math.floor(s.ranks.knife / 3)
   if (b.kind === 'soul') return 1
@@ -1439,7 +1442,7 @@ function aura(s: HaebiRun, power: number, area: number, kits = false) {
 const KC = { power: 1, area: 1, tempo: 1 }
 /** 무기 한 번이 맞힌 적을 모으는 그릇 (collect 동안만 · 판 상태가 아니다) */
 const COLLECT = { on: false, hits: [] as Mob[] }
-/** 헤드리스 도구가 읽는 설치물 피해 셈 (판 상태가 아니다 · 판·재생에 아무 일도 하지 않는다) — src 지금 치는 것이 설치물(망루 화살 · 봉수대 화살비 · 포차 바위 · 장승 혼줄) · dealt 그렇게 깎은 체력 합 (도구가 0 으로 되돌린다) */
+/** 헤드리스 도구가 읽는 설치물 피해 셈 (판 상태가 아니다 · 판·재생에 아무 일도 하지 않는다) — src 지금 치는 것이 설치물(망루 화살 · 봉수대 화살비 · 투석기 바위 · 장승 혼줄) · dealt 그렇게 깎은 체력 합 (도구가 0 으로 되돌린다) */
 export const BUILD_TALLY = { src: false, dealt: 0, healed: 0 }
 /** run 안에서 hit 이 실제로 맞힌 적 (같은 적은 한 번 · 맞힌 차례) */
 function collect(run: () => void): Mob[] {
@@ -2336,6 +2339,23 @@ function denseSpot(s: HaebiRun, ok: (e: Mob) => boolean, cluster: number, from?:
   }
   return best
 }
+/** 88-TOTEM 장승 — 둘레의 가까운 적 n 마리에게 혼불을 하나씩 (장승마다 · 거리 같으면 먼저 나온 적) */
+function totemStep(s: HaebiRun, it: Structure, dt: number, tempo: number) {
+  const S = B2.totem.strike
+  it.cd -= dt
+  if (it.cd > 0) return
+  const picked: number[] = []
+  for (let i = 0; i < S.n; i++) {
+    const t = nearest(s, it.x, it.y, picked, S.range)
+    if (!t) break
+    picked.push(t.id)
+    const at = aimAt(t, it.x, it.y), a = Math.atan2(at.y - it.y, at.x - it.x) + (i === 0 ? 0 : i % 2 ? S.fan : -S.fan)
+    const m = shoot(s, 'totem', a, mobHp(s) * totemStrikeShare(s.ranks.totem) * fireMul(s), it.x, it.y)
+    if (m) { m.aim = t.id; m.life = S.life; m.vx = Math.cos(a) * S.speed; m.vy = Math.sin(a) * S.speed }
+  }
+  if (!picked.length) { it.cd = 0; return }
+  it.cd = reloadIv(s, S.every / tempo); it.flash = BU.flash
+}
 /** 67-BUILD2 봉수대 — 장수 화면에서 가장 뭉친 곳에 delay 초 뒤 화살비 (금빛 표식이 먼저) */
 function beaconStep(s: HaebiRun, it: Structure, dt: number, tempo: number) {
   it.cd -= dt
@@ -2346,7 +2366,7 @@ function beaconStep(s: HaebiRun, it: Structure, dt: number, tempo: number) {
   if (m) { m.life = B2.beacon.delay; m.radius = beaconRadius(rank) }
   it.cd = reloadIv(s, beaconEvery(rank) / tempo); it.flash = BU.flash
 }
-/** 67-BUILD2 포차 — minRange~range 안에서 가장 뭉친 곳(같으면 먼 곳)으로 바위를 던진다 (flight 초 뒤 떨어진다) */
+/** 67-BUILD2 투석기 — minRange~range 안에서 가장 뭉친 곳(같으면 먼 곳)으로 바위를 던진다 (flight 초 뒤 떨어진다) */
 function catapultStep(s: HaebiRun, it: Structure, dt: number, tempo: number) {
   it.cd -= dt
   if (it.cd > 0) return
@@ -2423,7 +2443,7 @@ function build2Step(s: HaebiRun, dt: number) {
     fx(s, 'ring', s.x, s.y, B2.view.heal.ring, B2.view.heal.color); s.fx[s.fx.length - 1]!.wellHeal = Math.round(s.hp - h0)
   }
 }
-/** 설치물 한 걸음 — 망루 화살 · 봉수대·포차 (67) · 무너진 것은 잔해로 rebuild 초 뒤 같은 자리에 다시 선다 (항아리·솟대·봉수대·우물은 무적 · 79-FIRM 은 저절로 서지 않고 장수가 다시 세운다 fixStep) */
+/** 설치물 한 걸음 — 망루 화살 · 봉수대·투석기 (67) · 무너진 것은 잔해로 rebuild 초 뒤 같은 자리에 다시 선다 (항아리·솟대·봉수대·우물은 무적 · 79-FIRM 은 저절로 서지 않고 장수가 다시 세운다 fixStep) */
 function buildStep(s: HaebiRun, dt: number, tempo: number) {
   const b = s.build!
   let rebuilt = false
@@ -2434,6 +2454,7 @@ function buildStep(s: HaebiRun, dt: number, tempo: number) {
       if (it.hp <= 0) { it.hp = 0; it.down = rebuildOf(it.kind); fx(s, 'thud', it.x, it.y, bodyR(it) * 2, '#c9a27a'); continue }
     }
     if (it.kind === 'beacon') { beaconStep(s, it, dt, tempo); continue }
+    if (it.kind === 'totem' && b.totem) { totemStep(s, it, dt, tempo); continue }
     if (it.kind === 'catapult') { catapultStep(s, it, dt, tempo); continue }
     if (it.kind !== 'tower') continue
     it.cd -= dt
@@ -2734,7 +2755,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
   if (s.palisade) for (const e of s.enemies) if (e.hp > 0 && !e.giant) wallSettle(s.palisade, e, mobRadius(e))
   // Iterate a snapshot: splitting missiles are simulated starting on the next tick.
   for (const b of [...s.shots]) {
-    BUILD_TALLY.src = b.kind === 'tower' || b.kind === 'signal' || b.kind === 'lob'
+    BUILD_TALLY.src = b.kind === 'tower' || b.kind === 'totem' || b.kind === 'signal' || b.kind === 'lob'
     const from = { x: b.x, y: b.y }
     const travel = b.championShot ? Math.max(0, Math.min(dt, b.life)) : dt
     b.x += b.vx * travel; b.y += b.vy * travel; b.life -= dt
@@ -2779,7 +2800,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
       // 67-BUILD2 봉수대 화살비: 금빛 표식 뒤 그 자리에 떨어진다 (부적·번개는 붙지 않는다)
       if (b.life <= 0) blast(s, b.x, b.y, b.radius, b.damage, '#cfe3ff')
     } else if (b.kind === 'lob') {
-      // 67-BUILD2 포차 바위: 포물선으로 날아 떨어진 자리 둘레를 친다 (그을린 자국 · 패인 자국)
+      // 67-BUILD2 투석기 바위: 포물선으로 날아 떨어진 자리 둘레를 친다 (그을린 자국 · 패인 자국)
       if (b.life <= 0) { blast(s, b.tx, b.ty, b.radius, b.damage, '#ff9a55'); fx(s, 'thud', b.tx, b.ty, b.radius, '#c9a27a') }
     } else if (b.kind === 'barrage') {
       if (s.mode === 'stage' && (!source || b.source !== source.id || source.hp <= 0)) { b.life = 0; continue }
@@ -2841,6 +2862,12 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
         const t = nearest(s, b.x, b.y)
         if (t) { const want = Math.atan2(aimAt(t, b.x, b.y).y - b.y, aimAt(t, b.x, b.y).x - b.x); let turn = want - b.angle; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); b.angle += Math.max(-C.soulTurn * dt, Math.min(C.soulTurn * dt, turn)); b.vx = Math.cos(b.angle) * C.soulSpeed; b.vy = Math.sin(b.angle) * C.soulSpeed }
       }
+      if (b.kind === 'totem') {
+        // 88-TOTEM 장승 혼불: 고른 적을 쫓는다 (먼저 쓰러졌으면 가까운 적으로)
+        const S = B2.totem.strike, t = s.enemies.find(e => e.id === b.aim && e.hp > 0) ?? nearest(s, b.x, b.y)
+        if (t) { const at = aimAt(t, b.x, b.y), want = Math.atan2(at.y - b.y, at.x - b.x) - b.angle; b.angle += Math.max(-S.turn * dt, Math.min(S.turn * dt, Math.atan2(Math.sin(want), Math.cos(want)))) }
+        b.vx = Math.cos(b.angle) * S.speed; b.vy = Math.sin(b.angle) * S.speed
+      }
       if (b.kind === 'wave' && !b.gen && b.life <= 0 && s.combos.includes('splitwave')) for (const turn of [-.6, .6]) shoot(s, 'wave', b.angle + turn, b.damage * C.splitDamage * cp(s, 'splitwave'), b.x, b.y, b.x, b.y, 1)
       for (const e of s.enemies) {
         if (e.hp <= 0 || b.hit.includes(e.id)) continue
@@ -2857,7 +2884,7 @@ export function stepHaebi(s: HaebiRun, input: RunInput, dt: number) {
         const weapon = s.representativeImpact ? missileImpactWeapon[b.kind] : undefined
         hit(s, e, b.damage * (e.kind === 'shield' ? M.shieldBlock : 1), true, { x: b.x - b.vx * dt, y: b.y - b.vy * dt }, contact ?? undefined, false, primaryShotDirection(b), weapon ? { weapon, angle: Math.atan2(b.vy, b.vx) } : undefined)
         b.hit.push(e.id)
-        if (s.kits && b.kind !== 'tower') addOns(s, [e], !!b.big)
+        if (s.kits && b.kind !== 'tower' && b.kind !== 'totem') addOns(s, [e], !!b.big)
         if (b.kind === 'boulder' && e.hp > 0 && !steady(e)) { const v = Math.hypot(b.vx, b.vy) || 1; pushMob(s, e, b.vx / v * C.boulderKnock, b.vy / v * C.boulderKnock) }
         if (b.kind === 'skip') {
           // 연환석: 맞힌 적 곁의 다음 적으로 튄다 · 진탕격이면 멈춰 세운다 (두목·정예·철갑·곰은 버틴다)

@@ -63,15 +63,15 @@ describe('단련터 — 얼굴 링', () => {
     assert.equal(slots(html()), 4)
   })
 
-  it('정렬 — 단련 높은 순이면 단련 5 인 장수가 앞에 선다 · 정렬 판은 떴다 닫힌다', () => {
+  it('정렬 — 레벨 높은 순이면 Lv 6 인 장수가 앞에 선다 · 정렬 판은 떴다 닫힌다', () => {
     yard.yardAct('dy-pop', { v: 'sort' })
     assert.match(html(), /data-act="dy-sort" data-v="level"/)
     yard.yardAct('dy-sort', { v: 'level' })
     const h = html()
     assert.doesNotMatch(h, /data-act="dy-sort"/, '고르면 판이 닫힌다')
     assert.match(h, /✓ 정렬/)
-    // 앞 장수의 정보(처음 그림) — 단련 5
-    assert.match(h, /<span class="hrg-lv">단련 5<\/span>/)
+    // 앞 장수의 정보(처음 그림) — 단련 5 = Lv 6
+    assert.match(h, /<span class="hrg-lv">Lv 6<\/span>/)
   })
 
   it('찾기는 필터 판 안 — 맞는 수만 센다 (다시 그리지 않는다)', () => {

@@ -10,7 +10,7 @@
 import { P } from '../../tune/params.ts'
 
 /** 길 한 줄의 획 하나 — 지도 좌표 굵기 */
-export interface RoadOp { readonly d: string; readonly c: string; readonly w: number; readonly a: number; readonly dash: readonly number[] | null; readonly cap: 'round' | 'butt'; readonly off?: number }
+export interface RoadOp { readonly d: string; readonly c: string; readonly w: number; readonly a: number; readonly dash: readonly number[] | null; readonly cap: 'round' | 'butt'; readonly off?: number; /** 이 두 점 사이에서 스러진다 — [x0, y0, x1, y1, 또렷한 몫] */ readonly fade?: readonly [number, number, number, number, number] }
 export interface CloudSpec { readonly src: string; readonly x: number; readonly y: number; readonly w: number; readonly flip: boolean }
 export interface RiverOp { readonly d: string; readonly ink: number; readonly wash: number }
 
@@ -239,7 +239,15 @@ export function drawMapCanvas(cv: HTMLCanvasElement, data: MapCanvasData, view: 
     layer(view.dimRoads ? 0.62 : 1, (c) => {
       for (const o of data.roads) {
         c.globalAlpha = o.a
-        c.strokeStyle = o.c
+        if (o.fade === undefined) c.strokeStyle = o.c
+        else {
+          const [x0, y0, x1, y1, sure] = o.fade
+          const gr = c.createLinearGradient(x0, y0, x1, y1)
+          gr.addColorStop(0, o.c)
+          gr.addColorStop(sure, o.c)
+          gr.addColorStop(1, `${o.c}00`)
+          c.strokeStyle = gr
+        }
         c.lineWidth = o.w
         c.lineCap = o.cap
         c.lineJoin = 'round'

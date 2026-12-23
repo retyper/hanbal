@@ -25,7 +25,7 @@ export const UIKIT_CSS = `
 .ap .story, .map .lb.k-free { font-style: normal; }
 
 /* ── 숫자 — 자리가 흔들리지 않게 */
-.ap :is(.cost .cg, .gain, .rgh b, .gx, .gn b, .rdn, .dseg i, .mt b, .goal b, .grid4 b, .top .stat b) { font-variant-numeric: tabular-nums; }
+.ap :is(.cost .cg, .gain, .rtc b, .gx, .gn b, .rdn, .dseg i, .mt b, .goal b, .grid4 b, .top .stat b) { font-variant-numeric: tabular-nums; }
 
 /* ── 단추 두 종 — 주(금판 그림)·보조(쇠판 그림) 은 UI_CSS 의 9칸 그림 그대로. 여기선 누름 · 크기 · 글꼴만 맞춘다 */
 /* 누르면 눌린다 — scale 만 (transform 을 쓰는 자리와 겹치지 않게 따로 떨어진 scale 속성) */

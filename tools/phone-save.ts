@@ -7,6 +7,7 @@
 import { writeFileSync } from 'node:fs'
 import { startRegion } from '../src/realm/data/regions/index.ts'
 import { HERO_POOL } from '../src/realm/data/heroes-pool.ts'
+import { gainXp } from '../src/realm/heroes.ts'
 import { advance } from '../src/realm/season.ts'
 import { festCard } from '../src/realm/festival.ts'
 import type { Card, ReportLine } from '../src/realm/types.ts'
@@ -166,11 +167,22 @@ if (kind === 'ask') {
   next.asks = [{ id: 'ask-audit-1', from: other, to: next.player, kind: ak, give: ak === 'tribute' ? { grain: 40, iron: 0 } : { grain: 0, iron: 0 }, take: ak === 'tribute' ? { grain: 0, iron: 0 } : { grain: 60, iron: 10 }, until: next.season + 1 }]
   console.log('ask', ak, other)
 }
+// 소식 많은 달 — 스무 달 치 소식을 한 보고에 모으고, 장수 하나는 레벨이 오르고 하나는 경험치만 찬다 (계절 보고 화면 · 형 12-23)
+let r0news: typeof r0 | null = null
+if (kind === 'news') {
+  let p = next
+  const all: ReportLine[] = [...report.lines]
+  for (let i = 0; i < 20; i++) { const z = advance(p, []); all.push(...z.report.lines); p = z.next }
+  Object.assign(next, p); next.card = null; next.asks = []; delete next.known
+  r0news = r0
+  gainXp(next.heroes[g.id]!, 'mu', 40, all); gainXp(next.heroes[w.id]!, 'chi', 3, all)
+  Object.assign(report, { lines: all, season: next.season - 1 })
+}
 const quiet = kind === 'fest' && process.env.FEST !== 'card' || kind === 'captive' || kind === 'woo' || kind === 'woo0' || kind === 'pincer' || (kind === 'town' && process.env.TOWN !== 'done') || (kind === 'great' && process.env.GREAT !== 'done') || (kind === 'palace' && process.env.PALACE !== 'done') // 보고 없이 판 위에서 연다
 // FENCE=1 — 우리 고을마다 목책을 두르고 곳간을 채운다 (함정 단추)
 if (process.env.FENCE !== undefined) {
   for (const n of Object.values(next.nodes)) if (n.owner === next.player && !n.tags.includes('palisade')) next.nodes[n.id] = { ...n, tags: [...n.tags, 'palisade'] }
   Object.assign(next.stock[next.player]!, { wood: 200, grain: 900, iron: 60 })
 }
-writeFileSync(out, JSON.stringify({ v: 2, nation: process.env.NATION ?? 'us', seed, log: [], realm: next, before: quiet ? null : r0, report: quiet ? null : report }))
+writeFileSync(out, JSON.stringify({ v: 2, nation: process.env.NATION ?? 'us', seed, log: [], realm: next, before: quiet ? null : r0news ?? r0, report: quiet ? null : report }))
 console.log('ok', kind, g.name, w.name)

@@ -6,7 +6,7 @@
  */
 import { STAT_NAME, spanLabel, turnsLabel } from '../../realm/data/prose.ts'
 import { GRADE_COLOR, GRADE_NAME, TRAIT } from '../../realm/data/traits.ts'
-import { armyOfHero, bondOf, bondTier, growNeed, heroArt, honeyLeft, isRuler } from '../../realm/heroes.ts'
+import { armyOfHero, bondOf, bondTier, heroArt, honeyLeft, isRuler, levelOf, levelStat, levelXp } from '../../realm/heroes.ts'
 import { ART_DOES, ART_ICON, ART_NAME } from './battlefield.ts'
 import type { GrowStat, Hero, Realm } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
@@ -271,8 +271,8 @@ export const HERO_CSS = `
 
 const BOND_WORD: Record<'new' | 'warm' | 'trust' | 'sworn', string> = lazyTable('bondWord', ['new', 'warm', 'trust', 'sworn'])
 const BOND_GIVES: Record<'new' | 'warm' | 'trust' | 'sworn', string> = lazyTable('bondGives', ['new', 'warm', 'trust', 'sworn'])
-const GROW: readonly GrowStat[] = ['mu', 'tong', 'ryak', 'chi', 'deok']
-const GROW_HOW: Record<GrowStat, string> = lazyTable('growHow', ['mu', 'tong', 'ryak', 'chi', 'deok'])
+/** 능력치마다 무엇에 쓰이나 — 이름 곁에 늘 보인다 (형 12-23: "능력치가 뭘 의미하는지 알려준곳도 없었음") */
+export const STAT_DOES: Record<GrowStat | 'uiri', string> = lazyTable('statDoes', ['mu', 'tong', 'ryak', 'chi', 'deok', 'uiri'])
 
 /** 정 띠 — 숫자 없이 길이와 말로 */
 export function bondChip(r: Realm, h: Hero): string {
@@ -289,17 +289,22 @@ export function growthHtml(r: Realm, h: Hero): string {
     s += `<div class="bond"><div class="bl"><b>${tr('hv.bond')}</b><span>${BOND_WORD[t]}</span>${h.served !== undefined && h.served > 0 ? `<span class="mute">${tr('hv.together', { span: turnsLabel(r, h.served) })}</span>` : ''}</div>`
     s += `<div class="bbar"><i style="width:${Math.max(3, Math.min(100, b))}%"></i><u style="left:${P.realm.bondTrust}%"></u></div><p class="mute">${BOND_GIVES[t]}</p></div>`
   }
-  s += `<div class="grow"><div class="bl"><b>${tr('hv.grow')}</b><span class="mute">${tr('hv.nextStep')}</span></div>`
-  for (const k of GROW) {
-    const v = h[k]
-    const max = v >= 10
-    const p = max ? 100 : Math.min(100, ((h.xp?.[k] ?? 0) / growNeed(h, k)) * 100)
-    const up = h.grown?.[k] ?? 0
-    // 우리 장수의 능력 수와 다음 단계까지 몇 % (기억 realm-no-numbers-record-all: 우리 것은 숫자로 · 12-01 UI 키트)
-    s += `<div class="gr"><span class="gn">${STAT_NAME[k]}<b>${v}</b></span><span class="gbar"><i style="width:${Math.max(2, p)}%"></i></span>`
-    s += `<span class="gx">${max ? tr('hv.maxed') : `${Math.floor(p)}%`}${!max && up > 0 ? `<small>+${up}</small>` : ''}</span><span class="mute gh">${GROW_HOW[k]}</span></div>`
-  }
+  const up = levelStat(h)
+  s += `<div class="grow"><div class="lvh" data-tip="${tr('hv.xpTip')}"><b class="lvn">Lv ${levelOf(h)}</b>${xpBar(h)}</div>`
+  if (up !== null) s += `<p class="lvnx">${tr('hv.nextStep', { stat: STAT_NAME[up] })}</p>`
   return s + `</div>`
+}
+
+/** 경험치 막대 하나와 「모은 것 / 드는 것」 · from 이 있으면 그 몫(%)에서 차오른다 (계절 보고) */
+export function xpBar(h: Hero, from?: number): string {
+  const { have, need } = levelXp(h)
+  const p = need === 0 ? 100 : Math.min(100, (have / need) * 100)
+  return `<span class="gbar"><i style="width:${p.toFixed(0)}%${from !== undefined ? `;--from:${from.toFixed(0)}%` : ''}"${from !== undefined ? ' class="fill"' : ''}></i></span><span class="gx">${need === 0 ? tr('hv.maxed') : `${Math.floor(have)} / ${need}`}</span>`
+}
+
+/** 능력치 여섯 줄 — 이름 · 수 · 무엇에 쓰이나 */
+export function statLines(h: Hero): string {
+  return `<div class="stl">${AXES.map((k) => `<span class="gn">${STAT_NAME[k]}</span><b>${h[k]}</b><span class="mute">${STAT_DOES[k]}</span>`).join('')}</div>`
 }
 
 export const GROW_CSS = `
@@ -310,8 +315,10 @@ export const GROW_CSS = `
 .ap .bbar { position: relative; height: 9px; border-radius: 5px; background: #30241a; margin: 4px 0; overflow: hidden; }
 .ap .bbar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #8a6a3a, #e0a050); border-radius: 5px; }
 .ap .bbar u { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff6; }
-.ap .gr { display: grid; grid-template-columns: 3em 1fr 3.2em; gap: 6px; align-items: center; font-size: 13px; margin: 3px 0; }
-.ap .gr .gh { grid-column: 2 / 4; font-size: 11.5px; margin-top: -3px; }
+.ap .lvh { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; } .ap .lvn { color: #ffe08a; font-size: 20px; } .ap .lvh .gbar { height: 11px; border-radius: 6px; }
+.ap .lvnx { margin: 2px 0 0; font-size: 13px; color: #9fd07a; }
+.ap .stl { display: grid; grid-template-columns: auto auto 1fr; gap: 5px 10px; align-items: baseline; width: 100%; text-align: left; font-size: 14px; margin: 6px 0; } .ap .stl .gn { color: #e6d9b8; font-weight: 700; } .ap .stl b { color: #ffe08a; font-size: 16px; text-align: right; } .ap .stl .mute { font-size: 13px; }
+.ap .gbar i.fill { animation: xpfill .9s ease-out .3s both; } @keyframes xpfill { from { width: var(--from, 0%); } }
 .ap .gbar { height: 7px; border-radius: 4px; background: #30241a; overflow: hidden; } .ap .gbar i { display: block; height: 100%; background: #7aa83a; }
 .ap .gx { font-size: 12px; color: #9fd07a; }
 `

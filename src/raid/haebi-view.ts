@@ -58,8 +58,9 @@ import { trackCap, drawCap } from './fx-cap.ts'
 import { BUILD_PATHS, drawBuildGround, drawStructure } from './fx-build.ts'
 import { drawFoeStatus, drawHeroWater } from './fx-status.ts'
 import { BUILD2_PATHS, drawBuild2Ground, drawSignal, drawLob, drawWellHeal } from './fx-build2.ts'
-import { HAEBI_BUILD } from '../tune/params.ts'
+import { HAEBI_BUILD, HAEBI_BUILD2 } from '../tune/params.ts'
 const BUILD_VIEW = HAEBI_BUILD.view
+const BUILD2_VIEW = HAEBI_BUILD2.view
 import type { Structure } from './build.ts'
 import { HAEBI_HIT_FLARE as HIT_FLARE } from '../tune/params.ts'
 import { HAEBI_FX_ART as FX_ART } from '../tune/params.ts'
@@ -1016,7 +1017,7 @@ function drawOwnZones(ctx: CanvasRenderingContext2D, s: HaebiRun) {
   ctx.fillStyle = O.mote; ctx.globalAlpha = a * O.moteAlpha; ctx.fill(); ctx.globalAlpha = a
 }
 /** 꼬리를 다는 내 투사체 (곧게 나는 것) */
-const OWN_TRAIL = new Set<Missile['kind']>(['arrow', 'tower', 'javelin', 'knife', 'shard', 'gale', 'ember', 'soul', 'wave'])
+const OWN_TRAIL = new Set<Missile['kind']>(['arrow', 'tower', 'javelin', 'knife', 'shard', 'gale', 'ember', 'soul', 'totem', 'wave'])
 /** 날아가는 것의 꼬리 — 적의 화살·창은 검붉은 받침에 붉은 줄 · 내 것은 무기 묶음 빛 한 줄. 길 하나씩에 모아 한 번에 긋는다 (투사체가 몇이든 칠하기는 셋) */
 function drawTrails(ctx: CanvasRenderingContext2D, s: HaebiRun) {
   const T = K.trail, a = ctx.globalAlpha
@@ -1416,6 +1417,8 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
       stamp(ctx, images, ROCK, b.x, b.y - r * .75, r * 1.9, roll)
     } else if (b.kind === 'knife') {
       stamp(ctx, images, 'raid/knife.png', p.x, p.y, 40, Math.atan2(b.vy, b.vx))
+    } else if (b.kind === 'totem') {
+      stamp(ctx, images, 'raid/soul.png', p.x, p.y, BUILD2_VIEW.wisp.fly, b.angle)
     } else if (b.kind === 'soul') {
       stamp(ctx, images, 'raid/soul.png', p.x, p.y, 44, Math.atan2(b.vy, b.vx))
     } else if (b.kind === 'wave') {

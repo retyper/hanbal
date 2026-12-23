@@ -838,22 +838,63 @@ function bondXpMul(h: Hero): number {
   return b >= 100 ? P.realm.bondXpSworn : b >= P.realm.bondTrust ? P.realm.bondXpTrust : b >= 30 ? P.realm.bondXpWarm : 1
 }
 
-/** 공을 쌓는다 — 차면 그 능력치가 한 단계 (10 까지). 정이 깊으면 공이 더 붙는다 */
+// ───────── 레벨 (형 12-23: "장수들은 레벨 넣어주고 레벨 올리는식 · 전투 경험치 올라가는식")
+// 경험치는 한 통이다. 하는 일마다 그 일의 능력치 몫으로 적어 두고(h.xp), 다 합쳐 차면 레벨이 오르며 가장 많이 한 일의 능력치가 저절로 +1.
+// 예전엔 능력치마다 통이 따로라 싸워도 무엇이 자라는지 안 보였다. 레벨 하나에 드는 양은 예전 한 단계와 같다.
+
+/** 바탕 능력치 — 각성 몫(ascendBonus)은 빼고 센다 (각성 중에 9→10 이 막히고 공이 지워졌다 · sim-lens 11-04) */
+const baseStat = (h: Hero, s: GrowStat): number => h[s] - (h.ascended === true ? P.realm.ascendBonus : 0)
+
+/** 레벨 — 1 + 판 밖에서 올린 레벨(단련터) + 이 판에서 오른 레벨 */
+export function levelOf(h: Hero): number {
+  return 1 + (h.drill?.lv ?? 0) + GROW.reduce((n, s) => n + Math.max(0, h.grown?.[s] ?? 0), 0)
+}
+
+/** 다음 레벨에 오를 능력치 — 가장 많이 한 일의 것 (아직 없으면 타고난 가장 높은 것). 다 10 이면 null */
+export function levelStat(h: Hero): GrowStat | null {
+  let best: GrowStat | null = null
+  for (const s of GROW) {
+    if (baseStat(h, s) >= 10) continue
+    if (best === null) { best = s; continue }
+    const d = (h.xp?.[s] ?? 0) - (h.xp?.[best] ?? 0)
+    if (d > 0 || (d === 0 && h[s] > h[best])) best = s
+  }
+  return best
+}
+
+/** 지금 쌓인 경험치 · 다음 레벨까지 드는 경험치 (다 자랐으면 need 0) */
+export function levelXp(h: Hero): { have: number; need: number } {
+  const s = levelStat(h)
+  return { have: GROW.reduce((n, k) => n + (h.xp?.[k] ?? 0), 0), need: s === null ? 0 : growNeed(h, s) }
+}
+
+/** 경험치를 쌓는다 — 차면 레벨이 오르고 능력치 하나가 +1 (10 까지). 정이 깊으면 더 붙는다 */
 export function gainXp(h: Hero, stat: GrowStat, n: number, lines: ReportLine[]): void {
   if (n <= 0 || h.status !== 'free') return
   n *= bondXpMul(h)
   const xp = (h.xp ??= {})
-  xp[stat] = (xp[stat] ?? 0) + n
-  // 상한 10 은 바탕으로 — 각성 몫(ascendBonus)은 빼고 센다 (각성 중에 9→10 이 막히고 공이 지워졌다 · sim-lens 11-04)
-  const base = (): number => h[stat] - (h.ascended === true ? P.realm.ascendBonus : 0)
-  while (base() < 10 && (xp[stat] ?? 0) >= growNeed(h, stat)) {
-    xp[stat] = (xp[stat] ?? 0) - growNeed(h, stat)
-    h[stat] += 1
+  // 그 일의 능력치가 이미 10 이면 다음으로 자랄 것에 (싸웠는데 경험치가 안 오르는 일이 없게)
+  const into = baseStat(h, stat) < 10 ? stat : levelStat(h)
+  if (into === null) { h.xp = {}; return }
+  xp[into] = (xp[into] ?? 0) + n
+  for (let up = levelStat(h); up !== null && levelXp(h).have >= growNeed(h, up); up = levelStat(h)) {
+    // 치르는 차례 — 오르는 능력치의 몫부터, 모자라면 다음으로 많이 쌓인 것에서
+    let cost = growNeed(h, up)
+    for (const s of [up, ...GROW.filter((x) => x !== up).sort((a, b) => (xp[b] ?? 0) - (xp[a] ?? 0))]) {
+      const pay = Math.min(cost, xp[s] ?? 0)
+      if (pay <= 0) continue
+      xp[s] = (xp[s] ?? 0) - pay
+      cost -= pay
+    }
+    h[up] += 1
     const g = (h.grown ??= {})
-    g[stat] = (g[stat] ?? 0) + 1
-    lines.push({ kind: 'grow', hero: h.id, stat })
+    g[up] = (g[up] ?? 0) + 1
+    // 10 이 됐으면 남은 몫을 다음으로 자랄 것에 넘긴다
+    const next = baseStat(h, up) >= 10 ? levelStat(h) : null
+    if (next !== null) xp[next] = (xp[next] ?? 0) + (xp[up] ?? 0)
+    if (baseStat(h, up) >= 10) xp[up] = 0
+    lines.push({ kind: 'grow', hero: h.id, stat: up })
   }
-  if (base() >= 10) xp[stat] = 0
 }
 
 /** 싸움이 끝났다 — 이끈 장수들 (사로잡히거나 죽은 이는 빠진다). won·lost 는 군대의 장수 id, 교착이면 drawn */

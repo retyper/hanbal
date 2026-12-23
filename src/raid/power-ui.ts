@@ -23,7 +23,7 @@ const icons: Record<Power, string> = {
   hone: 'raid/shop-might.png', drill: 'raid/shop-haste.png', capA: 'raid/power-skill.png', capB: 'raid/power-skill.png', capC: own('node-counter', 'fx/shield.png'),
   // 65-BUILD 설치 갈래 — 넓은 맵 목책 판의 망루·목책 장식 · 본편 장 항아리 그림을 빌린다 (새 그림 없음)
   tower: 'raid/prop-tower.png', fence: 'raid/prop-fence.png', jar: 'icon/good-soybean-jar.png',
-  // 67-BUILD2 — 본편 길·고을 아이콘(장승·솟대·봉수) · 바위 조합 그림(포차) · 회복 상점 그림(우물)을 빌린다
+  // 67-BUILD2 — 본편 길·고을 아이콘(장승·솟대·봉수) · 바위 조합 그림(투석기) · 회복 상점 그림(우물)을 빌린다
   totem: 'icon/route-jangseung.png', sotdae: 'icon/route-sotdae.png', beacon: 'icon/settle-beacon.png', catapult: 'raid/prop-catapult.png', well: 'raid/prop-well.png',
   // 69-BUILDUP — 화력은 화살 그림에 불빛(벼리기와 같은 빛깔) · 장전은 상점 「빠르기」 그림을 빌린다
   firepower: 'raid/prop-firepower.png', reload: 'raid/prop-reload.png',

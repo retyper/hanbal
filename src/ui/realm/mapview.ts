@@ -157,37 +157,6 @@ export function roadStrokes(d: string, kind: EdgeKind, k: number, op = 1): RoadO
   return out
 }
 
-/** 나루와 고갯길을 실제 지도 위에 그린다. 통행이 막히면 지형이 길 표면을 덮는다. */
-function crossingStrokes(kind: 'ford' | 'pass', closed: boolean, at: Pt, road: readonly Pt[], width: number): RoadOp[] {
-  const [x, y] = at
-  const [a, b] = [road[0]!, road[road.length - 1]!]
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
-  const ux = (b[0] - a[0]) / len
-  const uy = (b[1] - a[1]) / len
-  const size = Math.min(width, len * .32)
-  const pt = (across: number, along: number) =>
-    `${(x + size * (ux * along - uy * across)).toFixed(1)} ${(y + size * (uy * along + ux * across)).toFixed(1)}`
-  const out: RoadOp[] = []
-  const stroke = (d: string, c: string, w: number, a: number) => out.push({ d, c, w: w * size, a, dash: null, cap: 'round', off: 0 })
-  if (kind === 'ford') {
-    const bed = `M${pt(-.86, -.12)}Q${pt(-.35, .32)} ${pt(.08, 0)}T${pt(.88, .02)}`
-    if (closed) stroke(bed, '#436e73', .67, .88)
-    stroke(bed, closed ? '#6ea9b0' : '#84aeb0', closed ? .38 : .17, closed ? .94 : .62)
-    for (const [shift, along] of [[-.55, -.15], [-.18, .12], [.24, -.15], [.54, .1]] as const) {
-      const wave = `M${pt(shift - .12, along)}q${(-uy * size * .08).toFixed(1)} ${(ux * size * .08).toFixed(1)} ${(-uy * size * .18).toFixed(1)} ${(ux * size * .18).toFixed(1)}`
-      stroke(wave, '#d9eeea', closed ? .045 : .022, closed ? .87 : .54)
-    }
-  } else {
-    for (const side of [-1, 1]) {
-      const rocks = `M${pt(side * .67, -.56)}L${pt(side * .37, -.34)} ${pt(side * .54, -.08)} ${pt(side * .27, .13)} ${pt(side * .56, .4)} ${pt(side * .76, .57)}`
-      stroke(rocks, '#4a433b', .21, .87)
-      stroke(rocks, closed ? '#ecf0e4' : '#a98c68', closed ? .15 : .08, .95)
-    }
-    if (closed) stroke(`M${pt(-.31, -.22)}Q${pt(.15, -.14)} ${pt(.35, .02)}M${pt(-.37, .02)}Q${pt(-.09, .17)} ${pt(.32, .26)}`, '#dfebe6', .1, .9)
-  }
-  return out
-}
-
 /**
  * 출정 화살의 꼴 (지도 좌표 · 화면의 생김새라 params 가 아니라 여기 둔다).
  * 흐르는 점선은 모두 한 마디(period) — keyframes 가 꼭 한 마디만큼 돌아 이음매에서 튀지 않는다 (형 10-30: "툭툭 끊어지고").
@@ -903,21 +872,10 @@ export function mapHtml(
       ))
     }
 
-    if (ed.kind === 'ford' || ed.kind === 'pass') {
-      const terrain = crossingStrokes(ed.kind, shut, crossing ?? fr ?? midOf(pts), pts, signW * (shut ? 1.55 : 1.05))
-      if (cvMode) roadOps.push(...terrain)
-      else svg += terrain.map(op => `<path class="terrain-crossing" d="${op.d}" fill="none" stroke="${op.c}" stroke-width="${op.w}" opacity="${op.a}" stroke-linecap="${op.cap}" stroke-linejoin="round" pointer-events="none"/>`).join('')
-    }
-
     // 길마다 기호를 단다 — 막힌 길은 왜 막혔는지가 그림이다 (눈 덮인 고개 · 불어난 나루)
     const sign = routeSign(r, ed, season, fr !== null)
     svg += `<image class="rsign${ed.kind === 'field' && sign === 'oxcart' ? ' rs-f' : ''}" href="${art}icon/route-${sign}.png" x="${(at[0] - sz / 2).toFixed(1)}" y="${(at[1] - sz * 0.62).toFixed(1)}" width="${sz.toFixed(1)}" height="${sz.toFixed(1)}"><title>${ed.waterway === 'river' ? tr('road.riverName') : ROUTE_SIGN_NAME[sign]}</title></image>`
-    if (shut) {
-      // ✕ 는 기호의 오른쪽 아래 귀퉁이에 작게 — 그림을 가리지 않게
-      const [mx, my] = [at[0] + sz * 0.38, at[1] + sz * 0.26]
-      const s = 7 * sw
-      svg += `<path d="M${mx - s} ${my - s}L${mx + s} ${my + s}M${mx + s} ${my - s}L${mx - s} ${my + s}" stroke="#a02a1a" stroke-width="${6 * sw}" stroke-linecap="round"/>`
-    }
+    // 막힌 길에 ✕ 를 덧그리지 않는다 — 잿빛 길과 까닭 그림(눈 덮인 고개·불어난 나루)이 말한다 (형 12-23)
   }
   // 한 끝만 아는 길 — 아는 고을에서 모르는 땅 쪽으로 길머리만 보이고 흐려진다 (형 11-04: "옆 마을은 안 보여도 그 길 일부는 보여야").
   // 기호는 안 단다 (무슨 길인지는 가 봐야 안다)
@@ -927,10 +885,18 @@ export function mapHtml(
       if (seen(ed.a) === seen(ed.b)) continue
       const pts = seen(ed.a) ? route(ed) : [...route(ed)].reverse()
       const sure = RR.mapRoadStub * RR.mapRoadStubFade
+      if (cvMode) {
+        // 토막 둘을 이으면 끝이 뭉툭하게 잘려 보였다 (형 12-23) — 한 줄을 긋고 끝으로 갈수록 스러지게
+        const stub = trimPolyline(pts, 0, RR.mapRoadStub)
+        const [p0, p1] = [stub[0]!, stub[stub.length - 1]!]
+        const fade = [p0[0], p0[1], p1[0], p1[1], RR.mapRoadStubFade] as const
+        roadOps.push(...roadStrokes(smoothPath(stub), ed.kind, sw, RR.mapRoadStubOp).map((o): RoadOp => ({ ...o, cap: 'butt', fade })))
+        roadKey += `${ed.id}s,`
+        continue
+      }
       const d0 = smoothPath(trimPolyline(pts, 0, sure))
       const d1 = smoothPath(trimPolyline(pts, sure * 0.9, RR.mapRoadStub))
-      if (cvMode) { roadOps.push(...roadStrokes(d0, ed.kind, sw, RR.mapRoadStubOp), ...roadStrokes(d1, ed.kind, sw, RR.mapRoadStubOp / 2)); roadKey += `${ed.id}s,` }
-      else svg += `<g class="rstub">${roadSvg(d0, ed.kind, sw, RR.mapRoadStubOp)}${roadSvg(d1, ed.kind, sw, RR.mapRoadStubOp / 2)}</g>`
+      svg += `<g class="rstub">${roadSvg(d0, ed.kind, sw, RR.mapRoadStubOp)}${roadSvg(d1, ed.kind, sw, RR.mapRoadStubOp / 2)}</g>`
     }
   }
   if (ranging) {

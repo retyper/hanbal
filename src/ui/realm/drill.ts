@@ -17,7 +17,7 @@ import { DRILL_STATS, applyDrill, capOf, emptyDrill, engrave, engraveVows, gainO
 import type { GrowStat, Hero, Realm, Vow } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { relicRoom, slotsFor } from '../../realm/relics.ts'
-import { nameHtml, splitTitle } from './heroview.ts'
+import { STAT_DOES, nameHtml, splitTitle } from './heroview.ts'
 import { mountRing, ringCard, ringHtml, type RingHandle, type RingHero, type RingOpts, type RingText } from './hero-ring.ts'
 import { t as tr } from '../../i18n/index.ts'
 import { loadRelics, pickerHtml, relicChips, relicDexHtml, slotsHtml, wornBy, wornLv, type RelicKit } from './relics.ts'
@@ -417,7 +417,7 @@ function cardOf(k: DrillKit, o: YardOpts, r: Row, look: (id: string) => boolean,
   })
   // 명부에 몸이 없는 장수(가문의 아이)는 새길 때 적어 둔 몸으로
   const born = r.born
-  const stats = open ? [] : c.stats.length > 0 || born === null ? c.stats : DRILL_STATS.map((s) => [STAT_NAME[s], Math.min(10, born[s] + (r.e.add[s] ?? 0))] as const)
+  const stats = open ? [] : c.stats.length > 0 || born === null ? c.stats : DRILL_STATS.map((s) => [STAT_NAME[s], Math.min(10, born[s] + (r.e.add[s] ?? 0)), STAT_DOES[s]] as const)
   const grade = r.grade !== null ? `<i class="dygr" style="--g:${GRADE_COLOR[r.grade]}">${GRADE_NAME[r.grade]}</i>` : ''
   const fire = r.awake ? '<i class="dyflag awb inl">🔥</i>' : ''
   const extra = open
@@ -444,7 +444,7 @@ const chipsHtml = (usable: number): string => {
     + `<button class="dychip${ready ? ' on' : ''}" data-act="dy-fs" data-g="state" data-v="ready" aria-pressed="${ready}">${ready ? '✓' : '▲'} ${t('dy.fReady')} ${usable}</button>`
 }
 
-const ringText = (): RingText => ({ title: t('dy.title'), party: '', prev: t('lc.prev'), next: t('lc.next'), lv: (n) => t('dy.lv', { n }) })
+const ringText = (): RingText => ({ title: t('dy.title'), party: '', prev: t('lc.prev'), next: t('lc.next'), lv: (n) => t('dy.lv', { n: n + 1 }) })
 
 /** 단련터 화면 — 얼굴 링 (장수 한 사람을 펼쳤으면 고리 자리에 그 사람의 단련 판) */
 export function yardHtml(k: DrillKit, o: YardOpts): string {
@@ -560,8 +560,10 @@ function trainHtml(k: DrillKit, o: YardOpts, store: DrillStore, r: Row): { panel
   const e = r.e
   const born = r.born
   const cost = spendCost(e.level)
-  let h = `<div class="dymer">${meritHtml(o, r)}<small>${t('dy.next', { n: cost })}${r.can > 1 ? ` · ${t('dy.canN', { n: r.can })}` : ''}</small></div>`
   const room = relicRoom(r.worn, wornLv())
+  // 레벨 업 하나로 — 덜 올린 것 가운데 타고난 가장 높은 능력치부터 (고르고 싶으면 아래 줄의 +)
+  const auto = born === null ? undefined : DRILL_STATS.filter((s) => raiseState(store, r.id, s, born, room) === 'ok').sort((a, b) => (e.add[a] ?? 0) - (e.add[b] ?? 0) || born[b] - born[a])[0]
+  let h = `<div class="dymer">${meritHtml(o, r)}${auto !== undefined ? `<button class="btn pri sm dylvup" data-act="dy-up" data-id="${k.esc(r.id)}" data-s="${auto}">${t('dy.levelUp')} <small>${t('dy.levelUpTip', { stat: STAT_NAME[auto], n: cost })}</small></button>` : ''}<small>${t('dy.next', { n: cost })}${r.can > 1 ? ` · ${t('dy.canN', { n: r.can })}` : ''}</small></div>`
   const slots = slotsFor(e.level)
   h += `<div class="dytabs"><button class="dytab${ui.tab === 'stat' ? ' on' : ''}" data-act="dy-tab" data-v="stat" aria-pressed="${ui.tab === 'stat'}">${ui.tab === 'stat' ? '✓ ' : ''}${t('dy.tabStat')}</button>`
   h += `<button class="dytab${ui.tab === 'relic' ? ' on' : ''}" data-act="dy-tab" data-v="relic" aria-pressed="${ui.tab === 'relic'}">${ui.tab === 'relic' ? '✓ ' : ''}${t('dy.tabRelic', { a: r.worn.length, b: slots })}</button></div>`
@@ -576,7 +578,7 @@ function trainHtml(k: DrillKit, o: YardOpts, store: DrillStore, r: Row): { panel
       const bw = Math.min(100, (born[s] / 10) * 100)
       const aw = Math.min(100 - bw, (add / 10) * 100)
       h += `<div class="dyst2${o.last === `${r.id}:${s}` ? ' up' : ''}"><span class="dysn">${STAT_NAME[s]}</span><span class="dyval"><b>${Math.min(10, born[s] + add)}</b>${add > 0 ? `<i>+${add}</i>` : ''}</span>`
-      h += `<span class="dytrk"><s style="width:${bw}%"></s><s class="add" style="left:${bw}%;width:${aw}%"></s><u style="left:${Math.min(100, (cap / 10) * 100)}%"></u></span>`
+      h += `<span class="dytrk"><s style="width:${bw}%"></s><s class="add" style="left:${bw}%;width:${aw}%"></s><u style="left:${Math.min(100, (cap / 10) * 100)}%"></u><em>${STAT_DOES[s]}</em></span>`
       h += st === 'ok'
         ? `<button class="dyplus" data-act="dy-up" data-id="${k.esc(r.id)}" data-s="${s}" data-tip="${k.esc(why)}">+<small>${cost}</small></button>`
         : `<button class="dyplus off" aria-disabled="true" data-why="${k.esc(why)}">${st === 'cap' ? t('dy.capped') : `+<small>${cost}</small>`}</button>`
@@ -586,7 +588,7 @@ function trainHtml(k: DrillKit, o: YardOpts, store: DrillStore, r: Row): { panel
     const uv = uiriWith(born.uiri, shift)
     const top = Math.min(10, born.uiri + P.realm.uiriRoom)
     h += `<div class="dyst2 dyui"><span class="dysn">${STAT_NAME.uiri}</span><span class="dyval"><b>${uv}</b>${shift !== 0 ? `<i${shift < 0 ? ' class="dn"' : ''}>${shift > 0 ? '+' : ''}${shift}</i>` : ''}</span>`
-    h += `<span class="dytrk"><s style="width:${Math.min(100, (born.uiri / 10) * 100)}%"></s><u style="left:${(top / 10) * 100}%"></u></span>`
+    h += `<span class="dytrk"><s style="width:${Math.min(100, (born.uiri / 10) * 100)}%"></s><u style="left:${(top / 10) * 100}%"></u><em>${STAT_DOES.uiri}</em></span>`
     h += `<button class="dyplus dyq" data-act="dy-pop" data-v="uiri" aria-label="${t('dy.uiriTitle')}">?</button></div>`
   } else if (ui.tab === 'relic') {
     const sel = o.slot?.id === r.id ? o.slot.i : null
@@ -669,6 +671,9 @@ export const DRILL_CSS = `
 .ap .dytrk { position: relative; height: 10px; border-radius: 5px; background: #2a2016; }
 .ap .dytrk s { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px 0 0 5px; background: repeating-linear-gradient(135deg, #8a7040 0 4px, #6d5a32 4px 8px); text-decoration: none; }
 .ap .dytrk s.add { border-radius: 0 5px 5px 0; background: linear-gradient(90deg, #d9b36a, #ffe08a); }
+.ap .dytrk { margin-bottom: 14px; } .ap .dytrk em { position: absolute; left: 0; top: 11px; font-style: normal; font-size: 12px; line-height: 14px; color: #cbbf9f; white-space: nowrap; }
+.ap .dymer:has(.dylvup) { grid-template-columns: auto 1fr auto; } .ap .dymer:has(.dylvup) > small { grid-column: 1 / 4; } .ap .dylvup { justify-self: end; }
+@media (max-width: 760px) { .ap .dyst2 { grid-template-columns: 2.4em 2.7em 1fr 50px; gap: 6px; } .ap .dytrk em { font-size: 11px; letter-spacing: -.03em; } } .ap .dymer .dylvup small { display: inline; font-size: 12px; color: inherit; }
 .ap .dytrk u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #cbbf9f; text-decoration: none; }
 .ap .dyst2.up .dyval b { animation: dyup .8s ease-out both; color: #ffe08a; }
 @keyframes dyup { 0% { transform: scale(2); } 100% { transform: none; } }

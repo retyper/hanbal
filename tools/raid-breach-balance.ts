@@ -4,7 +4,7 @@
 //   예: node --experimental-strip-types tools/raid-breach-balance.ts axe,bow,dagger,sword 7,11,23 0,1
 // OUTJSON=경로 를 주면 줄마다의 기록을 JSON 으로도 쓴다 (tools/out/ 아래에).
 import { HAEBI_SHOP } from '../src/tune/params.ts'
-import { createHaebi, choose, stepHaebi, runDuration, maxLevel, BREACH_RULES, KIT_RULES, THORN_RULES, CHEST_RULES, MAP_RULES, SOLID_RULES, ANCHOR_RULES, PHANTOM_RULES, BUFF_RULES, BREAK_RULES, BUILD_RULES, BUILD2_RULES, CAP_RULES, BOSSCHEST_RULES, BUILDUP_RULES, AWAKECAP_RULES, BOSSDUEL_RULES, BOSSHIT_RULES, WALL_RULES, PACE_RULES, GAP_RULES, FIRM_RULES, FENCE5_RULES, type Bonus, type HaebiOpts, type HaebiRun, type Kit } from '../src/raid/haebi.ts'
+import { createHaebi, choose, stepHaebi, runDuration, maxLevel, BREACH_RULES, KIT_RULES, THORN_RULES, CHEST_RULES, MAP_RULES, SOLID_RULES, ANCHOR_RULES, PHANTOM_RULES, BUFF_RULES, BREAK_RULES, BUILD_RULES, BUILD2_RULES, CAP_RULES, BOSSCHEST_RULES, BUILDUP_RULES, AWAKECAP_RULES, BOSSDUEL_RULES, BOSSHIT_RULES, WALL_RULES, PACE_RULES, GAP_RULES, FIRM_RULES, FENCE5_RULES, TOTEM_RULES, type Bonus, type HaebiOpts, type HaebiRun, type Kit } from '../src/raid/haebi.ts'
 import { botChoice, botInput } from '../src/raid/haebi-replay.ts'
 import { lineOpen, type Palisade } from '../src/raid/palisade.ts'
 import { writeFileSync } from 'node:fs'
@@ -16,7 +16,7 @@ export function breachOpts(bonus: Partial<Bonus>, breach = true): HaebiOpts {
   return { stage: 'palisade', shortRun: true, bonus, permanentAwake: false, appearanceAwake: true, simRules: '57-BULGASARI', mastery: false, kitRules: KIT_RULES, thornRules: THORN_RULES,
     chestRules: CHEST_RULES, mapRules: MAP_RULES, blockRules: SOLID_RULES, anchorRules: ANCHOR_RULES, phantomRules: PHANTOM_RULES, buffRules: BUFF_RULES, breakRules: BREAK_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES,
     capRules: CAP_RULES, bossChestRules: BOSSCHEST_RULES, buildUpRules: BUILDUP_RULES, awakeCapRules: AWAKECAP_RULES, bossDuelRules: BOSSDUEL_RULES, bossHitRules: BOSSHIT_RULES, wallRules: WALL_RULES, paceRules: PACE_RULES,
-    gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, autoRebuild: true, smoothGiantSteps: true, ...(breach ? { breachRules: BREACH_RULES } : {}), ...(process.env['HARD'] ? { hard: true as const } : {}) }
+    gapRules: GAP_RULES, firmRules: FIRM_RULES, fenceRules: FENCE5_RULES, autoRebuild: true, smoothGiantSteps: true, ...(breach ? { breachRules: BREACH_RULES, ...(process.env['TOTEM'] !== 'off' ? { totemRules: TOTEM_RULES } : {}) } : {}), ...(process.env['HARD'] ? { hard: true as const } : {}) }
 }
 export const shopBonus = (share: number) => Object.fromEntries(Object.entries(HAEBI_SHOP).filter(([k]) => k !== 'growth').map(([k, v]) => [k, Math.round((v as { max: number }).max * share)])) as Bonus
 

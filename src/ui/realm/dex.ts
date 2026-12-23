@@ -192,7 +192,7 @@ function card(k: DexKit, x: DexHero, f: number, sel: boolean): string {
   const pips = [DEX_HEARD, DEX_MET, DEX_CAUGHT, DEX_SERVED].map((b, i) => `<i class="${f & b ? 'on' : ''}" title="${LV_NAME[i + 1]}"></i>`).join('')
   const g = lv >= 2 ? ` style="--g:${GRADE_COLOR[x.grade]}"` : ''
   const gr = k.grow(x.id)
-  const grow = gr.lv > 0 || gr.relics !== '' ? `<span class="dxgr">${gr.lv > 0 ? `<b>${tr('dx.drill', { n: gr.lv })}</b>` : ''}${gr.relics}</span>` : ''
+  const grow = gr.lv > 0 || gr.relics !== '' ? `<span class="dxgr">${gr.lv > 0 ? `<b>${tr('dx.drill', { n: gr.lv + 1 })}</b>` : ''}${gr.relics}</span>` : ''
   return `<button class="dxc lv${lv}${lv >= 2 ? ' graded' : ''}${sel ? ' sel' : ''}" data-act="dex-sel" data-id="${x.id}"${g}>${face}${name}<span class="dxm">${k.esc(x.board === 'wander' ? BOARD_NAME.wander : rn(x.nationName))}</span>${grow}${aw !== null ? '<i class="dxawb">🔥</i>' : ''}<span class="pips">${pips}</span></button>`
 }
 
@@ -212,7 +212,7 @@ function detail(k: DexKit, x: DexHero, f: number): string {
   h += `<span class="lvs">${[DEX_HEARD, DEX_MET, DEX_CAUGHT, DEX_SERVED].map((b, i) => `<i class="${f & b ? 'on' : ''}">${LV_NAME[i + 1]}</i>`).join('')}</span>`
   h += `</div></div>`
   const gr = k.grow(x.id)
-  const grown = gr.lv > 0 || gr.relics !== '' ? `<p class="dxgrl">${gr.lv > 0 ? `<b>${tr('dx.drill', { n: gr.lv })}</b> ${tr('dx.grownNote')}` : ''}${gr.relics !== '' ? `<span>${tr('dx.relicsHeld', { relics: gr.relics })}</span>` : ''}</p>` : ''
+  const grown = gr.lv > 0 || gr.relics !== '' ? `<p class="dxgrl">${gr.lv > 0 ? `<b>${tr('dx.drill', { n: gr.lv + 1 })}</b> ${tr('dx.grownNote')}` : ''}${gr.relics !== '' ? `<span>${tr('dx.relicsHeld', { relics: gr.relics })}</span>` : ''}</p>` : ''
   if (lv >= 2) h += `<div class="dxstat">${heroRadar(x.hero, true, (f & DEX_SERVED) !== 0, 150)}<div class="dxtr">${traitChips(x.hero, true)}<p class="mute">${tr('dx.baseStat')}</p>${grown}</div></div>`
   else if (lv === 1) h += `<p class="mute">${tr('dx.heardOnly')}</p>`
   else h += `<p class="mute">${tr('dx.unknown', { rest: k.esc(x.board === 'wander' ? tr('dx.unkWander') : tr('dx.unkNation', { nation: rn(x.nationName) })) })}</p>`

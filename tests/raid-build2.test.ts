@@ -1,9 +1,9 @@
-// 67-BUILD2 설치 다섯 종류 더 (장승 · 솟대 · 봉수대 · 포차 · 우물) — 새 규칙 판만 · 65-BUILD 판은 예전과 글자 하나까지 같다
+// 67-BUILD2 설치 다섯 종류 더 (장승 · 솟대 · 봉수대 · 투석기 · 우물) — 새 규칙 판만 · 65-BUILD 판은 예전과 글자 하나까지 같다
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { HAEBI_BUILD2 as B2 } from '../src/tune/params.ts'
-import { createHaebi, stepHaebi, choose, spawnMob, runBranches, runBranchNodes, buildChoices, KIT_RULES, CHEST_RULES, MAP_RULES, SOLID_RULES, ANCHOR_RULES, BREAK_RULES, BUILD_RULES, BUILD2_RULES, CAP_RULES, raidRulesForStage, type HaebiOpts, type HaebiRun, type StageId, type Kit, type Mob } from '../src/raid/haebi.ts'
+import { createHaebi, stepHaebi, choose, spawnMob, runBranches, runBranchNodes, buildChoices, KIT_RULES, CHEST_RULES, MAP_RULES, SOLID_RULES, ANCHOR_RULES, BREAK_RULES, BUILD_RULES, BUILD2_RULES, TOTEM_RULES, CAP_RULES, raidRulesForStage, type HaebiOpts, type HaebiRun, type StageId, type Kit, type Mob } from '../src/raid/haebi.ts'
 import { botInput, botChoice } from '../src/raid/haebi-replay.ts'
 import { startRecord, recInput, recPick, sealInput, replayRaid } from '../src/raid/runlog.ts'
 import { BUILD_KINDS, BUILD2_KINDS, ALL_BUILD_KINDS, sotdaeSlow, wellShare, wellCool, wellRadius, beaconRadius, catapultRadius, type BuildKind } from '../src/raid/build.ts'
@@ -104,7 +104,7 @@ test('67 봉수대: 무적 · 때마다 가장 뭉친 곳에 금빛 표식 → d
   assert.ok(items(s, 'beacon').every(it => it.hp === 0 && it.down === 0), '무적')
 })
 
-test('67 포차: 먼 뭉치에 바위 · flight 초 뒤 큰 둘레를 친다 · 체력이 있어 끌리고 무너진다', () => {
+test('67 투석기: 먼 뭉치에 바위 · flight 초 뒤 큰 둘레를 친다 · 체력이 있어 끌리고 무너진다', () => {
   const s = quiet(); pick(s, 'catapult')
   const c = items(s, 'catapult')[0]!
   const pack = [0, 1, 2].map(i => club(s, c.x + 420 + i * 15, c.y, 1e6, 1011 + i * 2))
@@ -113,9 +113,9 @@ test('67 포차: 먼 뭉치에 바위 · flight 초 뒤 큰 둘레를 친다 · 
   assert.ok(m); assert.equal(m.radius, catapultRadius(1)); assert.ok(Math.hypot(m.tx - pack[1]!.x, m.ty - pack[1]!.y) < 40)
   step(s, B2.catapult.flight + .05)
   assert.ok(pack.every(e => e.hp < 1e6), '떨어진 둘레의 적이 다친다')
-  assert.ok(c.max > 0, '포차는 체력이 있다')
+  assert.ok(c.max > 0, '투석기는 체력이 있다')
   const near = club(s, c.x + 90, c.y + 30, 1e6, 1500)
-  step(s, 2); assert.equal(near.aggro, c.id, '셋에 하나는 포차로 끌린다')
+  step(s, 2); assert.equal(near.aggro, c.id, '셋에 하나는 투석기로 끌린다')
   c.hp = 1e-9; step(s, .05); assert.ok(c.down > 0)
 })
 
@@ -189,4 +189,29 @@ test('67 그리기: 다섯이 그려지고 혼줄·표식·바위가 보이며 �
   assert.ok(c.calls.some(k => k.method === 'quadraticCurveTo'), '혼줄')
   assert.ok(drawn(arrow), '봉수 화살비')
   assert.equal(hash(s), before)
+})
+
+test('88 장승: 하나만 서도 다가온 적을 혼불로 친다 · 둘이면 장승마다 친다 · 둘레의 잡졸을 모두 끈다 · 규칙이 꺼진 판은 예전 그대로', () => {
+  const make = (on: boolean) => {
+    const s = createHaebi(5, 'stage', 'axe', { stage: 'forest', simRules: '56B', kitRules: KIT_RULES, buildRules: BUILD_RULES, build2Rules: BUILD2_RULES, ...(on ? { totemRules: TOTEM_RULES } : {}) })
+    s.spawn = 1e9; s.nextElite = 1e9; s.nextBarrage = 1e9
+    return s
+  }
+  const shots = (s: HaebiRun) => s.shots.filter(b => b.kind === 'totem')
+  const s = make(true); pick(s, 'totem')
+  const t = items(s, 'totem')[0]!
+  const far = club(s, t.x + B2.totem.strike.range + 200, t.y, 1e6, 1001); far.cd = 9
+  stepHaebi(s, { x: 0, y: 0 }, 1 / 120); assert.equal(shots(s).length, 0, '멀면 안 쏜다')
+  far.x = t.x + 120
+  stepHaebi(s, { x: 0, y: 0 }, 1 / 120)
+  assert.equal(shots(s).length, 1, '적 하나에 혼불 하나'); assert.equal(far.aggro, t.id, '홀수 id 도 끌린다')
+  step(s, 1); assert.ok(far.hp < 1e6, '혼불에 다친다')
+  // 둘: 저마다 쏜다
+  pick(s, 'totem'); pick(s, 'totem')
+  const [p, q] = items(s, 'totem'); s.shots.length = 0; p!.cd = q!.cd = 0
+  far.x = (p!.x + q!.x) / 2; far.y = (p!.y + q!.y) / 2
+  stepHaebi(s, { x: 0, y: 0 }, 1 / 120); assert.equal(shots(s).length, 2, '장승마다 하나')
+  const off = make(false); pick(off, 'totem'); const o = items(off, 'totem')[0]!
+  const e = club(off, o.x + 120, o.y, 1e6, 1001); step(off, 1)
+  assert.equal(e.hp, 1e6); assert.equal(e.aggro, undefined); assert.equal(off.build!.totem, undefined)
 })

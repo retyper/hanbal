@@ -752,7 +752,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     case 'grow': {
       const h = after.heroes[line.hero]
       if (h === undefined || h.faction !== viewer) return null
-      return `${h.name}의 ${josa(STAT_NAME[line.stat], '이', '가')} 한 단계 올랐다.`
+      return `${josa(h.name, '이', '가')} 레벨이 올랐다. ${STAT_NAME[line.stat]} +1`
     }
     case 'bond': {
       const h = after.heroes[line.hero]

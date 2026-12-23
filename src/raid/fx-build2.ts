@@ -1,7 +1,7 @@
 /**
- * 67-BUILD2 설치물 그림 — 장승 · 솟대 · 봉수대 · 포차 · 우물 (판은 읽기만 한다 · 시계는 판 시각 s.t · 수치는 HAEBI_BUILD2.view).
- * 그림은 있는 것을 빌린다: 장승 = 설원 장식 장승(snow-3) · 솟대 = 본편 길 아이콘 솟대 · 봉수대 = 목책 판 화톳대(palisade-5) · 포차 잔해 = 산성 판 부서진 수레(fortress-5).
- * 포차는 부품 그림(받침·팔·줄 주머니·바퀴·균형추·바위·부러진 널 · public/realm/raid/pocha · 형 11-23 승인)을 코드가 조립해 던진다 · 우물은 캔버스로 그린다.
+ * 67-BUILD2 설치물 그림 — 장승 · 솟대 · 봉수대 · 투석기 · 우물 (판은 읽기만 한다 · 시계는 판 시각 s.t · 수치는 HAEBI_BUILD2.view).
+ * 그림은 있는 것을 빌린다: 장승 = 설원 장식 장승(snow-3) · 솟대 = 본편 길 아이콘 솟대 · 봉수대 = 목책 판 화톳대(palisade-5) · 투석기 잔해 = 산성 판 부서진 수레(fortress-5).
+ * 투석기는 부품 그림(받침·팔·줄 주머니·바퀴·균형추·바위·부러진 널 · public/realm/raid/pocha · 형 11-23 승인)을 코드가 조립해 던진다 · 우물은 캔버스로 그린다.
  * 땅 차례(drawBuild2Ground): 솟대 둘레 고리 · 우물 둘레 고리 · 혼줄 · 봉수대 화살비가 떨어질 금빛 표식.
  */
 import { HAEBI_BUILD as B, HAEBI_BUILD2 as B2 } from '../tune/params.ts'
@@ -9,16 +9,17 @@ import type { Effect, HaebiRun, Missile } from './haebi.ts'
 import { sotdaeRadius, wellRadius, wellCool, totemLinks, standing, type Structure } from './build.ts'
 
 const V = B2.view
+const SOUL = 'raid/soul.png'
 const ART = { totem: 'raid/props/snow-3.webp', sotdae: 'icon/route-sotdae.png', beacon: 'raid/props/palisade-5.webp' } as const
-/** 포차 부품 그림 (2배 크기 · view.pocha.scale 로 줄여 그린다) */
+/** 투석기 부품 그림 (2배 크기 · view.pocha.scale 로 줄여 그린다) */
 const POCHA_ART = { frame: 'raid/pocha/frame.png', arm: 'raid/pocha/arm.png', pouch: 'raid/pocha/pouch.png', wheel: 'raid/pocha/wheel.png', weight: 'raid/pocha/weight.png', rock: 'raid/pocha/rock.png', plankA: 'raid/pocha/plankA.png', plankB: 'raid/pocha/plankB.png' } as const
-/** 미리 받아 둘 그림 — 장승·봉수대는 넓은 맵 장식(PROP_PATHS)에 이미 있어 솟대 아이콘과 포차 부품만 */
+/** 미리 받아 둘 그림 — 장승·봉수대는 넓은 맵 장식(PROP_PATHS)에 이미 있어 솟대 아이콘과 투석기 부품만 */
 /** 우물 부품 그림 (2배 크기 · view.wellArt.scale 로 줄여 그린다 · 하나라도 아직 안 떴으면 캔버스 우물로 그린다) */
 const WELL_NAMES = ['rimBack', 'rimFront', 'waterFull', 'waterDry', 'post', 'roof', 'beam', 'pulley', 'bucket'] as const
 const WELL_ART = Object.fromEntries(WELL_NAMES.map(n => [n, `raid/well/${n}.png`])) as Record<typeof WELL_NAMES[number], string>
-export const BUILD2_PATHS = [ART.sotdae, ...Object.values(POCHA_ART), ...Object.values(WELL_ART)]
+export const BUILD2_PATHS = [ART.sotdae, SOUL, ...Object.values(POCHA_ART), ...Object.values(WELL_ART)]
 
-/** 쏜 순간(cd 가 다시 찬 때)을 화면 쪽에서 기억한다 — 봉수대 연기 · 포차 팔 */
+/** 쏜 순간(cd 가 다시 찬 때)을 화면 쪽에서 기억한다 — 봉수대 연기 · 투석기 팔 */
 const lastCd = new WeakMap<Structure, number>(), firedAt = new WeakMap<Structure, number>()
 function fired(s: HaebiRun, it: Structure) {
   const last = lastCd.get(it)
@@ -42,7 +43,8 @@ export function drawBuild2Ground(ctx: CanvasRenderingContext2D, s: HaebiRun) {
   const a = ctx.globalAlpha
   for (const it of b.items) {
     if (!standing(it)) continue
-    if (it.kind === 'sotdae') ring(ctx, it.x, it.y, sotdaeRadius(s.ranks.sotdae), V.sotdaeRing, V.sotdaeAlpha, V.sotdaeAlpha / 3)
+    if (it.kind === 'totem' && b.totem) ring(ctx, it.x, it.y, B2.totem.strike.range, V.wisp.ring, V.wisp.ringAlpha, V.wisp.ringFill)
+    else if (it.kind === 'sotdae') ring(ctx, it.x, it.y, sotdaeRadius(s.ranks.sotdae), V.sotdaeRing, V.sotdaeAlpha, V.sotdaeAlpha / 3)
     else if (it.kind === 'well') { const k = wellFull(s, it); ring(ctx, it.x, it.y, wellRadius(s.ranks.well), V.wellRing, V.wellAlpha * (k >= 1 ? 1 : V.wellCold), V.wellFill * (k >= 1 ? 1 : V.wellCold)) }
   }
   // 혼줄 — 장승 둘 사이의 푸른 빛줄 (출렁인다)
@@ -86,6 +88,19 @@ function stand(ctx: CanvasRenderingContext2D, img: HTMLImageElement | undefined,
   return w
 }
 
+/** 88-TOTEM 장승 둘레를 도는 혼불 셋 — 쏘면 사라졌다가(날아간 것이 그 혼불) 다시 피어오른다 · front 장승 앞을 지나는 것만 */
+function wisps(ctx: CanvasRenderingContext2D, img: HTMLImageElement, s: HaebiRun, it: Structure, h: number, front: boolean) {
+  const W = V.wisp, a = ctx.globalAlpha, k = Math.min(1, fired(s, it) / W.back)
+  if (k <= 0) return
+  for (let i = 0; i < B2.totem.strike.n; i++) {
+    const u = s.t * W.hz * Math.PI * 2 + it.id + i * Math.PI * 2 / B2.totem.strike.n, c = Math.cos(u), d = Math.sin(u)
+    if (d > 0 !== front) continue
+    ctx.save(); ctx.globalAlpha = a * k
+    ctx.translate(it.x + c * W.orbit, it.y - h * W.at + d * W.orbit * W.squash + Math.sin(u * 2 + i) * W.bob)
+    ctx.rotate(Math.atan2(c * W.squash, -d)); ctx.scale(k, k)
+    ctx.drawImage(img, -W.size / 2, -W.size / 2, W.size, W.size); ctx.restore()
+  }
+}
 /** 설치물 하나 (67 다섯) — 발밑(x, y)에서 위로 · 잔해·체력 띠·흙먼지·그림자는 fx-build 가 함께 그린다 */
 export function drawStructure2(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, it: Structure) {
   const h = V.h[it.kind as keyof typeof V.h], a = ctx.globalAlpha, down = !standing(it)
@@ -102,7 +117,10 @@ export function drawStructure2(ctx: CanvasRenderingContext2D, images: Map<string
   }
   if (it.kind === 'totem') {
     if (down) { ctx.globalAlpha = a * B.view.rubbleAlpha; stand(ctx, images.get(ART.totem), it.x, it.y, h, B.view.rubbleSquash); ctx.globalAlpha = a; return }
+    const soul = s.build?.totem ? images.get(SOUL) : undefined
+    if (soul) wisps(ctx, soul, s, it, h, false)
     stand(ctx, images.get(ART.totem), it.x, it.y, h)
+    if (soul) wisps(ctx, soul, s, it, h, true)
     if (it.flash > 0) { ctx.globalAlpha = a * it.flash / B.flash * .6; ctx.fillStyle = V.line; ctx.beginPath(); ctx.arc(it.x, it.y - h * .72, h * .16, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = a }
   } else if (it.kind === 'sotdae') {
     // 솟대 — 장대 그림 위에서 새가 가끔 깡충 (화면만)
@@ -126,7 +144,7 @@ export function drawStructure2(ctx: CanvasRenderingContext2D, images: Map<string
   }
 }
 
-// ── 포차 (부품 그림 조립 · 형 11-23 「포차는 부품마다 에셋 만들어 입혀야」 「돌이 바닥에서 시작해서 던져져야」) ──
+// ── 투석기 (부품 그림 조립 · 형 11-23 「투석기는 부품마다 에셋 만들어 입혀야」 「돌이 바닥에서 시작해서 던져져야」) ──
 // 수치는 HAEBI_BUILD2.view.pocha (부품 크기·축 자리는 public/realm/raid/pocha/pocha.json 의 2배 그림 px 를 그대로 옮긴 것)
 const P = V.pocha
 type Part = 'weight' | 'frame' | 'arm' | 'pouch' | 'rock' | 'wheelL' | 'wheelR'
@@ -200,7 +218,7 @@ function put(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement
 }
 const lerp = (a: Place, b: Place, k: number): Place => ({ cx: a.cx + (b.cx - a.cx) * k, cy: a.cy + (b.cy - a.cy) * k, rot: a.rot + (b.rot - a.rot) * k, sy: a.sy + (b.sy - a.sy) * k })
 const ORDER: Part[] = ['weight', 'frame', 'arm', 'pouch', 'rock', 'wheelL', 'wheelR']
-/** 포차가 던지는 쪽 — 마지막으로 던진 바위의 쪽 (화면 쪽 기억) · 아직 안 던졌으면 장수가 보는 쪽 */
+/** 투석기가 던지는 쪽 — 마지막으로 던진 바위의 쪽 (화면 쪽 기억) · 아직 안 던졌으면 장수가 보는 쪽 */
 const faceOf = new WeakMap<Structure, number>()
 function facing(s: HaebiRun, it: Structure) {
   for (const m of s.shots) if (m.kind === 'lob') {
@@ -209,7 +227,7 @@ function facing(s: HaebiRun, it: Structure) {
   }
   return faceOf.get(it) ?? (s.face < 0 ? -1 : 1)
 }
-/** 포차 (부품 조립) — 장전(주머니가 뒤쪽 바닥) → 쏘면 팔이 위로 넘어가며 놓는다 → 잠시 넘어간 채 → 감아 내린다 · 무너지면 부품이 흩어지고 다시 설 때 모여든다 */
+/** 투석기 (부품 조립) — 장전(주머니가 뒤쪽 바닥) → 쏘면 팔이 위로 넘어가며 놓는다 → 잠시 넘어간 채 → 감아 내린다 · 무너지면 부품이 흩어지고 다시 설 때 모여든다 */
 function drawCatapult(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, it: Structure, since: number) {
   const face = facing(s, it), down = it.down > 0 || !standing(it), a = ctx.globalAlpha
   ctx.save(); ctx.translate(it.x, it.y); ctx.scale(face, 1)
@@ -230,7 +248,7 @@ function drawCatapult(ctx: CanvasRenderingContext2D, images: Map<string, HTMLIma
   }
   ctx.restore()
 }
-/** 포차 바위 — 놓는 순간의 주머니 자리에서 떨어질 자리로 포물선 (떨어지는 때·자리는 판 그대로) · 놓기 전에는 포차가 주머니 안에 그린다 · 땅에는 작아지는 그림자 */
+/** 투석기 바위 — 놓는 순간의 주머니 자리에서 떨어질 자리로 포물선 (떨어지는 때·자리는 판 그대로) · 놓기 전에는 투석기가 주머니 안에 그린다 · 땅에는 작아지는 그림자 */
 export function drawLob(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, m: Missile) {
   const flight = B2.catapult.flight, el = flight - Math.max(0, m.life)
   if (el < releaseT) return
@@ -272,7 +290,7 @@ function drawWell(ctx: CanvasRenderingContext2D, s: HaebiRun, it: Structure, h: 
   ctx.globalAlpha = a
 }
 
-// ── 우물 (부품 그림 조립 · 형 11-25 「우물은 왜 에셋 안 만들고 있지」 · 포차와 같은 길) ──
+// ── 우물 (부품 그림 조립 · 형 11-25 「우물은 왜 에셋 안 만들고 있지」 · 투석기와 같은 길) ──
 // 수치는 HAEBI_BUILD2.view.wellArt (부품 크기·축 자리는 public/realm/raid/well/well.json 의 2배 그림 px 를 그대로 옮긴 것)
 const WA = V.wellArt
 type WellPart = typeof WELL_NAMES[number]

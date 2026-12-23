@@ -231,7 +231,7 @@ export function slotsHtml(k: RelicKit, hero: string, level: number, sel: number 
       h += `<button class="rlslot${on}" data-act="rl-slot" data-id="${k.esc(hero)}" data-i="${i}"${available ? '' : ` disabled data-tip="${none ? tr('rl.tipWin') : tr('rl.tipTaken')}"`}><i>＋</i><span>${none ? tr('rl.slotNone') : available ? tr('rl.slotPut') : tr('rl.slotNo')}</span></button>`
     }
   }
-  if (n < slotsFor(Number.MAX_SAFE_INTEGER)) h += `<small class="rlmore">${tr('rl.moreSlot', { lv: slotsAt() })}</small>`
+  if (n < slotsFor(Number.MAX_SAFE_INTEGER)) h += `<small class="rlmore">${tr('rl.moreSlot', { lv: slotsAt() + 1 })}</small>`
   return h + `</div>`
 }
 

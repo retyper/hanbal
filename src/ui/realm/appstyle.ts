@@ -377,6 +377,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .cere.custom em { font-style: normal; max-width: 34em; font-size: 13px; color: #e8d6b0; opacity: .9; } .ap .cere.custom .cw small { max-width: 30em; color: #ffe0b8; font-size: 14px; }
 @keyframes cstamp { 0% { opacity: 0; transform: scale(3.2) rotate(-14deg); filter: blur(4px); } 70% { opacity: 1; transform: scale(.92) rotate(-3deg); filter: none; } 100% { opacity: 1; transform: scale(1) rotate(-4deg); } }
 @keyframes cspk { 0% { opacity: 1; transform: rotate(var(--a)) translateX(0); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(min(42vw, 260px)); } }
+/* 폰 가로 — 위아래로 쌓으면 도장 위와 확인 단추가 화면 밖으로 잘렸다 (형 12-23) → 도장은 왼쪽 · 글과 단추는 오른쪽 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .ap .cere.custom { flex-direction: row; gap: clamp(24px, 5vw, 64px); padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); }
+  .ap .cere.custom .cstamp { flex: none; padding: 14px 20px 12px; } .ap .cere.custom .cstamp .csi { width: min(34dvh, 20vw); }
+  .ap .cere.custom .cstamp b { font-size: clamp(24px, 9dvh, 40px); letter-spacing: 2px; }
+  .ap .cere.custom .cw { flex: 0 1 460px; min-width: 0; gap: 6px; padding: 0; word-break: keep-all; } .ap .cere.custom .cw > b { font-size: clamp(18px, 5.6dvh, 24px); }
+  .ap .cere.custom .cw span { font-size: clamp(15px, 4.4dvh, 18px); line-height: 1.4; }
+}
 @media (prefers-reduced-motion: reduce) { .ap .cere.custom .cstamp { animation: none; } .ap .cere.custom .cspk { display: none; } }
 @keyframes ckid { from { opacity: 0; transform: scale(.4); filter: brightness(3); } to { opacity: 1; transform: none; filter: none; } }
 .ap .cere .cf.big { width: clamp(130px, 38vw, 210px); border-color: #f6d27a; box-shadow: 0 0 30px #f6d27acc, 0 10px 30px #000c; }
@@ -676,6 +684,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .qi { position: relative; width: 24px; height: 24px; border-radius: 50%; border: 1px solid #c9a45a; background: #241a0e; color: #f3d48a; font: inherit; font-size: 14px; font-weight: 700; line-height: 1; cursor: var(--cur-ptr, pointer); padding: 0; }
 /* 12-01 「?」 그림은 24px 그대로, 누르는 자리만 36px (landscape-audit d) */
 .ap .qi::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
+.ap .hcard .hacts > p.mute { padding-bottom: 10px; } /* 「?」 누름 자리가 판 아래 끝에 잘리지 않게 (667×375) */
 .ap .guidebox { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: #000a; }
 .ap .guidebox .gbx { max-width: 440px; width: 100%; padding: 16px 18px; border-radius: 14px; background: #1f1710; border: 1px solid #c9a45a; box-shadow: 0 10px 40px #000c; }
 .ap .guidebox .gbx > b { display: block; font-size: 17px; color: var(--gold); margin-bottom: 6px; }
@@ -1161,10 +1170,24 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .paths .clock i.on { background: #8fc0e0; } .ap .paths .path.rival span { color: #e8a08a; }
 /* 보고 한 줄 — 그림 · 누가→누구 · 글 (app.reportRow) */
 .ap .lines .rrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; padding: 6px 8px; border-radius: 10px; background: #ffffff08; border-left: 3px solid #4a4030; }
-/* 계절 소식 — 갈래마다 머리 (형 10-25) */
-.ap .lines .rgrp { margin: 10px 0 4px; }
-.ap .lines .rgh { display: flex; align-items: center; gap: 6px; margin: 0 0 2px; padding: 2px 4px; font-size: 14px; color: var(--gold); border-bottom: 1px solid #5a4a30; }
-.ap .lines .rgh img.rgi { width: 22px; height: 22px; } .ap .lines .rgh b { margin-left: auto; font-size: 12px; color: #cfc6b4; background: #ffffff14; border-radius: 9px; padding: 0 7px; }
+/* 계절 보고 — 살림 띠 · 장수 경험치 · 소식 타일 (형 12-23 "한눈에 보이고 최대한 시각화") */
+.ap .modal .mcard.repw:not(.fulld):not(.end) { width: min(920px, 96vw); }
+.ap .repw .scene { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 0 12px 0 0; border-radius: 8px; background: #0006; overflow: hidden; } .ap .repw .scene img.ev { width: 34%; height: 76px; object-fit: cover; object-position: center 35%; border-radius: 0; flex: none; }
+.ap .repw .scene img.who { position: static; width: 60px; flex: none; } .ap .repw .scene .brag { margin: 0; font-size: 17px; }
+.ap .rtally { display: flex; gap: 6px; margin: 0 0 8px; }
+.ap .rtc { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 5px 7px; border-radius: 8px; background: #0006; }
+.ap .rtc img.rti { width: 34px; height: 34px; grid-row: 1 / 3; } .ap .rtc small { display: none; }
+.ap .rtc b { font-size: 18px; line-height: 1.1; color: #f6ead0; } .ap .rtc i { font-style: normal; font-size: 13px; font-weight: 800; line-height: 1.1; min-height: 14px; } .ap .rtc.up i { color: #a5d977; } .ap .rtc.dn i { color: #ff8a70; }
+.ap .rgain { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; margin: 0 0 8px; }
+@media (min-width: 640px) { .ap .rmid.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: stretch; margin-bottom: 8px; } .ap .rmid.two .rgain, .ap .rmid.two .scene { margin: 0; } .ap .rmid.two .scene { height: 100%; } .ap .rmid.two .scene img.ev { height: 100%; min-height: 58px; max-height: 120px; } }
+@media (orientation: landscape) and (max-height: 520px) { .ap .repw .mt { margin-bottom: 4px; } .ap .repw .mt img.sic { width: 26px; height: 26px; } .ap .modal .mcard.repw .repfoot { margin-top: 2px; padding-top: 4px; } .ap .modal .mcard.repw .repfoot .btn.wide { min-height: 38px; padding-top: 2px; padding-bottom: 2px; } }
+.ap .rgc { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px 4px 4px; border-radius: 8px; background: #0006; } .ap .rgc img.rface { width: 44px; height: 44px; flex: none; }
+.ap .rgc.up { background: #5a401466; box-shadow: 0 0 0 1px #e8c15a inset; }
+.ap .rgb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .ap .rgb > b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ap .rgb em { font-style: normal; color: #ffe08a; } .ap .rgb small { color: #ffe08a; font-size: 12.5px; font-weight: 700; }
+.ap .rgx { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.ap .lines .rtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 6px; } .ap .lines .rtiles .rrow { margin: 0; flex-wrap: nowrap; } .ap .lines .rtiles .rrow img.ri, .ap .lines .rtiles .rrow img.rl { width: 40px; height: 40px; }
+.ap .lines .rtiles .rrow .rflow { flex-wrap: wrap; } .ap .lines .rtiles .rrow .rtx { flex: 1 1 0; }
+@media (max-width: 560px) { .ap .rtally { display: grid; grid-template-columns: repeat(4, 1fr); } .ap .rtc { grid-template-columns: 26px 1fr; padding: 4px; } .ap .rtc img.rti { width: 26px; height: 26px; } }
 .ap .lines .rmore summary { cursor: var(--cur-ptr, pointer); padding: 4px 8px; font-size: 13px; color: #cfc6b4; list-style: none; } .ap .lines .rmore summary::before { content: '▸ '; } .ap .lines .rmore[open] summary::before { content: '▾ '; }
 .ap .lines .rmore .rrow { opacity: 1; animation: none; }
 .ap .lines .rrow.mute { opacity: .75; border-left-color: #40352f; }

@@ -813,21 +813,23 @@ export const HAEBI_BUILD = {
  * 놓기·남기·막기·밀기·3·5단계에 하나 더는 HAEBI_BUILD 와 같다 (ahead 장수 앞 거리 · r 몸 반지름). 체력이 있는 것은 (hp + hpStep × (단계−1)) × 판의 위협 배수 · 무너지면 rebuild 초 잔해 뒤 다시 선다.
  * 장승 totem: 망루보다 세게 끈다 — 붙어 싸우는 잡졸 가운데 id 가 aggroEvery 의 배수(둘에 하나)가 aggroR 안이면 장승을 친다 (닿는 여유 touch · 몸 피해 × bite / 초).
  *   장승이 둘 넘게 서면 저마다 가장 가까운 장승과 「혼줄」로 이어진다 (link px 안) · 줄 반폭 lineW 안에 든 적은 초마다 그때 잡졸 체력 × (lineShare + lineStep × (단계−1)) 를 잃고 lineSlowT 초 동안 빠르기가 lineSlow 배.
+ *   strike 88-TOTEM 판(형 12-23 「한 개만 있을 때도 다가오는 적에게 자동으로 피해 · 둘일 때도 장승마다 · 어그로도」): 장승마다 every 초(맹공·장전으로 짧아짐)에 range 안의 가까운 적 n 마리에게 혼불을 하나씩 날린다
+ *   (피해 그때 잡졸 체력 × (share + shareStep × (단계−1)) · 빠르기 speed · 꺾임 turn 라디안/초 · 처음 벌어지는 각 fan) · 끌림은 aggroEvery(1 = 둘레의 잡졸 모두)
  * 솟대 sotdae: 무적 · 둘레 radius + radiusStep × (단계−1) 안의 적이 slow + slowStep × (단계−1) 만큼 느려진다 (가장 센 것 하나만 · 혼줄 느려짐과도 겹치지 않는다).
  * 봉수대 beacon: 무적 · every − everyStep × (단계−1) 초마다 연기를 올리고, 장수 화면에서 cluster px 안에 적이 가장 많이 뭉친 곳에 delay 초 뒤 화살비 (금빛 표식 먼저 · 둘레 radius + radiusStep × (단계−1) · 피해 그때 잡졸 체력 × (share + shareStep × (단계−1))).
- * 포차 catapult: 망루처럼 체력이 있고 끌린다 (aggroR · 셋에 하나) · every − everyStep × (단계−1) 초마다 minRange~range 안에서 cluster px 안에 적이 가장 많은 곳(같으면 먼 곳)으로 바위를 던진다
+ * 투석기 catapult: 망루처럼 체력이 있고 끌린다 (aggroR · 셋에 하나) · every − everyStep × (단계−1) 초마다 minRange~range 안에서 cluster px 안에 적이 가장 많은 곳(같으면 먼 곳)으로 바위를 던진다
  *   (flight 초 날아감 · 둘레 radius + radiusStep × (단계−1) · 피해 그때 잡졸 체력 × (share + shareStep × (단계−1)) · 그을린 자국과 패인 자국을 남긴다).
  * 우물 well: 무적 · 판에 하나만 선다 (3·5단계에도 더 안 놓는다) · 쿨타임(cd)이 찼고 체력이 가득이 아닐 때 장수가 둘레 radius + radiusStep × (단계−1) 안에 들어오면 최대 체력의 share + shareStep × (단계−1) 몫을 한 번에 채우고,
  *   cool − coolStep × (단계−1) 초 뒤에야 다시 채운다 (곁에 서 있는다고 계속 차오르지 않는다 · 체력이 가득이면 쿨타임을 쓰지 않는다).
- * view: 그림 (화면만) — 높이 h(체력 띠 자리 · 포차는 조립한 그림 높이) · 혼줄 빛 line(두께 lineW · 진하기 lineAlpha) · 솟대 고리 sotdaeRing · 우물 고리 wellRing(쿨타임 동안은 wellCold 배로 옅다) · 우물 물 water(찬 물빛 · 빈 바닥 dry · 찼을 때 번쩍 glow) · 물방울 drops(찼을 때만 솟는다) ·
+ * view: 그림 (화면만) — 높이 h(체력 띠 자리 · 투석기는 조립한 그림 높이) · 혼줄 빛 line(두께 lineW · 진하기 lineAlpha) · 솟대 고리 sotdaeRing · 우물 고리 wellRing(쿨타임 동안은 wellCold 배로 옅다) · 우물 물 water(찬 물빛 · 빈 바닥 dry · 찼을 때 번쩍 glow) · 물방울 drops(찼을 때만 솟는다) ·
  *   heal 채우는 순간(장수에게 튀는 물보라 splash n개 · 크기 size · 퍼짐 spread · 솟음 rise · 색 color · 「+N」 글자 life 초 · lift 장수 위 · rise 떠오름 · size · stroke · fill · edge · ring 퍼지는 고리 반지름 · color) · 새 깡충 hop · 연기 smoke · 화살비 화살 수 arrows · 바위 크기 rock · 포물선 높이 arc ·
- *   throwOut 포차 팔이 장전 자리에서 넘어가는 초.
+ *   throwOut 투석기 팔이 장전 자리에서 넘어가는 초.
  * view.wellArt 우물 부품 조립 (형 11-25 「우물은 왜 에셋 안 만들고 있지」) — 부품 크기·축 자리는 public/realm/raid/well/well.json (2배 그림 px) 그대로 · scale 게임 px 몫 · 발밑(it.x, it.y) 기준 위가 − ·
  *   cy 입구 타원 가운데 높이 · postX 기둥 가로 자리 · postFootY 기둥 발 · beamY 들보 · pulleyY 도르래 축 · roofY 지붕 밑 · pulleyR 도르래 반지름(줄이 걸리는 곳) · restY 두레박 걸림 자리(물이 가득일 때) · sink 물이 빌 때 두레박이 가라앉는 px ·
  *   depth 물 높이가 입구 높이만큼 오르내리는 px · ropeMax 두레박이 가장 가라앉았을 때 줄 길이(반대쪽 끝이 그만큼 올라간다) · open 입구 타원 반지름 [가로, 세로] · drain 채운 뒤 물이 빠지는 초 ·
  *   pull 채우는 순간: 두레박이 up px 위로 당겨졌다(upT 초) dropT 초에 떨어지며 bounce px 튕기고(hz · decay 초) 줄이 slack px 출렁이고(slackHz · slackDecay) 두레박이 sway 라디안 흔들린다(swayHz · swayDecay) ·
  *   ready 다 찼을 때: 번쩍 flash 초(진하기 flashAlpha) · 두레박 sway · 반짝이 sparks 개(크기 sparkSize · sparkLife 초) · spray 물방울 낱낱(n개 · 속도 speed · 퍼짐 spread · 중력 gravity · 수명 life · 크기 size · 색 color/light · 떨어질 때 land 개)
- * view.pocha 포차 부품 조립 (형 11-23 「포차는 부품마다 에셋」 「돌이 바닥에서 시작해서 던져져야」) — 부품 크기·축 자리는 public/realm/raid/pocha/pocha.json (2배 그림 px) 그대로 · scale 게임 px 몫(.5) ·
+ * view.pocha 투석기 부품 조립 (형 11-23 「투석기는 부품마다 에셋」 「돌이 바닥에서 시작해서 던져져야」) — 부품 크기·축 자리는 public/realm/raid/pocha/pocha.json (2배 그림 px) 그대로 · scale 게임 px 몫(.5) ·
  *   wheelLift 받침 발이 땅 위로 뜬 몫(바퀴 반지름 몫) · arm.len·tail 축에서 팔 끝·꼬리까지(게임 px) · rockLift 바위가 주머니 자리에서 뜨는 px · rockSpin 날며 도는 몫 ·
  *   팔 각(도 · 팔 끝이 가리키는 쪽 · 0 = 던지는 쪽 · 위가 +): rest 장전(주머니가 뒤쪽 바닥) → 쏘면 throwOut 초 동안 가속하며 위로 넘어가 over 에 닿고 · release 를 지날 때 바위가 떠난다 ·
  *   hold 초 넘어간 채 → wind 초(쏘는 간격의 windShare 몫을 넘지 않게 · 적어도 windMin)에 걸쳐 감아 내린다 · 다 내려오면 새 바위 ·
@@ -836,13 +838,15 @@ export const HAEBI_BUILD = {
  *   무너지면 부품이 발밑 둘레에 흩어진다 scatter[부품] = [x, y(위가 −), 돌림, 세로 눌림] (id 로 좌우를 뒤집고 jitter px 흔든다) · 다시 서기 전 assemble 초 동안 제자리로 모인다
  */
 export const HAEBI_BUILD2 = {
-  totem: { ahead: 80, r: 22, hp: 640, hpStep: 220, rebuild: 12, aggroR: 190, aggroEvery: 2, touch: 6, bite: 1, link: 420, lineW: 16, lineShare: .45, lineStep: .15, lineSlow: .55, lineSlowT: .6 },
+  totem: { ahead: 80, r: 22, hp: 640, hpStep: 220, rebuild: 12, aggroR: 190, aggroEvery: 2, touch: 6, bite: 1, link: 420, lineW: 16, lineShare: .45, lineStep: .15, lineSlow: .55, lineSlowT: .6,
+    strike: { aggroEvery: 1, every: 1.2, range: 200, n: 3, share: .24, shareStep: .08, speed: 330, turn: 14, life: 1.4, radius: 12, fan: .9 } },
   sotdae: { ahead: 70, r: 12, radius: 150, radiusStep: 15, slow: .25, slowStep: .06 },
   beacon: { ahead: 90, r: 26, every: 8, everyStep: .6, delay: 1, cluster: 120, radius: 115, radiusStep: 10, share: 1, shareStep: .3 },
   catapult: { ahead: 100, r: 32, hp: 320, hpStep: 110, rebuild: 12, aggroR: 140, aggroEvery: 3, touch: 6, bite: 1, every: 5.5, everyStep: .4, minRange: 170, range: 640, cluster: 110, flight: 1.1, radius: 125, radiusStep: 10, share: 1.3, shareStep: .35 },
   well: { ahead: 70, r: 26, radius: 120, radiusStep: 12, share: .25, shareStep: .09, cool: 30, coolStep: 3.5, time: 5, pulse: 1, buffMul: .4 },
   view: {
     h: { totem: 92, sotdae: 84, beacon: 92, catapult: 104, well: 40 }, shadow: 1.1,
+    wisp: { size: 26, fly: 34, orbit: 30, squash: .38, hz: .45, bob: 5, at: .62, back: .5, ring: '#9fe8ff', ringAlpha: .3, ringFill: .05 },
     line: '#9fe8ff', lineW: 4, lineAlpha: .55, lineGlow: 12,
     sotdaeRing: '#d8f0ff', sotdaeAlpha: .22, wellRing: '#7fc8ff', wellAlpha: .3, wellFill: .08, wellCold: .35,
     water: { full: '#3f9fd6', shine: '#d6f4ff', dry: '#120d09', glow: .5 },
@@ -897,8 +901,8 @@ export const HAEBI_STATUS = {
 /**
  * 69-BUILDUP 설치물 강화 칸 둘 (형 11-23 「설치물들의 공격력이나 공격속도 올려주는 것도 따로 만들어야 할 것 같고」) — 설치 갈래의 칸이지만 설치물 종류가 아니라 종류 칸(HAEBI_BUILD.kinds 셋)을 쓰지 않는다
  *   (갈래 끝·버팀 칸처럼 가진 것을 세게 하는 칸 · 종류 칸은 「무엇을 세우나」의 고름으로 남긴다).
- * 화력 firepower: 공격하는 설치물(망루 화살 · 봉수대 화살비 · 포차 바위 · 장승 혼줄)의 피해 × (1 + dmgStep × 단계) · 넷 가운데 하나라도 가져야 카드·나무에 나온다.
- * 장전 reload: 때마다 쏘는 설치물(망루 · 봉수대 · 포차)의 쏘는 빠르기 × (1 + rateStep × 단계) · 간격 = 예전 간격(맹공으로 나눈 것) ÷ 그 배수, 그래도 minInterval 초 아래로는 줄지 않는다 · 셋 가운데 하나라도 가져야 나온다.
+ * 화력 firepower: 공격하는 설치물(망루 화살 · 봉수대 화살비 · 투석기 바위 · 장승 혼줄)의 피해 × (1 + dmgStep × 단계) · 넷 가운데 하나라도 가져야 카드·나무에 나온다.
+ * 장전 reload: 때마다 쏘는 설치물(망루 · 봉수대 · 투석기)의 쏘는 빠르기 × (1 + rateStep × 단계) · 간격 = 예전 간격(맹공으로 나눈 것) ÷ 그 배수, 그래도 minInterval 초 아래로는 줄지 않는다 · 셋 가운데 하나라도 가져야 나온다.
  * max 끝 단계.
  * 11-23 헤드리스 (설치 몰빵 봇 · 레벨 셋마다 설치 갈래 한 칸 · 5판 × 7무기 × 씨앗 둘 = 70판 · 상점 절반): 강화 칸 없이 45/70 승 · 설치 피해 몫 29.3% —
  *   처음 수치(+12% · +8%)는 강화 칸이 종류 단계(3·5단계에 하나 더 서는 것)를 밀어내 35/70 · 몫 25.3% (카드 값을 못 했다) → +25% · +15% 에서 39~41/70 · 몫 29.9% (몰빵해도 강화 칸 없는 판을 넘지 않는다)
@@ -5053,7 +5057,7 @@ export const SPEC = {
     warLookPctStep: k(0.05, 0.01, 0.1, 0.01, '싸움: 깃발 짐작의 확률을 이 단위로 둥글린다 (0%·100% 는 참일 때만)'),
     warLookColorMen: k(300, 50, 2000, 50, '싸움: 깃발 짐작 표 — 군사가 이만큼 바뀌면 붉은빛·녹빛이 가장 짙다 (적을수록 옅다 · 로그 눈금)', '명'),
     warLookColorMor: k(40, 5, 100, 5, '싸움: 깃발 짐작 표 — 사기가 이만큼 바뀌면 붉은빛·녹빛이 가장 짙다', '점'),
-    repGroupOpen: k(3, 1, 10, 1, '계절 소식: 한 갈래에서 펴 두는 줄 수 — 넘치면 나머지는 「n줄 더 보기」로 접는다'),
+    repTiles: k(6, 2, 12, 1, '계절 보고: 펴 두는 우리 소식 타일 수. 넘치면 접는다'),
     /** 맞붙기 전 화면(VS) — 땅 칩과 진군 이야기를 읽을 틈 (형 10-25: "vs 화면은 자동으로 넘어가지는 시간이 더 길어져야") · 누르면 바로 넘어간다 */
     mapCullPad: k(0.8, 0.2, 3, 0.1, '지도: 보이는 칸 둘레로 이 몫(화면 크기의 배)까지만 고을·말·이름표를 그린다 — 그 밖은 숨기고 움직임을 끈다 (폰 그래픽 한도 · 형 11-08)'),
     mapCullPadTouch: k(0.3, 0.1, 3, 0.05, '지도: 폰(손가락 화면)은 화면 밖 둘레를 이만큼만 살려 둔다 — 밝힌 땅이 넓어지면 화면 밖 고을의 움직임 층까지 그래픽 한도를 넘어 보이는 고을이 통째로 안 그려졌다 (형 11-10)'),
@@ -6677,8 +6681,8 @@ export const SPEC = {
     metaStartBond: k(5, 0, 50, 1, '친밀도 2단계 — 판 시작 때 우리 장수의 정에 더하는 몫'),
     metaBonusMax: k(1, 0, 3, 1, '친밀도 5단계 — 판 시작 때 떠돌이로 찾아오는 덤 동행 수'),
     metaBonusStay: k(8, 1, 40, 1, '인연 5단 덤 동행이 우리 도읍에 머무는 계절 수'),
-    growXp: k(6, 1, 30, 1, '능력치가 한 단계 오르는 공 (5 이하일 때)'),
-    growXpPer: k(2, 0, 10, 1, '능력치가 5 를 넘으면 한 단계마다 더 드는 공'),
+    growXp: k(6, 1, 30, 1, '레벨 하나에 드는 경험치 (오를 능력치가 5 이하일 때)'),
+    growXpPer: k(2, 0, 10, 1, '오를 능력치가 5 를 넘으면 1마다 더 드는 경험치'),
     xpWin: k(2, 0, 10, 1, '이긴 싸움 — 무예·통솔 공'),
     xpLose: k(1, 0, 10, 1, '진 싸움·교착 — 무예·통솔 공'),
     xpPost: k(1, 0, 10, 1, '맡은 고을 — 계절마다 내정·매력 공'),

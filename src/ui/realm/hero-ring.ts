@@ -29,6 +29,7 @@ import { companionOf, idlePlan, stripCells, STRIP_CELLS } from '../../raid/hero-
 import { companionPlace } from '../../raid/strip-geom.ts'
 import { HAEBI_IDLE } from '../../tune/params.ts'
 import { AWAKEN_ART } from '../../realm/data/awaken-art.ts'
+import { STAT_DOES } from './heroview.ts'
 import { STAT_NAME } from '../../realm/data/prose.ts'
 import type { Hero } from '../../realm/types.ts'
 import { nm } from '../../i18n/roman.ts'
@@ -48,7 +49,7 @@ export interface RingHero {
   readonly big: string | null
   /** 큰 그림이 없을 때 */
   readonly bigAlt: string | null
-  readonly stats: ReadonlyArray<readonly [string, number]>
+  readonly stats: ReadonlyArray<readonly [string, number, string]>
   /** 전투 띠 주소 (anim-px/gen-*.png) */
   readonly sprite: string | null
   /** 단련 배지 다음 줄 — 부른 쪽이 만든 HTML (단련터의 공 · 열전의 무기와 휘장) */
@@ -126,7 +127,7 @@ export function ringCard(art: string, x: { readonly id: string; readonly name: s
   return {
     id: x.id, name: x.name, nameHtml: x.nameHtml, from: nm(x.from), lv: x.lv,
     ...ringFaces(art, bustOf(x.id), x.awake),
-    stats: body !== undefined ? STATS.map((s) => [STAT_NAME[s], body[s]] as const) : [],
+    stats: body !== undefined ? STATS.map((s) => [STAT_NAME[s], body[s], STAT_DOES[s]] as const) : [],
     sprite: body !== undefined ? art + genArtOf(generalSprite({ ...body, ascended: x.awake, awakeningLook: x.awake })).file : null,
   }
 }
@@ -143,7 +144,7 @@ const infoHtml = (h: RingHero, text: RingText): string =>
   `<span class="hrg-from">${esc(h.from)}</span><b class="hrg-name">${h.nameHtml}</b>`
   + (h.lv !== null ? `<span class="hrg-lv${h.lv > 0 ? '' : ' zero'}">${esc(text.lv(h.lv))}</span>` : '')
   + (h.extra !== undefined && h.extra !== '' ? `<span class="hrg-ex">${h.extra}</span>` : '')
-  + (h.stats.length > 0 ? `<span class="hrg-st">${h.stats.map(([l, v]) => `<i>${esc(l)}</i><span class="hrg-tr"><span style="width:${Math.max(0, Math.min(100, (v / STAT_TOP) * 100)).toFixed(0)}%"></span></span><b>${v}</b>`).join('')}</span>` : '')
+  + (h.stats.length > 0 ? `<span class="hrg-st">${h.stats.map(([l, v, does]) => `<i data-tip="${esc(does)}">${esc(l)}</i><span class="hrg-tr"><span style="width:${Math.max(0, Math.min(100, (v / STAT_TOP) * 100)).toFixed(0)}%"></span></span><b>${v}</b>`).join('')}</span>` : '')
 
 const partyHtml = (o: RingOpts, picked: readonly string[]): string => {
   let h = ''
