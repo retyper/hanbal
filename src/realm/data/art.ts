@@ -374,6 +374,8 @@ export const CUSTOM_ICON: Readonly<Partial<Record<CustomId, string>>> = {
 export const UNIT_ICON = {
   spear: 'unit-spear', bow: 'unit-archer', pike: 'unit-pike', shield: 'unit-shield-wall',
   horse: 'unit-buyeo-cavalry', crossbow: 'unit-han-crossbow', boat: 'unit-marine', // 수군은 걸어서 싸우는 그림 — 배 탄 그림(unit-boatmen)은 물 위 싸움에서만 (형 10-25)
+  // 투석기 — 전용 병종 그림(icon/unit-catapult.png)이 아직 없어 전장·열전의 투석기 그림을 빌린다 (icon/ 에서 한 칸 위 · tools/out/units/art-needed.md)
+  catapult: 'unit-catapult',
 } as const
 
 /** 병사 동작 그림(public/realm/anim/<병종>.png · 8컷 띠) 한 칸의 가로세로 비 — tools/strip-frames.mjs 가 찍어 준다. 싸움터와 지도 유닛이 같이 쓴다 */

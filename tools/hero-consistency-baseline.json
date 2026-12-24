@@ -3,7 +3,6 @@
  "known": {
   "R1": [
    "adogan|쓰러짐 옷 색",
-   "aw1-aryeong|공격 옷 색",
    "aw1-baram|버릇 옷 색",
    "aw1-base-g-03-sea-trader|맞음 옷 색",
    "aw1-base-g-17-saro-isageum|맞음 옷 색",
@@ -24,7 +23,6 @@
    "aw1-base-w-18-jinhan-salt-widow|맞음 옷 색",
    "aw1-base-w-18-jinhan-salt-widow|쓰러짐 옷 색",
    "aw1-base-w-18-jinhan-salt-widow|일어남 옷 색",
-   "aw1-base-w-21-baekje-court-dancer|공격 옷 색",
    "aw1-base-w-21-baekje-court-dancer|맞음 옷 색",
    "aw1-base-w-21-baekje-court-dancer|버릇 옷 색",
    "aw1-base-w-21-baekje-court-dancer|쓰러짐 옷 색",
@@ -61,7 +59,6 @@
    "aw1-gureum|쓰러짐 옷 색",
    "aw1-gureum|일어남 옷 색",
    "aw1-halla|버릇 옷 색",
-   "aw1-heo|공격 옷 색",
    "aw1-mdallae|맞음 옷 색",
    "aw1-mulsae|버릇 옷 색",
    "aw1-mulsae|쓰러짐 옷 색",
@@ -93,7 +90,6 @@
    "base-w-61-iseo-sinae|쓰러짐 옷 색",
    "budeul|공격 몸 키",
    "budeul|버릇 몸 키",
-   "mulsae|공격 옷 색",
    "mulsae|맞음 옷 색",
    "mulsae|버릇 옷 색",
    "mulsae|쓰러짐 옷 색",

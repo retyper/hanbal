@@ -501,7 +501,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .draftc .dbig button, .ap .draftc .seg button { container-type: inline-size; min-width: 0; }
 .ap .draftc .dbig b, .ap .draftc .dbig small, .ap .draftc .seg button { white-space: nowrap; }
 .ap .draftc.big .dbig b { font-size: min(13px, 19cqw); } .ap .draftc.big .dbig small { font-size: min(11px, 15cqw); }
-.ap .draftc .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 2px; font-size: min(13px, 18cqw); }
+.ap .draftc .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 2px; font-size: min(13px, 18cqw); min-height: 38px; } /* 병종이 여섯으로 늘어 칸이 60px 로 좁아졌다 → 누를 자리를 높이로 지킨다 (12-25) */
 .ap .draftc .seg button .ic { width: min(22px, 26cqw); height: min(22px, 26cqw); flex: none; }
 .ap .draftc.big .dbig button.on { border-color: var(--gold); background: #2a2416; box-shadow: 0 0 0 2px #d9b36a55; } .ap .draftc.big .dbig button:disabled { opacity: .4; }
 .ap .yield { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; padding: 7px 10px; border-radius: 10px; background: #1f2418; border: 1px solid #4f5a3a; font-size: 13px; }
@@ -704,6 +704,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .guidebox .gcard.more.on { background: #33261a; border-color: #e0bd78aa; }
 .ap .guidebox .gcard.more.on::after { content: '▴'; }
 .ap .guidebox .gcard.on small { display: block; }
+/* 12-24 영어는 펼친 카드의 글이 길어 낮은 폰(780x360)에서 상자가 굴렀다 → 영어만 펼친 카드를 두 칸 너비로 */
+@media (min-width: 600px) { :root:lang(en) .ap .guidebox .gcard.more.on { grid-column: span 2; } }
 /* 낮은 폰 가로(높이 420 아래) — 카드를 좁고 낮게 · 한 줄에 넷 */
 @media (max-height: 420px) {
   .ap .guidebox .gbx2 { padding: 8px 10px; }
@@ -1072,6 +1074,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .ration .treas { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; font-size: 12.5px; color: #cfc6b4; } .ap .ration .treas .tri { width: 16px; height: 16px; } .ap .ration .treas b { color: #f0e2c0; } .ap .ration .treas b.neg { color: #ff8a6a; }
 @keyframes stin { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 .ap .selbar .sbx { border: 0; background: none; color: var(--mute); font-size: 18px; padding: 4px 6px; cursor: var(--cur-ptr, pointer); }
+/* 12-24 PC 창(높이 520px 넘음)에서 ✕ 가 27x34 로 작았다 — 낮은 가로 화면과 같은 36px (landscape-audit d) */
+@media (min-height: 521px) { .ap .selbar .sbx { min-width: 36px; min-height: 36px; } }
 /* 장수 얼굴을 눌러 이끌 장수 고르기 — 얼굴 모서리의 ⇄ · 펼치면 띠 아래 한 줄 (형 10-26) */
 .ap .selbar .sbfb { position: relative; border: 0; background: none; padding: 0 8px 0 0; margin: 0; cursor: var(--cur-ptr, pointer); color: inherit; font: inherit; }
 .ap .selbar .sbsw { position: absolute; right: 0; bottom: -3px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: #ffd27a; color: #2a1d10; font-size: 12px; font-style: normal; font-weight: 700; line-height: 1; box-shadow: 0 1px 3px #000a; }
@@ -1365,6 +1369,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .plcard { margin: 0 0 8px; padding: 9px 10px; border-radius: 10px; background: #1f1a14; border: 1px solid #3a3024; transition: border-color .2s, background .2s; }
 /* 이번 계절 할 일 — 다음 계절 단추 위 */
 .ap .todo { position: absolute; right: 14px; bottom: calc(var(--tabh) + 78px); z-index: 6; max-width: min(78vw, 360px); }
+/* 12-24 영어 「This month · Raise soldiers under Draft (Auto-draft)」 가 두 줄로 꺾여 고을 둘레 단추를 덮었다 → 영어만 폭을 넓혀 한 줄로 */
+:root:lang(en) .ap .todo { max-width: min(78vw, 450px); }
 .ap .todo:empty { display: none; }
 .ap .todochip { padding: 8px 14px; border-radius: 999px; border: 1px solid #e0b860; background: #2a1f10f0; color: #ffe6b0; font: inherit; font-size: 13.5px; font-weight: 700; text-align: left; cursor: var(--cur-ptr, pointer); box-shadow: 0 4px 14px #000a; }
 /* 금빛 숨 — 어두운 그림자(::before)가 옅어지며 금빛(::after)이 짙어진다. box-shadow 를 직접 움직이면 GPU 로 못 가,
@@ -1542,6 +1548,8 @@ export const UI_CSS = `
 .ap .draftc.big .dbig button[aria-disabled="true"] { opacity: .45; }
 .ap .draftc.big .dbig button.lk { opacity: 1; } .ap .draftc.big .dbig button.lk > img { opacity: .4; }
 .ap .draftc.big .dbig button.lk { position: relative; } .ap .draftc.big .dbig button.lk small { max-width: 100%; text-align: center; color: #f0c878; } .ap .draftc.big .dbig button.lk small img { position: absolute; right: 8px; top: 6px; width: 30px; height: 30px; object-fit: contain; }
+/* 12-24 영어 「Needs Horse ranch」 가 타일(80px)보다 길어 옆으로 넘쳤다 → 영어만 두 줄로 */
+:root:lang(en) .ap .draftc.big .dbig button.lk small { white-space: normal; line-height: 1.15; }
 .ap .btn.sm { border-width: 7px 9px; border-image-width: 7px 9px; padding: 1px 4px; }
 .ap .btn.wide { padding: 7px 8px; } .ap .btn.big { padding: 7px 18px; }
 .ap .btn.pri.men { filter: hue-rotate(-28deg) saturate(1.25); } .ap .btn.pri.home, .ap .btn.pri.move { filter: saturate(.85); }

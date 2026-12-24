@@ -1,0 +1,125 @@
+/**
+ * 싸움 결과 판의 셈 (ui/realm/battletally.tallyOf) — 독립 검수(12-25)가 찾은 다섯 가지.
+ *
+ *  - 진 판: 뺏긴 군량(baggage)은 군대가 지고 있던 것 — 곳간 숫자를 움직이지 않는다 (「국고로」 차례 없음 · 나쁜 빛깔 줄로만)
+ *  - 같은 고을에서 한 달에 두 번 싸워도 전리품이 두 판에 겹치지 않는다 (싸움 줄 뒤 ~ 다음 싸움 줄 앞의 것만)
+ *  - 곳간 「넣기 전」 값은 0 아래로 가지 않는다 (달 끝 곳간에는 유지비가 빠져 있다)
+ *  - 끝 수가 처음보다 큰 들판 싸움(항복병)에서도 지킨 몫은 1 을 넘지 않는다
+ *  - 사람 수가 없는 옛 보고 줄은 메달을 내지 않는다
+ */
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+
+import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
+import { tallyOf } from '../../src/ui/realm/battletally.ts'
+import { P } from '../../src/tune/params.ts'
+import type { Realm, ReportLine } from '../../src/realm/types.ts'
+
+type Battle = Extract<ReportLine, { kind: 'battle' }>
+type Spoils = Extract<ReportLine, { kind: 'spoils' }>
+
+function setup(grain: number, iron: number): { prev: Realm; next: Realm; me: string; foe: string; node: string } {
+  const prev = byeonhanMini(1)
+  const me = prev.armies['a-us']!.faction
+  const foe = Object.keys(prev.factions).find((f) => f !== me)!
+  const node = Object.keys(prev.nodes)[0]!
+  const next = structuredClone(prev)
+  next.stock[me] = { ...(next.stock[me] ?? { grain: 0, iron: 0 }), grain, iron }
+  return { prev, next, me, foe, node }
+}
+
+const battle = (o: Partial<Battle> & Pick<Battle, 'node' | 'outcome' | 'defender' | 'atkFaction'>): Battle => ({
+  kind: 'battle', attacker: 'a-us', allies: [], pincer: false, ambush: 'none', p: 0.5, captured: null, killed: null, militia: 0, ...o,
+})
+const spoils = (o: Omit<Spoils, 'kind'>): Spoils => ({ kind: 'spoils', ...o })
+
+describe('싸움 결과 판의 셈 — 검수 지적 다섯', () => {
+  it('진 판 · 물러나며 뺏긴 군량(baggage)은 곳간 숫자를 움직이지 않는다', () => {
+    const { prev, next, me, foe, node } = setup(500, 40)
+    const lines: ReportLine[] = [
+      battle({ node, outcome: 'lose', atkFaction: me, defender: foe, men: { a0: 100, a1: 60, d0: 80, d1: 70 } }),
+      spoils({ faction: foe, from: me, node, how: 'baggage', grain: 45, iron: 0 }),
+    ]
+    const ts = tallyOf(prev, next, lines, me)
+    assert.equal(ts.length, 1)
+    const T = ts[0]!
+    assert.equal(T.good, false)
+    assert.equal(T.rank, null)
+    assert.deepEqual(T.grain, [500, 500], '진 판은 곳간이 그대로 (전엔 [545,500])')
+    assert.deepEqual(T.iron, [40, 40])
+    const robbed = T.rows.find((x) => x.id === 'robbed')
+    assert.ok(robbed !== undefined && robbed.value === 45 && robbed.tone === 'bad' && robbed.sign === '-')
+    assert.equal(T.rows.some((x) => x.id === 'grain' || x.id === 'iron'), false)
+  })
+
+  it('진 판 · 고을을 내주며 뺏긴 곡식·철도 나쁜 빛깔 줄로 보이고 곳간 숫자는 꾸미지 않는다', () => {
+    const { prev, next, me, foe, node } = setup(500, 40)
+    prev.nodes[node]!.localGrain = 30
+    const lines: ReportLine[] = [
+      battle({ node, outcome: 'win', atkFaction: foe, defender: me, attacker: 'a-foe', men: { a0: 100, a1: 80, d0: 60, d1: 20 } }),
+      spoils({ faction: foe, from: me, node, how: 'take', grain: 80, iron: 12 }),
+    ]
+    const T = tallyOf(prev, next, lines, me)[0]!
+    assert.equal(T.good, false)
+    assert.deepEqual(T.grain, [500, 500])
+    assert.deepEqual(T.iron, [40, 40])
+    assert.equal(T.rows.find((x) => x.id === 'robbed')?.value, 80)
+    const ri = T.rows.find((x) => x.id === 'robbedIron')
+    assert.ok(ri !== undefined && ri.value === 12 && ri.tone === 'bad' && ri.sign === '-')
+  })
+
+  it('한 달에 같은 고을에서 두 번 싸워도 전리품이 두 판에 겹치지 않는다', () => {
+    const { prev, next, me, foe, node } = setup(300, 50)
+    const men = { a0: 100, a1: 90, d0: 80, d1: 10 }
+    const lines: ReportLine[] = [
+      battle({ node, outcome: 'win', atkFaction: me, defender: foe, key: 'k1', men }),
+      spoils({ faction: me, from: foe, node, how: 'baggage', grain: 40, iron: 0 }),
+      battle({ node, outcome: 'win', atkFaction: me, defender: foe, key: 'k2', men }),
+      spoils({ faction: me, from: foe, node, how: 'baggage', grain: 25, iron: 0 }),
+      spoils({ faction: me, from: foe, node, how: 'take', grain: 0, iron: 5 }),
+    ]
+    const ts = tallyOf(prev, next, lines, me)
+    assert.equal(ts.length, 2)
+    const [a, b] = [ts[0]!, ts[1]!]
+    assert.equal(a.key, 'k1')
+    assert.equal(a.rows.find((x) => x.id === 'grain')?.value, 40, '첫 싸움은 제 전리품만 (전엔 65)')
+    assert.equal(a.rows.some((x) => x.id === 'iron'), false)
+    assert.equal(b.rows.find((x) => x.id === 'grain')?.value, 25)
+    assert.equal(b.rows.find((x) => x.id === 'iron')?.value, 5)
+    assert.deepEqual(b.grain, [275, 300])
+    assert.deepEqual(b.iron, [45, 50])
+    assert.deepEqual(a.grain, [235, 275])
+    assert.deepEqual(a.iron, [45, 45])
+  })
+
+  it('곳간 「넣기 전」 값은 0 아래로도, 끝 값 위로도 가지 않는다', () => {
+    const { prev, next, me, foe, node } = setup(20, 3)
+    const lines: ReportLine[] = [
+      battle({ node, outcome: 'rout', atkFaction: me, defender: foe, men: { a0: 100, a1: 90, d0: 80, d1: 10 } }),
+      spoils({ faction: me, from: foe, node, how: 'take', grain: 50, iron: 9 }),
+    ]
+    const T = tallyOf(prev, next, lines, me)[0]!
+    assert.deepEqual(T.grain, [0, 20], '전엔 [-30,20]')
+    assert.deepEqual(T.iron, [0, 3])
+    for (const v of [T.grain, T.iron]) assert.ok(v[0] >= 0 && v[0] <= v[1])
+  })
+
+  it('끝 수가 처음보다 큰 들판 싸움 — 지킨 몫은 1 을 넘지 않고 피해는 0', () => {
+    const { prev, next, me, foe, node } = setup(100, 10)
+    const lines: ReportLine[] = [
+      battle({ node, outcome: 'rout', atkFaction: me, defender: foe, field: true, men: { a0: 100, a1: 130, d0: 100, d1: 0 } }),
+    ]
+    const T = tallyOf(prev, next, lines, me)[0]!
+    assert.equal(T.score, Math.round(P.realm.tallyKeep + P.realm.tallyKill), '지킨 몫 1 + 꺾은 몫 1 (전엔 지킨 몫이 1.3)')
+    assert.equal(T.rows.find((x) => x.id === 'lost')?.value, 0)
+    assert.equal(T.rows.find((x) => x.id === 'lost')?.tone, 'plain')
+  })
+
+  it('사람 수가 없는 옛 보고 줄 — 이겨도 메달을 내지 않는다', () => {
+    const { prev, next, me, foe, node } = setup(100, 10)
+    const T = tallyOf(prev, next, [battle({ node, outcome: 'win', atkFaction: me, defender: foe })], me)[0]!
+    assert.equal(T.good, true)
+    assert.equal(T.rank, null)
+    assert.equal(T.rows.some((x) => x.id === 'kills' || x.id === 'lost'), false)
+  })
+})

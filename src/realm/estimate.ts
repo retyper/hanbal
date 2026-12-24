@@ -9,7 +9,7 @@ import { ageSeasons } from './calendar.ts'
 import { hasRiverCrossing, settlementGround } from '../field/map.ts'
 import { riverGuideMen } from './tactics.ts'
 import {
-  ambushChance, ambushSizePenalty, hides, counterMul, fightHead, gearMul, headcount, leadMul, roleMul, strength, winChance, type Field, type Force, type UnitKind,
+  ambushChance, ambushSizePenalty, hides, counterMul, fightHead, fortVs, gearMul, headcount, leadMul, roleMul, strength, winChance, type Field, type Force, type UnitKind,
 } from './battle.ts'
 import { guardAdjust, guardWeights } from './council.ts'
 import { passable } from './diplomacy.ts'
@@ -73,7 +73,8 @@ function winVs(
   const range = visibleRange({ f0: k.force.f0, src: k.force.src, u: k.force.u }, age)
   if (range === null) return { ...none, age }
   // 도읍 에우기(이서) — 남의 도읍은 성의 덤을 덜 받는다 (판정 season.fight 와 같은 셈)
-  const t = siegeFort(r, faction, node, fortMul(node, seasonOf(r)))
+  // 투석기 — 우리가 끌고 가면 성의 덤이 깎인다 (판정 battle.power 와 같은 셈)
+  const t = fortVs(siegeFort(r, faction, node, fortMul(node, seasonOf(r))), atk?.force.mix ?? {})
   // 병종의 쓰임 — 우리 쪽은 안다(길·공수). 저쪽 구성은 정찰로 본 몫이 있을 때만 넣는다 (판정의 battle.power 와 같은 셈 · 정찰의 보상)
   const seen = seenMix(r, faction, to)?.mix
   const foe: Force | null = seen !== undefined ? { mix: seen, equip: 'bronze', mu: 1, morale: 1 } : null

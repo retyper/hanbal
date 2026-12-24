@@ -677,3 +677,5 @@ body .stage-pick button[data-stage] img.emblem{width:clamp(26px,6vh,44px);height
 .panel.result .result-stats{margin:2px 0;font-size:13px;color:#b9ad92}
 .result-combos:empty{display:none}
 @media(orientation:landscape) and (max-height:600px){.result-loot{gap:6px;margin:4px 0}.result-loot .loot{min-width:70px;padding:4px 8px 3px}.result-loot .loot img{width:30px;height:30px}}
+/* 영어 이름은 길다(Heomcheuk Dolgae) → 자간을 빼고 이름 칸을 넓힌다 (12-25 영어 화면 점검) */
+:root:lang(en) .health-line>b{max-width:64%;letter-spacing:0}

@@ -8,12 +8,14 @@
  *
  * 움직임: rAF 하나 · 사람마다 transform(옮김·크기) 한 줄과 띠 칸 넘김뿐 (넓은 칸의 filter·그라디언트 없음 · 메모리 mobile-gpu-layer-limit).
  * 탭이 가려지면 고리를 세운다(절대 규칙 4) · 사람 층이 화면에서 빠지면(마을을 나감·궁전 판) 고리도 선다.
+ * 쉬는 때(q-rest)에도 그 자리에 선 채 고리를 세우고, 쉼이 풀리면 이어서 돈다. 초당 folkFps 장 · 지난 장과 같은 값은 style 에 다시 쓰지 않는다.
  * 판 상태는 읽지도 쓰지도 않는다 — 받은 것(고을 id · 집 수 · 터 꼴)만으로 정한다. 난수는 고을 id 씨앗.
  *
  * 그림: 주민 걷기 8칸 띠 셋(VILLAGER_ANIM)과 일꾼 메질 8칸(BUILDER_ANIM)뿐이다. 서기·일하기·앞뒤 모습 칸은 없다 —
  * 멈추면 걷기 띠에서 두 발이 가장 모인 칸을 쓴다.
  */
 import { BUILDER_ANIM, VILLAGER_ANIM } from '../../realm/data/art.ts'
+import { P } from '../../tune/params.ts'
 import { TOWN_LOTS, townHands, townZ, type TownSlot } from './townview.ts'
 
 /** 수치는 전부 여기 — 자리 값은 바탕 그림(1376×768)의 화소 */
@@ -197,6 +199,9 @@ interface Folk {
   dFrame: number
   dZ: number
   dWork: boolean
+  dT: string
+  dDustO: string
+  dDustT: string
 }
 
 interface State {
@@ -214,6 +219,8 @@ interface State {
   k: number
   ph: number
   still: boolean
+  /** 쉬는 때(q-rest) — 그 자리에 선 채 고리만 세운다 (풀리면 이어서) */
+  rest: boolean
   clock: number
 }
 
@@ -222,6 +229,11 @@ let raf = 0
 let last = 0
 let watch: ResizeObserver | null = null
 let wired = false
+/** 앱 뿌리(.ap)의 class 를 본다 — 쉼(q-rest)·저사양·움직임 줄이기가 켜지고 꺼질 때만 (타이머 없이) */
+let mood: MutationObserver | null = null
+let moodOf: Element | null = null
+let rmq: MediaQueryList | null | undefined
+const reduced = (): boolean => { if (rmq === undefined) { try { rmq = window.matchMedia('(prefers-reduced-motion: reduce)') } catch { rmq = null } } return rmq?.matches === true }
 
 /** 마을 안 사람 층의 입력 — 판을 읽은 값 그대로 (townViewHtml 과 같은 것) */
 export interface TownFolkIn {
@@ -380,7 +392,8 @@ function draw(s: State): void {
     const sc = F.scaleTop + F.scaleGain * yf
     const work = f.mode === 'work'
     const breath = f.mode === 'stand' && !s.still ? 1 - F.breath * (0.5 + 0.5 * Math.sin(s.clock * Math.PI * 2 * F.breathHz + f.i * 1.7)) : 1
-    f.el.style.transform = `translate3d(${(f.x * s.k).toFixed(1)}px,${(f.y * s.k).toFixed(1)}px,0) scale(${(sc * f.face).toFixed(3)},${(sc * breath).toFixed(3)})`
+    const tf = `translate3d(${(f.x * s.k).toFixed(1)}px,${(f.y * s.k).toFixed(1)}px,0) scale(${(sc * f.face).toFixed(3)},${(sc * breath).toFixed(3)})`
+    if (tf !== f.dT) { f.dT = tf; f.el.style.transform = tf }
     if (work !== f.dWork) { f.dWork = work; f.el.classList.toggle('work', work); f.dFrame = -1 }
     const art = VILLAGER_ANIM[f.v]!
     const nf = work ? BUILDER_ANIM.nf : art.nf, cells = work ? BUILDER_ANIM.nf : art.cells
@@ -395,9 +408,13 @@ function draw(s: State): void {
     // 메가 말뚝을 치는 칸부터 흙먼지 한 점이 피었다 사라진다
     if (work) {
       const t = frac >= BUILDER_ANIM.hitAt ? (frac - BUILDER_ANIM.hitAt) / (1 - BUILDER_ANIM.hitAt) : -1
-      f.dust.style.opacity = t < 0 ? '0' : (0.9 * (1 - t)).toFixed(2)
-      if (t >= 0) f.dust.style.transform = `translateY(${(-6 * t).toFixed(1)}px) scale(${(0.3 + 1.5 * t).toFixed(2)})`
-    } else if (f.dust.style.opacity !== '0') f.dust.style.opacity = '0'
+      const o = t < 0 ? '0' : (0.9 * (1 - t)).toFixed(2)
+      if (o !== f.dDustO) { f.dDustO = o; f.dust.style.opacity = o }
+      if (t >= 0) {
+        const dt = `translateY(${(-6 * t).toFixed(1)}px) scale(${(0.3 + 1.5 * t).toFixed(2)})`
+        if (dt !== f.dDustT) { f.dDustT = dt; f.dust.style.transform = dt }
+      }
+    } else if (f.dDustO !== '0') { f.dDustO = '0'; f.dust.style.opacity = '0' }
   }
 }
 
@@ -413,7 +430,7 @@ function make(layer: HTMLElement, i: number, v: number, builder: boolean, rand: 
     el, pic, dust, i, v, builder,
     laneX: (rand() * 2 - 1) * F.laneX, laneY: (rand() * 2 - 1) * F.laneY, cad: F.cadence * (1 + (rand() * 2 - 1) * F.cadenceVar),
     x: NODES['c']![0], y: NODES['c']![1], face: rand() < 0.5 ? 1 : -1, mode: 'stand', path: [], at: 'c', phase: rand(), dwell: 0, hold: null, goal: null, task: 'none', yard: false,
-    dFrame: -1, dZ: -1, dWork: false,
+    dFrame: -1, dZ: -1, dWork: false, dT: '', dDustO: '0', dDustT: '',
   }
 }
 
@@ -459,7 +476,9 @@ function measure(s: State): void {
 function tick(t: number): void {
   raf = 0
   const s = S
-  if (s === null || !s.layer.isConnected || document.hidden || s.still) return
+  if (s === null || !s.layer.isConnected || document.hidden || s.still || s.rest) return
+  // 초당 folkFps 장까지만 (120Hz 화면에서 네 배로 돌지 않는다)
+  if (last !== 0 && t - last < 1000 / Math.max(1, P.realmMap.folkFps) - 2) { raf = requestAnimationFrame(tick); return }
   const dt = last === 0 ? 0 : Math.min(F.dtMax, Math.max(0, (t - last) / 1000))
   last = t
   s.clock += dt
@@ -468,7 +487,7 @@ function tick(t: number): void {
   raf = requestAnimationFrame(tick)
 }
 function wake(): void {
-  if (raf !== 0 || S === null || !S.layer.isConnected || document.hidden || S.still) return
+  if (raf !== 0 || S === null || !S.layer.isConnected || document.hidden || S.still || S.rest) return
   last = 0
   raf = requestAnimationFrame(tick)
 }
@@ -478,6 +497,24 @@ export function townFolkStop(): void {
   if (raf !== 0) cancelAnimationFrame(raf)
   raf = 0
   watch?.disconnect()
+  mood?.disconnect()
+  moodOf = null
+}
+
+/** 멈출 때인가를 다시 본다 — 저사양·움직임 줄이기면 걷던 사람도 세운 한 장(still) · 쉬는 때면 그대로 선 채(rest) */
+function gauge(s: State, ap: Element | null): void {
+  const was = s.still
+  s.still = reduced() || ap?.matches('.q-low, .q-calm') === true
+  s.rest = ap?.classList.contains('q-rest') === true
+  if (s.still && !was) for (const f of s.folk) { if (f.mode === 'walk') { f.mode = 'stand' } }
+}
+function onMood(): void {
+  const s = S
+  if (s === null || !s.layer.isConnected || moodOf === null) return
+  const was = s.still
+  gauge(s, moodOf)
+  if (s.still !== was) draw(s)
+  wake()
 }
 
 /**
@@ -495,7 +532,7 @@ export function townFolkSync(ov: HTMLElement | null, t: TownFolkIn): void {
     S?.layer.remove()
     const layer = document.createElement('div')
     layer.className = 'tvfolk'
-    S = { id: t.id, layer, rand: rng(seedOf(t.id)), folk: [], dests: [], busy, held: new Map(), k: 1, ph: 40, still: false, clock: 0 }
+    S = { id: t.id, layer, rand: rng(seedOf(t.id)), folk: [], dests: [], busy, held: new Map(), k: 1, ph: 40, still: false, rest: false, clock: 0 }
   }
   const s = S
   const moved = s.busy !== busy
@@ -524,8 +561,14 @@ export function townFolkSync(ov: HTMLElement | null, t: TownFolkIn): void {
     if (f.builder && moved) { f.task = 'none'; if (f.mode === 'work') f.mode = 'stand'; next(s, f) }
     else if (f.hold !== null && f.hold.startsWith('lot') && !s.dests.some((d) => d.key === f.hold!.split(':')[0])) next(s, f)
   }
-  s.still = window.matchMedia('(prefers-reduced-motion: reduce)').matches || board.closest('.ap')?.classList.contains('q-low') === true
-  if (s.still) for (const f of s.folk) { if (f.mode === 'walk') { f.mode = 'stand' } }
+  const ap = board.closest('.ap')
+  s.still = false // 새로 들어온 사람도 세우게 처음부터 다시 잰다
+  gauge(s, ap)
+  if (ap !== moodOf) {
+    mood?.disconnect()
+    moodOf = ap
+    if (ap !== null && typeof MutationObserver !== 'undefined') { mood ??= new MutationObserver(onMood); mood.observe(ap, { attributes: true, attributeFilter: ['class'] }) }
+  }
   measure(s)
   draw(s)
   watch?.disconnect()

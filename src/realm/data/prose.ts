@@ -79,7 +79,7 @@ export function goodsLine(g: Partial<Record<Good, number>>): string {
 export const BUILD_NAME: Record<BuildWhat | TrapWhat, string> = { palisade: '목책', moat: '해자', earthwall: '흙성', pit: '함정 구덩이', caltrop: '마름쇠' }
 
 export const UNIT_NAME: Record<UnitKind, string> = {
-  spear: '창병', bow: '궁수', pike: '장창병', shield: '방패병', horse: '기병', crossbow: '쇠뇌병', boat: '수군',
+  spear: '창병', bow: '궁수', pike: '장창병', shield: '방패병', horse: '기병', crossbow: '쇠뇌병', boat: '수군', catapult: '투석기',
 }
 
 export const OUTCOME_NAME: Record<Outcome, string> = {
@@ -1566,6 +1566,7 @@ export const GEAR_NAME: Readonly<Record<UnitKind, Readonly<Record<Equip, string>
   horse: { stone: '나무 창과 맨 말', bronze: '청동창과 가죽 말갖춤', ironTip: '쇠날 창과 가죽 말갖춤', iron: '쇠창과 쇠 말갖춤', leather: '청동창과 가죽 말갖춤', ringSword: '고리칼과 쇠 말갖춤' },
   crossbow: { stone: '나무 쇠뇌', bronze: '청동 방아쇠 쇠뇌', ironTip: '쇠촉 쇠뇌', iron: '쇠촉 쇠뇌와 쇠비늘 갑옷', leather: '청동 방아쇠 쇠뇌', ringSword: '쇠촉 쇠뇌와 고리칼' },
   boat: { stone: '돌창과 나무배', bronze: '청동창과 나무배', ironTip: '쇠날 창과 나무배', iron: '쇠창과 쇠 박은 배', leather: '청동창과 나무배', ringSword: '고리칼과 쇠 박은 배' },
+  catapult: { stone: '돌메와 나무 투석기', bronze: '청동 도끼와 나무 투석기', ironTip: '쇠 도끼와 쇠 박은 투석기', iron: '쇠 도끼와 쇠 테 투석기', leather: '청동 도끼와 나무 투석기', ringSword: '고리칼과 쇠 테 투석기' },
 })
 
 /**

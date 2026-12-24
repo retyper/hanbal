@@ -170,7 +170,7 @@ function primitiveOverlap(a:Primitive,b:Primitive):boolean {
  return aa.some(q=>contains(b,sample(q)))||bb.some(q=>contains(a,sample(q)))
 }
 /** Boundary crossing plus containment handles sector/annular holes and disjoint unions. */
-export function overlaps(a:Shape,b:Shape):boolean {const aa=leaves(a),bb=leaves(b);return aa.some(x=>bb.some(y=>primitiveOverlap(x,y)))}
+export function overlaps(a:Shape,b:Shape):boolean {const aa=leaves(a),bb=leaves(b);return aa.some(x=>bb.some(y=>!apart(x,y)&&primitiveOverlap(x,y)))}
 /** Structural Point inputs may be full run/Mob objects. Copy ONLY the schema. */
 function copyShape(s:Shape):Shape {
  const p=(v:Point)=>point(v.x,v.y)

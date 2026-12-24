@@ -8,8 +8,11 @@
 import { P } from '../tune/params.ts'
 import type { EdgeKind } from './types.ts'
 
-/** 병종 (SYSTEMS §4-1). 기병은 부여·고구려만, 쇠뇌병은 바깥 세력만 쓴다 — 누가 쓰는지는 데이터가 정한다. */
-export type UnitKind = 'spear' | 'bow' | 'pike' | 'shield' | 'horse' | 'crossbow' | 'boat'
+/**
+ * 병종 (SYSTEMS §4-1). 기병은 부여·고구려만, 쇠뇌병은 바깥 세력만 쓴다 — 누가 쓰는지는 데이터가 정한다.
+ * 투석기(catapult)는 다루는 사람 수로 센다 (P.field.engineCrew 명이 한 대 · 대장간이 있는 고을에서만 만든다 · battle-study/58 §4)
+ */
+export type UnitKind = 'spear' | 'bow' | 'pike' | 'shield' | 'horse' | 'crossbow' | 'boat' | 'catapult'
 
 /**
  * 장비 단계 E (SYSTEMS §4-2) — 쓰는 단계는 돌·나무(stone) → 청동(bronze) → 쇠날(ironTip, 날과 촉만 쇠) → 온 쇠(iron, 쇠 날에 쇠비늘 갑옷).
@@ -68,12 +71,30 @@ export const OPEN_FIELD: Field = { fort: 1, crossing: false, ambush: 'none', sni
 // 창 → 방패 → 활 → 창 의 세모가 닫힌다 (창은 방패 벽을 찔러 뚫고, 방패는 화살을 막고, 활은 창병을 멀리서 쏜다)
 const BEATS: Readonly<Record<UnitKind, readonly UnitKind[]>> = {
   spear: ['horse', 'shield'],
-  bow: ['spear'],
+  // 활은 긴 창 줄도 멀리서 쏜다 (SYSTEMS §4-1 장창병의 약함 「활」 · 12-24 장창병을 뽑게 되면서)
+  bow: ['spear', 'pike'],
   pike: ['horse'],
   shield: ['bow'],
-  horse: ['bow'],
+  // 기병은 투석기를 덮친다 (58 §5 「성문을 열고 나간 기병은 투석기를 이긴다」)
+  horse: ['bow', 'catapult'],
   crossbow: ['shield'],
   boat: [],
+  catapult: [],
+}
+
+/** 이 군대가 끌고 온 투석기 수 — 다루는 사람 engineCrew 명에 한 대 · 싸움 하나에 engineMax 대까지 (전장 engines.ts 와 같은 셈) */
+export function enginesOf(mix: Readonly<Partial<Record<UnitKind, number>>>): number {
+  const crew = Math.max(1, Math.round(P.field.engineCrew))
+  return Math.max(0, Math.min(Math.round(P.field.engineMax), Math.floor((mix.catapult ?? 0) / crew)))
+}
+
+/**
+ * 투석기 앞의 성 — 성·목책의 덤(T−1)을 한 대마다 catapultFortCut 만큼 덜어 낸다 (58 §4 「벽·문·망루에 세다」).
+ * 성이 없으면(T ≤ 1) 그대로 — 들판에서는 투석기가 하는 일이 없다
+ */
+export function fortVs(fort: number, atk: Readonly<Partial<Record<UnitKind, number>>>): number {
+  if (fort <= 1) return fort
+  return 1 + (fort - 1) * Math.max(0, 1 - P.realm.catapultFortCut * enginesOf(atk))
 }
 
 export function headcount(f: Force): number {
@@ -120,6 +141,7 @@ export function gearMul(f: Force): number {
  *   궁수: 지킬 때 세다 · 성·높은 터 위에서 더 세다 · 숲길에서는 못 쏜다
  *   방패병: 지킬 때 세다 · 기습을 당해도 버틴다
  *   창병: 칠 때 세다 · 들판에서 세다 · 좁은 고갯길에서는 창을 못 휘두른다
+ *   장창병: 지킬 때 세다 (12-24 · 장정 마을이 열면서)
  * 병종마다의 배수를 사람 수로 가중한 평균. 길(edge)을 모르면 지형 덤은 없다.
  */
 export function roleMul(f: Force, field: Field, side: 'atk' | 'def'): number {
@@ -147,6 +169,12 @@ export function roleMul(f: Force, field: Field, side: 'atk' | 'def'): number {
       if (e === 'ford' || e === 'reeds' || e === 'sea' || e === 'mudflat') m *= 1 + R.roleBoatWater
       else if (e !== undefined) m *= 1 - R.roleBoatLand
       if (side === 'def' && field.port === true) m *= 1 + R.roleBoatPort
+    } else if (k === 'pike') {
+      // 긴 창 줄 — 지킬 때 세다 (칠 때·들길의 덤은 창병 몫 · 좁은 고갯길에서도 깎이지 않는다)
+      if (side === 'def') m *= 1 + R.rolePikeDef
+    } else if (k === 'catapult') {
+      // 투석기를 다루는 사람 — 맞붙으면 약하다 (힘은 성의 덤을 깎는 데 있다 · fortVs)
+      m *= 1 - R.roleCatapultMelee
     }
     s += c * m
   }
@@ -195,7 +223,7 @@ export function power(me: Force, foe: Force, field: Field, side: 'atk' | 'def'):
   const R = P.realm
   let f = fightHead(me) * gearMul(me) * leadMul(me.mu) * me.morale * counterMul(me, foe) * roleMul(me, field, side)
   if (side === 'def') {
-    f *= field.fort * field.snipeDef
+    f *= fortVs(field.fort, foe.mix) * field.snipeDef
   } else {
     if (field.crossing) f *= R.crossing
     if (field.ambush === 'success') f *= R.ambushSuccess

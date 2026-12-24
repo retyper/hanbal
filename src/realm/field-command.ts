@@ -7,7 +7,7 @@ import { roll } from '../core/rng.ts'
 import { dist2 } from '../field/num.ts'
 import { GRPS, KIND_GRP, type FieldState, type OfficerTroops, type UnitKind, type LiveReinf, type LiveSetup, type LiveSide } from '../field/types.ts'
 import { groupMen, heroesOf, riverGuideMen, type Side, type FightResult } from './tactics.ts'
-import { fate, type Outcome } from './battle.ts'
+import { enginesOf, fate, type Outcome } from './battle.ts'
 import { fieldGrade } from './field-grade.ts'
 import { siteSeasons } from '../field/scenario.ts'
 import type { Realm, Tactic } from './types.ts'
@@ -22,6 +22,8 @@ export interface FieldMission {
   waves: (LiveReinf & {side:0|1})[]
   tutorialCaptive?: string
   weather: Pick<LiveSetup,'season'|'visualSeason'>
+  /** 편마다 끌고 온 투석기 수 (battle.enginesOf · 성을 치는 편만 전장에 놓인다 · field/engines.ts) — 없으면 옛 판과 같다 */
+  engines?: [number, number]
 }
 export interface CampaignFrame extends HTMLIFrameElement {
   /** heroStrips: 장수 id → 전투 띠 이름(본편 generalSprite · 각성 모습 포함 · 그림에만) — art.ts 를 여기서 부르면 순환 참조라 본편 화면이 채운다 */
@@ -55,11 +57,12 @@ export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta
   }
   const army = (s:Side,levy:number): LiveSide => {
     const h = s.hero, art = h?.art
-    const {boat = 0, ...land} = s.mix
+    // 투석기를 다루는 사람은 줄에 서지 않는다 (투석기 곁에 있다 · engines)
+    const {boat = 0, catapult: _crew = 0, ...land} = s.mix
     const kinds = {...land, militia:Math.min(levy,land.spear ?? 0)}
     if (boat) kinds.spear = (kinds.spear ?? 0) + boat
     if (kinds.militia) kinds.spear = (kinds.spear ?? 0)-kinds.militia
-    return {men:groupMen(s.mix),kinds,F:s.F,morale:Math.round(1000*Math.max(0,Math.min(1,s.morale+(s.moraleBonus ?? 0)))),
+    return {men:groupMen({...land, boat}),kinds,F:s.F,morale:Math.round(1000*Math.max(0,Math.min(1,s.morale+(s.moraleBonus ?? 0)))),
       hero:h ? {id:h.id,mu:h.mu*10,tong:(r.heroes[h.id]?.tong ?? h.mu)*10,art:art === 'stand' || art === 'shout' || art === 'snipe' || art === 'vanguard' ? art : 'none'} : null,
       ...(s.aides?.length ? {aides:s.aides.map(h => h.id)} : {}),
       ...(heroesOf(s).some(h => h.terrainCommand) ? {officers:heroesOf(s).flatMap(h => officerTroops(h))} : {}),
@@ -74,13 +77,15 @@ export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta
     if (!relief) continue
     const kinds = Object.entries(relief.mix).filter(([,n])=>n>0)
     for (const [k,n] of kinds) {
+      if (k === 'catapult') continue // 뒤늦게 오는 투석기는 싸움에 못 낀다
       const officers = k === 'boat' ? [] : (relief.heroes ?? []).flatMap(h => officerTroops(h, k as UnitKind))
       waves.push({side,kind:k === 'boat' ? 'spear' : k as UnitKind,men:n,sec:relief.at*P.field.timeSec,callSec:0,edge:1,
         ...(officers.length ? {officers} : {}),
         ...(!ground.water && side === 0 && kinds.length === 1 && k === 'horse' ? {rescue:true} : {})})
     }
   }
-  return {key,seed:r.seed,defender,ground,waves,...(r.region === 'tutorial' && (a.player ? d : a).hero?.id === 'tut-haebi' ? {tutorialCaptive:'tut-haebi'} : {}),sides:a.player ? [army(a,0),army(d,militia)] : [army(d,militia),army(a,0)],weather:siteSeasons(r)}
+  const engines: [number, number] = a.player ? [enginesOf(a.mix), enginesOf(d.mix)] : [enginesOf(d.mix), enginesOf(a.mix)]
+  return {key,seed:r.seed,defender,ground,waves,...(engines[0] + engines[1] > 0 ? {engines} : {}),...(r.region === 'tutorial' && (a.player ? d : a).hero?.id === 'tut-haebi' ? {tutorialCaptive:'tut-haebi'} : {}),sides:a.player ? [army(a,0),army(d,militia)] : [army(d,militia),army(a,0)],weather:siteSeasons(r)}
 }
 export function missionSetup(m:FieldMission, allowCapture = true): LiveSetup | null {
   const map = mapFor(m.ground,m.defender)
@@ -92,7 +97,7 @@ export function missionSetup(m:FieldMission, allowCapture = true): LiveSetup | n
     }
     return {...s,men,kinds}
   }) as [LiveSide,LiveSide]
-  return map ? {v:1,key:m.key,seed:m.seed,map,sides,waves:m.waves,night:m.ground.ambush !== 'none',mvp:true,...(allowCapture && m.sides[1].hero ? { captureHero: { guaranteed: m.tutorialCaptive !== undefined } } : {}),...m.weather} : null
+  return map ? {v:1,key:m.key,seed:m.seed,map,sides,waves:m.waves,night:m.ground.ambush !== 'none',mvp:true,...(m.engines ? {engines:m.engines} : {}),...(allowCapture && m.sides[1].hero ? { captureHero: { guaranteed: m.tutorialCaptive !== undefined } } : {}),...m.weather} : null
 }
 
 /**

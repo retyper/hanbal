@@ -13,6 +13,8 @@ import { GRADE_COLOR, GRADE_NAME, type TraitGrade } from '../../realm/data/trait
 import { RELICS } from '../../realm/data/relics.ts'
 import { t, type Key } from '../../i18n/index.ts'
 import { ELEM, elemOf, type Elem } from './ascend.ts'
+import { tc } from '../../i18n/content.ts'
+import { learnNames } from '../../i18n/roman.ts'
 import { DRILL_STATS, applyDrill, capOf, emptyDrill, engrave, engraveVows, gainOf, raise, raiseState, spendCost, uiriWith, type DrillEntry, type DrillStore } from '../../realm/drill.ts'
 import type { GrowStat, Hero, Realm, Vow } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
@@ -264,6 +266,8 @@ interface YardUi {
   tab: Tab
   pop: Pop | null
 }
+/** 기운 이름 — 영어 화면에서는 content-en 의 elem.<기운>.name (12-24 한글이 그대로 나갔다) */
+const elemName = (e: Elem): string => tc(`elem.${e}.name`, ELEM[e].name)
 const FRESH_UI: YardUi = { q: '', state: '', nation: '', elem: '', grade: '', sort: 'base', hero: null, front: null, burst: '', tab: 'stat', pop: null }
 const ui: YardUi = { ...FRESH_UI }
 
@@ -412,7 +416,7 @@ const meritHtml = (o: YardOpts, r: Row): string => {
 function cardOf(k: DrillKit, o: YardOpts, r: Row, look: (id: string) => boolean, open: boolean): RingHero {
   const body = k.bodyOf(r.id)
   const c = ringCard(k.art, {
-    id: r.id, name: r.name, nameHtml: nameHtml(r.name), from: `${r.nation}${r.elem !== null ? ` · ${ELEM[r.elem].name}` : ''}`,
+    id: r.id, name: r.name, nameHtml: nameHtml(r.name), from: `${r.nation}${r.elem !== null ? ` · ${elemName(r.elem)}` : ''}`,
     lv: r.e.level, body: body !== undefined ? applyDrill(body, r.e) : undefined, awake: look(r.id),
   })
   // 명부에 몸이 없는 장수(가문의 아이)는 새길 때 적어 둔 몸으로
@@ -466,8 +470,11 @@ export function yardHtml(k: DrillKit, o: YardOpts): string {
     const room = relicRoom(worn, wornLv())
     let can = 0
     for (let left = e.points; left >= spendCost(e.level + can); can++) left -= spendCost(e.level + can)
+    // 첫 화면에서 바로 열면 판을 안 거쳐 이름을 익힌 적이 없다 — 영어 화면에서 「읍차 해솔」 이 한글로 나갔다 (12-24 · i18n/roman.ts nm)
+    const name = body?.name ?? e.name ?? id
+    learnNames([name, ...name.split(' ')])
     return {
-      id, name: body?.name ?? e.name ?? id, e, born, nation: m.nation, grade: m.grade, awake: m.awake,
+      id, name, e, born, nation: m.nation, grade: m.grade, awake: m.awake,
       elem: body !== undefined ? elemOf(body) : null, worn,
       canUp: born !== null && DRILL_STATS.some((s) => raiseState(store, id, s, born, room) === 'ok'), can,
     }
@@ -547,7 +554,7 @@ function popBox(k: DrillKit, one: Row | null, rows: readonly Row[]): string {
     let h = `<input class="dysearch" type="search" value="${k.esc(ui.q)}" placeholder="${t('dy.search')}" enterkeyhint="search" autocomplete="off">`
     h += `<div class="dyfg"><b>${t('dy.gState')}</b><div class="dyfc">${chip('state', 'ready', t('dy.fReady'))}${chip('state', 'awake', t('dy.fAwake'))}${chip('state', 'relic', t('dy.fRelic'))}</div></div>`
     h += `<div class="dyfg"><b>${t('dy.gNation')}</b><div class="dyfc">${nations.map((n) => chip('nation', k.esc(n), k.esc(n))).join('')}</div></div>`
-    h += `<div class="dyfg"><b>${t('dy.gElem')}</b><div class="dyfc">${ELEMS.filter((e) => elems.has(e)).map((e) => chip('elem', e, ELEM[e].name)).join('')}</div></div>`
+    h += `<div class="dyfg"><b>${t('dy.gElem')}</b><div class="dyfc">${ELEMS.filter((e) => elems.has(e)).map((e) => chip('elem', e, elemName(e))).join('')}</div></div>`
     h += `<div class="dyfg"><b>${t('dy.gGrade')}</b><div class="dyfc">${GRADES.filter((g) => grades.has(g)).map((g) => chip('grade', g, GRADE_NAME[g], GRADE_COLOR[g])).join('')}</div></div>`
     h += `<div class="dyfgo"><button class="btn ghost" data-act="dy-freset">${t('dy.fReset')}</button><button class="btn pri dyfshow" data-act="dy-pop" data-v="">${t('dy.fShow', { n: rows.filter(hit).length })}</button></div>`
     return popHtml(t('dy.filter'), h)

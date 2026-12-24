@@ -5,7 +5,8 @@
  *   단련터의 장수 카드마다 유물 칸 — 누르면 가진 유물 고르기. 맨 아래 유물 도감(가진 것은 빛깔, 못 찾은 것은 검은 그림자).
  * 기록은 이 기기에만 (`hanbal.realm.relics` · 단련처럼). 못 읽으면 빈 기록 — 지우지는 않는다.
  */
-import { RELIC, RELICS, TIER_CHEST, TIER_NAME, poolOf } from '../../realm/data/relics.ts'
+import { RELIC, RELICS, TIER_CHEST, TIER_NAME as TIER_NAME_KO, poolOf } from '../../realm/data/relics.ts'
+import { tc } from '../../i18n/content.ts'
 import {
   drawTomb, emptyRelics, equip, holderOf, openTomb, pickTomb, relicLevel, relicLevels, relicLine, relicTop, slotsFor, tombKey, unequip,
   type RelicLv, type RelicOwn, type RelicStore, type RelicTomb,
@@ -13,6 +14,9 @@ import {
 import type { Realm, RegionId } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { t as tr, type Key } from '../../i18n/index.ts'
+
+/** 귀함 이름 — 영어 화면에서는 content-en 의 relic.tier.<귀함> (12-24 「귀함 · Gaya · Haman」 처럼 한글이 섞여 나갔다) */
+const TIER_NAME: typeof TIER_NAME_KO = { get common() { return tc('relic.tier.common', TIER_NAME_KO.common) }, get rare() { return tc('relic.tier.rare', TIER_NAME_KO.rare) }, get legend() { return tc('relic.tier.legend', TIER_NAME_KO.legend) } }
 
 const KEY = 'hanbal.realm.relics'
 

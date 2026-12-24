@@ -50,12 +50,22 @@ export interface TownOption {
   readonly on: boolean
   /** 보태는 이기는 길 — 그림표와 이름 (자유 판만 · 없으면 null) */
   readonly path?: { readonly icon: string; readonly name: string; /** 내 길(가7)이면 금빛 */ readonly mine?: boolean } | null
+  /** 이 건물이 여는 병종 — 그림표와 이름 (economy.unitsOpenedBy · 형 12-23 「건물 지을 때 거기서 다른 유닛 뽑듯이」) */
+  readonly opens?: readonly TownOpens[]
 }
+/** 건물이 여는 병종 하나 — 그림표(public/realm/icon 아래)와 이름 */
+export interface TownOpens { readonly icon: string; readonly name: string }
+/** 여는 병종 그림표들 — 칸 안에 작게 */
+const opensIcons = (art: string, o: readonly TownOpens[] | undefined): string => (o ?? []).map((u) => ic(art, u.icon, 'tvpi')).join('')
+/** 여는 병종 한 줄 — 「▶ 그림 투석기를 뽑는다」 */
+const opensLine = (art: string, o: readonly TownOpens[] | undefined): string => (o ?? []).map((u) => ` <span class="tvpathl">${ic(art, u.icon, 'tvpi')}${esc(tr('town.opens', { unit: u.name }))}</span> ·`).join('')
 
 /** 터 하나에 무엇이 서 있나 */
 export type TownSlot =
   | {
       readonly k: 'work'; readonly what: string; readonly name: string; readonly icon: string; readonly sprite: string | null; readonly lv: number; readonly max: number; readonly does: string
+      /** 이 건물이 여는 병종 (TownOption.opens 와 같다) */
+      readonly opens?: readonly TownOpens[]
       /** 지금 단 효과 숫자 (works.workEffect) */
       readonly eff: string
       /** 다음 단 (다 올렸으면 null) */
@@ -205,7 +215,7 @@ function dockHtml(t: TownViewIn, s: TownSlot | undefined): { dock: string; bar: 
     }
   }
   if (s.k === 'work') {
-    const head = `<div class="tvfh">${ic(t.art, s.icon)}<b>${esc(s.name)}</b><i>${stars(s.lv, s.max)}</i><span class="tveff">▲ ${esc(s.eff)}</span></div>`
+    const head = `<div class="tvfh">${ic(t.art, s.icon)}<b>${esc(s.name)}</b><i>${stars(s.lv, s.max)}</i><span class="tveff">▲ ${esc(s.eff)}${opensIcons(t.art, s.opens)}</span></div>`
     if (s.going !== null) {
       return {
         dock: head + `<div class="tvgoing"><img src="${t.art}town/build.png" alt=""><div class="tvprog"><i style="--p:${Math.round(s.going.prog * 100)}%"></i></div><b>${tr('town.toTierLeft', { n: s.lv + 1, left: esc(s.going.left) })}</b></div>`,
@@ -233,11 +243,11 @@ function dockHtml(t: TownViewIn, s: TownSlot | undefined): { dock: string; bar: 
   const picked = s.options.find((o) => o.on) ?? s.options.find((o) => o.what === t.pick.what) ?? null
   const tiles = s.options.map((o) => {
     const on = picked?.what === o.what
-    return `<button class="tvtile${on ? ' on' : ''}${o.why !== null ? ' lk' : ''}" data-act="town-what" data-what="${o.what}"${deny(o.why)}>${ic(t.art, o.icon, 'tvti')}${o.path ? `<i class="tvpath${o.path.mine ? ' mine' : ''}">${ic(t.art, o.path.icon, 'tvpi')}<b>+</b></i>` : ''}<b>${esc(o.name)}</b><em class="tveff">▲ ${esc(o.eff)}</em><small>${o.why !== null ? '🔒' : o.cost}</small></button>`
+    return `<button class="tvtile${on ? ' on' : ''}${o.why !== null ? ' lk' : ''}" data-act="town-what" data-what="${o.what}"${deny(o.why)}>${ic(t.art, o.icon, 'tvti')}${o.path ? `<i class="tvpath${o.path.mine ? ' mine' : ''}">${ic(t.art, o.path.icon, 'tvpi')}<b>+</b></i>` : ''}${(o.opens ?? []).length > 0 ? `<i class="tvopen">${opensIcons(t.art, o.opens)}</i>` : ''}<b>${esc(o.name)}</b><em class="tveff">▲ ${esc(o.eff)}</em><small>${o.why !== null ? '🔒' : o.cost}</small></button>`
   }).join('')
   const dock = `<div class="tvfh"><b>${tr('town.emptyLot')}</b><span>${s.options.length > 0 ? tr('town.pickWhat', { when: esc(s.when) }) : tr('town.noWork')}</span></div>`
     + `<div class="tvtiles">${tiles}</div>`
-    + `<p class="tvdoes${picked === null ? ' hint' : ''}">${picked !== null ? `<b class="tveff">▲ ${esc(picked.eff)}</b> ${esc(picked.does)}${picked.path ? ` · <span class="tvpathl">${ic(t.art, picked.path.icon, 'tvpi')}${esc(tr('town.pathPlus', { path: picked.path.name }))}</span>` : ''}${picked.why !== null ? ` · 🔒 ${esc(picked.why)}` : ''}` : tr('town.tileHint')}</p>`
+    + `<p class="tvdoes${picked === null ? ' hint' : ''}">${picked !== null ? `<b class="tveff">▲ ${esc(picked.eff)}</b>${opensLine(t.art, picked.opens)} ${esc(picked.does)}${picked.path ? ` · <span class="tvpathl">${ic(t.art, picked.path.icon, 'tvpi')}${esc(tr('town.pathPlus', { path: picked.path.name }))}</span>` : ''}${picked.why !== null ? ` · 🔒 ${esc(picked.why)}` : ''}` : tr('town.tileHint')}</p>`
   const bar = picked === null
     ? `<button class="tvgo"${deny(s.options.length > 0 ? tr('town.pickFirst') : tr('town.noWork'))}>${tr('town.pickBtn')}</button>`
     : picked.on
@@ -641,8 +651,11 @@ ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k} { --ar: ${v.ar.toFixed(4)}; } .ap 
 .ap .tvtile .tvti { width: clamp(36px, 11vw, 56px); height: clamp(36px, 11vw, 56px); object-fit: contain; }
 .ap .tvtile .tvpath { position: absolute; top: 3px; right: 3px; display: flex; align-items: center; font-style: normal; } .ap .tvtile .tvpath b { font-size: 12px; color: #ffd977; margin-left: -3px; text-shadow: 0 1px 2px #000; }
 .ap .tvtile .tvpath.mine { filter: drop-shadow(0 0 3px #ffd977); } .ap .tvtile .tvpath.mine b { color: #fff3b0; }
+.ap .tvtile .tvopen { position: absolute; top: 3px; left: 3px; display: flex; } .ap .tvtile .tvopen .tvpi { width: 24px; height: 24px; }
 .ap .tvpi { width: 20px; height: 20px; object-fit: contain; filter: drop-shadow(0 1px 2px #000); vertical-align: middle; } .ap .tvpathl { white-space: nowrap; color: #ffd977; }
 .ap .tvtile b { max-width: 100%; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 12-24 영어 건물 이름(Recruits' village · Pit-house village)이 좁은 폰에서 말줄임으로 잘렸다 → 영어만 두 줄까지 */
+:root:lang(en) .ap .tvtile b { white-space: normal; line-height: 1.1; text-align: center; }
 .ap .tvtile small { max-width: 100%; font-size: 11px; color: #d9ccb0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
 .ap .tvtile small .cost { margin: 0; gap: 2px; justify-content: center; font-size: 11px; } .ap .tvtile small .cgi { width: 14px; height: 14px; } .ap .tvtile small .cost .cg { padding: 0 4px 0 2px; font-size: 11px; } .ap .tvtile small .cost .cg i { display: none; }
 .ap .tveff { font-style: normal; font-weight: 700; color: #9be37a; text-shadow: 0 1px 0 #000a; white-space: nowrap; }

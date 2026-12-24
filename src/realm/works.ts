@@ -36,6 +36,7 @@ export interface WorkDef {
 
 const village = (n: RNode): boolean => n.kind !== 'sodo' && !(n.kind === 'wild' && n.hh <= 0)
 
+// 건물이 여는 병종(장정 마을 = 장창병 · 대장간 = 투석기)은 글이 아니라 economy.UNIT_NEEDS 가 정하고 화면이 그 병종 그림을 단다 (does 를 늘리면 좁은 칸에서 넘친다)
 const WORKS_KO: Readonly<Record<WorkWhat, WorkDef>> = {
   // 사람이 사는 들(개척한 wild)도 논은 풀 수 있다 — 전엔 개척 마을 57곳이 지을 일터가 하나도 없어 마을 안조차 못 열었다 (형 11-09: "웬만한 마을도 최소 건물 1개는")
   paddy: { name: '논', does: '이 고을 가을걷이가 는다', icon: 'settle-farm-village', land: (r, n) => village(n) && (isRiverside(r, n.id) || n.kind === 'village' || n.kind === 'capital' || n.kind === 'wild') },

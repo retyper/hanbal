@@ -25,6 +25,7 @@ import { TIERS, kitOf, lowestTier, nextTier, scaleMen, upgradeKind } from './kit
 import { wonderHarvestMul, wonderIronMul } from './wonders.ts'
 import { seatDraftMul } from './palace.ts'
 import type { Army, BuildWhat, Good, Goods, Order, ReportLine, Realm, RNode, SeasonOfYear, Stock } from './types.ts'
+import type { WorkWhat } from './works.ts'
 import { bestWorkLv, canClear, rushCost, rushWhy, canWork, clearCost, cutMul, houseRoomShare, lotCap, lotOf, lvOf, sitesOf, targetLv, withSite, workCost, workMulAt, workTurnsOf } from './works.ts'
 
 function menIn(mix: Readonly<Partial<Record<string, number>>>): number {
@@ -346,6 +347,8 @@ export function draftLimit(r: Realm, faction: string, node: string, unit?: UnitK
   if (n.kind === 'ironMine' && hasCustom(r, faction, 'dalcheon')) return 0
   if ((r.builds ?? []).some((b) => b.node === node && b.what === 'earthwall')) return 0
   // 한 계절 몫 — 달 시계면 석 달이 한 장부: 이번 계절에 이미 뽑은 만큼 빼고, 계절 처음의 가호로 센다 (옛 판은 장부가 없다)
+  // 건물이 여는 병종 — 그 건물이 이 고을에 서 있어야 뽑는다 (unitNeeds)
+  if (unit !== undefined && unitLock(r, node, unit) !== null) return 0
   const sent = spentThisSeason(r, n.drafted)
   const back = sent > 0 ? n.drafted!.hh : 0 // 뽑느라 빠진 가호
   const per = Math.floor((n.hh + back) * R.draftPerSeason * shareOpen(r) * workMulAt(r, node, 'draft')) - sent // 장정 마을 (works.ts)
@@ -359,8 +362,50 @@ export function draftLimit(r: Realm, faction: string, node: string, unit?: UnitK
   const need = draftNeeds(unit ?? 'spear', 1, r, faction)
   const goods = unit === 'boat' && need.wood > 0 ? Math.floor(goodOf(s, 'wood') / (R.boatWood * boatWoodMul(r, faction)))
     : unit === 'horse' && R.horsePerRider > 0 ? Math.floor(goodOf(s, 'horse') / R.horsePerRider)
-      : unit === 'crossbow' ? Math.min(sonoeRoom(r, faction), R.sonoeIron > 0 ? Math.floor(s.iron / R.sonoeIron) : Infinity) : Infinity
+      : unit === 'crossbow' ? Math.min(sonoeRoom(r, faction), R.sonoeIron > 0 ? Math.floor(s.iron / R.sonoeIron) : Infinity)
+        : unit === 'pike' && R.pikeWood > 0 ? Math.floor(goodOf(s, 'wood') / R.pikeWood) : Infinity
+  // 투석기 — 한 대씩 (다루는 사람 engineCrew 명 묶음) · 대장간 단만큼 · 나무와 쇠가 든다
+  if (unit === 'catapult') {
+    const crew = catapultCrew()
+    const made = Math.min(catapultRoom(r, faction), R.catapultWood > 0 ? Math.floor(goodOf(s, 'wood') / R.catapultWood) : Infinity, R.catapultIron > 0 ? Math.floor(s.iron / R.catapultIron) : Infinity)
+    // 한 대는 한 묶음이라 달마다 차오르는 몫(shareOpen)을 기다리지 않고 그 계절 몫 전체에서 뗀다 (작은 고을도 계절 첫 달에 한 대를 만들 수 있게)
+    const perSeasonAll = Math.floor((n.hh + back) * R.draftPerSeason * workMulAt(r, node, 'draft')) - sent
+    return Math.max(0, Math.min(Math.floor(Math.min(perSeasonAll, cap, grain) / crew), made)) * crew
+  }
   return Math.max(0, Math.min(per, cap, grain, goods))
+}
+
+/**
+ * 건물이 여는 병종 (형 12-23 「새 건물 지을 때 거기서 다른 유닛 뽑듯이 … 특수 유닛들도 그런 건물들 만들어질 때만」) ·
+ * 그 건물이 **그 고을에** 서 있어야 뽑는다. 창·활·방패는 잠그지 않는다 (첫 판에 할 일이 없어진다).
+ * 기병(말 목장의 말)·수군(나무)은 건물이 아니라 그 물건이 잠근다 (draftLimit 의 goods)
+ */
+export const UNIT_NEEDS: Readonly<Partial<Record<UnitKind, WorkWhat>>> = { catapult: 'smithy', pike: 'yard' }
+
+/** 이 고을에서 이 병종을 잠근 건물 — 서 있으면(또는 잠그지 않는 병종이면) null */
+export function unitLock(r: Realm, node: string, unit: UnitKind): WorkWhat | null {
+  const w = UNIT_NEEDS[unit]
+  if (w === undefined) return null
+  return lvOf(r.nodes[node], w) > 0 ? null : w
+}
+
+/** 건물이 여는 병종들 — 일터 칸이 「여는 병종」 그림을 단다 */
+export function unitsOpenedBy(what: WorkWhat): UnitKind[] {
+  return (Object.keys(UNIT_NEEDS) as UnitKind[]).filter((u) => UNIT_NEEDS[u] === what).sort()
+}
+
+/** 투석기 한 대를 다루는 사람 (전장 engines.ts 와 같은 값) */
+export function catapultCrew(): number {
+  return Math.max(1, Math.round(P.field.engineCrew))
+}
+
+/** 나라가 더 둘 수 있는 투석기 수 — 대장간 단의 합 × catapultPerSmithy − 이미 있는 것 */
+export function catapultRoom(r: Realm, faction: string): number {
+  let lv = 0
+  for (const n of Object.values(r.nodes)) if (n.owner === faction) for (const s of sitesOf(n)) if (s.what === 'smithy') lv += s.lv
+  let have = 0
+  for (const a of Object.values(r.armies)) if (a.faction === faction) have += Math.ceil((a.mix.catapult ?? 0) / catapultCrew())
+  return Math.max(0, Math.round(lv * P.realm.catapultPerSmithy) - have)
 }
 
 /** 징병 한도를 막는 것 — 넷 가운데 가장 작은 것 (화면이 「최대 n」 곁에 그림으로 · 위원회 11-04 UX ⑫ · 「장정 40」인데 「최대 5」라 버그로 읽혔다) */
@@ -427,7 +472,8 @@ export function sonoeRoom(r: Realm, faction: string): number {
 /** 그 병종 n 명을 뽑는 데 곡식 말고 드는 것 — 수군은 나무(배), 기병은 말, 쇠뇌는 쇠 (`r`·`faction` 을 주면 그 나라 풍습까지) */
 export function draftNeeds(unit: UnitKind, n: number, r?: Realm, faction?: string): { wood: number; horse: number; iron: number } {
   const R = P.realm
-  const wood = unit === 'boat' ? Math.ceil(n * R.boatWood * (r !== undefined ? boatWoodMul(r, faction) : 1)) : 0
+  const wood = unit === 'boat' ? Math.ceil(n * R.boatWood * (r !== undefined ? boatWoodMul(r, faction) : 1)) : unit === 'pike' ? Math.ceil(n * R.pikeWood) : 0
+  if (unit === 'catapult') { const made = Math.ceil(n / catapultCrew()); return { wood: Math.ceil(made * R.catapultWood), horse: 0, iron: Math.ceil(made * R.catapultIron) } }
   return { wood, horse: unit === 'horse' ? Math.ceil(n * R.horsePerRider) : 0, iron: unit === 'crossbow' ? Math.ceil(n * R.sonoeIron) : 0 }
 }
 

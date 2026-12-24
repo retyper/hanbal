@@ -7,13 +7,14 @@ import { plainSetup } from '../../src/field/scenario.ts'
 import { KIND_BEATS, KIND_GRP, UNIT_KINDS, type LiveSetup, type UnitKind } from '../../src/field/types.ts'
 import { U } from './kit.ts'
 
-test('병종 상성 표는 본편 battle.ts 의 BEATS 와 같다 (배 빼고)', () => {
+test('병종 상성 표는 본편 battle.ts 의 BEATS 와 같다 (배·투석기 빼고)', () => {
   const src = fs.readFileSync(path.resolve(import.meta.dirname, '../../src/realm/battle.ts'), 'utf8')
   const block = /const BEATS[^{]*\{([\s\S]*?)\n\}/.exec(src)![1]!
   const real: Record<string, string[]> = {}
   for (const m of block.matchAll(/^\s*(\w+): \[([^\]]*)\]/gm)) real[m[1]!] = [...m[2]!.matchAll(/'(\w+)'/g)].map(x => x[1]!)
   // 장정(militia)은 실험실의 병종이라 본편 표에 없다 — 상성 없음 (아무도 이기지 않고 아무에게도 지지 않는다)
-  for (const k of UNIT_KINDS) if (k !== 'militia') assert.deepEqual([...KIND_BEATS[k]], real[k]!.filter(x => x !== 'boat'), k)
+  // 투석기(catapult)는 전장에서 부대가 아니라 장치다 (engines.ts) — 기병이 덮치는 것은 engineStrike 가 센다
+  for (const k of UNIT_KINDS) if (k !== 'militia') assert.deepEqual([...KIND_BEATS[k]], real[k]!.filter(x => x !== 'boat' && x !== 'catapult'), k)
   assert.deepEqual([...KIND_BEATS.militia], [])
   for (const k of UNIT_KINDS) assert.ok(!KIND_BEATS[k].includes('militia'), k)
 })

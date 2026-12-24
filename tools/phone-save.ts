@@ -10,6 +10,7 @@ import { HERO_POOL } from '../src/realm/data/heroes-pool.ts'
 import { gainXp } from '../src/realm/heroes.ts'
 import { advance } from '../src/realm/season.ts'
 import { festCard } from '../src/realm/festival.ts'
+import { withSite } from '../src/realm/works.ts'
 import type { Card, ReportLine } from '../src/realm/types.ts'
 
 const out = process.argv[2]!
@@ -194,6 +195,12 @@ const quiet = kind === 'cut' || kind === 'fest' && process.env.FEST !== 'card' |
 if (process.env.FENCE !== undefined) {
   for (const n of Object.values(next.nodes)) if (n.owner === next.player && !n.tags.includes('palisade')) next.nodes[n.id] = { ...n, tags: [...n.tags, 'palisade'] }
   Object.assign(next.stock[next.player]!, { wood: 200, grain: 900, iron: 60 })
+}
+// UNITS=1 — 도읍에 대장간과 장정 마을을 세우고 곳간을 채운다 (건물이 여는 병종: 투석기 · 장창병 · 형 12-24)
+if (process.env.UNITS !== undefined) {
+  const cap = next.factions[next.player]!.capital
+  next.nodes[cap] = withSite(withSite({ ...next.nodes[cap]!, hh: 4000 }, 99, 'smithy', 1), 99, 'yard', 1)
+  Object.assign(next.stock[next.player]!, { wood: 200, grain: 9000, iron: 200 })
 }
 writeFileSync(out, JSON.stringify({ v: 2, nation: process.env.NATION ?? 'us', seed, log: [], realm: next, before: quiet ? null : r0news ?? r0, report: quiet ? null : report }))
 console.log('ok', kind, g.name, w.name)

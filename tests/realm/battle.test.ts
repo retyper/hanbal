@@ -19,7 +19,8 @@ import { P } from '../../src/tune/params.ts'
 
 const SPEARS = (n: number, mu = 5): Force => ({ mix: { spear: n }, equip: 'ironTip', mu, morale: 1 })
 /** 쓰임(공수·지형) 덤이 없는 병종 — 바탕 셈(N × E × L × M)만 재는 시험에 (battle.roleMul 은 창·활·방패에만 붙는다) */
-const PIKES = (n: number, mu = 5): Force => ({ mix: { pike: n }, equip: 'ironTip', mu, morale: 1 })
+// 쓰임 덤이 없는 병종 — 12-24 장창병이 지킬 때 덤(rolePikeDef)을 얻어, 덤 없는 쇠뇌병으로 바꿨다 (이름은 그대로 둔다)
+const PIKES = (n: number, mu = 5): Force => ({ mix: { crossbow: n }, equip: 'ironTip', mu, morale: 1 })
 
 describe('이름 붙은 주사위 roll()', () => {
   it('같은 (시드, 계절, 이름) 은 같은 값', () => {

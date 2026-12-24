@@ -16,11 +16,11 @@ export function drawEngines(ctx: CanvasRenderingContext2D, art: Art, m: VModel, 
       ctx.fillStyle = `rgba(58,14,8,${0.12 + 0.28 * t})`; ctx.fill()
       ctx.strokeStyle = 'rgba(255,120,72,.9)'; ctx.lineWidth = 2 / zoom; ctx.stroke()
     }
-    const img = combatImage(art, 'raid/prop-catapult.png')
+    // 다루는 사람이 다 쓰러진 투석기는 부서진 그림으로 (12-25 · 전에는 온전한 그림을 기울였다)
+    const whole = combatImage(art, 'raid/prop-catapult.png'), img = e.crew <= 0 ? combatImage(art, 'raid/prop-catapult-broken.png') ?? whole : whole
     if (!img) continue
     const w = F.engineDrawCells * F.cellPx, h = w * img.naturalHeight / img.naturalWidth, x = e.u * k, y = e.v * k
     ctx.save(); ctx.translate(x, y)
-    if (e.crew <= 0) { ctx.globalAlpha = .8; ctx.rotate(.35) }
     // 그림은 오른쪽에 돌주머니가 있다 — 왼쪽으로 던지는 그림이라 오른쪽을 치는 편은 뒤집는다
     if (e.side === 0) ctx.scale(-1, 1)
     ctx.drawImage(img, -w / 2, -h * .8, w, h)

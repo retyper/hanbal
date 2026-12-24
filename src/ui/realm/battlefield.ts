@@ -1642,7 +1642,7 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
     const kindMen = (i: 0 | 1): number[] => Object.entries(st.mix?.[i] ?? {}).flatMap(([k, v]) => { const lv = Math.min(v ?? 0, st.late?.[i]?.[k as keyof NonNullable<typeof st.late>[0]] ?? 0); return [(v ?? 0) - lv, lv] })
     const prec = tierPrec([kindMen(0), kindMen(1)], P.realm.warTokCap)
     const RANK: Readonly<Record<string, 0 | 1 | 2>> = { spear: 0, pike: 0, shield: 0, boat: 0, axe: 0, militia: 0, bow: 1, crossbow: 1, horse: 2 }
-    const SOL = new Set(['spear', 'shield', 'bow', 'crossbow', 'horse', 'pike', 'boat', 'axe', 'marine'])
+    const SOL = new Set(['spear', 'shield', 'bow', 'crossbow', 'horse', 'pike', 'boat', 'axe', 'marine', 'catapult'])
     const sea = warGround(prev, l) === 'sea'
     const pd = l.pending
     const play = anim && last !== undefined
@@ -3640,7 +3640,7 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
     : weAtk ? tr('war.openhtml.2', { place })
     : tr('war.openhtml.3', { foe, place })
   const ground = warGround(prev, l)
-  const SOLS = new Set(['spear', 'shield', 'bow', 'crossbow', 'horse', 'pike', 'boat', 'axe', 'marine'])
+  const SOLS = new Set(['spear', 'shield', 'bow', 'crossbow', 'horse', 'pike', 'boat', 'axe', 'marine', 'catapult'])
   const seaWar = warGround(prev, l) === 'sea'
   const mixHtml = (i: 0 | 1): string => {
     const mx = Object.entries(i === 1 ? splitMilitia(st?.mix?.[i] ?? {}, l.militia) : st?.mix?.[i] ?? {}).filter(([, v]) => (v ?? 0) > 0).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))

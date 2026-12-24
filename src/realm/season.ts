@@ -34,7 +34,7 @@ import {
 import {
   addGood, applyArm, applyBuild, applyGuard, applyWork, applyClearLot, stepWorks, stepClears, draftIronCost, foundCost, draftLimit, draftNeeds, draftPay, upkeepOf, militiaMen, onTake, resolveRites, settleCost, settleLimit, stepBuilds, stepEconomy,
   applyCall, applyRush, applyTax, freeSite, haulAt, stepSites, migrateHouses, placeHouses, setMigrateAuto, spentThisSeason, stepInbound, stepMigration, stockOf, isolatedGarrison, supplyNetwork, stockRations,
-  baggageSpoils, takeSpoils,
+  baggageSpoils, takeSpoils, catapultCrew,
 } from './economy.ts'
 import { hasCustom, noteCustom, noteOnce } from './data/customs.ts'
 import { concealBonus, passExtra, rescueCapital, riseState, siegeFort, stepCustoms } from './hooks.ts'
@@ -676,7 +676,9 @@ export function draftable(node: RNode, r?: Realm, faction?: string): readonly Un
   if (r === undefined || faction === undefined) return base
   // 말 장례(마한) — 말을 타지 않는다: 기병을 뽑지 못한다
   const walk = hasCustom(r, faction, 'maljangrye') ? base.filter((u) => u !== 'horse') : base
-  return hasCustom(r, faction, 'sonoe') ? [...walk, 'crossbow'] : walk
+  // 건물이 여는 병종 (economy.UNIT_NEEDS) — 장창병은 장정 마을, 투석기는 대장간이 선 고을에서만 뽑힌다 (draftLimit 이 잠근다 · 화면은 잠긴 칸에 그 건물을 보인다)
+  const built: UnitKind[] = [...walk, ...(P.realm.pikeYard > 0 ? ['pike' as const] : []), ...(P.realm.catapultPerSmithy > 0 ? ['catapult' as const] : [])]
+  return hasCustom(r, faction, 'sonoe') ? [...built, 'crossbow'] : built
 }
 
 /** 징병 (FLOW §2) — 규칙에 안 맞으면 아무 일도 없다. 그 고을에 쉬는 제 군대가 있으면 거기 든다 */
@@ -685,6 +687,7 @@ function draftArmy(r: Realm, o: Extract<Order, { kind: 'draft' }>, lines: Report
   if (node === undefined || node.owner !== o.faction || r.factions[o.faction] === undefined) return
   if (!Number.isInteger(o.n) || o.n < 1 || o.n > draftLimit(r, o.faction, o.node, o.unit)) return
   if (!draftable(node, r, o.faction).includes(o.unit)) return
+  if (o.unit === 'catapult' && o.n % catapultCrew() !== 0) return // 투석기는 한 대씩
   const need = draftNeeds(o.unit, o.n, r, o.faction) // 배의 나무 · 기병의 말 · 쇠뇌의 쇠
   if (need.iron > stockOf(r, o.faction).iron) return
   // 쇠 들려 징병 — 철을 들이면 **뽑힌 그 사람들만** 한 단계 위 무장을 든다 (철이 모자라면 그냥 뽑는다).

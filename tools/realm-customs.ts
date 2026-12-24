@@ -60,7 +60,7 @@ function useParams(b: boolean): void {
 }
 
 const KINDS: readonly UnitKind[] = ['spear', 'bow', 'shield', 'horse', 'boat', 'pike', 'crossbow']
-const KIND_KO: Record<UnitKind, string> = { spear: '창', bow: '활', shield: '방패', horse: '기병', boat: '수군', pike: '긴창', crossbow: '쇠뇌' }
+const KIND_KO: Record<UnitKind, string> = { spear: '창', bow: '활', shield: '방패', horse: '기병', boat: '수군', pike: '긴창', crossbow: '쇠뇌', catapult: '투석기' }
 
 interface Run {
   win: number

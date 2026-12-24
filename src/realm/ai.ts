@@ -22,7 +22,7 @@ import {
   allyFoe, bigTwo, canEscort, envoyOptions, favorOf, friendly, jointTargets, lentStep, nationPower, openAsks, pledgedNodes, powerRange, relationOf, tradeOffer,
 } from './diplomacy.ts'
 import {
-  armCost, buildCost, canBuild, canGuard, deongiMen, deongiSplit, draftCost, draftLimit, draftNeeds, goodOf, goodsWorth, guardCost, hhOf, menOf, nextBuild, riteAllowed, riteCost, settleLimit, settleTargets, sonoeRoom, stockOf, upkeepOf,
+  armCost, buildCost, canBuild, canGuard, catapultCrew, deongiMen, deongiSplit, draftCost, draftLimit, draftNeeds, goodOf, goodsWorth, guardCost, hhOf, menOf, nextBuild, riteAllowed, riteCost, settleLimit, settleTargets, sonoeRoom, stockOf, unitLock, upkeepOf,
   callLimit,
 } from './economy.ts'
 import { hasCustom } from './data/customs.ts'
@@ -261,7 +261,8 @@ function drafts(r: Realm, faction: string): Order[] {
   const boatPer = R.boatWood * (hasCustom(r, faction, 'landPort') ? R.landPortBoat : 1)
   const goodsCap = (k: UnitKind): number =>
     k === 'horse' && R.horsePerRider > 0 ? Math.floor(horses / R.horsePerRider) : k === 'boat' && boatPer > 0 ? Math.floor(wood / boatPer)
-      : k === 'crossbow' ? Math.max(0, Math.min(bolts, R.sonoeIron > 0 ? Math.floor(iron / R.sonoeIron) : Infinity)) : Infinity
+      : k === 'crossbow' ? Math.max(0, Math.min(bolts, R.sonoeIron > 0 ? Math.floor(iron / R.sonoeIron) : Infinity))
+        : k === 'pike' && R.pikeWood > 0 ? Math.floor(wood / R.pikeWood) : Infinity
   const have: Partial<Record<UnitKind, number>> = {}
   for (const a of Object.values(r.armies)) {
     if (a.faction !== faction) continue
@@ -273,19 +274,53 @@ function drafts(r: Realm, faction: string): Order[] {
   // 달 시계 — 싸움에서 잃은 사람이 아물 때까지 그만큼 덜 뽑는다 (rout.ts · 잃은 만큼 곧바로 다시 뽑아 같은 크기 군대가 또 오지 않게)
   let room = Math.floor((R.draftCap + aiCapBonus(r, faction)) * (hhOf(r, faction) + men)) - men - warDeadRoom(r, faction)
   let took = 0
+  // 투석기 — 대장간이 선 고을에 쉬는 군대가 있을 때 aiCatapult 대까지 (플레이어와 같은 잠금·값 · economy.draftLimit)
+  const crew = catapultCrew()
+  let engines = Math.ceil((have.catapult ?? 0) / crew)
+  /** 뽑은 몫을 창고 셈에서 던다 (판정 season.draftArmy 와 같은 차례) */
+  const settle = (k: UnitKind, m: number): void => {
+    have[k] = (have[k] ?? 0) + m
+    const need = draftNeeds(k, m, r, faction)
+    horses -= need.horse
+    wood -= need.wood
+    if (k === 'crossbow') bolts -= m
+    iron -= need.iron
+    iStock -= need.iron
+    // 곡식으로 못 낸 몫은 덩이쇠로 (economy.draftPay)
+    if (deongi) {
+      const sp = deongiSplit(gStock, iStock, m)
+      const g = draftCost(sp.grainMen).grain
+      gStock -= g
+      iStock -= sp.ironMen * R.deongiIron
+      iron -= sp.ironMen * R.deongiIron
+      spare -= g
+    } else spare -= draftCost(m).grain
+    room -= m
+    took += m
+  }
   for (const node of [...new Set(places)]) {
     const nd = r.nodes[node]
     if (nd?.owner !== faction) continue
     const grainMen = Math.floor(spare / Math.max(1e-9, R.draftGrain))
-    const n = Math.min(draftLimit(r, faction, node), room, grainMen + ironMen())
+    let n = Math.min(draftLimit(r, faction, node), room, grainMen + ironMen())
     if (n < R.splitMin) continue
+    if (engines < R.aiCatapult && n >= crew && iron >= R.catapultIron && wood >= R.catapultWood && draftLimit(r, faction, node, 'catapult') >= crew) {
+      out.push({ kind: 'draft', faction, node, unit: 'catapult', n: crew })
+      settle('catapult', crew)
+      engines++
+      n -= crew
+      if (n < R.splitMin) continue
+    }
     const total = men + took
     const kinds = draftable(nd, r, faction)
     // 여기서 뽑을 수 있는 병종만 — 말·배가 모자라 못 뽑는 몫은 남은 병종에 비대로 나눈다 (아니면 가장 작은 몫이 넘친다)
-    let ok = goal.filter(([k]) => kinds.includes(k) && Math.min(n, goodsCap(k)) >= Math.min(n, R.aiDraftGoodsMin))
-    // 쇠뇌 틀이 다 찼으면 쇠뇌 몫은 활로 돌린다 (쇠뇌는 활 몫에서 떼어 온 것 — armymix.mixOf)
+    // 건물이 여는 병종(장창 = 장정 마을)은 그 건물이 이 고을에 서 있을 때만 (economy.unitLock)
+    let ok = goal.filter(([k]) => kinds.includes(k) && unitLock(r, node, k) === null && Math.min(n, goodsCap(k)) >= Math.min(n, R.aiDraftGoodsMin))
+    // 쇠뇌 틀이 다 찼으면 쇠뇌 몫은 활로 돌린다 (쇠뇌는 활 몫에서 떼어 온 것 — armymix.mixOf) · 장정 마을이 없으면 장창 몫은 창으로
     const xb = goal.find(([k]) => k === 'crossbow')
     if (xb !== undefined && !ok.some(([k]) => k === 'crossbow')) ok = ok.map(([k, w]) => [k, k === 'bow' ? w + xb[1] : w] as const)
+    const pk = goal.find(([k]) => k === 'pike')
+    if (pk !== undefined && !ok.some(([k]) => k === 'pike')) ok = ok.map(([k, w]) => [k, k === 'spear' ? w + pk[1] : w] as const)
     const W = ok.reduce((a, [, w]) => a + w, 0)
     // 모자란 차례 — 같으면 비 표의 차례 (sort 는 안정적이다)
     const want = ok.map(([k, w]) => ({ k, need: (w / W) * (total + n) - (have[k] ?? 0) })).sort((a, b) => b.need - a.need)
@@ -295,24 +330,7 @@ function drafts(r: Realm, faction: string): Order[] {
       // 말·배가 모자라 일부만 — 너무 적으면 건너뛴다. 나머지는 같은 군대에 든다 (뒤 징병의 고을 몫이 1 모자랄 수 있어 하나 덜)
       if (m < left && m < R.aiDraftGoodsMin) continue
       out.push({ kind: 'draft', faction, node, unit: k, n: m })
-      have[k] = (have[k] ?? 0) + m
-      const need = draftNeeds(k, m, r, faction)
-      horses -= need.horse
-      wood -= need.wood
-      if (k === 'crossbow') bolts -= m
-      iron -= need.iron
-      iStock -= need.iron
-      // 곡식으로 못 낸 몫은 덩이쇠로 (economy.draftPay)
-      if (deongi) {
-        const sp = deongiSplit(gStock, iStock, m)
-        const g = draftCost(sp.grainMen).grain
-        gStock -= g
-        iStock -= sp.ironMen * R.deongiIron
-        iron -= sp.ironMen * R.deongiIron
-        spare -= g
-      } else spare -= draftCost(m).grain
-      room -= m
-      took += m
+      settle(k, m)
       left = m < left ? left - m - 1 : 0
       if (left < 1) break
     }

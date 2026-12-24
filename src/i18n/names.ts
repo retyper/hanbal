@@ -12,7 +12,7 @@ export type NameNs = 'good' | 'build' | 'unit' | 'ask' | 'askKind' | 'plot' | 'a
 const EN: Record<NameNs, Readonly<Record<string, string>>> = {
   good: { grain: 'Grain', iron: 'Iron', salt: 'Salt', wood: 'Timber', horse: 'Horses' },
   build: { palisade: 'Palisade', moat: 'Moat', earthwall: 'Earthen wall', pit: 'Pit traps', caltrop: 'Caltrops' },
-  unit: { spear: 'Spearmen', bow: 'Archers', pike: 'Pikemen', shield: 'Shieldmen', horse: 'Cavalry', crossbow: 'Crossbowmen', boat: 'Navy' },
+  unit: { spear: 'Spearmen', bow: 'Archers', pike: 'Pikemen', shield: 'Shieldmen', horse: 'Cavalry', crossbow: 'Crossbowmen', boat: 'Navy', catapult: 'Catapult' },
   ask: {
     truce: 'Truce', trade: 'Trade', tribute: 'Vassalage', alliance: 'Alliance', gift: 'Gift', joint: 'Joint attack',
     aid: 'Aid request', troops: 'Request troops', break: 'Break pact',
@@ -62,6 +62,7 @@ const EN: Record<NameNs, Readonly<Record<string, string>>> = {
     'horse.stone': 'Wooden spear, bare horse', 'horse.bronze': 'Bronze spear and leather tack', 'horse.ironTip': 'Iron-tipped spear and leather tack', 'horse.iron': 'Iron spear and iron barding', 'horse.leather': 'Bronze spear and leather tack', 'horse.ringSword': 'Ring sword and iron barding',
     'crossbow.stone': 'Wooden crossbow', 'crossbow.bronze': 'Bronze-trigger crossbow', 'crossbow.ironTip': 'Iron-bolt crossbow', 'crossbow.iron': 'Iron-bolt crossbow and scale armor', 'crossbow.leather': 'Bronze-trigger crossbow', 'crossbow.ringSword': 'Iron-bolt crossbow and ring sword',
     'boat.stone': 'Stone spears and wooden boats', 'boat.bronze': 'Bronze spears and wooden boats', 'boat.ironTip': 'Iron-tipped spears and wooden boats', 'boat.iron': 'Iron spears and iron-studded boats', 'boat.leather': 'Bronze spears and wooden boats', 'boat.ringSword': 'Ring swords and iron-studded boats',
+    'catapult.stone': 'Stone mauls and a wooden catapult', 'catapult.bronze': 'Bronze axes and a wooden catapult', 'catapult.ironTip': 'Iron axes and an iron-pinned catapult', 'catapult.iron': 'Iron axes and an iron-banded catapult', 'catapult.leather': 'Bronze axes and a wooden catapult', 'catapult.ringSword': 'Ring swords and an iron-banded catapult',
   },
   palace: { 1: 'Chieftain’s Hall', 2: 'Great Hall', 3: 'Palisade Palace', 4: 'Earthwork Palace' },
   seat: { chancellor: 'Chancellor', general: 'Grand General', priest: 'High Priest' },

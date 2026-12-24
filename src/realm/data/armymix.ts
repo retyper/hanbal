@@ -5,7 +5,7 @@
  * 이제 결(문화권)마다 사서가 적은 싸움 버릇을 따른다. 사서에 따로 적힌 나라만 나라 줄로 덮는다.
  * 비는 데이터다 — 사서 한 줄이 근거이고, 셈의 손잡이(켜고 끄기 · 말이 모자랄 때의 문턱)는 params `aiKyeolMix` · `aiDraftGoodsMin`.
  *
- * 뽑을 수 있는 병종(season.draftable)만 쓴다 — 긴창(pike)·쇠뇌(crossbow)는 아직 못 뽑으니 넣지 않는다 (동예 세 길 창은 창으로).
+ * 뽑을 수 있는 병종(season.draftable)만 쓴다 — 긴창(pike)은 장정 마을이 선 고을에서만 뽑혀(12-24 · economy.UNIT_NEEDS) 예 결만 mixOf 가 창 몫에서 떼어 준다.
  * 기병은 말이 있어야(economy.draftLimit), 수군은 포구에서 나무가 있어야 뽑힌다 — 모자라면 ai.drafts 가 다음 병종으로 넘긴다.
  * 비의 합은 1. 결의 차이를 또렷하게 하되 한 병종만으로 된 군대는 없게 (가장 큰 몫 0.7).
  */
@@ -86,6 +86,8 @@ export function mixOf(nation: string, has?: (id: CustomId) => boolean): ArmyMix 
   let m = base
   if (has('sonoe')) m = shift(m, 'bow', 'crossbow', P.realm.sonoeMix)
   if (has('landPort')) m = shift(m, 'spear', 'boat', P.realm.landPortMix)
+  // 예의 세 길 창 (『삼국지』 위서 예전 「作矛長三丈」) — 창 몫에서 pikeMix 를 장창으로. 장정 마을이 선 고을에서만 뽑히고, 없으면 ai.drafts 가 창으로 돌린다
+  if (NATION_MIX[nation] === undefined && kyeolOf(nation) === 'ye' && P.realm.pikeYard > 0) m = shift(m, 'spear', 'pike', P.realm.pikeMix)
   return m
 }
 

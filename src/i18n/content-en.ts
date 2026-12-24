@@ -284,6 +284,10 @@ export const CONTENT_EN: Readonly<Record<string, string>> = {
   'dest.neukdo.line': 'An old trading isle in the southern sea: ships from afar stop here and people mix. A good place to meet wanderers.',
   'dest.north.name': 'Eumnu Forest',
   'dest.north.line': 'Deep northern forest: a people of poison arrows and sable furs. Rough, but there is much to learn.',
+  // 각성의 기운 (단련터 목록 · 거르기 칩)
+  'elem.fire.name': 'Fire', 'elem.water.name': 'Water', 'elem.bolt.name': 'Lightning', 'elem.wind.name': 'Wind', 'elem.earth.name': 'Earth',
+  // 유물 상자의 귀함
+  'relic.tier.common': 'Common', 'relic.tier.rare': 'Rare', 'relic.tier.legend': 'Legendary',
   'dest.hills.name': 'Deep Mountain Valley',
   'dest.hills.line': 'A deep valley in the great southern mountains: hunters and charcoal burners live here. Learn mountain paths and archery.',
 }
