@@ -10,6 +10,7 @@
  */
 import { P } from '../../tune/params.ts'
 import { lang, t as tr } from '../../i18n/index.ts'
+import { men as shownMen } from '../../i18n/heads.ts'
 import { GOOD_ICON } from '../../realm/data/art.ts'
 import type { Realm, ReportLine } from '../../realm/types.ts'
 
@@ -68,10 +69,11 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     const m = b.men
     const ours = m === undefined ? null : weAtk ? [m.a0, m.a1] as const : [m.d0, m.d1] as const
     const theirs = m === undefined ? null : weAtk ? [m.d0, m.d1] as const : [m.a0, m.a1] as const
+    // 병사 수는 다른 화면과 같은 눈금으로 낸다 (i18n/heads.ts men · 12-24 전장은 1,615명인데 결과 판이 26 이었다) · 평가 셈은 판의 수 그대로
     const kills = theirs === null ? 0 : Math.max(0, theirs[0] - theirs[1])
     const lost = ours === null ? 0 : Math.max(0, ours[0] - ours[1])
-    if (theirs !== null) rows.push({ id: 'kills', icon: 'unit-spear', label: tr('bt.kills'), value: kills, tone: 'good' })
-    if (ours !== null) rows.push({ id: 'lost', icon: 'unit-militia', label: tr('bt.lost'), value: lost, tone: lost > 0 ? 'bad' : 'plain' })
+    if (theirs !== null) rows.push({ id: 'kills', icon: 'unit-spear', label: tr('bt.kills'), value: shownMen(kills), tone: 'good' })
+    if (ours !== null) rows.push({ id: 'lost', icon: 'unit-militia', label: tr('bt.lost'), value: shownMen(lost), tone: lost > 0 ? 'bad' : 'plain' })
     const caught = [...new Set([...(b.captured !== null && b.captured !== undefined ? [b.captured] : []), ...(b.captives ?? [])])]
       .filter((id) => prev.heroes[id] !== undefined && prev.heroes[id]!.faction !== me)
     if (good && caught.length > 0) rows.push({ id: 'captives', icon: 'unit-general', label: tr('bt.captives'), text: caught.map((id) => prev.heroes[id]!.name).join(' · '), tone: 'good' })
