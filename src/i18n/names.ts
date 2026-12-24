@@ -11,7 +11,7 @@ export type NameNs = 'good' | 'build' | 'unit' | 'ask' | 'askKind' | 'plot' | 'a
 
 const EN: Record<NameNs, Readonly<Record<string, string>>> = {
   good: { grain: 'Grain', iron: 'Iron', salt: 'Salt', wood: 'Timber', horse: 'Horses' },
-  build: { palisade: 'Palisade', moat: 'Moat', earthwall: 'Earthen wall', pit: 'Pit traps', caltrop: 'Caltrops' },
+  build: { palisade: 'Palisade', moat: 'Moat', earthwall: 'Earthen Wall', pit: 'Pit Traps', caltrop: 'Caltrops' },
   unit: { spear: 'Spearmen', bow: 'Archers', pike: 'Pikemen', shield: 'Shieldmen', horse: 'Cavalry', crossbow: 'Crossbowmen', boat: 'Navy', catapult: 'Catapult' },
   ask: {
     truce: 'Truce', trade: 'Trade', tribute: 'Vassalage', alliance: 'Alliance', gift: 'Gift', joint: 'Joint attack',
@@ -27,7 +27,7 @@ const EN: Record<NameNs, Readonly<Record<string, string>>> = {
   rel: { war: 'War', neutral: 'Neutral', truce: 'Truce', ally: 'Alliance' },
   // 첫 30분 (12-01) — 낱말은 docs/realm/I18N-GLOSSARY.md
   stat: { mu: 'Might', tong: 'Command', ryak: 'Wits', chi: 'Rule', deok: 'Charm', uiri: 'Loyalty' },
-  grade: { common: 'Common', good: 'Good', rare: 'Rare', precious: 'Precious', legend: 'Legend' },
+  grade: { common: 'Common', good: 'Uncommon', rare: 'Rare', precious: 'Epic', legend: 'Legendary' },
   trait: {
     farmer: 'Farmer', mountain: 'Highlander', river: 'River Pilot', glutton: 'Reveler', coward: 'Faint Heart', smith: 'Smith',
     careful: 'Cautious', drinker: 'Drinker', trader: 'Trader', nighteye: 'Night Eyes', archer: 'Master Archer', charm: 'Charmer',
@@ -66,8 +66,8 @@ const EN: Record<NameNs, Readonly<Record<string, string>>> = {
   },
   palace: { 1: 'Chieftain’s Hall', 2: 'Great Hall', 3: 'Palisade Palace', 4: 'Earthwork Palace' },
   seat: { chancellor: 'Chancellor', general: 'Grand General', priest: 'High Priest' },
-  grp: { front: 'Front line', bows: 'Bows', horse: 'Cavalry' },
-  nodeKind: { capital: 'Capital', village: 'Village', sodo: 'Sodo · shrine', port: 'Port', fort: 'Hill fort', ironMine: 'Iron mine', wild: 'Wilds' },
+  grp: { front: 'Front Line', bows: 'Bows', horse: 'Cavalry' },
+  nodeKind: { capital: 'Capital', village: 'Village', sodo: 'Sodo · sacred grove', port: 'Port', fort: 'Hill Fort', ironMine: 'Iron Mine', wild: 'Wilds' },
   // 땅의 결 (economy.soilOf 의 이름 — 한국어 이름이 키)
   soil: { '기름진 논': 'Fertile paddies', '척박한 밭': 'Poor fields', '울창한 숲': 'Dense forest', '성긴 숲': 'Sparse forest', '쇠가 묻힌 땅': 'Iron-rich ground', '너른 갯벌': 'Wide mudflats' },
   edge: { field: 'Open road', pass: 'Mountain pass', forest: 'Forest path', reeds: 'Reed shore', ford: 'Ferry crossing', sea: 'Sea lane', mudflat: 'Mudflats' },

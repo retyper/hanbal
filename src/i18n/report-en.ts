@@ -53,7 +53,7 @@ const PLOT_OK: Record<PlotOp, (target: string, where: string, other: string, r: 
   rumor: (x) => `Rumors spread through the ${x} camp and morale fell.`,
   sow: (x, _w, o) => `${x} and ${o} have fallen out.`,
   bribe: (_x, w, _o, r) => `The militia of ${w} will not turn out for ${spanLabel(r, P.realm.plotBribeSeasons)}.`,
-  burn: (x) => `The storehouse of ${x} went up in flames.`,
+  burn: (x) => `The granary of ${x} went up in flames.`,
   spy: (_x, w, _o, r) => `A spy is in place in ${w}. We can see its strength for ${spanLabel(r, P.realm.plotSpySeasons)}.`,
   assassin: (x) => `An assassin's arrow flew into the ${x} camp.`,
   rescue: (x) => `Our hero was freed from the prison of ${x}.`,
@@ -62,7 +62,7 @@ const PLOT_NO: Record<PlotOp, (target: string, where: string, other: string) => 
   rumor: (x) => `We tried to spread rumors in the ${x} camp, but no one believed them. Morale is unchanged.`,
   sow: (x, _w, o) => `We tried to turn ${x} and ${o} against each other, but neither believed us.`,
   bribe: (_x, w) => `We tried to bribe the militia of ${w}, but they refused. They will still fight.`,
-  burn: (x) => `We tried to burn the storehouse of ${x}, but it was too well guarded to reach.`,
+  burn: (x) => `We tried to burn the granary of ${x}, but it was too well guarded to reach.`,
   spy: (_x, w) => `We tried to place a spy in ${w}, but they could not blend in. Its strength is still hidden.`,
   assassin: (x) => `We sent an assassin into the ${x} camp, but there was no chance to take the shot.`,
   rescue: (x) => `We sent people to the prison of ${x}, but they could not get past the guards.`,
@@ -154,7 +154,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       if (line.faction !== viewer && !touches(after, line.node, viewer)) return null
       return `${line.faction === viewer ? 'We' : F(line.faction)} took ${N(line.node)}.`
     case 'battle': return battle(before, after, line, viewer, A, F, N, H)
-    case 'harvest': return line.faction === viewer ? `Harvest: ${line.grain} grain went into the storehouse.` : null
+    case 'harvest': return line.faction === viewer ? `Harvest: ${line.grain} grain went into the granary.` : null
     case 'draft': return line.faction === viewer ? `Drafted ${menN(line.n)} ${unitsEn(line.unit)} in ${N(line.node)}.` : null
     case 'disband': return oursWas(line.army) ? `${capEn(A(line.army))} was sent home. ${homesN(line.n)} households returned to ${N(line.node)}.` : null
     case 'relicSave': {
@@ -236,7 +236,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       if (line.faction !== viewer) return null
       switch (line.what) {
         case 'morale': return 'Ominous rumors are going around the camp, and morale fell. No one knows who started them.'
-        case 'grain': return 'The storehouse caught fire in the night. No one knows who set it.'
+        case 'grain': return 'The granary caught fire in the night. No one knows who set it.'
         case 'militia': return `The militia of ${line.node !== undefined ? N(line.node) : 'a village'} are uneasy. Someone seems to have gotten to them.`
         case 'wound': return `${capEn(H(line.hero))} was hit by an arrow in the night. The archer vanished.`
         case 'death': return `${capEn(H(line.hero))} was killed by an arrow in the night. The archer vanished.`
@@ -356,19 +356,19 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
         : line.what === 'drum' ? 'bought a great drum' : line.what === 'heal' ? 'bought herbs and honey' : line.what === 'seed' ? 'bought fine seed' : line.what === 'silk' ? 'bought silk'
           : `bought ${line.n} ${line.good !== undefined ? low(name('good', line.good)) : 'goods'}`
       const then = line.what === 'drum' ? ' Our armies\' morale rose.' : line.what === 'heal' ? ' Our wounded heroes are back on their feet.' : line.what === 'seed' ? ' The coming harvest will grow.' : line.what === 'silk' ? ' It was sent to our neighbors as gifts.' : ''
-      return `We ${got} from the merchants for ${line.price} grain.${then}`
+      return `We ${got} from the caravan for ${line.price} grain.${then}`
     }
     case 'call': return line.faction === viewer ? `We opened the granary in ${N(line.node)}. For ${line.grain} grain, ${homesN(line.n)} wandering households are on their way.` : null
     case 'wish':
       if (line.faction !== viewer) return null
-      return line.reward === 'famed' ? 'The merchants took our great order and brought a famous hero, who will join for free.'
-        : line.reward === 'hero' ? 'The merchants took our order and introduced a wandering hero, who will join for free.' : 'The merchants took our order and brought word of a far nation.'
+      return line.reward === 'famed' ? 'The caravan took our great order and brought a famous hero, who will join for free.'
+        : line.reward === 'hero' ? 'The caravan took our order and introduced a wandering hero, who will join for free.' : 'The caravan took our order and brought word of a far nation.'
     case 'scale': return line.faction === viewer ? `At the market scales, we ${line.buy ? 'bought' : 'sold'} ${line.n} ${low(name('good', line.good))} for ${line.grain} grain.` : null
-    case 'sell': return line.faction === viewer ? `We sold ${line.n} ${low(name('good', line.good))} to the merchants for ${line.grain} grain.` : null
+    case 'sell': return line.faction === viewer ? `We sold ${line.n} ${low(name('good', line.good))} to the caravan for ${line.grain} grain.` : null
     case 'work': {
       if (line.faction !== viewer) return null
       const w = WORKS[line.what]
-      const lv = line.lv !== undefined ? ` (level ${line.lv})` : ''
+      const lv = line.lv !== undefined ? ` (tier ${line.lv})` : ''
       return line.done ? `${w.name}${lv} finished in ${N(line.node)}. ${w.does}.` : `Work began on ${w.name}${lv} in ${N(line.node)}.`
     }
     case 'wonder': {
@@ -429,7 +429,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       const head = `Word from ${F(line.about)}:`
       const at = N(line.node ?? '')
       switch (line.fact) {
-        case 'hungry': return `${head} their storehouse is running low.`
+        case 'hungry': return `${head} their granary is running low.`
         case 'hoard': return `${head} they have stockpiled ${low(name('good', line.good ?? 'iron'))}.`
         case 'settled': return `${head} they founded a new village at ${at}.`
         case 'building': return `${head} they are building defenses at ${at}.`

@@ -9,9 +9,11 @@ import { ko, type Key } from './ko.ts'
 import { headVars } from './heads.ts'
 import { lang, type Lang } from './lang.ts'
 import { nm } from './roman.ts'
+import { clickFor } from './pointer.ts'
 
 export type { Key } from './ko.ts'
 export { lang, setLang, forceLang, LANGS, LANG_KEY, pickLang, type Lang } from './lang.ts'
+export { forcePointer } from './pointer.ts'
 
 export type Vars = Readonly<Record<string, string | number>>
 
@@ -33,7 +35,8 @@ function fill(msg: string, vars: Vars | undefined, from: Lang): string {
 
 export function tIn(l: Lang, key: Key, vars?: Vars): string {
   const own = l === 'en' ? en[key] : undefined
-  return fill(own ?? ko[key], headVars(key, vars), own !== undefined ? 'en' : 'ko')
+  // 영어 글만: 마우스 기기에서는 Tap 을 Click 으로 (i18n/pointer.ts)
+  return own !== undefined ? fill(clickFor(key, own), headVars(key, vars), 'en') : fill(ko[key], headVars(key, vars), 'ko')
 }
 
 export function t(key: Key, vars?: Vars): string {
@@ -53,7 +56,8 @@ export const tk = (key: string, vars?: Vars): string => t(key as Key, vars)
 /** 자리표를 채우지 않은 글 그대로 — 그 글을 만드는 쪽이 제 방식으로 채울 때(회의 말의 {x|은}) */
 export function tRaw(key: string): string {
   const k = key as Key
-  return (lang() === 'en' ? en[k] : undefined) ?? ko[k]
+  const own = lang() === 'en' ? en[k] : undefined
+  return own !== undefined ? clickFor(k, own) : ko[k]
 }
 
 type Shape = { readonly [k: string]: Shape | number }

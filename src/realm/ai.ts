@@ -15,7 +15,7 @@ import { roll } from '../core/rng.ts'
 import { P } from '../tune/params.ts'
 import { aiCapBonus, wealthThreat } from './scale.ts'
 import { coalFocusOf, coalStriking, coalitionOf } from './coalition.ts'
-import { WORKS, canWork, targetLv, workCost, workOptions } from './works.ts'
+import { WORKS, canWork, hasWork, lvOf, targetLv, workCost, workOptions } from './works.ts'
 import { WONDER_ORDER, canWonder, feastBlocked, feastFloor, greatOpen, wonderStageCost, wonderWorkOf } from './wonders.ts'
 import { ageSeasons, isSeasonEnd, monthly, seasonIdx } from './calendar.ts'
 import {
@@ -39,7 +39,7 @@ import { beatenResting, warDeadRoom } from './rout.ts'
 import { freshSpared, graceOf, pursuing } from './grace.ts'
 import { scoutCap } from './scouts.ts'
 import { BASE_MIX, mixOf } from './data/armymix.ts'
-import type { Army, EnvoyAsk, Hero, Order, PlotOp, Realm, Why } from './types.ts'
+import type { Army, EnvoyAsk, Hero, Order, PlotOp, RNode, Realm, Why } from './types.ts'
 
 export type Brain = 'greedy' | 'cautious' | 'reckless' | 'random' | 'planner'
 
@@ -48,6 +48,18 @@ function sorted<T extends { id: string }>(xs: Iterable<T>): T[] {
 }
 
 /** 국읍을 지키는 마지막 군대인가 — 웬만해선 안 움직인다 */
+/** 쇠땅 — 쇠부리터가 설 수 있는 땅 (철광·포구 · works.ts 의 쇠부리터 자리 판별 그대로) */
+const ironLand = (r: Realm, n: RNode | undefined): boolean => n !== undefined && WORKS.smelter.land(r, n)
+
+/** 고을이 aiSmithyNodes 는 되는데 대장간이 없는 나라 — 큰 고을 차례보다 쇠부리터 → 대장간을 먼저 챙긴다 (builds · arms) */
+function wantsSmithy(r: Realm, faction: string): boolean {
+  const R = P.realm
+  if (R.aiSmithyNodes <= 0 || hasWork(r, faction, 'smithy')) return false
+  let n = 0
+  for (const x of Object.values(r.nodes)) if (x.owner === faction && x.kind !== 'sodo' && !(x.kind === 'wild' && x.hh <= 0)) n++
+  return n >= R.aiSmithyNodes
+}
+
 function lastGuard(r: Realm, faction: string, a: Army): boolean {
   const cap = r.factions[faction]?.capital
   if (cap === undefined || a.at !== cap) return false
@@ -268,7 +280,11 @@ function drafts(r: Realm, faction: string): Order[] {
     if (a.faction !== faction) continue
     for (const [k, v] of Object.entries(a.mix) as Array<[UnitKind, number]>) have[k] = (have[k] ?? 0) + v
   }
-  const places = [fac.capital, ...sorted(Object.values(r.armies)).filter((a) => a.faction === faction && a.march === null).map((a) => a.at)]
+  const stood = sorted(Object.values(r.armies)).filter((a) => a.faction === faction && a.march === null).map((a) => a.at)
+  // 대장간이 선 제 고을도 — 투석기는 거기서만 나온다 (12-25 측정: 대장간 고을이 자리 목록에 없어 투석기 0대). 군대가 없는 대장간 고을은 투석기와 딸린 군사를 함께 뽑을 수 있을 때만 (아래 forgeOnly)
+  const forges = sorted(Object.values(r.nodes)).filter((n) => n.owner === faction && lvOf(n, 'smithy') > 0).map((n) => n.id)
+  const forgeOnly = new Set(forges.filter((id) => id !== fac.capital && !stood.includes(id)))
+  const places = [fac.capital, ...forges, ...stood]
   const out: Order[] = []
   // 나라 상한 — 뽑으면 가호가 줄고 군사가 늘어 (가호+군사)는 그대로라, 이번 계절에 뽑은 몫만 빼면 된다
   // 달 시계 — 싸움에서 잃은 사람이 아물 때까지 그만큼 덜 뽑는다 (rout.ts · 잃은 만큼 곧바로 다시 뽑아 같은 크기 군대가 또 오지 않게)
@@ -304,6 +320,8 @@ function drafts(r: Realm, faction: string): Order[] {
     const grainMen = Math.floor(spare / Math.max(1e-9, R.draftGrain))
     let n = Math.min(draftLimit(r, faction, node), room, grainMen + ironMen())
     if (n < R.splitMin) continue
+    // 군대가 없는 대장간 고을 — 투석기 한 대에 딸린 군사(splitMin)까지 뽑을 수 있을 때만 (투석기만 덩그러니 선 군대는 본대와 만날 길이 없다 · AI 는 같은 고을의 군대만 합친다)
+    if (forgeOnly.has(node) && !(engines < R.aiCatapult && n >= crew + R.splitMin && iron >= R.catapultIron && wood >= R.catapultWood && draftLimit(r, faction, node, 'catapult') >= crew)) continue
     if (engines < R.aiCatapult && n >= crew && iron >= R.catapultIron && wood >= R.catapultWood && draftLimit(r, faction, node, 'catapult') >= crew) {
       out.push({ kind: 'draft', faction, node, unit: 'catapult', n: crew })
       settle('catapult', crew)
@@ -460,7 +478,9 @@ function settles(r: Realm, faction: string): Order[] {
   const foe = (to: string): boolean =>
     Object.values(r.armies).some((a) => a.faction !== faction && (a.march === null ? a.at === to : a.march.to === to)) ||
     neighbors(r, to).some((nb) => capitals.has(nb) && r.nodes[nb]?.owner !== faction)
-  let best: { from: string; to: string; n: number; left: number; hh: number } | null = null
+  // 쇠땅(철광·포구)이 하나도 없는 나라는 닿는 빈 쇠땅부터 — 쇠부리터 → 대장간 → 투석기의 첫 고리 (12-25 측정: 품 큰 빈땅만 골라 20계절 안 대장간 0%)
+  const ironFirst = R.aiSettleIronFirst >= 0.5 && !Object.values(r.nodes).some((n) => n.owner === faction && ironLand(r, n))
+  let best: { from: string; to: string; n: number; left: number; hh: number; iron: boolean } | null = null
   for (const t of settleTargets(r, faction)) {
     if (foe(t.to)) continue
     const to = r.nodes[t.to]!
@@ -468,7 +488,8 @@ function settles(r: Realm, faction: string): Order[] {
     if (n < R.splitMin) continue
     const left = (to.room ?? 0) - to.hh
     const hh = r.nodes[t.from]!.hh
-    if (best === null || left > best.left || (left === best.left && hh > best.hh)) best = { from: t.from, to: t.to, n, left, hh }
+    const iron = ironFirst && to.owner === null && ironLand(r, to)
+    if (best === null || (iron !== best.iron ? iron : left > best.left || (left === best.left && hh > best.hh))) best = { from: t.from, to: t.to, n, left, hh, iron }
   }
   return best === null ? [] : [{ kind: 'settle', faction, from: best.from, to: best.to, n: best.n }]
 }
@@ -621,6 +642,15 @@ function builds(r: Realm, faction: string): Order[] {
     if (what === null || !canBuild(r, faction, n.id, what) || buildCost(what, r, faction).grain > spare) continue
     return [{ kind: 'build', faction, node: n.id, what }]
   }
+  // 대장간 먼저 — 고을이 aiSmithyNodes 는 되는데 대장간이 없으면 쇠부리터(쇠땅 고을) → 대장간(도읍부터)을 큰 고을 차례보다 앞에 (12-25 측정: 쇠부리터가 큰 고을의 다른 일터에 밀려 대장간 0%).
+  // 값이 모자라거나 이미 짓는 중이면 원래 차례로 넘어간다
+  if (wantsSmithy(r, faction) && !(r.works ?? []).some((w) => w.faction === faction && (w.what === 'smithy' || w.what === 'smelter'))) {
+    const what = hasWork(r, faction, 'smelter') ? 'smithy' : 'smelter'
+    const cap = r.factions[faction]?.capital
+    for (const n of mine.slice().sort((a, b) => (b.id === cap ? 1 : 0) - (a.id === cap ? 1 : 0) || b.hh - a.hh || (a.id < b.id ? -1 : 1))) {
+      if (canWork(r, faction, n.id, what) && (workCost(what, targetLv(r, n.id, what)).grain ?? 0) <= spare) return [{ kind: 'work', faction, node: n.id, what }]
+    }
+  }
   // 고을 일터 — 지킬 것을 다 둘렀으면 큰 고을부터 그 땅에 맞는 일터를 (둘째 줄이 열려 있으면 그것부터 · works.ts)
   for (const n of mine.slice().sort((a, b) => b.hh - a.hh || (a.id < b.id ? -1 : 1))) {
     // 움집 마을(housing)은 짓지 않는다 — AI 가 지으면 옛 판·같은 씨앗의 흐름(골든)이 달라진다 (플레이어 전용 · 형 12-01)
@@ -734,6 +764,8 @@ function lentMoves(r: Realm, faction: string): Order[] {
 function arms(r: Realm, faction: string): Order[] {
   const s = stockOf(r, faction)
   const spareGrain = s.grain - P.realm.aiDraftReserve * upkeepOf(r, faction, true)
+  // 쇠부리터는 있는데 대장간이 없는 나라는 대장간 값만큼 쇠를 남긴다 — 무장에 다 써서 대장간 쇠를 못 모았다 (12-25 측정)
+  const keep = Math.max(P.realm.aiIronKeep, wantsSmithy(r, faction) && hasWork(r, faction, 'smelter') ? workCost('smithy', 1).iron ?? 0 : 0)
   const big = sorted(Object.values(r.armies))
     .filter((a) => a.faction === faction && a.march === null && a.lent === undefined)
     .sort((x, y) => Object.values(y.mix).reduce((t, v) => t + (v ?? 0), 0) - Object.values(x.mix).reduce((t, v) => t + (v ?? 0), 0))
@@ -742,7 +774,7 @@ function arms(r: Realm, faction: string): Order[] {
     for (const unit of ARM_ORDER) {
       if ((a.mix[unit] ?? 0) <= 0) continue
       const c = armCost(r, a.id, unit)
-      if (c !== null && c.iron + P.realm.aiIronKeep <= s.iron && c.grain <= spareGrain) return [{ kind: 'arm', army: a.id, unit }]
+      if (c !== null && c.iron + keep <= s.iron && c.grain <= spareGrain) return [{ kind: 'arm', army: a.id, unit }]
     }
   }
   return []

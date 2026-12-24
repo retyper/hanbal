@@ -19,7 +19,7 @@ export const CUSTOMS_EN: Readonly<Record<string, string>> = {
   'cus.bugyeong.name': 'Scattered Granaries',
   'cus.bugyeong.does': 'Less grain is lost when the capital is raided or hit by fire arrows',
   'cus.bugyeong.cost': 'Grain is spread across the towns. Lose a border town and its share goes with it',
-  'cus.bugyeong.source': 'Records of the Three Kingdoms, Book of Wei, Account of Goguryeo: there are no great storehouses. Each house keeps a small one, called a bugyeong',
+  'cus.bugyeong.source': 'Records of the Three Kingdoms, Book of Wei, Account of Goguryeo: there are no great granaries. Each house keeps a small one, called a bugyeong',
 
   // 옥저
   'cus.sogeum.name': 'Salt',
@@ -112,11 +112,11 @@ export const CUSTOMS_EN: Readonly<Record<string, string>> = {
   'cus.landIron.source': 'There is an iron mine within the nation',
   'cus.landPort.name': 'Sea Lanes',
   'cus.landPort.does': 'Armies traveling by sea stay well hidden, and navy costs half the timber to draft at harbors',
-  'cus.landPort.cost': 'The men are out at sea, so our harbors have few militia to guard them',
-  'cus.landPort.verb': 'With the men at sea, few militia guard the harbor. But we launch ships and strike first by sea',
+  'cus.landPort.cost': 'The fishers are out at sea, so our harbors have few militia to guard them',
+  'cus.landPort.verb': 'With the fishers at sea, few militia guard the harbor. But we launch ships and strike first by sea',
   'cus.landPort.source': 'The capital is a harbor',
   'cus.landReeds.name': 'Reed Beds',
-  'cus.landReeds.does': 'Raids along reed and ford roads stay well hidden',
+  'cus.landReeds.does': 'Ambushes along reed and ford roads stay well hidden',
   'cus.landReeds.cost': 'Summer floods cost riverside towns a few households',
   'cus.landReeds.verb': 'Summer floods wash riverside homes away. But we hide in the reeds and strike by surprise',
   'cus.landReeds.source': 'A land of reed marshes and ferries',

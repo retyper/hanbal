@@ -35,8 +35,8 @@ export function tipReadMs(t: LoadTip, minMs: number, perChar: number, maxMs: num
 
 /** 가운데 한 줄 HTML — 작은 머리말(도움말 · 옛 기록)과 본문 */
 export function tipHtml(t: LoadTip, esc: (s: string) => string): string {
-  // 출처(『삼국사기』 …)는 작게 따로 — 본문이 먼저 읽히게
-  const m = t.kind === 'lore' ? /^(.*?)\s*(『[^』]+』.*)$/.exec(t.text) : null
+  // 출처(『삼국사기』 …)는 작게 따로 — 본문이 먼저 읽히게 (영어 글은 끝의 괄호 「(Samguk Sagi)」)
+  const m = t.kind === 'lore' ? /^(.*?)\s*(『[^』]+』.*|\([^)]*\))$/.exec(t.text) : null
   const body = m !== null ? `${esc(m[1]!)}<small class="tips">${esc(m[2]!)}</small>` : esc(t.text)
   return `<span class="tipk">${tr(t.kind === 'lore' ? 'lt.lore' : 'lt.help')}</span>${body}`
 }

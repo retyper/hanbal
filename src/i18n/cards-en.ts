@@ -22,7 +22,7 @@ export const CARDS_EN: Readonly<Record<string, string>> = {
   'card.fishbridge.opt0.name': 'Send scouts to the river',
   'card.fishbridge.opt0.does': 'Disrupt Eastern Buyeo at the riverbank and lower its army morale.',
   'card.fishbridge.opt1.name': 'Tell the story of the crossing',
-  'card.fishbridge.opt1.does': 'Tell the tale in Jolbon to raise our army morale and strengthen our bonds with officers.',
+  'card.fishbridge.opt1.does': 'Tell the tale in Jolbon to raise our army morale and strengthen our bonds with heroes.',
 
   // 2장 졸본 — 비류국의 북과 뿔나팔
   'card.gogak.name': 'Drums and Horns of Biryu',

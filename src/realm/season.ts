@@ -1500,6 +1500,8 @@ function fieldBattles(r: Realm, tactics: Readonly<Record<string, Tactic>>, lines
       }
       // 전리품 — 물러나는 쪽의 군량 (싸움 줄 뒤에 적는다)
       const spoils: ReportLine[] = []
+      // 격파·피해는 물러나기 앞에서 잰다 — 뒤에서 재면 도망병이 격파에 들고 항복병이 붙어 끝 수가 처음보다 커진다 (고을 싸움과 같게 · 12-25 검수)
+      const menA1 = menNow(atks), menD1 = menNow(defs)
       if (atkWon) baggageSpoils(r, lead.faction, defs, target, spoils, p < P.realm.spoilsUnderdogP)
       else if (atkLost) baggageSpoils(r, defs[0]!.faction, atks, target, spoils, p > 1 - P.realm.spoilsUnderdogP)
       if (!atkWon) back(atks, scatterShare(atkLost, outcome === 'routed'), defs[0]!.faction)
@@ -1514,7 +1516,7 @@ function fieldBattles(r: Realm, tactics: Readonly<Record<string, Tactic>>, lines
         ...(yielded !== undefined ? { yielded } : {}),
         clock: res.clock, ...(res.dusk.length > 0 ? { dusk: res.dusk } : {}),
         ...(res.pending !== undefined ? { pending: res.pending } : {}), ...(res.led ? { led: true } : {}),
-        men: { a0: menA0, d0: menD0, a1: menNow(atks), d1: menNow(defs) },
+        men: { a0: menA0, d0: menD0, a1: menA1, d1: menD1 },
       })
       lines.push(...spoils)
       lines.push(...scattered)
@@ -1806,8 +1808,9 @@ function fight(
   const spoils: ReportLine[] = []
   const underdogA = p < P.realm.spoilsUnderdogP, underdogD = p > 1 - P.realm.spoilsUnderdogP
   const menA1 = menNow(atks), menD1 = menNow(defenders) + Math.round(militiaN * keepD.front)
-  if (atkWon) baggageSpoils(r, a.faction, defenders, node.id, spoils, underdogA)
-  else if (atkLost) baggageSpoils(r, defFaction, atks, node.id, spoils, underdogD)
+  // 닿기 전에 싸움이 끝난 원군(idle)은 군량도 뺏기지 않는다 — 도망병이 0 인 것과 같게 (12-25 검수)
+  if (atkWon) baggageSpoils(r, a.faction, defenders.filter((x) => !idle.has(x.id)), node.id, spoils, underdogA)
+  else if (atkLost) baggageSpoils(r, defFaction, atks.filter((x) => !idle.has(x.id)), node.id, spoils, underdogD)
   if (atkWon) {
     // 물러날 곳이 없으면 흩어진다 (달 시계: 섬멸)
     for (const d of defenders) fallBack(r, d, retreatTo(r, d, node.id, null), idle.has(d.id) ? 0 : scatterShare(true, outcome === 'rout'), a.faction, node.id, key, scattered)

@@ -1518,8 +1518,9 @@ export function takeSpoils(r: Realm, winner: string, loser: string | null, node:
   if (loser !== null && r.factions[loser] !== undefined) {
     const all = hhOf(r, loser)
     const capital = r.factions[loser]!.capital === node
-    const base = capital ? R.spoilsCapital : Math.min(R.spoilsCap, all > 0 ? (n.hh / all) * R.spoilsShare : 0)
-    const share = Math.min(1, base * (underdog ? 1 + R.spoilsUnderdog : 1))
+    // 열세 곱을 먼저 얹고 그 위에 한도를 건다 — spoilsCap 이 정말 위 끝이게 (12-25 검수: 한도가 곱 앞에 걸려 0.4 → 0.6 까지 넘었다 · 도읍은 spoilsCapital 에 곱 그대로)
+    const up = underdog ? 1 + R.spoilsUnderdog : 1
+    const share = Math.min(1, capital ? R.spoilsCapital * up : Math.min(R.spoilsCap, (all > 0 ? (n.hh / all) * R.spoilsShare : 0) * up))
     const from = stockOf(r, loser)
     const g = Math.max(0, Math.floor(from.grain * share)), i = Math.max(0, Math.floor(from.iron * share))
     from.grain -= g
@@ -1536,7 +1537,8 @@ export function takeSpoils(r: Realm, winner: string, loser: string | null, node:
 
 /**
  * 전리품 — 싸움에 이겨 물러나는 적의 군량을 거둔다 (곡식 값으로 · 진 군대의 군량은 그만큼 준다).
- * 진 군대가 물러나기(fallBack) **전에** 부른다. 군량을 지고 오지 않은 군대(제 땅에서 지킨 쪽 · 옛 판)는 내놓을 것이 없다
+ * 진 군대가 물러나기(fallBack) **전에** 부른다. 군량을 지고 오지 않은 군대(제 땅에서 지킨 쪽 · 옛 판)는 내놓을 것이 없다.
+ * losers 에는 그 싸움에 **낀** 군대만 넘긴다 (닿기 전에 끝난 원군은 부르는 쪽이 뺀다 · season.ts)
  */
 export function baggageSpoils(r: Realm, winner: string, losers: readonly Army[], node: string, lines: ReportLine[], underdog = false): void {
   if (r.factions[winner] === undefined) return
@@ -1549,7 +1551,8 @@ export function baggageSpoils(r: Realm, winner: string, losers: readonly Army[],
     if (a.faction === winner || value <= 0 || (a.food ?? 0) <= 0) continue
     const got = Math.floor(value * share)
     if (got <= 0) continue
-    a.food = Math.floor((a.food ?? 0) * (1 - got / value))
+    // 다 뺏긴 것이 아니면 군량 한 달치는 남는다 (12-25 검수: 1달치 × 0.5 가 내림으로 0 이 되어 남은 절반이 사라지고 진 군대가 그 자리에서 굶었다)
+    a.food = Math.max(got < value ? 1 : 0, Math.floor((a.food ?? 0) * (1 - got / value)))
     a.foodValue = a.food > 0 ? value - got : 0
     grain += got
     from = a.faction

@@ -11,16 +11,16 @@ import { RAID_BOSS_FEEL as BF, HAEBI_RUN as C, HAEBI_CHAMPION as B } from '../tu
 import { bossBeatWatcher, type BossBeat } from './boss-beat.ts'
 import type { HaebiRun, Mob } from './haebi.ts'
 
-const H = BF.hit, E = BF.warlord.entry, TAU = Math.PI * 2
+const H = BF.hit, I = BF.imugi, E = BF.warlord.entry, TAU = Math.PI * 2
 const unit = (x: number) => Math.max(0, Math.min(1, x))
 /** 자리로 정하는 들쭉날쭉 (0~1 · 그림 전용 · 난수 없음) */
 const hash = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) }
 
-interface Dust { on: boolean; x: number; y: number; vx: number; vy: number; born: number; life: number; r0: number; r1: number }
+interface Dust { /** 물빛 먼지 (이무기 물줄기) */ wet: boolean; on: boolean; x: number; y: number; vx: number; vy: number; born: number; life: number; r0: number; r1: number }
 interface Rock { on: boolean; x: number; y: number; vx: number; vy: number; born: number; life: number; lift: number; spin: number }
 interface Soot { on: boolean; x: number; y: number; born: number; r: number }
 interface HeroNum { on: boolean; x: number; y: number; born: number; text: string }
-const dusts: Dust[] = Array.from({ length: 96 }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, born: 0, life: 0, r0: 0, r1: 0 }))
+const dusts: Dust[] = Array.from({ length: 96 }, () => ({ wet: false, on: false, x: 0, y: 0, vx: 0, vy: 0, born: 0, life: 0, r0: 0, r1: 0 }))
 const rocks: Rock[] = Array.from({ length: 40 }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, born: 0, life: 0, lift: 0, spin: 0 }))
 const soots: Soot[] = Array.from({ length: 8 }, () => ({ on: false, x: 0, y: 0, born: 0, r: 0 }))
 const heroNums: HeroNum[] = Array.from({ length: 6 }, () => ({ on: false, x: 0, y: 0, born: 0, text: '' }))
@@ -35,6 +35,8 @@ const state = {
   impactAt: -9, impactX: 0, impactY: 0,
   /** 장수 피격 */
   heroAt: -9, heroDx: 0, heroDy: 0,
+  /** 마지막 타격이 이무기의 것인가 (맞은 장수의 밀림 크기를 따로 쓴다) */
+  impactWet: false, heroPush: H.heroPush.v as number, heroBack: H.heroBack.v as number,
   /** 장수가 큰 몸 뒤에 섰다 (그 몸을 그린 쪽이 알려 준다 · 그린 뒤 실루엣) */
   behind: false,
 }
@@ -54,16 +56,17 @@ export const bossFeelLow = () => state.low
 /** 이 프레임에 찾은 박자 (그리는 쪽이 칸·이펙트를 맞출 때 읽는다) */
 export const bossBeats = (): readonly BossBeat[] => beatsSeen
 
-function startShake(amp: number, life: number, dx: number, dy: number) {
+/** delay: 이 초 뒤에 흔들기 시작 (그림 멈춤이 풀리는 때 · bossShake 는 그 전엔 0) */
+function startShake(amp: number, life: number, dx: number, dy: number, delay = 0) {
   const left = state.shakeAmp * Math.exp(-H.shakeDecay.v * unit((state.now - state.shakeAt) / (state.shakeLife || 1)))
   if (state.now - state.shakeAt < state.shakeLife && left > amp) return
-  state.shakeAt = state.now; state.shakeLife = life; state.shakeAmp = amp; state.shakeDx = dx; state.shakeDy = dy
+  state.shakeAt = state.now + delay; state.shakeLife = life; state.shakeAmp = amp; state.shakeDx = dx; state.shakeDy = dy
 }
-function spawnDust(x: number, y: number, n: number, speedK: number, ring = 0) {
+function spawnDust(x: number, y: number, n: number, speedK: number, ring = 0, wet = false) {
   for (let i = 0; i < n; i++) {
     const d = dusts[dustAt]!; dustAt = (dustAt + 1) % dusts.length
     const a = i * TAU / n + hash(x + i, y) * .5, v = (H.dustSpeedMin.v + (H.dustSpeedMax.v - H.dustSpeedMin.v) * hash(i, x * .01 + y)) * speedK
-    d.on = true; d.x = x + Math.cos(a) * ring; d.y = y + Math.sin(a) * ring * .45; d.vx = Math.cos(a) * v; d.vy = Math.sin(a) * v * .45; d.born = state.now + H.stop.v; d.life = H.dustLife.v * (.8 + .4 * hash(y, i))
+    d.on = true; d.wet = wet; d.x = x + Math.cos(a) * ring; d.y = y + Math.sin(a) * ring * .45; d.vx = Math.cos(a) * v; d.vy = Math.sin(a) * v * .45; d.born = state.now + H.stop.v; d.life = H.dustLife.v * (.8 + .4 * hash(y, i))
     d.r0 = H.dustFrom.v * (.7 + .6 * hash(i, y)); d.r1 = H.dustTo.v * (.7 + .6 * hash(x, i))
   }
 }
@@ -78,10 +81,13 @@ function impact(b: BossBeat, who: Mob | undefined) {
   state.impactAt = state.now; state.impactX = b.x; state.impactY = b.y
   if (who?.giant) holds.set(who.giant, { until: state.now + H.stop.v, pose: who.giant.pose })
   else if (who) holds.set(who, { until: state.now + H.stop.v, pose: null })
-  if (b.heavy) startShake(state.phone ? H.shakeHeavyPhone.v : H.shakeHeavyPc.v, H.shakeHeavyLife.v, 0, 1)
-  else startShake(H.shakeLight.v, H.shakeLightLife.v, b.dx, b.dy)
+  // 12-25 이무기만: 흔들림을 그림 멈춤 뒤로(뚝 → 팡) · 더 크게 · 물줄기와 솟구침의 먼지는 물빛
+  const giant = who?.giant as { kind?: string; attack?: { move?: string } | null } | undefined, imugi = giant?.kind === 'imugi', delay = imugi && I.shakeDelay ? H.stop.v : 0
+  state.impactWet = imugi
+  if (b.heavy) startShake(imugi ? (state.phone ? I.shakeHeavyPhone.v : I.shakeHeavyPc.v) : state.phone ? H.shakeHeavyPhone.v : H.shakeHeavyPc.v, H.shakeHeavyLife.v, 0, 1, delay)
+  else startShake(imugi ? I.shakeLight.v : H.shakeLight.v, H.shakeLightLife.v, b.dx, b.dy, delay)
   const k = b.heavy ? 1 : H.lightDust.v
-  spawnDust(b.x, b.y, Math.round((state.low ? H.dustLow.v : H.dust.v) * k), 1)
+  spawnDust(b.x, b.y, Math.round((state.low ? H.dustLow.v : H.dust.v) * k), 1, 0, imugi && (!b.heavy || giant?.attack?.move === 'emerge'))
   if (b.heavy) {
     spawnRocks(b.x, b.y, state.low ? H.rocksLow.v : H.rocks.v)
     const s = soots[sootAt]!; sootAt = (sootAt + 1) % soots.length; s.on = true; s.x = b.x; s.y = b.y; s.born = state.now; s.r = H.scorchR.v
@@ -120,10 +126,19 @@ export function beginBossFeel(s: HaebiRun, now: number, low: boolean, view?: Vie
   if (s.hp < state.hp - 1e-9 && now - state.impactAt <= H.window.v) {
     const dx = s.x - state.impactX, dy = s.y - state.impactY, d = Math.hypot(dx, dy) || 1
     state.heroAt = now; state.heroDx = dx / d; state.heroDy = dy / d
+    state.heroPush = state.impactWet ? I.heroPush.v : H.heroPush.v; state.heroBack = state.impactWet ? I.heroBack.v : H.heroBack.v
     const n = heroNums[numAt]!; numAt = (numAt + 1) % heroNums.length
     n.on = true; n.x = s.x; n.y = s.y - C.heroPx * .9; n.born = now; n.text = String(Math.max(1, Math.round(state.hp - s.hp)))
   }
   state.hp = s.hp
+}
+const thuds = new WeakSet<object>()
+/** 쓰러진 큰 몸이 땅에 닿는 순간 (그림 전용 · 몸 하나에 한 번) — 세로 흔들림과 먼지. 판은 건드리지 않는다. */
+export function bossThud(key: object, x: number, y: number) {
+  if (thuds.has(key)) return
+  thuds.add(key)
+  startShake(state.phone ? I.shakeHeavyPhone.v : I.shakeHeavyPc.v, H.shakeHeavyLife.v, 0, 1)
+  spawnDust(x, y, state.low ? H.dustLow.v : H.dust.v, 1)
 }
 /** 화면 흔들림 (판 좌표 px) — 이미 있는 흔들림과 견주어 큰 쪽만 쓰게 크기도 준다 */
 export function bossShake(): { x: number; y: number; amp: number } {
@@ -144,9 +159,9 @@ export function heldFor(e: object) { const h = holds.get(e); return h ? Math.max
 /** 장수 피격 그림 — 흰 섬광 · 밀림(px) · 칸 멈춤 */
 export function heroHitLook(): { white: boolean; dx: number; dy: number; hold: boolean } {
   const age = state.now - state.heroAt
-  if (age < 0 || age > H.heroBack.v + H.heroFlash.v) { HERO.white = false; HERO.dx = HERO.dy = 0; HERO.hold = false; return HERO }
-  const push = age < H.stop.v ? 1 : 1 - unit((age - H.stop.v) / H.heroBack.v)
-  HERO.white = age < H.heroFlash.v; HERO.dx = state.heroDx * H.heroPush.v * push; HERO.dy = state.heroDy * H.heroPush.v * push * .5; HERO.hold = age < H.stop.v
+  if (age < 0 || age > state.heroBack + H.heroFlash.v) { HERO.white = false; HERO.dx = HERO.dy = 0; HERO.hold = false; return HERO }
+  const push = age < H.stop.v ? 1 : 1 - unit((age - H.stop.v) / state.heroBack)
+  HERO.white = age < H.heroFlash.v; HERO.dx = state.heroDx * state.heroPush * push; HERO.dy = state.heroDy * state.heroPush * push * .5; HERO.hold = age < H.stop.v
   return HERO
 }
 const HERO = { white: false, dx: 0, dy: 0, hold: false }
@@ -195,9 +210,11 @@ export function drawBossGround(ctx: CanvasRenderingContext2D) {
 /** 몸 위 — 먼지(커지며 옅어짐) · 돌 파편(포물선) · 장수 피해 숫자 */
 export function drawBossAir(ctx: CanvasRenderingContext2D) {
   const a0 = ctx.globalAlpha
+  let wet = false
   ctx.fillStyle = H.dustColor
   for (const d of dusts) {
     if (!d.on) continue
+    if (d.wet !== wet) { wet = d.wet; ctx.fillStyle = wet ? I.sprayColor : H.dustColor }
     const age = state.now - d.born; if (age < 0) { ctx.globalAlpha = a0 * H.dustAlpha.v; ctx.beginPath(); ctx.arc(d.x, d.y, d.r0, 0, TAU); ctx.fill(); continue }
     const u = age / d.life; if (u >= 1) { d.on = false; continue }
     const ease = 1 - (1 - u) * (1 - u), x = d.x + d.vx * d.life * ease, y = d.y + d.vy * d.life * ease - u * 10

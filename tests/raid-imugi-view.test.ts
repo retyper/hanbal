@@ -150,3 +150,35 @@ test('12-24 그림용 자세: 판 상태는 그대로 · 예고 동안 몸이 �
   assert.equal(g.attack===null||g.attack.impactAt===G.motion.impactAt,true)
  }
 })
+test('12-25 끌려오는 몸: 몸 준비 동안 꼬리가 판 자리보다 뒤처졌다가 끝에 붙는다 · 판 상태는 그대로',async()=>{
+ const {beginImugiMove,stepImugi}=await import('../src/raid/imugi.ts'),{imugiLivePose}=await import('../src/raid/imugi-view.ts')
+ const owner={id:55,x:560,y:300,hp:G.hp,max:G.hp},g=createImugi(owner),player={x:760,y:620}
+ assert.equal(beginImugiMove(g,owner,player,'neck-slam',0,185),true)
+ const moved=Math.hypot(g.motion.prepared.x-g.motion.from.x,g.motion.prepared.y-g.motion.from.y);assert.ok(moved>G.anim.dragMin,'뿌리가 옮겨 가는 수여야 한다')
+ const tip=(p:ImugiPose)=>p.parts.find(q=>q.id==='tail-tip')!.end,root=(p:ImugiPose)=>p.parts.find(q=>q.id==='root')!.start
+ let far=0,last=Infinity,tick=0
+ for(;tick<200&&g.state==='body';tick++){
+  stepImugi(g,owner,{dt:1/120,tick,player,speed:185,dazed:false,random:()=>.5});if(g.state!=='body')break
+  const before=JSON.stringify(g),live=imugiLivePose(g).pose;assert.equal(JSON.stringify(g),before,'읽기만')
+  assert.ok(Math.hypot(root(live).x-root(g.pose).x,root(live).y-root(g.pose).y)<1e-6,'뿌리(판정 기준)는 판 자리 그대로')
+  last=Math.hypot(tip(live).x-tip(g.pose).x,tip(live).y-tip(g.pose).y);far=Math.max(far,last)
+ }
+ assert.ok(far>12,'꼬리 끝이 판 자리에서 뒤처진다 ('+far.toFixed(1)+'px)')
+ assert.ok(last<far/2,'몸 준비가 끝날 때는 다시 붙는다 ('+last.toFixed(1)+'px)')
+})
+test('12-25 맞은 마디만 번쩍(한 번 더 그림) · 부위 체력 막대는 방금 맞은 마디 하나 · 2타 예고는 0 에서 차오른다',async()=>{
+ const {imugiTell}=await import('../src/raid/imugi-view.ts')
+ const owner={id:55,x:700,y:400,hp:G.hp,max:G.hp},g=createImugi(owner);g.state='recover';updateImugiPose(g,owner,20)
+ for(const id of PART_IDS)g.partHP[id]=g.partMax[id]*.5
+ g.lastHitPart='head'
+ const lit=canvas(),before=JSON.stringify(g);drawImugiParent(lit.ctx,loaded(),g,viewport,.12);assert.equal(JSON.stringify(g),before,'읽기만')
+ assert.equal(lit.calls.filter(c=>c.method==='drawImage'&&(c.args[0] as {id?:string})?.id==='head-upper').length,2,'맞은 머리는 밝게 한 번 더')
+ assert.equal(lit.calls.filter(c=>c.method==='drawImage'&&(c.args[0] as {id?:string})?.id==='jaw-lower').length,1,'안 맞은 턱은 한 번')
+ assert.equal(lit.calls.filter(c=>c.method==='fillRect').length,0,'처음 본 판은 막대 없이 (맞은 적이 없다)')
+ g.partHP.head*=.9;const bar=canvas();drawImugiParent(bar.ctx,loaded(),g,viewport,.12)
+ assert.equal(bar.calls.filter(c=>c.method==='fillRect').length,2,'맞은 마디 하나에만 막대(바탕 + 채움) — 다른 마디도 다쳤지만 안 뜬다')
+ const calm=canvas();g.pose={...g.pose};drawImugiParent(calm.ctx,loaded(),g,viewport,0)
+ assert.equal(calm.calls.filter(c=>c.method==='drawImage'&&(c.args[0] as {id?:string})?.id==='head-upper').length,1,'번쩍이 끝나면 한 번')
+ const follow={state:'tell' as const,timer:G.moves['failed-rise'].followTell,attack:{sub:1,windup:{red:1.7}} as never,motion:g.motion}
+ assert.equal(imugiTell(follow).progress,0,'2타 예고는 빈 채로 시작');assert.equal(imugiTell({...follow,timer:0}).progress,1)
+})

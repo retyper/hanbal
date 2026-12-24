@@ -324,7 +324,7 @@ export function townCheer(board: HTMLElement, lot: HTMLElement): void {
 }
 
 /** 마을 판 CSS 가 쓰는 그림(마을 사람·일꾼 걷기 띠) — 들어가기 전에 미리 받는다 (app.ts town-in · artwait.ts) */
-export const TOWN_CSS_ART: readonly string[] = [...VILLAGER_ANIM.map((v) => v.file), BUILDER_ANIM.file]
+export const TOWN_CSS_ART: readonly string[] = [...VILLAGER_ANIM.flatMap((v) => [v.file, v.front.file, v.back.file]), BUILDER_ANIM.file]
 
 export const TOWN_CSS = `
 .ap .tvveil { position: fixed; inset: 0; z-index: 60; pointer-events: none; background: radial-gradient(circle at var(--x) var(--y), #0b090699 0, #0b0906 45vmax); opacity: 0; animation: tvveil var(--tz, .56s) ease-in forwards; }
@@ -601,6 +601,7 @@ export const TOWN_CSS = `
 .ap .tvf::before { content: ''; position: absolute; left: 50%; bottom: calc(var(--ph) * -.015); width: calc(var(--ph) * .44); height: calc(var(--ph) * .12); margin-left: calc(var(--ph) * -.22); border-radius: 50%; background: #1a120a59; }
 .ap .tvf u { position: absolute; inset: 0; background: url('__ART__${VILLAGER_ANIM[0].file}') 0 0 / 800% 100% no-repeat; }
 ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k} { --ar: ${v.ar.toFixed(4)}; } .ap .tvf.v${k} u { background-image: url('__ART__${v.file}'); background-size: ${v.cells * 100}% 100%; }`).join('\n')}
+${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k}.tvf-fr { --ar: ${v.front.ar.toFixed(4)}; } .ap .tvf.v${k}.tvf-fr u { background-image: url('__ART__${v.front.file}'); background-size: ${v.nf * 100}% 100%; } .ap .tvf.v${k}.tvf-bk { --ar: ${v.back.ar.toFixed(4)}; } .ap .tvf.v${k}.tvf-bk u { background-image: url('__ART__${v.back.file}'); background-size: ${v.nf * 100}% 100%; }`).join('\n')}
 /* 짓는 터의 일꾼 — 나무 메로 말뚝을 박는 8컷 · 말뚝 밑 흙먼지 한 점 (칸·먼지도 코드가) */
 .ap .tvf.work { --ar: ${BUILDER_ANIM.ar.toFixed(4)}; }
 .ap .tvf.work u { background-image: url('__ART__${BUILDER_ANIM.file}'); background-size: 800% 100%; }

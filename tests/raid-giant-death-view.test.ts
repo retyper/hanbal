@@ -33,3 +33,14 @@ test('ordinary corpse and both particle strips remain during giant final death',
  const{s,f}=lethal();s.fx.push({...f,mob:'club',x:f.x+100,r:25});const images=render(s)
  assert.equal(images.filter(p=>p==='anim-px/bandit-club.png').length,1);assert.equal(images.filter(p=>p==='raid/death-strip.png').length,2)
 })
+test('12-25 이무기 쓰러짐: 판은 죽는 틱에 모든 마디가 안 보이고(판정 없음) · 그림만 마지막 자세에서 쓰러졌다 잠긴다',async()=>{
+ const {drawImugiFall}=await import('../src/raid/imugi-view.ts'),{IMUGI_ART}=await import('../src/raid/imugi-art.ts'),{HAEBI_GIANT:G}=await import('../src/tune/params.ts')
+ const{s}=lethal(),g=s.giantFlow!.finalOwner!.giant as ImugiState
+ assert.equal(g.state,'dead');assert.ok(g.pose.parts.every(p=>!p.visible&&!p.targetable),'판의 죽은 자세는 안 보이고 맞지도 않는다')
+ const imugi=new Map(Object.values(IMUGI_ART).map(p=>[p,image(p)])),view={bounds:{left:-1e9,top:-1e9,right:1e9,bottom:1e9},density:1},F=G.anim.fall,before=JSON.stringify(s)
+ for(const t of [0,F.flash+F.drop/2,F.flash+F.drop+F.sink*.3]){const c=canvas();assert.equal(drawImugiFall(c.ctx,imugi,g,t,view),true,t+'초에 쓰러지는 몸이 보인다');assert.ok(c.images.includes(IMUGI_ART['neck-segment']))}
+ const late=canvas();assert.equal(drawImugiFall(late.ctx,imugi,g,F.flash+F.drop+F.sink,view),false,'다 잠기면 아무것도 그리지 않는다');assert.equal(late.images.length,0)
+ assert.equal(JSON.stringify(s),before,'그림은 판을 고치지 않는다');assert.ok(g.pose.parts.every(p=>!p.visible))
+ // 실제 판 그리기에서도: 이무기 그림이 실려 있으면 막 내림 동안 몸이 그려진다
+ const all=new Map([...art,...imugi]),ending=new RaidEnding();ending.observe(s);const c=canvas();drawField(c.ctx,all,s,null,undefined,undefined,ending);assert.ok(c.images.includes(IMUGI_ART['neck-segment']),'drawField 가 쓰러지는 이무기를 그린다');assert.equal(JSON.stringify(s),before)
+})

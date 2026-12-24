@@ -116,7 +116,7 @@ describe('싸움 결과 판의 셈 (ui/realm/battletally.tallyOf)', () => {
     assert.ok(found > 0)
   })
 
-  it('우리가 끼지 않은 싸움 · 비긴 판은 뺀다', async () => {
+  it('우리가 끼지 않은 싸움은 뺀다', async () => {
     const { tallyOf } = await import('../../src/ui/realm/battletally.ts')
     const r = byeonhanMini(1)
     const { next, report } = advance(r, [{ kind: 'march', army: 'a-us', edge: 'e03', ambush: false }])

@@ -11,8 +11,8 @@
  * 쉬는 때(q-rest)에도 그 자리에 선 채 고리를 세우고, 쉼이 풀리면 이어서 돈다. 초당 folkFps 장 · 지난 장과 같은 값은 style 에 다시 쓰지 않는다.
  * 판 상태는 읽지도 쓰지도 않는다 — 받은 것(고을 id · 집 수 · 터 꼴)만으로 정한다. 난수는 고을 id 씨앗.
  *
- * 그림: 주민 걷기 8칸 띠 셋(VILLAGER_ANIM)과 일꾼 메질 8칸(BUILDER_ANIM)뿐이다. 서기·일하기·앞뒤 모습 칸은 없다 —
- * 멈추면 걷기 띠에서 두 발이 가장 모인 칸을 쓴다.
+ * 그림: 주민 옆 걷기 8칸 + 서기 2칸 띠 셋, 앞·뒤 걷기 8칸씩(VILLAGER_ANIM · 위아래 길에서 쓴다), 일꾼 메질 8칸(BUILDER_ANIM).
+ * 멈추면 옆모습 서기 칸으로 선다.
  */
 import { BUILDER_ANIM, VILLAGER_ANIM } from '../../realm/data/art.ts'
 import { P } from '../../tune/params.ts'
@@ -67,6 +67,9 @@ const F = {
   standFrame: [2, 2, 2] as readonly number[],
   /** 일꾼이 걸을 때 쓰는 주민 띠 (괭이 멘 농부 — 일꾼과 같은 차림) */
   builderWalk: 1,
+  /** 가는 길이 이만큼 세로이면(가로 몫이 이 값 아래) 앞·뒤 걷기 띠 · 옆으로 돌아오는 문턱은 조금 높게(경계에서 깜빡이지 않게) */
+  vertIn: 0.38,
+  vertOut: 0.52,
 } as const
 
 type Pt = readonly [number, number]
@@ -179,6 +182,8 @@ interface Folk {
   x: number
   y: number
   face: number
+  /** 걷는 모습 — 0 옆 · 1 앞(아래로 옴) · 2 뒤(위로 감) */
+  dir: 0 | 1 | 2
   mode: 'walk' | 'stand' | 'work'
   path: Way[]
   /** 지금 있는(향하는) 길목 */
@@ -198,6 +203,7 @@ interface Folk {
   // 그린 값 (같으면 다시 쓰지 않는다)
   dFrame: number
   dZ: number
+  dDir: number
   dWork: boolean
   dT: string
   dDustO: string
@@ -361,6 +367,7 @@ function step(s: State, dt: number): void {
     const stride = Math.max(1, (F.strideCell * s.ph * sc) / Math.max(0.01, s.k))
     const go = f.cad * slow * dt * stride
     if (Math.abs(dx) > g * 0.25) f.face = dx > 0 ? 1 : -1
+    if (g > 0.5) { const side = Math.abs(dx) / g; if (side < F.vertIn) f.dir = dy > 0 ? 1 : 2; else if (side > F.vertOut) f.dir = 0 }
     if (go >= g) {
       f.x = to.x; f.y = to.y
       f.phase += g / stride
@@ -396,7 +403,10 @@ function draw(s: State): void {
     if (tf !== f.dT) { f.dT = tf; f.el.style.transform = tf }
     if (work !== f.dWork) { f.dWork = work; f.el.classList.toggle('work', work); f.dFrame = -1 }
     const art = VILLAGER_ANIM[f.v]!
-    const nf = work ? BUILDER_ANIM.nf : art.nf, cells = work ? BUILDER_ANIM.nf : art.cells
+    // 앞·뒤 띠는 걸을 때만 — 서면 옆모습 서기 칸
+    const dir = f.mode === 'walk' ? f.dir : 0
+    if (dir !== f.dDir) { f.dDir = dir; f.el.classList.toggle('tvf-fr', dir === 1); f.el.classList.toggle('tvf-bk', dir === 2); f.dFrame = -1 }
+    const nf = work ? BUILDER_ANIM.nf : art.nf, cells = work || dir !== 0 ? nf : art.cells
     const frac = f.phase - Math.floor(f.phase)
     // 서 있을 땐 서기 두 칸(숨)을 느리게 오간다
     const frame = f.mode === 'stand' ? art.stand[s.still ? 0 : Math.sin(s.clock * Math.PI * 2 * F.breathHz + f.i * 1.7) > 0.3 ? 1 : 0]! : Math.min(nf - 1, Math.floor(frac * nf))
@@ -429,8 +439,8 @@ function make(layer: HTMLElement, i: number, v: number, builder: boolean, rand: 
   return {
     el, pic, dust, i, v, builder,
     laneX: (rand() * 2 - 1) * F.laneX, laneY: (rand() * 2 - 1) * F.laneY, cad: F.cadence * (1 + (rand() * 2 - 1) * F.cadenceVar),
-    x: NODES['c']![0], y: NODES['c']![1], face: rand() < 0.5 ? 1 : -1, mode: 'stand', path: [], at: 'c', phase: rand(), dwell: 0, hold: null, goal: null, task: 'none', yard: false,
-    dFrame: -1, dZ: -1, dWork: false, dT: '', dDustO: '0', dDustT: '',
+    x: NODES['c']![0], y: NODES['c']![1], face: rand() < 0.5 ? 1 : -1, dir: 0, mode: 'stand', path: [], at: 'c', phase: rand(), dwell: 0, hold: null, goal: null, task: 'none', yard: false,
+    dFrame: -1, dZ: -1, dDir: 0, dWork: false, dT: '', dDustO: '0', dDustT: '',
   }
 }
 

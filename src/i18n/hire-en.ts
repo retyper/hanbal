@@ -224,7 +224,7 @@ export const HIRE_BY_TRAIT_EN: Readonly<Record<string, string>> = {
   charm: "I've yet to meet anyone who doesn't like me.",
   shaman: 'The bells have rung. This meeting is the will of heaven.',
   ironhand: 'No soldier of mine goes out empty-handed. Each one marches with an iron sword.',
-  hundred: "When I call, the village's able men come lining up.",
+  hundred: "When I call, the village's able hands come lining up.",
   traitor: 'I go where the wind blows, and right now it blows best on this side.',
   steadfast: 'Once I choose a side, I stand by it to the end.',
 }

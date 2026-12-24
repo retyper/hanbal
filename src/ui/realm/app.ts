@@ -9099,7 +9099,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (play) startTurnPlay(prev, res.next, res.report, band, afterPlay)
     }
     queueHowWin(lossOf(prev, res.next, res.report, me()))
-    queueGain(res.next, res.report)
+    // 결과 판(.btly)의 「차지」 줄로 이미 나온 고을 — 「획득!」 판에서 그 고을 차지는 뺀다 (같은 승리를 두 번 알리지 않게 · battletally.tallyOf 의 took 과 같은 판별)
+    const tallied = new Set(tallies.length === 0 ? [] : res.report.lines.flatMap((l) => (l.kind === 'battle' && l.pending === undefined && l.atkFaction === me() && (l.outcome === 'win' || l.outcome === 'rout') ? [l.node] : [])))
+    queueGain(res.next, res.report, tallied)
     // 넘긴 뒤 잠깐 「다음 달」을 잠근다 — 그 사이 누름은 먹지 않는다 (형 11-01: "결과 창 뜰 때까지 비활 · 자꾸 두세 번 누르게 됨")
     nextDoneAt = performance.now()
     root.classList.add('nxlock')
@@ -9125,11 +9127,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }
     window.setTimeout(tick, P.realm.gainWaitMs) // 전장이 이 다음에 열린다 — 한 박자 뒤부터 본다
   }
-  function queueGain(next: Realm, rep: Report): void {
+  function queueGain(next: Realm, rep: Report, tallied: ReadonlySet<string> = new Set()): void {
     if (next.outcome) return // 판이 끝났다 — 끝 화면이 그 몫을 한다
     const gains: Gain[] = []
     for (const l of rep.lines) {
-      if (l.kind === 'take' && l.faction === me() && next.nodes[l.node]?.owner === me()) gains.push({ node: l.node, how: 'take' })
+      if (l.kind === 'take' && l.faction === me() && next.nodes[l.node]?.owner === me()) { if (!tallied.has(l.node)) gains.push({ node: l.node, how: 'take' }) }
       else if (l.kind === 'settle' && l.faction === me() && next.nodes[l.to]?.owner === me()) gains.push({ node: l.to, how: 'settle', n: l.n })
       // 곳간을 부을 곳 — 큰 공사가 섰다 · 큰 잔치의 굴림 (wonders.ts · 위원회 11-08 ⑦)
       else if (l.kind === 'wonder' && l.ev === 'done' && l.faction === me()) gains.push({ node: l.node, how: 'wonder', what: l.what })

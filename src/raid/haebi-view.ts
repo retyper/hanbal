@@ -5,7 +5,7 @@ import { drawDamageDigits } from './damage-digits.ts'
 import { criticalFinishFrames, criticalFinishFocus, criticalFinishHandled, drawCriticalFinishFrames } from './critical-finish.ts'
 import { enemyWeaponImpactPose } from './weapon-reaction.ts'
 import { drawWeaponContact } from './weapon-reaction-view.ts'
-import {drawImugiParent,drawImugiThreats,drawImugiWater} from './imugi-view.ts'
+import {drawImugiParent,drawImugiThreats,drawImugiWater,drawImugiFall,drawImugiGround,imugiMouth,imugiTell} from './imugi-view.ts'
 import { drawTiger, drawTigerFall, drawTigerGround, drawTigerThreats } from './tiger-view.ts'
 import { drawBulgasari, drawBulgasariFall, drawBulgasariGround, drawBulgasariThreats } from './bulgasari-view.ts'
 import { drawGumiho, drawGumihoFall, drawGumihoGround, drawGumihoThreats } from './gumiho-view.ts'
@@ -25,7 +25,7 @@ import { drawPaintedSkill, drawSoseonoSpear, skillCelFile, soseonoSpearFile, spe
 import { drawShadowAura } from './skill-rig-view.ts'
 import { HERO_HD, HERO_HD_SHEETS } from './hero-hd.ts'
 import { championLaneContains, championPose, championMotion, championRecovery, drawChampionTells, drawChampionOverlays, drawGroundChests, isWarlord, warlordLook, drawWarlordGlint, drawWarlordGround, drawWarlordCrack } from './champion-view.ts'
-import { drawTellCircles, drawTellMarks, drawTellShapes, giantTell } from './tell-fill.ts'
+import { drawTellCircles, drawTellMarks, drawTellShapes } from './tell-fill.ts'
 import { beginBossFeel, entryShift, bossShake, drawBossAir, drawBossGround, drawBossScreen, flinchOf, heldGiant, heroHitLook, landingActive, takeHeroBehind } from './boss-feel.ts'
 import { RAID_BOSS_FEEL as BFEEL, HAEBI_DOOM_VIEW } from '../tune/params.ts'
 import { HAEBI_RUN as C, HAEBI_MOBS as M, HAEBI_CHAMPION as B, HAEBI_STAGES as ST, HAEBI_ULT as U, HAEBI_FX as K, HAEBI_PALISADE as WL } from '../tune/params.ts'
@@ -1174,6 +1174,10 @@ function drawPalisade(ctx: CanvasRenderingContext2D, images: Map<string, HTMLIma
 }
 /** 그리는 차례 (위에서 아래로) — 판마다 다시 쓰는 배열 · Palisade = 목책 줄 하나 (56-C · 83-BREACH 는 줄마다) */
 const order: (HaebiRun['enemies'][number] | WideProp | Structure | Palisade | null)[] = []
+/** 이무기 그리기에 넘기는 보는 틀 — 프레임마다 새 물건을 만들지 않게 하나를 돌려 쓴다 */
+const BOARD_VIEW: { left: number; top: number; right: number; bottom: number } = { left: 0, top: 0, right: C.width, bottom: C.height }
+const IMUGI_VIEW: { bounds: { left: number; top: number; right: number; bottom: number }; density: number } = { bounds: BOARD_VIEW, density: 1 }
+const imugiViewOf = (bounds: typeof BOARD_VIEW, density: number) => { IMUGI_VIEW.bounds = bounds; IMUGI_VIEW.density = density; return IMUGI_VIEW }
 /** 59-WIDE 지금 화면 틀 — 틀마다 다시 쓰는 그릇 */
 const WIDE_VIEW = { left: 0, top: 0, right: 0, bottom: 0 }
 /**
@@ -1252,7 +1256,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   // 적이 나를 때릴 자리 · 거대 두목의 패턴 — 땅에 깐다 (몸·효과는 그 위에 선다 · 11-23)
   drawThreats(ctx, images, s); drawChampionTells(ctx, s)
   for (const e of s.enemies) if (isWarlord(e) && e.hp > 0) drawWarlordCrack(ctx, e)   // 12-01 땅금: 두목 발 → 붉은 원 가운데 (12-01 낮: 예고의 그을린 자국 위에 · 금이 덮이지 않게)
-  for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.attack&&(e.giant.state==='tell'||e.giant.state==='strike')){const t=giantTell(e.giant);drawTellShapes(ctx,e.giant.attack.shapes,t.progress,t.left,'water',t.hit)}
+  for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.attack&&(e.giant.state==='tell'||e.giant.state==='strike')){const t=imugiTell(e.giant);drawTellShapes(ctx,e.giant.attack.shapes,t.progress,t.left,'water',t.hit)}
   for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.environment&&e.giant.state!=='entry'&&e.giant.state!=='dead')drawImugiThreats(ctx,e.giant.environment.shapes,'water')
   for(const e of s.enemies)if(e.giant?.kind==='tiger')drawTigerThreats(ctx,e.giant);else if(e.giant?.kind==='bulgasari')drawBulgasariThreats(ctx,e.giant);else if(e.giant?.kind==='gumiho')drawGumihoThreats(ctx,e.giant);else if(e.giant?.kind==='shaman')drawShamanThreats(ctx,images,e.giant)
   drawTellMarks(ctx, s)   // 12-01 낮 타격 자국 (테가 터지고 흙·돌이 튀고 잠깐 남는다 · tell-fill.ts)
@@ -1279,9 +1283,9 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   // 12-01 대두목: 발밑 어두운 타원 + 얇은 붉은 고리 (정예 표식 · 낙하 중엔 작고 옅게)
   for (const e of s.enemies) if (isWarlord(e) && e.hp > 0) { const sh = entryShift(e); drawWarlordGround(ctx, sh.x || sh.y ? { ...e, x: e.x + sh.x, y: e.y + sh.y } : e, artHeight(e.kind, s.stage) * BFEEL.warlord.scale.v, warlordLook(e, s.stage).dy) }
   // 백두 대호의 큰 그림자 · 잠행 눈 더미 (땅 표식 차례) · 이긴 막 내림 동안 쓰러지는 몸 (판에서는 이미 사라졌다)
-  for (const e of s.enemies) if (e.giant?.kind === 'tiger') drawTigerGround(ctx, images, e.giant); else if (e.giant?.kind === 'bulgasari') drawBulgasariGround(ctx, e.giant); else if (e.giant?.kind === 'gumiho') drawGumihoGround(ctx, images, e.giant); else if (e.giant?.kind === 'shaman') drawShamanGround(ctx, images, e.giant)
+  for (const e of s.enemies) if (e.giant?.kind === 'tiger') drawTigerGround(ctx, images, e.giant); else if (e.giant?.kind === 'bulgasari') drawBulgasariGround(ctx, e.giant); else if (e.giant?.kind === 'gumiho') drawGumihoGround(ctx, images, e.giant); else if (e.giant?.kind === 'shaman') drawShamanGround(ctx, images, e.giant); else if (e.giant?.kind === 'imugi' && e.hp > 0) drawImugiGround(ctx, heldGiant(e.giant), e.flash)   // 12-25 이무기 그림자·물 고리
   const fallen = ending?.kind === 'victory' ? s.giantFlow?.finalOwner?.giant : undefined
-  if (fallen?.kind === 'tiger') drawTigerFall(ctx, images, fallen, ending!.elapsed); else if (fallen?.kind === 'bulgasari') drawBulgasariFall(ctx, images, fallen, ending!.elapsed); else if (fallen?.kind === 'gumiho') drawGumihoFall(ctx, images, fallen, ending!.elapsed); else if (fallen?.kind === 'shaman') drawShamanFall(ctx, images, fallen, ending!.elapsed)
+  if (fallen?.kind === 'tiger') drawTigerFall(ctx, images, fallen, ending!.elapsed); else if (fallen?.kind === 'bulgasari') drawBulgasariFall(ctx, images, fallen, ending!.elapsed); else if (fallen?.kind === 'gumiho') drawGumihoFall(ctx, images, fallen, ending!.elapsed); else if (fallen?.kind === 'shaman') drawShamanFall(ctx, images, fallen, ending!.elapsed); else if (fallen?.kind === 'imugi') drawImugiFall(ctx, images, fallen, ending!.elapsed, imugiViewOf(cam ? fieldView(cam) : BOARD_VIEW, density))   // 12-25 이무기도 쓰러진다 (뚝 → 팡 → 꼬리부터 잠김)
   if (s.palisade) drawPalisadeShadow(ctx, s)
   // 위에서 아래로 그린다 (null = 장수 · Palisade = 목책 줄) — 판마다 새 배열을 만들지 않는다
   order.length = 0; for (const e of s.enemies) if (!view || e.giant || inView(view, e.x, e.y)) order.push(e); order.push(null); for (let L: Palisade | undefined = s.palisade; L; L = L.next) order.push(L)
@@ -1299,7 +1303,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
     if (e && 'push' in e) { drawStructure(ctx, images, s, e); continue }
     if (e) {
       if (e.tent !== undefined) { drawTent(ctx, images, e); continue }   // 83-BREACH 막사 (걷지 않는 적)
-      if(e.giant){const g=heldGiant(e.giant);if(g.kind==='tiger')drawTiger(ctx,images,g,{heroX:s.x,heroY:s.y});else if(g.kind==='bulgasari')drawBulgasari(ctx,images,g,{heroX:s.x,heroY:s.y});else if(g.kind==='gumiho')drawGumiho(ctx,images,g,{heroX:s.x,heroY:s.y,daze:e.daze});else if(g.kind==='shaman')drawShaman(ctx,images,g,{heroX:s.x,heroY:s.y});else drawImugiParent(ctx,images,g,{bounds:cam?fieldView(cam):{left:0,top:0,right:W,bottom:H},density});drawGroggy(ctx, s, e);if(takeHeroBehind())heroSilhouette?.();continue}   // 64-BREAK 그로기 별
+      if(e.giant){const g=heldGiant(e.giant);if(g.kind==='tiger')drawTiger(ctx,images,g,{heroX:s.x,heroY:s.y});else if(g.kind==='bulgasari')drawBulgasari(ctx,images,g,{heroX:s.x,heroY:s.y});else if(g.kind==='gumiho')drawGumiho(ctx,images,g,{heroX:s.x,heroY:s.y,daze:e.daze});else if(g.kind==='shaman')drawShaman(ctx,images,g,{heroX:s.x,heroY:s.y});else drawImugiParent(ctx,images,g,imugiViewOf(cam?fieldView(cam):BOARD_VIEW,density),e.flash);drawGroggy(ctx, s, e);if(takeHeroBehind())heroSilhouette?.();continue}   // 64-BREAK 그로기 별
       const big = e.kind === 'boss' || e.kind === 'elite', h = mobHeight(e.kind)
       const target = s.mode === 'vanguard' && e.kind === 'boss'
       const wave = ending?.kind === 'victory' && e.kind !== 'boss' ? (ending.elapsed - ending.freeze - Math.hypot(e.x - ending.boss.x, e.y - ending.boss.y) * END.waveDelay) / END.mobFallLife : -1
@@ -1583,7 +1587,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   drawBossAir(ctx)   // 12-01 보스 타격 먼지·돌 파편·장수 피해 숫자
   drawCriticalFinishFrames(ctx, finishFrames, (mob, face, white) => sprite(ctx, images, warlord(mob, s.stage), 0, 0, artHeight(mob, s.stage), 18, face, white ? 'white' : false), { size: FEEL.criticalFinish.starSize, color: FEEL.criticalFinish.starColor }, criticalLow ? undefined : { hero: heroRedraw ?? undefined, view: view ?? { left: -W, top: -H, right: 2 * W, bottom: 2 * H }, p: FEEL.criticalFinish })
   // 붉은 예고(공격이 떨어질 자리)는 이제 땅 표식 차례에 깐다 (형 11-23 「패턴이 인물 위로 그려지는 건 이상하다 · 던파·테일즈위버도 그렇게 안 한다」) — 여기는 실제로 터지는 물줄기만
-  for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.attack&&e.giant.state==='strike')drawImugiWater(ctx,e.giant.attack,images)
+  for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.hp>0){const g=heldGiant(e.giant);drawImugiWater(ctx,g.state==='strike'?g.attack:null,images,g.state==='strike'&&g.attack?.move==='jaw-dash'?imugiMouth(g,e.flash):undefined)}   // 12-25 돌진 물줄기는 끝난 뒤에도 잠깐 옅어지며 남는다
   // 피해 숫자 — 알갱이로 튀어 나간다 (trackNumbers · drawNumbers)
   const numberView = cam && s.skillAction?.weightedSpear ? fieldView(cam) : undefined
   trackNumbers(s, feel?.isBig); ctx.save(); drawNumbers(ctx, images, s, s.t + (ending?.effectTime ?? 0), finishFrames.some(f => f.big && f.age < f.hold),numberView?.top,numberView?.bottom); ctx.restore()

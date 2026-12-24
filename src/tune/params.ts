@@ -560,9 +560,20 @@ export const HAEBI_GIANT = {
   },
   view: { widths: [70,75,80,108,100,90,78,65,55,44], headScale: .30, jawScale: .18, tipScale: .09,
     maxQuads: 96, perEdge: 8, period: 700, screenStep: 10, densityMin: .25, densityMax: 16,
-    partHpWidth: 36, partHpHeight: 3, partHpLift: 6, /* 물줄기 그림: 그림 안 축 높이 · 돌진 굵기(판정 폭의 배) · 부채 가닥 수·펼침·굵기(길이의 몫)·길이 들쭉날쭉 */ jetAxis: .56, jetDash: 2.2, jetFan: 5, jetSpread: .82, jetThick: .3, jetVary: .16, waterOuterShare: .35, waterCoreShare: .10, waterAlpha: .6, waterOuter: '#69abb8', waterCore: '#d7f1ed',
+    partHpWidth: 36, partHpHeight: 3, partHpLift: 6, /* 12-25 이무기만: 부위 체력 막대는 방금 맞은 마디 하나만 partHpShow 초 · 크기 partHpOne [폭,높이,띄움] (위 셋은 다른 보스도 쓴다) */ partHpShow: 1.5, partHpOne: [48, 5, 10], /* 물줄기 그림: 그림 안 축 높이 · 돌진 굵기(판정 폭의 배) · 부채 가닥 수·펼침·굵기(길이의 몫)·길이 들쭉날쭉 */ jetAxis: .56, jetDash: 2.2, /* 12-25 돌진 물줄기를 입에서 끝까지 통째로: 굵기(판정 폭의 배) · 닿은 뒤 옅어지는 초 */ jetWhole: 1.5, jetFade: .15, /* 물줄기가 막 나올 때 굵기 한도(길이의 몫 · 짧은데 굵으면 덩이로 눌린다) */ jetSquash: .7, jetFan: 5, jetSpread: .82, jetThick: .3, jetVary: .16, waterOuterShare: .35, waterCoreShare: .10, waterAlpha: .6, waterOuter: '#69abb8', waterCore: '#d7f1ed',
     /** seam = 몸 띠 조각끼리 겹치는 폭(판 px · 굽은 바깥쪽 틈 가림) */
-    seam: 2 },
+    seam: 2,
+    /** 12-25 몸 띠를 처음 한 번 이 폭(px)으로 줄여 구워 둔다 (0 = 굽지 않음). 608px 원본을 조각마다 70~108px 로 보간 없이 줄여 그려 물결칠 때마다 픽셀이 지글거렸다 — 그림의 도트 한 칸(잰 값 약 5.3px)이 1px 이 되는 폭 */
+    skinBake: 114,
+    /** 12-25 몸 띠를 옆모습으로 (시험): 그림(배를 정면으로 깐 좌우 대칭)의 왼쪽 반만 쓴다 — 깃 비늘이 등(위), 배 비늘이 아래. on 으로 껐다 켠다 · x·w = 그림 안 가로 자리와 폭(px) · edge = 잘린 배 쪽 가장자리에 긋는 어두운 외곽선(굵기 px · 빛깔) */
+    side: { on: true, x: 285, w: 350, edge: 2, edgeColor: '#16161a' },
+    /** 12-25 타격 잔상 (저사양은 없음): 타격 진행을 lags 만큼 되돌린 자세로 움직이는 마디만 alphas 짙기로 먼저 그린다 — 꼬리 쓸기는 한 프레임에 64px 씩 건너뛰었다 */
+    ghost: { lags: [.25, .5], alphas: [.28, .14] },
+    /** 잔상·물 고리를 끄는 그래픽 단계(낮음·중간)를 다시 확인하는 간격(초 · 설정을 프레임마다 읽지 않게) */
+    leanCheck: 2,
+    /** 12-25 땅 차례: 몸 밑 그림자(마디마다 타원 · 가로·세로는 몸 굵기의 몫 · drop 만큼 아래 · 길 하나로 한 번 칠함) · 잠기거나 솟는 마디의 물 고리 · 솟구침 예고 끝에 착지 원 가운데서 부푸는 고리 (고리는 저사양에서 끈다) */
+    shadow: { rx: .62, ry: .2, drop: .42, color: '#071816', alpha: .3 },
+    ring: { r: 46, grow: 1.1, squash: .4, alpha: .55, width: 2.5, color: '#d8f4ff', emergeFrom: .15, emergeTo: .75, emergeAlpha: .7, emergeSquash: .64, emergeGap: .3 } },
   /**
    * 12-24 화면만 (형 「공격과 모션 어색」): 판 자세 위에 그림이 얹는 몸놀림 — 판정·자리·시각은 그대로다 (imugi-view animate).
    *  wave* = 몸통~꼬리 끝 일곱 관절을 타고 내려가는 물결(rad · 꼬리로 갈수록 크게) · waveCoil = 예고·타격 동안 물결 몫
@@ -572,8 +583,18 @@ export const HAEBI_GIANT = {
    *  jawSnap = 타격에 턱이 더 벌어짐(rad) · jawShut = 입을 안 쓰는 동안 판의 턱 벌림 중 그림이 보이는 몫 · sinkSpan = 잠길 때 한 마디가 흐려지는 길이(마디 수) · tickHz = 판 틱 수/초(자세 tick 을 초로)
    */
   anim: { tickHz: 120, waveHz: .5, wavePhase: .95, wave: [.03, .045, .06, .08, .1, .12, .14], waveCoil: .3, breathHz: .38, breath: .04,
-    wind: .22, trembleLast: .45, trembleHz: 13, tremble: .028, over: .3, settle: .2, settleHz: 3.4,
-    pull: 30, coil: .14, lunge: 54, kick: 20, swell: .12, whip: .4, jawSnap: .22, jawShut: .35, sinkSpan: 1.8 },
+    wind: .22, trembleLast: .45, trembleHz: 13, tremble: .045, over: .3, settle: .2, settleHz: 3.4,
+    pull: 60, coil: .14, lunge: 140, kick: 20, swell: .12, whip: .4, jawSnap: .22, jawShut: .35, sinkSpan: 1.8,
+    /**
+     * 12-25 화면만 (형 「공격과 모션도 엄청 어색해서 AI슬롭」 · raid-study/IMUGI-FEEL-REVIEW-20261225.md) — 판 값은 그대로.
+     *  drag* = 몸 준비(뿌리가 옮겨 가는 동안) 몸통~꼬리가 늦게 따라온다: dragLag 마디마다 늦는 몫 · drag 옆으로 뒤처지는 몫 · dragMax 굽힘 한도(rad) · dragStretch 앞뒤로 늘어나는 몫(dragRef px 옮길 때) · dragMin 이보다 짧게 옮기면 없음(px)
+     *  calmEase = 물결 몫이 바뀌는 데 걸리는 초 · followWave = 2타 예고 동안 물결 몫(굽이침) · hitKick = 맞은 마디가 움찔하는 굽힘(rad) · hitRef = 판이 세우는 맞음 번쩍 길이(초 · haebi.ts e.flash)
+     *  roar* = 막 전환 포효: 목을 세우는 굽힘 · 머리 젖힘 · 턱 벌림(rad) · rageWave·rageBreath = 분노 때 물결·숨 빠르기 배 · phaseWave = 막별 물결 빠르기 배
+     */
+    dragLag: .06, drag: 1, dragMax: .5, dragStretch: .5, dragRef: 300, dragMin: 8, calmEase: .25, followWave: 2, hitKick: .07, hitNext: .5, hitRef: .12,
+    roarRise: .35, roarNeck: .5, roarShake: 2, roarHead: .3, roarJaw: .45, rageWave: 1.6, rageBreath: 1.5, phaseWave: [1, 1.2, 1.4],
+    /** 12-25 쓰러짐 (그림만 · 판은 죽는 틱에 판정이 없다): flash 초 온몸 흰 번쩍으로 멈춤(뚝) → drop 초 목이 꺾여 떨어져 땅을 침(팡 · 흔들림·먼지) → sink 초 꼬리부터 머리 차례로 잠김 · 마디마다 물 고리(ring* · 저사양은 없음) */
+    fall: { flash: .12, drop: .38, sink: 1.3, white: .8, /* 떨어진 목 세 관절(뼈대의 세운 각을 지워 땅에 눕힌다) · 머리 각 · 턱 */ neck: [.9, -.3, -.35], head: .15, jaw: .12, whiteFade: .19, ringParts: 4, ringR: 70, ringFrom: .4, ringSquash: .4, ringAlpha: .6, ringWidth: 3, ringColor: '#d8f4ff' } },
 } as const
 
 /**
@@ -2139,7 +2160,18 @@ export const RAID_BOSS_FEEL = {
     number: k(1.5, 1, 3, .1, '장수 피해 숫자 크기 배수'), numberLife: k(.9, .3, 2, .05, '장수 피해 숫자 머무는 초', 's'), numberRise: k(46, 0, 120, 2, '장수 피해 숫자 떠오르는 높이', 'px'), numberColor: '#ff4636',
     window: k(.35, .1, 1, .05, '타격 뒤 이 초 안에 장수 체력이 줄면 그 타격에 맞은 것으로', 's'),
     /** 찌르기·곡풍처럼 몸 앞으로 내지르는 수 (흔들림이 공격 방향 · 땅 먼지 적게) — 나머지는 땅을 치는 수 */
-    lightMoves: ['thrust', 'gale', 'illusion', 'swipe', 'ram', 'dash'],
+    lightMoves: ['thrust', 'gale', 'illusion', 'swipe', 'ram', 'dash', /* 12-25 이무기의 물줄기 둘 (이름이 이무기에만 있다) — 돌·그을음 없이 공격 방향으로 */ 'jaw-dash', 'water-fan'],
+  },
+  /**
+   * 12-25 이무기만 (형 「공격과 모션도 엄청 어색」 · raid-study/IMUGI-FEEL-REVIEW-20261225.md 7·8·15번) — hit 의 공용 값은 다른 보스(대호·구미호·불가사리·무녀)에도 걸려 여기서 따로 덮는다.
+   * 흔들림은 그림 멈춤(hit.stop)이 풀리는 때 시작한다 (뚝 → 팡 · shakeDelay) · 600px 몸의 내려찍기라 더 크게 · 물줄기 수의 먼지는 물빛 · 맞은 장수는 더 멀리 밀렸다 돌아온다(그림만).
+   */
+  imugi: {
+    shakeDelay: true,
+    shakeHeavyPhone: k(9, 0, 14, 1, '이무기 내려찍기·착지 세로 흔들림 (폰)', 'px'), shakeHeavyPc: k(11, 0, 16, 1, '이무기 내려찍기·착지 세로 흔들림 (PC)', 'px'),
+    shakeLight: k(5, 0, 10, 1, '이무기 물줄기 흔들림 (공격 방향)', 'px'),
+    heroPush: k(24, 0, 40, 1, '이무기에게 맞은 장수 그림 밀림', 'px'), heroBack: k(.2, .03, .4, .01, '밀린 그림이 돌아오는 초', 's'),
+    sprayColor: '#d8f4ff',
   },
   /** 장수가 큰 몸 뒤에 들어가면 몸을 옅게 하지 않고 · 몸을 그린 뒤 장수를 단색 하늘빛으로 한 번 더 */
   behind: { color: '#9fe8ff', alpha: k(.55, .2, 1, .05, '몸 뒤 장수 실루엣 짙기') },
@@ -5421,6 +5453,10 @@ export const SPEC = {
     catapultIron: k(12, 0, 200, 1, '투석기 한 대를 만드는 쇠'),
     catapultPerSmithy: k(1, 0, 4, 1, '투석기 — 대장간 한 단마다 나라가 둘 수 있는 수', '대'),
     aiCatapult: k(1, 0, 4, 1, 'AI — 대장간이 있을 때 두는 투석기 수 (0 이면 안 만든다)', '대'),
+    // AI 가 대장간·투석기에 닿는 차례 (12-25 봇 측정: 20계절 안 대장간 0% · 투석기 0대 — 쇠땅 없음 → 쇠부리터가 밀림 → 대장간 고을에서 안 뽑음). 값·선행 조건은 그대로, AI 의 차례만
+    aiSettleIronFirst: k(1, 0, 1, 1, 'AI 개척 — 쇠땅(철광·포구)이 없는 나라는 닿는 빈 쇠땅부터 (1 = 켬 · 0 = 끔)'),
+    // 3 → 1 (12-25 세계 판 · cautious 봇): 나라·계절의 84% 가 고을 셋 아래라 3 이면 20계절 안 대장간 5%(60판), 2 면 10%(30판), 1 이면 17%(30판). 남은 막힘은 쇠땅 편입 값(siteAnnexMul)
+    aiSmithyNodes: k(1, 0, 20, 1, 'AI 짓기 — 고을이 이만큼은 되고 대장간이 없으면 쇠부리터 → 대장간을 먼저 (0 이면 끔 · 그때는 무장도 대장간 쇠를 남기지 않는다)', '곳'),
     /** 장창병 (형 12-24 「병종 늘리기 · 건물이랑 해금 연결」) — 장정 마을이 있는 고을에서만 뽑는다 (긴 창 줄은 익혀야 선다) */
     pikeYard: k(1, 0, 1, 1, '장창병 — 장정 마을이 있는 고을에서만 뽑는다 (0 이면 못 뽑는다 · 옛 규칙)'),
     rolePikeDef: k(0.15, 0, 0.6, 0.01, '장창병 — 지킬 때 덤 (창병은 칠 때 · 장창병은 지킬 때)'),
@@ -5964,16 +6000,17 @@ export const SPEC = {
     tallyTicks: k(9, 1, 30, 1, '숫자가 오르는 동안 나는 딸깍 소리 수'),
     tallyCoins: k(14, 0, 60, 1, '전리품이 국고로 날아드는 낱알 수 (폰은 반)'),
     tallyCoinMs: k(620, 100, 3000, 20, '낱알 하나가 국고까지 나는 시간(ms)'),
-    tallyKeep: k(40, 0, 100, 1, '종합 평가 — 우리 군사를 지킨 몫의 점수'),
-    tallyKill: k(30, 0, 100, 1, '종합 평가 — 적을 꺾은 몫의 점수'),
+    // 종합 평가 배점·문턱 — 12-25 봇 13,728 싸움: 옛 값(지킴 40 · 꺾음 30 · S 85 · A 65 · B 45)은 지킨 몫이 늘 0.96 이라 점수가 61~80 에 몰려 S 1% · A 65~84% · C 0% 였다. 목표 S 5~10 · A 25~35 · B 35~45
+    tallyKeep: k(20, 0, 100, 1, '종합 평가 — 우리 군사를 지킨 몫의 점수'),
+    tallyKill: k(50, 0, 100, 1, '종합 평가 — 적을 꺾은 몫의 점수'),
     tallyFast: k(15, 0, 100, 1, '종합 평가 — 빨리 끝낸 점수 (tallyFastRounds 합 안에 끝내면 다 받는다)'),
     tallyFastRounds: k(3, 1, 20, 1, '이 합 안에 끝내면 빠른 싸움'),
     tallySlowRounds: k(8, 1, 30, 1, '이 합을 넘기면 빠른 싸움 점수 없음'),
     tallyCapture: k(10, 0, 50, 1, '종합 평가 — 적장을 사로잡으면 한 명마다'),
     tallyUnderdog: k(15, 0, 50, 1, '종합 평가 — 열세를 뒤집으면'),
-    tallyRankS: k(85, 0, 150, 1, '종합 평가 S 가 되는 점수'),
-    tallyRankA: k(65, 0, 150, 1, '종합 평가 A 가 되는 점수'),
-    tallyRankB: k(45, 0, 150, 1, '종합 평가 B 가 되는 점수'),
+    tallyRankS: k(73, 0, 150, 1, '종합 평가 S 가 되는 점수'),
+    tallyRankA: k(60, 0, 150, 1, '종합 평가 A 가 되는 점수'),
+    tallyRankB: k(52, 0, 150, 1, '종합 평가 B 가 되는 점수'),
     tallyCoinPhone: k(0.5, 0.1, 1, 0.05, '국고로 날아드는 낱알 — 폰에서 줄이는 몫'),
     tallyCoinMin: k(4, 1, 20, 1, '국고로 날아드는 낱알 — 가장 적은 수 (tallyCoins 가 0 이면 아예 안 난다)'),
     tallyCoinFrom: { x: .3, w: .4, y: .35, h: .3 },

@@ -3,7 +3,8 @@ import { describe, it, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { ko } from '../src/i18n/ko.ts'
 import { en, PENDING_EN } from '../src/i18n/en.ts'
-import { forceLang, pickLang, t, tIn } from '../src/i18n/index.ts'
+import { forceLang, forcePointer, pickLang, t, tIn, tRaw } from '../src/i18n/index.ts'
+import { clickWords } from '../src/i18n/pointer.ts'
 import { seasonLabel, turnsLabel, turnWord } from '../src/realm/data/prose.ts'
 import type { Clocked } from '../src/realm/calendar.ts'
 import { chapterTag } from '../src/realm/data/campaign.ts'
@@ -126,7 +127,7 @@ describe('껍데기: 날짜 · 탭 · 배우는 판 · 처음 알림', () => {
     assert.equal(turnsLabel(old, 3), '3 seasons')
     assert.equal(chapterTag(2), 'Ch. 2')
     assert.equal(TUT_STEPS[0]!.name, 'Our Land')
-    assert.equal(FIRSTS[0]!.title, 'Town Warden')
+    assert.equal(FIRSTS[0]!.title, 'Governor')
     assert.equal(tIn('en', 'tab.locked', { name: 'Diplomacy', turns: '2 months' }), 'Diplomacy: opens in 2 months')
     assert.equal(tIn('en', 'date.monthSeason', { y: 13, m: 3, s: 'Spring' }), 'Year 13, Month 3 · Spring')
     assert.ok(tutBandHtml(0, (x) => x).includes('1/10'))
@@ -219,5 +220,40 @@ describe('예고편 화면 (12-01): 열전 글 · 사람 대명사 · 한국어 
     for (const k of ['cw.capLine', 'cw.capHow', 'chr.kneel', 'tut.council.text', 'tut.persuade.text', 'tut.talk.text', 'rpt.joinTalk', 'rpt.wooTalkBy'] as const) {
       assert.ok(!/\b(he|him|his)\b/i.test(en[k] ?? ''), k)
     }
+  })
+})
+
+describe('영어 글의 Tap 은 마우스 기기에서 Click (i18n/pointer.ts)', () => {
+  const g = globalThis as { matchMedia?: unknown }
+  const fake = (coarse: boolean): void => { g.matchMedia = (q: string) => ({ matches: q === '(pointer: coarse)' ? coarse : !coarse }) }
+  afterEach(() => { delete g.matchMedia; forcePointer(null) })
+  it('마우스 기기: Click · 낱말 경계 · 대소문자 · 꼬리', () => {
+    fake(false); forcePointer(null)
+    assert.equal(tIn('en', 'opening.skip'), 'Click to skip')
+    assert.equal(tIn('en', 'duel.tap'), 'Click')
+    assert.ok(!/\btap/i.test(tIn('en', 'tut.council.text')))
+    assert.equal(clickWords('Tap, tap. Tapping taps tapped a Tapestry on tape'), 'Click, click. Clicking clicks clicked a Tapestry on tape')
+    forceLang('en')
+    assert.ok(!/\btap/i.test(tRaw('tut.talk.text')))
+  })
+  it('터치 기기: Tap 그대로', () => {
+    fake(true); forcePointer(null)
+    assert.equal(tIn('en', 'opening.skip'), 'Tap to skip')
+    assert.equal(clickWords('Tap here'), 'Tap here')
+  })
+  it('matchMedia 가 없는 곳(노드)은 적힌 그대로 · 한 번만 잰다', () => {
+    forcePointer(null)
+    assert.equal(tIn('en', 'opening.skip'), 'Tap to skip')
+    let asked = 0
+    g.matchMedia = () => { asked++; return { matches: false } }
+    forcePointer(null)
+    tIn('en', 'opening.skip'); tIn('en', 'tut.council.text'); tIn('en', 'cn.next', { n: 1, m: 2 })
+    assert.equal(asked, 1)
+  })
+  it('한글 글과 터치 전용 글은 그대로', () => {
+    forcePointer('mouse')
+    assert.equal(tIn('ko', 'opening.skip'), ko['opening.skip'])
+    assert.equal(tIn('en', 'field.step.3.touch'), en['field.step.3.touch'])
+    assert.equal(tIn('en', 'field.brief.touch'), en['field.brief.touch'])
   })
 })
