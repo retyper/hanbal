@@ -32,7 +32,9 @@ import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const DIST = process.argv[2] ?? 'dist'
+// --drop-only: 스팀 판(desktop/build-game.mjs) — 부르는 곳 없는 파일만 빼고, 다시 굽기·한도·「자리 때문에 뺀 영상」은 하지 않는다
+const DROP_ONLY = process.argv.includes('--drop-only')
+const DIST = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'dist'
 const MB = 1048576
 const LIMIT_MB = Number(process.env.PAGES_LIMIT_MB ?? 950)
 const JOBS = Math.max(1, Number(process.env.PAGES_SHRINK_JOBS ?? availableParallelism()))
@@ -144,7 +146,7 @@ const drop = (p, why) => { dropped.push([rel(p), statSync(p).size, why]); rmSync
   // 자리 때문에 Pages 판에서만 빼는 각성 영상 (11-29 · tools/pages-skip-loops.json 의 까닭 참고).
   // 이것만은 「코드가 주소를 못 만드는 파일」이 아니다 — 게임은 그 영상을 부르고, 없으면 <video poster> 의 정지 그림이 보인다.
   const skipFile = join(ROOT, 'tools', 'pages-skip-loops.json')
-  if (existsSync(skipFile)) for (const id of JSON.parse(readFileSync(skipFile, 'utf8')).loops ?? []) {
+  if (!DROP_ONLY && existsSync(skipFile)) for (const id of JSON.parse(readFileSync(skipFile, 'utf8')).loops ?? []) {
     const p = join(DIST, 'realm', 'awaken-loop', `${id}.mp4`)
     if (existsSync(p)) drop(p, '자리 때문에 Pages 에서만 뺀 각성 영상 (정지 그림으로 뜬다)')
   }
@@ -214,6 +216,14 @@ const drop = (p, why) => { dropped.push([rel(p), statSync(p).size, why]); rmSync
     const dir = join(DIST, d)
     if (existsSync(dir)) { for (const p of walk(dir)) drop(p, '진각성 DLC (본편 빌드에서 꺼짐)'); rmSync(dir, { recursive: true, force: true }) }
   }
+}
+
+if (DROP_ONLY) {
+  const by = new Map()
+  for (const [, s, why] of dropped) { const v = by.get(why) ?? [0, 0]; v[0]++; v[1] += s; by.set(why, v) }
+  for (const [why, [n, s]] of by) say(`뺌: ${why} ${n}개 ${(s / MB).toFixed(1)}MB`)
+  say(`빼기만 · ${(beforeBytes / MB).toFixed(1)}MB -> ${(sizeOf(walk(DIST)) / MB).toFixed(1)}MB`)
+  process.exit(0)
 }
 
 // ── 2) 다시 굽기

@@ -18,5 +18,7 @@ for (const f of readdirSync(out)) if (/^KakaoTalk_/.test(f)) rmSync(join(out, f)
 const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.x-.*\.mp4$/.test(f)) rmSync(p) } }
 walk(out)
 if (!existsSync(join(out, 'realm.html'))) throw new Error('realm.html 이 없다')
+// 게임이 부를 수 없는 파일은 사이트 판과 같은 규칙으로 뺀다 (화질을 낮추는 다시 굽기는 하지 않는다 · 12-25)
+execSync(`node --experimental-strip-types "${join(repo, 'tools', 'pages-shrink.mjs')}" "${out}" --drop-only`, { cwd: repo, stdio: 'inherit' })
 if (process.env.SHRINK !== '0') execSync('node "' + join(here, 'shrink-media.mjs') + '" "' + out + '"', { stdio: 'inherit' })
 console.log('game build ok →', out)

@@ -3,7 +3,7 @@
 // - mp3(400KB↑): 128k · ogg(300KB↑): Vorbis q4 · 같은 형식·같은 파일 이름이라 코드가 부르는 경로는 그대로
 // - 결과가 원본보다 작을 때만 바꾼다. 원본 내용 해시로 D:/tmp-node/shrink-cache 에 캐시해 다시 빌드가 빠르다.
 // 쓰는 법: node shrink-media.mjs [게임폴더=desktop/game]   (환경변수 FFMPEG · SHRINK_CACHE · SHRINK_JOBS)
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdirSync, statSync, readFileSync, copyFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { join, dirname, extname, relative, sep } from 'node:path'
@@ -11,7 +11,13 @@ import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = process.argv[2] || join(here, 'game')
-const FFMPEG = process.env.FFMPEG || 'C:/Users/my/AppData/Roaming/Python/Python39/site-packages/imageio_ffmpeg/binaries/ffmpeg-win-x86_64-v7.1.exe'
+/** FFMPEG 환경변수 → 파이썬 imageio_ffmpeg 가 가진 것 → PATH 의 ffmpeg */
+function findFfmpeg() {
+  if (process.env.FFMPEG) return process.env.FFMPEG
+  const r = spawnSync('py', ['-3', '-c', 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())'], { encoding: 'utf8' })
+  return r.status === 0 && r.stdout.trim() ? r.stdout.trim() : 'ffmpeg'
+}
+const FFMPEG = findFfmpeg()
 const CACHE = process.env.SHRINK_CACHE || 'D:/tmp-node/shrink-cache'
 const JOBS = Number(process.env.SHRINK_JOBS || 3)
 const MP3_MIN = 400 * 1024
