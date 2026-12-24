@@ -31,7 +31,7 @@ import { hasTrait, idleHeroOrders, persuadeSeasons, wanderersFor } from './heroe
 import { limitHands } from './hands.ts'
 import { armiesAt, draftable, extendPlan, fortMul, marchTurns, neighbors, newArmyId, otherEnd, planned, seasonOf, seenMarches } from './season.ts'
 import { memoFor, withMemo } from './memo.ts'
-import type { UnitKind } from './battle.ts'
+import { catapultsIn, wholeCrew, type UnitKind } from './battle.ts'
 import { bowUpCost, plotAgents, plotCost, plotTargets } from './plots.ts'
 import { allianceWhy, borders, breakWhy, leaderOf, truceWhy } from './stance.ts'
 import { knows } from './discovery.ts'
@@ -292,7 +292,7 @@ function drafts(r: Realm, faction: string): Order[] {
   let took = 0
   // 투석기 — 대장간이 선 고을에 쉬는 군대가 있을 때 aiCatapult 대까지 (플레이어와 같은 잠금·값 · economy.draftLimit)
   const crew = catapultCrew()
-  let engines = Math.ceil((have.catapult ?? 0) / crew)
+  let engines = catapultsIn(have) // 군대마다 crew 의 배수라 합도 배수다 (battle.catapultsIn · 자리 셈과 같은 내림)
   /** 뽑은 몫을 창고 셈에서 던다 (판정 season.draftArmy 와 같은 차례) */
   const settle = (k: UnitKind, m: number): void => {
     have[k] = (have[k] ?? 0) + m
@@ -434,7 +434,7 @@ function plan(r: Realm, faction: string): Order[] {
     } else {
       // 국읍의 마지막 군대 — 몫을 남기고 별동대를 보낸다
       const take: Partial<Record<UnitKind, number>> = {}
-      for (const [k, n] of Object.entries(a.mix) as Array<[UnitKind, number]>) take[k] = Math.floor(n * (1 - R.plannerKeep))
+      for (const [k, n] of Object.entries(a.mix) as Array<[UnitKind, number]>) take[k] = k === 'catapult' ? wholeCrew(n * (1 - R.plannerKeep)) : Math.floor(n * (1 - R.plannerKeep)) // 투석기는 한 대씩
       const det = { ...a, mix: take }
       let best: Move | null = null
       let bestW = -1
@@ -920,7 +920,7 @@ function moves(r: Realm, faction: string, brain: Brain): Order[] {
     // 남기는 몫이 aiGuardMin 아래면 안 나눈다 — 계절마다 떼어 보내 국읍이 바닥나는 것을 막는다 (봇 대전에서 독로가 첫해에 무너졌다)
     if (n * R.plannerKeep < R.aiGuardMin || n * (1 - R.plannerKeep) < R.splitMin) return false
     const take: Partial<Record<UnitKind, number>> = {}
-    for (const [k, n] of Object.entries(a.mix) as Array<[UnitKind, number]>) take[k] = Math.floor(n * (1 - R.plannerKeep))
+    for (const [k, n] of Object.entries(a.mix) as Array<[UnitKind, number]>) take[k] = k === 'catapult' ? wholeCrew(n * (1 - R.plannerKeep)) : Math.floor(n * (1 - R.plannerKeep)) // 투석기는 한 대씩
     const det = { ...a, mix: take }
     let best: Move | null = null
     let bestV = -Infinity
@@ -958,7 +958,7 @@ function moves(r: Realm, faction: string, brain: Brain): Order[] {
     const take: Partial<Record<UnitKind, number>> = {}
     let got = 0
     for (const [k, v] of (Object.entries(a.mix) as Array<[UnitKind, number]>).sort((x, y) => (x[0] < y[0] ? -1 : 1))) {
-      const t = Math.floor((v * size) / n)
+      const t = k === 'catapult' ? wholeCrew((v * size) / n) : Math.floor((v * size) / n) // 투석기는 한 대씩
       if (t > 0) {
         take[k] = t
         got += t

@@ -10,7 +10,7 @@
  */
 import { initialKnown } from './discovery.ts'
 import { modernizeNames } from './data/placenames.ts'
-import { scaleMen } from './kit.ts'
+import { scaleMen, wholeEngines } from './kit.ts'
 import { P } from '../tune/params.ts'
 import type { Realm } from './types.ts'
 
@@ -82,6 +82,8 @@ export function migrate(r: Realm): void {
     for (const x of Object.values(k)) x.sort()
     r.known = k
   }
+  // 투석기 사람 수가 한 대 몫의 배수가 아닌 판 (12-25 앞: 싸움 손실로 40 → 38 · 또는 P.field.engineCrew 를 바꾼 뒤) — 내림한 대 수로 맞추고 남는 사람은 창병으로
+  for (const a of Object.values(r.armies)) wholeEngines(a)
   const s = r.scale ?? 1
   if (s === PEOPLE_SCALE || !(s > 0)) return
   const f = PEOPLE_SCALE / s

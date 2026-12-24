@@ -13,16 +13,17 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 import { aiOrders, decide } from '../../src/realm/ai.ts'
-import { counterMul, enginesOf, fortVs, power, type Force } from '../../src/realm/battle.ts'
+import { catapultsIn, counterMul, enginesOf, fortVs, power, type Force } from '../../src/realm/battle.ts'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { mixOf } from '../../src/realm/data/armymix.ts'
 import { UNIT_NEEDS, addGood, catapultCrew, catapultRoom, draftLimit, draftNeeds, goodOf, stockOf, unitLock, unitsOpenedBy } from '../../src/realm/economy.ts'
 import { movesOf } from '../../src/realm/estimate.ts'
 import { missionSetup } from '../../src/realm/field-command.ts'
-import { addMen } from '../../src/realm/kit.ts'
-import { ANY_BATTLE, advance, draftable, seasonOf } from '../../src/realm/season.ts'
+import { addMen, kitOf, scaleKinds, scaleMen } from '../../src/realm/kit.ts'
+import { migrate } from '../../src/realm/migrate.ts'
+import { ANY_BATTLE, advance, draftable, planned, seasonOf } from '../../src/realm/season.ts'
 import { lvOf, withSite } from '../../src/realm/works.ts'
-import type { Order, Realm } from '../../src/realm/types.ts'
+import type { Army, Order, Realm } from '../../src/realm/types.ts'
 import { createField, stepField } from '../../src/field/sim.ts'
 import { LAB_DEFAULT, labSetup } from '../../src/field/scenario.ts'
 import { P } from '../../src/tune/params.ts'
@@ -244,5 +245,126 @@ describe('옛 저장', () => {
     }
     assert.equal(catapultRoom(r, r.player), 0)
     for (let i = 0; i < 4 && !r.outcome; i++) r = JSON.parse(JSON.stringify(advance(r, [...aiOrders(r), ...decide(r, r.player, 'planner')]).next)) as Realm
+  })
+})
+
+/**
+ * 투석기 사람 수는 언제나 한 대 몫(catapultCrew)의 배수다 (결정론 검수 12-25).
+ * 전에는 싸움 손실이 40 → 38 로 깎아 「0대(내림)인데 자리는 1대(올림)로 차서 새로 못 만드는」 투석기가 남았다.
+ */
+describe('투석기: 사람 수는 한 대 몫의 배수', () => {
+  const crew = catapultCrew()
+  const men = (a: Army): number => Object.values(a.mix).reduce((s, v) => s + (v ?? 0), 0)
+  /** 우리 도읍 군대를 투석기 n 대 + 창병 spear 명으로 바꾼다 (대장간 한 단) */
+  function withEngines(n: number, spear: number): { r: Realm; a: Army } {
+    const r = start()
+    put(r, CAP, 'smithy', Math.max(1, n))
+    const a = Object.values(r.armies).find((x) => x.faction === r.player && x.march === null && x.at === CAP)!
+    a.mix = { spear, catapult: crew * n }
+    delete a.kit
+    return { r, a }
+  }
+  /** 무장 불변식 — 병종마다 단계의 합 = mix */
+  const kitOk = (a: Army): void => {
+    for (const [k, t] of Object.entries(kitOf(a))) assert.equal(Object.values(t ?? {}).reduce((s, v) => s + (v ?? 0), 0), a.mix[k as keyof Army['mix']] ?? 0, k)
+  }
+
+  it('5% 를 잃어도 한 대 그대로 · 자리는 찬 채 · 총원은 원래 셈과 같다', () => {
+    const { r, a } = withEngines(1, 200)
+    assert.equal(catapultRoom(r, r.player), 0)
+    const want = Math.round(200 * 0.95) + Math.round(crew * 0.95)
+    scaleMen(a, 0.95)
+    assert.equal(a.mix.catapult, crew)
+    assert.equal(catapultsIn(a.mix), 1)
+    assert.equal(enginesOf(a.mix), 1)
+    assert.equal(men(a), want, '투석기가 안 잃은 몫만큼 창병이 더 잃는다')
+    assert.equal(a.mix.spear, want - crew)
+    assert.equal(catapultRoom(r, r.player), 0, '한 대가 그대로 자리를 쓴다')
+    assert.equal(draftLimit(r, r.player, CAP, 'catapult'), 0)
+    kitOk(a)
+  })
+
+  it('60% 를 잃으면 0대가 되고 대장간 고을에서 다시 만들 수 있다', () => {
+    const { r, a } = withEngines(1, 200)
+    const want = Math.round(200 * 0.4) + Math.round(crew * 0.4)
+    scaleMen(a, 0.4)
+    assert.equal(a.mix.catapult, 0)
+    assert.equal(men(a), want, '부서진 투석기를 다루던 사람은 창병으로 남는다')
+    assert.equal(catapultRoom(r, r.player), 1, '자리가 빈다')
+    assert.equal(draftLimit(r, r.player, CAP, 'catapult'), crew)
+    const next = advance(r, [draft(r, 'catapult', crew)]).next
+    assert.equal(menOfKind(next, r.player, 'catapult'), crew)
+    kitOk(a)
+  })
+
+  it('두 대에서 30% 를 잃으면 한 대 (가장 가까운 대 수) · 병종마다 달리 잃어도 같다', () => {
+    const { r, a } = withEngines(2, 300)
+    const want = Math.round(300 * 0.7) + Math.round(crew * 2 * 0.7)
+    scaleMen(a, 0.7)
+    assert.equal(a.mix.catapult, crew)
+    assert.equal(men(a), want)
+    assert.equal(catapultRoom(r, r.player), 1)
+    // 병종마다 다른 몫 (싸움의 scaleByGroups) — 차이는 남은 사람이 가장 많은 병종에서, 같으면 정해진 차례(창 먼저)
+    const b: Army = { id: 'b', faction: 'f', hero: null, mix: { bow: 100, spear: 100, catapult: crew }, equip: 'bronze', morale: 1, at: CAP, march: null }
+    scaleKinds(b, (k) => (k === 'catapult' ? 0.9 : 0.5))
+    assert.deepEqual(b.mix, { bow: 50, spear: 50 - (crew - Math.round(crew * 0.9)), catapult: crew })
+    kitOk(b)
+  })
+
+  it('다른 병종이 없으면 총원을 맞춘 대 수로 둔다 (음수 없음)', () => {
+    const lone: Army = { id: 'x', faction: 'f', hero: null, mix: { catapult: crew }, equip: 'bronze', morale: 1, at: CAP, march: null }
+    scaleMen(lone, 0.95)
+    assert.deepEqual(lone.mix, { catapult: crew })
+    scaleMen(lone, 0.4)
+    assert.deepEqual(lone.mix, { catapult: 0 })
+    const thin: Army = { id: 'y', faction: 'f', hero: null, mix: { spear: 1, catapult: crew }, equip: 'bronze', morale: 1, at: CAP, march: null }
+    scaleMen(thin, 0.9) // 창 1 · 투석기 36 → 40: 뺄 창병은 한 명뿐
+    assert.deepEqual(thin.mix, { spear: 0, catapult: crew })
+  })
+
+  it('스무 명씩 나누자고 하면 투석기는 통째로 한쪽에 남는다', () => {
+    const { r, a } = withEngines(1, 200)
+    const half = crew / 2
+    const split = (take: Army['mix']): Realm =>
+      planned(r, [{ kind: 'split', army: a.id, id: 'a-new', take, hero: false }])
+    const p = split({ spear: 100, catapult: half })
+    assert.equal(p.armies['a-new']!.mix.spear, 100)
+    assert.equal(p.armies['a-new']!.mix.catapult ?? 0, 0)
+    assert.equal(p.armies[a.id]!.mix.catapult, crew)
+    assert.equal(catapultsIn(p.armies[a.id]!.mix) + catapultsIn(p.armies['a-new']!.mix), 1)
+    assert.equal(catapultRoom(p, r.player), 0)
+    // 한 대 몫을 다 달라고 하면 통째로 간다
+    const q = split({ spear: 100, catapult: crew })
+    assert.equal(q.armies['a-new']!.mix.catapult, crew)
+    assert.equal(q.armies[a.id]!.mix.catapult ?? 0, 0)
+    // 투석기 반 대만 떼자는 나누기는 뗄 사람이 없어 아무 일도 없다
+    assert.equal(split({ catapult: half }).armies['a-new'], undefined)
+  })
+
+  it('38명으로 깎인 옛 저장은 불러오면 0대 + 창병 38 이고 자리가 빈다', () => {
+    const { r, a } = withEngines(1, 200)
+    a.mix = { spear: 200, catapult: crew - 2 }
+    a.kit = { spear: { bronze: 200 }, catapult: { iron: crew - 2 } }
+    const saved = JSON.parse(JSON.stringify(r)) as Realm
+    assert.equal(catapultRoom(saved, saved.player), 1, '정규화 앞에도 0대로 센다 (자리와 싸움이 같은 내림)')
+    migrate(saved)
+    const b = saved.armies[a.id]!
+    assert.equal(b.mix.catapult ?? 0, 0)
+    assert.equal(b.mix.spear, 200 + crew - 2)
+    assert.equal(b.kit?.spear?.iron, crew - 2, '들던 무장은 그대로 들고 창병이 된다')
+    kitOk(b)
+    assert.equal(catapultRoom(saved, saved.player), 1)
+    assert.equal(draftLimit(saved, saved.player, CAP, 'catapult'), crew)
+    // 한 대 반(60명)은 한 대 + 창병 20 · 달을 넘겨도 같은 정규화를 지난다
+    const r2 = withEngines(2, 200)
+    r2.a.mix = { spear: 200, catapult: crew + crew / 2 }
+    const next = advance(r2.r, []).next
+    assert.equal(next.armies[r2.a.id]!.mix.catapult, crew)
+    for (const x of Object.values(next.armies)) assert.equal((x.mix.catapult ?? 0) % crew, 0, x.id)
+    // 멀쩡한 판은 건드리지 않는다
+    const ok = withEngines(1, 200)
+    const snap = JSON.stringify(ok.r.armies)
+    migrate(ok.r)
+    assert.equal(JSON.stringify(ok.r.armies), snap)
   })
 })

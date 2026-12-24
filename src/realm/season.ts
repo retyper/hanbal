@@ -23,7 +23,7 @@ import { roll } from '../core/rng.ts'
 import { fewerSwords, resolveContests, scenarioOutcome } from './scenario.ts'
 import { P } from '../tune/params.ts'
 import {
-  OPEN_FIELD, ambushChance, ambushSizePenalty, hides, headcount, power, strength, winChance,
+  OPEN_FIELD, ambushChance, ambushSizePenalty, hides, headcount, power, strength, winChance, wholeCrew,
   type Equip, type Force, type Kit, type UnitKind,
 } from './battle.ts'
 import { BATTLE_STYLES, feastCost, fightRounds, groupOf, heroesOf, type BattleStyle, type FightResult, type Side, type Terrain } from './tactics.ts'
@@ -546,14 +546,18 @@ function splitArmy(r: Realm, o: Extract<Order, { kind: 'split' }>, lines: Report
   if (a === undefined || a.march !== null || r.armies[o.id] !== undefined) return
   if (Object.values(r.armies).filter((x) => x.faction === a.faction).length >= R.armyMax) return
   let taken = 0
-  for (const [k, t] of Object.entries(o.take) as Array<[UnitKind, number]>) {
-    if (!Number.isInteger(t) || t < 0 || t > (a.mix[k] ?? 0)) return
+  const take: Partial<Record<UnitKind, number>> = {}
+  for (const [k, t0] of Object.entries(o.take) as Array<[UnitKind, number]>) {
+    if (!Number.isInteger(t0) || t0 < 0 || t0 > (a.mix[k] ?? 0)) return
+    // 투석기는 한 대씩만 뗀다 — 배수가 아닌 요청은 내림한 배수로 (한 대가 안 되면 투석기는 통째로 남는다 · battle.catapultsIn 의 불변식)
+    const t = k === 'catapult' ? wholeCrew(t0) : t0
+    if (t > 0) take[k] = t
     taken += t
   }
   const total = headcount(forceOf(r, a))
   if (taken < R.splitMin || total - taken < R.splitMin) return
   // 떼어 낸 무리는 병종마다 무장 단계를 같은 비율로 가져간다 (kit.takeMen)
-  const part = takeMen(a, o.take)
+  const part = takeMen(a, take)
   const hero = o.hero ? a.hero : null
   if (o.hero) a.hero = null
   // 떼어 낸 무리도 같은 군량·닿은 때를 진다
@@ -1547,7 +1551,8 @@ function takeYielded(r: Realm, res: FightResult, win: 'a' | 'd' | null, winner: 
   const R = P.realm
   const join = Math.floor(n * R.swayJoin)
   const mix: Partial<Record<UnitKind, number>> = {}
-  for (const l of losers) for (const [k, v] of Object.entries(l.mix)) mix[k as UnitKind] = (mix[k as UnitKind] ?? 0) + (v ?? 0)
+  // 투석기를 다루던 사람은 창병으로 든다 — 비율로 나눈 몫은 한 대가 못 되고(배수 불변식), 대장간 자리도 거치지 않는다
+  for (const l of losers) for (const [k0, v] of Object.entries(l.mix)) { const k: UnitKind = k0 === 'catapult' ? 'spear' : k0 as UnitKind; mix[k] = (mix[k] ?? 0) + (v ?? 0) }
   const kinds = (Object.keys(mix) as UnitKind[]).filter((k) => (mix[k] ?? 0) > 0).sort()
   const total = kinds.reduce((s, k) => s + (mix[k] ?? 0), 0)
   const before = Object.values(winner.mix).reduce((s, v) => s + (v ?? 0), 0)

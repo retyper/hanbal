@@ -28,7 +28,7 @@ import { RAID_BANNER_CSS, raidBannerHtml } from './raid-banner.ts'
  */
 import { faceFile, noteAscended } from './face.ts'
 import { aiOrders, strikeLive } from '../../realm/ai.ts'
-import { headcount, strength, type Equip, type UnitKind } from '../../realm/battle.ts'
+import { headcount, strength, wholeCrew, type Equip, type UnitKind } from '../../realm/battle.ts'
 import { bustOf, generalSprite, genArtOf, CUSTOM_ICON, FACTION_ART, GOOD_ICON, MIGRANT_ANIM, REGION_ART, SEASON_ICON, UNIT_ICON, flagIcon, kidBust, nodePos, noteGrowing, noteKids } from '../../realm/data/art.ts'
 import { AWAKEN2_LOOP, AWAKEN_ART, AWAKEN_LOOP, loopFile, loopTakes, loopTakes2 } from '../../realm/data/awaken-art.ts'
 import { LOCKED_TRUE_WAKE_PREVIEW, TRUE_WAKE } from '../../realm/data/awaken2.ts'
@@ -191,7 +191,7 @@ import { FEEL_CSS, alertFeel, ambushRangeFeel, chanceFeel, envoyFeel, favorFeel,
 import { nextIdle } from '../../realm/idle.ts'
 import { adviseMarch } from './council-lines.ts'
 import { cmdPickId } from './cmdpick.ts'
-import { APPROACH_SHORT, COUNCIL_ART, councilAgendas, howOf, planChoice, planOrders, takeCount, type Agenda, type AgendaId, type CouncilPlan, type Voice } from './council-agenda.ts'
+import { APPROACH_SHORT, COUNCIL_ART, councilAgendas, howOf, planChoice, planOrders, takeCount, takeOf, type Agenda, type AgendaId, type CouncilPlan, type Voice } from './council-agenda.ts'
 /** 열전 결과 화면의 보상 칸 — 그림 이름 · 수 · 이름 (raid-main 이 그림으로 그린다 · 형 12-24) */
 const raidGains = (got: { grain: number; iron: number }): { icon: string; n: number; label: string }[] =>
   ([['grain', got.grain], ['iron', got.iron]] as const).filter(([, n]) => n > 0).map(([g, n]) => ({ icon: GOOD_ICON[g], n, label: tr(`good.${g}`) }))
@@ -2992,7 +2992,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     sortieD.wait = sortieD.plan.wait === true
     if (o.k === 'take') {
       sortieD.take = {}
-      for (const [k, n] of Object.entries(a.mix) as Array<[UnitKind, number]>) sortieD.take[k] = o.share >= 1 ? n : Math.round(n * o.share)
+      for (const [k, n] of Object.entries(a.mix) as Array<[UnitKind, number]>) sortieD.take[k] = takeOf(k, n, o.share)
       sortieD.hero = true // 장수가 데려가는 무리를 이끈다 — 남는 몫이 지킨다
     } else if (o.k === 'route') {
       sortieD.approach = o.ap
@@ -3299,7 +3299,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     for (const [k, n] of Object.entries(a.mix) as Array<[UnitKind, number]>) {
       if (n <= 0) continue
       const v = sortieD.take[k] ?? 0
-      const step = Math.max(5, Math.round(n / 10 / 5) * 5)
+      const step = k === 'catapult' ? catapultCrew() : Math.max(5, Math.round(n / 10 / 5) * 5) // 투석기는 한 대씩
       h += `<div class="sprow">${icon(UNIT_ICON[k])}<span class="spn">${UNIT_NAME[k]}</span><span class="stepper sm">`
       h += `<button data-act="sq" data-army="${a.id}" data-kind="${k}" data-d="${-step}">−</button><b>${menN(v)}</b>`
       h += `<button data-act="sq" data-army="${a.id}" data-kind="${k}" data-d="${step}">+</button></span><span class="mute">/ ${menN(n)}</span></div>`
@@ -10430,7 +10430,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         if (a === undefined) break
         const half = d['v'] === 'half'
         sortieD.take = {}
-        for (const [k, n] of Object.entries(a.mix) as Array<[UnitKind, number]>) sortieD.take[k] = half ? Math.floor(n / 2 / 5) * 5 : n
+        for (const [k, n] of Object.entries(a.mix) as Array<[UnitKind, number]>) sortieD.take[k] = !half ? n : k === 'catapult' ? wholeCrew(n / 2) : Math.floor(n / 2 / 5) * 5 // 투석기는 한 대씩
         sortieD.hero = !half || stratOpen !== null
         break
       }

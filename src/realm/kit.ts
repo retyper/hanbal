@@ -8,7 +8,7 @@
  *   `a.equip` 은 옛 화면을 위한 값이다 — 가장 많은 사람이 든 단계 (syncEquip). 판정은 kit 를 쓴다.
  * 순수 함수 · 굴림 없음.
  */
-import type { Equip, Kit, UnitKind } from './battle.ts'
+import { UNIT_KINDS, catapultCrew, type Equip, type Kit, type UnitKind } from './battle.ts'
 import type { Army } from './types.ts'
 
 /** 쓰는 단계 — 낮은 것부터 */
@@ -145,16 +145,51 @@ export function scaleMen(a: Army, keep: number): void {
   scaleKinds(a, () => keep)
 }
 
-/** 병종마다 다른 몫으로 줄인다 — 싸움에서 무리마다 잃은 만큼 (궁수가 맞았으면 궁수가 준다 · tactics 전투 2판) */
+/**
+ * 병종마다 다른 몫으로 줄인다 — 싸움에서 무리마다 잃은 만큼 (궁수가 맞았으면 궁수가 준다 · tactics 전투 2판).
+ * 투석기 몫은 **가장 가까운 대 수**로 맞춘다 (5% 잃어도 한 대 그대로 · 절반 넘게 잃어야 한 대가 부서진다). 그래서 생긴 사람 수 차이는
+ * 다른 병종(남은 사람이 많은 병종부터 · 같으면 UNIT_KINDS 차례)에서 더하거나 빼 총원을 원래 셈(병종마다 round)과 같게 둔다.
+ * 다른 병종이 없거나 모자라 못 맞춘 몫은 그대로 둔다 (음수는 없다).
+ * 전에는 40 → 38 처럼 깎여 「0대인데 자리는 찬」 투석기가 남았다 (결정론 검수 12-25).
+ */
 export function scaleKinds(a: Army, keepOf: (k: UnitKind) => number): void {
   const kit = kitOf(a)
+  const next: Men = {}
+  for (const k of Object.keys(a.mix) as UnitKind[]) next[k] = Math.round((a.mix[k] ?? 0) * keepOf(k))
+  const had = a.mix.catapult ?? 0
+  if (had > 0) {
+    const crew = catapultCrew()
+    const whole = Math.max(0, Math.round((had * keepOf('catapult')) / crew)) * crew
+    let diff = whole - (next.catapult ?? 0) // + 면 다른 병종에서 뺀다 · − 면 다른 병종에 더한다
+    next.catapult = whole
+    const others = UNIT_KINDS.filter((k) => k !== 'catapult' && (a.mix[k] ?? 0) > 0).sort((x, y) => (next[y] ?? 0) - (next[x] ?? 0)) // sort 는 안정 — 같으면 UNIT_KINDS 차례
+    for (const k of others) {
+      if (diff === 0) break
+      const d = diff > 0 ? Math.min(diff, next[k] ?? 0) : diff
+      next[k] = (next[k] ?? 0) - d
+      diff -= d
+    }
+  }
   for (const k of Object.keys(a.mix) as UnitKind[]) {
-    const n = Math.round((a.mix[k] ?? 0) * keepOf(k))
+    const n = next[k] ?? 0
     a.mix[k] = n
     kit[k] = spread(kit[k] ?? {}, n)
   }
   a.kit = kit
   a.equip = commonTier(kit, a.equip)
+}
+
+/**
+ * 투석기 사람 수가 한 대 몫의 배수가 아니면 내림한 배수로 맞추고, 남는 사람은 창병으로 돌린다 (무장 단계는 그대로 들고 간다).
+ * 옛 판(싸움 손실로 38명이 된 저장)과 P.field.engineCrew 를 바꾼 뒤의 판을 migrate 가 이것으로 고친다. 바꿨으면 true
+ */
+export function wholeEngines(a: Army): boolean {
+  const n = a.mix.catapult ?? 0
+  const rest = Number.isFinite(n) && n > 0 ? n % catapultCrew() : 0
+  if (!(rest > 0)) return false
+  const part = takeMen(a, { catapult: rest })
+  giveMen(a, { mix: { spear: rest }, kit: { spear: part.kit.catapult ?? {} } })
+  return true
 }
 
 /** 그 병종 가운데 가장 낮은 무장 — 사람이 없으면 null */

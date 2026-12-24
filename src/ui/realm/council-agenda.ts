@@ -15,7 +15,7 @@
  * 말은 council-says.ts (결마다 · 특성마다). 판에는 손대지 않는다(읽기만).
  */
 import { guardAdjust, guardWeights, type GuardWhy } from '../../realm/council.ts'
-import { headcount } from '../../realm/battle.ts'
+import { headcount, wholeCrew, type UnitKind } from '../../realm/battle.ts'
 import { turnsLabel, turnWord } from '../../realm/data/prose.ts'
 import { blockedWhy, isMonsoon, seasonOf, seasons } from '../../realm/calendar.ts'
 import { relationOf } from '../../realm/diplomacy.ts'
@@ -165,7 +165,9 @@ function threatsNear(r: Realm, me: string, node: string, skip: string | null = n
 const sizeWord = (theirs: number, ours: number): string => tr(theirs >= ours ? 'agenda.size.more' : theirs * 2 >= ours ? 'agenda.size.even' : 'agenda.size.some')
 
 /** 이 몫으로 나누면 몇 명이 떠나나 — 화면(app.applyVoice)과 같은 셈 */
-export const takeCount = (a: Army, share: number): number => (Object.values(a.mix) as number[]).reduce((s, n) => s + (share >= 1 ? n : Math.round(n * share)), 0)
+export const takeCount = (a: Army, share: number): number => (Object.entries(a.mix) as Array<[UnitKind, number]>).reduce((s, [k, n]) => s + takeOf(k, n, share), 0)
+/** 한 병종에서 이 몫으로 떼는 사람 — 투석기는 한 대씩 (엔진 season.splitArmy 가 내림한 대 수로 떼는 것과 같은 셈) */
+export const takeOf = (k: UnitKind, n: number, share: number): number => (share >= 1 ? n : k === 'catapult' ? wholeCrew(n * share) : Math.round(n * share))
 /** 그 나라와 손잡은 나라들 — 살아 있고 우리가 아는 나라 · 우리와도 손잡은 나라는 뺀다 · 땅이 큰 차례 */
 function alliesOf(r: Realm, me: string, def: string): string[] {
   const size = (f: string): number => Object.values(r.nodes).filter((n) => n.owner === f).length

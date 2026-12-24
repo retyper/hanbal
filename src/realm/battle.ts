@@ -82,10 +82,32 @@ const BEATS: Readonly<Record<UnitKind, readonly UnitKind[]>> = {
   catapult: [],
 }
 
+/** 병종의 정해진 차례 — 객체 순회 차례에 기대면 안 되는 셈(투석기 몫 맞추기 · kit.scaleKinds)이 쓴다 */
+export const UNIT_KINDS: readonly UnitKind[] = ['spear', 'bow', 'pike', 'shield', 'horse', 'crossbow', 'boat', 'catapult']
+
+/** 투석기 한 대를 다루는 사람 (전장 engines.ts 와 같은 값 · P.field.engineCrew) */
+export function catapultCrew(): number {
+  return Math.max(1, Math.round(P.field.engineCrew))
+}
+
+/**
+ * 이 무리가 가진 투석기 대 수 — 사람 수를 한 대 몫으로 **내림**한다. 대 수를 세는 곳은 모두 이 셈 하나를 쓴다
+ * (자리 economy.catapultRoom · AI ai.drafts · 싸움 enginesOf). **불변식: 군대의 투석기 사람 수는 언제나 catapultCrew() 의 배수다** —
+ * 잃을 때(kit.scaleKinds) · 나눌 때(season.splitArmy) · 항복한 무리가 들 때(season.takeYielded) · 옛 판(kit.wholeEngines)이 지킨다.
+ */
+export function catapultsIn(mix: Readonly<Partial<Record<UnitKind, number>>>): number {
+  return Math.max(0, Math.floor((mix.catapult ?? 0) / catapultCrew()))
+}
+
+/** 투석기 사람 수를 한 대 단위로 내린다 (나누기 요청 · 화면의 고르기) */
+export function wholeCrew(n: number): number {
+  const crew = catapultCrew()
+  return Math.max(0, Math.floor(n / crew)) * crew
+}
+
 /** 이 군대가 끌고 온 투석기 수 — 다루는 사람 engineCrew 명에 한 대 · 싸움 하나에 engineMax 대까지 (전장 engines.ts 와 같은 셈) */
 export function enginesOf(mix: Readonly<Partial<Record<UnitKind, number>>>): number {
-  const crew = Math.max(1, Math.round(P.field.engineCrew))
-  return Math.max(0, Math.min(Math.round(P.field.engineMax), Math.floor((mix.catapult ?? 0) / crew)))
+  return Math.min(Math.round(P.field.engineMax), catapultsIn(mix))
 }
 
 /**

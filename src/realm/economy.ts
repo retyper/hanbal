@@ -20,7 +20,7 @@ import { aiCapBonus } from './scale.ts'
 import { draftCapBonus, gluttonMen, growMul, harvestMul, militiaMul, postHero, riteMul } from './heroes.ts'
 import { guardOptions } from './council.ts'
 import { relicSum } from './relics.ts'
-import type { Equip, UnitKind } from './battle.ts'
+import { catapultCrew, catapultsIn, type Equip, type UnitKind } from './battle.ts'
 import { TIERS, kitOf, lowestTier, nextTier, scaleMen, upgradeKind } from './kit.ts'
 import { wonderHarvestMul, wonderIronMul } from './wonders.ts'
 import { seatDraftMul } from './palace.ts'
@@ -394,17 +394,14 @@ export function unitsOpenedBy(what: WorkWhat): UnitKind[] {
   return (Object.keys(UNIT_NEEDS) as UnitKind[]).filter((u) => UNIT_NEEDS[u] === what).sort()
 }
 
-/** 투석기 한 대를 다루는 사람 (전장 engines.ts 와 같은 값) */
-export function catapultCrew(): number {
-  return Math.max(1, Math.round(P.field.engineCrew))
-}
+export { catapultCrew } // 투석기 한 대를 다루는 사람 — 셈은 battle.ts 한 곳 (catapultCrew · catapultsIn)
 
 /** 나라가 더 둘 수 있는 투석기 수 — 대장간 단의 합 × catapultPerSmithy − 이미 있는 것 */
 export function catapultRoom(r: Realm, faction: string): number {
   let lv = 0
   for (const n of Object.values(r.nodes)) if (n.owner === faction) for (const s of sitesOf(n)) if (s.what === 'smithy') lv += s.lv
   let have = 0
-  for (const a of Object.values(r.armies)) if (a.faction === faction) have += Math.ceil((a.mix.catapult ?? 0) / catapultCrew())
+  for (const a of Object.values(r.armies)) if (a.faction === faction) have += catapultsIn(a.mix) // 내림 — 싸움의 enginesOf 와 같은 셈 (올림이던 때는 38명이 「0대인데 자리는 찬」 투석기였다)
   return Math.max(0, Math.round(lv * P.realm.catapultPerSmithy) - have)
 }
 
