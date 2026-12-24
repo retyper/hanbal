@@ -49,6 +49,7 @@ import { nameTable } from '../../i18n/names.ts'
 import { nm } from '../../i18n/roman.ts'
 import { endStoryL } from '../../i18n/story-en.ts'
 import { WALK_CYCLE } from '../../raid/walk-cycle.ts'
+import { awvDrop, awvPut } from './awv.ts'
 import { ensureHitPortraitCss, hitFaceKey, hitKeyPath, hitPortraitHtml, warmHitArt } from '../hit-portrait.ts'
 import { haptics } from '../haptics.ts'
 import { artReady, artUrls } from './artwait.ts'
@@ -663,6 +664,8 @@ export interface WarHost {
   warm?(names: readonly string[]): void
   /** 음악 — 싸움이 열리면 싸움 음악, 끝나면 이긴·진 음악 (비기면 그대로) */
   music?(kind: 'war' | 'win' | 'lose'): void
+  /** 우리 장수의 각성 영상 주소들 — 각성 모습을 켠 장수이고 영상이 있을 때만 (VS 들머리의 우리 초상이 움직인다 · awv.ts · 형 12-24) */
+  wakeLoop?(hero: string): readonly string[] | null
   /** 다 골랐다 — 이 명령들로 진짜 넘긴다 */
   done(tactics: Record<string, Tactic>): void
 }
@@ -2276,6 +2279,9 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
 @keyframes wpfglow { from { filter: drop-shadow(0 3px 6px #000c); } to { filter: drop-shadow(0 3px 6px #000c) drop-shadow(0 0 10px #9fd18b88); } }
 .ap .wpf.big { --pf: clamp(120px, 34vw, 190px); }
 .ap .wosd .wpf .wf { width: 84%; height: 84%; object-fit: cover; object-position: top; border: 0; border-radius: 2px; box-shadow: none; }
+/* 각성 영상 — 우리 초상과 같은 자리(액자 안 84%)에 얹혀, 돌기 시작하면 떠오른다 (awv.ts) */
+.ap .wosd .wpf > .awv-v { position: absolute; left: 8%; top: 8%; width: 84%; height: 84%; object-fit: cover; object-position: top; border-radius: 2px; opacity: 0; transition: opacity .35s; pointer-events: none; }
+.ap .wosd .wpf > .awv-v.awv-on { opacity: 1; }
 .ap .wvs img.vs { width: clamp(52px, 13vw, 78px); height: auto; align-self: center; filter: drop-shadow(0 3px 6px #000c); }
 .ap .wom img.wox { width: clamp(70px, 20vw, 130px); height: auto; filter: drop-shadow(0 0 14px #ff6a3a88) drop-shadow(0 3px 6px #000); animation: wostamp .5s cubic-bezier(.2, 1.6, .4, 1) .8s both; }
 /* 나라 이름 — 싸움터 그림 위에서도 읽히게 어두운 띠 */
@@ -3939,6 +3945,7 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
     const gone = (held: boolean): void => {
       if (shut) return
       shut = true
+      awvDrop(el) // 걷히기 시작하면 영상을 뗀다 — 뒤에서 전장이 열리는 동안 겹쳐 돌지 않게
       stop(); document.removeEventListener('visibilitychange', vis)
       const f = left; left = undefined
       const wait = f?.(held)
@@ -3962,6 +3969,11 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
       if (!el.isConnected) return
       el.classList.remove('wohold')
       if (ink) inkOpen(el, root, `${host.art}ui/kit/inkmask.png`)
+      // 우리 대장이 각성한 장수면 초상이 움직인다 — 그림을 다 받아 들머리가 열린 뒤에 얹는다 (초상보다 먼저 길을 차지하지 않게)
+      const lead = st?.heroes[weAtk ? 0 : 1] ?? null
+      const loops = lead !== null && !shut ? host.wakeLoop?.(lead) ?? null : null
+      const pf = el.querySelector<HTMLElement>('.wosd.us .wpf .wf:not(.unit)')
+      if (loops !== null && pf !== null) awvPut(pf, loops)
       if (document.visibilityState === 'visible') {
         at(0, BATTLE_SFX.openDrum, 0.5)
         at(0.38, BATTLE_SFX.openDrum, 0.5)

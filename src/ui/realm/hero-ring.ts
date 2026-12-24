@@ -28,11 +28,12 @@ import { standingCell, standsWithCompanion } from '../../raid/idle-pose.ts'
 import { companionOf, idlePlan, stripCells, STRIP_CELLS } from '../../raid/hero-idle.ts'
 import { companionPlace } from '../../raid/strip-geom.ts'
 import { HAEBI_IDLE } from '../../tune/params.ts'
-import { AWAKEN_ART } from '../../realm/data/awaken-art.ts'
+import { AWAKEN_ART, AWAKEN_LOOP, loopTakes } from '../../realm/data/awaken-art.ts'
 import { STAT_DOES } from './heroview.ts'
 import { STAT_NAME } from '../../realm/data/prose.ts'
 import type { Hero } from '../../realm/types.ts'
 import { nm } from '../../i18n/roman.ts'
+import { awvDrop, awvOk, awvPut } from './awv.ts'
 
 /** 링 한 칸의 장수 — 그림 주소 · 정보 · 전투 띠 (다 만들어서 넘긴다) */
 export interface RingHero {
@@ -52,6 +53,8 @@ export interface RingHero {
   readonly stats: ReadonlyArray<readonly [string, number, string]>
   /** 전투 띠 주소 (anim-px/gen-*.png) */
   readonly sprite: string | null
+  /** 각성 영상 주소들 — 각성 모습을 켠 장수이고 영상이 있을 때만. 앞에 머물면 큰 그림이 움직인다 (awv.ts · 형 12-24) */
+  readonly loop?: readonly string[]
   /** 단련 배지 다음 줄 — 부른 쪽이 만든 HTML (단련터의 공 · 열전의 무기와 휘장) */
   readonly extra?: string
   /** 얼굴 메달 아래 표 (단련터 ▲ 공 남음 · 열전 진) — 비우면 없다 */
@@ -124,9 +127,11 @@ export function ringFaces(art: string, bust: string | undefined, awake: boolean)
  */
 export function ringCard(art: string, x: { readonly id: string; readonly name: string; readonly nameHtml: string; readonly from: string; readonly lv: number | null; readonly body: Hero | undefined; readonly awake: boolean }): RingHero {
   const body = x.body
+  const b = bustOf(x.id)
   return {
     id: x.id, name: x.name, nameHtml: x.nameHtml, from: nm(x.from), lv: x.lv,
-    ...ringFaces(art, bustOf(x.id), x.awake),
+    ...ringFaces(art, b, x.awake),
+    ...(x.awake && b !== undefined && AWAKEN_ART.has(b) && AWAKEN_LOOP.has(b) ? { loop: loopTakes(b).map((t) => art + t) } : {}),
     stats: body !== undefined ? STATS.map((s) => [STAT_NAME[s], body[s], STAT_DOES[s]] as const) : [],
     sprite: body !== undefined ? art + genArtOf(generalSprite({ ...body, ascended: x.awake, awakeningLook: x.awake })).file : null,
   }
@@ -245,6 +250,8 @@ export function mountRing(host: HTMLElement, o: RingOpts): RingHandle {
   let wheelAt = 0
   let shown = mod(pos)
   let bigShown = shown
+  /** 각성 영상을 얹어 본 앞 장수 (-1 = 아직) — 앞 장수가 ringLoopMs 머물면 한 번 */
+  let loopShown = -1
   let since = 0
   let attackAt: number | null = o.attack === true ? performance.now() : null
   let last = 0
@@ -347,6 +354,9 @@ export function mountRing(host: HTMLElement, o: RingOpts): RingHandle {
     pic.src = src
   }
 
+  /** 앞 장수의 각성 영상을 아직 안 얹었다 — 얹을 때까지 틀을 돈다 (저사양 · 움직임 줄이기는 정지 그림) */
+  const loopDue = (): boolean => loopShown !== shown && bigShown === shown && hs[shown]?.loop !== undefined && awvOk(host)
+
   /** 앞 장수가 바뀌면 정보 · 번호 · 위치 점을 곧바로, 큰 그림은 잠깐 머문 뒤에 */
   function showFront(now: number): void {
     const i = mod(Math.round(pos))
@@ -355,6 +365,8 @@ export function mountRing(host: HTMLElement, o: RingOpts): RingHandle {
     if (i !== shown) {
       shown = i
       since = now
+      loopShown = -1
+      awvDrop(host)
       attackAt = null
       info.innerHTML = infoHtml(h, o.text)
       if (count !== null) count.innerHTML = `<b>${i + 1}</b> / ${n}`
@@ -363,6 +375,10 @@ export function mountRing(host: HTMLElement, o: RingOpts): RingHandle {
       if (o.frontPicks === true && o.max === 1) { picked = [h.id]; attackAt = now; o.onPicked?.(h.id); paintPicked() }
     }
     if (bigShown !== shown && now - since >= R.ringBigMs) swapBig(h)
+    if (loopDue() && now - since >= R.ringLoopMs) {
+      loopShown = shown
+      if (pic !== null && !pic.hidden && h.loop !== undefined) awvPut(pic, h.loop)
+    }
   }
 
   function drawFight(now: number): void {
@@ -437,7 +453,7 @@ export function mountRing(host: HTMLElement, o: RingOpts): RingHandle {
     layout()
     showFront(t)
     drawFight(t)
-    if (moving || pos !== target || attackAt !== null || bigShown !== shown || leaning) { raf = requestAnimationFrame(tick); return }
+    if (moving || pos !== target || attackAt !== null || bigShown !== shown || leaning || loopDue()) { raf = requestAnimationFrame(tick); return }
     last = 0
     // 가만히 있을 땐 서기 숨 한 컷마다 한 번만 깬다 (rAF 를 계속 돌리지 않는다)
     // 계획이 있는 띠는 눈 깜빡임(blinkTime)을 놓치지 않게 그 반 박자마다 · 예전 띠는 서기 숨 한 컷마다
@@ -590,6 +606,7 @@ export function mountRing(host: HTMLElement, o: RingOpts): RingHandle {
     if (keys) window.removeEventListener('keydown', onKey)
     document.removeEventListener('visibilitychange', onVis)
     ro?.disconnect()
+    awvDrop(host)
   }
 
   // 처음 그림(ringHtml 이 넣어 둔 것)도 큰 판이 없으면 작은 판으로
@@ -635,6 +652,9 @@ const RING_CSS = `
 @S .hrg-hero { position: relative; flex: 1 1 auto; min-height: 42cqh; overflow: hidden; }
 @S .hrg-pic { position: absolute; left: 0; right: 0; bottom: 0; top: var(--hrg-toph, 0px); width: 100%; height: calc(100% - var(--hrg-toph, 0px)); object-fit: cover; object-position: 50% 12%; transition: opacity .18s; }
 @S .hrg-pic.swap { opacity: 0; }
+/* 각성 영상 — 큰 그림과 같은 자리에 얹혀, 돌기 시작하면 떠오른다 (awv.ts) */
+@S .hrg-hero > .awv-v { position: absolute; left: 0; right: 0; bottom: 0; top: var(--hrg-toph, 0px); width: 100%; height: calc(100% - var(--hrg-toph, 0px)); object-fit: cover; object-position: 50% 3%; opacity: 0; transition: opacity .35s; pointer-events: none; } /* 세로 영상(9:16)은 정지 초상보다 크게 잘린다 → 위쪽에 붙여 정수리가 안 잘리게 (12-24) */
+@S .hrg-hero > .awv-v.awv-on { opacity: 1; }
 @S .hrg-fade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(150% 100% at 50% 0%, #120f0c00 58%, #120f0cd0 84%, #120f0c 100%); }
 @S .hrg-info { position: absolute; left: 14px; bottom: 8px; width: min(52cqw, 300px); display: flex; flex-direction: column; align-items: flex-start; gap: .3em; z-index: 3; font-size: 12.5px; text-shadow: 0 1px 3px #000, 0 0 10px #000; }
 @S .hrg-from { color: #cbbd9f; font-size: 1.04em; }

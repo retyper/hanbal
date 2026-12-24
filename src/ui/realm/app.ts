@@ -713,6 +713,11 @@ const sqCls = (u: string | null): string => (u !== null && u.endsWith('.sq.mp4')
  * (형 11-08: "두 종류 다 나쁘지 않으니 두 개가 번갈아 나오도록")
  */
 const takeAttrs = (takes: readonly string[]): string => takes.length > 1 ? `src="${takes[0]}" data-takes="${takes.join('|')}"` : `src="${takes[0]}" loop`
+/** 이 장수의 각성 영상 주소들 — 각성 모습을 켰고 영상이 있을 때만 (awv.ts 로 정지 초상 위에 얹는 곳들) */
+const wakeLoopOf = (h: Hero | undefined): string[] | null => {
+  const bo = h !== undefined ? bustOf(h.id) : undefined
+  return h !== undefined && bo !== undefined && awakeningVisible(h) && AWAKEN_ART.has(bo) && AWAKEN_LOOP.has(bo) ? loopTakes(bo).map((t) => ART + t) : null
+}
 /**
  * 마을 안을 오갈 때의 카메라 — 지도(.map)를 그 고을 자리를 축으로 늘린다(tvdive 파고듦 · tvrise 물러남 · townview TOWN_CSS).
  * 저사양이면 지도를 늘리지 않고 막만 (메모리 mobile-gpu-layer-limit) · 고을이 없으면 아무것도 안 한다
@@ -909,7 +914,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   // 숨 쉬는 각성 영상 — 탭이 숨으면 멈추고 돌아오면 다시 (절대 규칙 4 · 배터리)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') playHomeCue()
-    for (const v of root.querySelectorAll<HTMLVideoElement>('video[loop]')) {
+    // 판이 여럿인 영상(data-takes)은 loop 가 없다 — 그것도 함께 멈춘다 (12-24: 둘째 판이 있는 장수만 숨은 탭에서 계속 돌았다)
+    for (const v of root.querySelectorAll<HTMLVideoElement>('video[loop], video[data-takes]')) {
       if (document.visibilityState === 'visible') void v.play().catch(() => undefined)
       else v.pause()
     }
@@ -4786,7 +4792,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }
     const back = (): void => { warOn = false; front = { kind: 'title' }; paint() }
     try {
-      if (openWar(root, r, aiOrders(r), { art: ART, practice: true, me: r.player, ding, warm: warmSfx, music: (k) => { if (k === 'war') music.war(); else music.result(k) }, done: back })) { warOn = true; music.war(); music.primeResults(); return }
+      if (openWar(root, r, aiOrders(r), { art: ART, practice: true, me: r.player, ding, warm: warmSfx, wakeLoop: (id) => wakeLoopOf(r.heroes[id]), music: (k) => { if (k === 'war') music.war(); else music.result(k) }, done: back })) { warOn = true; music.war(); music.primeResults(); return }
     } catch (e) { failNote(e) }
     goToast(tr('toast.noFight'))
   }
@@ -9955,7 +9961,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         }
         const startWar = (): void => {
           try {
-            if (openWar(root, prev, [...orders, ...ai], { art: ART, me: me(), ding, warm: warmSfx, music: (k) => { if (k === 'war') music.war(); else music.result(k) }, done: finish })) { warOn = true; music.war(); music.primeResults(); return }
+            if (openWar(root, prev, [...orders, ...ai], { art: ART, me: me(), ding, warm: warmSfx, wakeLoop: (id) => wakeLoopOf(prev.heroes[id]), music: (k) => { if (k === 'war') music.war(); else music.result(k) }, done: finish })) { warOn = true; music.war(); music.primeResults(); return }
           } catch (e) {
             failNote(e)
             return
