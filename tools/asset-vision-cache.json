@@ -3565,13 +3565,13 @@
  },
  "gen-budeul": {
   "schema": 2,
-  "sha1": "e53580e0b37af25920f413850f008870e773a99b",
+  "sha1": "17f48b5ce7327f456c16bd4f2334afe7035f65fe",
   "same": true,
   "confidence": 1,
   "problems": [],
   "model": "claude-code-self-review",
-  "note": "20칸 판과 새 여섯 칸을 직접 봄: 공격 12~17 을 서기의 다부진 몸·짧은 머리·가죽옷·짚 도롱이·부들 줄기로 다시 그림 · 단검 내리긋기 · 키와 발 줄이 서기와 같음",
-  "at": "2026-12-24"
+  "note": "맞음 18 · 쓰러짐 19 를 서기 칸 옆에 놓고 직접 봄: 같은 짧은 머리·가죽옷·짚 도롱이·부들 줄기 · 맞음의 키가 서기와 같아짐(전에는 1.3배) · 쓰러짐은 옆으로 누움",
+  "at": "2026-12-25"
  },
  "gen-byeol": {
   "schema": 2,
@@ -4405,13 +4405,13 @@
  },
  "gen-mulsae": {
   "schema": 2,
-  "sha1": "089e2e9b5fcdfebb640cc5e769f60c7e914a756b",
+  "sha1": "02401e221d4d33f98179853e399dc25e0483dab2",
   "same": true,
   "confidence": 1,
   "problems": [],
   "model": "claude-code-self-review",
-  "note": "20칸 판과 새 여섯 칸을 직접 봄(tools/out/vision-self · tools/out/h1224/mulsae-new/view.png): 공격 12~17 을 서기의 늘씬한 몸·올림머리·웃는 얼굴·푸른 저고리·흰 치마·샌들로 다시 그림 · 창 찌르기 · 창 자루 곧음 · 키와 발 줄이 서기와 같음 · 쓰러짐 19 의 옷 색은 그대로(따로 남은 흠)",
-  "at": "2026-12-24"
+  "note": "맞음 18 · 쓰러짐 19 를 서기 칸 옆에 놓고 직접 봄(tools/out/h1224/hf-view.png): 같은 얼굴·올림머리·푸른 저고리·흰 치마·샌들 · 맞음은 서기와 같은 키 · 쓰러짐은 옆으로 누움(창은 몸 곁) · 나머지 칸은 12-24 에 본 그대로",
+  "at": "2026-12-25"
  },
  "gen-musoe": {
   "schema": 2,
