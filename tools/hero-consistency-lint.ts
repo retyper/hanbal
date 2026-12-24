@@ -5,13 +5,14 @@
  *   … --all         기준선에 있는 것도 찍는다      … --update-baseline   지금 걸린 것을 기준선으로 적는다(사람이 보고 나서만)
  *   … --dump        잰 값을 JSON 으로 (기준 맞출 때)
  *
- * R1 같은 몸   서기 칸과 공격·맞음·버릇·일어남·쓰러짐 칸의 몸 색(옷)·머리 몫·몸 키가 같은 사람인가
- * R2 그린 몸만 열전 장수 그리는 코드가 코드로 지은 몸(mesh·rig)을 부르지 않는가
+ * R1 같은 몸   서기 칸과 공격·맞음·버릇·일어남·쓰러짐 칸의 몸 색(옷)·몸 키가 같은 사람인가
+ * (R2 그린 몸만 — 코드로 지은 몸은 12-24 에 걷어냈다. 그리는 길은 tests/hero-consistency.test.ts 가 skillBodySource 로 지킨다 · 린트에는 규칙이 없다)
  * R3 무기 차례 창은 내지르는 칸이 앞으로 뻗고 머리 위로 치켜든 칸이 없는가 · 활은 쏘는 칸에 활이 앞에 있는가
  * R4 승리 차림 비각성 승리 그림이 평소 초상보다 각성 초상에 더 가깝지 않은가
  * 기준값은 맨 아래 LIMIT — 근거(옛 사례 값 대 통과 사례 값)는 그 곁 주석과 tests/hero-consistency.test.ts.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { inflateSync } from 'node:zlib'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -36,12 +37,23 @@ export const LIMIT = {
   /** 불투명으로 치는 알파 · 무기처럼 가는 것을 걷어내는 열기 반지름(px · 칸 높이 160 기준 창대·활대·칼날이 빠진다) */
   alpha: 110, open: 4,
   /**
+   * 열기가 가는 목을 끊어 머리가 몸 덩이에서 떨어진 칸: 가장 큰 덩이 바로 위의 덩이를 몸에 합친다 —
+   * 크기가 몸 덩이의 joinShare 이상 · 세로 틈 joinGap px 이하 · 가로로 몸 덩이 한가운데를 덮을 때만(머리 위로 든 무기 날은 대개 옆으로 비껴 있다).
+   * 근거(12-25): 부들 칸 0 몸 덩이 y 51~154 → 17~154 · 공격 몸 키 1.269 → .971
+   */
+  joinShare: .1, joinGap: 10,
+  /**
    * R1 옷 색: 서기 칸과 몸 색 분포의 겹침(0~1 · 1 이 같음)의 묶음 가운데 값이 이보다 낮으면 다른 옷.
    * 근거(12-24): 옛 아로(덧 띠 공격) .717 · 맞음 .738 · 일어남 .73 → 걸림 / 지금 아로 .927 · 소서노 .897 · 해솔 .865 · 해비 .88 · 주몽 .918 · 아라 .94 · 버들 .812 → 통과.
-   * .74~.78 사이를 눈으로 본 여덟 가운데 뚜렷이 다른 옷은 셋이라(색만 바랜 판이 섞인다) 선을 .74 에 둔다
+   * .74~.78 사이를 눈으로 본 여덟 가운데 뚜렷이 다른 옷은 셋이라(색만 바랜 판이 섞인다) 선을 .74 에 둔다.
+   * 한계(12-25 머리를 몸 덩이에 합친 뒤): 머리·살 몫이 자세마다 달라 같은 옷이 .70~.74 로 걸리는 장수가 있다(각성 소금 과부 .708 · 비라 .735 · 압독 여왕 .737)
    */
   cloth: .74,
-  /** R1 몸 키: 묶음의 몸 키 가운데 값이 서기 칸의 이 배를 넘으면 다른 몸 (해솔 공격 1.03 · 버릇 1.09 통과 · 사람이 공격하며 키가 12% 넘게 커지지 않는다) */
+  /**
+   * R1 몸 키: 묶음의 몸 키 가운데 값이 서기 칸의 이 배를 넘으면 다른 몸 (사람이 공격하며 키가 12% 넘게 커지지 않는다).
+   * 아래쪽(작게 그려진 몸)은 판정하지 않는다 — 12-25 에 재 보니 낮춘 자세와 숫자로 안 갈린다: 형이 지적한 옛 그림의 공격 가운데 값이 부들 .912 · 물새 .967 · 각성 넷 .81~.87 인데
+   * 합격한 해비의 본 띠 공격 칸이 .72~.90(웅크려 찍는 자세) · 고쳐 그린 각성 무희 .932 다. 몸 넓이(√)로 재도 옛 부들 .87~.91 대 해비 .80~.92 로 겹친다. 작게 그려진 몸은 칸 그림 관문(asset-lint L8)과 눈 검수의 몫이다
+   */
   tall: 1.12,
   /**
    * R3 창: 닿는 칸의 앞 끝이 서기 칸보다 몸 키의 spearReach 넘게 더 나가야 한다 · 예비·휘두름·닿는 칸에서 창이 머리 위로 몸 키의 spearRaise 넘게 솟으면 내려찍기.
@@ -121,16 +133,14 @@ export function cellOf(sprite: string, frame: number, planCells = STRIP_CELLS): 
 export interface Measure {
   /** 불투명 화소 전체 상자(무기 포함) */
   box: { l: number; t: number; r: number; b: number }
-  /** 몸 덩이(가는 것을 걷어낸 가장 큰 덩이) 상자 · 키 · 가로 한가운데 */
-  body: { l: number; t: number; r: number; b: number }; bodyH: number; bodyW: number; cx: number
-  /** 머리 몫 = (정수리~턱) ÷ 몸 키 — 턱은 윗몸에서 가장 큰 살색 덩이(얼굴)의 아래 끝 · 얼굴을 못 찾으면 0 */
-  head: number
-  /** 머리 폭 몫 = 몸 덩이 꼭대기 22% 안에서 가장 넓은 줄 ÷ 몸 키 */
-  headW: number
-  /** 몸 덩이 색 분포(512 칸 · 합 1) · 몸통 띠(키의 30~65%)만의 색 분포 */
-  hist: Float32Array; torso: Float32Array
+  /** 몸 덩이(가는 것을 걷어낸 가장 큰 덩이 + 바로 위에 떨어진 머리 덩이) 상자 · 키 · 가로 한가운데 */
+  body: { l: number; t: number; r: number; b: number }; bodyH: number; cx: number
+  /** 몸 덩이 색 분포(512 칸 · 합 1) */
+  hist: Float32Array
   /** 무기가 머리 위로 솟은 px(몸 덩이 꼭대기 − 전체 상자 꼭대기) · 앞(오른쪽) 끝이 몸 한가운데에서 나간 px */
   raise: number; reach: number
+  /** 칸 지문 — 불투명 상자로 자른 화소의 해시. 같은 그림을 복사해 넣은 칸을 알아본다(칸 안에서 옮겨 놓은 것도 같다) */
+  print: string
 }
 const BINS = 8
 function boxFilter(src: Uint8Array, w: number, h: number, r: number, all: boolean): Uint8Array {
@@ -156,23 +166,35 @@ function boxFilter(src: Uint8Array, w: number, h: number, r: number, all: boolea
   }
   return out
 }
-function largestBlob(mask: Uint8Array, w: number, h: number): Uint8Array {
+/** 몸 덩이 — 가장 큰 덩이 + (있으면) 바로 위에 떨어진 머리 덩이 (LIMIT.joinShare · joinGap) */
+function bodyBlob(mask: Uint8Array, w: number, h: number): Uint8Array {
   const label = new Int32Array(w * h), stack: number[] = []
-  let best = 0, bestN = 0, next = 0
+  const blobs: { n: number; l: number; t: number; r: number; b: number }[] = [{ n: 0, l: 0, t: 0, r: 0, b: 0 }]
+  let best = 0
   for (let i = 0; i < w * h; i++) {
     if (!mask[i] || label[i]) continue
-    let n = 0; label[i] = ++next; stack.push(i)
+    const id = blobs.length, g = { n: 0, l: w, t: h, r: -1, b: -1 }
+    blobs.push(g); label[i] = id; stack.push(i)
     while (stack.length) {
-      const p = stack.pop()!, x = p % w, y = (p - x) / w; n++
-      if (x > 0 && mask[p - 1] && !label[p - 1]) { label[p - 1] = next; stack.push(p - 1) }
-      if (x < w - 1 && mask[p + 1] && !label[p + 1]) { label[p + 1] = next; stack.push(p + 1) }
-      if (y > 0 && mask[p - w] && !label[p - w]) { label[p - w] = next; stack.push(p - w) }
-      if (y < h - 1 && mask[p + w] && !label[p + w]) { label[p + w] = next; stack.push(p + w) }
+      const p = stack.pop()!, x = p % w, y = (p - x) / w; g.n++
+      if (x < g.l) g.l = x; if (x > g.r) g.r = x; if (y < g.t) g.t = y; if (y > g.b) g.b = y
+      if (x > 0 && mask[p - 1] && !label[p - 1]) { label[p - 1] = id; stack.push(p - 1) }
+      if (x < w - 1 && mask[p + 1] && !label[p + 1]) { label[p + 1] = id; stack.push(p + 1) }
+      if (y > 0 && mask[p - w] && !label[p - w]) { label[p - w] = id; stack.push(p - w) }
+      if (y < h - 1 && mask[p + w] && !label[p + w]) { label[p + w] = id; stack.push(p + w) }
     }
-    if (n > bestN) { bestN = n; best = next }
+    if (g.n > blobs[best]!.n) best = id
   }
   const out = new Uint8Array(w * h)
-  if (best) for (let i = 0; i < w * h; i++) if (label[i] === best) out[i] = 1
+  if (!best) return out
+  const main = blobs[best]!, mid = (main.l + main.r) / 2
+  let head = 0
+  for (let id = 1; id < blobs.length; id++) {
+    const g = blobs[id]!
+    if (id === best || g.n < main.n * LIMIT.joinShare || g.t >= main.t || main.t - g.b - 1 > LIMIT.joinGap || g.b >= (main.t + main.b) / 2 || g.l > mid || g.r < mid) continue
+    if (!head || g.n > blobs[head]!.n) head = id
+  }
+  for (let i = 0; i < w * h; i++) if (label[i] === best || (head && label[i] === head)) out[i] = 1
   return out
 }
 export function measureCell(c: Cell): Measure | null {
@@ -195,48 +217,27 @@ export function measureCell(c: Cell): Measure | null {
   }
   if (box.r < 0) return null
   const opened = boxFilter(boxFilter(mask, w, h, LIMIT.open, true), w, h, LIMIT.open, false)
-  const blob = largestBlob(opened, w, h)
-  const body = { l: w, t: h, r: -1, b: -1 }, rowW = new Int32Array(h)
+  const blob = bodyBlob(opened, w, h)
+  const body = { l: w, t: h, r: -1, b: -1 }
   let sumX = 0, n = 0
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (blob[y * w + x] && mask[y * w + x]) {
-    rowW[y]!++; sumX += x; n++
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (blob[y * w + x]) {
+    sumX += x; n++
     if (x < body.l) body.l = x; if (x > body.r) body.r = x; if (y < body.t) body.t = y; if (y > body.b) body.b = y
   }
   if (!n) return null
   const bodyH = body.b - body.t + 1
-  let headW = 0
-  for (let y = body.t; y <= body.t + Math.round(bodyH * .22); y++) if (rowW[y]! > headW) headW = rowW[y]!
-  // 얼굴: 몸 덩이 윗 55% 안의 살색 화소 가운데 가장 큰 덩이
-  const skin = new Uint8Array(w * h), lim = body.t + Math.round(bodyH * .55)
-  for (let y = body.t; y <= lim; y++) for (let x = body.l; x <= body.r; x++) {
-    const i = y * w + x; if (!blob[i] || !mask[i]) continue
-    const r = px[i * 4]!, g = px[i * 4 + 1]!, b = px[i * 4 + 2]!
-    if (r > 150 && g > 90 && r >= g + 18 && g > b && r - b >= 45 && r - b < 140) skin[i] = 1
-  }
-  const face = largestBlob(skin, w, h)
-  // 턱: 얼굴 덩이에서 가장 넓은 줄 아래로 폭이 그 절반 밑으로 잘록해지는 첫 줄(목) — 맨살 가슴·손이 이어져도 얼굴에서 끊는다
-  const faceW = new Int32Array(h)
-  let faceN = 0, faceTop = -1, faceBot = -1, wide = 0, wideY = -1
-  for (let y = body.t; y <= lim; y++) for (let x = body.l; x <= body.r; x++) if (face[y * w + x]) { faceW[y]!++; faceN++; if (faceTop < 0) faceTop = y; faceBot = y }
-  for (let y = faceTop; y >= 0 && y <= faceBot; y++) if (faceW[y]! > wide) { wide = faceW[y]!; wideY = y }
-  let chin = faceBot
-  for (let y = wideY + 1; wideY >= 0 && y <= faceBot; y++) if (faceW[y]! * 2 < wide) { chin = y - 1; break }
-  const head = faceN >= bodyH * bodyH * .004 ? (chin - body.t + 1) / bodyH : 0
-  const hist = new Float32Array(BINS ** 3), torso = new Float32Array(BINS ** 3)
-  const t0 = body.t + bodyH * .3, t1 = body.t + bodyH * .65
-  let tn = 0
+  const hist = new Float32Array(BINS ** 3)
   for (let y = body.t; y <= body.b; y++) for (let x = body.l; x <= body.r; x++) {
-    const i = y * w + x; if (!blob[i] || !mask[i]) continue
-    const k = (px[i * 4]! >> 5) * BINS * BINS + (px[i * 4 + 1]! >> 5) * BINS + (px[i * 4 + 2]! >> 5)
-    hist[k]!++
-    if (y >= t0 && y <= t1) { torso[k]!++; tn++ }
+    const i = y * w + x; if (!blob[i]) continue
+    hist[(px[i * 4]! >> 5) * BINS * BINS + (px[i * 4 + 1]! >> 5) * BINS + (px[i * 4 + 2]! >> 5)]!++
   }
-  for (let k = 0; k < hist.length; k++) { hist[k]! /= n; if (tn) torso[k]! /= tn }
+  for (let k = 0; k < hist.length; k++) hist[k]! /= n
   const cx = sumX / n
-  return { box, body, bodyH, bodyW: body.r - body.l + 1, cx, head, headW: headW / bodyH, hist, torso, raise: body.t - box.t, reach: box.r - cx }
+  const print = createHash('sha1').update(`${w}x${h}:`).update(px).digest('hex').slice(0, 16)
+  return { box, body, bodyH, cx, hist, raise: body.t - box.t, reach: box.r - cx, print }
 }
-/** 두 색 분포의 겹침 (0~1) — 이웃 밝기 칸으로 번진 것까지 치려고 한 번 부드럽게 한 뒤 겹친다 */
-export function overlap(a: Float32Array, b: Float32Array): number {
+/** 두 색 분포(합 1)의 겹침 (0~1 · 1 이 같음) — 칸마다 작은 쪽을 더한다. 그늘 한 단 차이를 봐주려면 넘기기 전에 soften 으로 퍼뜨린다 */
+export function overlap(a: ArrayLike<number>, b: ArrayLike<number>): number {
   let s = 0
   for (let k = 0; k < a.length; k++) s += Math.min(a[k]!, b[k]!)
   return s
@@ -274,7 +275,8 @@ export function usedCells(plan: IdlePlan | null, kit: Kit): UsedCells {
 }
 
 /* ───────────── 규칙 ───────────── */
-export interface Issue { hero: string; rule: 'R1' | 'R2' | 'R3' | 'R4'; what: string; value: number; limit: number; frame?: number; note: string }
+export type Rule = 'R1' | 'R3' | 'R4'
+export interface Issue { hero: string; rule: Rule; what: string; value: number; limit: number; frame?: number; note: string }
 const round = (v: number) => Math.round(v * 1000) / 1000
 const measureCache = new Map<string, Measure | null>()
 function measured(sprite: string, frame: number, cells: number): Measure | null {
@@ -286,7 +288,7 @@ function measured(sprite: string, frame: number, cells: number): Measure | null 
  * 잰 값 기억 (tools/out/hero-lint/cache.json) — 띠 650장을 풀어 재는 데 수십 초가 걸려, 그림 파일(크기·고친 때)·계획·무기가 같으면 지난 값을 쓴다.
  * 재는 법을 고치면 CACHE_VER 를 올린다. 없어도 된다(처음엔 다 잰다)
  */
-const CACHE_FILE = OUT + 'cache.json', CACHE_VER = 'm5'
+const CACHE_FILE = OUT + 'cache.json', CACHE_VER = 'm7'
 let rowCache: Record<string, unknown> | null = null, cacheDirty = false
 const fileSig = (f: string) => { try { const st = statSync(f); return `${st.size}.${Math.round(st.mtimeMs)}` } catch { return '-' } }
 function remembered<T>(what: string, sprite: string, plan: IdlePlan | null, kit: Kit, make: () => T): T {
@@ -294,24 +296,26 @@ function remembered<T>(what: string, sprite: string, plan: IdlePlan | null, kit:
     try { const j = JSON.parse(readFileSync(CACHE_FILE, 'utf8')); rowCache = j.ver === CACHE_VER ? j.rows : {} } catch { rowCache = {} }
     process.on('exit', () => { if (cacheDirty) try { mkdirSync(OUT, { recursive: true }); writeFileSync(CACHE_FILE, JSON.stringify({ ver: CACHE_VER, rows: rowCache })) } catch { /* 기억은 없어도 된다 */ } })
   }
-  const key = [what, STRIPS === GAME_STRIPS ? '' : STRIPS, sprite, kit, fileSig(`${STRIPS}gen-${sprite}.png`), fileSig(`${STRIPS}gen-${sprite}-x.png`), LIMIT.alpha, LIMIT.open, JSON.stringify(plan)].join('|')
+  const key = [what, STRIPS === GAME_STRIPS ? '' : STRIPS, sprite, kit, fileSig(`${STRIPS}gen-${sprite}.png`), fileSig(`${STRIPS}gen-${sprite}-x.png`), LIMIT.alpha, LIMIT.open, LIMIT.joinShare, LIMIT.joinGap, JSON.stringify(plan)].join('|')
   if (key in rowCache!) return rowCache![key] as T
   const v = make(); rowCache![key] = v; cacheDirty = true
   return v
 }
-export interface BodyRow { use: Use; role?: string; frame: number; cloth: number; torso: number; head: number; headW: number; tall: number; px: number; headRaw: number }
+/** print — 칸 지문(Measure.print) · dup — 서기 칸을 그대로 복사해 넣은 칸(자리 채움). 묶음의 가운데 값을 낼 때 dup 은 빼고, 지문이 같은 칸은 한 번만 센다 */
+export interface BodyRow { use: Use; role?: string; frame: number; cloth: number; tall: number; px: number; print: string; dup?: true }
 /** R1 재기 — 쓰는 칸마다 서기 칸(base 첫 칸)과의 차이 */
 export const sameBodyRows = (sprite: string, plan: IdlePlan | null, kit: Kit) => remembered('body', sprite, plan, kit, () => sameBodyRowsNow(sprite, plan, kit))
 function sameBodyRowsNow(sprite: string, plan: IdlePlan | null, kit: Kit): { rows: BodyRow[]; missing: number[] } {
   const u = usedCells(plan, kit), ref = measured(sprite, u.base[0]!, u.cells), rows: BodyRow[] = [], missing: number[] = []
   if (!ref) return { rows, missing: [u.base[0]!] }
-  const refH = soften(ref.hist), refT = soften(ref.torso), seen = new Set<number>()
+  const refH = soften(ref.hist), seen = new Set<number>()
+  const basePrints = new Set(u.base.map(f => measured(sprite, f, u.cells)?.print))
   for (const x of u.uses) {
     if (seen.has(x.frame) || u.base.includes(x.frame)) continue
     seen.add(x.frame)
     const m = measured(sprite, x.frame, u.cells)
     if (!m) { missing.push(x.frame); continue }
-    rows.push({ use: x.use, ...(x.role ? { role: x.role } : {}), frame: x.frame, cloth: round(overlap(refH, soften(m.hist))), torso: round(overlap(refT, soften(m.torso))), head: ref.head && m.head ? round(m.head / ref.head) : 0, headW: round(m.headW / ref.headW), tall: round(m.bodyH / ref.bodyH), px: m.bodyH, headRaw: round(m.head) })
+    rows.push({ use: x.use, ...(x.role ? { role: x.role } : {}), frame: x.frame, cloth: round(overlap(refH, soften(m.hist))), tall: round(m.bodyH / ref.bodyH), px: m.bodyH, print: m.print, ...(basePrints.has(m.print) ? { dup: true as const } : {}) })
   }
   return { rows, missing }
 }
@@ -326,7 +330,11 @@ export function checkSameBody(sprite: string, plan: IdlePlan | null, kit: Kit): 
   const misfit = companionMisfit(sprite, plan)
   if (misfit) return [{ hero: sprite, rule: 'R1', what: '덧 띠 칸 수', value: misfit, limit: 0, note: `덧 띠 그림 폭이 계획의 칸 수 ${plan!.cells - STRIP_CELLS} 로 안 나뉜다(${misfit}px 남음) — 게임이 칸을 어긋나게 잘라 그린다` }]
   for (const f of missing) out.push({ hero: sprite, rule: 'R1', what: '빈 칸', value: f, limit: 0, frame: f, note: `계획이 쓰는 칸 ${f} 의 그림이 없다` })
-  const group = (name: string, list: BodyRow[]) => {
+  const group = (name: string, all: BodyRow[]) => {
+    // 복사본은 빼고 잰다 — 서기 칸을 복사해 넣은 칸(옷 색 1 · 몸 키 1)과 같은 그림을 두 번 쓴 칸이 가운데 값을 끌어가 새로 그린 칸의 흠을 가린다. 남는 칸이 없으면 판정하지 않는다.
+    // 덧 띠에 본 띠 공격 칸(12~17)을 그대로 옮겨 둔 것은 빼지 않는다 — 그 장수의 진짜 공격 그림이다(해솔·소서노·아라 · 전 장수 덧 띠 칸의 788)
+    const once = new Set<string>()
+    const list = all.filter(r => !r.dup && !once.has(r.print) && once.add(r.print))
     if (!list.length) return
     // 한 묶음(공격·맞음…)의 가운데 값으로 판정한다 — 한 칸의 큰 자세 때문에 걸리지 않게
     const mid = (k: 'cloth' | 'tall') => { const v = list.map(r => r[k]).sort((a, b) => a - b); return v[Math.floor((v.length - 1) / 2)]! }
@@ -341,14 +349,6 @@ export function checkSameBody(sprite: string, plan: IdlePlan | null, kit: Kit): 
   return out
 }
 
-/**
- * 머리 몫 참고 값 (판정하지 않는다) — 선 자세 칸(몸 키가 서기의 .94~1.08)만 골라 (정수리~턱 ÷ 몸 키)가 서기 칸의 몇 배인가의 가운데 값.
- * 얼굴을 살색 덩이로 찾기 때문에 밝은 옷·맨살·수염에서 틀린다(해솔 .92 · 노을 .85 · 대가야 왕 .42 가 뒤섞인다) — 보고서에 낮은 차례로만 적는다
- */
-export function headShare(rows: BodyRow[]): number | null {
-  const up = rows.filter(r => r.use !== 'fall' && r.tall >= .94 && r.tall <= 1.08 && r.head > 0 && r.headRaw >= .12 && r.headRaw <= .5).map(r => r.head).sort((a, b) => a - b)
-  return up.length >= 2 ? up[Math.floor((up.length - 1) / 2)]! : null
-}
 export interface OrderRow { kit: Kit; measured: boolean; reach?: number; front?: number; raise?: number; raiseFrame?: number; contact?: number }
 /** R3 재기 — 창: 내지르는 칸이 서기보다 앞으로 나간 몫 · 예비·휘두름 칸에서 무기가 머리 위로 솟은 몫 / 활: 쏘는 칸이 앞으로 나간 몫 · 다른 무기는 안 잼 */
 export const weaponOrderRow = (sprite: string, plan: IdlePlan | null, kit: Kit) => remembered('order', sprite, plan, kit, () => weaponOrderRowNow(sprite, plan, kit))
@@ -376,18 +376,6 @@ export function checkWeaponOrder(sprite: string, plan: IdlePlan | null, kit: Kit
   return out
 }
 
-/** R2 — 열전 장수 그리는 코드가 코드로 지은 몸을 부르는 곳 (없어야 한다) */
-export function codeBodyUses(root = ROOT): string[] {
-  const hits: string[] = []
-  const walk = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { if (e.isDirectory()) walk(dir + e.name + '/'); else if (/\.ts$/.test(e.name)) scan(dir + e.name) } }
-  const scan = (file: string) => {
-    const lines = readFileSync(file, 'utf8').split('\n')
-    lines.forEach((line, i) => { if (/\b(drawSkillMesh|drawSkillRig|rigSkin)\b|skill-mesh(\.ts)?['"]/.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line)) hits.push(`${file.slice(root.length)}:${i + 1}`) })
-  }
-  walk(root + 'src/')
-  return hits
-}
-
 /* ───────────── R4 승리 그림 ───────────── */
 export interface VictoryRow { key: string; base: number; awake: number; lean: number }
 /** jpg 색 분포는 PIL 로 (CI 에 python3-pil 이 있다 · asset-lint 와 같은 길) — 못 돌리면 null (안 잼) */
@@ -411,7 +399,6 @@ function rememberedHists(files: string[]): Record<string, number[]> | null {
   }
   return Object.fromEntries(files.map(f => [f, had[key(f)]!]))
 }
-const ovl = (a: number[], b: number[]) => a.reduce((s, v, i) => s + Math.min(v, b[i]!), 0)
 /** 승리 그림마다 평소 초상·각성 초상과의 색 겹침(0~1) · only 를 주면 그 그림을 승리 그림으로 잰다(시험) */
 export function victoryRows(only?: Record<string, string>): VictoryRow[] | null {
   const dir = ROOT + 'public/realm/raid/ending/', bust = ROOT + 'public/realm/bust/', awaken = ROOT + 'public/realm/awaken/'
@@ -419,7 +406,7 @@ export function victoryRows(only?: Record<string, string>): VictoryRow[] | null 
   const todo = keys.filter(k => existsSync(bust + k + '.jpg') && existsSync(awaken + k + '.jpg'))
   const files = todo.flatMap(k => [only?.[k] ?? dir + `victory_${k}.jpg`, bust + k + '.jpg', awaken + k + '.jpg'])
   const h = rememberedHists(files); if (!h) return null
-  return todo.map((k, i) => { const v = h[files[i * 3]!]!, b = h[files[i * 3 + 1]!]!, a = h[files[i * 3 + 2]!]!; const base = round(ovl(v, b)), awake = round(ovl(v, a)); return { key: k, base, awake, lean: round(awake - base) } })
+  return todo.map((k, i) => { const v = h[files[i * 3]!]!, b = h[files[i * 3 + 1]!]!, a = h[files[i * 3 + 2]!]!; const base = round(overlap(v, b)), awake = round(overlap(v, a)); return { key: k, base, awake, lean: round(awake - base) } })
 }
 export const checkVictory = (rows: VictoryRow[]): Issue[] => rows.filter(r => r.lean > LIMIT.victory).map(r => ({ hero: r.key, rule: 'R4' as const, what: '승리 그림 차림', value: r.lean, limit: LIMIT.victory, note: `각성 초상과 색 겹침 ${r.awake} · 평소 초상과 색 겹침 ${r.base}` }))
 
@@ -444,18 +431,17 @@ export function playablePlan(sprite: string, plan: IdlePlan | null): IdlePlan | 
   const { attack, fall, quirk, breath, blink, hurt, rise, xGeom: _x, ...rest } = plan
   return { ...rest, cells: STRIP_CELLS, ...(attack && ok(attack.cells) ? { attack } : {}), ...(ok(fall) ? { fall: fall! } : {}), ...(ok(quirk) ? { quirk: quirk! } : {}), ...(ok(hurt) ? { hurt: hurt! } : {}), ...(ok(rise) ? { rise: rise! } : {}), ...(ok(breath) ? { breath: breath! } : {}), ...(blink !== undefined && blink < STRIP_CELLS ? { blink } : {}) }
 }
-export function lintAll(opts: { victory?: boolean } = {}): { issues: Issue[]; skipped: string[] } {
-  const issues: Issue[] = [], skipped: string[] = []
+export function lintAll(opts: { victory?: boolean } = {}): { issues: Issue[]; skipped: string[]; unmeasured: Rule[] } {
+  const issues: Issue[] = [], skipped: string[] = [], unmeasured: Rule[] = []
   for (const h of raidHeroes()) {
     const plan = playablePlan(h.sprite, h.plan)
     issues.push(...checkSameBody(h.sprite, plan, h.kit), ...checkWeaponOrder(h.sprite, plan, h.kit))
   }
-  for (const at of codeBodyUses()) issues.push({ hero: at, rule: 'R2', what: '코드로 지은 몸', value: 1, limit: 0, note: '열전 장수는 그린 칸으로만 그린다 (mesh·rig 호출이 남아 있다)' })
   if (opts.victory !== false) {
     const rows = victoryRows()
-    if (rows) issues.push(...checkVictory(rows)); else skipped.push('R4 승리 그림: 파이썬(PIL)을 못 돌려 안 잼')
-  }
-  return { issues, skipped }
+    if (rows) issues.push(...checkVictory(rows)); else { skipped.push('R4 승리 그림: 파이썬(PIL)을 못 돌려 안 잼'); unmeasured.push('R4') }
+  } else unmeasured.push('R4')
+  return { issues, skipped, unmeasured }
 }
 /**
  * 후보 띠 폴더(gen-<장수>.png · gen-<장수>-x.png)를 게임의 계획으로 잰다 — 넘기기 전 관문(tools/asset-check-dir.mjs)이 부른다.
@@ -465,21 +451,33 @@ export function lintStripDir(dir: string): Issue[] {
   const plans = HAEBI_IDLE.plans as Readonly<Record<string, IdlePlan>>, kits = KIT_BY_SPRITE as Readonly<Record<string, Kit>>
   const folder = dir.replace(/\\/g, '/').replace(/\/?$/, '/'), out: Issue[] = []
   const names = [...new Set(readdirSync(folder).map(f => /^gen-(.+?)(?:-x)?\.png$/.exec(f)).filter((m): m is RegExpExecArray => !!m && !m[0].includes('_hd')).map(m => m[1]!))]
-  STRIPS = folder; stripCache.clear(); measureCache.clear()
-  try {
+  inStripDir(folder, () => {
     for (const sprite of names) {
       if (!existsSync(`${folder}gen-${sprite}.png`)) continue
       const kit = kits[sprite] ?? kits[sprite.replace(/^aw[12]-/, '')], plan = playablePlan(sprite, plans[sprite] ?? null)
       out.push(...checkSameBody(sprite, plan, kit ?? 'sword'), ...(kit ? checkWeaponOrder(sprite, plan, kit) : []))
     }
-  } finally { STRIPS = GAME_STRIPS; stripCache.clear(); measureCache.clear() }
+  })
   return out
+}
+/** 띠 그림을 다른 폴더(끝이 / )에서 읽으며 fn 을 돌린다 — 후보 폴더 검사 · 옛 그림으로 기준 맞추기 */
+export function inStripDir<T>(folder: string, fn: () => T): T {
+  STRIPS = folder; stripCache.clear(); measureCache.clear()
+  try { return fn() } finally { STRIPS = GAME_STRIPS; stripCache.clear(); measureCache.clear() }
 }
 export const issueKey = (i: Issue) => `${i.rule}|${i.hero}|${i.what}`
 export function loadBaseline(): Set<string> {
   if (!existsSync(BASELINE)) return new Set()
   const j = JSON.parse(readFileSync(BASELINE, 'utf8')) as { known: Record<string, string[]> }
   return new Set(Object.entries(j.known).flatMap(([rule, list]) => list.map(x => `${rule}|${x}`)))
+}
+/**
+ * 기준선과 맞대기 — fresh: 기준선에 없는 새 위반 · stale: 기준선에만 남고 이제 안 걸리는 항목.
+ * 둘 다 실패다: stale 을 그냥 두면 고친 장수가 되돌아가도(다시 걸려도) 「알려진 위반」으로 지나간다. 못 잰 규칙(unmeasured)의 항목은 stale 로 치지 않는다
+ */
+export function againstBaseline(issues: readonly Issue[], known: ReadonlySet<string>, unmeasured: readonly Rule[] = []): { fresh: Issue[]; stale: string[] } {
+  const now = new Set(issues.map(issueKey))
+  return { fresh: issues.filter(i => !known.has(issueKey(i))), stale: [...known].filter(k => !now.has(k) && !unmeasured.some(r => k.startsWith(r + '|'))) }
 }
 
 /* ───────────── 확인 그림 ───────────── */
@@ -513,11 +511,13 @@ function main() {
     writeFileSync(OUT + 'dump.json', JSON.stringify({ rows, victory: victoryRows() }))
     console.log('잰 값:', OUT + 'dump.json'); return
   }
-  const { issues, skipped } = lintAll(), known = loadBaseline()
-  const fresh = issues.filter(i => !known.has(issueKey(i)))
+  const { issues, skipped, unmeasured } = lintAll(), known = loadBaseline()
+  const { fresh, stale } = againstBaseline(issues, known, unmeasured)
   if (arg.has('--update-baseline')) {
-    const by: Record<string, string[]> = { R1: [], R2: [], R3: [], R4: [] }
+    const by: Record<string, string[]> = { R1: [], R3: [], R4: [] }
     for (const i of issues) by[i.rule]!.push(`${i.hero}|${i.what}`)
+    // 못 잰 규칙의 옛 항목은 그대로 둔다
+    for (const k of known) { const [rule, ...rest] = k.split('|'); if (unmeasured.includes(rule as Rule)) by[rule!]!.push(rest.join('|')) }
     for (const k of Object.keys(by)) by[k] = [...new Set(by[k])].sort()
     writeFileSync(BASELINE, JSON.stringify({ note: '장수 한결같음 린트의 알려진 위반 — 새로 생기는 것만 막는다. 고친 장수는 여기서 지운다 (tools/hero-consistency-lint.ts --update-baseline)', known: by }, null, 1) + '\n')
     console.log(`기준선 적음: ${issues.length}`); return
@@ -525,15 +525,14 @@ function main() {
   const show = arg.has('--all') ? issues : fresh
   for (const i of show) console.log(`${i.hero} · ${i.rule} ${i.what} · ${i.value} · 기준 ${i.limit} · ${i.note}`)
   for (const s of skipped) console.log('안 잼 · ' + s)
-  const stale = [...known].filter(k => !issues.some(i => issueKey(i) === k))
-  if (stale.length) console.log(`기준선에만 있고 이제 안 걸리는 것 ${stale.length} (기준선에서 지울 것): ${stale.slice(0, 8).join(' , ')}${stale.length > 8 ? ' …' : ''}`)
+  for (const k of stale) console.log(`${k.split('|').join(' · ')} · 고쳐졌으니 기준선에서 지워라 (tools/hero-consistency-baseline.json · 그대로 두면 되돌아가도 못 막는다)`)
   if (arg.has('--report')) writeReport(issues, known, skipped)
-  console.log(`장수 ${raidHeroes().length} · 알려진 위반 ${issues.length - fresh.length} · 걸린 곳 ${fresh.length}`)
-  if (fresh.length) process.exitCode = 1
+  console.log(`장수 ${raidHeroes().length} · 알려진 위반 ${issues.length - fresh.length} · 걸린 곳 ${fresh.length} · 기준선에서 지울 것 ${stale.length}`)
+  if (fresh.length || stale.length) process.exitCode = 1
 }
 function writeReport(issues: Issue[], known: Set<string>, skipped: string[]) {
   const lines: string[] = ['# 장수 한결같음 린트 결과', '', `장수 띠 ${raidHeroes().length} · 걸린 곳 ${issues.length} (기준선 밖 ${issues.filter(i => !known.has(issueKey(i))).length})`, '']
-  for (const [rule, title] of [['R1', '같은 몸 (서기 칸과 다른 옷·등신·키)'], ['R2', '그린 몸만'], ['R3', '무기에 맞는 차례'], ['R4', '승리 그림 차림']] as const) {
+  for (const [rule, title] of [['R1', '같은 몸 (서기 칸과 다른 옷·키)'], ['R3', '무기에 맞는 차례'], ['R4', '승리 그림 차림']] as const) {
     const list = issues.filter(i => i.rule === rule).sort((a, b) => Math.abs(b.value - b.limit) - Math.abs(a.value - a.limit))
     lines.push(`## ${rule} ${title} — ${list.length}곳 · 장수 ${new Set(list.map(i => i.hero)).size}`, '')
     if (list.length) { lines.push('| 장수 | 무엇 | 잰 값 | 기준 | 풀이 |', '|---|---|---|---|---|'); for (const i of list) lines.push(`| ${i.hero} | ${i.what} | ${i.value} | ${i.limit} | ${i.note} |`); lines.push('') }
@@ -541,8 +540,6 @@ function writeReport(issues: Issue[], known: Set<string>, skipped: string[]) {
   if (skipped.length) lines.push('## 안 잰 것', '', ...skipped.map(s => '- ' + s), '')
   const heroes = raidHeroes(), unmeasured: Record<string, number> = {}
   for (const h of heroes) if (h.kit !== 'spear' && h.kit !== 'bow') unmeasured[h.kit] = (unmeasured[h.kit] ?? 0) + 1
-  const heads = heroes.map(h => ({ h, v: headShare(sameBodyRows(h.sprite, playablePlan(h.sprite, h.plan), h.kit).rows) })).filter((x): x is { h: Hero; v: number } => x.v !== null && x.v < .87).sort((a, b) => a.v - b.v)
-  lines.push('## 참고: 머리 몫 (판정 안 함 · 재는 법이 거칠다)', '', '선 자세 칸의 머리 몫이 서기 칸의 몇 배인가. 낮을수록 공격 칸의 머리가 작다(등신이 다르다). 밝은 옷·맨살·수염에서 틀리니 눈으로 볼 차례로만 쓴다.', '', heads.slice(0, 40).map(x => `${x.h.sprite} ${x.v}`).join(' · '), '')
   lines.push('## R3 안 잰 무기', '', Object.entries(unmeasured).map(([k, n]) => `${k} ${n}`).join(' · '), '')
   writeFileSync(OUT + 'report.md', lines.join('\n'))
   // 확인 그림: R1·R3 에서 심한 장수부터

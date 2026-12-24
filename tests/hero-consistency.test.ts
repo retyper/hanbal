@@ -2,12 +2,12 @@
  * 장수 한결같음 (형 12-24 「에셋은 검수를 한 상태여도 돌개나 노을 같은 거 못 잡아냈다면 테스트가 쓰레기」).
  * 그림 한 장이 아니라 「게임이 그 칸들을 어떻게 이어 쓰는가」를 잰다 — 재는 법·기준은 tools/hero-consistency-lint.ts.
  *  (1) 오늘 사람이 잡은 옛 사례가 걸린다 — 계획이 되돌아가면 깨진다
- *  (2) 지금 저장소는 기준선(tools/hero-consistency-baseline.json) 밖에서 걸린 곳 0 — 새로 생기는 것만 막는다
+ *  (2) 재는 법의 함정(목에서 끊긴 머리 · 복사해 넣은 칸 · 기준선에만 남은 항목)이 되돌아가지 않는다
+ * 전 장수를 도는 판정(기준선 밖 0 · 기준선에만 남은 것 0)은 npm run lint:assets 가 한다 — 여기서 또 돌리지 않는다
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
-import { checkSameBody, checkVictory, checkWeaponOrder, codeBodyUses, issueKey, lintAll, loadBaseline, raidHeroes, usedCells, victoryRows, LIMIT } from '../tools/hero-consistency-lint.ts'
+import { againstBaseline, cellOf, checkSameBody, checkVictory, checkWeaponOrder, measureCell, raidHeroes, sameBodyRows, usedCells, victoryRows, LIMIT, type Issue } from '../tools/hero-consistency-lint.ts'
 import { HAEBI_ANIM, HAEBI_IDLE } from '../src/tune/params.ts'
 import { attackRole } from '../src/raid/hero-motion.ts'
 import { skillBodySource, skillStripFrame } from '../src/raid/haebi-view.ts'
@@ -43,9 +43,24 @@ test('R1 같은 몸: 계획이 쓰는 칸을 게임과 같은 법으로 고른�
   assert.deepEqual(old.uses.filter(u => u.use === 'hurt').map(u => u.frame), [34, 35])
 })
 
-test('R2 그린 몸만: 열전 코드에 코드로 지은 몸(mesh·rig)을 부르는 곳이 없다', () => {
-  assert.deepEqual(codeBodyUses(), [])
-  assert.ok(!existsSync(new URL('../src/raid/skill-mesh.ts', import.meta.url)), 'skill-mesh.ts 는 걷어냈다')
+test('R1 같은 몸: 가는 목에서 끊긴 머리를 몸에 합쳐 잰다 (서기 칸은 머리 없는 키 · 공격 칸은 머리 있는 키로 재던 것)', () => {
+  // 부들 서기 칸 0: 그림은 y 17~154 인데 머리가 빠지면 몸 덩이가 y 51 에서 시작했다 → 공격 몸 키가 1.27 배로 나왔다
+  const idle = measureCell(cellOf('budeul', 0)!)!
+  assert.ok(idle.body.t - idle.box.t <= 4, `부들 서기 칸의 몸 덩이 꼭대기 ${idle.body.t} · 그림 꼭대기 ${idle.box.t}`)
+  for (const sprite of ['budeul', 'aw1-base-w-17-mahan-pearl-diver']) {
+    const attack = sameBodyRows(sprite, plans[sprite] ?? null, sprite === 'budeul' ? 'dagger' : 'spear').rows.filter(r => r.use === 'attack')
+    for (const r of attack) assert.ok(r.tall > .8 && r.tall < LIMIT.tall, `${sprite} 칸 ${r.frame} 몸 키 ${r.tall}`)
+  }
+})
+
+test('R1 같은 몸: 서기 칸을 복사해 넣은 칸은 빼고, 같은 그림을 두 번 쓴 칸은 한 번만 센다', () => {
+  // 해솔 덧 띠: 버릇 칸 22·23 은 서기 칸 0·1 의 복사 · 공격 칸 27 은 본 띠 칸 12 와 같은 그림
+  const { rows } = sameBodyRows('haesol', plans.haesol ?? null, 'spear'), at = (f: number) => rows.find(r => r.frame === f)!
+  assert.equal(at(22).dup, true); assert.equal(at(23).dup, true)
+  assert.equal(at(27).print, at(12).print); assert.ok(!at(27).dup, '본 띠 공격 칸을 옮겨 둔 것은 진짜 공격 그림이라 빼지 않는다')
+  // 버릇 묶음이 서기 칸 복사뿐이면 판정하지 않는다 — 옷이 다른 서기 칸 0 을 흉내 낼 수 없으니, 복사 칸만 버릇으로 쓰는 계획에서 버릇 항목이 안 나오는지 본다
+  const onlyCopies: IdlePlan = { cells: plans.haesol!.cells, base: [0, 1], hold: 2, quirk: [22, 23] }
+  assert.ok(!checkSameBody('haesol', onlyCopies, 'spear').some(i => i.what.startsWith('버릇')))
 })
 
 test('R2 그린 몸만: 그린 비기 칸이 없는 장수도 자기 띠 칸으로 비기를 그린다', () => {
@@ -93,9 +108,14 @@ test('R4 승리 그림 차림: 각성 초상을 승리 그림 자리에 놓으�
   assert.equal(checkVictory(victoryRows()!.filter(r => r.key === key)).length, 0, '지금 돌개 승리 그림')
 })
 
-test('지금 저장소: 기준선 밖에서 걸린 곳 0 (새로 생기는 것만 막는다)', () => {
-  const { issues } = lintAll(), known = loadBaseline()
-  const fresh = issues.filter(i => !known.has(issueKey(i)))
-  assert.deepEqual(fresh.map(i => `${i.hero} · ${i.rule} ${i.what} · ${i.value} (기준 ${i.limit})`), [])
+test('기준선: 새로 걸린 것도, 고쳐져서 기준선에만 남은 것도 실패로 친다', () => {
+  const issue = (hero: string, rule: Issue['rule'] = 'R1'): Issue => ({ hero, rule, what: '공격 옷 색', value: .5, limit: LIMIT.cloth, note: '' })
+  const known = new Set(['R1|가|공격 옷 색', 'R1|나|공격 옷 색', 'R4|다|공격 옷 색'])
+  const r = againstBaseline([issue('가'), issue('라')], known)
+  assert.deepEqual(r.fresh.map(i => i.hero), ['라'])
+  // 「나」는 고쳐졌다 — 기준선에 남겨 두면 다시 망가져도 알려진 위반으로 지나가므로 지우라고 실패시킨다
+  assert.deepEqual(r.stale, ['R1|나|공격 옷 색', 'R4|다|공격 옷 색'])
+  // 못 잰 규칙(파이썬이 없어 R4 를 안 잰 판)의 항목은 고쳐진 것으로 치지 않는다
+  assert.deepEqual(againstBaseline([issue('가'), issue('나')], known, ['R4']), { fresh: [], stale: [] })
   assert.ok(raidHeroes().length >= 300, '열전 장수 띠를 다 돈다')
 })

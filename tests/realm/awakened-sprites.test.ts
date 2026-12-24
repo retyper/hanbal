@@ -10,6 +10,18 @@ import { idlePlan, usesCompanion } from '../../src/raid/hero-idle.ts'
 const REROUTED_1224=new Set(['base-g-17-saro-isageum','aw1-areum','aw1-bakdal','aw1-base-g-57-bihwa-neup','aw1-base-w-06-buyeo-huntress','aw1-base-w-08-mahan-warrior','aw1-base-w-102-garak-dana','aw1-base-w-29-golpo-janmul','aw1-base-w-48-mujin-mudeung','aw1-base-w-61-iseo-sinae','aw1-base-w-71-yeonna-neoul','aw1-beomi','aw1-dokmudeom','aw1-goeun','aw1-yucheongan','base-g-08-veteran','base-g-22-ungcheon-gomnae','base-g-27-maek-maekdol','base-g-30-gwanna-soemoe','base-g-32-uga-sodu','base-g-51-biryuna-mulgyeol','base-g-54-mokji-mahan','base-g-55-saro-bakdal','base-g-57-bihwa-neup','base-g-61-heomcheuk-bawi','base-g-62-gammun-gamnamu','base-g-63-heomcheuk-beogeum','base-g-67-gosaburi-buri','base-g-68-baekje-onnuri','base-g-68-mujin-bitgoeul','base-g-84-wander-seoneul','base-w-08-mahan-warrior','base-w-10-pirate-captain','base-w-102-garak-dana','base-w-12-court-dancer','base-w-13-young-archer','base-w-14-feast-spy','base-w-17-mahan-pearl-diver','base-w-18-jinhan-salt-widow','base-w-22-dongye-tiger-huntress','base-w-24-apdok-queen','base-w-26-iseo-tomboy-general','base-w-27-mokji-jinha','base-w-29-golpo-janmul','base-w-39-gosaburi-galmae','base-w-40-mujin-munui','base-w-41-hwanna-beodeul','base-w-43-uga-nuri','base-w-46-geonma-maru','base-w-48-mujin-mudeung','base-w-53-hwanna-gabi','base-w-61-iseo-sinae','base-w-64-miri-dallae','base-w-71-yeonna-neoul','base-w-72-eumjeup-beol','base-w-75-daegaya-soemoe','base-w-76-gampyeong-baetsagong','base-w-79-yangmaek-solmae','base-w-80-usan-gangchi','base-w-81-byeokjin-byeolbit'])
 const samePlan=(key:string,base:string,plan:unknown,basePlan:unknown)=>{if(!REROUTED_1224.has(key)&&!REROUTED_1224.has(base))assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)}
 
+test('12-24 에 덧 띠 칸을 뺀 띠는 지금도 덧 띠 묶음 하나 이상을 안 쓴다 (짝과 계획이 달라도 되는 까닭이 그대로다)',()=>{
+  // 목록에 있다는 것만으로 면제하지 않는다 — 공격·버릇·맞음·일어남·쓰러짐을 다시 모두 덧 띠 칸(20 이상)으로 그리는 띠는 이 목록에서 빼고 짝과 같은 계획으로 돌아가야 한다.
+  // 「공격을 본 띠 칸으로만」은 60 가운데 48 만 맞다 — 열둘(해적 두목 · 무등 · 가비 …)은 공격은 덧 띠 그대로 두고 버릇·맞음·일어남 쪽을 뺐다
+  const onCompanion=(cells:readonly number[]|undefined)=>!!cells&&cells.some(c=>c>=20)
+  for(const key of REROUTED_1224){
+    const plan=idlePlan(`anim-px/gen-${key}.png`)
+    assert.ok(plan!==null,`${key}: 계획 줄`)
+    const groups=[plan.attack?.cells,plan.quirk,plan.hurt,plan.rise,plan.fall]
+    assert.ok(groups.some(g=>!onCompanion(g)),`${key}: 다섯 묶음을 모두 덧 띠로 그린다 — 목록에서 빼라`)
+  }
+})
+
 const hero=(id:string,ascended?:boolean)=>({id,...(ascended===undefined?{}:{ascended}),look:'w' as const,traits:[],mu:5,tong:5,ryak:5,chi:5,deok:5})
 
 test('awakening switches only installed variants and preserves every base/alias fallback',()=>{
