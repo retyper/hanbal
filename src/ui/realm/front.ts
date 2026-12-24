@@ -1010,11 +1010,9 @@ export const FRONT_CSS = `
 @media (max-width:520px) { .ap .boards .bcards { grid-template-columns:1fr; } }
 /* ── 형 12-16 「캠페인이랑 자유게임 선택하는거 너무 밋밋하게 등장함」: 두 유물이 어둠에서 차례로 떠오른다 · 뒤에 빛무리 · 고르면 다른 쪽은 물러나고 고른 쪽이 다가온다 */
 .ap .front.boards.modes { isolation: isolate; }
-.ap .front.boards.modes::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse 60% 55% at 50% 58%, #4a32144d, transparent 80%); animation: mdark 1.2s ease-out both; }
-.ap .front.boards.modes::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
-  background-image: radial-gradient(1.5px 1.5px at 12% 80%, #ffcf7a, transparent), radial-gradient(1px 1px at 30% 90%, #ffd98f, transparent), radial-gradient(1.5px 1.5px at 55% 85%, #ffbe5c, transparent), radial-gradient(1px 1px at 72% 95%, #ffe0a0, transparent), radial-gradient(1.5px 1.5px at 88% 82%, #ffc46a, transparent);
-  background-size: 100% 100%; animation: members 9s linear infinite; }
+/* 형 12-24 「뒤에 노란 큰 네모가 둥실 올라간다 · 까만 배경에 상단바는 또 포함 안 되면서」: 화면 가득한 빛무리 겹(::before)과 통째로 떠오르던 불티 겹(::after)을 뺐다 —
+   넓은 겹이 띠 지며 네모로 보였고, 불투명한 위 띠만 따로 놀았다. 빛은 유물마다의 둥근 빛무리(.bmart::before)만 남긴다 · 위 띠는 바탕과 한 장 */
+.ap .front.boards.modes .fhead { background: none; }
 .ap .front.boards.modes .fhead h2 { animation: mtitle .9s cubic-bezier(.2, .9, .3, 1) both; }
 .ap .boards .bmode { animation: mrise 1.1s cubic-bezier(.2, .9, .3, 1) .15s backwards; transition: opacity .4s ease, transform .5s cubic-bezier(.2, .9, .3, 1), filter .4s ease; }
 .ap .boards .bmode.free { animation-delay: .45s; }
@@ -1029,10 +1027,8 @@ export const FRONT_CSS = `
 .ap .boards .bmodes.pick-free .bmode.free { transform: translateX(-25%) scale(1.08); }
 @keyframes mrise { 0% { opacity: 0; transform: translateY(46px) scale(.9); filter: brightness(0) blur(8px); } 55% { opacity: 1; filter: brightness(1.35) blur(0); } 100% { opacity: 1; transform: none; filter: none; } }
 @keyframes mtitle { from { opacity: 0; letter-spacing: .5em; filter: blur(4px); } to { opacity: 1; filter: none; } }
-@keyframes mdark { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mglow { from { opacity: .55; transform: scale(.94); } to { opacity: 1; transform: scale(1.06); } }
 @keyframes mfade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes members { from { transform: translateY(0); opacity: .0; } 15% { opacity: .55; } 85% { opacity: .55; } to { transform: translateY(-70vh); opacity: 0; } }
 /* ── 형 12-16 「시나리오 고를때도 하나하나 연출 · 대충 웹페이지 처럼 리스트하지 말고」: 장마다 세로로 긴 그림 카드가 옆으로 늘어서 하나씩 올라온다 · 올리면 들리고 그림이 다가온다 */
 .ap .boards:not(.modes) .bcards { display: flex; gap: clamp(10px, 1.6vw, 22px); overflow-x: auto; overflow-y: visible; scroll-snap-type: x proximity; padding: 14px 6px 22px; margin-top: clamp(4px, 1.5vh, 16px); scrollbar-width: thin; scrollbar-color: #8a6a3a transparent; }
 .ap .boards:not(.modes) .bcard { position: relative; flex: 0 0 clamp(168px, 21vw, 260px); height: clamp(230px, 62vh, 460px); display: block; padding: 0; border: 0; border-radius: 4px; overflow: hidden; scroll-snap-align: start; background: #0c0a08;
@@ -1066,7 +1062,7 @@ export const FRONT_CSS = `
 }
 @keyframes ccin { 0% { opacity: 0; transform: translateY(60px) rotateX(18deg); filter: brightness(0); } 60% { opacity: 1; filter: brightness(1.25); } 100% { opacity: 1; transform: none; filter: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .ap .front.boards.modes::after, .ap .boards .bmart::before { animation: none; }
+  .ap .boards .bmart::before { animation: none; }
   .ap .boards .bmode, .ap .boards:not(.modes) .bcard { animation-duration: .01s; animation-delay: 0s; }
 }
 .ap .prologue .pgoal .gl .gch, .ap .front .pgoal .gl .gch { display: block; font-size: clamp(15px, 1.8vw, 18px); letter-spacing: .12em; color: #8a5a2a; margin-bottom: 10px; }
