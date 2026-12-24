@@ -4414,11 +4414,12 @@
  },
  "gen-noeul": {
   "schema": 2,
-  "sha1": "19838fa6629f9792301f50cf5f1adf07dc4f0755",
+  "sha1": "202e8b61d7cd2e3d95ece2bbe33e802ba078cd74",
   "same": true,
-  "confidence": 0.6,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
+  "model": "claude-code-self-review",
+  "note": "20칸 판을 직접 봄(tools/out/h1224/noeul-board.png): 공격 12~17 을 서기 비율(머리 크기·다리 길이·키 138px·발 줄 153)로 다시 그린 칸 · 서기·걷기와 같은 얼굴·땋은 머리·주황 저고리·화살통 · 팔 둘 손 둘 · 시위·화살은 코드로 그려 넣음 · 맞음 18 쓰러짐 19 는 그대로",
   "fallRule": true,
   "fall": {
    "pass": true,
@@ -4434,7 +4435,7 @@
     "line_hidden": 0
    }
   },
-  "at": "2026-12-13"
+  "at": "2026-12-24"
  },
  "gen-nuri": {
   "schema": 2,
