@@ -180,7 +180,7 @@ export const HIRE_LINE_EN: Readonly<Record<string, string>> = {
   'sr-jinji-1': "Even the tigers of Tohamsan backed off at the sight of my spear. I'll clear the foes ahead.",
   // 떠돌이
   'wander-01': "Life has taught me a well-fed house quarrels less. I'll set down my salt sacks and sow seed in this land.", // 다솜 · 원숙한 소금 장수
-  'wander-02': "Ha! Everyone who looked down on my flower name came to regret it. Pay up and I'll put one right between their eyes!", // 매화 · 쾌활한 셈꾼 궁수
+  'wander-02': "Ha! Everyone who looked down on my flower name came to regret it. Pay up and I'll put one between your enemy's eyes!", // 매화 · 쾌활한 셈꾼 궁수
   'wander-03': "One dance opens a gate faster than any sword… and hard hearts? I'll melt those away, nice and slow.", // 나리 · 애교 많은 춤꾼
   'wander-04': 'The deal is struck. Until the day our paths part, this dagger will never point your way.', // 소리 · 차가운 자객
   'wander-05': "I have a habit of counting every last grain. I'll sleep with the granary key held tight to my chest.", // 버들 · 수줍은 살림꾼

@@ -114,7 +114,7 @@ export const WOO_MAHAN_EN: Readonly<Record<string, WooBundle>> = {
         "slight": "You would toy with my years and my dignity with that shallow tongue!……Then lock the cell door forever!"
       },
       "yield": {
-        "agreed": "……Very well. Your vessel looks large enough to hold Mahan. I will lend you my keen eye and my wisdom.",
+        "agreed": "……Very well. You look great enough to hold all of Mahan. I will lend you my keen eye and my wisdom.",
         "refused": "……Earlier I shook my head for a queen's dignity, but in your back as you turned away, I saw the light of a new age."
       },
       "notYet": "……Your eyes are truly clear. But the night is still too short to shed the heavy robes of a league's leader. Come again."
@@ -136,7 +136,7 @@ export const WOO_MAHAN_EN: Readonly<Record<string, WooBundle>> = {
       "gain": [
         "I have quietly sent {grain} so your household will not want. ……Accept it without a second thought.",
         "Why spare wealth to win a rare person? ……I will add another {grain} to raise the price of your name.",
-        "I will open the storehouses of the Asan Bay harbors and give you another {grain}. ……My heart is this generous, so simply nod."
+        "I will open the granaries of the Asan Bay harbors and give you another {grain}. ……My heart is this generous, so simply nod."
       ],
       "fear": [
         "(Takes a bronze mirror from her robe and holds it up to the captive's haggard face) ……I fear the shadow in this mirror may not live past today.",
@@ -185,10 +185,10 @@ export const WOO_MAHAN_EN: Readonly<Record<string, WooBundle>> = {
       ],
       "rage": {
         "insult": "You haggle over a scholar's neck as if over pigs and dogs! Out of my sight at once!",
-        "slight": "You think your clumsy patter can work the mind of Eureum? Did you take me for so easy a mark!"
+        "slight": "You think your clumsy patter can play Eureum for a fool? Did you take me for so easy a mark!"
       },
       "yield": {
-        "agreed": "Hmm… your vessel is ample enough to hold my schemes. When I leave this cell next season, let us lay out a new board.",
+        "agreed": "Hmm… you are big enough to make good use of my schemes. When I leave this cell next season, let us lay out a new board.",
         "refused": "Just now I shook my head to save face…… but on careful reckoning, taking your hand is the natural course."
       },
       "notYet": "I have written your intent deep in my bamboo slips. But it is not yet time to straighten my robes and change sides."
@@ -336,16 +336,16 @@ export const WOO_MAHAN_EN: Readonly<Record<string, WooBundle>> = {
         "slight": "You think to coax me with clumsy pity? Do my eyes look so dim to you? Get out!"
       },
       "yield": {
-        "agreed": "I have seen how great your vessel is. When the cell opens next season, I will make your lands and granaries flourish.",
+        "agreed": "I have seen how great a heart you have. When the cell opens next season, I will make your lands and granaries flourish.",
         "refused": "Just now my pride shook my head…… but weighing it again, joining hands with you is the high road."
       },
-      "notYet": "Your offer is tempting, I admit. But the time to move my feet is not yet ripe."
+      "notYet": "Your offer is tempting, I admit. But the time for me to move is not yet ripe."
     },
     "speak": {
       "lord": "Let me go to the cell. Winning a person is worth more than winning a hundred fields, so leave it to me.",
       "soothe": [
         "The chill in this cell is no small thing. Wrap yourself in this fur and drink some warm rice tea first.",
-        "It troubles me to keep timber as fine as you locked in a place like this. Are you hurt anywhere?",
+        "It troubles me to keep someone as fine as you locked in a place like this. Are you hurt anywhere?",
         "We wish to welcome you not as a prisoner but as a comrade. Trust my sincerity and set your worries down."
       ],
       "cause": {
@@ -358,7 +358,7 @@ export const WOO_MAHAN_EN: Readonly<Record<string, WooBundle>> = {
       "gain": [
         "I have not come empty-handed. I will open our granary now and send {grain} to your house.",
         "Nothing is too dear next to your worth. I will add another {grain}, so come with us.",
-        "{grain}, along with rich land and laborers. Build great things on a full household."
+        "{grain}, along with rich land and laborers. With a full house behind you, set your hand to great things."
       ],
       "fear": [
         "(Snaps the scroll in her hand shut and looks down coldly) Striking your name from my ledger takes but a moment.",
@@ -377,7 +377,7 @@ export const WOO_MAHAN_EN: Readonly<Record<string, WooBundle>> = {
       "open": {
         "pride": "They took my iron hammer, but my two fists are still here. If you think you can break this Big Stone, go ahead and try.",
         "long": "The salt wind must be blowing into Asan Bay by now. I miss that bowl of makgeolli after swinging the heavy hammer.",
-        "hurt": "I held off enemies on every side to guard Mokji's fence, yet now that I'm caught, the so-called league leader won't even show a face.",
+        "hurt": "I held off enemies on every side to guard Mokji's fence, yet now that I'm caught, the so-called league leader hasn't even shown its face.",
         "greed": "A body this big needs three measures of grain a day. All you give me is thin gruel. I'm starving.",
         "fear": "I only ever swung a hammer, so dying shut in a tight cell scares me most. Don't choke me. Open a way out."
       },

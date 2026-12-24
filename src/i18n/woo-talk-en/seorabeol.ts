@@ -61,8 +61,8 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "So your household does not go hungry, I will first send {grain}. Take it as a token of my goodwill.",
-        "I will add {grain} more to fill your village's storehouse. Does filling the people's bellies not come first?",
-        "I will freely give {grain} yet again. Trust me and come out, and you will live in plenty all your days."
+        "I will add another {grain} to fill your village's granary. Does filling the people's bellies not come first?",
+        "I will freely give another {grain}. Trust me and come out, and you will live in plenty all your days."
       ],
       "fear": [
         "(Lowers the hand from the chest and quietly grips the curved jade necklace) Do not take lightly the armies of Seorabeol behind my smile.",
@@ -85,19 +85,19 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
         "greed": "The seams of my hemp coat have all worn through. I cannot tell whether the village has firewood and food enough for this winter.",
         "fear": "Through my narrowed eyes, shadows flicker on every side. When this night passes, will my lifeline be cut as well?"
       },
-      "kin": "My {rel}, {kin}, is in your grip? Then my reckoning went wrong right there. Do not lay a finger on that one.",
+      "kin": "My {rel}, {kin}, is in your grip? Then my reckoning went wrong right there. Do not lay a finger on them.",
       "grudge": "The face that shamed me last time comes again. I have carved your rudeness into every pebble in my pouch.",
       "hit": {
         "soothe": "You show such care to a suspicious old man that even my tightly shut heart softens on its own.",
         "cause": "However I roll the pebbles in my pouch and count, you are right. No one can prop up a leaning house by force.",
         "gain": "That much food would fill the hungry bellies of Yangsan and more. Seeking real gain is a village head's duty.",
-        "fear": "One must be alive to make the next move. Your edge has scattered all my sums, so I will follow your will.",
+        "fear": "One must be alive to make the next move. Your edge has scattered all my sums, so I will do as you ask.",
         "bond": "Ties of blood and home cannot be cut by arithmetic alone. Your words have moved me."
       },
       "miss": {
         "soothe": "Behind sweet words there always hides a sharp intent. I am too old to fall for such thin warmth.",
-        "cause": "Your reckoning knows one and not two. The tide of the world turns over like the back of a hand.",
-        "gain": "Get your nose hooked on a few grains today, and how do you pay for it later? Take it and go.",
+        "cause": "Your reckoning sees only half the board. The tide of the world can flip as fast as a hand turns over.",
+        "gain": "Let a few grains lead you by the nose today, and how do you pay for it later? Take them back and go.",
         "fear": "I am a mountain greybeard with birch bark bound round my head. Do you think a grim show will open my mouth?",
         "bond": "I can see you mean to use old ties to fill your own purse. Public and private must be kept apart."
       },
@@ -128,15 +128,15 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
       ],
       "cause": {
         "fallen": "The game is already over for {nation}. Clinging to a dead board is folly.",
-        "alone": "Through {jail} I have rolled my pebbles, and no troops are coming to save you from anywhere.",
+        "alone": "Through {jail} I have rolled my pebbles, and nowhere do they show troops coming to save you.",
         "alive": "{nation} can barely look after itself and has written you off as a discarded stone. Is it not right to set up a new board?",
         "again": "Weigh the gains and losses coldly. Where you should stand, for yourself and your people, the answer is already plain.",
         "third": "There is no reason to hesitate any longer. Is choosing the reasonable road not how a wise person acts?"
       },
       "gain": [
         "I do not move people with empty words. I have already counted out {grain} for you, so take it.",
-        "Having weighed your worth, I will add {grain} more. No one else will treat you this well.",
-        "Lastly, I will add {grain} to fill your storehouse to the brim. The sums are exact, so trust them and follow."
+        "Having weighed your worth, I will add another {grain}. No one else will treat you this well.",
+        "Lastly, I will add {grain} to fill your granary to the brim. The sums are exact, so trust them and follow."
       ],
       "fear": [
         "(Strikes the floor with the tip of the feathered wooden staff, a sharp crack) The count of my patience is nearly done.",
@@ -159,7 +159,7 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
         "greed": "War came just before the harvest. I worry the village children won't have even millet gruel this winter.",
         "fear": "Heh, I thought I'd lived through every hard season, yet I fear these old bones will crack on this cold cell floor."
       },
-      "kin": "My dear {rel}, {kin}, is in your hands? This old man's insides are melting away with worry.",
+      "kin": "My dear {rel}, {kin}, is in your hands? This old man is sick with worry.",
       "grudge": "Aren't you the one who spouted insolence before an old man last time? Hard as the world may be, I don't trade words with those who can't respect their elders.",
       "hit": {
         "soothe": "So the young still know how to honor the old. One warm word from you, and my frozen insides melt away.",
@@ -209,8 +209,8 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "A full belly opens the mind. First I'll give you {grain}, hearty and fragrant, to share with your household.",
-        "I'll add {grain} more, well ripened. Your village's storehouse will never run dry.",
-        "Counting even my treasured seed stock, I'll add {grain} again. Isn't that fair reward for your sweat?"
+        "I'll add another {grain}, well ripened. Your village's granary will never run dry.",
+        "Counting even my treasured seed stock, I'll add another {grain}. Isn't that fair reward for your sweat?"
       ],
       "fear": [
         "(Brings the bent cane hung with millet ears down hard on the cell bars) Don't take an old man for soft just because he smiles.",
@@ -239,13 +239,13 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
         "soothe": "Such warm treatment for a wild mountain man. My heart, raging like an angry tiger, is easing.",
         "cause": "When the mountain crumbles, even beasts move to another valley. Hearing you, I know where my road leads.",
         "gain": "That much food will carry my mountain folk through winter. I'll swallow my pride and do as you say.",
-        "fear": "The strong bend the weak, that's the law of the mountain. Your fierce force has broken my spite. My life is yours.",
+        "fear": "The strong bend the weak, that's the law of the mountain. Your fierce force has broken my defiance. My life is yours.",
         "bond": "Ties of blood and home are tougher than tiger hide. Your words have shaken me."
       },
       "miss": {
         "soothe": "I'm no dog to be tamed with soft coaxing! Don't forget I am the fierce tiger of Jinji!",
         "cause": "I know nothing of the tangled reasoning of you lowlanders! It isn't over until my spearhead breaks!",
-        "gain": "Toss me a few sacks of grain and order me around like a hunting dog? The tiger fang at my throat would shame me to take it!",
+        "gain": "Toss me a few sacks of grain and order me around like a hunting dog? I'd shame the tiger fang at my throat if I took it!",
         "fear": "Whose blood do you think that feeble show will chill? You think glaring will make me so much as twitch an eyebrow?",
         "bond": "Don't dull a fighter's resolve by dragging up old ties! On the battlefield there is only spear and shield!"
       },
@@ -270,7 +270,7 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
     "speak": {
       "lord": "Breaking that fierce one takes a tiger's force. I'll go to the cell myself and bring that spirit down.",
       "soothe": [
-        "Your beard has grown shaggy. You're worn out from hard fighting, so catch your breath first.",
+        "You've grown shaggy and unkempt. You're worn out from hard fighting, so catch your breath first.",
         "I grew up tumbling through the hills too, and I know your weariness. Let me wrap your cold shoulders in this white tiger cloak.",
         "A warrior knows a warrior. Forget old grudges. Won't you come rule the hills and plains with me?"
       ],
@@ -283,8 +283,8 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "Mountain folk don't make empty promises. I'll put out {grain} first, so fill your belly.",
-        "I'll add {grain} more to cover your men's share as well. Take my generous offer.",
-        "Lastly, I'll add {grain} again. Follow me and you'll never go hungry in your life."
+        "I'll add another {grain} to cover your men's share as well. Take my generous offer.",
+        "Lastly, I'll add another {grain}. Follow me and you'll never go hungry in your life."
       ],
       "fear": [
         "(Swings the long spear down from the shoulder and slams it upright on the floor) See this tiger hide from my kill? Your life is in my hands too.",
@@ -307,13 +307,13 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
         "greed": "Clutching a hungry belly under the night dew can last only so long. I fear our village's winter stores have run out.",
         "fear": "I thought darkness was my friend, but the darkness of this underground cell, where not a ray of light falls, is choking me."
       },
-      "kin": "My {rel}, {kin}, whom I tried to protect even in the dark, is in your hands? I beg you, do not frighten that one.",
+      "kin": "My {rel}, {kin}, whom I tried to protect even in the dark, is in your hands? I beg you, do not frighten them.",
       "grudge": "Those are the footsteps that grated on my keen ears last time. I will not so much as look at one who insulted me.",
       "hit": {
         "soothe": "You breathe such quiet warmth into a heart full of wariness that my amber eyes grow gentle.",
         "cause": "When lost in the dark, one must look to the Big Dipper. Your words point me in the right direction.",
         "gain": "That much grain would carry our village through the cold nights on full bellies. I choose the real gain.",
-        "fear": "A hunter who meets a greater beast lowers the bow, as is only sense. Before your cold killing air, I yield.",
+        "fear": "A hunter who meets a greater beast lowers the bow, as is only sense. Before your cold killing intent, I yield.",
         "bond": "Blood and home are scents one catches first, even in the dark. Your words loosen my guard."
       },
       "miss": {
@@ -352,13 +352,13 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
         "fallen": "The campfire of {nation} has gone out completely. Why sit shivering where only ashes remain?",
         "alone": "Through the long nights of {jail}, there has been no sign of anyone seeking you. Face the fact that you were left alone.",
         "alive": "{nation} has abandoned you in the dark and looks only to its own survival. Come to our side, where the light is.",
-        "again": "When the quarry's trail ends, a hunter moves to another mountain. Let go of regret and take a new road.",
+        "again": "When the quarry's trail ends, a hunter moves to another mountain. Let go of what is gone and take a new road.",
         "third": "You must decide before dawn comes. Let us loose the first arrow of a new age together."
       },
       "gain": [
         "I did not come empty-handed. I have quietly set aside {grain} for you, so take it.",
-        "I will add {grain} more and see your household through the winter. Do not refuse my goodwill.",
-        "Lastly, I will add {grain} again. It is fitting reward for your sharp eyes, so let us join hands."
+        "I will add another {grain} and see your household through the winter. Do not refuse my goodwill.",
+        "Lastly, I will add another {grain}. It is fitting reward for your sharp eyes, so let us join hands."
       ],
       "fear": [
         "(Retightens a leather bracer and draws a sharp arrow from the quiver) My hand is faster than your breath.",
@@ -375,14 +375,14 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
   "sr-jita": {
     "held": {
       "open": {
-        "pride": "I am the one who held the market reckoning of Gari in my fist. Do not quote my ransom cheap just because I am caged.",
+        "pride": "I am the one who held the market reckoning of Gari in my fist. Do not price me cheap just because I am caged.",
         "long": "The days I roamed the market with salt sacks loaded up feel so far away. Lying on this cold cell floor, every joint aches.",
         "hurt": "I handed over ten bundles of iron, yet no one comes to save me. Gari's loyalty turned out to be a losing deal.",
         "greed": "With prison rations this meager, how am I to stay alive? I may have to lick a pinch of salt from my pouch to survive.",
         "fear": "Every time I hear a blade being sharpened outside the door, a chill runs down my spine. What use is a merchant's head to you?"
       },
       "kin": "Even my {rel}, {kin}, has fallen into your hands? Haggling with my own blood as collateral, it burns me up inside.",
-      "grudge": "Yours is the face that marked down my ransom last time. What cut-rate bargain have you come to strike today?",
+      "grudge": "Yours is the face that knocked down my price last time. What cut-rate bargain have you come to strike today?",
       "hit": {
         "soothe": "You are the first to care for a merchant's tired feet. One warm word is worth more than silk.",
         "cause": "If Gari's market has already passed into other hands, I cannot throw my life away guarding an empty stall.",
@@ -419,7 +419,7 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
       "lord": "I have packed salt and beads. I will go down to the cell myself and strike a deal with that captive.",
       "soothe": [
         "With the cell floor this cold, how will your body hold up? First wrap yourself in this ochre silk robe and warm up.",
-        "Your face has wasted away to half. What capital is worth more than your life? Set your mind at ease.",
+        "Your face has gone so gaunt. What capital is worth more than your life? Set your mind at ease.",
         "I tend to an enemy this carefully because I price you that highly. Accept my sincerity."
       ],
       "cause": {
@@ -430,9 +430,9 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
         "third": "Three times I have shown you the way. Now drop the stubbornness and walk out into a bigger game."
       },
       "gain": [
-        "As your ransom, I will first put down {grain}. Where else will you find an opening deal like this?",
-        "I will add {grain} more on top. With bundles of iron and salt thrown in, it is a profitable trade.",
-        "Lastly, I will add {grain} more and hand over the whole storehouse. A lifetime's wealth, in your grasp all at once."
+        "For a prize like you, I will first put down {grain}. Where else will you find an opening deal like this?",
+        "I will add another {grain} on top. With bundles of iron and salt thrown in, it is a profitable trade.",
+        "Lastly, I will add another {grain} and hand over the whole granary. A lifetime's wealth, in your grasp all at once."
       ],
       "fear": [
         "(Drops the salt pouch and a heavy bundle of iron to the floor with a thud) Take my hand while the price is good. If the deal falls through, your life will be worth less than a speck of dust.",
@@ -505,8 +505,8 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "I prize your spirit, so I'll put out {grain}. Fill your hungry belly first.",
-        "I'll add {grain} more on top. Your household won't freeze to death in the winter hills.",
-        "Lastly, I'll add {grain} more to fill your storehouse. Wealth you'd never see in a lifetime in the hills."
+        "I'll add another {grain} on top. Your household won't freeze to death in the winter hills.",
+        "Lastly, I'll add another {grain} to fill your granary. Wealth you'd never see in a lifetime in the hills."
       ],
       "fear": [
         "(Slams the great carved axe down on the cell floor) See the bear's head on my shoulder? If you'd rather not be skinned alive, take my hand.",
@@ -535,7 +535,7 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
         "soothe": "Kind words for an ugly brute from across the sea? Something in my chest tickles strangely.",
         "cause": "If my ship is smashed and the sea road home is cut off, there's nothing for it but to drop anchor on new shores.",
         "gain": "Heh heh, that much grain would stuff my crew's bellies with some to spare. Now we're talking.",
-        "fear": "I laughed in a shark's jaws, yet your killing air dries my mouth. I'd better save my neck.",
+        "fear": "I laughed in a shark's jaws, yet the murder in your eyes dries my mouth. I'd better save my neck.",
         "bond": "Speak of blood and home to one who's drifted the wild seas, and even a savage heart goes calm."
       },
       "miss": {
@@ -579,8 +579,8 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "Heh heh, I don't make empty promises. I'll give you {grain} right now, so eat your fill and get your strength back.",
-        "I'll pile {grain} more on top. Your household won't go hungry for the rest of their lives.",
-        "I'll pour in {grain} more, generous as you like, to fill your storehouse. A fortune you couldn't find even across the sea."
+        "I'll pile another {grain} on top. Your household won't go hungry for the rest of their lives.",
+        "I'll pour in another {grain}, generous as you like, to fill your granary. A fortune you couldn't find even across the sea."
       ],
       "fear": [
         "(Draws the broad blade and drags it fiercely across the bars in a spray of sparks) Heh heh, nod nicely before the scale tattoos on my arm get soaked in blood.",
@@ -652,9 +652,9 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
         "third": "Heaven's will has already tipped. Do not let your precious gifts go to waste. Let us join our purpose."
       },
       "gain": [
-        "So that you and your household can eat your fill, I will give you {grain} of the new harvest at once.",
-        "It seemed not enough, so I have added {grain} more. That is more than enough to start a whole year's farming anew.",
-        "I will freely release {grain} more from the storehouse. For the sake of the rice ears in my arms, accept this devotion."
+        "So that you and your household can eat your fill, I will give you {grain} from the new harvest at once.",
+        "It seemed not enough, so I have added another {grain}. That is more than enough to start a whole year's farming anew.",
+        "I will freely release another {grain} from the granary. For the sake of the rice ears in my arms, accept this devotion."
       ],
       "fear": [
         "(Steps quietly closer, breathing out the blue dragon's cold aura from the shoulders) Do not take lightly the wrath of Heaven behind my smile.",
@@ -677,7 +677,7 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
         "greed": "My string of shell money is running low too. One has to put something in one's mouth before doing any reckoning, eh?",
         "fear": "The cutting wind seeps into my old body and every joint aches. I fear I'll split open like the gourd at my waist and die."
       },
-      "kin": "My {rel}, {kin}, is on your side, I hear? Harm a single hair on that one, and this old man won't sit still.",
+      "kin": "My {rel}, {kin}, is on your side, I hear? Harm a single hair on them, and this old man won't sit still.",
       "grudge": "You treated this old man so shabbily last time, and you show your face again? I've written every debt of yours on my wooden tally.",
       "hit": {
         "soothe": "Treating an old captive so kindly smooths out every wrinkle round my eyes. You know how to trade in people, I see.",
@@ -719,16 +719,16 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
         "I crossed the sea with nothing but a gourd, and my eye for people never fails. How could I slight a rare talent like you?"
       ],
       "cause": {
-        "fallen": "The market of {nation} has already closed for good. Don't pine for a fallen nation. Let's set up a new game with us.",
+        "fallen": "The market of {nation} has already closed for good. Don't pine for a fallen nation. Come set up a new game with us.",
         "alone": "After {jail} in this cell, {nation} hasn't sent a single coin of ransom. You've been cast aside.",
         "alive": "{nation} can barely look after itself right now and has no means to save you. Shouldn't you find a way to live?",
-        "again": "Holding out while knowing it's a loss is foolishness. Weigh coldly which side is the gain.",
+        "again": "Holding out while knowing it's a loss is foolishness. Weigh coldly which side pays.",
         "third": "To this old envoy's eye, fortune has already come over to us. Now drop the stubbornness and let's shake hands."
       },
       "gain": [
         "I didn't come to haggle empty-handed. I've set aside a generous {grain} as your share, so take it.",
-        "Not quite satisfied, it seems. Here, I'll add {grain} more. Isn't that a very handsome price?",
-        "I swear it on the gourd at my waist. I'll give you {grain} more, so put any worry of hunger out of your mind for good."
+        "Not quite satisfied, it seems. Here, I'll add another {grain}. Isn't that a very handsome price?",
+        "I swear it on the gourd at my waist. I'll give you another {grain}, so put any worry of hunger out of your mind for good."
       ],
       "fear": [
         "(Slams the wooden tally down on the floor and snaps it in two) Don't scoff at the cold reckoning behind my smile.",
@@ -754,7 +754,7 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
       "kin": "I hear my {rel}, {kin}, is in your camp. If any harm comes to them, I will take my revenge even from the grave.",
       "grudge": "You trampled my pride last time, and you show yourself again? Even a frown is wasted on you. Withdraw.",
       "hit": {
-        "soothe": "To me, holding out on razor-edged wariness, you offer such kind words. It is as if a taut bowstring has eased.",
+        "soothe": "I was holding out, all sharp edges, and you offer me such kind words. It is as if a taut bowstring has eased.",
         "cause": "Turning your words over, I find myself thinking again about which well I truly ought to guard.",
         "gain": "With that much food, I could fill my starving belly and find the strength to take up my bow again. Thank you.",
         "fear": "Under a force that tightens on my throat, my fingertips shake. I cannot be broken here for nothing, can I?",
@@ -765,7 +765,7 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
         "cause": "My duty guarding the Najeong well is not so light that your silver tongues can toy with it.",
         "gain": "You would have me betray the one I serve for a few sacks of grain? My bow does not take so vulgar a price.",
         "fear": "I have drawn my bowstring to full and taken aim at foes. Did you think fear of death would bring me to my knees?",
-        "bond": "However deep the ties you invoke, you cannot break a stubbornness I have once set my mind to."
+        "bond": "However deep the ties you invoke, you cannot bend me once my mind is set."
       },
       "againHit": [
         "You show your sincerity again and again, and my knitted brows smooth on their own. My stubbornness has lost.",
@@ -789,7 +789,7 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
       "lord": "With the steadfast heart that guarded the Najeong well, I will persuade that captive and bring them over to our side.",
       "soothe": [
         "This prison life has worn your strength badly. Please have some clear water I drew with care, and warm rice.",
-        "Even to my knitted brow, your weariness is pitiful. Please recover your strength here.",
+        "I may always be frowning, but it pains me to see you so weary. Please recover your strength here.",
         "I swear on my leather bracer. Join our side, and I will guard your honor and your life as my own."
       ],
       "cause": {
@@ -801,8 +801,8 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "Thinking of your hardships, I have prepared {grain}. Fill your hungry belly and take heart.",
-        "It seems my care fell short. I will add {grain} more, enough to feed your household well too.",
-        "Adding even my own stipend, I have brought {grain} more. Do not refuse treatment such as this."
+        "It seems my care fell short. I will add another {grain}, enough to feed your household well too.",
+        "Adding even my own stipend, I have brought another {grain}. Do not refuse treatment such as this."
       ],
       "fear": [
         "(Retightens the leather bracer and draws the bowstring taut for show) Mark this well. My arrows have never once missed.",
@@ -829,7 +829,7 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
       "grudge": "You heaped cruel shame on me last time, and you come again? My heart, clear as a river, turns to mud before you!",
       "hit": {
         "soothe": "Hearing such kind words on this dry cell floor is as welcome as a cool shower after a drought!",
-        "cause": "Hearing you, a blocked channel has to go around, doesn't it? So long as I can swim, what river it is hardly matters.",
+        "cause": "Hearing you, I see that water must go around where the way is blocked. So long as I can swim, what river it is hardly matters.",
         "gain": "Oh, with that much grain I could share a feast with the whole village! My heart brightens all on its own!",
         "fear": "Your chilling force turns my insides cold. How can a water bird fly with broken wings?",
         "bond": "To think such a clear stream of fate ran between us! Affection wells up in an instant!"
@@ -874,9 +874,9 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
         "third": "The chance to reach the great river is right before you! Do not trap your talents in a narrow puddle."
       },
       "gain": [
-        "I have shipped in {grain} of the new harvest to restore your strength! Take it quickly and cheer up.",
-        "Is that not enough? I will fill a whole boat with {grain} more!",
-        "I will release {grain} more from our storehouse, holding nothing back! You can live all your life laughing, never hungry."
+        "I have shipped in {grain} from the new harvest to restore your strength! Take it quickly and cheer up.",
+        "Is that not enough? I will fill a whole boat with another {grain}!",
+        "I will release another {grain} from our granary, holding nothing back! You can live all your life laughing, never hungry."
       ],
       "fear": [
         "(Thrusts a sharp harpoon tip, dripping water, under the captive's chin) My harpoon pierces even a shadow under the water, true every time.",
@@ -893,13 +893,13 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
   "sr-goya-1": {
     "held": {
       "open": {
-        "pride": "The wildflower in my hair has wilted, but is the mark by my eye not still lovely? Do not grow proud just because you bested me.",
+        "pride": "The wildflower in my hair has wilted, but is the beauty mark by my eye not still lovely? Do not grow proud just because you bested me.",
         "long": "My leather shoulder guard dug in and I slept poorly. I wish I could nap in the woods of Mount Myeonghwal, breathing in wildflowers.",
         "hurt": "They praised me as a crack shot only when they needed me, yet now that I am caged, no one comes looking. How mean the world is.",
         "greed": "No arrow fletching to touch my lips, just an empty belly. If you want me talking, bring a piece of rich meat and a cup of clear wine.",
         "fear": "Even my gray-tinged eyes cannot get used to this darkness. It chills me to think I might vanish without a trace."
       },
-      "kin": "My beloved {rel}, {kin}, is in your hands, I hear? If a single tear falls from that one's eyes, my arrow will find your heart.",
+      "kin": "My beloved {rel}, {kin}, is in your hands, I hear? If they shed a single tear, my arrow will find your heart.",
       "grudge": "You treated me so harshly last time, and you come again? Can you not see the killing intent hidden behind my smiling eyes?",
       "hit": {
         "soothe": "So kind to a captive? Your warm words have struck the frozen target of my heart dead center.",
@@ -938,19 +938,19 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
       "soothe": [
         "The cold cell floor must be miserable. I would take off my feather-trimmed red robe to cover you, but first, eat some warm rice.",
         "Touching the fletching to my lips and looking quietly, I see how weary your eyes are. Let my smiling eyes ease your cares.",
-        "I promise on the mark by my eye. Join our side, and I will seat you in the most honored, shining place."
+        "I promise on the beauty mark by my eye. Join our side, and I will seat you in the most honored, shining place."
       ],
       "cause": {
         "fallen": "The banner of {nation} has already broken. Why not turn your prow toward us, where the wind is blowing?",
         "alone": "After {jail} in this cell, not even a shadow has come from {nation}. You have been forgotten.",
-        "alive": "{nation} is busy putting out the fire at its own feet and does not even think of rescuing you. Let go of your regrets.",
+        "alive": "{nation} is busy putting out the fire at its own feet and does not even think of rescuing you. Stop clinging to it.",
         "again": "Clinging to a broken bow will only hurt your hands. Find a master who will put a new bow in them.",
         "third": "A crack archer knows when to shoot and when to lower the bow. Now put your stubbornness away."
       },
       "gain": [
         "Did you think I came with only words? I have brought a generous {grain}, rich and plump, just for you.",
-        "See how big my heart is. I will add {grain} more, so give me one bright smile.",
-        "I will freely release {grain} more. Is that not a fitting price for one as precious as you?"
+        "See how big my heart is. I will add another {grain}, so give me one bright smile.",
+        "I will freely release another {grain}. Is that not a fitting price for one as precious as you?"
       ],
       "fear": [
         "(Touches the fletching lightly to the lips and, eyes smiling, aims the sharp point at the captive) When I smile before I shoot, it means I am about to end a life.",
@@ -1005,7 +1005,7 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
         "agreed": "Very well! I swear on this tiger-hide vest. When the cell door opens next season, I will march at your front.",
         "refused": "Just now I shook my head no…… but seeing your back as you turned away, I changed my mind. I will go with you."
       },
-      "notYet": "I know there is no lie in your words. But I am not yet ready to shift my spear to the other hand."
+      "notYet": "I know there is no lie in your words. But I am not yet ready to raise my spear for another side."
     },
     "speak": {
       "lord": "Let me go to the cell. Even a mountain beast knows the way once you meet its eyes. I will shake out what that captive is hiding.",
@@ -1024,7 +1024,7 @@ export const WOO_SEORABEOL_EN: Readonly<Record<string, WooBundle>> = {
       "gain": [
         "I will not honor you with words alone. I will send {grain} to your home right away.",
         "If that is not enough, I will add more. I will fill it out with {grain} and dried meat besides, so have no fear of hunger.",
-        "I have opened our storehouse. {grain} will be yours alone, so eat your fill and let us run together."
+        "I have opened our granary. {grain} will be yours alone, so eat your fill and let us run together."
       ],
       "fear": [
         "(Strikes the cell floor hard with the stone-tipped spear, sparks flying) My spearpoint has no patience. Choose the road out alive.",

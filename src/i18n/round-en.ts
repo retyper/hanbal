@@ -85,8 +85,8 @@ export function roundStoryEn(rd: RoundLog, prev: RoundLog | undefined, c: StoryC
       const yo = orderOf(y)
       const where = (c.mix[ix(x)].horse ?? 0) > 0 ? 'rode around the flank' : yo?.front === 'open' ? 'slipped through the open front line' : 'squeezed through the front line'
       const guard = `${menN(a.guard ?? 0)} ${yo?.horse === 'guard' ? 'guards ringed by cavalry' : 'guards'}`
-      say(a.res === 'ok' ? `a swift band of ${menN(a.n)} ${where}, broke through ${guard} and captured ${named(a.hero, y)}!`
-        : `a swift band of ${menN(a.n)} ${where} but was stopped by ${guard}. They lost ${menN(a.sl ?? 0)} and turned back.`)
+      say(a.res === 'ok' ? `a swift band of ${troops(a.n, x)} ${where}, broke through ${guard} and captured ${named(a.hero, y)}!`
+        : `a swift band of ${troops(a.n, x)} ${where} but was stopped by ${guard}. They lost ${menN(a.sl ?? 0)} and turned back.`)
     }
   }
 

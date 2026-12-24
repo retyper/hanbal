@@ -41,7 +41,7 @@ export const WOO_TUTORIAL_EN: Readonly<Record<string, WooBundle>> = {
       },
       "yield": {
         "agreed": "I have seen how wide your heart is. Once I walk out of these bars, I will build a new home for the people at your side.",
-        "refused": "……Moments ago I meant to refuse to the end, but seeing the steady light in your eyes, I am ashamed of my stubbornness."
+        "refused": "…Moments ago I meant to refuse to the end, but seeing the steady light in your eyes, I am ashamed of my stubbornness."
       },
       "notYet": "I know your sincerity well enough. But the faces of those who followed me rise before me, and I cannot answer today."
     },
@@ -62,7 +62,7 @@ export const WOO_TUTORIAL_EN: Readonly<Record<string, WooBundle>> = {
       "gain": [
         "I have already sent {grain} ahead so that you and your household will not go hungry. Rest easy.",
         "Why would I hold back when welcoming a person of talent? I will add another {grain} to honor your worth in full.",
-        "I will open the storehouse and add {grain} on top. My goodwill runs this deep, so open your heart at last."
+        "I will open the granary and add another {grain} on top. My goodwill runs this deep, so open your heart at last."
       ],
       "fear": [
         "(Rests a hand on the sword hilt and looks down with calm dignity) Even my patience has an end. Do not bring ruin on yourself.",
@@ -115,7 +115,7 @@ export const WOO_TUTORIAL_EN: Readonly<Record<string, WooBundle>> = {
       },
       "yield": {
         "agreed": "Good! I like your spirit. From now on, the fire in my forge burns for your nation.",
-        "refused": "……A moment ago my pride had me shouting no, but watching your back as you turned to go, I knew I'd regret letting go of this hand all my life."
+        "refused": "…A moment ago my pride had me shouting no, but watching your back as you turned to go, I knew I'd regret letting go of this hand all my life."
       },
       "notYet": "I see what you want, but the knot in my chest hasn't loosened yet. Leave me alone a few more days."
     },

@@ -62,7 +62,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "gain": [
         "First fill your empty belly. I will send {grain} to your household to see them through the winter.",
         "On top of the {grain} I promised, I will add my own share of the catch from the flats. I never let my people go hungry.",
-        "I will open the storehouse and give {grain} more. Your household will live in plenty, just as my own people eat their fill."
+        "I will open the granary and give another {grain}. Your household will live in plenty, just as my own people eat their fill."
       ],
       "fear": [
         "(Draws the bowstring taut with hawk-sharp eyes, then lets it go) My arrow can pierce a sparrow's eye at a hundred paces.",
@@ -111,10 +111,10 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       ],
       "rage": {
         "insult": "How dare you shove a dull scrap of iron at the chief of Garak and threaten me! Take my head and be done!",
-        "slight": "You think to roast me soft with a clumsy tongue? Do you think Soebo's beard went white for nothing!"
+        "slight": "You think you can sweet-talk me with that clumsy tongue? Do you think Soebo's beard went white for nothing!"
       },
       "yield": {
-        "agreed": "Good. I have seen how great your vessel is, so I will lift my hammer. The day this cell opens, bring me your best iron first.",
+        "agreed": "Good. I have seen how much greatness you hold, so I will lift my hammer. The day this cell opens, bring me your best iron first.",
         "refused": "Just now I swore I would snap before I bent, but the fire of your sincerity has melted my stubbornness at last."
       },
       "notYet": "The iron has melted, but it is not yet time to pour it into the mold. Give me a few more days to think."
@@ -136,7 +136,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "gain": [
         "A working hand needs a full belly. I will send {grain} to your household at once.",
         "On top of the {grain} I promised, I will add iron ingots dug from our Mulgeum mines. Your fortunes will turn in one stroke.",
-        "I will open my hand wide and release {grain} more. A word once spoken by Soebo is harder than steel."
+        "I will open my hand wide and release another {grain}. A word once spoken by Soebo is harder than steel."
       ],
       "fear": [
         "(Thumps the great forge hammer from the shoulder down onto the cell floor) One blow of this hammer turns rock to dust.",
@@ -184,8 +184,8 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "Laying the same stones three times? So that is the full extent of your strategy."
       ],
       "rage": {
-        "insult": "You dare wave a sword hilt to threaten the Sinji of Ara? How utterly ignorant! Leave at once!",
-        "slight": "You think to climb on top of my head with that clumsy tongue? You take me for a fool!"
+        "insult": "You dare wave a sword to threaten the Sinji of Ara? How utterly ignorant! Leave at once!",
+        "slight": "You think to outwit me with that clumsy tongue? You take me for a fool!"
       },
       "yield": {
         "agreed": "I am struck by your depth and your eye. The day this cell opens, I will give you all my strategy.",
@@ -210,7 +210,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "gain": [
         "You know what is practical, so I will speak plainly. I will send {grain} to your household at once.",
         "Beyond the {grain} I promised, I will fill your granary to the brim. Why spare wealth when winning a great talent?",
-        "I will add {grain} more. Given your worth, ten times this would not be too much."
+        "I will add another {grain}. Given your worth, ten times this would not be too much."
       ],
       "fear": [
         "(Tilts the pedestal cup and coldly spills the wine on the floor) When my patience runs dry, your blood will flow like this.",
@@ -231,10 +231,10 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "long": "The purple wildflower in my hair has withered. I keep seeing the waves of golden millet along the Nakdong.",
         "hurt": "I tilled the fields day and night to feed the young men, yet now that I am caught, not one comes with a hoe in hand.",
         "greed": "It is harvest time and the workers are hurt. I cannot sleep for fear our people will starve this winter.",
-        "fear": "Our army was small and fell without a fight. To think I will wither like frost-bitten grass makes me tremble."
+        "fear": "Our army was small and fell helplessly. To think I will wither like frost-bitten grass makes me tremble."
       },
       "kin": "Even my {rel}, {kin}, in your hands? My heart has caved in and I cannot breathe.",
-      "grudge": "Last time you trampled my sincerity as if pulling weeds. With what face do you open this cell door again?",
+      "grudge": "Last time you trampled my sincerity as if pulling weeds. How can you show your face in this cell again?",
       "hit": {
         "soothe": "One word as warm as spring sunlight, and the frozen soil of my heart quietly thaws.",
         "cause": "A way to guard the people's granaries and revive the land? As one who keeps a household, how could I not be moved?",
@@ -258,7 +258,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "You pester me like weeds grown out of season. My heart is shut, so please go."
       ],
       "rage": {
-        "insult": "Before me, mistress of the Nakdong granary, you flaunt a few grains and a blade? What insolence is this!",
+        "insult": "Before me, mistress of the rich Nakdong fields, you flaunt a few grains and a blade? What insolence is this!",
         "slight": "You sneer at me because my troops are few? Get out of my sight this instant!"
       },
       "yield": {
@@ -284,7 +284,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "gain": [
         "What good is kindness in words alone? I will send {grain} at once so your family never goes hungry.",
         "On top of the {grain} I promised, I will add new grain I harvested myself. A full granary makes a generous heart.",
-        "I will release {grain} more and share it among your villagers. Trust in how I keep a household."
+        "I will release another {grain} and share it among your villagers. Trust in how I keep a household."
       ],
       "fear": [
         "(Roughly overturns a basket of millet ears, spilling grain across the floor) Kick away my goodwill and your life will scatter like this.",
@@ -349,7 +349,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "My eyes have seen every rough wave, and I can see the ache inside you. Climb aboard my boat now and rest easy."
       ],
       "cause": {
-        "fallen": "The ship of {nation} has had its hull holed and sunk. Hurry and transfer to my sturdy new ship.",
+        "fallen": "The ship of {nation} was holed through the hull and has sunk. Hurry and transfer to my sturdy new ship.",
         "alone": "In {jail} they have not sent a single coin of ransom. You are capital they have already written off.",
         "alive": "{nation} trades away happily, yet will not launch one boat to save you. They clearly dumped you as cargo that loses money.",
         "again": "Do your sums again. Keeping faith with a dead master is the folly of losing even your capital.",
@@ -358,7 +358,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "gain": [
         "I do not deal in empty words. I will ship {grain} to your household at once and fill their bellies.",
         "To the {grain} I promised, I will add ten sacks of coarse salt from my own share. That makes the sums work.",
-        "I will open my hand wide and release {grain} more. If it buys me you, I do not grudge a single grain."
+        "I will open my hand wide and release another {grain}. If it buys me you, I do not grudge a single grain."
       ],
       "fear": [
         "(Knocks a salt sack in one hand against an iron ingot in the other with a dull thud) Refuse my bargain and there will not be bones left to bury.",
@@ -391,10 +391,10 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "bond": "The bond of living off the same waterway is a fearsome thing. Your eyes feel so familiar that my arithmetic blurs."
       },
       "miss": {
-        "soothe": "Do not think comforting words will win you my bundles of iron for free. My ears are not that thin.",
+        "soothe": "Do not think comforting words will win you my bundles of iron for free. I am not so easily talked round.",
         "cause": "A merchant who abandons the market loses all credit. Should I switch horses just because the nation has tilted?",
         "gain": "You would buy the big trader of Geochilsan with this little grain? You picked the wrong day by a long way.",
-        "fear": "If my purse opened for anyone who waved a sword hilt, I could never have traded in the rough sea wind.",
+        "fear": "If my purse opened for anyone who waved a sword, I could never have traded in the rough sea wind.",
         "bond": "Kin or homeland, a sum is a sum. Never once in my life have I made a losing deal for sentiment."
       },
       "againHit": [
@@ -413,14 +413,14 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "agreed": "Done, I will take this hand. When my capital meets your momentum, it will grow greatly in time.",
         "refused": "…Earlier I shook my head, saying the numbers did not add up, but after a night of reckoning, your side is the biggest market of all."
       },
-      "notYet": "A tempting bargain, but it is not yet time to turn my bow. Let us speak again when day breaks."
+      "notYet": "A tempting bargain, but it is not yet time to turn my ship around. Let us speak again when day breaks."
     },
     "speak": {
-      "lord": "I grew up hardened in the harbor, so I will go down to the cell myself and bargain my way into that heart.",
+      "lord": "I cut my teeth in the harbor, so I will go down to the cell myself and bargain that heart open.",
       "soothe": [
         "You have been somewhere cold until your sky-blue robe went damp. First drink a warm bowl of broth.",
         "No need to lose heart for being beaten on the field. A trader must suffer losses before rising big again.",
-        "I brought herbs by sea for your wounds. Seeing my sincerity, soften your heart a little."
+        "I brought herbs by sea for your wounds. For the sake of my sincerity, let your heart soften a little."
       ],
       "cause": {
         "fallen": "The market of {nation} has already burned away. There is no reason to stay on empty ground keeping hollow faith.",
@@ -431,7 +431,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "I did not come empty-handed. For your urgent needs, I have already put {grain} in your household's granary.",
-        "I cannot be stingy when buying your talent. I will add {grain} more, so take my hand.",
+        "I cannot be stingy when buying your talent. I will add another {grain}, so take my hand.",
         "Let us think big. {grain}, plus a share of the profit from Gijang harbor's iron ingots. It will be a deal that pays handsomely."
       ],
       "fear": [
@@ -485,12 +485,12 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       },
       "yield": {
         "agreed": "Your heart has cleared my eyes. When this cell opens, I will fasten my red coat and take up my bow for you.",
-        "refused": "…Just now I coldly turned away, yet your warmth will not leave my back. Now I will serve a new master."
+        "refused": "…Just now I coldly turned away, yet your warmth has never left my side. Now I will serve a new master."
       },
       "notYet": "My heart has already leaned toward your devotion. But I need one more night to settle my old loyalty."
     },
     "speak": {
-      "lord": "Let me go down to the cell and meet that one. With eyes that see sincerity even in darkness, I will win them over.",
+      "lord": "Let me go down to the cell and meet the captive. With eyes that see sincerity even in darkness, I will win that heart over.",
       "soothe": [
         "The cell is dark and damp. Let me look you over carefully for any wounds.",
         "Your steadfast loyalty moves me. I too guard to the end anyone I have trusted, so trust my sincerity.",
@@ -505,8 +505,8 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "A small token. I have prepared {grain}, so first fill the empty bellies of you and your household.",
-        "Adding my heart again, I offer {grain} more. It comes from one who knows the sorrow of being poor, so accept it.",
-        "I will open the storehouse and send {grain} your way. That should tell you how dearly we value you."
+        "With all my heart, I offer another {grain}. It comes from one who knows the sorrow of being poor, so accept it.",
+        "I will open the granary and send {grain} your way. That should tell you how dearly we value you."
       ],
       "fear": [
         "(Draws a sharp arrow from the quiver and taps the bars, amber eyes flashing) My eyes never miss a vital spot, even in the dark. Choose the way to live.",
@@ -558,10 +558,10 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "slight": "Did you think a young country boy would fall for anything if you just coaxed and soothed? Get out now!"
       },
       "yield": {
-        "agreed": "If even a coward like me is of use… I will quietly sweat on your land.",
+        "agreed": "If even a coward like me is of use… I will quietly toil on your land.",
         "refused": "Just now I shook my head out of fear, but seeing you turn to go, I cannot bring myself to ignore you to the end."
       },
-      "notYet": "Your kindness reaches my bones, but my heart still sways like a reed, and I cannot step forward yet."
+      "notYet": "I feel your kindness to the bone, but my heart still sways like a reed, and I cannot step forward yet."
     },
     "speak": {
       "lord": "I am a timid one, but I will go and gently comfort the one in that cell… please, just leave it to me.",
@@ -579,8 +579,8 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "If you come over to us, I will set aside {grain} right away and fill your family's hungry bellies first.",
-        "I will add {grain} more to this. Wash away the sorrow of going hungry while working rough land.",
-        "I will give the rest, {grain}, and fill your granary to the brim, so please, let us sweat together."
+        "I will add another {grain} to this. Wash away the sorrow of going hungry while working rough land.",
+        "I will give the rest, {grain}, and fill your granary to the brim, so please, come work the land with us."
       ],
       "fear": [
         "(Gripping the spear with both hands, glancing behind) What if my hand shakes and the spear point slips…?",
@@ -638,7 +638,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "notYet": "I understand you well, but I cannot step forward until I have paid my old master one last respect."
     },
     "speak": {
-      "lord": "I will win that one over and set them at the vanguard of our ranks. Just give the order.",
+      "lord": "I will win the captive over to stand at the vanguard of our ranks. Just give the order.",
       "soothe": [
         "They say defeat is common in war. Your martial skill was not lacking, so straighten your shoulders.",
         "Set down your helmet and catch your breath. A talent like you cannot be kept in a cell.",
@@ -653,8 +653,8 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "If you join our cause, I will give {grain} as rations at once.",
-        "I will add {grain} more. A commander must fill the storehouse before leading troops, is that not so?",
-        "I will give {grain} without holding back, so take in your household and your men."
+        "I will add another {grain}. A commander needs a full granary before leading troops, is that not so?",
+        "I will give {grain} without holding back, so provide for your household and your men."
       ],
       "fear": [
         "(Drives the scabbard of the ring-pommel great sword heavily into the floor) Do not test my patience.",
@@ -671,7 +671,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
   "guya-2": {
     "held": {
       "open": {
-        "pride": "My belly may be a bit empty, but the spirit of Heomcheuk Maru has not cooled! Where do you think you are poking!",
+        "pride": "My belly may be a bit empty, but the spirit of Heomcheuk Maru has not cooled! What weak spot are you poking for!",
         "long": "I can almost smell the fat fish we grilled at the mouth of the Nakdong, and the strong liquor.",
         "hurt": "They sent me to the front in every fight, and now that I am locked up, nobody sends even a lump of cold rice.",
         "greed": "(Clutching belly) My stomach growls like thunder. Not thin gruel, give me rice and meat!",
@@ -684,7 +684,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "cause": "Now that I hear it, I was clinging to a nation like an empty cauldron and starving my own belly.",
         "gain": "Ooh, with that much grain I could eat meat three meals a day and pile white rice high as a mountain!",
         "fear": "Ack, how bloodthirsty! I need my head on my neck to gnaw a leg of meat.",
-        "bond": "Nothing is as strong as the bond of eating from one pot. Your words make my nose sting."
+        "bond": "Nothing is as strong as the bond of eating from one pot. Your words bring a lump to my throat."
       },
       "miss": {
         "soothe": "Pretty words do not fill a belly! Do not try to charm me with empty talk!",
@@ -703,7 +703,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       ],
       "rage": {
         "insult": "You look down on Maru as a beggar or a coward! Get lost now!",
-        "slight": "Fawning on me like soothing a child, who do you take for a fool! Get out before I flip everything over!"
+        "slight": "You fawn on me as if soothing a child! Do you take me for a fool! Get out before I flip everything over!"
       },
       "yield": {
         "agreed": "Hahaha! Good! Trusting in the great table your master sets, I offer you this axe!",
@@ -712,22 +712,22 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "notYet": "I want to dig in with my spoon right away, but let me digest what I owe my old master a little longer."
     },
     "speak": {
-      "lord": "Hahaha! I will go and fill that one's belly with hearty words and bring them back!",
+      "lord": "Hahaha! I will go fill the captive's belly with hearty words and bring them back!",
       "soothe": [
-        "Your face has wasted to half. Even a fight comes after a meal, and you are suffering on a cold floor.",
+        "You are wasted to skin and bone. Even a fight comes after a meal, and you are suffering on a cold floor.",
         "Hahaha! Do not scowl so. Our Chieftain sits yesterday's enemy at the same table.",
         "Like a long-simmered beef broth, I will warm your aching insides through."
       ],
       "cause": {
         "fallen": "The cauldron of {nation} is already cracked. Guard an empty kitchen and will any rice come out?",
-        "alone": "How long will you starve for a master who has not shown so much as a nose in {jail}?",
+        "alone": "How long will you starve for a master who has not once come to see you in {jail}?",
         "alive": "{nation} can barely feed its own mouths. It is in no state to share a drop of broth with you.",
         "again": "Stop hugging an empty jar that reeks of spoilage, and move to a new feast table.",
         "third": "Open your eyes wide and see who can truly fill the people's rice bowls."
       },
       "gain": [
         "Stand with us and I will pour {grain}, glossy and fine, into your yard at once!",
-        "Bah, I will not be stingy! I will add {grain} more, so eat till you burst!",
+        "Bah, I will not be stingy! I will add another {grain}, so eat till you burst!",
         "Last of all, I will hand over the rest, {grain}! That is enough to feast your whole life long!"
       ],
       "fear": [
@@ -762,14 +762,14 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       },
       "miss": {
         "soothe": "Save your idle comfort. My heart is like the rock of the mountain fort. It does not shake.",
-        "cause": "Ara's ferry was mine to guard. Do not let strangers discuss my nation's affairs.",
+        "cause": "Ara's ferry was mine to guard. My nation's affairs are not for a stranger to discuss.",
         "gain": "What commander sells honor for a few sacks of grain? Do not insult me.",
         "fear": "If my will could be broken by a blade point, I would never have put on armor.",
         "bond": "Do not try to tie my single-hearted loyalty with private cords."
       },
       "againHit": [
         "You show the same devotion again, and even my icy resolve begins to crack.",
-        "Three times you came seeking my will. Even this sword of Ara must find a new road now."
+        "Three times you came asking me to join you. Even this sword of Ara must find a new road now."
       ],
       "againMiss": [
         "Do not make me say it twice. My answer is the same as at first.",
@@ -786,7 +786,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "notYet": "I know your sincerity. But I need a little more time to settle my heart toward my old master."
     },
     "speak": {
-      "lord": "I will surely turn that one's stubborn heart around. Please watch over me.",
+      "lord": "I will surely turn the captive's stubborn heart around. Please watch over me.",
       "soothe": [
         "Have your wounds healed? Defeat has not dimmed your strong spirit.",
         "The wind is bitter. Our Chieftain deeply prizes your lofty honor.",
@@ -795,19 +795,19 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "cause": {
         "fallen": "The mountain fort of {nation} has already fallen. Do not bind your soul to ruins.",
         "alone": "In {jail}, no one has come. There is no one there who values your loyalty.",
-        "alive": "{nation} has no room to look back at you now. Do not guard an abandoned post alone.",
+        "alive": "{nation} has no strength to spare for you now. Do not guard an abandoned post alone.",
         "again": "Do not let your fine sword rust, bound to an empty cause.",
         "third": "Open your heart and see where the road that truly protects the people lies."
       },
       "gain": [
         "If you join us, I will give {grain} at once to feed your people.",
-        "I will add {grain} more. One must escape hunger to pursue great aims, no?",
+        "I will add another {grain}. One must escape hunger to pursue great aims, no?",
         "I will give {grain} without holding back, so do not burn yourself up worrying over your household any longer."
       ],
       "fear": [
         "(Sword half-drawn, glaring coldly from the corner of the eye) My sword does not warn twice.",
         "(Lets the blade catch the moonlight as it brushes the iron-scale armor) If you hold out to the end, I have no choice but to cut you down myself.",
-        "(Slides the drawn sword back home with a sharp click) Take this as the last breath I give you."
+        "(Slides the drawn sword back home with a sharp click) This is the last respite I will give you."
       ],
       "bond": {
         "kin": "Your {rel}, {kin}, is living in peace within our walls. Come to the side of your own blood.",
@@ -829,7 +829,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "grudge": "Did you think I would forget the presence that troubled my ears with rough words last time?",
       "hit": {
         "soothe": "A gentle voice, and the guard I raised melts like snow.",
-        "cause": "Feeling it out quietly, you are right. On a night you are lost, you must find new stars to follow.",
+        "cause": "Now that I think it over quietly, you are right. On a night you are lost, you must find new stars to follow.",
         "gain": "With that much grain, my people and I could pass the winter warm.",
         "fear": "I feel the killing intent on my skin. Rather than break, I will keep low for now.",
         "bond": "I never knew I would meet a cord of ties like a lamp on a dark night road."
@@ -850,7 +850,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "Hush, spare your words. Repeat them all you like, they will not reach my ears."
       ],
       "rage": {
-        "insult": "You took me for a lowly pair of eyes that trembles at money or a blade? Turn around and go!",
+        "insult": "You took me for some lowly lookout who trembles at money or a blade? Turn around and go!",
         "slight": "You look down on me as a young woman and try to soothe me? It offends me, so please leave!"
       },
       "yield": {
@@ -860,7 +860,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "notYet": "The mist in my heart has lifted, but it is not yet time to move. Please wait a little longer."
     },
     "speak": {
-      "lord": "Hush. I will slip close without a sound and touch the gaps in that one's heart.",
+      "lord": "Hush. I will slip close without a sound and find the gaps in the captive's heart.",
       "soothe": [
         "Living in a dark cell must have tired your eyes. Rest your mind a while.",
         "Are you hurt? Our Chieftain values your sharp eye more than anyone.",
@@ -875,7 +875,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "Take our hand and I will quietly fill your granary with {grain} at once.",
-        "I will add {grain} more. Breathe easy in a well-stocked home.",
+        "I will add another {grain}. Breathe easy in a well-stocked home.",
         "I will give the rest, {grain}, so put away for good any worry that your household will go hungry."
       ],
       "fear": [
@@ -895,7 +895,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "open": {
         "pride": "Ha, do not sneer at Galmi over a worn leather vest. Even holding an empty cup, my nerve is the same.",
         "long": "I miss the smell of yeast ripening in our village in the Nakdong wind. The cell floor is so cold, not even old war stories come out.",
-        "hurt": "They told me to take the young men and guard the fields, and now that I am caught, Chuhwa will not even show its nose.",
+        "hurt": "They told me to take the young men and guard the fields, and now that I am caught, not a soul from Chuhwa has shown up.",
         "greed": "Look how this round belly has gone slack. To brew good liquor, above all you need plenty of grain.",
         "fear": "The rattle of the cell chains is nasty. I spent my life hugging a wine jar, and I cannot stand anything with a sharp edge."
       },
@@ -912,7 +912,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "soothe": "Coax me with sweet talk, it is no use. Greetings as bland as plain water cannot satisfy this drinker.",
         "cause": "Small as its army is, Chuhwa's fields are my home. Do not try to break my loyalty with a fine-sounding cause.",
         "gain": "Hungry as I am, I cannot gobble up an enemy's grain. My pride is not that cheap.",
-        "fear": "I would die hugging my wine jar before I fall for threats. Scaring a drinker only shames your hand.",
+        "fear": "I would die hugging my wine jar before I fall for threats. Scaring a drinker will only embarrass you.",
         "bond": "A tie forced together is worse than flat makgeolli. Talk like that will not turn my steps."
       },
       "againHit": [
@@ -934,7 +934,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "notYet": "My heart has already half gone over, but if I nodded right now, I could not face my old master."
     },
     "speak": {
-      "lord": "Ha, I will go to the cell with a wine jar tucked under my arm. I will clear that one's blocked-up heart right out.",
+      "lord": "Ha, I will go to the cell with a wine jar tucked under my arm. I will clear the captive's blocked-up heart right out.",
       "soothe": [
         "Ha, you have suffered on that cold floor. Take a cup to warm yourself up.",
         "We growled at each other on the battlefield, but that is just life. Listen to my old stories and set your worries down.",
@@ -991,7 +991,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       },
       "againHit": [
         "You give your devotion again, and the bell in my hand trembles softly to your will.",
-        "Three times you show such earnest heart. Even Heaven tells me to let my stubbornness go."
+        "Three times you show such an earnest heart. Even Heaven tells me to let my stubbornness go."
       ],
       "againMiss": [
         "Repeat the same words all you like, to my ears they are only the sound of the wind.",
@@ -1008,7 +1008,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "notYet": "The bolt on my heart is undone, but the spirits have not yet given their leave. Wait a little longer."
     },
     "speak": {
-      "lord": "The bronze mirror on my breast shines clear. Let me go down to the cell and lead that one's heart as Heaven wills.",
+      "lord": "The bronze mirror on my breast shines clear. Let me go down to the cell and lead the captive's heart as Heaven wills.",
       "soothe": [
         "The cell floor is so cold. My heart aches wondering if you are hurt anywhere.",
         "I can hear your weary breathing from here. Set down your grudges and cares a while, and breathe easy.",
@@ -1023,7 +1023,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "When the belly hungers, the heart grows thin too. Join us and I will grant {grain} to look after your household.",
-        "Besides what was promised, I will give {grain} more. I will see that those you love never go hungry.",
+        "Besides what was promised, I will give another {grain}. I will see that those you love never go hungry.",
         "I will give {grain} without holding back. It is our devotion, for we hold your worth dear."
       ],
       "fear": [
@@ -1059,7 +1059,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "miss": {
         "soothe": "Flattery like ripples cannot move Badasoe's boat. Stop talking nonsense and go back.",
         "cause": "Narrow as the land is, Goja's sea is my own home. Do not try to change my course with a clumsy cause.",
-        "gain": "Did you think I would turn my bow for a few sacks of grain? Even a toothless tiger has its pride, and I will not budge.",
+        "gain": "Did you think I would turn my ship around for a few sacks of grain? Even a toothless tiger has its pride, and I will not budge.",
         "fear": "I survived breaking through angry waves. If you thought I would cower at your little threat, you are badly mistaken.",
         "bond": "Do not shove at me a tie like rope rotted in the water. Words like that cannot bind my heart."
       },
@@ -1082,7 +1082,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "notYet": "The anchor of my heart is already up, but if I switched ships right now, I could not face my old shipmates."
     },
     "speak": {
-      "lord": "However fierce the waves, there is always a way. I will go to the cell and open a clear channel through that one's blocked heart!",
+      "lord": "However fierce the waves, there is always a way. I will go to the cell and open a clear channel through the captive's blocked heart!",
       "soothe": [
         "You have suffered no end locked in this stuffy cell. With a sailor's heart, I will lighten your cares.",
         "After a rough storm passes, a clear day always comes. Straighten your shoulders and take heart.",
@@ -1093,11 +1093,11 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "alone": "It has been {jail} since you were locked in here. {nation} will not even throw you a rope to pull you out.",
         "alive": "{nation} is too busy saving itself and has left you in the rough sea. Do not throw your life away on empty loyalty.",
         "again": "When the wind changes, you must turn the sail to survive. Now look clearly at which way means life.",
-        "third": "I came three times because I cannot bear to lose timber as great as you. Let your stubbornness go now and take up an oar."
+        "third": "I came three times because I cannot bear to lose a talent as great as yours. Let your stubbornness go now and take up an oar."
       },
       "gain": [
         "On land or sea, you need a full belly to put your back into it. Join hands with us and I will hand over {grain} at once.",
-        "There is no lie in my promise. On top of what I said, I will load {grain} more, so feed your family.",
+        "There is no lie in my promise. On top of what I said, I will load another {grain}, so feed your family.",
         "I will pile on {grain} till the boat nearly sinks! Is that not paying your price in full?"
       ],
       "fear": [
@@ -1156,7 +1156,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "notYet": "The bolt on my heart is already undone, but old affection keeps catching at my ankles before I can follow."
     },
     "speak": {
-      "lord": "Even a pearl deep in the sea is in the end brought up by human hands. Let me go to the cell and open that one's heart wide and bright.",
+      "lord": "Even a pearl deep in the sea is in the end brought up by human hands. Let me go to the cell and open the captive's heart wide and bright.",
       "soothe": [
         "Locked up somewhere dark and cold, how you must have suffered. Let my bright spirit lighten your cares.",
         "After rough waves pass, the sea goes calm as if nothing happened. Ease your mind and take heart.",
@@ -1171,7 +1171,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "A full belly brings out the laughter. Come to our side and I will put {grain} into your arms at once.",
-        "There is no lie in my words. On top of what I promised, I will add {grain} more, so set your worries down.",
+        "There is no lie in my words. On top of what I promised, I will add another {grain}, so set your worries down.",
         "I will fill your granary to overflowing with {grain}! When a bundle of luck rolls in, why turn it away?"
       ],
       "fear": [
@@ -1205,7 +1205,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "bond": "So such a tough anchor line of fate was caught between us. I feel a warmth that is not a stranger's, and my heart moves."
       },
       "miss": {
-        "soothe": "Sweet nothings will not turn my bow. Drop the empty courtesies.",
+        "soothe": "Sweet nothings will not turn my ship around. Drop the empty courtesies.",
         "cause": "I grew up hard on the open sea. A cause dreamed up at a writing desk cannot break my loyalty.",
         "gain": "You would pay the price of Neoul's life with that little grain? I do not come so cheap.",
         "fear": "I have crossed night seas swarming with sharks alone. Do not try to break my nerve with clumsy threats.",
@@ -1227,10 +1227,10 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "agreed": "Your devotion and your terms suit me perfectly. When the cell opens, I will open your sea lanes with my night eyes.",
         "refused": "I shook my head a moment ago, but reckoning again, taking your hand is right a hundred times over. I will stand on your side."
       },
-      "notYet": "My heart has already gone over, but before I turn my bow, there is old loyalty still to settle."
+      "notYet": "My heart has already gone over, but before I turn my ship around, there is old loyalty still to settle."
     },
     "speak": {
-      "lord": "Even dark channels on the night sea are clear to my eyes. I will go down to the cell and hook that one's heart in one go.",
+      "lord": "Even dark channels on the night sea are clear to my eyes. I will go down to the cell and hook the captive's heart in one go.",
       "soothe": [
         "You have suffered on the cold cell floor. Let me calm your weary heart, battered as if by a storm.",
         "We met as enemies on the field, but I rate your spirit highly. Set down your cares and breathe easy.",
@@ -1241,11 +1241,11 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "alone": "It has been {jail} since you were locked in here, yet {nation} has not shown its nose. You are a discarded card.",
         "alive": "{nation} is busy minding its own interests and has forgotten you. Stop this loyalty that does not even pay wages.",
         "again": "At sea, when the wind changes, you turn the sail at once to survive. Coolly weigh which side profits you.",
-        "third": "I came three times because I value your price that highly. Now bend that stubbornness and take my hand."
+        "third": "I came three times because I set your worth that high. Now bend that stubbornness and take my hand."
       },
       "gain": [
         "Work must always earn its fair pay. Stand on our side and I will hand you {grain} as wages at once.",
-        "My reckoning is razor-sharp and I do not speak empty words. On top of what I said, I will add {grain} more.",
+        "My reckoning is razor-sharp and I do not speak empty words. On top of what I said, I will add another {grain}.",
         "I will put down {grain} in full! Is that not enough to cover your talent and your life?"
       ],
       "fear": [
@@ -1266,10 +1266,10 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "pride": "Do not strip off my rusty scale armor. A gatekeeper dies in armor.",
         "long": "I miss the salt wind of Gijang harbor. These old joints ache on the damp cell floor.",
         "hurt": "Day and night I guarded the iron and grain coming in by sea, yet now that I am locked up, the gates are shut tight.",
-        "greed": "What good are mountains of grain in the harbor storehouse? Not one bowl of coarse gruel reaches the old man who guarded the gate.",
+        "greed": "What good are mountains of grain in the harbor granary? Not one bowl of coarse gruel reaches the old man who guarded the gate.",
         "fear": "All my life I watched for other men's blades, and now the day my own neck goes on the block is right upon me."
       },
-      "kin": "Even the breath of my own {rel}, {kin}, was already in your clutches.",
+      "kin": "So even my own {rel}, {kin}, was already in your clutches.",
       "grudge": "I remember every bit of the scorn you showed this old man last time. What shallow trick have you come to pull now?",
       "hit": {
         "soothe": "…All my life I guarded the gate with nothing but suspicion, yet one warm word from an enemy loosens my guard.",
@@ -1304,7 +1304,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "notYet": "I know your sincerity, but I cannot open today a bolt I have kept locked on my heart for half a lifetime."
     },
     "speak": {
-      "lord": "I have checked every stir inside and outside the cell door. Let me go and sound out that one's true heart.",
+      "lord": "I have checked every stir inside and outside the cell door. Let me go and sound out the captive's true heart.",
       "soothe": [
         "I come with the heart of an old foot soldier retying a worn headband. I looked first to see if you were hurt.",
         "Suspicious as I am, your honest eyes earn my trust. Now lower your guard and rise from that cold floor.",
@@ -1319,8 +1319,8 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "I have set aside {grain} from the new harvest that came into the harbor as your share. Fill your hungry belly first.",
-        "I will add {grain} more. It will be plenty to take off that rusty armor and set up a sound household.",
-        "I, the storehouse gatekeeper, vouch for it. I will add {grain} yet again so your household never goes hungry all their lives."
+        "I will add another {grain}. It will be plenty to take off that rusty armor and set up a sound household.",
+        "I, keeper of the granary gate, vouch for it. I will add another {grain} so your household never goes hungry all their lives."
       ],
       "fear": [
         "(Pushes the guard of the ring-pommel sword with a thumb, making the iron ring) If you know how sharp my watchful eye is, give up any foolish ideas.",
@@ -1339,7 +1339,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "open": {
         "pride": "I am the one who cut through Golpo's sea. Do not think my spirit is broken just because you locked me in a cramped cell on land.",
         "long": "My braids have dried before the sea could wet them. The days of gripping an oar and riding the waves feel so far away.",
-        "hurt": "I fought rough currents to save a small, struggling nation, yet now that I am caught, no one turns a single bow my way.",
+        "hurt": "I fought rough currents to save a small, struggling nation, yet now that I am caught, no one turns a single boat my way.",
         "greed": "On our narrow strip of coast it was hard enough to scrape by. Must I swallow nothing but the sound of waves here too?",
         "fear": "I laughed even in storms, but dying in this dark cell without a breath of wind chokes me."
       },
@@ -1378,26 +1378,26 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "notYet": "The anchor of my heart is already up, but the small waves of my old sea still tug at me before I raise sail."
     },
     "speak": {
-      "lord": "I will read that one's heart as plainly as I read the currents. Leave it to me!",
+      "lord": "I will read the captive's heart as plainly as I read the currents. Leave it to me!",
       "soothe": [
         "Locked in a dark cell, you must have missed the outside air. I came to let you breathe again with my bright smile!",
         "Look at my sun-browned shoulders. We have both weathered the world's storms, so how could I not know your pain?",
         "I will be a sturdy boat and carry you. Now set down your heavy load and take my hand."
       ],
       "cause": {
-        "fallen": "The ship of {nation} has had its bottom smashed and sunk. Will you cling to it and become a drowned ghost with it?",
-        "alone": "Through the long {jail} I watched the waterways, and not a single sailboat came to rescue you.",
+        "fallen": "The ship of {nation} had its bottom smashed and has sunk. Will you cling to it and become a drowned ghost with it?",
+        "alone": "I have watched the waterways for {jail}, and not a single sailboat came to rescue you.",
         "alive": "{nation} still floats, but is anyone throwing a rope to pull you out? No one.",
         "again": "When the wind changes direction you must turn the sail to live. Do not fight the current out of empty stubbornness.",
         "third": "Come with us and sail out to a wider, greater sea! The world is too wide to let your talent rot."
       },
       "gain": [
         "You need a full belly to row hard. First I will send in {grain}, so ease your hunger.",
-        "You must have struggled on that narrow land. I will add {grain} more. That is enough to run a comfortable household.",
-        "With an open hand, I will add {grain} yet again! You and your household will never go hungry as long as you live."
+        "You must have struggled on that narrow land. I will add another {grain}. That is enough to run a comfortable household.",
+        "With an open hand, I will add another {grain}! You and your household will never go hungry as long as you live."
       ],
       "fear": [
-        "(Thumps the heavy oar from the shoulder down onto the floor) It would be good for your health to turn your bow while I am asking nicely.",
+        "(Thumps the heavy oar from the shoulder down onto the floor) It would be good for your health to change course while I am asking nicely.",
         "(Unslings the thick rope and pulls it taut in both hands) My grip is fierce. Stay stubborn and feel your breath being choked off.",
         "(Thrusts the broad oar blade right up under the chin) Unless you want to be thrown into rough water as fish food, decide now!"
       ],
@@ -1418,7 +1418,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "fear": "I handled molten iron all my life and knew no fear, yet the thought of my neck cut by a sword I forged gives me chills."
       },
       "kin": "You hold my own {rel}, {kin}, hostage? Even my steel heart goes dull before that.",
-      "grudge": "The one who pounded my pride like dull iron last time is back! Do my eyes still look easy to you?",
+      "grudge": "The one who pounded my pride like dull iron last time is back! Do these eyes still look meek to you?",
       "hit": {
         "soothe": "…I lived hard, touching only cold iron, but your warm words melt my insides like a hot flame.",
         "cause": "You say even the best iron rusts with a worthless master. That pierces exactly where it hurts.",
@@ -1442,7 +1442,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
         "You cannot even keep a spark alive, yet you keep working the bellows. How pitiful. Please go."
       ],
       "rage": {
-        "insult": "You dare insult me, master of iron, with food and a blade point? While my eyes still burn, it will not go your way!",
+        "insult": "You dare insult me, master of iron, with food and a blade point? As long as I live, you will not have your way!",
         "slight": "Do not chip away at my pride with shallow pity or talk of causes! Get out of this cell this instant!"
       },
       "yield": {
@@ -1452,7 +1452,7 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       "notYet": "The iron of my heart is already heated, but the warmth of my old furnace still lingers in my fingertips, so I cannot take the hammer yet."
     },
     "speak": {
-      "lord": "I will see with my own eyes whether that one is dull iron or steel worth using. Leave it to me.",
+      "lord": "I will see with my own eyes whether the captive is dull iron or steel worth using. Leave it to me.",
       "soothe": [
         "You have suffered on the cold cell floor. My words may be cold, but I came because I recognize your rare worth.",
         "Good iron shines brighter the more it is tried. I will firmly bear up your weary shoulders.",
@@ -1467,13 +1467,13 @@ export const WOO_BYEONHAN_MINI_EN: Readonly<Record<string, WooBundle>> = {
       },
       "gain": [
         "I brought devotion as heavy as an iron ingot. First I offer {grain}, so fill your hungry belly.",
-        "How could I take your worth lightly? I will add {grain} more, so please accept my good faith.",
-        "I will add {grain} yet again without holding back. You and your household will dress in silk and eat your fill."
+        "How could I take your worth lightly? I will add another {grain}, so please accept my good faith.",
+        "I will add another {grain} without holding back. You and your household will dress in silk and eat your fill."
       ],
       "fear": [
         "(Slams a rope-bound pile of heavy iron ingots onto the floor) Choose the right road before my patience runs dry.",
         "(Iron shoulder guards flashing, looks down coldly) Even hard iron snaps sometimes. Do not break from stubbornness.",
-        "(Pulls out an iron ingot and thrusts it right under the nose) When my hands turn merciless, know that your bones will crush under the iron!"
+        "(Pulls out an iron ingot and thrusts it right under the nose) When my hands turn merciless, know that your bones will be crushed under the iron!"
       ],
       "bond": {
         "kin": "Your own {rel}, {kin}, is safe under our protection. Will you ignore the bond of blood, hotter than molten iron?",

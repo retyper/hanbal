@@ -15,7 +15,7 @@ type Battle = Extract<ReportLine, { kind: 'battle' }>
 const ix = (s: 'a' | 'd'): 0 | 1 => (s === 'a' ? 0 : 1)
 const opp = (s: 'a' | 'd'): 'a' | 'd' => (s === 'a' ? 'd' : 'a')
 /** 쪽을 부르는 말 — 「우리」 · 「적」 (그 밖은 이름) */
-const side = (s: string): { who: string; army: string } => s === '우리' ? { who: 'we', army: 'our troops' } : s === '적' ? { who: 'the enemy', army: 'enemy troops' } : { who: nm(s), army: `${nm(s)} troops` }
+const side = (s: string): { who: string; army: string; hero: string } => s === '우리' ? { who: 'we', army: 'our troops', hero: 'Our hero' } : s === '적' ? { who: 'the enemy', army: 'enemy troops', hero: 'The enemy hero' } : { who: nm(s), army: `${nm(s)} troops`, hero: `The ${nm(s)} hero` }
 const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1)
 
 type EndLog = Pick<Battle, 'outcome' | 'endWhy' | 'rounds'> & Partial<Pick<Battle, 'clock' | 'dusk'>>
@@ -43,7 +43,7 @@ function endStoryEn(l: EndLog, c: StoryCtx): string {
   switch (l.endWhy) {
     case 'captured': {
       const h = c.hero[ix(loser)]
-      return `${h != null ? nm(h) : `The ${L.who === 'we' ? 'our' : L.who} hero`} was captured, and ${L.army} scattered with no one to lead them.`
+      return `${h != null ? nm(h) : L.hero} was captured, and ${L.army} scattered with no one to lead them.`
     }
     case 'men': return `${cap(L.army)} fell from ${menN(c.men0[ix(loser)])} to ${menN(now(loser))} and could hold no longer.`
     case 'morale': {
@@ -58,7 +58,7 @@ function endStoryEn(l: EndLog, c: StoryCtx): string {
         const f = ga[g]! / n0
         if (f < wf) { wf = f; worst = g }
       }
-      return worst !== null ? `When the ${groupLabel(g0, worst)} broke, ${L.army} lost heart and fled.` : `${cap(L.army)} lost heart and fled.`
+      return worst !== null ? `When the ${groupLabel(g0, worst).toLowerCase().replace('·', ' and ')} broke, ${L.army} lost heart and fled.` : `${cap(L.army)} lost heart and fled.`
     }
     case 'retreat': return `${cap(L.who)} beat the gong and pulled back before losing more.`
     case 'withdraw':

@@ -5,8 +5,8 @@ export const RULER_HELD_EN: WooHeld = {
   "open": {
     "pride": "The master of a nation has been taken captive, so there is no pride left to lose. But I will not bend the knee.",
     "long": "How are the people of {nation} getting through this winter? If I knew only that, this cell would not feel cold.",
-    "hurt": "The ministers who served me turned their backs one by one. So a crown was that light a thing after all.",
-    "greed": "I emptied the nation's storehouses and ended up here. If it is about grain to feed my people, I will listen.",
+    "hurt": "The ministers who served me turned their backs one by one. So a crown weighs no more than that, it seems.",
+    "greed": "I emptied the nation's granaries and ended up here. If it is about grain to feed my people, I will listen.",
     "fear": "I am ready to die. But before you take my head, let me at least set in order the affairs of the child who will succeed me."
   },
   "kin": "I have heard what became of my {rel} {kin}. I can lose a nation, but I cannot lose that one.",
@@ -22,7 +22,7 @@ export const RULER_HELD_EN: WooHeld = {
     "soothe": "You think gentle words can calm the master of a nation? I am no child.",
     "cause": "{nation} still lives within my name. A king may sit in a cell, but that has never erased a nation.",
     "gain": "I will not be remembered as the ruler who sold a nation for a few sacks of grain.",
-    "fear": "A king's head is not something you threaten with a blade. If you would strike, strike with proper rites.",
+    "fear": "A king's head is not something you threaten with a blade. If you must strike, do it with the respect a king is due.",
     "bond": "Private feelings cannot decide the affairs of a nation. That is a ruler's burden."
   },
   "againHit": [
