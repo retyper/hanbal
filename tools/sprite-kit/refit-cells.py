@@ -5,6 +5,7 @@
     · 물감을 맞추면 모든 화소가 본 띠 색이 되어 옷 색 검사(hero-consistency-lint R1)가 늘 통과한다 → 맞추기 전의 색 겹침을 따로 찍는다(낮으면 다른 옷을 그려 온 것)
     · 발 줄을 서기 칸 0 의 발 줄에 맞춘다(세로로만 옮김) · 서 있는 첫 칸의 몸 키(무기 뺀)가 서기 몸 키와 2px 넘게 다르면 그 비율로 전체를 맞춘다
       한계: 칸마다 가장 아래 화소를 발 줄에 붙인다 — 뛰어오른 칸·발보다 아래로 내려온 무기 끝·끌리는 옷자락이 있는 칸은 발이 아니라 그 화소가 발 줄에 놓인다(view.png 로 확인)
+    · --no-fit — 키를 서기에 맞추지 않는다. 받은 그림이 띠 칸의 딱 몇 배(칸 폭 × N)로 왔을 때 · 누운 칸이나 웅크린 칸이 첫 칸일 때(키로 맞추면 커진다)
     · 줄 json: {"0":{"string":[[x,y],...],"arrow":[[x0,y0],[x1,y1]]}} — 활시위·화살을 칸 좌표로 그려 넣는다
   나갈 폴더에 gen-<열쇠>.png(후보 띠)와 view.png(서기 0 + 새 칸 · 3배)를 쓴다. 본 띠는 건드리지 않는다.
   끝 값: 0 · 경고(키 비율이 ±8% 밖 · 원본 칸 경계에 그림이 걸침)가 있으면 2 — 후보 띠는 그래도 쓴다(눈으로 보고 정한다)
@@ -20,6 +21,7 @@ STRIPS = os.path.join(ROOT, 'public', 'realm', 'anim-px')
 FIT_WARN = .08  # 키 맞추는 비율이 이만큼 넘게 벗어나면 다른 등신을 그려 온 것일 수 있다
 OPEN = 9        # 무기처럼 가는 것을 걷는 열기 창(px · hero-consistency-lint LIMIT.open 4 와 같은 9×9)
 
+NOFIT = '--no-fit' in sys.argv; sys.argv = [a for a in sys.argv if a != '--no-fit']
 key, src, first, n, outdir = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
 STR = json.loads(sys.argv[6]) if len(sys.argv) > 6 else {}
 entry = json.load(open(os.path.join(STRIPS, 'manifest.json'), encoding='utf8'))['gen-' + key]
@@ -83,7 +85,7 @@ for i in range(1, n):
 
 out, k, pct, raw, solid = cut()
 k0 = k; w1 = out.shape[1] // n; h1 = body_h(out[:, :w1])
-if abs(h1 - h0) > 2: out, k, pct, raw, solid = cut(k * h0 / h1); w1 = out.shape[1] // n
+if abs(h1 - h0) > 2 and not NOFIT: out, k, pct, raw, solid = cut(k * h0 / h1); w1 = out.shape[1] // n
 fit = k / k0
 if abs(fit - 1) > FIT_WARN: warns.append(f'키 맞추는 비율 {fit:.3f} — 첫 칸 몸 키 {h1}px 를 서기 {h0}px 에 맞추느라 ±{FIT_WARN:.0%} 넘게 늘리거나 줄였다 (등신이 다른 그림이거나 첫 칸이 서 있는 자세가 아니다)')
 # 물감 맞추기 전의 색 겹침 (0~1 · 1 이 같음) — 새 칸의 제 색과 서기 칸 0 의 색

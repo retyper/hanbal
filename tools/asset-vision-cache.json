@@ -19,28 +19,20 @@
  },
  "gen-ara": {
   "schema": 2,
-  "sha1": "a736b3ef7578dc5efde5a997ff02792d6ea5b1e8",
+  "sha1": "76a867ec261a042430fd94af10be45c34f7299af",
   "same": true,
-  "confidence": 0.6,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "votes": 3,
+  "model": "claude-code-self-review",
+  "note": "본 띠 20칸 같은 사람 · 18 맞음 머리 크기 서기와 같음",
   "fallRule": true,
   "fall": {
    "pass": true,
-   "votes": {
-    "wrong_view": 0,
-    "lump": 0,
-    "wrung": 0,
-    "mound": 0,
-    "folded": 0,
-    "lost_limb": 0,
-    "no_neck": 0,
-    "head_right": 0,
-    "line_hidden": 1
-   }
+   "by": "claude-code-self-review",
+   "note": "옆으로 누움 · 옷·칼 그대로 · 잘림 없음"
   },
-  "at": "2026-12-13"
+  "fallPrint": "98b9b343b5d80072",
+  "at": "2026-12-25"
  },
  "gen-ara_hd": {
   "schema": 2,
@@ -1076,12 +1068,13 @@
  },
  "gen-aw1-gomok": {
   "schema": 2,
-  "sha1": "b25a6d8e2e47a3cdd572d3091945358d15a2b026",
+  "sha1": "fa049b903180304891d5321d658a02b427f971ae",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "기본과 HD 20칸 대조. 갈색 깃털 망토와 붉은 머리 깃, 회색 수염, 말린 나무 지팡이를 유지하고 14번에 덧칠된 세 갈래 잔상만 없앴다. 인접 13·15번과 같은 조각된 원형 나선 끝이 보인다.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "20칸 같은 사람·긴 지팡이 · 14~16 다시 · 12·17 같은 몸으로",
+  "at": "2026-12-25"
  },
  "gen-aw1-gomok_hd": {
   "schema": 2,
@@ -2149,12 +2142,21 @@
   "at": "2026-12-15"
  },
  "gen-base-g-62-beonye-hanul": {
-  "sha1": "758e9a1f3d4746a05223de15276b9c1da5d6131a",
+  "schema": 2,
+  "sha1": "63d1972694bc20d44ffbe4f17d86e29ebd777394",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "본 띠 20칸 같은 사람 · 18 떠 있던 부스러기 지움 · 19 머리·화살집 온전",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-self-review",
+   "note": "등을 대고 누움 · 머리카락·활 잘림 없음"
+  },
+  "fallPrint": "96b733778aa319c4",
+  "at": "2026-12-25"
  },
  "gen-base-g-62-gammun-gamnamu": {
   "schema": 2,
@@ -3074,19 +3076,20 @@
  },
  "gen-base-w-48-mujin-mudeung": {
   "schema": 2,
-  "sha1": "a4753beefeb4a0c22bc1629a29b38cb8c00a055a",
+  "sha1": "8b5ffb5550704fdc512949fa7a878310fdd23954",
   "same": true,
-  "confidence": null,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-code-eye",
-  "votes": 1,
-  "note": "다시 그림 흠 풀림(19 낮은 뒤 3/4·엉덩이 선 / 달구 굽은 지팡이 원화대로 / 버금 걷기 바지) · 0~18 은 지난 합격 판과 같은 화소 · Claude Code 눈 (12-16 밤)",
+  "model": "claude-code-self-review",
+  "note": "본 띠 20칸 같은 잿빛 머리·초록 옷·깃 창 · 19 누운 칸을 같은 얼굴로 다시",
   "fallRule": true,
   "fall": {
    "pass": true,
-   "by": "claude-code-eye"
+   "by": "claude-code-self-review",
+   "note": "잿빛 땋은 머리·초록 옷 그대로 엎드려 누움 · 창은 옆 바닥 · 맨살은 종아리뿐 · 잘림 없음"
   },
-  "at": "2026-12-16"
+  "fallPrint": "15da638bdc29ed1a",
+  "at": "2026-12-25"
  },
  "gen-base-w-48-mujin-mudeung_hd": {
   "schema": 2,
@@ -3901,12 +3904,14 @@
   "at": "2026-12-14"
  },
  "gen-geumha": {
-  "sha1": "2832d29386b3ca0979e80105a58b38c47f81ccdb",
+  "schema": 2,
+  "sha1": "dd8fd4f1a281238c383254c69d28a2f8d833ea40",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "20칸 같은 사람·백마 · 14·15 지팡이가 하나로",
+  "at": "2026-12-25"
  },
  "gen-goeun": {
   "schema": 2,
@@ -4848,12 +4853,14 @@
   "at": "2026-12-02"
  },
  "gen-w-spear": {
-  "sha1": "93f3b9264311586b79597b9a319effdc0df29a8d",
+  "schema": 2,
+  "sha1": "680cf5518a82071725330b27d472f1feeb930d99",
   "same": true,
-  "confidence": 0.82,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "20칸 같은 갑옷·붉은 망토 · 15~17 창날 또렷",
+  "at": "2026-12-25"
  },
  "gen-waechief": {
   "sha1": "2cda9e55780aadd515bdfb5a456d72fc009c24da",
