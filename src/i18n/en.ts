@@ -1986,6 +1986,7 @@ export const en: Partial<Record<Key, string>> = {
   'dc.hh': 'Homes {n}',
   'dc.pickN': 'Tap + to choose how many to draft',
   'dc.draftN': 'Draft {n} troops',
+  'dc.buildEngines': 'Build {n|catapult|catapults}',
   // app 다섯째 묶음 뒷부분 5: 백성 판 · 백성 배치 · 개척할 땅
   'pp.title': 'People',
   'pp.place': 'Resettle people',

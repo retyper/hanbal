@@ -12,6 +12,7 @@
 import { P } from '../../tune/params.ts'
 import { lang, t as tr } from '../../i18n/index.ts'
 import { men as shownMen } from '../../i18n/heads.ts'
+import { nm } from '../../i18n/roman.ts'
 import { GOOD_ICON } from '../../realm/data/art.ts'
 import type { Realm, ReportLine } from '../../realm/types.ts'
 import { awvFree } from './awv.ts'
@@ -88,11 +89,11 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     if (ours !== null) rows.push({ id: 'lost', icon: 'unit-militia', label: tr('bt.lost'), value: shownMen(lost), tone: lost > 0 ? 'bad' : 'plain' })
     const caught = [...new Set([...(b.captured !== null && b.captured !== undefined ? [b.captured] : []), ...(b.captives ?? [])])]
       .filter((id) => prev.heroes[id] !== undefined && prev.heroes[id]!.faction !== me)
-    if (good && caught.length > 0) rows.push({ id: 'captives', icon: 'unit-general', label: tr('bt.captives'), text: caught.map((id) => prev.heroes[id]!.name).join(' · '), tone: 'good' })
+    if (good && caught.length > 0) rows.push({ id: 'captives', icon: 'unit-general', label: tr('bt.captives'), text: caught.map((id) => nm(prev.heroes[id]!.name)).join(' · '), tone: 'good' })
     const rounds = (b.rounds ?? []).length
     if (rounds > 0) rows.push({ id: 'rounds', icon: 'unit-drummers', label: tr('bt.rounds'), value: rounds, tone: 'plain' })
     const took = good && weAtk && lines.some((l) => l.kind === 'take' && l.faction === me && l.node === b.node)
-    const place = next.nodes[b.node]?.name ?? prev.nodes[b.node]?.name ?? ''
+    const place = nm(next.nodes[b.node]?.name ?? prev.nodes[b.node]?.name ?? '')
     if (took) rows.push({ id: 'take', icon: 'settle-farm-village', label: tr('bt.take'), text: place, tone: 'good' })
     if (grain > 0) rows.push({ id: 'grain', icon: GOOD_ICON.grain, label: tr('bt.grain'), value: grain, sign: '+', tone: 'good' })
     if (iron > 0) rows.push({ id: 'iron', icon: GOOD_ICON.iron, label: tr('bt.iron'), value: iron, sign: '+', tone: 'good' })
