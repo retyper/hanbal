@@ -433,3 +433,7 @@ op2_choir_alt.ogg  Google Gemini 음악 만들기 · 2026-12-01 생성 · 문안
 field_sea_waves.ogg  Freesound · Kinoton · “Slow Waves, Stony Beach” · CC0 · https://freesound.org/people/Kinoton/sounds/635917/ · 녹음 일부를 순환 편집하고 음량을 맞춤
 field_sea_oars.ogg  Freesound · Fenodyrie · “rowing boat from inside.wav” · CC0 · https://freesound.org/people/Fenodyrie/sounds/588307/ · 노걸이와 물살 녹음 일부를 순환 편집하고 음량을 맞춤
 bgm_market.ogg  Google Gemini 음악 만들기(Lyria)로 만든 곡 · 2026-12-24 생성 · 장터(상인) 배경음 · 형이 후보 셋 가운데 b 를 고름(12-24) · 원본 assets_src/realm/sfx-in/gemini/bgm-market-b-marketplace-morning.mp3 · -18 LUFS
+bgm_win_m1.ogg  Google Gemini 음악 만들기(Lyria)로 만든 곡 「The General Returns」 · 2026-12-24 생성 · 싸움 이긴 뒤 음악 · 임시(형이 후보를 듣고 고른다) · 원본 assets_src/realm/sfx-in/gemini/bgm-battle-win-b-the-general-returns.mp3 · -18 LUFS 로 구움
+bgm_lose_m1.ogg  Google Gemini 음악 만들기(Lyria)로 만든 곡 「Fields of Unbroken Will」 · 2026-12-24 생성 · 싸움 진 뒤 음악 · 임시(형이 후보를 듣고 고른다) · 원본 assets_src/realm/sfx-in/gemini/bgm-battle-lose-a-fields-of-unbroken-will.mp3 · -18 LUFS 로 구움
+bgm_end_win_m1.ogg  Google Gemini 음악 만들기(Lyria)로 만든 곡 「Victory at the Gates」 · 2026-12-24 생성 · 판을 다 이긴 음악 · 임시(형이 후보를 듣고 고른다) · 원본 assets_src/realm/sfx-in/gemini/bgm-end-win-a-victory-at-the-gates.mp3 · -18 LUFS 로 구움
+bgm_end_lose_m1.ogg  Google Gemini 음악 만들기(Lyria)로 만든 곡 「Wind Over the Ramparts」 · 2026-12-24 생성 · 판을 진 음악 · 임시(형이 후보를 듣고 고른다) · 원본 assets_src/realm/sfx-in/gemini/bgm-end-lose-a-wind-over-the-ramparts.mp3 · -18 LUFS 로 구움
