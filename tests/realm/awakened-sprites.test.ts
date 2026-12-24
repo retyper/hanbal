@@ -8,6 +8,9 @@ import { idlePlan, usesCompanion } from '../../src/raid/hero-idle.ts'
 
 // 12-24 형 「서기와 공격 그림이 안 맞는다」: 서기와 다른 옷·몸으로 그려진 덧 띠 칸을 계획에서 뺀 띠들(아로 + tools/out/hero44/table.md 의 59) — 각성·비각성 가운데 한쪽만 뺀 짝은 계획이 달라도 된다
 const REROUTED_1224=new Set(['base-g-17-saro-isageum','aw1-areum','aw1-bakdal','aw1-base-g-57-bihwa-neup','aw1-base-w-06-buyeo-huntress','aw1-base-w-08-mahan-warrior','aw1-base-w-102-garak-dana','aw1-base-w-29-golpo-janmul','aw1-base-w-48-mujin-mudeung','aw1-base-w-61-iseo-sinae','aw1-base-w-71-yeonna-neoul','aw1-beomi','aw1-dokmudeom','aw1-goeun','aw1-yucheongan','base-g-08-veteran','base-g-22-ungcheon-gomnae','base-g-27-maek-maekdol','base-g-30-gwanna-soemoe','base-g-32-uga-sodu','base-g-51-biryuna-mulgyeol','base-g-54-mokji-mahan','base-g-55-saro-bakdal','base-g-57-bihwa-neup','base-g-61-heomcheuk-bawi','base-g-62-gammun-gamnamu','base-g-63-heomcheuk-beogeum','base-g-67-gosaburi-buri','base-g-68-baekje-onnuri','base-g-68-mujin-bitgoeul','base-g-84-wander-seoneul','base-w-08-mahan-warrior','base-w-10-pirate-captain','base-w-102-garak-dana','base-w-12-court-dancer','base-w-13-young-archer','base-w-14-feast-spy','base-w-17-mahan-pearl-diver','base-w-18-jinhan-salt-widow','base-w-22-dongye-tiger-huntress','base-w-24-apdok-queen','base-w-26-iseo-tomboy-general','base-w-27-mokji-jinha','base-w-29-golpo-janmul','base-w-39-gosaburi-galmae','base-w-40-mujin-munui','base-w-41-hwanna-beodeul','base-w-43-uga-nuri','base-w-46-geonma-maru','base-w-48-mujin-mudeung','base-w-53-hwanna-gabi','base-w-61-iseo-sinae','base-w-64-miri-dallae','base-w-71-yeonna-neoul','base-w-72-eumjeup-beol','base-w-75-daegaya-soemoe','base-w-76-gampyeong-baetsagong','base-w-79-yangmaek-solmae','base-w-80-usan-gangchi','base-w-81-byeokjin-byeolbit'])
+// 12-25 눈 검수: 덧 띠가 아예 딴사람(얼굴·옷·무기)이라 본 띠만 쓰는 장수들
+const OWN_STRIP_1225=['base-g-04-jinhan-giant','aw1-base-w-48-mujin-mudeung','base-g-32-uga-sodu','base-g-05-mahan-chieftain','aw1-baram','aw1-mdallae','aw1-base-g-58-usan-uhae','base-g-24-wansan-onsan','aw1-sori','base-g-44-maga-malgup','base-g-35-dabeol-dalgu','base-g-37-eumjeup-jeup','base-g-84-wander-seoneul','base-w-05-baekje-queen','base-w-06-buyeo-huntress','base-w-48-mujin-mudeung','base-g-61-apdok-ap','base-w-10-pirate-captain','base-w-22-dongye-tiger-huntress','base-w-34-chopal-deulme','base-w-53-hwanna-gabi','base-g-60-eupcha-hangyeol','base-g-63-chopal-yeoul','base-g-68-baekje-onnuri','base-w-81-byeokjin-byeolbit','base-g-53-baekje-haeru','base-g-49-goguryeo-sona','base-g-54-mokji-mahan','base-g-52-tamna-oreum']
+for(const k of [...OWN_STRIP_1225,'aw1-base-w-71-yeonna-neoul'])REROUTED_1224.add(k)
 const samePlan=(key:string,base:string,plan:unknown,basePlan:unknown)=>{if(!REROUTED_1224.has(key)&&!REROUTED_1224.has(base))assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)}
 
 test('12-24 에 덧 띠 칸을 뺀 띠는 지금도 덧 띠 묶음 하나 이상을 안 쓴다 (짝과 계획이 달라도 되는 까닭이 그대로다)',()=>{
@@ -129,6 +132,17 @@ test('AWM 3rd batch: eight male heroes switch to the new strip with the base pla
     assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
   }
   for(const base of ['base-g-56-haseulla-gwahama','base-g-24-wansan-onsan'])assert.equal(AWAKENED_BY_BASE[base],undefined)
+})
+
+test('덧 띠가 딴사람이던 장수들은 공격을 제 본 띠 칸으로 한다 (12-25 눈 검수)',()=>{
+  // 덧 띠(-x)의 얼굴·옷·무기가 서기와 달랐다(멍에 → 도끼, 그물 → 삼지창, 피리 → 단검 …). 덧 띠를 새로 그리기 전에는 되돌리지 않는다
+  for(const key of OWN_STRIP_1225){
+    const plan=idlePlan(`anim-px/gen-${key}.png`)
+    assert.ok(plan!==null,`${key}: 계획 줄`)
+    assert.equal(plan.cells,20,`${key}: 본 띠만`)
+    assert.equal(plan.attack,undefined,`${key}: 공격은 본 띠 12~17`)
+  }
+  assert.equal(idlePlan('anim-px/gen-aw1-base-w-71-yeonna-neoul.png')?.attack,undefined)
 })
 
 test('AWM 4th batch: ten male heroes switch to the new strip with the base plan',()=>{

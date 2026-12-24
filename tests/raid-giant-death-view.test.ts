@@ -44,3 +44,15 @@ test('12-25 이무기 쓰러짐: 판은 죽는 틱에 모든 마디가 안 보�
  // 실제 판 그리기에서도: 이무기 그림이 실려 있으면 막 내림 동안 몸이 그려진다
  const all=new Map([...art,...imugi]),ending=new RaidEnding();ending.observe(s);const c=canvas();drawField(c.ctx,all,s,null,undefined,undefined,ending);assert.ok(c.images.includes(IMUGI_ART['neck-segment']),'drawField 가 쓰러지는 이무기를 그린다');assert.equal(JSON.stringify(s),before)
 })
+test('12-25 이무기 덧 그림: 몸 띠는 옆모습 그림으로 · 머리가 땅에 닿은 뒤에는 눈 감은 머리(턱 없이) · 잠기는 마디에 물 튀김 · 덧 그림이 없어도 그대로 돈다',async()=>{
+ const {drawImugiFall}=await import('../src/raid/imugi-view.ts'),{IMUGI_ART,IMUGI_EXTRA}=await import('../src/raid/imugi-art.ts'),{HAEBI_GIANT:G}=await import('../src/tune/params.ts')
+ const{s}=lethal(),g=s.giantFlow!.finalOwner!.giant as ImugiState,F=G.anim.fall,view={bounds:{left:-1e9,top:-1e9,right:1e9,bottom:1e9},density:1},before=JSON.stringify(s)
+ const imugi=new Map([...Object.values(IMUGI_ART),...Object.values(IMUGI_EXTRA)].map(p=>[p,image(p)]))
+ const early=canvas();assert.equal(drawImugiFall(early.ctx,imugi,g,F.flash+F.drop/2,view),true)
+ assert.ok(early.images.includes(IMUGI_EXTRA.side),'몸 띠는 옆모습 그림');assert.ok(!early.images.includes(IMUGI_ART['neck-segment']),'옛 몸 띠는 안 쓴다')
+ assert.ok(early.images.includes(IMUGI_ART['head-upper'])&&early.images.includes(IMUGI_ART['jaw-lower'])&&!early.images.includes(IMUGI_EXTRA.fallen),'떨어지는 동안은 본 머리와 턱')
+ const down=canvas();assert.equal(drawImugiFall(down.ctx,imugi,g,F.flash+F.drop+F.sink*.3,view),true)
+ assert.ok(down.images.includes(IMUGI_EXTRA.fallen)&&!down.images.includes(IMUGI_ART['head-upper'])&&!down.images.includes(IMUGI_ART['jaw-lower']),'닿은 뒤에는 눈 감은 머리 하나')
+ assert.ok(down.images.includes(IMUGI_EXTRA.splash),'잠기는 마디에 물 튀김')
+ assert.equal(JSON.stringify(s),before,'그림은 판을 고치지 않는다')
+})

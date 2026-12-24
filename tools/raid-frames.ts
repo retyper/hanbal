@@ -128,7 +128,7 @@ try {
     for (let i = 0; i < 400 && await ev(`document.querySelector('button[data-until="60"]').disabled`); i++) await sleep(250)
     await ev(`document.querySelector('.review-tools').hidden = true; document.querySelector('#resume')?.click()`)
     // 이무기 그림이 다 실릴 때까지 (prewarmImugiArt)
-    for (let i = 0; i < 80 && (await ev(`performance.getEntriesByType('resource').filter(r => r.name.includes('giants/imugi') && r.responseEnd > 0).length`)) < 5; i++) await sleep(250)
+    for (let i = 0; i < 80 && (await ev(`performance.getEntriesByType('resource').filter(r => r.name.includes('giants/imugi') && r.responseEnd > 0).length`)) < 9; i++) await sleep(250)
     await sleep(1200)
     return await ev(KIT)
   }

@@ -3,7 +3,7 @@ import {HAEBI_GIANT as G,HAEBI_FX as K,HAEBI_RUN as C} from '../tune/params.ts'
 import {bossFeelNow,bossFeelLow,bossThud} from './boss-feel.ts'
 import {raidGraphicsPref} from './surface.ts'
 import type {Point,PartId,PartPose,ImugiPose,Shape} from './giant-core.ts'
-import {IMUGI_ART,IMUGI_JET} from './imugi-art.ts'
+import {IMUGI_ART,IMUGI_JET,IMUGI_EXTRA} from './imugi-art.ts'
 import {drawGroundSteady,giantTell,type GroundSkin} from './tell-fill.ts'
 import {RAID_BOSS_FEEL as BF} from '../tune/params.ts'
 import {imugiPoseAt,imugiRevealing,type ImugiState,type ImugiFrame} from './imugi.ts'
@@ -16,6 +16,10 @@ const {maxQuads:MAX_QUADS,perEdge:PER_EDGE,period:PERIOD}=G.view
 const SX=263,SY=350,SW=608
 /** 실제로 그리는 그림 가로 자리·폭 — 옆모습이면 왼쪽 반 (판정·뼈대와는 상관없는 그림 값) */
 const SIDE=G.view.side.on,DX=SIDE?G.view.side.x:SX,DW=SIDE?G.view.side.w:SW
+/** 옆모습 몸 띠 그림(body-side)의 규격. 무늬 한 주기(PERIOD 칸)가 그림 세로 한 장 — 몸 굵기 하나에 무늬가 나아가는 칸 수 FLOW 를 그 비율로 맞춰 이음매·늘어짐이 없게 */
+const B=G.view.body,TW=B.size[0],TH=B.size[1],FLOW=SIDE?B.bodyW*PERIOD/TH:SW
+/** 조각이 놓인 무늬 주기 번호 (머리 뒤가 0 · 등 깃 섞기용 · 그림 전용) */
+const cycles=new WeakMap<RibbonQuad,number>()
 const chain:readonly PartId[]=['neck-top','neck-mid','neck-base','root','body1','body2','body3','tail1','tail2','tail3']
 const widths=G.view.widths
 const widthScale=(p:PartPose|undefined)=>(p as (PartPose & {readonly widthScale?:number})|undefined)?.widthScale??1
@@ -36,7 +40,7 @@ export function buildRibbon(pose:ImugiPose,density:number):Ribbon {
  for(let i=0;i<chain.length-1;i++){
   const a=byId.get(chain[i]!),b=byId.get(chain[i+1]!);if(!a||!b)continue
   const pa=a.id==='root'?a.start:a.end,pb=b.id==='root'?b.start:b.end,dx=pb.x-pa.x,dy=pb.y-pa.y,length=Math.hypot(dx,dy),w0=widthAt(a,i),w1=widthAt(b,i+1),start=phase
-  phase+=length*DW/((w0+w1)/2)
+  phase+=length*FLOW/((w0+w1)/2)
   if(!shown(a)||!shown(b)||!(a.parent===b.id||b.parent===a.id)||!Number.isFinite(length)||!length)continue
   const nx=dy/length,ny=-dx/length,y0=SY+((start%PERIOD)+PERIOD)%PERIOD,y1=Math.min(SY+PERIOD,y0+phase-start)
   quads.push({from:a.id,to:b.id,world:[point(pa.x-nx*w0/2,pa.y-ny*w0/2),point(pa.x+nx*w0/2,pa.y+ny*w0/2),point(pb.x+nx*w1/2,pb.y+ny*w1/2),point(pb.x-nx*w1/2,pb.y-ny*w1/2)],uv:[point(SX,y0),point(SX+SW,y0),point(SX+SW,y1),point(SX,y1)]})
@@ -215,7 +219,20 @@ export function drawImugiParent(ctx:CanvasRenderingContext2D,images:ReadonlyMap<
   }
   ctx.globalAlpha=a0
  }
- const drew=renderer.draw(ctx,live.pose,view,live.fade,lit>0?last:undefined,lit);if(!drew)return false
+ const drew=renderer.draw(ctx,live.pose,view,live.fade,lit>0?last:undefined,lit)
+ // 12-25 물 튀김: 잠기거나 솟는 마디(짙기가 0~1 사이로 들어선 때부터) 자리에 한 번 (저사양은 없음)
+ if(live.fade&&!lean()){
+  const sheet=images.get(IMUGI_EXTRA.splash),order=G.motion.submergeOrder,now=bossFeelNow()
+  if(sheet)for(let i=0;i<order.length;i+=G.view.splash.every){
+   const id=order[i]!,k=live.fade[id],moving=k!==undefined&&k>0&&k<1
+   let m=splashes.get(id);if(!m){m={at:-9,x:0,y:0,armed:true};splashes.set(id,m)}
+   if(moving&&m.armed){const p=live.pose.parts.find(q=>q.id===id);if(p){const j=chain.indexOf(id);m.at=now;m.x=(p.start.x+p.end.x)/2;m.y=(p.start.y+p.end.y)/2+(j>=0?widthAt(p,j):G.pose.headRadii[1])*G.view.splash.drop;m.armed=false}}
+   else if(!moving)m.armed=true
+  }
+ }
+ // 걸린 물 튀김은 마디가 다 잠긴 뒤에도 끝까지 재생한다
+ if(splashes.size&&!lean()){const sheet=images.get(IMUGI_EXTRA.splash),now=bossFeelNow();if(sheet)for(const m of splashes.values()){if(now<m.at)m.at=-9;splashAt(ctx,sheet,m.x,m.y,now-m.at)}}
+ if(!drew)return false
  // 12-25 부위 체력 막대: 열두 개가 몸을 덮었다 — 방금 맞은 마디 하나만 partHpShow 초
  if(!last||last==='root')return true
  const hp=state.partHP[last],max=state.partMax[last],now=bossFeelNow()
@@ -269,6 +286,17 @@ export function drawImugiGround(ctx:CanvasRenderingContext2D,state:ImugiViewStat
  }
  ctx.globalAlpha=a0;ctx.strokeStyle=stroke;ctx.lineWidth=width
 }
+/** 물 튀김 한 칸: age 초 지난 칸을 마디 자리에 (다 재생했으면 아무것도 안 그린다) */
+function splash(ctx:CanvasRenderingContext2D,sheet:CanvasImageSource,p:PartPose,age:number):void {
+ const i=chain.indexOf(p.id),w=i>=0?widthAt(p,i):G.pose.headRadii[1]
+ splashAt(ctx,sheet,(p.start.x+p.end.x)/2,(p.start.y+p.end.y)/2+w*G.view.splash.drop,age)
+}
+function splashAt(ctx:CanvasRenderingContext2D,sheet:CanvasImageSource,x:number,y:number,age:number):void {
+ const S=G.view.splash,frame=Math.floor(age*S.fps);if(!(age>=0)||frame>=S.frames)return
+ const z=S.size/S.cell;ctx.drawImage(sheet,frame*S.cell,0,S.cell,S.cell,x-S.size/2,y-S.base*z,S.size,S.size)
+}
+/** 살아 있는 몸의 물 튀김 기억 (그림 전용 · 그리기 시계): 마디가 잠기거나 솟기 시작한 때와 자리. 한 번 재생하고, 그 마디가 다 잠기거나 다 솟은 뒤에야 다시 걸린다. */
+const splashes=new Map<PartId,{at:number;x:number;y:number;armed:boolean}>()
 const fallShims=new WeakMap<object,ImugiState>()
 /**
  * 12-25 쓰러짐 (형 「AI슬롭」 · 600px 몸이 한 프레임에 사라지고 80px 먼지 한 번이었다) — 이긴 막 내림 동안 그림만.
@@ -293,8 +321,11 @@ export function drawImugiFall(ctx:CanvasRenderingContext2D,images:ReadonlyMap<st
  let fade:ImugiFade|null=null
  if(s>0){fade={};for(let i=0;i<n;i++)fade[order[n-1-i]!]=unit(1-(s-i)/span)}
  const white=elapsed<F.flash?F.white:F.white*unit(1-(elapsed-F.flash)/F.whiteFade)
- const drew=renderer.draw(ctx,pose,view,fade,white>0?'all':undefined,white)
+ const drew=renderer.draw(ctx,pose,view,fade,white>0?'all':undefined,white,undefined,d>=1)
  if(s>0&&!lean()){
+  // 잠기는 마디마다 물 튀김 한 번 (마디가 잠기기 시작한 때부터 센 시간)
+  const sheet=images.get(IMUGI_EXTRA.splash)
+  if(sheet)for(let i=0;i<n;i+=G.view.splash.every){const p=pose.parts.find(q=>q.id===order[n-1-i]);if(p)splash(ctx,sheet,p,(s-i)/(n+span)*F.sink)}
   const a0=ctx.globalAlpha,stroke=ctx.strokeStyle,width=ctx.lineWidth
   ctx.strokeStyle=F.ringColor;ctx.lineWidth=F.ringWidth
   for(let i=0;i<n;i++){
@@ -354,7 +385,7 @@ function fineRibbon(pose:ImugiPose,density:number):Ribbon {
   const width=(t:number)=>mix(widthAt(nodes[i],i),widthAt(nodes[i+1],i+1),t*t*(3-2*t))
   // Canonical phase ignores damage, visibility and LOD; do not reset after a broken interval.
   const phases=[phase];let last=p1,length=0
-  for(let k=1;k<=PER_EDGE;k++){const t=k/PER_EDGE,p=sample(t),ds=Math.hypot(p.x-last.x,p.y-last.y);length+=ds;phase+=ds*DW/((width(t)+width((k-1)/PER_EDGE))/2);phases.push(phase);last=p}
+  for(let k=1;k<=PER_EDGE;k++){const t=k/PER_EDGE,p=sample(t),ds=Math.hypot(p.x-last.x,p.y-last.y);length+=ds;phase+=ds*FLOW/((width(t)+width((k-1)/PER_EDGE))/2);phases.push(phase);last=p}
   if(!eligible[i])continue
   const vAt=(t:number)=>{const k=Math.min(PER_EDGE-1,Math.floor(t*PER_EDGE));return mix(phases[k]!,phases[k+1]!,t*PER_EDGE-k)}
   const edge=(t:number):readonly Point[]=>{const p=sample(t,true),a=sample(Math.max(0,t-.001),true),b=sample(Math.min(1,t+.001),true),dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1,w=width(t)/2;return [point(p.x-dy/n*w,p.y+dx/n*w),point(p.x+dy/n*w,p.y-dx/n*w)]}
@@ -368,7 +399,8 @@ function fineRibbon(pose:ImugiPose,density:number):Ribbon {
    for(let j=0;j<splits.length-1;j++){
     if(quads.length>=MAX_QUADS)return {quads:[],overflow:true}
     const a=splits[j]!,b=splits[j+1]!,period=Math.floor((a.v+1e-7)/PERIOD),y0=SY+Math.max(0,Math.min(PERIOD,a.v-period*PERIOD)),y1=SY+Math.max(0,Math.min(PERIOD,b.v-period*PERIOD)),aa=edge(a.t),bb=edge(b.t)
-    quads.push({from:chain[i]!,to:chain[i+1]!,world:[aa[0]!,aa[1]!,bb[1]!,bb[0]!],uv:[point(SX,y0),point(SX+SW,y0),point(SX+SW,y1),point(SX,y1)]})
+    const quad:RibbonQuad={from:chain[i]!,to:chain[i+1]!,world:[aa[0]!,aa[1]!,bb[1]!,bb[0]!],uv:[point(SX,y0),point(SX+SW,y0),point(SX+SW,y1),point(SX,y1)]}
+    quads.push(quad);cycles.set(quad,period)
    }
   }
  }
@@ -400,6 +432,35 @@ function strip(ctx:CanvasRenderingContext2D,image:CanvasImageSource,q:RibbonQuad
  if(!base)ctx.restore()
 }
 interface Bake {readonly canvas:CanvasImageSource;readonly width:number;readonly ky:number}
+/**
+ * 12-25 옆모습 몸 띠 한 조각 (body-side / body-fin). 그림 왼쪽(등)이 늘 위로 오게 뒤집고, 몸 폭(bodyW)을 조각 폭에 맞춘 채 그림 가로 전부를 그린다(등 깃이 몸 밖으로 삐져나온다).
+ * 평행사변형의 두 축을 조각의 앞·뒤 모서리 평균으로 잡아 가운데에 놓는다 — 한쪽 모서리에 맞추면 크게 꺾이는 관절에서 반대쪽 모서리가 삼각으로 삐져나왔다.
+ */
+function sideStrip(ctx:CanvasRenderingContext2D,image:CanvasImageSource,q:RibbonQuad,base:DOMMatrix|undefined,k:number):void {
+ const w=q.world,y0=q.uv[0]!.y-SY,h=q.uv[3]!.y-SY-y0
+ const ux=(w[1]!.x-w[0]!.x+w[2]!.x-w[3]!.x)/2,uy=(w[1]!.y-w[0]!.y+w[2]!.y-w[3]!.y)/2,vx=(w[3]!.x-w[0]!.x+w[2]!.x-w[1]!.x)/2,vy=(w[3]!.y-w[0]!.y+w[2]!.y-w[1]!.y)/2,length=Math.hypot(vx,vy)
+ if(!(h>TINY)||!(length>TINY)||!(Math.abs(ux*vy-uy*vx)>TINY))return
+ const ox=(w[0]!.x+w[1]!.x+w[2]!.x+w[3]!.x)/4-ux/2-vx/2,oy=(w[0]!.y+w[1]!.y+w[2]!.y+w[3]!.y)/4-uy/2-vy/2,W=B.bodyW
+ if(base)ctx.setTransform(base);else ctx.save()
+ if(vx>0)ctx.transform(-ux/W,-uy/W,vx/h,vy/h,ox+ux,oy+uy)
+ else ctx.transform(ux/W,uy/W,vx/h,vy/h,ox,oy)
+ // 굽은 조각은 바깥쪽 모서리가 가운데보다 길다 — 앞·뒤 모서리가 벌어진 만큼(굵기 절반 × 꺾인 각) 앞뒤로 늘려 바깥쪽 틈을 메운다
+ const ax=w[1]!.x-w[0]!.x,ay=w[1]!.y-w[0]!.y,bx=w[2]!.x-w[3]!.x,by=w[2]!.y-w[3]!.y,la=Math.hypot(ax,ay),lb=Math.hypot(bx,by)
+ const fan=la>TINY&&lb>TINY?Math.min(length*B.fanMax,Math.abs(ax*by-ay*bx)/(la*lb)*Math.hypot(ux,uy)/2*B.fan):0
+ const ky=TH/PERIOD*k
+ ctx.drawImage(image,0,y0*ky,TW*k,h*ky,-B.bodyX,-h*fan/2/length,TW,h*(1+(G.view.seam+fan)/length))
+ if(!base)ctx.restore()
+}
+/** 옆모습 몸 띠를 처음 한 번 줄여 굽는다 (몸 폭이 body.bake px). 못 구우면 원본 그대로(k=1). */
+function bakeSide(image:CanvasImageSource):{image:CanvasImageSource;k:number} {
+ const k=B.bake/B.bodyW;if(!(k>0)||k>=1||typeof document==='undefined')return{image,k:1}
+ try{
+  const canvas=document.createElement('canvas');canvas.width=Math.round(TW*k);canvas.height=Math.round(TH*k)
+  const c=canvas.getContext('2d');if(!c)return{image,k:1}
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,0,0,TW,TH,0,0,canvas.width,canvas.height)
+  return{image:canvas,k:canvas.height/TH}
+ }catch{return{image,k:1}}
+}
 /** 몸 띠 한 주기를 skinBake 폭으로 한 번 줄여 굽는다 (브라우저에서만 · 원본 그림은 그대로). 못 구우면 null — 원본에서 바로 그린다. */
 function bakeSkin(image:CanvasImageSource):Bake|null {
  const width=Math.round(G.view.skinBake*DW/SW);if(!(width>0)||typeof document==='undefined')return null
@@ -414,12 +475,12 @@ function bakeSkin(image:CanvasImageSource):Bake|null {
 export function createImugiView(images:ReadonlyMap<string,CanvasImageSource>) {
  const sources=new Map<NativeKey,CanvasImageSource>()
  for(const key of ['head-upper','jaw-lower','neck-segment','tail-tip'] as const){const image=images.get(IMUGI_ART[key])??images.get(key);if(image)sources.set(key,image)}
- let baked:Bake|null|undefined
+ let baked:Bake|null|undefined,side:{image:CanvasImageSource;k:number}|undefined,fin:{image:CanvasImageSource;k:number}|undefined
  let disposed=false,lastPose:ImugiPose|null=null,lastDensity=NaN,cached:Ribbon={quads:[],overflow:false},bounds:WorldRect|null=null,linked=new Set<PartId>()
  return {
   get ready(){return !disposed&&sources.size===4},
   /** fade: 잠기는 마디의 짙기 0~1 (없으면 다 1) */
-  draw(ctx:CanvasRenderingContext2D,pose:ImugiPose,view:View,fade?:ImugiFade|null,lit?:PartId|'all',litAlpha=0,only?:ReadonlySet<PartId>):boolean {
+  draw(ctx:CanvasRenderingContext2D,pose:ImugiPose,view:View,fade?:ImugiFade|null,lit?:PartId|'all',litAlpha=0,only?:ReadonlySet<PartId>,fallen=false):boolean {
    if(disposed||sources.size!==4)return false
    // 자세는 얼린 값 — 같은 물건이면 띠도 같다 (프레임마다 긴 열쇠 글을 짓지 않는다)
    if(pose!==lastPose||view.density!==lastDensity){cached=buildRibbon(pose,view.density);lastPose=pose;lastDensity=view.density;bounds=visualBounds(pose,cached);linked=new Set();for(const q of cached.quads){linked.add(q.from);linked.add(q.to)}}
@@ -429,13 +490,18 @@ export function createImugiView(images:ReadonlyMap<string,CanvasImageSource>) {
    ctx.save();try{
     ctx.imageSmoothingEnabled=false
     const base=(ctx.getTransform as (()=>DOMMatrix|undefined)|undefined)?.call(ctx)
-    if(baked===undefined)baked=bakeSkin(skin)
-    for(const q of cached.quads){const a=Math.min(dim(q.from),dim(q.to));if(a<=0)continue;ctx.globalAlpha=alpha*a;strip(ctx,skin,q,base,baked)}
+    // 옆모습 그림이 실렸으면 그것으로 (늦게 실려도 그때부터) · 없으면 옛 그림 길
+    if(SIDE&&!side){const image=images.get(IMUGI_EXTRA.side);if(image)side=bakeSide(image)}
+    if(side&&!fin){const image=images.get(IMUGI_EXTRA.fin);if(image)fin=bakeSide(image)}
+    if(!side&&baked===undefined)baked=bakeSkin(skin)
+    const piece=(q:RibbonQuad):void=>{if(side){const s=fin&&(B.fins as readonly number[]).includes(cycles.get(q)??-1)?fin:side;sideStrip(ctx,s.image,q,base,s.k)}else strip(ctx,skin,q,base,baked)}
+    // 등 깃이 다음 조각에 덮이지 않게 꼬리 쪽부터 머리 쪽으로 그린다(옆모습일 때)
+    for(let i=cached.quads.length-1;i>=0;i--){const q=cached.quads[side?i:cached.quads.length-1-i]!,a=Math.min(dim(q.from),dim(q.to));if(a<=0)continue;ctx.globalAlpha=alpha*a;piece(q)}
     // 12-25 맞은 마디 번쩍: 그 마디에 걸친 조각만 밝게 한 번 더 (판의 맞음 번쩍이 남은 동안만)
-    if(lit&&litAlpha>0){ctx.globalCompositeOperation='lighter';for(const q of cached.quads){if(lit!=='all'&&q.from!==lit&&q.to!==lit)continue;const a=Math.min(dim(q.from),dim(q.to));if(a<=0)continue;ctx.globalAlpha=alpha*a*litAlpha;strip(ctx,skin,q,base,baked)}ctx.globalCompositeOperation='source-over'}
+    if(lit&&litAlpha>0){ctx.globalCompositeOperation='lighter';for(const q of cached.quads){if(lit!=='all'&&q.from!==lit&&q.to!==lit)continue;const a=Math.min(dim(q.from),dim(q.to));if(a<=0)continue;ctx.globalAlpha=alpha*a*litAlpha;piece(q)}ctx.globalCompositeOperation='source-over'}
     if(base)ctx.setTransform(base)
     // 옆모습: 잘린 배 쪽(아래) 가장자리에 어두운 외곽선 — 조각들의 아래 모서리를 길 하나로
-    if(SIDE&&cached.quads.length){
+    if(SIDE&&!side&&cached.quads.length){
      ctx.globalAlpha=alpha;ctx.strokeStyle=G.view.side.edgeColor;ctx.lineWidth=G.view.side.edge;ctx.lineJoin='round';ctx.beginPath()
      let prev:PartId|null=null
      for(const q of cached.quads){if(Math.min(dim(q.from),dim(q.to))<1){prev=null;continue}const w=q.world,right=w[3]!.x-w[0]!.x+w[2]!.x-w[1]!.x>0,a=right?w[0]!:w[1]!,b=right?w[3]!:w[2]!;if(prev===null)ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);prev=q.to}
@@ -443,11 +509,13 @@ export function createImugiView(images:ReadonlyMap<string,CanvasImageSource>) {
     }
     // Mouth remains a separate read-only part; cavity quality is verified in actual pose screenshots.
     for(let i=0;i<chain.length;i++){const p=byId.get(chain[i]!);if(!shown(p)||linked.has(p.id)||dim(p.id)<=0)continue;ctx.save();try{ctx.globalAlpha=alpha*dim(p.id);ctx.translate((p.start.x+p.end.x)/2,(p.start.y+p.end.y)/2);ctx.rotate(p.angle+Math.PI/2);const z=widthAt(p,i)/SW;ctx.scale(z,z*(p.mirrorY??1));ctx.drawImage(skin,SX,SY,SW,PERIOD,-SW/2,-PERIOD/2,SW,PERIOD)}finally{ctx.restore()}}
-    for(const a of assets){const p=byId.get(a.id);if(!shown(p)||dim(a.id)<=0)continue;const [x,y,w,h]=a.rect;ctx.save();try{ctx.globalAlpha=alpha*dim(a.id);ctx.translate(p.start.x,p.start.y);ctx.rotate(p.angle);ctx.scale(a.scale,a.scale*(p.mirrorY??1));ctx.rotate(a.basis);ctx.drawImage(sources.get(a.key)!,x,y,w,h,x-a.pivot.x,y-a.pivot.y,w,h);if((lit===a.id||lit==='all')&&litAlpha>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=alpha*dim(a.id)*litAlpha;ctx.drawImage(sources.get(a.key)!,x,y,w,h,x-a.pivot.x,y-a.pivot.y,w,h)}}finally{ctx.restore()}}
+    // 쓰러진 뒤: 머리는 눈 감은 그림(같은 자리·크기)으로, 다문 입이 그림에 있으니 턱은 안 그린다
+    const down=fallen?images.get(IMUGI_EXTRA.fallen):undefined
+    for(const a of assets){const p=byId.get(a.id);if(!shown(p)||dim(a.id)<=0||down&&a.id==='jaw')continue;const [x,y,w,h]=a.rect,image=down&&a.id==='head'?down:sources.get(a.key)!;ctx.save();try{ctx.globalAlpha=alpha*dim(a.id);ctx.translate(p.start.x,p.start.y);ctx.rotate(p.angle);ctx.scale(a.scale,a.scale*(p.mirrorY??1));ctx.rotate(a.basis);ctx.drawImage(image,x,y,w,h,x-a.pivot.x,y-a.pivot.y,w,h);if((lit===a.id||lit==='all')&&litAlpha>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=alpha*dim(a.id)*litAlpha;ctx.drawImage(image,x,y,w,h,x-a.pivot.x,y-a.pivot.y,w,h)}}finally{ctx.restore()}}
    }finally{ctx.restore()}
    return true
   },
-  dispose(){disposed=true;baked=undefined;sources.clear();cached={quads:[],overflow:false};lastPose=null;bounds=null},
+  dispose(){disposed=true;baked=undefined;side=fin=undefined;sources.clear();cached={quads:[],overflow:false};lastPose=null;bounds=null},
  }
 }
 
