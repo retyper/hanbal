@@ -159,12 +159,14 @@
   "at": "2026-12-16"
  },
  "gen-aw1-aryeong": {
-  "sha1": "ab4b05152702ba306a4c8f536cadaef51aaf197e",
+  "schema": 2,
+  "sha1": "f5810715d81d0b0a9069fd86921c7041aecd76c8",
   "same": true,
-  "confidence": 0.72,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "새 공격 여섯 칸을 서기 칸 옆에 놓고 직접 봄(tools/out/h1224/aw4-view2.png) · 서기·걷기는 tools/out/h1224/aw6-*.png 에서 봄: 아령(각성)·창 찌르기 · 머리 크기·키·옷 색·머리 장식이 서기와 같음 · 발 줄 154 · 잘림 없음",
+  "at": "2026-12-24"
  },
  "gen-aw1-bakdal": {
   "schema": 2,
@@ -556,12 +558,14 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-17-mahan-pearl-diver": {
-  "sha1": "1696ad6daafc09623e03f9a1b802c50ccbb8d8ba",
+  "schema": 2,
+  "sha1": "3dc862d2ee81a05408843c638973bd158a4900f1",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "새 공격 여섯 칸을 서기 칸 옆에 놓고 직접 봄(tools/out/h1224/aw4-view2.png) · 서기·걷기는 tools/out/h1224/aw6-*.png 에서 봄: 진주 해녀(각성)·작살 찌르기 · 머리 크기·키·옷 색·머리 장식이 서기와 같음 · 발 줄 154 · 잘림 없음",
+  "at": "2026-12-24"
  },
  "gen-aw1-base-w-18-jinhan-salt-widow": {
   "schema": 2,
@@ -574,12 +578,13 @@
  },
  "gen-aw1-base-w-21-baekje-court-dancer": {
   "schema": 2,
-  "sha1": "d79acc3c1d29f661157e77633940a7cb45d0cddd",
+  "sha1": "89c530568ed7eb9139bcb18f77869455a4b69236",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "reviewed the full sheet. New hit and side-down keep the maroon tiers, heavy warm gold bands, dusty rose sleeves and the same dark bun with reddish ribbons. Both boots are complete and the carried item lies beside her.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "새 공격 여섯 칸을 서기 칸 옆에 놓고 직접 봄(tools/out/h1224/aw4-view2.png) · 서기·걷기는 tools/out/h1224/aw6-*.png 에서 봄: 백제 무희(각성)·단검 찌르기·함은 왼손에 그대로 · 머리 크기·키·옷 색·머리 장식이 서기와 같음 · 발 줄 154 · 잘림 없음",
+  "at": "2026-12-24"
  },
  "gen-aw1-base-w-22-dongye-tiger-huntress": {
   "sha1": "f2cf6701236f0e80d775812993906abdca037f1a",
@@ -1138,12 +1143,14 @@
   "at": "2026-12-04"
  },
  "gen-aw1-heo": {
-  "sha1": "c9b1b3962d3a8fb40120adb706c9cf56bd5557fa",
+  "schema": 2,
+  "sha1": "51bc06cb67166a24d0e061490517d7ff87a0ff62",
   "same": true,
-  "confidence": 0.72,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "새 공격 여섯 칸을 서기 칸 옆에 놓고 직접 봄(tools/out/h1224/aw4-view2.png) · 서기·걷기는 tools/out/h1224/aw6-*.png 에서 봄: 허황옥(각성)·창 찌르기 · 머리 크기·키·옷 색·머리 장식이 서기와 같음 · 발 줄 154 · 잘림 없음",
+  "at": "2026-12-24"
  },
  "gen-aw1-hogong": {
   "schema": 2,
