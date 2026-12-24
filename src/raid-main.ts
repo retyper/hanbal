@@ -186,7 +186,7 @@ root.appendChild(endingMediaHost)
 const endingVideo = createEndingVideo(import.meta.env.BASE_URL)
 function syncEndingVideo() {
   endingVideo.sync({ host: endingMediaHost, run: live ? run : null, portraitKey: HERO.bust,
-    kind: ending.ready ? ending.kind : null, visible: !document.hidden && !$('overlay').hidden, lowGraphics: fieldLowGraphics })
+    kind: ending.ready ? ending.kind : null, visible: !document.hidden && !$('overlay').hidden, lowGraphics: fieldLowGraphics, awakened: live && awakenedLook(run) })
 }
 
 let baseArtReady = false, beginning = false

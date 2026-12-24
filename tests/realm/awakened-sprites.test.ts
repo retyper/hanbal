@@ -6,6 +6,10 @@ import { AWAKENED_BY_BASE, AWAKENED_ANIM } from '../../src/realm/data/awakenedSp
 import { DUEL_ATLASES, fighterMotion } from '../../src/duel/fighter-motion.ts'
 import { idlePlan, usesCompanion } from '../../src/raid/hero-idle.ts'
 
+// 12-24 형 「서기와 공격 그림이 안 맞는다」: 서기와 다른 옷·몸으로 그려진 덧 띠 칸을 계획에서 뺀 띠들(아로 + tools/out/hero44/table.md 의 59) — 각성·비각성 가운데 한쪽만 뺀 짝은 계획이 달라도 된다
+const REROUTED_1224=new Set(['base-g-17-saro-isageum','aw1-areum','aw1-bakdal','aw1-base-g-57-bihwa-neup','aw1-base-w-06-buyeo-huntress','aw1-base-w-08-mahan-warrior','aw1-base-w-102-garak-dana','aw1-base-w-29-golpo-janmul','aw1-base-w-48-mujin-mudeung','aw1-base-w-61-iseo-sinae','aw1-base-w-71-yeonna-neoul','aw1-beomi','aw1-dokmudeom','aw1-goeun','aw1-yucheongan','base-g-08-veteran','base-g-22-ungcheon-gomnae','base-g-27-maek-maekdol','base-g-30-gwanna-soemoe','base-g-32-uga-sodu','base-g-51-biryuna-mulgyeol','base-g-54-mokji-mahan','base-g-55-saro-bakdal','base-g-57-bihwa-neup','base-g-61-heomcheuk-bawi','base-g-62-gammun-gamnamu','base-g-63-heomcheuk-beogeum','base-g-67-gosaburi-buri','base-g-68-baekje-onnuri','base-g-68-mujin-bitgoeul','base-g-84-wander-seoneul','base-w-08-mahan-warrior','base-w-10-pirate-captain','base-w-102-garak-dana','base-w-12-court-dancer','base-w-13-young-archer','base-w-14-feast-spy','base-w-17-mahan-pearl-diver','base-w-18-jinhan-salt-widow','base-w-22-dongye-tiger-huntress','base-w-24-apdok-queen','base-w-26-iseo-tomboy-general','base-w-27-mokji-jinha','base-w-29-golpo-janmul','base-w-39-gosaburi-galmae','base-w-40-mujin-munui','base-w-41-hwanna-beodeul','base-w-43-uga-nuri','base-w-46-geonma-maru','base-w-48-mujin-mudeung','base-w-53-hwanna-gabi','base-w-61-iseo-sinae','base-w-64-miri-dallae','base-w-71-yeonna-neoul','base-w-72-eumjeup-beol','base-w-75-daegaya-soemoe','base-w-76-gampyeong-baetsagong','base-w-79-yangmaek-solmae','base-w-80-usan-gangchi','base-w-81-byeokjin-byeolbit'])
+const samePlan=(key:string,base:string,plan:unknown,basePlan:unknown)=>{if(!REROUTED_1224.has(key)&&!REROUTED_1224.has(base))assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)}
+
 const hero=(id:string,ascended?:boolean)=>({id,...(ascended===undefined?{}:{ascended}),look:'w' as const,traits:[],mu:5,tong:5,ryak:5,chi:5,deok:5})
 
 test('awakening switches only installed variants and preserves every base/alias fallback',()=>{
@@ -70,7 +74,7 @@ test('AWR 5th batch: twelve heroes switch to the new strip with the base plan; G
     assert.equal(key,`aw1-${base}`)
     const plan=idlePlan(`anim-px/gen-${key}.png`), basePlan=idlePlan(`anim-px/gen-${base}.png`)
     assert.ok(plan!==null&&basePlan!==null,`${key}: 계획 줄`)
-    assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)
+    samePlan(key,base,plan,basePlan)
     assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
   }
   for(const base of ['base-w-39-gosaburi-galmae','hwalmi'])assert.equal(AWAKENED_BY_BASE[base],undefined)
@@ -83,7 +87,7 @@ test('AWM 1st batch: nine male heroes switch to the new strip with the base plan
     assert.equal(key,`aw1-${base}`)
     const plan=idlePlan(`anim-px/gen-${key}.png`), basePlan=idlePlan(`anim-px/gen-${base}.png`)
     assert.ok(plan!==null&&basePlan!==null,`${key}: 계획 줄`)
-    assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)
+    samePlan(key,base,plan,basePlan)
     assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
   }
   assert.equal(AWAKENED_BY_BASE['maryeo'],'aw1-maryeo') // 12-14 동작 전부를 새로 그렸다
@@ -96,7 +100,7 @@ test('AWM 2nd batch: male heroes switch to the new strip with the base plan; Gam
     assert.equal(key,`aw1-${base}`)
     const plan=idlePlan(`anim-px/gen-${key}.png`), basePlan=idlePlan(`anim-px/gen-${base}.png`)
     assert.ok(plan!==null&&basePlan!==null,`${key}: 계획 줄`)
-    assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)
+    samePlan(key,base,plan,basePlan)
     assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
   }
   for(const base of ['base-g-62-gammun-gamnamu','base-g-35-dabeol-dalgu'])assert.equal(AWAKENED_BY_BASE[base],undefined)
@@ -109,7 +113,7 @@ test('AWM 3rd batch: eight male heroes switch to the new strip with the base pla
     assert.equal(key,`aw1-${base}`)
     const plan=idlePlan(`anim-px/gen-${key}.png`), basePlan=idlePlan(`anim-px/gen-${base}.png`)
     assert.ok(plan!==null&&basePlan!==null,`${key}: 계획 줄`)
-    assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)
+    samePlan(key,base,plan,basePlan)
     assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
   }
   for(const base of ['base-g-56-haseulla-gwahama','base-g-24-wansan-onsan'])assert.equal(AWAKENED_BY_BASE[base],undefined)
@@ -123,7 +127,7 @@ test('AWM 4th batch: ten male heroes switch to the new strip with the base plan'
     const plan=idlePlan(`anim-px/gen-${key}.png`), basePlan=idlePlan(`anim-px/gen-${base}.png`)
     assert.ok(plan!==null&&basePlan!==null,`${key}: 계획 줄`)
     // 12-24 형 「아로 서기와 공격 그림이 안 맞는다」: 비각성 아로는 덧 띠(다른 옷)를 안 쓰고 본 띠 칸으로 돌렸다 · 각성 띠는 제 덧 띠 그대로
-    if(base!=='base-g-17-saro-isageum')assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)
+    samePlan(key,base,plan,basePlan)
     assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
   }
 })

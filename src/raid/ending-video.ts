@@ -1,5 +1,5 @@
 export interface EndingVideoInput {
- host:HTMLElement;run:object|null;portraitKey:string;kind:'victory'|'defeat'|'retreat'|null;visible:boolean;lowGraphics?:boolean
+ host:HTMLElement;run:object|null;portraitKey:string;kind:'victory'|'defeat'|'retreat'|null;visible:boolean;lowGraphics?:boolean;awakened?:boolean
 }
 type Entry={host:HTMLElement;run:object;kind:string;low:boolean;visible:boolean;marks:string[];poster:HTMLImageElement|null;video:HTMLVideoElement|null;posterReady:boolean;posterFailed:boolean;frame:boolean;played:boolean;held:boolean;pending:boolean;attempt:number;off:(()=>void)[]}
 /** Only approved clips. Identity is the actual portrait key, not the campaign ID. */
@@ -28,6 +28,12 @@ const clips:Record<string,Partial<Record<'victory'|'defeat',string>>>={
  * 11-29 형: 「승패는 영상 대신 전용 그림 — 승리는 성격대로 정말 이긴 모습 · 패배는 옷이 찢기고 정말 진 모습」. 그림이 오면 여기에 그림 id 를 더한다.
  */
 const BOTH=['victory','defeat'] as const
+/**
+ * 각성 차림 승리 그림이 따로 있는 장수 (realm/raid/ending/victory_aw_<그림 id>.jpg) — 각성한 모습으로 이겼을 때만 쓴다.
+ * 12-24 형 「돌개 승리 초상 왜 각성 승리 초상같냐」: 이 열둘은 승리 그림이 각성 차림 한 장뿐이라 평소 차림 장수가 이기면 옷이 바뀌었다.
+ * 그 그림은 버리지 않고 각성 승리로 돌리고, 평소 차림 그림을 victory_<그림 id>.jpg 에 새로 둔다.
+ */
+export const AWAKE_VICTORY:ReadonlySet<string>=new Set(['g-09-farmer-conscript','g-74-saro-hyeokgeose','g-78-saro-alpyeong','g-96-garak-suro','l-L1-yuhwa','l-L3-heo-hwangok','l-L4-bari-gongju','l-L5-seonyeo','l-L6-jeonggyeon-moju','w-103-tahae-neoul','w-21-baekje-court-dancer','w-55-guga-nuri'])
 const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  // 11-29 Codex ES 묶음 · 체험판 남장수 여섯 (패배는 사람마다 다른 자세 · 옷이 뜯겨 웃통이 드러남)
  'g-13-baekje-general':BOTH,'g-89-baekje-maryeo':BOTH,'g-28-goguryeo-damul':BOTH,'g-86-mokji-geumbawi':BOTH,'g-73-baekje-eureum':BOTH,'g-83-mokji-keundol':BOTH,
@@ -106,7 +112,8 @@ export function createEndingVideo(base:string,makeVideo=(host:HTMLElement)=>host
   // 영상은 아직 그림이 없는 장수에게만 남는다(그림이 오면 stills 에 올리고 영상은 걷는다). 둘 다 없으면 초상 — 얼굴이 비는 장수가 없게.
   // 19세 개발 서버(npm run dev:r19)에서는 19세 판에만 있는 그림도 쓴다 — 빌드에서는 늘 빈 목록 (vite.config.ts)
   const r19=typeof __R19_STILLS__!=='undefined'?__R19_STILLS__:[]
-  const still=result&&(stills[portraitKey]?.includes(result)||r19.includes(result+'_'+portraitKey))?result+'_'+portraitKey:undefined
+  const plain=result&&(stills[portraitKey]?.includes(result)||r19.includes(result+'_'+portraitKey))?result+'_'+portraitKey:undefined
+  const still=result==='victory'&&input.awakened&&AWAKE_VICTORY.has(portraitKey)?'victory_aw_'+portraitKey:plain
   const clip=result&&!still?clips[portraitKey]?.[result]:undefined
   const portrait=!!result&&!clip&&!still&&safeKey(portraitKey)
   if(!run||!result||!(clip||still||portrait)){clear();return}
