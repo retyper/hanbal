@@ -7,6 +7,7 @@ import { lang } from './lang.ts'
 
 export type NameNs = 'good' | 'build' | 'unit' | 'ask' | 'askKind' | 'plot' | 'approach' | 'rel'
   | 'stat' | 'grade' | 'trait' | 'traitLine' | 'tier' | 'equip' | 'gear' | 'palace' | 'seat' | 'grp' | 'nodeKind' | 'soil' | 'tagNow'
+  | 'edge' | 'meetHow' | 'conceal' | 'bow' | 'bApproach' | 'bAmbush'
 
 const EN: Record<NameNs, Readonly<Record<string, string>>> = {
   good: { grain: 'Grain', iron: 'Iron', salt: 'Salt', wood: 'Timber', horse: 'Horses' },
@@ -68,6 +69,24 @@ const EN: Record<NameNs, Readonly<Record<string, string>>> = {
   nodeKind: { capital: 'Capital', village: 'Village', sodo: 'Sodo · shrine', port: 'Port', fort: 'Hill fort', ironMine: 'Iron mine', wild: 'Wilds' },
   // 땅의 결 (economy.soilOf 의 이름 — 한국어 이름이 키)
   soil: { '기름진 논': 'Fertile paddies', '척박한 밭': 'Poor fields', '울창한 숲': 'Dense forest', '성긴 숲': 'Sparse forest', '쇠가 묻힌 땅': 'Iron-rich ground', '너른 갯벌': 'Wide mudflats' },
+  edge: { field: 'Open road', pass: 'Mountain pass', forest: 'Forest path', reeds: 'Reed shore', ford: 'Ferry crossing', sea: 'Sea lane', mudflat: 'Mudflats' },
+  bow: { 0: 'Short bow', 1: 'Maek bow', 2: 'Horn bow', 3: 'Divine bow' },
+  meetHow: {
+    border: 'Our borders meet', envoy: 'Known through envoys', market: 'Met at the market', war: 'Met on the battlefield',
+    spy: 'A spy brought word', scout: 'Found by our scouts', ally: 'Our ally told us', rumor: 'A merchant told us',
+  },
+  conceal: {
+    forest: 'Thick forest makes it easy to hide', reeds: 'The reeds stand taller than a person', reedsWinter: 'The reeds lie flat in winter',
+    field: 'The open road can be seen from afar', pass: 'Lookouts watch the only way over the pass', ford: 'A crossing leaves you in plain sight',
+    sea: 'Sails can be seen from afar', mudflat: 'There is nowhere to hide on the mudflats', edgeTag: 'There is plenty of cover by the road',
+    fog: 'Fog is rolling in', ice: 'The river is frozen, and the defenders are off guard', winterNight: 'Winter nights are long',
+    bigArmy: 'A large force is easy to spot', smallArmy: 'A small force hides easily',
+  },
+  bApproach: {
+    field: 'closes in across the open field.', pass: 'comes down over the mountain pass.', forest: 'comes out through the forest.', reeds: 'closes in, hidden in the reeds.',
+    ford: 'crosses the ferry and splashes ashore.', sea: 'lands its boats on the shore.', mudflat: 'wades in across the mudflats.',
+  },
+  bAmbush: { success: 'Deep in the night, the enemy is still asleep.', caught: 'A drum beats in the dark. We are spotted, and the enemy is waiting.', none: 'The sun rises, and the two armies face each other.' },
   tagNow: { fog: 'Fog season: armies coming this way hide easily.', moat: 'The moat is frozen. It gives no protection in winter.' },
 }
 

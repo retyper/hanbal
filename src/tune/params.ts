@@ -127,7 +127,8 @@ export type FeelTier = keyof typeof HAEBI_FEEL_TIERS.tiers
  * coverBuzz 안 산 손님이 건드림(짧게 한 번) · likeBuzz 산 뒤(잔잔히 두근) · voice 목소리 크기 · holdMs 그 얼굴이 머무는 시간
  * 말 상자는 lineBase + 글자 × linePerChar ms (lineMin~lineMax) 뒤 걷힌다
  */
-export const MARKET_KEEP = { coverBuzz: [45], likeBuzz: [18, 60, 18, 60, 34], voice: .95, holdMs: 1900, lineBase: 1800, linePerChar: 90, lineMin: 2600, lineMax: 5200 } as const
+/** door 문 풍경: [방울 파일 번호, 늦춤 초, 높이] 차례 · doorVol 크기 · bgm 장터 음악 몫(전투 음악 크기에 곱함) · tap 물건 집는 소리 · noRate 안 되는 손길의 높이 · talk 상인이 말 꺼낼 때 방울 (형 12-24) */
+export const MARKET_KEEP = { door: [[2, 0, 1], [1, .22, 1.12], [1, .4, 1.26]], doorVol: .8, bgm: .8, tapVol: .6, noRate: .6, talkVol: .3, talkRate: 1.5, coverBuzz: [45], likeBuzz: [18, 60, 18, 60, 34], voice: .95, holdMs: 1900, lineBase: 1800, linePerChar: 90, lineMin: 2600, lineMax: 5200 } as const
 export const HAPTICS = {
   hurt: [15, 40], hurtFull: .15, hurtGap: 180, fieldHurt: 40,
   win: [30, 40, 30, 40, 60, 60, 120], bigWin: [30, 40, 30, 40, 30, 40, 60, 60, 60, 60, 160],
@@ -559,7 +560,20 @@ export const HAEBI_GIANT = {
   },
   view: { widths: [70,75,80,108,100,90,78,65,55,44], headScale: .30, jawScale: .18, tipScale: .09,
     maxQuads: 96, perEdge: 8, period: 700, screenStep: 10, densityMin: .25, densityMax: 16,
-    partHpWidth: 36, partHpHeight: 3, partHpLift: 6, waterOuterShare: .35, waterCoreShare: .10, waterAlpha: .6, waterOuter: '#69abb8', waterCore: '#d7f1ed' },
+    partHpWidth: 36, partHpHeight: 3, partHpLift: 6, /* 물줄기 그림: 그림 안 축 높이 · 돌진 굵기(판정 폭의 배) · 부채 가닥 수·펼침·굵기(길이의 몫)·길이 들쭉날쭉 */ jetAxis: .56, jetDash: 2.2, jetFan: 5, jetSpread: .82, jetThick: .3, jetVary: .16, waterOuterShare: .35, waterCoreShare: .10, waterAlpha: .6, waterOuter: '#69abb8', waterCore: '#d7f1ed',
+    /** seam = 몸 띠 조각끼리 겹치는 폭(판 px · 굽은 바깥쪽 틈 가림) */
+    seam: 2 },
+  /**
+   * 12-24 화면만 (형 「공격과 모션 어색」): 판 자세 위에 그림이 얹는 몸놀림 — 판정·자리·시각은 그대로다 (imugi-view animate).
+   *  wave* = 몸통~꼬리 끝 일곱 관절을 타고 내려가는 물결(rad · 꼬리로 갈수록 크게) · waveCoil = 예고·타격 동안 물결 몫
+   *  breath* = 목의 숨(rad) · wind = 예고 동안 타격 반대쪽으로 더 감는 몫(준비→타격 관절 차이의 배) · tremble* = 타격 직전 떨림
+   *  over·settle·settleHz = 타격 뒤 지나쳤다 돌아오는 출렁임(몫 · 줄어드는 초 · Hz) · pull·coil = 돌진·물뿜기 예고에 몸을 당기고 목을 움츠림(px · 몫)
+   *  lunge = 돌진 타격에 머리가 내지르는 거리(px) · kick = 물뿜기 반동(px) · swell = 물뿜기 목 부풂 몫 · whip = 꼬리 끝이 늦게 따라오는 휨(rad)
+   *  jawSnap = 타격에 턱이 더 벌어짐(rad) · jawShut = 입을 안 쓰는 동안 판의 턱 벌림 중 그림이 보이는 몫 · sinkSpan = 잠길 때 한 마디가 흐려지는 길이(마디 수) · tickHz = 판 틱 수/초(자세 tick 을 초로)
+   */
+  anim: { tickHz: 120, waveHz: .5, wavePhase: .95, wave: [.03, .045, .06, .08, .1, .12, .14], waveCoil: .3, breathHz: .38, breath: .04,
+    wind: .22, trembleLast: .45, trembleHz: 13, tremble: .028, over: .3, settle: .2, settleHz: 3.4,
+    pull: 30, coil: .14, lunge: 54, kick: 20, swell: .12, whip: .4, jawSnap: .22, jawShut: .35, sinkSpan: 1.8 },
 } as const
 
 /**
@@ -1720,7 +1734,9 @@ export const HAEBI_IDLE = {
     // 12-01 둘째 줄 17명(REVIEW §9 · 개성 판 다시 받은 여덟 + 동작 판 새로 받은 여덟 + 마리) — 같은 법(mb-install.py · 공격 끝 튐은 mb-rootfix.py)
     hyeopbo: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     tahae: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    'base-g-17-saro-isageum': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    // 형 12-24 「아로·노을 서기와 공격 그림이 안 맞는다」: 덧 띠(다른 옷·다른 몸 비율)의 공격·버릇·맞음 칸을 쓰지 않고 본 띠 칸으로 · 돌개는 찌르기 차례(허리 겨눔 12 → 내지름 14·15)
+    'base-g-17-saro-isageum': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-g-09-farmer-conscript': { cells: 20, base: [0, 1], hold: 2.2, attack: { cells: [12, 14, 15, 14, 17], times: [.12, .05, .12, .08, .12], hit: 2 } },
     'base-g-22-ungcheon-gomnae': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-68-baekje-onnuri': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-53-baekje-haeru': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
@@ -1763,7 +1779,7 @@ export const HAEBI_IDLE = {
     ara: { cells: 38, base: [0, 3], hold: 2.4, blink: 1, fall: [18, 20, 21, 19], quirk: [37, 22, 23, 24, 25, 37], quirkTimes: [.07, .24, .32, .4, .22, .05], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 120, foot: 216 } },
     bdanbi: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-w-22-dongye-tiger-huntress': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    noeul: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    noeul: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], xGeom: { h: 224, root: 132, foot: 207 } },
     sagong: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     sinneoul: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     heo: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
@@ -1981,6 +1997,8 @@ export const HAEBI_ANIM = {
   },
   /** draw 역할을 쓰는 무기 묶음 (나머지는 strike) */
   drawKits: ['bow'],
+  /** 그린 비기 칸이 없는 장수의 비기 (형 12-24) — 자기 띠 공격 칸으로: 맞힘까지의 앞 prep 몫은 준비 칸 · 맞힘 swing 초 앞부터 휘두름 칸 · 맞힘 칸은 마무리 시간의 hold 몫 · 창의 뛰어오름 높이(키 배) */
+  skillCells: { prep: .3, swing: .06, hold: .55, leap: .42 },
   /** 휘두름 칸 보이는 판 초 (아주 짧게) · 맞힘 칸 멈춤 판 초 · 마무리 두 칸 중 앞 칸 몫 (뒤 칸 — 서기로 돌아가는 칸 — 을 더 오래) */
   swing: .04, contact: .08, recoverSplit: .4,
   /** 걷는 중 공격은 마무리를 이만큼(판 초)만 보이고 걷기로 돌아간다 — 공격 칸이 오래 미끄러지지 않게 · 예비는 서 있을 때만 */
@@ -7101,6 +7119,18 @@ export const SPEC = {
     tintAutumn: 'rgba(230,170,110,.14)',
     tintWinter: 'rgba(170,195,230,.22)',
     tintWinterVeil: 'rgba(225,230,238,.18)',
+    /**
+     * 길 위의 날씨 (형 12-24 「진창·범람·눈보라가 지도 그 자리에 보여야」 · mapfx.ts) — 길이는 고을 그림 반 너비(unit)의 몫, 빠르기는 화면 px/초.
+     *  mud 진창(장마의 뭍길): step 얼룩 간격 · r 얼룩 반지름 · a 짙기 · puddle 웅덩이 크기 몫 · ringS 빗방울 고리 한 번의 초 · ringR 고리 끝 반지름
+     *  flood 범람(장마의 나루): r 물 반지름 · long 강 방향으로 늘이는 배 · swell 숨 쉬는 몫 · streaks 물살 줄 수 · flow 물살 빠르기(반지름/초) · a 짙기
+     *  blizzard 눈보라(겨울 고개): step 간격 · r 눈안개 반지름 · a 짙기 · gusts 간격마다 눈발 수 · speed 눈발 빠르기 · len 눈발 길이 · span 날리는 폭(unit 몫)
+     *  rain 장마 비(보이는 칸 전체): n 줄 수 · len 길이 · speed 빠르기 · a 짙기 · snowN 겨울 눈송이 수 · snowSpeed 내리는 빠르기
+     */
+    wxMud: { step: .42, r: .34, a: .62, puddle: .5, ringS: 1.1, ringR: 7 },
+    wxFlood: { r: 1.7, long: 2.1, swell: .07, streaks: 18, flow: .55, a: .9 },
+    wxBlizzard: { step: .5, r: 1.05, a: .34, gusts: 5, speed: 150, len: 11, span: 1.5 },
+    wxSky: { n: 130, len: 15, speed: 620, a: .5, snowN: 110, snowSpeed: 26 },
+    wxMudRgb: '74,52,30', wxPuddleRgb: '150,165,170', wxFloodRgb: '170,138,88', wxFloodCoreRgb: '198,172,124', wxFoam: 'rgba(235,240,232,', wxSnow: 'rgba(255,255,255,',
     /** 구름 그림자 한가운데 빛 (짙기는 cloudA) · 연기 빛 (겨울은 더 희게) */
     cloudRgb: '30,25,20',
     smokeRgb: '236,230,218',

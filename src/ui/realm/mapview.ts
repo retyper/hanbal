@@ -10,7 +10,7 @@ import { homesN, menN } from '../../i18n/heads.ts'
 import { faceFile } from './face.ts'
 import { headcount } from '../../realm/battle.ts'
 import { FACTION_ART, GOOD_ICON, MIGRANT_ANIM, REGION_ART, SEASON_MAP, flagIcon, nodePos } from '../../realm/data/art.ts'
-import { ageSeasons, seasons } from '../../realm/calendar.ts'
+import { ageSeasons, isMonsoon, seasons } from '../../realm/calendar.ts'
 import { EDGE_NAME, GOOD_NAME as GOOD_NAME_KO, NODE_KIND_NAME, NODE_NOW, tagNow, turnWord, turnsLabel } from '../../realm/data/prose.ts'
 import { regionOf, worldGeoOf } from '../../realm/data/regions/index.ts'
 import { strikeLive } from '../../realm/ai.ts'
@@ -42,7 +42,7 @@ import { wonderMark } from './wondermap.ts'
 import { leagueRopeSvg } from './league.ts'
 import { redrawMapCanvases, registerMapCanvas, type CloudSpec, type MapCanvasData, type RoadOp } from './mapcanvas.ts'
 import { smoothArea, smoothLines } from './mapsmooth.ts'
-import { registerMapFx } from './mapfx.ts'
+import { registerMapFx, type MapFxWeather } from './mapfx.ts'
 
 /** 미리 받아 둔 다음 계절 지도 그림 — 붙잡아 두어야 브라우저가 풀어 둔 그림을 버리지 않는다 */
 const warm = new Map<string, HTMLImageElement>()
@@ -555,14 +555,15 @@ export const MAP_CSS = `
   font-size: clamp(10px, calc(1.6cqh / var(--z, 1) * var(--zs, 1)), 13px); font-weight: 700; color: #f4ffe8; background: #3f6a2ae6; border: 1px solid #b6e08f;
   border-radius: 9px; padding: 0 6px; box-shadow: 0 1px 4px #0008; animation: stlp 1.1s ease-in-out infinite; }
 /* 개척할 수 있는 빈땅은 깜빡이며 튄다 — 가만히 있는 「＋마을」엔 눈이 안 갔다 (형 10-27) · 땅 둘레에 초록 고리도 */
-@keyframes stlp { 0%, 100% { transform: translate(-50%, -2px) scale(1); opacity: 1; } 50% { transform: translate(-50%, -7px) scale(1.14); opacity: .78; } }
+@keyframes stlp { 0%, 100% { transform: translate(-50%, 34%); } 50% { transform: translate(-50%, 26%); } }
 /* 초록 빛은 ::after 의 고정 그림자를 opacity 로만 숨쉬게 한다 — box-shadow 를 움직이면 GPU 로 못 가서, 이 칩 하나가 남아 있는 것만으로
    지도의 모든 움직임을 매 프레임 메인 스레드에서 다시 그리게 했다 (형 10-31: "멀리 보면 버벅" · tools/realm-zoomperf.ts) */
 .map .nd .stl:not(.go):not(.nor) { box-shadow: none; }
 .map .nd .stl::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; box-shadow: 0 0 16px #b6e08f; opacity: 0; pointer-events: none; animation: stlg 1.1s ease-in-out infinite; }
 .map .nd .stl.go::after, .map .nd .stl.nor::after { display: none; }
 @keyframes stlg { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
-.map .nd.stlok .ring { display: block; border: 3px dashed #b6e08f; box-shadow: 0 0 12px #b6e08f; animation: stlring 1.1s ease-in-out infinite; }
+/* 초록 점선 고리는 뺐다 — 터에 박은 깃 장대 그림(settle-claim.png)이 말한다 (형 12-24 「녹색원에 깃발 이거 개짜침」) */
+.map .nd.stlok .ring { display: none; }
 @keyframes stlring { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .map .nd .stl, .map .nd.stlok .ring { animation: none; } .map .nd .stl::after { display: none; } .map .nd .stl:not(.go):not(.nor) { box-shadow: 0 1px 4px #0008; } }
 .map .nd .stl.go { background: #6b4a2ae6; border-color: #e0b070; color: #fbe8c8; animation: none; }
@@ -622,7 +623,7 @@ export const MAP_CSS = `
 .map:not([data-zl="near"]) .tok .ask { display: none; }
 .map:not([data-zl="near"]) .tok.unit .sq u::before { animation: none; translate: 0 0; }
 .map:not([data-zl="near"]) .tok.unit { grid-template-columns: var(--tw); }
-.map:not([data-zl="near"]) .nd:not(.sel) .stl, .map:not([data-zl="near"]) .nd:not(.sel) .frtb { display: none; }
+.map:not([data-zl="near"]) .nd:not(.sel) .frtb { display: none; }
 .map[data-zl="mid"] .lb:not(.lkeep):not(.lmid) { display: none; }
 .map[data-zl="far"] .tok:not(.unit) .hp { display: none; }
 .map[data-zl="far"] .lb.k-cap.me { display: flex; }
@@ -652,13 +653,11 @@ export const MAP_CSS = `
 .map .lb .lbg .lbx { display: none; }
 .map .lb.sel .lbg .lbx, .map[data-zx] .lb .lbg .lbx { display: contents; }
 /* 「개척단 필요」 — 초록 알약 대신 작은 깃발 하나 · 고른 고을에서만 글 (뜻은 title 로도) */
-.map .nd .stl { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; padding: 0; border-radius: 50%; }
+.map .nd .stl { display: block; width: 3.3em; height: 3.3em; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; transform: translate(-50%, 34%); }
+.map .nd .stl::after { display: none; }
+.map .nd .stl .stli { display: block; width: 100%; height: 100%; object-fit: contain; }
 .map .nd .stl b { display: none; font: inherit; }
-.map .nd.sel .stl { display: inline-flex; align-items: center; gap: .25em; width: auto; padding: 0 6px 0 4px; border-radius: 9px; }
-.map .nd.sel .stl b { display: inline; }
-.map .nd .stl .stlf { position: relative; display: block; width: .78em; height: .92em; }
-.map .nd .stl .stlf::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: .14em; border-radius: .07em; background: #f4ffe8; }
-.map .nd .stl .stlf::after { content: ''; position: absolute; left: .14em; top: .04em; border-left: .62em solid #f4ffe8; border-top: .25em solid transparent; border-bottom: .25em solid transparent; }
+.map .nd.sel .stl b { display: block; position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); padding: 0 6px; border-radius: 9px; background: #3f6a2ae6; border: 1px solid #b6e08f; white-space: nowrap; }
 /* 우리 도읍 숨쉬기(2.6초마다 1↔1.05배)는 뺐다 — 형 12-10 「가락 도읍이 어색하게 커졌다 작아졌다」 */
 `
 
@@ -833,6 +832,9 @@ export function mapHtml(
   const signW = ICON_W * RA.nodeScale * W * 0.75
   /** 고을 그림의 반 너비 (지도 좌표) — 그 밑에 묻힌 길은 안 보인다 */
   const nodeHalf = ICON_W * RA.nodeScale * W * 0.45
+  /** 길 위의 날씨 — 장마의 진창(뭍길)·범람(나루) · 겨울 고개의 눈보라. 그 길이 놓인 자리에 mapfx 가 그린다 (형 12-24) */
+  const weatherAt: MapFxWeather[] = []
+  const monsoon = isMonsoon(r)
   svg += `<g class="ly-roads">` // 보기 켜고 끄기 (app 의 .layers) — 길
   for (const ed of Object.values(r.edges).sort((x, y) => (x.id < y.id ? -1 : 1))) {
     if (!seen(ed.a) || !seen(ed.b)) continue
@@ -872,6 +874,15 @@ export function mapHtml(
       ))
     }
 
+    if (cvMode && len > 0) {
+      const why = blockedWhy(ed, r)
+      const open = trimPolyline(pts, t0, 1 - t0)
+      if (why === 'winterPass') weatherAt.push({ kind: 'blizzard', pts: open })
+      else if (monsoon && ed.kind !== 'sea') {
+        weatherAt.push({ kind: 'mud', pts: open })
+        if (why === 'summerFord') { const [a, b] = [pts[0]!, pts[pts.length - 1]!]; weatherAt.push({ kind: 'flood', pts: [crossing ?? fr ?? midOf(pts)], dir: [(b[0] - a[0]) / len, (b[1] - a[1]) / len] }) }
+      }
+    }
     // 길마다 기호를 단다 — 막힌 길은 왜 막혔는지가 그림이다 (눈 덮인 고개 · 불어난 나루)
     const sign = routeSign(r, ed, season, fr !== null)
     svg += `<image class="rsign${ed.kind === 'field' && sign === 'oxcart' ? ' rs-f' : ''}" href="${art}icon/route-${sign}.png" x="${(at[0] - sz / 2).toFixed(1)}" y="${(at[1] - sz * 0.62).toFixed(1)}" width="${sz.toFixed(1)}" height="${sz.toFixed(1)}"><title>${ed.waterway === 'river' ? tr('road.riverName') : ROUTE_SIGN_NAME[sign]}</title></image>`
@@ -892,6 +903,11 @@ export function mapHtml(
         const fade = [p0[0], p0[1], p1[0], p1[1], RR.mapRoadStubFade] as const
         roadOps.push(...roadStrokes(smoothPath(stub), ed.kind, sw, RR.mapRoadStubOp).map((o): RoadOp => ({ ...o, cap: 'butt', fade })))
         roadKey += `${ed.id}s,`
+        // 길머리에도 날씨가 보인다 — 막힌 고개의 눈보라 · 장마의 진창 (고을 그림 밑은 뺀다)
+        const head = trimPolyline(pts, Math.min(RR.mapRoadStub * 0.5, nodeHalf / Math.max(1, lenOf(pts))), RR.mapRoadStub)
+        const why = blockedWhy(ed, r)
+        if (why === 'winterPass') weatherAt.push({ kind: 'blizzard', pts: head })
+        else if (monsoon && ed.kind !== 'sea') weatherAt.push({ kind: 'mud', pts: head })
         continue
       }
       const d0 = smoothPath(trimPolyline(pts, 0, sure))
@@ -1188,7 +1204,7 @@ export function mapHtml(
     // 주인 없이 사람만 사는 고을 — 군대가 닿으면 철광·포구는 쌓인 것을 거두고(편입은 개척단 · 형 11-05) 그 밖은 싸움 없이 우리 땅 (season.walkIn · 형 10-31: "문명6 촌락처럼")
     const freeTake = owner === null && n.kind !== 'wild' && n.kind !== 'sodo' && n.hh > 0 && !Object.values(r.armies).some((a) => a.at === n.id && a.march === null)
       ? `<span class="frtb" title="${tr('mapv.freeTip')}">${nodeSpecials(r, n.id).slice(0, 2).map((g) => `<i class="frtp"><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}"></i>`).join('')}<i class="frts"><img src="${art}icon/unit-spear.png" alt=""></i></span>` : ''
-    nodes += `${crowns.has(n.id) ? `<i class="crownm"><img src="${art}icon/crown-gold.png" alt=""></i>` : ''}${wonderMark(r, me, n, art)}${holy}<span class="base"></span><img class="st" src="${art}icon/${placeIcon(r, me, n)}.png" alt="">${growthArt}${holyFront}<span class="ring"></span>${selected === n.id ? GEM : ''}${sct}${rb}${malgal}${rpac}${taken.has(n.id) ? `<img class="burnsm won" src="${art}fx/smoke.png" alt=""><span class="plant"><i class="pole"></i><i class="cloth" style="--fc:${FACTION_ART[me]?.color ?? '#c9a45a'}"><img src="${art}icon/${FACTION_ART[me]?.emblem ?? 'emblem-shell'}.png" alt=""></i></span><i class="wonring"></i><span class="wonchip">${tr('mapv.taken')}</span>` : burning.has(n.id) ? `<img class="burnsm" src="${art}fx/smoke.png" alt=""><img class="burnfx" src="${art}fx/fire.png" alt="">` : lived && (!cvMode || fxOff()) ? '<i class="smk"></i>' : ''}${held.has(n.id) ? `<span class="heldchip">${tr('mapv.held')}</span>` : ''}${hauled.has(n.id) ? `<span class="haulchip">${(Object.entries(hauled.get(n.id)!) as Array<[Good, number]>).map(([g, v]) => `<b>+${v}</b><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}">`).join('')}</span>` : ''}${mist}${ice}${gface}${badge}${thr !== '' ? '<i class="thr">⚔</i>' : ''}${poisedAt.has(n.id) ? `<span class="strk"><i>⚔</i>${tr('mapv.strikeNext')}</span>` : ''}${tg !== undefined ? (tg.chip !== '' ? `<span class="tchip">${tg.chip}</span>` : '') : settleable.has(n.id) ? (settling.has(n.id) ? '' : `<span class="stl" title="${tr('mapv.settle')}"><i class="stlf"></i><b>${tr('mapv.settle')}</b></span>`) : freeTake !== '' ? freeTake : crowd}</div>`
+    nodes += `${crowns.has(n.id) ? `<i class="crownm"><img src="${art}icon/crown-gold.png" alt=""></i>` : ''}${wonderMark(r, me, n, art)}${holy}<span class="base"></span><img class="st" src="${art}icon/${placeIcon(r, me, n)}.png" alt="">${growthArt}${holyFront}<span class="ring"></span>${selected === n.id ? GEM : ''}${sct}${rb}${malgal}${rpac}${taken.has(n.id) ? `<img class="burnsm won" src="${art}fx/smoke.png" alt=""><span class="plant"><i class="pole"></i><i class="cloth" style="--fc:${FACTION_ART[me]?.color ?? '#c9a45a'}"><img src="${art}icon/${FACTION_ART[me]?.emblem ?? 'emblem-shell'}.png" alt=""></i></span><i class="wonring"></i><span class="wonchip">${tr('mapv.taken')}</span>` : burning.has(n.id) ? `<img class="burnsm" src="${art}fx/smoke.png" alt=""><img class="burnfx" src="${art}fx/fire.png" alt="">` : lived && (!cvMode || fxOff()) ? '<i class="smk"></i>' : ''}${held.has(n.id) ? `<span class="heldchip">${tr('mapv.held')}</span>` : ''}${hauled.has(n.id) ? `<span class="haulchip">${(Object.entries(hauled.get(n.id)!) as Array<[Good, number]>).map(([g, v]) => `<b>+${v}</b><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}">`).join('')}</span>` : ''}${mist}${ice}${gface}${badge}${thr !== '' ? '<i class="thr">⚔</i>' : ''}${poisedAt.has(n.id) ? `<span class="strk"><i>⚔</i>${tr('mapv.strikeNext')}</span>` : ''}${tg !== undefined ? (tg.chip !== '' ? `<span class="tchip">${tg.chip}</span>` : '') : settleable.has(n.id) ? (settling.has(n.id) ? '' : `<span class="stl" title="${tr('mapv.settle')}"><img class="stli" src="${art}icon/settle-claim.png" alt=""><b>${tr('mapv.settle')}</b></span>`) : freeTake !== '' ? freeTake : crowd}</div>`
   }
   // 우리 군대의 말 — 고을 밑에 나란히. 누르면 고르고, 갈 곳이 지도에 밝아진다
   const byNode = new Map<string, MapToken[]>()
@@ -1314,7 +1330,7 @@ export function mapHtml(
     cvTag = `<canvas class="mapcv" aria-hidden="true" data-cvkey="${cvKey}"></canvas>`
     // 움직이는 겹 (mapfx.ts) 둘 — 밑(계절 덮개 · 구름 그림자)은 지도 그림 바로 위·국경 밑이라 덮개가 국경을 흐리지 않는다 ·
     // 위(흐르는 전선 · 밥 짓는 연기)는 국경·길 위, 고을·말 밑
-    if (!fxOff()) cvTag = `<canvas class="mapfx" aria-hidden="true" data-fxkey="${registerMapFx({ W, H, season, front: pv?.front ?? '', towns: smokeAt })}"></canvas>${cvTag}<canvas class="mapfx2" aria-hidden="true"></canvas>`
+    if (!fxOff()) cvTag = `<canvas class="mapfx" aria-hidden="true" data-fxkey="${registerMapFx({ W, H, season, front: pv?.front ?? '', towns: smokeAt, weather: weatherAt, unit: nodeHalf, rain: monsoon })}"></canvas>${cvTag}<canvas class="mapfx2" aria-hidden="true"></canvas>`
   }
   const fogWordsHtml = (fog ?? fogCv)?.words ?? ''
   return `<div class="map" data-live="style data-zl data-zx" data-seen="${seenBox}" data-region="${region}"${cvMode ? ' data-cv' : ''}${CROWDED.has(region) ? ' data-dense' : ''}${world ? ` data-world="${season}"` : ''} data-aspect="${W / H}" data-zmax="${RA.zmax}" style="${bg}aspect-ratio:${W} / ${H};--ns:${RA.nodeScale};--ls:${RA.labelScale}">${cvTag}${svg}${cvMode ? '' : '<div class="clsh"></div>'}${fogWordsHtml}${nodes}${walkSvg}${toks}${placeLabels(labels, byNode, W, H, RA.nodeScale, RA.labelScale)}${names}${arrowSvg}</div>`

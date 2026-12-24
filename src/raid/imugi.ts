@@ -4,7 +4,7 @@ import { PART_IDS, makePose, freezeTell, overlaps, type ImugiPose, type PartId, 
 export type ImugiMove=keyof typeof G.moves
 export interface GiantOwner { id:number;x:number;y:number;hp:number;max:number }
 export interface ImugiWindup {readonly body:number;readonly hold:number;readonly red:number;readonly total:number;readonly use:number}
-export interface ImugiAttack {windup?:Readonly<ImugiWindup>;seq:number;move:ImugiMove;requires:readonly PartId[];shapes:readonly Shape[];followShapes:readonly Shape[];sub:number;pending:boolean;hit:boolean;damage:number;recover:number;activeShapes?:readonly Shape[];front?:Point;lastProgress?:number}
+export interface ImugiAttack {windup?:Readonly<ImugiWindup>;/** 타격이 닿는 몫(strike 진행) — 화면의 타격 박자(boss-beat)가 읽는다. 판정 셈은 예전 그대로 G.motion.impactAt 을 쓴다 */impactAt?:number;seq:number;move:ImugiMove;requires:readonly PartId[];shapes:readonly Shape[];followShapes:readonly Shape[];sub:number;pending:boolean;hit:boolean;damage:number;recover:number;activeShapes?:readonly Shape[];front?:Point;lastProgress?:number}
 export interface ImugiState {
  motion:ImugiMotion;windupUses:Partial<Record<ImugiMove,number>>;brokenSeen:PartId[];kind:'imugi';phase:1|2|3;state:'entry'|'body'|'hold'|'tell'|'strike'|'recover'|'roar'|'dead';pattern:ImugiMove|null
  seq:number;headAngle:number;age:number;timer:number;enraged:boolean;last:ImugiMove|null;recoveryHitUsed:boolean;submerge:number
@@ -56,10 +56,14 @@ function poseFor(g:ImugiState,e:GiantOwner,f:ImugiFrame,tick:number,planning=fal
  for(let i=0;i<MOTION_IDS.length;i++){const id=MOTION_IDS[i]!;joints[id]=f.joints[i]??0;if(id!=='tail-tip')lengthScales[id]=i<3?f.neckLength:f.bodyLength;if(i<3)widthScales[id]=f.neckWidth}
  const neckBend=MOTION_IDS.slice(0,3).reduce((sum,id)=>sum+(g.partHP[id]<=0?G.motion.brokenBend[id]:0),0)
  joints.head=f.head-(f.joints[0]??0)-(f.joints[1]??0)-(f.joints[2]??0)-neckBend
- const revealing=g.motion.move==='emerge'&&g.state==='strike'||g.state==='body'&&g.motion.from.facing!==g.motion.prepared.facing&&1-g.timer/(g.attack?.windup?.body??G.bodySeconds)>.5
+ const revealing=imugiRevealing(g)
  const hidden=G.motion.submergeOrder.filter((_,i)=>revealing?1-f.submerged<(i+1)/G.motion.submergeOrder.length:f.submerged>(i+.5)/G.motion.submergeOrder.length)
  return makePose({ownerId:e.id,tick,x:f.x,y:f.y,angle:f.facing===1?0:Math.PI,mirrorY:f.facing,jawOpen:f.jaw,recovering:g.state==='recover',alive:e.hp>0&&g.state!=='dead',targetable:planning||g.state!=='entry',broken:PART_IDS.filter(id=>g.partHP[id]<=0),hidden,joints,lengthScales,widthScales})
 }
+/** 물 밖으로 드러나는 중인가 (솟구침 타격 · 돌아서기 뒤 절반) — 잠기는 차례와 드러나는 차례가 다르다. 화면도 같은 셈을 읽는다. */
+export const imugiRevealing=(g:ImugiState):boolean=>g.motion.move==='emerge'&&g.state==='strike'||g.state==='body'&&g.motion.from.facing!==g.motion.prepared.facing&&1-g.timer/(g.attack?.windup?.body??G.bodySeconds)>.5
+/** 화면 전용 (12-24): 그림이 몸놀림을 얹은 틀 f 로 같은 뼈대의 자세를 낸다. 판 상태는 읽기만 하고 아무것도 적지 않는다 — 판정은 늘 g.pose 다. */
+export const imugiPoseAt=(g:ImugiState,f:ImugiFrame,tick:number):ImugiPose=>poseFor(g,{id:g.pose.ownerId,x:f.x,y:f.y,hp:1,max:1},f,tick)
 function chosenFrame(g:ImugiState):ImugiFrame{
  const m=g.motion;if(!m.move)return m.current
  if(g.state==='body')return blend(m.from,m.prepared,1-g.timer/(g.attack?.windup?.body??G.bodySeconds))
@@ -112,7 +116,8 @@ function planMotion(g:ImugiState,e:GiantOwner,target:Point,move:ImugiMove,tick:n
  const rawX=235*G.view.headScale+Math.cos(G.jawOpen)*840*G.view.jawScale-Math.sin(G.jawOpen)*245*G.view.jawScale
  const rawY=85*G.view.headScale+Math.sin(G.jawOpen)*840*G.view.jawScale+Math.cos(G.jawOpen)*245*G.view.jawScale
  const base=facing===1?0:Math.PI,want=Math.atan2(target.y-pivot.y,target.x-pivot.x)-facing*Math.atan2(rawY,rawX),relative=Math.atan2(Math.sin(want-base),Math.cos(want-base))*facing
- const aim=Math.max(-G.headTurnLimit,Math.min(G.headTurnLimit,relative))
+ // 12-24: 꼬리 쓸기는 장수가 등 뒤에 있을 때만 나온다 — 못 돌아보는 머리가 한계까지 꺾여 아래로 늘어졌다. 이 수에선 머리를 앞에 둔다.
+ const aim=move==='tail-sweep'?0:Math.max(-G.headTurnLimit,Math.min(G.headTurnLimit,relative))
  prepared.head=move==='neck-slam'?G.motion.slamHead:move==='failed-rise'?G.motion.riseHead:aim
  impact.head=move==='neck-slam'||move==='failed-rise'?G.motion.fallHead:aim;relaxed.head=aim
  relaxed.joints=[...G.motion.rest];relaxed.joints[0]!+=G.recoveryNeck
@@ -213,7 +218,7 @@ export function beginImugiMove(g:ImugiState,e:GiantOwner,target:Point,move:Imugi
  const m=G.moves[move],geometry=imugiShapes(g,e,target,move),windup=imugiWindup(g,move)
  if(!safeLanding([...geometry.shapes,...geometry.followShapes],g.environment.shapes,target,speed,windup.total)){g.motion={...previous,blocked:true,blockedReason:'no-safe-landing'};recover(g,G.idleRecovery);return false}
  g.windupUses[move]=windup.use;g.last=move;g.pattern=move;g.seq++;g.state='body';g.timer=windup.body;g.headAngle=motion.prepared.head
- g.attack={windup,seq:g.seq,move,requires:requirements[move],...geometry,sub:0,pending:false,hit:false,damage:m.damage,recover:m.recover}
+ g.attack={windup,impactAt:G.motion.impactAt,seq:g.seq,move,requires:requirements[move],...geometry,sub:0,pending:false,hit:false,damage:m.damage,recover:m.recover}
  updateImugiPose(g,e,tick);return true
 }
 /** A 3P-wide landing disk inside the board, reachable at actual current move speed.

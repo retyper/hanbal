@@ -107,7 +107,7 @@ const mode = query.has('vanguard') ? 'vanguard' : trialToken ? 'trial' : 'stage'
 const campaignToken = window.parent !== window && mode === 'stage' ? query.get('campaign') : null
 /** 본편에 열전 결과를 알렸나 (한 판에 한 번 · showOverlay) */
 let campaignReported = false
-let campaignSummary: { summary: string; changes: string[] } | null = null
+let campaignSummary: { summary: string; changes: string[]; gains: { icon: string; n: number; label: string }[] } | null = null
 /** 본편에서 연 판 (열전 · 각성 시련 · 선봉) — 결과 화면에 「다시 출전」이 없다 */
 const jinwiTale = campaignToken !== null && query.get('tale') === 'jinwi'
 const fromCampaign = campaignToken !== null || trialToken !== null || vanguardToken !== null
@@ -569,6 +569,8 @@ const keepLine = (k: 'greet' | 'cover' | 'like' | 'pick' | 'poor' | 'buy' | 'ful
 /** 상인의 얼굴과 말 — 잠깐 바꿨다가 기본으로 돌아온다 (말 상자도 걷힌다 · 메모리 「알림은 반드시 걷힌다」) */
 function keepSay(pose: KeepPose, line: string, ms = Math.min(MK.lineMax, Math.max(MK.lineMin, MK.lineBase + line.length * MK.linePerChar)), move: 'cheer' | 'flinch' | 'swoon' = 'cheer'): void {
   keepPose = pose
+  // 상인이 반응할 때마다 소리 (형 12-24): 안 되는 손길은 낮은 엽전 · 말을 꺼낼 땐 작은 방울 (건드림의 목소리는 sound.keep 이 낸다)
+  if (pose === 'pout') sound.market.no(); else if (pose === 'point' || pose === 'tease' || pose === 'happy') sound.market.talk()
   const el = document.querySelector<HTMLImageElement>('#shop .mk-keep'), say = document.querySelector<HTMLElement>('#shop .mk-say')
   if (el) { el.src = keepSrc(pose); el.classList.remove('cheer', 'flinch', 'swoon'); void el.offsetWidth; el.classList.add(move) }
   if (say) { const p = say.querySelector('p'); if (p) p.textContent = line; say.hidden = false; say.classList.toggle('hup', move === 'flinch'); say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop') }
@@ -599,6 +601,7 @@ function renderMarket() {
   $('shop').querySelectorAll<HTMLElement>('[data-good], #mk-roll, #mk-buy').forEach(b => b.addEventListener('animationend', e => { if (e.animationName === 'skill-nudge') b.classList.remove('nudge') }))
   $('shop').querySelectorAll<HTMLButtonElement>('[data-good]').forEach(b => b.onclick = () => {
     const k = b.dataset.good as GoodKey
+    sound.market.tap()
     if (sold.includes(k)) { keepSay('pout', keepLine('sold')); return }
     mkPick = mkPick === k ? null : k
     renderMarket()
@@ -626,13 +629,14 @@ function renderMarket() {
   }
   $('shop').querySelectorAll<HTMLButtonElement>('[data-back]').forEach(b => b.onclick = () => { if (returnGood(meta, Number(b.dataset.back))) { saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu() } })
   $('mk-roll').onclick = () => { if (!rerollMarket(meta)) { nudge($('mk-roll')); keepSay('pout', keepLine('poor', '', meta.runs)); return } mkPick = null; saveMeta(meta); renderShop(); $('shop').querySelector('.stall')?.classList.add('rolled'); keepSay('tease', keepLine('roll', '', meta.market.rolls ?? 0)); sound.unlock(); sound.buy(buyArrive(0), false) }
-  $('close-shop').onclick = () => { $('shop').hidden = true; $('shop').classList.remove('stallshop'); mkPick = null; clearTimeout(keepTimer); clearTimeout(keepLineTimer) }
-  if (fresh) keepSay('idle', keepLine('greet', '', meta.runs))
+  $('close-shop').onclick = () => { sound.market.leave(); $('shop').hidden = true; $('shop').classList.remove('stallshop'); mkPick = null; clearTimeout(keepTimer); clearTimeout(keepLineTimer) }
+  if (fresh) { sound.market.enter(); keepSay('idle', keepLine('greet', '', meta.runs)) }
   keyHints(root)
 }
 function renderShop() {
   shopTab ??= SHOP.every(it => meta.shop[it.key] >= shopMax(it.key)) ? 'market' : 'up'
   if (shopTab === 'market') { renderMarket(); return }
+  sound.market.leave()
   heroRing?.dispose(); heroRing = null; $('shop').classList.remove('hrgshop', 'stallshop'); $('shop').classList.add('stallup')
   const fee = refundFee(meta), refundPoor = meta.spent > 0 && meta.gold < fee
   $('shop').innerHTML = `<div class="stall dim" aria-hidden="true"><img class="st-bg" src="${STALL}bg.webp" alt="" draggable="false"></div><div class="panel shop">${shopTabs()}<h2>${COIN}${meta.gold.toLocaleString()}</h2><p>${t('raid.m.shopNote')}</p><div class="shop-grid${shopOffMode ? ' offmode' : ''}">${SHOP.map(it => {
@@ -1082,8 +1086,6 @@ function settleRun() {
   // 결과 저장 시점은 그대로. 연출 중 탭을 닫아도 보상과 판 기록을 잃지 않는다.
   if (mode === 'stage' && !jinwiTale && rewarded !== run) { rewarded = run; const gold = runGold(run); reward = { gold, ...record(meta, run.stage, gold, run.state === 'won', run.t, heroId, run.hard === true) }; if (run.state === 'won') { const souls = loadSouls(localStorage), got = gainSoul(souls, run.stage); if (got && saveSouls(localStorage, souls)) reward.soul = got }; if (run.jackpots) recordJackpots(meta, heroId, run.jackpots.five, run.jackpots.eight); saveMeta(meta); if (run.state === 'won' && run.stage === DEMON_STAGE) { stampDemons(); refreshWakeKind() } }
 }
-/** 이긴 판의 혼 (12-15) — 보석 그림 + 「구미호의 혼을 얻었습니다」 */
-const soulGotLine = () => reward.soul ? `<p class="soul-got"><img src="${import.meta.env.BASE_URL}realm/raid/aw-gem-${reward.soul}.png" alt="">${t('soul.got', { soul: t('soul.name', { name: t(`spirit.name.${reward.soul}`) }) })}</p>` : ''
 /** 멈춤 창 머리의 이번 판 줄 (12-15 형 「일시정지 창 더 잘」) — 시간 · Lv · 격파 · 상자 */
 const pauseRunLine = () => `<div class="pause-run"><span>${t('raid.m.minSec', { m: Math.floor(run.t / 60), s: Math.floor(run.t % 60) })}</span><span>Lv.${run.level}</span><span>${t('raid.m.kills', { n: run.kills.toLocaleString() })}</span>${mode === 'stage' ? `<span><img src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt="${t('raid.m.chests')}">${run.chestsClaimed ?? 0}</span>` : ''}</div>`
 const chestGoldSeen = new WeakMap<HaebiRun, Set<number>>()
@@ -1106,9 +1108,15 @@ function autoChoose(): void {
   const cards = [...$('overlay').querySelectorAll<HTMLButtonElement>('[data-up]')].filter(b => !b.disabled)
   cards[Math.floor(Math.random() * cards.length)]?.click()
 }
+/** 보상 한 칸 — 그림 · 얻은 수 · 이름 (형 12-24 「보상이 어떻게 되는지 확실해야」) */
+const lootTile = (pic: string, n: string, label: string, cls = '') => `<span class="loot${cls ? ' ' + cls : ''}">${pic}<b>${n}</b><small>${label}</small></span>`
 function paintCampaignSummary(): void {
   const acts = $('overlay').querySelector('.result.won .result-acts')
   if (acts === null || campaignSummary === null) return
+  // 본편이 준 것(곡식 · 철)은 보상 줄에 그림 칸으로 — 한 번만
+  const loot = $('overlay').querySelector('.result-loot')
+  if (loot !== null && loot.querySelector('.loot.camp') === null) for (const g of campaignSummary.gains) loot.insertAdjacentHTML('beforeend', lootTile(`<img src="${import.meta.env.BASE_URL}realm/icon/${g.icon}.png" alt="">`, `+${Math.round(g.n).toLocaleString()}`, g.label, 'camp'))
+  if ($('overlay').querySelector('.campaign-raid-result') !== null) return
   const section = document.createElement('section')
   section.className = 'campaign-raid-result'
   const summary = document.createElement('p')
@@ -1183,7 +1191,7 @@ function showOverlay() {
     const winTitle = jinwiTale ? t('raid.jinwi.won') : mode !== 'stage' ? t('raid.m.won') : run.stage === 'palisade' ? t('raid.palisade.won') : t('raid.m.wonStage', { name: stageName(run.stage) })
     const elapsed = t('raid.m.minSec', { m: Math.floor(run.t / 60), s: Math.floor(run.t % 60) })
     const battleStats = jinwiTale ? '' : ` · ${t('raid.m.kills', { n: run.kills.toLocaleString() })} · Lv.${run.level}${mode === 'stage' ? ` · ${t('raid.m.elites', { n: run.elites })} <img class="result-chests" src="${import.meta.env.BASE_URL}realm/raid/chest.png" alt="${t('raid.m.chests')}"> ${run.chestsClaimed ?? 0}` : ''}`
-    overlay.innerHTML = `<div class="panel result ${run.state}"><h2>${run.state === 'won' ? winTitle : run.hp <= 0 ? t('raid.m.lost') : run.t < runDuration(run) ? t('raid.m.left') : t('raid.m.late')}</h2><p>${elapsed}${battleStats}</p>${jinwiTale ? '' : giantResultLine() + soulGotLine() + jackpotLine(heroId)}<div class="result-combos">${kitCombos(kit).filter(c => run.combos.includes(c.id)).map(c => `<b>${comboIcon(c.id)}${rk(c.name)} ${rankMark(comboRank(run, c.id))}</b>`).join('')}</div>${jinwiTale ? `<p>${t(run.state === 'won' ? 'raid.jinwi.return' : 'raid.jinwi.unfinished')}</p>` : mode === 'stage' ? `<p class="reward">${COIN}<b>+${reward.gold.toLocaleString()}</b> · ${t('raid.m.have')} ${COIN}${meta.gold.toLocaleString()}${reward.first ? ` · <strong><img class="won-emblem" src="${import.meta.env.BASE_URL}realm/raid/emblem-${run.stage}.png" alt="">${t('raid.m.emblemGot', { name: stageName(run.stage) })}</strong>` : ''}${reward.heroFirst && run.stage === SEAL_STAGE && TRUE_WAKE.has(heroId) ? ` · <strong class="tw-open">${t('raid.m.trueOpen', { name: HERO.name })}</strong>` : ''}</p>` : ''}${mode === 'stage' ? '' : `<p>${t('raid.m.noLoss')}</p>`}${fromCampaign ? `<div class="result-acts">${window.parent !== window ? `<button id="return" class="primary">${t('raid.m.back')}</button>` : ''}</div>` : `<div class="result-acts"><button id="new-run" class="primary">${t('raid.m.again')}</button><div>${mode === 'stage' ? `<button id="to-shop">${t('raid.m.toShop')}</button>` : ''}<button id="quit">${t('raid.m.stages')}</button>${window.parent !== window ? `<button id="return">${t('raid.m.back')}</button>` : ''}</div></div>`}</div>`
+    overlay.innerHTML = `<div class="panel result ${run.state}"><h2>${run.state === 'won' ? winTitle : run.hp <= 0 ? t('raid.m.lost') : run.t < runDuration(run) ? t('raid.m.left') : t('raid.m.late')}</h2>${jinwiTale || mode !== 'stage' ? '' : `<div class="result-loot" aria-label="${t('raid.m.loot')}">${lootTile(COIN, `+${reward.gold.toLocaleString()}`, t('raid.m.gold'))}${reward.soul ? lootTile(`<img src="${import.meta.env.BASE_URL}realm/raid/aw-gem-${reward.soul}.png" alt="">`, '+1', t('soul.name', { name: t(`spirit.name.${reward.soul}`) })) : ''}${reward.first ? lootTile(`<img src="${import.meta.env.BASE_URL}realm/raid/emblem-${run.stage}.png" alt="">`, '+1', t('raid.m.lootEmblem')) : ''}</div>`}<p class="result-stats">${elapsed}${battleStats}</p>${jinwiTale ? '' : giantResultLine() + jackpotLine(heroId)}<div class="result-combos"></div>${jinwiTale ? `<p>${t(run.state === 'won' ? 'raid.jinwi.return' : 'raid.jinwi.unfinished')}</p>` : mode === 'stage' ? `<p class="reward">${t('raid.m.have')} ${COIN}${meta.gold.toLocaleString()}${reward.first ? ` · <strong><img class="won-emblem" src="${import.meta.env.BASE_URL}realm/raid/emblem-${run.stage}.png" alt="">${t('raid.m.emblemGot', { name: stageName(run.stage) })}</strong>` : ''}${reward.heroFirst && run.stage === SEAL_STAGE && TRUE_WAKE.has(heroId) ? ` · <strong class="tw-open">${t('raid.m.trueOpen', { name: HERO.name })}</strong>` : ''}</p>` : ''}${mode === 'stage' ? '' : `<p>${t('raid.m.noLoss')}</p>`}${fromCampaign ? `<div class="result-acts">${window.parent !== window ? `<button id="return" class="primary">${t('raid.m.back')}</button>` : ''}</div>` : `<div class="result-acts"><button id="new-run" class="primary">${t('raid.m.again')}</button><div>${mode === 'stage' ? `<button id="to-shop">${t('raid.m.toShop')}</button>` : ''}<button id="quit">${t('raid.m.stages')}</button>${window.parent !== window ? `<button id="return">${t('raid.m.back')}</button>` : ''}</div></div>`}</div>`
     if (vanguardToken) {
       overlay.querySelector('h2')!.textContent = run.breaches === 3 ? t('raid.m.vanWon') : t('raid.m.vanPart', { n: run.breaches })
       overlay.querySelector('.result-combos')!.textContent = isBreakthrough(run.breaches) ? breakthroughText(run.breaches) : ''
@@ -1238,7 +1246,8 @@ window.addEventListener('message', e => {
   const msg = e.data
   if (msg?.type !== 'hanbal.raid.campaign-summary' || msg.token !== campaignToken || typeof msg.summary !== 'string'
     || !Array.isArray(msg.changes) || !msg.changes.every((line: unknown) => typeof line === 'string')) return
-  campaignSummary = { summary: msg.summary, changes: msg.changes }
+  const gains = Array.isArray(msg.gains) ? (msg.gains as unknown[]).filter((g): g is { icon: string; n: number; label: string } => typeof g === 'object' && g !== null && /^[a-z0-9-]+$/.test(String((g as { icon?: unknown }).icon)) && Number.isFinite((g as { n?: unknown }).n) && typeof (g as { label?: unknown }).label === 'string') : []
+  campaignSummary = { summary: msg.summary, changes: msg.changes, gains }
   paintCampaignSummary()
 })
 window.addEventListener('message', e => {

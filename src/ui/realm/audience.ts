@@ -8,6 +8,8 @@
  * 말은 군장의 목소리 결(voice.ts voiceKind) × 나라 성향 — 욕심 많은 나라는 적극, 조심스런 나라는 소극 (chief-lines.ts · 216줄).
  * 말이 찍히기 시작할 때 그 군장이 제 목소리로 말한다 (형 10-26: "타국에서 걸어오는 말 대사들도 전체화면 이벤트 뜰 때 목소리로").
  */
+import { CHIEF_LINE_EN } from '../../i18n/chief-en.ts'
+import { lang } from '../../i18n/index.ts'
 import type { AskKind, Mind } from '../../realm/types.ts'
 import { CHIEF_LINE, type ChiefMood, type ChiefSit } from './chief-lines.ts'
 import { CHIEF_LINE_B } from './chief-lines-b.ts'
@@ -31,7 +33,7 @@ function chiefSay(k: VoiceKind, sit: ChiefSit, mind: Mind | undefined, castIn: '
   const swap = LOW_CHIEF[`${castIn}:${baseKind(k)}`]
   const vk = swap?.kind ?? baseKind(k)
   const cast = swap?.cast ?? castIn
-  const [a, p] = (cast === 'b' ? CHIEF_LINE_B : CHIEF_LINE)[vk][sit]
+  const [a, p] = (lang() === 'en' ? CHIEF_LINE_EN : cast === 'b' ? CHIEF_LINE_B : CHIEF_LINE)[vk][sit]
   return { text: md === 'a' ? a : p, voice: `realm/voice/${cast === 'b' ? 'b/' : ''}chief/${vk}-${sit}-${md}.ogg` }
 }
 

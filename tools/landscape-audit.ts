@@ -23,6 +23,7 @@
  *   e 그림 — 그림이 상자보다 커서 잘리거나, 글이 있는 상자의 70% 넘게 차지함
  *   f 빈 띠 — 판 안의 높이 40px 넘는 빈 머리 띠 · 내용 사이 60px 넘는 빈 칸
  *   g 가장자리 — 오른쪽 세로 탭 띠·왼쪽 노치와 겹침
+ *   h 덜 덮음 — 첫 화면 쪽 판(.front)이 화면을 끝까지 덮지 않아 뒤 바탕이 샘
  * 결과: tools/out/landscape/report.md · report.json · 걸린 상태의 JPG(<상태>-<크기>.jpg · 빨간 테) · 끝에 「걸린 곳 N」 · 나가는 값 0/1
  * 판 저장은 tools/phone-save.ts 로 tools/out/landscape/saves/<kind>.json 을 만든다(없으면). 헤드리스 크롬 임시 프로필은 tools/tmp-root.ts (D 드라이브).
  * 런타임 의존성 없음 — 크롬 원격 디버깅(CDP)을 Node 내장 WebSocket 으로 (tools/phone-shot.ts · layout-check.ts 와 같은 길).
@@ -112,6 +113,8 @@ const STATES: State[] = [
   { name: 'raid-breach120', what: '목책 돌파 120초 재생(검수 도구)', url: 'raid.html?review&stage=palisade&maxshop&at=120', pre: `for (let i = 0; i < 60 && !document.querySelector('.review-tools button[data-until="120"]'); i++) await W8(500); document.querySelector('.review-tools button[data-until="120"]').click(); await W8(800); for (let i = 0; i < 400 && document.querySelector('.review-tools button[data-until]').disabled; i++) await W8(500); document.querySelector('.review-tools').hidden = true; await W8(600); document.querySelector('#resume')?.click(); await W8(700)`, expect: '#raid' },
   { name: 'raid-breach180', what: '목책 돌파 180초 재생(검수 도구)', url: 'raid.html?review&stage=palisade&maxshop&at=180', pre: `for (let i = 0; i < 60 && !document.querySelector('.review-tools button[data-until="180"]'); i++) await W8(500); document.querySelector('.review-tools button[data-until="180"]').click(); await W8(800); for (let i = 0; i < 400 && document.querySelector('.review-tools button[data-until]').disabled; i++) await W8(500); document.querySelector('.review-tools').hidden = true; await W8(600); document.querySelector('#resume')?.click(); await W8(700)`, expect: '#raid' },
   { name: 'raid-breach300', what: '목책 돌파 300초 재생(검수 도구)', url: 'raid.html?review&stage=palisade&maxshop', pre: `for (let i = 0; i < 60 && !document.querySelector('.review-tools button[data-until="300"]'); i++) await W8(500); document.querySelector('.review-tools button[data-until="300"]').click(); await W8(800); for (let i = 0; i < 400 && document.querySelector('.review-tools button[data-until]').disabled; i++) await W8(500); document.querySelector('.review-tools').hidden = true; await W8(600); document.querySelector('#resume')?.click(); await W8(700)`, expect: '#raid' },
+  { name: 'raid-won', what: '열전 토벌 완료 판(보상 그림 칸 · 형 12-24)', url: 'raid.html?review&stage=palisade&maxshop', pre: `for (let i = 0; i < 60 && !document.querySelector('.review-tools button[data-until="60"]'); i++) await W8(500); document.querySelector('.review-tools button[data-until="60"]').click(); await W8(800); for (let i = 0; i < 300 && document.querySelector('.review-tools button[data-until]').disabled; i++) await W8(500); document.querySelector('.review-tools').hidden = true; document.querySelector('#resume')?.click(); await W8(400); window.__raid().state = 'won'; for (let i = 0; i < 40 && !document.querySelector('.panel.result'); i++) await W8(500); await W8(800)`, expect: '.panel.result' },
+  { name: 'raid-plain-hero', what: '그린 비기 칸이 없는 장수(돌개)의 열전 판 · 비기 칸 확인용(--eval 로 찍는다 · 형 12-24 「이상한 3D」)', url: 'raid.html?review&stage=forest&maxshop&sprite=base-g-09-farmer-conscript&kit=spear&bust=g-09-farmer-conscript', pre: `for (let i = 0; i < 60 && !document.querySelector('.review-tools button[data-until="60"]'); i++) await W8(500); document.querySelector('.review-tools button[data-until="60"]').click(); await W8(800); for (let i = 0; i < 300 && document.querySelector('.review-tools button[data-until]').disabled; i++) await W8(500); document.querySelector('.review-tools').hidden = true; document.querySelector('#resume')?.click(); await W8(600)`, expect: '#raid' },
   { name: 'raid-breach-giant', what: '목책 돌파 불가사리 나온 뒤(12-09 형 「보스는 위 화면 밖에서 뭐 하는지」 · 「옆에 빈 공간」 · 두목과 장수가 한 화면에 · 길 폭 밖 땅 안 보임)', url: 'raid.html?review&stage=palisade&maxshop&at=380', pre: `for (let i = 0; i < 60 && !document.querySelector('.review-tools button[data-until="380"]'); i++) await W8(500); document.querySelector('.review-tools button[data-until="380"]').click(); await W8(800); for (let i = 0; i < 600 && document.querySelector('.review-tools button[data-until]').disabled; i++) await W8(500); document.querySelector('.review-tools').hidden = true; await W8(600); document.querySelector('#resume')?.click(); await W8(2500)`, expect: '#raid' },
   { name: 'raid-shop', what: '열전 상점(강화 끄기)', url: 'raid.html', seed: { 'hanbal.raid.meta': '{"gold": 9000, "spent": 2000, "shop": {"might": 4, "vigor": 3, "armor": 2}, "cleared": {"forest": true, "ford": true}, "best": {}, "runs": 5, "heroes": {}, "jackpots": {}, "hard": {}, "hardOn": true, "off": ["vigor"]}' }, pre: `for (let i = 0; i < 60 && !document.querySelector('.hard-row .diff.hard'); i++) await W8(500); await clk('#open-shop', 1200)`, expect: '.shop-off' },
   // 장터 (형 12-15 「상점에 아무것도 없던데」) — 강화를 다 올린 손님은 장터부터 · 보따리 하나 든 채
@@ -200,6 +203,8 @@ const STATES: State[] = [
   { name: 'custom-first', what: '풍습이 처음 걸림(도장 · 위아래가 잘리던 것 · 형 12-23)', pre: "const m = document.createElement('div'); m.className = 'cere custom t-nation'; m.innerHTML = '<i class=\"cglow\"></i><div class=\"cstamp\"><img class=\"csi\" src=\"/realm/icon/settle-port-town.png\" alt=\"\"><b>쇠 실은 배</b></div><div class=\"cw\"><b>나라 풍습</b><span>쇠 실은 배가 떴다. 쇠 56덩이를 내고 곡식 140섬을 사 왔다.</span><em>김해 양동리 무덤의 쇠도끼·덩이쇠 · 『삼국유사』 가락국기: 바다로 배가 닿는 나라 · 위서 변진전 「國出鐵…倭皆從取之」</em><small>쇠를 쌓아 두지 못한다. 대신 배로 내다 팔아 곡식을 들여온다</small><button class=\"btn pri cok\">확인</button></div>'; document.querySelector('.ap').appendChild(m); await W8(2600)", expect: '.cere.custom .cok' },
   { name: 'map-winter', fresh: true, what: '겨울 지도(막힌 고개 · 끊긴 길머리 · 형 12-23)', save: 'none@8:NATION=guya', pre: `await shut(); await W8(1800)`, expect: '.ap .next' },
   { name: 'map-monsoon', fresh: true, what: '장마 지도(막힌 나루 · 형 12-23)', save: 'none@4:NATION=guya', pre: `await shut(); await W8(1800)`, expect: '.ap .next' },
+  { name: 'map-monsoon-ford', fresh: true, what: '장마 지도 · 나루와 고개가 곁에 있는 나라(진창 · 범람 · 형 12-24)', save: 'none@4:NATION=miri', pre: `await shut(); await W8(1800)`, expect: '.ap .next' },
+  { name: 'map-winter-pass', fresh: true, what: '겨울 지도 · 고개가 곁에 있는 나라(눈보라 · 형 12-24)', save: 'none@8:NATION=miri', pre: `await shut(); await W8(1800)`, expect: '.ap .next' },
   { name: 'pact-refused', what: '사신의 청 결과(물리침 · 말풍선 · 형 12-10 「기다리시/오.」 · 납작한 그림 띠)', pre: "const m = document.createElement('div'); m.className = 'modal fast fx-mout'; m.innerHTML = '<div class=\"mcard fulld landc lost t-bad\"><div class=\"mt\"><b>1년 10월 · 가을</b></div><div class=\"pact bad\"><img class=\"pactbg\" src=\"/realm/event/event-court-hall.jpg\" alt=\"\"><img class=\"pl a\" src=\"/realm/bust/g-02-goguryeo-archer-prince.jpg\" alt=\"\"><img class=\"pl b\" src=\"/realm/bust/g-03-sea-trader.jpg\" alt=\"\"><div class=\"pflags\"><img class=\"fem\" src=\"/realm/icon/emblem-crown.png\" alt=\"\"><i>✕</i><img class=\"fem\" src=\"/realm/icon/emblem-crown.png\" alt=\"\"></div><div class=\"psay\">별빛이 흐리오. 하늘의 뜻을 기다리시오.</div></div><div class=\"pactt\"><b>신천간이 우리 청을 물리쳤다</b><span>사신이 빈손으로 돌아왔다</span></div><button class=\"btn pri wide landok\">확인</button><p class=\"fdnote\">이어서 1가지 더</p></div>'; document.querySelector('.ap').appendChild(m); await W8(2600)", expect: '.pact .psay' },
   { name: 'hero-level', what: '장수 자세히(레벨 막대 · 능력치 뜻 · 형 12-23)', save: 'news', pre: `for (let i = 0; i < 25; i++) { const b = document.querySelector('[data-act="land-ok"], [data-act="rep-close"]'); if (!b) break; b.click(); await W8(400) } await tab('heroes'); await clk('[data-act="htab"][data-v="mine"]', 1000); await clk('.hrow:not(.ruler)[data-act="hero"]', 1200); await W8(1500); document.querySelector('.stl').scrollIntoView({ block: 'center' }); await W8(300); document.querySelector('.stl').scrollIntoView({ block: 'center' })`, expect: '.stl' },
   { name: 'drill-yard', what: '단련터(레벨 업 단추 · 능력치 뜻 · 형 12-23)', seed: { 'hanbal.realm.drill': '{"v":1,"h":{"us-ruler":{"points":60,"level":2,"add":{"mu":1,"tong":1}}},"paid":{},"order":[]}' }, pre: `await clk('[data-act="dy-title"]', 2500); await clk('[data-act="dy-hero"]', 1500)`, expect: '.dyst2 em' },
@@ -345,6 +350,12 @@ const MEASURE = (noScroll: string, notchL: number): string => `(() => {
     const pop = e.closest('.scaskpop, .warnpop, .guidebox, .tabtoast, .mcard:not([data-act="rep-fast"]), .cere')
     if (no || pop) hit(e, 'c', '세로 ' + e.scrollHeight + '>' + e.clientHeight)
     else out.push({ k: 'i', el: sig(e), path: path(e), t: '', d: '굴림(허용 판) ' + e.scrollHeight + '>' + e.clientHeight, r: [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)] })
+  }
+  // h 덜 덮음 — 1600×900 에서 시나리오 고르기 양옆·아래로 뒤 바탕이 샜는데 글·단추만 재서 못 잡았다 (12-24)
+  for (const fr of document.querySelectorAll('.ap > .front, .ap .front')) {
+    if (fr.parentElement.closest('.front') || !vis(fr)) continue
+    const b = fr.getBoundingClientRect()
+    if (b.width > 2 && (b.left > 1 || b.top > 1 || b.right < VW - 1 || b.bottom < VH - 1)) hit(fr, 'h', '화면 ' + VW + 'x' + VH + ' 가운데 ' + Math.round(b.width) + 'x' + Math.round(b.height) + ' 만 덮음')
   }
   // d · 첫 화면 로고가 단추·이어 하기 칸을 덮음 (12-08 형 「이거 뭐하냐고 · 겹치잖아」 · 로고는 눌리지 않아 아래 누름 겹침에 안 잡혔다)
   for (const lg of document.querySelectorAll('.front.title img.ltitle')) {
@@ -646,13 +657,13 @@ if (PART !== undefined) { writeFileSync(`${OUT}/part-${PART}.json`, JSON.stringi
 report(rows)
 
 function count(r: Row): Record<string, number> {
-  const c: Record<string, number> = { a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0 }
+  const c: Record<string, number> = { a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0, h: 0 }
   for (const h of r.hits) if (h.k in c) c[h.k]!++
   return c
 }
 
 function report(rows: Row[]): never {
-  const KEYS = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+  const KEYS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
   let total = 0
   let md = `# 가로 화면 점검 (${new Date().toISOString().slice(0, 16)})\n\n크기: ${SIZES.map((s) => s.join('x')).join(' · ')}${flag('notch') ? ` · 노치 ${NOTCH}px(${SIZES[0]!.join('x')})` : ''}\n\n`
   md += `| 상태 | 무엇 | 크기 | ${KEYS.join(' | ')} | 그림 |\n|---|---|---|${KEYS.map(() => '---').join('|')}|---|\n`

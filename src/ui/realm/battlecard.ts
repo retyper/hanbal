@@ -7,7 +7,7 @@
  * 카드를 누르면 바로 끝까지 보인다.
  */
 import { faceFile } from './face.ts'
-import { BATTLE_AMBUSH, BATTLE_APPROACH, BATTLE_CLASH, fieldName, roundStory, storyCtx } from '../../realm/data/prose.ts'
+import { BATTLE_AMBUSH, BATTLE_APPROACH, battleClash, fieldName, roundStory, storyCtx } from '../../realm/data/prose.ts'
 import { flagIcon } from '../../realm/data/art.ts'
 import { CMD_NAME, actRows, flagSrc, reliefBanner, warName } from './battlefield.ts'
 import type { Army, Hero, Realm, ReportLine } from '../../realm/types.ts'
@@ -159,7 +159,7 @@ export function battleCard(before: Realm, after: Realm, l: Battle, viewer: strin
   if (l.ambush === 'success' && before.nodes[l.node]?.owner === l.defender) steps.push(tr('bc.noLevy'))
   else if (l.militia > 0) steps.push(tr('bc.levy', { n: l.militia }))
   if (l.pincer) steps.push(tr('bc.pincer'))
-  const [c1, c2] = BATTLE_CLASH[l.outcome]
+  const [c1, c2] = battleClash(l.outcome)
   steps.push(c1, c2)
   const ours = weAtk ? [atkBefore, atkAfter] : [defBefore, defAfter]
   const theirs = weAtk ? [defBefore, defAfter] : [atkBefore, atkAfter]

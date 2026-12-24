@@ -29,6 +29,19 @@ export interface MapFxData {
   readonly front: string
   /** 밥 짓는 연기가 오를 고을 */
   readonly towns: readonly MapFxTown[]
+  /** 길 위의 날씨 (지도 좌표) — 진창 · 범람 · 눈보라 */
+  readonly weather?: readonly MapFxWeather[]
+  /** 고을 그림 반 너비 (지도 좌표) — 날씨 그림의 크기 잣대 */
+  readonly unit?: number
+  /** 장마 — 보이는 칸에 비가 내린다 */
+  readonly rain?: boolean
+}
+
+/** 길 하나의 날씨 — mud·blizzard 는 그 길의 꺾은선을 따라, flood 는 나루 한 점(dir 은 길의 방향 · 물은 그 직각으로 흐른다) */
+export interface MapFxWeather {
+  readonly kind: 'mud' | 'flood' | 'blizzard'
+  readonly pts: readonly (readonly [number, number])[]
+  readonly dir?: readonly [number, number]
 }
 
 const reg = new Map<string, MapFxData>()
@@ -41,7 +54,7 @@ function hashStr(s: string): string {
 
 /** mapHtml 이 그릴 것을 맡긴다 — 키를 돌려준다 (같은 것이면 같은 키) */
 export function registerMapFx(d: MapFxData): string {
-  const key = hashStr(`${d.W}|${d.H}|${d.season}|${d.front}|${d.towns.map((t) => `${t.x.toFixed(4)},${t.y.toFixed(4)},${t.w.toFixed(4)}`).join(';')}`)
+  const key = hashStr(`${d.W}|${d.H}|${d.season}|${d.front}|${d.towns.map((t) => `${t.x.toFixed(4)},${t.y.toFixed(4)},${t.w.toFixed(4)}`).join(';')}|${d.rain === true ? 'r' : ''}${(d.unit ?? 0).toFixed(1)}|${(d.weather ?? []).map((w) => `${w.kind[0]}${w.pts.length}@${w.pts[0]![0].toFixed(0)},${w.pts[0]![1].toFixed(0)}`).join(';')}`)
   if (!reg.has(key)) {
     if (reg.size >= 4) reg.delete(reg.keys().next().value!)
     reg.set(key, d)
@@ -74,6 +87,154 @@ function smokeSprite(winter: boolean): HTMLCanvasElement {
   let c = smokeImgs.get(rgb)
   if (c === undefined) { c = softDot(rgb, 1, 32); smokeImgs.set(rgb, c) }
   return c
+}
+
+// ───────── 길 위의 날씨 (형 12-24) — 낱알은 시각으로 자리를 셈한다 (매 장 새 객체 없음)
+interface WxStamp { kind: MapFxWeather['kind']; x: number; y: number; s: number; i: number; dx: number; dy: number }
+const wxStamps = new WeakMap<MapFxData, WxStamp[]>()
+const frac = (v: number): number => v - Math.floor(v)
+function stampsOf(d: MapFxData): WxStamp[] {
+  let out = wxStamps.get(d)
+  if (out !== undefined) return out
+  out = []
+  const u = d.unit ?? 0
+  let n = 0
+  for (const w of d.weather ?? []) {
+    if (w.kind === 'flood') { const p = w.pts[0]!; out.push({ kind: 'flood', x: p[0], y: p[1], s: frac(++n * 0.618), i: n, dx: w.dir?.[0] ?? 1, dy: w.dir?.[1] ?? 0 }); continue }
+    const step = Math.max(1, u * (w.kind === 'mud' ? P.realmMap.wxMud.step : P.realmMap.wxBlizzard.step))
+    let carry = step / 2
+    for (let k = 1; k < w.pts.length; k++) {
+      const a = w.pts[k - 1]!, b = w.pts[k]!
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1])
+      if (L <= 0) continue
+      const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L
+      while (carry <= L) { const s = frac(++n * 0.618); out.push({ kind: w.kind, x: a[0] + ux * carry - uy * (s - 0.5) * u * 0.18, y: a[1] + uy * carry + ux * (s - 0.5) * u * 0.18, s, i: n, dx: ux, dy: uy }); carry += step }
+      carry -= L
+    }
+  }
+  wxStamps.set(d, out)
+  return out
+}
+let mudImg: HTMLCanvasElement | null = null
+/** 진창 얼룩 — 둥근 점 하나가 아니라 몇 덩이를 겹쳐 가장자리가 울퉁불퉁한 젖은 흙 */
+function mudSprite(): HTMLCanvasElement {
+  if (mudImg !== null) return mudImg
+  const c = document.createElement('canvas')
+  c.width = 96; c.height = 64
+  const g = c.getContext('2d')!
+  const dot = softDot(P.realmMap.wxMudRgb, 1, 48)
+  for (const [x, y, r] of [[30, 30, 26], [52, 26, 22], [66, 36, 24], [44, 40, 22], [20, 38, 16], [78, 28, 14]] as const) g.drawImage(dot, x - r, y - r * 0.8, r * 2, r * 1.6)
+  return (mudImg = c)
+}
+const wxDots = new Map<string, HTMLCanvasElement>()
+function wxDot(rgb: string, size: number): HTMLCanvasElement {
+  let c = wxDots.get(rgb)
+  if (c === undefined) { c = softDot(rgb, 1, size); wxDots.set(rgb, c) }
+  return c
+}
+const TAU = Math.PI * 2
+
+/** 길 위의 날씨를 그린다 — k 지도 좌표 → 화면 px · 보이는 칸 밖은 건너뛴다 */
+function drawWeather(g: CanvasRenderingContext2D, data: MapFxData, vw: number, vh: number, vx0: number, vy0: number, k: number, t: number): void {
+  const R = P.realmMap
+  const u = (data.unit ?? 0) * k
+  const st = stampsOf(data)
+  if (u > 0 && st.length > 0) {
+    const M = R.wxMud, F = R.wxFlood, B = R.wxBlizzard
+    const pad = u * 2.2
+    g.lineCap = 'round'
+    for (let n = 0; n < st.length; n++) {
+      const s = st[n]!
+      const x = s.x * k - vx0, y = s.y * k - vy0
+      if (x < -pad || x > vw + pad || y < -pad || y > vh + pad) continue
+      if (s.kind === 'mud') {
+        // 진창 — 젖은 흙 얼룩이 길을 덮고, 하나 걸러 웅덩이가 번들거리며 빗방울 고리가 퍼진다
+        const r = u * M.r * (0.75 + 0.5 * s.s)
+        g.globalAlpha = M.a
+        g.drawImage(mudSprite(), x - r * 1.3, y - r * 0.85, r * 2.6, r * 1.7)
+        if (s.i % 2 === 0) {
+          const pr = r * M.puddle
+          g.globalAlpha = 0.5 + 0.22 * Math.sin(t * 2.1 + s.s * 40)
+          g.drawImage(wxDot(R.wxPuddleRgb, 32), x - pr * 1.4, y - pr * 0.55, pr * 2.8, pr * 1.1)
+          const f = frac(t / M.ringS + s.s * 7)
+          g.globalAlpha = (1 - f) * 0.75
+          g.strokeStyle = `${R.wxFoam}1)`
+          g.lineWidth = 1
+          g.beginPath()
+          g.ellipse(x, y, M.ringR * f * 1.4 + 1, M.ringR * f * 0.6 + 0.5, 0, 0, TAU)
+          g.stroke()
+        }
+      } else if (s.kind === 'flood') {
+        // 범람 — 나루에서 흙탕물이 둑을 넘어 퍼지고(숨 쉬듯 넓어졌다 줄고) 물살 줄이 강 방향으로 흘러간다
+        const rr = u * F.r * (1 + F.swell * Math.sin(t * 1.3 + s.s * 6))
+        g.save()
+        g.translate(x, y)
+        g.rotate(Math.atan2(s.dx, -s.dy))
+        g.globalAlpha = F.a
+        const water = wxDot(R.wxFloodRgb, 128)
+        g.drawImage(water, -rr * F.long, -rr * 0.66, rr * 2 * F.long, rr * 1.32)
+        g.drawImage(water, -rr * F.long * 0.8, -rr * 0.5, rr * 1.6 * F.long, rr)
+        g.drawImage(wxDot(R.wxFloodCoreRgb, 128), -rr * F.long * 0.72, -rr * 0.34, rr * 1.44 * F.long, rr * 0.68)
+        g.drawImage(wxDot(R.wxFloodCoreRgb, 128), -rr * F.long * 0.6, -rr * 0.22, rr * 1.2 * F.long, rr * 0.44)
+        g.strokeStyle = `${R.wxFoam}1)`
+        g.lineWidth = Math.max(1, u * 0.04)
+        for (let i = 0; i < F.streaks; i++) {
+          const f = frac(t * F.flow * (0.7 + 0.6 * frac(i * 0.37)) + i * 0.618)
+          const sx = (f * 2 - 1) * rr * F.long * 0.82
+          const sy = (frac(i * 0.283 + s.s) * 2 - 1) * rr * 0.4 + Math.sin(t * 3 + i) * rr * 0.03
+          g.globalAlpha = Math.sin(f * Math.PI) * 0.8
+          g.beginPath()
+          g.moveTo(sx, sy)
+          g.quadraticCurveTo(sx + rr * 0.11, sy - rr * 0.05, sx + rr * 0.24, sy)
+          g.stroke()
+        }
+        g.restore()
+      } else {
+        // 눈보라 — 고개를 덮은 눈안개가 일렁이고 눈발이 옆으로 세차게 날린다
+        const r = u * B.r
+        g.globalAlpha = B.a * (0.75 + 0.25 * Math.sin(t * 1.7 + s.s * 9))
+        g.drawImage(wxDot('255,255,255', 64), x - r * 1.3, y - r * 0.8, r * 2.6, r * 1.6)
+        const span = u * B.span
+        g.strokeStyle = `${R.wxSnow}1)`
+        g.lineWidth = 1.4
+        for (let j = 0; j < B.gusts; j++) {
+          const f = frac((t * B.speed) / (2 * span) * (0.8 + 0.4 * frac(j * 0.37 + s.s)) + s.s * 13 + j * 0.618)
+          const gx = x + (f * 2 - 1) * span
+          const gy = y + (frac(s.s * 7 + j * 0.37) * 2 - 1) * span * 0.5 + (f * 2 - 1) * span * 0.26 + Math.sin(t * 5 + j + s.s * 20) * 2
+          g.globalAlpha = Math.sin(f * Math.PI) * 0.9
+          g.beginPath()
+          g.moveTo(gx, gy)
+          g.lineTo(gx + B.len, gy + B.len * 0.3)
+          g.stroke()
+        }
+      }
+    }
+    g.globalAlpha = 1
+  }
+  // 하늘 — 장마의 빗줄기 · 겨울의 눈송이 (보이는 칸에만 · 한 번의 획 / 작은 네모들)
+  const S = R.wxSky
+  if (data.rain === true) {
+    g.globalAlpha = S.a
+    g.strokeStyle = 'rgb(225,235,245)'
+    g.lineWidth = 1.2
+    g.beginPath()
+    for (let i = 0; i < S.n; i++) {
+      const y = ((frac(i * 0.754877) * (vh + S.len) + t * S.speed * (0.8 + 0.4 * frac(i * 0.37))) % (vh + S.len)) - S.len
+      const x = frac(i * 0.6180339) * (vw + 80) - y * 0.2
+      g.moveTo(x, y)
+      g.lineTo(x - S.len * 0.2, y + S.len)
+    }
+    g.stroke()
+    g.globalAlpha = 1
+  } else if (data.season === 'winter') {
+    g.fillStyle = `${R.wxSnow}.8)`
+    for (let i = 0; i < S.snowN; i++) {
+      const y = (frac(i * 0.754877) * vh + t * S.snowSpeed * (0.6 + 0.8 * frac(i * 0.37))) % vh
+      const x = frac(i * 0.6180339) * vw + Math.sin(t * 0.9 + i) * 6
+      const z = 1.5 + frac(i * 0.13) * 1.5
+      g.fillRect(x, y, z, z)
+    }
+  }
 }
 
 // ───────── 상태
@@ -299,6 +460,9 @@ function draw(live: boolean): void {
     g.stroke(p)
     g.restore()
   }
+
+  // 3-1. 길 위의 날씨 — 진창 · 범람 · 눈보라 · 비 (멈춘 한 장에도 남는다)
+  drawWeather(g, data, vw, vh, vx0, vy0, mw / data.W, t)
 
   // 4. 밥 짓는 연기 — 보이는 고을만 · 고을마다 smokeMax 칸(여름 1 · 보통 단계는 반). 낱알의 나이는 시각으로 셈해 매 장 새로 만들지 않는다
   if (live) {

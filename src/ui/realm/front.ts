@@ -966,7 +966,8 @@ export const FRONT_CSS = `
 }
 @media (prefers-reduced-motion: reduce) { .ap .front.title.nx .fbtns > * { animation: none; } }
 /* 이야기 선택 화면 */
-.ap .front.boards { box-sizing: border-box; max-width: 1180px; margin-inline: auto; padding: 0 clamp(12px, 3vw, 40px) 28px; }
+/* 바탕은 화면 끝까지 칠하고 속만 모은다 — 판 자체를 1180px 로 좁혔더니 PC 에서 양옆·아래로 뒤 바탕이 띠처럼 샜다 (12-24) */
+.ap .front.boards { box-sizing: border-box; padding: 0 max(clamp(12px, 3vw, 40px), calc(50% - 760px)) 28px; }
 .ap .boards .fhead { padding-inline: 0; }
 .ap .boards .bmodes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(12px,3vw,40px); margin-top:clamp(8px,3vh,32px); }
 .ap .boards .bmode { position:relative; display:flex; flex-direction:column; align-items:center; gap:clamp(4px,1.4vh,14px); padding:clamp(8px,2vh,24px) 12px; background:none; border:0; color:inherit; font:inherit; cursor:var(--cur-ptr,pointer); }
@@ -1008,7 +1009,7 @@ export const FRONT_CSS = `
 }
 @media (max-width:520px) { .ap .boards .bcards { grid-template-columns:1fr; } }
 /* ── 형 12-16 「캠페인이랑 자유게임 선택하는거 너무 밋밋하게 등장함」: 두 유물이 어둠에서 차례로 떠오른다 · 뒤에 빛무리 · 고르면 다른 쪽은 물러나고 고른 쪽이 다가온다 */
-.ap .front.boards.modes { position: relative; isolation: isolate; }
+.ap .front.boards.modes { isolation: isolate; }
 .ap .front.boards.modes::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(ellipse 60% 55% at 50% 58%, #4a32144d, transparent 80%); animation: mdark 1.2s ease-out both; }
 .ap .front.boards.modes::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
@@ -1051,6 +1052,18 @@ export const FRONT_CSS = `
 .ap .boards:not(.modes) .bcard.locked .btitle b { color: #b9ad94; }
 .ap .boards:not(.modes) .bcard.locked::after { content: '🔒'; position: absolute; left: 50%; top: 38%; z-index: 2; transform: translate(-50%, -50%); font-size: clamp(22px, 5vh, 34px); opacity: .85; filter: grayscale(1) drop-shadow(0 2px 4px #000); }
 .ap .boards:not(.modes) .future-chapters { margin-top: 2px; animation: mfade .8s ease-out 1s both; }
+/* 큰 화면(PC · 스팀) — 카드를 키우고 위아래 가운데에 놓는다 */
+@media (min-width: 1200px) and (min-height: 680px) {
+  .ap .front.boards { display: flex; flex-direction: column; }
+  .ap .front.boards > * { flex-shrink: 0; }
+  .ap .boards .bmodes { margin-block: auto; }
+  .ap .boards .bmart { width: min(100%, 58vh, 660px); }
+  .ap .boards:not(.modes) .bcards { margin-block: auto; }
+  .ap .boards:not(.modes) .bcard { flex-basis: clamp(260px, 19vw, 400px); height: clamp(440px, 68vh, 760px); }
+  .ap .boards:not(.modes) .bcard .btitle small, .ap .boards:not(.modes) .bcard .btitle > span, .ap .boards:not(.modes) .bcard .btitle em { font-size: clamp(13px, 1.7vh, 17px); }
+  .ap .boards:not(.modes) .bcard .btitle b { font-size: clamp(28px, 3.6vh, 40px); }
+  .ap .boards .future-chapters strong, .ap .boards .future-chapter { font-size: 15px; }
+}
 @keyframes ccin { 0% { opacity: 0; transform: translateY(60px) rotateX(18deg); filter: brightness(0); } 60% { opacity: 1; filter: brightness(1.25); } 100% { opacity: 1; transform: none; filter: none; } }
 @media (prefers-reduced-motion: reduce) {
   .ap .front.boards.modes::after, .ap .boards .bmart::before { animation: none; }
@@ -1163,6 +1176,10 @@ export const FRONT_CSS = `
 .ap .prologue .cust { background-color: #2a2015ee; } .ap .prologue .carmy { text-align: left; } .ap .prologue .cust.t-nation { background-color: #3a1f12ee; } .ap .prologue .cust.t-land { background-color: #1f2a1aee; } .ap .prologue .carmy { background-color: #1a1d22ee; }
 /* 서막이 화면보다 길면 — 가운데 맞춤이면 위(초상)와 아래(단추)가 같이 잘렸다. 넘치면 위에서부터 놓이고 굴러간다 (형 11-01: "정보가 너무 많을 때 화면 넘쳐버리는데") */
 .ap .prologue { justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; }
+/* 서막은 폰 크기로 짜였다 — 큰 화면에서는 통째로 키운다 (12-24 · 1600×900 에서 가운데 조각만 남았다) */
+@media (min-width: 1200px) and (min-height: 700px) { .ap .prologue > .pin, .ap .prologue > .pnav { zoom: 1.15; } }
+@media (min-width: 1500px) and (min-height: 860px) { .ap .prologue > .pin, .ap .prologue > .pnav { zoom: 1.4; } }
+@media (min-width: 1800px) and (min-height: 1000px) { .ap .prologue > .pin, .ap .prologue > .pnav { zoom: 1.65; } }
 /* 폰 — 나라 소개 장을 촘촘히: 초상은 화면 높이 몫으로 · 글자·풍습 카드는 한 단계 작게 */
 @media (max-width: 640px) {
   .ap .prologue { padding: 12px 14px; }

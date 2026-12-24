@@ -7,6 +7,7 @@
  *
  * 효과는 데이터다 — 판(realm/relics.ts)이 읽는다. 숫자는 params 의 relic* 손잡이에만 둔다 (by 가 그 이름).
  */
+import { localized } from '../../i18n/content.ts'
 import type { GrowStat, RegionId } from '../types.ts'
 
 /** 귀함 — 상자의 겉빛 (흔함 나무 · 귀함 청동 · 보배 금) */
@@ -55,7 +56,7 @@ const stat = (s: GrowStat): RelicFx => ({ kind: 'stat', stat: s, by: 'relicStat'
 const room = (s: GrowStat): RelicFx => ({ kind: 'room', stat: s, by: 'relicRoom' })
 
 /** 스물넷 — HERO-GROWTH §B 의 표 · 비파형동검 · 세형동검 · 다호리 붓은 뒤에 더했다 */
-export const RELICS: readonly RelicDef[] = [
+const RELICS_KO: readonly RelicDef[] = [
   { id: 'mirror', name: '잔무늬거울', era: '청동기 · 화순 대곡리', tier: 'legend', folk: ['gojoseon', 'mahan'], fx: [{ kind: 'chant', by: 'relicMirrorChant' }] },
   { id: 'eightbell', name: '팔주령', era: '청동기 · 화순 대곡리', tier: 'rare', folk: ['gojoseon', 'mahan'], fx: [{ kind: 'steady', by: 'relicBellSteady' }] },
   { id: 'polebell', name: '간두령', era: '초기철기 · 함평 초포리', tier: 'common', folk: ['gojoseon', 'mahan', 'jinbyeon'], fx: [{ kind: 'morale', by: 'relicMorale' }] },
@@ -81,6 +82,9 @@ export const RELICS: readonly RelicDef[] = [
   { id: 'sehyeong', name: '세형동검', era: '초기철기 · 한반도 곳곳', tier: 'common', folk: ['gojoseon', 'mahan', 'jinbyeon'], fx: [stat('mu')] },
   { id: 'brush', name: '다호리 붓', era: '원삼국 · 창원 다호리', tier: 'rare', folk: ['jinbyeon', 'gaya'], fx: [stat('chi'), { kind: 'envoy', by: 'relicBrushEnvoy' }] },
 ]
+
+/** 영어 화면이면 이름·시대만 영어 (relics-en.ts) */
+export const RELICS: readonly RelicDef[] = RELICS_KO.map((x) => localized(x, `relic.${x.id}`, ['name', 'era']))
 
 export const RELIC: Readonly<Record<string, RelicDef>> = Object.fromEntries(RELICS.map((x) => [x.id, x]))
 

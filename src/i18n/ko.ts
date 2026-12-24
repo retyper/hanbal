@@ -365,6 +365,8 @@ export const ko = {
   'rb.news.fall': '{place} 주둔군 사기 {amount}%p · 적의 토벌 소식에 동요',
   'rb.news.reward': '곡식 +{grain} · 쇠 +{iron}',
   'rb.won': '{place} 인근 토벌 완료 · 곡식 +{grain} · 철 +{iron}',
+  'rb.wonPlace': '{place} 인근 토벌 완료',
+  'spirit.wonShort': '{name|을/를} 쓰러뜨렸습니다 · 온 군대 사기 가득',
   'rb.defense': '공격 시 수비군 시작 사기 −{pct}% · {time} 동안',
   'first.raid.title': '장수 열전',
   'first.raid.text': '장수 한 명이 별도의 전장에서 적의 공세를 버티고 두목을 토벌합니다.',

@@ -351,6 +351,8 @@ export const en: Partial<Record<Key, string>> = {
   'rb.news.fall': '{place} garrison morale {amount} pp · Shaken by their enemy’s victory',
   'rb.news.reward': 'Grain +{grain} · Iron +{iron}',
   'rb.won': 'Hunt near {place} complete · grain +{grain} · iron +{iron}',
+  'rb.wonPlace': 'Hunt near {place} complete',
+  'spirit.wonShort': '{name} defeated · All armies at full morale',
   'rb.defense': 'Attack within {time} to cut starting defender morale by {pct}%',
   'first.raid.title': 'Hero Raid',
   'first.raid.text': 'One hero holds off enemy waves and hunts the boss in a separate arena.',

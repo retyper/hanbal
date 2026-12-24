@@ -122,7 +122,8 @@ test('AWM 4th batch: ten male heroes switch to the new strip with the base plan'
     assert.equal(key,`aw1-${base}`)
     const plan=idlePlan(`anim-px/gen-${key}.png`), basePlan=idlePlan(`anim-px/gen-${base}.png`)
     assert.ok(plan!==null&&basePlan!==null,`${key}: 계획 줄`)
-    assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)
+    // 12-24 형 「아로 서기와 공격 그림이 안 맞는다」: 비각성 아로는 덧 띠(다른 옷)를 안 쓰고 본 띠 칸으로 돌렸다 · 각성 띠는 제 덧 띠 그대로
+    if(base!=='base-g-17-saro-isageum')assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)
     assert.ok(existsSync(`public/realm/anim-px/gen-${key}-x.png`),`${key}: 덧 띠`)
   }
 })

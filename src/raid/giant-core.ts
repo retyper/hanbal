@@ -218,10 +218,25 @@ function contact<Id extends string>(pose:ImugiPose<Id>,part:PartPose<Id>,center:
 }
 const eligible=(p:PartPose<string>)=>p.alive&&p.visible&&p.targetable&&!p.broken
 function reference(s:Primitive):Point{return'center'in s?s.center:s.from}
+/**
+ * 12-24 렉 (형 「이무기 전투할때 렉 엄청」): 장수의 타격 모양 하나가 부위 열셋과 일일이 정밀 겹침(곡선 교차 · 다항식 근)을 셌다 — 실제 판에서 프레임의 2할.
+ * 먼저 둘러싼 원끼리 닿는지만 본다. 닿지 않으면 정밀 셈도 반드시 「안 겹침」이라 결과는 그대로다 (여유 CULL 만큼 넉넉히 · 걸러만 낸다).
+ */
+const CULL=1e-3
+function reach(s:Primitive):number {
+ if(s.kind==='capsule')return dist(s.from,s.to)/2+s.radius
+ if(s.kind==='line')return dist(s.from,s.to)/2+s.width/2
+ if(s.kind==='ellipse')return Math.max(s.rx,s.ry)
+ if(s.kind==='box')return Math.hypot(s.halfX,s.halfY)
+ if(s.kind==='annulus'||s.kind==='arc')return s.outer
+ return s.radius
+}
+const middle=(s:Primitive):Point=>'center'in s?s.center:mix(s.from,s.to,.5)
+const apart=(a:Primitive,b:Primitive)=>dist(middle(a),middle(b))>reach(a)+reach(b)+CULL
 /** rank breaks exact distance ties; the default is the imugi order (another giant passes its own). */
 export function pickContact<Id extends string>(pose:ImugiPose<Id>,shape:Shape,rank:(id:Id)=>number=priority):Contact<Id>|null {
  const attacks=leaves(shape),hits:Contact<Id>[]=[]
- for(const part of pose.parts)if(eligible(part))for(const attack of attacks)if(primitiveOverlap(attack,part.collider)){const at=reference(attack),d=dist(at,closestPoint(at,part.collider));hits.push(contact(pose,part,at,0,d))}
+ for(const part of pose.parts)if(eligible(part))for(const attack of attacks)if(!apart(attack,part.collider)&&primitiveOverlap(attack,part.collider)){const at=reference(attack),d=dist(at,closestPoint(at,part.collider));hits.push(contact(pose,part,at,0,d))}
  hits.sort((a,b)=>Math.abs(a.distance-b.distance)>EPS?a.distance-b.distance:rank(a.partId)-rank(b.partId))
  return hits[0]??null
 }
@@ -246,7 +261,8 @@ function sweepPart(from:Point,to:Point,radius:number,shape:Collider):number|null
 export function sweepContact<Id extends string>(pose:ImugiPose<Id>,from:Point,to:Point,radius:number,rank:(id:Id)=>number=priority):Contact<Id>|null {
  if(!validPoint(from)||!validPoint(to)||!finite(radius)||radius<0)throw new RangeError('sweep-input')
  const hits:Contact<Id>[]=[],v=sub(to,from)
- for(const part of pose.parts)if(eligible(part)){leaves(part.collider);const t=sweepPart(from,to,radius,part.collider);if(t!==null)hits.push(contact(pose,part,mix(from,to,t),t,0,v))}
+ const path:Primitive={kind:'capsule',from,to,radius}
+ for(const part of pose.parts)if(eligible(part)){leaves(part.collider);if(apart(path,part.collider))continue;const t=sweepPart(from,to,radius,part.collider);if(t!==null)hits.push(contact(pose,part,mix(from,to,t),t,0,v))}
  hits.sort((a,b)=>Math.abs(a.t-b.t)>TOI_EPS?a.t-b.t:rank(a.partId)-rank(b.partId))
  return hits[0]??null
 }

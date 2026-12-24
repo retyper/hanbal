@@ -239,6 +239,8 @@ export const EN_RAID: Partial<Record<Key, string>> = {
   'raid.m.left': 'Retreated',
   'raid.m.late': 'Out of time · The boss lives',
   'raid.m.have': 'Total',
+  'raid.m.loot': 'Rewards',
+  'raid.m.lootEmblem': 'Emblem',
   'raid.m.emblemGot': '{name} emblem earned',
   'raid.m.trueOpen': '{name} can now truly awaken in the campaign',
   'raid.m.noLoss': 'No campaign troops lost',

@@ -104,6 +104,8 @@ const BGM = R + 'bgm_raid_d1.ogg'
 // 11-23 형 「니가 다 만들고」: 제미나이 「음악 만들기」 곡을 -18 LUFS ogg 로 구워 넣음 (원본 assets_src/realm/sfx-in/gemini · 목책 11-23 Palisade Breach)
 const STAGE_BGM: Partial<Record<HaebiRun['stage'], string>> = { forest: R + 'bgm_raid_forest.ogg', ford: R + 'bgm_raid_ford.ogg', snow: R + 'bgm_raid_snow.ogg', fortress: R + 'bgm_raid_fortress.ogg', palisade: R + 'bgm_raid_palisade.ogg' }
 const BOSS_BGM: string | null = R + 'bgm_raid_boss.ogg'
+/** 장터 음악 (형 12-24 「장터상인은 배경음이 전혀 없던데」) — 전용 곡이 오기 전까지 가야금 민요(꼭두각시 · 국립국악원 · 출처 CREDITS). 형이 고른 곡이 오면 이 줄만 바꾼다 */
+const MARKET_BGM = R + 'bgm_wed_g1.mp3'
 const trackFor = (s: HaebiRun) => (BOSS_BGM !== null && s.enemies.some(e => e.kind === 'boss' && e.hp > 0)) ? BOSS_BGM : STAGE_BGM[s.stage] ?? BGM
 
 const stored = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
@@ -125,7 +127,7 @@ export const popHz = (step: number) => V.popHz * V.popStep ** Math.min(V.popStep
 export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = () => false, fan = false) {
   const [weaponFiles, weaponRate] = fan ? [[FAN_SWISH], 1.15] : WEAPON[kit]
   const ouch: Voice = female ? 'hurt_f' : 'hurt_m', shout: Voice = female ? 'skill_f' : 'skill_m'
-  const mine = [...new Set([...weaponFiles, ...Object.values(FILES).flat(), ...[ouch, shout, 'die' as const, 'roar' as const].flatMap(k => voiceFiles(k)), ...[...BOSS_F].flatMap(k => voiceFiles(k)), ...BEAST_FILES])]
+  const mine = [...new Set([...weaponFiles, ...Object.values(FILES).flat(), ...[ouch, shout, 'die' as const, 'roar' as const, 'keep_hup' as const, 'keep_like' as const].flatMap(k => voiceFiles(k)), ...[...BOSS_F].flatMap(k => voiceFiles(k)), ...BEAST_FILES])]
   // 화면이 열리자마자 받아 둔다 (풀기는 손길 뒤 — 브라우저 규칙)
   const raw = new Map(mine.map(f => [f, fetch(BASE + f).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)] as const))
   const clips = new Map<string, Clip>(), last = new Map<string, number>()
@@ -343,6 +345,16 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
     try { const k = ctx.createDynamicsCompressor(); k.threshold.value = F.busDb; k.ratio.value = F.busRatio; k.connect(ctx.destination); bus = k } catch { bus = null }
     music = track(BGM)
   }
+  /** 첫 손길에 부른 소리 — 소리판을 열고 파일이 다 풀린 뒤에 낸다 (예전엔 첫 손길의 소리가 풀리기 전이라 안 났다) */
+  const soon = (fn: () => void) => { unlock(); void ready.then(fn) }
+  let marketOpen = false
+  /** 장터 음악 — 장터가 열려 있고 탭이 보일 때만 (규칙 4) */
+  function marketMusic() {
+    const a = track(MARKET_BGM), on = marketOpen && !muted() && !document.hidden
+    a.volume = V.bgm * MK.bgm * volume('bgm')
+    if (on) { if (music && !music.paused) music.pause(); if (a.paused) void a.play().catch(() => undefined) } else if (!a.paused) a.pause()
+  }
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('visibilitychange', () => { if (marketOpen || !track(MARKET_BGM).paused) marketMusic() })
   let endingSource: AudioBufferSourceNode | undefined
   function stopEnding() {
     endingSource?.stop()
@@ -378,8 +390,22 @@ export function raidSound(female: boolean, kit: Kit, trueWake: () => boolean = (
       burst: (tier: number) => { sfx(CHEST_JINGLE[Math.max(0, Math.min(CHEST_JINGLE.length - 1, tier))]!, JP.view.jingleVol); if (tier >= CHEST_JINGLE.length - 1) sfx('skillHit', JP.view.jingleVol) },
       freeze: () => sfx('chestFreeze', JP.view.freezeVol),
     },
-    /** 장터 상인을 건드렸다 — 안 산 손님 「흡!」 · 산 뒤 좋아하는 소리 (raid-main keepTouch) */
-    keep: (warm: boolean) => say(warm ? 'keep_like' : 'keep_hup', MK.voice),
+    /** 장터 상인을 건드렸다 — 안 산 손님 「흡!」 · 산 뒤 좋아하는 소리 (raid-main keepTouch) · 첫 손길이면 파일이 풀린 뒤에 낸다 */
+    keep: (warm: boolean) => soon(() => say(warm ? 'keep_like' : 'keep_hup', MK.voice)),
+    /**
+     * 장터 (형 12-24 「들어갈 때는 식당 들어가듯 딸랑딸랑 종소리 · 터치할 때나 상인 반응할 때 소리 하나도 안 들림」):
+     * enter 문 풍경이 딸랑딸랑 + 장터 음악 · leave 음악 멈춤 · tap 물건을 집음(엽전 한 닢) · no 안 되는 손길(낮은 엽전) · talk 상인이 말을 꺼냄(작은 방울)
+     */
+    market: {
+      enter() {
+        marketOpen = true
+        soon(() => { MK.door.forEach(([file, at, rate], i) => play('door' + i, FILES.bell[file]!, MK.doorVol * volume('sfx'), 0, rate, 0, null, at)); marketMusic() })
+      },
+      leave() { marketOpen = false; marketMusic() },
+      tap: () => soon(() => sfx('coinTap', MK.tapVol, .05)),
+      no: () => soon(() => sfx('coinTap', MK.tapVol, .05, MK.noRate)),
+      talk: () => soon(() => play('keepTalk', FILES.bell[1]!, MK.talkVol * volume('sfx'), .25, MK.talkRate)),
+    },
     /** 파일을 다 풀었나 (들어 보기 · 시험) */
     ready: () => ready,
     /**

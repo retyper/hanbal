@@ -14,6 +14,8 @@ import type { ConcealWhy } from '../season.ts'
 import { lang, t } from '../../i18n/index.ts'
 import { nameTable, nameTable2, tnFrom } from '../../i18n/names.ts'
 import { rn } from '../../i18n/roman.ts'
+import { askEn, reportEnAll, whyEn } from '../../i18n/report-en.ts'
+import { deedEn, roundStoryEn } from '../../i18n/round-en.ts'
 import { TRAIT } from './traits.ts'
 import { RELIC } from './relics.ts'
 import { WORKS } from '../works.ts'
@@ -28,9 +30,9 @@ export const SEASON_NAME: Record<SeasonOfYear, string> = {
   spring: '봄', summer: '여름', autumn: '가을', winter: '겨울',
 }
 
-export const EDGE_NAME: Record<EdgeKind, string> = {
+export const EDGE_NAME: Readonly<Record<EdgeKind, string>> = nameTable('edge', {
   field: '들길', pass: '고갯길', forest: '숲길', reeds: '갈대 물가', ford: '나루', sea: '뱃길', mudflat: '갯벌',
-}
+})
 
 export const NODE_KIND_NAME: Readonly<Record<NodeKind, string>> = nameTable('nodeKind', {
   capital: '도읍', village: '마을', sodo: '소도 · 제사터', port: '항구', fort: '산성', ironMine: '철광', wild: '빈땅',
@@ -139,6 +141,7 @@ const COUNT_WORD = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱'
  */
 export function arriveWhen(c: Clocked, k: number, short = false): string {
   const n = Math.max(1, Math.round(k))
+  if (lang() === 'en') return `${short ? '' : 'arrives '}${n === 1 ? `next ${turnWord(c)}` : `in ${turnsLabel(c, n)}`} (${seasonLabel(c, c.season + n)})`
   const w = turnWord(c)
   const when = n === 1 ? `다음 ${w}` : `${COUNT_WORD[n] ?? String(n)} ${w} 뒤`
   return `${when}(${seasonLabel(c, c.season + n)})${short ? '' : '에 닿는다'}`
@@ -152,30 +155,18 @@ export const SEASON_LINE: Readonly<Record<SeasonOfYear, string>> = {
   get spring() { return t('sline.spring') }, get summer() { return t('sline.summer') }, get autumn() { return t('sline.autumn') }, get winter() { return t('sline.winter') },
 }
 
-/** 영어 화면의 보고 줄 — 첫 30분에 자주 뜨는 것만 먼저 (나머지는 한국어 틀 그대로 · docs/realm/I18N.md 「12-01 첫 30분」) */
-const trapList = (l: { readonly pit: number; readonly caltrop: number }): string =>
+/** 밟힌 함정 목록 — 「Pit traps ×3」 */
+export const trapList = (l: { readonly pit: number; readonly caltrop: number }): string =>
   (['pit', 'caltrop'] as const).filter((k) => l[k] > 0).map((k) => t('rpt.trapN', { what: t(k === 'pit' ? 'trap.pit' : 'trap.caltrop'), n: l[k] })).join(' · ')
-
-function reportTextEn(line: ReportLine, viewer: string, node: (id: string) => string): string | null {
-  switch (line.kind) {
-    case 'merchant': return line.come ? t('rpt.merchantCome', { node: node(line.node) }) : t('rpt.merchantGo', { node: node(line.node) })
-    case 'scout':
-      if (line.faction !== viewer) return null
-      return t(line.detected ? 'rpt.scoutSeen' : 'rpt.scout', { node: node(line.node) })
-    case 'trap': return line.faction === viewer ? t('rpt.trap', { node: node(line.node), what: t(line.what === 'pit' ? 'trap.pit' : 'trap.caltrop') }) : null
-    case 'trapUsed': return line.faction === viewer ? t('rpt.trapUsed', { node: node(line.node), list: trapList(line) }) : null
-    default: return null
-  }
-}
 
 export const ASK_NAME: Record<EnvoyAsk, string> = {
   truce: '화친', trade: '교역', tribute: '속국 삼기', alliance: '동맹',
   gift: '선물', joint: '함께 치자', aid: '지원 요청', troops: '원군 청하기', break: '약조 깨기',
 }
 
-export const RELATION_NAME: Record<Relation['state'], string> = {
+export const RELATION_NAME: Readonly<Record<Relation['state'], string>> = nameTable('rel', {
   war: '전쟁', neutral: '중립', truce: '화친', ally: '동맹',
-}
+})
 
 /** 이 승산보다 낮은데 이기면(또는 높은데 지면) "뜻밖" — 글의 문턱이라 여기 둔다 */
 const UPSET = 0.35
@@ -229,24 +220,15 @@ export function raidNewsLines(r: Realm, effects: readonly RaidNewsChange[] = [])
 /** 들판의 이름 — 길 양 끝 고을 사이 ("안개골 마을과 여울목 마을 사이 나루") */
 export function fieldName(r: Realm, edge: string): string {
   const e = r.edges[edge]
-  if (e === undefined) return '들판'
+  if (e === undefined) return lang() === 'en' ? 'Open field' : '들판'
+  if (lang() === 'en') return `${e.waterway === 'river' ? t('road.riverName') : EDGE_NAME[e.kind]} between ${nodeName(r, e.a)} and ${nodeName(r, e.b)}`
   return `${josa(nodeName(r, e.a), '과', '와')} ${nodeName(r, e.b)} 사이 ${e.waterway === 'river' ? t('road.riverName') : EDGE_NAME[e.kind]}`
 }
 
 /** 남의 나라가 걸어온 청 한 줄 — 무엇을 주고 무엇을 바라나 */
 export function askLine(a: Ask, from: string, place = '', c: ClockKind = {}): string {
   const goods = goodsLine
-  if (lang() === 'en') {
-    switch (a.kind) {
-      case 'truce': return `${from} offers peace: no raids on each other, and the markets open.`
-      case 'alliance': return `${from} offers an alliance against a common enemy.`
-      case 'trade': return `${from} offers ${goods(a.give)} for ${goods(a.take)}.`
-      case 'tribute': return `${from} bows and offers ${goods(a.give)} as tribute.`
-      case 'demand': return `${from} demands ${goods(a.take)}. Refuse, and it means war.`
-      case 'joint': return `${from} asks us to strike ${place !== '' ? `${place} ` : ''}together within ${spanLabel(c, P.realm.pledgeSeasons)}. If we accept, we must attack too. Breaking the promise badly sours relations.`
-      case 'aid': return `Our ally ${from} asks for ${goods(a.take)}. Refusing will disappoint them.`
-    }
-  }
+  if (lang() === 'en') return askEn(a, from, place, spanLabel(c, P.realm.pledgeSeasons))
   switch (a.kind) {
     case 'truce': return `${josa(from, '이', '가')} 화친하자고 한다. 서로 치지 않고 장터를 연다.`
     case 'alliance': return `${josa(from, '이', '가')} 동맹을 맺자고 한다. 같은 적을 함께 치자고 한다.`
@@ -263,6 +245,7 @@ export function askLine(a: Ask, from: string, place = '', c: ClockKind = {}): st
  * `them` 은 깨기·만만함의 상대 ("우리" 또는 나라 이름). 주어는 그 일을 꺼낸 나라다.
  */
 export function whyLine(why: Why | undefined, about = '', them = '우리'): string {
+  if (lang() === 'en') return whyEn(why, about, them)
   switch (why) {
     case undefined: return ''
     case 'losing': return '싸움에서 밀리고 있다.'
@@ -290,6 +273,7 @@ export const ASK_KIND_NAME: Record<Ask['kind'], string> = {
  * tone: good 그쪽이 우리에게 잘한 일 · bad 그쪽이 우리에게 잘못한 일 · us 우리가 한 일
  */
 export function deedText(r: Realm, viewer: string, other: string, d: Deed): { text: string; tone: 'good' | 'bad' | 'us' | 'plain' } {
+  if (lang() === 'en') return deedEn(r, viewer, other, d)
   const o = r.factions[other]?.name ?? '?'
   const nn = (id: string | undefined): string => (id !== undefined ? (r.nodes[id]?.name ?? '?') : '?')
   const askName = (a: string | undefined): string => (a === undefined ? '청' : a.startsWith('a:') ? ASK_KIND_NAME[a.slice(2) as Ask['kind']] : ASK_NAME[a as EnvoyAsk]) ?? '청'
@@ -413,13 +397,13 @@ function customText(line: Extract<ReportLine, { kind: 'custom' }>, viewer: strin
 }
 
 /** 들킨 공작이 누가 보냈는지까지 드러났나 — 옛 줄(exposed 없음)은 들킴이 곧 드러남이었다 */
-const exposedOf = (l: { readonly caught: boolean; readonly exposed?: boolean }): boolean => l.caught && (l.exposed ?? true)
+export const exposedOf = (l: { readonly caught: boolean; readonly exposed?: boolean }): boolean => l.caught && (l.exposed ?? true)
 
 export function reportText(before: Realm, after: Realm, line: ReportLine, viewer: string): string | null {
+  if (lang() === 'en') return reportEnAll(before, after, line, viewer)
   const nameArmy = (id: string): string => (before.armies[id] !== undefined ? armyName(before, id) : armyName(after, id))
   const fname = (id: string): string => rn(after.factions[id]?.name ?? '?')
   const node = (id: string): string => nodeName(after, id)
-  if (lang() === 'en') { const en = reportTextEn(line, viewer, node); if (en !== null) return en }
   switch (line.kind) {
     case 'scout':
       if (line.faction !== viewer) return null
@@ -1185,7 +1169,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
  * 싸움 한 판을 차례로 (형: "확률에 따라 답이 정해져있긴 하지만 진행되는걸 실시간으로 되는듯 하게") — ui/realm/battlecard.ts 가 쓴다.
  * 판정은 이미 났다. 이 글은 그 결과를 한 줄씩 풀어 보여 줄 뿐이다.
  */
-export const BATTLE_APPROACH: Record<EdgeKind, string> = {
+export const BATTLE_APPROACH: Readonly<Record<EdgeKind, string>> = nameTable('bApproach', {
   field: '들판을 가로질러 다가선다.',
   pass: '고갯길을 넘어 내려온다.',
   forest: '숲길을 헤치고 나온다.',
@@ -1193,16 +1177,24 @@ export const BATTLE_APPROACH: Record<EdgeKind, string> = {
   ford: '나루를 건너 물을 차고 오른다.',
   sea: '배를 대고 뭍에 오른다.',
   mudflat: '갯벌을 건너 발이 빠지며 다가선다.',
-}
+})
 
-export const BATTLE_AMBUSH = {
+export const BATTLE_AMBUSH: Readonly<Record<'success' | 'caught' | 'none', string>> = nameTable('bAmbush', {
   success: '밤이 깊었다. 적은 아직 잠들어 있다.',
   caught: '어둠 속에서 북이 울린다. 들켰다. 적이 기다리고 있었다.',
   none: '해가 뜨자 두 진이 마주 선다.',
-} as const
+} as const)
 
 /** 맞붙은 뒤 — 결과마다 두 줄 (공격하는 쪽의 눈) */
-export const BATTLE_CLASH: Record<Outcome, readonly [string, string]> = {
+export const battleClash = (o: Outcome): readonly [string, string] => (lang() === 'en' ? CLASH_EN : BATTLE_CLASH)[o]
+const CLASH_EN: Record<Outcome, readonly [string, string]> = {
+  rout: ['Arrows rain down.', 'The enemy line collapses at the first clash.'],
+  win: ['Spear meets spear. The lines push back and forth.', 'After a long struggle, the enemy starts to fall back.'],
+  draw: ['Spear meets spear. The lines push back and forth.', 'The sun sets with no winner.'],
+  lose: ['Enemy arrows rain down.', 'The line cannot hold and is pushed back.'],
+  routed: ['Enemy arrows rain down.', 'The line breaks and scatters.'],
+}
+const BATTLE_CLASH: Record<Outcome, readonly [string, string]> = {
   rout: ['화살이 한 차례 쏟아진다.', '첫 부딪힘에 적진이 무너진다.'],
   win: ['창끝이 맞부딪힌다. 밀고 밀린다.', '한참 만에 적이 물러서기 시작한다.'],
   draw: ['창끝이 맞부딪힌다. 밀고 밀린다.', '해가 지도록 승부가 나지 않는다.'],
@@ -1317,6 +1309,7 @@ const ppl = (n: number): string => `${menN(n)}명`
  * 그 합에 새로 흔들린 쪽이 있으면 끝에 한 줄.
  */
 export function roundStory(rd: RoundLog, prev: RoundLog | undefined, c: StoryCtx): string[] {
+  if (lang() === 'en') return roundStoryEn(rd, prev, c)
   const acts = rd.acts ?? []
   const who = (s: 'a' | 'd'): string => c.side[ix(s)]
   const grp = (s: 'a' | 'd', g: Grp | 'lead' | undefined): string => (g === undefined || g === 'lead' ? '장수' : groupLabel(c.mix[ix(s)], g))
@@ -1502,7 +1495,17 @@ export const PLOT_NAME: Record<PlotOp, string> = {
   rumor: '소문', sow: '이간', bribe: '매수', burn: '방화', spy: '첩자', assassin: '암살', rescue: '구출',
 }
 
-export const PLOT_DOES: Record<PlotOp, (c: ClockKind) => string> = {
+export const plotDoes = (op: PlotOp, c: ClockKind): string => (lang() === 'en' ? PLOT_DOES_EN : PLOT_DOES)[op](c)
+const PLOT_DOES_EN: Record<PlotOp, (c: ClockKind) => string> = {
+  rumor: () => 'Spread ominous rumors in their camp to lower morale',
+  sow: () => 'Drive two nations apart. Truces break, and war may follow',
+  bribe: (c) => `Bribe the town militia. They will not fight for ${spanLabel(c, P.realm.plotBribeSeasons)}`,
+  burn: () => 'Set fire to their storehouse and burn their grain',
+  spy: (c) => `Place a spy in the town. See its strength at all times for ${spanLabel(c, P.realm.plotSpySeasons)}`,
+  assassin: () => 'Send an assassin by night to shoot an enemy hero. A ruler deep in the capital cannot be targeted. A hit wounds or kills. If spotted, the assassin may be caught',
+  rescue: () => 'Free our captured hero from prison by night. Take down every guard to bring them out. If spotted, whoever you sent may be captured too',
+}
+const PLOT_DOES: Record<PlotOp, (c: ClockKind) => string> = {
   rumor: () => '그 나라 진중에 흉흉한 소문을 퍼뜨려 군사들 기운을 꺾는다',
   sow: () => '두 나라 사이를 갈라놓는다. 화친이 깨지고, 전쟁이 붙기도 한다',
   bribe: (c) => `그 마을 장정들을 매수한다. ${spanLabel(c, P.realm.plotBribeSeasons)} 동안 싸우러 나오지 않는다`,
@@ -1634,7 +1637,7 @@ const DISCOVER_LINE: Readonly<Record<DiscoverHow, (n: string) => string>> = {
 }
 
 /** 새 나라 소개 카드의 한 줄 — 어떻게 만났나 (app.ts meetBigs · discovery.stepMeet) */
-export const MEET_HOW: Readonly<Record<DiscoverHow, string>> = {
+export const MEET_HOW: Readonly<Record<DiscoverHow, string>> = nameTable('meetHow', {
   border: '땅이 맞닿은 이웃',
   envoy: '사신이 오가며 안 나라',
   market: '장터에서 만난 나라',
@@ -1643,16 +1646,16 @@ export const MEET_HOW: Readonly<Record<DiscoverHow, string>> = {
   scout: '정찰꾼이 찾은 나라',
   ally: '동맹이 알려 준 나라',
   rumor: '상인에게서 들은 나라',
-}
+})
 
 /** 자객의 활 단계 (plots.assassinBow · 밤 판 bow=) — 0 단궁 · 1 맥궁 · 2 각궁 · 3 신궁 */
-export const BOW_NAME: readonly string[] = ['단궁', '맥궁', '각궁', '신궁']
+export const BOW_NAME: Readonly<Record<number, string>> = nameTable('bow', { 0: '단궁', 1: '맥궁', 2: '각궁', 3: '신궁' })
 
 /**
  * 기습 길의 까닭 (season.concealOf — 형이 고름: "길과 때의 싸움"). 지도·칠 곳 고르기에 한 줄씩.
  * 좋게 하는 것과 나쁘게 하는 것이 섞인다 — 말이 곧 까닭이다.
  */
-export const CONCEAL_LINE: Readonly<Record<ConcealWhy, string>> = {
+export const CONCEAL_LINE: Readonly<Record<ConcealWhy, string>> = nameTable('conceal', {
   forest: '숲이 우거져 몸을 숨기기 좋다',
   reeds: '갈대가 사람 키를 넘는다',
   reedsWinter: '겨울이라 갈대가 누웠다',
@@ -1667,4 +1670,4 @@ export const CONCEAL_LINE: Readonly<Record<ConcealWhy, string>> = {
   winterNight: '겨울밤이 길다',
   bigArmy: '무리가 커서 눈에 띈다',
   smallArmy: '무리가 작아 숨기 쉽다',
-}
+})

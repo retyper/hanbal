@@ -131,3 +131,22 @@ test('55 actual strike water light follows sim front/active capsule while frozen
  assert.ok(c.calls.some(c=>c.method==='arc'&&c.args[0]===800&&c.args[2]===40),'red full capsule endpoint stays fixed')
  giant.state='tell';const d=canvas();drawField(d.ctx,loaded(),s,null);assert.ok(!d.calls.some(c=>c.method==='stroke'&&c.color===G.view.waterCore))
 })
+test('12-24 그림용 자세: 판 상태는 그대로 · 예고 동안 몸이 움직이고 · 닿는 순간 머리는 판 자리에서 내지름 거리 안',async()=>{
+ const {beginImugiMove,stepImugi}=await import('../src/raid/imugi.ts'),{imugiLivePose}=await import('../src/raid/imugi-view.ts')
+ for(const move of ['jaw-dash','neck-slam','tail-sweep','water-fan'] as const){
+  const owner={id:55,x:560,y:360,hp:G.hp,max:G.hp},g=createImugi(owner),player={x:move==='tail-sweep'?300:820,y:400}
+  assert.equal(beginImugiMove(g,owner,player,move,0,185),true)
+  const heads:string[]=[];let tick=0,atImpact=false
+  for(;tick<1200&&g.state!=='recover';tick++){
+   stepImugi(g,owner,{dt:1/120,tick,player,speed:185,dazed:false,random:()=>.5})
+   const before=JSON.stringify(g),live=imugiLivePose(g);assert.equal(JSON.stringify(g),before,'읽기만')
+   assert.equal(imugiLivePose(g),live,'같은 판 자세면 같은 그림 자세 (멈춤·히트스톱)')
+   const head=live.pose.parts.find(p=>p.id==='head')!,sim=g.pose.parts.find(p=>p.id==='head')!
+   if(g.state==='tell')heads.push(live.pose.parts.map(p=>p.end.x.toFixed(1)+','+p.end.y.toFixed(1)).join(';'))
+   if(g.state==='strike'&&g.motion.progress>=G.motion.impactAt){atImpact=true;assert.ok(Math.hypot(head.start.x-sim.start.x,head.start.y-sim.start.y)<=G.anim.lunge*2,move+' 닿는 순간 머리 (내지름 + 목 늘임 안)')}
+   assert.deepEqual(live.pose.parts.map(p=>p.visible),g.pose.parts.map(p=>p.visible),'보이는 마디는 판과 같다')
+  }
+  assert.ok(atImpact);assert.ok(new Set(heads).size>heads.length/2,move+' 예고 동안 가만히 서 있지 않는다')
+  assert.equal(g.attack===null||g.attack.impactAt===G.motion.impactAt,true)
+ }
+})

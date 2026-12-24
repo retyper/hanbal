@@ -9,9 +9,9 @@
     },
     "jaw-lower": {
       "file": "public/realm/raid/giants/imugi/jaw-lower.png",
-      "originalFile": "55-imugi-jaw-lower-01-native.png",
-      "sha256": "0a33cf32a4b6f7fa80ff8e9bdc035b5bfd6a382f3bba853b9a1675de0c90e469",
-      "bytes": 321398
+      "originalFile": "h1224c/jaw-lower.png (12-24 이·혀가 달린 턱 · 옛 판 55-imugi-jaw-lower-01-native.png 은 D:/에셋창고/retired-1224/imugi)",
+      "sha256": "fab61f62fa247f2f501dc023061ce2d74d82bcd1fd1478a64e2e2635a0afec2e",
+      "bytes": 342113
     },
     "neck-segment": {
       "file": "public/realm/raid/giants/imugi/neck-segment.png",

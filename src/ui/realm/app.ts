@@ -51,7 +51,7 @@ import { mountDuel, type DuelSide } from '../../duel/view.ts'
 import { duelMuOf, duelParryMasterOf } from '../../duel/power.ts'
 import { clampTier } from '../../realm/tier.ts'
 import {
-  ASK_KIND_NAME as ASK_KIND_NAME_KO, ASK_NAME as ASK_NAME_KO, deedText, GEAR_NAME, TIER_NAME, PLOT_DOES, PLOT_NAME as PLOT_NAME_KO, askLine, arriveWhen, EDGE_NAME, NODE_KIND_NAME, SEASON_LINE, SETTLED_NAME, STAT_NAME, TAG_LINE, UNIT_NAME as UNIT_NAME_KO, raidNewsLines, reportText, seasonLabel, dateLabel, spanLabel, turnsLabel, turnText, turnWord, whyLine, NODE_NOW, BUILD_NAME as BUILD_NAME_KO, BOW_NAME, CONCEAL_LINE, GOOD_NAME as GOOD_NAME_KO, MEET_HOW, tagNow,
+  ASK_KIND_NAME as ASK_KIND_NAME_KO, ASK_NAME as ASK_NAME_KO, deedText, GEAR_NAME, TIER_NAME, plotDoes, PLOT_NAME as PLOT_NAME_KO, askLine, arriveWhen, EDGE_NAME, NODE_KIND_NAME, SEASON_LINE, SETTLED_NAME, STAT_NAME, TAG_LINE, UNIT_NAME as UNIT_NAME_KO, raidNewsLines, reportText, seasonLabel, dateLabel, spanLabel, turnsLabel, turnText, turnWord, whyLine, NODE_NOW, BUILD_NAME as BUILD_NAME_KO, BOW_NAME, CONCEAL_LINE, GOOD_NAME as GOOD_NAME_KO, MEET_HOW, tagNow,
 } from '../../realm/data/prose.ts'
 import { canEscort, envoyChanceFor, envoyClash, envoyOptions, favorOf, friendly, jointTargets, lentEta, openAsks, relationOf } from '../../realm/diplomacy.ts'
 import {
@@ -88,6 +88,7 @@ import { HRING_CSS, mountRing, ringCard, ringHtml as heroRingHtml, type RingHand
 import { calmMotion, swayCards } from '../fx/sway.ts'
 import { personOf, sameIds } from '../../realm/person.ts'
 import { TOWN_CSS, TOWN_CSS_ART, townCheer, townVeilHtml, townViewHtml, type TownSlot } from './townview.ts'
+import { townFolkStop, townFolkSync } from './townfolk.ts'
 import { artReady, artUrls } from './artwait.ts'
 import { townFort, townGround, townSprite } from '../../realm/data/town-art.ts'
 import { palaceAppearance, palaceNames as PALACE_NAME, placeIcon } from './settlement-growth.ts'
@@ -159,7 +160,6 @@ import { lang, setLang, t as tr, LANGS, type Lang } from '../../i18n/index.ts'
 import { nameTable, tnFrom } from '../../i18n/names.ts'
 import { learnNames, learnRealmNames, nm, rn } from '../../i18n/roman.ts'
 import { rk } from '../../i18n/raid.ts'
-import { reportEn } from '../../i18n/story-en.ts'
 import { openCredits } from './credits.ts'
 import { playEnding, playOpening } from './opening.ts'
 import { playTrailer } from './trailer.ts'
@@ -190,6 +190,9 @@ import { nextIdle } from '../../realm/idle.ts'
 import { adviseMarch } from './council-lines.ts'
 import { cmdPickId } from './cmdpick.ts'
 import { APPROACH_SHORT, COUNCIL_ART, councilAgendas, howOf, planChoice, planOrders, takeCount, type Agenda, type AgendaId, type CouncilPlan, type Voice } from './council-agenda.ts'
+/** 열전 결과 화면의 보상 칸 — 그림 이름 · 수 · 이름 (raid-main 이 그림으로 그린다 · 형 12-24) */
+const raidGains = (got: { grain: number; iron: number }): { icon: string; n: number; label: string }[] =>
+  ([['grain', got.grain], ['iron', got.iron]] as const).filter(([, n]) => n > 0).map(([g, n]) => ({ icon: GOOD_ICON[g], n, label: tr(`good.${g}`) }))
 freezePalisadeAwakening(localStorage)   // 12-08 각성 문을 바꾸기 전에 목책으로 각성한 장수를 박아 둔다 (awakening-store.ts)
 
 /** 이름표 표 — 한국어 표는 그대로, 화면만 말에 맞게 (src/i18n/names.ts) */
@@ -4699,7 +4702,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const away = scope !== null && ts.length === 0 && !none
       const why = none ? tr('plot.whyNoPrisoner') : !away ? '' : op === 'sow' ? tr('plot.whySow') : op === 'assassin' ? tr('plot.whyNoFoe') : op === 'rescue' ? tr('plot.whyNoOurs') : tr('plot.whyDip')
       const open = plotOpen === op && !away && !none
-      h += `<button class="pochip${open ? ' on' : ''}${sent > 0 ? ' sent' : ''}${away ? ' away' : ''}" data-act="${away ? 'cmd-plot' : 'plot-open'}" data-op="${op}" data-tip="${esc(`${PLOT_DOES[op](r)}${why !== '' ? ` · ${why}` : ''}`)}"${none ? noBtn(why !== '' ? why : tr('plot.nowhere')) : ''}>`
+      h += `<button class="pochip${open ? ' on' : ''}${sent > 0 ? ' sent' : ''}${away ? ' away' : ''}" data-act="${away ? 'cmd-plot' : 'plot-open'}" data-op="${op}" data-tip="${esc(`${plotDoes(op, r)}${why !== '' ? ` · ${why}` : ''}`)}"${none ? noBtn(why !== '' ? why : tr('plot.nowhere')) : ''}>`
         + `${icon(PLOT_ICON[op], 'poic')}<b>${PLOT_NAME[op]}</b>${sent > 0 ? `<i class="ponum">${sent}</i>` : ''}</button>`
       if (open) h += `<div class="popan">${plotPanel(r, op, ts, full)}</div>`
     }
@@ -5032,7 +5035,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         const why = host.onCheckpoint ? host.onCheckpoint(next) : null
         realm = next; a.campaign = next
         const summary = tr('spirit.won', { name: tr(`spirit.name.${a.spirit.stage}`), grain: got.grain, iron: got.iron })
-        a.frame.contentWindow?.postMessage({ type: 'hanbal.raid.campaign-summary', token: a.token, summary: why ?? summary, changes: raidNewsLines(next, got.effects) }, location.origin)
+        // 열전 결과 화면에는 보상을 그림 칸으로 (형 12-24 「곡식도 아이콘 없이 글자로」) — 글에는 얻은 것을 되풀이하지 않는다
+        a.frame.contentWindow?.postMessage({ type: 'hanbal.raid.campaign-summary', token: a.token, summary: why ?? tr('spirit.wonShort', { name: tr(`spirit.name.${a.spirit.stage}`) }), gains: raidGains(got), changes: raidNewsLines(next, got.effects) }, location.origin)
         goToast(why ?? summary, 'big')
         paint()
         return
@@ -5046,7 +5050,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const raid = raidDefenseAt(next, town)
       const won = tr('rb.won', { place: town.name, grain: got.grain, iron: got.iron })
       const summary = raid === null ? won : `${won} · ${raidDefenseText(next, raid)}`
-      a.frame.contentWindow?.postMessage({ type: 'hanbal.raid.campaign-summary', token: a.token, summary: why ?? summary, changes: raidNewsLines(next, got.effects) }, location.origin)
+      const place = tr('rb.wonPlace', { place: town.name })
+      a.frame.contentWindow?.postMessage({ type: 'hanbal.raid.campaign-summary', token: a.token, summary: why ?? (raid === null ? place : `${place} · ${raidDefenseText(next, raid)}`), gains: raidGains(got), changes: raidNewsLines(next, got.effects) }, location.origin)
       goToast(why ?? summary)
       paint()
       return
@@ -5281,7 +5286,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       for (const op of PLOT_OPS) {
         // 구출 — 잡혀간 우리 장수가 있을 때만
         const none = op === 'rescue' && plotTargets(r, me(), op).length === 0
-        h += `<button class="pochip" data-act="cmd-plot" data-op="${op}" data-tip="${esc(none ? tr('plot.whyNoPrisoner') : PLOT_DOES[op](r))}"${full || none ? noBtn(none ? tr('hero.noPrisonerWhy') : tr('dip.handsFull')) : ''}>${icon(PLOT_ICON[op], 'poic')}<b>${PLOT_NAME[op]}</b></button>`
+        h += `<button class="pochip" data-act="cmd-plot" data-op="${op}" data-tip="${esc(none ? tr('plot.whyNoPrisoner') : plotDoes(op, r))}"${full || none ? noBtn(none ? tr('hero.noPrisonerWhy') : tr('dip.handsFull')) : ''}>${icon(PLOT_ICON[op], 'poic')}<b>${PLOT_NAME[op]}</b></button>`
       }
       return h + `</div>${full ? `<p class="mute">${tr('hero.handsFullBar', { turn: turnWord(r) })}</p>` : ''}`
     }
@@ -7147,7 +7152,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const lines = report.lines
       // 지도 연출에서 이미 보인 줄(걸어서 닿음 · 거둔 것 · 새 군사 …)은 다시 적지 않는다 — 보고판은 짧게, 답할 것과 싸움 카드는 그대로
       .filter((l, i) => (l.kind !== 'malgal-result' || !landSeen.has(malgalResultKey(report!.season, l.node))) && !raidNews.includes(l) && cards[i] === '' && heard(l) && !onUs.includes(l as Rel) && !between.includes(l as Rel) && !(l.kind !== 'battle' && tpShown.has(l)))
-      .map((l) => ({ l, x: reportEn(before!, r, l, me()) ?? reportText(before!, r, l, me()) })) // 영어 화면의 회유·등용·고을지기 줄 (i18n/story-en.ts · 한국어는 null)
+      .map((l) => ({ l, x: reportText(before!, r, l, me()) })) // 영어 화면의 회유·등용·고을지기 줄 (i18n/story-en.ts · 한국어는 null)
       .filter((y): y is { l: ReportLine; x: string } => y.x !== null)
     // 차례 — 나라가 무너졌으면 그것부터, 그다음 싸움 카드, 그다음 소식이 한 줄씩 올라와 쌓인다
     // (형: "한번에 왕창 텍스트 똭 놓지말고 하나씩 올라와서 쌓이게 · 너무빠르게말고 · 한번탭하면 바로 다나오게")
@@ -8231,6 +8236,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const n = at !== null && r !== null ? r.nodes[at] : undefined
     if (r === null || n === undefined || n.owner !== me() || warOn || front !== null) {
       if (peek !== undefined) return ''
+      townFolkStop()
       if (ov !== null && !ov.classList.contains('out')) ov.remove()
       townIn = null
       townPick = null
@@ -8355,6 +8361,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }
     // 같은 판이면 다시 깔지 않는다 — 판 밖 일로 paint() 가 돌 때마다 바탕·일터 그림이 새로 만들어졌다 (11-30 깜빡임)
     if (ov.dataset['html'] !== html) { ov.innerHTML = html; ov.dataset['html'] = html }
+    // 사람 층은 판 글 밖 — 다시 깔린 판에 같은 층을 옮겨 붙인다 (누를 때마다 처음 자리로 튀던 것 · 형 12-24 · townfolk.ts)
+    townFolkSync(ov, { id: n.id, hh: n.hh, slots, places })
     townFresh = false
     if (stamp !== null) {
       townStamped.add(stampKey)

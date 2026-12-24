@@ -13,7 +13,7 @@
  *   ④ 맨 아래 큰 단추 하나(.tvbar · data-act=work): 「짓기 시작 ▼값 ⏳달」 · 고르면 금빛 눌린 채 ✓ · 다시 누르면 거둠 · 못 하면 눌렀을 때 까닭.
  * 넓은 가로 화면에선 ③④ 가 오른쪽 기둥으로.
  *
- * 판을 읽기만 한다 (절대 규칙 2) — 판을 바꾸는 손은 app 의 「work」 명령 하나뿐. 사람 자리·걸음 빠르기는 고을 id 로 정해 다시 그려도 튀지 않는다.
+ * 판을 읽기만 한다 (절대 규칙 2) — 판을 바꾸는 손은 app 의 「work」 명령 하나뿐. 사람은 townfolk.ts 가 따로 쥔 층이다(판 글을 다시 깔아도 자리·걸음이 이어진다 · 형 12-24).
  * 폰 그래픽 한도 (메모리 mobile-gpu-layer-limit): 넓은 칸에 transform·filter 애니 금지 · 부드러운 linear-gradient 금지 —
  * 움직이는 건 작은 사람 칸·작은 도장뿐이고, 밝아지기는 opacity 로.
  */
@@ -108,13 +108,7 @@ export interface TownViewIn {
 }
 /** 앞뒤 — 발(아랫단)이 아래일수록 앞에 (터·사람 모두 · 형 11-08: "사람은 무조건 땅보다 위에") */
 const zOf = (y: number): number => 10 + Math.round(y * 1000)
-/** 고을 id 로 정하는 0~1 (다시 그려도 같은 자리) */
-function hash01(s: string, i: number): number {
-  let h = 2166136261 ^ i
-  for (let j = 0; j < s.length; j++) h = Math.imul(h ^ s.charCodeAt(j), 16777619)
-  return ((h >>> 0) % 10000) / 10000
-}
-
+export { LOTS as TOWN_LOTS, zOf as townZ }
 const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 /** 못 누르는 단추 — 누르면 까닭이 뜬다 (app 의 denyPop · aria-disabled + data-why) */
 const deny = (why: string | null): string => (why === null ? '' : ` aria-disabled="true" data-why="${esc(why)}"`)
@@ -255,65 +249,10 @@ function dockHtml(t: TownViewIn, s: TownSlot | undefined): { dock: string; bar: 
 export function townViewHtml(t: TownViewIn): string {
   const slots = t.slots.slice(0, LOTS.length)
   const selI = Math.max(0, Math.min(slots.length - 1, t.pick.lot))
-  const busyAt = slots.findIndex((s) => s.k === 'going' || (s.k === 'work' && s.going !== null))
   let lotsHtml = ''
   slots.forEach((s, i) => { lotsHtml += lotHtml(t, s, i, i === selI) })
-  // 사람 — 짓는 터 앞에서 망치질하는 일꾼 · 나머지는 길 셋(가로 길 · 세로 길 · 둘레 길)에 고루 흩어져 오간다.
-  // 시작점은 차례대로 등분(k/m)하고 해시는 살짝만 흔든다 — 해시만으로 뿌리면 한 곳에 몰렸다 (11-08 · 집 1200 폰 스크린샷)
+  // 사람은 여기서 짓지 않는다 — townfolk.ts 가 한 번 만든 층을 판에 붙인다 (다시 그려도 자리·걸음이 이어지게 · 형 12-24)
   const n = townHands(t.hh)
-  const workers = busyAt >= 0 ? Math.max(2, Math.min(4, Math.round(n * 0.4))) : 0
-  const walkers = n - workers
-  const ROADS = ['h', 'v', 'ring'] as const
-  // 길마다 몇이 서나 — 가로 길이 가장 길어 많이, 둘레 길·세로 길 순
-  const share = [Math.round(walkers * 0.6), 0, 0] as [number, number, number] // 11-08 울타리 마을 바탕엔 안쪽 둘레 길이 없다 — 둘레 몫은 0 (울타리 위에 서던 사람들)
-  share[1] = Math.max(0, walkers - share[0])
-  /** 사람마다 셋 가운데 하나 — 고을 id 로 정해 다시 그려도 같은 사람 */
-  const vOf = (i: number): number => Math.floor(hash01(t.id, i + 307) * VILLAGER_ANIM.length) % VILLAGER_ANIM.length
-  let folk = ''
-  let w = 0
-  for (let i = 0; i < n; i++) {
-    const a = hash01(t.id, i)
-    const b = hash01(t.id, i + 101)
-    const c = hash01(t.id, i + 211)
-    if (i < workers) {
-      // 공사판 안 — 돌 테두리 안쪽 마당에 둥글게 서서 말뚝을 박는다. 터 그림(z = zOf(L.y))보다 위에 그린다:
-      // 전엔 발 자리(y)로 z 를 매겨 터 그림 뒤에 깔려 하나도 안 보였다 (11-09 폰 스크린샷)
-      const L = LOTS[t.places[busyAt]!]!
-      const ang = Math.PI * (0.15 + 0.7 * (i + 0.5) / workers)
-      const x = L.x + Math.cos(ang) * L.w * 0.3
-      const y = L.y - L.w * 0.3 + Math.sin(ang) * L.w * 0.1
-      folk += `<i class="tvf work" style="left:${pct(x)};top:${pct(y)};z-index:${zOf(L.y) + 1 + Math.round(Math.sin(ang) * 5)};--d:${(-c * 1.2).toFixed(2)}s;${x > L.x ? '--fl:-1;' : ''}"><u></u><s></s></i>`
-      continue
-    }
-    // 몇째 길의 몇째 사람인가
-    let road: (typeof ROADS)[number] = 'h'
-    let k = w
-    let m = share[0]
-    if (w >= share[0] + share[1]) { road = 'ring'; k = w - share[0] - share[1]; m = share[2] } else if (w >= share[0]) { road = 'v'; k = w - share[0]; m = share[1] }
-    w++
-    const u = (k + 0.5 + (a - 0.5) * 0.5) / Math.max(1, m) // 0~1 · 등분 + 살짝 흔듦
-    const delay = `--d:${(-b * 9).toFixed(1)}s`
-    if (road === 'h') {
-      // 가로 길(y≈0.48) — 울타리 안 광장을 가로지르는 길 · 짧게 오간다
-      const y = 0.45 + c * 0.05
-      const x0 = 0.22 + u * 0.5 // 울타리 안쪽(가로 0.17~0.85)에서만
-      const sc = 0.82 + (y - 0.4) * 1.2
-      folk += `<i class="tvf walk v${vOf(i)}" style="left:${pct(x0)};top:${pct(y)};z-index:${zOf(y) + 1};--dx:${(6 + c * 6).toFixed(1)}cqw;--sc:${sc.toFixed(2)};--dur:${(7 + c * 5).toFixed(1)}s;${delay}"><u></u></i>`
-    } else if (road === 'v') {
-      // 세로 길(x≈0.5) — 위 문에서 아래 문까지 고루 · 멀수록(위) 작게
-      const x0 = 0.48 + c * 0.04
-      const y0 = 0.12 + u * 0.62
-      const sc = 0.66 + y0 * 0.6
-      folk += `<i class="tvf walkv v${vOf(i)}" style="left:${pct(x0)};top:${pct(y0)};z-index:${zOf(y0 + (8 + c * 8) / 100) + 1};--dy:${(8 + c * 8).toFixed(1)}cqh;--sc:${sc.toFixed(2)};--dur:${(7 + c * 5).toFixed(1)}s;${delay}"><u></u></i>`
-    } else {
-      // 둘레 길 — 타원 길의 위·아래 호에 고루(양끝은 폰에서 잘린다) · 제자리 가까이를 가로로 오간다
-      const ang = u < 0.5 ? Math.PI * (0.2 + 0.6 * u * 2) : Math.PI * (1.2 + 0.6 * (u - 0.5) * 2)
-      const x0 = 0.5 + Math.cos(ang) * 0.42
-      const y0 = 0.5 + Math.sin(ang) * 0.38
-      const sc = 0.66 + y0 * 0.6
-      folk += `<i class="tvf walk v${vOf(i)}" style="left:${pct(x0)};top:${pct(y0)};z-index:${zOf(y0) + 1};--dx:${(4 + c * 5).toFixed(1)}cqw;--sc:${sc.toFixed(2)};--dur:${(6 + c * 5).toFixed(1)}s;${delay}"><u></u></i>`
-    }
-  }
   const built = slots.filter((s) => s.k === 'work').length
   const { dock, bar } = dockHtml(t, slots[selI])
   const stamp = t.stamp !== null
@@ -339,7 +278,7 @@ export function townViewHtml(t: TownViewIn): string {
     + `<span class="tvst" data-tip="${tr('town.tipLots', { built, lots: t.lots })}">${ic(t.art, 'settle-clearing')}${built}/${t.lots}</span>`
     + `<button class="tvx" data-act="town-out" aria-label="${tr('town.exitTown')}">✕</button></div>`
     + palBand
-    + `<div class="tvstage"><div class="tvboard"><img class="tvbg" src="${t.art}${t.bg}" alt="">${lotsHtml}${folk}</div>${stamp}</div>`
+    + `<div class="tvstage"><div class="tvboard"><img class="tvbg" src="${t.art}${t.bg}" alt="">${lotsHtml}</div>${stamp}</div>`
     + `<div class="tvdock">${dock}</div><div class="tvbar"><div class="tvhave">${t.stock}</div>${bar}</div></div>`
 }
 
@@ -645,25 +584,18 @@ export const TOWN_CSS = `
 .ap .tvmark polygon { fill: #ffd76a2e; stroke: #ffe08a; stroke-width: 3.5; stroke-dasharray: 16 9; vector-effect: non-scaling-stroke; animation: tvdash 1.1s linear infinite; }
 @keyframes tvdash { to { stroke-dashoffset: -25; } }
 .ap .tvlot2:active .tvart { translate: 0 2px; }
-/* 마을 사람 — 유민 걷기 8컷 띠 · 크기는 판 폭에 따라(폰에선 집보다 작게) · 오가는 이는 가로로 오가며 돌아선다 · 일하는 이는 제자리에서 까딱 */
-.ap .tvf { --ph: calc(clamp(14px, 5cqw, 30px) / 0.6375); --ar: ${VILLAGER_ANIM[0].ar.toFixed(4)}; position: absolute; width: calc(var(--ph) * var(--ar)); height: var(--ph); margin: calc(var(--ph) * -1) 0 0 calc(var(--ph) * var(--ar) / -2); z-index: 3; pointer-events: none; }
+/* 마을 사람 (townfolk.ts) — 걷기 8컷 띠 · 크기는 판 폭에 따라 · 자리·방향·칸은 코드가 transform 과 띠 자리로 넣는다 (CSS 애니메이션 없음 — 판을 다시 깔아도 이어진다)
+   .tvfolk 는 겹침 틀을 만들지 않는다(z-index 없음) — 사람마다의 z 가 터 그림과 섞여 앞뒤가 맞는다 */
+.ap .tvfolk { position: absolute; inset: 0; pointer-events: none; }
+.ap .tvf { --ph: calc(clamp(14px, 5cqw, 30px) / 0.6375); --ar: ${VILLAGER_ANIM[0].ar.toFixed(4)}; position: absolute; left: 0; top: 0; width: calc(var(--ph) * var(--ar)); height: var(--ph); margin: calc(var(--ph) * -1) 0 0 calc(var(--ph) * var(--ar) / -2); z-index: 3; pointer-events: none; transform-origin: 50% 100%; will-change: transform; }
+.ap .tvf::before { content: ''; position: absolute; left: 50%; bottom: calc(var(--ph) * -.015); width: calc(var(--ph) * .44); height: calc(var(--ph) * .12); margin-left: calc(var(--ph) * -.22); border-radius: 50%; background: #1a120a59; }
 .ap .tvf u { position: absolute; inset: 0; background: url('__ART__${VILLAGER_ANIM[0].file}') 0 0 / 800% 100% no-repeat; }
-${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k} { --ar: ${v.ar.toFixed(4)}; } .ap .tvf.v${k} u { background-image: url('__ART__${v.file}'); }`).join('\n')}
-.ap .tvf.walk { scale: var(--sc, 1); animation: tvwalk var(--dur, 9s) linear var(--d, 0s) infinite; }
-.ap .tvf.walk u { animation: tvstep .8s steps(7) infinite; }
-@keyframes tvstep { to { background-position-x: 100%; } }
-@keyframes tvwalk { 0% { translate: 0 0; transform: scaleX(1); } 49.9% { translate: var(--dx) 0; transform: scaleX(1); } 50% { translate: var(--dx) 0; transform: scaleX(-1); } 100% { translate: 0 0; transform: scaleX(-1); } }
-.ap .tvf.walkv { scale: var(--sc, 1); animation: tvwalkv var(--dur, 9s) linear var(--d, 0s) infinite; }
-.ap .tvf.walkv u { animation: tvstep .8s steps(7) infinite; }
-@keyframes tvwalkv { 0% { translate: 0 0; transform: scaleX(1); } 49.9% { translate: 0 var(--dy); transform: scaleX(1); } 50% { translate: 0 var(--dy); transform: scaleX(-1); } 100% { translate: 0 0; transform: scaleX(-1); } }
-/* 짓는 터 앞 일꾼 — 나무 메로 말뚝을 박는 8컷 (11-09 · 전엔 걷는 사람이 위아래로 흔들렸다) */
-.ap .tvf.work { --ar: ${BUILDER_ANIM.ar.toFixed(4)}; z-index: 5; transform: scaleX(var(--fl, 1)); }
-.ap .tvf.work u { background-image: url('__ART__${BUILDER_ANIM.file}'); animation: tvstep var(--hm, .9s) steps(${BUILDER_ANIM.nf}, jump-none) var(--d, 0s) infinite; }
-/* 일하는 곳의 흙먼지 — 메가 말뚝을 치는 컷에 맞춰 말뚝 밑에서 작은 점 하나가 피었다 사라진다 */
-.ap .tvf.work s { position: absolute; left: 78%; bottom: -2px; width: 10px; height: 10px; border-radius: 50%; background: #d8c09088; opacity: 0; animation: tvdust var(--hm, .9s) ease-out var(--d, 0s) infinite; }
-@keyframes tvdust { 0%, ${(BUILDER_ANIM.hitAt * 100 - 0.1).toFixed(1)}% { transform: scale(.3); opacity: 0; } ${(BUILDER_ANIM.hitAt * 100).toFixed(1)}% { transform: scale(.3); opacity: .9; } 100% { transform: scale(1.8) translateY(-6px); opacity: 0; } }
+${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k} { --ar: ${v.ar.toFixed(4)}; } .ap .tvf.v${k} u { background-image: url('__ART__${v.file}'); background-size: ${v.cells * 100}% 100%; }`).join('\n')}
+/* 짓는 터의 일꾼 — 나무 메로 말뚝을 박는 8컷 · 말뚝 밑 흙먼지 한 점 (칸·먼지도 코드가) */
+.ap .tvf.work { --ar: ${BUILDER_ANIM.ar.toFixed(4)}; }
+.ap .tvf.work u { background-image: url('__ART__${BUILDER_ANIM.file}'); background-size: 800% 100%; }
+.ap .tvf s { position: absolute; left: 78%; bottom: -2px; width: 10px; height: 10px; border-radius: 50%; background: #d8c09088; opacity: 0; }
 /* 톡톡 — 일꾼이 잠깐 더 빨리 · 비계가 들썩 · 흙먼지 낱낱이 */
-.ap .tvboard.cheer .tvf.work { --hm: .45s; }
 .ap .tvboard.cheer .tvlot2.going .tvsc2, .ap .tvboard.cheer .tvlot2.going .tvsp[src$="build.png"] { animation: tvknock .16s ease-in-out 0s 4 alternate; }
 @keyframes tvknock { to { translate: 0 -3px; } }
 .ap .tvpuff { position: absolute; z-index: 6; width: 14px; height: 14px; border-radius: 50%; background: #d8c090aa; translate: -50% -50%; pointer-events: none; animation: tvpuff .6s ease-out forwards; }
@@ -782,6 +714,5 @@ ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k} { --ar: ${v.ar.toFixed(4)}; } .ap 
   .ap .pal2-ui { padding-left: max(10px, env(safe-area-inset-left, 0px)); }
   .ap .tvpband { padding-left: max(12px, env(safe-area-inset-left, 0px)); }
 }
-@media (prefers-reduced-motion: reduce) { .ap .tvf, .ap .tvf u, .ap .tvf s, .ap .tvveil, .ap .map.tvdive, .ap .map.tvrise, .ap .townv.fresh, .ap .townv.fresh .tvboard, .ap .townov.out .tvboard, .ap .tvarrow, .ap .tvlot2.sel .tvart, .ap .tvmark, .ap .tvmark polygon, .ap .tvmark u, .ap .tvstamp, .ap .tvpuff { animation: none !important; } }
-.ap.q-low .tvf u, .ap.q-low .tvf s, .ap.q-low .tvf.walk, .ap.q-low .tvf.walkv { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ap .tvveil, .ap .map.tvdive, .ap .map.tvrise, .ap .townv.fresh, .ap .townv.fresh .tvboard, .ap .townov.out .tvboard, .ap .tvarrow, .ap .tvlot2.sel .tvart, .ap .tvmark, .ap .tvmark polygon, .ap .tvmark u, .ap .tvstamp, .ap .tvpuff { animation: none !important; } }
 `

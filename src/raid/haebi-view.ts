@@ -11,7 +11,7 @@ import { drawBulgasari, drawBulgasariFall, drawBulgasariGround, drawBulgasariThr
 import { drawGumiho, drawGumihoFall, drawGumihoGround, drawGumihoThreats } from './gumiho-view.ts'
 import { drawShaman, drawShamanFall, drawShamanGround, drawShamanThreats } from './shaman-view.ts'
 import { fieldTransform, heroCacheHeight, wantsHeroHd } from './surface.ts'
-import { skillRigFrame, skillBeat } from './skill-motion.ts'
+import { skillRigFrame, skillBeat, SPEAR_FLIGHT } from './skill-motion.ts'
 import { brakeTravel, spatialSkillPose } from './skill-space.ts'
 import { launchPose } from './spear-launch.ts'
 import { drawLaunchGround,drawSpearEarth } from './spear-impact-view.ts'
@@ -443,6 +443,18 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
     const k = h / main.cell[1], [x, y, w, hh] = castRect(cel.actor, cel.pose), [sx, sy, sw, sh] = celFrame.crop
     ctx.scale(face, 1); ctx.imageSmoothingEnabled = false
     ctx.drawImage(celImg, sx, sy, sw, sh, Math.round(x * k), Math.round((y + main.feet - main.cell[1]) * k), Math.round(w * k), Math.round(hh * k))
+    ctx.restore(); return
+  }
+  if (!painting) {
+    // 그린 비기 칸이 없는 장수는 자기 띠의 공격 칸으로 그린다 (형 12-24 「스킬 쓸 때 이상한 3D」 · 코드로 지은 몸을 쓰지 않는다)
+    const role = attackRole(kit, planOf(path)?.attack), hitAt = action.landAt ?? beat.contact, t = action.elapsed, K = ANIM.skillCells
+    const frame = t < hitAt * K.prep ? role.ready
+      : t < hitAt ? (role.swing.length && t > hitAt - K.swing ? role.swing[role.swing.length - 1]! : role.antic[role.antic.length - 1] ?? role.ready)
+      : t - hitAt < beat.settle * K.hold ? role.contact : role.recover[role.recover.length - 1] ?? role.ready
+    const air = kit === 'spear' && !calmMotion && action.landAt === undefined && t > SPEAR_FLIGHT.takeoff && t < SPEAR_FLIGHT.land
+      ? Math.sin(Math.PI * (t - SPEAR_FLIGHT.takeoff) / (SPEAR_FLIGHT.land - SPEAR_FLIGHT.takeoff)) * h * K.leap : 0
+    ctx.globalAlpha *= opacity
+    sprite(ctx, images, path, 0, -Math.round(air), h, frame, face, false, density)
     ctx.restore(); return
   }
   const heelY=Math.max(pose.foot[1],pose.rearFoot[1])
@@ -1572,7 +1584,7 @@ export function drawField(ctx: CanvasRenderingContext2D, images: Map<string, HTM
   drawBossAir(ctx)   // 12-01 보스 타격 먼지·돌 파편·장수 피해 숫자
   drawCriticalFinishFrames(ctx, finishFrames, (mob, face, white) => sprite(ctx, images, warlord(mob, s.stage), 0, 0, artHeight(mob, s.stage), 18, face, white ? 'white' : false), { size: FEEL.criticalFinish.starSize, color: FEEL.criticalFinish.starColor }, criticalLow ? undefined : { hero: heroRedraw ?? undefined, view: view ?? { left: -W, top: -H, right: 2 * W, bottom: 2 * H }, p: FEEL.criticalFinish })
   // 붉은 예고(공격이 떨어질 자리)는 이제 땅 표식 차례에 깐다 (형 11-23 「패턴이 인물 위로 그려지는 건 이상하다 · 던파·테일즈위버도 그렇게 안 한다」) — 여기는 실제로 터지는 물줄기만
-  for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.attack&&e.giant.state==='strike')drawImugiWater(ctx,e.giant.attack)
+  for(const e of s.enemies)if(e.giant?.kind==='imugi'&&e.giant.attack&&e.giant.state==='strike')drawImugiWater(ctx,e.giant.attack,images)
   // 피해 숫자 — 알갱이로 튀어 나간다 (trackNumbers · drawNumbers)
   const numberView = cam && s.skillAction?.weightedSpear ? fieldView(cam) : undefined
   trackNumbers(s, feel?.isBig); ctx.save(); drawNumbers(ctx, images, s, s.t + (ending?.effectTime ?? 0), finishFrames.some(f => f.big && f.age < f.hold),numberView?.top,numberView?.bottom); ctx.restore()

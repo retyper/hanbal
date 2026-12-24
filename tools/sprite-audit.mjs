@@ -10,6 +10,7 @@ import { cleanStrip, edgeTouch, flatCutOf, sharpOf } from './sprite-clean.mjs'
 
 const ROOT = 'public/realm'
 const CELLS8 = new Set(['migrant', 'villager-builder', 'villager-farmer', 'villager-porter', 'villager-woman'])
+const CELLS10 = new Set(['villager-farmer', 'villager-porter', 'villager-woman']) // 12-24 걷기 8 + 서기 2
 const A_ON = 40 // 이보다 불투명하면 몸
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0 }
 const round = (v, d = 1) => Math.round(v * 10 ** d) / 10 ** d
@@ -44,7 +45,7 @@ function cellStats(img, cx0, cw) {
 }
 
 export function cellsOf(name, w) {
-  return CELLS8.has(name) ? 8 : 20
+  return CELLS10.has(name) ? 10 : CELLS8.has(name) ? 8 : 20
 }
 
 export function auditStrip(file, kind) {

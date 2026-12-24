@@ -388,9 +388,10 @@ export const MIGRANT_ANIM = { file: 'anim2/migrant.png', nf: 8, ar: 102 / 160 } 
 /** 마을 짓는 터 앞 일꾼 — 나무 메로 말뚝 박기 8컷 (6번째 컷이 내리침 · 제미나이 11-09 · assets_src/realm/gemini/villager/villager-builder-act.png) */
 export const BUILDER_ANIM = { file: 'anim2/villager-builder.png', nf: 8, ar: 110 / 160, hitAt: 5 / 8 } as const
 export const VILLAGER_ANIM = [
-  { file: 'anim2/villager-woman.png', nf: 8, ar: 79 / 160 },
-  { file: 'anim2/villager-farmer.png', nf: 8, ar: 125 / 160 },
-  { file: 'anim2/villager-porter.png', nf: 8, ar: 135 / 160 },
+  // 12-24 형 「그림 둥둥 떠다님」: 다리가 번갈아 나가는 걷기 8칸 + 서기 2칸(숨)으로 다시 (Codex h1224b · tools/out/h1224/villager-cut.py)
+  { file: 'anim2/villager-woman.png', nf: 8, cells: 10, stand: [8, 9], ar: 132 / 160 },
+  { file: 'anim2/villager-farmer.png', nf: 8, cells: 10, stand: [8, 9], ar: 162 / 160 },
+  { file: 'anim2/villager-porter.png', nf: 8, cells: 10, stand: [8, 9], ar: 142 / 160 },
 ] as const
 export const SOL_ANIM_AR: Readonly<Record<string, number>> = { militia: 168 / 160, spear: 167 / 160, shield: 165 / 160, bow: 139 / 160, horse: 157 / 160, boat: 164 / 160, crossbow: 152 / 160, pike: 162 / 160, axe: 144 / 160, marine: 155 / 160 }
 

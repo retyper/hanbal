@@ -1,22 +1,19 @@
 /**
- * 영어 화면의 싸움 끝 한 줄(prose.endStory)과 회유·등용 보고 몇 줄 — 예고편에 찍히는 것만(12-01 예고편 화면 카드).
- * 한국어는 prose.ts 그대로 · 영어 화면에서만 화면(ui/realm)이 이 함수를 먼저 부른다(null 이면 한국어 틀 그대로).
+ * 영어 화면의 싸움 끝 한 줄(prose.endStory). 한국어는 prose.ts 그대로 · 달마다의 보고 줄은 report-en.ts · 합마다의 이야기는 round-en.ts.
  * 사람을 he/him 으로 부르지 않는다(이름 · 주어 없는 꼴) — docs/realm/I18N-GLOSSARY.md §8.
  */
-import type { Realm, ReportLine } from '../realm/types.ts'
+import type { ReportLine } from '../realm/types.ts'
 import { endStory, groupLabel, type StoryCtx } from '../realm/data/prose.ts'
 import { groupOf } from '../realm/tactics.ts'
 import type { UnitKind } from '../realm/battle.ts'
-import { P } from '../tune/params.ts'
 import { lang } from './lang.ts'
-import { t } from './index.ts'
-import { nm, rn } from './roman.ts'
+import { menN } from './heads.ts'
+import { rn as nm } from './roman.ts'
 
 type Battle = Extract<ReportLine, { kind: 'battle' }>
 
 const ix = (s: 'a' | 'd'): 0 | 1 => (s === 'a' ? 0 : 1)
 const opp = (s: 'a' | 'd'): 'a' | 'd' => (s === 'a' ? 'd' : 'a')
-const men = (n: number): string => Math.round(n).toLocaleString('en-US')
 /** 쪽을 부르는 말 — 「우리」 · 「적」 (그 밖은 이름) */
 const side = (s: string): { who: string; army: string } => s === '우리' ? { who: 'we', army: 'our troops' } : s === '적' ? { who: 'the enemy', army: 'enemy troops' } : { who: nm(s), army: `${nm(s)} troops` }
 const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1)
@@ -48,7 +45,7 @@ function endStoryEn(l: EndLog, c: StoryCtx): string {
       const h = c.hero[ix(loser)]
       return `${h != null ? nm(h) : `The ${L.who === 'we' ? 'our' : L.who} hero`} was captured, and ${L.army} scattered with no one to lead them.`
     }
-    case 'men': return `${cap(L.army)} fell from ${men(c.men0[ix(loser)])} to ${men(now(loser))} and could hold no longer.`
+    case 'men': return `${cap(L.army)} fell from ${menN(c.men0[ix(loser)])} to ${menN(now(loser))} and could hold no longer.`
     case 'morale': {
       const g0 = c.mix[ix(loser)]
       const ga = last === undefined ? undefined : loser === 'a' ? last.ga : last.gd
@@ -74,38 +71,5 @@ function endStoryEn(l: EndLog, c: StoryCtx): string {
       const W = side(c.side[ix(w)])
       return `They fought ${till}, and ${W.who} held the field with more troops standing.`
     }
-  }
-}
-
-/** 영어 화면의 회유·등용·고을지기 보고 줄 — 맞는 줄이 아니면 null (prose.reportText 그대로) */
-export function reportEn(before: Realm, after: Realm, line: ReportLine, viewer: string): string | null {
-  if (lang() !== 'en') return null
-  const hero = (id: string | null | undefined): string => (id == null ? '?' : nm(after.heroes[id]?.name ?? before.heroes[id]?.name ?? '?'))
-  switch (line.kind) {
-    case 'persuade': {
-      if (line.faction !== viewer) return null
-      const h = hero(line.hero)
-      const by = line.by != null ? hero(line.by) : undefined
-      const d = Math.abs(line.d ?? 0).toFixed(1)
-      if (line.step === 'drop') return t('rpt.wooDrop', { name: h, d }) + (by !== undefined ? ` (${by})` : '')
-      if (line.step === 'talk') {
-        const how = line.broke === true ? t('rpt.wooBroke') : (line.d ?? 0) > 0 ? t('rpt.wooUp', { d }) : (line.d ?? 0) < 0 ? t('rpt.wooDown', { d }) : t('rpt.wooSame')
-        return `${by !== undefined ? t('rpt.wooTalkBy', { by, name: h }) : t('rpt.wooTalk', { name: h })} ${how}`
-      }
-      return line.step === 'waver' ? t('rpt.wooWaver', { name: h }) : t('rpt.wooRefuse', { name: h })
-    }
-    case 'recruit': {
-      if (line.faction !== viewer) return null
-      const h = hero(line.hero)
-      const by = line.by != null ? hero(line.by) : undefined
-      if (line.how === 'persuade' && line.talk === true && by !== undefined) return t('rpt.joinTalk', { name: h, by })
-      return line.how === 'persuade' ? t('rpt.joinWoo', { name: h }) : t('rpt.join', { name: h })
-    }
-    case 'chancellor': {
-      if (line.faction !== viewer || line.army !== undefined || line.node === undefined) return null
-      const who = hero(line.hero), at = rn(after.nodes[line.node]?.name ?? line.node)
-      return line.far === true ? t('rpt.govFar', { name: who, node: at, n: P.realm.escortMen }) : t('rpt.govHere', { name: who, node: at })
-    }
-    default: return null
   }
 }

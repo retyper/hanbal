@@ -79,7 +79,7 @@ function scenario(stage: StageId, simRules: NonNullable<HaebiOpts['simRules']>, 
 test('여울(이무기) · 설원(백두 대호) · 숲 · 산성 · 옛 56C 목책 판은 작업 전과 같은 상태', () => {
   assert.equal(scenario('palisade', '56C', 31, 'spear', 150), '08c272a7c23dd6d958a8c17d4726cc385ce8195b6c61cd8d10a4b8592364a329', '옛 56C 목책')
   assert.equal(scenario('palisade', '56C', 41, 'sword', 200, .12), '50df03f1d6782391152b128f8fac78b4ed1faf9756961e5fc9750160e57adb57', '옛 56C 목책 두목까지')
-  assert.equal(scenario('ford', '55-IMUGI', 41, 'sword', 200, .12), 'caca94c56191d22f841499c6f67f3b26e265f6a2f35df486437b94af0318a5f3', '여울 이무기 싸움까지')
+  assert.equal(scenario('ford', '55-IMUGI', 41, 'sword', 200, .12), '8c8995d6abf27f704f0d90206da08d09591fc7afb6a85cee0860d685ea0a1916', '여울 이무기 싸움까지')   // 12-24 다시 잼: 꼬리 쓸기 동안 머리를 앞에 둠(뒤로 꺾여 늘어지던 것) + 공격 상태에 impactAt 칸(화면 박자용). 둘을 빼면 옛 값 caca94c5… 그대로 (tools/out/imugi/gold.ts 로 확인)
   assert.equal(scenario('snow', '55-TIGER', 41, 'sword', 200, .12), '6d5e78779ef3f7c7e8f0bd0633156dcc9720977fea2aa95d628f90ea157afd39', '설원 백두 대호 싸움까지')
   assert.equal(scenario('forest', '56B', 7, 'axe', 120), '3a6f690af9077a18d6b07d2abb1fb33937901a1e9f428e29a6985cb8e246b7b1', '숲')
   assert.equal(scenario('fortress', '56B', 11, 'sword', 120), '22cc45cad5263cb2a71ffba1ec11901fd897dc1128193dea3bf0a546eaa49fc1', '산성')

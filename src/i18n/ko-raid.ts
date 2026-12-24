@@ -241,6 +241,8 @@ export const KO_RAID = {
   'raid.m.left': '철수',
   'raid.m.late': '시간 초과 · 두목 생존',
   'raid.m.have': '보유',
+  'raid.m.loot': '보상',
+  'raid.m.lootEmblem': '휘장',
   'raid.m.emblemGot': '{name} 휘장 획득',
   'raid.m.trueOpen': '본편에서 {name|이/가} 진각성할 수 있습니다',
   'raid.m.noLoss': '본편 병력 손실 없음',
