@@ -12,6 +12,8 @@ import type { ApproachMove } from '../../realm/estimate.ts'
 import { hasTrait, isAway, isRuler } from '../../realm/heroes.ts'
 import type { Approach, Army, Hero, Realm } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
+import { ADVICE_EN, READ_BUT_EN, READ_EN, READ_NONE_EN, TONE_EN } from '../../i18n/council-en.ts'
+import { lang } from '../../i18n/lang.ts'
 import { voiceKind, type VoiceKind } from './voice.ts'
 
 export interface Advice {
@@ -108,7 +110,8 @@ export function adviseMarch(r: Realm, me: string, a: Army, to: string, moves: re
     const ap = wantOf(h, moves, read)
     // 뜻이 같으면 한 사람만 말한다 — 갈리지 않으면 회의가 아니라 알림이다 (위원회)
     if (out.some((v) => v.ap === ap)) continue
-    out.push({ hero: h, ap, read, say: SAY[voiceKind(h)][ap], readSay: read === null ? READ_NONE : read === ap ? READ_BUT[read] : READ_SAY[read] })
+    if (lang() === 'en') out.push({ hero: h, ap, read, say: ADVICE_EN[TONE_EN[voiceKind(h)]][ap], readSay: read === null ? READ_NONE_EN : read === ap ? READ_BUT_EN[read] : READ_EN[read] })
+    else out.push({ hero: h, ap, read, say: SAY[voiceKind(h)][ap], readSay: read === null ? READ_NONE : read === ap ? READ_BUT[read] : READ_SAY[read] })
   }
   return out
 }

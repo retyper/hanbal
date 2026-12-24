@@ -79,7 +79,7 @@ export function goodsLine(g: Partial<Record<Good, number>>): string {
 export const BUILD_NAME: Record<BuildWhat | TrapWhat, string> = { palisade: '목책', moat: '해자', earthwall: '흙성', pit: '함정 구덩이', caltrop: '마름쇠' }
 
 export const UNIT_NAME: Record<UnitKind, string> = {
-  spear: '창병', bow: '궁수', pike: '장창병', shield: '방패병', horse: '기병', crossbow: '쇠뇌병', boat: '수군', catapult: '투석기',
+  spear: '창병', bow: '궁수', pike: '장창병', shield: '방패병', horse: '기병', crossbow: '쇠뇌병', boat: '수군', catapult: '투석기', axe: '도끼병',
 }
 
 export const OUTCOME_NAME: Record<Outcome, string> = {
@@ -460,12 +460,12 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (line.faction !== viewer && !Object.values(after.edges).some((e) => (e.a === line.node && after.nodes[e.b]?.owner === viewer) || (e.b === line.node && after.nodes[e.a]?.owner === viewer))) return null
       return `${josa(fname(line.faction), '이', '가')} ${josa(node(line.node), '을', '를')} 차지했다.`
     case 'battle': {
-      const atk = before.armies[line.attacker]
-      const ours = atk?.faction === viewer || line.defender === viewer
+      // 이번 달 나눠 보낸 군대는 넘기기 전 판(before)에 없다. 그래서 내 승리가 「소문」으로 나왔다 (12-25) → 줄에 적힌 친 나라로 본다
+      const weAtk = (line.atkFaction ?? before.armies[line.attacker]?.faction) === viewer
+      const ours = weAtk || line.defender === viewer
       // 기습은 정면과 다르게 들려야 한다 (형: "느껴지는게 없음") — 무엇을 건너뛰었는지, 무엇에 맞았는지
       const nd = after.nodes[line.node]
       const walled = nd !== undefined && (nd.kind === 'fort' || nd.tags.includes('palisade') || nd.tags.includes('high'))
-      const weAtk = atk?.faction === viewer
       let amb = ''
       if (line.ambush === 'success') {
         amb = weAtk
@@ -526,8 +526,8 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (line.army !== undefined) {
         const a = before.armies[line.army] ?? after.armies[line.army]
         if (a === undefined) return null
-        let n = 0
-        for (const v of Object.values(a.mix)) n += v ?? 0
+        let n = line.men ?? 0 // 맡은 그때의 수 (같은 달에 나눠 떠난 군사는 빠진다 · 12-25) · 옛 줄은 넘기기 전 판의 수
+        if (line.men === undefined) for (const v of Object.values(a.mix)) n += v ?? 0
         return `${who} 알아서 ${node(a.at)}의 군사 ${menN(n)}명을 맡았다.`
       }
       if (line.node === undefined) return null
@@ -1567,6 +1567,7 @@ export const GEAR_NAME: Readonly<Record<UnitKind, Readonly<Record<Equip, string>
   crossbow: { stone: '나무 쇠뇌', bronze: '청동 방아쇠 쇠뇌', ironTip: '쇠촉 쇠뇌', iron: '쇠촉 쇠뇌와 쇠비늘 갑옷', leather: '청동 방아쇠 쇠뇌', ringSword: '쇠촉 쇠뇌와 고리칼' },
   boat: { stone: '돌창과 나무배', bronze: '청동창과 나무배', ironTip: '쇠날 창과 나무배', iron: '쇠창과 쇠 박은 배', leather: '청동창과 나무배', ringSword: '고리칼과 쇠 박은 배' },
   catapult: { stone: '돌메와 나무 투석기', bronze: '청동 도끼와 나무 투석기', ironTip: '쇠 도끼와 쇠 박은 투석기', iron: '쇠 도끼와 쇠 테 투석기', leather: '청동 도끼와 나무 투석기', ringSword: '고리칼과 쇠 테 투석기' },
+  axe: { stone: '돌도끼', bronze: '청동 도끼', ironTip: '쇠날 도끼', iron: '쇠도끼와 쇠비늘 갑옷', leather: '청동 도끼', ringSword: '쇠도끼와 고리칼' },
 })
 
 /**

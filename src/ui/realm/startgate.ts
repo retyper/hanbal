@@ -94,7 +94,7 @@ const CSS = `
 #kstart.ks-under .ks-press { opacity: 0; }
 .ap .front.title.over-gate .kv { visibility: hidden; }
 #kstart.ks-under .ks-top { visibility: hidden; }
-.ap .front.title.over-gate .tv { animation: ks-rise .8s .05s cubic-bezier(.2, .7, .2, 1) both; }
+.ap .front.title.over-gate .tv { animation: ks-rise .8s .05s cubic-bezier(.2, .7, .2, 1) backwards; }
 @keyframes ks-rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ap .front.title.over-gate .tv { animation: ks-fadein .4s ease both; } @keyframes ks-fadein { from { opacity: 0; } to { opacity: 1; } } }
 #kstart.ks-go { cursor: var(--cur-def, default); }

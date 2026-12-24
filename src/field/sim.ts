@@ -1115,7 +1115,7 @@ function kit() {
     takenCharge: m(R.tacTakenCharge), takenHold: m(R.tacTakenHold), takenVolley: m(R.tacTakenVolley),
     triTakeWin: m(R.tacTriTakeWin), triTakeLose: m(R.tacTriTakeLose),
     volleyHold: m(R.tacVolleyHold), volleyCharge: m(R.tacVolleyCharge),
-    height: m(R.tacHeight), ford: m(R.tacFordCharge), counterCut: m(R.tacCounterCut), kindUp: m(R.counterUp), kindDown: m(R.counterDown), punchHold: m(R.tacPunchHoldTake), horseBows: m(R.tacFlank2), edge: F.edgeMulPermille, water: F.waterSpeedPermille, climb: F.highClimbPermille,
+    height: m(R.tacHeight), ford: m(R.tacFordCharge), counterCut: m(R.tacCounterCut), kindUp: m(R.counterUp), kindDown: m(R.counterDown), axeShield: m(R.axeShieldUp), punchHold: m(R.tacPunchHoldTake), horseBows: m(R.tacFlank2), edge: F.edgeMulPermille, water: F.waterSpeedPermille, climb: F.highClimbPermille,
     meleeR2: sq(F.meleeRangeCells * F.unit), flankV: F.flankVCells * F.unit,
     /** 틱 나눔: 초당 백만분의 일 → 틱당 천분의 일 */
     perTickDen: MILLI * F.hz,
@@ -1143,7 +1143,7 @@ function hitPieces(s: FieldState, K: Kit): void {
       if (q.side === p.owner || q.men <= 0 || q.grp === 'bows' || q.sleep > 0 || q.flee === 1) continue
       if (still(s, q.side) && (q.breach !== p.id || q.manual !== 1 || q.order !== ORD_MOVE)) continue
       if (p.kind === 'moat' && (q.grp !== 'front' || !q.goal || q.order === ORD_HOLD || !clearLine(s.map,q,{u:clamp(q.u,loU,hiU),v:clamp(q.v,loV,hiV)}))) continue
-      if (dist2(q.u, q.v, clamp(q.u, loU, hiU), clamp(q.v, loV, hiV)) <= K.meleeR2) men += q.men
+      if (dist2(q.u, q.v, clamp(q.u, loU, hiU), clamp(q.v, loV, hiV)) <= K.meleeR2) men += q.kind === 'axe' ? mul(q.men, P.field.axePiecePermille) : q.men
     }
     for (const h of s.heroes) {
       if (h.breach === p.id && h.side !== p.owner && h.hp > 0 && !h.stun && dist2(h.u,h.v,clamp(h.u,loU,hiU),clamp(h.v,loV,hiV)) <= K.meleeR2) men += Math.max(1,h.mu)
@@ -1412,8 +1412,9 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     if (q.grp === 'bows' && groundAt(s.map, e.u, e.v) === G_WOOD) v = mul(v, P.field.woodArrowTakenPermille)
     if (gq === G_WOOD) v = mul(v, q.grp === 'horse' ? P.field.woodHorseAttackPermille : P.field.woodAttackPermille)
     // 병종 상성 (51 §3) — 창 방진 > 기병 (기병이 방진을 치면 약하고, 방진이 기병을 치면 tacPunchHoldTake 배) · 기병 > 활 (tacFlank2)
-    if (q.grp === 'horse' && e.grp === 'front' && e.stance === STANCE_HOLD) v = mul(v, P.field.horseVsHoldPermille)
-    if (q.grp === 'front' && q.stance === STANCE_HOLD && e.grp === 'horse') v = mul(v, K.punchHold)
+    // 도끼는 자루가 짧아 방진을 서도 기병을 못 받아 낸다 (아래 두 줄과 들이침 막기에서 빠진다)
+    if (q.grp === 'horse' && e.grp === 'front' && e.stance === STANCE_HOLD && e.kind !== 'axe') v = mul(v, P.field.horseVsHoldPermille)
+    if (q.grp === 'front' && q.stance === STANCE_HOLD && e.grp === 'horse' && q.kind !== 'axe') v = mul(v, K.punchHold)
     if (q.grp === 'horse' && e.grp === 'bows') v = mul(v, K.horseBows)
     // 본편 병종 상성 (battle.ts BEATS · 화살에도) — 이기면 ×counterUp · 지면 ×counterDown (방패는 화살을 덜 맞고 쇠뇌는 방패를 뚫고 활은 창을 잘 잡는다)
     v = mul(v, kindMul(K, q.kind, e.kind))
@@ -1896,7 +1897,7 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
     const anvil = q.grp === 'horse' && arc > 0 && s.duo?.[q.side] === 'anvil' && duoLive(s, e)
     // 군대 편성 창 둘 — 창병은 옆에서 오는 기병도 막아 낸다 (등은 못 막는다)
     const brace = q.grp === 'horse' && (e.kind === 'spear' || e.kind === 'pike') && s.formation?.[e.side]?.brace === 1 && hitArc(e, q) < 2
-    const blocked = !loose && !anvil && ((q.grp === 'horse' && e.grp === 'front' && (e.stance === STANCE_HOLD || e.kind === 'pike')) || (rider && arc === 0 && beatsKind(e.kind, q.kind)) || brace)
+    const blocked = !loose && !anvil && ((q.grp === 'horse' && e.grp === 'front' && ((e.stance === STANCE_HOLD && e.kind !== 'axe') || e.kind === 'pike')) || (rider && arc === 0 && beatsKind(e.kind, q.kind)) || brace)
     if (!blocked && !echo && q.grp === 'horse' && s.formation?.[q.side]?.again === 1) q.again = s.tick + ticksOf(P.field.formAgainSec)
     const mover = blocked ? q : e
     const away = blocked ? e : q
@@ -2202,7 +2203,7 @@ const centerOut = (n: number): number[] => Array.from({ length: n }, (_, i) => i
 /**
  * 무리의 대 n 개를 병종으로 가른다 (C2 병종 묶음) — 병종별 사람 수(LiveSide.kinds · 없거나 합이 안 맞으면 앞줄 방패·창 반반 · 활 4분의 3 활 · 4분의 1 쇠뇌).
  * 몫이 8분의 1 을 넘는 병종은 대 하나 이상 · 그 아래 병종의 사람은 가장 큰 병종에 붙인다.
- * 줄 자리: 앞줄은 방패가 가운데 · 창이 그 옆 · 긴 창이 끝 / 활 줄은 활이 가운데 · 쇠뇌가 끝 (돌려주는 배열의 차례 = 시작 줄의 차례).
+ * 줄 자리: 앞줄은 방패가 가운데 · 창과 도끼가 그 옆 · 긴 창이 끝 / 활 줄은 활이 가운데 · 쇠뇌가 끝 (돌려주는 배열의 차례 = 시작 줄의 차례).
  */
 export function groupKinds(ls: LiveSetup['sides'][number], grp: Grp, n: number, line: number = LINE_WINGS): Array<{ kind: UnitKind; men: number }> {
   const men = ls.men[grp]
@@ -2210,11 +2211,11 @@ export function groupKinds(ls: LiveSetup['sides'][number], grp: Grp, n: number, 
   // 병종이 없으면 진이 앞줄을 정한다 (52 §6-1) — 방패 벽 = 방패 4분의 3(가운데) · 창 쐐기 = 창 4분의 3(가운데) · 넓은 날개 = 반반
   const wedge = grp === 'front' && line === LINE_WEDGE && ls.kinds === undefined
   // 장정(militia · 실험실)은 앞줄 맨 끝 차례 (병종을 받을 때만 · 없으면 0)
-  const order: UnitKind[] = grp === 'front' ? (wedge ? ['spear', 'shield', 'pike', 'militia'] : ['shield', 'spear', 'pike', 'militia']) : grp === 'bows' ? ['bow', 'crossbow'] : ['horse']
+  const order: UnitKind[] = grp === 'front' ? (wedge ? ['spear', 'shield', 'axe', 'pike', 'militia'] : ['shield', 'spear', 'axe', 'pike', 'militia']) : grp === 'bows' ? ['bow', 'crossbow'] : ['horse']
   let want = order.map(k => Math.max(0, ls.kinds?.[k] ?? 0))
   if (want.reduce((a, b) => a + b, 0) !== men) {
     const big = ls.kinds === undefined && line !== LINE_WINGS ? men - idiv(men, 4) : idiv(men, 2)
-    want = grp === 'front' ? [big, men - big, 0, 0] : grp === 'bows' ? [men - idiv(men, 4), idiv(men, 4)] : [men]
+    want = grp === 'front' ? [big, men - big, 0, 0, 0] : grp === 'bows' ? [men - idiv(men, 4), idiv(men, 4)] : [men]
   }
   // 8분의 1 아래 병종은 가장 큰 병종에 붙인다
   const big = want.indexOf(Math.max(...want))
@@ -2240,6 +2241,7 @@ export function groupKinds(ls: LiveSetup['sides'][number], grp: Grp, n: number, 
 export const beatsKind = (a: string, b: string): boolean => (KIND_BEATS[a as UnitKind] ?? []).includes(b as UnitKind)
 /** a 가 b 를 칠 때의 배수 (‰) — 이기면 counterUp · 지면 counterDown · 아니면 1 */
 function kindMul(K: Kit, a: string, b: string): number {
+  if (a === 'axe' && b === 'shield') return K.axeShield // 도끼는 방패를 쪼갠다 (본편 battle.pairMul 과 같은 값)
   return beatsKind(a, b) ? K.kindUp : beatsKind(b, a) ? K.kindDown : MILLI
 }
 

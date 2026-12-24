@@ -1404,7 +1404,7 @@ export type ReportLine =
   /** 장수가 정예 호위를 거느리고 맡을 고을로 떠났다 (멀리 맡기기) */
   | { readonly kind: 'heroGo'; readonly faction: string; readonly hero: string; readonly from: string; readonly to: string }
   /** 재상이 쉬는 장수에게 일을 맡겼다 — 고을지기(node · far 면 정예를 거느리고 갔다) 또는 군대(army) */
-  | { readonly kind: 'chancellor'; readonly faction: string; readonly hero: string; readonly node?: string; readonly far?: boolean; readonly army?: string }
+  | { readonly kind: 'chancellor'; readonly faction: string; readonly hero: string; readonly node?: string; readonly far?: boolean; readonly army?: string; /** 맡은 그때의 군사 수 */ readonly men?: number }
   /** 개척단이 떠났다 · 흩어졌다 */
   | { readonly kind: 'party'; readonly faction: string; readonly party: string; readonly node: string; readonly n: number }
   | { readonly kind: 'partyLost'; readonly faction: string; readonly party: string; readonly node: string; readonly n: number }

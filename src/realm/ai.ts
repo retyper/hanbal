@@ -38,7 +38,7 @@ import { knows } from './discovery.ts'
 import { beatenResting, warDeadRoom } from './rout.ts'
 import { freshSpared, graceOf, pursuing } from './grace.ts'
 import { scoutCap } from './scouts.ts'
-import { BASE_MIX, mixOf } from './data/armymix.ts'
+import { BASE_MIX, mixOf, withAxes } from './data/armymix.ts'
 import type { Army, EnvoyAsk, Hero, Order, PlotOp, RNode, Realm, Why } from './types.ts'
 
 export type Brain = 'greedy' | 'cautious' | 'reckless' | 'random' | 'planner'
@@ -274,7 +274,8 @@ function drafts(r: Realm, faction: string): Order[] {
   const goodsCap = (k: UnitKind): number =>
     k === 'horse' && R.horsePerRider > 0 ? Math.floor(horses / R.horsePerRider) : k === 'boat' && boatPer > 0 ? Math.floor(wood / boatPer)
       : k === 'crossbow' ? Math.max(0, Math.min(bolts, R.sonoeIron > 0 ? Math.floor(iron / R.sonoeIron) : Infinity))
-        : k === 'pike' && R.pikeWood > 0 ? Math.floor(wood / R.pikeWood) : Infinity
+        : k === 'pike' && R.pikeWood > 0 ? Math.floor(wood / R.pikeWood)
+          : k === 'axe' ? Math.max(0, Math.floor(Math.min(R.axeWood > 0 ? wood / R.axeWood : Infinity, R.axeIron > 0 ? iron / R.axeIron : Infinity))) : Infinity
   const have: Partial<Record<UnitKind, number>> = {}
   for (const a of Object.values(r.armies)) {
     if (a.faction !== faction) continue
@@ -333,7 +334,9 @@ function drafts(r: Realm, faction: string): Order[] {
     const kinds = draftable(nd, r, faction)
     // 여기서 뽑을 수 있는 병종만 — 말·배가 모자라 못 뽑는 몫은 남은 병종에 비대로 나눈다 (아니면 가장 작은 몫이 넘친다)
     // 건물이 여는 병종(장창 = 장정 마을)은 그 건물이 이 고을에 서 있을 때만 (economy.unitLock)
-    let ok = goal.filter(([k]) => kinds.includes(k) && unitLock(r, node, k) === null && Math.min(n, goodsCap(k)) >= Math.min(n, R.aiDraftGoodsMin))
+    // 도끼병 — 목수 마을이 그 단인 고을에서 넉넉히 뽑을 수 있을 때만 창 몫을 조금 돌린다 (아니면 비가 옛 그대로)
+    const axes = kinds.includes('axe') && unitLock(r, node, 'axe') === null && Math.min(n, goodsCap('axe'), draftLimit(r, faction, node, 'axe')) >= Math.min(n, R.aiDraftGoodsMin)
+    let ok = (axes ? withAxes(goal) : goal).filter(([k]) => kinds.includes(k) && unitLock(r, node, k) === null && Math.min(n, goodsCap(k)) >= Math.min(n, R.aiDraftGoodsMin))
     // 쇠뇌 틀이 다 찼으면 쇠뇌 몫은 활로 돌린다 (쇠뇌는 활 몫에서 떼어 온 것 — armymix.mixOf) · 장정 마을이 없으면 장창 몫은 창으로
     const xb = goal.find(([k]) => k === 'crossbow')
     if (xb !== undefined && !ok.some(([k]) => k === 'crossbow')) ok = ok.map(([k, w]) => [k, k === 'bow' ? w + xb[1] : w] as const)
@@ -780,7 +783,7 @@ function arms(r: Realm, faction: string): Order[] {
   return []
 }
 
-const ARM_ORDER: readonly UnitKind[] = ['bow', 'spear', 'shield', 'pike', 'horse', 'crossbow', 'boat']
+const ARM_ORDER: readonly UnitKind[] = ['bow', 'spear', 'shield', 'pike', 'horse', 'crossbow', 'boat', 'axe']
 
 
 /**

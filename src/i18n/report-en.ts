@@ -172,7 +172,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       if (line.faction !== viewer) return null
       if (line.army !== undefined) {
         const a = before.armies[line.army] ?? after.armies[line.army]
-        return a === undefined ? null : `${H(line.hero)} took command of ${menN(mix(a.mix))} troops at ${N(a.at)} without being asked.`
+        return a === undefined ? null : `${H(line.hero)} took command of ${menN(line.men ?? mix(a.mix))} troops at ${N(a.at)} on their own.`
       }
       if (line.node === undefined) return null
       return line.far === true ? t('rpt.govFar', { name: H(line.hero), node: N(line.node), n: P.realm.escortMen }) : t('rpt.govHere', { name: H(line.hero), node: N(line.node) })
@@ -514,7 +514,7 @@ type Nm = (id: string | undefined) => string
 type Hn = (id: string | null | undefined, or?: string) => string
 
 function battle(before: Realm, after: Realm, line: Line<'battle'>, viewer: string, A: (id: string) => string, F: Nm, N: (id: string) => string, H: Hn): string {
-  const weAtk = before.armies[line.attacker]?.faction === viewer
+  const weAtk = (line.atkFaction ?? before.armies[line.attacker]?.faction) === viewer // 이번 달 나눠 보낸 군대는 before 에 없다 (12-25)
   const nd = after.nodes[line.node]
   const walled = nd !== undefined && (nd.kind === 'fort' || nd.tags.includes('palisade') || nd.tags.includes('high'))
   const amb = line.ambush === 'success'

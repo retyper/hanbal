@@ -1,5 +1,12 @@
 import { HAPTICS } from '../../tune/params.ts'
 import { haptics } from '../haptics.ts'
+import { lang, t as tr } from '../../i18n/index.ts'
+
+/** 싸움 로고의 주소 — 대승은 다른 그림 · 영어 화면은 영어 그림. 판 끝 로고(game-win-*)는 영어 그림이 없어 null (글자로 쓴다) */
+function winLogoSrc(logo: string, great: boolean): string | null {
+  if (!logo.endsWith('/win-logo.png')) return lang() === 'en' ? null : logo
+  return logo.replace('win-logo.png', `${great ? 'great-' : ''}win-logo${lang() === 'en' ? '-en' : ''}.png`)
+}
 /**
  * 이겼다 · 졌다 — 화면 가운데 큰 글자가 쾅 박히고 금빛 불티가 낱낱이 튄다 (형 10-23: "승리하면 햅틱이랑 로고가 막 파방 하는 거랑 이펙트 튀는 거")
  *
@@ -34,8 +41,8 @@ const hash = (i: number, k: number): number => {
  */
 const warmed = new Map<string, HTMLImageElement>()
 export function warmWinLogos(logo: string): void {
-  for (const src of [logo, logo.replace('win-logo', 'great-win-logo')]) {
-    if (warmed.has(src)) continue
+  for (const src of [winLogoSrc(logo, false), winLogoSrc(logo, true)]) {
+    if (src === null || warmed.has(src)) continue
     const img = new Image()
     img.src = src
     img.decode?.().catch(() => { /* 못 풀면 그냥 늦게 뜬다 */ })
@@ -77,8 +84,10 @@ export function winFxHtml(word: string, sub: string, delay: number, lose = false
   }
   // 「승리」·「대승」 로고 그림이 있으면 글자 대신 — 금빛 붓글씨 + 청동 거울·맥궁 (형 10-23: "승리 로고 별도로")
   // 대승은 결이 전혀 다른 그림 — 찢긴 붉은 군기 위 먹빛 붓글씨 · 꽂힌 화살 · 북 (형 10-24: "메인 로고랑 전혀 달라야") · 같은 자리의 great-win-logo.png
-  const src = word === '대승' ? logo.replace('win-logo', 'great-win-logo') : logo
-  const face = logo !== '' && (word === '승리' || word === '대승') ? `<img class="wf-logo${word === '대승' ? ' great' : ''}" src="${src}" alt="${word}">` : `<b>${word}</b>`
+  // 영어 화면은 영어 로고로 (결과 판 battletally 와 같은 그림) — 낱말이 「승리·대승」이 아니라고 글자만 뜨던 것
+  const great = word === '대승' || word === tr('war.openwar.1'), plain = word === '승리' || word === tr('war.openwar.2')
+  const src = winLogoSrc(logo, great)
+  const face = logo !== '' && src !== null && (great || plain) ? `<img class="wf-logo${great ? ' great' : ''}" src="${src}" alt="${word}">` : `<b>${word}</b>`
   return h + `<div class="wf-word">${face}${sub !== '' ? `<span>${sub}</span>` : ''}</div></div>`
 }
 

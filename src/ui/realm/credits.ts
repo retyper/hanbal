@@ -1,10 +1,11 @@
 /**
  * 크레딧 — 만든 이 · 그림·영상·목소리 도구 · 효과음·음악 · 글꼴 · 도트 그림(LPC) · 오픈소스.
  * 첫 화면 「더 보기」의 크레딧 화면(openCredits)과, 나중에 엔딩에서 쓸 느린 두루마리(openCreditsRoll)가 같은 본문(creditsBodyHtml)을 쓴다.
- * 글은 모두 t() (ko · en). 효과음 출처는 public/realm/sfx/CREDITS.txt 를 불러와 늘 최신으로 — 파일의 저작자·허락·주소를 그대로 싣는다.
+ * 글은 모두 t() (ko · en). 효과음 출처는 public/realm/sfx/CREDITS.txt 를 불러와 늘 최신으로 — 저작자·허락·주소를 뽑아 싣는다(credits-sound.ts).
  * 공공누리·CC BY 는 출처 표시가 이용 조건이라 이 화면을 지우거나 줄이지 말 것 (형 10-23).
  */
 import { t } from '../../i18n/index.ts'
+import { creditTitle, creditWho, parseSoundCredits, type SoundCredit, type SoundSource } from './credits-sound.ts'
 import { DEVELOPER_NAME, STUDIO_NAME, STUDIO_URL } from '../../realm/studio.ts'
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string))
@@ -50,32 +51,28 @@ const row = (name: string, lic: string, who: string, link = ''): string =>
   `<div class="cr-row"><b>${esc(name)}</b>${lic !== '' ? `<span class="cr-lic">${esc(lic)}</span>` : ''}<span class="cr-who">${esc(who)}${link !== '' ? ` <a href="${esc(link)}" target="_blank" rel="noopener">${esc(t('credits.source'))}</a>` : ''}</span></div>`
 const h2 = (title: string, small = ''): string => `<h2>${esc(title)}${small !== '' ? `<small>${esc(small)}</small>` : ''}</h2>`
 
-/** sfx/CREDITS.txt → 묶음별 줄. 묶는 규칙과 이름 뽑기는 옛 credits.html 그대로 */
-function soundHtml(txt: string): string {
-  const rows = txt.split('\n').map((l) => l.trim()).filter((l) => l !== '' && !l.startsWith('#') && /^\S+\.(ogg|mp3|wav)\s/.test(l))
-    .map((l) => { const m = l.match(/^(\S+)\s+(.*)$/)!; return { file: m[1]!, desc: m[2]! } })
-  const GROUPS: readonly (readonly [string, string, (d: string) => boolean, number])[] = [
-    [t('credits.sound.gugak'), t('credits.lic.kogl1'), (d) => d.startsWith('국립국악원'), 2],
-    [t('credits.sound.gongu'), t('credits.lic.koglBy'), (d) => d.startsWith('공유마당'), 2],
-    [t('credits.sound.hyung'), t('credits.lic.checking'), (d) => d.startsWith('형이'), 0],
-    ['Freesound · OpenGameArt', 'CC0', () => true, 3],
+/** 이용허락 이름 — 공공누리만 말로 갈리고 나머지는 이름 그대로 */
+const licName = (l: SoundCredit['license']): string => (l === 'kogl1' ? t('credits.lic.kogl1Short') : l === 'Pixabay' ? 'Pixabay Content License' : l)
+
+/** sfx/CREDITS.txt → 출처 묶음별 줄 (제목 · 저작자 · 이용허락 · 주소 — 뽑는 규칙은 credits-sound.ts) */
+export function soundHtml(txt: string): string {
+  const { rows, unknown } = parseSoundCredits(txt)
+  const GROUPS: readonly (readonly [SoundSource, string, string])[] = [
+    ['gugak', t('credits.sound.gugak'), t('credits.lic.kogl1')],
+    ['gongu', t('credits.sound.gongu'), t('credits.lic.koglBy')],
+    ['free', 'Freesound · OpenGameArt · Kenney', 'CC0 · CC BY'],
+    ['soundbible', 'SoundBible', 'CC BY 3.0'],
+    ['pixabay', 'Pixabay', 'Pixabay Content License'],
+    ['gemini', t('credits.sound.gemini'), ''],
   ]
-  const used = new Set<{ file: string; desc: string }>()
   let h = ''
-  for (const [title, lic, test, whoAt] of GROUPS) {
-    const list = rows.filter((x) => !used.has(x) && test(x.desc))
+  for (const [src, title, lic] of GROUPS) {
+    const list = rows.filter((x) => x.source === src)
     if (list.length === 0) continue
-    list.forEach((x) => used.add(x))
-    h += h2(title, `${lic} · ${list.length}`)
-    for (const x of list) {
-      const parts = x.desc.split(' · ')
-      const url = (x.desc.match(/https?:\/\/\S+?(?=[\s)]|$)/) ?? [''])[0]!
-      const name = (x.desc.match(/「([^」]+)」|"([^"]+)"/)?.[1]) ?? (x.desc.match(/"([^"]+)"/)?.[1]) ?? parts[1] ?? x.file
-      const license = /공공누리/.test(x.desc) ? t('credits.lic.kogl1Short') : /CC BY/.test(x.desc) ? 'CC BY' : /CC0/.test(x.desc) ? 'CC0' : ''
-      const who = whoAt > 0 ? (parts[whoAt] ?? '') : ''
-      h += row(name, license, `${who}${who !== '' ? ' · ' : ''}${x.file}`, url)
-    }
+    h += h2(title, `${lic}${lic !== '' ? ' · ' : ''}${list.length}`)
+    for (const x of list) h += row(creditTitle(x.title), licName(x.license), creditWho(x.who), x.url)
   }
+  if (unknown > 0) h += h2(t('credits.sound.hyung'), `${t('credits.lic.checking')} · ${unknown}`)
   return h
 }
 
@@ -94,7 +91,7 @@ export async function creditsBodyHtml(base: string): Promise<string> {
     + `<section>${h2(t('credits.sound'))}<p class="cr-lead">${esc(t('credits.sound.lead'))}</p>${sound}`
     + `<p class="cr-note">${esc(t('credits.sound.kogl'))}</p></section>`
     + `<section>${h2(t('credits.terrain'))}`
-    + row('국사편찬위원회 역사지리정보DB', '공공누리 제1유형', '1910년 5월 행정구역 GIS를 가공해 주요 간척 지역의 매립 전 해안과 섬을 표현했습니다.', 'https://hgis.history.go.kr/pro_g1/dataset.do')
+    + row(t('credits.terrain.hgis'), t('credits.lic.kogl1'), t('credits.terrain.hgisUse'), 'https://hgis.history.go.kr/pro_g1/dataset.do')
     + row('ESA WorldCover 2021 v200', 'CC BY 4.0', '© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021), processed by ESA WorldCover consortium. Adapted for the campaign and world maps.', 'https://esa-worldcover.org/en/data-access')
     + row('Mapzen Terrain Tiles', '', 'Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. ETOPO1 courtesy of NOAA. Relief shading adapted for the campaign and world maps.', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md') + '</section>'
     + `<section>${h2(t('credits.fonts'))}${FONTS.map(([n, lic, who, url, use]) => row(n, lic, `${who} · ${t(use)}`, url)).join('')}</section>`

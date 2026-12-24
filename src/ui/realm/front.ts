@@ -23,7 +23,7 @@ import { seasonOf, yearOf } from '../../realm/calendar.ts'
 import { lazyTable, t, t as tr, tk } from '../../i18n/index.ts'
 import { lang } from '../../i18n/lang.ts'
 import { UNIT_NAME as UNIT_NAME_KO, battleName, dateLabel, josa, seasonLabel } from '../../realm/data/prose.ts'
-import { nameTable } from '../../i18n/names.ts'
+import { nameTable, tnFrom } from '../../i18n/names.ts'
 import type { Realm, RegionId, ReportLine } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { suzerainOpen } from '../../realm/suzerain.ts'
@@ -682,7 +682,8 @@ export function chronicleOf(k: FrontKit, r: Realm, history: History): { events: 
         if (ourWin) {
           const sneak = weAtk && l.ambush === 'success'
           const img = caught.length > 0 ? `${k.art}event/event-capture.jpg`
-            : l.via === 'sea' || r.nodes[l.node]?.kind === 'port' ? FILM(k, 'film-win-sea')
+            // 배 싸움 그림은 배로 싸운 판에만 — 포구라도 뭍에서 목책을 친 판에 바다 그림이 떴다 (미추홀 · 12-25)
+            : l.via === 'sea' ? FILM(k, 'film-win-sea')
             : sneak && l.approach === 'night' ? FILM(k, 'film-win-night')
             : l.via === 'ford' || l.via === 'reeds' || l.via === 'mudflat' ? FILM(k, 'film-win-ford')
             : seasonOf(r, s) === 'winter' ? FILM(k, 'film-win-winter')
@@ -782,7 +783,7 @@ export function endingHtml(k: FrontKit, r: Realm, history: History, keep = '', f
   h += `<p class="mute">${k.emblem(me, 'cem')}${k.esc(name(me))} · ${k.esc(seasonLabel(r, r.outcome?.season ?? r.season))}${win ? '' : t('end.over')}</p>`
   // 칭호 도장 — 이긴 길마다 옛 임금 하나, 진 판은 비류 (회의 결정 META §7-1). 네모난 붉은 도장 — 둥근 것은 쓰지 않는다
   const tt = titleOf(r)
-  if (tt !== null) h += `<div class="seal${win ? '' : ' lost'}"><b>${k.esc(tt.name)}</b><span>${k.esc(tt.line)}</span></div>`
+  if (tt !== null) h += `<div class="seal${win ? '' : ' lost'}"><b>${k.esc(tnFrom('endTitle', tt.name, tt.name))}</b><span>${k.esc(tnFrom('endTitleLine', tt.name, tt.line))}</span></div>`
   h += `<div class="stats"><span><b>${years}</b>${t('end.yearsU')}</span><span><b>${capsHeld(r, me)}</b>${t('end.capsU')}</span><span><b>${won}</b>${t('end.wonU')}</span><span><b>${lost}</b>${t('end.lostU')}</span>`
   // 0 은 안 보인다 — 꼭대기에서 「얻은 장수 0」이 바람을 뺐다 (긴급 위원회 11-04 · evidence c08-03)
   h += `${r.known !== undefined && found > 0 ? `<span><b>${found}</b>${t('end.foundU')}</span>` : ''}${heroes > 0 ? `<span><b>${heroes}</b>${t('end.heroesU')}</span>` : ''}</div>`
@@ -797,21 +798,23 @@ export function endingHtml(k: FrontKit, r: Realm, history: History, keep = '', f
   const nextCh = win && ch !== undefined ? CHAPTERS.find((c) => c.n === ch.n + 1 && c.region !== null && !demoLocked(c.region)) : undefined
   if (win && ch !== undefined) h += `<blockquote class="srcline">${k.esc(ch.source)}</blockquote>`
   // 단추 — 큰 것(다음 장 · 새 게임) 한 줄씩, 작은 것은 두 칸씩 · 기록 내보내기 같은 것은 맨 밑에 작게
-  h += `<div class="btns endbtns"><div class="ebmain">`
+  // 큰 단추는 화면 아래에 붙박이로 — 굴려야 보였다 (12-25 · 하단 완료 단추)
+  let main = ''
   // 튜토리얼 다음도 캠페인 1장이다 (형 12-22 허락 · 11-04 에는 1:1 판이었다: 쇠의 바다는 첫 한 시간에 생포가 거의 안 온다 · FIRST-HOUR-20261122 끝 절)
-  if (DEMO && win && region !== 'tutorial') h += `<p class="demoend">${t('end.demo')}</p>`
-  if (nextCh !== undefined) h += `<button class="btn pri nextch" data-act="fr-board" data-v="${nextCh.region}">${t('end.nextCh', { tag: chapterTag(nextCh.n), name: k.esc(nextCh.name) })}</button>`
+  if (DEMO && win && region !== 'tutorial') main += `<p class="demoend">${t('end.demo')}</p>`
+  if (nextCh !== undefined) main += `<button class="btn pri nextch" data-act="fr-board" data-v="${nextCh.region}">${t('end.nextCh', { tag: chapterTag(nextCh.n), name: k.esc(nextCh.name) })}</button>`
   // 새 게임이 맨 앞 — 무한 모드는 하고 싶은 사람만 고르는 곁길 (형 10-24: "무한모드를 1번 선택하게 되면 안 돼")
-  h += `<button class="btn${nextCh !== undefined ? '' : ' pri'}" data-act="fr-new">${t('title.new')}</button></div><div class="ebsub">`
+  main += `<button class="btn${nextCh !== undefined ? '' : ' pri'}" data-act="fr-new">${t('title.new')}</button>`
+  h += `<div class="btns endbtns"><div class="ebsub">`
   h += `<button class="btn" data-act="fr-again">${k.esc(t('end.again', { me: name(me) }))}</button><button class="btn" data-act="fr-look">${t('end.look')}</button>`
   if (win && !all) h += `<button class="btn wide2" data-act="fr-endless">${t('end.endless')}<small>${t('end.endlessSub')}</small></button>`
-  return h + `</div></div>${foot !== '' ? `<div class="efoot">${foot}</div>` : ''}</div></div>`
+  return h + `</div></div>${foot !== '' ? `<div class="efoot">${foot}</div>` : ''}</div><div class="endbtns enddock" style="--n:${shots.length + 1}"><div class="ebmain">${main}</div></div></div>`
 }
 
 export const FRONT_CSS = `
-.ap .front .demoend { margin: 10px 0 4px; padding: 10px 14px; border: 1px solid #c9a45a88; border-radius: 6px; background: #1d150c; color: #f0dca8; font-size: 15px; line-height: 1.5; text-align: center; }
+.ap :is(.front, .front-end) .demoend { margin: 10px 0 4px; padding: 10px 14px; border: 1px solid #c9a45a88; border-radius: 6px; background: #1d150c; color: #f0dca8; font-size: 15px; line-height: 1.5; text-align: center; }
 /* 장을 이긴 끝 화면 — 사서의 한 줄 · 다음 장 */
-.ap .front .srcline { max-width: 520px; margin: 10px auto 4px; padding: 8px 14px; border-left: 3px solid #c9a45a; color: #e8dcc0; font-family: var(--display); font-size: 15px; line-height: 1.6; background: #1a140ccc; border-radius: 0 10px 10px 0; text-align: left; }
+.ap :is(.front, .front-end) .srcline { max-width: 520px; margin: 10px auto 4px; padding: 8px 14px; border-left: 3px solid #c9a45a; color: #e8dcc0; font-family: var(--display); font-size: 15px; line-height: 1.6; background: #1a140ccc; border-radius: 0 10px 10px 0; text-align: left; }
 .ap .front .btn.nextch { font-size: 16px; padding: 10px 18px; }
 /* 깬 장 */
 /* 깬 장 — 청동 휘장 그림 (형 11-01: "클리어한 휘장은 어설프게 css 로 만들지 말고 제대로 이미지로") · 단계따라 구리 → 은 → 금 → 붉은 금 (unlock.badgeRank) */
@@ -819,10 +822,10 @@ export const FRONT_CSS = `
 @keyframes clrin { from { opacity: 0; transform: scale(1.6) rotate(-12deg); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ap .front .bcard .cleared { animation: none; } }
 /* 칭호 도장 — 붉은 네모 낙관 */
-.ap .front .seal { display: flex; align-items: center; gap: 12px; margin: 8px auto 6px; max-width: 460px; }
-.ap .front .seal b { flex: none; display: grid; place-items: center; min-width: 64px; height: 64px; padding: 0 8px; border: 3px solid #c0392b; border-radius: 6px; color: #e04a3a; font-family: var(--display); font-size: 26px; transform: rotate(-4deg); box-shadow: inset 0 0 0 2px #c0392b55; background: #2a0f0a66; }
-.ap .front .seal.lost b { filter: grayscale(.5); opacity: .85; }
-.ap .front .seal span { color: #e8dcc0; font-size: 13.5px; line-height: 1.5; text-align: left; }
+.ap :is(.front, .front-end) .seal { display: flex; align-items: center; gap: 12px; margin: 8px auto 6px; max-width: 460px; }
+.ap :is(.front, .front-end) .seal b { flex: none; display: grid; place-items: center; min-width: 64px; height: 64px; padding: 0 8px; border: 3px solid #c0392b; border-radius: 6px; color: #e04a3a; font-family: var(--display); font-size: 26px; transform: rotate(-4deg); box-shadow: inset 0 0 0 2px #c0392b55; background: #2a0f0a66; }
+.ap :is(.front, .front-end) .seal.lost b { filter: grayscale(.5); opacity: .85; }
+.ap :is(.front, .front-end) .seal span { color: #e8dcc0; font-size: 13.5px; line-height: 1.5; text-align: left; }
 .ap .front { position: absolute; inset: 0; overflow-y: auto; z-index: 5; background: #101318; color: var(--ink); }
 /* 머리(‹ 돌아가기)는 위에 붙어 있다 — 영웅전처럼 긴 판을 한참 내리면 돌아갈 단추가 저 위에 있었다 (막무가내 로봇 10-27) · 바탕은 옆으로 끝까지 */
 /* 띠는 화면 폭 그대로 깔고 안쪽만 980px 로 모은다 — 예전엔 100vmax 그림자 + clip-path 로 양옆을 칠했더니 폰에서 띠 위 단추(‹ 처음으로)가 안 보였다 (형 10-28) */
@@ -855,7 +858,7 @@ export const FRONT_CSS = `
 @media (orientation: portrait) and (prefers-reduced-motion: reduce) { .ap .front.title .kv { animation: none; background-position: 50% 50%; } }
 /* 로고는 화면 위쪽 가운데에 크게, 단추는 아래에 널찍하게 (형 10-23: "로고랑 아이콘은 좀 더 크게, 화면 중상단 쯤 · UI 들이 너무 붙어 있음") */
 .ap .front.title .tv { position: relative; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;
-  padding: calc(9vh + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom)); max-width: 640px; width: 100%; box-sizing: border-box; animation: tv 1.4s .3s ease-out both; }
+  padding: calc(9vh + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom)); max-width: 640px; width: 100%; box-sizing: border-box; animation: tv 1.4s .3s ease-out backwards; } /* backwards — 끝난 뒤에도 움직임을 쥐고 있으면(both) 그 안의 「더 보기」 판이 화면이 아니라 이 칸에 묶이고 로고 밑에 깔렸다 (12-25) */
 @keyframes tv { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 /* 로고 — 문장(청동 거울·맥궁) 위에 붓글씨 이름. 금빛 그러데이션 글자 + 어두운 테 · 문장은 숨 쉬듯 빛난다 */
 .ap .front.title .logo { position: relative; display: flex; flex-direction: column; align-items: center; margin-bottom: 2px; }
@@ -898,6 +901,13 @@ export const FRONT_CSS = `
 .ap .front .fmore .fmh { color: var(--gold); font-size: 17px; }
 .ap .front .fmore .fmpan .fine { flex-direction: column; align-items: stretch; width: 100%; gap: 8px; margin: 0; }
 .ap .front .fmore .fmpan .fine .btn, .ap .front .fmore .fmpan .fmx { justify-content: center; width: 100%; box-sizing: border-box; }
+/* PC 창 — 「더 보기」를 넓게 펴고 단추를 두 줄로: 로그인·닫기가 굴려야 나오던 것 (12-25) · 폰 가로(높이 500 아래)는 그대로 */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .ap .front .fmore .fmpan { width: 640px; max-height: 94vh; }
+  .ap .front .fmore .fmpan .gfxq, .ap .front .fmore .fmpan .volumes { width: 100%; box-sizing: border-box; margin: 0; }
+  .ap .front .fmore .fmpan .fine:not(.acctl) { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .ap .front .fmore .fmpan .volumes { gap: 2px; }
+}
 /* 첫 화면 단추는 모두 화면 폭의 3/5 로 같은 길이 (형 10-28) — 「더 보기」만 작게 */
 .ap .front.title .fbtns > .btn, .ap .front.title .fbtns > .cont { width: min(60vw, 560px); box-sizing: border-box; justify-content: center; }
 .ap .front.title .fbtns > .cont { justify-content: flex-start; }
@@ -958,6 +968,21 @@ export const FRONT_CSS = `
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .ap .front.title.nx .tv .fbtns { display: flex !important; width: 100%; }
+}
+/* 차림표는 그림(.kv) 위에 — 등장 움직임이 끝나면 제 층이 없어져 「더 보기」가 그림 밑에 깔린다. 판이 열리면 로고(z 2)보다도 위로 (12-25) */
+.ap .front.title .tv { z-index: 1; } .ap .front.title .tv:has(.fmore[open], .instc) { z-index: 3; }
+/* 1920x1080 PC — 차림표가 1280 때 크기 그대로라 구석에 작았다 (12-25) */
+@media (min-width: 1600px) and (min-height: 900px) {
+  .ap .front.title.nx > .nxl { width: min(44vw, 860px); }
+  .ap .front.title.nx .tv { width: 580px; }
+  .ap .front.title.nx .fbtns > .btn.btn { padding: 13px 20px 13px 44px; font-size: 24px; } /* .btn 두 번 — 표시 글꼴 규칙(uikit.ts)이 뒤에 온다 */
+  .ap .front.title.nx .fbtns > .btn.btn:is(:hover, :focus-visible) { padding-left: 52px; }
+  .ap .front.title.nx .fbtns > .btn::before { left: 18px; width: 10px; height: 10px; margin-top: -6px; }
+  .ap .front.title.nx .fbtns > .btn.btn.pri { font-size: 27px; }
+  .ap .front.title.nx .fbtns > .btn .ldn { font-size: 15px; }
+  .ap .front.title.nx .fbtns > .cont { padding: 12px 18px; gap: 16px; } .ap .front.title.nx .fbtns > .cont .cface { width: 72px; height: 72px; }
+  .ap .front .cont .ct b { font-size: 22px; } .ap .front .cont .ct :is(span, .chook) { font-size: 17px; } .ap .front .cont .ct small { font-size: 14px; } .ap .front .cont img.cem { width: 30px; height: 30px; }
+  .ap .front.title.nx .fmore > summary { padding: 9px 20px 9px 44px; font-size: 20px; }
 }
 @media (orientation: portrait) {
   .ap .front.title.nx > .nxl { position: absolute; left: 0; right: 0; top: max(4vh, env(safe-area-inset-top)); display: flex; justify-content: center; pointer-events: none; z-index: 2; }
@@ -1374,7 +1399,9 @@ export const FRONT_CSS = `
 .ap .front-end .gains { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
 .ap .front-end .gains > * { margin: 0; }
 /* 큰 단추(다음 · 새 게임)는 화면 아래 붙박이 — 승리 화면에서 「다음: 1:1」이 화면 밖(y=918)이었다 (긴급 위원회 11-04) */
-.ap .front-end .endbtns .ebmain { position: sticky; bottom: 0; z-index: 3; padding: 10px 0 calc(8px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(#0b0d1100, #0b0d11ee 30%); }
+.ap .front-end .enddock { position: sticky; bottom: 0; z-index: 7; margin: 0 !important; padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(#0b0d1100, #0b0d11 26%); animation: bkin .7s ease-out calc(var(--n) * (4.2s - .9s) + 1.2s) both; }
+.ap .front-end .enddock .ebmain { width: min(100%, 640px); margin: 0 auto; }
+@media (orientation: landscape) { .ap .front-end .enddock .ebmain:has(> .btn + .btn) { grid-template-columns: 1.4fr 1fr; } .ap .front-end .enddock .demoend { grid-column: 1 / -1; } }
 /* 나라 정하기 (12-07): 판 그림 위에 군주를 세우고 오른쪽에 결·칭호 · 시작 단추는 아래 붙박이 */
 .ap .front.detail.stage { overflow: hidden; background: #0b0a0a; }
 .ap .front.detail.stage::before { content: ''; position: absolute; inset: 0; background: var(--board-art) center 40% / cover; opacity: .85; }
@@ -1470,10 +1497,14 @@ export const FRONT_CSS = `
 /* 판 끝은 화면 전체 — 카드가 아니다 (형 10-23: "창이 화면 전체로 되어야 하는데 지금은 카드 팝업같이") */
 .ap .modal:has(.front-end) { padding: 0; background: #000; }
 .ap .mcard.front-end { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-image: none; border-radius: 0; background: #0b0d10;
-  padding: 0 0 calc(24px + env(safe-area-inset-bottom)); }
+  padding: 0; }
 .ap .front-end .after { max-width: 640px; margin: 0 auto; padding: 0 16px; }
 .ap .front-end .btns .btn small { display: block; font-size: 11px; font-weight: 500; opacity: .85; }
-.ap .front-end .clg.film { --film: ${FILM_S}s; position: relative; height: 74dvh; min-height: 300px; margin: 0 0 8px; overflow: hidden; background: #000; container-type: size; }
+.ap .front-end .clg.film { --film: ${FILM_S}s; position: relative; height: 74dvh; min-height: 300px; margin: 0 0 8px; overflow: hidden; background: #000; container-type: size;
+  /* 그림이 도는 동안은 화면 끝까지 · 다 돌면 줄어 아래 글과 단추가 올라온다 (아래가 빈 검은 띠로 남았다 · 12-25) */
+  animation: endfilm .8s cubic-bezier(.3, .7, .3, 1) calc(var(--n) * (4.2s - .9s) + 1.2s) backwards; }
+@keyframes endfilm { from { height: 100dvh; } }
+.ap .mcard.front-end { scrollbar-width: none; } .ap .mcard.front-end::-webkit-scrollbar { display: none; }
 /* 영화관 띠 — 가로 그림을 16:9 띠 안에 통째로 · 세로 폰이면 위아래가 검고 자막은 아래 검은 띠에 (형 11-12) */
 .ap .front-end .cp .cpband { position: absolute; inset: 0; margin: auto; width: min(100cqw, calc(100cqh * 16 / 9)); height: min(100cqh, calc(100cqw * 9 / 16)); overflow: hidden; }
 @media (orientation: portrait) { .ap .front-end .clg.film { height: 62dvh; } }
@@ -1506,9 +1537,11 @@ export const FRONT_CSS = `
 /* 자막은 그림 띠 폭 안에서 · 낱말 중간에서 안 끊고 줄을 고르게 (형 12-10 스크린샷: 마지막 장 제목이 그림 밖으로 나가고 「승리」 깃발 위를 지나갔다) */
 .ap .front-end .cp figcaption { left: 50%; right: auto; width: min(100cqw, calc(100cqh * 16 / 9)); box-sizing: border-box; transform: translateX(-50%); word-break: keep-all; text-wrap: balance; }
 .ap .front-end .cp figcaption :is(b, span) { max-width: 100%; }
-/* 판 끝 「승리」 깃발은 띠 위쪽에 — 가운데에 크게 박히면 아래 자막과 겹쳤다 */
-.ap .front-end .clg .winfx { align-items: flex-start; padding-top: 9cqh; box-sizing: border-box; }
-.ap .front-end .clg .winfx .wf-word .wf-logo { max-height: 50cqh; }
+/* 12-25 위쪽은 마지막 그림의 얼굴 자리였다 — 어둡게 비워 둔 아래 셋째 단, 제목 바로 위로 · 작게 */
+.ap .front-end .clg .winfx { align-items: flex-end; padding-bottom: 30cqh; box-sizing: border-box; }
+.ap .front-end .clg .winfx::before { background: radial-gradient(ellipse 42% 18% at 50% 60%, #0009, #0004 60%, #0000 85%); }
+.ap .front-end .clg .winfx .wf-word .wf-logo { max-height: 26cqh; }
+.ap .front-end .clg .winfx .wf-word b { font-size: min(20cqh, 18cqw); line-height: .9; }
 .ap .front-end .after .mute img.cem { width: 26px; height: 26px; margin-right: 6px; vertical-align: middle; } /* 끝 화면은 .front 밖이라 .front img.cem(22px)이 안 걸려 문장이 그림 크기(100px)로 떠 글과 겹쳤다 */
 .ap .front-end .clg .skip { position: absolute; right: 10px; top: 9%; z-index: 4; font-size: 11px; color: #ffffff80; }
 .ap .front-end .after { animation: bkin .7s ease-out calc(var(--n) * (4.2s - .9s) + 1.2s) both; }
@@ -1518,8 +1551,8 @@ export const FRONT_CSS = `
 @keyframes cplast { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
 .ap .modal.fast .front-end .cp:not(.last) { display: none; }
 .ap .modal.fast .front-end .clg .skip { display: none; }
-.ap .modal.fast .front-end .cp, .ap .modal.fast .front-end .after { animation-delay: 0s !important; animation-duration: .01s !important; }
-@media (prefers-reduced-motion: reduce) { .ap .front-end .cp, .ap .front-end .after { animation-delay: 0s !important; animation-duration: .01s !important; } }
+.ap .modal.fast .front-end .cp, .ap .modal.fast .front-end .clg.film, .ap .modal.fast .front-end .enddock, .ap .modal.fast .front-end .after { animation-delay: 0s !important; animation-duration: .01s !important; }
+@media (prefers-reduced-motion: reduce) { .ap .front-end .cp, .ap .front-end .clg.film, .ap .front-end .enddock, .ap .front-end .after { animation-delay: 0s !important; animation-duration: .01s !important; } }
 .ap .front-end .chron p { margin: 3px 0; font-size: 13px; } .ap .front-end .chron p.big { color: #f3d48a; } .ap .front-end .chron i { font-style: normal; color: #8f8778; margin-right: 6px; }
 .ap .lookbar { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 40; display: flex; gap: 8px; align-items: center;
   padding: 6px 10px; border-radius: 12px; background: #17110ce8; border: 1px solid #8a7040; font-size: 13px; }

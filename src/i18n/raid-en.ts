@@ -145,7 +145,7 @@ export const RAID_EN: Readonly<Record<string, string>> = {
 export const RAID_MSG_EN: readonly (readonly [RegExp, string])[] = [
   [/^(.+)의 출전 · 첫 조합을 향해$/, '$1 deploys · On to the first combo'],
   [/^출전 · 첫 조합을 향해$/, 'Deploy · On to the first combo'],
-  [/^선봉에 서기 · 전위대장 3명을 돌파하라$/, 'Vanguard · Break through 3 captains'],
+  [/^선봉에 서기 · 전위대장 3명을 돌파하라$/, 'Vanguard · Defeat 3 captains'],
   [/^비기 강화 · (.+)$/, 'Ultimate up · $1'],
   [/^조합 강화 · (.+) (\d+)단계$/, 'Combo up · $1 Lv $2'],
   [/^조합 개방 · (.+)$/, 'Combo unlocked · $1'],

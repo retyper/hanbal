@@ -32,7 +32,7 @@ export interface FlagsHandlers {
 }
 /** 시험판(?mvp)의 장수 기술 단추 하나 — frac 은 남은 쿨타임 몫(0~1) · sec 은 남은 초 */
 /** passive: 누르는 단추가 아니라 저절로 걸리는 것의 표시 (버팀 · on 은 걸려 있는 동안 · used 는 이미 씀) */
-export interface HeroBtn { icon: string; label: string; frac: number; sec: number; passive?: 'wait' | 'on' | 'used' }
+export interface HeroBtn { icon: string; label: string; frac: number; sec: number; passive?: 'wait' | 'on' | 'used'; /** 이 장수에게 없는 기술 — 칸을 안 그린다 */ none?: true }
 export type Tone = 'ok' | 'why'
 /** 아래 띠가 알아야 하는 바깥 사정 — cmd: 앞줄·활·기병이 지금 고른 명령 번호(알아서면 -1) · sentGroup: 무리를 한 번이라도 보냈는가 · touch: 손으로 쓰는 화면인가 */
 /** big: 앞줄이 지금 고른 명령 번호(0 돌격 · 1 방진 · 없으면 -1) · aiming: 찍는 중인 큰 수 번호(2 화살비 · 3 옆치기 · 아니면 -1) */
@@ -64,7 +64,8 @@ const CSS = `
 #fd-strip>*{pointer-events:auto}
 .fd-cells{display:flex;gap:6px}
 .fd-slot{position:relative}
-.fd-cell img.fd-waver{position:absolute;left:2px;bottom:2px;width:19px;height:19px;filter:drop-shadow(0 1px 2px #13100d)}
+#field .fd-unit-art{position:relative}
+#field.field-mvp .fd-slot .fd-cell .fd-unit-art img.fd-waver{position:absolute;left:-10px;bottom:0;width:17px;height:17px;margin:0;filter:drop-shadow(0 1px 2px #13100d)}
 .fd-cell{position:relative;width:84px;min-height:var(--fd-bar,64px);box-sizing:border-box;font:inherit;color:#f3ecd8;background:#0b1a2ecc;border:2px solid color-mix(in srgb,var(--fd-side-0) 55%,transparent);border-radius:10px;padding:4px 4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1px;transition:transform .08s,border-color .08s}
 .fd-cell:active{transform:scale(1.12)}
 .fd-cell img{width:30px;height:30px;object-fit:contain;display:block}
@@ -161,7 +162,8 @@ export function lineSvg(i: number, front = ''): string {
   const dots = LINE_DOTS[i] ?? LINE_DOTS[0]!
   return `<svg viewBox="0 0 60 42" aria-hidden="true">${dots.map(d => `<circle cx="${d[0]}" cy="${d[1]}" r="${d[2] === 0 ? 3.2 : 2.8}" fill="${front !== '' && d[2] === 0 ? front : LINE_COLORS[d[2]]}"/>`).join('')}</svg>`
 }
-export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): FlagsView {
+/** labLink — 시험장(lab.html)으로 가는 「상황별 전투」 길. 본편 틀 안에서 누르면 그 틀이 시험장으로 바뀌어 하던 전투가 사라진다 — 본편이 연 전장에서는 끈다 */
+export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers, labLink = true): FlagsView {
   let lineKey = ''
   const lowScreen = matchMedia('(max-height: 500px)')
   const style = document.createElement('style')
@@ -194,7 +196,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
   const cells = strip.querySelector('.fd-cells') as HTMLDivElement
   const go = strip.querySelector('.fd-go') as HTMLButtonElement
   const practice = document.createElement('a')
-  if (document.documentElement.dataset['lab'] !== '1') {
+  if (labLink && document.documentElement.dataset['lab'] !== '1') {
     practice.className = 'fd-practice'
     practice.textContent = t('lab.practice')
     const url = new URL('./lab.html', location.href)
@@ -291,7 +293,7 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
         const on = ui.sel.includes(g)
         const name = m.rule === 'sea' ? t(('field.sea.g.' + g) as Key) : g === 0 && militia ? t('lab.kind.militia') : mvp && (g === 2 || g === 4 || g === 5) ? t(`field.mvp.g.${g}` as Key) : t(`field.g.${g === 4 ? 2 : g}` as Key)
         const kb = mvp ? mvpGroupKey(g) : firstKeyLabel(CELL_ACTION[g]!)
-        html += `<div class="fd-slot"><button class="fd-cell${on ? ' on' : ''}${live ? '' : ' no'}" type="button" data-act="cell" data-g="${g}" aria-pressed="${on}" aria-label="${name}"><i class="fd-kb">${kb}</i><span class="fd-unit-art">${img(m.rule === 'sea' ? FLEET_ICON[g]! : g === 0 && militia ? 'icon/unit-militia.png' : (g === 5 ? lateIcon(m) : CELL_ICON[g === 4 ? 2 : g])!)}</span><b>${name}</b>${mvp && g !== 3 ? `<u class="fd-men">${menN(Number(men[k]))}</u>` : ''}${wavering[k] ? `<img class="fd-waver" src="${base}icon/status-morale-down.png" alt="${t('field.morale.wavering')}">` : ''}<em class="fd-ck">✓</em></button></div>`
+        html += `<div class="fd-slot"><button class="fd-cell${on ? ' on' : ''}${live ? '' : ' no'}" type="button" data-act="cell" data-g="${g}" aria-pressed="${on}" aria-label="${name}"><i class="fd-kb">${kb}</i><span class="fd-unit-art">${img(m.rule === 'sea' ? FLEET_ICON[g]! : g === 0 && militia ? 'icon/unit-militia.png' : (g === 5 ? lateIcon(m) : CELL_ICON[g === 4 ? 2 : g])!)}${wavering[k] ? `<img class="fd-waver" src="${base}icon/status-morale-down.png" alt="${t('field.morale.wavering')}">` : ''}</span><b>${name}</b>${mvp && g !== 3 ? `<u class="fd-men">${menN(Number(men[k]))}</u>` : ''}<em class="fd-ck">✓</em></button></div>`
       })
       cells.innerHTML = html
       big.hidden = !bigOn
@@ -300,7 +302,8 @@ export function mountFlags(root: HTMLElement, base: string, h: FlagsHandlers): F
       const opt = (name: string, i: number, key: number): string => `<button class="fd-opt${offWhy(i) !== undefined ? ' no' : ''}${i === DIRECT_ART && c.direct ? ' on' : ''}${(i < 2 && c.front === i) || (i === OPEN_PATH_ART && c.front === 2) || (i === 2 && c.volley) || (i === 3 && c.flank) || c.aiming === i ? ' on' : ''}" type="button" data-act="big" data-i="${i}" data-n="${name}"${offWhy(i) !== undefined ? ' aria-disabled="true"' : ''} title="${offWhy(i) ?? t(`field.big.${name}` as Key)}"><i>${cap(key)}</i>${icon(cmdIcon(name))}<span>${t(`war.cmdName.${name}` as Key)}</span></button>`
       // 시험판: 머리에 고른 무리 그림 하나 · 그 무리의 큰 수만 Z X 차례로
       // 장수 칸: 기술 셋을 Z X C 로 (쿨타임은 단추 위 어두운 몫과 남은 초)
-      const hb = (b: HeroBtn, k: number): string => b.passive !== undefined ? `<span class="fd-opt fd-passive fd-pv-${b.passive}" title="${t('field.mvp.stand.tip')}"><i>${t('field.mvp.stand.auto')}</i>${b.icon === '' ? '' : icon(b.icon)}<span>${b.label}</span>${b.passive === 'on' ? `<s class="fd-cds">${b.sec}</s>` : ''}</span>` : `<button class="fd-opt${b.frac > 0 ? ' cooling' : ''}" type="button" data-act="hero" data-i="${k}"><i>${cap(k)}</i>${b.icon === '' ? '' : icon(b.icon)}<span>${b.label}</span>${b.frac > 0 ? `<b class="fd-cd" style="height:${Math.round(b.frac * 100)}%"></b><s class="fd-cds">${b.sec}</s>` : ''}</button>`
+      // 장수에게 없는 기술(비기 없음)은 칸을 아예 안 그린다 — 자리 번호 k 는 그대로라 키가 밀리지 않는다
+      const hb = (b: HeroBtn, k: number): string => b.none === true ? '' : b.passive !== undefined ? `<span class="fd-opt fd-passive fd-pv-${b.passive}" title="${t('field.mvp.stand.tip')}"><i>${t('field.mvp.stand.auto')}</i>${b.icon === '' ? '' : icon(b.icon)}<span>${b.label}</span>${b.passive === 'on' ? `<s class="fd-cds">${b.sec}</s>` : ''}</span>` : `<button class="fd-opt${b.frac > 0 ? ' cooling' : ''}" type="button" data-act="hero" data-i="${k}"><i>${cap(k)}</i>${b.icon === '' ? '' : icon(b.icon)}<span>${b.label}</span>${b.frac > 0 ? `<b class="fd-cd" style="height:${Math.round(b.frac * 100)}%"></b><s class="fd-cds">${b.sec}</s>` : ''}</button>`
       if (mvp && c.cmdG === 3 && c.heroBtns !== undefined && ui.phase !== 'end' && m.end === null) { big.hidden = false; big.innerHTML = `<span class="fd-bighead">${img(m.rule === 'sea' ? FLEET_ICON[3]! : CELL_ICON[3]!)}</span>` + c.heroBtns.map(hb).join('') }
       else if (mvp) big.innerHTML = !bigOn || mine === undefined ? '' : `<span class="fd-bighead">${img(m.rule === 'sea' ? FLEET_ICON[c.cmdG!]! : CELL_ICON[c.cmdG!]!)}</span>` + mine.map((i, k) => opt(i === OPEN_PATH_ART ? 'open' : i === DIRECT_ART ? 'direct' : BIG_ARTS[i]!, i, k)).join('')
       else big.innerHTML = !bigOn ? '' : BIG_ARTS.map((name, i) => `<button class="fd-opt${(i < 2 && c.front === i) || (i === 2 && c.volley) || (i === 3 && c.flank) || c.aiming === i ? ' on' : ''}" type="button" data-act="big" data-i="${i}" data-n="${name}"><i>${firstKeyLabel(CMD_ACTION[i]!)}</i><img class="fd-who" src="${base}${CELL_ICON[BIG_WHO[i]!]!}" alt="">${icon(cmdIcon(name))}<span>${t(`war.cmdName.${name}` as Key)}</span></button>`).join('')

@@ -31,6 +31,9 @@ import { isOld } from '../../realm/age.ts'
 import { josa } from '../../realm/data/prose.ts'
 import { hasTrait } from '../../realm/heroes.ts'
 import type { Hero } from '../../realm/types.ts'
+import { SAYS_EN, TONE_EN, VOLUNTEER_ASK_EN, VOLUNTEER_EN } from '../../i18n/council-en.ts'
+import { lang } from '../../i18n/lang.ts'
+import { rn } from '../../i18n/roman.ts'
 import { voiceKind, type VoiceKind } from './voice.ts'
 
 export type Move =
@@ -979,18 +982,22 @@ export const OLD_ASK: { readonly leads: readonly string[]; readonly lead: readon
 /** 이 장수가 나설 때의 끝말 — 늙은 장수 결이고 정말 늙었으면 OLD_ASK */
 export function askOf(h: Hero): { readonly leads: readonly string[]; readonly lead: readonly string[] } {
   const k = voiceKind(h)
+  if (lang() === 'en') return VOLUNTEER_ASK_EN[TONE_EN[k]]
   return k === 'm-elder' && isOld(h) ? OLD_ASK : VOLUNTEER_ASK[k]
 }
+
+/** 특성으로 나서는 말의 머리 — 지금 말로 */
+export const introOf = (v: (typeof VOLUNTEER)[number]): readonly string[] => (lang() === 'en' ? VOLUNTEER_EN[v.ap] : v.intro)
 
 /** 조사 짝 — {이름|은} 의 '은' 이 무엇과 짝인가 (으로는 · 이면 은 앞 조사를 받침으로 가른다) */
 const PAIR: Readonly<Record<string, readonly [string, string]>> = {
   은: ['은', '는'], 이: ['이', '가'], 을: ['을', '를'], 으로: ['으로', '로'], 과: ['과', '와'], 으로는: ['으로는', '로는'], 이면: ['이면', '면'],
 }
 
-/** 말 틀을 채운다 — {이름} · {이름|조사} */
+/** 말 틀을 채운다 — {이름} · {이름|조사} · 영어 화면이면 나라·고을·장수 이름을 로마자로 */
 export function fill(t: string, v: Readonly<Record<string, string>>): string {
   return t.replace(/\{(\w+)(?:\|([^}]+))?\}/g, (_, k: string, p: string | undefined) => {
-    const w = v[k] ?? ''
+    const w = rn(v[k] ?? '')
     if (p === undefined) return w
     const pr = PAIR[p]
     return pr === undefined ? w + p : josa(w, pr[0], pr[1])
@@ -1022,6 +1029,11 @@ export function sageuk(s: string): string {
 
 /** 이 장수가 이 처지에서 할 말 — 결의 말과 특성의 말 가운데 하나 (특성 말은 두 번 넣어 더 자주) */
 export function sayOf(h: Hero, move: Move, v: Readonly<Record<string, string>>, season: number): string {
+  if (lang() === 'en') {
+    const en = SAYS_EN[TONE_EN[voiceKind(h)]][move]
+    const s = fill(en[pickIdx(`${h.id}:${move}:${season}`, en.length)]!, v)
+    return s.replace(/([.!?]\s+|^)([a-z])/g, (_, a: string, c: string) => a + c.toUpperCase()) // 자리표가 문장 머리에 오면 큰 글자로
+  }
   const pool: string[] = [...SAYS[voiceKind(h)][move]]
   if (isOld(h)) pool.push(...(OLD_SAYS[move] ?? []))
   for (const t of h.traits) {

@@ -20,7 +20,7 @@ import { turnsLabel, turnWord } from '../../realm/data/prose.ts'
 import { blockedWhy, isMonsoon, seasonOf, seasons } from '../../realm/calendar.ts'
 import { relationOf } from '../../realm/diplomacy.ts'
 import { met } from '../../realm/discovery.ts'
-import { movesOf, type ApproachMove, type Move } from '../../realm/estimate.ts'
+import { movesSeen as movesOf, type ApproachMove, type Move } from '../../realm/estimate.ts'
 import { hasTrait, isAway, isRuler } from '../../realm/heroes.ts'
 import { foeAlliesWhenStruck, lastBattleVs } from '../../realm/memory.ts'
 import { forceOf, marchTurns, otherEnd } from '../../realm/season.ts'
@@ -28,7 +28,7 @@ import type { Approach, Army, Hero, Order, Realm } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { councilFact, grainSeen, heroRouteFact, heroSplitFact, lostLast, nationRouteFacts, nationSplitFact, plotFact, whenSaid, type RouteFact } from './council-recall.ts'
 import { schemeSay, type Scheme } from './council-schemes.ts'
-import { askOf, fill, pickIdx, sageuk, sayOf, VOLUNTEER, type Move as SayMove } from './council-says.ts'
+import { askOf, fill, introOf, pickIdx, sageuk, sayOf, VOLUNTEER, type Move as SayMove } from './council-says.ts'
 import { voiceKind } from './voice.ts'
 import { lazyList, lazyTable, lazyTree, t as tr, type Key } from '../../i18n/index.ts'
 
@@ -459,7 +459,8 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
       const leads = h.id === a.hero
       if (!leads && !ctx.canLead(h.id)) continue
       const ask = askOf(h)[leads ? 'leads' : 'lead']
-      const line = sageuk(`${vol.intro[pickIdx(`${h.id}:vol:${r.season}`, vol.intro.length)]} ${fill(ask[pickIdx(`${h.id}:ask:${r.season}`, ask.length)]!, { ap: AP_NAME[vol.ap], there })}`)
+      const intro = introOf(vol)
+      const line = sageuk(`${intro[pickIdx(`${h.id}:vol:${r.season}`, intro.length)]} ${fill(ask[pickIdx(`${h.id}:ask:${r.season}`, ask.length)]!, { ap: AP_NAME[vol.ap], there })}`)
       add({ hero: h, label: `${AP_LABEL[vol.ap]}${leads ? '' : tr('agenda.l.leads', { h: h.name })}`, move: 'volunteer', line, opt: { k: 'route', ap: vol.ap, ...(leads ? {} : { lead: h.id }) } }, vol.ap)
       break
     }

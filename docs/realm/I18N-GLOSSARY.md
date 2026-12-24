@@ -11,6 +11,7 @@
 | 나라 | Nation | 내 나라 · 남의 나라 하나하나. 「Kingdom」은 왕을 칭한 뒤만 · 78국을 묶어 부를 때만 realms(「seventy-eight realms」) |
 | 고을 | Town | 우리 땅 한 칸 |
 | 도읍 | Capital | 이름 꼬리 「위례 도읍」 → Wirye Capital |
+| 옛터 (빼앗긴 도읍) | Old Capital | 이름 꼬리 「미추홀 옛터」 → Michuhol Old Capital |
 | 마을 | Village | 이름 꼬리 「아차 마을」 → Acha Village |
 | 빈땅 | Wilds | 주인 없는 땅 · 「the Wilds」(empty land 는 쓰지 않는다) |
 | 소도 | Sodo | 늘 대문자 · 처음 나오는 곳에 「Sodo (sacred grove)」 · 뒤로는 the Sodo |

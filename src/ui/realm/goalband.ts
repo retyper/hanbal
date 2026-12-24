@@ -87,6 +87,18 @@ export function goalBandHtml(r: Realm, esc: (s: string) => string, folded = fals
   return h + warning + goalRowsHtml(r, esc) + nearHtml(r, esc)
 }
 
+/**
+ * 자유 판의 목표 띠 (12-25 점검: 첫 달에 목표가 안 보여 일곱 달 동안 다음 달만 눌렀다). 장의 띠와 같은 자리·같은 모양 ·
+ * 줄은 셋: 이기는 조건(내 길을 골랐으면 그 길) · 가장 가까운 적 · 다음 할 일 (near·step 은 firststep.ts)
+ */
+export function freeBandHtml(esc: (s: string) => string, folded: boolean, g: { readonly held: number; readonly need: number; readonly path?: { readonly name: string; readonly share: number } | undefined; readonly near: string; readonly step: string }): string {
+  const h = `<button class="gbh" data-act="goal-fold" aria-expanded="${folded ? 'false' : 'true'}"><b>${t('gf.h')}</b><i class="gfold">${folded ? '▸' : '▾'}</i></button>`
+  const share = g.path?.share ?? g.held / Math.max(1, g.need)
+  const line = g.path !== undefined ? t('gf.path', { path: g.path.name, n: Math.round(share * 100) }) : `${t('gf.goal', { need: g.need })} ${g.held}/${g.need}`
+  const goal = `<div class="gbr" data-tip="${esc(t('gf.tip'))}"><span class="gck">◇</span><span>${esc(line)}<i class="gbar"><i style="width:${Math.round(Math.min(1, share) * 100)}%"></i></i></span></div>`
+  return h + (folded ? '' : goal) + g.near + g.step
+}
+
 /** 장의 목표 줄들 — 좌상단 띠와 나라 판의 「이 장의 승리 조건」이 같이 쓴다 */
 export function goalRowsHtml(r: Realm, esc: (s: string) => string): string {
   const ch = chapterOfRegion(r.region ?? 'byeonhan-mini')
@@ -134,7 +146,10 @@ export const GOAL_CSS = `
 .ap .goalb { word-break: keep-all; overflow-wrap: anywhere; }
 .ap .goalb .gbh { display: flex; align-items: baseline; gap: 6px; margin: 0 0 3px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: var(--cur-ptr, pointer); width: 100%; text-align: left; }
 .ap .goalb .gbh .gmk { color: #e8c070; font-size: 11px; letter-spacing: 1px; } .ap .goalb .gbh .gfold { margin-left: auto; font-style: normal; color: #c9b88e; font-size: 12px; }
-.ap .goalb.folded .gbh { margin: 0; }
+.ap .goalb.folded .gbh { margin: 0; } @media (hover: hover) and (pointer: fine) { .ap .goalb .gbh { min-height: 24px; } }
+/* 좁은 가로 화면에서는 판이 폭을 다 덮는다: 판 뒤로 띠 윗동이 삐져나와 겹쳤다 · 고을 둘레 단추도 띠 위로 올라온다 */
+@media (orientation: landscape) and (max-width: 899px) { .ap.sheet-open .goalb, .ap:has(.nring) .goalb { display: none; } }
+@media (pointer: coarse) { .ap .goalb .gbh { min-height: 36px; align-items: center; margin: -8px 0 -5px; } }
 .ap .goalb .gbh small { font-size: 11px; color: #c9b88e; letter-spacing: .08em; } .ap .goalb .gbh b { font-family: var(--serif); font-size: 14px; color: #f3d48a; }
 .ap :is(.goalb, .chapg) .gbr { display: flex; gap: 6px; font-size: 12.5px; color: #e9e2d4; line-height: 1.35; margin: 2px 0; }
 .ap :is(.goalb, .chapg) .gbr .gck { flex: none; width: 14px; text-align: center; color: #c9a45a; }
@@ -146,5 +161,8 @@ export const GOAL_CSS = `
 .ap .goalb .gnear > img { width: 20px; height: 15px; object-fit: contain; }
 .ap .goalb .gnr { padding: 4px 5px; white-space: nowrap; border: 1px solid #8a7347; border-radius: 6px; background: #1b1410cc; color: #f3e6c8; font: inherit; font-size: 11.5px; cursor: var(--cur-ptr, pointer); }
 .ap .goalb .gnr small { color: #e8c070; font-size: 11px; } .ap .goalb .gnr:active { background: #3a2a16; }
+.ap .goalb .gfstep { display: block; width: 100%; box-sizing: border-box; min-height: 36px; margin: 4px 0 2px; padding: 5px 7px; border: 1px solid #e0b860; border-radius: 6px; background: #2a1f10; color: #ffe6b0; font: inherit; font-size: 12.5px; line-height: 1.3; text-align: left; }
+.ap .goalb .gfstep b { color: #f3d48a; } .ap .goalb button.gfstep { cursor: var(--cur-ptr, pointer); } .ap .goalb button.gfstep:active { background: #3a2a16; }
+.ap .goalb div.gfstep { border-color: #6a5236; }
 .ap.choosing .goalb { display: none; }
 `

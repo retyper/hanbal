@@ -27,6 +27,7 @@ import type { Saved } from './ui/realm/saves.ts'
 import { bustOf, genArtOf, GEN_OWN } from './realm/data/art.ts'
 import { applyFieldFormation, beatsKind, createField, fieldArmyFormation, marchFormation, fieldFormationAvailable, liveDuelPair, FORMATION_MAX_WIDTH, FORMATION_MIN_WIDTH, groupMoveTargets, liveCaptureChance, stepField, type MoveTarget } from './field/sim.ts'
 import { t, type Key } from './i18n/index.ts'
+import { rn } from './i18n/roman.ts'
 import { aimInput, attackInputs, attackMoveTarget, cmdInput, dashInput, frontInput, rallyInput, heroDirInput, keysDir, mergePlan, queueGroupOrder, nearestFoe, sendInputs, skillInput, BIG_ARTS, CMDS, DIRECT_ART, OPEN_PATH_ART, type CmdGroup, type InputCtx } from './field/input.ts'
 import { actionOf, firstKeyLabel, KEYS } from './field/actions.ts'
 import { AFTER_ORDER, ALL_GROUPS, inGroup, MVP_GROUPS, MVP_ALL_KEY, mvpGroupKey, mvpGroupOfKey, pickables, aimExpired, aimPress, aimTap, cellWhy, inBox, GRP_OF, normalizeSel, candAt, onlyOf, pickBlocks, pickedIds, tapBlock, type PickCand, type UiState } from './field/pickmodel.ts'
@@ -83,7 +84,7 @@ let labCfg: LabConfig = (LAB ? practiceConfig(query.get('practice')) ?? savedLab
 if (LAB && MVP_SEASON) labCfg = { ...labCfg, season: MVP_SEASON }
 const root = document.getElementById('field') as HTMLDivElement
 root.innerHTML = `<canvas id="fd-cv"></canvas>
-<div id="fd-rotate" hidden><div><span>↻</span><h2>폰을 가로로 돌려 주세요</h2><p>가로 화면에서 전장을 봅니다.<br>돌리는 동안 전투는 멈춰 있습니다.</p></div></div>`
+<div id="fd-rotate" hidden><div><span>↻</span><h2>${t('field.rotate.h')}</h2><p>${t('field.rotate.p')}</p></div></div>`
 const style = document.createElement('style')
 style.textContent = `
 html,body{margin:0;height:100%;background:#10140d;overflow:hidden;font-family:system-ui,sans-serif;color:#f3ecd8}
@@ -863,7 +864,7 @@ function walkPath(x: number, y: number): VolleyPath | null {
 /** 시험판의 장수 칸 단추 셋 (기본 판의 내닫기·비기·모여라 단추와 같은 쿨타임) */
 function mvpHeroBtns(): HeroBtn[] {
   const pb = padBtns()
-  const out: HeroBtn[] = [pb.dash, pb.skill, pb.rally].map(b => ({ icon: b.icon, label: b.label, frac: b.frac, sec: b.frac > 0 ? b.sec : 0 }))
+  const out: HeroBtn[] = [pb.dash, pb.skill, pb.rally].map(b => ({ icon: b.icon, label: b.label, frac: b.frac, sec: b.frac > 0 ? b.sec : 0, ...(b.label === '-' ? { none: true as const } : {}) }))
   // R: 원군 부르기 (실험실 · 우리 원군이 「부르면 옴」일 때만 · 부른 뒤에는 오기까지 남은 몫과 초 · 오면 사라진다)
   const r = ourCall()
   if (r !== undefined) {
@@ -876,7 +877,7 @@ function mvpHeroBtns(): HeroBtn[] {
   return out
 }
 /** 병종 그림 (원군 단추·예고) */
-const KIND_ICON: Readonly<Record<string, string>> = { spear: 'icon/unit-spear.png', pike: 'icon/unit-pike.png', shield: 'icon/unit-shield-wall.png', bow: 'icon/unit-archer.png', crossbow: 'icon/unit-han-crossbow.png', horse: 'icon/unit-buyeo-cavalry.png', militia: 'icon/unit-militia.png' }
+const KIND_ICON: Readonly<Record<string, string>> = { spear: 'icon/unit-spear.png', pike: 'icon/unit-pike.png', shield: 'icon/unit-shield-wall.png', axe: 'icon/unit-axemen.png', bow: 'icon/unit-archer.png', crossbow: 'icon/unit-han-crossbow.png', horse: 'icon/unit-buyeo-cavalry.png', militia: 'icon/unit-militia.png' }
 /** 우리 편의 「부르면 옴」 원군 (아직 안 왔으면 · 정한 초에 오는 원군은 아니다) */
 function ourCall(): VModel['reinf'][number] | undefined {
   return cur.reinf.find(r => r.side === 0 && r.call && !r.done)
@@ -2041,7 +2042,7 @@ function frame(now: number): void {
         else if (ev.kind === 'regroup') flyQ.push({ id: ev.id, n: ev.n })
         else if (ev.kind === 'heroBash' && ev.side === 0) bashN++
         else if (ev.kind === 'officerSupport' && ev.side === 0 && ev.officer) {
-          flags.say(t(ev.officer.role === 'mountain' ? 'field.officer.climb' : 'field.officer.cross', { name: campaign?.heroNames?.[ev.officer.hero] ?? ev.officer.hero }), 'ok', now)
+          flags.say(t(ev.officer.role === 'mountain' ? 'field.officer.climb' : 'field.officer.cross', { name: rn(campaign?.heroNames?.[ev.officer.hero] ?? ev.officer.hero) }), 'ok', now)
         }
         else if (LAB && ev.kind === 'duo' && ev.side === 0 && labCfg.duo?.[0]) duoCut?.hit(labCfg.duo[0], now)
         if (MVP) noteRes(ev)
@@ -2251,7 +2252,7 @@ hud = mountHud(root, {
 }, import.meta.env.BASE_URL + 'realm/', MVP, !!campaign, fieldEndButton(campaign))
 hud.setZoom(0)
 mini = mountMini(root, { onOrder: MVP ? (x, y, chain) => { if (ui.phase !== 'end' && cur.end === null) mvpGive({ kind: attackMoveArmed ? 'attackMove' : 'move', u: Math.max(0, Math.min(cur.mapUUnits, unitsOf(x))), v: Math.max(0, Math.min(cur.mapVUnits, unitsOf(y))) }, performance.now(), chain) } : undefined, onPan: (x, y) => { const hh = heroNow(); pan = { x, y, until: ui.phase === 'ready' ? Infinity : performance.now() + P.field.miniPanMs }; miniHero = hh === undefined ? null : { u: hh.u, v: hh.v }; paintKey.x = NaN } })
-flags = mountFlags(root, import.meta.env.BASE_URL + 'realm/', handlers)
+flags = mountFlags(root, import.meta.env.BASE_URL + 'realm/', handlers, !query.has('campaign'))
 help = mountHelp(root, import.meta.env.BASE_URL + 'realm/', MVP, touch => {
   if (cur.raid) return { goal: t(cur.raid.success ? (cur.raid.defender ? 'field.brief.in' : 'field.brief.woken') :
     (cur.raid.defender ? 'field.brief.caught' : 'field.brief.alarm')) }
@@ -2270,7 +2271,7 @@ help = mountHelp(root, import.meta.env.BASE_URL + 'realm/', MVP, touch => {
     ? [t('field.guide.river', { sec: P.field.riverRecoverSec, pct: Math.round((1000 - P.field.riverRecoverAttack) / 10) })] : []
   for (const o of officers.values()) {
     notes.push(t(o.role === 'mountain' ? 'field.officer.climbGuide' : 'field.officer.crossGuide', {
-      name: campaign.heroNames?.[o.hero] ?? o.hero,
+      name: rn(campaign.heroNames?.[o.hero] ?? o.hero),
     }))
   }
   return notes

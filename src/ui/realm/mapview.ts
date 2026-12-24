@@ -10,7 +10,7 @@ import { homesN, menN } from '../../i18n/heads.ts'
 import { faceFile } from './face.ts'
 import { headcount } from '../../realm/battle.ts'
 import { FACTION_ART, GOOD_ICON, MIGRANT_ANIM, REGION_ART, SEASON_MAP, flagIcon, nodePos } from '../../realm/data/art.ts'
-import { ageSeasons, isMonsoon, seasons } from '../../realm/calendar.ts'
+import { isMonsoon, seasons } from '../../realm/calendar.ts'
 import { EDGE_NAME, GOOD_NAME as GOOD_NAME_KO, NODE_KIND_NAME, NODE_NOW, tagNow, turnWord, turnsLabel } from '../../realm/data/prose.ts'
 import { regionOf, worldGeoOf } from '../../realm/data/regions/index.ts'
 import { strikeLive } from '../../realm/ai.ts'
@@ -18,7 +18,7 @@ import { relationOf } from '../../realm/diplomacy.ts'
 import { met } from '../../realm/discovery.ts'
 import { postHero, rulerOf } from '../../realm/heroes.ts'
 import { crowdOf, freeSite, homeRoom, soilOf, inboundOf, isCoast, nodeHarvest, nodeSpecials, nodeYield } from '../../realm/economy.ts'
-import { visibleRange } from '../../realm/intel.ts'
+import { foeHeads } from '../../realm/estimate.ts'
 import { customMarks } from '../../realm/hooks.ts'
 import { blockedWhy, forceOf, seasonOf } from '../../realm/season.ts'
 import type { EdgeKind, Good, NodeKind, Realm, REdge, RegionId, SeasonOfYear } from '../../realm/types.ts'
@@ -43,6 +43,7 @@ import { leagueRopeSvg } from './league.ts'
 import { redrawMapCanvases, registerMapCanvas, type CloudSpec, type MapCanvasData, type RoadOp } from './mapcanvas.ts'
 import { smoothArea, smoothLines } from './mapsmooth.ts'
 import { registerMapFx, type MapFxWeather } from './mapfx.ts'
+import { floodLine } from './mapflood.ts'
 
 /** 미리 받아 둔 다음 계절 지도 그림 — 붙잡아 두어야 브라우저가 풀어 둔 그림을 버리지 않는다 */
 const warm = new Map<string, HTMLImageElement>()
@@ -880,7 +881,7 @@ export function mapHtml(
       if (why === 'winterPass') weatherAt.push({ kind: 'blizzard', pts: open })
       else if (monsoon && ed.kind !== 'sea') {
         weatherAt.push({ kind: 'mud', pts: open })
-        if (why === 'summerFord') { const [a, b] = [pts[0]!, pts[pts.length - 1]!]; weatherAt.push({ kind: 'flood', pts: [crossing ?? fr ?? midOf(pts)], dir: [(b[0] - a[0]) / len, (b[1] - a[1]) / len] }) }
+        if (why === 'summerFord') weatherAt.push(floodLine(region, ed.id, crossing ?? fr ?? midOf(pts), pts, W, H, nodeHalf))
       }
     }
     // 길마다 기호를 단다 — 막힌 길은 왜 막혔는지가 그림이다 (눈 덮인 고개 · 불어난 나루)
@@ -1085,7 +1086,7 @@ export function mapHtml(
       // 정찰로 본 군세는 남의 고을에만 — 차지해 우리 군대가 들어앉은 고을에 옛 적 군세가 남지 않게 (형 10-24: "개마들머리 점령했는데 붉은 273~550 이 남아 있다")
       const f = known[n.id]?.force
       if (f) {
-        const v = visibleRange({ f0: f.f0, src: f.src, u: f.u }, ageSeasons(r, f.season))
+        const v = foeHeads(r, me, n.id)?.all ?? null // 나와 막는 장정까지 더한 사람 수 (고을 판과 같은 셈)
         // 척후·첩자가 본 군세만 — 못 본 곳마다 ?를 흩뿌리지 않는다 (형: "빨간물음표들 위치가 너무 중구난방"). 배너 끝에 붙는다
         if (v !== null) force = `<i class="lbf${r.season - f.season > 0 ? ' old' : ''}">${span(v[0], v[1], menN)}</i>`
       }
@@ -1299,7 +1300,7 @@ export function mapHtml(
   const seenBox = sp.length === 0 ? '0,0,1,1' : [Math.min(...sp.map((p) => p[0])), Math.min(...sp.map((p) => p[1])), Math.max(...sp.map((p) => p[0])), Math.max(...sp.map((p) => p[1]))].map((v) => v.toFixed(3)).join(',')
   // 멀리 볼 때의 나라 이름 — 그 나라의 본 땅 한가운데 (자리는 판·주인·본 땅이 바뀔 때만 다시 셈한다)
   const nn = nationSpots(r, region, seen).map((s) => {
-    const name = r.factions[s.o]?.name ?? ''
+    const name = rn(r.factions[s.o]?.name ?? '')
     if (name === '') return ''
     const col = s.o === me ? MY_LAND : nationKit(s.o).c
     return `<span class="nnm${s.o === me ? ' me' : ''}${dim(s.o) ? ' dim' : ''}" data-w="${(s.o === me ? 2 : s.a).toFixed(5)}" style="left:${(s.x * 100).toFixed(2)}%;top:${(s.y * 100).toFixed(2)}%;--nc:${col};--no:${inkOn(col)}">${name}</span>`

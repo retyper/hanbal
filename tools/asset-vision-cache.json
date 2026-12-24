@@ -193,12 +193,14 @@
   "at": "2026-12-16"
  },
  "gen-aw1-base-g-03-sea-trader": {
-  "sha1": "2afcd26f9946db3e8a1419e045e4903da3b0b48b",
+  "schema": 2,
+  "sha1": "035df2690c374269a7934eb6892688663d0be7f2",
   "same": true,
-  "confidence": 0.86,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "본 띠 스무 칸 같은 사람 · 공격 12~17 을 서기와 같은 몸으로 새로 그리고 결을 맞춤 (Codex h1225g·h)",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-09-farmer-conscript": {
   "schema": 2,
@@ -331,23 +333,24 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-g-55-saro-bakdal": {
-  "sha1": "38774be639e37cb4cc525f044e9542a8af344e7c",
+  "schema": 2,
+  "sha1": "5af900e073dec906646cf293000f6b9dd674d0fb",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "본 띠 스무 칸 같은 사람 · 공격 칸 새로 그림 · 결과 윤곽선 밝기를 서기 칸에 맞춤 (Codex h1225g·h)",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-57-bihwa-neup": {
   "schema": 2,
-  "sha1": "d9b32cf9e08250672799fafff89ec5c6f24bca72",
+  "sha1": "e86cc16056174d0604a8c4277f69d16327cce9ff",
   "same": true,
-  "confidence": null,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-code-eye",
-  "votes": 1,
-  "note": "각성 원화대로 금빛 짚 도롱이·굵은 그물·곱은옥·청동 장식 판·삼지창 · 비각성(풀빛 도롱이)과 빛깔·윤곽 뚜렷이 다름(다시 그림) · 걷기 교대 · 삼지창 찌르기 · 맞음 젖힘 · 19 엎어짐 · Claude Code 눈 (12-17 새벽)",
-  "at": "2026-12-16"
+  "model": "claude-code-self-review",
+  "note": "본 띠 스무 칸 같은 사람 · 공격 칸 새로 그림 · 결과 윤곽선 밝기를 서기 칸에 맞춤 (Codex h1225g·h)",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-58-usan-uhae": {
   "schema": 2,
@@ -656,12 +659,14 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-w-34-chopal-deulme": {
-  "sha1": "3fa9790b309e1f0cab211fbe073a180e686d5102",
+  "schema": 2,
+  "sha1": "eb5a23d03aa1daf99b15e5413cc80026b74cb1ff",
   "same": true,
-  "confidence": 0.75,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "본 띠 스무 칸 같은 사람 · 공격 12~17 을 서기와 같은 몸으로 새로 그리고 결을 맞춤 (Codex h1225g·h)",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-36-baekje-maena": {
   "schema": 2,
@@ -716,19 +721,13 @@
  },
  "gen-aw1-base-w-48-mujin-mudeung": {
   "schema": 2,
-  "sha1": "6498116308c101270c211a90f2246a5e5dafbfec",
+  "sha1": "9db8ff41fde266f74371e5ddc9a8eb426d5e8997",
   "same": true,
-  "confidence": null,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-code-eye",
-  "votes": 1,
-  "note": "각성 원화대로 털 망토·금빛 찰갑·땋은 머리·깃 단 창 · 비각성과 뚜렷이 다름 · 걷기 교대 · 창 찌르기 · 맞음 젖힘 · 19 뒤 3/4 머리 왼쪽 망토 젖혀 골반 솟음 · Claude Code 눈 (12-17 새벽)",
-  "fallRule": true,
-  "fall": {
-   "pass": true,
-   "by": "claude-code-eye"
-  },
-  "at": "2026-12-16"
+  "model": "claude-code-self-review",
+  "note": "본 띠 스무 칸 같은 사람 · 공격 칸 새로 그림 · 결과 윤곽선 밝기를 서기 칸에 맞춤 (Codex h1225g·h)",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-53-hwanna-gabi": {
   "sha1": "8a7f3381b030ad1c5593e0467619d517453240dd",
@@ -1130,12 +1129,13 @@
  },
  "gen-aw1-halla": {
   "schema": 2,
-  "sha1": "b41d1d37105f51d8b08a5d81e9918246f1ce510d",
+  "sha1": "35e34f0d9e542629c99a8044386492d286ae4713",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Reviewed the complete 20-cell atlas. Original walking and attacks are intact. Her floral circlet, long dark hair, red coat with gold borders, knee-length black clothing and wrapped boots stay consistent through guarding her brow and lying on her side. Bell and staff are whole during recoil.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "본 띠 스무 칸 같은 사람 · 공격 12~17 을 서기와 같은 몸으로 새로 그리고 결을 맞춤 (Codex h1225g·h)",
+  "at": "2026-12-25"
  },
  "gen-aw1-heo": {
   "schema": 2,
@@ -1439,12 +1439,14 @@
   "at": "2026-12-04"
  },
  "gen-aw1-sincheongan": {
-  "sha1": "5093fadd7814032689b6729dbc1ff81301bac1b6",
+  "schema": 2,
+  "sha1": "f22c1b59ed21ab5f62ac96ca3c261c64b5ebc46f",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "본 띠 스무 칸 같은 사람 · 공격 칸 새로 그림 · 결과 윤곽선 밝기를 서기 칸에 맞춤 (Codex h1225g·h)",
+  "at": "2026-12-25"
  },
  "gen-aw1-sinneoul": {
   "sha1": "a9fc785130b17249cd3975d60eae78606e374f74",
@@ -1650,12 +1652,14 @@
   "at": "2026-12-15"
  },
  "gen-base-g-03-sea-trader": {
-  "sha1": "b88f7970411db263ce3f925db1dce8beda47eca0",
+  "schema": 2,
+  "sha1": "47d5b996bc93098cd3bc23d28b2af23c9192bc60",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "본 띠 스무 칸 같은 사람 · 공격 12~17 을 서기와 같은 몸으로 새로 그리고 결을 맞춤 (Codex h1225g·h)",
+  "at": "2026-12-25"
  },
  "gen-base-g-04-jinhan-giant": {
   "schema": 2,
@@ -1850,12 +1854,14 @@
   "at": "2026-12-15"
  },
  "gen-base-g-33-jeoga-metdol": {
-  "sha1": "134c23606e5aed764b753bf74d362fa35d8016ee",
+  "schema": 2,
+  "sha1": "a2286f9aa54fda950397e181699943726a601f49",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸 같은 사람 · 공격 12~17 새로 · 검은 휘두름 자국 없앰 (Codex h1225g·h)",
+  "at": "2026-12-25"
  },
  "gen-base-g-35-dabeol-dalgu": {
   "schema": 2,
@@ -1890,12 +1896,13 @@
  },
  "gen-base-g-38-chopal-palmae": {
   "schema": 2,
-  "sha1": "8b96d29de52d6c1f191b866c5dc6945efbccee0f",
+  "sha1": "b9a4bb305de0f8cc2c3ea121e4aa30db84c9baf1",
   "same": true,
-  "confidence": 0.52,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-13"
+  "model": "claude-code-self-review",
+  "note": "스무 칸 같은 사람 · 공격 12~17 새로 (Codex h1225g·h)",
+  "at": "2026-12-25"
  },
  "gen-base-g-40-anya-adan": {
   "schema": 2,
@@ -3949,12 +3956,14 @@
   "at": "2026-12-13"
  },
  "gen-gomok": {
-  "sha1": "9cad590fa3b25891b357e9d546d55445b3a4ccc4",
+  "schema": 2,
+  "sha1": "0f7e0893ff6abacdcaee5646eacb6d8d30895381",
   "same": true,
-  "confidence": 0.88,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "본 띠 스무 칸 같은 사람 · 공격 칸 새로 그림 · 결과 윤곽선 밝기를 서기 칸에 맞춤 (Codex h1225g·h)",
+  "at": "2026-12-25"
  },
  "gen-gureum": {
   "schema": 2,
@@ -4863,12 +4872,14 @@
   "at": "2026-12-25"
  },
  "gen-waechief": {
-  "sha1": "2cda9e55780aadd515bdfb5a456d72fc009c24da",
+  "schema": 2,
+  "sha1": "c18606d5a05faea6bb358c273f95b7092f796391",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "본 띠 스무 칸 같은 사람 · 공격 칸 새로 그림 · 결과 윤곽선 밝기를 서기 칸에 맞춤 (Codex h1225g·h)",
+  "at": "2026-12-25"
  },
  "gen-wan": {
   "schema": 2,

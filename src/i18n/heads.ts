@@ -23,6 +23,8 @@ const table = (src: string): Table => Object.fromEntries(src.trim().split('\n').
 
 /** 병사 수가 들어가는 자리 — 키 다음에 자리표 이름 */
 export const MEN: Table = table(`
+  bt.whyKill n
+  bt.whyKeep n
   rec.idleDraft n
   rec.idleArmyGo n
   rec.idleArmyHold n
@@ -71,6 +73,9 @@ export const MEN: Table = table(`
   dc.max n
   dc.doing n
   dc.stat men
+  dq.cap men max
+  dq.grain lot
+  dq.season n
   sn.hungerFled n
   cw.foeMen n
   nt.split a
@@ -132,6 +137,7 @@ export const HOMES: Table = table(`
   call.tipGo n
   call.plusPeople n
   dc.stat hh
+  dq.cap homes
   dc.hh n
   pp.joining hh
   pp.rowHH hh

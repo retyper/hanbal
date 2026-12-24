@@ -163,7 +163,7 @@ describe('터 닦기 (형 11-08: 자물쇠 건 터는 공사로 연다)', () => 
     const g0 = r.stock[r.player]!.grain
     r = advance(r, [{ kind: 'clearLot', faction: r.player, node: 'our-cap' }]).next
     assert.ok(r.stock[r.player]!.grain <= g0 - c.grain, '곡식이 든다')
-    assert.equal(clearBlocked(r, r.player, 'our-cap'), '짓는 중입니다')
+    assert.equal(clearBlocked(r, r.player, 'our-cap'), '이 고을은 지금 다른 일을 짓는 중입니다 (한 번에 하나)')
     for (let i = 0; i < 12 && (r.clears ?? []).length > 0; i++) { r.stock[r.player]!.grain = 100000; r = advance(r, []).next }
     assert.equal(lotCap(r.nodes['our-cap']), Math.round(P.realm.workLotTown) + 1)
     assert.equal(clearBlocked(r, r.player, 'our-cap'), '더 닦을 땅이 없다')

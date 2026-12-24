@@ -680,8 +680,8 @@ export function draftable(node: RNode, r?: Realm, faction?: string): readonly Un
   if (r === undefined || faction === undefined) return base
   // 말 장례(마한) — 말을 타지 않는다: 기병을 뽑지 못한다
   const walk = hasCustom(r, faction, 'maljangrye') ? base.filter((u) => u !== 'horse') : base
-  // 건물이 여는 병종 (economy.UNIT_NEEDS) — 장창병은 장정 마을, 투석기는 대장간이 선 고을에서만 뽑힌다 (draftLimit 이 잠근다 · 화면은 잠긴 칸에 그 건물을 보인다)
-  const built: UnitKind[] = [...walk, ...(P.realm.pikeYard > 0 ? ['pike' as const] : []), ...(P.realm.catapultPerSmithy > 0 ? ['catapult' as const] : [])]
+  // 건물이 여는 병종 (economy.UNIT_NEEDS) — 장창병은 장정 마을, 도끼병은 목수 마을 2단, 투석기는 대장간이 선 고을에서만 뽑힌다 (draftLimit 이 잠근다 · 화면은 잠긴 칸에 그 건물을 보인다)
+  const built: UnitKind[] = [...walk, ...(P.realm.pikeYard > 0 ? ['pike' as const] : []), ...(P.realm.axeLumberLv > 0 ? ['axe' as const] : []), ...(P.realm.catapultPerSmithy > 0 ? ['catapult' as const] : [])]
   return hasCustom(r, faction, 'sonoe') ? [...built, 'crossbow'] : built
 }
 

@@ -68,8 +68,9 @@ export function perfText(): string {
 export function perfClear(): void { hits = []; save() }
 export const perfCount = (): number => hits.length
 
-/** 나라 탭 그래픽 줄 아래 — 건수·가장 긴 것 · 복사 · 지움 */
+/** 나라 탭 그래픽 줄 아래 — 건수·가장 긴 것 · 복사 · 지움. 개발용이라 주소에 ?review 가 있을 때만 (열전 검수 도구와 같은 표시 · 출시 화면에선 안 보인다 12-25) */
 export function perfRowHtml(): string {
+  if (!new URLSearchParams(globalThis.location?.search ?? '').has('review')) return ''
   const worst = hits.reduce((m, h) => Math.max(m, h.ms), 0)
   const tail = hits.slice(-3).map((h) => `${h.ms}ms ${h.where}`).join(' · ')
   return `<div class="gfxq perfq"><b>${t('perf.title')}</b><small class="mute">${hits.length === 0 ? t('perf.none') : t('perf.sum', { n: hits.length, ms: worst, tail })}</small>`

@@ -85,7 +85,7 @@ export function rn(name: string): string {
 
 /** 이름 속 흔한 낱말 — 고을 이름의 꼬리(위례 도읍 → Wirye Capital) */
 const WORDS: Readonly<Record<string, string>> = {
-  '도읍': 'Capital', '마을': 'Village', '소도': 'Sodo', '나루': 'Ferry', '포구': 'Harbor', '큰나무': 'Great Tree',
+  '도읍': 'Capital', '마을': 'Village', '옛터': 'Old Capital', '소도': 'Sodo', '나루': 'Ferry', '포구': 'Harbor', '큰나무': 'Great Tree',
   '빈땅': 'Wilds', '들': 'Field', '지기': 'Keeper', '진왕': 'Jin King', '왕': 'King', '대왕': 'Great King', '왕자': 'Prince', '공주': 'Princess', '장수': 'General', '군장': 'Chieftain',
 }
 
@@ -102,7 +102,7 @@ type Named = Readonly<Record<string, { readonly name?: string; readonly old?: st
 export function learnRealmNames(r: { readonly factions: Named; readonly heroes: Named; readonly nodes: Named }): void {
   if (seen.has(r)) return
   seen.add(r)
-  for (const t of [r.factions, r.nodes]) for (const x of Object.values(t)) if (x?.name !== undefined) learnNames([x.name, x.old])
+  for (const t of [r.factions, r.nodes]) for (const x of Object.values(t)) if (x?.name !== undefined) learnNames([x.name, x.old, x.name.replace('도읍', '옛터')]) // 도읍은 빼앗기면 「옛터」가 된다 — 그 이름도 미리 (season.ts ruinName)
   // 장수는 「칭호 이름」 — 칭호와 이름을 따로 그리는 곳(heroview.nameHtml)이 있어 낱말마다도
   for (const x of Object.values(r.heroes)) if (x?.name !== undefined) learnNames([x.name, ...x.name.split(' ')])
 }

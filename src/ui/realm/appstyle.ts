@@ -502,6 +502,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .draftc .dbig b, .ap .draftc .dbig small, .ap .draftc .seg button { white-space: nowrap; }
 .ap .draftc.big .dbig b { font-size: min(13px, 19cqw); } .ap .draftc.big .dbig small { font-size: min(11px, 15cqw); }
 .ap .draftc .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 2px; font-size: min(13px, 18cqw); min-height: 38px; } /* 병종이 여섯으로 늘어 칸이 60px 로 좁아졌다 → 누를 자리를 높이로 지킨다 (12-25) */
+.ap .draftc:not(.big) .seg { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); } /* 병종이 일곱이 되어 한 줄이면 자물쇠가 잘렸다 → 좁은 판에서는 두 줄 (12-25) */
 .ap .draftc .seg button .ic { width: min(22px, 26cqw); height: min(22px, 26cqw); flex: none; }
 .ap .draftc.big .dbig button.on { border-color: var(--gold); background: #2a2416; box-shadow: 0 0 0 2px #d9b36a55; } .ap .draftc.big .dbig button:disabled { opacity: .4; }
 .ap .yield { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; padding: 7px 10px; border-radius: 10px; background: #1f2418; border: 1px solid #4f5a3a; font-size: 13px; }
@@ -692,6 +693,11 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .guidebox .gbx .btn { display: block; margin: 12px 0 0 auto; }
 /* 그림 카드 설명 (형 12-08 「텍스트 고봉밥」) — 줄마다 그림 + 낱말 + 첫 문장 · 누르면 나머지 · 넓은 화면은 여러 칸 */
 .ap .guidebox .gbx2 { max-width: min(920px, 96vw); max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; padding: 12px 14px; }
+/* 설정 판 — 지도에서 톱니·Esc (12-25). 놀이 도감 상자를 그대로 쓰고 줄만 둘로 */
+.ap .setgb .gbx { max-width: min(640px, 96vw); max-height: calc(100dvh - 16px); overflow-y: auto; box-sizing: border-box; padding: 12px 16px; }
+.ap .setgb-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 0 16px; align-items: center; }
+.ap .setgb .volumes { margin: 6px 0; }
+.ap .setgb .menu3 .btn { margin: 0; display: flex; min-height: 40px; }
 .ap .guidebox .gcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 7px; align-items: start; }
 .ap .guidebox .gcard { display: flex; gap: 9px; align-items: flex-start; padding: 7px 9px; border-radius: 10px; background: #2a1f15; border: 1px solid #c9a45a40; }
 .ap .guidebox .gcard > img { flex: none; width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 3px #000a); }
@@ -994,7 +1000,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .stov .stbox.cnx > * { position: relative; }
 .ap .stov .stbox.cnx .sthd { background: #120d08d9; }
 .ap .stov .sthd h2 small { margin-left: 8px; font-size: 13px; color: #c9a45a; font-family: inherit; }
-.ap .stov .sthd .stx { position: absolute; right: 8px; top: 8px; width: 38px; height: 34px; border: 6px solid transparent; border-image: url(__ART__ui/btn-dark.png?v=2) 30 33 fill / 6px 8px stretch; background: none; color: #efe3c6; font-weight: 700; cursor: var(--cur-ptr, pointer); }
+.ap .stov .sthd .stx { position: absolute; right: 8px; top: 8px; width: 38px; height: 36px; border: 6px solid transparent; border-image: url(__ART__ui/btn-dark.png?v=2) 30 33 fill / 6px 8px stretch; background: none; color: #efe3c6; font-weight: 700; cursor: var(--cur-ptr, pointer); }
 .ap .cnstage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); cursor: var(--cur-ptr, pointer); }
 .ap .cnstage .cnt { margin: 0 0 auto; padding-top: 6px; font-family: 'Gowun Batang', serif; font-size: 20px; color: #ffd27a; text-shadow: 0 2px 6px #000; text-align: center; }
 .ap .cnspk { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0; animation: cnpop .45s cubic-bezier(.2,.9,.3,1.2) both; }
@@ -1059,7 +1065,11 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .cnsr span { font-size: 12.5px; color: #cbbf9f; } .ap .cnsr b { grid-column: 1; font-size: 15.5px; color: #ffe0a0; } .ap .cnsr i { grid-column: 2; grid-row: 1 / 3; font-style: normal; font-size: 12.5px; color: #c9a45a; } .ap .cnsr.off { opacity: .45; }
 @media (prefers-reduced-motion: reduce) { .ap .cnspk, .ap .cnsub, .ap .cnopt { animation-duration: .01s; } }
 @media (orientation: landscape) {
-  .ap .stov .stbox.cnx:has(.cnopts:not(.n3)) { width: 100%; border: 0; background-size: cover; background-position: center 38%; }
+  /* 어느 차례든 회의 그림이 화면 끝까지 — 첫 물음만 넓고 말하는 장면·셋 고름·정리는 가운데 560px 만 써 양옆이 검었다 (12-25) */
+  .ap .stov .stbox.cnx { width: 100%; border: 0; background-size: cover; background-position: center 38%; }
+  .ap .stov .stbox.cnx .stbody { width: min(100%, 960px); align-self: center; box-sizing: border-box; }
+  .ap .cnopts.n3 { width: min(94%, 860px); }
+  .ap .cnstage .cnsub, .ap .cnstage .cnav { width: min(100%, 860px); }
   .ap .stov .stbox.cnx:has(.cnopts:not(.n3))::before { opacity: 1; background: linear-gradient(0deg,#120d09ed,transparent 80%); }
   .ap .cnq:has(.cnopts:not(.n3)) { gap: clamp(5px,1.6vh,14px); } .ap .cnq:has(.cnopts:not(.n3)) > :last-child { margin-bottom: 0; }
   .ap .cnopts:not(.n3) { width: min(94%,960px); gap: clamp(8px,2vw,24px); }
@@ -1547,7 +1557,7 @@ export const UI_CSS = `
 .ap button[aria-disabled="true"]:not(.btn):not(.nrb):not(.limwhy):not(.dfb.done) { opacity: .45; cursor: var(--cur-def, default); }
 .ap .draftc.big .dbig button[aria-disabled="true"] { opacity: .45; }
 .ap .draftc.big .dbig button.lk { opacity: 1; } .ap .draftc.big .dbig button.lk > img { opacity: .4; }
-.ap .draftc.big .dbig button.lk { position: relative; } .ap .draftc.big .dbig button.lk small { max-width: 100%; text-align: center; color: #f0c878; } .ap .draftc.big .dbig button.lk small img { position: absolute; right: 8px; top: 6px; width: 30px; height: 30px; object-fit: contain; }
+.ap .draftc.big .dbig button.lk { position: relative; } .ap .draftc.big .dbig button.lk small { max-width: 100%; text-align: center; color: #f0c878; white-space: normal; word-break: keep-all; line-height: 1.15; } .ap .draftc.big .dbig button.lk small img { position: absolute; right: 8px; top: 6px; width: 30px; height: 30px; object-fit: contain; }
 /* 12-24 영어 「Needs Horse ranch」 가 타일(80px)보다 길어 옆으로 넘쳤다 → 영어만 두 줄로 */
 :root:lang(en) .ap .draftc.big .dbig button.lk small { white-space: normal; line-height: 1.15; }
 .ap .btn.sm { border-width: 7px 9px; border-image-width: 7px 9px; padding: 1px 4px; }
@@ -1813,8 +1823,9 @@ export const LANDSCAPE_MAP_CSS = `
 /* 58-B: the existing map chrome only. Portrait and choosing screens keep their original rules. */
 .ap .tabs button.locked img.tic { display: none; }
 .ap .tabs .tab-lock { font-style: normal; }
+/* --rail 44 → 54px (12-25): 44px 엔 그림만 들어가 탭 이름을 숨겼고, 처음 온 사람이 무슨 탭인지 몰랐다. 「Diplomacy」(11px)가 한 줄로 드는 가장 좁은 폭 · 667px 폰에서 지도는 623 → 613px */
 @media (orientation: landscape) {
-  .ap:not(.choosing) { --toph: calc(34px + env(safe-area-inset-top)); --legh: 0px; --tabh: 0px; --rail: 44px; }
+  .ap:not(.choosing) { --toph: calc(34px + env(safe-area-inset-top)); --legh: 0px; --tabh: 0px; --rail: 54px; }
   .ap:not(.choosing) .top { left: env(safe-area-inset-left); right: calc(var(--rail) + env(safe-area-inset-right)); padding: env(safe-area-inset-top) 4px 0; gap: 6px; }
   .ap:not(.choosing) .top :is(.tl, .stat, b) { font-size: 12px !important; }
   .ap:not(.choosing) .top .tl { flex: none; gap: 3px; }
@@ -1850,10 +1861,12 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) .tabs button { position: relative; flex: none; width: var(--rail); height: 44px; box-sizing: border-box; padding: 0; gap: 0; font-size: 12px !important; border: 1px solid #8e7b54; border-radius: 5px; background: linear-gradient(#514b37, #332f24); }
   .ap:not(.choosing) .tabs button.on { border-color: #e8c887; background: #5a4930; }
   .ap:not(.choosing) .tabs button.locked { opacity: 1; border-color: #77785f; background: #35372d; }
-  .ap:not(.choosing) .tabs button > span { display: none; }
-  .ap:not(.choosing) .tabs button img.tic { display: block; width: 28px; height: 28px; opacity: 1; filter: brightness(1.25); }
+  /* 이름은 늘 보인다 (12-25: 그림만 남고 그 자리에 「추천」 글이 떠서 무슨 탭인지 몰랐다) · 추천은 오른쪽 위 점만, 까닭은 이름표(aria-label)에 */
+  .ap:not(.choosing) .tabs button > span { display: block; max-width: 100%; overflow: hidden; font-size: 11px; line-height: 13px; letter-spacing: -.02em; white-space: nowrap; }
+  .ap:not(.choosing) .tabs .rec { overflow: hidden; font-size: 0; }
+  .ap:not(.choosing) .tabs button img.tic { display: block; width: 26px; height: 26px; opacity: 1; filter: brightness(1.25); }
   .ap:not(.choosing) .tabs button.locked img.tic { opacity: .85; }
-  .ap:not(.choosing) .tabs .tab-lock { position: absolute; right: 3px; bottom: 2px; font-size: 12px; }
+  .ap:not(.choosing) .tabs .tab-lock { position: absolute; right: 3px; top: 2px; font-size: 12px; }
   .ap:not(.choosing) .tabs :is(.rec, .rqd, .dot) { top: 3px; left: auto; right: 3px; width: 7px; height: 7px; padding: 0; border-radius: 50%; }
   .ap:not(.choosing) .tabs .rec { font-size: 12px; line-height: 1; color: transparent; text-indent: 20px; overflow: hidden; box-shadow: 0 0 0 1px #2a1a06; }
   .ap:not(.choosing) .tabs .rqd::after { inset: -2px; }
@@ -1884,6 +1897,20 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) .legend .lg { overflow: visible; }
   .ap:not(.choosing) .legend .lg::after { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
   .ap:not(.choosing) .legend .lg .lgwin { border-radius: 0 0 0 12px; }
+}
+/* 1920x1080 PC 웹 — 위 띠·옆 탭·지도 단추가 1280 때 크기 그대로라 글이 작았다 (12-25). 폰·1280x720 은 이 규칙에 안 걸린다.
+   스팀 판은 창 전체를 키워(desktop/main.cjs uiZoom) 게임이 보는 높이가 864 라 여기에 안 걸린다 — 두 번 커지지 않는다 */
+@media (min-width: 1600px) and (min-height: 900px) and (orientation: landscape) {
+  .ap:not(.choosing) { --toph: 46px; --rail: 76px; }
+  .ap:not(.choosing) .top { padding-left: 8px; gap: 10px; } .ap:not(.choosing) .top .tr { gap: 10px; }
+  .ap:not(.choosing) .top :is(.tl, .stat, b) { font-size: 17px !important; }
+  .ap:not(.choosing) .top img.sic { width: 28px; height: 28px; } .ap:not(.choosing) .top .stat img { width: 26px; height: 26px; } .ap:not(.choosing) .top .stat.nat { min-height: 38px; }
+  .ap:not(.choosing) .legend { height: 46px; } .ap:not(.choosing) .legend .lg { height: 34px; padding: 2px 8px; } .ap:not(.choosing) .legend .lg img.lem { width: 24px; height: 24px; }
+  .ap:not(.choosing) .legend :is(.lg, .lg b, .lgwar, .lgally, .legend-more, .askpill) { font-size: 16px !important; } .ap:not(.choosing) .legend .crownrow img { width: 22px; height: 22px; } .ap:not(.choosing) .legend-more { height: 32px; border-radius: 16px; }
+  .ap:not(.choosing) .tabs { gap: 6px; } .ap:not(.choosing) .tabs button { height: 64px; } .ap:not(.choosing) .tabs button img.tic { width: 40px; height: 40px; } .ap:not(.choosing) .tabs button > span { font-size: 15px; line-height: 18px; }
+  .ap:not(.choosing) .tabs :is(.rec, .rqd, .dot) { width: 10px; height: 10px; }
+  .ap:not(.choosing) .zbtns button { width: 46px; height: 46px; font-size: 25px; } .ap:not(.choosing) .zbtns .lyb { font-size: 23px; } .ap:not(.choosing) .layers { left: 64px; } .ap:not(.choosing) .layers .lyr span { font-size: 15px; }
+  .ap:not(.choosing) .next { padding: 11px 16px; font-size: 19px; }
 }
 /* 11-29 낮은 가로 화면의 고른 말 띠: 지도 한가운데(아래에서 70px)에 78px 높이로 떠서 첫 출정의 「갯골 마을」 이름표를 덮었다
    → 얇게 해서 맨 아래 줄(확대 단추와 「다음 달」 사이)에 글만큼만 */

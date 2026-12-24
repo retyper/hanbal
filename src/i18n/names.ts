@@ -7,12 +7,12 @@ import { lang } from './lang.ts'
 
 export type NameNs = 'good' | 'build' | 'unit' | 'ask' | 'askKind' | 'plot' | 'approach' | 'rel'
   | 'stat' | 'grade' | 'trait' | 'traitLine' | 'tier' | 'equip' | 'gear' | 'palace' | 'seat' | 'grp' | 'nodeKind' | 'soil' | 'tagNow'
-  | 'edge' | 'meetHow' | 'conceal' | 'bow' | 'bApproach' | 'bAmbush'
+  | 'endTitle' | 'endTitleLine' | 'edge' | 'meetHow' | 'conceal' | 'bow' | 'bApproach' | 'bAmbush'
 
 const EN: Record<NameNs, Readonly<Record<string, string>>> = {
   good: { grain: 'Grain', iron: 'Iron', salt: 'Salt', wood: 'Timber', horse: 'Horses' },
   build: { palisade: 'Palisade', moat: 'Moat', earthwall: 'Earthen Wall', pit: 'Pit Traps', caltrop: 'Caltrops' },
-  unit: { spear: 'Spearmen', bow: 'Archers', pike: 'Pikemen', shield: 'Shieldmen', horse: 'Cavalry', crossbow: 'Crossbowmen', boat: 'Navy', catapult: 'Catapult' },
+  unit: { spear: 'Spearmen', bow: 'Archers', pike: 'Pikemen', shield: 'Shieldmen', horse: 'Cavalry', crossbow: 'Crossbowmen', boat: 'Navy', catapult: 'Catapult', axe: 'Axemen' },
   ask: {
     truce: 'Truce', trade: 'Trade', tribute: 'Vassalage', alliance: 'Alliance', gift: 'Gift', joint: 'Joint attack',
     aid: 'Aid request', troops: 'Request troops', break: 'Break pact',
@@ -63,6 +63,7 @@ const EN: Record<NameNs, Readonly<Record<string, string>>> = {
     'crossbow.stone': 'Wooden crossbow', 'crossbow.bronze': 'Bronze-trigger crossbow', 'crossbow.ironTip': 'Iron-bolt crossbow', 'crossbow.iron': 'Iron-bolt crossbow and scale armor', 'crossbow.leather': 'Bronze-trigger crossbow', 'crossbow.ringSword': 'Iron-bolt crossbow and ring sword',
     'boat.stone': 'Stone spears and wooden boats', 'boat.bronze': 'Bronze spears and wooden boats', 'boat.ironTip': 'Iron-tipped spears and wooden boats', 'boat.iron': 'Iron spears and iron-studded boats', 'boat.leather': 'Bronze spears and wooden boats', 'boat.ringSword': 'Ring swords and iron-studded boats',
     'catapult.stone': 'Stone mauls and a wooden catapult', 'catapult.bronze': 'Bronze axes and a wooden catapult', 'catapult.ironTip': 'Iron axes and an iron-pinned catapult', 'catapult.iron': 'Iron axes and an iron-banded catapult', 'catapult.leather': 'Bronze axes and a wooden catapult', 'catapult.ringSword': 'Ring swords and an iron-banded catapult',
+    'axe.stone': 'Stone axe', 'axe.bronze': 'Bronze axe', 'axe.ironTip': 'Iron-edged axe', 'axe.iron': 'Iron axe and scale armor', 'axe.leather': 'Bronze axe', 'axe.ringSword': 'Iron axe and ring sword',
   },
   palace: { 1: 'Chieftain’s Hall', 2: 'Great Hall', 3: 'Palisade Palace', 4: 'Earthwork Palace' },
   seat: { chancellor: 'Chancellor', general: 'Grand General', priest: 'High Priest' },
@@ -88,6 +89,15 @@ const EN: Record<NameNs, Readonly<Record<string, string>>> = {
     ford: 'crosses the ferry and splashes ashore.', sea: 'lands its boats on the shore.', mudflat: 'wades in across the mudflats.',
   },
   bAmbush: { success: 'Deep in the night, the enemy is still asleep.', caught: 'A drum beats in the dark. We are spotted, and the enemy is waiting.', none: 'The sun rises, and the two armies face each other.' },
+  // 판 끝 칭호 (realm/title.ts — 키는 한국어 이름 · 옛 임금은 로마자로)
+  endTitle: { '동명': 'Dongmyeong', '혁거세': 'Hyeokgeose', '수로': 'Suro', '해모수': 'Haemosu', '비류': 'Biryu' },
+  endTitleLine: {
+    '동명': 'Like the king who founded a nation with a single bow, you won the land by the sword.',
+    '혁거세': 'Like the king raised up by six villages, you were chosen to lead them all.',
+    '수로': 'Like the king who rose on iron and the sea lanes, you hold the Sea of Iron.',
+    '해모수': 'Like the king who came down from the sky, you won the will of Heaven with the Grand rite.',
+    '비류': 'Like the brother whose dream ended at Michuhol, your road ends here.',
+  },
   tagNow: { fog: 'Fog season: armies coming this way hide easily.', moat: 'The moat is frozen. It gives no protection in winter.' },
 }
 

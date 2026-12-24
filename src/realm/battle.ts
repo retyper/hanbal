@@ -12,7 +12,7 @@ import type { EdgeKind } from './types.ts'
  * 병종 (SYSTEMS §4-1). 기병은 부여·고구려만, 쇠뇌병은 바깥 세력만 쓴다 — 누가 쓰는지는 데이터가 정한다.
  * 투석기(catapult)는 다루는 사람 수로 센다 (P.field.engineCrew 명이 한 대 · 대장간이 있는 고을에서만 만든다 · battle-study/58 §4)
  */
-export type UnitKind = 'spear' | 'bow' | 'pike' | 'shield' | 'horse' | 'crossbow' | 'boat' | 'catapult'
+export type UnitKind = 'spear' | 'bow' | 'pike' | 'shield' | 'horse' | 'crossbow' | 'boat' | 'catapult' | 'axe'
 
 /**
  * 장비 단계 E (SYSTEMS §4-2) — 쓰는 단계는 돌·나무(stone) → 청동(bronze) → 쇠날(ironTip, 날과 촉만 쇠) → 온 쇠(iron, 쇠 날에 쇠비늘 갑옷).
@@ -72,18 +72,20 @@ export const OPEN_FIELD: Field = { fort: 1, crossing: false, ambush: 'none', sni
 const BEATS: Readonly<Record<UnitKind, readonly UnitKind[]>> = {
   spear: ['horse', 'shield'],
   // 활은 긴 창 줄도 멀리서 쏜다 (SYSTEMS §4-1 장창병의 약함 「활」 · 12-24 장창병을 뽑게 되면서)
-  bow: ['spear', 'pike'],
+  bow: ['spear', 'pike', 'axe'],
   pike: ['horse'],
   shield: ['bow'],
   // 기병은 투석기를 덮친다 (58 §5 「성문을 열고 나간 기병은 투석기를 이긴다」)
-  horse: ['bow', 'catapult'],
+  horse: ['bow', 'catapult', 'axe'],
   crossbow: ['shield'],
   boat: [],
   catapult: [],
+  // 도끼는 방패를 쪼갠다 — 배수도 여느 상성보다 크다 (pairMul · axeShieldUp). 자루가 짧아 활과 기병에는 진다
+  axe: ['shield'],
 }
 
 /** 병종의 정해진 차례 — 객체 순회 차례에 기대면 안 되는 셈(투석기 몫 맞추기 · kit.scaleKinds)이 쓴다 */
-export const UNIT_KINDS: readonly UnitKind[] = ['spear', 'bow', 'pike', 'shield', 'horse', 'crossbow', 'boat', 'catapult']
+export const UNIT_KINDS: readonly UnitKind[] = ['spear', 'bow', 'pike', 'shield', 'horse', 'crossbow', 'boat', 'catapult', 'axe']
 
 /** 투석기 한 대를 다루는 사람 (전장 engines.ts 와 같은 값 · P.field.engineCrew) */
 export function catapultCrew(): number {
@@ -110,13 +112,23 @@ export function enginesOf(mix: Readonly<Partial<Record<UnitKind, number>>>): num
   return Math.min(Math.round(P.field.engineMax), catapultsIn(mix))
 }
 
+/** 이 군대에서 도끼병의 몫 (0~1) */
+function axeShare(mix: Readonly<Partial<Record<UnitKind, number>>>): number {
+  const axe = mix.axe ?? 0
+  if (axe <= 0) return 0
+  let n = 0
+  for (const v of Object.values(mix)) n += v ?? 0
+  return axe / n
+}
+
 /**
  * 투석기 앞의 성 — 성·목책의 덤(T−1)을 한 대마다 catapultFortCut 만큼 덜어 낸다 (58 §4 「벽·문·망루에 세다」).
+ * 도끼병은 군대에서 차지하는 몫만큼 axeFortCut 을 덜어 낸다 (목책과 성문을 찍어 낸다).
  * 성이 없으면(T ≤ 1) 그대로 — 들판에서는 투석기가 하는 일이 없다
  */
 export function fortVs(fort: number, atk: Readonly<Partial<Record<UnitKind, number>>>): number {
   if (fort <= 1) return fort
-  return 1 + (fort - 1) * Math.max(0, 1 - P.realm.catapultFortCut * enginesOf(atk))
+  return 1 + (fort - 1) * Math.max(0, 1 - P.realm.catapultFortCut * enginesOf(atk) - P.realm.axeFortCut * axeShare(atk))
 }
 
 export function headcount(f: Force): number {
@@ -164,6 +176,7 @@ export function gearMul(f: Force): number {
  *   방패병: 지킬 때 세다 · 기습을 당해도 버틴다
  *   창병: 칠 때 세다 · 들판에서 세다 · 좁은 고갯길에서는 창을 못 휘두른다
  *   장창병: 지킬 때 세다 (12-24 · 장정 마을이 열면서)
+ *   도끼병: 쓰임 덤이 없다 (힘은 방패와 성을 칠 때만 · counterMul · fortVs)
  * 병종마다의 배수를 사람 수로 가중한 평균. 길(edge)을 모르면 지형 덤은 없다.
  */
 export function roleMul(f: Force, field: Field, side: 'atk' | 'def'): number {
@@ -205,6 +218,7 @@ export function roleMul(f: Force, field: Field, side: 'atk' | 'def'): number {
 
 /** 한 병종이 다른 병종을 만났을 때의 배수 */
 function pairMul(a: UnitKind, b: UnitKind): number {
+  if (a === 'axe' && b === 'shield') return P.realm.axeShieldUp
   if (BEATS[a].includes(b)) return P.realm.counterUp
   if (BEATS[b].includes(a)) return P.realm.counterDown
   return 1

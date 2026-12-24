@@ -108,7 +108,7 @@ const CSS = `
 #lab-rec th{color:${GOLD};font-weight:600}
 #lab-rec td:first-child,#lab-rec th:first-child{text-align:left}
 `
-const FRONT_KINDS = ['spear', 'pike', 'shield', 'militia'] as const
+const FRONT_KINDS = ['spear', 'pike', 'shield', 'axe', 'militia'] as const
 const BOW_KINDS = ['bow', 'crossbow'] as const
 const MEN_MAX = 3000
 /** 원군 줄의 칸 이름 */

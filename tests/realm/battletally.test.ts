@@ -34,6 +34,14 @@ const battle = (o: Partial<Battle> & Pick<Battle, 'node' | 'outcome' | 'defender
 const spoils = (o: Omit<Spoils, 'kind'>): Spoils => ({ kind: 'spoils', ...o })
 
 describe('싸움 결과 판의 셈 — 검수 지적 다섯', () => {
+  it('합을 세지 않는 실시간 전장에서도 거의 잃지 않고 다 꺾으면 S 가 나온다', () => {
+    const { prev, next, me, foe, node } = setup(500, 40)
+    const one = (men: NonNullable<Battle['men']>): string | null =>
+      tallyOf(prev, next, [battle({ node, outcome: 'win', atkFaction: me, defender: foe, men })], me)[0]!.rank
+    assert.equal(one({ a0: 100, a1: 95, d0: 100, d1: 0 }), 'S')
+    assert.notEqual(one({ a0: 100, a1: 40, d0: 100, d1: 60 }), 'S', '반 넘게 잃고 놓치면 S 가 아니다')
+  })
+
   it('진 판 · 물러나며 뺏긴 군량(baggage)은 곳간 숫자를 움직이지 않는다', () => {
     const { prev, next, me, foe, node } = setup(500, 40)
     const lines: ReportLine[] = [
@@ -110,7 +118,7 @@ describe('싸움 결과 판의 셈 — 검수 지적 다섯', () => {
       battle({ node, outcome: 'rout', atkFaction: me, defender: foe, field: true, men: { a0: 100, a1: 130, d0: 100, d1: 0 } }),
     ]
     const T = tallyOf(prev, next, lines, me)[0]!
-    assert.equal(T.score, Math.round(P.realm.tallyKeep + P.realm.tallyKill), '지킨 몫 1 + 꺾은 몫 1 (전엔 지킨 몫이 1.3)')
+    assert.equal(T.score, Math.round(P.realm.tallyKeep + P.realm.tallyKill + P.realm.tallyFast), '지킨 몫 1 + 꺾은 몫 1 · 합이 없어 빠르기 몫까지 (전엔 지킨 몫이 1.3)')
     assert.equal(T.rows.find((x) => x.id === 'lost')?.value, 0)
     assert.equal(T.rows.find((x) => x.id === 'lost')?.tone, 'plain')
   })

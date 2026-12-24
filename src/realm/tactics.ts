@@ -268,7 +268,7 @@ export function shares(mix: Readonly<Partial<Record<UnitKind, number>>>, water: 
   const g = (k: UnitKind): number => mix[k] ?? 0
   const boat = water ? g('boat') : 0
   return {
-    charge: (g('spear') + g('horse') + g('pike') * 0.5 + boat * 0.5) / n,
+    charge: (g('spear') + g('axe') + g('horse') + g('pike') * 0.5 + boat * 0.5) / n,
     volley: (g('bow') + g('crossbow') + boat * 0.5) / n,
     hold: (g('shield') + g('pike') * 0.5) / n,
   }
@@ -293,9 +293,9 @@ function frontQ(side: Side, cmd: Cmd): number {
   const m = side.mix
   const g = (k: UnitKind): number => m[k] ?? 0
   const boat = g('boat')
-  const front = g('spear') + g('shield') + g('pike') + boat
+  const front = g('spear') + g('shield') + g('pike') + g('axe') + boat
   if (front <= 0) return 1
-  if (CHARGES.has(cmd)) return 0.6 + 0.8 * (g('spear') + g('pike') * 0.5 + boat * (side.water ? 0.8 : 0.3)) / front
+  if (CHARGES.has(cmd)) return 0.6 + 0.8 * (g('spear') + g('axe') + g('pike') * 0.5 + boat * (side.water ? 0.8 : 0.3)) / front
   return 0.6 + 0.8 * (g('shield') + g('pike') * 0.5 + boat * 0.2) / front
 }
 

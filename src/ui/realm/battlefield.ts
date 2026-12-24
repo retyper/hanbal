@@ -32,6 +32,7 @@ import { captureAttempts, playBattleStrikes } from './battle-strikes.ts'
 import { captureCast, carryEnd, caughtIn, playCapture, withoutCapture } from './battle-capture.ts'
 import { BATTLE_SPEEDS, battlePlayback, battleSpeed, type BattleSpeed } from './battle-playback.ts'
 import { snd } from './sound.ts'
+import { fightFeel } from './feel.ts'
 import { artVoicePath, autoVoicePath, voiceGate, voicePath } from './voice.ts'
 import { WIN_BUZZ, warmWinLogos, winFxHtml } from './winfx.ts'
 import { morph, morphInto } from './morph.ts'
@@ -1473,7 +1474,7 @@ function lookSumHtml(at: RoundAt | undefined, sel: RoundOrder, all: boolean, com
   const used = at.mine === 'a' ? at.st.artsA : at.st.artsD
   const hs = [mine.hero, ...(mine.aides ?? [])].filter(h => h && h.art && !used.has(h.id))
   const actor = hs.find(h => h?.id === sel.who) ?? hs[0]
-  if (sel.lead === 'art' && actor?.breakthrough && sel.breakthrough === undefined) return '<b class="wlst">선봉 돌파 후 이번 합의 판세가 결정됩니다</b><p>적 앞줄 최대 12% 손실 · 이번 합 아군 앞줄 힘 최대 +75%. 돌파하지 못하면 추가 효과가 없습니다.</p>'
+  if (sel.lead === 'art' && actor?.breakthrough && sel.breakthrough === undefined) return `<b class="wlst">${tr('war.van.head')}</b><p>${tr('war.van.body')}</p>`
   const k = orderKey(sel)
   const lk = lookFor(at, sel, compute)
   return lk === undefined ? '' : `<b class="wlst">${tr('war.looksumhtml.1')}</b>${lookHtml(lk, k)}`
@@ -2061,8 +2062,8 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
       // 진각성 — 이 싸움이 크면 각성기 단추가 「진각성」으로 금빛이 짙어지고, 작으면 「진각성은 큰 싸움에서」 꼬리 (형 11-05: "진각성 방법도 자연스럽게 알 수 있어야")
       if (wk !== undefined) tag = p.trueWake === 'big' ? `<em class="art tru">${tr('war.warhtml.65')}</em>` : `<em class="art">${tr('war.cmdName.wake')}</em>${p.trueWake === 'small' ? `<small class="trun">${tr('war.warhtml.66')}</small>` : ''}`
       const vg = c === 'art' && vanguardHero(p, sel.who) !== undefined
-      const nm = vg ? '선봉에 서기' : wk !== undefined ? WAKE_NAME[wk] : ak !== undefined ? ART_NAME[ak] : CMD_NAME[c]
-      const sh = vg ? '직접 돌파 · 최대 3분. 아래 예상은 기본 비기 기준이며 난전 성과에 따라 달라집니다.' : wk !== undefined ? WAKE_SHORT[wk] : ak !== undefined ? ART_SHORT[ak] : CMD_SHORT[c]
+      const nm = vg ? tr('war.van.name') : wk !== undefined ? WAKE_NAME[wk] : ak !== undefined ? ART_NAME[ak] : CMD_NAME[c]
+      const sh = vg ? tr('war.van.short') : wk !== undefined ? WAKE_SHORT[wk] : ak !== undefined ? ART_SHORT[ak] : CMD_SHORT[c]
       return `<button class="wcmd ${c}${on ? ' on' : ''}${recNow === c ? ' rec' : ''}${ctr}${wk !== undefined && p.trueWake === 'big' ? ' tru' : ''}" data-war="pick" data-g="${g}" data-c="${c}" data-more="${esc(ak !== undefined ? ART_DOES[ak] : CMD_DOES[c])}"><img class="wflag${wk !== undefined ? ' wbeast' : ''}" src="${flagSrc(art, c, ak, wk)}" alt=""><span class="wct"><b>${nm}</b>${tag}${feel}<small>${esc(sh)}</small>${gu}</span></button>`
     }
     // 무리 탭 — 누른 무리만 빛나고 그 무리 깃발만 보인다. 무리마다 다 고르면 「전투 개시」가 켜진다
@@ -3499,6 +3500,8 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
   .ap .wopen .wointro { margin-top: 8px; }
   .ap .wopen .wofoot > .wocd { box-sizing: border-box; width: 48px; height: 48px; margin-top: 8px; }
 }
+/* 낮은 폰 가로 — 병종이 두 줄이 되면 아래 판세 막대에 닿았다 (12-25) */
+@media (orientation: landscape) and (max-height: 400px) { .ap .wopen .wosd .womix { gap: 1px 4px; } .ap .wopen .wosd .womix span { padding: 0 4px 0 2px; line-height: 1.1; } .ap .wopen .wosd .womix img { width: 15px; height: 15px; } }
 
 /* 폰 가로 (높이 600 이하) — 컴퓨터 판처럼 초상·막대는 양옆 칸, 전장은 가운데에 남은 높이만큼 (형 11-21: "가로 플레이할 때 너무 좁아 보임").
    세로로 쌓던 판(이름 띠·때·초상·막대·땅 띠·전장)이 844×390 에서 전장을 화면 밑(479~649)으로 밀어 냈고, 고르는 동안엔 굴리지도 못해 전장이 아예 안 보였다.
@@ -3633,7 +3636,8 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
     const e = flagIcon(f)
     return e !== undefined ? `<img class="woe" src="${art}icon/${e}.png" alt="">` : ''
   }
-  const place = after.nodes[l.node]?.name ?? prev.nodes[l.node]?.name ?? ''
+  // 싸우기 전 이름으로 — 빼앗은 뒤의 이름(「옛터」)을 쓰면 싸움 전에 결과가 새고 지도 이름과도 어긋났다 (12-25)
+  const place = prev.nodes[l.node]?.name ?? after.nodes[l.node]?.name ?? ''
   const foe = fname(foeF)
   const fleet = l.field === true && (l.via === 'sea' || l.via === 'mudflat')
   const sub = l.field === true ? tr(fleet ? l.edge && after.edges[l.edge]?.waterway === 'river' ? 'war.river.met' : 'war.sea.met' : 'war.openhtml.1', { foe })
@@ -3648,7 +3652,10 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
   }
   const side = (cls: string, f: string | undefined, hero: string | null, n: number, fallback: string, i: 0 | 1): string =>
     `<div class="wosd ${cls}" style="--c:${color(f)}">${emb(f)}<span class="wpf big">${face(hero, art, fallback)}<i></i></span><b>${esc(hname(hero, f))}</b><span>${tr('war.openhtml.4', { fname: esc(fname(f)), n: n.toLocaleString('ko-KR') })}</span>${mixHtml(i)}</div>`
-  const share = Math.round((us / Math.max(1, us + them)) * 100)
+  // 막대는 머릿수가 아니라 우리가 이길 몫 — 지도·전략 회의의 판세 말과 같은 셈(winChance). 힘이 군사의 몇 분의 1 인 장정까지
+  // 한 명씩 세어, 압도라던 싸움이 여기서는 밀리는 싸움으로 보였다 (12-25)
+  const ourP = Math.min(1, Math.max(0, weAtk ? l.p : 1 - l.p))
+  const share = Math.round(ourP * 100)
   // 땅 — 그림 칩으로 (형 10-25: "지형정보라던가 이런것도 이미지나 아이콘으로") · 진군 이야기는 맨 아래 마지막으로 (형: "대로로 당당히 다가섰다 이거는 vs 화면 하단에 마지막 오브젝트로")
   // 누가 치나 — 우리의 공격·기습 / 적의 침략·기습 / 길 위에서 맞닥뜨림 (형 10-25: "침략은 내가 공격하는것도 있잖아")
   const sneak = l.ambush !== 'none'
@@ -3666,7 +3673,7 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
     // 병종 짜임은 [공격, 지킴] 순으로 적혀 있다 — 우리가 지키는 싸움에서 0·1 을 그대로 썼더니 우리 칸에 적의 짜임이 떴다 (형 11-01: "군사구성 나랑 적이 반대로")
     + `<div class="woin">${side('us', ourF, ourHero, us, UNIT_ICON.spear, sideIdx(weAtk).us)}<div class="wom"><img class="wox" src="${art}ui/vs.png" alt="VS"></div>${side('foe', foeF, foeHero, them, UNIT_ICON.shield, sideIdx(weAtk).foe)}</div>`
     + `<div class="wofoot"><div class="wobar"><i class="us" style="width:${share}%"></i><i class="foe" style="width:${100 - share}%"></i></div>`
-    + `<em class="${weAtk ? 'us' : 'foe'}">${tr('war.openhtml.8', { kindWord: esc(kindWord), foe: esc(foe) })}</em>${terr}`
+    + `<em class="${weAtk ? 'us' : 'foe'}">${tr('war.openhtml.8', { kindWord: esc(kindWord), foe: esc(foe) })} ${fightFeel(ourP, ourP)}</em>${terr}`
     + (intro !== '' ? `<div class="wointro${ap !== undefined && ap.who !== '' ? ` ${ap.who}` : ''}" style="--d:${lastAt.toFixed(2)}s">${ap !== undefined ? `<img src="${art}icon/${ap.icon}.png" alt="">` : ''}<p>${esc(intro)}</p></div>` : '')
     + `<b class="wocd" style="--d:${(lastAt + 0.3).toFixed(2)}s"><i>${P.realm.warOpenCount}</i></b></div></div>`
 }
@@ -5196,8 +5203,8 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
         // 비기 깃발의 이름·그림도 그 장수의 비기로 (오간을 골랐는데 깃발은 을음의 「거짓 퇴각」이었다)
         const ak = kind === 'art' && t.line?.pending !== undefined ? artFor(t.line.pending, id) : undefined
         if (ak !== undefined) for (const x of ov.querySelectorAll<HTMLElement>('.wcmd.art[data-war="pick"]')) {
-          const nb = x.querySelector('.wct > b'); if (nb !== null) nb.textContent = t.line?.pending && vanguardHero(t.line.pending, id) ? '선봉에 서기' : ART_NAME[ak]
-          const sm = x.querySelector('.wct > small'); if (sm !== null) sm.textContent = t.line?.pending && vanguardHero(t.line.pending, id) ? '직접 돌파 · 최대 3분. 아래 예상은 기본 비기 기준이며 난전 성과에 따라 달라집니다.' : ART_SHORT[ak]
+          const nb = x.querySelector('.wct > b'); if (nb !== null) nb.textContent = t.line?.pending && vanguardHero(t.line.pending, id) ? tr('war.van.name') : ART_NAME[ak]
+          const sm = x.querySelector('.wct > small'); if (sm !== null) sm.textContent = t.line?.pending && vanguardHero(t.line.pending, id) ? tr('war.van.short') : ART_SHORT[ak]
           x.querySelector<HTMLImageElement>('.wflag')?.setAttribute('src', flagSrc(host.art, 'art', ak))
           if (x.dataset['more'] !== undefined) x.dataset['more'] = ART_DOES[ak]
           if (x.dataset['desc'] !== undefined) x.dataset['desc'] = ART_DOES[ak]

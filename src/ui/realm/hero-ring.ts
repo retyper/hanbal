@@ -32,7 +32,7 @@ import { AWAKEN_ART, AWAKEN_LOOP, loopTakes } from '../../realm/data/awaken-art.
 import { STAT_DOES } from './heroview.ts'
 import { STAT_NAME } from '../../realm/data/prose.ts'
 import type { Hero } from '../../realm/types.ts'
-import { nm } from '../../i18n/roman.ts'
+import { nm, rn } from '../../i18n/roman.ts'
 import { awvDrop, awvOk, awvPut } from './awv.ts'
 
 /** 링 한 칸의 장수 — 그림 주소 · 정보 · 전투 띠 (다 만들어서 넘긴다) */
@@ -158,7 +158,7 @@ const partyHtml = (o: RingOpts, picked: readonly string[]): string => {
     const i = id !== undefined ? o.heroes.findIndex((x) => x.id === id) : -1
     const x = o.heroes[i]
     h += x !== undefined
-      ? `<button class="hrg-pf" data-i="${i}" aria-label="${esc(x.name)}"${x.face !== null ? ` style="background-image:url('${esc(x.face)}')"` : ''}></button>`
+      ? `<button class="hrg-pf" data-i="${i}" aria-label="${esc(rn(x.name))}"${x.face !== null ? ` style="background-image:url('${esc(x.face)}')"` : ''}></button>`
       : '<span class="hrg-pf none"></span>'
   }
   // 「가운데 초상을 눌러 선택」 설명 줄은 뺐다 (형 12-16 「쓸데없는 설명줄은 불필요함」) · 빈 칸이 스스로 말한다
@@ -309,7 +309,7 @@ export function mountRing(host: HTMLElement, o: RingOpts): RingHandle {
     if (f !== null) f.style.backgroundImage = h.face !== null ? `url('${h.face}')` : 'none'
     const mk = el.querySelector<HTMLElement>('.hrg-mk')
     if (mk !== null) mk.textContent = h.mark ?? ''
-    el.setAttribute('aria-label', h.name)
+    el.setAttribute('aria-label', rn(h.name))
     const on = picked.includes(h.id)
     el.classList.toggle('on', on)
     el.setAttribute('aria-pressed', String(on))

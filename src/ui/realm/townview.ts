@@ -54,11 +54,11 @@ export interface TownOption {
   readonly opens?: readonly TownOpens[]
 }
 /** 건물이 여는 병종 하나 — 그림표(public/realm/icon 아래)와 이름 */
-export interface TownOpens { readonly icon: string; readonly name: string }
+export interface TownOpens { readonly icon: string; readonly name: string; /** 몇 단부터 여나 */ readonly at: number }
 /** 여는 병종 그림표들 — 칸 안에 작게 */
 const opensIcons = (art: string, o: readonly TownOpens[] | undefined): string => (o ?? []).map((u) => ic(art, u.icon, 'tvpi')).join('')
 /** 여는 병종 한 줄 — 「▶ 그림 투석기를 뽑는다」 */
-const opensLine = (art: string, o: readonly TownOpens[] | undefined): string => (o ?? []).map((u) => ` <span class="tvpathl">${ic(art, u.icon, 'tvpi')}${esc(tr('town.opens', { unit: u.name }))}</span> ·`).join('')
+const opensLine = (art: string, o: readonly TownOpens[] | undefined): string => (o ?? []).map((u) => ` <span class="tvpathl">${ic(art, u.icon, 'tvpi')}${esc(u.at > 1 ? tr('town.opensAt', { unit: u.name, n: u.at }) : tr('town.opens', { unit: u.name }))}</span> ·`).join('')
 
 /** 터 하나에 무엇이 서 있나 */
 export type TownSlot =
@@ -69,7 +69,7 @@ export type TownSlot =
       /** 지금 단 효과 숫자 (works.workEffect) */
       readonly eff: string
       /** 다음 단 (다 올렸으면 null) */
-      readonly next: { readonly sprite: string | null; readonly cost: string; readonly when: string; readonly gain: string; readonly why: string | null; readonly on: boolean } | null
+      readonly next: { readonly sprite: string | null; readonly cost: string; readonly when: string; readonly gain: string; /** 다음 단이 새로 여는 병종 */ readonly opens: readonly TownOpens[]; readonly why: string | null; readonly on: boolean } | null
       /** 지금 이 터를 올리는 중 */
       readonly going: { readonly left: string; readonly prog: number } | null
       /** 꾹 누르면 — 숫자 */
@@ -233,7 +233,7 @@ function dockHtml(t: TownViewIn, s: TownSlot | undefined): { dock: string; bar: 
     const nxt = n.sprite !== null ? `<img src="${n.sprite}" alt="">` : ic(t.art, s.icon, 'tvbig')
     return {
       dock: head + `<div class="tvup"><div class="tvcur">${cur}<b>${tr('town.tier', { n: s.lv })}</b></div><i class="tvarrow">➜</i><div class="tvnxt">${nxt}<b>${tr('town.tier', { n: s.lv + 1 })}</b></div></div>`
-        + `<div class="tvchips">${n.cost}<span class="whenc"><b>⏳${esc(n.when)}</b></span><span class="tvgain"><b>▲ ${esc(s.eff)} → ${esc(n.gain.replace(/^[^+−]*/, ''))}</b></span></div>`,
+        + `<div class="tvchips">${n.cost}<span class="whenc"><b>⏳${esc(n.when)}</b></span><span class="tvgain"><b>▲ ${esc(s.eff)} → ${esc(n.gain.replace(/^[^+−]*/, ''))}</b>${opensIcons(t.art, n.opens)}</span></div>`,
       bar: n.on
         ? `<button class="tvgo on" data-act="work" data-node="${node}" data-lot="${Math.max(0, Math.min(t.slots.length - 1, t.pick.lot))}" data-what="${s.what}">${tr('town.upOn', { name: esc(s.name), n: s.lv + 1 })}<small>${tr('town.undo')}</small></button>`
         : `<button class="tvgo" data-act="work" data-node="${node}" data-lot="${Math.max(0, Math.min(t.slots.length - 1, t.pick.lot))}" data-what="${s.what}"${deny(n.why)}>${ic(t.art, s.icon)}${tr('town.upGo', { name: esc(s.name), n: s.lv + 1, cost: n.cost })}<span class="whenc"><b>⏳${esc(n.when)}</b></span></button>`,

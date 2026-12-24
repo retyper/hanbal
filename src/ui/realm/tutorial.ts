@@ -60,6 +60,16 @@ const COUNCIL: readonly Press[] = ['.stov [data-act="sortie-go"]', '.stov [data-
 const ready = (c: TutCtx): boolean => { const a = c.r.armies['a-us']; return a !== undefined && a.march === null }
 const persuading = (c: TutCtx): boolean => c.orders.some((o) => o.kind === 'persuade') || c.r.heroes[FOE_HERO]?.persuade !== undefined || c.r.heroes[FOE_HERO]?.faction === c.r.player
 
+/**
+ * 배우는 판 위 띠의 목표 한 줄. picked = 이번 달 출정을 고른 군대(아직 떠나기 전). 명령을 내면 곧바로 「다음 달」로 넘어간다
+ * (12-25 점검: 길 위의 군대만 봐서, 출정을 낸 뒤에도 「장수를 골라 갯골로 출정하세요」가 남았다)
+ */
+export function tutGoalKey(r: Realm, picked: readonly string[], selected: readonly string[]): 'learn.goalMarch' | 'learn.goalNext' | 'learn.goalWin' | 'learn.goalGaetgol' {
+  if (Object.values(r.armies).some((a) => a.faction === r.player && (a.march !== null || picked.includes(a.id)))) return 'learn.goalNext'
+  if (r.nodes['tut-gaetgol']?.owner === r.player) return 'learn.goalWin'
+  return r.armies['a-us']?.at === 'tut-galdae' && selected.includes('a-us') ? 'learn.goalGaetgol' : 'learn.goalMarch'
+}
+
 export const TUT_STEPS: readonly TutStep[] = [
   {
     id: 'look', get name() { return t('tut.look.name') }, get what() { return t('tut.look.what') }, get text() { return t('tut.look.text') },
@@ -279,7 +289,7 @@ export function createSpot(root: HTMLElement): Spot {
   }
   const war = (): boolean => root.classList.contains('war-open') || root.querySelector('.wr') !== null
   /** 큰 장면이 떠 있나 — 그동안은 고리도 막기도 쉰다 */
-  const cere = (): boolean => root.querySelector('.cere, .saveov, .ascfx, .gnpop') !== null // 「저장 · 불러오기」 창 · 각성 연출 · 「획득!」도 막지 않는다 (눌러 닫는다)
+  const cere = (): boolean => root.querySelector('.cere, .saveov, .setgb, .ascfx, .gnpop') !== null // 「저장 · 불러오기」 창 · 각성 연출 · 「획득!」도 막지 않는다 (눌러 닫는다)
   /**
    * 전략 회의 · 옥중 담판 · 회유할 사람 고르기 — 그 창 안에서만 가리키고, 어둡게 하지도 막지도 않는다 (창이 이미 어둡다 · 형 10-30: "화면이 이중으로 어두워져서").
    * 창 뒤(지도·「다음 계절」)는 가리키지 않는다 — 고리가 창 뒤를 가리키며 창 안을 막아 회의·담판이 건너뛰어졌다

@@ -146,7 +146,9 @@ body.fd-campend :is(#fd-edge,#fd-hud,#fd-mini,#fd-strip,#fd-orders,#fd-selname,#
 body.fd-campend #field.fd-ending::before{background:radial-gradient(ellipse at 50% 45%,#0006,#000c)}
 /* 어두워졌다가 승패가 보이는 동안 머물고 다시 밝아진다 — 계속 어두우면 끝난 판을 못 본다 (형 11-30) */
 body.fd-campend #fd-end>div{background:none;border:0;padding:0}
-body.fd-campend #fd-end :is(#fd-endtext,.l1,.l2,.st,.cz){display:none}
+body.fd-campend #fd-end :is(.l1,.l2,.st,.cz){display:none}
+/* 큰 「승리·패배」 한 방이 걷히는 때에 같은 말이 위쪽에 남는다 — 사로잡는 장면에 가리거나 늦게 보면 복귀 단추만 남아 이겼는지 몰랐다 (형 12-25) */
+body.fd-campend #fd-end #fd-endtext{position:absolute;left:0;right:0;top:9vh;animation:fdendin .6s ease-out var(--fd-et,0ms) both}
 body.fd-campend #fd-end button{font-size:18px;padding:12px 40px;background:#e8c374;color:#2a1a08;border-color:#ffe2a0;font-weight:800}
 #fd-end>div{display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:auto;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 16px}
 #fd-end h2{margin:0;font-family:'Song Myung','Gowun Batang','Batang',serif;font-weight:400;font-size:clamp(54px,17vh,96px);line-height:1.05;letter-spacing:.04em;color:#f0d394;text-shadow:2px 0 #3a250e,-2px 0 #3a250e,0 2px #3a250e,0 -2px #3a250e,0 4px 10px #000c,0 0 22px #f0d39466;animation:fdpop var(--fd-pop,320ms) cubic-bezier(.34,1.56,.64,1) var(--fd-ed,0ms) both}
@@ -422,6 +424,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
         end.classList.toggle('lose', m.winner === 1)
         end.classList.toggle('draw', grade === 'draw')
         end.style.setProperty('--fd-ed', `${campaign || grade === 'draw' ? 0 : P.field.endCardDelayMs}ms`)
+        end.style.setProperty('--fd-et', `${grade === 'draw' ? 0 : P.field.endCardDelayMs}ms`)
         end.style.setProperty('--fd-pop', `${P.field.endPopMs}ms`)
         end.hidden = false
         if (grade !== 'draw') flourish.innerHTML = winFxHtml(title,'',0,m.winner === 1,true,grade === 'rout' || grade === 'routed',logo)
@@ -462,7 +465,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
       // 본편(전역)에서 연 전장 — 끝나면 옛 전투처럼 큰 「승리·패배」 한 방 + 복귀 단추만. 사기·막대·쓰러뜨린 수 같은 시험장 정보와
       // 위 막대·미니맵·깃발 줄은 걷는다 (형 11-30: "ui 여전히 꼬이면서 불필요한 게임 종료정보들있음. 이거 기존전투에서 어떻게 잘 해결했던거같은데")
       if (campaign) {
-        endText.textContent = ''; endL1.textContent = ''; endL2.textContent = ''; endStats.innerHTML = ''; endWhy.textContent = ''
+        endL1.textContent = ''; endL2.textContent = ''; endStats.innerHTML = ''; endWhy.textContent = ''
         nx.hidden = true
         document.body.classList.add('fd-campend')
       }

@@ -326,7 +326,7 @@ function leadArmy(r: Realm, o: Extract<Order, { kind: 'lead' }>, lines: ReportLi
     if ((h.awayUntil !== undefined && h.awayUntil >= r.season) || r.nodes[a.at]?.owner !== h.faction || migratePath(r, h.faction, h.at, a.at) === null) return
     h.awayUntil = r.season
   }
-  if (o.by === 'chancellor') lines.push({ kind: 'chancellor', faction: h.faction, hero: h.id, army: a.id })
+  if (o.by === 'chancellor') lines.push({ kind: 'chancellor', faction: h.faction, hero: h.id, army: a.id, men: Object.values(a.mix).reduce((s, n) => s + (n ?? 0), 0) })
   a.hero = h.id
   h.at = null
   h.post = null

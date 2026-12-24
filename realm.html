@@ -67,6 +67,18 @@
     <!-- 칠십팔국 시험판 — 앱 화면 (docs/realm/FLOW.md §5). 활터는 index.html 그대로다. -->
     <div id="splash" aria-hidden="true"><img src="realm/logo/emblem-dagger.png" alt="" /><p class="sptip"></p><div class="lbar"><i></i></div><p class="spnote">본 게임은 역사 기록을 바탕으로 재구성한 창작물로, 등장하는 인물·국가·사건은 실제 역사와 다를 수 있습니다.</p></div>
     <script>
+      // 영어 화면이면 첫 그림 전에 고지도 영어로 — 말 고르기는 src/i18n/lang.ts pickLang 과 같은 차례 (주소 ?lang= > 기억 > 브라우저 > 한국어)
+      (function () {
+        var p = function (v) { v = (v || '').toLowerCase(); return v === 'ko' || v.indexOf('ko-') === 0 ? 'ko' : v === 'en' || v.indexOf('en-') === 0 ? 'en' : '' }
+        var q = '', s = ''
+        try { q = new URLSearchParams(location.search).get('lang') } catch (e) {}
+        try { s = localStorage.getItem('hanbal.lang') } catch (e) {}
+        if ((p(q) || p(s) || p(navigator.language) || 'ko') !== 'en') return
+        document.documentElement.setAttribute('lang', 'en')
+        document.querySelector('#splash .spnote').textContent = 'This game is a work of fiction inspired by historical records. Characters, nations and events may differ from actual history.'
+      })()
+    </script>
+    <script>
       // 제작사 영상은 게임 코드를 받기 전에 바로 튼다 (형 12-10 「hephaestosian 도 동영상으로 · 끝나자마자 트레일러」) · 이어받기는 src/ui/realm/boot.ts · 주소는 src/realm/studio.ts STUDIO_FILM 과 같게
       if (document.documentElement.classList.contains('booting') && !document.hidden) (function () {
         var d = document.createElement('div'); d.id = 'bootcards'; d.setAttribute('role', 'presentation')

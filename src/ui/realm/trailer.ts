@@ -18,9 +18,9 @@ const FILE = { ko: 'realm/trailer/first-realms-60s-ko.mp4', en: 'realm/trailer/f
 const ARM_MS = 600
 const FADE_MS = 320
 
-/** 이번 접속(탭)에서 트레일러를 봤나 (건너뛰어도 본 것으로) · 켤 때마다 제작사 카드 바로 뒤에 튼다 (형 12-08 「Hephaestosian studio 나온 직후에 영상 나와야 하는 거 아님?」 · 전엔 기기마다 평생 한 번이라 두 번째부터 안 나왔다) */
+/** 이 기기에서 트레일러를 봤나 (건너뛰어도 본 것으로) · 처음 켤 때만 제작사 카드 바로 뒤에 튼다 — 켤 때마다 다시 나와 매번 넘겨야 했다 (PC 점검 12-25 · 다시 보기는 「더 보기 → 트레일러 보기」) */
 export function trailerSeen(): boolean {
-  try { return sessionStorage.getItem(SEEN_KEY) === '1' } catch { return true }
+  try { return localStorage.getItem(SEEN_KEY) === '1' } catch { return true }
 }
 
 const CSS = `
@@ -41,7 +41,7 @@ const CSS = `
  */
 export function playTrailer(base: string, onDone?: () => void, hooks?: OpeningHooks): boolean {
   if (document.hidden || document.getElementById('ktrailer') !== null) return false
-  try { sessionStorage.setItem(SEEN_KEY, '1') } catch { /* 못 남기면 다시 읽을 때 또 볼 뿐 */ }
+  try { localStorage.setItem(SEEN_KEY, '1') } catch { /* 못 남기면 다음에 또 볼 뿐 */ }
   if (document.getElementById('ktrailer-css') === null) {
     const st = document.createElement('style')
     st.id = 'ktrailer-css'

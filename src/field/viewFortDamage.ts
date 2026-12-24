@@ -113,13 +113,14 @@ export function drawFortDamage(g: CanvasRenderingContext2D, m: VModel, now: numb
     const width = (moat ? 24 : p.kind === 'gate' ? 74 : 34) / zoom
     const height = (recent || p.kind === 'gate' ? 5 : 3) / zoom
     const left = x - width / 2, top = y - height / 2
-    if (p.kind === 'gate') {
+    // 숫자는 성문에 늘 · 목책은 깎이는 중이거나 깎인 칸에만 — 목책을 치는데 「성문 16/16」만 보여 안 깎이는 줄 알았다 (형 12-25)
+    if (p.kind === 'gate' || (!moat && (recent || fraction < 1))) {
       g.textAlign = 'center'
       g.font = `bold ${12/zoom}px sans-serif`
       g.lineWidth = 3 / zoom
       g.strokeStyle = '#21190e'
       g.fillStyle = '#fff0c7'
-      const label = `${t('field.gate.hp')} ${p.hp}/${p.maxHp}`
+      const label = `${t(p.kind === 'gate' ? 'field.gate.hp' : 'war.terrchips.10')} ${p.hp}/${p.maxHp}`
       g.strokeText(label, x, top - 4/zoom)
       g.fillText(label, x, top - 4/zoom)
     }

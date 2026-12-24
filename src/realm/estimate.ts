@@ -5,7 +5,7 @@
  * 승률은 범위로 낸다 — 모르는 입력(적 군세)을 끝에서 끝까지 넣는다. 범위가 좁혀지는 것이 정찰의 보상이다.
  */
 import { P } from '../tune/params.ts'
-import { ageSeasons } from './calendar.ts'
+import { ageSeasons, perSeason } from './calendar.ts'
 import { hasRiverCrossing, settlementGround } from '../field/map.ts'
 import { riverGuideMen } from './tactics.ts'
 import {
@@ -62,7 +62,7 @@ function byId<T extends { id: string }>(xs: Iterable<T>): T[] {
  * 기습이 먹히면 장정이 못 모인다 — 장정 몫은 가호로 셈한다 (땅·가호는 누구나 안다, 모르는 것은 군대뿐이다).
  */
 function winVs(
-  r: Realm, faction: string, to: string, myF: number, atk?: { force: Force; edge: EdgeKind },
+  r: Realm, faction: string, to: string, myF: number, atk?: { force: Force; edge: EdgeKind; turns?: number },
 ): { win: Range | null; ambush: Range | null; caught: Range | null; age: number } {
   const R = P.realm
   const node = r.nodes[to]!
@@ -88,7 +88,11 @@ function winVs(
   for (const a of seenMarches(r, faction)) if (a.faction === node.owner && a.march!.to === to) extra += strength(forceOf(r, a))
   const mil = strength({ mix: { spear: militiaMen(r, to) }, equip: 'stone', mu: 1, morale: P.realm.militiaMorale })
   const lo = range[0]
-  const hi = range[1] + extra
+  // 사람이 보는 셈만: 가는 동안 불어날 몫과 대로 길목을 지킨 사기까지 위쪽에 넣는다. 출정 때는 압도인데 닿으니 아니던 것 (12-25)
+  // turns 는 화면(movesSeen)만 준다. AI 와 대리 진행의 셈은 그대로다 (판의 흐름이 바뀌지 않게)
+  const later = atk?.turns !== undefined
+    ? Math.pow(1 + R.intelGrowMax, atk.turns / perSeason(r)) * (1 + R.cnRoadHold) : 1
+  const hi = (range[1] + extra) * later
   const span = (f: number, dLo: number, dHi: number): Range => [winChance(f, dHi), winChance(f, dLo)]
   return {
     win: span(myF * aMul(front), lo * t * dMul(front), hi * t * dMul(front)),
@@ -97,6 +101,30 @@ function winVs(
     caught: span(myF * R.ambushCaught * aMul(front), lo * t * dMul(front), hi * t * dMul(front)),
     age,
   }
+}
+
+/**
+ * 그 고을에서 맞설 사람 수의 범위 (군사 · 나와 막는 장정 · 둘을 더한 것) — 지도 이름표와 고을 판이 같이 쓴다 (12-25).
+ * 정찰이 주는 것은 힘(F)이라 그대로 사람 수로 적었더니 887~1,089 라던 곳에서 2,100명이 나왔다: 장정은 한 사람 힘이 군사의 몇 분의 1 이다.
+ * 장정 수는 집 수에서 나와 누구나 어림한다. 남의 속이라 앞뒤로 조금 벌린 범위로만 말한다. 못 본 곳·낡은 소식은 null
+ */
+export interface FoeHeads { readonly troops: Range; readonly militia: Range; readonly all: Range }
+export function foeHeads(r: Realm, viewer: string, to: string): FoeHeads | null {
+  const f = r.intel[viewer]?.[to]?.force
+  const owner = r.nodes[to]?.owner
+  if (f === undefined || f === null || owner === undefined) return null
+  const v = visibleRange({ f0: f.f0, src: f.src, u: f.u }, ageSeasons(r, f.season))
+  if (v === null) return null
+  const m = owner === null || owner === viewer ? 0 : militiaMen(r, to)
+  const milF = strength({ mix: { spear: m }, equip: 'stone', mu: 1, morale: P.realm.militiaMorale })
+  // 군사 한 사람의 힘 — 그 나라 연장으로 셈한다 (장수의 통솔은 남의 속이라 가운데 값으로)
+  const one = strength({ mix: { spear: 100 }, equip: (owner !== null ? r.factions[owner]?.equip : undefined) ?? 'bronze', mu: P.realm.foeHeadMu, morale: 1 }) / 100
+  const w = P.realm.militiaSeen
+  // 열 명 단위로 — 어림을 한 자리까지 적으면 센 것처럼 읽힌다
+  const ten = (lo: number, hi: number): Range => [Math.floor(lo / 10) * 10, Math.ceil(hi / 10) * 10]
+  const troops = ten(Math.max(0, v[0] - milF) / one, Math.max(0, v[1] - milF) / one)
+  const militia = ten(m * (1 - w), m * (1 + w))
+  return { troops, militia, all: [troops[0] + militia[0], troops[1] + militia[1]] }
 }
 
 /**
@@ -113,13 +141,14 @@ export function matchupHints(r: Realm, viewer: string, mix: Readonly<Partial<Rec
   if (edge === 'pass' && share('spear') >= 0.3) out.push('좁은 고갯길이라 창병이 창을 못 휘두른다')
   const node = r.nodes[targetNode]
   const walled = node !== undefined && fortMul(node, seasonOf(r)) > 1
+  if (walled && share('axe') >= 0.2) out.push('도끼병이 목책과 성문을 찍어 낸다')
   const seen = seenMix(r, viewer, targetNode)?.mix
   if (seen !== undefined) {
     const top = (Object.entries(seen) as Array<[UnitKind, number]>).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]
     if (top !== undefined && top[1] >= 0.4) {
       if (top[0] === 'bow') out.push(walled ? '성 위에 궁수가 많다. 방패병이 화살을 막는다' : '적은 궁수가 많다. 방패병이 화살을 막는다')
       else if (top[0] === 'spear') out.push('적은 창병이 많다. 궁수가 멀리서 잘 맞힌다')
-      else if (top[0] === 'shield') out.push('적은 방패병이 많다. 창병이 방패 벽을 뚫는다')
+      else if (top[0] === 'shield') out.push('적은 방패병이 많다. 창병과 도끼병이 방패 벽을 뚫는다')
     }
   } else if (walled) out.push('성 위의 궁수는 지킬 때 세다. 정찰하면 구성이 보인다')
   return out.slice(0, 3)
@@ -176,7 +205,7 @@ export function ambushWorth(m: Move): number | null {
   return m.ambushP * mid(m.winAmbush) + (1 - m.ambushP) * mid(m.winCaught)
 }
 
-export function movesOf(r: Realm, faction: string, a: Army): Move[] {
+export function movesOf(r: Realm, faction: string, a: Army, seen = false): Move[] {
   const R = P.realm
   const season = seasonOf(r)
   const known = r.intel[faction] ?? {}
@@ -193,7 +222,7 @@ export function movesOf(r: Realm, faction: string, a: Army): Move[] {
     // 동맹·속국의 땅은 지나가는 길이다 — 치는 길이 아니니 전략 회의도 없다 (형 11-03 · season.allied 와 같은 셈)
     const hostile = node.owner !== faction && node.kind !== 'sodo' && (node.owner !== null || (node.kind !== 'wild' && !freeSite(node))) && !passable(r, faction, node.owner)
     const k = known[to]
-    const v = winVs(r, faction, to, myF, { force: forceOf(r, a), edge: ed.kind })
+    const v = winVs(r, faction, to, myF, { force: forceOf(r, a), edge: ed.kind, ...(seen ? { turns: marchTurns(r, ed) } : {}) })
     const al = k?.alert ? alertRange(k.alert.v, ageSeasons(r, k.alert.season)) : null
     const p0 = ambushChance(conceal(ed, node, season) + concealBonus(r, faction, ed.kind, ed.waterway), myRyak, R.aiAssumeRyak, size + ambushTraitOf(a.hero !== null ? (r.heroes[a.hero] ?? null) : null, ed.kind), 0, al === null ? R.aiAssumeAlert : al[1])
     // 숨어 닿을 몫 — 조건(숨음 ≥ 문턱)과 저들이 밤길을 지킬 몫으로 (형 11-05: 주사위 말고 조건)
@@ -208,6 +237,9 @@ export function movesOf(r: Realm, faction: string, a: Army): Move[] {
   }
   return out
 }
+
+/** 화면이 보이는 길과 판세: 가는 동안 적이 불어날 몫까지 범위에 넣는다. 명령을 고르는 셈(ai.ts · 대리 진행)은 movesOf 를 쓴다 (골든이 지킨다) */
+export const movesSeen = (r: Realm, faction: string, a: Army): Move[] => movesOf(r, faction, a, true)
 
 /** 출정 편성에 표시할 물길잡이의 실제 발동 조건. */
 export function riverGuideStatus(r: Realm, army: Army, move: Pick<Move, 'edge' | 'to' | 'hostile' | 'blocked'>): 'ford' | 'direct' | 'other' | 'needsFoot' | 'closed' | null {
