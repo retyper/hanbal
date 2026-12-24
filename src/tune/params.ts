@@ -1753,7 +1753,7 @@ export const HAEBI_IDLE = {
     'base-g-24-wansan-onsan': { cells: 20, base: [0, 1], hold: 2.4 },
     'base-g-67-gosaburi-buri': { cells: 20, base: [0, 1], hold: 2.4 },
     'base-g-65-sangdang-soemangchi': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    'base-g-54-mokji-mahan': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-g-54-mokji-mahan': { cells: 20, base: [0, 1], hold: 2.4, attack: { cells: [12, 13, 14, 15, 16, 17], times: [.09, .11, .14, .1, .1, .12], hit: 2 } },
     'base-g-49-goguryeo-sona': { cells: 20, base: [0, 1], hold: 2.4 },
     'base-g-58-usan-uhae': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-51-biryuna-mulgyeol': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], xGeom: { h: 224, root: 92, foot: 216 } },

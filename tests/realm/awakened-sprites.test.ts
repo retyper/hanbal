@@ -140,7 +140,7 @@ test('덧 띠가 딴사람이던 장수들은 공격을 제 본 띠 칸으로 �
     const plan=idlePlan(`anim-px/gen-${key}.png`)
     assert.ok(plan!==null,`${key}: 계획 줄`)
     assert.equal(plan.cells,20,`${key}: 본 띠만`)
-    assert.equal(plan.attack,undefined,`${key}: 공격은 본 띠 12~17`)
+    assert.ok((plan.attack?.cells??[]).every(c=>c<20),`${key}: 공격은 본 띠 12~17`)
   }
   assert.equal(idlePlan('anim-px/gen-aw1-base-w-71-yeonna-neoul.png')?.attack,undefined)
 })
