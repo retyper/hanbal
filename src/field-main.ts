@@ -1,5 +1,7 @@
 import { FORMATION_PRESETS } from './field/army-formation.ts'
 import { mountDuo } from './field/mainDuo.ts'
+import { mountFormation, type FormBoard } from './field/mainFormation.ts'
+import { FORM_EMPTY, type FormPick } from './field/formation.ts'
 import { landscapeBlocked, onGameRotation } from './ui/landscape.ts'
 import { showFirstUse } from './ui/realm/firsts.ts'
 import './field/mainBattleHud.css'
@@ -14,7 +16,7 @@ import { P } from './tune/params.ts'
 import { startGfxSafe } from './ui/gfxsafe.ts'
 import { guardMedia } from './ui/media-guard.ts'
 import { fieldCapturable, fieldEndButton, missionSetup, type CampaignFrame } from './realm/field-command.ts'
-import { labSetup, LAB_DEFAULT, mvpSetup, prepareCavalryRescue, plainSetup, siteSeasons, type LabConfig } from './field/scenario.ts'
+import { labSetup, withFormation, LAB_DEFAULT, mvpSetup, prepareCavalryRescue, plainSetup, siteSeasons, type LabConfig } from './field/scenario.ts'
 import { practiceConfig } from './field/practice.ts'
 import { mountLab, savedLabConfig, type Lab, type LabRecord } from './field/mainLab.ts'
 import { approachBend } from './realm/data/regions/field-approach.ts'
@@ -69,6 +71,12 @@ const num = (key: string, dflt: number): number => { const v = Number(query.get(
 const LAB = document.documentElement.dataset['lab'] === '1'
 const campaign = query.has('campaign') ? (window.frameElement as CampaignFrame | null)?.campaignBattle : undefined
 const MVP = query.has('mvp') || LAB
+/** 실험실의 군대 편성 판 (62-army-formation.md) — 전투 전에 먼저 뜬다 · lab.html?duo 면 옛 장수 짝 판 그대로 */
+const FORM = LAB && !query.has('duo')
+let formPick: FormPick = FORM_EMPTY
+let formBoard: FormBoard | null = null
+/** 편성 판의 「전투 시작」이 판을 다시 세우는 동안에는 편성 판을 다시 열지 않는다 */
+let formStarting = false
 /** 실험실의 판 짜임 (저장해 둔 것 · 없으면 기본) */
 const MVP_SEASON = (FIELD_SEASONS as readonly string[]).includes(query.get('season') ?? '') ? query.get('season') as FieldSeason : undefined
 let labCfg: LabConfig = (LAB ? practiceConfig(query.get('practice')) ?? savedLabConfig() : null) ?? LAB_DEFAULT
@@ -187,6 +195,8 @@ function nextFoeLine(): number {
 }
 let foeLine = foeRoll(seed)
 foeHist.push(foeLine)
+/** 실험실에서 지금 서는 판 짜임 — 편성 판이 켜져 있으면 고른 편성을 싣는다 */
+const labNow = (): LabConfig => FORM ? withFormation(labCfg, formPick) : labCfg
 function newSetup() {
   if (campaign) {
     const setup = missionSetup(campaign.mission, fieldCapturable(campaign))
@@ -196,7 +206,7 @@ function newSetup() {
     return setup
   }
   if (MVP) {
-    const sm = LAB ? labSetup(labCfg, seed) : mvpSetup(seed, men, siteWeather.season)
+    const sm = LAB ? labSetup(labNow(), seed) : mvpSetup(seed, men, siteWeather.season)
     if (!LAB) {
       Object.assign(sm, siteWeather)
       if (query.has('site') || ['river','cross','stake','moat','fort','riverFort','earthFort','ambush','high'].includes(query.get('map') ?? '')) sm.map = makeMap()
@@ -496,6 +506,7 @@ function restart(): void {
   hud.showEnd(null)
   markEpoch++
   followTarget(0, true)
+  if (!formStarting) formBoard?.open()
 }
 
 const gaps: number[] = []
@@ -1086,7 +1097,7 @@ function pickGroup(g: InputGroup): void {
 }
 
 function goBattle(): void {
-  if (ui.phase !== 'ready') return
+  if (ui.phase !== 'ready' || formBoard?.isOpen()) return
   // 실험실: 준비 화면에서 꽂아 둔 명령도 그 자리의 명령 수로 센다
   if (LAB) { labRec = newLabRec(); for (const i of plan) labRec.orders[i.g]!++; lab?.open(false) }
   if (stagedLine === null) queue = plan.slice()
@@ -1910,7 +1921,7 @@ function labFrame(dtMs: number): void {
 /** 판이 끝났다 — 기록 한 줄 (입력 줄까지 · 같은 짜임·씨앗으로 다시 돌릴 수 있다) */
 function labEnd(): void {
   lab?.record({
-    at: new Date().toISOString(), build: __BUILD_ID__, cfg: structuredClone(labCfg), seed, sec: state.tick / P.field.hz, winner: cur.winner, end: cur.end ?? '',
+    at: new Date().toISOString(), build: __BUILD_ID__, cfg: structuredClone(labNow()), seed, sec: state.tick / P.field.hz, winner: cur.winner, end: cur.end ?? '',
     morale: [barPct(cur.morale[0]), barPct(cur.morale[1])], killed: cur.stats.killed[0], lost: cur.stats.lost[0], flankHits: cur.stats.flankHits[0],
     inputs: serialize(state.log.accepted), samples: labRec.samples, events: labRec.events, orders: labRec.orders,
     pauses: labRec.pauses, pausedSec: labRec.pausedMs / 1000, fastSec: labRec.fastMs / 1000, line: resLine(),
@@ -2266,9 +2277,10 @@ help = mountHelp(root, import.meta.env.BASE_URL + 'realm/', MVP, touch => {
 }, !!campaign)
 // 시험판: 준비 화면의 조작표는 어디를 누르든 ? 단추에 접힌다 (누른 것은 그대로 한다)
 if (MVP) root.addEventListener('pointerdown', () => { if (bigNow) { helpFolded = true; paintKey.x = NaN } }, true)
-if (LAB) duoCut = mountDuo(root)
-if (LAB) lab = mountLab(root, labCfg, query.get('practice') === '' || (!query.has('practice') && savedLabConfig() === null), { onApply: cfg => { labCfg = cfg; seed = cfg.seed; restart() }, onLayout: () => { measurePads(); paintKey.x = NaN } })
-if (MVP && !campaign) showFirstUse('field')
+if (LAB && !FORM) duoCut = mountDuo(root)
+if (LAB) lab = mountLab(root, labCfg, !FORM && (query.get('practice') === '' || (!query.has('practice') && savedLabConfig() === null)), { onApply: cfg => { labCfg = cfg; seed = cfg.seed; restart() }, onLayout: () => { measurePads(); paintKey.x = NaN } }, !FORM)
+// 편성 판이 먼저 뜨는 실험실은 첫 안내를 전투가 시작된 뒤에 띄운다 (판을 가리지 않게)
+if (MVP && !campaign && !FORM) showFirstUse('field')
 first = mountFirst(root)
 arrows = mountArrows(root, import.meta.env.BASE_URL + 'realm/', g => { const gg = g as InputGroup; if (cellWhy(cur, gg) === null) setSel([gg]) })
 aimCur = document.createElement('img')
@@ -2278,6 +2290,11 @@ root.append(aimCur)
 pad = mountPad(root, import.meta.env.BASE_URL + 'realm/', { onDir: d => { padDir = d }, onDash: doDash, onSkill: doSkill, onRally: doRally })
 steps = mountSteps(root)
 root.append(reinfBox)
+// 군대 편성 판 — 끼운 대로 판을 다시 세우고 바로 싸운다
+if (FORM) {
+  formBoard = mountFormation(root, formPick, { onStart: pick => { formPick = pick; formStarting = true; try { restart() } finally { formStarting = false } goBattle(); showFirstUse('field') } })
+  formBoard.open()
+}
 root.append(document.getElementById('fd-rotate') as HTMLElement)
 resize()
 /** 화면 배율(dpr)이 바뀌면(창을 다른 화면으로 옮김 · 확대) 다시 맞춘다 */

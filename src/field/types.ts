@@ -131,6 +131,10 @@ export interface Point { u: number; v: number }
 /** 대 = 몸. 무리마다 4개 이하로 고정하고 대당 사람 수가 바뀐다 (한 편 사람 수 p90 1,305 · 최대 2,097) */
 export interface Squad {
   officer?: FieldOfficer
+  /** 군대 편성 「활 둘」을 연 적의 화살에 마지막으로 맞은 틱 (그 시너지가 없으면 안 적는다) */
+  slowAt?: number
+  /** 군대 편성 「기병 둘」: 이 틱부터 도움닫기 없이 한 번 더 들이받는다 (들이받은 뒤에 적고 · 쓰면 지운다) */
+  again?: number
   /** 짝 arrowHorse 를 가진 적의 화살에 마지막으로 맞은 틱 (그 짝이 없으면 안 적는다) */
   arrowAt?: number
   /** 읽기용 · 이번 조준이 앞줄의 열린 틈을 지나는 직사 */
@@ -385,7 +389,17 @@ export const DUO_HEROES: Readonly<Record<DuoId, readonly [string, string]>> = {
   pinned: ['w-63-us-haesol', 'g-64-jumong'],
 }
 
+/**
+ * 군대 편성 (battle-study/62-army-formation.md) — 자리 넷(방패 · 창 · 활 · 기병)에 끼운 장수가 그 병종을 세게 한다. 배수는 천분율(1000 = 그대로).
+ * shieldTaken 방패병이 받는 피해 · spearDeal 창병이 주는 피해 · bowDeal 활이 주는 피해 · horseSpeed 기병 이동 속도.
+ * 열린 시너지(같은 결 장수 둘이 이웃): wall 방패병이 화살을 덜 맞음 · brace 창병이 옆에서 오는 기병 돌격도 막아 냄 · slow 우리 화살에 맞은 적이 잠깐 느려짐 · again 기병이 한 번 더 들이받음.
+ * 셈은 src/field/formation.ts 가 한다. 없으면 옛 판 그대로.
+ */
+export interface SideFormation { shieldTaken: number; spearDeal: number; bowDeal: number; horseSpeed: number; wall?: 1; brace?: 1; slow?: 1; again?: 1 }
+
 export interface LiveSide {
+  /** 군대 편성 (없으면 옛 판 그대로) */
+  formation?: SideFormation
   aides?: readonly string[]
   officers?: readonly OfficerTroops[]
   men: Readonly<Record<Grp, number>>
@@ -520,6 +534,8 @@ export interface FieldLog {
 }
 
 export interface FieldState {
+  /** 군대 편성 (편마다 · 두 편 다 없으면 칸 자체가 없다 = 옛 판 그대로 · 해시도 그대로) */
+  formation?: readonly [SideFormation | null, SideFormation | null]
   /** 장수 짝 (없으면 옛 판 그대로 · 해시도 그대로) */
   duo?: readonly [DuoId | null, DuoId | null]
   engines?: Engine[]

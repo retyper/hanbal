@@ -171,7 +171,7 @@ def straight_lines(c, H):
     g = cv2.cvtColor(cv2.resize(over(c).astype(np.float32), None, fx=U, fy=U, interpolation=cv2.INTER_CUBIC).clip(0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY)
     ls = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD).detect(cv2.GaussianBlur(g, (0, 0), 1.2))[0]
     if ls is None: return []
-    s = ls[:, 0] / U; d = s[:, 2:] - s[:, :2]; ln = np.hypot(*d.T); k = ln > .05 * H; s, d, ln = s[k], d[k], ln[k]
+    s = np.asarray(ls).reshape(-1, 4) / U; d = s[:, 2:] - s[:, :2]; ln = np.hypot(*d.T); k = ln > .05 * H; s, d, ln = s[k], d[k], ln[k]
     ang = np.degrees(np.arctan2(-d[:, 1], d[:, 0])) % 180; out = []
     for i, da, dn in [(i, *q) for i in np.argsort(-ln)[:30] for q in ((5, .022), (7, .028))]:   # 좁게 이은 것과 넉넉히 이은 것 둘 다
         u = d[i] / ln[i]; nv = np.array([-u[1], u[0]]); c0 = s[i, :2]

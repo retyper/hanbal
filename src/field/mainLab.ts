@@ -96,9 +96,9 @@ const CSS = `
 #lab-side small{color:#f3ecd8aa}
 #lab-side .lab-base div{display:inline-block;margin-right:10px}
 #lab-side .lab-base b{color:#ffd27a}
-#lab-tab{position:absolute;left:0;top:60px;z-index:9;font:inherit;font-size:13px;color:#1a1305;background:${GOLD};border:0;border-radius:0 8px 8px 0;padding:8px 6px;writing-mode:vertical-rl}
+#lab-tab{position:absolute;left:0;top:60px;z-index:9;font:inherit;font-size:13px;color:#1a1305;background:${GOLD};border:0;border-radius:0 8px 8px 0;padding:8px 6px;min-width:36px;writing-mode:vertical-rl}
 #lab-side:not([hidden])~#lab-tab,#lab-side:not([hidden])~#lab-recbtn{left:min(300px,calc(100vw - 48px))}
-#lab-recbtn{position:absolute;left:0;top:170px;z-index:9;font:inherit;font-size:13px;color:#f3ecd8;background:#0b1a2ee6;border:1px solid ${GOLD}88;border-left:0;border-radius:0 8px 8px 0;padding:8px 6px;writing-mode:vertical-rl}
+#lab-recbtn{position:absolute;left:0;top:170px;z-index:9;font:inherit;font-size:13px;color:#f3ecd8;background:#0b1a2ee6;border:1px solid ${GOLD}88;border-left:0;border-radius:0 8px 8px 0;padding:8px 6px;min-width:36px;writing-mode:vertical-rl}
 #lab-rec{position:absolute;left:0;right:0;bottom:0;height:60vh;overflow:auto;background:#10140df7;border-top:1px solid ${GOLD}88;z-index:21;padding:10px 14px;box-sizing:border-box;font-size:12px;color:#f3ecd8}
 #lab-rec[hidden]{display:none}
 #lab-rec .lab-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
@@ -120,8 +120,8 @@ export function armyLabel(l: LabSide): string {
 }
 const total = (l: LabSide): number => l.front.men + l.bows.men + l.horse
 
-/** firstVisit: 저장해 둔 짜임이 없으면(처음 온 사람) 서랍을 열어 둔 채 시작 */
-export function mountLab(root: HTMLElement, first: LabConfig, firstVisit: boolean, h: LabHandlers): Lab {
+/** firstVisit: 저장해 둔 짜임이 없으면(처음 온 사람) 서랍을 열어 둔 채 시작 · showDuo: 장수 짝 고르기를 보이나 (군대 편성 판이 켜지면 안 보인다 · lab.html?duo 면 보인다) */
+export function mountLab(root: HTMLElement, first: LabConfig, firstVisit: boolean, h: LabHandlers, showDuo = true): Lab {
   const style = document.createElement('style')
   style.textContent = CSS
   document.head.append(style)
@@ -198,7 +198,7 @@ ${engineHtml(s)}${reinfHtml(s)}`
 <h3>${t('lab.map')}</h3><div class="lab-row">${LAB_MAPS.map(m => `<button type="button" data-map="${m}" class="${m === cfg.map ? 'on' : ''}">${t(`lab.map.${m}` as Key)}</button>`).join('')}</div>
 ${groundHtml()}<h3>${t('lab.season')}</h3><div class="lab-row">${(['none', ...FIELD_SEASONS] as const).map(s => `<button type="button" data-season="${s}" class="${(cfg.season ?? 'none') === s ? 'on' : ''}">${t(`lab.season.${s}` as Key)}</button>`).join('')}</div>
 <div class="lab-row"><label><input type="checkbox" data-f="rescue"${cfg.rescue ? ' checked' : ''}> ${t('lab.practice.reserve')}</label></div>
-${sideHtml(0)}${duoHtml()}${sideHtml(1)}
+${sideHtml(0)}${showDuo ? duoHtml() : ''}${sideHtml(1)}
 <h3>${t('lab.foeOpts')}</h3>
 <div class="lab-row"><label><input type="checkbox" data-f="tricks"${cfg.tricks ? ' checked' : ''}> ${t('lab.tricks')}</label></div>
 <div class="lab-row"><label><input type="checkbox" data-f="hillHold"${cfg.hillHold !== false ? ' checked' : ''}> ${t('lab.hillHold')}</label></div>

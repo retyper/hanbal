@@ -26,7 +26,7 @@ import { clamp, dist2, idiv, isqrt, nearestDir, stepToward } from './num.ts'
 import { campPointU, groundAt, walkable } from './map.ts'
 import { G_BLOCK, G_DEEP, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, G_FORD, G_RIVER, FIELD_SEASONS, GRPS, HERO_ART_DEFAULT, HERO_ARTS, HERO_DIR, HERO_DIRS, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_RETREAT, OP_SKILL, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, WHY_NONE, CMD_COUNTER, CMD_HEIGHT, CMD_DIRECT, OP_AIM, OP_RALLY, ORD_HOLD, ORD_ATTACK, ORD_CHARGE, ORD_FLANK, ORD_MOVE, ORD_NONE, ORD_VOLLEY, ORD_DIRECT, HIT_PLAIN, HIT_GOOD, HIT_BLOCKED, LOSS_ARROW, LOSS_BLADE, KIND_BEATS } from './types.ts'
 import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_SWEEP, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, STANCE_NONE, TARGET_FLAGSHIP } from './types.ts'
-import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, MoveFormation, OfficerTroops, Point, Squad, UnitKind } from './types.ts'
+import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, MoveFormation, OfficerTroops, Point, SideFormation, Squad, UnitKind } from './types.ts'
 import { onCaltrops, trapStrike } from './traps.ts'
 import { engineOrders, engineStrike, engineTick, placeEngines } from './engines.ts'
 import { addShock, auraOf, emit, gritTick, heroInput, heroMove, heroStrike, heroTakeHits, hurtHero, pruneEvents, standOf } from './hero.ts'
@@ -122,6 +122,29 @@ export const lastV = (map: FieldMap): number => map.w * P.field.unit - 1
 export const campU = (s: FieldState, side: 0 | 1): number => campPointU(s.map.camps[side].u, side)
 export const campV = (s: FieldState, side: 0 | 1): number => s.map.camps[side].v * P.field.unit
 
+/** 편성 배수는 정수 천분율 · 0 보다 크고 formMulMaxPermille 까지 */
+function formationOk(f: SideFormation): boolean {
+  return [f.shieldTaken, f.spearDeal, f.bowDeal, f.horseSpeed].every(n => Number.isInteger(n) && n > 0 && n <= P.field.formMulMaxPermille)
+    && [f.wall, f.brace, f.slow, f.again].every(n => n === undefined || n === 1)
+}
+/** 군대 편성: 이 틱의 타격 v 에 치는 대의 결(창 · 활)과 맞는 대의 결(방패)을 곱한다 */
+function formDamage(f: NonNullable<FieldState['formation']>, q: Squad, e: Squad, v: number): number {
+  const mine = f[q.side], theirs = f[e.side]
+  if (mine) v = mul(v, q.kind === 'spear' || q.kind === 'pike' ? mine.spearDeal : q.grp === 'bows' ? mine.bowDeal : MILLI)
+  if (theirs && e.kind === 'shield') {
+    v = mul(v, theirs.shieldTaken)
+    if (theirs.wall === 1 && q.grp === 'bows') v = mul(v, P.field.formWallArrowPermille)
+  }
+  return v
+}
+/** 군대 편성: 이동 속도 배수 — 기병 자리의 덤 · 「활 둘」을 연 적의 화살에 막 맞았으면 느려진다 */
+function formSpeed(f: NonNullable<FieldState['formation']>, s: FieldState, q: Squad): number {
+  const own = q.grp === 'horse' ? f[q.side]?.horseSpeed ?? MILLI : MILLI
+  return q.slowAt !== undefined && s.tick - q.slowAt <= ticksOf(P.field.formSlowSec) ? mul(own, P.field.formSlowSpeedPermille) : own
+}
+/** 화면용: 지금 느려져 있는 대인가 */
+export const formSlowed = (s: FieldState, q: Squad): boolean => q.slowAt !== undefined && q.men > 0 && s.tick - q.slowAt <= ticksOf(P.field.formSlowSec)
+
 function invalidSetup(s: LiveSetup): boolean {
   const mp = s.map
   if (!Number.isInteger(s.seed) || !Number.isInteger(mp.u) || !Number.isInteger(mp.w) || mp.u < 2 || mp.w < 1) return true
@@ -139,6 +162,7 @@ function invalidSetup(s: LiveSetup): boolean {
     }
     if (total === 0) return true
     if (side.form !== undefined && !(Number.isInteger(side.form) && side.form >= 0 && side.form < LINES)) return true
+    if (side.formation !== undefined && !formationOk(side.formation)) return true
     if (side.hero) {
       const hh = side.hero
       if (!Number.isInteger(hh.mu) || hh.mu < 0 || (hh.tong !== undefined && (!Number.isInteger(hh.tong) || hh.tong < 0)) || (hh.art !== undefined && !HERO_ARTS.includes(hh.art))) return true
@@ -196,6 +220,7 @@ export function createField(setup: LiveSetup): FieldState {
   if (setup.mvp === true && setup.mvpTricks === true) s.tricks = 1
   if (setup.mvp === true && setup.mvpHillHold === true) s.hillHold = 1
   if (setup.mvp === true && setup.duo?.some(d => d !== null)) s.duo = [setup.duo[0], setup.duo[1]]
+  if (setup.sides.some(x => x.formation !== undefined)) s.formation = [setup.sides[0].formation ? { ...setup.sides[0].formation } : null, setup.sides[1].formation ? { ...setup.sides[1].formation } : null]
   if (setup.visualSeason !== undefined) s.visualSeason = FIELD_SEASONS.indexOf(setup.visualSeason) as 0 | 1 | 2 | 3
   if (setup.season !== undefined) s.season = FIELD_SEASONS.indexOf(setup.season) as 0 | 1 | 2 | 3
   // 원군 (실험실 L2 · 시험판만) — 정한 초에 오거나 부르면 온다
@@ -1392,6 +1417,8 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     if (q.grp === 'horse' && e.grp === 'bows') v = mul(v, K.horseBows)
     // 본편 병종 상성 (battle.ts BEATS · 화살에도) — 이기면 ×counterUp · 지면 ×counterDown (방패는 화살을 덜 맞고 쇠뇌는 방패를 뚫고 활은 창을 잘 잡는다)
     v = mul(v, kindMul(K, q.kind, e.kind))
+    // 군대 편성 — 창·활이 주는 피해 · 방패가 받는 피해 (없으면 옛 판 그대로)
+    if (s.formation !== undefined) v = formDamage(s.formation, q, e, v)
     // 화살비(찍은 자리)에 몰아 쏨 · 돌격 덤 (부딪힌 순간 chargeImpactPermille → chargeBonusSec 에 걸쳐 1)
     if (focus[q.id]) v = mul(v, P.field.volleyFocusPermille)
     if (straight[q.id]) v = mul(v, P.field.directPermille)
@@ -1418,6 +1445,8 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
       }
     }
     if (q.grp === 'bows' && v <= 0) { aim[q.id] = -1; continue }
+    // 군대 편성 활 둘 — 맞은 때를 적어 둔다 (formSlowSec 동안 느리다)
+    if (q.grp === 'bows' && s.formation?.[q.side]?.slow === 1) e.slowAt = s.tick
     dmg[e.id]! += v
     if (fl) sideV[e.id]! += v
     hits[e.id]!.push(q.id, q.grp === 'bows' ? LOSS_ARROW : LOSS_BLADE, v)
@@ -1715,7 +1744,8 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
     const goal = fortGoal(s,q,raw)
     const horse = q.grp === 'horse'
     const carry = horse && !q.flee && !q.wet && !q.shoveN ? carriedMomentum(q, goal) : 0
-    const speed = mul(mul(mul(base, rm), MILLI + mul(carry, P.field.horseSlopeSpeedPermille)), onCaltrops(s, q) ? P.field.caltropSpeedPermille : MILLI)
+    const speed0 = mul(mul(mul(base, rm), MILLI + mul(carry, P.field.horseSlopeSpeedPermille)), onCaltrops(s, q) ? P.field.caltropSpeedPermille : MILLI)
+    const speed = s.formation === undefined ? speed0 : mul(speed0, formSpeed(s.formation, s, q))
     // A mixed reserve's cavalry advances with its infantry until the front makes contact.
     const screen = horse && q.order === ORD_ATTACK && lateSquad(s, q) && s.reinf?.some(r => r.morale0 !== undefined) &&
       q.foe >= 0 && reserveScreen(s, q)
@@ -1840,6 +1870,8 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
   const repulsed: Squad[] = []
   const bank = banks(s)
   for (const q of s.squads) {
+    // 군대 편성 기병 둘 — 한 번 더 들이받을 때를 놓치면(그사이 떨어졌으면) 사라진다
+    if (q.again !== undefined && s.tick > q.again + ticksOf(P.field.formAgainSec)) delete q.again
     if (inWater(s,q) || (q.wet??0)>0 || q.men <= 0 || q.flee === 1 || !runner(s, q) || q.target < 0) continue
     const e = s.squads[q.target]!
     if (e.men <= 0 || !touching(q, e) || !bladeLine(s.map, q, e)) continue
@@ -1850,7 +1882,10 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
       : q.side !== s.map.highOwner && groundAt(s.map, q.u, q.v) === G_HIGH)
     const momentum = q.grp === 'horse' ? carriedMomentum(q, e) : 0
     q.slopeMomentum = 0
-    if (q.ran < min || uphill || groundAt(s.map, q.u, q.v) === G_RIVER) { q.ran = 0; continue }
+    // 군대 편성 기병 둘 — 들이받고 formAgainSec 뒤, 아직 붙어 있으면 도움닫기 없이 한 번 더
+    const echo = q.again !== undefined && s.tick >= q.again
+    if ((q.ran < min && !echo) || uphill || groundAt(s.map, q.u, q.v) === G_RIVER) { q.ran = 0; continue }
+    if (q.again !== undefined) delete q.again
     q.ran = 0
     out[q.id] = true
     // 방진이거나 긴 창이면 기병 들이침이 막힌다 (긴 창은 방진이 아니어도 · C2 병종)
@@ -1859,7 +1894,10 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
     // 장수 짝 (실험실만) — 활+기병: 화살에 흐트러진 적은 정면·방진에서도 못 막는다 · 창+기병: 앞줄이 붙든 적의 옆·뒤 (방진이어도 앞을 막느라 못 막는다)
     const loose = q.grp === 'horse' && s.duo?.[q.side] === 'arrowHorse' && duoLive(s, e)
     const anvil = q.grp === 'horse' && arc > 0 && s.duo?.[q.side] === 'anvil' && duoLive(s, e)
-    const blocked = !loose && !anvil && ((q.grp === 'horse' && e.grp === 'front' && (e.stance === STANCE_HOLD || e.kind === 'pike')) || (rider && arc === 0 && beatsKind(e.kind, q.kind)))
+    // 군대 편성 창 둘 — 창병은 옆에서 오는 기병도 막아 낸다 (등은 못 막는다)
+    const brace = q.grp === 'horse' && (e.kind === 'spear' || e.kind === 'pike') && s.formation?.[e.side]?.brace === 1 && hitArc(e, q) < 2
+    const blocked = !loose && !anvil && ((q.grp === 'horse' && e.grp === 'front' && (e.stance === STANCE_HOLD || e.kind === 'pike')) || (rider && arc === 0 && beatsKind(e.kind, q.kind)) || brace)
+    if (!blocked && !echo && q.grp === 'horse' && s.formation?.[q.side]?.again === 1) q.again = s.tick + ticksOf(P.field.formAgainSec)
     const mover = blocked ? q : e
     const away = blocked ? e : q
     const downhill = !blocked && momentum >= 200
@@ -1881,7 +1919,9 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
     }
     // 들이받는 순간 그 자리에서 쓰러진다 (12-21): 막히면 들이받은 기병이 · 뚫리면 맞은 대가 — 작은 쪽 사람 수에 비례
     const kill0 = blocked ? (q.grp === 'horse' ? P.field.impactBlockedLossPermille : 0) : q.grp === 'horse' ? (arc > 0 ? P.field.impactHorseFlankLossPermille : P.field.impactHorseLossPermille) : P.field.impactFrontLossPermille
-    const kill = blocked ? kill0 : loose ? mul(kill0, P.field.duoMarkLossPermille) : anvil ? mul(kill0, P.field.duoAnvilLossPermille) : kill0
+    const kill1 = blocked ? kill0 : loose ? mul(kill0, P.field.duoMarkLossPermille) : anvil ? mul(kill0, P.field.duoAnvilLossPermille) : kill0
+    // 군대 편성 기병 자리 — 빨라진 만큼 뚫을 때 더 세게 들이받는다 (속도 배수 그대로)
+    const kill = !blocked && q.grp === 'horse' && s.formation?.[q.side] ? mul(kill1, s.formation[q.side]!.horseSpeed) : kill1
     if (kill > 0) {
       const hurt = blocked ? q : e, by = blocked ? e : q
       // 기병이 뚫으면 들이받은 기병 수만큼 쓸어 간다 (맞은 대의 impactMaxSharePermille 까지) · 나머지는 두 대 가운데 작은 쪽 기준

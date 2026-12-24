@@ -48,6 +48,7 @@ export function hashField(s: FieldState): string {
   if (s.mvp === 1) h = mix(h, s.mvp)
   if (s.tricks === 1) h = mix(h, 7)
   if (s.duo) for (const d of s.duo) h = hs(h, d ?? '-')
+  if (s.formation) for (const f of s.formation) { h = mix(h, 800); if (f) for (const n of [f.shieldTaken, f.spearDeal, f.bowDeal, f.horseSpeed, f.wall ?? 0, f.brace ?? 0, f.slow ?? 0, f.again ?? 0]) h = mix(h, n) }
   if (s.hillHold === 1) h = mix(h, 11)
   if (s.season !== undefined) h = mix(h, 101 + s.season)
   if (s.visualSeason !== undefined) h = mix(h, 110 + s.visualSeason)
@@ -65,6 +66,8 @@ export function hashField(s: FieldState): string {
     if (q.officer) { h = hs(h, q.officer.hero); h = hs(h, q.officer.role) }
     if(q.wet!==undefined)h=mix(h,q.wet)
     if (q.arrowAt !== undefined) h = mix(h, 600 + q.arrowAt)
+    if (q.slowAt !== undefined) h = mix(h, 810 + q.slowAt)
+    if (q.again !== undefined) h = mix(h, 820 + q.again)
     if (q.guidedCrossing !== undefined) h = mix(h, 550 + q.guidedCrossing)
     if (q.sally) h = mix(h, 402)
     if (q.snag) h = mix(h, 300 + q.snag)
