@@ -133,6 +133,7 @@ import { paintMapCanvas } from './mapcanvas.ts'
 import { declutter } from './declutter.ts'
 import { rehearse, type BattleLine } from '../../realm/warroom.ts'
 import { BATTLE_CSS, battleCard } from './battlecard.ts'
+import { TALLY_CSS, openTally, tallyOf } from './battletally.ts'
 import { AP_CHIP, APPROACH_DOES, APPROACH_NAME as APPROACH_NAME_KO, HARD_LINE, WAR_CSS, openHtml, openWar, warGround } from './battlefield.ts'
 import { SKFX_CSS } from './skillfx.ts'
 import { MEM_CSS, memRowHtml } from './memrow.ts'
@@ -889,7 +890,7 @@ type Front = { kind: 'title' } | { kind: 'boards' } | { kind: 'detail'; region: 
 
 export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm | null, before: Realm | null, report: Report | null, fresh?: boolean): void; cloudChanged(): void; introOver(): void; trailer(onDone?: () => void): boolean; opening(): boolean } {
   const style = document.createElement('style')
-  style.textContent = FIT_CSS + SOON_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + recCss() + LANDSCAPE_MAP_CSS + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
+  style.textContent = FIT_CSS + SOON_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + TALLY_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + recCss() + LANDSCAPE_MAP_CSS + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
   document.head.appendChild(style)
   root.classList.add('ap')
   // 그래픽 단계 저사양 · 보통 · 고사양 (quality.ts · 형 10-29: 폰 절전 모드에서 그림이 다 깨졌다)
@@ -7673,7 +7674,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const carry = retainMaxOf(t)
       const carryText = region === 'tutorial' ? tr('tp.tutorial') : carry > 0 ? tr('tp.carryShort', { n: carry }) : tr('tp.noCarryShort')
       const grade = (LEVEL_LINE[t] ?? '').split(':', 1)[0] ?? ''
-      const body = `<b>${t > open ? '<i class="lk">🔒</i> ' : ''}${esc(levelName(t))}<span>${esc(grade)}</span></b><small>${carryText}</small>`
+      // 칭호마다 머리쓰개 그림 — 삼베 두건에서 삼족오 금관까지 오른다 (형 12-24 「너무 로또 번호에 숫자 써져 있는 느낌」 · 숫자 동그라미를 뺐다)
+      const body = `<img class="tierimg" src="${ART}icon/tier-${t}.png" alt=""><b>${t > open ? '<i class="lk">🔒</i> ' : ''}${esc(levelName(t))}<span>${esc(grade)}</span></b><small>${carryText}</small>`
       h += t <= open
         ? `<button class="trow${t === pick ? ' on' : ''}${t === TIER_MAX ? ' apex' : ''}${t >= 1 && t <= wonUp ? ' won' : ''}" data-act="tier-pick" data-v="${t}" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}" aria-pressed="${t === pick}" title="${esc(LEVEL_LINE[t] ?? '')}">${body}</button>`
         : `<button class="trow locked" data-act="busy" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}"${noBtn(tr('tp.locked'))}>${body}</button>`
@@ -9040,10 +9042,38 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }
     const play = turnPlayOk(res.next)
     tp = null
-    if (!play) afterPlay()
-    else tp = { finish: () => {}, attach: () => {}, shown: new Set(), active: () => true } // 자리표 — 아래 paint 가 보고판을 아직 띄우지 않게
-    paint()
-    if (play) startTurnPlay(prev, res.next, res.report, band, afterPlay)
+    // 싸움 결과 — 전장이 걷히자마자 차례대로 (battletally.ts · 형 12-24). 판이 끝났으면 끝 화면이 그 몫을 한다
+    const tallies = res.next.outcome ? [] : tallyOf(prev, res.next, res.report.lines, me())
+    const hold = { finish: () => {}, attach: () => {}, shown: new Set<ReportLine>(), active: () => true } // 자리표 — 아래 paint 가 보고판을 아직 띄우지 않게
+    if (tallies.length > 0) {
+      tp = hold
+      paint()
+      openTally(root, tallies, {
+        art: ART, ding, buzz, snd,
+        // 싸움을 이끈 우리 장수 — 각성했으면 숨 쉬는 영상, 아니면 초상 (저사양은 그림)
+        portrait: (id) => {
+          const hh = res.next.heroes[id] ?? prev.heroes[id]
+          const bo = bustOf(id)
+          if (hh === undefined || bo === undefined) return null
+          const woke = awakeningVisible(hh) && AWAKEN_ART.has(bo)
+          const still = `${ART}${woke ? 'awaken-hd' : 'bust-hd'}/${bo}.jpg`
+          const video = woke && AWAKEN_LOOP.has(bo) && !root.classList.contains('q-low') ? takeAttrs(loopTakes(bo).map((t) => ART + t)) : null
+          return { still, video }
+        },
+        done: () => {
+          if (realm !== res.next) return // 그새 판이 바뀌었다 (불러오기)
+          if (play) { startTurnPlay(prev, res.next, res.report, band, afterPlay); return }
+          tp = null
+          afterPlay()
+          paint()
+        },
+      })
+    } else {
+      if (!play) afterPlay()
+      else tp = hold
+      paint()
+      if (play) startTurnPlay(prev, res.next, res.report, band, afterPlay)
+    }
     queueHowWin(lossOf(prev, res.next, res.report, me()))
     queueGain(res.next, res.report)
     // 넘긴 뒤 잠깐 「다음 달」을 잠근다 — 그 사이 누름은 먹지 않는다 (형 11-01: "결과 창 뜰 때까지 비활 · 자꾸 두세 번 누르게 됨")

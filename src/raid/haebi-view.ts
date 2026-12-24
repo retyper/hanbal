@@ -12,7 +12,7 @@ import { drawGumiho, drawGumihoFall, drawGumihoGround, drawGumihoThreats } from 
 import { drawShaman, drawShamanFall, drawShamanGround, drawShamanThreats } from './shaman-view.ts'
 import { fieldTransform, heroCacheHeight, wantsHeroHd } from './surface.ts'
 import { skillRigFrame, skillBeat, SPEAR_FLIGHT } from './skill-motion.ts'
-import { brakeTravel, spatialSkillPose } from './skill-space.ts'
+import { brakeTravel } from './skill-space.ts'
 import { launchPose } from './spear-launch.ts'
 import { drawLaunchGround,drawSpearEarth } from './spear-impact-view.ts'
 import {slingFlight,signatureKit} from './signature-moves.ts'
@@ -22,8 +22,7 @@ import { drawPaintedSkillTrail } from '../duel/skill-trail.ts'
 import { castPose, castRect, type CastActor } from '../duel/cast-motion.ts'
 import { basicFile, basicFrame, basicRecoveryFrame } from './basic-motion.ts'
 import { drawPaintedSkill, drawSoseonoSpear, skillCelFile, soseonoSpearFile, spearNumberLift, fitSpearNumberLift, HAESOL_SPEAR_ART, SPEAR_CEL_CONTACT } from './skill-cels.ts'
-import { drawSkillMesh } from './skill-mesh.ts'
-import { drawSkillRig, drawShadowAura, rigSkin } from './skill-rig-view.ts'
+import { drawShadowAura } from './skill-rig-view.ts'
 import { HERO_HD, HERO_HD_SHEETS } from './hero-hd.ts'
 import { championLaneContains, championPose, championMotion, championRecovery, drawChampionTells, drawChampionOverlays, drawGroundChests, isWarlord, warlordLook, drawWarlordGlint, drawWarlordGround, drawWarlordCrack } from './champion-view.ts'
 import { drawTellCircles, drawTellMarks, drawTellShapes, giantTell } from './tell-fill.ts'
@@ -34,7 +33,7 @@ import { genArtOf } from '../realm/data/art.ts'
 import { bossTime, AXE_CRACK_COLOR, AXE_SWING_COLOR, areaScale, awakenedLook, barrageArcher, charge, missileLife, slamRadius, slamWindup, type HaebiRun, type Kit, type Missile, type Mob, type StageId } from './haebi.ts'
 import { fieldView } from './camera.ts'
 import { WALK_CYCLE } from './walk-cycle.ts'
-import { attackFrame, attackRole, heroPose, idleFrame, type HeroPose } from './hero-motion.ts'
+import { attackFrame, attackRole, heroPose, idleFrame, type AttackRole, type HeroPose } from './hero-motion.ts'
 import { companionPlace, companionScale } from './strip-geom.ts'
 import { SPRITE_PX } from '../realm/data/spritePx.ts'
 import { companionOf, idlePlan, idleSeed, isCompanion, planFrame, spriteName, stripCells, usablePlan, usesCompanion, STRIP_CELLS } from './hero-idle.ts'
@@ -377,6 +376,22 @@ export function heroFrame(s: HaebiRun, portrait = false, menuTime = 0) {
  * 판 좌표·발밑 표식·그림자는 그대로 s.x/s.y. 변형이 없으면 예전처럼 곧바로 찍는다(save/restore 없이).
  */
 /** 12-01 보스에게 맞은 순간 (boss-feel.ts) — 흰 섬광 · 히트스톱 동안 붙든 칸 */
+/**
+ * 비기 동안 장수 몸을 무엇으로 그리나 (형 12-24 「스킬 쓸 때 이상한 3D」 — 코드로 지은 몸(mesh·rig)은 없다 · tools/hero-consistency-lint.ts R2).
+ *  painted 그린 기술 판(창·단검 대표 장수 · 다른 무기는 대표 기술(signature)일 때만) · cast 겨루기에서 쓰는 제 기술 칸 · strip 자기 띠의 공격 칸
+ */
+export type SkillBody = 'painted' | 'cast' | 'strip'
+export function skillBodySource(kit: Kit, sheetReady: boolean, signature: boolean, castReady: boolean): SkillBody {
+  if (sheetReady && (!signatureKit(kit) || signature)) return 'painted'
+  return castReady ? 'cast' : 'strip'
+}
+/** 자기 띠 공격 칸으로 그리는 비기의 칸 — 맞힘까지의 앞 prep 몫은 준비 · 맞힘 직전 swing 초는 휘두름 · 맞힘 뒤 settle 의 hold 몫은 맞힘 칸 · 그 뒤 마무리 (HAEBI_ANIM.skillCells) */
+export function skillStripFrame(role: Pick<AttackRole, 'ready' | 'antic' | 'swing' | 'contact' | 'recover'>, t: number, hitAt: number, settle: number): number {
+  const K = ANIM.skillCells
+  return t < hitAt * K.prep ? role.ready
+    : t < hitAt ? (role.swing.length && t > hitAt - K.swing ? role.swing[role.swing.length - 1]! : role.antic[role.antic.length - 1] ?? role.ready)
+    : t - hitAt < settle * K.hold ? role.contact : role.recover[role.recover.length - 1] ?? role.ready
+}
 function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLImageElement>, s: HaebiRun, path: string, density: number) {
   const action = s.skillAction!, kit = s.kit, beat = skillBeat(kit,action)
   const h = heroH(s), face = ((action.signature || kit === 'spear' || kit === 'dagger') && action.castFace) || s.face || 1
@@ -387,7 +402,6 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
   const native = Math.max(0, 1 - action.elapsed / .06,
     kit === 'dagger' && action.landAt === undefined ? 0 : (recover - beat.settle + .09) / .09)
   const scale = h * C.heroBodyRef / 50
-  let returnYaw=0
   if(action.swordDash && !calmMotion){
     const travel=landingSample(action.swordDash,action.elapsed-action.swordDash.start,swordBrake)
     ctx.translate(0,-travel.lift*.36)
@@ -431,11 +445,12 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
         ctx.restore()
       }
     }
-    if (dx || dy) returnYaw=Math.atan2(dy,-dx*face)
   }
   const appearance=awakenedLook(s)?heroArt.awake:heroArt.base
   const file=skillCelFile(appearance,kit)
-  const painting=file && images.get(file)
+  const sheet=file ? images.get(file) : undefined
+  // 그린 기술 판은 창·단검이거나 대표 기술(signature)일 때만 — 그 밖(강화·각성 비기 등)은 자기 띠 칸으로 (예전에는 코드로 지은 몸이었다)
+  const painting=skillBodySource(kit,!!sheet,!!action.signature,false)==='painted' ? sheet : undefined
   const soseonoSpear=kit === 'spear' && painting && file === soseonoSpearFile(appearance)
   const cel = painting ? undefined : castSkillCel(appearance, action, beat), celFrame = cel && cel.actor.actions.skill[cel.pose.index], celImg = celFrame && images.get(celFrame.source), main = cel && SPRITE_PX['gen-' + cel.actor.sprite]
   if (cel && celFrame && celImg && main) {
@@ -447,10 +462,8 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
   }
   if (!painting) {
     // 그린 비기 칸이 없는 장수는 자기 띠의 공격 칸으로 그린다 (형 12-24 「스킬 쓸 때 이상한 3D」 · 코드로 지은 몸을 쓰지 않는다)
-    const role = attackRole(kit, planOf(path)?.attack), hitAt = action.landAt ?? beat.contact, t = action.elapsed, K = ANIM.skillCells
-    const frame = t < hitAt * K.prep ? role.ready
-      : t < hitAt ? (role.swing.length && t > hitAt - K.swing ? role.swing[role.swing.length - 1]! : role.antic[role.antic.length - 1] ?? role.ready)
-      : t - hitAt < beat.settle * K.hold ? role.contact : role.recover[role.recover.length - 1] ?? role.ready
+    const hitAt = action.landAt ?? beat.contact, t = action.elapsed, K = ANIM.skillCells
+    const frame = skillStripFrame(attackRole(kit, planOf(path)?.attack), t, hitAt, beat.settle)
     const air = kit === 'spear' && !calmMotion && action.landAt === undefined && t > SPEAR_FLIGHT.takeoff && t < SPEAR_FLIGHT.land
       ? Math.sin(Math.PI * (t - SPEAR_FLIGHT.takeoff) / (SPEAR_FLIGHT.land - SPEAR_FLIGHT.takeoff)) * h * K.leap : 0
     ctx.globalAlpha *= opacity
@@ -463,34 +476,20 @@ function drawSkillActor(ctx: CanvasRenderingContext2D, images: Map<string, HTMLI
   ctx.imageSmoothingEnabled = false
   if (kit === 'dagger' && !action.released && !calmMotion) drawShadowAura(ctx, action.elapsed)
   ctx.globalAlpha *= opacity * (1 - Math.min(1,native))
-  const img = images.get(path), cell = HERO_HD_SHEETS[path]?.cell
-  const skin=()=>rigSkin(img,cell?.[0] ?? (img?.width ?? 1) / stripCells(path),cell?.[1] ?? img?.height ?? 1)
-  if (action.signature && signatureKit(kit) && painting) {
-    drawSignature(ctx,painting,kit,action.elapsed,!action.extendedPose,calmMotion)
-  } else if (kit === 'spear' || kit === 'dagger') {
-    let impactX: number, impactY: number
-    if (painting) {
-      if (soseonoSpear) drawSoseonoSpear(ctx,painting,action.elapsed,heelY,calmMotion)
-      else {
-        const landingFace=action.landingPath ? -action.landingPath.face*face : action.returnFrom && (action.returnFrom.x-s.x)*face<0 ? -1 : 1
-        const hipX=action.landingPath?0:pose.hip[0], soleY=action.landingPath?0:heelY, actor=spriteName(appearance)
-        drawPaintedSkillTrail(ctx,'back',actor,kit,action,hipX,soleY,landingFace,calmMotion)
-        drawPaintedSkill(ctx,painting,kit,action,hipX,soleY,landingFace,calmMotion)
-        drawPaintedSkillTrail(ctx,'front',actor,kit,action,hipX,soleY,landingFace,calmMotion)
-      }
-      impactX=SPEAR_CEL_CONTACT[0]
-      impactY=SPEAR_CEL_CONTACT[1]
-    } else {
-      const body=spatialSkillPose(kit,pose,action,returnYaw)
-      const planted=action.landAt!==undefined && action.elapsed-action.landAt>=.075
-      drawSkillMesh(ctx,body,kit,planted,skin())
-      impactX=body.tip[0]
-      impactY=body.tip[1]
+  if (signatureKit(kit)) drawSignature(ctx,painting,kit,action.elapsed,!action.extendedPose,calmMotion)
+  else {
+    if (soseonoSpear) drawSoseonoSpear(ctx,painting,action.elapsed,heelY,calmMotion)
+    else {
+      const landingFace=action.landingPath ? -action.landingPath.face*face : action.returnFrom && (action.returnFrom.x-s.x)*face<0 ? -1 : 1
+      const hipX=action.landingPath?0:pose.hip[0], soleY=action.landingPath?0:heelY, actor=spriteName(appearance)
+      drawPaintedSkillTrail(ctx,'back',actor,kit,action,hipX,soleY,landingFace,calmMotion)
+      drawPaintedSkill(ctx,painting,kit,action,hipX,soleY,landingFace,calmMotion)
+      drawPaintedSkillTrail(ctx,'front',actor,kit,action,hipX,soleY,landingFace,calmMotion)
     }
     const sinceHit=action.elapsed-beat.contact
     if (kit==='spear' && action.released && sinceHit>=0 && sinceHit<.12 && !calmMotion)
-      impact(ctx,images,impactX,impactY,11,sinceHit/.12)
-  } else drawSkillRig(ctx,pose,kit,skin(),action.elapsed)
+      impact(ctx,images,SPEAR_CEL_CONTACT[0],SPEAR_CEL_CONTACT[1],11,sinceHit/.12)
+  }
   ctx.restore()
   if (native > 0) {
     ctx.globalAlpha *= Math.min(1,native)

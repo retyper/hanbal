@@ -25,3 +25,6 @@ for (const r of res) {
   if (r.issues.length || ac !== 'anim 합격') process.exitCode = 1
   console.log((r.issues.length || ac !== 'anim 합격' ? '✗ ' : '✓ ') + r.key, '| L8 걸린 칸', new Set(cs.map(i => i.split(' ')[2])).size, '|', other.slice(0, 3).join(' ; '), '|', ac.slice(0, 200))
 }
+// 12-24 장수 한결같음(같은 몸 · 무기 차례) — 게임이 그 칸들을 어떻게 이어 쓰는가까지 본다 (tools/hero-consistency-lint.ts · 형 「돌개나 노을 같은 거 못 잡아냈다면 테스트가 쓰레기」)
+const { lintStripDir } = await import(new URL('./hero-consistency-lint.ts', import.meta.url).href)
+for (const i of lintStripDir(dir)) { process.exitCode = 1; console.log(`✗ gen-${i.hero} | 한결같음 ${i.rule} ${i.what} ${i.value} (기준 ${i.limit}) | ${i.note}`) }

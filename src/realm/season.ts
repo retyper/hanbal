@@ -34,6 +34,7 @@ import {
 import {
   addGood, applyArm, applyBuild, applyGuard, applyWork, applyClearLot, stepWorks, stepClears, draftIronCost, foundCost, draftLimit, draftNeeds, draftPay, upkeepOf, militiaMen, onTake, resolveRites, settleCost, settleLimit, stepBuilds, stepEconomy,
   applyCall, applyRush, applyTax, freeSite, haulAt, stepSites, migrateHouses, placeHouses, setMigrateAuto, spentThisSeason, stepInbound, stepMigration, stockOf, isolatedGarrison, supplyNetwork, stockRations,
+  baggageSpoils, takeSpoils,
 } from './economy.ts'
 import { hasCustom, noteCustom, noteOnce } from './data/customs.ts'
 import { concealBonus, passExtra, rescueCapital, riseState, siegeFort, stepCustoms } from './hooks.ts'
@@ -1494,6 +1495,10 @@ function fieldBattles(r: Realm, tactics: Readonly<Record<string, Tactic>>, lines
           fallBack(r, x, retreatTo(r, x, home, home), share, captor, target, key, scattered)
         }
       }
+      // 전리품 — 물러나는 쪽의 군량 (싸움 줄 뒤에 적는다)
+      const spoils: ReportLine[] = []
+      if (atkWon) baggageSpoils(r, lead.faction, defs, target, spoils, p < P.realm.spoilsUnderdogP)
+      else if (atkLost) baggageSpoils(r, defs[0]!.faction, atks, target, spoils, p > 1 - P.realm.spoilsUnderdogP)
       if (!atkWon) back(atks, scatterShare(atkLost, outcome === 'routed'), defs[0]!.faction)
       if (!atkLost) back(defs, scatterShare(atkWon, outcome === 'rout'), lead.faction)
       const yielded = takeYielded(r, res, atkWon ? 'a' : atkLost ? 'd' : null, atkWon ? r.armies[lead.id] : atkLost ? r.armies[defs[0]!.id] : undefined, atkWon ? defs : atks)
@@ -1506,11 +1511,20 @@ function fieldBattles(r: Realm, tactics: Readonly<Record<string, Tactic>>, lines
         ...(yielded !== undefined ? { yielded } : {}),
         clock: res.clock, ...(res.dusk.length > 0 ? { dusk: res.dusk } : {}),
         ...(res.pending !== undefined ? { pending: res.pending } : {}), ...(res.led ? { led: true } : {}),
+        men: { a0: menA0, d0: menD0, a1: menNow(atks), d1: menNow(defs) },
       })
+      lines.push(...spoils)
       lines.push(...scattered)
     }
   }
   for (const a of Object.values(r.armies)) if (headcount(forceOf(r, a)) < 1) delete r.armies[a.id]
+}
+
+/** 군대들의 지금 사람 수 (결과 화면의 격파 수 · 싸움 줄 men) */
+function menNow(g: readonly Army[]): number {
+  let n = 0
+  for (const x of g) for (const v of Object.values(x.mix)) n += v ?? 0
+  return Math.round(n)
 }
 
 /**
@@ -1785,6 +1799,12 @@ function fight(
   for (const x of atks) x.march = null
   // 진 군대는 물러나며 흩어진다 (달 시계 · fallBack) — 그 줄은 싸움 줄 뒤에
   const scattered: ReportLine[] = []
+  // 전리품 — 물러나는 쪽의 군량 · 고을을 차지하면 곳간 몫 (싸움 줄 뒤에 적는다 · economy.takeSpoils)
+  const spoils: ReportLine[] = []
+  const underdogA = p < P.realm.spoilsUnderdogP, underdogD = p > 1 - P.realm.spoilsUnderdogP
+  const menA1 = menNow(atks), menD1 = menNow(defenders) + Math.round(militiaN * keepD.front)
+  if (atkWon) baggageSpoils(r, a.faction, defenders, node.id, spoils, underdogA)
+  else if (atkLost) baggageSpoils(r, defFaction, atks, node.id, spoils, underdogD)
   if (atkWon) {
     // 물러날 곳이 없으면 흩어진다 (달 시계: 섬멸)
     for (const d of defenders) fallBack(r, d, retreatTo(r, d, node.id, null), idle.has(d.id) ? 0 : scatterShare(true, outcome === 'rout'), a.faction, node.id, key, scattered)
@@ -1793,6 +1813,7 @@ function fight(
     if (freeSite(node)) haulAt(r, a.faction, node.id, lines)
     else if (node.kind !== 'sodo' && node.owner !== a.faction && !allied(r, a.faction, node.owner)) {
       noteTake(r, a.faction, node.owner, node.id)
+      takeSpoils(r, a.faction, node.owner, node.id, spoils, underdogA)
       onTake(r, node.id)
       freeAtCapital(r, node.id, node.owner, a.faction, lines)
       node.owner = a.faction
@@ -1827,7 +1848,9 @@ function fight(
     via: edgeKind, endWhy: res.endWhy, clock: res.clock, ...(res.dusk.length > 0 ? { dusk: res.dusk } : {}),
     ...(yielded !== undefined ? { yielded } : {}),
     ...(fell ? { fell: true } : {}), ...(res.pending !== undefined ? { pending: res.pending } : {}), ...(res.led ? { led: true } : {}),
+    men: { a0: menA0, d0: menD0, a1: menA1, d1: menD1 },
   })
+  lines.push(...spoils)
   lines.push(...scattered)
   const sprung = spendTraps(node, node.owner !== defFaction, res.traps)
   if (sprung !== null && node.owner === defFaction && sprung.pit + sprung.caltrop > 0) lines.push({ kind: 'trapUsed', faction: defFaction, node: node.id, ...sprung })
@@ -1882,6 +1905,7 @@ function walkIn(r: Realm, live: readonly Army[], node: RNode, lines: ReportLine[
   if (node.owner !== lead.faction && node.kind !== 'sodo' && !allied(r, lead.faction, node.owner)) {
     provoke(r, lead.faction, node.owner, lines)
     noteTake(r, lead.faction, node.owner, node.id)
+    takeSpoils(r, lead.faction, node.owner, node.id, lines)
     if (node.owner !== null) onTake(r, node.id)
     freeAtCapital(r, node.id, node.owner, lead.faction, lines)
     node.owner = lead.faction

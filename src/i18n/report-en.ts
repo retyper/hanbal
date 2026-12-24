@@ -180,6 +180,13 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'party': return line.faction === viewer ? `${homesN(line.n)} households of settlers left ${N(line.node)}. They will found a village when they reach open land.` : null
     case 'partyLost': return line.faction === viewer ? `${homesN(line.n)} households of settlers met the enemy at ${N(line.node)} and scattered.` : null
     case 'partyBack': return line.faction === viewer ? `${F(line.by)} settled ${N(line.node)} first. Our ${homesN(line.n)} households returned to ${N(line.back)} and await a new destination.` : null
+    case 'spoils': {
+      const got = goodsLine({ ...(line.grain > 0 ? { grain: line.grain } : {}), ...(line.iron > 0 ? { iron: line.iron } : {}) })
+      const more = line.underdog === true ? ' We won against the odds and took more.' : ''
+      if (line.faction === viewer) return line.how === 'take' ? `We seized the stores of ${N(line.node)}: ${got}.${more}` : `We took the supplies the enemy left behind: ${got}.${more}`
+      if (line.from === viewer) return line.how === 'take' ? `We lost the stores of ${N(line.node)}: ${got}.` : `We lost supplies in the retreat: ${got}.`
+      return null
+    }
     case 'haul':
       if (line.faction === viewer) return `Our troops brought back what had piled up at ${N(line.node)}: ${goodsLine(line.goods)}. Stay to collect every season, or leave and it will pile up again.`
       return touches(after, line.node, viewer) ? `Rumor: ${F(line.faction)} carried off what had piled up at ${N(line.node)}.` : null

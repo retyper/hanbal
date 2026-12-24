@@ -544,6 +544,14 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     case 'partyBack':
       if (line.faction !== viewer) return null
       return `${josa(fname(line.by), '이', '가')} ${josa(node(line.node), '을', '를')} 먼저 일궜다. 개척단 ${homesN(line.n)}가구가 ${josa(node(line.back), '으로', '로')} 돌아와 다음 갈 곳을 기다린다.`
+    case 'spoils': {
+      // 전리품 — 우리가 거뒀거나 우리가 빼앗긴 것만 (형 12-24)
+      const got = goodsLine({ ...(line.grain > 0 ? { grain: line.grain } : {}), ...(line.iron > 0 ? { iron: line.iron } : {}) })
+      const more = line.underdog === true ? ' 열세를 뒤집어 더 많이 거뒀다.' : ''
+      if (line.faction === viewer) return line.how === 'take' ? `${node(line.node)}의 곳간을 거뒀다: ${got}.${more}` : `물러난 적이 버린 군량을 거뒀다: ${got}.${more}`
+      if (line.from === viewer) return line.how === 'take' ? `${node(line.node)}의 곳간을 빼앗겼다: ${got}.` : `물러나며 군량을 빼앗겼다: ${got}.`
+      return null
+    }
     case 'haul':
       // 주인 없는 철광·포구에 쌓인 것을 거뒀다 (형 11-05) · 남의 것은 우리 땅에 맞닿은 곳만 소문으로
       if (line.faction === viewer) return `우리 군사가 ${node(line.node)}에 쌓인 것을 거둬 왔다: ${goodsLine(line.goods)}. 머물면 철마다 거두고, 비우면 다시 쌓인다.`

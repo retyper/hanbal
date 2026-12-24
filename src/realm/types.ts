@@ -1257,6 +1257,8 @@ export type ReportLine =
   | { readonly kind: 'split'; readonly army: string; readonly id: string }
   | { readonly kind: 'merge'; readonly army: string; readonly into: string }
   | { readonly kind: 'take'; readonly faction: string; readonly node: string }
+  /** 전리품 — 고을을 차지하며 거둔 곳간 몫(take) · 물러난 적의 군량(baggage). 싸움 줄 바로 뒤에 온다 (economy.takeSpoils · baggageSpoils · 형 12-24) */
+  | { readonly kind: 'spoils'; readonly faction: string; readonly from: string | null; readonly node: string; readonly how: 'take' | 'baggage'; readonly grain: number; readonly iron: number; readonly underdog?: true }
   | {
       readonly kind: 'battle'
       readonly node: string
@@ -1308,6 +1310,8 @@ export type ReportLine =
       /** 싸움이 끝난 까닭 */
       readonly endWhy?: EndWhy
       /** 항복 권유로 무기를 버린 적을 이긴 쪽이 거뒀다 — 군대에 든 수 · 고을에 든 집 (형 10-29) */
+      /** 싸움 앞뒤 사람 수 (공격 쪽 · 지킨 쪽 · 지킨 쪽은 장정까지) — 결과 화면의 격파 수 (형 12-24 · 옛 보고에는 없다) */
+      readonly men?: { readonly a0: number; readonly d0: number; readonly a1: number; readonly d1: number }
       readonly yielded?: { readonly side: 'a' | 'd'; readonly n: number; readonly join: number; readonly hh: number }
       /** 해시계 — 낮 싸움인가 밤 싸움인가 · 때의 수 (옛 보고에는 없다) */
       readonly clock?: Clock

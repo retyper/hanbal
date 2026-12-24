@@ -9,16 +9,17 @@ import { GOLDEN_N, POLICIES, goldenA, goldenB, RUNS, RUNS_MONTH } from './battle
 // 12-23 B·C 의 mahan 2 · jumong 1 은 장수 경험치를 한 통(레벨)으로 합친 것(heroes.ts gainXp) 때문에 다시 구웠다. A 는 그대로
 // 12-19 B·C: 군량·징병·월말 보고 개편의 결과를 기록했다. A의 독립 전투 결과와 B·C의 전투 수는 유지된다.
 // 12-15 B·C 의 mahan 2 · jumong 1 은 첫 일터 한 달(P.realm.workFirstTurns 3→1) 때문에 다시 구웠다 — 그 값을 3 으로 돌리면 옛 값과 같다
+// 12-24 B·C 전부: 전리품(고을을 차지하면 곳간 몫 · 이긴 싸움의 적 군량 — economy.takeSpoils · baggageSpoils)과 싸움 줄의 앞뒤 사람 수(men) 때문에 다시 구웠다. A 와 B·C 의 싸움 수는 그대로
 const GOLDEN: Record<string, string> = {
   'A auto': '459e7134 oc[draw:31,lose:56,rout:109,routed:38,win:66] ew[captured:69,draw:31,morale:69,retreat:3,share:116,withdraw:12]',
   'A good': '2b74986 oc[draw:23,lose:28,rout:179,routed:27,win:43] ew[captured:89,draw:23,morale:122,share:50,withdraw:16]',
   'A still': 'c6eeb3a1 oc[draw:41,lose:57,rout:97,routed:28,win:77] ew[captured:13,draw:41,morale:108,share:128,withdraw:10]',
-  'B tutorial 1': '43ebba64 cbdcbda2 ours:2',
-  'B mahan 2': '9b4f1293 fc15ec39 ours:24',
-  'B jumong 1': '9a2ff328 92d7d776 ours:7',
-  'C tutorial 1': 'b5b759af a1f2d19f ours:2',
-  'C mahan 2': 'bf0ce9eb 5f66c902 ours:3',
-  'C jumong 1': 'eded93df fc3d6891 ours:4',
+  'B tutorial 1': '85982252 4bee7af1 ours:2',
+  'B mahan 2': '1edfb1a6 7c9c349d ours:24',
+  'B jumong 1': '1d89fa9e 335f8632 ours:7',
+  'C tutorial 1': '523a5745 fe0093ec ours:2',
+  'C mahan 2': 'c1d55fe0 5b384dde ours:3',
+  'C jumong 1': '81a6bc12 a4766b04 ours:4',
 }
 
 for (const p of POLICIES) {

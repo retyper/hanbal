@@ -1457,6 +1457,62 @@ export function harvestModOf(r: Realm, f: string): number {
 export const freeSite = (n: RNode | undefined): boolean => n !== undefined && n.owner === null && (n.kind === 'ironMine' || n.kind === 'port')
 
 /** 그 터에 쌓인 것을 이 나라가 거둔다 — 다 찬 몫만 가져가고 덜 찬 몫(소수)은 남겨 두어 다음 달에 이어 찬다 · 거둔 게 있으면 보고 한 줄 */
+/**
+ * 전리품 — 고을을 차지한다 (형 12-24: 「그 마을 식량이나 이런 건 우리가 챙겨져야」).
+ * 그 고을에 쌓인 곡식은 모두, 진 나라 곳간(곡식·철)에서는 그 고을 가호 몫 × spoilsShare (위로 spoilsCap · 도읍이면 spoilsCapital).
+ * 주인이 바뀌기 **전에** 부른다 (가호 몫을 옛 주인 기준으로 센다). 열세로 이겼으면 몫이 spoilsUnderdog 만큼 더.
+ */
+export function takeSpoils(r: Realm, winner: string, loser: string | null, node: string, lines: ReportLine[], underdog = false): void {
+  const n = r.nodes[node]
+  if (n === undefined || r.factions[winner] === undefined || winner === loser) return
+  const R = P.realm
+  let grain = Math.floor(n.localGrain ?? 0)
+  let iron = 0
+  delete n.localGrain
+  if (loser !== null && r.factions[loser] !== undefined) {
+    const all = hhOf(r, loser)
+    const capital = r.factions[loser]!.capital === node
+    const base = capital ? R.spoilsCapital : Math.min(R.spoilsCap, all > 0 ? (n.hh / all) * R.spoilsShare : 0)
+    const share = Math.min(1, base * (underdog ? 1 + R.spoilsUnderdog : 1))
+    const from = stockOf(r, loser)
+    const g = Math.max(0, Math.floor(from.grain * share)), i = Math.max(0, Math.floor(from.iron * share))
+    from.grain -= g
+    from.iron -= i
+    grain += g
+    iron += i
+  }
+  if (grain <= 0 && iron <= 0) return
+  const to = stockOf(r, winner)
+  to.grain += grain
+  to.iron += iron
+  lines.push({ kind: 'spoils', faction: winner, from: loser, node, how: 'take', grain, iron, ...(underdog ? { underdog: true as const } : {}) })
+}
+
+/**
+ * 전리품 — 싸움에 이겨 물러나는 적의 군량을 거둔다 (곡식 값으로 · 진 군대의 군량은 그만큼 준다).
+ * 진 군대가 물러나기(fallBack) **전에** 부른다. 군량을 지고 오지 않은 군대(제 땅에서 지킨 쪽 · 옛 판)는 내놓을 것이 없다
+ */
+export function baggageSpoils(r: Realm, winner: string, losers: readonly Army[], node: string, lines: ReportLine[], underdog = false): void {
+  if (r.factions[winner] === undefined) return
+  const R = P.realm
+  const share = Math.min(1, R.spoilsBaggage * (underdog ? 1 + R.spoilsUnderdog : 1))
+  let grain = 0
+  let from: string | null = null
+  for (const a of losers) {
+    const value = a.foodValue ?? 0
+    if (a.faction === winner || value <= 0 || (a.food ?? 0) <= 0) continue
+    const got = Math.floor(value * share)
+    if (got <= 0) continue
+    a.food = Math.floor((a.food ?? 0) * (1 - got / value))
+    a.foodValue = a.food > 0 ? value - got : 0
+    grain += got
+    from = a.faction
+  }
+  if (grain <= 0) return
+  stockOf(r, winner).grain += grain
+  lines.push({ kind: 'spoils', faction: winner, from, node, how: 'baggage', grain, iron: 0, ...(underdog ? { underdog: true as const } : {}) })
+}
+
 export function haulAt(r: Realm, faction: string, node: string, lines: ReportLine[]): void {
   const n = r.nodes[node]
   if (!freeSite(n) || r.factions[faction] === undefined) return

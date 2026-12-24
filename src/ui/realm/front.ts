@@ -397,7 +397,8 @@ export function detailHtml(k: FrontKit, region: RegionId, id: string, setup: { d
   h += `<div class="fhead"><button class="btn ghost" data-act="fr-stories">${t('fr.backStories')}</button>${crests > 0 && all.length > 1 ? `<span class="wonc">${t('fr.crests', { a: crests, b: all.length })}</span>` : ''}</div>`
   if (bust !== null) h += `<figure class="dfig" data-nation="${n.id}" aria-hidden="true">${cutImg(bust)}</figure>`
   if (all.length > 1) h += turnBtn(-1) + turnBtn(1)
-  h += `<div class="dname">${k.emblem(n.id, 'dem')}<div><b>${k.esc(n.name)}</b><span>${k.esc(placeText(n.place))}${all.length > 1 ? `<em>${i + 1} / ${all.length}</em>` : ''}</span></div>`
+  // 나라 깃 그림은 뺐다 — 이름 곁에 뜻 없이 떠 있었다 (형 12-24 「왼쪽에 있는 휘장은 왜 있는지 · 의미도 없음」)
+  h += `<div class="dname"><div><b>${k.esc(n.name)}</b><span>${k.esc(placeText(n.place))}${all.length > 1 ? `<em>${i + 1} / ${all.length}</em>` : ''}</span></div>`
     // 형 12-16 「난세인지 난이도인지 휘장이랑 뭐 일관성이 없음」 — 이긴 표는 난이도 단추와 같은 동그라미(같은 숫자·같은 빛) + 칭호 이름
     + `${won(n) > 0 ? `<span class="wonb" style="--tc:${TIER_TINT[clampTier(won(n))]}"><i>${clampTier(won(n)) + 1}</i><small>${t('fr.turmoil', { lv: levelName(won(n)) })}</small></span>` : ''}</div>`
   h += `<div class="dpanel"><div class="dtop">${seatMapHtml(k, region, n.id)}<div class="dabout"><p class="blurb">${k.esc(n.blurb)}</p>${n.hard ? `<p class="hard">${t('fr.hardWarn')}</p>` : ''}${barsHtml(n)}${reachHtml(k, region, n.id)}</div><div class="dextras">${customsHtml(k, n.id)}</div></div>${setup.difficulty}<p class="src">${k.esc(n.source)}</p></div>`
@@ -1426,8 +1427,8 @@ export const FRONT_CSS = `
 .ap .front.detail.stage .tierp > b { font-size: 13px; letter-spacing: .1em; }
 .ap .front.detail.stage .tierp .tlist { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .ap .front.detail.stage .tierp .trow { align-items: center; text-align: center; min-height: 0; padding: 5px 2px 4px; border-radius: 10px; background: linear-gradient(180deg, #2a2218ee, #15110cee); }
-.ap .front.detail.stage .tierp .trow::before { content: attr(data-n); display: grid; place-items: center; width: clamp(20px, 6dvh, 28px); height: clamp(20px, 6dvh, 28px); margin-bottom: 2px; border-radius: 50%;
-  font: 700 clamp(11px, 3dvh, 14px) / 1 'Gowun Batang', serif; color: #1a120a; background: radial-gradient(circle at 35% 30%, #fff8, transparent 55%), var(--tc, #b08a52); box-shadow: 0 0 0 1.5px #0008; }
+.ap .front.detail.stage .tierp .trow .tierimg { width: clamp(22px, 6.4dvh, 56px); height: clamp(22px, 6.4dvh, 56px); object-fit: contain; margin-bottom: 1px; filter: drop-shadow(0 2px 2px #000a); }
+.ap .front.detail.stage .tierp .trow.locked .tierimg { filter: grayscale(1) brightness(.55); }
 .ap .front.detail.stage .tierp .trow b { font-size: clamp(12px, 3.3dvh, 15px); }
 .ap .front.detail.stage .tierp .trow b span { font-size: 11px; }
 .ap .front.detail.stage .tierp .trow small { font-size: 11.5px; color: #e6d6b4; }
