@@ -105,7 +105,7 @@ const BGM = R + 'bgm_raid_d1.ogg'
 const STAGE_BGM: Partial<Record<HaebiRun['stage'], string>> = { forest: R + 'bgm_raid_forest.ogg', ford: R + 'bgm_raid_ford.ogg', snow: R + 'bgm_raid_snow.ogg', fortress: R + 'bgm_raid_fortress.ogg', palisade: R + 'bgm_raid_palisade.ogg' }
 const BOSS_BGM: string | null = R + 'bgm_raid_boss.ogg'
 /** 장터 음악 (형 12-24 「장터상인은 배경음이 전혀 없던데」) — 전용 곡이 오기 전까지 가야금 민요(꼭두각시 · 국립국악원 · 출처 CREDITS). 형이 고른 곡이 오면 이 줄만 바꾼다 */
-const MARKET_BGM = R + 'bgm_wed_g1.mp3'
+const MARKET_BGM = R + 'bgm_market.ogg'
 const trackFor = (s: HaebiRun) => (BOSS_BGM !== null && s.enemies.some(e => e.kind === 'boss' && e.hp > 0)) ? BOSS_BGM : STAGE_BGM[s.stage] ?? BGM
 
 const stored = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
