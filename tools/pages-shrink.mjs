@@ -185,6 +185,23 @@ const drop = (p, why) => { dropped.push([rel(p), statSync(p).size, why]); rmSync
     if (uses.length === 0 || uses.some((u) => !u.endsWith('.webp'))) say('bust-cut 주소를 만드는 코드를 못 가려 그대로 둔다')
     else if (existsSync(dir)) for (const n of readdirSync(dir)) if (!uses.includes(n)) drop(join(dir, n), '걷어 낸 누끼 초상')
   }
+  // 12-25: 판이 947MB 로 한도 3MB 앞이었다. 부르는 코드가 없는 고지·고갯길 싸움터 그림(field-high · tools/terrain-*.mjs 가 만들어만 두었다).
+  // 누가 쓰기 시작하면 번들에 폴더 이름이 생긴다 → 그때는 빼지 않는다.
+  {
+    const dir = join(DIST, 'realm', 'field-high')
+    if (bundle.includes('field-high')) say('field-high 를 쓰는 코드가 생겨 그대로 둔다')
+    else if (existsSync(dir)) for (const p of walk(dir)) drop(p, '부르는 곳 없는 고지 싸움터')
+  }
+  // 옛 지도 조각(map-world/*-spring.webp): worldmap.ts buildBase 는 판에 통짜 바탕(geo.base)이 있으면 조각을 받지 않는다.
+  // 통짜 바탕이 없는 판이 하나라도 있으면 빼지 않는다. 구름·종이(cloud-·hanji·sea-filler)와 통짜 바탕은 이름이 달라 그대로 남는다.
+  {
+    const { REGION_ART } = await import(pathToFileURL(join(ROOT, 'src/realm/data/art.ts')).href)
+    const { worldGeoOf } = await import(pathToFileURL(join(ROOT, 'src/realm/data/regions/index.ts')).href)
+    const bare = Object.keys(REGION_ART ?? {}).filter((r) => worldGeoOf(r)?.base === undefined)
+    const dir = join(DIST, 'realm', 'map-world')
+    if (Object.keys(REGION_ART ?? {}).length === 0 || bare.length > 0) say('통짜 바탕이 없는 판이 있어 옛 지도 조각을 그대로 둔다: ' + bare.join(' '))
+    else if (existsSync(dir)) for (const n of readdirSync(dir)) if (n.endsWith('-spring.webp')) drop(join(dir, n), '통짜 바탕이 대신한 옛 지도 조각')
+  }
   // 진각성 묶음 (11-18 형: 진각성은 DLC · 본편 빌드에서 끔 → src/realm/dlc.ts DLC.trueWake = false).
   // 진각성 그림·영상의 주소를 만드는 곳은 넷뿐이고 모두 DLC.trueWake 를 거친다:
   //   app.ts 장수 판(진각성 칸 · 진각성 초상·영상)은 TRUE_WAKE.has (= DLC.trueWake && …) · 싸움터의 진각성 장면(battlefield.ts)은 판의 셈이 낸
