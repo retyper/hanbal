@@ -11,6 +11,8 @@
     "verify": "node verify.mjs",
     "pack": "electron-builder --win dir --x64",
     "build:game:demo": "node build-game.mjs --demo",
+    "build:game:rated": "node build-game.mjs --rated",
+    "build:game:demo:rated": "node build-game.mjs --demo --rated",
     "pack:demo": "electron-builder --win dir --x64 -c.productName=\"열국군웅전 체험판\" -c.appId=kr.samhan.yeoljeon.demo -c.directories.output=dist-demo"
   },
   "devDependencies": {

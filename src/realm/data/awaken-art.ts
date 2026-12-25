@@ -2,6 +2,8 @@
  * 각성 초상이 구워진 장수 초상 id (public/realm/awaken · awaken-hd · tools/bake-awaken.ps1 이 굽는다).
  * 각성한 장수에 그림이 있으면 얼굴이 이것으로 바뀐다. 새로 구우면 이 줄도 늘린다.
  */
+import { RATED, RATED_STILL } from '../edition.ts'
+
 export const AWAKEN_ART: ReadonlySet<string> = new Set([
   'g-01-master-smith',
   'g-02-goguryeo-archer-prince',
@@ -255,7 +257,7 @@ export const AWAKEN_TAKES: Readonly<Record<string, number>> = { 'l-L2-soseono': 
 /** 1차 각성 영상의 모든 판 — 첫 판이 기본 */
 export const loopTakes = (id: string): string[] => [loopFile(id), ...Array.from({ length: Math.max(0, (AWAKEN_TAKES[id] ?? 1) - 1) }, (_, i) => `awaken-loop/${id}.${i + 2}.mp4`)]
 
-export const AWAKEN_LOOP: ReadonlySet<string> = new Set([
+const LOOP_ALL: ReadonlySet<string> = new Set([
   // 11-15 형이 awaken-loop 폴더를 직접 정리(지울 것 지우고 보관은 이름 바꿈) → 남긴 영상은 쓴다
   // 11-24 형 「일단 다 넣어봐」 — 흠이 있어 미뤘던 넷 · 후순위로 다시 굽기(인수인계 「영상 후순위 다시 굽기」)
   'w-99-garak-yucheongan', // 끝에 말하는 입 · 중간 얼굴 변형 · 항아리 사라짐
@@ -397,6 +399,8 @@ export const AWAKEN_LOOP: ReadonlySet<string> = new Set([
   'w-53-hwanna-gabi', // 11-13 가비 1차 (형이 손으로 · Argon · 「왜 안 돼?」 되묻기로 나옴) · 형: 오케이
   'w-58-tamna-halla', // 11-13 한라 1차 (형이 손으로 · Argon · 짧은 「가상 인물」 문안 + 「계속해」 되묻기) · 형: 일단 적용 · 시키지 않은 대사(깨어나소서 불길의 신령이여…)가 들리지만 그대로 둔다
 ])
+/** 등급 판(edition.RATED)에서는 옛 초상으로 구운 영상을 뺀다 */
+export const AWAKEN_LOOP: ReadonlySet<string> = RATED ? new Set([...LOOP_ALL].filter((id) => !RATED_STILL.has(id))) : LOOP_ALL
 
 /**
  * 진각성(2차) 초상의 숨 쉬는 영상 — 정사각 판 `awaken-loop/<그림 id>.t2.sq.mp4` (tools/veo/pad.sh TIER=2).
