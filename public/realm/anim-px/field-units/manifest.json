@@ -118,5 +118,55 @@
     "bodyPx": 124,
     "kind": "soldier",
     "cells": 20
+  },
+  "iron-spear": {
+    "cell": [
+      438,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "iron-shield": {
+    "cell": [
+      438,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "iron-axe": {
+    "cell": [
+      250,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "iron-bow": {
+    "cell": [
+      503,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "iron-horse": {
+    "cell": [
+      356,
+      160
+    ],
+    "feet": 153,
+    "bodyPx": 127.0,
+    "kind": "soldier",
+    "cells": 20
   }
 }

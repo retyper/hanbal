@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { SOL_ANIM_AR, SOL_BODY } from '../../src/realm/data/art.ts'
+import { plainKind } from '../../src/realm/data/iron-art.ts'
 import { soldierBox, soldierFiles, soldierKey, soldierKits, type SoldierSpec } from '../../src/ui/realm/soldier-strip.ts'
 
 const DIR = 'public/realm/anim-px/field-units'
@@ -27,10 +28,10 @@ test('새 칸은 옛 말과 같은 키로, 같은 발 줄에 앉는다', () => {
   for (const [k, s] of Object.entries(SPECS)) {
     const b = soldierBox(k, s, [0, s.cell[0]])
     const perPx = b.height / 100 / s.cell[1]
-    assert.ok(Math.abs(s.bodyPx * perPx - SOL_BODY[k]!) < 1e-9, `${k} 키`)
+    assert.ok(Math.abs(s.bodyPx * perPx - SOL_BODY[plainKind(k)]!) < 1e-9, `${k} 키`)
     assert.ok(Math.abs(b.bottom / 100 + (s.cell[1] - s.feet) * perPx - 2 / 128) < 1e-9, `${k} 발`)
     assert.ok(Math.abs(b.left + b.width / 2 - 50) < 1e-9, `${k} 가운데`)
-    assert.ok(Math.abs(b.width / 100 * SOL_ANIM_AR[k]! / (b.height / 100) - s.cell[0] / s.cell[1]) < 1e-9, `${k} 가로세로 비`)
+    assert.ok(Math.abs(b.width / 100 * SOL_ANIM_AR[plainKind(k)]! / (b.height / 100) - s.cell[0] / s.cell[1]) < 1e-9, `${k} 가로세로 비`)
   }
 })
 

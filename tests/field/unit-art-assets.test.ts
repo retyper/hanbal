@@ -4,7 +4,9 @@ import test from 'node:test'
 
 const legacy = new URL('../../public/realm/anim-px/', import.meta.url)
 const root = new URL('./field-units/', legacy)
-const kinds = ['spear', 'shield', 'bow', 'militia', 'crossbow', 'pike', 'horse', 'axe', 'marine', 'slinger', 'scout', 'firebow'] as const
+const plain = ['spear', 'shield', 'bow', 'militia', 'crossbow', 'pike', 'horse', 'axe', 'marine', 'slinger', 'scout', 'firebow'] as const
+/** 철갑 그림 (형 12-25 · src/realm/data/iron-art.ts) — 같은 칸·같은 발 줄 */
+const kinds = [...plain, 'iron-spear', 'iron-shield', 'iron-axe', 'iron-bow', 'iron-horse']
 /** 처음부터 전장 전용 띠만 있는 병종 — 옛 공용 띠가 없다 (12-25) */
 const fieldOnly: readonly string[] = ['slinger', 'scout', 'firebow']
 type Entry = { cell: [number, number]; feet: number; bodyPx: number; kind: string; cells: number }
@@ -40,7 +42,7 @@ for (const kind of kinds) {
       assert.equal(png[24], 8, file)
       assert.equal(png[25], colorType, file)
     }
-    if (fieldOnly.includes(kind)) { assert.equal(shared[kind], undefined); return }
+    if (fieldOnly.includes(kind) || kind.startsWith('iron-')) { assert.equal(shared[kind], undefined); return }
     const old = shared[kind]!
     const oldPng = readFileSync(new URL(kind + '.png', legacy))
     assert.deepEqual(oldPng.subarray(0,8), pngSignature)
