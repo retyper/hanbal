@@ -26,7 +26,7 @@ test('표에 없는 병종은 옛 띠 · manifest 줄이 생기면 저절로 새
 
 test('새 칸은 옛 말과 같은 키로, 같은 발 줄에 앉는다', () => {
   for (const [k, s] of Object.entries(SPECS)) {
-    const b = soldierBox(k, s, [0, s.cell[0]])
+    const b = soldierBox(plainKind(k), s, [0, s.cell[0]]) // 철갑 띠도 본 병종의 크기 표로 놓인다
     const perPx = b.height / 100 / s.cell[1]
     assert.ok(Math.abs(s.bodyPx * perPx - SOL_BODY[plainKind(k)]!) < 1e-9, `${k} 키`)
     assert.ok(Math.abs(b.bottom / 100 + (s.cell[1] - s.feet) * perPx - 2 / 128) < 1e-9, `${k} 발`)
