@@ -9,7 +9,7 @@
  * 순서: 1 명령 확정 때 이번 카드의 답을 건다 (resolveCard) → 7 가을걷이가 그해 배수(harvestMod)를 읽는다 → 11 계절을 넘긴 뒤 다음 카드를 편다 (stepCards).
  */
 import { roll } from '../core/rng.ts'
-import { monthly, perSeason, seasonIdx, seasonNo, seasons, yearOf } from './calendar.ts'
+import { isDry, monthly, perSeason, seasonIdx, seasonNo, seasonOf, seasons, yearOf } from './calendar.ts'
 import { P } from '../tune/params.ts'
 import { seatOmenMul } from './palace.ts'
 import { festOpen, festSeatMul } from './festival.ts'
@@ -75,12 +75,13 @@ function candidates(r: Realm, f: string, season: number): Array<{ card: Card; w:
     const fresh = seen === undefined || season - seen >= seasons(r, P.realm.cardSeenSeasons)
     out.push({ card, w: w * (CARDS[kind].bad ? badMul * seatOmenMul(r, f) : 1) * (fresh ? 1 : P.realm.cardSeenMul) })
   }
-  if (y === 0 || y === 1) { add('drought', 1); add('bounty', 0.8) }
+  // 가뭄 든 해에는 풍년 조짐도 범람도 안 온다 — 하늘은 한 해에 한 얼굴
+  if ((y === 0 || y === 1) && !isDry(r, season)) { add('drought', 1); add('bounty', 0.8) }
   if (y === 1) add('locust', 0.6)
   if ((y === 1 || y === 2) && big.length > 0) add('plague', 0.7, { node: big[0]! })
   // 강 범람 — 여름 장마 · 강가 고을이 있을 때 (가장 큰 강가 고을)
   const river = big.filter((id) => isRiverside(r, id))
-  if (y === 1 && river.length > 0) add('flood', P.realm.cardFloodW, { node: river[0]! })
+  if (y === 1 && river.length > 0 && !isDry(r, season)) add('flood', P.realm.cardFloodW, { node: river[0]! })
   add('halo', 0.6)
   if (heroes.length >= 2) {
     const i = Math.floor(roll(r.seed, season, 'card-q1') * heroes.length)
@@ -231,7 +232,16 @@ const grainCost = (r: Realm, have: number, share: number): number => {
   return Math.max(R.cardGrainMin, Math.round(have * share * swing))
 }
 
-export function setHarvest(r: Realm, f: string, mul: number, year: number = yearOf(r)): void {
+/**
+ * 다음에 거둘 해 — 가을걷이는 여름 끝에 거둔다. 거둔 뒤(가을·겨울)에 걸면 이듬해 몫이다
+ * (12-25 조사: 가을·겨울에 고른 「가을걷이 +n%」 가 이미 지난 해에 걸려 0 이었다)
+ */
+export function harvestYear(r: Realm): number {
+  const s = seasonOf(r)
+  return yearOf(r) + (s === 'autumn' || s === 'winter' ? 1 : 0)
+}
+
+export function setHarvest(r: Realm, f: string, mul: number, year: number = harvestYear(r)): void {
   const had = r.harvestMod?.[f]
   ;(r.harvestMod ??= {})[f] = { year, mul: had !== undefined && had.year === year ? had.mul * mul : mul }
 }
@@ -246,6 +256,8 @@ export interface CardFx {
   readonly iron?: number
   /** 그해 가을걷이 배수 (0.85 = 15% 덜 거둔다) */
   readonly harvest?: number
+  /** 한 해 동안 쇠부리터 산출 배수 (대장장이의 새 틀) */
+  readonly ironYear?: number
   /** 우리 군대 사기 + */
   readonly morale?: number
   /** 우리 장수 모두의 정 ± */
@@ -319,7 +331,8 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
   const R = P.realm
   const st = have ?? r.stock[f] ?? { grain: 0, iron: 0 }
   const cost = (share: number): number => -Math.min(st.grain, grainCost(r, st.grain, share))
-  const earn = (share: number): number => grainCost(r, st.grain, share)
+  // 들어오는 몫은 나라 크기만큼 바닥이 오른다 — 창고가 비어 있어도 큰 나라에 푼돈이 오지 않게 (형 12-25 「누구 코에 붙임」)
+  const earn = (share: number): number => Math.max(grainCost(r, st.grain, share), Math.round(R.cardGainMin * realmScale(r, f)))
   const hurt = (nodes: readonly string[], share: number): Array<readonly [string, number]> =>
     nodes.flatMap((id) => (r.nodes[id] !== undefined ? [[id, Math.round(r.nodes[id]!.hh * share)] as const] : []))
   const cheer: CardFx = { morale: R.cardMorale, bond: R.cardBond }
@@ -408,7 +421,7 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
       return { sure: { ...both(-R.cardRomanceSplit), morale: R.cardRomanceDrill } }
     }
     case 'whale':
-      return { sure: pick === 0 ? { grain: Math.max(R.cardWhaleMin, earn(R.cardWhaleShare)) } : cheer }
+      return { sure: pick === 0 ? { grain: Math.max(Math.round(R.cardWhaleMin * realmScale(r, f)), earn(R.cardWhaleShare)) } : cheer }
     // ── 좋은 것 둘 가운데 하나 (형 10-31)
     case 'sowfest':
       return { sure: pick === 0 ? cheer : { harvest: R.cardSowMul } }
@@ -446,7 +459,8 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
         // 함께 다니게 한다 — 두 장수 사이가 가까워진다(친밀 ties) · 군장과의 정도 조금 (위원회 11-04 F7 · 「두 장수의 정」이라 써 놓고 군장 정에 적었다)
         : { sure: { ties: [[c.hero!, c.hero2!, R.cardMentorTie]], bonds: [[c.hero!, R.cardMentorBond], [c.hero2!, R.cardMentorBond]] } }
     case 'smith':
-      return { sure: pick === 0 ? { iron: R.cardSmithIron } : { grain: earn(R.cardGoodGrain) } }
+      // 둘 다 나라와 함께 커지는 몫으로 — 한 해 쇠 산출 · 그해 가을걷이 (형 12-25)
+      return { sure: pick === 0 ? { iron: Math.round(R.cardSmithIron * realmScale(r, f)), ironYear: R.cardSmithIronMul } : { harvest: R.cardSmithHarvestMul } }
     case 'homenews': {
       const n = r.nodes[c.node!]
       const add = n !== undefined ? Math.max(R.cardHomeMin, Math.round(n.hh * R.cardHomeShare)) : 0
@@ -516,6 +530,7 @@ function applyFx(r: Realm, f: string, fx: CardFx, tally: { grain: number; iron: 
     }
   }
   if (fx.harvest !== undefined) setHarvest(r, f, fx.harvest)
+  if (fx.ironYear !== undefined) (r.ironYear ??= {})[f] = { until: r.season + seasons(r, 4), mul: fx.ironYear }
   if (fx.morale !== undefined) for (const a of Object.values(r.armies)) if (a.faction === f) a.morale = clampMorale(a.morale + fx.morale)
   if (fx.bond !== undefined) for (const h of freeHeroes(r, f)) addBond(r, h, fx.bond, lines)
   for (const [id, d] of fx.bonds ?? []) { const h = r.heroes[id]; if (h !== undefined) addBond(r, h, d, lines) }

@@ -22,7 +22,7 @@ import { guardOptions } from './council.ts'
 import { relicSum } from './relics.ts'
 import { catapultCrew, catapultsIn, type Equip, type UnitKind } from './battle.ts'
 import { TIERS, kitOf, lowestTier, nextTier, scaleMen, upgradeKind } from './kit.ts'
-import { wonderHarvestMul, wonderIronMul } from './wonders.ts'
+import { ironYearMul, wonderHarvestMul, wonderIronMul } from './wonders.ts'
 import { seatDraftMul } from './palace.ts'
 import type { Army, BuildWhat, Good, Goods, Order, ReportLine, Realm, RNode, SeasonOfYear, Stock } from './types.ts'
 import type { WorkWhat } from './works.ts'
@@ -267,7 +267,7 @@ export function nodeYield(r: Realm, node: string, season = seasonOf(r)): Partial
   // 일터 — 그 고을 특산 곱 (works.ts · 소금밭·쇠부리터·목수 마을·말 목장)
   for (const g of ['salt', 'iron', 'wood', 'horse'] as const) if (out[g] !== undefined) out[g] = Math.round(out[g]! * workMulAt(r, node, g))
   // 큰 쇠부리 가마 — 그 공사를 쥔 나라는 모든 고을의 쇠가 더 난다 (wonders.ts)
-  if (out.iron !== undefined && out.iron > 0) out.iron = Math.round(out.iron * wonderIronMul(r, n.owner))
+  if (out.iron !== undefined && out.iron > 0) out.iron = Math.round(out.iron * wonderIronMul(r, n.owner) * ironYearMul(r, n.owner))
   return out
 }
 

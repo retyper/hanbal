@@ -134,6 +134,8 @@ export interface Faction {
   palace?: { tier: 1 | 2 | 3 | 4; stage: number; busy?: number; lost?: true }
   /** 조정 — 자리 → 앉은 장수 id (palace.ts · CAPITAL §1-2). 옛 저장에는 없다 */
   seats?: Partial<Record<import('./palace.ts').Seat, string>>
+  /** 연 자리 — 연 차례대로 (첫 자리는 힘이 더 세다 · 형 12-25). 옛 저장에는 없다: 앉은 자리를 연 자리로 친다 */
+  seatOrder?: import('./palace.ts').Seat[]
   /** 대장군이 앉아 있으면 계절마다 알아서 뽑는다 (season.autoDraftOrders). 없으면 끔 */
   autoDraft?: boolean
 }
@@ -961,6 +963,8 @@ export interface Realm {
   cardNext?: Card | null
   /** 본 카드의 열쇠(갈래+주인공) → 본 턴 — 한동안 덜 온다 (events.cardKey · 위원회 11-04 F13) */
   cardSeen?: Record<string, number>
+  /** 한 해 동안 쇠부리터 산출이 는다 (사건 — 대장장이의 새 틀) · until 계절 앞까지 */
+  ironYear?: Record<string, { until: number; mul: number }>
   /** 혼인의 열매 — due 계절에 자식 장수가 나선다 (heroes.stepHeroes). 옛 저장에는 없다 */
   /** 혼인의 열매 — due 계절에 아이가 나선다 · wed 혼인한 계절 · late 신혼에 떨어져 지내 늦어진 계절 (옛 저장엔 wed·late 가 없다) */
   births?: Array<{ a: string; b: string; faction: string; due: number; wed?: number; late?: number }>
@@ -1328,6 +1332,10 @@ export type ReportLine =
   | { readonly kind: 'market'; readonly a: string; readonly b: string; readonly grain: number }
   | { readonly kind: 'draft'; readonly faction: string; readonly node: string; readonly unit: UnitKind; readonly n: number; readonly army: string }
   /** 주인 없는 철광·포구에 쌓인 것을 군대가 거뒀다 (형 11-05: 밟은 군사의 나라가 철을 얻는다) */
+  /** 속국이 계절마다 바친 공물 (diplomacy.stepTribute · 형 12-25) · left = 남은 계절 */
+  /** 섬기는 사이가 끝났다 — 기한이 다함 · 깨짐 · 다른 나라를 섬김 */
+  | { readonly kind: 'vassalEnd'; readonly vassal: string; readonly lord: string; readonly why: 'expire' | 'broke' | 'other' }
+  | { readonly kind: 'tribute'; readonly from: string; readonly to: string; readonly grain: number; readonly iron: number; readonly left: number }
   | { readonly kind: 'haul'; readonly faction: string; readonly node: string; readonly goods: Readonly<Partial<Record<Good, number>>> }
   | { readonly kind: 'disband'; readonly army: string; readonly node: string; readonly n: number }
   | { readonly kind: 'settle'; readonly faction: string; readonly from: string; readonly to: string; readonly n: number }

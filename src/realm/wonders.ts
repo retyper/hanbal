@@ -165,6 +165,8 @@ export function stepWonders(r: Realm, lines: ReportLine[]): void {
 export const wonderHarvestMul = (r: Realm, f: string): number => (hasWonder(r, f, 'sotdae') ? 1 + P.realm.wonderHarvest : 1)
 /** 쇠 곱 — 큰 쇠부리 가마 (모든 고을의 쇠) */
 export const wonderIronMul = (r: Realm, f: string | null): number => (f !== null && hasWonder(r, f, 'furnace') ? 1 + P.realm.wonderIron : 1)
+/** 대장장이의 새 틀 — 한 해 동안 쇠 산출 곱 (events.ts) */
+export const ironYearMul = (r: Realm, f: string | null): number => { const y = f !== null ? r.ironYear?.[f] : undefined; return y !== undefined && y.until > r.season ? y.mul : 1 }
 /** 싸움의 처음 사기 가산 — 소도 큰 제단 */
 export const wonderMorale = (r: Realm, f: string): number => (hasWonder(r, f, 'altar') ? P.realm.wonderMorale : 0)
 /** 지킴 곱 — 고인돌 큰 무덤이 선 고을 (그 고을을 지키는 쪽) */

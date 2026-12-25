@@ -4,7 +4,7 @@
  * 1. 궁궐: 1 군장의 큰 집 → 2 큰 마루 집 → 3 목책 궁 → 4 토성 궁성. 단 하나를 올리려면 palaceStages 번 나눠 붓는다
  *    (곡식 + 나무 · 3단부터 쇠). 값은 나라의 그릇(realmScale)을 따라 커진다 — 후반의 곡식이 들어갈 곳.
  *    도읍을 잃으면 한 단 내려온다 (불탄 궁). 4단 도읍은 지킴이 한 단 더 든든하다 (RNode.walled).
- * 2. 조정: 재상(2단~) · 대장군(2단~) · 천군(3단~). 장수 하나를 앉히면 그 장수는 도읍에 머물고(출정·맡기기에서 빠진다)
+ * 2. 조정: 재상 · 대장군 · 천군 — 궁궐 2단부터 한 단에 자리 하나씩, 어느 자리를 먼저 열지는 고른다 (형 12-25). 장수 하나를 앉히면 그 장수는 도읍에 머물고(출정·맡기기에서 빠진다)
  *    그 능력치로 나라 전체에 작은 힘이 걸린다. 계절마다 앉은 장수와 군주의 정이 오른다.
  *
  * 판 상태만 읽고 쓴다 · 굴림 없음 (결정론 A1). AI 나라는 아직 안 쓴다.
@@ -24,8 +24,6 @@ export const PALACE_NAME: Readonly<Record<PalaceTier, string>> = { 1: '군장의
 
 export interface SeatDef {
   readonly name: string
-  /** 앉으려면 궁궐 몇 단 */
-  readonly tier: PalaceTier
   /** 셈하는 능력치 */
   readonly stat: 'chi' | 'mu' | 'deok'
   /** 화면 아이콘 (그림 오기 전엔 이모지) */
@@ -34,9 +32,9 @@ export interface SeatDef {
 }
 
 export const SEAT_DEFS: Readonly<Record<Seat, SeatDef>> = {
-  chancellor: { name: '재상', tier: 2, stat: 'chi', emoji: '📜', icon: 'seat-chancellor' },
-  general: { name: '대장군', tier: 2, stat: 'mu', emoji: '🪓', icon: 'seat-general' },
-  priest: { name: '천군', tier: 3, stat: 'deok', emoji: '🔔', icon: 'seat-priest' },
+  chancellor: { name: '재상', stat: 'chi', emoji: '📜', icon: 'seat-chancellor' },
+  general: { name: '대장군', stat: 'mu', emoji: '🪓', icon: 'seat-general' },
+  priest: { name: '천군', stat: 'deok', emoji: '🔔', icon: 'seat-priest' },
 }
 
 // ───────── 궁궐
@@ -95,7 +93,18 @@ function setWall(r: Realm, f: string, on: boolean): void {
   else delete n.walled
 }
 
-export const seatOpen = (r: Realm, f: string, seat: Seat): boolean => palaceTier(r, f) >= SEAT_DEFS[seat].tier
+/** 연 자리 — 연 차례대로. 옛 저장은 앉아 있는 자리를 연 것으로 친다 */
+export function openSeats(r: Realm, f: string): readonly Seat[] {
+  const fac = r.factions[f]
+  if (fac === undefined || palaceTier(r, f) < 2) return []
+  // 궁궐이 내려앉으면 나중에 연 자리부터 닫힌다 (차례는 남아 다시 높이면 도로 열린다)
+  return fac.seatOrder?.slice(0, palaceTier(r, f) - 1) ?? SEATS.filter((s) => fac.seats?.[s] !== undefined)
+}
+export const seatOpen = (r: Realm, f: string, seat: Seat): boolean => openSeats(r, f).includes(seat)
+/** 지금 새로 열 수 있는 자리 수 — 궁궐 2단부터 한 단에 하나 */
+export const seatRoom = (r: Realm, f: string): number => Math.max(0, Math.min(SEATS.length, palaceTier(r, f) - 1) - openSeats(r, f).length)
+/** 첫 자리인가 — 나라의 얼굴이라 힘이 더 세다. 아직 하나도 안 열었으면 지금 여는 것이 첫 자리다 */
+export const seatFirst = (r: Realm, f: string, seat: Seat): boolean => { const o = openSeats(r, f); return o.length === 0 ? seatRoom(r, f) > 0 : r.factions[f]?.seatOrder !== undefined && o[0] === seat }
 
 // ───────── 조정
 
@@ -117,14 +126,14 @@ export function seatHero(r: Realm, f: string, seat: Seat): Hero | null {
 
 const statOf = (r: Realm, f: string, seat: Seat): number => {
   const h = seatHero(r, f, seat)
-  return h === null ? 0 : h[SEAT_DEFS[seat].stat]
+  return h === null ? 0 : h[SEAT_DEFS[seat].stat] * (seatFirst(r, f, seat) ? P.realm.seatFirstMul : 1)
 }
 
 /** 앉힐 수 없는 까닭 — 되면 null. hero null 은 비우기 (늘 된다) */
 export function seatBlocked(r: Realm, f: string, seat: Seat, hero: string | null): string | null {
   if (r.factions[f] === undefined) return '나라가 없습니다'
   if (hero === null) return r.factions[f]?.seats?.[seat] === undefined ? '비어 있습니다' : null
-  if (!seatOpen(r, f, seat)) return `궁궐 ${SEAT_DEFS[seat].tier}단부터 앉힙니다`
+  if (!seatOpen(r, f, seat) && seatRoom(r, f) <= 0) return palaceTier(r, f) >= 4 ? '자리를 모두 열었습니다' : `궁궐을 ${palaceTier(r, f) + 1}단으로 높이면 자리를 하나 더 엽니다`
   const h = r.heroes[hero]
   if (h === undefined || h.faction !== f) return '우리 장수가 아닙니다'
   if (h.status !== 'free') return '앉을 수 없는 몸입니다'
@@ -146,6 +155,7 @@ export function applySeat(r: Realm, o: Extract<Order, { kind: 'seat' }>, lines: 
     if (was !== undefined) lines.push({ kind: 'seat', faction: o.faction, seat: o.seat, left: was })
     return
   }
+  if (!seatOpen(r, o.faction, o.seat)) fac.seatOrder = [...openSeats(r, o.faction), o.seat] // 처음 앉히면 그 자리가 열린다 · 한 번 연 차례는 안 바뀐다
   const seats = (fac.seats ??= {})
   for (const s of SEATS) if (seats[s] === o.hero) delete seats[s] // 한 장수는 한 자리
   seats[o.seat] = o.hero
@@ -181,8 +191,9 @@ export const seatRiteMul = (r: Realm, f: string): number => 1 + statOf(r, f, 'pr
 export const seatOmenMul = (r: Realm, f: string): number => Math.max(0.3, 1 - statOf(r, f, 'priest') * P.realm.seatDeokOmen)
 
 /** 그 장수가 이 자리에 앉으면 걸릴 힘 — 화면 미리보기 (엔진이 쓰는 값과 같은 셈 · 칩마다 한 줄) */
-export function seatFx(seat: Seat, h: Hero): string[] {
+export function seatFx(seat: Seat, who: Hero, first = false): string[] {
   const R = P.realm
+  const m = first ? R.seatFirstMul : 1, h = { chi: who.chi * m, mu: who.mu * m, deok: who.deok * m }
   const pct = (v: number): number => Math.round(v * 1000) / 10
   switch (seat) {
     case 'chancellor': return [`일터 소출 +${pct(h.chi * R.seatChi)}%`]

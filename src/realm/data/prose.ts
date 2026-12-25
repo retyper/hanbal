@@ -552,6 +552,18 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (line.from === viewer) return line.how === 'take' ? `${node(line.node)}의 곳간을 빼앗겼다: ${got}.` : `물러나며 군량을 빼앗겼다: ${got}.`
       return null
     }
+    case 'vassalEnd': {
+      const v = fname(line.vassal), l = fname(line.lord)
+      if (line.lord === viewer) return line.why === 'other' ? `${josa(v, '이', '가')} 다른 나라를 섬기기로 했다. 이제 우리 속국이 아니다.` : line.why === 'expire' ? `${josa(v, '이', '가')} 섬기는 기한을 마치고 떠났다.` : `${josa(v, '은', '는')} 이제 우리 속국이 아니다.`
+      if (line.vassal === viewer) return `우리는 이제 ${josa(l, '을', '를')} 섬기지 않는다. 공물도 끝났다.`
+      return null
+    }
+    case 'tribute': {
+      const got = goodsLine({ grain: line.grain, iron: line.iron })
+      if (line.to === viewer) return `속국 ${josa(fname(line.from), '이', '가')} 공물을 바쳤다: ${got}.${line.left <= 1 ? ' 섬기는 기한이 얼마 안 남았다. 사신을 보내면 기한을 늘릴 수 있다.' : ''}`
+      if (line.from === viewer) return `${fname(line.to)}에 공물을 바쳤다: ${got}.`
+      return null
+    }
     case 'haul':
       // 주인 없는 철광·포구에 쌓인 것을 거뒀다 (형 11-05) · 남의 것은 우리 땅에 맞닿은 곳만 소문으로
       if (line.faction === viewer) return `우리 군사가 ${node(line.node)}에 쌓인 것을 거둬 왔다: ${goodsLine(line.goods)}. 머물면 철마다 거두고, 비우면 다시 쌓인다.`

@@ -16,7 +16,7 @@ import { envoyBonus, releaseCaptives } from './heroes.ts'
 import { visibleRange } from './intel.ts'
 import { memoFor } from './memo.ts'
 import { marchTurns, nodeStrength } from './season.ts'
-import { ageSeasons, seasons } from './calendar.ts'
+import { ageSeasons, seasonOf, seasons } from './calendar.ts'
 import { allianceWhy, truceWhy, winningAgainst, type Motive } from './stance.ts'
 import { knows } from './discovery.ts'
 import { noteIron } from './paths.ts'
@@ -51,6 +51,17 @@ export function friendly(r: Realm, a: string, b: string): boolean {
   return s === 'truce' || s === 'ally'
 }
 
+/** 섬기는 사이가 끝났다는 보고 — 기한이 다함 · 깨짐 · 다른 나라를 섬김 */
+function endVassal(vassal: string, lord: string, why: 'expire' | 'broke' | 'other', lines: ReportLine[]): void {
+  lines.push({ kind: 'vassalEnd', vassal, lord, why })
+}
+
+/** 섬기는 기한이 이만큼 남으면 다시 묶을 수 있다 */
+export function canRenewVassal(r: Realm, lord: string, vassal: string): boolean {
+  const v = relationOf(r, lord, vassal).vassal
+  return v !== undefined && v.lord === lord && v.until >= r.season && v.until - r.season <= seasons(r, P.realm.vassalRenewSeasons)
+}
+
 /** 관계를 바꾼다 — 호감은 남고, 동맹이 아니게 되면 함께 치자는 약속은 사라진다 */
 function setRelation(r: Realm, a: string, b: string, state: Relation['state'], until: number | null, lines: ReportLine[], cause?: { by?: string; why: RelationWhy }): void {
   const prev = relationOf(r, a, b)
@@ -58,7 +69,11 @@ function setRelation(r: Realm, a: string, b: string, state: Relation['state'], u
   if (prev.favor !== undefined) next.favor = prev.favor
   if (state === 'ally' && prev.pledges !== undefined && prev.pledges.length > 0) next.pledges = prev.pledges
   if (prev.took !== undefined) next.took = prev.took
-  if (prev.vassal !== undefined && state !== 'war') next.vassal = prev.vassal // 칼을 뽑으면 조공은 끊긴다
+  // 칼을 뽑거나 약조를 깨면 섬기는 사이도 끊긴다 (화친 기한이 다해 중립이 된 것은 그대로 — 섬기는 기한이 따로 있다)
+  if (prev.vassal !== undefined) {
+    if (state !== 'war' && !(state === 'neutral' && cause?.why !== 'expire')) next.vassal = prev.vassal
+    else endVassal(a === prev.vassal.lord ? b : a, prev.vassal.lord, 'broke', lines)
+  }
   if (prev.deeds !== undefined) next.deeds = prev.deeds
   ;(r.relations ??= {})[pairKey(a, b)] = next
   if (prev.state !== state && cause?.why !== 'plot') noteDeed(r, a, b, { by: cause?.by ?? '', k: 'rel', st: state, ...(cause !== undefined ? { why: cause.why } : {}) })
@@ -203,11 +218,12 @@ export function addFavor(r: Realm, a: string, b: string, d: number): void {
  *   화친 — 동맹 · 교역 · 선물 · 깨기    동맹 — 함께 치자 · 지원 요청 · 군대 빌리기 · 교역 · 선물 · 깨기
  */
 export function envoyOptions(r: Realm, from: string, to: string): EnvoyAsk[] {
+  const renew: EnvoyAsk[] = canRenewVassal(r, from, to) ? ['tribute'] : []
   switch (relationOf(r, from, to).state) {
     case 'war': return ['truce', 'tribute', 'gift']
     case 'neutral': return ['truce', 'trade', 'gift', 'tribute']
-    case 'truce': return ['alliance', 'trade', 'gift', 'break']
-    case 'ally': return ['joint', 'aid', 'troops', 'trade', 'gift', 'break']
+    case 'truce': return [...renew, 'alliance', 'trade', 'gift', 'break']
+    case 'ally': return [...renew, 'joint', 'aid', 'troops', 'trade', 'gift', 'break']
   }
 }
 
@@ -372,11 +388,45 @@ function lenderArmy(r: Realm, lender: string, to: string, node: string): string 
 const STEP: Readonly<Record<Relation['state'], Relation['state']>> = { ally: 'truce', truce: 'neutral', neutral: 'war', war: 'war' }
 
 /** `vassal` 이 `lord` 에게 tributeSeasons 동안 조공하는 사이가 된다 (맹주의 길 — suzerain.ts) */
-export function makeVassal(r: Realm, vassal: string, lord: string): void {
+export function makeVassal(r: Realm, vassal: string, lord: string, lines: ReportLine[]): void {
   if (vassal === lord || r.factions[vassal] === undefined || r.factions[lord] === undefined) return
+  // 주인은 하나다 — 섬기던 나라가 따로 있으면 그쪽은 끝난다
+  for (const k of Object.keys(r.relations ?? {}).sort()) {
+    const o = r.relations![k]!, v = o.vassal
+    if (v === undefined || v.lord === lord || v.lord === vassal || !k.split('|').includes(vassal)) continue
+    delete o.vassal
+    if (v.until >= r.season) endVassal(vassal, v.lord, 'other', lines)
+  }
   const key = pairKey(vassal, lord)
   const rel = ((r.relations ??= {})[key] ??= { state: 'neutral', until: null })
   rel.vassal = { lord, until: r.season + seasons(r, P.realm.tributeSeasons) }
+}
+
+/** 속국이 이번 계절 바칠 공물 — 가진 것의 몫 (가을에는 곱). 화면의 「다음 공물」도 이 셈을 쓴다 */
+export function tributeOf(r: Realm, vassal: string, t: number = r.season): { grain: number; iron: number } {
+  const s = stockOf(r, vassal), mul = seasonOf(r, t) === 'autumn' ? P.realm.tributeAutumnMul : 1
+  const part = (have: number, share: number): number => Math.max(0, Math.min(Math.floor(have), Math.floor(have * share * mul)))
+  return { grain: part(s.grain, P.realm.tributeGrainShare), iron: part(s.iron, P.realm.tributeIronShare) }
+}
+
+/** 계절 끝 — 속국마다 섬기는 나라에 공물을 바친다. 우리가 속국이면 우리도 바친다 (형 12-25 「속국들은 계절마다던 공물바치는거 해야하는거 아님?」) */
+export function stepTribute(r: Realm, lines: ReportLine[]): void {
+  for (const key of Object.keys(r.relations ?? {}).sort()) {
+    const rel = r.relations![key]!, v = rel.vassal
+    if (v === undefined || rel.state === 'war') continue
+    const from = key.split('|').find((x) => x !== v.lord)
+    if (v.until < r.season) {
+      delete rel.vassal
+      if (from !== undefined && r.factions[from] !== undefined && r.factions[v.lord] !== undefined) endVassal(from, v.lord, 'expire', lines)
+      continue
+    }
+    if (v.until - r.season > seasons(r, P.realm.tributeSeasons - 1)) continue // 이번 계절에 막 섬기기로 했다 — 첫 몫은 그때 바쳤다
+    if (from === undefined || r.factions[from] === undefined || r.factions[v.lord] === undefined) continue
+    const give = tributeOf(r, from)
+    if (give.grain <= 0 && give.iron <= 0) continue
+    pay(r, from, v.lord, give)
+    lines.push({ kind: 'tribute', from, to: v.lord, ...give, left: Math.max(0, Math.floor((v.until - r.season) / seasons(r, 1))) })
+  }
 }
 
 /** 두 나라 사이가 한 칸 나빠진다 (동맹→화친→중립→전쟁) — 공작이 들키거나 이간이 먹힐 때 (plots.ts) */
@@ -566,7 +616,7 @@ function chanceAt(
       break
     }
     case 'tribute':
-      p = R.envoyTribute + pw(ratio - R.envoyTributePower)
+      p = R.envoyTribute + pw(ratio - R.envoyTributePower) + (canRenewVassal(r, from, to) ? R.vassalRenewBonus : 0)
       break
     case 'alliance':
     {
@@ -728,7 +778,8 @@ export function resolveEnvoys(r: Realm, orders: readonly Order[], lines: ReportL
     else if (o.ask !== 'break') noteDeed(r, o.from, o.to, { by: o.to, k: accepted ? 'yes' : 'no', ask: o.ask })
     if (!accepted) {
       // 조공 요구를 거절당하면 그 자리에서 전쟁이다
-      if (o.ask === 'tribute') setRelation(r, o.from, o.to, 'war', null, lines, { by: o.from, why: 'tribute' })
+      // (이미 섬기던 나라가 기한을 늘리지 않겠다는 것은 그냥 기한대로 끝난다)
+      if (o.ask === 'tribute' && !canRenewVassal(r, o.from, o.to)) setRelation(r, o.from, o.to, 'war', null, lines, { by: o.from, why: 'tribute' })
       continue
     }
     pay(r, o.from, o.to, give)
@@ -754,7 +805,7 @@ export function resolveEnvoys(r: Realm, orders: readonly Order[], lines: ReportL
         const s = stockOf(r, o.to)
         pay(r, o.to, o.from, { grain: Math.min(take.grain, s.grain), iron: Math.min(take.iron, s.iron) })
         // 바치기로 했으니 조공국이다 — 칼을 거두고 화친한다
-        makeVassal(r, o.to, o.from)
+        makeVassal(r, o.to, o.from, lines)
         if (relationOf(r, o.from, o.to).state !== 'ally') setRelation(r, o.from, o.to, 'truce', r.season + seasons(r, R.truceSeasons), lines, { by: o.to, why: 'envoy' })
         break
       }
@@ -994,14 +1045,14 @@ export function resolveAnswers(r: Realm, orders: readonly Order[], lines: Report
         case 'tribute': {
           const s = stockOf(r, a.from)
           pay(r, a.from, a.to, { grain: Math.min(a.give.grain, s.grain), iron: Math.min(a.give.iron, s.iron) })
-          makeVassal(r, a.from, a.to) // 바치겠다는 나라 — 받아 주면 우리 조공국
+          makeVassal(r, a.from, a.to, lines) // 바치겠다는 나라 — 받아 주면 우리 조공국
           if (relationOf(r, a.from, a.to).state !== 'ally') setRelation(r, a.from, a.to, 'truce', r.season + seasons(r, R.truceSeasons), lines)
           break
         }
         case 'demand':
           if (canPay(r, a.to, a.take)) {
             pay(r, a.to, a.from, a.take)
-            makeVassal(r, a.to, a.from) // 요구를 들어주면 그 나라의 조공국이 된다
+            makeVassal(r, a.to, a.from, lines) // 요구를 들어주면 그 나라의 조공국이 된다
             if (relationOf(r, a.from, a.to).state !== 'ally') setRelation(r, a.from, a.to, 'truce', r.season + seasons(r, R.truceSeasons), lines)
           } else yes = false
           break

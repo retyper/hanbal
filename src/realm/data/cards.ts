@@ -48,7 +48,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   gogak: {
-    name: '비류국의 북과 뿔나팔', kind: 'outside', bad: false, icon: 'status-good-omen', art: 'event-yeonggo',
+    name: '비류국의 북과 뿔나팔', kind: 'outside', bad: false, icon: 'status-good-omen', art: 'event-ritual-drums',
     line: '비류국 왕 송양은 의식에서 쓰는 북과 뿔나팔로 나라의 위세를 보인다. 고구려 장수 부분노가 그것을 가져오겠다고 나선다.',
     beats: ['송양은 북과 뿔나팔로 위세를 세운다.', '우리 나라엔 아직 그런 의장이 없다.', '부분노가 나선다. "몰래 가져올 수 있습니다."'],
     ask: '비류의 위세를 꺾을까, 송양과 관계를 쌓을까?',
@@ -59,8 +59,8 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
   },
   drought: {
     name: '가뭄', kind: 'sky', bad: true, icon: 'status-drought', art: 'event-sky-drought',
-    line: '봄비가 오지 않는다. 논바닥이 갈라진다. 이대로면 가을 수확량이 크게 줄어든다.',
-    beats: ['봄비가 오지 않는다.', '논바닥이 쩍쩍 갈라진다.', '이대로면 가을걷이가 크게 준다.'],
+    line: '비가 오지 않는다. 논바닥이 갈라진다. 올여름은 장마가 없어 나루가 막히지 않지만, 가을 수확량이 크게 줄어든다.',
+    beats: ['비가 오지 않는다.', '논바닥이 쩍쩍 갈라진다. 올여름은 장마도 없다.', '이대로면 가을걷이가 크게 준다.'],
     ask: '지금 곡식을 아낄까, 곡식을 써서 가을 농사를 지킬까?',
     opts: [
       { name: '소도에서 비를 빈다', does: '곡식을 조금 바친다. 물길을 손보지 않아 가을 수확이 더 줄어든다.' },
@@ -78,7 +78,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   locust: {
-    name: '메뚜기 떼', kind: 'sky', bad: true, icon: 'status-famine', art: 'event-sky-drought',
+    name: '메뚜기 떼', kind: 'sky', bad: true, icon: 'status-famine', art: 'event-locust',
     line: '하늘이 누렇게 메뚜기 떼가 몰려온다.',
     beats: ['하늘이 누렇게 물든다.', '메뚜기 떼가 몰려온다!'],
     ask: '메뚜기를 어찌 막을까?',
@@ -209,7 +209,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
   },
   // ── 좋은 것 둘 가운데 하나 (형 10-31: "이득 이벤트를 더 많이 · 장수들은 맨날 싸우기만 하냐" · docs/realm/EVENTS-1031.md)
   sowfest: {
-    name: '씨 뿌린 뒤 잔치', kind: 'sky', bad: false, icon: 'status-feast', art: 'event-festival',
+    name: '씨 뿌린 뒤 잔치', kind: 'sky', bad: false, icon: 'status-feast', art: 'event-sow-dance',
     line: '씨를 다 뿌렸다. 마을마다 밤새 노래하고 춤춘다.',
     beats: ['씨를 다 뿌렸다.', '마을마다 밤새 노래하고 춤춘다.'],
     ask: '이 기운을 어디에 쓸까?',
@@ -275,7 +275,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
   },
   // 5장 대무신왕 — 대무신왕 4년, 비류수 가에서 저절로 끓는 솥을 얻었고 솥을 진 사내에게 성을 내렸다
   selfpot: {
-    name: '저절로 끓는 솥', kind: 'sky', bad: false, icon: 'good-soybean-jar', art: 'event-divination',
+    name: '저절로 끓는 솥', kind: 'sky', bad: false, icon: 'good-soybean-jar', art: 'event-boiling-pot',
     line: '비류수 가에서 불 없이 저절로 끓는 솥을 얻었다.',
     beats: ['비류수 가에서 불 없이 저절로 끓는 솥을 얻었다.', '솥을 지고 온 힘센 사내가 곁에 섰다.'],
     ask: '부여로 떠날 군량을 얻을까, 신비한 솥을 지고 온 사람을 우리 편으로 맞을까?',
@@ -286,7 +286,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
   },
   // 맞수 — 같은 적장과 여러 번 맞선 우리 장수 (위원회 11-04 역사 ① · memory.rivalOf) · 『삼국사기』 동명성왕 원년 주몽과 송양의 활 겨루기
   rival: {
-    name: '맞수', kind: 'people', bad: false, icon: 'treasure-ring-sword', art: 'event-war-council',
+    name: '맞수', kind: 'people', bad: false, icon: 'treasure-ring-sword', art: 'event-rivals',
     line: '{a} 장수가 {b}의 이름을 되뇐다.',
     beats: ['{a} 장수가 {b}의 이름을 되뇐다.', '벌써 몇 번째 맞선 사이다.'],
     ask: '맞수를 어찌할까?',
@@ -296,7 +296,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   mentor: {
-    name: '스승과 제자', kind: 'people', bad: false, icon: 'mood-warm', art: 'event-war-council',
+    name: '스승과 제자', kind: 'people', bad: false, icon: 'mood-warm', art: 'event-master-pupil',
     line: '{a} 장수가 {b}에게 무예를 가르치겠다고 청한다.',
     beats: ['{a} 장수가 {b}에게 무예를 가르치겠다고 청한다.'],
     ask: '어떻게 할까?',
@@ -306,13 +306,13 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   smith: {
-    name: '대장장이의 새 틀', kind: 'people', bad: false, icon: 'treasure-iron-ingots', art: 'event-bow-forge',
+    name: '대장장이의 새 틀', kind: 'people', bad: false, icon: 'treasure-iron-ingots', art: 'event-smith-mold',
     line: '{n} 대장간에서 쇠를 더 단단히 녹이는 틀을 찾았다.',
     beats: ['{n} 대장간에서', '쇠를 더 단단히 녹이는 틀을 찾았다.'],
     ask: '새 틀을 어디에 쓸까?',
     opts: [
-      { name: '쇠를 더 뽑는다', does: '쇠가 들어온다' },
-      { name: '틀을 판다', does: '곡식이 들어온다' },
+      { name: '쇠를 더 뽑는다', does: '쇠가 바로 들어온다 · 한 해 동안 쇠 산출이 크게 늘어난다' },
+      { name: '괭이를 찍어 나눈다', does: '올해 가을 수확량이 크게 늘어난다' },
     ],
   },
   homenews: {
@@ -336,7 +336,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   spring: {
-    name: '새 샘', kind: 'sky', bad: false, icon: 'status-good-omen', art: 'event-divination',
+    name: '새 샘', kind: 'sky', bad: false, icon: 'status-good-omen', art: 'event-new-spring',
     line: '{n} 뒤에서 맑은 샘이 솟았다.',
     beats: ['{n} 뒤에서', '맑은 샘이 솟았다.'],
     ask: '샘을 어찌할까?',
@@ -463,7 +463,7 @@ function cardInfoKo(c: CardSpec): CardInfo {
 
 /** 세기마다의 이름(작은 · 큰)과 덧붙는 자막 한 줄 — 보통은 본래 이름 (SEV_KINDS) */
 const SEV: Partial<Record<CardKind, { readonly name: readonly [string, string]; readonly beat: readonly [string, string] }>> = {
-  drought: { name: ['마른 봄', '큰 가뭄'], beat: ['다행히 땅이 아주 메마르진 않았다.', '우물마저 말라 간다. 몇 해 만의 큰 가뭄이다!'] },
+  drought: { name: ['가벼운 가뭄', '큰 가뭄'], beat: ['다행히 땅이 아주 메마르진 않았다.', '우물마저 말라 간다. 몇 해 만의 큰 가뭄이다!'] },
   locust: { name: ['메뚜기 몇 무리', '하늘을 덮은 메뚜기'], beat: ['무리가 크지는 않다.', '해가 가려질 만큼 끝없이 몰려온다!'] },
   plague: { name: ['가벼운 돌림병', '큰 돌림병'], beat: ['앓는 이가 아직 많지는 않다.', '마을마다 곡소리가 끊이지 않는다!'] },
   pirates: { name: ['좀도둑 배 몇 척', '바다 도적 큰 무리'], beat: ['배 몇 척뿐인 좀도둑이다.', '수평선을 메운 큰 무리다!'] },

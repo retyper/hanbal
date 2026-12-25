@@ -1,7 +1,7 @@
 /**
  * 도읍 — 궁궐 네 단 · 조정 세 자리 (palace.ts · docs/realm/CAPITAL.md §1-1 · §1-2)
  *  - 궁궐: 단 하나를 palaceStages 번 나눠 붓는다 · 값은 나라의 그릇만큼 · 도읍을 잃으면 한 단 내려온다 · 4단이면 도읍 지킴이 는다
- *  - 조정: 2단부터 재상·대장군, 3단 천군 · 앉은 장수는 출정·맡기기에서 빠지고 도읍에 머문다 · 자리 힘이 셈에 걸린다
+ *  - 조정: 2단부터 한 단에 자리 하나씩 골라 연다 · 첫 자리는 힘이 더 세다 (형 12-25) · 앉은 장수는 출정·맡기기에서 빠지고 도읍에 머문다 · 자리 힘이 셈에 걸린다
  *  - 대신 뽑기: 대장군이 앉아야 켜진다 · 판 규칙 안에서 징병한다
  *  - 결정론 · 옛 저장(palace 없음)
  */
@@ -120,20 +120,37 @@ describe('궁궐', () => {
 })
 
 describe('조정', () => {
-  it('1단에는 모두 잠겨 있다 · 2단에 재상·대장군 · 3단에 천군', () => {
+  it('1단에는 모두 잠겨 있다 · 2단에 셋 중 하나 · 3단에 둘 · 4단에 셋', () => {
     const r = big()
     assert.equal(seatOpen(r, 'us', 'chancellor'), false)
     assert.match(seatBlocked(r, 'us', 'general', 'us-1') ?? '', /2단/)
     const r2 = raise(big(), 2)
-    assert.equal(seatBlocked(r2, 'us', 'chancellor', 'us-1'), null)
-    assert.equal(seatBlocked(r2, 'us', 'general', 'us-1'), null)
-    assert.match(seatBlocked(r2, 'us', 'priest', 'us-1') ?? '', /3단/)
-    const r3 = raise(big(), 3)
-    assert.equal(seatBlocked(r3, 'us', 'priest', 'us-1'), null)
+    for (const s of ['chancellor', 'general', 'priest'] as const) assert.equal(seatBlocked(r2, 'us', s, 'us-1'), null) // 천군부터 열어도 된다
+    const p = advance(r2, [seat('priest', 'us-1')]).next
+    assert.deepEqual(p.factions['us']!.seatOrder, ['priest'])
+    assert.match(seatBlocked(p, 'us', 'general', 'us-2') ?? '', /3단/)
+    const p3 = advance(raise(p, 3), [seat('general', 'us-2')]).next
+    assert.deepEqual(p3.factions['us']!.seatOrder, ['priest', 'general'])
+    assert.match(seatBlocked(p3, 'us', 'chancellor', 'us-2') ?? '', /4단/)
+    assert.equal(seatBlocked(raise(p3, 4), 'us', 'chancellor', 'us-2'), null)
+  })
+
+  it('첫 자리는 힘이 더 세다 · 비워도 차례는 남는다 · 옛 저장은 앉은 자리가 열린 자리다', () => {
+    let r = raise(big(), 3)
+    r.heroes['us-1']!.chi = 10
+    r = advance(r, [seat('chancellor', 'us-1')]).next
+    assert.ok(Math.abs(seatWorkMul(r, 'us') - (1 + 10 * P.realm.seatFirstMul * P.realm.seatChi)) < 1e-9)
+    r = advance(r, [seat('chancellor', null)]).next
+    assert.deepEqual(r.factions['us']!.seatOrder, ['chancellor'])
+    const old = raise(big(), 2)
+    old.heroes['us-1']!.chi = 10
+    old.factions['us']!.seats = { chancellor: 'us-1', general: 'us-2' }
+    assert.equal(seatOpen(old, 'us', 'general'), true)
+    assert.ok(Math.abs(seatWorkMul(old, 'us') - (1 + 10 * P.realm.seatChi)) < 1e-9) // 옛 저장은 힘도 그대로
   })
 
   it('앉히면 도읍에 머문다 · 비우면 풀린다 · 군주·남의 장수는 못 앉는다 · 한 장수는 한 자리', () => {
-    let r = raise(big(), 2)
+    let r = raise(big(), 3)
     assert.equal(seatBlocked(r, 'us', 'chancellor', 'us-ruler'), '군주는 앉지 않습니다')
     assert.equal(seatBlocked(r, 'us', 'chancellor', 'nobody'), '우리 장수가 아닙니다')
     r.heroes['us-1']!.at = 'our-north'
@@ -197,7 +214,7 @@ describe('조정', () => {
 
 describe('자리의 힘', () => {
   it('재상의 내정이 일터 소출에 · 대장군의 무예가 징병에 · 천군의 매력이 제사에 걸린다', () => {
-    let r = raise(big(), 3)
+    let r = raise(big(), 4)
     const w0 = workMulAt(r, 'our-north', 'harvest')
     const d0 = draftPay(r, 'us', 100).grain
     const lim0 = draftLimit(r, 'us', 'our-north')
@@ -207,7 +224,7 @@ describe('자리의 힘', () => {
     r.heroes['us-ruler']!.deok = 8
     r.heroes['us-1']!.deok = 10
     r = advance(r, [seat('chancellor', 'us-1')]).next
-    assert.ok(Math.abs(workMulAt(r, 'our-north', 'harvest') - w0 * (1 + 10 * P.realm.seatChi)) < 1e-9)
+    assert.ok(Math.abs(workMulAt(r, 'our-north', 'harvest') - w0 * (1 + 10 * P.realm.seatFirstMul * P.realm.seatChi)) < 1e-9)
     r = advance(r, [seat('general', 'us-2')]).next
     assert.ok(seatMorale(r, 'us') > 0)
     assert.ok(draftPay(r, 'us', 100).grain < d0)

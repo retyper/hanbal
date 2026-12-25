@@ -38,13 +38,14 @@ const EN: Readonly<Record<string, string>> = {
   '지난 잔치의 여운이 남았습니다': 'It is too soon after the last feast',
   '곳간이 더 차야 합니다': 'The granary needs more grain first',
   '소도에는 터를 닦지 않는다': 'No lots can be cleared at a Sodo',
+  '자리를 모두 열었습니다': 'Every seat is already open',
   '더 닦을 땅이 없다': 'No more land to clear',
 }
 
 export function whyL(s: string | null): string | null {
   if (s === null || lang() !== 'en') return s
-  const tier = /^궁궐 (\d+)단부터 앉힙니다$/.exec(s)
+  const tier = /^궁궐을 (\d+)단으로 높이면 자리를 하나 더 엽니다$/.exec(s)
   const exp = /^원정은 한꺼번에 (\d+)까지다$/.exec(s)
   if (exp !== null) return `Only ${exp[1]} expeditions at a time`
-  return tier !== null ? `Opens at palace tier ${tier[1]}` : EN[s] ?? s
+  return tier !== null ? `Palace tier ${tier[1]} opens one more seat` : EN[s] ?? s
 }

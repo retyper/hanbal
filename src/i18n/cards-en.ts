@@ -37,9 +37,9 @@ export const CARDS_EN: Readonly<Record<string, string>> = {
   'card.gogak.opt1.does': 'Biryu thinks a little better of us',
 
   'card.drought.name': 'Drought',
-  'card.drought.line': 'The spring rains have not come. The paddies are cracking. At this rate the autumn harvest will fall badly.',
-  'card.drought.beat0': 'The spring rains have not come.',
-  'card.drought.beat1': 'The paddies split and crack.',
+  'card.drought.line': 'The rains have not come. The paddies are cracking. There will be no monsoon this summer, so the fords stay open, but the autumn harvest will fall badly.',
+  'card.drought.beat0': 'The rains have not come.',
+  'card.drought.beat1': 'The paddies split and crack. No monsoon will come this summer.',
   'card.drought.beat2': 'At this rate the autumn harvest will shrink badly.',
   'card.drought.ask': 'Save grain now, or spend it to protect the autumn harvest?',
   'card.drought.opt0.name': 'Pray at the Sodo',
@@ -223,9 +223,9 @@ export const CARDS_EN: Readonly<Record<string, string>> = {
   'card.smith.beat1': 'a new mold has been found that makes harder iron.',
   'card.smith.ask': 'How will we use the new mold?',
   'card.smith.opt0.name': 'Make more iron',
-  'card.smith.opt0.does': 'Iron comes in',
-  'card.smith.opt1.name': 'Sell the mold',
-  'card.smith.opt1.does': 'Grain comes in',
+  'card.smith.opt0.does': 'Iron comes in now · Ironworks yield much more for a year',
+  'card.smith.opt1.name': 'Cast hoes for the villages',
+  'card.smith.opt1.does': 'This autumn harvest grows a lot',
 
   'card.homenews.name': 'News from Home',
   'card.homenews.line': "People from {a}'s home village have come, asking to live among us.",
@@ -278,7 +278,7 @@ export const CARDS_EN: Readonly<Record<string, string>> = {
   'card.hunt.opt1.does': 'Grain comes in',
 
   // 세기 (SEV) — sev0 작은 · sev1 큰
-  'card.drought.sev0.name': 'Dry Spring',
+  'card.drought.sev0.name': 'Mild Drought',
   'card.drought.sev1.name': 'Great Drought',
   'card.drought.sev0.beat': 'Luckily the ground is not bone dry.',
   'card.drought.sev1.beat': 'Even the wells are drying up. The worst drought in years!',

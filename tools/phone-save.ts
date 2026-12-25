@@ -135,11 +135,11 @@ if (kind === 'palace') {
   // 앉힐 장수가 넉넉하게 남의 장수를 데려온다
   const foes = Object.values(next.heroes).filter((h) => h.faction !== next.player && h.status === 'free' && !h.id.endsWith('-ruler')).sort((a, b) => (a.id < b.id ? -1 : 1))
   for (const x of foes.slice(0, 6)) { x.faction = next.player; x.at = cap; for (const a of Object.values(next.armies)) if (a.hero === x.id) a.hero = null; mine.push(x) }
-  const tier = mode === '4' ? 4 : mode === 'build' || mode === 'done' ? 3 : mode === '2' ? 2 : 1
+  const tier = mode === '4' ? 4 : mode === 'build' || mode === 'done' ? 3 : mode === '2' || mode === 'pick' ? 2 : 1 // pick = 자리를 하나도 안 연 2단 (형 12-25)
   if (tier > 1 || mode === 'build') fac.palace = { tier: tier as 1 | 2 | 3 | 4, stage: mode === 'build' ? 2 : 0, ...(mode === 'build' ? { busy: next.season + 1 } : {}) }
   if (tier === 4) next.nodes[cap] = { ...next.nodes[cap]!, walled: true }
   const pick = [...mine].sort((a, b) => (a.id < b.id ? -1 : 1))
-  if (tier >= 2) fac.seats = { chancellor: pick[0]!.id }
+  if (tier >= 2 && mode !== 'pick') fac.seats = { chancellor: pick[0]!.id }
   if (tier === 4) { fac.seats = { chancellor: pick[0]!.id, general: pick[1]!.id, priest: pick[2]!.id }; fac.autoDraft = true }
   if (mode === 'done') (report.lines as ReportLine[]).push({ kind: 'palace', faction: next.player, ev: 'done', tier: 3, stage: 0 })
   console.log('palace', mode, cap, pick.map((h) => h.id).join(','))

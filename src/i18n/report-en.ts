@@ -187,6 +187,16 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       if (line.from === viewer) return line.how === 'take' ? `We lost the stores of ${N(line.node)}: ${got}.` : `We lost supplies in the retreat: ${got}.`
       return null
     }
+    case 'vassalEnd':
+      if (line.lord === viewer) return line.why === 'other' ? `${F(line.vassal)} now serves another nation. They are no longer our vassal.` : line.why === 'expire' ? `${F(line.vassal)} finished their term and left our service.` : `${F(line.vassal)} is no longer our vassal.`
+      if (line.vassal === viewer) return `We no longer serve ${F(line.lord)}. Our tribute has ended.`
+      return null
+    case 'tribute': {
+      const got = goodsLine({ grain: line.grain, iron: line.iron })
+      if (line.to === viewer) return `Your vassal ${F(line.from)} paid tribute: ${got}.${line.left <= 1 ? ' Their term is almost over. Send an envoy to extend it.' : ''}`
+      if (line.from === viewer) return `We paid tribute to ${F(line.to)}: ${got}.`
+      return null
+    }
     case 'haul':
       if (line.faction === viewer) return `Our troops brought back what had piled up at ${N(line.node)}: ${goodsLine(line.goods)}. Stay to collect every season, or leave and it will pile up again.`
       return touches(after, line.node, viewer) ? `Rumor: ${F(line.faction)} carried off what had piled up at ${N(line.node)}.` : null

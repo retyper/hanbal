@@ -39,6 +39,8 @@ export const PICK = {
   bgm_bridal: 'c9',
   // 혼례 장면의 배경 음악 — 꼭두각시 01~04 를 빈틈없이 이은 한 곡(30초 · -18 LUFS · 국립국악원 디지털 이음 · 공공누리 1유형) (형 10-29)
   bgm_wed: 'g1',
+  // 큰 공사 완공 · 큰 잔치 (형 12-25 「특별한 음악」) — 제미나이로 받을 자리
+  bgm_wonder: 'g1', bgm_feast: 'g1',
   // 깃발 소리 — 깃발마다 제 소리 (형 10-23: "돌격 방진 바위 굴리기 … 다 그만의 이펙트와 사운드") · 맞쏘기는 화살비 소리를 흩어 친다
   // 싸움이 열릴 때 — 종 「댕」 한 번 · 북 두 번 (형 10-23: "싸움 발생할 때 댕 하고 이상한 소리 · 소리 설정 웹페이지에서 바꿀 수 있게") — k1 은 옛 활터 소리
   war_bell: 'c5', war_drum: 'c4', draft_go: 'c4', arm_go: 'c6',
@@ -82,7 +84,7 @@ const EXT: Readonly<Partial<Record<string, string>>> = {
 }
 export type Slot = keyof typeof PICK
 /** 아직 파일을 안 받은 자리 — 없으면 소리 없이 듣던 음악을 둔다 (있으면 출처를 적는다) */
-export const LATER: ReadonlySet<Slot> = new Set<Slot>([])
+export const LATER: ReadonlySet<Slot> = new Set<Slot>(['bgm_wonder', 'bgm_feast'])
 /** 한 곡이 끝나면 다음 곡으로 넘어가는 자리 — 첫 글자가 PICK 이다 (형이 받은 평상시 음악 둘: bgm후보 · 배경음2) */
 // 형 10-23 소리 고르기 판: 지도 = 형의 두 곡 + 국악 BGM 다섯 · 싸움 = 사물놀이 둘
 // 10-28: 지도 앞에 국악원 곡 열여섯 — 민요(긴난봉가 · 아리랑 · 밀양 · 정선 · 뱃노래 · 한오백년 · 진도 · 자진난봉가 · 상주모심기) 사이사이에
@@ -94,12 +96,12 @@ export const ROTATE: Readonly<Partial<Record<Slot, readonly string[]>>> = { bgm_
 /** 한 곡이 끝나고 다음 곡까지 쉬는 자리 — 계절 바람소리만 남는다 (형 10-28: "문명에선 배경음악 안 들릴 때도 많은데") */
 const REST: ReadonlySet<Slot> = new Set<Slot>(['bgm_map'])
 /** 한 번만 울리고 끝나는 곡 — 팡파르는 되풀이하면 우습다 */
-const ONCE: ReadonlySet<Slot> = new Set<Slot>(['bgm_win', 'bgm_wed'])
+const ONCE: ReadonlySet<Slot> = new Set<Slot>(['bgm_win', 'bgm_wed', 'bgm_wonder', 'bgm_feast'])
 /**
  * 틀 때마다 처음부터 — 이김·짐·판 끝·혼례·신방 같은 장면 음악. 지도·싸움 음악만 멈춘 자리에서 잇는다
  * (형 11-03: "게임 클리어하고 다른 게임 또 클리어하면 승리 음악이 정지됐던 곳에서 이어서 재생")
  */
-const FROM_TOP: ReadonlySet<Slot> = new Set<Slot>(['bgm_win', 'bgm_lose', 'bgm_end_win', 'bgm_end_lose', 'bgm_wed', 'bgm_bridal', 'bgm_title'])
+const FROM_TOP: ReadonlySet<Slot> = new Set<Slot>(['bgm_wonder', 'bgm_feast', 'bgm_win', 'bgm_lose', 'bgm_end_win', 'bgm_end_lose', 'bgm_wed', 'bgm_bridal', 'bgm_title'])
 /**
  * 곡마다 소리 크기 — 형이 가져온 지도 곡(-16dB 언저리)에 맞춘다 (형 10-23: "소리도 너무 커"). 1 보다 크게는 못 키운다.
  * 2026-10-23 잰 값: map c4 -12.0 · c9 -11.9 · war c7 -12.5 · title c6 -14.0 · 끝 이김 w5(Joy of Victory) -18.0 · 끝 짐 c6 -14.8
@@ -452,6 +454,7 @@ export function makeMusic(base: string, muted: () => boolean, quiet: () => boole
   bridal(): void
   /** 혼례 장면 — 닫으면 부른 쪽이 map() 으로 되돌린다 (가락은 스르르 잦아든다) */
   wedding(): void
+  great(kind: 'wonder' | 'feast'): void
   refresh(): void
   refreshVolume(): void
   /** 판이 바뀌었다 — 모든 음악을 처음으로 (형 11-03: "게임 새로 시작되면 bgm 관련된 건 다 처음부터") */
@@ -493,6 +496,8 @@ export function makeMusic(base: string, muted: () => boolean, quiet: () => boole
     /** 판이 끝났다 — 이겼다·졌다 화면의 음악 */
     ending(kind) { mode = { bgm: kind === 'win' ? 'bgm_end_win' : 'bgm_end_lose', amb: null }; apply() },
     bridal() { mode = { bgm: 'bgm_bridal', amb: null }; apply() },
+    /** 큰 공사 완공 · 큰 잔치 — 제 곡이 오기 전에는 이긴 팡파르 (LATER) */
+    great(kind) { const s = kind === 'feast' ? 'bgm_feast' as const : 'bgm_wonder' as const; mode = { bgm: LATER.has(s) ? 'bgm_win' : s, amb: null }; apply() },
     wedding() { mode = { bgm: 'bgm_wed', amb: null }; apply() },
     refresh: apply,
     refreshVolume() { bgm.refreshVolume(); amb.refreshVolume() },

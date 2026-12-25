@@ -23,6 +23,10 @@ export interface ClockKind {
 export interface Clocked {
   readonly season: number
   readonly clock?: 'month' | undefined
+  /** 본 사건 카드 (갈래 → 턴) — 가뭄 든 해를 여기서 안다. 옛 저장도 그대로 */
+  readonly cardSeen?: Readonly<Record<string, number>> | undefined
+  /** 지금 펼친 카드 — 가뭄 카드를 읽는 동안에도 지도에 비가 오지 않게 */
+  readonly card?: { readonly kind: string; readonly season: number } | null | undefined
 }
 
 /** 한 계절의 턴 수 — 달 시계면 석 달 */
@@ -91,8 +95,15 @@ export function ageSeasons(c: Clocked, since: number, t: number = c.season): num
   return (t - since) / perSeason(c)
 }
 
-/** 장마 — 옛 판은 여름 내내, 달 시계는 7·8월만 (형 10-31: "장마로 막히는 건 7·8월쯤") */
+/** 그 턴이 가뭄 든 해의 가뭄 뒤인가 — 가뭄 카드가 온 턴부터 그해 끝까지 (형 12-25 「가뭄들었다는 이벤트가 뜨는데 여름에 비오는건 뭐임」) */
+export function isDry(c: Clocked, t: number = c.season): boolean {
+  const at = c.card?.kind === 'drought' ? c.card.season : c.cardSeen?.['drought']
+  return at !== undefined && at <= t && yearOf(c, at) === yearOf(c, t)
+}
+
+/** 장마 — 가뭄 든 해에는 없다 · 옛 판은 여름 내내, 달 시계는 7·8월만 (형 10-31: "장마로 막히는 건 7·8월쯤") */
 export function isMonsoon(c: Clocked, t: number = c.season): boolean {
+  if (isDry(c, t)) return false
   if (c.clock !== 'month') return seasonOf(c, t) === 'summer'
   const m = monthOf(c, t)
   return m === 7 || m === 8

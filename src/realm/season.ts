@@ -30,6 +30,7 @@ import { BATTLE_STYLES, feastCost, fightRounds, groupOf, heroesOf, type BattleSt
 import {
   checkPledges, declareWar, driftFavor, expireRelations, friendly, holdMarkets, passable, makeAsks, onHostile, relationOf, resolveAnswers, resolveEnvoys,
   shareIntel, stationFriction, stepLent,
+  stepTribute,
 } from './diplomacy.ts'
 import {
   addGood, applyArm, applyBuild, applyGuard, applyWork, applyClearLot, stepWorks, stepClears, draftIronCost, foundCost, draftLimit, draftNeeds, draftPay, upkeepOf, militiaMen, onTake, resolveRites, settleCost, settleLimit, stepBuilds, stepEconomy,
@@ -2235,6 +2236,7 @@ export function advance(
   stepDiscovery(r, lines, end) // 9 — 이번 턴의 일로 서로 알게 된다 (삼한 남부 판 · 발견) · 소문으로 아는 것은 계절 끝에만
   stepSight(r, lines) // 9 — 우리 군대·사신·장사꾼이 본 땅 (지도는 보고 다닌 만큼)
   if (end) {
+    stepTribute(r, lines) // 9 — 속국의 공물 (기한을 걷기 전에)
     stepSuzerain(r, lines) // 9 — 맹약 시계 (맹주의 길)
     stepPaths(r, lines) // 9 — 교역 장부 · 제사 사슬 (철과 뱃길 · 큰 제사)
   }

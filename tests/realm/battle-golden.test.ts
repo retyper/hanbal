@@ -12,15 +12,16 @@ import { GOLDEN_N, POLICIES, goldenA, goldenB, RUNS, RUNS_MONTH } from './battle
 // 12-24 B·C 전부: 전리품(고을을 차지하면 곳간 몫 · 이긴 싸움의 적 군량 — economy.takeSpoils · baggageSpoils)과 싸움 줄의 앞뒤 사람 수(men) 때문에 다시 구웠다. A 와 B·C 의 싸움 수는 그대로
 // 12-25 B·C 의 mahan 2 · jumong 1: AI 가 쇠부리터 → 대장간을 큰 고을 차례보다 먼저 짓고(ai.builds · aiSmithyNodes) 쇠땅부터 개척하고 대장간 쇠를 남기는 것 때문에 다시 구웠다
 //   (C mahan 2 의 보고 해시는 들판 싸움 줄의 끝 사람 수를 물러나기 앞에서 재는 것만으로도 바뀐다 · 판 해시는 그대로였다). A · tutorial · 싸움 수는 그대로
+// 12-25 오후 B 의 mahan 2 · jumong 1, C 의 mahan 2: 속국의 계절 공물(jumong 1)과 카드로 들어오는 곡식의 바닥·몫(cardGainMin·cardGoodGrain · mahan 2) 때문에 다시 구웠다 — 그 넷을 0·0·0·0.08 로 돌리면 옛 값과 같다
 const GOLDEN: Record<string, string> = {
   'A auto': '459e7134 oc[draw:31,lose:56,rout:109,routed:38,win:66] ew[captured:69,draw:31,morale:69,retreat:3,share:116,withdraw:12]',
   'A good': '2b74986 oc[draw:23,lose:28,rout:179,routed:27,win:43] ew[captured:89,draw:23,morale:122,share:50,withdraw:16]',
   'A still': 'c6eeb3a1 oc[draw:41,lose:57,rout:97,routed:28,win:77] ew[captured:13,draw:41,morale:108,share:128,withdraw:10]',
   'B tutorial 1': '85982252 4bee7af1 ours:2',
-  'B mahan 2': '3688934f ef123317 ours:24',
-  'B jumong 1': 'd726b446 dc1c1142 ours:7',
+  'B mahan 2': 'bef0d8b9 556c7d1f ours:24',
+  'B jumong 1': '7dae4a8f 437ccc53 ours:7',
   'C tutorial 1': '523a5745 fe0093ec ours:2',
-  'C mahan 2': '95317dd7 f4a01b57 ours:3',
+  'C mahan 2': '745b8c90 bfd0f9a4 ours:3',
   'C jumong 1': '2f2c4ca1 761fefe3 ours:4',
 }
 
