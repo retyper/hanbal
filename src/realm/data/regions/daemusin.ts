@@ -14,6 +14,7 @@ import { pairKey } from '../../diplomacy.ts'
 import { chapterScenario } from '../campaign.ts'
 import type { NationInfo } from '../nations.ts'
 import type { Army, Faction, Hero, NodeIntel, REdge, Realm, RNode, Stock, Watch } from '../../types.ts'
+import { localized } from '../../../i18n/content.ts'
 
 const node = (id: string, name: string, kind: RNode['kind'], tags: RNode['tags'], owner: string | null, hh: number): RNode =>
   ({ id, name, kind, tags, owner, hh: hh * PEOPLE_SCALE, sown: hh * PEOPLE_SCALE })
@@ -116,7 +117,7 @@ const byId = <T extends { id: string }>(xs: readonly T[]): Record<string, T> => 
 export const DAEMUSIN_NATION_IDS: readonly string[] = ['goguryeo']
 
 /** 5장 나라 소개 — 그 시대(기원후 22년) 그대로 */
-export const DAEMUSIN_NATIONS: readonly NationInfo[] = [
+const DAEMUSIN_NATIONS_KO: readonly NationInfo[] = [
   {
     id: 'goguryeo', name: '고구려', place: '국내 위나암성: 지린 지안 (설)',
     blurb: '주몽의 손자 무휼이 다스리는 압록강 골짜기의 나라. 땅은 국내와 옛 도읍 졸본뿐이지만 산성이 높고 장수가 날래다. 부여까지는 멀다.',
@@ -130,6 +131,8 @@ export const DAEMUSIN_NATIONS: readonly NationInfo[] = [
     bars: { army: 4, grain: 3, militia: 3, terrain: 3 },
   },
 ]
+/** 영어 화면이면 영어 글 (i18n/nations-en.ts) */
+export const DAEMUSIN_NATIONS: readonly NationInfo[] = DAEMUSIN_NATIONS_KO.map((n) => localized(n, `nat.daemusin.${n.id}`, ['place', 'blurb', 'source']))
 
 /** 5장을 연다 — 우리는 언제나 고구려(대무신왕) */
 export function startDaemusin(seed: number): Realm {

@@ -54,7 +54,7 @@ import { sendExpeditions, stepExpeditions } from './expedition.ts'
 import { stepSpirit } from './spirit.ts'
 import { stepMalgalRaid } from './malgal-raid.ts'
 import { goalReach, goalSteps } from './goal.ts'
-import { resolveCard, stepCards, stepEchoes } from './events.ts'
+import { firstCardDue, resolveCard, stepCards, stepEchoes } from './events.ts'
 import { stepFestival } from './festival.ts'
 import { resolveCourt, stepCourt } from './court.ts'
 import { guardAdjust, guardPick, pathKey } from './council.ts'
@@ -249,7 +249,8 @@ export function fortMul(node: RNode, season: SeasonOfYear): number {
   return t
 }
 
-function heroOf(r: Realm, a: Army) {
+/** 이 군대를 지금 이끄는 장수 (다쳤거나 잡힌 장수는 못 이끈다 · 없으면 null) — 화면도 같은 잣대로 읽는다 */
+export function heroOf(r: Realm, a: Army) {
   if (a.hero === null) return null
   const h = r.heroes[a.hero]
   // 다친 장수(암살이 먹혔다)는 군대를 이끌지 못한다 — 그 군대는 장수 없는 군대로 싸운다
@@ -2274,7 +2275,7 @@ export function advance(
   const report: Report = { season: r.season, lines }
   r.season += 1 // 11
   // 11 끝 — 새 계절의 사건 카드를 펴고 다음 카드를 뽑아 둔다 · 점괘 (events.ts). 달 시계면 계절의 첫 달에만 (카드는 계절마다 한 장)
-  if (isSeasonStart(r)) stepCards(r, lines)
+  if (isSeasonStart(r) || firstCardDue(r)) stepCards(r, lines) // 열린 판의 첫 카드는 둘째 달에 (events.firstCardDue)
   stepFestival(r) // 11 끝 — 제천 달이면 이번 턴에 제천 대회 카드 (궁궐 3단부터 · 해마다 한 번 · festival.ts)
   stepEchoes(r, lines) // 11 끝 — 뒷일: 고른 답이 몇 달 뒤 돌아온다 (echoes.ts · 달마다 · 카드 자리가 비었을 때)
   stepCourt(r) // 11 끝 — 사건 카드가 없는 달이면 조정 건의 (계절에 한 번 · court.ts)

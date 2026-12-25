@@ -9,9 +9,10 @@ import { CONTENT_EN as BASE_EN } from './content-en.ts'
 import { CARDS_EN } from './cards-en.ts'
 import { CUSTOMS_EN } from './customs-en.ts'
 import { RELICS_EN } from './relics-en.ts'
+import { NATIONS_EN } from './nations-en.ts'
 
 /** 내용 영어 한 표 — 첫 30분 길(content-en) + 사건 카드(cards-en) + 풍습(customs-en) + 유물(relics-en) · 12-24 */
-const CONTENT_EN: Readonly<Record<string, string>> = { ...BASE_EN, ...CARDS_EN, ...CUSTOMS_EN, ...RELICS_EN }
+const CONTENT_EN: Readonly<Record<string, string>> = { ...BASE_EN, ...CARDS_EN, ...CUSTOMS_EN, ...RELICS_EN, ...NATIONS_EN }
 
 /** 영어 화면이면 표의 글, 아니면(또는 없으면) 한국어 글 그대로 */
 export function tc(key: string, ko: string): string {

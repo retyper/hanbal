@@ -13,6 +13,7 @@ import { PEOPLE_SCALE } from '../../migrate.ts'
 import { chapterScenario } from '../campaign.ts'
 import type { NationInfo } from '../nations.ts'
 import type { Army, Faction, Hero, NodeIntel, REdge, Realm, RNode, Stock, Watch } from '../../types.ts'
+import { localized } from '../../../i18n/content.ts'
 
 const node = (id: string, name: string, kind: RNode['kind'], tags: RNode['tags'], owner: string | null, hh: number): RNode =>
   ({ id, name, kind, tags, owner, hh: hh * PEOPLE_SCALE, sown: hh * PEOPLE_SCALE })
@@ -137,7 +138,7 @@ export const JUMONG_NATION_IDS: readonly string[] = ['goguryeo']
 /**
  * 2장 나라 소개 — 그 시대(기원전 37년 졸본) 그대로. 넓은 판의 글(국내성·나부·길림)을 빌려 쓰면 시대가 어긋났다 (점검 10-25)
  */
-export const JUMONG_NATIONS: readonly NationInfo[] = [
+const JUMONG_NATIONS_KO: readonly NationInfo[] = [
   {
     id: 'goguryeo', name: '고구려', place: '졸본: 환런 오녀산성 (설)',
     blurb: '동부여를 빠져나온 주몽이 막 세운 작은 나라. 활 잘 쏘는 무리와 오이·마리·협보뿐: 땅도 사람도 적지만 산성이 높다.',
@@ -163,13 +164,16 @@ export const JUMONG_NATIONS: readonly NationInfo[] = [
     bars: { army: 2, grain: 3, militia: 2, terrain: 3 },
   },
 ]
+/** 영어 화면이면 영어 글 (i18n/nations-en.ts) */
+export const JUMONG_NATIONS: readonly NationInfo[] = JUMONG_NATIONS_KO.map((n) => localized(n, `nat.jumong.${n.id}`, ['place', 'blurb', 'source']))
 
-export const HAENGIN_NATION: NationInfo = {
+const HAENGIN_KO: NationInfo = {
   id: 'haengin', name: '행인국', place: '태백산 동남 (설)',
   blurb: '태백산 기슭의 산사람들. 숲이 깊고 고개가 높아 치기 어렵다. 곡식은 모자란다.',
   source: '『삼국사기』 고구려본기: 동명성왕 6년 오이와 부분노를 보내 태백산 동남의 행인국을 쳐서 그 땅을 성읍으로 삼았다.',
   bars: { army: 2, grain: 1, militia: 3, terrain: 5 },
 }
+export const HAENGIN_NATION: NationInfo = localized(HAENGIN_KO, 'nat.jumong.haengin', ['place', 'blurb', 'source'])
 
 /** 2장을 연다 — 우리는 언제나 고구려(주몽) */
 export function startJumong(seed: number): Realm {

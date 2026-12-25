@@ -1073,6 +1073,7 @@ export const FRONT_CSS = `
 .ap .boards:not(.modes) .bcard .cleared { z-index: 3; width: clamp(34px, 7vh, 48px); right: 8px; top: 8px; }
 .ap .boards:not(.modes) .bcard.locked .bth { filter: grayscale(.85) brightness(.4); }
 .ap .boards:not(.modes) .bcard.locked .btitle b { color: #b9ad94; }
+.ap .boards:not(.modes) .bcard.locked.lk-why .btitle em { color: #ffe2a0; text-shadow: 0 0 8px #e8b24a; }
 .ap .boards:not(.modes) .bcard.locked::after { content: '🔒'; position: absolute; left: 50%; top: 38%; z-index: 2; transform: translate(-50%, -50%); font-size: clamp(22px, 5vh, 34px); opacity: .85; filter: grayscale(1) drop-shadow(0 2px 4px #000); }
 .ap .boards:not(.modes) .future-chapters { margin-top: 2px; animation: mfade .8s ease-out 1s both; }
 /* 큰 화면(PC · 스팀) — 카드를 키우고 위아래 가운데에 놓는다 */

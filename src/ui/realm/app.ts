@@ -63,7 +63,7 @@ import {
 import { goalReach, goalRoute } from '../../realm/goal.ts'
 import { approachMoves, armyPower, foeHeads, jointWin, matchupHints, movesSeen as movesOf, riverGuideStatus, type Move } from '../../realm/estimate.ts'
 import { alertRange, seenMix } from '../../realm/intel.ts'
-import { type ConcealWhy, advance, concealOf, draftable, forceOf, lessonOn, newArmyId, otherEnd, planned, rationCost, rationExtra, rationGrainOf, rationTurns, seasonOf, seenMarches, seenScoutedStationary } from '../../realm/season.ts'
+import { type ConcealWhy, advance, concealOf, draftable, forceOf, heroOf, lessonOn, newArmyId, otherEnd, planned, rationCost, rationExtra, rationGrainOf, rationTurns, seasonOf, seenMarches, seenScoutedStationary } from '../../realm/season.ts'
 import { MONTHS_PER_SEASON, ageSeasons, isSeasonEnd, isSeasonStart, monthly, perSeason, seasonIdx, seasons, type ClockKind } from '../../realm/calendar.ts'
 import { draftScouts, parseScoutKeep, scoutCap, scoutTargets, townCount, watchedNodes } from '../../realm/scouts.ts'
 import { NIGHT_OPS, PLOT_OPS, exposeChance, assassinArrows, assassinBow, assassinGuard, bowUpCost, escapeChance, plotAgents, plotCap, plotChance, plotCost, plotTargets, rescueGuard } from '../../realm/plots.ts'
@@ -3578,7 +3578,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       // 군대 창은 나누기·합치기·장수 — 보내기는 지도에서 (형 10-29: "군대 창에서 하게 하니까 복잡해짐 · 이동은 화면에서만")
       h += `<div class="btns">${open ? '' : `<button class="btn" data-act="open" data-army="${a.id}">${tr('as.splitBtn')}</button>`}${pk !== undefined && goTo != null ? `<button class="btn ghost" data-act="sortie-cancel" data-army="${a.id}">${tr('as.cancelGo', { kind: goWord(r, a, pk.edge), pair: flowPair(r, a.at, goTo) })}</button>` : ''}`
       for (const b of armies) {
-        if (b.id !== a.id && b.at === a.at && b.march === null) h += `<button class="btn" data-act="merge" data-army="${a.id}" data-into="${b.id}">${tr('as.joinTo', { name: esc(armyName(r, b)) })}</button>`
+        // 장수가 둘이면 못 합친다 — 켜진 단추를 눌러야 안 된다고 했다 (비평 12-26 #7). 꺼 두고 까닭과 다른 길(같은 곳으로 함께 보내기)을 말한다
+        if (b.id !== a.id && b.at === a.at && b.march === null) h += `<button class="btn" data-act="merge" data-army="${a.id}" data-into="${b.id}"${heroOf(r, a) !== null && heroOf(r, b) !== null ? noBtn(tr('nt.twoHeroes')) : ''}>${tr('as.joinTo', { name: esc(armyName(r, b)) })}</button>`
       }
       // 장수 없는 군대 — 이 고을에 혼자 있는 우리 장군이 바로 이끈다 (들인 떠돌이도)
       h += `</div>`
@@ -3635,7 +3636,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (pending.length > 0) {
       h += `<h4>${tr('dr.thisTurn', { turn: turnWord(r) })}</h4>`
       pending.forEach((o) => {
-        h += `<div class="row">${icon(UNIT_ICON[o.unit])}${esc(r.nodes[o.node]?.name ?? '')} ${UNIT_NAME[o.unit]} ${o.n}<button class="btn ghost sm" data-act="undraft" data-i="${musters.indexOf(o)}">${tr('dr.cancel')}</button></div>`
+        h += `<div class="row">${icon(UNIT_ICON[o.unit])}${esc(r.nodes[o.node]?.name ?? '')} ${UNIT_NAME[o.unit]} ${tr('hold.men', { n: o.n })}<button class="btn ghost sm" data-act="undraft" data-i="${musters.indexOf(o)}">${tr('dr.cancel')}</button></div>`
       })
     }
     return h
@@ -7652,7 +7653,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // 회유 — 달랜 우리 장수의 얼굴 (WOO §1-4 · 「송양의 벽 −1.7 (협보)」)
     if ((l.kind === 'persuade' || l.kind === 'recruit') && l.by != null && r.heroes[l.by] !== undefined) flow = bust(r.heroes[l.by], 'rface sm')
     // 수가 핵심인 줄은 크게
-    const big = l.kind === 'harvest' ? `<b class="rn good">+${Math.round(l.grain)}</b>` : l.kind === 'spoil' ? `<b class="rn good">+${Math.round(l.grain)}</b>` : l.kind === 'draft' ? `<b class="rn">+${l.n}</b>` : l.kind === 'tribute' ? `<b class="rn${l.to === me() ? ' good' : ''}">${l.to === me() ? '+' : '−'}${l.grain}</b>` : ''
+    const big = l.kind === 'harvest' ? `<b class="rn good">+${Math.round(l.grain)}</b>` : l.kind === 'spoil' ? `<b class="rn good">+${Math.round(l.grain)}</b>` : l.kind === 'draft' ? `<b class="rn">+${menN(l.n)}</b>` : l.kind === 'tribute' ? `<b class="rn${l.to === me() ? ' good' : ''}">${l.to === me() ? '+' : '−'}${l.grain}</b>` : ''
     const mute = text.startsWith('소문') ? ' mute' : ''
     const action = l.kind === 'malgal-warning' && r.malgalRaid?.node === l.raid.node
       ? ` <button class="btn sm" data-act="malgal-open">${tr('malgal.open')}</button>` : ''
@@ -10023,7 +10024,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         boardMode = chapterOfRegion(d['v'] as RegionId) !== undefined ? 'campaign' : 'free'
         nationStand(d['v'] as RegionId, firstNation(KIT, d['v'] as RegionId)); return
       case 'fr-tutorial': host.onNewGame('baekje', 'tutorial', 0); return // 0장은 늘 촌장 (형 11-02)
-      case 'fr-locked': return
+      // 잠긴 판 — 눌러도 아무 일이 없었다 (비평 12-26 #1). 카드가 도리질하고 까닭 줄이 밝아진다 · 닫는 소리
+      case 'fr-locked': t.classList.remove('dnshake', 'lk-why'); void t.offsetWidth; t.classList.add('dnshake', 'lk-why'); ding(snd('tap_cancel'), 0.5); return
       case 'tut-end': markTutorialOver('done'); front = { kind: 'title' }; paint(); return
       // 튜토리얼 다음은 캠페인 1장 마한 (형 12-22 · 11-04 에는 1:1 자유 판)
       case 'tut-next': markTutorialOver('done'); boardMode = 'campaign'; nationStand('mahan', firstNation(KIT, 'mahan')); return
@@ -10236,7 +10238,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'dex-board': if (front !== null && front.kind === 'dex') { front = { ...front, board: d['v'] as DexBoard, sel: null }; root.querySelector('.front.dexp')?.scrollTo(0, 0) } paint(); return
       case 'dex-awake': toggleDexAwake(); paint(); return
       case 'dex-sel': if (front !== null && front.kind === 'dex') front = { ...front, sel: d['id'] === undefined || d['id'] === front.sel ? null : d['id'] }; paint(); return
-      case 'fr-endless': if (realm !== null) { realm.endless = true; looking = false; showReport = false } paint(); return
+      case 'fr-endless':
+        if (realm !== null) {
+          realm.endless = true; looking = false; showReport = false
+          // 이미 모든 도읍을 쥔 채로 이긴 판 — 「한 나라가 됐다」 끝 화면이 한 달 뒤 똑같이 또 떴다 (비평 12-26 #18). 지난 일로 적어 다시 안 뜨게
+          if (realm.unified === undefined && Object.values(realm.factions).every((f) => realm!.nodes[f.capital]?.owner === me())) realm.unified = realm.season - 2
+        }
+        paint(); return
       case 'pl-next': case 'pl-skip': {
         if (prologue === null) return
         const story = realm !== null && introOf(realm) !== undefined

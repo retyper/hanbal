@@ -15,6 +15,7 @@ import { pairKey } from '../../diplomacy.ts'
 import { chapterScenario } from '../campaign.ts'
 import type { NationInfo } from '../nations.ts'
 import type { Army, Faction, Hero, NodeIntel, REdge, Realm, Relation, RNode, Stock, Watch } from '../../types.ts'
+import { localized } from '../../../i18n/content.ts'
 
 const node = (id: string, name: string, kind: RNode['kind'], tags: RNode['tags'], owner: string | null, hh: number): RNode =>
   ({ id, name, kind, tags, owner, hh: hh * PEOPLE_SCALE, sown: hh * PEOPLE_SCALE })
@@ -147,7 +148,7 @@ const byId = <T extends { id: string }>(xs: readonly T[]): Record<string, T> => 
 export const SEORA_NATION_IDS: readonly string[] = ['saro']
 
 /** 3장 나라 소개 — 서라벌과 여섯 마을 · 왜인 */
-export const SEORA_NATIONS: readonly NationInfo[] = [
+const SEORA_NATIONS_KO: readonly NationInfo[] = [
   {
     id: 'saro', name: '서라벌', place: '나정: 경주 탑동 (설)',
     blurb: '알에서 난 젊은 임금. 땅은 나정 한 고을뿐이고 군사도 적다. 그러나 여섯 마을이 그를 우러른다. 칼보다 마음으로 모은다.',
@@ -167,6 +168,8 @@ export const SEORA_NATIONS: readonly NationInfo[] = [
     bars: { army: 3, grain: 2, militia: 1, terrain: 2 },
   },
 ]
+/** 영어 화면이면 영어 글 (i18n/nations-en.ts) */
+export const SEORA_NATIONS: readonly NationInfo[] = SEORA_NATIONS_KO.map((n) => localized(n, `nat.seorabeol.${n.id}`, ['place', 'blurb', 'source']))
 
 /** 3장을 연다 — 우리는 언제나 서라벌(혁거세) */
 export function startSeorabeol(seed: number): Realm {

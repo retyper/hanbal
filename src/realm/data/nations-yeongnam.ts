@@ -3,8 +3,9 @@
  * 자리가 학설이면 "설". 막대는 1~5.
  */
 import type { NationInfo } from './nations.ts'
+import { localized } from '../../i18n/content.ts'
 
-export const YEONGNAM_NATIONS: readonly NationInfo[] = [
+const YEONGNAM_NATIONS_KO: readonly NationInfo[] = [
   {
     id: 'saro', name: '사로국', place: '경주',
     blurb: '동해 쪽 분지의 큰 나라. 토함산 산성과 감포 항구를 쥐었다. 이웃이 많아 사방에서 다툰다.',
@@ -133,3 +134,5 @@ export const YEONGNAM_NATIONS: readonly NationInfo[] = [
     hard: true,
   },
 ]
+/** 영어 화면이면 영어 글 (i18n/nations-en.ts) */
+export const YEONGNAM_NATIONS: readonly NationInfo[] = YEONGNAM_NATIONS_KO.map((n) => localized(n, `nat.yeongnam.${n.id}`, ['place', 'blurb', 'source']))

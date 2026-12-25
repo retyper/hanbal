@@ -15,6 +15,7 @@ import { pairKey } from '../../diplomacy.ts'
 import { chapterScenario } from '../campaign.ts'
 import type { NationInfo } from '../nations.ts'
 import type { Army, Faction, Hero, NodeIntel, REdge, Realm, Relation, RNode, Stock, Wanderer, Watch } from '../../types.ts'
+import { localized } from '../../../i18n/content.ts'
 
 const node = (id: string, name: string, kind: RNode['kind'], tags: RNode['tags'], owner: string | null, hh: number): RNode =>
   ({ id, name, kind, tags, owner, hh: hh * PEOPLE_SCALE, sown: hh * PEOPLE_SCALE })
@@ -179,7 +180,7 @@ const byId = <T extends { id: string }>(xs: readonly T[]): Record<string, T> => 
 export const GUJI_NATION_IDS: readonly string[] = ['garak']
 
 /** 4장 나라 소개 — 가락 · 아도간(아홉 간의 맏이) · 탈해 */
-export const GUJI_NATIONS: readonly NationInfo[] = [
+const GUJI_NATIONS_KO: readonly NationInfo[] = [
   {
     id: 'garak', name: '가락', place: '구지봉: 김해 구산동 (설)',
     blurb: '하늘에서 내린 금빛 알에서 난 임금. 땅은 도읍 한 고을뿐이지만 쇠촉이 있고 곁에 쇠를 캐는 언덕이 있다. 아홉 간의 마음을 모은다.',
@@ -199,6 +200,8 @@ export const GUJI_NATIONS: readonly NationInfo[] = [
     bars: { army: 3, grain: 2, militia: 1, terrain: 3 },
   },
 ]
+/** 영어 화면이면 영어 글 (i18n/nations-en.ts) */
+export const GUJI_NATIONS: readonly NationInfo[] = GUJI_NATIONS_KO.map((n) => localized(n, `nat.gujibong.${n.id}`, ['place', 'blurb', 'source']))
 
 /** 4장을 연다 — 우리는 언제나 가락(수로) */
 export function startGujibong(seed: number): Realm {

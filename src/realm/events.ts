@@ -15,7 +15,6 @@ import { roll } from '../core/rng.ts'
 import { isDry, isSeasonStart, monthly, perSeason, seasonIdx, seasonNo, seasonOf, seasons, yearOf } from './calendar.ts'
 import { P } from '../tune/params.ts'
 import { festDue, festOpen, festSeatMul } from './festival.ts'
-import { freeBoard } from './grace.ts'
 import { realmScale, wealthThreat } from './scale.ts'
 import { CARDS, CARD_KINDS, QUARREL_WHYS, RETIRED, SEV_KINDS, cardFallback, cardPicks, isSeaRaid, type CardKind, type QuarrelWhy } from './data/cards.ts'
 import { bigNodes, echoResting, freeHeroes, hillOf, noteEcho, openEcho, peekEcho, poolFree } from './echoes.ts'
@@ -200,9 +199,20 @@ function chapterCard(r: Realm, season: number): Card | null {
 /** 그 계절에 올 수 있는 무작위 카드 전부 (시험이 빈 답을 샅샅이 본다) */
 export const possibleCards = (r: Realm, season: number = r.season): Card[] => candidates(r, r.player, season).map((x) => x.card)
 
-/** 자유 판에서 카드가 밀렸나 — 아직 한 장도 안 왔거나, cardDrySeasons 계절 내내 비었다 (형 12-25 「조용한 달」 · 확률만으로는 스무 달을 비우는 판이 있었다) */
+/** 카드를 보장하는 판 — 이야기(장)도 배우는 판도 아닌 판. 1:1 판(쇠의 바다)도 든다: 처음 사는 사람이 먼저 하는 판인데 한 해 내내 카드가 없는 판이 있었다 (비평 12-26 #8 · 12판 중 2판) */
+const openBoard = (r: Realm): boolean => r.scenario === undefined && r.region !== undefined && r.region !== 'tutorial'
+
+/**
+ * 판의 첫 카드 — 달 시계의 열린 판은 cardFirstMonth 째 달(둘째 달)에 한 장이 반드시 온다 (비평 12-26 #8 「다음 달만 누르는 게임」).
+ * 카드는 본래 계절의 첫 달에만 펴서 첫 카드가 넉 달째에야 왔다. season.advance 가 이 달에도 stepCards 를 부른다
+ */
+export function firstCardDue(r: Realm): boolean {
+  return r.clock === 'month' && openBoard(r) && P.realm.cardFirstMonth > 0 && r.season === P.realm.cardFirstMonth && r.card == null && Object.keys(r.cardSeen ?? {}).length === 0
+}
+
+/** 열린 판에서 카드가 밀렸나 — 아직 한 장도 안 왔거나, cardDrySeasons 계절 내내 비었다 (형 12-25 「조용한 달」 · 확률만으로는 스무 달을 비우는 판이 있었다) */
 function cardOwed(r: Realm, season: number): boolean {
-  if (P.realm.cardDrySeasons <= 0 || !freeBoard(r)) return false
+  if (P.realm.cardDrySeasons <= 0 || !openBoard(r)) return false
   const seen = Object.values(r.cardSeen ?? {})
   return seen.length === 0 || season - Math.max(...seen) >= seasons(r, P.realm.cardDrySeasons)
 }
@@ -813,7 +823,7 @@ export function stepCards(r: Realm, lines: ReportLine[]): void {
   r.card = cardNow(r, lines)
   // 편 카드는 바로 「본 것」 — 다음 계절 카드를 미리 뽑기 전에 적어야 바로 다음 칸에 같은 것이 안 온다 (sim-lens 11-04 · F13)
   if (r.card !== null) (r.cardSeen ??= {})[r.card.kind] = r.card.season
-  const soon = r.season + perSeason(r) // 다음 계절의 첫 턴
+  const soon = (seasonIdx(r) + 1) * perSeason(r) // 다음 계절의 첫 턴 (첫 카드는 계절 가운데 달에 펴므로 계절 번호로 센다)
   r.cardNext = drawCard(r, soon)
   const dv = canDivine(r, f, lines)
   if (!dv.ok) return
