@@ -7,7 +7,8 @@
 import { P } from '../../tune/params.ts'
 
 export interface GreatShow {
-  readonly kind: 'done' | 'feast' | 'beaten' | 'rival'
+  /** gain · loss — 속국의 첫 공물 · 우리가 바친 첫 공물과 깨진 맹세 (음악은 그대로 두고 장면만) */
+  readonly kind: 'done' | 'feast' | 'beaten' | 'rival' | 'gain' | 'loss'
   /** 차례로 보일 그림 (끝이 끝 모습) */
   readonly art: readonly string[]
   readonly head: string
@@ -38,7 +39,7 @@ export function greatShow(root: HTMLElement, x: GreatShow, kit: GreatKit): void 
   const R = P.realm
   const last = x.art.length - 1
   const landMs = last * R.greatStepMs + R.greatLandMs
-  const good = x.kind === 'done' || x.kind === 'feast'
+  const good = x.kind === 'done' || x.kind === 'feast' || x.kind === 'gain'
   const el = document.createElement('div')
   el.className = `gwov gw-${x.kind}${good ? ' gw-good' : ' gw-bad'}`
   el.style.cssText = `--gwstep:${R.greatStepMs}ms;--gwland:${landMs}ms;--gwchip:${R.gainChipMs}ms`

@@ -9377,6 +9377,15 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
           : l.got === 'king' ? `${icon('good-tribute-bell')}${esc(tr('gn.favor', { f: r.factions[l.who ?? '']?.name ?? '', n: P.realm.feastFavor }))}`
             : `${icon('unit-drummers')}${tr('gn.morale', { n: Math.round(P.realm.feastMorale * 100) })}`
         out.push({ kind: 'feast', art: [pic('event-great-feast')], head: `${Math.round(l.p * 100)}%`, title: tr('fs.head'), sub: l.got === 'guest' ? tr('gn.f1') : l.got === 'king' ? tr('gn.f2') : tr('gn.f3'), chips: [got] })
+      } else if (l.kind === 'tribute' && (l.to === me() || l.from === me())) {
+        // 철마다 오가는 공물 — 섬기기로 하고(또는 기한을 늘리고) 처음 오간 것만 장면으로 · 그 뒤는 보고 줄로
+        const v = relationOf(r, l.from, l.to).vassal
+        if (v === undefined || v.until - r.season <= seasons(r, P.realm.tributeSeasons - 2)) continue
+        const mine = l.to === me(), other = mine ? l.from : l.to, sign = mine ? '+' : '-'
+        const chips = [...(l.grain > 0 ? [`${icon('good-rice')}${sign}${l.grain}`] : []), ...(l.iron > 0 ? [`${icon('treasure-iron-ingots')}${sign}${l.iron}`] : [])]
+        out.push({ kind: mine ? 'gain' : 'loss', art: [pic(mine ? 'event-court-tribute-in' : 'event-court-tribute-out')], head: tr(mine ? 'gw.trIn' : 'gw.trOut'), title: r.factions[other]?.name ?? '', sub: tr('gw.trLeft', { n: l.left }), flag: emblem(other, 'fem'), chips })
+      } else if (l.kind === 'vassalEnd' && l.lord === me() && l.why !== 'expire') {
+        out.push({ kind: 'loss', art: [pic('event-court-vassal-break')], head: tr(l.why === 'broke' ? 'gw.vaBroke' : 'gw.vaOther'), title: r.factions[l.vassal]?.name ?? '', sub: tr('gw.vaSub'), flag: emblem(l.vassal, 'fem'), chips: [] })
       }
     }
     return out
@@ -9398,7 +9407,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     greatShow(root, q.x, {
       esc, ok: tr('rep.ok'), life: (t) => noticeMs(t, P.realm.gainPopMs),
       step: () => { ding(snd('war_drum'), 0.5); buzz([20]) },
-      land: () => { ding(snd(good ? 'horn_victory' : 'bad_big'), good ? 0.7 : 0.6); buzz(good ? [40, 40, 80, 40, 120] : [60]) },
+      land: () => { ding(snd(good || q.x.kind === 'gain' ? 'horn_victory' : 'bad_big'), good ? 0.7 : 0.6); buzz(good ? [40, 40, 80, 40, 120] : [60]) },
       chip: (i) => ding(snd('tap_coin'), 0.35, 1 + i * 0.12),
       close: () => { if (good && realm !== null) music.map(seasonOf(realm)); if (greatQ.length > 0) greatTick() },
     })
