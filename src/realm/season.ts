@@ -734,7 +734,8 @@ function draftArmy(r: Realm, o: Extract<Order, { kind: 'draft' }>, lines: Report
 function applyAutoDrafts(r: Realm, lines: ReportLine[]): void {
   const R = P.realm
   if (seasonOf(r) === 'spring') return
-  const MIX: Partial<Record<UnitKind, number>> = { spear: R.draftMixSpear, bow: R.draftMixBow, shield: R.draftMixShield, horse: R.draftMixHorse, boat: R.draftMixBoat, crossbow: R.draftMixBow }
+  const MIX: Partial<Record<UnitKind, number>> = { spear: R.draftMixSpear, bow: R.draftMixBow, shield: R.draftMixShield, horse: R.draftMixHorse, boat: R.draftMixBoat, crossbow: R.draftMixBow,
+    pike: R.draftMixPike, axe: R.draftMixAxe, slinger: R.draftMixSlinger, scout: R.draftMixScout, firebow: R.draftMixFirebow } // 건물이 연 병종도 섞는다 (형 12-25 · 안 열린 고을에서는 draftLimit 이 0)
   for (const f of Object.keys(r.factions).sort()) {
     if (!autoDraftOn(r, f)) continue
     let grain = stockOf(r, f).grain - R.autoDraftReserve * upkeepOf(r, f, true)
@@ -746,7 +747,7 @@ function applyAutoDrafts(r: Realm, lines: ReportLine[]): void {
       const sum = units.reduce((s, u) => s + w(u), 0)
       const take = (unit: UnitKind, want: number): void => {
         let k = Math.min(want, draftLimit(r, f, n.id, unit), draftLimit(r, f, n.id))
-        while (k > 0 && draftPay(r, f, k).grain > grain) k = Math.floor(k * 0.8)
+        while (k > 0 && draftPay(r, f, k, 0, unit).grain > grain) k = Math.floor(k * 0.8)
         if (k <= 0) return
         const had = stockOf(r, f).grain
         draftArmy(r, { kind: 'draft', faction: f, node: n.id, unit, n: k }, lines)

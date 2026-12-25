@@ -263,6 +263,24 @@ describe('대신 뽑기', () => {
       off = next
     }
   })
+
+  it('건물이 연 병종도 섞어 뽑는다 · 건물이 없으면 안 뽑는다 (형 12-25)', () => {
+    const run = (yard: boolean): Set<string> => {
+      let r = raise(big(), 2)
+      if (yard) (r.nodes['our-cap'] as { lots?: object }).lots = { ...(r.nodes['our-cap']!.lots ?? {}), yard: 1 }
+      r = advance(r, [seat('general', 'us-1')]).next
+      r = advance(r, [{ kind: 'autoDraft', faction: 'us', on: true }]).next
+      const got = new Set<string>()
+      for (let i = 0; i < 8; i++) {
+        const { next, report } = advance(r, [])
+        for (const l of report.lines) if (l.kind === 'draft' && l.faction === 'us') got.add(l.unit)
+        r = next
+      }
+      return got
+    }
+    assert.ok(run(true).has('slinger'), '장정 마을이 서면 돌팔매병')
+    assert.ok(!run(false).has('slinger') && !run(false).has('pike'), '없으면 안 뽑는다')
+  })
 })
 
 describe('결정론', () => {
