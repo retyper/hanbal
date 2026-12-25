@@ -6,7 +6,7 @@
 ## 0. 훅 한 문장
 
 - 한국어: **가챠 게임급 장수를, 뽑기 없이 싸워서 사로잡아 모은다.**
-- English: **Gacha-quality heroes. No gacha. Defeat them, capture them, win them over.**
+- English: **No gacha. Defeat them, capture them, win them over.**
 
 ## 1. 짧은 소개 (스팀 「짧은 설명」 · 300자 안)
 
@@ -37,7 +37,7 @@
 - **Heroes awaken**: win in a row and the flames fill. Awakened heroes come alive as breathing, animated portraits.
 - **Duels and the single arrow**: a one-on-one duel with the enemy general in the middle of battle, and a lone shot from the night rooftops.
 - **Seventy-eight kingdoms of the Samhan**: Mahan, Jinhan and Byeonhan, Buyeo and Goguryeo. Story chapters (Onjo, Jumong …) and free play.
-- **Hero Chronicles**: take any hero you have collected into a 20-minute survival run against endless waves. Seven weapons (axe, bow, spear, sword, dagger, spirit bell, sling), each with its own powers, ultimate and combos that turn the run around.
+- **Hunt**: take any hero you have collected into a 20-minute survival run against endless waves. Seven weapons (axe, bow, spear, sword, dagger, spirit bell, sling), each with its own powers, ultimate and combos that turn the run around.
 - **Honest odds**: a number on screen is the real number. Make the same choice again and you get the same result; to change the outcome, change your decision.
 
 ## 3. 태그 (스팀 사용자 태그 후보 · 앞이 더 중요)

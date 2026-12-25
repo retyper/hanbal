@@ -2365,7 +2365,7 @@ export const ko = {
   'gn.hh': '+{n}가구',
   'gn.take': '우리 땅이 되었습니다',
   'gn.newv': '새 마을이 섰습니다',
-  'bt.kills': '격파', 'bt.lost': '아군 피해', 'bt.captives': '생포', 'bt.rounds': '걸린 합', 'bt.take': '고을 차지',
+  'bt.kills': '격파', 'bt.lost': '아군 피해', 'bt.captives': '생포', 'bt.rounds': '걸린 합', 'bt.take': '고을 차지', 'bt.specials': '새로 나는 특산',
   'bt.grain': '전리품 곡식', 'bt.iron': '전리품 철', 'bt.underdog': '열세 승리', 'bt.underdogWon': '뒤집었습니다',
   'bt.whyKill': '놓친 적 {n}명이 점수를 깎았습니다', 'bt.whyKeep': '아군 피해 {n}명이 점수를 깎았습니다', 'bt.whyFast': '{n}합이나 걸려 점수가 깎였습니다',
   'bt.robbed': '빼앗긴 군량', 'bt.robbedIron': '빼앗긴 철', 'bt.rank': '종합 평가', 'bt.bank': '국고로', 'bt.go': '계속', 'bt.next': '다음 싸움',

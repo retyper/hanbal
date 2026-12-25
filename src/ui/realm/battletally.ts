@@ -14,6 +14,7 @@ import { lang, t as tr } from '../../i18n/index.ts'
 import { men as shownMen } from '../../i18n/heads.ts'
 import { nm } from '../../i18n/roman.ts'
 import { GOOD_ICON } from '../../realm/data/art.ts'
+import { nodeSpecials } from '../../realm/economy.ts'
 import type { Realm, ReportLine } from '../../realm/types.ts'
 import { awvFree } from './awv.ts'
 
@@ -22,7 +23,7 @@ type Spoils = Extract<ReportLine, { kind: 'spoils' }>
 
 export type TallyRank = 'S' | 'A' | 'B' | 'C'
 export interface TallyRow {
-  readonly id: 'kills' | 'lost' | 'captives' | 'rounds' | 'take' | 'grain' | 'iron' | 'underdog' | 'robbed' | 'robbedIron'
+  readonly id: 'kills' | 'lost' | 'captives' | 'rounds' | 'take' | 'specials' | 'grain' | 'iron' | 'underdog' | 'robbed' | 'robbedIron'
   readonly icon: string
   readonly label: string
   /** 오르는 숫자 — 없으면 text 만 */
@@ -99,6 +100,9 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     const took = good && weAtk && lines.some((l) => l.kind === 'take' && l.faction === me && l.node === b.node)
     const place = nm(prev.nodes[b.node]?.name ?? next.nodes[b.node]?.name ?? '') // 싸우던 그 이름 — 들머리·지도와 같게 (빼앗으면 「옛터」로 바뀐다)
     if (took) rows.push({ id: 'take', icon: 'settle-farm-village', label: tr('bt.take'), text: place, tone: 'good' })
+    // 그 고을에서 새로 나는 특산 — 결과 판이 뜬 달엔 「획득!」 판을 빼서 함께 사라졌던 줄 (형 12-25 「특산 얻은 달에는 특산 한 줄 넣어」)
+    const specials = took && next.nodes[b.node]?.owner === me ? nodeSpecials(next, b.node) : []
+    if (specials.length > 0) rows.push({ id: 'specials', icon: GOOD_ICON[specials[0]!], label: tr('bt.specials'), text: specials.map((g) => tr(`good.${g}`)).join(' · '), tone: 'good' })
     if (grain > 0) rows.push({ id: 'grain', icon: GOOD_ICON.grain, label: tr('bt.grain'), value: grain, sign: '+', tone: 'good' })
     if (iron > 0) rows.push({ id: 'iron', icon: GOOD_ICON.iron, label: tr('bt.iron'), value: iron, sign: '+', tone: 'good' })
     const underdog = gained.some((s) => s.underdog === true) || (good && (weAtk ? b.p < R.spoilsUnderdogP : b.p > 1 - R.spoilsUnderdogP))
@@ -393,6 +397,7 @@ export const TALLY_CSS = `
 .ap .btly.lose .btl-face.vid::after { content: ''; position: absolute; inset: 0; background: #2e3238; opacity: .55; pointer-events: none; } /* 도는 영상에는 filter 를 걸지 않는다 (매 장 다시 거른다) — 어두운 잿빛 덮개 한 겹으로 같은 느낌 */
 .ap .btly .btl-list { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 0; }
 .ap .btly .btl-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; height: clamp(28px, 9.2dvh, 76px); padding: 0 5% 0 3%; background: url(__ART__ui/bar.png) center / 100% 100% no-repeat; animation: btl-row .22s ease-out both; }
+.ap .btly .btl-list:has(> .btl-row:nth-child(9)) { gap: 2px; } .ap .btly .btl-list:has(> .btl-row:nth-child(9)) .btl-row { height: clamp(24px, 7.7dvh, 66px); } .ap .btly .btl-list:has(> .btl-row:nth-child(9)) .btl-row.tx b { font-size: clamp(11px, 3dvh, 25px); }
 .ap .btly .btl-row img { width: clamp(20px, 7dvh, 58px); height: clamp(20px, 7dvh, 58px); object-fit: contain; }
 .ap .btly .btl-row span { font-size: clamp(12px, 3.6dvh, 28px); color: #e6d6b4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ap .btly .btl-row b { font-family: 'Bahnschrift', 'Barlow Condensed', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: clamp(14px, 4.6dvh, 36px); color: #fff3cf; white-space: nowrap; }

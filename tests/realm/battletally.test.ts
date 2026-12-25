@@ -12,6 +12,7 @@ import assert from 'node:assert/strict'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { tallyOf } from '../../src/ui/realm/battletally.ts'
+import { nodeSpecials } from '../../src/realm/economy.ts'
 import { P } from '../../src/tune/params.ts'
 import type { Realm, ReportLine } from '../../src/realm/types.ts'
 
@@ -40,6 +41,22 @@ describe('싸움 결과 판의 셈 — 검수 지적 다섯', () => {
       tallyOf(prev, next, [battle({ node, outcome: 'win', atkFaction: me, defender: foe, men })], me)[0]!.rank
     assert.equal(one({ a0: 100, a1: 95, d0: 100, d1: 0 }), 'S')
     assert.notEqual(one({ a0: 100, a1: 40, d0: 100, d1: 60 }), 'S', '반 넘게 잃고 놓치면 S 가 아니다')
+  })
+
+  it('특산이 나는 고을을 차지한 달엔 특산 줄이 하나 뜬다 · 안 나는 고을이나 진 판엔 없다', () => {
+    const { prev, next, me, foe } = setup(500, 40)
+    const ids = Object.keys(next.nodes)
+    const rich = ids.find((n) => nodeSpecials(next, n).length > 0)!, bare = ids.find((n) => nodeSpecials(next, n).length === 0)
+    const run = (node: string, won: boolean): (string | undefined)[] => {
+      const nx = structuredClone(next)
+      if (won) nx.nodes[node]!.owner = me
+      return tallyOf(prev, nx, [battle({ node, outcome: won ? 'win' : 'lose', atkFaction: me, defender: foe }), ...(won ? [{ kind: 'take', faction: me, node, from: foe } as unknown as ReportLine] : [])], me)[0]!
+        .rows.filter((x) => x.id === 'specials').map((x) => x.text)
+    }
+    assert.equal(run(rich, true).length, 1)
+    assert.equal(run(rich, true)[0]!.split(' · ').length, nodeSpecials(next, rich).length)
+    assert.deepEqual(run(rich, false), [])
+    if (bare !== undefined) assert.deepEqual(run(bare, true), [])
   })
 
   it('진 판 · 물러나며 뺏긴 군량(baggage)은 곳간 숫자를 움직이지 않는다', () => {

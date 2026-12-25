@@ -2351,7 +2351,7 @@ export const en: Partial<Record<Key, string>> = {
   'gn.hh': '+{n|household|households}',
   'gn.take': 'It is now our land',
   'gn.newv': 'A new village stands',
-  'bt.kills': 'Enemies Defeated', 'bt.lost': 'Our Losses', 'bt.captives': 'Captured', 'bt.rounds': 'Rounds', 'bt.take': 'Town Captured',
+  'bt.kills': 'Enemies Defeated', 'bt.lost': 'Our Losses', 'bt.captives': 'Captured', 'bt.rounds': 'Rounds', 'bt.take': 'Town Captured', 'bt.specials': 'New Local Goods',
   'bt.grain': 'Spoils: Grain', 'bt.iron': 'Spoils: Iron', 'bt.underdog': 'Against the Odds', 'bt.underdogWon': 'Tide Turned',
   'bt.whyKill': 'Lowered by {n} enemies who got away', 'bt.whyKeep': 'Lowered by {n} losses on our side', 'bt.whyFast': 'Lowered by a long fight ({n} rounds)',
   'bt.robbed': 'Grain Lost', 'bt.robbedIron': 'Iron Lost', 'bt.rank': 'Battle Rating', 'bt.bank': 'To the Granary', 'bt.go': 'Continue', 'bt.next': 'Next Battle',

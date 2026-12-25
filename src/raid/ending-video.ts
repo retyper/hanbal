@@ -4,7 +4,7 @@ export interface EndingVideoInput {
 type Entry={host:HTMLElement;run:object;kind:string;low:boolean;visible:boolean;marks:string[];poster:HTMLImageElement|null;video:HTMLVideoElement|null;posterReady:boolean;posterFailed:boolean;frame:boolean;played:boolean;held:boolean;pending:boolean;attempt:number;off:(()=>void)[]}
 /**
  * 승패 영상 — 승패 전용 그림(stills)이 아직 없는 쪽에만 남는다. 열쇠는 그림 id(원정 id 가 아니다).
- * 11-21~24 Claude Flow(Omni 1.1 · 4초) · tools/veo/ending-install.py 로 넣음. 그림이 온 장수의 줄은 12-25 에 걷었다(그림이 먼저라 영상은 불리지 않았다 · mp4 파일은 남아 있다)
+ * 11-21~24 Claude Flow(Omni 1.1 · 4초) · tools/veo/ending-install.py 로 넣음. 그림이 온 장수의 줄은 12-25 에 걷었다(그림이 먼저라 영상은 불리지 않았다 · mp4 는 12-25 에 D:/에셋창고/ending-video-unused-20261225 로 옮겼다)
  */
 const clips:Record<string,Partial<Record<'victory'|'defeat',string>>>={
  'w-02-goguryeo-lady':{victory:'victory_w-02-goguryeo-lady',defeat:'defeat_w-02-goguryeo-lady'},

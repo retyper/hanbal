@@ -3809,12 +3809,14 @@
   "at": "2026-12-02"
  },
  "gen-g-spear": {
-  "sha1": "bedb704da4958fe6a782345cc30f606c1b7bdc79",
+  "schema": 2,
+  "sha1": "fc9eefe910c349bfec9adb105c38fa0f80dd592a",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "본 띠 스무 칸 같은 사람 · 날만 곧은 버들잎 창날로 바꿈(몸 화소 그대로) · 맞은 칸의 잘리던 날 끝도 온전함 (형 12-25)",
+  "at": "2026-12-25"
  },
  "gen-g-sword": {
   "sha1": "5e39749ea4f23e63355f9b29433d00c98c7d678d",
