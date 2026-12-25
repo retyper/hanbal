@@ -11,7 +11,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const finish = (code) => { console.log('VERIFY_RESULT ' + JSON.stringify(res)); app.exit(code) }
 
 app.whenReady().then(async () => {
-  registerProtocol()
+  // 게임이 부른 파일 가운데 포장에 없는 것 (체험판에서 뺀 그림을 부르면 여기 걸린다)
+  const miss = (res.miss = [])
+  registerProtocol((rel) => { if (!miss.includes(rel) && !/favicon|\.map$/.test(rel)) miss.push(rel) })
   const win = createWindow({ show: false })
   const wc = win.webContents
   const ev = (code) => wc.executeJavaScript(code, true)
@@ -24,6 +26,8 @@ app.whenReady().then(async () => {
     for (let i = 0; i < 60; i++) {
       splash = await ev(`(()=>{const s=document.getElementById('splash');return s?getComputedStyle(s).visibility+'/'+s.className:'gone'})()`)
       if (splash === 'gone' || /hidden/.test(splash)) break
+      // 첫 실행에는 예고편이 먼저 돈다 — 아무 데나 누르면 넘어간다
+      for (const type of ['mouseDown', 'mouseUp']) wc.sendInputEvent({ type, x: 30, y: 30, button: 'left', clickCount: 1 })
       await sleep(500)
     }
     await sleep(2500)
@@ -38,7 +42,7 @@ app.whenReady().then(async () => {
       // 2) mp4 (H.264)
       res.checks.video = await ev(`new Promise((resolve) => {
         const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = true
-        v.src = 'realm/awaken-loop/w-31-dabeol-dalbit.mp4'
+        v.src = 'realm/awaken-loop/l-L2-soseono.mp4'
         document.body.appendChild(v)
         const t0 = Date.now()
         v.addEventListener('error', () => resolve({ ok: false, error: v.error && v.error.message, code: v.error && v.error.code }))
@@ -77,6 +81,34 @@ app.whenReady().then(async () => {
       res.checks.lsRead = await ev(`localStorage.getItem(${JSON.stringify(KEY)})`)
       await ev(`localStorage.removeItem(${JSON.stringify(KEY)})`)
       res.checks.lsAfterRemove = await ev(`localStorage.getItem(${JSON.stringify(KEY)})`)
+    }
+    if (phase === 'phase2') {
+      // 5) 1장(마한)을 새로 시작해 여섯 달을 넘긴다 — 체험판에서 그림을 뺀 뒤에도 판이 열리고 도는가
+      for (let i = 0; i < 6; i++) { // 「아무 키나 누르세요」
+        for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: 'Space' })
+        await sleep(700)
+        if (await ev(`(()=>{const b=document.querySelector('[data-act="fr-new"]');if(!b)return false;const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()`)) break
+      }
+      res.checks.play = await ev(`(async () => {
+        const W = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s)
+        const clk = async (s, ms) => { for (let i = 0; !$(s) && i < 40; i++) await W(200); if (!$(s)) throw new Error('없음 ' + s); $(s).click(); await W(ms) }
+        const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)))
+        const seen = [], date = () => ($('.top')?.textContent ?? '').match(/\\d+년 ?\\d+월|Year \\d+[^0-9]*/)?.[0] ?? ''
+        try {
+          localStorage.setItem('hanbal.realm.unlock', JSON.stringify({ won: [], tutorial: 'done' }))
+          await clk('[data-act="fr-new"]', 1500); await clk('[data-act="fr-mode"][data-v="campaign"]', 1200)
+          await clk('[data-act="fr-board"][data-v="mahan"]', 2000); await clk('[data-act="tier-pick"][data-v="1"]', 600); await clk('[data-act="fr-start"]', 2500)
+          if ($('[data-act="bring-go"]')) await clk('[data-act="bring-go"]', 2500)
+          for (let i = 0; i < 12 && $('[data-act="pl-next"]'); i++) await clk('[data-act="pl-next"]', 900)
+          for (let i = 0; i < 40 && seen.length < 7; i++) {
+            const d = date(); if (d && seen.at(-1) !== d) seen.push(d)
+            const c = $('[data-act="rep-close"]') ?? $('.next'); if (c) c.click()
+            await W(1800)
+          }
+        } catch (e) { errs.push(String(e)) }
+        return { ok: errs.length === 0 && seen.length >= 4, seen, errs }
+      })()`)
+      fs.writeFileSync(path.join(OUT, 'desktop-play.png'), (await wc.capturePage()).toPNG())
     }
     finish(0)
   } catch (e) { res.error = String(e && e.stack || e); finish(1) }

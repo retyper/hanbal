@@ -22,7 +22,8 @@ protocol.registerSchemesAsPrivileged([
   { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
 ])
 
-function registerProtocol() {
+/** onMiss: 없는 파일을 부르면 알린다 (포장본 시험 verify-main.cjs) */
+function registerProtocol(onMiss) {
   const root = path.resolve(gameRoot())
   protocol.handle(SCHEME, (request) => {
     const url = new URL(request.url)
@@ -31,7 +32,7 @@ function registerProtocol() {
     if (rel === '/' || rel === '') rel = '/realm.html'
     const file = path.resolve(root, '.' + rel)
     if (file !== root && !file.startsWith(root + path.sep)) return new Response('forbidden', { status: 403 })
-    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) return new Response('not found', { status: 404 })
+    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { onMiss?.(rel); return new Response('not found', { status: 404 }) }
     // Range 헤더(영상 탐색)를 그대로 넘긴다
     return net.fetch(pathToFileURL(file).toString(), { headers: request.headers, bypassCustomProtocolHandlers: true })
   })

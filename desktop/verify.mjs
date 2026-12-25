@@ -42,6 +42,8 @@ const rows = [
   ['localStorage 쓰기', c1.lsWrite === 'persist-42'],
   ['재실행 뒤 localStorage 유지', c2.lsRead === 'persist-42'],
   ['시험 키 제거', c2.lsAfterRemove === null],
+  ['1장을 새로 시작해 몇 달을 넘김', !!c2.play?.ok],
+  ['없는 파일을 부르지 않음', (r1.result?.miss ?? ['?']).length === 0 && (r2.result?.miss ?? ['?']).length === 0],
   ['정상 종료(1회차)', r1.code === 0 && !r1.timeout],
   ['정상 종료(2회차)', r2.code === 0 && !r2.timeout],
 ]

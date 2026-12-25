@@ -14,6 +14,9 @@ import { DEMO_REGIONS } from '../src/realm/edition.ts'
 /** 장수 하나의 그림이 든 폴더 — 파일(폴더) 이름이 장수의 초상 이름이나 띠 이름으로 시작한다 */
 export const DIRS = ['awaken-loop', 'awaken-hd', 'awaken', 'anim-px', 'anim2', 'skill-body', 'skill-body/aw1', 'skill-body/cut', 'raid/ending', 'hit/bust', 'hit/awaken', 'omake/new-cast']
 
+/** 전장이 장수 그림이 없을 때 대신 쓰는 띠 (src/field/viewArt.ts DEFAULT_HERO · src/field-main.ts HERO_KEY_*) */
+export const FIELD_DEFAULTS = ['ara', 'bakdal']
+
 export function demoHeroes() {
   const out = new Map(HERO_POOL.map((h) => [h.id, h]))
   for (const region of DEMO_REGIONS) for (const h of Object.values(startRegion(region, 1, 'baekje').heroes)) out.set(h.id, h)
@@ -29,7 +32,7 @@ export function ownerOf(name, all) {
   return best
 }
 export function artSets() {
-  const keep = new Set(demoHeroes().flatMap(artNames))
+  const keep = new Set([...demoHeroes().flatMap(artNames), ...FIELD_DEFAULTS])
   const all = new Set([...Object.values(HERO_BUST), ...Object.values(GEN_OWN), ...Object.values(AWAKENED_BY_BASE), ...keep])
   return { keep, all }
 }
