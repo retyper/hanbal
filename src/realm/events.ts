@@ -15,6 +15,7 @@ import { roll } from '../core/rng.ts'
 import { isDry, isSeasonStart, monthly, perSeason, seasonIdx, seasonNo, seasonOf, seasons, yearOf } from './calendar.ts'
 import { P } from '../tune/params.ts'
 import { festDue, festOpen, festSeatMul } from './festival.ts'
+import { freeBoard } from './grace.ts'
 import { realmScale, wealthThreat } from './scale.ts'
 import { CARDS, CARD_KINDS, QUARREL_WHYS, RETIRED, SEV_KINDS, cardFallback, cardPicks, isSeaRaid, type CardKind, type QuarrelWhy } from './data/cards.ts'
 import { bigNodes, echoResting, freeHeroes, hillOf, noteEcho, openEcho, peekEcho, poolFree } from './echoes.ts'
@@ -199,13 +200,20 @@ function chapterCard(r: Realm, season: number): Card | null {
 /** 그 계절에 올 수 있는 무작위 카드 전부 (시험이 빈 답을 샅샅이 본다) */
 export const possibleCards = (r: Realm, season: number = r.season): Card[] => candidates(r, r.player, season).map((x) => x.card)
 
+/** 자유 판에서 카드가 밀렸나 — 아직 한 장도 안 왔거나, cardDrySeasons 계절 내내 비었다 (형 12-25 「조용한 달」 · 확률만으로는 스무 달을 비우는 판이 있었다) */
+function cardOwed(r: Realm, season: number): boolean {
+  if (P.realm.cardDrySeasons <= 0 || !freeBoard(r)) return false
+  const seen = Object.values(r.cardSeen ?? {})
+  return seen.length === 0 || season - Math.max(...seen) >= seasons(r, P.realm.cardDrySeasons)
+}
+
 /** 그 계절의 카드를 뽑는다 — 없을 수도 있다 (cardChance). 같은 판·같은 계절이면 같은 카드 */
 export function drawCard(r: Realm, season: number): Card | null {
   const f = r.player
   if (f === undefined || r.region === 'tutorial') return null
   const ch = chapterCard(r, season)
   if (ch !== null) return ch
-  if (roll(r.seed, season, 'card') >= P.realm.cardChance) return null
+  if (!cardOwed(r, season) && roll(r.seed, season, 'card') >= P.realm.cardChance) return null
   const c = candidates(r, f, season)
   const sum = c.reduce((s, x) => s + x.w, 0)
   if (sum <= 0) return null
