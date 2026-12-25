@@ -1,3 +1,4 @@
+import { P } from '../../tune/params.ts'
 import { t, type Key } from '../../i18n/index.ts'
 
 export interface First {
@@ -61,7 +62,7 @@ export function showFirstUse(id: string, header?: HTMLElement | null): void {
     el.textContent = entry.text
     header.append(el)
   } else {
-    el.style.cssText = 'position:fixed;z-index:2147483600;left:50%;bottom:clamp(78px,19vh,155px);transform:translateX(-50%);width:max-content;max-width:min(430px,86vw);box-sizing:border-box;padding:10px 15px;border:1px solid #ad9165;border-radius:7px;background:#201d18f5;color:#f6efdf;font:15px/1.5 system-ui;box-shadow:0 3px 16px #0008;pointer-events:none'
+    el.style.cssText = 'position:fixed;z-index:2147483600;left:50%;top:clamp(52px,13vh,84px);transform:translateX(-50%);width:max-content;max-width:min(430px,86vw);box-sizing:border-box;padding:10px 15px;border:1px solid #ad9165;border-radius:7px;background:#201d18f5;color:#f6efdf;font:15px/1.5 system-ui;box-shadow:0 3px 16px #0008;pointer-events:none'
     const title = document.createElement('strong')
     title.style.cssText = 'display:block;color:#f0cf8d'
     title.textContent = entry.title
@@ -70,7 +71,11 @@ export function showFirstUse(id: string, header?: HTMLElement | null): void {
   }
   seen.add(key)
   if (!saveFirsts(seen)) sessionSeen.add(key)
-  window.setTimeout(() => el.remove(), 8500)
+  // 글을 읽을 만큼만 · 어디든 누르면 바로 걷힌다. 누름은 막지 않는다 (12-25 조사: 8.5초 동안 화면을 덮고 눌러도 안 걷혔다)
+  const R = P.realm
+  const away = (): void => { window.clearTimeout(timer); document.removeEventListener('pointerdown', away, true); el.remove() }
+  const timer = window.setTimeout(away, Math.max(R.noticeMinMs, R.noticeBaseMs + entry.text.length * R.noticePerCharMs))
+  window.setTimeout(() => { if (el.isConnected) document.addEventListener('pointerdown', away, true) }, 0)
 }
 
 const KEY = 'hanbal.realm.firsts'

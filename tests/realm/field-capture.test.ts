@@ -15,14 +15,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 import { fieldCapturable, fieldCaptureOdds, fieldEndButton, missionSetup, resolveField, type FieldMission } from '../../src/realm/field-command.ts'
-import { createField, heroGap2, liveCaptureChance, runField, sideMorale, stepField } from '../../src/field/sim.ts'
+import { createField, heroGap2, liveCaptureChance, liveDuelPair, runField, sideMorale, stepField } from '../../src/field/sim.ts'
 import { fieldGrade } from '../../src/realm/field-grade.ts'
 import { fate } from '../../src/realm/battle.ts'
 import { roll } from '../../src/core/rng.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { battleFates } from '../../src/realm/season.ts'
 import { P } from '../../src/tune/params.ts'
-import { OP_CAPTURE_HERO, type FieldState } from '../../src/field/types.ts'
+import { OP_CAPTURE_HERO, OP_DUEL, type FieldState } from '../../src/field/types.ts'
 import { serialize } from '../../src/field/rec.ts'
 import type { Side } from '../../src/realm/tactics.ts'
 import type { ReportLine } from '../../src/realm/types.ts'
@@ -190,5 +190,19 @@ describe('실시간 전장 — 적장 사로잡기', () => {
     assert.equal(got2.captured, null)
     assert.equal(h2.status, 'free')
     assert.ok(lines2.some((l) => l.kind === 'relicSave' && l.hero === FOE))
+  })
+})
+
+describe('실시간 전장 — 맞붙어 겨룬 끝', () => {
+  it('이긴 장수가 결과에 남아 단련 공을 받는다 · 안 겨뤘으면 비어 있다', () => {
+    const setup = missionSetup(MISSION)!, s = createField(setup)
+    while (s.end === null && s.tick < 6000 && liveDuelPair(s) === null) stepField(s)
+    assert.ok(liveDuelPair(s), '이 판에서는 두 장수가 맞붙는 순간이 있다')
+    const at = (u: number) => resolveField(MISSION, { cmds: [], fieldOrders: serialize([{ tick: s.tick, g: 3, op: OP_DUEL, u, v: 0 }]) } as never)!
+    assert.equal(resolveField(MISSION, BOT as never)!.duel, null)
+    const weAttack = MISSION.defender === 1
+    assert.deepEqual(at(1).duel, { loser: weAttack ? 'd' : 'a', kill: false, winner: OURS })
+    assert.deepEqual(at(-1).duel, { loser: weAttack ? 'a' : 'd', kill: false, winner: FOE })
+    assert.equal(at(0).duel, null)
   })
 })
