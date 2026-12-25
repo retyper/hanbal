@@ -95,6 +95,8 @@ import { palaceAppearance, palaceNames as PALACE_NAME, placeIcon } from './settl
 import { RISE_CSS, riseGraphHtml } from './risegraph.ts'
 import { BOOK_CSS, bookHtml, bookSwipe, bookTurn, shelfHtml, type Book } from './bookshelf.ts'
 import { SOON_CSS, soonHtml } from './soon.ts'
+import { SKIP_CSS, skipBoard, skipBoardOff, skipHtml, skipNoteOf, type SkipRun } from './skipto.ts'
+import { ourFight, stopOf, type Stop } from '../../realm/nextstop.ts'
 import { CROWN_CSS, crownCount, crownRowHtml, flyCrowns, newCrowns } from './crowns.ts'
 import { WONDER_CSS } from './wondermap.ts'
 import { GREAT_CSS, greatShow, type GreatShow } from './greatshow.ts'
@@ -900,7 +902,7 @@ type Front = { kind: 'title' } | { kind: 'boards' } | { kind: 'detail'; region: 
 
 export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm | null, before: Realm | null, report: Report | null, fresh?: boolean): void; cloudChanged(): void; introOver(): void; trailer(onDone?: () => void): boolean; opening(): boolean } {
   const style = document.createElement('style')
-  style.textContent = FIT_CSS + SOON_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + TALLY_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + GREAT_CSS + recCss() + LANDSCAPE_MAP_CSS.replaceAll('__ART__', ART) + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
+  style.textContent = FIT_CSS + SOON_CSS + SKIP_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + TALLY_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + GREAT_CSS + recCss() + LANDSCAPE_MAP_CSS.replaceAll('__ART__', ART) + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
   document.head.appendChild(style)
   root.classList.add('ap')
   // 그래픽 단계 저사양 · 보통 · 고사양 (quality.ts · 형 10-29: 폰 절전 모드에서 그림이 다 깨졌다)
@@ -7299,7 +7301,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const first = rc != null && rc.season === realm!.season && answers[`card:${rc.season}`] === undefined ? cardHtml(realm!)
         : openAsks(realm!, me()).filter((a) => answers[a.id] === undefined).map((a) => audienceHtml(a))[0]
           ?? wandArrivals().filter((w) => answers[wandKey(w.hero.id)] === undefined).map(wandCard)[0] ?? ''
-      return `<div class="mcard fulld"><div class="mt">${icon(SEASON_ICON[season], 'sic')}<b>${esc(seasonLabel(r))}</b><span>${tr('rep.todoLabel')} <b class="rdn">${todo}</b></span></div>`
+      return `<div class="mcard fulld"><div class="mt">${icon(SEASON_ICON[season], 'sic')}<b>${esc(seasonLabel(r))}</b><span>${skipNote !== '' ? `${esc(skipNote)} · ` : ''}${tr('rep.todoLabel')} <b class="rdn">${todo}</b></span></div>`
         + `<div class="rdecide full">${first}</div></div>` // 「고르면 이 달의 소식이 이어진다」 안내 줄 뺌 (12-09 형 「이건 없애버려」 · 남은 수는 위 띠에)
     }
     // 고을을 쥐었거나 잃었다 — 어디인지 큰 그림과 함께 하나씩, 확인만 누르고 넘어간다 (형 10-25)
@@ -7317,10 +7319,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (monthly(r) && decide === '' && cards.every((c) => c === '') && raidNews.length === 0 && onUs.length === 0 && between.length === 0 && lines.length === 0 && fallen(before, r).length === 0 && sceneOf(before, r, report) === '') {
       showReport = false
       // 지도에서 다 보여 준 달이면 「조용한 달」이라 하지 않는다 — 그냥 지도로
-      if (tpShown.size === 0) window.setTimeout(() => goToast(`<b>${esc(seasonLabel(r))}</b> ${tr('rep.quietMonth')}`), 0)
+      const line = skipNote !== '' ? esc(skipNote) : tr('rep.quietMonth')
+      if (tpShown.size === 0 || skipNote !== '') window.setTimeout(() => goToast(`<b>${esc(seasonLabel(r))}</b> ${line}`), 0)
       return ''
     }
-    let h = `<div class="mcard repw" data-act="rep-fast"><div class="mt">${icon(SEASON_ICON[season], 'sic')}<b>${esc(seasonLabel(r))}</b><span>${esc(SEASON_LINE[season])}</span></div>${tallyHtml(before, r, t)}`
+    let h = `<div class="mcard repw" data-act="rep-fast"><div class="mt">${icon(SEASON_ICON[season], 'sic')}<b>${esc(seasonLabel(r))}</b><span>${esc(skipNote !== '' ? skipNote : SEASON_LINE[season])}</span></div>${tallyHtml(before, r, t)}`
     if (raidNews.length > 0) {
       h += '<div class="lines raid-news">'
       for (const l of raidNews) {
@@ -8743,7 +8746,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     $('.next').innerHTML = `${nextPreview(r)}${nextWord(r)} <span>›</span>`
     if (crownQueue.length > 0) { const q = crownQueue; crownQueue = []; setTimeout(() => flyCrowns(root, q, ART), P.realm.crownFlyDelayMs) }
     scheduleWinAhead(r)
-    morph($('.soonb'), soonHtml(r, me(), ART, esc))
+    morph($('.soonb'), soonHtml(r, me(), ART, esc) + skipHtml(r))
     morph($('.todo'), todoHtml(r))
     const foldGoals = goalFolded()
     const hideOpeningContest = freshEntry && r.season === 0
@@ -9123,11 +9126,47 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   /** 계절을 넘긴다 — 우리 명령(전장의 명령 줄 포함) + AI 명령. 막히면 까닭을 띄운다 */
   /** 마지막으로 달을 넘긴 때 (performance.now) — 그 뒤 nextLockMs 동안 「다음 달」 누름은 버린다 */
   let nextDoneAt = -Infinity
-  function endSeason(prev: Realm, mine: Order[], ai: Order[]): void {
+  // 「다음 일까지」 (skipto.ts · nextstop.ts · 형 12-25) — 달마다 아래 endSeason 을 그대로 부르고, 연출과 보고만 멈출 때 한 번에 묶는다
+  type Run = SkipRun<ReturnType<typeof recordDex>[number], ReturnType<typeof backNotes>[number]>
+  let skip: Run | null = null
+  /** 멈춘 까닭 한 줄 — 보고판 머리나 지도 위에. 달을 하나씩 넘기면 비운다 */
+  let skipNote = ''
+  function skipStart(): void {
+    if (realm === null || skip !== null) return
+    skip = { from: realm, lines: [], dex: [], backs: [], months: 0, last: null, timer: 0 }
+    skipStep(skip)
+  }
+  function skipStep(run: Run): void {
+    if (skip !== run || realm === null) return
+    if (document.visibilityState !== 'visible' && run.months > 0) { skipEnd(run, { why: 'tap' }); return } // 가려진 탭에서는 넘기지 않는다 (규칙 4)
+    const prev = realm, orders = [...ordersNow(), ...chancellorOrders()], ai = aiOrders(prev)
+    let res: ReturnType<typeof advance>
+    try { res = advance(prev, [...orders, ...ai]) } catch (e) { failNote(e); skipEnd(run, { why: 'tap' }); return }
+    // 우리 싸움이 나는 달은 넘기지 않는다 — 그 앞에서 멈추고, 싸움은 「다음 달」로 들어간다
+    const war = res.report.lines.find((l) => ourFight(l, me()))
+    if (war !== undefined && war.kind === 'battle') {
+      if (run.months > 0) { skipEnd(run, { why: 'fight', node: war.node }); return }
+      skip = null
+      root.querySelector<HTMLElement>('.next')?.click()
+      return
+    }
+    threatDrop()
+    fastNext = false
+    endSeason(prev, orders, ai, run, res)
+  }
+  function skipEnd(run: Run, why: Stop): void {
+    window.clearTimeout(run.timer)
+    skip = null
+    skipBoardOff(root)
+    if (realm === null || run.last === null) return
+    skipNote = skipNoteOf(realm, run.months, why)
+    showTurn(run.from, realm, { ...run.last.report, lines: run.lines }, run.last, run.dex, run.backs)
+  }
+  function endSeason(prev: Realm, mine: Order[], ai: Order[], run: Run | null = null, pre: ReturnType<typeof advance> | null = null): void {
     const all = [...mine, ...ai]
     let res: ReturnType<typeof advance>
     try {
-      res = advance(prev, all)
+      res = pre ?? advance(prev, all)
     } catch (e) {
       // 넘기다 막히면 말없이 멈추지 않는다 (형: "지금 하는게임 다음계절로 안넘어가짐") — 까닭을 띄우고 기록에 남긴다
       failNote(e)
@@ -9136,17 +9175,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     tp?.finish() // 앞 달 연출이 아직 돌고 있으면 끝 상태로 (보통은 누름이 먼저 끝낸다)
     resetTurn()
     sheet = null
-    before = prev
-    report = res.report
-    showReport = true
-    tpShown = new Set()
-    tpJust = false
     realm = res.next
     noteRaidIntro(prev, res.next, res.report.lines)
     if (raidIntroOpen(res.next)) noteSpiritArrival(res.next, openSpiritStages())
     noteJinwiTale(prev, res.next)
     if (prev.region !== 'tutorial') res.next.idle = nextIdle(prev, mine, me(), prev.idle) // 놀고 있는 계절 셈 — 추천 딱지가 쓴다 (PLAYTEST-1112 TOP 2)
-    fresh = new Set(knownOf(res.next, me()).filter((f) => met(res.next, me(), f) && !met(prev, me(), f))) // 소개된 나라만 (discovery.stepMeet)
     // 계속 둔 판 — 도읍을 모두 쥐면 한 번 더 끝 화면 (하나가 됐다)
     if (res.next.endless === true && res.next.unified === undefined && Object.values(res.next.factions).every((f) => res.next.nodes[f.capital]?.owner === me())) res.next.unified = res.report.season
     // 판을 이기면 다음 판이 열린다 (unlock.ts)
@@ -9155,10 +9188,35 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const dex = recordDex(res.next)
     engraveNow(res.next) // 판이 끝났다 — 이기든 지든 장수마다 공을 판 밖 단련 공으로 (drill.ts)
     const backs = backNotes(prev, res.next, mine)
-    const crowns = newCrowns(prev, res.next, me())
-    const band = isSeasonStart(res.next)
-    if (band) seasonFx(res.next) // 계절이 바뀔 때만 (달 시계면 계절의 첫 달)
     noteFaces(res.next) // 갓 난 아이 얼굴 — 보고·장면·장수 판 어디서나 (형 10-23: "하늬도 이미지가 없어 보이네 애기 태어날 때")
+    const last = { prev, report: res.report }
+    if (run === null) { skipNote = ''; showTurn(prev, res.next, res.report, last, dex, backs); return }
+    run.months++
+    run.last = last
+    run.lines.push(...res.report.lines)
+    run.dex.push(...dex)
+    run.backs.push(...backs)
+    const vis = visibleNodes(res.next, me())
+    const why = stopOf(prev, res.next, res.report.lines, me(), (n) => vis.has(n), run.months)
+    if (why !== null) { skipEnd(run, why); return }
+    showReport = false
+    paint()
+    skipBoard(root, esc(seasonLabel(res.next)), () => skipEnd(run, { why: 'tap' }))
+    run.timer = window.setTimeout(() => skipStep(run), P.realm.skipMonthMs)
+  }
+
+  /** 넘긴 달을 보인다 — prev 에서 next 까지의 보고 rep. 여러 달을 묶었으면 prev 는 처음 판이고, 지도 연출은 마지막 달(last)만 */
+  function showTurn(prev: Realm, next: Realm, rep: Report, last: { readonly prev: Realm; readonly report: Report }, dex: ReturnType<typeof recordDex>, backs: ReturnType<typeof backNotes>): void {
+    const res = { next, report: rep }
+    before = prev
+    report = rep
+    showReport = true
+    tpShown = new Set()
+    tpJust = false
+    fresh = new Set(knownOf(next, me()).filter((f) => met(next, me(), f) && !met(prev, me(), f))) // 소개된 나라만 (discovery.stepMeet)
+    const crowns = newCrowns(prev, next, me())
+    const band = isSeasonStart(next)
+    if (band) seasonFx(next) // 계절이 바뀔 때만 (달 시계면 계절의 첫 달)
     // 알림 · 큰 장면 · 머리 장면 소리 — 지도 연출이 끝난 뒤에 (연출 위를 덮지 않게 · 형 11-22 "본게임이 너무 정적")
     const afterPlay = (): void => {
       dexToast(dex)
@@ -9198,7 +9256,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         },
         done: () => {
           if (realm !== res.next) return // 그새 판이 바뀌었다 (불러오기)
-          if (play) { startTurnPlay(prev, res.next, res.report, band, afterPlay); return }
+          if (play) { startTurnPlay(last.prev, res.next, last.report, band, afterPlay); return }
           tp = null
           afterPlay()
           paint()
@@ -9208,7 +9266,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (!play) afterPlay()
       else tp = hold
       paint()
-      if (play) startTurnPlay(prev, res.next, res.report, band, afterPlay)
+      if (play) startTurnPlay(last.prev, res.next, last.report, band, afterPlay)
     }
     queueHowWin(lossOf(prev, res.next, res.report, me()))
     // 결과 판(.btly)의 「차지」 줄로 이미 나온 고을 — 「획득!」 판에서 그 고을 차지는 뺀다 (같은 승리를 두 번 알리지 않게 · battletally.tallyOf 의 took 과 같은 판별)
@@ -10134,6 +10192,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         delete pick[st.army]
         break
       }
+      case 'skip-to':
       case 'next': {
         if (realm === null || (realm.outcome && !realm.endless)) return
         // 넘긴 직후 · 넘기느라 멈춘 사이에 쌓인 누름은 버린다 — 조용한 달은 보고 판이 안 떠서 두세 번 누르면 두세 달이 넘어갔다 (형 11-01)
@@ -10141,6 +10200,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         // 전투 결과 판이 떠 있는 동안은 달을 넘기지 않는다 — 초점이 남은 단추에 Space/Enter 가 들어가면 덮개 밑에서 한 달이 넘어갔다 (12-25 검수)
         if (root.querySelector('.btly') !== null) return
         if (root.querySelector('.wr') !== null) return // 싸움 화면이 떠 있으면 다음 계절을 또 열지 않는다 · 겹쳐 눌러 싸움 판이 셋 쌓였다(10-29 시험)
+        // 「다음 일까지」 — 떠나려는 출정이 있으면 군막부터 (아래 「다음 달」 길로)
+        if (d['act'] === 'skip-to' && councilDue(plan()) === null) { skipStart(); return }
         // 문명의 "명령을 기다리는 유닛" — 쉬는 장수가 있거나 정찰을 안 보냈으면 한 번은 그 판으로 데려간다. 한 번 더 누르면 그냥 넘긴다
         // 판 첫 계절은 붙잡지 않는다 — 첫 「다음 달」에 달 대신 정찰 판이 떠 막혔다 (긴급 위원회 11-04 · loop B4)
         if (nudgedAt !== seasonIdx(realm) && realm.region !== 'tutorial' && seasonIdx(realm) > 0) {
@@ -11222,6 +11283,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       paint()
     },
     show(r, b, rep, fresh = false) {
+      if (skip !== null) { window.clearTimeout(skip.timer); skip = null; skipBoardOff(root) }
+      skipNote = ''
       // 다른 판을 열었다(새 판 · 이어 하기) — 음악은 처음부터 (앞 판의 승리 음악이 멈춘 자리에서 이어 나오던 것)
       if (realm !== r) music.reset()
       realm = r

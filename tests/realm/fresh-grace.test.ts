@@ -48,12 +48,14 @@ describe('새내기 유예 — 첫 해엔 새로 연 빈 마을을 치지 않는
     assert.equal(freshSpared(r, 'baekje', 'mh-jinwi'), false, '남의 나라 마을 (우리가 치는 쪽)')
   })
 
-  it('초반 유예가 긴 판(자유판의 aiGrace)엔 걸리지 않는다 — 그 판은 제 유예가 이미 첫 해를 덮는다', () => {
+  it('자유 판도 유예(아홉 달)가 첫 해보다 짧아 걸린다 — 첫 해가 지나면 풀린다 (형 12-25)', () => {
     const r = startRegion('yeongnam', 3, regionNations('yeongnam')[0]!)
     const foe = Object.keys(r.factions).find((f) => f !== r.player)!
     const mine = Object.values(r.nodes).find((n) => n.owner === r.player)!
     mine.foundedBy = r.player
     for (const a of Object.values(r.armies)) if (a.faction === r.player && a.at === mine.id) delete r.armies[a.id]
+    assert.equal(freshSpared(r, foe, mine.id), true)
+    r.season = Math.round(Math.max(P.realm.aiFreshGrace, P.realm.aiCapGrace)) * 3
     assert.equal(freshSpared(r, foe, mine.id), false)
   })
 
