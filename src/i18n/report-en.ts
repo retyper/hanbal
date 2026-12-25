@@ -6,7 +6,7 @@
 import type { Ask, PlotOp, Realm, ReportLine, Why } from '../realm/types.ts'
 import type { Outcome } from '../realm/battle.ts'
 import { dateLabel, exposedOf, fieldName, goodsLine, raidNewsLines, arriveWhen, seasonLabel, spanLabel, trapList, turnsLabel, turnWord } from '../realm/data/prose.ts'
-import { cardInfo } from '../realm/data/cards.ts'
+import { RAID_KINDS, cardInfo } from '../realm/data/cards.ts'
 import { DESTS } from '../realm/data/dests.ts'
 import { HERO_POOL } from '../realm/data/heroes-pool.ts'
 import { RELIC } from '../realm/data/relics.ts'
@@ -302,6 +302,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'ascend': return mineHero(line.hero) ? `${H(line.hero)} has awakened! All stats +${P.realm.ascendBonus}.` : null
     case 'fade': return mineHero(line.hero) ? `All flames of ${H(line.hero)} have gone out. Win a tough fight to light them again.` : null
     case 'card': return card(after, line, viewer, H)
+    case 'echoLost': return line.faction === viewer ? `The weir we built at ${after.nodes[line.node]?.name ?? 'that town'} now waters fields that are no longer ours.` : null
     case 'omen': {
       if (line.faction !== viewer) return null
       const by = line.shaman ? 'A hero of shaman blood read the omens' : 'Omens were read after the rite'
@@ -606,7 +607,7 @@ function card(after: Realm, line: Line<'card'>, viewer: string, H: Hn): string |
   if (line.faction !== viewer) return null
   const grand = line.grand === true
   const c = cardInfo({ kind: line.card, ...(line.why !== undefined ? { why: line.why } : {}), ...(grand ? { grand: true as const } : {}) })
-  const raiders = line.card === 'pirates' || line.card === 'bandits'
+  const raiders = RAID_KINDS.has(line.card)
   const what = line.card === 'quarrel' ? (line.pick === 2 ? 'we stayed out of the quarrel' : `we sided with ${H(line.hero)}`) : c.opts[line.pick]?.name ?? ''
   const bits: string[] = []
   if (line.card === 'quarrel' && line.good !== undefined) bits.push(line.good ? 'The two made up over a drink' : 'Bad blood remains and both feel slighted')
@@ -616,6 +617,8 @@ function card(after: Realm, line: Line<'card'>, viewer: string, H: Hn): string |
   else if (line.good === false) bits.push(raiders ? (line.held !== undefined ? `The palisade broke in wave ${Math.min(3, line.held + 1)}` : 'The raiders got through') : line.card === 'gogak' ? 'We were caught, and Songyang is furious' : 'Luck was not with us')
   if (line.perfect === true) bits.push('We captured their leader')
   if (line.card === 'fishbridge' && line.pick === 0) bits.push('Scouts from Jolbon harried the Dongbuyeo troops by the river')
+  if ((line.card === 'pirates' || line.card === 'bandits') && line.pick === 0) bits.push('Their leader gazed long at the granary, then turned away')
+  if (line.card === 'feudPack' && line.pick === 1 && line.hero !== undefined) bits.push(`${line.name ?? H(line.hero)} has left us and stays in the capital for now`)
   if (line.card === 'exile' && line.hero !== undefined) bits.push(`${H(line.hero)} is now our hero`)
   if (line.grain !== undefined) bits.push(`Grain ${signed(line.grain)}`)
   if (line.iron !== undefined) bits.push(`Iron ${signed(line.iron)}`)

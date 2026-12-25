@@ -1390,6 +1390,7 @@ export function stepEconomy(r: Realm, season: number, fought: ReadonlySet<string
           localGrain += share
         }
         s.grain += grain - localGrain
+        if (f === r.player) r.lastHarvest = grain // 사건 카드의 곡식 값을 재는 자 (events.ts)
         lines.push(blessed > 0 ? { kind: 'harvest', faction: f, grain, blessed } : { kind: 'harvest', faction: f, grain })
       }
     }

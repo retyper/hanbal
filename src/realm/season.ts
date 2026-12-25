@@ -54,13 +54,14 @@ import { sendExpeditions, stepExpeditions } from './expedition.ts'
 import { stepSpirit } from './spirit.ts'
 import { stepMalgalRaid } from './malgal-raid.ts'
 import { goalReach, goalSteps } from './goal.ts'
-import { resolveCard, stepCards } from './events.ts'
+import { resolveCard, stepCards, stepEchoes } from './events.ts'
 import { stepFestival } from './festival.ts'
 import { resolveCourt, stepCourt } from './court.ts'
 import { guardAdjust, guardPick, pathKey } from './council.ts'
 import { PEOPLE_SCALE, migrate } from './migrate.ts'
 import { spreadRumors } from './rumor.ts'
-import { addMen, giveMen, kitOf, scaleKinds, scaleMen, takeMen } from './kit.ts'
+import { addMen, giveMen, kitOf, newArmyId, scaleKinds, scaleMen, takeMen } from './kit.ts'
+export { newArmyId } from './kit.ts'
 import { formParty, joinParty, moveParty, stepParties } from './parties.ts'
 import { battleMerit, seasonMerit } from './drill.ts'
 import { applyTalks } from './woo.ts'
@@ -531,14 +532,6 @@ export function preview(realm: Realm, orders: readonly Order[]): string[] {
     if (contested(r, to, lead.faction) && wardOf(r, to, lead.faction) === null) keys.push(battleKey(to, lead.id))
   }
   return keys
-}
-
-/** 새 군대의 이름 — 나누기 명령이 싣는다. 같은 계절에 여럿 나누면 계획판(planned)에 대고 다시 부른다 */
-export function newArmyId(r: Realm, faction: string): string {
-  for (let i = 1; ; i++) {
-    const id = `a-${faction}-${r.season}-${i}`
-    if (r.armies[id] === undefined) return id
-  }
 }
 
 /** 나누기 (SYSTEMS §4-5) — 규칙에 안 맞으면 아무 일도 없다 */
@@ -2276,6 +2269,7 @@ export function advance(
   // 11 끝 — 새 계절의 사건 카드를 펴고 다음 카드를 뽑아 둔다 · 점괘 (events.ts). 달 시계면 계절의 첫 달에만 (카드는 계절마다 한 장)
   if (isSeasonStart(r)) stepCards(r, lines)
   stepFestival(r) // 11 끝 — 제천 달이면 이번 턴에 제천 대회 카드 (궁궐 3단부터 · 해마다 한 번 · festival.ts)
+  stepEchoes(r, lines) // 11 끝 — 뒷일: 고른 답이 몇 달 뒤 돌아온다 (echoes.ts · 달마다 · 카드 자리가 비었을 때)
   stepCourt(r) // 11 끝 — 사건 카드가 없는 달이면 조정 건의 (계절에 한 번 · court.ts)
   watchBorders(r) // 11 끝 — 우리 고을 이웃은 늘 보인다: 새 턴의 군세를 범위로 (scouts.ts · FOCUS D)
   stepMeet(r, lines, report.season) // 11 끝 — 새 나라는 한 계절에 하나씩 화면에 (discovery.ts · 판의 셈은 그대로)
