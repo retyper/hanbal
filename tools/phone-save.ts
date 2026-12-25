@@ -38,6 +38,13 @@ const cards: Record<string, Card | null> = {
   romance: { kind: 'romance', season: next.season, hero: g.id, hero2: w.id },
   exile: { kind: 'exile', season: next.season, guest: HERO_POOL[3]!.id, from: other },
   fugitive: { kind: 'fugitive', season: next.season, from: other },
+  // 뒷일 (echoes.ts · 형 12-25): 「그때」 한 줄 · 답 셋 · 대사
+  sodothanks: { kind: 'sodoThanks', season: next.season, from: other, guest: HERO_POOL[3]!.id, was: { kind: 'fugitive', pick: 0, season: next.season - 11 } },
+  feudpack: { kind: 'feudPack', season: next.season, hero: g.id, hero2: w.id, was: { kind: 'quarrel', pick: 0, season: next.season - 8, why: 'feast' } },
+  raidagain: { kind: 'raidAgain', season: next.season, node: next.factions[next.player]!.capital, paid: 60, sev: 3, was: { kind: 'bandits', pick: 0, season: next.season - 7 } },
+  weirfull: { kind: 'weirFull', season: next.season, node: next.factions[next.player]!.capital, from: other, was: { kind: 'drought', pick: 1, season: next.season - 13 } },
+  smithbig: { kind: 'smith', season: next.season, node: next.factions[next.player]!.capital, engine: next.factions[next.player]!.capital },
+  bountylend: { kind: 'bounty', season: next.season, from: other },
   none: null,
 }
 next.card = cards[kind] ?? null

@@ -13,16 +13,18 @@ import { GOLDEN_N, POLICIES, goldenA, goldenB, RUNS, RUNS_MONTH } from './battle
 // 12-25 B·C 의 mahan 2 · jumong 1: AI 가 쇠부리터 → 대장간을 큰 고을 차례보다 먼저 짓고(ai.builds · aiSmithyNodes) 쇠땅부터 개척하고 대장간 쇠를 남기는 것 때문에 다시 구웠다
 //   (C mahan 2 의 보고 해시는 들판 싸움 줄의 끝 사람 수를 물러나기 앞에서 재는 것만으로도 바뀐다 · 판 해시는 그대로였다). A · tutorial · 싸움 수는 그대로
 // 12-25 오후 B 의 mahan 2 · jumong 1, C 의 mahan 2: 속국의 계절 공물(jumong 1)과 카드로 들어오는 곡식의 바닥·몫(cardGainMin·cardGoodGrain · mahan 2) 때문에 다시 구웠다 — 그 넷을 0·0·0·0.08 로 돌리면 옛 값과 같다
+// 12-25 저녁 B·C 모두: 사건 카드를 갈아엎었다(뽑는 카드 · 뒷일 · events.ts · echoes.ts). tutorial 은 판에 lastHarvest 칸이 는 것뿐(보고 해시 그대로) ·
+//   cardChance 를 0 으로 하고 lastHarvest · cardSeen 과 점괘 줄(잘못 볼 갈래 목록이 바뀜)을 빼면 여섯 모두 앞의 코드와 같다. A 와 싸움 수는 그대로
 const GOLDEN: Record<string, string> = {
   'A auto': '459e7134 oc[draw:31,lose:56,rout:109,routed:38,win:66] ew[captured:69,draw:31,morale:69,retreat:3,share:116,withdraw:12]',
   'A good': '2b74986 oc[draw:23,lose:28,rout:179,routed:27,win:43] ew[captured:89,draw:23,morale:122,share:50,withdraw:16]',
   'A still': 'c6eeb3a1 oc[draw:41,lose:57,rout:97,routed:28,win:77] ew[captured:13,draw:41,morale:108,share:128,withdraw:10]',
-  'B tutorial 1': '85982252 4bee7af1 ours:2',
-  'B mahan 2': 'bef0d8b9 556c7d1f ours:24',
-  'B jumong 1': '7dae4a8f 437ccc53 ours:7',
-  'C tutorial 1': '523a5745 fe0093ec ours:2',
-  'C mahan 2': '745b8c90 bfd0f9a4 ours:3',
-  'C jumong 1': '2f2c4ca1 761fefe3 ours:4',
+  'B tutorial 1': '13518c34 4bee7af1 ours:2',
+  'B mahan 2': '3776f535 ce858fc4 ours:24',
+  'B jumong 1': 'd842f342 d7fe9a62 ours:7',
+  'C tutorial 1': '66fc970d fe0093ec ours:2',
+  'C mahan 2': 'f10c420f fb816b5b ours:3',
+  'C jumong 1': 'ef4d75ee 219cb838 ours:4',
 }
 
 for (const p of POLICIES) {

@@ -835,7 +835,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .mcard.fulld .rdecide.full { flex: 1; margin: 0; padding: 0; border: 0; background: none; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
 .ap .mcard.fulld .cardc { flex-direction: column; gap: 10px; margin: 0; padding: 12px; border-color: #e0b860; box-shadow: 0 0 0 1px #e0b86033 inset, 0 10px 30px #000a; }
 /* 넓은 창(PC 앱)에서 가로만 꽉 차고 높이가 34vh 에 막혀 그림 가운데 가슴께만 남았다 (형 10-25 해무리) — 그림 비율(3:2)을 지키며 폭을 줄이고 얼굴 쪽을 남긴다 */
-.ap .mcard.fulld .cardc .cimg { width: min(100%, calc(40vh * 1.5)); aspect-ratio: 3 / 2; max-height: none; align-self: center; object-position: center 30%; }
+.ap .mcard.fulld .cardc .cimg { width: min(100%, calc(42vh * 1.5)); aspect-ratio: 3 / 2; max-height: none; align-self: center; object-position: center 30%; }
 .ap .mcard.fulld .cardc .cb { flex: 1; align-self: stretch; width: 100%; min-width: 0; } /* 안의 한 줄 글이 상자를 화면 밖으로 밀었다 (폰 390px · 형 10-29) */ .ap .mcard.fulld .cardc .cask { white-space: normal; overflow: visible; max-width: 100%; } .ap .mcard.fulld .cardc .cb > b { font-size: 18px; } .ap .mcard.fulld .cardc .cb > p { font-size: 15.5px; line-height: 1.45; }
 .ap .mcard.fulld .cardc .copt { padding: 12px 14px; font-size: 16px; border-width: 1.5px; } .ap .mcard.fulld .cardc .copt .cot > span { font-size: 13.5px; }
 .ap .askc .aqh { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; } .ap .askc .aqh b { color: var(--gold); font-size: 13.5px; } .ap .askc .aqh .aqi { width: 26px; height: 26px; object-fit: contain; }
@@ -856,6 +856,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .mcard.fulld .cardc.n3 .copt { min-height: 0; padding: 8px 12px; } .ap .mcard.fulld .cardc.n3 .copt .cof { width: 48px; height: 48px; }
 .ap .mcard.fulld .cardc.n3 .cimg { width: min(100%, calc(26vh * 1.5)); }
 /* 사건 카드 — 자막 두 줄씩 (누르면 다음) · 다 보면 물음 한 줄 */
+.ap .cardc .cthen { flex: none; display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-family: var(--font-body, inherit); font-size: 12.5px; font-weight: 400; letter-spacing: 0; color: #d9cba8; }
+.ap .cardc .cthen img { width: 42px; height: 28px; object-fit: cover; border-radius: 4px; }
 .ap .cardc.story { cursor: var(--cur-ptr, pointer); }
 /* 낮은 가로 화면(폰 눕힘) — 넘겨 보는 사건 카드는 그림 왼쪽 · 자막 오른쪽 (위아래로 쌓으니 「누르면 다음」 줄이 화면 아래로 잘렸다 · 가로 화면 점검 11-22) */
 @media (max-height: 520px) and (min-aspect-ratio: 4/3) {
