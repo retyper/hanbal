@@ -99,7 +99,7 @@ export const CARDS_EN: Readonly<Record<string, string>> = {
   'card.pirates.opt1.name': 'Stand and fight',
   'card.pirates.opt1.does': 'You shoot three waves · stop them all to seize much iron; a breach costs homes and grain (less the longer you hold) · harbor hero Might adds draw, Alert adds palisade',
   'card.pirates.opt2.name': 'Leave it to a hero',
-  'card.pirates.opt2.does': 'Win and seize their iron; lose and give up homes and grain · the harbor hero and Alert raise the odds',
+  'card.pirates.opt2.does': 'Win and seize their iron; lose and give up homes and grain · your hero with the highest Might goes · Might and the harbor Alert raise the odds',
 
   'card.bandits.name': 'Bandits',
   'card.bandits.line': 'A band of bandits has its eye on {n}.',
@@ -111,7 +111,7 @@ export const CARDS_EN: Readonly<Record<string, string>> = {
   'card.bandits.opt1.name': 'Stand and fight',
   'card.bandits.opt1.does': 'You shoot three waves · a shield breaks after two hits · stop them all for much iron (double if no palisade falls) · a breach costs homes and grain · Might adds draw, Alert adds palisade',
   'card.bandits.opt2.name': 'Leave it to a hero',
-  'card.bandits.opt2.does': 'Win and seize their iron; lose and give up homes and grain · the village hero and Alert raise the odds',
+  'card.bandits.opt2.does': 'Win and seize their iron; lose and give up homes and grain · your hero with the highest Might goes · Might and the village Alert raise the odds',
 
   'card.whale.name': 'Beached Whale',
   'card.whale.line': 'A great whale has washed ashore at {n}.',
@@ -304,7 +304,7 @@ export const CARDS_EN: Readonly<Record<string, string>> = {
   'card.sodoBrother.opt1.name': 'Stand and fight',
   'card.sodoBrother.opt1.does': 'You shoot three waves · stop them all for much iron · a breach costs homes and grain (less the longer you hold) · Might adds draw, Alert adds palisade',
   'card.sodoBrother.opt2.name': 'Leave it to a hero',
-  'card.sodoBrother.opt2.does': 'Win and seize their iron; lose and give up homes and grain · the village hero and Alert raise the odds',
+  'card.sodoBrother.opt2.does': 'Win and seize their iron; lose and give up homes and grain · your hero with the highest Might goes · Might and the village Alert raise the odds',
 
   'card.feudMend.name': 'Bad Blood Mended',
   'card.feudMend.line': 'On the night the battle ended, {b} went to {a} with a jar of wine.',
@@ -336,7 +336,7 @@ export const CARDS_EN: Readonly<Record<string, string>> = {
   'card.raidAgain.opt1.name': 'Stand and fight',
   'card.raidAgain.opt1.does': 'You shoot three waves · stop them all to win back your first payment and much iron · a breach costs homes and grain (less the longer you hold) · Might adds draw, Alert adds palisade',
   'card.raidAgain.opt2.name': 'Leave it to a hero',
-  'card.raidAgain.opt2.does': 'Win to get your first payment back and seize iron; lose and give up homes and grain · the town hero and Alert raise the odds',
+  'card.raidAgain.opt2.does': 'Win to get your first payment back and seize iron; lose and give up homes and grain · your hero with the highest Might goes · Might and the town Alert raise the odds',
 
   'card.raidChief.name': "The Captive Leader's Plea",
   'card.raidChief.line': 'The raider leader in our prison asks to see you.',

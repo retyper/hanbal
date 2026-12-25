@@ -160,3 +160,25 @@ describe('싸움 결과 판의 셈 — 검수 지적 다섯', () => {
     assert.equal(T.rows.some((x) => x.id === 'kills' || x.id === 'lost'), false)
   })
 })
+
+describe('달아난 적은 벌점이 아니다 (형 12-26 「2600명 도망간 건 나보고 어쩌라고 C」)', () => {
+  const rank = (outcome: Battle['outcome'], men: NonNullable<Battle['men']>): { rank: string | null; why?: string } => {
+    const { prev, next, me, foe, node } = setup(500, 40)
+    const t = tallyOf(prev, next, [battle({ node, outcome, defender: foe, atkFaction: me, men })], me)[0]!
+    return { rank: t.rank, ...(t.why !== undefined ? { why: t.why } : {}) }
+  }
+  it('대승: 적의 열에 하나만 쓰러뜨리고 나머지가 달아나도, 우리가 거의 안 잃었으면 S', () => {
+    const r = rank('rout', { a0: 1200, a1: 1160, d0: 3000, d1: 2695 })
+    assert.equal(r.rank, 'S')
+    assert.equal(r.why, undefined)
+  })
+  it('대승이라도 우리 군사를 많이 잃으면 한 칸 내려간다', () => {
+    assert.equal(rank('rout', { a0: 1200, a1: 780, d0: 3000, d1: 2695 }).rank, 'A')
+  })
+  it('그냥 이긴 판은 쓰러뜨린 몫으로 갈린다', () => {
+    const few = rank('win', { a0: 1200, a1: 1160, d0: 3000, d1: 2850 }), many = rank('win', { a0: 1200, a1: 1160, d0: 3000, d1: 2000 })
+    assert.equal(few.rank, 'C')
+    assert.ok(few.why !== undefined && /\d/.test(few.why), few.why ?? "")
+    assert.equal(many.rank, 'S')
+  })
+})

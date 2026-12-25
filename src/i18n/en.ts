@@ -2438,7 +2438,7 @@ export const en: Partial<Record<Key, string>> = {
   'gn.newv': 'A new village stands',
   'bt.kills': 'Enemies Defeated', 'bt.lost': 'Our Losses', 'bt.captives': 'Captured', 'bt.rounds': 'Rounds', 'bt.take': 'Town Captured', 'bt.specials': 'New Local Goods',
   'bt.grain': 'Spoils: Grain', 'bt.iron': 'Spoils: Iron', 'bt.underdog': 'Against the Odds', 'bt.underdogWon': 'Tide Turned',
-  'bt.whyKill': 'Lowered by {n} enemies who got away', 'bt.whyKeep': 'Lowered by {n} losses on our side', 'bt.whyFast': 'Lowered by a long fight ({n} rounds)',
+  'bt.whyKill': 'Lowered: only {n} enemies were struck down', 'bt.whyKeep': 'Lowered by {n} losses on our side', 'bt.whyFast': 'Lowered by a long fight ({n} rounds)',
   'bt.whyAsk': 'Why {rank}?',
   'bt.praiseBoth': 'Won against the odds. Generals captured: {n}', 'bt.praiseUnderdog': 'Won against the odds', 'bt.praiseCaught': 'Generals captured: {n}',
   'bt.praiseTook': '{place} is ours', 'bt.praiseHeld': '{place} held firm', 'bt.praiseKill': '{n} enemies defeated',

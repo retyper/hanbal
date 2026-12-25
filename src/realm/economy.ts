@@ -1170,6 +1170,12 @@ function ironPer(to: Equip): number {
   return to === 'bronze' ? R.armIronBronze : to === 'ironTip' ? R.armIronTip : to === 'iron' ? R.armIronIron : Infinity
 }
 
+/** 그 단계로 올리는 채비 곡식 (한 사람당) — 단계가 높을수록 많이 든다 (형 12-26 「수천 명 철제 강화에 드는 것이 너무 적다」) */
+function grainPer(to: Equip): number {
+  const R = P.realm
+  return to === 'bronze' ? R.armGrainBronze : to === 'ironTip' ? R.armGrainTip : to === 'iron' ? R.armGrainIron : 0
+}
+
 /** 군대를 한 번에 올릴 수 있는 단계 — 낮은 것부터 */
 const RAISE_TO = ['bronze', 'ironTip', 'iron'] as const
 
@@ -1186,13 +1192,14 @@ export function raiseCost(r: Realm, army: string, to: Equip): { iron: number; gr
   const a = r.armies[army]
   if (a === undefined || a.march !== null || r.nodes[a.at]?.owner !== a.faction || !(RAISE_TO as readonly Equip[]).includes(to)) return null
   let iron = 0
+  let grain = 0
   let n = 0
   for (const x of belowTier(a, to)) {
-    for (const t of RAISE_TO) if (TIERS.indexOf(t) > TIERS.indexOf(x.from) && TIERS.indexOf(t) <= TIERS.indexOf(to)) iron += x.n * ironPer(t)
+    for (const t of RAISE_TO) if (TIERS.indexOf(t) > TIERS.indexOf(x.from) && TIERS.indexOf(t) <= TIERS.indexOf(to)) { iron += x.n * ironPer(t); grain += x.n * grainPer(t) }
     n += x.n
   }
   if (n <= 0) return null
-  return { iron: Math.ceil(iron * armCut(r, a.faction)), grain: Math.ceil(n * P.realm.armGrain), to, n }
+  return { iron: Math.ceil(iron * armCut(r, a.faction)), grain: Math.ceil(grain), to, n }
 }
 
 /** 지금 창고로 올릴 수 있는 가장 높은 단계 — 없으면 null (군대 판의 단추 하나가 이것을 고른다) */
@@ -1216,7 +1223,7 @@ function kindStep(a: Army, kind: UnitKind): { from: Equip; to: Equip; n: number 
  * 무장 올리기의 값 — 제 고을에 쉬는 군대만 (형: "창병 궁수 방패병 다르지 않나").
  *   unit 을 주면: 그 병종 가운데 가장 낮은 무장을 든 사람들만 한 단계. `n` 은 그 사람 수, `from`→`to`.
  *   unit 이 없으면: 병종마다 그렇게 (옛 단추). `to` 는 가장 낮은 무장이 오를 단계.
- * 철 = 사람 × 오를 단계의 철, 곡식 = 사람 × armGrain. 올릴 것이 없거나 행군 중이거나 남의 땅이면 null.
+ * 철 = 사람 × 오를 단계의 철, 곡식 = 사람 × 오를 단계의 채비 곡식. 올릴 것이 없거나 행군 중이거나 남의 땅이면 null.
  * 창고가 모자라도 값은 낸다 (화면이 회색으로 보인다)
  */
 export function armCost(r: Realm, army: string, unit?: UnitKind): { iron: number; grain: number; to: Equip; from: Equip; n: number; unit?: UnitKind } | null {
@@ -1224,19 +1231,21 @@ export function armCost(r: Realm, army: string, unit?: UnitKind): { iron: number
   if (a === undefined || a.march !== null || r.nodes[a.at]?.owner !== a.faction) return null
   const kinds = unit !== undefined ? [unit] : (Object.keys(a.mix) as UnitKind[]).filter((k) => (a.mix[k] ?? 0) > 0).sort()
   let iron = 0
+  let grain = 0
   let n = 0
   let low: { from: Equip; to: Equip } | null = null
   for (const k of kinds) {
     const s = kindStep(a, k)
     if (s === null || s.n <= 0) continue
     iron += s.n * ironPer(s.to)
+    grain += s.n * grainPer(s.to)
     n += s.n
     if (low === null || TIERS.indexOf(s.from) < TIERS.indexOf(low.from)) low = { from: s.from, to: s.to }
   }
   if (low === null || n <= 0) return null
   // 쇠 다루기(땅) · 대장간(works.ts) — 무장을 올리는 쇠가 덜 든다
   iron *= armCut(r, a.faction)
-  const out = { iron: Math.ceil(iron), grain: Math.ceil(n * P.realm.armGrain), to: low.to, from: low.from, n }
+  const out = { iron: Math.ceil(iron), grain: Math.ceil(grain), to: low.to, from: low.from, n }
   return unit !== undefined ? { ...out, unit } : out
 }
 

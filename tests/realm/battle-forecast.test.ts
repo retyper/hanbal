@@ -71,11 +71,11 @@ describe('싸우기 전의 셈', () => {
     const hero = Object.values(prev.heroes).find((h) => h.faction === me)!.id
     const node = Object.keys(prev.nodes)[0]!
     const line = { kind: 'battle', node, attacker: 'a-new', allies: [], atkFaction: me, defender: foe, outcome: 'win', pincer: false, ambush: 'none', p: 0.6, captured: null, killed: null, militia: 0,
-      men: { a0: 100, a1: 90, d0: 100, d1: 80 }, start: { men: [100, 100], heroes: [hero, null] } } as unknown as ReportLine
+      men: { a0: 100, a1: 60, d0: 100, d1: 95 }, start: { men: [100, 100], heroes: [hero, null] } } as unknown as ReportLine
     const T = tallyOf(prev, structuredClone(prev), [line], me)[0]!
     assert.equal(T.hero, hero)
     assert.equal(T.rank, 'C')
-    assert.match(T.why ?? '', /놓친|got away/)
+    assert.match(T.why ?? '', /뿐이라|only/) // 그냥 이긴 판에서 적을 거의 못 쓰러뜨렸다 (달아난 적은 벌점이 아니다 · 형 12-26)
   })
 })
 

@@ -16,16 +16,17 @@ import { GOLDEN_N, POLICIES, goldenA, goldenB, RUNS, RUNS_MONTH } from './battle
 // 12-25 저녁 B·C 모두: 사건 카드를 갈아엎었다(뽑는 카드 · 뒷일 · events.ts · echoes.ts). tutorial 은 판에 lastHarvest 칸이 는 것뿐(보고 해시 그대로) ·
 //   cardChance 를 0 으로 하고 lastHarvest · cardSeen 과 점괘 줄(잘못 볼 갈래 목록이 바뀜)을 빼면 여섯 모두 앞의 코드와 같다. A 와 싸움 수는 그대로
 // 12-25 밤 B 셋 · C 의 tutorial 1 · jumong 1 의 보고 해시만: 전장에 넘기는 편에 무장(arms · iron — field-command.armsOf)이 실려서 다시 구웠다. 그 넘기기를 끄면 아홉 다 옛 값과 같다. 판 해시와 싸움 수는 그대로
+// 12-26 B·C 모두: 무장 올리기 값(쇠 0.03·0.06·0.12 · 단계마다 채비 곡식 0.05·0.1·0.2 — AI 도 같은 값을 낸다)과 도적을 장수에게 맡기는 확률(무예 으뜸 · cardPirateOk 0.45) 때문에 다시 구웠다. A 와 싸움 수는 그대로인지 아래 값으로 본다
 const GOLDEN: Record<string, string> = {
   'A auto': '459e7134 oc[draw:31,lose:56,rout:109,routed:38,win:66] ew[captured:69,draw:31,morale:69,retreat:3,share:116,withdraw:12]',
   'A good': '2b74986 oc[draw:23,lose:28,rout:179,routed:27,win:43] ew[captured:89,draw:23,morale:122,share:50,withdraw:16]',
   'A still': 'c6eeb3a1 oc[draw:41,lose:57,rout:97,routed:28,win:77] ew[captured:13,draw:41,morale:108,share:128,withdraw:10]',
-  'B tutorial 1': '13518c34 c66317f4 ours:2',
-  'B mahan 2': '3776f535 504d7442 ours:24',
-  'B jumong 1': 'd842f342 de7580c4 ours:7',
-  'C tutorial 1': '66fc970d 87c555be ours:2',
-  'C mahan 2': 'f10c420f fb816b5b ours:3',
-  'C jumong 1': 'ef4d75ee e46d3ed6 ours:4',
+  'B tutorial 1': '9e8a63b9 dfb1ee6 ours:2',
+  'B mahan 2': '143d6201 18614058 ours:24',
+  'B jumong 1': 'e80d8fab a147b241 ours:7',
+  'C tutorial 1': '925b975d f9876372 ours:2',
+  'C mahan 2': '2a9e5b36 ddb93315 ours:3',
+  'C jumong 1': '6c320d02 4974a69e ours:4',
 }
 
 for (const p of POLICIES) {

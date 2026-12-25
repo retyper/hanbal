@@ -44,7 +44,7 @@ import { chapterOfRegion, chapterTag } from '../../realm/data/campaign.ts'
 import { knownOf, knows, met } from '../../realm/discovery.ts'
 import { GRADE_COLOR, GRADE_NAME, TRAIT } from '../../realm/data/traits.ts'
 import { CARDS, RAID_KINDS, cardFallback, cardInfo, cardPicks, isSeaRaid } from '../../realm/data/cards.ts'
-import { cardPreview, pirateMission, type CardFx } from '../../realm/events.ts'
+import { cardPreview, pirateMission, raidSender, type CardFx } from '../../realm/events.ts'
 import { echoIdOf } from '../../realm/echoes.ts'
 import { festName, festMonth, festNextIn } from '../../realm/festival.ts'
 import { mountDuel, type DuelSide } from '../../duel/view.ts'
@@ -1137,6 +1137,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   let pinRung = ''
   /** 거둔 소리를 낸 보고 — 같은 달 보고로 지도를 다시 그려도 한 번만 */
   let haulRung = -1
+  /** 경험치·레벨 소리를 이미 낸 달 — 같은 보고를 다시 그려도 한 번만 */
+  let gainRung = -1
   /** 뾰로로롱 — 방울을 점점 높게 셋 (형 11-05: "소리가 들려도 되고 · 뾰로로롱") */
   function pinChime(): void {
     P.realm.pinChimeRates.forEach((rate, i) => window.setTimeout(() => ding(snd('tap_bell'), P.realm.pinChimeVol, rate), i * P.realm.pinChimeGapMs))
@@ -3990,7 +3992,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       // 그 답이 어느 장수 쪽인지 — 답 이름에 먼저 나오는 장수의 얼굴을 곁에 (형 10-25: "누구 편 든다 할 때 장수들 얼굴 이미지도 있어야")
       const ia = o.name.indexOf('{a}')
       const ib = o.name.indexOf('{b}')
-      const who = ia >= 0 && (ib < 0 || ia < ib) ? c.hero : ib >= 0 ? c.hero2 : undefined
+      // 도적을 장수에게 맡긴다 — 나설 장수(무예 으뜸)의 얼굴을 곁에 (형 12-26)
+      const who = !grand && i === 2 && RAID_KINDS.has(c.kind) ? raidSender(r)?.id : ia >= 0 && (ib < 0 || ia < ib) ? c.hero : ib >= 0 ? c.hero2 : undefined
       const face = grand && o.icon !== undefined ? icon(o.icon, 'cof cofi') : who != null && r.heroes[who] !== undefined ? bust(r.heroes[who], 'cof') : guest !== undefined && i === 0 ? bust(guest, 'cof') : ''
       // 얻고 잃는 것 — 아이콘·숫자로. 굴리는 답이면 % 와 「이루면 · 어긋나면」 (ODDS: 사건 카드의 답은 % + 갈래마다 아이콘·숫자)
       // 바다도적 막기 — 쏜 뒤에는 그 결과(막은 물결 수)를 그대로 보이고, 다른 답은 잠긴다 (SNIPE §0-9)
@@ -8926,6 +8929,14 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const wfx = box.querySelector<HTMLElement>('.front-end .winfx:not(.lose)')
       if (wfx !== null) window.setTimeout(() => buzz(WIN_BUZZ), fastNext ? 0 : Number.parseFloat(wfx.style.getPropertyValue('--wd')) * 1000)
       // 「승리」·「패배」가 박히는 그 순간에 뿔나팔·패배 소리 — 전엔 끝 음악(조용한 곡)이 서서히 올라올 뿐이라 이긴 줄 몰랐다 (형 10-25: "승리했을 때 소리가 제대로 나오는지 의문")
+      // 장수 경험치 막대가 차오르는 소리(방울이 점점 높게) · 레벨이 오르면 거문고 한 번 (형 12-26 「경험치 오를 때 상승하는 소리, 렙업 소리 없음」)
+      const gainEl = box.querySelector<HTMLElement>('.rgain')
+      if (gainEl !== null && !fastNext && gainRung !== r.season) {
+        gainRung = r.season
+        const G = P.realm, at0 = (Number.parseFloat(gainEl.style.getPropertyValue('--t')) || 0) + G.xpSoundAt
+        for (let i = 0; i < G.xpTicks; i++) ding(snd('tap_bell'), G.xpTickVol, G.xpTickRate + i * G.xpTickRateUp, 0, at0 + i * G.xpTickGap)
+        if (gainEl.querySelector('.rgc.up') !== null) ding(snd('dex_new'), G.levelUpVol, G.levelUpRate, 0, at0 + G.xpTicks * G.xpTickGap)
+      }
       const endFx = box.querySelector<HTMLElement>('.front-end .winfx')
       if (endFx !== null && !fastNext) {
         const lose = endFx.classList.contains('lose')

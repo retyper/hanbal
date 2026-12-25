@@ -113,11 +113,16 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     if (!good && lostIron > 0) rows.push({ id: 'robbedIron', icon: GOOD_ICON.iron, label: tr('bt.robbedIron'), value: lostIron, sign: '-', tone: 'bad' })
     // 종합 평가 — 지킨 몫 · 꺾은 몫 · 빠르기 · 사로잡기 · 열세
     let score = 0
+    // 꺾은 몫 — 적은 사기가 꺾이면 달아난다. 달아난 적은 유저가 어쩔 수 없으니 벌점이 아니다 (형 12-26 「2600명 도망간 건 나보고 어쩌라고 C」):
+    // 적군을 무너뜨린 대승은 다 받고, 그냥 이긴 판은 처음 적의 tallyKillFull 만큼 쓰러뜨리면 다 받는다.
+    // 지킨 몫 — 우리 군사의 tallyKeepFull 을 잃으면 0 (항복병이 붙어 끝 수가 처음보다 클 수 있다)
+    const killShare = theirs === null || theirs[0] <= 0 ? 0 : great ? 1 : Math.min(1, kills / Math.max(1, theirs[0] * R.tallyKillFull))
+    const keepShare = ours === null || ours[0] <= 0 ? 0 : Math.max(0, Math.min(1, 1 - (1 - ours[1] / ours[0]) / Math.max(0.01, R.tallyKeepFull)))
     // 실시간 전장은 합을 세지 않는다 → 빨리 끝낸 몫을 꺾은 적·지킨 군사에 나눠 싣는다. 그대로 두면 만점이 S 기준에 못 미친다 (12-25)
     const noRounds = rounds > 0 ? 1 : (R.tallyKeep + R.tallyKill + R.tallyFast) / Math.max(1, R.tallyKeep + R.tallyKill)
     if (good) {
-      if (ours !== null && ours[0] > 0) score += noRounds * R.tallyKeep * Math.min(1, ours[1] / ours[0]) // 항복병이 붙어 끝 수가 처음보다 클 수 있다
-      if (theirs !== null && theirs[0] > 0) score += noRounds * R.tallyKill * Math.min(1, kills / theirs[0])
+      if (ours !== null && ours[0] > 0) score += noRounds * R.tallyKeep * keepShare
+      if (theirs !== null && theirs[0] > 0) score += noRounds * R.tallyKill * killShare
       if (rounds > 0) score += R.tallyFast * Math.min(1, Math.max(0, (R.tallySlowRounds - rounds) / Math.max(1, R.tallySlowRounds - R.tallyFastRounds)))
       score += R.tallyCapture * caught.length
       if (underdog) score += R.tallyUnderdog
@@ -130,8 +135,8 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     // 등급의 까닭 — 못 받은 점수 가운데 가장 큰 것 하나만 말한다 (12-25 · C 가 왜 C 인지 안 보였다)
     const off: Array<readonly [number, string]> = []
     if (rank !== null && rank !== 'S') {
-      if (theirs !== null && theirs[0] > 0) off.push([noRounds * R.tallyKill * (1 - Math.min(1, kills / theirs[0])), tr('bt.whyKill', { n: theirs[1] })])
-      if (ours !== null && ours[0] > 0) off.push([noRounds * R.tallyKeep * (1 - Math.min(1, ours[1] / ours[0])), tr('bt.whyKeep', { n: lost })])
+      if (theirs !== null && theirs[0] > 0) off.push([noRounds * R.tallyKill * (1 - killShare), tr('bt.whyKill', { n: shownMen(kills) })])
+      if (ours !== null && ours[0] > 0) off.push([noRounds * R.tallyKeep * (1 - keepShare), tr('bt.whyKeep', { n: shownMen(lost) })])
       if (rounds > 0) off.push([R.tallyFast * Math.min(1, Math.max(0, (rounds - R.tallyFastRounds) / Math.max(1, R.tallySlowRounds - R.tallyFastRounds))), tr('bt.whyFast', { n: rounds })])
     }
     const worst = off.sort((x, y) => y[0] - x[0])[0]
@@ -255,7 +260,7 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
       if (s === undefined) {
         stage.replaceChildren()
         stage.classList.add('done')
-        if (T.rank !== null) stage.innerHTML = `<div class="btl-rank fin"><img src="${host.art}ui/badge/won-${MEDAL[T.rank]}.png" alt=""><b>${T.rank}</b><span class="btl-why">${esc(T.praise ?? tr('bt.rank'))}</span>${T.why !== undefined ? `<button class="btl-ask">${tr('bt.whyAsk', { rank: T.rank })} ›</button>` : ''}</div>`
+        if (T.rank !== null) stage.innerHTML = `<div class="btl-rank fin"><img src="${host.art}ui/badge/won-${MEDAL[T.rank]}.png" alt=""><b>${T.rank}</b><span class="btl-why">${esc(T.praise ?? tr('bt.rank'))}</span>${T.why !== undefined ? `<u class="btl-ask">${tr('bt.whyAsk', { rank: T.rank })} ›</u>` : ''}</div>`
         else stage.innerHTML = `<div class="btl-word">${esc(T.word)}</div>` // 진 판 — 빈 틀로 끝나지 않게 결과 글자가 내려앉는다
         go.hidden = false
         return
@@ -385,11 +390,11 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
 export const TALLY_CSS = `
 .ap .btly { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; background: #06080bee; cursor: var(--cur-p, pointer); overflow: hidden; }
 .ap .btly .btl-in { position: relative; isolation: isolate; width: min(94vw, 168dvh, 1500px); height: min(94dvh, 820px); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px 14px; }
-.ap .btly .btl-hd { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px; padding: 0 4px; animation: btl-hd .35s cubic-bezier(.2,1.4,.4,1) both; }
+.ap .btly .btl-hd { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 0 4px; animation: btl-hd .35s cubic-bezier(.2,1.4,.4,1) both; }
 .ap .btly .btl-hd b { font-family: var(--display); font-weight: 400; font-size: clamp(26px, 8dvh, 72px); color: var(--gold); letter-spacing: 3px; text-shadow: 0 2px 0 #000, 0 0 18px #c99a3a66; }
 .ap .btly.lose .btl-hd b { color: #b9c0c8; text-shadow: 0 2px 0 #000; }
 .ap .btly .btl-hd span { font-size: clamp(14px, 4dvh, 34px); color: #e6d6b4; }
-.ap .btly .btl-stage { position: relative; grid-column: 1; grid-row: 2; display: grid; place-items: center; min-height: 0; background: url(__ART__ui/frame-panel.png) center / 100% 100% no-repeat; padding: 9% 12%; }
+.ap .btly .btl-stage { position: relative; container-type: size; grid-column: 1; grid-row: 2; display: grid; place-items: center; min-height: 0; background: url(__ART__ui/frame-panel.png) center / 100% 100% no-repeat; padding: 9% 12%; }
 /* 액자 구멍(그림의 14% · 26.5%)에 그 싸움의 장면을 어둡게 — 검은 네모가 따로 떠 보였다 (12-25) */
 .ap .btly .btl-stage::before { content: ''; position: absolute; inset: 26.2% 13.7%; background: linear-gradient(#0b0906a6, #0b0906a6), var(--sc) center 35% / cover no-repeat, #0b0906; pointer-events: none; }
 .ap .btly .btl-stage > * { position: relative; }
@@ -405,6 +410,12 @@ export const TALLY_CSS = `
 .ap .btly .btl-rank { position: relative; display: grid; justify-items: center; animation: btl-slam .42s cubic-bezier(.2,1.6,.3,1) both; }
 .ap .btly .btl-rank.fin { animation: none; }
 .ap .btly .btl-rank img { width: clamp(84px, 34dvh, 300px); height: clamp(84px, 34dvh, 300px); object-fit: contain; }
+/* 다 끝난 모습 — 메달 · 칭찬 한 줄 · 까닭 단추가 액자 구멍(액자 높이의 47.6%) 안에 든다. 메달이 액자 위로 솟고 글이 테두리에 걸렸다 (형 12-26) */
+.ap .btly .btl-rank.fin { align-content: center; gap: 0; }
+.ap .btly .btl-rank.fin img { width: 34cqh; height: 34cqh; }
+.ap .btly .btl-rank.fin b { top: 6.5cqh; font-size: 16cqh; }
+.ap .btly .btl-rank.fin .btl-why { margin-top: -2cqh; font-size: clamp(11px, 4.2cqh, 24px); line-height: 1.2; max-width: 64cqw; }
+.ap .btly .btl-rank.fin .btl-ask { min-height: 0; padding-top: .6cqh; font-size: clamp(11px, 3.8cqh, 22px); line-height: 1.2; }
 .ap .btly .btl-rank b { position: absolute; top: 20%; font-family: var(--display); font-weight: 400; font-size: clamp(34px, 15dvh, 130px); line-height: 1; color: #fff7dc; text-shadow: 0 3px 0 #000, 0 0 14px #000; }
 .ap .btly .btl-rank span { margin-top: -6%; font-size: clamp(12px, 3.6dvh, 28px); color: #e6d6b4; letter-spacing: .14em; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 .ap .btly .btl-rank .btl-why { font-size: clamp(12px, 3dvh, 24px); letter-spacing: 0; text-align: center; word-break: keep-all; text-wrap: balance; color: #ffe08a; }
@@ -413,8 +424,8 @@ export const TALLY_CSS = `
 .ap .btly .btl-rank .btl-ask { min-height: 36px; border: 0; background: none; padding: 0 12px; font: 400 clamp(12px, 3dvh, 24px) / 1.2 var(--serif); color: #cbbd9c; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 3px #000; cursor: inherit; }
 .ap .btly .btl-word { font-family: var(--display); font-size: clamp(40px, 20dvh, 150px); line-height: 1; letter-spacing: .12em; color: #aab1b9; text-shadow: 0 3px 0 #000; animation: btl-sink .7s ease-out both; }
 .ap .btly.btl-lead .btl-in { grid-template-columns: minmax(0, .62fr) minmax(0, 1.2fr) minmax(0, 1fr); }
-.ap .btly.btl-lead .btl-stage, .ap .btly.btl-lead .btl-bank { grid-column: 2; } .ap .btly.btl-lead .btl-list, .ap .btly.btl-lead .btl-go { grid-column: 3; }
-.ap .btly .btl-face { position: relative; grid-column: 1; grid-row: 2 / 4; min-height: 0; overflow: hidden; border-radius: 6px; animation: btl-row .45s ease-out both; }
+.ap .btly.btl-lead .btl-stage { grid-column: 2; } .ap .btly.btl-lead .btl-bank { grid-column: 1 / 3; justify-content: center; } .ap .btly.btl-lead .btl-list, .ap .btly.btl-lead .btl-go { grid-column: 3; }
+.ap .btly .btl-face { position: relative; grid-column: 1; grid-row: 2; min-height: 0; overflow: hidden; border-radius: 6px; animation: btl-row .45s ease-out both; }
 .ap .btly .btl-face > * { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; }
 .ap .btly.lose .btl-face > img { filter: grayscale(.7) brightness(.7); }
 .ap .btly.lose .btl-face.vid::after { content: ''; position: absolute; inset: 0; background: #2e3238; opacity: .55; pointer-events: none; } /* 도는 영상에는 filter 를 걸지 않는다 (매 장 다시 거른다) — 어두운 잿빛 덮개 한 겹으로 같은 느낌 */

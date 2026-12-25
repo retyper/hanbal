@@ -41,14 +41,29 @@ describe('사건 카드 고침', () => {
     const p = cardPreview(r0(), card('mentor', { hero: 'chief', hero2: 'us-1' }), 1)!
     assert.deepEqual(p.sure.ties, [['chief', 'us-1', P.realm.cardMentorTie]])
   })
-  it('F10 바다 도적 · 장수에게 맡긴다 — 포구를 맡은 장수가 있으면 가망이 오른다', () => {
+  it('F10 바다 도적 · 장수에게 맡긴다 — 우리 장수 가운데 무예 으뜸이 나서고, 무예가 높을수록 확률이 오른다 (형 12-26)', () => {
     const r = r0()
     const port = 'our-north'
-    const a = cardPreview(r, card('pirates', { node: port }), 2)!.chance!
+    const ours = Object.values(r.heroes).filter((h) => h.faction === 'us' && h.status === 'free')
+    for (const h of ours) h.mu = 5
+    const base = cardPreview(r, card('pirates', { node: port }), 2)!
+    assert.equal(base.chance, P.realm.cardPirateOk, '무예가 바탕(5)이면 바탕 확률')
+    r.heroes['us-1']!.mu = 8
+    const a = cardPreview(r, card('pirates', { node: port }), 2)!
+    assert.equal(a.hero, 'us-1', '나서는 이는 무예 으뜸')
+    assert.ok(Math.abs(a.chance! - (P.realm.cardPirateOk + 3 * P.realm.cardPirateMuStep)) < 1e-9, `${a.chance}`)
+    // 포구를 맡았는지는 상관없다 — 어디 있든 으뜸이 간다
     r.heroes['us-1']!.post = port
     r.heroes['us-1']!.at = port
-    const b = cardPreview(r, card('pirates', { node: port }), 2)!.chance!
-    assert.ok(b > a, `${a} → ${b}`)
+    assert.equal(cardPreview(r, card('pirates', { node: port }), 2)!.chance, a.chance)
+    // 사로잡혔으면 못 나선다 — 다음 으뜸이
+    r.heroes['us-1']!.status = 'captive'
+    const c = cardPreview(r, card('pirates', { node: port }), 2)!
+    assert.notEqual(c.hero, 'us-1')
+    assert.ok(c.chance! < a.chance!)
+    // 끝은 cardPirateMax
+    for (const h of ours) { h.status = 'free'; h.mu = 30 }
+    assert.equal(cardPreview(r, card('pirates', { node: port }), 2)!.chance, P.realm.cardPirateMax)
   })
   it('F11 사신의 선물 · 크게 답례 — 나가는 곡식은 곳간을 넘지 않는다', () => {
     const r = r0()

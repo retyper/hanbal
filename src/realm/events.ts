@@ -352,6 +352,18 @@ export function pirateLossMul(held: number): number {
   return Math.max(0, 1 - Math.max(0, Math.floor(held)) * P.realm.cardPirateHoldCut)
 }
 
+/**
+ * 도적을 맡길 때 나서는 장수 — 우리 장수 가운데 무예가 가장 높은 이 (형 12-26 「가장 확률 높은 장수 보내야」).
+ * 사로잡혔거나 자리를 비운(사신·원정) 이는 못 나선다. 같으면 id 차례 (결정론)
+ */
+export function raidSender(r: Realm): Hero | null {
+  const f = r.player
+  if (f === undefined) return null
+  return Object.values(r.heroes)
+    .filter((h) => h.faction === f && h.status === 'free' && !(h.awayUntil !== undefined && h.awayUntil >= r.season))
+    .sort((a, b) => b.mu - a.mu || (a.id < b.id ? -1 : 1))[0] ?? null
+}
+
 /** 바다도적 막기에 넘길 것 — 시드(계절·포구) · 포구 장수의 무예 · 포구 경계 · 세기 (판 쪽 src/pirate/waves.ts 가 목책·근력으로 바꾼다) */
 export function pirateMission(r: Realm, c: Card): { seed: number; mu: number; watch: number; sev: number } {
   const node = c.node ?? ''
@@ -395,8 +407,10 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
       if (held === undefined) return { sure: {}, hand: true, win, lose: lose(0) }
       return held >= 3 ? { sure: perfect === true ? grand : win, good: true } : { sure: lose(held), good: false }
     }
-    // 장수에게 맡긴다 — 옛 굴림 그대로: 포구를 맡은 장수와 경계가 이길 가망을 올린다 (위원회 11-04 F10 · 통제 원칙)
-    return { sure: {}, chance: Math.min(R.cardPirateMax, ok(R.cardPirateOk) + (postHero(r, c.node!) !== null ? R.cardPirateChief : 0) + (r.watch[c.node!]?.alert ?? 0) * R.cardPirateWatch), die: 'fight', win: loot(1), lose: { hurt: hurt([c.node!], R.cardPirateHit), grain: cost(R.cardPirateLoss) } }
+    // 장수에게 맡긴다 — 무예가 가장 높은 우리 장수가 나선다: 그 무예와 고을의 경계가 이길 확률을 올린다 (형 12-26 · 옛: 그 고을을 맡은 장수가 있으면 +15%p 뿐이라 늘 45% 언저리였다)
+    const sender = raidSender(r)
+    const byMu = sender === null ? 0 : Math.max(0, sender.mu - R.cardPirateMuBase) * R.cardPirateMuStep
+    return { sure: {}, chance: Math.min(R.cardPirateMax, ok(R.cardPirateOk) + byMu + (r.watch[c.node!]?.alert ?? 0) * R.cardPirateWatch), die: 'fight', win: loot(1), lose: { hurt: hurt([c.node!], R.cardPirateHit), grain: cost(R.cardPirateLoss) }, ...(sender !== null ? { hero: sender.id } : {}) }
   }
   switch (c.kind) {
     case 'drought':

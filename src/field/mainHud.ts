@@ -147,8 +147,10 @@ body.fd-campend #field.fd-ending::before{background:radial-gradient(ellipse at 5
 /* 어두워졌다가 승패가 보이는 동안 머물고 다시 밝아진다 — 계속 어두우면 끝난 판을 못 본다 (형 11-30) */
 body.fd-campend #fd-end>div{background:none;border:0;padding:0}
 body.fd-campend #fd-end :is(.l1,.l2,.st,.cz){display:none}
-/* 큰 「승리·패배」 한 방이 걷히는 때에 같은 말이 위쪽에 남는다 — 사로잡는 장면에 가리거나 늦게 보면 복귀 단추만 남아 이겼는지 몰랐다 (형 12-25) */
-body.fd-campend #fd-end #fd-endtext{position:absolute;left:0;right:0;top:9vh;animation:fdendin .6s ease-out var(--fd-et,0ms) both}
+/* 큰 「승리·패배」 그림이 걷히지 않고 그대로 남는다 — 위쪽에 같은 말을 한 번 더 띄우면 「대승」이 둘로 보였다 (형 12-26). 비긴 판만 글자로 */
+body.fd-campend #fd-end:not(.draw) #fd-endtext{display:none}
+body.fd-campend #fd-end.draw #fd-endtext{position:absolute;left:0;right:0;top:9vh}
+body.fd-campend .winfx.brief,body.fd-campend .winfx.big.brief{animation:none}
 body.fd-campend #fd-end button{font-size:18px;padding:12px 40px;background:#e8c374;color:#2a1a08;border-color:#ffe2a0;font-weight:800}
 #fd-end>div{display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:auto;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 16px}
 #fd-end h2{margin:0;font-family:'Song Myung','Gowun Batang','Batang',serif;font-weight:400;font-size:clamp(54px,17vh,96px);line-height:1.05;letter-spacing:.04em;color:#f0d394;text-shadow:2px 0 #3a250e,-2px 0 #3a250e,0 2px #3a250e,0 -2px #3a250e,0 4px 10px #000c,0 0 22px #f0d39466;animation:fdpop var(--fd-pop,320ms) cubic-bezier(.34,1.56,.64,1) var(--fd-ed,0ms) both}
