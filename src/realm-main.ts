@@ -1,3 +1,4 @@
+import { t as tr } from './i18n/index.ts'
 import './duel/arena-controls.css'
 import { titleAsset } from './ui/realm/title-film.ts'
 /**
@@ -502,9 +503,9 @@ hideSplashWhenReady(introDone)
 
 const app = mountRealmApp(root, {
   onCheckpoint(next) {
-    if (state === null || state.realm.seed !== next.seed || state.realm.player !== next.player || state.realm.season !== next.season) return '진행 중인 캠페인이 바뀌었습니다.'
+    if (state === null || state.realm.seed !== next.seed || state.realm.player !== next.player || state.realm.season !== next.season) return tr('awk.changed')
     const out = { ...state, realm: next, at: new Date().toISOString() }
-    try { localStorage.setItem(KEY, JSON.stringify(out)) } catch { return '저장 공간이 부족합니다. 공간을 확보한 뒤 다시 귀환해 주세요.' }
+    try { localStorage.setItem(KEY, JSON.stringify(out)) } catch { return tr('awk.full') }
     state = out
     sync.dirty(true)
     return null

@@ -99,6 +99,9 @@ function battleResult(l: Battle, result: string, good: boolean): string {
   return `<p class="bkr ${tone}">${esc(result)}</p>`
 }
 
+/** 차지한 그 순간의 이름 — 빼앗은 도읍은 판에서 곧바로 「옛터」가 되지만(season.ruinName) 「옛터를 차지했다」고 하지 않는다 */
+const takenName = (before: Realm, l: Battle, now: string): string => before.nodes[l.node]?.name ?? now
+
 /** 우리가 낀 싸움 하나의 카드. 우리가 안 꼈으면 '' */
 export function battleCard(before: Realm, after: Realm, l: Battle, viewer: string, art: string, idx: number): string {
   if (l.rounds !== undefined && l.rounds.length > 0 && l.start !== undefined) {
@@ -111,7 +114,7 @@ export function battleCard(before: Realm, after: Realm, l: Battle, viewer: strin
     let res: string
     if (fieldB) res = l.outcome === 'draw' ? tr('bc.bothBack') : goodB ? tr('bc.fieldWin') : tr('bc.fieldLose')
     else if (l.outcome === 'draw') res = weA ? tr('bc.backFrom', { place: placeB }) : tr('bc.held', { place: placeB })
-    else if (weA) res = atkWonB ? tr('bc.took', { place: placeB }) : tr('bc.backFrom', { place: placeB })
+    else if (weA) res = atkWonB ? tr('bc.took', { place: takenName(before, l, placeB) }) : tr('bc.backFrom', { place: placeB })
     else res = atkWonB ? tr('bc.lost', { place: placeB }) : tr('bc.held', { place: placeB })
     if (l.outcome === 'rout' || l.outcome === 'routed') res = `${goodB ? tr('bc.routGood') : tr('bc.routBad')}: ${res}`
     return battleSummary(after, l, weA, art, viewer, res, goodB)
@@ -172,7 +175,7 @@ export function battleCard(before: Realm, after: Realm, l: Battle, viewer: strin
   let result: string
   if (field) result = l.outcome === 'draw' ? tr('bc.bothBack') : good ? tr('bc.fieldWin') : tr('bc.fieldLose')
   else if (l.outcome === 'draw') result = weAtk ? tr('bc.backFrom', { place }) : tr('bc.held', { place })
-  else if (weAtk) result = atkWon ? tr('bc.took', { place }) : tr('bc.backFrom', { place })
+  else if (weAtk) result = atkWon ? tr('bc.took', { place: takenName(before, l, place) }) : tr('bc.backFrom', { place })
   else result = atkWon ? tr('bc.lost', { place }) : tr('bc.held', { place })
 
   // 기세 막대 — 우리 쪽이 왼쪽. 흔들리다 결과에 멈춘다

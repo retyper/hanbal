@@ -1,4 +1,5 @@
 /** 56-A storage boundary. KV is injected so tests never touch a player's localStorage. */
+import { t } from '../../i18n/index.ts'
 import type { KV } from './saves.ts'
 import type { Realm, ReportLine } from '../../realm/types.ts'
 import { personOf, DEX_DEMON } from '../../realm/person.ts'
@@ -63,7 +64,7 @@ function write(kv: KV, before: string | null, profile: AwakeningProfile): Awaken
     return { ok: true, changed: true }
   } catch {
     try { if (before === null) kv.removeItem(AWAKENING_KEY); else kv.setItem(AWAKENING_KEY, before) } catch { /* best effort, keep prior entitlement */ }
-    return { ok: false, changed: false, why: '각성 기록을 저장하지 못했습니다. 저장 공간을 확인해 주세요.' }
+    return { ok: false, changed: false, why: t('awk.noSave') }
   }
 }
 function writable(kv: KV): { before: string | null; profile: AwakeningProfile } | null {
@@ -74,7 +75,7 @@ function writable(kv: KV): { before: string | null; profile: AwakeningProfile } 
 }
 export function mergeAwakeningProofs(kv: KV, proofs: readonly AwakeningProof[]): AwakeningWrite {
   const old = writable(kv)
-  if (old === null) return { ok: false, changed: false, why: '현재 각성 기록 형식을 읽을 수 없어 보존했습니다.' }
+  if (old === null) return { ok: false, changed: false, why: t('awk.badFile') }
   return write(kv, old.before, mergeAwakeningProfile(old.profile, [...proofs, ...storedAwakeningProofs(kv)]))
 }
 const FROZEN_KEY = 'hanbal.realm.awakening.palisade-frozen'
@@ -103,19 +104,19 @@ export function startSoulEra(kv: KV): boolean {
 }
 /** 혼 셋으로 각성 — 각성 기록을 먼저 쓰고, 쓰였을 때만 끼운 셋이 사라진다 */
 export function awakenWithSouls(kv: KV, id: string): AwakeningWrite {
-  if (!awakeningPersonAllowed(id)) return { ok: false, changed: false, why: '각성할 수 없는 장수입니다.' }
+  if (!awakeningPersonAllowed(id)) return { ok: false, changed: false, why: t('awk.notAllowed') }
   const souls = loadSouls(kv)
-  if (!consumeSouls(souls, id)) return { ok: false, changed: false, why: '혼 셋을 모두 끼워야 각성합니다.' }
+  if (!consumeSouls(souls, id)) return { ok: false, changed: false, why: t('awk.needSouls') }
   const done = mergeAwakeningProofs(kv, [{ heroId: id, unlocked: true }])
   if (!done.ok) return done
-  if (!saveSouls(kv, souls)) return { ok: false, changed: true, why: '혼 기록을 저장하지 못했습니다.' }
+  if (!saveSouls(kv, souls)) return { ok: false, changed: true, why: t('awk.noSouls') }
   return { ok: true, changed: true }
 }
 export function setHeroAwakeningAppearance(kv: KV, id: string, on: boolean): AwakeningWrite {
   const old = writable(kv)
-  if (old === null) return { ok: false, changed: false, why: '현재 각성 기록 형식을 읽을 수 없어 보존했습니다.' }
+  if (old === null) return { ok: false, changed: false, why: t('awk.badFile') }
   const profile = mergeAwakeningProfile(old.profile, storedAwakeningProofs(kv)), key = personOf(id), entry = profile.people[key]
-  if (!awakeningPersonAllowed(id) || entry?.unlocked !== true) return { ok: false, changed: false, why: '각성한 장수의 모습만 바꿀 수 있습니다.' }
+  if (!awakeningPersonAllowed(id) || entry?.unlocked !== true) return { ok: false, changed: false, why: t('awk.onlyAwake') }
   return write(kv, old.before, { ...profile, people: { ...profile.people, [key]: { ...entry, appearanceAwake: on } } })
 }
 /** Actual checkpoint boundary shared with tests. Failed saves never adopt the candidate. */

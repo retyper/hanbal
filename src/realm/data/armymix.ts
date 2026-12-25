@@ -105,17 +105,3 @@ function shift(m: ArmyMix, from: UnitKind, to: UnitKind, x: number): ArmyMix {
   else out.push([to, d])
   return out.filter(([, w]) => w > 0)
 }
-
-/** 군대의 결 — 나라 고르기·나라 판의 「군대」 한 줄 (KYEOL_MIX 의 쉬운 말) */
-export const KYEOL_ARMY: Readonly<Record<Kyeol, string>> = {
-  goguryeo: '작은 말과 활: 산길을 잘 탄다',
-  buyeo: '이름난 말: 기병이 두껍다',
-  okjeo: '말이 적어 창을 들고 걸어서 싸운다',
-  ye: '긴 창을 여럿이 함께 들고 걸어서 싸운다',
-  mahan: '활과 큰 방패, 창: 말은 타지 않는다',
-  byeonhan: '쇠 창을 들고 걸어서 싸운다',
-  jinhan: '창과 활에 소·말을 부린다',
-  baekje: '창과 활에 북에서 온 말이 조금',
-  juho: '배를 타고 오가며 싸운다',
-  other: '',
-}

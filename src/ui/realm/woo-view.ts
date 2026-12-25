@@ -3,14 +3,14 @@
  * (형 10-29: "회유를 권할 때 누구를 시킬지 장수 얼굴도 안 나오고, 뭐가 얼마나 되는지 구체적이지도 않음")
  * 숫자는 ODDS 원칙 1 — 우리 옥의 사람이라 %. 말 칩은 숫자 곁에 남긴다. 판은 읽기만 한다.
  */
-import { josa, STAT_NAME, turnsLabel } from '../../realm/data/prose.ts'
+import { STAT_NAME, turnsLabel } from '../../realm/data/prose.ts'
 import { monthly, seasons } from '../../realm/calendar.ts'
 import { deokOf, hasTrait, persuadeDropOf, persuadeSeasons, recruitChance, resistOf } from '../../realm/heroes.ts'
 import { TRAIT } from '../../realm/data/traits.ts'
 import type { Hero, Realm, WooApproach, WooReact } from '../../realm/types.ts'
 import { approachesOf, chanceOf, shownRange, talkRun, wallOf, wallParts, wooOutlook, WOO_BEATS, type WooTalk } from '../../realm/woo.ts'
 import { P } from '../../tune/params.ts'
-import { lazyTable, t as tw } from '../../i18n/index.ts'
+import { lang, lazyTable, t as tw } from '../../i18n/index.ts'
 import { rn } from '../../i18n/roman.ts'
 
 export interface WooKit {
@@ -30,16 +30,11 @@ export interface WooKit {
 const pct = (p: number): string => `${Math.round(p * 100)}%`
 const n1 = (x: number): string => (Math.round(x * 10) / 10).toFixed(1)
 /** 넘어올 가망의 말 칩 (숫자 곁에 남긴다) */
-export const oddsWord = (p: number): string => (p >= 0.6 ? '확률이 크다' : p >= 0.35 ? '반반쯤' : p >= 0.15 ? '확률이 적다' : '좀처럼 안 넘어온다')
+export const oddsWord = (p: number): string => tw(p >= 0.6 ? 'woo.oddsHigh' : p >= 0.35 ? 'woo.oddsHalf' : p >= 0.15 ? 'woo.oddsLow' : 'woo.oddsRare')
 
-const PART_NAME = { base: '바탕', uiri: '의리', loyal: '옛 주인을 믿었다', ruler: '군주였다', steadfast: '일편단심' } as const
-const PART_TIP = {
-  base: '누구나 처음엔 이만큼 마음을 닫고 있습니다',
-  uiri: '의리가 5를 넘는 만큼 벽이 두껍습니다',
-  loyal: '옛 주인을 믿던 장수(정 70 이상)는 벽이 더 두껍습니다',
-  ruler: '한 나라의 군주였던 사람은 쉽게 꺾이지 않습니다',
-  steadfast: '일편단심은 옛 주인을 저버리지 않습니다. 벽이 아주 두껍고 넘어올 확률도 낮습니다',
-} as const
+const PARTS = ['base', 'uiri', 'loyal', 'ruler', 'steadfast'] as const
+const PART_NAME = lazyTable('woo.part', PARTS)
+const PART_TIP = lazyTable('woo.tip', PARTS)
 
 /** 회유할 수 있는 우리 장수 — 한가한 이가 먼저, 그 안에서 빨리 될 사람부터 */
 export function wooers(r: Realm, me: string, captive: string, jobOf: (id: string) => string | null): Array<{ x: Hero; job: string | null; seasons: number }> {
@@ -61,23 +56,23 @@ export function wallHtml(k: WooKit, r: Realm, captive: string): string {
   const now = Math.max(0, wallOf(r, captive))
   const w = Math.max(0, Math.min(100, (now / Math.max(full, now)) * 100))
   const chips = wallParts(r, captive).map((p) => `<i class="dp-chip" data-tip="${k.esc(PART_TIP[p.key])}">${PART_NAME[p.key]}${p.key === 'uiri' ? ` ${x.uiri}` : ''} <b>+${n1(p.n).replace(/\.0$/, '')}</b></i>`)
-  if ((x.grudge ?? 0) > 0) chips.push(`<i class="dp-chip bad" data-tip="${k.esc(`담판에서 노엽게 한 일을 잊지 않았습니다. 넘어올 확률이 한 겹마다 ${Math.round(P.realm.wooGrudgeRecruit * 100)}%p 낮습니다`)}">원한 <b>${x.grudge}</b></i>`)
-  return `<div class="dp-wall"><div class="dp-wh"><b>마음의 벽</b><span>${now <= 0 ? '무너졌다' : `${n1(now)} <small>/ ${n1(full)}</small>`}</span></div>`
+  if ((x.grudge ?? 0) > 0) chips.push(`<i class="dp-chip bad" data-tip="${k.esc(tw('woo.grudgeTip', { n: Math.round(P.realm.wooGrudgeRecruit * 100) }))}">${tw('woo.grudge')} <b>${x.grudge}</b></i>`)
+  return `<div class="dp-wall"><div class="dp-wh"><b>${tw('woo.wall')}</b><span>${now <= 0 ? tw('woo.broken') : `${n1(now)} <small>/ ${n1(full)}</small>`}</span></div>`
     + `<div class="dp-bar"><i style="width:${w.toFixed(1)}%"></i></div><div class="dp-chips">${chips.join('')}</div></div>`
 }
 
 /** 회유하는 이 한 칸의 숫자 — 한 계절에 깎는 벽 · 넘어올 가망 */
 function perHtml(r: Realm, captive: string, by: string): string {
-  return `<small class="dp-n"><span>한 계절 <b>−${n1(persuadeDropOf(r, by))}</b></span><span>넘어올 <b>${pct(recruitChance(r, captive, by))}</b></span></small>`
+  return `<small class="dp-n"><span>${tw('woo.perSeason')} <b>−${n1(persuadeDropOf(r, by))}</b></span><span>${tw('woo.joinOdds')} <b>${pct(recruitChance(r, captive, by))}</b></span></small>`
 }
 const statsHtml = (y: Hero): string => `<small class="dp-st"><span>${STAT_NAME.deok} ${deokOf(y)}</span><span>${STAT_NAME.ryak} ${y.ryak}</span></small>`
 
 /** 지금 고른 회유하는 이 — 누르면 얼굴 고르기 상자 */
 export function whoHtml(k: WooKit, r: Realm, captive: string, by: Hero | null, rec: boolean): string {
-  if (by === null) return `<p class="mute">회유를 맡길 장수가 없다.</p>`
-  const tags = [hasTrait(by, 'charm') ? '매혹' : '', (by.relics ?? []).length > 0 ? '유물' : ''].filter((s) => s !== '')
-  return `<div class="dp-who"><span class="mute">누가 회유하나</span><button class="dp-sel" data-act="dp-pick" data-id="${captive}">${k.bust(by, 'face')}`
-    + `<span class="dp-sb"><b>${k.name(by.name)}${rec ? '<i class="recst">추천</i>' : ''}</b>${statsHtml(by)}${perHtml(r, captive, by.id)}${tags.length > 0 ? `<small class="dp-tg">${tags.join(' · ')}</small>` : ''}</span><i class="dp-sw">바꾼다 ›</i></button></div>`
+  if (by === null) return `<p class="mute">${tw('woo.noOne')}</p>`
+  const tags = [hasTrait(by, 'charm') ? tw('woo.charm') : '', (by.relics ?? []).length > 0 ? tw('woo.relic') : ''].filter((s) => s !== '')
+  return `<div class="dp-who"><span class="mute">${tw('woo.who')}</span><button class="dp-sel" data-act="dp-pick" data-id="${captive}">${k.bust(by, 'face')}`
+    + `<span class="dp-sb"><b>${k.name(by.name)}${rec ? `<i class="recst">${tw('woo.rec')}</i>` : ''}</b>${statsHtml(by)}${perHtml(r, captive, by.id)}${tags.length > 0 ? `<small class="dp-tg">${tags.join(' · ')}</small>` : ''}</span><i class="dp-sw">${tw('woo.swap')}</i></button></div>`
 }
 
 /** 맡겨 둘 때의 어림 — 벽이 무너질 때까지 · 그 뒤 계절마다 · 곡식 모두 */
@@ -85,9 +80,9 @@ export function outlookHtml(k: WooKit, r: Realm, captive: string, by: string | n
   const o = wooOutlook(r, captive, by)
   const p = recruitChance(r, captive, by)
   const rng = (a: number, b: number): string => (a === b ? `${a}` : `${a}~${b}`)
-  const wall = wallOf(r, captive) <= 0 ? '<span>마음의 벽은 이미 무너졌다</span>' : `<span>벽이 무너질 때까지 <b>${monthly(r) ? `${rng(seasons(r, o.wall[0]), seasons(r, o.wall[1]))}달` : `${rng(o.wall[0], o.wall[1])}계절`}</b></span>`
-  return `<div class="dp-out">${wall}<span>그 뒤 계절마다 넘어올 확률 <b>${pct(p)}</b> <i class="dp-word">${oddsWord(p)}</i></span>`
-    + `<span>곡식 모두 ${k.icon(k.grainIcon, 'dp-ic')}<b>${rng(o.grain[0], o.grain[1])}</b>쯤 <small>(계절마다 ${P.realm.persuadeGrain})</small></span></div>`
+  const wall = wallOf(r, captive) <= 0 ? `<span>${tw('woo.wallGone')}</span>` : `<span>${tw('woo.untilBreak')} <b>${monthly(r) ? tw('woo.months', { n: rng(seasons(r, o.wall[0]), seasons(r, o.wall[1])) }) : tw('woo.seasons', { n: rng(o.wall[0], o.wall[1]) })}</b></span>`
+  return `<div class="dp-out">${wall}<span>${tw('woo.thenOdds')} <b>${pct(p)}</b> <i class="dp-word">${oddsWord(p)}</i></span>`
+    + `<span>${tw('woo.grainAll')} ${k.icon(k.grainIcon, 'dp-ic')}<b>${rng(o.grain[0], o.grain[1])}</b>${lang() === 'en' ? ' ' : ''}${tw('woo.about')} <small>${tw('woo.grainEach', { n: P.realm.persuadeGrain })}</small></span></div>`
 }
 
 /** 회유 중 — 달래는 이의 얼굴과 남은 벽 */
@@ -97,8 +92,8 @@ export function progressHtml(k: WooKit, r: Realm, captive: string, talk = ''): s
   if (x === undefined || pz === undefined) return ''
   const by = pz.by !== null ? r.heroes[pz.by] : undefined
   const head = by !== undefined
-    ? `<div class="dp-pg">${k.bust(by, 'dp-pf')}<span><b>${k.esc(josa(by.name, '이', '가'))} 달래는 중</b>${perHtml(r, captive, by.id)}</span></div>`
-    : `<div class="dp-pg"><span><b>회유하는 중</b></span></div>`
+    ? `<div class="dp-pg">${k.bust(by, 'dp-pf')}<span><b>${k.esc(tw('woo.byNow', { name: by.name }))}</b>${perHtml(r, captive, by.id)}</span></div>`
+    : `<div class="dp-pg"><span><b>${tw('woo.now')}</b></span></div>`
   return `<div class="dp-prog">${head}${pz.resist !== undefined ? wallHtml(k, r, captive) + outlookHtml(k, r, captive, pz.by) : ''}${talk}</div>`
 }
 
@@ -109,7 +104,7 @@ export function miniHtml(k: WooKit, r: Realm, captive: string): string {
   const by = pz.by !== null ? r.heroes[pz.by] : undefined
   const full = Math.max(0.1, resistOf(r, captive))
   const w = Math.max(0, Math.min(100, (pz.resist / Math.max(full, pz.resist)) * 100))
-  return `<span class="dp-mini">${by !== undefined ? k.bust(by, 'dp-mf') : ''}<span class="dp-bar sm"><i style="width:${w.toFixed(1)}%"></i></span><small>${pz.resist <= 0 ? '벽이 무너졌다' : `벽 ${n1(pz.resist)}`}</small></span>`
+  return `<span class="dp-mini">${by !== undefined ? k.bust(by, 'dp-mf') : ''}<span class="dp-bar sm"><i style="width:${w.toFixed(1)}%"></i></span><small>${pz.resist <= 0 ? tw('woo.wallDown') : tw('woo.wallN', { n: n1(pz.resist) })}</small></span>`
 }
 
 /** 얼굴 고르기 상자 — 우리 장수를 모두, 한 줄에 셋. 일이 있는 이는 ⏳ 와 그 일을 보이고 흐리게 */
@@ -118,15 +113,15 @@ export function pickBoxHtml(k: WooKit, r: Realm, me: string, captive: string, se
   if (x === undefined) return ''
   const list = wooers(r, me, captive, k.jobOf)
   const best = list.find((c) => c.job === null)?.x.id ?? null
-  let h = `<div class="dp-box" role="dialog" aria-label="누가 회유하나"><button class="dp-x" data-act="dp-x" aria-label="닫기">✕</button>`
-  h += `<div class="dp-hd">${k.bust(x, 'dp-hf')}<span><b>${k.esc(josa(x.name, '을', '를'))} 누가 회유하나</b><small>마음의 벽 ${n1(Math.max(0, wallOf(r, captive)))} · 매력이 높으면 빨리 깎고, 넘어올 확률도 오른다</small></span></div>`
+  let h = `<div class="dp-box" role="dialog" aria-label="${tw('woo.who')}"><button class="dp-x" data-act="dp-x" aria-label="${tw('woo.x')}">✕</button>`
+  h += `<div class="dp-hd">${k.bust(x, 'dp-hf')}<span><b>${k.esc(tw('woo.whoFor', { name: x.name }))}</b><small>${tw('woo.pickHint', { n: n1(Math.max(0, wallOf(r, captive))) })}</small></span></div>`
   h += `<div class="dp-grid">`
   for (const { x: y, job } of list) {
     if (job !== null) {
       h += `<button class="dp-c busy" data-act="busy" aria-disabled="true" data-why="${k.esc(job)}" data-tip="${k.esc(job)}">${k.bust(y, 'face')}<b>${k.name(y.name)}</b>${statsHtml(y)}<small class="dp-job">⏳ ${k.esc(job)}</small></button>`
       continue
     }
-    h += `<button class="dp-c${y.id === sel ? ' on' : ''}" data-act="dp-by" data-id="${captive}" data-by="${y.id}">${y.id === best ? '<i class="recst">추천</i>' : ''}${k.bust(y, 'face')}<b>${k.name(y.name)}</b>${statsHtml(y)}${perHtml(r, captive, y.id)}</button>`
+    h += `<button class="dp-c${y.id === sel ? ' on' : ''}" data-act="dp-by" data-id="${captive}" data-by="${y.id}">${y.id === best ? `<i class="recst">${tw('woo.rec')}</i>` : ''}${k.bust(y, 'face')}<b>${k.name(y.name)}</b>${statsHtml(y)}${perHtml(r, captive, y.id)}</button>`
   }
   return h + `</div></div>`
 }
@@ -158,7 +153,7 @@ export const WOO_CSS = `
 .ap .dp-mf { flex: none; width: 22px; height: 22px; border-radius: 50%; object-fit: cover; object-position: top; border: 1px solid #c9a45a; }
 .ap .dpov { position: absolute; inset: 0; z-index: 85; display: flex; align-items: center; justify-content: center; padding: 12px; background: #000b; }
 .ap .dp-box { position: relative; width: 100%; max-width: 430px; max-height: calc(100% - 8px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 12px; border-radius: 14px; border: 1px solid #8a6a3a; background: #1a130c; box-shadow: 0 10px 30px #000c; box-sizing: border-box; }
-.ap .dp-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #5a4630; background: #2a1f14; color: #e0bd78; font-size: 15px; cursor: var(--cur-ptr, pointer); }
+.ap .dp-x { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid #5a4630; background: #2a1f14; color: #e0bd78; font-size: 15px; cursor: var(--cur-ptr, pointer); }
 .ap .dp-hd { display: flex; align-items: center; gap: 10px; padding-right: 34px; } .ap .dp-hd > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .ap .dp-hd b { font-size: 15px; color: #f3e3c0; } .ap .dp-hd small { font-size: 11.5px; color: var(--mute); }
 .ap .dp-hf { flex: none; width: 46px; height: 46px; border-radius: 8px; object-fit: cover; object-position: top; border: 2px solid #6a6a6a; }
 .ap .dp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }

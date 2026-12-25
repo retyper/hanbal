@@ -135,4 +135,16 @@ export const CUSTOMS_EN: Readonly<Record<string, string>> = {
   'cus.landSodo.cost': "Skip the spring rite and that year's harvest shrinks",
   'cus.landSodo.verb': 'Skip the spring rite and the harvest shrinks. But hold it, and Heaven grants a bonus',
   'cus.landSodo.source': 'A land that borders a Sodo by road',
+  // 군대의 결 — 병종 비의 출처 (armymix.ts 의 source)
+  'army.goguryeo.source': 'Records of the Three Kingdoms, Book of Wei, Account of Goguryeo: their horses are all small and good at climbing mountains, and they make fine bows, the so-called Maek bows',
+  'army.buyeo.source': 'Records of the Three Kingdoms, Book of Wei, Account of Buyeo: the nation raises livestock well and is known for fine horses. Its weapons are bows, swords and spears',
+  'army.okjeo.source': 'Records of the Three Kingdoms, Book of Wei, Account of Eastern Okjeo: they have few oxen and horses, and fight well on foot with spears',
+  'army.ye.source': 'Records of the Three Kingdoms, Book of Wei, Account of the Ye: they make spears three jang long, sometimes carried by several people together, and fight well on foot. Nangnang dangung bows and small gwahama horses also come from their land',
+  'army.mahan.source': 'Book of Jin, Account of Mahan: they are skilled with bows, shields and spears · Records of the Three Kingdoms, Book of Wei, Account of the Han: they do not ride oxen or horses',
+  'army.byeonhan.source': 'Records of the Three Kingdoms, Book of Wei, Account of the Byeonjin: the land yields iron. They fight well on foot, with the same weapons as Mahan',
+  'army.jinhan.source': 'Records of the Three Kingdoms, Book of Wei, Account of the Byeonjin (Jinhan): they ride and drive oxen and horses, unlike Mahan',
+  'army.baekje.source': "Samguk Sagi, Annals of Baekje, King Onjo: his father Chumo (Jumong) came from Northern Buyeo. The Buyeo horses are this game's interpretation",
+  'army.juho.source': 'Records of the Three Kingdoms, Book of Wei, Account of the Han, on Juho: they come and go by boat to trade among the Han. Boats can be raised only where there is a harbor',
+  'army.yangmaek.source': "Records of the Three Kingdoms, Book of Wei, Account of Goguryeo: a branch of the Goguryeo people founded a nation by a small river, and make fine bows, the so-called Maek bows. Linking Sosumaek with Yangmaek is this game's interpretation",
+  'army.usan.source': 'Samguk Sagi, Annals of Silla, King Jijeung, 13th year: Usanguk is an island in the sea, reached only by boat',
 }

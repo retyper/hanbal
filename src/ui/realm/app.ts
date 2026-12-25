@@ -5,7 +5,6 @@ import { mapSquad } from './map-unit.ts'
 import { homesN, menN } from '../../i18n/heads.ts'
 import { hasAwakeningTrial, legacyAwakeningOpen } from '../../realm/trial-rules.ts'
 import { kitOfSprite } from '../../raid/hero-kit.ts'
-import { josa } from '../../core/josa.ts'
 import { KITS, trialWinValid } from '../../raid/haebi.ts'
 import { AWAKEN_STAGES, mergeRoster, raidSealed, META_KEY, SEAL_STAGE, type RosterHero } from '../../raid/link.ts'
 import { heroSouls, loadSouls } from '../../raid/souls.ts'
@@ -72,7 +71,7 @@ import { allianceWhy, leaderOf, tookRecently, truceWhy, winningAgainst } from '.
 // 등용 대사 — 장수마다 한 마디 (형 10-24: "장수마다 각각 등용 대사 개성 있고 다양하고 독특하게")
 import { placeOf, startRegion } from '../../realm/data/regions/index.ts'
 import { hireLine } from '../../i18n/hire.ts'
-import { seatWhyL } from '../../i18n/seat-why.ts'
+import { whyL } from '../../i18n/seat-why.ts'
 import { DESTS, DEST_IDS, EXP_SEASONS, destReachable, expAmount, expBlock, expOdds, onExpedition } from '../../realm/expedition.ts'
 import { foundable, joinable, partiesOf, partyCost, partyMoves, partyRoute, partySize } from '../../realm/parties.ts'
 import { ascendNeed, canCohabit, canWed, heroJobOf, heroSeen, honeyLeft, idleHeroOrders, together, inheritOf, isRuler, levelOf, levelXp, postHero, rulerOf, tieOf, wanderersFor, wedCost, wooable } from '../../realm/heroes.ts'
@@ -3656,12 +3655,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         : `<div class="btns"><button class="btn on" data-act="call" data-node="${id}"${tip}>${pic}${tr('call.openingN', { n: queued.n })}${whenChip(takes(queued.n) <= 1 ? tr('call.next') : turnsLabel(r, takes(queued.n)))} <small class="mute">${tr('call.undo')}</small></button></div>`
     }
     const lp = leftPlan() // 이번 달 쓴 곡식까지 빼고 (검토 11-04)
-    const why = callWhy(lp, me(), id)
+    const block = callWhy(lp, me(), id), why = whyL(block)
     const n = callLimit(lp, me(), id)
     const c = callCost(lp, me(), n)
     const what = tr('call.what')
     const tip = ` data-tip="${esc(why === null ? tr('call.tipGo', { g: c.grain, n, when: comeText(n) }) : tr('call.tipWhy', { why }))}" data-more="${esc(what)}"`
-    if (ring) return why === '우리 고을이 아닙니다' ? '' : `<button class="nrb" data-act="call" data-node="${id}"${why === null ? '' : noBtn(why)}${tip}>${pic}<small>${why === null ? tr('call.plus', { n }) : tr('call.silo')}</small></button>`
+    if (ring) return block === '우리 고을이 아닙니다' ? '' : `<button class="nrb" data-act="call" data-node="${id}"${why === null ? '' : noBtn(why)}${tip}>${pic}<small>${why === null ? tr('call.plus', { n }) : tr('call.silo')}</small></button>`
     return `<div class="btns"><button class="btn" data-act="call" data-node="${id}"${why === null ? '' : noBtn(why)}${tip}>${pic}${tr('call.open')} ${why === null ? `· ${tr('call.plusPeople', { n })} ${costHtml({ grain: c.grain })}${whenChip(takes(n) <= 1 ? tr('call.next') : turnsLabel(r, takes(n)))}` : ''}</button></div>`
       + `<p class="mute">${what}</p>`
   }
@@ -5040,8 +5039,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   function syncAwakening(fresh = false): boolean {
     if (realm === null || host.isolated) return false
     const merged = mergeAwakeningProofs(awakeningKV, campaignAwakeningProofs(realm))
-    if (!merged.ok) { goToast(merged.why ?? '각성 기록을 보존했습니다.'); return false }
-    const result = checkpointCampaignAwakening(realm, readAwakeningProfile(awakeningKV), next => host.onCheckpoint ? host.onCheckpoint(next) : '각성 보상을 저장할 수 없습니다.')
+    if (!merged.ok) { goToast(merged.why ?? tr('awk.kept')); return false }
+    const result = checkpointCampaignAwakening(realm, readAwakeningProfile(awakeningKV), next => host.onCheckpoint ? host.onCheckpoint(next) : tr('awk.noReward'))
     if (result.why) { goToast(result.why); return false }
     if (result.changed) { realm = result.next; if (fresh || activeRaid !== null) queueAscend(realm, result.lines) }
     return result.changed
@@ -5069,7 +5068,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (realm === null) return
     const why = trialBlock(realm, id)
     if (why) { goToast(why); return }
-    if (!host.onCheckpoint) { goToast('이 화면에서는 각성 보상을 저장할 수 없습니다.'); return }
+    if (!host.onCheckpoint) { goToast(tr('awk.noHost')); return }
     if (activeTrial?.overlay.isConnected) return
     saveDraft()
     const token = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16)).join('-')
@@ -5140,10 +5139,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (!a || !a.overlay.isConnected || ev.source !== a.frame.contentWindow || trial.token !== a.token || realm !== a.campaign) return
       if (trial.result !== 'won' || !trialWinValid(trial.elapsed)) return
       const reward = completeTrial(realm, a.hero)
-      const why = reward === null ? '시련 보상을 받을 수 없는 상태입니다.' : host.onCheckpoint ? host.onCheckpoint(reward.next) : '저장 연결이 없습니다.'
+      const why = reward === null ? tr('awk.trialState') : host.onCheckpoint ? host.onCheckpoint(reward.next) : tr('awk.noLink')
       if (why) { a.frame.contentWindow?.postMessage({ type: 'hanbal.haebi.trial-error', token: a.token, reason: why }, location.origin); return }
       realm = reward!.next; activeTrial = null; a.overlay.remove(); sheet = { kind: 'hero', id: a.hero }; saveDraft(); paint()
-      goToast(`${josa(realm.heroes[a.hero]?.name ?? '장수', '이', '가')} 시련을 통과해 각성했습니다. 패배해도 각성은 유지됩니다.`)
+      goToast(tr('awk.passed', { name: realm.heroes[a.hero]?.name ?? '' }))
       queueAscend(realm, reward!.lines)
       return
     }
@@ -5774,7 +5773,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const sending = heroOrders.filter((o) => o.kind === 'expedition').length
     const busyNow = (realm!.expeditions ?? []).filter((e) => e.faction === me()).length
     const queued = busyNow + sending >= P.realm.expMax ? tr('exp.maxQ', { n: P.realm.expMax }) : left().grain < P.realm.expGrainPer * EXP_SEASONS[pick.len] ? tr('exp.noFood', { turn: turnWord(r) }) : null
-    const block = heroBusy(r, x.id) ?? expBlock(r, me(), x.id, pick.dest, pick.len) ?? queued ?? (handsShort ? tr('exp.hands', { turn: turnWord(r) }) : null)
+    const block = heroBusy(r, x.id) ?? whyL(expBlock(r, me(), x.id, pick.dest, pick.len)) ?? queued ?? (handsShort ? tr('exp.hands', { turn: turnWord(r) }) : null)
     // 고른 먼 땅의 그림이 원정 칸 뒤에 깔린다 — 고르면 바뀐다
     let h = `<div class="exp" style="--expbg:url('${ART}exp/exp-${pick.dest}.jpg')">${rqNow.some((v) => v.id === x.id && v.to === 'exp') ? recDot(tr('rec.badge')) : ''}<b>${tr('exp.h')}</b><span class="mute">${tr('exp.blurb')}</span><div class="seg expd">`
     for (const d of DEST_IDS) {
@@ -5873,7 +5872,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const busy = st?.busy !== undefined
     const to = Math.min(4, tier + 1) as PalaceTier
     const c = palaceCost(p, me(), to)
-    const why = queued ? null : seatWhyL(palaceBlocked(p, me())) ?? (canPalace(p, me()) ? null : shortOf({ grain: c.grain, wood: c.wood, iron: c.iron }))
+    const why = queued ? null : whyL(palaceBlocked(p, me())) ?? (canPalace(p, me()) ? null : shortOf({ grain: c.grain, wood: c.wood, iron: c.iron }))
     const label = tier >= 4 ? tr('pal.top') : busy ? tr('pal.building', { when: turnsLabel(r, Math.max(1, (st!.busy ?? r.season) - r.season + 1)) }) : (st?.stage ?? 0) > 0 ? tr('pal.nth', { n: (st?.stage ?? 0) + 1 }) : tr('pal.raise', { name: PALACE_NAME[to] })
     const opens: Record<number, string> = { 2: tr('pal.open2'), 3: tr('pal.open3'), 4: tr('pal.open4') }
     // 제천 대회 띠 — 위 띠 아래 얇게
@@ -5927,7 +5926,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const heroes = sorted(Object.values(p.heroes)).filter((x) => x.faction === me() && x.status === 'free' && !isRuler(p, x.id))
       .sort((a, b) => b[d.stat] - a[d.stat] || (a.id < b.id ? -1 : 1))
     const cards = heroes.slice(0, 9).map((x) => {
-      const why = x.id === cur?.id ? null : seatWhyL(seatBlocked(p, me(), s, x.id)) ?? (heroSeat(p, x.id) !== null ? null : heroBusy(p, x.id))
+      const why = x.id === cur?.id ? null : whyL(seatBlocked(p, me(), s, x.id)) ?? (heroSeat(p, x.id) !== null ? null : heroBusy(p, x.id))
       const here = heroSeat(p, x.id)
       const tag = x.id === cur?.id ? `<i class="cjtag">${tr('seat.on')}</i>` : here !== null && here !== s ? `<i class="cjtag">${tr('seat.from', { name: tnFrom('seat', here, SEAT_DEFS[here].name) })}</i>` : ''
       return `<button class="cjpk${x.id === cur?.id ? ' on' : ''}${why !== null && x.id !== cur?.id ? ' off' : ''}" data-act="seat-set" data-seat="${s}" data-id="${x.id}"${why !== null && x.id !== cur?.id ? noBtn(why) : ''}>${bust(x, 'cjpf')}<b>${nameHtml(x.name)}</b><span class="cjnum">${STAT_NAME[d.stat]} <s>${x[d.stat]}</s></span>${why !== null && x.id !== cur?.id ? `<i class="cjwhy">${esc(why)}</i>` : seatFx(s, x).map((t) => `<i class="cjfx">${esc(t)}</i>`).join('')}${tag}</button>`
@@ -5983,7 +5982,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const queued = musters.some((o) => o.kind === 'feast')
       const odds = feastOdds(r, me())
       const pour = feastPour(r, me())
-      const why = queued ? null : r.season < feastNext(r, me()) ? tr('fs.again', { when: turnsLabel(r, feastNext(r, me()) - r.season) }) : feastBlocked(r, me())
+      const why = queued ? null : r.season < feastNext(r, me()) ? tr('fs.again', { when: turnsLabel(r, feastNext(r, me()) - r.season) }) : whyL(feastBlocked(r, me()))
       const chip = (ic: string, pp: number, tip: string): string => pp <= 0 ? '' : `<b class="fodd" data-tip="${esc(tip)}">${icon(ic, 'cgi')}${Math.round(pp * 100)}%</b>`
       h += `<h3>${icon('wonder-feast', 'wki')} ${tr('fs.head')}</h3><div class="wfeast${queued ? ' on' : ''}" style="--wsc:url(${ART}event/event-great-feast.jpg)"><div class="fodds">`
         + chip('unit-general', odds.guest, tr('fs.guest'))
@@ -6796,7 +6795,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       h += `<h4 class="nsec">${tr('node.todo')}</h4>`
       // 꽉 찬 고을 — 움집 마을로 품을 늘리는 길을 바로 보인다 · 누르면 마을 안(짓기 판)으로 (형 12-01 · works.housing)
       // 지을 길이 남았을 때만 — 빈 터 · 올릴 수 있는 움집 마을 · 짓는 중 · 닦을 터
-      const houseWay = (): boolean => { const hb = workBlocked(r, me(), id, 'housing'); return hb === null || hb === '짓는 중이다' || sitesOf(n).length < lotCap(n) || clearBlocked(r, me(), id) === null }
+      const houseWay = (): boolean => { const hb = workBlocked(r, me(), id, 'housing'); return hb === null || hb === tr('wk.busy') || sitesOf(n).length < lotCap(n) || clearBlocked(r, me(), id) === null }
       if (homeRoom(n) > 0 && n.hh >= homeRoom(n) && houseRoomShare(n) < P.realm.workHouseRoomMax && houseWay()) h +=`<div class="btns"><button class="btn home wide wrapb" data-act="town-in" data-node="${id}" data-what="housing">${icon(WORKS.housing.icon)}${tr('node.houseGo')}</button></div>`
       const guarded = guards.includes(id)
       // 개척단 꾸리기 — 지도에 개척단이 서고 군대처럼 빈땅으로 보낸다. 배우는 판에서는 빈땅 판의 단추로 한다
@@ -7675,7 +7674,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const who = x.other !== null ? (r.factions[x.other]?.name ?? '') : ''
     return {
       key: x.key, good: x.won, art: x.won ? 'event-take-town' : 'event-invade-raid', flags: emblem(x.won ? me() : x.other, 'fem'),
-      title: x.won ? tr('rp.took', { name: n.name }) : tr('rp.lostTown', { name: n.name }),
+      title: x.won ? tr('rp.took', { name: before?.nodes[x.node]?.name ?? n.name }) // 차지한 순간의 이름 (빼앗은 도읍은 곧 「옛터」가 된다)
+        : tr('rp.lostTown', { name: n.name }),
       sub: x.won ? (who !== '' ? tr('rp.wasOf', { who, kind }) : '') : (who !== '' ? tr('rp.heldBy', { who }) : tr('rp.leftUs')),
       small: tr('rp.kindHH', { kind, n: Math.floor(n.hh).toLocaleString('ko-KR') }),
       sfx: x.won ? snd('horn_victory') : snd('bad_big'),
@@ -9840,7 +9840,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         if (!h || h.faction !== realm?.player || h.ascended !== true) return
         const merged = mergeAwakeningProofs(awakeningKV, campaignAwakeningProofs(realm!))
         const result = merged.ok ? setHeroAwakeningAppearance(awakeningKV, h.id, !awakeningVisible(h)) : merged
-        if (!result.ok) { goToast(result.why ?? '모습을 저장하지 못했습니다.'); return }
+        if (!result.ok) { goToast(result.why ?? tr('awk.noLook')); return }
         syncRaidLink(); paint(); return
       }
       case 'haebi-trial': openHaebiTrial(d['id']!); return

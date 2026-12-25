@@ -7,10 +7,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 import { SAYS_EN, VOLUNTEER_ASK_EN, VOLUNTEER_EN } from '../../src/i18n/council-en.ts'
-import { t } from '../../src/i18n/index.ts'
+import { tc } from '../../src/i18n/content.ts'
+import { t, tk } from '../../src/i18n/index.ts'
 import { forceLang } from '../../src/i18n/lang.ts'
 import { tnFrom } from '../../src/i18n/names.ts'
 import { learnRealmNames, rn } from '../../src/i18n/roman.ts'
+import { whyL } from '../../src/i18n/seat-why.ts'
+import { KYEOL_MIX, NATION_MIX } from '../../src/realm/data/armymix.ts'
 import { REGION_IDS, regionNations, startRegion } from '../../src/realm/data/regions/index.ts'
 import { approachMoves, movesOf } from '../../src/realm/estimate.ts'
 import { titleOf } from '../../src/realm/title.ts'
@@ -21,6 +24,7 @@ import { councilAgendas } from '../../src/ui/realm/council-agenda.ts'
 import { adviseMarch } from '../../src/ui/realm/council-lines.ts'
 import { fill, NEED, type Move } from '../../src/ui/realm/council-says.ts'
 import { parseSoundCredits } from '../../src/ui/realm/credits-sound.ts'
+import { miniHtml, oddsWord, outlookHtml, pickBoxHtml, progressHtml, wallHtml, whoHtml } from '../../src/ui/realm/woo-view.ts'
 import { soundHtml } from '../../src/ui/realm/credits.ts'
 
 /** 태그와 그림 주소를 뺀 글 + 읽어 주는 이름 */
@@ -33,6 +37,46 @@ function clean(s: string, where: string): void {
 describe('영어 화면에 한글이 없다', () => {
   before(() => forceLang('en'))
   after(() => forceLang(null))
+
+  it('회유 창 — 맡길 장수 고르기 · 벽 · 어림 · 진행 (형 12-25)', () => {
+    const r = startRegion('mahan', 7, regionNations('mahan')[0]!)
+    learnRealmNames(r)
+    const mine = Object.values(r.heroes).filter((h) => h.faction === r.player && h.status === 'free')
+    const foe = Object.values(r.heroes).find((h) => h.faction !== r.player && h.status === 'free')!
+    const by = mine[0]!
+    const held = { ...foe, status: 'captive', captor: r.player, grudge: 1 } as typeof foe
+    const k = { art: '', esc: (x: string) => x, bust: () => '', name: (x: string) => rn(x), icon: () => '', cost: () => '', grainIcon: 'grain', jobOf: () => null }
+    const at = (persuade?: object): Realm => ({ ...r, heroes: { ...r.heroes, [foe.id]: { ...held, ...(persuade ? { persuade } : {}) } } }) as Realm
+    const a = at()
+    for (const [name, h] of [['pick', pickBoxHtml(k, a, r.player, foe.id, by.id)], ['who', whoHtml(k, a, foe.id, by, true)], ['none', whoHtml(k, a, foe.id, null, false)],
+      ['wall', wallHtml(k, a, foe.id)], ['out', outlookHtml(k, a, foe.id, by.id)], ['prog', progressHtml(k, at({ by: by.id, resist: 3, since: 0 }), foe.id)], ['mini', miniHtml(k, at({ by: by.id, resist: 0, since: 0 }), foe.id)]] as const) {
+      assert.ok(h.length > 20, name)
+      clean(textOf(h), name)
+    }
+    for (const p of [0.7, 0.4, 0.2, 0.05]) clean(oddsWord(p), 'odds')
+  })
+
+  it('군대의 결 — 풀이와 출처', () => {
+    for (const [table, defs] of [['kyeol', KYEOL_MIX], ['nation', NATION_MIX]] as const) for (const [id, d] of Object.entries(defs)) {
+      if (d.source === '') continue
+      const src = tc(`army.${id}.source`, d.source)
+      assert.notEqual(src, d.source, id)
+      clean(src, id)
+      if (table === 'kyeol') clean(tk(`kyarmy.${id}`), id)
+    }
+  })
+
+  it('못 하는 까닭 — 규칙이 한국어로 돌려주는 글이 모두 영어 표에 있다', () => {
+    let n = 0
+    for (const f of ['economy', 'expedition', 'wonders', 'works', 'palace']) {
+      const src = readFileSync(new URL(`../../src/realm/${f}.ts`, import.meta.url), 'utf8')
+      for (const m of src.matchAll(/return (?:[^'`\n]*\? )?(['`])([^'`\n]*[가-힣][^'`\n]*다)\1/g)) {
+        clean(whyL(m[2]!.replace(/\$\{[^}]*\}/g, '3'))!, `${f}: ${m[2]}`)
+        n++
+      }
+    }
+    assert.ok(n >= 30, `${n}`)
+  })
 
   it('회의 대사 표 — 결마다 처지마다 두 마디 · 곳과 숫자 자리가 다 있다', () => {
     for (const [tone, by] of Object.entries(SAYS_EN)) for (const mv of Object.keys(NEED) as Move[]) {

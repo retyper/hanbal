@@ -34,7 +34,7 @@ import { tc } from '../../i18n/content.ts'
 
 const levelName = (n: number): string => tc(`lvl.name.${clampTier(n)}`, levelNameKo(n))
 import { KYEOL_INFO, customDef, kyeolOf, nativeCustoms, type CustomId, type CustomTier } from '../../realm/data/customs.ts'
-import { KYEOL_ARMY, KYEOL_MIX, NATION_MIX, mixOf } from '../../realm/data/armymix.ts'
+import { KYEOL_MIX, NATION_MIX, mixOf } from '../../realm/data/armymix.ts'
 import { CUSTOM_ICON, UNIT_ICON } from '../../realm/data/art.ts'
 import { nationKit } from './kitcolor.ts'
 import { riseGraphHtml } from './risegraph.ts'
@@ -58,7 +58,7 @@ export function customsHtml(k: Pick<FrontKit, 'esc'> & Partial<Pick<FrontKit, 'i
   const order: Readonly<Record<CustomTier, number>> = { kyeol: 0, nation: 1, land: 2 }
   list.sort((a, b) => order[customDef(a).tier] - order[customDef(b).tier])
   const mix = mixOf(nation, (id) => list.includes(id))
-  const army = KYEOL_ARMY[kyeol]
+  const army = kyeol === 'other' ? '' : tk(`kyarmy.${kyeol}`)
   if (ky.name === '' && list.length === 0 && army === '') return ''
   let h = `<div class="kyeol">${ky.name !== '' ? `<p class="kl"><b>${k.esc(ky.name)}</b> ${k.esc(ky.line)}</p>` : ''}`
   // 풍습은 그림과 이름만 — 무엇이 되고 무엇을 내주는지는 누르면 뜬다 (형 11-04: "국가 설정 설명 텍스트 너무 많음 · 덩이쇠 뱃길 설명도 터치할 때 튀어나오게")
@@ -74,7 +74,8 @@ export function customsHtml(k: Pick<FrontKit, 'esc'> & Partial<Pick<FrontKit, 'i
     h += '</div>'
   }
   // 군대의 결 — 무엇을 많이 뽑나 (남의 나라도 이 비로 뽑는다) · 병종은 그림으로, 풀이는 누르면
-  const src = NATION_MIX[nation]?.source ?? KYEOL_MIX[kyeol].source
+  const own = NATION_MIX[nation]
+  const src = tc(`army.${own !== undefined ? nation : kyeol}.source`, own?.source ?? KYEOL_MIX[kyeol].source)
   const shares = mix.filter(([, w]) => w > 0).map(([u, w]) => `<i>${k.icon !== undefined ? k.icon(UNIT_ICON[u], 'cmi') : ''}${k.esc(UNIT_NAME[u])} ${Math.round(w * 100)}%</i>`).join('')
   const armyTip = [army, t('fr.armyTip'), src].filter((s) => s !== '').join(' · ')
   if (shares !== '') h += `<div class="carmy" data-tip="${k.esc(armyTip)}"><b>${t('fr.army')}</b><span class="cmix">${shares}</span></div>`
