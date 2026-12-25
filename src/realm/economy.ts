@@ -23,7 +23,6 @@ import { relicSum } from './relics.ts'
 import { catapultCrew, catapultsIn, type Equip, type UnitKind } from './battle.ts'
 import { TIERS, kitOf, lowestTier, nextTier, scaleMen, upgradeKind } from './kit.ts'
 import { ironYearMul, wonderHarvestMul, wonderIronMul } from './wonders.ts'
-import { seatDraftMul } from './palace.ts'
 import type { Army, BuildWhat, Good, Goods, Order, ReportLine, Realm, RNode, SeasonOfYear, Stock } from './types.ts'
 import type { WorkWhat } from './works.ts'
 import { bestWorkLv, canClear, rushCost, rushWhy, canWork, clearCost, cutMul, houseRoomShare, lotCap, lotOf, lvOf, sitesOf, targetLv, withSite, workCost, workMulAt, workTurnsOf } from './works.ts'
@@ -346,7 +345,7 @@ function draftParts(r: Realm, faction: string, node: string): { sent: number; ba
   const capShare = R.draftCap + draftCapBonus(r, faction) + aiCapBonus(r, faction) - (hasCustom(r, faction, 'dalcheon') ? R.dalcheonCap : 0)
   const cap = Math.floor(capShare * (hhOf(r, faction) + men)) - men
   // 채비 곡식 — 덩이쇠(변한)는 모자란 몫을 쇠로 낸다
-  const grain = (R.draftGrain > 0 ? Math.floor(stockOf(r, faction).grain / (R.draftGrain * seatDraftMul(r, faction))) : Infinity) + deongiMen(r, faction)
+  const grain = (R.draftGrain > 0 ? Math.floor(stockOf(r, faction).grain / R.draftGrain) : Infinity) + deongiMen(r, faction)
   return { sent, back, per, men, capShare, cap, grain }
 }
 
@@ -476,7 +475,7 @@ export function draftBlock(r: Realm, faction: string, node: string, queued = 0):
   }
   if (grain <= least) {
     const lot = Math.max(1, Math.round(R.draftMinLot))
-    return { why: 'grain', have: Math.floor(stockOf(r, faction).grain), lot, need: draftCost(queued + lot, seatDraftMul(r, faction)).grain }
+    return { why: 'grain', have: Math.floor(stockOf(r, faction).grain), lot, need: draftCost(queued + lot).grain }
   }
   return { why: 'season', n: per + sent }
 }
@@ -493,10 +492,10 @@ export function deongiMen(r: Realm, faction: string): number {
  *   ② 나머지는 곡식으로, 곡식이 모자라면 그 몫도 쇠로
  */
 export function draftPay(r: Realm, faction: string, n: number, ironHeld = 0): { grain: number; iron: number } {
-  if (!hasCustom(r, faction, 'deongisoe') || P.realm.draftGrain <= 0 || P.realm.deongiIron <= 0) return { grain: draftCost(n, seatDraftMul(r, faction)).grain, iron: 0 }
+  if (!hasCustom(r, faction, 'deongisoe') || P.realm.draftGrain <= 0 || P.realm.deongiIron <= 0) return { grain: draftCost(n).grain, iron: 0 }
   const s = stockOf(r, faction)
   const split = deongiSplit(Math.max(0, s.grain), Math.max(0, s.iron - ironHeld), n)
-  return { grain: draftCost(split.grainMen, seatDraftMul(r, faction)).grain, iron: Math.ceil(split.ironMen * P.realm.deongiIron) }
+  return { grain: draftCost(split.grainMen).grain, iron: Math.ceil(split.ironMen * P.realm.deongiIron) }
 }
 
 /** 덩이쇠의 나눔 — 곡식 grain · 쇠 iron 이 있을 때 n 명 가운데 몇을 쇠로, 몇을 곡식으로 내나 (AI 의 셈과 판정이 같은 함수) */

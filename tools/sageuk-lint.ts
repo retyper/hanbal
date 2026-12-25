@@ -14,6 +14,7 @@ type To = 'king' | 'any'
 /** 글 대사 — 녹음이 없다 · 걸리면 고친다. to: 'king' = 장수가 군주에게 (하옵소서체) */
 const TEXT: { file: string; to: To; keys?: RegExp }[] = [
   { file: 'src/ui/realm/council-says.ts', to: 'king' },
+  { file: 'src/ui/realm/court-says.ts', to: 'king' },
   { file: 'src/i18n/ko.ts', to: 'king', keys: /^\s*'scheme\./ },
   { file: 'src/realm/data/campaign-intros.ts', to: 'any' },
   { file: 'src/ui/realm/card-lines.ts', to: 'any' },

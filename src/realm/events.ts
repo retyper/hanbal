@@ -11,7 +11,6 @@
 import { roll } from '../core/rng.ts'
 import { isDry, monthly, perSeason, seasonIdx, seasonNo, seasonOf, seasons, yearOf } from './calendar.ts'
 import { P } from '../tune/params.ts'
-import { seatOmenMul } from './palace.ts'
 import { festOpen, festSeatMul } from './festival.ts'
 import { realmScale, wealthThreat } from './scale.ts'
 import { CARDS, CARD_KINDS, QUARREL_WHYS, SEV_KINDS, cardFallback, type CardKind, type QuarrelWhy } from './data/cards.ts'
@@ -73,7 +72,7 @@ function candidates(r: Realm, f: string, season: number): Array<{ card: Card; w:
     const card: Card = { kind, season, ...(sev !== undefined ? { sev } : {}), ...more }
     const seen = r.cardSeen?.[cardKey(card)]
     const fresh = seen === undefined || season - seen >= seasons(r, P.realm.cardSeenSeasons)
-    out.push({ card, w: w * (CARDS[kind].bad ? badMul * seatOmenMul(r, f) : 1) * (fresh ? 1 : P.realm.cardSeenMul) })
+    out.push({ card, w: w * (CARDS[kind].bad ? badMul : 1) * (fresh ? 1 : P.realm.cardSeenMul) })
   }
   // 가뭄 든 해에는 풍년 조짐도 범람도 안 온다 — 하늘은 한 해에 한 얼굴
   if ((y === 0 || y === 1) && !isDry(r, season)) { add('drought', 1); add('bounty', 0.8) }

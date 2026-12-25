@@ -974,6 +974,28 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (line.hero !== undefined) return `${josa(after.heroes[line.hero]?.name ?? '?', '이', '가')} ${sn} 자리에 앉았다.`
       return `${sn} 자리가 비었다.`
     }
+    case 'court': {
+      // 조정 건의 (court.ts · 형 12-25) — 누구 말로 무엇을 했나
+      if (line.faction !== viewer) return null
+      const who = `${after.heroes[line.hero]?.name ?? '?'}의 말대로`
+      const pay = line.grain !== undefined || line.iron !== undefined ? ` ${[line.grain !== undefined ? `곡식 ${line.grain}섬` : '', line.iron !== undefined ? `쇠 ${line.iron}` : ''].filter((x) => x !== '').join(' · ')}을 썼다.` : ''
+      const at = (line.nodes ?? []).map(node).join(' · ')
+      switch (line.act) {
+        case 'call': return line.morale !== undefined ? `${who} 군사들의 솥을 채웠다. 부대 ${line.n}개의 사기 +${line.morale}%.${pay}` : `${who} 곳간을 열었다. 떠도는 백성 ${homesN(line.hh ?? 0)}집이 ${josa(at, '으로', '로')} 온다.${pay}`
+        case 'rush': return line.levy !== undefined ? `${who} 새는 세를 바로잡았다. ${at}에서 곡식 ${line.levy}섬을 거두었다.` : `${who} ${at}의 공사를 이달에 끝냈다.${pay}`
+        case 'arm': return `${who} 군사 ${menN(line.men ?? 0)}명의 무장을 한 단계 올렸다.${pay}`
+        case 'guard': return `${who} ${at}의 횃불과 파수를 늘렸다.`
+        case 'heaven': return line.rite === true ? `${who} 하늘에 제사를 올렸다.${pay}` : `${who} 하늘에 물었다. ${line.omen != null ? `다음 계절, 「${CARDS[line.omen].name}」의 조짐이 보인다.${line.eased === true ? ' 정성을 들여 화를 줄였다.' : ''}` : '다음 계절은 조용하다.'}`
+        case 'heart': return line.wall !== undefined ? `${who} ${josa(after.heroes[line.heroes?.[0] ?? '']?.name ?? '?', '을', '를')} 만났다. 마음의 벽 −${line.wall.toFixed(1)}` : `${who} 장수들을 다독였다. ${(line.heroes ?? []).map((h) => after.heroes[h]?.name ?? '?').join(' · ')} 정 +${line.bond ?? 0}`
+      }
+      return null
+    }
+    case 'courtSeat': {
+      if (line.faction !== viewer) return null
+      const hn = after.heroes[line.hero]?.name ?? '?', sn = SEAT_DEFS[line.seat].name
+      if (!line.yes) return `${josa(hn, '이', '가')} ${sn} 자리를 청했으나 때를 기다리기로 했다.`
+      return `${josa(hn, '이', '가')} 청하던 ${sn} 자리에 앉았다.${line.over !== undefined ? ` 물러난 ${josa(after.heroes[line.over]?.name ?? '?', '은', '는')} 서운해한다.` : ''}`
+    }
     case 'feast': {
       if (line.faction !== viewer) return null
       const odds = `(${Math.round(line.p * 100)}%)`

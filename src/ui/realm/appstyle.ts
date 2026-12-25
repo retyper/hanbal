@@ -905,6 +905,16 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .cardc .csay .cline { flex: 1; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
 @keyframes csubin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .ap .cardc .cnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ap .cardc .cnav small { color: var(--mute); font-size: 12px; }
+/* 조정 건의 (형 12-25) — 「다음에」는 물음 곁에 · 두 말은 넓게 */
+.ap .cardc.courtc .courtlt { justify-self: start; min-width: 120px; justify-content: center; text-align: center; }
+.ap .cardc.courtc .copt .cot { flex: 1; min-width: 0; }
+@media (min-height: 521px) { .ap .mcard.fulld .cardc.courtc .cimg { width: min(100%, calc(30vh * 1.5)); } .ap .cardc.courtc .courtlt { display: flex; margin: 0 auto 8px; } }
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .ap .mcard.fulld .cardc.courtc:not(.story) { grid-template-rows: auto auto 1fr auto; }
+  .ap .mcard.fulld .cardc.courtc:not(.story) .cimg { grid-row: 1 / span 3; height: min(34dvh, 160px); }
+  .ap .mcard.fulld .cardc.courtc:not(.story) .copt { padding: 10px 12px; gap: 12px; }
+  .ap .mcard.fulld .cardc.courtc:not(.story) .copt .cof { width: min(18dvh, 76px); height: min(18dvh, 76px); }
+}
 .ap .cardc .cskip { border: 0; background: none; color: #cbbf9f; font-size: 12.5px; cursor: var(--cur-ptr, pointer); padding: 4px 6px; }
 .ap .cardc .copt .cmeaning { color: #eadcc1; white-space: normal; font-weight: 400; line-height: 1.3; word-break: keep-all; }
 .ap .cardc .cask { margin: 8px 0 8px; text-align: center; font-size: 17.5px; font-weight: 800; color: #ffe2a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

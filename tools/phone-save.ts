@@ -10,6 +10,7 @@ import { HERO_POOL } from '../src/realm/data/heroes-pool.ts'
 import { gainXp } from '../src/realm/heroes.ts'
 import { advance } from '../src/realm/season.ts'
 import { festCard } from '../src/realm/festival.ts'
+import { stepCourt } from '../src/realm/court.ts'
 import { withSite } from '../src/realm/works.ts'
 import type { Card, ReportLine } from '../src/realm/types.ts'
 
@@ -161,6 +162,28 @@ if (kind === 'fest') {
   const mode = process.env.FEST ?? 'card'
   if (mode !== 'soon') next.card = festCard(next, next.player, next.season)
   console.log('fest', mode, next.season, next.card?.hero, next.card?.hero2, next.card?.guest)
+}
+// 조정 건의 (court.ts · 형 12-25) — COURT=two 앉은 두 사람 · out 앉은 이 하나와 자리 없는 이 · one 한 사람뿐 · want 자리를 청한다 (ADV=0 이면 둘째 달)
+if (kind === 'court') {
+  const mode = process.env.COURT ?? 'two'
+  const fac = next.factions[next.player]!, cap = fac.capital
+  next.nodes[cap]!.hh = 4000
+  Object.assign(next.stock[next.player]!, { grain: 3000, iron: 200, wood: 300 })
+  fac.palace = { tier: mode === 'two' ? 3 : 2, stage: 0 }
+  const mine = Object.values(next.heroes).filter((h) => h.faction === next.player && h.status === 'free' && h.id !== fac.ruler).sort((a, b) => (a.id < b.id ? -1 : 1))
+  const foes = Object.values(next.heroes).filter((h) => h.faction !== next.player && h.status === 'free' && !h.id.endsWith('-ruler')).sort((a, b) => (a.id < b.id ? -1 : 1))
+  if (mode === 'one') for (const h of mine.slice(1)) h.faction = other
+  else for (const x of foes.slice(0, 3)) { x.faction = next.player; x.at = cap; mine.push(x) }
+  for (const a of Object.values(next.armies)) if (a.hero !== null && next.heroes[a.hero]?.faction === next.player && a.hero !== fac.ruler) a.hero = null
+  Object.assign(mine[0]!, { chi: 9, deok: 9, ryak: 3 })
+  fac.seats = { chancellor: mine[0]!.id }
+  fac.seatOrder = ['chancellor']
+  if (mode === 'two') { Object.assign(mine[1]!, { mu: 9, tong: 3 }); fac.seats.general = mine[1]!.id; fac.seatOrder = ['chancellor', 'general']; fac.seatWait = { general: 1 } }
+  if (mode === 'want') mine[1]!.courtWins = 9
+  delete next.courtAt
+  next.card = null
+  stepCourt(next)
+  console.log('court', mode, next.season, JSON.stringify(next.court))
 }
 // 사신의 청 (형 12-09 스크린샷 「아직도 레이아웃 부적절하고 꼬이고」 · 윗줄 「사신의 청」과 나라 이름 줄이 겹쳤다) — 카드 없이 이웃의 청 하나 · ASK=tribute|demand|alliance…
 if (kind === 'ask') {

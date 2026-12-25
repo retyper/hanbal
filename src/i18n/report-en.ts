@@ -407,6 +407,25 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'seat':
       if (line.faction !== viewer) return null
       return line.hero !== undefined ? `${H(line.hero)} was named ${name('seat', line.seat)}.` : `The seat of ${name('seat', line.seat)} is empty.`
+    case 'court': {
+      if (line.faction !== viewer) return null
+      const who = `On the advice of ${H(line.hero)}, `
+      const paid = [line.grain !== undefined ? `${line.grain} grain` : '', line.iron !== undefined ? `${line.iron} iron` : ''].filter((x) => x !== '').join(' and ')
+      const pay = paid !== '' ? ` It cost ${paid}.` : ''
+      const at = (line.nodes ?? []).map(N).join(', ')
+      switch (line.act) {
+        case 'call': return line.morale !== undefined ? `${who}we filled the soldiers' pots. Morale +${line.morale}%.${pay}` : `${who}we opened the granary. ${homesN(line.hh ?? 0)} wandering households are heading for ${at}.${pay}`
+        case 'rush': return line.levy !== undefined ? `${who}we set the tax ledgers right and collected ${line.levy} grain from ${at}.` : `${who}we finished the works in ${at} this month.${pay}`
+        case 'arm': return `${who}${line.men ?? 0} troops were armed one tier better.${pay}`
+        case 'guard': return `${who}we posted more torches and lookouts in ${at}.`
+        case 'heaven': return line.rite === true ? `${who}we held a rite to heaven.${pay}` : `${who}we asked heaven. ${line.omen != null ? `Next season shows signs of "${cardInfo({ kind: line.omen }).name}".${line.eased === true ? ' Devotion has softened the blow.' : ''}` : 'Next season will be quiet.'}`
+        case 'heart': return line.wall !== undefined ? `${who}we spoke with ${H(line.heroes?.[0])}. Resistance −${line.wall.toFixed(1)}` : `${who}we comforted our heroes. ${(line.heroes ?? []).map((h) => H(h)).join(', ')}: bond +${line.bond ?? 0}`
+      }
+      return null
+    }
+    case 'courtSeat':
+      if (line.faction !== viewer) return null
+      return line.yes ? `${H(line.hero)} asked for the seat of ${name('seat', line.seat)} and got it.${line.over !== undefined ? ` ${H(line.over)} stepped down and is hurt.` : ''}` : `${H(line.hero)} asked for the seat of ${name('seat', line.seat)}, but agreed to wait.`
     case 'feast': {
       if (line.faction !== viewer) return null
       const odds = `(${Math.round(line.p * 100)}%)`
