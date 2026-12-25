@@ -49,6 +49,7 @@ export function hashField(s: FieldState): string {
   if (s.tricks === 1) h = mix(h, 7)
   if (s.duo) for (const d of s.duo) h = hs(h, d ?? '-')
   if (s.formation) for (const f of s.formation) { h = mix(h, 800); if (f) for (const n of [f.shieldTaken, f.spearDeal, f.bowDeal, f.horseSpeed, f.wall ?? 0, f.brace ?? 0, f.slow ?? 0, f.again ?? 0]) h = mix(h, n) }
+  if (s.arms) for (const a of s.arms) { h = mix(h, 810); for (const [k, n] of Object.entries(a).sort(([x], [y]) => (x < y ? -1 : 1))) { h = hs(h, k); h = mix(h, n) } }
   if (s.hillHold === 1) h = mix(h, 11)
   if (s.season !== undefined) h = mix(h, 101 + s.season)
   if (s.visualSeason !== undefined) h = mix(h, 110 + s.visualSeason)

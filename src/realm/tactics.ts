@@ -25,7 +25,7 @@ import { isBreakthrough, breakthroughReward } from './vanguard.ts'
 import { roll } from '../core/rng.ts'
 import { P } from '../tune/params.ts'
 import type { TerrainRole } from '../field/types.ts'
-import type { Outcome, UnitKind } from './battle.ts'
+import type { Kit, Outcome, UnitKind } from './battle.ts'
 import type { Act, Art, Clock, Cmd, Dusk, DuskAsk, DuskLog, EndWhy, Grp, Look, Pending, RoundLog, RoundOrder, Tactic } from './types.ts'
 
 /** 땅이 주는 한 번짜리 수 — season 이 그 싸움 자리를 보고 정한다 */
@@ -54,6 +54,8 @@ export interface Side {
   /** 처음 전투력 (자리·상성·진군 방식까지 곱한 값) */
   readonly F: number
   readonly mix: Readonly<Partial<Record<UnitKind, number>>>
+  /** 병종마다 무장 — F 에는 이미 들어 있다. 실시간 전장의 세기(field-command armsOf)와 철갑 그림이 읽는다 */
+  readonly kit?: Kit
   /** 처음 사기 — F 에 이미 들어 있다. 라운드의 사기는 이것에 대한 비로 F 를 흔든다 */
   readonly morale: number
   /** 싸움 앞의 사기 덤·감 (대로로 질서 있게 · 절벽에서 적이 뒤에 나타났다 …) */

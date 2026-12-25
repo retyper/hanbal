@@ -217,6 +217,30 @@ export function upgradeKind(a: Army, kind: UnitKind): { from: Equip; to: Equip; 
   return { from, to, n }
 }
 
+/** 그 단계보다 낮은 무장을 든 사람 수 — 병종마다 단계마다 (군대를 한 번에 올릴 때) */
+export function belowTier(a: Kitted, to: Equip): Array<{ kind: UnitKind; from: Equip; n: number }> {
+  const out: Array<{ kind: UnitKind; from: Equip; n: number }> = []
+  const kit = kitOf(a)
+  for (const kind of UNIT_KINDS) for (const e of TIERS) if (rank(e) < rank(to) && (kit[kind]?.[e] ?? 0) > 0) out.push({ kind, from: e, n: kit[kind]![e]! })
+  return out
+}
+
+/** 군대를 한 번에 그 단계로 — 더 좋은 것을 든 사람은 그대로 둔다. 오른 사람 수 */
+export function raiseAll(a: Army, to: Equip): number {
+  const rows = belowTier(a, to)
+  const kit = kitOf(a)
+  let n = 0
+  for (const x of rows) {
+    const t = kit[x.kind]!
+    delete t[x.from]
+    t[to] = (t[to] ?? 0) + x.n
+    n += x.n
+  }
+  a.kit = kit
+  a.equip = commonTier(kit, a.equip)
+  return n
+}
+
 /** 화면용 — 병종마다 단계별 사람 수, 낮은 단계부터. 사람이 없는 병종은 빠진다 */
 export function kitLines(a: Kitted): Partial<Record<UnitKind, Array<{ tier: Equip; n: number }>>> {
   const out: Partial<Record<UnitKind, Array<{ tier: Equip; n: number }>>> = {}

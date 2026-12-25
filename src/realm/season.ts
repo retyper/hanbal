@@ -1,7 +1,7 @@
 import { approachBend } from './data/regions/field-approach.ts'
 import { settlementGround } from '../field/map.ts'
 import { applyTrap, spendTraps, trapFort } from './traps.ts'
-import { campaignMission, resolveField } from './field-command.ts'
+import { armsOf, campaignMission, resolveField } from './field-command.ts'
 import { raidDefenseAt } from './raid-bounty.ts'
 import { canVanguard } from './vanguard.ts'
 /**
@@ -1258,7 +1258,7 @@ export function sideOf(
   // 말머리 뿔잔 — 지닌 장수가 있는 쪽은 호궤 곡식이 덜 든다 (relics.ts)
   const feast = Math.max(1, Math.round(feastCost(n) * Math.min(1, ...hs.map((x) => relicMul(x, 'feast')))))
   return {
-    F: easy ? F * P.realm.easyPower : F, mix: f.mix, morale: f.morale, hero: h === null ? null : asSide(h),
+    F: easy ? F * P.realm.easyPower : F, mix: f.mix, ...(f.kit !== undefined ? { kit: f.kit } : {}), morale: f.morale, hero: h === null ? null : asSide(h),
     ...(hs.length > 1 ? { aides: hs.slice(1).map(asSide) } : {}),
     hungry: hungryOf(armies), specials, terrain, water: o.water, player: r.factions[faction]?.mind === 'player', seen: o.seen,
     ...(o.moraleBonus !== undefined || easy || altar > 0 ? { moraleBonus: mb } : {}),
@@ -1305,7 +1305,8 @@ function lateHeroes(s: Side, late: readonly Army[]): Side {
 }
 
 /** 싸움이 시작될 때의 사람 · 사기 · 장수 — 전장 화면의 막대 */
-function startOf(a: Side, d: Side, af: Force, df: Force): BattleStart {
+function startOf(a: Side, d: Side, af: Force, df: Force, militia = 0): BattleStart {
+  const iron = [armsOf(a, 0).iron ?? [], armsOf(d, militia).iron ?? []] as const
   return {
     men: [headcount(af), headcount(df)],
     morale: [a.morale + (a.moraleBonus ?? 0), d.morale + (d.moraleBonus ?? 0)],
@@ -1314,6 +1315,7 @@ function startOf(a: Side, d: Side, af: Force, df: Force): BattleStart {
     heroes: [a.hero?.id ?? null, d.hero?.id ?? null],
     ...((a.aides ?? []).length + (d.aides ?? []).length > 0 ? { aides: [(a.aides ?? []).map((x) => x.id), (d.aides ?? []).map((x) => x.id)] as const } : {}),
     mix: [{ ...af.mix }, { ...df.mix }],
+    ...(iron[0].length + iron[1].length > 0 ? { iron } : {}),
     ...(a.relief !== undefined || d.relief !== undefined ? { late: [{ ...(a.relief?.mix ?? {}) }, { ...(d.relief?.mix ?? {}) }] as const } : {}),
   }
 }
@@ -1855,7 +1857,7 @@ function fight(
     pincer: new Set(legs.map((x) => x.edge.id)).size >= 2, defender: defFaction, ambush, p, outcome, captured, killed,
     ...(captives.length > 1 ? { captives } : {}), ...(fallen.length > 1 ? { fallen } : {}),
     ...(mission && tactic?.open ? {fieldMission:mission} : {}),
-    militia: militiaN, field: false, atkFaction: a.faction, rounds: res.rounds, key, approach: approachOf(lead), start: startOf(sa, sd, atkF, defF),
+    militia: militiaN, field: false, atkFaction: a.faction, rounds: res.rounds, key, approach: approachOf(lead), start: startOf(sa, sd, atkF, defF, militiaN),
     ...(guard !== null ? { guarded: guard.ap, gwhy: guard.why, ...(guard.ord === true ? { gord: true as const } : {}) } : {}), ...(lead.adviser !== undefined ? { adviser: lead.adviser } : {}),
     via: edgeKind, endWhy: res.endWhy, clock: res.clock, ...(res.dusk.length > 0 ? { dusk: res.dusk } : {}),
     ...(yielded !== undefined ? { yielded } : {}),

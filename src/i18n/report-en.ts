@@ -269,6 +269,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'arm':
       if (line.faction !== viewer) return null
       return line.unit !== undefined ? `${menN(line.n ?? 0)} ${unitsEn(line.unit)} of ${A(line.army)} were rearmed for ${line.iron} iron: ${low(name('gear', `${line.unit}.${line.equip}`))}.`
+        : line.all !== undefined ? (line.equip === 'iron' ? `${menN(line.n ?? 0)} troops of ${A(line.army)} put on iron armor for ${line.iron} iron.` : `${menN(line.n ?? 0)} troops of ${A(line.army)} were given ${low(name('equip', line.equip))} for ${line.iron} iron.`)
         : `${capEn(A(line.army))} spent ${line.iron} iron to upgrade all its arms by one tier.`
     case 'persuade': {
       if (line.faction !== viewer) return null

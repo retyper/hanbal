@@ -757,6 +757,8 @@ export interface BattleStart {
   readonly aides?: readonly [readonly string[], readonly string[]]
   /** 병종 — 싸움 이야기가 무리 이름(창병·방패병 …)을 짓는다 */
   readonly mix?: readonly [Readonly<Partial<Record<UnitKind, number>>>, Readonly<Partial<Record<UnitKind, number>>>]
+  /** 철갑을 입은 병종 (공격, 지킴) — 병졸 그림에만. 없으면 아무도 안 입었다 */
+  readonly iron?: readonly [readonly string[], readonly string[]]
   /** 무너지는 선의 사기 (공격, 지킴) — 사기가 이 밑이면 그 쪽이 무너진다 (tactics: 처음 사기 × tacBreakMorale · 덤은 빼고). 옛 보고에는 없다 */
   readonly brk?: readonly [number, number]
   /** 늦게 닿는 원군의 병종 (공격, 지킴) — mix 안에 들어 있지만 닿기(RoundLog.relief) 전엔 싸움터에 없다 · 화면이 그 그림을 숨겼다가 걸어 들어오게 */
@@ -1202,7 +1204,7 @@ export type Order =
       readonly about?: string
     }
   /** 무장 올리기 (철의 쓰임) — unit 이 있으면 그 병종 가운데 가장 낮은 무장을 한 단계, 없으면 병종마다 그렇게 (economy.armCost · kit.upgradeKind) */
-  | { readonly kind: 'arm'; readonly army: string; readonly unit?: UnitKind }
+  | { readonly kind: 'arm'; readonly army: string; readonly unit?: UnitKind; /** 군대 전부를 이 단계까지 한 번에 (economy.raiseCost · 군대 판의 큰 단추 12-25) */ readonly to?: Equip }
   /** 짓기 (나무의 쓰임) — 제 고을에 목책 또는 (목책이 있으면) 해자. 나무·곡식이 들고 다음 계절부터 선다 (economy.buildCost) */
   | { readonly kind: 'build'; readonly faction: string; readonly node: string; readonly what: BuildWhat }
   /** 함정 놓기 — 목책을 두른 제 고을에 · 그 달에 바로 놓인다 (traps.ts) */
@@ -1358,7 +1360,7 @@ export type ReportLine =
   /** 군대를 빌려줬다 (`army` 가 `to` 의 `node` 를 지키러 간다) · 돌아갔다 (back) */
   | { readonly kind: 'lent'; readonly from: string; readonly to: string; readonly node: string; readonly army: string; readonly back: boolean; readonly arrived?: boolean; readonly until?: number; readonly eta?: number }
   /** 무장을 올렸다 */
-  | { readonly kind: 'arm'; readonly faction: string; readonly army: string; readonly equip: Equip; readonly iron: number; readonly unit?: UnitKind; readonly n?: number }
+  | { readonly kind: 'arm'; readonly faction: string; readonly army: string; readonly equip: Equip; readonly iron: number; readonly unit?: UnitKind; readonly n?: number; /** 군대 전부를 한 번에 올렸다 — 장비 배수 [앞, 뒤] (철갑 장면의 힘 숫자) */ readonly all?: readonly [number, number] }
   /**
    * 두 나라 사이가 바뀌었다. `by` — 먼저 그렇게 만든 나라 (전쟁을 건 쪽 · 깬 쪽), `why` — 까닭
    * (형: "누가 나랑 전쟁나면 상대가 걸어왔다는걸 알려줘야지... 그냥무작정 전쟁이다라 그러면 어떡하냐"). 옛 기록엔 없다

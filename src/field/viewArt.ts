@@ -1,5 +1,6 @@
 import { fieldKits, fieldNations } from './viewLivery.ts'
 import { flagIcon } from '../realm/data/art.ts'
+import { plainKind, soldierArt } from '../realm/data/iron-art.ts'
 import { uniformMask, dyeByMask, dyeUniform } from './viewUniform.ts'
 /**
  * 전장 그림 고르기: 있는 그림만 쓴다.
@@ -164,20 +165,27 @@ export function fieldUnitStrip(art: Art, kind: string, side: 0 | 1, extra = fals
   const source = combatImage(art, path + '.png'), mask = combatImage(art, path + '-mask.png')
   if (!source || !mask || (art.baked ?? 0) > 0) return null
   art.baked = 1
-  const strip = makeStrip(source, entry, extra ? 22 : CELLS, kind, false, { mask, side })
+  const strip = makeStrip(source, entry, extra ? 22 : CELLS, plainKind(kind), false, { mask, side })
   art.strips.set(key, { ready: true, strip })
   return strip
 }
+
+/** 대의 그림 이름 — 철갑을 입었고 그 그림이 있으면 철갑 그림, 없거나 받다가 깨졌으면 본 그림 */
+export function unitArtKey(art: Art, kind: string, iron: boolean): string {
+  const key = soldierArt(kind, iron)
+  return key !== kind && art.fieldUnits?.[key] !== undefined && !unitArtBroken(art, key) ? key : kind
+}
+const unitArtBroken = (art: Art, key: string): boolean => [`${key}.png`, `${key}-mask.png`].some(f => {
+  const img = art.pieces.get(`anim-px/field-units/${f}`)
+  return img !== undefined && img.complete && img.naturalWidth === 0
+})
 
 /** 이 병종의 새 그림을 아직 받는 중인가 — 그동안 옛 그림을 대신 굽지 않는다 (두 벌을 굽느라 멈췄다) */
 export function fieldUnitPending(art: Art, kind: string): boolean {
   if (art.fieldUnits === undefined) return true
   if (!art.fieldUnits[kind]) return false
   // 받다가 깨진 것만 옛 그림으로 넘어간다
-  return ![`${kind}.png`, `${kind}-mask.png`].some(f => {
-    const img = art.pieces.get(`anim-px/field-units/${f}`)
-    return img !== undefined && img.complete && img.naturalWidth === 0
-  })
+  return !unitArtBroken(art, kind)
 }
 
 /** 싸움에 나오는 병종 그림을 미리 굽는다 — 한 번 부를 때 한 장만 (한 프레임에 몰리지 않게). 다 됐으면 true */

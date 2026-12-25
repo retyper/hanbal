@@ -63,8 +63,7 @@ export const MEN: Table = table(`
   sp.keep n
   gear.men n
   gear.power n
-  kit.tipOn n
-  kit.tipTo n
+  kit.sceneSub n
   army.detached n
   dr.autoN n
   dc.drafting n

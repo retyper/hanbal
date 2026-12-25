@@ -132,7 +132,7 @@ export function fortVs(fort: number, atk: Readonly<Partial<Record<UnitKind, numb
   return 1 + (fort - 1) * Math.max(0, 1 - P.realm.catapultFortCut * enginesOf(atk) - P.realm.axeFortCut * axeShare(atk))
 }
 
-export function headcount(f: Force): number {
+export function headcount(f: Pick<Force, 'mix'>): number {
   let n = 0
   for (const v of Object.values(f.mix)) n += v ?? 0
   return n
@@ -154,7 +154,7 @@ export function equipMul(e: Equip): number {
  * 장비 배수 — 병종마다 무장(kit)이 있으면 사람 수로 가중한 평균. 그 병종의 kit 가 비었으면 equip 하나로 친다.
  * 같은 군대라도 쇠촉 궁수 40 · 돌창 창병 100 이면 그 비율대로 섞인다.
  */
-export function gearMul(f: Force): number {
+export function gearMul(f: Pick<Force, 'mix' | 'kit' | 'equip'>): number {
   const n = headcount(f)
   if (n <= 0 || f.kit === undefined) return equipMul(f.equip)
   let s = 0

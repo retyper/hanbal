@@ -2,7 +2,7 @@ import { lobbyFilm } from './title-film.ts'
 import { awakeningVisible } from '../../realm/awakening.ts'
 import { AWAKENING_KEY, campaignAwakeningProofs, checkpointCampaignAwakening, freezePalisadeAwakening, mergeAwakeningProofs, readAwakeningProfile, setHeroAwakeningAppearance } from './awakening-store.ts'
 import { mapSquad } from './map-unit.ts'
-import { homesN, menN } from '../../i18n/heads.ts'
+import { homesN, men, menN } from '../../i18n/heads.ts'
 import { hasAwakeningTrial, legacyAwakeningOpen } from '../../realm/trial-rules.ts'
 import { kitOfSprite } from '../../raid/hero-kit.ts'
 import { KITS, trialWinValid } from '../../raid/haebi.ts'
@@ -27,7 +27,7 @@ import { RAID_BANNER_CSS, raidBannerHtml } from './raid-banner.ts'
  */
 import { faceFile, noteAscended } from './face.ts'
 import { aiOrders, strikeLive } from '../../realm/ai.ts'
-import { headcount, strength, wholeCrew, type Equip, type UnitKind } from '../../realm/battle.ts'
+import { gearMul, headcount, strength, wholeCrew, type Equip, type UnitKind } from '../../realm/battle.ts'
 import { bustOf, generalSprite, genArtOf, CUSTOM_ICON, FACTION_ART, GOOD_ICON, MIGRANT_ANIM, REGION_ART, SEASON_ICON, UNIT_ICON, flagIcon, kidBust, nodePos, noteGrowing, noteKids } from '../../realm/data/art.ts'
 import { AWAKEN2_LOOP, AWAKEN_ART, AWAKEN_LOOP, loopFile, loopTakes, loopTakes2 } from '../../realm/data/awaken-art.ts'
 import { LOCKED_TRUE_WAKE_PREVIEW, TRUE_WAKE } from '../../realm/data/awaken2.ts'
@@ -54,14 +54,13 @@ import {
 } from '../../realm/data/prose.ts'
 import { canEscort, canRenewVassal, envoyChanceFor, envoyClash, envoyOptions, favorOf, friendly, jointTargets, lentEta, openAsks, relationOf, tributeOf } from '../../realm/diplomacy.ts'
 import {
-  GOODS, addGood, armCost, buildCost, canBuild, canGuard, catapultCrew, catapultRoom, unitLock, unitNeedLv, unitsOpenedBy, draftCost, draftIronCost, draftLimit, draftNeeds, draftPay, goodOf, guardCost, hhGrowth, isCoast, militiaMen, nextBuild, nodeHarvest, nodeYield, nodeSpecials, upkeepOf, riteWhy, riteCost,
+  GOODS, addGood, raiseBest, raiseCost, buildCost, canBuild, canGuard, catapultCrew, catapultRoom, unitLock, unitNeedLv, unitsOpenedBy, draftCost, draftIronCost, draftLimit, draftNeeds, draftPay, goodOf, guardCost, hhGrowth, isCoast, militiaMen, nextBuild, nodeHarvest, nodeYield, nodeSpecials, upkeepOf, riteWhy, riteCost,
   autoFlows, crowdOf, migratePath, fieldMul, homeRoom, inboundOf, inboundRate, isRiverside, placeLimit, placeNodes, workMul,
   goodsWorth,
   callCost, callLimit, callWhy, canTax, draftBlock, draftWhy, grainAtSeasonEnd, isWoody, shareOpen, stockOf, freeSite, soilOf, isolatedGarrison, homeFoodTarget, supplyNetwork, townFood, monthSupplyDraw, arrivalSupply, turnRationPrice,
 } from '../../realm/economy.ts'
 import { goalReach, goalRoute } from '../../realm/goal.ts'
 import { approachMoves, armyPower, foeHeads, jointWin, matchupHints, movesSeen as movesOf, riverGuideStatus, type Move } from '../../realm/estimate.ts'
-import { kitLines } from '../../realm/kit.ts'
 import { alertRange, seenMix } from '../../realm/intel.ts'
 import { type ConcealWhy, advance, concealOf, draftable, forceOf, lessonOn, newArmyId, otherEnd, planned, rationCost, rationExtra, rationGrainOf, rationTurns, seasonOf, seenMarches, seenScoutedStationary } from '../../realm/season.ts'
 import { ageSeasons, isSeasonEnd, isSeasonStart, monthly, perSeason, seasonIdx, seasons, type ClockKind } from '../../realm/calendar.ts'
@@ -98,6 +97,8 @@ import { SOON_CSS, soonHtml } from './soon.ts'
 import { CROWN_CSS, crownCount, crownRowHtml, flyCrowns, newCrowns } from './crowns.ts'
 import { WONDER_CSS } from './wondermap.ts'
 import { GREAT_CSS, greatShow, type GreatShow } from './greatshow.ts'
+import { ARMORY_CSS, armFig, armRows, raised, type ArmKit } from './armory.ts'
+import { ironClad } from '../../realm/data/iron-art.ts'
 import { LEAGUE_CSS, leagueChipHtml, leagueToastHtml } from './league.ts'
 import { BOND_CSS, endBondsHtml } from './bonds.ts'
 import { DEX_CSS, clanHeroes, dexHtml, dexToastHtml, loadDex, recordDex, toggleDexAwake, type DexBoard } from './dex.ts'
@@ -188,7 +189,7 @@ import { QUALITY_CSS, gfxRowHtml, quality, setGfxPref, startQuality } from './qu
 import { CAPFX_CSS, playCaptureFx, type CapFxCast, type CapFxFig } from './capturefx.ts'
 import { trapCost, TRAP_KINDS, trapsAt } from '../../realm/traps.ts'
 import { perfClear, perfRowHtml, perfText, startPerfLog } from './perflog.ts'
-import { HOWWIN_CSS, bannerHtml, closeHowWin, howWinDue, howWinMark, lessons, lossOf, openLessons, showBanner, syncPin, type HowKit, type LessonGo, type Loss } from './howwin.ts'
+import { HOWWIN_CSS, bannerHtml, closeHowWin, howWinDue, howWinMark, lessons, lossOf, openLessons, showBanner, syncPin, type HowKit, type LessonGo, type Loss, TIER_IC } from './howwin.ts'
 import type { Side, SyncState } from '../../net/sync.ts'
 import { FEEL_CSS, alertFeel, ambushRangeFeel, chanceFeel, envoyFeel, favorFeel, fightFeel, pct5, pctText, plotFeel, unknownFeel } from './feel.ts'
 import { nextIdle } from '../../realm/idle.ts'
@@ -900,7 +901,7 @@ type Front = { kind: 'title' } | { kind: 'boards' } | { kind: 'detail'; region: 
 
 export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm | null, before: Realm | null, report: Report | null, fresh?: boolean): void; cloudChanged(): void; introOver(): void; trailer(onDone?: () => void): boolean; opening(): boolean } {
   const style = document.createElement('style')
-  style.textContent = FIT_CSS + SOON_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + TALLY_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + GREAT_CSS + recCss() + LANDSCAPE_MAP_CSS.replaceAll('__ART__', ART) + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
+  style.textContent = FIT_CSS + SOON_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + TALLY_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + GREAT_CSS + ARMORY_CSS + recCss() + LANDSCAPE_MAP_CSS.replaceAll('__ART__', ART) + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
   document.head.appendChild(style)
   root.classList.add('ap')
   // 그래픽 단계 저사양 · 보통 · 고사양 (quality.ts · 형 10-29: 폰 절전 모드에서 그림이 다 깨졌다)
@@ -2373,7 +2374,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const kinds = (Object.entries(a.mix) as Array<[UnitKind, number]>).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).map(([k]) => k)
       const top = kinds[0] ?? 'spear'
       return {
-        squad: mapSquad(kinds, hero, ART, a.faction === me()),
+        squad: mapSquad(kinds, hero, ART, a.faction === me(), a),
         army: a.id, node: a.at, men: headcount(forceOf(r, a)), morale: a.morale, sel: armySel.includes(a.id), going: pick[a.id] !== undefined,
         img: file !== undefined ? `${ART}bust/${file}.jpg` : `${ART}icon/${UNIT_ICON[top]}.png`,
         ...(a.faction === me() && a.food === 0 && (a.march !== null || r.nodes[a.at]?.owner !== me() || rationGrainOf(r, a) < turnRationPrice(r, a)) ? { hungry: true } : {}),
@@ -2396,7 +2397,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const hero = known && a.hero !== null ? r.heroes[a.hero] : undefined
       const file = hero !== undefined ? faceFile(hero.id) : undefined
       tokens.push({ army: a.id, node: a.march.from, men: known ? headcount(forceOf(r, a)) : 0, sel: false, going: false, foe: a.faction,
-        img: file !== undefined ? `${ART}bust/${file}.jpg` : `${ART}icon/${UNIT_ICON[kinds[0] ?? 'spear']}.png`, squad: mapSquad(known ? kinds : [], hero, ART, false),
+        img: file !== undefined ? `${ART}bust/${file}.jpg` : `${ART}icon/${UNIT_ICON[kinds[0] ?? 'spear']}.png`, squad: mapSquad(known ? kinds : [], hero, ART, false, known ? a : undefined),
         ...(known ? { known: true } : {}), ...(sneaky.has(a.id) ? { sneak: true } : {}), march: { from: a.march.from, to: a.march.to, edge: a.march.edge, left: a.march.left } })
     }
     // 빈땅에 둔 척후도 그 고을에 머무는 적을 본다. 길 위의 적과 달리 고을 위에 말을 둔다.
@@ -2405,7 +2406,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const hero = a.hero !== null ? r.heroes[a.hero] : undefined
       const file = hero !== undefined ? faceFile(hero.id) : undefined
       tokens.push({ army: a.id, node: a.at, men: headcount(forceOf(r, a)), sel: false, going: false, foe: a.faction, known: true,
-        img: file !== undefined ? `${ART}bust/${file}.jpg` : `${ART}icon/${UNIT_ICON[kinds[0] ?? 'spear']}.png`, squad: mapSquad(kinds, hero, ART, false) })
+        img: file !== undefined ? `${ART}bust/${file}.jpg` : `${ART}icon/${UNIT_ICON[kinds[0] ?? 'spear']}.png`, squad: mapSquad(kinds, hero, ART, false, a) })
     }
     // 개척단의 말 — 군대 말처럼 누르면 고르고 갈 곳이 빛난다 (지난 계절부터 길 위에 있으면 길 가운데)
     for (const p of partiesOf(r, me())) {
@@ -3434,41 +3435,56 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const lead = a.hero === null ? tr('gear.noHero') : p.parts.lead >= 1.15 ? tr('gear.leadGood') : tr('gear.lead')
       const mor = p.parts.morale < 0.9 ? tr('gear.moraleLow') : p.parts.morale > 1.05 ? tr('gear.moraleHigh') : tr('gear.moraleMid')
       // 글 대신 그림 칩 — 무엇이든 한눈에 (형 10-23: "군사 xxx명, 쇠날 무장, 장수가 잘 이끈다, 사기가 낮다 … 아이콘이나 뭔가로 이미지화")
-      const GEAR_IC: Record<Equip, string> = { stone: 'settle-stone-fortress', leather: 'settle-stone-fortress', bronze: 'treasure-bronze-mirror', ironTip: 'treasure-iron-helmet', iron: 'treasure-iron-helmet', ringSword: 'treasure-ring-sword' }
       const hero = a.hero !== null ? r.heroes[a.hero] : undefined
       const leadChip = hero !== undefined ? `<span class="pch ${p.parts.lead >= 1.15 ? 'good' : ''}" data-tip="${esc(lead)}">${bust(hero, 'pchf')}${p.parts.lead >= 1.15 ? '<i>★</i>' : ''}</span>` : `<span class="pch bad" data-tip="${esc(lead)}">${icon('unit-general', 'pchi')}<i>✕</i></span>`
       const morCls = p.parts.morale < 0.9 ? 'bad' : p.parts.morale > 1.05 ? 'good' : ''
       const chips = `<span class="pch" data-tip="${tr('gear.men', { n: headcount(forceOf(r, a)) })}">${icon(UNIT_ICON.spear, 'pchi')}<b>${menN(headcount(forceOf(r, a)))}</b></span>`
-        + `<span class="pch" data-tip="${esc(gear)}">${icon(GEAR_IC[near], 'pchi')}<b>${esc(TIER_NAME[near])}</b></span>`
+        + `<span class="pch" data-tip="${esc(gear)}">${icon(TIER_IC[near], 'pchi')}<b>${esc(TIER_NAME[near])}</b></span>`
         + leadChip
         + `<span class="pch ${morCls}" data-tip="${esc(mor)}">${icon(p.parts.morale < 0.9 ? 'status-morale-down' : 'status-morale-up', 'pchi')}<span class="pmb"><i style="width:${Math.round(Math.max(0.05, Math.min(1, p.parts.morale)) * 100)}%"></i></span></span>`
       h += `<div class="pow"><b>${tr('gear.power', { n: Math.round(p.total).toLocaleString('ko-KR') })}</b><span class="pbar"><i style="width:${Math.max(4, (p.total / top) * 100)}%"></i></span>`
       h += `<span class="pchips">${chips}</span></div>`
     }
+    h += armoryBlock(r, a)
     const local = isolatedGarrison(r, a)
     const friendlyTown = r.nodes[a.at]?.owner === a.faction
     const supply = local !== undefined ? tr('mc.isolated', { grain: local.localGrain ?? 0 })
       : a.march !== null || !friendlyTown ? tr('mc.fieldFood', { left: turnsLabel(r, a.food ?? 0) }) : tr('mc.supplied')
     h += local !== undefined && local.owner === me() ? townFoodHtml(r, local.id) : `<p class="mute tip">${icon('good-rice', 'rci')}${esc(supply)}</p>`
-    const canArm = a.march === null && r.nodes[a.at]?.owner === me()
-    const st = left()
-    for (const [k, rows] of Object.entries(kitLines(a)) as Array<[UnitKind, Array<{ tier: Equip; n: number }>]>) {
-      const n = rows.reduce((s, x) => s + x.n, 0)
-      if (n <= 0) continue
-      h += `<div class="kitrow">${icon(UNIT_ICON[k])}<b>${UNIT_NAME[k]} ${menN(n)}</b><span class="kt">${rows.slice().reverse().map((x) => `${esc(GEAR_NAME[k]?.[x.tier] ?? TIER_NAME[x.tier])} ${menN(x.n)}`).join(' · ')}</span>`
-      const ac = canArm ? armCost(r, a.id, k) : null
-      const on = musters.some((o) => o.kind === 'arm' && o.army === a.id && o.unit === k)
-      if (ac !== null) {
-        // 글은 esc, 드는 값 칩은 그 뒤에 (칩까지 esc 하면 <span class="cost"> 가 글자로 보였다 — 형 10-23)
-        // 한 마디 — 「철제 강화」, 누르면 「쇠날창 무장」 (형 10-27: "쇠 강화 버튼이 너무 길어서 병 수랑 행이 나눠져서 너무 크잖아")
-        const gear = GEAR_NAME[k]?.[ac.to] ?? TIER_NAME[ac.to]
-        const label = on ? tr('gear.tier', { tier: esc(gear) }) : tr('kit.upgrade', { cost: costHtml({ iron: ac.iron }) })
-        // 올리는 중이면 이 단추는 "취소" — 골라 둔 표(금테 ✓)를 달지 않는다 (형 10-23: "올리는중 취소 버튼이 이상하게 황금색 테두리")
-        h += `<button class="btn sm ${on ? 'ghost' : ''}" data-act="arm" data-army="${a.id}" data-unit="${k}" data-tip="${esc(on ? tr('kit.tipOn', { n: ac.n, gear }) : tr('kit.tipTo', { n: ac.n, gear }))}" ${on || (st.iron >= ac.iron && st.grain >= ac.grain) ? '' : noBtn(tr('kit.short', { iron: ac.iron, grain: ac.grain }))}>${label}</button>`
-      }
-      h += `</div>`
-    }
     return h
+  }
+
+  /** 이번 달에 이 군대에 건 철제 강화 */
+  const armOf = (army: string): Extract<Order, { kind: 'arm' }> | undefined => musters.find((o): o is Extract<Order, { kind: 'arm' }> => o.kind === 'arm' && o.army === army && o.to !== undefined)
+  /** 막 누른 군대 — 그 칸이 한 번 번쩍인다 */
+  let armJust: string | null = null
+
+  /**
+   * 철제 강화 — 병졸이 지금 모습과 강화 뒤 모습으로 나란히 서고 큰 단추 하나가 군대 전부를 올린다 (형 12-25). 창고로 되는 가장 높은 단계를 고른다.
+   * `r` 은 이번 달 명령을 미리 걸어 본 판이라 이미 올라가 있을 수 있다 — 지금 모습은 진짜 판(realm)에서 읽는다.
+   */
+  function armoryBlock(r: Realm, planned: Army): string {
+    const kit: ArmKit = { art: ART, unit: (k) => esc(UNIT_NAME[k]), men: menN, gear: (k, e) => esc(GEAR_NAME[k]?.[e] ?? TIER_NAME[e]), badge: (e) => (e === 'stone' || e === 'leather' ? '' : icon(TIER_IC[e], 'armbdg')) }
+    const real = realm!
+    const on = armOf(planned.id)
+    const a = on !== undefined ? real.armies[planned.id] ?? planned : planned
+    const base = on !== undefined ? real : r
+    const st = left()
+    const go = on !== undefined ? raiseCost(base, a.id, on.to!) : raiseBest(base, a.id, st)
+    const want = go ?? raiseCost(base, a.id, 'iron')
+    if (want === null) return armRows(a, null, kit)
+    const now = armyPower(base, a.id)?.total ?? 0
+    const then = now * gearMul(raised(a, want.to)) / gearMul(a)
+    const pow = `<span class="armpow">${esc(tr('kit.power'))} ${menN(Math.round(now))} ▶ <b>${menN(Math.round(then))}</b></span>`
+    let h = `<div class="armory${armJust === a.id ? ' armjust' : ''}">${armRows(a, want.to, kit)}`
+    if (on !== undefined) h += `<div class="armset"><span><b>✓ ${esc(tr('kit.set', { turn: turnWord(real), tier: TIER_NAME[want.to] }))}</b>${pow}</span><button class="btn sm ghost" data-act="arm" data-army="${a.id}">${esc(tr('kit.undo'))}</button></div>`
+    else {
+      h += `<button class="btn pri wide armgo" data-act="arm" data-army="${a.id}" data-to="${want.to}"${go !== null ? '' : noBtn(tr('kit.short', { iron: want.iron, grain: want.grain }))}>${icon(TIER_IC[want.to])}<b>${esc(tr('kit.go', { tier: TIER_NAME[want.to] }))}</b>${costHtml({ iron: want.iron, grain: want.grain })}${pow}</button>`
+      // 철갑까지는 아직 모자라다 — 얼마나 더 모으면 되나
+      const top = go !== null && go.to !== 'iron' ? raiseCost(base, a.id, 'iron') : go === null ? want : null
+      if (top !== null && top.iron > st.iron) h += `<p class="mute tip">${icon(GOOD_ICON.iron, 'rci')}${esc(tr('kit.more', { tier: TIER_NAME.iron, n: Math.ceil(top.iron - st.iron) }))}</p>`
+    }
+    return `${h}</div>`
   }
 
   function sortie(r: Realm): string {
@@ -7953,6 +7969,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
    * 탭의 빨간 점 (형: "떠돌이 장수 오거나 뭔가 특별한 거 생기면 그 탭에는 빨간색 점") — 탭마다 새로 생긴 일의 열쇠.
    * 탭을 열면 본 것으로 친다. 답할 청은 답할 때까지 켜 둔다.
    */
+  /** 창고의 쇠로 철갑을 입힐 수 있는 우리 군대 — 군대 탭의 표시 하나 (형 12-25 「찾기 어려운데다가」) */
+  function ironReady(R: Realm): string[] {
+    const st = R.stock[me()]
+    return st === undefined ? [] : Object.values(R.armies).filter((a) => a.faction === me() && armOf(a.id) === undefined && raiseBest(R, a.id, st)?.to === 'iron').map((a) => `arm:${a.id}`)
+  }
   function dotKeys(r: Realm, tab: (typeof TABS)[number]['id']): string[] {
     const R = realm!
     switch (tab) {
@@ -7962,7 +7983,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
           ...Object.values(r.heroes).filter((x) => x.status === 'captive' && x.captor === me()).map((x) => `c:${x.id}`),
         ]
       case 'diplo': return openAsks(R, me()).filter((a) => answers[a.id] === undefined).map((a) => `a:${a.id}:${R.season}`)
-      case 'army': return seenMarches(R, me()).filter((a) => a.march !== null && R.nodes[a.march.to]?.owner === me()).map((a) => `m:${a.id}:${R.season}`)
+      case 'army': return seenMarches(R, me()).filter((a) => a.march !== null && R.nodes[a.march.to]?.owner === me()).map((a) => `m:${a.id}:${R.season}`).concat(ironReady(R))
       default: return []
     }
   }
@@ -8758,7 +8779,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (t.id === 'palace') { const cap = r.factions[me()]?.capital; if (cap === undefined || r.nodes[cap]?.owner !== me()) { const why = tr('tab.palace.nocap'); tabs += `<button class="locked" data-act="locktab" aria-label="${esc(why)}"${noBtn(why)}>${icon(t.icon, 'tic')}<span>${esc(t.name)}</span></button>`; continue } }
       if (wait > 0) { const why = tr('tab.locked', { name: t.name, turns: turnsLabel(r, wait) }); tabs += `<button class="locked" data-act="locktab" aria-label="${esc(why)}"${noBtn(why)}><i class="tab-lock" aria-hidden="true">🔒</i>${icon(t.icon, 'tic')}<span>${t.name}</span></button>`; continue }
       const dot = dotKeys(r, t.id).some((k) => !seenKeys.has(k))
-      tabs += `<button class="${sheet?.kind === t.id ? 'on' : ''}${newTab === t.id ? ' fresh' : ''}" data-act="tab" data-tab="${t.id}" aria-label="${esc(t.name)}${rec.has(t.id) ? ` · ${esc(rec.get(t.id)!)}` : t.id === 'heroes' && rqTab ? ` · ${tr('rec.badge')}` : ''}" data-tip="${t.name}" data-more="${t.more}">${icon(t.icon, 'tic')}<span>${t.name}</span>${dot ? '<i class="dot"></i>' : ''}${t.id === 'heroes' && rqTab ? recDot(tr('rec.badge')) : ''}${rec.has(t.id) ? `<i class="rec" title="${esc(rec.get(t.id)!)}" data-why="${esc(rec.get(t.id)!)}">${tr('rec.badge')}</i>` : ''}</button>`
+      tabs += `<button class="${sheet?.kind === t.id ? 'on' : ''}${newTab === t.id ? ' fresh' : ''}" data-act="tab" data-tab="${t.id}" aria-label="${esc(t.name)}${rec.has(t.id) ? ` · ${esc(rec.get(t.id)!)}` : t.id === 'heroes' && rqTab ? ` · ${tr('rec.badge')}` : ''}" data-tip="${t.name}" data-more="${t.more}">${icon(t.icon, 'tic')}<span>${t.name}</span>${dot ? '<i class="dot"></i>' : ''}${t.id === 'army' && ironReady(realm!).some((k) => !seenKeys.has(k)) ? icon(TIER_IC.iron, 'armdot') : ''}${t.id === 'heroes' && rqTab ? recDot(tr('rec.badge')) : ''}${rec.has(t.id) ? `<i class="rec" title="${esc(rec.get(t.id)!)}" data-why="${esc(rec.get(t.id)!)}">${tr('rec.badge')}</i>` : ''}</button>`
     }
     noteNewTabs(r)
     morph($('.tabs'), tabs)
@@ -9028,7 +9049,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const kinds = (Object.entries(a.mix) as Array<[UnitKind, number]>).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).map(([k]) => k)
     const hero = known && a.hero !== null ? r.heroes[a.hero] : undefined
     const k = nationKit(a.faction)
-    return { squad: mapSquad(known ? kinds : [], hero, ART, a.faction === me()), c: k.c, c2: k.c2 }
+    return { squad: mapSquad(known ? kinds : [], hero, ART, a.faction === me(), known ? a : undefined), c: k.c, c2: k.c2 }
   }
   /** 우리가 거둔 것 한 줄 → 어느 고을 위에 무엇을 (철광·포구는 지도의 「+n」 표를 그 박자에) */
   function tpGoods(r: Realm, l: ReportLine, fought: ReadonlySet<string>): { node: string; items: TpItem[]; haul?: boolean } | null {
@@ -9214,6 +9235,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // 결과 판(.btly)의 「차지」 줄로 이미 나온 고을 — 「획득!」 판에서 그 고을 차지는 뺀다 (같은 승리를 두 번 알리지 않게 · battletally.tallyOf 의 took 과 같은 판별)
     const tallied = new Set(tallies.length === 0 ? [] : res.report.lines.flatMap((l) => (l.kind === 'battle' && l.pending === undefined && l.atkFaction === me() && (l.outcome === 'win' || l.outcome === 'rout') ? [l.node] : [])))
     queueGreat(res.next, res.report)
+    // 쇠가 다시 모자라진 군대는 본 것에서 뺀다 — 또 넉넉해지면 표시가 다시 뜬다
+    const ready = ironReady(res.next)
+    for (const k of [...seenKeys]) if (k.startsWith('arm:') && !ready.includes(k)) seenKeys.delete(k)
     queueGain(res.next, res.report, tallied)
     // 넘긴 뒤 잠깐 「다음 달」을 잠근다 — 그 사이 누름은 먹지 않는다 (형 11-01: "결과 창 뜰 때까지 비활 · 자꾸 두세 번 누르게 됨")
     nextDoneAt = performance.now()
@@ -9260,7 +9284,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     window.setTimeout(tick, P.realm.gainWaitMs)
   }
   /** 큰 공사가 섰다 · 남이 먼저 지었다 · 큰 잔치 — 지도가 비면 화면 가득 한 장면씩 (greatshow.ts · 형 12-25) */
-  let greatQ: Array<{ season: number; x: GreatShow }> = []
+  let greatQ: Array<{ season: number; x: GreatShow; ready?: boolean }> = []
   function greatShows(r: Realm, rep: Report): GreatShow[] {
     const out: GreatShow[] = []
     const pic = (n: string): string => `${ART}event/${n}.jpg`
@@ -9292,6 +9316,20 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         out.push({ kind: 'feast', art: [pic('event-great-feast')], head: `${Math.round(l.p * 100)}%`, title: tr('fs.head'), sub: l.got === 'guest' ? tr('gn.f1') : l.got === 'king' ? tr('gn.f2') : tr('gn.f3'), chips: [got] })
       }
     }
+    // 철갑 — 여러 군대를 입혔어도 장면은 하나 (형 12-25)
+    const clad = rep.lines.flatMap((l) => (l.kind === 'arm' && l.faction === me() && l.equip === 'iron' && l.all !== undefined && r.armies[l.army] !== undefined ? [{ l, a: r.armies[l.army]!, all: l.all }] : []))
+    if (clad.length > 0) {
+      const shown = clad.slice(0, P.realm.armShowMax)
+      const count = clad.reduce((s, x) => s + (x.l.n ?? 0), 0)
+      out.push({
+        kind: 'armory', art: [pic('event-armory-1'), pic('event-armory-2')], head: tr('kit.sceneHead'), title: tr('kit.sceneTitle'), sub: tr('kit.sceneSub', { n: count }),
+        chips: shown.map(({ a, all }) => {
+          const after = men(Math.round(armyPower(r, a.id)?.total ?? 0))
+          const figs = (Object.keys(a.mix) as UnitKind[]).filter((k) => ironClad(a, k)).slice(0, P.realm.armShowKinds * (shown.length === 1 ? 2 : 1)).map((k) => armFig(k, ART)).join('')
+          return `${figs}<span class="armcnt"><small>${esc(armyName(r, a))}</small><span>${esc(tr('kit.power'))} <em class="gwnum" data-from="${Math.round(after * all[0] / all[1])}" data-to="${after}">${after.toLocaleString('ko-KR')}</em></span></span>`
+        }),
+      })
+    }
     return out
   }
   function queueGreat(next: Realm, rep: Report): void {
@@ -9305,14 +9343,21 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (realm === null || realm.season !== q.season) { greatQ = []; return }
     if (document.visibilityState !== 'visible') { document.addEventListener('visibilitychange', greatTick, { once: true }); return }
     if (!mapClear()) { window.setTimeout(greatTick, P.realm.gainWaitMs); return }
+    // 그림이 아직 없는 장면은 스스로 빠진다 (보고 줄은 그대로 남는다)
+    if (q.x.kind === 'armory' && !q.ready) {
+      const back = (ok: boolean): void => { if (greatQ[0] !== q) return; if (ok) q.ready = true; else greatQ.shift(); greatTick() }
+      void Promise.all(q.x.art.map((src) => new Promise<boolean>((res) => { const im = new Image(); im.onload = () => res(true); im.onerror = () => res(false); im.src = src }))).then((x) => back(x.every(Boolean)))
+      return
+    }
     greatQ.shift()
+    const forge = q.x.kind === 'armory'
     const good = q.x.kind === 'done' || q.x.kind === 'feast'
     if (good) music.great(q.x.kind === 'feast' ? 'feast' : 'wonder')
     greatShow(root, q.x, {
       esc, ok: tr('rep.ok'), life: (t) => noticeMs(t, P.realm.gainPopMs),
-      step: () => { ding(snd('war_drum'), 0.5); buzz([20]) },
-      land: () => { ding(snd(good ? 'horn_victory' : 'bad_big'), good ? 0.7 : 0.6); buzz(good ? [40, 40, 80, 40, 120] : [60]) },
-      chip: (i) => ding(snd('tap_coin'), 0.35, 1 + i * 0.12),
+      step: () => { ding(snd(forge ? 'arm_go' : 'war_drum'), forge ? 0.65 : 0.5); buzz([20]) },
+      land: () => { ding(snd(good || forge ? 'horn_victory' : 'bad_big'), good ? 0.7 : 0.6); buzz(good || forge ? [40, 40, 80, 40, 120] : [60]) },
+      chip: (i) => ding(snd(forge ? 'tap_arms' : 'tap_coin'), forge ? 0.6 : 0.35, 1 + i * 0.12),
       close: () => { if (good && realm !== null) music.map(seasonOf(realm)); if (greatQ.length > 0) greatTick() },
     })
   }
@@ -10741,12 +10786,14 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         for (const k of Object.keys(pick)) if (realm!.armies[k] === undefined) delete pick[k]
         break
       case 'arm': {
-        // 병종 하나씩 — 그 병종 가운데 가장 낮은 무장을 한 단계
+        // 군대 전부를 한 번에 — 다시 누르면 거둔다
         const army = d['army']!
-        const unit = d['unit'] as UnitKind
-        const same = (o: Order): boolean => o.kind === 'arm' && o.army === army && o.unit === unit
-        if (!musters.some(same)) armSfx()
-        musters = musters.some(same) ? musters.filter((o) => !same(o)) : [...musters, { kind: 'arm', army, unit }]
+        if (armOf(army) !== undefined) { musters = musters.filter((o) => !(o.kind === 'arm' && o.army === army)); break }
+        armSfx()
+        buzz([30, 40, 60])
+        armJust = army
+        window.setTimeout(() => { if (armJust === army) armJust = null }, P.realm.armJustMs)
+        musters = [...musters.filter((o) => !(o.kind === 'arm' && o.army === army)), { kind: 'arm', army, to: d['to'] as Equip }]
         break
       }
       case 'disband':

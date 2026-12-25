@@ -9,6 +9,7 @@
 import { battleColors } from '../../field/viewLivery.ts'
 import { dyeByMask } from '../../field/viewUniform.ts'
 import { SOL_ANIM2, SOL_ANIM_AR, SOL_BODY } from '../../realm/data/art.ts'
+import { IRON_ART, plainKind, soldierArt } from '../../realm/data/iron-art.ts'
 import { P } from '../../tune/params.ts'
 import type { NationKit } from './kitcolor.ts'
 
@@ -45,7 +46,7 @@ export function soldierFiles(table: Readonly<Record<string, SoldierSpec>>, kinds
 /** 병졸 그림을 미리 받는다 (스플래시) */
 export async function preloadSoldiers(art: string): Promise<void> {
   await loadSoldierSpecs(art)
-  await Promise.all(soldierFiles(specs ?? {}, Object.keys(SOL_ANIM2)).map((f) => new Promise<void>((ok) => { const im = new Image(); im.onload = im.onerror = () => ok(); im.src = art + f })))
+  await Promise.all(soldierFiles(specs ?? {}, [...Object.keys(SOL_ANIM2), ...[...IRON_ART].map((k) => soldierArt(k, true))]).map((f) => new Promise<void>((ok) => { const im = new Image(); im.onload = im.onerror = () => ok(); im.src = art + f })))
 }
 
 /** 두 편의 옷 빛 — 전장과 같은 고르기 (빛이 비슷한 두 나라는 한쪽을 뒤집는다) */
@@ -75,9 +76,11 @@ export function soldierKey(kind: string, kit: NationKit, art: string): string {
   const look: Look = { el: null, url: null, tip: null, used: ++clock }
   looks.set(key, look)
   // 받기는 한꺼번에, 물들이기는 한 번에 하나씩 (싸움 들머리가 도는 동안 다 끝나게 · 한 틀에 몰리지 않게)
-  const files = loadSoldierSpecs(art).then(() => specs?.[kind] === undefined ? null
-    : Promise.all([picture(`${art}anim-px/field-units/${kind}.png`), picture(`${art}anim-px/field-units/${kind}-mask.png`)]).catch(() => null))
-  queue = queue.then(async () => dress(key, kind, kit, art, look, await files)).catch(() => {})
+  const both = (k: string): Promise<readonly [HTMLImageElement, HTMLImageElement]> => Promise.all([picture(`${art}anim-px/field-units/${k}.png`), picture(`${art}anim-px/field-units/${k}-mask.png`)])
+  const plain = plainKind(kind) // 철갑 그림이 없거나 깨졌으면 본 병종 그림으로
+  const files = loadSoldierSpecs(art).then(() => specs?.[plain] === undefined ? null
+    : (specs[kind] === undefined ? both(plain) : both(kind).catch(() => both(plain))).catch(() => null))
+  queue = queue.then(async () => dress(key, plain, kit, art, look, await files)).catch(() => {})
   return key
 }
 /** 무기 끝 — 아직 안 구웠거나 옛 띠면 undefined */

@@ -176,8 +176,8 @@ function tierOf(g: number): Equip {
   const all: Array<[Equip, number]> = [['stone', R.equipStone], ['bronze', R.equipBronze], ['ironTip', R.equipIronTip], ['iron', R.equipIron], ['ringSword', R.equipRingSword]]
   return all.sort((a, b) => Math.abs(a[1] - g) - Math.abs(b[1] - g))[0]![0]
 }
-const TIER_IC: Readonly<Record<Equip, string>> = {
-  stone: 'good-wood', leather: 'treasure-mandolin-dagger', bronze: 'treasure-mandolin-dagger', ironTip: 'good-arrow-bundle', iron: 'treasure-iron-helmet', ringSword: 'treasure-ring-sword',
+export const TIER_IC: Readonly<Record<Equip, string>> = {
+  stone: 'good-wood', leather: 'treasure-mandolin-dagger', bronze: 'treasure-mandolin-dagger', ironTip: 'gear-spearhead', iron: 'treasure-iron-helmet', ringSword: 'treasure-ring-sword',
 }
 /** 띠에 뜨는 까닭 그림 */
 const CAUSE_IC: Readonly<Record<LessonId, string>> = {

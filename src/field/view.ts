@@ -35,7 +35,7 @@ import { bowDistance, elevationAt } from './bowRange.ts'
 import { drawRiverFort, drawSeasonFort } from './viewRiverFort.ts'
 import { drawFortDamage, noteFortDamage, resetFortDamage, wallStrikeDirection } from './viewFortDamage.ts'
 import { casualtyFrame, hitFrame, knockFrame, RUN_START, HOLD_START } from './viewUnitMotion.ts'
-import { usable, battleBanner, fieldUnitPending, fieldUnitStrip, riverFortImage, riverFortPending, riverFortTroop } from './viewArt.ts'
+import { usable, battleBanner, fieldUnitPending, fieldUnitStrip, unitArtKey, riverFortImage, riverFortPending, riverFortTroop } from './viewArt.ts'
 import { drawFlood, drawSeasonTint, drawWeather } from './viewSeason.ts'
 import { sideColors as SIDE_COLOR } from './viewLivery.ts'
 import { fieldFacing, type VLoss, type VModel, type VSquad } from './viewRead.ts'
@@ -887,9 +887,10 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       const face = hitWall !== 0 ? (hitWall > 0 ? 1 : -1) : fx.face.get(q.id) ?? (side === 0 ? 1 : -1)
       const qu = pq === undefined ? q.u : mix(pq.u, q.u, alpha), qv = pq === undefined ? q.v : mix(pq.v, q.v, alpha)
       const kk = stripKey(art, q.grp, q.kind)
-      const unit = fieldUnitStrip(art, q.kind, side)
-      const extra = unit ? fieldUnitStrip(art, q.kind, side, true) : null
-      const waiting = unit === null && fieldUnitPending(art, q.kind)
+      const ak = unitArtKey(art, q.kind, q.iron === 1)
+      const unit = fieldUnitStrip(art, ak, side)
+      const extra = unit ? fieldUnitStrip(art, ak, side, true) : null
+      const waiting = unit === null && fieldUnitPending(art, ak)
       const uniform = unit ?? (!waiting && (cur.riverFort || cur.paintedFort) ? riverFortTroop(art, q.kind, side) : null)
       const strip = uniform ?? (waiting ? null : stripFor(art, q.grp, q.kind))
       const brkT = cur.breakTick[side], broken = brkT >= 0

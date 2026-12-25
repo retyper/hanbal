@@ -2,12 +2,13 @@
  * 큰 공사 완공 · 큰 잔치 · 남이 먼저 지었다 — 화면 가득한 한 장면 (형 12-25 「문명에서 불가사의 세워지듯이」 · 「다른나라에서 먼저 지어서 못짓게 되면 그것도 제대로 알려줘야함」)
  *
  * 완공: 같은 자리에서 본 그림 넷(터 → 반쯤 → 거의 → 완공)이 차례로 바뀌고, 마지막에 번쩍이며 이름이 내려꽂힌다.
+ * 철갑(armory): 대장간에서 망치가 울리며 병사들이 갑옷을 입고, 군대의 전투력이 올라간다 (형 12-25 「이게 업그레이드야?」).
  * 한 번 누르면 끝 모습으로 건너뛰고, 다시 누르면 닫힌다. 스스로도 걷힌다. 판을 읽기만 한다.
  */
 import { P } from '../../tune/params.ts'
 
 export interface GreatShow {
-  readonly kind: 'done' | 'feast' | 'beaten' | 'rival'
+  readonly kind: 'done' | 'feast' | 'beaten' | 'rival' | 'armory'
   /** 차례로 보일 그림 (끝이 끝 모습) */
   readonly art: readonly string[]
   readonly head: string
@@ -38,7 +39,7 @@ export function greatShow(root: HTMLElement, x: GreatShow, kit: GreatKit): void 
   const R = P.realm
   const last = x.art.length - 1
   const landMs = last * R.greatStepMs + R.greatLandMs
-  const good = x.kind === 'done' || x.kind === 'feast'
+  const good = x.kind === 'done' || x.kind === 'feast' || x.kind === 'armory'
   const el = document.createElement('div')
   el.className = `gwov gw-${x.kind}${good ? ' gw-good' : ' gw-bad'}`
   el.style.cssText = `--gwstep:${R.greatStepMs}ms;--gwland:${landMs}ms;--gwchip:${R.gainChipMs}ms`
@@ -61,10 +62,26 @@ export function greatShow(root: HTMLElement, x: GreatShow, kit: GreatKit): void 
     timers.splice(0).forEach((t) => window.clearTimeout(t))
     el.classList.add('landed')
     kit.land()
+    // 숫자가 앞 값에서 뒤 값으로 올라간다
+    el.querySelectorAll<HTMLElement>('.gwnum').forEach((n, i) => {
+      const a = Number(n.dataset['from']), b = Number(n.dataset['to'])
+      n.textContent = a.toLocaleString('ko-KR')
+      for (let t = 1; t <= R.greatCountSteps; t++) after(R.greatNameMs + i * R.gainChipMs + (R.greatCountMs * t) / R.greatCountSteps, () => {
+        const u = 1 - (1 - t / R.greatCountSteps) ** 3
+        n.textContent = Math.round(a + (b - a) * u).toLocaleString('ko-KR')
+        if (t === R.greatCountSteps) n.classList.add('up')
+      })
+    })
     x.chips.forEach((_, i) => after(R.greatNameMs + i * R.gainChipMs, () => kit.chip(i)))
     after(R.greatNameMs + kit.life(el.querySelector('.gwtxt')?.textContent ?? ''), gone)
   }
-  for (let i = 0; i < last; i++) after(i * R.greatStepMs, () => kit.step(i))
+  if (x.kind === 'armory') {
+    // 망치질 — 칠 때마다 불빛이 튄다
+    for (let i = 0; i * R.greatHitMs < landMs - R.greatHitMs / 2; i++) after(i * R.greatHitMs, () => {
+      kit.step(i)
+      el.querySelector('.gwflash')?.animate([{ opacity: .3 }, { opacity: 0 }], { duration: R.greatHitMs / 2 })
+    })
+  } else for (let i = 0; i < last; i++) after(i * R.greatStepMs, () => kit.step(i))
   after(landMs, land)
   let going = false
   el.addEventListener('click', (ev) => {
@@ -110,6 +127,9 @@ export const GREAT_CSS = `
 .ap .gwchip img { width: 28px; height: 28px; object-fit: contain; }
 .ap .gwov.landed .gwchip { animation: gwpop .4s cubic-bezier(.2, 1.7, .4, 1) calc(.5s + var(--k) * var(--gwchip)) both; }
 @keyframes gwpop { from { opacity: 0; transform: translateY(18px) scale(.4); } to { opacity: 1; transform: none; } }
+.ap .gw-armory .gwchips { gap: 6px 26px; } .ap .gw-armory .gwchip .armfig { width: 46px; height: 74px; } .ap .gw-armory .gwchip .armfig.armwide { width: 96px; } .ap .armcnt { margin-left: 8px; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.25; } .ap .armcnt small { font-size: 14px; color: #e6d6b4; }
+.ap .gwnum { font-style: normal; display: inline-block; min-width: 3.2em; text-align: left; font-size: 22px; color: #ffe7ad; font-variant-numeric: tabular-nums; } .ap .gwnum.up { animation: gwnum .4s cubic-bezier(.2, 1.7, .4, 1); }
+@keyframes gwnum { 0% { transform: scale(1); } 40% { transform: scale(1.35); color: #fff; } 100% { transform: scale(1); } }
 .ap .gwbtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .ap .gwok { margin-top: 4px; min-width: 140px; display: inline-flex; justify-content: center; align-items: center; text-shadow: none; }
 .ap .gwem { position: absolute; left: var(--x); bottom: -8px; width: var(--s); height: var(--s); background: #ffcf6b; opacity: 0; pointer-events: none; }

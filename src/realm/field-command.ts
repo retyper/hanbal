@@ -7,7 +7,8 @@ import { roll } from '../core/rng.ts'
 import { dist2 } from '../field/num.ts'
 import { GRPS, KIND_GRP, type FieldState, type OfficerTroops, type UnitKind, type LiveReinf, type LiveSetup, type LiveSide } from '../field/types.ts'
 import { groupMen, heroesOf, riverGuideMen, type Side, type FightResult } from './tactics.ts'
-import { enginesOf, fate, type Outcome } from './battle.ts'
+import { enginesOf, equipMul, fate, type Equip, type Outcome, type UnitKind as Kind } from './battle.ts'
+import { ironClad } from './data/iron-art.ts'
 import { fieldGrade } from './field-grade.ts'
 import { siteSeasons } from '../field/scenario.ts'
 import { farKitOf, type FarKit } from './ranged.ts'
@@ -41,6 +42,30 @@ export function fieldEndButton(c: FrameBattle | undefined): 'field.again' | 'fie
   return c === undefined ? 'field.again' : c.practice === true ? 'field.campaign.title' : 'field.campaign.return'
 }
 
+/**
+ * 본편의 무장을 전장으로 — 병종마다 장비 배수(천분율)와 철갑을 입은 병종 (12-25 까지 전장은 무장을 안 봤다: 철제 강화가 맡긴 싸움에만 들었다).
+ * 수군은 창병으로 서므로 창병과 합친다. 장정(levy)은 돌·나무 무장으로 창병에 섞여 들어오니 창병 몫에서 뺀다 — 장정의 약함은 militiaPowerPermille 이 맡는다.
+ */
+export function armsOf(s: Pick<Side, 'mix' | 'kit'>, levy: number): Pick<LiveSide, 'arms' | 'iron'> {
+  if (s.kit === undefined) return {}
+  const men: Partial<Record<Kind, Partial<Record<Equip, number>>>> = {}
+  for (const [k, tiers] of Object.entries(s.kit) as Array<[Kind, Partial<Record<Equip, number>>]>) {
+    if (k === 'catapult') continue
+    const into = (men[k === 'boat' ? 'spear' : k] ??= {})
+    for (const [e, n] of Object.entries(tiers) as Array<[Equip, number]>) into[e] = (into[e] ?? 0) + n
+  }
+  if (men.spear?.stone !== undefined) men.spear.stone = Math.max(0, men.spear.stone - levy)
+  const arms: Partial<Record<Kind, number>> = {}
+  const iron: Kind[] = []
+  for (const [k, tiers] of Object.entries(men) as Array<[Kind, Partial<Record<Equip, number>>]>) {
+    const n = Object.values(tiers).reduce((t, v) => t + (v ?? 0), 0)
+    if (n <= 0) continue
+    arms[k] = Math.round((Object.entries(tiers) as Array<[Equip, number]>).reduce((t, [e, v]) => t + v * equipMul(e), 0) * 1000 / n)
+    if (ironClad({ mix: { [k]: n }, equip: 'stone', kit: { [k]: tiers } }, k)) iron.push(k)
+  }
+  return { arms, ...(iron.length > 0 ? { iron } : {}) }
+}
+
 /** 활 · 돌팔매 · 방울 장수는 전장에서 멀리 쏜다 */
 function farOf(r: Realm, id: string): { far?: FarKit } {
   const h = r.heroes[id], far = h && farKitOf(h)
@@ -69,7 +94,7 @@ export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta
     const kinds = {...land, militia:Math.min(levy,land.spear ?? 0)}
     if (boat) kinds.spear = (kinds.spear ?? 0) + boat
     if (kinds.militia) kinds.spear = (kinds.spear ?? 0)-kinds.militia
-    return {men:groupMen({...land, boat}),kinds,F:s.F,morale:Math.round(1000*Math.max(0,Math.min(1,s.morale+(s.moraleBonus ?? 0)))),
+    return {men:groupMen({...land, boat}),kinds,...armsOf(s,kinds.militia),F:s.F,morale:Math.round(1000*Math.max(0,Math.min(1,s.morale+(s.moraleBonus ?? 0)))),
       hero:h ? {id:h.id,mu:h.mu*10,tong:(r.heroes[h.id]?.tong ?? h.mu)*10,art:art === 'stand' || art === 'shout' || art === 'snipe' || art === 'vanguard' ? art : 'none', ...farOf(r, h.id)} : null,
       ...(s.aides?.length ? {aides:s.aides.map(h => h.id)} : {}),
       ...(heroesOf(s).some(h => h.terrainCommand) ? {officers:heroesOf(s).flatMap(h => officerTroops(h))} : {}),

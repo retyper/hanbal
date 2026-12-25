@@ -55,7 +55,7 @@ import type { FlagKind } from './field/mainSoundModel.ts'
 import { advance } from './field/viewLoop.ts'
 import { readField, type VLoss, type VModel } from './field/viewRead.ts'
 import { clampCenter, clusterCenter, fitZoom, followCam, frameBox, newCam, nextLevel, toField, toScreen, wholeZoom, type Rect, type Viewport } from './field/viewCamera.ts'
-import { battleBanner, combatImage, heroStripNames, loadArt, warmFieldUnits } from './field/viewArt.ts'
+import { battleBanner, combatImage, heroStripNames, loadArt, unitArtKey, warmFieldUnits } from './field/viewArt.ts'
 import { cmdIcon } from './field/mainCmdIcons.ts'
 import { airborne, bannerSpot, drawField, focusPoints, ownFlagTip, resetFx, setFieldSel, worldSize } from './field/view.ts'
 import { setDecalSeed } from './field/viewDecals.ts'
@@ -217,6 +217,9 @@ function newSetup() {
       if (query.has('site') || ['river','cross','stake','moat','fort','riverFort','earthFort','ambush','high'].includes(query.get('map') ?? '')) sm.map = makeMap()
       sm.night = sm.map.raid !== undefined
       if (query.get('reinforcements') === 'cavalry') prepareCavalryRescue(sm)
+      // 철갑 그림을 볼 때 — ?iron=spear,bow 면 우리 편의 그 병종만 철갑
+      const clad = (query.get('iron') ?? '').split(',').filter(k => k in (sm.sides[0].kinds ?? {}))
+      if (clad.length > 0) sm.sides = [{ ...sm.sides[0], iron: clad, arms: Object.fromEntries(clad.map(k => [k, Math.round(P.realm.equipIron * 1000)])) }, sm.sides[1]]
     }
     if (sm.sides[0].hero !== null) { Object.assign(sm.sides[0].hero, { id: HERO_KEY_OURS }, pickFar); if (heroPick !== null) heroStripNames.set(HERO_KEY_OURS, heroPick) }
     if (sm.sides[1].hero !== null) sm.sides[1].hero.id = HERO_KEY_FOE
@@ -2098,7 +2101,7 @@ function frame(now: number): void {
   // 병사 그림을 다 굽고 나서 본편에 「준비됐다」고 알린다 — 싸움이 시작된 뒤 굽느라 멈추지 않게 (너무 오래 걸리면 그냥 연다)
   if (!warmed) {
     warmSince ||= now
-    const kinds = [...new Set([...state.squads.map(q => q.kind as string), ...(state.reinf ?? []).map(r => r.kind as string)])]
+    const kinds = [...new Set([...state.squads, ...(state.reinf ?? [])].map(q => unitArtKey(art, q.kind, state.iron?.[q.side].includes(q.kind) === true)))]
     warmed = warmFieldUnits(art, kinds) || now - warmSince > P.field.warmMaxMs
   }
   if (!firstPainted && warmed) { firstPainted = true; if (campaign) { try { window.frameElement?.dispatchEvent(new Event('fieldready')) } catch { /* 틀 밖 */ } } }

@@ -411,6 +411,10 @@ export interface LiveSide {
   men: Readonly<Record<Grp, number>>
   /** 병종별 사람 수 (있으면 무리 안의 대를 이 비율로 가른다 · 무리별 합은 men[grp] 와 같아야 한다 · 없으면 앞줄 방패·창 반반 · 활 4분의 3 활 · 4분의 1 쇠뇌) */
   kinds?: Readonly<Partial<Record<UnitKind, number>>>
+  /** 병종마다 장비 배수 (천분율 · 본편 equipMul · 1000 = 쇠날 · 없는 병종은 1000 · 두 편이 같으면 옛 판 그대로) */
+  arms?: Readonly<Record<string, number>>
+  /** 철갑을 입은 병종 — 그림에만 쓴다 */
+  iron?: readonly string[]
   /** 이번 달 새로 뽑은 사람 수 (무리별 · 없으면 0) */
   fresh?: Readonly<Partial<Record<Grp, number>>>
   F: number
@@ -540,6 +544,10 @@ export interface FieldLog {
 }
 
 export interface FieldState {
+  /** 편마다 병종의 장비 배수 (LiveSide.arms · 두 편 다 없으면 칸 자체가 없다 · 해시도 그대로) */
+  arms?: readonly [Readonly<Record<string, number>>, Readonly<Record<string, number>>]
+  /** 편마다 철갑을 입은 병종 — 그림에만 (셈·해시에 안 든다) */
+  iron?: readonly [readonly string[], readonly string[]]
   /** 군대 편성 (편마다 · 두 편 다 없으면 칸 자체가 없다 = 옛 판 그대로 · 해시도 그대로) */
   formation?: readonly [SideFormation | null, SideFormation | null]
   /** 장수 짝 (없으면 옛 판 그대로 · 해시도 그대로) */

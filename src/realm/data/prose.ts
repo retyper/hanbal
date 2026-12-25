@@ -727,6 +727,10 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (line.unit !== undefined) {
         return `${nameArmy(line.army)}의 ${UNIT_NAME[line.unit]} ${menN(line.n ?? 0)}명이 철 ${josa(String(line.iron), '을', '를')} 들여 ${josa(GEAR_NAME[line.unit][line.equip], '을', '를')} 들었다.`
       }
+      if (line.all !== undefined) {
+        const men = `${nameArmy(line.army)} ${menN(line.n ?? 0)}명이 철 ${josa(String(line.iron), '을', '를')} 들여`
+        return line.equip === 'iron' ? `${men} 철갑을 입었다.` : `${men} ${josa(EQUIP_NAME[line.equip], '을', '를')} 갖췄다.`
+      }
       return `${josa(nameArmy(line.army), '이', '가')} 철 ${josa(String(line.iron), '을', '를')} 들여 무장을 한 단계씩 올렸다.`
     }
     case 'persuade': {
@@ -1561,12 +1565,12 @@ const PLOT_DONE: Record<PlotOp, (target: string, where: string, other: string, c
  * 병종마다의 이름은 GEAR_NAME. 철이 아니면 무엇으로 싸우나: 돌·나무·뼈, 그리고 청동.
  */
 export const EQUIP_NAME: Readonly<Record<Equip, string>> = nameTable('equip', {
-  stone: '돌·나무 무장', bronze: '청동 무장', ironTip: '쇠날 무장', iron: '온 쇠 무장', leather: '청동 무장', ringSword: '고리칼',
+  stone: '돌·나무 무장', bronze: '청동 무장', ironTip: '철 무기 무장', iron: '철갑 무장', leather: '청동 무장', ringSword: '고리칼',
 })
 
 /** 단계의 짧은 이름 — 표의 머리 */
 export const TIER_NAME: Readonly<Record<Equip, string>> = nameTable('tier', {
-  stone: '돌·나무', bronze: '청동', ironTip: '쇠날', iron: '온 쇠', leather: '청동', ringSword: '고리칼',
+  stone: '돌·나무', bronze: '청동', ironTip: '철 무기', iron: '철갑', leather: '청동', ringSword: '고리칼',
 })
 
 /** 병종마다 단계마다 드는 것 — "쇠날 창" · "쇠촉 화살" · "쇠 테 방패" */

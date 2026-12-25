@@ -52,8 +52,8 @@ const EN: Record<NameNs, Readonly<Record<string, string>>> = {
     traitor: 'Plots with the enemy when loyalty is low. Easily turned when captured',
     steadfast: 'Never betrays their old lord when captured. Almost impossible to win over',
   },
-  equip: { stone: 'Stone & wood arms', bronze: 'Bronze arms', ironTip: 'Iron-tipped arms', iron: 'Full iron arms', leather: 'Bronze arms', ringSword: 'Ring swords' },
-  tier: { stone: 'Stone & wood', bronze: 'Bronze', ironTip: 'Iron-tipped', iron: 'Full iron', leather: 'Bronze', ringSword: 'Ring sword' },
+  equip: { stone: 'Stone & wood arms', bronze: 'Bronze arms', ironTip: 'Iron weapons', iron: 'Iron armor', leather: 'Bronze arms', ringSword: 'Ring swords' },
+  tier: { stone: 'Stone & wood', bronze: 'Bronze', ironTip: 'Iron weapons', iron: 'Iron armor', leather: 'Bronze', ringSword: 'Ring sword' },
   gear: {
     'spear.stone': 'Stone spear', 'spear.bronze': 'Bronze spear', 'spear.ironTip': 'Iron-tipped spear', 'spear.iron': 'Iron spear and scale armor', 'spear.leather': 'Bronze spear', 'spear.ringSword': 'Ring sword and scale armor',
     'bow.stone': 'Bone-tipped arrows', 'bow.bronze': 'Bronze-tipped arrows', 'bow.ironTip': 'Iron-tipped arrows', 'bow.iron': 'Iron arrows and scale armor', 'bow.leather': 'Bronze-tipped arrows', 'bow.ringSword': 'Iron arrows and ring sword',

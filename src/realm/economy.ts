@@ -20,8 +20,8 @@ import { aiCapBonus } from './scale.ts'
 import { draftCapBonus, gluttonMen, growMul, harvestMul, militiaMul, postHero, riteMul } from './heroes.ts'
 import { guardOptions } from './council.ts'
 import { relicSum } from './relics.ts'
-import { catapultCrew, catapultsIn, type Equip, type UnitKind } from './battle.ts'
-import { TIERS, kitOf, lowestTier, nextTier, scaleMen, upgradeKind } from './kit.ts'
+import { catapultCrew, catapultsIn, gearMul, type Equip, type UnitKind } from './battle.ts'
+import { TIERS, belowTier, kitOf, lowestTier, nextTier, raiseAll, scaleMen, upgradeKind } from './kit.ts'
 import { ironYearMul, wonderHarvestMul, wonderIronMul } from './wonders.ts'
 import { seatDraftMul } from './palace.ts'
 import type { Army, BuildWhat, Good, Goods, Order, ReportLine, Realm, RNode, SeasonOfYear, Stock } from './types.ts'
@@ -1163,6 +1163,40 @@ function ironPer(to: Equip): number {
   return to === 'bronze' ? R.armIronBronze : to === 'ironTip' ? R.armIronTip : to === 'iron' ? R.armIronIron : Infinity
 }
 
+/** 군대를 한 번에 올릴 수 있는 단계 — 낮은 것부터 */
+const RAISE_TO = ['bronze', 'ironTip', 'iron'] as const
+
+/** 쇠 드는 값의 배 — 쇠 다루기(땅)와 대장간이 줄인다 */
+function armCut(r: Realm, faction: string): number {
+  return (hasCustom(r, faction, 'landIron') ? P.realm.landIronArm : 1) * cutMul(P.realm.workSmithyArm, bestWorkLv(r, faction, 'smithy'))
+}
+
+/**
+ * 군대 전부를 `to` 단계까지 한 번에 올리는 값 (형 12-25 「철제강화 … 찾기 어려운데다가 이게 업그레이드야?」) — 거치는 단계마다의 철을 더한다(한 단계씩 올린 것과 같은 철 · 곡식은 한 번).
+ * 제 고을에 쉬는 군대만. 이미 다 그 단계 위면 null.
+ */
+export function raiseCost(r: Realm, army: string, to: Equip): { iron: number; grain: number; to: Equip; n: number } | null {
+  const a = r.armies[army]
+  if (a === undefined || a.march !== null || r.nodes[a.at]?.owner !== a.faction || !(RAISE_TO as readonly Equip[]).includes(to)) return null
+  let iron = 0
+  let n = 0
+  for (const x of belowTier(a, to)) {
+    for (const t of RAISE_TO) if (TIERS.indexOf(t) > TIERS.indexOf(x.from) && TIERS.indexOf(t) <= TIERS.indexOf(to)) iron += x.n * ironPer(t)
+    n += x.n
+  }
+  if (n <= 0) return null
+  return { iron: Math.ceil(iron * armCut(r, a.faction)), grain: Math.ceil(n * P.realm.armGrain), to, n }
+}
+
+/** 지금 창고로 올릴 수 있는 가장 높은 단계 — 없으면 null (군대 판의 단추 하나가 이것을 고른다) */
+export function raiseBest(r: Realm, army: string, have: { iron: number; grain: number }): ReturnType<typeof raiseCost> {
+  for (const to of [...RAISE_TO].reverse()) {
+    const c = raiseCost(r, army, to)
+    if (c !== null && c.iron <= have.iron && c.grain <= have.grain) return c
+  }
+  return null
+}
+
 /** 병종 하나를 올리는 몫 — 그 병종 가운데 가장 낮은 무장의 사람들이 한 단계 */
 function kindStep(a: Army, kind: UnitKind): { from: Equip; to: Equip; n: number } | null {
   const from = lowestTier(a, kind)
@@ -1193,10 +1227,8 @@ export function armCost(r: Realm, army: string, unit?: UnitKind): { iron: number
     if (low === null || TIERS.indexOf(s.from) < TIERS.indexOf(low.from)) low = { from: s.from, to: s.to }
   }
   if (low === null || n <= 0) return null
-  // 쇠 다루기(땅) — 쇠가 나는 나라는 무장을 올리는 쇠가 덜 든다
-  if (hasCustom(r, a.faction, 'landIron')) iron *= P.realm.landIronArm
-  // 대장간 — 쇠부리터의 열매로 무장을 싸게 올린다 (works.ts)
-  iron *= cutMul(P.realm.workSmithyArm, bestWorkLv(r, a.faction, 'smithy'))
+  // 쇠 다루기(땅) · 대장간(works.ts) — 무장을 올리는 쇠가 덜 든다
+  iron *= armCut(r, a.faction)
   const out = { iron: Math.ceil(iron), grain: Math.ceil(n * P.realm.armGrain), to: low.to, from: low.from, n }
   return unit !== undefined ? { ...out, unit } : out
 }
@@ -1204,15 +1236,16 @@ export function armCost(r: Realm, army: string, unit?: UnitKind): { iron: number
 /** 1 — 무장 올리기. 규칙에 안 맞거나 창고가 모자라면 아무 일도 없다 */
 export function applyArm(r: Realm, o: Extract<Order, { kind: 'arm' }>, lines: ReportLine[]): void {
   const a = r.armies[o.army]
-  const c = armCost(r, o.army, o.unit)
+  const c = o.to !== undefined ? raiseCost(r, o.army, o.to) : armCost(r, o.army, o.unit)
   if (a === undefined || c === null) return
   const s = stockOf(r, a.faction)
   if (s.iron < c.iron || s.grain < c.grain) return
   s.iron -= c.iron
   s.grain -= c.grain
-  const kinds = o.unit !== undefined ? [o.unit] : (Object.keys(a.mix) as UnitKind[]).sort()
-  for (const k of kinds) upgradeKind(a, k)
-  lines.push({ kind: 'arm', faction: a.faction, army: a.id, equip: c.to, iron: c.iron, n: c.n, ...(o.unit !== undefined ? { unit: o.unit } : {}) })
+  const was = gearMul(a)
+  if (o.to !== undefined) raiseAll(a, o.to)
+  else for (const k of o.unit !== undefined ? [o.unit] : (Object.keys(a.mix) as UnitKind[]).sort()) upgradeKind(a, k)
+  lines.push({ kind: 'arm', faction: a.faction, army: a.id, equip: c.to, iron: c.iron, n: c.n, ...(o.to !== undefined ? { all: [was, gearMul(a)] as const } : o.unit !== undefined ? { unit: o.unit } : {}) })
   if (hasCustom(r, a.faction, 'landIron')) noteOnce(r, lines, a.faction, 'landIron', { node: a.at, n: c.iron })
 }
 

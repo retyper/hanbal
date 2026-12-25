@@ -17,6 +17,7 @@ import { breakthroughText } from '../../realm/vanguard.ts'
  */
 import { faceFile } from './face.ts'
 import { soldierKey, soldierKits } from './soldier-strip.ts'
+import { soldierArt } from '../../realm/data/iron-art.ts'
 import { FACTION_ART, SOL_ANIM2, bustOf, SOL_ANIM_AR, UNIT_ICON, flagIcon, genArtOf, generalSprite, PX_HERO } from '../../realm/data/art.ts'
 import { battleName, fieldName, groupLabel, roundStory, storyCtx, TURN, turnWord, UNIT_NAME as UNIT_NAME_KO } from '../../realm/data/prose.ts'
 import { BATTLE_STYLES, groupMen, groupOf, lookRound, nightAt, type BattleStyle, type RoundAt } from '../../realm/tactics.ts'
@@ -1802,7 +1803,7 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
         const ar = ANIM_SOL[k]
         // 20컷 띠 — 말의 자리·크기는 옛 비(--ar), 안의 그림만 --r 배 넓다. 그림과 새 병졸의 자리는 soldier-strip.ts 가 data-sol 에 건다 (전장과 같은 그림·옷 빛)
         const a2 = SOL_ANIM2[k]
-        if (ar !== undefined && a2 !== undefined) return `<i class="tk wsp v2 k-${k} r${r}${tb}${hl}${mil} ${s2}" style="${pos};--ar:${ar.toFixed(3)};--r:${(a2 / ar).toFixed(3)}"><b class="spf" data-sol="${soldierKey(k, solKits[cls === 'us' ? 0 : 1], art)}"></b>${ban}</i>`
+        if (ar !== undefined && a2 !== undefined) return `<i class="tk wsp v2 k-${k} r${r}${tb}${hl}${mil} ${s2}" style="${pos};--ar:${ar.toFixed(3)};--r:${(a2 / ar).toFixed(3)}"><b class="spf" data-sol="${soldierKey(soldierArt(k, st?.iron?.[i].includes(tk.k) === true), solKits[cls === 'us' ? 0 : 1], art)}"></b>${ban}</i>`
         if (ar !== undefined) return `<i class="tk wsp k-${k} r${r}${tb}${hl}${mil} ${s2}" style="${pos};--ar:${ar.toFixed(3)}"><b class="spf" style="background-image:url('${art}anim/${k}.png')"></b>${ban}</i>`
         return `<img class="tk r${r}${tb}${hl}${mil} ${s2}" src="${art}icon/sol-${SOL.has(k) ? k : 'spear'}.png" alt="" style="${pos}">`
       }

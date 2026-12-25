@@ -202,5 +202,13 @@ if (process.env.UNITS !== undefined) {
   next.nodes[cap] = withSite(withSite(withSite({ ...next.nodes[cap]!, hh: 4000 }, 99, 'smithy', 1), 99, 'yard', 1), 99, 'lumber', 2)
   Object.assign(next.stock[next.player]!, { wood: 200, grain: 9000, iron: 200 })
 }
+// IRON=1 — 쇠가 넉넉하고 우리 군대에 병종이 여럿 (군대 판의 철제 강화 · 형 12-25)
+if (process.env.IRON !== undefined) {
+  Object.assign(next.stock[next.player]!, { grain: 9000, iron: 900 })
+  const a = Object.values(next.armies).find((x) => x.faction === next.player && x.march === null)!
+  a.mix = { spear: 420, shield: 160, bow: 240, horse: 80 }
+  a.kit = { spear: { stone: 300, bronze: 120 }, shield: { ironTip: 160 }, bow: { stone: 240 }, horse: { iron: 80 } }
+  if (process.env.IRON === '2') { a.hero = null; a.mix = { spear: 420 }; a.kit = { spear: { iron: 420 } } } // 장수 없는 철갑 군대 — 지도에 병졸로 선다
+}
 writeFileSync(out, JSON.stringify({ v: 2, nation: process.env.NATION ?? 'us', seed, log: [], realm: next, before: quiet ? null : r0news ?? r0, report: quiet ? null : report }))
 console.log('ok', kind, g.name, w.name)

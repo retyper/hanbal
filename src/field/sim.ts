@@ -137,6 +137,14 @@ function formDamage(f: NonNullable<FieldState['formation']>, q: Squad, e: Squad,
   }
   return v
 }
+/**
+ * 무장 — 치는 쪽과 맞는 쪽의 장비 배수를 견준다. 두 편이 주고받는 피해의 비가 배수의 비와 같도록 제곱근씩 나눈다
+ * (철갑 1.2 대 돌 0.8 이면 1.22 배로 치고 0.82 배로 맞는다 → 힘의 비 1.5 · 카드 전투의 F 와 같다). 두 쪽이 같으면 그대로라 싸움 길이가 안 바뀐다.
+ */
+function armDamage(arms: NonNullable<FieldState['arms']>, q: Squad, e: Squad, v: number): number {
+  const mine = arms[q.side][q.kind] ?? MILLI, theirs = arms[e.side][e.kind] ?? MILLI
+  return mine === theirs ? v : mul(v, isqrt(idiv(mine * MILLI * MILLI, theirs)))
+}
 /** 군대 편성: 이동 속도 배수 — 기병 자리의 덤 · 「활 둘」을 연 적의 화살에 막 맞았으면 느려진다 */
 function formSpeed(f: NonNullable<FieldState['formation']>, s: FieldState, q: Squad): number {
   const own = q.grp === 'horse' ? f[q.side]?.horseSpeed ?? MILLI : MILLI
@@ -163,6 +171,7 @@ function invalidSetup(s: LiveSetup): boolean {
     if (total === 0) return true
     if (side.form !== undefined && !(Number.isInteger(side.form) && side.form >= 0 && side.form < LINES)) return true
     if (side.formation !== undefined && !formationOk(side.formation)) return true
+    if (side.arms !== undefined && Object.values(side.arms).some(n => !Number.isInteger(n) || n <= 0 || n > P.field.formMulMaxPermille)) return true
     if (side.hero) {
       const hh = side.hero
       if (!Number.isInteger(hh.mu) || hh.mu < 0 || (hh.tong !== undefined && (!Number.isInteger(hh.tong) || hh.tong < 0)) || (hh.art !== undefined && !HERO_ARTS.includes(hh.art)) || (hh.far !== undefined && !FAR_KITS.includes(hh.far))) return true
@@ -221,6 +230,8 @@ export function createField(setup: LiveSetup): FieldState {
   if (setup.mvp === true && setup.mvpHillHold === true) s.hillHold = 1
   if (setup.mvp === true && setup.duo?.some(d => d !== null)) s.duo = [setup.duo[0], setup.duo[1]]
   if (setup.sides.some(x => x.formation !== undefined)) s.formation = [setup.sides[0].formation ? { ...setup.sides[0].formation } : null, setup.sides[1].formation ? { ...setup.sides[1].formation } : null]
+  if (setup.sides.some(x => x.arms !== undefined)) s.arms = [{ ...setup.sides[0].arms }, { ...setup.sides[1].arms }]
+  if (setup.sides.some(x => x.iron !== undefined)) s.iron = [setup.sides[0].iron ?? [], setup.sides[1].iron ?? []]
   if (setup.visualSeason !== undefined) s.visualSeason = FIELD_SEASONS.indexOf(setup.visualSeason) as 0 | 1 | 2 | 3
   if (setup.season !== undefined) s.season = FIELD_SEASONS.indexOf(setup.season) as 0 | 1 | 2 | 3
   // 원군 (실험실 L2 · 시험판만) — 정한 초에 오거나 부르면 온다
@@ -1420,6 +1431,7 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     v = mul(v, kindMul(K, q.kind, e.kind))
     // 군대 편성 — 창·활이 주는 피해 · 방패가 받는 피해 (없으면 옛 판 그대로)
     if (s.formation !== undefined) v = formDamage(s.formation, q, e, v)
+    if (s.arms !== undefined) v = armDamage(s.arms, q, e, v)
     // 화살비(찍은 자리)에 몰아 쏨 · 돌격 덤 (부딪힌 순간 chargeImpactPermille → chargeBonusSec 에 걸쳐 1)
     if (focus[q.id]) v = mul(v, P.field.volleyFocusPermille)
     if (straight[q.id]) v = mul(v, P.field.directPermille)
