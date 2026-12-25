@@ -61,7 +61,7 @@ export const SOON_CSS = `
 .ap .soonb .snc { display: inline-flex; align-items: center; gap: 3px; min-height: 28px; box-sizing: border-box; padding: 2px 7px 2px 4px; border: 1px solid #6a5236; border-radius: 6px; background: #1f1710e6; color: #e9d9b4; font: inherit; }
 .ap .soonb .snc img { width: 22px; height: 22px; object-fit: contain; } .ap .soonb .snc b { font-size: 12px; font-weight: 600; white-space: nowrap; }
 .ap .soonb button.snc:active { background: #3a2a16; }
-.ap:has(.soonb:not(:empty)) .todo { bottom: calc(var(--tabh) + 106px); }
+.ap:has(.soonb:not(:empty)) .todo { bottom: calc(var(--tabh) + 114px); }
 /* 낮은 화면(667×375)에서는 올라간 할 일 띠가 고을 상자에 닿는다 — 상자가 떠 있는 동안 비킨다 (고르기 중 .sel-open 과 같은 결) */
 .ap:has(.map .nring.card) .todo { opacity: 0; visibility: hidden; pointer-events: none; }
 .ap.sheet-open .soonb, .ap.choosing .soonb, .ap.sel-open .soonb { display: none; }
@@ -69,6 +69,6 @@ export const SOON_CSS = `
 .ap:has(.mapwrap.panning) .soonb { opacity: .12; pointer-events: none; }
 @media (orientation: landscape) {
   .ap:not(.choosing) .soonb { right: calc(var(--rail) + env(safe-area-inset-right) + 10px); bottom: calc(env(safe-area-inset-bottom) + 72px); }
-  .ap:has(.soonb:not(:empty)):not(.choosing) .todo { bottom: calc(env(safe-area-inset-bottom) + 106px); }
+  .ap:has(.soonb:not(:empty)):not(.choosing) .todo { bottom: calc(env(safe-area-inset-bottom) + 114px); }
 }
 `

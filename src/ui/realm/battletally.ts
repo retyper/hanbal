@@ -42,7 +42,9 @@ export interface Tally {
   /** 이긴 판만 */
   readonly rank: TallyRank | null
   readonly score: number
-  /** 점수를 가장 많이 깎은 것 하나 — 등급 밑의 한 줄 (S 이거나 깎인 것이 적으면 없다) */
+  /** 가장 잘한 것 — 등급 밑의 첫 줄 (형 12-25 「칭찬 먼저」 · 이긴 판만) */
+  readonly praise?: string
+  /** 점수를 가장 많이 깎은 것 하나 — 등급을 누르면 보인다 (S 이거나 깎인 것이 적으면 없다) */
   readonly why?: string
   /** 액자 안에 깔리는 그림 (그 싸움에 맞는 장면) */
   readonly scene: string
@@ -121,8 +123,10 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
       if (underdog) score += R.tallyUnderdog
     }
     score = Math.round(score)
+    const grade = score >= R.tallyRankS ? 3 : score >= R.tallyRankA ? 2 : score >= R.tallyRankB ? 1 : 0
+    // 열세를 뒤집은 승리는 등급이 한 칸 오른다 (형 12-25 · 등급은 화면의 메달일 뿐 전리품과 이어져 있지 않다)
     const rank: TallyRank | null = !good || m === undefined ? null : // 사람 수가 없는 옛 보고 줄은 잴 것이 없다 — 메달을 내지 않는다
-       score >= R.tallyRankS ? 'S' : score >= R.tallyRankA ? 'A' : score >= R.tallyRankB ? 'B' : 'C'
+      RANKS[Math.min(RANKS.length - 1, grade + (underdog ? Math.round(R.tallyUnderdogUp) : 0))]!
     // 등급의 까닭 — 못 받은 점수 가운데 가장 큰 것 하나만 말한다 (12-25 · C 가 왜 C 인지 안 보였다)
     const off: Array<readonly [number, string]> = []
     if (rank !== null && rank !== 'S') {
@@ -132,6 +136,11 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     }
     const worst = off.sort((x, y) => y[0] - x[0])[0]
     const why = worst !== undefined && worst[0] >= R.tallyWhyMin ? worst[1] : undefined
+    // 잘한 것 — 열세 · 생포가 먼저, 없으면 차지한 고을, 그것도 없으면 꺾은 수
+    const n = caught.length
+    const praise = !good ? undefined
+      : underdog && n > 0 ? tr('bt.praiseBoth', { n }) : underdog ? tr('bt.praiseUnderdog') : n > 0 ? tr('bt.praiseCaught', { n })
+        : took ? tr('bt.praiseTook', { place }) : !weAtk ? tr('bt.praiseHeld', { place }) : tr('bt.praiseKill', { n: shownMen(kills) })
     const scene = !good ? 'end/end-lose.jpg' : `film/film-win-${b.via === 'sea' ? 'sea' : !weAtk ? 'defend' : great ? 'rout' : 'field'}.jpg`
     const word = good ? tr(great ? 'war.openwar.1' : 'war.openwar.2') : tr(great ? 'war.openwar.3' : 'war.openwar.4')
     // 그 싸움을 실제로 이끈 이가 먼저 — 이번 달 나눠 보낸 군대는 앞 판에 없어 얼굴 없이 빈 액자만 남았다 (12-25)
@@ -142,7 +151,7 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     const grain0 = good ? Math.max(0, grainEnd - grain) : grainEnd, iron0 = good ? Math.max(0, ironEnd - iron) : ironEnd
     out.unshift({
       ...(typeof lead === 'string' ? { hero: lead } : {}),
-      key: b.key ?? b.node, good, great, word, place, rows, rank, score, scene, ...(why !== undefined ? { why } : {}),
+      key: b.key ?? b.node, good, great, word, place, rows, rank, score, scene, ...(praise !== undefined ? { praise } : {}), ...(why !== undefined ? { why } : {}),
       grain: [grain0, grainEnd], iron: [iron0, ironEnd],
     })
     // 앞 싸움의 끝 값 — 이긴 판은 넣기 전 값, 진 판은 곳간에서 빠진 만큼 되돌린 값
@@ -163,6 +172,8 @@ export interface TallyHost {
   readonly done: () => void
 }
 
+/** 낮은 등급부터 */
+const RANKS: readonly TallyRank[] = ['C', 'B', 'A', 'S']
 const MEDAL: Readonly<Record<TallyRank, number>> = { C: 1, B: 2, A: 3, S: 4 }
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
 const num = (n: number): string => Math.round(n).toLocaleString('ko-KR')
@@ -244,7 +255,7 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
       if (s === undefined) {
         stage.replaceChildren()
         stage.classList.add('done')
-        if (T.rank !== null) stage.innerHTML = `<div class="btl-rank fin"><img src="${host.art}ui/badge/won-${MEDAL[T.rank]}.png" alt=""><b>${T.rank}</b><span${T.why !== undefined ? ' class="btl-why"' : ''}>${T.why !== undefined ? esc(T.why) : tr('bt.rank')}</span></div>`
+        if (T.rank !== null) stage.innerHTML = `<div class="btl-rank fin"><img src="${host.art}ui/badge/won-${MEDAL[T.rank]}.png" alt=""><b>${T.rank}</b><span class="btl-why">${esc(T.praise ?? tr('bt.rank'))}</span>${T.why !== undefined ? `<button class="btl-ask">${tr('bt.whyAsk', { rank: T.rank })} ›</button>` : ''}</div>`
         else stage.innerHTML = `<div class="btl-word">${esc(T.word)}</div>` // 진 판 — 빈 틀로 끝나지 않게 결과 글자가 내려앉는다
         go.hidden = false
         return
@@ -327,6 +338,15 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
     // 첫 누름은 지금 차례 하나 · 두 번째부터는 남은 것 전부 (8~10번 누르지 않게)
     const onTap = (e: Event): void => {
       if ((e.target as HTMLElement).closest('.btl-go') !== null) return
+      // 등급(메달이나 그 아래 글)을 누르면 깎인 까닭 (형 12-25)
+      const ask = stage.querySelector<HTMLElement>('.btl-ask')
+      if (ask !== null && T.why !== undefined && (e.target as HTMLElement).closest('.btl-rank') !== null) {
+        const line = stage.querySelector<HTMLElement>('.btl-why')!
+        line.textContent = T.why
+        line.classList.add('btl-off')
+        ask.remove()
+        return
+      }
       if (++taps >= 2) finishAll()
       else skip()
     }
@@ -387,7 +407,10 @@ export const TALLY_CSS = `
 .ap .btly .btl-rank img { width: clamp(84px, 34dvh, 300px); height: clamp(84px, 34dvh, 300px); object-fit: contain; }
 .ap .btly .btl-rank b { position: absolute; top: 20%; font-family: var(--display); font-weight: 400; font-size: clamp(34px, 15dvh, 130px); line-height: 1; color: #fff7dc; text-shadow: 0 3px 0 #000, 0 0 14px #000; }
 .ap .btly .btl-rank span { margin-top: -6%; font-size: clamp(12px, 3.6dvh, 28px); color: #e6d6b4; letter-spacing: .14em; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
-.ap .btly .btl-rank .btl-why { font-size: clamp(12px, 3dvh, 24px); letter-spacing: 0; text-align: center; word-break: keep-all; text-wrap: balance; color: #ffd9b0; }
+.ap .btly .btl-rank .btl-why { font-size: clamp(12px, 3dvh, 24px); letter-spacing: 0; text-align: center; word-break: keep-all; text-wrap: balance; color: #ffe08a; }
+.ap .btly .btl-rank .btl-off { color: #ffd9b0; }
+.ap .btly .btl-rank.fin { cursor: var(--cur-p, pointer); }
+.ap .btly .btl-rank .btl-ask { min-height: 36px; border: 0; background: none; padding: 0 12px; font: 400 clamp(12px, 3dvh, 24px) / 1.2 var(--serif); color: #cbbd9c; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 3px #000; cursor: inherit; }
 .ap .btly .btl-word { font-family: var(--display); font-size: clamp(40px, 20dvh, 150px); line-height: 1; letter-spacing: .12em; color: #aab1b9; text-shadow: 0 3px 0 #000; animation: btl-sink .7s ease-out both; }
 .ap .btly.btl-lead .btl-in { grid-template-columns: minmax(0, .62fr) minmax(0, 1.2fr) minmax(0, 1fr); }
 .ap .btly.btl-lead .btl-stage, .ap .btly.btl-lead .btl-bank { grid-column: 2; } .ap .btly.btl-lead .btl-list, .ap .btly.btl-lead .btl-go { grid-column: 3; }
