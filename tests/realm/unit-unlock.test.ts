@@ -14,8 +14,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 import { aiOrders, decide } from '../../src/realm/ai.ts'
-import { catapultsIn, counterMul, enginesOf, fortVs, power, type Force } from '../../src/realm/battle.ts'
+import { catapultsIn, counterMul, enginesOf, fortVs, OPEN_FIELD, power, winChance, type Field, type Force } from '../../src/realm/battle.ts'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
+import { startRegion } from '../../src/realm/data/regions/index.ts'
+import { kyeolOf } from '../../src/realm/data/customs.ts'
 import { mixOf, withAxes } from '../../src/realm/data/armymix.ts'
 import { UNIT_NEEDS, addGood, catapultCrew, catapultRoom, draftLimit, draftNeeds, goodOf, stockOf, unitLock, unitNeedLv, unitsOpenedBy } from '../../src/realm/economy.ts'
 import { movesOf } from '../../src/realm/estimate.ts'
@@ -114,12 +116,44 @@ describe('건물이 여는 병종: 잠금', () => {
     assert.equal(draftLimit(r, r.player, CAP, 'pike'), 0)
   })
 
-  it('장창병은 기병에 강하고 활에 약하다 (하나가 모두를 이기지 않게)', () => {
+  it('장창병은 기병에만 창병보다 세고, 다른 상대에는 모두 창병보다 약하다 (칠 때도 지킬 때도 · 형 12-25)', () => {
     const F = (mix: Force['mix']): Force => ({ mix, equip: 'bronze', mu: 5, morale: 1 })
-    assert.ok(counterMul(F({ pike: 100 }), F({ horse: 100 })) > 1)
-    assert.ok(counterMul(F({ pike: 100 }), F({ bow: 100 })) < 1)
-    assert.equal(counterMul(F({ pike: 100 }), F({ shield: 100 })), 1)
-    assert.ok(counterMul(F({ spear: 100 }), F({ shield: 100 })) > 1, '방패는 창병이 뚫는다')
+    const pike = F({ pike: 300 }), spear = F({ spear: 300 })
+    for (const edge of ['field', undefined] as const) {
+      const g: Field = { ...OPEN_FIELD, ...(edge ? { edge } : {}) }
+      const win = (me: Force, foe: Force, at: boolean): number => at
+        ? winChance(power(me, foe, g, 'atk'), power(foe, me, g, 'def'))
+        : 1 - winChance(power(foe, me, g, 'atk'), power(me, foe, g, 'def'))
+      for (const at of [true, false]) {
+        const horse = F({ horse: 300 })
+        assert.ok(win(pike, horse, at) - win(spear, horse, at) >= 0.09, `기병 ${edge} ${at}`)
+        for (const k of ['shield', 'bow', 'crossbow', 'spear', 'axe'] as const) {
+          const d = win(spear, F({ [k]: 300 }), at) - win(pike, F({ [k]: 300 }), at)
+          assert.ok(d >= 0.04 && d <= 0.18, `${k} ${edge} ${at ? '칠 때' : '지킬 때'} ${d}`)
+        }
+      }
+    }
+    assert.equal(counterMul(pike, F({ horse: 100 })), P.realm.pikeHorseUp)
+    assert.ok(counterMul(pike, F({ bow: 100 })) < counterMul(spear, F({ bow: 100 })))
+    assert.equal(counterMul(pike, pike), 1)
+  })
+
+  it('AI(예 결)는 정찰로 본 남의 군대에 기병이 넉넉할 때만 장창병을 뽑는다 (아니면 창병)', () => {
+    let r = startRegion('world', 5, 'guya')
+    const f = Object.keys(r.factions).find((x) => kyeolOf(x) === 'ye')!
+    for (let i = 0; i < 12 && seasonOf(r) !== 'autumn'; i++) r = advance(r, []).next
+    const cap = r.factions[f]!.capital
+    put(r, cap, 'yard')
+    rich(r, f)
+    r.nodes[cap]!.hh += 3000
+    const drafted = (horse: number): string[] => {
+      const x = structuredClone(r)
+      x.intel[f] = {}
+      for (const n of Object.values(x.nodes)) if (n.owner === 'guya') x.intel[f]![n.id] = { force: { season: x.season, lo: 100, hi: 100, mix: { spear: 1 - horse, horse } } } as never
+      return aiOrders(x).flatMap((o) => (o.kind === 'draft' && o.faction === f ? [o.unit] : []))
+    }
+    assert.ok(!drafted(0).includes('pike') && drafted(0).includes('spear'))
+    assert.ok(drafted(0.4).includes('pike'))
   })
 })
 

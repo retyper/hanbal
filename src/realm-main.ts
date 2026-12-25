@@ -53,7 +53,8 @@ import { showBoot } from './ui/realm/boot.ts'
 import { openingSeen } from './ui/realm/opening.ts'
 import { openCredits } from './ui/realm/credits.ts'
 import { placeIcon } from './ui/realm/settlement-growth.ts'
-import { generalSprite, MIGRANT_ANIM, SOL_ANIM2, genArtOf } from './realm/data/art.ts'
+import { preloadSoldiers } from './ui/realm/soldier-strip.ts'
+import { generalSprite, MIGRANT_ANIM, genArtOf } from './realm/data/art.ts'
 import { guardMedia } from './ui/media-guard.ts'
 guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
 
@@ -434,22 +435,24 @@ function hideSplashWhenReady(bootDone: Promise<void>): void {
   const r = state?.realm ?? null
   const game: string[] = r === null ? [] : [
     ...new Set(Object.values(r.nodes).map((n) => `${art}icon/${placeIcon(r, r.player, n)}.png`)),
-    ...Object.keys(SOL_ANIM2).map((k) => `${art}anim-px/${k}.png`),
     ...new Set(Object.values(r.heroes).map((h) => `${art}${genArtOf(generalSprite(h)).file}`)),
     `${art}${MIGRANT_ANIM.file}`,
   ]
   // 시작 화면의 그림 — 로비 그림이 아니면 같이 받아 둔다 (스플래시가 걷히자마자 그 그림이 깔리게)
   const startStill = startPreload(base)
   // 몫 — 지도 바탕이 있으면 그것이 loadBarMapShare, 나머지를 글꼴과 그림들이 똑같이 나눈다
-  const smalls = 3 + (startStill !== null ? 1 : 0) + game.length
+  const smalls = 3 + (startStill !== null ? 1 : 0) + game.length + (r !== null ? 1 : 0)
   const mapW = r !== null ? (smalls * R.loadBarMapShare) / (1 - R.loadBarMapShare) : 0
   const fonts = document.fonts.ready.then(() => undefined)
   const ready = Promise.all([
     track(fonts, 1, R.loadBarImgExpectMs), img(titleAsset(base + 'realm/title/', 'start-16x9.jpg'), 1), img(`${base}realm/logo/emblem-dagger.png`, 1),
     ...(startStill !== null ? [img(startStill, 1)] : []),
     ...game.map((u) => img(u, 1)),
+    ...(r !== null ? [track(preloadSoldiers(art), 1, R.loadBarImgExpectMs)] : []), // 병졸 — 카드 전투와 실시간 전장이 같은 파일을 쓴다 (soldier-strip.ts)
     ...(r !== null ? [track(worldMapReady(art, seasonOf(r), r.region ?? 'byeonhan-mini'), mapW, R.loadBarMapExpectMs)] : []),
   ])
+  // 새로 시작하는 사람은 시작 화면이 다 뜬 뒤에 받아 둔다 — 첫 싸움에서 병졸이 늦게 나타나지 않게
+  if (r === null) void ready.then(() => preloadSoldiers(art))
   const late = new Promise<void>((ok) => setTimeout(ok, r !== null ? SPLASH_MAX_GAME_MS : SPLASH_MAX_MS))
   // 가운데 한 줄 — 도움말 · 옛 기록 · 읽을 만큼 머문다 (형 11-03: "스플래시 좀 더 길게 · 읽을 수 있을 정도로") · 다 받았으면 누르면 바로 걷힌다
   const tip = loadTip()

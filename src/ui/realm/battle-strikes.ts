@@ -1,3 +1,4 @@
+import { soldierTip, type StrikeTip } from './soldier-strip.ts'
 import { GENERATED_HEAVY_KEYS, GENERATED_BLADE_KEYS } from '../../realm/data/duelGenerated.ts'
 import { AWAKENED_CONTACT, AWAKENED_HEAVY, AWAKENED_BLADE } from '../../realm/data/awakenedSpritesGenerated.ts'
 import type { Act, RoundLog } from '../../realm/types.ts'
@@ -129,6 +130,8 @@ interface Actor extends Unit {
   skin: string
   direction: 1 | -1
   frames: 8 | 20
+  /** 새 병졸 그림의 무기 끝 (soldier-strip.ts) — 없으면 아래 표 */
+  tip?: StrikeTip | undefined
 }
 
 // Bow grip in the drawn cell, measured in normalized sprite coordinates.
@@ -298,10 +301,11 @@ export function playBattleStrikes(field: HTMLElement, round: RoundLog, beats: re
       const frame = node.querySelector<HTMLElement>('.spf, .gspf')
       if (frame === null) continue
       const group = node.classList.contains('wgen') ? 'lead' : node.classList.contains('r1') ? 'bows' : node.classList.contains('r2') ? 'horse' : 'front'
-      const skin = frame.style.backgroundImage.match(/\/([^/]+)\.png/)?.[1]?.replace(/-practice-hit$/, '') ?? ''
+      const sol = frame.dataset['sol']
+      const skin = sol?.split('-')[0] ?? frame.style.backgroundImage.match(/\/([^/]+)\.png/)?.[1]?.replace(/-practice-hit$/, '') ?? ''
       const ranged = group === 'bows' || node.classList.contains('gbw')
       const rect = node.getBoundingClientRect()
-      actors.push({ node, frame, group, skin, side, direction, ranged, hero: node.dataset['hero'], aide: node.classList.contains('gcap-aide'), falling: node.matches('.tkf, .gfall'), x: rect.x, y: rect.bottom, frames: node.matches('.v2, .gsp') ? 20 : 8 })
+      actors.push({ node, frame, group, skin, side, direction, ranged, hero: node.dataset['hero'], aide: node.classList.contains('gcap-aide'), falling: node.matches('.tkf, .gfall'), x: rect.x, y: rect.bottom, frames: node.matches('.v2, .gsp') ? 20 : 8, tip: soldierTip(sol) })
     }
   }
   if (actors.length === 0) return () => {}
@@ -362,8 +366,8 @@ export function playBattleStrikes(field: HTMLElement, round: RoundLog, beats: re
       if (u.falling || captured) fall(u)
     }
   }
-  const draw = (u: Actor): [number, number, number] => u.frames === 8 ? [4, .85, .36] : RELEASE[u.skin] ?? [14, .87, .35]
-  const contact = (u: Actor): [number, number, number] => u.frames === 20 ? CONTACT[u.skin] ?? [15, .92, .42] : [5, .9, .45]
+  const draw = (u: Actor): StrikeTip => u.frames === 8 ? [4, .85, .36] : u.tip ?? RELEASE[u.skin] ?? [14, .87, .35]
+  const contact = (u: Actor): StrikeTip => u.frames === 20 ? u.tip ?? CONTACT[u.skin] ?? [15, .92, .42] : [5, .9, .45]
   const frameScale = (u: Actor, rect: DOMRect): Point => ({
     x: Math.max(.01, rect.width / Math.max(1, u.frame.offsetWidth)),
     y: Math.max(.01, rect.height / Math.max(1, u.frame.offsetHeight)),
@@ -471,10 +475,10 @@ export function playBattleStrikes(field: HTMLElement, round: RoundLog, beats: re
     const end = source.frames === 20 ? 17 : 5
     const ready = source.frames === 20 ? 12 : 4
     // Hide the disconnected arrow baked into the soldier release cell.
-    const crop = source.skin === 'bow' ? 'inset(0 33% 0 0)' : source.skin === 'crossbow' ? 'inset(0 38% 0 0)' : undefined
+    const crop = source.tip !== undefined ? undefined : source.skin === 'bow' ? 'inset(0 33% 0 0)' : source.skin === 'crossbow' ? 'inset(0 38% 0 0)' : undefined
     actionPose(source, [{ backgroundPositionX: pose(source, ready), offset: 0, easing: 'steps(1)' },
         { backgroundPositionX: pose(source, draw(source)[0]), offset: .24, easing: 'steps(1)' },
-        { backgroundPositionX: pose(source, crop === undefined ? end : 15), clipPath: crop, offset: .62, easing: 'steps(1)' },
+        { backgroundPositionX: pose(source, source.tip !== undefined ? 16 : crop === undefined ? end : 15), clipPath: crop, offset: .62, easing: 'steps(1)' },
         { backgroundPositionX: pose(source, end), clipPath: 'inset(0)', offset: .86, easing: 'steps(1)' },
         { backgroundPositionX: pose(source, 0), offset: 1 }], windup / .62 * 1000, lateMs)
   }

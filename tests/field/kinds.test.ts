@@ -106,3 +106,12 @@ test('도끼병은 성문과 목책을 axePiecePermille 배로 깎는다', () =>
   assert.ok(spear > 0, '창병도 깎는다')
   assert.ok(Math.abs(axe / spear - P.field.axePiecePermille / 1000) < .1, `도끼 ${axe} · 창 ${spear}`)
 })
+
+test('장창병은 기병을 창병보다 세게 치고, 다른 상대는 창병보다 약하게 친다 (본편과 같은 값)', () => {
+  const horse = duelLoss('pike', 'horse'), spearH = duelLoss('spear', 'horse')
+  assert.ok(horse.dealt > spearH.dealt * 1.3, `기병을 침: 장창 ${horse.dealt} · 창 ${spearH.dealt}`)
+  for (const k of ['shield', 'spear', 'axe'] as const) {
+    const pike = duelLoss('pike', k), spear = duelLoss('spear', k)
+    assert.ok(pike.dealt < spear.dealt * 0.97, `${k}: 장창 ${pike.dealt} · 창 ${spear.dealt}`)
+  }
+})

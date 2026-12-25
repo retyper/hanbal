@@ -31,6 +31,7 @@ import { hasTrait, idleHeroOrders, persuadeSeasons, wanderersFor } from './heroe
 import { limitHands } from './hands.ts'
 import { armiesAt, draftable, extendPlan, fortMul, marchTurns, neighbors, newArmyId, otherEnd, planned, seasonOf, seenMarches } from './season.ts'
 import { memoFor, withMemo } from './memo.ts'
+import { seenMix } from './intel.ts'
 import { catapultsIn, wholeCrew, type UnitKind } from './battle.ts'
 import { bowUpCost, plotAgents, plotCost, plotTargets } from './plots.ts'
 import { allianceWhy, borders, breakWhy, leaderOf, truceWhy } from './stance.ts'
@@ -241,6 +242,21 @@ export function spared(r: Realm, faction: string, to: string): boolean {
   return !(r.provoked ?? []).includes(faction)
 }
 
+/** 정찰로 본 남의 군대들의 기병 몫 평균 (화친·동맹 빼고) — 장창병(기병 막기 전담)을 뽑을지 본다. 본 것이 없으면 0 */
+function foeHorseShare(r: Realm, faction: string): number {
+  let sum = 0
+  let n = 0
+  for (const id of Object.keys(r.intel[faction] ?? {}).sort()) {
+    const owner = r.nodes[id]?.owner ?? null
+    if (owner === null || owner === faction || friendly(r, faction, owner)) continue
+    const mix = seenMix(r, faction, id)?.mix
+    if (mix === undefined || Object.keys(mix).length === 0) continue
+    sum += mix.horse ?? 0
+    n++
+  }
+  return n > 0 ? sum / n : 0
+}
+
 /**
  * 징병 (FLOW §2) — 가을·겨울에만 (봄 징병은 농사를 깎는다). 곡식은 aiDraftReserve 계절치 군량을 남긴다.
  * 국읍과 제 군대가 쉬는 고을에서, 나라 군사의 병종 비가 **제 결의 비**(data/armymix.ts · CUSTOMS §8-3 S0)에서 가장 모자란 쪽을 뽑는다.
@@ -256,6 +272,8 @@ function drafts(r: Realm, faction: string): Order[] {
   if (fac === undefined) return []
   // 풍습이 바꾸는 비 — 쇠뇌(골벌) · 뱃길(땅) (data/armymix.ts)
   const goal = R.aiKyeolMix >= 0.5 ? mixOf(faction, (id) => hasCustom(r, faction, id)) : BASE_MIX
+  // 장창병은 기병 막기 전담 (형 12-25) — 남의 기병이 적으면 그 몫을 창병으로 (아래 pk)
+  const pikeOk = goal.some(([k]) => k === 'pike') && foeHorseShare(r, faction) >= R.pikeHorseShare
   const men = menOf(r, faction)
   let spare = stockOf(r, faction).grain - R.aiDraftReserve * upkeepOf(r, faction, true)
   // 덩이쇠(변한) — 곡식이 모자라면 쇠로 낸다. 무장 몫(aiIronKeep)을 남긴 쇠만 (economy.deongiMen 과 같은 값)
@@ -336,8 +354,8 @@ function drafts(r: Realm, faction: string): Order[] {
     // 건물이 여는 병종(장창 = 장정 마을)은 그 건물이 이 고을에 서 있을 때만 (economy.unitLock)
     // 도끼병 — 목수 마을이 그 단인 고을에서 넉넉히 뽑을 수 있을 때만 창 몫을 조금 돌린다 (아니면 비가 옛 그대로)
     const axes = kinds.includes('axe') && unitLock(r, node, 'axe') === null && Math.min(n, goodsCap('axe'), draftLimit(r, faction, node, 'axe')) >= Math.min(n, R.aiDraftGoodsMin)
-    let ok = (axes ? withAxes(goal) : goal).filter(([k]) => kinds.includes(k) && unitLock(r, node, k) === null && Math.min(n, goodsCap(k)) >= Math.min(n, R.aiDraftGoodsMin))
-    // 쇠뇌 틀이 다 찼으면 쇠뇌 몫은 활로 돌린다 (쇠뇌는 활 몫에서 떼어 온 것 — armymix.mixOf) · 장정 마을이 없으면 장창 몫은 창으로
+    let ok = (axes ? withAxes(goal) : goal).filter(([k]) => kinds.includes(k) && (k !== 'pike' || pikeOk) && unitLock(r, node, k) === null && Math.min(n, goodsCap(k)) >= Math.min(n, R.aiDraftGoodsMin))
+    // 쇠뇌 틀이 다 찼으면 쇠뇌 몫은 활로 돌린다 (쇠뇌는 활 몫에서 떼어 온 것 — armymix.mixOf) · 장정 마을이 없거나 남의 기병이 적으면 장창 몫은 창으로
     const xb = goal.find(([k]) => k === 'crossbow')
     if (xb !== undefined && !ok.some(([k]) => k === 'crossbow')) ok = ok.map(([k, w]) => [k, k === 'bow' ? w + xb[1] : w] as const)
     const pk = goal.find(([k]) => k === 'pike')

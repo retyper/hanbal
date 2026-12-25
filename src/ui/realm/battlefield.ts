@@ -16,6 +16,7 @@ import { breakthroughText } from '../../realm/vanguard.ts'
  * 확률은 숫자로 안 보인다 — 사로잡기는 말과 색으로, 대신 사람 수(날랜 무리 · 호위)는 보인다 (realm-no-numbers).
  */
 import { faceFile } from './face.ts'
+import { soldierKey, soldierKits } from './soldier-strip.ts'
 import { FACTION_ART, SOL_ANIM2, bustOf, SOL_ANIM_AR, UNIT_ICON, flagIcon, genArtOf, generalSprite, PX_HERO } from '../../realm/data/art.ts'
 import { battleName, fieldName, groupLabel, roundStory, storyCtx, TURN, turnWord, UNIT_NAME as UNIT_NAME_KO } from '../../realm/data/prose.ts'
 import { BATTLE_STYLES, groupMen, groupOf, lookRound, nightAt, type BattleStyle, type RoundAt } from '../../realm/tactics.ts'
@@ -1153,7 +1154,7 @@ const ANIM_SOL = SOL_ANIM_AR // 병종 → 띠 한 칸의 가로세로 비 (art.
  * (형 10-25: "수군이미지는 배태우지말고 … 오직 수상전투 할때만 배탄 수군")
  */
 function solArt(k: string, sea: boolean): string {
-  // 농민군은 제 그림(anim2/militia.png · 삼베옷·도롱이·돌창 · 제미나이 11-04) — 조금 작게 (.tkm)
+  // 농민군은 제 그림(field-units/militia.png · 도롱이·돌창) — 조금 작게 (.tkm)
   return k === 'boat' && !sea ? 'marine' : k
 }
 /**
@@ -1641,6 +1642,7 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
     if (st === undefined) return ''
     // 그림이 폰에 너무 많으면 잣대는 그대로 두고 맨 아랫자리만 버린다 — 두 쪽이 같은 자리 (원군은 따로 센다: 따로 그려지니까)
     const kindMen = (i: 0 | 1): number[] => Object.entries(st.mix?.[i] ?? {}).flatMap(([k, v]) => { const lv = Math.min(v ?? 0, st.late?.[i]?.[k as keyof NonNullable<typeof st.late>[0]] ?? 0); return [(v ?? 0) - lv, lv] })
+    const solKits = soldierKits(ourF, foeF) // 병졸 옷 빛 — 전장과 같은 고르기
     const prec = tierPrec([kindMen(0), kindMen(1)], P.realm.warTokCap)
     const RANK: Readonly<Record<string, 0 | 1 | 2>> = { spear: 0, pike: 0, shield: 0, boat: 0, axe: 0, militia: 0, bow: 1, crossbow: 1, horse: 2 }
     const SOL = new Set(['spear', 'shield', 'bow', 'crossbow', 'horse', 'pike', 'boat', 'axe', 'marine', 'catapult'])
@@ -1797,9 +1799,9 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
         const pos = `--x:${(x + oy * 0.22).toFixed(1)}%;--oy:${oy.toFixed(1)}%;--sc:${sc};--j:${idx % 6};--k:${(((idx++ * 47) % 97) / 97).toFixed(2)};z-index:${10 + Math.round(oy + 40)}`
         // 동작 그림이 있는 병종은 컷으로 움직인다 (서기 · 걷기 · 찌르기 · 쓰러짐 — public/realm/anim · tools/strip-frames.mjs)
         const ar = ANIM_SOL[k]
-        // 새 20컷 띠가 있으면 그것 — 말의 자리·크기는 옛 비(--ar), 안의 그림만 --r 배 넓다
+        // 20컷 띠 — 말의 자리·크기는 옛 비(--ar), 안의 그림만 --r 배 넓다. 그림과 새 병졸의 자리는 soldier-strip.ts 가 data-sol 에 건다 (전장과 같은 그림·옷 빛)
         const a2 = SOL_ANIM2[k]
-        if (ar !== undefined && a2 !== undefined) return `<i class="tk wsp v2 k-${k} r${r}${tb}${hl}${mil} ${s2}" style="${pos};--ar:${ar.toFixed(3)};--r:${(a2 / ar).toFixed(3)}"><b class="spf" style="background-image:url('${art}anim-px/${k}.png')"></b>${ban}</i>`
+        if (ar !== undefined && a2 !== undefined) return `<i class="tk wsp v2 k-${k} r${r}${tb}${hl}${mil} ${s2}" style="${pos};--ar:${ar.toFixed(3)};--r:${(a2 / ar).toFixed(3)}"><b class="spf" data-sol="${soldierKey(k, solKits[cls === 'us' ? 0 : 1], art)}"></b>${ban}</i>`
         if (ar !== undefined) return `<i class="tk wsp k-${k} r${r}${tb}${hl}${mil} ${s2}" style="${pos};--ar:${ar.toFixed(3)}"><b class="spf" style="background-image:url('${art}anim/${k}.png')"></b>${ban}</i>`
         return `<img class="tk r${r}${tb}${hl}${mil} ${s2}" src="${art}icon/sol-${SOL.has(k) ? k : 'spear'}.png" alt="" style="${pos}">`
       }
@@ -2684,7 +2686,7 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
 .ap .wfield.play .wf2s .tk.wsp.v2.r0.tku .spf { animation: spidle calc(calc(1.25s + var(--k, .5) * .7s) * var(--spidles, 1)) steps(var(--spidlen, 2)) calc(calc(var(--j) * -.27s) - var(--k, .5) * 1.6s) infinite, spwalk calc(.42s * var(--spwalks, 1)) steps(var(--spwalkn, 2)) var(--fa, 0s) 2, var(--atk, spthr) calc(.72s + var(--j, 0) * .04s) steps(1) calc(var(--hd) - 1.2s + var(--j, 0) * .09s) 5; }
 .ap .wfield.play .wf2s .tk.wsp.v2.r0.tku:nth-child(3n) .spf { animation: spidle calc(calc(1.25s + var(--k, .5) * .7s) * var(--spidles, 1)) steps(var(--spidlen, 2)) calc(calc(var(--j) * -.27s) - var(--k, .5) * 1.6s) infinite, spwalk calc(.42s * var(--spwalks, 1)) steps(var(--spwalkn, 2)) var(--fa, 0s) 2, var(--atk, spthr) calc(.72s + var(--j, 0) * .04s) steps(1) calc(var(--hd) - 1.2s + var(--j, 0) * .09s) 5, spflinch .38s steps(1) calc(var(--hd) + .02s + var(--j, 0) * .04s) 1; }
 .ap .wfield.play .wf2s .tk.wsp.v2.r0.tkf .spf { animation: var(--atk, spthr) calc(.72s + var(--j, 0) * .04s) steps(1) calc(var(--hd) - 1.2s + var(--j, 0) * .09s) 5, spdie .01s steps(1) calc(var(--hd) + .4s + var(--j) * .08s) forwards; }
-@keyframes spthr { 0% { background-position-x: 63.1579%; } 12% { background-position-x: 68.4211%; } 24% { background-position-x: 73.6842%; } 36% { background-position-x: 78.9474%; } 52% { background-position-x: 84.2105%; } 72% { background-position-x: 89.4737%; } 86%, 100% { background-position-x: 94.7368%; } }
+@keyframes spthr { 0% { background-position-x: 63.1579%; } 12% { background-position-x: 68.4211%; } 24% { background-position-x: var(--t2, 73.6842%); } 36% { background-position-x: var(--t3, 78.9474%); } 52% { background-position-x: var(--t4, 84.2105%); } 72% { background-position-x: var(--t5, 89.4737%); } 86%, 100% { background-position-x: var(--t6, 94.7368%); } }
 @keyframes spchop { 0% { background-position-x: 63.1579%; } 6% { background-position-x: 68.4211%; } 36% { background-position-x: 73.6842%; } 58% { background-position-x: 78.9474%; } 72% { background-position-x: 84.2105%; } 86%, 100% { background-position-x: 89.4737%; } }
 /* Paired strikes own the walk, contact and return. Reinforcements are still marching in. */
 .ap .wfield.play.paired-strikes .wf2s .strike-actor { animation: none !important; transition: none; }
@@ -3610,7 +3612,9 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
   /* 좁은 가로(667)에선 무리 칩 줄이 왼쪽 화면 밖으로 5px 밀렸다 — 칩 사이를 좁히고, 넘쳐도 앞(왼쪽)이 잘리지 않게 */
   .ap .wr .wrchips { justify-content: safe flex-end; }
 }
-@media ${WAR_LAND_MQ} and (max-width: 720px) { .ap .wr .wready { gap: 6px; } .ap .wr .wrchips { gap: 3px; } }
+@media ${WAR_LAND_MQ} and (max-width: 720px) { .ap .wr .wready { gap: 6px; } .ap .wr .wrchips { gap: 3px; }
+  /* 12-25 가장 좁은 폰(667): 「맡긴다」가 장수 칩을 덮고 싸움 이름이 잘리던 것 — 완료 줄을 줄여 칩 넷이 다 보이게 · 남은 합은 때 칩 넷이 이미 보여 준다 */
+  .ap .wr .wrrow { flex-basis: 262px; } .ap .wr .wrrow .wrgo { padding: 0 6px; font-size: 14px; } .ap .wr .wrh > .wclk > b { display: none; } }
 /* 12-01 위 띠의 「상성」·「기록」(24px)·빠르기(28~32px)가 엄지로 누르기 좁았다 — 그림은 그대로, 누르는 자리만 36px (landscape-audit d · 가로 폰과 PC 모두) */
 .ap .wr .wrh :is(.wlogb, .wsgb) { position: relative; } .ap .wr .wrh :is(.wlogb, .wsgb)::after { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
 .ap .wr .wrh .wspeed button { position: relative; } .ap .wr .wrh .wspeed button::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }

@@ -121,3 +121,25 @@ describe('주인 없는 터 — 개척단 (형 11-05: "감포로 보낸 개척�
     assert.ok(r2.stock[me2]!.grain >= 0)
   })
 })
+
+describe('주인 없는 터 — 편입 값의 배 (형 12-25 「플레이어 6배는 건드리지 마」)', () => {
+  it('플레이어는 siteAnnexMul, AI 나라는 aiSiteAnnexMul · 서로의 값에 안 흔들린다 · 화면의 값도 같은 셈', async () => {
+    const { foundCost } = await import('../../src/realm/economy.ts')
+    const { partyCost } = await import('../../src/realm/parties.ts')
+    const { r } = setup()
+    const me = r.player
+    const ai = Object.keys(r.factions).find((f) => f !== me)!
+    const R = P.realm as unknown as Record<string, number>
+    const keep = R['aiSiteAnnexMul']!
+    const mul = (f: string): number => foundCost(r, f, true).wood / foundCost(r, f).wood
+    assert.equal(R['siteAnnexMul'], 6)
+    assert.equal(mul(me), 6)
+    assert.ok(Math.abs(mul(ai) - keep) < 0.05 && keep < 6)
+    const mine = JSON.stringify([foundCost(r, me, true), partyCost(r, me, 10, true)])
+    try {
+      R['aiSiteAnnexMul'] = 1
+      assert.equal(JSON.stringify([foundCost(r, me, true), partyCost(r, me, 10, true)]), mine)
+      assert.deepEqual(foundCost(r, ai, true), foundCost(r, ai))
+    } finally { R['aiSiteAnnexMul'] = keep }
+  })
+})

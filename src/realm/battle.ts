@@ -73,7 +73,8 @@ const BEATS: Readonly<Record<UnitKind, readonly UnitKind[]>> = {
   spear: ['horse', 'shield'],
   // 활은 긴 창 줄도 멀리서 쏜다 (SYSTEMS §4-1 장창병의 약함 「활」 · 12-24 장창병을 뽑게 되면서)
   bow: ['spear', 'pike', 'axe'],
-  pike: ['horse'],
+  // 장창병은 기병 막기 전담 (형 12-25) — 이기고 지는 상대는 창병과 같되 기병에는 더 세고(pikeHorseUp) 나머지에는 창병보다 약하다(pikeOtherMul)
+  pike: ['horse', 'shield'],
   shield: ['bow'],
   // 기병은 투석기를 덮친다 (58 §5 「성문을 열고 나간 기병은 투석기를 이긴다」)
   horse: ['bow', 'catapult', 'axe'],
@@ -175,7 +176,7 @@ export function gearMul(f: Force): number {
  *   궁수: 지킬 때 세다 · 성·높은 터 위에서 더 세다 · 숲길에서는 못 쏜다
  *   방패병: 지킬 때 세다 · 기습을 당해도 버틴다
  *   창병: 칠 때 세다 · 들판에서 세다 · 좁은 고갯길에서는 창을 못 휘두른다
- *   장창병: 지킬 때 세다 (12-24 · 장정 마을이 열면서)
+ *   장창병: 쓰임 덤이 없다 (기병 막기 전담 · 12-25 · 힘은 기병을 칠 때만 · counterMul)
  *   도끼병: 쓰임 덤이 없다 (힘은 방패와 성을 칠 때만 · counterMul · fortVs)
  * 병종마다의 배수를 사람 수로 가중한 평균. 길(edge)을 모르면 지형 덤은 없다.
  */
@@ -204,9 +205,6 @@ export function roleMul(f: Force, field: Field, side: 'atk' | 'def'): number {
       if (e === 'ford' || e === 'reeds' || e === 'sea' || e === 'mudflat') m *= 1 + R.roleBoatWater
       else if (e !== undefined) m *= 1 - R.roleBoatLand
       if (side === 'def' && field.port === true) m *= 1 + R.roleBoatPort
-    } else if (k === 'pike') {
-      // 긴 창 줄 — 지킬 때 세다 (칠 때·들길의 덤은 창병 몫 · 좁은 고갯길에서도 깎이지 않는다)
-      if (side === 'def') m *= 1 + R.rolePikeDef
     } else if (k === 'catapult') {
       // 투석기를 다루는 사람 — 맞붙으면 약하다 (힘은 성의 덤을 깎는 데 있다 · fortVs)
       m *= 1 - R.roleCatapultMelee
@@ -219,9 +217,9 @@ export function roleMul(f: Force, field: Field, side: 'atk' | 'def'): number {
 /** 한 병종이 다른 병종을 만났을 때의 배수 */
 function pairMul(a: UnitKind, b: UnitKind): number {
   if (a === 'axe' && b === 'shield') return P.realm.axeShieldUp
-  if (BEATS[a].includes(b)) return P.realm.counterUp
-  if (BEATS[b].includes(a)) return P.realm.counterDown
-  return 1
+  if (a === 'pike' && b === 'horse') return P.realm.pikeHorseUp
+  const m = BEATS[a].includes(b) ? P.realm.counterUp : BEATS[b].includes(a) ? P.realm.counterDown : 1
+  return a === 'pike' && b !== 'pike' ? m * P.realm.pikeOtherMul : m
 }
 
 /**

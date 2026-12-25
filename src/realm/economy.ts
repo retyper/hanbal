@@ -680,7 +680,8 @@ export function foundCost(r: Realm, faction: string, site = false): { grain: num
   const R = P.realm
   const towns = Object.values(r.nodes).filter((n) => n.owner === faction && n.kind !== 'sodo').length
   // 주인 없는 철광·포구를 편입하면 siteAnnexMul 배 — 사람과 광산이 이미 있다 (형 11-05 · 싸게 쥐면 그 길로 철과 뱃길이 너무 빨랐다)
-  const m = site ? R.siteAnnexMul : 1
+  // AI 나라는 제 배수(aiSiteAnnexMul)를 쓴다 (형 12-25 「플레이어 6배는 건드리지 마」) — 플레이어의 화면 값과 판정은 모두 이 함수 하나라 어긋나지 않는다
+  const m = !site ? 1 : r.factions[faction]?.mind === 'player' ? R.siteAnnexMul : R.aiSiteAnnexMul
   return { grain: Math.round((R.foundGrain + R.foundGrainPerTown * towns) * m), wood: Math.round(R.foundWood * m) }
 }
 

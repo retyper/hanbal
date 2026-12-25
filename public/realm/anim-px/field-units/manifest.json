@@ -68,5 +68,15 @@
     "bodyPx": 127.0,
     "kind": "soldier",
     "cells": 20
+  },
+  "axe": {
+    "cell": [
+      250,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
   }
 }

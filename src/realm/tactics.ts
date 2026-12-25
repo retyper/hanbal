@@ -268,9 +268,9 @@ export function shares(mix: Readonly<Partial<Record<UnitKind, number>>>, water: 
   const g = (k: UnitKind): number => mix[k] ?? 0
   const boat = water ? g('boat') : 0
   return {
-    charge: (g('spear') + g('axe') + g('horse') + g('pike') * 0.5 + boat * 0.5) / n,
+    charge: (g('spear') + g('axe') + g('horse') + g('pike') + boat * 0.5) / n,
     volley: (g('bow') + g('crossbow') + boat * 0.5) / n,
-    hold: (g('shield') + g('pike') * 0.5) / n,
+    hold: g('shield') / n,
   }
 }
 
@@ -288,15 +288,15 @@ export function might(side: Pick<Side, 'mix' | 'water'>, cmd: Cmd): number {
   }
 }
 
-/** 앞줄 안의 몫 — 돌격은 창이, 방진은 방패가 받친다 */
+/** 앞줄 안의 몫 — 돌격은 창이, 방진은 방패가 받친다. 장창병은 창병과 같게 친다 (다른 점은 상성 배수 하나 · battle.pairMul) */
 function frontQ(side: Side, cmd: Cmd): number {
   const m = side.mix
   const g = (k: UnitKind): number => m[k] ?? 0
   const boat = g('boat')
   const front = g('spear') + g('shield') + g('pike') + g('axe') + boat
   if (front <= 0) return 1
-  if (CHARGES.has(cmd)) return 0.6 + 0.8 * (g('spear') + g('axe') + g('pike') * 0.5 + boat * (side.water ? 0.8 : 0.3)) / front
-  return 0.6 + 0.8 * (g('shield') + g('pike') * 0.5 + boat * 0.2) / front
+  if (CHARGES.has(cmd)) return 0.6 + 0.8 * (g('spear') + g('axe') + g('pike') + boat * (side.water ? 0.8 : 0.3)) / front
+  return 0.6 + 0.8 * (g('shield') + boat * 0.2) / front
 }
 
 /** 싸움 한 판의 흐르는 값 — 깃발 짐작(RoundAt)이 한 합 앞의 것을 복사해 싣는다 */

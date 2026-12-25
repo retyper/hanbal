@@ -14,7 +14,7 @@ export type UnitKind = 'spear' | 'pike' | 'shield' | 'bow' | 'crossbow' | 'horse
 export const UNIT_KINDS: readonly UnitKind[] = ['spear', 'pike', 'shield', 'bow', 'crossbow', 'horse', 'militia', 'axe']
 export const KIND_GRP: Readonly<Record<UnitKind, Grp>> = { spear: 'front', pike: 'front', shield: 'front', bow: 'bows', crossbow: 'bows', horse: 'horse', militia: 'front', axe: 'front' }
 /** 본편 상성 표 (src/realm/battle.ts:69 BEATS 그대로 · 배 뺌) — 행이 이기는 병종 · 이기면 ×P.realm.counterUp · 지면 ×counterDown */
-export const KIND_BEATS: Readonly<Record<UnitKind, readonly UnitKind[]>> = { spear: ['horse', 'shield'], bow: ['spear', 'pike', 'axe'], pike: ['horse'], shield: ['bow'], horse: ['bow', 'axe'], crossbow: ['shield'], militia: [], axe: ['shield'] }
+export const KIND_BEATS: Readonly<Record<UnitKind, readonly UnitKind[]>> = { spear: ['horse', 'shield'], bow: ['spear', 'pike', 'axe'], pike: ['horse', 'shield'], shield: ['bow'], horse: ['bow', 'axe'], crossbow: ['shield'], militia: [], axe: ['shield'] }
 
 /** 입력의 g: 0 앞줄 · 1 활 · 2 기병 · 3 장수 · 4 아래 날개(시험판 ?mvp 만 · 그때 2 는 위 날개) */
 /** 0 앞줄 · 1 활 · 2 기병(시험판은 위 날개) · 3 장수 · 4 아래 날개(시험판) · 5 우리 원군(시험판 · 원군이 온 뒤 · 형 11-30 「원군은 따로 컨트롤」) */

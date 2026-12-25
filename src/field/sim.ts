@@ -1115,7 +1115,7 @@ function kit() {
     takenCharge: m(R.tacTakenCharge), takenHold: m(R.tacTakenHold), takenVolley: m(R.tacTakenVolley),
     triTakeWin: m(R.tacTriTakeWin), triTakeLose: m(R.tacTriTakeLose),
     volleyHold: m(R.tacVolleyHold), volleyCharge: m(R.tacVolleyCharge),
-    height: m(R.tacHeight), ford: m(R.tacFordCharge), counterCut: m(R.tacCounterCut), kindUp: m(R.counterUp), kindDown: m(R.counterDown), axeShield: m(R.axeShieldUp), punchHold: m(R.tacPunchHoldTake), horseBows: m(R.tacFlank2), edge: F.edgeMulPermille, water: F.waterSpeedPermille, climb: F.highClimbPermille,
+    height: m(R.tacHeight), ford: m(R.tacFordCharge), counterCut: m(R.tacCounterCut), kindUp: m(R.counterUp), kindDown: m(R.counterDown), axeShield: m(R.axeShieldUp), pikeHorse: m(R.pikeHorseUp), pikeOther: m(R.pikeOtherMul), punchHold: m(R.tacPunchHoldTake), horseBows: m(R.tacFlank2), edge: F.edgeMulPermille, water: F.waterSpeedPermille, climb: F.highClimbPermille,
     meleeR2: sq(F.meleeRangeCells * F.unit), flankV: F.flankVCells * F.unit,
     /** 틱 나눔: 초당 백만분의 일 → 틱당 천분의 일 */
     perTickDen: MILLI * F.hz,
@@ -2242,7 +2242,9 @@ export const beatsKind = (a: string, b: string): boolean => (KIND_BEATS[a as Uni
 /** a 가 b 를 칠 때의 배수 (‰) — 이기면 counterUp · 지면 counterDown · 아니면 1 */
 function kindMul(K: Kit, a: string, b: string): number {
   if (a === 'axe' && b === 'shield') return K.axeShield // 도끼는 방패를 쪼갠다 (본편 battle.pairMul 과 같은 값)
-  return beatsKind(a, b) ? K.kindUp : beatsKind(b, a) ? K.kindDown : MILLI
+  if (a === 'pike' && b === 'horse') return K.pikeHorse // 장창병은 기병 막기 전담 (위와 같다)
+  const v = beatsKind(a, b) ? K.kindUp : beatsKind(b, a) ? K.kindDown : MILLI
+  return a === 'pike' && b !== 'pike' ? mul(v, K.pikeOther) : v
 }
 
 /** 상성에 진 첫 맞물림·첫 화살 — 대마다 판에 한 번 사기 kindFirstShock (51 §3 · 읽히는 상성) */

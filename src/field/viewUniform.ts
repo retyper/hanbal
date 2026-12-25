@@ -37,6 +37,15 @@ function shades(color: Rgb): Uint8ClampedArray {
   return table
 }
 
+/** 물들임 자리 그림(빨강 값 = 세기)을 따라 판 전체의 옷을 물들인다 — 전장(viewArt)과 카드 전투(ui/realm/soldier-strip)가 같이 쓴다 */
+export function dyeByMask(ctx: CanvasRenderingContext2D, maskPixels: Uint8ClampedArray, width: number, height: number, kit: NationKit): void {
+  const pixels = ctx.getImageData(0, 0, width, height)
+  const weights = new Uint8Array(maskPixels.length / 4)
+  for (let i = 0; i < weights.length; i++) weights[i] = maskPixels[i * 4]!
+  dyeUniform(pixels.data, weights, width, kit)
+  ctx.putImageData(pixels, 0, 0)
+}
+
 /** The secondary dye follows a narrow lower hem of the original colored fabric. */
 export function dyeUniform(pixels: Uint8ClampedArray, mask: Uint8Array, width: number, kit: NationKit): void {
   // 옷은 무명 바탕에 편 색을 uniformDyePct 만큼만 (몸 전체가 편 색 막대로 읽히던 것 · 12-01 아트 판정) — 편은 발밑 원판과 깃발로 읽는다

@@ -1976,7 +1976,7 @@ export const en: Partial<Record<Key, string>> = {
   'uw.catapult': 'Not enough timber, iron or manpower for a catapult',
   'uw.catapultFull': 'One catapult per smithy tier. Build or upgrade a smithy',
   'ud.catapult': 'Strong vs: walls, gates, packed troops · Weak vs: cavalry, anyone up close',
-  'ud.pike': 'Strong vs: cavalry, holding ground · Weak vs: archers, shieldmen',
+  'ud.pike': 'Strong vs: cavalry · Weak vs: archers. Spearmen do better against anyone but cavalry',
   'ud.axe': 'Strong vs: shieldmen, walls, gates · Weak vs: archers, cavalry',
   'uw.none': 'No manpower left to draft in this town this month',
   'lw.grain': 'Grain is short, so only this many',

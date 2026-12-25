@@ -86,7 +86,7 @@ export function mixOf(nation: string, has?: (id: CustomId) => boolean): ArmyMix 
   let m = base
   if (has('sonoe')) m = shift(m, 'bow', 'crossbow', P.realm.sonoeMix)
   if (has('landPort')) m = shift(m, 'spear', 'boat', P.realm.landPortMix)
-  // 예의 세 길 창 (『삼국지』 위서 예전 「作矛長三丈」) — 창 몫에서 pikeMix 를 장창으로. 장정 마을이 선 고을에서만 뽑히고, 없으면 ai.drafts 가 창으로 돌린다
+  // 예의 세 길 창 (『삼국지』 위서 예전 「作矛長三丈」) — 창 몫에서 pikeMix 를 장창으로. 장정 마을이 선 고을에서만 뽑히고, 없거나 남의 기병이 적으면(pikeHorseShare) ai.drafts 가 창으로 돌린다
   if (NATION_MIX[nation] === undefined && kyeolOf(nation) === 'ye' && P.realm.pikeYard > 0) m = shift(m, 'spear', 'pike', P.realm.pikeMix)
   return m
 }

@@ -1,6 +1,6 @@
 import { fieldKits, fieldNations } from './viewLivery.ts'
 import { flagIcon } from '../realm/data/art.ts'
-import { uniformMask, dyeUniform } from './viewUniform.ts'
+import { uniformMask, dyeByMask, dyeUniform } from './viewUniform.ts'
 /**
  * 전장 그림 고르기: 있는 그림만 쓴다.
  *  - 병사·장수 띠: public/realm/anim-px/<열쇠>.png (20컷 한 줄 · 칸 크기·발 줄·몸 키는 같은 폴더 manifest.json)
@@ -130,12 +130,7 @@ function makeStrip(img: CanvasImageSource, e: Entry, n: number, specKey: string,
   if (dye) {
     const maskSheet = bakeSheet(dye.mask, e.cell[0], e.cell[1], n, lay, false, true)
     const ctx = base.getContext('2d')!
-    const pixels = ctx.getImageData(0, 0, base.width, base.height)
-    const data = maskSheet.getContext('2d')!.getImageData(0, 0, base.width, base.height).data
-    const weights = new Uint8Array(data.length / 4)
-    for (let i = 0; i < weights.length; i++) weights[i] = data[i * 4]!
-    dyeUniform(pixels.data, weights, base.width, fieldKits[dye.side])
-    ctx.putImageData(pixels, 0, 0)
+    dyeByMask(ctx, maskSheet.getContext('2d')!.getImageData(0, 0, base.width, base.height).data, base.width, base.height, fieldKits[dye.side])
   }
   const st: Strip = { cw: lay.fw, ch: lay.fh, cols: lay.cols, feet: e.feet * r, bodyPx: e.bodyPx * r, soldier: soldier && !preDyed && !dye, shield: specKey === 'shield', plain: [base, mirrorAtlas(base, lay.fw, lay.fh, lay.cols, n)], base, tint: [[null, null], [null, null]], n }
   solidify(base, b => { st.plain[0] = b })
