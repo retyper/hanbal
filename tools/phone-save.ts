@@ -10,6 +10,7 @@ import { HERO_POOL } from '../src/realm/data/heroes-pool.ts'
 import { gainXp } from '../src/realm/heroes.ts'
 import { advance } from '../src/realm/season.ts'
 import { festCard } from '../src/realm/festival.ts'
+import { stepCourt } from '../src/realm/court.ts'
 import { withSite } from '../src/realm/works.ts'
 import type { Card, ReportLine } from '../src/realm/types.ts'
 
@@ -38,6 +39,13 @@ const cards: Record<string, Card | null> = {
   romance: { kind: 'romance', season: next.season, hero: g.id, hero2: w.id },
   exile: { kind: 'exile', season: next.season, guest: HERO_POOL[3]!.id, from: other },
   fugitive: { kind: 'fugitive', season: next.season, from: other },
+  // 뒷일 (echoes.ts · 형 12-25): 「그때」 한 줄 · 답 셋 · 대사
+  sodothanks: { kind: 'sodoThanks', season: next.season, from: other, guest: HERO_POOL[3]!.id, was: { kind: 'fugitive', pick: 0, season: next.season - 11 } },
+  feudpack: { kind: 'feudPack', season: next.season, hero: g.id, hero2: w.id, was: { kind: 'quarrel', pick: 0, season: next.season - 8, why: 'feast' } },
+  raidagain: { kind: 'raidAgain', season: next.season, node: next.factions[next.player]!.capital, paid: 60, sev: 3, was: { kind: 'bandits', pick: 0, season: next.season - 7 } },
+  weirfull: { kind: 'weirFull', season: next.season, node: next.factions[next.player]!.capital, from: other, was: { kind: 'drought', pick: 1, season: next.season - 13 } },
+  smithbig: { kind: 'smith', season: next.season, node: next.factions[next.player]!.capital, engine: next.factions[next.player]!.capital },
+  bountylend: { kind: 'bounty', season: next.season, from: other },
   none: null,
 }
 next.card = cards[kind] ?? null
@@ -135,11 +143,11 @@ if (kind === 'palace') {
   // 앉힐 장수가 넉넉하게 남의 장수를 데려온다
   const foes = Object.values(next.heroes).filter((h) => h.faction !== next.player && h.status === 'free' && !h.id.endsWith('-ruler')).sort((a, b) => (a.id < b.id ? -1 : 1))
   for (const x of foes.slice(0, 6)) { x.faction = next.player; x.at = cap; for (const a of Object.values(next.armies)) if (a.hero === x.id) a.hero = null; mine.push(x) }
-  const tier = mode === '4' ? 4 : mode === 'build' || mode === 'done' ? 3 : mode === '2' ? 2 : 1
+  const tier = mode === '4' ? 4 : mode === 'build' || mode === 'done' ? 3 : mode === '2' || mode === 'pick' ? 2 : 1 // pick = 자리를 하나도 안 연 2단 (형 12-25)
   if (tier > 1 || mode === 'build') fac.palace = { tier: tier as 1 | 2 | 3 | 4, stage: mode === 'build' ? 2 : 0, ...(mode === 'build' ? { busy: next.season + 1 } : {}) }
   if (tier === 4) next.nodes[cap] = { ...next.nodes[cap]!, walled: true }
   const pick = [...mine].sort((a, b) => (a.id < b.id ? -1 : 1))
-  if (tier >= 2) fac.seats = { chancellor: pick[0]!.id }
+  if (tier >= 2 && mode !== 'pick') fac.seats = { chancellor: pick[0]!.id }
   if (tier === 4) { fac.seats = { chancellor: pick[0]!.id, general: pick[1]!.id, priest: pick[2]!.id }; fac.autoDraft = true }
   if (mode === 'done') (report.lines as ReportLine[]).push({ kind: 'palace', faction: next.player, ev: 'done', tier: 3, stage: 0 })
   console.log('palace', mode, cap, pick.map((h) => h.id).join(','))
@@ -161,6 +169,28 @@ if (kind === 'fest') {
   const mode = process.env.FEST ?? 'card'
   if (mode !== 'soon') next.card = festCard(next, next.player, next.season)
   console.log('fest', mode, next.season, next.card?.hero, next.card?.hero2, next.card?.guest)
+}
+// 조정 건의 (court.ts · 형 12-25) — COURT=two 앉은 두 사람 · out 앉은 이 하나와 자리 없는 이 · one 한 사람뿐 · want 자리를 청한다 (ADV=0 이면 둘째 달)
+if (kind === 'court') {
+  const mode = process.env.COURT ?? 'two'
+  const fac = next.factions[next.player]!, cap = fac.capital
+  next.nodes[cap]!.hh = 4000
+  Object.assign(next.stock[next.player]!, { grain: 3000, iron: 200, wood: 300 })
+  fac.palace = { tier: mode === 'two' ? 3 : 2, stage: 0 }
+  const mine = Object.values(next.heroes).filter((h) => h.faction === next.player && h.status === 'free' && h.id !== fac.ruler).sort((a, b) => (a.id < b.id ? -1 : 1))
+  const foes = Object.values(next.heroes).filter((h) => h.faction !== next.player && h.status === 'free' && !h.id.endsWith('-ruler')).sort((a, b) => (a.id < b.id ? -1 : 1))
+  if (mode === 'one') for (const h of mine.slice(1)) h.faction = other
+  else for (const x of foes.slice(0, 3)) { x.faction = next.player; x.at = cap; mine.push(x) }
+  for (const a of Object.values(next.armies)) if (a.hero !== null && next.heroes[a.hero]?.faction === next.player && a.hero !== fac.ruler) a.hero = null
+  Object.assign(mine[0]!, { chi: 9, deok: 9, ryak: 3 })
+  fac.seats = { chancellor: mine[0]!.id }
+  fac.seatOrder = ['chancellor']
+  if (mode === 'two') { Object.assign(mine[1]!, { mu: 9, tong: 3 }); fac.seats.general = mine[1]!.id; fac.seatOrder = ['chancellor', 'general']; fac.seatWait = { general: 1 } }
+  if (mode === 'want') mine[1]!.courtWins = 9
+  delete next.courtAt
+  next.card = null
+  stepCourt(next)
+  console.log('court', mode, next.season, JSON.stringify(next.court))
 }
 // 사신의 청 (형 12-09 스크린샷 「아직도 레이아웃 부적절하고 꼬이고」 · 윗줄 「사신의 청」과 나라 이름 줄이 겹쳤다) — 카드 없이 이웃의 청 하나 · ASK=tribute|demand|alliance…
 if (kind === 'ask') {

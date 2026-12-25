@@ -229,7 +229,7 @@ export const CONTENT_EN: Readonly<Record<string, string>> = {
   'card.romance.opt0.name': 'Bless the match',
   'card.romance.opt0.does': 'Wedding grain is spent · the two marry (a child hero some years later)',
   'card.romance.opt1.name': 'Look away',
-  'card.romance.opt1.does': 'Leave it to them: if their hearts grow, both bonds rise a little',
+  'card.romance.opt1.does': 'Leave it to them: if their hearts grow, both bonds rise a little; if the rumor fades, they drift apart a little',
   'card.romance.opt2.name': 'Keep them apart',
   'card.romance.opt2.does': 'Discipline holds · both bonds fall',
   'card.flood.name': 'River Flood',

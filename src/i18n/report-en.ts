@@ -6,7 +6,7 @@
 import type { Ask, PlotOp, Realm, ReportLine, Why } from '../realm/types.ts'
 import type { Outcome } from '../realm/battle.ts'
 import { dateLabel, exposedOf, fieldName, goodsLine, raidNewsLines, arriveWhen, seasonLabel, spanLabel, trapList, turnsLabel, turnWord } from '../realm/data/prose.ts'
-import { cardInfo } from '../realm/data/cards.ts'
+import { RAID_KINDS, cardInfo } from '../realm/data/cards.ts'
 import { DESTS } from '../realm/data/dests.ts'
 import { HERO_POOL } from '../realm/data/heroes-pool.ts'
 import { RELIC } from '../realm/data/relics.ts'
@@ -187,6 +187,16 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       if (line.from === viewer) return line.how === 'take' ? `We lost the stores of ${N(line.node)}: ${got}.` : `We lost supplies in the retreat: ${got}.`
       return null
     }
+    case 'vassalEnd':
+      if (line.lord === viewer) return line.why === 'other' ? `${F(line.vassal)} now serves another nation. They are no longer our vassal.` : line.why === 'expire' ? `${F(line.vassal)} finished their term and left our service.` : `${F(line.vassal)} is no longer our vassal.`
+      if (line.vassal === viewer) return `We no longer serve ${F(line.lord)}. Our tribute has ended.`
+      return null
+    case 'tribute': {
+      const got = goodsLine({ grain: line.grain, iron: line.iron })
+      if (line.to === viewer) return `Your vassal ${F(line.from)} paid tribute: ${got}.${line.left <= 1 ? ' Their term is almost over. Send an envoy to extend it.' : ''}`
+      if (line.from === viewer) return `We paid tribute to ${F(line.to)}: ${got}.`
+      return null
+    }
     case 'haul':
       if (line.faction === viewer) return `Our troops brought back what had piled up at ${N(line.node)}: ${goodsLine(line.goods)}. Stay to collect every season, or leave and it will pile up again.`
       return touches(after, line.node, viewer) ? `Rumor: ${F(line.faction)} carried off what had piled up at ${N(line.node)}.` : null
@@ -292,6 +302,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'ascend': return mineHero(line.hero) ? `${H(line.hero)} has awakened! All stats +${P.realm.ascendBonus}.` : null
     case 'fade': return mineHero(line.hero) ? `All flames of ${H(line.hero)} have gone out. Win a tough fight to light them again.` : null
     case 'card': return card(after, line, viewer, H)
+    case 'echoLost': return line.faction === viewer ? `The weir we built at ${after.nodes[line.node]?.name ?? 'that town'} now waters fields that are no longer ours.` : null
     case 'omen': {
       if (line.faction !== viewer) return null
       const by = line.shaman ? 'A hero of shaman blood read the omens' : 'Omens were read after the rite'
@@ -397,6 +408,25 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'seat':
       if (line.faction !== viewer) return null
       return line.hero !== undefined ? `${H(line.hero)} was named ${name('seat', line.seat)}.` : `The seat of ${name('seat', line.seat)} is empty.`
+    case 'court': {
+      if (line.faction !== viewer) return null
+      const who = `On the advice of ${H(line.hero)}, `
+      const paid = [line.grain !== undefined ? `${line.grain} grain` : '', line.iron !== undefined ? `${line.iron} iron` : ''].filter((x) => x !== '').join(' and ')
+      const pay = paid !== '' ? ` It cost ${paid}.` : ''
+      const at = (line.nodes ?? []).map(N).join(', ')
+      switch (line.act) {
+        case 'call': return line.morale !== undefined ? `${who}we filled the soldiers' pots. Morale +${line.morale}%.${pay}` : `${who}we opened the granary. ${homesN(line.hh ?? 0)} wandering households are heading for ${at}.${pay}`
+        case 'rush': return line.levy !== undefined ? `${who}we set the tax ledgers right and collected ${line.levy} grain from ${at}.` : `${who}we finished the works in ${at} this month.${pay}`
+        case 'arm': return `${who}${line.men ?? 0} troops were armed one tier better.${pay}`
+        case 'guard': return `${who}we posted more torches and lookouts in ${at}.`
+        case 'heaven': return line.rite === true ? `${who}we held a rite to heaven.${pay}` : `${who}we asked heaven. ${line.omen != null ? `Next season shows signs of "${cardInfo({ kind: line.omen }).name}".${line.eased === true ? ' Devotion has softened the blow.' : ''}` : 'Next season will be quiet.'}`
+        case 'heart': return line.wall !== undefined ? `${who}we spoke with ${H(line.heroes?.[0])}. Resistance −${line.wall.toFixed(1)}` : `${who}we comforted our heroes. ${(line.heroes ?? []).map((h) => H(h)).join(', ')}: bond +${line.bond ?? 0}`
+      }
+      return null
+    }
+    case 'courtSeat':
+      if (line.faction !== viewer) return null
+      return line.yes ? `${H(line.hero)} asked for the seat of ${name('seat', line.seat)} and got it.${line.over !== undefined ? ` ${H(line.over)} stepped down and is hurt.` : ''}` : `${H(line.hero)} asked for the seat of ${name('seat', line.seat)}, but agreed to wait.`
     case 'feast': {
       if (line.faction !== viewer) return null
       const odds = `(${Math.round(line.p * 100)}%)`
@@ -577,7 +607,7 @@ function card(after: Realm, line: Line<'card'>, viewer: string, H: Hn): string |
   if (line.faction !== viewer) return null
   const grand = line.grand === true
   const c = cardInfo({ kind: line.card, ...(line.why !== undefined ? { why: line.why } : {}), ...(grand ? { grand: true as const } : {}) })
-  const raiders = line.card === 'pirates' || line.card === 'bandits'
+  const raiders = RAID_KINDS.has(line.card)
   const what = line.card === 'quarrel' ? (line.pick === 2 ? 'we stayed out of the quarrel' : `we sided with ${H(line.hero)}`) : c.opts[line.pick]?.name ?? ''
   const bits: string[] = []
   if (line.card === 'quarrel' && line.good !== undefined) bits.push(line.good ? 'The two made up over a drink' : 'Bad blood remains and both feel slighted')
@@ -587,6 +617,8 @@ function card(after: Realm, line: Line<'card'>, viewer: string, H: Hn): string |
   else if (line.good === false) bits.push(raiders ? (line.held !== undefined ? `The palisade broke in wave ${Math.min(3, line.held + 1)}` : 'The raiders got through') : line.card === 'gogak' ? 'We were caught, and Songyang is furious' : 'Luck was not with us')
   if (line.perfect === true) bits.push('We captured their leader')
   if (line.card === 'fishbridge' && line.pick === 0) bits.push('Scouts from Jolbon harried the Dongbuyeo troops by the river')
+  if ((line.card === 'pirates' || line.card === 'bandits') && line.pick === 0) bits.push('Their leader gazed long at the granary, then turned away')
+  if (line.card === 'feudPack' && line.pick === 1 && line.hero !== undefined) bits.push(`${line.name ?? H(line.hero)} has left us and stays in the capital for now`)
   if (line.card === 'exile' && line.hero !== undefined) bits.push(`${H(line.hero)} is now our hero`)
   if (line.grain !== undefined) bits.push(`Grain ${signed(line.grain)}`)
   if (line.iron !== undefined) bits.push(`Iron ${signed(line.iron)}`)

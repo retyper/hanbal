@@ -3,7 +3,7 @@
  * 고증 검토(lore-lens)가 코드를 안 읽고 이 파일만 본다. 숫자는 여기 없다 (P.realm).
  */
 import { homesN, menN } from '../../i18n/heads.ts'
-import { CARDS, GRAND_FEST } from './cards.ts'
+import { CARDS, GRAND_FEST, RAID_KINDS } from './cards.ts'
 import { DESTS } from './dests.ts'
 import { P } from '../../tune/params.ts'
 import type { Equip, Outcome, UnitKind } from '../battle.ts'
@@ -552,6 +552,18 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (line.from === viewer) return line.how === 'take' ? `${node(line.node)}의 곳간을 빼앗겼다: ${got}.` : `물러나며 군량을 빼앗겼다: ${got}.`
       return null
     }
+    case 'vassalEnd': {
+      const v = fname(line.vassal), l = fname(line.lord)
+      if (line.lord === viewer) return line.why === 'other' ? `${josa(v, '이', '가')} 다른 나라를 섬기기로 했다. 이제 우리 속국이 아니다.` : line.why === 'expire' ? `${josa(v, '이', '가')} 섬기는 기한을 마치고 떠났다.` : `${josa(v, '은', '는')} 이제 우리 속국이 아니다.`
+      if (line.vassal === viewer) return `우리는 이제 ${josa(l, '을', '를')} 섬기지 않는다. 공물도 끝났다.`
+      return null
+    }
+    case 'tribute': {
+      const got = goodsLine({ grain: line.grain, iron: line.iron })
+      if (line.to === viewer) return `속국 ${josa(fname(line.from), '이', '가')} 공물을 바쳤다: ${got}.${line.left <= 1 ? ' 섬기는 기한이 얼마 안 남았다. 사신을 보내면 기한을 늘릴 수 있다.' : ''}`
+      if (line.from === viewer) return `${fname(line.to)}에 공물을 바쳤다: ${got}.`
+      return null
+    }
     case 'haul':
       // 주인 없는 철광·포구에 쌓인 것을 거뒀다 (형 11-05) · 남의 것은 우리 땅에 맞닿은 곳만 소문으로
       if (line.faction === viewer) return `우리 군사가 ${node(line.node)}에 쌓인 것을 거둬 왔다: ${goodsLine(line.goods)}. 머물면 철마다 거두고, 비우면 다시 쌓인다.`
@@ -788,10 +800,12 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (line.card === 'quarrel' && line.good !== undefined) bits.push(line.good ? '둘이 스스로 풀고 술잔을 나눴다' : '앙금이 남았다: 둘 다 서운해한다')
       else if (line.card === 'romance' && line.good !== undefined) bits.push(line.good ? '둘의 마음이 깊어졌다' : '소문은 잠잠해졌다')
       else if (line.grand === true && line.good !== undefined) bits.push(line.pick === 0 ? (line.good ? '과녁을 맞혔다: 이름난 궁수가 도읍을 찾아왔다' : '화살이 빗나갔다') : (line.good ? '겨루기를 이겼다: 그 장수의 마음이 우리 쪽으로 기울었다' : '겨루기에 졌다'))
-      else if (line.good === true) bits.push(line.card === 'pirates' || line.card === 'bandits' ? (line.held !== undefined ? '물결 셋을 다 막았다: 도적을 물리쳤다' : '도적을 물리쳤다') : line.card === 'gogak' ? '부분노가 비류국의 북과 뿔나팔을 가져왔다' : '다행히 그냥 지나갔다')
-      else if (line.good === false) bits.push(line.card === 'pirates' || line.card === 'bandits' ? (line.held !== undefined ? `${['첫', '둘째', '셋째'][line.held] ?? '셋째'} 물결에 목책이 뚫렸다` : '도적에게 당했다') : line.card === 'gogak' ? '들켰다: 송양이 크게 노했다' : '운이 나빴다')
+      else if (line.good === true) bits.push(RAID_KINDS.has(line.card) ? (line.held !== undefined ? '물결 셋을 다 막았다: 도적을 물리쳤다' : '도적을 물리쳤다') : line.card === 'gogak' ? '부분노가 비류국의 북과 뿔나팔을 가져왔다' : '다행히 그냥 지나갔다')
+      else if (line.good === false) bits.push(RAID_KINDS.has(line.card) ? (line.held !== undefined ? `${['첫', '둘째', '셋째'][line.held] ?? '셋째'} 물결에 목책이 뚫렸다` : '도적에게 당했다') : line.card === 'gogak' ? '들켰다: 송양이 크게 노했다' : '운이 나빴다')
       if (line.perfect === true) bits.push('두목을 사로잡았다')
       if (line.card === 'fishbridge' && line.pick === 0) bits.push('졸본의 정찰대가 강가에서 동부여군을 교란했다')
+      if ((line.card === 'pirates' || line.card === 'bandits') && line.pick === 0) bits.push('두목이 고을 창고를 오래 바라보다 돌아섰다')
+      if (line.card === 'feudPack' && line.pick === 1 && line.hero !== undefined) bits.push(`${line.name ?? who} 장수가 우리를 떠나 도읍에 머문다`)
       if (line.card === 'exile' && line.hero !== undefined) bits.push(`${josa(who, '이', '가')} 우리 장수가 됐다`)
       if (line.grain !== undefined) bits.push(`곡식 ${line.grain > 0 ? '+' : ''}${line.grain}`)
       if (line.iron !== undefined) bits.push(`쇠 ${line.iron > 0 ? '+' : ''}${line.iron}`)
@@ -810,6 +824,8 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       }
       return `「${c.name}」: ${what}.${bits.length > 0 ? ` ${bits.join(' · ')}.` : ''}`
     }
+    case 'echoLost':
+      return line.faction === viewer ? `${after.nodes[line.node]?.name ?? '그 고을'}에 쌓은 보에서 이제 남의 논으로 물이 든다.` : null
     case 'omen': {
       if (line.faction !== viewer) return null
       const by = line.shaman ? '무당 핏줄 장수가 점을 쳤다' : '제사 끝에 점을 쳤다'
@@ -961,6 +977,28 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       const sn = SEAT_DEFS[line.seat].name
       if (line.hero !== undefined) return `${josa(after.heroes[line.hero]?.name ?? '?', '이', '가')} ${sn} 자리에 앉았다.`
       return `${sn} 자리가 비었다.`
+    }
+    case 'court': {
+      // 조정 건의 (court.ts · 형 12-25) — 누구 말로 무엇을 했나
+      if (line.faction !== viewer) return null
+      const who = `${after.heroes[line.hero]?.name ?? '?'}의 말대로`
+      const pay = line.grain !== undefined || line.iron !== undefined ? ` ${[line.grain !== undefined ? `곡식 ${line.grain}섬` : '', line.iron !== undefined ? `쇠 ${line.iron}` : ''].filter((x) => x !== '').join(' · ')}을 썼다.` : ''
+      const at = (line.nodes ?? []).map(node).join(' · ')
+      switch (line.act) {
+        case 'call': return line.morale !== undefined ? `${who} 군사들의 솥을 채웠다. 부대 ${line.n}개의 사기 +${line.morale}%.${pay}` : `${who} 곳간을 열었다. 떠도는 백성 ${homesN(line.hh ?? 0)}집이 ${josa(at, '으로', '로')} 온다.${pay}`
+        case 'rush': return line.levy !== undefined ? `${who} 새는 세를 바로잡았다. ${at}에서 곡식 ${line.levy}섬을 거두었다.` : `${who} ${at}의 공사를 이달에 끝냈다.${pay}`
+        case 'arm': return `${who} 군사 ${menN(line.men ?? 0)}명의 무장을 한 단계 올렸다.${pay}`
+        case 'guard': return `${who} ${at}의 횃불과 파수를 늘렸다.`
+        case 'heaven': return line.rite === true ? `${who} 하늘에 제사를 올렸다.${pay}` : `${who} 하늘에 물었다. ${line.omen != null ? `다음 계절, 「${CARDS[line.omen].name}」의 조짐이 보인다.${line.eased === true ? ' 정성을 들여 화를 줄였다.' : ''}` : '다음 계절은 조용하다.'}`
+        case 'heart': return line.wall !== undefined ? `${who} ${josa(after.heroes[line.heroes?.[0] ?? '']?.name ?? '?', '을', '를')} 만났다. 마음의 벽 −${line.wall.toFixed(1)}` : `${who} 장수들을 다독였다. ${(line.heroes ?? []).map((h) => after.heroes[h]?.name ?? '?').join(' · ')} 정 +${line.bond ?? 0}`
+      }
+      return null
+    }
+    case 'courtSeat': {
+      if (line.faction !== viewer) return null
+      const hn = after.heroes[line.hero]?.name ?? '?', sn = SEAT_DEFS[line.seat].name
+      if (!line.yes) return `${josa(hn, '이', '가')} ${sn} 자리를 청했으나 때를 기다리기로 했다.`
+      return `${josa(hn, '이', '가')} 청하던 ${sn} 자리에 앉았다.${line.over !== undefined ? ` 물러난 ${josa(after.heroes[line.over]?.name ?? '?', '은', '는')} 서운해한다.` : ''}`
     }
     case 'feast': {
       if (line.faction !== viewer) return null

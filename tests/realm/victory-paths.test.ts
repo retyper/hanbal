@@ -24,7 +24,7 @@ const gift = (from: string, to: string, hero?: string): Order => ({
 /** 속국으로 삼는다 (기한 넉넉히) */
 function vassal(r: Realm, f: string, v: string): void {
   r.relations[pairKey(f, v)] = { state: 'truce', until: 999 }
-  makeVassal(r, v, f)
+  makeVassal(r, v, f, [])
   r.relations[pairKey(f, v)]!.vassal = { lord: f, until: 999 }
 }
 /** 맹약 — f 가 판의 다른 나라를 모두 속국으로 (형 10-30: 맹주는 다 속국) */
@@ -125,7 +125,7 @@ describe('맹주의 길 — 진왕', () => {
 
   it('전쟁이 나면 조공은 끊긴다 · 평화면 남는다', () => {
     const r = planned(byeonhanMini(1), [])
-    makeVassal(r, 'miri', 'us')
+    makeVassal(r, 'miri', 'us', [])
     assert.ok(relationOf(r, 'miri', 'us').vassal !== undefined)
     const calm = advance(r, []).next
     assert.ok(relationOf(calm, 'miri', 'us').vassal !== undefined, '평화면 남는다')

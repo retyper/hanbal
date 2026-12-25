@@ -30,6 +30,7 @@ import { BATTLE_STYLES, feastCost, fightRounds, groupOf, heroesOf, type BattleSt
 import {
   checkPledges, declareWar, driftFavor, expireRelations, friendly, holdMarkets, passable, makeAsks, onHostile, relationOf, resolveAnswers, resolveEnvoys,
   shareIntel, stationFriction, stepLent,
+  stepTribute,
 } from './diplomacy.ts'
 import {
   addGood, applyArm, applyBuild, applyGuard, applyWork, applyClearLot, stepWorks, stepClears, draftIronCost, foundCost, draftLimit, draftNeeds, draftPay, upkeepOf, militiaMen, onTake, resolveRites, settleCost, settleLimit, stepBuilds, stepEconomy,
@@ -48,17 +49,19 @@ import { stepSuzerain, suzerainEnd } from './suzerain.ts'
 import { pathsEnd, stepPaths } from './paths.ts'
 import { stepCoalition } from './coalition.ts'
 import { applyFeast, applyWonder, stepWonders, wonderFort, wonderMorale } from './wonders.ts'
-import { applyAutoDraft, applyPalace, applySeat, autoDraftOn, palaceWall, seatMorale, stepPalace } from './palace.ts'
+import { applyAutoDraft, applyPalace, applySeat, autoDraftOn, palaceWall, stepPalace } from './palace.ts'
 import { sendExpeditions, stepExpeditions } from './expedition.ts'
 import { stepSpirit } from './spirit.ts'
 import { stepMalgalRaid } from './malgal-raid.ts'
 import { goalReach, goalSteps } from './goal.ts'
-import { resolveCard, stepCards } from './events.ts'
+import { resolveCard, stepCards, stepEchoes } from './events.ts'
 import { stepFestival } from './festival.ts'
+import { resolveCourt, stepCourt } from './court.ts'
 import { guardAdjust, guardPick, pathKey } from './council.ts'
 import { PEOPLE_SCALE, migrate } from './migrate.ts'
 import { spreadRumors } from './rumor.ts'
-import { addMen, giveMen, kitOf, scaleKinds, scaleMen, takeMen } from './kit.ts'
+import { addMen, giveMen, kitOf, newArmyId, scaleKinds, scaleMen, takeMen } from './kit.ts'
+export { newArmyId } from './kit.ts'
 import { formParty, joinParty, moveParty, stepParties } from './parties.ts'
 import { battleMerit, seasonMerit } from './drill.ts'
 import { applyTalks } from './woo.ts'
@@ -532,14 +535,6 @@ export function preview(realm: Realm, orders: readonly Order[]): string[] {
   return keys
 }
 
-/** 새 군대의 이름 — 나누기 명령이 싣는다. 같은 계절에 여럿 나누면 계획판(planned)에 대고 다시 부른다 */
-export function newArmyId(r: Realm, faction: string): string {
-  for (let i = 1; ; i++) {
-    const id = `a-${faction}-${r.season}-${i}`
-    if (r.armies[id] === undefined) return id
-  }
-}
-
 /** 나누기 (SYSTEMS §4-5) — 규칙에 안 맞으면 아무 일도 없다 */
 function splitArmy(r: Realm, o: Extract<Order, { kind: 'split' }>, lines: ReportLine[]): void {
   const R = P.realm
@@ -717,7 +712,7 @@ function draftArmy(r: Realm, o: Extract<Order, { kind: 'draft' }>, lines: Report
   const had = headcount(forceOf(r, army))
   if (up !== null) stockOf(r, o.faction).iron -= up.iron
   addMen(army, o.unit, o.n, tier)
-  army.morale = Math.min(P.realm.moraleMax, (army.morale * had + o.n * (1 + seatMorale(r, o.faction))) / (had + o.n)) // 새로 든 사람은 사기 1 (대장군이 앉았으면 더 · palace.ts)
+  army.morale = Math.min(P.realm.moraleMax, (army.morale * had + o.n) / (had + o.n)) // 새로 든 사람은 사기 1
   const gone = Math.round(o.n * P.realm.draftHHPerMan)
   node.hh -= gone // 집이 사라지는 게 아니라 일손이 빠진다
   if (monthly(r)) { const was = spentThisSeason(r, node.drafted); node.drafted = { season: r.season, n: was + o.n, hh: (was > 0 ? node.drafted!.hh : 0) + gone } } // 계절 한도 장부
@@ -872,6 +867,7 @@ function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]
   // 장수를 빼낸 군대와 합치기 — 장수가 아직 이끄는 채라 못 합친 것을 장수 명령 뒤에 한 번 더 (형 10-26: "한 장수를 빼고 … 두 부대 합치기가 안 됨")
   for (const o of later) mergeArmy(r, o, lines)
   sendExpeditions(r, orders, lines) // 원정 — 장수 명령 뒤 (군대에서 빠진 장수도 보낼 수 있게)
+  resolveCourt(r, orders, lines) // 조정 건의의 답 — 우리 다른 명령 뒤에 남은 곳간으로 (court.ts)
   resolveCard(r, orders, lines) // 사건 카드의 답 — 가을걷이(7) 전에 (가뭄·풍년이 그해 배수를 건다)
 }
 
@@ -2239,6 +2235,7 @@ export function advance(
   stepDiscovery(r, lines, end) // 9 — 이번 턴의 일로 서로 알게 된다 (삼한 남부 판 · 발견) · 소문으로 아는 것은 계절 끝에만
   stepSight(r, lines) // 9 — 우리 군대·사신·장사꾼이 본 땅 (지도는 보고 다닌 만큼)
   if (end) {
+    stepTribute(r, lines) // 9 — 속국의 공물 (기한을 걷기 전에)
     stepSuzerain(r, lines) // 9 — 맹약 시계 (맹주의 길)
     stepPaths(r, lines) // 9 — 교역 장부 · 제사 사슬 (철과 뱃길 · 큰 제사)
   }
@@ -2276,6 +2273,8 @@ export function advance(
   // 11 끝 — 새 계절의 사건 카드를 펴고 다음 카드를 뽑아 둔다 · 점괘 (events.ts). 달 시계면 계절의 첫 달에만 (카드는 계절마다 한 장)
   if (isSeasonStart(r)) stepCards(r, lines)
   stepFestival(r) // 11 끝 — 제천 달이면 이번 턴에 제천 대회 카드 (궁궐 3단부터 · 해마다 한 번 · festival.ts)
+  stepEchoes(r, lines) // 11 끝 — 뒷일: 고른 답이 몇 달 뒤 돌아온다 (echoes.ts · 달마다 · 카드 자리가 비었을 때)
+  stepCourt(r) // 11 끝 — 사건 카드가 없는 달이면 조정 건의 (계절에 한 번 · court.ts)
   watchBorders(r) // 11 끝 — 우리 고을 이웃은 늘 보인다: 새 턴의 군세를 범위로 (scouts.ts · FOCUS D)
   stepMeet(r, lines, report.season) // 11 끝 — 새 나라는 한 계절에 하나씩 화면에 (discovery.ts · 판의 셈은 그대로)
   return { next: r, report }

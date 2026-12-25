@@ -11,6 +11,7 @@
  * 같은 함수가 tools/realm-sim.ts 의 봇(무모·신중·무작위)으로도 쓰인다 — 플레이어 자리에 앉혀 판을 돌린다.
  * 문턱 숫자는 전부 P.realm.ai* (A2).
  */
+import { courtAuto } from './court.ts'
 import { roll } from '../core/rng.ts'
 import { P } from '../tune/params.ts'
 import { aiCapBonus, wealthThreat } from './scale.ts'
@@ -912,7 +913,7 @@ function decideNow(r: Realm, faction: string, brain: Brain): Order[] {
   // 출정은 aiMarchEvery 턴마다 정한다 — 달 시계에서 달마다 정하면 싸움의 박자가 세 배가 된다 (길은 달로 가도 군장은 계절마다 출정을 정한다)
   // 연달아 진 AI 나라는 몇 계절 새 출정을 쉰다 (달 시계 · rout.ts · FOCUS C)
   const go = aiMarchTurn(r, faction) && !beatenResting(r, faction)
-  return [...talk, ...first, ...gs, ...ps, ...bw, ...hs, ...as, ...bs, ...cs, ...gw, ...lentMoves(r, faction), ...(!go ? [] : brain === 'planner' ? plan(r, faction) : moves(r, faction, brain))]
+  return [...courtAuto(r, faction), ...talk, ...first, ...gs, ...ps, ...bw, ...hs, ...as, ...bs, ...cs, ...gw, ...lentMoves(r, faction), ...(!go ? [] : brain === 'planner' ? plan(r, faction) : moves(r, faction, brain))]
 }
 
 /**
