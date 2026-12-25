@@ -436,6 +436,31 @@ export interface Card {
   readonly sev?: 1 | 2 | 3
   /** 제천 대회 — 궁궐 3단 이상의 하늘 제사 (festival.ts). hero 우리 겨룰 장수 · hero2 이웃의 이름난 장수 · guest 찾아올 명궁 */
   readonly grand?: true
+  /** 뒷일: 어느 답이 돌아온 것인가 (echoes.ts) · 화면의 「그때」 한 줄 */
+  readonly was?: { readonly kind: CardKind; readonly pick: 0 | 1 | 2; readonly season: number; readonly why?: QuarrelWhy }
+  /** 뒷일: 그때 낸 곡식 (길값 · 꿔 준 곡식) */
+  readonly paid?: number
+  /** 대장장이의 새 틀: 투석기를 곧장 놓을 우리 대장간 고을 (놓을 자리가 있을 때만) */
+  readonly engine?: string
+}
+
+/** 뒷일의 갈래 (echoes.ts): 소도에서 나온 사람 · 외면당한 장수 · 길값을 기억하는 무리 · 그해 쌓은 보 · 꿔 준 곡식 */
+export type EchoId = 'sodo' | 'feud' | 'raid' | 'weir' | 'loan'
+/** 기다리는 뒷일 하나: 어느 카드(kind)의 어느 답(pick)이 언제(made) 났고 언제(due)부터 펼 수 있나 */
+export interface Echo {
+  readonly id: EchoId
+  readonly kind: CardKind
+  readonly pick: 0 | 1 | 2
+  readonly made: number
+  readonly due: number
+  readonly hero?: string
+  readonly hero2?: string
+  readonly node?: string
+  readonly from?: string
+  readonly why?: QuarrelWhy
+  readonly sev?: 1 | 2 | 3
+  /** 낸 곡식 · 다투기 전 둘의 친밀 */
+  readonly n?: number
 }
 
 /** 원정 한 번 — back 계절에 돌아와 got 을 푼다 */
@@ -961,8 +986,16 @@ export interface Realm {
   /** 이번 계절 우리 나라에 온 사건 카드 (events.ts) · 한 계절 앞서 뽑아 둔 다음 카드 (점괘가 엿본다). 옛 저장에는 없다 */
   card?: Card | null
   cardNext?: Card | null
-  /** 본 카드의 열쇠(갈래+주인공) → 본 턴 — 한동안 덜 온다 (events.cardKey · 위원회 11-04 F13) */
+  /** 본 카드의 갈래 → 본 턴: 한동안 안 온다 (events.seenAt). 옛 저장은 「갈래:주인공」 열쇠도 있다 */
   cardSeen?: Record<string, number>
+  /** 기다리는 뒷일 · 이 판에서 이미 온 뒷일의 갈래 · 무작위 카드가 쉬는 끝 계절 번호 (echoes.ts). 옛 저장에는 없다 */
+  echoes?: Echo[]
+  echoSeen?: EchoId[]
+  echoRest?: number
+  /** 이 턴 앞까지 산적·바다 도적이 안 온다 (두목의 다짐 · events.ts). 옛 저장에는 없다 */
+  quietUntil?: number
+  /** 우리의 지난 가을걷이 곡식: 사건 카드의 곡식 값을 재는 자 (economy.stepEconomy 가 적는다). 옛 저장에는 없다 */
+  lastHarvest?: number
   /** 한 해 동안 쇠부리터 산출이 는다 (사건 — 대장장이의 새 틀) · until 계절 앞까지 */
   ironYear?: Record<string, { until: number; mul: number }>
   /** 혼인의 열매 — due 계절에 자식 장수가 나선다 (heroes.stepHeroes). 옛 저장에는 없다 */
@@ -1503,11 +1536,15 @@ export type ReportLine =
       readonly grain?: number; readonly iron?: number; readonly hh?: number; readonly good?: boolean; readonly hero?: string; readonly node?: string
       readonly harvest?: number; readonly morale?: number; readonly foeMorale?: number; readonly favor?: number; readonly bond?: number
       readonly watch?: number; readonly joined?: string
+      /** 떠난 장수의 이름 (명단에서 빠져 나중에 찾을 수 없다 · 뒷일 feudPack) */
+      readonly name?: string
       /** 바다도적 막기에서 막은 물결 수 (손으로 쏜 판) */
       readonly held?: number
       /** 물결 셋을 흠 없이 막아 두목을 사로잡았다 (쇠 곱절) */
       readonly perfect?: boolean
     }
+  /** 뒷일이 깨졌다: 보를 쌓은 고을을 빼앗겼다 (echoes.ts) */
+  | { readonly kind: 'echoLost'; readonly faction: string; readonly node: string }
   /** 점괘 — 다음 계절 카드를 엿봤다 (card null 이면 조용한 계절). right 는 맞았나 — 화면에는 안 보인다 */
   | { readonly kind: 'omen'; readonly faction: string; readonly card: CardKind | null; readonly right: boolean; readonly shaman: boolean }
   /** 원정을 떠났다 · 돌아왔다 (got 을 풀었다) */
