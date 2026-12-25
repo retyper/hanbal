@@ -12,7 +12,7 @@ export type NameNs = 'good' | 'build' | 'unit' | 'ask' | 'askKind' | 'plot' | 'a
 const EN: Record<NameNs, Readonly<Record<string, string>>> = {
   good: { grain: 'Grain', iron: 'Iron', salt: 'Salt', wood: 'Timber', horse: 'Horses' },
   build: { palisade: 'Palisade', moat: 'Moat', earthwall: 'Earthen Wall', pit: 'Pit Traps', caltrop: 'Caltrops' },
-  unit: { spear: 'Spearmen', bow: 'Archers', pike: 'Pikemen', shield: 'Shieldmen', horse: 'Cavalry', crossbow: 'Crossbowmen', boat: 'Navy', catapult: 'Catapult', axe: 'Axemen', slinger: 'Slingers', scout: 'Outriders', firebow: 'Fire Archers' },
+  unit: { spear: 'Spearmen', bow: 'Archers', pike: 'Pikemen', shield: 'Shieldmen', horse: 'Cavalry', crossbow: 'Crossbowmen', boat: 'Navy', catapult: 'Catapult', axe: 'Axemen', slinger: 'Slingers', scout: 'Outriders', firebow: 'Firebows' },
   ask: {
     truce: 'Truce', trade: 'Trade', tribute: 'Vassalage', alliance: 'Alliance', gift: 'Gift', joint: 'Joint attack',
     aid: 'Aid request', troops: 'Request troops', break: 'Break pact',
