@@ -22,7 +22,10 @@ test('도읍 그림이 완공된 궁궐 단을 따라 바뀌고 사진을 덧대
   r.factions[r.player]!.palace = { tier: 2, stage: 0 }
   assert.match(marker(r, id), /capital-\w+-2w?\.png/)
   assert.match(marker(r, id), /큰 마루 집/)
-  assert.match(marker(r, id), /재상.*대장군/)
+  assert.doesNotMatch(marker(r, id), /재상|대장군|천군/, '자리는 유저가 골라 앉혀야 열린다 (형 12-25)')
+  r.factions[r.player]!.seatOrder = ['chancellor']
+  assert.match(marker(r, id), /재상/)
+  assert.doesNotMatch(marker(r, id), /대장군/)
 })
 
 test('마을 표식은 완료된 일터 또는 넓힌 터를 쓰고 공사 중인 단을 앞당기지 않는다', () => {
