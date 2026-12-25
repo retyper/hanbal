@@ -1,7 +1,7 @@
 import { layTraps, type TrapStock } from './traps.ts'
 import { bindElevations, elevationAt } from './bowRange.ts'
 import { layShore } from './shore.ts'
-import { placeSiteScenery, plantApproachWood, placeReedBeds, type SiteRoute } from './siteScenery.ts'
+import { placeCampProps, placeSiteScenery, plantApproachWood, placeReedBeds, type SiteRoute } from './siteScenery.ts'
 import { mountainSample, smoothGrade, tablelandHeights } from './tableland.ts'
 /**
  * 맵 — 바닥 칸 · 진영 · 조각 (docs/realm/battle-study/40-cards.md F2a · 30-integrated.md §3 첫 조각 다섯)
@@ -303,6 +303,7 @@ export function mapFor(meta: MapMeta, defender: 0 | 1 = 1): FieldMap | null {
       if (!map.approachTrail) plantApproachWood(map,meta.siteRoute?.id ?? meta.site.id,defender)
     }
     placeSiteScenery(map,meta.site,defender)
+    if (!meta.landing) placeCampProps(map,defender === 1 ? 0 : 1)
   }
   return map
 }
