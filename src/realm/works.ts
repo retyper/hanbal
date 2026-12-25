@@ -13,7 +13,6 @@
  * 판 상태만 읽고 쓴다 (A1) — 짓는 동안은 r.builds 에 목책과 같은 줄로 선다 (economy.stepBuilds 가 세운다).
  */
 import { P } from '../tune/params.ts'
-import { seatWorkMul } from './palace.ts'
 import { postHero } from './heroes.ts'
 import { goodOf, isCoast, isRiverside, isWoody, stockOf } from './economy.ts'
 import type { Good, Realm, RNode } from './types.ts'
@@ -36,7 +35,7 @@ export interface WorkDef {
 
 const village = (n: RNode): boolean => n.kind !== 'sodo' && !(n.kind === 'wild' && n.hh <= 0)
 
-// 건물이 여는 병종(장정 마을 = 장창병 · 대장간 = 투석기 · 목수 마을 2단 = 도끼병)은 글이 아니라 economy.UNIT_NEEDS 가 정하고 화면이 그 병종 그림을 단다 (does 를 늘리면 좁은 칸에서 넘친다)
+// 건물이 여는 병종(장정 마을 = 장창병 · 돌팔매병 / 대장간 = 투석기, 2단 = 불화살병 / 목수 마을 2단 = 도끼병 / 말 목장 2단 = 척후)은 글이 아니라 economy.UNIT_NEEDS 가 정하고 화면이 그 병종 그림을 단다 (does 를 늘리면 좁은 칸에서 넘친다)
 const WORKS_KO: Readonly<Record<WorkWhat, WorkDef>> = {
   // 사람이 사는 들(개척한 wild)도 논은 풀 수 있다 — 전엔 개척 마을 57곳이 지을 일터가 하나도 없어 마을 안조차 못 열었다 (형 11-09: "웬만한 마을도 최소 건물 1개는")
   paddy: { name: '논', does: '이 고을 가을걷이가 는다', icon: 'settle-farm-village', land: (r, n) => village(n) && (isRiverside(r, n.id) || n.kind === 'village' || n.kind === 'capital' || n.kind === 'wild') },
@@ -357,13 +356,11 @@ export function workMulAt(r: Realm, node: string, what: 'harvest' | 'draft' | Go
   if (n === undefined) return 1
   const R = P.realm
   // 터마다 일터 — 그 효과를 내는 일터들의 몫을 더해서 (같은 일터 여러 터면 더해진다 · 없으면 1)
-  // 재상이 앉았으면 일터 소출이 더 난다 (palace.ts · 징병 일터는 빼고)
-  const seat = what === 'draft' ? 1 : seatWorkMul(r, n.owner)
-  if (what === 'harvest') return upMulG(R.workPaddyMul, gainOf(n, 'paddy')) * upMulG(R.workOfficeTax, gainOf(n, 'office')) * seat
+  if (what === 'harvest') return upMulG(R.workPaddyMul, gainOf(n, 'paddy')) * upMulG(R.workOfficeTax, gainOf(n, 'office'))
   if (what === 'draft') return upMulG(R.workYardMul, gainOf(n, 'yard'))
-  if (what === 'salt') return upMulG(R.workGoodMul, gainOf(n, 'saltpan')) * seat
-  if (what === 'iron') return upMulG(R.workSmelterMul, gainOf(n, 'smelter')) * seat
-  if (what === 'wood') return upMulG(R.workGoodMul, gainOf(n, 'lumber')) * seat
-  if (what === 'horse') return upMulG(R.workGoodMul, gainOf(n, 'ranch')) * seat
+  if (what === 'salt') return upMulG(R.workGoodMul, gainOf(n, 'saltpan'))
+  if (what === 'iron') return upMulG(R.workSmelterMul, gainOf(n, 'smelter'))
+  if (what === 'wood') return upMulG(R.workGoodMul, gainOf(n, 'lumber'))
+  if (what === 'horse') return upMulG(R.workGoodMul, gainOf(n, 'ranch'))
   return 1
 }

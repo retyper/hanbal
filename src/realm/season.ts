@@ -49,17 +49,19 @@ import { stepSuzerain, suzerainEnd } from './suzerain.ts'
 import { pathsEnd, stepPaths } from './paths.ts'
 import { stepCoalition } from './coalition.ts'
 import { applyFeast, applyWonder, stepWonders, wonderFort, wonderMorale } from './wonders.ts'
-import { applyAutoDraft, applyPalace, applySeat, autoDraftOn, palaceWall, seatMorale, stepPalace } from './palace.ts'
+import { applyAutoDraft, applyPalace, applySeat, autoDraftOn, palaceWall, stepPalace } from './palace.ts'
 import { sendExpeditions, stepExpeditions } from './expedition.ts'
 import { stepSpirit } from './spirit.ts'
 import { stepMalgalRaid } from './malgal-raid.ts'
 import { goalReach, goalSteps } from './goal.ts'
-import { resolveCard, stepCards } from './events.ts'
+import { resolveCard, stepCards, stepEchoes } from './events.ts'
 import { stepFestival } from './festival.ts'
+import { resolveCourt, stepCourt } from './court.ts'
 import { guardAdjust, guardPick, pathKey } from './council.ts'
 import { PEOPLE_SCALE, migrate } from './migrate.ts'
 import { spreadRumors } from './rumor.ts'
-import { addMen, giveMen, kitOf, scaleKinds, scaleMen, takeMen } from './kit.ts'
+import { addMen, giveMen, kitOf, newArmyId, scaleKinds, scaleMen, takeMen } from './kit.ts'
+export { newArmyId } from './kit.ts'
 import { formParty, joinParty, moveParty, stepParties } from './parties.ts'
 import { battleMerit, seasonMerit } from './drill.ts'
 import { applyTalks } from './woo.ts'
@@ -264,12 +266,13 @@ export function forceOf(r: Realm, a: Army): Force {
 /** 수레바퀴모양 토기 — 이 군대를 이끄는 장수가 지녔으면 길이 이만큼 짧다 (relics.ts · 행군 명령과 길 고르기 화면이 함께 쓴다) */
 /**
  * 행군 단축 — 수레바퀴모양 토기(relics.ts) + 말 탄 군대 (형 11-05: "기병 부대는 이동 달도 짧아야 · 창원에서 대구까지 말 타면 하루" · 림월드 탈것).
- * 군대의 horseMarchShare 넘게가 기병이면 뭍길에서 horseMarchCut 달 덜 걸린다 — 섞인 군대는 느린 보병에 맞춰 간다 · 뱃길은 배가 정한다
+ * 군대의 horseMarchShare 넘게가 기병(척후도)이면 뭍길에서 horseMarchCut 달 덜 걸린다 (그만큼이 척후면 scoutMarchCut 달) — 섞인 군대는 느린 보병에 맞춰 간다 · 뱃길은 배가 정한다
  */
 export function marchCut(r: Realm, a: Army, ed?: REdge): number {
   const R = P.realm
   const men = Object.values(a.mix).reduce((s, n) => s + (n ?? 0), 0)
-  const horse = monthly(r) && ed?.kind !== 'sea' && men > 0 && (a.mix.horse ?? 0) / men >= R.horseMarchShare ? Math.round(R.horseMarchCut) : 0
+  const scouts = a.mix.scout ?? 0
+  const horse = monthly(r) && ed?.kind !== 'sea' && men > 0 && ((a.mix.horse ?? 0) + scouts) / men >= R.horseMarchShare ? Math.round(scouts / men >= R.horseMarchShare ? R.scoutMarchCut : R.horseMarchCut) : 0
   return relicSum(heroOf(r, a), 'march') + horse
 }
 
@@ -532,14 +535,6 @@ export function preview(realm: Realm, orders: readonly Order[]): string[] {
   return keys
 }
 
-/** 새 군대의 이름 — 나누기 명령이 싣는다. 같은 계절에 여럿 나누면 계획판(planned)에 대고 다시 부른다 */
-export function newArmyId(r: Realm, faction: string): string {
-  for (let i = 1; ; i++) {
-    const id = `a-${faction}-${r.season}-${i}`
-    if (r.armies[id] === undefined) return id
-  }
-}
-
 /** 나누기 (SYSTEMS §4-5) — 규칙에 안 맞으면 아무 일도 없다 */
 function splitArmy(r: Realm, o: Extract<Order, { kind: 'split' }>, lines: ReportLine[]): void {
   const R = P.realm
@@ -679,10 +674,13 @@ export function extendPlan(p: Realm, orders: readonly Order[]): void {
 export function draftable(node: RNode, r?: Realm, faction?: string): readonly UnitKind[] {
   const base: readonly UnitKind[] = node.kind === 'port' ? ['spear', 'bow', 'shield', 'horse', 'boat'] : ['spear', 'bow', 'shield', 'horse']
   if (r === undefined || faction === undefined) return base
-  // 말 장례(마한) — 말을 타지 않는다: 기병을 뽑지 못한다
-  const walk = hasCustom(r, faction, 'maljangrye') ? base.filter((u) => u !== 'horse') : base
-  // 건물이 여는 병종 (economy.UNIT_NEEDS) — 장창병은 장정 마을, 도끼병은 목수 마을 2단, 투석기는 대장간이 선 고을에서만 뽑힌다 (draftLimit 이 잠근다 · 화면은 잠긴 칸에 그 건물을 보인다)
-  const built: UnitKind[] = [...walk, ...(P.realm.pikeYard > 0 ? ['pike' as const] : []), ...(P.realm.axeLumberLv > 0 ? ['axe' as const] : []), ...(P.realm.catapultPerSmithy > 0 ? ['catapult' as const] : [])]
+  // 말 장례(마한) — 말을 타지 않는다: 기병과 척후를 뽑지 못한다
+  const afoot = hasCustom(r, faction, 'maljangrye')
+  const walk = afoot ? base.filter((u) => u !== 'horse') : base
+  // 건물이 여는 병종 (economy.UNIT_NEEDS) — 장창병·돌팔매병은 장정 마을, 도끼병은 목수 마을 2단, 척후는 말 목장 2단, 불화살병은 대장간 2단, 투석기는 대장간이 선 고을에서만 뽑힌다 (draftLimit 이 잠근다 · 화면은 잠긴 칸에 그 건물을 보인다)
+  const R = P.realm
+  const built: UnitKind[] = [...walk, ...(R.slingerYardLv > 0 ? ['slinger' as const] : []), ...(R.pikeYard > 0 ? ['pike' as const] : []), ...(R.axeLumberLv > 0 ? ['axe' as const] : []),
+    ...(R.scoutRanchLv > 0 && !afoot ? ['scout' as const] : []), ...(R.firebowSmithyLv > 0 ? ['firebow' as const] : []), ...(R.catapultPerSmithy > 0 ? ['catapult' as const] : [])]
   return hasCustom(r, faction, 'sonoe') ? [...built, 'crossbow'] : built
 }
 
@@ -700,7 +698,7 @@ function draftArmy(r: Realm, o: Extract<Order, { kind: 'draft' }>, lines: Report
   const ic = o.iron === true ? draftIronCost(r, o.faction, o.n, o.unit) : null
   const up = ic !== null && !ironhandAt(r, node.id) && stockOf(r, o.faction).iron - need.iron >= ic.iron ? ic : null
   // 채비 값 — 곡식, 덩이쇠(변한)는 몫을 쇠로 (쇠뇌·쇠 들리기에 쓸 쇠는 먼저 떼어 둔다 · data/customs.ts)
-  const pay = draftPay(r, o.faction, o.n, need.iron + (up?.iron ?? 0))
+  const pay = draftPay(r, o.faction, o.n, need.iron + (up?.iron ?? 0), o.unit)
   const ironFixed = pay.iron + need.iron
   if (ironFixed + (up?.iron ?? 0) > stockOf(r, o.faction).iron || pay.grain > Math.max(0, stockOf(r, o.faction).grain)) return
   const tier: Equip = ironhandAt(r, node.id) ? 'iron' : (up?.to ?? r.factions[o.faction]!.equip)
@@ -714,7 +712,7 @@ function draftArmy(r: Realm, o: Extract<Order, { kind: 'draft' }>, lines: Report
   const had = headcount(forceOf(r, army))
   if (up !== null) stockOf(r, o.faction).iron -= up.iron
   addMen(army, o.unit, o.n, tier)
-  army.morale = Math.min(P.realm.moraleMax, (army.morale * had + o.n * (1 + seatMorale(r, o.faction))) / (had + o.n)) // 새로 든 사람은 사기 1 (대장군이 앉았으면 더 · palace.ts)
+  army.morale = Math.min(P.realm.moraleMax, (army.morale * had + o.n) / (had + o.n)) // 새로 든 사람은 사기 1
   const gone = Math.round(o.n * P.realm.draftHHPerMan)
   node.hh -= gone // 집이 사라지는 게 아니라 일손이 빠진다
   if (monthly(r)) { const was = spentThisSeason(r, node.drafted); node.drafted = { season: r.season, n: was + o.n, hh: (was > 0 ? node.drafted!.hh : 0) + gone } } // 계절 한도 장부
@@ -869,6 +867,7 @@ function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]
   // 장수를 빼낸 군대와 합치기 — 장수가 아직 이끄는 채라 못 합친 것을 장수 명령 뒤에 한 번 더 (형 10-26: "한 장수를 빼고 … 두 부대 합치기가 안 됨")
   for (const o of later) mergeArmy(r, o, lines)
   sendExpeditions(r, orders, lines) // 원정 — 장수 명령 뒤 (군대에서 빠진 장수도 보낼 수 있게)
+  resolveCourt(r, orders, lines) // 조정 건의의 답 — 우리 다른 명령 뒤에 남은 곳간으로 (court.ts)
   resolveCard(r, orders, lines) // 사건 카드의 답 — 가을걷이(7) 전에 (가뭄·풍년이 그해 배수를 건다)
 }
 
@@ -2276,6 +2275,8 @@ export function advance(
   // 11 끝 — 새 계절의 사건 카드를 펴고 다음 카드를 뽑아 둔다 · 점괘 (events.ts). 달 시계면 계절의 첫 달에만 (카드는 계절마다 한 장)
   if (isSeasonStart(r)) stepCards(r, lines)
   stepFestival(r) // 11 끝 — 제천 달이면 이번 턴에 제천 대회 카드 (궁궐 3단부터 · 해마다 한 번 · festival.ts)
+  stepEchoes(r, lines) // 11 끝 — 뒷일: 고른 답이 몇 달 뒤 돌아온다 (echoes.ts · 달마다 · 카드 자리가 비었을 때)
+  stepCourt(r) // 11 끝 — 사건 카드가 없는 달이면 조정 건의 (계절에 한 번 · court.ts)
   watchBorders(r) // 11 끝 — 우리 고을 이웃은 늘 보인다: 새 턴의 군세를 범위로 (scouts.ts · FOCUS D)
   stepMeet(r, lines, report.season) // 11 끝 — 새 나라는 한 계절에 하나씩 화면에 (discovery.ts · 판의 셈은 그대로)
   return { next: r, report }

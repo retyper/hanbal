@@ -113,7 +113,7 @@ export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta
       const officers = k === 'boat' ? [] : (relief.heroes ?? []).flatMap(h => officerTroops(h, k as UnitKind))
       waves.push({side,kind:k === 'boat' ? 'spear' : k as UnitKind,men:n,sec:relief.at*P.field.timeSec,callSec:0,edge:1,
         ...(officers.length ? {officers} : {}),
-        ...(!ground.water && side === 0 && kinds.length === 1 && k === 'horse' ? {rescue:true} : {})})
+        ...(!ground.water && side === 0 && kinds.length === 1 && KIND_GRP[k as UnitKind] === 'horse' ? {rescue:true} : {})})
     }
   }
   const engines: [number, number] = a.player ? [enginesOf(a.mix), enginesOf(d.mix)] : [enginesOf(d.mix), enginesOf(a.mix)]
@@ -195,9 +195,13 @@ export function resolveField(m:FieldMission | undefined,tactic:Tactic | undefine
     : attempt !== null ? (attempt === 'caught' && s.winner === 0 ? foeId : null)
     : tactic.fieldCapture !== false && foeId !== null && roll(m.seed, season, `${m.key}:fieldcap`) < fieldCaptureOdds(s, grade).p ? foeId : null
   const losingSide = a === 0 ? 'd' as const : 'a' as const
+  // 전장에서 맞붙어 겨룬 끝 — 이긴 장수에게 단련 공이 간다 (drill.battleMerit · 12-25 까지는 늘 비어 있었다)
+  const fought = s.duel?.result ?? 0
+  const duelBy = fought === 0 ? undefined : setup.sides[fought > 0 ? 0 : 1].hero?.id
+  const duel = fought === 0 ? null : {loser:(fought > 0) === (a === 0) ? 'd' as const : 'a' as const,kill:false,...(duelBy !== undefined ? {winner:duelBy} : {})}
   return {...(s.map.traps ? {traps:trapsLeft(s)} : {}),outcome:a === 0 ? grade : reverse[grade],na:atk.fraction,nd:def.fraction,ga:atk.groups,gd:def.groups,dma:atk.delta,dmd:def.delta,
     ...(atk.away ? {unarrivedA:atk.away} : {}),...(def.away ? {unarrivedD:def.away} : {}),
-    captured:captive ? losingSide : null,broke,duel:null,rounds:[],led:true,taken:captive ? [{side:losingSide,hero:captive}] : [],fell:[],chiefA:setup.sides[a].hero?.id ?? null,chiefD:setup.sides[d].hero?.id ?? null,
+    captured:captive ? losingSide : null,broke,duel,rounds:[],led:true,taken:captive ? [{side:losingSide,hero:captive}] : [],fell:[],chiefA:setup.sides[a].hero?.id ?? null,chiefD:setup.sides[d].hero?.id ?? null,
     fedA:false,fedD:false,endWhy:s.end === 'retreat' || s.end === 'men' || s.end === 'morale' ? s.end : grade === 'draw' ? 'draw' : 'share',
     clock:{night:setup.night,slots:1},dusk:[],pressA:0,pressD:0}
 }

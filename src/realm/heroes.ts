@@ -11,7 +11,7 @@ import { roll } from '../core/rng.ts'
 import { hasAwakeningTrial, legacyAwakeningOpen } from './trial-rules.ts'
 import { addVow } from './drill.ts'
 import { P } from '../tune/params.ts'
-import { heroSeat, seatRiteMul } from './palace.ts'
+import { heroSeat } from './palace.ts'
 import { seasonIdx, seasonNo, seasons } from './calendar.ts'
 import { HERO_POOL } from './data/heroes-pool.ts'
 import { TRAITS, TRAIT, type TraitGrade } from './data/traits.ts'
@@ -246,7 +246,7 @@ export function gluttonMen(r: Realm, faction: string, include: (a: Army) => bool
 /** 제사의 효과 배수 — 그 나라에 무당 핏줄이 있으면 두 배 · 금동대향로를 지닌 장수가 있어도 같다 (겹치지 않는다 · relics.ts) */
 export function riteMul(r: Realm, faction: string): number {
   const shaman = Object.values(r.heroes).some((h) => h.faction === faction && h.status === 'free' && hasTrait(h, 'shaman')) ? 2 : 1
-  return Math.max(shaman, relicBest(r, faction, 'blessing')) * seatRiteMul(r, faction) // 천군이 앉았으면 더 (palace.ts)
+  return Math.max(shaman, relicBest(r, faction, 'blessing'))
 }
 
 // ───────── 본 장수 (정보의 계약, HEROES §5)

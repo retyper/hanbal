@@ -550,6 +550,19 @@ export const TOWN_CSS = `
   .ap .cjnum s { font-size: 17px; }
   .ap .cjbox > .btn { min-height: 38px; }
 }
+/* 앉힐 장수 — 결 두 칸 (형 12-25) */
+.ap .cjduo { width: min(100%, 720px); }
+.ap .cjcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ap .cjcol { min-width: 0; } .ap .cjcol + .cjcol { padding-left: 10px; border-left: 1px solid #5a4630; }
+.ap .cjsty { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; } .ap .cjsi { flex: none; width: 34px; height: 34px; object-fit: contain; }
+.ap .cjsty span { min-width: 0; display: flex; flex-direction: column; } .ap .cjsty b { font-size: 15px; color: #ffe2a0; line-height: 1.2; } .ap .cjsty small { font-size: 12.5px; line-height: 1.25; color: #b9f0a2; }
+.ap .cjcol .cjlist { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ap .cjhd .cjclr { flex: none; margin-left: auto; min-height: 40px; padding: 4px 14px; }
+@media (max-height: 400px) {
+  .ap .cjsty { margin-bottom: 3px; } .ap .cjsi { width: 26px; height: 26px; }
+  .ap .cjcol .cjpk .cjpf { width: 30px; height: 30px; } .ap .cjcol .cjnum s { font-size: 15px; } .ap .cjcol .cjlist { gap: 4px; }
+}
+@media (orientation: portrait) and (max-width: 520px) { .ap .cjcol .cjlist { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .ap .cjov, .ap .cjbox, .ap .palpips u.go, .ap .pal2-gov, .ap .pal2-gbox, .ap .pal2-seat.pop .pal2-face, .ap .pal2-seat.pop .pal2-face::after { animation: none !important; } }
 /* 낮은 화면 — 큰 공사 상자의 카드가 한 화면에 들게 (값 칩이 글자와 한 줄에 · 슬라이드 금지) */
 @media (max-height: 520px) {

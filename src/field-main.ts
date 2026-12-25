@@ -848,7 +848,7 @@ function volleysNow(): Volley[] {
 }
 
 function bowRadii(volley: boolean): Reach[] {
-  return squadsOf(1).map(q => ({ x: pxOf(q.u), y: pxOf(q.v),
+  return squadsOf(1).map(q => ({ x: pxOf(q.u), y: pxOf(q.v), kind: q.kind,
     height: elevationAt(cur.cells, cur.mapW, q.u, q.v, cur.tableland), mvp: cur.mvp, rain: cur.monsoon, volley }))
 }
 
@@ -884,7 +884,7 @@ function mvpHeroBtns(): HeroBtn[] {
   return out
 }
 /** 병종 그림 (원군 단추·예고) */
-const KIND_ICON: Readonly<Record<string, string>> = { spear: 'icon/unit-spear.png', pike: 'icon/unit-pike.png', shield: 'icon/unit-shield-wall.png', axe: 'icon/unit-axemen.png', bow: 'icon/unit-archer.png', crossbow: 'icon/unit-han-crossbow.png', horse: 'icon/unit-buyeo-cavalry.png', militia: 'icon/unit-militia.png' }
+const KIND_ICON: Readonly<Record<string, string>> = { spear: 'icon/unit-spear.png', pike: 'icon/unit-pike.png', shield: 'icon/unit-shield-wall.png', axe: 'icon/unit-axemen.png', slinger: 'icon/unit-slingers.png', scout: 'icon/unit-scouts.png', firebow: 'icon/unit-fire-archers.png', bow: 'icon/unit-archer.png', crossbow: 'icon/unit-han-crossbow.png', horse: 'icon/unit-buyeo-cavalry.png', militia: 'icon/unit-militia.png' }
 /** 우리 편의 「부르면 옴」 원군 (아직 안 왔으면 · 정한 초에 오는 원군은 아니다) */
 function ourCall(): VModel['reinf'][number] | undefined {
   return cur.reinf.find(r => r.side === 0 && r.call && !r.done)

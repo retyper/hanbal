@@ -74,9 +74,9 @@ function winVs(
   if (range === null) return { ...none, age }
   // 도읍 에우기(이서) — 남의 도읍은 성의 덤을 덜 받는다 (판정 season.fight 와 같은 셈)
   // 투석기 — 우리가 끌고 가면 성의 덤이 깎인다 (판정 battle.power 와 같은 셈)
-  const t = fortVs(siegeFort(r, faction, node, fortMul(node, seasonOf(r))), atk?.force.mix ?? {})
   // 병종의 쓰임 — 우리 쪽은 안다(길·공수). 저쪽 구성은 정찰로 본 몫이 있을 때만 넣는다 (판정의 battle.power 와 같은 셈 · 정찰의 보상)
   const seen = seenMix(r, faction, to)?.mix
+  const t = fortVs(siegeFort(r, faction, node, fortMul(node, seasonOf(r))), atk?.force.mix ?? {}, seen)
   const foe: Force | null = seen !== undefined ? { mix: seen, equip: 'bronze', mu: 1, morale: 1 } : null
   const ground = (fort: number, ambushed: boolean): Field => ({ fort, crossing: false, ambush: 'none', snipeAtk: 1, snipeDef: 1, ...(atk !== undefined ? { edge: atk.edge } : {}), ambushed })
   const aMul = (g: Field): number => (atk === undefined ? 1 : roleMul(atk.force, g, 'atk') * (foe !== null ? counterMul(atk.force, foe) : 1))
@@ -142,6 +142,7 @@ export function matchupHints(r: Realm, viewer: string, mix: Readonly<Partial<Rec
   const node = r.nodes[targetNode]
   const walled = node !== undefined && fortMul(node, seasonOf(r)) > 1
   if (walled && share('axe') >= 0.2) out.push('도끼병이 목책과 성문을 찍어 낸다')
+  if (walled && share('firebow') >= 0.2) out.push('불화살병이 목책과 성문을 태운다')
   const seen = seenMix(r, viewer, targetNode)?.mix
   if (seen !== undefined) {
     const top = (Object.entries(seen) as Array<[UnitKind, number]>).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]

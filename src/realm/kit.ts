@@ -9,7 +9,7 @@
  * 순수 함수 · 굴림 없음.
  */
 import { UNIT_KINDS, catapultCrew, type Equip, type Kit, type UnitKind } from './battle.ts'
-import type { Army } from './types.ts'
+import type { Army, Realm } from './types.ts'
 
 /** 쓰는 단계 — 낮은 것부터 */
 export const TIERS: readonly Equip[] = ['stone', 'bronze', 'ironTip', 'iron', 'ringSword']
@@ -249,4 +249,12 @@ export function kitLines(a: Kitted): Partial<Record<UnitKind, Array<{ tier: Equi
     if (rows.length > 0) out[k] = rows
   }
   return out
+}
+
+/** 새 군대의 이름 — 나누기 명령이 싣는다. 같은 계절에 여럿 나누면 계획판(planned)에 대고 다시 부른다 */
+export function newArmyId(r: Realm, faction: string): string {
+  for (let i = 1; ; i++) {
+    const id = `a-${faction}-${r.season}-${i}`
+    if (r.armies[id] === undefined) return id
+  }
 }

@@ -59,8 +59,8 @@ function useParams(b: boolean): void {
   if (b) for (const [k, v] of SET) realmP[k] = v
 }
 
-const KINDS: readonly UnitKind[] = ['spear', 'bow', 'shield', 'horse', 'boat', 'pike', 'crossbow', 'axe']
-const KIND_KO: Record<UnitKind, string> = { spear: '창', bow: '활', shield: '방패', horse: '기병', boat: '수군', pike: '긴창', crossbow: '쇠뇌', catapult: '투석기', axe: '도끼' }
+const KINDS: readonly UnitKind[] = ['spear', 'bow', 'shield', 'horse', 'boat', 'pike', 'crossbow', 'axe', 'slinger', 'scout', 'firebow']
+const KIND_KO: Record<UnitKind, string> = { spear: '창', bow: '활', shield: '방패', horse: '기병', boat: '수군', pike: '긴창', crossbow: '쇠뇌', catapult: '투석기', axe: '도끼', slinger: '돌팔매', scout: '척후', firebow: '불화살' }
 
 interface Run {
   win: number

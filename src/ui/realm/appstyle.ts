@@ -835,7 +835,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .mcard.fulld .rdecide.full { flex: 1; margin: 0; padding: 0; border: 0; background: none; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
 .ap .mcard.fulld .cardc { flex-direction: column; gap: 10px; margin: 0; padding: 12px; border-color: #e0b860; box-shadow: 0 0 0 1px #e0b86033 inset, 0 10px 30px #000a; }
 /* 넓은 창(PC 앱)에서 가로만 꽉 차고 높이가 34vh 에 막혀 그림 가운데 가슴께만 남았다 (형 10-25 해무리) — 그림 비율(3:2)을 지키며 폭을 줄이고 얼굴 쪽을 남긴다 */
-.ap .mcard.fulld .cardc .cimg { width: min(100%, calc(40vh * 1.5)); aspect-ratio: 3 / 2; max-height: none; align-self: center; object-position: center 30%; }
+.ap .mcard.fulld .cardc .cimg { width: min(100%, calc(42vh * 1.5)); aspect-ratio: 3 / 2; max-height: none; align-self: center; object-position: center 30%; }
 .ap .mcard.fulld .cardc .cb { flex: 1; align-self: stretch; width: 100%; min-width: 0; } /* 안의 한 줄 글이 상자를 화면 밖으로 밀었다 (폰 390px · 형 10-29) */ .ap .mcard.fulld .cardc .cask { white-space: normal; overflow: visible; max-width: 100%; } .ap .mcard.fulld .cardc .cb > b { font-size: 18px; } .ap .mcard.fulld .cardc .cb > p { font-size: 15.5px; line-height: 1.45; }
 .ap .mcard.fulld .cardc .copt { padding: 12px 14px; font-size: 16px; border-width: 1.5px; } .ap .mcard.fulld .cardc .copt .cot > span { font-size: 13.5px; }
 .ap .askc .aqh { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; } .ap .askc .aqh b { color: var(--gold); font-size: 13.5px; } .ap .askc .aqh .aqi { width: 26px; height: 26px; object-fit: contain; }
@@ -856,6 +856,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .mcard.fulld .cardc.n3 .copt { min-height: 0; padding: 8px 12px; } .ap .mcard.fulld .cardc.n3 .copt .cof { width: 48px; height: 48px; }
 .ap .mcard.fulld .cardc.n3 .cimg { width: min(100%, calc(26vh * 1.5)); }
 /* 사건 카드 — 자막 두 줄씩 (누르면 다음) · 다 보면 물음 한 줄 */
+.ap .cardc .cthen { flex: none; display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-family: var(--font-body, inherit); font-size: 12.5px; font-weight: 400; letter-spacing: 0; color: #d9cba8; }
+.ap .cardc .cthen img { width: 42px; height: 28px; object-fit: cover; border-radius: 4px; }
 .ap .cardc.story { cursor: var(--cur-ptr, pointer); }
 /* 낮은 가로 화면(폰 눕힘) — 넘겨 보는 사건 카드는 그림 왼쪽 · 자막 오른쪽 (위아래로 쌓으니 「누르면 다음」 줄이 화면 아래로 잘렸다 · 가로 화면 점검 11-22) */
 @media (max-height: 520px) and (min-aspect-ratio: 4/3) {
@@ -905,6 +907,16 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .cardc .csay .cline { flex: 1; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
 @keyframes csubin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .ap .cardc .cnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ap .cardc .cnav small { color: var(--mute); font-size: 12px; }
+/* 조정 건의 (형 12-25) — 「다음에」는 물음 곁에 · 두 말은 넓게 */
+.ap .cardc.courtc .courtlt { justify-self: start; min-width: 120px; justify-content: center; text-align: center; }
+.ap .cardc.courtc .copt .cot { flex: 1; min-width: 0; }
+@media (min-height: 521px) { .ap .mcard.fulld .cardc.courtc .cimg { width: min(100%, calc(30vh * 1.5)); } .ap .cardc.courtc .courtlt { display: flex; margin: 0 auto 8px; } }
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .ap .mcard.fulld .cardc.courtc:not(.story) { grid-template-rows: auto auto 1fr auto; }
+  .ap .mcard.fulld .cardc.courtc:not(.story) .cimg { grid-row: 1 / span 3; height: min(34dvh, 160px); }
+  .ap .mcard.fulld .cardc.courtc:not(.story) .copt { padding: 10px 12px; gap: 12px; }
+  .ap .mcard.fulld .cardc.courtc:not(.story) .copt .cof { width: min(18dvh, 76px); height: min(18dvh, 76px); }
+}
 .ap .cardc .cskip { border: 0; background: none; color: #cbbf9f; font-size: 12.5px; cursor: var(--cur-ptr, pointer); padding: 4px 6px; }
 .ap .cardc .copt .cmeaning { color: #eadcc1; white-space: normal; font-weight: 400; line-height: 1.3; word-break: keep-all; }
 .ap .cardc .cask { margin: 8px 0 8px; text-align: center; font-size: 17.5px; font-weight: 800; color: #ffe2a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

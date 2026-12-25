@@ -31,7 +31,7 @@ import { computePairs, coolPress, notePush, dotMelee, drawParticles, flinchOf, i
 import { drawRaidPasses, drawRestingGuards, drawSiteGround, drawSiteName } from './viewObjective.ts'
 import { drawTerrain, drawRelief } from './viewTerrain.ts'
 import { SHORE_WIDTH } from './shore.ts'
-import { bowDistance, elevationAt } from './bowRange.ts'
+import { bowDistance, elevationAt, kindReach } from './bowRange.ts'
 import { drawRiverFort, drawSeasonFort } from './viewRiverFort.ts'
 import { drawFortDamage, noteFortDamage, resetFortDamage, wallStrikeDirection } from './viewFortDamage.ts'
 import { casualtyFrame, hitFrame, knockFrame, RUN_START, HOLD_START } from './viewUnitMotion.ts'
@@ -102,7 +102,9 @@ interface Corpse { x: number; y: number; side: 0 | 1; flip: boolean; strip: Stri
 /** 대마다 점 자리(칸) 수와 쓰러진 자리 — 줄어들 점은 아무 데서나가 아니라 적과 맞닿은 쪽에서 고른다 */
 interface Slots { N: number; dead: Set<number> }
 /** 활이 쏜 한 대 — 맞는 점이 쓰러지는 순간(t0 + 나는 시간)에 닿는다 */
-interface Shot { x0: number; y0: number; x1: number; y1: number; t0: number; side: 0 | 1; direct?: 1 }
+interface Shot { x0: number; y0: number; x1: number; y1: number; t0: number; side: 0 | 1; direct?: 1; look: number }
+/** 날아가는 것의 생김 — 0 화살 · 1 돌(돌팔매병) · 2 불화살 (arrows 의 일곱째 칸 = 직사 + 2 × 생김) */
+const lookOf = (kind: string): number => kind === 'slinger' ? 1 : kind === 'firebow' ? 2 : 0
 /** 그리는 쪽 기억 — 점 수가 줄면 쓰러진 병사를 남기고 대의 마지막 방향을 기억한다 */
 const fx = { rain: [] as number[], rainRing: [] as number[], pushed: new Map<number, number>(), counts: new Map<number, number>(), menMax: new Map<number, number>(), face: new Map<number, 1 | -1>(), corpses: [] as Corpse[], fling: new Map<number, { men: number; src: number }>(), figs: new Map<number, number>(), tick: -1, slots: new Map<number, Slots>(), lastHit: new Map<number, { src: number; how: number }>(), shots: [] as Shot[], directCycle: new Map<number, number>(), nowMs: 0, attackers: 0, routeAt: [-1, -1, -1, -1, -1, -1] as number[], dustAt: new Map<number, number>(), sparkAt: new Map<number, number>() }
 const form0Hold = (q: VSquad): boolean => q.grp === 'front' && q.form === FORM_HOLD && q.flee !== 1
@@ -184,6 +186,8 @@ export function focusPoints(m: VModel): { xs: number[]; ys: number[]; engaged: b
 /** 장수가 쏜 것 — 병사 화살보다 굵고 길게 그려 누가 쐈는지 보인다. 화살은 대결과 같은 그림 · 돌은 돌멩이 · 방울은 퍼지는 물결 */
 interface HeroShot { kit: 'bow' | 'sling' | 'magic'; side: 0 | 1; x0: number; y0: number; x1: number; y1: number; t: number }
 const heroShots: HeroShot[] = []
+/** [생김, 테, 속] — 돌은 잿빛 · 불은 주황 테에 노란 속 */
+const SHOT_DOTS = [[1, '#1c140c', '#b9b0a0'], [2, '#e8601c', '#ffd86a']] as const
 /** 공격 여섯 칸 가운데 놓는 칸 */
 const HERO_LOOSE = 3
 function drawHeroShots(ctx: CanvasRenderingContext2D, zoom: number, art: Art): void {
@@ -236,7 +240,7 @@ function strikeDelay(foe: VSquad, vx: number, vy: number, how: number, nowMs: nu
     fx.shots.push({
       x0: direct ? fx0 : fx0 + offU(foe.id, bk) * cp,
       y0: (direct ? fy0 : fy0 + offV(foe.id, bk) * cp) - F.soldierCells * cp * 0.5,
-      x1: vx, y1: vy - F.soldierCells * cp * 0.4, t0: nowMs, side: foe.side, ...(direct ? { direct } : {}),
+      x1: vx, y1: vy - F.soldierCells * cp * 0.4, t0: nowMs, side: foe.side, look: lookOf(foe.kind), ...(direct ? { direct } : {}),
     })
     return direct ? F.arrowDirectMs : F.arrowFlightMs
   }
@@ -875,7 +879,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       // 싸우는 중 = 엔진이 실제로 치고 있는 상대(aim)가 있다 — 손으로 몰았든 알아서든 같다 (target 은 가려는 적이라 손으로 몬 대는 -1)
       // 적장을 치는 대 — 적장 자리에 한 사람짜리 대가 있는 셈으로 그린다 (화살·칼이 적장에게 간다)
       const rival = q.onHero ? cur.heroes.find(h => h.side !== q.side) : undefined
-      const aq: VSquad | undefined = rival ? { ...q, id: -9, side: rival.side, u: rival.u, v: rival.v, men: 1 } : q.aim >= 0 ? cur.squads[q.aim] : undefined
+      const aq: VSquad | undefined = rival ? { ...q, id: -9, side: rival.side, u: rival.u, v: rival.v, men: 1 } : q.burn && q.aim < 0 ? { ...q, id: -9, side: side === 0 ? 1 : 0, u: q.burn.u, v: q.burn.v, men: 1 } : q.aim >= 0 ? cur.squads[q.aim] : undefined
       const fighting = cur.end === null && aq !== undefined && aq.men > 0
       const hitWall = cur.end === null && !fighting ? wallStrikeDirection(q.id) : 0
       if (tickNew) { if (q.pushed > (fx.pushed.get(q.id) ?? q.pushed)) notePush(q.id, nowMs); fx.pushed.set(q.id, q.pushed) }
@@ -948,7 +952,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
             fx.shots.push({
               x0: x + sx, y0: y + sy - baseH * .5,
               x1: tqu + sx, y1: tqv + sy - baseH * .4,
-              t0: nowMs + (i * 7 % shafts) * F.arrowDirectMs / shafts, side, direct: 1,
+              t0: nowMs + (i * 7 % shafts) * F.arrowDirectMs / shafts, side, look: lookOf(q.kind), direct: 1,
             })
           }
         }
@@ -956,8 +960,8 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       const od = aq === undefined ? undefined : peekDots(aq.id), osl = aq === undefined ? undefined : fx.slots.get(aq.id)
       const melee = fighting && q.grp !== 'bows'
       // 시험판: 찍은 자리로 걸어가는 동안(그 대가 아직 안 닿음)은 화살비를 그리지 않는다
-      const volley = q.grp === 'bows' && q.pressed === undefined && q.order === ORD_VOLLEY && q.orderAt !== null && cur.tick - q.orderTick < F.volleySec * F.hz && ((q.u - q.orderAt.u) ** 2 + (q.v - q.orderAt.v) ** 2 <= bowDistance(elevationAt(cur.cells, cur.mapW, q.u, q.v, cur.tableland), elevationAt(cur.cells, cur.mapW, q.orderAt.u, q.orderAt.v, cur.tableland), cur.mvp, cur.monsoon, true) ** 2)
-      if (volley) { const rx = unitsToPx(q.orderAt!.u), ry = unitsToPx(q.orderAt!.v); if (rainRing.length < 3 || rainRing[rainRing.length - 3] !== rx || rainRing[rainRing.length - 2] !== ry) rainRing.push(rx, ry, rx >= unitsToPx(q.u) ? 1 : -1); rain.push(unitsToPx(qu), unitsToPx(qv), q.id * 137) }
+      const volley = q.grp === 'bows' && q.pressed === undefined && q.order === ORD_VOLLEY && q.orderAt !== null && cur.tick - q.orderTick < F.volleySec * F.hz && ((q.u - q.orderAt.u) ** 2 + (q.v - q.orderAt.v) ** 2 <= kindReach(q.kind, bowDistance(elevationAt(cur.cells, cur.mapW, q.u, q.v, cur.tableland), elevationAt(cur.cells, cur.mapW, q.orderAt.u, q.orderAt.v, cur.tableland), cur.mvp, cur.monsoon, true)) ** 2)
+      if (volley) { const rx = unitsToPx(q.orderAt!.u), ry = unitsToPx(q.orderAt!.v); if (rainRing.length < 3 || rainRing[rainRing.length - 3] !== rx || rainRing[rainRing.length - 2] !== ry) rainRing.push(rx, ry, rx >= unitsToPx(q.u) ? 1 : -1); if (q.kind !== 'slinger') rain.push(unitsToPx(qu), unitsToPx(qv), q.id * 137) }
       let chance = 0, flinch = 0, mor = 1, mf = 0, mn = 0
       if (melee) {
         if (tickNew) computePairs(q.id, dd, sl.dead, face, od, osl?.dead)
@@ -1077,7 +1081,9 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
           const cyc = F.arrowCycleMs, tt = (nowMs + ph * cyc) % cyc
           if (tt < F.arrowFlightMs) {
             const idx = Math.floor((nowMs + ph * cyc) / cyc), tk = (k + idx) % F.dotsPerSquadMax
-            arrows.push(x, y - baseH * 0.5, tqu + offU(aq.id, tk) * F.cellPx, tqv + offV(aq.id, tk) * F.cellPx - baseH * 0.4, tt / F.arrowFlightMs, side, 0)
+            // 불화살병이 사람도 쏘고 나무도 태울 때 — 살마다 번갈아
+            const wood = q.burn && q.aim >= 0 && (k + idx) % 2 === 0 ? q.burn : null
+            arrows.push(x, y - baseH * 0.5, (wood ? unitsToPx(wood.u) : tqu) + offU(aq.id, tk) * F.cellPx * (wood ? .3 : 1), (wood ? unitsToPx(wood.v) : tqv) + offV(aq.id, tk) * F.cellPx * (wood ? .3 : 1) - baseH * 0.4, tt / F.arrowFlightMs, side, 2 * lookOf(q.kind))
           }
         }
       }
@@ -1095,7 +1101,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     if (t >= 1) continue
     fx.shots[ws++] = sh
     if (t >= 0) {
-      arrows.push(sh.x0, sh.y0, sh.x1, sh.y1, t, sh.side, sh.direct ? 1 : 0)
+      arrows.push(sh.x0, sh.y0, sh.x1, sh.y1, t, sh.side, (sh.direct ? 1 : 0) + 2 * sh.look)
       if (sh.direct) hasDirect = true
     }
   }
@@ -1228,7 +1234,8 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       for (let i = 0; i < arrows.length; i += 7) {
         if (!shaft && arrows[i + 5] !== pass - 1) continue
         const x0 = arrows[i]!, y0 = arrows[i + 1]!, x1 = arrows[i + 2]!, y1 = arrows[i + 3]!, t = arrows[i + 4]!
-        const straight = arrows[i + 6] === 1
+        const look = arrows[i + 6]! >> 1, straight = (arrows[i + 6]! & 1) === 1
+        if (look === 1) continue // 돌은 아래에서 낱낱이
         if (shaft && direct !== straight) continue
         const arc = straight ? 0 : arrowArc
         const dist = Math.max(1, Math.abs(x1 - x0) + Math.abs(y1 - y0)), t0 = Math.max(0, t - len * (straight ? 2 : 1) / dist)
@@ -1238,6 +1245,22 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
         ctx.lineTo(mix(x0, x1, ub), mix(y0, y1, ub) - 4 * ub * (1 - ub) * arc)
       }
       ctx.stroke()
+    }
+    // 돌팔매의 돌 · 불화살의 불 — 한 점씩
+    ctx.globalAlpha = 1
+    const r = Math.max(F.cellPx * F.shotDotCells, 1.4 / cam.zoom)
+    for (const [look, rim, core] of SHOT_DOTS) {
+      for (const [color, size] of [[rim, 1.5], [core, 1]] as const) {
+        ctx.fillStyle = color
+        ctx.beginPath()
+        for (let i = 0; i < arrows.length; i += 7) {
+          if (arrows[i + 6]! >> 1 !== look) continue
+          const t = arrows[i + 4]!, arc = (arrows[i + 6]! & 1) === 1 ? 0 : arrowArc
+          const x = mix(arrows[i]!, arrows[i + 2]!, t), y = mix(arrows[i + 1]!, arrows[i + 3]!, t) - 4 * t * (1 - t) * arc
+          ctx.moveTo(x + r * size, y); ctx.arc(x, y, r * size, 0, FULL_TURN)
+        }
+        ctx.fill()
+      }
     }
     ctx.restore()
   }

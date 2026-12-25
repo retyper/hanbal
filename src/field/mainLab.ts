@@ -109,14 +109,15 @@ const CSS = `
 #lab-rec td:first-child,#lab-rec th:first-child{text-align:left}
 `
 const FRONT_KINDS = ['spear', 'pike', 'shield', 'axe', 'militia'] as const
-const BOW_KINDS = ['bow', 'crossbow'] as const
+const BOW_KINDS = ['bow', 'crossbow', 'slinger', 'firebow'] as const
+const HORSE_KINDS = ['horse', 'scout'] as const
 const MEN_MAX = 3000
 /** 원군 줄의 칸 이름 */
 const REINF_FIELDS: readonly string[] = ['rOn', 'rKind', 'rMen', 'rWhen', 'rSec', 'rEdge']
 
 /** 군 한 편을 짧게: 「창600 활300 기300」 */
 export function armyLabel(l: LabSide): string {
-  return `${t(`lab.kind.${l.front.kind}` as Key)}${l.front.men} ${t(`lab.kind.${l.bows.kind}` as Key)}${l.bows.men} ${t('lab.kind.horse')}${l.horse}`
+  return `${t(`lab.kind.${l.front.kind}` as Key)}${l.front.men} ${t(`lab.kind.${l.bows.kind}` as Key)}${l.bows.men} ${t(`lab.kind.${l.horseKind ?? 'horse'}` as Key)}${l.horse}`
 }
 const total = (l: LabSide): number => l.front.men + l.bows.men + l.horse
 
@@ -141,7 +142,7 @@ export function mountLab(root: HTMLElement, first: LabConfig, firstVisit: boolea
 <div class="lab-row">${(Object.keys(LAB_PRESETS) as Array<keyof typeof LAB_PRESETS>).map(p => `<button type="button" data-preset="${p}" data-side="${s}">${t(`lab.preset.${p}` as Key)}</button>`).join('')}</div>
 <div class="lab-row"><span>${t('lab.slot.1')}</span><select data-f="frontKind" data-side="${s}">${opts(FRONT_KINDS, l.front.kind)}</select><input type="number" step="10" min="100" max="${MEN_MAX}" value="${l.front.men}" data-f="frontMen" data-side="${s}"></div>
 <div class="lab-row"><span>${t('lab.slot.2')}</span><select data-f="bowsKind" data-side="${s}">${opts(BOW_KINDS, l.bows.kind)}</select><input type="number" step="10" min="0" max="${MEN_MAX}" value="${l.bows.men}" data-f="bowsMen" data-side="${s}"></div>
-<div class="lab-row"><span>${t('lab.slot.34')}</span><span>${t('lab.kind.horse')}</span><input type="number" step="10" min="0" max="${MEN_MAX}" value="${l.horse}" data-f="horse" data-side="${s}"><small>${t('lab.wingNote')}</small></div>
+<div class="lab-row"><span>${t('lab.slot.34')}</span><select data-f="horseKind" data-side="${s}">${opts(HORSE_KINDS, l.horseKind ?? 'horse')}</select><input type="number" step="10" min="0" max="${MEN_MAX}" value="${l.horse}" data-f="horse" data-side="${s}"><small>${t('lab.wingNote')}</small></div>
 <div class="lab-row"><span>${t('lab.slot.5')}</span><span>${t('lab.hero')}</span></div>
 ${engineHtml(s)}${reinfHtml(s)}`
   }
@@ -160,7 +161,7 @@ ${engineHtml(s)}${reinfHtml(s)}`
     const head = `<div class="lab-row"><label><input type="checkbox" data-f="rOn" data-side="${s}"${r !== null ? ' checked' : ''}> ${t('lab.reinf')}</label>`
     if (s === 0 && cfg.rescue) return ''
     if (r === null) return head + '</div>'
-    const kinds = [...FRONT_KINDS, ...BOW_KINDS, 'horse'].map(k => `<option value="${k}"${k === r.kind ? ' selected' : ''}>${t(`lab.kind.${k}` as Key)}</option>`).join('')
+    const kinds = [...FRONT_KINDS, ...BOW_KINDS, ...HORSE_KINDS].map(k => `<option value="${k}"${k === r.kind ? ' selected' : ''}>${t(`lab.kind.${k}` as Key)}</option>`).join('')
     const when = (s === 0 ? [['call', 'lab.reinf.call'], ['sec', 'lab.reinf.atSec']] : [['sec', 'lab.reinf.atSec']]).map(([v, k]) => `<option value="${v}"${(v === 'call') === (r.sec < 0) ? ' selected' : ''}>${t(k as Key)}</option>`).join('')
     const edges = [0, 1, 2].map(e => `<option value="${e}"${e === r.edge ? ' selected' : ''}>${t(`lab.reinf.edge.${e}` as Key)}</option>`).join('')
     return head + `<select data-f="rKind" data-side="${s}">${kinds}</select><input type="number" step="100" min="100" max="${MEN_MAX}" value="${r.men}" data-f="rMen" data-side="${s}"></div>
@@ -289,6 +290,7 @@ ${sideHtml(0)}${showDuo ? duoHtml() : ''}${sideHtml(1)}
     else if (f === 'bowsKind') l.bows.kind = el.value as LabSide['bows']['kind']
     else if (f === 'frontMen') l.front.men = num(el.value, 100, MEN_MAX, 10)
     else if (f === 'bowsMen') l.bows.men = num(el.value, 0, MEN_MAX, 10)
+    else if (f === 'horseKind') l.horseKind = el.value as NonNullable<LabSide['horseKind']>
     else if (f === 'horse') l.horse = num(el.value, 0, MEN_MAX, 10)
     else if (f === 'tricks') { cfg = { ...cfg, tricks: el.checked }; return }
     else if (f === 'hillHold') { cfg = { ...cfg, hillHold: el.checked }; return }

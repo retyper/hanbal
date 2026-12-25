@@ -234,8 +234,8 @@ export function edgeOf(a: number, d: number): number {
 
 /** 병종 → 무리. 배는 앞줄 (물 위에서는 들이받고, 뭍에서는 내려 싸운다) */
 export function groupOf(k: UnitKind): Grp {
-  if (k === 'bow' || k === 'crossbow') return 'bows'
-  if (k === 'horse') return 'horse'
+  if (k === 'bow' || k === 'crossbow' || k === 'slinger' || k === 'firebow') return 'bows'
+  if (k === 'horse' || k === 'scout') return 'horse'
   return 'front'
 }
 
@@ -270,8 +270,8 @@ export function shares(mix: Readonly<Partial<Record<UnitKind, number>>>, water: 
   const g = (k: UnitKind): number => mix[k] ?? 0
   const boat = water ? g('boat') : 0
   return {
-    charge: (g('spear') + g('axe') + g('horse') + g('pike') + boat * 0.5) / n,
-    volley: (g('bow') + g('crossbow') + boat * 0.5) / n,
+    charge: (g('spear') + g('axe') + g('horse') + g('scout') + g('pike') + boat * 0.5) / n,
+    volley: (g('bow') + g('crossbow') + g('slinger') + g('firebow') + boat * 0.5) / n,
     hold: g('shield') / n,
   }
 }

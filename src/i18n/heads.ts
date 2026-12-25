@@ -152,10 +152,10 @@ export const HOMES: Table = table(`
 
 /** 낱낱이 세는 사람 — 키우지 않는다 (장수 · 사신 · 정찰꾼 · 정예 호위 · 옥지기) */
 /** 표로 못 키우는 자리 — 부르는 쪽이 men() 으로 키워 넘긴다 (세는 숫자의 CSS 가 섞인 글 등) */
-export const BY_HAND: ReadonlySet<string> = new Set(['war.warhtml.1'])
+export const BY_HAND: ReadonlySet<string> = new Set(['war.warhtml.1', 'court.fx.men', 'bt.praiseKill'])
 
 export const PERSON: ReadonlySet<string> = new Set(`
-  rpt.govFar rec.jail todo.idle rec.asks rec.idle dy.count dy.fShow dy.warn night.goal2Rescue night.goal2Chief
+  bt.praiseBoth bt.praiseCaught court.fx.bond rpt.govFar rec.jail todo.idle rec.asks rec.idle dy.count dy.fShow dy.warn night.goal2Rescue night.goal2Chief
   hero.subFar node.farTip scout.head chan.jobsHead nudge.manualIdle nudge.idle nudge.scoutsIdle scask.line
   tp.carryShort bk.others dx.more bd.more bd.others raid.m.pickN raid.m.kills
 `.trim().split(/\s+/))

@@ -5,7 +5,7 @@
  *    (곡식 + 나무 · 3단부터 쇠). 값은 나라의 그릇(realmScale)을 따라 커진다 — 후반의 곡식이 들어갈 곳.
  *    도읍을 잃으면 한 단 내려온다 (불탄 궁). 4단 도읍은 지킴이 한 단 더 든든하다 (RNode.walled).
  * 2. 조정: 재상 · 대장군 · 천군 — 궁궐 2단부터 한 단에 자리 하나씩, 어느 자리를 먼저 열지는 고른다 (형 12-25). 장수 하나를 앉히면 그 장수는 도읍에 머물고(출정·맡기기에서 빠진다)
- *    그 능력치로 나라 전체에 작은 힘이 걸린다. 계절마다 앉은 장수와 군주의 정이 오른다.
+ *    계절마다 한 번 제 결대로 일을 들고 온다 (court.ts 조정 건의 · 형 12-25). 계절마다 앉은 장수와 군주의 정이 오른다.
  *
  * 판 상태만 읽고 쓴다 · 굴림 없음 (결정론 A1). AI 나라는 아직 안 쓴다.
  */
@@ -103,7 +103,7 @@ export function openSeats(r: Realm, f: string): readonly Seat[] {
 export const seatOpen = (r: Realm, f: string, seat: Seat): boolean => openSeats(r, f).includes(seat)
 /** 지금 새로 열 수 있는 자리 수 — 궁궐 2단부터 한 단에 하나 */
 export const seatRoom = (r: Realm, f: string): number => Math.max(0, Math.min(SEATS.length, palaceTier(r, f) - 1) - openSeats(r, f).length)
-/** 첫 자리인가 — 나라의 얼굴이라 힘이 더 세다. 아직 하나도 안 열었으면 지금 여는 것이 첫 자리다 */
+/** 첫 자리인가 — 나라의 얼굴이라 건의의 몫이 하나 크다 (court.sizeOf). 아직 하나도 안 열었으면 지금 여는 것이 첫 자리다 */
 export const seatFirst = (r: Realm, f: string, seat: Seat): boolean => { const o = openSeats(r, f); return o.length === 0 ? seatRoom(r, f) > 0 : r.factions[f]?.seatOrder !== undefined && o[0] === seat }
 
 // ───────── 조정
@@ -117,16 +117,11 @@ export function heroSeat(r: Realm, id: string): Seat | null {
   return null
 }
 
-/** 그 자리에 앉아 힘을 거는 장수 — 비었거나 앉을 수 없는 몸이면 null */
+/** 그 자리에 앉아 일하는 장수 — 비었거나 앉을 수 없는 몸이면 null */
 export function seatHero(r: Realm, f: string, seat: Seat): Hero | null {
   const id = r.factions[f]?.seats?.[seat]
   const h = id !== undefined ? r.heroes[id] : undefined
   return h !== undefined && h.faction === f && h.status === 'free' && seatOpen(r, f, seat) ? h : null
-}
-
-const statOf = (r: Realm, f: string, seat: Seat): number => {
-  const h = seatHero(r, f, seat)
-  return h === null ? 0 : h[SEAT_DEFS[seat].stat] * (seatFirst(r, f, seat) ? P.realm.seatFirstMul : 1)
 }
 
 /** 앉힐 수 없는 까닭 — 되면 null. hero null 은 비우기 (늘 된다) */
@@ -152,14 +147,21 @@ export function applySeat(r: Realm, o: Extract<Order, { kind: 'seat' }>, lines: 
   if (o.hero === null) {
     const was = fac.seats?.[o.seat]
     if (fac.seats !== undefined) delete fac.seats[o.seat]
+    if (fac.seatWait !== undefined) delete fac.seatWait[o.seat]
     if (was !== undefined) lines.push({ kind: 'seat', faction: o.faction, seat: o.seat, left: was })
     return
   }
   if (!seatOpen(r, o.faction, o.seat)) fac.seatOrder = [...openSeats(r, o.faction), o.seat] // 처음 앉히면 그 자리가 열린다 · 한 번 연 차례는 안 바뀐다
   const seats = (fac.seats ??= {})
-  for (const s of SEATS) if (seats[s] === o.hero) delete seats[s] // 한 장수는 한 자리
+  // 새로 앉은 이는 다음 계절부터 말한다 · 사람이 바뀌면 밀려서 커진 몫은 사라진다 (court.ts)
+  if (seats[o.seat] !== o.hero) {
+    ;(fac.seatSince ??= {})[o.seat] = r.season
+    if (fac.seatWait !== undefined) delete fac.seatWait[o.seat]
+  }
+  for (const s of SEATS) if (seats[s] === o.hero && s !== o.seat) { delete seats[s]; if (fac.seatWait !== undefined) delete fac.seatWait[s] } // 한 장수는 한 자리
   seats[o.seat] = o.hero
   const h = r.heroes[o.hero]!
+  delete h.courtWins // 앉았으니 더 청하지 않는다
   h.post = null
   h.at = fac.capital // 도읍에 머문다
   lines.push({ kind: 'seat', faction: o.faction, seat: o.seat, hero: o.hero })
@@ -176,31 +178,6 @@ export function applyAutoDraft(r: Realm, o: Extract<Order, { kind: 'autoDraft' }
 
 /** 대신 뽑기가 돌고 있나 — 켜졌고 대장군이 앉아 있다 */
 export const autoDraftOn = (r: Realm, f: string): boolean => r.factions[f]?.autoDraft === true && seatHero(r, f, 'general') !== null
-
-// ───────── 자리의 힘 (각 시스템의 셈 자리에 곱·덧셈으로)
-
-/** 재상 — 일터 소출 곱 (논·소금밭·쇠부리터·목수 마을·말 목장) */
-export const seatWorkMul = (r: Realm, f: string | null): number => (f === null ? 1 : 1 + statOf(r, f, 'chancellor') * P.realm.seatChi)
-/** 대장군 — 새로 뽑는 군사의 사기 덧 */
-export const seatMorale = (r: Realm, f: string): number => statOf(r, f, 'general') * P.realm.seatMuMorale
-/** 대장군 — 징병 곡식 곱 (낮을수록 싸다) */
-export const seatDraftMul = (r: Realm, f: string): number => Math.max(P.realm.seatDraftFloor, 1 - statOf(r, f, 'general') * P.realm.seatMuGrain)
-/** 천군 — 제사 힘 곱 */
-export const seatRiteMul = (r: Realm, f: string): number => 1 + statOf(r, f, 'priest') * P.realm.seatDeokRite
-/** 천군 — 나쁜 사건 카드가 오는 몫 곱 */
-export const seatOmenMul = (r: Realm, f: string): number => Math.max(0.3, 1 - statOf(r, f, 'priest') * P.realm.seatDeokOmen)
-
-/** 그 장수가 이 자리에 앉으면 걸릴 힘 — 화면 미리보기 (엔진이 쓰는 값과 같은 셈 · 칩마다 한 줄) */
-export function seatFx(seat: Seat, who: Hero, first = false): string[] {
-  const R = P.realm
-  const m = first ? R.seatFirstMul : 1, h = { chi: who.chi * m, mu: who.mu * m, deok: who.deok * m }
-  const pct = (v: number): number => Math.round(v * 1000) / 10
-  switch (seat) {
-    case 'chancellor': return [`일터 소출 +${pct(h.chi * R.seatChi)}%`]
-    case 'general': return [`새 군사 사기 +${pct(h.mu * R.seatMuMorale)}%`, `징병 곡식 −${pct(Math.min(1 - R.seatDraftFloor, h.mu * R.seatMuGrain))}%`]
-    case 'priest': return [`제사 힘 +${pct(h.deok * R.seatDeokRite)}%`, `흉조 −${pct(Math.min(0.7, h.deok * R.seatDeokOmen))}%`]
-  }
-}
 
 /** 도읍 지킴 배수 — 4단 궁궐 (fortMul 이 노드 표시로 읽는다) */
 export const palaceWall = (n: { readonly walled?: true }): number => (n.walled === true ? P.realm.palaceFort : 1)

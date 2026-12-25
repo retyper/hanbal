@@ -66,6 +66,7 @@ export function hashField(s: FieldState): string {
   for (const q of s.squads) {
     if (q.officer) { h = hs(h, q.officer.hero); h = hs(h, q.officer.role) }
     if(q.wet!==undefined)h=mix(h,q.wet)
+    if (q.burn) for (const n of [900, q.burn.u, q.burn.v, q.burn.piece, q.burn.engine]) h = mix(h, n)
     if (q.arrowAt !== undefined) h = mix(h, 600 + q.arrowAt)
     if (q.slowAt !== undefined) h = mix(h, 810 + q.slowAt)
     if (q.again !== undefined) h = mix(h, 820 + q.again)

@@ -3,8 +3,8 @@
  *
  * 전장은 캔버스에 찍고 카드 전투는 <b class="spf"> 의 배경으로 칸을 넘기므로, 한 줄 띠를 편 옷 빛으로 한 번만 물들여 주소(blob)로 쥐고
  * data-sol="<병종>-<빛>" 규칙 하나로 건다. 그래서 전장 글(HTML)은 그림이 오기 전과 뒤가 같고, 다시 그려도 움직임이 끊기지 않는다.
- * 어느 병종이 새 그림인지는 field-units/manifest.json 이 정한다 — 도끼병도 그림·물들임 자리·manifest 줄만 넣으면 여기와 전장이 저절로 쓴다.
- * 표에 없는 병종(도끼병 · 수군)과 받다가 깨진 병종만 옛 띠(anim-px/<병종>.png)로 그린다.
+ * 어느 병종이 새 그림인지는 field-units/manifest.json 이 정한다 — 그림·물들임 자리·manifest 줄만 넣으면 여기와 전장이 저절로 쓴다.
+ * 돌팔매병·척후·불화살병은 옛 띠가 없다(새 그림만). 표에 없는 병종(배 탄 수군)과 받다가 깨진 병종만 옛 띠(anim-px/<병종>.png)로 그린다.
  */
 import { battleColors } from '../../field/viewLivery.ts'
 import { dyeByMask } from '../../field/viewUniform.ts'

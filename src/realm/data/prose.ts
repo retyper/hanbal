@@ -3,7 +3,7 @@
  * 고증 검토(lore-lens)가 코드를 안 읽고 이 파일만 본다. 숫자는 여기 없다 (P.realm).
  */
 import { homesN, menN } from '../../i18n/heads.ts'
-import { CARDS, GRAND_FEST } from './cards.ts'
+import { CARDS, GRAND_FEST, RAID_KINDS } from './cards.ts'
 import { DESTS } from './dests.ts'
 import { P } from '../../tune/params.ts'
 import type { Equip, Outcome, UnitKind } from '../battle.ts'
@@ -79,7 +79,7 @@ export function goodsLine(g: Partial<Record<Good, number>>): string {
 export const BUILD_NAME: Record<BuildWhat | TrapWhat, string> = { palisade: '목책', moat: '해자', earthwall: '흙성', pit: '함정 구덩이', caltrop: '마름쇠' }
 
 export const UNIT_NAME: Record<UnitKind, string> = {
-  spear: '창병', bow: '궁수', pike: '장창병', shield: '방패병', horse: '기병', crossbow: '쇠뇌병', boat: '수군', catapult: '투석기', axe: '도끼병',
+  spear: '창병', bow: '궁수', pike: '장창병', shield: '방패병', horse: '기병', crossbow: '쇠뇌병', boat: '수군', catapult: '투석기', axe: '도끼병', slinger: '돌팔매병', scout: '척후', firebow: '불화살병',
 }
 
 export const OUTCOME_NAME: Record<Outcome, string> = {
@@ -804,10 +804,12 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (line.card === 'quarrel' && line.good !== undefined) bits.push(line.good ? '둘이 스스로 풀고 술잔을 나눴다' : '앙금이 남았다: 둘 다 서운해한다')
       else if (line.card === 'romance' && line.good !== undefined) bits.push(line.good ? '둘의 마음이 깊어졌다' : '소문은 잠잠해졌다')
       else if (line.grand === true && line.good !== undefined) bits.push(line.pick === 0 ? (line.good ? '과녁을 맞혔다: 이름난 궁수가 도읍을 찾아왔다' : '화살이 빗나갔다') : (line.good ? '겨루기를 이겼다: 그 장수의 마음이 우리 쪽으로 기울었다' : '겨루기에 졌다'))
-      else if (line.good === true) bits.push(line.card === 'pirates' || line.card === 'bandits' ? (line.held !== undefined ? '물결 셋을 다 막았다: 도적을 물리쳤다' : '도적을 물리쳤다') : line.card === 'gogak' ? '부분노가 비류국의 북과 뿔나팔을 가져왔다' : '다행히 그냥 지나갔다')
-      else if (line.good === false) bits.push(line.card === 'pirates' || line.card === 'bandits' ? (line.held !== undefined ? `${['첫', '둘째', '셋째'][line.held] ?? '셋째'} 물결에 목책이 뚫렸다` : '도적에게 당했다') : line.card === 'gogak' ? '들켰다: 송양이 크게 노했다' : '운이 나빴다')
+      else if (line.good === true) bits.push(RAID_KINDS.has(line.card) ? (line.held !== undefined ? '물결 셋을 다 막았다: 도적을 물리쳤다' : '도적을 물리쳤다') : line.card === 'gogak' ? '부분노가 비류국의 북과 뿔나팔을 가져왔다' : '다행히 그냥 지나갔다')
+      else if (line.good === false) bits.push(RAID_KINDS.has(line.card) ? (line.held !== undefined ? `${['첫', '둘째', '셋째'][line.held] ?? '셋째'} 물결에 목책이 뚫렸다` : '도적에게 당했다') : line.card === 'gogak' ? '들켰다: 송양이 크게 노했다' : '운이 나빴다')
       if (line.perfect === true) bits.push('두목을 사로잡았다')
       if (line.card === 'fishbridge' && line.pick === 0) bits.push('졸본의 정찰대가 강가에서 동부여군을 교란했다')
+      if ((line.card === 'pirates' || line.card === 'bandits') && line.pick === 0) bits.push('두목이 고을 창고를 오래 바라보다 돌아섰다')
+      if (line.card === 'feudPack' && line.pick === 1 && line.hero !== undefined) bits.push(`${line.name ?? who} 장수가 우리를 떠나 도읍에 머문다`)
       if (line.card === 'exile' && line.hero !== undefined) bits.push(`${josa(who, '이', '가')} 우리 장수가 됐다`)
       if (line.grain !== undefined) bits.push(`곡식 ${line.grain > 0 ? '+' : ''}${line.grain}`)
       if (line.iron !== undefined) bits.push(`쇠 ${line.iron > 0 ? '+' : ''}${line.iron}`)
@@ -826,6 +828,8 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       }
       return `「${c.name}」: ${what}.${bits.length > 0 ? ` ${bits.join(' · ')}.` : ''}`
     }
+    case 'echoLost':
+      return line.faction === viewer ? `${after.nodes[line.node]?.name ?? '그 고을'}에 쌓은 보에서 이제 남의 논으로 물이 든다.` : null
     case 'omen': {
       if (line.faction !== viewer) return null
       const by = line.shaman ? '무당 핏줄 장수가 점을 쳤다' : '제사 끝에 점을 쳤다'
@@ -977,6 +981,28 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       const sn = SEAT_DEFS[line.seat].name
       if (line.hero !== undefined) return `${josa(after.heroes[line.hero]?.name ?? '?', '이', '가')} ${sn} 자리에 앉았다.`
       return `${sn} 자리가 비었다.`
+    }
+    case 'court': {
+      // 조정 건의 (court.ts · 형 12-25) — 누구 말로 무엇을 했나
+      if (line.faction !== viewer) return null
+      const who = `${after.heroes[line.hero]?.name ?? '?'}의 말대로`
+      const pay = line.grain !== undefined || line.iron !== undefined ? ` ${[line.grain !== undefined ? `곡식 ${line.grain}섬` : '', line.iron !== undefined ? `쇠 ${line.iron}` : ''].filter((x) => x !== '').join(' · ')}을 썼다.` : ''
+      const at = (line.nodes ?? []).map(node).join(' · ')
+      switch (line.act) {
+        case 'call': return line.morale !== undefined ? `${who} 군사들의 솥을 채웠다. 부대 ${line.n}개의 사기 +${line.morale}%.${pay}` : `${who} 곳간을 열었다. 떠도는 백성 ${homesN(line.hh ?? 0)}집이 ${josa(at, '으로', '로')} 온다.${pay}`
+        case 'rush': return line.levy !== undefined ? `${who} 새는 세를 바로잡았다. ${at}에서 곡식 ${line.levy}섬을 거두었다.` : `${who} ${at}의 공사를 이달에 끝냈다.${pay}`
+        case 'arm': return `${who} 군사 ${menN(line.men ?? 0)}명의 무장을 한 단계 올렸다.${pay}`
+        case 'guard': return `${who} ${at}의 횃불과 파수를 늘렸다.`
+        case 'heaven': return line.rite === true ? `${who} 하늘에 제사를 올렸다.${pay}` : `${who} 하늘에 물었다. ${line.omen != null ? `다음 계절, 「${CARDS[line.omen].name}」의 조짐이 보인다.${line.eased === true ? ' 정성을 들여 화를 줄였다.' : ''}` : '다음 계절은 조용하다.'}`
+        case 'heart': return line.wall !== undefined ? `${who} ${josa(after.heroes[line.heroes?.[0] ?? '']?.name ?? '?', '을', '를')} 만났다. 마음의 벽 −${line.wall.toFixed(1)}` : `${who} 장수들을 다독였다. ${(line.heroes ?? []).map((h) => after.heroes[h]?.name ?? '?').join(' · ')} 정 +${line.bond ?? 0}`
+      }
+      return null
+    }
+    case 'courtSeat': {
+      if (line.faction !== viewer) return null
+      const hn = after.heroes[line.hero]?.name ?? '?', sn = SEAT_DEFS[line.seat].name
+      if (!line.yes) return `${josa(hn, '이', '가')} ${sn} 자리를 청했으나 때를 기다리기로 했다.`
+      return `${josa(hn, '이', '가')} 청하던 ${sn} 자리에 앉았다.${line.over !== undefined ? ` 물러난 ${josa(after.heroes[line.over]?.name ?? '?', '은', '는')} 서운해한다.` : ''}`
     }
     case 'feast': {
       if (line.faction !== viewer) return null
@@ -1384,7 +1410,7 @@ export function roundStory(rd: RoundLog, prev: RoundLog | undefined, c: StoryCtx
         + (a.res === 'won' ? `${josa(heroOf(y), '이', '가')} 말에서 떨어졌다. ${who(y)} 군사들이 술렁인다.` : `${josa(hx, '이', '가')} 밀려 다쳤다. ${who(x)} 군사들이 술렁인다.`))
     } else if (a.c === 'capture') {
       const yo = orderOf(y)
-      const where = (c.mix[ix(x)].horse ?? 0) > 0 ? '말을 달려 적진 옆을 돌아' : yo?.front === 'open' ? '벌어진 앞줄 틈으로' : '앞줄 틈을 비집고'
+      const where = (c.mix[ix(x)].horse ?? 0) + (c.mix[ix(x)].scout ?? 0) > 0 ? '말을 달려 적진 옆을 돌아' : yo?.front === 'open' ? '벌어진 앞줄 틈으로' : '앞줄 틈을 비집고'
       const guard = yo?.horse === 'guard' ? `기병이 둘러싼 호위 ${ppl(a.guard ?? 0)}` : `장수 곁 호위 ${ppl(a.guard ?? 0)}`
       out.push(a.res === 'ok'
         ? `${who(x)} 날랜 무리 ${josa(ppl(a.n), '이', '가')} ${where} 파고들어 ${josa(guard, '을', '를')} 뚫고 ${josa(named(a.hero, y), '을', '를')} 사로잡았다!`
@@ -1583,6 +1609,9 @@ export const GEAR_NAME: Readonly<Record<UnitKind, Readonly<Record<Equip, string>
   crossbow: { stone: '나무 쇠뇌', bronze: '청동 방아쇠 쇠뇌', ironTip: '쇠촉 쇠뇌', iron: '쇠촉 쇠뇌와 쇠비늘 갑옷', leather: '청동 방아쇠 쇠뇌', ringSword: '쇠촉 쇠뇌와 고리칼' },
   boat: { stone: '돌창과 나무배', bronze: '청동창과 나무배', ironTip: '쇠날 창과 나무배', iron: '쇠창과 쇠 박은 배', leather: '청동창과 나무배', ringSword: '고리칼과 쇠 박은 배' },
   catapult: { stone: '돌메와 나무 투석기', bronze: '청동 도끼와 나무 투석기', ironTip: '쇠 도끼와 쇠 박은 투석기', iron: '쇠 도끼와 쇠 테 투석기', leather: '청동 도끼와 나무 투석기', ringSword: '고리칼과 쇠 테 투석기' },
+  slinger: { stone: '무릿매와 냇돌', bronze: '무릿매와 다듬은 돌', ironTip: '무릿매와 쇠날 손칼', iron: '무릿매와 쇠비늘 갑옷', leather: '무릿매와 다듬은 돌', ringSword: '무릿매와 고리칼' },
+  scout: { stone: '돌창과 조랑말', bronze: '청동창과 조랑말', ironTip: '쇠날창과 조랑말', iron: '쇠창과 쇠비늘 갑옷', leather: '청동창과 조랑말', ringSword: '쇠창과 고리칼' },
+  firebow: { stone: '불화살과 뼈촉', bronze: '불화살과 청동 촉', ironTip: '불화살과 쇠촉', iron: '불화살과 쇠비늘 갑옷', leather: '불화살과 청동 촉', ringSword: '불화살과 고리칼' },
   axe: { stone: '돌도끼', bronze: '청동 도끼', ironTip: '쇠날 도끼', iron: '쇠도끼와 쇠비늘 갑옷', leather: '청동 도끼', ringSword: '쇠도끼와 고리칼' },
 })
 

@@ -4,13 +4,15 @@ import test from 'node:test'
 
 const legacy = new URL('../../public/realm/anim-px/', import.meta.url)
 const root = new URL('./field-units/', legacy)
-const kinds = ['spear', 'shield', 'bow', 'militia', 'crossbow', 'pike', 'horse', 'axe', 'marine'] as const
+const kinds = ['spear', 'shield', 'bow', 'militia', 'crossbow', 'pike', 'horse', 'axe', 'marine', 'slinger', 'scout', 'firebow'] as const
+/** 처음부터 전장 전용 띠만 있는 병종 — 옛 공용 띠가 없다 (12-25) */
+const fieldOnly: readonly string[] = ['slinger', 'scout', 'firebow']
 type Entry = { cell: [number, number]; feet: number; bodyPx: number; kind: string; cells: number }
 const manifest: Record<string, Entry> = JSON.parse(readFileSync(new URL('manifest.json', root), 'utf8'))
 const shared: Record<string, Entry> = JSON.parse(readFileSync(new URL('manifest.json', legacy), 'utf8'))
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
 
-test('field-only unit manifest has the seven infantry and cavalry kinds, the axemen and the marines', () => {
+test('field-only unit manifest has the seven infantry and cavalry kinds, the axemen, the marines and the three building-unlocked kinds', () => {
   assert.deepEqual(Object.keys(manifest).sort(), [...kinds].sort())
 })
 
@@ -38,6 +40,7 @@ for (const kind of kinds) {
       assert.equal(png[24], 8, file)
       assert.equal(png[25], colorType, file)
     }
+    if (fieldOnly.includes(kind)) { assert.equal(shared[kind], undefined); return }
     const old = shared[kind]!
     const oldPng = readFileSync(new URL(kind + '.png', legacy))
     assert.deepEqual(oldPng.subarray(0,8), pngSignature)

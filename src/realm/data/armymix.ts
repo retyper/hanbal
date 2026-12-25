@@ -94,6 +94,11 @@ export function mixOf(nation: string, has?: (id: CustomId) => boolean): ArmyMix 
 /** 도끼병을 섞은 비 — 창 몫에서 axeMix 를 도끼병으로. 목수 마을이 그 단인 고을에서 값을 댈 수 있을 때만 부른다 (ai.drafts · 어느 나라나) */
 export const withAxes = (m: ArmyMix): ArmyMix => shift(m, 'spear', 'axe', P.realm.axeMix)
 
+/** 돌팔매병·척후·불화살병을 섞은 비 — 활·기병·활 몫에서 조금 · 말을 안 타는 나라는 척후도 없다 (도끼병과 같은 조건 · ai.drafts) */
+export const withSlingers = (m: ArmyMix): ArmyMix => shift(m, 'bow', 'slinger', P.realm.slingerMix)
+export const withScouts = (m: ArmyMix): ArmyMix => shift(m, 'horse', 'scout', (m.find(([k]) => k === 'horse')?.[1] ?? 0) * P.realm.scoutMix)
+export const withFirebows = (m: ArmyMix): ArmyMix => shift(m, 'bow', 'firebow', P.realm.firebowMix)
+
 /** 비의 한 몫을 다른 병종으로 옮긴다 — 옮길 몫이 모자라면 있는 만큼 (합은 그대로) */
 function shift(m: ArmyMix, from: UnitKind, to: UnitKind, x: number): ArmyMix {
   const have = m.find(([k]) => k === from)?.[1] ?? 0

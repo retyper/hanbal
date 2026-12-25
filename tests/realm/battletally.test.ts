@@ -43,6 +43,18 @@ describe('싸움 결과 판의 셈 — 검수 지적 다섯', () => {
     assert.notEqual(one({ a0: 100, a1: 40, d0: 100, d1: 60 }), 'S', '반 넘게 잃고 놓치면 S 가 아니다')
   })
 
+  it('열세를 뒤집으면 등급이 한 칸 오르고, 첫 줄은 잘한 것이다 (형 12-25)', () => {
+    const { prev, next, me, foe, node } = setup(500, 40)
+    const men = { a0: 100, a1: 20, d0: 100, d1: 40 }
+    const one = (p: number): ReturnType<typeof tallyOf>[number] => tallyOf(prev, next, [battle({ node, outcome: 'win', atkFaction: me, defender: foe, men, p })], me)[0]!
+    const RANKS = ['C', 'B', 'A', 'S'], plain = one(0.5), won = one(0.05)
+    const byScore = won.score >= P.realm.tallyRankS ? 3 : won.score >= P.realm.tallyRankA ? 2 : won.score >= P.realm.tallyRankB ? 1 : 0
+    assert.equal(won.rank, RANKS[Math.min(3, byScore + 1)])
+    assert.equal(won.praise, '열세를 뒤집고 이겼습니다')
+    assert.notEqual(plain.praise, undefined)
+    assert.notEqual(plain.praise, plain.why)
+  })
+
   it('특산이 나는 고을을 차지한 달엔 특산 줄이 하나 뜬다 · 안 나는 고을이나 진 판엔 없다', () => {
     const { prev, next, me, foe } = setup(500, 40)
     const ids = Object.keys(next.nodes)

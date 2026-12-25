@@ -67,6 +67,16 @@ test('철갑 그림은 철갑을 입은 사람이 가장 많은 병종만, 그�
   for (const k of IRON_ART) assert.equal(plainKind(soldierArt(k, true)), k)
 })
 
+test('철갑 그림이 없는 새 병종(돌팔매병·척후·불화살병)은 철갑을 입어도 본 그림으로 — 지도와 전장', () => {
+  const art = { fieldUnits: { slinger: {}, scout: {}, firebow: {}, 'iron-spear': {} }, pieces: new Map() } as never
+  for (const k of ['slinger', 'scout', 'firebow'] as const) {
+    const a = { id: 'x', faction: 'f', hero: null, mix: { [k]: 50 }, kit: { [k]: { iron: 50 } }, equip: 'iron' as const, morale: 1, at: '', march: null }
+    assert.equal(ironClad(a, k), true)
+    assert.equal(unitArtKey(art, k, true), k)
+    assert.ok(mapSquad([k], undefined, '/', true, a)[0]!.src.endsWith(`map-units/${k}.png`))
+  }
+})
+
 test('지도: 군대를 아는 때만 철갑 그림', () => {
   const { r, id } = scene()
   r.armies[id]!.kit = { spear: { iron: 60 }, bow: { iron: 40 } }

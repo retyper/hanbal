@@ -10,6 +10,7 @@ import { HERO_POOL } from '../src/realm/data/heroes-pool.ts'
 import { gainXp } from '../src/realm/heroes.ts'
 import { advance } from '../src/realm/season.ts'
 import { festCard } from '../src/realm/festival.ts'
+import { stepCourt } from '../src/realm/court.ts'
 import { withSite } from '../src/realm/works.ts'
 import type { Card, ReportLine } from '../src/realm/types.ts'
 
@@ -38,6 +39,13 @@ const cards: Record<string, Card | null> = {
   romance: { kind: 'romance', season: next.season, hero: g.id, hero2: w.id },
   exile: { kind: 'exile', season: next.season, guest: HERO_POOL[3]!.id, from: other },
   fugitive: { kind: 'fugitive', season: next.season, from: other },
+  // 뒷일 (echoes.ts · 형 12-25): 「그때」 한 줄 · 답 셋 · 대사
+  sodothanks: { kind: 'sodoThanks', season: next.season, from: other, guest: HERO_POOL[3]!.id, was: { kind: 'fugitive', pick: 0, season: next.season - 11 } },
+  feudpack: { kind: 'feudPack', season: next.season, hero: g.id, hero2: w.id, was: { kind: 'quarrel', pick: 0, season: next.season - 8, why: 'feast' } },
+  raidagain: { kind: 'raidAgain', season: next.season, node: next.factions[next.player]!.capital, paid: 60, sev: 3, was: { kind: 'bandits', pick: 0, season: next.season - 7 } },
+  weirfull: { kind: 'weirFull', season: next.season, node: next.factions[next.player]!.capital, from: other, was: { kind: 'drought', pick: 1, season: next.season - 13 } },
+  smithbig: { kind: 'smith', season: next.season, node: next.factions[next.player]!.capital, engine: next.factions[next.player]!.capital },
+  bountylend: { kind: 'bounty', season: next.season, from: other },
   none: null,
 }
 next.card = cards[kind] ?? null
@@ -162,6 +170,28 @@ if (kind === 'fest') {
   if (mode !== 'soon') next.card = festCard(next, next.player, next.season)
   console.log('fest', mode, next.season, next.card?.hero, next.card?.hero2, next.card?.guest)
 }
+// 조정 건의 (court.ts · 형 12-25) — COURT=two 앉은 두 사람 · out 앉은 이 하나와 자리 없는 이 · one 한 사람뿐 · want 자리를 청한다 (ADV=0 이면 둘째 달)
+if (kind === 'court') {
+  const mode = process.env.COURT ?? 'two'
+  const fac = next.factions[next.player]!, cap = fac.capital
+  next.nodes[cap]!.hh = 4000
+  Object.assign(next.stock[next.player]!, { grain: 3000, iron: 200, wood: 300 })
+  fac.palace = { tier: mode === 'two' ? 3 : 2, stage: 0 }
+  const mine = Object.values(next.heroes).filter((h) => h.faction === next.player && h.status === 'free' && h.id !== fac.ruler).sort((a, b) => (a.id < b.id ? -1 : 1))
+  const foes = Object.values(next.heroes).filter((h) => h.faction !== next.player && h.status === 'free' && !h.id.endsWith('-ruler')).sort((a, b) => (a.id < b.id ? -1 : 1))
+  if (mode === 'one') for (const h of mine.slice(1)) h.faction = other
+  else for (const x of foes.slice(0, 3)) { x.faction = next.player; x.at = cap; mine.push(x) }
+  for (const a of Object.values(next.armies)) if (a.hero !== null && next.heroes[a.hero]?.faction === next.player && a.hero !== fac.ruler) a.hero = null
+  Object.assign(mine[0]!, { chi: 9, deok: 9, ryak: 3 })
+  fac.seats = { chancellor: mine[0]!.id }
+  fac.seatOrder = ['chancellor']
+  if (mode === 'two') { Object.assign(mine[1]!, { mu: 9, tong: 3 }); fac.seats.general = mine[1]!.id; fac.seatOrder = ['chancellor', 'general']; fac.seatWait = { general: 1 } }
+  if (mode === 'want') mine[1]!.courtWins = 9
+  delete next.courtAt
+  next.card = null
+  stepCourt(next)
+  console.log('court', mode, next.season, JSON.stringify(next.court))
+}
 // 사신의 청 (형 12-09 스크린샷 「아직도 레이아웃 부적절하고 꼬이고」 · 윗줄 「사신의 청」과 나라 이름 줄이 겹쳤다) — 카드 없이 이웃의 청 하나 · ASK=tribute|demand|alliance…
 if (kind === 'ask') {
   const ak = (process.env.ASK ?? 'tribute') as 'tribute'
@@ -196,11 +226,13 @@ if (process.env.FENCE !== undefined) {
   for (const n of Object.values(next.nodes)) if (n.owner === next.player && !n.tags.includes('palisade')) next.nodes[n.id] = { ...n, tags: [...n.tags, 'palisade'] }
   Object.assign(next.stock[next.player]!, { wood: 200, grain: 900, iron: 60 })
 }
-// UNITS=1 — 도읍에 대장간과 장정 마을, 목수 마을 2단을 세우고 곳간을 채운다 (건물이 여는 병종: 투석기 · 장창병 · 도끼병 · 형 12-24)
+// UNITS=1 — 도읍에 대장간과 장정 마을, 목수 마을 2단을 세우고 곳간을 채운다 (건물이 여는 병종: 투석기 · 장창병 · 도끼병 · 형 12-24) · UNITS=2 면 대장간도 2단이고 말 목장 2단까지 (불화살병 · 척후 · 형 12-25)
 if (process.env.UNITS !== undefined) {
   const cap = next.factions[next.player]!.capital
-  next.nodes[cap] = withSite(withSite(withSite({ ...next.nodes[cap]!, hh: 4000 }, 99, 'smithy', 1), 99, 'yard', 1), 99, 'lumber', 2)
-  Object.assign(next.stock[next.player]!, { wood: 200, grain: 9000, iron: 200 })
+  const all = process.env.UNITS === '2'
+  next.nodes[cap] = withSite(withSite(withSite({ ...next.nodes[cap]!, hh: 4000 }, 99, 'smithy', all ? 2 : 1), 99, 'yard', 1), 99, 'lumber', 2)
+  if (all) next.nodes[cap] = withSite(next.nodes[cap]!, 99, 'ranch', 2)
+  Object.assign(next.stock[next.player]!, { wood: 200, grain: 9000, iron: 200, ...(all ? { horse: 200 } : {}) })
 }
 // IRON=1 — 쇠가 넉넉하고 우리 군대에 병종이 여럿 (군대 판의 철제 강화 · 형 12-25)
 if (process.env.IRON !== undefined) {
@@ -209,6 +241,7 @@ if (process.env.IRON !== undefined) {
   a.mix = { spear: 420, shield: 160, bow: 240, horse: 80 }
   a.kit = { spear: { stone: 300, bronze: 120 }, shield: { ironTip: 160 }, bow: { stone: 240 }, horse: { iron: 80 } }
   if (process.env.IRON === '2') { a.hero = null; a.mix = { spear: 420 }; a.kit = { spear: { iron: 420 } } } // 장수 없는 철갑 군대 — 지도에 병졸로 선다
+  if (process.env.IRON === '3') { a.mix = { spear: 300, slinger: 200, scout: 80, firebow: 120 }; a.kit = { spear: { stone: 300 }, slinger: { stone: 200 }, scout: { ironTip: 80 }, firebow: { bronze: 120 } } } // 철갑 그림이 없는 새 병종이 섞인 군대
 }
 writeFileSync(out, JSON.stringify({ v: 2, nation: process.env.NATION ?? 'us', seed, log: [], realm: next, before: quiet ? null : r0news ?? r0, report: quiet ? null : report }))
 console.log('ok', kind, g.name, w.name)

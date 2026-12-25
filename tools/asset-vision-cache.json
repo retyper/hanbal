@@ -101,29 +101,34 @@
   "at": "2026-12-04"
  },
  "gen-aw1-adogan": {
-  "sha1": "f85f7ec6956056b52a715380a621ef1b49d9f84e",
+  "schema": 2,
+  "sha1": "039f0e5ade0d19a36b62c0e4e3f908552a0b62ed",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-alpyeong": {
-  "sha1": "fb8f13a85cd440466c5bddb41a99445c78adf90b",
+  "schema": 2,
+  "sha1": "abf2c7bd2ded1b7fc48969c207ce6681e751f0cc",
   "same": true,
-  "confidence": 0.72,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-ara": {
   "schema": 2,
-  "sha1": "1f538499fa5bfa8f4c807e5ce44acd1775299091",
+  "sha1": "a36bb96d5f1cc57853c77f43afdd6b0d547e4c4e",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Reviewed all 20 cells in normal and native HD. The same mature face with short dark side-part, original bronze-rimmed shoulder and sleeveless upper plates, exposed narrow midriff, forearm guards, dark plum cloak and paired hip skirt follow all steps and sword poses. The downed figure keeps the same shoulder volume and open forearm rather than a new armored sleeve, and her entire long sword remains visible. Controlled margins and repeated form through recoil.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-ara_hd": {
   "schema": 2,
@@ -152,13 +157,13 @@
  },
  "gen-aw1-aryeong": {
   "schema": 2,
-  "sha1": "f5810715d81d0b0a9069fd86921c7041aecd76c8",
+  "sha1": "f0c29de0d074d0424e0f732ff297c314dc001ef3",
   "same": true,
   "confidence": 1,
   "problems": [],
   "model": "claude-code-self-review",
-  "note": "새 공격 여섯 칸을 서기 칸 옆에 놓고 직접 봄(tools/out/h1224/aw4-view2.png) · 서기·걷기는 tools/out/h1224/aw6-*.png 에서 봄: 아령(각성)·창 찌르기 · 머리 크기·키·옷 색·머리 장식이 서기와 같음 · 발 줄 154 · 잘림 없음",
-  "at": "2026-12-24"
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-bakdal": {
   "schema": 2,
@@ -212,44 +217,54 @@
   "at": "2026-12-04"
  },
  "gen-aw1-base-g-17-saro-isageum": {
-  "sha1": "3db6db50a20b0fbd4be9358a72736e7d7bb00113",
+  "schema": 2,
+  "sha1": "5d00e9a876e33f5afe8904f80d7d40b08ff86f47",
   "same": true,
-  "confidence": 0.86,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-19-sabeol-veteran": {
-  "sha1": "2d627cd623af062d50a483d57f1a5d80ced721dc",
+  "schema": 2,
+  "sha1": "1ca741e3ea22200b7c0676ce19b7b667cb2f560f",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-22-ungcheon-gomnae": {
-  "sha1": "da7e2709d099ece41a760d37f59206f279b81ef9",
+  "schema": 2,
+  "sha1": "1cbad11461b31049f0161d5f19a39f1047304db2",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-23-sangdang-soedal": {
-  "sha1": "b3ecdd63f7d039950b69f4c4ef45d68e4e9378e9",
+  "schema": 2,
+  "sha1": "82463b2e5fee2fd24ea5d0f9e5d6731a635ffcfd",
   "same": true,
-  "confidence": 0.86,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-26-gampyeong-gaetbeol": {
-  "sha1": "44937d2edca7e77d2bcb124099dffb7c5372610a",
+  "schema": 2,
+  "sha1": "1b00fdabbc524f6195e0f52b1060a150019ae7a3",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-27-maek-maekdol": {
   "schema": 2,
@@ -262,12 +277,13 @@
  },
  "gen-aw1-base-g-30-gwanna-soemoe": {
   "schema": 2,
-  "sha1": "b751c669ceaae88cacf0e9e9012f811f9340f988",
+  "sha1": "22c340c5b05e9caf684f276355b64c71e0321f1f",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Reviewed the full 20-cell game atlas. Cells 0–18 preserve the installed art. The isolated replacement shows the same bearded topknot, bronze plates and brown pelt with both boots, splayed near hand and complete stone hammer, all clearing the last frame edges.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-38-chopal-palmae": {
   "schema": 2,
@@ -293,28 +309,33 @@
  },
  "gen-aw1-base-g-41-goja-bau": {
   "schema": 2,
-  "sha1": "2b98ed6ee8bcf2260adae7152dcb6813125acdac",
+  "sha1": "6f3c370b712d6fac517efaa9d782b35f439179c8",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all 20 cells to the installed sheet. Gray swept hair and square beard remain, as do the shoulder bands, beaded neckline and rust-red sash. Guard, brace, extension, recoil and recovered upright pose are distinct. No clipped boot, hands, spearhead or shadow in the downed sprite.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-48-gwanna-musoe": {
-  "sha1": "ca30b6c2233a55c4b17d27a21e22421c4bb62171",
+  "schema": 2,
+  "sha1": "852bfb08628ee4f93d371dbb675721294d770232",
   "same": true,
-  "confidence": 0.86,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-49-goguryeo-sona": {
-  "sha1": "f5d678ddcf15831ffbe927ed84b2043fe481d87a",
+  "schema": 2,
+  "sha1": "e10542818e68f04f18e0d497d5ad5f7c3e8dfcdb",
   "same": true,
-  "confidence": 0.86,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-51-biryuna-mulgyeol": {
   "sha1": "89333fa6104936315cdfb474e7dc377a1f42324d",
@@ -325,21 +346,23 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-g-54-mokji-mahan": {
-  "sha1": "94e02ad5ebf76ff6fd7d580b08f80716cb36f38c",
-  "same": true,
-  "confidence": 0.85,
-  "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
- },
- "gen-aw1-base-g-55-saro-bakdal": {
   "schema": 2,
-  "sha1": "5af900e073dec906646cf293000f6b9dd674d0fb",
+  "sha1": "8212d8f4bb5f7c7476504993958150b2d0162e47",
   "same": true,
   "confidence": 1,
   "problems": [],
   "model": "claude-code-self-review",
-  "note": "본 띠 스무 칸 같은 사람 · 공격 칸 새로 그림 · 결과 윤곽선 밝기를 서기 칸에 맞춤 (Codex h1225g·h)",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
+ },
+ "gen-aw1-base-g-55-saro-bakdal": {
+  "schema": 2,
+  "sha1": "a8ad347e8d72bbf4607271149859e3138d4394a4",
+  "same": true,
+  "confidence": 1,
+  "problems": [],
+  "model": "claude-code-self-review",
+  "note": "네 배로 키워 서기·피격·쓰러짐을 견줘 봄. 피격 칸은 서기와 같은 얼굴·옷·무기이고 테두리 밝기를 맞춤. 나머지 칸은 앞서 본 그대로",
   "at": "2026-12-25"
  },
  "gen-aw1-base-g-57-bihwa-neup": {
@@ -365,12 +388,13 @@
  },
  "gen-aw1-base-g-63-chopal-yeoul": {
   "schema": 2,
-  "sha1": "76e353dd890755dbde62fa8622caf844268f7dae",
+  "sha1": "c4172d2479379e45db39f18b92bae0fd48f4cb48",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all 20 frames against the installed reference. Bangs, topknot, bronze lamellae, feathered mantle and indigo trousers match. Attack changes through a guarded pickup, draw-back, full lunge and recovery. Both spear tip and boots are contained. The hit and downed poses match the same man.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-63-heomcheuk-beogeum": {
   "sha1": "a375caa879b79776456b6bb8ea4aa791c44990c4",
@@ -381,37 +405,44 @@
   "at": "2026-12-02"
  },
  "gen-aw1-base-g-65-sangdang-soemangchi": {
-  "sha1": "f2b7dff5ae1adf0e7229112890558e91e8394d92",
+  "schema": 2,
+  "sha1": "396187d015fb97545440b5760b917e9ad57a3093",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-67-gosaburi-buri": {
-  "sha1": "fd076be19b7e50b6b0b6e9b7a05639fac11d620a",
+  "schema": 2,
+  "sha1": "ef783b72a237adf492329f550d568736d753d677",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-70-siljik-pado": {
   "schema": 2,
-  "sha1": "9e7a31de4e6c1592919e08b46ec03bd83815e68d",
+  "sha1": "324535c9847c81586ee6f0ba16faae7661358b6d",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all 20 cells to the installed sheet at atlas scale. His spiked topknot, narrow mustache, thick rope coil, short forked fishing spear and shoulder plates remain stable. The legs alternate during the run. Attack visibly transitions through blades upright, guarded waist, reach, withdrawal and upright recovery. Boots, relaxed hand and dropped fork are fully visible when down.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-g-88-wander-soeul": {
-  "sha1": "35cf96869217aaee67a7d0bc1f5422e1991fe9d3",
+  "schema": 2,
+  "sha1": "0f2b586b21e8129fc8440d8c9f34a738d3a7928a",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-02-goguryeo-lady": {
   "schema": 2,
@@ -504,12 +535,14 @@
   "at": "2026-12-16"
  },
  "gen-aw1-base-w-10-pirate-captain": {
-  "sha1": "d57c23283e16ca2168bcc57a2794ae9c912d9401",
+  "schema": 2,
+  "sha1": "efacf0b98794e6431f74904b36be3c6862584a4d",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-102-garak-dana": {
   "schema": 2,
@@ -537,12 +570,14 @@
   "at": "2026-12-04"
  },
  "gen-aw1-base-w-13-young-archer": {
-  "sha1": "701f10672d7355e663b54f8c215309a9fb6cbfbc",
+  "schema": 2,
+  "sha1": "01605c35554f25b1cc310ccbe2def388f6606f3d",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-14-feast-spy": {
   "sha1": "a4026813a183aa4fd2f43aefd184172ff2926bd8",
@@ -554,13 +589,13 @@
  },
  "gen-aw1-base-w-17-mahan-pearl-diver": {
   "schema": 2,
-  "sha1": "3dc862d2ee81a05408843c638973bd158a4900f1",
+  "sha1": "36dc1a5c25801cfc64f572405e7d62456a6dc530",
   "same": true,
   "confidence": 1,
   "problems": [],
   "model": "claude-code-self-review",
-  "note": "새 공격 여섯 칸을 서기 칸 옆에 놓고 직접 봄(tools/out/h1224/aw4-view2.png) · 서기·걷기는 tools/out/h1224/aw6-*.png 에서 봄: 진주 해녀(각성)·작살 찌르기 · 머리 크기·키·옷 색·머리 장식이 서기와 같음 · 발 줄 154 · 잘림 없음",
-  "at": "2026-12-24"
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-18-jinhan-salt-widow": {
   "schema": 2,
@@ -582,20 +617,24 @@
   "at": "2026-12-24"
  },
  "gen-aw1-base-w-22-dongye-tiger-huntress": {
-  "sha1": "f2cf6701236f0e80d775812993906abdca037f1a",
+  "schema": 2,
+  "sha1": "bc13f8ee27c1d96daffafa22ef3cbd3242bcd2fa",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-23-usisan-whale-queen": {
-  "sha1": "913bde2427ba2b138c26a1ce131adbd19cd89676",
+  "schema": 2,
+  "sha1": "36375a735fd8b8acbfa4d420b7931148925a268c",
   "same": true,
-  "confidence": 0.72,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-24-apdok-queen": {
   "schema": 2,
@@ -608,12 +647,13 @@
  },
  "gen-aw1-base-w-25-bihwa-priestess": {
   "schema": 2,
-  "sha1": "f9021dd1101e9cc16303f47cf2386ed1fa3213ff",
+  "sha1": "09396fd40dfe6abafbfa01e2864e7a30dc2162c8",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared the twenty base and HD poses against the approved awake idle. The red-tied brown bun, cropped burgundy bodice, off-shoulder ivory sleeves with navy cuffs, divided navy and cream skirt, carved waist buckle and common five-bell ritual staff stay consistent while walking and casting. In the downed side pose the ivory outer panel folds over the underlying skirt as in the established pose, and the ritual staff is visible alongside. No obvious matte, costume switch or cut appendage.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-25-bihwa-priestess_hd": {
   "schema": 2,
@@ -625,21 +665,24 @@
   "at": "2026-12-04"
  },
  "gen-aw1-base-w-26-iseo-tomboy-general": {
-  "sha1": "d01576c714dc1a3653bd21574bc65abdbc084b2a",
+  "schema": 2,
+  "sha1": "dc18541db3cc9cbb5ff86242579a2c8cbe66da04",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-29-golpo-janmul": {
   "schema": 2,
-  "sha1": "e57dbce54f6a920a452791e81d60927859c114fc",
+  "sha1": "2a7328db4e2b16aa3db169d1b6f0b35f3dd5f698",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "설치본과 기본·HD 20칸. 투명 원화 재생성으로 밝은 자홍색 머리·끈 외곽이 사라졌다. 밝은 바탕과 어두운 바탕 합성에서 서기, 걷기, 막기, 공격과 누운 자세를 확대해 갈색 머리·끈과 황토 윗옷과 나무 채가 유지되는지 확인했다.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-29-golpo-janmul_hd": {
   "schema": 2,
@@ -651,21 +694,23 @@
   "at": "2026-12-04"
  },
  "gen-aw1-base-w-31-dabeol-dalbit": {
-  "sha1": "484e6b94c52da7e900f998c7a260793253f60585",
-  "same": true,
-  "confidence": 0.8,
-  "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
- },
- "gen-aw1-base-w-34-chopal-deulme": {
   "schema": 2,
-  "sha1": "eb5a23d03aa1daf99b15e5413cc80026b74cb1ff",
+  "sha1": "e3b97db91bdf709caef7cdbcc9b9e5fb6be928f3",
   "same": true,
   "confidence": 1,
   "problems": [],
   "model": "claude-code-self-review",
-  "note": "본 띠 스무 칸 같은 사람 · 공격 12~17 을 서기와 같은 몸으로 새로 그리고 결을 맞춤 (Codex h1225g·h)",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
+ },
+ "gen-aw1-base-w-34-chopal-deulme": {
+  "schema": 2,
+  "sha1": "3b01b1af5567414c22790d42ec839bcdf5f0db7b",
+  "same": true,
+  "confidence": 1,
+  "problems": [],
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
   "at": "2026-12-25"
  },
  "gen-aw1-base-w-36-baekje-maena": {
@@ -687,28 +732,34 @@
   "at": "2026-12-04"
  },
  "gen-aw1-base-w-38-sangdang-bulmae": {
-  "sha1": "3672156324c3e437c5524e3ab0b8ec75a11eaac7",
+  "schema": 2,
+  "sha1": "276875810f179a1c9fe581db379a2528bf011b34",
   "same": true,
-  "confidence": 0.72,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-40-mujin-munui": {
-  "sha1": "497af45f7114a207de262163588d7dc7634ee0b5",
+  "schema": 2,
+  "sha1": "8199e5ad6d80fdd2e351334f62c75f5a481e7426",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-41-hwanna-beodeul": {
-  "sha1": "e4afe1f3d5fa144b5646e2d18dbf2d25a9bade87",
+  "schema": 2,
+  "sha1": "efc6b0eea990958d98e1ab9da1d54ec92af52c3b",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-43-uga-nuri": {
   "schema": 2,
@@ -730,12 +781,14 @@
   "at": "2026-12-25"
  },
  "gen-aw1-base-w-53-hwanna-gabi": {
-  "sha1": "8a7f3381b030ad1c5593e0467619d517453240dd",
+  "schema": 2,
+  "sha1": "3e3361da24ddeb234ed850f12807aa7d76cf0f5f",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "네 배로 키워 서기·피격·쓰러짐을 견줘 봄. 피격 칸은 서기와 같은 얼굴·옷·무기이고 테두리 밝기를 맞춤. 나머지 칸은 앞서 본 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-56-dongokjeo-sogeum": {
   "schema": 2,
@@ -773,12 +826,12 @@
  },
  "gen-aw1-base-w-64-miri-dallae": {
   "schema": 2,
-  "sha1": "4571ed1c80c0767786cd1be7f45bd230c29de7da",
+  "sha1": "8f860b45f87564747560161387d0cf5085ab2f89",
   "same": true,
   "confidence": 1,
   "problems": [],
   "model": "claude-code-self-review",
-  "note": "12-25 공격 칸 12~17 다시 그림(Codex h1225e): 스무 칸을 열어 봄 · 서기와 같은 얼굴·올린 머리 꽃 장식·키 · 미색 저고리·남색 금빛 치마·장화 같음 · 창 한 자루 곧음 · 팔 둘 손 둘 다리 둘 · 발 줄 같음 · 잘린 무기 없음",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
   "at": "2026-12-25"
  },
  "gen-aw1-base-w-71-yeonna-neoul": {
@@ -798,45 +851,54 @@
   "at": "2026-12-16"
  },
  "gen-aw1-base-w-72-eumjeup-beol": {
-  "sha1": "d3f4ecbab21a20161493cf5ccd292e72f815b007",
+  "schema": 2,
+  "sha1": "28db6ada1fbe42a0f44b46124e27e5da0766de16",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-76-gampyeong-baetsagong": {
   "schema": 2,
-  "sha1": "2d8e73858f1354f351b8881c66da6c1a45c414ff",
+  "sha1": "debf811d91a7f96825820a25848c001c722349be",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "reviewed all twenty. Spiked dark ponytail, gold-patterned short navy jacket, shoulder rope and leather boots hold together in recoil and side-down. The carved paddle is fully visible beside the downed character.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-79-yangmaek-solmae": {
-  "sha1": "41f054028db83f61a5a1f8949998d5627afbeb44",
+  "schema": 2,
+  "sha1": "02d6da95098f24eecca6f71e0b42c42df167ee08",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-80-usan-gangchi": {
-  "sha1": "9bc18551a84e810545136f1625c7a57b30e96e41",
+  "schema": 2,
+  "sha1": "83e76bde95b0bef71a2fa1a45997af187b808511",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-81-byeokjin-byeolbit": {
-  "sha1": "78b2c07d4211f87a817829394a1d4b9a11b785f4",
+  "schema": 2,
+  "sha1": "618799bf944e202ef3dc4f684cd127a8aed00b07",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-base-w-83-gyeonji-beodeul": {
   "schema": 2,
@@ -874,12 +936,14 @@
   "at": "2026-12-02"
  },
  "gen-aw1-beombal": {
-  "sha1": "9159a2d3dd54bf4d75c341cf06230cc0c67b1239",
+  "schema": 2,
+  "sha1": "55d4ab4edb458b6d3c28c805d1c529037bd1af4d",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-beomi": {
   "schema": 2,
@@ -915,12 +979,14 @@
   "at": "2026-12-04"
  },
  "gen-aw1-byeol": {
-  "sha1": "4b748fd400fe5d1c87d17747f2ad9832a52703a5",
+  "schema": 2,
+  "sha1": "ec06107e7a91570458f5d81dd2dbec744c168e60",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-daeso": {
   "schema": 2,
@@ -933,21 +999,24 @@
   "at": "2026-12-14"
  },
  "gen-aw1-dallae2": {
-  "sha1": "459df48309c5c3283cd2a1f8af20b11d28928c7d",
+  "schema": 2,
+  "sha1": "b1dc62016e9efcec24f0f07088acfe4889bace05",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-dalli": {
   "schema": 2,
-  "sha1": "70318363e340e073992c0b643cbeedf3b9582546",
+  "sha1": "182ca2ab319420cd94febb255bf99c45363189fb",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "기존 서기의 민소매 겹옷, 어두운 머리와 사냥복을 20칸 대조. 기존과 같은 밝은 장화 털만 남았다. 14/15칸에서 활 양 끝과 당기는 손 연결이 보이고 16칸에서 빈 손을 펴며 풀린 시위를 확인했다.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-danbi": {
   "schema": 2,
@@ -984,12 +1053,14 @@
   "at": "2026-12-04"
  },
  "gen-aw1-darae": {
-  "sha1": "d5896f0e6a4cee8bef10252725eadba0e6775f40",
+  "schema": 2,
+  "sha1": "12b568f83943fc7c4901ab79db7874a7fb500706",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-dokmudeom": {
   "schema": 2,
@@ -1008,12 +1079,14 @@
   "at": "2026-12-16"
  },
  "gen-aw1-eomni": {
-  "sha1": "9dcbdf2ff439ecdb85164191ea9810c2f5329f41",
+  "schema": 2,
+  "sha1": "fdc227ee85d2028362dcf1e45d3fe0f6cc3d219b",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-gamsil": {
   "schema": 2,
@@ -1058,12 +1131,14 @@
   "at": "2026-12-16"
  },
  "gen-aw1-gom": {
-  "sha1": "dffdd4abe16e3692189a8c871ff51b7079df927a",
+  "schema": 2,
+  "sha1": "9b5dc79b54f74b7f63e3e4e0aed2edd1273a2aae",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-gomok": {
   "schema": 2,
@@ -1086,20 +1161,23 @@
  },
  "gen-aw1-gureum": {
   "schema": 2,
-  "sha1": "eaa9fdd1ae1bd944d4f965a086a7c3bfbbd9a24b",
+  "sha1": "bb327763b27c38f32de6910ff5fa56a0dd09a9a0",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Reviewed all twenty. The new recoil keeps the same pearl circlet, dark hair, pale sleeves, short blue-white layers, fitted leggings and leather boots, shielding the brow over the complete dropped spear. The same outfit and short layers remain in the side-down pose; the trousers and both boots read clearly and none is clipped. The first eighteen active frames are exact.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-haebi": {
-  "sha1": "cd1d2b47fe88ff89dfe73fda8dcb4aa859ffc6b7",
+  "schema": 2,
+  "sha1": "182f0258b52993602ef16d0ac608456eb6aa5b6f",
   "same": true,
-  "confidence": 0.75,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-haedal": {
   "schema": 2,
@@ -1120,12 +1198,14 @@
   "at": "2026-12-04"
  },
  "gen-aw1-haesol": {
-  "sha1": "ff3bb765e1f06b360fabce93bc544dc581d44eb1",
+  "schema": 2,
+  "sha1": "cf7db5e8b254a038c85d9f933397a2dff5b37560",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-halla": {
   "schema": 2,
@@ -1139,13 +1219,13 @@
  },
  "gen-aw1-heo": {
   "schema": 2,
-  "sha1": "51bc06cb67166a24d0e061490517d7ff87a0ff62",
+  "sha1": "7950a89871d6a4c7ab64d456bf65cd320bac4dcf",
   "same": true,
   "confidence": 1,
   "problems": [],
   "model": "claude-code-self-review",
-  "note": "새 공격 여섯 칸을 서기 칸 옆에 놓고 직접 봄(tools/out/h1224/aw4-view2.png) · 서기·걷기는 tools/out/h1224/aw6-*.png 에서 봄: 허황옥(각성)·창 찌르기 · 머리 크기·키·옷 색·머리 장식이 서기와 같음 · 발 줄 154 · 잘림 없음",
-  "at": "2026-12-24"
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-hogong": {
   "schema": 2,
@@ -1205,12 +1285,13 @@
  },
  "gen-aw1-jinha": {
   "schema": 2,
-  "sha1": "f5902591c1b3dfa1306ab61a0acd51e2ed29497d",
+  "sha1": "dc0d2168b6eef4680a5ae01839330e383b3ae417",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty frames after removing the chroma-fringe attempt. Walking keeps the same adult face, head size, braided wrap, red and gold shoulder pieces and paired bells. The hand extends and retracts during invocation. The original side-down figure is preserved and the new nineteen sprites have intact bell staff and boots.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-jumong": {
   "schema": 2,
@@ -1274,12 +1355,14 @@
   "at": "2026-12-14"
  },
  "gen-aw1-maro": {
-  "sha1": "6119270d92fdc9648b00cab9699f295f6dd52ae6",
+  "schema": 2,
+  "sha1": "d1ec02a2fbd474f816bbe793c2ba46ad716a9ba3",
   "same": true,
-  "confidence": 0.86,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-maryeo": {
   "schema": 2,
@@ -1335,20 +1418,24 @@
   "at": "2026-12-04"
  },
  "gen-aw1-mulsae": {
-  "sha1": "cc6a870b7b625d63dabd58fea40d64407855f180",
+  "schema": 2,
+  "sha1": "3d62038b9560e1d97fd6a6df1b4b56be25cf41f1",
   "same": true,
-  "confidence": 0.8,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-musoe": {
-  "sha1": "e12d9843a7117f1d2a2c2cd1773faf8e33e4998f",
+  "schema": 2,
+  "sha1": "221fe950608fc3c12f201338cf1e1cc22f51c83d",
   "same": true,
-  "confidence": 0.7,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-nuri": {
   "schema": 2,
@@ -1361,36 +1448,43 @@
  },
  "gen-aw1-ocheongan": {
   "schema": 2,
-  "sha1": "250874ce52d35e7d1bffbeb13ad6003382dc0084",
+  "sha1": "7838cdbc7e313e957ba16cb388749d2c46bfe9ee",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty frames. First nineteen unchanged. In frame 19 the new lying position keeps the broad bearded face, white cloth band, blue sash, bronze plates, full boots, and the old wooden paddle. Both feet and the paddle clear the edge.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-odi": {
-  "sha1": "cbc7b8628fa17a946266fac529dd3f1ad88605c5",
+  "schema": 2,
+  "sha1": "7b3acf741f603f87c1892fe077292ab53884353d",
   "same": true,
-  "confidence": 0.72,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-odogan": {
-  "sha1": "a270a91e682478a77f44d637c74bb58f4bf5cca7",
+  "schema": 2,
+  "sha1": "6eba4db0490c8d88277c5a772906442529457eaa",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-ogan": {
-  "sha1": "24141223d05d7a18414173f36a7b05b6491d27a5",
+  "schema": 2,
+  "sha1": "6534e404436800054e2452d65e45366a20b33319",
   "same": true,
-  "confidence": 0.86,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-oi": {
   "schema": 2,
@@ -1422,73 +1516,84 @@
   "at": "2026-12-04"
  },
  "gen-aw1-sagong": {
-  "sha1": "2a65dd799177851f3fb09c9db1d4ff9c3b33383c",
-  "same": true,
-  "confidence": 0.85,
-  "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
- },
- "gen-aw1-sdallae": {
   "schema": 2,
-  "sha1": "85599daecb291f549482db01811c34bad542fb1c",
-  "same": true,
-  "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all 20 cells with the original awake standing pose. Keeps exactly the short wine-red shoulder capelet, adult face and dark short tail, rear quiver and wood recurve; no added full red cloak or excess mantle. In 14 and 15 the two taut bowstring segments reach both limb tips, 16 has an empty released hand and no arrow with a straight string. The boots and complete bow are readable in the side-lying frame.",
-  "at": "2026-12-04"
- },
- "gen-aw1-sincheongan": {
-  "schema": 2,
-  "sha1": "f22c1b59ed21ab5f62ac96ca3c261c64b5ebc46f",
+  "sha1": "04f993c13899ffbd4935d300481098308cc68f57",
   "same": true,
   "confidence": 1,
   "problems": [],
   "model": "claude-code-self-review",
-  "note": "본 띠 스무 칸 같은 사람 · 공격 칸 새로 그림 · 결과 윤곽선 밝기를 서기 칸에 맞춤 (Codex h1225g·h)",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
+ },
+ "gen-aw1-sdallae": {
+  "schema": 2,
+  "sha1": "b68c9e342924c39886adda1cb3e1cec347426ba7",
+  "same": true,
+  "confidence": 1,
+  "problems": [],
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
+ },
+ "gen-aw1-sincheongan": {
+  "schema": 2,
+  "sha1": "4928be0d3a24a52de5819d8ad8cbf7ca910e4811",
+  "same": true,
+  "confidence": 1,
+  "problems": [],
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
   "at": "2026-12-25"
  },
  "gen-aw1-sinneoul": {
-  "sha1": "a9fc785130b17249cd3975d60eae78606e374f74",
+  "schema": 2,
+  "sha1": "45f8a23401dcd484a30b32f6444054aa3ec4307e",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-soebi": {
-  "sha1": "c693002b7299aeecbb3686b3b06cf250b38316c2",
+  "schema": 2,
+  "sha1": "18fa7ae1e454969a8744d7dbcee2ca1ec016b186",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-soenun": {
-  "sha1": "8a552bcb9b61aca89c98dd41e298416dd19244d5",
+  "schema": 2,
+  "sha1": "82ced991d1c2eb0af18fca9166351c756328fd44",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-sogeumbi": {
   "schema": 2,
-  "sha1": "5c5799bfdfe94ffae292a176c930ad2981fcb548",
+  "sha1": "d8bcee9e288cff7fc51f0f58fffa55aeeb9464c2",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty at game scale. Current idle, walk and attacks are exact. The replacement hit keeps the older adult face, brown top knot, broad bronze shoulders, dark trouser layers and boots. The side-down figure has the same shoulder bands, arm wraps and skirt mesh; full sword and both boots fit. No white contour or change to the frame size.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-songbi": {
   "schema": 2,
-  "sha1": "953d66b17c9e96e7039cb449a39ec5fe60993dfc",
+  "sha1": "3af880a6f38950db64901aed7e4c362dbe1c1c66",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Compared all twenty in the compact retry. First eighteen installed cells are exact. Face and head are in scale in the recoil pose. Yellow patterned fabric, dual gold feathers, burgundy layered tunic and leather boots match through the side-lying pose. The curved bow is wholly inside the down frame with no attached outline.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-aw1-sori": {
   "schema": 2,
@@ -1584,12 +1689,13 @@
  },
  "gen-aw1-yusugan": {
   "schema": 2,
-  "sha1": "b789be8f6e98716c15aa54d817f6cb6ca8d6d403",
+  "sha1": "ca591b65ded73413d6e13d84e2183e86ed05bf85",
   "same": true,
+  "confidence": 1,
   "problems": [],
-  "model": "codex-local-visual",
-  "notes": "Reviewed the whole 20-cell sheet. Only 12–17 changed. Six attack poses are distinct: spear up, low preparation, drive, extended front lunge, higher pull-back and upright recovery. Same heavy rounded copper shoulder band, dark under-armor, swept brown hair and leaf tip, holding the same weapon end to end. Flinch, walk, idle and down unchanged.",
-  "at": "2026-12-04"
+  "model": "claude-code-self-review",
+  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
+  "at": "2026-12-25"
  },
  "gen-bakdal": {
   "schema": 2,

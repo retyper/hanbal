@@ -12,7 +12,7 @@ export type NameNs = 'good' | 'build' | 'unit' | 'ask' | 'askKind' | 'plot' | 'a
 const EN: Record<NameNs, Readonly<Record<string, string>>> = {
   good: { grain: 'Grain', iron: 'Iron', salt: 'Salt', wood: 'Timber', horse: 'Horses' },
   build: { palisade: 'Palisade', moat: 'Moat', earthwall: 'Earthen Wall', pit: 'Pit Traps', caltrop: 'Caltrops' },
-  unit: { spear: 'Spearmen', bow: 'Archers', pike: 'Pikemen', shield: 'Shieldmen', horse: 'Cavalry', crossbow: 'Crossbowmen', boat: 'Navy', catapult: 'Catapult', axe: 'Axemen' },
+  unit: { spear: 'Spearmen', bow: 'Archers', pike: 'Pikemen', shield: 'Shieldmen', horse: 'Cavalry', crossbow: 'Crossbowmen', boat: 'Navy', catapult: 'Catapult', axe: 'Axemen', slinger: 'Slingers', scout: 'Outriders', firebow: 'Firebows' },
   ask: {
     truce: 'Truce', trade: 'Trade', tribute: 'Vassalage', alliance: 'Alliance', gift: 'Gift', joint: 'Joint attack',
     aid: 'Aid request', troops: 'Request troops', break: 'Break pact',
@@ -63,6 +63,9 @@ const EN: Record<NameNs, Readonly<Record<string, string>>> = {
     'crossbow.stone': 'Wooden crossbow', 'crossbow.bronze': 'Bronze-trigger crossbow', 'crossbow.ironTip': 'Iron-bolt crossbow', 'crossbow.iron': 'Iron-bolt crossbow and scale armor', 'crossbow.leather': 'Bronze-trigger crossbow', 'crossbow.ringSword': 'Iron-bolt crossbow and ring sword',
     'boat.stone': 'Stone spears and wooden boats', 'boat.bronze': 'Bronze spears and wooden boats', 'boat.ironTip': 'Iron-tipped spears and wooden boats', 'boat.iron': 'Iron spears and iron-studded boats', 'boat.leather': 'Bronze spears and wooden boats', 'boat.ringSword': 'Ring swords and iron-studded boats',
     'catapult.stone': 'Stone mauls and a wooden catapult', 'catapult.bronze': 'Bronze axes and a wooden catapult', 'catapult.ironTip': 'Iron axes and an iron-pinned catapult', 'catapult.iron': 'Iron axes and an iron-banded catapult', 'catapult.leather': 'Bronze axes and a wooden catapult', 'catapult.ringSword': 'Ring swords and an iron-banded catapult',
+    'slinger.stone': 'Sling and river stones', 'slinger.bronze': 'Sling and shaped stones', 'slinger.ironTip': 'Sling and iron-edged knife', 'slinger.iron': 'Sling and scale armor', 'slinger.leather': 'Sling and shaped stones', 'slinger.ringSword': 'Sling and ring sword',
+    'scout.stone': 'Stone spear and pony', 'scout.bronze': 'Bronze spear and pony', 'scout.ironTip': 'Iron-tipped spear and pony', 'scout.iron': 'Iron spear and scale armor', 'scout.leather': 'Bronze spear and pony', 'scout.ringSword': 'Iron spear and ring sword',
+    'firebow.stone': 'Fire arrows with bone tips', 'firebow.bronze': 'Fire arrows with bronze tips', 'firebow.ironTip': 'Fire arrows with iron tips', 'firebow.iron': 'Fire arrows and scale armor', 'firebow.leather': 'Fire arrows with bronze tips', 'firebow.ringSword': 'Fire arrows and ring sword',
     'axe.stone': 'Stone axe', 'axe.bronze': 'Bronze axe', 'axe.ironTip': 'Iron-edged axe', 'axe.iron': 'Iron axe and scale armor', 'axe.leather': 'Bronze axe', 'axe.ringSword': 'Iron axe and ring sword',
   },
   palace: { 1: 'Chieftain’s Hall', 2: 'Great Hall', 3: 'Palisade Palace', 4: 'Earthwork Palace' },

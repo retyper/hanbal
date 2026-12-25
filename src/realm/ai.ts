@@ -11,6 +11,7 @@
  * 같은 함수가 tools/realm-sim.ts 의 봇(무모·신중·무작위)으로도 쓰인다 — 플레이어 자리에 앉혀 판을 돌린다.
  * 문턱 숫자는 전부 P.realm.ai* (A2).
  */
+import { courtAuto } from './court.ts'
 import { roll } from '../core/rng.ts'
 import { P } from '../tune/params.ts'
 import { aiCapBonus, wealthThreat } from './scale.ts'
@@ -22,7 +23,7 @@ import {
   allyFoe, bigTwo, canEscort, envoyOptions, favorOf, friendly, jointTargets, lentStep, nationPower, openAsks, pledgedNodes, powerRange, relationOf, tradeOffer,
 } from './diplomacy.ts'
 import {
-  armCost, buildCost, canBuild, canGuard, catapultCrew, deongiMen, deongiSplit, draftCost, draftLimit, draftNeeds, goodOf, goodsWorth, guardCost, hhOf, menOf, nextBuild, riteAllowed, riteCost, settleLimit, settleTargets, sonoeRoom, stockOf, unitLock, upkeepOf,
+  armCost, buildCost, canBuild, canGuard, catapultCrew, deongiMen, deongiSplit, draftCost, draftLimit, draftNeeds, goodOf, goodsWorth, guardCost, hhOf, menOf, nextBuild, riteAllowed, riteCost, settleLimit, settleTargets, sonoeRoom, stockOf, unitGrain, unitLock, upkeepOf,
   callLimit,
 } from './economy.ts'
 import { hasCustom } from './data/customs.ts'
@@ -38,8 +39,9 @@ import { allianceWhy, borders, breakWhy, leaderOf, truceWhy } from './stance.ts'
 import { knows } from './discovery.ts'
 import { beatenResting, warDeadRoom } from './rout.ts'
 import { freshSpared, graceOf, pursuing } from './grace.ts'
+import { callerOf, callerOrders } from './caller.ts'
 import { scoutCap } from './scouts.ts'
-import { BASE_MIX, mixOf, withAxes } from './data/armymix.ts'
+import { BASE_MIX, mixOf, withAxes, withFirebows, withScouts, withSlingers } from './data/armymix.ts'
 import type { Army, EnvoyAsk, Hero, Order, PlotOp, RNode, Realm, Why } from './types.ts'
 
 export type Brain = 'greedy' | 'cautious' | 'reckless' | 'random' | 'planner'
@@ -293,7 +295,11 @@ function drafts(r: Realm, faction: string): Order[] {
     k === 'horse' && R.horsePerRider > 0 ? Math.floor(horses / R.horsePerRider) : k === 'boat' && boatPer > 0 ? Math.floor(wood / boatPer)
       : k === 'crossbow' ? Math.max(0, Math.min(bolts, R.sonoeIron > 0 ? Math.floor(iron / R.sonoeIron) : Infinity))
         : k === 'pike' && R.pikeWood > 0 ? Math.floor(wood / R.pikeWood)
-          : k === 'axe' ? Math.max(0, Math.floor(Math.min(R.axeWood > 0 ? wood / R.axeWood : Infinity, R.axeIron > 0 ? iron / R.axeIron : Infinity))) : Infinity
+          : k === 'axe' ? Math.max(0, Math.floor(Math.min(R.axeWood > 0 ? wood / R.axeWood : Infinity, R.axeIron > 0 ? iron / R.axeIron : Infinity)))
+            : k === 'scout' && R.scoutHorse > 0 ? Math.floor(horses / R.scoutHorse)
+              : k === 'firebow' && R.firebowWood > 0 ? Math.max(0, Math.floor(wood / R.firebowWood))
+                // 돌팔매병은 곡식으로만 산다 (덩이쇠 나라도 · economy.draftPay)
+                : k === 'slinger' && R.draftGrain > 0 ? Math.max(0, Math.floor(spare / (R.draftGrain * unitGrain(k)))) : Infinity
   const have: Partial<Record<UnitKind, number>> = {}
   for (const a of Object.values(r.armies)) {
     if (a.faction !== faction) continue
@@ -322,7 +328,11 @@ function drafts(r: Realm, faction: string): Order[] {
     iron -= need.iron
     iStock -= need.iron
     // 곡식으로 못 낸 몫은 덩이쇠로 (economy.draftPay)
-    if (deongi) {
+    if (k === 'slinger') {
+      const g = draftCost(m, unitGrain(k)).grain
+      gStock -= g
+      spare -= g
+    } else if (deongi) {
       const sp = deongiSplit(gStock, iStock, m)
       const g = draftCost(sp.grainMen).grain
       gStock -= g
@@ -353,8 +363,13 @@ function drafts(r: Realm, faction: string): Order[] {
     // 여기서 뽑을 수 있는 병종만 — 말·배가 모자라 못 뽑는 몫은 남은 병종에 비대로 나눈다 (아니면 가장 작은 몫이 넘친다)
     // 건물이 여는 병종(장창 = 장정 마을)은 그 건물이 이 고을에 서 있을 때만 (economy.unitLock)
     // 도끼병 — 목수 마을이 그 단인 고을에서 넉넉히 뽑을 수 있을 때만 창 몫을 조금 돌린다 (아니면 비가 옛 그대로)
-    const axes = kinds.includes('axe') && unitLock(r, node, 'axe') === null && Math.min(n, goodsCap('axe'), draftLimit(r, faction, node, 'axe')) >= Math.min(n, R.aiDraftGoodsMin)
-    let ok = (axes ? withAxes(goal) : goal).filter(([k]) => kinds.includes(k) && (k !== 'pike' || pikeOk) && unitLock(r, node, k) === null && Math.min(n, goodsCap(k)) >= Math.min(n, R.aiDraftGoodsMin))
+    // 돌팔매병·불화살병(활 몫에서) · 척후(기병 몫에서)도 같은 조건
+    const can = (k: UnitKind): boolean => kinds.includes(k) && unitLock(r, node, k) === null && Math.min(n, goodsCap(k), draftLimit(r, faction, node, k)) >= Math.min(n, R.aiDraftGoodsMin)
+    let mix = can('axe') ? withAxes(goal) : goal
+    if (can('slinger')) mix = withSlingers(mix)
+    if (can('firebow')) mix = withFirebows(mix)
+    if (can('scout')) mix = withScouts(mix)
+    let ok = mix.filter(([k]) => kinds.includes(k) && (k !== 'pike' || pikeOk) && unitLock(r, node, k) === null && Math.min(n, goodsCap(k)) >= Math.min(n, R.aiDraftGoodsMin))
     // 쇠뇌 틀이 다 찼으면 쇠뇌 몫은 활로 돌린다 (쇠뇌는 활 몫에서 떼어 온 것 — armymix.mixOf) · 장정 마을이 없거나 남의 기병이 적으면 장창 몫은 창으로
     const xb = goal.find(([k]) => k === 'crossbow')
     if (xb !== undefined && !ok.some(([k]) => k === 'crossbow')) ok = ok.map(([k, w]) => [k, k === 'bow' ? w + xb[1] : w] as const)
@@ -801,7 +816,7 @@ function arms(r: Realm, faction: string): Order[] {
   return []
 }
 
-const ARM_ORDER: readonly UnitKind[] = ['bow', 'spear', 'shield', 'pike', 'horse', 'crossbow', 'boat', 'axe']
+const ARM_ORDER: readonly UnitKind[] = ['bow', 'spear', 'shield', 'pike', 'horse', 'crossbow', 'boat', 'axe', 'firebow', 'scout', 'slinger']
 
 
 /**
@@ -899,7 +914,7 @@ function decideNow(r: Realm, faction: string, brain: Brain): Order[] {
   // 출정은 aiMarchEvery 턴마다 정한다 — 달 시계에서 달마다 정하면 싸움의 박자가 세 배가 된다 (길은 달로 가도 군장은 계절마다 출정을 정한다)
   // 연달아 진 AI 나라는 몇 계절 새 출정을 쉰다 (달 시계 · rout.ts · FOCUS C)
   const go = aiMarchTurn(r, faction) && !beatenResting(r, faction)
-  return [...talk, ...first, ...gs, ...ps, ...bw, ...hs, ...as, ...bs, ...cs, ...gw, ...lentMoves(r, faction), ...(!go ? [] : brain === 'planner' ? plan(r, faction) : moves(r, faction, brain))]
+  return [...courtAuto(r, faction), ...talk, ...first, ...gs, ...ps, ...bw, ...hs, ...as, ...bs, ...cs, ...gw, ...lentMoves(r, faction), ...(!go ? [] : brain === 'planner' ? plan(r, faction) : moves(r, faction, brain))]
 }
 
 /**
@@ -1074,6 +1089,7 @@ export function aiOrders(r: Realm): Order[] {
   return withMemo(r, () => {
     const out: Order[] = []
     const player = r.player
+    const caller = callerOf(r) // 자유 판의 첫 손님 — 가장 가까운 이웃이 별동대를 보낸다 (caller.ts · 형 12-25)
     for (const [i, f] of sorted(Object.values(r.factions)).entries()) {
       if (f.mind === 'player') continue
       // 배우는 판 — 상대는 먼저 치지 않는다. 청에만 답한다
@@ -1083,7 +1099,7 @@ export function aiOrders(r: Realm): Order[] {
       }
       // 넓어지는 지도 (삼한 남부 판) — 플레이어가 아직 모르는 먼 나라는 가볍게 굴린다: aiFarEvery 계절에 한 번만 다 생각하고,
       // 나머지 계절은 청에 답하고 징병만 한다 (나라가 서른여섯이라 폰에서 버티려고). 발견이 없는 판은 늘 다 생각한다
-      const far = r.region !== 'byeonhan-mini' && r.known !== undefined && player !== undefined && !knows(r, player, f.id) // 1:1 판은 나라가 둘뿐이라 늘 다 생각한다 (긴급 위원회 11-04)
+      const far = f.id !== caller && r.region !== 'byeonhan-mini' && r.known !== undefined && player !== undefined && !knows(r, player, f.id) // 1:1 판은 나라가 둘뿐이라 늘 다 생각한다 (긴급 위원회 11-04)
       const every = r.region === 'world' ? P.realm.aiFarEveryWorld : P.realm.aiFarEvery
       // 칠 턴이 된 채비 (달 시계) — 가볍게 굴리는 계절에도 낸다. 채비한 군대는 이번 턴 다른 명령에서 뺀다
       const ripe = strikes(r, f.id)
@@ -1094,13 +1110,17 @@ export function aiOrders(r: Realm): Order[] {
       // 사신·공작은 보낼 사람만큼만 낸다 (hands.ts — 엔진도 같은 규칙으로 버린다)
       const mine = limitHands(r, decide(r, f.id, f.mind))
         .filter((o) => !('army' in o && typeof o.army === 'string' && ripe.armies.has(o.army)) && !(o.kind === 'merge' && ripe.armies.has(o.into)))
-      const go = [...mine, ...(aiMarchTurn(r, f.id) ? approach(r, f.id, [...mine, ...ripe.orders]) : [])]
+      const go = [...mine, ...(f.id === caller ? visit(r, f.id, [...mine, ...ripe.orders]) : aiMarchTurn(r, f.id) ? approach(r, f.id, [...mine, ...ripe.orders]) : [])]
       // 플레이어 고을을 한 달 길로 치는 출정은 한 달 먼저 모인다 (poised)
       out.push(...poised(r, f.id, go), ...ripe.orders)
     }
     return out
   })
 }
+
+/** 첫 손님의 걸음 — 이번 달 이미 군대를 나눴으면 쉰다 (새 군대 이름이 겹치지 않게) */
+const visit = (r: Realm, faction: string, decided: readonly Order[]): Order[] =>
+  decided.some((o) => o.kind === 'split') ? [] : callerOrders(r, faction, new Set(decided.flatMap((o) => ('army' in o && typeof o.army === 'string' ? [o.army] : []))))
 
 /**
  * 다가가기 — 바로 옆에 칠 곳이 없으면 빈 땅을 지나 가장 가까운 남의 고을 쪽으로 한 길 간다.
