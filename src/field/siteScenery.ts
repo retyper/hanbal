@@ -44,6 +44,26 @@ export function placeSiteScenery(map: FieldMap, site: {id:string;kind:NodeKind;t
   map.deco = [...(map.deco ?? []),...deco]
 }
 
+/** 쳐들어온 쪽의 진: [소품, 키(칸), 진 뒤로 몇 칸, 옆으로 몇 칸] — 등 뒤에 북·불·창걸이·군량, 두 날개 바깥에 막사와 말막이 (처음 화면에 들어오는 거리) */
+const CAMP_PROPS: readonly (readonly [key: string, height: number, back: number, side: number])[] = [
+  ['spear-rack',3.8,11,-8],['drum-stand',4.2,11,-2],['campfire',1.6,11,3],['supply-cart',3.4,11,9],
+  ['camp-tent',4.4,10,-15],['camp-tent',4.4,10,15],['camp-tent',4.4,3,18],
+  ['barricade',2.3,-9,-15],['barricade',2.3,-9,15],
+]
+
+/** 멀리서 온 군대가 친 진 (형 12-25) — 군대 뒤에만 놓고 칸은 안 바꾼다. 물·숲·벽 앞 터에는 안 놓는다 */
+export function placeCampProps(map: FieldMap, attacker: 0|1): void {
+  const camp = map.camps[attacker]
+  if (camp.axis === 1 || map.fort?.side === attacker) return // 숨어 있던 군대는 진을 안 친다
+  const deco: Deco[] = []
+  for (const [k,heightCells,back,side] of CAMP_PROPS) {
+    const u = Math.round(camp.u-camp.face*back), v = Math.round(camp.v+side)
+    const ground = map.cells[u*map.w+v]
+    if (u>3&&u<map.u-4&&v>1&&v<map.w-1&&(ground===G_PLAIN||ground===G_HIGH)&&!(map.deco??[]).some(d=>Math.abs(d.u-u)<4&&Math.abs(d.v-v)<3)) deco.push({k,u:u+.5,v:v+.5,heightCells})
+  }
+  if (deco.length>0) map.deco = [...(map.deco ?? []),...deco]
+}
+
 export type SiteRoute = { id: string; bend: number }
 
 /** 고을의 터(벽 안과 벽 앞 ring 칸)는 들어온 길의 숲·갈대가 덮지 않는다 (field/sites.ts) */
