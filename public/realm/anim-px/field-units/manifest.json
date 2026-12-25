@@ -88,5 +88,35 @@
     "bodyPx": 124,
     "kind": "soldier",
     "cells": 20
+  },
+  "slinger": {
+    "cell": [
+      200,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "scout": {
+    "cell": [
+      240,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "firebow": {
+    "cell": [
+      200,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
   }
 }

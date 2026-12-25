@@ -21,7 +21,7 @@ import {recoverCrossing,inWater,fortGoal,defenseTick,wallCover,objectiveTick,upd
 import { roll } from '../core/rng.ts'
 import { armyFormationTargets, FORMATION_PRESETS, wedgeFallBack } from './army-formation.ts'
 import { P } from '../tune/params.ts'
-import { bindElevations, bowDistance, elevationAt, fieldBowDistance } from './bowRange.ts'
+import { bindElevations, bowDistance, elevationAt, fieldBowDistance, kindReach } from './bowRange.ts'
 import { clamp, dist2, idiv, isqrt, nearestDir, stepToward } from './num.ts'
 import { campPointU, groundAt, walkable } from './map.ts'
 import { G_BLOCK, G_DEEP, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, G_FORD, G_RIVER, FIELD_SEASONS, GRPS, HERO_ART_DEFAULT, HERO_ARTS, HERO_DIR, HERO_DIRS, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_RETREAT, OP_SKILL, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, WHY_NONE, CMD_COUNTER, CMD_HEIGHT, CMD_DIRECT, OP_AIM, OP_RALLY, ORD_HOLD, ORD_ATTACK, ORD_CHARGE, ORD_FLANK, ORD_MOVE, ORD_NONE, ORD_VOLLEY, ORD_DIRECT, HIT_PLAIN, HIT_GOOD, HIT_BLOCKED, LOSS_ARROW, LOSS_BLADE, KIND_BEATS } from './types.ts'
@@ -115,6 +115,9 @@ export function speedPerSec(g: Grp): number {
 }
 
 const menOf = (hp: number): number => hp > 0 ? idiv(hp + MILLI - 1, MILLI) : 0
+
+/** 대 하나의 걸음 (단위/초) — 척후는 기병보다 빠르다 */
+const squadSpeed = (q: Squad): number => q.kind === 'scout' ? mul(speedPerSec(q.grp), P.field.scoutSpeedPermille) : speedPerSec(q.grp)
 
 /** 판 끝 (단위 · 판 안은 [0, 이것]) */
 export const lastU = (map: FieldMap): number => map.u * P.field.unit - 1
@@ -536,7 +539,7 @@ function reinfAt(s: FieldState, side: 0 | 1, edge: 0 | 1 | 2, kind: UnitKind): P
   const unit = P.field.unit, L = lastU(s.map), W = lastV(s.map)
   if (edge === 0) return { u: side === 0 ? unit : L - unit, v: idiv(W, 2) }
   // Flank arrivals use the closest natural crest along the chosen edge.
-  if (kind === 'horse') {
+  if (KIND_GRP[kind] === 'horse') {
     let best: Point | undefined
     let distance = Infinity
     for (const hill of s.map.hills ?? []) for (const crest of hill.lobes) {
@@ -626,7 +629,7 @@ function arriveReinf(s: FieldState): void {
     const morale0 = kindMorale(r.morale0 ?? (top > 0 ? top : MILLI), r.kind)
     const rally = r.morale0 !== undefined && still(s, r.side)
     const camp = campU(s, r.side), base: Point = { u: r.u, v: r.v }
-    const ridge = !rally && r.kind === 'horse' && elevationAt(s.map.cells, s.map.w, base.u, base.v, s.map.tableland) >= 750
+    const ridge = !rally && grp === 'horse' && elevationAt(s.map.cells, s.map.w, base.u, base.v, s.map.tableland) >= 750
     const first = s.squads.length
     const kin = s.squads.filter(q => q.side === r.side && q.grp === grp)
     const hu = kin.length ? idiv(kin.reduce((a, q) => a + q.homeU, 0), kin.length) : camp, hv = kin.length ? idiv(kin.reduce((a, q) => a + q.homeV, 0), kin.length) : idiv(W, 2)
@@ -1115,7 +1118,7 @@ function kit() {
     takenCharge: m(R.tacTakenCharge), takenHold: m(R.tacTakenHold), takenVolley: m(R.tacTakenVolley),
     triTakeWin: m(R.tacTriTakeWin), triTakeLose: m(R.tacTriTakeLose),
     volleyHold: m(R.tacVolleyHold), volleyCharge: m(R.tacVolleyCharge),
-    height: m(R.tacHeight), ford: m(R.tacFordCharge), counterCut: m(R.tacCounterCut), kindUp: m(R.counterUp), kindDown: m(R.counterDown), axeShield: m(R.axeShieldUp), pikeHorse: m(R.pikeHorseUp), pikeOther: m(R.pikeOtherMul), punchHold: m(R.tacPunchHoldTake), horseBows: m(R.tacFlank2), edge: F.edgeMulPermille, water: F.waterSpeedPermille, climb: F.highClimbPermille,
+    height: m(R.tacHeight), ford: m(R.tacFordCharge), counterCut: m(R.tacCounterCut), kindUp: m(R.counterUp), kindDown: m(R.counterDown), axeShield: m(R.axeShieldUp), pikeHorse: m(R.pikeHorseUp), pikeOther: m(R.pikeOtherMul), slingerShield: m(R.slingerShieldDown), slinger: m(R.slingerPower), scout: m(R.scoutPower), firebow: m(R.firebowPower), punchHold: m(R.tacPunchHoldTake), horseBows: m(R.tacFlank2), edge: F.edgeMulPermille, water: F.waterSpeedPermille, climb: F.highClimbPermille,
     meleeR2: sq(F.meleeRangeCells * F.unit), flankV: F.flankVCells * F.unit,
     /** 틱 나눔: 초당 백만분의 일 → 틱당 천분의 일 */
     perTickDen: MILLI * F.hz,
@@ -1145,6 +1148,7 @@ function hitPieces(s: FieldState, K: Kit): void {
       if (p.kind === 'moat' && (q.grp !== 'front' || !q.goal || q.order === ORD_HOLD || !clearLine(s.map,q,{u:clamp(q.u,loU,hiU),v:clamp(q.v,loV,hiV)}))) continue
       if (dist2(q.u, q.v, clamp(q.u, loU, hiU), clamp(q.v, loV, hiV)) <= K.meleeR2) men += q.kind === 'axe' ? mul(q.men, P.field.axePiecePermille) : q.men
     }
+    for (const q of s.squads) if (q.burn?.piece === p.id) men += mul(q.men, P.field.firebowPiecePermille) // 불화살 (fight 가 겨눈 것)
     for (const h of s.heroes) {
       if (h.breach === p.id && h.side !== p.owner && h.hp > 0 && !h.stun && dist2(h.u,h.v,clamp(h.u,loU,hiU),clamp(h.v,loV,hiV)) <= K.meleeR2) men += Math.max(1,h.mu)
     }
@@ -1199,10 +1203,33 @@ export function covered(s: FieldState, shooter: Point, t: Point & { readonly sid
 }
 /** 맞붙기 — 모든 대가 한꺼번에 치고 (순서에 안 따른다) 피해와 옆구리 맞음을 모았다가 한 번에 깎는다. 돌려주는 값: 편마다 칼날이 닿았나 (같이 닿기) */
 /** 활 q 가 거리² d 의 적 t 에 닿나 — 시험판(mvp)은 낮은 데서 높은 터 위로 쏘면 mvpBowUpReachPermille 만큼 짧다 */
-function inReach(s: FieldState, q: Squad, t: Point, d: number, volley = false): boolean {
+function inReach(s: FieldState, q: Squad, t: Point, d: number, volley = false, far = MILLI): boolean {
   if (groundAt(s.map, q.u, q.v) === G_RIVER) return false
-  const r = fieldBowDistance(s, q, t, volley)
+  const r = mul(fieldBowDistance(s, q, t, volley), far)
   return d <= r * r && woodClear(s.map, q, t)
+}
+/**
+ * 불화살병이 태울 것 — 닿는 거리(투석기는 firebowEngineReachPermille 배)의 적 투석기 먼저, 벽이 아직 안 뚫렸으면 가장 가까운 문·목책 (해자는 못 태운다).
+ * 사람이 적·자리를 찍어 주었거나 칼날 든 적이 가까우면 여느 활처럼 사람만 쏜다.
+ */
+function burnTarget(s: FieldState, q: Squad): Squad['burn'] {
+  if (q.men <= 0 || q.sleep > 0 || q.flee === 1 || q.foe >= 0 || q.hunt || q.order === ORD_VOLLEY || q.order === ORD_DIRECT) return undefined
+  if (nearestFoe(s, q, (t, d) => t.grp !== 'bows' && t.flee === 0 && d <= sq(P.field.bowsBackoffCells * P.field.unit))) return undefined
+  let best: Squad['burn'], bd = 0
+  for (const e of s.engines ?? []) {
+    const d = dist2(q.u, q.v, e.u, e.v)
+    if (e.side !== q.side && e.crew > 0 && (best === undefined || d < bd) && inReach(s, q, e, d, false, P.field.firebowEngineReachPermille)) { best = { u: e.u, v: e.v, piece: -1, engine: e.id }; bd = d }
+  }
+  if (best) return best
+  if (s.map.pieces.some(p => p.owner !== q.side && p.kind !== 'moat' && p.hp <= 0)) return undefined
+  const unit = P.field.unit
+  for (const p of s.map.pieces) {
+    if (p.owner === q.side || p.kind === 'moat' || p.hp <= 0 || p.open) continue
+    const at = { u: clamp(q.u, p.u0 * unit, p.u1 * unit - 1), v: clamp(q.v, p.v0 * unit, p.v1 * unit - 1) }
+    const d = dist2(q.u, q.v, at.u, at.v)
+    if ((best === undefined || d < bd) && inReach(s, q, at, d)) { best = { ...at, piece: p.id, engine: -1 }; bd = d }
+  }
+  return best
 }
 /** A garrison's called shot uses the same sight, cover and elevation limits as a player's. */
 export function canVolleyAt(s: FieldState, bow: Squad, target: Squad): boolean {
@@ -1324,7 +1351,7 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     if (beatsKind(q.kind, e.kind)) counterShock(s, e, 'melee')
   }
   // 활의 닿는 거리 (화면이 읽는 칸 · 높은 터 위면 bowHighReachPermille 배)
-  for (const q of s.squads) if (q.grp === 'bows') q.reach = bowDistance(elevationAt(s.map.cells, s.map.w, q.u, q.v, s.map.tableland), 0, s.mvp === 1, s.season === 1, false)
+  for (const q of s.squads) if (q.grp === 'bows') q.reach = kindReach(q.kind, bowDistance(elevationAt(s.map.cells, s.map.w, q.u, q.v, s.map.tableland), 0, s.mvp === 1, s.season === 1, false))
   // 겨눔 — 사거리 안의 가장 가까운 적 (도망치는 대는 안 친다)
   const aim = new Array<number>(n).fill(-1)
   for (const q of s.squads) {
@@ -1369,6 +1396,13 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     q.onHero = h && h.stun <= 0 && h.dash <= 0 && (q.hunt === 1 || (q.grp === 'bows' && aim[q.id]! < 0)) && hitsHero(s, q, h) ? 1 : undefined
     if (q.onHero && q.grp === 'bows') aim[q.id] = -1
   }
+  // 불화살병 — 사람을 쏘면서, 나무로 된 것이 닿으면 그것도 태운다 (깎는 셈은 hitPieces · engineStrike).
+  // 나무만 태우게 하면 그동안 적 활에 거저 맞아 목책 앞에서 활보다 못했다 (봇 40판 0% · 활 55% · 12-25)
+  for (const q of s.squads) {
+    if (q.kind !== 'firebow') continue
+    const b = burnTarget(s, q)
+    if (b) q.burn = b; else if (q.burn) delete q.burn
+  }
   // 맞물림 상한 (52 §1-2) — 한 적 대를 칼날로 치는 대는 foeCapPerSquad 까지 (맞물린 대 → 몸이 가까운 차례 → 시작 자리) · 남는 대는 기다린다
   capMelee(s, aim)
   for (const q of s.squads) {
@@ -1377,6 +1411,7 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     if (q.grp !== 'bows') contact[q.side] = true
     let v = mul(q.men * P.field.powerPerSec, K.grp[q.grp])
     if (q.kind === 'militia') v = mul(v, P.field.militiaPowerPermille)
+    else if (q.kind === 'slinger' || q.kind === 'scout' || q.kind === 'firebow') v = mul(v, K[q.kind])
     if (q.grp === 'front') v = mul(v, q.stance === STANCE_CHARGE && groundAt(s.map, q.u, q.v) !== G_RIVER ? K.charge : q.stance === STANCE_HOLD ? K.hold : q.stance === STANCE_OPEN ? K.open : MILLI)
     if (q.grp === 'bows' && openFront[q.side]) v = mul(v, K.openVolley)
     if (q.grp === 'bows' && groundAt(s.map, q.u, q.v) === G_HIGH) v = mul(v, K.height)
@@ -1402,7 +1437,8 @@ function fight(s: FieldState, K: Kit): [boolean, boolean] {
     if (e.grp === 'bows') v = mul(v, K.takenVolley)
     // 맞쏘기 명령 — 우리 활을 쏘는 적 활은 그 세기가 tacCounterCut 으로 꺾인다
     if (q.grp === 'bows' && e.grp === 'bows' && e.cmd === CMD_COUNTER && aim[e.id] === q.id) v = mul(v, K.counterCut)
-    if (q.grp === 'bows' && wallCover(s,q,e)) v = mul(v,P.field.fortCoverPermille)
+    // 불화살은 나무 벽이 못 막아 준다 (벽째 탄다)
+    if (q.grp === 'bows' && q.kind !== 'firebow' && wallCover(s,q,e)) v = mul(v,P.field.fortCoverPermille)
     if ((q.wet ?? 0) > 0 && !inWater(s, q)) v = mul(v, P.field.riverRecoverAttack)
     if (groundAt(s.map, e.u, e.v) === G_RIVER) v = mul(v, P.field.riverTakenPermille)
     const gq = groundAt(s.map, q.u, q.v)
@@ -1651,7 +1687,7 @@ function judgeTime(s: FieldState): void {
 /** 편의 행군 걸음 (단위/초) — 산 대 가운데 가장 느린 무리의 걸음 (칼날이 닿기 전에는 맡긴 대가 이 걸음으로 같이 간다 · 44 §2-5) */
 function marchSpeed(s: FieldState, side: 0 | 1): number {
   let sp = Infinity
-  for (const q of s.squads) if (q.side === side && q.men > 0) sp = Math.min(sp, speedPerSec(q.grp))
+  for (const q of s.squads) if (q.side === side && q.men > 0) sp = Math.min(sp, squadSpeed(q))
   return sp
 }
 
@@ -1738,7 +1774,7 @@ export function stepField(s: FieldState, inputs: readonly FieldInput[] = NO_INPU
     // 같이 닿기 — 맡긴 대는 제 편 칼날이 닿기 전까지 가장 느린 무리 걸음으로 간다 (기병 혼자 먼저 닿지 않게 · 「적을 쳐라」를 받은 대는 제 걸음)
     // 장수를 따르는 편은 진 자리로 제 걸음 · 돌격·옆치기 들이침은 달리고 무너진 대는 도망친다 (army.ts runMul)
     const fol = follows(s, q.side)
-    const base = q.manual === 0 && q.foe < 0 && !q.hunt && !fol && !contact[q.side] ? Math.min(speedPerSec(q.grp), march[q.side]!) : speedPerSec(q.grp)
+    const base = q.manual === 0 && q.foe < 0 && !q.hunt && !fol && !contact[q.side] ? Math.min(squadSpeed(q), march[q.side]!) : squadSpeed(q)
     const rm = inWater(s,q) || (q.wet??0)>0 ? MILLI : fol || mvpRider(s, q) ? runMul(s, q) : MILLI
     run[q.id] = rm > MILLI
     const raw = s.map.river ? riverMoveGoal(s, q, detour(s, q, q.goal)) : q.goal
@@ -1924,9 +1960,11 @@ function runImpacts(s: FieldState, dmg: number[], hits: number[][], perTickDen: 
     // 군대 편성 기병 자리 — 빨라진 만큼 뚫을 때 더 세게 들이받는다 (속도 배수 그대로)
     const kill = !blocked && q.grp === 'horse' && s.formation?.[q.side] ? mul(kill1, s.formation[q.side]!.horseSpeed) : kill1
     if (kill > 0) {
+      // 척후의 들이침은 가볍다 (사람 하나의 세기만큼)
+      const own = !blocked && q.kind === 'scout' ? m(P.realm.scoutPower) : MILLI
       const hurt = blocked ? q : e, by = blocked ? e : q
       // 기병이 뚫으면 들이받은 기병 수만큼 쓸어 간다 (맞은 대의 impactMaxSharePermille 까지) · 나머지는 두 대 가운데 작은 쪽 기준
-      const extra = (!blocked && q.grp === 'horse' ? Math.min(q.men * kill, e.men * P.field.impactMaxSharePermille) : Math.min(q.men, e.men) * kill) * perTickDen
+      const extra = (!blocked && q.grp === 'horse' ? Math.min(mul(q.men * kill, own), e.men * P.field.impactMaxSharePermille) : Math.min(q.men, e.men) * kill) * perTickDen
       dmg[hurt.id]! += extra
       hits[hurt.id]!.push(by.id, LOSS_IMPACT, extra)
     }
@@ -2203,7 +2241,7 @@ const centerOut = (n: number): number[] => Array.from({ length: n }, (_, i) => i
 /**
  * 무리의 대 n 개를 병종으로 가른다 (C2 병종 묶음) — 병종별 사람 수(LiveSide.kinds · 없거나 합이 안 맞으면 앞줄 방패·창 반반 · 활 4분의 3 활 · 4분의 1 쇠뇌).
  * 몫이 8분의 1 을 넘는 병종은 대 하나 이상 · 그 아래 병종의 사람은 가장 큰 병종에 붙인다.
- * 줄 자리: 앞줄은 방패가 가운데 · 창과 도끼가 그 옆 · 긴 창이 끝 / 활 줄은 활이 가운데 · 쇠뇌가 끝 (돌려주는 배열의 차례 = 시작 줄의 차례).
+ * 줄 자리: 앞줄은 방패가 가운데 · 창과 도끼가 그 옆 · 긴 창이 끝 / 활 줄은 활이 가운데 · 쇠뇌 · 돌팔매 · 불화살이 끝 / 말은 기병이 가운데 · 척후가 끝 (돌려주는 배열의 차례 = 시작 줄의 차례).
  */
 export function groupKinds(ls: LiveSetup['sides'][number], grp: Grp, n: number, line: number = LINE_WINGS): Array<{ kind: UnitKind; men: number }> {
   const men = ls.men[grp]
@@ -2211,11 +2249,11 @@ export function groupKinds(ls: LiveSetup['sides'][number], grp: Grp, n: number, 
   // 병종이 없으면 진이 앞줄을 정한다 (52 §6-1) — 방패 벽 = 방패 4분의 3(가운데) · 창 쐐기 = 창 4분의 3(가운데) · 넓은 날개 = 반반
   const wedge = grp === 'front' && line === LINE_WEDGE && ls.kinds === undefined
   // 장정(militia · 실험실)은 앞줄 맨 끝 차례 (병종을 받을 때만 · 없으면 0)
-  const order: UnitKind[] = grp === 'front' ? (wedge ? ['spear', 'shield', 'axe', 'pike', 'militia'] : ['shield', 'spear', 'axe', 'pike', 'militia']) : grp === 'bows' ? ['bow', 'crossbow'] : ['horse']
+  const order: UnitKind[] = grp === 'front' ? (wedge ? ['spear', 'shield', 'axe', 'pike', 'militia'] : ['shield', 'spear', 'axe', 'pike', 'militia']) : grp === 'bows' ? ['bow', 'crossbow', 'slinger', 'firebow'] : ['horse', 'scout']
   let want = order.map(k => Math.max(0, ls.kinds?.[k] ?? 0))
   if (want.reduce((a, b) => a + b, 0) !== men) {
     const big = ls.kinds === undefined && line !== LINE_WINGS ? men - idiv(men, 4) : idiv(men, 2)
-    want = grp === 'front' ? [big, men - big, 0, 0, 0] : grp === 'bows' ? [men - idiv(men, 4), idiv(men, 4)] : [men]
+    want = grp === 'front' ? [big, men - big, 0, 0, 0] : grp === 'bows' ? [men - idiv(men, 4), idiv(men, 4), 0, 0] : [men, 0]
   }
   // 8분의 1 아래 병종은 가장 큰 병종에 붙인다
   const big = want.indexOf(Math.max(...want))
@@ -2243,6 +2281,7 @@ export const beatsKind = (a: string, b: string): boolean => (KIND_BEATS[a as Uni
 function kindMul(K: Kit, a: string, b: string): number {
   if (a === 'axe' && b === 'shield') return K.axeShield // 도끼는 방패를 쪼갠다 (본편 battle.pairMul 과 같은 값)
   if (a === 'pike' && b === 'horse') return K.pikeHorse // 장창병은 기병 막기 전담 (위와 같다)
+  if (a === 'slinger' && b === 'shield') return K.slingerShield // 돌은 방패와 갑옷을 못 뚫는다 (위와 같다)
   const v = beatsKind(a, b) ? K.kindUp : beatsKind(b, a) ? K.kindDown : MILLI
   return a === 'pike' && b !== 'pike' ? mul(v, K.pikeOther) : v
 }

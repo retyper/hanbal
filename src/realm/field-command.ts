@@ -88,7 +88,7 @@ export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta
       const officers = k === 'boat' ? [] : (relief.heroes ?? []).flatMap(h => officerTroops(h, k as UnitKind))
       waves.push({side,kind:k === 'boat' ? 'spear' : k as UnitKind,men:n,sec:relief.at*P.field.timeSec,callSec:0,edge:1,
         ...(officers.length ? {officers} : {}),
-        ...(!ground.water && side === 0 && kinds.length === 1 && k === 'horse' ? {rescue:true} : {})})
+        ...(!ground.water && side === 0 && kinds.length === 1 && KIND_GRP[k as UnitKind] === 'horse' ? {rescue:true} : {})})
     }
   }
   const engines: [number, number] = a.player ? [enginesOf(a.mix), enginesOf(d.mix)] : [enginesOf(d.mix), enginesOf(a.mix)]

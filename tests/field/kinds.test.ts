@@ -3,9 +3,11 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createField, groupKinds, stepField } from '../../src/field/sim.ts'
-import { plainSetup } from '../../src/field/scenario.ts'
-import { KIND_BEATS, KIND_GRP, OP_BREACH, UNIT_KINDS, type LiveSetup, type UnitKind } from '../../src/field/types.ts'
+import { LAB_DEFAULT, labSetup, plainSetup } from '../../src/field/scenario.ts'
+import { KIND_BEATS, KIND_GRP, OP_BREACH, UNIT_KINDS, type FieldState, type LiveSetup, type Squad, type UnitKind } from '../../src/field/types.ts'
 import { P } from '../../src/tune/params.ts'
+import { kindReach } from '../../src/field/bowRange.ts'
+import { hashField } from '../../src/field/state.ts'
 import { fortMap } from '../../src/field/map.ts'
 import { U, keepOnly } from './kit.ts'
 
@@ -62,10 +64,10 @@ test('도끼병은 앞줄에 선다 · 방패 곁, 긴 창 안쪽', () => {
   assert.ok(['axe', 'spear', 'shield'].includes(parts[1]!.kind) && ['axe', 'spear', 'shield'].includes(parts[2]!.kind))
 })
 
-/** 두 대만 세운 판 — 치는 대가 sec 초 동안 깎은 체력 */
-function duelLoss(mine: UnitKind, foe: UnitKind, stance = 2, foeStance = 2, sec = 8): { dealt: number; taken: number } {
+/** 두 대만 두 칸 떨어져 마주 선 판 */
+function duel(mine: UnitKind, foe: UnitKind, stance = 2, foeStance = 2): FieldState {
   const base = plainSetup(1, 1200)
-  const kinds = (k: UnitKind) => ({ spear: 0, bow: 300, horse: 300, [k]: KIND_GRP[k] === 'front' ? 600 : 300 })
+  const kinds = (k: UnitKind) => ({ spear: 0, bow: KIND_GRP[k] === 'bows' ? 0 : 300, horse: KIND_GRP[k] === 'horse' ? 0 : 300, [k]: KIND_GRP[k] === 'front' ? 600 : 300 })
   const men = { front: 600, bows: 300, horse: 300 }
   const side = (i: 0 | 1, k: UnitKind) => ({ ...base.sides[i], men, kinds: KIND_GRP[k] === 'front' ? kinds(k) : { ...kinds(k), spear: 600 } })
   const s = createField({ ...base, sides: [side(0, mine), side(1, foe)] })
@@ -73,6 +75,11 @@ function duelLoss(mine: UnitKind, foe: UnitKind, stance = 2, foeStance = 2, sec 
   s.squads = [a, b]; s.squads.forEach((q, i) => { q.id = i; q.lock = -1; q.target = -1 }); s.heroes = []
   Object.assign(a, { u: U(50), v: U(20), manual: 1, goal: null, stance, men: 150, menMax: 150, hp: 150000 })
   Object.assign(b, { u: U(52), v: U(20), manual: 1, goal: null, stance: foeStance, men: 150, menMax: 150, hp: 150000 })
+  return s
+}
+/** 그 판에서 치는 대가 sec 초 동안 깎은 체력 */
+function duelLoss(mine: UnitKind, foe: UnitKind, stance = 2, foeStance = 2, sec = 8): { dealt: number; taken: number } {
+  const s = duel(mine, foe, stance, foeStance), [a, b] = s.squads as [Squad, Squad]
   for (let i = 0; i < sec * P.field.hz && s.end === null; i++) stepField(s)
   return { dealt: 150000 - b.hp, taken: 150000 - a.hp }
 }
@@ -114,4 +121,84 @@ test('장창병은 기병을 창병보다 세게 치고, 다른 상대는 창병
     const pike = duelLoss('pike', k), spear = duelLoss('spear', k)
     assert.ok(pike.dealt < spear.dealt * 0.97, `${k}: 장창 ${pike.dealt} · 창 ${spear.dealt}`)
   }
+})
+
+test('돌팔매병은 활보다 가까이서만 닿고, 방패병에게 활보다 크게 약하다 (12-25)', () => {
+  assert.equal(kindReach('slinger', 1000), P.field.slingerReachPermille)
+  assert.equal(kindReach('bow', 1000), 1000)
+  assert.equal(kindReach('firebow', 1000), 1000)
+  /** 거리 cells 칸 밖의 상대에게 4초 동안 준 피해 */
+  const shot = (mine: UnitKind, foe: UnitKind, cells: number): number => {
+    const s = duel(mine, foe)
+    Object.assign(s.squads[1]!, { u: U(50 + cells) })
+    for (let i = 0; i < 4 * P.field.hz && s.end === null; i++) stepField(s)
+    return 150000 - s.squads[1]!.hp
+  }
+  const far = Math.trunc(P.field.bowRangeCells * P.field.slingerReachPermille / 1000) + 2
+  assert.ok(shot('bow', 'spear', far) > 0, '활은 닿는다')
+  assert.equal(shot('slinger', 'spear', far), 0, '돌은 안 닿는다')
+  const near = far - 5
+  assert.ok(shot('slinger', 'spear', near) > 0)
+  assert.ok(shot('slinger', 'shield', near) / shot('slinger', 'spear', near) < shot('bow', 'shield', near) / shot('bow', 'spear', near))
+})
+
+test('척후는 기병보다 빠르고, 붙으면 기병보다 약하다', () => {
+  const run = (kind: UnitKind): number => {
+    const s = duel(kind, 'bow')
+    Object.assign(s.squads[1]!, { u: U(95) })
+    const q = s.squads[0]!
+    Object.assign(q, { goal: { u: U(80), v: U(20) }, foe: -1 })
+    for (let i = 0; i < 2 * P.field.hz; i++) stepField(s)
+    return q.u - U(50)
+  }
+  const scout = run('scout'), horse = run('horse')
+  assert.ok(horse > 0)
+  assert.ok(Math.abs(scout / horse - P.field.scoutSpeedPermille / 1000) < .15, `척후 ${scout} · 기병 ${horse}`)
+  assert.ok(duelLoss('scout', 'axe').dealt < duelLoss('horse', 'axe').dealt)
+  assert.ok(duelLoss('scout', 'horse').taken > duelLoss('scout', 'horse').dealt)
+})
+
+test('불화살병은 멀리서 문과 목책을 태우고 투석기 사람을 쓰러뜨린다 · 활은 못 한다', () => {
+  const cut = (kind: UnitKind): number => {
+    const s = createField({ ...plainSetup(5, 1200, false, fortMap(1, true, true)), mvp: true })
+    const gate = s.map.pieces.find(p => p.kind === 'gate')!
+    const q = s.squads.find(q => q.side === 0 && q.grp === 'bows')!, e = s.squads.find(q => q.side === 1)!
+    keepOnly(s, [q, e])
+    q.kind = kind
+    Object.assign(e, { manual: 1, goal: null, u: U(150), v: U(55) })
+    Object.assign(q, { manual: 1, goal: null, u: U(gate.u0 - 8), v: U(gate.v0 + 2) })
+    const hp = s.map.pieces.reduce((n, p) => n + p.hp, 0)
+    for (let i = 0; i < 60; i++) stepField(s)
+    return hp - s.map.pieces.reduce((n, p) => n + p.hp, 0)
+  }
+  assert.equal(cut('bow'), 0)
+  assert.ok(cut('firebow') > 0)
+  const crew = (kind: UnitKind, cells = 8): number => {
+    const s = createField(labSetup({ ...LAB_DEFAULT, map: 'stake', foe: 1000, spread: 0, engines: [1, 0] }, 5))
+    const q = s.squads.find(q => q.side === 1 && q.grp === 'bows')!, a = s.squads.find(q => q.side === 0)!, e = s.engines![0]!
+    keepOnly(s, [a, q])
+    q.kind = kind
+    Object.assign(a, { manual: 1, goal: null, u: U(3), v: U(3) })
+    Object.assign(q, { manual: 1, goal: null, u: e.u + U(cells), v: e.v })
+    const c0 = e.crew
+    for (let i = 0; i < 6 * P.field.hz && s.end === null && e.crew > 0; i++) stepField(s)
+    return c0 - e.crew
+  }
+  assert.equal(crew('bow'), 0)
+  assert.ok(crew('firebow') > 0)
+  // 투석기는 활 사거리 밖에 서도 불화살은 닿는다
+  assert.ok(crew('firebow', P.field.bowRangeCells + 6) > 0)
+})
+
+test('새 병종 셋이 섞인 판도 같은 시드면 끝까지 같다 (A1)', () => {
+  const run = (): string => {
+    const base = plainSetup(9, 1200)
+    const kinds = { spear: 300, shield: 300, slinger: 150, firebow: 150, scout: 300 }, men = { front: 600, bows: 300, horse: 300 }
+    const s = createField({ ...base, sides: [{ ...base.sides[0], men, kinds }, { ...base.sides[1], men, kinds }] })
+    for (const k of ['slinger', 'firebow', 'scout']) assert.ok(s.squads.some(q => q.kind === k), k)
+    while (s.end === null) stepField(s)
+    for (const q of s.squads) assert.ok(Number.isInteger(q.hp) && Number.isInteger(q.u) && Number.isInteger(q.v))
+    return `${s.tick}:${s.winner}:${hashField(s)}`
+  }
+  assert.equal(run(), run())
 })

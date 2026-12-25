@@ -72,7 +72,10 @@ export function bowDistance(from: number, to: number, mvp: boolean, rain: boolea
   return volley ? volleyDistance(reach) : reach
 }
 
-export function fieldBowDistance(s: FieldState, from: Point, to: Point, volley = false): number {
+/** 병종마다의 닿는 거리 — 돌팔매병은 활보다 짧다 (지형·날씨 배수를 다 곱한 뒤에) */
+export const kindReach = (kind: string | undefined, reach: number): number => kind === 'slinger' ? idiv(reach * P.field.slingerReachPermille, 1000) : reach
+
+export function fieldBowDistance(s: FieldState, from: Point & { readonly kind?: string }, to: Point, volley = false): number {
   const { cells, w } = s.map
-  return bowDistance(elevationAt(cells, w, from.u, from.v, s.map.tableland), elevationAt(cells, w, to.u, to.v, s.map.tableland), s.mvp === 1, s.season === 1, volley)
+  return kindReach(from.kind, bowDistance(elevationAt(cells, w, from.u, from.v, s.map.tableland), elevationAt(cells, w, to.u, to.v, s.map.tableland), s.mvp === 1, s.season === 1, volley))
 }

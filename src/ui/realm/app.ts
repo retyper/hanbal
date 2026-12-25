@@ -3685,6 +3685,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (lock !== null) return tr('uw.needWork', { w: needName(lock, u) })
     if (u === 'axe') return tr('uw.axe')
     if (u === 'catapult') return realm !== null && catapultRoom(plan(), me()) <= 0 ? tr('uw.catapultFull') : tr('uw.catapult')
+    if (u === 'firebow' && realm !== null && goodOf(stockOf(plan(), me()), 'wood') < P.realm.firebowWood) return tr('uw.firebow')
+    if (u === 'scout' && realm !== null && goodOf(stockOf(plan(), me()), 'horse') < P.realm.scoutHorse) return tr('uw.horse')
     if (u === 'pike' && realm !== null && goodOf(stockOf(plan(), me()), 'wood') < P.realm.pikeWood) return tr('uw.pike')
     return u === 'horse' ? tr('uw.horse') : u === 'boat' ? tr('uw.boat') : u === 'crossbow' ? tr('uw.crossbow') : tr('uw.none')
   }
@@ -3713,7 +3715,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   const axeShort = (): 'wood' | 'iron' => { const s = stockOf(plan(), me()); return goodOf(s, 'wood') * P.realm.axeIron <= s.iron * P.realm.axeWood ? 'wood' : 'iron' }
   /** 「최대 n」을 막는 것 — 그림 한 칸 · 누르면 한 줄 (위원회 11-04 UX ⑫) */
   const limWhyHtml = (w: 'season' | 'cap' | 'grain' | 'goods', u: UnitKind): string => {
-    const [ic, why] = w === 'grain' ? [GOOD_ICON.grain, tr('lw.grain')] : w === 'cap' ? ['unit-spear', tr('lw.cap')] : w === 'goods' ? [u === 'horse' ? GOOD_ICON.horse : u === 'boat' || u === 'pike' || (u === 'axe' && axeShort() === 'wood') ? GOOD_ICON.wood : GOOD_ICON.iron, unitWhy(u)] : ['settle-farm-village', tr('lw.season')]
+    const [ic, why] = w === 'grain' ? [GOOD_ICON.grain, tr('lw.grain')] : w === 'cap' ? ['unit-spear', tr('lw.cap')] : w === 'goods' ? [u === 'horse' || u === 'scout' ? GOOD_ICON.horse : u === 'boat' || u === 'pike' || u === 'firebow' || (u === 'axe' && axeShort() === 'wood') ? GOOD_ICON.wood : GOOD_ICON.iron, unitWhy(u)] : ['settle-farm-village', tr('lw.season')]
     return `<button class="limwhy" data-act="busy"${noBtn(why)}>${icon(ic, 'cgi')}</button>`
   }
   function draftCard(r: Realm, id: string, big: boolean): string {
@@ -3754,7 +3756,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
             h += `<button class="lk" ${here ? `data-act="town-in" data-what="${wk}"` : `data-act="dunit" data-unit="${u}"${noBtn(unitWhy(u, n.id))}`} data-node="${n.id}"><img src="${ART}icon/${UNIT_ICON[u]}.png" alt=""><b>${UNIT_NAME[u]}</b><small>${icon(WORKS[wk].icon, 'dlk')}${tr('dc.needWork', { w: built !== null ? needName(wk, u) : WORKS[wk].name })}</small></button>`
             continue
           }
-          h += `<button class="${u === unit ? 'on' : ''}" data-act="dunit" data-node="${n.id}" data-unit="${u}"${ul <= 0 ? noBtn(unitWhy(u, n.id)) : ''}><img src="${ART}icon/${UNIT_ICON[u]}.png" alt=""><b>${UNIT_NAME[u]}</b><small>${ul > 0 ? (u === 'catapult' ? tr('dc.upToEngines', { n: Math.floor(ul / catapultCrew()) }) : tr('dc.upTo', { n: ul })) : u === 'horse' ? tr('dc.noHorse') : u === 'boat' ? tr('dc.noWood') : u === 'crossbow' ? tr('dc.frameFull') : tr('dc.cant')}</small></button>`
+          h += `<button class="${u === unit ? 'on' : ''}" data-act="dunit" data-node="${n.id}" data-unit="${u}"${ul <= 0 ? noBtn(unitWhy(u, n.id)) : ''}><img src="${ART}icon/${UNIT_ICON[u]}.png" alt=""><b>${UNIT_NAME[u]}</b><small>${ul > 0 ? (u === 'catapult' ? tr('dc.upToEngines', { n: Math.floor(ul / catapultCrew()) }) : tr('dc.upTo', { n: ul })) : u === 'horse' || u === 'scout' ? tr('dc.noHorse') : u === 'boat' || u === 'firebow' ? tr('dc.noWood') : u === 'crossbow' ? tr('dc.frameFull') : tr('dc.cant')}</small></button>`
         }
         h += `</div>`
       } else {
@@ -3766,7 +3768,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         h += `</div>`
       }
       // 채비 값 — 덩이쇠(변한)는 쌓인 쇠·모자란 곡식 몫을 쇠로 낸다 (economy.draftPay · 계획판 위에서) · 쇠는 값 칩에 보인다
-      const dp = draftPay(plan(), me(), Math.max(0, want))
+      const dp = draftPay(plan(), me(), Math.max(0, want), 0, unit)
       const nd = draftNeeds(unit, Math.max(1, want), r, me())
       if (unit === 'crossbow') h += `<p class="mute">${lim > 0 ? `${costHtml({ iron: nd.iron })} ${tx(tr('dc.xbowOnly'))}` : tx(tr('dc.xbowNone'))}</p>`
       if (unit === 'horse') h += `<p class="mute">${lim > 0 ? costHtml({ horse: nd.horse }) : tr('dc.horseNone')}</p>`
@@ -3775,6 +3777,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (unit === 'catapult') h += `<p class="mute">${lim > 0 ? `${costHtml({ wood: nd.wood, iron: nd.iron })} ` : ''}${tx(tr('ud.catapult'))}</p>`
       if (unit === 'pike') h += `<p class="mute">${lim > 0 && nd.wood > 0 ? `${costHtml({ wood: nd.wood })} ` : ''}${tx(tr('ud.pike'))}</p>`
       if (unit === 'axe') h += `<p class="mute">${lim > 0 ? `${costHtml({ wood: nd.wood, iron: nd.iron })} ` : ''}${tx(tr('ud.axe'))}</p>`
+      if (unit === 'slinger') h += `<p class="mute">${tx(tr('ud.slinger'))}</p>`
+      if (unit === 'scout') h += `<p class="mute">${lim > 0 && nd.horse > 0 ? `${costHtml({ horse: nd.horse })} ` : ''}${tx(tr('ud.scout'))}</p>`
+      if (unit === 'firebow') h += `<p class="mute">${lim > 0 && nd.wood > 0 ? `${costHtml({ wood: nd.wood })} ` : ''}${tx(tr('ud.firebow'))}</p>`
       // 철을 더 들이면 처음부터 한 단계 좋은 무기 — 「쇠날창 장착」 한 마디 (형 10-27: "텍스트 너무 길지 않냐 · 쇠날창 장착 이런 식으로")
       const ic = want > 0 ? draftIronCost(r, me(), want, unit) : null
       if (ic !== null) h += `<label class="chk"><input type="checkbox" data-act="diron" data-node="${n.id}" ${draftIron[n.id] === true ? 'checked' : left().iron < ic.iron ? 'disabled' : ''}> ${tr('dc.equip', { gear: esc(GEAR_NAME[unit]?.[ic.to] ?? TIER_NAME[ic.to]), cost: costHtml({ iron: ic.iron }) })}</label>`
@@ -6761,6 +6766,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       + `${tr('help.seasons2')}</p>`
       + `<p>${tr('help.pioneer')}</p>`
       + `<p>${tr('help.people')}</p>`
+      + `<p>${tr('help.units')}</p>`
       + `<p>${tr('help.map', { turn })}</p>`
       + `<p>${tr('help.odds')}</p>`
       + `<p>${tr('help.sodo')}</p>`

@@ -9,12 +9,12 @@
 export type Grp = 'front' | 'bows' | 'horse'
 export const GRPS: readonly Grp[] = ['front', 'bows', 'horse']
 
-/** 본편 병종 (src/realm/battle.ts:12 UnitKind 에서 배를 뺀 여섯) + 장정(militia · 실험실의 농민군 · 앞줄 · 상성 없음 · 사기 낮음 · 값 싸고 약함) — 무리(grp)는 앞줄 = spear·pike·shield·militia·axe · 활 = bow·crossbow · 기병 = horse */
-export type UnitKind = 'spear' | 'pike' | 'shield' | 'bow' | 'crossbow' | 'horse' | 'militia' | 'axe'
-export const UNIT_KINDS: readonly UnitKind[] = ['spear', 'pike', 'shield', 'bow', 'crossbow', 'horse', 'militia', 'axe']
-export const KIND_GRP: Readonly<Record<UnitKind, Grp>> = { spear: 'front', pike: 'front', shield: 'front', bow: 'bows', crossbow: 'bows', horse: 'horse', militia: 'front', axe: 'front' }
+/** 본편 병종 (src/realm/battle.ts:12 UnitKind 에서 배를 뺀 여섯) + 장정(militia · 실험실의 농민군 · 앞줄 · 상성 없음 · 사기 낮음 · 값 싸고 약함) — 무리(grp)는 앞줄 = spear·pike·shield·militia·axe · 활 = bow·crossbow·slinger·firebow · 기병 = horse·scout */
+export type UnitKind = 'spear' | 'pike' | 'shield' | 'bow' | 'crossbow' | 'horse' | 'militia' | 'axe' | 'slinger' | 'scout' | 'firebow'
+export const UNIT_KINDS: readonly UnitKind[] = ['spear', 'pike', 'shield', 'bow', 'crossbow', 'horse', 'militia', 'axe', 'slinger', 'scout', 'firebow']
+export const KIND_GRP: Readonly<Record<UnitKind, Grp>> = { spear: 'front', pike: 'front', shield: 'front', bow: 'bows', crossbow: 'bows', horse: 'horse', militia: 'front', axe: 'front', slinger: 'bows', scout: 'horse', firebow: 'bows' }
 /** 본편 상성 표 (src/realm/battle.ts:69 BEATS 그대로 · 배 뺌) — 행이 이기는 병종 · 이기면 ×P.realm.counterUp · 지면 ×counterDown */
-export const KIND_BEATS: Readonly<Record<UnitKind, readonly UnitKind[]>> = { spear: ['horse', 'shield'], bow: ['spear', 'pike', 'axe'], pike: ['horse', 'shield'], shield: ['bow'], horse: ['bow', 'axe'], crossbow: ['shield'], militia: [], axe: ['shield'] }
+export const KIND_BEATS: Readonly<Record<UnitKind, readonly UnitKind[]>> = { spear: ['horse', 'shield', 'scout'], bow: ['spear', 'pike', 'axe'], pike: ['horse', 'shield', 'scout'], shield: ['bow', 'slinger', 'firebow'], horse: ['bow', 'axe', 'slinger', 'scout', 'firebow'], crossbow: ['shield'], militia: [], axe: ['shield'], slinger: ['spear', 'axe'], scout: ['bow', 'slinger', 'firebow'], firebow: ['spear', 'pike', 'axe'] }
 
 /** 입력의 g: 0 앞줄 · 1 활 · 2 기병 · 3 장수 · 4 아래 날개(시험판 ?mvp 만 · 그때 2 는 위 날개) */
 /** 0 앞줄 · 1 활 · 2 기병(시험판은 위 날개) · 3 장수 · 4 아래 날개(시험판) · 5 우리 원군(시험판 · 원군이 온 뒤 · 형 11-30 「원군은 따로 컨트롤」) */
@@ -137,6 +137,8 @@ export interface Squad {
   again?: number
   /** 짝 arrowHorse 를 가진 적의 화살에 마지막으로 맞은 틱 (그 짝이 없으면 안 적는다) */
   arrowAt?: number
+  /** 불화살병이 이번 틱에 태우는 것 — 목책·문(piece) 또는 투석기(engine)의 id 와 그 자리 (없으면 안 적는다) */
+  burn?: { readonly u: number; readonly v: number; readonly piece: number; readonly engine: number }
   /** 읽기용 · 이번 조준이 앞줄의 열린 틈을 지나는 직사 */
   direct?: 1 | undefined
   /** 읽기용 · 활에 적 근접병이 붙어 있다 (화살비·직사를 못 한다) */

@@ -23,7 +23,7 @@ import {
   allyFoe, bigTwo, canEscort, envoyOptions, favorOf, friendly, jointTargets, lentStep, nationPower, openAsks, pledgedNodes, powerRange, relationOf, tradeOffer,
 } from './diplomacy.ts'
 import {
-  armCost, buildCost, canBuild, canGuard, catapultCrew, deongiMen, deongiSplit, draftCost, draftLimit, draftNeeds, goodOf, goodsWorth, guardCost, hhOf, menOf, nextBuild, riteAllowed, riteCost, settleLimit, settleTargets, sonoeRoom, stockOf, unitLock, upkeepOf,
+  armCost, buildCost, canBuild, canGuard, catapultCrew, deongiMen, deongiSplit, draftCost, draftLimit, draftNeeds, goodOf, goodsWorth, guardCost, hhOf, menOf, nextBuild, riteAllowed, riteCost, settleLimit, settleTargets, sonoeRoom, stockOf, unitGrain, unitLock, upkeepOf,
   callLimit,
 } from './economy.ts'
 import { hasCustom } from './data/customs.ts'
@@ -41,7 +41,7 @@ import { beatenResting, warDeadRoom } from './rout.ts'
 import { freshSpared, graceOf, pursuing } from './grace.ts'
 import { callerOf, callerOrders } from './caller.ts'
 import { scoutCap } from './scouts.ts'
-import { BASE_MIX, mixOf, withAxes } from './data/armymix.ts'
+import { BASE_MIX, mixOf, withAxes, withFirebows, withScouts, withSlingers } from './data/armymix.ts'
 import type { Army, EnvoyAsk, Hero, Order, PlotOp, RNode, Realm, Why } from './types.ts'
 
 export type Brain = 'greedy' | 'cautious' | 'reckless' | 'random' | 'planner'
@@ -295,7 +295,11 @@ function drafts(r: Realm, faction: string): Order[] {
     k === 'horse' && R.horsePerRider > 0 ? Math.floor(horses / R.horsePerRider) : k === 'boat' && boatPer > 0 ? Math.floor(wood / boatPer)
       : k === 'crossbow' ? Math.max(0, Math.min(bolts, R.sonoeIron > 0 ? Math.floor(iron / R.sonoeIron) : Infinity))
         : k === 'pike' && R.pikeWood > 0 ? Math.floor(wood / R.pikeWood)
-          : k === 'axe' ? Math.max(0, Math.floor(Math.min(R.axeWood > 0 ? wood / R.axeWood : Infinity, R.axeIron > 0 ? iron / R.axeIron : Infinity))) : Infinity
+          : k === 'axe' ? Math.max(0, Math.floor(Math.min(R.axeWood > 0 ? wood / R.axeWood : Infinity, R.axeIron > 0 ? iron / R.axeIron : Infinity)))
+            : k === 'scout' && R.scoutHorse > 0 ? Math.floor(horses / R.scoutHorse)
+              : k === 'firebow' && R.firebowWood > 0 ? Math.max(0, Math.floor(wood / R.firebowWood))
+                // 돌팔매병은 곡식으로만 산다 (덩이쇠 나라도 · economy.draftPay)
+                : k === 'slinger' && R.draftGrain > 0 ? Math.max(0, Math.floor(spare / (R.draftGrain * unitGrain(k)))) : Infinity
   const have: Partial<Record<UnitKind, number>> = {}
   for (const a of Object.values(r.armies)) {
     if (a.faction !== faction) continue
@@ -324,7 +328,11 @@ function drafts(r: Realm, faction: string): Order[] {
     iron -= need.iron
     iStock -= need.iron
     // 곡식으로 못 낸 몫은 덩이쇠로 (economy.draftPay)
-    if (deongi) {
+    if (k === 'slinger') {
+      const g = draftCost(m, unitGrain(k)).grain
+      gStock -= g
+      spare -= g
+    } else if (deongi) {
       const sp = deongiSplit(gStock, iStock, m)
       const g = draftCost(sp.grainMen).grain
       gStock -= g
@@ -355,8 +363,13 @@ function drafts(r: Realm, faction: string): Order[] {
     // 여기서 뽑을 수 있는 병종만 — 말·배가 모자라 못 뽑는 몫은 남은 병종에 비대로 나눈다 (아니면 가장 작은 몫이 넘친다)
     // 건물이 여는 병종(장창 = 장정 마을)은 그 건물이 이 고을에 서 있을 때만 (economy.unitLock)
     // 도끼병 — 목수 마을이 그 단인 고을에서 넉넉히 뽑을 수 있을 때만 창 몫을 조금 돌린다 (아니면 비가 옛 그대로)
-    const axes = kinds.includes('axe') && unitLock(r, node, 'axe') === null && Math.min(n, goodsCap('axe'), draftLimit(r, faction, node, 'axe')) >= Math.min(n, R.aiDraftGoodsMin)
-    let ok = (axes ? withAxes(goal) : goal).filter(([k]) => kinds.includes(k) && (k !== 'pike' || pikeOk) && unitLock(r, node, k) === null && Math.min(n, goodsCap(k)) >= Math.min(n, R.aiDraftGoodsMin))
+    // 돌팔매병·불화살병(활 몫에서) · 척후(기병 몫에서)도 같은 조건
+    const can = (k: UnitKind): boolean => kinds.includes(k) && unitLock(r, node, k) === null && Math.min(n, goodsCap(k), draftLimit(r, faction, node, k)) >= Math.min(n, R.aiDraftGoodsMin)
+    let mix = can('axe') ? withAxes(goal) : goal
+    if (can('slinger')) mix = withSlingers(mix)
+    if (can('firebow')) mix = withFirebows(mix)
+    if (can('scout')) mix = withScouts(mix)
+    let ok = mix.filter(([k]) => kinds.includes(k) && (k !== 'pike' || pikeOk) && unitLock(r, node, k) === null && Math.min(n, goodsCap(k)) >= Math.min(n, R.aiDraftGoodsMin))
     // 쇠뇌 틀이 다 찼으면 쇠뇌 몫은 활로 돌린다 (쇠뇌는 활 몫에서 떼어 온 것 — armymix.mixOf) · 장정 마을이 없거나 남의 기병이 적으면 장창 몫은 창으로
     const xb = goal.find(([k]) => k === 'crossbow')
     if (xb !== undefined && !ok.some(([k]) => k === 'crossbow')) ok = ok.map(([k, w]) => [k, k === 'bow' ? w + xb[1] : w] as const)
@@ -803,7 +816,7 @@ function arms(r: Realm, faction: string): Order[] {
   return []
 }
 
-const ARM_ORDER: readonly UnitKind[] = ['bow', 'spear', 'shield', 'pike', 'horse', 'crossbow', 'boat', 'axe']
+const ARM_ORDER: readonly UnitKind[] = ['bow', 'spear', 'shield', 'pike', 'horse', 'crossbow', 'boat', 'axe', 'firebow', 'scout', 'slinger']
 
 
 /**
