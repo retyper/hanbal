@@ -263,12 +263,13 @@ export function forceOf(r: Realm, a: Army): Force {
 /** 수레바퀴모양 토기 — 이 군대를 이끄는 장수가 지녔으면 길이 이만큼 짧다 (relics.ts · 행군 명령과 길 고르기 화면이 함께 쓴다) */
 /**
  * 행군 단축 — 수레바퀴모양 토기(relics.ts) + 말 탄 군대 (형 11-05: "기병 부대는 이동 달도 짧아야 · 창원에서 대구까지 말 타면 하루" · 림월드 탈것).
- * 군대의 horseMarchShare 넘게가 기병이면 뭍길에서 horseMarchCut 달 덜 걸린다 — 섞인 군대는 느린 보병에 맞춰 간다 · 뱃길은 배가 정한다
+ * 군대의 horseMarchShare 넘게가 기병(척후도)이면 뭍길에서 horseMarchCut 달 덜 걸린다 (그만큼이 척후면 scoutMarchCut 달) — 섞인 군대는 느린 보병에 맞춰 간다 · 뱃길은 배가 정한다
  */
 export function marchCut(r: Realm, a: Army, ed?: REdge): number {
   const R = P.realm
   const men = Object.values(a.mix).reduce((s, n) => s + (n ?? 0), 0)
-  const horse = monthly(r) && ed?.kind !== 'sea' && men > 0 && (a.mix.horse ?? 0) / men >= R.horseMarchShare ? Math.round(R.horseMarchCut) : 0
+  const scouts = a.mix.scout ?? 0
+  const horse = monthly(r) && ed?.kind !== 'sea' && men > 0 && ((a.mix.horse ?? 0) + scouts) / men >= R.horseMarchShare ? Math.round(scouts / men >= R.horseMarchShare ? R.scoutMarchCut : R.horseMarchCut) : 0
   return relicSum(heroOf(r, a), 'march') + horse
 }
 
@@ -678,10 +679,13 @@ export function extendPlan(p: Realm, orders: readonly Order[]): void {
 export function draftable(node: RNode, r?: Realm, faction?: string): readonly UnitKind[] {
   const base: readonly UnitKind[] = node.kind === 'port' ? ['spear', 'bow', 'shield', 'horse', 'boat'] : ['spear', 'bow', 'shield', 'horse']
   if (r === undefined || faction === undefined) return base
-  // 말 장례(마한) — 말을 타지 않는다: 기병을 뽑지 못한다
-  const walk = hasCustom(r, faction, 'maljangrye') ? base.filter((u) => u !== 'horse') : base
-  // 건물이 여는 병종 (economy.UNIT_NEEDS) — 장창병은 장정 마을, 도끼병은 목수 마을 2단, 투석기는 대장간이 선 고을에서만 뽑힌다 (draftLimit 이 잠근다 · 화면은 잠긴 칸에 그 건물을 보인다)
-  const built: UnitKind[] = [...walk, ...(P.realm.pikeYard > 0 ? ['pike' as const] : []), ...(P.realm.axeLumberLv > 0 ? ['axe' as const] : []), ...(P.realm.catapultPerSmithy > 0 ? ['catapult' as const] : [])]
+  // 말 장례(마한) — 말을 타지 않는다: 기병과 척후를 뽑지 못한다
+  const afoot = hasCustom(r, faction, 'maljangrye')
+  const walk = afoot ? base.filter((u) => u !== 'horse') : base
+  // 건물이 여는 병종 (economy.UNIT_NEEDS) — 장창병·돌팔매병은 장정 마을, 도끼병은 목수 마을 2단, 척후는 말 목장 2단, 불화살병은 대장간 2단, 투석기는 대장간이 선 고을에서만 뽑힌다 (draftLimit 이 잠근다 · 화면은 잠긴 칸에 그 건물을 보인다)
+  const R = P.realm
+  const built: UnitKind[] = [...walk, ...(R.slingerYardLv > 0 ? ['slinger' as const] : []), ...(R.pikeYard > 0 ? ['pike' as const] : []), ...(R.axeLumberLv > 0 ? ['axe' as const] : []),
+    ...(R.scoutRanchLv > 0 && !afoot ? ['scout' as const] : []), ...(R.firebowSmithyLv > 0 ? ['firebow' as const] : []), ...(R.catapultPerSmithy > 0 ? ['catapult' as const] : [])]
   return hasCustom(r, faction, 'sonoe') ? [...built, 'crossbow'] : built
 }
 
@@ -699,7 +703,7 @@ function draftArmy(r: Realm, o: Extract<Order, { kind: 'draft' }>, lines: Report
   const ic = o.iron === true ? draftIronCost(r, o.faction, o.n, o.unit) : null
   const up = ic !== null && !ironhandAt(r, node.id) && stockOf(r, o.faction).iron - need.iron >= ic.iron ? ic : null
   // 채비 값 — 곡식, 덩이쇠(변한)는 몫을 쇠로 (쇠뇌·쇠 들리기에 쓸 쇠는 먼저 떼어 둔다 · data/customs.ts)
-  const pay = draftPay(r, o.faction, o.n, need.iron + (up?.iron ?? 0))
+  const pay = draftPay(r, o.faction, o.n, need.iron + (up?.iron ?? 0), o.unit)
   const ironFixed = pay.iron + need.iron
   if (ironFixed + (up?.iron ?? 0) > stockOf(r, o.faction).iron || pay.grain > Math.max(0, stockOf(r, o.faction).grain)) return
   const tier: Equip = ironhandAt(r, node.id) ? 'iron' : (up?.to ?? r.factions[o.faction]!.equip)

@@ -31,6 +31,10 @@
 
 ## 2. 일정 (거꾸로 · 날짜는 Steamworks 확인값)
 
+> **★ 12-25 바로잡음: 2027년 2월 넥스트 페스트는 취소됐다.** 다음은 **2027-06-14 ~ 06-21**, 등록 마감 04-25(조사가 Steamworks 쪽에서 읽은 값 · 등록 전에 다시 확인). 이미 출시한 게임은 못 나간다.
+> 근거: insider-gaming.com/steam-cancels-next-fest-february-2027 · invenglobal.com/articles/29291 · partner.steamgames.com/doc/marketing/upcoming_events/nextfest/june_2027
+> 아래 표의 01-10 · 02-22 두 줄은 죽은 줄이다. 형이 정할 것: **3월 출시 유지(축제 없이)** 또는 **7월 중순 출시(6월 축제 · 체험판은 2월 말~3월)**. 조사는 뒤쪽을 권한다. 자세한 것은 `docs/realm/market-study/20261225.md`.
+
 | 때 | 박자 | 하는 것 |
 |---|---|---|
 | **지금 ~ D** (4~8주 · 비공개) | 준비 | §3 작업 · §4 재고 12편 · 그릇(상점 페이지 꾸러미 · 디스코드) · **공개 업로드 없음** |

@@ -54,7 +54,7 @@ export const PRACTICE_GROUND: PracticeGround = { defender: 1, river: false, pali
 export type LabMap = 'site' | 'mix' | 'meet' | 'high' | 'cross' | 'river' | 'riverDef' | 'stake' | 'stakeDef' | 'moat' | 'moatDef' | 'fort' | 'fortDef' | 'riverFort' | 'riverFortDef' | 'ambushOk' | 'ambushBad'
 export const LAB_MAPS: readonly LabMap[] = ['mix', 'meet', 'high', 'cross', 'river', 'riverDef', 'stake', 'stakeDef', 'moat', 'moatDef', 'fort', 'fortDef', 'riverFort', 'riverFortDef', 'ambushOk', 'ambushBad', 'site']
 /** 실험실의 한 편 — 자리 1 가운데(앞줄 병종) · 2 뒷줄(활 병종) · 3·4 날개(기병 · 사람 수는 둘이 반씩) · 5 대장(장수) */
-export interface LabSide { front: { kind: 'spear' | 'pike' | 'shield' | 'axe' | 'militia'; men: number }; bows: { kind: 'bow' | 'crossbow'; men: number }; horse: number; /** 앞줄 가운데 방패병 수 (front.men 안에서 · 군대 편성 판이 쓴다 · 없으면 앞줄이 한 병종) */ shield?: number }
+export interface LabSide { front: { kind: 'spear' | 'pike' | 'shield' | 'axe' | 'militia'; men: number }; bows: { kind: 'bow' | 'crossbow' | 'slinger' | 'firebow'; men: number }; horse: number; /** 날개의 병종 (없으면 기병) */ horseKind?: 'horse' | 'scout'; /** 앞줄 가운데 방패병 수 (front.men 안에서 · 군대 편성 판이 쓴다 · 없으면 앞줄이 한 병종) */ shield?: number }
 /** 실험실 판 짜임 (기록에 그대로 남는다) — foe: 적 사람 수 배(천분율 · 짠 적 군에 곱한다) · spread: 그 배가 씨앗으로 흔들리는 폭(천분율) */
 export interface LabConfig { v: 1; map: LabMap; ground?: PracticeGround; rescue?: boolean; sides: [LabSide, LabSide]; tricks: boolean; foe: number; spread: number; seed: number; reinf: [LiveReinf | null, LiveReinf | null]; /** 높은 터: 적이 높은 곳을 지킴(참) / 거리가 닿으면 내려와 침(거짓) */ hillHold: boolean; /** 철 (없으면 기준 = 가을 · 들판은 개울 둘레와 소품이 바뀐다) */ season?: FieldSeason; /** 장수 짝 (편마다 · 없으면 짝 없음 = 옛 판 그대로) */ duo?: [DuoId | null, DuoId | null]; /** 군대 편성 (편마다 자리 넷의 장수 id · 없거나 다 비면 옛 판 그대로 · formation.ts) */ formation?: [FormPick | null, FormPick | null]; /** 투석기 수 (편마다 · 성을 치는 편만 쓴다) */ engines?: [number, number] }
 /** 묶음 단추 — 고른 군 · 보병 많은 군 · 기병 많은 군 · 수가 적은 군(800) · 장정 군(앞줄이 장정) */
@@ -123,14 +123,14 @@ export function labSetup(cfg: LabConfig, seed: number = cfg.seed): LiveSetup {
     const front = all > 0 ? Math.trunc(n * l.front.men / all) : 0, bows = all > 0 ? Math.trunc(n * l.bows.men / all) : 0, horse = Math.max(0, n - front - bows)
     // 앞줄에 방패병을 섞는다 (shield · 사람 수 배에 맞춰 줄인다)
     const sh = l.shield !== undefined && l.front.kind !== 'shield' && l.front.men > 0 ? Math.min(front, Math.trunc(front * l.shield / l.front.men)) : 0
-    return { ...base, form: 0, men: { front, bows, horse }, kinds: sh > 0 ? { shield: sh, [l.front.kind]: front - sh, [l.bows.kind]: bows, horse } : { [l.front.kind]: front, [l.bows.kind]: bows, horse } }
+    return { ...base, form: 0, men: { front, bows, horse }, kinds: sh > 0 ? { shield: sh, [l.front.kind]: front - sh, [l.bows.kind]: bows, [l.horseKind ?? 'horse']: horse } : { [l.front.kind]: front, [l.bows.kind]: bows, [l.horseKind ?? 'horse']: horse } }
   }
   const formed = (s: LiveSide, i: 0 | 1): LiveSide => { const f = cfg.formation?.[i] ? formationOf(cfg.formation[i]!).formation : null; return f === null ? s : { ...s, formation: f } }
   const setup: LiveSetup = { ...su, key: `lab:${cfg.map}:${seed}`, sides: [formed(side(su.sides[0], cfg.sides[0], 1000), 0), formed(side(su.sides[1], cfg.sides[1], k), 1)], mvp: true, mvpTricks: cfg.tricks, reinf: cfg.reinf ?? [null, null], ...(cfg.duo ? { duo: cfg.duo } : {}), ...(cfg.engines?.some(n => n > 0) ? { engines: cfg.engines } : {}), ...(cfg.map === 'high' && cfg.hillHold !== false ? { mvpHillHold: true } : {}), ...(cfg.season !== undefined ? { season: cfg.season } : {}) }
   if (cfg.rescue) {
     prepareCavalryRescue(setup)
     const { men } = setup.sides[0]
-    setup.sides[0].kinds = { [cfg.sides[0].front.kind]: men.front, [cfg.sides[0].bows.kind]: men.bows, horse: men.horse }
+    setup.sides[0].kinds = { [cfg.sides[0].front.kind]: men.front, [cfg.sides[0].bows.kind]: men.bows, [cfg.sides[0].horseKind ?? 'horse']: men.horse }
     setup.reinf = [setup.reinf?.[0] ?? null, cfg.reinf?.[1] ?? null]
   }
   return setup

@@ -7,7 +7,7 @@
 import { fieldView, toScreen, type Cam, type Viewport } from './viewCamera.ts'
 import { compactCombatMarks, reserveCombatMark } from './viewCombatMarks.ts'
 import { P } from '../tune/params.ts'
-import { bowDistance, elevationAt } from './bowRange.ts'
+import { bowDistance, elevationAt, kindReach } from './bowRange.ts'
 import { sideColors } from './viewLivery.ts'
 import { fieldFacing } from './viewRead.ts'
 import type { MoveTarget } from './sim.ts'
@@ -210,10 +210,10 @@ export interface VolleyPath { x0: number; y0: number; x1: number; y1: number }
 /** ok 닿는 땅 안(초록) · 아니면 붉은 고리와 X · path 가 있으면 활이 걸어갈 점선 */
 export interface Volley { x: number; y: number; r: number; ok: boolean; placed: boolean; frac: number; path?: VolleyPath | null }
 const VOLLEY_COLOR = '#7fe07a', VOLLEY_FAR = '#ff6a4a', VOLLEY_PLACED = '#cfe6ff'
-export interface Reach { x: number; y: number; height: number; mvp: boolean; rain: boolean; volley: boolean }
+export interface Reach { x: number; y: number; height: number; mvp: boolean; rain: boolean; volley: boolean; /** 병종 — 돌팔매병은 짧다 */ kind?: string }
 
 export function reachRadius(c: Reach, targetHeight: number): number {
-  return bowDistance(c.height, targetHeight, c.mvp, c.rain, c.volley) * P.field.cellPx / P.field.unit
+  return kindReach(c.kind, bowDistance(c.height, targetHeight, c.mvp, c.rain, c.volley)) * P.field.cellPx / P.field.unit
 }
 
 const samplesPerCell = 3
@@ -225,20 +225,21 @@ export function drawVolleyZone(ctx: CanvasRenderingContext2D, vp: Viewport, cam:
   if (!cs.length) return
   const f = P.field, step = f.cellPx / samplesPerCell, unit = f.unit
   const key = [rows, unit, f.cellPx, f.bowRangeCells, f.bowHighReachPermille, f.mvpBowHighReachPermille,
-    f.mvpBowUpReachPermille, f.mvpRainBowPermille, f.volleyReachPermille, f.mvpZoneEdgePx,
-    ...cs.flatMap(c => [c.x, c.y, c.height, +c.mvp, +c.rain, +c.volley])].join(',')
+    f.mvpBowUpReachPermille, f.mvpRainBowPermille, f.volleyReachPermille, f.slingerReachPermille, f.mvpZoneEdgePx,
+    ...cs.flatMap(c => [c.x, c.y, c.height, +c.mvp, +c.rain, +c.volley, c.kind === 'slinger' ? 1 : 0])].join(',')
   if (!zone || zone.cells !== cells || zone.key !== key) {
     const feather = f.cellPx / 2 + f.mvpZoneEdgePx * 2
     let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity
-    const profiles = new Map<number, Float32Array>()
+    const profiles = new Map<string, Float32Array>()
     const radii = cs.map(c => {
       const max = reachRadius(c, 0) + feather
       left = Math.min(left, c.x - max); right = Math.max(right, c.x + max)
       top = Math.min(top, c.y - max); bottom = Math.max(bottom, c.y + max)
-      let profile = profiles.get(c.height)
+      const pk = `${c.height}${c.kind === 'slinger' ? 's' : ''}`
+      let profile = profiles.get(pk)
       if (!profile) {
         profile = Float32Array.from({length: 1001}, (_, h) => reachRadius(c, h))
-        profiles.set(c.height, profile)
+        profiles.set(pk, profile)
       }
       return profile
     })

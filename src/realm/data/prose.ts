@@ -79,7 +79,7 @@ export function goodsLine(g: Partial<Record<Good, number>>): string {
 export const BUILD_NAME: Record<BuildWhat | TrapWhat, string> = { palisade: '목책', moat: '해자', earthwall: '흙성', pit: '함정 구덩이', caltrop: '마름쇠' }
 
 export const UNIT_NAME: Record<UnitKind, string> = {
-  spear: '창병', bow: '궁수', pike: '장창병', shield: '방패병', horse: '기병', crossbow: '쇠뇌병', boat: '수군', catapult: '투석기', axe: '도끼병',
+  spear: '창병', bow: '궁수', pike: '장창병', shield: '방패병', horse: '기병', crossbow: '쇠뇌병', boat: '수군', catapult: '투석기', axe: '도끼병', slinger: '돌팔매병', scout: '척후', firebow: '불화살병',
 }
 
 export const OUTCOME_NAME: Record<Outcome, string> = {
@@ -1368,7 +1368,7 @@ export function roundStory(rd: RoundLog, prev: RoundLog | undefined, c: StoryCtx
         + (a.res === 'won' ? `${josa(heroOf(y), '이', '가')} 말에서 떨어졌다. ${who(y)} 군사들이 술렁인다.` : `${josa(hx, '이', '가')} 밀려 다쳤다. ${who(x)} 군사들이 술렁인다.`))
     } else if (a.c === 'capture') {
       const yo = orderOf(y)
-      const where = (c.mix[ix(x)].horse ?? 0) > 0 ? '말을 달려 적진 옆을 돌아' : yo?.front === 'open' ? '벌어진 앞줄 틈으로' : '앞줄 틈을 비집고'
+      const where = (c.mix[ix(x)].horse ?? 0) + (c.mix[ix(x)].scout ?? 0) > 0 ? '말을 달려 적진 옆을 돌아' : yo?.front === 'open' ? '벌어진 앞줄 틈으로' : '앞줄 틈을 비집고'
       const guard = yo?.horse === 'guard' ? `기병이 둘러싼 호위 ${ppl(a.guard ?? 0)}` : `장수 곁 호위 ${ppl(a.guard ?? 0)}`
       out.push(a.res === 'ok'
         ? `${who(x)} 날랜 무리 ${josa(ppl(a.n), '이', '가')} ${where} 파고들어 ${josa(guard, '을', '를')} 뚫고 ${josa(named(a.hero, y), '을', '를')} 사로잡았다!`
@@ -1567,6 +1567,9 @@ export const GEAR_NAME: Readonly<Record<UnitKind, Readonly<Record<Equip, string>
   crossbow: { stone: '나무 쇠뇌', bronze: '청동 방아쇠 쇠뇌', ironTip: '쇠촉 쇠뇌', iron: '쇠촉 쇠뇌와 쇠비늘 갑옷', leather: '청동 방아쇠 쇠뇌', ringSword: '쇠촉 쇠뇌와 고리칼' },
   boat: { stone: '돌창과 나무배', bronze: '청동창과 나무배', ironTip: '쇠날 창과 나무배', iron: '쇠창과 쇠 박은 배', leather: '청동창과 나무배', ringSword: '고리칼과 쇠 박은 배' },
   catapult: { stone: '돌메와 나무 투석기', bronze: '청동 도끼와 나무 투석기', ironTip: '쇠 도끼와 쇠 박은 투석기', iron: '쇠 도끼와 쇠 테 투석기', leather: '청동 도끼와 나무 투석기', ringSword: '고리칼과 쇠 테 투석기' },
+  slinger: { stone: '무릿매와 냇돌', bronze: '무릿매와 다듬은 돌', ironTip: '무릿매와 쇠날 손칼', iron: '무릿매와 쇠비늘 갑옷', leather: '무릿매와 다듬은 돌', ringSword: '무릿매와 고리칼' },
+  scout: { stone: '돌창과 조랑말', bronze: '청동창과 조랑말', ironTip: '쇠날창과 조랑말', iron: '쇠창과 쇠비늘 갑옷', leather: '청동창과 조랑말', ringSword: '쇠창과 고리칼' },
+  firebow: { stone: '불화살과 뼈촉', bronze: '불화살과 청동 촉', ironTip: '불화살과 쇠촉', iron: '불화살과 쇠비늘 갑옷', leather: '불화살과 청동 촉', ringSword: '불화살과 고리칼' },
   axe: { stone: '돌도끼', bronze: '청동 도끼', ironTip: '쇠날 도끼', iron: '쇠도끼와 쇠비늘 갑옷', leather: '청동 도끼', ringSword: '쇠도끼와 고리칼' },
 })
 

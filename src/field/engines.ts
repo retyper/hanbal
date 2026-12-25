@@ -155,6 +155,12 @@ export function engineStrike(s: FieldState, dmg: number[], hits: number[][], per
       emit(s, { kind: 'stone', side: e.side, id: e.id, u: shot.u, v: shot.v, n: p ? 0 : 1 })
     }
     if (!up(e)) continue
+    // 불화살병 — 멀리서 다루는 사람을 쓰러뜨린다 (자리는 안 흔들린다 · sim.ts burnTarget)
+    const fire = s.squads.reduce((n, q) => n + (q.side !== e.side && q.burn?.engine === e.id ? idiv(q.men * F.firebowEnginePermille, MILLI) : 0), 0)
+    if (fire > 0) {
+      e.crew = Math.max(0, e.crew - Math.max(1, idiv(fire * F.engineCrewLossPermille, F.hz)))
+      if (e.crew === 0) { emit(s, { kind: 'stone', side: e.side, id: e.id, u: e.u, v: e.v, n: 2 }); continue }
+    }
     const r2 = sq(cells(F.engineTouchCells))
     const men = s.squads.reduce((n, q) => n + (q.side !== e.side && q.grp !== 'bows' && q.men > 0 && q.flee === 0 && dist2(q.u, q.v, e.u, e.v) <= r2 ? q.men : 0), 0)
       + s.heroes.reduce((n, h) => n + (h.side !== e.side && h.stun === 0 && dist2(h.u, h.v, e.u, e.v) <= r2 ? F.engineHeroMen : 0), 0)

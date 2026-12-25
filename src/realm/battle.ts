@@ -12,7 +12,7 @@ import type { EdgeKind } from './types.ts'
  * 병종 (SYSTEMS §4-1). 기병은 부여·고구려만, 쇠뇌병은 바깥 세력만 쓴다 — 누가 쓰는지는 데이터가 정한다.
  * 투석기(catapult)는 다루는 사람 수로 센다 (P.field.engineCrew 명이 한 대 · 대장간이 있는 고을에서만 만든다 · battle-study/58 §4)
  */
-export type UnitKind = 'spear' | 'bow' | 'pike' | 'shield' | 'horse' | 'crossbow' | 'boat' | 'catapult' | 'axe'
+export type UnitKind = 'spear' | 'bow' | 'pike' | 'shield' | 'horse' | 'crossbow' | 'boat' | 'catapult' | 'axe' | 'slinger' | 'scout' | 'firebow'
 
 /**
  * 장비 단계 E (SYSTEMS §4-2) — 쓰는 단계는 돌·나무(stone) → 청동(bronze) → 쇠날(ironTip, 날과 촉만 쇠) → 온 쇠(iron, 쇠 날에 쇠비늘 갑옷).
@@ -70,23 +70,29 @@ export const OPEN_FIELD: Field = { fort: 1, crossing: false, ambush: 'none', sni
  */
 // 창 → 방패 → 활 → 창 의 세모가 닫힌다 (창은 방패 벽을 찔러 뚫고, 방패는 화살을 막고, 활은 창병을 멀리서 쏜다)
 const BEATS: Readonly<Record<UnitKind, readonly UnitKind[]>> = {
-  spear: ['horse', 'shield'],
+  spear: ['horse', 'shield', 'scout'],
   // 활은 긴 창 줄도 멀리서 쏜다 (SYSTEMS §4-1 장창병의 약함 「활」 · 12-24 장창병을 뽑게 되면서)
   bow: ['spear', 'pike', 'axe'],
   // 장창병은 기병 막기 전담 (형 12-25) — 이기고 지는 상대는 창병과 같되 기병에는 더 세고(pikeHorseUp) 나머지에는 창병보다 약하다(pikeOtherMul)
-  pike: ['horse', 'shield'],
-  shield: ['bow'],
+  pike: ['horse', 'shield', 'scout'],
+  shield: ['bow', 'slinger', 'firebow'],
   // 기병은 투석기를 덮친다 (58 §5 「성문을 열고 나간 기병은 투석기를 이긴다」)
-  horse: ['bow', 'catapult', 'axe'],
+  horse: ['bow', 'catapult', 'axe', 'slinger', 'scout', 'firebow'],
   crossbow: ['shield'],
   boat: [],
   catapult: [],
   // 도끼는 방패를 쪼갠다 — 배수도 여느 상성보다 크다 (pairMul · axeShieldUp). 자루가 짧아 활과 기병에는 진다
   axe: ['shield'],
+  // 돌팔매는 갑옷과 방패를 못 뚫는다 (pairMul · slingerShieldDown) — 활처럼 갑옷 없는 창병과 도끼병을 멀리서 친다
+  slinger: ['spear', 'axe'],
+  // 척후는 활 쏘는 병종과 투석기를 덮친다 · 창과 기병에는 진다
+  scout: ['bow', 'catapult', 'slinger', 'firebow'],
+  // 불화살병도 활이라 이기는 상대가 같다 (느리게 쏘는 만큼 힘이 덜하다 · firebowPower) · 투석기를 태운다 · 성은 fortVs 가 센다
+  firebow: ['spear', 'pike', 'axe', 'catapult'],
 }
 
 /** 병종의 정해진 차례 — 객체 순회 차례에 기대면 안 되는 셈(투석기 몫 맞추기 · kit.scaleKinds)이 쓴다 */
-export const UNIT_KINDS: readonly UnitKind[] = ['spear', 'bow', 'pike', 'shield', 'horse', 'crossbow', 'boat', 'catapult', 'axe']
+export const UNIT_KINDS: readonly UnitKind[] = ['spear', 'bow', 'pike', 'shield', 'horse', 'crossbow', 'boat', 'catapult', 'axe', 'slinger', 'scout', 'firebow']
 
 /** 투석기 한 대를 다루는 사람 (전장 engines.ts 와 같은 값 · P.field.engineCrew) */
 export function catapultCrew(): number {
@@ -113,23 +119,26 @@ export function enginesOf(mix: Readonly<Partial<Record<UnitKind, number>>>): num
   return Math.min(Math.round(P.field.engineMax), catapultsIn(mix))
 }
 
-/** 이 군대에서 도끼병의 몫 (0~1) */
-function axeShare(mix: Readonly<Partial<Record<UnitKind, number>>>): number {
-  const axe = mix.axe ?? 0
-  if (axe <= 0) return 0
+/** 이 군대에서 그 병종의 몫 (0~1) */
+function shareOf(mix: Readonly<Partial<Record<UnitKind, number>>>, k: UnitKind): number {
+  const x = mix[k] ?? 0
+  if (x <= 0) return 0
   let n = 0
   for (const v of Object.values(mix)) n += v ?? 0
-  return axe / n
+  return x / n
 }
 
 /**
  * 투석기 앞의 성 — 성·목책의 덤(T−1)을 한 대마다 catapultFortCut 만큼 덜어 낸다 (58 §4 「벽·문·망루에 세다」).
- * 도끼병은 군대에서 차지하는 몫만큼 axeFortCut 을 덜어 낸다 (목책과 성문을 찍어 낸다).
+ * 도끼병은 군대에서 차지하는 몫만큼 axeFortCut 을 덜어 낸다 (목책과 성문을 찍어 낸다) · 불화살병은 firebowFortCut (태운다).
+ * 지키는 쪽(def)에 불화살병이 있으면 그 몫만큼 투석기가 덜 깎는다 (firebowEngineCut).
  * 성이 없으면(T ≤ 1) 그대로 — 들판에서는 투석기가 하는 일이 없다
  */
-export function fortVs(fort: number, atk: Readonly<Partial<Record<UnitKind, number>>>): number {
+export function fortVs(fort: number, atk: Readonly<Partial<Record<UnitKind, number>>>, def: Readonly<Partial<Record<UnitKind, number>>> = {}): number {
   if (fort <= 1) return fort
-  return 1 + (fort - 1) * Math.max(0, 1 - P.realm.catapultFortCut * enginesOf(atk) - P.realm.axeFortCut * axeShare(atk))
+  const R = P.realm
+  const engines = R.catapultFortCut * enginesOf(atk) * Math.max(0, 1 - R.firebowEngineCut * shareOf(def, 'firebow'))
+  return 1 + (fort - 1) * Math.max(0, 1 - engines - R.axeFortCut * shareOf(atk, 'axe') - R.firebowFortCut * shareOf(atk, 'firebow'))
 }
 
 export function headcount(f: Force): number {
@@ -178,6 +187,7 @@ export function gearMul(f: Force): number {
  *   창병: 칠 때 세다 · 들판에서 세다 · 좁은 고갯길에서는 창을 못 휘두른다
  *   장창병: 쓰임 덤이 없다 (기병 막기 전담 · 12-25 · 힘은 기병을 칠 때만 · counterMul)
  *   도끼병: 쓰임 덤이 없다 (힘은 방패와 성을 칠 때만 · counterMul · fortVs)
+ *   돌팔매병·척후·불화살병: 쓰임 덤이 없고 사람 하나가 약하다 (kindPower · 싸거나 빠르거나 태우는 값)
  * 병종마다의 배수를 사람 수로 가중한 평균. 길(edge)을 모르면 지형 덤은 없다.
  */
 export function roleMul(f: Force, field: Field, side: 'atk' | 'def'): number {
@@ -208,16 +218,22 @@ export function roleMul(f: Force, field: Field, side: 'atk' | 'def'): number {
     } else if (k === 'catapult') {
       // 투석기를 다루는 사람 — 맞붙으면 약하다 (힘은 성의 덤을 깎는 데 있다 · fortVs)
       m *= 1 - R.roleCatapultMelee
-    }
+    } else m *= kindPower(k)
     s += c * m
   }
   return s / n
+}
+
+/** 사람 하나의 세기 — 여느 병종은 1 (전장 sim.ts 도 같은 값을 쓴다) */
+export function kindPower(k: string): number {
+  return k === 'slinger' ? P.realm.slingerPower : k === 'scout' ? P.realm.scoutPower : k === 'firebow' ? P.realm.firebowPower : 1
 }
 
 /** 한 병종이 다른 병종을 만났을 때의 배수 */
 function pairMul(a: UnitKind, b: UnitKind): number {
   if (a === 'axe' && b === 'shield') return P.realm.axeShieldUp
   if (a === 'pike' && b === 'horse') return P.realm.pikeHorseUp
+  if (a === 'slinger' && b === 'shield') return P.realm.slingerShieldDown
   const m = BEATS[a].includes(b) ? P.realm.counterUp : BEATS[b].includes(a) ? P.realm.counterDown : 1
   return a === 'pike' && b !== 'pike' ? m * P.realm.pikeOtherMul : m
 }
@@ -240,9 +256,9 @@ export function counterMul(me: Force, foe: Force): number {
 }
 
 /** 지휘 L = 바탕 + 무 × 계수 */
-/** 싸우는 머릿수 — 궁수는 이끄는 장수의 궁술·명궁(bowMul)만큼, 기병은 지닌 유물(horseMul)만큼 더 센다 (HEROES §1 · §2 · HERO-GROWTH ★ §B) */
+/** 싸우는 머릿수 — 궁수(불화살병도)는 이끄는 장수의 궁술·명궁(bowMul)만큼, 기병(척후도)은 지닌 유물(horseMul)만큼 더 센다 (HEROES §1 · §2 · HERO-GROWTH ★ §B) */
 export function fightHead(f: Force): number {
-  return headcount(f) + ((f.bowMul ?? 1) - 1) * (f.mix.bow ?? 0) + ((f.horseMul ?? 1) - 1) * (f.mix.horse ?? 0)
+  return headcount(f) + ((f.bowMul ?? 1) - 1) * ((f.mix.bow ?? 0) + (f.mix.firebow ?? 0)) + ((f.horseMul ?? 1) - 1) * ((f.mix.horse ?? 0) + (f.mix.scout ?? 0))
 }
 
 export function leadMul(mu: number): number {
@@ -257,7 +273,7 @@ export function power(me: Force, foe: Force, field: Field, side: 'atk' | 'def'):
   const R = P.realm
   let f = fightHead(me) * gearMul(me) * leadMul(me.mu) * me.morale * counterMul(me, foe) * roleMul(me, field, side)
   if (side === 'def') {
-    f *= fortVs(field.fort, foe.mix) * field.snipeDef
+    f *= fortVs(field.fort, foe.mix, me.mix) * field.snipeDef
   } else {
     if (field.crossing) f *= R.crossing
     if (field.ambush === 'success') f *= R.ambushSuccess

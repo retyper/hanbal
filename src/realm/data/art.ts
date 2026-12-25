@@ -375,7 +375,7 @@ export const UNIT_ICON = {
   spear: 'unit-spear', bow: 'unit-archer', pike: 'unit-pike', shield: 'unit-shield-wall',
   horse: 'unit-buyeo-cavalry', crossbow: 'unit-han-crossbow', boat: 'unit-marine', // 수군은 걸어서 싸우는 그림 — 배 탄 그림(unit-boatmen)은 물 위 싸움에서만 (형 10-25)
   // 투석기 — 전용 병종 그림(icon/unit-catapult.png)이 아직 없어 전장·열전의 투석기 그림을 빌린다 (icon/ 에서 한 칸 위 · tools/out/units/art-needed.md)
-  catapult: 'unit-catapult', axe: 'unit-axemen',
+  catapult: 'unit-catapult', axe: 'unit-axemen', slinger: 'unit-slingers', scout: 'unit-scouts', firebow: 'unit-fire-archers',
 } as const
 
 /** 병사 동작 그림(public/realm/anim/<병종>.png · 8컷 띠) 한 칸의 가로세로 비 — tools/strip-frames.mjs 가 찍어 준다. 싸움터와 지도 유닛이 같이 쓴다 */
@@ -383,9 +383,9 @@ export const UNIT_ICON = {
  * 병사 동작 그림 둘째 판(public/realm/anim2/<병종>.png · 20컷: 서기 4 · 걷기 8 · 공격 6 · 움찔 · 쓰러짐) 한 칸의 가로세로 비 — tools/anim-pack.py 가 찍어 준다.
  * 있는 병종만 새 띠로 그린다 (없으면 옛 8컷 띠). 칸이 넓다 — 창이 다 뻗어도 들어가게 (형 10-29)
  */
-export const SOL_ANIM2: Readonly<Record<string, number>> = { militia: 168 / 160, spear: 548 / 160, bow: 629 / 160, shield: 317 / 160, pike: 475 / 160, axe: 208 / 160, marine: 372 / 160, horse: 232 / 160, boat: 336 / 160, crossbow: 768 / 160 }
+export const SOL_ANIM2: Readonly<Record<string, number>> = { militia: 168 / 160, spear: 548 / 160, bow: 629 / 160, shield: 317 / 160, pike: 475 / 160, axe: 208 / 160, marine: 372 / 160, horse: 232 / 160, boat: 336 / 160, crossbow: 768 / 160, slinger: 260 / 160, scout: 312 / 160, firebow: 260 / 160 }
 /** 옛 띠에서 서 있는 몸 키가 칸 높이의 얼마인가 (anim-px/manifest.json 의 bodyPx ÷ 128) — 새 병졸 그림(field-units)을 같은 키로 앉힌다 (soldier-strip.ts) */
-export const SOL_BODY: Readonly<Record<string, number>> = { militia: 119 / 128, spear: 126 / 128, bow: 127 / 128, shield: 1, pike: 124 / 128, axe: 124 / 128, horse: 127 / 128, crossbow: 126 / 128, marine: 126 / 128 }
+export const SOL_BODY: Readonly<Record<string, number>> = { militia: 119 / 128, spear: 126 / 128, bow: 127 / 128, shield: 1, pike: 124 / 128, axe: 124 / 128, horse: 127 / 128, crossbow: 126 / 128, marine: 126 / 128, slinger: 124 / 128, scout: 127 / 128, firebow: 125 / 128 }
 /** 지도 길 위의 이주민 — 지게 진 사람 걷기 8컷 띠 (제미나이 11-03 · assets_src/realm/gemini/migrant · tools/strip-frames.mjs 4x2) · 칸 가로/세로 */
 export const MIGRANT_ANIM = { file: 'anim2/migrant.png', nf: 8, ar: 102 / 160 } as const
 /** 마을 안 사람 — 걷기 8컷 띠 셋 (광주리 인 아낙 · 괭이 멘 농부 · 물동이 진 아낙 · 제미나이 11-08 · assets_src/realm/gemini/villager · 개척단 띠를 빌리지 않는다 · 형 11-08) */
@@ -398,7 +398,7 @@ export const VILLAGER_ANIM = [
   { file: 'anim2/villager-farmer.png', nf: 8, cells: 10, stand: [8, 9], ar: 162 / 160, front: { file: 'anim2/villager-farmer-front.png', ar: 74 / 160 }, back: { file: 'anim2/villager-farmer-back.png', ar: 94 / 160 } },
   { file: 'anim2/villager-porter.png', nf: 8, cells: 10, stand: [8, 9], ar: 142 / 160, front: { file: 'anim2/villager-porter-front.png', ar: 114 / 160 }, back: { file: 'anim2/villager-porter-back.png', ar: 118 / 160 } },
 ] as const
-export const SOL_ANIM_AR: Readonly<Record<string, number>> = { militia: 168 / 160, spear: 167 / 160, shield: 165 / 160, bow: 139 / 160, horse: 157 / 160, boat: 164 / 160, crossbow: 152 / 160, pike: 162 / 160, axe: 144 / 160, marine: 155 / 160 }
+export const SOL_ANIM_AR: Readonly<Record<string, number>> = { militia: 168 / 160, spear: 167 / 160, shield: 165 / 160, bow: 139 / 160, horse: 157 / 160, boat: 164 / 160, crossbow: 152 / 160, pike: 162 / 160, axe: 144 / 160, marine: 155 / 160, slinger: 140 / 160, scout: 157 / 160, firebow: 140 / 160 }
 
 /**
  * 장수 동작 그림(public/realm/anim2/gen-<결>.png · 20컷, 병사 v2 띠와 같은 차례: 서기 4 · 걷기 8 · 공격 6 · 움찔 · 쓰러짐) — tools/general-pack.py 가 찍어 준다.

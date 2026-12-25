@@ -437,3 +437,5 @@ bgm_win_m1.ogg  Google Gemini 음악 만들기(Lyria)로 만든 곡 「The Gener
 bgm_lose_m1.ogg  Google Gemini 음악 만들기(Lyria)로 만든 곡 「Fields of Unbroken Will」 · 2026-12-24 생성 · 싸움 진 뒤 음악 · 임시(형이 후보를 듣고 고른다) · 원본 assets_src/realm/sfx-in/gemini/bgm-battle-lose-a-fields-of-unbroken-will.mp3 · -18 LUFS 로 구움
 bgm_end_win_m1.ogg  Google Gemini 음악 만들기(Lyria)로 만든 곡 「Victory at the Gates」 · 2026-12-24 생성 · 판을 다 이긴 음악 · 임시(형이 후보를 듣고 고른다) · 원본 assets_src/realm/sfx-in/gemini/bgm-end-win-a-victory-at-the-gates.mp3 · -18 LUFS 로 구움
 bgm_end_lose_m1.ogg  Google Gemini 음악 만들기(Lyria)로 만든 곡 「Wind Over the Ramparts」 · 2026-12-24 생성 · 판을 진 음악 · 임시(형이 후보를 듣고 고른다) · 원본 assets_src/realm/sfx-in/gemini/bgm-end-lose-a-wind-over-the-ramparts.mp3 · -18 LUFS 로 구움
+bgm_wonder_m1.ogg  Google Gemini 음악 만들기(Lyria)로 만든 곡 「The Granite Gate」 · 2026-12-25 생성 · 큰 공사 완공 음악 · 8.1초부터 23.6초만 잘라 씀 · 임시(형이 듣고 정한다) · 원본 assets_src/realm/sfx-in/gemini/bgm-wonder-a-granite-gate.mp3 · -18 LUFS 로 맞춤
+bgm_feast_m1.ogg  Google Gemini 음악 만들기(Lyria)로 만든 곡 「Bonfire Heartbeat」 · 2026-12-25 생성 · 큰 잔치 음악 · 앞 24.5초만 잘라 씀 · 임시(형이 듣고 정한다) · 원본 assets_src/realm/sfx-in/gemini/bgm-feast-a-bonfire-heartbeat.mp3 · -18 LUFS 로 맞춤

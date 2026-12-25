@@ -679,7 +679,7 @@ const GROUP_ICON: Readonly<Record<Grp, string>> = { front: UNIT_ICON.spear, bows
 /** 무리를 대표하는 병종 그림 — 그 무리에서 가장 많은 병종 (창병·방패병·장창병 · 궁수·쇠뇌 · 기병) */
 function groupIcon(mix: Readonly<Partial<Record<string, number>>>, g: Grp | 'lead'): string {
   if (g === 'lead') return 'unit-general'
-  const ks = Object.keys(mix).filter((k) => (mix[k] ?? 0) > 0 && (k === 'bow' || k === 'crossbow' ? 'bows' : k === 'horse' ? 'horse' : 'front') === g)
+  const ks = Object.keys(mix).filter((k) => (mix[k] ?? 0) > 0 && groupOf(k as Parameters<typeof groupOf>[0]) === g)
     .sort((p, q) => (mix[q] ?? 0) - (mix[p] ?? 0))
   const k = ks[0] as keyof typeof UNIT_ICON | undefined
   return k !== undefined && UNIT_ICON[k] !== undefined ? UNIT_ICON[k] : GROUP_ICON[g]
@@ -1645,8 +1645,8 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
     const kindMen = (i: 0 | 1): number[] => Object.entries(st.mix?.[i] ?? {}).flatMap(([k, v]) => { const lv = Math.min(v ?? 0, st.late?.[i]?.[k as keyof NonNullable<typeof st.late>[0]] ?? 0); return [(v ?? 0) - lv, lv] })
     const solKits = soldierKits(ourF, foeF) // 병졸 옷 빛 — 전장과 같은 고르기
     const prec = tierPrec([kindMen(0), kindMen(1)], P.realm.warTokCap)
-    const RANK: Readonly<Record<string, 0 | 1 | 2>> = { spear: 0, pike: 0, shield: 0, boat: 0, axe: 0, militia: 0, bow: 1, crossbow: 1, horse: 2 }
-    const SOL = new Set(['spear', 'shield', 'bow', 'crossbow', 'horse', 'pike', 'boat', 'axe', 'marine', 'catapult'])
+    const RANK: Readonly<Record<string, 0 | 1 | 2>> = { spear: 0, pike: 0, shield: 0, boat: 0, axe: 0, militia: 0, bow: 1, crossbow: 1, slinger: 1, firebow: 1, horse: 2, scout: 2 }
+    const SOL = new Set(['spear', 'shield', 'bow', 'crossbow', 'horse', 'pike', 'boat', 'axe', 'marine', 'catapult', 'slinger', 'scout', 'firebow'])
     const sea = warGround(prev, l) === 'sea'
     const pd = l.pending
     const play = anim && last !== undefined
@@ -2276,7 +2276,7 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
 .ap .wpf .wf { width: 84%; height: 84%; object-fit: cover; object-position: top; border: 0; border-radius: 2px; box-shadow: none; }
 .ap .ws.foe .wpf > i { filter: drop-shadow(0 3px 6px #000c) sepia(.35) hue-rotate(-20deg) saturate(1.3); }
 @media (max-width: 520px) { .ap .wtop .wpf { --pf: min(92px, 24vw); } } /* 폰 — 초상을 줄여 전장에 자리를 (형 10-25: 초상이 화면 반을 먹고 병사가 작았다) */
-@media (max-width: 520px) { .ap .wtop .wfield { height: clamp(170px, 46vw, 220px); } .ap .wtop .wf2s .tk { height: clamp(30px, 8.6cqw, 44px); } .ap .wtop .wf2s .tk.wsp.k-horse, .ap .wtop .wf2s .tk.wsp.k-boat { height: clamp(40px, 11.5cqw, 60px); } }
+@media (max-width: 520px) { .ap .wtop .wfield { height: clamp(170px, 46vw, 220px); } .ap .wtop .wf2s .tk { height: clamp(30px, 8.6cqw, 44px); } .ap .wtop .wf2s .tk.wsp.k-horse, .ap .wtop .wf2s .tk.wsp.k-scout, .ap .wtop .wf2s .tk.wsp.k-boat { height: clamp(40px, 11.5cqw, 60px); } }
 @media (max-width: 520px) { .ap .wnext .wgt .wgn b { white-space: normal; font-size: 13px; line-height: 1.15; } .ap .wnext .wgt { padding: 6px 7px; gap: 5px; } .ap .wnext .wgt .wgi { width: 28px; height: 28px; } }
 /* 우리 장수 테는 숨 쉬듯 빛난다 */
 .ap .ws.us .wpf > i { animation: wpfglow 2.6s ease-in-out infinite alternate; }
@@ -2355,7 +2355,7 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
   .ap .wtop .ws.foe .wpf { grid-column: 2; }
   .ap .wtop .ws.foe > b, .ap .wtop .ws.foe .wnat { grid-column: 1; justify-self: end; }
   .ap .wtop .wfield { height: clamp(230px, 62vw, 290px); }
-  .ap .wtop .wf2s .tk { height: clamp(34px, 10cqw, 50px) !important; } .ap .wtop .wf2s .tk.wsp.k-horse, .ap .wtop .wf2s .tk.wsp.k-boat { height: clamp(44px, 13cqw, 66px) !important; }
+  .ap .wtop .wf2s .tk { height: clamp(34px, 10cqw, 50px) !important; } .ap .wtop .wf2s .tk.wsp.k-horse, .ap .wtop .wf2s .tk.wsp.k-scout, .ap .wtop .wf2s .tk.wsp.k-boat { height: clamp(44px, 13cqw, 66px) !important; }
 }
 /* 병사 발밑 그림자 — 땅에 서 있게 */
 .ap .wf2s .tk.wsp::before { content: ''; position: absolute; left: 18%; right: 18%; bottom: -4%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, #000b, #0000); z-index: -1; pointer-events: none;
@@ -2632,7 +2632,7 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
 /* 동작 그림 — 8컷 띠를 칸씩 넘긴다 (steps). 바깥(.tk)은 자리·밀기, 안(.spf)은 컷 */
 /* 새 20컷 띠(v2) — 칸이 넓다(창이 다 뻗어도 들어가게). 말의 자리·크기는 옛 비 그대로 두고 안의 그림만 --r 배 넓혀 가운데에 (형 10-29) */
 .ap .wf2s .tk.wsp.v2 .spf { inset: 0 auto 0 50%; width: calc(var(--r, 1) * 100%); transform: translateX(-50%); --nf: 20; --i0: 0%; --i1: 21.0526%; --w0: 21.0526%; --w1: 63.1579%; --a0: 63.1579%; --a1: 94.7368%; --al: 89.4737%; --fl: 94.7368%; --spidlen: 4; --spwalkn: 8; --spatkn: 6; --spidles: 1.6; --spwalks: 1.4; --spatks: 2.2; --spdraws: 1.2; }
-.ap .wf2s .tk.wsp { width: auto; aspect-ratio: var(--ar, 1); } .ap .wf2s .tk.wsp.k-horse, .ap .wf2s .tk.wsp.k-boat { height: clamp(38px, 10cqw, 68px); } /* 말 탄 이는 걷는 이보다 크다 */
+.ap .wf2s .tk.wsp { width: auto; aspect-ratio: var(--ar, 1); } .ap .wf2s .tk.wsp.k-horse, .ap .wf2s .tk.wsp.k-scout, .ap .wf2s .tk.wsp.k-boat { height: clamp(38px, 10cqw, 68px); } /* 말 탄 이는 걷는 이보다 크다 */
 .ap .wf2s .tk.wsp .spf { position: absolute; inset: 0; background: 0 0 / calc(var(--nf, 8) * 100%) 100% no-repeat; animation: spidle calc(calc(1.25s + var(--k, .5) * .7s) * var(--spidles, 1)) steps(var(--spidlen, 2)) calc(calc(var(--j) * -.27s) - var(--k, .5) * 1.6s) infinite; }
 /* 컷의 자리와 수는 변수로 — 옛 8컷 띠(anim)와 새 20컷 띠(anim2 · tools/anim-pack.py)를 같은 규칙이 돌린다. 옛 띠는 두 컷씩 번갈아 (예전과 같다) */
 @keyframes spidle { from { background-position-x: var(--i0, 0%); } to { background-position-x: var(--i1, 28.5714%); } }
@@ -2700,6 +2700,7 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
 .ap .wfield.play.paired-strikes .wf2s .strike-down :is(.spf, .gspf) { animation: none !important; background-position-x: 100%; }
 .ap .wstrike-layer { position: absolute; inset: 0; z-index: 77; pointer-events: none; }
 .ap .wstrike-arrow { position: absolute; left: 0; top: 0; width: clamp(14px, 4.2cqw, 28px); transform-origin: right center; filter: drop-shadow(0 1px 1px #000a); }
+.ap .wstrike-arrow.stone { width: clamp(7px, 1.6cqw, 12px); }
 .ap .wstrike-fx { position: absolute; width: clamp(23px, 7cqw, 43px); height: auto; translate: -50% -50%; opacity: 0; }
 .ap .wstrike-fx.trail { width: clamp(33px, 10cqw, 68px); }
 .ap .wstrike-fx.thrust { width: clamp(29px, 9cqw, 58px); }
@@ -3451,7 +3452,7 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
   .ap .wr .wtop > .wterr { grid-column: 2; grid-row: 3; }
   .ap .wr .wtop > .wfield { grid-column: 2; grid-row: 4; min-height: 0; height: auto !important; }
   .ap .wr .wtop .wpf { --pf: min(220px, 15vw); }
-  .ap .wr .wtop .wf2s .tk { height: clamp(34px, 5.6cqw, 88px); } .ap .wr .wtop .wf2s .tk.wsp.k-horse, .ap .wr .wtop .wf2s .tk.wsp.k-boat { height: clamp(46px, 7.4cqw, 116px); }
+  .ap .wr .wtop .wf2s .tk { height: clamp(34px, 5.6cqw, 88px); } .ap .wr .wtop .wf2s .tk.wsp.k-horse, .ap .wr .wtop .wf2s .tk.wsp.k-scout, .ap .wr .wtop .wf2s .tk.wsp.k-boat { height: clamp(46px, 7.4cqw, 116px); }
   .ap .wr .wtop .wfield .tp { height: clamp(26px, 5.2cqw, 80px); }
   .ap .wfpop { width: 400px; }
 }
@@ -3649,7 +3650,7 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
     : weAtk ? tr('war.openhtml.2', { place })
     : tr('war.openhtml.3', { foe, place })
   const ground = warGround(prev, l)
-  const SOLS = new Set(['spear', 'shield', 'bow', 'crossbow', 'horse', 'pike', 'boat', 'axe', 'marine', 'catapult'])
+  const SOLS = new Set(['spear', 'shield', 'bow', 'crossbow', 'horse', 'pike', 'boat', 'axe', 'marine', 'catapult', 'slinger', 'scout', 'firebow'])
   const seaWar = warGround(prev, l) === 'sea'
   const mixHtml = (i: 0 | 1): string => {
     const mx = Object.entries(i === 1 ? splitMilitia(st?.mix?.[i] ?? {}, l.militia) : st?.mix?.[i] ?? {}).filter(([, v]) => (v ?? 0) > 0).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))

@@ -257,7 +257,7 @@ const CONTACT: Readonly<Record<string, [number, number, number]>> = {
   'gen-base-g-40-anya-adan': [14, 0.96, 0.67],
   'gen-base-g-07-drunk-warrior': [14, 0.84, 0.44],
   spear: [15, .99, .35], shield: [15, .99, .36], pike: [15, .99, .34],
-  axe: [15, .89, .47], horse: [16, .98, .23], boat: [16, .88, .57],
+  axe: [15, .89, .47], horse: [16, .98, .23], scout: [15, .77, .36], boat: [16, .88, .57],
   marine: [15, .99, .40], militia: [14, .98, .33],
   'gen-g-spear': [15, .97, .35], 'gen-g-sword': [16, .99, .67], 'gen-w-spear': [14, .98, .56],
   'gen-mount': [15, .98, .22], 'gen-ara': [14, 0.94, 0.41], 'gen-aryeong': [14, 0.97, 0.47],
@@ -586,7 +586,10 @@ export function playBattleStrikes(field: HTMLElement, round: RoundLog, beats: re
         const from = point({ x: rect.left + rect.width * (source.direction === 1 ? x : 1 - x), y: rect.top + rect.height * y }, box ??= field.getBoundingClientRect())
         const arrow = document.createElement('img')
         arrow.className = 'wstrike-arrow'
-        arrow.src = `${art}fx/${strike.fire ? 'fire-arrow' : 'arrow'}.png`
+        // 돌팔매병은 돌, 불화살병은 불붙은 살
+        const stone = source.skin === 'slinger'
+        if (stone) arrow.classList.add('stone')
+        arrow.src = `${art}fx/${stone ? 'rock' : strike.fire || source.skin === 'firebow' ? 'fire-arrow' : 'arrow'}.png`
         arrow.alt = ''
         layer.append(arrow)
         flights.push({ strike, arrow, from })

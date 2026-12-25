@@ -1,5 +1,6 @@
 /** 도하·구간 돌파·방어 목표. 정수만 쓰며 실제 이동과 전투가 같은 지형을 읽는다. */
 import {P} from '../tune/params.ts'
+import {kindReach} from './bowRange.ts'
 import {clamp,dist2,idiv} from './num.ts'
 import {groundAt} from './map.ts'
 import {G_BLOCK,G_PLAIN,G_FORD,G_RIVER,HERO_DIR,ORD_HOLD} from './types.ts'
@@ -130,7 +131,7 @@ export function defenseGoal(s:FieldState,q:Squad,goal:Point):Point {
       const du=q.u-danger.u,dv=q.v-danger.v,len=Math.max(1,Math.abs(du),Math.abs(dv)),half=idiv(q.bw,2)
       return {u:clamp(q.u+idiv((du||-f)*back,len),0,s.map.u*U-1),v:clamp(q.v+idiv(dv*back,len),half,s.map.w*U-half-1)}
     }
-    return parapet ?? {u:Math.min(s.map.u*U-1,Math.max(0,line-f*(P.field.bowRangeCells-P.field.bowStandoffCells)*U)),v:q.homeV}
+    return parapet ?? {u:Math.min(s.map.u*U-1,Math.max(0,line-f*(kindReach(q.kind,P.field.bowRangeCells*U)-P.field.bowStandoffCells*U))),v:q.homeV}
   }
   // 기병 예비대는 적이 건너기 전에는 맞은편으로 달려 나가지 않는다.
   if(q.grp==='horse'&&(e.u-line)*f>0){

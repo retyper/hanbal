@@ -3,6 +3,7 @@
  *  - 투석기 = 대장간이 선 고을에서만 · 한 대씩(다루는 사람 engineCrew 명) · 대장간 한 단에 한 대 · 나무와 쇠가 든다
  *  - 장창병 = 장정 마을이 선 고을에서만
  *  - 도끼병 = 목수 마을 2단이 선 고을에서만 (12-25)
+ *  - 돌팔매병 = 장정 마을 · 척후 = 말 목장 2단 · 불화살병 = 대장간 2단 (12-25)
  *  - 창·활·방패는 잠그지 않는다
  *  - AI 도 같은 규칙 (건물 없이 안 뽑는다 · 있으면 뽑는다)
  *  - 자동 셈: 투석기는 성의 덤을 깎는다 · 들판에서는 하는 일이 없다 · 기병에 약하다
@@ -16,15 +17,15 @@ import { readFileSync } from 'node:fs'
 import { aiOrders, decide } from '../../src/realm/ai.ts'
 import { catapultsIn, counterMul, enginesOf, fortVs, OPEN_FIELD, power, winChance, type Field, type Force } from '../../src/realm/battle.ts'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
-import { startRegion } from '../../src/realm/data/regions/index.ts'
+import { regionNations, startRegion } from '../../src/realm/data/regions/index.ts'
 import { kyeolOf } from '../../src/realm/data/customs.ts'
-import { mixOf, withAxes } from '../../src/realm/data/armymix.ts'
-import { UNIT_NEEDS, addGood, catapultCrew, catapultRoom, draftLimit, draftNeeds, goodOf, stockOf, unitLock, unitNeedLv, unitsOpenedBy } from '../../src/realm/economy.ts'
+import { mixOf, withAxes, withFirebows, withScouts, withSlingers } from '../../src/realm/data/armymix.ts'
+import { UNIT_NEEDS, addGood, catapultCrew, catapultRoom, draftLimit, draftNeeds, draftPay, goodOf, stockOf, unitLock, unitNeedLv, unitsOpenedBy } from '../../src/realm/economy.ts'
 import { movesOf } from '../../src/realm/estimate.ts'
 import { missionSetup } from '../../src/realm/field-command.ts'
 import { addMen, kitOf, scaleKinds, scaleMen } from '../../src/realm/kit.ts'
 import { migrate } from '../../src/realm/migrate.ts'
-import { ANY_BATTLE, advance, draftable, planned, seasonOf } from '../../src/realm/season.ts'
+import { ANY_BATTLE, advance, draftable, marchCut, planned, seasonOf } from '../../src/realm/season.ts'
 import { lvOf, sitesOf, withSite } from '../../src/realm/works.ts'
 import type { Army, Order, Realm } from '../../src/realm/types.ts'
 import { createField, stepField } from '../../src/field/sim.ts'
@@ -32,6 +33,9 @@ import { LAB_DEFAULT, labSetup } from '../../src/field/scenario.ts'
 import { P } from '../../src/tune/params.ts'
 
 const CAP = 'our-cap'
+type NewUnit = 'slinger' | 'scout' | 'firebow'
+/** 새 병종 셋이 요구하는 일터와 단 (12-25) */
+const NEW = { slinger: ['yard', 1], scout: ['ranch', 2], firebow: ['smithy', 2] } as const
 const rich = (r: Realm, f = r.player): void => {
   const s = stockOf(r, f)
   s.grain = 100000
@@ -39,9 +43,9 @@ const rich = (r: Realm, f = r.player): void => {
   addGood(r, f, 'wood', 1000)
 }
 /** 그 고을에 일터를 바로 세운다 (짓는 달을 건너뛴다) */
-const put = (r: Realm, node: string, what: 'smithy' | 'yard' | 'lumber', lv = 1): void => { r.nodes[node] = withSite(r.nodes[node]!, 99, what, lv) }
-const draft = (r: Realm, unit: 'catapult' | 'pike' | 'axe' | 'spear', n: number, node = CAP): Order => ({ kind: 'draft', faction: r.player, node, unit, n })
-const menOfKind = (r: Realm, f: string, k: 'catapult' | 'pike' | 'axe'): number => Object.values(r.armies).filter((a) => a.faction === f).reduce((s, a) => s + (a.mix[k] ?? 0), 0)
+const put = (r: Realm, node: string, what: 'smithy' | 'yard' | 'lumber' | 'ranch', lv = 1): void => { r.nodes[node] = withSite(r.nodes[node]!, 99, what, lv) }
+const draft = (r: Realm, unit: 'catapult' | 'pike' | 'axe' | 'spear' | NewUnit, n: number, node = CAP): Order => ({ kind: 'draft', faction: r.player, node, unit, n })
+const menOfKind = (r: Realm, f: string, k: 'catapult' | 'pike' | 'axe' | NewUnit): number => Object.values(r.armies).filter((a) => a.faction === f).reduce((s, a) => s + (a.mix[k] ?? 0), 0)
 /** 집이 넉넉한 도읍 — 한 계절 몫이 투석기 한 대(crew)를 넘게 */
 function start(seed = 7): Realm {
   const r = byeonhanMini(seed)
@@ -55,10 +59,11 @@ describe('건물이 여는 병종: 잠금', () => {
     const r = start()
     for (const u of ['spear', 'bow', 'shield', 'horse', 'boat', 'crossbow'] as const) assert.equal(unitLock(r, CAP, u), null, u)
     assert.ok(draftLimit(r, r.player, CAP, 'spear') > 0)
-    assert.deepEqual(UNIT_NEEDS, { catapult: 'smithy', pike: 'yard', axe: 'lumber' })
-    assert.deepEqual(unitsOpenedBy('smithy'), ['catapult'])
-    assert.deepEqual(unitsOpenedBy('yard'), ['pike'])
+    assert.deepEqual(UNIT_NEEDS, { catapult: 'smithy', pike: 'yard', axe: 'lumber', slinger: 'yard', scout: 'ranch', firebow: 'smithy' })
+    assert.deepEqual(unitsOpenedBy('smithy'), ['catapult', 'firebow'])
+    assert.deepEqual(unitsOpenedBy('yard'), ['pike', 'slinger'])
     assert.deepEqual(unitsOpenedBy('lumber'), ['axe'])
+    assert.deepEqual(unitsOpenedBy('ranch'), ['scout'])
     assert.deepEqual(unitsOpenedBy('paddy'), [])
   })
 
@@ -266,6 +271,138 @@ describe('도끼병', () => {
   })
 })
 
+describe('돌팔매병 · 척후 · 불화살병 (12-25)', () => {
+  const units = ['slinger', 'scout', 'firebow'] as const
+  const F = (mix: Force['mix']): Force => ({ mix, equip: 'bronze', mu: 5, morale: 1 })
+  const c = (a: Force['mix'], b: Force['mix']): number => counterMul(F(a), F(b))
+  const odds = (a: Force, d: Force, g: Field): number => power(a, d, g, 'atk') / power(d, a, g, 'def')
+  /** 곳간이 넉넉한 도읍 (말까지) */
+  const full = (): Realm => { const r = start(); addGood(r, r.player, 'horse', 1000); return r }
+
+  it('제 일터가 제 단으로 선 고을에서만 뽑는다 · 못 미치면 명령을 내도 아무 일이 없다', () => {
+    for (const k of units) {
+      const [site, lv] = NEW[k]
+      assert.equal(unitNeedLv(k), lv, k)
+      for (let have = 0; have < lv; have++) {
+        const r = full()
+        if (have > 0) put(r, CAP, site, have)
+        assert.equal(unitLock(r, CAP, k), site, `${k} ${have}단`)
+        assert.equal(draftLimit(r, r.player, CAP, k), 0, k)
+        assert.ok(draftable(r.nodes[CAP]!, r, r.player).includes(k), '잠긴 칸으로 보이려면 목록에는 있어야 한다')
+        assert.equal(menOfKind(advance(r, [draft(r, k, 40)]).next, r.player, k), 0, k)
+      }
+      const r = full()
+      put(r, CAP, site, lv)
+      assert.equal(unitLock(r, CAP, k), null, k)
+      assert.equal(menOfKind(advance(r, [draft(r, k, 40)]).next, r.player, k), 40, k)
+    }
+  })
+
+  it('값: 돌팔매병은 곡식이 덜 들고 쇠가 안 든다 · 척후는 말이 기병의 반 · 불화살병은 나무가 든다', () => {
+    const r = full()
+    stockOf(r, r.player).iron = 0 // 덩이쇠 나라라 쇠가 있으면 징병값 일부를 쇠로 낸다
+    put(r, CAP, 'yard'); put(r, CAP, 'ranch', 2); put(r, CAP, 'smithy', 2)
+    const plain = stockOf(advance(r, []).next, r.player)
+    const spent = (k: Parameters<typeof draft>[1]) => { const s = stockOf(advance(r, [draft(r, k, 40)]).next, r.player); return { grain: plain.grain - s.grain, iron: plain.iron - s.iron, wood: goodOf(plain, 'wood') - goodOf(s, 'wood'), horse: goodOf(plain, 'horse') - goodOf(s, 'horse') } }
+    const spear = spent('spear'), sling = spent('slinger'), scout = spent('scout'), fire = spent('firebow')
+    assert.ok(sling.grain < spear.grain, `${sling.grain} ${spear.grain}`)
+    for (const x of [sling, scout, fire]) assert.ok(Math.abs(x.iron - spear.iron) < 1e-9)
+    assert.ok(Math.abs(scout.horse - spear.horse - 40 * P.realm.scoutHorse) < 1e-9, JSON.stringify(scout))
+    assert.ok(P.realm.scoutHorse < P.realm.horsePerRider)
+    assert.ok(Math.abs(fire.wood - spear.wood - 40 * P.realm.firebowWood) < 1e-9, JSON.stringify(fire))
+    stockOf(r, r.player).iron = 1000
+    assert.ok(draftPay(r, r.player, 40, 0, 'spear').iron > 0)
+    assert.equal(draftPay(r, r.player, 40, 0, 'slinger').iron, 0, '돌팔매병은 덩이쇠 나라에서도 쇠가 안 든다')
+  })
+
+  it('말이나 나무가 모자라면 그만큼만 뽑고, 한도까지의 명령은 받아들여진다', () => {
+    for (const [k, good, per] of [['scout', 'horse', P.realm.scoutHorse], ['firebow', 'wood', P.realm.firebowWood]] as const) for (const have of [0, 3, 7]) {
+      const r = start()
+      put(r, CAP, NEW[k][0], NEW[k][1])
+      addGood(r, r.player, good, have - goodOf(stockOf(r, r.player), good))
+      const n = draftLimit(r, r.player, CAP, k)
+      if (have === 0) { assert.equal(n, 0, k); continue }
+      assert.ok(n > 0 && n * per <= have + 1e-9, `${k} ${have} → ${n}`)
+      assert.equal(menOfKind(advance(r, [draft(r, k, n)]).next, r.player, k), n, `${k} ${have}`)
+    }
+  })
+
+  it('상성: 돌팔매병은 방패병에 크게 약하고 창병에 세다 · 척후는 활을 잡고 창에 진다 · 불화살병은 방패와 말에 약하다', () => {
+    const { counterUp: up, counterDown: down } = P.realm
+    assert.equal(c({ slinger: 100 }, { shield: 100 }), P.realm.slingerShieldDown)
+    assert.ok(P.realm.slingerShieldDown < c({ bow: 100 }, { shield: 100 }))
+    assert.equal(c({ slinger: 100 }, { spear: 100 }), up)
+    assert.equal(c({ slinger: 100 }, { horse: 100 }), down)
+    assert.equal(c({ scout: 100 }, { bow: 100 }), up)
+    for (const k of ['spear', 'horse'] as const) assert.equal(c({ scout: 100 }, { [k]: 100 }), down, k)
+    for (const k of ['shield', 'horse', 'scout'] as const) assert.equal(c({ firebow: 100 }, { [k]: 100 }), down, k)
+    const spear = F({ spear: 300 }), bow = F({ bow: 300 })
+    assert.ok(odds(F({ slinger: 300 }), spear, OPEN_FIELD) < odds(bow, spear, OPEN_FIELD), '같은 사람 수면 활이 낫다')
+    assert.ok(odds(F({ scout: 300 }), bow, OPEN_FIELD) < odds(F({ horse: 300 }), bow, OPEN_FIELD), '같은 사람 수면 기병이 낫다')
+    assert.ok(odds(F({ firebow: 300 }), spear, OPEN_FIELD) < odds(bow, spear, OPEN_FIELD), '들판에서는 활이 낫다')
+  })
+
+  it('불화살병은 성의 덤을 깎고, 지키는 쪽이면 투석기의 몫을 줄인다 · 1 아래로는 안 간다', () => {
+    assert.ok(Math.abs(fortVs(1.6, { firebow: 300 }) - (1 + 0.6 * (1 - P.realm.firebowFortCut))) < 1e-9)
+    assert.equal(fortVs(1, { firebow: 300 }), 1)
+    const cat = { spear: 200, catapult: catapultCrew() * 2 }
+    assert.ok(fortVs(1.6, cat, { firebow: 200 }) > fortVs(1.6, cat, { bow: 200 }))
+    assert.ok(fortVs(1.6, cat, { firebow: 200 }) <= 1.6)
+    assert.ok(fortVs(1.6, { firebow: 900, axe: 900, catapult: catapultCrew() * P.field.engineMax }) >= 1)
+  })
+
+  it('척후 군대는 뭍길을 기병보다 더 줄인다', () => {
+    const r = start()
+    const a = Object.values(r.armies).find((x) => x.faction === r.player && x.march === null)!
+    const cut = (mix: Army['mix']): number => marchCut({ ...r, clock: 'month' }, { ...a, hero: null, mix })
+    const base = cut({ spear: 100 })
+    assert.ok(cut({ scout: 100 }) >= cut({ horse: 100 }) && cut({ horse: 100 }) >= base)
+    assert.ok(P.realm.scoutMarchCut > P.realm.horseMarchCut)
+  })
+
+  it('저장을 거쳐도 병종과 무장이 그대로 · 이어서 돌리면 같은 판 · 나누면 데려간 만큼', () => {
+    const r = full()
+    const a = Object.values(r.armies).find((x) => x.faction === r.player && x.march === null)!
+    a.mix = { spear: 100 }
+    delete a.kit
+    for (const k of units) addMen(a, k, 40, 'ironTip')
+    const saved = JSON.parse(JSON.stringify(r)) as Realm
+    migrate(saved)
+    for (const k of units) {
+      assert.equal(saved.armies[a.id]!.mix[k], 40)
+      assert.equal(Object.values(kitOf(saved.armies[a.id]!)[k] ?? {}).reduce((x, y) => x + (y ?? 0), 0), 40)
+    }
+    const next = planned(saved, [{ kind: 'split', army: a.id, id: 'a-new', hero: false, take: { slinger: 10, scout: 20, firebow: 30 } }])
+    assert.deepEqual(units.map((k) => next.armies['a-new']?.mix[k]), [10, 20, 30])
+    const go = (x: Realm): Realm => { for (let i = 0; i < 3 && !x.outcome; i++) x = advance(x, [...aiOrders(x), ...decide(x, x.player, 'planner')]).next; return x }
+    const same = structuredClone(r); migrate(same)
+    assert.equal(JSON.stringify(go(saved)), JSON.stringify(go(same)))
+  })
+
+  it('AI 는 여는 일터가 제 단으로 선 고을에서만 뽑는다 · 몫의 합은 1 그대로', () => {
+    // 척후는 말을 타는 나라(부여)에서 — 기병 몫이 없는 나라는 척후도 안 뽑는다
+    for (const k of units) {
+      const r = k === 'scout' ? startRegion('daemusin', 1, regionNations('daemusin')[0]!) : byeonhanMini(11)
+      const f = k === 'scout' ? 'buyeo' : Object.keys(r.factions).find((x) => x !== r.player && r.factions[x]!.mind !== 'player')!
+      const cap = r.factions[f]!.capital
+      r.nodes[cap]!.hh = 6000
+      rich(r, f)
+      addGood(r, f, 'horse', 1000)
+      const got = (lv: number): number => {
+        let x = structuredClone(r), n = 0
+        if (lv > 0) put(x, cap, NEW[k][0], lv)
+        // 한 달에 가장 모자란 병종부터 뽑으니 열여덟 달을 본다
+        for (let i = 0; i < 18 && n === 0; i++) { const os = decide(x, f, 'planner'); for (const o of os) if (o.kind === 'draft' && o.unit === k) { assert.equal(unitLock(x, o.node, k), null); n += o.n } x = advance(x, os).next }
+        return n
+      }
+      got(NEW[k][1] - 1) // 단이 모자란 채로 시작 — 스스로 올려 지은 뒤에만 뽑는다 (위 unitLock 확인)
+      assert.ok(got(NEW[k][1]) > 0, `${k}: 열리면 뽑는다`)
+    }
+    const m = withScouts(withFirebows(withSlingers(mixOf('guya', () => false))))
+    assert.ok(Math.abs(m.reduce((a, [, w]) => a + w, 0) - 1) < 1e-9)
+  })
+})
+
 describe('건물이 여는 병종: AI 도 같은 규칙', () => {
   /** AI 나라 하나를 가을로 맞추고 곳간을 채운다 */
   function aiRealm(smithy: boolean): { r: Realm; f: string; cap: string } {
@@ -296,7 +433,7 @@ describe('건물이 여는 병종: AI 도 같은 규칙', () => {
     let r = byeonhanMini(3)
     for (let i = 0; i < 20 && !r.outcome; i++) {
       const orders = [...aiOrders(r), ...decide(r, r.player, 'planner')]
-      for (const o of orders) if (o.kind === 'draft' && (o.unit === 'pike' || o.unit === 'catapult' || o.unit === 'axe')) assert.equal(unitLock(r, o.node, o.unit), null, `${o.faction} ${o.node} ${o.unit}`)
+      for (const o of orders) if (o.kind === 'draft' && (o.unit === 'pike' || o.unit === 'catapult' || o.unit === 'axe' || o.unit in NEW)) assert.equal(unitLock(r, o.node, o.unit), null, `${o.faction} ${o.node} ${o.unit}`)
       r = advance(r, orders).next
     }
   })
@@ -387,6 +524,7 @@ describe('옛 저장', () => {
       assert.equal(draftLimit(r, n.owner, n.id, 'catapult'), 0)
       assert.equal(draftLimit(r, n.owner, n.id, 'pike'), 0)
       assert.equal(draftLimit(r, n.owner, n.id, 'axe'), 0)
+      for (const k of ['slinger', 'scout', 'firebow'] as const) if (unitLock(r, n.id, k) !== null) assert.equal(draftLimit(r, n.owner, n.id, k), 0, k)
       assert.ok(Number.isFinite(draftLimit(r, n.owner, n.id, 'spear')))
     }
     assert.equal(catapultRoom(r, r.player), 0)

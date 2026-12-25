@@ -313,6 +313,9 @@ export function militiaMen(r: Realm, node: string): number {
   return Math.round(n.hh * R.militiaPerHH * (n.kind === 'fort' ? R.militiaFortMul : 1) * (capital ? R.militiaCapitalMul : 1) * militiaMul(r, node) * sea)
 }
 
+/** 그 병종의 채비 곡식 몫 — 돌팔매병은 돌과 끈뿐이라 싸다 (slingerGrain) */
+export const unitGrain = (unit?: UnitKind): number => (unit === 'slinger' ? P.realm.slingerGrain : 1)
+
 export function draftCost(n: number, mul = 1): { grain: number } {
   return { grain: Math.ceil(n * P.realm.draftGrain * mul) }
 }
@@ -336,7 +339,7 @@ export function shareOpen(r: Realm): number {
 }
 
 /** 징병 한도의 세 몫 — 한도(draftLimit)와 까닭(draftWhy · draftBlock)이 같은 셈을 쓴다 */
-function draftParts(r: Realm, faction: string, node: string): { sent: number; back: number; per: number; men: number; capShare: number; cap: number; grain: number } {
+function draftParts(r: Realm, faction: string, node: string, unit?: UnitKind): { sent: number; back: number; per: number; men: number; capShare: number; cap: number; grain: number } {
   const R = P.realm
   const n = r.nodes[node]!
   const sent = spentThisSeason(r, n.drafted)
@@ -346,7 +349,7 @@ function draftParts(r: Realm, faction: string, node: string): { sent: number; ba
   const capShare = R.draftCap + draftCapBonus(r, faction) + aiCapBonus(r, faction) - (hasCustom(r, faction, 'dalcheon') ? R.dalcheonCap : 0)
   const cap = Math.floor(capShare * (hhOf(r, faction) + men)) - men
   // 채비 곡식 — 덩이쇠(변한)는 모자란 몫을 쇠로 낸다
-  const grain = (R.draftGrain > 0 ? Math.floor(stockOf(r, faction).grain / (R.draftGrain * seatDraftMul(r, faction))) : Infinity) + deongiMen(r, faction)
+  const grain = (R.draftGrain > 0 ? Math.floor(stockOf(r, faction).grain / (R.draftGrain * unitGrain(unit) * seatDraftMul(r, faction))) : Infinity) + (unit === 'slinger' ? 0 : deongiMen(r, faction))
   return { sent, back, per, men, capShare, cap, grain }
 }
 
@@ -364,7 +367,7 @@ export function draftLimit(r: Realm, faction: string, node: string, unit?: UnitK
   // 한 계절 몫 — 달 시계면 석 달이 한 장부: 이번 계절에 이미 뽑은 만큼 빼고, 계절 처음의 가호로 센다 (옛 판은 장부가 없다)
   // 건물이 여는 병종 — 그 건물이 이 고을에 서 있어야 뽑는다 (unitNeeds)
   if (unit !== undefined && unitLock(r, node, unit) !== null) return 0
-  const { sent, back, per, cap, grain } = draftParts(r, faction, node)
+  const { sent, back, per, cap, grain } = draftParts(r, faction, node, unit)
   // 배와 말 — 수군은 나무로 배를 짓고, 기병은 말이 있어야 한다 · 쇠뇌는 틀과 쇠가 있어야 한다
   const s = stockOf(r, faction)
   const need = draftNeeds(unit ?? 'spear', 1, r, faction)
@@ -372,7 +375,9 @@ export function draftLimit(r: Realm, faction: string, node: string, unit?: UnitK
     : unit === 'horse' && R.horsePerRider > 0 ? Math.floor(goodOf(s, 'horse') / R.horsePerRider)
       : unit === 'crossbow' ? Math.min(sonoeRoom(r, faction), R.sonoeIron > 0 ? Math.floor(s.iron / R.sonoeIron) : Infinity)
         : unit === 'pike' && R.pikeWood > 0 ? Math.floor(goodOf(s, 'wood') / R.pikeWood)
-          : unit === 'axe' ? axeRoom(r, faction) : Infinity
+          : unit === 'axe' ? axeRoom(r, faction)
+            : unit === 'scout' && R.scoutHorse > 0 ? Math.floor(goodOf(s, 'horse') / R.scoutHorse)
+              : unit === 'firebow' && R.firebowWood > 0 ? Math.floor(goodOf(s, 'wood') / R.firebowWood) : Infinity
   // 투석기 — 한 대씩 (다루는 사람 engineCrew 명 묶음) · 대장간 단만큼 · 나무와 쇠가 든다
   if (unit === 'catapult') {
     const crew = catapultCrew()
@@ -389,11 +394,13 @@ export function draftLimit(r: Realm, faction: string, node: string, unit?: UnitK
  * 그 건물이 **그 고을에** 서 있어야 뽑는다. 창·활·방패는 잠그지 않는다 (첫 판에 할 일이 없어진다).
  * 기병(말 목장의 말)·수군(나무)은 건물이 아니라 그 물건이 잠근다 (draftLimit 의 goods)
  */
-export const UNIT_NEEDS: Readonly<Partial<Record<UnitKind, WorkWhat>>> = { catapult: 'smithy', pike: 'yard', axe: 'lumber' }
+export const UNIT_NEEDS: Readonly<Partial<Record<UnitKind, WorkWhat>>> = { catapult: 'smithy', pike: 'yard', axe: 'lumber', slinger: 'yard', scout: 'ranch', firebow: 'smithy' }
 
-/** 그 병종을 여는 건물의 단 — 도끼병만 목수 마을 axeLumberLv 단, 나머지는 서 있기만 하면 된다 */
+/** 그 병종을 여는 건물의 단 — 도끼병 목수 마을 2단 · 척후 말 목장 2단 · 불화살병 대장간 2단, 나머지는 서 있기만 하면 된다 */
 export function unitNeedLv(unit: UnitKind): number {
-  return unit === 'axe' ? Math.max(1, Math.round(P.realm.axeLumberLv)) : 1
+  const R = P.realm
+  const lv = unit === 'axe' ? R.axeLumberLv : unit === 'slinger' ? R.slingerYardLv : unit === 'scout' ? R.scoutRanchLv : unit === 'firebow' ? R.firebowSmithyLv : 1
+  return Math.max(1, Math.round(lv))
 }
 
 /** 이 고을에서 이 병종을 잠근 건물 — 그 단까지 서 있으면(또는 잠그지 않는 병종이면) null */
@@ -443,7 +450,7 @@ export function draftWhy(r: Realm, faction: string, node: string, unit?: UnitKin
   // 병종 탓(말·나무·쇠)이면 그것 — 창병으로 셈한 한도보다 작다
   if (unit !== undefined && unit !== 'spear' && lim < draftLimit(r, faction, node)) return 'goods'
   if (r.nodes[node] === undefined) return 'season'
-  const { cap, grain } = draftParts(r, faction, node)
+  const { cap, grain } = draftParts(r, faction, node, unit)
   if (lim >= grain) return 'grain'
   if (lim >= cap) return 'cap'
   return 'season'
@@ -491,9 +498,10 @@ export function deongiMen(r: Realm, faction: string): number {
  * n 명을 뽑는 채비 값 (화면과 판정 season.draftArmy 가 같은 셈). 덩이쇠(변한)면 쇠가 돈이다:
  *   ① 늘 징병값의 deongiShare 몫은 쇠로 낸다 (쇠가 있는 만큼)
  *   ② 나머지는 곡식으로, 곡식이 모자라면 그 몫도 쇠로
+ * 돌팔매병은 쇠가 안 든다 — 늘 곡식으로만 (unitGrain)
  */
-export function draftPay(r: Realm, faction: string, n: number, ironHeld = 0): { grain: number; iron: number } {
-  if (!hasCustom(r, faction, 'deongisoe') || P.realm.draftGrain <= 0 || P.realm.deongiIron <= 0) return { grain: draftCost(n, seatDraftMul(r, faction)).grain, iron: 0 }
+export function draftPay(r: Realm, faction: string, n: number, ironHeld = 0, unit?: UnitKind): { grain: number; iron: number } {
+  if (unit === 'slinger' || !hasCustom(r, faction, 'deongisoe') || P.realm.draftGrain <= 0 || P.realm.deongiIron <= 0) return { grain: draftCost(n, unitGrain(unit) * seatDraftMul(r, faction)).grain, iron: 0 }
   const s = stockOf(r, faction)
   const split = deongiSplit(Math.max(0, s.grain), Math.max(0, s.iron - ironHeld), n)
   return { grain: draftCost(split.grainMen, seatDraftMul(r, faction)).grain, iron: Math.ceil(split.ironMen * P.realm.deongiIron) }
@@ -531,9 +539,9 @@ export function sonoeRoom(r: Realm, faction: string): number {
 /** 그 병종 n 명을 뽑는 데 곡식 말고 드는 것 — 수군은 나무(배), 기병은 말, 쇠뇌는 쇠 (`r`·`faction` 을 주면 그 나라 풍습까지) */
 export function draftNeeds(unit: UnitKind, n: number, r?: Realm, faction?: string): { wood: number; horse: number; iron: number } {
   const R = P.realm
-  const wood = unit === 'boat' ? Math.ceil(n * R.boatWood * (r !== undefined ? boatWoodMul(r, faction) : 1)) : unit === 'pike' ? Math.ceil(n * R.pikeWood) : unit === 'axe' ? Math.ceil(n * R.axeWood) : 0
+  const wood = unit === 'boat' ? Math.ceil(n * R.boatWood * (r !== undefined ? boatWoodMul(r, faction) : 1)) : unit === 'pike' ? Math.ceil(n * R.pikeWood) : unit === 'axe' ? Math.ceil(n * R.axeWood) : unit === 'firebow' ? Math.ceil(n * R.firebowWood) : 0
   if (unit === 'catapult') { const made = Math.ceil(n / catapultCrew()); return { wood: Math.ceil(made * R.catapultWood), horse: 0, iron: Math.ceil(made * R.catapultIron) } }
-  return { wood, horse: unit === 'horse' ? Math.ceil(n * R.horsePerRider) : 0, iron: unit === 'crossbow' ? Math.ceil(n * R.sonoeIron) : unit === 'axe' ? Math.ceil(n * R.axeIron) : 0 }
+  return { wood, horse: unit === 'horse' ? Math.ceil(n * R.horsePerRider) : unit === 'scout' ? Math.ceil(n * R.scoutHorse) : 0, iron: unit === 'crossbow' ? Math.ceil(n * R.sonoeIron) : unit === 'axe' ? Math.ceil(n * R.axeIron) : 0 }
 }
 
 export function settleCost(n: number): { grain: number; wood: number } {
