@@ -2,14 +2,17 @@ import { genArtOf, generalSprite, SOL_ANIM2, SOL_ANIM_AR } from '../../realm/dat
 import type { Hero } from '../../realm/types.ts'
 import type { UnitKind } from '../../realm/battle.ts'
 
-/** One visible unit per army. Callers supply a hero only when intelligence permits it. */
-export function mapSquad(kinds: readonly UnitKind[], hero: Hero | undefined, art: string) {
+/** 새 그림으로 구운 병종 (tools/sprite-kit/map-soldiers.py · realm/map-units) — 나머지(수군 · 투석기)는 옛 띠 */
+const FIELD_ART: ReadonlySet<string> = new Set(['spear', 'shield', 'bow', 'horse', 'crossbow', 'pike', 'axe', 'militia'])
+
+/** One visible unit per army. `mine` — 우리 군대는 파란 옷, 남은 삼베 옷. Callers supply a hero only when intelligence permits it. */
+export function mapSquad(kinds: readonly UnitKind[], hero: Hero | undefined, art: string, mine: boolean) {
   if (hero) {
     const a = genArtOf(generalSprite(hero))
     return [{ src: `${art}${a.file}`, ar: .8, r: a.ar / .8, general: true }]
   }
   const kind = kinds[0] ?? 'spear', key = kind === 'boat' ? 'marine' : kind
   const ar = SOL_ANIM_AR[key] ?? 1, wide = SOL_ANIM2[key]
-  return [wide !== undefined ? { src: `${art}anim2/${key}.png`, ar, r: wide / ar }
+  return [wide !== undefined ? { src: FIELD_ART.has(key) ? `${art}map-units/${key}${mine ? '' : '-foe'}.png` : `${art}anim2/${key}.png`, ar, r: wide / ar }
     : { src: `${art}anim/${key}.png`, ar }]
 }

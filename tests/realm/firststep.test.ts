@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { REGION_IDS, regionNations, startRegion } from '../../src/realm/data/regions/index.ts'
 import { startTutorial } from '../../src/realm/data/regions/tutorial.ts'
-import { draftBlock, draftCost, draftLimit } from '../../src/realm/economy.ts'
+import { draftBlock, draftCost, draftLimit, hhOf, menOf } from '../../src/realm/economy.ts'
 import { friendly, pairKey } from '../../src/realm/diplomacy.ts'
 import { goalReach } from '../../src/realm/goal.ts'
 import { advance } from '../../src/realm/season.ts'
@@ -37,8 +37,8 @@ test('징병 까닭: 못 뽑는 고을은 늘 까닭이 있고 숫자가 실제 
       assert.equal(draftBlock(r, r.player, n.id) === null, draftLimit(r, r.player, n.id) > 0, `${g} ${f} ${n.id}`)
     }
   }
-  // 가락(점검한 판): 곡식이 아니라 나라 군사 한도. 말한 만큼 집이 늘면 정말 풀린다
-  const r = startRegion('byeonhan-mini', 7, 'guya')
+  // 구지봉 장의 가락: 곡식이 아니라 나라 군사 한도. 말한 만큼 집이 늘면 정말 풀린다
+  const r = startRegion('gujibong', 7, regionNations('gujibong')[0]!)
   const cap = r.factions[r.player]!.capital
   const b = draftBlock(r, r.player, cap)
   assert.equal(b?.why, 'cap')
@@ -48,6 +48,20 @@ test('징병 까닭: 못 뽑는 고을은 늘 까닭이 있고 숫자가 실제 
   assert.equal(draftBlock(r, r.player, cap)?.why, 'cap', '그보다 적으면 아직')
   r.nodes[cap]!.hh += 4
   assert.equal(draftBlock(r, r.player, cap), null)
+})
+
+test('자유 판: 고른 나라는 첫 달부터 징병이 열린다 · 넘치던 군사는 백성으로 돌아가 사람 수가 그대로다 (형 12-25)', () => {
+  for (const g of ['byeonhan-mini', 'yeongnam', 'south', 'world'] as const) for (const f of regionNations(g)) {
+    const r = startRegion(g, 7, f)
+    assert.ok(draftLimit(r, f, r.factions[f]!.capital) > 0, `${g} ${f}`)
+    for (const a of Object.values(r.armies)) for (const [k, n] of Object.entries(a.mix)) {
+      const kit = a.kit?.[k as 'spear']
+      if (kit !== undefined) assert.equal(Object.values(kit).reduce((s, x) => s + x, 0), n, `${g} ${f} ${a.id} ${k} 무장`)
+    }
+  }
+  const people = (player: string): number => { const r = startRegion('byeonhan-mini', 7, player); return menOf(r, 'guya') + hhOf(r, 'guya') }
+  const foe = startRegion('byeonhan-mini', 7, 'us')
+  if (foe.factions['guya'] !== undefined) { assert.equal(people('guya'), people('us')); assert.ok(menOf(foe, 'guya') > menOf(startRegion('byeonhan-mini', 7, 'guya'), 'guya'), '적일 때는 그대로 세다') }
 })
 
 test('징병 까닭: 곡식 · 이번 달 몫', () => {

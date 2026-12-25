@@ -10,7 +10,7 @@ let selected=false
 function render(){
  const value=chooser.value
  const hero=value==='none'?undefined:{...Object.values(r.heroes)[0]!,id:value==='mir'?'dm-mir':'tut-haebi',ascended:value==='aw1-haebi'} as Hero
- const token:MapToken={army:army.id,node:army.at,men:600,morale:1,sel:selected,going:moving.checked,img:'',squad:mapSquad(['spear'],hero,'/realm/')}
+ const token:MapToken={army:army.id,node:army.at,men:600,morale:1,sel:selected,going:moving.checked,img:'',squad:mapSquad(['spear'],hero,'/realm/',true)}
  document.querySelector('#stage')!.innerHTML=mapHtml(r,r.player,'/realm/',[], '',null,[token])
  document.querySelector<HTMLElement>('.map')!.dataset.zl='near'
  paintMapCanvas(document.querySelector<HTMLElement>('#stage')!)

@@ -8,6 +8,8 @@
  */
 import { roll } from '../../../core/rng.ts'
 import { P } from '../../../tune/params.ts'
+import type { UnitKind } from '../../battle.ts'
+import { hhOf, menOf } from '../../economy.ts'
 import type { Realm, RNode } from '../../types.ts'
 
 const emptied = (node: RNode): RNode => {
@@ -88,4 +90,29 @@ export function capitalOnly(r: Realm): Realm {
     if (h.post !== null && h.post !== cap) h.post = null
   }
   return r
+}
+
+/**
+ * 고른 나라의 군사가 상한을 넘은 채 시작하면 첫 달부터 징병이 막힌다 (가락 34% · 아라 38%) — 넘치는 군사를 머무는 고을의 백성으로 돌려보낸다.
+ * 사람 수는 그대로다. 남이 부리는 나라는 그대로 두어 적의 세기가 안 바뀐다 (형 12-25 「알아서해」)
+ */
+export function sendHome(r: Realm): void {
+  const me = r.player, R = P.realm
+  const mine = Object.values(r.armies).filter((a) => a.faction === me && a.march === null && r.nodes[a.at]?.owner === me)
+  const men = menOf(r, me), all = hhOf(r, me) + men
+  if (men <= all * R.draftCap) return
+  const keep = all * R.startMenShare / men
+  for (const a of mine) {
+    let home = 0
+    for (const [k, n] of Object.entries(a.mix) as Array<[UnitKind, number]>) {
+      const left = Math.min(n, Math.ceil(n * keep / 10) * 10)
+      if (left === n) continue
+      home += n - left
+      a.mix[k] = left
+      // 무장도 같은 몫으로 — 시작 군대는 병종마다 무장이 하나뿐이다
+      const kit = a.kit?.[k], tier = kit !== undefined ? Object.keys(kit) : []
+      if (a.kit !== undefined && tier.length === 1) a.kit = { ...a.kit, [k]: { [tier[0]!]: left } }
+    }
+    r.nodes[a.at]!.hh += home
+  }
 }
