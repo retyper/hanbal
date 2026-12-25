@@ -92,6 +92,7 @@ export function hashField(s: FieldState): string {
     h = hs(h, e.art); h = mix(h, e.artCd); h = mix(h, e.artOn); h = mix(h, e.why); h = mix(h, e.whyTick)
     h = mix(h, e.hitIds.length); for (const n of e.hitIds) h = mix(h, n)
     h = mix(h, e.grit); h = mix(h, e.gritN); h = mix(h, e.bangTick); h = mix(h, e.runIn)
+    if (e.far) h = hs(h, e.far)
   }
   return (h >>> 0).toString(16)
 }

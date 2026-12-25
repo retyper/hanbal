@@ -248,7 +248,13 @@ export interface Squad {
 }
 
 /** 장수 (C2: 플레이어가 직접 조종 · 입력이 없으면 임시 AI) */
+/** 멀리 쏘는 장수의 무기 (realm/ranged.ts 와 같은 이름) */
+export type FarKit = 'bow' | 'sling' | 'magic'
+export const FAR_KITS: readonly FarKit[] = ['bow', 'sling', 'magic']
+
 export interface Hero {
+  /** 멀리 쏘는 무기 — 붙은 적이 없으면 제 사거리의 적을 쏜다 · 없으면 칼이 닿아야 친다 */
+  far?: FarKit
   breach?: number
   side: 0 | 1
   id: string
@@ -411,7 +417,7 @@ export interface LiveSide {
   /** 0~1000 */
   morale: number
   /** 장수 — mu 무예 · tong 통솔(없으면 무예와 같다) · art 비기(없으면 HERO_ART_DEFAULT) · 능력치는 본편 1~10 의 10배 */
-  hero: { id: string; mu: number; tong?: number; art?: HeroArt } | null
+  hero: { id: string; mu: number; tong?: number; art?: HeroArt; far?: FarKit } | null
   player: boolean
   seen: boolean
   /** 진 LINE_* (52 §6-1) — 없으면 씨앗으로 셋 가운데 하나 (우리 편은 화면이 늘 넘긴다 · 안 고르면 0) · 병종(kinds)이 없으면 진이 병종을 정한다 */

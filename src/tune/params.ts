@@ -571,6 +571,8 @@ export const HAEBI_GIANT = {
      *  size = 그림 [가로,세로]px · bodyX·bodyW = 그림 안에서 몸이 차지하는 가로 자리·폭(그 바깥은 등 깃이 삐져나오는 여백) · bake = 구울 때 몸 폭(px · 도트 한 칸 약 4.5px 이 1px)
      *  fins = 등 깃 그림(body-fin)을 쓰는 무늬 주기 번호(머리 뒤가 0 · 몸이 약 두 주기 반이라 꼬리 쪽 주기에는 없다) */
     body: { size: [608, 1216], bodyX: 106, bodyW: 476, bake: 106, fins: [0, 1], /* fan = 굽은 조각을 바깥쪽 틈만큼 앞뒤로 늘리는 몫(1 = 딱 메움) · fanMax = 늘림의 한도(조각 길이의 배 · 접히다시피 꺾인 자리에서 조각이 판처럼 삐져나오지 않게) */ fan: 1.1, fanMax: 3 },
+    /** 12-25 몸 가죽 한 장 (imugi-skin.ts): step = 그물 가로줄 간격(판 px) · smooth = 꺾인 곳을 둥글리는 횟수 · inner = 굽은 안쪽을 도는 반지름의 어디까지 벌리나 · glow = 맞은 마디가 밝아지는 몫 */
+    skin: { step: 5, smooth: 90, inner: .92, glow: .8, /* 접힌 등 쪽에서 그림의 빈 여백을 빼는 세기 (눌린 몫의 배) */ tuck: 4 },
     /** 12-25 물 튀김 띠 (splash.png · cell px 여섯 칸 · 바닥 줄 base px): 잠기거나 솟는 마디·쓰러져 잠기는 마디 자리에서 한 번 재생하고 사라진다 (저사양은 없음).
      *  fps = 칸 넘김 빠르기 · size = 판 위 크기(px) · every = 마디 몇 개마다 하나 · drop = 마디 가운데에서 바닥 줄까지(몸 굵기의 몫) */
     splash: { cell: 256, frames: 6, base: 243, fps: 14, size: 130, every: 2, drop: .3 },
@@ -3894,6 +3896,8 @@ export const SPEC = {
       // 맞은 자리를 고르는 칼날의 길: 예비 자세에서 from 만큼 지난 뒤부터 · depth = 칼날에서 쓰는 몫
       sweep: { from: .08, steps: 8, depth: .52 },
       needle: { shorten: .62, thin: 1.7 },
+      /** 날아가는 시간(초) — 규칙의 맞는 순간보다 이만큼 먼저 놓는다 (형 12-25 「활쓰는 애들도 투사체는 보여야」) · 무기의 준비 시간보다 짧아야 한다 · hold 맞은 뒤 꽂힌 채 남는 시간 · size 그림 크기(몸 키 몫) */
+      flight: { time: { bow: .15, sling: .20, magic: .22 }, hold: .16, over: .55, size: { bow: .62, sling: .13, magic: .30 } },
       shot: { width: { bow: .030, sling: .048, magic: .036 }, bodyH: .32, length: .85, texel: .0105, wave: [.09, .20] },
       color: {
         sword: ['#f8fdff', '#86cdea', '#1c3550'], axe: ['#fff6df', '#f0a04b', '#4a2112'],
@@ -4258,6 +4262,13 @@ export const SPEC = {
     /** 조종 장수 (src/field/hero.ts · C2 · 50 조작 v2 · 49 §2) — 값은 전부 시작값 (tools/out/c2 의 봇 표로 조인다) */
     heroStatScale: k(10, 1, 10, 1, '장수 능력치 척도 — 전장의 무예·통솔은 본편 능력치(1~10)의 이 배 (시험장 기본 50 = 무예 5)'),
     heroReachCells: k(1, 0, 6, 1, '장수의 칼이 닿는 거리 — 장수 몸 가장자리에서 적 대 몸까지 이 안이면 가장 가까운 적 대(또는 적장)를 틱마다 친다 (C2 묶음 3 부터 몸 틈)', '칸'),
+    /** 멀리 쏘는 장수 (형 12-25) — 사거리는 활 대(bowRangeCells · 높낮이 · 비)에 무기마다의 몫 · 대결의 사거리 비(43 · 34 · 28)와 같은 차례 */
+    heroFarReachPermille: { bow: 1000, sling: 800, magic: 650 },
+    heroFarPowerPermille: k(350, 0, 2000, 50, '멀리 쏘는 장수의 세기 — 칼로 칠 때의 이만큼 (천분율 · 봇: 700·400 이면 활 쪽이 65% · 350·100 이면 반반 언저리 12-25)'),
+    heroFarShockPermille: k(100, 0, 2000, 50, '멀리 쏘아 맞힐 때 꺾이는 사기 — 칼로 정면을 칠 때의 이만큼 (천분율)'),
+    heroShotLenCells: k(1.5, .5, 5, .1, '장수가 쏜 화살의 길이', '칸'),
+    heroShotWidthPx: k(2.6, 1, 8, .2, '장수가 던진 돌 · 방울 물결의 굵기', 'px'),
+    heroShotArcCells: k(1.2, 0, 8, .1, '장수가 쏜 화살이 그리는 호의 높이', '칸'),
     heroAtkPerSecPerMu: k(10000, 0, 200000, 1000, '(C2 묶음 3: 20000 → 10000 · 봇 표) 장수의 칼이 적 대를 1초에 깎는 몫 (무예 1마다 · 백만분의 일 명 · 무예 50 이면 1초에 1명)'),
     heroAtkHeroPerSecPerMu: k(1, 0, 20, 1, '장수의 칼이 적장을 1초에 깎는 체력 (무예 1마다 · 무예 50 이면 1초에 50 · heroHp 1000)'),
     heroAuraCells: k(8, 2, 30, 1, '장수 곁의 기운이 닿는 거리 — 이 안의 우리 대는 사기가 덜 꺾인다 (본편 「격려」의 자리)', '칸'),

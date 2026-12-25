@@ -60,6 +60,7 @@ import { cmdIcon } from './field/mainCmdIcons.ts'
 import { airborne, bannerSpot, drawField, focusPoints, ownFlagTip, resetFx, setFieldSel, worldSize } from './field/view.ts'
 import { setDecalSeed } from './field/viewDecals.ts'
 import type { DuelSide } from './duel/view.ts'
+import { kitOfSprite } from './raid/hero-kit.ts'
 declare const __DUEL_CAST_NAMES__: Readonly<Record<string, string | undefined>>
 
 startGfxSafe()
@@ -135,6 +136,9 @@ for (const side of [0, 1] as const) {
 }
 const art = loadArt(import.meta.env.BASE_URL + 'realm/')
 const heroPick = query.get('hero')
+/** ?hero= 로 고른 우리 장수가 활 · 돌팔매 · 방울이면 멀리서 쏜다 (본편은 campaignMission 이 싣는다) */
+const pickKit = heroPick === null ? undefined : kitOfSprite(heroPick)
+const pickFar = pickKit === 'bow' || pickKit === 'sling' || pickKit === 'magic' ? { far: pickKit } as const : {}
 function savedSiteMap(site: string, defender: 0 | 1) {
   const node = saved?.v === 2 ? saved.realm?.nodes?.[site] : undefined
   const from = query.get('from')
@@ -214,7 +218,7 @@ function newSetup() {
       sm.night = sm.map.raid !== undefined
       if (query.get('reinforcements') === 'cavalry') prepareCavalryRescue(sm)
     }
-    if (sm.sides[0].hero !== null) sm.sides[0].hero.id = HERO_KEY_OURS
+    if (sm.sides[0].hero !== null) { Object.assign(sm.sides[0].hero, { id: HERO_KEY_OURS }, pickFar); if (heroPick !== null) heroStripNames.set(HERO_KEY_OURS, heroPick) }
     if (sm.sides[1].hero !== null) sm.sides[1].hero.id = HERO_KEY_FOE
     return sm
   }

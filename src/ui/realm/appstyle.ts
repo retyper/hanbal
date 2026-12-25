@@ -1205,8 +1205,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .rgc.up { background: #5a401466; box-shadow: 0 0 0 1px #e8c15a inset; }
 .ap .rgb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .ap .rgb > b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ap .rgb em { font-style: normal; color: #ffe08a; } .ap .rgb small { color: #ffe08a; font-size: 12.5px; font-weight: 700; }
 .ap .rgx { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
-.ap .lines .rtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 6px; } .ap .lines .rtiles .rrow { margin: 0; flex-wrap: nowrap; } .ap .lines .rtiles .rrow img.ri, .ap .lines .rtiles .rrow img.rl { width: 40px; height: 40px; }
-.ap .lines .rtiles .rrow .rflow { flex-wrap: wrap; } .ap .lines .rtiles .rrow .rtx { flex: 1 1 0; }
+.ap .lines .rtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 6px; } .ap .lines .rtiles .rrow { margin: 0; align-content: center; } .ap .lines .rtiles .rrow img.ri, .ap .lines .rtiles .rrow img.rl { width: 40px; height: 40px; }
+.ap .lines .rtiles .rrow .rflow { flex-wrap: wrap; } .ap .lines .rtiles .rrow .rtx { flex: 1 1 150px; }
 @media (max-width: 560px) { .ap .rtally { display: grid; grid-template-columns: repeat(4, 1fr); } .ap .rtc { grid-template-columns: 26px 1fr; padding: 4px; } .ap .rtc img.rti { width: 26px; height: 26px; } }
 .ap .lines .rmore summary { cursor: var(--cur-ptr, pointer); padding: 4px 8px; font-size: 13px; color: #cfc6b4; list-style: none; } .ap .lines .rmore summary::before { content: '▸ '; } .ap .lines .rmore[open] summary::before { content: '▾ '; }
 .ap .lines .rmore .rrow { opacity: 1; animation: none; }

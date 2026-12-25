@@ -10,6 +10,7 @@ import { groupMen, heroesOf, riverGuideMen, type Side, type FightResult } from '
 import { enginesOf, fate, type Outcome } from './battle.ts'
 import { fieldGrade } from './field-grade.ts'
 import { siteSeasons } from '../field/scenario.ts'
+import { farKitOf, type FarKit } from './ranged.ts'
 import type { Realm, Tactic } from './types.ts'
 import type { DuelSide } from '../duel/view.ts'
 
@@ -40,6 +41,12 @@ export function fieldEndButton(c: FrameBattle | undefined): 'field.again' | 'fie
   return c === undefined ? 'field.again' : c.practice === true ? 'field.campaign.title' : 'field.campaign.return'
 }
 
+/** 활 · 돌팔매 · 방울 장수는 전장에서 멀리 쏜다 */
+function farOf(r: Realm, id: string): { far?: FarKit } {
+  const h = r.heroes[id], far = h && farKitOf(h)
+  return far ? { far } : {}
+}
+
 export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta,militia:number): FieldMission | undefined {
   if ((!a.player && !d.player) || (ground.water && !(ground.field && ground.nodeKind === 'field'))) return
   const defender = a.player ? 1 : 0
@@ -63,7 +70,7 @@ export function campaignMission(r: Realm,key:string,a:Side,d:Side,ground:MapMeta
     if (boat) kinds.spear = (kinds.spear ?? 0) + boat
     if (kinds.militia) kinds.spear = (kinds.spear ?? 0)-kinds.militia
     return {men:groupMen({...land, boat}),kinds,F:s.F,morale:Math.round(1000*Math.max(0,Math.min(1,s.morale+(s.moraleBonus ?? 0)))),
-      hero:h ? {id:h.id,mu:h.mu*10,tong:(r.heroes[h.id]?.tong ?? h.mu)*10,art:art === 'stand' || art === 'shout' || art === 'snipe' || art === 'vanguard' ? art : 'none'} : null,
+      hero:h ? {id:h.id,mu:h.mu*10,tong:(r.heroes[h.id]?.tong ?? h.mu)*10,art:art === 'stand' || art === 'shout' || art === 'snipe' || art === 'vanguard' ? art : 'none', ...farOf(r, h.id)} : null,
       ...(s.aides?.length ? {aides:s.aides.map(h => h.id)} : {}),
       ...(heroesOf(s).some(h => h.terrainCommand) ? {officers:heroesOf(s).flatMap(h => officerTroops(h))} : {}),
       seen:s.seen,player:s.player,form:0}

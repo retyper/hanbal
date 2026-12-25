@@ -4,6 +4,7 @@ import { skillBeat, type SkillAction } from '../raid/skill-motion.ts'
 import { releaseCel, signatureKit, signatureMoves, whipVolley } from '../raid/signature-moves.ts'
 import type { Kit } from '../raid/haebi.ts'
 import { P } from '../tune/params.ts'
+import { isRangedWeapon } from './weapon-profile.ts'
 import { duelRepresentative } from './representative-roster.ts'
 import type { Fighter, GrabTiming } from './arena.ts'
 
@@ -79,3 +80,13 @@ export function representativeGrab(sprite: string): RepresentativeGrab | null {
 }
 
 export {isRangedWeapon as rangedRepresentative} from './weapon-profile.ts'
+
+/**
+ * 쏘는 무기의 그림 시각 — 규칙은 hitAt 에 바로 맞는다. 그림은 날아갈 시간만큼 먼저 놓아 화살이 떠나서 닿는 것이 보이게 한다.
+ * 판정 · 피해 · 피할 수 있는 때는 그대로다 (형 12-25).
+ */
+export function loosedSwing<T extends { since: number; hitAt: number }>(kit: Kit, swing: T): T {
+  if (!isRangedWeapon(kit)) return swing
+  const fly = Math.round(P.duel.trail.flight.time[kit] * P.duel.hz)
+  return { ...swing, hitAt: Math.max(swing.since + 1, swing.hitAt - fly) }
+}

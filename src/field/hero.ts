@@ -10,8 +10,10 @@ import { P } from '../tune/params.ts'
 import { passageGoal } from './terrainTactics.ts'
 import { routeGoal } from './route.ts'
 import { clamp, dist2, idiv, isqrt, nearestDir } from './num.ts'
-import { banks, bladeLine, heroGap2, hitArc, m, mul, perTickAt, rankCmp, shove, ticksOf, walk, type Kit } from './sim.ts'
-import { HERO_DIR, HIT_GOOD, LOSS_ART, LOSS_HERO, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_SKILL, TARGET_FLAGSHIP, WHY_BUSY, WHY_COOL, WHY_DOWN, WHY_FAR, WHY_NO_ART, WHY_NO_TARGET, WHY_NONE } from './types.ts'
+import { banks, bladeLine, covered, heroGap2, hitArc, m, mul, perTickAt, rankCmp, shove, ticksOf, walk, woodClear, type Kit } from './sim.ts'
+import { groundAt } from './map.ts'
+import { fieldBowDistance } from './bowRange.ts'
+import { G_RIVER, HERO_DIR, HIT_GOOD, LOSS_ART, LOSS_HERO, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_SKILL, TARGET_FLAGSHIP, WHY_BUSY, WHY_COOL, WHY_DOWN, WHY_FAR, WHY_NO_ART, WHY_NO_TARGET, WHY_NONE } from './types.ts'
 import type { FieldEvent, FieldInput, FieldState, Hero, MoraleCause, Point, Squad } from './types.ts'
 
 const MILLI = 1000
@@ -71,6 +73,26 @@ const foeHero = (s: FieldState, h: Hero): Hero | null => s.heroes.find(e => e.si
 /** 장수의 칼이 닿는 틈의 제곱 (장수 몸 가장자리에서 적 몸까지) */
 const reach2 = (): number => sq(P.field.heroReachCells * P.field.unit)
 const heroReach2 = (): number => reach2() + sq(2 * mul(P.field.unit, P.field.heroBoxPermille))
+/** 멀리 쏘는 장수가 이 자리의 적에 닿나 — 활 대와 같은 규칙(높낮이 · 비 · 숲 · 목책 너머)에 무기마다 사거리 몫 */
+function farReach(s: FieldState, h: Hero, t: Point & { readonly side: 0 | 1 }): boolean {
+  if (!h.far || groundAt(s.map, h.u, h.v) === G_RIVER) return false
+  const r = mul(fieldBowDistance(s, h, t), P.field.heroFarReachPermille[h.far])
+  return dist2(h.u, h.v, t.u, t.v) <= sq(r) && woodClear(s.map, h, t) && !covered(s, h, t)
+}
+/** 붙은 적이 없을 때 쏠 적 대 — 받은 적 먼저, 없으면 가장 가까운 적 (달아나는 대는 안 쏜다 · 같으면 자리로) */
+function farTarget(s: FieldState, h: Hero): Squad | null {
+  if (!h.far || s.squads.some(q => q.side === h.side && q.sleep > 0)) return null
+  const given = h.foe >= 0 ? s.squads[h.foe] : undefined
+  if (given && given.men > 0 && farReach(s, h, given)) return given
+  let best: Squad | null = null, bd = 0
+  for (const q of s.squads) {
+    if (q.side === h.side || q.men <= 0 || q.flee === 1) continue
+    const d = dist2(h.u, h.v, q.u, q.v)
+    if (best !== null && (d > bd || (d === bd && rankCmp(s, q, best) >= 0))) continue
+    if (farReach(s, h, q)) { best = q; bd = d }
+  }
+  return best
+}
 const vanguarding = (h: Hero): boolean => h.art === 'vanguard' && h.artOn > 0 && h.dash > 0
 
 /** 우리 장수에게 온 입력 (g = 3) — 꼴은 sim.ts inputOk 가 이미 봤다 */
@@ -185,13 +207,13 @@ export function heroGoal(s: FieldState, h: Hero): Point | null {
     const rival = foeHero(s, h)
     if (!rival || rival.stun > 0) { h.foe = -1; return h.goal }
     return dist2(h.u, h.v, rival.u, rival.v) <= heroReach2() && bladeLine(s.map, h, rival)
-      ? null : { u: rival.u, v: rival.v }
+      || farReach(s, h, rival) ? null : { u: rival.u, v: rival.v }
   }
   if (h.foe >= 0) {
     const e = s.squads[h.foe]
     if (!e || e.men <= 0) { h.foe = -1; return h.goal }
     // 닿는 거리에 들면 멈춘다 (붙어 친다)
-    if (heroGap2(h, e) <= reach2() && bladeLine(s.map, h, e)) return null
+    if ((heroGap2(h, e) <= reach2() && bladeLine(s.map, h, e)) || farReach(s, h, e)) return null
     return { u: e.u, v: e.v }
   }
   if (h.dir >= 0) return along(s, h, h.dir, heroSpeed())
@@ -247,15 +269,23 @@ export function heroStrike(s: FieldState, dmg: number[], hits: number[][]): numb
       h.atk = -2
       continue
     }
+    // 멀리 쏘는 장수 — 붙은 적이 없으면 제 사거리에서 쏜다. 칼보다 약하고(heroFarPowerPermille) 사기도 덜 꺾는다
+    const far = best === null
+    if (far && e && ed >= 0 && farReach(s, h, e) && (h.foe === TARGET_FLAGSHIP || farTarget(s, h) === null) && !s.squads.some(q => q.side === h.side && q.sleep > 0)) {
+      toHero[s.heroes.indexOf(e)]! += mul(h.mu * P.field.heroAtkHeroPerSecPerMu, P.field.heroFarPowerPermille)
+      h.atk = -2
+      continue
+    }
+    best ??= farTarget(s, h)
     if (!best) continue
-    const v = h.mu * P.field.heroAtkPerSecPerMu
+    const v = far ? mul(h.mu * P.field.heroAtkPerSecPerMu, P.field.heroFarPowerPermille) : h.mu * P.field.heroAtkPerSecPerMu
     dmg[best.id]! += v; hits[best.id]!.push(-1 - h.side, LOSS_HERO, v)
     h.atk = best.id
     // 휘두름 (52 §1-5) — heroSwingMs 마다 그 대 사기를 정면 heroSwingShock · 옆·뒤 heroSwingSideShock · 그 대가 이미 우리 대와 맞물려 있으면 모루와 망치 heroAnvilPermille 배
     if (s.tick % Math.max(1, idiv(P.field.heroSwingMs * P.field.hz, MILLI)) === 0) {
       const base = hitArc(best, h) === 0 ? P.field.heroSwingShock : P.field.heroSwingSideShock
       const anvil = best.lock >= 0 && s.squads[best.lock]!.side === h.side
-      const k = anvil ? mul(base, P.field.heroAnvilPermille) : base
+      const k = far ? mul(base, P.field.heroFarShockPermille) : anvil ? mul(base, P.field.heroAnvilPermille) : base
       addShock(s, best, k, 'hero')
     }
   }

@@ -6,6 +6,7 @@ import type {Point,PartId,PartPose,ImugiPose,Shape} from './giant-core.ts'
 import {IMUGI_ART,IMUGI_JET,IMUGI_EXTRA} from './imugi-art.ts'
 import {drawGroundSteady,giantTell,type GroundSkin} from './tell-fill.ts'
 import {RAID_BOSS_FEEL as BF} from '../tune/params.ts'
+import {paintSkin,skinLine,skinRows,type SkinNode,type SkinTexture} from './imugi-skin.ts'
 import {imugiPoseAt,imugiRevealing,type ImugiState,type ImugiFrame} from './imugi.ts'
 export interface WorldRect {readonly left:number;readonly top:number;readonly right:number;readonly bottom:number}
 export interface View {readonly bounds:WorldRect;readonly density:number}
@@ -461,6 +462,49 @@ function bakeSide(image:CanvasImageSource):{image:CanvasImageSource;k:number} {
   return{image:canvas,k:canvas.height/TH}
  }catch{return{image,k:1}}
 }
+/** 구운 몸 그림의 화소 (가죽 한 장을 칠할 때 읽는다). 못 읽으면 null — 옛 조각 길로 */
+function pixelsOf(s:{image:CanvasImageSource}):SkinTexture|null {
+ try{const c=s.image as HTMLCanvasElement,g=c.getContext?.('2d');return g?{data:g.getImageData(0,0,c.width,c.height).data,width:c.width,height:c.height}:null}catch{return null}
+}
+/** 가죽을 칠하는 그림판 하나 (자세가 바뀔 때만 다시 칠한다 · 커지기만 한다) */
+let hide:{canvas:HTMLCanvasElement;ctx:CanvasRenderingContext2D;image:ImageData;px:Uint32Array}|null=null
+function hideFor(w:number,h:number):NonNullable<typeof hide>|null {
+ if(hide&&hide.canvas.width>=w&&hide.canvas.height>=h)return hide
+ const canvas=document.createElement('canvas');canvas.width=Math.max(hide?.canvas.width??0,Math.ceil(w/64)*64);canvas.height=Math.max(hide?.canvas.height??0,Math.ceil(h/64)*64)
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return null
+ const image=ctx.createImageData(canvas.width,canvas.height);return hide={canvas,ctx,image,px:new Uint32Array(image.data.buffer)}
+}
+/** 몸 전체를 한 장으로 그린다. 마디가 잠겨 끊기면 이어진 토막마다. 그렸으면 true */
+function drawHide(ctx:CanvasRenderingContext2D,pose:ImugiPose,pick:(period:number)=>SkinTexture,dim:(id:PartId)=>number,lit:PartId|'all'|undefined,litAlpha:number):boolean {
+ const byId=new Map(pose.parts.map(p=>[p.id,p])),runs:SkinNode[][]=[];let run:SkinNode[]=[],before:PartPose|undefined
+ const pos=(p:PartPose)=>p.id==='root'?p.start:p.end
+ const parts=chain.map(id=>byId.get(id))
+ for(let i=0;i<chain.length;i++){
+  const p=parts[i],joined=shown(p)&&shown(before)&&(p.parent===before.id||before.parent===p.id)
+  if(!joined&&run.length){runs.push(run);run=[]}
+  before=p
+  if(!shown(p))continue
+  const node=(q:Point,w:number,f:PartPose):SkinNode=>({x:q.x,y:q.y,w,alpha:dim(f.id),lit:lit==='all'||lit===f.id?litAlpha:0})
+  if(joined){
+   // 앞 마디에서 이 마디까지 매끈한 곡선으로
+   const a=parts[i-1]!,p1=pos(a),p2=pos(p),z=parts[i-2],n=parts[i+1],p0=shown(z)?pos(z):p1,p3=shown(n)?pos(n):p2,w0=widthAt(a,i-1),w1=widthAt(p,i)
+   for(let k=1;k<PER_EDGE;k++){const t=k/PER_EDGE,e=t*t*(3-2*t),x=node(p1,w0,a),y=node(p2,w1,p),c=curve(p0,p1,p2,p3,t);run.push({x:c.x,y:c.y,w:mix(w0,w1,e),alpha:mix(x.alpha,y.alpha,t),lit:mix(x.lit,y.lit,t)})}
+  }
+  run.push(node(pos(p),widthAt(p,i),p))
+ }
+ if(run.length)runs.push(run)
+ const flip=(byId.get('head')?.mirrorY??1)<0,meshes=runs.filter(r=>r.length>1).map(r=>skinRows(skinLine(r),flip))
+ let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+ for(const rows of meshes)for(const r of rows)for(const q of [r.l,r.r]){left=Math.min(left,q.x);right=Math.max(right,q.x);top=Math.min(top,q.y);bottom=Math.max(bottom,q.y)}
+ if(!(right>left)||!(bottom>top))return false
+ left=Math.floor(left)-1;top=Math.floor(top)-1
+ const w=Math.ceil(right)-left+2,h=Math.ceil(bottom)-top+2,board=hideFor(w,h);if(!board)return false
+ const stride=board.canvas.width;board.px.fill(0,0,stride*h)
+ for(const rows of meshes)paintSkin(board.px,stride,h,left,top,rows,pick)
+ board.ctx.putImageData(board.image,0,0,0,0,w,h)
+ ctx.drawImage(board.canvas,0,0,w,h,left,top,w,h)
+ return true
+}
 /** 몸 띠 한 주기를 skinBake 폭으로 한 번 줄여 굽는다 (브라우저에서만 · 원본 그림은 그대로). 못 구우면 null — 원본에서 바로 그린다. */
 function bakeSkin(image:CanvasImageSource):Bake|null {
  const width=Math.round(G.view.skinBake*DW/SW);if(!(width>0)||typeof document==='undefined')return null
@@ -476,6 +520,7 @@ export function createImugiView(images:ReadonlyMap<string,CanvasImageSource>) {
  const sources=new Map<NativeKey,CanvasImageSource>()
  for(const key of ['head-upper','jaw-lower','neck-segment','tail-tip'] as const){const image=images.get(IMUGI_ART[key])??images.get(key);if(image)sources.set(key,image)}
  let baked:Bake|null|undefined,side:{image:CanvasImageSource;k:number}|undefined,fin:{image:CanvasImageSource;k:number}|undefined
+ let skins:{side:SkinTexture;fin:SkinTexture|null}|null|undefined
  let disposed=false,lastPose:ImugiPose|null=null,lastDensity=NaN,cached:Ribbon={quads:[],overflow:false},bounds:WorldRect|null=null,linked=new Set<PartId>()
  return {
   get ready(){return !disposed&&sources.size===4},
@@ -494,11 +539,13 @@ export function createImugiView(images:ReadonlyMap<string,CanvasImageSource>) {
     if(SIDE&&!side){const image=images.get(IMUGI_EXTRA.side);if(image)side=bakeSide(image)}
     if(side&&!fin){const image=images.get(IMUGI_EXTRA.fin);if(image)fin=bakeSide(image)}
     if(!side&&baked===undefined)baked=bakeSkin(skin)
+    if(side&&typeof document!=='undefined'&&(skins===undefined||skins&&!skins.fin&&fin)){const s=pixelsOf(side);skins=s?{side:s,fin:fin?pixelsOf(fin):null}:null}
+    const whole=!!skins&&drawHide(ctx,pose,period=>skins!.fin&&(B.fins as readonly number[]).includes(period)?skins!.fin:skins!.side,dim,lit,litAlpha)
     const piece=(q:RibbonQuad):void=>{if(side){const s=fin&&(B.fins as readonly number[]).includes(cycles.get(q)??-1)?fin:side;sideStrip(ctx,s.image,q,base,s.k)}else strip(ctx,skin,q,base,baked)}
     // 등 깃이 다음 조각에 덮이지 않게 꼬리 쪽부터 머리 쪽으로 그린다(옆모습일 때)
-    for(let i=cached.quads.length-1;i>=0;i--){const q=cached.quads[side?i:cached.quads.length-1-i]!,a=Math.min(dim(q.from),dim(q.to));if(a<=0)continue;ctx.globalAlpha=alpha*a;piece(q)}
+    if(!whole)for(let i=cached.quads.length-1;i>=0;i--){const q=cached.quads[side?i:cached.quads.length-1-i]!,a=Math.min(dim(q.from),dim(q.to));if(a<=0)continue;ctx.globalAlpha=alpha*a;piece(q)}
     // 12-25 맞은 마디 번쩍: 그 마디에 걸친 조각만 밝게 한 번 더 (판의 맞음 번쩍이 남은 동안만)
-    if(lit&&litAlpha>0){ctx.globalCompositeOperation='lighter';for(const q of cached.quads){if(lit!=='all'&&q.from!==lit&&q.to!==lit)continue;const a=Math.min(dim(q.from),dim(q.to));if(a<=0)continue;ctx.globalAlpha=alpha*a*litAlpha;piece(q)}ctx.globalCompositeOperation='source-over'}
+    if(!whole&&lit&&litAlpha>0){ctx.globalCompositeOperation='lighter';for(const q of cached.quads){if(lit!=='all'&&q.from!==lit&&q.to!==lit)continue;const a=Math.min(dim(q.from),dim(q.to));if(a<=0)continue;ctx.globalAlpha=alpha*a*litAlpha;piece(q)}ctx.globalCompositeOperation='source-over'}
     if(base)ctx.setTransform(base)
     // 옆모습: 잘린 배 쪽(아래) 가장자리에 어두운 외곽선 — 조각들의 아래 모서리를 길 하나로
     if(SIDE&&!side&&cached.quads.length){

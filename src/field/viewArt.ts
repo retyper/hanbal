@@ -52,6 +52,8 @@ export interface Art {
   strips: Map<string, { ready: boolean; strip: Strip }>
   ground: HTMLImageElement
   pieces: Map<string, HTMLImageElement>
+  /** 장수가 쏘는 화살 (대결과 같은 그림 · 촉이 오른쪽) */
+  heroArrow?: HTMLImageElement
   /** 들판 소품 표 (철 판 이름) — 아직 안 불렀으면 undefined · 부르는 중이면 null */
   propMan?: Record<string, { seasons?: Record<string, string> }> | null
 }
@@ -64,10 +66,10 @@ const load = (src: string): HTMLImageElement => {
   if (typeof i.decode === 'function') i.decode().then(done, done); else decoded.add(i)
   return i
 }
-const usable = (i: HTMLImageElement): boolean => i.complete && i.naturalWidth > 0 && decoded.has(i)
+export const usable = (i: HTMLImageElement): boolean => i.complete && i.naturalWidth > 0 && decoded.has(i)
 
 export function loadArt(base: string): Art {
-  const art: Art = { base, manifest: null, strips: new Map(), ground: load(`${base}raid/ground-forest.webp`), pieces: new Map() }
+  const art: Art = { base, manifest: null, strips: new Map(), ground: load(`${base}raid/ground-forest.webp`), pieces: new Map(), heroArrow: load(`${base}raid/arrow.png`) }
   fetch(`${base}anim-px/field-units/manifest.json`).then(r => r.json()).then((units: Record<string, Entry>) => { art.fieldUnits = units }).catch(() => { art.fieldUnits = {} })
   fetch(`${base}anim-px/manifest.json`).then(r => r.json()).then((m: Record<string, Entry>) => { art.manifest = m }).catch(() => { art.manifest = {} })
   return art

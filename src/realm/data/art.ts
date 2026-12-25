@@ -385,7 +385,7 @@ export const UNIT_ICON = {
  */
 export const SOL_ANIM2: Readonly<Record<string, number>> = { militia: 168 / 160, spear: 548 / 160, bow: 629 / 160, shield: 317 / 160, pike: 475 / 160, axe: 208 / 160, marine: 372 / 160, horse: 232 / 160, boat: 336 / 160, crossbow: 768 / 160 }
 /** 옛 띠에서 서 있는 몸 키가 칸 높이의 얼마인가 (anim-px/manifest.json 의 bodyPx ÷ 128) — 새 병졸 그림(field-units)을 같은 키로 앉힌다 (soldier-strip.ts) */
-export const SOL_BODY: Readonly<Record<string, number>> = { militia: 119 / 128, spear: 126 / 128, bow: 127 / 128, shield: 1, pike: 124 / 128, axe: 124 / 128, horse: 127 / 128, crossbow: 126 / 128 }
+export const SOL_BODY: Readonly<Record<string, number>> = { militia: 119 / 128, spear: 126 / 128, bow: 127 / 128, shield: 1, pike: 124 / 128, axe: 124 / 128, horse: 127 / 128, crossbow: 126 / 128, marine: 126 / 128 }
 /** 지도 길 위의 이주민 — 지게 진 사람 걷기 8컷 띠 (제미나이 11-03 · assets_src/realm/gemini/migrant · tools/strip-frames.mjs 4x2) · 칸 가로/세로 */
 export const MIGRANT_ANIM = { file: 'anim2/migrant.png', nf: 8, ar: 102 / 160 } as const
 /** 마을 안 사람 — 걷기 8컷 띠 셋 (광주리 인 아낙 · 괭이 멘 농부 · 물동이 진 아낙 · 제미나이 11-08 · assets_src/realm/gemini/villager · 개척단 띠를 빌리지 않는다 · 형 11-08) */

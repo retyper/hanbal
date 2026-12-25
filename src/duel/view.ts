@@ -17,7 +17,7 @@ import { basicEffectGeometry, grabEffectGeometry, type EffectView } from './weap
 import { drawWeaponCue, drawWeaponGround, weaponCueExpired, type WeaponCue } from './weapon-effects.ts'
 import { drawDuelImpact, duelImpact, type DuelImpact, type ImpactKind, type ImpactTrail } from './impact-effects.ts'
 import { ARENA_FIELD_HEIGHT, arenaSpriteScale, FIGHTER_RADIUS, gaonBodyFrame, isDaggerSide, projectArenaPoint, usesDaggerContact, type ArenaGeometry } from './contact-geometry.ts'
-import { grabSkillAction, observeRepresentativeAttack, rangedRepresentative, representativeAttackCel, weaponGrab, type RepresentativeAttack } from './representative-motion.ts'
+import { grabSkillAction, loosedSwing, observeRepresentativeAttack, rangedRepresentative, representativeAttackCel, weaponGrab, type RepresentativeAttack } from './representative-motion.ts'
 import { basicFile, basicRecoveryFrame } from '../raid/basic-motion.ts'
 import { basicRootX, combatPlateScale, nativeCombatPlate, snapCelOrigin, walkRegistration } from '../raid/hero-registration.ts'
 import { drawPaintedSkill, skillCel, skillCelFile } from '../raid/skill-cels.ts'
@@ -359,6 +359,10 @@ const representativePose: Record<Side, { name: string; cel: number; face: number
 type RangedKit = 'bow' | 'sling' | 'magic'
 type Point = { x: number; y: number }
 interface DuelShot { kit: RangedKit; from: Point; to: Point; started: number; connected: boolean; fan?: 'swish' | 'gust' }
+/** 날아가는 평타 한 발 — 판의 틱으로 센다 (멈칫 · 느린 동작에 같이 느려진다) */
+interface Flight { side: Side; kit: RangedKit; from: Point; to: Point; since: number; loosed: number; hitAt: number; done: 'flying' | 'hit' | 'miss' }
+const flights: Flight[] = []
+const arrowArt = img('realm/raid/arrow.png')
 const shots: DuelShot[] = []
 const controls = arenaControls(host, advanceScreen, () => { if (mode !== 'duel' && mode !== 'ready') return; mode = 'guide'; controls.reset(); duelKeys(host, getReady) })
 cleanups.push(controls.close)
@@ -612,7 +616,7 @@ function begin(): void {
   contactTick.me = contactTick.foe = -1
   representativeAttacks.me = representativeAttacks.foe = undefined
   representativePose.me = representativePose.foe = null
-  shots.length = 0
+  shots.length = 0; flights.length = 0
   controls.show(false)
   pops.length = 0; sparks.length = 0; impacts.length = 0; weaponCues.length = 0
   acc = 0; last = 0; shake = 0
@@ -856,13 +860,24 @@ function addRepresentativeShot(kit: RangedKit, from: Point, to: Point, now: numb
   if (fan) SFX.fan(fan === 'gust')
 }
 
+/** 놓는 순간 그려진 활끝 · 방울의 자리 — 그림은 규칙보다 앞선 시각이라 앞당긴 휘두름으로 잰다 */
+function looseFrom(side: Side, kit: RangedKit, swing: RepresentativeAttack): Point | undefined {
+  if (castMembers[side] || !representatives[side]) return effectOrigin(side)?.from
+  return basicEffectGeometry(duel, side, loosedSwing(kit, swing), effectView(side))?.weapon
+}
+
 function updateRepresentativeAttacks(strikes: readonly Strike[], now: number): void {
   for (const side of DUEL_SIDES) {
     const kit = weapons[side]
     const f = duel[side], target = opponent(side)
     const swing = fitted ? duel.swings[side] : observeRepresentativeAttack(f, representativeAttacks[side])
     representativeAttacks[side] = swing
-    if (!swing || swing.hitAt !== duel.t || !rangedRepresentative(kit)) continue
+    if (!swing || !rangedRepresentative(kit)) continue
+    // 떠나는 순간 — 그려진 활끝에서 놓는다. 맞는 순간까지 상대를 따라가 겨눈 곳이 어긋나 보이지 않는다
+    if (!fanSide(side) && f.action === 'attack' && f.since === swing.since && loosedSwing(kit, swing).hitAt === duel.t && swing.hitAt > duel.t) {
+      flights.push({ side, kit, from: looseFrom(side, kit, swing) ?? torso(f), to: torso(duel[target]), since: swing.since, loosed: duel.t, hitAt: swing.hitAt, done: 'flying' })
+    }
+    if (swing.hitAt !== duel.t) continue
     const connected = strikes.find(strike => strike.target === target &&
       (strike.contact === 'hit' || strike.contact === 'block' || strike.contact === 'parry'))
     if (!connected && (f.action !== 'attack' || f.since !== swing.since)) continue
@@ -871,12 +886,55 @@ function updateRepresentativeAttacks(strikes: readonly Strike[], now: number): v
       y: Math.max(3, Math.min(49, f.y + swing.aimY * duel.reach[side])),
     })
     const visual=effectOrigin(side,connected)
-    addRepresentativeShot(kit, visual?.from ?? torso(f), visual?.to ?? to, now, connected !== undefined, fanSide(side) ? 'swish' : undefined)
+    const flight = flights.find(shot => shot.side === side && shot.since === swing.since && shot.done === 'flying')
+    if (flight) { flight.done = connected ? 'hit' : 'miss'; flight.to = visual?.to ?? to }
+    else addRepresentativeShot(kit, visual?.from ?? torso(f), visual?.to ?? to, now, connected !== undefined, fanSide(side) ? 'swish' : undefined)
     if (!connected && !paintsTrail(side)) impact('miss',side,to,now)
   }
 }
 
+function drawFlights(): void {
+  const F = P.duel.trail.flight, hz = P.duel.hz
+  for (let i = flights.length - 1; i >= 0; i--) {
+    const shot = flights[i]!, span = Math.max(1, shot.hitAt - shot.loosed), late = (duel.t - shot.hitAt) / hz
+    // 쏜 뒤 맞아서 끊긴 화살은 빗나간 것으로 지나간다
+    if (shot.done === 'flying' && duel.t > shot.hitAt) shot.done = 'miss'
+    if (duel.t < shot.loosed || late > F.hold) { flights.splice(i, 1); continue }
+    if (shot.done === 'flying') shot.to = torso(duel[opponent(shot.side)])
+    const { from, to, kit } = shot
+    // 맞으면 그 자리에 꽂혀 잠깐 남고 · 빗나가면 겨눈 쪽으로 더 날아간다
+    const k = shot.done === 'hit' ? 1 : (duel.t - shot.loosed + 1) / (span + 1) * (shot.done === 'miss' ? 1 + F.over * Math.max(0, late) / F.hold : 1)
+    const arc = kit === 'sling' ? H * .05 : 0
+    const at = (u: number) => ({ x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u - Math.sin(Math.PI * Math.min(1, u)) * arc })
+    const fade = shot.done === 'flying' ? 1 : Math.max(0, 1 - late / F.hold)
+    const p = at(k), before = at(Math.max(0, k - .05)), body = H * P.duel.trail.shot.bodyH, size = body * F.size[kit]
+    ctx.save()
+    ctx.globalAlpha *= fade
+    if (shot.done !== 'hit' && kit !== 'magic') drawShotTrail(ctx, kit, at, k, .2, body)
+    ctx.translate(p.x, p.y)
+    ctx.imageSmoothingEnabled = false
+    if (kit === 'bow' && ready(arrowArt)) {
+      ctx.rotate(k < .05 ? Math.atan2(to.y - from.y, to.x - from.x) : Math.atan2(p.y - before.y, p.x - before.x))
+      // 촉이 맞는 점에 닿게 — 그림은 촉이 오른쪽
+      ctx.drawImage(arrowArt, -size * .87, -size / 2, size, size)
+    } else if (kit === 'sling') {
+      ctx.fillStyle = '#17110b'; ctx.beginPath(); ctx.arc(0, 0, size * .62, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#a89f90'; ctx.beginPath(); ctx.arc(-size * .06, -size * .08, size * .46, 0, Math.PI * 2); ctx.fill()
+    } else if (kit === 'magic') {
+      // 방울 소리의 물결 — 나아갈수록 퍼진다
+      ctx.rotate(Math.atan2(to.y - from.y, to.x - from.x)); ctx.lineCap = 'round'
+      for (const [n, color] of P.duel.trail.color.magic.slice(0, 2).entries()) {
+        const r = size * (1 + Math.min(1, k)) * (1 - n * .34)
+        ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, size * .16)
+        ctx.beginPath(); ctx.arc(-r, 0, r, -.85, .85); ctx.stroke()
+      }
+    }
+    ctx.restore()
+  }
+}
+
 function drawRepresentativeShots(now: number): void {
+  drawFlights()
   for (let i = shots.length - 1; i >= 0; i--) {
     const shot = shots[i]!
     const t = (now - shot.started) / (shot.fan === 'gust' ? 380 : SHOT_MS[shot.kit])
@@ -1188,14 +1246,14 @@ function drawRepresentativeFighter(side: Side, f: Fighter, im: HTMLImageElement)
   }
   const swing = representativeAttacks[side]
   if (duel.counter === null && f.action === 'attack' && swing && swing.since === f.since && artReady(art.basic)) {
-    const cel = representativeAttackCel(swing, duel.t)
+    const loose = loosedSwing(hero.kit, swing), cel = representativeAttackCel(loose, duel.t)
     if (cel === null) return false
     representativePose[side] = { name: 'attack', cel, face: swing.face }
     const recovery = basicRecoveryFrame(hero.sprite, cel)
     if (recovery !== null && sprMeta(im).px && ready(im)) {
       sprite(im, recovery, 0, 0, H * .23, swing.face < 0, null)
     } else {
-      const trail = basicTrail(hero.sprite, hero.kit, swing.row, (duel.t - swing.hitAt) / P.duel.hz, (swing.readyAt - swing.hitAt) / P.duel.hz)
+      const trail = basicTrail(hero.sprite, hero.kit, swing.row, (duel.t - loose.hitAt) / P.duel.hz, (swing.readyAt - loose.hitAt) / P.duel.hz)
       drawRepresentativeCel(art.basic, cel % 8, swing.row, basicRootX(hero.sprite), hero.sprite, body, swing.face, trail && { ...trail, cel })
     }
     return true
@@ -1227,9 +1285,10 @@ function castNow(side: Side, f: Fighter, actor: CastActor, s: CastState): { pose
   if (counter?.kind === 'opening') return { face, pose: castPose(actor, counter.owner === side ? 'guard' : 'hit', Infinity) }
   const swing = representativeAttacks[side]
   if (f.action === 'attack' && swing?.since === f.since) {
-    const trail = duel.t < swing.hitAt ? undefined :
-      basicTrail(actor.sprite, weapons[side], swing.row, (duel.t - swing.hitAt) / P.duel.hz, (swing.readyAt - swing.hitAt) / P.duel.hz)
-    return { face: swing.face, pose: castSwing(actor, swing, duel.t), ...(trail ? { trail } : {}) }
+    const loose = loosedSwing(weapons[side], swing)
+    const trail = duel.t < loose.hitAt ? undefined :
+      basicTrail(actor.sprite, weapons[side], swing.row, (duel.t - loose.hitAt) / P.duel.hz, (swing.readyAt - loose.hitAt) / P.duel.hz)
+    return { face: swing.face, pose: castSwing(actor, loose, duel.t), ...(trail ? { trail } : {}) }
   }
   if (f.action === 'guard') return { face, pose: castPose(actor, 'guard', 0) }
   if (f.action === 'hit') return { face, pose: castPose(actor, 'hit', (duel.t - f.since) / P.duel.hz * CAST_HZ) }
@@ -1272,7 +1331,7 @@ function arenaFighter(f: Fighter, im: HTMLImageElement, now: number): void {
   const kind = !lost && duel.over !== null ? 'idle' : f.action
   const age = (duel.t - f.since) * 1000 / P.duel.hz
   let frame = !lost && kind === 'attack'
-    ? arenaAttackFrame(atlas, duel.t, f.since, f.hitAt, f.readyAt, duel.t < f.hitAt || contactTick[isMe ? 'me' : 'foe'] === f.hitAt)
+    ? arenaAttackFrame(atlas, duel.t, f.since, loosedSwing(weapons[isMe ? 'me' : 'foe'], f).hitAt, f.readyAt, rangedRepresentative(weapons[isMe ? 'me' : 'foe']) || duel.t < f.hitAt || contactTick[isMe ? 'me' : 'foe'] === f.hitAt)
     : fighterMotion(atlas, { kind, t0: now - age }, now, false, lost ? 'dead' : null, lost ? now - endAt : undefined, calmMotion, (f.readyAt - f.since) * 1000 / P.duel.hz).frame
   if (!lost && f.walking && kind === 'idle') {
     frame = arenaWalkFrame(atlas, duel.t)

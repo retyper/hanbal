@@ -4,13 +4,13 @@ import test from 'node:test'
 
 const legacy = new URL('../../public/realm/anim-px/', import.meta.url)
 const root = new URL('./field-units/', legacy)
-const kinds = ['spear', 'shield', 'bow', 'militia', 'crossbow', 'pike', 'horse', 'axe'] as const
+const kinds = ['spear', 'shield', 'bow', 'militia', 'crossbow', 'pike', 'horse', 'axe', 'marine'] as const
 type Entry = { cell: [number, number]; feet: number; bodyPx: number; kind: string; cells: number }
 const manifest: Record<string, Entry> = JSON.parse(readFileSync(new URL('manifest.json', root), 'utf8'))
 const shared: Record<string, Entry> = JSON.parse(readFileSync(new URL('manifest.json', legacy), 'utf8'))
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
 
-test('field-only unit manifest has the seven infantry and cavalry kinds and the axemen', () => {
+test('field-only unit manifest has the seven infantry and cavalry kinds, the axemen and the marines', () => {
   assert.deepEqual(Object.keys(manifest).sort(), [...kinds].sort())
 })
 

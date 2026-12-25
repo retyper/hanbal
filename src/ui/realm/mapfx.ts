@@ -478,7 +478,9 @@ function draw(live: boolean): void {
   const t = clock
   const winter = data.season === 'winter'
   // 판이 바뀌었나 (크기·자리·그림판) — 안 바뀌었으면 밑 겹은 구름이 반 px 넘게 흘렀을 때만 다시 (위 겹은 매 장)
-  const moved = vw !== cssW || vh !== cssH || vx0 !== cssX || vy0 !== cssY || c2 !== over || c.width !== bw || c.height !== bh || data !== lastData
+  // 화면을 새로 그리면(morph) 판의 style 이 지워진다 — 크기가 빠졌으면 다시 단다 (형 12-25 「장수 탭하거나 맵 이동하면 연출이 사라져」)
+  const bare = c.style.width === '' || (c2 !== null && c2.style.width === '')
+  const moved = bare || vw !== cssW || vh !== cssH || vx0 !== cssX || vy0 !== cssY || c2 !== over || c.width !== bw || c.height !== bh || data !== lastData
   for (const e of [c, c2]) {
     if (e === null) continue
     if (moved) { e.style.width = `${vw}px`; e.style.height = `${vh}px`; e.style.transform = `translate(${vx0}px, ${vy0}px)` }

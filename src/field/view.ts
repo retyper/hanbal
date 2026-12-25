@@ -35,7 +35,7 @@ import { bowDistance, elevationAt } from './bowRange.ts'
 import { drawRiverFort, drawSeasonFort } from './viewRiverFort.ts'
 import { drawFortDamage, noteFortDamage, resetFortDamage, wallStrikeDirection } from './viewFortDamage.ts'
 import { casualtyFrame, hitFrame, knockFrame, RUN_START, HOLD_START } from './viewUnitMotion.ts'
-import { battleBanner, fieldUnitPending, fieldUnitStrip, riverFortImage, riverFortPending, riverFortTroop } from './viewArt.ts'
+import { usable, battleBanner, fieldUnitPending, fieldUnitStrip, riverFortImage, riverFortPending, riverFortTroop } from './viewArt.ts'
 import { drawFlood, drawSeasonTint, drawWeather } from './viewSeason.ts'
 import { sideColors as SIDE_COLOR } from './viewLivery.ts'
 import { fieldFacing, type VLoss, type VModel, type VSquad } from './viewRead.ts'
@@ -179,6 +179,34 @@ export function focusPoints(m: VModel): { xs: number[]; ys: number[]; engaged: b
   if (xs.length > 0) return { xs, ys, engaged: true }
   for (const q of m.squads) if (q.side === 0 && q.men > 0) { xs.push(unitsToPx(q.u)); ys.push(unitsToPx(q.v)) }
   return { xs, ys, engaged: false }
+}
+
+/** 장수가 쏜 것 — 병사 화살보다 굵고 길게 그려 누가 쐈는지 보인다. 화살은 대결과 같은 그림 · 돌은 돌멩이 · 방울은 퍼지는 물결 */
+interface HeroShot { kit: 'bow' | 'sling' | 'magic'; side: 0 | 1; x0: number; y0: number; x1: number; y1: number; t: number }
+const heroShots: HeroShot[] = []
+/** 공격 여섯 칸 가운데 놓는 칸 */
+const HERO_LOOSE = 3
+function drawHeroShots(ctx: CanvasRenderingContext2D, zoom: number, art: Art): void {
+  const F = P.field, arc = F.heroShotArcCells * F.cellPx, wide = Math.max(F.heroShotWidthPx, F.heroShotWidthPx / zoom)
+  for (const s of heroShots) {
+    const at = (t: number): readonly [number, number] => [mix(s.x0, s.x1, t), mix(s.y0, s.y1, t) - 4 * t * (1 - t) * arc]
+    const [x, y] = at(s.t), [bx, by] = at(Math.max(0, s.t - .04)), a = s.t < .04 ? Math.atan2(s.y1 - s.y0, s.x1 - s.x0) : Math.atan2(y - by, x - bx)
+    ctx.save()
+    ctx.translate(x, y); ctx.rotate(a)
+    ctx.lineCap = 'round'; ctx.lineWidth = wide
+    if (s.kit === 'bow') {
+      const len = F.heroShotLenCells * F.cellPx * 1.15, pic = art.heroArrow
+      if (pic !== undefined && usable(pic)) { ctx.imageSmoothingEnabled = false; ctx.drawImage(pic, -len * .87, -len / 2, len, len) }
+    } else if (s.kit === 'sling') {
+      ctx.fillStyle = '#1c140c'; ctx.beginPath(); ctx.arc(0, 0, wide * 2, 0, FULL_TURN); ctx.fill()
+      ctx.fillStyle = '#b9b0a0'; ctx.beginPath(); ctx.arc(0, 0, wide * 1.4, 0, FULL_TURN); ctx.fill()
+    } else {
+      const r = F.heroShotLenCells * F.cellPx * mix(.4, .9, s.t)
+      ctx.globalAlpha = 1 - s.t * .4
+      for (const [k, color] of [[1, '#7fd8e8'], [.6, '#f2fdff']] as const) { ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(-r * k, 0, r * k, -.9, .9); ctx.stroke() }
+    }
+    ctx.restore()
+  }
 }
 
 function pose(nowMs: number, phase: number, moving: boolean, attacking: boolean): number {
@@ -1102,6 +1130,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
     d.alpha = lyingMs < F.corpseMs ? 1 : lyingMs < F.stainMs * 0.85 ? Math.max(0.5, 1 - (lyingMs - F.corpseMs) / 600) : Math.max(0, 0.5 * (F.stainMs - lyingMs) / (F.stainMs * 0.15))
   }
   // 장수
+  heroShots.length = 0
   for (const e of cur.heroes) {
     const pe = prev !== null ? prev.heroes.find(h => h.side === e.side) : undefined
     const hu = pe === undefined ? e.u : mix(pe.u, e.u, alpha), hv = pe === undefined ? e.v : mix(pe.v, e.v, alpha)
@@ -1116,11 +1145,19 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
       if (du * du + dv * dv <= mr * mr) { fighting = true; faceU = du >= 0 ? 1 : -1; break }
     }
     const moved = pe !== undefined && (pe.u !== e.u || pe.v !== e.v)
+    // 멀리 쏘는 장수 — 쏘는 적을 보고 서서 쏜다 (걷는 동안에는 걷는 그림)
+    const prey = !e.far || e.stun > 0 || cur.end !== null || e.atk === -1 ? undefined : e.atk === -2 ? cur.heroes.find(h => h.side !== e.side) : cur.squads[e.atk]
+    if (prey !== undefined) { fighting = true; faceU = prey.u >= e.u ? 1 : -1 }
     const d = nextItem()
     d.grit = e.gritN < F.gritUses ? e.grit : 0 // 투지를 다 썼으면(gritN) 고리를 끈다
     d.kind = 0; d.hero = true; d.x = x; d.y = y; d.strip = heroStrip(art, e.id, heroPick); d.side = e.side; d.sel = selShow.hero && e.side === 0
     d.flip = (moved ? e.u < (pe?.u ?? e.u) : faceU < 0); d.h = baseH * F.heroScale / 100 * cmRatio(heroKey(art, e.id, heroPick))
     d.frame = e.stun > 0 ? DOWN : isShouting(e.side, nowMs) ? ATTACK0 + 2 : pose(nowMs, 0, moved, cur.end === null && fighting && e.stun === 0)
+    if (prey !== undefined && !(moved && d.frame < ATTACK0)) {
+      const span = F.animAttackMs * ATTACK_N, t = (nowMs % span - F.animAttackMs * HERO_LOOSE) / F.arrowFlightMs
+      const flying = t < 0 ? t + span / F.arrowFlightMs : t
+      if (flying < 1) heroShots.push({ kit: e.far!, side: e.side, x0: x + (faceU < 0 ? -1 : 1) * d.h * .3, y0: y - d.h * .55, x1: unitsToPx(prey.u), y1: unitsToPx(prey.v) - baseH * .45, t: flying })
+    }
     // 밀침: 그 쪽으로 크게 내딛으며 휘두른다 (공격 칸을 끝까지 · 그림이 잠깐 커진다)
     const bash = e.stun > 0 ? -1 : bashPoseOf(e.side, nowMs)
     if (bash >= 0) {
@@ -1172,6 +1209,7 @@ export function drawField(ctx: CanvasRenderingContext2D, vp: Viewport, cam: Cam,
   // 장수는 깃보다 위에 (적 깃이 우리 장수 머리 위에 서서 적 깃을 든 것처럼 읽히던 것)
   for (const d of order) if (d.hero) drawItem(ctx, d, cur)
   drawDash(ctx, nowMs)
+  drawHeroShots(ctx, cam.zoom, art)
   drawPops(ctx, nowMs, cam.zoom, flagH, art, compact ? view : null)
 
   // 보통 화살은 곡사, 길 트기 사격은 수평선으로 보낸다. 끝과 꼬리 색을 나눠 어느 편 사격인지 읽히게 한다.

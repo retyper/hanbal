@@ -23,6 +23,7 @@ import { BATTLE_STYLES, groupMen, groupOf, lookRound, nightAt, type BattleStyle,
 import { rehearse, type BattleLine } from '../../realm/warroom.ts'
 import { seasonOf } from '../../realm/season.ts'
 import { heroArt } from '../../realm/heroes.ts'
+import { farKitOf } from '../../realm/ranged.ts'
 import { CMD_ICON } from '../../field/mainCmdIcons.ts'
 import type { Act, Approach, Art, Clock, Cmd, Dusk, DuskAsk, DuskLog, Grp, Hero, Look, Order, Pending, Realm, RoundLog, RoundOrder, Tactic } from '../../realm/types.ts'
 import type { GuardWhy } from '../../realm/council.ts'
@@ -1724,7 +1725,7 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
         if (takenIds.has(id) && !takenNow) return ''
         const gDown = caught || rounds.some((rd) => rd.lostHero?.hero === id)
         const gNow = anim && (caught || last?.lostHero?.hero === id)
-        const gCls = ` gsp g-${ga.kind}${ga.bow === true ? ' gbw' : ''}${ga.mount === true ? ' gmt' : ''}${gNow ? ' gfall' : gDown ? ' gdown' : ''}${takenNow ? ' gtaken' : ''}${aide ? ' gcap-aide' : ''}`
+        const gCls = ` gsp g-${ga.kind}${ga.bow === true || farKitOf(gh) !== undefined ? ' gbw' : ''}${ga.mount === true ? ' gmt' : ''}${gNow ? ' gfall' : gDown ? ' gdown' : ''}${takenNow ? ' gtaken' : ''}${aide ? ' gcap-aide' : ''}`
         return `<span class="wgen${gCls}" data-hero="${esc(id)}" style="--fc:${fc};--gar:${ga.ar.toFixed(3)};--gb:${ga.body.toFixed(3)};--k:${idlePhase(id)}"><i class="wpole">${em !== undefined ? `<img src="${art}icon/${em}.png" alt="">` : ''}</i><i class="gbody"><b class="gspf" style="background-image:url('${art}${ga.file}')${walkVars(ga.file)}"></b></i></span>`
       }
       // 우리가(이 진이) 사로잡은 적장들 — 장수 발치 땅바닥에 쓰러진 채 (쓰러짐 컷 19). 이번 합에 잡은 이는 이고 올 때까지 숨어 있다(.late)

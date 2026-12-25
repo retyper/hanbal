@@ -25,7 +25,7 @@ import { bindElevations, bowDistance, elevationAt, fieldBowDistance } from './bo
 import { clamp, dist2, idiv, isqrt, nearestDir, stepToward } from './num.ts'
 import { campPointU, groundAt, walkable } from './map.ts'
 import { G_BLOCK, G_DEEP, G_HIGH, G_PLAIN, G_SHALLOW, G_WOOD, G_MUD, G_FORD, G_RIVER, FIELD_SEASONS, GRPS, HERO_ART_DEFAULT, HERO_ARTS, HERO_DIR, HERO_DIRS, OP_ATTACK, OP_AUTO, OP_DASH, OP_HERO_DIR, OP_MOVE, OP_RETREAT, OP_SKILL, OP_STANCE, STANCE_CHARGE, STANCE_HOLD, STANCE_OPEN, WHY_NONE, CMD_COUNTER, CMD_HEIGHT, CMD_DIRECT, OP_AIM, OP_RALLY, ORD_HOLD, ORD_ATTACK, ORD_CHARGE, ORD_FLANK, ORD_MOVE, ORD_NONE, ORD_VOLLEY, ORD_DIRECT, HIT_PLAIN, HIT_GOOD, HIT_BLOCKED, LOSS_ARROW, LOSS_BLADE, KIND_BEATS } from './types.ts'
-import { FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_SWEEP, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, STANCE_NONE, TARGET_FLAGSHIP } from './types.ts'
+import { FAR_KITS, FORM_HOLD, KIND_GRP, LINES, LINE_SHIELD, LINE_WEDGE, LINE_WINGS, LOSS_ART, LOSS_HERO, LOSS_IMPACT, OP_BREACH, OP_SWEEP, OP_CALL, OP_CAPTURE_HERO, OP_DUEL, OP_FORMATION, STANCE_NONE, TARGET_FLAGSHIP } from './types.ts'
 import type { FieldInput, FieldMap, FieldState, Grp, Hero, LiveSetup, MoraleBy, MoveFormation, OfficerTroops, Point, SideFormation, Squad, UnitKind } from './types.ts'
 import { onCaltrops, trapStrike } from './traps.ts'
 import { engineOrders, engineStrike, engineTick, placeEngines } from './engines.ts'
@@ -165,7 +165,7 @@ function invalidSetup(s: LiveSetup): boolean {
     if (side.formation !== undefined && !formationOk(side.formation)) return true
     if (side.hero) {
       const hh = side.hero
-      if (!Number.isInteger(hh.mu) || hh.mu < 0 || (hh.tong !== undefined && (!Number.isInteger(hh.tong) || hh.tong < 0)) || (hh.art !== undefined && !HERO_ARTS.includes(hh.art))) return true
+      if (!Number.isInteger(hh.mu) || hh.mu < 0 || (hh.tong !== undefined && (!Number.isInteger(hh.tong) || hh.tong < 0)) || (hh.art !== undefined && !HERO_ARTS.includes(hh.art)) || (hh.far !== undefined && !FAR_KITS.includes(hh.far))) return true
       bodies++
     }
   }
@@ -289,7 +289,7 @@ export function createField(setup: LiveSetup): FieldState {
       const hp0 = place('front', 0, 1)
       const hero: Hero = { side, id: ls.hero.id, u: clamp(hp0.u, 0, lastU(map)), v: clamp(hp0.v, 0, lastV(map)), goal: null, manual: 0, grp: -1, stun: 0, hp: P.field.heroHp, rem: 0,
         mu: ls.hero.mu, tong: ls.hero.tong ?? ls.hero.mu, dir: -1, face: side === 0 ? 0 : HERO_DIRS / 2, foe: -1, atk: -1, dash: 0, dashDir: 0, dashCd: 0,
-        art: ls.hero.art ?? HERO_ART_DEFAULT, artCd: 0, artOn: 0, why: WHY_NONE, whyTick: -1, hitIds: [], grit: 0, gritN: 0, bangTick: -1, runIn: 0 }
+        art: ls.hero.art ?? HERO_ART_DEFAULT, artCd: 0, artOn: 0, why: WHY_NONE, whyTick: -1, hitIds: [], grit: 0, gritN: 0, bangTick: -1, runIn: 0, ...(ls.hero.far ? { far: ls.hero.far } : {}) }
       s.heroes.push(hero)
     }
   }
@@ -1185,7 +1185,7 @@ function breakCamps(s: FieldState): void {
  * 목책이 지키는 쪽에게 주는 것 (44 §2-1): 문이 서 있는 동안 목책 너머(주인 진영 쪽)에 선 대는 밖에서 쏜 화살을 안 맞는다 —
  * 지키는 쪽 활만 넘겨 쏘고, 치는 쪽 칼날은 문 앞에서만(clearLine) 닿는다. 문이 부서지면 덮개도 없다.
  */
-function covered(s: FieldState, shooter: Squad, t: Squad): boolean {
+export function covered(s: FieldState, shooter: Point, t: Point & { readonly side: 0 | 1 }): boolean {
   if(s.map.fort)return false
   const unit = P.field.unit
   for (const g of s.map.pieces) {
@@ -1214,7 +1214,7 @@ const woodless = new WeakMap<Uint8Array, boolean>()
  * 활 시선 — 쏘는 대 칸과 맞는 대 칸 사이에 숲 칸이 끼면 못 쏜다 (숲 가장자리 칸에 선 대는 내다 쏘고 맞는다 · 두 칸 안쪽은 숨는다).
  * 반 칸 간격으로 찍어 본다
  */
-function woodClear(map: FieldMap, a: Point, b: Point): boolean {
+export function woodClear(map: FieldMap, a: Point, b: Point): boolean {
   let none = woodless.get(map.cells)
   if (none === undefined) { none = !map.cells.includes(G_WOOD); woodless.set(map.cells, none) }
   if (none) return true
