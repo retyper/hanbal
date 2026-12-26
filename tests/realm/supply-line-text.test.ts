@@ -26,3 +26,16 @@ test('사기가 떨어지거나 군사가 이탈한 달은 옛 글 그대로', (
   const fled = reportText(r, r, line(1, 40), 'guya')!
   assert.ok(fled.includes('보급로가 끊겼다.') && fled.includes('이탈했다'), fled)
 })
+
+test('한 달 만에 선 일터는 「짓기 시작했다」 줄을 빼고 「섰다」만 (비평 12-26 #21)', () => {
+  const start: ReportLine = { kind: 'work', faction: 'guya', node, what: 'yard', done: false }
+  const done: ReportLine = { kind: 'work', faction: 'guya', node, what: 'yard', done: true }
+  // 이미 섰다(짓는 중 목록에 없다) → 시작 줄은 없다 · 선 줄은 그대로
+  assert.equal(reportText(r, r, start, 'guya'), null)
+  assert.equal(reportEnAll(r, r, start, 'guya'), null)
+  assert.ok(reportText(r, r, done, 'guya')!.includes('섰다'))
+  // 여러 달 걸리는 일터는 짓는 중이라 시작 줄이 뜬다
+  const going = { ...r, works: [{ faction: 'guya', node, what: 'yard' as const, done: r.season + 2, lot: 0 }] }
+  assert.ok(reportText(r, going, start, 'guya')!.includes('짓기 시작했다'))
+  assert.ok(reportEnAll(r, going, start, 'guya')!.includes('Work began'))
+})

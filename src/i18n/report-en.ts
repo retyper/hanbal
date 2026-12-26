@@ -379,6 +379,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'sell': return line.faction === viewer ? `We sold ${line.n} ${low(name('good', line.good))} to the caravan for ${line.grain} grain.` : null
     case 'work': {
       if (line.faction !== viewer) return null
+      if (!line.done && !(after.works ?? []).some((x) => x.node === line.node && x.what === line.what)) return null // 같은 달에 이미 섰다 (prose.ts 와 같은 규칙)
       const w = WORKS[line.what]
       const lv = line.lv !== undefined ? ` (tier ${line.lv})` : ''
       return line.done ? `${w.name}${lv} finished in ${N(line.node)}. ${w.does}.` : `Work began on ${w.name}${lv} in ${N(line.node)}.`

@@ -21,8 +21,11 @@ const isAp = (x: string): x is Approach => x in AP_NAME
 
 /** 그 계절을 지금에서 본 말 — 「지난 봄」 · 「지난해 가을」 · 「두 해 전 겨울」 (`s` 는 그 일의 턴) */
 export function whenSaid(r: Clocked, s: number): string {
-  const name = tr(`season.${seasonOf(r, s)}` as Key)
-  const d = seasonIdx(r) - seasonIdx(r, s)
+  // 기억은 그 일이 풀린 턴(달이 넘어가기 전)으로 적히고, 유저는 그 일을 넘어간 달의 보고에서 봤다 —
+  // 6월(여름) 보고에 뜬 싸움을 회의가 「지난 봄」이라 했다 (비평 12-26 #21). 보고에 적힌 달로 말한다
+  const shown = Math.min(r.season, s + 1)
+  const name = tr(`season.${seasonOf(r, shown)}` as Key)
+  const d = seasonIdx(r) - seasonIdx(r, shown)
   if (d <= 0) return tr('rc.when.now', { name })
   if (d < 4) return tr('rc.when.last', { name })
   if (d < 8) return tr('rc.when.lastYear', { name })
