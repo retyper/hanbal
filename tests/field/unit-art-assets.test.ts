@@ -6,7 +6,7 @@ const legacy = new URL('../../public/realm/anim-px/', import.meta.url)
 const root = new URL('./field-units/', legacy)
 const plain = ['spear', 'shield', 'bow', 'militia', 'crossbow', 'pike', 'horse', 'axe', 'marine', 'slinger', 'scout', 'firebow'] as const
 /** 철갑 그림 (형 12-25 · src/realm/data/iron-art.ts) — 같은 칸·같은 발 줄 */
-const kinds = [...plain, 'iron-spear', 'iron-shield', 'iron-axe', 'iron-bow', 'iron-horse']
+const kinds = [...plain, ...plain.filter((k) => k !== 'militia').map((k) => `iron-${k}`)]
 /** 처음부터 전장 전용 띠만 있는 병종 — 옛 공용 띠가 없다 (12-25) */
 const fieldOnly: readonly string[] = ['slinger', 'scout', 'firebow']
 type Entry = { cell: [number, number]; feet: number; bodyPx: number; kind: string; cells: number }
@@ -14,7 +14,7 @@ const manifest: Record<string, Entry> = JSON.parse(readFileSync(new URL('manifes
 const shared: Record<string, Entry> = JSON.parse(readFileSync(new URL('manifest.json', legacy), 'utf8'))
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
 
-test('field-only unit manifest has the seven infantry and cavalry kinds, the axemen, the marines and the three building-unlocked kinds', () => {
+test('field-only unit manifest has every soldier kind, and an ironclad strip for all of them but the militia', () => {
   assert.deepEqual(Object.keys(manifest).sort(), [...kinds].sort())
 })
 

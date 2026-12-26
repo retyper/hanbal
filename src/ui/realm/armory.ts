@@ -3,7 +3,7 @@
  * 그림은 지도의 병졸 띠(map-unit.mapSquad)를 그대로 쓴다. 판을 읽기만 한다 — 누름은 app 의 `arm`.
  */
 import type { Equip, UnitKind } from '../../realm/battle.ts'
-import { plainKind, soldierArt } from '../../realm/data/iron-art.ts'
+import { soldierArt } from '../../realm/data/iron-art.ts'
 import { kitLines, raiseAll } from '../../realm/kit.ts'
 import type { Army } from '../../realm/types.ts'
 import { mapSquad } from './map-unit.ts'
@@ -20,7 +20,7 @@ const WIDE: ReadonlySet<UnitKind> = new Set(['horse', 'scout'])
 /** 철갑을 입은 병졸 한 칸 (완성 장면) — 말은 자리를 넓게 */
 export const armFig = (kind: UnitKind, art: string): string => `<span class="armfig${WIDE.has(kind) ? ' armwide' : ''}">${armSoldier(kind, true, art)}</span>`
 /** 철갑 그림이 따로 있는 병종인가 (없으면 투구 표로 알린다) */
-const drawn = (kind: UnitKind): boolean => plainKind(soldierArt(kind, true)) !== soldierArt(kind, true)
+const drawn = (kind: UnitKind): boolean => { const key = kind === 'boat' ? 'marine' : kind; return soldierArt(key, true) !== key } // 수군은 걸어 싸우는 그림(marine)
 const best = (rows: ReadonlyArray<{ tier: Equip; n: number }>): Equip => rows.reduce((x, y) => (y.n >= x.n ? y : x)).tier
 const clad = (t: Equip): boolean => t === 'iron' || t === 'ringSword'
 

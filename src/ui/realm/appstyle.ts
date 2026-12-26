@@ -1095,6 +1095,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
   .ap .cnopts:not(.n3) .cof { flex: none; width: clamp(60px,15vh,120px); height: clamp(72px,18vh,144px); }
 }
 .ap .sthd .council-lesson { margin-top: 4px; color: #dfc99e; font-size: 13px; line-height: 1.4; }
+.ap .sheet .tabfirst { margin: 0 0 10px; color: #dfc99e; font-size: 13px; line-height: 1.45; } /* 처음 연 탭의 설명 · 제목 밑 */
 .ap .cnnone { margin: 6px 0 10px; color: #cbbf9f; font-size: 13px; }
 .ap .stman { display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 16px 0 6px; padding: 0 4px; font: inherit; font-weight: 700; color: #d8cdb4; cursor: var(--cur-ptr, pointer);
   border: 6px solid transparent; border-image: url(__ART__ui/btn-dark.png?v=2) 30 33 fill / 6px 8px stretch; background: none; }
@@ -1414,6 +1415,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .tabs button.fresh { animation: tabfresh 1s ease-in-out 4 alternate; } @keyframes tabfresh { to { box-shadow: 0 0 18px #ffd27a; background: #4a3a18; } }
 .ap .tabtoast { position: absolute; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 2px; max-width: min(92vw, 440px);
   padding: 9px 14px; border-radius: 12px; background: #2a1f10f2; border: 1px solid #e0b860; box-shadow: 0 6px 20px #000a; cursor: var(--cur-ptr, pointer); animation: updin .35s ease-out both; }
+.ap.sheet-open .tabtoast { display: none; } /* 옆 판을 열면 숨는다 — 값과 병졸 수를 덮었다 (12-26) */
 .ap .tabtoast b { color: #ffd27a; } .ap .tabtoast span { color: #e8dcc0; font-size: 13.5px; }
 /* 사신의 청 그림 */
 .ap img.aic { width: 26px; height: 26px; vertical-align: middle; margin-right: 4px; object-fit: contain; } .ap img.aic.big { width: 40px; height: 40px; }

@@ -9,8 +9,10 @@
  *
  * 화면의 일 — 판 상태는 읽기만 한다.
  */
-import type { Equip } from '../../realm/battle.ts'
+import { fortVs, leadMul, type Equip } from '../../realm/battle.ts'
 import { armyPower } from '../../realm/estimate.ts'
+import { siegeFort } from '../../realm/hooks.ts'
+import { fortMul, seasonOf } from '../../realm/season.ts'
 import { PLOT_NAME, TIER_NAME } from '../../realm/data/prose.ts'
 import { CMD_ICON } from '../../field/mainCmdIcons.ts'
 import type { Army, Realm, Report, ReportLine } from '../../realm/types.ts'
@@ -18,17 +20,18 @@ import { P } from '../../tune/params.ts'
 import { lazyTable, t as tr } from '../../i18n/index.ts'
 import { nm } from '../../i18n/roman.ts'
 
-export type LessonId = 'draft' | 'iron' | 'scout' | 'plot' | 'pincer' | 'ally' | 'flag' | 'hero' | 'few'
+export type LessonId = 'draft' | 'iron' | 'wall' | 'scout' | 'plot' | 'pincer' | 'ally' | 'flag' | 'hero' | 'few'
 /**
  * 넘기는 차례 — 까닭으로 짚인 것이 앞으로 나온다.
  * 맨 끝 'few' 는 까닭으로 짚이지 않는 마무리 장 — 적은 군사로 대군을 이긴 좌원 싸움 (형 10-30: "맨 마지막 거에는 적은 군사로도 대군을 이기는 사례")
  */
-export const LESSON_ORDER: readonly LessonId[] = ['draft', 'iron', 'scout', 'plot', 'pincer', 'ally', 'flag', 'hero', 'few']
+export const LESSON_ORDER: readonly LessonId[] = ['draft', 'iron', 'wall', 'scout', 'plot', 'pincer', 'ally', 'flag', 'hero', 'few']
 /** 「해 보기」가 여는 곳 — 탭 · 외교 탭이면 그 칸 */
 export interface LessonGo { readonly tab: 'draft' | 'army' | 'diplo' | 'heroes'; readonly mode?: 'envoy' | 'plot' | 'scout' }
 const GO: Readonly<Record<LessonId, LessonGo>> = {
   draft: { tab: 'draft' },
   iron: { tab: 'army' }, // 군대 판의 「철제 강화」
+  wall: { tab: 'draft' }, // 도끼병 · 투석기 · 불화살병을 뽑는다
   scout: { tab: 'diplo', mode: 'scout' },
   plot: { tab: 'diplo', mode: 'plot' },
   pincer: { tab: 'army' },
@@ -42,7 +45,7 @@ const GO: Readonly<Record<LessonId, LessonGo>> = {
  * 어느 쪽이든 그 밑에 짠 그림(병사·깃발·숫자)이 붙는다 (형 10-30: "유닛이랑 깃발 들어간 거 … 이미지 밑에다가").
  * 'few' 는 좌원 싸움 그림 (docs/realm/ART-QUEUE.md 「이기는 법 아홉째」 · 10-30 받음)
  */
-export const HOWWIN_BAKED: ReadonlySet<LessonId> = new Set<LessonId>(['draft', 'iron', 'scout', 'plot', 'pincer', 'ally', 'flag', 'hero', 'few'])
+export const HOWWIN_BAKED: ReadonlySet<LessonId> = new Set<LessonId>(['draft', 'iron', 'scout', 'plot', 'pincer', 'ally', 'flag', 'hero', 'few', 'wall'])
 
 /** 방금 진 싸움 한 판에서 읽은 것 */
 export interface Loss {
@@ -58,6 +61,8 @@ export interface Loss {
   readonly flags: readonly [number, number]
   /** 지킴이었나 */
   readonly def: boolean
+  /** 우리가 친 고을의 성벽 배수 (병종으로 깎인 뒤 · 성벽이 없거나 들판·지킴이면 1) */
+  readonly fort: number
   /** 짐작되는 까닭 — 앞의 것이 더 큰 까닭 (셋까지) */
   readonly causes: readonly LessonId[]
 }
@@ -119,20 +124,37 @@ function readLoss(prev: Realm, next: Realm, l: Battle, me: string, def: boolean)
   // 크게 졌다 — 지키던 고을을 잃었거나 · 무너져 달아났거나 · 싸운 우리 군대가 흩어졌다
   const townLost = def && prev.nodes[l.node]?.owner === me && next.nodes[l.node]?.owner !== me
   const broke = (def ? l.outcome === 'rout' : l.outcome === 'routed') || ours.some((a) => next.armies[a.id] === undefined)
-  // 까닭 — 앞의 것이 더 큰 까닭
-  const causes: LessonId[] = []
-  const add = (c: LessonId, on: boolean): void => { if (on && !causes.includes(c)) causes.push(c) }
+  // 성벽 — 판정(season.fight)과 같은 셈: 도읍 에우기 · 우리 도끼병·투석기·불화살병이 깎은 뒤의 배수. 기습이 먹혔으면 성을 넘은 것
+  const node = prev.nodes[l.node]
+  const fort = def || l.field === true || l.ambush === 'success' || node === undefined ? 1
+    : fortVs(siegeFort(prev, me, node, fortMul(node, seasonOf(prev))), l.start?.mix?.[s] ?? {}, l.start?.mix?.[o] ?? {})
+  // 까닭 — 판정에서 적이 우리보다 몇 배 유리했나(by)로 큰 것부터 (형 12-26 「나보고 어쩌라고」: 가장 크게 진 것 하나를 먼저 말한다). 같으면 적은 차례
+  const R = P.realm
+  const found: Array<{ readonly c: LessonId; readonly by: number }> = []
+  const add = (c: LessonId, on: boolean, by: number): void => { if (on) found.push({ c, by }) }
   const more = men !== null && men[1] > men[0] * 1.15
-  add('draft', more)
-  add('iron', gear !== null && gear[1] - gear[0] > 0.04)
+  const crowd = men === null ? 1 : men[1] / Math.max(1, men[0])
+  const lead = (side: 0 | 1): number => { const id = l.start?.heroes[side]; return leadMul(id != null ? prev.heroes[id]?.mu ?? 1 : 1) }
+  add('draft', more, crowd)
+  add('iron', gear !== null && gear[1] - gear[0] > 0.04, gear === null ? 1 : gear[1] / Math.max(0.01, gear[0]))
+  add('wall', fort > 1.1, fort)
   const intel = prev.intel[me]?.[l.node]?.force
-  add('scout', def ? l.ambush === 'success' : l.field !== true && (intel === null || intel === undefined || intel.season < prev.season - 1))
-  add('flag', lostN > won)
-  add('pincer', !def && !l.pincer && l.allies.length === 0 && more)
-  add('ally', (def && l.pincer) || (men !== null && men[1] > men[0] * 1.6))
-  add('plot', l.start !== undefined && l.start.morale[o] > l.start.morale[s] * 1.1)
-  add('hero', l.start !== undefined && l.start.heroes[s] === null)
-  return { season: next.season, big: townLost || broke, foe, men, gear, flags: [won, lostN], def, causes: causes.slice(0, 3) }
+  add('scout', def ? l.ambush === 'success' : l.field !== true && (intel === null || intel === undefined || intel.season < prev.season - 1), def ? R.ambushSuccess : 1)
+  add('flag', lostN > won, 1 + R.howWinFlagBy * (lostN - won))
+  add('plot', l.start !== undefined && l.start.morale[o] > l.start.morale[s] * 1.1, l.start === undefined ? 1 : l.start.morale[o] / Math.max(0.01, l.start.morale[s]))
+  add('hero', l.start !== undefined && l.start.heroes[s] === null, lead(o) / Math.max(0.01, lead(s)))
+  // 협공·동맹은 머릿수가 밀린 까닭의 풀이 — 머릿수 바로 뒤에 선다
+  add('pincer', !def && !l.pincer && l.allies.length === 0 && more, Math.min(R.pincer, crowd * 0.99))
+  add('ally', (def && l.pincer) || crowd > 1.6, def && l.pincer ? R.pincer : crowd * 0.98)
+  const causes = found.sort((x, y) => y.by - x.by).map((x) => x.c)
+  return { season: next.season, big: townLost || broke, foe, men, gear, flags: [won, lostN], def, fort, causes: causes.slice(0, 3) }
+}
+
+/** 진 싸움 한 줄의 까닭 하나와 할 일 — 싸움 결과 판(battletally.ts)이 쓴다. 까닭이 안 짚이면 null */
+export function lossBrief(prev: Realm, next: Realm, l: Battle, me: string, def: boolean): { readonly icon: string; readonly line: string; readonly todo: string } | null {
+  const loss = readLoss(prev, next, l, me, def)
+  const c = loss.causes[0]
+  return c === undefined ? null : { icon: CAUSE_IC[c], line: lineOf(c, loss), todo: TITLE[c] }
 }
 
 // ───────── 몇 번 띄웠나 — 판(시드)마다 · 같은 계절엔 한 번 · 세 번 넘게 띄운 뒤로는 크게 졌을 때만
@@ -181,16 +203,16 @@ export const TIER_IC: Readonly<Record<Equip, string>> = {
 }
 /** 띠에 뜨는 까닭 그림 */
 const CAUSE_IC: Readonly<Record<LessonId, string>> = {
-  draft: 'icon/sol-spear.png', iron: 'icon/treasure-iron-helmet.png', scout: 'icon/unit-scouts.png', plot: 'icon/plot-schemes.png',
+  draft: 'icon/sol-spear.png', iron: 'icon/treasure-iron-helmet.png', wall: 'icon/settle-hill-fort.png', scout: 'icon/unit-scouts.png', plot: 'icon/plot-schemes.png',
   pincer: 'icon/war-melee.png', ally: 'icon/ask-joint.png', flag: CMD_ICON.hold, hero: 'icon/unit-general.png', few: CMD_ICON.pursue,
 }
 /** 구운 그림이 아직 없을 때 빌리는 사건 그림 (event 폴더) */
 const BG: Readonly<Record<LessonId, string>> = {
-  draft: 'event-invade-field', iron: 'event-bow-forge', scout: 'event-spy-rumor', plot: 'event-plot-burn',
+  draft: 'event-invade-field', iron: 'event-bow-forge', wall: 'event-invade-siege', scout: 'event-spy-rumor', plot: 'event-plot-burn',
   pincer: 'event-relief-cavalry', ally: 'event-alliance-oath', flag: 'event-war-council', hero: 'event-sniped-commander',
   few: 'event-invade-siege', // 목책 뒤 몇 사람과 밀려오는 대군
 }
-const TITLE: Readonly<Record<LessonId, string>> = lazyTable('hwTitle', ['draft', 'iron', 'scout', 'plot', 'pincer', 'ally', 'flag', 'hero', 'few'])
+const TITLE: Readonly<Record<LessonId, string>> = lazyTable('hwTitle', LESSON_ORDER)
 
 /** 위 띠 — 그림 · 「⚔ 이기는 법」 · 짚인 까닭 그림 (셋까지) */
 export function bannerHtml(k: HowKit, loss: Loss): string {
@@ -232,6 +254,7 @@ function lineOf(id: LessonId, loss: Loss | null): string {
   switch (id) {
     case 'draft': return loss?.men != null ? tr('hw.l.draftLoss', { n: Math.round(loss.men[1] - loss.men[0]) }) : tr('hw.l.draft')
     case 'iron': return loss !== null ? tr('hw.l.ironLoss') : tr('hw.l.iron', { p: pct(R.equipIron / R.equipBronze - 1) })
+    case 'wall': return loss !== null ? tr('hw.l.wallLoss', { x: loss.fort.toFixed(1) }) : tr('hw.l.wall')
     case 'scout': return loss === null ? tr('hw.l.scout') : loss.def ? tr('hw.l.scoutDef') : tr('hw.l.scoutBlind')
     case 'plot': return loss !== null ? tr('hw.l.plotLoss') : tr('hw.l.plot', { p: pct(R.plotRumorMorale) })
     case 'pincer': return loss !== null ? tr('hw.l.pincerLoss') : tr('hw.l.pincer', { p: pct(R.pincer - 1) })
@@ -276,6 +299,10 @@ function picHtml(k: HowKit, id: LessonId, loss: Loss | null): string {
       }
       return col(big(k, 'treasure-mandolin-dagger'), tag(tr('hw.bronze', { n: R.equipBronze }))) + '<i class="lsn-ar">▶</i>'
         + col(big(k, 'treasure-iron-helmet') + big(k, 'treasure-iron-ingots', 'sm'), tag(tr('hw.ironN', { n: R.equipIron }), 'good'))
+    }
+    case 'wall': {
+      return col(crowd(k, 2, false, 'unit-axemen') + big(k, 'unit-catapult', 'mid'), tag(tr('hw.wallUs'), 'good')) + '<i class="lsn-ar">▶</i>'
+        + col(big(k, 'settle-palisade', 'town'), tag(tr('hw.wallFoe', { x: (loss?.fort ?? R.fortPalisade).toFixed(1) }), 'bad'))
     }
     case 'scout': {
       const seen = loss === null
@@ -465,10 +492,10 @@ export const HOWWIN_CSS = `
 .ap .lsn-go { align-self: center; min-width: 60%; padding: 11px 18px; border-radius: 12px; border: 2px solid #ffd27a; background: radial-gradient(ellipse at top, #7a5414, #3a260c); color: #fff2cc; font-size: 17px; font-weight: 800; cursor: var(--cur-ptr, pointer); box-shadow: 0 4px 12px #000a; }
 .ap .lsn-go:disabled { border-color: #6a5a40; background: #2a2016; color: #a99a7c; font-size: 14px; }
 .ap .lsn-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; }
-.ap .lsn-nav button { width: 40px; height: 34px; border-radius: 10px; border: 1px solid #6a5232; background: #0005; color: #f0e2c0; font-size: 22px; line-height: 1; cursor: var(--cur-ptr, pointer); }
+.ap .lsn-nav button { width: 54px; height: 44px; border-radius: 10px; border: 1px solid #6a5232; background: #0005; color: #f0e2c0; font-size: 22px; line-height: 1; cursor: var(--cur-ptr, pointer); }
 .ap .lsn-nav button:disabled { opacity: .3; }
 .ap .lsn-dots { display: flex; align-items: center; justify-content: center; min-width: 0; }
-.ap .lsn-dots button { display: grid; place-items: center; width: clamp(24px, 4.5vw, 40px); height: 38px; padding: 0; border: 0; background: transparent; }
+.ap .lsn-dots button { display: grid; place-items: center; width: clamp(36px, 4.8vw, 40px); height: 44px; padding: 0; border: 0; background: transparent; }
 .ap .lsn-dots button::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #8b7959; }
 .ap .lsn-dots button.why::after { background: #c35940; }
 .ap .lsn-dots button[aria-current]::after { background: #ffd27a; transform: scale(1.35); }

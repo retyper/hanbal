@@ -48,6 +48,26 @@ export function lessonText(id: string): {title:string; text:string} | undefined 
 }
 
 const sessionSeen = new Set<string>()
+
+/** 처음 한 번만 — 판 안 제목 밑에 적을 설명 한 줄. 이미 봤으면 '' (떠 있는 상자는 판 제목과 장수 이름을 덮었다 · 12-26) */
+export function firstLine(id: string): string {
+  const entry = lessonText(id)
+  const key = 'use:' + id
+  const seen = loadFirsts()
+  if (!entry || seen.has(key) || sessionSeen.has(key)) return ''
+  seen.add(key)
+  if (!saveFirsts(seen)) sessionSeen.add(key)
+  return entry.text
+}
+
+/** 설명 한 줄을 판 제목 바로 밑에 끼운다 — 제목으로 시작하지 않는 판(나라)은 맨 위에 */
+export function withFirstLine(body: string, line: string): string {
+  if (line === '') return body
+  const p = `<p class="tabfirst">${line}</p>`
+  const end = body.startsWith('<h3') ? body.indexOf('</h3>') : -1
+  return end < 0 ? p + body : body.slice(0, end + 5) + p + body.slice(end + 5)
+}
+
 export function showFirstUse(id: string, header?: HTMLElement | null): void {
   const entry = lessonText(id)
   const key = 'use:' + id

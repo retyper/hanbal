@@ -5316,6 +5316,8 @@ export const SPEC = {
     /** 싸움에 진 뒤 위에 뜨는 「이기는 법」 띠가 머무는 시간(ms) · 한 판에 이만큼 띄운 뒤로는 크게 졌을 때만 (howwin.ts) */
     howWinToastMs: 9000,
     howWinFreeShows: 3,
+    /** 이기는 법: 명령 상성에서 한 번 더 밀릴 때마다 까닭의 무게에 더하는 배수 (머릿수·성벽·무장의 배수와 견주어 차례를 정한다) */
+    howWinFlagBy: 0.12,
     /** 배우는 판 — 한 단계에 이만큼(ms) 머물면 「막혔으면 건너뛰기」가 뜬다 */
     tutStuckMs: 25000,
     hirePopMs: 1480,

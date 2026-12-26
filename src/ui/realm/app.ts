@@ -127,7 +127,7 @@ import { GOAL_CSS, freeBandHtml, goalBandHtml, goalRowsHtml } from './goalband.t
 import { firstStep, firstStepHtml, nearFoe, nearFoeHtml, type FirstStep, type NearFoe } from './firststep.ts'
 import { contestOpen } from '../../realm/scenario.ts'
 import { installTips, TIP_CSS } from './tips.ts'
-import { FIRSTS, ACTION_LESSONS, GUIDE_TABS, lessonText, showFirstUse } from './firsts.ts'
+import { FIRSTS, ACTION_LESSONS, GUIDE_TABS, firstLine, lessonText, showFirstUse, withFirstLine } from './firsts.ts'
 import { THREAT_CSS, threatHtml } from './threatwarn.ts'
 import { malgalGarrison, malgalTurnsLeft, type MalgalRaid } from '../../realm/malgal-raid.ts'
 import { threatsTo } from '../../realm/warn.ts'
@@ -6692,7 +6692,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   function noteNewTabs(r: Realm): void {
     if (r.region === 'tutorial' || !novice() || tutorialDone()) return
     // 달 보고·큰 카드·앞 화면이 떠 있는 동안은 미룬다 — 알림이 이웃 만남 카드의 글과 확인 단추를 덮었다 (비평 12-26 #20). 걷히고 난 다음 그리기에서 뜬다
-    if (showReport || front !== null || warOn) return
+    // 옆 판이 열려 있을 때도 미룬다 — 강화 값과 병졸 수를 덮었다 (12-26)
+    if (showReport || front !== null || warOn || sheet !== null) return
     const key = 'hanbal.realm.tabsOpen'
     let seen: { seed: number; ids: string[] } = { seed: r.seed, ids: [] }
     try { const v = JSON.parse(localStorage.getItem(key) ?? 'null') as typeof seen | null; if (v !== null && v.seed === r.seed) seen = v } catch { /* 처음 */ }
@@ -8760,6 +8761,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   let ringDeg = 90
   /** 지난번 그린 판 — 바뀌었을 때만 카드를 펼친다 */
   let lastSheet = ''
+  /** 처음 연 탭의 설명 한 줄 (firsts.firstLine) — 그 판이 열려 있는 동안 제목 밑에 */
+  let tabFirst: { tab: string; line: string } = { tab: '', line: '' }
 
   function paintNow(): void {
     MINE = realm?.player ?? ''
@@ -8929,6 +8932,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         case 'node': body = nodeSheet(r, sheet.id); break
         case 'defense': body = defenseHtml(r, sheet.id); break
       }
+      if (sheet.kind === tabFirst.tab) body = withFirstLine(body, esc(tabFirst.line))
     }
     // 판을 새로 열 때만 카드가 한 장씩 펼쳐진다 (형: "하스스톤은 … 촤라락 하고 별개의 오브젝트가 서로다른 시간순서로 펴지고") —
     // 같은 판을 다시 그릴 때(숫자 ± 따위)는 펼치지 않는다
@@ -9976,7 +9980,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const basic = ACTION_LESSONS.find(([,sel]) => t.matches(sel))
       const feature = FIRSTS.find(f => f.id !== 'raid' && f.id !== 'raidgo' && t.closest(f.sel))
       const tab = d['act'] === 'tab' && GUIDE_TABS.find(name => name === d['tab'])
-      if (tab) showFirstUse('tab-' + tab)
+      // 탭으로 여는 판은 제목 밑에 한 줄로 — 떠 있는 상자가 판 제목과 장수 이름을 덮었다 (12-26) · 궁전은 판이 아니라 도읍 마을이라 상자 그대로
+      if (d['act'] === 'tab' && d['tab'] !== undefined && d['tab'] !== 'palace') tabFirst = { tab: d['tab'], line: firstLine(d['tab'] === 'draft' ? 'draft' : 'tab-' + d['tab']) }
+      else if (tab) showFirstUse('tab-' + tab)
       else if (basic) showFirstUse(basic[0])
       else if (feature) showFirstUse(feature.id)
     }

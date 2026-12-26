@@ -7,7 +7,7 @@ import { TIERS, kitOf } from '../kit.ts'
 import type { Equip, Kit, UnitKind } from '../battle.ts'
 
 /** 철갑 그림이 있는 병종 */
-export const IRON_ART: ReadonlySet<string> = new Set(['spear', 'shield', 'axe', 'bow', 'horse'])
+export const IRON_ART: ReadonlySet<string> = new Set(['spear', 'shield', 'axe', 'bow', 'horse', 'slinger', 'scout', 'firebow', 'crossbow', 'pike', 'marine'])
 /** 철갑으로 보이는 단계 (고리칼은 철갑 위의 정예) */
 const CLAD: ReadonlySet<Equip> = new Set(['iron', 'ringSword'])
 

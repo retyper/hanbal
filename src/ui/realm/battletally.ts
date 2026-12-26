@@ -17,6 +17,7 @@ import { GOOD_ICON } from '../../realm/data/art.ts'
 import { nodeSpecials } from '../../realm/economy.ts'
 import type { Realm, ReportLine } from '../../realm/types.ts'
 import { awvFree } from './awv.ts'
+import { lossBrief } from './howwin.ts'
 
 type Battle = Extract<ReportLine, { kind: 'battle' }>
 type Spoils = Extract<ReportLine, { kind: 'spoils' }>
@@ -46,6 +47,8 @@ export interface Tally {
   readonly praise?: string
   /** 점수를 가장 많이 깎은 것 하나 — 등급을 누르면 보인다 (S 이거나 깎인 것이 적으면 없다) */
   readonly why?: string
+  /** 진 판만: 가장 크게 밀린 까닭 하나와 할 일 (howwin.ts 의 「이기는 법」과 같은 셈 · 형 12-26 「나보고 어쩌라고」). 까닭이 안 짚이면 승률만 */
+  readonly loss?: { readonly icon: string; readonly line: string; readonly todo?: string }
   /** 액자 안에 깔리는 그림 (그 싸움에 맞는 장면) */
   readonly scene: string
   /** 국고 — 전리품을 넣기 전 → 넣은 뒤 (끝 값은 달 끝 곳간 · 시작은 0 아래로도 끝 위로도 가지 않는다 · 진 판은 둘이 같다) */
@@ -146,6 +149,7 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     const praise = !good ? undefined
       : underdog && n > 0 ? tr('bt.praiseBoth', { n }) : underdog ? tr('bt.praiseUnderdog') : n > 0 ? tr('bt.praiseCaught', { n })
         : took ? tr('bt.praiseTook', { place }) : !weAtk ? tr('bt.praiseHeld', { place }) : tr('bt.praiseKill', { n: shownMen(kills) })
+    const loss = good ? undefined : lossBrief(prev, next, b, me, !weAtk) ?? { icon: 'icon/war-broken-banner.png', line: tr('bt.lossOdds', { p: Math.round(100 * (weAtk ? b.p : 1 - b.p)) }) }
     const scene = !good ? 'end/end-lose.jpg' : `film/film-win-${b.via === 'sea' ? 'sea' : !weAtk ? 'defend' : great ? 'rout' : 'field'}.jpg`
     const word = good ? tr(great ? 'war.openwar.1' : 'war.openwar.2') : tr(great ? 'war.openwar.3' : 'war.openwar.4')
     // 그 싸움을 실제로 이끈 이가 먼저 — 이번 달 나눠 보낸 군대는 앞 판에 없어 얼굴 없이 빈 액자만 남았다 (12-25)
@@ -156,7 +160,7 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     const grain0 = good ? Math.max(0, grainEnd - grain) : grainEnd, iron0 = good ? Math.max(0, ironEnd - iron) : ironEnd
     out.unshift({
       ...(typeof lead === 'string' ? { hero: lead } : {}),
-      key: b.key ?? b.node, good, great, word, place, rows, rank, score, scene, ...(praise !== undefined ? { praise } : {}), ...(why !== undefined ? { why } : {}),
+      key: b.key ?? b.node, good, great, word, place, rows, rank, score, scene, ...(praise !== undefined ? { praise } : {}), ...(why !== undefined ? { why } : {}), ...(loss !== undefined ? { loss } : {}),
       grain: [grain0, grainEnd], iron: [iron0, ironEnd],
     })
     // 앞 싸움의 끝 값 — 이긴 판은 넣기 전 값, 진 판은 곳간에서 빠진 만큼 되돌린 값
@@ -199,12 +203,13 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
     const face = T.hero !== undefined ? host.portrait?.(T.hero) ?? null : null
     el.classList.toggle('btl-lead', face !== null)
     const ic = (name: string): string => `<img src="${host.art}icon/${name}.png" alt="">`
+    const banked = T.good && (T.grain[0] !== T.grain[1] || T.iron[0] !== T.iron[1]) // 곳간에 들어온 것이 없으면 곳간 숫자도 안 보인다 (까닭 모를 숫자 둘만 남았다 · 12-26)
     el.innerHTML = `<div class="btl-in">`
       + `<div class="btl-hd">${T.good ? `<img src="${host.art}ui/${T.great ? 'great-win-logo' : 'win-logo'}${lang() === 'en' ? '-en' : ''}.png" alt="${esc(T.word)}">` : `<b>${esc(T.word)}</b>`}<span>${esc(T.place)}</span></div>`
       + (face === null ? '' : `<div class="btl-face${face.video !== null ? ' vid' : ''}">${face.video !== null ? `<video ${face.video} poster="${face.still}" autoplay muted playsinline preload="auto"></video>` : `<img src="${face.still}" alt="">`}</div>`)
       + `<div class="btl-stage" style="--sc:url('${host.art}${T.scene}')"></div>`
       + `<div class="btl-list"></div>`
-      + `<div class="btl-bank"><span class="btl-bk" data-g="grain">${ic(GOOD_ICON.grain)}<b>${num(T.grain[0])}</b></span><span class="btl-bk" data-g="iron">${ic(GOOD_ICON.iron)}<b>${num(T.iron[0])}</b></span></div>`
+      + `<div class="btl-bank"${banked ? '' : ' hidden'}><span class="btl-bk" data-g="grain">${ic(GOOD_ICON.grain)}<b>${num(T.grain[0])}</b></span><span class="btl-bk" data-g="iron">${ic(GOOD_ICON.iron)}<b>${num(T.iron[0])}</b></span></div>`
       + `<button class="btl-go" hidden>${tr(page + 1 < tallies.length ? 'bt.next' : 'bt.go')}</button>`
       + `</div>`
     const stage = el.querySelector<HTMLElement>('.btl-stage')!
@@ -214,7 +219,7 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
 
     // 차례 — 항목들 → (이긴 판) 메달 → 국고
     type Step = { readonly kind: 'row'; readonly row: TallyRow } | { readonly kind: 'rank' } | { readonly kind: 'bank' }
-    const steps: Step[] = [...T.rows.map((row) => ({ kind: 'row' as const, row })), ...(T.rank !== null ? [{ kind: 'rank' as const }] : []), ...(T.good && (T.grain[0] !== T.grain[1] || T.iron[0] !== T.iron[1]) ? [{ kind: 'bank' as const }] : [])]
+    const steps: Step[] = [...T.rows.map((row) => ({ kind: 'row' as const, row })), ...(T.rank !== null ? [{ kind: 'rank' as const }] : []), ...(banked ? [{ kind: 'bank' as const }] : [])]
     let i = -1, t0 = 0, raf = 0, ticked = 0, taps = 0, alive = true, phase: 'in' | 'count' | 'hold' = 'in'
     const sound = (name: string, vol: number, rate = 1): void => { if (document.visibilityState === 'visible') host.ding(name, vol, rate) }
 
@@ -261,7 +266,8 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
         stage.replaceChildren()
         stage.classList.add('done')
         if (T.rank !== null) stage.innerHTML = `<div class="btl-rank fin"><img src="${host.art}ui/badge/won-${MEDAL[T.rank]}.png" alt=""><b>${T.rank}</b><span class="btl-why">${esc(T.praise ?? tr('bt.rank'))}</span>${T.why !== undefined ? `<u class="btl-ask">${tr('bt.whyAsk', { rank: T.rank })} ›</u>` : ''}</div>`
-        else stage.innerHTML = `<div class="btl-word">${esc(T.word)}</div>` // 진 판 — 빈 틀로 끝나지 않게 결과 글자가 내려앉는다
+        // 진 판: 「대패」는 머리에 이미 있다. 액자에는 가장 크게 밀린 까닭과 할 일 하나 (12-26 · 전에는 같은 글자가 두 번 떴다)
+        else if (T.loss !== undefined) stage.innerHTML = `<div class="btl-rank fin btl-loss"><img src="${host.art}${T.loss.icon}" alt=""><span class="btl-why">${esc(T.loss.line)}</span>${T.loss.todo !== undefined ? `<span class="btl-todo"><i>${tr('hw.banner')}</i>${esc(T.loss.todo)}</span>` : ''}</div>`
         go.hidden = false
         return
       }
@@ -395,8 +401,8 @@ export const TALLY_CSS = `
 .ap .btly.lose .btl-hd b { color: #b9c0c8; text-shadow: 0 2px 0 #000; }
 .ap .btly .btl-hd span { font-size: clamp(14px, 4dvh, 34px); color: #e6d6b4; }
 .ap .btly .btl-stage { position: relative; container-type: size; grid-column: 1; grid-row: 2; display: grid; place-items: center; min-height: 0; background: url(__ART__ui/frame-panel.png) center / 100% 100% no-repeat; padding: 9% 12%; }
-/* 액자 구멍(그림의 14% · 26.5%)에 그 싸움의 장면을 어둡게 — 검은 네모가 따로 떠 보였다 (12-25) */
-.ap .btly .btl-stage::before { content: ''; position: absolute; inset: 26.2% 13.7%; background: linear-gradient(#0b0906a6, #0b0906a6), var(--sc) center 35% / cover no-repeat, #0b0906; pointer-events: none; }
+/* 액자 구멍(900×472 그림의 가로 92~809 · 세로 90~378)에 꼭 맞게 그 싸움의 장면을 어둡게: 작게 잡아 그림 둘레에 검은 띠가 남았다 (12-26) */
+.ap .btly .btl-stage::before { content: ''; position: absolute; inset: 19.4% 10.3% 20% 10.4%; background: linear-gradient(#0b0906a6, #0b0906a6), var(--sc) center 35% / cover no-repeat, #0b0906; pointer-events: none; }
 .ap .btly .btl-stage > * { position: relative; }
 .ap .btly:not(.lose)::before { content: ''; position: absolute; inset: 0; background: url(__ART__ui/kit/burst.jpg) center / cover no-repeat; opacity: .42; pointer-events: none; } /* screen 섞기를 뺐다 — 바탕이 거의 검정(#06080b)이라 그냥 얹어도 빛 차이가 화소 값 5/255 아래다 (보통·저사양 단계는 원래 섞기 없이 그렸다) */
 .ap .btly .btl-hd img { height: clamp(44px, 17dvh, 156px); width: auto; margin: 0; }
@@ -410,19 +416,23 @@ export const TALLY_CSS = `
 .ap .btly .btl-rank { position: relative; display: grid; justify-items: center; animation: btl-slam .42s cubic-bezier(.2,1.6,.3,1) both; }
 .ap .btly .btl-rank.fin { animation: none; }
 .ap .btly .btl-rank img { width: clamp(84px, 34dvh, 300px); height: clamp(84px, 34dvh, 300px); object-fit: contain; }
-/* 다 끝난 모습 — 메달 · 칭찬 한 줄 · 까닭 단추가 액자 구멍(액자 높이의 47.6%) 안에 든다. 메달이 액자 위로 솟고 글이 테두리에 걸렸다 (형 12-26) */
+/* 다 끝난 모습 — 메달 · 칭찬 한 줄 · 까닭 단추가 액자 구멍(액자 높이의 60%) 안에 든다. 메달이 액자 위로 솟고 글이 테두리에 걸렸다 (형 12-26) */
 .ap .btly .btl-rank.fin { align-content: center; gap: 0; }
-.ap .btly .btl-rank.fin img { width: 34cqh; height: 34cqh; }
-.ap .btly .btl-rank.fin b { top: 6.5cqh; font-size: 16cqh; }
-.ap .btly .btl-rank.fin .btl-why { margin-top: -2cqh; font-size: clamp(11px, 4.2cqh, 24px); line-height: 1.2; max-width: 64cqw; }
-.ap .btly .btl-rank.fin .btl-ask { min-height: 0; padding-top: .6cqh; font-size: clamp(11px, 3.8cqh, 22px); line-height: 1.2; }
+.ap .btly .btl-rank.fin img { width: 42cqh; height: 42cqh; }
+.ap .btly .btl-rank.fin b { top: 8cqh; font-size: 20cqh; }
+.ap .btly .btl-rank.fin .btl-why { margin-top: -2cqh; font-size: clamp(12px, 5.6cqh, 30px); line-height: 1.2; max-width: 88cqw; }
+.ap .btly .btl-rank.fin .btl-ask { min-height: 0; padding-top: 1cqh; font-size: clamp(11px, 4.8cqh, 25px); line-height: 1.2; }
 .ap .btly .btl-rank b { position: absolute; top: 20%; font-family: var(--display); font-weight: 400; font-size: clamp(34px, 15dvh, 130px); line-height: 1; color: #fff7dc; text-shadow: 0 3px 0 #000, 0 0 14px #000; }
 .ap .btly .btl-rank span { margin-top: -6%; font-size: clamp(12px, 3.6dvh, 28px); color: #e6d6b4; letter-spacing: .14em; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 .ap .btly .btl-rank .btl-why { font-size: clamp(12px, 3dvh, 24px); letter-spacing: 0; text-align: center; word-break: keep-all; text-wrap: balance; color: #ffe08a; }
 .ap .btly .btl-rank .btl-off { color: #ffd9b0; }
 .ap .btly .btl-rank.fin { cursor: var(--cur-p, pointer); }
 .ap .btly .btl-rank .btl-ask { min-height: 36px; border: 0; background: none; padding: 0 12px; font: 400 clamp(12px, 3dvh, 24px) / 1.2 var(--serif); color: #cbbd9c; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 3px #000; cursor: inherit; }
-.ap .btly .btl-word { font-family: var(--display); font-size: clamp(40px, 20dvh, 150px); line-height: 1; letter-spacing: .12em; color: #aab1b9; text-shadow: 0 3px 0 #000; animation: btl-sink .7s ease-out both; }
+.ap .btly .btl-rank.btl-loss { animation: btl-sink .7s ease-out both; cursor: inherit; }
+.ap .btly .btl-rank.btl-loss img { width: 34cqh; height: 34cqh; }
+.ap .btly .btl-rank.btl-loss .btl-why { margin-top: 1cqh; font-size: clamp(14px, 7.4cqh, 34px); color: #ffd9b0; }
+.ap .btly .btl-rank .btl-todo { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .2em .5em; margin-top: 3cqh; font-size: clamp(12px, 6.2cqh, 28px); line-height: 1.25; letter-spacing: 0; color: #fff3cf; }
+.ap .btly .btl-todo i { padding: .1em .5em; border-radius: 3px; background: #7a5a1e; color: #fff3cf; font-style: normal; font-size: .86em; }
 .ap .btly.btl-lead .btl-in { grid-template-columns: minmax(0, .62fr) minmax(0, 1.2fr) minmax(0, 1fr); }
 .ap .btly.btl-lead .btl-stage { grid-column: 2; } .ap .btly.btl-lead .btl-bank { grid-column: 1 / 3; justify-content: center; } .ap .btly.btl-lead .btl-list, .ap .btly.btl-lead .btl-go { grid-column: 3; }
 .ap .btly .btl-face { position: relative; grid-column: 1; grid-row: 2; min-height: 0; overflow: hidden; border-radius: 6px; animation: btl-row .45s ease-out both; }
@@ -437,6 +447,7 @@ export const TALLY_CSS = `
 .ap .btly .btl-row b { font-family: 'Bahnschrift', 'Barlow Condensed', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: clamp(14px, 4.6dvh, 36px); color: #fff3cf; white-space: nowrap; }
 .ap .btly .btl-row.tx { grid-template-columns: auto auto minmax(0, 1fr); } .ap .btly .btl-row.tx b { font-family: var(--serif); font-size: clamp(12px, 3.4dvh, 27px); line-height: 1.1; text-align: right; white-space: normal; text-wrap: balance; }
 .ap .btly .btl-row.t-good b { color: #ffe08a; } .ap .btly .btl-row.t-bad b { color: #ff9a8a; }
+.ap .btly .btl-bank[hidden] { display: flex; visibility: hidden; }
 .ap .btly .btl-bank { grid-column: 1; grid-row: 3; display: flex; align-items: center; gap: 4%; padding: 0 6px; min-height: clamp(44px, 9dvh, 80px); }
 .ap .btly .btl-bk { display: inline-flex; align-items: center; gap: 6px; }
 .ap .btly .btl-bk img { width: clamp(28px, 6dvh, 52px); height: clamp(28px, 6dvh, 52px); object-fit: contain; }

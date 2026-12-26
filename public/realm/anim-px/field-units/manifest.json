@@ -168,5 +168,65 @@
     "bodyPx": 127.0,
     "kind": "soldier",
     "cells": 20
+  },
+  "iron-slinger": {
+    "cell": [
+      200,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "iron-scout": {
+    "cell": [
+      240,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "iron-firebow": {
+    "cell": [
+      200,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "iron-crossbow": {
+    "cell": [
+      438,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "iron-pike": {
+    "cell": [
+      438,
+      192
+    ],
+    "feet": 186,
+    "bodyPx": 160.26415094339623,
+    "kind": "soldier",
+    "cells": 20
+  },
+  "iron-marine": {
+    "cell": [
+      200,
+      128
+    ],
+    "feet": 126,
+    "bodyPx": 124,
+    "kind": "soldier",
+    "cells": 20
   }
 }

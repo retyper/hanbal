@@ -83,6 +83,9 @@ let formStarting = false
 const MVP_SEASON = (FIELD_SEASONS as readonly string[]).includes(query.get('season') ?? '') ? query.get('season') as FieldSeason : undefined
 let labCfg: LabConfig = (LAB ? practiceConfig(query.get('practice')) ?? savedLabConfig() : null) ?? LAB_DEFAULT
 if (LAB && MVP_SEASON) labCfg = { ...labCfg, season: MVP_SEASON }
+// 병종 그림을 볼 때 — ?lineup=pike,slinger,scout 면 두 편의 앞줄 · 뒷줄 · 날개 병종 (lab.html)
+const lineup = LAB ? (query.get('lineup') ?? '').split(',').filter(Boolean) : []
+if (lineup.length === 3) labCfg = { ...labCfg, sides: labCfg.sides.map((s) => ({ ...s, front: { ...s.front, kind: lineup[0] }, bows: { ...s.bows, kind: lineup[1] }, horseKind: lineup[2] })) } as unknown as LabConfig
 const root = document.getElementById('field') as HTMLDivElement
 root.innerHTML = `<canvas id="fd-cv"></canvas>
 <div id="fd-rotate" hidden><div><span>↻</span><h2>${t('field.rotate.h')}</h2><p>${t('field.rotate.p')}</p></div></div>`
@@ -217,10 +220,13 @@ function newSetup() {
       if (query.has('site') || ['river','cross','stake','moat','fort','riverFort','earthFort','ambush','high','pass','forest'].includes(query.get('map') ?? '')) sm.map = makeMap()
       sm.night = sm.map.raid !== undefined
       if (query.get('reinforcements') === 'cavalry') prepareCavalryRescue(sm)
-      // 철갑 그림을 볼 때 — ?iron=spear,bow 면 우리 편의 그 병종만 철갑
-      const clad = (query.get('iron') ?? '').split(',').filter(k => k in (sm.sides[0].kinds ?? {}))
-      if (clad.length > 0) sm.sides = [{ ...sm.sides[0], iron: clad, arms: Object.fromEntries(clad.map(k => [k, Math.round(P.realm.equipIron * 1000)])) }, sm.sides[1]]
     }
+    // 철갑 그림을 볼 때 — ?iron=spear,bow 면 우리 편의 그 병종만, ?iron=all 이면 두 편 모두 철갑
+    const iron = query.get('iron')
+    if (iron !== null) sm.sides = sm.sides.map((sd, i) => {
+      const clad = Object.keys(sd.kinds ?? {}).filter((k) => iron === 'all' || (i === 0 && iron.split(',').includes(k)))
+      return clad.length === 0 ? sd : { ...sd, iron: clad, arms: Object.fromEntries(clad.map((k) => [k, Math.round(P.realm.equipIron * 1000)])) }
+    }) as unknown as typeof sm.sides
     if (sm.sides[0].hero !== null) { Object.assign(sm.sides[0].hero, { id: HERO_KEY_OURS }, pickFar); if (heroPick !== null) heroStripNames.set(HERO_KEY_OURS, heroPick) }
     if (sm.sides[1].hero !== null) sm.sides[1].hero.id = HERO_KEY_FOE
     return sm
