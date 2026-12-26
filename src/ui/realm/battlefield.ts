@@ -18,6 +18,7 @@ import { breakthroughText } from '../../realm/vanguard.ts'
 import { faceFile } from './face.ts'
 import { soldierKey, soldierKits } from './soldier-strip.ts'
 import { soldierArt } from '../../realm/data/iron-art.ts'
+import { goodsInkHtml } from './goodsink.ts'
 import { FACTION_ART, SOL_ANIM2, bustOf, SOL_ANIM_AR, UNIT_ICON, flagIcon, genArtOf, generalSprite, PX_HERO } from '../../realm/data/art.ts'
 import { battleName, fieldName, groupLabel, roundStory, storyCtx, TURN, turnWord, UNIT_NAME as UNIT_NAME_KO } from '../../realm/data/prose.ts'
 import { BATTLE_STYLES, groupMen, groupOf, lookRound, nightAt, type BattleStyle, type RoundAt } from '../../realm/tactics.ts'
@@ -636,7 +637,7 @@ function duskHtml(l: BattleLine, a: DuskAsk, weAtk: boolean, art: string, anim: 
   const sky = a.night ? 'dawn' : 'dusk'
   const press = a.night ? tr('war.duskname.3') : tr('war.duskname.4')
   const pressDoes = a.night ? tr('war.duskhtml.1') : tr('war.duskhtml.2')
-  const cost = a.hasGrain ? `<span class="wfcost">${tr('war.duskhtml.3', { grain: a.grain })}</span><span class="wfcost">${tr('war.duskhtml.4', { morale: a.morale })}</span>` : `<span class="wfcost bad">${tr('war.duskhtml.5', { morale: a.morale })}</span>`
+  const cost = a.hasGrain ? `<span class="wfcost">${goodsInkHtml(tr('war.duskhtml.3', { grain: a.grain }), art)}</span><span class="wfcost">${tr('war.duskhtml.4', { morale: a.morale })}</span>` : `<span class="wfcost bad">${tr('war.duskhtml.5', { morale: a.morale })}</span>`
   const back = l.field === true ? tr('war.duskhtml.6') : weAtk ? tr('war.duskhtml.7') : tr('war.duskhtml.8')
   const btn = (d: Dusk, name: string, does: string, extra: string, img: Cmd): string =>
     `<button class="wdkb ${d}" data-war="dusk" data-c="${d}"><img class="wflag" src="${flagSrc(art, img)}" alt=""><span class="wct"><b>${esc(name)}</b>${extra}<small>${esc(does)}</small></span></button>`
@@ -2046,7 +2047,7 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
         const [w, cls] = captureWord(p.capture)
         feel = `<span class="wf-${cls}">${w}</span><span class="wcap">${tr('war.warhtml.62', { squad: p.squad, escort: p.escort })}</span><i class="wodd wf-${cls}">${Math.round(p.capture * 100)}%</i>`
       }
-      if (c === 'feast' && p.feast !== undefined) feel = `<span class="wfcost">${tr('war.warhtml.63', { feast: p.feast })}</span>`
+      if (c === 'feast' && p.feast !== undefined) feel = `<span class="wfcost">${goodsInkHtml(tr('war.warhtml.63', { feast: p.feast }), art)}</span>`
       // 물러나기는 시도다 — 빠져나갈 가망을 % 로 (우리 것은 %) · 말이 호위하면 오르는 몫도 (형 10-27)
       if (c === 'retreat' && p.retreatP !== undefined) {
         const rp = sel.horse === 'guard' ? (p.retreatGuardP ?? p.retreatP) : p.retreatP

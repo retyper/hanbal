@@ -602,6 +602,16 @@ export function drawTimeFor(w: World, f: number): number {
  */
 function shootStep(w: World, input: NightFrame): void {
   const a = w.archer
+  pullCap(w, input)
+  const before = a.stamina
+  const wasDrawing = a.phase === 'drawing' || a.phase === 'full'
+  stepArcher(w, input)
+  breathBack(w, before, wasDrawing)
+}
+
+/** 위의 ① 그만두기와 ② 끈 길이의 상한 — 활 스텝 바로 앞에 부른다 (밤 판 · 활쏘기 겨루기가 같이 쓴다) */
+export function pullCap(w: World, input: NightFrame): void {
+  const a = w.archer
   if (input.cancel === true) cancelDraw(w)
   const cap = input.cap
   if (cap !== undefined && cap < 1 && (a.phase === 'drawing' || a.phase === 'full')) {
@@ -612,9 +622,11 @@ function shootStep(w: World, input: NightFrame): void {
     }
     if (a.drawTime > lim) a.drawTime = lim > 0 ? lim : 0
   }
-  const before = a.stamina
-  const wasDrawing = a.phase === 'drawing' || a.phase === 'full'
-  stepArcher(w, input)
+}
+
+/** 위의 ③ 밤의 숨 — before 는 스텝 앞의 숨, wasDrawing 은 스텝 앞에 당기고 있었나. 활 스텝 바로 뒤에 부른다 */
+export function breathBack(w: World, before: number, wasDrawing: boolean): void {
+  const a = w.archer
   if (wasDrawing && a.stamina > 0 && a.stamina < before) a.stamina += (before - a.stamina) * (1 - P.night.staminaDrainMul)
 }
 

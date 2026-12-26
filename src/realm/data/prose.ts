@@ -19,7 +19,7 @@ import { deedEn, roundStoryEn } from '../../i18n/round-en.ts'
 import { TRAIT } from './traits.ts'
 import { RELIC } from './relics.ts'
 import { WORKS } from '../works.ts'
-import { WONDERS, wonderEffect } from '../wonders.ts'
+import { WONDERS, wonderEffect, wonderRace, wonderWorkOf } from '../wonders.ts'
 import { PALACE_NAME, SEAT_DEFS, type PalaceTier } from '../palace.ts'
 import { knows } from '../discovery.ts'
 import { HERO_POOL } from './heroes-pool.ts'
@@ -954,6 +954,9 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       // 큰 공사 (wonders.ts · 위원회 11-08 ⑦) — 우리 것은 단마다 · 남의 것은 다 지었을 때만 (아는 나라)
       const wn = WONDERS[line.what].name
       if (line.faction !== viewer) {
+        const race = wonderRace(after, viewer, line)
+        if (race === 'close') return `소문. ${fname(line.faction)}의 ${josa(wn, '이', '가')} 곧 다 선다. 먼저 다 짓는 나라만 갖는다.`
+        if (race === 'start') return wonderWorkOf(after, viewer)?.what === line.what ? `소문. ${fname(line.faction)}도 ${josa(wn, '을', '를')} 짓기 시작했다. 먼저 다 짓는 나라만 갖는다.` : `소문. ${josa(fname(line.faction), '이', '가')} ${josa(wn, '을', '를')} 짓기 시작했다.`
         if (line.ev !== 'done' || !knows(after, viewer, line.faction)) return null
         return `소문. ${josa(fname(line.faction), '이', '가')} ${node(line.node)}에 ${josa(wn, '을', '를')} 다 지었다. ${wonderEffect(line.what)}.`
       }
@@ -1140,6 +1143,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
           if (why === 'break') return null // 사신 줄(약조를 깼다)이 이미 말한다
           if (why === 'distrust') return `${josa(o, '이', '가')} 우리를 믿지 못해 맺은 사이를 거뒀다.`
           if (why === 'plot') return `우리가 보낸 공작이 드러나 ${josa(o, '이', '가')} 등을 돌렸다.`
+          if (why === 'tribute') return `섬기라는 말에 ${josa(o, '이', '가')} 노해 맺은 사이를 거뒀다.`
           return `${josa(o, '과', '와')}의 화친이 끝났다.`
       }
       return null

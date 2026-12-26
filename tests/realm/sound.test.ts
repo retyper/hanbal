@@ -38,6 +38,15 @@ describe('칠십팔국의 소리', () => {
     assert.equal(tapSlot('node'), real('tap_map'))
   })
 
+  it('하는 일의 바탕대로 — 짓기 · 사고팔기 · 고르기 · 닫기 · 군사 (12-26 점검: 백아흔 가지가 모두 나무 딱이었다)', () => {
+    const want: Readonly<Record<string, Slot>> = {
+      work: 'tap_drum', build: 'tap_drum', palace: 'tap_drum', wonder: 'tap_drum', feast: 'tap_drum', buy: 'tap_coin', sell: 'tap_coin', tax: 'tap_coin', scale: 'tap_coin',
+      'card-pick': 'tap_brush', 'court-pick': 'tap_brush', 'seat-set': 'tap_brush', 'dp-say': 'tap_brush', 'book-close': 'tap_cancel', 'seat-x': 'tap_cancel', 'dp-leave': 'tap_cancel', 'rl-off': 'tap_cancel',
+      'auto-draft': 'tap_arms', assault: 'tap_arms', rally: 'tap_arms', call: 'tap_move', 'spirit-send': 'tap_move', howwin: 'ui_open', 'palace-tab': 'ui_open',
+    }
+    for (const [act, slot] of Object.entries(want)) assert.equal(tapSlot(act), slot, act)
+  })
+
   it('장면 소리의 장면 그림이 있다', () => {
     for (const ev of Object.keys(SCENE_SOUND)) assert.ok(existsSync(`public/realm/event/${ev}.jpg`), ev)
   })

@@ -12,12 +12,25 @@ import { t as tr } from '../i18n/index.ts'
 type Tr = (key: string, vars?: Record<string, string | number>) => string
 const tt: Tr = (key, vars) => tr(key as Parameters<typeof tr>[0], vars)
 interface KV { getItem(k: string): string | null; setItem(k: string, v: string): void }
+/** 혼 홈의 순간 — set 끼움 · full 셋째가 찼다 · tap 뺌과 묻는 창 · no 안 되는 손길 · wake 영구 각성이 시작됨 */
+export type SoulCue = 'set' | 'full' | 'tap' | 'no' | 'wake'
+export interface SoulSound { slot: 'dex_new' | 'ax_rise' | 'ax_flash'; vol: number; rate: number; /** 파일의 몇 초부터 */ from: number; /** 몇 초만 (0 끝까지) */ dur: number; /** 몇 초 뒤 */ at: number }
+/** 그 순간에 낼 본편 소리 — n 은 지금 끼운 수. tap · no 는 장터의 엽전 소리라 여기 없다 (raid-main soulCue) */
+export function soulSounds(cue: SoulCue, n: number): SoulSound[] {
+  const one = (slot: SoulSound['slot'], vol: number, more: Partial<SoulSound> = {}): SoulSound => ({ slot, vol, rate: 1, from: 0, dur: 0, at: 0, ...more })
+  if (cue === 'wake') return [one('ax_rise', V.riseVol, { from: V.riseFrom, dur: V.riseS }), one('ax_flash', V.flashVol, { at: V.flashAt })]
+  if (cue !== 'set' && cue !== 'full') return []
+  const set = one('dex_new', V.setVol, { rate: V.setRate[Math.max(0, Math.min(V.setRate.length, n) - 1)]! })
+  return cue === 'full' ? [set, one('ax_flash', V.fullVol)] : [set]
+}
 export interface SoulRowOpts {
   /** …/realm/ */ art: string; hero: string; name: string; lang: 'ko' | 'en'; kv: KV
   /** 각성 기록을 쓰고 혼을 없앤다 — 됐으면 ok */
   awaken: () => { ok: boolean }
   /** 각성이 끝난 뒤 (화면을 각성 모습으로) */
   done: () => void
+  /** 그 순간의 소리 (n 지금 끼운 수) */
+  cue?: (cue: SoulCue, n: number) => void
 }
 
 const soulName = (t: Tr, k: SoulKind) => t('soul.name', { name: t(`spirit.name.${k}`) })
@@ -40,27 +53,31 @@ function askHtml(o: SoulRowOpts): string {
 
 /** host 안에 그리고 누름을 단다 · 바뀌면 스스로 다시 그린다 */
 export function mountSoulRow(host: HTMLElement, o: SoulRowOpts): void {
+  const cue = (c: SoulCue) => o.cue?.(c, heroSouls(loadSouls(o.kv), o.hero).length)
   const draw = (pop?: SoulKind) => {
     host.innerHTML = rowHtml(o)
     const tip = host.querySelector<HTMLElement>('.soul-tip')!
     if (pop) host.querySelector<HTMLElement>(`.soul-slot[data-kind="${pop}"]`)?.classList.add('pop')
+    if (pop && soulsFull(loadSouls(o.kv), o.hero)) host.querySelector<HTMLElement>('.soul-awaken')?.classList.add('pop')
     host.querySelectorAll<HTMLButtonElement>('.soul-slot').forEach(b => b.onclick = () => {
       const k = b.dataset['kind'] as SoulKind, s = loadSouls(o.kv)
-      if (heroSouls(s, o.hero).includes(k)) { unequipSoul(s, o.hero, k); if (saveSouls(o.kv, s)) draw(); return }
-      if (!equipSoul(s, o.hero, k)) { tip.textContent = b.dataset['tip'] ?? ''; b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); return }
-      if (saveSouls(o.kv, s)) draw(k)
+      if (heroSouls(s, o.hero).includes(k)) { unequipSoul(s, o.hero, k); if (saveSouls(o.kv, s)) { cue('tap'); draw() } return }
+      if (!equipSoul(s, o.hero, k)) { cue('no'); tip.textContent = b.dataset['tip'] ?? ''; b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); return }
+      if (saveSouls(o.kv, s)) { cue(soulsFull(s, o.hero) ? 'full' : 'set'); draw(k) }
     })
     host.querySelector<HTMLButtonElement>('.soul-awaken')!.onclick = () => {
-      if (!soulsFull(loadSouls(o.kv), o.hero)) { tip.textContent = tt('soul.needAll'); return }
+      if (!soulsFull(loadSouls(o.kv), o.hero)) { cue('no'); tip.textContent = tt('soul.needAll'); return }
+      cue('tap')
       document.getElementById('soul-ask')?.remove()
       document.body.insertAdjacentHTML('beforeend', askHtml(o))
-      const ask = document.getElementById('soul-ask')!, close = () => ask.remove()
-      document.getElementById('soul-no')!.onclick = close
-      ask.onclick = e => { if (e.target === ask) close() }
+      const ask = document.getElementById('soul-ask')!, close = () => ask.remove(), no = () => { cue('tap'); close() }
+      document.getElementById('soul-no')!.onclick = no
+      ask.onclick = e => { if (e.target === ask) no() }
       const yes = document.getElementById('soul-yes')!; yes.focus()
       yes.onclick = () => {
         close()
-        if (!o.awaken().ok) { draw(); host.querySelector<HTMLElement>('.soul-tip')!.textContent = tt('soul.fail'); return }
+        if (!o.awaken().ok) { cue('no'); draw(); host.querySelector<HTMLElement>('.soul-tip')!.textContent = tt('soul.fail'); return }
+        cue('wake')
         host.querySelector('.soul-row')?.classList.add('burst')
         window.setTimeout(() => { o.done() }, V.burstMs)
       }

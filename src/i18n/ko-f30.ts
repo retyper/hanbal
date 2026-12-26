@@ -187,6 +187,8 @@ export const KO_F30 = {
   'woo.hand': '손을 내민다',
   'woo.leave': '맡긴다',
   'woo.pick': '말할 거리를 고르세요',
+  'woo.noBond': '인연 이야기는 이미 꺼냈습니다',
+  'woo.noGain': '내밀 곡식이 모자랍니다 · 곡식 {n}',
   'woo.say': '이 말로 한다',
   'woo.sep': ' · ',
   // 싸움 이름 (prose.battleName — 영어 화면에서만 읽는다 · 한국어는 옛 틀 그대로)

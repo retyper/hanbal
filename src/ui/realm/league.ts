@@ -43,17 +43,17 @@ export function leagueChipHtml(r: Realm, me: string, emblem: (f: string) => stri
 }
 
 /** 이번 턴의 합종 알림 — 섰다 · 칼을 뽑았다 · 깼다 · 흩어졌다. 없으면 null */
-export function leagueToastHtml(r: Realm, me: string, lines: readonly ReportLine[], emblem: (f: string) => string): { html: string; big: boolean } | null {
+export function leagueToastHtml(r: Realm, me: string, lines: readonly ReportLine[], emblem: (f: string) => string): { html: string; big: boolean; slot: 'war_drums' | 'bad_big' | 'horn_victory' } | null {
   const l = lines.find((x): x is Extract<ReportLine, { kind: 'coalition' }> => x.kind === 'coalition' && x.against === me && x.ev !== 'leave')
   if (l === undefined) return null
   const flags = (cls: string): string => `<span class="lgfl ${cls}">${l.members.map((m, i) => `<span style="--i:${i}">${emblem(m)}</span>`).join('<i class="lgk"></i>')}</span>`
   const left = (at: number | undefined): string => turnsLabel(r, Math.max(1, (at ?? r.season) - r.season))
   switch (l.ev) {
-    case 'form': return { html: `<span class="gtk">${tr('lgue.title')}</span>${flags('tie')}${tr('lgue.form', { left: `<b>${left(l.at)}</b>` })}`, big: true }
-    case 'strike': return { html: `<span class="gtk">${tr('lgue.strike')}</span>${flags('tie')}⚔ ${tr('lgue.hold', { left: `<b>${left(l.at)}</b>` })}`, big: true }
-    case 'broken': return { html: `<span class="gtk">${tr('lgue.broken')}</span>${flags('cut')}`, big: true }
-    case 'spent': return { html: `<span class="gtk">${tr('lgue.spent')}</span>${flags('cut')}${tr('lgue.lost', { n: `<b>${l.took ?? 0}</b>` })}`, big: false }
-    default: return { html: `<span class="gtk">${tr('lgue.scattered')}</span>${flags('cut')}`, big: false }
+    case 'form': return { html: `<span class="gtk">${tr('lgue.title')}</span>${flags('tie')}${tr('lgue.form', { left: `<b>${left(l.at)}</b>` })}`, big: true, slot: 'bad_big' }
+    case 'strike': return { html: `<span class="gtk">${tr('lgue.strike')}</span>${flags('tie')}⚔ ${tr('lgue.hold', { left: `<b>${left(l.at)}</b>` })}`, big: true, slot: 'war_drums' }
+    case 'broken': return { html: `<span class="gtk">${tr('lgue.broken')}</span>${flags('cut')}`, big: true, slot: 'horn_victory' }
+    case 'spent': return { html: `<span class="gtk">${tr('lgue.spent')}</span>${flags('cut')}${tr('lgue.lost', { n: `<b>${l.took ?? 0}</b>` })}`, big: false, slot: 'bad_big' }
+    default: return { html: `<span class="gtk">${tr('lgue.scattered')}</span>${flags('cut')}`, big: false, slot: 'horn_victory' }
   }
 }
 

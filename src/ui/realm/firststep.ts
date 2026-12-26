@@ -28,8 +28,8 @@ export function dirOf(r: Realm, from: string, to: string, aspect: number): Dir8 
   return DIRS[(k + 8) % 8]!
 }
 
-/** 우리 땅에서 가장 가까운, 손잡지 않은 남의 고을 (길로 센 걸음 · only 를 주면 그 가운데서만) */
-export function nearFoe(r: Realm, aspect: number, only?: ReadonlySet<string>): NearFoe | null {
+/** 우리 땅에서 길로 가장 가까운, `want` 에 맞는 고을 · 걸음 수 · 떠나는 우리 고을 (소도는 지나지 않는다) */
+export function nearestNode(r: Realm, want: (id: string) => boolean): { readonly node: string; readonly steps: number; readonly from: string } | null {
   const me = r.player
   const from = new Map<string, string>()
   let front = Object.values(r.nodes).filter((n) => n.owner === me).map((n) => n.id).sort()
@@ -44,13 +44,20 @@ export function nearFoe(r: Realm, aspect: number, only?: ReadonlySet<string>): N
       next.add(to)
     }
     front = [...next].sort()
-    for (const id of front) {
-      const o = r.nodes[id]!.owner
-      if (o === null || o === me || friendly(r, me, o) || (only !== undefined && !only.has(id))) continue
-      return { node: id, faction: o, steps, dir: dirOf(r, from.get(id)!, id, aspect) }
-    }
+    const hit = front.find(want)
+    if (hit !== undefined) return { node: hit, steps, from: from.get(hit)! }
   }
   return null
+}
+
+/** 우리 땅에서 가장 가까운, 손잡지 않은 남의 고을 (길로 센 걸음 · only 를 주면 그 가운데서만) */
+export function nearFoe(r: Realm, aspect: number, only?: ReadonlySet<string>): NearFoe | null {
+  const me = r.player
+  const x = nearestNode(r, (id) => {
+    const o = r.nodes[id]!.owner
+    return o !== null && o !== me && !friendly(r, me, o) && (only === undefined || only.has(id))
+  })
+  return x === null ? null : { node: x.node, faction: r.nodes[x.node]!.owner!, steps: x.steps, dir: dirOf(r, x.from, x.node, aspect) }
 }
 
 /** 화면이 이번 달 고른 것들 */

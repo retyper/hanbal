@@ -297,7 +297,7 @@ export interface TpHost {
   readonly lead: number
   /** 「누르면 넘어갑니다」 */
   readonly hint: string
-  readonly sound: (what: 'clash' | 'coin', vol: number) => void
+  readonly sound: (what: 'clash' | 'coin' | 'march', vol: number) => void
   /** 끝났다 (다 돌았거나 · 눌러 건너뛰었거나 · 탭이 숨었거나) — 한 번만 */
   readonly onEnd: (shown: ReadonlySet<ReportLine>) => void
 }
@@ -462,6 +462,8 @@ export function playTurn(plan: TurnPlan, host: TpHost): TurnPlayer {
     el.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: drop ? '0 18px' : '0 0' }], { duration: ms, fill: 'forwards', easing: 'ease-in' })
   }
   const showLines = (ls: readonly ReportLine[]): void => { for (const l of ls) shown.add(l) }
+  // 우리 군대가 길을 떠났다 — 발소리 한 번 (여럿이 함께 걸어도 하나 · 12-26 점검: 걷는 내내 조용했다)
+  const ourWalk = walks.findIndex((x) => !x.w.foe && x.go !== null)
 
   if (host.short) {
     // 저사양 · 움직임 줄이기 — 걷기 · 불꽃 없이 새 자리가 스며들고 표가 선다
@@ -471,6 +473,8 @@ export function playTurn(plan: TurnPlan, host: TpHost): TurnPlayer {
     for (const x of walks) at(t1, () => { tokReveal(x.w.army); showLines(x.w.lines) })
     at(t2, () => {
       for (const c of clashes) { reveal(`c:${c.node}`); shown.add(c.line) }
+      if (clashes.length > 0) host.sound('clash', P.realm.tpClashVol)
+      else if (goods.length > 0) host.sound('coin', 0.3)
       for (const g of goods) { if (g.haul) reveal(`g:${g.node}`); else layer.append(goodEl(g, true)); shown.add(g.line) }
       for (const m of marks) layer.append(markEl(m, true))
     })
@@ -479,6 +483,7 @@ export function playTurn(plan: TurnPlan, host: TpHost): TurnPlayer {
   }
 
   // 걷는 군대
+  if (ourWalk >= 0) at(T.walkAt[ourWalk]!, () => host.sound('march', P.realm.tpMarchVol))
   walks.forEach((x, i) => {
     const w = x.w
     const sq = w.look.squad[0]

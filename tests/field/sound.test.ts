@@ -230,7 +230,7 @@ test('쾅이 나면 이어지는 소리가 잠깐 낮아진다', () => {
   assert.ok(ducked.plays.some(p => p.slot === 'impact'))
 })
 
-test('엔진 사건이 소리 사건이 된다: 문 부서짐 · 무너짐 · 화살 · 장수 · 끝 (예고 omen 은 소리 없음)', () => {
+test('엔진 사건이 소리 사건이 된다: 문 부서짐 · 무너짐 · 화살 · 장수 · 끝 (예고 omen 은 적의 것만)', () => {
   const s0 = [sq(0, 0, 'front', 40, 10), sq(1, 1, 'front', 60, 10)]
   const a = frame(0, s0)
   const b = frame(1, s0, { events: [ee(0, 'gateBreak'), ee(0, 'rout'), ee(0, 'volley'), ee(0, 'heroDash'), ee(0, 'heroSkill'), ee(0, 'artHit'), ee(0, 'omen'), ee(0, 'heroDown'), ee(0, 'loss', { to: 1, how: 0 })] })
@@ -250,6 +250,46 @@ test('사건은 형이 고른 소리 자리로 간다 (같은 프레임 · 한 �
   for (const w of ['gate', 'rout', 'arrow_volley', 'hero_dash']) assert.ok(A.includes(w as never), w)
   const B = slots([ee(0, 'heroSkill'), ee(0, 'loss', { to: 1, how: 1 }), ee(0, 'flankHit')])
   for (const w of ['hero_art', 'arrow_hit', 'war_drums']) assert.ok(B.includes(w as never), w)
+})
+
+test('개시 · 원군 · 장교의 도움 · 적의 큰 수 예고가 저마다 한 번 울린다 (12-26 점검: 조용하던 순간)', () => {
+  const s0 = [sq(0, 0, 'front', 40, 10), sq(1, 1, 'front', 60, 10)], cam = camAt(41, 10)
+  const play = (evs: SoundEngineEvent[], came: SoundSquad[] = [], sea = false) =>
+    run(newSoundState(), [{ f: frame(0, s0, { sea }), cam, ev: [], now: 0 }, { f: frame(1, [...s0, ...came], { events: evs, sea }), cam, now: 100 }])[1]!.plays
+  const slots = (...a: Parameters<typeof play>) => play(...a).map(p => p.slot)
+  // 전투 개시를 누른 순간 — 북 한 번
+  const begin = run(newSoundState(), [{ f: frame(0, s0), cam, ev: [{ kind: 'begin' }], now: 0 }])[0]!.plays
+  assert.deepEqual(begin.map(p => p.slot), ['war_drums'])
+  assert.ok(begin[0]!.vol > 0.3) // 깃발을 꽂는 소리만큼
+  // 원군 — 병종마다 사건이 하나씩 와도 소리는 하나: 기병이 많으면 말굽, 보병이 많으면 행군 뿔나팔, 배는 북
+  const horse = sq(8, 1, 'horse', 78, 10, { men: 300 }), foot = sq(9, 1, 'front', 78, 14, { men: 100 })
+  const two = [ee(0, 'reinf', { side: 1, n: 300 }), ee(0, 'reinf', { side: 1, n: 100 })]
+  assert.deepEqual(slots(two, [horse, foot]), ['horse_start'])
+  assert.deepEqual(slots(two, [{ ...horse, men: 100 }, { ...foot, men: 300 }]), ['march'])
+  assert.deepEqual(slots([ee(0, 'reinf', { side: 0, n: 100 })], [{ ...foot, side: 0 }]), ['march'])
+  assert.deepEqual(slots(two, [horse, foot], true), ['war_drums'])
+  // 우리 기병 장면(how 1)은 제 목소리가 있어 말굽을 또 얹지 않는다
+  assert.deepEqual(slots([ee(0, 'reinf', { side: 0, how: 1, n: 300 })], [{ ...horse, side: 0 }]), [])
+  // 장교의 도움은 우리 것만 · 원군보다 작게
+  const aid = play([ee(0, 'officerSupport', { side: 0 })])
+  assert.deepEqual(aid.map(p => p.slot), ['horse_start'])
+  assert.ok(aid[0]!.vol < play(two, [horse, foot])[0]!.vol)
+  assert.deepEqual(slots([ee(0, 'officerSupport', { side: 1 })]), [])
+  // 큰 수 예고는 적의 것만 경종
+  assert.deepEqual(slots([ee(0, 'omen', { side: 1 })]), ['alarm'])
+  assert.deepEqual(slots([ee(0, 'omen', { side: 0 })]), [])
+})
+
+test('전장 화면: 개시 · 대 고르기 · 못 하는 까닭이 소리 길에 이어져 있다', () => {
+  const src = fs.readFileSync(path.resolve(import.meta.dirname, '../../src/field-main.ts'), 'utf8')
+  const go = src.slice(src.indexOf('function goBattle'), src.indexOf('\n}\n', src.indexOf('function goBattle')))
+  assert.equal(go.match(/fsnd\.begin\(\)/g)?.length, 1)
+  const pick = src.slice(src.indexOf('function pickSel'), src.indexOf('\n}\n', src.indexOf('function pickSel')))
+  assert.match(pick, /if \(ui\.sel !== was && ui\.sel\.length > 0\) fsnd\.cue\('tap_arms', P\.field\.soundPickVol\)/) // 정말 바뀌었을 때만
+  // 까닭 소리는 flags.say 한 곳 — 잇달아 떠도 간격 안에 한 번
+  const say = src.slice(src.indexOf('flags.say = '), src.indexOf('\n}\n', src.indexOf('flags.say = ')))
+  assert.match(say, /tone !== 'why' \|\| nowMs - whyAt < P\.field\.soundWhyGapMs/)
+  assert.equal(src.match(/fsnd\.cue\('tap_cancel'/g)?.length, 1)
 })
 
 test('틱이 안 바뀐 프레임에는 사건이 없다 (같은 틱을 두 번 읽어도 쾅은 한 번)', () => {

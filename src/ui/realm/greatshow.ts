@@ -9,7 +9,7 @@ import { P } from '../../tune/params.ts'
 
 export interface GreatShow {
   /** gain · loss — 속국의 첫 공물 · 우리가 바친 첫 공물과 깨진 맹세 (음악은 그대로 두고 장면만) */
-  readonly kind: 'done' | 'feast' | 'beaten' | 'rival' | 'gain' | 'loss' | 'armory'
+  readonly kind: 'done' | 'feast' | 'beaten' | 'rival' | 'race' | 'gain' | 'loss' | 'armory'
   /** 차례로 보일 그림 (끝이 끝 모습) */
   readonly art: readonly string[]
   readonly head: string

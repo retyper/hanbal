@@ -361,7 +361,7 @@ const px = (v: number, s: number): number => Math.round(v * s)
 const COIN_R = 0.34
 
 function fmtSec(t: number): string {
-  return `${(Math.round(t * 10) / 10).toFixed(1)}초`
+  return tr('wh.sec', { n: (Math.round(t * 10) / 10).toFixed(1) })
 }
 
 /**
@@ -634,14 +634,14 @@ export function drawHud(
     cache.foes = foes
     cache.score = score
     cache.scoreText = standing === 0
-      ? '다 잡았다'
+      ? tr('wh.done')
       // 둘 다 있으면 둘 다 말한다. 하나뿐이면 그것만 — 없는 걸 0으로 적어두지 않는다.
-      : foes > 0 && marks > 0 ? `적 ${foes} · 과녁 ${marks}`
-        : foes > 0 ? `적 ${foes}`
-          : game > 0 && marks === 0 ? `사냥감 ${game}`
-            : game > 0 ? `사냥감 ${game} · 과녁 ${marks}`
-              : `과녁 ${marks}`
-    cache.scoreNum = `${score}점`
+      : foes > 0 && marks > 0 ? tr('wh.foeMark', { a: foes, b: marks })
+        : foes > 0 ? tr('wh.foe', { n: foes })
+          : game > 0 && marks === 0 ? tr('wh.game', { n: game })
+            : game > 0 ? tr('wh.gameMark', { a: game, b: marks })
+              : tr('wh.mark', { n: marks })
+    cache.scoreNum = tr('wh.pts', { n: score })
   }
 
   ctx.textAlign = 'left'
@@ -653,7 +653,7 @@ export function drawHud(
     const no = stageNoOf(w.stage.id)
     // 쌍은 id 그 자체다 ('5-3'). 규칙 밖 id면 그것대로 띄운다 — 거짓말은 안 한다.
     cache.pair = w.stage.pair ?? w.stage.id
-    cache.stageNo = no > 0 ? `${no}판` : ''
+    cache.stageNo = no > 0 ? tr('wh.no', { n: no }) : ''
     cache.pos = no > 0 ? (no - 1) % 10 : -1
   }
 
@@ -737,12 +737,12 @@ export function drawHud(
   ctx.font = M.fSub
   ctx.fillStyle = THEME.hudDim
   const unitY = pipY + M.countPx - px(HUD.subPx + 8, M.s)
-  ctx.fillText('발', M.padX + numW + Math.round(M.s * 6), unitY)
+  ctx.fillText(tr('wh.shots'), M.padX + numW + Math.round(M.s * 6), unitY)
   // 규칙을 화면이 말한다 (2026-09-10, 형의 동생: "화살 다쓰면 실패인거 같은데 그건줄 모르고").
   // 첫 챕터 동안만, 눈금 아래 한 줄. 규칙을 아는 사람에게는 곧 사라진다.
   if (hud.arrowRule) {
     ctx.fillStyle = low ? THEME.gaugeWarn : THEME.hudDim
-    ctx.fillText('다 쓰면 실패', M.padX, pipY + M.countPx + M.subGap)
+    ctx.fillText(tr('wh.rule'), M.padX, pipY + M.countPx + M.subGap)
   }
 
   // 눈금 — 숫자 오른쪽에. 막대가 아니라 **진짜 화살 모양**으로 그린다.
@@ -938,12 +938,12 @@ export function drawHud(
   if (hud.muted) {
     ctx.font = M.fSub
     ctx.fillStyle = THEME.hudDim
-    ctx.fillText('무음 · M', cam.w - M.padX, rightY)
+    ctx.fillText(tr('wh.mute'), cam.w - M.padX, rightY)
   } else if (hud.silent) {
     // 브라우저가 소리를 막아둔 상태. 아무 데나 한 번 누르면 열린다 — 그 말을 여기서 한다.
     ctx.font = M.fSub
     ctx.fillStyle = THEME.hudDim
-    ctx.fillText('소리 잠김 · 화면을 한 번 누르면 켜짐', cam.w - M.padX, rightY)
+    ctx.fillText(tr('wh.locked'), cam.w - M.padX, rightY)
   }
   }
 
@@ -997,7 +997,7 @@ function drawResult(
   // 사건은 아래 줄에 적는다 — 왜 실패했는지도 같이 알아야 다음에 고친다.
   ctx.font = pop > 1.01 ? popFont(M.s, pop) : M.fResult
   ctx.fillStyle = cleared ? THEME.accent : THEME.gaugeWarn
-  ctx.fillText(cleared ? '클리어' : '실패', cx, cy)
+  ctx.fillText(tr(cleared ? 'wh.clear' : 'wh.fail'), cx, cy)
 
   // ── 별 ── 채점이 끝나야 나온다 (stars < 0 이면 아직).
   let y = cy + px(HUD.resultStarPx, M.s) + M.cardGap
@@ -1005,7 +1005,7 @@ function drawResult(
     ctx.font = M.fResultSub
     ctx.fillStyle = THEME.hudText
     ctx.fillText(
-      hud.endReason === 'death' ? '쓰러졌다: 여정이 여기서 끝난다' : '화살이 다 떨어졌다. 여정이 여기서 끝난다',
+      tr(hud.endReason === 'death' ? 'wh.endDeath' : 'wh.endArrows'),
       cx, y,
     )
     y += px(HUD.resultSubPx, M.s) + M.cardGap
@@ -1045,11 +1045,11 @@ function drawResult(
     if (hud.record) {
       // 갱신 — 이 순간이 이 기능의 전부다. 색이 바뀌고 글자가 하나 붙는다.
       ctx.fillStyle = THEME.accent
-      ctx.fillText(`${fmtSec(hud.time)}  최고 기록`, cx, y)
+      ctx.fillText(tr('wh.best', { t: fmtSec(hud.time) }), cx, y)
     } else {
       ctx.fillStyle = THEME.hudDim
       ctx.fillText(
-        hud.bestTime > 0 ? `${fmtSec(hud.time)}   최고 ${fmtSec(hud.bestTime)}` : fmtSec(hud.time),
+        hud.bestTime > 0 ? tr('wh.bestWas', { t: fmtSec(hud.time), b: fmtSec(hud.bestTime) }) : fmtSec(hud.time),
         cx, y,
       )
     }

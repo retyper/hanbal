@@ -28,9 +28,10 @@ import { WAVE_COUNT } from './pirate/waves.ts'
 import { P } from './tune/params.ts'
 import { setHeroSkin } from './render/foeart.ts'
 import { sprite } from './render/sprites.ts'
-import { josa } from './core/josa.ts'
+import { t as tr } from './i18n/index.ts'
 import { guardMedia } from './ui/media-guard.ts'
 import { soundVolume } from './ui/realm/sound.ts'
+import { KIT, KIT_ART, kitCss, kitImg as img, stampImg } from './ui/framekit.ts'
 guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
 
 const canvas = document.getElementById('night') as HTMLCanvasElement
@@ -89,30 +90,31 @@ setSceneHooks(pirateHooks(() => run))
 let live = false
 let sent = false
 
-const banditMusic = bandit ? new Audio(import.meta.env.BASE_URL + 'realm/sfx/bgm_raid_forest.ogg') : null
-const banditCues = bandit ? {
+// 물결 북 · 목책 깨짐 · 막음과 짐 · 음악 — 바다 도적 판도 산적 판과 같은 신호를 쓴다 (12-26 · 전에는 산적 판에만 있어 해적 판이 조용했다)
+const raidMusic = new Audio(import.meta.env.BASE_URL + 'realm/sfx/bgm_raid_forest.ogg')
+const raidCues = {
   wave: new Audio(import.meta.env.BASE_URL + 'realm/sfx/war_drum_c4.ogg'),
   wall: new Audio(import.meta.env.BASE_URL + 'realm/sfx/cmd_gate_c4.ogg'),
   held: new Audio(import.meta.env.BASE_URL + 'realm/sfx/battle_duelwin_c2.ogg'),
   lost: new Audio(import.meta.env.BASE_URL + 'realm/sfx/duel/break_c.ogg'),
-} : null
-if (banditMusic) { banditMusic.loop = true; banditMusic.preload = 'auto' }
-if (banditCues) for (const cue of Object.values(banditCues)) cue.preload = 'auto'
+}
+raidMusic.loop = true
+raidMusic.preload = 'auto'
+for (const cue of Object.values(raidCues)) cue.preload = 'auto'
 
 const battleMuted = (): boolean => {
   try { return localStorage.getItem('hanbal.realm.mute') === '1' } catch { return false }
 }
-function syncBanditMusic(): void {
-  if (!banditMusic) return
+function syncRaidMusic(): void {
   const muted = battleMuted()
-  if (!live || document.hidden || muted) { banditMusic.pause(); return }
-  banditMusic.volume = soundVolume('bgm') * (picking ? .16 : .29)
-  if (banditMusic.volume === 0) { banditMusic.pause(); return }
-  if (banditMusic.paused) void banditMusic.play().catch(() => undefined)
+  if (!live || document.hidden || muted) { raidMusic.pause(); return }
+  raidMusic.volume = soundVolume('bgm') * (picking ? .16 : .29)
+  if (raidMusic.volume === 0) { raidMusic.pause(); return }
+  if (raidMusic.paused) void raidMusic.play().catch(() => undefined)
 }
-function banditCue(name: keyof NonNullable<typeof banditCues>, gain: number): void {
-  const cue = banditCues?.[name]
-  if (!cue || document.hidden || battleMuted()) return
+function raidCue(name: keyof typeof raidCues, gain: number): void {
+  const cue = raidCues[name]
+  if (document.hidden || battleMuted()) return
   cue.volume = gain * soundVolume('sfx')
   if (!cue.volume) return
   cue.currentTime = 0
@@ -130,49 +132,22 @@ function send(m: { held: number; won: boolean; perfect: boolean } | { skip: true
 // 카드·단추는 본편 카드와 한 벌(ui/frame-panel · btn-dark · btn-gold), 체력창·띠·명패는 열전 것(raid/ui/bar-hp · bar-boss · banner · plaque · badge-bronze),
 // 끝 도장은 본편 사건의 성공·실패 도장(fx/stamp-ok · stamp-fail). 우리 목책은 파랑(본편 지도 MY_LAND 와 같은 결), 적은 붉게.
 
-const ART = (import.meta.env?.BASE_URL ?? '/') + 'realm/'
+const ART = KIT_ART
 const IMG = {
-  frame: `${ART}ui/frame-panel.png?v=3`,
-  btn: `${ART}ui/btn-dark.png?v=2`,
-  btnOn: `${ART}ui/btn-gold.png?v=2`,
-  ring: `${ART}ui/ring-portrait.png`,
+  ...KIT,
   hpFrame: `${ART}raid/ui/bar-hp.png`,
   bossFrame: `${ART}raid/ui/bar-boss.png`,
-  banner: `${ART}raid/ui/banner.png`,
   plaque: `${ART}raid/ui/plaque.png`,
-  badge: `${ART}raid/ui/badge-bronze.png`,
   wall: `${ART}raid/emblem-palisade.png`,
   wave: `${ART}icon/${bandit ? 'emblem-mountain' : 'emblem-wave'}.png`,
   fire: `${ART}icon/unit-fire-archers.png`,
   pull: `${ART}raid/power-bow.png`,
-  arrows: `${ART}icon/good-arrow-bundle.png`,
-  stampOk: `${ART}fx/stamp-ok.png`,
-  stampFail: `${ART}fx/stamp-fail.png`,
   chief: `${ART}anim2/${bandit ? 'bandit-chief' : 'pirate-captain'}.png`,
 } as const
 /** 두목 얼굴 — 걷기 띠 첫 컷(서기)의 머리 자리 (띠 가로 3000px 로 늘였을 때 · 그림 좌표라 손맛 노브가 아니다) */
 const FACE = bandit ? { x: -71, y: -10 } : { x: -36, y: -12 }
-const img = (src: string, cls = ''): string => `<img${cls === '' ? '' : ` class="${cls}"`} src="${src}" alt="" draggable="false">`
 
-const CSS = `
-#night-ui { position: fixed; inset: 0; pointer-events: none; container-type: size; font: 15px/1.45 system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #efe6d2; }
-#night-ui [hidden] { display: none !important; }
-#night-ui .card { pointer-events: auto; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92%, 440px); max-height: 94%; overflow-y: auto; box-sizing: border-box; padding: 10px 14px 12px;
-  border: 12px solid transparent; border-image: url(${IMG.frame}) 118 / 12px stretch; background: #1d1610f2 padding-box; box-shadow: 0 16px 40px #000c; text-align: center; }
-#night-ui h1 { font-family: 'Gowun Batang', serif; font-size: 26px; line-height: 1.25; margin: 2px 0 6px; color: #f0c86a; text-shadow: 0 2px 0 #000; }
-#night-ui p { margin: 6px 0; color: #d8ccb2; }
-#night-ui .mute { color: #a39a88; font-size: 13px; }
-#night-ui .rules { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
-#night-ui .rules > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px 6px; border: 8px solid transparent; border-image: url(${IMG.btn}) 30 33 fill / 8px 10px stretch; font-size: 13px; line-height: 1.3; color: #d8ccb2; }
-#night-ui .rules span { display: flex; align-items: center; gap: 2px; font: 800 20px/1 system-ui, sans-serif; color: #fff4dc; text-shadow: 0 1px 0 #000; }
-#night-ui .rules img { width: 40px; height: 40px; object-fit: contain; }
-#night-ui .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
-#night-ui button { font: inherit; font-size: 16px; min-height: 48px; padding: 2px 22px; box-sizing: border-box; border: 9px solid transparent; border-image: url(${IMG.btn}) 30 33 fill / 9px 12px stretch;
-  background: none; color: #efe3c6; text-shadow: 0 1px 2px #000c; cursor: var(--cur-ptr, pointer); -webkit-tap-highlight-color: transparent; }
-#night-ui button.on { border-image: url(${IMG.btnOn}) 30 35 fill / 9px 12px stretch; color: #2a1606; font-weight: 800; text-shadow: 1px 1px 0 #f7dc9a; }
-#night-ui button:active { transform: scale(0.94); }
-#night-ui .quit { pointer-events: auto; position: absolute; right: max(8px, env(safe-area-inset-right)); top: max(6px, env(safe-area-inset-top)); min-height: 40px; padding: 0 14px; font-size: 14px; }
-
+const CSS = `${kitCss()}
 /* 체력창 — 열전 체력 바 틀(bar-hp)을 두른 칸 · 막대는 단번에 떨어지고 잃은 토막이 번쩍 뒤 줄어든다 (rollTo) */
 #night-ui .hpb { --bh: 28px; position: relative; display: block; width: clamp(130px, 22cqw, 240px); height: var(--bh); box-sizing: border-box; padding: calc(var(--bh) * 16 / 68) calc(var(--bh) * 85 / 68) calc(var(--bh) * 15 / 68); }
 #night-ui .hpb::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-style: solid; border-color: transparent; border-width: 0 calc(var(--bh) * 85 / 68);
@@ -188,13 +163,6 @@ const CSS = `
 #night-ui .wall > img { position: relative; z-index: 2; width: 46px; height: 46px; margin-right: -12px; }
 #night-ui .wall .num { margin-left: 4px; font: 800 17px/1 system-ui, sans-serif; color: #dcecff; text-shadow: 0 1px 0 #000, 0 0 6px #000, 0 0 2px #000; font-variant-numeric: tabular-nums; }
 #night-ui .wall.hit { animation: pir-shake 0.38s ease-out; }
-/* 물결 — 가운데 위 띠 (열전 알림 띠) */
-#night-ui .waves { position: absolute; left: 50%; top: max(4px, env(safe-area-inset-top)); transform: translateX(-50%); height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 4px;
-  border-style: solid; border-color: transparent; border-width: 0 49px; border-image: url(${IMG.banner}) 0 115 fill / 0 49px stretch; }
-#night-ui .waves i { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-sizing: border-box; font: 800 14px/1 system-ui, sans-serif; font-style: normal;
-  color: #ffffff80; background: #00000066; border: 2px solid #c9a46a77; }
-#night-ui .waves i.done { background: linear-gradient(#ffe39a, #d9a640); border-color: #fff0c0; color: #2a1606; }
-#night-ui .waves i.now { background: #fff4dc; border-color: #fff; color: #2a1606; animation: pir-blink 0.9s ease-in-out infinite alternate; }
 /* 두목 — 물결 띠 아래 큰 붉은 체력창 (열전 두목 바 틀 bar-hp → bar-boss) */
 #night-ui .boss { position: absolute; left: 50%; top: calc(max(4px, env(safe-area-inset-top)) + 46px); transform: translateX(-50%); display: none; align-items: flex-start; }
 #night-ui .boss.on { display: flex; }
@@ -214,11 +182,6 @@ const CSS = `
 #night-ui .arm .bar { display: block; width: 92px; height: 7px; background: #0a0705; box-shadow: 0 0 0 1px #000; }
 #night-ui .arm .bar i { display: block; height: 100%; background: linear-gradient(#ffe39a, #f0b84a); }
 #night-ui .arm.pop { animation: pir-pop 0.35s ease-out; }
-/* 알림 — 열전 알림 띠 위 큰 글자 */
-#night-ui .banner { position: absolute; left: 50%; top: 31%; width: min(84%, 480px); margin-left: calc(min(84%, 480px) / -2); box-sizing: border-box; padding: 4px 6px; text-align: center;
-  border-style: solid; border-color: transparent; border-width: 0 58px; border-image: url(${IMG.banner}) 0 115 fill / 0 58px stretch;
-  font-family: 'Gowun Batang', serif; font-size: 32px; line-height: 1.35; font-weight: 800; color: #fff4dc; text-shadow: 0 2px 0 #000, 0 0 12px #000; animation: pir-banner 1.6s ease-out forwards; }
-#night-ui .banner.red { color: #ff8a6a; }
 /* 물결 사이 고르기 — 카드는 본편 카드 틀 · 고른 것은 금빛으로 눌린 채 + ✓ */
 #night-ui .picks { pointer-events: auto; position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(94%, 580px); text-align: center; }
 #night-ui .picks h2 { font-family: 'Gowun Batang', serif; font-size: 26px; margin: 0 0 6px; color: #fff4dc; text-shadow: 0 2px 0 #000, 0 0 16px #000; }
@@ -250,40 +213,28 @@ const CSS = `
   #night-ui .pickbar button { min-height: 48px; font-size: 17px; }
 }
 #night-ui .pickbar button:disabled { border-image: url(${IMG.btn}) 30 33 fill / 9px 12px stretch; color: #bfb39a; text-shadow: 0 1px 2px #000c; font-weight: 700; }
-/* 끝 — 도장 · 셈 띠 (열전 결과 띠 badge) */
-#night-ui .end .stamp { display: block; width: 128px; margin: 0 auto 2px; animation: pir-stamp 0.45s cubic-bezier(.3, 1.5, .5, 1) both; }
-#night-ui .end.won h1 { color: #8fd07a; }
-#night-ui .end.lost h1 { color: #e08a74; }
-#night-ui .end.perfect h1 { color: #ffd36a; }
-#night-ui .stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 2px; }
-#night-ui .stats span { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border: 10px solid transparent; border-image: url(${IMG.badge}) 35 fill / 10px stretch; font-size: 13px; color: #e8dcc0; }
-#night-ui .stats img { width: 24px; height: 24px; object-fit: contain; }
-#night-ui .stats b { font: 800 16px/1 system-ui, sans-serif; color: #ffd36a; font-variant-numeric: tabular-nums; }
 #night-ui .flash { position: absolute; inset: 0; box-shadow: inset 0 0 80px 30px #ff2a1a; animation: pir-fade 0.5s ease-out forwards; }
 @keyframes pir-pick { from { transform: translateY(26px) scale(0.85); opacity: 0 } to { transform: none; opacity: 1 } }
-@keyframes pir-blink { from { opacity: 0.45 } to { opacity: 1 } }
-@keyframes pir-pop { 0% { transform: scale(1.5) } 100% { transform: none } }
 @keyframes pir-in { from { opacity: 0; transform: translate(-50%, -10px) } to { opacity: 1; transform: translateX(-50%) } }
 @keyframes pir-shake { 0%, 100% { transform: none } 20% { transform: translateX(-7px) } 45% { transform: translateX(6px) } 70% { transform: translateX(-3px) } }
-@keyframes pir-stamp { 0% { transform: scale(2.4) rotate(-8deg); opacity: 0 } 60% { transform: scale(0.94) rotate(-3deg); opacity: 1 } 100% { transform: rotate(-3deg) } }
-@keyframes pir-banner { 0% { transform: scale(1.6); opacity: 0 } 15% { transform: scale(1); opacity: 1 } 75% { opacity: 1 } 100% { opacity: 0 } }
 @keyframes pir-fade { from { opacity: 1 } to { opacity: 0 } }
 `
 document.head.insertAdjacentHTML('beforeend', `<style>${CSS}</style>`)
 
 const card = (h: string, cls = ''): void => { ui.innerHTML = `<div class="card${cls === '' ? '' : ` ${cls}`}">${h}</div>` }
-const NTH = ['첫', '둘째', '셋째'] as const
-/** 적 이름 — 판마다 (화전 설명 · 끝 글) */
-const FOE = bandit ? '산적' : '도적'
+/** 판마다 다른 글의 열쇠 — 산적 판은 pi.bandit.* · 해적 판은 pi.pirate.* */
+const SIDE = bandit ? 'pi.bandit' : 'pi.pirate'
+/** 몇째 물결 (0~2) */
+const nth = (k: number): 0 | 1 | 2 => Math.max(0, Math.min(2, k)) as 0 | 1 | 2
 
 function showIntro(): void {
-  banditMusic?.pause()
+  raidMusic.pause()
   live = false
   const lives = run.livesMax
-  card(`<h1>${bandit ? '산적이 고개를 넘어온다' : '바다 도적이 몰려온다'}</h1><p>${bandit ? '고갯길에 목책을 세웠다. 물결 셋을 막아 내면 산적의 쇠를 빼앗는다.' : '모래밭에 목책을 세웠다. 물결 셋을 막아 내면 도적의 쇠를 빼앗는다.'}</p>`
-    + `<div class="rules"><div><span>${img(IMG.wave)}×${WAVE_COUNT}</span>물결</div><div><span>${img(IMG.wall)}×${lives}</span>목책</div><div><span>${arrowIcon('burst', 40)}</span>${josa(bandit ? '노획 수레' : '궤짝', '을', '를')} 쏘면 살이 바뀝니다</div></div>`
-    + `<p class="mute">누르고 있으면 당기고, 놓으면 쏩니다. 화살은 끝이 없습니다. 방패를 든 자는 몸통을 두 번 맞혀야 방패가 깨지고, 머리는 한 발입니다.</p>`
-    + `<div class="btns"><button data-act="back">물러난다</button><button class="on" data-act="go">막는다</button></div>`)
+  card(`<h1>${tr(`${SIDE}.h`)}</h1><p>${tr(`${SIDE}.p`)}</p>`
+    + `<div class="rules"><div><span>${img(IMG.wave)}×${WAVE_COUNT}</span>${tr('pi.wave')}</div><div><span>${img(IMG.wall)}×${lives}</span>${tr('pi.wall')}</div><div><span>${arrowIcon('burst', 40)}</span>${tr(`${SIDE}.crate`)}</div></div>`
+    + `<p class="mute">${tr('pi.how')}</p>`
+    + `<div class="btns"><button data-act="back">${tr('pi.leave')}</button><button class="on" data-act="go">${tr('pi.go')}</button></div>`)
 }
 
 // ── 체력창 (롤식 피 감소 — 열전 raid-main updateChunk 와 같은 셈 · 수치는 P.pirate.hpChunk*) ──
@@ -365,7 +316,7 @@ function buildHud(): void {
   ui.innerHTML = `<div class="wall">${img(IMG.wall)}${bar('us', true)}<b class="num"></b></div>`
     + '<div class="waves"></div>'
     + `<div class="boss"><span class="face"></span>${bar('foe', false)}</div>`
-    + '<button class="quit" data-act="quit">그만</button>'
+    + `<button class="quit" data-act="quit">${tr('pi.quit')}</button>`
     + '<div class="arm" hidden></div>'
   const q = (s: string): HTMLElement => ui.querySelector<HTMLElement>(s)!
   hudEl = {
@@ -476,9 +427,9 @@ function flash(): void {
 }
 
 const PICK_UI: ReadonlyArray<{ id: PickId; ico: string; name: string; does: string }> = [
-  { id: 'fire', ico: img(IMG.fire), name: '화전', does: `다음 물결 내내 불화살을 씁니다. 맞은 자리가 터져 ${P.arrowkind.burstRadius}미터 안의 ${josa(FOE, '이', '가')} 함께 다칩니다` },
-  { id: 'repair', ico: img(IMG.wall), name: '목책 고치기', does: `부서진 목책 ${Math.round(P.pirate.pickLife)}칸을 고칩니다. 멀쩡하면 1칸 늘립니다` },
-  { id: 'draw', ico: img(IMG.pull), name: '당김 빨라짐', does: `활이 만작까지 ${Math.round((1 - P.pirate.pickDrawMul) * 100)}퍼센트 빨리 당겨집니다. 이번 판 내내 이어집니다` },
+  { id: 'fire', ico: img(IMG.fire), name: tr('pi.pick.fire'), does: tr('pi.pick.fire.d', { m: P.arrowkind.burstRadius }) },
+  { id: 'repair', ico: img(IMG.wall), name: tr('pi.pick.repair'), does: tr('pi.pick.repair.d', { n: Math.round(P.pirate.pickLife) }) },
+  { id: 'draw', ico: img(IMG.pull), name: tr('pi.pick.draw'), does: tr('pi.pick.draw.d', { n: Math.round((1 - P.pirate.pickDrawMul) * 100) }) },
 ]
 let picking = false
 /** 눌러 둔 카드 — 아래 「이걸로」를 눌러야 정해진다 */
@@ -491,13 +442,13 @@ function showPick(): void {
   ui.querySelector('.pickbar')?.remove()
   const el = document.createElement('div')
   el.className = 'picks'
-  el.innerHTML = '<h2>고르세요</h2><div class="row">'
+  el.innerHTML = `<h2>${tr('pi.pick.h')}</h2><div class="row">`
     + PICK_UI.map((p) => `<button class="pk" data-pick="${p.id}"><span class="ico">${p.ico}</span><b>${p.name}</b><small>${p.does}</small></button>`).join('')
     + '</div><div class="auto"><i></i></div><div class="left"></div>'
   ui.appendChild(el)
   const bar = document.createElement('div')
   bar.className = 'pickbar'
-  bar.innerHTML = '<button class="on" data-ok="1" disabled>하나를 눌러 보세요</button>'
+  bar.innerHTML = `<button class="on" data-ok="1" disabled>${tr('pi.pick.tap')}</button>`
   ui.appendChild(bar)
 }
 /** 카드를 눌렀다 — 금빛으로 눌린 채 · 아래 단추가 켜진다 */
@@ -505,7 +456,7 @@ function chooseCard(id: PickId): void {
   chosen = id
   for (const b of ui.querySelectorAll<HTMLElement>('.picks .pk')) b.classList.toggle('on', b.dataset['pick'] === id)
   const ok = ui.querySelector<HTMLButtonElement>('.pickbar button')
-  if (ok !== null) { ok.disabled = false; ok.textContent = `이걸로 · ${PICK_UI.find((p) => p.id === id)?.name ?? ''}` }
+  if (ok !== null) { ok.disabled = false; ok.textContent = tr('pi.pick.ok', { name: PICK_UI.find((p) => p.id === id)?.name ?? '' }) }
   playUi(sfx, 'press')
 }
 function pickBar(): void {
@@ -513,7 +464,7 @@ function pickBar(): void {
   const bar = ui.querySelector<HTMLElement>('.picks .auto i')
   if (bar !== null) bar.style.width = `${Math.max(0, (run.pickLeft / P.pirate.pickSec) * 100).toFixed(1)}%`
   const left = ui.querySelector<HTMLElement>('.picks .left')
-  if (left !== null) left.textContent = `남은 시간 ${Math.ceil(Math.max(0, run.pickLeft))}초`
+  if (left !== null) left.textContent = tr('pi.pick.left', { n: Math.ceil(Math.max(0, run.pickLeft)) })
   // 눌러 둔 것이 있는데 시간이 다 되면 그것으로 (안 눌렀으면 첫째)
   if (chosen !== null && run.pickLeft < 0.1 && run.phase === 'pick') pickBoon(run, chosen)
 }
@@ -536,26 +487,26 @@ function start(): void {
   picking = false
   ui.classList.remove('picking')
   acc = 0
-  if (banditMusic) banditMusic.currentTime = 0
-  syncBanditMusic()
+  raidMusic.currentTime = 0
+  syncRaidMusic()
   buildHud()
 }
 
 function showEnd(won: boolean, held: number): void {
   live = false
-  syncBanditMusic()
-  banditCue(won ? 'held' : 'lost', .42)
+  syncRaidMusic()
+  raidCue(won ? 'held' : 'lost', .42)
   hudEl = null
   if (run.shots > 0) send({ held, won, perfect: run.perfect })
   else send({ skip: true })
   const stats = '<div class="stats">'
-    + `<span>${img(IMG.wave)}물결<b>${held}/${WAVE_COUNT}</b></span>`
-    + `<span>${img(IMG.wall)}목책<b>${Math.max(0, run.lives)}/${run.livesMax}</b></span>`
-    + `<span>${img(IMG.arrows)}쏜 살<b>${run.shots}</b></span></div>`
-  const stamp = img(won ? IMG.stampOk : IMG.stampFail, 'stamp')
+    + `<span>${img(IMG.wave)}${tr('pi.wave')}<b>${held}/${WAVE_COUNT}</b></span>`
+    + `<span>${img(IMG.wall)}${tr('pi.wall')}<b>${Math.max(0, run.lives)}/${run.livesMax}</b></span>`
+    + `<span>${img(IMG.arrows)}${tr('pi.shots')}<b>${run.shots}</b></span></div>`
+  const stamp = img(stampImg(won), 'stamp')
   card(won
-    ? `${stamp}<h1>${run.perfect ? '두목을 사로잡았다' : '물결 셋을 다 막았다'}</h1><p>${run.perfect ? '목책이 한 칸도 부서지지 않았다. 두목을 묶어 두고 쇠를 곱절로 거둔다.' : bandit ? '산적들이 산으로 달아난다. 남기고 간 쇠를 거둔다.' : '도적들이 배를 버리고 달아난다. 남기고 간 쇠를 거둔다.'}</p>${stats}<div class="btns"><button class="on" data-act="back">돌아가기</button></div>`
-    : `${stamp}<h1>${NTH[Math.min(2, held)]} 물결에 목책이 뚫렸다</h1><p>${held > 0 ? `${['', '물결 하나를', '물결 둘을'][held]} 막아 낸 만큼 잃는 것이 줄었다.` : bandit ? '산적들이 마을로 쏟아져 들어온다.' : '도적들이 포구로 쏟아져 들어온다.'}</p>${stats}<div class="btns"><button class="on" data-act="back">돌아가기</button></div>`,
+    ? `${stamp}<h1>${tr(run.perfect ? 'pi.win.boss.h' : 'pi.win.h')}</h1><p>${tr(run.perfect ? 'pi.win.boss.p' : `${SIDE}.win.p`)}</p>${stats}<div class="btns"><button class="on" data-act="back">${tr('pi.back')}</button></div>`
+    : `${stamp}<h1>${tr(`pi.lose.h.${nth(held)}`)}</h1><p>${tr(held > 0 ? (held > 1 ? 'pi.lose.some.2' : 'pi.lose.some.1') : `${SIDE}.lose.p`)}</p>${stats}<div class="btns"><button class="on" data-act="back">${tr('pi.back')}</button></div>`,
   `end ${won ? (run.perfect ? 'won perfect' : 'won') : 'lost'}`)
 }
 
@@ -579,9 +530,9 @@ let unlocked = false
 function unlock(): void {
   if (unlocked) return
   unlocked = true
-  if (bandit && battleMuted()) return
+  if (battleMuted()) return
   unlockSfx(sfx)
-  syncBanditMusic()
+  syncRaidMusic()
 }
 // 폰 크롬은 손을 뗄 때(pointerup)에야 소리를 허락한다 — 누를 때와 뗄 때 모두 깨운다 (11-12 형: 소리가 맛이 안 난다)
 function wakeSound(): void {
@@ -594,14 +545,14 @@ canvas.addEventListener('pointerup', wakeSound, { passive: true })
 /** 판의 사건 → 띠·글자·소리 (WWE: 막으면 크게, 뚫리면 붉게) — 머리띠의 숫자는 updateHud 가 프레임마다 맞춘다 */
 function pumpRun(): void {
   for (const e of run.events) {
-    if (e.t === 'wave') { banner(`${NTH[e.k]} 물결`); banditCue('wave', .4) }
-    else if (e.t === 'clear' && e.k < WAVE_COUNT - 1) { banner('막았다!'); playUi(sfx, 'levelup') }
+    if (e.t === 'wave') { banner(tr(`pi.w.${nth(e.k)}`)); raidCue('wave', .4) }
+    else if (e.t === 'clear' && e.k < WAVE_COUNT - 1) { banner(tr('pi.held')); playUi(sfx, 'levelup') }
     else if (e.t === 'pick') showPick()
     else if (e.t === 'picked') donePick(e.id)
-    else if (e.t === 'break') { flash(); shakeWall(); banditCue('wall', .55) }
+    else if (e.t === 'break') { flash(); shakeWall(); raidCue('wall', .55) }
     else if (e.t === 'arm') playUi(sfx, 'unlock')
   }
-  if (run.events.length) syncBanditMusic()
+  if (run.events.length) syncRaidMusic()
   run.events.length = 0
 }
 
@@ -663,7 +614,7 @@ function frame(now: number): void {
   }
   feelEvents(w, now)
   try {
-    if (!bandit || !battleMuted()) { pumpSfx(sfx, w); updateSfx(sfx, w, realDt) }
+    if (!battleMuted()) { pumpSfx(sfx, w); updateSfx(sfx, w, realDt) }
   } catch {
     /* 이번 프레임 소리를 포기할 뿐이다 */
   }
@@ -691,12 +642,12 @@ function wake(): void {
     raf = requestAnimationFrame(frame)
   }
 }
-document.addEventListener('visibilitychange', () => { wake(); syncBanditMusic() })
+document.addEventListener('visibilitychange', () => { wake(); syncRaidMusic() })
 window.addEventListener('pagehide', () => {
-  banditMusic?.pause()
-  if (banditCues) for (const cue of Object.values(banditCues)) cue.pause()
+  raidMusic.pause()
+  for (const cue of Object.values(raidCues)) cue.pause()
 })
-window.addEventListener('storage', syncBanditMusic)
+window.addEventListener('storage', syncRaidMusic)
 onGameRotation(wake)
 // ── 세로 폰은 판을 통째로 눕힌다 (형 11-08: "가로로 보게 해야지 활쏘기는. 세로는 너무 작잖아") ──
 // 밤 판(night-main.ts layoutStage)과 같은 길: 판 점 (x, y) → 화면 (innerWidth − y, x) · 오른쪽으로 90°. 폰을 왼쪽으로 눕혀 쥔다.

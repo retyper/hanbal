@@ -403,7 +403,7 @@ export function detailHtml(k: FrontKit, region: RegionId, id: string, setup: { d
     // 형 12-16 「난세인지 난이도인지 휘장이랑 뭐 일관성이 없음」 — 이긴 표는 난이도 단추와 같은 동그라미(같은 숫자·같은 빛) + 칭호 이름
     + `${won(n) > 0 ? `<span class="wonb" style="--tc:${TIER_TINT[clampTier(won(n))]}"><i>${clampTier(won(n)) + 1}</i><small>${t('fr.turmoil', { lv: levelName(won(n)) })}</small></span>` : ''}</div>`
   h += `<div class="dpanel"><div class="dtop">${seatMapHtml(k, region, n.id)}<div class="dabout"><p class="blurb">${k.esc(n.blurb)}</p>${n.hard ? `<p class="hard">${t('fr.hardWarn')}</p>` : ''}${barsHtml(n)}${reachHtml(k, region, n.id)}</div><div class="dextras">${customsHtml(k, n.id)}</div></div>${setup.difficulty}<p class="src">${k.esc(n.source)}</p></div>`
-  h += `<div class="dstart"><button class="btn pri big${setup.ready ? ' ready' : ''}" data-act="fr-start"${setup.ready ? '' : ' disabled'}>${setup.next}</button></div></div>`
+  h += `<div class="dstart"><button class="btn pri big${setup.ready ? ' ready' : ''}" data-act="fr-start"${setup.ready ? '' : ` aria-disabled="true" data-why="${k.esc(setup.next)}"`}>${setup.next}</button></div></div>`
   return h
 }
 
@@ -1550,6 +1550,8 @@ export const FRONT_CSS = `
 .ap .front-end .after .mute img.cem { width: 26px; height: 26px; margin-right: 6px; vertical-align: middle; } /* 끝 화면은 .front 밖이라 .front img.cem(22px)이 안 걸려 문장이 그림 크기(100px)로 떠 글과 겹쳤다 */
 .ap .front-end .clg .skip { position: absolute; right: 10px; top: 9%; z-index: 4; font-size: 11px; color: #ffffff80; }
 .ap .front-end .after { animation: bkin .7s ease-out calc(var(--n) * (4.2s - .9s) + 1.2s) both; }
+.ap .front-end .seal b { animation: sealin .42s cubic-bezier(.3, 1.5, .5, 1) calc(var(--n) * (4.2s - .9s) + 2.1s) both; } @keyframes sealin { 0% { opacity: 0; transform: scale(2.5) rotate(-9deg); } 55% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+.ap .modal.fast .front-end .seal b { animation-delay: .3s; } @media (prefers-reduced-motion: reduce) { .ap .front-end .seal b { animation: none; } }
 @keyframes film { 0% { opacity: 0; } 18% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes kenb { from { transform: scale(1.12) translate(-2%, 1%); } to { transform: scale(1.02) translate(1%, -1%); } }
 @keyframes kenb2 { from { transform: scale(1.02) translate(2%, -1%); } to { transform: scale(1.12) translate(-1%, 1%); } }

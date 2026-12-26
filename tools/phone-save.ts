@@ -13,6 +13,7 @@ import { festCard } from '../src/realm/festival.ts'
 import { stepCourt } from '../src/realm/court.ts'
 import { withSite } from '../src/realm/works.ts'
 import type { Card, ReportLine } from '../src/realm/types.ts'
+import { P } from '../src/tune/params.ts'
 
 const out = process.argv[2]!
 const kind = process.argv[3] ?? 'quarrel-town'
@@ -209,6 +210,33 @@ if (kind === 'news') {
   gainXp(next.heroes[g.id]!, 'mu', 40, all); gainXp(next.heroes[w.id]!, 'chi', 3, all)
   Object.assign(report, { lines: all, season: next.season - 1 })
 }
+// 큰일이 하나 난 달 (12-26 · 화면 가득한 장 · 장면) — BIG=war 우리에게 전쟁 · cooled 동맹이 화친으로 식음 · broken 화친을 깸 · ended 화친 기한이 다함 · famine 굶주림
+//   · burn 곳간이 탐 · wound 자객에게 맞음 · foil 공작을 막음 · palace 궁궐 한 단 · held 우리 장수가 붙잡힘 · lost 개척민이 흩어짐
+if (kind === 'big') {
+  const what = process.env.BIG ?? 'war', me = next.player, cap = next.factions[me]!.capital, k = [me, other].sort().join('|')
+  const rel = (state: 'war' | 'truce' | 'neutral' | 'ally', until: number | null = null): void => { (next.relations as Record<string, unknown>)[k] = { state, until } }
+  const L: Record<string, ReportLine[]> = {
+    war: [{ kind: 'relation', a: me, b: other, state: 'war', by: other, why: 'attack' }],
+    cooled: [{ kind: 'relation', a: me, b: other, state: 'truce', why: 'distrust' }],
+    broken: [{ kind: 'relation', a: me, b: other, state: 'neutral', by: other, why: 'break' }],
+    ended: [{ kind: 'relation', a: me, b: other, state: 'neutral', why: 'expire' }],
+    famine: [{ kind: 'hunger', faction: me, fled: 128 }],
+    burn: [{ kind: 'mystery', faction: me, what: 'grain', node: cap }],
+    wound: [{ kind: 'mystery', faction: me, what: 'wound', hero: w.id }],
+    foil: [{ kind: 'plot', faction: other, op: 'assassin', target: me, hero: g.id, ok: false, caught: true, exposed: true } as ReportLine],
+    palace: [{ kind: 'palace', faction: me, ev: 'done', tier: 3, stage: 0 }],
+    palnext: [], // 이번 달에 마지막 한 번을 쌓는 중 — 다음 달을 누르면 3단이 된다
+    held: [{ kind: 'envoyHeld', from: me, to: other, hero: w.id }],
+    lost: [{ kind: 'partyLost', faction: me, node: cap, hh: 40 } as unknown as ReportLine],
+  }
+  if (what === 'war') rel('war'); else if (what === 'cooled') rel('truce', next.season + 6); else if (what === 'broken' || what === 'ended') rel('neutral')
+  if (what === 'held') Object.assign(next.heroes[w.id]!, { status: 'captive', captor: other, at: null })
+  if (what === 'palace') next.factions[me]!.palace = { tier: 3, stage: 0 }
+  if (what === 'palnext') { next.factions[me]!.palace = { tier: 2, stage: Math.round(P.realm.palaceStages) - 1, busy: next.season }; Object.assign(next.stock[me]!, { grain: 9000 }) }
+  next.card = null; next.asks = []; delete next.known
+  Object.assign(report, { lines: [...report.lines.filter((l) => l.kind === 'harvest' || l.kind === 'xp' as never), ...L[what]!] })
+  console.log('big', what, other, w.name, g.name)
+}
 // 끊긴 고을 — 도읍과 이어지지 않은 우리 고을에 군대가 서 있고 곡식이 얼마 없다 (쌀 표 · 군량 상자 · 형 12-23)
 if (kind === 'cut') {
   const cap = next.factions[next.player]!.capital
@@ -220,7 +248,7 @@ if (kind === 'cut') {
   at.localGrain = 2
   console.log('cut', at.name)
 }
-const quiet = kind === 'cut' || kind === 'fest' && process.env.FEST !== 'card' || kind === 'captive' || kind === 'woo' || kind === 'woo0' || kind === 'pincer' || (kind === 'town' && process.env.TOWN !== 'done') || (kind === 'great' && process.env.GREAT !== 'done') || (kind === 'palace' && process.env.PALACE !== 'done') // 보고 없이 판 위에서 연다
+const quiet = process.env.TRUCE !== undefined || kind === 'cut' || kind === 'fest' && process.env.FEST !== 'card' || kind === 'captive' || kind === 'woo' || kind === 'woo0' || kind === 'pincer' || (kind === 'town' && process.env.TOWN !== 'done') || (kind === 'great' && process.env.GREAT !== 'done') || (kind === 'palace' && process.env.PALACE !== 'done') // 보고 없이 판 위에서 연다
 // FENCE=1 — 우리 고을마다 목책을 두르고 곳간을 채운다 (함정 단추)
 if (process.env.FENCE !== undefined) {
   for (const n of Object.values(next.nodes)) if (n.owner === next.player && !n.tags.includes('palisade')) next.nodes[n.id] = { ...n, tags: [...n.tags, 'palisade'] }
@@ -242,6 +270,11 @@ if (process.env.IRON !== undefined) {
   a.kit = { spear: { stone: 300, bronze: 120 }, shield: { ironTip: 160 }, bow: { stone: 240 }, horse: { iron: 80 } }
   if (process.env.IRON === '2') { a.hero = null; a.mix = { spear: 420 }; a.kit = { spear: { iron: 420 } } } // 장수 없는 철갑 군대 — 지도에 병졸로 선다
   if (process.env.IRON === '3') { a.mix = { spear: 300, slinger: 200, scout: 80, firebow: 120 }; a.kit = { spear: { stone: 300 }, slinger: { stone: 200 }, scout: { ironTip: 80 }, firebow: { bronze: 120 } } } // 철갑 그림이 없는 새 병종이 섞인 군대
+}
+// TRUCE=1 — 아는 이웃과 화친을 맺었다 (손잡은 나라에도 속국 삼기 · 12-26)
+if (process.env.TRUCE !== undefined) {
+  const me = next.player!
+  for (const f of next.known?.[me] ?? Object.keys(next.factions).filter((x) => x !== me)) next.relations[[me, f].sort().join('|')] = { state: 'truce', until: next.season + 12, favor: 45 }
 }
 // PARTY=1 — 도읍에 우리 군대와 채비하는 개척단이 나란히 선다 (수와 「채비 N달」이 겹치던 자리 · 12-26)
 if (process.env.PARTY !== undefined) {

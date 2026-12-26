@@ -185,6 +185,8 @@ export const EN_F30: Partial<Record<Key, string>> = {
   'woo.hand': 'Offer your hand',
   'woo.leave': 'Leave it to them',
   'woo.pick': 'Choose what to say',
+  'woo.noBond': 'You already spoke of your bond',
+  'woo.noGain': 'Not enough grain to offer · Grain {n}',
   'woo.say': 'Say this',
   'woo.sep': '·',
   'bn.sea': '{root} Sea',

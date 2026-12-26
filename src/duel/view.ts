@@ -38,6 +38,7 @@ import { representativeReactionFile, representativeReactionPlate } from '../raid
 import { STRIP_CELLS, usesCompanion } from '../raid/hero-idle.ts'
 import { companionPlace } from '../raid/strip-geom.ts'
 import { HitClock, drawHitPortrait, hitArtKey, hitArtPath, hitFocusSlide, hitStrength, type HitForm } from '../ui/hit-portrait.ts'
+import { playOnce, snd as realmSnd, soundVolume, warmOnce, type Slot } from '../ui/realm/sound.ts'
 
 export interface DuelSide {
   readonly name: string
@@ -66,6 +67,25 @@ export interface DuelSetup {
 /** 본편으로 넘기는 끝 — 이김 · 짐 · 비김(undefined → 본편이 무예로 굴린다) */
 export type DuelResult = 'win' | 'lose' | undefined
 export const resultOf = (o: Outcome | null): DuelResult => (o === 'ko' || o === 'win' ? 'win' : o === 'kod' || o === 'lose' ? 'lose' : undefined)
+/**
+ * 「승리 · 패배 · 비김」 도장의 소리 — 판마다 한 번, 도장이 박히는 순간에 (그 전에 넘겨 닫으면 닫는 순간에).
+ * 본편 소리 표의 소리라 겨루기 창이 닫힌 뒤에도 이어진다 — 돌아간 전장 · 나라 판에서 같은 소리를 또 내지 않는다.
+ * age = 도장이 떨어지기 시작한 뒤 흐른 ms
+ */
+export function duelEndCue(play: (slot: Slot, vol: number) => void): { reset(): void; at(over: Outcome | null, age: number, closing?: boolean): void } {
+  let done = false
+  return {
+    reset() { done = false },
+    at(over, age, closing = false) {
+      if (done || over === null || (age < P.duel.endStampMs && !closing)) return
+      done = true
+      const r = resultOf(over)
+      if (r === 'win') play('horn_victory', P.duel.endWinVol)
+      else if (r === 'lose') play('bad_big', P.duel.endLoseVol)
+      else play('tap_bell', P.duel.endDrawVol)
+    },
+  }
+}
 
 const CSS = `
 .duelx { position: fixed; inset: 0; z-index: 9000; background: #0b0806; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -335,6 +355,11 @@ const SFX = {
   flag: () => { bgmStarted = true; startBgm(); if (!snd('intro')) { tone(220, 0.5, 'sawtooth', 0.12, 2); noise(0.6, 0.25, 900) } },
 }
 loadSounds() // 처음부터 받아 둔다 (소리판은 첫 손짓에 깨어난다)
+/** 끝 도장 소리는 본편 소리 표에서 — 본편의 음소거와 효과음 크기를 따른다 */
+const realmSfx = (slot: Slot): string => (import.meta.env?.BASE_URL ?? '/') + realmSnd(slot)
+const realmMuted = (): boolean => { if (params.has('silent')) return true; try { return localStorage.getItem('hanbal.realm.mute') === '1' } catch { return false } }
+const endCue = duelEndCue((slot, vol) => { if (!realmMuted()) playOnce(realmSfx(slot), vol * soundVolume('sfx'), 1, P.duel.endCueS) })
+if (!realmMuted()) for (const slot of ['horn_victory', 'bad_big', 'tap_bell'] as const) warmOnce(realmSfx(slot)) // 도장이 박히는 순간에 늦지 않게
 
 // ── 판
 type Mode = 'field' | 'zoom' | 'intro' | 'guide' | 'ready' | 'duel' | 'end'
@@ -622,6 +647,7 @@ function begin(): void {
   acc = 0; last = 0; shake = 0
   hurtAt = -1e9; foeHurtAt = -1e9; meHit.reset(); foeHit.reset()
   mode = 'intro'; modeAt = performance.now(); endAt = 0; fightWantAt = -1
+  endCue.reset()
   entranceSource = foeArt
   entrancePending = foeLoop !== null
   skipBtn.hidden = false
@@ -700,11 +726,12 @@ function koMs(): number {
 }
 function drawEnd(now: number): void {
   const r = RESULT[duel.over ?? 'draw'] as { word: string; col: string }
-  const age = now - endAt - koMs()
+  const age = now - endAt - koMs(), stamp = P.duel.endStampMs
   if (age < 0) return
-  const k = Math.min(1, age / 260)
+  endCue.at(duel.over, age)
+  const k = Math.min(1, age / stamp)
   // 하스스톤처럼 — 크게 떨어져 쾅 박히고(살짝 눌렸다 튐) 빛이 터진다
-  const sc = age < 260 ? 2.4 - 1.4 * (1 - (1 - k) ** 3) : 1 + 0.06 * Math.max(0, Math.sin((age - 260) / 60)) * Math.max(0, 1 - (age - 260) / 400)
+  const sc = age < stamp ? 2.4 - 1.4 * (1 - (1 - k) ** 3) : 1 + 0.06 * Math.max(0, Math.sin((age - stamp) / 60)) * Math.max(0, 1 - (age - stamp) / 400)
   ctx.save()
   ctx.fillStyle = `rgba(0,0,0,${0.5 * k})`; ctx.fillRect(0, 0, W, H)
   if (age > 200 && age < 700) {
@@ -717,7 +744,7 @@ function drawEnd(now: number): void {
   ctx.translate(W / 2, H * 0.45); ctx.scale(sc, sc)
   ctx.globalAlpha = k
   // 글자는 구운 판 (틀마다 큰 글자 윤곽을 다시 긋던 것 · 11-22) — 쾅 떨어지는 동안(2.4배→1배)은 두 배로 구운 판을 줄여서
-  const big = age < 260
+  const big = age < stamp
   putText(endSprite(r.word, r.col, big ? 2 : 1), 0, 0, 'center', big ? 0.5 : 1)
   ctx.restore()
   if (age > END_MS && cfg.standalone !== true) close()
@@ -1760,6 +1787,7 @@ let closed = false
 function close(): void {
   if (closed) return
   closed = true
+  if (mode === 'end') endCue.at(duel.over, 0, true) // 도장이 박히기 전에 넘겼으면 지금
   if (raf !== 0) cancelAnimationFrame(raf)
   for (const c of cleanups.splice(0)) c()
   bgm?.pause()

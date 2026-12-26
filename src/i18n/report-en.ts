@@ -11,7 +11,7 @@ import { DESTS } from '../realm/data/dests.ts'
 import { HERO_POOL } from '../realm/data/heroes-pool.ts'
 import { RELIC } from '../realm/data/relics.ts'
 import { WORKS } from '../realm/works.ts'
-import { WONDERS, wonderEffect } from '../realm/wonders.ts'
+import { WONDERS, wonderEffect, wonderRace, wonderWorkOf } from '../realm/wonders.ts'
 import { knows } from '../realm/discovery.ts'
 import { ascendNeed } from '../realm/heroes.ts'
 import { hasAwakeningTrial } from '../realm/trial-rules.ts'
@@ -386,6 +386,9 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     }
     case 'wonder': {
       const w = WONDERS[line.what].name
+      const race = wonderRace(after, viewer, line)
+      if (race === 'close') return `Rumor: ${F(line.faction)} is about to complete ${w}. Only the first to finish keeps it.`
+      if (race === 'start') return wonderWorkOf(after, viewer)?.what === line.what ? `Rumor: ${F(line.faction)} has started ${w} too. Only the first to finish keeps it.` : `Rumor: ${F(line.faction)} has started ${w}.`
       if (line.faction !== viewer) return line.ev === 'done' && knows(after, viewer, line.faction) ? `Rumor: ${F(line.faction)} completed ${w} in ${N(line.node)}. ${wonderEffect(line.what)}.` : null
       switch (line.ev) {
         case 'pour': return `Stage ${line.stage} of ${w} in ${N(line.node)} is under way. ${line.grain ?? 0} grain was spent.`
@@ -701,6 +704,7 @@ function relation(after: Realm, line: Line<'relation'>, viewer: string, F: Nm): 
     case 'neutral':
       if (why === 'break') return null
       if (why === 'distrust') return `${o} no longer trusts us and ended our pact.`
+      if (why === 'tribute') return `${o} was insulted by our call to serve us and ended our pact.`
       return why === 'plot' ? `Our scheme was exposed, and ${o} turned away from us.` : `The truce with ${o} has ended.`
   }
 }

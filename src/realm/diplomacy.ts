@@ -62,6 +62,16 @@ export function canRenewVassal(r: Realm, lord: string, vassal: string): boolean 
   return v !== undefined && v.lord === lord && v.until >= r.season && v.until - r.season <= seasons(r, P.realm.vassalRenewSeasons)
 }
 
+/**
+ * 속국이 되라고 권할 수 있는 나라인가 — 이미 우리를 섬기면 기한이 가까울 때만(다시 묶기) · 우리가 섬기는 나라에는 못 한다.
+ * 화친·동맹을 맺은 나라에도 권한다: 맹주의 길은 아는 나라를 모두 속국으로 삼는 길인데(형 10-30), 가장 친한 나라에게만 말을 꺼낼 수 없어 길이 막혔다
+ * (12-26 봇: 선물로 마음을 산 나라가 화친·동맹에 머물러 16판 가운데 7판이 두 나라까지만 묶고 멈췄다)
+ */
+export function canAskVassal(r: Realm, from: string, to: string): boolean {
+  const v = relationOf(r, from, to).vassal
+  return v === undefined || v.until < r.season || canRenewVassal(r, from, to)
+}
+
 /** 관계를 바꾼다 — 호감은 남고, 동맹이 아니게 되면 함께 치자는 약속은 사라진다 */
 function setRelation(r: Realm, a: string, b: string, state: Relation['state'], until: number | null, lines: ReportLine[], cause?: { by?: string; why: RelationWhy }): void {
   const prev = relationOf(r, a, b)
@@ -216,14 +226,18 @@ export function addFavor(r: Realm, a: string, b: string, d: number): void {
  * 관계마다 보낼 수 있는 사신 (화면은 이것만 보인다):
  *   전쟁 — 화친 · 조공 요구 · 선물      중립 — 화친 · 교역 · 선물 · 조공 요구
  *   화친 — 동맹 · 교역 · 선물 · 깨기    동맹 — 함께 치자 · 지원 요청 · 군대 빌리기 · 교역 · 선물 · 깨기
+ *   조공 요구(속국 삼기)는 어느 사이에서나 — 다만 이미 섬기는 나라에는 기한이 가까울 때만 (canAskVassal)
  */
 export function envoyOptions(r: Realm, from: string, to: string): EnvoyAsk[] {
-  const renew: EnvoyAsk[] = canRenewVassal(r, from, to) ? ['tribute'] : []
+  const serve: EnvoyAsk[] = canAskVassal(r, from, to) ? ['tribute'] : []
+  // 다시 묶기는 때가 있는 일이라 맨 앞에, 처음 권하는 것은 끊기 바로 앞에
+  const first = canRenewVassal(r, from, to) ? serve : []
+  const last = first.length > 0 ? [] : serve
   switch (relationOf(r, from, to).state) {
-    case 'war': return ['truce', 'tribute', 'gift']
-    case 'neutral': return ['truce', 'trade', 'gift', 'tribute']
-    case 'truce': return [...renew, 'alliance', 'trade', 'gift', 'break']
-    case 'ally': return [...renew, 'joint', 'aid', 'troops', 'trade', 'gift', 'break']
+    case 'war': return ['truce', ...serve, 'gift']
+    case 'neutral': return ['truce', 'trade', 'gift', ...serve]
+    case 'truce': return [...first, 'alliance', 'trade', 'gift', ...last, 'break']
+    case 'ally': return [...first, 'joint', 'aid', 'troops', 'trade', 'gift', ...last, 'break']
   }
 }
 
@@ -779,7 +793,14 @@ export function resolveEnvoys(r: Realm, orders: readonly Order[], lines: ReportL
     if (!accepted) {
       // 조공 요구를 거절당하면 그 자리에서 전쟁이다
       // (이미 섬기던 나라가 기한을 늘리지 않겠다는 것은 그냥 기한대로 끝난다)
-      if (o.ask === 'tribute' && !canRenewVassal(r, o.from, o.to)) setRelation(r, o.from, o.to, 'war', null, lines, { by: o.from, why: 'tribute' })
+      if (o.ask === 'tribute' && !canRenewVassal(r, o.from, o.to)) {
+        const st = relationOf(r, o.from, o.to).state
+        // 손잡은 나라에게 섬기라 했다가 퇴짜 — 칼까지는 안 뽑아도 맺은 사이가 끝나고 마음이 크게 상한다 (달마다 거저 찔러 보지 못하게)
+        if (st === 'truce' || st === 'ally') {
+          setRelation(r, o.from, o.to, 'neutral', null, lines, { by: o.to, why: 'tribute' })
+          addFavor(r, o.from, o.to, -R.favorServeRefused)
+        } else setRelation(r, o.from, o.to, 'war', null, lines, { by: o.from, why: 'tribute' })
+      }
       continue
     }
     pay(r, o.from, o.to, give)

@@ -35,7 +35,8 @@ function shortOf(el: HTMLElement): string {
   return el.dataset['tip'] ?? el.getAttribute('title') ?? ''
 }
 
-export function installTips(root: HTMLElement): void {
+/** ink — 말풍선 글을 HTML 로 (「곡식 12」는 그림으로 · goodsink.ts) */
+export function installTips(root: HTMLElement, ink: (text: string) => string = esc): void {
   const bub = document.createElement('div')
   bub.className = 'tipb'
   bub.setAttribute('role', 'tooltip')
@@ -133,7 +134,7 @@ export function installTips(root: HTMLElement): void {
     const timer = window.setTimeout(() => {
       const more = el.dataset['more']
       const short = shortOf(el)
-      show(el, more !== undefined ? `${short !== '' ? `<b>${esc(short)}</b>` : ''}<span>${esc(more)}</span>` : esc(short), more !== undefined)
+      show(el, more !== undefined ? `${short !== '' ? `<b>${ink(short)}</b>` : ''}<span>${ink(more)}</span>` : ink(short), more !== undefined)
       window.clearTimeout(hideTimer) // 올려 둔 동안은 떠 있는다
     }, el.closest(INSTANT) !== null ? 0 : P.realm.tipHover)
     hovering = { el, timer }
@@ -163,7 +164,7 @@ export function installTips(root: HTMLElement): void {
       if (el.matches(PEEK)) { peekAt(el, x, y, true); return }
       const more = el.dataset['more']
       const short = shortOf(el)
-      const html = more !== undefined ? `${short !== '' ? `<b>${esc(short)}</b>` : ''}<span>${esc(more)}</span>` : esc(short)
+      const html = more !== undefined ? `${short !== '' ? `<b>${ink(short)}</b>` : ''}<span>${ink(more)}</span>` : ink(short)
       show(el, html, true)
       window.clearTimeout(hideTimer) // 누르는 동안은 떠 있는다
     }

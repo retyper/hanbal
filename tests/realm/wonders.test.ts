@@ -14,10 +14,11 @@ import { decide } from '../../src/realm/ai.ts'
 import { realmScale } from '../../src/realm/scale.ts'
 import { goodOf } from '../../src/realm/economy.ts'
 import {
-  canWonder, feastBlocked, feastOdds, feastPour, greatOpen, hasWonder, rivalWonders, wonderBlocked, wonderHarvestMul, wonderNode, wonderStageCost, wonderWorkOf,
+  canWonder, feastBlocked, feastOdds, feastPour, greatOpen, hasWonder, rivalWonders, wonderBlocked, wonderHarvestMul, wonderNode, wonderRace, wonderStageCost, wonderWorkOf,
   type WonderId,
 } from '../../src/realm/wonders.ts'
 import { P } from '../../src/tune/params.ts'
+import { reportText } from '../../src/realm/data/prose.ts'
 import { HERO_POOL } from '../../src/realm/data/heroes-pool.ts'
 import type { Order, Realm } from '../../src/realm/types.ts'
 
@@ -77,6 +78,36 @@ describe('큰 공사', () => {
     assert.equal(wonderBlocked(r, 'guya', 'sotdae'), '이미 섰습니다')
   })
 
+  it('남이 같은 공사를 시작하거나 곧 끝내면 미리 알려 준다 (형 12-25)', () => {
+    let r = big()
+    r = advance(r, [pour(r, 'dolmen')]).next
+    // 구야가 같은 것을 시작했다
+    let step = advance(r, [pour(r, 'dolmen', 'guya')])
+    const line = (what: string) => step.report.lines.find((l) => l.kind === 'wonder' && l.faction === 'guya' && l.ev === 'pour' && l.what === what)
+    const first = line('dolmen')
+    assert.ok(first !== undefined && first.kind === 'wonder')
+    assert.equal(wonderRace(step.next, 'us', first), 'start')
+    assert.match(reportText(r, step.next, first, 'us') ?? '', /짓기 시작했다\. 먼저 다 짓는 나라만 갖는다/)
+    // 가운데 단은 조용하다 · 한 단만 남으면 다시 알린다
+    const seen: Array<[string, number]> = []
+    r = step.next
+    for (let i = 0; i < 12 && wonderNode(r, 'dolmen') === null; i++) {
+      step = advance(r, wonderBlocked(r, 'guya', 'dolmen') === null ? [pour(r, 'dolmen', 'guya')] : [])
+      for (const l of step.report.lines) if (l.kind === 'wonder' && l.faction === 'guya' && wonderRace(step.next, 'us', l) !== null) seen.push([wonderRace(step.next, 'us', l)!, l.stage])
+      r = step.next
+    }
+    assert.deepEqual(seen, [['close', Math.round(P.realm.wonderStages) - 1]])
+    assert.equal(wonderNode(r, 'dolmen')?.owner, 'guya')
+  })
+  it('다른 공사를 짓는 나라의 마지막 단은 알리지 않고, 큰 공사가 안 열린 나라에는 시작도 알리지 않는다', () => {
+    const r = big()
+    const l = { faction: 'guya', what: 'altar' as WonderId, ev: 'stage', stage: Math.round(P.realm.wonderStages) - 1 }
+    assert.equal(wonderRace(r, 'us', l), null)
+    assert.equal(wonderRace(r, 'us', { ...l, ev: 'pour', stage: 1 }), 'start')
+    assert.equal(wonderRace(r, 'us', { ...l, faction: 'us', ev: 'pour', stage: 1 }), null)
+    r.nodes['our-cap']!.hh = 100
+    assert.equal(wonderRace(r, 'us', { ...l, ev: 'pour', stage: 1 }), null)
+  })
   it('남이 먼저 다 지으면 부은 곡식의 몫을 돌려받는다', () => {
     let r = big()
     // 구야가 두 단 앞서 짓는다

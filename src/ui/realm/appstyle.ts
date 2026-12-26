@@ -1180,6 +1180,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .warc .wb { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ap .warc .wb b { display: flex; align-items: center; gap: 6px; font-family: 'Gowun Batang', serif; font-size: 19px; color: #ffb09a; }
 .ap .warc .wb > span { font-size: 13.5px; } .ap .warc .btns { margin-top: 4px; }
+.ap .warc.calm { background: linear-gradient(90deg, #2a2417, #1b1712); border-color: #8a7a52; } .ap .warc.calm .flord { border-color: #a8925c; } .ap .warc.calm .wb b { color: #ecd9ac; } .ap .warc.calm .btn { display: inline-flex; align-items: center; gap: 6px; }
 .ap .warbar { display: flex; align-items: center; gap: 6px; margin: 6px 0; padding: 7px 10px; border-radius: 10px; background: #2a1c1a; border: 1px solid #6a3a30; font-size: 14px; }
 .ap .warbar i { font-style: normal; color: #ff8a70; font-size: 16px; } .ap .warbar span { margin-left: 4px; }
 /* 이주 — 집 옮기기는 개척(갈색)과 갈라 누런 흙빛 */
@@ -1192,7 +1193,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .hands .hface { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #8a7040; background: #3a2c1e; display: block; }
 .ap .hands .ht { display: flex; flex-direction: column; margin-left: 8px; min-width: 0; } .ap .hands .ht b { font-size: 14.5px; } .ap .hands .ht span { font-size: 12px; color: var(--mute); }
 /* 이기는 길 — 정복 · 맹주 (VICTORY §1) */
-.ap .paths { margin: 8px 0 12px; padding: 10px; border-radius: 12px; background: #1f1710; border: 1px solid #4a4030; }
+.ap .paths { scroll-margin-top: 44px; margin: 8px 0 12px; padding: 10px; border-radius: 12px; background: #1f1710; border: 1px solid #4a4030; }
 .ap .paths h4 { margin: 0 0 6px; color: var(--gold); flex-wrap: wrap; } .ap .paths h4 small { font-size: 12px; color: #e8d8b0; font-weight: 400; }
 .ap .paths .path { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; margin: 4px 0; font-size: 13px; }
 .ap .paths .path.sub, .ap .paths .path.rival { grid-template-columns: auto 1fr; }
@@ -1239,7 +1240,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .lines .rflow .ar { font-style: normal; color: var(--gold); font-weight: 800; } .ap .lines .rflow .ar.foe { color: #ff8a70; }
 .ap .lines .nchip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px 1px 2px; border-radius: 9px; background: #2a2418; color: #d9a86a; font-size: 12.5px; font-weight: 700; }
 .ap .lines .nchip img.nci { width: 20px; height: 20px; }
-.ap .lines .rn { font-size: 17px; color: var(--ink); } .ap .lines .rn.good { color: #ecc862; }
+.ap .lines .rn { display: inline-flex; align-items: center; gap: 3px; font-size: 17px; color: var(--ink); } .ap .lines .rn.good { color: #ecc862; } .ap .lines .rn.less { color: #ef9a82; } .ap .lines .rn .rni { width: 20px; height: 20px; }
 .ap .lines .rtx { flex: 1 1 160px; min-width: 0; font-size: 14.5px; }
 .ap .paths .pbar.iron i { background: linear-gradient(90deg, #5a6a7a, #a9c3dc); } .ap .paths .pbar.rite i { background: linear-gradient(90deg, #7a4a6a, #e0a0c8); }
 .ap .paths .flags { display: flex; gap: 2px; min-height: 18px; } .ap .paths .flags img { width: 18px; height: 18px; }
@@ -1278,6 +1279,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 /* 재해 세기 — 붉은 칸 셋 가운데 켜진 수 (형 11-05) */
 .ap .sevp { display: inline-flex; gap: 2px; margin-left: 8px; vertical-align: middle; font-style: normal; } .ap .sevp u { width: 9px; height: 14px; border-radius: 2px; background: #ffffff22; border: 1px solid #ffffff33; } .ap .sevp u.on { background: #e0503a; border-color: #ff9a7a; box-shadow: 0 0 6px #ff5a3a88; } .ap .sevp.s3 u.on { background: #ff2a1a; animation: sevpulse .8s ease-in-out infinite alternate; } @keyframes sevpulse { to { box-shadow: 0 0 10px #ff3a1acc; } }
 .ap .cost .cgi { width: 16px; height: 16px; object-fit: contain; }
+.ap .gk { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; } .ap .gk .cgi { width: 1.35em; height: 1.35em; object-fit: contain; } .ap .chk input:disabled { pointer-events: none; }
 .ap .btn.pri .cost .cg { background: #2a0e08e0; }
 /* 드는 값은 금빛 중립 · 모자라서 못 하는 단추 안에서만 붉다 — 「드는 값」과 「안 된다」가 같은 붉은빛이라 할 수 있는 것도 망설였다 (위원회 11-04 UX ⑥) */
 .ap .btn .cost .cg { background: #2a2016d8; border-color: #c9a45a88; color: #f3e6c8; } .ap .btn .cost .cg i { color: #e0b060; }
@@ -1415,7 +1417,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .tabs button.fresh { animation: tabfresh 1s ease-in-out 4 alternate; } @keyframes tabfresh { to { box-shadow: 0 0 18px #ffd27a; background: #4a3a18; } }
 .ap .tabtoast { position: absolute; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 2px; max-width: min(92vw, 440px);
   padding: 9px 14px; border-radius: 12px; background: #2a1f10f2; border: 1px solid #e0b860; box-shadow: 0 6px 20px #000a; cursor: var(--cur-ptr, pointer); animation: updin .35s ease-out both; }
-.ap.sheet-open .tabtoast { display: none; } /* 옆 판을 열면 숨는다 — 값과 병졸 수를 덮었다 (12-26) */
+.ap.sheet-open .tabtoast, .ap:has(.nring) .tabtoast { display: none; } /* 옆 판을 열면 숨는다 — 값과 병졸 수를 덮었다 (12-26) */
 .ap .tabtoast b { color: #ffd27a; } .ap .tabtoast span { color: #e8dcc0; font-size: 13.5px; }
 /* 사신의 청 그림 */
 .ap img.aic { width: 26px; height: 26px; vertical-align: middle; margin-right: 4px; object-fit: contain; } .ap img.aic.big { width: 40px; height: 40px; }
@@ -1894,6 +1896,10 @@ export const LANDSCAPE_MAP_CSS = `
   /* 12-01 왼쪽 위 「우리 땅으로」·목표 띠·배우는 판 띠도 노치를 비켜 선다 (landscape-audit --notch) */
   .ap:not(.choosing) :is(.homebtn, .goalb) { left: calc(12px + env(safe-area-inset-left)); } .ap:not(.choosing) .tutband { left: calc(8px + env(safe-area-inset-left)); right: calc(8px + var(--rail) + env(safe-area-inset-right)); }
   .ap:not(.choosing) .lsn-pin { right: calc(var(--rail) + env(safe-area-inset-right) + 12px); } /* 「이기는 법」 칩이 탭 띠에 걸렸다 */
+  /* 좁은 폰에서 한 줄 알림이 펼친 목표 띠를 덮었다 — 띠와 물음표 단추 사이에 세운다 (12-26) */
+  @media (max-width: 899px) {
+    .ap:not(.choosing, .sheet-open):has(> .goalb:not(.folded):not(:empty)) > .gotoast:not(.big) { left: calc(308px + env(safe-area-inset-left)); right: calc(var(--rail) + 52px + env(safe-area-inset-right)); width: fit-content; max-width: none; margin-inline: auto; transform: none; }
+  }
   .ap.ap.ap .mcard.fulld { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); } /* 사건 카드 아래 글이 노치에 걸렸다 */
   .ap:not(.choosing) .zbtns button { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; }
   .ap:not(.choosing) .zbtns .lyb { font-size: 18px; }

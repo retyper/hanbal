@@ -32,8 +32,11 @@ export function pactOf(r: Realm, f: string): Pact {
   const have = pool.filter((x) => relationOf(r, f, x).state === 'ally' || isVassal(r, x, f))
   const vassals = pool.filter((x) => isVassal(r, x, f)).length
   const allies = have.length - vassals
-  // 아는 나라를 모두 속국으로 (형 10-30: "맹주도 속국 동맹이 아니라 다 속국으로") — 동맹은 셈에 안 든다
-  return { have, vassals, allies, score: vassals, pool: pool.length, need: pool.length }
+  // 아는 나라를 모두 속국으로 (형 10-30: "맹주도 속국 동맹이 아니라 다 속국으로") — 동맹은 셈에 안 든다.
+  // 이웃 하나만 알 때 그 하나로 끝나지 않게 적어도 suzerainMinPool 나라 — 다만 그만큼 살아 있지 않으면 남은 나라 모두
+  // (셋 가운데 하나가 망하면 남은 둘을 다 묶어도 영영 못 이겼다 · 화면은 2/2 로 꽉 차 보였다 · 12-26 봇)
+  const left = Object.keys(r.factions).filter((x) => x !== f && alive(r, x)).length
+  return { have, vassals, allies, score: vassals, pool: pool.length, need: Math.max(pool.length, Math.min(P.realm.suzerainMinPool, left)) }
 }
 
 /** 이 판에서 맹주가 될 수 있나. 맞설 나라가 suzerainMinPool 보다 적은 판(1:1)은 길을 보여 주지 않는다 */
@@ -41,8 +44,8 @@ export const suzerainOpen = (r: Realm): boolean => r.region !== 'tutorial' && Ob
 
 /** 지금 맹주의 셈을 채웠나 (그리고 셈할 나라가 있나) */
 // 동맹만으로는 진왕이 아니다 — 바치는 나라(조공국)가 suzerainMinVassals 는 있어야 (진왕은 받드는 나라가 있었다)
-const holds = (p: Pact): boolean =>
-  p.pool >= P.realm.suzerainMinPool && p.score >= p.need && p.vassals >= P.realm.suzerainMinVassals
+const holds = (r: Realm, p: Pact): boolean =>
+  suzerainOpen(r) && p.need > 0 && p.score >= p.need && p.vassals >= P.realm.suzerainMinVassals
 
 /**
  * 9 — 나라마다 맹약 시계를 센다 (r.suzerain). 끊기면 0. 소문·우리 맹약의 해를 보고에 남긴다.
@@ -59,10 +62,11 @@ export function stepSuzerain(r: Realm, lines: ReportLine[]): void {
     }
     const p = pactOf(r, f)
     const prev = book[f] ?? { streak: 0, have: 0 }
-    const streak = holds(p) ? prev.streak + 1 : 0
+    const streak = holds(r, p) ? prev.streak + 1 : 0
     book[f] = { streak, have: p.score }
-    const near = p.pool >= R.suzerainMinPool && p.score >= Math.ceil(p.need * R.suzerainRumorShare)
-    const wasNear = p.pool >= R.suzerainMinPool && prev.have >= Math.ceil(p.need * R.suzerainRumorShare)
+    const counts = suzerainOpen(r) && p.need > 0
+    const near = counts && p.score >= Math.ceil(p.need * R.suzerainRumorShare)
+    const wasNear = counts && prev.have >= Math.ceil(p.need * R.suzerainRumorShare)
     // 소문은 처음 가까워졌을 때와 시계가 가는 동안만 (계절마다 같은 말을 되풀이하지 않게)
     if (streak > 0 || (near && !wasNear)) lines.push({ kind: 'suzerain', faction: f, have: p.score, need: p.need, streak })
   }

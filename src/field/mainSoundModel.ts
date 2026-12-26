@@ -14,7 +14,7 @@ import { P } from '../tune/params.ts'
 /** 소리 자리 이름 — 어떤 파일을 붙일지는 mainSound.ts 의 표가 정한다 (여기는 모른다) */
 export type FieldSlot =
   | 'flag_charge' | 'flag_hold' | 'flag_open' | 'flag_move' | 'flag_horse'
-  | 'war_cry' | 'war_drums' | 'horse_start' | 'arrow_volley' | 'arrow_hit' | 'hero_dash' | 'hero_art' | 'clash' | 'impact' | 'wall_hit' | 'gate' | 'rout' | 'end_win' | 'end_lose'
+  | 'war_cry' | 'war_drums' | 'horse_start' | 'march' | 'alarm' | 'arrow_volley' | 'arrow_hit' | 'hero_dash' | 'hero_art' | 'clash' | 'impact' | 'wall_hit' | 'gate' | 'rout' | 'end_win' | 'end_lose'
   | 'sea_waves' | 'sea_oars' | 'sea_impact' | 'step_walk_few' | 'step_walk_mid' | 'step_walk_many' | 'step_run_few' | 'step_run_mid' | 'step_run_many' | 'hoof_walk' | 'hoof_gallop'
 
 /** 이어지는 소리의 종류 — 발소리는 사람 수에 따라 세 단계(few · mid · many) 가운데 하나로 나간다 */
@@ -36,11 +36,11 @@ export interface SoundCam { x: number; y: number; zoom: number; vpW: number; vpH
 export type FlagKind = 'charge' | 'hold' | 'open' | 'horse' | 'move'
 /** u, v 가 없으면 화면 소리(깃발·끝)라 가운데에서 늘 같은 크기로 난다 */
 export interface SoundEvent {
-  kind: 'impact' | 'impactGood' | 'clash' | 'volley' | 'arrowHit' | 'wallHit' | 'gateBreak' | 'rout' | 'heroDash' | 'heroSkill' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroDown' | 'gritFull' | 'gritUse' | 'foeNear' | 'bladeWarn' | 'flag' | 'end'
+  kind: 'impact' | 'impactGood' | 'clash' | 'volley' | 'arrowHit' | 'wallHit' | 'gateBreak' | 'rout' | 'heroDash' | 'heroSkill' | 'artHit' | 'sideBreak' | 'stand' | 'regroup' | 'heroDown' | 'gritFull' | 'gritUse' | 'foeNear' | 'bladeWarn' | 'reinf' | 'officerSupport' | 'omen' | 'begin' | 'flag' | 'end'
   u?: number; v?: number
   /** 부딪힘 세기 0~1000 · clash 에서는 맞붙은 대 수 */
   power?: number
-  /** impact 의 상성 구분 0 보통 · 1 맞음 · 2 막힘 · 사건이 난 틱 · 친 대 */
+  /** impact 의 상성 구분 0 보통 · 1 맞음 · 2 막힘 · 사건이 난 틱 · 친 대 / reinf 에서는 1 기병이 많음 · 0 보병이 많음 */
   how?: number; tick?: number; id?: number; side?: number
   flag?: FlagKind
   win?: boolean
@@ -103,7 +103,7 @@ const isMelee = (q: SoundSquad): boolean => q.men > 0 && q.grp !== 'bows' && (q.
  * 앞뒤 프레임에서 소리 사건을 뽑는다. 엔진의 사건 줄(cur.events · F2c)에서 [prev.tick, cur.tick) 틱 몫을 읽고,
  * 맞붙은 대는 주기마다 쇳소리 사건을 낸다 (대 수에 비례해 크게 · 건너뛴 틱마다 보되 maxCatchUpTicks 까지). 끝은 앞뒤 차이로 본다.
  * 엔진 사건 → 소리: impact(how) 쾅 · flankHit 상성 북 · rout 무너짐 · volley 활 · loss 가운데 화살(how 1) 꽂힘 · gateBreak · heroDash · heroSkill · artHit.
- * omen(적 큰 수 예고)은 소리를 정하지 않았다 (형이 고른 소리 가운데 경고로 쓸 것이 없다).
+ * reinf 원군 · officerSupport 우리 장교의 도움 · omen 적의 큰 수 예고 = 본편 침공 알림의 경종(12-26 · 예전에는 경고로 쓸 소리가 없어 조용했다 · 끄려면 P.field.soundOmenVol 0).
  */
 export function eventsFromDiff(prev: SoundFrame | null, cur: SoundFrame): SoundEvent[] {
   if (prev === null || cur.tick === prev.tick) return []
@@ -128,6 +128,15 @@ export function eventsFromDiff(prev: SoundFrame | null, cur: SoundFrame): SoundE
       case 'regroup': ev.push({ kind: 'regroup', ...pos, side: e.side }); break
       case 'heroDash': ev.push({ kind: 'heroDash', ...pos }); break
       case 'heroSkill': ev.push({ kind: 'heroSkill', ...pos }); break
+      case 'officerSupport': if (e.side === 0) ev.push({ kind: 'officerSupport' }); break
+      case 'omen': if (e.side === 1) ev.push({ kind: 'omen' }); break
+      case 'reinf': {
+        // 우리 기병이 산마루에서 내려오는 틱(how 1)에는 목소리 장면이 따로 있다 (mainCavalryScene) — 같은 틱에 닿은 우리 원군도 조용히
+        if (e.side === 0 && cur.events!.some(x => x.kind === 'reinf' && x.side === 0 && x.how === 1 && x.tick === e.tick)) break
+        const fresh = cur.squads.filter(q => q.side === e.side && q.men > 0 && !prev.squads.some(o => o.id === q.id))
+        ev.push({ kind: 'reinf', how: fresh.reduce((a, q) => a + (q.grp === 'horse' ? q.men : -q.men), 0) > 0 ? 1 : 0 })
+        break
+      }
       case 'loss': {
         const to = byId.get(e.to)
         if (e.how === 1 && to !== undefined) ev.push({ kind: 'arrowHit', u: to.u, v: to.v })
@@ -176,7 +185,7 @@ export const flagEvent = (flag: FlagKind): SoundEvent => ({ kind: 'flag', flag }
 
 const GAP: Readonly<Record<FieldSlot, () => number>> = {
   flag_charge: () => 0, flag_hold: () => 0, flag_open: () => 0, flag_move: () => 0, flag_horse: () => 0,
-  war_cry: () => F().soundGapCryMs, war_drums: () => F().soundGapDrumsMs, horse_start: () => F().soundGapCryMs, hero_dash: () => F().soundGapMs, hero_art: () => F().soundGapMs,
+  war_cry: () => F().soundGapCryMs, war_drums: () => F().soundGapDrumsMs, horse_start: () => F().soundGapCryMs, march: () => F().soundGapCryMs, alarm: () => F().soundGapEndMs, hero_dash: () => F().soundGapMs, hero_art: () => F().soundGapMs,
   arrow_volley: () => F().soundGapVolleyMs, arrow_hit: () => F().soundGapArrowHitMs, clash: () => F().soundGapClashMs, impact: () => F().soundGapImpactMs,
   wall_hit: () => F().soundGapImpactMs, gate: () => F().soundGapMs, rout: () => F().soundGapRoutMs, end_win: () => F().soundGapEndMs, end_lose: () => F().soundGapEndMs,
   sea_waves: () => 0, sea_oars: () => 0, sea_impact: () => 220, step_walk_few: () => 0, step_walk_mid: () => 0, step_walk_many: () => 0, step_run_few: () => 0, step_run_mid: () => 0, step_run_many: () => 0, hoof_walk: () => 0, hoof_gallop: () => 0,
@@ -184,7 +193,7 @@ const GAP: Readonly<Record<FieldSlot, () => number>> = {
 const PRIORITY: Readonly<Record<FieldSlot, number>> = {
   end_win: 0, end_lose: 0, impact: 1, wall_hit: 2, gate: 1, war_cry: 3, rout: 3,
   flag_charge: 4, flag_hold: 4, flag_open: 4, flag_move: 4, flag_horse: 4,
-  horse_start: 5, war_drums: 5, hero_dash: 5, hero_art: 5, arrow_volley: 6, arrow_hit: 6, clash: 7, hoof_gallop: 8, step_run_few: 8, step_run_mid: 8, step_run_many: 8,
+  alarm: 2, march: 5, horse_start: 5, war_drums: 5, hero_dash: 5, hero_art: 5, arrow_volley: 6, arrow_hit: 6, clash: 7, hoof_gallop: 8, step_run_few: 8, step_run_mid: 8, step_run_many: 8,
   sea_waves: 9, sea_oars: 8, sea_impact: 1, hoof_walk: 9, step_walk_few: 9, step_walk_mid: 9, step_walk_many: 9,
 }
 const FLAG_SLOT: Readonly<Record<FlagKind, FieldSlot>> = { charge: 'flag_charge', hold: 'flag_hold', open: 'flag_open', horse: 'flag_horse', move: 'flag_move' }
@@ -310,6 +319,11 @@ export function stepSound(st: SoundState, frame: SoundFrame, cam: SoundCam, even
       case 'heroDash': add('hero_dash', 0.5, e.u, e.v); break
       case 'heroSkill': add('hero_art', 0.7, e.u, e.v); break
       case 'artHit': add('impact', 0.7, e.u, e.v); break
+      case 'begin': add('war_drums', f.soundBeginVol, undefined, undefined); break // 전투 개시를 눌렀다: 북 한 번
+      // 원군은 판 가장자리(대개 화면 밖)로 들어오니 가운데 소리로 — 기병은 말굽 · 보병은 행군 뿔나팔 · 배는 북
+      case 'reinf': add(frame.sea ? 'war_drums' : e.how === 1 ? 'horse_start' : 'march', f.soundReinfVol, undefined, undefined); break
+      case 'officerSupport': if (!frame.sea) add('horse_start', f.soundAidVol, undefined, undefined); break // 우리 장교가 강·산을 넘겨 준다: 말굽을 작게
+      case 'omen': add('alarm', f.soundOmenVol, undefined, undefined); break // 적의 큰 수 예고: 경종 (땅의 붉은 화살표와 함께)
       case 'end': add(e.win === true ? 'end_win' : 'end_lose', 0.9, undefined, undefined); break
       case 'flag': {
         const k = e.flag ?? 'move'

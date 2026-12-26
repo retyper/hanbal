@@ -157,7 +157,7 @@ export const BY_HAND: ReadonlySet<string> = new Set(['war.warhtml.1', 'court.fx.
 export const PERSON: ReadonlySet<string> = new Set(`
   bt.praiseBoth bt.praiseCaught court.fx.bond rpt.govFar rec.jail todo.idle rec.asks rec.idle dy.count dy.fShow dy.warn night.goal2Rescue night.goal2Chief
   hero.subFar node.farTip scout.head chan.jobsHead nudge.manualIdle nudge.idle nudge.scoutsIdle scask.line
-  tp.carryShort bk.others dx.more bd.more bd.others raid.m.pickN raid.m.kills
+  bring.more tp.carryShort bk.others dx.more bd.more bd.others raid.m.pickN raid.m.kills
 `.trim().split(/\s+/))
 
 const grow = (v: string | number, mul: (n: number) => number): string =>

@@ -19,7 +19,7 @@ import { HAEBI_CAP_VIEW as CAP_VIEW, HAEBI_BOSS_CHEST as BOSS_CHEST } from './tu
 import { ChestShow, chestShowWarmHtml } from './raid/chest-show.ts'
 import './raid/chest-show.css'
 import './raid/soul-row.css'
-import { mountSoulRow } from './raid/soul-row.ts'
+import { mountSoulRow, soulSounds, type SoulCue, type SoulSound } from './raid/soul-row.ts'
 import { gainSoul, loadSouls, saveSouls, type SoulKind } from './raid/souls.ts'
 import { HAESOL_EARTH } from './raid/spear-impact-view.ts'
 import { HAESOL_SPEAR_ART } from './raid/skill-cels.ts'
@@ -151,6 +151,8 @@ const ultL = (tru: boolean) => fan ? fanLabel.skill : rmsg(ultName(kit, tru))
 const heroId = query.get('hero') ?? entryHero?.id ?? DEFAULT_HERO
 /** 목소리 결 — 본편이 넘기면 그대로, 아니면 초상 이름의 앞 글자(w·l = 여인) */
 const sound = raidSound((query.get('sex') ?? (/^[wl]-/.test(HERO.bust) ? 'f' : 'm')) === 'f', kit, () => DLC.trueWake && TRUE_WAKE.has(heroId) && (meta.heroes[heroId] ?? []).includes(SEAL_STAGE), fan)   // 진각성(DLC)한 장수면 「진」 비기가 진각성 계단 소리·진동
+// 손가락이 닿자마자 소리 파일을 풀기 시작한다 — 채비 화면의 첫 손길 소리가 덜 늦게 (누른 뒤 unlock 이 한 번 더 깨운다)
+addEventListener('pointerdown', () => sound.unlock(), { once: true, capture: true, passive: true })
 setHeroArt(sprite, HERO.awake)
 /** 판 밖 기록 (금·상점·휘장) — 독립 열전만 쓴다 */
 const meta = loadMeta()
@@ -443,14 +445,15 @@ function renderStageMenu() {
     + `<button class="diff hard${hardIsOn ? ' on' : ''}${hardOk ? '' : ' locked'}" data-hard="1" aria-pressed="${hardIsOn}" ${hardOk ? '' : 'aria-disabled="true"'} title="${hardOk ? t('raid.hard.on') : t('raid.hard.locked')}"><img src="${IC}war-skull.png" alt="" draggable="false"><b>${t('raid.hard.name')}</b><em>${hardOk ? t('raid.hard.chip') : '🔒'}</em></button>`
   hardRow.querySelectorAll<HTMLButtonElement>('.diff').forEach(b => b.onclick = () => {
     const want = b.dataset.hard === '1'
-    if (want && !hardOk) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); return }
+    if (want && !hardOk) { sound.market.no(); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); return }
+    sound.market.tap()
     if (meta.hardOn === want) return
     cancelBegin(); meta.hardOn = want; saveMeta(meta); run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu()
   })
-  pick.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(b => b.onclick = () => { cancelBegin(); stage = b.dataset.stage as typeof stage; run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu() })
+  pick.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(b => b.onclick = () => { sound.market.tap(); cancelBegin(); stage = b.dataset.stage as typeof stage; run = newRun(7); if (baseArtReady && !beginning) $<HTMLButtonElement>('start').disabled = trialEntryClosed(); renderStageMenu() })
   menu.querySelector('.note')!.innerHTML = jinwiTale ? t('raid.jinwi.note') + toRealm : `<span class="gold-line">${COIN}<b>${meta.gold.toLocaleString()}</b></span>${meta.pack.length ? `<span class="pack-line" title="${t('raid.mk.carry')}" aria-label="${t('raid.mk.carry')} · ${meta.pack.map(goodName).join(', ')}">${meta.pack.map(k => `<img src="${goodArt(k)}" alt="" draggable="false">`).join('')}</span>` : ''}<button id="open-shop" class="shop-face-btn" aria-label="${t('raid.m.shop')}"><img class="shop-face" src="${import.meta.env.BASE_URL}realm/raid/merchant-face.webp" alt="" draggable="false"><span>${t('raid.m.shopShort')}</span></button>${campaignToken ? '' : `<button id="open-heroes">${t('raid.m.swap')}</button>`}${toRealm}`
-  if (!jinwiTale) $('open-shop').onclick = () => { cancelBegin(); renderShop(); $('shop').hidden = false }
-  if (!campaignToken) $('open-heroes').onclick = () => { cancelBegin(); $('shop').hidden = false; renderHeroes() }
+  if (!jinwiTale) $('open-shop').onclick = () => { cancelBegin(); openShop() }
+  if (!campaignToken) $('open-heroes').onclick = () => { sound.market.tap(); cancelBegin(); $('shop').hidden = false; renderHeroes() }
   if (!$<HTMLButtonElement>('start').disabled) $('start').textContent = startLabel()
   renderSoulRow()
   keyHints(root)
@@ -463,8 +466,19 @@ function renderSoulRow() {
   host.hidden = jinwiTale || awakening.permanentAwake || !awakeningPersonAllowed(heroId)
   if (host.hidden) { host.replaceChildren(); return }
   mountSoulRow(host, { art: import.meta.env.BASE_URL + 'realm/', hero: heroId, name: HERO.name, lang: lang() === 'en' ? 'en' : 'ko', kv: localStorage,
-    awaken: () => awakenWithSouls(localStorage, heroId),
+    awaken: () => awakenWithSouls(localStorage, heroId), cue: soulCue,
     done: () => { refreshWakeKind(); void bigCutin.prewarm(awakening.appearanceAwake); run = newRun(7); renderStageMenu(); updatePortrait(); updateHud() } })
+}
+/** 혼 홈의 소리 — 안 되는 손길과 빼기는 장터의 엽전, 끼움과 각성은 본편 소리 표에서 (본편 음소거 · 크기를 따른다 · 무엇을 언제는 soulSounds) */
+function soulCue(cue: SoulCue, n: number) {
+  if (cue === 'no') { sound.market.no(); return }
+  if (cue === 'tap') sound.market.tap()
+  if (localStorage.getItem('hanbal.realm.mute') === '1' || query.has('silent')) return
+  void import('./ui/realm/sound.ts').then(s => {
+    const file = (slot: SoulSound['slot'], from = 0) => import.meta.env.BASE_URL + (from > 0 ? `${s.snd(slot).replace(/#t=.*$/, '')}#t=${from}` : s.snd(slot))
+    for (const p of soulSounds(cue, n)) s.playOnce(file(p.slot, p.from), p.vol * s.soundVolume('sfx'), p.rate, p.dur, p.at)
+    if (cue !== 'wake') for (const slot of ['dex_new', 'ax_rise', 'ax_flash'] as const) s.warmOnce(file(slot)) // 다음 손길에 늦지 않게
+  }).catch(() => undefined)
 }
 /**
  * 데려갈 장수 — 본편에서 모은 우리 장수만 (본편이 raid/link.ts 에 적어 둔다 · 해비는 늘). 고르면 그 장수의 겉모습으로 열전을 다시 연다.
@@ -540,7 +554,7 @@ function renderHeroes() {
     if (h) go.querySelector('span')!.textContent = t('raid.m.swapTo', { name: pn(h.name) })
   }
   go.onclick = () => choose(pick)
-  $('close-shop').onclick = closeHeroes
+  $('close-shop').onclick = () => { sound.market.tap(); closeHeroes() }
   const host = $('shop').querySelector<HTMLElement>('.hrg')
   if (host) heroRing = mountRing(host, opts)
   keyHints(root)
@@ -550,7 +564,9 @@ let shopOffMode = false
 /** 상점 갈래 — 장터(판마다 바뀌는 물건) · 강화(영구). 처음 열 때 강화를 다 올렸으면 장터부터 (형 12-15) */
 let shopTab: 'market' | 'up' | null = null
 const shopTabs = () => `<div class="shop-tabs" role="tablist">${(['market', 'up'] as const).map(k => `<button role="tab" data-tab="${k}" aria-selected="${shopTab === k}" class="${shopTab === k ? 'on' : ''}"><img src="${import.meta.env.BASE_URL}realm/${k === 'market' ? 'icon/settle-market.png' : 'raid/shop-might.png'}" alt="" draggable="false">${t(k === 'market' ? 'raid.mk.tabMarket' : 'raid.mk.tabUp')}</button>`).join('')}</div>`
-function bindShopTabs() { $('shop').querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.onclick = () => { shopOffMode = false; shopTab = b.dataset.tab as 'market' | 'up'; renderShop() }) }
+/** 상점을 연다 — 장터로 들어서면 문 풍경이 울리고(renderMarket) 강화 칸이면 엽전 한 닢 */
+function openShop() { renderShop(); $('shop').hidden = false; if (shopTab === 'up') sound.market.tap() }
+function bindShopTabs() { $('shop').querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.onclick = () => { const to = b.dataset.tab as 'market' | 'up'; if (to === 'up' || to === shopTab) sound.market.tap(); shopOffMode = false; shopTab = to; renderShop() }) }
 const goodName = (k: GoodKey) => t(`raid.good.${k}` as const)
 const goodArt = (k: GoodKey) => `${import.meta.env.BASE_URL}realm/relic/${GD.items[k].art}.png`
 /**
@@ -581,7 +597,7 @@ function keepSay(pose: KeepPose, line: string, ms = Math.min(MK.lineMax, Math.ma
 const SPOTS = [44, 58.5, 73, 87.5] // 물건 넷의 가로 자리(가게 그림 폭 %) — 왼쪽 3분의 1 은 상인
 function renderMarket() {
   heroRing?.dispose(); heroRing = null; $('shop').classList.remove('hrgshop', 'stallup'); $('shop').classList.add('stallshop')
-  const fresh = $('shop').hidden || $('shop').querySelector('.stall') === null
+  const fresh = $('shop').hidden || $('shop').querySelector('.stall:not(.dim)') === null   // 강화 칸의 흐린 가게(.dim)에서 넘어와도 막 들어선 것 — 종과 음악
   const stock = marketStock(meta), sold = meta.market.sold, rc = rerollCost(meta), full = meta.pack.length >= GD.packMax, rollPoor = meta.gold < rc
   if (mkPick !== null && (!stock.includes(mkPick) || sold.includes(mkPick))) mkPick = null
   const wares = stock.map((k, i) => {
@@ -627,9 +643,9 @@ function renderMarket() {
     sound.unlock(); sound.keep(warm)
     haptics().buzz(warm ? MK.likeBuzz : MK.coverBuzz)
   }
-  $('shop').querySelectorAll<HTMLButtonElement>('[data-back]').forEach(b => b.onclick = () => { if (returnGood(meta, Number(b.dataset.back))) { saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu() } })
+  $('shop').querySelectorAll<HTMLButtonElement>('[data-back]').forEach(b => b.onclick = () => { if (returnGood(meta, Number(b.dataset.back))) { sound.market.tap(); saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu() } })
   $('mk-roll').onclick = () => { if (!rerollMarket(meta)) { nudge($('mk-roll')); keepSay('pout', keepLine('poor', '', meta.runs)); return } mkPick = null; saveMeta(meta); renderShop(); $('shop').querySelector('.stall')?.classList.add('rolled'); keepSay('tease', keepLine('roll', '', meta.market.rolls ?? 0)); sound.unlock(); sound.buy(buyArrive(0), false) }
-  $('close-shop').onclick = () => { sound.market.leave(); $('shop').hidden = true; $('shop').classList.remove('stallshop'); mkPick = null; clearTimeout(keepTimer); clearTimeout(keepLineTimer) }
+  $('close-shop').onclick = () => { sound.market.tap(); sound.market.leave(); $('shop').hidden = true; $('shop').classList.remove('stallshop'); mkPick = null; clearTimeout(keepTimer); clearTimeout(keepLineTimer) }
   if (fresh) { sound.market.enter(); keepSay('idle', keepLine('greet', '', meta.runs)) }
   keyHints(root)
 }
@@ -652,8 +668,8 @@ function renderShop() {
   const nudge = (b: HTMLElement) => { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge') }
   $('shop').querySelectorAll<HTMLButtonElement>('[data-buy]').forEach(b => b.onclick = () => {
     const key = b.dataset.buy as ShopKey, oldGold = meta.gold, from = $('shop').querySelector('.panel.shop h2')!.getBoundingClientRect()
-    if (shopOffMode) { if (toggleOff(meta, key)) { saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu() } else nudge(b); return }
-    if (!buy(meta, key)) { if (b.classList.contains('poor')) nudge(b); return }
+    if (shopOffMode) { if (toggleOff(meta, key)) { sound.market.tap(); saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu() } else { sound.market.no(); nudge(b) } return }
+    if (!buy(meta, key)) { sound.market.no(); if (b.classList.contains('poor')) nudge(b); return }
     saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu()
     // 11-23 형 「상점 구매할 때도 제대로 사는 기분」 — 동전이 날아가 박히고 · 칸이 번쩍 · 금 숫자가 줄어든다 · 짤랑 (raid/shop-juice.ts)
     const to = $('shop').querySelector<HTMLElement>(`[data-buy="${key}"]`), level = meta.shop[key], maxed = level >= shopMax(key)
@@ -661,13 +677,13 @@ function renderShop() {
     sound.unlock(); sound.buy(buyArrive(level), maxed)
   })
   // 82-HARD 산 강화 끄기 고르기 — 누른 채면 칸을 눌러 끄고 켠다 (값 없음 · 금·산 단계 그대로)
-  $('off-mode').onclick = () => { shopOffMode = !shopOffMode; renderShop() }
+  $('off-mode').onclick = () => { sound.market.tap(); shopOffMode = !shopOffMode; renderShop() }
   $('shop').querySelectorAll<HTMLElement>('[data-buy], #refund').forEach(b => b.addEventListener('animationend', e => { if (e.animationName === 'skill-nudge') b.classList.remove('nudge') }))
   // 되돌리기 (11-19 형: 「무료로 하지 말고 돈 써서」) — 한 번 묻고(게임 안 상자) 값을 낸다
-  $('refund').onclick = () => { if (refundPoor) { nudge($('refund')); return } $('refund-ask').hidden = false; $('refund-yes').focus() }
-  $('refund-no').onclick = () => { $('refund-ask').hidden = true }
-  $('refund-yes').onclick = () => { if (!refund(meta)) { $('refund-ask').hidden = true; return } saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu(); $('shop').querySelector('.panel.shop h2')?.classList.add('refunded') }
-  $('close-shop').onclick = () => { shopOffMode = false; $('shop').hidden = true }
+  $('refund').onclick = () => { if (refundPoor) { sound.market.no(); nudge($('refund')); return } sound.market.tap(); $('refund-ask').hidden = false; $('refund-yes').focus() }
+  $('refund-no').onclick = () => { sound.market.tap(); $('refund-ask').hidden = true }
+  $('refund-yes').onclick = () => { if (!refund(meta)) { sound.market.no(); $('refund-ask').hidden = true; return } sound.market.tap(); saveMeta(meta); run = newRun(7); renderShop(); renderStageMenu(); $('shop').querySelector('.panel.shop h2')?.classList.add('refunded') }
+  $('close-shop').onclick = () => { sound.market.tap(); shopOffMode = false; $('shop').hidden = true }
   keyHints(root)
 }
 /** 되돌리기를 묻는 상자 (브라우저 confirm 대신 · 그림 셈: 돌려받는 금 + · 내는 값 −) */
@@ -1110,12 +1126,27 @@ function autoChoose(): void {
 }
 /** 보상 한 칸 — 그림 · 얻은 수 · 이름 (형 12-24 「보상이 어떻게 되는지 확실해야」) */
 const lootTile = (pic: string, n: string, label: string, cls = '') => `<span class="loot${cls ? ' ' + cls : ''}">${pic}<b>${n}</b><small>${label}</small></span>`
+/** 이 판의 보상 칸 가운데 이미 들어온 수 · 마지막 칸이 들어오는 때 — 탭을 다녀와 결과 창을 다시 그려도 들어온 칸은 가만히 있는다 */
+let lootRun: HaebiRun | null = null, lootShown = 0, lootAt = 0
+/** 보상 칸은 한 칸씩 들어온다 (형 12-25 「사람은 한 번에 하나만 본다」) — 들어오는 그 순간마다 엽전 한 닢. 늦게 온 본편 몫도 그 뒤에 이어서 */
+function showLoot(): void {
+  if (lootRun !== run) { lootRun = run; lootShown = 0; lootAt = 0 }
+  const tiles = [...$('overlay').querySelectorAll<HTMLElement>('.result-loot .loot')], now = performance.now()
+  for (const el of tiles.slice(lootShown)) {
+    lootAt = Math.max(lootAt + END.lootGapMs, now + END.lootFirstMs)
+    el.style.setProperty('--loot-wait', `${Math.round(lootAt - now)}ms`)
+    el.classList.add('loot-new')
+    el.addEventListener('animationstart', () => sound.market.tap(), { once: true })
+  }
+  lootShown = Math.max(lootShown, tiles.length)
+}
 function paintCampaignSummary(): void {
   const acts = $('overlay').querySelector('.result.won .result-acts')
   if (acts === null || campaignSummary === null) return
   // 본편이 준 것(곡식 · 철)은 보상 줄에 그림 칸으로 — 한 번만
   const loot = $('overlay').querySelector('.result-loot')
   if (loot !== null && loot.querySelector('.loot.camp') === null) for (const g of campaignSummary.gains) loot.insertAdjacentHTML('beforeend', lootTile(`<img src="${import.meta.env.BASE_URL}realm/icon/${g.icon}.png" alt="">`, `+${Math.round(g.n).toLocaleString()}`, g.label, 'camp'))
+  showLoot()
   if ($('overlay').querySelector('.campaign-raid-result') !== null) return
   const section = document.createElement('section')
   section.className = 'campaign-raid-result'
@@ -1163,7 +1194,7 @@ function showOverlay() {
     if (openedArt) openedArt.addEventListener('error', () => { openedArt.src = import.meta.env.BASE_URL + 'realm/raid/chest.png' }, { once: true })
     if (!chest) {
       if (run.level === 1) { $<HTMLButtonElement>('reroll').disabled = true; $('reroll').textContent = t('raid.lv.pickFirst') }
-      $('reroll').onclick = () => { const log = logging(); if (reroll(run)) { if (log) recReroll(rec!); shown = ''; showOverlay() } }
+      $('reroll').onclick = () => { const log = logging(); if (reroll(run)) { sound.market.tap(); if (log) recReroll(rec!); shown = ''; showOverlay() } }
     }
     $('tree-open').onclick = openTree
   } else if (state === 'pause') {
@@ -1199,7 +1230,8 @@ function showOverlay() {
     // 본편에서 연 판은 결과 화면에 「다시 출전」·「스테이지 고르기」가 없다 (형 11-19 · 한 달에 한 번) — 「본편으로」만
     if ($('new-run')) $('new-run').onclick = () => begin()
     if ($('quit')) $('quit').onclick = menu
-    if ($('to-shop')) $('to-shop').onclick = () => { menu(); renderShop(); $('shop').hidden = false }
+    if ($('to-shop')) $('to-shop').onclick = () => { menu(); openShop() }
+    showLoot()
     paintCampaignSummary()
     // 본편은 열전 결과를 받으면 해당 출전의 기록을 갱신한다.
     if (campaignToken && !campaignReported && (run.state === 'won' || run.state === 'lost')) { campaignReported = true; window.parent.postMessage({ type: 'hanbal.raid.result', token: campaignToken, result: run.state, stage, elapsed: run.t }, location.origin) }
@@ -1236,7 +1268,7 @@ function backPressed() {
   const ask = document.getElementById('refund-ask')
   if (ask && !ask.hidden) { ask.hidden = true; return }
   if (!treeView.hidden) { closeTree(); return }
-  if (!$('shop').hidden) { $('shop').hidden = true; return }
+  if (!$('shop').hidden) { $('close-shop').click(); return }   // 닫기 단추와 같은 길 — 숨기기만 하면 장터 음악이 남았다
   if (live) { if (run.state === 'playing' && !run.offers.length && !paused) pause(); return }
   if (toRealm) leaveToRealm()
 }

@@ -45,6 +45,8 @@ export interface SceneHooks {
   readonly noThreat?: boolean
   /** 땅·풀을 판이 제 그림으로 깔았다 — 활터의 땅 타일을 건너뛴다 (backdrop 이 땅까지 한 장으로 깐다) */
   readonly ownGround?: boolean
+  /** 과녁의 받침과 매단 줄을 판이 제 그림으로 그린다 — 활터의 막대와 줄을 건너뛴다 */
+  readonly ownStand?: boolean
   /** 과녁이 딛고 선 높이(땅에서 더 올린 m) — 그림자가 그 발밑에 진다 */
   lift?(w: World, t: Target): number
   /** 쓰러진 사람을 판의 그림으로 (그렸으면 true · effects.ts CorpseArt) */
@@ -605,8 +607,8 @@ function drawTargets(
 
     // 받침은 과녁보다 먼저. 나중에 그리면 링 위로 선이 지나간다.
     if (!t.falling) {
-      drawRail(ctx, cam, t)
-      if (t.kind === 'static' || t.kind === 'pierceable') drawPost(ctx, cam, w, x, y, t.x, wy, r)
+      if (sceneHooks?.ownStand !== true) drawRail(ctx, cam, t)
+      if ((t.kind === 'static' || t.kind === 'pierceable') && sceneHooks?.ownStand !== true) drawPost(ctx, cam, w, x, y, t.x, wy, r)
       if ((t.kind === 'charger' || t.kind === 'boss') && sceneHooks?.noThreat !== true) drawThreatLine(ctx, cam, w, t, x, y)
     }
 

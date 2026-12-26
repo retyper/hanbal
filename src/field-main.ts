@@ -350,6 +350,8 @@ let touchMode = forceTouch || matchMedia('(pointer: coarse)').matches
 const keysHeld = new Set<string>()
 const mouse = { x: 0, y: 0, in: false, at: 0 }
 let flags: FlagsView
+/** 소리 없이 말하기 · 마지막으로 못 한다는 소리를 낸 시각 (아래 mountFlags 뒤) */
+let sayQuiet: FlagsView['say'], whyAt = -Infinity
 let help: Help
 let first: First
 let vp: Viewport = { w: 1, h: 1 }
@@ -574,6 +576,12 @@ function setSel(g: readonly InputGroup[], all = false, only?: readonly number[])
   if (next.length === ui.sel.length && next.every((x, i) => x === ui.sel[i]) && only?.join() === ui.only?.join()) return
   ui.sel = next; ui.only = only
   markEpoch++
+}
+/** 사람이 손으로 고른 것 — 고른 대가 정말 바뀌었을 때만 작게 소리 난다 (저절로 바뀌는 setSel 은 조용하다) */
+function pickSel(g: readonly InputGroup[], all = false, only?: readonly number[]): void {
+  const was = ui.sel
+  setSel(g, all, only)
+  if (ui.sel !== was && ui.sel.length > 0) fsnd.cue('tap_arms', P.field.soundPickVol)
 }
 
 /** 입력을 줄에 더한다 (시작 화면이면 꽂아 둔 것을 바꾼다) */
@@ -1098,7 +1106,7 @@ function pickLine(i: number): void {
 function pickGroup(g: InputGroup): void {
   const why = cellWhy(cur, g)
   if (why !== null) { flags.say(t(`field.why.${why}` as Key, { g: gName(g) }), 'why', performance.now()); return }
-  setSel([g])
+  pickSel([g])
   // 시험판: 같은 무리 키를 두 번 빨리 누르면 카메라가 그 무리로 간다
   if (MVP) {
     const now = performance.now()
@@ -1128,6 +1136,7 @@ function goBattle(): void {
   camFree = false; camFight = false
   if (MVP) { paused = false; hud.setPaused(false) }
   cam.level = 1; hud.setZoom(1)
+  fsnd.begin()
   markEpoch++
 }
 
@@ -1216,7 +1225,7 @@ async function playFieldCapture(caught: boolean, won = false): Promise<void> {
 
 const handlers = {
   onCell: pickGroup,
-  onAll: () => setSel(pickables(cur, ui), true),
+  onAll: () => pickSel(pickables(cur, ui), true),
   onBig: pressBig,
   onLine: pickLine,
   onGo: goBattle,
@@ -1611,7 +1620,7 @@ function onUp(e: PointerEvent): void {
   if (!d.right && !d.moved && !d.held && d.friendly !== -1 && cellWhy(cur, d.friendly) === null) {
     // 덩어리를 누르면 그 덩어리만 · 같은 것을 한 번 더 누르면 무리 전부 · Shift 는 더하고 뺀다 (깃은 무리 전부)
     const pick = d.block < 0 ? { sel: [d.friendly], only: undefined } : tapBlock(cur, ui, d.friendly, d.block, e.shiftKey)
-    setSel(pick.sel, false, pick.only)
+    pickSel(pick.sel, false, pick.only)
     return
   }
   if (boxing(d)) {
@@ -1619,7 +1628,7 @@ function onUp(e: PointerEvent): void {
     // 빈 네모는 고른 것을 그대로 둔다 · Shift 는 더한다
     if (hit.length > 0) {
       const ids = hit.flatMap(c => c.id === undefined ? [] : [c.id]), pick = pickBlocks(cur, e.shiftKey ? [...pickedIds(cur, ui), ...ids] : ids, hit.some(c => c.g === 3) || (e.shiftKey && ui.sel.includes(3)))
-      setSel(pick.sel, false, pick.only)
+      pickSel(pick.sel, false, pick.only)
     }
     markEpoch++
     return
@@ -2030,12 +2039,13 @@ function frame(now: number): void {
       stepField(state, queue)
       if (state.duel && beforeDuel !== state.duel) {
         const result = state.duel.result
-        flags.say(t(result === 1 ? 'field.duel.win' : result === -1 ? 'field.duel.lose' : 'field.duel.draw'), result === -1 ? 'why' : 'ok', now)
+        // 이김 · 짐 · 비김의 소리는 일기토 화면이 도장과 함께 낸 것이 여기까지 이어진다 (duel/view.ts endCue)
+        sayQuiet(t(result === 1 ? 'field.duel.win' : result === -1 ? 'field.duel.lose' : 'field.duel.draw'), result === -1 ? 'why' : 'ok', now)
         markEpoch++
       }
       const capture = state.heroCapture?.result
       if (capture && capture !== beforeCapture) {
-        flags.say(t(capture === 'caught' ? 'field.cap.caught' : 'field.cap.away'), capture === 'caught' ? 'ok' : 'why', now)
+        sayQuiet(t(capture === 'caught' ? 'field.cap.caught' : 'field.cap.away'), capture === 'caught' ? 'ok' : 'why', now)
         markEpoch++
         void playFieldCapture(capture === 'caught')
       }
@@ -2182,7 +2192,7 @@ addEventListener('keydown', e => {
   if (MVP && !helpOpen && ui.phase !== 'end') {
     if (e.code === MVP_ALL_KEY) {
       e.preventDefault()
-      if (!e.repeat) { helpFolded = true; setSel(pickables(cur, ui), true) }
+      if (!e.repeat) { helpFolded = true; pickSel(pickables(cur, ui), true) }
       return
     }
     const group = mvpGroupOfKey(e.code)
@@ -2213,7 +2223,7 @@ addEventListener('keydown', e => {
     case 'pickFront': case 'pickBows': case 'pickHorse': {
       // 누르고 있는 동안만 그 무리 (떼면 장수로 돌아온다)
       const g = a === 'pickFront' ? 0 : a === 'pickBows' ? 1 : 2
-      if (cellWhy(cur, g) === null) { heldPick = g; setSel([g]) } else pickGroup(g)
+      if (cellWhy(cur, g) === null) { heldPick = g; pickSel([g]) } else pickGroup(g)
       break
     }
     case 'rally': doRally(); break
@@ -2266,6 +2276,14 @@ hud = mountHud(root, {
 hud.setZoom(0)
 mini = mountMini(root, { onOrder: MVP ? (x, y, chain) => { if (ui.phase !== 'end' && cur.end === null) mvpGive({ kind: attackMoveArmed ? 'attackMove' : 'move', u: Math.max(0, Math.min(cur.mapUUnits, unitsOf(x))), v: Math.max(0, Math.min(cur.mapVUnits, unitsOf(y))) }, performance.now(), chain) } : undefined, onPan: (x, y) => { const hh = heroNow(); pan = { x, y, until: ui.phase === 'ready' ? Infinity : performance.now() + P.field.miniPanMs }; miniHero = hh === undefined ? null : { u: hh.u, v: hh.v }; paintKey.x = NaN } })
 flags = mountFlags(root, import.meta.env.BASE_URL + 'realm/', handlers, !query.has('campaign'))
+// 못 하는 까닭이 뜰 때마다 작은 딸깍 — 잇달아 떠도 soundWhyGapMs 에 한 번 (결과를 알리는 말은 sayQuiet 로 소리 없이)
+sayQuiet = flags.say
+flags.say = (text, tone, nowMs) => {
+  sayQuiet(text, tone, nowMs)
+  if (tone !== 'why' || nowMs - whyAt < P.field.soundWhyGapMs) return
+  whyAt = nowMs
+  fsnd.cue('tap_cancel', P.field.soundWhyVol)
+}
 help = mountHelp(root, import.meta.env.BASE_URL + 'realm/', MVP, touch => {
   if (cur.raid) return { goal: t(cur.raid.success ? (cur.raid.defender ? 'field.brief.in' : 'field.brief.woken') :
     (cur.raid.defender ? 'field.brief.caught' : 'field.brief.alarm')) }
@@ -2296,7 +2314,7 @@ if (LAB) lab = mountLab(root, labCfg, !FORM && (query.get('practice') === '' || 
 // 편성 판이 먼저 뜨는 실험실은 첫 안내를 전투가 시작된 뒤에 띄운다 (판을 가리지 않게)
 if (MVP && !campaign && !FORM) showFirstUse('field')
 first = mountFirst(root)
-arrows = mountArrows(root, import.meta.env.BASE_URL + 'realm/', g => { const gg = g as InputGroup; if (cellWhy(cur, gg) === null) setSel([gg]) })
+arrows = mountArrows(root, import.meta.env.BASE_URL + 'realm/', g => { const gg = g as InputGroup; if (cellWhy(cur, gg) === null) pickSel([gg]) })
 aimCur = document.createElement('img')
 aimCur.id = 'fd-aimcur'; aimCur.hidden = true; aimCur.alt = ''
 aimCur.style.cssText = 'position:absolute;left:0;top:0;width:48px;height:48px;object-fit:contain;pointer-events:none;z-index:7'

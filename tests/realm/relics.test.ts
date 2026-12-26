@@ -165,7 +165,7 @@ describe('유물 — 끼우기', () => {
       assert.match(picker, /data-r="ingots"/)
       assert.doesNotMatch(picker, /data-r="crown"/)
       s = equip(s, 'c', 0, 'ingots', 0)
-      assert.match(slotsHtml(kit, 'd', 0, null), /disabled data-tip="다른 장수가 지닌 유물은 먼저 빼야 한다"/)
+      assert.match(slotsHtml(kit, 'd', 0, null), /aria-disabled="true" data-why="다른 장수가 지닌 유물은 먼저 빼야 한다"/)
     } finally {
       if (before === undefined) Reflect.deleteProperty(globalThis, 'localStorage')
       else Object.defineProperty(globalThis, 'localStorage', before)

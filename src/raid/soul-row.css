@@ -10,6 +10,7 @@
 .soul-slot.none img{opacity:.45}
 .soul-slot.pop img{animation:soul-pop .42s cubic-bezier(.2,1.6,.4,1)}
 .soul-slot.nudge{animation:soul-nudge .3s}
+.soul-awaken.pop{animation:soul-pop .5s cubic-bezier(.2,1.6,.4,1)}
 .soul-row.full .soul-slot.on img{animation:soul-beat 1.1s ease-in-out infinite;animation-delay:calc(var(--i)*.18s)}
 .soul-awaken{position:relative;width:104px;height:50px;margin-left:6px;padding:0;border:1px solid #6d5a33;border-radius:8px;background:#0d1612cc;cursor:pointer;overflow:visible}
 .soul-awaken[aria-disabled="true"]{cursor:default}

@@ -301,8 +301,9 @@ export function talkBoxHtml(k: WooKit, L: TalkLines, r: Realm, s: TalkState): st
     h += `<div class="dp-apps">`
     for (const a of approachesOf(r, s.id, by.id)) {
       const sh = shownRange(r, by.id, chanceOf(r, s.id, by.id, a, mom))
-      const no = (a === 'bond' && s.talk.includes('bond')) || (a === 'gain' && s.grain < P.realm.persuadeGrain + P.realm.wooGainGrain * (gains + 1))
-      h += `<button class="dp-ap${a === 'bond' ? ' gold' : ''}${s.sel === a ? ' on' : ''}" data-act="dp-sel" data-a="${a}"${no ? ' disabled' : ''}>`
+      // 못 고르는 까닭 — 의형제 말은 한 번뿐 · 이익은 줄 곡식이 있어야
+      const no = a === 'bond' && s.talk.includes('bond') ? tw('woo.noBond') : a === 'gain' && s.grain < P.realm.persuadeGrain + P.realm.wooGainGrain * (gains + 1) ? tw('woo.noGain', { n: P.realm.wooGainGrain }) : ''
+      h += `<button class="dp-ap${a === 'bond' ? ' gold' : ''}${s.sel === a ? ' on' : ''}" data-act="dp-sel" data-a="${a}"${no !== '' ? ` aria-disabled="true" data-why="${k.esc(no)}"` : ''}>`
         + `<b>${APP_NAME[a]}</b><span class="dp-p">${sh.lo === sh.hi ? `${sh.lo}%` : `${sh.lo}~${sh.hi}%`}</span><small>${APP_STAT[a]}${APP_KEY[a] !== undefined ? ` <b>${APP_KEY[a] === 'deok' ? deokOf(by) : by[APP_KEY[a]!]}</b>` : ''}${a === 'gain' ? k.cost({ grain: P.realm.wooGainGrain }) : ''}${sh.dim ? tw('woo.unsure') : ''}</small></button>`
     }
     h += `</div>`
@@ -312,7 +313,7 @@ export function talkBoxHtml(k: WooKit, L: TalkLines, r: Realm, s: TalkState): st
   h += `<div class="dp-go">`
   if (won || lost || (over && t.hand === null)) h += `<button class="btn pri" data-act="dp-ok">${tw('woo.ok')}</button>`
   else if (over && t.hand !== null) h += `<button class="btn pri" data-act="dp-hand">${tw('woo.hand')} <b>${Math.round(t.hand.p * 100)}%</b></button>`
-  else h += `<button class="btn ghost" data-act="dp-leave">${tw('woo.leave')}</button><button class="btn pri" data-act="dp-say"${s.sel === null ? ' disabled' : ''}>${s.sel === null ? tw('woo.pick') : tw('woo.say')}</button>`
+  else h += `<button class="btn ghost" data-act="dp-leave">${tw('woo.leave')}</button><button class="btn pri" data-act="dp-say"${s.sel === null ? ` aria-disabled="true" data-why="${k.esc(tw('woo.pick'))}"` : ''}>${s.sel === null ? tw('woo.pick') : tw('woo.say')}</button>`
   return h + `</div></div>`
 }
 
@@ -387,7 +388,7 @@ export const TALK_CSS = `
 .ap .dp-ap b { font-size: clamp(12.5px, 1.9dvh, 15px); } .ap .dp-ap .dp-p { font-size: clamp(12.5px, 1.9dvh, 15px); font-weight: 800; color: #f3d38a; } .ap .dp-ap small { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--mute); }
 .ap .dp-ap.on { border-color: #e0bd78; box-shadow: 0 0 0 2px #e0bd78, 0 0 12px #e0bd7866; background: #3a2a16; }
 .ap .dp-ap.gold { grid-column: 1 / -1; border-color: #f2c94c; background: #3a2a10ee; } .ap .dp-ap.gold b { color: #ffe08a; }
-.ap .dp-ap:disabled { opacity: .4; cursor: var(--cur-def, default); }
+.ap .dp-ap[aria-disabled="true"] { opacity: .4; cursor: var(--cur-def, default); }
 .ap .dp-end { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 6px; } .ap .dp-end > b { font-size: 17px; color: #f3e3c0; } .ap .dp-end small { font-size: 12.5px; color: #d9c69a; word-break: keep-all; }
 .ap .dp-end.bad > b { color: #ff8a70; } .ap .dp-end.hand > b { color: #ffe08a; }
 .ap .dp-end.won .dp-big { font-size: 19px; line-height: 1.35; color: #ffe08a; text-shadow: 0 2px 8px #000; word-break: keep-all; animation: dpbig .6s 2.1s cubic-bezier(.3, 1.5, .5, 1) both; } .ap .dp-end.won small { animation: dpin .4s 2.7s both; }

@@ -23,7 +23,7 @@ import type { FieldSlot, FlagKind, LoopAction, LoopRun, LoopTarget, Play, SoundC
  */
 export const PICKED: Readonly<Record<FieldSlot, Slot | null>> = {
   sea_waves: null, sea_oars: null, sea_impact: null, flag_charge: 'cmd_charge', flag_hold: 'cmd_hold', flag_open: 'cmd_open', flag_horse: 'cmd_horse', flag_move: 'ui_order',
-  war_cry: 'war_cry', war_drums: 'war_drums', horse_start: 'horses', arrow_volley: 'arrow_volley', clash: 'battle_clash',
+  war_cry: 'war_cry', war_drums: 'war_drums', horse_start: 'horses', march: 'march_go', alarm: 'invade', arrow_volley: 'arrow_volley', clash: 'battle_clash',
   wall_hit: null, gate: 'cmd_gate', end_win: 'horn_victory', end_lose: 'defeat',
   // 형이 고른 본편 소리 (11-25 저녁 고르기 판): 부딪힘 쾅 = 본편 필살 맞부딪힘 g3 · 무너지는 함성 = 본편 함성 h1
   impact: 'battle_crit', rout: 'war_cry',
@@ -61,7 +61,7 @@ export function fileOf(slot: FieldSlot, base: string, files: Readonly<Partial<Re
 }
 
 /** 엔진 사건 줄에서 최근 몇 틱 몫 (소리 모델이 앞 프레임 이후 것만 고른다 · 그리기 사이에 틱이 몇 번 돌아도 놓치지 않게) */
-const EVENT_KINDS: ReadonlySet<string> = new Set(['trap', 'stone', 'impact', 'rout', 'volley', 'gateBreak', 'loss', 'flankHit', 'artHit', 'heroDash', 'heroSkill', 'sideBreak', 'stand', 'regroup'])
+const EVENT_KINDS: ReadonlySet<string> = new Set(['trap', 'stone', 'impact', 'rout', 'volley', 'gateBreak', 'loss', 'flankHit', 'artHit', 'heroDash', 'heroSkill', 'sideBreak', 'stand', 'regroup', 'reinf', 'officerSupport', 'omen'])
 function recentEvents(s: FieldState): SoundEngineEvent[] {
   const out: SoundEngineEvent[] = []
   const from = s.tick - P.field.maxCatchUpTicks * 2
@@ -108,6 +108,8 @@ export interface FieldSound {
   frame(frame: SoundFrame, cam: SoundCam, events: readonly SoundEvent[] | null, nowMs: number): void
   /** 깃발을 꽂은 순간 (돌격 · 방진 · 길 트기 · 기병 · 이동) */
   order(kind: FlagKind): void
+  /** 전투 개시를 누른 순간 */
+  begin(): void
   /** 판이 끝난 순간 (frame 의 차이에서도 나지만 같은 소리는 한 번만 난다) */
   end(win: boolean): void
   /** 새 판 · 나갈 때 — 기억을 지운다 */
@@ -306,6 +308,7 @@ export function createFieldSound(base: string = import.meta.env?.BASE_URL ?? '/'
       syncLoops(c, loopTargets(out.loops), nowMs)
     },
     order(kind) { pending.push(flagEvent(kind)) },
+    begin() { pending.push({ kind: 'begin' }) },
     end(win) { pending.push({ kind: 'end', win }) },
     stop() { st = newSoundState(); pending = []; stopLoops(ctx) },
     hush() { if (running.size > 0 || want.size > 0) stopLoops(ctx) },

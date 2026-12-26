@@ -499,6 +499,7 @@ export const tutCss = (): string => `
 .tutb { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; max-width: 560px; padding: 10px 14px; border-radius: 14px;
   background: #1f1710f8; border: 1px solid #e8c06a; box-shadow: 0 6px 24px #000d; color: #f3ead8; font-size: 15px; line-height: 1.5; }
 .tutb i { font-style: normal; color: #f3d48a; font-weight: 700; font-size: 12.5px; } .tutb > span { flex: 1 1 260px; }
+.tutb.step { animation: tutstep .5s cubic-bezier(.2, 1.5, .4, 1) both; } @keyframes tutstep { 0% { transform: scale(.7); opacity: 0; } 60% { opacity: 1; box-shadow: 0 0 0 3px #ffd27a, 0 0 22px 6px #ffd27a99; } 100% { transform: none; opacity: 1; } } @media (prefers-reduced-motion: reduce) { .tutb.step { animation: none; } }
 /* 배우는 일의 이름 — 띠 맨 위에 크게 */
 .tutb .tutname { flex: 1 0 100%; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1.15; color: #ffd27a; }
 .tutb .tutname small { font-family: inherit; font-size: 14px; color: #e8d8b0; } .tutb .tutname i { font-family: system-ui, sans-serif; }

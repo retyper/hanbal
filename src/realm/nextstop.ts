@@ -10,6 +10,7 @@ import { stockOf, upkeepOf } from './economy.ts'
 import { wanderersFor } from './heroes.ts'
 import { autoDraftOn } from './palace.ts'
 import { threatsTo } from './warn.ts'
+import { wonderRace, wonderWorkOf } from './wonders.ts'
 import type { Realm, ReportLine } from './types.ts'
 
 /** 멈춘 까닭 — 앞에 있는 것이 먼저다. fight·tap 은 화면이 낸다 (다음 달에 우리 싸움이 난다 · 유저가 눌렀다) */
@@ -58,6 +59,8 @@ export function stopOf(prev: Realm, next: Realm, lines: readonly ReportLine[], m
   // 내가 시킨 징병 — 「알아서 뽑기」가 켜져 있으면 달마다 뽑으니 세지 않는다
   if (!autoDraftOn(next, me) && lines.some((l) => l.kind === 'draft' && l.faction === me)) return { why: 'draft' }
   if (lines.some((l) => NEWS.has(l.kind) && names(next, l, me))) return { why: 'news' }
+  // 남이 우리와 같은 큰 공사에 뛰어들었다 — 넘기는 사이에 지면 억울하다
+  if (lines.some((l) => l.kind === 'wonder' && wonderRace(next, me, l) !== null && wonderWorkOf(next, me)?.what === l.what)) return { why: 'news' }
   if (P.realm.skipSeasonStop > 0 && months >= P.realm.skipSeasonStop && isSeasonStart(next)) return { why: 'season' }
   return null
 }

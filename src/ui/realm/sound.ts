@@ -122,12 +122,22 @@ type TapSlot = Extract<Slot, `tap_${string}`>
 const TAP: ReadonlyArray<readonly [RegExp, TapSlot | 'ui_open' | 'wed']> = [
   // 닫기 · 물리기 · 되돌리기
   [/^(close|rep-close|selclose|dex-close|failclose|sortie-cancel|fr-back|turnback|undo-split|pp-close|pp-undo|un[a-z]+)$/, 'tap_cancel'],
+  // 12-26 점검 — 여기 없던 백아흔 가지가 모두 나무 딱 하나였다. 같은 바탕끼리 묶는다
+  [/^(book-close|sv-x|sv-no|bring-x|dy-hback|rb-x|rl-close|rl-off|set-x|strat-x|cmd-back|fmore-x|tomb-back|pal-great-x|seat-x|seat-clear|bust-close|dp-x|dp-leave|town-out|town-stamp-x|warn-no|party-undo|scout-ask-no|cn-skip|guide-close)$/, 'tap_cancel'],
+  [/^(bk-next|bk-prev|guide|guide-card|guide-in|fr-look|dy-tab|dy-next|htab|cmd|cmd-hero|cmd-plot|palace-tab|pal-great|palace-go|wand-pick|bust-view|town-in|annal|save-open-title|fold|goal-fold|fopen|howwin)$/, 'ui_open'],
+  [/^(auto-draft|autodraft|send-army|assault|rally|sfollow|js-all|js-one|guard-ap|foetok|nr-def|warn-yes)$/, 'tap_arms'],
+  [/^(buy|buyx|sell|scale|scalex|market|wish|stock-rations|tax)$/, 'tap_coin'],
+  // 땅을 고르고 세우고 붓는다 — 북 한 번
+  [/^(trap|build|wall|wallall|work|clear-lot|town-rush|wonder|feast|palace|slot-go|haebi-trial|contest)$/, 'tap_drum'],
+  [/^(card-pick|court-pick|sowflag|sowslot|dp-pick|dp-by|dp-talk|dp-sel|dp-say|dp-hand|dp-ok|hero-envoy|hero-agent|my-path|seat-set|diplo-all|sv-save|sv-yes)$/, 'tap_brush'],
+  [/^(ptok|ptjoin|ptgo|home|spirit-send|scout-swap|scout-keep|thw-send|call|exp-stay)$/, 'tap_move'],
+  [/^(foe-at|goal-at|cn-goto|town-lot|town-what)$/, 'tap_map'],
   // 책장 · 기록 · 도움말
-  [/-open$|^film-|^(help|tab|log-n|log-f|mig-n|layers|layer|deeds|jump|roadkey|hero|nr-more)$/, 'ui_open'],
+  [/-open$|^film-|^(help|tab|paths-go|log-n|log-f|mig-n|layers|layer|deeds|jump|roadkey|hero|nr-more)$/, 'ui_open'],
   // 군사 — 뽑기 · 편성 · 진군 · 지키기 · 쏘기
   [/^(draft|dunit|diron|dn|assign|tok|sq|sqall|ap|mv|go|guard|arm|shoot|sortie-go|lead|merge|selmerge|disband|bowup|shero|sdest|sstay|nr-draft)$/, 'tap_arms'],
   // 곡식 · 쇠 · 교역 — 고용 · 짓기 · 군량 · 주고받기
-  [/^(hire|build|ration|cq)$/, 'tap_coin'],
+  [/^(hire|ration|cq)$/, 'tap_coin'],
   // 글 · 꾀 · 사신 — 붓과 도장
   [/^(compose|compose-go|ctarget|chero|plot|nat-plot|pagent|persuade|pby|answer|envoy|nat-diplo|dmode|dex-sel|nr-chief|nr-diplo)$/, 'tap_brush'],
   // 사람이 움직인다 — 정찰 · 원정 · 옮겨 살기
@@ -178,6 +188,11 @@ export const SCENE_SOUND: Readonly<Record<string, Slot>> = {
   'event-festival': 'feast', 'event-egg-birth': 'birth', 'event-newborn': 'birth', 'event-dream': 'birth',
   'event-alliance-oath': 'envoy', 'event-outside-envoy': 'envoy', 'event-mahan-scold': 'envoy', 'event-iron-trade': 'coins',
   'event-relief-cavalry': 'horses', 'event-captive-persuade': 'capture', 'event-wanderer-arrives': 'horses',
+  // 12-26 점검 — 그림만 뜨고 조용하던 장면들 (작은 나쁜 일은 낮은 북 · 글과 말은 붓 · 길과 물은 말굽과 물소리)
+  'event-famine': 'bad_big', 'event-pact-cooled': 'bad_small', 'event-people-quarrel': 'bad_small', 'event-captured-ours': 'bad_small', 'event-settlers-lost': 'bad_small',
+  'event-expedition-return': 'horses', 'event-settle-village': 'tap_move', 'event-monsoon-ford': 'cmd_ford', 'event-divination': 'tap_rite',
+  'event-court-hall': 'tap_brush', 'event-spy-rumor': 'tap_brush', 'event-bow-forge': 'arm_go', 'event-eight-harbours': 'envoy',
+  'event-capture': 'capture', 'event-marriage': 'wed', 'event-sniped-commander': 'tap_arms', 'event-palisade-build': 'tap_drum',
 }
 
 /** 소리 크기 — 음악은 뒤에 깔리게, 바람소리는 더 낮게 */

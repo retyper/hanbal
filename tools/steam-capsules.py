@@ -6,7 +6,8 @@ import os
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, 'assets_src/realm/steam')
+# assets_src 는 저장소에 안 올린다 — 다른 작업 폴더에서 부를 땐 STEAM_SRC 로 원본 폴더를 준다
+SRC = os.environ.get('STEAM_SRC') or os.path.join(ROOT, 'assets_src/realm/steam')
 OUT = os.path.join(SRC, 'out')
 CAP = os.path.join(SRC, 'key-capture-fixed.png')           # 하늘 이음매 고친 판
 VER = 'D:/에셋창고/codex84/key-vertical.png'
@@ -14,9 +15,9 @@ WIDE = 'D:/에셋창고/codex84/key-wide.png'
 LOGO = {'ko': os.path.join(ROOT, 'public/realm/logo/title.png'), 'en': os.path.join(ROOT, 'public/realm/logo/title-en.png')}
 
 
-def cover(img, w, h, fx=.5, fy=.5):
-    """비율을 지키며 꽉 채워 자른다 (fx·fy = 남길 가운데 자리)"""
-    k = max(w / img.size[0], h / img.size[1])
+def cover(img, w, h, fx=.5, fy=.5, zoom=1):
+    """비율을 지키며 꽉 채워 자른다 (fx·fy = 남길 가운데 자리 · zoom = 더 당겨 보기)"""
+    k = max(w / img.size[0], h / img.size[1]) * zoom
     im = img.resize((round(img.size[0] * k), round(img.size[1] * k)), Image.LANCZOS)
     x = round((im.size[0] - w) * fx); y = round((im.size[1] - h) * fy)
     return im.crop((x, y, x + w, y + h))
@@ -42,12 +43,12 @@ def main():
     cap = Image.open(CAP).convert('RGBA'); ver = Image.open(VER).convert('RGBA'); wide = Image.open(WIDE).convert('RGBA')
     made = []
     for lang in ('ko', 'en'):
-        # 헤더 920×430 · 인물은 오른쪽 · 로고는 왼쪽 하늘
-        h = cover(cap, 920, 430, .55, .45); lg = logo(lang, 380); shade(h, (20, 60, 440, 300)); place(h, lg, 230, 175)
+        # 헤더 920×430 · 인물은 오른쪽 · 로고는 왼쪽 하늘. 목록에서는 292px 로 줄어 보인다 — 제목이 반 넘게, 사람은 허벅지까지 당겨서 (12-26)
+        h = cover(cap, 920, 430, .52, .42, 1.16); lg = logo(lang, 478); shade(h, (-20, 60, 530, 330), 120); place(h, lg, 249, 190)
         # 메인 1232×706
-        m = cover(cap, 1232, 706, .5, .4); lg = logo(lang, 500); shade(m, (30, 70, 600, 380)); place(m, lg, 310, 220)
-        # 작은 캡슐 462×174 · 로고만 크게 (작아도 읽히게)
-        sm = cover(cap, 462, 174, .3, .25); lg = logo(lang, 400); shade(sm, (-20, -30, 482, 204), 150, 20); place(sm, lg, 231, 87)
+        m = cover(cap, 1232, 706, .62, .40, 1.12); lg = logo(lang, 640); shade(m, (-20, 90, 700, 440), 120); place(m, lg, 345, 262)
+        # 작은 캡슐 462×174 · 로고만 크게. 검색 줄에서는 120px — 뒤에 사람을 두면 제목과 엉겨 어두운 얼룩이 됐다. 노을 하늘과 산만 (12-26)
+        sm = cover(wide, 462, 174, .5, .02, 1.9); lg = logo(lang, 440); shade(sm, (10, 20, 452, 154), 120, 22); place(sm, lg, 231, 87)
         # 세로 748×896 · 쇠비 · 로고는 위 하늘
         v = cover(ver, 748, 896, .5, .55); lg = logo(lang, 560); shade(v, (60, 10, 690, 240)); place(v, lg, 374, 120)
         for name, im in (('header', h), ('main', m), ('small', sm), ('vertical', v)):

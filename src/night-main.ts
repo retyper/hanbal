@@ -29,7 +29,7 @@ import { sprite } from './render/sprites.ts'
 import { createSfx, pumpSfx, unlockSfx } from './audio/sfx.ts'
 import { createSynth, noiseBurst, resumeSynth, tone, type Synth } from './audio/synth.ts'
 import { P } from './tune/params.ts'
-import { playOnce, snd, soundVolume } from './ui/realm/sound.ts'
+import { playOnce, snd, soundVolume, warmOnce } from './ui/realm/sound.ts'
 import { BOW_NAME, createNight, stepNight, type Night, type NightResult } from './night/sim.ts'
 import { createView, drawNight, pumpView, shakeView } from './night/draw.ts'
 import { hitStopMs, pumpEvents, updateFx } from './render/effects.ts'
@@ -108,7 +108,24 @@ const mode = (): NightMode => (practiceMode ? 'practice' : rehearsal ? 'rehearsa
 
 // ───────────────────────── 소리 — 밤의 것만 (활 소리 · 맞은 소리(신음·헤드샷)는 활터 sfx 그대로) ─────────────────────────
 
+/** 칠십팔국 소리 표의 소리 한 번 (단추 · 다음 지붕 · 임무의 끝) — 그쪽 음소거와 효과음 크기를 따른다 */
+const BASE: string = import.meta.env?.BASE_URL ?? '/'
+function realmCue(file: string, vol: number): void {
+  if (params.has('silent')) return
+  try { if (localStorage.getItem('hanbal.realm.mute') === '1') return } catch { /* 저장이 막힌 창 */ }
+  playOnce(BASE + file, vol * soundVolume('sfx'))
+}
+/** 손가락이 닿자마자 미리 풀어 둔다 — 누르는 순간 · 끝나는 순간에 늦지 않게 */
+addEventListener('pointerdown', () => {
+  for (const file of [snd('tap_arms'), snd('tap_cancel'), snd('tap_move'), snd('bad_big'), 'realm/sfx/plot/night_h.mp3']) warmOnce(BASE + file)
+}, { once: true, capture: true, passive: true })
+
+/**
+ * 판의 사건 → 소리. 불이 꺼지는 순간은 ember · lamp 가 이미 내고(보초가 「불이 꺼졌네?」 하는 tend 는 그 바로 뒤라 조용히),
+ * 적장이 달아나면(flee) 같은 프레임에 끝 카드의 큰 북(endSound)이 나므로 여기서는 내지 않는다
+ */
 function nightSound(kind: string): void {
+  if (kind === 'stage') { realmCue(snd('tap_move'), P.night.stageVol); return } // 다음 지붕으로
   const s = synth
   if (s === null) return
   const base = { attack: 0.002, delay: 0, q: 1, endFreq: 0 }
@@ -297,9 +314,7 @@ const RESCUE_LINES: Record<NightResult['result'], (r: NightResult) => string> = 
 
 /** 임무가 끝난 한 번 — 해냈으면 형이 받은 암살·구출 소리, 놓쳤으면 칠십팔국의 큰 실패 북 (형 11-09) · 칠십팔국 음소거를 따른다 */
 function endSound(good: boolean): void {
-  try { if (localStorage.getItem('hanbal.realm.mute') === '1') return } catch { /* 저장이 막힌 창 */ }
-  const base: string = import.meta.env?.BASE_URL ?? '/'
-  playOnce(base + (good ? 'realm/sfx/plot/night_h.mp3' : snd('bad_big')), 0.6 * soundVolume('sfx'))
+  realmCue(good ? 'realm/sfx/plot/night_h.mp3' : snd('bad_big'), 0.6)
 }
 
 function showResult(n: Night): void {
@@ -371,23 +386,31 @@ function start(): void {
   wake()
 }
 
+/** 이 창이 닫히는 단추 — 누른 소리가 들릴 틈만 두고 한다 (본편이 창을 곧바로 치우면 소리도 같이 끊긴다) */
+const later = (f: () => void): void => { setTimeout(f, P.realm.frameLeaveMs) }
+/** 물러나는 단추 — 닫는 소리 · 나머지는 군사 단추 소리 (칠십팔국 sound.ts 의 갈래와 같게) */
+const LEAVING: ReadonlySet<string> = new Set(['back', 'quit', 'skip', 'skip0', 'menu'])
+
 ui.addEventListener('click', (ev) => {
   const t = (ev.target as HTMLElement).closest<HTMLElement>('[data-act]')
   if (t === null) return
   unlock()
-  switch (t.dataset['act']) {
+  // 임무에서 「그만」은 곧바로 끝 카드가 뜨며 제 소리를 낸다
+  const act = t.dataset['act'] ?? ''
+  if (act !== 'quit' || night === null || practiceMode || rehearsal) realmCue(snd(LEAVING.has(act) ? 'tap_cancel' : 'tap_arms'), P.realm.frameTapVol)
+  switch (act) {
     case 'stage': practiceStage = Number(t.dataset['i']); showPractice(); break
     case 'alarm': practiceAlarm = !practiceAlarm; showPractice(); break
     case 'guard': practiceGuard = ((practiceGuard + 1) % 3) as Guard; showPractice(); break
     // 들어간다 · 진짜로 쏜다 — 연습에서 왔으면 연습을 끄고 진짜 시드로
     case 'go': if (!practiceMode) rehearsal = false; start(); break
     case 'rehearse': rehearsal = true; rehearsals++; start(); break
-    case 'skip0': skipMission(false); break
-    case 'skip': if (night !== null && night.result === null && night.shots === 0 && !rehearsal) skipMission(true); break
+    case 'skip0': later(() => { skipMission(false) }); break
+    case 'skip': later(() => { if (night !== null && night.result === null && night.shots === 0 && !rehearsal) skipMission(true) }); break
     case 'menu': showPractice(); break
-    case 'practice': location.search = `?practice=1&bow=${bowTier}&back=${encodeURIComponent(back)}`; break
+    case 'practice': later(() => { location.search = `?practice=1&bow=${bowTier}&back=${encodeURIComponent(back)}` }); break
     case 'turn': setRotatePref(!rotatePref()); layoutStage(); if (night !== null && night.result === null) hud(); break
-    case 'back': location.href = back; break
+    case 'back': later(() => { location.href = back }); break
     case 'quit':
       if (night !== null && practiceMode) showPractice()
       else if (rehearsal) showMissionIntro() // 연습에서 그만 — 첫 화면으로

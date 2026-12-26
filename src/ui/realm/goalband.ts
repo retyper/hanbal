@@ -29,6 +29,13 @@ function goalLabel(r: Realm, g: Goal): string {
   }
 }
 
+/** 이번 달에 새로 이룬 이 장의 목표들 — 판이 끝난 달은 끝 화면이 말한다 */
+export function goalsReached(prev: Realm, next: Realm): string[] {
+  const sc = next.scenario
+  if (sc === undefined || (next.outcome ?? null) !== null) return []
+  return sc.win.filter((g) => goalState(next, g).done && !goalState({ ...prev, scenario: prev.scenario ?? sc }, g).done).map((g) => goalLabel(next, g))
+}
+
 /** 지도 위 그 자리에 뜨는 왕관과 같은 그림 (crowns.ts) */
 const GOAL_ICON = `${import.meta.env?.BASE_URL ?? '/'}realm/icon/crown-gold.png`
 
@@ -95,7 +102,8 @@ export function freeBandHtml(esc: (s: string) => string, folded: boolean, g: { r
   const h = `<button class="gbh" data-act="goal-fold" aria-expanded="${folded ? 'false' : 'true'}"><b>${t('gf.h')}</b><i class="gfold">${folded ? '▸' : '▾'}</i></button>`
   const share = g.path?.share ?? g.held / Math.max(1, g.need)
   const line = g.path !== undefined ? t('gf.path', { path: g.path.name, n: Math.round(share * 100) }) : `${t('gf.goal', { need: g.need })} ${g.held}/${g.need}`
-  const goal = `<div class="gbr" data-tip="${esc(t('gf.tip'))}"><span class="gck">◇</span><span>${esc(line)}<i class="gbar"><i style="width:${Math.round(Math.min(1, share) * 100)}%"></i></i></span></div>`
+  // 누르면 이기는 길 넷이 있는 나라 판 — 길이 여럿인 줄 모르고 정복만 했다 (형 12-15 「제일중요한 승리관련된게 숨겨져 있음」)
+  const goal = `<button class="gbr gbgo" data-act="paths-go" data-tip="${esc(t('gf.tip'))}"><span class="gck">◇</span><span>${esc(line)}<i class="gbar"><i style="width:${Math.round(Math.min(1, share) * 100)}%"></i></i></span><i class="gbmore"><span>${t('gf.more')}</span> ▸</i></button>`
   return h + (folded ? '' : goal) + g.near + g.step
 }
 
@@ -153,6 +161,9 @@ export const GOAL_CSS = `
 .ap .goalb .gbh small { font-size: 11px; color: #c9b88e; letter-spacing: .08em; } .ap .goalb .gbh b { font-family: var(--serif); font-size: 14px; color: #f3d48a; }
 .ap :is(.goalb, .chapg) .gbr { display: flex; gap: 6px; font-size: 12.5px; color: #e9e2d4; line-height: 1.35; margin: 2px 0; }
 .ap :is(.goalb, .chapg) .gbr .gck { flex: none; width: 14px; text-align: center; color: #c9a45a; }
+.ap .goalb button.gbgo { width: 100%; min-height: 30px; align-items: center; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; text-align: left; cursor: var(--cur-ptr, pointer); } .ap .goalb button.gbgo:active { color: #fff3d6; }
+.ap .goalb .gbgo > span:nth-child(2) { flex: 1; min-width: 0; } .ap .goalb .gbmore { flex: none; font-style: normal; font-size: 11px; color: #e8c070; white-space: nowrap; }
+@media (max-height: 400px) { .ap .goalb .gbmore > span { display: none; } }
 .ap :is(.goalb, .chapg) .gbr.ok { color: #b9d9a6; } .ap :is(.goalb, .chapg) .gbr.ok .gck { color: #8fd07a; }
 .ap :is(.goalb, .chapg) .gbr.gleft { color: #c8bea8; } .ap :is(.goalb, .chapg) .gbr.gleft.warn { color: #f0a080; }
 .ap :is(.goalb, .chapg) .gbar { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: #0007; overflow: hidden; }

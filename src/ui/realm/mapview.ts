@@ -282,6 +282,7 @@ export const MAP_CSS = `
   font-size: clamp(10px, calc(1.9cqh / var(--z, 1) * var(--zs, 1) * var(--ls, 1)), 16px); line-height: 1.2; color: var(--ink, #2a1d10); font-weight: 700;
   background: linear-gradient(color-mix(in srgb, var(--c, #f6ecd4) 82%, #fff), var(--c, #efe2c4)); border: .13em solid var(--c2, #8a7a5a);
   border-left: .55em solid var(--c2, #8a7a5a); border-radius: .2em .55em .55em .2em; padding: 0 .35em 0 .22em; box-shadow: 0 0 0 1px #1a120ad0, 0 1px 3px #0006; }
+.map .lb.undr { visibility: hidden; } /* 제 고을 카드에 덮이는 동안 (app.ringLabel) */
 /* 나라 많은 판 — 이름표를 작게 (한 줄 · 글씨 작게 · 깃발·특산 칸도 작게) */
 .map[data-region="yeongnam"] .lb, .map[data-region="south"] .lb, .map[data-region="world"] .lb { font-size: clamp(8px, calc(1.9cqh / var(--z, 1) * var(--zs, 1) * var(--ls, 1)), 12.5px); border-left-width: .45em; padding: 0 .28em 0 .16em; }
 .map[data-region="yeongnam"] .lb .lbg img, .map[data-region="south"] .lb .lbg img, .map[data-region="world"] .lb .lbg img { width: 1.25em; height: 1.25em; }

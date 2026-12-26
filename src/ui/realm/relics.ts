@@ -232,7 +232,7 @@ export function slotsHtml(k: RelicKit, hero: string, level: number, sel: number 
       const lv = relicLevel(s.own[id], id)
       h += `<button class="rlslot full${on}" data-act="rl-slot" data-id="${k.esc(hero)}" data-i="${i}" data-tip="${k.esc(tipOf(id, lv))}"><img src="${img(k, id)}" alt=""><span><b>${k.esc(RELIC[id]!.name)} ${stars(id, lv)}</b><small>${k.esc(relicLine(id, lv))}</small></span></button>`
     } else {
-      h += `<button class="rlslot${on}" data-act="rl-slot" data-id="${k.esc(hero)}" data-i="${i}"${available ? '' : ` disabled data-tip="${none ? tr('rl.tipWin') : tr('rl.tipTaken')}"`}><i>＋</i><span>${none ? tr('rl.slotNone') : available ? tr('rl.slotPut') : tr('rl.slotNo')}</span></button>`
+      h += `<button class="rlslot${on}" data-act="rl-slot" data-id="${k.esc(hero)}" data-i="${i}"${available ? '' : ` aria-disabled="true" data-why="${none ? tr('rl.tipWin') : tr('rl.tipTaken')}"`}><i>＋</i><span>${none ? tr('rl.slotNone') : available ? tr('rl.slotPut') : tr('rl.slotNo')}</span></button>`
     }
   }
   if (n < slotsFor(Number.MAX_SAFE_INTEGER)) h += `<small class="rlmore">${tr('rl.moreSlot', { lv: slotsAt() + 1 })}</small>`
@@ -261,7 +261,7 @@ export function pickerHtml(k: RelicKit, hero: string, slot: number): string {
     const who = holderOf(s, id)
     const here = who === hero
     const by = here ? `<i class="rlwho me">${tr('rl.mine')}</i>` : ''
-    h += `<button class="rlopt t-${d.tier}${id === cur ? ' cur' : ''}" data-act="rl-put" data-id="${k.esc(hero)}" data-i="${slot}" data-r="${k.esc(id)}"${id === cur ? ' disabled' : ''}>`
+    h += `<button class="rlopt t-${d.tier}${id === cur ? ' cur' : ''}" data-act="rl-put" data-id="${k.esc(hero)}" data-i="${slot}" data-r="${k.esc(id)}"${id === cur ? ` aria-disabled="true" data-why="${tr('rl.mine')}"` : ''}>`
       + `<img src="${img(k, id)}" alt=""><span><b>${k.esc(d.name)} ${stars(id, lv)}</b><small>${TIER_NAME[d.tier]} · ${k.esc(d.era)}</small><em>${k.esc(relicLine(id, lv))}</em>${by}</span></button>`
   }
   h += `</div>`
@@ -322,7 +322,7 @@ export const RELIC_CSS = `
 .ap .rlslot.full img { width: 40px; height: 40px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 3px #000b); }
 .ap .rlslot span { display: flex; flex-direction: column; min-width: 0; } .ap .rlslot b { color: #f0e2c0; font-size: 13px; } .ap .rlslot small { color: #a89c84; font-size: 11px; }
 .ap .rlslot.sel { box-shadow: 0 0 0 2px #ffd27a; }
-.ap .rlslot:disabled { cursor: var(--cur-def, default); opacity: .6; }
+.ap .rlslot[aria-disabled="true"] { cursor: var(--cur-def, default); opacity: .6; }
 .ap .rlmore { color: var(--mute); font-size: 11px; }
 .ap .rlpick { margin-top: 2px; padding: 8px; border-radius: 12px; border: 1px solid #c9a23a; background: #120d08; animation: dyin .25s ease-out both; }
 .ap .rlph { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; color: var(--gold); }

@@ -22,6 +22,7 @@ import { P } from '../../tune/params.ts'
 import { t as tr } from '../../i18n/index.ts'
 import { BUILDER_ANIM, VILLAGER_ANIM } from '../../realm/data/art.ts'
 import type { PalaceAppearance } from './settlement-growth.ts'
+import { goodsInk } from './goodsink.ts'
 
 /** 터 넷 — 가운데 x · 터 아랫단 y · 폭 (그림 비율) · 차례: 왼위 · 오른위 · 왼아래 · 오른아래. 11-08 바탕을 울타리 친 빈 마을(town/ground-field.png)로 바꾸며 광장의 빈 땅에 맞춰 다시 잼 · 터는 바탕에 그려져 있지 않고 town/lot.png 를 터마다 얹는다 (형 11-08: "만들지 못하는 공간들에 구역이 또 있고 성의 없어 보인다") */
 const LOTS: ReadonlyArray<{ readonly x: number; readonly y: number; readonly w: number }> = [
@@ -210,7 +211,7 @@ function dockHtml(t: TownViewIn, s: TownSlot | undefined): { dock: string; bar: 
     return {
       dock: `<div class="tvfh">${ic(t.art, s.icon)}<b>${esc(s.name)}</b><span>${tr('town.building')}</span></div>`
         + `<div class="tvgoing"><img src="${t.art}town/build.png" alt=""><div class="tvprog"><i style="--p:${Math.round(s.prog * 100)}%"></i></div><b>${tr('town.leftTime', { left: esc(s.left) })}</b></div>`,
-      bar: s.rush ? `<button class="tvgo${s.rush.on ? ' on' : ' pri'}" data-act="town-rush"${deny(s.rush.why)}>${esc(s.rush.label)}</button>`
+      bar: s.rush ? `<button class="tvgo${s.rush.on ? ' on' : ' pri'}" data-act="town-rush"${deny(s.rush.why)}>${goodsInk(s.rush.label, t.art)}</button>`
         : `<button class="tvgo"${deny(busyWhy)}>${tr('town.buildingBar', { name: esc(s.name), left: esc(s.left) })}</button>`,
     }
   }

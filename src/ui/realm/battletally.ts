@@ -175,7 +175,7 @@ export interface TallyHost {
   readonly ding: (name: string, vol?: number, rate?: number) => void
   readonly buzz: (pattern: readonly number[]) => void
   /** 소리 자리 → 주소 */
-  readonly snd: (slot: 'tap_coin' | 'coins' | 'dex_new' | 'tap_drum') => string
+  readonly snd: (slot: 'tap_coin' | 'coins' | 'dex_new' | 'tap_drum' | 'bad_small') => string
   /** 장수의 얼굴 — 멈춘 그림과 (각성했으면) 움직이는 영상의 속성(src · loop …). 그림이 없으면 null */
   readonly portrait?: (hero: string) => { readonly still: string; readonly video: string | null } | null
   readonly done: () => void
@@ -268,6 +268,7 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
         if (T.rank !== null) stage.innerHTML = `<div class="btl-rank fin"><img src="${host.art}ui/badge/won-${MEDAL[T.rank]}.png" alt=""><b>${T.rank}</b><span class="btl-why">${esc(T.praise ?? tr('bt.rank'))}</span>${T.why !== undefined ? `<u class="btl-ask">${tr('bt.whyAsk', { rank: T.rank })} ›</u>` : ''}</div>`
         // 진 판: 「대패」는 머리에 이미 있다. 액자에는 가장 크게 밀린 까닭과 할 일 하나 (12-26 · 전에는 같은 글자가 두 번 떴다)
         else if (T.loss !== undefined) stage.innerHTML = `<div class="btl-rank fin btl-loss"><img src="${host.art}${T.loss.icon}" alt=""><span class="btl-why">${esc(T.loss.line)}</span>${T.loss.todo !== undefined ? `<span class="btl-todo"><i>${tr('hw.banner')}</i>${esc(T.loss.todo)}</span>` : ''}</div>`
+        if (T.loss !== undefined && T.rank === null) sound(host.snd('bad_small'), R.tallyVolRank)
         go.hidden = false
         return
       }

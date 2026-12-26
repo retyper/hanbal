@@ -192,6 +192,16 @@ export function rivalWonders(r: Realm, me: string): Array<{ faction: string; wha
     .map((w) => ({ faction: w.faction, what: w.what, lo: Math.max(0, w.stage - 1), hi: Math.min(max - 1, w.stage + 1) }))
 }
 
+/**
+ * 남의 큰 공사 소식 — 아는 나라가 첫 단을 부었으면 start · 우리도 같은 것을 짓는 중인데 그쪽이 한 단만 남겼으면 close. 아니면 null.
+ * 다 지은 뒤에야 알면 부은 곡식을 멈출 길이 없다 (형 12-25 「못짓게 되면 그것도 제대로 알려줘야함」)
+ */
+export function wonderRace(r: Realm, me: string, l: { readonly faction: string; readonly what: WonderId; readonly ev: string; readonly stage: number }): 'start' | 'close' | null {
+  if (l.faction === me || !knows(r, me, l.faction) || wonderNode(r, l.what) !== null) return null
+  if (l.ev === 'pour' && l.stage <= 1) return greatOpen(r, me) ? 'start' : null // 아직 큰 공사가 안 열린 작은 나라에는 남의 일이다
+  return l.ev === 'stage' && l.stage === Math.round(P.realm.wonderStages) - 1 && wonderWorkOf(r, me)?.what === l.what ? 'close' : null
+}
+
 // ───────── 큰 잔치
 
 export type FeastGot = 'guest' | 'king' | 'joy'

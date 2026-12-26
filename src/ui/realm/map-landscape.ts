@@ -14,7 +14,7 @@ export function planCountryFold(items: readonly CountryMeasure[], capacity: numb
 }
 
 /** Uses the original country buttons. No state, RNG, clock, frame loop or icon copies. */
-export function installMapLandscape(root: HTMLElement, labels: { more: () => string; close: () => string }): { sync(): void } {
+export function installMapLandscape(root: HTMLElement, labels: { more: () => string; close: () => string }): { sync(): void; lift(): void } {
   const legend = root.querySelector<HTMLElement>('.legend')!
   const media = window.matchMedia('(orientation: landscape)')
   const more = document.createElement('button')
@@ -86,5 +86,10 @@ export function installMapLandscape(root: HTMLElement, labels: { more: () => str
   media.addEventListener('change', sync)
   new ResizeObserver(sync).observe(root)
   void document.fonts.ready.then(sync)
-  return { sync }
+  /**
+   * 깃발 줄을 새 줄로 갈기(morph) 바로 앞에 — 끼워 둔 「+N」을 빼 둔다. 안 빼면 줄이 한 칸 늘 때(내 길 알약 · 새로 안 나라)
+   * 그 단추가 자리로 짝지어져 우리 깃발로 바뀌고, 이어 sync 가 거기에 「+0」을 적었다 (12-26 화면 점검)
+   */
+  const lift = (): void => { more.remove() }
+  return { sync, lift }
 }

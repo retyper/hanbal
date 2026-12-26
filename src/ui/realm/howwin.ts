@@ -236,7 +236,7 @@ function pageHtml(k: HowKit, id: LessonId, loss: Loss | null): string {
   // 위는 그림(구운 것 · 없으면 사건 그림) · 밑은 짠 그림(병사·깃발·숫자 — 이번 싸움의 숫자도 여기에)
   const src = HOWWIN_BAKED.has(id) ? `howwin/howwin-${id}.jpg` : `event/${BG[id]}.jpg`
   const pic = `<div class="lsn-pic" style="background-image:url('${k.art}${src}')"></div><div class="lsn-dg${id === 'few' ? ' few' : ''}">${picHtml(k, id, loss)}</div>`
-  const go = w > 0 ? `<button class="lsn-go" disabled>🔒 ${tr('hw.opensIn', { span: k.turns(w) })}</button>` : `<button class="lsn-go" data-lsn="go" data-id="${id}">${tr('hw.try')}</button>`
+  const go = w > 0 ? `<button class="lsn-go" aria-disabled="true" data-why="${tr('hw.opensIn', { span: k.turns(w) })}">🔒 ${tr('hw.opensIn', { span: k.turns(w) })}</button>` : `<button class="lsn-go" data-lsn="go" data-id="${id}">${tr('hw.try')}</button>`
   return `<div class="lsn-pg" data-id="${id}">${loss !== null ? `<i class="lsn-why">${tr('hw.thisBattle')}</i>` : ''}${pic}<h4 class="lsn-h">${esc(TITLE[id])}</h4><p class="lsn-ln${loss !== null ? ' why' : ''}">${esc(lineOf(id, loss))}</p>${id === 'few' ? histHtml() : ''}${go}</div>`
 }
 
@@ -490,7 +490,7 @@ export const HOWWIN_CSS = `
 .ap .lsn-ln { margin: 0; text-align: center; font-size: 15px; color: #ece2cf; min-height: 1.45em; }
 .ap .lsn-ln.why { color: #ffb49c; font-weight: 700; }
 .ap .lsn-go { align-self: center; min-width: 60%; padding: 11px 18px; border-radius: 12px; border: 2px solid #ffd27a; background: radial-gradient(ellipse at top, #7a5414, #3a260c); color: #fff2cc; font-size: 17px; font-weight: 800; cursor: var(--cur-ptr, pointer); box-shadow: 0 4px 12px #000a; }
-.ap .lsn-go:disabled { border-color: #6a5a40; background: #2a2016; color: #a99a7c; font-size: 14px; }
+.ap .lsn-go[aria-disabled="true"] { opacity: 1; border-color: #6a5a40; background: #2a2016; color: #a99a7c; font-size: 14px; }
 .ap .lsn-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; }
 .ap .lsn-nav button { width: 54px; height: 44px; border-radius: 10px; border: 1px solid #6a5232; background: #0005; color: #f0e2c0; font-size: 22px; line-height: 1; cursor: var(--cur-ptr, pointer); }
 .ap .lsn-nav button:disabled { opacity: .3; }
