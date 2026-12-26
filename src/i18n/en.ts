@@ -216,6 +216,7 @@ export const en: Partial<Record<Key, string>> = {
   'rec.idleArmyGo': '{n} soldiers have sat idle for {k|season|seasons}: attacking {to} gives {pct} odds',
   'rec.idleArmyHold': '{n} soldiers have sat idle for {k|season|seasons}: scout the neighbors and find a target',
   'warn.line': 'Only {pct} odds. Attack anyway?',
+  'warn.range': 'Odds are {pct}. The range is wide because the enemy numbers are not fully known. Attack anyway?',
   'warn.yes': 'Attack anyway',
   'warn.no': 'Hold off',
   'tut.look.name': 'Our Land',

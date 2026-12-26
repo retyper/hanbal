@@ -228,6 +228,7 @@ export const ko = {
   'rec.idleArmyGo': '군사 {n}명이 {k}계절째 놀고 있습니다: {to|을/를} 치면 승산 {pct}',
   'rec.idleArmyHold': '군사 {n}명이 {k}계절째 놀고 있습니다: 이웃을 정찰해 칠 곳을 찾으세요',
   'warn.line': '승산이 {pct}뿐입니다. 그래도 치시겠습니까?',
+  'warn.range': '승산은 {pct}입니다. 적의 수를 다 알지 못해 폭이 넓습니다. 그래도 치시겠습니까?',
   'warn.yes': '그래도 친다',
   'warn.no': '그만둔다',
   // 배우는 판

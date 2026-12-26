@@ -1051,7 +1051,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   /** 정찰꾼이 다 나갔을 때 새로 고른 곳 — 어느 정찰꾼을 거둘지 묻는 동안 (형 11-04: "이미 풀배치면 기존 어디를 빼고 여기 배치하겠냐고 물어봐야") */
   let scoutAsk: string | null = null
   /** 승산 낮은 출정 확인 상자 (PLAYTEST-1112 TOP 1) · warned — 이번 계절 같은 출정은 한 번만 묻는다 */
-  let warnAsk: { army: string; pct: string; hero: string | null } | null = null
+  let warnAsk: { army: string; pct: string; hero: string | null; wide?: boolean } | null = null
   const warned = new Set<string>()
   /** 정찰 고정 — 매 계절 저절로 그곳으로 (형 10-23: "정찰을 매 턴 보내야 하는데 지속 정찰로 고정 버튼") · 이 기기에 · 옛 글(고을 하나)도 읽는다 */
   const KEEP_KEY = 'hanbal.realm.scoutKeep'
@@ -2162,6 +2162,17 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const lows = (!mv.hide.free ? [mv.miss] : mv.hide.guarded ? [mv.hit] : [mv.hit, mv.miss]).flatMap((x) => (x !== null ? [x[0]] : []))
     return lows.length > 0 ? Math.min(...lows) : null
   }
+  /** 그 출정의 승률 가운데 가장 좋은 끝 — 적의 수를 다 모르면 폭이 넓다. 물을 때 최악만 말하면 「10%뿐」이라던 싸움이 팽팽했다 (비평 12-26 #5) */
+  function sortieBest(r: Realm, a: Army): number | null {
+    const probe = sortieProbe(a)
+    const m = movesOf(r, me(), probe).find((x) => x.edge.id === sortieD.edge)
+    if (m === undefined || !m.hostile) return null
+    const mv = approachMoves(r, me(), probe, m).find((x) => x.ap === sortieD.approach)
+    if (mv === undefined) return null
+    if (mv.ap === 'road') return m.win?.[1] ?? null
+    const highs = (!mv.hide.free ? [mv.miss] : mv.hide.guarded ? [mv.hit] : [mv.hit, mv.miss]).flatMap((x) => (x !== null ? [x[1]] : []))
+    return highs.length > 0 ? Math.max(...highs) : null
+  }
 
   /** 승산 낮은 출정 확인 — 가운데 작은 상자. 그래도 친다(눌린 채 ✓ 금빛 → 출정) · 그만둔다 */
   function warnPaint(): void {
@@ -2175,7 +2186,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       root.append(el)
     }
     const hero = warnAsk.hero !== null ? r.heroes[warnAsk.hero] : undefined
-    el.innerHTML = `<div class="warnbox">${hero !== undefined ? bust(hero, 'warnf') : ''}<p>${esc(tr('warn.line', { pct: warnAsk.pct }))}</p>`
+    el.innerHTML = `<div class="warnbox">${hero !== undefined ? bust(hero, 'warnf') : ''}<p>${esc(tr(warnAsk.wide === true ? 'warn.range' : 'warn.line', { pct: warnAsk.pct }))}</p>`
       + `<div class="btns"><button class="btn pri" data-act="warn-yes">${tr('warn.yes')}</button><button class="btn ghost" data-act="warn-no">${tr('warn.no')}</button></div></div>`
   }
 
@@ -10928,7 +10939,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
           if (worst !== null && worst < P.realm.attackWarnWin && !warned.has(wkey)) {
             warned.add(wkey)
             const lead = sortieD.lead ?? (sortieAll(a) ? a.hero : null)
-            warnAsk = { army: a.id, pct: `${pct5(worst)}%`, hero: lead ?? null }
+            const best = sortieBest(r!, a) ?? worst
+            const wide = pct5(best) > pct5(worst)
+            warnAsk = { army: a.id, pct: wide ? pctText(worst, best) : `${pct5(worst)}%`, hero: lead ?? null, ...(wide ? { wide: true } : {}) }
             break
           }
         }
