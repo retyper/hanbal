@@ -3790,6 +3790,7 @@ export const ko = {
   'dir8.n': '북쪽', 'dir8.ne': '북동쪽', 'dir8.e': '동쪽', 'dir8.se': '남동쪽', 'dir8.s': '남쪽', 'dir8.sw': '남서쪽', 'dir8.w': '서쪽', 'dir8.nw': '북서쪽',
   'ff.label': '할 일',
   'ff.approach': '{dir} {name}까지 군대를 보내세요',
+  'ff.toward': ' ({foe} 쪽 길 · 그 뒤 {n}걸음)',
   'ff.scout': '{name}에 정찰꾼을 보내세요',
   'ff.draft': '군사가 모자랍니다. 징병하세요',
   'ff.grow': '적이 더 많습니다. 개척단을 보내 집을 늘리세요',

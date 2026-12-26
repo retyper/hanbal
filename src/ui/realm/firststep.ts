@@ -67,7 +67,7 @@ export interface StepPlan {
   readonly canGrow: boolean
 }
 export type FirstStep =
-  | { readonly kind: 'approach' | 'march'; readonly army: string; readonly to: string; readonly dir: Dir8 }
+  | { readonly kind: 'approach' | 'march'; readonly army: string; readonly to: string; readonly dir: Dir8; /** 다가가는 걸음이면: 그 뒤 적까지 남는 걸음 수와 그 적 (한 걸음씩 다른 곳을 가리켜도 같은 길임을 말한다 · 비평 12-26 #4) */ readonly left?: number; readonly foe?: string }
   | { readonly kind: 'scout'; readonly to: string }
   | { readonly kind: 'draft' } | { readonly kind: 'grow' } | { readonly kind: 'wait' } | { readonly kind: 'next' }
 
@@ -83,9 +83,10 @@ export function firstStep(r: Realm, foe: NearFoe | null, p: StepPlan, aspect: nu
   // 적이 안개 속이다. 그쪽 길에서 지금 보이는 가장 먼 곳까지 다가간다. 닿으면 이웃이 보이고 정찰도 열린다
   if (!p.vis.has(foe.node)) {
     const seen: string[] = []
-    for (const [, to] of goalRoute(r, me, mine.at, foe.node)) { if (!p.vis.has(to)) break; seen.push(to) }
+    const route = goalRoute(r, me, mine.at, foe.node)
+    for (const [, to] of route) { if (!p.vis.has(to)) break; seen.push(to) }
     const to = seen[seen.length - 1]
-    return to === undefined ? null : { kind: 'approach', army: mine.id, to, dir: dirOf(r, mine.at, to, aspect) }
+    return to === undefined ? null : { kind: 'approach', army: mine.id, to, dir: dirOf(r, mine.at, to, aspect), left: route.length - seen.length, foe: foe.faction }
   }
   const range = foeHeads(r, me, foe.node)?.all ?? null // 소식으로 어림한 사람 수 · 모르면 null
   if (range === null && p.scoutable.includes(foe.node)) {
@@ -107,7 +108,8 @@ export function nearFoeHtml(r: Realm, foe: NearFoe | null, icon: string, esc: (s
 export function firstStepHtml(r: Realm, s: FirstStep | null, turn: string, esc: (s: string) => string): string {
   if (s === null) return ''
   const name = 'to' in s ? r.nodes[s.to]?.name ?? '' : ''
-  const [act, line] = s.kind === 'approach' ? [`send-army" data-army="${s.army}" data-node="${s.to}`, t('ff.approach', { dir: t(`dir8.${s.dir}`), name })]
+  const toward = s.kind === 'approach' && s.foe !== undefined && s.left !== undefined && s.left > 0 ? t('ff.toward', { foe: rn(r.factions[s.foe]?.name ?? ''), n: s.left }) : ''
+  const [act, line] = s.kind === 'approach' ? [`send-army" data-army="${s.army}" data-node="${s.to}`, t('ff.approach', { dir: t(`dir8.${s.dir}`), name }) + toward]
     : s.kind === 'march' ? [`send-army" data-army="${s.army}" data-node="${s.to}`, t('ff.march', { name })]
       : s.kind === 'scout' ? [`scout" data-node="${s.to}`, t('ff.scout', { name })]
         : s.kind === 'draft' ? ['tab" data-tab="draft', t('ff.draft')]

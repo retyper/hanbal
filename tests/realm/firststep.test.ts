@@ -131,3 +131,18 @@ test('이번 달 나눠 보낸 군대의 싸움도 우리 싸움이다 · 재상
   assert.match(reportText(before, after, led, me) ?? '', /900명/)
   assert.match(reportEnAll(before, after, led, me) ?? '', /900 troops/)
 })
+
+test('다가가는 걸음은 어느 나라 쪽 길인지와 그 뒤 남은 걸음을 함께 싣는다 (비평 12-26 #4)', () => {
+  let seen = 0
+  for (const g of FREE) for (const f of regionNations(g)) {
+    const r = startRegion(g, 7, f)
+    const foe = nearFoe(r, 1)
+    if (foe === null) continue
+    const s = firstStep(r, foe, plan(r), 1)
+    if (s === null || s.kind !== 'approach') continue
+    seen++
+    assert.equal(s.foe, foe.faction, `${g} ${f}`)
+    assert.ok(s.left !== undefined && s.left >= 1, `${g} ${f}: 안개 속 적까지는 적어도 한 걸음 남는다`)
+  }
+  assert.ok(seen > 0, '다가가는 걸음이 뜨는 나라가 하나는 있어야 한다')
+})
