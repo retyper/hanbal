@@ -149,6 +149,8 @@ export const AUD_CSS = `
 .ap .plotv .pagent .plf.ic { padding: 14px; box-sizing: border-box; object-fit: contain; }
 .ap .plotv .pagent b { font-size: clamp(15px, 2.4vw, 20px); color: #fff; text-shadow: 0 2px 6px #000; }
 .ap .plotv .pagent small { font-size: 12px; color: #e8dcc0; text-shadow: 0 1px 4px #000; }
+/* PC 큰 화면: 얼굴 아래 이름과 나라가 12px 로 묻히지 않게 */
+@media (min-width: 1100px) and (min-height: 620px) { .ap .plotv .pagent b { font-size: 24px; } .ap .plotv .pagent small { font-size: 16px; } }
 .ap .plotv .pstamp { position: absolute; right: 5%; top: 7%; z-index: 3; width: clamp(120px, 26%, 260px); height: auto; transform: rotate(-12deg); filter: drop-shadow(0 3px 8px #000a); animation: pstamp .5s cubic-bezier(.3, 1.6, .5, 1) .6s both; }
 .ap .plotv.fail .pstamp { transform: rotate(8deg); animation-name: pstampf; filter: drop-shadow(0 3px 8px #000c) brightness(1.15); }
 @keyframes pstampf { 0% { transform: rotate(8deg) scale(2.6); opacity: 0; } 60% { transform: rotate(8deg) scale(.92); opacity: 1; } 100% { transform: rotate(8deg) scale(1); } }

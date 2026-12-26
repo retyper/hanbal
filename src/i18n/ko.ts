@@ -702,7 +702,7 @@ export const ko = {
   'nation.help': '도움말',
   'nation.log': '지난 기록',
   'nation.setSub': '그래픽 · 소리 크기',
-  'nation.install': '앱으로 설치, 바 없는 전체 화면',
+  'nation.install': '앱으로 설치 · 전체 화면',
   'nation.save': '저장 · 불러오기',
   'nation.saveTip': '판을 저장 칸에 남기거나 불러옵니다 · 파일로 내려받기',
   'nation.soundOn': '소리 켜기',
