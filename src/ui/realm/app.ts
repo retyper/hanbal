@@ -6123,7 +6123,6 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   function nationSheet(r: Realm): string {
     const info = nationsOf(r.region ?? 'byeonhan-mini').find((x) => x.id === me())
     const mine = Object.values(r.nodes).filter((n) => n.owner === me())
-    const st = r.stock[me()] ?? { grain: 0, iron: 0 }
     let h = `<div class="nhead">${nationFace(me())}<div><h3>${emblem(me())}${esc(r.factions[me()]?.name ?? '')}</h3><p class="mute">${esc(info?.blurb ?? '')}</p>${info !== undefined ? `<p class="mute src">${esc(info.source)}</p>` : ''}</div></div>`
     // 군주가 사로잡혔다 — 돌아오는 길을 말한다 (형 10-23: "주몽을 뺏겨 버렸네 … 주몽 없이 고구려를 어떻게 끌지")
     const rul = r.factions[me()]?.ruler
@@ -6149,8 +6148,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     else h += pathsHtml(r, held, need)
     h += `<div class="grid4"><div>${icon('settle-farm-village')}<b>${mine.length}</b><span>${tr('nation.towns')}</span></div>`
     h += `<div>${icon('good-hemp')}<b>${homesN(Math.floor(mine.reduce((s, n) => s + n.hh, 0)))}</b><span>${tr('nation.houses')}</span></div>`
-    h += `<div>${icon('good-rice')}<b>${Math.floor(st.grain)}</b><span>${tr('good.grain')}</span></div>`
-    h += `<div>${icon('treasure-iron-ingots')}<b>${Math.floor(st.iron)}</b><span>${tr('good.iron')}</span></div></div>`
+    // 위 띠와 같은 셈(이번 달 낸 명령의 값을 뺀 남은 것) — 같은 화면에서 나라 탭은 280, 위 띠는 274 였다 (비평 12-26 #13)
+    const stLeft = left()
+    h += `<div>${icon('good-rice')}<b>${Math.floor(stLeft.grain)}</b><span>${tr('good.grain')}</span></div>`
+    h += `<div>${icon('treasure-iron-ingots')}<b>${Math.floor(stLeft.iron)}</b><span>${tr('good.iron')}</span></div></div>`
     if (palaceHtml(r) !== '' || greatHtml(r) !== '') h += `<button class="palrow" data-act="palace-go">${icon('treasure-silla-crown', 'wki')}<span>${tr('nation.palrow')}</span><b>${tr('nation.palrowGo')}</b></button>` // 곳간을 부을 곳은 도읍 판으로 옮겼다 (형 11-10)
     const caps2 = Object.values(r.heroes).filter((x) => x.status === 'captive' && x.captor === me())
     if (caps2.length > 0) {
@@ -6688,6 +6689,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   let newTab = ''
   function noteNewTabs(r: Realm): void {
     if (r.region === 'tutorial' || !novice() || tutorialDone()) return
+    // 달 보고·큰 카드·앞 화면이 떠 있는 동안은 미룬다 — 알림이 이웃 만남 카드의 글과 확인 단추를 덮었다 (비평 12-26 #20). 걷히고 난 다음 그리기에서 뜬다
+    if (showReport || front !== null || warOn) return
     const key = 'hanbal.realm.tabsOpen'
     let seen: { seed: number; ids: string[] } = { seed: r.seed, ids: [] }
     try { const v = JSON.parse(localStorage.getItem(key) ?? 'null') as typeof seen | null; if (v !== null && v.seed === r.seed) seen = v } catch { /* 처음 */ }

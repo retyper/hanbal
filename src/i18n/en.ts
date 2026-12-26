@@ -3775,7 +3775,7 @@ export const en: Partial<Record<Key, string>> = {
   'gf.tip': 'There is more than one way to win. The Nation tab lists them all.',
   'gf.near': 'Nearest enemy',
   'dir8.n': 'north', 'dir8.ne': 'northeast', 'dir8.e': 'east', 'dir8.se': 'southeast', 'dir8.s': 'south', 'dir8.sw': 'southwest', 'dir8.w': 'west', 'dir8.nw': 'northwest',
-  'ff.label': 'Next',
+  'ff.label': 'Next:',
   'ff.approach': 'Send an army {dir} to {name}',
   'ff.toward': ' (on the road to {foe}, {n|step|steps} more after that)',
   'ff.scout': 'Send a scout to {name}',
