@@ -12,7 +12,8 @@
  * 2) 같은 형식 안에서 다시 굽기 (KINDS)
  *    - video: 각성 숨 영상·열전 승패 영상 · 세로 720 이하 · H.264 crf 32 · 소리 aac 64k (12-08 한도)
  *    - title: 본편 타이틀 영상 둘 · 세로 900 이하 · H.264 crf 26 · 소리 없음 (11-29)
- *    - png: 256색 팔레트 + 오차 확산 (libimagequant 품질 100) · 원본과 견주어 문턱을 못 넘으면 원본 그대로
+ *    - png: 256색 팔레트 + 오차 확산 (libimagequant 품질 100) · 원본과 견주어 문턱을 못 넘으면 원본 화소 그대로.
+ *      고른 화소를 무손실 WebP 에 담아 더 작으면 그 그릇으로 (12-26 자리: 화소는 하나도 안 다르고 6분의 1쯤 작다 · 이름은 .png 그대로)
  *    - ending·portrait: 열전 승패 그림(품질 78) · 각성·평소 큰 초상과 사건 그림(품질 84) · WebP (12-26)
  *    - jpg: 원본과 같은 표준 양자화 표로 품질만 2 낮춰 다시 (트렐리스 · 프로그레시브) · 문턱을 못 넘으면 원본 그대로 · 비기 전신 JPEG는 계수 무손실 재포장 뒤 픽셀 전체가 같을 때만 채택
  *    - webp: 맞은 초상(hit)·비기 컷인 띠(cut) · 잠깐 번쩍 뜨는 그림만 품질 70
@@ -75,7 +76,7 @@ const KINDS = {
   },
   png: {
     test: (r) => r.endsWith('.png'),
-    set: { palette: true, quality: 100, effort: 7, dither: 1, compressionLevel: 9 },
+    set: { png: { palette: true, quality: 100, effort: 7, dither: 1, compressionLevel: 9 }, box: { lossless: true, effort: 4 } },
     guard: { ratio: 0.9, psnr: 35, psnrAlpha: 38, worst: 0.6 },
   },
   // 비기 전신(skill-body/*.jpg)은 열전 컷인이 화면에서 바탕 판을 색 거리로 오려 낸다(raid/cutin-plate.ts) · 다시 구우면 가장자리 알파가 바뀌어 그대로 둔다
@@ -265,6 +266,15 @@ function fidelity(a, b, w, h) {
   return { psnr: +psnr.toFixed(2), psnrAlpha: +psnrAlpha.toFixed(2), worst: +worst.toFixed(4) }
 }
 const rgba = async (buf) => sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+/** 보이는 화소가 하나도 다르지 않은가 (다 투명한 화소의 색은 화면에 나오지 않는다) */
+function samePixels(a, b) {
+  if (a.info.width !== b.info.width || a.info.height !== b.info.height) return false
+  for (let i = 0; i < a.data.length; i += 4) {
+    if (a.data[i + 3] !== b.data[i + 3]) return false
+    if (a.data[i + 3] !== 0 && (a.data[i] !== b.data[i] || a.data[i + 1] !== b.data[i + 1] || a.data[i + 2] !== b.data[i + 2])) return false
+  }
+  return true
+}
 const measured = async (src, out) => { const [a, b] = [await rgba(src), await rgba(out)]; return fidelity(a.data, b.data, a.info.width, a.info.height) }
 
 /** PNG 덩이 이름들 · 색 공간을 따로 적은 것(iCCP·gAMA·cHRM)과 움직이는 PNG(acTL)는 그대로 둔다 */
@@ -321,8 +331,12 @@ const BAKE = {
   async png(path, src) {
     const c = pngChunks(src)
     if (c.has('acTL') || c.has('iCCP') || c.has('gAMA') || c.has('cHRM')) return null
-    const out = await sharp(src).png(KINDS.png.set).toBuffer()
-    return { out, m: await measured(src, out) }
+    const pal = await sharp(src).png(KINDS.png.set.png).toBuffer(), m = await measured(src, pal)
+    // 팔레트 판이 문턱을 못 넘으면 원본 화소를 쓴다. 어느 쪽이든 같은 화소를 무손실 WebP 로 담아 더 작을 때만 그릇을 바꾼다
+    const ok = pass(KINDS.png.guard, m, src.length, pal.length), base = ok ? pal : src
+    const box = await sharp(base).webp(KINDS.png.set.box).toBuffer()
+    if (box.length < base.length && samePixels(await rgba(base), await rgba(box))) return { out: box, m: ok ? m : { psnr: 99, psnrAlpha: 99, worst: 1 } }
+    return { out: pal, m }
   },
   async ending(path, src) {
     const out = await sharp(src).webp(KINDS.ending.set).toBuffer()
