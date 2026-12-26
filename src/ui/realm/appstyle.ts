@@ -1940,6 +1940,15 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) .zbtns button { width: 46px; height: 46px; font-size: 25px; } .ap:not(.choosing) .zbtns .lyb { font-size: 23px; } .ap:not(.choosing) .layers { left: 64px; } .ap:not(.choosing) .layers .lyr span { font-size: 15px; }
   .ap:not(.choosing) .next { padding: 11px 16px; font-size: 19px; }
 }
+/* 12-27 PC 의 고른 말 판: 아래에 가로로 떠서 남쪽 고을과 갈 곳 고리를 덮었다 → 고르는 동안 옅어지는 목표 판 자리(왼쪽 위)에 세로로 (비평 12-27 · 폰은 아래 규칙) */
+@media (orientation: landscape) and (min-height: 521px) {
+  .ap:not(.choosing) .selbar { bottom: calc(env(safe-area-inset-bottom) + 12px); }
+  .ap:not(.choosing) .selbar:not(.pp) { left: calc(env(safe-area-inset-left) + 12px); right: auto; top: calc(var(--toph) + 8px); bottom: auto; width: 330px; max-width: 330px; box-sizing: border-box; align-items: flex-start; }
+  .ap:not(.choosing) .selbar:not(.pp) .sbt { min-width: 0; } .ap:not(.choosing) .selbar:not(.pp) .sbt > b { padding-right: 34px; }
+  .ap:not(.choosing) .selbar:not(.pp) .sbx { position: absolute; top: 0; right: 0; }
+  .ap:not(.choosing) .selbar:not(.pp) :is(.tfood, .sb-ration-actions) { margin-left: -48px; width: auto; }
+  .ap.sel-open:not(.choosing) .goalb { opacity: 0; }
+}
 /* 11-29 낮은 가로 화면의 고른 말 띠: 지도 한가운데(아래에서 70px)에 78px 높이로 떠서 첫 출정의 「갯골 마을」 이름표를 덮었다
    → 얇게 해서 맨 아래 줄(확대 단추와 「다음 달」 사이)에 글만큼만 */
 @media (orientation: landscape) and (max-height: 520px) {

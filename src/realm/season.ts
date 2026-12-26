@@ -1985,7 +1985,11 @@ function resolveMarches(
     const held = heldBy(r, node.id, lead.faction)
     if (held !== null && lead.march!.force !== true && (lead.goal === undefined || r.nodes[lead.goal]?.owner !== held)) {
       for (const a of live) {
-        a.march = null
+        const m = a.march!
+        const home = r.nodes[m.from]!
+        // 떠난 고을을 그 사이 남이 차지했거나 남의 군대가 들었으면 그냥 설 수 없다 — 다른 회군처럼 걸어 돌아가 거기서 맞붙는다 (한 고을에 두 나라가 서지 않게)
+        const lost = (home.owner !== null && !allied(r, a.faction, home.owner)) || armiesAt(r, m.from).some((d) => !allied(r, a.faction, d.faction))
+        a.march = lost ? { from: m.to, to: m.from, edge: m.edge, left: 1, ambush: false, aim: home.owner } : null
         delete a.goal
         delete a.goalAim
         delete a.rally

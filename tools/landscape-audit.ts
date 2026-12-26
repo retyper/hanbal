@@ -15,6 +15,7 @@
  *     --seq 3    — 상태를 연 뒤 0.4초 사이로 그만큼 더 찍는다 (<상태>-<크기>-t1.jpg … · 날씨·물살 같은 움직임을 볼 때)
  *     --lang en  — 영어 화면으로 연다 (기본 ko)
  *     --mouse    — PC(마우스)로 연다: 설치·진동 없이 Tap 대신 Click (기본은 폰 흉내)
+ *     --save-file f.json — 가진 저장 파일로 연 지도(상태 이름 custom) · --pre "js" 로 연 뒤 할 일을 준다 (실제 판의 한 장면을 볼 때 · 12-27)
  *     --text     — 첫 크기에서 보이는 글을 <out>/text/<상태>.json 에 떠 둔다 (한글 조각 · 전/후 비교 · tools/i18n-shots.ts)
  *
  * 검사 (상태 × 크기마다)
@@ -38,7 +39,7 @@ import { tmpdir } from './tmp-root.ts'
 const argv = process.argv.slice(2)
 const opt = (n: string): string | undefined => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined }
 const flag = (n: string): boolean => argv.includes(`--${n}`)
-const VALUED = new Set(['--size', '--port', '--jobs', '--part', '--out', '--css', '--eval', '--lang', '--seq'])
+const VALUED = new Set(['--size', '--port', '--jobs', '--part', '--out', '--css', '--eval', '--lang', '--seq', '--save-file', '--pre'])
 const names = argv.filter((a, i) => !a.startsWith('--') && !VALUED.has(argv[i - 1] ?? ''))
 const OUT = opt('out') ?? 'tools/out/landscape'
 const SAVE_DIR = `${OUT}/saves`
@@ -554,6 +555,7 @@ const DUMP = `['상태 ' + document.visibilityState + ' 스플래시 ' + (docume
 const SPLASH_WAIT = `new Promise((res) => { const t0 = Date.now(); const f = () => { const sp = document.getElementById('splash'); document.getElementById('bootcards')?.dispatchEvent(new PointerEvent('pointerdown')); if (!sp || sp.classList.contains('out') || getComputedStyle(sp).visibility === 'hidden' || Date.now() - t0 > 180000) setTimeout(res, 500); else { sp.click(); setTimeout(f, 200) } }; f() })`
 const HIT_CSS = `[data-lahit]{outline:2px solid #ff1a1a !important;outline-offset:-1px !important}[data-lahit="i"]{outline:none !important}`
 
+if (opt('save-file') !== undefined) STATES.push({ name: 'custom', what: '주어진 저장 파일', save: `file:${opt('save-file')!}`, pre: opt('pre') ?? '' })
 if (flag('list')) { for (const s of STATES) console.log(`${s.name.padEnd(18)} ${s.what}`); process.exit(0) }
 const pickNames = (all: State[]): State[] => names.length === 0 ? all : all.filter((s) => names.some((n) => (n.endsWith('*') ? s.name.startsWith(n.slice(0, -1)) : s.name === n)))
 const states = pickNames(STATES)
@@ -565,6 +567,7 @@ mkdirSync(SAVE_DIR, { recursive: true })
 
 /** 판 저장 — kind[@달][:K=V,K=V] · 없으면 tools/phone-save.ts 로 만든다 */
 function ensureSave(spec: string): string {
+  if (spec.startsWith('file:')) return readFileSync(spec.slice(5), 'utf8')
   const tag = spec.replace(/[@:=,]/g, '-')
   const f = `${SAVE_DIR}/${tag}.json`
   if (!existsSync(f)) {

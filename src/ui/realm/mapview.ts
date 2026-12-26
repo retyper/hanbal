@@ -449,6 +449,7 @@ export const MAP_CSS = `
 .map .nd .tchip .tn.when { margin-left: 3px; } .map .nd .tchip .tn.far { margin-left: 3px; background: #2a3a4aee; color: #bfe0ff; }
 /* 먼 곳 — 고르기 전엔 고리·칩 없이 조용히 (누르면 간다 · 고른 곳만 고리) · 판 가득 도는 고리가 버벅였다 (형 10-26) */ .map .nd.tgt.farg:not(.on) .ring { display: none; } .map .nd .tchip .tn.pin { margin-left: 3px; background: #4a3a14ee; color: #ffe08a; box-shadow: 0 0 0 1px #ffd27a; }
 .map .nd .tchip .tn.hard + .tn.when, .map .nd .tchip .feel + .tn.when { margin-left: 3px; }
+.map .nd .tchip .tn.tnpic { padding: 1px 4px; } .map .nd .tchip .tnpic img { display: inline-block; width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: middle; }
 .map .nd .tchip .tn.stay { background: #2a3a24e8; color: #c8e8a8; }
 /* 「집 보내기」의 갈 곳 — 흙빛 (군대의 금빛·붉은 고리와 갈린다) */
 .map .nd.tgt.pp .ring { border-color: #e0b070; box-shadow: 0 0 10px #e0b070; }

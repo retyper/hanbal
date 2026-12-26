@@ -2489,10 +2489,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       return `<span class="tn hard">${tr('tn.off', { d: turnsLabel(r, d) })}</span>`
     }
     const targets: MapTarget[] = a === undefined || a.march !== null ? [] : movesOf(r, me(), a).map((m) => ({
-      // 막힌 길도 갈 수는 있다 — 무엇을 잃는지 칩으로 미리 (형: "불가능하게 만들지 말고 패널티 · 사전에 안내")
       node: m.to, edge: m.edge.id, off: false, on: armySel.every((id) => pick[id]?.edge === m.edge.id),
+      // 막힌 길도 갈 수는 있다 — 무엇을 잃는지 칩으로 미리 (형: "불가능하게 만들지 말고 패널티 · 사전에 안내").
+      // 긴 까닭은 고른 곳 하나에만, 나머지는 막힌 길 그림과 달수만 — 겨울 고개 셋이면 같은 글 셋이 서로와 군대를 덮었다 (비평 12-27)
       // 걸리는 계절은 늘 — 칠 곳에도 (형: "적을 치러갈때 그 마을까지 얼마나걸리는지 여전히 안보임")
-      chip: (m.blocked !== null ? `<span class="tn hard">${esc(turnText(r, HARD_LINE[m.blocked]))}</span>`
+      chip: (m.blocked !== null ? hardChip(r, m.blocked, armySel.every((id) => pick[id]?.edge === m.edge.id))
         : m.hostile ? `${m.win !== null ? fightFeel(m.win[0], m.win[1]) : unknownFeel()}${m.conceal === "good" ? `<span class="tn hide">${tr('tn.hide')}</span>` : m.bigArmy ? `<span class="tn big">${tr('tn.big')}</span>` : ""}` : '')
         + `<span class="tn when">${turnsLabel(r, m.seasons)}</span>${pincerChip(m.to, m.seasons, m.hostile)}`,
     }))
@@ -2892,6 +2893,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return h + close
   }
 
+  function hardChip(r: Realm, why: keyof typeof HARD_LINE, picked: boolean): string {
+    const say = esc(turnText(r, HARD_LINE[why]))
+    return picked ? `<span class="tn hard">${say}</span>` : `<span class="tn hard tnpic"><img src="${ART}icon/${why === 'winterPass' ? 'route-snowpass' : 'status-flood'}.png" alt="${say}"></span>`
+  }
   function selBarHtml(r: Realm): string {
     if (partySel !== '' && armySel.length === 0) return partyBarHtml(r)
     const sel = armySel.map((id) => r.armies[id]).filter((a): a is Army => a !== undefined)

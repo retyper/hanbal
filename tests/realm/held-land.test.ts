@@ -87,6 +87,19 @@ describe('빈 땅에 먼저 와 선 군대', () => {
     assert.equal(next.armies['a-miri']!.at, 'miri-cap')
   })
 
+  it('가는 사이 떠난 고을을 남이 차지했으면 그 자리에 서지 않고 걸어 돌아간다 — 한 고을에 두 나라가 서지 않는다', () => {
+    const r = planned(byeonhanMini(1), [])
+    r.armies['a-miri']!.at = LAND
+    const a = r.armies['a-us']!
+    a.at = 'wild-gomgol'
+    a.march = { from: 'wild-gomgol', to: LAND, edge: 'e24', left: 1, ambush: false, aim: null }
+    r.armies['a-goja']!.at = 'wild-gomgol'
+    const { next } = advance(r, [])
+    const back = next.armies['a-us']!
+    assert.equal(back.march?.to, 'wild-gomgol')
+    assert.notEqual(relationOf(next, 'us', 'miri').state, 'war')
+  })
+
   it('소도 · 주인 있는 땅은 이 규칙이 보지 않는다', () => {
     const r = meet()
     assert.equal(heldBy(r, 'sodo', 'us'), null)
