@@ -243,5 +243,11 @@ if (process.env.IRON !== undefined) {
   if (process.env.IRON === '2') { a.hero = null; a.mix = { spear: 420 }; a.kit = { spear: { iron: 420 } } } // 장수 없는 철갑 군대 — 지도에 병졸로 선다
   if (process.env.IRON === '3') { a.mix = { spear: 300, slinger: 200, scout: 80, firebow: 120 }; a.kit = { spear: { stone: 300 }, slinger: { stone: 200 }, scout: { ironTip: 80 }, firebow: { bronze: 120 } } } // 철갑 그림이 없는 새 병종이 섞인 군대
 }
+// PARTY=1 — 도읍에 우리 군대와 채비하는 개척단이 나란히 선다 (수와 「채비 N달」이 겹치던 자리 · 12-26)
+if (process.env.PARTY !== undefined) {
+  const cap = next.factions[next.player]!.capital
+  for (const a of Object.values(next.armies)) if (a.faction === next.player && a.march === null) a.at = cap
+  next.parties = { ...next.parties, pt1: { id: 'pt1', faction: next.player, home: cap, at: cap, hh: 45, march: null, readyAt: next.season + 2 } }
+}
 writeFileSync(out, JSON.stringify({ v: 2, nation: process.env.NATION ?? 'us', seed, log: [], realm: next, before: quiet ? null : r0news ?? r0, report: quiet ? null : report }))
 console.log('ok', kind, g.name, w.name)

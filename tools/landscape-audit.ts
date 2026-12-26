@@ -156,6 +156,7 @@ const STATES: State[] = [
   { name: 'report-lost', what: '보고판(진 싸움)', save: 'lost', pre: '', expect: '[data-act="rep-close"]' },
   { name: 'howwin', what: '진 싸움 뒤 이기는 법 띠', save: 'lost', pre: `await shut(); await W8(1200)` },
   { name: 'tab-army', what: '탭: 군대', save: 'none', pre: `await tab('army')`, expect: '.ap.sheet-open' },
+  { name: 'map-party', what: '지도: 도읍에 군대와 채비하는 개척단이 나란히 (12-26)', save: 'none:PARTY=1', pre: `await shut()`, expect: '.map .tok .prept' },
   { name: 'map-iron', what: '지도: 장수 없는 철갑 군대(형 12-25)', save: 'none:IRON=2', pre: `await shut()`, expect: '[style*="iron-spear.png"], [src*="iron-spear.png"]' },
   { name: 'army-iron-dot', what: '철갑을 입힐 쇠가 모이면 군대 탭에 표시(형 12-25)', save: 'none:IRON=1', pre: `await shut()`, expect: '[data-tab="army"] .armdot' },
   { name: 'army-iron', what: '군대 판: 철제 강화 고르기(쇠 넉넉 · 형 12-25)', save: 'none:IRON=1', pre: `await tab('army'); if (document.querySelector('.armset')) await clk('.armset .btn', 700)`, expect: '.armgo' },

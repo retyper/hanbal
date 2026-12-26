@@ -214,7 +214,7 @@ function newSetup() {
     const sm = LAB ? labSetup(labNow(), seed) : mvpSetup(seed, men, siteWeather.season)
     if (!LAB) {
       Object.assign(sm, siteWeather)
-      if (query.has('site') || ['river','cross','stake','moat','fort','riverFort','earthFort','ambush','high'].includes(query.get('map') ?? '')) sm.map = makeMap()
+      if (query.has('site') || ['river','cross','stake','moat','fort','riverFort','earthFort','ambush','high','pass','forest'].includes(query.get('map') ?? '')) sm.map = makeMap()
       sm.night = sm.map.raid !== undefined
       if (query.get('reinforcements') === 'cavalry') prepareCavalryRescue(sm)
       // 철갑 그림을 볼 때 — ?iron=spear,bow 면 우리 편의 그 병종만 철갑

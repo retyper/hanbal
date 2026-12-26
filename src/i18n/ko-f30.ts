@@ -36,7 +36,7 @@ export const KO_F30 = {
   'mapv.tokFoeN': '적 {n}',
   'mapv.tokFoe': '적',
   'mapv.tokAlly': '도움 ',
-  'mapv.tokPrep': '채비 {n}달 · ',
+  'mapv.tokPrep': '⏳{n}달',
   'mapv.tokParty': '개척 ',
   'mapv.ourAmbush': '우리 기습',
   'mapv.nextTurn': '다음 {turn}',

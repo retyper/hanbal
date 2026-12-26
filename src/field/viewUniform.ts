@@ -22,14 +22,16 @@ export function uniformMask(blue: Uint8ClampedArray, red: Uint8ClampedArray): Ui
 
 // For a given dye, precompute its 256 shades. Scale to the source luminance,
 // adding white above gamut so folds and highlights keep their painted volume.
-function shades(color: Rgb): Uint8ClampedArray {
+// lift: 바탕 그림의 옷은 짙은 남빛이라, 밝은 나라 빛(노랑·흰빛)은 제 밝기 쪽으로 조금 끌어올려야 흙빛으로 죽지 않는다 (12-26)
+function shades(color: Rgb, lift: number): Uint8ClampedArray {
   const table = new Uint8ClampedArray(3 * 256)
   const baseLuma = luma(...color), peak = Math.max(...color)
   const peakLuma = peak ? baseLuma * 255 / peak : 0
-  for (let y = 0; y < 256; y++) {
+  for (let i = 0; i < 256; i++) {
+    const y = Math.min(255, i * lift)
     for (let c = 0; c < 3; c++) {
       const channel = color[c]!
-      table[3*y+c] = y <= peakLuma && baseLuma > 0
+      table[3*i+c] = y <= peakLuma && baseLuma > 0
         ? channel * y / baseLuma
         : peakLuma >= 255 ? 255 : (channel * 255 / (peak || 1)) * (255-y)/(255-peakLuma) + 255*(y-peakLuma)/(255-peakLuma)
     }
@@ -51,7 +53,8 @@ export function dyeUniform(pixels: Uint8ClampedArray, mask: Uint8Array, width: n
   // 옷은 무명 바탕에 편 색을 uniformDyePct 만큼만 (몸 전체가 편 색 막대로 읽히던 것 · 12-01 아트 판정) — 편은 발밑 원판과 깃발로 읽는다
   const k = P.field.uniformDyePct / 100
   const mute = (c: Rgb): Rgb => [LINEN[0] + (c[0] - LINEN[0]) * k, LINEN[1] + (c[1] - LINEN[1]) * k, LINEN[2] + (c[2] - LINEN[2]) * k]
-  const primary = shades(mute(rgbOf(kit.c))), secondary = shades(mute(rgbOf(kit.c2)))
+  const lift = (c: Rgb): number => 1 + (luma(...c) / P.field.uniformClothLuma - 1) * P.field.uniformLiftPct / 100
+  const first = mute(rgbOf(kit.c)), second = mute(rgbOf(kit.c2)), primary = shades(first, lift(first)), secondary = shades(second, lift(second))
   for (let p = 0; p < mask.length; p++) {
     const amount = mask[p]! / 255
     if (!amount) continue

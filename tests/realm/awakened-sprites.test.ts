@@ -13,7 +13,9 @@ const OWN_STRIP_1225=['base-g-04-jinhan-giant','aw1-base-w-48-mujin-mudeung','ba
 for(const k of [...OWN_STRIP_1225,'aw1-base-w-71-yeonna-neoul',
   // 공격 여섯 칸을 새로 그려 덧 띠 대신 본 띠로 (Codex h1225g)
   'aw1-halla','aw1-sincheongan','aw1-base-g-55-saro-bakdal','base-g-03-sea-trader','aw1-base-g-03-sea-trader','aw1-base-w-34-chopal-deulme'])REROUTED_1224.add(k)
-const samePlan=(key:string,base:string,plan:unknown,basePlan:unknown)=>{if(!REROUTED_1224.has(key)&&!REROUTED_1224.has(base))assert.deepEqual(plan,basePlan,`${key}: 박자·맞히는 칸이 비각성과 같다`)}
+// 12-26: 쓰러짐·버릇·일어남을 새로 그린 장수는 덧 띠 칸 번호가 비각성과 다르다 — 같아야 하는 것은 공격의 박자·맞히는 칸뿐
+const beat=(p:unknown)=>{const a=(p as {attack?:{times:readonly number[];hit:number}}|null)?.attack;return a===undefined?null:{times:a.times,hit:a.hit}}
+const samePlan=(key:string,base:string,plan:unknown,basePlan:unknown)=>{if(!REROUTED_1224.has(key)&&!REROUTED_1224.has(base))assert.deepEqual(beat(plan),beat(basePlan),`${key}: 박자·맞히는 칸이 비각성과 같다`)}
 
 test('12-24 에 덧 띠 칸을 뺀 띠는 지금도 덧 띠 묶음 하나 이상을 안 쓴다 (짝과 계획이 달라도 되는 까닭이 그대로다)',()=>{
   // 목록에 있다는 것만으로 면제하지 않는다 — 공격·버릇·맞음·일어남·쓰러짐을 다시 모두 덧 띠 칸(20 이상)으로 그리는 띠는 이 목록에서 빼고 짝과 같은 계획으로 돌아가야 한다.
@@ -141,8 +143,9 @@ test('덧 띠가 딴사람이던 장수들은 공격을 제 본 띠 칸으로 �
   for(const key of OWN_STRIP_1225){
     const plan=idlePlan(`anim-px/gen-${key}.png`)
     assert.ok(plan!==null,`${key}: 계획 줄`)
-    assert.equal(plan.cells,20,`${key}: 본 띠만`)
-    assert.ok((plan.attack?.cells??[]).every(c=>c<20),`${key}: 공격은 본 띠 12~17`)
+    // 12-26 에 쓰러짐·버릇·일어남 여덟 칸만 새 덧 띠로 받았다 — 공격과 맞음은 여전히 제 본 띠 칸
+    assert.ok(plan.cells===20||plan.cells===28,`${key}: 덧 띠는 새로 그린 여덟 칸뿐 (${plan.cells})`)
+    assert.ok([...(plan.attack?.cells??[]),...(plan.hurt??[])].every(c=>c<20),`${key}: 공격·맞음은 본 띠`)
   }
   assert.equal(idlePlan('anim-px/gen-aw1-base-w-71-yeonna-neoul.png')?.attack,undefined)
 })

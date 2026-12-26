@@ -261,6 +261,15 @@ export function townViewHtml(t: TownViewIn): string {
   const selI = Math.max(0, Math.min(slots.length - 1, t.pick.lot))
   let lotsHtml = ''
   slots.forEach((s, i) => { lotsHtml += lotHtml(t, s, i, i === selI) })
+  // 이름표는 터 단추 밖, 사람 위 층에 다시 놓는다 — 터 단추가 제 겹침 틀을 만들어 그 안의 이름표가 걷는 주민 밑에 깔렸다 (비평 12-26 #20)
+  let tags = ''
+  lotsHtml = lotsHtml.replace(/<button class="tvlot2 ([^"]*)"([^>]*)>((?:(?!<\/button>)[\s\S])*)<\/button>/g, (all, cls: string, attrs: string, inner: string) => {
+    const at = inner.indexOf('<b class="tvl">'), pos = /left:[^;"]*;top:[^;"]*;width:[^;"]*/.exec(attrs)
+    if (at < 0 || pos === null) return all
+    const i = /data-i="(\d+)"/.exec(attrs)?.[1] ?? '0', name = inner.slice(at).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+    tags += `<span class="tvtag ${cls}" data-act="town-lot" data-i="${i}" style="${pos[0]}">${inner.slice(at)}</span>`
+    return `<button class="tvlot2 ${cls}"${attrs} aria-label="${name}">${inner.slice(0, at)}</button>`
+  })
   // 사람은 여기서 짓지 않는다 — townfolk.ts 가 한 번 만든 층을 판에 붙인다 (다시 그려도 자리·걸음이 이어지게 · 형 12-24)
   const n = townHands(t.hh)
   const built = slots.filter((s) => s.k === 'work').length
@@ -288,7 +297,7 @@ export function townViewHtml(t: TownViewIn): string {
     + `<span class="tvst" data-tip="${tr('town.tipLots', { built, lots: t.lots })}">${ic(t.art, 'settle-clearing')}${built}/${t.lots}</span>`
     + `<button class="tvx" data-act="town-out" aria-label="${tr('town.exitTown')}">✕</button></div>`
     + palBand
-    + `<div class="tvstage"><div class="tvboard"><img class="tvbg" src="${t.art}${t.bg}" alt="">${lotsHtml}</div>${stamp}</div>`
+    + `<div class="tvstage"><div class="tvboard"><img class="tvbg" src="${t.art}${t.bg}" alt="">${lotsHtml}<div class="tvtags" aria-hidden="true">${tags}</div></div>${stamp}</div>`
     + `<div class="tvdock">${dock}</div><div class="tvbar"><div class="tvhave">${t.stock}</div>${bar}</div></div>`
 }
 
@@ -583,16 +592,17 @@ export const TOWN_CSS = `
 .ap .tvlot2 .tvsp { grid-area: 1 / 1; width: 100%; height: auto; display: block; }
 .ap .tvlot2 .tvic { grid-area: 1 / 1; width: 34%; height: auto; margin-bottom: 14%; filter: drop-shadow(0 4px 6px #000a); }
 .ap .tvlot2 .tvsc2 { grid-area: 1 / 1; width: 70%; margin-bottom: 8%; opacity: .95; }
-.ap .tvlot2 .tvl { position: absolute; left: 50%; bottom: 0; translate: -50% 50%; z-index: 5; background: #1c1610e8; border: 1px solid #c9a45a; border-radius: 10px; padding: 2px 8px; color: #f3e6c8; font-size: clamp(12px, 1.2cqw + 6px, 14px); white-space: nowrap; }
-.ap .tvlot2 .tvl i { font-style: normal; color: #f3d48a; }
-.ap .tvlot2 .tvl .tvpb { display: block; height: 4px; margin: 3px 0 1px; border-radius: 2px; background: #000a; }
-.ap .tvlot2 .tvl .tvpb i { display: block; height: 100%; width: var(--p); border-radius: 2px; background: #f3d48a; }
+.ap .tvtags { position: absolute; inset: 0; z-index: 1200; pointer-events: none; } .ap .tvtag { position: absolute; height: 0; translate: -50% -100%; } .ap .tvtag .tvl { pointer-events: auto; cursor: var(--cur-ptr, pointer); }
+.ap .tvtag .tvl { position: absolute; left: 50%; bottom: 0; translate: -50% 50%; z-index: 5; background: #1c1610e8; border: 1px solid #c9a45a; border-radius: 10px; padding: 2px 8px; color: #f3e6c8; font-size: clamp(12px, 1.2cqw + 6px, 14px); white-space: nowrap; }
+.ap .tvtag .tvl i { font-style: normal; color: #f3d48a; }
+.ap .tvtag .tvl .tvpb { display: block; height: 4px; margin: 3px 0 1px; border-radius: 2px; background: #000a; }
+.ap .tvtag .tvl .tvpb i { display: block; height: 100%; width: var(--p); border-radius: 2px; background: #f3d48a; }
 .ap .tvlot2.going .tvsp:not([src$="build.png"]) { opacity: .55; }
 .ap .tvlot2 .ghost { opacity: .55; animation: tvplan 1.4s ease-in-out infinite alternate; }
 @keyframes tvplan { from { opacity: .4; } to { opacity: .8; } }
 
-.ap .tvlot2.empty .tvl { background: #1c1610b0; color: #e8dcc0; }
-.ap .tvlot2.locked { opacity: .9; } .ap .tvlot2.canclear { opacity: 1; } .ap .tvlot2.canclear:not(.sel) .tvart { opacity: .5; } .ap .tvlot2.canclear .tvl { border-color: #e0bd78; color: #ffe2a0; } .ap .tvclr img { opacity: .85; } .ap .tvlot2.locked .tvl { background: #0b0906c0; border-color: #6a5a3a; }
+.ap .tvtag.empty .tvl { background: #1c1610b0; color: #e8dcc0; }
+.ap .tvlot2.locked { opacity: .9; } .ap .tvlot2.canclear { opacity: 1; } .ap .tvlot2.canclear:not(.sel) .tvart { opacity: .5; } .ap .tvtag.canclear .tvl { border-color: #e0bd78; color: #ffe2a0; } .ap .tvclr img { opacity: .85; } .ap .tvtag.locked .tvl { background: #0b0906c0; border-color: #6a5a3a; }
 /* 고른 터 — 메가히트 게임처럼 (형 11-08: "css 동그라미 성의없다 · 제대로 선택된 느낌")
    ① 건물이 톡 튀며 떠오른 채로 남는다 ② 그림 테두리를 따라 금빛 윤곽 (drop-shadow 는 폰에서도 그려진다 · 움직이지 않는 거르개)
    ③ 바닥엔 터 모양 마름모 — 테두리가 흐르고 네 모서리 꺾쇠가 숨 쉰다 (움직임은 transform·opacity·stroke 만) */

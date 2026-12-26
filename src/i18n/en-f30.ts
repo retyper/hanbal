@@ -36,7 +36,7 @@ export const EN_F30: Partial<Record<Key, string>> = {
   'mapv.tokFoeN': 'Foe {n}',
   'mapv.tokFoe': 'Foe',
   'mapv.tokAlly': 'Aid ',
-  'mapv.tokPrep': 'Ready in {n} mo. · ',
+  'mapv.tokPrep': '⏳{n} mo.',
   'mapv.tokParty': 'Settlers ',
   'mapv.ourAmbush': 'Our ambush',
   'mapv.nextTurn': 'next {turn}',

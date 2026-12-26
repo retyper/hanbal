@@ -39,7 +39,7 @@ export interface CardInfo {
 export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
   // ── 2장 졸본만의 사건 (events.chapterCard) — 『삼국사기』 고구려본기 동명성왕
   fishbridge: {
-    name: '엄리대수의 다리', kind: 'sky', bad: false, icon: 'status-good-omen', art: 'event-monsoon-ford',
+    name: '엄리대수의 다리', kind: 'sky', bad: false, icon: 'status-good-omen', art: 'event-fish-bridge',
     line: '부여를 탈출한 주몽이 엄리대수에 막혔을 때 물고기와 자라가 다리를 놓았다는 이야기가 전해진다. 지금 주몽은 졸본에 있고, 동부여군은 여전히 위협이다.',
     beats: ['부여 왕자들의 추격을 피해 주몽은 남쪽으로 달아났다.', '갈 길을 막은 큰 강이 엄리대수다.', '설화에는 물고기와 자라가 다리를 놓아 주었다고 전한다.', '지금 주몽은 졸본에 있다. 동부여군은 여전히 위협이다.'],
     ask: '주몽은 강을 건너 졸본에 정착했다. 동부여의 추격에 어떻게 대응할까?',
@@ -69,7 +69,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   bounty: {
-    name: '풍년 조짐', kind: 'sky', bad: false, icon: 'status-feast', art: 'event-sow-dance',
+    name: '풍년 조짐', kind: 'sky', bad: false, icon: 'status-feast', art: 'event-good-sprouts',
     line: '씨를 다 뿌린 마을마다 밤새 노래하고 춤춘다. 싹이 고르고 비도 알맞다. 올해는 풍년이 들겠다.',
     beats: ['씨를 다 뿌린 마을마다 밤새 노래하고 춤춘다.', '싹이 고르고 비도 알맞다. 올해는 풍년이 들겠다.'],
     ask: '풍년을 어찌 쓸까?',
@@ -111,7 +111,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   halo: {
-    name: '해무리', kind: 'sky', bad: false, icon: 'status-good-omen', art: 'event-divination',
+    name: '해무리', kind: 'sky', bad: false, icon: 'status-good-omen', art: 'event-sun-halo',
     line: '해 둘레에 둥근 무리가 섰다. 사람들이 수군댄다.',
     beats: ['해 둘레에 둥근 무리가 섰다.', '사람들이 하늘을 보며 수군댄다.'],
     ask: '징조를 어찌 풀까?',
@@ -319,7 +319,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   homenews: {
-    name: '고향 소식', kind: 'people', bad: false, icon: 'unit-general', art: 'event-wanderer-arrives-g',
+    name: '고향 소식', kind: 'people', bad: false, icon: 'unit-general', art: 'event-hometown-folk',
     line: '{a} 장수의 고향 사람들이 찾아와 함께 살게 해 달라고 한다.',
     beats: ['{a} 장수의 고향 사람들이 찾아왔다.', '함께 살게 해 달라고 한다.'],
     ask: '어찌할까?',
@@ -329,7 +329,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   song: {
-    name: '노래 짓기', kind: 'people', bad: false, icon: 'mood-joy', art: 'event-court-hall',
+    name: '노래 짓기', kind: 'people', bad: false, icon: 'mood-joy', art: 'event-war-song',
     line: '{a} 장수가 우리 군대를 기리는 노래를 지었다.',
     beats: ['{a} 장수가', '우리 군대를 기리는 노래를 지었다.'],
     ask: '노래를 어디로 퍼뜨릴까?',
@@ -370,7 +370,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
   },
   // ── 뒷일 (echoes.ts · 형 12-25): 고른 답이 몇 달 뒤 돌아온다. {g} 는 새로 온 사람 · {a} 편을 받은 장수 · {b} 외면당한 장수
   sodoThanks: {
-    name: '소도에서 나온 사람', kind: 'sodo', bad: false, icon: 'status-good-omen', art: 'event-wanderer-arrives',
+    name: '소도에서 나온 사람', kind: 'sodo', bad: false, icon: 'status-good-omen', art: 'event-sodo-return',
     line: '소도에 숨었던 이가 제 발로 걸어 나왔다. 이름은 {g}. {f} 땅의 길을 훤히 안다.',
     beats: ['소도에 숨었던 이가 제 발로 걸어 나왔다.', '"그때 문을 닫아 주지 않으셨다면 소인은 이미 죽은 목숨이옵니다."', '이름은 {g}. {f} 땅의 길을 훤히 안다.'],
     ask: '이 사람을 어찌 쓸까?',
@@ -380,7 +380,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   sodoBrother: {
-    name: '넘겨준 이의 아우', kind: 'sodo', bad: true, icon: 'status-bad-omen', art: 'event-mountain-bandits',
+    name: '넘겨준 이의 아우', kind: 'sodo', bad: true, icon: 'status-bad-omen', art: 'event-brother-revenge',
     line: '산길을 막은 무리가 있다. 앞에 선 자는 우리가 {f}에 넘겨준 이의 아우다.',
     beats: ['산길을 막은 무리가 있다. 앞에 선 자가 소리친다.', '"내 형을 {f} 손에 넘긴 게 너희지!"', '{n} 앞에 불빛이 다가온다.'],
     ask: '이들을 어찌할까?',
@@ -391,7 +391,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   feudMend: {
-    name: '풀린 앙금', kind: 'people', bad: false, icon: 'mood-warm', art: 'event-war-council',
+    name: '풀린 앙금', kind: 'people', bad: false, icon: 'mood-warm', art: 'event-feud-mended',
     line: '싸움이 끝난 밤, {b} 장수가 술병을 들고 {a} 장수를 찾았다.',
     beats: ['싸움이 끝난 밤, {b} 장수가 술병을 들고 {a} 장수를 찾았다.', '"그날 일은 묻지. 자네가 내 등을 지켰으니."'],
     ask: '두 사람에게 무엇을 줄까?',
@@ -401,7 +401,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   feudPack: {
-    name: '묶어 둔 짐', kind: 'people', bad: true, icon: 'status-morale-down', art: 'event-people-quarrel',
+    name: '묶어 둔 짐', kind: 'people', bad: true, icon: 'status-morale-down', art: 'event-packed-saddle',
     line: '새벽, 마구간에 {b} 장수의 짐이 묶여 있다.',
     beats: ['새벽, 마구간에 {b} 장수의 짐이 묶여 있다.', '"군장께서는 그날 이미 사람을 고르셨사옵니다."'],
     ask: '{b} 장수를 붙잡을까?',
@@ -412,7 +412,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
   },
   // 그림은 처음 온 도적을 따라 (산적 · 바다 도적 · cardInfoKo)
   raidAgain: {
-    name: '다시 온 도적', kind: 'outside', bad: true, icon: 'status-bad-omen', art: 'event-mountain-bandits',
+    name: '다시 온 도적', kind: 'outside', bad: true, icon: 'status-bad-omen', art: 'event-raiders-return',
     line: '지난번 그 무리가 {n} 앞에 다시 왔다.',
     beats: ['지난번 그 무리가 {n} 앞에 다시 왔다.', '"그때 잘 받았소. 올해는 식구가 늘었소."'],
     ask: '또 길값을 줄까?',
@@ -423,7 +423,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   raidChief: {
-    name: '갇힌 두목의 청', kind: 'outside', bad: false, icon: 'unit-general', art: 'event-mountain-bandits',
+    name: '갇힌 두목의 청', kind: 'outside', bad: false, icon: 'unit-general', art: 'event-chief-in-cell',
     line: '옥에 갇힌 도적 두목이 군장을 뵙겠다고 한다.',
     beats: ['옥에 갇힌 도적 두목이 군장을 뵙겠다고 한다.', '"소인의 무리는 이 언저리 길을 다 아옵니다. 부디 써 주시옵소서."'],
     ask: '두목을 어찌할까?',
@@ -433,7 +433,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   weirFull: {
-    name: '그해 쌓은 보', kind: 'sky', bad: false, icon: 'status-good-omen', art: 'event-new-spring',
+    name: '그해 쌓은 보', kind: 'sky', bad: false, icon: 'status-good-omen', art: 'event-weir-full',
     line: '그해 {n}에 쌓은 보에 봄물이 가득 찼다.',
     beats: ['그해 {n}에 쌓은 보에 봄물이 가득 찼다.', '늙은 농부가 군장의 소매를 잡아끈다.', '"보십시오. 그때는 여기가 다 못 쓰는 땅이었습니다."'],
     ask: '넘치는 물을 어디로 돌릴까?',
@@ -444,7 +444,7 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   loanBack: {
-    name: '돌아온 곡식 수레', kind: 'outside', bad: false, icon: 'mood-joy', art: 'event-tribute-bow',
+    name: '돌아온 곡식 수레', kind: 'outside', bad: false, icon: 'mood-joy', art: 'event-grain-carts',
     line: '그해 곡식을 꿔 간 {f}에서 수레가 줄지어 왔다.',
     beats: ['그해 곡식을 꿔 간 {f}에서 수레가 줄지어 왔다.', '"그 곡식으로 한 마을이 겨울을 났소. 이자까지 얹어 왔소."'],
     ask: '수레를 받을까?',

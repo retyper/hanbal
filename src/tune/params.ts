@@ -1692,8 +1692,8 @@ export const HAEBI_IMPACT = {
 export const HAEBI_IDLE = {
   blinkTime: .18, blinkEvery: [3.2, 5.6], breathTime: .7, breathEvery: [9, 14], quirkStep: .28, quirkEvery: [7, 11], gap: .6, cycle: 60, stanceR: 260, stanceLinger: 1.5,
   plans: {
-    'base-g-60-eupcha-hangyeol': { cells: 20, base: [0, 1], hold: 2.4 },
-    'base-g-20-samul-sea-lord': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    'base-g-60-eupcha-hangyeol': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-g-20-samul-sea-lord': { cells: 37, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], quirk: [31, 32, 33, 34], quirkTimes: [.3, .32, .4, .28], rise: [35, 36], xGeom: { h: 224, root: 132, foot: 207 } },
     pidogan: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     singwigan: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     damul: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
@@ -1703,16 +1703,16 @@ export const HAEBI_IDLE = {
     haedal: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     guryema: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     songyang: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
-    maenun: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
-    'base-g-42-dokro-garam': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
-    'base-g-40-anya-adan': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    maenun: { cells: 37, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], quirk: [31, 32, 33, 34], quirkTimes: [.3, .32, .4, .28], rise: [35, 36], xGeom: { h: 224, root: 132, foot: 207 } },
+    'base-g-42-dokro-garam': { cells: 37, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], quirk: [31, 32, 33, 34], quirkTimes: [.3, .32, .4, .28], rise: [35, 36], xGeom: { h: 224, root: 132, foot: 207 } },
+    'base-g-40-anya-adan': { cells: 37, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], quirk: [31, 32, 33, 34], quirkTimes: [.3, .32, .4, .28], rise: [35, 36], xGeom: { h: 224, root: 132, foot: 207 } },
     daemusin: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     'base-g-44-maga-malgup': { cells: 20, base: [0, 1], hold: 2.4 },
     jita: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
-    'base-g-37-eumjeup-jeup': { cells: 20, base: [0, 1], hold: 2.4 },
-    'base-w-83-gyeonji-beodeul': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    'base-g-37-eumjeup-jeup': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-w-83-gyeonji-beodeul': { cells: 37, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], quirk: [31, 32, 33, 34], quirkTimes: [.3, .32, .4, .28], rise: [35, 36], xGeom: { h: 224, root: 132, foot: 207 } },
     'base-g-61-apdok-ap': { cells: 20, base: [0, 1], hold: 2.4 },
-    'base-g-04-jinhan-giant': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-g-04-jinhan-giant': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     youth: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     horselord: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     gwaeyu: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
@@ -1727,14 +1727,14 @@ export const HAEBI_IDLE = {
     'aw1-suro': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     'aw1-onjo': { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     suro: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
-    oi: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    oi: { cells: 37, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], quirk: [31, 32, 33, 34], quirkTimes: [.3, .32, .4, .28], rise: [35, 36], xGeom: { h: 224, root: 132, foot: 207 } },
     hojin: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     // 12-01 남장수 새 비율 본 띠(BH · 원화로 다시 · tools/out/male-base/install) — 박자는 같은 무기 여장수 줄(내려찍기·베기·주먹 = 해비 · 찌르기·단검 = 물범·소리 · 활 = 노을)
     daeso: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     ogan: { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], hurt: [26, 27], rise: [28, 29] },
     yusugan: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     maryeo: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
-    'base-g-63-heomcheuk-beogeum': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-g-63-heomcheuk-beogeum': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     'base-g-88-wander-soeul': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     alpyeong: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     odogan: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
@@ -1745,8 +1745,8 @@ export const HAEBI_IDLE = {
     maro: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-63-chopal-yeoul': { cells: 20, base: [0, 1], hold: 2.4 },
     'base-g-62-gammun-gamnamu': { cells: 20, base: [0, 1], hold: 2.4 },
-    'base-g-55-saro-bakdal': { cells: 20, base: [0, 1], hold: 2.4 },
-    'base-g-35-dabeol-dalgu': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-g-55-saro-bakdal': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-g-35-dabeol-dalgu': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     'base-g-19-sabeol-veteran': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-26-gampyeong-gaetbeol': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-27-maek-maekdol': { cells: 20, base: [0, 1], hold: 2.4 },
@@ -1766,30 +1766,30 @@ export const HAEBI_IDLE = {
     tahae: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     // 형 12-24 「아로·노을 서기와 공격 그림이 안 맞는다」: 덧 띠(다른 옷·다른 몸 비율)의 공격·버릇·맞음 칸을 쓰지 않고 본 띠 칸으로 · 돌개는 찌르기 차례(허리 겨눔 12 → 내지름 14·15)
     // 12-24 같은 까닭으로 59 띠 더: 서기와 다른 옷·몸으로 그려진 덧 띠의 공격·맞음·버릇·일어남·쓰러짐을 계획에서 빼 본 띠 칸(공격 12~17 · 맞음 18 · 쓰러짐 18→19)으로 돌림 — 눈으로 본 표는 tools/out/hero44/table.md · 덧 띠 그림은 그대로 둠(다시 그리면 계획에 되살린다)
-    'base-g-17-saro-isageum': { cells: 20, base: [0, 1], hold: 2.4 },
-    'base-g-09-farmer-conscript': { cells: 20, base: [0, 1], hold: 2.2, attack: { cells: [12, 14, 15, 14, 17], times: [.12, .05, .12, .08, .12], hit: 2 } },
+    'base-g-17-saro-isageum': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-g-09-farmer-conscript': { cells: 28, base: [0, 1], hold: 2.2, attack: { cells: [12, 14, 15, 14, 17], times: [.12, .05, .12, .08, .12], hit: 2 }, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     'base-g-22-ungcheon-gomnae': { cells: 20, base: [0, 1], hold: 2.4 },
     'base-g-68-baekje-onnuri': { cells: 20, base: [0, 1], hold: 2.4 },
     'base-g-53-baekje-haeru': { cells: 20, base: [0, 1], hold: 2.4 },
     'base-g-68-mujin-bitgoeul': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-41-goja-bau': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     mari: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    'base-g-57-bihwa-neup': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-g-57-bihwa-neup': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     'base-g-03-sea-trader': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [12, 13, 14, 15, 16, 17], times: [.09, .13, .14, .1, .09, .1], hit: 2 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-23-sangdang-soedal': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-05-mahan-chieftain': { cells: 20, base: [0, 1], hold: 2.4 },
     'base-g-32-uga-sodu': { cells: 20, base: [0, 1], hold: 2.4 },
     'base-g-47-guga-sanyanggae': { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], hurt: [26, 27], rise: [28, 29] },
     'base-g-52-tamna-oreum': { cells: 20, base: [0, 1], hold: 2.4 },
-    'base-g-08-veteran': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-g-08-veteran': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     // 12-01 남장수 덧 띠만(본 띠는 옛 그림 그대로 · tools/out/male-base/rb/xs-bake.py) — 덧 띠 칸 폭은 그림 폭 ÷ 칸 수라 본 띠 칸 폭과 달라도 된다(strip-geom.ts)
     eureum: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     keundol: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     geumbawi: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
-    'base-g-61-heomcheuk-bawi': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-g-61-heomcheuk-bawi': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     'base-g-15-shaman-man': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-g-62-beonye-hanul': { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], hurt: [26, 27], rise: [28, 29] },
-    'base-g-84-wander-seoneul': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-g-84-wander-seoneul': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     hyeokgeose: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     hogong: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     sobeol: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
@@ -1800,24 +1800,24 @@ export const HAEBI_IDLE = {
     haebi: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28],
       attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     areum: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    maehwa: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
+    maehwa: { cells: 37, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], quirk: [31, 32, 33, 34], quirkTimes: [.3, .32, .4, .28], rise: [35, 36], xGeom: { h: 224, root: 132, foot: 207 } },
     'base-w-31-dabeol-dalbit': { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .42, .3, .25], hurt: [26, 27], rise: [28, 29] },
-    'base-w-13-young-archer': { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25] },
-    'base-w-10-pirate-captain': { cells: 20, base: [0, 1], hold: 2.4 },
-    'base-w-17-mahan-pearl-diver': { cells: 20, base: [0, 1], hold: 2.4 },
-    'base-w-06-buyeo-huntress': { cells: 20, base: [0, 1], hold: 2.4 },
-    'base-w-64-miri-dallae': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-w-13-young-archer': { cells: 32, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], rise: [30, 31] },
+    'base-w-10-pirate-captain': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-w-17-mahan-pearl-diver': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-w-06-buyeo-huntress': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-w-64-miri-dallae': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     ara: { cells: 38, base: [0, 3], hold: 2.4, blink: 1, fall: [18, 20, 21, 19], quirk: [37, 22, 23, 24, 25, 37], quirkTimes: [.07, .24, .32, .4, .22, .05], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 120, foot: 216 } },
     bdanbi: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    'base-w-22-dongye-tiger-huntress': { cells: 20, base: [0, 1], hold: 2.4 },
-    noeul: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], xGeom: { h: 224, root: 132, foot: 207 } },
+    'base-w-22-dongye-tiger-huntress': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    noeul: { cells: 37, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], quirk: [31, 32, 33, 34], quirkTimes: [.3, .32, .4, .28], rise: [35, 36], xGeom: { h: 224, root: 132, foot: 207 } },
     sagong: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     sinneoul: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     heo: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    'base-w-08-mahan-warrior': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-w-08-mahan-warrior': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     'base-w-23-usisan-whale-queen': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    'base-w-26-iseo-tomboy-general': { cells: 20, base: [0, 1], hold: 2.4 },
-    'base-w-72-eumjeup-beol': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-w-26-iseo-tomboy-general': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-w-72-eumjeup-beol': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     tneoul: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     odi: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-w-76-gampyeong-baetsagong': { cells: 20, base: [0, 1], hold: 2.4 },
@@ -1827,7 +1827,7 @@ export const HAEBI_IDLE = {
     'base-w-56-dongokjeo-sogeum': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     budeul: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [12, 13, 14, 15, 16, 17], times: [.09, .11, .08, .14, .1, .12], hit: 2 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-w-53-hwanna-gabi': { cells: 20, base: [0, 1], hold: 2.4 },
-    'base-w-18-jinhan-salt-widow': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-w-18-jinhan-salt-widow': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     beombal: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     irang: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.08, .09, .09, .05, .15, .08, .09, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     sogeumbi: { cells: 34, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], attack: { cells: [22, 23, 24, 25, 26, 27, 28, 29], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [30, 31], rise: [32, 33], xGeom: { h: 224, root: 92, foot: 216 } },
@@ -1854,11 +1854,11 @@ export const HAEBI_IDLE = {
     bakdal: { cells: 26, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], hurt: [22, 23], rise: [24, 25] },
     darae: { cells: 30, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .42, .25], hurt: [26, 27], rise: [28, 29] },
     sori: { cells: 38, base: [0, 1], hold: 1.2, blink: 2, quirk: [30, 31, 32, 33], quirkTimes: [.22, .24, .52, .28], fall: [18, 20, 21, 19], attack: { cells: [22, 23, 24, 25, 26, 27, 28, 29], times: [.09, .08, .075, .035, .09, .09, .12, .22], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    'base-w-12-court-dancer': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-w-12-court-dancer': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     hwalmi: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     gaennae: { cells: 31, base: [0, 1], hold: 1.2, blink: 2, breath: [1, 3], fall: [20, 21, 22, 23], attack: { cells: [24, 25, 26, 27, 28], times: [0.15, 0.08, 0.07, 0.1, 0.18], hit: 2 }, hurt: [29, 30], xGeom: { h: 224, root: 132, foot: 207 } },
     dokmudeom: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .12, .12, .08, .08, .12], hit: 3 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    'base-w-14-feast-spy': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-w-14-feast-spy': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     'base-w-25-bihwa-priestess': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .3, .25], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     sincheongan: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.28, .3, .3, .25], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-w-40-mujin-munui': { cells: 38, base: [0, 1], hold: 2.4, hurt: [34, 35], xGeom: { h: 224, root: 92, foot: 216 } },
@@ -1866,13 +1866,13 @@ export const HAEBI_IDLE = {
     yucheongan: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-w-02-goguryeo-lady': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     gaon: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    'base-w-24-apdok-queen': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], xGeom: { h: 224, root: 92, foot: 216 } },
-    'base-w-61-iseo-sinae': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], xGeom: { h: 224, root: 92, foot: 216 } },
+    'base-w-24-apdok-queen': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-w-61-iseo-sinae': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     goeun: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .30, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    'base-w-05-baekje-queen': { cells: 20, base: [0, 1], hold: 2.4 },
+    'base-w-05-baekje-queen': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
     mdallae: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [12, 13, 14, 15, 16, 17], times: [.09, .11, .08, .14, .1, .12], hit: 2 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     nuri: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
-    'base-w-75-daegaya-soemoe': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, xGeom: { h: 224, root: 92, foot: 216 } },
+    'base-w-75-daegaya-soemoe': { cells: 44, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, quirk: [38, 39, 40, 41], quirkTimes: [.3, .32, .4, .28], rise: [42, 43], xGeom: { h: 224, root: 92, foot: 216 } },
     soebi: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'base-w-38-sangdang-bulmae': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     gom: { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
@@ -2006,6 +2006,18 @@ export const HAEBI_IDLE = {
     'aw1-base-g-03-sea-trader': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [12, 13, 14, 15, 16, 17], times: [.09, .13, .14, .1, .09, .1], hit: 2 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'aw1-base-g-22-ungcheon-gomnae': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
     'aw1-base-g-23-sangdang-soedal': { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], attack: { cells: [26, 27, 28, 29, 30, 31, 32, 33], times: [.09, .08, .11, .05, .15, .07, .08, .12], hit: 4 }, hurt: [34, 35], rise: [36, 37], xGeom: { h: 224, root: 92, foot: 216 } },
+    'base-g-85-wander-ure': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-g-12-silla-youth': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-g-07-drunk-warrior': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    geota: { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-g-18-daegaya-king': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    soebo: { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-w-21-baekje-court-dancer': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-g-93-jomun-solgae': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-g-36-gammun-gamdol': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-g-38-chopal-palmae': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-g-01-master-smith': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
+    'base-g-45-dabeol-deulgae': { cells: 28, base: [0, 1], hold: 2.4, fall: [18, 20, 21, 19], quirk: [22, 23, 24, 25], quirkTimes: [.3, .32, .4, .28], rise: [26, 27] },
   },
 } as const
 export const HAEBI_ANIM = {
@@ -4922,12 +4934,16 @@ export const SPEC = {
     impactDustFront: k(14, 0, 80, 2, '들이받는 순간 터지는 흙먼지 알 수 (앞줄 돌격)'), /*vfx*/
     reliefStep: k(240, 60, 500, 10, '높낮이 층: 높이(0~1000)를 이만큼마다 한 층으로 끊어 그린다 (3층째 문턱 720 = 판정의 높은 터)'), /*vfx*/
     reliefFaceCells: k(1.3, 0, 3, 0.05, '높낮이 층: 한 층의 벼랑 면 높이 (화면 아래쪽으로 선다)', '칸'), /*vfx*/
-    reliefFaceAlpha: k(215, 0, 255, 5, '높낮이 층: 벼랑 면의 불투명도 (0~255)'), /*vfx*/
+    reliefFaceAlpha: k(240, 0, 255, 5, '높낮이 층: 벼랑 면의 불투명도 (0~255)'), /*vfx*/
     reliefTierLightAlpha: k(34, 0, 120, 2, '높낮이 층: 한 층 오를 때마다 땅에 더 얹는 밝은 빛 (0~255)'), /*vfx*/
     reliefLowDarkAlpha: k(34, 0, 120, 2, '높낮이 층: 맨 아래 층(낮은 땅)에 얹는 어두운 빛 (0~255)'), /*vfx*/
     reliefShadePermille: k(450, 0, 1000, 50, '높낮이 층: 옛 비탈 그늘(부드러운 빛)의 세기 — 층과 같이 쓰면 구름 그림자처럼 보여 줄였다 (천분율)'), /*vfx*/
-    reliefRimAlpha: k(190, 0, 255, 5, '높낮이 층: 벼랑 머리의 밝은 테 (0~255)'), /*vfx*/
-    reliefEdgeAlpha: k(110, 0, 255, 5, '높낮이 층: 옆·위 가장자리의 어두운 줄 (0~255)'), /*vfx*/
+    reliefRimAlpha: k(105, 0, 255, 5, '높낮이 층: 벼랑 머리 풀의 밝은 테 (0~255)'), /*vfx*/
+    reliefFootCells: k(.7, .1, 3, 0.05, '높낮이 층: 벼랑 발치 그늘이 드리우는 길이', '칸'), /*vfx*/
+    reliefFootAlpha: k(120, 0, 255, 5, '높낮이 층: 벼랑 발치 그늘의 진하기 (0~255)'), /*vfx*/
+    reliefEdgeAlpha: k(110, 0, 255, 5, '높낮이 층: 옆 가장자리 흙 둔덕의 진하기 (0~255)'), /*vfx*/
+    reliefBankCells: k(1.1, 0.25, 3, 0.05, '높낮이 층: 옆 가장자리 흙 둔덕의 너비 (낮은 쪽으로 옅어진다)', '칸'), /*vfx*/
+    reliefWanderCells: k(1.6, 0, 4, 0.1, '높낮이 층: 층을 가르는 금이 비탈을 따라 구불거리는 폭 (0 이면 자로 그은 듯 곧다 · 12-26 세로 막대처럼 보이던 것)', '칸'), /*vfx*/
     dustAlphaPct: k(20, 0, 100, 1, '흙먼지 알의 가장 옅은 불투명도 (사라지기 직전 · 옛 15: 땅 빛과 같아 안 보였다 12-21)', '%'), /*vfx*/
     dustAlphaStepPct: k(16, 0, 50, 1, '흙먼지 알이 갓 났을 때 더 짙은 몫 (두 단계 · 옛 12)', '%'), /*vfx*/
     runDustHorseSharePct: k(35, 0, 100, 5, '달리는 기병의 흙먼지 꼬리: runDustMs 마다 말 그림의 이 몫이 한 알씩 낸다', '%'), /*vfx*/
@@ -5035,7 +5051,9 @@ export const SPEC = {
     squadDiscSelAlphaPct: k(35, 0, 80, 5, '고른 부대 발밑 원판 진하기 (2px 테를 두른다)', '%'), /*vfx*/
     squadDiscRingPx: k(2, 1, 5, 0.5, '고른 부대 원판 테 굵기 (화면)', 'px'), /*vfx*/
     squadDiscPadCells: k(0.7, 0, 3, 0.1, '부대 원판이 병사들 둘레보다 넓은 몫', '칸'), /*vfx*/
-    uniformDyePct: k(35, 0, 100, 5, '병사 옷의 편 색 물들임 몫 (나머지는 무명 바탕색 · 편은 원판·깃발로 읽는다)', '%'), /*vfx*/
+    uniformDyePct: k(60, 0, 100, 5, '병사 옷의 편 색 물들임 몫 (나머지는 무명 바탕색 · 100 은 몸이 색 막대로, 35 는 두 편이 같은 잿빛으로 읽혔다 · 12-26 비평 23)', '%'), /*vfx*/
+    uniformClothLuma: k(96, 40, 200, 2, '바탕 그림 옷의 밝기 (이보다 밝은 나라 빛은 옷을 그만큼 밝게)'), /*vfx*/
+    uniformLiftPct: k(45, 0, 100, 5, '나라 빛의 밝기를 옷에 옮기는 몫 (0 = 바탕 그림 밝기 그대로)', '%'), /*vfx*/
     flagPolePx: k(28, 12, 60, 1, '부대 깃 장대 길이의 화면 하한', 'px'), /*vfx*/
     flagClothWPx: k(14, 8, 40, 1, '부대 깃 천 가로의 화면 하한', 'px'), /*vfx*/
     flagClothHPx: k(18, 6, 40, 1, '부대 깃 천 세로의 화면 하한', 'px'), /*vfx*/

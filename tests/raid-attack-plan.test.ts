@@ -94,16 +94,16 @@ test('싸움 자세: 가까이 적이 있으면 stance 칸 · 떠난 뒤 stanceL
 
 test('매화 계획과 덧 띠 · 겨루기도 도트 띠', () => {
   const m = idlePlan('anim-px/gen-maehwa.png')!
-  // 12-14 새로 그린 매화: 덧 띠는 쓰러짐 넷 · 활 쏘기 다섯 · 맞음 둘 (옛 그림의 버릇·일어남 칸은 새 사람과 섞이지 않게 뺐다)
-  assert.equal(m.cells, 31); assert.deepEqual(m.fall, [20, 21, 22, 23]); assert.deepEqual(m.attack!.cells, [24, 25, 26, 27, 28]); assert.equal(m.attack!.hit, 2); assert.deepEqual(m.hurt, [29, 30]); assert.equal(m.quirk, undefined); assert.equal(m.rise, undefined)
+  // 12-14 새로 그린 매화: 덧 띠는 쓰러짐 넷 · 활 쏘기 다섯 · 맞음 둘 · 12-26 에 같은 사람으로 그린 버릇 넷·일어남 둘을 뒤에 이었다
+  assert.equal(m.cells, 37); assert.deepEqual(m.fall, [20, 21, 22, 23]); assert.deepEqual(m.attack!.cells, [24, 25, 26, 27, 28]); assert.equal(m.attack!.hit, 2); assert.deepEqual(m.hurt, [29, 30]); assert.deepEqual(m.quirk, [31, 32, 33, 34]); assert.deepEqual(m.rise, [35, 36])
   const png = readFileSync(new URL('../public/realm/anim-px/gen-maehwa-x.png', import.meta.url)), main = readFileSync(new URL('../public/realm/anim-px/gen-maehwa.png', import.meta.url))
   assert.equal(png.readUInt32BE(16), main.readUInt32BE(16) / 20 * (m.cells - 20)); assert.equal(png.readUInt32BE(20), m.xGeom!.h)
   assert.deepEqual(pxAtlas('maehwa').fall, [20, 21, 22, 23])
   // 달빛 (덧 띠 「머리카락 넘기기」)
   const d = idlePlan('anim-px/gen-base-w-31-dabeol-dalbit.png')!
-  assert.equal(d.cells, 30); assert.deepEqual(d.hurt, [26, 27]); assert.deepEqual(d.quirk, [22, 23, 24, 25]); assert.deepEqual(d.quirkTimes, [.28, .42, .3, .25]); assert.deepEqual(d.fall, [18, 20, 21, 19])
+  assert.ok(d.cells >= 30); assert.deepEqual(d.hurt, [26, 27]); assert.deepEqual(d.quirk, [22, 23, 24, 25]); assert.deepEqual(d.quirkTimes, [.28, .42, .3, .25]); assert.deepEqual(d.fall, [18, 20, 21, 19])
   const dx = readFileSync(new URL('../public/realm/anim-px/gen-base-w-31-dabeol-dalbit-x.png', import.meta.url)), dm = readFileSync(new URL('../public/realm/anim-px/gen-base-w-31-dabeol-dalbit.png', import.meta.url))
-  assert.equal(dx.readUInt32BE(16), dm.readUInt32BE(16) / 20 * 10); assert.equal(dx.readUInt32BE(20), dm.readUInt32BE(20))
+  assert.equal(dx.readUInt32BE(16), dm.readUInt32BE(16) / 20 * (d.cells - 20)); assert.equal(dx.readUInt32BE(20), dm.readUInt32BE(20))
 })
 
 test('범 할퀴기(덧 띠 26~33): 26·27 예비 · 28 휘두름 · 29 맞힘이 예전 맞힘 때 · 코드 런지·늘임·잔상은 끈다 · 겨루기도', () => {

@@ -7,7 +7,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { againstBaseline, cellOf, checkSameBody, checkVictory, checkWeaponOrder, measureCell, raidHeroes, sameBodyRows, usedCells, victoryRows, LIMIT, type Issue } from '../tools/hero-consistency-lint.ts'
+import { againstBaseline, cellOf, checkSameBody, inStripDir, checkVictory, checkWeaponOrder, measureCell, raidHeroes, sameBodyRows, usedCells, victoryRows, LIMIT, type Issue } from '../tools/hero-consistency-lint.ts'
 import { HAEBI_ANIM, HAEBI_IDLE } from '../src/tune/params.ts'
 import { attackRole } from '../src/raid/hero-motion.ts'
 import { skillBodySource, skillStripFrame } from '../src/raid/haebi-view.ts'
@@ -21,7 +21,8 @@ const OLD_ARO: IdlePlan = { cells: 38, base: [0, 1], hold: 2.4, fall: [18, 20, 2
 const OLD_DOLGAE: IdlePlan = { cells: 20, base: [0, 1], hold: 2.2 }
 
 test('R1 같은 몸: 옷이 다른 덧 띠로 공격하던 옛 아로 계획이 걸리고 지금 계획은 안 걸린다', () => {
-  const old = checkSameBody(ARO, OLD_ARO, 'sword')
+  // 옛 덧 띠(옷이 다른 그림)는 12-26 에 새로 그린 띠로 바뀌어 증거를 tests/fixtures/old-aro 에 남겼다
+  const old = inStripDir('tests/fixtures/old-aro/', () => checkSameBody(ARO, OLD_ARO, 'sword'))
   assert.ok(old.some(i => i.what === '공격 옷 색' && i.value < LIMIT.cloth), `옛 아로 공격: ${JSON.stringify(old)}`)
   assert.ok(old.some(i => i.what === '맞음 옷 색'), '옛 아로 맞음')
   assert.deepEqual(checkSameBody(ARO, plans[ARO] ?? null, 'sword'), [], '지금 아로')
