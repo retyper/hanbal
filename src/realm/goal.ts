@@ -7,11 +7,11 @@
  *  - 길은 길 계절이 가장 짧은 것 (막힌 길은 더 걸리는 만큼). 같으면 고을 id 순 — 결정론 (A1).
  *  - 길이 끊기면(지날 땅을 잃었다) 갈 곳을 지운다. 그 계절에 이 군대에 다른 명령이 있으면 그 명령이 먼저다.
  */
-import { friendly } from './diplomacy.ts'
+import { friendly, relationOf } from './diplomacy.ts'
 import { blockedWhy } from './calendar.ts'
 import { marchTurns, packMonths } from './season.ts'
 import { P } from '../tune/params.ts'
-import type { Order, Realm } from './types.ts'
+import type { Order, Realm, ReportLine } from './types.ts'
 
 /** 닿을 수 있는 곳마다 — 걸리는 계절 · 첫 걸음의 길 · 걸음 수 */
 export interface Reach {
@@ -95,29 +95,37 @@ function ordered(orders: readonly Order[], army: string): boolean {
 /**
  * 계절 처음 — 갈 곳 명령을 싣고(goal), 갈 곳이 있는 군대의 이번 걸음을 명령으로 낸다.
  * 갈 곳 없이 직접 보낸 군대는 갈 곳을 지운다(마음을 바꿨다). 닿았거나 길이 끊긴 군대도 지운다.
+ * 가는 사이 갈 곳이 싸우지 않는 다른 나라 땅이 됐으면 걸음을 멈추고 알린다 — 걸음마다 새 명령이라 말없이 그 나라를 치게 됐다 (비평 12-26 #10).
  */
-export function goalSteps(r: Realm, orders: readonly Order[]): Order[] {
+export function goalSteps(r: Realm, orders: readonly Order[], lines?: ReportLine[]): Order[] {
+  const drop = (a: { goal?: string; goalAim?: string | null; rally?: true }): void => { delete a.goal; delete a.goalAim; delete a.rally }
   const set = new Set<string>()
   for (const o of orders) {
     if (o.kind !== 'goal') continue
     const a = r.armies[o.army]
     if (a === undefined) continue
     set.add(a.id)
-    if (o.node === null || o.node === a.at || r.nodes[o.node] === undefined) { delete a.goal; delete a.rally }
-    else { a.goal = o.node; if (o.rally === true) a.rally = true; else delete a.rally }
+    if (o.node === null || o.node === a.at || r.nodes[o.node] === undefined) drop(a)
+    else { a.goalAim = r.nodes[o.node]!.owner; a.goal = o.node; if (o.rally === true) a.rally = true; else delete a.rally }
   }
   const out: Order[] = []
   for (const a of Object.values(r.armies).sort((x, y) => (x.id < y.id ? -1 : 1))) {
-    if (a.goal === undefined) { delete a.rally; continue }
-    if (a.goal === a.at) { delete a.goal; delete a.rally; continue }
+    if (a.goal === undefined) { delete a.rally; delete a.goalAim; continue }
+    if (a.goal === a.at) { drop(a); continue }
     if (ordered(orders, a.id)) {
       // 이번 계절 직접 보냈다 — 갈 곳 명령을 같이 냈으면(첫 걸음) 그대로, 아니면 마음을 바꾼 것
-      if (!set.has(a.id)) { delete a.goal; delete a.rally }
+      if (!set.has(a.id)) drop(a)
       continue
     }
     if (a.march !== null) continue
+    const now = r.nodes[a.goal]?.owner ?? null
+    if (a.goalAim !== undefined && now !== null && now !== a.goalAim && now !== a.faction && relationOf(r, a.faction, now).state !== 'war') {
+      lines?.push({ kind: 'recall', faction: a.faction, army: a.id, node: a.goal, owner: now, why: 'halt' })
+      drop(a)
+      continue
+    }
     const step = goalReach(r, a.faction, a.at).get(a.goal)
-    if (step === undefined) { delete a.goal; delete a.rally; continue }
+    if (step === undefined) { drop(a); continue }
     out.push({ kind: 'march', army: a.id, edge: step.edge, ambush: false })
   }
   return out

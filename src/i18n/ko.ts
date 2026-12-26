@@ -1037,6 +1037,7 @@ export const ko = {
   'hero.dropPost': '이번 {turn} 자리를 내려놓는다',
   'hero.hasMate': '짝이 있다',
   'hero.noMate': '짝이 될 장수가 없다',
+  'hero.noneMet': '아직 만난 나라가 없다: 군대를 보내 이웃을 찾는다',
   'hero.rulerStays': '군주는 나라를 비울 수 없다',
   'hero.handLocked': '사신·공작에 나간 장수',
   'hero.noPost': '맡을 고을이 없다',

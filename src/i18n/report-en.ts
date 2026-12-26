@@ -485,6 +485,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       if (line.faction === viewer) {
         const a = A(line.army)
         if (line.why === 'order') return `${capEn(a)}, bound for ${N(line.node)}, is turning back to the town it left.`
+        if (line.owner !== undefined && line.why === 'halt') return `${N(line.node)} fell to ${F(line.owner)} while our army was on the way. We are not at war with them, so ${a} has halted.`
         if (line.owner !== undefined) return `${N(line.node)} fell to ${F(line.owner)} while our army was on the way. We are not at war with them, so ${a} is turning back.`
         return `We made a pact, so ${a}, bound for ${N(line.node)}, is turning back.`
       }

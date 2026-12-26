@@ -4000,7 +4000,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       // 바다도적 막기 — 쏜 뒤에는 그 결과(막은 물결 수)를 그대로 보이고, 다른 답은 잠긴다 (SNIPE §0-9)
       const held = cardHeld[`card:${c.season}`]
       const heldFor = grand ? (held !== undefined && pick === i ? held : undefined) : i === 1 ? held : undefined
-      const pv = cardPreview(r, c, i === 2 ? 2 : i === 0 ? 0 : 1, left(), heldFor, cardPerfect[`card:${c.season}`] === true)
+      const pv = cardPreview(r, c, i === 2 ? 2 : i === 0 ? 0 : 1, left(), heldFor, cardPerfect[`card:${c.season}`] === true, r.stock[me()])
       let fx = ''
       if (pv !== null) {
         const sure = fxHtml(r, pv.sure)
@@ -5386,6 +5386,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (x.spouse !== undefined || realm!.heroes[x.id]?.spouse !== undefined) return tr('hero.hasMate')
       return wedHtml(r, x) === '' ? tr('hero.noMate') : null
     }
+    // 만난 나라가 없으면 사신·공작을 보낼 곳이 없다 — 켜진 단추가 빈 외교 탭으로 데려갔다 (비평 12-26 #15)
+    if ((job === 'envoy' || job === 'plot') && !Object.keys(r.factions).some((f) => f !== me() && met(r, me(), f))) return tr('hero.noneMet')
     // 장군은 군대를 떠나지 않는다 — 사신·자객으로 못 간다 (엔진 canEscort·plotAgents 와 같게 · 형 10-25: "군사를 맡은 장군은 사신으로 못 보내야")
     if ((job === 'envoy' || job === 'plot') && Object.values(r.armies).some((a) => a.hero === x.id)) return tr('dip.leadsArmy')
     // 원정 칸이 제 사정(길 양식·한꺼번에 몇)을 말한다 · 군주는 못 간다 (expBlock) — 맨 앞에 골라 두면 빈 칸이 뜬다

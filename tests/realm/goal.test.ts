@@ -10,7 +10,9 @@ import assert from 'node:assert/strict'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { startMahan } from '../../src/realm/data/regions/mahan.ts'
+import { startYeongnam } from '../../src/realm/data/regions/yeongnam.ts'
 import { goalReach } from '../../src/realm/goal.ts'
+import { relationOf } from '../../src/realm/diplomacy.ts'
 import { advance } from '../../src/realm/season.ts'
 import type { Army, Order, Realm } from '../../src/realm/types.ts'
 
@@ -113,5 +115,64 @@ describe('먼 곳으로 — 갈 곳', () => {
     const x = [...goalReach(r, r.player, a.at).entries()]
     const y = [...goalReach(r, r.player, a.at).entries()]
     assert.deepEqual(x, y)
+  })
+})
+
+describe('먼 곳으로 — 가는 사이 주인이 바뀐 갈 곳 (비평 12-26 #10)', () => {
+  /** 두 걸음 넘게 떨어진 주인 없는 땅과, 우리와 싸우지 않는 다른 나라 */
+  function setup(): { r: Realm; a: Army; to: string; other: string } | null {
+    // 영남 판의 고자·구야 — 두세 걸음 밖에 주인 없는 땅이 있고 이웃 나라와는 싸우지 않는 사이로 시작한다 (비평이 본 판)
+    for (const [seed, who] of [[1, 'goja'], [1, 'guya'], [2, 'goja'], [2, 'guya']] as const) {
+      const r = startYeongnam(seed, who)
+      const a = mine(r)
+      const reach = goalReach(r, r.player, a.at)
+      const to = [...reach.entries()].filter(([id, x]) => x.hops >= 2 && r.nodes[id]!.owner === null && r.nodes[id]!.kind !== 'sodo').sort((x, y) => (x[0] < y[0] ? -1 : 1))[0]?.[0]
+      const other = Object.keys(r.factions).sort().find((f) => f !== r.player && relationOf(r, r.player, f).state === 'neutral')
+      if (to !== undefined && other !== undefined) return { r, a, to, other }
+    }
+    return null
+  }
+
+  it('싸우지 않는 나라 땅이 되면 걸음을 멈추고 알린다 · 전쟁은 나지 않는다', () => {
+    const s = setup()
+    assert.ok(s !== null, '주인 없는 먼 땅이 있는 시드가 없다')
+    let { r } = s
+    const { a, to, other } = s
+    const first = goalReach(r, r.player, a.at).get(to)!
+    let out = advance(r, [{ kind: 'march', army: a.id, edge: first.edge, ambush: false }, { kind: 'goal', army: a.id, node: to }])
+    r = out.next
+    assert.equal(r.armies[a.id]?.goal, to)
+    assert.equal(r.armies[a.id]?.goalAim, null)
+    // 가는 사이 그 땅을 다른 나라가 차지했다
+    r.nodes[to]!.owner = other
+    let halted = false
+    for (let i = 0; i < 12 && r.armies[a.id]?.goal !== undefined; i++) {
+      out = advance(r, [])
+      r = out.next
+      if (out.report.lines.some((l) => l.kind === 'recall' && l.army === a.id && l.why === 'halt' && l.owner === other && l.node === to)) halted = true
+      r.nodes[to]!.owner = other
+    }
+    const b = r.armies[a.id]
+    assert.ok(b !== undefined)
+    assert.ok(halted, '멈췄다는 보고가 있어야 한다')
+    assert.equal(b.goal, undefined)
+    assert.equal(b.goalAim, undefined)
+    assert.notEqual(b.at, to)
+    assert.notEqual(b.march?.to, to)
+  })
+
+  it('주인이 그대로면 멈추지 않는다', () => {
+    const s = setup()
+    assert.ok(s !== null)
+    let { r } = s
+    const { a, to } = s
+    const first = goalReach(r, r.player, a.at).get(to)!
+    let out = advance(r, [{ kind: 'march', army: a.id, edge: first.edge, ambush: false }, { kind: 'goal', army: a.id, node: to }])
+    r = out.next
+    for (let i = 0; i < 4; i++) {
+      out = advance(r, [])
+      r = out.next
+      assert.ok(!out.report.lines.some((l) => l.kind === 'recall' && l.army === a.id && l.why === 'halt'))
+    }
   })
 })

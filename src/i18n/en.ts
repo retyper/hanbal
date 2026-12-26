@@ -1023,6 +1023,7 @@ export const en: Partial<Record<Key, string>> = {
   'hero.dropPost': 'Drops the post this {turn}',
   'hero.hasMate': 'Already has a partner',
   'hero.noMate': 'No hero to pair with',
+  'hero.noneMet': 'No nation met yet: send an army to find neighbors',
   'hero.rulerStays': 'The ruler cannot leave the nation',
   'hero.handLocked': 'Carrying an envoy or scheme',
   'hero.noPost': 'No town to take',

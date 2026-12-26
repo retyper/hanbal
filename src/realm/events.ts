@@ -386,14 +386,16 @@ export function pirateMission(r: Realm, c: Card): { seed: number; mu: number; wa
  * 이 답을 고르면 무엇이 되나 — 화면은 이것을 아이콘·숫자로, 엔진은 이것을 그대로 건다 (어긋날 수 없게 한 셈).
  * have — 카드가 걸릴 때의 창고 (화면은 이번 계절 명령을 뺀 남은 것을 넘긴다 · 카드는 명령 뒤에 걸린다)
  */
-export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonly grain: number; readonly iron: number }, held?: number, perfect?: boolean): CardPlan | null {
+export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonly grain: number; readonly iron: number }, held?: number, perfect?: boolean, base?: { readonly grain: number; readonly iron: number }): CardPlan | null {
   const f = r.player
   if (f === undefined) return null
   const R = P.realm
   const st = have ?? r.stock[f] ?? { grain: 0, iron: 0 }
-  const cost = (share: number): number => -Math.min(st.grain, grainCost(r, st.grain, share))
+  // 몫의 바탕은 달 처음의 곳간(base) — 카드를 본 뒤 다른 명령으로 곳간이 움직여도 적힌 값 그대로 나간다. 낼 수 있는 만큼만(st) (비평 12-26 #11 「74 라더니 85」)
+  const b0 = base ?? st
+  const cost = (share: number): number => -Math.min(st.grain, grainCost(r, b0.grain, share))
   // 들어오는 몫은 나라 크기만큼 바닥이 오른다 — 창고가 비어 있어도 큰 나라에 푼돈이 오지 않게 (형 12-25 「누구 코에 붙임」)
-  const earn = (share: number): number => Math.max(grainCost(r, st.grain, share), Math.round(R.cardGainMin * realmScale(r, f)))
+  const earn = (share: number): number => Math.max(grainCost(r, b0.grain, share), Math.round(R.cardGainMin * realmScale(r, f)))
   const hurt = (nodes: readonly string[], share: number): Array<readonly [string, number]> =>
     nodes.flatMap((id) => (r.nodes[id] !== undefined ? [[id, Math.round(r.nodes[id]!.hh * share)] as const] : []))
   const cheer: CardFx = { morale: R.cardMorale, bond: R.cardBond }
@@ -458,7 +460,7 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
     }
     case 'waship':
       if (pick === 0) {
-        const n = Math.min(Math.floor(st.iron), Math.max(R.cardIronSellMin, Math.round(st.iron * R.cardIronSellShare)))
+        const n = Math.min(Math.floor(st.iron), Math.max(R.cardIronSellMin, Math.round(b0.iron * R.cardIronSellShare)))
         return { sure: { iron: -n, grain: n * R.cardIronSell } }
       } else {
         const g = -cost(R.cardIronBuyShare)
@@ -470,7 +472,7 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
     case 'raidAgain': {
       // 길값을 준 무리가 다시 왔다: 두 배를 부른다 (지난 가을걷이의 echoAgainCap 까지) · 막으면 처음 준 곡식을 되찾는다
       const paid = c.paid ?? 0
-      const ask = Math.max(R.cardGrainMin, paid, Math.min(Math.round(paid * R.echoAgainMul), Math.round(grainRuler(r, st.grain) * R.echoAgainCap)))
+      const ask = Math.max(R.cardGrainMin, paid, Math.min(Math.round(paid * R.echoAgainMul), Math.round(grainRuler(r, b0.grain) * R.echoAgainCap)))
       return raid({ grain: -Math.min(st.grain, ask) }, paid > 0 ? { grain: paid } : {})
     }
     case 'sodoBrother':
@@ -718,7 +720,7 @@ function applyFx(r: Realm, f: string, fx: CardFx, tally: { grain: number; iron: 
 }
 
 /** 1 — 이번 계절 카드의 답을 건다. 고르지 않았으면 cardFallback (첫째 · 망명자는 돌려보낸다 · 장수 다툼은 침묵) */
-export function resolveCard(r: Realm, orders: readonly Order[], lines: ReportLine[]): void {
+export function resolveCard(r: Realm, orders: readonly Order[], lines: ReportLine[], base?: { readonly grain: number; readonly iron: number }): void {
   const c = r.card
   const f = r.player
   if (c === undefined || c === null || f === undefined) return
@@ -735,7 +737,7 @@ export function resolveCard(r: Realm, orders: readonly Order[], lines: ReportLin
   const perfect = o?.perfect === true
   const held = o !== undefined && typeof o.held === 'number' && Number.isFinite(o.held) ? Math.max(0, Math.min(3, Math.floor(o.held))) : undefined
   if (held === undefined && cardPreview(r, c, pick)?.hand === true) pick = 2
-  const plan = cardPreview(r, c, pick, undefined, held, perfect)!
+  const plan = cardPreview(r, c, pick, undefined, held, perfect, base)!
   const tally = { grain: 0, iron: 0, hh: 0 }
   const armies = Object.values(r.armies).map(a => ({ army: a, morale: a.morale }))
   const favorBefore = Object.keys(r.factions).filter(o => o !== f).map(o => [o, favorOf(r, f, o)] as const)

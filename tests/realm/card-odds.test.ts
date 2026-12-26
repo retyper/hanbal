@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 
 import { roll } from '../../src/core/rng.ts'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
+import { advance } from '../../src/realm/season.ts'
 import { cardPreview, resolveCard } from '../../src/realm/events.ts'
 import { P } from '../../src/tune/params.ts'
 import type { Card, Realm, ReportLine } from '../../src/realm/types.ts'
@@ -108,5 +109,40 @@ describe('사건 카드 — 미리 본 수 = 실제로 걸린 수', () => {
     r.stock[r.player]!.grain = 4
     const pv = cardPreview(r, { kind: 'pirates', season: r.season, node: ourNode(r) }, 0)!
     assert.equal(pv.sure.grain, -4)
+  })
+})
+
+describe('사건 카드 — 적힌 값이 그 달 안에 바뀌지 않는다 (비평 12-26 #11 「74 라더니 85」)', () => {
+  it('가뭄 값을 본 뒤 같은 달에 곳간이 움직여도(다른 명령) 본 값 그대로 나간다', () => {
+    for (const pick of [0, 1] as const) {
+      for (let seed = 1; seed <= 8; seed++) {
+        let r = byeonhanMini(seed)
+        const f = r.player
+        r.stock[f]!.grain = 1480
+        const c: Card = { kind: 'drought', season: r.season, sev: 2 }
+        r.card = c
+        // 화면이 보이는 값 — 바탕은 달 처음 곳간
+        const seen = cardPreview(r, c, pick, undefined, undefined, undefined, r.stock[f])!.sure.grain!
+        assert.ok(seen < 0)
+        // 같은 달에 징병을 걸어 곳간이 줄었다
+        const node = ourNode(r)
+        const out = advance(r, [{ kind: 'draft', faction: f, node, unit: 'spear', n: 2 }, { kind: 'card', faction: f, pick }])
+        r = out.next
+        const line = out.report.lines.find((l): l is CardLine => l.kind === 'card')!
+        assert.ok(line !== undefined, `${seed} ${pick}: 카드 결과 줄`)
+        assert.equal(line.grain, seen, `${seed} ${pick}`)
+      }
+    }
+  })
+
+  it('곳간이 그 값보다 모자라면 있는 만큼만', () => {
+    const r = byeonhanMini(1)
+    const f = r.player
+    r.stock[f]!.grain = 1000
+    const c: Card = { kind: 'drought', season: r.season, sev: 2 }
+    const full = cardPreview(r, c, 0, undefined, undefined, undefined, r.stock[f])!.sure.grain!
+    const short = cardPreview(r, c, 0, { grain: 10, iron: 0 }, undefined, undefined, r.stock[f])!.sure.grain!
+    assert.ok(full < -10)
+    assert.equal(short, -10)
   })
 })

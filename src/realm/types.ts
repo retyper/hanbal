@@ -861,6 +861,8 @@ export interface Army {
   lent?: { readonly to: string; readonly node: string; readonly until: number; readonly arrived?: boolean }
   /** 먼 갈 곳 — 닿을 때까지 계절마다 한 걸음씩 저절로 간다 (goal.ts). 없으면 그냥 선다 */
   goal?: string
+  /** 갈 곳을 정할 때 그 고을의 주인 (null = 주인 없는 땅) — 가는 사이 싸우지 않는 나라 땅이 되면 멈춘다 (goal.ts · 비평 12-26 #10) */
+  goalAim?: string | null
   /** 집결로 가는 길 — 갈 곳에 닿으면 그 고을의 장수 없는 군대끼리 하나로 합친다 (season.rallyMerge · 형 11-11) */
   rally?: true
   /**
@@ -1420,7 +1422,7 @@ export type ReportLine =
   /** 화친·동맹을 맺어 상대 땅으로 가던 군대가 발길을 돌렸다 — `node` 는 가려던 고을 */
   /** 동맹·화친 땅에 약속 없이 머무는 우리 군대를 그 나라가 언짢아한다 (호감 −) */
   | { readonly kind: 'stationed'; readonly faction: string; readonly owner: string; readonly node: string }
-  | { readonly kind: 'recall'; readonly faction: string; readonly army: string; readonly node: string; /** 왜 돌아섰나 — 없으면 화친·동맹을 맺어서, owner 면 가는 사이 그 나라 땅이 돼서, why 'order' 면 회군 명령 */ readonly owner?: string; readonly why?: 'order' }
+  | { readonly kind: 'recall'; readonly faction: string; readonly army: string; readonly node: string; /** 왜 돌아섰나 — 없으면 화친·동맹을 맺어서, owner 면 가는 사이 그 나라 땅이 돼서, why 'order' 면 회군 명령 */ readonly owner?: string; readonly why?: 'order' | 'halt' }
   /** 함께 치자는 약속을 지켰나 저버렸나 — `from` 이 약속한 나라, `to` 가 약속받은 나라 */
   | { readonly kind: 'pledge'; readonly from: string; readonly to: string; readonly node: string; readonly kept: boolean }
   /** 군대를 빌려줬다 (`army` 가 `to` 의 `node` 를 지키러 간다) · 돌아갔다 (back) */

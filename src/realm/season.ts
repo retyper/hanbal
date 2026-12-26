@@ -602,6 +602,7 @@ function rallyMerge(r: Realm, lines: ReportLine[]): void {
     if (a.rally !== true || a.march !== null || a.goal !== a.at) continue
     spots.set(`${a.faction}|${a.at}`, { faction: a.faction, node: a.at })
     delete a.goal
+    delete a.goalAim
     delete a.rally
   }
   for (const { faction, node } of spots.values()) {
@@ -830,6 +831,8 @@ function revealAround(r: Realm, faction: string, node: string): void {
 }
 
 function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]): void {
+  // 사건 카드의 값은 달 처음 곳간이 바탕 — 화면이 보인 값 그대로 나가게 미리 적어 둔다 (events.cardPreview base)
+  const cardBase = r.player !== undefined && r.stock[r.player] !== undefined ? { grain: r.stock[r.player]!.grain, iron: r.stock[r.player]!.iron } : undefined
   const later: Array<Extract<Order, { kind: 'merge' }>> = []
   for (const o of orders) {
     if (o.kind === 'split') splitArmy(r, o, lines)
@@ -870,7 +873,7 @@ function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]
   for (const o of later) mergeArmy(r, o, lines)
   sendExpeditions(r, orders, lines) // 원정 — 장수 명령 뒤 (군대에서 빠진 장수도 보낼 수 있게)
   resolveCourt(r, orders, lines) // 조정 건의의 답 — 우리 다른 명령 뒤에 남은 곳간으로 (court.ts)
-  resolveCard(r, orders, lines) // 사건 카드의 답 — 가을걷이(7) 전에 (가뭄·풍년이 그해 배수를 건다)
+  resolveCard(r, orders, lines, cardBase) // 사건 카드의 답 — 가을걷이(7) 전에 (가뭄·풍년이 그해 배수를 건다)
 }
 
 /** 1 — 명령 확정: 나누기·모으기를 먼저 하고, 출정 명령을 군대에 싣는다. 막힌 길은 보고에 남기고 떠나지 않는다 */
@@ -893,7 +896,7 @@ function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]): v
   // 여섯 마을의 뜻(사로) — 이번 계절에 물은 나라: 같은 계절의 다른 군대도 그 나라로는 떠나지 않는다
   const asked = new Set<string>()
   // 먼 갈 곳이 있는 군대 — 이번 걸음을 명령으로 (goal.ts)
-  for (const o of [...orders, ...goalSteps(r, orders)]) {
+  for (const o of [...orders, ...goalSteps(r, orders, lines)]) {
     if (o.kind !== 'march') continue
     const a = r.armies[o.army]
     const ed = r.edges[o.edge]
