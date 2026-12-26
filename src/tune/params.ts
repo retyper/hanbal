@@ -5031,7 +5031,7 @@ export const SPEC = {
     soldierShadowAlphaPct: k(32, 0, 80, 2, '병사마다 발밑 검은 그림자 진하기 (모든 그림자를 한 경로로 먼저)', '%'), /*vfx*/
     soldierShadowWPermille: k(280, 100, 500, 10, '병사 그림자 가로 반지름 (병사 키의 천분율 · 그림 폭 × 0.8 쯤)'), /*vfx*/
     soldierShadowMinPx: k(1.6, 0.5, 4, 0.1, '병사 그림자 세로 반지름의 화면 하한 (멀리서도 3px 안팎으로 보이게)', 'px'), /*vfx*/
-    squadDiscAlphaPct: k(18, 0, 60, 2, '부대 발밑 편 색 원판 진하기', '%'), /*vfx*/
+    squadDiscAlphaPct: k(28, 0, 60, 2, '부대 발밑 편 색 원판 진하기 (12-26 18 → 28: 가까이 당기면 풀빛에 묻혀 두 편을 깃발로만 갈랐다 · 멀리서는 farBaseAlphaPct 가 더해진다)', '%'), /*vfx*/
     squadDiscSelAlphaPct: k(35, 0, 80, 5, '고른 부대 발밑 원판 진하기 (2px 테를 두른다)', '%'), /*vfx*/
     squadDiscRingPx: k(2, 1, 5, 0.5, '고른 부대 원판 테 굵기 (화면)', 'px'), /*vfx*/
     squadDiscPadCells: k(0.7, 0, 3, 0.1, '부대 원판이 병사들 둘레보다 넓은 몫', '칸'), /*vfx*/
