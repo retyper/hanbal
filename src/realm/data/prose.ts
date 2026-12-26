@@ -552,6 +552,13 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (line.from === viewer) return line.how === 'take' ? `${node(line.node)}의 곳간을 빼앗겼다: ${got}.` : `물러나며 군량을 빼앗겼다: ${got}.`
       return null
     }
+    case 'after': {
+      // 고을을 차지한 뒤 고른 것 (aftertake.ts)
+      if (line.faction !== viewer) return null
+      if (line.what === 'haul') return `${node(line.node)}의 곳간을 모두 실어 왔다: ${goodsLine({ grain: line.grain, iron: line.iron })}.${line.homes < 0 ? ` ${homesN(-line.homes)}집이 짐을 싸서 떠났다.` : ''}`
+      if (line.what === 'calm') return `${node(line.node)} 백성에게 곡식 ${-line.grain}섬을 풀었다.${line.homes > 0 ? ` 흩어졌던 ${homesN(line.homes)}집이 돌아왔다.` : ''}`
+      return `달아나는 ${line.foe !== null ? `${fname(line.foe)} ` : ''}군대를 쫓아 ${menN(line.men)}명을 더 쓰러뜨렸다. 우리 군사도 지쳤다.`
+    }
     case 'vassalEnd': {
       const v = fname(line.vassal), l = fname(line.lord)
       if (line.lord === viewer) return line.why === 'other' ? `${josa(v, '이', '가')} 다른 나라를 섬기기로 했다. 이제 우리 속국이 아니다.` : line.why === 'expire' ? `${josa(v, '이', '가')} 섬기는 기한을 마치고 떠났다.` : `${josa(v, '은', '는')} 이제 우리 속국이 아니다.`

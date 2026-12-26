@@ -11,9 +11,10 @@
  */
 import { P } from '../../tune/params.ts'
 import { lang, t as tr } from '../../i18n/index.ts'
-import { men as shownMen } from '../../i18n/heads.ts'
+import { homesN, men as shownMen, menN } from '../../i18n/heads.ts'
 import { nm } from '../../i18n/roman.ts'
 import { GOOD_ICON } from '../../realm/data/art.ts'
+import { afterChoices, type AfterFx } from '../../realm/aftertake.ts'
 import { nodeSpecials } from '../../realm/economy.ts'
 import type { Realm, ReportLine } from '../../realm/types.ts'
 import { awvFree } from './awv.ts'
@@ -56,6 +57,8 @@ export interface Tally {
   /** 국고 — 전리품을 넣기 전 → 넣은 뒤 (끝 값은 달 끝 곳간 · 시작은 0 아래로도 끝 위로도 가지 않는다 · 진 판은 둘이 같다) */
   readonly grain: readonly [number, number]
   readonly iron: readonly [number, number]
+  /** 고을을 차지한 판만 — 끝에 그림 카드로 고르는 것들 (aftertake.ts) */
+  readonly after?: readonly AfterFx[]
   /** 이 싸움을 이끈 우리 장수 — 결과 판 왼쪽에 선다 (각성했으면 움직이는 영상 · 형 12-24 「각성했는데 움직이는 영상을 볼 기회가 별로 없다」) */
   readonly hero?: string
 }
@@ -106,6 +109,10 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     if (rounds > 0) rows.push({ id: 'rounds', icon: 'unit-drummers', label: tr('bt.rounds'), value: rounds, tone: 'plain' })
     const took = good && weAtk && lines.some((l) => l.kind === 'take' && l.faction === me && l.node === b.node)
     const place = nm(prev.nodes[b.node]?.name ?? next.nodes[b.node]?.name ?? '') // 싸우던 그 이름 — 들머리·지도와 같게 (빼앗으면 「옛터」로 바뀐다)
+    // 차지한 뒤 고를 것 — 쫓을 상대는 이 싸움에 져 곁으로 물러난 적군이다 (aftertake.ts). 배우는 판과 끝난 판에는 없다
+    const fled: string[] = []
+    for (let k = at + 1; k < until; k++) { const s = lines[k]!; if (s.kind === 'scatter' && s.node === b.node && s.by === me && !s.wiped) fled.push(s.army) }
+    const after = took && next.outcome == null && next.region !== 'tutorial' ? afterChoices(next, me, b.node, fled) : []
     if (took) rows.push({ id: 'take', icon: 'settle-farm-village', label: tr('bt.take'), text: place, tone: 'good' })
     // 그 고을에서 새로 나는 특산 — 결과 판이 뜬 달엔 「획득!」 판을 빼서 함께 사라졌던 줄 (형 12-25 「특산 얻은 달에는 특산 한 줄 넣어」)
     const specials = took && next.nodes[b.node]?.owner === me ? nodeSpecials(next, b.node) : []
@@ -163,7 +170,7 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     out.unshift({
       ...(typeof lead === 'string' ? { hero: lead } : {}),
       key: b.key ?? b.node, good, great, word, place, rows, rank, score, scene, ...(praise !== undefined ? { praise } : {}), ...(why !== undefined ? { why } : {}), ...(loss !== undefined ? { loss } : {}),
-      grain: [grain0, grainEnd], iron: [iron0, ironEnd],
+      grain: [grain0, grainEnd], iron: [iron0, ironEnd], ...(after.length > 0 ? { after } : {}),
     })
     // 앞 싸움의 끝 값 — 이긴 판은 넣기 전 값, 진 판은 곳간에서 빠진 만큼 되돌린 값
     grainEnd = good ? grain0 : grainEnd + stockGrain
@@ -177,9 +184,11 @@ export interface TallyHost {
   readonly ding: (name: string, vol?: number, rate?: number) => void
   readonly buzz: (pattern: readonly number[]) => void
   /** 소리 자리 → 주소 */
-  readonly snd: (slot: 'tap_coin' | 'coins' | 'dex_new' | 'tap_drum' | 'bad_small') => string
+  readonly snd: (slot: 'tap_coin' | 'coins' | 'dex_new' | 'tap_drum' | 'bad_small' | 'woo_break' | 'horses') => string
   /** 장수의 얼굴 — 멈춘 그림과 (각성했으면) 움직이는 영상의 속성(src · loop …). 그림이 없으면 null */
   readonly portrait?: (hero: string) => { readonly still: string; readonly video: string | null } | null
+  /** 차지한 뒤 고른 것 — 누른 그 순간 불린다. 없으면 고르기를 내지 않는다 */
+  readonly pick?: (fx: AfterFx) => void
   readonly done: () => void
 }
 
@@ -198,20 +207,25 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
   root.append(el)
   let page = 0
   let stop: (() => void) | null = null
+  /** 앞 쪽에서 고른 것으로 달라진 곳간 — 다음 싸움 쪽의 곳간 숫자에도 얹는다 */
+  const carry = { grain: 0, iron: 0 }
 
   const show = (T: Tally): void => {
     stop?.()
     el.classList.toggle('lose', !T.good)
+    el.classList.remove('btl-dealt')
     const face = T.hero !== undefined ? host.portrait?.(T.hero) ?? null : null
     el.classList.toggle('btl-lead', face !== null)
     const ic = (name: string): string => `<img src="${host.art}icon/${name}.png" alt="">`
+    const G = [T.grain[0] + carry.grain, T.grain[1] + carry.grain] as const, I = [T.iron[0] + carry.iron, T.iron[1] + carry.iron] as const
+    const picks = host.pick !== undefined ? T.after ?? [] : []
     const banked = T.good && (T.grain[0] !== T.grain[1] || T.iron[0] !== T.iron[1]) // 곳간에 들어온 것이 없으면 곳간 숫자도 안 보인다 (까닭 모를 숫자 둘만 남았다 · 12-26)
     el.innerHTML = `<div class="btl-in">`
       + `<div class="btl-hd">${T.good ? `<img src="${host.art}ui/${T.great ? 'great-win-logo' : 'win-logo'}${lang() === 'en' ? '-en' : ''}.png" alt="${esc(T.word)}">` : `<b>${esc(T.word)}</b>`}<span>${esc(T.place)}</span></div>`
       + (face === null ? '' : `<div class="btl-face${face.video !== null ? ' vid' : ''}">${face.video !== null ? `<video ${face.video} poster="${face.still}" autoplay muted playsinline preload="auto"></video>` : `<img src="${face.still}" alt="">`}</div>`)
       + `<div class="btl-stage" style="--sc:url('${host.art}${T.scene}')"></div>`
       + `<div class="btl-list"></div>`
-      + `<div class="btl-bank"${banked ? '' : ' hidden'}><span class="btl-bk" data-g="grain">${ic(GOOD_ICON.grain)}<b>${num(T.grain[0])}</b></span><span class="btl-bk" data-g="iron">${ic(GOOD_ICON.iron)}<b>${num(T.iron[0])}</b></span></div>`
+      + `<div class="btl-bank"${banked ? '' : ' hidden'}><span class="btl-bk" data-g="grain">${ic(GOOD_ICON.grain)}<b>${num(G[0])}</b></span><span class="btl-bk" data-g="iron">${ic(GOOD_ICON.iron)}<b>${num(I[0])}</b></span></div>`
       + `<button class="btl-go" hidden>${tr(page + 1 < tallies.length ? 'bt.next' : 'bt.go')}</button>`
       + `</div>`
     const stage = el.querySelector<HTMLElement>('.btl-stage')!
@@ -237,10 +251,10 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
       chip.innerHTML = rowHtml(r, null)
       list.append(chip)
     }
-    const fly = (g: 'grain' | 'iron', n: number): void => {
+    const fly = (g: 'grain' | 'iron', n: number, source: HTMLElement = stage): void => {
       const count = R.tallyCoins <= 0 ? 0 : Math.max(R.tallyCoinMin, Math.round((PHONE ? R.tallyCoinPhone : 1) * R.tallyCoins))
       if (n <= 0 || count <= 0 || typeof el.animate !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-      const to = bank(g).getBoundingClientRect(), from = stage.getBoundingClientRect()
+      const to = bank(g).getBoundingClientRect(), from = source.getBoundingClientRect()
       const C = R.tallyCoinFrom, H = R.tallyCoinHash
       for (let c = 0; c < count; c++) {
         const p = document.createElement('img')
@@ -273,6 +287,7 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
         // 진 판: 「대패」는 머리에 이미 있다. 액자에는 가장 크게 밀린 까닭과 할 일 하나 (12-26 · 전에는 같은 글자가 두 번 떴다)
         else if (T.loss !== undefined) stage.innerHTML = `<div class="btl-rank fin btl-loss"><img src="${host.art}${T.loss.icon}" alt=""><span class="btl-why">${esc(T.loss.line)}</span>${T.loss.todo !== undefined ? `<span class="btl-todo"><i>${tr('hw.banner')}</i>${esc(T.loss.todo)}</span>` : ''}</div>`
         if (T.loss !== undefined && T.rank === null) sound(host.snd('bad_small'), R.tallyVolRank)
+        if (picks.length > 0) { deal(); return }
         go.hidden = false
         return
       }
@@ -298,7 +313,7 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
       if (s.kind === 'row') settleRow(s.row)
       else if (s.kind === 'bank') {
         for (const g of ['grain', 'iron'] as const) {
-          const v = g === 'grain' ? T.grain : T.iron
+          const v = g === 'grain' ? G : I
           bank(g).querySelector('b')!.textContent = num(v[1])
           if (v[0] !== v[1]) bank(g).classList.add('up')
         }
@@ -332,8 +347,8 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
           const b = stage.querySelector('b')
           if (b !== null) b.textContent = `${s.row.sign ?? ''}${num(s.row.value * ease)}`
         } else if (s.kind === 'bank') {
-          bank('grain').querySelector('b')!.textContent = num(T.grain[0] + (T.grain[1] - T.grain[0]) * ease)
-          bank('iron').querySelector('b')!.textContent = num(T.iron[0] + (T.iron[1] - T.iron[0]) * ease)
+          bank('grain').querySelector('b')!.textContent = num(G[0] + (G[1] - G[0]) * ease)
+          bank('iron').querySelector('b')!.textContent = num(I[0] + (I[1] - I[0]) * ease)
         }
         // 뽀로로록 — 오르는 동안 높아지는 딸깍
         if (counts && (s.kind === 'bank' || (s.row.value ?? 0) > 0)) {
@@ -346,6 +361,73 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
       if (phase === 'hold' && dt >= R.tallyHoldMs * (s.kind === 'rank' ? R.tallyRankHold : s.kind === 'row' && s.row.faces !== undefined ? R.tallyFaceHold : 1)) { finishStep(); enter(now) }
     }
     raf = requestAnimationFrame(frame)
+    /** 차례가 다 끝난 뒤의 짧은 움직임 — 가려진 탭에서는 멈춘다 (rAF 만) */
+    const play = (ms: number, step: (k: number) => void, end: () => void): void => {
+      let from = -1
+      const tick = (now: number): void => {
+        raf = 0
+        if (!alive || !el.isConnected) return
+        if (from < 0) from = now
+        const k = ms <= 0 ? 1 : Math.min(1, (now - from) / ms)
+        step(k)
+        if (k < 1) raf = requestAnimationFrame(tick)
+        else end()
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    const leave = (): void => {
+      page++
+      if (page < tallies.length) { show(tallies[page]!); return }
+      stop?.()
+      el.remove()
+      host.done()
+    }
+    // ── 차지한 고을을 어떻게 할지 — 그림 카드 셋 (형 12-24 「차지하면 획득하는 게 전혀 없음」 · aftertake.ts). 고르는 것이 곧 닫는 것이라 누르는 수가 늘지 않는다
+    const pickHtml = (a: AfterFx, k: number): string => {
+      const chip = (icon: string, label: string, n: string, up: boolean): string => `<span class="btl-fx ${up ? 'up' : 'dn'}">${ic(icon)}<i>${esc(label)}</i><b>${n}</b></span>`
+      const signed = (n: number, s: string): string => `${n > 0 ? '+' : '−'}${s}`
+      const fx = (a.grain !== 0 ? chip(GOOD_ICON.grain, tr('good.grain'), signed(a.grain, num(Math.abs(a.grain))), a.grain > 0) : '')
+        + (a.iron !== 0 ? chip(GOOD_ICON.iron, tr('good.iron'), signed(a.iron, num(Math.abs(a.iron))), a.iron > 0) : '')
+        + (a.homes !== 0 ? chip('settle-hamlet', tr('bt.fxHomes'), signed(a.homes, homesN(Math.abs(a.homes))), a.homes > 0) : '')
+        + (a.favor !== 0 ? chip('mood-joy', tr('bt.fxFavor'), signed(a.favor, num(Math.abs(a.favor))), a.favor > 0) : '')
+        + (a.foeMen > 0 ? chip('war-broken-banner', tr('bt.fxFoe'), `−${menN(a.foeMen)}`, true) : '')
+        + (a.morale !== 0 ? chip('status-morale-down', tr('bt.fxMorale'), `−${Math.round(-a.morale * 100)}%`, false) : '')
+      return `<button type="button" class="btl-pick" data-k="${k}"${a.short === true ? ` aria-disabled="true" data-why="${esc(tr('bt.shortGrain'))}"` : ''}><img src="${host.art}after/take-${a.what}.jpg" alt=""><strong>${tr(`bt.do_${a.what}`)}</strong><span class="btl-fxs">${a.short === true ? `<span class="btl-fx dn"><i>${tr('bt.shortGrain')}</i></span>` : ''}${fx}</span></button>`
+    }
+    let picked = false
+    const deal = (): void => {
+      el.classList.add('btl-dealt')
+      for (const v of el.querySelectorAll<HTMLVideoElement>('.btl-face video')) awvFree(v)
+      if (T.rank !== null) el.querySelector('.btl-hd')!.insertAdjacentHTML('beforeend', `<span class="btl-mini"><img src="${host.art}ui/badge/won-${MEDAL[T.rank]}.png" alt=""><b>${T.rank}</b><i>${esc(T.praise ?? tr('bt.rank'))}</i></span>`)
+      stage.insertAdjacentHTML('afterend', `<div class="btl-after"><b class="btl-q">${esc(tr('bt.after', { place: T.place }))}</b><div class="btl-picks">${picks.map(pickHtml).join('')}</div></div>`)
+      el.querySelector<HTMLElement>('.btl-bank')!.hidden = false
+      bank('grain').querySelector('b')!.textContent = num(G[1])
+      bank('iron').querySelector('b')!.textContent = num(I[1])
+      go.textContent = tr('bt.leave')
+      go.classList.add('plain')
+      sound(host.snd('tap_drum'), R.tallyVolRow)
+      // 닫는 단추는 카드가 다 놓인 뒤에 — 결과를 넘기던 Enter 가 고르기까지 닫지 않게
+      play(R.tallyPickWaitMs, () => {}, () => { if (!picked) go.hidden = false })
+    }
+    const choose = (btn: HTMLElement, a: AfterFx): void => {
+      if (picked || a.short === true) return
+      picked = true
+      cancelAnimationFrame(raf)
+      host.pick!(a)
+      carry.grain += a.grain
+      carry.iron += a.iron
+      go.hidden = true
+      for (const b of el.querySelectorAll('.btl-pick')) b.classList.add(b === btn ? 'on' : 'off')
+      host.buzz(R.tallyBuzz)
+      if (a.what === 'haul') { sound(host.snd('coins'), R.tallyVolBank); fly('grain', a.grain, btn); fly('iron', a.iron, btn) }
+      else sound(host.snd(a.what === 'calm' ? 'woo_break' : 'horses'), R.tallyVolPick)
+      for (const g of ['grain', 'iron'] as const) if ((g === 'grain' ? a.grain : a.iron) > 0) bank(g).classList.add('up')
+      play(R.tallyCountMs, (k) => {
+        const ease = 1 - (1 - k) * (1 - k)
+        bank('grain').querySelector('b')!.textContent = num(G[1] + a.grain * ease)
+        bank('iron').querySelector('b')!.textContent = num(I[1] + a.iron * ease)
+      }, () => play(R.tallyPickMs, () => {}, leave))
+    }
     const skip = (): void => {
       if (i < 0 || steps[i] === undefined) return
       finishStep()
@@ -354,6 +436,8 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
     // 첫 누름은 지금 차례 하나 · 두 번째부터는 남은 것 전부 (8~10번 누르지 않게)
     const onTap = (e: Event): void => {
       if ((e.target as HTMLElement).closest('.btl-go') !== null) return
+      const card = (e.target as HTMLElement).closest<HTMLElement>('.btl-pick')
+      if (card !== null) { choose(card, picks[Number(card.dataset['k'])]!); return }
       // 등급(메달이나 그 아래 글)을 누르면 깎인 까닭 (형 12-25)
       const ask = stage.querySelector<HTMLElement>('.btl-ask')
       if (ask !== null && T.why !== undefined && (e.target as HTMLElement).closest('.btl-rank') !== null) {
@@ -378,11 +462,7 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
     window.addEventListener('keydown', onKey, true)
     go.addEventListener('click', (e) => {
       e.stopPropagation()
-      page++
-      if (page < tallies.length) { show(tallies[page]!); return }
-      stop?.()
-      el.remove()
-      host.done()
+      if (!picked) leave()
     })
     stop = () => {
       alive = false
@@ -400,7 +480,7 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
 /** 결과 판의 모양 — 판은 게임 그림 (ui/frame-panel · ui/bar · ui/btn-gold) */
 export const TALLY_CSS = `
 .ap .btly { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; background: #06080bee; cursor: var(--cur-p, pointer); overflow: hidden; }
-.ap .btly .btl-in { position: relative; isolation: isolate; width: min(94vw, 168dvh, 1500px); height: min(94dvh, 820px); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px 14px; }
+.ap .btly .btl-in { position: relative; isolation: isolate; width: min(94vw, 208dvh, 1500px); height: min(94dvh, 820px); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px 14px; }
 .ap .btly .btl-hd { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 0 4px; animation: btl-hd .35s cubic-bezier(.2,1.4,.4,1) both; }
 .ap .btly .btl-hd b { font-family: var(--display); font-weight: 400; font-size: clamp(26px, 8dvh, 72px); color: var(--gold); letter-spacing: 3px; text-shadow: 0 2px 0 #000, 0 0 18px #c99a3a66; }
 .ap .btly.lose .btl-hd b { color: #b9c0c8; text-shadow: 0 2px 0 #000; }
@@ -464,6 +544,34 @@ export const TALLY_CSS = `
 .ap .btly .btl-go { grid-column: 2; grid-row: 3; justify-self: stretch; min-height: 44px; border: 0; background: url(__ART__ui/btn-gold.png) center / 100% 100% no-repeat; color: #2a1806; font: 700 clamp(15px, 4.6dvh, 32px) / 1 var(--serif); letter-spacing: .12em; cursor: var(--cur-p, pointer); animation: btl-in .25s cubic-bezier(.2,1.5,.4,1) both; }
 .ap .btly .btl-go[hidden] { display: block; visibility: hidden; animation: none; }
 .ap .btly .btl-coin { position: fixed; left: -18px; top: -18px; width: 36px; height: 36px; object-fit: contain; pointer-events: none; z-index: 2; }
+/* 차지한 고을을 어떻게 할지 — 장수와 액자가 있던 자리에 그림 카드 셋 · 등급은 머리로 올라간다 */
+.ap .btly.btl-dealt .btl-stage, .ap .btly.btl-dealt .btl-face { display: none; }
+.ap .btly .btl-after { grid-column: 1; grid-row: 2; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.2dvh; }
+.ap .btly.btl-lead .btl-after { grid-column: 1 / 3; }
+.ap .btly .btl-q { text-align: center; font: 400 clamp(14px, 4.4dvh, 32px) / 1.15 var(--serif); color: #fff3cf; text-shadow: 0 2px 4px #000; word-break: keep-all; animation: btl-row .3s ease-out both; }
+.ap .btly .btl-picks { display: flex; align-items: center; justify-content: center; gap: 1.4%; min-height: 0; }
+.ap .btly .btl-pick { flex: 1 1 0; min-width: 0; max-width: 34%; max-height: 100%; display: flex; flex-direction: column; margin: 0; padding: 0 0 .8dvh; border: 9px solid transparent; border-image: url(__ART__ui/card.png?v=1) 24 fill / 9px stretch; background: none; font: inherit; color: #f0e2c0; text-align: center; cursor: var(--cur-p, pointer); transition: transform .16s ease-out, opacity .2s; animation: btl-deal .36s cubic-bezier(.2,1.35,.4,1) both; }
+.ap .btly .btl-pick:nth-child(2) { animation-delay: .09s; } .ap .btly .btl-pick:nth-child(3) { animation-delay: .18s; }
+.ap .btly .btl-pick > img { flex: 0 1 auto; width: 100%; min-height: 0; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 30%; }
+.ap .btly .btl-pick strong { font: 700 clamp(13px, 3.8dvh, 28px) / 1.2 var(--serif); padding: .4em .2em .25em; color: #fff3cf; word-break: keep-all; text-wrap: balance; }
+.ap .btly .btl-fxs { display: flex; flex-wrap: wrap; justify-content: center; gap: .15em .8em; font-size: clamp(12px, 3.2dvh, 23px); line-height: 1.2; }
+.ap .btly .btl-fx { display: inline-flex; align-items: center; gap: .25em; white-space: nowrap; }
+.ap .btly .btl-fx img { width: 1.55em; height: 1.55em; object-fit: contain; }
+.ap .btly .btl-fx i { font-style: normal; color: #d8c9a4; }
+.ap .btly .btl-fx b { font-family: 'Bahnschrift', 'Barlow Condensed', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.ap .btly .btl-fx.up b { color: #ffe08a; } .ap .btly .btl-fx.dn b, .ap .btly .btl-fx.dn:only-child i { color: #ff9a8a; }
+@media (min-height: 520px) { .ap .btly .btl-fxs { flex-direction: column; align-items: center; } }
+@media (hover: hover) { .ap .btly .btl-pick:not(.on, .off, [aria-disabled]):hover { transform: translateY(-2%) scale(1.02); } }
+.ap .btly .btl-pick:not([aria-disabled]):active { transform: scale(.98); }
+.ap .btly .btl-pick[aria-disabled] { opacity: .5; }
+.ap .btly .btl-pick.on { transform: scale(1.05); outline: 3px solid #ffd75e; box-shadow: 0 0 30px #ffcc4d99; z-index: 1; }
+.ap .btly .btl-pick.off { opacity: .28; }
+.ap .btly .btl-go.plain { background-image: url(__ART__ui/btn-dark.png); color: #e6d6b4; font-weight: 400; font-size: clamp(14px, 3.8dvh, 26px); }
+.ap .btly .btl-hd .btl-mini { margin-left: auto; position: relative; display: inline-flex; align-items: center; gap: 10px; font-size: clamp(13px, 3.8dvh, 28px); color: #ffe08a; animation: btl-slam .4s cubic-bezier(.2,1.6,.3,1) both; }
+.ap .btly .btl-hd .btl-mini img { width: clamp(44px, 16dvh, 130px); height: clamp(44px, 16dvh, 130px); object-fit: contain; }
+.ap .btly .btl-hd .btl-mini b { position: absolute; left: 0; width: clamp(44px, 16dvh, 130px); top: 17%; text-align: center; font-size: clamp(18px, 7dvh, 56px); line-height: 1; letter-spacing: 0; color: #fff7dc; text-shadow: 0 2px 0 #000, 0 0 8px #000; }
+.ap .btly .btl-hd .btl-mini i { font-style: normal; max-width: 14em; word-break: keep-all; text-wrap: balance; text-shadow: 0 1px 3px #000; }
+@keyframes btl-deal { from { opacity: 0; transform: translateY(26%) scale(.9); } }
 @keyframes btl-hd { from { opacity: 0; transform: translateX(-40px); } }
 @keyframes btl-in { from { opacity: 0; transform: translateX(60px) scale(.7); } }
 @keyframes btl-row { from { opacity: 0; transform: translateX(-30px); } }

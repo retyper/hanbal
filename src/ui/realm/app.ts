@@ -9582,6 +9582,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
           const video = woke && AWAKEN_LOOP.has(bo) && awvOk(root) ? takeAttrs(loopTakes(bo).map((t) => ART + t)) : null
           return { still, video }
         },
+        // 차지한 뒤 고른 것 — 이번 달 명령으로 적는다 (위 띠의 곳간이 바로 오른다 · 다음 달 맨 앞에 치른다 · aftertake.ts)
+        pick: (fx) => {
+          if (realm !== res.next) return
+          musters = [...musters.filter((o) => !(o.kind === 'after' && o.node === fx.node)), { kind: 'after', faction: me(), node: fx.node, what: fx.what, ...(fx.army !== undefined ? { army: fx.army } : {}) }]
+          saveDraft()
+        },
         done: () => {
           if (realm !== res.next) return // 그새 판이 바뀌었다 (불러오기)
           if (play) { startTurnPlay(last.prev, res.next, last.report, band, afterPlay); return }

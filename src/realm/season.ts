@@ -40,6 +40,7 @@ import {
 import { hasCustom, noteCustom, noteOnce } from './data/customs.ts'
 import { concealBonus, passExtra, rescueCapital, riseState, siegeFort, stepCustoms } from './hooks.ts'
 import { blockedWhy, isMonsoon, isSeasonEnd, isSeasonStart, monthly, perSeason, seasonNo, seasonOf, seasons } from './calendar.ts'
+import { applyAfter } from './aftertake.ts'
 import { applyBowUps, refreshSpies, resolvePlots } from './plots.ts'
 import { noteTake } from './stance.ts'
 import { stepDiscovery, stepMeet, stepSight } from './discovery.ts'
@@ -834,6 +835,7 @@ function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]
   // 사건 카드의 값은 달 처음 곳간이 바탕 — 화면이 보인 값 그대로 나가게 미리 적어 둔다 (events.cardPreview base)
   const cardBase = r.player !== undefined && r.stock[r.player] !== undefined ? { grain: r.stock[r.player]!.grain, iron: r.stock[r.player]!.iron } : undefined
   const later: Array<Extract<Order, { kind: 'merge' }>> = []
+  applyAfter(r, orders, lines) // 지난달 차지한 고을에서 고른 것 — 다른 명령보다 먼저 (쫓을 적이 합치거나 떠나기 전에 · aftertake.ts)
   for (const o of orders) {
     if (o.kind === 'split') splitArmy(r, o, lines)
     else if (o.kind === 'merge') { if (!mergeArmy(r, o, lines)) later.push(o) }

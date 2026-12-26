@@ -2586,6 +2586,8 @@ export const ko = {
   'bt.whyAsk': '{rank} 등급인 까닭', 'bt.lossOdds': '승률 {p}%인 싸움이었습니다',
   'bt.praiseBoth': '열세를 뒤집고 적장 {n}명을 사로잡았습니다', 'bt.praiseUnderdog': '열세를 뒤집고 이겼습니다', 'bt.praiseCaught': '적장 {n}명을 사로잡았습니다',
   'bt.praiseTook': '{place|을/를} 차지했습니다', 'bt.praiseHeld': '{place|을/를} 지켜냈습니다', 'bt.praiseKill': '적 {n}명을 물리쳤습니다',
+  'bt.after': '{place|을/를} 어떻게 하시겠습니까?', 'bt.do_haul': '곳간을 모두 실어 온다', 'bt.do_calm': '백성을 다독인다', 'bt.do_chase': '달아나는 적을 쫓는다', 'bt.leave': '그냥 둔다',
+  'bt.fxHomes': '집', 'bt.fxFavor': '이웃 호감', 'bt.fxFoe': '적군', 'bt.fxMorale': '우리 사기', 'bt.shortGrain': '곡식이 모자랍니다',
   'bt.robbed': '빼앗긴 군량', 'bt.robbedIron': '빼앗긴 철', 'bt.rank': '종합 평가', 'bt.bank': '국고로', 'bt.go': '계속', 'bt.next': '다음 싸움',
   'gn.head': '획득!',
   'sv.file': '파일을 내려받았습니다. 브라우저의 다운로드 폴더에 있습니다',

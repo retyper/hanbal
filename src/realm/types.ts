@@ -472,6 +472,8 @@ export interface Echo {
 
 /** 조정 건의 (court.ts) — 유민 부르기 · 공사 서두르기 · 무장 올리기 · 국경 지키기 · 하늘의 뜻 · 마음 얻기 */
 export type CourtAct = 'call' | 'rush' | 'arm' | 'guard' | 'heaven' | 'heart'
+/** 고을을 차지한 뒤 — 곳간을 싣는다 · 백성을 다독인다 · 달아나는 적을 쫓는다 (aftertake.ts) */
+export type AfterWhat = 'haul' | 'calm' | 'chase'
 export interface CourtVoice {
   readonly hero: string
   /** 어느 자리의 일인가 */
@@ -1196,6 +1198,8 @@ export type Order =
   | { readonly kind: 'scale'; readonly faction: string; readonly good: Good; readonly n: number; readonly buy: boolean }
   /** 곳간 열기 · 유민 부르기 — 곡식을 내고 n 집이 걸어 들어온다 (economy.applyCall) */
   | { readonly kind: 'call'; readonly faction: string; readonly node: string; readonly n: number }
+  /** 고을을 차지한 뒤 고른 것 하나 — 결과 판에서 고르고 다음 달 맨 앞에 치른다 (aftertake.ts) · army 는 쫓는 적군 */
+  | { readonly kind: 'after'; readonly faction: string; readonly node: string; readonly what: AfterWhat; readonly army?: string }
   /** 백성 배치(사민) — 고을마다 더하고 빼는 집 (합 0) */
   | { readonly kind: 'place'; readonly faction: string; readonly delta: Readonly<Record<string, number>> }
   /** 개척단이 선 우리 고을에 눌러앉는다 — 이주 */
@@ -1331,6 +1335,8 @@ export type ReportLine =
   | { readonly kind: 'split'; readonly army: string; readonly id: string }
   | { readonly kind: 'merge'; readonly army: string; readonly into: string }
   | { readonly kind: 'take'; readonly faction: string; readonly node: string }
+  /** 고을을 차지한 뒤 고른 것 (aftertake.ts) — 곡식·철·집은 + 얻음 · − 잃음 · foe 와 men 은 쫓은 나라와 더 쓰러뜨린 적 */
+  | { readonly kind: 'after'; readonly faction: string; readonly node: string; readonly what: AfterWhat; readonly grain: number; readonly iron: number; readonly homes: number; readonly foe: string | null; readonly men: number }
   /** 전리품 — 고을을 차지하며 거둔 곳간 몫(take) · 물러난 적의 군량(baggage). 싸움 줄 바로 뒤에 온다 (economy.takeSpoils · baggageSpoils · 형 12-24) */
   | { readonly kind: 'spoils'; readonly faction: string; readonly from: string | null; readonly node: string; readonly how: 'take' | 'baggage'; readonly grain: number; readonly iron: number; readonly underdog?: true }
   | {

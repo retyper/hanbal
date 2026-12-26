@@ -2570,6 +2570,8 @@ export const en: Partial<Record<Key, string>> = {
   'bt.whyAsk': 'Why {rank}?', 'bt.lossOdds': 'We had a {p}% chance to win',
   'bt.praiseBoth': 'Won against the odds. Generals captured: {n}', 'bt.praiseUnderdog': 'Won against the odds', 'bt.praiseCaught': 'Generals captured: {n}',
   'bt.praiseTook': '{place} is ours', 'bt.praiseHeld': '{place} held firm', 'bt.praiseKill': '{n} enemies defeated',
+  'bt.after': 'What will you do with {place}?', 'bt.do_haul': 'Haul Away the Stores', 'bt.do_calm': 'Comfort the People', 'bt.do_chase': 'Chase the Fleeing Army', 'bt.leave': 'Leave It Be',
+  'bt.fxHomes': 'Homes', 'bt.fxFavor': 'Neighbor Favor', 'bt.fxFoe': 'Enemy Troops', 'bt.fxMorale': 'Our Morale', 'bt.shortGrain': 'Not enough grain',
   'bt.robbed': 'Grain Lost', 'bt.robbedIron': 'Iron Lost', 'bt.rank': 'Battle Rating', 'bt.bank': 'To the Granary', 'bt.go': 'Continue', 'bt.next': 'Next Battle',
   'gn.head': 'Gained!',
   'sv.file': 'File downloaded. It is in your browser\'s downloads folder',

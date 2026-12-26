@@ -29,6 +29,7 @@ export function lineIcon(l: ReportLine): string {
     case 'battle': return 'unit-shield-wall'
     case 'scatter': case 'beaten': return 'war-broken-banner'
     case 'spoils': return 'route-oxcart'
+    case 'after': return l.what === 'haul' ? 'route-oxcart' : l.what === 'calm' ? 'status-feast' : 'war-broken-banner'
     case 'harvest': case 'spoil': return 'good-rice'
     case 'tribute': return 'ask-tribute'
     case 'vassalEnd': return l.why === 'expire' ? 'ask-tribute' : 'status-betrayal'
@@ -111,6 +112,7 @@ export function lineGoods(l: ReportLine, me: string): Array<readonly [Good, numb
     case 'haul': if (l.faction === me) for (const [g, n] of Object.entries(l.goods) as Array<[Good, number]>) put(g, n); break
     case 'spoils': if (l.faction === me || l.from === me) { const s = l.faction === me ? 1 : -1; put('grain', s * l.grain); put('iron', s * l.iron) } break
     case 'call': if (l.faction === me) put('grain', -l.grain); break
+    case 'after': if (l.faction === me) { put('grain', l.grain); put('iron', l.iron) } break
     case 'scale': if (l.faction === me) { put(l.good, l.buy ? l.n : -l.n); put('grain', l.buy ? -l.grain : l.grain) } break
     case 'sell': if (l.faction === me) { put(l.good, -l.n); put('grain', l.grain) } break
     case 'buy': if (l.faction === me) { if (l.good !== undefined) put(l.good, l.n); put('grain', -l.price) } break
