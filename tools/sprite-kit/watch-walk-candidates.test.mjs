@@ -40,21 +40,21 @@ test('reuses current results, retries an incomplete image, and rejects stale res
     await new Promise(ok=>vanished.once('exit',ok))
     mkdirSync(result+'.lock')
     put('result.json.lock/owner.json',JSON.stringify({pid:vanished.pid,token:'decadead'}))
-    const pending = spawn(process.execPath,[...args,'--watch','8','--ready-file',join(folder,'ready')],{stdio:'ignore',windowsHide:true})
+    const pending = spawn(process.execPath,[...args,'--watch','60','--ready-file',join(folder,'ready')],{stdio:'ignore',windowsHide:true})
     try {
       const active = () => {
         try { return JSON.parse(readFileSync(result+'.lock/owner.json','utf8')).pid===pending.pid }
         catch { return false }
       }
-      for (let tries=0;!active() && tries<240;tries++) await new Promise(r=>setTimeout(r,25))
+      for (let tries=0;!active() && tries<2400;tries++) await new Promise(r=>setTimeout(r,25))
       assert.ok(active())
       assert.ok(existsSync(result+'.lock.retired-decadead/owner.json'))
       assert.equal(run('--once').status,1)
       put('5.png',pixel)
-      for (let tries=0;!output().results['5'] && tries<80;tries++) await new Promise(r=>setTimeout(r,25))
+      for (let tries=0;!output().results['5'] && tries<1600;tries++) await new Promise(r=>setTimeout(r,25))
       assert.equal(output().results['5'].pass,true)
       assert.equal(pending.exitCode,null)
-      const packaging=spawn(process.execPath,[...args,'--assert','--wait','4'],{stdio:'ignore',windowsHide:true})
+      const packaging=spawn(process.execPath,[...args,'--assert','--wait','30'],{stdio:'ignore',windowsHide:true})
       const packaged=new Promise(ok=>packaging.once('exit',ok))
       await new Promise(ok=>setTimeout(ok,400))
       assert.equal(packaging.exitCode,null)

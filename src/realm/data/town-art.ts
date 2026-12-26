@@ -12,8 +12,8 @@ export const TOWN_WORK_ART: ReadonlySet<WorkWhat> = new Set<WorkWhat>(['paddy', 
 export const townSprite = (what: WorkWhat, lv: number): string | null =>
   TOWN_WORK_ART.has(what) && lv >= 1 ? `town/work-${what}-${Math.min(3, lv)}.png` : null
 
-/** 바탕 — 들판 · 물가 · 숲 (11-08 셋 다 · 울타리 안은 같은 자리라 터 넷 좌표를 함께 쓴다) */
-export const TOWN_GROUND = { field: 'town/ground-field.png', water: 'town/ground-water.png', wood: 'town/ground-wood.png' } as const
+/** 바탕 — 들판 · 바닷가 · 강가 · 숲 (울타리 안은 같은 자리라 터 넷 좌표를 함께 쓴다). 강가는 12-26 에 받았다 — 큰 강 · 버드나무 · 나룻배 */
+export const TOWN_GROUND = { field: 'town/ground-field.png', water: 'town/ground-water.png', river: 'town/ground-river.png', wood: 'town/ground-wood.png' } as const
 
 /** 울타리 꼴 — 지은 방비가 마을 그림에 보인다 (형 11-09: "목책·해자를 파도 마을 그림이 안 바뀜") */
 export type TownFort = 'bare' | 'palisade' | 'earth' | 'moat'
@@ -24,6 +24,7 @@ export type TownFort = 'bare' | 'palisade' | 'earth' | 'moat'
 const TOWN_GROUND_FORT: Readonly<Record<keyof typeof TOWN_GROUND, Partial<Record<TownFort, string>>>> = {
   field: { bare: 'town/ground-field-bare.png', moat: 'town/ground-field-moat.png', earth: 'town/ground-field-earth.png' },
   water: { bare: 'town/ground-water-bare.png', moat: 'town/ground-water-moat.png', earth: 'town/ground-water-earth.png' },
+  river: { bare: 'town/ground-river-bare.png', moat: 'town/ground-river-moat.png', earth: 'town/ground-river-earth.png' },
   wood: { bare: 'town/ground-wood-bare.png', moat: 'town/ground-wood-moat.png', earth: 'town/ground-wood-earth.png' },
 }
 /** 고을의 방비 → 그림 꼴 — 해자 > 토성 > 목책(도읍·성은 처음부터) > 없음. 겹쳐 지었으면 가장 센 것 하나 */

@@ -2,7 +2,8 @@
 /**
  * GitHub Pages 판만 가볍게 (tools/pages-shrink.sh 가 부른다 · CI 는 .github/workflows/deploy.yml).
  * 원본(public/)과 스팀 판(desktop/)은 손대지 않는다. 빌드된 dist 안의 사본만 바꾼다.
- * 파일 이름·확장자·가로세로·형식은 그대로다 (png 는 png, ogg 는 ogg). 코드도 그대로다.
+ * 파일 이름·확장자·가로세로는 그대로다. 코드도 그대로다. 형식도 그대로인데, 승패 그림과 큰 초상만 .jpg 이름 안에 WebP 를 담는다
+ * (12-26 자리: 눈으로 같은 화질에 3분의 2 크기 · 브라우저는 그림의 형식을 이름이 아니라 첫 바이트로 고른다 — WHATWG MIME Sniffing 6.1).
  *
  * 1) 빼기: 이 빌드의 코드가 주소를 만들 수 없는 파일만 (근거는 규칙마다 아래에)
  *    - 각성 숨 영상 가운데 게임에 등록되지 않은 것 (src/realm/data/awaken-art.ts 의 AWAKEN_LOOP · AWAKEN2_LOOP 와 판 수)
@@ -12,6 +13,7 @@
  *    - video: 각성 숨 영상·열전 승패 영상 · 세로 720 이하 · H.264 crf 32 · 소리 aac 64k (12-08 한도)
  *    - title: 본편 타이틀 영상 둘 · 세로 900 이하 · H.264 crf 26 · 소리 없음 (11-29)
  *    - png: 256색 팔레트 + 오차 확산 (libimagequant 품질 100) · 원본과 견주어 문턱을 못 넘으면 원본 그대로
+ *    - ending·portrait: 열전 승패 그림(품질 78) · 각성·평소 큰 초상과 사건 그림(품질 84) · WebP (12-26)
  *    - jpg: 원본과 같은 표준 양자화 표로 품질만 2 낮춰 다시 (트렐리스 · 프로그레시브) · 문턱을 못 넘으면 원본 그대로 · 비기 전신 JPEG는 계수 무손실 재포장 뒤 픽셀 전체가 같을 때만 채택
  *    - webp: 맞은 초상(hit)·비기 컷인 띠(cut) · 잠깐 번쩍 뜨는 그림만 품질 70
  *    - bgm: 20초 넘는 배경음 가운데 비트레이트가 높은 것만 (vorbis q3 · mp3 V5 · 12-14)
@@ -80,7 +82,13 @@ const KINDS = {
   // 열전 승패 그림(11-30 · 720×1280 · 431장 211MB)은 큰 품질 그대로라 이것 하나로 판이 957MB 가 돼 배포가 멈췄다 → 사이트 판만 품질 80 으로
   ending: {
     test: (r) => /^realm\/raid\/ending\/[^/]+\.jpe?g$/.test(r),
-    set: { quality: 80, mozjpeg: true, trellisQuantisation: true, overshootDeringing: true, optimiseScans: true, optimiseCoding: true, progressive: true, chromaSubsampling: '4:2:0' },
+    set: { quality: 78, effort: 5, smartSubsample: true },
+    guard: { ratio: 0.9, psnr: 33 },
+  },
+  // 12-26 각성 승리 그림 이백 장이 들어갈 자리 (924MB · 한도 950MB). <img>·배경으로만 쓰는 폴더만 — 화소를 읽어 가공하는 바탕(field·duel·skill-body)은 넣지 않는다
+  portrait: {
+    test: (r) => /^realm\/(awaken-hd|bust-hd|event|omake)\/[^/]+\.jpe?g$/.test(r),
+    set: { quality: 84, effort: 5, smartSubsample: true },
     guard: { ratio: 0.9, psnr: 33 },
   },
   portraitLossless: {
@@ -317,7 +325,11 @@ const BAKE = {
     return { out, m: await measured(src, out) }
   },
   async ending(path, src) {
-    const out = await sharp(src).jpeg(KINDS.ending.set).toBuffer()
+    const out = await sharp(src).webp(KINDS.ending.set).toBuffer()
+    return { out, m: await measured(src, out) }
+  },
+  async portrait(path, src) {
+    const out = await sharp(src).webp(KINDS.portrait.set).toBuffer()
     return { out, m: await measured(src, out) }
   },
   async portraitLossless(path, src, tmp) {

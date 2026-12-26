@@ -151,8 +151,11 @@ test('소서노의 각성 감상은 자기 겨루기 원화와 재생 시간을 
     assert.equal(skill[11]?.positions?.length,skill[11]?.ticks,sprite)
     assert.deepEqual(skill[11]?.positions?.at(-1),skill[0]?.rect.slice(0,2),sprite)
     for (const f of [...actions.idle, ...actions.walk, ...actions.basicA]) {
-      assert.equal(f.source, 'anim-px/gen-' + sprite + '.png', sprite)
-      assert.deepEqual(f.crop, [f.id * w, 0, w, h], sprite)
+      // 서 있는 동안의 버릇(칸 20~)은 같은 사람의 덧 띠에서 온다 (12-26)
+      const extra = f.id >= 20
+      assert.equal(f.source, 'anim-px/gen-' + sprite + (extra ? '-x' : '') + '.png', sprite)
+      assert.ok(!extra || actions.idle.includes(f), sprite + ' 덧 띠는 서기에서만')
+      assert.deepEqual(f.crop, [(f.id - (extra ? 20 : 0)) * w, 0, w, h], sprite)
       assert.deepEqual(f.rect, [-w / 2, -meta.feet, w, h], sprite)
     }
     assert.deepEqual(actions.fall.map(f => f.id), [100,101,102,103,104,105,106,107], sprite)

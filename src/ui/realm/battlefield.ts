@@ -2156,7 +2156,8 @@ export const WAR_CSS = `
 .ap .wr:not(.logopen) .wlog .wrd.slow > .wrn, .ap .wr:not(.logopen) .wlog .wrd.slow > .wcmds, .ap .wr:not(.logopen) .wlog .wrd.slow > .wpush, .ap .wr:not(.logopen) .wlog .wrd.slow > .wloss,
 .ap .wr:not(.logopen) .wlog .wrd.slow .wst > * { background: #120d09e0; border-radius: 10px; padding: 3px 10px; box-shadow: 0 2px 8px #000a; }
 .ap .wr:not(.logopen) .wlog .wrd.slow .wst { background: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; }
-.ap .wr:not(.logopen) .wlog .wrd.slow > .wrn { font-size: 12px; color: #ffe2a0; }
+/* 합 이름은 위 시계 띠(아침 · 한낮 · 해거름)가 이미 말한다 — 상자에도 적었더니 맨 앞줄 병사 수를 덮었다 (12-26). 가로 폰에서는 왼쪽 초상을 덮었다 */
+.ap .wr:not(.logopen) .wlog .wrd.slow > .wrn { display: none; font-size: 12px; color: #ffe2a0; }
 /* 두 줄 창 — 전장 위 상자에서는 이것만 (기록 판을 열면 옛 모양 그대로) */
 .ap .wr:not(.logopen) .wlog .wrd.slow:has(.wtick) > :is(.wst, .wpush, .wloss) { display: none; }
 .ap .wr.logopen .wtick, .ap .wrd:not(.slow) .wtick { display: none; }
@@ -3561,7 +3562,7 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
   .ap .wr .wrrow .wrauto { height: 42px; padding: 0 10px; }
   .ap .wr .wrrow .wrauto small { font-size: 12px; }
   /* 합이 풀리는 상자 — 가운데 아래에 통째로 뜨면 전장 높이의 반 넘게(844×390 에서 57%) 가렸다.
-     머리(합 이름·양쪽 깃발·원군)는 위 땅 띠 자리에 한 줄로, 두 줄 창은 화면 아래 띠 자리에 (줄 높이 --thl = params warTickLineHLand) ·
+     머리(양쪽 깃발·원군)는 위 땅 띠 자리에 한 줄로, 두 줄 창은 화면 아래 띠 자리에 (줄 높이 --thl = params warTickLineHLand) ·
      상자를 옮기지(transform) 않아야 두 줄 창이 화면 아래에 따로 붙는다 → 뜨고 걷힘은 투명도로만 */
   .ap .wr:not(.logopen) .wlog .wrd.slow { inset: 0; width: auto; max-height: none; overflow: visible; transform: none; flex-flow: row wrap; justify-content: center; align-content: flex-start; gap: 4px 8px;
     padding: calc(max(10px, env(safe-area-inset-top)) + 40px) var(--wlx) 0; animation: wrpinland .25s ease-out both, wrpoutland .45s ease-in var(--pd, 4s) forwards; }

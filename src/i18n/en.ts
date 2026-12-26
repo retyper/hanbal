@@ -2622,7 +2622,7 @@ export const en: Partial<Record<Key, string>> = {
   "war.clockhtml.8": "To sunset",
   "war.clockhtml.9": "{v1}: {v2}",
   "war.clockhtml.10": "The battle is over",
-  "war.clockhtml.11": "Round of {slotName}",
+  "war.clockhtml.11": "{slotName} round",
   "war.duskrow.1": "Us",
   "war.duskrow.2": "Foe",
   "war.duskrow.whoUs": "We",

@@ -27,10 +27,13 @@ const OLD_CELL = 128, OLD_FEET = 126
 
 let specs: Readonly<Record<string, SoldierSpec>> | null = null
 let loading: Promise<void> | undefined
-interface Look { el: HTMLStyleElement | null; url: string | null; tip: StrikeTip | null; used: number }
+/** done: 제 나라 빛으로 다 물들였다 (그 전에는 물들이지 않은 본 그림이 걸려 있다) */
+interface Look { el: HTMLStyleElement | null; url: string | null; tip: StrikeTip | null; used: number; done: boolean }
 const looks = new Map<string, Look>()
 let clock = 0
-let queue: Promise<void> = Promise.resolve()
+/** 물들일 차례를 기다리는 그림 · 나라 빛마다 한 줄 */
+const waiting: { readonly tint: string; readonly run: () => Promise<void> }[] = []
+let dressing = false
 
 /** 새 그림이 있는 병종 표를 한 번 받는다 */
 export function loadSoldierSpecs(art: string): Promise<void> {
@@ -69,20 +72,48 @@ export function soldierBox(kind: string, spec: SoldierSpec, crop: Crop): { width
 
 /** 한 병졸의 그림 열쇠 — 처음 부르면 그림을 받아 물들이기 시작한다 (한 번에 하나씩) */
 export function soldierKey(kind: string, kit: NationKit, art: string): string {
-  const key = `${kind}-${(kit.c + kit.c2).replaceAll('#', '')}`
+  const tint = (kit.c + kit.c2).replaceAll('#', '')
+  const key = `${kind}-${tint}`
   if (typeof document === 'undefined') return key
   const had = looks.get(key)
   if (had !== undefined) { had.used = ++clock; return key }
-  const look: Look = { el: null, url: null, tip: null, used: ++clock }
+  const look: Look = { el: null, url: null, tip: null, used: ++clock, done: false }
   looks.set(key, look)
   // 받기는 한꺼번에, 물들이기는 한 번에 하나씩 (싸움 들머리가 도는 동안 다 끝나게 · 한 틀에 몰리지 않게)
   const both = (k: string): Promise<readonly [HTMLImageElement, HTMLImageElement]> => Promise.all([picture(`${art}anim-px/field-units/${k}.png`), picture(`${art}anim-px/field-units/${k}-mask.png`)])
   const plain = plainKind(kind) // 철갑 그림이 없거나 깨졌으면 본 병종 그림으로
   const files = loadSoldierSpecs(art).then(() => specs?.[plain] === undefined ? null
     : (specs[kind] === undefined ? both(plain) : both(kind).catch(() => both(plain))).catch(() => null))
-  queue = queue.then(async () => dress(key, plain, kit, art, look, await files)).catch(() => {})
+  // 제 빛으로 물들기 전에는 본 그림을 그대로 보인다. 느린 기기에서 첫 합이 시작되도록 적이 그림자만 있었다 (12-26 잼)
+  void files.then((f) => {
+    const spec = specs?.[plain]
+    if (f !== null && spec !== undefined && !look.done) put(look, stripRule(key, f[0].src, soldierBox(plain, spec, [0, spec.cell[0]])))
+  })
+  waiting.push({ tint, run: async () => dress(key, plain, kit, art, look, await files) })
+  void dressAll()
   return key
 }
+
+/** 기다리는 그림을 하나씩 물들인다. 두 편을 번갈아: 한 편을 다 끝내고 나서 다른 편을 하면 적만 늦게 선다 */
+async function dressAll(): Promise<void> {
+  if (dressing) return
+  dressing = true
+  let last = ''
+  while (waiting.length > 0) {
+    const i = Math.max(0, waiting.findIndex((w) => w.tint !== last))
+    const next = waiting.splice(i, 1)[0]!
+    last = next.tint
+    await next.run().catch(() => {})
+  }
+  dressing = false
+}
+
+/**
+ * 띠 하나를 말 자리에 거는 규칙.
+ * 칸 넘기기: 새 띠는 13·14 에서 뻗고 15~17 에서 거둔다 (옛 띠는 15·16). 끝은 맞음 칸 대신 서기로 (spthr 의 --t*)
+ */
+const stripRule = (key: string, url: string, b: { width: number; height: number; left: number; bottom: number }): string =>
+  `.ap .wf2s .tk.wsp.v2 .spf[data-sol="${key}"] { background-image: url('${url}'); inset: auto auto ${px(b.bottom)} ${px(b.left)}; width: ${px(b.width)}; height: ${px(b.height)}; transform: none; --t2: ${px(1300 / 19)}; --t3: ${px(1400 / 19)}; --t4: ${px(1400 / 19)}; --t5: ${px(1500 / 19)}; --t6: 0%; }`
 /** 무기 끝 — 아직 안 구웠거나 옛 띠면 undefined */
 export const soldierTip = (key: string | undefined): StrikeTip | undefined => (key === undefined ? undefined : looks.get(key)?.tip ?? undefined)
 
@@ -96,7 +127,7 @@ async function picture(src: string): Promise<HTMLImageElement> {
 
 async function dress(key: string, kind: string, kit: NationKit, art: string, look: Look, files: readonly [HTMLImageElement, HTMLImageElement] | null): Promise<void> {
   const spec = specs?.[kind]
-  const at = `.ap .wf2s .tk.wsp.v2 .spf[data-sol="${key}"]`
+  look.done = true // 여기부터는 물들인 그림(못 구웠으면 옛 띠)만 건다
   if (spec !== undefined && files !== null) {
     try {
       const baked = bake(files[0], files[1], spec, kit)
@@ -108,26 +139,25 @@ async function dress(key: string, kind: string, kit: NationKit, art: string, loo
       const b = soldierBox(kind, spec, baked.crop)
       look.url = url
       look.tip = baked.tip
-      // 칸 넘기기 — 새 띠는 13·14 에서 뻗고 15~17 에서 거둔다 (옛 띠는 15·16). 끝은 맞음 칸 대신 서기로 (spthr 의 --t*)
       // 적 진의 누런 덧칠(sepia)은 뺀다 — 옷이 이미 제 나라 빛이다
-      put(look, `${at} { background-image: url('${url}'); inset: auto auto ${px(b.bottom)} ${px(b.left)}; width: ${px(b.width)}; height: ${px(b.height)}; transform: none; --t2: ${px(1300 / 19)}; --t3: ${px(1400 / 19)}; --t4: ${px(1400 / 19)}; --t5: ${px(1500 / 19)}; --t6: 0%; }
+      put(look, `${stripRule(key, url, b)}
 .ap .foe:where(:not(.waver)) .tk.wsp.v2.k-${kind}:where(:not(.tb2, .tkd)) { filter: drop-shadow(0 0 2px #ff6a5a) drop-shadow(0 2px 2px #000c); }`)
       prune()
       return
     } catch { /* 못 구웠으면 옛 띠로 */ }
   }
-  put(look, `${at} { background-image: url('${art}anim-px/${kind}.png'); }`)
+  put(look, `.ap .wf2s .tk.wsp.v2 .spf[data-sol="${key}"] { background-image: url('${art}anim-px/${kind}.png'); }`)
 }
 
+/** 그림 하나에 규칙 하나 — 다시 부르면 갈아 끼운다 */
 function put(look: Look, css: string): void {
-  look.el = document.createElement('style')
+  if (look.el === null) { look.el = document.createElement('style'); document.head.append(look.el) }
   look.el.textContent = css
-  document.head.append(look.el)
 }
 
 /** 오래 안 쓴 나라 빛의 그림은 놓는다 */
 function prune(): void {
-  const ready = [...looks].filter(([, l]) => l.el !== null).sort((a, b) => a[1].used - b[1].used)
+  const ready = [...looks].filter(([, l]) => l.done).sort((a, b) => a[1].used - b[1].used)
   for (const [key, l] of ready.slice(0, Math.max(0, ready.length - P.realm.warSolKeep))) {
     l.el?.remove()
     if (l.url !== null) URL.revokeObjectURL(l.url)

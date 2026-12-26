@@ -2195,12 +2195,21 @@
   "at": "2026-12-02"
  },
  "gen-base-g-59-yangmaek-maekson": {
-  "sha1": "8ca0fc89c893e1d06cfc7e6275de55786a3046bf",
+  "schema": 2,
+  "sha1": "1e7cca82ff5b685d3afb24b0bd7eaa44ea0f3bc9",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "28칸 모두 같은 사람(깃 둘 꽂은 가죽 머리띠 · 점박이 털 어깨 · 붉은 비늘 치마 · 맥궁과 화살통). 공격·맞음·쓰러짐·버릇·일어남에서 얼굴과 옷이 그대로다. 칸 19 를 41화소 내려 땅에 닿게 한 뒤 다시 봄",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-self-review",
+   "note": "등을 대고 반듯이 누움 · 활은 손에 · 발바닥 줄에 몸이 닿음 · 남장수라 옷차림 그대로"
+  },
+  "fallPrint": "510fe352348fcd9b",
+  "at": "2026-12-26"
  },
  "gen-base-g-60-eupcha-hangyeol": {
   "schema": 2,
@@ -3735,12 +3744,21 @@
   "at": "2026-12-13"
  },
  "gen-dalbit": {
-  "sha1": "10244bc22186ceb76041da96e7d78f7960039ab8",
+  "schema": 2,
+  "sha1": "b3456516a3483157fe2adbb7779394522a5da712",
   "same": true,
-  "confidence": 0.85,
+  "confidence": 1,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "claude-code-self-review",
+  "note": "28칸 모두 같은 사람(높이 묶은 검은 머리 · 남색 저고리 · 붉은 허리띠 · 활과 화살통). 공격·맞음·쓰러짐·버릇·일어남에서 얼굴과 옷이 그대로다. 칸 19 를 21화소 내려 땅에 닿게 한 뒤 다시 봄",
+  "fallRule": true,
+  "fall": {
+   "pass": true,
+   "by": "claude-code-self-review",
+   "note": "등을 대고 반듯이 누움 · 활은 손에 · 발바닥 줄에 몸이 닿음 · 옷차림 그대로"
+  },
+  "fallPrint": "7582fe601c10c664",
+  "at": "2026-12-26"
  },
  "gen-dallae2": {
   "schema": 2,

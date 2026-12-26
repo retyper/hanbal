@@ -1,12 +1,11 @@
-## ★★ 2026-12-26 낮 · 사용량 한도로 멈춘 자리 (다음 세션은 여기부터 · 가지 wip/1224-launch-audit = master)
+## ★★ 2026-12-26 저녁 (다음 세션은 여기부터 · 가지 wip/1224-launch-audit = master)
 형 12-26 「계속하고 챗지피티도 사용량 꽉찼으니까 많이많이 써도돼」
-- **한 것(이 커밋):** 장수 48명의 버릇 · 쓰러지는 중간 · 일어남 칸(Codex · 내가 눈으로 봄) · 전장 언덕 경계(곧은 검은 막대 → 자연스러운 비탈) · 두 편 옷 빛 더 뚜렷이 · 사건 카드 13장 제 그림 · 마을 이름표가 사람 위로 · 지도 개척단의 남은 달(⏳)을 머리 위로.
-- **이어서 할 것 1 · 장수 동작 나머지:** 주문 33묶음(158명) 가운데 q01~q08 을 넣었다. 큐는 `tools/out/act8/run.mjs --lanes 5`(기록 queue.log · 멈춤 stop.txt)가 돌리고, 끝난 묶음은 `D:/에셋창고/tmp/codex-exec/h1226qNN/out`.
-  묶음마다: `py -3 -X utf8 tools/out/act8/intake.py h1226qNN` → 시트 `D:/에셋창고/tmp/wt-dry/tools/out/act8-h1226qNN.png` 를 눈으로 본다(얼굴·무기·팔 수 · 말 탄 장수) → `feet.py <장수…>` → `install.py <장수…>`. 한 칸만 크면 `intake.py h1226qNN "장수@칸:.9"`, 이미 넣은 장수를 다시 넣을 땐 `redo.py <장수…>`.
-  넣은 뒤: 장수 일관성 린트(기준선에서 지울 것 나오면 지운다) · tests/raid-idle · hero-consistency · awakened-sprites · raid-attack-plan.
-- **2 · 겹침 하나 남음:** 적 도읍 상자가 제 이름표를 덮는 것(비평 #20). 두 편이 맞붙은 가까운 전장 장면은 아직 안 찍었다.
-- **3 · 사이트 용량:** 12-26 낮 배포 924MB / 한도 950MB. 남은 동작 그림이 다 들어가면 빠듯하다 → 배포 기록의 마지막 줄을 볼 것.
-- **4 · 안 한 것:** 강가 마을 바탕 그림 · LAUNCH-PLAN.md 20줄 캡슐 칸 낡음 · public/realm 의 형 동검 사진 두 장은 밖으로 옮길지.
+- **한 것(이 커밋):** 장수 166명(48 + 118)의 버릇 · 쓰러지는 중간 · 일어남 칸이 모두 들어갔다 · 카드 전투에서 적 병사가 처음 몇 초 그림자만 보이던 것 · 강가 고을 열셋에 강과 나룻배가 있는 제 바탕(방비 넷 꼴) · 합 이름 상자가 앞줄 병사 수를 덮던 것 · 사이트 판만 승패 · 초상 그림을 더 가볍게(`tools/pages-shrink.mjs` · 원본과 스팀 판은 그대로).
+- **도는 것 · 각성 승리 초상 202장:** 이제까지 12명만 있어서 각성한 장수가 이겨도 평소 차림이 떴다. 시험 6장이 좋아 나머지 196장을 Codex 에 맡겼다. 큐 `tools/out/act8/run.mjs --lanes 5`(기록 queue.log · 멈춤 stop.txt) · 묶음 `D:/에셋창고/tmp/codex-exec/h1226vNN/out/<장수>.png`.
+  받은 뒤: `py -3 -X utf8 tools/out/act8/look.py <이름> <장수 셋>` → `D:/에셋창고/tmp/wt-dry/tools/out/<이름>.jpg` 를 원래 크기로 본다(손가락 · 팔 · 옷 · 일본도 꼴 칼 · 해 동그라미) → 720×1280 jpg 로 `public/realm/raid/ending/victory_aw_<장수>.jpg` + `src/raid/ending-video.ts` 의 `AWAKE_VICTORY`. 흠은 한 번만 다시(`vorder.py` · 칼은 고리자루칼 규칙을 넣어 두었다).
+- **도는 것 · 철갑 병졸 여섯(투석꾼 · 척후 · 불화살 · 쇠뇌 · 장창 · 수군):** `h1226i-<병종>/out` → `tools/sprite-kit/iron-soldiers.py` → `map-soldiers.py iron-` → `src/realm/data/iron-art.ts`.
+- **장수 덧 띠를 고칠 때:** 복사한 서기 칸은 본 띠와 한 화소도 달라지면 안 된다(`tools/out/act8/dupfix.py`). 감상실 관절표 `public/realm/omake/rigs.json` 은 그림 지문이 묶여 있다 — 윤곽이 그대로일 때만 지문을 새로 적는다. 버릇 칸이 바뀌면 `tools/bake-omake-motions.ts` 를 다시 굽는다.
+- **안 한 것:** 적 도읍 상자가 제 이름표를 덮는 것(비평 #20) · 진 싸움 결산의 수가 무엇인지 안 읽히는 것 · LAUNCH-PLAN.md 20줄 캡슐 칸 낡음 · public/realm 의 형 동검 사진 두 장은 밖으로 옮길지 · 사건 그림 한 장(전리품 다툼) 더.
 
 ## ★ 2026-12-25 새벽~아침 · 출시 점검 고리 (다음 세션은 여기부터 · 가지 wip/1224-launch-audit = master)
 
