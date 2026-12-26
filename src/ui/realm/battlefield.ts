@@ -1647,7 +1647,7 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
     const solKits = soldierKits(ourF, foeF) // 병졸 옷 빛 — 전장과 같은 고르기
     const prec = tierPrec([kindMen(0), kindMen(1)], P.realm.warTokCap)
     const RANK: Readonly<Record<string, 0 | 1 | 2>> = { spear: 0, pike: 0, shield: 0, boat: 0, axe: 0, militia: 0, bow: 1, crossbow: 1, slinger: 1, firebow: 1, horse: 2, scout: 2 }
-    const SOL = new Set(['spear', 'shield', 'bow', 'crossbow', 'horse', 'pike', 'boat', 'axe', 'marine', 'catapult', 'slinger', 'scout', 'firebow'])
+    const SOL = new Set(['spear', 'shield', 'bow', 'crossbow', 'horse', 'pike', 'boat', 'axe', 'marine', 'catapult', 'slinger', 'scout', 'firebow', 'militia'])
     const sea = warGround(prev, l) === 'sea'
     const pd = l.pending
     const play = anim && last !== undefined
@@ -3651,11 +3651,18 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
     : weAtk ? tr('war.openhtml.2', { place })
     : tr('war.openhtml.3', { foe, place })
   const ground = warGround(prev, l)
-  const SOLS = new Set(['spear', 'shield', 'bow', 'crossbow', 'horse', 'pike', 'boat', 'axe', 'marine', 'catapult', 'slinger', 'scout', 'firebow'])
+  const SOLS = new Set(['spear', 'shield', 'bow', 'crossbow', 'horse', 'pike', 'boat', 'axe', 'marine', 'catapult', 'slinger', 'scout', 'firebow', 'militia'])
   const seaWar = warGround(prev, l) === 'sea'
   const mixHtml = (i: 0 | 1): string => {
     const mx = Object.entries(i === 1 ? splitMilitia(st?.mix?.[i] ?? {}, l.militia) : st?.mix?.[i] ?? {}).filter(([, v]) => (v ?? 0) > 0).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))
     return mx.length > 0 ? `<div class="womix">${mx.map(([k, v]) => `<span><img src="${art}icon/sol-${SOLS.has(solArt(k, seaWar)) ? solArt(k, seaWar) : 'spear'}.png" alt=""><b>${esc(k === 'militia' ? tr('war.wartip.27') : UNIT_NAME[k as keyof typeof UNIT_NAME] ?? k)}</b>${menN(v ?? 0)}</span>`).join('')}</div>` : ''
+  }
+  // 장수 없는 쪽의 큰 그림 — 절반 넘게 마을 장정이면 갑옷 입은 방패병이 아니라 농민군 (비평 12-26 #23: 「농민군 1,625」 이름표 위에 철갑 방패병 그림)
+  const MILITIA_BAND = 'unit-militia-band'
+  const milMost = (i: 0 | 1): boolean => {
+    const mx: Readonly<Partial<Record<string, number>>> = i === 1 ? splitMilitia(st?.mix?.[i] ?? {}, l.militia) : st?.mix?.[i] ?? {}
+    const all = Object.values(mx).reduce<number>((n, v) => n + (v ?? 0), 0)
+    return all > 0 && (mx['militia'] ?? 0) * 2 > all
   }
   const side = (cls: string, f: string | undefined, hero: string | null, n: number, fallback: string, i: 0 | 1): string =>
     `<div class="wosd ${cls}" style="--c:${color(f)}">${emb(f)}<span class="wpf big">${face(hero, art, fallback)}<i></i></span><b>${esc(hname(hero, f))}</b><span>${tr('war.openhtml.4', { fname: esc(fname(f)), n: n.toLocaleString('ko-KR') })}</span>${mixHtml(i)}</div>`
@@ -3678,7 +3685,7 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
   return `<div class="wob" style="background-image:url('${warBg(art, ground, !weAtk)}');animation-duration:${D}s"></div><div class="wofl"></div><div class="wocol">`
     + `<div class="wohead"><b>${esc(warName(after, l))}</b><span>${esc(sub)}</span></div>`
     // 병종 짜임은 [공격, 지킴] 순으로 적혀 있다 — 우리가 지키는 싸움에서 0·1 을 그대로 썼더니 우리 칸에 적의 짜임이 떴다 (형 11-01: "군사구성 나랑 적이 반대로")
-    + `<div class="woin">${side('us', ourF, ourHero, us, UNIT_ICON.spear, sideIdx(weAtk).us)}<div class="wom"><img class="wox" src="${art}ui/vs.png" alt="VS"></div>${side('foe', foeF, foeHero, them, UNIT_ICON.shield, sideIdx(weAtk).foe)}</div>`
+    + `<div class="woin">${side('us', ourF, ourHero, us, milMost(sideIdx(weAtk).us) ? MILITIA_BAND : UNIT_ICON.spear, sideIdx(weAtk).us)}<div class="wom"><img class="wox" src="${art}ui/vs.png" alt="VS"></div>${side('foe', foeF, foeHero, them, milMost(sideIdx(weAtk).foe) ? MILITIA_BAND : UNIT_ICON.shield, sideIdx(weAtk).foe)}</div>`
     + `<div class="wofoot"><div class="wobar"><i class="us" style="width:${share}%"></i><i class="foe" style="width:${100 - share}%"></i></div>`
     + `<em class="${weAtk ? 'us' : 'foe'}">${tr('war.openhtml.8', { kindWord: esc(kindWord), foe: esc(foe) })} ${fightFeel(ourP, ourP)}</em>${terr}`
     + (intro !== '' ? `<div class="wointro${ap !== undefined && ap.who !== '' ? ` ${ap.who}` : ''}" style="--d:${lastAt.toFixed(2)}s">${ap !== undefined ? `<img src="${art}icon/${ap.icon}.png" alt="">` : ''}<p>${esc(intro)}</p></div>` : '')

@@ -56,7 +56,7 @@ import {
 import { canEscort, canRenewVassal, envoyChanceFor, envoyClash, envoyOptions, favorOf, friendly, jointTargets, lentEta, openAsks, relationOf, tributeOf } from '../../realm/diplomacy.ts'
 import {
   GOODS, addGood, raiseBest, raiseCost, buildCost, canBuild, canGuard, catapultCrew, catapultRoom, unitLock, unitNeedLv, unitsOpenedBy, draftCost, draftIronCost, draftLimit, draftNeeds, draftPay, goodOf, guardCost, hhGrowth, isCoast, militiaMen, nextBuild, nodeHarvest, nodeYield, nodeSpecials, upkeepOf, riteWhy, riteCost,
-  autoFlows, crowdOf, migratePath, fieldMul, homeRoom, inboundOf, inboundRate, isRiverside, placeLimit, placeNodes, workMul,
+  autoFlows, crowdOf, migratePath, fieldMul, homeRoom, inboundOf, inboundRate, placeLimit, placeNodes, workMul,
   goodsWorth,
   callCost, callLimit, callWhy, canTax, draftBlock, draftWhy, grainAtSeasonEnd, isWoody, shareOpen, stockOf, freeSite, soilOf, isolatedGarrison, homeFoodTarget, supplyNetwork, townFood, monthSupplyDraw, arrivalSupply, turnRationPrice,
 } from '../../realm/economy.ts'
@@ -8524,8 +8524,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       return ''
     }
     const R = P.realm
-    // 바탕 — 물가 · 숲 · 들판 (비스듬히 내려다본 빈 터 · town-art.ts)
-    const bg = townGround(isCoast(r, n.id) || isRiverside(r, n.id) ? 'water' : isWoody(r, n.id) ? 'wood' : 'field', townFort(n.kind, n.tags))
+    // 바탕 — 바닷가 · 숲 · 들판 (비스듬히 내려다본 빈 터 · town-art.ts). 물가 그림은 파도치는 모래톱과 고깃배라 바다에만 쓴다 —
+    // 강가 고을까지 그 그림을 써서 내륙 분지인 사로(경주) 도읍이 바닷가 마을로 나왔다 (비평 12-26 #23). 강가는 냇물이 흐르는 들·숲 그림으로
+    const bg = townGround(isCoast(r, n.id) ? 'water' : isWoody(r, n.id) ? 'wood' : 'field', townFort(n.kind, n.tags))
     const going = (r.works ?? []).find((w) => w.node === n.id)
     const queued = musters.find((o): o is Extract<Order, { kind: 'work' }> => o.kind === 'work' && o.node === n.id)
     const max = Math.round(R.workLvMax)

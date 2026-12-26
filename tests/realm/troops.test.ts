@@ -80,4 +80,14 @@ describe('싸움이 열리는 판 — 병종 짜임', () => {
     assert.ok(ourBox(h).includes('sol-horse') && !ourBox(h).includes('sol-bow'), ourBox(h))
     assert.ok(foeBox(h).includes('sol-bow') && !foeBox(h).includes('sol-horse'))
   })
+  it('장수 없이 마을 장정이 막으면 — 큰 그림도 병종 칩도 농민군 (비평 12-26 #23: 농민군 이름표 위에 철갑 방패병)', () => {
+    const mil = { ...line(true), militia: 1625, start: { men: [300, 1625], morale: [1, 1], heroes: [null, null], mix: [{ bow: 300 }, { spear: 1625 }] } } as unknown as BattleLine
+    const h = openHtml(r, r, mil, r.player, '/', 300, 1625)
+    assert.ok(foeBox(h).includes('icon/unit-militia-band.png') && !foeBox(h).includes('unit-shield-wall'), foeBox(h).slice(0, 400))
+    assert.ok(foeBox(h).includes('icon/sol-militia.png'))
+    assert.ok(!ourBox(h).includes('unit-militia-band'))
+    // 장정이 절반이 안 되면 군사 그림 그대로
+    const few = { ...line(true), militia: 100, start: { men: [300, 1625], morale: [1, 1], heroes: [null, null], mix: [{ bow: 300 }, { spear: 1625 }] } } as unknown as BattleLine
+    assert.ok(foeBox(openHtml(r, r, few, r.player, '/', 300, 1625)).includes('unit-shield-wall'))
+  })
 })
