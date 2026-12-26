@@ -413,8 +413,20 @@ export function makeVassal(r: Realm, vassal: string, lord: string, lines: Report
   }
   const key = pairKey(vassal, lord)
   const rel = ((r.relations ??= {})[key] ??= { state: 'neutral', until: null })
-  rel.vassal = { lord, until: r.season + seasons(r, P.realm.tributeSeasons) }
+  // 기한을 이어 붙여도 덜어 준 공물의 약속은 남는다
+  const waive = rel.vassal?.lord === lord ? rel.vassal.waive : undefined
+  rel.vassal = { lord, until: r.season + seasons(r, P.realm.tributeSeasons), ...(waive !== undefined && waive > r.season ? { waive } : {}) }
 }
+
+/** 그 나라의 공물을 `until` 턴 앞까지 덜어 준다 (사건 「속국의 하소연」) — 우리를 섬기는 나라가 아니면 아무 일도 없다 */
+export function waiveTribute(r: Realm, vassal: string, lord: string, until: number): void {
+  const rel = r.relations?.[pairKey(vassal, lord)], v = rel?.vassal
+  if (rel === undefined || v === undefined || v.lord !== lord || v.until < r.season) return
+  rel.vassal = { ...v, waive: Math.max(v.waive ?? 0, until) }
+}
+
+/** 덜어 준 공물이 이번 턴에도 걸려 있나 — 남은 턴 수 (0 이면 공물이 온다) */
+export const waiveLeft = (r: Realm, v: Relation['vassal']): number => Math.max(0, (v?.waive ?? 0) - r.season)
 
 /** 속국이 이번 계절 바칠 공물 — 가진 것의 몫 (가을에는 곱). 화면의 「다음 공물」도 이 셈을 쓴다 */
 export function tributeOf(r: Realm, vassal: string, t: number = r.season): { grain: number; iron: number } {
@@ -435,6 +447,7 @@ export function stepTribute(r: Realm, lines: ReportLine[]): void {
       continue
     }
     if (v.until - r.season > seasons(r, P.realm.tributeSeasons - 1)) continue // 이번 계절에 막 섬기기로 했다 — 첫 몫은 그때 바쳤다
+    if (waiveLeft(r, v) > 0) continue // 올해 공물을 덜어 줬다 (사건 「속국의 하소연」)
     if (from === undefined || r.factions[from] === undefined || r.factions[v.lord] === undefined) continue
     const give = tributeOf(r, from)
     if (give.grain <= 0 && give.iron <= 0) continue

@@ -2,16 +2,21 @@
  * 폰 폭 확인용 판 — 변한 작은 판을 한 계절 돌려 보고까지 만든 뒤, 이번 계절 카드를 바꿔 끼운다 (tools/phone-shot.ts 와 함께).
  *   node --experimental-strip-types tools/phone-save.ts <나갈 json> <카드: quarrel-town|quarrel-feast|romance|exile|fugitive|none|captive|woo> [시드]
  *   captive — 카드 없이 적장 하나를 우리 옥에 (회유 화면) · woo — 그 적장을 이미 달래는 중 (진행 줄) · woo0 — 벽이 막 무너졌다 (담판이 저절로 뜬다)
+ *   my-<갈래> — 내 판이 부르는 카드 (boardcards.ts · 형 12-26) · 그 까닭을 판에 세운 뒤 끼운다: my-captiveKin · my-veterans · my-elders · my-refugees · my-lostEnvoy · my-oldFlag · my-granaryRats · my-vassalPlea · my-tiredBuilders · my-awakenCrowd · my-omenCalf · my-sworn
  *   lost — 카드 없이, 이번 보고에 우리가 쳐서 진 싸움 한 판 (적이 셋 배 · 온 쇠 · 깃발에 밀림 · 정찰 없음) — 보고를 닫으면 「이기는 법」 띠 (howwin.ts)
  */
 import { writeFileSync } from 'node:fs'
 import { startRegion } from '../src/realm/data/regions/index.ts'
 import { HERO_POOL } from '../src/realm/data/heroes-pool.ts'
+import { bustOf } from '../src/realm/data/art.ts'
+import { AWAKEN_LOOP } from '../src/realm/data/awaken-art.ts'
 import { gainXp } from '../src/realm/heroes.ts'
 import { advance } from '../src/realm/season.ts'
 import { festCard } from '../src/realm/festival.ts'
 import { stepCourt } from '../src/realm/court.ts'
 import { withSite } from '../src/realm/works.ts'
+import { answerMoves, cardValid } from '../src/realm/events.ts'
+import { cardPicks } from '../src/realm/data/cards.ts'
 import type { Card, ReportLine } from '../src/realm/types.ts'
 import { P } from '../src/tune/params.ts'
 
@@ -50,6 +55,49 @@ const cards: Record<string, Card | null> = {
   none: null,
 }
 next.card = cards[kind] ?? null
+// 내 판이 부르는 카드 (형 12-26) — 까닭(잡아 둔 장수 · 이웃의 전쟁 · 망한 나라 · 속국 · 큰 공사 · 각성)을 세우고 그 카드를 끼운다
+if (kind.startsWith('my-')) {
+  const me = next.player
+  const cap = next.factions[me]!.capital
+  const [a, b = 'goja'] = Object.keys(next.factions).filter((f) => f !== me).sort() as [string, string?]
+  if (next.factions[b] === undefined) { // 작은 판에는 이웃이 하나뿐이라 하나를 더 세운다 (사신 · 두 나라의 싸움)
+    const spot = Object.values(next.nodes).find((n) => n.owner === null && n.kind !== 'sodo')!
+    spot.owner = b
+    next.factions[b] = { ...next.factions[a]!, id: b, name: '고자국', capital: spot.id }
+    next.stock[b] = { grain: 100, iron: 0 }
+  }
+  const pal = ours.find((h) => h !== g && h.look === g.look && !h.id.endsWith('-ruler')) ?? w
+  const s = { season: next.season }
+  const relate = (x: string, y: string, v: NonNullable<typeof next.relations>[string]): void => { next.relations = { ...next.relations, [[x, y].sort().join('|')]: v } }
+  next.known = { ...next.known, [me]: [a, b] }
+  next.lastHarvest = 2200
+  Object.assign(next.stock[me]!, { grain: 3000, iron: 60 })
+  const board: Record<string, () => Card> = {
+    'my-captiveKin': () => {
+      const h = Object.values(next.heroes).filter((x) => x.faction === a && x.status === 'free' && !x.id.endsWith('-ruler')).sort((x, y) => (x.id < y.id ? -1 : 1))[0]!
+      for (const x of Object.values(next.armies)) if (x.hero === h.id) x.hero = null
+      Object.assign(h, { status: 'captive', captor: me, at: null, post: null })
+      return { kind: 'captiveKin', ...s, hero: h.id, from: a }
+    },
+    'my-veterans': () => ({ kind: 'veterans', ...s, node: cap }),
+    'my-elders': () => ({ kind: 'elders', ...s, node: town ?? cap }),
+    'my-refugees': () => { relate(a, b, { state: 'war', until: null }); return { kind: 'refugees', ...s, node: cap, from: a, to: b } },
+    'my-lostEnvoy': () => ({ kind: 'lostEnvoy', ...s, from: a, to: b }),
+    'my-oldFlag': () => { for (const n of Object.values(next.nodes)) if (n.owner === a) n.owner = me; return { kind: 'oldFlag', ...s, from: a, node: next.factions[a]!.capital, guest: HERO_POOL[3]!.id } },
+    'my-granaryRats': () => ({ kind: 'granaryRats', ...s }),
+    'my-vassalPlea': () => { relate(a, me, { state: 'neutral', until: null, vassal: { lord: me, until: next.season + 20 } }); return { kind: 'vassalPlea', ...s, from: a } },
+    'my-tiredBuilders': () => { next.wonderWorks = [{ faction: me, node: cap, what: 'dolmen', stage: 0, busy: next.season + 1, poured: { grain: 100, good: 10 } }]; return { kind: 'tiredBuilders', ...s, node: cap } },
+    'my-awakenCrowd': () => { // 각성 영상이 있는 장수로 (그림 자리에 영상이 돈다)
+      const star = ours.find((h) => AWAKEN_LOOP.has(bustOf(h.id) ?? '') && !h.id.endsWith('-ruler')) ?? g
+      star.ascended = true
+      return { kind: 'awakenCrowd', ...s, hero: star.id, hero2: (star === g ? pal : g).id, node: cap }
+    },
+    'my-omenCalf': () => ({ kind: 'omenCalf', ...s }),
+    'my-sworn': () => ({ kind: 'sworn', ...s, hero: g.id, hero2: pal.id, ...(g.look === 'g' && pal.look === 'g' ? {} : { pair: g.look === pal.look ? 'ww' : 'mw' }) }),
+  }
+  next.card = board[kind]!()
+  if (!cardValid(next, next.card) || cardPicks(next.card).some((i) => !answerMoves(next, next.card!, i))) throw new Error(`못 펴는 카드 ${kind}`)
+}
 // 옥에 가둔 적장 — 회유 화면을 찍는다 (docs/realm/WOO.md). 고를 장수가 넉넉하게 남의 장수 넷을 더 데려온다
 if (kind === 'captive' || kind === 'woo' || kind === 'woo0') {
   const foes = Object.values(next.heroes).filter((h) => h.faction !== next.player && h.status === 'free' && !h.id.endsWith('-ruler')).sort((a, b) => (a.id < b.id ? -1 : 1))

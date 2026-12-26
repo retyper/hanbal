@@ -46,7 +46,10 @@ const WONDERS_KO: Readonly<Record<WonderId, WonderDef>> = {
 /** 영어 화면이면 이름만 영어 (content-en.ts wonder.<id>.name · 12-07) */
 export const WONDERS: Readonly<Record<WonderId, WonderDef>> = Object.fromEntries(Object.entries(WONDERS_KO).map(([k, v]) => [k, localized(v, `wonder.${k}`, ['name'])])) as Record<WonderId, WonderDef>
 
-/** 짓는 중인 큰 공사 — stage 는 다 쌓은 단 · busy 는 지금 쌓는 단이 끝나는 턴 (없으면 쉬는 중) · poured 는 부은 것 (늦으면 몫을 돌려받는다) */
+/**
+ * 짓는 중인 큰 공사 — stage 는 다 쌓은 단 · busy 는 지금 쌓는 단이 끝나는 턴 (없으면 쉬는 중) · poured 는 부은 것 (늦으면 몫을 돌려받는다) ·
+ * slip 은 다음 단이 늦어질(+) · 빨라질(−) 턴 (사건 「지친 일꾼들」이 지금 단에 다 걸지 못한 몫 · shiftWonder). 옛 저장에는 없다
+ */
 export interface WonderWork {
   readonly faction: string
   readonly node: string
@@ -54,6 +57,7 @@ export interface WonderWork {
   stage: number
   busy?: number
   poured: { grain: number; good: number }
+  slip?: number
 }
 
 /** 다 지은 그 공사가 선 고을 — 없으면 null */
@@ -72,6 +76,34 @@ export function hasWonder(r: Realm, faction: string, what: WonderId): boolean {
 /** 그 나라가 짓는 중인 공사 (나라마다 한 번에 하나) */
 export function wonderWorkOf(r: Realm, faction: string): WonderWork | null {
   return (r.wonderWorks ?? []).find((w) => w.faction === faction) ?? null
+}
+
+/** 다 지을 때까지 남은 턴 — 쌓는 단의 남은 턴 + 남은 단마다 한 단의 턴 (곧바로 이어 부을 때). 짓는 것이 없으면 0 */
+export function wonderLeft(r: Realm, faction: string): number {
+  const w = wonderWorkOf(r, faction)
+  if (w === null) return 0
+  const now = w.busy !== undefined ? Math.max(1, w.busy - r.season + 1) : 0
+  const rest = Math.max(0, Math.round(P.realm.wonderStages) - w.stage - (w.busy !== undefined ? 1 : 0))
+  return Math.max(0, now + rest * stageTurns(r) + (w.slip ?? 0))
+}
+
+const stageTurns = (r: Realm): number => Math.max(1, seasons(r, P.realm.wonderStageSeasons))
+
+/**
+ * 짓는 공사를 앞당긴다(+) · 늦춘다(−) — 턴 수 (사건 「지친 일꾼들」). 쌓는 단이 이번 턴보다 일찍 끝날 수는 없고,
+ * 쉬는 중이면 걸 단이 없다: 못 건 몫은 slip 에 남아 다음 단을 부을 때 걸린다
+ */
+export function shiftWonder(r: Realm, faction: string, haste: number): void {
+  const w = wonderWorkOf(r, faction)
+  if (w === null || haste === 0) return
+  let slip = (w.slip ?? 0) - haste
+  if (w.busy !== undefined) {
+    const to = Math.max(r.season, w.busy + slip)
+    slip -= to - w.busy
+    w.busy = to
+  }
+  if (slip !== 0) w.slip = slip
+  else delete w.slip
 }
 
 /** 한 단 값 — 나라의 그릇만큼 (곡식 · 그 공사의 쇠나 나무) */
@@ -117,7 +149,8 @@ export function applyWonder(r: Realm, o: Extract<Order, { kind: 'wonder' }>, lin
   }
   w.poured.grain += c.grain
   w.poured.good += c.n
-  w.busy = r.season + Math.max(1, seasons(r, P.realm.wonderStageSeasons)) - 1
+  w.busy = r.season + Math.max(1, stageTurns(r) + (w.slip ?? 0)) - 1
+  delete w.slip
   lines.push({ kind: 'wonder', faction: o.faction, what: o.what, node: w.node, ev: 'pour', stage: w.stage + 1, grain: c.grain })
 }
 

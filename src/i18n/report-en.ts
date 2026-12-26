@@ -287,7 +287,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       if (line.faction !== viewer) return null
       if (line.how === 'persuade' && line.talk === true && line.by != null) return t('rpt.joinTalk', { name: H(line.hero), by: H(line.by) })
       return line.how === 'persuade' ? t('rpt.joinWoo', { name: H(line.hero) }) : t('rpt.join', { name: H(line.hero) })
-    case 'grow': return mineHero(line.hero) ? `${H(line.hero)} leveled up. ${name('stat', line.stat)} +1` : null
+    case 'grow': return mineHero(line.hero) ? `${H(line.hero)} leveled up. ${name('stat', line.stat)} +${line.n ?? 1}` : null
     case 'bond':
       if (!mineHero(line.hero)) return null
       return line.tier === 'sworn' ? `${H(line.hero)} is now one with us. The army they lead gains great morale, and they earn merit twice as fast.`
@@ -302,7 +302,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     }
     case 'ascend': return mineHero(line.hero) ? `${H(line.hero)} has awakened! All stats +${P.realm.ascendBonus}.` : null
     case 'fade': return mineHero(line.hero) ? `All flames of ${H(line.hero)} have gone out. Win a tough fight to light them again.` : null
-    case 'card': return card(after, line, viewer, H)
+    case 'card': return card(after, line, viewer, H, F)
     case 'echoLost': return line.faction === viewer ? `The weir we built at ${after.nodes[line.node]?.name ?? 'that town'} now waters fields that are no longer ours.` : null
     case 'omen': {
       if (line.faction !== viewer) return null
@@ -610,7 +610,7 @@ function plot(after: Realm, line: Line<'plot'>, viewer: string, F: Nm, N: (id: s
   return `We uncovered a scheme: ${low(name('plot', line.op))}. We do not know who sent it.${still}`
 }
 
-function card(after: Realm, line: Line<'card'>, viewer: string, H: Hn): string | null {
+function card(after: Realm, line: Line<'card'>, viewer: string, H: Hn, F: Nm): string | null {
   if (line.faction !== viewer) return null
   const grand = line.grand === true
   const c = cardInfo({ kind: line.card, ...(line.why !== undefined ? { why: line.why } : {}), ...(grand ? { grand: true as const } : {}) })
@@ -620,13 +620,19 @@ function card(after: Realm, line: Line<'card'>, viewer: string, H: Hn): string |
   if (line.card === 'quarrel' && line.good !== undefined) bits.push(line.good ? 'The two made up over a drink' : 'Bad blood remains and both feel slighted')
   else if (line.card === 'romance' && line.good !== undefined) bits.push(line.good ? 'The two grew closer' : 'The rumor died down')
   else if (grand && line.good !== undefined) bits.push(line.pick === 0 ? (line.good ? 'A hit! A famous archer came to the capital' : 'The arrow missed') : line.good ? 'We won the bout, and that hero now leans toward us' : 'We lost the bout')
-  else if (line.good === true) bits.push(raiders ? (line.held !== undefined ? 'All three waves held: the raiders were driven off' : 'The raiders were driven off') : line.card === 'gogak' ? 'Bubunno brought back the drum and horns of Biryu' : 'Luckily, it passed')
-  else if (line.good === false) bits.push(raiders ? (line.held !== undefined ? `The palisade broke in wave ${Math.min(3, line.held + 1)}` : 'The raiders got through') : line.card === 'gogak' ? 'We were caught, and Songyang is furious' : 'Luck was not with us')
+  else if (line.good === true) bits.push(raiders ? (line.held !== undefined ? 'All three waves held: the raiders were driven off' : 'The raiders were driven off') : line.card === 'gogak' ? 'Bubunno brought back the drum and horns of Biryu' : line.card === 'lostEnvoy' ? 'No one noticed the broken seal' : line.card === 'oldFlag' ? `${H(line.hero, 'Our troops')} scattered the band and took down the old flag` : 'Luckily, it passed')
+  else if (line.good === false) bits.push(raiders ? (line.held !== undefined ? `The palisade broke in wave ${Math.min(3, line.held + 1)}` : 'The raiders got through') : line.card === 'gogak' ? 'We were caught, and Songyang is furious' : line.card === 'lostEnvoy' ? 'The broken seal was noticed' : line.card === 'oldFlag' ? 'The band saw us coming and set fire to the town' : 'Luck was not with us')
   if (line.perfect === true) bits.push('We captured their leader')
   if (line.card === 'fishbridge' && line.pick === 0) bits.push('Scouts from Jolbon harried the Dongbuyeo troops by the river')
   if ((line.card === 'pirates' || line.card === 'bandits') && line.pick === 0) bits.push('Their leader gazed long at the granary, then turned away')
   if (line.card === 'feudPack' && line.pick === 1 && line.hero !== undefined) bits.push(`${line.name ?? H(line.hero)} has left us and stays in the capital for now`)
   if (line.card === 'exile' && line.hero !== undefined) bits.push(`${H(line.hero)} is now our hero`)
+  if (line.freed !== undefined) bits.push(`${H(line.freed)} went home`)
+  if (line.card === 'captiveKin' && line.pick === 1 && line.hero !== undefined) bits.push(`${H(line.hero)} leans much closer to us`)
+  if (line.card === 'sworn' && line.pick === 0) bits.push('The two are now sworn siblings')
+  if (line.spied !== undefined) bits.push(`We learned the troops of ${line.spied.n} ${line.spied.n === 1 ? 'town' : 'towns'} of ${F(line.spied.faction)}`, `Their granary holds ${line.spied.grain}`)
+  if (line.waived !== undefined) bits.push(`No tribute from ${F(line.waived.faction)} for ${turnsLabel(after, line.waived.turns)}`)
+  if (line.haste !== undefined) bits.push(line.haste > 0 ? `The great work will end ${turnsLabel(after, line.haste)} sooner` : `The great work will end ${turnsLabel(after, -line.haste)} later`)
   if (line.grain !== undefined) bits.push(`Grain ${signed(line.grain)}`)
   if (line.iron !== undefined) bits.push(`Iron ${signed(line.iron)}`)
   if (line.hh !== undefined) bits.push(`Homes ${line.hh > 0 ? '+' : ''}${homesN(line.hh)}`)

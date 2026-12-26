@@ -15,7 +15,7 @@ import { lazyTable, t as tr } from '../../i18n/index.ts'
 const ROUTE: Readonly<Record<string, string>> = lazyTable('memRoute', ['road', 'night', 'ford', 'ridge', 'cliff', 'field'])
 const PLOT: Readonly<Record<string, string>> = lazyTable('memPlot', ['rumor', 'sow', 'bribe', 'burn', 'spy', 'assassin', 'rescue'])
 const WOO: Readonly<Record<string, string>> = lazyTable('memWoo', ['soothe', 'cause', 'gain', 'fear', 'bond'])
-const FREED: Readonly<Record<string, string>> = lazyTable('memFreed', ['peace', 'take', 'rescue'])
+const FREED: Readonly<Record<string, string>> = lazyTable('memFreed', ['peace', 'take', 'kin', 'rescue'])
 
 type Tone = 'good' | 'bad' | 'even'
 

@@ -456,16 +456,26 @@ export function persuadeSeasons(r: Realm, hero: string, by: string | null): numb
  * (형 10-23: "주몽을 뺏겨 버렸네… 주몽 없이 고구려를 어떻게 끌지" — 예전엔 돌아오는 길이 없었다)
  */
 export function releaseCaptives(r: Realm, captor: string, of: string, why: 'peace' | 'take', lines: ReportLine[]): void {
-  for (const h of byId(Object.values(r.heroes))) {
-    if (h.status !== 'captive' || h.captor !== captor || h.faction !== of) continue
-    if (of === r.player) addVow(r, h.id, 'hold') // 잡혀서도 넘어가지 않고 돌아왔다 — 의리가 오른다 (UIRI)
-    h.status = 'free'
-    h.captor = null
-    h.post = null
-    delete h.persuade
-    h.at = homeOf(r, of)
-    lines.push({ kind: 'freed', hero: h.id, faction: of, from: captor, why })
-  }
+  for (const h of byId(Object.values(r.heroes))) if (h.captor === captor && h.faction === of) releaseHero(r, h, why, lines)
+}
+
+/** 사로잡힌 한 사람이 풀려난다 — 제 나라 도읍으로 (화친·도읍이 떨어질 때는 모두 · 사건 「포로의 어버이」는 그 한 사람만) */
+export function releaseHero(r: Realm, h: Hero, why: 'peace' | 'take' | 'kin', lines: ReportLine[]): void {
+  const captor = h.captor
+  if (h.status !== 'captive' || captor === null) return
+  if (h.faction === r.player) addVow(r, h.id, 'hold') // 잡혀서도 넘어가지 않고 돌아왔다 — 의리가 오른다 (UIRI)
+  h.status = 'free'
+  h.captor = null
+  h.post = null
+  delete h.persuade
+  h.at = homeOf(r, h.faction)
+  lines.push({ kind: 'freed', hero: h.id, faction: h.faction, from: captor, why })
+}
+
+/** 마음이 기운다 — 마음의 벽이 n 만큼 깎인다. 앞으로의 회유(resistOf)에도 · 이미 회유하는 중이면 남은 벽에도 (제천 대회 겨루기 · 포로의 어버이) */
+export function leanHero(h: Hero, n: number): void {
+  h.lean = (h.lean ?? 0) + n
+  if (h.persuade?.resist !== undefined) h.persuade.resist = Math.max(0, h.persuade.resist - n)
 }
 
 /**
@@ -1116,7 +1126,7 @@ export function isKin(x: Hero, y: Hero): boolean {
  * Hero.parents 는 「이 판에서 태어난 아이」 표라(아이 얼굴·가문 도감·회유가 거기 걸려 있다) 여기에 쓰지 않는다. 시대가 안 맞는 것은 막지 않는다.
  */
 const BLOOD_PAIRS: ReadonlyArray<readonly [string, string]> = [['mh-soseono', 'mh-onjo']]
-const bloodPair = (a: string, b: string): boolean => BLOOD_PAIRS.some(([p, c]) => (p === a && c === b) || (p === b && c === a))
+export const bloodPair = (a: string, b: string): boolean => BLOOD_PAIRS.some(([p, c]) => (p === a && c === b) || (p === b && c === a))
 
 export function canWed(r: Realm, faction: string, a: string, b: string): boolean {
   const x = r.heroes[a]

@@ -11,12 +11,23 @@ export type CardKind = 'drought' | 'bounty' | 'locust' | 'plague' | 'flood' | 'h
   | 'sowfest' | 'skyfest' | 'mentor' | 'smith' | 'homenews' | 'song' | 'spring' | 'gift' | 'hunt' | 'rival'
   | 'mhscold' | 'mhhunt' | 'opengate' | 'redsail' | 'selfpot'
   | 'sodoThanks' | 'sodoBrother' | 'feudMend' | 'feudPack' | 'raidAgain' | 'raidChief' | 'weirFull' | 'loanBack'
+  | BoardKind
+
+/**
+ * 내 판이 부르는 카드 (형 12-26 · boardcards.ts): 지금 이 판에서 벌어진 일이 까닭이라 까닭이 섰을 때만 온다.
+ * 뽑는 차례이기도 하다 (굴림이 이 차례를 읽으니 뒤에만 더한다)
+ */
+export const BOARD_ORDER = [
+  'captiveKin', 'veterans', 'elders', 'refugees', 'lostEnvoy', 'oldFlag',
+  'granaryRats', 'vassalPlea', 'tiredBuilders', 'awakenCrowd', 'omenCalf', 'sworn',
+] as const
+export type BoardKind = (typeof BOARD_ORDER)[number]
 
 export interface CardOpt { readonly name: string; readonly does: string; /** 고름 곁의 그림 (public/realm/icon) */ readonly icon?: string }
 
 export interface CardInfo {
   readonly name: string
-  /** 카드 머리글 — {a} {b} 는 장수 이름, {n} 은 고을 이름 (화면이 바꿔 넣는다) */
+  /** 카드 머리글 — {a} {b} 는 장수 이름, {n} 은 고을 이름, {f} {t} 는 나라 이름, {g} 는 찾아온 이의 이름 (화면이 바꿔 넣는다) */
   readonly line: string
   readonly art: string
   /**
@@ -453,12 +464,138 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
       { name: '갚지 말라 한다', does: '수레를 돌려보낸다 · {f}의 호감이 크게 오른다' },
     ],
   },
+  // ── 내 판이 부르는 카드 (boardcards.ts · 형 12-26): 지금 이 판에서 벌어진 일이 있을 때만 온다. 그림은 public/realm/event/event-<이름>.jpg
+  captiveKin: {
+    name: '포로의 어버이', kind: 'people', bad: false, icon: 'plot-rescue', art: 'event-captive-kin',
+    line: '옥에 갇힌 {a}의 어버이가 곡식 수레를 끌고 {f} 땅에서 찾아왔다.',
+    beats: ['늙은 부부가 곡식 수레를 끌고 옥 앞에 엎드렸다.', '{f} 땅에서 온 {a}의 어버이다.', '"자식을 돌려주시옵소서. 가진 것은 이 수레가 다이옵니다."'],
+    ask: '{a} 장수를 어찌할까?',
+    opts: [
+      { name: '돌려보낸다', does: '{a} 장수가 풀려나 제 나라로 돌아간다 · {f}의 호감이 크게 오른다 · 어버이가 싣고 온 곡식을 받는다' },
+      { name: '어버이를 모셔 온다', does: '어버이가 살 집과 먹을 곡식을 내준다 · {a} 장수의 마음의 벽이 크게 낮아져 회유하기 쉽다' },
+    ],
+  },
+  veterans: {
+    name: '늙은 병사들', kind: 'people', bad: false, icon: 'unit-militia', art: 'event-veterans',
+    line: '머리 센 병사들이 이제는 고향에 돌아가고 싶다고 한다.',
+    beats: ['머리 센 병사들이 투구를 벗어 땅에 내려놓았다.', '몇 해째 창을 놓지 못한 이들이다.', '"이제는 제 밭을 갈아 보고 싶사옵니다."'],
+    ask: '늙은 병사들을 어찌할까?',
+    opts: [
+      { name: '고향에 땅을 준다', does: '땅과 씨앗을 나눠 줄 곡식이 든다 · {n}의 집이 는다 · 장수들의 정이 오른다' },
+      { name: '젊은 병사를 맡긴다', does: '늙은 병사들이 젊은 병사를 가르친다 · 군대 사기가 크게 오른다(사기가 오를 군대가 없으면 우리 고을마다 경계가 오른다)' },
+    ],
+  },
+  elders: {
+    name: '새 고을의 어른들', kind: 'people', bad: false, icon: 'settle-yard', art: 'event-elders',
+    line: '{n} 어른들이 옛 법을 지켜 달라고 청한다.',
+    beats: ['{n} 어른들이 마당에 나란히 섰다.', '깃발은 바뀌었어도 제삿날과 장날은 그대로 두고 싶어 한다.', '"옛 법만 지켜 주시면 따르겠사옵니다."'],
+    ask: '{n}, 이 고을을 어느 법으로 다스릴까?',
+    opts: [
+      { name: '옛 법대로 둔다', does: '마음 놓은 사람들이 돌아와 {n}의 집이 크게 는다' },
+      { name: '우리 법을 세운다', does: '세금을 새로 매겨 곡식이 들어온다 · 우리 고을마다 경계가 오른다 · 떠나는 이가 있어 {n}의 집이 조금 준다' },
+    ],
+  },
+  refugees: {
+    name: '국경을 넘은 사람들', kind: 'outside', bad: false, icon: 'route-column', art: 'event-refugees',
+    line: '{f} 땅의 싸움을 피해 사람들이 밤에 강을 건너 {n}에 닿았다.',
+    beats: ['{f} 땅에 싸움이 났다.', '짐을 진 사람들이 밤에 강을 건너 {n}에 닿았다.', '"하룻밤만 재워 주시옵소서. 돌아갈 집이 없사옵니다."'],
+    ask: '이 사람들을 어찌할까?',
+    opts: [
+      { name: '받아들인다', does: '먹일 곡식이 든다 · {n}의 집이 크게 는다 · 제 백성을 빼앗겼다며 {f}의 호감이 떨어진다' },
+      { name: '먹여서 돌려보낸다', does: '곡식이 조금 든다 · {f}의 호감이 오른다 · 장수들의 정이 오른다' },
+    ],
+  },
+  lostEnvoy: {
+    name: '길 잃은 사신', kind: 'outside', bad: false, icon: 'plot-spy', art: 'event-lost-envoy',
+    line: '{t}에 가던 {f} 사신이 우리 땅에서 길을 잃었다.',
+    beats: ['안개 낀 고개에서 {f} 사신이 길을 잃었다.', '품에는 {t}에 전할 편지가 들어 있다.', '"이 길이 {t} 가는 길이 맞소?"'],
+    ask: '봉한 편지를 어찌할까?',
+    opts: [
+      { name: '편지를 뜯어본다', does: '{f} 고을 전부의 군사와 곳간을 지금 값으로 안다 · 뜯은 자국을 들키면 {f}의 호감이 떨어진다' },
+      { name: '길을 일러 보낸다', does: '{f}의 호감이 오른다' },
+    ],
+  },
+  // 『삼국사기』 백제본기 온조왕 34년: 마한의 옛 장수 주근이 우곡성에서 일어났다
+  oldFlag: {
+    name: '옛 깃발', kind: 'people', bad: false, icon: 'war-broken-banner', art: 'event-old-flag',
+    line: '망한 {f}의 깃발이 {n} 뒷산에 올랐다. 앞에 선 이의 이름은 {g}.',
+    beats: ['망한 {f}의 깃발이 {n} 뒷산에 올랐다.', '앞에 선 이의 이름은 {g}.', '"나라는 무너졌어도 깃발은 꺾이지 않았소!"'],
+    ask: '{n}에 모인 무리를 어찌할까?',
+    opts: [
+      { name: '우두머리에게 벼슬을 준다', does: '내줄 곡식이 든다 · {g}, 이 사람이 새 장수가 된다 · 우리 장수들의 정이 조금 떨어진다' },
+      { name: '밤에 에워싼다', does: '무예가 가장 높은 장수가 나선다 · 그 무예와 고을의 경계가 이길 확률을 올린다 · 이기면 쇠를 빼앗고 우리 고을마다 경계가 오른다 · 지면 {n}의 집이 준다' },
+    ],
+  },
+  granaryRats: {
+    name: '곳간의 쥐 떼', kind: 'people', bad: false, icon: 'good-rice', art: 'event-granary-rats',
+    line: '곡식이 너무 많이 쌓인 곳간에 쥐 떼가 끓는다.',
+    beats: ['곳간 문을 열자 쥐 떼가 쏟아져 나왔다.', '쌓아 둔 곡식이 너무 많아 구석까지 손이 안 간다.', '"이대로 두면 반은 쥐가 먹사옵니다."'],
+    ask: '넘치는 곡식을 어찌할까?',
+    opts: [
+      { name: '백성에게 푼다', does: '곳간의 곡식을 크게 덜어 나눠 준다 · 우리 고을마다 집이 는다 · 장수들의 정이 오른다' },
+      { name: '다락 곳간을 짓는다', does: '곡식과 쇠가 조금 든다 · 상하는 곡식이 줄어 다음 가을걷이가 는다' },
+    ],
+  },
+  vassalPlea: {
+    name: '속국의 하소연', kind: 'outside', bad: false, icon: 'ask-tribute', art: 'event-vassal-plea',
+    line: '우리를 섬기는 {f}에서 올해 공물을 덜어 달라는 사신이 왔다.',
+    beats: ['{f} 사신이 궤짝을 열었다. 이삭 몇 줄기뿐이다.', '올해는 바칠 것이 모자란다고 한다.', '"올해만 덜어 주시옵소서. 은혜는 잊지 않겠사옵니다."'],
+    ask: '{f}의 공물을 어찌할까?',
+    opts: [
+      { name: '공물을 덜어 준다', does: '한 해 동안 {f}에서 공물이 오지 않는다 · {f}의 호감이 크게 오른다' },
+      { name: '정한 대로 받는다', does: '밀린 곡식이 지금 들어온다 · {f}의 호감이 떨어진다' },
+    ],
+  },
+  tiredBuilders: {
+    name: '지친 일꾼들', kind: 'people', bad: false, icon: 'unit-porters', art: 'event-tired-builders',
+    line: '{n}의 큰 공사에 나온 일꾼들이 지쳐 주저앉는다.',
+    beats: ['{n}의 큰 공사는 아직 끝이 멀었다.', '짐을 지던 일꾼들이 하나둘 주저앉는다.', '"하루만 눕게 해 주시옵소서."'],
+    ask: '지친 일꾼들을 어찌할까?',
+    opts: [
+      { name: '쉬게 한다', does: '공사가 한 달 늦어진다 · {n}의 집이 는다 · 장수들의 정이 오른다' },
+      { name: '밥과 술을 낸다', does: '곡식이 든다 · 공사는 그대로 간다 · 군대 사기가 오른다(사기가 오를 군대가 없으면 장수들의 정이 오른다)' },
+      { name: '밤에도 일하게 한다', does: '공사가 한 달 빨라진다 · {n}의 집이 준다 · 장수들의 정이 떨어진다' },
+    ],
+  },
+  // 그 장수의 각성 영상이 있으면 그림 자리에 영상을 튼다 (ui app.cardHtml)
+  awakenCrowd: {
+    name: '각성한 장수를 보러 온 사람들', kind: 'people', bad: false, icon: 'status-morale-up', art: 'event-awaken-crowd',
+    line: '각성한 {a} 이야기를 듣고 온 사람들이 {n} 마당 앞에 늘어섰다.',
+    beats: ['각성한 {a} 이야기가 온 땅에 퍼졌다.', '{n} 마당 앞에 사람들이 끝없이 늘어섰다.', '"얼굴 한 번만 뵙게 해 주시옵소서!"'],
+    ask: '몰려든 사람들 앞에서 무엇을 할까?',
+    opts: [
+      { name: '마당에서 보여 준다', does: '눌러앉는 이가 있어 {n}의 집이 는다 · 아는 나라마다 호감이 오른다' },
+      { name: '젊은 장수를 맡긴다', does: '{b} 장수의 무예가 크게 오른다 · {a} · {b} 두 사람 사이가 가까워진다' },
+    ],
+  },
+  // 『삼국사기』 백제본기 온조왕 25년: 왕궁의 우물이 넘치고 말이 소를 낳으니, 일관이 이웃 나라를 아우를 징조라 했다
+  omenCalf: {
+    name: '말이 소를 낳았다', kind: 'sky', bad: false, icon: 'good-ox', art: 'event-omen-calf',
+    line: '궁궐 우물이 넘치고 말이 소를 낳았다. 점치는 이는 이웃 나라를 아우를 징조라 한다.',
+    beats: ['달 밝은 밤, 궁궐 우물이 넘쳐흘렀다.', '그 밤에 마구간의 말이 소를 낳았다.', '점치는 이가 아뢴다. "이웃 나라를 아우르실 징조이옵니다."'],
+    ask: '이 징조를 어찌할까?',
+    opts: [
+      { name: '징조를 널리 알린다', does: '군대 사기와 장수들의 정이 크게 오른다 · 제 땅을 노린다며 아는 나라마다 호감이 떨어진다' },
+      { name: '우물에 제사한다', does: '바칠 곡식이 조금 든다 · 조용히 넘기고 다음 가을걷이가 는다' },
+    ],
+  },
+  sworn: {
+    name: '의형제의 잔', kind: 'people', bad: false, icon: 'mood-warm', art: 'event-sworn',
+    line: '{a} · {b} 두 장수가 의형제를 맺겠다고 한다.',
+    beats: ['{a} · {b} 두 장수가 한 잔에 술을 나눠 마셨다.', '서로 등을 맡긴 지 오래다.', '"오늘부터 그대와 나는 한 핏줄이오."'],
+    ask: '두 장수의 맹세를 어찌할까?',
+    opts: [
+      { name: '잔을 따라 준다', does: '술 빚을 곡식이 조금 든다 · 둘 사이가 크게 가까워진다 · 둘의 정이 오른다' },
+      { name: '군기를 앞세운다', does: '사사로운 맹세를 막는다 · 군대 사기가 오른다(사기가 오를 군대가 없으면 우리 고을마다 경계가 오른다) · 둘의 정이 조금 떨어진다' },
+    ],
+  },
 }
 
 /** 이제 뽑지 않는 카드 (형 12-25): 약해서 뺐거나(해무리 · 새 샘) 합쳤다(씨 뿌린 뒤 잔치 → 풍년 조짐). 옛 저장과 지난 기록이 읽게 글은 남긴다 */
 export const RETIRED: ReadonlySet<CardKind> = new Set<CardKind>(['halo', 'spring', 'sowfest'])
 /** 뒷일로만 오는 카드 (echoes.ts) */
 export const ECHO_KINDS: ReadonlySet<CardKind> = new Set<CardKind>(['sodoThanks', 'sodoBrother', 'feudMend', 'feudPack', 'raidAgain', 'raidChief', 'weirFull', 'loanBack'])
+export const BOARD_KINDS: ReadonlySet<CardKind> = new Set<CardKind>(BOARD_ORDER)
 /** 도적이 쳐들어온 카드: 답이 셋(값을 준다 · 직접 쏜다 · 장수에게 맡긴다)이고 셈이 하나다 (events.raidPlan) */
 export const RAID_KINDS: ReadonlySet<CardKind> = new Set<CardKind>(['pirates', 'bandits', 'sodoBrother', 'raidAgain'])
 /** 바다에서 온 도적인가 (다시 온 도적은 처음 온 무리를 따라) */
@@ -473,8 +610,8 @@ export function cardPicks(c: { readonly kind: CardKind; readonly from?: string; 
   return CARDS[c.kind].opts.length > 2 ? [0, 1, 2] : [0, 1]
 }
 
-/** 점괘가 잘못 볼 수 있는 갈래: 지금 뽑히는 카드만 (뒷일은 까닭이 있어야 하므로 헛보지 않는다) */
-export const CARD_KINDS = (Object.keys(CARDS) as CardKind[]).filter((k) => !RETIRED.has(k) && !ECHO_KINDS.has(k))
+/** 점괘가 잘못 볼 수 있는 갈래: 지금 뽑히는 카드만 (뒷일과 내 판이 부르는 카드는 까닭이 있어야 하므로 헛보지 않는다) */
+export const CARD_KINDS = (Object.keys(CARDS) as CardKind[]).filter((k) => !RETIRED.has(k) && !ECHO_KINDS.has(k) && !BOARD_KINDS.has(k))
 
 /**
  * 장수 다툼의 까닭 — 아무 까닭 없이 「누구 편?」만 물으니 이상했다 (형 10-29: "아무맥락없이 편드는건 이상하잖아").
@@ -539,14 +676,30 @@ const WEIR_FLOOD: Pick<CardInfo, 'name' | 'line' | 'beats'> = {
   beats: ['그해 {n}에 쌓은 둑 안쪽에 봄물이 가득 찼다.', '늙은 농부가 군장의 소매를 잡아끈다.', '"보십시오. 그때는 여기가 다 못 쓰는 땅이었습니다."'],
 }
 
-type CardSpec = { readonly kind: CardKind; readonly why?: QuarrelWhy; readonly from?: string; readonly sev?: 1 | 2 | 3; readonly grand?: true; readonly was?: { readonly kind: CardKind } }
+/** 국경을 넘은 사람들: 그 나라와 싸우는 나라를 우리가 알면 */
+const REFUGEES_WAR: Pick<CardInfo, 'line' | 'beats'> = {
+  line: '{f} · {t} 두 나라의 싸움을 피해 사람들이 밤에 강을 건너 {n}에 닿았다.',
+  beats: ['{f} · {t} 두 나라의 싸움이 길어진다.', '짐을 진 사람들이 밤에 강을 건너 {n}에 닿았다.', '"하룻밤만 재워 주시옵소서. 돌아갈 집이 없사옵니다."'],
+}
+
+/**
+ * 의형제의 잔: 맹세한 두 장수가 남자 둘이 아닐 때 — ww 여자 둘 · mw 남녀. 부르는 말과 그림이 갈린다 (남자 둘은 CARDS.sworn 그대로)
+ * 남녀는 돌 위의 잔을 두고 손을 맞잡은 그림이 이미 있다 · 여자 둘은 전용 그림이 없어 사람이 안 나오는 큰 잔치 그림을 쓴다
+ */
+export type SwornPair = 'ww' | 'mw'
+export const SWORN_PAIR: Readonly<Record<SwornPair, Pick<CardInfo, 'name' | 'line' | 'art'>>> = {
+  ww: { name: '의자매의 잔', line: '{a} · {b} 두 장수가 의자매를 맺겠다고 한다.', art: 'event-great-feast' },
+  mw: { name: '의남매의 잔', line: '{a} · {b} 두 장수가 의남매를 맺겠다고 한다.', art: 'event-alliance-oath' },
+}
+
+type CardSpec = { readonly kind: CardKind; readonly why?: QuarrelWhy; readonly from?: string; readonly to?: string; readonly pair?: SwornPair; readonly sev?: 1 | 2 | 3; readonly grand?: true; readonly was?: { readonly kind: CardKind } }
 
 /** 이 카드의 글·그림 — 영어 화면이면 i18n/content-en.ts 의 글로 (없는 칸은 한국어 · 한국어 화면은 아래 그대로) */
 export function cardInfo(c: CardSpec): CardInfo {
   const ko = cardInfoKo(c)
   if (lang() !== 'en') return ko
   const grand = c.kind === 'skyfest' && c.grand === true
-  const key = grand ? 'card.grandfest' : c.kind === 'quarrel' ? `card.quarrel.${c.why ?? 'spoils'}` : c.kind === 'fugitive' && c.from !== undefined ? 'card.fugitive.from' : c.kind === 'weirFull' && c.was?.kind === 'flood' ? 'card.weirFull.flood' : `card.${c.kind}`
+  const key = grand ? 'card.grandfest' : c.kind === 'quarrel' ? `card.quarrel.${c.why ?? 'spoils'}` : c.kind === 'fugitive' && c.from !== undefined ? 'card.fugitive.from' : c.kind === 'weirFull' && c.was?.kind === 'flood' ? 'card.weirFull.flood' : c.kind === 'refugees' && c.to !== undefined ? 'card.refugees.war' : `card.${c.kind}`
   const base = grand ? 'card.grandfest' : `card.${c.kind}`
   const pick = (f: string, v: string): string => tc(`${key}.${f}`, tc(`${base}.${f}`, v))
   // 세기가 다른 재해: 이름과 덧붙는 마지막 자막 한 줄 (card.<kind>.sev0|1.name · .beat · 12-07)
@@ -568,6 +721,8 @@ function cardInfoKo(c: CardSpec): CardInfo {
   if (c.kind === 'quarrel') return { ...CARDS.quarrel, ...QUARREL_WHY[c.why ?? 'spoils'] }
   if (c.kind === 'fugitive' && c.from !== undefined) return { ...CARDS.fugitive, ...FUGITIVE_FROM }
   if (c.kind === 'weirFull' && c.was?.kind === 'flood') return { ...CARDS.weirFull, ...WEIR_FLOOD }
+  if (c.kind === 'refugees' && c.to !== undefined) return { ...CARDS.refugees, ...REFUGEES_WAR }
+  if (c.kind === 'sworn' && c.pair !== undefined) return { ...CARDS.sworn, ...SWORN_PAIR[c.pair] }
   if (c.kind === 'raidAgain' || c.kind === 'raidChief') return { ...CARDS[c.kind], art: isSeaRaid(c) ? CARDS.pirates.art : CARDS.bandits.art }
   const base = CARDS[c.kind]
   const s = SEV[c.kind]
@@ -589,8 +744,13 @@ const SEV: Partial<Record<CardKind, { readonly name: readonly [string, string]; 
 /** 세기를 굴리는 재해 */
 export const SEV_KINDS: ReadonlySet<CardKind> = new Set(Object.keys(SEV) as CardKind[])
 
-/** 고르지 않으면 걸리는 답 — 장수 다툼은 침묵 · 망명자는 돌려보낸다 · 연정 소문은 모른 척 · 소도에서 나온 사람은 길만 묻는다 · 두목은 풀어 준다 · 나머지는 첫째 */
-export const cardFallback = (kind: CardKind, grand?: boolean): 0 | 1 | 2 => (kind === 'quarrel' || (kind === 'skyfest' && grand === true) ? 2 : kind === 'exile' || kind === 'romance' || kind === 'sodoThanks' || kind === 'raidChief' ? 1 : 0)
+/**
+ * 고르지 않으면 둘째가 걸리는 카드: 망명자는 돌려보낸다 · 연정 소문은 모른 척 · 소도에서 나온 사람은 길만 묻는다 · 두목은 풀어 준다 ·
+ * 내 판이 부르는 카드는 잃는 것이 적은 쪽 (가만히 있는데 잡아 둔 장수가 풀려나거나, 새 장수가 들거나, 곳간의 넷째 몫이 나가는 일이 없게)
+ */
+const SECOND_FALLS: ReadonlySet<CardKind> = new Set<CardKind>(['exile', 'romance', 'sodoThanks', 'raidChief', 'captiveKin', 'veterans', 'refugees', 'lostEnvoy', 'oldFlag', 'granaryRats', 'vassalPlea', 'omenCalf'])
+/** 고르지 않으면 걸리는 답 — 장수 다툼은 침묵 · 위 표의 카드는 둘째 · 나머지는 첫째 */
+export const cardFallback = (kind: CardKind, grand?: boolean): 0 | 1 | 2 => (kind === 'quarrel' || (kind === 'skyfest' && grand === true) ? 2 : SECOND_FALLS.has(kind) ? 1 : 0)
 
 /** 제천 대회 — 궁궐 3단 이상의 하늘 제사 (festival.ts · CAPITAL §1-3). 옛 skyfest 를 키운 것: 고름 셋 · 놀이는 활쏘기·장수 겨루기 · 노래와 춤은 놀이 없이 (놀이를 끄고 나와도 노래와 춤) */
 export const GRAND_FEST: CardInfo = {

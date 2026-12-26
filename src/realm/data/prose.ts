@@ -3,7 +3,7 @@
  * 고증 검토(lore-lens)가 코드를 안 읽고 이 파일만 본다. 숫자는 여기 없다 (P.realm).
  */
 import { homesN, menN } from '../../i18n/heads.ts'
-import { CARDS, GRAND_FEST, RAID_KINDS } from './cards.ts'
+import { CARDS, GRAND_FEST, RAID_KINDS, SWORN_PAIR } from './cards.ts'
 import { DESTS } from './dests.ts'
 import { P } from '../../tune/params.ts'
 import type { Equip, Outcome, UnitKind } from '../battle.ts'
@@ -760,7 +760,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     case 'grow': {
       const h = after.heroes[line.hero]
       if (h === undefined || h.faction !== viewer) return null
-      return `${josa(h.name, '이', '가')} 레벨이 올랐다. ${STAT_NAME[line.stat]} +1`
+      return `${josa(h.name, '이', '가')} 레벨이 올랐다. ${STAT_NAME[line.stat]} +${line.n ?? 1}`
     }
     case 'bond': {
       const h = after.heroes[line.hero]
@@ -797,20 +797,27 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     // 사건 카드 · 점괘 (SYSTEMS §9) — 우리 것만
     case 'card': {
       if (line.faction !== viewer) return null
-      const c = line.grand === true ? GRAND_FEST : CARDS[line.card]
+      const c = line.grand === true ? GRAND_FEST : line.pair !== undefined ? { ...CARDS.sworn, ...SWORN_PAIR[line.pair] } : CARDS[line.card]
       const who = line.hero !== undefined ? (after.heroes[line.hero]?.name ?? '?') : ''
       const what = line.card === 'quarrel' ? (line.pick === 2 ? '두 장수의 다툼에 침묵했다' : `${who} 편을 들었다`) : (c.opts[line.pick]?.name ?? '')
       const bits: string[] = []
       if (line.card === 'quarrel' && line.good !== undefined) bits.push(line.good ? '둘이 스스로 풀고 술잔을 나눴다' : '앙금이 남았다: 둘 다 서운해한다')
       else if (line.card === 'romance' && line.good !== undefined) bits.push(line.good ? '둘의 마음이 깊어졌다' : '소문은 잠잠해졌다')
       else if (line.grand === true && line.good !== undefined) bits.push(line.pick === 0 ? (line.good ? '과녁을 맞혔다: 이름난 궁수가 도읍을 찾아왔다' : '화살이 빗나갔다') : (line.good ? '겨루기를 이겼다: 그 장수의 마음이 우리 쪽으로 기울었다' : '겨루기에 졌다'))
-      else if (line.good === true) bits.push(RAID_KINDS.has(line.card) ? (line.held !== undefined ? '물결 셋을 다 막았다: 도적을 물리쳤다' : '도적을 물리쳤다') : line.card === 'gogak' ? '부분노가 비류국의 북과 뿔나팔을 가져왔다' : '다행히 그냥 지나갔다')
-      else if (line.good === false) bits.push(RAID_KINDS.has(line.card) ? (line.held !== undefined ? `${['첫', '둘째', '셋째'][line.held] ?? '셋째'} 물결에 목책이 뚫렸다` : '도적에게 당했다') : line.card === 'gogak' ? '들켰다: 송양이 크게 노했다' : '운이 나빴다')
+      else if (line.good === true) bits.push(RAID_KINDS.has(line.card) ? (line.held !== undefined ? '물결 셋을 다 막았다: 도적을 물리쳤다' : '도적을 물리쳤다') : line.card === 'gogak' ? '부분노가 비류국의 북과 뿔나팔을 가져왔다' : line.card === 'lostEnvoy' ? '뜯은 자국은 들키지 않았다' : line.card === 'oldFlag' ? `${who !== '' ? josa(who, '이', '가') : '우리 군사가'} 무리를 흩고 옛 깃발을 내렸다` : '다행히 그냥 지나갔다')
+      else if (line.good === false) bits.push(RAID_KINDS.has(line.card) ? (line.held !== undefined ? `${['첫', '둘째', '셋째'][line.held] ?? '셋째'} 물결에 목책이 뚫렸다` : '도적에게 당했다') : line.card === 'gogak' ? '들켰다: 송양이 크게 노했다' : line.card === 'lostEnvoy' ? '뜯은 자국을 들켰다' : line.card === 'oldFlag' ? '무리가 먼저 알아채고 고을에 불을 놓았다' : '운이 나빴다')
       if (line.perfect === true) bits.push('두목을 사로잡았다')
       if (line.card === 'fishbridge' && line.pick === 0) bits.push('졸본의 정찰대가 강가에서 동부여군을 교란했다')
       if ((line.card === 'pirates' || line.card === 'bandits') && line.pick === 0) bits.push('두목이 고을 창고를 오래 바라보다 돌아섰다')
       if (line.card === 'feudPack' && line.pick === 1 && line.hero !== undefined) bits.push(`${line.name ?? who} 장수가 우리를 떠나 도읍에 머문다`)
       if (line.card === 'exile' && line.hero !== undefined) bits.push(`${josa(who, '이', '가')} 우리 장수가 됐다`)
+      // 내 판이 부르는 카드 (형 12-26)
+      if (line.freed !== undefined) bits.push(`${after.heroes[line.freed]?.name ?? '그'} 장수가 제 나라로 돌아갔다`)
+      if (line.card === 'captiveKin' && line.pick === 1 && who !== '') bits.push(`${who} 장수의 마음이 크게 기울었다`)
+      if (line.card === 'sworn' && line.pick === 0) bits.push(line.pair === 'ww' ? '두 장수가 의자매가 됐다' : line.pair === 'mw' ? '두 장수가 의남매가 됐다' : '두 장수가 의형제가 됐다')
+      if (line.spied !== undefined) bits.push(`${fname(line.spied.faction)} 고을 ${line.spied.n}곳의 군사를 알아냈다`, `그 나라 곳간의 곡식 ${line.spied.grain}`)
+      if (line.waived !== undefined) bits.push(`${turnsLabel(after, line.waived.turns)} 동안 ${fname(line.waived.faction)}의 공물을 받지 않는다`)
+      if (line.haste !== undefined) bits.push(line.haste > 0 ? `큰 공사가 ${turnsLabel(after, line.haste)} 빨라졌다` : `큰 공사가 ${turnsLabel(after, -line.haste)} 늦어졌다`)
       if (line.grain !== undefined) bits.push(`곡식 ${line.grain > 0 ? '+' : ''}${line.grain}`)
       if (line.iron !== undefined) bits.push(`쇠 ${line.iron > 0 ? '+' : ''}${line.iron}`)
       if (line.hh !== undefined) bits.push(`집 ${homesN(line.hh)}`)

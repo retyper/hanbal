@@ -359,6 +359,24 @@ function spyLook(r: Realm, faction: string, node: string): void {
   }
 }
 
+/** 그 나라 고을 가운데 이번 턴에 아직 안 본 곳 (id 차례) — 사건 「길 잃은 사신」의 편지가 새로 알려 줄 것 */
+export function spyFresh(r: Realm, faction: string, target: string): string[] {
+  const known = r.intel[faction]
+  if (known === undefined || target === faction) return []
+  return Object.values(r.nodes).filter((n) => n.owner === target && known[n.id]?.force?.season !== r.season).map((n) => n.id).sort()
+}
+
+/** 그 나라 고을 전부의 군사와 곳간을 지금 값으로 안다 — 뜯어본 편지 (첩자가 본 것과 같은 꼴 · 곳간은 정찰과 같은 칸). 새로 본 고을 수를 돌려준다 */
+export function spyNation(r: Realm, faction: string, target: string): number {
+  const known = r.intel[faction]
+  const towns = spyFresh(r, faction, target)
+  if (known === undefined || towns.length === 0) return 0
+  for (const id of towns) spyLook(r, faction, id)
+  const grain = { v: stockOf(r, target).grain, season: r.season }
+  for (const n of Object.values(r.nodes)) if (n.owner === target && known[n.id] !== undefined) known[n.id] = { ...known[n.id]!, grain }
+  return towns.length
+}
+
 /**
  * 들킨 공작에서 누가 보냈는지까지 드러날 확률 (형: "어디서보낸 첩자인지 알기도 모르기도 하고") · 장수를 안 보냈으면 고용 밀정의 지략.
  *   바탕 − 보낸 이의 지략 (보낸 장수 · 없으면 plotHiredRyak · 고용 자객은 고용 감산)

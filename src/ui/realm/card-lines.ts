@@ -120,6 +120,8 @@ const FEAST_AT: Readonly<Record<'spring' | 'summer' | 'autumn' | 'winter', strin
 /** 장수의 말 한 마디 — 자막이 아니라 얼굴·이름·말로 그린다 (app.ts cardHtml · 형 10-29: "「"어쩌구" — 이름」은 명언집이지 대사가 아니다") */
 const SAY = '\u0001'
 const q = (h: Hero, s: string): string => `${SAY}${h.id}${SAY}${s}`
+/** 자막 표(data/cards.ts)의 따옴표 줄을 그 사람의 말로 — 의형제의 맹세 · 옛 깃발을 든 이 (얼굴·이름·말로 그린다 · 형 12-26) */
+export const saidBy = (h: Hero, beat: string): string => (beat.startsWith('"') && beat.endsWith('"') ? q(h, beat.slice(1, -1)) : beat)
 /** 그 자막이 장수의 말이면 누구 · 무슨 말 */
 export function sayOfBeat(beat: string): { hero: string; line: string } | null {
   if (!beat.startsWith(SAY)) return null

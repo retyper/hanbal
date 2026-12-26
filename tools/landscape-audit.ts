@@ -267,6 +267,10 @@ const STATES: State[] = [
   { name: 'card-beats', what: '사건 카드 자막: 짧은 해설 줄은 둘씩 (비평 12-26 #24)', save: 'smithbig', pre: `await W8(600)`, expect: '.cardc.story .csub' },
   { name: 'card-smith3', what: '사건 카드(대장장이 · 투석기까지 답 셋)', save: 'smithbig', pre: `await clk('[data-act="card-skip"]', 900)`, expect: '.cardc .copt' },
   { name: 'card-lend', what: '사건 카드(풍년 조짐 · 이웃에 꿔 준다)', save: 'bountylend', pre: `await clk('[data-act="card-skip"]', 900)`, expect: '.cardc .copt' },
+  // 내 판이 부르는 카드 (형 12-26) — 얼굴 줄 · 확률 답 · 답 셋 · 긴 제목 · 자막 단계의 각성 영상
+  ...['captiveKin', 'veterans', 'elders', 'refugees', 'lostEnvoy', 'oldFlag', 'granaryRats', 'vassalPlea', 'tiredBuilders', 'awakenCrowd', 'omenCalf', 'sworn'].map((k): State => (
+    { name: `card-my-${k}`, what: `내 판 카드(${k} · 고르는 단계)`, save: `my-${k}`, pre: `await clk('[data-act="card-skip"]', 900)`, expect: '.cardc .copt' })),
+  { name: 'card-my-film', what: '내 판 카드(각성한 장수를 보러 온 사람들 · 자막 단계의 각성 영상)', save: 'my-awakenCrowd', pre: `await W8(1500)`, expect: '.cardc.story video.cwake' },
   { name: 'card-fest', what: '제천 대회 카드', save: 'fest:FEST=card', pre: `await W8(600)` },
   { name: 'woo', what: '생포 · 회유(옥)', save: 'captive', pre: `await shut(); await W8(1200)` },
   { name: 'woo-talk', what: '담판(회유 등용 고르기)', save: 'woo0', pre: `await shut(); await W8(2500)` },

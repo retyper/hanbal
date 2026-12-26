@@ -200,7 +200,7 @@ function touching(r: Realm, me: string, lines: readonly ReportLine[]): Set<strin
     }
   }
   for (const a of r.asks ?? []) if (a.to === me) out.add(a.from)
-  if (r.card?.from !== undefined) out.add(r.card.from)
+  for (const f of [r.card?.from, r.card?.to]) if (f !== undefined) out.add(f) // 카드 글이 부르는 나라 (길 잃은 사신이 가던 나라까지)
   return out
 }
 

@@ -837,6 +837,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .mcard.fulld .cardc { flex-direction: column; gap: 10px; margin: 0; padding: 12px; border-color: #e0b860; box-shadow: 0 0 0 1px #e0b86033 inset, 0 10px 30px #000a; }
 /* 넓은 창(PC 앱)에서 가로만 꽉 차고 높이가 34vh 에 막혀 그림 가운데 가슴께만 남았다 (형 10-25 해무리) — 그림 비율(3:2)을 지키며 폭을 줄이고 얼굴 쪽을 남긴다 */
 .ap .mcard.fulld .cardc .cimg { width: min(100%, calc(42vh * 1.5)); aspect-ratio: 3 / 2; max-height: none; align-self: center; object-position: center 30%; }
+/* 각성한 장수를 보러 온 사람들: 그림 자리에 선 세로 영상은 얼굴과 어깨를 남긴다 (형 12-26) */
+.ap .cardc .cimg.cwake { background: #17110c; object-position: 50% 13%; } .ap .mcard.fulld .cardc .cimg.cwake.cwake { object-position: 50% 13%; }
 .ap .mcard.fulld .cardc .cb { flex: 1; align-self: stretch; width: 100%; min-width: 0; } /* 안의 한 줄 글이 상자를 화면 밖으로 밀었다 (폰 390px · 형 10-29) */ .ap .mcard.fulld .cardc .cask { white-space: normal; overflow: visible; max-width: 100%; } .ap .mcard.fulld .cardc .cb > b { font-size: 18px; } .ap .mcard.fulld .cardc .cb > p { font-size: 15.5px; line-height: 1.45; }
 .ap .mcard.fulld .cardc .copt { padding: 12px 14px; font-size: 16px; border-width: 1.5px; } .ap .mcard.fulld .cardc .copt .cot > span { font-size: 13.5px; }
 .ap .askc .aqh { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; } .ap .askc .aqh b { color: var(--gold); font-size: 13.5px; } .ap .askc .aqh .aqi { width: 26px; height: 26px; object-fit: contain; }
