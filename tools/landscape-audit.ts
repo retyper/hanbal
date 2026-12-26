@@ -268,6 +268,8 @@ const STATES: State[] = [
   { name: 'card-smith3', what: '사건 카드(대장장이 · 투석기까지 답 셋)', save: 'smithbig', pre: `await clk('[data-act="card-skip"]', 900)`, expect: '.cardc .copt' },
   { name: 'card-lend', what: '사건 카드(풍년 조짐 · 이웃에 꿔 준다)', save: 'bountylend', pre: `await clk('[data-act="card-skip"]', 900)`, expect: '.cardc .copt' },
   { name: 'card-fest', what: '제천 대회 카드', save: 'fest:FEST=card', pre: `await W8(600)` },
+  { name: 'cap-throw', fresh: true, what: '사로잡는 순간 · 오랏줄이 감기는 때(12-26)', save: 'none:NATION=guya', pre: `await shut(); __capScene('miri-2', 'guya-1'); await W8(1250)`, expect: '.ap' },
+  { name: 'cap-ours', fresh: true, what: '사로잡은 순간 카드 · 여장수(12-26)', save: 'none:NATION=guya', pre: `await shut(); __capScene('miri-2', 'guya-1'); await W8(6500)`, expect: '.cere.capt .cok' },
   { name: 'woo', what: '생포 · 회유(옥)', save: 'captive', pre: `await shut(); await W8(1200)` },
   { name: 'woo-talk', what: '담판(회유 등용 고르기)', save: 'woo0', pre: `await shut(); await W8(2500)` },
   { name: 'toast', fresh: true, what: '알림(못 하는 까닭 · 잠긴 탭 토스트)', save: 'none', pre: `await shut(); const nb = document.querySelector('[data-act="locktab"], .nring [data-why]'); if (!nb) throw new Error('까닭 단추 없음'); nb.click(); await W8(500)` },

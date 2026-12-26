@@ -325,7 +325,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 @keyframes hrise { 0% { opacity: 0; transform: scale(.82) translateY(18px); filter: brightness(3) blur(10px); } 60% { opacity: 1; filter: brightness(1.2) blur(0); } 100% { opacity: 1; transform: none; filter: none; } }
 .ap .cere.hire .cw { animation-delay: 1.86s; } .ap .cere.hire .cw > b { color: #fff4d8; text-shadow: 0 0 22px var(--gc), 0 3px 6px #000; }
 .ap .cere.hire .hname { font-size: clamp(22px, 6vw, 30px); font-weight: 800; color: #fff; text-shadow: 0 2px 8px #000; }
-.ap .cere.hire em { font-style: normal; font-family: var(--display); font-size: clamp(18px, 5vw, 24px); color: #ffe6b0; text-shadow: 0 2px 8px #000; opacity: 0; animation: wrin .6s ease-out 2.26s both; }
+.ap .cere.hire em { font-style: normal; word-break: keep-all; text-wrap: balance; font-family: var(--display); font-size: clamp(18px, 5vw, 24px); color: #ffe6b0; text-shadow: 0 2px 8px #000; opacity: 0; animation: wrin .6s ease-out 2.26s both; }
 /* 폰 가로(높이 낮음) 등용 — 세로 쌓기로는 액자 위아래·단추가 잘린다(11-23 형 「폰 가로 화면 등용 시 배치 잘못됨」) → 초상은 왼쪽 · 글은 오른쪽 */
 @media (orientation: landscape) and (max-height: 520px) {
   .ap .cere.hire { flex-direction: row; gap: clamp(28px, 6vw, 80px); padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
@@ -401,7 +401,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .cere.capt.lost .cbg { filter: grayscale(.45) brightness(.8); }
 .ap .cere.capt.lost .hframe .hbust { filter: grayscale(.35); }
 /* 옥 — 쇠띠 두른 나무 옥문 틀(fx/jail-frame.png) · 얼굴이 드러나면 쇠창살(fx/jail-bars.png)이 위 들보 속에서 내려와 철컹 닫힌다 (captSlamMs 와 같은 때 · 형 10-25: "철창 이미지랑 감옥 테두리는 제미나이로 따로") */
-.ap .cere.capt .hframe .hbust { box-shadow: 0 0 30px #000, 0 14px 34px #000c; border-radius: 2px; }
+/* 창살이 눈을 가려 누구를 잡았는지 안 보였다(12-26) — 창살 가운데를 넓게 벌리고, 얼굴이 그 사이에 오게 조금 당겨 그린다 (넘친 옆과 아래는 창 크기로 자름) */
+.ap .cere.capt .hframe .hbust { left: -11%; top: 0; width: 122%; height: 122%; clip-path: inset(0 9.02% 18.03% 9.02%); border-radius: 2px; }
 /* 틀 그림의 빈 칸은 가로·세로 62.5% (그림 640 의 120~520) — 그 칸이 얼굴 판에 맞도록 둘레로 30% 씩 */
 .ap .cere.capt .jail { position: absolute; left: -30%; top: -30%; width: 160%; height: 160%; z-index: 4; pointer-events: none;
   background: url(__ART__fx/jail-frame.png) center / 100% 100% no-repeat; filter: drop-shadow(0 12px 24px #000d);
