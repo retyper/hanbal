@@ -1038,6 +1038,8 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (line.faction !== viewer) return null
       if (line.isolated !== true) return `도읍의 군량이 넉넉해 부대 사기가 최대 +${line.morale}%p 회복됐다.`
       const change = line.morale === 0 ? '' : ` 사기 최대 ${line.morale > 0 ? '+' : ''}${line.morale}%p.`
+      // 길은 끊겼어도 실어 온 군량이 넉넉하면 사기가 돌아온다 — 「끊겼다 … 사기 +1%p」만 적어 앞뒤가 안 맞았다 (비평 12-26 #21)
+      if (line.morale > 0 && line.lost === 0) return `${node(line.node)}의 보급로가 끊겼지만 실어 온 군량으로 버틴다. 현지 곡식 ${line.grain}섬.${change}`
       return `${node(line.node)}의 보급로가 끊겼다. 현지 곡식 ${line.grain}섬.${line.lost > 0 ? ` 군사 ${menN(line.lost)}명이 이탈했다.` : ''}${change}`
     }
     case 'hunger':

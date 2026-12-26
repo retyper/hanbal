@@ -474,6 +474,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'supply':
       if (line.faction !== viewer) return null
       if (line.isolated !== true) return `The capital is well supplied. Army morale recovered by up to +${line.morale}%.`
+      if (line.morale > 0 && line.lost === 0) return `The supply line to ${N(line.node)} is cut, but the army holds on the rations it carried. Local grain: ${line.grain}. Morale up to ${signed(line.morale)}%.`
       return `The supply line to ${N(line.node)} is cut. Local grain: ${line.grain}.${line.lost > 0 ? ` ${menN(line.lost)} troops deserted.` : ''}${line.morale === 0 ? '' : ` Morale up to ${signed(line.morale)}%.`}`
     case 'hunger': return line.faction === viewer ? `The capital is short of rations, and army morale fell.${line.fled ? ` ${menN(line.fled)} troops deserted.` : ''}` : null
     case 'envoy': return envoy(before, after, line, viewer, F)

@@ -243,6 +243,7 @@ const STATES: State[] = [
   { name: 'card-echo-pack', what: '뒷일 카드(묶어 둔 짐 · 두 장수 얼굴)', save: 'feudpack', pre: `await clk('[data-act="card-skip"]', 900)`, expect: '.cardc .copt' },
   { name: 'card-echo-raid', what: '뒷일 카드(다시 온 도적 · 답 셋)', save: 'raidagain', pre: `await clk('[data-act="card-skip"]', 900)`, expect: '.cardc .copt' },
   { name: 'card-echo-weir', what: '뒷일 카드(그해 쌓은 보)', save: 'weirfull', pre: `await clk('[data-act="card-skip"]', 900)`, expect: '.cardc .copt' },
+  { name: 'card-beats', what: '사건 카드 자막: 짧은 해설 줄은 둘씩 (비평 12-26 #24)', save: 'smithbig', pre: `await W8(600)`, expect: '.cardc.story .csub' },
   { name: 'card-smith3', what: '사건 카드(대장장이 · 투석기까지 답 셋)', save: 'smithbig', pre: `await clk('[data-act="card-skip"]', 900)`, expect: '.cardc .copt' },
   { name: 'card-lend', what: '사건 카드(풍년 조짐 · 이웃에 꿔 준다)', save: 'bountylend', pre: `await clk('[data-act="card-skip"]', 900)`, expect: '.cardc .copt' },
   { name: 'card-fest', what: '제천 대회 카드', save: 'fest:FEST=card', pre: `await W8(600)` },

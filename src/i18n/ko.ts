@@ -496,7 +496,7 @@ export const ko = {
   'dy.close': '닫기',
   'dy.relicNote': 'Lv {n|이면/면} 한 칸 더 열립니다',
   // 마을 안 (townview)
-  'town.fromNext': '다음 달부터',
+  'town.fromNext': '지을 예정',
   'town.lotBuilding': '{name} 짓는 중 · {left}',
   'town.emptyLot': '빈 터',
   'town.emptyTag': '빈 터',
@@ -541,7 +541,7 @@ export const ko = {
   'town.tileHint': '타일을 누르면 설명이 보입니다',
   'town.pickFirst': '위 타일에서 지을 것을 먼저 고르세요',
   'town.pickBtn': '지을 것을 고르세요',
-  'town.buildOn': '✓ {name} · 다음 달 짓기 시작합니다',
+  'town.buildOn': '✓ {name} · {when} 뒤에 섭니다',
   'town.buildGo': '{name} 짓기 시작 {cost}',
   'town.done': '완공!',
   'town.capitalAria': '{name} 도읍',

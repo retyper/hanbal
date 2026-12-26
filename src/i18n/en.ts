@@ -482,7 +482,7 @@ export const en: Partial<Record<Key, string>> = {
   'dy.close': 'Close',
   'dy.relicNote': 'One more slot opens at Lv {n}',
   // 마을 안 (townview)
-  'town.fromNext': 'from next month',
+  'town.fromNext': 'planned',
   'town.lotBuilding': '{name} under construction · {left}',
   'town.emptyLot': 'Empty Lot',
   'town.emptyTag': 'Empty',
@@ -527,7 +527,7 @@ export const en: Partial<Record<Key, string>> = {
   'town.tileHint': 'Select a tile to see what it does',
   'town.pickFirst': 'Pick what to build from the tiles above first',
   'town.pickBtn': 'Pick what to build',
-  'town.buildOn': '✓ {name} · construction starts next month',
+  'town.buildOn': '✓ {name} · stands in {when}',
   'town.buildGo': 'Build {name} {cost}',
   'town.done': 'Done!',
   'town.capitalAria': '{name} capital',

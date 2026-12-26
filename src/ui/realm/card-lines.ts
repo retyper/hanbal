@@ -127,6 +127,20 @@ export function sayOfBeat(beat: string): { hero: string; line: string } | null {
   return i < 0 ? null : { hero: beat.slice(1, i), line: beat.slice(i + 1) }
 }
 
+/**
+ * 자막을 누름 한 번에 보일 묶음으로 — 이어진 짧은 해설 줄 둘은 한 묶음(글자 수 합이 join 이하), 장수의 말은 늘 한 줄씩.
+ * 한 줄짜리 글 넷을 네 번 눌러야 고름이 나왔다 (비평 12-26 #24)
+ */
+export function beatSteps(beats: readonly string[], join: number): string[][] {
+  const out: string[][] = []
+  for (const b of beats) {
+    const last = out[out.length - 1]
+    if (last !== undefined && last.length === 1 && sayOfBeat(b) === null && sayOfBeat(last[0]!) === null && last[0]!.length + b.length <= join) last.push(b)
+    else out.push([b])
+  }
+  return out
+}
+
 /** 장수 다툼의 자막 — 덩이쇠 몫 · 고을 맡기 · 술자리 시비 */
 export function quarrelBeats(r: Realm, c: Card, a: Hero, b: Hero): string[] {
   const why: QuarrelWhy = c.why ?? 'spoils'

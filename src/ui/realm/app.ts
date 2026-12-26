@@ -172,7 +172,7 @@ import { playEnding, playOpening } from './opening.ts'
 import { playTrailer } from './trailer.ts'
 import { TIER_TINT, goalBeats, BOARDS, FRONT_CSS, PROLOGUE_STEPS, cutImg, prologueBeats, chronicleOf, customsHtml, winNeed, boardHtml, detailHtml, endingHtml, firstNation, sideNation, pickable, prologueHtml, slotsHtml, titleHtml, type FrontKit, type History, type SlotInfo } from './front.ts'
 import { SCENE_SOUND, VOLUME_CSS, makeMusic, playOnce, preRoll, setSoundVolume, snd, sndFile, soundVolume, tapSlot, volumeRowsHtml, warmOnce } from './sound.ts'
-import { exileArt, exileBeats, fugitiveBeats, quarrelArt, quarrelBeats, romanceBeats, romanceFlip, sayOfBeat } from './card-lines.ts'
+import { exileArt, exileBeats, fugitiveBeats, quarrelArt, quarrelBeats, romanceBeats, romanceFlip, sayOfBeat, beatSteps } from './card-lines.ts'
 import { HERO_POOL } from '../../realm/data/heroes-pool.ts'
 import { chiefCastOf, hireVoicePath, voiceGate, voiceKind, voicePath, type VoiceLine } from './voice.ts'
 import { WINFX_CSS, WIN_BUZZ, buzz } from './winfx.ts'
@@ -2844,7 +2844,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       // 갈 곳을 정해 둔 개척단 — 채비 중이면 언제 떠나나 · 길이 막혀 서 있으면 왜 막혔나 (형 11-05: "감포로 보낸 개척단이 영원히 도착을 안 해")
       const to = r.nodes[p.goal]!.name
       const foe = Object.values(r.armies).find((a) => a.at === p.goal && a.march === null && a.faction !== me())
-      if (p.readyAt !== undefined && r.season < p.readyAt) h += `<span>${tr('party.ready', { to: esc(to), when: esc(arriveWhen(realm!, p.readyAt - r.season)) })}</span>`
+      if (p.readyAt !== undefined && r.season < p.readyAt) h += `<span>${tr('party.ready', { to: esc(to), when: esc(arriveWhen(realm!, p.readyAt - r.season, true)) })}</span>`
       else if (foe !== undefined) h += `<span class="ppwhy">${tr('party.occupied', { to: esc(to), foe: esc(r.factions[foe.faction]?.name ?? tr('party.other')) })}</span>`
       else if (partyRoute(r, me(), p.at, p.goal) === null) h += `<span class="ppwhy">${tr('party.roadBlocked', { to: esc(to), why: esc(noReachWhy(r, me(), p.goal)) })}</span>`
       else h += `<span>${tr('party.next', { to: esc(to), turn: turnWord(r) })}</span>`
@@ -3783,7 +3783,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
           if (ul <= 0 && limAll > 0 && wk !== undefined) {
             const lv = lvOf(n, wk) // 서 있어도 단이 모자라면 그 터에서 올린다
             const here = lv > 0 ? built !== null : workOptions(r, n.id).includes(wk)
-            h += `<button class="lk" ${here ? `data-act="town-in" data-what="${wk}"` : `data-act="dunit" data-unit="${u}"${noBtn(unitWhy(u, n.id))}`} data-node="${n.id}"><img src="${ART}icon/${UNIT_ICON[u]}.png" alt=""><b>${UNIT_NAME[u]}</b><small>${icon(WORKS[wk].icon, 'dlk')}${tr('dc.needWork', { w: built !== null ? needName(wk, u) : WORKS[wk].name })}</small></button>`
+            h += `<button class="lk" ${here ? `data-act="town-in" data-what="${wk}" title="${esc(tr('uw.needWork', { w: needName(wk, u) }))}"` : `data-act="dunit" data-unit="${u}"${noBtn(unitWhy(u, n.id))}`} data-node="${n.id}"><img src="${ART}icon/${UNIT_ICON[u]}.png" alt=""><b>${UNIT_NAME[u]}</b><small>${icon(WORKS[wk].icon, 'dlk')}${tr('dc.needWork', { w: built !== null ? needName(wk, u) : WORKS[wk].name })}</small></button>`
             continue
           }
           h += `<button class="${u === unit ? 'on' : ''}" data-act="dunit" data-node="${n.id}" data-unit="${u}"${ul <= 0 ? noBtn(unitWhy(u, n.id)) : ''}><img src="${ART}icon/${UNIT_ICON[u]}.png" alt=""><b>${UNIT_NAME[u]}</b><small>${ul > 0 ? (u === 'catapult' ? tr('dc.upToEngines', { n: Math.floor(ul / catapultCrew()) }) : tr('dc.upTo', { n: ul })) : u === 'horse' || u === 'scout' ? tr('dc.noHorse') : u === 'boat' || u === 'firebow' ? tr('dc.noWood') : u === 'crossbow' ? tr('dc.frameFull') : tr('dc.cant')}</small></button>`
@@ -3973,7 +3973,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         : guest !== undefined ? exileBeats(r, c, guest)
           : c.kind === 'fugitive' ? fugitiveBeats(r, c) ?? info.beats : info.beats).map(sub)
     const then = c.was === undefined ? '' : cardThen(r, c, c.was)
-    const at = pick !== null ? beats.length : Math.min(cardBeat[`card:${c.season}`] ?? 0, beats.length)
+    // 짧은 해설 줄은 둘씩 묶어 한 번에 보인다 — 한 줄짜리 글 넷을 네 번 눌러야 고름이 나왔다 (비평 12-26 #24) · 장수의 말은 한 줄씩 그대로
+    const steps = beatSteps(beats, P.realm.cardBeatJoin * (lang() === 'en' ? P.realm.cardBeatJoinEn : 1))
+    const at = pick !== null ? steps.length : Math.min(cardBeat[`card:${c.season}`] ?? 0, steps.length)
     // 장수의 말은 왼쪽에 작은 둥근 얼굴과 이름, 오른쪽에 말 (형 10-29)
     const beatHtml = (b: string): string => {
       const say = sayOfBeat(b)
@@ -3981,9 +3983,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (say === null || who === undefined) return `<p class="csub" aria-live="polite">${esc(b)}</p>`
       return `<div class="csub csay" aria-live="polite"><span class="cwho">${bust(who, 'cwf')}<small>${esc(who.name)}</small></span><span class="cline">${esc(say.line)}</span></div>`
     }
-    if (at < beats.length) {
+    if (at < steps.length) {
       return `<div class="cardc story${info.bad ? ' bad' : ''}" data-act="card-beat">${img}<div class="cb"><b>${icon(info.icon, 'cic')}${esc(info.name)}${sevPips(c.sev)}${then}</b>`
-        + beatHtml(beats[at]!) + `<div class="cnav"><small>${tr('cd.next', { a: at + 1, b: beats.length })}</small><button class="cskip" data-act="card-skip">${tr('cd.skip')}</button></div></div></div>`
+        + steps[at]!.map(beatHtml).join('') + `<div class="cnav"><small>${tr('cd.next', { a: at + 1, b: steps.length })}</small><button class="cskip" data-act="card-skip">${tr('cd.skip')}</button></div></div></div>`
     }
     // 쫓겨 온 사람은 받기 전에 누구인지 — 얼굴 · 이름 · 특성
     // 연정 소문은 두 사람 얼굴을 나란히 — 탭탭 넘기다 와도 누가 누구인지 (형 10-29: "누가 누구랑 뭔 일 있는지 전혀 모른다")
@@ -7937,7 +7939,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       // 칭호마다 머리쓰개 그림 — 삼베 두건에서 삼족오 금관까지 오른다 (형 12-24 「너무 로또 번호에 숫자 써져 있는 느낌」 · 숫자 동그라미를 뺐다)
       const body = `<img class="tierimg" src="${ART}icon/tier-${t}.png" alt=""><b>${t > open ? '<i class="lk">🔒</i> ' : ''}${esc(levelName(t))}<span>${esc(grade)}</span></b><small>${carryText}</small>`
       h += t <= open
-        ? `<button class="trow${t === pick ? ' on' : ''}${t === TIER_MAX ? ' apex' : ''}${t >= 1 && t <= wonUp ? ' won' : ''}" data-act="tier-pick" data-v="${t}" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}" aria-pressed="${t === pick}" title="${esc(LEVEL_LINE[t] ?? '')}">${body}</button>`
+        ? `<button class="trow${t === pick ? ' on' : ''}${t === TIER_MAX ? ' apex' : ''}${t >= 1 && t <= wonUp ? ' won' : ''}" data-act="tier-pick" data-v="${t}" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}" aria-pressed="${t === pick}"${t === pick ? '' : ` title="${esc(LEVEL_LINE[t] ?? '')}"`}>${body}</button>`
         : `<button class="trow locked" data-act="busy" data-n="${t + 1}" style="--tc:${TIER_TINT[t]}"${noBtn(tr('tp.locked'))}>${body}</button>`
     }
     const note = pick === undefined ? '' : LEVEL_LINE[pick] ?? '' // 「난이도를 고르면 설명을 볼 수 있습니다」 뺌 (12-09 unslop K1)

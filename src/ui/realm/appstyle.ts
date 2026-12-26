@@ -901,6 +901,10 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 }
 .ap .cardc .csub { margin: 8px 0 4px; padding: 12px 14px; min-height: calc(2 * 1.5em + 24px); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16.5px; line-height: 1.5; color: #fff4dc; background: #0008; border-radius: 10px; animation: csubin .25s ease-out; }
 .ap .cardc .csub.csay { justify-content: flex-start; gap: 12px; text-align: left; padding: 10px 14px 10px 10px; }
+/* 짧은 해설 두 줄이 한 번에 뜰 때 — 상자 둘을 붙여 한 덩이로, 둘째 줄은 조금 늦게 (비평 12-26 #24) */
+.ap .cardc .cb:has(> .csub + .csub) > .csub { min-height: 0; margin: 0; padding: 9px 14px; border-radius: 0; }
+.ap .cardc .cb:has(> .csub + .csub) > .csub:first-of-type { margin-top: 8px; border-radius: 10px 10px 0 0; padding-top: 14px; }
+.ap .cardc .cb > .csub + .csub { margin-bottom: 4px !important; border-radius: 0 0 10px 10px !important; padding-bottom: 14px !important; animation-delay: .35s; animation-fill-mode: both; }
 .ap .cardc .csay .cwho { flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .ap .cardc .csay .cwf { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; object-position: top; box-sizing: border-box; border: 2px solid #c9a45a; box-shadow: 0 2px 6px #000a; }
 .ap .cardc .csay .cwho small { max-width: 64px; font-size: 11.5px; line-height: 1.2; color: #e8cf94; text-align: center; word-break: keep-all; }

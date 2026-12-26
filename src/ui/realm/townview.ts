@@ -251,7 +251,7 @@ function dockHtml(t: TownViewIn, s: TownSlot | undefined): { dock: string; bar: 
   const bar = picked === null
     ? `<button class="tvgo"${deny(s.options.length > 0 ? tr('town.pickFirst') : tr('town.noWork'))}>${tr('town.pickBtn')}</button>`
     : picked.on
-      ? `<button class="tvgo on" data-act="work" data-node="${node}" data-lot="${Math.max(0, Math.min(t.slots.length - 1, t.pick.lot))}" data-what="${picked.what}" data-at="${t.places[t.pick.lot] ?? 0}">${tr('town.buildOn', { name: esc(picked.name) })}<small>${tr('town.undo')}</small></button>`
+      ? `<button class="tvgo on" data-act="work" data-node="${node}" data-lot="${Math.max(0, Math.min(t.slots.length - 1, t.pick.lot))}" data-what="${picked.what}" data-at="${t.places[t.pick.lot] ?? 0}">${tr('town.buildOn', { name: esc(picked.name), when: esc(s.when) })}<small>${tr('town.undo')}</small></button>`
       : `<button class="tvgo" data-act="work" data-node="${node}" data-lot="${Math.max(0, Math.min(t.slots.length - 1, t.pick.lot))}" data-what="${picked.what}" data-at="${t.places[t.pick.lot] ?? 0}"${deny(picked.why)}>${ic(t.art, picked.icon)}${tr('town.buildGo', { name: esc(picked.name), cost: picked.cost })}<span class="whenc"><b>⏳${esc(s.when)}</b></span></button>`
   return { dock, bar }
 }

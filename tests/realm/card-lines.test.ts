@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import type { Card, Hero } from '../../src/realm/types.ts'
-import { exileArt, exileBeats, fugitiveBeats, quarrelArt, quarrelBeats, romanceBeats, sayOfBeat } from '../../src/ui/realm/card-lines.ts'
+import { exileArt, exileBeats, fugitiveBeats, quarrelArt, quarrelBeats, romanceBeats, sayOfBeat, beatSteps } from '../../src/ui/realm/card-lines.ts'
 
 const R = byeonhanMini(1)
 const hero = (id: string, look: 'g' | 'w', more: Partial<Hero> = {}): Hero => ({
@@ -99,5 +99,23 @@ describe('쫓겨 온 사람 · 소도 · 연정 소문 자막', () => {
     const say = beats.map(sayOfBeat).filter((x) => x !== null)
     assert.ok(say.length >= 2)
     assert.notEqual(say[0]!.line, say[1]!.line)
+  })
+})
+
+describe('자막 묶음 (비평 12-26 #24: 한 줄짜리 글 넷을 네 번 눌렀다)', () => {
+  const say = (h: string, l: string): string => `\u0001${h}\u0001${l}`
+  it('이어진 짧은 해설 줄은 둘씩 한 묶음 · 셋 이상은 안 뭉친다', () => {
+    assert.deepEqual(beatSteps(['비가 오지 않는다.', '논이 갈라진다.', '소도에서 북이 운다.', '사람들이 하늘을 본다.'], 64), [['비가 오지 않는다.', '논이 갈라진다.'], ['소도에서 북이 운다.', '사람들이 하늘을 본다.']])
+  })
+  it('장수의 말은 늘 한 줄씩 · 긴 해설도 혼자', () => {
+    const long = '가'.repeat(70)
+    const s = beatSteps(['짧은 줄.', say('h1', '말입니다.'), '다음 줄.', long, '끝 줄.'], 64)
+    assert.deepEqual(s.map((x) => x.length), [1, 1, 1, 1, 1])
+    assert.ok(sayOfBeat(s[1]![0]!) !== null)
+  })
+  it('한도가 0 이면 옛날처럼 한 줄씩 · 줄을 잃지 않는다', () => {
+    const b = ['하나.', '둘.', '셋.']
+    assert.deepEqual(beatSteps(b, 0), [['하나.'], ['둘.'], ['셋.']])
+    assert.deepEqual(beatSteps(b, 64).flat(), b)
   })
 })
