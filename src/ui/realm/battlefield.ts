@@ -19,7 +19,7 @@ import { faceFile } from './face.ts'
 import { soldierKey, soldierKits } from './soldier-strip.ts'
 import { soldierArt } from '../../realm/data/iron-art.ts'
 import { goodsInkHtml } from './goodsink.ts'
-import { FACTION_ART, SOL_ANIM2, bustOf, SOL_ANIM_AR, UNIT_ICON, flagIcon, genArtOf, generalSprite, PX_HERO } from '../../realm/data/art.ts'
+import { FACTION_ART, SOL_ANIM2, bustOf, SOL_ANIM_AR, UNIT_ICON, UNIT_MARK, flagIcon, genArtOf, generalSprite, PX_HERO } from '../../realm/data/art.ts'
 import { battleName, fieldName, groupLabel, roundStory, storyCtx, TURN, turnWord, UNIT_NAME as UNIT_NAME_KO } from '../../realm/data/prose.ts'
 import { BATTLE_STYLES, groupMen, groupOf, lookRound, nightAt, type BattleStyle, type RoundAt } from '../../realm/tactics.ts'
 import { rehearse, type BattleLine } from '../../realm/warroom.ts'
@@ -676,15 +676,15 @@ export interface WarHost {
 }
 
 /** 무리의 그림 — 싸움 기록의 잃은 사람 칩 */
-const GROUP_ICON: Readonly<Record<Grp, string>> = { front: UNIT_ICON.spear, bows: UNIT_ICON.bow, horse: UNIT_ICON.horse }
+const GROUP_ICON: Readonly<Record<Grp, string>> = { front: UNIT_MARK.spear, bows: UNIT_MARK.bow, horse: UNIT_MARK.horse }
 
 /** 무리를 대표하는 병종 그림 — 그 무리에서 가장 많은 병종 (창병·방패병·장창병 · 궁수·쇠뇌 · 기병) */
 function groupIcon(mix: Readonly<Partial<Record<string, number>>>, g: Grp | 'lead'): string {
   if (g === 'lead') return 'unit-general'
   const ks = Object.keys(mix).filter((k) => (mix[k] ?? 0) > 0 && groupOf(k as Parameters<typeof groupOf>[0]) === g)
     .sort((p, q) => (mix[q] ?? 0) - (mix[p] ?? 0))
-  const k = ks[0] as keyof typeof UNIT_ICON | undefined
-  return k !== undefined && UNIT_ICON[k] !== undefined ? UNIT_ICON[k] : GROUP_ICON[g]
+  const k = ks[0] as keyof typeof UNIT_MARK | undefined
+  return k !== undefined && UNIT_MARK[k] !== undefined ? UNIT_MARK[k] : GROUP_ICON[g]
 }
 
 /** 일의 결과 — 한 일을 한 쪽에서 보아 먹혔나(ok) · 막혔나(no) · 맞섰나(even) */
@@ -767,7 +767,7 @@ export function reliefBanner(rd: RoundLog, ourS: 'a' | 'd', art: string): string
   const x = rd.relief
   if (x === undefined) return ''
   const us = x.side === ourS
-  const ic = x.horse ? UNIT_ICON.horse : UNIT_ICON.spear
+  const ic = x.horse ? UNIT_MARK.horse : UNIT_MARK.spear
   const line = us
     ? (x.horse ? tr('war.reliefbanner.1', { men: x.men }) : tr('war.reliefbanner.2', { men: x.men }))
     : (x.horse ? tr('war.reliefbanner.3', { men: x.men }) : tr('war.reliefbanner.4', { men: x.men }))
@@ -2131,7 +2131,7 @@ export function warHtml(prev: Realm, after: Realm, l: BattleLine, me: string, ar
     if (yl !== undefined && yl.join + yl.hh > 0) {
       const mine = (yl.side === 'a') === (l.atkFaction === me)
       h += `<p class="wyld ${mine ? 'us' : 'foe'}"><img src="${art}icon/status-betrayal.png" alt="${tr('war.warhtml.90')}"><b>${menN(yl.n)}</b><i>▶</i>`
-        + `${yl.join > 0 ? `<img src="${art}icon/unit-spear.png" alt="${tr('war.warhtml.91')}"><b>+${menN(yl.join)}</b>` : ''}${yl.hh > 0 ? `<img src="${art}icon/settle-farm-village.png" alt="${tr('war.warhtml.92')}"><b>+${homesN(yl.hh)}</b>` : ''}</p>`
+        + `${yl.join > 0 ? `<img src="${art}icon/mk-spear.png" alt="${tr('war.warhtml.91')}"><b>+${menN(yl.join)}</b>` : ''}${yl.hh > 0 ? `<img src="${art}icon/settle-farm-village.png" alt="${tr('war.warhtml.92')}"><b>+${homesN(yl.hh)}</b>` : ''}</p>`
     }
     h += `<button class="btn pri wide" data-war="next">${left > 1 ? tr('war.warhtml.93') : tr('war.warhtml.94', { turnWord: turnWord(after) })}</button></div>`
   }

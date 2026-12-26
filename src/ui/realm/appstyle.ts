@@ -503,9 +503,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .draftc .dbig button, .ap .draftc .seg button { container-type: inline-size; min-width: 0; }
 .ap .draftc .dbig b, .ap .draftc .dbig small, .ap .draftc .seg button { white-space: nowrap; }
 .ap .draftc.big .dbig b { font-size: min(13px, 19cqw); } .ap .draftc.big .dbig small { font-size: min(11px, 15cqw); }
-.ap .draftc .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 2px; font-size: min(13px, 18cqw); min-height: 38px; } /* 병종이 여섯으로 늘어 칸이 60px 로 좁아졌다 → 누를 자리를 높이로 지킨다 (12-25) */
-.ap .draftc:not(.big) .seg { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); } /* 병종이 일곱이 되어 한 줄이면 자물쇠가 잘렸다 → 좁은 판에서는 두 줄 (12-25) */
-.ap .draftc .seg button .ic { width: min(22px, 26cqw); height: min(22px, 26cqw); flex: none; }
+.ap .draftc .seg button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: min(13px, 18cqw); min-height: 50px; line-height: 1.1; } /* 병종이 여섯으로 늘어 칸이 60px 로 좁아졌다 → 누를 자리를 높이로 지킨다 (12-25) */
+.ap .draftc:not(.big) .seg { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); } /* 병종이 일곱이 되어 한 줄이면 자물쇠가 잘렸다 → 좁은 판에서는 두 줄 (12-25) */
+.ap .draftc .seg button .ic { width: 24px; height: 24px; flex: none; } .ap .draftc .seg button .dlock { position: absolute; right: -2px; top: -3px; font-style: normal; font-size: 11px; line-height: 1; }
+/* 병종 표식은 상아빛 — 밝은 단추(금빛 · 주홍) 위에선 글자처럼 어둡게 */
+.ap :is(.btn.pri, .seg button.on, .nxp.win) img[src*="/mk-"] { filter: brightness(.14) sepia(.4); }
 .ap .draftc.big .dbig button.on { border-color: var(--gold); background: #2a2416; box-shadow: 0 0 0 2px #d9b36a55; } .ap .draftc.big .dbig button:disabled { opacity: .4; }
 .ap .yield { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; padding: 7px 10px; border-radius: 10px; background: #1f2418; border: 1px solid #4f5a3a; font-size: 13px; }
 .ap .yield b { color: var(--gold); font-size: 13.5px; } .ap .yield span { color: #d8dcc8; display: flex; align-items: center; gap: 4px; } .ap .yield .ic { width: 18px; height: 18px; }
@@ -1958,13 +1960,22 @@ export const LANDSCAPE_MAP_CSS = `
 @media (orientation: landscape) { .ap .stepper button { width: 36px; height: 36px; } .ap .draftc label.chk { display: flex; align-items: center; gap: 6px; min-height: 36px; }
   /* 같은 까닭: 군대 「해산」(35px) · 소리 크기 줄(20px) · 놀이 도감의 접는 제목(17~21px) */
   .ap .btns.dis .btn, .ap .hback { min-height: 36px; } .ap .volumes .volrow { min-height: 36px; } .realm-book summary { min-height: 36px; box-sizing: border-box; } }
-@media (orientation: landscape) and (max-height: 600px) { .ap .btns.dgo { position: sticky; bottom: 0; z-index: 3; margin: 4px 0 0; padding: 2px 0; background: #1e150e; } .ap .btns.dgo .btn { min-height: 46px; padding-top: 6px; padding-bottom: 6px; } }
+@media (orientation: landscape) and (max-height: 600px) { .ap .draftc .seg button { min-height: 45px; } .ap .btns.dgo { position: sticky; bottom: 0; z-index: 3; margin: 4px 0 0; padding: 2px 0; background: #1e150e; } .ap .btns.dgo .btn { min-height: 46px; padding-top: 6px; padding-bottom: 6px; } }
+/* 폭 900 이상 낮은 가로 폰의 곁판(440px 안팎) — 병종 칸이 접힌 아래에 숨어 붉은 단추 둘만 보였다 → 제목과 「알아서 뽑기」를 한 줄에 (12-26) */
+@media (orientation: landscape) and (max-height: 600px) and (min-width: 900px) {
+  .ap:not(.choosing) .sheet:has(> .draftc) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-auto-flow: row dense; column-gap: 8px; align-items: center; align-content: start; }
+  .ap:not(.choosing) .sheet:has(> .draftc) > * { grid-column: 1 / -1; }
+  .ap:not(.choosing) .sheet:has(> .draftc) > .sech { grid-column: 1; margin: 2px 0; }
+  .ap:not(.choosing) .sheet:has(> .draftc) > .btns:has([data-act="auto-draft"]) { grid-column: 2; margin: 2px 0; } .ap:not(.choosing) .sheet:has(> .draftc) > .btns:has([data-act="auto-draft"]) .btn { min-height: 40px; padding-block: 4px; }
+  .ap:not(.choosing) .sheet:has(> .draftc) > .banner { margin: 2px 0; padding-block: 5px; }
+  .ap:not(.choosing) .sheet > .draftc { margin-top: 4px; padding-top: 4px; }
+}
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 899px) {
   .ap:not(.choosing) .sheet .grip { height: 12px; margin-bottom: 2px; } .ap:not(.choosing) .sheet .grip::after { top: 4px; }
   .ap:not(.choosing) .sheet:is(:has(> .hrow), :has(> .acard ~ .acard)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; align-content: start; }
   .ap:not(.choosing) .sheet:is(:has(> .hrow), :has(> .acard ~ .acard)) > :not(.hrow, .acard) { grid-column: 1 / -1; }
   .ap:not(.choosing) .sheet > .hrow { margin: 3px 0; }
-  .ap:not(.choosing) .sheet:has(> .draftc) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; align-items: center; align-content: start; }
+  .ap:not(.choosing) .sheet:has(> .draftc) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-auto-flow: row dense; column-gap: 8px; align-items: center; align-content: start; }
   .ap:not(.choosing) .sheet:has(> .draftc) > * { grid-column: 1 / -1; }
   .ap:not(.choosing) .sheet:has(> .draftc) > .sech { grid-column: 1; margin: 4px 0; }
   .ap:not(.choosing) .sheet:has(> .draftc) > .banner { grid-column: 2; margin: 4px 0; }

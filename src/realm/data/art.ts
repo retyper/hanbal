@@ -378,6 +378,18 @@ export const UNIT_ICON = {
   catapult: 'unit-catapult', axe: 'unit-axemen', slinger: 'unit-slingers', scout: 'unit-scouts', firebow: 'unit-fire-archers',
 } as const
 
+/**
+ * 병종 표식 (icon/mk-*.png · 상아빛 외곽 한 가지 · Codex h1226m1 · tools 없이 한 번 구움) — 30px 아래 자리에 쓴다.
+ * 온몸 병종 그림(unit-*)을 16~22px 로 줄이면 검은 점이 되어 무엇을 뽑는지 · 누가 맞았는지 안 보였다 (12-26)
+ */
+export const UNIT_MARK: Readonly<Record<keyof typeof UNIT_ICON, string>> = {
+  spear: 'mk-spear', bow: 'mk-bow', pike: 'mk-pike', shield: 'mk-shield', horse: 'mk-horse', crossbow: 'mk-crossbow', boat: 'mk-boat',
+  catapult: 'mk-catapult', axe: 'mk-axe', slinger: 'mk-slinger', scout: 'mk-scout', firebow: 'mk-firebow',
+}
+const MARK_OF: Readonly<Record<string, string>> = Object.fromEntries((Object.keys(UNIT_ICON) as Array<keyof typeof UNIT_ICON>).map((k) => [UNIT_ICON[k], UNIT_MARK[k]]))
+/** 작은 자리에 그릴 그림 이름 — 병종 그림이면 표식으로, 아니면 그대로 */
+export const smallIcon = (name: string): string => MARK_OF[name] ?? name
+
 /** 병사 동작 그림(public/realm/anim/<병종>.png · 8컷 띠) 한 칸의 가로세로 비 — tools/strip-frames.mjs 가 찍어 준다. 싸움터와 지도 유닛이 같이 쓴다 */
 /**
  * 병사 동작 그림 둘째 판(public/realm/anim2/<병종>.png · 20컷: 서기 4 · 걷기 8 · 공격 6 · 움찔 · 쓰러짐) 한 칸의 가로세로 비 — tools/anim-pack.py 가 찍어 준다.

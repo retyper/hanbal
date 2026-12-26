@@ -31,6 +31,8 @@ export interface TallyRow {
   readonly value?: number
   readonly sign?: '+' | '-'
   readonly text?: string
+  /** 얼굴로 보일 장수 id 들 (사로잡은 적장) — 있으면 그림 대신 둥근 얼굴이 선다 */
+  readonly faces?: readonly string[]
   readonly tone: 'good' | 'bad' | 'plain'
 }
 export interface Tally {
@@ -99,7 +101,7 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     if (ours !== null) rows.push({ id: 'lost', icon: 'unit-militia', label: tr('bt.lost'), value: shownMen(lost), tone: lost > 0 ? 'bad' : 'plain' })
     const caught = [...new Set([...(b.captured !== null && b.captured !== undefined ? [b.captured] : []), ...(b.captives ?? [])])]
       .filter((id) => prev.heroes[id] !== undefined && prev.heroes[id]!.faction !== me)
-    if (good && caught.length > 0) rows.push({ id: 'captives', icon: 'unit-general', label: tr('bt.captives'), text: caught.map((id) => nm(prev.heroes[id]!.name)).join(' · '), tone: 'good' })
+    if (good && caught.length > 0) rows.push({ id: 'captives', icon: 'unit-general', label: tr('bt.captives'), text: caught.map((id) => nm(prev.heroes[id]!.name)).join(' · '), faces: caught, tone: 'good' })
     const rounds = (b.rounds ?? []).length
     if (rounds > 0) rows.push({ id: 'rounds', icon: 'unit-drummers', label: tr('bt.rounds'), value: rounds, tone: 'plain' })
     const took = good && weAtk && lines.some((l) => l.kind === 'take' && l.faction === me && l.node === b.node)
@@ -225,7 +227,9 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
 
     const rowHtml = (r: TallyRow, v: number | null): string => {
       const val = r.value !== undefined ? `${r.sign ?? ''}${num(v ?? r.value)}` : esc(r.text ?? '')
-      return `${ic(r.icon)}<span>${esc(r.label)}</span><b>${val}</b>`
+      const heads = (r.faces ?? []).map((id) => host.portrait?.(id)?.still).filter((x): x is string => x !== undefined).slice(0, 3)
+      const pic = heads.length > 0 ? `<i class="btl-caps">${heads.map((src) => `<i><img src="${src}" alt=""></i>`).join('')}</i>` : ic(r.icon)
+      return `${pic}<span>${esc(r.label)}</span><b>${val}</b>`
     }
     const settleRow = (r: TallyRow): void => {
       const chip = document.createElement('div')
@@ -339,7 +343,7 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
         if (k >= 1) { phase = 'hold'; t0 = now; stage.firstElementChild?.classList.add('pop') }
         return
       }
-      if (phase === 'hold' && dt >= R.tallyHoldMs * (s.kind === 'rank' ? R.tallyRankHold : 1)) { finishStep(); enter(now) }
+      if (phase === 'hold' && dt >= R.tallyHoldMs * (s.kind === 'rank' ? R.tallyRankHold : s.kind === 'row' && s.row.faces !== undefined ? R.tallyFaceHold : 1)) { finishStep(); enter(now) }
     }
     raf = requestAnimationFrame(frame)
     const skip = (): void => {
@@ -413,6 +417,9 @@ export const TALLY_CSS = `
 .ap .btly .btl-now b { font-family: 'Bahnschrift', 'Barlow Condensed', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: clamp(30px, 12dvh, 108px); line-height: 1; color: #fff3cf; text-shadow: 0 2px 0 #000; }
 .ap .btly .btl-now.tx b { font-family: var(--serif); font-size: clamp(20px, 7dvh, 64px); line-height: 1.15; }
 .ap .btly .btl-now.t-good b { color: #ffe08a; } .ap .btly .btl-now.t-bad b { color: #ff9a8a; }
+/* 사로잡은 적장 — 둥근 얼굴 (쇠 테) · 초상의 얼굴 자리를 당겨 그린다 */
+.ap .btly .btl-caps { display: inline-flex; } .ap .btly .btl-caps i { display: block; flex: none; width: clamp(22px, 7.4dvh, 60px); aspect-ratio: 1; overflow: hidden; border-radius: 50%; border: 2px solid #9aa3ad; background: #10151d; box-shadow: 0 1px 4px #000; } .ap .btly .btl-caps i + i { margin-left: -9%; }
+.ap .btly .btl-caps img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.9); transform-origin: 50% 12%; } .ap .btly .btl-now .btl-caps i { width: clamp(64px, 24dvh, 200px); border-width: 3px; }
 .ap .btly .btl-now.pop b { animation: btl-pop .28s ease-out; }
 .ap .btly .btl-rank { position: relative; display: grid; justify-items: center; animation: btl-slam .42s cubic-bezier(.2,1.6,.3,1) both; }
 .ap .btly .btl-rank.fin { animation: none; }
