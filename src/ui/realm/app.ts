@@ -1189,6 +1189,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   let slotArmed: number | null = null
   /** 첫 화면 「더 보기」를 펼친 채로 — 안에서 단추(새 전투 시험)를 눌러 다시 그려도 접히지 않게 */
   let fmoreOpen = false
+  /** 나라 탭 아래 「설정」 묶음을 펴 두었는가 — 다시 그려도 그대로 (비평 12-26 #22: 나라 정보 밑에 그래픽·소리·계정·기록 지우기가 길게 늘어졌다) */
+  let nsetOpen = false
   /** 「저장 · 불러오기」 창 — 열려 있으면 (game: 판 안 · title: 첫 화면의 불러오기만) */
   let saveBox: { mode: 'game' | 'title'; name: string; ask: SaveAsk | null; msg: { text: string; bad: boolean } | null } | null = null
   let cmdHero = ''
@@ -6166,7 +6168,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     h += `<button class="btn ghost" data-act="mute">${tr(muted() ? 'nation.soundOn' : 'nation.soundOff')}</button>${phoneWeb() && haptics().can() ? `<button class="btn ghost" data-act="haptic" aria-pressed="${!haptics().on()}">${tr(haptics().on() ? 'nation.hapticOff' : 'nation.hapticOn')}</button>` : ''}<button class="btn ghost" data-act="export" data-tip="${tr('more.exportTip', { n: host.gameCount() })}">${tr('more.export')}</button>`
     h += `<a class="btn ghost" href="${(import.meta.env?.BASE_URL ?? '/')}" data-tip="${tr('nation.archeryTip')}">${tr('more.archery')}</a>${PRACTICE_READY ? `<button class="btn ghost" data-act="practice-open">${tr('more.practice')}</button>` : ''}`
     h += `<button class="btn ghost" data-act="newgame" data-tip="${tr('nation.newTip')}">${tr('title.new')}</button><button class="btn ghost" data-act="lobby" data-tip="${tr('nation.lobbyTip')}">${tr('nation.lobby')}</button></div>`
-    return h + gfxRowHtml() + perfRowHtml() + volumeRowsHtml() + acctHtml() + resetHtml()
+    return h + `<details class="nset"${nsetOpen ? ' open' : ''}><summary class="btn ghost">${tr('set.title')} <small>${tr('nation.setSub')}</small></summary>${gfxRowHtml() + perfRowHtml() + volumeRowsHtml() + acctHtml() + resetHtml()}</details>`
   }
 
   // ───────── 계정 (docs/realm/SERVER.md) — 나라 판 맨 아래 · 첫 화면 한 줄 · 갈라진 판 고르기
@@ -9699,6 +9701,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   })
   let swipe: { x: number; y: number } | null = null
   root.addEventListener('pointerdown', (ev) => { swipe = front?.kind === 'detail' && (ev.target as HTMLElement).closest('.front.detail') !== null ? { x: ev.clientX, y: ev.clientY } : null })
+  root.addEventListener('toggle', (ev) => { const d = ev.target; if (d instanceof HTMLDetailsElement && d.classList.contains('nset')) nsetOpen = d.open }, true) // toggle 은 위로 안 올라와 잡는 단계에서 듣는다
   // 옆으로 늘어선 판·장 카드 줄은 마우스 휠로도 옆으로 넘어간다 — PC 에서는 얇은 스크롤 막대를 끌어야만 넷째·다섯째 장이 보였다 (비평 12-26 #25)
   root.addEventListener('wheel', (ev) => {
     const row = (ev.target as HTMLElement).closest<HTMLElement>('.boards:not(.modes) .bcards')

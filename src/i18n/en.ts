@@ -688,6 +688,7 @@ export const en: Partial<Record<Key, string>> = {
   'nation.capsHead': 'Captured Heroes',
   'nation.help': 'Help',
   'nation.log': 'Chronicle',
+  'nation.setSub': 'Graphics · Volume',
   'nation.install': 'Install app, full screen',
   'nation.save': 'Save · Load',
   'nation.saveTip': 'Save the game to a slot or load one · download as a file',

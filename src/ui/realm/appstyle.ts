@@ -184,6 +184,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .route-choice[aria-pressed="true"] b::before { content: '✓ '; }
 .ap .btnq { flex-wrap: nowrap; align-items: center; } .ap .btnq > .qi { flex: none; margin: 0 6px; } .ap .btnq > .btn.wide { flex: 1; width: auto; margin-top: 0; }
 .ap .btns.dis { justify-content: flex-end; margin-top: 14px; padding-top: 8px; border-top: 1px dashed #4a3a28; }
+.ap .nset { margin-top: 10px; } .ap .nset > summary { list-style: none; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; } .ap .nset > summary::-webkit-details-marker { display: none; } .ap .nset > summary small { opacity: .75; font-weight: 400; } .ap .nset > summary::after { content: '▾'; opacity: .8; } .ap .nset[open] > summary::after { content: '▴'; }
 .ap .menu3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; } .ap .menu3 .btn { margin: 0; display: flex; justify-content: center; align-items: center; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ap .banner { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin: 6px 0; border-radius: 10px; background: #30241a; font-size: 14px; }
 .ap .banner.good { background: #24331f; color: #cfeabf; } .ap .banner.bad { background: #3a2622; color: #f1c6b8; }
