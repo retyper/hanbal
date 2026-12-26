@@ -373,7 +373,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .cere.custom .cstamp b { font-family: var(--display); font-weight: 400; font-size: clamp(30px, 9vw, 52px); letter-spacing: 4px; color: #fff4d8; text-shadow: 0 0 18px var(--gc), 0 3px 6px #000; white-space: nowrap; }
 .ap .cere.custom .cspk { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
 .ap .cere.custom .cspk i { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: radial-gradient(circle, #fff8e0, var(--gc) 60%, #0000 72%); opacity: 0; transform: rotate(var(--a)); animation: cspk var(--d) ease-out .66s both; }
-.ap .cere.custom .cw { animation-delay: 1s; } .ap .cere.custom .cw > b { font-size: clamp(22px, 6vw, 30px); letter-spacing: 3px; color: #fff4d8; text-shadow: 0 0 18px var(--gc), 0 3px 6px #000; }
+.ap .cere.custom .cw { animation-delay: 1s; } .ap .cere.custom .cok { animation-delay: 1.3s; } /* 도장이 찍히고(0.62초) 글이 뜨면 곧 닫을 수 있게 — 2.6초 동안 눌러도 안 넘어갔다 (비평 12-26 #24) */ .ap .cere.custom .cw > b { font-size: clamp(22px, 6vw, 30px); letter-spacing: 3px; color: #fff4d8; text-shadow: 0 0 18px var(--gc), 0 3px 6px #000; }
 .ap .cere.custom em { font-style: normal; max-width: 34em; font-size: 13px; color: #e8d6b0; opacity: .9; } .ap .cere.custom .cw small { max-width: 30em; color: #ffe0b8; font-size: 14px; }
 @keyframes cstamp { 0% { opacity: 0; transform: scale(3.2) rotate(-14deg); filter: blur(4px); } 70% { opacity: 1; transform: scale(.92) rotate(-3deg); filter: none; } 100% { opacity: 1; transform: scale(1) rotate(-4deg); } }
 @keyframes cspk { 0% { opacity: 1; transform: rotate(var(--a)) translateX(0); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(min(42vw, 260px)); } }

@@ -124,7 +124,7 @@ export const EN_F30: Partial<Record<Key, string>> = {
   'woo.wallGone': 'Their Resolve is already broken',
   'woo.untilBreak': 'Until their Resolve breaks',
   'woo.months': '{n} mo.',
-  'woo.seasons': '{n} seasons',
+  'woo.seasons': '{n|season|seasons}',
   'woo.thenOdds': 'Then, chance to join each season',
   'woo.grainAll': 'Total grain',
   'woo.about': 'approx.',

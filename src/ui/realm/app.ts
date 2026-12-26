@@ -7504,7 +7504,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return `<div class="rtally rv" style="--t:${t}s">${cells.filter(([, , x, y]) => Math.round(x) !== 0 || Math.round(y) !== 0).map(([ic, name, x, y]) => {
       const d = Math.round(y) - Math.round(x)
       const fmt = (n: number): string => (ic === 'unit-spear' ? menN(n) : Math.round(n).toLocaleString('en-US'))
-      return `<span class="rtc${d > 0 ? ' up' : d < 0 ? ' dn' : ''}">${icon(ic, 'rti')}<small>${esc(name)}</small><b>${fmt(y)}</b><i>${d > 0 ? `▲${fmt(d)}` : d < 0 ? `▼${fmt(-d)}` : ''}</i></span>`
+      return `<span class="rtc${d > 0 ? ' up' : d < 0 ? ' dn' : ''}" title="${esc(name)}" aria-label="${esc(name)} ${fmt(y)}">${icon(ic, 'rti')}<small>${esc(name)}</small><b>${fmt(y)}</b><i>${d > 0 ? `▲${fmt(d)}` : d < 0 ? `▼${fmt(-d)}` : ''}</i></span>`
     }).join('')}</div>`
   }
 
