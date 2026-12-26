@@ -6132,6 +6132,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const by = r.factions[rh.captor]?.name ?? ''
       h += `<div class="banner bad">${tx(tr('nation.captive', { lord: rh.name, by }))}</div>`
     }
+    // 탭의 「추천」이 일터 짓기일 때 — 그 단추가 이 탭에 없어 눌러도 할 게 없었다 (비평 12-26 #22). 누르면 도읍 마을 안 그 일터로
+    const fwRec = workRec(r, me(), left())
+    const fwCap = r.factions[me()]?.capital
+    if (fwRec !== null && fwCap !== undefined && !musters.some((o) => o.kind === 'work')) {
+      h += `<button class="todochip narec" data-act="town-in" data-node="${fwCap}" data-what="${fwRec.work}">${icon(WORKS[fwRec.work].icon, 'wki')} <b>${tr('rec.badge')}</b> ${esc(tr('rec.idleBuild', { town: fwRec.town, work: WORKS[fwRec.work].name, grain: fwRec.grain, wood: fwRec.wood }))} ›</button>`
+    }
     h += customsHtml({ esc, icon }, me(), customsOf(r, me()))
     const need = winNeed(r.region ?? 'byeonhan-mini')
     const held = Object.values(r.factions).filter((x) => r.nodes[x.capital]?.owner === me()).length
