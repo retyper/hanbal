@@ -9699,6 +9699,14 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   })
   let swipe: { x: number; y: number } | null = null
   root.addEventListener('pointerdown', (ev) => { swipe = front?.kind === 'detail' && (ev.target as HTMLElement).closest('.front.detail') !== null ? { x: ev.clientX, y: ev.clientY } : null })
+  // 옆으로 늘어선 판·장 카드 줄은 마우스 휠로도 옆으로 넘어간다 — PC 에서는 얇은 스크롤 막대를 끌어야만 넷째·다섯째 장이 보였다 (비평 12-26 #25)
+  root.addEventListener('wheel', (ev) => {
+    const row = (ev.target as HTMLElement).closest<HTMLElement>('.boards:not(.modes) .bcards')
+    if (row === null || row.scrollWidth <= row.clientWidth || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return
+    const was = row.scrollLeft
+    row.scrollLeft += ev.deltaY
+    if (row.scrollLeft !== was) ev.preventDefault()
+  }, { passive: false })
   root.addEventListener('pointerup', (ev) => {
     const s0 = swipe
     swipe = null
