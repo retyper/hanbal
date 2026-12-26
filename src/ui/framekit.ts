@@ -62,6 +62,10 @@ export const kitCss = (): string => `
 @keyframes pir-pop { 0% { transform: scale(1.5) } 100% { transform: none } }
 @keyframes pir-stamp { 0% { transform: scale(2.4) rotate(-8deg); opacity: 0 } 60% { transform: scale(0.94) rotate(-3deg); opacity: 1 } 100% { transform: rotate(-3deg) } }
 @keyframes pir-banner { 0% { transform: scale(1.6); opacity: 0 } 15% { transform: scale(1); opacity: 1 } 75% { opacity: 1 } 100% { opacity: 0 } }
+/* PC 큰 화면 — 폰에 맞춘 크기 그대로면 글과 얼굴이 작다. 스팀 판은 창을 키워 게임이 보는 높이가 864 다 (appstyle 의 PC 규칙과 같은 사정) */
+@media (min-width: 1100px) and (min-height: 620px) { #night-ui > * { zoom: 1.25; } }
+@media (min-width: 1400px) and (min-height: 800px) { #night-ui > * { zoom: 1.5; } }
+@media (min-width: 1800px) and (min-height: 1000px) { #night-ui > * { zoom: 1.75; } }
 /* 낮은 화면(눕힌 작은 폰 375px) — 카드의 단추가 아래로 잘리지 않게 */
 @container (max-height: 400px) {
   #night-ui .card { padding: 2px 12px 6px; max-height: 98%; }

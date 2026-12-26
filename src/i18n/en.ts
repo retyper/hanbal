@@ -1376,7 +1376,7 @@ export const en: Partial<Record<Key, string>> = {
   'pi.shots': 'Arrows shot',
   'pi.bandit.crate': 'Shoot the loot cart to change arrows',
   'pi.pirate.crate': 'Shoot the crate to change arrows',
-  'pi.how': 'Hold to draw, release to shoot. You never run out of arrows. A shield breaks after two hits to the body. One arrow to the head is enough.',
+  'pi.how': 'Press anywhere and drag back. You aim the opposite way, and release to shoot. You never run out of arrows. A shield breaks after two hits to the body. One arrow to the head is enough.',
   'pi.leave': 'Retreat',
   'pi.go': 'Defend',
   'pi.quit': 'Quit',

@@ -26,9 +26,9 @@ function img(path: string): HTMLImageElement | null {
 
 /** 그림 한 장 한 장의 좌표 — 손맛 노브가 아니다 (render/foeart.ts 머리말과 같은 규칙) */
 const ART = {
-  /** 배경 그림에서 땅이 시작되는 줄 (0~1) */
-  biryu: { file: 'contest/biryu.jpg', groundV: 0.58 },
-  feast: { file: 'contest/feast.jpg', groundV: 0.585 },
+  /** 배경 그림에서 사람이 딛고 서는 줄 (0~1) — 땅이 시작되는 줄(0.56)보다 아래라 풀밭·마당 한가운데 선다. 잔치 마당은 모닥불이 등 뒤로 물러나게 더 아래 */
+  biryu: { file: 'contest/biryu.jpg', groundV: 0.66 },
+  feast: { file: 'contest/feast.jpg', groundV: 0.7 },
   /** 과녁 — 그림 안에서 과녁 한가운데(u, v)와 반지름(그림 높이에 대한 몫) */
   straw: { file: 'contest/straw.png', u: 0.496, v: 0.31, r: 0.29 },
   deer: { file: 'contest/deer.png', u: 0.5, v: 0.56, r: 0.46 },
@@ -44,6 +44,8 @@ export const contestFiles = (scene: ContestScene): string[] => [ART[scene].file,
 const LOOK = {
   shadow: 'rgba(12, 10, 6, 0.34)',
   rope: '#7a5c34', ropeLight: '#d8b988', cord: '#7d1a1e', cordLight: '#c8403f',
+  /** 옥가락지 뒤의 옅은 빛 — 작은 가락지가 갈대와 강물에 묻히지 않게 (반지름은 가락지의 몇 배) */
+  halo: 'rgba(255, 250, 226, 0.78)', haloOut: 'rgba(255, 250, 226, 0)', haloR: 2.3,
   /** 매단 줄의 굵기 (m) */
   ropeM: 0.055,
   /** 위아래로 살짝 눌러 글자와 점선이 읽히게 */
@@ -163,7 +165,15 @@ export function contestHooks(scene: ContestScene): SceneHooks {
         return below > 0
       }
       if (t.kind === 'moving') return put(ctx, ART.deer, x, y, rx, ry)
-      if (t.kind === 'aerial') return put(ctx, ART.ring, x, y, rx, ry)
+      if (t.kind === 'aerial') {
+        const g = ctx.createRadialGradient(x, y, ry * 0.3, x, y, ry * LOOK.haloR)
+        g.addColorStop(0, LOOK.halo)
+        g.addColorStop(1, LOOK.haloOut)
+        ctx.fillStyle = g
+        ellipse(ctx, x, y, ry * LOOK.haloR, ry * LOOK.haloR)
+        ctx.fill()
+        return put(ctx, ART.ring, x, y, rx, ry)
+      }
       return false
     },
   }

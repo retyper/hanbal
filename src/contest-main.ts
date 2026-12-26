@@ -59,12 +59,14 @@ const RIVAL_HITS = [2, 1, 0] as const
 BOOST.on = true // 밤 판 · 막기 판과 같은 살과 점선 (render/boost.ts)
 setSceneHooks(contestHooks(FEST ? 'feast' : 'biryu'))
 for (const u of contestFiles(FEST ? 'feast' : 'biryu')) new Image().src = u
-// 쏘는 이 — 송양과의 겨루기는 주몽, 잔치에서는 우리 장수(막기 판의 찰갑 장군)
-setHeroSkin(FEST
-  ? { body: 'general-archer', art: { jawU: 0.594, jawV: 0.203, bowU: 0.735, strU: 0.265, shV: 0.268, footV: 0.99 }, sleeve: '#3a3532', skin: '#c98f68', arm: { art: 'limb-general', skip: 0.06, upperCut: 0.74, w: 1.15 } }
-  : { body: 'jumong-archer', art: { jawU: 0.59, jawV: 0.2, bowU: 0.735, strU: 0.262, shV: 0.26, footV: 0.993 }, sleeve: '#7a1f26', skin: '#d8a27c', arm: { art: 'limb-jumong', skip: 0.06, upperCut: 0.74, w: 1.15 } })
-sprite(FEST ? 'general-archer' : 'jumong-archer')
-sprite(FEST ? 'limb-general' : 'limb-jumong')
+// 쏘는 이 — 송양과의 겨루기는 주몽, 잔치에서는 우리 장수(look=w 여장수 · g 막기 판의 찰갑 장군)
+const FORM = { jawU: 0.59, jawV: 0.2, bowU: 0.735, strU: 0.262, shV: 0.26, footV: 0.993 }
+const SHOOTER = !FEST ? { body: 'jumong-archer', arm: 'limb-jumong', art: FORM, sleeve: '#7a1f26', skin: '#d8a27c' }
+  : params.get('look') === 'w' ? { body: 'woman-archer', arm: 'limb-woman', art: FORM, sleeve: '#1f2a4a', skin: '#e2b08c' }
+    : { body: 'general-archer', arm: 'limb-general', art: { jawU: 0.594, jawV: 0.203, bowU: 0.735, strU: 0.265, shV: 0.268, footV: 0.99 }, sleeve: '#3a3532', skin: '#c98f68' }
+setHeroSkin({ body: SHOOTER.body, art: SHOOTER.art, sleeve: SHOOTER.sleeve, skin: SHOOTER.skin, arm: { art: SHOOTER.arm, skip: 0.06, upperCut: 0.74, w: 1.15 } })
+sprite(SHOOTER.body)
+sprite(SHOOTER.arm)
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
 const renderer = createRenderer(canvas, { dprCap: coarse ? P.pirate.dprTouchCap : P.pirate.dprCap, slowMs: P.pirate.dprDropMs, dprFloor: P.pirate.dprFloor, slowRuns: P.pirate.dprSlowRuns })
 const input = createNightInput(canvas, { cancelShoots: true })

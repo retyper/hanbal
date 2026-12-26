@@ -1159,26 +1159,33 @@ function drawStageCard(ctx: CanvasRenderingContext2D, cam: Camera, w: World, t: 
  */
 /** 숨 바 — 왼쪽 아래 붙박이 (밤 판과 같은 자리 · 테 두른 바 · 빨간 바 눈금). 바 위면 청록, 아래면 붉다 */
 const BREATH = { x: 16, fromBottom: 28, w: 150, h: 10, edge: 2, labelGap: 8 } as const
+/** PC 큰 화면의 배율과 글꼴 — 활을 쏘는 판의 틀(ui/framekit.ts 의 zoom)과 같은 단 */
+const BREATH_BIG = [[1800, 1000, 1.75], [1400, 800, 1.5], [1100, 620, 1.25], [0, 0, 1]].map(([minW, minH, k]) => ({ minW: minW!, minH: minH!, k: k!, font: `700 ${Math.round(13 * k!)}px system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif` }))
 function drawBreathCorner(ctx: CanvasRenderingContext2D, cam: Camera, w: World): void {
   const a = w.archer
   const max = a.staminaMax > 0 ? a.staminaMax : 1
-  const bx = BREATH.x
-  const by = cam.h - BREATH.fromBottom
+  let big = BREATH_BIG[BREATH_BIG.length - 1]!
+  for (const b of BREATH_BIG) if (cam.w >= b.minW && cam.h >= b.minH) { big = b; break }
+  const k = big.k
+  const bx = BREATH.x * k
+  const by = cam.h - BREATH.fromBottom * k
+  const bw = BREATH.w * k
+  const bh = BREATH.h * k
   const e = BREATH.edge
   ctx.fillStyle = 'rgba(8, 6, 4, 0.85)'
-  ctx.fillRect(bx - e, by - e, BREATH.w + e * 2, BREATH.h + e * 2)
+  ctx.fillRect(bx - e, by - e, bw + e * 2, bh + e * 2)
   ctx.fillStyle = DANGER_BACK
-  ctx.fillRect(bx, by, BREATH.w, BREATH.h)
+  ctx.fillRect(bx, by, bw, bh)
   const above = a.stamina >= max * P.stamina.steadyZone
   ctx.fillStyle = above ? THEME.gauge : THEME.gaugeWarn
-  ctx.fillRect(bx, by, BREATH.w * clamp01(a.stamina / max), BREATH.h)
+  ctx.fillRect(bx, by, bw * clamp01(a.stamina / max), bh)
   ctx.fillStyle = '#ff3b2f'
-  ctx.fillRect(bx + BREATH.w * P.stamina.steadyZone - 1.25, by - 5, 2.5, BREATH.h + 10)
-  ctx.font = '700 13px system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'
+  ctx.fillRect(bx + bw * P.stamina.steadyZone - 1.25 * k, by - 5 * k, 2.5 * k, bh + 10 * k)
+  ctx.font = big.font
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = '#f3e6c8' // 글자는 한 번만 — 겹글씨(그림자)는 프레임마다 비쌌다 (pirate-probe 프로파일)
-  ctx.fillText(tr('night.hudBreath'), bx + BREATH.w + BREATH.labelGap, by + BREATH.h / 2)
+  ctx.fillText(tr('night.hudBreath'), bx + bw + BREATH.labelGap * k, by + bh / 2)
 }
 
 function drawSight(ctx: CanvasRenderingContext2D, cam: Camera, w: World, strain: number): void {

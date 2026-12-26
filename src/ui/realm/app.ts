@@ -5047,8 +5047,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const bow = assassinBow(realm, me())
     const seed = (realm.seed ^ Math.imul(c.season + 1, 2654435761) ^ 0x7e57) >>> 0
     // 송양 글 대신 제천 대회 글 · 맞수는 이웃의 이름난 장수(없으면 「이웃 나라 궁수」)
-    const foe = c.hero2 !== undefined ? realm.heroes[c.hero2]?.name : undefined
-    openFrame(`${CONTEST}?seed=${seed}&bow=${bow}&mode=fest${foe !== undefined ? `&foe=${encodeURIComponent(nm(foe))}` : ''}&id=fest-archery-${c.season}&back=about:blank`, tr('frame.festArchery'))
+    // 두 사람의 이름과 얼굴 — 겨루기 화면 위에 마주 선다
+    const who = (k: 'me' | 'foe', id: string | undefined): string => {
+      const h = id !== undefined ? realm?.heroes[id] : undefined, art = h !== undefined ? bustOf(h.id) : undefined
+      return h === undefined ? '' : `&${k}=${encodeURIComponent(nm(h.name))}${art !== undefined ? `&${k}Art=${art}` : ''}${k === 'me' ? `&look=${h.look}` : ''}`
+    }
+    openFrame(`${CONTEST}?seed=${seed}&bow=${bow}&mode=fest${who('me', c.hero)}${who('foe', c.hero2)}&id=fest-archery-${c.season}&back=about:blank`, tr('frame.festArchery'))
   }
   /** 제천 대회 · 장수 겨루기 — 우리 무예 높은 장수와 이웃의 이름난 장수 (duel/view.ts). 끝나면 이김=1 · 짐=0 이 카드 답이 된다 · 비기면 무예가 앞선 쪽 */
   function openFestDuel(): void {
