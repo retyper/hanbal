@@ -6179,7 +6179,7 @@ export const SPEC = {
     tallyCapture: k(10, 0, 50, 1, '종합 평가 — 적장을 사로잡으면 한 명마다'),
     tallyUnderdog: k(15, 0, 50, 1, '종합 평가 — 열세를 뒤집으면'),
     tallyUnderdogUp: k(1, 0, 3, 1, '종합 평가 — 열세를 뒤집은 승리는 등급이 이만큼 오른다', '칸'),
-    tallyRankS: k(73, 0, 150, 1, '종합 평가 S 가 되는 점수'),
+    tallyRankS: k(78, 0, 150, 1, '종합 평가 S 가 되는 점수'),
     tallyRankA: k(60, 0, 150, 1, '종합 평가 A 가 되는 점수'),
     tallyRankB: k(52, 0, 150, 1, '종합 평가 B 가 되는 점수'),
     tallyWhyMin: k(6, 0, 50, 1, '종합 평가 — 깎인 점수가 이만큼 되어야 까닭을 적는다'),

@@ -9,7 +9,7 @@ import { friendly, relationOf } from '../../realm/diplomacy.ts'
 import { headcount } from '../../realm/battle.ts'
 import { foeHeads } from '../../realm/estimate.ts'
 import { goalReach, goalRoute } from '../../realm/goal.ts'
-import { forceOf } from '../../realm/season.ts'
+import { forceOf, heldBy } from '../../realm/season.ts'
 import type { Realm } from '../../realm/types.ts'
 import { t } from '../../i18n/index.ts'
 import { rn } from '../../i18n/roman.ts'
@@ -91,7 +91,7 @@ export function firstStep(r: Realm, foe: NearFoe | null, p: StepPlan, aspect: nu
   if (!p.vis.has(foe.node)) {
     const seen: string[] = []
     const route = goalRoute(r, me, mine.at, foe.node)
-    for (const [, to] of route) { if (!p.vis.has(to)) break; seen.push(to) }
+    for (const [, to] of route) { if (!p.vis.has(to) || heldBy(r, to, me) !== null) break; seen.push(to) } // 싸우지 않는 군대가 선 빈 땅으로는 이끌지 않는다
     const to = seen[seen.length - 1]
     return to === undefined ? null : { kind: 'approach', army: mine.id, to, dir: dirOf(r, mine.at, to, aspect), left: route.length - seen.length, foe: foe.faction }
   }

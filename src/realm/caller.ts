@@ -11,7 +11,7 @@ import { blockedWhy, seasonIdx } from './calendar.ts'
 import { friendly } from './diplomacy.ts'
 import { freeBoard } from './grace.ts'
 import { beatenResting } from './rout.ts'
-import { newArmyId, otherEnd } from './season.ts'
+import { heldBy, newArmyId, otherEnd } from './season.ts'
 import type { Order, REdge, Realm } from './types.ts'
 
 /** 우리 도읍에서 빈 땅과 우리 땅만 밟아 닿는 자리마다 [우리 쪽으로 한 걸음의 길 · 몇 길] */
@@ -56,11 +56,11 @@ export function callerOrders(r: Realm, faction: string, busy: ReadonlySet<string
   const cap = r.factions[faction]!.capital
   const mine = Object.values(r.armies).filter((a) => a.faction === faction && a.lent === undefined).sort((a, b) => (a.id < b.id ? -1 : 1))
   const roads = roadsHome(r, faction)
-  /** 우리 땅 앞까지의 한 걸음 — 다음 자리가 이미 우리 땅이면 멈춘다 */
+  /** 우리 땅 앞까지의 한 걸음 — 다음 자리가 이미 우리 땅이거나 싸우지 않는 군대가 선 빈 땅이면 멈춘다 */
   const step = (at: string): REdge | null => {
     const ed = roads.get(at)?.edge ?? null
     const to = ed === null ? null : otherEnd(ed, at)
-    return ed === null || to === null || r.nodes[to]?.owner === r.player || blockedWhy(ed, r) !== null ? null : ed
+    return ed === null || to === null || r.nodes[to]?.owner === r.player || heldBy(r, to, faction) !== null || blockedWhy(ed, r) !== null ? null : ed
   }
   const out = mine.filter((a) => a.march !== null || a.at !== cap)
   const moves: Order[] = out.filter((x) => x.march === null && !busy.has(x.id) && x.strike === undefined && step(x.at) !== null)

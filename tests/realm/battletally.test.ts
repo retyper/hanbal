@@ -181,4 +181,23 @@ describe('달아난 적은 벌점이 아니다 (형 12-26 「2600명 도망간 �
     assert.ok(few.why !== undefined && /\d/.test(few.why), few.why ?? "")
     assert.equal(many.rank, 'S')
   })
+  it('까닭에 적는 수는 결과 줄의 수와 같다 — 두 번 키우지 않는다 (격파 235 를 1,175 로 적었다 · 비평 12-27)', () => {
+    const few = rank('win', { a0: 1200, a1: 1160, d0: 3000, d1: 2850 })
+    assert.ok(few.why?.includes((150 * P.realm.menShown).toLocaleString('ko-KR')), few.why ?? '')
+    assert.ok(!few.why?.includes((150 * P.realm.menShown * P.realm.menShown).toLocaleString('ko-KR')), few.why ?? '')
+  })
+  it('고을을 차지했으면 쓰러뜨린 수가 적어도 깎지 않는다 — 백기를 든 도읍이 C 였다 (비평 12-27)', () => {
+    const { prev, next, me, foe, node } = setup(500, 40)
+    const men = { a0: 443, a1: 429, d0: 920, d1: 873 }
+    const one = (take: boolean): ReturnType<typeof tallyOf>[number] => tallyOf(prev, next, [battle({ node, outcome: 'win', atkFaction: me, defender: foe, men }),
+      ...(take ? [{ kind: 'take', faction: me, node, from: foe } as unknown as ReportLine] : [])], me)[0]!
+    assert.equal(one(true).rank, 'S')
+    assert.equal(one(true).why, undefined)
+    assert.notEqual(one(false).rank, 'S')
+  })
+  it('쓰러뜨린 적보다 우리가 더 많이 잃었으면 대승이어도 A 까지 — 까닭도 그렇게 적는다', () => {
+    const r = rank('rout', { a0: 440, a1: 421, d0: 60, d1: 56 })
+    assert.equal(r.rank, 'A')
+    assert.match(r.why ?? '', /우리가 더 많이 잃었습니다/)
+  })
 })

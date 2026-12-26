@@ -296,7 +296,7 @@ export function deedText(r: Realm, viewer: string, other: string, d: Deed): { te
         if (d.by === other && d.why === 'council') return { text: `${josa(o, '이', '가')} 여섯 마을에 묻고 우리와 싸우기로 했다`, tone: 'bad' }
         if (d.by === other && d.why === 'rescue') return { text: `${josa(o, '이', '가')} 동맹을 구하러 우리에게 칼을 뽑았다`, tone: 'bad' }
         if (d.by === other && d.why === 'league') return { text: `${josa(o, '이', '가')} 연맹에 들어 우리에게 칼을 뽑았다`, tone: 'bad' }
-        if (we) return { text: d.why === 'betray' ? `우리가 약조를 깨고 ${josa(o, '을', '를')} 쳤다` : d.why === 'tribute' || d.why === 'demand' ? `${josa(o, '이', '가')} 우리 요구를 거절해 전쟁이 됐다` : `우리가 ${o} 땅에 군대를 들여 전쟁이 됐다`, tone: 'us' }
+        if (we) return { text: d.why === 'betray' ? `우리가 약조를 깨고 ${josa(o, '을', '를')} 쳤다` : d.why === 'tribute' || d.why === 'demand' ? `${josa(o, '이', '가')} 우리 요구를 거절해 전쟁이 됐다` : `우리가 ${josa(o, '을', '를')} 쳐서 전쟁이 됐다`, tone: 'us' }
         if (d.by === other) return { text: d.why === 'betray' ? `${josa(o, '이', '가')} 약조를 깨고 쳐들어왔다` : d.why === 'attack' ? `${josa(o, '이', '가')} 우리 땅에 쳐들어왔다` : d.why === 'tribute' || d.why === 'demand' ? `우리가 그 요구를 거절하자 ${josa(o, '이', '가')} 칼을 뽑았다` : d.why === 'plot' ? `우리 공작이 드러나 ${josa(o, '이', '가')} 칼을 뽑았다` : `${josa(o, '이', '가')} 전쟁을 걸어왔다`, tone: 'bad' }
         return { text: `${josa(o, '과', '와')} 전쟁이 났다`, tone: 'plain' }
       }
@@ -1102,6 +1102,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     case 'recall': {
       if (line.faction === viewer && line.why === 'order') return `${josa(node(line.node), '으로', '로')} 가던 ${josa(nameArmy(line.army), '이', '가')} 발길을 돌린다: 떠난 고을로 돌아간다.`
       if (line.faction === viewer && line.owner !== undefined && line.why === 'halt') return `${josa(node(line.node), '이', '가')} 가는 사이 ${fname(line.owner)} 땅이 됐다: 싸우지 않는 사이라 ${josa(nameArmy(line.army), '이', '가')} 걸음을 멈춘다.`
+      if (line.faction === viewer && line.owner !== undefined && line.why === 'held') return `${node(line.node)}에 ${fname(line.owner)} 군대가 먼저 와 있다: 싸우지 않는 사이라 ${josa(nameArmy(line.army), '은', '는')} 들어가지 않는다.`
       if (line.faction === viewer && line.owner !== undefined) return `${josa(node(line.node), '이', '가')} 가는 사이 ${fname(line.owner)} 땅이 됐다: 싸우지 않는 사이라 ${josa(nameArmy(line.army), '을', '를')} 돌린다.`
       if (line.faction === viewer) return `약조를 맺어 ${josa(node(line.node), '으로', '로')} 가던 ${josa(nameArmy(line.army), '을', '를')} 돌린다.`
       if (line.owner !== undefined) return null
@@ -1130,10 +1131,10 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
             if (why === 'council') return null // 풍습 줄(여섯 마을에 물었다)이 말한다
             if (why === 'rescue') return `${josa(o, '이', '가')} 우리 동맹의 도읍을 에웠다. 구하러 칼을 뽑는다. ${josa(o, '과', '와')} 전쟁이다.`
             if (why === 'tribute' || why === 'demand') return `${josa(o, '이', '가')} 우리 요구를 거절했다. ${josa(o, '과', '와')} 전쟁이다.`
-            return why === 'betray' ? `우리가 약조를 깨고 ${josa(o, '을', '를')} 쳤다. 전쟁이다. 다른 나라들도 우리를 덜 믿는다.` : `우리가 ${o} 땅에 군대를 들였다. ${josa(o, '과', '와')} 전쟁이다.`
+            return why === 'betray' ? `우리가 약조를 깨고 ${josa(o, '을', '를')} 쳤다. 전쟁이다. 다른 나라들도 우리를 덜 믿는다.` : `우리가 ${josa(o, '을', '를')} 쳤다. 전쟁이다.`
           }
           if (by === other) {
-            const how = why === 'betray' ? '약조를 깨고 쳐들어왔다' : why === 'attack' ? '우리 땅에 군대를 들였다'
+            const how = why === 'betray' ? '약조를 깨고 쳐들어왔다' : why === 'attack' ? '우리를 쳤다'
               : why === 'tribute' ? '바치라는 요구를 우리가 거절하자 칼을 뽑았다' : why === 'demand' ? '우리가 그 요구를 거절하자 칼을 뽑았다'
                 : why === 'plot' ? '우리가 보낸 공작이 드러나 노했다' : why === 'council' ? `여섯 마을에 묻고 싸우기로 뜻을 모았다 · 다음 ${turnWord(after)}에 쳐들어온다`
                   : why === 'rescue' ? '우리가 그 동맹의 도읍을 에우자 구하러 나섰다' : '칼을 뽑았다'

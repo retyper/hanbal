@@ -63,7 +63,7 @@ import {
 import { goalReach, goalRoute } from '../../realm/goal.ts'
 import { approachMoves, armyPower, foeHeads, jointWin, matchupHints, movesSeen as movesOf, riverGuideStatus, type Move } from '../../realm/estimate.ts'
 import { alertRange, seenMix } from '../../realm/intel.ts'
-import { type ConcealWhy, advance, concealOf, draftable, forceOf, heroOf, lessonOn, newArmyId, otherEnd, planned, rationCost, rationExtra, rationGrainOf, rationTurns, seasonOf, seenMarches, seenScoutedStationary } from '../../realm/season.ts'
+import { type ConcealWhy, advance, concealOf, draftable, forceOf, heldBy, heroOf, lessonOn, newArmyId, otherEnd, planned, rationCost, rationExtra, rationGrainOf, rationTurns, scoutSeesNode, seasonOf, seenMarches, seenScoutedStationary } from '../../realm/season.ts'
 import { MONTHS_PER_SEASON, ageSeasons, isSeasonEnd, isSeasonStart, monthly, perSeason, seasonIdx, seasons, type ClockKind } from '../../realm/calendar.ts'
 import { draftScouts, parseScoutKeep, scoutCap, scoutTargets, townCount, watchedNodes } from '../../realm/scouts.ts'
 import { NIGHT_OPS, PLOT_OPS, exposeChance, assassinArrows, assassinBow, assassinGuard, bowUpCost, escapeChance, plotAgents, plotCap, plotChance, plotCost, plotTargets, rescueGuard } from '../../realm/plots.ts'
@@ -1038,7 +1038,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   /** 이번 달에 다른 고을에도 일터를 시켰나 — 첫 일터만 한 달이라(workTurnsOf) 둘째부터는 제 달 수를 적는다 */
   const workElsewhere = (node: string): boolean => musters.some((o) => o.kind === 'work' && o.node !== node)
   let settles: Order[] = [] // 개척 — 나누기처럼 먼저 해 본 판에 든다 (그래야 남은 몫·곡식이 맞게 보인다)
-  const pick: Record<string, { edge: string; ambush: boolean; approach?: Approach; ration?: Ration; goal?: string; rally?: boolean; follow?: boolean; adviser?: string } | undefined> = {}
+  const pick: Record<string, { edge: string; ambush: boolean; approach?: Approach; ration?: Ration; goal?: string; rally?: boolean; follow?: boolean; adviser?: string; force?: true } | undefined> = {}
   /** 먼 갈 곳을 거둔 군대 — 이번 계절 「머문다」를 눌렀다 (형 10-25 · goal.ts) */
   let goalStop: string[] = []
   /** 이번 계절 큰 화면으로 본 땅의 바뀜 — `계절:고을` (확인을 눌렀다) */
@@ -1047,8 +1047,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   let scouts: string[] = []
   /** 정찰꾼이 다 나갔을 때 새로 고른 곳 — 어느 정찰꾼을 거둘지 묻는 동안 (형 11-04: "이미 풀배치면 기존 어디를 빼고 여기 배치하겠냐고 물어봐야") */
   let scoutAsk: string | null = null
-  /** 승산 낮은 출정 확인 상자 (PLAYTEST-1112 TOP 1) · warned — 이번 계절 같은 출정은 한 번만 묻는다 */
-  let warnAsk: { army: string; pct: string; hero: string | null; wide?: boolean } | null = null
+  /** 승산 낮은 출정 확인 상자 (PLAYTEST-1112 TOP 1) · warned — 이번 계절 같은 출정은 한 번만 묻는다 · held — 싸우지 않는 군대가 선 빈 땅으로 들어가려 할 때 (비평 12-27) */
+  let warnAsk: { army: string; pct: string; hero: string | null; wide?: boolean; held?: { foe: string; node: string; ids: readonly string[]; edge: string; goal?: string } } | null = null
   const warned = new Set<string>()
   /** 정찰 고정 — 매 계절 저절로 그곳으로 (형 10-23: "정찰을 매 턴 보내야 하는데 지속 정찰로 고정 버튼") · 이 기기에 · 옛 글(고을 하나)도 읽는다 */
   const KEEP_KEY = 'hanbal.realm.scoutKeep'
@@ -1709,7 +1709,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const out: Order[] = soldFirst([...armyOrders, ...settles, ...heroOrders, ...musters, ...councils])
     for (const [army, c] of Object.entries(pick)) {
       const a = p.armies[army]
-      if (c !== undefined && a !== undefined && a.march === null) out.push({ kind: 'march', army, edge: c.edge, ambush: c.ambush, ...(c.approach !== undefined ? { approach: c.approach } : {}), ...(c.ration !== undefined ? { ration: c.ration } : {}), ...(c.follow === true ? { follow: true } : {}), ...(c.adviser !== undefined ? { adviser: c.adviser } : {}) })
+      if (c !== undefined && a !== undefined && a.march === null) out.push({ kind: 'march', army, edge: c.edge, ambush: c.ambush, ...(c.approach !== undefined ? { approach: c.approach } : {}), ...(c.ration !== undefined ? { ration: c.ration } : {}), ...(c.follow === true ? { follow: true } : {}), ...(c.adviser !== undefined ? { adviser: c.adviser } : {}), ...(c.force === true ? { force: true as const } : {}) })
       if (c?.goal !== undefined && a !== undefined && a.march === null) out.push({ kind: 'goal', army, node: c.goal, ...(c.rally === true ? { rally: true } : {}) })
     }
     for (const army of goalStop) out.push({ kind: 'goal', army, node: null })
@@ -2202,7 +2202,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       root.append(el)
     }
     const hero = warnAsk.hero !== null ? r.heroes[warnAsk.hero] : undefined
-    el.innerHTML = `<div class="warnbox">${hero !== undefined ? bust(hero, 'warnf') : ''}<p>${esc(tr(warnAsk.wide === true ? 'warn.range' : 'warn.line', { pct: warnAsk.pct }))}</p>`
+    const held = warnAsk.held
+    const line = held !== undefined ? tr(relationOf(r, me(), held.foe).state === 'truce' ? 'warn.heldTruce' : 'warn.held', { to: rn(r.nodes[held.node]?.name ?? ''), foe: rn(r.factions[held.foe]?.name ?? '') })
+      : tr(warnAsk.wide === true ? 'warn.range' : 'warn.line', { pct: warnAsk.pct })
+    el.innerHTML = `<div class="warnbox">${hero !== undefined ? bust(hero, 'warnf') : ''}<p>${esc(line)}</p>`
       + `<div class="btns"><button class="btn pri" data-act="warn-yes">${tr('warn.yes')}</button><button class="btn ghost" data-act="warn-no">${tr('warn.no')}</button></div></div>`
   }
 
@@ -11005,6 +11008,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
           armySel = []
           break
         }
+        // 첫 걸음의 빈 땅에 싸우지 않는 나라의 군대가 보인다 — 들어가면 전쟁이니 먼저 묻는다 (그 나라 고을을 치러 가는 길이면 묻지 않는다 · season.heldBy)
+        const step1 = selected !== undefined && r.edges[edge] !== undefined ? otherEnd(r.edges[edge]!, selected.at) : null
+        const holder = step1 !== null && scoutSeesNode(r, me(), step1) ? heldBy(r, step1, me()) : null
+        if (holder !== null && (goal === undefined || r.nodes[goal]?.owner !== holder)) {
+          warnAsk = { army, pct: '', hero: selected?.hero ?? null, held: { foe: holder, node: step1!, ids: [...armySel], edge, ...(goal !== undefined ? { goal } : {}) } }
+          break
+        }
         goalStop = goalStop.filter((id) => !armySel.includes(id))
         // 먼 곳 — 첫 걸음과 갈 곳을 같이. 적 고을이면 닿는 걸음이 곧 출정이다
         if (goal !== undefined) {
@@ -11158,6 +11168,20 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'warn-yes': {
         const b = root.querySelector<HTMLElement>('.warnpop [data-act="warn-yes"]')
         b?.classList.add('prs')
+        const held = warnAsk?.held
+        if (held !== undefined) {
+          // 알고 치러 간다 — 고른 군대 모두 그 길로
+          window.setTimeout(() => {
+            warnAsk = null
+            for (const id of held.ids) if (realm?.armies[id] !== undefined) pick[id] = { edge: held.edge, ambush: false, force: true, ...(held.goal !== undefined ? { goal: held.goal } : {}) }
+            goalStop = goalStop.filter((id) => !held.ids.includes(id))
+            armySel = []
+            marchSfx()
+            paint()
+            saveDraft()
+          }, P.realm.warnYesMs)
+          return
+        }
         window.setTimeout(() => { warnAsk = null; paint(); root.querySelector<HTMLElement>('.sortiebar [data-act="sortie-go"]')?.click() }, P.realm.warnYesMs)
         return
       }

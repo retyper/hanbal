@@ -9,7 +9,7 @@
  */
 import { friendly, relationOf } from './diplomacy.ts'
 import { blockedWhy } from './calendar.ts'
-import { marchTurns, packMonths } from './season.ts'
+import { heldBy, marchTurns, otherEnd, packMonths, scoutSeesNode } from './season.ts'
 import { P } from '../tune/params.ts'
 import type { Order, Realm, ReportLine } from './types.ts'
 
@@ -96,6 +96,7 @@ function ordered(orders: readonly Order[], army: string): boolean {
  * 계절 처음 — 갈 곳 명령을 싣고(goal), 갈 곳이 있는 군대의 이번 걸음을 명령으로 낸다.
  * 갈 곳 없이 직접 보낸 군대는 갈 곳을 지운다(마음을 바꿨다). 닿았거나 길이 끊긴 군대도 지운다.
  * 가는 사이 갈 곳이 싸우지 않는 다른 나라 땅이 됐으면 걸음을 멈추고 알린다 — 걸음마다 새 명령이라 말없이 그 나라를 치게 됐다 (비평 12-26 #10).
+ * 다음 걸음의 빈 땅에 싸우지 않는 사이의 군대가 선 것이 보여도 멈추고 알린다 (season.heldBy · 비평 12-27).
  */
 export function goalSteps(r: Realm, orders: readonly Order[], lines?: ReportLine[]): Order[] {
   const drop = (a: { goal?: string; goalAim?: string | null; rally?: true }): void => { delete a.goal; delete a.goalAim; delete a.rally }
@@ -126,6 +127,13 @@ export function goalSteps(r: Realm, orders: readonly Order[], lines?: ReportLine
     }
     const step = goalReach(r, a.faction, a.at).get(a.goal)
     if (step === undefined) { drop(a); continue }
+    const next = otherEnd(r.edges[step.edge]!, a.at)
+    const held = next !== null && scoutSeesNode(r, a.faction, next) ? heldBy(r, next, a.faction) : null
+    if (held !== null && now !== held) {
+      lines?.push({ kind: 'recall', faction: a.faction, army: a.id, node: next!, owner: held, why: 'held' })
+      drop(a)
+      continue
+    }
     out.push({ kind: 'march', army: a.id, edge: step.edge, ambush: false })
   }
   return out

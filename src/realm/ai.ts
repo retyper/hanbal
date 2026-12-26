@@ -30,7 +30,7 @@ import { hasCustom } from './data/customs.ts'
 import { ambushWorth, jointWin, movesOf, type Move } from './estimate.ts'
 import { hasTrait, idleHeroOrders, persuadeSeasons, wanderersFor } from './heroes.ts'
 import { limitHands } from './hands.ts'
-import { armiesAt, draftable, extendPlan, fortMul, marchTurns, neighbors, newArmyId, otherEnd, planned, seasonOf, seenMarches } from './season.ts'
+import { armiesAt, draftable, extendPlan, fortMul, heldBy, marchTurns, neighbors, newArmyId, otherEnd, planned, seasonOf, seenMarches } from './season.ts'
 import { memoFor, withMemo } from './memo.ts'
 import { seenMix } from './intel.ts'
 import { catapultsIn, wholeCrew, type UnitKind } from './battle.ts'
@@ -1159,6 +1159,7 @@ function approach(r: Realm, faction: string, decided: readonly Order[]): Order[]
     const first = new Map<string, string>([[a.at, '']])
     let queue = [a.at]
     let step: string | null = null
+    let mark = '' // 그 길 끝의 칠 고을
     for (let d = 0; d < R.aiApproachDepth && step === null && queue.length > 0; d++) {
       const next: string[] = []
       for (const at of queue) {
@@ -1166,7 +1167,7 @@ function approach(r: Realm, faction: string, decided: readonly Order[]): Order[]
           const to = ed.a === at ? ed.b : ed.b === at ? ed.a : null
           if (to === null || first.has(to)) continue
           const via = first.get(at) === '' ? ed.id : first.get(at)!
-          if (goal(to)) { step = d === 0 ? null : via; if (d > 0) break; else continue }
+          if (goal(to)) { step = d === 0 ? null : via; mark = to; if (d > 0) break; else continue }
           if (!passable(to)) continue
           first.set(to, via)
           next.push(to)
@@ -1176,7 +1177,10 @@ function approach(r: Realm, faction: string, decided: readonly Order[]): Order[]
       queue = next
     }
     if (step === null) continue
-    out.push({ kind: 'march', army: a.id, edge: step, ambush: false })
+    // 첫 걸음의 빈 땅에 싸우지 않는 군대가 서 있다 — 칠 나라의 군대면 알고 치고, 남이면 비킬 때까지 기다린다 (season.heldBy)
+    const held = heldBy(r, otherEnd(r.edges[step]!, a.at) ?? '', faction)
+    if (held !== null && r.nodes[mark]?.owner !== held) continue
+    out.push({ kind: 'march', army: a.id, edge: step, ambush: false, ...(held !== null ? { force: true as const } : {}) })
     if (a.at === cap) atCap -= 1
   }
   return out

@@ -496,6 +496,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
         const a = A(line.army)
         if (line.why === 'order') return `${capEn(a)}, bound for ${N(line.node)}, is turning back to the town it left.`
         if (line.owner !== undefined && line.why === 'halt') return `${N(line.node)} fell to ${F(line.owner)} while our army was on the way. We are not at war with them, so ${a} has halted.`
+        if (line.owner !== undefined && line.why === 'held') return `The ${F(line.owner)} army already stands at ${N(line.node)}. We are not at war with them, so ${a} does not enter.`
         if (line.owner !== undefined) return `${N(line.node)} fell to ${F(line.owner)} while our army was on the way. We are not at war with them, so ${a} is turning back.`
         return `We made a pact, so ${a}, bound for ${N(line.node)}, is turning back.`
       }
@@ -693,10 +694,10 @@ function relation(after: Realm, line: Line<'relation'>, viewer: string, F: Nm): 
         if (why === 'council') return null
         if (why === 'rescue') return `${o} besieged our ally's capital. We go to their rescue, and it is war with ${o}.`
         if (why === 'tribute' || why === 'demand') return `${o} refused our demand. It is war.`
-        return why === 'betray' ? `We broke our pact and attacked ${o}. It is war, and other nations trust us less.` : `We marched into ${o}. It is war.`
+        return why === 'betray' ? `We broke our pact and attacked ${o}. It is war, and other nations trust us less.` : `We attacked ${o}. It is war.`
       }
       if (by === other) {
-        const how = why === 'betray' ? 'They broke our pact and invaded' : why === 'attack' ? 'They marched into our land'
+        const how = why === 'betray' ? 'They broke our pact and invaded' : why === 'attack' ? 'They attacked us'
           : why === 'tribute' ? 'We refused their demand for tribute' : why === 'demand' ? 'We refused their demand' : why === 'plot' ? 'They found out about our scheme'
             : why === 'council' ? `The six villages agreed to fight. They will invade next ${turnWord(after)}` : why === 'rescue' ? 'We besieged their ally\'s capital, and they came to help' : 'They drew their swords'
         return `${o} declared war on us. ${how}.`

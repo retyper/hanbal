@@ -229,6 +229,8 @@ export const ko = {
   'rec.idleArmyHold': '군사 {n}명이 {k}계절째 놀고 있습니다: 이웃을 정찰해 칠 곳을 찾으세요',
   'warn.line': '승산이 {pct}뿐입니다. 그래도 치시겠습니까?',
   'warn.range': '승산은 {pct}입니다. 적의 수를 다 알지 못해 폭이 넓습니다. 그래도 치시겠습니까?',
+  'warn.held': '{to}에 {foe} 군대가 있습니다. 들어가면 싸움이 나고 {foe|과/와} 전쟁이 됩니다.',
+  'warn.heldTruce': '{to}에 {foe} 군대가 있습니다. 들어가면 화친이 깨져 전쟁이 되고, 다른 나라들도 우리를 멀리합니다.',
   'warn.yes': '그래도 친다',
   'warn.no': '그만둔다',
   // 배우는 판
@@ -2582,7 +2584,7 @@ export const ko = {
   'gn.newv': '새 마을이 섰습니다',
   'bt.kills': '격파', 'bt.lost': '아군 피해', 'bt.captives': '생포', 'bt.rounds': '걸린 합', 'bt.take': '고을 차지', 'bt.specials': '새로 나는 특산',
   'bt.grain': '전리품 곡식', 'bt.iron': '전리품 철', 'bt.underdog': '열세 승리', 'bt.underdogWon': '뒤집었습니다',
-  'bt.whyKill': '쓰러뜨린 적이 {n}명뿐이라 점수가 낮습니다', 'bt.whyKeep': '아군 피해 {n}명이 점수를 깎았습니다', 'bt.whyFast': '{n}합이나 걸려 점수가 깎였습니다',
+  'bt.whyKill': '쓰러뜨린 적이 {n}명뿐이라 점수가 낮습니다', 'bt.whyKeep': '아군 피해 {n}명이 점수를 깎았습니다', 'bt.whyFast': '{n}합이나 걸려 점수가 깎였습니다', 'bt.whyTrade': '쓰러뜨린 적보다 우리가 더 많이 잃었습니다',
   'bt.whyAsk': '{rank} 등급인 까닭', 'bt.lossOdds': '승률 {p}%인 싸움이었습니다',
   'bt.praiseBoth': '열세를 뒤집고 적장 {n}명을 사로잡았습니다', 'bt.praiseUnderdog': '열세를 뒤집고 이겼습니다', 'bt.praiseCaught': '적장 {n}명을 사로잡았습니다',
   'bt.praiseTook': '{place|을/를} 차지했습니다', 'bt.praiseHeld': '{place|을/를} 지켜냈습니다', 'bt.praiseKill': '적 {n}명을 물리쳤습니다',

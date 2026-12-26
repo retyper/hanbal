@@ -41,7 +41,7 @@ describe('가던 고을의 주인이 바뀌면', () => {
     const deeds = next.relations[pairKey('us', 'miri')]?.deeds ?? []
     const war = deeds.find((d) => d.k === 'rel' && d.st === 'war')
     assert.ok(war !== undefined && war.by === 'us' && war.s === r.season)
-    assert.match(deedText(next, 'us', 'miri', war).text, /우리가 .+ 땅에 군대를 들여 전쟁이 됐다/)
+    assert.match(deedText(next, 'us', 'miri', war).text, /우리가 .+ 쳐서 전쟁이 됐다/)
     assert.equal(deedText(next, 'miri', 'us', war).tone, 'bad')
   })
 })

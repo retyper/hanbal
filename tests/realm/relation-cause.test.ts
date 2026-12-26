@@ -19,7 +19,7 @@ describe('전쟁을 건 쪽과 까닭', () => {
     const war = lines.find((l) => l.kind === 'relation' && l.state === 'war')
     assert.ok(war !== undefined && war.kind === 'relation' && war.by === 'guya' && war.why === 'attack')
     const t = reportText(r, r, war, 'saro')
-    assert.ok(t !== null && t.includes('우리에게 전쟁을 걸어왔다') && t.includes('군대를 들였다'))
+    assert.ok(t !== null && t.includes('우리에게 전쟁을 걸어왔다') && t.includes('우리를 쳤다'))
   })
 
   it('화친을 깨고 치면 betray · 다른 나라들은 등을 돌린다(distrust)', () => {

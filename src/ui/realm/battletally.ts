@@ -126,9 +126,9 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     // 종합 평가 — 지킨 몫 · 꺾은 몫 · 빠르기 · 사로잡기 · 열세
     let score = 0
     // 꺾은 몫 — 적은 사기가 꺾이면 달아난다. 달아난 적은 유저가 어쩔 수 없으니 벌점이 아니다 (형 12-26 「2600명 도망간 건 나보고 어쩌라고 C」):
-    // 적군을 무너뜨린 대승은 다 받고, 그냥 이긴 판은 처음 적의 tallyKillFull 만큼 쓰러뜨리면 다 받는다.
+    // 적군을 무너뜨린 대승이거나 고을을 차지했으면 다 받고(백기를 든 도읍이 「쓰러뜨린 적이 적다」며 C 였다 · 비평 12-27), 그냥 이긴 판은 처음 적의 tallyKillFull 만큼 쓰러뜨리면 다 받는다.
     // 지킨 몫 — 우리 군사의 tallyKeepFull 을 잃으면 0 (항복병이 붙어 끝 수가 처음보다 클 수 있다)
-    const killShare = theirs === null || theirs[0] <= 0 ? 0 : great ? 1 : Math.min(1, kills / Math.max(1, theirs[0] * R.tallyKillFull))
+    const killShare = theirs === null || theirs[0] <= 0 ? 0 : great || took ? 1 : Math.min(1, kills / Math.max(1, theirs[0] * R.tallyKillFull))
     const keepShare = ours === null || ours[0] <= 0 ? 0 : Math.max(0, Math.min(1, 1 - (1 - ours[1] / ours[0]) / Math.max(0.01, R.tallyKeepFull)))
     // 실시간 전장은 합을 세지 않는다 → 빨리 끝낸 몫을 꺾은 적·지킨 군사에 나눠 싣는다. 그대로 두면 만점이 S 기준에 못 미친다 (12-25)
     const noRounds = rounds > 0 ? 1 : (R.tallyKeep + R.tallyKill + R.tallyFast) / Math.max(1, R.tallyKeep + R.tallyKill)
@@ -140,19 +140,22 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
       if (underdog) score += R.tallyUnderdog
     }
     score = Math.round(score)
-    const grade = score >= R.tallyRankS ? 3 : score >= R.tallyRankA ? 2 : score >= R.tallyRankB ? 1 : 0
+    // 쓰러뜨린 적보다 우리가 더 많이 잃은 승리는 S 가 아니다 — 스물을 쓰러뜨리고 아흔다섯을 잃은 대승이 S 였다 (비평 12-27). A 까지만 낸다
+    const costly = theirs !== null && ours !== null && lost > kills
+    const raw = score >= R.tallyRankS ? 3 : score >= R.tallyRankA ? 2 : score >= R.tallyRankB ? 1 : 0
+    const grade = costly ? Math.min(raw, 2) : raw
     // 열세를 뒤집은 승리는 등급이 한 칸 오른다 (형 12-25 · 등급은 화면의 메달일 뿐 전리품과 이어져 있지 않다)
     const rank: TallyRank | null = !good || m === undefined ? null : // 사람 수가 없는 옛 보고 줄은 잴 것이 없다 — 메달을 내지 않는다
       RANKS[Math.min(RANKS.length - 1, grade + (underdog ? Math.round(R.tallyUnderdogUp) : 0))]!
     // 등급의 까닭 — 못 받은 점수 가운데 가장 큰 것 하나만 말한다 (12-25 · C 가 왜 C 인지 안 보였다)
     const off: Array<readonly [number, string]> = []
     if (rank !== null && rank !== 'S') {
-      if (theirs !== null && theirs[0] > 0) off.push([noRounds * R.tallyKill * (1 - killShare), tr('bt.whyKill', { n: shownMen(kills) })])
-      if (ours !== null && ours[0] > 0) off.push([noRounds * R.tallyKeep * (1 - keepShare), tr('bt.whyKeep', { n: shownMen(lost) })])
+      if (theirs !== null && theirs[0] > 0) off.push([noRounds * R.tallyKill * (1 - killShare), tr('bt.whyKill', { n: kills })])
+      if (ours !== null && ours[0] > 0) off.push([noRounds * R.tallyKeep * (1 - keepShare), tr('bt.whyKeep', { n: lost })])
       if (rounds > 0) off.push([R.tallyFast * Math.min(1, Math.max(0, (rounds - R.tallyFastRounds) / Math.max(1, R.tallySlowRounds - R.tallyFastRounds))), tr('bt.whyFast', { n: rounds })])
     }
     const worst = off.sort((x, y) => y[0] - x[0])[0]
-    const why = worst !== undefined && worst[0] >= R.tallyWhyMin ? worst[1] : undefined
+    const why = grade < raw ? tr('bt.whyTrade') : worst !== undefined && worst[0] >= R.tallyWhyMin ? worst[1] : undefined
     // 잘한 것 — 열세 · 생포가 먼저, 없으면 차지한 고을, 그것도 없으면 꺾은 수
     const n = caught.length
     const praise = !good ? undefined
@@ -549,8 +552,8 @@ export const TALLY_CSS = `
 .ap .btly .btl-after { grid-column: 1; grid-row: 2; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.2dvh; }
 .ap .btly.btl-lead .btl-after { grid-column: 1 / 3; }
 .ap .btly .btl-q { text-align: center; font: 400 clamp(14px, 4.4dvh, 32px) / 1.15 var(--serif); color: #fff3cf; text-shadow: 0 2px 4px #000; word-break: keep-all; animation: btl-row .3s ease-out both; }
-.ap .btly .btl-picks { display: flex; align-items: center; justify-content: center; gap: 1.4%; min-height: 0; }
-.ap .btly .btl-pick { flex: 1 1 0; min-width: 0; max-width: 34%; max-height: 100%; display: flex; flex-direction: column; margin: 0; padding: 0 0 .8dvh; border: 9px solid transparent; border-image: url(__ART__ui/card.png?v=1) 24 fill / 9px stretch; background: none; font: inherit; color: #f0e2c0; text-align: center; cursor: var(--cur-p, pointer); transition: transform .16s ease-out, opacity .2s; animation: btl-deal .36s cubic-bezier(.2,1.35,.4,1) both; }
+.ap .btly .btl-picks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 33%); grid-template-rows: fit-content(100%); justify-content: center; align-content: center; gap: 1.4%; min-height: 0; }
+.ap .btly .btl-pick { min-width: 0; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 0 0 .8dvh; border: 9px solid transparent; border-image: url(__ART__ui/card.png?v=1) 24 fill / 9px stretch; background: none; font: inherit; color: #f0e2c0; text-align: center; cursor: var(--cur-p, pointer); transition: transform .16s ease-out, opacity .2s; animation: btl-deal .36s cubic-bezier(.2,1.35,.4,1) both; }
 .ap .btly .btl-pick:nth-child(2) { animation-delay: .09s; } .ap .btly .btl-pick:nth-child(3) { animation-delay: .18s; }
 .ap .btly .btl-pick > img { flex: 0 1 auto; width: 100%; min-height: 0; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 30%; }
 .ap .btly .btl-pick strong { font: 700 clamp(13px, 3.8dvh, 28px) / 1.2 var(--serif); padding: .4em .2em .25em; color: #fff3cf; word-break: keep-all; text-wrap: balance; }

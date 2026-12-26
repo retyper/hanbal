@@ -358,6 +358,19 @@ function contested(r: Realm, node: string, faction: string): boolean {
   return armiesAt(r, node).some((d) => !allied(r, faction, d.faction))
 }
 
+/**
+ * 빈 땅에 먼저 와 선, 싸우지 않는 사이의 군대 — 그 나라 id. 들어서면 그 나라를 친 것이 되어 묻지도 않은 전쟁이 났다
+ * (비평 12-27: 두 판에서 「할 일」을 따라가다 전쟁 · 남의 나라끼리도 전쟁 넷 가운데 하나가 이렇게 났다 · 형 10-20 「전쟁시도하지 않았는데 왜」).
+ * 전쟁 중인 군대가 하나라도 섰으면 싸울 곳이다. 소도와 남의 땅은 여기서 보지 않는다 (null)
+ */
+export function heldBy(r: Realm, node: string, faction: string): string | null {
+  const n = r.nodes[node]
+  if (n === undefined || n.owner !== null || (n.kind !== 'wild' && !freeSite(n))) return null
+  const there = armiesAt(r, node).filter((d) => !allied(r, faction, d.faction))
+  if (there.length === 0 || there.some((d) => relationOf(r, faction, d.faction).state === 'war')) return null
+  return there[0]!.faction
+}
+
 /** 최근 직접 정찰·첩자가 본 고을 — 빈땅이라도 길을 오가는 군대를 본다. */
 export function scoutSeesNode(r: Realm, faction: string, node: string): boolean {
   const f = r.intel[faction]?.[node]?.force
@@ -945,7 +958,7 @@ function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]): v
     }
     a.foodValue = (a.foodValue ?? 0) + (extra > 0 ? rationCost(r, a, left, extra) : 0)
     a.food = rationTurns(r, a, left, extra) // 군량은 턴으로 센다 (달 시계면 계절치 하나가 석 달)
-    a.march = { from: a.at, to, edge: ed.id, left, ambush: approach !== 'road', ...(approach !== 'road' && approach !== 'night' ? { approach } : {}), ...(why !== null ? { hard: why } : {}), ...(o.follow === true ? { follow: true } : {}), ...(o.adviser !== undefined && r.heroes[o.adviser]?.faction === a.faction ? { adviser: o.adviser } : {}), aim: owner }
+    a.march = { from: a.at, to, edge: ed.id, left, ambush: approach !== 'road', ...(approach !== 'road' && approach !== 'night' ? { approach } : {}), ...(why !== null ? { hard: why } : {}), ...(o.follow === true ? { follow: true } : {}), ...(o.adviser !== undefined && r.heroes[o.adviser]?.faction === a.faction ? { adviser: o.adviser } : {}), aim: owner, ...(o.force === true ? { force: true as const } : {}) }
   }
   // 칠 채비 — 떠나지 않고 제 자리에 모여 다음 턴에 그 길로 친다 (ai.ts poised · 지도가 「다음 달 친다」로 보여 준다). 달 시계에서만
   for (const o of orders) {
@@ -1965,6 +1978,21 @@ function resolveMarches(
         a.march = { from: m.to, to: m.from, edge: m.edge, left: 1, ambush: false, aim: r.nodes[m.from]?.owner ?? null }
         lines.push({ kind: 'recall', faction: a.faction, army: a.id, node: m.to, owner: now })
       }
+      continue
+    }
+    // 빈 땅에 싸우지 않는 사이의 군대가 먼저 와 있다 — 알고 치러 온 것(force)도, 그 나라 고을로 가는 길도 아니면 들어가지 않고 떠난 고을에 선다.
+    // 먼 갈 곳도 거두고(달마다 부딪히지 않게), 마주친 군대는 척후가 본 것처럼 지도에 남는다 — 다음 달에 보고 정하게
+    const held = heldBy(r, node.id, lead.faction)
+    if (held !== null && lead.march!.force !== true && (lead.goal === undefined || r.nodes[lead.goal]?.owner !== held)) {
+      for (const a of live) {
+        a.march = null
+        delete a.goal
+        delete a.goalAim
+        delete a.rally
+        lines.push({ kind: 'recall', faction: a.faction, army: a.id, node: node.id, owner: held, why: 'held' })
+      }
+      const known = r.intel[lead.faction]
+      if (known !== undefined) known[node.id] = { land: true, alert: known[node.id]?.alert ?? null, force: { f0: nodeStrength(r, node.id, null), src: 'scout', u: roll(r.seed, r.season, `held-u:${lead.faction}:${node.id}`), season: r.season, ...seenShares(r, node.id, null) } }
       continue
     }
     // 새내기 유예 — 판 첫 해엔 우리 군대 없는 우리 고을을 치지 않는다 (grace.freshSpared · FIRST-HOUR-20261122 TOP 1).
