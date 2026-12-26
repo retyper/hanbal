@@ -3164,6 +3164,7 @@ export const ko = {
   'end.heroesU': '얻은 장수',
   'end.chron': '연대기',
   'end.nextCh': '다음 장: {tag} {name} ›',
+  'end.chest': '보상 상자 고르기 ›',
   'end.again': '{me|으로/로} 다시',
   'end.look': '지도 둘러보기',
   'end.endless': '계속하기 (무한 모드)',

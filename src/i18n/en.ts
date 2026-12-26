@@ -3150,6 +3150,7 @@ export const en: Partial<Record<Key, string>> = {
   'end.heroesU': 'heroes gained',
   'end.chron': 'Chronicle',
   'end.nextCh': 'Next chapter: {tag} {name} ›',
+  'end.chest': 'Choose your reward chest ›',
   'end.again': 'Play again as {me}',
   'end.look': 'Look around the map',
   'end.endless': 'Keep playing (Endless mode)',

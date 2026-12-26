@@ -803,9 +803,12 @@ export function endingHtml(k: FrontKit, r: Realm, history: History, keep = '', f
   let main = ''
   // 튜토리얼 다음도 캠페인 1장이다 (형 12-22 허락 · 11-04 에는 1:1 판이었다: 쇠의 바다는 첫 한 시간에 생포가 거의 안 온다 · FIRST-HOUR-20261122 끝 절)
   if (DEMO && win && region !== 'tutorial') main += `<p class="demoend">${t('end.demo')}</p>`
-  if (nextCh !== undefined) main += `<button class="btn pri nextch" data-act="fr-board" data-v="${nextCh.region}">${t('end.nextCh', { tag: chapterTag(nextCh.n), name: k.esc(nextCh.name) })}</button>`
+  // 아직 안 고른 보상 상자가 있으면 그것이 맨 앞이고 금빛은 그것 하나 — 「새 게임」만 붙박이라 판을 이기고 받은 것을 모른 채 넘어갔다 (비평 12-26 #17)
+  const chest = keep.includes('data-act="tomb-open"')
+  if (chest) main += `<button class="btn pri chestgo" data-act="tomb-open">${t('end.chest')}</button>`
+  if (nextCh !== undefined) main += `<button class="btn${chest ? '' : ' pri'} nextch" data-act="fr-board" data-v="${nextCh.region}">${t('end.nextCh', { tag: chapterTag(nextCh.n), name: k.esc(nextCh.name) })}</button>`
   // 새 게임이 맨 앞 — 무한 모드는 하고 싶은 사람만 고르는 곁길 (형 10-24: "무한모드를 1번 선택하게 되면 안 돼")
-  main += `<button class="btn${nextCh !== undefined ? '' : ' pri'}" data-act="fr-new">${t('title.new')}</button>`
+  main += `<button class="btn${nextCh !== undefined || chest ? '' : ' pri'}" data-act="fr-new">${t('title.new')}</button>`
   h += `<div class="btns endbtns"><div class="ebsub">`
   h += `<button class="btn" data-act="fr-again">${k.esc(t('end.again', { me: name(me) }))}</button><button class="btn" data-act="fr-look">${t('end.look')}</button>`
   if (win && !all) h += `<button class="btn wide2" data-act="fr-endless">${t('end.endless')}<small>${t('end.endlessSub')}</small></button>`
@@ -1403,7 +1406,7 @@ export const FRONT_CSS = `
 /* 큰 단추(다음 · 새 게임)는 화면 아래 붙박이 — 승리 화면에서 「다음: 1:1」이 화면 밖(y=918)이었다 (긴급 위원회 11-04) */
 .ap .front-end .enddock { position: sticky; bottom: 0; z-index: 7; margin: 0 !important; padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(#0b0d1100, #0b0d11 26%); animation: bkin .7s ease-out calc(var(--n) * (4.2s - .9s) + 1.2s) both; }
 .ap .front-end .enddock .ebmain { width: min(100%, 640px); margin: 0 auto; }
-@media (orientation: landscape) { .ap .front-end .enddock .ebmain:has(> .btn + .btn) { grid-template-columns: 1.4fr 1fr; } .ap .front-end .enddock .demoend { grid-column: 1 / -1; } }
+@media (orientation: landscape) { .ap .front-end .enddock .ebmain:has(> .btn + .btn) { grid-template-columns: 1.4fr 1fr; } .ap .front-end .enddock .ebmain:has(> .btn + .btn + .btn) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, .8fr); } .ap .front-end .enddock .ebmain:has(> .btn + .btn + .btn) .btn { min-width: 0; white-space: normal; word-break: keep-all; font-size: 14px; line-height: 1.2; padding-left: 10px; padding-right: 10px; } .ap .front-end .enddock .demoend { grid-column: 1 / -1; } }
 /* 나라 정하기 (12-07): 판 그림 위에 군주를 세우고 오른쪽에 결·칭호 · 시작 단추는 아래 붙박이 */
 .ap .front.detail.stage { overflow: hidden; background: #0b0a0a; }
 .ap .front.detail.stage::before { content: ''; position: absolute; inset: 0; background: var(--board-art) center 40% / cover; opacity: .85; }

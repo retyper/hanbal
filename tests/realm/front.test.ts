@@ -98,6 +98,12 @@ describe('판의 앞과 끝', () => {
     assert.ok(/class="btn pri" data-act="fr-new"/.test(dock) && !body.includes('data-act="fr-new"'), '눈에 띄는 단추는 새 게임 (붙박이 칸)')
     assert.ok(body.includes('data-act="fr-endless"') && !dock.includes('data-act="fr-endless"') && !/class="btn pri" data-act="fr-endless"/.test(h), '무한 모드는 곁길')
     assert.ok(!h.includes('x를 쥐었다'), '남이 쥔 것은 우리 연대기에 없다')
+    // 안 고른 보상 상자가 있으면 붙박이 칸에서 그것이 먼저, 새 게임은 그 곁 (비평 12-26 #17)
+    const hc = endingHtml(KIT, r, [], '<button class="btn pri big tbopen" data-act="tomb-open">상자</button>')
+    const dockC = hc.slice(hc.indexOf('class="endbtns enddock"'))
+    assert.ok(/class="btn pri chestgo" data-act="tomb-open"/.test(dockC), '상자 단추가 붙박이 칸에')
+    assert.ok(dockC.indexOf('data-act="tomb-open"') < dockC.indexOf('data-act="fr-new"') && !/class="btn pri" data-act="fr-new"/.test(dockC), '새 게임은 그 뒤 · 금빛은 하나')
+    assert.ok(!dock.includes('data-act="tomb-open"'), '상자가 없으면 단추도 없다')
     assert.ok(h.includes('으로 다시') && !/국로 다시/.test(h), '「○○국으로 다시」 — 「골포국로」가 아니다')
   })
   it('본기 — 싸움은 서로 몇 명으로 붙어 몇 명 남았나 · 들인 장수는 누가 어디서 어떻게 (형 11-08)', () => {
