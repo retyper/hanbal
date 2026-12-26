@@ -52,6 +52,39 @@ describe('사건 — 뽑기', () => {
   })
 })
 
+describe('사건 — 이웃 나라 (비평 12-27)', () => {
+  const SENT = new Set(['gift', 'exile', 'fugitive'])
+  const others = (r: Realm): string[] => Object.keys(r.factions).filter((f) => f !== r.player)
+  const drawn = (set: (r: Realm) => void): Card[] => {
+    const out: Card[] = []
+    for (let seed = 1; seed <= 80; seed++) {
+      const r = byeonhanMini(seed)
+      set(r)
+      for (let s = 0; s < 8; s++) { const c = drawCard(r, s); if (c !== null) out.push(c) }
+    }
+    return out
+  }
+  it('지금 우리와 싸우는 나라는 선물도 사람도 보내지 않고 곡식을 꾸러 오지도 않는다', () => {
+    const war = drawn((r) => { for (const f of others(r)) r.relations[pairKey(r.player, f)] = { state: 'war', until: null } })
+    assert.deepEqual(war.filter((c) => SENT.has(c.kind) || (c.kind === 'bounty' && c.from !== undefined)), [])
+    assert.ok(drawn(() => {}).some((c) => SENT.has(c.kind)), '싸우지 않으면 그런 카드가 온다 (이 시험이 헛도는 것이 아니다)')
+  })
+  it('땅을 다 잃은 나라는 카드의 주인공이 되지 않는다', () => {
+    const gone = drawn((r) => { for (const n of Object.values(r.nodes)) if (n.owner !== null && n.owner !== r.player) n.owner = r.player })
+    assert.deepEqual(gone.filter((c) => c.kind !== 'oldFlag' && c.from !== undefined), [])
+  })
+  it('미리 뽑아 둔 사이에 전쟁이 났거나 그 나라가 망했으면 그 카드는 펴지 않는다', () => {
+    const r = byeonhanMini(3), from = others(r)[0]!
+    const c: Card = { kind: 'gift', season: r.season, from }
+    assert.equal(cardValid(r, c), true)
+    r.relations[pairKey(r.player, from)] = { state: 'war', until: null }
+    assert.equal(cardValid(r, c), false)
+    r.relations[pairKey(r.player, from)] = { state: 'neutral', until: null }
+    for (const n of Object.values(r.nodes)) if (n.owner === from) n.owner = null
+    assert.equal(cardValid(r, c), false)
+  })
+})
+
 describe('사건 — 답', () => {
   const withCard = (card: Card): Realm => {
     const r = byeonhanMini(3)

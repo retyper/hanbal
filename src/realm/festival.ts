@@ -12,7 +12,7 @@ import { P } from '../tune/params.ts'
 import { monthOf, yearOf } from './calendar.ts'
 import { kyeolOf } from './data/customs.ts'
 import { HERO_POOL } from './data/heroes-pool.ts'
-import { knownOf } from './discovery.ts'
+import { knownOf, livingKnown, nationLives } from './discovery.ts'
 import { hasTrait, isRuler } from './heroes.ts'
 import { palaceTier, seatHero } from './palace.ts'
 import type { Card, Hero, Realm } from './types.ts'
@@ -64,7 +64,7 @@ export function festHero(r: Realm, f: string): Hero | null {
 /** 이웃의 이름난 장수 — 우리가 아는 나라(없으면 모든 나라)의 자유로운 장수 가운데 무예 높은 셋 중 굴려서 */
 export function festFoe(r: Realm, f: string, season: number): Hero | null {
   const known = new Set(knownOf(r, f))
-  const all = byId(Object.values(r.heroes)).filter((h) => h.faction !== f && h.status === 'free' && r.factions[h.faction] !== undefined)
+  const all = byId(Object.values(r.heroes)).filter((h) => h.faction !== f && h.status === 'free' && nationLives(r, h.faction))
   const near = all.filter((h) => known.has(h.faction))
   const top = (near.length > 0 ? near : all).sort((a, b) => b.mu - a.mu || (a.id < b.id ? -1 : 1)).slice(0, 3)
   return top.length > 0 ? top[Math.floor(roll(r.seed, season, 'fest-foe') * top.length)]! : null
@@ -81,7 +81,7 @@ export function festArcher(r: Realm, season: number): string | null {
 
 /** 이웃 한 나라 — 활쏘기에서 호감이 오를 나라 */
 function festNeighbor(r: Realm, f: string, season: number): string | null {
-  const known = knownOf(r, f).filter((x) => x !== f && r.factions[x] !== undefined).sort()
+  const known = livingKnown(r, f)
   return known.length > 0 ? known[Math.floor(roll(r.seed, season, 'fest-neighbor') * known.length)]! : null
 }
 

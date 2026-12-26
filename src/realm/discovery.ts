@@ -32,6 +32,11 @@ export function knownOf(r: Realm, a: string): string[] {
   return k === undefined ? Object.keys(r.factions).filter((f) => f !== a).sort() : [...k]
 }
 
+/** 땅이 하나라도 남은 나라인가 — 망한 나라도 `r.factions` 에는 남아 있으니 그것만 보고 살아 있다고 여기면 안 된다 */
+export const nationLives = (r: Realm, f: string | undefined): boolean => f !== undefined && r.factions[f] !== undefined && Object.values(r.nodes).some((n) => n.owner === f)
+/** `a` 가 아는 살아 있는 나라들 (id 차례) */
+export const livingKnown = (r: Realm, a: string): string[] => knownOf(r, a).filter((x) => x !== a && nationLives(r, x)).sort()
+
 /**
  * 화면이 그 나라를 보이나 — 플레이어는 소개 줄(`meet.wait`)에 선 나라를 아직 모르는 것처럼 본다 (이름·땅·소식).
  * 판의 셈(AI · 외교 · 사건)은 늘 `knows` 를 쓴다. 이것은 화면(src/ui)과 화면만 쓰는 셈(advice · dex)만 부른다
@@ -200,7 +205,7 @@ function touching(r: Realm, me: string, lines: readonly ReportLine[]): Set<strin
     }
   }
   for (const a of r.asks ?? []) if (a.to === me) out.add(a.from)
-  if (r.card?.from !== undefined) out.add(r.card.from)
+  for (const f of [r.card?.from, r.card?.to]) if (f !== undefined) out.add(f) // 카드 글이 부르는 나라 (길 잃은 사신이 가던 나라까지)
   return out
 }
 

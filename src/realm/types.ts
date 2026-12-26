@@ -12,7 +12,7 @@ import type { Source } from './intel.ts'
 import type { RoundAt } from './tactics.ts'
 
 /** 계절 번호 0 = 첫해 봄. 계절 = 번호 % 4 */
-import type { CardKind, QuarrelWhy } from './data/cards.ts'
+import type { CardKind, QuarrelWhy, SwornPair } from './data/cards.ts'
 import type { GuardWhy } from './council.ts'
 import type { CustomId } from './data/customs.ts'
 
@@ -158,8 +158,11 @@ export interface Relation {
   pledges?: Pledge[]
   /** 땅을 앗은 마지막 계절 — 앗은 나라 id 로 (stance.tookRecently: 밀리는 쪽이 화친을 청할 까닭) */
   took?: Record<string, number>
-  /** 조공하는 사이 — 이 쌍의 한쪽이 `lord` 에게 `until` 계절까지 조공한다 (맹주의 길 — suzerain.ts). 전쟁이 나면 끊긴다 */
-  vassal?: { readonly lord: string; readonly until: number }
+  /**
+   * 조공하는 사이 — 이 쌍의 한쪽이 `lord` 에게 `until` 계절까지 조공한다 (맹주의 길 — suzerain.ts). 전쟁이 나면 끊긴다.
+   * waive — 이 턴 앞까지는 공물을 덜어 줬다 (사건 「속국의 하소연」 · diplomacy.waiveTribute). 옛 저장에는 없다
+   */
+  vassal?: { readonly lord: string; readonly until: number; readonly waive?: number }
   /** 두 나라 사이에 있었던 일 — 새것이 뒤, 오래된 것부터 걷는다 (P.realm.deedsKeep). 나라 카드의 "우리 사이에 있었던 일" */
   deeds?: Deed[]
 }
@@ -317,7 +320,7 @@ export interface Hero {
   born?: string
   /** 원한 — 담판에서 노엽게 한 겹 (넘어올 확률이 깎이고, 넘어와도 정이 낮다) */
   grudge?: number
-  /** 마음이 기욺 — 제천 대회 장수 겨루기에서 졌다. 마음의 벽(resistOf)이 이만큼 낮다 (festival.ts) */
+  /** 마음이 기욺 — 제천 대회 장수 겨루기에서 졌거나, 사로잡힌 동안 어버이를 모셔 왔다. 마음의 벽(resistOf)이 이만큼 낮다 (heroes.leanHero) */
   lean?: number
   /** 자리 없이 조정에서 뽑힌 말의 수 — 차면 자리를 청한다 (court.ts). 옛 저장에는 없다 */
   courtWins?: number
@@ -401,7 +404,7 @@ export type MemKind =
   | 'plot'        // 공작을 했다/당했다: 방화·이간·매수·암살
   | 'council'     // 회의에서 낸 안: how 안의 종류 · at 칠 고을 · n 1 받아들여짐/0 안 받아들여짐 · res 결과(won·lost·ok·fail, 나면) (memory.rememberCouncil)
   | 'captured'    // 사로잡혔다: 누구에게 · 어디서
-  | 'freed'       // 풀려났다: 화친(peace) · 도읍이 떨어짐(take) · 구출(rescue) · 넘어옴(turned)
+  | 'freed'       // 풀려났다: 화친(peace) · 도읍이 떨어짐(take) · 어버이에게 돌려보냄(kin) · 구출(rescue) · 넘어옴(turned)
   | 'woo'         // 회유를 받았다/했다: 누가 · 무엇으로 · 노여움
   | 'duel'        // 겨루기
   | 'betrayed'    // 동맹이 등을 돌림 · 약조 깨짐 (TODO)
@@ -439,6 +442,10 @@ export interface Card {
   readonly guest?: string
   /** 그 일이 난 이웃 나라 — 쫓겨 온 사람의 고향 · 소도 도망자를 내놓으라는 나라 */
   readonly from?: string
+  /** 그 일의 둘째 나라 — from 과 싸우는 나라(국경을 넘은 사람들) · 사신이 가던 나라(길 잃은 사신) */
+  readonly to?: string
+  /** 의형제의 잔: 맹세한 두 장수가 남자 둘이 아닐 때 (의자매 · 의남매 — 말과 그림이 갈린다) */
+  readonly pair?: SwornPair
   /** 재해의 세기 — 1 작은 · 2 보통 · 3 큰 (형 11-05: "더 강한 전염병 · 더 약한 왜구 · 재해 강도를 표시하면서 variation") · 없으면 보통(옛 저장) */
   readonly sev?: 1 | 2 | 3
   /** 제천 대회 — 궁궐 3단 이상의 하늘 제사 (festival.ts). hero 우리 겨룰 장수 · hero2 이웃의 이름난 장수 · guest 찾아올 명궁 */
@@ -1025,7 +1032,7 @@ export interface Realm {
   court?: Court
   courtAt?: number
   /** 본 카드의 열쇠(갈래+주인공) → 본 턴 — 한동안 덜 온다 (events.cardKey · 위원회 11-04 F13) */
-  /** 본 카드의 갈래 → 본 턴: 한동안 안 온다 (events.seenAt). 옛 저장은 「갈래:주인공」 열쇠도 있다 */
+  /** 본 카드의 갈래 → 본 턴: 한동안 안 온다 (events.seenAt). 옛 저장은 「갈래:주인공」 열쇠도 있다 · 사람·나라마다 한 번뿐인 카드도 그 꼴로 적는다 (boardcards.onceKey) */
   cardSeen?: Record<string, number>
   /** 기다리는 뒷일 · 이 판에서 이미 온 뒷일의 갈래 · 무작위 카드가 쉬는 끝 계절 번호 (echoes.ts). 옛 저장에는 없다 */
   echoes?: Echo[]
@@ -1485,8 +1492,8 @@ export type ReportLine =
    * 진묘수: 그 장수가 맡은 고을(node)에 쳐들어온 나라(foe)의 군대가 싸움 없이 돌아갔다
    */
   | { readonly kind: 'relicSave'; readonly faction: string; readonly hero: string; readonly relic: string; readonly node?: string; readonly foe?: string }
-  /** 사로잡혔던 장수가 풀려나 돌아왔다 — 화친(peace) · 잡아 둔 나라의 도읍이 떨어져서(take) */
-  | { readonly kind: 'freed'; readonly hero: string; readonly faction: string; readonly from: string; readonly why: 'peace' | 'take' }
+  /** 사로잡혔던 장수가 풀려나 돌아왔다 — 화친(peace) · 잡아 둔 나라의 도읍이 떨어져서(take) · 찾아온 어버이에게 돌려보내서(kin · 사건 카드) */
+  | { readonly kind: 'freed'; readonly hero: string; readonly faction: string; readonly from: string; readonly why: 'peace' | 'take' | 'kin' }
   /** 장수가 정예 호위를 거느리고 맡을 고을로 떠났다 (멀리 맡기기) */
   | { readonly kind: 'heroGo'; readonly faction: string; readonly hero: string; readonly from: string; readonly to: string }
   /** 재상이 쉬는 장수에게 일을 맡겼다 — 고을지기(node · far 면 정예를 거느리고 갔다) 또는 군대(army) */
@@ -1567,7 +1574,7 @@ export type ReportLine =
       readonly by?: string | null; readonly d?: number; readonly reacts?: readonly WooReact[]; readonly broke?: boolean
     }
   /** 장수가 자랐다 — 능력치 하나가 한 단계 (HEROES §6) */
-  | { readonly kind: 'grow'; readonly hero: string; readonly stat: GrowStat }
+  | { readonly kind: 'grow'; readonly hero: string; readonly stat: GrowStat; /** 오른 몫 (없으면 1) */ readonly n?: number }
   /** 정이 문턱을 넘었다 — 믿는 장수가 됐다 */
   | { readonly kind: 'bond'; readonly hero: string; readonly tier: 'trust' | 'sworn' }
   /** 정이 다 차서 특성 하나에 눈떴다 */
@@ -1585,7 +1592,7 @@ export type ReportLine =
   | { readonly kind: 'custom'; readonly faction: string; readonly id: CustomId; readonly node?: string; readonly other?: string; readonly with?: string; readonly n?: number; readonly m?: number; readonly first?: boolean }
   /** 사건 카드의 결과 — 무엇이 얼마나 오갔나 · good 은 운에 맡긴 쪽이 잘됐나 */
   | {
-      readonly kind: 'card'; readonly faction: string; readonly card: CardKind; readonly pick: 0 | 1 | 2; readonly grand?: true; readonly why?: QuarrelWhy
+      readonly kind: 'card'; readonly faction: string; readonly card: CardKind; readonly pick: 0 | 1 | 2; readonly grand?: true; readonly why?: QuarrelWhy; readonly pair?: SwornPair
       readonly grain?: number; readonly iron?: number; readonly hh?: number; readonly good?: boolean; readonly hero?: string; readonly node?: string
       readonly harvest?: number; readonly morale?: number; readonly foeMorale?: number; readonly favor?: number; readonly bond?: number
       readonly watch?: number; readonly joined?: string
@@ -1595,6 +1602,11 @@ export type ReportLine =
       readonly held?: number
       /** 물결 셋을 흠 없이 막아 두목을 사로잡았다 (쇠 곱절) */
       readonly perfect?: boolean
+      /** 내 판이 부르는 카드 (형 12-26): 풀어 준 남의 장수 · 군사와 곳간을 다 본 나라와 고을 수 · 공물을 덜어 준 속국과 쉬는 턴 · 큰 공사가 빨라진(+) 늦어진(−) 턴 */
+      readonly freed?: string
+      readonly spied?: { readonly faction: string; readonly n: number; readonly grain: number }
+      readonly waived?: { readonly faction: string; readonly turns: number }
+      readonly haste?: number
     }
   /** 뒷일이 깨졌다: 보를 쌓은 고을을 빼앗겼다 (echoes.ts) */
   | { readonly kind: 'echoLost'; readonly faction: string; readonly node: string }

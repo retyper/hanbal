@@ -8,7 +8,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { CARDS, ECHO_KINDS, RETIRED, cardFallback, cardPicks, type CardKind } from '../../src/realm/data/cards.ts'
+import { BOARD_KINDS, CARDS, ECHO_KINDS, RETIRED, cardFallback, cardPicks, type CardKind } from '../../src/realm/data/cards.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { cardPreview, cardValid, cardWhole, fxMoves, possibleCards, resolveCard, stepCards, stepEchoes } from '../../src/realm/events.ts'
 import { freeHeroes, noteEcho, poolFree } from '../../src/realm/echoes.ts'
@@ -82,7 +82,8 @@ describe('사건 — 빈 답이 없다', () => {
       for (const x of possibleCards(r)) if (x.kind === 'romance') { met.add('romance'); bad.push(...empties(r, x)) }
     }
     assert.deepEqual([...new Set(bad)], [])
-    const never = (Object.keys(CARDS) as CardKind[]).filter((k) => !met.has(k) && !RETIRED.has(k) && !ECHO_KINDS.has(k) && !CHAPTER.has(k))
+    // 내 판이 부르는 카드(BOARD_KINDS)는 까닭이 있어야 와서 board-cards.test.ts 가 저마다의 판을 세워 본다
+    const never = (Object.keys(CARDS) as CardKind[]).filter((k) => !met.has(k) && !RETIRED.has(k) && !ECHO_KINDS.has(k) && !CHAPTER.has(k) && !BOARD_KINDS.has(k))
     assert.deepEqual(never, [], '시험에서 한 번도 안 만난 카드')
   })
 

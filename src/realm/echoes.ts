@@ -10,7 +10,7 @@
 import { roll } from '../core/rng.ts'
 import { P } from '../tune/params.ts'
 import { isSeasonStart, monthly, seasonIdx, seasonNo } from './calendar.ts'
-import { knownOf } from './discovery.ts'
+import { knownOf, nationLives } from './discovery.ts'
 import { relationOf } from './diplomacy.ts'
 import { heroSeat } from './palace.ts'
 import { bondOf, isRuler, tieOf } from './heroes.ts'
@@ -107,13 +107,13 @@ function neighborOf(r: Realm, f: string): string | null {
     if (b === f && a != null && a !== f) near.add(a)
   }
   const known = new Set(knownOf(r, f))
-  return [...near].filter((x) => known.has(x) && r.factions[x] !== undefined && relationOf(r, f, x).state !== 'war').sort()[0] ?? null
+  return [...near].filter((x) => known.has(x) && nationLives(r, x) && relationOf(r, f, x).state !== 'war').sort()[0] ?? null
 }
 
 /** 깨진 뒷일인가: 나라가 망했거나 고을을 잃었거나 사람이 떠났다 */
 function broken(r: Realm, e: Echo): boolean {
   const f = r.player
-  if (e.from !== undefined && r.factions[e.from] === undefined) return true
+  if (e.from !== undefined && !nationLives(r, e.from)) return true
   if (e.node !== undefined && r.nodes[e.node]?.owner !== f) return true
   for (const id of [e.hero, e.hero2]) if (id !== undefined && r.heroes[id]?.faction !== f) return true
   return false

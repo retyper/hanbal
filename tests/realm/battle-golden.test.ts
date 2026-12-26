@@ -17,16 +17,19 @@ import { GOLDEN_N, POLICIES, goldenA, goldenB, RUNS, RUNS_MONTH } from './battle
 //   cardChance 를 0 으로 하고 lastHarvest · cardSeen 과 점괘 줄(잘못 볼 갈래 목록이 바뀜)을 빼면 여섯 모두 앞의 코드와 같다. A 와 싸움 수는 그대로
 // 12-25 밤 B 셋 · C 의 tutorial 1 · jumong 1 의 보고 해시만: 전장에 넘기는 편에 무장(arms · iron — field-command.armsOf)이 실려서 다시 구웠다. 그 넘기기를 끄면 아홉 다 옛 값과 같다. 판 해시와 싸움 수는 그대로
 // 12-26 B·C 모두: 무장 올리기 값(쇠 0.03·0.06·0.12 · 단계마다 채비 곡식 0.05·0.1·0.2 — AI 도 같은 값을 낸다)과 도적을 장수에게 맡기는 확률(무예 으뜸 · cardPirateOk 0.45) 때문에 다시 구웠다. A 와 싸움 수는 그대로인지 아래 값으로 본다
+// 12-27 B 의 mahan 2 · jumong 1, C 의 jumong 1: 내 판이 부르는 사건 카드 열둘(boardcards.ts)이 뽑는 통에 들어와 그 판에서 뜨는 카드가 달라졌다 (B mahan 2 는 우리 싸움도 24 → 23).
+//   cardBoardW 를 0 으로 돌리면 여섯 다 옛 값과 같다. A · tutorial · C mahan 2 는 그대로
+// 12-27 아침 B·C 의 mahan 2: 망한 나라와 지금 싸우는 나라가 선물·꾸러 옴·망명자 카드의 주인공이 되던 것을 막아(events.pickKnown · FROM_PEACE) 그 판에서 뜨는 카드가 달라졌다 — 전쟁 거르기를 끄면 둘 다 옛 값과 같다
 const GOLDEN: Record<string, string> = {
   'A auto': '459e7134 oc[draw:31,lose:56,rout:109,routed:38,win:66] ew[captured:69,draw:31,morale:69,retreat:3,share:116,withdraw:12]',
   'A good': '2b74986 oc[draw:23,lose:28,rout:179,routed:27,win:43] ew[captured:89,draw:23,morale:122,share:50,withdraw:16]',
   'A still': 'c6eeb3a1 oc[draw:41,lose:57,rout:97,routed:28,win:77] ew[captured:13,draw:41,morale:108,share:128,withdraw:10]',
   'B tutorial 1': '9e8a63b9 dfb1ee6 ours:2',
-  'B mahan 2': '143d6201 18614058 ours:24',
-  'B jumong 1': 'e80d8fab a147b241 ours:7',
+  'B mahan 2': '5f8d2d2e faacb7b ours:24',
+  'B jumong 1': '62c72ce d97b3189 ours:7',
   'C tutorial 1': '925b975d f9876372 ours:2',
-  'C mahan 2': '2a9e5b36 ddb93315 ours:3',
-  'C jumong 1': '6c320d02 4974a69e ours:4',
+  'C mahan 2': 'a679ebcf f0db1bff ours:3',
+  'C jumong 1': 'a8667b15 242c3b09 ours:4',
 }
 
 for (const p of POLICIES) {
