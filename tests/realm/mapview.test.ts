@@ -11,8 +11,11 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { startRealm } from '../../src/realm/data/regions/byeonhan-mini.ts'
+import { startRegion } from '../../src/realm/data/regions/index.ts'
+import { startTutorial } from '../../src/realm/data/regions/tutorial.ts'
 import { startYeongnam } from '../../src/realm/data/regions/yeongnam.ts'
 import { nodeSpecials } from '../../src/realm/economy.ts'
+import type { Realm } from '../../src/realm/types.ts'
 import { mapHtml, routeSign, visibleNodes, type MapTarget, type MapToken } from '../../src/ui/realm/mapview.ts'
 
 describe('지도 겉모습', () => {
@@ -91,6 +94,22 @@ describe('지도 겉모습', () => {
   })
 
   // 형 2026-10-20: "오 이게 구현이 되어있네. 오 이게 의도한대로 진행이 되네" — 규칙이 바뀌면 그림도 바뀐다
+  it('개척단 머리 위의 수는 마을이 서기까지 — 서 있을 때나 길 위에서나 · 배우는 판은 달이 아니라 계절로 (비평 12-27)', () => {
+    const shown = (r: Realm, eta: number | undefined, march?: MapToken['march']): string | undefined => {
+      const at = r.factions[r.player]!.capital
+      const tok: MapToken = { army: 'p1', node: at, men: 30, sel: true, going: false, img: 'x.png', party: true, ...(eta !== undefined ? { eta } : {}), ...(march !== undefined ? { march } : {}) }
+      const h = mapHtml(r, r.player, '/', [], '', null, [tok])
+      if (march !== undefined) assert.match(h, /mvtag">[^<]*7달/, '꼬리표도 거쳐 가는 고을이 아니라 마을이 서는 때로')
+      return /class="prept">([^<]*)</.exec(h)?.[1]
+    }
+    const r = startRegion('yeongnam', 1, 'saro'), cap = r.factions[r.player]!.capital
+    const e = Object.values(r.edges).find((x) => x.a === cap || x.b === cap)!
+    assert.equal(shown(r, 5), '⏳5달')
+    assert.equal(shown(r, 7, { from: cap, to: e.a === cap ? e.b : e.a, left: 2, edge: e.id }), '⏳7달')
+    assert.equal(shown(r, undefined), undefined)
+    assert.equal(shown(startTutorial(1), 5), '⏳5계절')
+  })
+
   it('길 기호 — 겨울 고개는 눈길 · 여름 나루는 뗏목 · 소도로 드는 길은 솟대', () => {
     const r = startYeongnam(1, 'saro')
     const pass = Object.values(r.edges).find((e) => e.kind === 'pass' && !['sodo', 'fort'].some((k) => r.nodes[e.a]!.kind === k || r.nodes[e.b]!.kind === k))!

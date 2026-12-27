@@ -7,12 +7,15 @@ import { callerOf } from '../../src/realm/caller.ts'
 import { graceOf } from '../../src/realm/grace.ts'
 import { isSeasonStart, perSeason } from '../../src/realm/calendar.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
-import { ourFight, stopOf } from '../../src/realm/nextstop.ts'
+import { ourFight, stopOf, type Stop } from '../../src/realm/nextstop.ts'
+import { partyEta, partyMoves, partyRoute, partiesOf, stepParties } from '../../src/realm/parties.ts'
 import { advance } from '../../src/realm/season.ts'
+import { ko } from '../../src/i18n/ko.ts'
+import { en } from '../../src/i18n/en.ts'
 import { threatsTo } from '../../src/realm/warn.ts'
 import { visibleNodes } from '../../src/ui/realm/mapview.ts'
 import { P } from '../../src/tune/params.ts'
-import type { Realm } from '../../src/realm/types.ts'
+import type { Realm, ReportLine } from '../../src/realm/types.ts'
 
 const me = 'guya'
 const see = (r: Realm) => { const v = visibleNodes(r, me); return (n: string): boolean => v.has(n) }
@@ -45,6 +48,78 @@ describe('다음 일까지 — 어느 달에 멈추나', () => {
       }
     }
     assert.ok(stops < months * 0.75, `넘어갈 달이 있어야 한다: ${stops}/${months}`)
+  })
+})
+
+describe('개척단: 처음 막힌 달과 마을이 선 달에 멈춘다 (비평 12-27)', () => {
+  /** 겨울 고개나 장마 나루에 막히는 개척단 하나 — 도읍 곁 빈땅 둘을 우리 마을로 삼아 그 너머까지 */
+  function trip(why: 'winterPass' | 'summerFord'): { r: Realm; cap: string; goal: string; months: number } {
+    for (let month = 0; month < 12; month++) {
+      const r = startRegion('yeongnam', 7, 'daegaya'), f = r.player, cap = r.factions[f]!.capital
+      r.season = month
+      r.stock[f]!.grain = 5000
+      r.stock[f]!.wood = 500
+      for (const m of partyMoves(r, f, cap, true).filter((x) => x.found).slice(0, 2)) { r.nodes[m.to]!.owner = f; r.nodes[m.to]!.hh = 40 }
+      for (const n of Object.values(r.nodes)) {
+        if (n.owner !== null || partyRoute(r, f, cap, n.id) === null) continue
+        const e = partyEta(r, { kind: 'party', faction: f, node: cap, goal: n.id })
+        if (e?.wait === why) return { r, cap, goal: n.id, months: e.months }
+      }
+    }
+    throw new Error(why)
+  }
+
+  it('막힌 달에 한 번 「못 떠난다」 · 마을이 선 달에 「새 마을」 · 그 사이 달은 개척단 때문에 멈추지 않는다', () => {
+    for (const why of ['winterPass', 'summerFord'] as const) {
+      const { r, cap, goal, months } = trip(why)
+      let prev = r
+      const stops: Array<Stop | null> = []
+      for (let i = 0; i < months; i++) {
+        const { next, report } = advance(prev, i === 0 ? [{ kind: 'party', faction: r.player, node: cap, goal }] : [])
+        const lines = report.lines.filter((l) => l.kind === 'party' || l.kind === 'partyWait' || l.kind === 'settle')
+        // 카드와 청은 앞선 까닭이라 걷어 내고 개척단만 본다
+        stops.push(stopOf(prev, { ...next, card: null, asks: [], outcome: null }, lines, r.player, () => false, 0))
+        prev = next
+      }
+      assert.equal(partiesOf(prev, r.player).length, 0)
+      assert.deepEqual(stops.filter((s) => s?.why === 'stuck'), [{ why: 'stuck', node: goal }], why)
+      assert.deepEqual(stops.at(-1), { why: 'village', node: goal }, why)
+      assert.equal(stops.filter((s) => s?.why === 'village' || s?.why === 'land').length, 1, '새 마을을 「주인이 바뀌었다」로 말하지 않는다')
+    }
+    for (const k of ['skip.village', 'skip.stuck'] as const) assert.ok(ko[k].includes('{place') && en[k]!.includes('{place'), k)
+  })
+
+  it('막힌 까닭이 바뀐 달에 한 번 더 멈춘다 — 눈이 녹았는데 갈 곳에 남의 군대가 서 있을 때', () => {
+    const r = startRegion('yeongnam', 7, 'daegaya'), f = r.player, cap = r.factions[f]!.capital
+    r.season = 9 // 9~11 = 겨울 · 12 = 3월
+    const goal = Object.keys(r.nodes).sort().find((id) => r.nodes[id]!.owner === null && partyRoute(r, f, cap, id) === null && partyRoute(r, f, cap, id, true) !== null)!
+    const foe = Object.values(r.armies).find((a) => a.faction !== f)!, home = foe.at
+    foe.march = null
+    r.parties = { pz: { id: 'pz', faction: f, home: cap, at: cap, hh: 30, march: null, goal } }
+    const stops: number[] = []
+    for (let s = 9; s < 15; s++) {
+      r.season = s
+      foe.at = s < 12 ? home : goal
+      const lines: ReportLine[] = []
+      stepParties(r, lines)
+      if (stopOf(r, { ...r, card: null, asks: [], outcome: null }, lines, f, () => false, 0)?.why === 'stuck') stops.push(s)
+    }
+    assert.deepEqual(stops, [9, 12])
+  })
+
+  it('우리 마을에 백성이 더 들어온 것과 남의 개척단은 멈출 까닭이 아니다', () => {
+    const r = startRegion('yeongnam', 3, me), cap = r.factions[me]!.capital
+    const at = r.nodes[partyMoves(r, me, cap, true).find((m) => m.found)!.to]!
+    at.owner = me
+    at.hh = 40
+    r.parties = { pz: { id: 'pz', faction: me, home: cap, at: at.id, hh: 30, march: null } }
+    const next = { ...structuredClone(r), card: null, asks: [], outcome: null }, lines: ReportLine[] = []
+    stepParties(next, lines)
+    assert.equal(next.nodes[at.id]!.hh, 70)
+    assert.deepEqual(lines, [{ kind: 'migrate', faction: me, from: cap, to: at.id, n: 30, walk: true }], '이미 사람이 사는 마을이면 새 마을이라 하지 않는다')
+    assert.equal(stopOf(r, next, lines, me, () => false, 0), null)
+    const foe = Object.keys(r.factions).find((f) => f !== me)!
+    assert.equal(stopOf(r, next, [{ kind: 'partyWait', faction: foe, party: 'x', from: cap, to: cap, why: 'winterPass', n: 30 }], me, () => false, 0), null)
   })
 })
 

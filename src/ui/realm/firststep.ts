@@ -2,7 +2,8 @@
  * 첫 싸움까지의 길잡이 (형 12-25 「뭘 해야 하는지 몰라서 그냥 꺼」): 목표 띠(goalband.ts)에 두 줄을 더한다.
  *  - 가장 가까운 적의 이름과 방향. 안개는 지킨다: 모르는 군세·방비는 말하지 않고, 이름·방향·걸음 수만
  *  - 지금 할 한 걸음: 적 쪽으로 다가가기 → 정찰 → (밀리면) 징병 → 출정 → 다음 달
- * 남의 땅을 한 번 앗으면 걷힌다. 판을 읽기만 한다 (절대 규칙 2).
+ * 가장 가까운 적은 판이 끝날 때까지 남는다. 한 걸음은 남의 땅을 한 번 앗은 뒤로는 노는 군대가 있고 움직이는 군대가 없을 때만 말한다
+ * (비평 12-27: 첫 고을을 차지한 뒤로 할 일이 영영 사라져 몇 달이 지나도 갈 곳을 몰랐다). 판을 읽기만 한다 (절대 규칙 2).
  */
 import { nodePos } from '../../realm/data/art.ts'
 import { friendly, relationOf } from '../../realm/diplomacy.ts'
@@ -28,11 +29,11 @@ export function dirOf(r: Realm, from: string, to: string, aspect: number): Dir8 
   return DIRS[(k + 8) % 8]!
 }
 
-/** 우리 땅에서 길로 가장 가까운, `want` 에 맞는 고을 · 걸음 수 · 떠나는 우리 고을 (소도는 지나지 않는다) */
-export function nearestNode(r: Realm, want: (id: string) => boolean): { readonly node: string; readonly steps: number; readonly from: string } | null {
+/** 우리 땅(과 `also` 의 자리)에서 길로 가장 가까운, `want` 에 맞는 고을 · 걸음 수 · 떠나는 자리 (소도는 지나지 않는다) */
+export function nearestNode(r: Realm, want: (id: string) => boolean, also: readonly string[] = []): { readonly node: string; readonly steps: number; readonly from: string } | null {
   const me = r.player
   const from = new Map<string, string>()
-  let front = Object.values(r.nodes).filter((n) => n.owner === me).map((n) => n.id).sort()
+  let front = [...new Set([...Object.values(r.nodes).filter((n) => n.owner === me).map((n) => n.id), ...also.filter((id) => !want(id))])].sort()
   for (const id of front) from.set(id, id)
   const edges = Object.values(r.edges).sort((a, b) => (a.id < b.id ? -1 : 1))
   for (let steps = 1; front.length > 0; steps++) {
@@ -50,13 +51,16 @@ export function nearestNode(r: Realm, want: (id: string) => boolean): { readonly
   return null
 }
 
-/** 우리 땅에서 가장 가까운, 손잡지 않은 남의 고을 (길로 센 걸음 · only 를 주면 그 가운데서만) */
+/**
+ * 우리 땅이나 밖에 나간 우리 군대에서 가장 가까운, 손잡지 않은 남의 고을 (길로 센 걸음 · only 를 주면 그 가운데서만).
+ * 땅에서만 재면 군대가 세 걸음을 다가가도 「4걸음」 그대로였다 (비평 12-27). 길 위의 군대는 떠나온 고을에서 잰다: 닿으면 한 걸음 준다
+ */
 export function nearFoe(r: Realm, aspect: number, only?: ReadonlySet<string>): NearFoe | null {
   const me = r.player
   const x = nearestNode(r, (id) => {
     const o = r.nodes[id]!.owner
     return o !== null && o !== me && !friendly(r, me, o) && (only === undefined || only.has(id))
-  })
+  }, Object.values(r.armies).filter((a) => a.faction === me && a.lent === undefined).map((a) => a.at))
   return x === null ? null : { node: x.node, faction: r.nodes[x.node]!.owner!, steps: x.steps, dir: dirOf(r, x.from, x.node, aspect) }
 }
 
@@ -78,15 +82,17 @@ export type FirstStep =
   | { readonly kind: 'scout'; readonly to: string }
   | { readonly kind: 'draft' } | { readonly kind: 'grow' } | { readonly kind: 'wait' } | { readonly kind: 'next' }
 
-/** 첫 싸움까지의 다음 한 걸음 · 이미 남의 땅을 앗아 봤거나 할 말이 없으면 null */
+/** 다음 한 걸음 · 할 말이 없으면 null */
 export function firstStep(r: Realm, foe: NearFoe | null, p: StepPlan, aspect: number): FirstStep | null {
   const me = r.player
-  if (foe === null || r.outcome || Object.keys(r.factions).some((f) => f !== me && relationOf(r, me, f).took?.[me] !== undefined)) return null
-  if (p.moving) return { kind: 'next' }
+  if (foe === null || r.outcome) return null
+  // 남의 땅을 한 번 앗아 봤으면 노는 군대가 갈 곳만 말한다 — 밀릴 때의 「징병하세요」·「기다리세요」는 달마다 되풀이될 뿐이라 접는다
+  const won = Object.keys(r.factions).some((f) => f !== me && relationOf(r, me, f).took?.[me] !== undefined)
+  if (p.moving) return won ? null : { kind: 'next' }
   const men = (id: string): number => headcount(forceOf(r, r.armies[id]!))
   const mine = Object.values(r.armies).filter((a) => a.faction === me && a.march === null && a.lent === undefined && goalReach(r, me, a.at).has(foe.node))
     .sort((a, b) => men(b.id) - men(a.id) || (a.id < b.id ? -1 : 1))[0]
-  if (mine === undefined) return p.drafted ? { kind: 'next' } : p.canDraft ? { kind: 'draft' } : null
+  if (mine === undefined) return won ? null : p.drafted ? { kind: 'next' } : p.canDraft ? { kind: 'draft' } : null
   // 적이 안개 속이다. 그쪽 길에서 지금 보이는 가장 먼 곳까지 다가간다. 닿으면 이웃이 보이고 정찰도 열린다
   if (!p.vis.has(foe.node)) {
     const seen: string[] = []
@@ -100,7 +106,7 @@ export function firstStep(r: Realm, foe: NearFoe | null, p: StepPlan, aspect: nu
     if (p.scouts.includes(foe.node)) return { kind: 'next' }
     if (p.scouts.length === 0) return { kind: 'scout', to: foe.node }
   }
-  if (range !== null && men(mine.id) < range[1]) return p.drafted ? { kind: 'next' } : p.canDraft ? { kind: 'draft' } : { kind: p.canGrow ? 'grow' : 'wait' }
+  if (range !== null && men(mine.id) < range[1]) return won ? null : p.drafted ? { kind: 'next' } : p.canDraft ? { kind: 'draft' } : { kind: p.canGrow ? 'grow' : 'wait' }
   return { kind: 'march', army: mine.id, to: foe.node, dir: foe.dir }
 }
 

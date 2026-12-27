@@ -54,13 +54,13 @@ function hostileHere(r: Realm, faction: string, node: string): boolean {
   return Object.values(r.armies).some((x) => x.at === node && x.march === null && x.faction !== faction)
 }
 
-/** `at` 에서 개척단이 이번 계절 갈 수 있는 곳 — 길 하나씩. found 면 닿자마자 마을이 선다 */
-export function partyMoves(r: Realm, faction: string, at: string): Array<{ edge: string; to: string; seasons: number; found: boolean }> {
+/** `at` 에서 개척단이 이번 계절 갈 수 있는 곳 — 길 하나씩. found 면 닿자마자 마을이 선다. `anySeason` 이면 이 철에 막힌 길도 열린 셈 친다 (stuckWhy) */
+export function partyMoves(r: Realm, faction: string, at: string, anySeason = false): Array<{ edge: string; to: string; seasons: number; found: boolean }> {
   const out: Array<{ edge: string; to: string; seasons: number; found: boolean }> = []
-  for (const id of Object.keys(r.edges).sort()) {
-    const ed = r.edges[id]!
-    const to = ed.a === at ? ed.b : ed.b === at ? ed.a : null
-    if (to === null || blockedWhy(ed, r) !== null || hostileHere(r, faction, to)) continue
+  // 이 고을에 닿은 길만 추려 id 차례로 — 남은 달을 앞서 돌려 보느라(partyEta) 화면을 그릴 때마다 수백 번 묻는다
+  for (const ed of Object.values(r.edges).filter((x) => x.a === at || x.b === at).sort((x, y) => (x.id < y.id ? -1 : 1))) {
+    const to = ed.a === at ? ed.b : ed.a
+    if ((!anySeason && blockedWhy(ed, r) !== null) || hostileHere(r, faction, to)) continue
     const n = r.nodes[to]
     if (n === undefined || n.kind === 'sodo') continue
     const found = foundable(r, faction, to)
@@ -74,7 +74,7 @@ export function partyMoves(r: Realm, faction: string, at: string): Array<{ edge:
  * `from` 에서 빈땅 `goal` 까지 개척단이 갈 길 — 우리 고을만 거쳐서, 걸리는 턴이 가장 짧은 길 (같으면 길 id 차례 · A1).
  * 첫 길과 다 가는 데 드는 턴. 못 가면 null
  */
-export function partyRoute(r: Realm, faction: string, from: string, goal: string): { edge: string; turns: number } | null {
+export function partyRoute(r: Realm, faction: string, from: string, goal: string, anySeason = false): { edge: string; turns: number } | null {
   const best = new Map<string, { turns: number; first: string }>([[from, { turns: 0, first: '' }]])
   const open = [from]
   while (open.length > 0) {
@@ -84,7 +84,7 @@ export function partyRoute(r: Realm, faction: string, from: string, goal: string
     if (at === goal) return { edge: cur.first, turns: cur.turns }
     // 빈땅에 닿으면 거기 마을이 서므로 지나가지 못한다 — 우리 고을만 거친다
     if (at !== from && r.nodes[at]?.owner !== faction) continue
-    for (const m of partyMoves(r, faction, at)) {
+    for (const m of partyMoves(r, faction, at, anySeason)) {
       if (m.to !== goal && r.nodes[m.to]?.owner !== faction) continue
       const t = cur.turns + m.seasons
       const had = best.get(m.to)
@@ -96,15 +96,28 @@ export function partyRoute(r: Realm, faction: string, from: string, goal: string
   return null
 }
 
+/** 갈 곳이 있는 개척단이 왜 못 떠나나 — 철에 막힌 길만 열리면 갈 수 있으면 그 철의 까닭 · 갈 곳에 남의 군대가 머물면 foe · 나머지는 cut (길이 끊겼거나 가는 길에 군대가 섰다) */
+function stuckWhy(r: Realm, p: Party, goal: string): Extract<ReportLine, { kind: 'partyWait' }>['why'] {
+  const shut = Object.values(r.edges).map((ed) => blockedWhy(ed, r)).find((w) => w !== null) ?? null // 고개는 겨울 · 나루는 장마 — 한 달에 막히는 까닭은 하나다
+  if (shut !== null && partyRoute(r, p.faction, p.at, goal, true) !== null) return shut
+  return hostileHere(r, p.faction, goal) ? 'foe' : 'cut'
+}
+
 /**
  * 갈 빈땅이 있으면 다음 길로 떠난다. 그 땅을 남이 먼저 일궜으면 목표를 내려놓고 선다.
  * 길이 이번 달만 막혔으면(겨울 고개 · 장마 나루 · 적 군대가 잠깐 머묾) 목표를 쥔 채 기다린다 — 한 번 막혔다고 버리면
- * 지나던 우리 빈 마을에 엉뚱하게 눌러앉았다 (리뷰 11-01)
+ * 지나던 우리 빈 마을에 엉뚱하게 눌러앉았다 (리뷰 11-01). 막힌 그때 한 번 알린다 — 봄까지 달마다 같은 줄을 되풀이하지 않는다 (비평 12-27).
+ * 까닭이 바뀌면 그때 또 알린다: 눈이 녹았는데 갈 곳에 군대가 서 있으면 「봄에 떠난다」가 틀린 말로 남고, 군대가 비켰는데 눈이 막고 있으면 막힌 줄도 몰랐다
  */
-function goOn(r: Realm, p: Party): void {
+function goOn(r: Realm, p: Party, lines: ReportLine[]): void {
   if (p.goal === undefined || p.march !== null) return
   if (!foundable(r, p.faction, p.goal)) { delete p.goal; return }
   const route = partyRoute(r, p.faction, p.at, p.goal)
+  const why = route === null ? stuckWhy(r, p, p.goal) : undefined
+  if (why !== undefined && why !== p.stuck) {
+    p.stuck = why
+    lines.push({ kind: 'partyWait', faction: p.faction, party: p.id, from: p.at, to: p.goal, why, n: p.hh })
+  }
   if (route === null || route.edge === '') return
   startMarch(r, p, route.edge)
 }
@@ -113,6 +126,7 @@ function startMarch(r: Realm, p: Party, edge: string): void {
   const m = partyMoves(r, p.faction, p.at).find((x) => x.edge === edge)
   if (m === undefined) return
   p.march = { from: p.at, to: m.to, edge, left: m.seasons }
+  delete p.stuck // 떠났다 — 다음 고을에서 또 막히면 새로 알린다
 }
 
 /** 꾸리기 — 고을의 백성을 떼어 개척단을 세운다. 길을 함께 골랐으면 바로 떠난다 */
@@ -134,6 +148,7 @@ export function formParty(r: Realm, o: Extract<Order, { kind: 'party' }>, lines:
   for (let k = 2; ps[id] !== undefined; k++) id = `party-${r.season}-${o.node}-${k}`
   const p: Party = { id, faction: o.faction, home: o.node, at: o.node, hh: n, march: null, ...(site ? { paid: target } : {}) }
   ps[id] = p
+  lines.push({ kind: 'party', faction: o.faction, party: id, node: o.node, n })
   // 채비 — 꾸린 뒤 partyPrepTurns 턴은 도읍에 서 있다가 떠난다 (형 11-03: "개척단을 꾸리는 데 비용이 매우 많이 들고" · 문명의 개척자 생산 턴).
   // 갈 곳은 지금 정해 두고, 다 되면 저절로 간다. 채비가 없으면 예전처럼 바로 떠난다
   const prep = Math.max(0, Math.round(P.realm.partyPrepTurns))
@@ -142,8 +157,7 @@ export function formParty(r: Realm, o: Extract<Order, { kind: 'party' }>, lines:
     const to = partyMoves(r, o.faction, o.node).find((m) => m.edge === o.edge)?.to
     if (prep === 0) startMarch(r, p, o.edge)
     else if (to !== undefined) p.goal = to
-  } else if (o.goal !== undefined) { p.goal = o.goal; if (prep === 0) goOn(r, p) }
-  lines.push({ kind: 'party', faction: o.faction, party: id, node: o.node, n })
+  } else if (o.goal !== undefined) { p.goal = o.goal; if (prep === 0) goOn(r, p, lines) }
 }
 
 /** 개척단이 지금 선 곳에 눌러앉을 수 있나 — 멈춰 선 채로 우리 고을(빈땅·소도 아닌)에 있다 */
@@ -214,16 +228,52 @@ export function stepParties(r: Realm, lines: ReportLine[]): void {
       s.grain -= Math.min(extra.grain, Math.max(0, s.grain))
       s.wood = goodOf(s, 'wood') - Math.min(extra.wood, Math.max(0, goodOf(s, 'wood')))
       const n = r.nodes[p.at]!
+      const lived = owner === p.faction && n.hh > 0 // 이미 우리 백성이 사는 마을 — 새로 선 것이 아니라 옮겨 온 것이다 (joinParty 와 같은 줄)
       n.hh += p.hh
       if (n.owner === null) n.foundedBy = p.faction // 새로 연 마을 — 새내기 유예가 묻는다 (grace.freshSpared)
       n.owner = p.faction
       n.takenAt = r.season
-      lines.push({ kind: 'settle', faction: p.faction, from: p.home, to: p.at, n: p.hh })
+      lines.push(lived ? { kind: 'migrate', faction: p.faction, from: p.home, to: p.at, n: p.hh, walk: true } : { kind: 'settle', faction: p.faction, from: p.home, to: p.at, n: p.hh })
       delete ps[id]
       continue
     }
-    goOn(r, p) // 우리 고을에 닿았거나 서 있으면 — 갈 빈땅이 있으면 다음 길로
+    goOn(r, p, lines) // 우리 고을에 닿았거나 서 있으면 — 갈 빈땅이 있으면 다음 길로
   }
+}
+
+/** 마을이 서기까지 — months 는 「다음 달」을 누르는 횟수 (prose.arriveWhen 의 k) · wait 는 철에 막혀 기다리는 달이 끼면 그 까닭 */
+export interface PartyEta { readonly months: number; readonly wait?: 'winterPass' | 'summerFord' }
+
+/**
+ * 개척단의 마을이 서기까지 몇 달인가 — 지도에 선 개척단은 id 로, 이제 내릴 명령이면 그 명령 그대로 묻는다 (보내기 단추 · 갈 곳 칩 · 지도의 남은 달이 같은 셈).
+ * 따로 셈하지 않는다: 베낀 판에서 규칙(formParty · moveParty · stepParties)을 한 달씩 돌려 본다. 그래서 채비 · 가는 달 · 겨울 고개와 장마 나루 앞에서
+ * 기다리는 달이 다 든다 (비평 12-27: 가는 달만 세어 「2달」이라던 개척단이 아홉 달 만에 마을을 열었다).
+ * 남의 땅과 군대는 지금 그대로라고 본다. 갈 곳이 없거나 그대로면 못 닿는 곳은 null
+ */
+export function partyEta(r: Realm, what: string | Extract<Order, { kind: 'party' | 'partyGo' }>): PartyEta | null {
+  const q: Realm = { ...r, nodes: structuredClone(r.nodes), stock: structuredClone(r.stock), parties: structuredClone(r.parties ?? {}) }
+  let id = typeof what === 'string' ? what : what.kind === 'partyGo' ? what.party : ''
+  if (typeof what !== 'string') {
+    const made: ReportLine[] = []
+    if (what.kind === 'partyGo') moveParty(q, what)
+    else formParty(q, what, made)
+    for (const l of made) if (l.kind === 'party') id = l.party
+  }
+  if (q.parties![id] === undefined) return null
+  let wait: PartyEta['wait']
+  for (let months = 1; months <= P.realm.partyEtaMax; months++) {
+    const lines: ReportLine[] = []
+    stepParties(q, lines)
+    const p = q.parties![id]
+    if (p === undefined) return lines.some((l) => l.kind === 'partyLost' && l.party === id) ? null : { months, ...(wait !== undefined ? { wait } : {}) }
+    if (p.march === null && !(p.readyAt !== undefined && q.season < p.readyAt)) {
+      // 채비가 끝났는데 서 있다 — 철이 풀리면 떠난다. 군대가 막았거나 길이 끊겼으면 언제 열릴지 아무도 모른다 (까닭은 방금 goOn 이 적었다)
+      if (p.goal === undefined || p.stuck === 'foe' || p.stuck === 'cut') return null
+      wait ??= p.stuck
+    }
+    q.season += 1
+  }
+  return null
 }
 
 /** 지금 지도에 선 개척단 — id 순서 */

@@ -14,7 +14,7 @@ import { wonderRace, wonderWorkOf } from './wonders.ts'
 import type { Realm, ReportLine } from './types.ts'
 
 /** 멈춘 까닭 — 앞에 있는 것이 먼저다. fight·tap 은 화면이 낸다 (다음 달에 우리 싸움이 난다 · 유저가 눌렀다) */
-export type StopWhy = 'end' | 'card' | 'ask' | 'hire' | 'fight' | 'threat' | 'war' | 'land' | 'captive' | 'food' | 'done' | 'arrive' | 'back' | 'draft' | 'news' | 'season' | 'tap'
+export type StopWhy = 'end' | 'card' | 'ask' | 'hire' | 'fight' | 'threat' | 'war' | 'land' | 'village' | 'stuck' | 'captive' | 'food' | 'done' | 'arrive' | 'back' | 'draft' | 'news' | 'season' | 'tap'
 export interface Stop { readonly why: StopWhy; /** 그 고을 */ readonly node?: string }
 
 /** 그 줄이 우리가 낀 싸움인가 */
@@ -44,8 +44,14 @@ export function stopOf(prev: Realm, next: Realm, lines: readonly ReportLine[], m
   const foe = threatsTo(next, me, sees)[0]
   if (foe !== undefined) return { why: 'threat', node: foe.to }
   if (lines.some((l) => l.kind === 'relation' && l.state === 'war' && (l.a === me || l.b === me))) return { why: 'war' }
-  const land = Object.values(next.nodes).find((n) => (n.owner === me) !== (prev.nodes[n.id]?.owner === me))
+  // 우리 개척단이 세운 마을 — 땅이 는 것은 같아도 「주인이 바뀌었다」가 아니라 「새 마을」이다 (비평 12-27)
+  const founded = lines.flatMap((l) => (l.kind === 'settle' && l.faction === me && next.nodes[l.to]?.owner === me ? [l.to] : []))
+  const land = Object.values(next.nodes).find((n) => !founded.includes(n.id) && (n.owner === me) !== (prev.nodes[n.id]?.owner === me))
   if (land !== undefined) return { why: 'land', node: land.id }
+  if (founded.length > 0) return { why: 'village', node: founded[0]! }
+  // 채비를 마친 개척단이 길이 막혀 못 떠난다 — 그 줄은 막힌 달과 까닭이 바뀐 달에만 온다 (parties.goOn)
+  const stuck = lines.find((l) => l.kind === 'partyWait' && l.faction === me)
+  if (stuck !== undefined && stuck.kind === 'partyWait') return { why: 'stuck', node: stuck.to }
   if (Object.values(next.heroes).some((h) => (h.status === 'captive' && h.captor === me) !== (prev.heroes[h.id]?.status === 'captive' && prev.heroes[h.id]?.captor === me))) return { why: 'captive' }
   if ((short(next, me) && !short(prev, me)) || lines.some((l) => (l.kind === 'hunger' && l.faction === me) || (l.kind === 'hungry' && prev.armies[l.army]?.faction === me))) return { why: 'food' }
   const done = lines.find((l) => (l.kind === 'work' || l.kind === 'build' || l.kind === 'clearLot') && l.faction === me && l.done)

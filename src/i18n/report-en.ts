@@ -178,7 +178,15 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       if (line.node === undefined) return null
       return line.far === true ? t('rpt.govFar', { name: H(line.hero), node: N(line.node), n: P.realm.escortMen }) : t('rpt.govHere', { name: H(line.hero), node: N(line.node) })
     }
-    case 'party': return line.faction === viewer ? `${homesN(line.n)} households of settlers left ${N(line.node)}. They will found a village when they reach open land.` : null
+    case 'party': return line.faction === viewer ? `${homesN(line.n)} households of settlers gathered at ${N(line.node)}. They will found a village when they reach open land.` : null
+    case 'partyWait': {
+      if (line.faction !== viewer) return null
+      const who = `${homesN(line.n)} households of settlers`
+      return line.why === 'winterPass' ? `Snow has closed the pass, so ${who} cannot leave for ${N(line.to)}. They will set out when it opens in spring.`
+        : line.why === 'summerFord' ? `Summer rains have closed the ford, so ${who} cannot leave for ${N(line.to)}. They will set out when the rains end.`
+          : line.why === 'foe' ? `Another nation's army is staying at ${N(line.to)}, so ${who} cannot leave. They will set out once it moves.`
+            : `The road is blocked, so ${who} cannot leave for ${N(line.to)}. They will set out once it opens.`
+    }
     case 'partyLost': return line.faction === viewer ? `${homesN(line.n)} households of settlers met the enemy at ${N(line.node)} and scattered.` : null
     case 'partyBack': return line.faction === viewer ? `${F(line.by)} settled ${N(line.node)} first. Our ${homesN(line.n)} households returned to ${N(line.back)} and await a new destination.` : null
     case 'spoils': {

@@ -66,7 +66,7 @@ import { approachMoves, armyPower, foeHeads, jointWin, matchupHints, movesSeen a
 import { alertRange, seenMix } from '../../realm/intel.ts'
 import { type ConcealWhy, advance, concealOf, draftable, forceOf, heldBy, heroOf, lessonOn, newArmyId, otherEnd, planned, rationCost, rationExtra, rationGrainOf, rationTurns, scoutSeesNode, seasonOf, seenMarches, seenScoutedStationary } from '../../realm/season.ts'
 import { MONTHS_PER_SEASON, ageSeasons, isSeasonEnd, isSeasonStart, monthly, perSeason, seasonIdx, seasons, type ClockKind } from '../../realm/calendar.ts'
-import { draftScouts, parseScoutKeep, scoutCap, scoutTargets, townCount, watchedNodes } from '../../realm/scouts.ts'
+import { draftScouts, parseScoutKeep, scoutCap, scoutOrder, scoutTargets, townCount, watchedNodes } from '../../realm/scouts.ts'
 import { NIGHT_OPS, PLOT_OPS, exposeChance, assassinArrows, assassinBow, assassinGuard, bowUpCost, escapeChance, plotAgents, plotCap, plotChance, plotCost, plotTargets, rescueGuard } from '../../realm/plots.ts'
 import { allianceWhy, leaderOf, tookRecently, truceWhy, winningAgainst } from '../../realm/stance.ts'
 // 등용 대사 — 장수마다 한 마디 (형 10-24: "장수마다 각각 등용 대사 개성 있고 다양하고 독특하게")
@@ -74,7 +74,7 @@ import { placeOf, startRegion } from '../../realm/data/regions/index.ts'
 import { hireLine } from '../../i18n/hire.ts'
 import { whyL } from '../../i18n/seat-why.ts'
 import { DESTS, DEST_IDS, EXP_SEASONS, destReachable, expAmount, expBlock, expOdds, onExpedition } from '../../realm/expedition.ts'
-import { foundable, joinable, partiesOf, partyCost, partyMoves, partyRoute, partySize } from '../../realm/parties.ts'
+import { foundable, joinable, partiesOf, partyCost, partyEta, partyMoves, partyRoute, partySize, type PartyEta } from '../../realm/parties.ts'
 import { ascendNeed, canCohabit, canWed, hasTrait, heroJobOf, heroSeen, honeyLeft, idleHeroOrders, together, inheritOf, isRuler, levelOf, levelXp, postHero, rulerOf, tieOf, wanderersFor, wedCost, wooable } from '../../realm/heroes.ts'
 import { guardOptions } from '../../realm/council.ts'
 import type { Approach, Army, BuildWhat, Card, CourtAct, EdgeKind, EnvoyAsk, ExpDest, Good, Hand, Hero, Order, Party, PlotOp, Ration, Realm, REdge, RegionId, RelationWhy, Report, ReportLine, Tactic, WooApproach } from '../../realm/types.ts'
@@ -2517,8 +2517,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }
     // 개척단의 말 — 군대 말처럼 누르면 고르고 갈 곳이 빛난다 (지난 계절부터 길 위에 있으면 길 가운데)
     for (const p of partiesOf(r, me())) {
-      const was = realm!.parties?.[p.id]?.march
-      tokens.push({ army: p.id, node: p.march?.from ?? p.at, men: p.hh, sel: partySel === p.id, going: p.march !== null && was == null, img: `${ART}icon/unit-porters.png`, party: true, ...(p.readyAt !== undefined && p.readyAt > r.season ? { prep: p.readyAt - r.season } : {}),
+      const was = realm!.parties?.[p.id]?.march, eta = partyEta(r, p.id)
+      tokens.push({ army: p.id, node: p.march?.from ?? p.at, men: p.hh, sel: partySel === p.id, going: p.march !== null && was == null, img: `${ART}icon/unit-porters.png`, party: true, ...(eta !== null ? { eta: eta.months } : {}),
         // 떠 있는 짐꾼 그림 대신 걷는 이주민 하나 (형 11-03: 병사처럼) — 서 있을 땐 첫 컷, 길 위에선 여덟 컷을 다 걷는다
         squad: [{ src: `${ART}${MIGRANT_ANIM.file}`, ar: MIGRANT_ANIM.ar, m: true }],
         ...(was != null ? { march: { from: was.from, to: was.to, edge: was.edge, left: was.left } } : {}) })
@@ -2603,6 +2603,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return mapHtml(r, me(), ART, marches, sel, focus, tokens, targets, fr, stl, burn, going, taken, held, scouts, hauled, raidMap)
   }
 
+  /** 이미 백성이 사는 우리 마을 — 개척단이 닿아도 새 마을이 서지 않고 그 마을로 옮겨 산다 (parties.stepParties) */
+  const livedIn = (r: Realm, id: string): boolean => r.nodes[id]?.owner === me() && (r.nodes[id]?.hh ?? 0) > 0
   /**
    * 고른 개척단이 갈 곳 — 빈땅은 「새 마을」, 우리 고을은 「지나간다」, 칩에 걸리는 계절. 지난 계절부터 길 위에 있는 개척단은 못 돌린다.
    * `r` 은 이번 계절 고른 것이 든 판
@@ -2610,10 +2612,16 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   function partyTargets(r: Realm, id: string): MapTarget[] {
     const p = r.parties?.[id]
     if (p === undefined || realm!.parties?.[id]?.march != null) return []
-    return partyMoves(r, me(), p.march?.from ?? p.at).map((m) => ({
-      node: m.to, edge: m.edge, off: false, on: p.march?.edge === m.edge, act: 'ptgo',
-      chip: (m.found ? `<span class="tn newv">${tr('tn.newv')}</span>` : `<span class="tn share">${tr('tn.share')}</span>`) + `<span class="tn when">${turnsLabel(r, m.seasons)}</span>`,
-    }))
+    const still: Realm = { ...r, parties: { ...r.parties, [id]: { ...p, march: null } } } // 이번 달 고른 길은 아직 바꿀 수 있다
+    const prep = p.readyAt !== undefined && r.season < p.readyAt
+    return partyMoves(r, me(), p.march?.from ?? p.at).map((m) => {
+      // 빈땅이면 마을이 서기까지 (채비하는 달까지 · 보내기 단추와 같은 셈) · 지나가는 우리 고을은 지금 떠날 수 있을 때만 가는 달
+      const k = m.found ? partyEta(still, { kind: 'partyGo', party: id, edge: m.edge })?.months : prep ? undefined : m.seasons
+      return {
+        node: m.to, edge: m.edge, off: false, on: p.march?.edge === m.edge, act: 'ptgo',
+        chip: (m.found && !livedIn(r, m.to) ? `<span class="tn newv">${tr('tn.newv')}</span>` : `<span class="tn share">${tr('tn.share')}</span>`) + (k !== undefined ? `<span class="tn when">${turnsLabel(r, k)}</span>` : ''),
+      }
+    })
   }
 
   /**
@@ -2636,6 +2644,17 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return [...out].sort()
   }
 
+  /** 도읍의 개척단 단추를 누르면 가는 빈땅 — 맞닿은 곳 가운데 계절이 가장 덜 드는 곳 (둘레 단추의 말풍선 · 고을 판 · 누르기가 같이 묻는다) */
+  const nearLand = (r: Realm, node: string): ReturnType<typeof partyMoves>[number] | undefined =>
+    partyMoves(r, me(), node).filter((m) => m.found).sort((x, y) => x.seasons - y.seasons || (x.to < y.to ? -1 : 1))[0]
+  /** 마을이 서기까지 — 「5달」 · 철에 막혀 기다리는 달이 끼면 「9달 · 겨울엔 고개가 막힙니다」 (비평 12-27) */
+  const etaText = (r: Realm, e: PartyEta): string => turnsLabel(r, e.months) + (e.wait !== undefined ? ` · ${tr(`party.${e.wait}`)}` : '')
+  /** 개척단 보내기 단추의 글 — 그 명령대로면 마을이 서기까지 걸리는 달과 값 */
+  function sendPartyText(r: Realm, o: FormOrder, cost: string): string {
+    const e = partyEta(r, o)
+    return e === null ? tr('party.send', { cost }) : tr('party.sendIn', { when: etaText(r, e), cost })
+  }
+
   /** 도읍에 맞닿지 않은 빈땅 — 도읍에서 개척단을 꾸려 우리 고을을 거쳐 저절로 보낸다 (Party.goal · 형 11-01: "토함 산성 빈땅인데 왜 개척단이 안 보내지냐") */
   function capPartyHtml(r: Realm, to: string, cls: string): string {
     const cap = r.factions[me()]?.capital
@@ -2647,10 +2666,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (mine !== undefined) return off(tr('party.already', { turn: turnWord(r) }))
     const k = partySize(r, me(), cap, freeSite(r.nodes[to]))
     if (k <= 0) { const c0 = partyCost(r, me(), P.realm.partyMin, freeSite(r.nodes[to])); return off(partyWhy(r, cap, freeSite(r.nodes[to])), costHtml({ grain: c0.grain, wood: c0.wood })) }
-    const route = partyRoute(r, me(), cap, to)
-    if (route === null) return off(tr('party.blocked'))
+    if (partyRoute(r, me(), cap, to) === null) return off(tr('party.blocked'))
     const c = partyCost(r, me(), k, freeSite(r.nodes[to]))
-    return `<button class="btn pri home wide ${cls}" data-act="party-goal" data-node="${to}">${icon('unit-porters')}${tr('party.sendIn', { when: turnsLabel(r, route.turns), cost: costHtml({ grain: c.grain, wood: c.wood }) })}</button><p class="mute">${tr('party.auto')}</p>`
+    return `<button class="btn pri home wide wrapb ${cls}" data-act="party-goal" data-node="${to}">${icon('unit-porters')}${sendPartyText(r, { kind: 'party', faction: me(), node: cap, goal: to }, costHtml({ grain: c.grain, wood: c.wood }))}</button><p class="mute">${tr('party.auto')}</p>`
   }
 
   /** 추천할 빈땅 — 임자 없고, 가는 개척단이 없고, 맞닿은 우리 고을에서 지금 꾸릴 수 있는 첫 곳 (이번 계절 이미 꾸렸으면 없음) */
@@ -2929,16 +2947,20 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (p === undefined) return ''
     const close = `<button class="sbx" data-act="pp-close" aria-label="${tr('sel.unpick')}">✕</button>`
     const was = realm!.parties?.[p.id]?.march
+    const eta = partyEta(r, p.id) // 지도의 남은 달과 같은 셈 — 마을이 설 때까지
     let h = `<div class="sbf">${icon('unit-porters', 'sbface ppface')}</div><div class="sbt"><b>${tr('party.bar', { name: esc(r.nodes[p.home]?.name ?? ''), n: p.hh })}</b>`
-    if (was != null) h += `<span>${tr('party.going', { to: esc(r.nodes[was.to]?.name ?? ''), when: esc(arriveWhen(realm!, was.left)) })}</span>`
-    else if (p.march !== null) h += `<span>→ ${esc(r.nodes[p.march.to]?.name ?? '')} · ${foundable(r, me(), p.march.to) ? tr('party.arrive') : tr('party.pass')} · ${esc(arriveWhen(realm!, p.march.left))}</span>`
+    if (was != null) h += `<span>${tr('party.going', { to: esc(r.nodes[eta !== null ? p.goal ?? was.to : was.to]?.name ?? ''), when: esc(arriveWhen(realm!, eta?.months ?? was.left)) })}</span>`
+    else if (p.march !== null) h += `<span>→ ${esc(r.nodes[p.march.to]?.name ?? '')} · ${!foundable(r, me(), p.march.to) ? tr('party.pass') : tr(livedIn(r, p.march.to) ? 'tn.share' : 'party.arrive')} · ${esc(arriveWhen(realm!, p.march.left))}</span>`
     else if (p.goal !== undefined && r.nodes[p.goal] !== undefined) {
       // 갈 곳을 정해 둔 개척단 — 채비 중이면 언제 떠나나 · 길이 막혀 서 있으면 왜 막혔나 (형 11-05: "감포로 보낸 개척단이 영원히 도착을 안 해")
       const to = r.nodes[p.goal]!.name
       const foe = Object.values(r.armies).find((a) => a.at === p.goal && a.march === null && a.faction !== me())
-      if (p.readyAt !== undefined && r.season < p.readyAt) h += `<span>${tr('party.ready', { to: esc(to), when: esc(arriveWhen(realm!, p.readyAt - r.season, true)) })}</span>`
-      else if (foe !== undefined) h += `<span class="ppwhy">${tr('party.occupied', { to: esc(to), foe: esc(r.factions[foe.faction]?.name ?? tr('party.other')) })}</span>`
-      else if (partyRoute(r, me(), p.at, p.goal) === null) h += `<span class="ppwhy">${tr('party.roadBlocked', { to: esc(to), why: esc(noReachWhy(r, me(), p.goal)) })}</span>`
+      if (eta !== null && p.readyAt !== undefined && r.season < p.readyAt) h += `<span${eta.wait !== undefined ? ' class="ppwhy"' : ''}>${tr('party.ready', { to: esc(to), when: esc(arriveWhen(realm!, eta.months, true)) })}${eta.wait !== undefined ? ` · ${tr(`party.${eta.wait}`)}` : ''}</span>`
+      // 언제 설지 모르면 채비가 끝나는 때와 무엇이 막는지만 — 군대가 비켜도 채비가 남아 「비키면 바로 간다」는 틀린 말이다 (비평 12-27)
+      else if (p.readyAt !== undefined && r.season < p.readyAt) h += `<span class="ppwhy">${tr('party.prep', { to: esc(to), when: esc(arriveWhen(realm!, p.readyAt - r.season, true)) })} · ${foe !== undefined ? tr('party.held', { foe: esc(r.factions[foe.faction]?.name ?? tr('party.other')) }) : esc(noReachWhy(r, me(), p.goal))}</span>`
+      // 그 군대만 비키면 길이 열릴 때만 「비키면 바로 간다」 — 고개까지 눈에 막혔으면 아래 줄이 막힌 길을 말한다
+      else if (foe !== undefined && partyRoute({ ...r, armies: Object.fromEntries(Object.entries(r.armies).filter(([, a]) => a.at !== p.goal)) }, me(), p.at, p.goal) !== null) h += `<span class="ppwhy">${tr('party.occupied', { to: esc(to), foe: esc(r.factions[foe.faction]?.name ?? tr('party.other')) })}</span>`
+      else if (partyRoute(r, me(), p.at, p.goal) === null) h += `<span class="ppwhy">${tr('party.roadBlocked', { to: esc(to), why: esc(noReachWhy(r, me(), p.goal)) })}${eta !== null ? ` · ${tr('party.due', { when: esc(arriveWhen(realm!, eta.months, true)) })}` : ''}</span>`
       else h += `<span>${tr('party.next', { to: esc(to), turn: turnWord(r) })}</span>`
     }
     else h += `<span>${partyTargets(r, p.id).length > 0 ? tr('party.pick') : tr('party.noWay')}</span>`
@@ -4036,7 +4058,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const k = partySize(r, me(), src.from, freeSite(n))
     const c = partyCost(r, me(), k, freeSite(n))
     h += `<button class="btn pri home wide stlgo" data-act="party-to" data-node="${to}" data-from="${src.from}" data-edge="${src.edge}">${tr('sc.from', { name: esc(r.nodes[src.from]?.name ?? '') })}${settleRec(r) === to ? recSt() : ''}</button>`
-    return h + `<p class="mute">${tr('sc.cost', { k, cost: costHtml({ grain: c.grain, wood: c.wood }) })}</p></div>`
+    const e = partyEta(r, { kind: 'party', faction: me(), node: src.from, edge: src.edge })
+    return h + `<p class="mute">${tr('sc.cost', { k, cost: costHtml({ grain: c.grain, wood: c.wood }) })}${e !== null ? whenChip(etaText(r, e)) : ''}</p></div>`
   }
 
   /**
@@ -6053,7 +6076,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   // ───────── 정찰
   /**
    * 정찰 판 — 위에 정찰꾼 자리(1 → 2 → 3 · 잠긴 자리엔 열리는 고을 수) · 아래에 갈 곳 (FOCUS D · 형 11-01: "정찰 1개로 여러 전선을 못 봄").
-   * 갈 곳은 보낸 곳 → 못 본 곳 → 오래된 곳 → 늘 보이는 이웃(👁) 차례로 몇 곳만 · 나머지는 지도에서 고을을 눌러 보낸다 (굴리는 목록을 피해서)
+   * 갈 곳은 보낸 곳 → 우리 군대가 가는 곳 → 우리 군대의 곁 → 못 본 곳 → 오래된 곳 → 늘 보이는 이웃(👁) 차례로 몇 곳만 (scouts.scoutOrder) · 나머지는 지도에서 고을을 눌러 보낸다 (굴리는 목록을 피해서)
    */
   function scoutSheet(r: Realm): string {
     const known = r.intel[me()] ?? {}
@@ -6072,9 +6095,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     let h = `<div class="scouthd">${icon('unit-scouts', 'scic')}<div><b>${tr('scout.head', { n: cap })}</b><span>${tr('scout.neighbors')}</span>${grow}</div></div><div class="sslots">${slots}</div>` + (scoutAsk !== null && !scouts.includes(scoutAsk) ? scoutAskHtml(r, scoutAsk) : '')
     const watched = new Set(watchedNodes(r, me()))
     const all = scoutable(r)
-    const ageOf = (id: string): number => { const f = known[id]?.force; return f ? r.season - f.season : Infinity }
-    const rank = (id: string): number => (scouts.includes(id) ? 0 : watched.has(id) ? 3 : known[id]?.force ? 2 : 1)
-    const order = all.map((id, i) => ({ id, i })).sort((x, y) => rank(x.id) - rank(y.id) || (rank(x.id) === 2 ? ageOf(y.id) - ageOf(x.id) : 0) || x.i - y.i).map((x) => x.id)
+    const mine = Object.values(r.armies).filter((a) => a.faction === me())
+    // 이번 달 고른 걸음과 먼 갈 곳 — 길 위의 군대가 가는 곳은 scoutOrder 가 판에서 안다
+    const toward = mine.flatMap((a) => {
+      const ed = a.march === null ? r.edges[pick[a.id]?.edge ?? ''] : undefined
+      return [goalOf(a), ed !== undefined ? otherEnd(ed, a.at) : null].filter((id): id is string => id != null)
+    })
+    const order = scoutOrder(r, me(), all, scouts, toward)
     const shown = order.filter((id, i) => i < P.realm.scoutListMax || scouts.includes(id))
     for (const id of shown) {
       const n = r.nodes[id]!
@@ -6084,11 +6111,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const on = scouts.includes(id)
       const keep = scoutKeep.includes(id)
       h += `<div class="srow"><button class="row ${on ? 'prs' : ''}" data-act="scout" data-node="${id}">${emblem(n.owner)}<span class="dest">${watched.has(id) ? '👁 ' : ''}${esc(n.name)}</span>`
-      h += `<span class="sub">${v !== null ? `${span(v[0], v[1], menN)}${militiaNote(r, id)} · ${age === 0 ? tr('node.agoNow', { turn: turnWord(r) }) : tr('node.ago', { when: turnsLabel(r, age!) })}` : tr('scout.unseen')}</span></button>`
+      h += `<span class="sub">${v !== null ? `${span(v[0], v[1], menN)}${militiaNote(r, id)} · ${age === 0 ? tr('node.agoNow', { turn: turnWord(r) }) : tr('node.ago', { when: turnsLabel(r, age!) })}` : tr(mine.some((a) => a.march === null && a.at === id) ? 'scout.ours' : 'scout.unseen')}</span></button>`
       // 📌 고정 — 매 계절 저절로 여기로
       h += `<button class="pin${keep ? ' prs' : ''}" data-act="scout-keep" data-node="${id}" data-tip="${keep ? tr('scout.pinOn', { turn: turnWord(r) }) : tr('scout.pinOff', { turn: turnWord(r) })}" aria-label="${tr('scout.pinAria')}">📌</button></div>`
     }
-    if (shown.length < order.length) h += `<p class="mute">${tr('scout.others', { n: order.length - shown.length })}</p>`
+    if (shown.length < all.length) h += `<p class="mute">${tr('scout.others', { n: all.length - shown.length })}</p>`
     const resting = scoutKeep.filter((id) => !all.includes(id)).map((id) => r.nodes[id]?.name ?? '')
     if (resting.length > 0) h += `<p class="mute">${esc(tr('scout.resting', { names: resting.join(' · ') }))}</p>`
     return h
@@ -7095,11 +7122,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         else {
           const k = partySize(r, me(), id)
           const c = partyCost(r, me(), k > 0 ? k : P.realm.partyMin)
-          const near = partyMoves(r, me(), id).filter((m) => m.found).sort((x, y) => x.seasons - y.seasons || (x.to < y.to ? -1 : 1))[0]
+          const near = nearLand(r, id)
           // 갈 빈땅이 없으면 개척은 할 일이 아니다 — 단추를 아예 안 보인다 (형 10-27: "주변에 빈땅이 있을 때만 · 다른 때에는 개척 전혀 필요가 없잖아")
           if (near !== undefined) {
             const what = esc(tr('node.partySend', { to: r.nodes[near.to]?.name ?? '' }))
-            h += `<div class="btns"><button class="btn pri home wide wrapb" data-act="party" data-node="${id}"${k > 0 ? '' : noBtn(partyWhy(r, id))}>${icon('unit-porters')}${what}${k > 0 ? tr('node.partyHH', { k }) : ''} ${costHtml({ grain: c.grain, wood: c.wood })}${whenChip(tr('node.partyWhen', { prep: turnsLabel(r, Math.max(1, Math.round(P.realm.partyPrepTurns))), road: turnsLabel(r, near.seasons) }))}</button></div>`
+            const e = partyEta(r, { kind: 'party', faction: me(), node: id, edge: near.edge })
+            h += `<div class="btns"><button class="btn pri home wide wrapb" data-act="party" data-node="${id}"${k > 0 ? '' : noBtn(partyWhy(r, id))}>${icon('unit-porters')}${what}${k > 0 ? tr('node.partyHH', { k }) : ''} ${costHtml({ grain: c.grain, wood: c.wood })}${e !== null ? whenChip(etaText(r, e)) : ''}</button></div>`
           }
         }
       }
@@ -7187,7 +7215,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         // 개척단은 도읍에서만 꾸린다 — 다른 고을엔 단추를 안 둔다 · 갈 빈 땅이 어디든 닿으면 뜬다
         const near = r.factions[me()]?.capital === id && foundLands(r).length > 0
         if (settles.some((o) => o.kind === 'party' && o.node === id)) bs.push(rb('party-undo', icon('unit-porters'), tr('x.recall'), '', ' on'))
-        else if (near) bs.push(rb('party', icon('unit-porters'), tr('ring.party'), `${partySize(r, me(), id) > 0 ? '' : noBtn(partyWhy(r, id))} data-tip="${esc(tr('ring.partyTip', { when: turnsLabel(r, Math.max(1, Math.round(P.realm.partyPrepTurns))) }))}"`))
+        else if (near) {
+          // 말풍선도 이 단추가 내리는 명령대로 — 채비 달만 말해 겨울에 못 떠나는 개척단을 「3달 뒤 떠난다」고 했다 (비평 12-27)
+          const to = nearLand(r, id), e = to !== undefined ? partyEta(r, { kind: 'party', faction: me(), node: id, edge: to.edge }) : null
+          bs.push(rb('party', icon('unit-porters'), tr('ring.party'), `${partySize(r, me(), id) > 0 ? '' : noBtn(partyWhy(r, id))} data-tip="${esc(e !== null ? tr('ring.partyIn', { when: etaText(r, e) }) : tr('ring.partyTip'))}"`))
+        }
       }
       const done = musters.reduce((s, o) => s + (o.kind === 'draft' && o.node === id ? o.n : 0), 0)
       bs.push(rb('nr-draft', icon('unit-spear'), done > 0 ? `+${menN(done)}` : tr('node.draft'), draftLimit(r, me(), id) - done > 0 || done > 0 ? '' : noBtn(draftNoText(r, id)), done > 0 ? ' on' : ''))
@@ -7254,7 +7286,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         if (goingP !== undefined) return `<button class="btn home wide on nrbig" data-act="ptok" data-army="${goingP.id}" data-node="${id}">${icon('unit-porters')}${tr('ring.partyGoing', { home: esc(r.nodes[goingP.home]?.name ?? '') })}</button>`
         if (src !== null) {
           const c = partyCost(r, me(), partySize(r, me(), src.from, freeSite(n)), freeSite(n))
-          return `<button class="btn pri home wide nrbig" data-act="party-to" data-node="${id}" data-from="${src.from}" data-edge="${src.edge}">${icon('unit-porters')}${tr('ring.sendParty')} ${costHtml({ grain: c.grain, wood: c.wood })}</button>`
+          return `<button class="btn pri home wide wrapb nrbig" data-act="party-to" data-node="${id}" data-from="${src.from}" data-edge="${src.edge}">${icon('unit-porters')}${sendPartyText(r, { kind: 'party', faction: me(), node: src.from, edge: src.edge }, costHtml({ grain: c.grain, wood: c.wood }))}</button>`
         }
         if (foundLands(r).includes(id)) return capPartyHtml(r, id, 'nrbig')
         // 못 보내도 단추는 흐리게 남긴다 — 누르면 까닭 (형 11-04: "버튼 비활성화를 시켜야지 설명 텍스트로 모자라다고 하면 어떡하냐")
@@ -10892,7 +10924,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'party': {
         const node = d['node']!
         // 맞닿은 빈땅이 있으면 가장 가까운(계절이 덜 드는) 곳으로 바로 떠난다 — 다른 곳을 누르면 그리로 바꾼다
-        const near = r !== null ? partyMoves(r, me(), node).filter((m) => m.found).sort((x, y) => x.seasons - y.seasons || (x.to < y.to ? -1 : 1))[0] : undefined
+        const near = r !== null ? nearLand(r, node) : undefined
         settles = [...settles, { kind: 'party', faction: me(), node, ...(near !== undefined ? { edge: near.edge } : {}) }]
         armySel = []
         partySel = formId(node)
