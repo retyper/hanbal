@@ -206,9 +206,9 @@ export const MAP_CSS = `
 .map canvas.mapcv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 .map[data-cv] svg .rsign { filter: none; }
 .map svg.marr { z-index: 6; pointer-events: none; }
-.map .nd { position: absolute; transform: translate(-50%, -62%); width: calc(8.5% * var(--s, 1) * var(--ns, 1) * var(--cs, 1)); text-align: center; cursor: var(--cur-ptr, pointer); -webkit-tap-highlight-color: transparent; }
+.map :is(.nd, .ndo) { position: absolute; transform: translate(-50%, -62%); width: calc(8.5% * var(--s, 1) * var(--ns, 1) * var(--cs, 1)); text-align: center; cursor: var(--cur-ptr, pointer); -webkit-tap-highlight-color: transparent; }
 /* 나라가 많은 판 — 당기면 고을 그림이 지도만큼 커지지 않아 서로 벌어진다 (형 10-25: "낙동강 스물한 나라는 마을 이미지가 너무 커서 텍스트가 밀려난다") */
-.map[data-region="yeongnam"] .nd, .map[data-region="south"] .nd, .map[data-region="world"] .nd { width: calc(8.5% * var(--s, 1) * var(--ns, 1) * var(--cs, 1) / var(--z, 1) * var(--zs, 1)); }
+.map:is([data-region="yeongnam"], [data-region="south"], [data-region="world"]) :is(.nd, .ndo) { width: calc(8.5% * var(--s, 1) * var(--ns, 1) * var(--cs, 1) / var(--z, 1) * var(--zs, 1)); }
 /* 고을 그림엔 거르개(drop-shadow)를 걸지 않는다 — 그림자는 밑의 받침(.base)이 늘 들고 있다. 거르개는 밀 때 무거워 껐다 켜야 했고,
    그래서 지도를 밀면 그림자가 사라졌다가 멈추면 돋았다 (형 10-26: "맵을 움직일 때 마을 그림자가 없어졌다가 … 깜빡임 버그").
    relative 는 받침 위에 그림이 오게 (받침·그림·고리가 문서 순서대로 쌓인다) */
@@ -332,7 +332,11 @@ export const MAP_CSS = `
 .map .nd .base { position: absolute; left: 50%; top: 82%; width: 118%; aspect-ratio: 2.7; transform: translate(-50%, -50%); pointer-events: none;
   background: url(__ART__fx/ground-shadow.png) center / 100% 100% no-repeat; } /* 땅에 깔린 그림자만 — 나라 색 타원은 뺐다 (형 10-29: "마을마다 바닥에 이상한 타원 · 왜 있는지 다시 생각해") · 나라 색은 이름표 띠와 땅 둘레 선이 이미 보여 준다 */
 /* 도읍은 크게 — 군장이 있는 곳 (형: "도읍은 별표가 있기는 하지만 이미지도 좀 달라야") */
-.map .nd.k-cap { --cs: 1.45; z-index: 2; }
+.map :is(.nd, .ndo).k-cap { --cs: 1.45; z-index: 2; }
+/* 고을의 글 딱지 겹: 갈 곳 칩(「새 마을 · 4달」 · 승산)과 칠 채비 경고. 군대 그림(.toks 4) 위에 선다. 고을 칸 안에 있을 때는 곁 고을에 선 군대가 글을 덮었다 (12-27).
+   누르는 자리는 그대로 고을 칸 */
+.map .ndo, .map .ndo.k-cap { z-index: 5; aspect-ratio: 1; pointer-events: none; }
+.map .ndo.dim { opacity: .38; } .map .ndo.far { opacity: .42; } .map .ndo.off { opacity: .45; } .map .ndo.fresh { animation: rv 2.2s ease-out both; }
 .map .nd.k-cap .base { width: 132%; }
 .map .nd.k-free .base { opacity: .6; }
 /* 고리 — 평소엔 없다. 고를 때 · 갈 곳 · 위협받을 때만. 그림 뒤에 두어 그림 위에 걸린다 */
@@ -361,7 +365,7 @@ export const MAP_CSS = `
 .map .nd .sctmk { position: absolute; left: 50%; top: -4%; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 2px; padding: 1px 7px 1px 2px; border-radius: 999px; background: #1c2a1ce6; border: 1px solid #8ab07a; color: #d8f0c8; font-size: 11px; font-weight: 700; white-space: nowrap; pointer-events: none; z-index: 5; }
 .map .nd .sctmk img { width: 18px; height: 18px; object-fit: contain; }
 /* 척후 표가 서면 머리 위의 다른 표(친다 · 갈 곳 칩 · 개척 · 점령·지켜 냄·거둠)는 한 칸 위로 — 같은 자리에 겹쳐 못 읽었다 (형 11-05) */
-.map .nd:has(> .sctmk) > :is(.strk, .tchip, .stl, .wonchip, .heldchip, .haulchip) { bottom: calc(104% + 24px); }
+.map .nd:has(> .sctmk) > :is(.stl, .wonchip, .heldchip, .haulchip), .map .ndo.sct > :is(.strk, .tchip) { bottom: calc(104% + 24px); }
 /* 고른 것 — 고리·금빛 번짐 대신 머리 위에 도는 초록 사각뿔 (싸움판의 보석과 한 벌 · 형 10-29: "전투 때 녹색 3d 포인터 · 맵에서도 · 지금 css 강조효과 너무 별로") */
 .map .mgem { position: absolute; left: 50%; top: 2%; z-index: 6; width: 0; height: 0; pointer-events: none; perspective: 260px;
   --a: calc(19px * var(--aw, 1)); --s: calc(26.5px * var(--aw, 1)); --t: 20.9deg; animation: mgembob 1.1s ease-in-out infinite alternate; }
@@ -382,11 +386,11 @@ export const MAP_CSS = `
 .map .nd .thr { position: absolute; left: 50%; top: -18%; transform: translateX(-50%); font-size: clamp(11px, calc(2.2cqh / var(--z, 1) * var(--zs, 1)), 18px);
   color: #fff; background: #b0281a; border-radius: 50%; width: 1.5em; height: 1.5em; line-height: 1.5em; box-shadow: 0 0 8px #d0301c; pointer-events: none; z-index: 2; }
 /* 칠 채비 — 우리 고을을 치려고 모인 적의 고을 위에 「⚔ 3년 9월 칠 채비」 (Army.strike) · 칼만 뛴다 (opacity·transform 만 — 11-01 지도 버벅임) */
-.map .nd .strk { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; z-index: 3;
+.map .ndo .strk { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; z-index: 3;
   font-size: clamp(10px, calc(1.9cqh / var(--z, 1) * var(--zs, 1)), 16px); font-weight: 700; line-height: 1.5; color: #fff; background: #7a1a10; border: 1px solid #e0604a; border-radius: .8em; padding: 0 .5em 0 .25em; }
-.map .nd .strk i { display: inline-block; margin-right: .2em; font-style: normal; animation: strk .8s ease-in-out infinite alternate; }
+.map .ndo .strk i { display: inline-block; margin-right: .2em; font-style: normal; animation: strk .8s ease-in-out infinite alternate; }
 @keyframes strk { from { opacity: .55; transform: scale(.85) rotate(-12deg); } to { opacity: 1; transform: scale(1.2) rotate(8deg); } }
-@media (prefers-reduced-motion: reduce) { .map .nd .strk i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .map .ndo .strk i { animation: none; } }
 /* 갈 수 없는 곳 — 군대를 고르면 흐려진다 (이동 범위만 또렷 — GAP M3) */
 .map .nd.far { opacity: .42; filter: saturate(.5); } .map .lb.far { opacity: .45; }
 .map svg .mvglow { animation: mvg .6s linear infinite; } @keyframes mvg { to { stroke-dashoffset: -20; } }
@@ -442,22 +446,22 @@ export const MAP_CSS = `
 .map .nd.tgt.on .ring { border-style: solid; border-color: #c8402a; box-shadow: 0 0 12px #c8402a; animation: none; }
 .map .nd.tgt.off { opacity: .45; } .map .nd.tgt.off .ring { border-color: #777; box-shadow: none; animation: none; }
 @keyframes tgt { from { opacity: .55; } to { opacity: 1; } }
-.map .nd .tchip { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -2px); white-space: nowrap; pointer-events: none; z-index: 3; }
-.map .nd .tchip .tn.hide { margin-left: 3px; background: #2a3a24e8; color: #c8e8a8; }
-.map .nd .tchip .feel { font-size: clamp(10px, calc(1.8cqh / var(--z, 1) * var(--zs, 1)), 14px); padding: 1px 6px; }
-.map .nd .tchip .tn.big { margin-left: 3px; background: #3a2a24e8; color: #e8b8a0; }
-.map .nd .tchip .tn.when { margin-left: 3px; } .map .nd .tchip .tn.far { margin-left: 3px; background: #2a3a4aee; color: #bfe0ff; }
-/* 먼 곳 — 고르기 전엔 고리·칩 없이 조용히 (누르면 간다 · 고른 곳만 고리) · 판 가득 도는 고리가 버벅였다 (형 10-26) */ .map .nd.tgt.farg:not(.on) .ring { display: none; } .map .nd .tchip .tn.pin { margin-left: 3px; background: #4a3a14ee; color: #ffe08a; box-shadow: 0 0 0 1px #ffd27a; }
-.map .nd .tchip .tn.hard + .tn.when, .map .nd .tchip .feel + .tn.when { margin-left: 3px; }
-.map .nd .tchip .tn.tnpic { padding: 1px 4px; } .map .nd .tchip .tnpic img { display: inline-block; width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: middle; }
-.map .nd .tchip .tn.stay { background: #2a3a24e8; color: #c8e8a8; }
+.map .ndo .tchip { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -2px); white-space: nowrap; pointer-events: none; z-index: 3; }
+.map .ndo .tchip .tn.hide { margin-left: 3px; background: #2a3a24e8; color: #c8e8a8; }
+.map .ndo .tchip .feel { font-size: clamp(10px, calc(1.8cqh / var(--z, 1) * var(--zs, 1)), 14px); padding: 1px 6px; }
+.map .ndo .tchip .tn.big { margin-left: 3px; background: #3a2a24e8; color: #e8b8a0; }
+.map .ndo .tchip .tn.when { margin-left: 3px; } .map .ndo .tchip .tn.far { margin-left: 3px; background: #2a3a4aee; color: #bfe0ff; }
+/* 먼 곳 — 고르기 전엔 고리·칩 없이 조용히 (누르면 간다 · 고른 곳만 고리) · 판 가득 도는 고리가 버벅였다 (형 10-26) */ .map .nd.tgt.farg:not(.on) .ring { display: none; } .map .ndo .tchip .tn.pin { margin-left: 3px; background: #4a3a14ee; color: #ffe08a; box-shadow: 0 0 0 1px #ffd27a; }
+.map .ndo .tchip .tn.hard + .tn.when, .map .ndo .tchip .feel + .tn.when { margin-left: 3px; }
+.map .ndo .tchip .tn.tnpic { padding: 1px 4px; } .map .ndo .tchip .tnpic img { display: inline-block; width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: middle; }
+.map .ndo .tchip .tn.stay { background: #2a3a24e8; color: #c8e8a8; }
 /* 「집 보내기」의 갈 곳 — 흙빛 (군대의 금빛·붉은 고리와 갈린다) */
 .map .nd.tgt.pp .ring { border-color: #e0b070; box-shadow: 0 0 10px #e0b070; }
 .map .nd.tgt.pp.on .ring { border-color: #8a5a2b; box-shadow: 0 0 12px #c8904a; }
-.map .nd .tchip .tn.newv { background: #3f6a2ae6; color: #f4ffe8; box-shadow: 0 0 0 1px #b6e08f; }
-.map .nd .tchip .tn.share { background: #6b4a2ae6; color: #fbe8c8; box-shadow: 0 0 0 1px #e0b070; }
-.map .nd .tchip .tn.crowd { margin-left: 3px; background: #5a2418e8; color: #f0a08a; }
-.map .nd .tchip .tn { background: #201811e8; color: #f3e6c8; border-radius: 9px; padding: 1px 7px; font-size: clamp(10px, calc(1.8cqh / var(--z, 1) * var(--zs, 1)), 14px); font-weight: 700; }
+.map .ndo .tchip .tn.newv { background: #3f6a2ae6; color: #f4ffe8; box-shadow: 0 0 0 1px #b6e08f; }
+.map .ndo .tchip .tn.share { background: #6b4a2ae6; color: #fbe8c8; box-shadow: 0 0 0 1px #e0b070; }
+.map .ndo .tchip .tn.crowd { margin-left: 3px; background: #5a2418e8; color: #f0a08a; }
+.map .ndo .tchip .tn { background: #201811e8; color: #f3e6c8; border-radius: 9px; padding: 1px 7px; font-size: clamp(10px, calc(1.8cqh / var(--z, 1) * var(--zs, 1)), 14px); font-weight: 700; }
 .map .toks { position: absolute; transform: translate(2px, -50%); display: flex; gap: 3px; z-index: 4; pointer-events: none; }
 .map .tok { pointer-events: none; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; cursor: var(--cur-ptr, pointer);
   -webkit-tap-highlight-color: transparent; width: clamp(26px, calc(4.2cqh / var(--z, 1) * var(--zs, 1) * var(--ls, 1)), 46px); }
@@ -518,6 +522,8 @@ export const MAP_CSS = `
 /* One unit per army. The narrow body hitbox leaves neighboring towns clickable. */
 .map .tok.unit { --mor: ${P.realm.mapMoralePx}px; --tw: clamp(26px, calc(4.2cqh / var(--z, 1) * var(--zs, 1) * var(--ls, 1)), 46px); display: flex; flex-direction: column; align-items: center; width: calc(var(--tw) * 1.15); }
 .map .tok.unit .squad { width: 100%; height: calc(var(--tw) * 1.8); aspect-ratio: auto; pointer-events: auto; }
+/* 한 고을에 둘 이상이 나란히 서면 수가 적힌 칸만큼 자리를 벌린다: 군대 3,100 곁의 「개척 424」 가 끝자리를 덮어 3,10 으로 읽혔다 (12-27) */
+.map .toks .tok.unit:not(:only-child) { width: auto; min-width: calc(var(--tw) * 1.15); } .map .toks .tok.unit:not(:only-child) .squad { width: calc(var(--tw) * 1.15); }
 .map .tok.unit .sq { margin: 0; pointer-events: none; }
 .map .tok.unit .sq:nth-child(n+2) { display: none; }
 .map .tok.unit .squad::after { border-color: var(--tc, #9fd18b); box-shadow: 0 0 0 1px var(--tc2, #201811); }
@@ -599,7 +605,7 @@ export const MAP_CSS = `
 .map .nd .crw.near { width: 40%; height: 4px; border-radius: 2px; background: #e8c040; box-shadow: 0 0 0 1px #201811; }
 .map .nd .crw.full { font-size: clamp(9px, calc(1.5cqh / var(--z, 1) * var(--zs, 1)), 12px); font-weight: 700; color: #ffd8c8; background: #8a2a14e8;
   border: 1px solid #f0a08a; border-radius: 8px; padding: 0 5px; }
-.map .toks.mv { transform: translate(-50%, -50%); } .map .toks.mv .tok img { border-style: dashed; border-color: #f3e6c8; }
+.map .toks.mv { transform: translate(-50%, -50%); z-index: 5; } .map .toks.mv.foe .mvtag { top: auto; bottom: 100%; margin: 0 0 2px; } /* 적이 닿는 때는 머리 위에: 고을 이름표는 늘 고을 아래라 밑에 두면 가려졌다 (12-27) */ .map .toks.mv .tok img { border-style: dashed; border-color: #f3e6c8; }
 /* 길 위의 우리 군대 — 발맞춰 걷듯 들썩이고, 밑에 "이동 중 · 다음 계절 도착" (형: "언제도착하는지 글씨가 가려져서 안보이기도") */
 .map .toks.mv .tok { animation: mvbob .55s ease-in-out infinite alternate; }
 @keyframes mvbob { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-12%) rotate(3deg); } }
@@ -1064,6 +1070,7 @@ export function mapHtml(
   svg = `${svg.slice(0, arrowAt)}</svg>`
 
   let nodes = ''
+  let overs = '' // 고을의 글 딱지 겹 (.ndo)
   const labels: LabelIn[] = []
   const capOf = r.factions[me]?.capital
   const govOf = new Map(Object.values(r.heroes).filter((h) => h.faction === me && h.status === 'free' && h.post != null && h.at === h.post && h.post !== capOf).map((h) => [h.post!, h] as const))
@@ -1212,7 +1219,9 @@ export function mapHtml(
     // 주인 없이 사람만 사는 고을 — 군대가 닿으면 철광·포구는 쌓인 것을 거두고(편입은 개척단 · 형 11-05) 그 밖은 싸움 없이 우리 땅 (season.walkIn · 형 10-31: "문명6 촌락처럼")
     const freeTake = owner === null && n.kind !== 'wild' && n.kind !== 'sodo' && n.hh > 0 && !Object.values(r.armies).some((a) => a.at === n.id && a.march === null)
       ? `<span class="frtb" title="${tr('mapv.freeTip')}">${nodeSpecials(r, n.id).slice(0, 2).map((g) => `<i class="frtp"><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}"></i>`).join('')}<i class="frts"><img src="${art}icon/mk-spear.png" alt=""></i></span>` : ''
-    nodes += `${crowns.has(n.id) ? `<i class="crownm"><img src="${art}icon/crown-gold.png" alt=""></i>` : ''}${wonderMark(r, me, n, art)}${holy}<span class="base"></span><img class="st" src="${art}icon/${placeIcon(r, me, n)}.png" alt="">${growthArt}${holyFront}<span class="ring"></span>${selected === n.id ? GEM : ''}${sct}${rb}${malgal}${rpac}${taken.has(n.id) ? `<img class="burnsm won" src="${art}fx/smoke.png" alt=""><span class="plant"><i class="pole"></i><i class="cloth" style="--fc:${FACTION_ART[me]?.color ?? '#c9a45a'}"><img src="${art}icon/${FACTION_ART[me]?.emblem ?? 'emblem-shell'}.png" alt=""></i></span><i class="wonring"></i><span class="wonchip">${tr('mapv.taken')}</span>` : burning.has(n.id) ? `<img class="burnsm" src="${art}fx/smoke.png" alt=""><img class="burnfx" src="${art}fx/fire.png" alt="">` : lived && (!cvMode || fxOff()) ? '<i class="smk"></i>' : ''}${held.has(n.id) ? `<span class="heldchip">${tr('mapv.held')}</span>` : ''}${hauled.has(n.id) ? `<span class="haulchip">${(Object.entries(hauled.get(n.id)!) as Array<[Good, number]>).map(([g, v]) => `<b>+${v}</b><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}">`).join('')}</span>` : ''}${mist}${ice}${gface}${badge}${thr !== '' ? '<i class="thr">⚔</i>' : ''}${poisedAt.has(n.id) ? `<span class="strk"><i>⚔</i>${tr('mapv.strikeNext', { when: dateLabel(r, r.season + poisedAt.get(n.id)!) })}</span>` : ''}${tg !== undefined ? (tg.chip !== '' ? `<span class="tchip">${tg.chip}</span>` : '') : settleable.has(n.id) ? (settling.has(n.id) ? '' : `<span class="stl" title="${tr('mapv.settle')}"><img class="stli" src="${art}icon/settle-claim.png" alt=""><b>${tr('mapv.settle')}</b></span>`) : freeTake !== '' ? freeTake : crowd}</div>`
+    nodes += `${crowns.has(n.id) ? `<i class="crownm"><img src="${art}icon/crown-gold.png" alt=""></i>` : ''}${wonderMark(r, me, n, art)}${holy}<span class="base"></span><img class="st" src="${art}icon/${placeIcon(r, me, n)}.png" alt="">${growthArt}${holyFront}<span class="ring"></span>${selected === n.id ? GEM : ''}${sct}${rb}${malgal}${rpac}${taken.has(n.id) ? `<img class="burnsm won" src="${art}fx/smoke.png" alt=""><span class="plant"><i class="pole"></i><i class="cloth" style="--fc:${FACTION_ART[me]?.color ?? '#c9a45a'}"><img src="${art}icon/${FACTION_ART[me]?.emblem ?? 'emblem-shell'}.png" alt=""></i></span><i class="wonring"></i><span class="wonchip">${tr('mapv.taken')}</span>` : burning.has(n.id) ? `<img class="burnsm" src="${art}fx/smoke.png" alt=""><img class="burnfx" src="${art}fx/fire.png" alt="">` : lived && (!cvMode || fxOff()) ? '<i class="smk"></i>' : ''}${held.has(n.id) ? `<span class="heldchip">${tr('mapv.held')}</span>` : ''}${hauled.has(n.id) ? `<span class="haulchip">${(Object.entries(hauled.get(n.id)!) as Array<[Good, number]>).map(([g, v]) => `<b>+${v}</b><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}">`).join('')}</span>` : ''}${mist}${ice}${gface}${badge}${thr !== '' ? '<i class="thr">⚔</i>' : ''}${tg !== undefined ? '' : settleable.has(n.id) ? (settling.has(n.id) ? '' : `<span class="stl" title="${tr('mapv.settle')}"><img class="stli" src="${art}icon/settle-claim.png" alt=""><b>${tr('mapv.settle')}</b></span>`) : freeTake !== '' ? freeTake : crowd}</div>`
+    const over = (poisedAt.has(n.id) ? `<span class="strk"><i>⚔</i>${tr('mapv.strikeNext', { when: dateLabel(r, r.season + poisedAt.get(n.id)!) })}</span>` : '') + (tg !== undefined && tg.chip !== '' ? `<span class="tchip">${tg.chip}</span>` : '')
+    if (over !== '') overs += `<div class="ndo${kcls}${sct !== '' ? ' sct' : ''}${dim(owner) && tg === undefined ? ' dim' : ''}${far}${tg?.off === true ? ' off' : ''}${fr}" style="left:${p[0] * 100}%;top:${p[1] * 100}%;--s:${sizeOf(n.hh).toFixed(2)}">${over}</div>`
   }
   // 우리 군대의 말 — 고을 밑에 나란히. 누르면 고르고, 갈 곳이 지도에 밝아진다
   const byNode = new Map<string, MapToken[]>()
@@ -1230,13 +1239,21 @@ export function mapHtml(
     `<button class="tok${t.squad !== undefined ? ' unit' : ''}${ours(t) && t.march === undefined && !t.going ? ' idle' : ''}${t.sel ? ' sel' : ''}${t.going ? ' going' : ''}${t.pin === true ? ' pin' : ''}${t.ally !== undefined ? ' ally' : ''}${t.party === true ? ' party' : ''}${t.foe !== undefined ? ` foe${t.sneak === true ? ' sneak' : ''}` : ''}" data-act="${t.foe !== undefined ? 'foetok' : t.party === true ? 'ptok' : 'tok'}" data-army="${t.army}" style="${tokKit(t)}">`
     + `${t.hungry === true || t.food !== undefined ? `<i class="food-alert${t.hungry === true || t.food === 0 ? ' out' : ''}" role="img" aria-label="${tr(t.hungry === true || t.food === 0 ? 'sel.outOfRations' : 'sel.lowRations', { n: t.food ?? 0 })}"><img src="${art}icon/good-rice.png" alt="">${t.food ?? 0}</i>` : ''}${t.sel && t.squad === undefined ? GEM : ''}${ang !== undefined ? `<i class="dir" style="--a:${ang.toFixed(0)}deg"></i>` : ''}${t.wait === true ? `<i class="ask" style="--ae:${P.realm.mapAskEveryS}s;--ad:${(-(jit(t.army) * P.realm.mapAskEveryS)).toFixed(1)}s">${tr('mapv.ask')}</i>` : ''}${t.squad !== undefined ? `<span class="squad">${t.squad.map((q, j) => `<i class="sq${q.r !== undefined ? ' v2' : ''}${q.m === true ? ' mg' : ''}${q.general === true ? ' general' : ''}" style="--ar:${q.ar.toFixed(3)};${q.r !== undefined ? `--r:${q.r.toFixed(3)};` : ''}--j:${j};--k:${((([...t.army].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) + j * 53) % 97 + 97) % 97 / 97).toFixed(2)}"><u style="background-image:url('${q.src}')"></u></i>`).join('')}</span>` : ''}${t.squad === undefined ? `<img src="${t.img}" alt="">` : ''}${t.foe !== undefined && t.known !== true ? '<i class="unk">?</i>' : ''}${t.foe !== undefined ? '' : t.morale !== undefined ? `<i class="hp mor${t.morale < P.realm.mapMoraleLow ? ' low' : ''}" style="--p:${Math.max(0.06, Math.min(1, t.morale)).toFixed(2)}"></i>` : `<i class="hp" style="--p:${Math.max(0.08, t.men / topMen).toFixed(2)}"></i>`}<b>${t.foe !== undefined ? (t.known === true ? tr('mapv.tokFoeN', { n: t.men }) : tr('mapv.tokFoe')) : `${t.ally !== undefined ? tr('mapv.tokAlly') : t.party === true && (t.march !== undefined || t.eta === undefined) ? tr('mapv.tokParty') : ''}${t.party === true ? homesN(t.men) : menN(t.men)}`}</b>${t.eta !== undefined ? `<i class="prept">${monthly(r) ? tr('mapv.tokPrep', { n: t.eta }) : `⏳${turnsLabel(r, t.eta)}`}</i>` : ''}</button>`
   let toks = ''
-  // 길 위의 우리 군대 — 떠난 쪽에서 삼분의 일쯤 (가운데의 "n계절" 글씨를 안 가린다)
+  // 길 위의 군대 — 떠난 쪽에서 삼분의 일쯤 (가운데의 "n계절" 글씨를 안 가린다). 그 자리에 머문 군대가 섰으면 길을 따라 앞으로 비켜 선다
+  // (12-27: 우리 고을을 치러 오는 적이 곁 고을에 선 우리 군대 그림 뒤에 통째로 가렸다)
+  const tokW = H * P.realm.mapTokW, tokH = H * P.realm.mapTokH
+  const stands = [...byNode].flatMap(([node, ts]) => { const p = pos(node); return p === undefined ? [] : ts.map((_, i): Pt => [(p[0] + ICON_W * RA.nodeScale * 0.5) * W + (i + 0.5) * tokW, p[1] * H]) })
+  const roadSpot = (full: readonly Pt[]): Pt[] => {
+    const spots = [P.realm.mapRoadAt, P.realm.mapRoadAt2, P.realm.mapRoadAt3].map((t) => trimPolyline(full, t - 0.06, t + 0.06))
+    const gap = (seg: Pt[]): number => { const m = midOf(seg); return Math.min(...stands.map((s) => Math.max(Math.abs(m[0] - s[0]) / tokW, Math.abs(m[1] - s[1]) / tokH)), Infinity) }
+    return spots.find((s) => gap(s) >= 1) ?? spots.reduce((a, b) => (gap(b) > gap(a) ? b : a))
+  }
   for (const t of tokens) {
     if (t.march === undefined || !seen(t.march.from) || !seen(t.march.to)) continue
     const ed = edgeOf(t.march.from, t.march.to, t.march.edge)
     let full: Pt[] = ed !== undefined ? route(ed) : [px(t.march.from), px(t.march.to)]
     if (ed !== undefined && ed.a !== t.march.from) full = full.slice().reverse()
-    const seg = trimPolyline(full, 0.28, 0.4)
+    const seg = roadSpot(full)
     const [mx, my] = midOf(seg)
     // 가는 쪽 — 그 토막의 처음에서 끝으로 (화면 좌표: 지도 비율로 늘린다)
     const a0 = seg[0]!
@@ -1245,8 +1262,8 @@ export function mapHtml(
     const left = t.eta ?? t.march.left // 개척단은 거쳐 가는 고을이 아니라 마을이 서는 때로 — 머리 위의 남은 달과 같은 수
     const when = left <= 1 ? tr('mapv.nextTurn', { turn: turnWord(r) }) : tr('mapv.after', { t: turnsLabel(r, left) })
     // 우리 군대·개척단의 꼬리표는 고른 말에만 — 지도 가득 글이 깔렸다 (형 11-01: "선택하면 그 정보만") · 적은 늘 (위험은 먼저 보여야)
-    const tag = t.foe !== undefined ? tr('mapv.foeArrive', { who: t.sneak === true ? tr('mapv.sneak') : tr('mapv.foe'), when }) : tr('mapv.moving', { when })
-    toks += `<div class="toks mv" style="left:${(mx / W) * 100}%;top:${(my / H) * 100}%">${tokBtn(t, ang)}${t.foe !== undefined || t.sel ? `<span class="mvtag">${tag}</span>` : ''}</div>`
+    const tag = t.foe !== undefined ? tr(t.sneak === true ? 'mapv.sneakArrive' : 'mapv.foeArrive', { when }) : tr('mapv.moving', { when })
+    toks += `<div class="toks mv${t.foe !== undefined ? ' foe' : ''}" style="left:${(mx / W) * 100}%;top:${(my / H) * 100}%">${tokBtn(t, ang)}${t.foe !== undefined || t.sel ? `<span class="mvtag">${tag}</span>` : ''}</div>`
   }
   for (const [node, ts] of [...byNode].sort((x, y) => (x[0] < y[0] ? -1 : 1))) {
     const p = pos(node)
@@ -1341,7 +1358,7 @@ export function mapHtml(
     if (!fxOff()) cvTag = `<canvas class="mapfx" aria-hidden="true" data-fxkey="${registerMapFx({ W, H, season, front: pv?.front ?? '', towns: smokeAt, weather: weatherAt, unit: nodeHalf, rain: monsoon })}"></canvas>${cvTag}<canvas class="mapfx2" aria-hidden="true"></canvas>`
   }
   const fogWordsHtml = (fog ?? fogCv)?.words ?? ''
-  return `<div class="map" data-live="style data-zl data-zx" data-seen="${seenBox}" data-region="${region}"${cvMode ? ' data-cv' : ''}${CROWDED.has(region) ? ' data-dense' : ''}${world ? ` data-world="${season}"` : ''} data-aspect="${W / H}" data-zmax="${RA.zmax}" style="${bg}aspect-ratio:${W} / ${H};--ns:${RA.nodeScale};--ls:${RA.labelScale}">${cvTag}${svg}${cvMode ? '' : '<div class="clsh"></div>'}${fogWordsHtml}${nodes}${walkSvg}${toks}${placeLabels(labels, byNode, W, H, RA.nodeScale, RA.labelScale)}${names}${arrowSvg}</div>`
+  return `<div class="map" data-live="style data-zl data-zx" data-seen="${seenBox}" data-region="${region}"${cvMode ? ' data-cv' : ''}${CROWDED.has(region) ? ' data-dense' : ''}${world ? ` data-world="${season}"` : ''} data-aspect="${W / H}" data-zmax="${RA.zmax}" style="${bg}aspect-ratio:${W} / ${H};--ns:${RA.nodeScale};--ls:${RA.labelScale}">${cvTag}${svg}${cvMode ? '' : '<div class="clsh"></div>'}${fogWordsHtml}${nodes}${walkSvg}${toks}${overs}${placeLabels(labels, byNode, W, H, RA.nodeScale, RA.labelScale)}${names}${arrowSvg}</div>`
 }
 
 /** 지도 위 우리 군대의 말 — 머무는 군대 하나에 하나 */

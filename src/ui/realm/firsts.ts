@@ -30,7 +30,7 @@ export const FIRSTS: readonly First[] = [
 
 /** The same short entry is used at the point of action and in the guide. */
 export const ACTION_LESSONS = [
-  ['look', '[data-act="home"]'], ['march', '.tok[data-army]'],
+  ['look', '[data-act="home"]'], ['march', '[data-act="tok"]'],
   ['council', '[data-act="strat-x"]'], ['persuade', '[data-act="persuade"]'],
   ['talk', '[data-act="dp-sel"]'], ['draft', '[data-act="draft"],[data-act="nr-draft"],[data-act="tab"][data-tab="draft"]'],
   ['settle', '[data-act="party"]'], ['scout', '[data-act="scout"]'],

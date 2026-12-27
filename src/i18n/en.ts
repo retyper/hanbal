@@ -1966,6 +1966,8 @@ export const en: Partial<Record<Key, string>> = {
   'party.other': 'another nation',
   'party.occupied': 'A {foe} army is staying at {to}, so they cannot go · they leave as soon as it moves',
   'party.roadBlocked': 'The road to {to} is blocked · {why}',
+  'party.snowed': 'Snow has closed the pass to {to}',
+  'party.flooded': 'The rains have closed the ford to {to}',
   'party.next': 'Leaves for {to} next {turn}',
   'party.pick': 'Pick where to send them',
   'party.noWay': 'No road open right now',

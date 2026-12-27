@@ -999,7 +999,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   root.innerHTML = `<header class="top"></header><div class="mapwrap"></div><div class="seasonp" aria-hidden="true">${seasonParticles()}</div><div class="legend"></div><div class="zbtns"><button data-act="set-open" class="lyb" aria-label="${tr('set.open')}" data-tip="${tr('set.title')}">⚙</button><button data-act="layers" class="lyb" aria-label="${tr('layers.aria')}">👁</button><button data-act="zin">＋</button><button data-act="zout">－</button></div><div class="layers"></div><button class="next" data-act="next"></button><div class="soonb"></div><div class="todo"></div><div class="selbar"></div><div class="roadkey"></div><div class="tutband"></div><div class="goalb"></div>`
     + `<nav class="tabs"></nav><div class="back" data-act="close"></div><section class="sheet"></section><div class="modal"></div><div class="plbox"></div>`
   const $ = (sel: string): HTMLElement => root.querySelector<HTMLElement>(sel)!
-  const zoom = attachZoom($('.mapwrap'))
+  const zoom = attachZoom($('.mapwrap'), () => { const c = root.querySelector<HTMLElement>('.nring.card'); if (c !== null) delete c.dataset['flip']; if (ring !== '') requestAnimationFrame(ringIntoView) })
   const mapLandscape = installMapLandscape(root, { more: () => tr('fr.otherNation'), close: () => tr('more.closeAria') })
   const tutBase = document.createElement('style')
   tutBase.textContent = tutCss()
@@ -2960,7 +2960,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       else if (p.readyAt !== undefined && r.season < p.readyAt) h += `<span class="ppwhy">${tr('party.prep', { to: esc(to), when: esc(arriveWhen(realm!, p.readyAt - r.season, true)) })} · ${foe !== undefined ? tr('party.held', { foe: esc(r.factions[foe.faction]?.name ?? tr('party.other')) }) : esc(noReachWhy(r, me(), p.goal))}</span>`
       // 그 군대만 비키면 길이 열릴 때만 「비키면 바로 간다」 — 고개까지 눈에 막혔으면 아래 줄이 막힌 길을 말한다
       else if (foe !== undefined && partyRoute({ ...r, armies: Object.fromEntries(Object.entries(r.armies).filter(([, a]) => a.at !== p.goal)) }, me(), p.at, p.goal) !== null) h += `<span class="ppwhy">${tr('party.occupied', { to: esc(to), foe: esc(r.factions[foe.faction]?.name ?? tr('party.other')) })}</span>`
-      else if (partyRoute(r, me(), p.at, p.goal) === null) h += `<span class="ppwhy">${tr('party.roadBlocked', { to: esc(to), why: esc(noReachWhy(r, me(), p.goal)) })}${eta !== null ? ` · ${tr('party.due', { when: esc(arriveWhen(realm!, eta.months, true)) })}` : ''}</span>`
+      else if (partyRoute(r, me(), p.at, p.goal) === null) h += `<span class="ppwhy">${eta?.wait !== undefined ? tr(eta.wait === 'winterPass' ? 'party.snowed' : 'party.flooded', { to: esc(to) }) : tr('party.roadBlocked', { to: esc(to), why: esc(noReachWhy(r, me(), p.goal)) })}${eta !== null ? ` · ${tr('party.due', { when: esc(arriveWhen(realm!, eta.months, true)) })}` : ''}</span>`
       else h += `<span>${tr('party.next', { to: esc(to), turn: turnWord(r) })}</span>`
     }
     else h += `<span>${partyTargets(r, p.id).length > 0 ? tr('party.pick') : tr('party.noWay')}</span>`
@@ -8985,11 +8985,35 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // 카드 어디를 눌러도 걷힌다 — 단추는 앱의 눌림 처리(data-act)가 그 일을 하고 나서
     el.addEventListener('click', () => window.setTimeout(() => threatClose(el), 0))
     root.append(el)
+    threatInView(el, th.to, th.armies)
     ding(snd('bad_small'), 0.45)
     buzz([20, 60, 20])
     // 글 길이만큼 머물고 걷힌다 · 값이 깨져도 걷힌다 (메모리 notices-must-dismiss)
     const life = noticeMs(el.textContent ?? '', P.realm.threatWarnMs)
     window.setTimeout(() => threatClose(el), Number.isFinite(life) && life > 0 ? life : P.realm.noticeMaxMs)
+  }
+  /**
+   * 예고 상자나 목표 판이 그 적과 고을을 덮으면 가려진 만큼만 지도를 민다 — 어디로 오는지는 지도에서 보여야 한다
+   * (12-27: 폰에서는 상자가 딱 그 싸움터를 덮었다). 다 보이면 그대로 둔다
+   */
+  function threatInView(el: HTMLElement, to: string, armies: readonly string[]): void {
+    const wrap = root.querySelector<HTMLElement>('.mapwrap'), map = wrap?.querySelector<HTMLElement>('.map') ?? null
+    if (wrap === null || map === null) return
+    const boxes = (sel: string): DOMRect[] => [...map.querySelectorAll(sel)].map((x) => x.getBoundingClientRect()).filter((q) => q.width > 0)
+    const town = boxes(`.nd[data-node="${CSS.escape(to)}"] img.st`)
+    const foes = armies.flatMap((a) => boxes(`.tok[data-army="${CSS.escape(a)}"], .tok[data-army="${CSS.escape(a)}"] + .mvtag`))
+    if (town.length === 0) return
+    const w = wrap.getBoundingClientRect(), pad = P.realm.mapRingEdgePad
+    // 상자는 떨어지며 뜨므로 움직임이 끝난 자리로 잰다 (offset 은 transform 을 안 탄다)
+    const top = root.getBoundingClientRect().top + el.offsetTop + el.offsetHeight + pad, bottom = w.bottom - pad
+    const goal = root.querySelector<HTMLElement>('.goalb')?.getBoundingClientRect()
+    const left = (goal !== undefined && goal.width > 0 && goal.bottom > top ? goal.right : w.left) + pad, right = w.right - pad
+    const span = (qs: DOMRect[]): [number, number, number, number] => [Math.min(...qs.map((q) => q.left)), Math.min(...qs.map((q) => q.top)), Math.max(...qs.map((q) => q.right)), Math.max(...qs.map((q) => q.bottom))]
+    let [l, t, rt, b] = span([...town, ...foes])
+    if (rt - l > right - left || b - t > bottom - top) [l, t, rt, b] = span(town) // 둘을 한 칸에 못 담으면 고을만
+    const dx = l < left ? l - left : rt > right ? rt - right : 0
+    const dy = t < top ? t - top : b > bottom ? b - bottom : 0
+    if (dx !== 0 || dy !== 0) wrap.scrollBy({ left: dx, top: dy, behavior: 'smooth' })
   }
   /** 달을 넘기거나 싸움이 열리면 지난 예고를 곧바로 걷는다 (형 12-15 「전투실행되도 계속 떠있어서 짜증남」) */
   function threatDrop(): void {

@@ -19,7 +19,7 @@ const box = (e: Element): Box => {
 const hit = (a: Box, b: Box, pad: number): boolean => a.l < b.r + pad && a.r + pad > b.l && a.t < b.b + pad && a.b + pad > b.t
 
 /** 걸리면 안 되는 것들 — 이름 말고 지도 위의 기호 (군대 숫자 칸 .tok b 는 따로 센다) */
-const OBST = '.tok img, .nd img.st, .nd .thr, .nd .men, .nd .tchip'
+const OBST = '.tok img, .nd img.st, .nd .thr, .nd .men, .ndo .tchip'
 
 export function declutter(map: HTMLElement): void {
   const named = nations(map)
@@ -29,8 +29,8 @@ export function declutter(map: HTMLElement): void {
   // 수백 ms 멈췄다 (형 10-31 "확대 축소 버벅" · tools/realm-zoomperf.ts). 글씨 상자의 크기는 자리와 상관없다(한 줄 · nowrap) — 쓰기 전에 재도 같다
   const mr = map.getBoundingClientRect()
   if (mr.width <= 0) return
-  // 군대 숫자 칸 밑은 이름표의 금테(그림자)만큼 더 비운다 — 칸 아래쪽의 사기 막대를 테가 덮지 않게
-  const men = [...map.querySelectorAll('.tok b')].map(box).filter((b) => b.r > b.l && b.b > b.t).map((b) => ({ ...b, b: b.b + P.realm.mapLabelRimPx }))
+  // 군대 숫자 칸 밑은 이름표의 금테(그림자)만큼 더 비운다 — 칸 아래쪽의 사기 막대를 테가 덮지 않게 · 닿는 때를 적은 딱지도 글이라 덮지 않는다
+  const men = [...map.querySelectorAll('.tok b, .toks.mv .mvtag')].map(box).filter((b) => b.r > b.l && b.b > b.t).map((b) => ({ ...b, b: b.b + P.realm.mapLabelRimPx }))
   const obst = [...[...map.querySelectorAll(OBST)].map(box).filter((b) => b.r > b.l && b.b > b.t), ...men, ...named]
   const lords = [...map.querySelectorAll('.nd.mycap .gov.lord')].map(box).filter((b) => b.r > b.l && b.b > b.t)
   const icons = new Map<string, Box>()

@@ -42,7 +42,8 @@ const COMMIT_MS = 220
 /** ＋/－ 단추의 부드러운 늘림 (ms) — 한 번에 툭 바뀌던 것을 GPU 늘림으로 잇는다 (형 10-26: "확대 축소할 땐 너무 버벅거리지 않게 자연스럽게") */
 const STEP_MS = 200
 
-export function attachZoom(wrap: HTMLElement): MapZoom {
+/** `onRefit` 은 창 크기가 바뀌어 지도를 다시 앉힌 뒤에 부른다 — 열어 둔 고을 카드를 칸 안으로 다시 들인다 */
+export function attachZoom(wrap: HTMLElement, onRefit?: () => void): MapZoom {
   let z = 0 // 0 = 아직 안 정함 — 처음 apply 때 cover 로
   /** 배율을 정한 판 — 새 판(다른 비율)을 열면 cover 부터 다시 */
   let zFor = ''
@@ -115,7 +116,7 @@ export function attachZoom(wrap: HTMLElement): MapZoom {
    * 고을마다 멈추지 않는 움직임(연기·불·깃발·배)이 있어 화면 밖 것까지 그래픽 층을 차지했다 — 폰 그래픽 한도를 넘으면 일부가 통째로 안 그려진다.
    * 보이는 칸에서 둘레로 mapCullPad 화면만큼까지만 두고, 그 밖은 .cull (숨김 + 움직임 끔). 미는 동안엔 mapCullMs 마다 한 번만 잰다.
    */
-  const CULL_SEL = '.nd[data-node], .toks, .lb, .nnm, .fogc, .rumor'
+  const CULL_SEL = '.nd[data-node], .ndo, .toks, .lb, .nnm, .fogc, .rumor'
   let cullAt = -Infinity
   /** 칸·굴린 자리 재기 — 한 번에 읽는다. 단계 속성을 쓰기 전에 재 두고 cull 에 넘기면, 쓴 뒤 읽느라 배치를 또 하지 않는다 (카드 C) */
   const gauge = (m: HTMLElement): { mw: number; mh: number; ox: number; oy: number; cw: number; ch: number; sl: number; st: number } =>
@@ -338,6 +339,7 @@ export function attachZoom(wrap: HTMLElement): MapZoom {
     wrap.scrollLeft = was.x * m.offsetWidth + ox - cw / 2
     wrap.scrollTop = was.y * m.offsetHeight + oy - ch / 2
     retier()
+    onRefit?.()
   }
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(refit).observe(wrap)
 
