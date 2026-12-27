@@ -2,7 +2,7 @@
  * 가로 화면 점검 — 형은 폰을 가로로 든다(12-01 「가로로볼때 레이아웃 잘못된데들 내가 고치라고 몇번이나 얘기했는데」).
  * 본편(realm.html)의 화면 상태를 차례로 열어 가로 크기 다섯에서 숫자로 잰다. 화면(UI)을 바꿨으면 커밋 전에 돌려 걸린 곳 0 을 본다.
  *
- *   node --experimental-strip-types tools/landscape-audit.ts [상태 이름…] [--size 1000x428[,…]] [--notch] [--shots] [--port 5174] [--jobs 2] [--dump] [--list]
+ *   node --experimental-strip-types tools/landscape-audit.ts [상태 이름…] [--size 1000x428[,…]] [--notch] [--shots] [--port 5174] [--base <주소>] [--jobs 2] [--dump] [--list]
  *     상태 이름 — 아래 STATES 의 name (여럿 · 없으면 전부) · 끝에 * 를 붙이면 앞 글자로 고른다(tab-*)
  *     --size     — 크기를 바꾼다 (기본 1000x428,932x400,844x390,780x360,667x375 · PC 는 1280x720 · 세로는 390x844)
  *     --notch    — 왼쪽 노치(env(safe-area-inset-left) = 44px)를 흉내 낸 판을 한 번 더 (크롬 Emulation.setSafeAreaInsetsOverride)
@@ -39,14 +39,14 @@ import { tmpdir } from './tmp-root.ts'
 const argv = process.argv.slice(2)
 const opt = (n: string): string | undefined => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined }
 const flag = (n: string): boolean => argv.includes(`--${n}`)
-const VALUED = new Set(['--size', '--port', '--jobs', '--part', '--out', '--css', '--eval', '--lang', '--seq', '--save-file', '--pre'])
+const VALUED = new Set(['--size', '--port', '--base', '--jobs', '--part', '--out', '--css', '--eval', '--lang', '--seq', '--save-file', '--pre'])
 const names = argv.filter((a, i) => !a.startsWith('--') && !VALUED.has(argv[i - 1] ?? ''))
 const OUT = opt('out') ?? 'tools/out/landscape'
 const SAVE_DIR = `${OUT}/saves`
 const PORT_APP = opt('port') ?? '5174'
 /** --lang en — 영어 화면으로 연다 (기본 ko · docs/realm/I18N.md) */
 const LANG = opt('lang') ?? 'ko'
-const BASE = `http://localhost:${PORT_APP}`
+const BASE = opt('base') ?? `http://localhost:${PORT_APP}` // --base https://retyper.github.io/hanbal 로 배포한 판을 잰다 (개발용 파일을 부르는 상태는 거기서 안 열린다)
 const SIZES: Array<[number, number]> = (opt('size') ?? '1000x428,932x400,844x390,780x360,667x375').split(',').map((s) => s.split('x').map(Number) as [number, number])
 const NOTCH = 44
 const CHROMES = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe']
@@ -135,6 +135,7 @@ const STATES: State[] = [
   { name: 'credits', what: '만든 이', pre: `${TITLE_MORE} await clk('[data-act="credits-open"]', 1500)` },
   { name: 'dex', what: '도감', pre: `await clk('[data-act="dex-open"]', 2500)` },
   { name: 'tutorial', what: '배우는 판(튜토리얼 말풍선)', pre: `await clk('[data-act="fr-tutorial"]', 5000)` },
+  { name: 'council-keep', what: '전략 회의 · 「군사를 얼마나 데려갈까」(7할만 · 모두 · 12-28)', pre: `await clk('[data-act="fr-tutorial"]', 4500); const I = await import('/src/i18n/index.ts'); const ask = I.t('agenda.t.keep'); const on = () => (document.querySelector('.stov')?.textContent ?? '').includes(ask); const go = ['.prologue button[data-act="pl-next"]', '.prologue.talk .sskip', '.prologue', '.stov [data-act="cn-skip"]', '.stov [data-act="cn-pick"]', '.stov .cnstage', '.nd[data-node="tut-gaetgol"][data-act="go"]', '.tok[data-army="a-us"]']; for (let i = 0; i < 40 && !on(); i++) { const e = go.map((q) => document.querySelector(q)).find((x) => x && x.getClientRects().length > 0); if (!e) break; e.click(); await W8(1100) } if (!on()) document.querySelector('.stov')?.remove(); await W8(1200)`, expect: '.stov' },
   { name: 'tutorial-marched', what: '배우는 판: 출정 명령을 낸 뒤 목표 띠(12-25 「다음 달」로 넘어가야)', pre: `await clk('[data-act="fr-tutorial"]', 4500); const go = ['.prologue button[data-act="pl-next"]', '.prologue.talk .sskip', '.prologue', '.stov [data-act="sortie-go"]', '.stov [data-act="cn-pick"]', '.stov .cnstage', '.nd[data-node="tut-gaetgol"][data-act="go"]', '.tok[data-army="a-us"]']; for (let i = 0; i < 40; i++) { const e = go.map((q) => document.querySelector(q)).find((x) => x && x.getClientRects().length > 0); if (!e) break; const was = e.matches('[data-act="sortie-go"]'); e.click(); await W8(1300); if (was) break }`, expect: '.tutb' },
   // 장의 서막 = 대화 (형 12-07 「대화하는 느낌이라고 생각해?? ai슬롭」) — 배우는 판 첫 말 · 둘째 사람 말 · 마지막 지령
   { name: 'prologue-talk', what: '서막 대화(첫 사람)', pre: `await clk('[data-act="fr-tutorial"]', 4500)`, expect: '.prologue.talk' },
@@ -156,6 +157,7 @@ const STATES: State[] = [
   { name: 'diplo-met', what: '외교 탭 · 만난 나라 있음(백제) · 첫 나라 펼침', save: 'none@3:REGION=mahan,NATION=baekje', pre: `for (let i = 0; i < 12; i++) { const b = document.querySelector('.modal [data-act="land-ok"], .modal [data-act="report-close"], .modal [data-act="close"]') || [...document.querySelectorAll('.modal button')].find((x) => /^(OK|확인)/.test(x.textContent.trim())); if (!b) break; b.click(); await W8(700) } await tab('diplo'); await W8(1200); const f = document.querySelector('.sheet [data-act="fopen"]'); if (f) { f.click(); await W8(900) }`, expect: '.ap:not(.modal-open) .sheet .btn' },
   { name: 'set-panel', what: '설정 판(지도의 톱니 · Esc · 12-25)', save: 'none', pre: `await shut(); await clk('[data-act="set-open"]', 600)`, expect: '.setgb .gbx' },
   { name: 'report', what: '이번 달 보고판', save: 'none@8', pre: '', expect: '[data-act="rep-close"]' },
+  { name: 'report-draft', fresh: true, what: '징병한 달의 보고: 새 군사가 군대에 드는 줄(12-28)', save: 'none:NATION=guya', pre: `await shut(); await tab('draft'); await clk('[data-act="auto-draft"]', 900); await shut(); await clk('[data-act="next"]', 900); for (let i = 0, top = 0; i < 60; i++) { const mid = document.elementFromPoint(innerWidth / 2, innerHeight / 2); if (mid?.closest('.repw') && document.querySelector('.repw .rrow')) { if (++top > 8) break; await W8(500); continue } top = 0; const b = [...document.querySelectorAll('.btn, .cok')].find((x) => !x.closest('.repw, .sheet, .next, .tr, nav') && x.getClientRects().length > 0 && document.elementFromPoint(x.getBoundingClientRect().x + x.offsetWidth / 2, x.getBoundingClientRect().y + x.offsetHeight / 2)?.closest('.btn, .cok') === x); b?.click(); await W8(500) } await W8(300)`, expect: '.repw .rrow' },
   { name: 'report-news', what: '이번 달 보고판(소식 많음 · 레벨 업)', save: 'news', pre: `for (let i = 0; i < 25; i++) { const b = document.querySelector('[data-act="land-ok"]'); if (!b) break; b.click(); await W8(400) } await W8(4500)`, expect: '.repw .rtally' },
   { name: 'big-war', what: '큰 장: 우리에게 전쟁을 걸어 옴(12-26)', save: 'big:BIG=war', pre: `await W8(2600)`, expect: '.landc .lacts [data-ask="truce"]' },
   { name: 'big-cooled', what: '큰 장: 동맹이 화친으로 식음(12-26)', save: 'big:BIG=cooled', pre: `await W8(2600)`, expect: '.landc .plotv.rift' },
@@ -173,6 +175,7 @@ const STATES: State[] = [
   { name: 'howwin', what: '진 싸움 뒤 이기는 법 띠', save: 'lost', pre: `await shut(); await W8(1200)` },
   { name: 'howwin-wall', what: '이기는 법 카드: 성벽 편 (12-26 새 그림)', save: 'lost', pre: `await shut(); await W8(1200); await clk('.lsn-bn', 700); for (let i = 0; i < 12 && !document.querySelector('.lsn-pg[data-id="wall"]'); i++) await clk('.lsn-nx', 260); await W8(700)`, expect: '.lsn-pg[data-id="wall"]' },
   { name: 'tab-army', what: '탭: 군대', save: 'none', pre: `await tab('army')`, expect: '.ap.sheet-open' },
+  { name: 'skip-party', fresh: true, what: '「다음 일까지」가 개척단 일(새 마을이 섬 · 길이 막힘)에서 멈춘 뒤(12-28)', save: 'none:PARTY=1', pre: `const I = await import('/src/i18n/index.ts'); const seen = () => { const x = document.querySelector('.ap')?.textContent ?? ''; return x.includes(I.t('skip.village', { place: '\u0000' }).split('\u0000').pop().trim()) || x.includes(I.t('skip.stuck', { place: '\u0000' }).split('\u0000').pop().trim()) }; await shut(); for (let n = 0; n < 5 && !seen(); n++) { const go = document.querySelector('[data-act="skip-to"]'); if (!go || go.getClientRects().length === 0) { await shut(); await W8(500) } document.querySelector('[data-act="skip-to"]')?.click(); await W8(400); for (let i = 0; i < 80 && document.querySelector('.skpov'); i++) await W8(200); await W8(2500); if (!seen()) { for (let i = 0; i < 8; i++) { const c = [...document.querySelectorAll('.cskip, .copt:not([aria-disabled="true"])')].find((x) => x.getClientRects().length > 0); if (!c) break; c.click(); await W8(700) } await shut(); await W8(600) } } await W8(1200)`, expect: '.ap .next' },
   { name: 'map-party', what: '지도: 도읍에 군대와 채비하는 개척단이 나란히 (12-26)', save: 'none:PARTY=1', pre: `await shut()`, expect: '.map .tok .prept' },
   { name: 'map-iron', what: '지도: 장수 없는 철갑 군대(형 12-25)', save: 'none:IRON=2', pre: `await shut()`, expect: '[style*="iron-spear.png"], [src*="iron-spear.png"]' },
   { name: 'army-iron-dot', what: '철갑을 입힐 쇠가 모이면 군대 탭에 표시(형 12-25)', save: 'none:IRON=1', pre: `await shut()`, expect: '[data-tab="army"] .armdot' },
