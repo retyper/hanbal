@@ -27,6 +27,7 @@ import { concealBonus, customMarks, passExtra, riseState, siegeFort } from '../.
 import { advance, checkOutcome, draftable, fortMul, seasonOf } from '../../src/realm/season.ts'
 import { isSeasonEnd } from '../../src/realm/calendar.ts'
 import { reportText } from '../../src/realm/data/prose.ts'
+import { reportEnAll } from '../../src/i18n/report-en.ts'
 import { customsHtml } from '../../src/ui/realm/front.ts'
 import { P } from '../../src/tune/params.ts'
 import type { Order, Realm, ReportLine } from '../../src/realm/types.ts'
@@ -99,6 +100,19 @@ describe('나라 고리 — 판에서 걸린다', () => {
     assert.equal(l.length, 1)
     assert.equal(l[0]!.first, true)
     assert.ok(reportText(r, a.next, l[0]!, 'saro')!.includes('여섯 마을에 물었다'))
+    // 다음 계절에 명령 없이 넘기면 군대는 제자리다 — 「떠난다」가 아니라 보낼 수 있다고 말한다 (검수 12-27)
+    assert.equal(advance(a.next, []).next.armies['a-saro-1']!.march, null)
+    assert.match(reportText(r, a.next, l[0]!, 'saro')!, /보낼 수 있다/)
+    assert.match(reportEnAll(r, a.next, l[0]!, 'saro')!, /can set out/)
+    // 당한 쪽의 두 줄(풍습 줄 · 전쟁 카드)은 싸우기로 했다고만 한다 — 언제 오는지 못 박지 않는다 (검수 12-27)
+    const told = a.report.lines.filter((x) => (x.kind === 'custom' && x.id === 'yeoseotmaeul') || (x.kind === 'relation' && x.why === 'council'))
+    assert.equal(told.length, 2)
+    for (const x of told) {
+      assert.match(reportText(r, a.next, x, 'golbeol')!, /싸우기로/)
+      assert.doesNotMatch(reportText(r, a.next, x, 'golbeol')!, /다음 달|쳐들어/)
+      assert.match(reportEnAll(r, a.next, x, 'golbeol')!, /fight/)
+      assert.doesNotMatch(reportEnAll(r, a.next, x, 'golbeol')!, /next month|invade/i)
+    }
     const b = advance(a.next, [{ ...go }])
     assert.notEqual(b.next.armies['a-saro-1']?.march ?? null, null, '물은 다음 계절엔 떠난다')
     // 풍습이 없으면 바로 떠난다

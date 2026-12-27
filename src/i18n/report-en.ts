@@ -113,6 +113,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
   const A = (id: string): string => army(before.armies[id] !== undefined ? before : after, id)
   const F = (id: string | undefined): string => rn(id !== undefined ? after.factions[id]?.name ?? '?' : '?')
   const N = (id: string): string => rn(after.nodes[id]?.name ?? id)
+  const W = (id: string): string => rn((before.nodes[id] ?? after.nodes[id])?.name ?? id) // 주인이 바뀌던 때의 이름 (prose.reportText 의 was)
   const H = (id: string | null | undefined, or = 'a hero'): string => { const h = id != null ? after.heroes[id] ?? before.heroes[id] : undefined; return h !== undefined ? rn(h.name) : or }
   const oursNow = (id: string): boolean => (after.armies[id] ?? before.armies[id])?.faction === viewer
   const oursWas = (id: string): boolean => before.armies[id]?.faction === viewer
@@ -152,8 +153,8 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'merge': return oursWas(line.army) ? `${capEn(A(line.army))} joined ${A(line.into)}.` : null
     case 'take':
       if (line.faction !== viewer && !touches(after, line.node, viewer)) return null
-      return `${line.faction === viewer ? 'We' : F(line.faction)} took ${N(line.node)}.`
-    case 'battle': return battle(before, after, line, viewer, A, F, N, H)
+      return `${line.faction === viewer ? 'We' : F(line.faction)} took ${W(line.node)}.`
+    case 'battle': return battle(before, after, line, viewer, A, F, W, H)
     case 'harvest': return line.faction === viewer ? `Harvest: ${line.grain} grain went into the granary.` : null
     case 'draft': return line.faction === viewer ? `Drafted ${menN(line.n)} ${unitsEn(line.unit)} in ${N(line.node)}.` : null
     case 'disband': return oursWas(line.army) ? `${capEn(A(line.army))} was sent home. ${homesN(line.n)} households returned to ${N(line.node)}.` : null
@@ -183,8 +184,8 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'spoils': {
       const got = goodsLine({ ...(line.grain > 0 ? { grain: line.grain } : {}), ...(line.iron > 0 ? { iron: line.iron } : {}) })
       const more = line.underdog === true ? ' We won against the odds and took more.' : ''
-      if (line.faction === viewer) return line.how === 'take' ? `We seized the stores of ${N(line.node)}: ${got}.${more}` : `We took the supplies the enemy left behind: ${got}.${more}`
-      if (line.from === viewer) return line.how === 'take' ? `We lost the stores of ${N(line.node)}: ${got}.` : `We lost supplies in the retreat: ${got}.`
+      if (line.faction === viewer) return line.how === 'take' ? `We seized the stores of ${W(line.node)}: ${got}.${more}` : `We took the supplies the enemy left behind: ${got}.${more}`
+      if (line.from === viewer) return line.how === 'take' ? `We lost the stores of ${W(line.node)}: ${got}.` : `We lost supplies in the retreat: ${got}.`
       return null
     }
     case 'after':
@@ -501,7 +502,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
         return `We made a pact, so ${a}, bound for ${N(line.node)}, is turning back.`
       }
       return line.owner === undefined && after.nodes[line.node]?.owner === viewer ? `The ${F(line.faction)} army marching on ${N(line.node)} has turned back.` : null
-    case 'relation': return relation(after, line, viewer, F)
+    case 'relation': return relation(line, viewer, F)
     case 'exile': {
       if (line.faction !== viewer) return null
       const left = turnsLabel(after, Math.max(1, line.until - after.season + 1))
@@ -681,7 +682,7 @@ function envoy(before: Realm, after: Realm, line: Line<'envoy'>, viewer: string,
   return `${o} ${line.accepted ? 'accepted' : 'refused'} our proposal: ${what}.`
 }
 
-function relation(after: Realm, line: Line<'relation'>, viewer: string, F: Nm): string | null {
+function relation(line: Line<'relation'>, viewer: string, F: Nm): string | null {
   const { by, why } = line
   if (line.a !== viewer && line.b !== viewer) {
     const [x, y] = by === line.b ? [line.b, line.a] : [line.a, line.b]
@@ -705,7 +706,7 @@ function relation(after: Realm, line: Line<'relation'>, viewer: string, F: Nm): 
       if (by === other) {
         const how = why === 'betray' ? 'They broke our pact and invaded' : why === 'attack' ? 'They attacked us'
           : why === 'tribute' ? 'We refused their demand for tribute' : why === 'demand' ? 'We refused their demand' : why === 'plot' ? 'They found out about our scheme'
-            : why === 'council' ? `The six villages agreed to fight. They will invade next ${turnWord(after)}` : why === 'rescue' ? 'We besieged their ally\'s capital, and they came to help' : 'They drew their swords'
+            : why === 'council' ? 'The six villages agreed to fight' : why === 'rescue' ? 'We besieged their ally\'s capital, and they came to help' : 'They drew their swords'
         return `${o} declared war on us. ${how}.`
       }
       return why === 'sow' ? `Someone turned us and ${o} against each other, and it is war.` : `It is war with ${o}.`
@@ -728,7 +729,7 @@ function custom(line: Line<'custom'>, viewer: string, F: Nm, N: (id: string) => 
   const at = line.node !== undefined ? N(line.node) : ''
   const n = line.n ?? 0, m = line.m ?? 0
   switch (line.id) {
-    case 'yeoseotmaeul': return ours ? `The six villages were asked and agreed to fight ${o}. The army leaves next ${word}.` : theirs ? `${f} asked its six villages and will fight us. They invade next ${word}.` : `Rumor: ${f} asked its six villages and will fight ${o}.`
+    case 'yeoseotmaeul': return ours ? `The six villages were asked and agreed to fight ${o}. The army can set out from next ${word}.` : theirs ? `${f} asked its six villages and will fight us.` : `Rumor: ${f} asked its six villages and will fight ${o}.`
     case 'judge': return ours ? `King Suro's Judgment: the ruling of ${o} stopped our war with ${w}. We paid ${n} grain for it.` : theirs ? `${f} asked for our judgment and paid ${n} grain for it.` : line.with === viewer ? `${o} gave a ruling, and our war with ${f} has stopped.` : null
     case 'dalcheon': return ours ? 'The Dalcheon mine yields double iron. Its miners are not drafted.' : null
     case 'sonoe': return ours ? `${menN(n)} crossbowmen were raised in ${at}. Crossbows pierce shields.` : null

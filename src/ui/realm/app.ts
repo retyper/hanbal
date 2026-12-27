@@ -26,7 +26,7 @@ import { RAID_BANNER_CSS, raidBannerHtml } from './raid-banner.ts'
  * 루프·타이머가 없다 — 누르면 다시 그린다 (절대 규칙 4). 글은 FLOW §6: 짧게, AI 말투 금지.
  */
 import { faceFile, noteAscended } from './face.ts'
-import { aiOrders, strikeLive } from '../../realm/ai.ts'
+import { aiOrders, strikeTurns } from '../../realm/ai.ts'
 import { gearMul, headcount, strength, wholeCrew, type Equip, type UnitKind } from '../../realm/battle.ts'
 import { bustOf, generalSprite, genArtOf, smallIcon, CUSTOM_ICON, FACTION_ART, GOOD_ICON, MIGRANT_ANIM, REGION_ART, SEASON_ICON, UNIT_ICON, flagIcon, kidBust, nodePos, noteGrowing, noteKids } from '../../realm/data/art.ts'
 import { AWAKEN2_LOOP, AWAKEN_ART, AWAKEN_LOOP, loopFile, loopTakes, loopTakes2 } from '../../realm/data/awaken-art.ts'
@@ -98,7 +98,7 @@ import { BOOK_CSS, bookHtml, bookSwipe, bookTurn, shelfHtml, type Book } from '.
 import { SOON_CSS, soonHtml } from './soon.ts'
 import { SKIP_CSS, skipBoard, skipBoardOff, skipHtml, skipNoteOf, type SkipRun } from './skipto.ts'
 import { ourFight, stopOf, type Stop } from '../../realm/nextstop.ts'
-import { CROWN_CSS, crownCount, crownRowHtml, flyCrowns, newCrowns } from './crowns.ts'
+import { CROWN_CSS, crownCount, crownRowHtml, flyCrowns, newCrowns, vassalCrown } from './crowns.ts'
 import { WONDER_CSS } from './wondermap.ts'
 import { GREAT_CSS, greatShow, type GreatShow } from './greatshow.ts'
 import { ARMORY_CSS, armFig, armRows, raised, type ArmKit } from './armory.ts'
@@ -167,6 +167,7 @@ import { MOOD_CSS, MOOD_WORD, moodImg, moodOf } from './mood.ts'
 import { AUD_CSS, askSay, pactSay, typed, type PactKind } from './audience.ts'
 import { COURT_ICON, FACE_LINES, PLOT_ICON, lineGoods, lineIcon, relTurn } from './lineicon.ts'
 import { monthCue } from './monthcue.ts'
+import { headlines, isCapital, tookFrom, type Headline, type LandChange } from './headline.ts'
 import { customDef, customsOf } from '../../realm/data/customs.ts'
 import { lang, setLang, t as tr, LANGS, type Lang } from '../../i18n/index.ts'
 import { nameTable, tnFrom } from '../../i18n/names.ts'
@@ -1415,7 +1416,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }
   function leftBare(): Record<Good, number> {
     const yes = openAsks(realm!, me()).filter((a) => answers[a.id] === true).map((a): Order => ({ kind: 'answer', ask: a.id, yes: true })) // 받기로 한 청
-    const key = JSON.stringify([realm!.season, armyOrders, settles, heroOrders, musters, guards, guardAp, rite, plots, envoys, yes])
+    const key = JSON.stringify([realm!.season, armyOrders, settles, heroOrders, musters, guards, guardAp, rite, plots, envoys, yes, pick, goalStop])
     if (leftCache !== null && leftCache.key === key) return leftCache.st
     const p = planned(realm!, soldFirst([
       // 큰 잔치는 굴림이 든 일이라 미리 해 보지 않는다 — 부을 곡식만 아래에서 뺀다 (결과가 먼저 보이지 않게)
@@ -1423,6 +1424,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       ...guards.map(guardOrder),
       ...heroOrders.filter((o) => o.kind === 'hire' || o.kind === 'assign' || o.kind === 'lead'),
       ...yes,
+      // 이번 달 떠날 군대와 멈춘 군대: 새로 뽑은 군사는 머무는 군대에 든다 (season.draftInto · 다음 달 군량 예보가 판정과 같게)
+      ...Object.entries(pick).flatMap(([army, c]): Order[] => (c === undefined ? [] : [{ kind: 'march', army, edge: c.edge, ambush: c.ambush }])),
+      ...goalStop.map((army): Order => ({ kind: 'goal', army, node: null })),
     ]))
     const st = Object.fromEntries(GOODS.map((g) => [g, goodOf(p.stock[me()], g)])) as Record<Good, number>
     const pay = (c: { grain: number; iron: number } | null): void => {
@@ -2111,8 +2115,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (!monthly(r)) return win === '' ? '' : `<span class="nxps">${win}</span>`
     const out: string[] = []
     const vis = visibleNodes(r, me())
-    // 적이 친다 — 채비를 마친 군대이거나, 길 위에서 다음 달 우리 고을에 닿는 군대 (긴급 위원회 11-04 · 예고가 「다음 달」에 붙어야 넘기고 싶다)
-    if (Object.values(r.armies).some((a) => a.faction !== me() && ((strikeLive(r, a) && r.nodes[a.strike!.node]?.owner === me() && vis.has(a.at))
+    // 적이 친다 — 채비를 마치고 다음 달 닿는 군대이거나, 길 위에서 다음 달 우리 고을에 닿는 군대 (긴급 위원회 11-04 · 예고가 「다음 달」에 붙어야 넘기고 싶다)
+    if (Object.values(r.armies).some((a) => a.faction !== me() && ((strikeTurns(r, a) === 1 && r.nodes[a.strike!.node]?.owner === me() && vis.has(a.at))
       || (a.march !== null && a.march.left <= 1 && r.nodes[a.march.to]?.owner === me() && (vis.has(a.at) || vis.has(a.march.to)))))) out.push('<i class="nxp foe">⚔</i>')
     const income = isSeasonEnd(r) ? grainAtSeasonEnd(r, me()) : 0
     const departing = new Set(Object.keys(pick).filter(id => pick[id] !== undefined))
@@ -4256,13 +4260,18 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const why = shortOf({ grain: a.take.grain, iron: a.take.iron })
     return why !== '' ? why : answerSwap(realm!, a) === null ? tr('ak.cant') : ''
   }
+  /** 속국 되기를 청한 카드의 한 줄 — 정복으로 이기려는 판이면 그 도읍은 쥔 도읍으로 세지 않는다 (crowns.vassalCrown · 받기 전에 알아야 고른다) */
+  function vassalNote(a: ReturnType<typeof openAsks>[number]): string {
+    const need = a.kind === 'tribute' ? vassalCrown(realm!, me(), a.from, myPathOf(realm!, me())) : null
+    return need === null ? '' : esc(tr('ak.noCrown', { foe: realm!.factions[a.from]?.name ?? '', need }))
+  }
 
   function askCard(a: ReturnType<typeof openAsks>[number]): string {
     const lead = realm!.heroes[realm!.factions[a.from]?.ruler ?? rulerId(a.from)]
     const ans = answers[a.id]
     // 청마다 그림 — 화면 가득일 때 크게 (무슨 청인지 그림 · 누가 보냈는지 얼굴)
     let h = `<div class="askc ${a.kind === 'demand' ? 'threat' : ''}"><div class="aqh">${icon(`ask-${a.kind === 'demand' ? 'tribute' : a.kind}`, 'aqi')}<b>${tr('ak.head', { kind: esc(ASK_KIND_NAME[a.kind]) })}</b></div><div class="an">${bust(lead, 'rface')}<div class="fn"><b>${emblem(a.from, 'fem')}${esc(realm!.factions[a.from]?.name ?? '')}</b>`
-    h += `<span class="mute">${esc(lead?.name ?? '')}</span></div>${moodImg(ART, moodOf(realm!, me(), a.from).mood, 'mood fmood')}${relChipHtml(realm!, a.from)}</div><p>${esc(askLine(a, realm!.factions[a.from]?.name ?? '', a.node !== undefined ? (realm!.nodes[a.node]?.name ?? '') : '', realm!))}</p>`
+    h += `<span class="mute">${esc(lead?.name ?? '')}</span></div>${moodImg(ART, moodOf(realm!, me(), a.from).mood, 'mood fmood')}${relChipHtml(realm!, a.from)}</div><p>${esc(askLine(a, realm!.factions[a.from]?.name ?? '', a.node !== undefined ? (realm!.nodes[a.node]?.name ?? '') : '', realm!))} ${vassalNote(a)}</p>`
     if (a.why !== undefined && readsMind(realm!, a.from)) h += heardHtml(realm!, a.from, tr('ak.why', { why: whyLine(a.why, a.about !== undefined ? (realm!.factions[a.about]?.name ?? '') : '') }))
     h += `<div class="btns"><button class="btn ${ans === true ? 'on' : ''}"${((w) => (w === '' ? '' : noBtn(w)))(askStop(a))} data-act="answer" data-id="${a.id}" data-yes="1">${tr('ak.yes')}</button>`
     h += `<button class="btn ${ans === false ? 'on' : ''}" data-act="answer" data-id="${a.id}" data-yes="0">${tr('ak.no')}</button>`
@@ -4302,7 +4311,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     h += `<div class="audtop">${icon(`ask-${threat ? 'tribute' : a.kind}`, 'aqi')}<b>${tr('ak.head', { kind: esc(ASK_KIND_NAME[a.kind]) })}</b></div>`
     h += `<div class="audname"><b>${esc(who)}</b><span class="audfrom">${emblem(a.from, 'fem')}${who !== f?.name ? esc(f?.name ?? '') : ''}${relChipHtml(r, a.from)}</span>${moodImg(ART, md.mood)}</div>`
     h += `<div class="audsay">${typed(say.text, esc)}</div>`
-    h += `<div class="audwhat">${esc(what)}${why}</div></div>`
+    const crown = vassalNote(a)
+    h += `<div class="audwhat">${esc(what)}${why}${crown !== '' ? `<br>${crown}` : ''}</div></div>`
     h += `<div class="audbtns"><button class="btn${ans === true ? ' on' : ''}"${((w) => (w === '' ? '' : noBtn(w)))(askStop(a))} data-act="answer" data-id="${a.id}" data-yes="1"><b>${tr('ak.yes')}</b>${swap !== '' ? `<small>${swap}</small>` : ''}</button>`
     h += `<button class="btn ghost${ans === false ? ' on' : ''}" data-act="answer" data-id="${a.id}" data-yes="0"><b>${tr('ak.no')}</b><small>${threat ? tr('aud.war') : tr('aud.cool')}</small></button></div></div></div>`
     return h
@@ -7566,12 +7576,14 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const ended = report.lines.filter((l): l is Rel => l.kind === 'relation' && (l.a === me() || l.b === me()) && relTurn(l) === 'ended' && heard(l))
     const between = report.lines.filter((l): l is Rel => isWar(l) && l.a !== me() && l.b !== me() && heard(l))
     const raidNews = report.lines.filter(l => (l.kind === 'spirit' || l.kind === 'spirit-rival') && (l.effects?.length ?? 0) > 0 && heard(l))
+    // 머리 소식 — 무너진 나라 · 도읍 · 고을의 바뀜 가운데 첫째가 맨 위 큰 칸이다. 그 고을의 줄은 작은 칸에 또 적지 않는다 (headline.ts)
+    const heads = headlines(r, fallen(before, r), landChanges(before, r)), head = heads[0]
     const lines = report.lines
       // 지도 연출에서 이미 보인 줄(걸어서 닿음 · 거둔 것 · 새 군사 …)은 다시 적지 않는다 — 보고판은 짧게, 답할 것과 싸움 카드는 그대로
-      .filter((l, i) => (l.kind !== 'malgal-result' || !landSeen.has(malgalResultKey(report!.season, l.node))) && !raidNews.includes(l) && !saidBig.has(l) && !ended.includes(l as Rel) && cards[i] === '' && heard(l) && !onUs.includes(l as Rel) && !between.includes(l as Rel) && !(l.kind !== 'battle' && tpShown.has(l)))
+      .filter((l, i) => (l.kind !== 'malgal-result' || !landSeen.has(malgalResultKey(report!.season, l.node))) && !raidNews.includes(l) && !saidBig.has(l) && !ended.includes(l as Rel) && cards[i] === '' && heard(l) && !onUs.includes(l as Rel) && !between.includes(l as Rel) && !(l.kind !== 'battle' && tpShown.has(l)) && !(head?.kind === 'land' && l.kind === 'take' && l.node === head.land.node))
       .map((l) => ({ l, x: reportText(before!, r, l, me()) })) // 영어 화면의 회유·등용·고을지기 줄 (i18n/story-en.ts · 한국어는 null)
       .filter((y): y is { l: ReportLine; x: string } => y.x !== null)
-    // 차례 — 나라가 무너졌으면 그것부터, 그다음 싸움 카드, 그다음 소식이 한 줄씩 올라와 쌓인다
+    // 차례 — 머리 소식부터, 그다음 싸움 카드, 그다음 소식이 한 줄씩 올라와 쌓인다
     // (형: "한번에 왕창 텍스트 똭 놓지말고 하나씩 올라와서 쌓이게 · 너무빠르게말고 · 한번탭하면 바로 다나오게")
     let t = 0
     // 이번 계절 정할 것(사건 카드 · 사신의 청) — 아직 안 골랐으면 소식보다 먼저 화면 가득, 다 골라야 소식이 열린다
@@ -7591,7 +7603,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const bigs = told.filter((x) => !landSeen.has(x.key))
     if (bigs.length > 0) return bigCardHtml(r, bigs[0]!, bigs.length - 1)
     // 달 시계의 조용한 달 — 빈 보고 판을 띄우지 않고 지도 위 한 줄로 (FOCUS (I) 초반은 빨리 넘어가야 · 한 계절에 세 번 누르는데 빈 판을 세 번 닫게 하지 않는다)
-    if (monthly(r) && decide === '' && cards.every((c) => c === '') && raidNews.length === 0 && onUs.length === 0 && ended.length === 0 && between.length === 0 && lines.length === 0 && fallen(before, r).length === 0 && sceneOf(before, r, report, saidBig) === '') {
+    if (monthly(r) && decide === '' && cards.every((c) => c === '') && raidNews.length === 0 && onUs.length === 0 && ended.length === 0 && between.length === 0 && lines.length === 0 && head === undefined && sceneOf(before, r, report, saidBig) === '') {
       showReport = false
       // 지도에서 다 보여 준 달이면 「조용한 달」이라 하지 않는다 — 그냥 지도로
       const line = skipNote !== '' ? esc(skipNote) : tr('rep.quietMonth')
@@ -7599,6 +7611,16 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       return ''
     }
     let h = `<div class="mcard repw" data-act="rep-fast"><div class="mt">${icon(SEASON_ICON[season], 'sic')}<b>${esc(seasonLabel(r))}</b><span>${esc(skipNote !== '' ? skipNote : SEASON_LINE[season])}</span></div>${tallyHtml(before, r, t)}`
+    // 정한 것 · 전쟁 카드보다 위 — 도읍이 떨어진 달에 그 소식이 접힌 자리로 밀렸다 (비평 12-27). 무너진 나라가 더 있으면 바로 밑에 띠로
+    if (head !== undefined) {
+      h += headTile(r, head, t)
+      t += head.kind === 'fell' ? FALL_S : LINE_S
+    }
+    for (const x of heads.slice(1)) {
+      if (x.kind !== 'fell') continue
+      h += fallCard(r, x.nation, t)
+      t += FALL_S
+    }
     if (raidNews.length > 0) {
       h += '<div class="lines raid-news">'
       for (const l of raidNews) {
@@ -7614,10 +7636,6 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }
     for (const l of ended) {
       h += endCard(r, l, t)
-      t += FALL_S
-    }
-    for (const f of fallen(before, r)) {
-      h += fallCard(r, f, t)
       t += FALL_S
     }
     for (const l of between) {
@@ -7636,7 +7654,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         t += battleCardSeconds(c)
       }
     } else {
-      const sc = sceneOf(before, r, report, saidBig)
+      const sc = head !== undefined ? '' : sceneOf(before, r, report, saidBig) // 큰 그림은 한 달에 하나 — 머리 소식이 있으면 그것
       if (sc !== '') {
         h += `<div class="rmid${gains !== '' ? ' two' : ''}">${gains}<div class="rv" style="--t:${t}s">${sc}</div></div>`
         t += LINE_S
@@ -7703,7 +7721,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const cue = monthCue({
       lines: rep.lines.filter((l) => !repTold.has(l)), me: me(), battle: box.querySelector('.bkcard') !== null,
       scene: /event\/([\w-]+)\.jpg/.exec(box.querySelector<HTMLImageElement>('.scene img.ev')?.getAttribute('src') ?? '')?.[1],
-      fell: down.length === 0 ? undefined : down.some((f) => r.nodes[r.factions[f]?.capital ?? '']?.owner === me()) ? 'us' : 'other',
+      fell: down.length === 0 ? undefined : down.some((f) => tookFrom(landChanges(b, r), f)) ? 'us' : 'other',
     })
     if (cue !== null) ding(snd(cue.slot), cue.vol, 1, 0, base + R.repCueAt)
     tallyRoll(box, base)
@@ -7734,7 +7752,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   function newsTiles(r: Realm, lines: ReadonlyArray<{ l: ReportLine; x: string }>, t0: number): string {
     const shown = (l: ReportLine): boolean => (l.kind === 'grow' && r.heroes[l.hero]?.faction === me()) || l.kind === 'harvest' && l.faction === me()
     const rank = new Map(LOG_GROUPS.map(([g], i) => [g, i]))
-    const rows = lines.filter((y) => !shown(y.l)).sort((a, b) => (rank.get(logGroup(a.l)) ?? 9) - (rank.get(logGroup(b.l)) ?? 9))
+    // 땅의 바뀜이 먼저, 도읍이 그 가운데 먼저 (머리 소식에 다 못 선 것)
+    const at = (l: ReportLine): number => (l.kind === 'take' ? (isCapital(r, l.node) ? -2 : -1) : rank.get(logGroup(l)) ?? 9)
+    const rows = lines.filter((y) => !shown(y.l)).sort((a, b) => at(a.l) - at(b.l))
     const named = (l: ReportLine): boolean => { const ns = lineNations(r, l); return ns.length === 0 || ns.includes(me()) }
     const ours = rows.filter((y) => named(y.l)), theirs = rows.filter((y) => !named(y.l))
     const grid = (ys: typeof ours, t: number, step: number): string => `<div class="rtiles">${ys.map((y, i) => reportRow(r, y.l, y.x, t + i * step)).join('')}</div>`
@@ -7825,8 +7845,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
 
   /** 이번 계절에 무너진 나라 — 지난 판엔 땅이 있었는데 이제 없다. 우리가 아는 나라만 */
   /** 이번 계절 우리가 쥔 고을(남의 땅이던 곳) · 잃은 고을 — 고을 id 순 */
-  function landChanges(b: Realm, a: Realm): Array<{ key: string; node: string; won: boolean; other: string | null }> {
-    const out: Array<{ key: string; node: string; won: boolean; other: string | null }> = []
+  function landChanges(b: Realm, a: Realm): LandChange[] {
+    const out: LandChange[] = []
     for (const id of Object.keys(a.nodes).sort()) {
       const n = a.nodes[id]!
       if (n.kind === 'sodo') continue
@@ -7959,15 +7979,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }
 
   /** 땅의 바뀜 — 어디 · 누구에게서/누구에게 */
-  function landBig(r: Realm, x: { key: string; node: string; won: boolean; other: string | null }): Big {
+  function landBig(r: Realm, x: LandChange): Big {
     const n = r.nodes[x.node]!
-    const isCap = Object.values(r.factions).some((f) => f.capital === x.node) || n.kind === 'capital'
-    const kind = isCap ? tr('rp.capital') : NODE_KIND_NAME[n.kind]
+    const kind = isCapital(r, x.node) ? tr('rp.capital') : NODE_KIND_NAME[n.kind]
     const who = x.other !== null ? (r.factions[x.other]?.name ?? '') : ''
     return {
       key: x.key, good: x.won, art: x.won ? 'event-take-town' : 'event-invade-raid', flags: emblem(x.won ? me() : x.other, 'fem'),
-      title: x.won ? tr('rp.took', { name: before?.nodes[x.node]?.name ?? n.name }) // 차지한 순간의 이름 (빼앗은 도읍은 곧 「옛터」가 된다)
-        : tr('rp.lostTown', { name: n.name }),
+      title: tr(x.won ? 'rp.took' : 'rp.lostTown', { name: before?.nodes[x.node]?.name ?? n.name }), // 주인이 바뀐 순간의 이름 (빼앗은 도읍도 빼앗긴 도읍도 곧 「옛터」가 된다)
       sub: x.won ? (who !== '' ? tr('rp.wasOf', { who, kind }) : '') : (who !== '' ? tr('rp.heldBy', { who }) : tr('rp.leftUs')),
       small: tr('rp.kindHH', { kind, n: Math.floor(n.hh).toLocaleString('ko-KR') }),
       sfx: x.won ? snd('horn_victory') : snd('bad_big'),
@@ -8129,14 +8147,29 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }
 
   /** 나라가 무너졌다 — 깃발 · 군주 · 누가 도읍을 쥐었나 (형: "나라가 멸망하면 멸망한거 띄워줘야 할듯") */
-  function fallCard(r: Realm, f: string, t: number): string {
+  function fallWords(r: Realm, f: string): { lord: Hero | undefined; title: string; sub: string; ours: boolean } {
     const name = r.factions[f]?.name ?? ''
     const cap = r.factions[f]?.capital
     const by = cap !== undefined ? r.nodes[cap]?.owner ?? null : null
     const lord = r.heroes[r.factions[f]?.ruler ?? rulerId(f)]
-    const byLine = by === me() ? tr('fl.me') : by !== null ? tr('fl.by', { name: r.factions[by]?.name ?? '' }) : tr('fl.scattered')
+    // 도읍은 예전에 우리가 쥐었어도 마지막 고을은 남이 쥐었을 수 있다 — 이번 달 우리가 그 땅을 쥐었을 때만 우리가 쥐었다고 한다
+    const ours = before !== null && tookFrom(landChanges(before, r), f)
+    const byLine = ours ? tr('fl.me') : by !== null && by !== me() ? tr('fl.by', { name: r.factions[by]?.name ?? '' }) : tr('fl.scattered')
     const fate = lord === undefined ? '' : lord.status === 'captive' ? tr('fl.captive', { name: lord.name }) : lord.status === 'dead' ? tr('fl.dead', { name: lord.name }) : tr('fl.fled', { name: lord.name })
-    return `<div class="fall rv" style="--t:${t}s">${bust(lord, 'flord')}<div><b>${emblem(f, 'fem')}<span>${tr('fl.fell', { name: esc(name) })}</span></b><span>${tx(byLine + fate)}</span></div></div>`
+    return { lord, title: tr('fl.fell', { name }), sub: byLine + fate, ours }
+  }
+  function fallCard(r: Realm, f: string, t: number): string {
+    const w = fallWords(r, f)
+    return `<div class="fall rv" style="--t:${t}s">${bust(w.lord, 'flord')}<div><b>${emblem(f, 'fem')}<span>${esc(w.title)}</span></b><span>${tx(w.sub)}</span></div></div>`
+  }
+
+  /** 소식판 맨 위 큰 칸 — 그림 · 깃발 · 무슨 일 · 한 줄 (headline.ts). 말과 그림은 땅의 큰 장(landBig) · 무너진 나라 띠와 같다 */
+  function headTile(r: Realm, x: Headline, t: number): string {
+    const tile = (art: string, good: boolean, face: string, flag: string, title: string, sub: string): string =>
+      `<div class="scene rhead${good ? '' : ' rhlost'} rv" style="--t:${t}s"><img class="ev" src="${ART}event/${art}.jpg" alt="">${face}<div class="brag"><b>${flag}<span>${esc(title)}</span></b>${sub !== '' ? `<small>${tx(sub)}</small>` : ''}</div></div>`
+    if (x.kind === 'land') { const b = landBig(r, x.land); return tile(b.art, b.good, '', b.flags, b.title, b.sub) }
+    const w = fallWords(r, x.nation)
+    return tile(w.ours ? 'event-take-town' : 'event-invade-raid', w.ours, bust(w.lord, 'who'), emblem(x.nation, 'fem'), w.title, w.sub)
   }
 
   /**
@@ -8886,8 +8919,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }
 
   /**
-   * 적이 온다 예고 (realm/warn.ts · threatwarn.ts · FIRST-HOUR-20261122 TOP 1) — 이번 달 끝에 우리 고을을 칠 적 하나를 지도 위에.
-   * 저들 군사(범위) · 지킬 가망(범위 %) · 답 하나(이번 달 안에 닿는 우리 군대 보내기, 없으면 그 고을 보기). 같은 달 같은 것은 한 번 · 저절로 걷히고 누르면 걷힌다
+   * 적이 온다 예고 (realm/warn.ts · threatwarn.ts · FIRST-HOUR-20261122 TOP 1) — 우리 고을을 곧 칠 적 하나를 지도 위에.
+   * 저들 군사(범위) · 닿는 달 · 지킬 가망(범위 %) · 답 하나(그보다 늦지 않게 닿는 우리 군대 보내기, 없으면 그 고을 보기). 같은 달 같은 것은 한 번 · 저절로 걷히고 누르면 걷힌다
    */
   const threatShown = new Set<string>()
   let threatTimer = 0
@@ -8902,7 +8935,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (root.classList.contains('modal-open') || root.classList.contains('tply-on') || root.querySelector('.cere, .ascfx, .gnpop, .wr, .stov, .dpov, .townov, .fhint') !== null) { threatTimer = window.setTimeout(threatCheck, P.realm.firstHintDelayMs); return }
     const vis = visibleNodes(r, me())
     const busy = new Set(ordersNow().flatMap((o) => ('army' in o && typeof o.army === 'string' ? [o.army] : [])))
-    const key = (x: { to: string; foe: string }): string => `${r.seed}|${r.season}|${x.to}|${x.foe}`
+    const key = (x: { to: string; foe: string; turns: number }): string => `${r.seed}|${r.season}|${x.to}|${x.foe}|${x.turns}`
     const th = threatsTo(r, me(), (n) => vis.has(n), (a) => busy.has(a)).find((x) => !threatShown.has(key(x)))
     if (th === undefined) return
     threatShown.add(key(th))
@@ -8914,6 +8947,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       face: (id) => { const a = r.armies[id]; return a?.hero != null ? bust(r.heroes[a.hero], 'face') : '' },
       nodeName: (id) => r.nodes[id]?.name ?? '', foeName: (f) => r.factions[f]?.name ?? '',
       armyName: (id) => { const a = r.armies[id]; return a !== undefined ? armyName(r, a) : '' },
+      when: (n) => dateLabel(r, r.season + n),
     })
     // 카드 어디를 눌러도 걷힌다 — 단추는 앱의 눌림 처리(data-act)가 그 일을 하고 나서
     el.addEventListener('click', () => window.setTimeout(() => threatClose(el), 0))
@@ -9460,7 +9494,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const vis = visibleNodes(r, me())
     const out = new Set<string>()
     for (const a of seenMarches(r, me())) if (a.march !== null && a.lent?.to !== me() && r.nodes[a.march.to]?.owner === me()) out.add(a.march.to)
-    for (const a of Object.values(r.armies)) if (a.faction !== me() && a.strike !== undefined && strikeLive(r, a) && r.nodes[a.strike.node]?.owner === me() && vis.has(a.at)) out.add(a.strike.node)
+    for (const a of Object.values(r.armies)) if (a.faction !== me() && a.strike !== undefined && strikeTurns(r, a) !== null && r.nodes[a.strike.node]?.owner === me() && vis.has(a.at)) out.add(a.strike.node)
     return out
   }
   /** 지도는 이미 새 판으로 그려졌다 — 그 위에서 지난 한 달을 펼치고, 끝나면 보고판 (판은 읽기만) */

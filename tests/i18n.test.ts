@@ -5,7 +5,7 @@ import { ko } from '../src/i18n/ko.ts'
 import { en, PENDING_EN } from '../src/i18n/en.ts'
 import { forceLang, forcePointer, pickLang, t, tIn, tRaw } from '../src/i18n/index.ts'
 import { clickWords } from '../src/i18n/pointer.ts'
-import { seasonLabel, turnsLabel, turnWord } from '../src/realm/data/prose.ts'
+import { dateLabel, seasonLabel, turnsLabel, turnWord } from '../src/realm/data/prose.ts'
 import type { Clocked } from '../src/realm/calendar.ts'
 import { chapterTag } from '../src/realm/data/campaign.ts'
 import { TUT_STEPS, tutBandHtml, tutCss } from '../src/ui/realm/tutorial.ts'
@@ -123,6 +123,10 @@ describe('껍데기: 날짜 · 탭 · 배우는 판 · 처음 알림', () => {
   it('영어로는 갈아입는다', () => {
     forceLang('en')
     assert.equal(seasonLabel(old), 'Year 2, Summer')
+    // 1월에 새해 — 「Year 2, Month 12」 다음
+    assert.equal(seasonLabel({ season: 21, clock: 'month' }), 'Year 2, Month 12 · Winter')
+    assert.equal(seasonLabel({ season: 22, clock: 'month' }), 'Year 3, Month 1 · Winter')
+    assert.equal(dateLabel({ season: 22, clock: 'month' }), 'Y3 M1')
     assert.equal(turnsLabel(old, 1), '1 season')
     assert.equal(turnsLabel(old, 3), '3 seasons')
     assert.equal(chapterTag(2), 'Ch. 2')

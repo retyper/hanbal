@@ -2,7 +2,7 @@
  * 첫 진짜 판의 첫 위협 (docs/realm/FIRST-HOUR-20261122.md TOP 1)
  *  - 새내기 유예: 1장·1:1 판의 첫 해엔 우리가 새로 연 마을에 우리 군대가 없으면 남의 나라가 치지 않는다 (먼 길로 오던 군대는 돌아선다)
  *  - 처음부터 쥔 고을 · 군대가 선 고을 · 첫 해 뒤 · 유예가 긴 판은 예전대로
- *  - 적이 온다 예고: 이번 달 끝에 칠 적 · 저들 군사 범위가 참값을 품는다 · 지킬 가망은 판정과 같은 셈 · 답(보내기) · 결정론
+ *  - 적이 온다 예고: 곧 칠 적 · 닿는 달은 군대가 정말 걷는 달 · 저들 군사 범위가 참값을 품는다 · 지킬 가망은 판정과 같은 셈 · 답(보내기) · 결정론
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
@@ -12,7 +12,10 @@ import { freshSpared } from '../../src/realm/grace.ts'
 import { regionNations, startRegion } from '../../src/realm/data/regions/index.ts'
 import { advance, forceOf, frontOdds } from '../../src/realm/season.ts'
 import { headcount } from '../../src/realm/battle.ts'
+import { dateLabel } from '../../src/realm/data/prose.ts'
+import { pairKey } from '../../src/realm/diplomacy.ts'
 import { threatsTo } from '../../src/realm/warn.ts'
+import { threatHtml } from '../../src/ui/realm/threatwarn.ts'
 import { P } from '../../src/tune/params.ts'
 import type { Realm } from '../../src/realm/types.ts'
 
@@ -85,10 +88,10 @@ describe('새내기 유예 — 첫 해엔 새로 연 빈 마을을 치지 않는
 })
 
 describe('적이 온다 예고 (realm/warn.ts)', () => {
-  /** 마한 군대가 한내 들(첫 해가 지난 우리 새 마을) 앞에서 이번 달 끝에 치려고 모였다 */
-  function poised(): Realm {
+  /** 마한 군대가 한내 들(첫 해가 지난 우리 새 마을) 앞에서 이번 달에 떠나려고 모였다 (15 = 2년 6월) */
+  function poised(season = 15): Realm {
     const r = mahanWithNewVillage()
-    r.season = 15
+    r.season = season
     const foe = r.armies['a-mh-front']!
     foe.strike = { node: 'mh-handeul', edge: 'h06', at: r.season, ambush: false }
     return r
@@ -120,6 +123,55 @@ describe('적이 온다 예고 (realm/warn.ts)', () => {
     assert.deepEqual(threatsTo(r, 'baekje', () => true), threatsTo(r, 'baekje', () => true))
     // 그 군대가 이번 달 다른 명령을 받았으면 답으로 내지 않는다
     assert.ok(threatsTo(r, 'baekje', () => true, (id) => id === a.id).every((x) => x.send?.army !== a.id))
+  })
+
+  it('닿는 달 — 6월에 떠나면 다음 달, 장마(7월)에 떠나면 두 달 뒤 · 그 달에 정말 싸움이 난다 (비평 12-27: 「다음 달」이 두 달 갔다)', () => {
+    for (const [season, turns, date] of [[15, 1, '2년 7월'], [16, 2, '2년 9월']] as const) {
+      const r = poised(season)
+      const th = threatsTo(r, 'baekje', () => true)[0]!
+      assert.equal(th.turns, turns, `${dateLabel(r)}의 채비`)
+      const card = threatHtml(th, {
+        esc: (s) => s, emblem: () => '', face: () => '', armyName: (id) => id, when: (n) => dateLabel(r, r.season + n),
+        nodeName: (id) => r.nodes[id]!.name, foeName: (f) => r.factions[f]!.name,
+      })
+      assert.ok(card.includes(`빠르면 ${date}`), card)
+      assert.ok(card.includes('노립니다') && !card.includes('다음 달'), '친다고 못 박지 않는다')
+      // 그대로 넘기면 그 달의 보고에 싸움이 있다 — 그 앞 달에는 없다
+      let now = r
+      for (let k = 1; k <= turns; k++) {
+        const { next, report } = advance(now, aiOrders(now))
+        assert.equal(report.lines.some((l) => l.kind === 'battle' && l.node === 'mh-handeul'), k === turns, `${dateLabel(next)}의 보고`)
+        // 길 위에 있는 동안의 예고도 같은 달을 말한다
+        if (k < turns) assert.equal(threatsTo(next, 'baekje', () => true).find((x) => x.to === 'mh-handeul')!.turns, turns - k)
+        now = next
+      }
+    }
+  })
+
+  it('장마에는 우리도 두 달 걸리지만 그 적보다 늦지 않으면 「보내기」를 낸다', () => {
+    const r = poised(16)
+    const a = Object.values(r.armies).find((x) => x.faction === 'baekje')!
+    a.at = 'mh-namhan'
+    a.march = null
+    assert.equal(threatsTo(r, 'baekje', () => true)[0]!.send?.army, a.id)
+  })
+
+  it('치지 않을 행군은 알리지 않는다 — 도우러 오는 동맹 · 떠날 때와 주인이 바뀌어 돌아설 군대', () => {
+    const r = mahanWithNewVillage()
+    r.season = 15
+    const foe = r.armies['a-mh-front']!
+    foe.march = { from: 'mh-jinwi', to: 'mh-handeul', edge: 'h06', left: 1, ambush: false, aim: 'baekje' }
+    const seen = (): number => threatsTo(r, 'baekje', () => true).length
+    const rel = (state: 'ally' | 'neutral' | 'war'): void => { r.relations = { ...r.relations, [pairKey('mokji', 'baekje')]: { state, until: null } } }
+    rel('neutral')
+    assert.equal(seen(), 1, '우리를 보고 떠난 군대')
+    rel('ally')
+    assert.equal(seen(), 0, '동맹')
+    foe.march = { ...foe.march, aim: null } // 빈 마을일 때 떠났다
+    rel('neutral')
+    assert.equal(seen(), 0, '들어가지 않고 돌아선다')
+    rel('war')
+    assert.equal(seen(), 1, '전쟁 중이면 그대로 친다')
   })
 
   it('보이지 않는 곳에 모인 적은 알리지 않는다 · 배우는 판·끝난 판엔 없다', () => {

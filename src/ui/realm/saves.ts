@@ -166,7 +166,9 @@ export function readIndex(kv: KV): SaveMeta[] {
     if (!isObj(m) || typeof m['n'] !== 'number' || !Number.isInteger(m['n']) || m['n'] < 0 || out.some((x) => x.n === m['n'])) continue
     out.push({
       n: m['n'], label: String(m['label'] ?? ''), nation: String(m['nation'] ?? ''), name: String(m['name'] ?? ''),
-      region: String(m['region'] ?? ''), season: typeof m['season'] === 'number' ? m['season'] : 0, savedAt: String(m['savedAt'] ?? ''),
+      region: String(m['region'] ?? ''), season: typeof m['season'] === 'number' ? m['season'] : 0,
+      ...(m['clock'] === 'month' ? { clock: 'month' as const } : {}), // 빠지면 저장 칸의 날짜가 옛 계절 시계로 적힌다 (「3년 1월」이 「6년 가을」로)
+      savedAt: String(m['savedAt'] ?? ''),
     })
   }
   return out.sort((a, b) => a.n - b.n)

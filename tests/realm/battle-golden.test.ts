@@ -22,16 +22,19 @@ import { GOLDEN_N, POLICIES, goldenA, goldenB, RUNS, RUNS_MONTH } from './battle
 // 12-27 아침 B·C 의 mahan 2: 망한 나라와 지금 싸우는 나라가 선물·꾸러 옴·망명자 카드의 주인공이 되던 것을 막아(events.pickKnown · FROM_PEACE) 그 판에서 뜨는 카드가 달라졌다 — 전쟁 거르기를 끄면 둘 다 옛 값과 같다
 // 12-27 아침 B 의 mahan 2 · jumong 1, C 의 mahan 2: 미리 보기(planned — 화면과 AI 가 달마다 여러 번)가 답 안 한 사건 카드를 기본 답으로 치르며 진짜 판의 이웃 호감을 바꾸던 것을 막았다.
 //   PLAN_SHARED 에 relations 를 되돌리고 카드 비우기를 빼면 아홉 다 옛 값과 같다. A · tutorial · C jumong 1 은 그대로 (차지한 뒤 고르기의 차례 바꿈은 이 판들에 없어 값에 안 걸린다)
+// 12-27 B 의 jumong 1: 새로 뽑은 군사가 그 고을에 머무는 가장 큰 군대에 드는 것(season.draftInto · 전에는 이름 차례로 첫 군대) 때문에 다시 구웠다 — 그 고르기를 옛것으로 돌리면 아홉 다 옛 값과 같다. 싸움 수와 나머지 여덟은 그대로
+// 12-27 낮 B·C 의 mahan 2 · jumong 1: 사건 카드가 판의 실제와 맞는 이·고을·나라에게만 오게 고쳤다(events.cardFits · 연정 값 두 번 치르던 것 · 마한과 싸우는 사이의 글 · 북과 뿔나팔을 가지러 갈 이).
+//   달마다 카드를 펴는 줄(season 의 stepCards)을 끄면 고치기 전후 아홉 다 같다. 싸움 수는 그대로
 const GOLDEN: Record<string, string> = {
   'A auto': '459e7134 oc[draw:31,lose:56,rout:109,routed:38,win:66] ew[captured:69,draw:31,morale:69,retreat:3,share:116,withdraw:12]',
   'A good': '2b74986 oc[draw:23,lose:28,rout:179,routed:27,win:43] ew[captured:89,draw:23,morale:122,share:50,withdraw:16]',
   'A still': 'c6eeb3a1 oc[draw:41,lose:57,rout:97,routed:28,win:77] ew[captured:13,draw:41,morale:108,share:128,withdraw:10]',
   'B tutorial 1': '9e8a63b9 dfb1ee6 ours:2',
-  'B mahan 2': 'a2ebc4c2 54880386 ours:19',
-  'B jumong 1': 'c64a492d d97b3189 ours:7',
+  'B mahan 2': '8e2d89b3 bb72f7d3 ours:19',
+  'B jumong 1': '3c6d5f4b 7793aa9c ours:7',
   'C tutorial 1': '925b975d f9876372 ours:2',
-  'C mahan 2': 'e87407b4 f0db1bff ours:3',
-  'C jumong 1': 'a8667b15 242c3b09 ours:4',
+  'C mahan 2': 'ceb62078 586f1085 ours:3',
+  'C jumong 1': 'a8667b15 ddf3d1d3 ours:4',
 }
 
 for (const p of POLICIES) {

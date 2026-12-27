@@ -9,6 +9,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
+import { seasonOf } from '../../src/realm/calendar.ts'
 import { advance } from '../../src/realm/season.ts'
 import { realmScale } from '../../src/realm/scale.ts'
 import { workMulAt } from '../../src/realm/works.ts'
@@ -241,6 +242,20 @@ describe('대신 뽑기', () => {
     assert.equal(autoDraftOn(r, 'us'), true)
     r = advance(r, [seat('general', null)]).next
     assert.equal(r.factions['us']!.autoDraft, undefined)
+  })
+
+  it('대신 뽑은 군사도 그 고을에 머무는 가장 큰 군대로 든다 (비평 12-27)', () => {
+    let r = raise(big(), 2)
+    r = advance(r, [seat('general', 'us-1')]).next
+    r = advance(r, [{ kind: 'autoDraft', faction: 'us', on: true }]).next
+    while (seasonOf(r) === 'spring') r = advance(r, []).next
+    const at = r.factions['us']!.capital
+    const main = Object.values(r.armies).filter((a) => a.faction === 'us' && a.at === at && a.march === null)
+    assert.equal(main.length, 1, '도읍에 군대 하나')
+    r.armies['a-aa'] = { id: 'a-aa', faction: 'us', hero: null, mix: { spear: 3 }, equip: 'bronze', morale: 1, at, march: null }
+    const into = (orders: Order[]): string[] => [...new Set(advance(r, orders).report.lines.flatMap((l) => (l.kind === 'draft' && l.faction === 'us' && l.node === at ? [l.army] : [])))]
+    assert.deepEqual(into([]), [main[0]!.id])
+    assert.deepEqual(into([{ kind: 'march', army: main[0]!.id, edge: 'e01', ambush: false }]), ['a-aa'])
   })
 
   it('켜 두면 계절마다 징병한다 (봄은 쉰다) · 끄면 안 한다', () => {

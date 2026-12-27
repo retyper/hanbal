@@ -149,6 +149,35 @@ describe('징병 · 해산', () => {
     assert.equal(fresh.equip, r.factions['us']!.equip)
   })
 
+  it('뽑은 군사는 그 고을에 머무는 가장 큰 제 군대에 든다: 떠날 군대 · 빌려준 군대는 비킨다 (비평 12-27)', () => {
+    const at = 'our-cap'
+    /** 뽑은 사람이 든 군대 — 도읍에 큰 군대(a-us)와 이름이 앞서는 작은 무리(a-aa)가 함께 쉰다 */
+    const into = (orders: readonly Order[], fix: (r: Realm) => void = () => {}): string => {
+      const r = planned(byeonhanMini(1), [])
+      r.armies['a-aa'] = { id: 'a-aa', faction: 'us', hero: null, mix: { spear: 3 }, equip: 'bronze', morale: 1, at, march: null }
+      fix(r)
+      const before = Object.values(r.armies).filter((a) => a.faction === 'us').length
+      const all: Order[] = [...orders, { kind: 'draft', faction: 'us', node: at, unit: 'spear', n: 12 }]
+      const { next, report } = advance(r, all)
+      const l = report.lines.find((x): x is Extract<ReportLine, { kind: 'draft' }> => x.kind === 'draft' && x.faction === 'us')
+      assert.ok(l !== undefined)
+      // 미리 해 본 판(화면의 다음 달 군량 예보)도 같은 군대에 넣는다
+      const grew = Object.values(planned(r, all).armies).filter((a) => a.faction === 'us' && (a.mix.spear ?? 0) - (r.armies[a.id]?.mix.spear ?? 0) === 12)
+      assert.deepEqual(grew.map((a) => a.id), [l.army])
+      return Object.values(next.armies).filter((a) => a.faction === 'us').length > before ? 'new' : l.army
+    }
+    const go = (army: string): Order => ({ kind: 'march', army, edge: 'e01', ambush: false })
+    assert.equal(into([]), 'a-us', '이름이 앞서도 작은 무리로 들지 않는다')
+    assert.equal(into([go('a-us')]), 'a-aa', '이번 달 떠나는 군대는 비킨다')
+    assert.equal(into([{ kind: 'goal', army: 'a-us', node: 'our-east' }]), 'a-aa', '먼 곳으로 떠나는 군대도')
+    assert.equal(into([], (r) => { r.armies['a-us']!.goal = 'our-east' }), 'a-aa', '먼 곳으로 가던 군대도')
+    assert.equal(into([{ kind: 'goal', army: 'a-us', node: null }], (r) => { r.armies['a-us']!.goal = 'our-east' }), 'a-us', '가기를 거두면 머문다')
+    assert.equal(into([], (r) => { r.armies['a-us']!.lent = { to: 'guya', node: at, until: 99 } }), 'a-aa', '빌려준 군대에는 들지 않는다')
+    // 머무는 군대가 없으면 떠날 군대에 든다 (손으로 뽑아 함께 보내던 그대로) · 아무도 없으면 새 군대
+    assert.equal(into([go('a-us')], (r) => { delete r.armies['a-aa'] }), 'a-us')
+    assert.equal(into([], (r) => { delete r.armies['a-aa']; r.armies['a-us']!.at = 'our-east' }), 'new')
+  })
+
   it('한도를 넘거나 남의 땅·소도·없는 병종이면 아무 일도 없다', () => {
     const r = byeonhanMini(1)
     const lim = draftLimit(r, 'us', 'our-cap')

@@ -9,7 +9,7 @@ import { P } from '../../tune/params.ts'
 import type { Equip, Outcome, UnitKind } from '../battle.ts'
 import type { Art, Ask, BuildWhat, Deed, Cmd, DiscoverHow, EdgeKind, Good, Grp, PlotOp, EnvoyAsk, NodeKind, TrapWhat, Realm, Relation, ReportLine, RoundLog, RoundOrder, SeasonOfYear, Tag, Why } from '../types.ts'
 import { groupOf } from '../tactics.ts'
-import { monthly, monthOf, seasonOf, seasons, yearOf, type ClockKind, type Clocked } from '../calendar.ts'
+import { monthly, monthOf, seasonOf, seasons, shownYear, yearOf, type ClockKind, type Clocked } from '../calendar.ts'
 import type { ConcealWhy } from '../season.ts'
 import { lang, t } from '../../i18n/index.ts'
 import { nameTable, nameTable2, tnFrom } from '../../i18n/names.ts'
@@ -94,13 +94,13 @@ export const BLOCKED_LINE = {
 /** 그 턴의 이름 — 옛 판 0 = "1년 봄" · 달 시계 0 = "1년 3월 · 봄" (calendar.ts) */
 export function seasonLabel(c: Clocked, turn: number = c.season): string {
   const s = t(`season.${seasonOf(c, turn)}`)
-  const y = yearOf(c, turn) + 1
+  const y = shownYear(c, turn)
   return monthly(c) ? t('date.monthSeason', { y, m: monthOf(c, turn), s }) : t('date.seasonOnly', { y, s })
 }
 
 /** 위 띠의 날짜 — 달 시계는 「1년 3월」 (철은 곁의 그림이 말한다 · 형 11-01) · 옛 판은 seasonLabel 그대로 */
 export function dateLabel(c: Clocked, turn: number = c.season): string {
-  return monthly(c) ? t('date.month', { y: yearOf(c, turn) + 1, m: monthOf(c, turn) }) : seasonLabel(c, turn)
+  return monthly(c) ? t('date.month', { y: shownYear(c, turn), m: monthOf(c, turn) }) : seasonLabel(c, turn)
 }
 
 /** 턴 단위 이름 — 옛 판 「계절」 · 달 시계 「달」 */
@@ -332,8 +332,8 @@ function customText(line: Extract<ReportLine, { kind: 'custom' }>, viewer: strin
   const m = line.m ?? 0
   switch (line.id) {
     case 'yeoseotmaeul':
-      if (ours) return `여섯 마을에 물었다. ${josa(o, '과', '와')} 싸우기로 뜻을 모았다. 군대는 다음 ${turnWord(c)}에 떠난다.`
-      if (line.other === viewer) return `${josa(f, '이', '가')} 여섯 마을에 묻고 우리와 싸우기로 했다. 다음 ${turnWord(c)}에 쳐들어온다.`
+      if (ours) return `여섯 마을에 물었다. ${josa(o, '과', '와')} 싸우기로 뜻을 모았다. 다음 ${turnWord(c)}부터 군대를 보낼 수 있다.` // 출정 명령은 달마다 비운다 — 그냥 넘기면 군대는 제자리다
+      if (line.other === viewer) return `${josa(f, '이', '가')} 여섯 마을에 묻고 우리와 싸우기로 했다.` // 언제 오는지는 예고(warn.ts)가 말한다 — 남의 나라는 달마다 출정을 정하지 않고 한 달 모이기까지 해서 「다음 달」에는 오지 않는다 (검수 12-27)
       return `소문. ${josa(f, '이', '가')} 여섯 마을에 묻고 ${josa(o, '과', '와')} 싸우기로 했다.`
     case 'judge':
       if (ours) return `수로왕의 판결: ${o}의 판결로 ${josa(w, '과', '와')} 싸움을 멈췄다. 판결 값으로 곡식 ${n}섬을 바쳤다.`
@@ -404,6 +404,8 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
   const nameArmy = (id: string): string => (before.armies[id] !== undefined ? armyName(before, id) : armyName(after, id))
   const fname = (id: string): string => rn(after.factions[id]?.name ?? '?')
   const node = (id: string): string => nodeName(after, id)
+  /** 주인이 바뀌던 때의 이름 — 빼앗긴 도읍은 그 달에 「옛터」가 된다 (season.ruinName). 소식판의 큰 칸 · 싸움 카드와 같은 이름으로 (검수 12-27) */
+  const was = (id: string): string => nodeName(before.nodes[id] !== undefined ? before : after, id)
   switch (line.kind) {
     case 'scout':
       if (line.faction !== viewer) return null
@@ -458,7 +460,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     case 'take':
       // 남이 먼 빈 땅을 차지한 것은 우리 땅에 맞닿은 곳만 (loop-lens 11-01 · 위 settle 과 같다)
       if (line.faction !== viewer && !Object.values(after.edges).some((e) => (e.a === line.node && after.nodes[e.b]?.owner === viewer) || (e.b === line.node && after.nodes[e.a]?.owner === viewer))) return null
-      return `${josa(fname(line.faction), '이', '가')} ${josa(node(line.node), '을', '를')} 차지했다.`
+      return `${josa(fname(line.faction), '이', '가')} ${josa(was(line.node), '을', '를')} 차지했다.`
     case 'battle': {
       // 이번 달 나눠 보낸 군대는 넘기기 전 판(before)에 없다. 그래서 내 승리가 「소문」으로 나왔다 (12-25) → 줄에 적힌 친 나라로 본다
       const weAtk = (line.atkFaction ?? before.armies[line.attacker]?.faction) === viewer
@@ -480,7 +482,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       const fieldAt = line.field === true && line.edge !== undefined ? fieldName(after, line.edge) : null
       const head = fieldAt !== null
         ? `${fieldAt}에서 마주쳤다. ${who} ${josa(fname(line.defender), '과', '와')} 맞붙어 ${OUTCOME_LINE[line.outcome]}.`
-        : `${node(line.node)} 싸움. ${who} ${line.via !== undefined ? (VIA_LINE[line.via] ?? '') : ''}${josa(fname(line.defender), '을', '를')} 쳐서 ${OUTCOME_LINE[line.outcome]}.`
+        : `${was(line.node)} 싸움. ${who} ${line.via !== undefined ? (VIA_LINE[line.via] ?? '') : ''}${josa(fname(line.defender), '을', '를')} 쳐서 ${OUTCOME_LINE[line.outcome]}.`
       // 승산은 숫자로 안 나간다 (형: 숫자나오면 재미없다) — 판세를 뒤집었을 때만 한마디
       const atkWon = line.outcome === 'rout' || line.outcome === 'win'
       const atkLost = line.outcome === 'lose' || line.outcome === 'routed'
@@ -548,8 +550,8 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       // 전리품 — 우리가 거뒀거나 우리가 빼앗긴 것만 (형 12-24)
       const got = goodsLine({ ...(line.grain > 0 ? { grain: line.grain } : {}), ...(line.iron > 0 ? { iron: line.iron } : {}) })
       const more = line.underdog === true ? ' 열세를 뒤집어 더 많이 거뒀다.' : ''
-      if (line.faction === viewer) return line.how === 'take' ? `${node(line.node)}의 곳간을 거뒀다: ${got}.${more}` : `물러난 적이 버린 군량을 거뒀다: ${got}.${more}`
-      if (line.from === viewer) return line.how === 'take' ? `${node(line.node)}의 곳간을 빼앗겼다: ${got}.` : `물러나며 군량을 빼앗겼다: ${got}.`
+      if (line.faction === viewer) return line.how === 'take' ? `${was(line.node)}의 곳간을 거뒀다: ${got}.${more}` : `물러난 적이 버린 군량을 거뒀다: ${got}.${more}`
+      if (line.from === viewer) return line.how === 'take' ? `${was(line.node)}의 곳간을 빼앗겼다: ${got}.` : `물러나며 군량을 빼앗겼다: ${got}.`
       return null
     }
     case 'after': {
@@ -1144,7 +1146,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
           if (by === other) {
             const how = why === 'betray' ? '약조를 깨고 쳐들어왔다' : why === 'attack' ? '우리를 쳤다'
               : why === 'tribute' ? '바치라는 요구를 우리가 거절하자 칼을 뽑았다' : why === 'demand' ? '우리가 그 요구를 거절하자 칼을 뽑았다'
-                : why === 'plot' ? '우리가 보낸 공작이 드러나 노했다' : why === 'council' ? `여섯 마을에 묻고 싸우기로 뜻을 모았다 · 다음 ${turnWord(after)}에 쳐들어온다`
+                : why === 'plot' ? '우리가 보낸 공작이 드러나 노했다' : why === 'council' ? '여섯 마을에 묻고 싸우기로 뜻을 모았다'
                   : why === 'rescue' ? '우리가 그 동맹의 도읍을 에우자 구하러 나섰다' : '칼을 뽑았다'
             return `${josa(o, '이', '가')} 우리에게 전쟁을 걸어왔다. ${how}.`
           }

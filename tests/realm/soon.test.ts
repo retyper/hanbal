@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
+import { GOOD_ICON } from '../../src/realm/data/art.ts'
 import { advance } from '../../src/realm/season.ts'
 import { comingOf, soonHtml, soonOf } from '../../src/ui/realm/soon.ts'
 
@@ -21,6 +22,22 @@ describe('곧 오는 것 셋 (civ-rim/30 가5)', () => {
     for (let k = 3; k > 0; k--) { assert.equal(left(), k); assert.equal((r.works ?? []).length, 1); r = advance(r, []).next }
     assert.equal((r.works ?? []).length, 0)
     assert.equal(left(), undefined)
+  })
+
+  it('가을걷이까지 적힌 달 수대로 정말 곡식이 들어온다 — 거두고 난 가을에는 다음 해를 센다 (검수 12-27)', () => {
+    let r = startRegion('mahan', 3, 'baekje')
+    const left = (): number => comingOf(r, 'baekje').find((c) => c.icon === GOOD_ICON.grain)!.turns
+    let came = 0
+    // 두 해 — 보고에 가을걷이 줄이 오는 달과, 그 앞달에 「한 달 남음」이라 적은 달이 늘 같다
+    for (let k = 0; k < 24; k++) {
+      const n = left()
+      const { next, report } = advance(r, [])
+      const got = report.lines.some((l) => l.kind === 'harvest' && l.faction === 'baekje')
+      assert.equal(got, n === 1, `${r.season}번째 달: ${n}달 남았다는데 ${got ? '들어왔다' : '안 들어왔다'}`)
+      if (got) came++
+      r = next
+    }
+    assert.equal(came, 2)
   })
 
   it('남의 일은 말하지 않는다', () => {

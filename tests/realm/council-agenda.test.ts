@@ -13,19 +13,23 @@ import { startTutorial } from '../../src/realm/data/regions/tutorial.ts'
  *  - 곁에 남의 군사가 있으면 「군사를 얼마나 데려갈까」 · 없으면 없다 · 나눌 수 없으면 없다
  *  - 호전적인 나라가 곁에 큰 군사를 두면 「기다릴까」
  *  - 안건마다 말은 둘 이상 · 고르는 이름이 겹치지 않는다 · 한 회의 안에서 같은 말이 두 번 나오지 않는다
+ *  - 판세 칩이 「압도」면 이기는 길을 묻지 않는다 — 많아야 하나(그 나라의 동맹 · 비운 고을을 노리는 곁의 적) (비평 12-27)
+ *  - 연 뒤에 데려갈 군사를 줄여도 묻는 것은 연 그대로다 — 같은 안건을 두 번 묻지 않는다 (검수 12-27)
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { REGION_IDS, regionNations, startRegion } from '../../src/realm/data/regions/index.ts'
-import { approachMoves, movesOf } from '../../src/realm/estimate.ts'
+import { approachMoves, movesOf, movesSeen, type Move as MarchMove } from '../../src/realm/estimate.ts'
 import { hasTrait } from '../../src/realm/heroes.ts'
-import { marchTurns, otherEnd } from '../../src/realm/season.ts'
+import { marchTurns, nodeStrength, otherEnd } from '../../src/realm/season.ts'
 import { isMonsoon, seasonOf } from '../../src/realm/calendar.ts'
-import type { Hero, Realm } from '../../src/realm/types.ts'
+import type { Army, Hero, Realm } from '../../src/realm/types.ts'
 import { P } from '../../src/tune/params.ts'
-import { councilAgendas, takeCount, type Agenda } from '../../src/ui/realm/council-agenda.ts'
+import { councilAgendas, takeCount, takeOf, type Agenda } from '../../src/ui/realm/council-agenda.ts'
+import { fightFeel } from '../../src/ui/realm/feel.ts'
+import { t as tr } from '../../src/i18n/index.ts'
 import { fill, NEED, sageuk, SAYS, TRAIT_SAYS, VOLUNTEER, VOLUNTEER_ASK, type Move } from '../../src/ui/realm/council-says.ts'
 
 const WHEN_IDS = new Set(['ally', 'plot', 'wait', 'sky'])
@@ -88,6 +92,13 @@ function agendasOf(r: Realm, army: string, edge: string, canLead: (id: string) =
   return councilAgendas(r, r.player, a, m, approachMoves(r, r.player, a, m), { ...CTX, canLead })
 }
 
+/** 저들 군세를 방금 정찰로 본 대로 안다 — f0 이 작을수록 우리 판세가 높다 */
+function see(r: Realm, to: string, f0: number): void {
+  r.intel[r.player] = { ...r.intel[r.player], [to]: { land: true, alert: { v: 0, season: r.season }, force: { f0, src: 'scout', u: 0.5, season: r.season } } } as Realm['intel'][string]
+}
+/** 화면의 판세 칩이 가장 높은 단계(압도)인가 */
+const chipSure = (m: MarchMove): boolean => m.win !== null && fightFeel(m.win[0], m.win[1]).includes(tr('feel.fight.0'))
+
 it('갯골 첫 출정은 갈대울 수비대를 남기거나 전군을 보내는 실제 선택이다', () => {
   const r = startTutorial(1)
   const troops = () => agendasOf(r, 'a-us', 't01').find(item => item.id === 'keep')
@@ -130,6 +141,7 @@ describe('전략 회의의 말', () => {
 describe('전략 회의 — 사람다움과 작동 (모든 판)', () => {
   it('밀어붙이는 말은 겁쟁이·신중한 이가 하지 않고 · 「우리가 세다」는 판세를 알 때만 · 기다리자는 지략 높은 이만 · 같은 말 두 번 없음', () => {
     let councils = 0
+    let sure = 0
     const seenMoves = new Set<string>()
     for (const region of REGION_IDS) {
       if (region === 'tutorial') continue
@@ -143,6 +155,15 @@ describe('전략 회의 — 사람다움과 작동 (모든 판)', () => {
           for (const m of movesOf(r, r.player, a).filter((x) => x.hostile)) {
             const can = (id: string): boolean => r.heroes[id]?.at === a.at
             const ags = councilAgendas(r, r.player, a, m, approachMoves(r, r.player, a, m), { ...CTX, canLead: can })
+            // 압도 — 저들 군세가 거의 없는 것을 방금 보았으면
+            const known = r.intel[r.player]!
+            see(r, m.to, 1)
+            if (chipSure(movesOf(r, r.player, a).find((x) => x.edge.id === m.edge.id)!)) {
+              const easy = agendasOf(r, a.id, m.edge.id, can)
+              assert.ok(easy.length <= 1 && easy.every((x) => x.id === 'ally' || x.id === 'keep'), `${region} 압도인데 ${easy.map((x) => x.id).join(',')}`)
+              sure += easy.length
+            }
+            r.intel[r.player] = known
             if (ags.length === 0) continue
             councils++
             assert.ok(ags.length <= Math.round(P.realm.cnAgendaMax), `${region} 안건 ${ags.length}: ${ags.map((x) => x.id).join(',')}`)
@@ -176,6 +197,7 @@ describe('전략 회의 — 사람다움과 작동 (모든 판)', () => {
       }
     }
     assert.ok(councils >= 10, `회의가 너무 적다 ${councils}`)
+    assert.ok(sure > 0, '압도여도 남길 안건이 한 번도 안 섰다')
     assert.ok(seenMoves.size >= 4, `처지가 고루 안 나왔다 ${[...seenMoves]}`)
   })
 
@@ -202,6 +224,79 @@ describe('전략 회의 — 사람다움과 작동 (모든 판)', () => {
     // 나눌 수 없을 만큼 작으면 안 선다
     a.mix = { spear: P.realm.splitMin + 2 }
     assert.ok(!agendasOf(r, a.id, edge).some((x) => x.id === 'keep'), '나눌 수 없는데 섰다')
+  })
+
+  it('판세가 「압도」로 보이면 안건은 많아야 하나 — 이기는 길은 묻지 않고, 비운 고을을 곁의 적이 노리면 그것만 묻는다', () => {
+    const r = byeonhanMini(4)
+    const me = r.player
+    const a = Object.values(r.armies).find((x) => x.faction === me)!
+    const m0 = movesOf(r, me, a).find((x) => x.hostile)!
+    const edge = m0.edge.id
+    const [to, at] = [m0.to, a.at]
+    const foe = Object.values(r.armies).find((x) => x.faction !== me)!
+    for (const x of Object.values(r.armies)) if (x.faction !== me) x.at = 'nowhere'
+    for (const k of Object.keys(r.relations)) (r.relations[k] as { state: string }).state = 'war'
+    // 우리가 다 비우고 갔다가 털린 적이 있다 — 압도가 아니면 이 일만으로도 「군사를 얼마나」가 선다
+    r.lessons = { [me]: { [foe.faction]: [{ s: r.season - 1, k: 's', at, n: 0, raid: 1 }] } }
+    const here = (): MarchMove => movesOf(r, me, a).find((x) => x.edge.id === edge)!
+    // 우리가 비슷하면 안건이 서고, 몇 곱절이면 「압도」
+    see(r, to, nodeStrength(r, at, me))
+    assert.ok(!chipSure(here()))
+    assert.ok(agendasOf(r, a.id, edge).some((x) => x.id === 'keep'), '털린 일이 있으면 「군사를 얼마나」')
+    see(r, to, 1)
+    assert.ok(chipSure(here()))
+    assert.deepEqual(agendasOf(r, a.id, edge).map((x) => x.id), [], '압도인데 물었다')
+    const side = Object.values(r.edges).map((ed) => otherEnd(ed, at)).find((o): o is string => o !== null && o !== to)!
+    foe.at = side
+    assert.deepEqual(agendasOf(r, a.id, edge).map((x) => x.id), ['keep'], '곁의 적이 빈 고을을 노린다')
+  })
+
+  it('「7할만 데려간다」로 판세가 내려앉아도 묻는 것은 회의를 연 그대로다 — 같은 안건을 두 번 묻지 않는다 (검수 12-27)', () => {
+    const r = byeonhanMini(4)
+    const me = r.player
+    const a = Object.values(r.armies).find((x) => x.faction === me)!
+    const { edge: { id: edge }, to } = movesOf(r, me, a).find((x) => x.hostile)!
+    const foes = Object.values(r.armies).filter((x) => x.faction !== me)
+    for (const x of foes) x.at = 'nowhere'
+    for (const k of Object.keys(r.relations)) (r.relations[k] as { state: string }).state = 'war'
+    // 곁의 적이 비운 고을을 노린다 — 「군사를 얼마나」가 늘 선다
+    foes[0]!.at = Object.values(r.edges).map((ed) => otherEnd(ed, a.at)).find((o): o is string => o !== null && o !== to)!
+    // 화면과 같은 걸음 — 안건은 군대 전부로, 판세와 길은 떠날 무리로 셈한다 (app.agendasFor · sortieProbe)
+    const part: Army = { id: '~sortie', faction: me, hero: a.hero, equip: a.equip, morale: a.morale, at: a.at, march: null, mix: {} }
+    for (const k of ['spear', 'bow', 'shield'] as const) part.mix[k] = takeOf(k, a.mix[k] ?? 0, P.realm.cnKeepTake)
+    const moveOf = (x: Army): MarchMove => movesSeen(r, me, x).find((y) => y.edge.id === edge)!
+    const walk = (): string[] => {
+      const asked: string[] = []
+      let group = a
+      for (;;) {
+        const m = moveOf(group)
+        const ag = councilAgendas(r, me, a, m, approachMoves(r, me, group, m), CTX)[asked.length]
+        if (ag === undefined) return asked
+        asked.push(ag.id)
+        if (ag.id === 'keep') group = part // 「7할만 데려간다」
+      }
+    }
+    // 저들 군세를 조금씩 늘려 가며 — 다 가면 압도인데 7할이면 아닌 자리 · 다 가면 넉넉한데 7할이면 빠듯한 자리를 지난다
+    const close = (m: MarchMove): boolean => m.win![0] < P.realm.cnCloseOdds
+    const scan = (): { sure: number; close: number } => {
+      const n = { sure: 0, close: 0 }
+      const top = nodeStrength(r, a.at, me)
+      for (let i = 1; i <= 60; i++) {
+        see(r, to, (top * i) / 40)
+        const asked = walk()
+        assert.equal(new Set(asked).size, asked.length, `같은 안건을 두 번 물었다: ${asked.join(',')}`)
+        assert.ok(asked.includes('keep'), asked.join(','))
+        if (chipSure(moveOf(a))) assert.deepEqual(asked, ['keep'])
+        if (chipSure(moveOf(a)) && !chipSure(moveOf(part))) n.sure++
+        if (!close(moveOf(a)) && close(moveOf(part))) n.close++
+      }
+      return n
+    }
+    assert.ok(scan().sure > 0, '압도에서 내려앉는 자리를 못 지났다')
+    // 다른 우리 군대가 다른 길로 같은 때 닿는다 — 「두 갈래」는 승산이 빠듯할 때 서니 이것도 끼어들 수 있었다
+    const from = Object.values(r.edges).filter((e) => e.id !== edge && otherEnd(e, to) !== null).map((e) => otherEnd(e, to)!).find((n) => n !== a.at && r.nodes[n]!.owner !== r.nodes[to]!.owner)!
+    r.armies['a-us-b'] = { ...a, id: 'a-us-b', at: from, hero: null, mix: { ...a.mix }, march: null }
+    assert.ok(scan().close > 0, '빠듯해지는 자리를 못 지났다')
   })
 
   it('호전적인 나라가 곁에 큰 군사를 두면 「기다릴까」', () => {

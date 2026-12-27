@@ -11,9 +11,9 @@ import { faceFile } from './face.ts'
 import { headcount } from '../../realm/battle.ts'
 import { FACTION_ART, GOOD_ICON, MIGRANT_ANIM, REGION_ART, SEASON_MAP, flagIcon, nodePos } from '../../realm/data/art.ts'
 import { isMonsoon, seasons } from '../../realm/calendar.ts'
-import { EDGE_NAME, GOOD_NAME as GOOD_NAME_KO, NODE_KIND_NAME, NODE_NOW, tagNow, turnWord, turnsLabel } from '../../realm/data/prose.ts'
+import { dateLabel, EDGE_NAME, GOOD_NAME as GOOD_NAME_KO, NODE_KIND_NAME, NODE_NOW, tagNow, turnWord, turnsLabel } from '../../realm/data/prose.ts'
 import { regionOf, worldGeoOf } from '../../realm/data/regions/index.ts'
-import { strikeLive } from '../../realm/ai.ts'
+import { strikeTurns } from '../../realm/ai.ts'
 import { relationOf } from '../../realm/diplomacy.ts'
 import { met } from '../../realm/discovery.ts'
 import { postHero, rulerOf } from '../../realm/heroes.ts'
@@ -381,7 +381,7 @@ export const MAP_CSS = `
 @keyframes thr { from { opacity: .45; } to { opacity: 1; } }
 .map .nd .thr { position: absolute; left: 50%; top: -18%; transform: translateX(-50%); font-size: clamp(11px, calc(2.2cqh / var(--z, 1) * var(--zs, 1)), 18px);
   color: #fff; background: #b0281a; border-radius: 50%; width: 1.5em; height: 1.5em; line-height: 1.5em; box-shadow: 0 0 8px #d0301c; pointer-events: none; z-index: 2; }
-/* 칠 채비 — 우리 고을을 치려고 모인 적의 고을 위에 「⚔ 다음 달 친다」 (Army.strike) · 칼만 뛴다 (opacity·transform 만 — 11-01 지도 버벅임) */
+/* 칠 채비 — 우리 고을을 치려고 모인 적의 고을 위에 「⚔ 3년 9월 칠 채비」 (Army.strike) · 칼만 뛴다 (opacity·transform 만 — 11-01 지도 버벅임) */
 .map .nd .strk { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; z-index: 3;
   font-size: clamp(10px, calc(1.9cqh / var(--z, 1) * var(--zs, 1)), 16px); font-weight: 700; line-height: 1.5; color: #fff; background: #7a1a10; border: 1px solid #e0604a; border-radius: .8em; padding: 0 .5em 0 .25em; }
 .map .nd .strk i { display: inline-block; margin-right: .2em; font-style: normal; animation: strk .8s ease-in-out infinite alternate; }
@@ -778,16 +778,18 @@ export function mapHtml(
   const ranging = targets.length > 0
   // 우리 고을로 오는 적 — 그 고을에 붉은 고리, 그 길은 붉게 깜빡 (GAP M4)
   const threatened = new Set(marches.filter((m) => m.foe === true && r.nodes[m.to]?.owner === me).map((m) => m.to))
-  // 칠 채비 — 우리 고을을 이번 달 끝에 치려고 이웃 고을에 모인 적 (Army.strike · 달 시계). 그 고을이 보이면:
-  // 모인 고을에 「⚔ 다음 달 친다」 · 노리는 우리 고을엔 붉은 고리 · 그 사이에 위협 화살 (길 위의 적과 같은 결)
+  // 칠 채비 — 우리 고을을 치러 이번 달에 떠나려고 이웃 고을에 모인 적 (Army.strike · 달 시계). 그 고을이 보이면:
+  // 모인 고을에 닿는 달과 함께 「⚔ 3년 9월 칠 채비」 · 노리는 우리 고을엔 붉은 고리 · 그 사이에 위협 화살 (길 위의 적과 같은 결)
   const poised = Object.values(r.armies)
-    .filter((a) => a.faction !== me && a.strike !== undefined && r.nodes[a.strike.node]?.owner === me && vis.has(a.at) && strikeLive(r, a))
-    .sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))
-  for (const a of poised) threatened.add(a.strike!.node)
-  const poisedAt = new Set(poised.map((a) => a.at))
+    .filter((a) => a.faction !== me && a.strike !== undefined && r.nodes[a.strike.node]?.owner === me && vis.has(a.at))
+    .flatMap((a) => { const turns = strikeTurns(r, a); return turns === null ? [] : [{ a, turns }] })
+    .sort((x, y) => (x.a.id < y.a.id ? -1 : x.a.id > y.a.id ? 1 : 0))
+  for (const { a } of poised) threatened.add(a.strike!.node)
+  const poisedAt = new Map<string, number>() // 그 고을에서 떠날 군대 가운데 가장 먼저 닿는 턴
+  for (const { a, turns } of poised) poisedAt.set(a.at, Math.min(turns, poisedAt.get(a.at) ?? turns))
   // 우리 땅과 길로 맞닿은 고을 — 중간 배율에서도 이름표를 남긴다 (어디가 어딘지 · 형 10-31: "어디가 어딘지 모르겠다")
   const nearMine = new Set(Object.values(r.edges).flatMap((e) => (r.nodes[e.a]?.owner === me ? [e.b] : r.nodes[e.b]?.owner === me ? [e.a] : [])))
-  marches = [...marches, ...poised.map((a): MapMarch => ({ from: a.at, to: a.strike!.node, edge: a.strike!.edge, left: 1, foe: true }))]
+  marches = [...marches, ...poised.map(({ a, turns }): MapMarch => ({ from: a.at, to: a.strike!.node, edge: a.strike!.edge, left: turns, foe: true }))]
 
   let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">`
   svg += `<defs><marker id="rm-ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">`
@@ -1210,7 +1212,7 @@ export function mapHtml(
     // 주인 없이 사람만 사는 고을 — 군대가 닿으면 철광·포구는 쌓인 것을 거두고(편입은 개척단 · 형 11-05) 그 밖은 싸움 없이 우리 땅 (season.walkIn · 형 10-31: "문명6 촌락처럼")
     const freeTake = owner === null && n.kind !== 'wild' && n.kind !== 'sodo' && n.hh > 0 && !Object.values(r.armies).some((a) => a.at === n.id && a.march === null)
       ? `<span class="frtb" title="${tr('mapv.freeTip')}">${nodeSpecials(r, n.id).slice(0, 2).map((g) => `<i class="frtp"><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}"></i>`).join('')}<i class="frts"><img src="${art}icon/mk-spear.png" alt=""></i></span>` : ''
-    nodes += `${crowns.has(n.id) ? `<i class="crownm"><img src="${art}icon/crown-gold.png" alt=""></i>` : ''}${wonderMark(r, me, n, art)}${holy}<span class="base"></span><img class="st" src="${art}icon/${placeIcon(r, me, n)}.png" alt="">${growthArt}${holyFront}<span class="ring"></span>${selected === n.id ? GEM : ''}${sct}${rb}${malgal}${rpac}${taken.has(n.id) ? `<img class="burnsm won" src="${art}fx/smoke.png" alt=""><span class="plant"><i class="pole"></i><i class="cloth" style="--fc:${FACTION_ART[me]?.color ?? '#c9a45a'}"><img src="${art}icon/${FACTION_ART[me]?.emblem ?? 'emblem-shell'}.png" alt=""></i></span><i class="wonring"></i><span class="wonchip">${tr('mapv.taken')}</span>` : burning.has(n.id) ? `<img class="burnsm" src="${art}fx/smoke.png" alt=""><img class="burnfx" src="${art}fx/fire.png" alt="">` : lived && (!cvMode || fxOff()) ? '<i class="smk"></i>' : ''}${held.has(n.id) ? `<span class="heldchip">${tr('mapv.held')}</span>` : ''}${hauled.has(n.id) ? `<span class="haulchip">${(Object.entries(hauled.get(n.id)!) as Array<[Good, number]>).map(([g, v]) => `<b>+${v}</b><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}">`).join('')}</span>` : ''}${mist}${ice}${gface}${badge}${thr !== '' ? '<i class="thr">⚔</i>' : ''}${poisedAt.has(n.id) ? `<span class="strk"><i>⚔</i>${tr('mapv.strikeNext')}</span>` : ''}${tg !== undefined ? (tg.chip !== '' ? `<span class="tchip">${tg.chip}</span>` : '') : settleable.has(n.id) ? (settling.has(n.id) ? '' : `<span class="stl" title="${tr('mapv.settle')}"><img class="stli" src="${art}icon/settle-claim.png" alt=""><b>${tr('mapv.settle')}</b></span>`) : freeTake !== '' ? freeTake : crowd}</div>`
+    nodes += `${crowns.has(n.id) ? `<i class="crownm"><img src="${art}icon/crown-gold.png" alt=""></i>` : ''}${wonderMark(r, me, n, art)}${holy}<span class="base"></span><img class="st" src="${art}icon/${placeIcon(r, me, n)}.png" alt="">${growthArt}${holyFront}<span class="ring"></span>${selected === n.id ? GEM : ''}${sct}${rb}${malgal}${rpac}${taken.has(n.id) ? `<img class="burnsm won" src="${art}fx/smoke.png" alt=""><span class="plant"><i class="pole"></i><i class="cloth" style="--fc:${FACTION_ART[me]?.color ?? '#c9a45a'}"><img src="${art}icon/${FACTION_ART[me]?.emblem ?? 'emblem-shell'}.png" alt=""></i></span><i class="wonring"></i><span class="wonchip">${tr('mapv.taken')}</span>` : burning.has(n.id) ? `<img class="burnsm" src="${art}fx/smoke.png" alt=""><img class="burnfx" src="${art}fx/fire.png" alt="">` : lived && (!cvMode || fxOff()) ? '<i class="smk"></i>' : ''}${held.has(n.id) ? `<span class="heldchip">${tr('mapv.held')}</span>` : ''}${hauled.has(n.id) ? `<span class="haulchip">${(Object.entries(hauled.get(n.id)!) as Array<[Good, number]>).map(([g, v]) => `<b>+${v}</b><img src="${art}icon/${GOOD_ICON[g]}.png" alt="${GOOD_NAME[g]}">`).join('')}</span>` : ''}${mist}${ice}${gface}${badge}${thr !== '' ? '<i class="thr">⚔</i>' : ''}${poisedAt.has(n.id) ? `<span class="strk"><i>⚔</i>${tr('mapv.strikeNext', { when: dateLabel(r, r.season + poisedAt.get(n.id)!) })}</span>` : ''}${tg !== undefined ? (tg.chip !== '' ? `<span class="tchip">${tg.chip}</span>` : '') : settleable.has(n.id) ? (settling.has(n.id) ? '' : `<span class="stl" title="${tr('mapv.settle')}"><img class="stli" src="${art}icon/settle-claim.png" alt=""><b>${tr('mapv.settle')}</b></span>`) : freeTake !== '' ? freeTake : crowd}</div>`
   }
   // 우리 군대의 말 — 고을 밑에 나란히. 누르면 고르고, 갈 곳이 지도에 밝아진다
   const byNode = new Map<string, MapToken[]>()

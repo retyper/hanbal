@@ -50,6 +50,15 @@ export function passExtra(r: Realm, faction: string | null | undefined, kind: Ed
   return hasCustom(r, faction, 'landHigh') ? P.realm.landHighPass : 0
 }
 
+/**
+ * 여섯 마을의 뜻(사로) — 사이가 무던한(중립) 나라는 불시에 치지 못한다. 그 고을로 떠나려던 턴에는 묻고 싸움만 정한다
+ * (판정 season.applyOrders 와 적이 온다 예고 ai.strikeTurns 가 같이)
+ */
+export function asksFirst(r: Realm, faction: string, to: string): boolean {
+  const n = r.nodes[to]
+  return n !== undefined && n.owner !== null && n.owner !== faction && n.kind !== 'sodo' && relationOf(r, faction, n.owner).state === 'neutral' && hasCustom(r, faction, 'yeoseotmaeul')
+}
+
 /** 도읍 에우기(이서) — 남의 도읍을 칠 때의 성 배수 `t` 를 siegeFortPow 제곱으로 (판정 season.fight 와 셈 estimate 가 같이) */
 export function siegeFort(r: Realm, faction: string, node: { readonly id: string; readonly owner: string | null }, t: number): number {
   if (t <= 1 || node.owner === faction || !isCapitalNode(r, node.id) || !hasCustom(r, faction, 'geumseong')) return t
