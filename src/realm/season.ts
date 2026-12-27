@@ -40,7 +40,7 @@ import {
 import { hasCustom, noteCustom, noteOnce } from './data/customs.ts'
 import { concealBonus, passExtra, rescueCapital, riseState, siegeFort, stepCustoms } from './hooks.ts'
 import { blockedWhy, isMonsoon, isSeasonEnd, isSeasonStart, monthly, perSeason, seasonNo, seasonOf, seasons } from './calendar.ts'
-import { applyAfter } from './aftertake.ts'
+import { applyAfter, NO_AFTER, settleAfter, type AfterPaid } from './aftertake.ts'
 import { applyBowUps, refreshSpies, resolvePlots } from './plots.ts'
 import { noteTake } from './stance.ts'
 import { stepDiscovery, stepMeet, stepSight } from './discovery.ts'
@@ -539,7 +539,7 @@ function arrivalGroups(armies: readonly Army[]): Army[][] {
  */
 export function preview(realm: Realm, orders: readonly Order[]): string[] {
   const r = plainClone(realm)
-  applyOrders(r, orders, [])
+  applyOrders(r, orders, [], applyAfter(r, orders, []))
   const keys: string[] = []
   const arriving = Object.values(r.armies).filter((a) => a.march !== null && a.march.left === 1)
   for (const g of arrivalGroups(arriving)) {
@@ -630,12 +630,15 @@ function rallyMerge(r: Realm, lines: ReportLine[]): void {
 
 /**
  * 먼저 해 볼 판의 사본 — 통째로 structuredClone 하면 영남 판에서 AI 셈의 절반이 복사에 든다 (2026-10-19 프로필: 46%).
- * applyArmyOrders 는 길·관계 같은 칸(PLAN_SHARED)을 건드리지 않고, 정보(intel)는 칸을 **새로 넣기만** 한다(revealAround 의 ??=).
+ * applyArmyOrders 는 길·청 같은 칸(PLAN_SHARED)을 건드리지 않고, 정보(intel)는 칸을 **새로 넣기만** 한다(revealAround 의 ??=).
  * 그래서 그 칸들은 같이 쓰고 정보는 두 겹만 얕게 베낀다 — 나머지는 깊이 베낀다. 옛 눈금의 판(migrate 가 정보를 고쳐 쓴다)은 통째로.
  * 결과는 통째 복사와 같다 (시험: 같은 판이면 같은 명령 · 판 넘기기 결정론).
  */
-/** applyArmyOrders 가 손대지 않는 칸 — 사본도 같은 것을 같이 본다 (관계·만난 장수·청·첩자·도발·제사·자객의 활) */
-const PLAN_SHARED = new Set(['edges', 'relations', 'met', 'asks', 'spies', 'provoked', 'blessed', 'assassinBow'])
+/**
+ * applyArmyOrders 가 손대지 않는 칸 — 사본도 같은 것을 같이 본다 (만난 장수·청·첩자·도발·제사·자객의 활).
+ * 관계(relations)는 같이 쓰지 않는다: 사건 카드와 「차지한 뒤 고르기」가 이웃의 호감을 움직여, 미리 해 볼 때마다 진짜 판의 호감이 달라졌다 (12-27)
+ */
+const PLAN_SHARED = new Set(['edges', 'met', 'asks', 'spies', 'provoked', 'blessed', 'assassinBow'])
 
 /**
  * 평범한 객체·배열의 깊은 사본 — 판은 JSON 같은 평범한 값뿐이라(types.ts) structuredClone 과 같은 것이 나온다.
@@ -671,7 +674,18 @@ export function planned(realm: Realm, orders0: readonly Order[]): Realm {
   const r = cloneForPlan(realm)
   const orders = oneJobPerHero(r, orders0)
   migrate(r)
-  applyArmyOrders(r, orders, [])
+  // 답하지 않은 사건 카드는 미리 치르지 않는다: 「안 고르면 걸리는 답」의 값이 곳간에서 미리 빠지고 호감이 움직였다 (12-27)
+  if (!orders.some((o) => o.kind === 'card')) r.card = null
+  const after = applyAfter(r, orders, [])
+  // 받기로 한 청도 우리 명령보다 먼저 오간다 (advance 와 같은 차례) — 안 치면 넉넉한 줄 알고 시킨 일이 달을 넘길 때 말없이 빠진다 (12-27)
+  const yes = new Set(orders.flatMap((o) => (o.kind === 'answer' && o.yes ? [o.ask] : [])))
+  if (yes.size > 0) {
+    const asks = r.asks ?? []
+    r.asks = asks.filter((a) => yes.has(a.id))
+    resolveAnswers(r, orders, [])
+    r.asks = asks.filter((a) => !yes.has(a.id))
+  }
+  applyArmyOrders(r, orders, [], after)
   return r
 }
 
@@ -844,11 +858,10 @@ function revealAround(r: Realm, faction: string, node: string): void {
   for (const nb of neighbors(r, node)) known[nb] ??= { land: true, force: null, alert: null }
 }
 
-function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]): void {
+function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[], after: AfterPaid = NO_AFTER): void {
   // 사건 카드의 값은 달 처음 곳간이 바탕 — 화면이 보인 값 그대로 나가게 미리 적어 둔다 (events.cardPreview base)
-  const cardBase = r.player !== undefined && r.stock[r.player] !== undefined ? { grain: r.stock[r.player]!.grain, iron: r.stock[r.player]!.iron } : undefined
+  const cardBase = r.player !== undefined && r.stock[r.player] !== undefined ? { grain: r.stock[r.player]!.grain - after.grain, iron: r.stock[r.player]!.iron - after.iron } : undefined
   const later: Array<Extract<Order, { kind: 'merge' }>> = []
-  applyAfter(r, orders, lines) // 지난달 차지한 고을에서 고른 것 — 다른 명령보다 먼저 (쫓을 적이 합치거나 떠나기 전에 · aftertake.ts)
   for (const o of orders) {
     if (o.kind === 'split') splitArmy(r, o, lines)
     else if (o.kind === 'merge') { if (!mergeArmy(r, o, lines)) later.push(o) }
@@ -889,13 +902,14 @@ function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]
   sendExpeditions(r, orders, lines) // 원정 — 장수 명령 뒤 (군대에서 빠진 장수도 보낼 수 있게)
   resolveCourt(r, orders, lines) // 조정 건의의 답 — 우리 다른 명령 뒤에 남은 곳간으로 (court.ts)
   resolveCard(r, orders, lines, cardBase) // 사건 카드의 답 — 가을걷이(7) 전에 (가뭄·풍년이 그해 배수를 건다)
+  settleAfter(r, after) // 차지한 뒤 고른 것의 집 — 이달 명령을 다 치른 뒤에 떠나고 돌아온다
 }
 
 /** 1 — 명령 확정: 나누기·모으기를 먼저 하고, 출정 명령을 군대에 싣는다. 막힌 길은 보고에 남기고 떠나지 않는다 */
-function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]): void {
+function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[], after: AfterPaid): void {
   // 칠 채비 — 이번 턴이 칠 턴이었던 채비는 걷는다 (AI 가 이번 턴 출정으로 냈거나 거뒀다). 옛 판엔 채비가 없다
   for (const a of Object.values(r.armies)) if (a.strike !== undefined && a.strike.at <= r.season) delete a.strike
-  applyArmyOrders(r, orders, lines)
+  applyArmyOrders(r, orders, lines, after)
   applyAutoDrafts(r, lines) // 대장군의 대신 뽑기 — 우리 징병 명령 뒤에 (palace.ts)
   // 서 있는 고을을 친다 — 그 고을이 남의 땅이고 싸울 사이(동맹·화친이 아님)일 때만. 들어온 길로 한 계절에 닿은 것으로 친다
   for (const o of orders) {
@@ -2191,10 +2205,11 @@ export function advance(
   const lines: ReportLine[] = []
   const fought = new Set<string>()
   const season = seasonNo(r)
+  const after = applyAfter(r, orders, lines) // 맨 앞 — 지난달 차지한 고을에서 고른 것 (청의 답이 곡식을 먼저 쓰거나 쫓을 적과 화친하기 전에 · aftertake.ts)
   resolveAnswers(r, orders, lines) // 1 — 지난 계절에 온 청에 답한다 (답이 없으면 거절)
   const wasMarching = new Set(Object.values(r.armies).filter((a) => a.march !== null).map((a) => a.id))
   stepInbound(r) // 1 앞 — 지난 계절까지 옮긴 백성이 길 위에서 조금씩 닿는다 (이번 계절 배치는 다음 계절부터)
-  applyOrders(r, orders, lines) // 1
+  applyOrders(r, orders, lines, after) // 1
   const departs = departures(r, wasMarching, lines) // 기억의 「나눠 떠남」 — 판을 바꾸지 않는다
   resolveScouts(r, orders, lines) // 2
   // 사신·공작은 보낼 사람만큼 (hands.ts) — 맡기기·이끌기를 다 적용한 판으로 센다

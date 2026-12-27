@@ -93,9 +93,9 @@ export function showFirstUse(id: string, header?: HTMLElement | null): void {
   if (!saveFirsts(seen)) sessionSeen.add(key)
   // 글을 읽을 만큼만 · 어디든 누르면 바로 걷힌다. 누름은 막지 않는다 (12-25 조사: 8.5초 동안 화면을 덮고 눌러도 안 걷혔다)
   const R = P.realm
-  const away = (): void => { window.clearTimeout(timer); document.removeEventListener('pointerdown', away, true); el.remove() }
+  const away = (): void => { window.clearTimeout(timer); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', away, true); el.remove() }
   const timer = window.setTimeout(away, Math.max(R.noticeMinMs, R.noticeBaseMs + entry.text.length * R.noticePerCharMs))
-  window.setTimeout(() => { if (el.isConnected) document.addEventListener('pointerdown', away, true) }, 0)
+  window.setTimeout(() => { if (el.isConnected) { document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', away, true) } }, 0)
 }
 
 const KEY = 'hanbal.realm.firsts'

@@ -93,6 +93,7 @@ export const MEN: Table = table(`
   war.warhtml.11 ln
   war.warhtml.67 men
   war.openhtml.4 n
+  war.hand.sub n
   war.openwar.7 men
   chr.men n
   hv.armyGo n

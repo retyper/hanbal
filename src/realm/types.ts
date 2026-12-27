@@ -1345,7 +1345,7 @@ export type ReportLine =
   | { readonly kind: 'merge'; readonly army: string; readonly into: string }
   | { readonly kind: 'take'; readonly faction: string; readonly node: string }
   /** 고을을 차지한 뒤 고른 것 (aftertake.ts) — 곡식·철·집은 + 얻음 · − 잃음 · foe 와 men 은 쫓은 나라와 더 쓰러뜨린 적 */
-  | { readonly kind: 'after'; readonly faction: string; readonly node: string; readonly what: AfterWhat; readonly grain: number; readonly iron: number; readonly homes: number; readonly foe: string | null; readonly men: number }
+  | { readonly kind: 'after'; readonly faction: string; readonly node: string; readonly what: AfterWhat; readonly grain: number; readonly iron: number; readonly homes: number; readonly foe: string | null; readonly men: number; /** 이웃 나라들의 호감이 오른 만큼 (12-27 앞의 보고에는 없다) */ readonly favor?: number }
   /** 전리품 — 고을을 차지하며 거둔 곳간 몫(take) · 물러난 적의 군량(baggage). 싸움 줄 바로 뒤에 온다 (economy.takeSpoils · baggageSpoils · 형 12-24) */
   | { readonly kind: 'spoils'; readonly faction: string; readonly from: string | null; readonly node: string; readonly how: 'take' | 'baggage'; readonly grain: number; readonly iron: number; readonly underdog?: true }
   | {

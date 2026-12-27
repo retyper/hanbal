@@ -2261,7 +2261,7 @@ export const ko = {
   'ak.why': '까닭: {why}',
   'ak.yes': '받는다',
   'ak.no': '거절한다',
-  'ak.default': '답하지 않으면 거절',
+  'ak.default': '답하지 않으면 거절', 'ak.cant': '그 나라가 내놓을 것이 모자랍니다',
   // app 다섯째 묶음 뒷부분 7: 알현 · 모자람 · 짓기 까닭 · 경계 · 다가오는 적
   'aud.mind': '속셈: {why}',
   'aud.war': '전쟁이 된다',
@@ -3129,6 +3129,7 @@ export const ko = {
   'war.openwar.11': '⚔ 이대로 전투 개시',
   'war.openwar.12': '무리마다 깃발 고르기 {n}/{length}',
   'war.openwar.13': '맡긴다{v1}',
+  'war.hand': '맡긴다', 'war.hand.sub': '이깁니다 · 우리 피해 {n}명', 'war.hand.tip': '전장에 나서지 않고 바로 결과로 넘어갑니다. 직접 지휘하면 피해를 더 줄일 수 있습니다.',
   'war.openwar.14': '들 수 있는 깃발: {flags}',
   'war.openwar.15': '깃발을 누르거나 전장에 끌어 놓으면 정해집니다',
   'war.openwar.16': '바탕',

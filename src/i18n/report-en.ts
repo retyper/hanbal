@@ -189,9 +189,9 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     }
     case 'after':
       if (line.faction !== viewer) return null
-      if (line.what === 'haul') return `We hauled away every store in ${N(line.node)}: ${goodsLine({ grain: line.grain, iron: line.iron })}.${line.homes < 0 ? ` ${homesN(-line.homes)} households packed up and left.` : ''}`
-      if (line.what === 'calm') return `We handed out ${-line.grain} grain in ${N(line.node)}.${line.homes > 0 ? ` ${homesN(line.homes)} scattered households came home.` : ''}`
-      return `We chased the fleeing army${line.foe !== null ? ` of ${F(line.foe)}` : ''} and struck down ${menN(line.men)} more. Our troops are weary.`
+      if (line.what === 'haul') return `We hauled away all the stores of ${N(line.node)}: ${goodsLine({ grain: line.grain, iron: line.iron })}.${line.homes < 0 ? ` ${homesN(-line.homes)} households packed up and left.` : ''}`
+      if (line.what === 'calm') return `We handed out ${-line.grain} grain in ${N(line.node)}.${line.homes > 0 ? ` ${homesN(line.homes)} scattered households came home.` : ''}${(line.favor ?? 0) > 0 ? ` Our neighbors' favor rose by ${line.favor}.` : ''}`
+      return `We chased the fleeing army${line.foe !== null ? ` of ${F(line.foe)}` : ''} and struck down ${menN(line.men)} more. Our morale fell.`
     case 'vassalEnd':
       if (line.lord === viewer) return line.why === 'other' ? `${F(line.vassal)} now serves another nation. They are no longer our vassal.` : line.why === 'expire' ? `${F(line.vassal)} finished their term and left our service.` : `${F(line.vassal)} is no longer our vassal.`
       if (line.vassal === viewer) return `We no longer serve ${F(line.lord)}. Our tribute has ended.`

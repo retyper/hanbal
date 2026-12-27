@@ -18,7 +18,7 @@ import { memoFor } from './memo.ts'
 import { marchTurns, nodeStrength } from './season.ts'
 import { ageSeasons, seasonOf, seasons } from './calendar.ts'
 import { allianceWhy, truceWhy, winningAgainst, type Motive } from './stance.ts'
-import { knows } from './discovery.ts'
+import { knows, nationLives } from './discovery.ts'
 import { noteIron } from './paths.ts'
 import { hasCustom, noteCustom, noteOnce } from './data/customs.ts'
 import type { Ask, AskKind, EnvoyAsk, Good, Goods, Order, Deed, Pledge, Realm, Relation, RelationWhy, ReportLine } from './types.ts'
@@ -510,7 +510,7 @@ export function holdMarkets(r: Realm, lines: ReportLine[]): void {
     const rel = r.relations[key]!
     if (rel.state !== 'truce' && rel.state !== 'ally') continue
     const [a, b] = key.split('|') as [string, string]
-    if (r.factions[a] === undefined || r.factions[b] === undefined) continue
+    if (!nationLives(r, a) || !nationLives(r, b)) continue // 망한 나라와는 장이 서지 않는다 — 땅 없는 나라와 달마다 곡식을 주고받았다 (12-27)
     stockOf(r, a).grain += g
     stockOf(r, b).grain += g
     lines.push({ kind: 'market', a, b, grain: g })
@@ -762,7 +762,7 @@ export function resolveEnvoys(r: Realm, orders: readonly Order[], lines: ReportL
     const pair = `${o.from}>${o.to}`
     const before = sent.get(pair) ?? []
     if (before.some((x) => envoyClash(x, o.ask)) || o.from === o.to) continue
-    if (r.factions[o.from] === undefined || r.factions[o.to] === undefined) continue
+    if (!nationLives(r, o.from) || !nationLives(r, o.to)) continue // 땅을 다 잃은 나라는 사신을 보내지도 받지도 않는다 (남은 군대가 고을을 되찾으면 다시)
     // 플레이어에게는 사신 대신 청이 간다 — 다만 약조를 깨는 것은 청이 아니라 통보다
     if (r.factions[o.to]!.mind === 'player' && o.ask !== 'break') continue
     // 그 사이에서 할 수 없는 사신은 안 간다 (전쟁 중에 동맹을 청할 수는 없다 — envoyOptions)
@@ -938,7 +938,18 @@ const NO_GOODS = { grain: 0, iron: 0 }
 
 /** 지금 이 나라가 답할 수 있는 청 — id 순서 */
 export function openAsks(r: Realm, faction: string): Ask[] {
-  return (r.asks ?? []).filter((a) => a.to === faction && a.until >= r.season).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))
+  return (r.asks ?? []).filter((a) => a.to === faction && a.until >= r.season && nationLives(r, a.from)).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))
+}
+
+/** 청을 받으면 우리 곳간에 들고 나는 것 — 치를 수 없어 거절로 치는 청이면 null (resolveAnswers 와 같은 검사 · 받기로 한 청은 달을 넘길 때 우리 명령보다 먼저 오간다) */
+export function answerSwap(r: Realm, a: Ask): Goods | null {
+  const theirs = stockOf(r, a.from)
+  switch (a.kind) {
+    case 'trade': return canPay(r, a.from, a.give) && canPay(r, a.to, a.take) ? { grain: a.give.grain - a.take.grain, iron: a.give.iron - a.take.iron } : null
+    case 'tribute': return { grain: Math.min(a.give.grain, theirs.grain), iron: Math.min(a.give.iron, theirs.iron) }
+    case 'demand': case 'aid': return canPay(r, a.to, a.take) ? { grain: -a.take.grain, iron: -a.take.iron } : null
+    default: return NONE
+  }
 }
 
 /** 맞바꿈 제안 — 그쪽이 남는 것을 내고 모자란 것을 받는다. 서로 낼 것이 없으면 null */
@@ -1059,7 +1070,7 @@ export function resolveAnswers(r: Realm, orders: readonly Order[], lines: Report
   if (due.length === 0) return
   r.asks = (r.asks ?? []).filter((a) => a.until > r.season)
   for (const a of due) {
-    if (r.factions[a.from] === undefined || r.factions[a.to] === undefined) continue
+    if (!nationLives(r, a.from) || !nationLives(r, a.to)) continue // 답을 기다리는 사이 그 나라가 망했다
     const ans = orders.find((o): o is Extract<Order, { kind: 'answer' }> => o.kind === 'answer' && o.ask === a.id)
     let yes = ans?.yes === true
     if (yes) {

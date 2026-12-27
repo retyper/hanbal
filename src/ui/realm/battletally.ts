@@ -78,6 +78,7 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
   const battleAt: number[] = []
   lines.forEach((l, k) => { if (l.kind === 'battle') battleAt.push(k) })
   const mine = battleAt.filter((k) => { const l = lines[k] as Battle; return l.pending === undefined && l.outcome !== 'draw' && (l.atkFaction === me || l.defender === me) })
+  const asked = new Set<string>() // 한 달에 한 고을은 한 번만 「차지」 — 길에서 싸우고 그 고을까지 친 달에 두 번 묻고 뒤의 답이 앞의 답을 지웠다 (12-27)
   for (const at of [...mine].reverse()) {
     const b = lines[at] as Battle
     const weAtk = b.atkFaction === me
@@ -107,12 +108,13 @@ export function tallyOf(prev: Realm, next: Realm, lines: readonly ReportLine[], 
     if (good && caught.length > 0) rows.push({ id: 'captives', icon: 'unit-general', label: tr('bt.captives'), text: caught.map((id) => nm(prev.heroes[id]!.name)).join(' · '), faces: caught, tone: 'good' })
     const rounds = (b.rounds ?? []).length
     if (rounds > 0) rows.push({ id: 'rounds', icon: 'unit-drummers', label: tr('bt.rounds'), value: rounds, tone: 'plain' })
-    const took = good && weAtk && lines.some((l) => l.kind === 'take' && l.faction === me && l.node === b.node)
+    const took = good && weAtk && !asked.has(b.node) && lines.some((l) => l.kind === 'take' && l.faction === me && l.node === b.node)
+    if (took) asked.add(b.node)
     const place = nm(prev.nodes[b.node]?.name ?? next.nodes[b.node]?.name ?? '') // 싸우던 그 이름 — 들머리·지도와 같게 (빼앗으면 「옛터」로 바뀐다)
     // 차지한 뒤 고를 것 — 쫓을 상대는 이 싸움에 져 곁으로 물러난 적군이다 (aftertake.ts). 배우는 판과 끝난 판에는 없다
     const fled: string[] = []
     for (let k = at + 1; k < until; k++) { const s = lines[k]!; if (s.kind === 'scatter' && s.node === b.node && s.by === me && !s.wiped) fled.push(s.army) }
-    const after = took && next.outcome == null && next.region !== 'tutorial' ? afterChoices(next, me, b.node, fled) : []
+    const after = took && (next.outcome == null || next.endless === true) && next.region !== 'tutorial' ? afterChoices(next, me, b.node, fled) : []
     if (took) rows.push({ id: 'take', icon: 'settle-farm-village', label: tr('bt.take'), text: place, tone: 'good' })
     // 그 고을에서 새로 나는 특산 — 결과 판이 뜬 달엔 「획득!」 판을 빼서 함께 사라졌던 줄 (형 12-25 「특산 얻은 달에는 특산 한 줄 넣어」)
     const specials = took && next.nodes[b.node]?.owner === me ? nodeSpecials(next, b.node) : []
@@ -192,6 +194,8 @@ export interface TallyHost {
   readonly portrait?: (hero: string) => { readonly still: string; readonly video: string | null } | null
   /** 차지한 뒤 고른 것 — 누른 그 순간 불린다. 없으면 고르기를 내지 않는다 */
   readonly pick?: (fx: AfterFx) => void
+  /** 「그대로 둔다」 — 그 고을은 다시 묻지 않는다 */
+  readonly pass?: (node: string) => void
   readonly done: () => void
 }
 
@@ -212,6 +216,8 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
   let stop: (() => void) | null = null
   /** 앞 쪽에서 고른 것으로 달라진 곳간 — 다음 싸움 쪽의 곳간 숫자에도 얹는다 */
   const carry = { grain: 0, iron: 0 }
+  /** 앞 쪽에서 이미 쫓기로 한 적군 — 다음 쪽에서 또 묻지 않는다 */
+  const chased = new Set<string>()
 
   const show = (T: Tally): void => {
     stop?.()
@@ -221,7 +227,9 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
     el.classList.toggle('btl-lead', face !== null)
     const ic = (name: string): string => `<img src="${host.art}icon/${name}.png" alt="">`
     const G = [T.grain[0] + carry.grain, T.grain[1] + carry.grain] as const, I = [T.iron[0] + carry.iron, T.iron[1] + carry.iron] as const
-    const picks = host.pick !== undefined ? T.after ?? [] : []
+    const picks = host.pick !== undefined ? (T.after ?? []).filter((a) => a.army === undefined || !chased.has(a.army)) : []
+    // 곡식이 모자란가 — 앞 쪽에서 고른 것까지 친 곳간으로. 보이는 곳간과 달 끝 곳간 가운데 적은 쪽 (곳간이 음수로 보이지 않게 · 12-27)
+    const cant = (a: AfterFx): boolean => a.grain < 0 && Math.min(G[1], tallies[tallies.length - 1]!.grain[1] + carry.grain) + a.grain < 0
     const banked = T.good && (T.grain[0] !== T.grain[1] || T.iron[0] !== T.iron[1]) // 곳간에 들어온 것이 없으면 곳간 숫자도 안 보인다 (까닭 모를 숫자 둘만 남았다 · 12-26)
     el.innerHTML = `<div class="btl-in">`
       + `<div class="btl-hd">${T.good ? `<img src="${host.art}ui/${T.great ? 'great-win-logo' : 'win-logo'}${lang() === 'en' ? '-en' : ''}.png" alt="${esc(T.word)}">` : `<b>${esc(T.word)}</b>`}<span>${esc(T.place)}</span></div>`
@@ -395,13 +403,14 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
         + (a.favor !== 0 ? chip('mood-joy', tr('bt.fxFavor'), signed(a.favor, num(Math.abs(a.favor))), a.favor > 0) : '')
         + (a.foeMen > 0 ? chip('war-broken-banner', tr('bt.fxFoe'), `−${menN(a.foeMen)}`, true) : '')
         + (a.morale !== 0 ? chip('status-morale-down', tr('bt.fxMorale'), `−${Math.round(-a.morale * 100)}%`, false) : '')
-      return `<button type="button" class="btl-pick" data-k="${k}"${a.short === true ? ` aria-disabled="true" data-why="${esc(tr('bt.shortGrain'))}"` : ''}><img src="${host.art}after/take-${a.what}.jpg" alt=""><strong>${tr(`bt.do_${a.what}`)}</strong><span class="btl-fxs">${a.short === true ? `<span class="btl-fx dn"><i>${tr('bt.shortGrain')}</i></span>` : ''}${fx}</span></button>`
+      return `<button type="button" class="btl-pick" data-k="${k}"${cant(a) ? ` aria-disabled="true" data-why="${esc(tr('bt.shortGrain'))}"` : ''}><img src="${host.art}after/take-${a.what}.jpg" alt=""><strong>${tr(`bt.do_${a.what}`)}</strong><span class="btl-fxs">${a.short === true ? `<span class="btl-fx dn"><i>${tr('bt.shortGrain')}</i></span>` : ''}${fx}</span></button>`
     }
     let picked = false
+    let ready = false // 카드가 다 놓이기 전의 누름은 받지 않는다 — 결과를 빨리 넘기던 누름이 보지도 않은 카드를 골랐다 (12-27)
     const deal = (): void => {
       el.classList.add('btl-dealt')
       for (const v of el.querySelectorAll<HTMLVideoElement>('.btl-face video')) awvFree(v)
-      if (T.rank !== null) el.querySelector('.btl-hd')!.insertAdjacentHTML('beforeend', `<span class="btl-mini"><img src="${host.art}ui/badge/won-${MEDAL[T.rank]}.png" alt=""><b>${T.rank}</b><i>${esc(T.praise ?? tr('bt.rank'))}</i></span>`)
+      if (T.rank !== null) el.querySelector('.btl-hd')!.insertAdjacentHTML('beforeend', `<span class="btl-mini"><img src="${host.art}ui/badge/won-${MEDAL[T.rank]}.png" alt=""><b>${T.rank}</b><i>${esc(T.praise ?? tr('bt.rank'))}${T.why !== undefined ? `<u>${tr('bt.whyAsk', { rank: T.rank })} ›</u>` : ''}</i></span>`)
       stage.insertAdjacentHTML('afterend', `<div class="btl-after"><b class="btl-q">${esc(tr('bt.after', { place: T.place }))}</b><div class="btl-picks">${picks.map(pickHtml).join('')}</div></div>`)
       el.querySelector<HTMLElement>('.btl-bank')!.hidden = false
       bank('grain').querySelector('b')!.textContent = num(G[1])
@@ -410,11 +419,12 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
       go.classList.add('plain')
       sound(host.snd('tap_drum'), R.tallyVolRow)
       // 닫는 단추는 카드가 다 놓인 뒤에 — 결과를 넘기던 Enter 가 고르기까지 닫지 않게
-      play(R.tallyPickWaitMs, () => {}, () => { if (!picked) go.hidden = false })
+      play(R.tallyPickWaitMs, () => {}, () => { ready = true; if (!picked) go.hidden = false })
     }
     const choose = (btn: HTMLElement, a: AfterFx): void => {
-      if (picked || a.short === true) return
+      if (!ready || picked || cant(a)) return
       picked = true
+      if (a.army !== undefined) chased.add(a.army)
       cancelAnimationFrame(raf)
       host.pick!(a)
       carry.grain += a.grain
@@ -450,6 +460,8 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
         ask.remove()
         return
       }
+      const mini = (e.target as HTMLElement).closest<HTMLElement>('.btl-mini')
+      if (mini !== null && T.why !== undefined) { mini.querySelector('i')!.textContent = T.why; return }
       if (++taps >= 2) finishAll()
       else skip()
     }
@@ -465,7 +477,9 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
     window.addEventListener('keydown', onKey, true)
     go.addEventListener('click', (e) => {
       e.stopPropagation()
-      if (!picked) leave()
+      if (picked) return
+      if (picks.length > 0) host.pass?.(picks[0]!.node)
+      leave()
     })
     stop = () => {
       alive = false
@@ -574,6 +588,7 @@ export const TALLY_CSS = `
 .ap .btly .btl-hd .btl-mini img { width: clamp(44px, 16dvh, 130px); height: clamp(44px, 16dvh, 130px); object-fit: contain; }
 .ap .btly .btl-hd .btl-mini b { position: absolute; left: 0; width: clamp(44px, 16dvh, 130px); top: 17%; text-align: center; font-size: clamp(18px, 7dvh, 56px); line-height: 1; letter-spacing: 0; color: #fff7dc; text-shadow: 0 2px 0 #000, 0 0 8px #000; }
 .ap .btly .btl-hd .btl-mini i { font-style: normal; max-width: 14em; word-break: keep-all; text-wrap: balance; text-shadow: 0 1px 3px #000; }
+.ap .btly .btl-hd .btl-mini u { display: block; font-size: .78em; color: #cbbd9c; text-underline-offset: 3px; }
 @keyframes btl-deal { from { opacity: 0; transform: translateY(26%) scale(.9); } }
 @keyframes btl-hd { from { opacity: 0; transform: translateX(-40px); } }
 @keyframes btl-in { from { opacity: 0; transform: translateX(60px) scale(.7); } }

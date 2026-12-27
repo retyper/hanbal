@@ -131,6 +131,8 @@ export function defenseGoal(s:FieldState,q:Squad,goal:Point):Point {
       const du=q.u-danger.u,dv=q.v-danger.v,len=Math.max(1,Math.abs(du),Math.abs(dv)),half=idiv(q.bw,2)
       return {u:clamp(q.u+idiv((du||-f)*back,len),0,s.map.u*U-1),v:clamp(q.v+idiv(dv*back,len),half,s.map.w*U-half-1)}
     }
+    // 성도 강도 없는 들판은 지킬 선이 곧 제 자리다 — 거기서 사거리만큼 물러나면 적이 닿지 않는 곳에서 끝까지 한 발도 못 쏘았다 (비평 12-27 #2)
+    if(!s.map.fort&&!s.map.river)return {u:q.homeU,v:q.homeV}
     return parapet ?? {u:Math.min(s.map.u*U-1,Math.max(0,line-f*(kindReach(q.kind,P.field.bowRangeCells*U)-P.field.bowStandoffCells*U))),v:q.homeV}
   }
   // 기병 예비대는 적이 건너기 전에는 맞은편으로 달려 나가지 않는다.

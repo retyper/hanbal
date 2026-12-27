@@ -46,6 +46,7 @@ it('Enter — 보고판 확인 · 결과 판 계속 · 서막 다음, 다른 창
   const hit = (...o: Array<[string, Box]>): string => { const h = topHit<Box>(new Box('doc', o), ENTER_LAYERS); return h.kind === 'click' ? h.el.name : h.kind }
   assert.equal(hit(up('.modal-open', 1, ENTER_LAYERS)), '.modal-open ✕')
   assert.equal(hit(up('.btly', 0, ENTER_LAYERS)), '.btly ✕')
+  assert.equal(hit(bare('.btl-dealt', ENTER_LAYERS), up('.btly', 0, ENTER_LAYERS)), 'hold') // 고를 카드가 놓인 결과 판 — Enter 로 고르기를 버리지 않는다
   assert.equal(hit(up('.prologue', 1, ENTER_LAYERS)), '.prologue') // 대화 장면은 화면 자체가 「다음」
   assert.equal(hit(bare('.cloudpick', ENTER_LAYERS), up('.modal-open', 0, ENTER_LAYERS)), 'hold')
   assert.equal(hit(), 'none')

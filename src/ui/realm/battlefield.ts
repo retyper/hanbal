@@ -3325,6 +3325,8 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
 .ap .wotc span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; } .ap .wotc b { font-size: 14px; color: #f6d8a0; }
 .ap .wofoot .wotc em { display: block; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; font-style: normal; font-size: 11px; font-weight: 700; color: #9fe08a; } .ap .wofoot .wotc.foe em { color: #ff9a80; }
 .ap .wotc small { font-size: 11.5px; color: #e8dcc4; }
+.ap .wopen .woin > .wohand { grid-column: 1 / -1; justify-self: center; display: grid; justify-items: center; gap: 2px; min-width: 132px; min-height: 48px; padding: 6px 18px; white-space: nowrap; animation: wrin .4s ease-out 1.3s both; }
+.ap .wopen .wohand b { font-size: 17px; line-height: 1.15; } .ap .wopen .wohand small { margin: 0; font-size: 12.5px; line-height: 1.2; opacity: .92; }
 .ap .wointro { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 12px 8px 8px; border-radius: 12px; background: #000b; border: 1px solid #a0802a; text-align: left; animation: wrin .5s ease-out var(--d, 2.2s) both; }
 .ap .wointro.us { border-color: #5fae55; } .ap .wointro.foe { border-color: #c8604a; }
 .ap .wointro img { width: 52px; height: 52px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 4px #000); }
@@ -3476,6 +3478,8 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
   .ap .wopen .wosd .womix span { padding: 1px 4px 1px 2px; font-size: 12px; line-height: 1.2; }
   .ap .wopen .wosd .womix b { margin-right: 2px; font-size: 12px; }
   .ap .wopen .wosd .womix img { width: 20px; height: 20px; }
+  /* 맡긴다 — VS 그림 바로 밑 (초상 액자 사이의 빈 자리 · 낮은 폰은 폭을 줄여 액자에 닿지 않게) */
+  .ap .wopen .woin > .wohand { position: absolute; left: 50%; top: calc((clamp(174px, 46vh, 360px) + clamp(96px, 25vh, 180px)) / 2 + clamp(4px, 2.4vh, 26px)); translate: -50% 0; }
   .ap .wopen .wom { align-self: start; margin-top: calc((clamp(174px, 46vh, 360px) - clamp(96px, 25vh, 180px)) / 2); }
   .ap .wopen .wom img.wox { width: clamp(96px, 25vh, 180px); }
   .ap .wopen .wofoot { display: grid; grid-template-columns: auto minmax(0, 1fr) 52px; align-items: center; width: min(100%, 960px); margin: 0 auto; gap: 4px 12px; text-align: left; }
@@ -3508,7 +3512,7 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
   .ap .wopen .wofoot > .wocd { box-sizing: border-box; width: 48px; height: 48px; margin-top: 8px; }
 }
 /* 낮은 폰 가로 — 병종이 두 줄이 되면 아래 판세 막대에 닿았다 (12-25) */
-@media (orientation: landscape) and (max-height: 400px) { .ap .wopen .wosd .womix { gap: 1px 4px; } .ap .wopen .wosd .womix span { padding: 0 4px 0 2px; line-height: 1.1; } .ap .wopen .wosd .womix img { width: 15px; height: 15px; } }
+@media (orientation: landscape) and (max-height: 400px) { .ap .wopen .woin > .wohand { min-width: 0; min-height: 44px; padding: 4px 10px; } .ap .wopen .wohand small { font-size: 12px; } .ap .wopen .wosd .womix { gap: 1px 4px; } .ap .wopen .wosd .womix span { padding: 0 4px 0 2px; line-height: 1.1; } .ap .wopen .wosd .womix img { width: 15px; height: 15px; } }
 
 /* 폰 가로 (높이 600 이하) — 컴퓨터 판처럼 초상·막대는 양옆 칸, 전장은 가운데에 남은 높이만큼 (형 11-21: "가로 플레이할 때 너무 좁아 보임").
    세로로 쌓던 판(이름 띠·때·초상·막대·땅 띠·전장)이 844×390 에서 전장을 화면 밑(479~649)으로 밀어 냈고, 고르는 동안엔 굴리지도 못해 전장이 아예 안 보였다.
@@ -3629,8 +3633,24 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
 
 `
 
-/** 싸움이 열리는 판 — 싸움터 그림 · 양쪽 깃발과 장수 · 이름 · 누가 쳐들어왔나 · 세기 막대 · 어느 나라와 싸우는 중인가 */
-export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, art: string, us: number, them: number): string {
+/**
+ * 맡기고 넘어갈 수 있는 싸움인가 — 판세가 「압도」이고, 맡겨서(카드 정산) 정말 이기고 우리 장수가 잡히지도 않을 때만. 잃을 우리 사람 수를 돌려준다 (아니면 null).
+ * 4,000 대 220 싸움도 대결 화면부터 결산까지 매번 다 치러야 했다 (비평 12-27 #1). 로봇 160판에서 판세 85% 위의 84판은 맡겨도 직접 싸워도 다 이겼다 —
+ * 피해는 맡기면 0.7~3.7%, 직접 싸우면 0.1~2.2%: 직접 지휘하는 쪽이 늘 덜 잃는다.
+ */
+export function handOver(prev: Realm, orders: readonly Order[], done: Readonly<Record<string, Tactic>>, l: BattleLine, me: string): number | null {
+  if (l.key === undefined || prev.region === 'tutorial') return null
+  const weAtk = l.atkFaction === me
+  if ((weAtk ? l.p : 1 - l.p) < P.realm.warHandP) return null
+  const x = rehearse(prev, orders, { ...done, [l.key]: { cmds: [] } }, null, me, l.key).line
+  if (x === null || x.men === undefined) return null
+  const won = weAtk ? x.outcome === 'win' || x.outcome === 'rout' : x.outcome === 'lose' || x.outcome === 'routed'
+  const hurt = [...(x.captives ?? []), ...(x.fallen ?? []), x.captured, x.killed].some((id) => id !== null && prev.heroes[id]?.faction === me)
+  return won && !hurt ? Math.max(0, weAtk ? x.men.a0 - x.men.a1 : x.men.d0 - x.men.d1) : null
+}
+
+/** 싸움이 열리는 판 — 싸움터 그림 · 양쪽 깃발과 장수 · 이름 · 누가 쳐들어왔나 · 세기 막대 · 어느 나라와 싸우는 중인가 · 압도하는 싸움이면 「맡긴다」(hand = 맡겼을 때 우리 피해) */
+export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, art: string, us: number, them: number, hand: number | null = null): string {
   const weAtk = l.atkFaction === me
   const atkF = l.atkFaction ?? prev.armies[l.attacker]?.faction
   const ourF = weAtk ? atkF : l.defender
@@ -3687,7 +3707,7 @@ export function openHtml(prev: Realm, after: Realm, l: BattleLine, me: string, a
   return `<div class="wob" style="background-image:url('${warBg(art, ground, !weAtk)}');animation-duration:${D}s"></div><div class="wofl"></div><div class="wocol">`
     + `<div class="wohead"><b>${esc(warName(after, l))}</b><span>${esc(sub)}</span></div>`
     // 병종 짜임은 [공격, 지킴] 순으로 적혀 있다 — 우리가 지키는 싸움에서 0·1 을 그대로 썼더니 우리 칸에 적의 짜임이 떴다 (형 11-01: "군사구성 나랑 적이 반대로")
-    + `<div class="woin">${side('us', ourF, ourHero, us, milMost(sideIdx(weAtk).us) ? MILITIA_BAND : UNIT_ICON.spear, sideIdx(weAtk).us)}<div class="wom"><img class="wox" src="${art}ui/vs.png" alt="VS"></div>${side('foe', foeF, foeHero, them, milMost(sideIdx(weAtk).foe) ? MILITIA_BAND : UNIT_ICON.shield, sideIdx(weAtk).foe)}</div>`
+    + `<div class="woin">${side('us', ourF, ourHero, us, milMost(sideIdx(weAtk).us) ? MILITIA_BAND : UNIT_ICON.spear, sideIdx(weAtk).us)}<div class="wom"><img class="wox" src="${art}ui/vs.png" alt="VS"></div>${side('foe', foeF, foeHero, them, milMost(sideIdx(weAtk).foe) ? MILITIA_BAND : UNIT_ICON.shield, sideIdx(weAtk).foe)}${hand !== null ? `<button class="btn wohand" data-hand="1" data-tip="${tr('war.hand.tip')}"><b>${tr('war.hand')}</b><small>${tr('war.hand.sub', { n: hand })}</small></button>` : ''}</div>`
     + `<div class="wofoot"><div class="wobar"><i class="us" style="width:${share}%"></i><i class="foe" style="width:${100 - share}%"></i></div>`
     + `<em class="${weAtk ? 'us' : 'foe'}">${tr('war.openhtml.8', { kindWord: esc(kindWord), foe: esc(foe) })} ${fightFeel(ourP, ourP)}</em>${terr}`
     + (intro !== '' ? `<div class="wointro${ap !== undefined && ap.who !== '' ? ` ${ap.who}` : ''}" style="--d:${lastAt.toFixed(2)}s">${ap !== undefined ? `<img src="${art}icon/${ap.icon}.png" alt="">` : ''}<p>${esc(intro)}</p></div>` : '')
@@ -3925,7 +3945,7 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
   }
 
   /** 싸움이 열린다 — 이름 띠 · 북 두 번 · 종 (계절 띠와 같은 길: 애니메이션이 끝나면 지운다) */
-  const band = (l: BattleLine, after?: (held: boolean) => Promise<void> | void, shown?: () => void): void => {
+  const band = (l: BattleLine, after?: (held: boolean) => Promise<void> | void, shown?: () => void, hand?: () => void): void => {
     if (named === l.key) { void after?.(false); return }
     named = l.key
     host.music?.('war')
@@ -3939,7 +3959,7 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
     // 10 9 8 … 1 — 다 세면 걷힌다 (형 10-25: "누르면 넘어간다가 아니라 10 9 8 7 6 5 4 3 2 1") · 누르면 바로
     const N = P.realm.warOpenCount
     el.style.animationDuration = `${N + 0.6}s`
-    el.innerHTML = openHtml(prev, t.after, l, host.me, host.art, us, them)
+    el.innerHTML = openHtml(prev, t.after, l, host.me, host.art, us, them, hand !== undefined ? handOver(prev, orders, done, l, host.me) : null)
     const cd = el.querySelector<HTMLElement>('.wocd i')
     let shownN = N
     // 셈은 걷힘 애니메이션의 시계를 읽는다. 탭이 숨으면 셈 타이머도 멈췄다가 보이면 다시 (CLAUDE 규칙 4)
@@ -3977,7 +3997,15 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
       void wait.then(() => el.remove())
     }
     el.addEventListener('animationend', (e) => { if (e.target === el) gone(false) })
-    el.addEventListener('click', (e) => { e.stopPropagation(); gone(true) })
+    el.addEventListener('click', (e) => {
+      e.stopPropagation()
+      if (hand === undefined || (e.target as HTMLElement).closest('.wohand') === null) { gone(true); return }
+      // 맡긴다 — 들머리에서 바로 다음 싸움이나 결과로 (전장은 열지 않는다)
+      if (shut) return
+      left = undefined
+      gone(false)
+      hand()
+    })
     // 그림(바탕·초상·깃발)을 다 받아 풀기 전에는 움직임을 세워 둔다 — 빈 액자가 먼저 날아들고 초상이 늦게 박히던 것 (11-30 깜빡임 · artwait.ts)
     el.classList.add('wohold')
     // 그림을 기다리는 동안은 지도 그대로 — 다 받으면 먹 번짐이 가운데에서 퍼지며 들머리를 연다 (inkOpen · 12-01 ⑤)
@@ -3987,7 +4015,7 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
     rateAnimations(el)
     const arts = [...artUrls(el.innerHTML), `${host.art}fx/vig-edge.png`, `${host.art}fx/flash-red.png`, ...(ink ? [`${host.art}ui/kit/inkmask.png`] : [])]
     // 뒤의 판(실시간 전장 틀)은 들머리 그림이 다 온 뒤에 받기 시작한다 — 먼저 받으면 길을 차지해 초상이 더 늦었다 (늦어도 fieldHoldMaxMs)
-    if (shown !== undefined) void artReady(arts, P.realm.fieldHoldMaxMs).then(shown)
+    if (shown !== undefined) void artReady(arts, P.realm.fieldHoldMaxMs).then(() => { if (!shut) shown() }) // 그새 맡겼으면 전장 틀을 열지 않는다
     void artReady(arts, P.realm.warOpenArtWaitMs).then(() => {
       if (!el.isConnected) return
       el.classList.remove('wohold')
@@ -4121,7 +4149,13 @@ export function openWar(root: HTMLElement, prev: Realm, orders: readonly Order[]
       // (형 11-30: "전투시작할때 vs 뜨면서 10초동안 준비되는거랑 그런게 없어졌네" — 실시간 전장을 붙이며 들머리를 건너뛰었다)
       // 들머리가 도는 동안 전장 틀을 뒤에서 가린 채 미리 연다 — 들머리가 걷힌 뒤에야 틀을 열어 흰·빈 바탕이 비치던 것 (11-30 깜빡임)
       // 들머리 그림을 다 받은 뒤에 연다 — 함께 받으면 전장 코드·그림이 길을 차지해 초상이 1초 넘게 늦었다 (같은 날 잼)
-      if (!anim && !endNow) band(l, (held) => commandField(l, held ? 'hold' : 'now'), () => void commandField(l, 'early'))
+      if (!anim && !endNow) band(l, (held) => commandField(l, held ? 'hold' : 'now'), () => void commandField(l, 'early'), host.practice || l.key === undefined ? undefined : () => {
+        for (const f of ov.querySelectorAll('iframe[data-campaign]')) f.remove() // 뒤에서 미리 연 전장 틀
+        done[l.key!] = { cmds: [] }
+        cur = null; sel = {}; active = undefined; upto = undefined
+        at(0, 'click1', 0.4)
+        advanceTo()
+      })
       else void commandField(l)
       return
     }

@@ -51,6 +51,7 @@ export const ESC_LAYERS: readonly TopLayer[] = [
 export const ENTER_LAYERS: readonly TopLayer[] = [
   { sel: 'dialog[open]' }, { sel: '#bootcards' }, { sel: '#ktrailer' }, { sel: '#opening' }, { sel: '#crwrap' }, { sel: '#kstart:not(.ks-under)' }, { sel: '.ap .loadcov:not(.out)' }, { sel: '.ap.tply-on' },
   { sel: '.ap :is(.cloudpick, .warnpop, .bringov, .rbov, .saveov, .scaskpop, .bview, .guidebox, .ascfx, .stov, .dpov, .nightov)' },
+  { sel: '.ap .cere.btl-dealt' }, // 고를 카드가 놓인 판 — Enter 로 고르기를 버리지 않는다 (12-27)
   { sel: '.ap .cere.btly', close: ['.btl-go:not([hidden], [disabled])'] },
   { sel: '.ap .cere.invade' }, { sel: '.ap .cere:not(.out)', close: ['.cok'] },
   { sel: '.ap .wr' }, { sel: '.ap .townov' },
