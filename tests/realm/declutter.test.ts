@@ -20,7 +20,7 @@ const el = ([l, t, w, h]: Rect, classes: string[] = [], n = '') => {
 type El = ReturnType<typeof el>
 
 /** 1000×1000 판 — 이름표마다 놓인 상자를 돌려준다 */
-const run = (o: { towns: Array<[string, Rect]>; men: Rect[]; labels: Array<[string, number, number, cls?: string]>; lord?: Rect; names?: Rect[]; zl?: string }) => {
+const run = (o: { towns: Array<[string, Rect]>; men: Rect[]; tags?: Rect[]; labels: Array<[string, number, number, cls?: string]>; lord?: Rect; names?: Rect[]; zl?: string }) => {
   const towns = o.towns.map(([id, r]) => { const im = el(r); const nd = el(r, [], id); nd.querySelector = () => im; return { nd, im } })
   const men = o.men.map((r) => el(r))
   // cls — 'me' 우리 고을(없으면 이것) · 'cap' 도읍(별) · 'foe' 남의 고을
@@ -31,7 +31,7 @@ const run = (o: { towns: Array<[string, Rect]>; men: Rect[]; labels: Array<[stri
   })
   const names = (o.names ?? []).map((r) => el(r))
   const found: Record<string, El[]> = {
-    '.lbs .lb': labels, '.tok b': men, '.nd[data-node]': towns.map((t) => t.nd), '.nnms .nnm': names, '.tok img, .tok b': men,
+    '.lbs .lb': labels, '.tok b, .toks.mv .mvtag': [...men, ...(o.tags ?? []).map((r) => el(r))], '.nd[data-node]': towns.map((t) => t.nd), '.nnms .nnm': names, '.tok img, .tok b': men,
     '.nd.mycap .gov.lord': o.lord === undefined ? [] : [el(o.lord)],
   }
   const map = { dataset: { zl: o.zl ?? 'near' }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 1000 }),
@@ -50,6 +50,13 @@ describe('지도 이름표와 군대 숫자', () => {
     const [lb] = run({ towns: [['a', [470, 200, 50, 40]]], men: [men], labels: [['a', 120, 24]] }).labels
     assert.ok(!over(lb!, men))
     assert.ok(lb![1] - (men[1] + men[3]) < 8, '숫자 칸에서 멀리 떨어지지 않는다')
+  })
+
+  it('오는 적의 「언제 닿음」 꼬리표도 이름에 덮이지 않는다 (12-27)', () => {
+    const men: Rect = [510, 235, 30, 22], tag: Rect = [430, 262, 130, 20]
+    const [lb] = run({ towns: [['a', [470, 200, 50, 40]]], men: [men], tags: [tag], labels: [['a', 120, 24]] }).labels
+    assert.ok(!over(lb!, tag), `${lb} 가 꼬리표 ${tag} 를 덮는다`)
+    assert.ok(!over(lb!, men))
   })
 
   it('빈 자리가 하나도 없어도 숫자 칸과 먼저 놓인 이름은 덮지 않는다', () => {
