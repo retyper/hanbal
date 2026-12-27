@@ -701,6 +701,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .setgb .gbx { max-width: min(640px, 96vw); max-height: calc(100dvh - 16px); overflow-y: auto; box-sizing: border-box; padding: 12px 16px; }
 .ap .setgb-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 0 16px; align-items: center; }
 .ap .setgb .volumes { margin: 6px 0; }
+@media (max-height: 370px) { .ap .setgb .volumes { gap: 2px; padding: 8px 12px; } } /* 가장 낮은 폰(780×360)에서 몇 칸 넘쳐 굴려야 했다 (12-28) */
 .ap .setgb .menu3 .btn { margin: 0; display: flex; min-height: 40px; }
 .ap .guidebox .gcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 7px; align-items: start; }
 .ap .guidebox .gcard { display: flex; gap: 9px; align-items: flex-start; padding: 7px 9px; border-radius: 10px; background: #2a1f15; border: 1px solid #c9a45a40; }
@@ -975,6 +976,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
   .ap .mcard.fulld .cardc.courtc:not(.story) .copt { padding: 10px 12px; gap: 12px; }
   .ap .mcard.fulld .cardc.courtc:not(.story) .copt .cof { width: min(18dvh, 76px); height: min(18dvh, 76px); }
 }
+/* 가장 좁은 폰(667×375): 두 말이 네댓 줄로 길어 25px 넘쳤다 (12-28) */
+@media (max-height: 380px) and (max-width: 700px) and (min-aspect-ratio: 4/3) { .ap .mcard.fulld .cardc.courtc.courtc:not(.story):not(.n3) .cimg { height: 108px; } .ap .mcard.fulld .cardc.courtc.courtc:not(.story) .copt { padding: 6px 10px; } }
 .ap .cardc .cskip { border: 0; background: none; color: #cbbf9f; font-size: 12.5px; cursor: var(--cur-ptr, pointer); padding: 4px 6px; }
 .ap .cardc .copt .cmeaning { color: #eadcc1; white-space: normal; font-weight: 400; line-height: 1.3; word-break: keep-all; }
 .ap .cardc .cask { margin: 8px 0 8px; text-align: center; font-size: 17.5px; font-weight: 800; color: #ffe2a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1967,6 +1970,8 @@ export const LANDSCAPE_MAP_CSS = `
   /* 좁은 폰에서 한 줄 알림이 펼친 목표 띠를 덮었다 — 띠와 물음표 단추 사이에 세운다 (12-26) */
   @media (max-width: 899px) {
     .ap:not(.choosing, .sheet-open):has(> .goalb:not(.folded):not(:empty)) > .gotoast:not(.big) { left: calc(308px + env(safe-area-inset-left)); right: calc(var(--rail) + 52px + env(safe-area-inset-right)); width: fit-content; max-width: none; margin-inline: auto; transform: none; }
+    /* 배우는 판의 한 줄도 같은 자리에: 영어처럼 글이 길면 667 폭에서 목표 판의 제목을 덮었다 (12-28) */
+    .ap:not(.choosing):has(> .goalb:not(.folded):not(:empty)) > .tutband { left: calc(280px + env(safe-area-inset-left)); right: calc(var(--rail) + 52px + env(safe-area-inset-right)); }
   }
   .ap.ap.ap .mcard.fulld { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); } /* 사건 카드 아래 글이 노치에 걸렸다 */
   .ap:not(.choosing) .zbtns button { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; }

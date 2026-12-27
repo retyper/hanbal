@@ -76,7 +76,7 @@ export type TownSlot =
       /** 꾹 누르면 — 숫자 */
       readonly tip: string
     }
-  | { readonly k: 'going'; readonly what: string; readonly name: string; readonly icon: string; readonly left: string; readonly prog: number; readonly tip: string; /** 곡식으로 서두르기 (가9) — 없으면 단추 없음 */ readonly rush?: { readonly label: string; readonly why: string | null; readonly on: boolean } | null }
+  | { readonly k: 'going'; readonly what: string; readonly name: string; readonly icon: string; readonly left: string; readonly prog: number; readonly tip: string; /** 곡식으로 서두르기 (가9) — 없으면 단추 없음 */ readonly rush?: { readonly label: string; readonly note?: string | undefined; readonly why: string | null; readonly on: boolean } | null }
   | { readonly k: 'empty'; readonly options: readonly TownOption[]; readonly when: string; readonly tip: string }
   | {
       readonly k: 'locked'; readonly why: string
@@ -211,12 +211,13 @@ function dockHtml(t: TownViewIn, s: TownSlot | undefined): { dock: string; bar: 
     return {
       dock: `<div class="tvfh">${ic(t.art, s.icon)}<b>${esc(s.name)}</b><span>${tr('town.building')}</span></div>`
         + `<div class="tvgoing"><img src="${t.art}town/build.png" alt=""><div class="tvprog"><i style="--p:${Math.round(s.prog * 100)}%"></i></div><b>${tr('town.leftTime', { left: esc(s.left) })}</b></div>`,
-      bar: s.rush ? `<button class="tvgo${s.rush.on ? ' on' : ' pri'}" data-act="town-rush"${deny(s.rush.why)}>${goodsInk(s.rush.label, t.art)}</button>`
+      bar: s.rush ? `<button class="tvgo${s.rush.on ? ' on' : ' pri'}" data-act="town-rush"${deny(s.rush.why)}>${goodsInk(s.rush.label, t.art)}${s.rush.note !== undefined ? `<small>${esc(s.rush.note)}</small>` : ''}</button>`
         : `<button class="tvgo"${deny(busyWhy)}>${tr('town.buildingBar', { name: esc(s.name), left: esc(s.left) })}</button>`,
     }
   }
   if (s.k === 'work') {
-    const head = `<div class="tvfh">${ic(t.art, s.icon)}<b>${esc(s.name)}</b><i>${stars(s.lv, s.max)}</i><span class="tveff">▲ ${esc(s.eff)}${opensIcons(t.art, s.opens)}</span></div>`
+    const headOf = (cls = ''): string => `<div class="tvfh${cls}">${ic(t.art, s.icon)}<b>${esc(s.name)}</b><i>${stars(s.lv, s.max)}</i><span class="tveff"><u class="tvefft">▲ ${esc(s.eff)}</u>${opensIcons(t.art, s.opens)}</span></div>`
+    const head = headOf()
     if (s.going !== null) {
       return {
         dock: head + `<div class="tvgoing"><img src="${t.art}town/build.png" alt=""><div class="tvprog"><i style="--p:${Math.round(s.going.prog * 100)}%"></i></div><b>${tr('town.toTierLeft', { n: s.lv + 1, left: esc(s.going.left) })}</b></div>`,
@@ -233,11 +234,11 @@ function dockHtml(t: TownViewIn, s: TownSlot | undefined): { dock: string; bar: 
     const cur = s.sprite !== null ? `<img src="${s.sprite}" alt="">` : ic(t.art, s.icon, 'tvbig')
     const nxt = n.sprite !== null ? `<img src="${n.sprite}" alt="">` : ic(t.art, s.icon, 'tvbig')
     return {
-      dock: head + `<div class="tvup"><div class="tvcur">${cur}<b>${tr('town.tier', { n: s.lv })}</b></div><i class="tvarrow">➜</i><div class="tvnxt">${nxt}<b>${tr('town.tier', { n: s.lv + 1 })}</b></div></div>`
-        + `<div class="tvchips">${n.cost}<span class="whenc"><b>⏳${esc(n.when)}</b></span><span class="tvgain"><b>▲ ${esc(s.eff)} → ${esc(n.gain.replace(/^[^+−]*/, ''))}</b>${opensIcons(t.art, n.opens)}</span></div>`,
+      dock: headOf(' upg') + `<div class="tvup"><div class="tvcur">${cur}<b>${tr('town.tier', { n: s.lv })}</b></div><i class="tvarrow">➜</i><div class="tvnxt">${nxt}<b>${tr('town.tier', { n: s.lv + 1 })}</b></div></div>`
+        + `<div class="tvchips${n.on ? '' : ' upg'}">${n.cost}<span class="whenc"><b>⏳${esc(n.when)}</b></span><span class="tvgain"><b>▲ ${esc(s.eff)} → ${esc(n.gain.replace(/^[^+−]*/, ''))}</b>${opensIcons(t.art, n.opens)}</span></div>`,
       bar: n.on
         ? `<button class="tvgo on" data-act="work" data-node="${node}" data-lot="${Math.max(0, Math.min(t.slots.length - 1, t.pick.lot))}" data-what="${s.what}">${tr('town.upOn', { name: esc(s.name), n: s.lv + 1 })}<small>${tr('town.undo')}</small></button>`
-        : `<button class="tvgo" data-act="work" data-node="${node}" data-lot="${Math.max(0, Math.min(t.slots.length - 1, t.pick.lot))}" data-what="${s.what}"${deny(n.why)}>${ic(t.art, s.icon)}${tr('town.upGo', { name: esc(s.name), n: s.lv + 1, cost: n.cost })}<span class="whenc"><b>⏳${esc(n.when)}</b></span></button>`,
+        : `<button class="tvgo upg" data-act="work" data-node="${node}" data-lot="${Math.max(0, Math.min(t.slots.length - 1, t.pick.lot))}" data-what="${s.what}"${deny(n.why)}>${ic(t.art, s.icon)}${tr('town.upGo', { name: esc(s.name), n: s.lv + 1, cost: n.cost })}<span class="whenc"><b>⏳${esc(n.when)}</b></span></button>`,
     }
   }
   // 빈 터 — 이 땅에 맞는 일터 타일
@@ -567,6 +568,7 @@ export const TOWN_CSS = `
 .ap .cjsty { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; } .ap .cjsi { flex: none; width: 34px; height: 34px; object-fit: contain; }
 .ap .cjsty span { min-width: 0; display: flex; flex-direction: column; } .ap .cjsty b { font-size: 15px; color: #ffe2a0; line-height: 1.2; } .ap .cjsty small { font-size: 12.5px; line-height: 1.25; color: #b9f0a2; }
 .ap .cjcol .cjlist { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 700px) { .ap .cjcol .cjpk b { white-space: normal; line-height: 1.15; } .ap .cjcol .cjpk b .ttl { display: block; margin: 0; } } /* 가장 좁은 폰: 「Heomcheuk Dolgae」의 이름이 잘렸다 — 고을은 윗줄, 이름은 아랫줄 (12-28) */
 .ap .cjhd .cjclr { flex: none; margin-left: auto; min-height: 40px; padding: 4px 14px; }
 @media (max-height: 400px) {
   .ap .cjsty { margin-bottom: 3px; } .ap .cjsi { width: 26px; height: 26px; }
@@ -652,13 +654,15 @@ ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k}.tvf-fr { --ar: ${v.front.ar.toFixe
 .ap .tvfh > b { font-size: 18px; color: #f3d48a; white-space: nowrap; }
 .ap .tvfh > i { font-style: normal; color: #f3d48a; letter-spacing: 1px; white-space: nowrap; }
 .ap .tvfh > span { font-size: 13px; color: #d9ccb0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ap .tvup { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; gap: 6px; }
+.ap .tvup { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: minmax(0, 1fr); align-items: center; justify-items: center; gap: 6px; }
 .ap .tvup { overflow: hidden; }
 .ap .tvup.one { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .ap .tvup.one > img:not(.tvbig) { width: 100%; height: 100%; min-height: 0; max-height: none; object-fit: contain; } /* 큰 그림이 정해진 칸보다 커서 아래 설명 글자를 덮었다 */
 .ap .tvup img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
 .ap .tvup .tvbig { width: 40%; }
-.ap .tvcur, .ap .tvnxt { display: grid; justify-items: center; gap: 4px; min-height: 0; width: 100%; }
+/* 낮은 폰에서는 그림이 줄고 「2단 · 3단」 글자는 늘 보인다 (12-28 · 780×360 · 667×375 에서 글자와 그림 위가 잘렸다) */
+.ap .tvcur, .ap .tvnxt { display: grid; grid-template-rows: minmax(0, auto) auto; align-content: center; justify-items: center; gap: 4px; min-height: 0; width: 100%; height: 100%; }
+.ap .tvcur img, .ap .tvnxt img { min-height: 0; }
 .ap .tvcur b, .ap .tvnxt b { font-size: 14px; color: #d9ccb0; } .ap .tvnxt b { color: #ffe2a0; }
 .ap .tvcur img { opacity: .75; }
 .ap .tvarrow { font-style: normal; font-size: 30px; color: #f3d48a; text-shadow: 0 0 10px #f3d48a88; animation: tvarrow .9s ease-in-out infinite alternate; }
@@ -684,6 +688,7 @@ ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k}.tvf-fr { --ar: ${v.front.ar.toFixe
 .ap .tvtile small { max-width: 100%; font-size: 11px; color: #d9ccb0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
 .ap .tvtile small .cost { margin: 0; gap: 2px; justify-content: center; font-size: 11px; } .ap .tvtile small .cgi { width: 14px; height: 14px; } .ap .tvtile small .cost .cg { padding: 0 4px 0 2px; font-size: 11px; } .ap .tvtile small .cost .cg i { display: none; }
 .ap .tveff { font-style: normal; font-weight: 700; color: #9be37a; text-shadow: 0 1px 0 #000a; white-space: nowrap; }
+.ap .tvefft { text-decoration: none; }
 .ap .tvfh .tveff { margin-left: 4px; padding: 2px 8px; border-radius: 999px; background: #1f3a18cc; border: 1px solid #6fbf55; font-size: 14px; }
 .ap .tvtile .tveff { font-size: 11px; line-height: 1.15; white-space: normal; text-align: center; }
 .ap .tvdoes .tveff { font-size: 15px; }
@@ -700,6 +705,12 @@ ${VILLAGER_ANIM.map((v, k) => `.ap .tvf.v${k}.tvf-fr { --ar: ${v.front.ar.toFixe
 .ap .tvhave img { width: 22px; height: 22px; object-fit: contain; }
 .ap .tvbar { grid-area: bar; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: #1c1610; border-top: 1px solid #3a2c1e; }
 .ap .tvgo { width: 100%; min-height: 58px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px; padding: 8px 12px; border-radius: 14px; border: 2px solid #e0bd78; background: #8d6626; color: #fff4dc; font: inherit; font-size: 17px; font-weight: 700; cursor: var(--cur-ptr, pointer); box-shadow: 0 3px 0 #4a3718, 0 6px 14px #000a; -webkit-tap-highlight-color: transparent; }
+/* 낮은 폰의 단 올리기: 값·달수는 아래 단추에, 지금 효과는 「+66% → +120%」 줄에 이미 있다. 겹치는 칩을 걷어 앞뒤 그림에 자리를 준다 (12-28) */
+@media (max-height: 430px) {
+  .ap .tvfh.upg .tveff:not(:has(img)), .ap .tvfh.upg .tvefft { display: none; } /* 여는 병종 그림은 남긴다 */
+  .ap .tvchips.upg > :not(.tvgain) { display: none; }
+  .ap .tvgo.upg .tvi { display: none; }
+}
 .ap .tvgo:active { translate: 0 2px; box-shadow: 0 1px 0 #4a3718; }
 .ap .tvgo .tvi { width: 26px; height: 26px; }
 .ap .tvgo small { flex-basis: 100%; font-size: 12px; font-weight: 400; color: #e8dcc0; }

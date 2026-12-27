@@ -8965,7 +8965,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const g = goingOf(going)!
       // 곡식으로 서두르기 (가9) — 줄일 달이 있을 때만 단추 · 못 하면 까닭 · 다시 누르면 거둔다
       const rc = rushCost(r, me(), n.id), rushOn = musters.some((o) => o.kind === 'rush' && o.node === n.id)
-      const rush = rc === null ? null : { label: rushOn ? tr('rush.on') : tr('rush.btn', { n: rc.grain }), why: rushOn ? null : rushWhy(leftPlan(), me(), n.id), on: rushOn }
+      const rush = rc === null ? null : { label: rushOn ? tr('rush.on') : tr('rush.btn', { n: rc.grain }), note: rushOn ? undefined : tr('rush.soon'), why: rushOn ? null : rushWhy(leftPlan(), me(), n.id), on: rushOn }
       slots.push({ k: 'going', what: going.what, name: WORKS[going.what].name, icon: WORKS[going.what].icon, left: g.left, prog: g.prog, tip: tr('work.building', { name: WORKS[going.what].name, when: g.left }), rush })
     }
     const cap = lotCap(n)

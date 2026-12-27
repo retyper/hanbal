@@ -15,6 +15,7 @@ import { advance } from '../src/realm/season.ts'
 import { festCard } from '../src/realm/festival.ts'
 import { stepCourt } from '../src/realm/court.ts'
 import { withSite } from '../src/realm/works.ts'
+import { partyMoves } from '../src/realm/parties.ts'
 import { answerMoves, cardValid } from '../src/realm/events.ts'
 import { cardPicks } from '../src/realm/data/cards.ts'
 import type { Card, ReportLine } from '../src/realm/types.ts'
@@ -273,7 +274,7 @@ if (kind === 'news') {
   Object.assign(report, { lines: all, season: next.season - 1 })
 }
 // 큰일이 하나 난 달 (12-26 · 화면 가득한 장 · 장면) — BIG=war 우리에게 전쟁 · cooled 동맹이 화친으로 식음 · broken 화친을 깸 · ended 화친 기한이 다함 · famine 굶주림
-//   · burn 곳간이 탐 · wound 자객에게 맞음 · foil 공작을 막음 · palace 궁궐 한 단 · held 우리 장수가 붙잡힘 · lost 개척민이 흩어짐
+//   · burn 곳간이 탐 · wound 자객에게 맞음 · foil 공작을 막음 · palace 궁궐 한 단 · held 우리 장수가 붙잡힘 · lost 개척민이 흩어짐 · capital 우리 도읍을 빼앗김
 if (kind === 'big') {
   const what = process.env.BIG ?? 'war', me = next.player, cap = next.factions[me]!.capital, k = [me, other].sort().join('|')
   const rel = (state: 'war' | 'truce' | 'neutral' | 'ally', until: number | null = null): void => { (next.relations as Record<string, unknown>)[k] = { state, until } }
@@ -290,11 +291,21 @@ if (kind === 'big') {
     palnext: [], // 이번 달에 마지막 한 번을 쌓는 중 — 다음 달을 누르면 3단이 된다
     held: [{ kind: 'envoyHeld', from: me, to: other, hero: w.id }],
     lost: [{ kind: 'partyLost', faction: me, node: cap, hh: 40 } as unknown as ReportLine],
+    capital: [], // 우리 도읍을 빼앗긴 달 — 남은 고을 하나에 임시로 앉는다 (season.stepExile · 12-28)
   }
   if (what === 'war') rel('war'); else if (what === 'cooled') rel('truce', next.season + 6); else if (what === 'broken' || what === 'ended') rel('neutral')
   if (what === 'held') Object.assign(next.heroes[w.id]!, { status: 'captive', captor: other, at: null })
   if (what === 'palace') next.factions[me]!.palace = { tier: 3, stage: 0 }
   if (what === 'palnext') { next.factions[me]!.palace = { tier: 2, stage: Math.round(P.realm.palaceStages) - 1, busy: next.season }; Object.assign(next.stock[me]!, { grain: 9000 }) }
+  if (what === 'capital') {
+    rel('war')
+    const seat = Object.values(next.nodes).filter((n) => n.owner === me && n.id !== cap && n.kind !== 'wild').sort((a, b) => b.hh - a.hh || (a.id < b.id ? -1 : 1))[0]
+      ?? Object.values(next.nodes).filter((n) => n.owner === null && n.kind !== 'wild' && n.kind !== 'sodo').sort((a, b) => (a.id < b.id ? -1 : 1))[0]!
+    seat.owner = me; next.nodes[cap]!.owner = other
+    for (const a of Object.values(next.armies)) if (a.faction === me && a.at === cap) a.at = seat.id
+    next.factions[me]!.exile = { since: next.season, seat: seat.id }
+    L.capital = [{ kind: 'exile', faction: me, capital: cap, seat: seat.id, until: next.season + 12 }]
+  }
   next.card = null; next.asks = []; delete next.known
   Object.assign(report, { lines: [...report.lines.filter((l) => l.kind === 'harvest' || l.kind === 'xp' as never), ...L[what]!] })
   console.log('big', what, other, w.name, g.name)
@@ -342,7 +353,9 @@ if (process.env.TRUCE !== undefined) {
 if (process.env.PARTY !== undefined) {
   const cap = next.factions[next.player]!.capital
   for (const a of Object.values(next.armies)) if (a.faction === next.player && a.march === null) a.at = cap
-  next.parties = { ...next.parties, pt1: { id: 'pt1', faction: next.player, home: cap, at: cap, hh: 45, march: null, readyAt: next.season + 2 } }
+  // 갈 곳이 정해져야 「몇 달 뒤 마을」 꼬리표가 붙는다 (partyEta · 12-28)
+  const goal = partyMoves(next, next.player, cap).find((m) => m.found)?.to
+  next.parties = { ...next.parties, pt1: { id: 'pt1', faction: next.player, home: cap, at: cap, hh: 45, march: null, readyAt: next.season + 2, ...(goal !== undefined ? { goal } : {}) } }
 }
 writeFileSync(out, JSON.stringify({ v: 2, nation: process.env.NATION ?? 'us', seed, log: [], realm: next, before: quiet ? null : r0news ?? r0, report: quiet ? null : report }))
 console.log('ok', kind, g.name, w.name)

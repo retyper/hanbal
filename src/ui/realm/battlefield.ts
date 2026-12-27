@@ -3180,7 +3180,7 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
 .ap .wr .wsc { padding-bottom: 140px; } .ap .wr.choosing:not(.whelpon):not(.logopen) .wsc { overflow-y: hidden; }
 .ap .wrc { cursor: var(--cur-ptr, pointer); font: inherit; } .ap .wrc.none { border-color: #e0b860; animation: wrcask 1s ease-in-out infinite alternate; } .ap .wrc.none i { color: #ffd27a; font-size: 15px; }
 @keyframes wrcask { from { box-shadow: 0 0 0 #ffd27a00; } to { box-shadow: 0 0 10px #ffd27a; } }
-.ap .wrrow { display: flex; gap: 8px; width: min(520px, 100%); } .ap .wrrow .wrgo { flex: 1; width: auto; } .ap .wrrow .wrauto { flex: none; flex-direction: column; line-height: 1.15; } .ap .wrrow .wrauto small { display: block; font-size: 11px; color: #ffd27a; }
+.ap .wrrow { display: flex; gap: 8px; width: min(520px, 100%); } .ap .wrrow .wrgo { flex: 1; width: auto; } .ap .wrrow .wrauto { flex: none; flex-direction: column; justify-content: center; gap: 0; line-height: 1.15; } .ap .wrrow .wrauto small { display: block; font-size: 11px; color: #ffd27a; }
 .ap .wrgo:is(:disabled, [aria-disabled="true"]) { animation: none; font-size: 15px; }
 .ap .wfpop { z-index: 96; }
 /* 다 골랐다 — 아래 띠 (고른 깃발 한 줄 + 큰 「전투 개시」) */
@@ -3464,13 +3464,14 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
 @media (prefers-reduced-motion: reduce) { .ap .wr *, .ap .warfx, .ap .warfx * { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; } }
 /* 58-B2 v2: restore the confrontation composition; preserve assets, clock and skip. */
 @media (orientation: landscape) {
+  .ap .wopen { --wopf: clamp(174px, 46vh, 360px); } /* 초상 액자의 한 변 — 맡긴다 단추와 VS 그림의 자리도 이 값을 따른다 */
   .ap .wopen .wocol { box-sizing: border-box; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-content: stretch; align-content: stretch; gap: 6px; padding: max(8px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); overflow: visible; }
   .ap .wopen .wohead { padding: 0; }
   .ap .wopen .wohead b { font-size: clamp(28px, 8vh, 48px); line-height: 1.05; letter-spacing: 2px; }
   .ap .wopen .wohead span { margin-top: 3px; font-size: 13px; line-height: 1.15; }
   .ap .wopen .woin { min-height: 0; padding: 0 2vw; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-content: center; align-items: start; gap: 16px; }
-  .ap .wopen .wosd { --pf: clamp(174px, 46vh, 360px); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pf) auto auto; justify-items: center; align-items: center; align-self: center; gap: 3px; text-align: center; }
-  .ap .wopen .wosd .wpf.big { --pf: clamp(174px, 46vh, 360px); grid-column: 1; grid-row: 1; }
+  .ap .wopen .wosd { --pf: var(--wopf); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pf) auto auto; justify-items: center; align-items: center; align-self: center; gap: 3px; text-align: center; }
+  .ap .wopen .wosd .wpf.big { --pf: var(--wopf); grid-column: 1; grid-row: 1; }
   .ap .wopen .wosd > .woe { position: absolute; z-index: 2; top: 2px; left: calc(50% - var(--pf) / 2 + 2px); width: 36px; height: 36px; }
   .ap .wopen .wosd > b { grid-column: 1; grid-row: 1; align-self: end; z-index: 2; max-width: 100%; box-sizing: border-box; margin-bottom: 3px; padding: 2px 10px; font-size: clamp(22px, 5.6vh, 36px); line-height: 1.1; background: #000b; overflow-wrap: anywhere; }
   .ap .wopen .wosd > span:not(.wpf) { grid-column: 1; grid-row: 2; font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; }
@@ -3479,8 +3480,8 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
   .ap .wopen .wosd .womix b { margin-right: 2px; font-size: 12px; }
   .ap .wopen .wosd .womix img { width: 20px; height: 20px; }
   /* 맡긴다 — VS 그림 바로 밑 (초상 액자 사이의 빈 자리 · 낮은 폰은 폭을 줄여 액자에 닿지 않게) */
-  .ap .wopen .woin > .wohand { position: absolute; left: 50%; top: calc((clamp(174px, 46vh, 360px) + clamp(96px, 25vh, 180px)) / 2 + clamp(4px, 2.4vh, 26px)); translate: -50% 0; }
-  .ap .wopen .wom { align-self: start; margin-top: calc((clamp(174px, 46vh, 360px) - clamp(96px, 25vh, 180px)) / 2); }
+  .ap .wopen .woin > .wohand { position: absolute; left: 50%; top: calc((var(--wopf) + clamp(96px, 25vh, 180px)) / 2 + clamp(4px, 2.4vh, 26px)); translate: -50% 0; }
+  .ap .wopen .wom { align-self: start; margin-top: calc((var(--wopf) - clamp(96px, 25vh, 180px)) / 2); }
   .ap .wopen .wom img.wox { width: clamp(96px, 25vh, 180px); }
   .ap .wopen .wofoot { display: grid; grid-template-columns: auto minmax(0, 1fr) 52px; align-items: center; width: min(100%, 960px); margin: 0 auto; gap: 4px 12px; text-align: left; }
   .ap .wopen .wobar { grid-column: 1 / -1; height: 8px; }
@@ -3512,7 +3513,7 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
   .ap .wopen .wofoot > .wocd { box-sizing: border-box; width: 48px; height: 48px; margin-top: 8px; }
 }
 /* 낮은 폰 가로 — 병종이 두 줄이 되면 아래 판세 막대에 닿았다 (12-25) */
-@media (orientation: landscape) and (max-height: 400px) { .ap .wopen .woin > .wohand { min-width: 0; min-height: 44px; padding: 4px 10px; } .ap .wopen .wohand small { font-size: 12px; } .ap .wopen .wosd .womix { gap: 1px 4px; } .ap .wopen .wosd .womix span { padding: 0 4px 0 2px; line-height: 1.1; } .ap .wopen .wosd .womix img { width: 15px; height: 15px; } }
+@media (orientation: landscape) and (max-height: 400px) { .ap .wopen { --wopf: clamp(148px, 41vh, 360px); } .ap .wopen .woin > .wohand { min-width: 0; min-height: 44px; padding: 4px 10px; } .ap .wopen .wohand small { font-size: 12px; } .ap .wopen .wosd .womix { gap: 1px 4px; } .ap .wopen .wosd .womix span { padding: 0 4px 0 2px; line-height: 1.1; } .ap .wopen .wosd .womix img { width: 15px; height: 15px; } }
 
 /* 폰 가로 (높이 600 이하) — 컴퓨터 판처럼 초상·막대는 양옆 칸, 전장은 가운데에 남은 높이만큼 (형 11-21: "가로 플레이할 때 너무 좁아 보임").
    세로로 쌓던 판(이름 띠·때·초상·막대·땅 띠·전장)이 844×390 에서 전장을 화면 밑(479~649)으로 밀어 냈고, 고르는 동안엔 굴리지도 못해 전장이 아예 안 보였다.
@@ -3624,6 +3625,14 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
 @media ${WAR_LAND_MQ} and (max-width: 720px) { .ap .wr .wready { gap: 6px; } .ap .wr .wrchips { gap: 3px; }
   /* 12-25 가장 좁은 폰(667): 「맡긴다」가 장수 칩을 덮고 싸움 이름이 잘리던 것 — 완료 줄을 줄여 칩 넷이 다 보이게 · 남은 합은 때 칩 넷이 이미 보여 준다 */
   .ap .wr .wrrow { flex-basis: 262px; } .ap .wr .wrrow .wrgo { padding: 0 6px; font-size: 14px; } .ap .wr .wrh > .wclk > b { display: none; } }
+/* 12-28 영어: 무리 이름이 길어(Spearmen·Shieldmen) 「Auto」가 장수 칩을 덮고 싸움 이름이 잘렸다. 영어 글이 짧은 완료 줄을 줄이고, 남은 합은 때 칩 넷이 이미 보여 주니 뺀다 */
+@media ${WAR_LAND_MQ} and (max-width: 860px) { html[data-lang="en"] .ap .wr .wrrow { flex-basis: 290px; } }
+@media ${WAR_LAND_MQ} and (max-width: 800px) { html[data-lang="en"] .ap .wr .wrh > .wclk > b { display: none; } }
+@media ${WAR_LAND_MQ} and (max-width: 720px) {
+  html[data-lang="en"] .ap .wr .wrrow { flex: 0 0 auto; gap: 5px; } html[data-lang="en"] .ap .wr .wrrow .wrauto { padding: 0 4px; }
+  html[data-lang="en"] .ap .wr .wrc { gap: 3px; padding: 3px 6px 3px 3px; font-size: 12px; }
+  html[data-lang="en"] .ap .wr .wclk li { padding: 0 4px; } html[data-lang="en"] .ap .wr .wrh .wrk > b { padding: 1px 5px 2px; font-size: 14px; letter-spacing: 0; }
+}
 /* 12-01 위 띠의 「상성」·「기록」(24px)·빠르기(28~32px)가 엄지로 누르기 좁았다 — 그림은 그대로, 누르는 자리만 36px (landscape-audit d · 가로 폰과 PC 모두) */
 .ap .wr .wrh :is(.wlogb, .wsgb) { position: relative; } .ap .wr .wrh :is(.wlogb, .wsgb)::after { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
 .ap .wr .wrh .wspeed button { position: relative; } .ap .wr .wrh .wspeed button::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }

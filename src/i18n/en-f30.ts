@@ -132,7 +132,7 @@ export const EN_F30: Partial<Record<Key, string>> = {
   'woo.now': 'Being persuaded',
   'woo.wallN': 'Resolve {n}',
   'woo.whoFor': 'Who will persuade {name}?',
-  'woo.pickHint': 'Resolve {n} · High Charm wears it down faster and raises the chance to join',
+  'woo.pickHint': 'Resolve {n} · High Charm works faster and lifts the odds',
   'woo.x': 'Close',
   'awk.noSave': 'Could not save the awakening record. Please check your storage space.',
   'awk.badFile': 'The awakening record could not be read, so it was left untouched.',

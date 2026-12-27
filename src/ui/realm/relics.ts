@@ -449,6 +449,7 @@ export const RELIC_CSS = `
   .ap .tbrv .tbrt b { font-size: clamp(26px, 4.4vw, 40px); }
   .ap.ap .tbrv .tbgo { flex-wrap: nowrap; margin: 0; padding: 0; } .ap .tbrv .tbgo .btn { white-space: nowrap; } .ap .tbrv .tbgo .btn.big { padding: 12px 18px; font-size: 16px; }
 }
+@media (max-width: 700px) and (orientation: landscape) { .ap .tbrv .tbgo { max-width: 100%; } .ap .tbrv .tbgo .btn, .ap .tbrv .tbgo .btn.big { flex: 0 1 auto; min-width: 0; padding: 8px 8px; font-size: 14px; line-height: 1.2; text-align: center; justify-content: center; white-space: normal; text-wrap: balance; } } /* 가장 좁은 폰: 영어 「Back to the end screen」이 화면 밖으로 나갔다 (12-28) */
 .ap .tbrv .tbrt :is(.tbrfx, .tbold) { word-break: keep-all; text-wrap: balance; }
 /* 강화 — 별(채운 것은 단계, 흐린 것은 더 오를 몫) · 「강화」 딱지 (FOCUS F) */
 .ap .rlst { font-style: normal; font-size: 11px; letter-spacing: -1px; color: #ffd27a; text-shadow: 0 1px 0 #000; white-space: nowrap; }
