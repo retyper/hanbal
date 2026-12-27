@@ -89,6 +89,24 @@ describe('개척단: 처음 막힌 달과 마을이 선 달에 멈춘다 (비평
     for (const k of ['skip.village', 'skip.stuck'] as const) assert.ok(ko[k].includes('{place') && en[k]!.includes('{place'), k)
   })
 
+  it('막힌 까닭이 바뀐 달에 한 번 더 멈춘다 — 눈이 녹았는데 갈 곳에 남의 군대가 서 있을 때', () => {
+    const r = startRegion('yeongnam', 7, 'daegaya'), f = r.player, cap = r.factions[f]!.capital
+    r.season = 9 // 9~11 = 겨울 · 12 = 3월
+    const goal = Object.keys(r.nodes).sort().find((id) => r.nodes[id]!.owner === null && partyRoute(r, f, cap, id) === null && partyRoute(r, f, cap, id, true) !== null)!
+    const foe = Object.values(r.armies).find((a) => a.faction !== f)!, home = foe.at
+    foe.march = null
+    r.parties = { pz: { id: 'pz', faction: f, home: cap, at: cap, hh: 30, march: null, goal } }
+    const stops: number[] = []
+    for (let s = 9; s < 15; s++) {
+      r.season = s
+      foe.at = s < 12 ? home : goal
+      const lines: ReportLine[] = []
+      stepParties(r, lines)
+      if (stopOf(r, { ...r, card: null, asks: [], outcome: null }, lines, f, () => false, 0)?.why === 'stuck') stops.push(s)
+    }
+    assert.deepEqual(stops, [9, 12])
+  })
+
   it('우리 마을에 백성이 더 들어온 것과 남의 개척단은 멈출 까닭이 아니다', () => {
     const r = startRegion('yeongnam', 3, me), cap = r.factions[me]!.capital
     const at = r.nodes[partyMoves(r, me, cap, true).find((m) => m.found)!.to]!

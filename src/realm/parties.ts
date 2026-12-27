@@ -106,15 +106,17 @@ function stuckWhy(r: Realm, p: Party, goal: string): Extract<ReportLine, { kind:
 /**
  * 갈 빈땅이 있으면 다음 길로 떠난다. 그 땅을 남이 먼저 일궜으면 목표를 내려놓고 선다.
  * 길이 이번 달만 막혔으면(겨울 고개 · 장마 나루 · 적 군대가 잠깐 머묾) 목표를 쥔 채 기다린다 — 한 번 막혔다고 버리면
- * 지나던 우리 빈 마을에 엉뚱하게 눌러앉았다 (리뷰 11-01). 막힌 그때 한 번 알린다 — 봄까지 달마다 같은 줄을 되풀이하지 않는다 (비평 12-27)
+ * 지나던 우리 빈 마을에 엉뚱하게 눌러앉았다 (리뷰 11-01). 막힌 그때 한 번 알린다 — 봄까지 달마다 같은 줄을 되풀이하지 않는다 (비평 12-27).
+ * 까닭이 바뀌면 그때 또 알린다: 눈이 녹았는데 갈 곳에 군대가 서 있으면 「봄에 떠난다」가 틀린 말로 남고, 군대가 비켰는데 눈이 막고 있으면 막힌 줄도 몰랐다
  */
 function goOn(r: Realm, p: Party, lines: ReportLine[]): void {
   if (p.goal === undefined || p.march !== null) return
   if (!foundable(r, p.faction, p.goal)) { delete p.goal; return }
   const route = partyRoute(r, p.faction, p.at, p.goal)
-  if (route === null && p.stuck !== true) {
-    p.stuck = true
-    lines.push({ kind: 'partyWait', faction: p.faction, party: p.id, from: p.at, to: p.goal, why: stuckWhy(r, p, p.goal), n: p.hh })
+  const why = route === null ? stuckWhy(r, p, p.goal) : undefined
+  if (why !== undefined && why !== p.stuck) {
+    p.stuck = why
+    lines.push({ kind: 'partyWait', faction: p.faction, party: p.id, from: p.at, to: p.goal, why, n: p.hh })
   }
   if (route === null || route.edge === '') return
   startMarch(r, p, route.edge)
@@ -265,11 +267,9 @@ export function partyEta(r: Realm, what: string | Extract<Order, { kind: 'party'
     const p = q.parties![id]
     if (p === undefined) return lines.some((l) => l.kind === 'partyLost' && l.party === id) ? null : { months, ...(wait !== undefined ? { wait } : {}) }
     if (p.march === null && !(p.readyAt !== undefined && q.season < p.readyAt)) {
-      // 채비가 끝났는데 서 있다 — 철이 풀리면 떠난다. 군대가 막았거나 길이 끊겼으면 언제 열릴지 아무도 모른다
-      // (땅과 군대가 그대로니 한 번 철에 막힌 길은 다음에 막혀도 철 때문이다 — 달마다 다시 찾지 않는다)
-      const why = p.goal === undefined ? 'cut' : wait ?? stuckWhy(q, p, p.goal)
-      if (why === 'foe' || why === 'cut') return null
-      wait ??= why
+      // 채비가 끝났는데 서 있다 — 철이 풀리면 떠난다. 군대가 막았거나 길이 끊겼으면 언제 열릴지 아무도 모른다 (까닭은 방금 goOn 이 적었다)
+      if (p.goal === undefined || p.stuck === 'foe' || p.stuck === 'cut') return null
+      wait ??= p.stuck
     }
     q.season += 1
   }

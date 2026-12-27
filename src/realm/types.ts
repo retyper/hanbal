@@ -839,8 +839,8 @@ export interface Party {
   readyAt?: number
   /** 편입 값을 떠날 때 미리 치른 주인 없는 철광·포구 — 그곳에 닿으면 더 안 치른다 (형 11-05) */
   readonly paid?: string
-  /** 갈 길이 막혀 서 있다고 이미 알렸다 — 다시 떠나면 지운다 (parties.goOn · 비평 12-27). 옛 저장에는 없다 */
-  stuck?: true
+  /** 갈 길이 막혀 서 있는 까닭 가운데 마지막으로 알린 것 — 까닭이 바뀌면 또 알리고 다시 떠나면 지운다 (parties.goOn · 비평 12-27). 옛 저장에는 없거나 까닭 없이 true 다 (그러면 한 번 더 알린다) */
+  stuck?: Extract<ReportLine, { kind: 'partyWait' }>['why']
 }
 
 export interface Army {
@@ -1498,7 +1498,7 @@ export type ReportLine =
   | { readonly kind: 'partyLost'; readonly faction: string; readonly party: string; readonly node: string; readonly n: number }
   /** 가는 빈땅을 `by` 가 먼저 일궜다 — 개척단이 떠나온 곳(back)으로 돌아와 멈춰 선다 (가구는 그대로) */
   | { readonly kind: 'partyBack'; readonly faction: string; readonly party: string; readonly node: string; readonly by: string; readonly back: string; readonly n: number }
-  /** 떠날 수 있는데 갈 길이 막혀 `from` 에 서 있다 — 막힌 그때 한 번만 (겨울 고개 · 장마 나루 · foe 갈 곳에 남의 군대가 머문다 · cut 길이 끊겼다) */
+  /** 떠날 수 있는데 갈 길이 막혀 `from` 에 서 있다 — 막힌 그때와 까닭이 바뀐 그때 한 번씩 (겨울 고개 · 장마 나루 · foe 갈 곳에 남의 군대가 머문다 · cut 길이 끊겼다) */
   | { readonly kind: 'partyWait'; readonly faction: string; readonly party: string; readonly from: string; readonly to: string; readonly why: 'winterPass' | 'summerFord' | 'foe' | 'cut'; readonly n: number }
   /** 짓기 — 시작했다(done false) · 섰다(done true) */
   | { readonly kind: 'build'; readonly faction: string; readonly node: string; readonly what: BuildWhat; readonly done: boolean }

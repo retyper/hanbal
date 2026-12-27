@@ -49,7 +49,7 @@ export function stopOf(prev: Realm, next: Realm, lines: readonly ReportLine[], m
   const land = Object.values(next.nodes).find((n) => !founded.includes(n.id) && (n.owner === me) !== (prev.nodes[n.id]?.owner === me))
   if (land !== undefined) return { why: 'land', node: land.id }
   if (founded.length > 0) return { why: 'village', node: founded[0]! }
-  // 채비를 마친 개척단이 길이 막혀 못 떠난다 — 그 줄은 막힌 달에 한 번만 온다 (parties.goOn)
+  // 채비를 마친 개척단이 길이 막혀 못 떠난다 — 그 줄은 막힌 달과 까닭이 바뀐 달에만 온다 (parties.goOn)
   const stuck = lines.find((l) => l.kind === 'partyWait' && l.faction === me)
   if (stuck !== undefined && stuck.kind === 'partyWait') return { why: 'stuck', node: stuck.to }
   if (Object.values(next.heroes).some((h) => (h.status === 'captive' && h.captor === me) !== (prev.heroes[h.id]?.status === 'captive' && prev.heroes[h.id]?.captor === me))) return { why: 'captive' }

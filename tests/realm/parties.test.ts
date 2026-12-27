@@ -5,7 +5,7 @@
  *  - 빈땅에 닿으면 마을이 선다(settle 줄) · 우리 땅은 지나간다 · 남의 땅으로는 못 간다
  *  - 적 군대가 머무는 곳에 서면 흩어진다
  *  - 한 나라에 partyMax 까지 · 같은 판이면 같은 결과
- *  - 단추와 지도가 말한 달에 정말 마을이 선다 · 길이 막혀 못 떠나면 한 번만 알린다 (비평 12-27)
+ *  - 단추와 지도가 말한 달에 정말 마을이 선다 · 길이 막혀 못 떠나면 한 번, 까닭이 바뀌면 또 한 번 알린다 (비평 12-27)
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
@@ -333,7 +333,7 @@ describe('마을이 서기까지 몇 달 (partyEta · 비평 12-27: 「2달」�
   })
 })
 
-describe('길이 막혀 못 떠나는 개척단은 한 번만 알린다 (비평 12-27)', () => {
+describe('길이 막혀 못 떠나는 개척단은 까닭마다 한 번만 알린다 (비평 12-27)', () => {
   for (const why of ['winterPass', 'summerFord'] as const) it(why === 'winterPass' ? '겨울 고개' : '장마 나루', () => {
     const { r, me, cap, goal, months } = shut(why)
     const seen: Array<Extract<ReportLine, { kind: 'partyWait' }>> = []
@@ -350,7 +350,7 @@ describe('길이 막혀 못 떠나는 개척단은 한 번만 알린다 (비평 
         assert.doesNotMatch(en ?? '', /[가-힣]/)
       }
       const p = partiesOf(s.next, me)[0]
-      if (p?.stuck === true) { stuck++; assert.equal(p.march, null) }
+      if (p?.stuck !== undefined) { stuck++; assert.equal(p.stuck, why); assert.equal(p.march, null) }
       if (i < months) { prev = s.next; s = advance(s.next, []) }
     }
     assert.ok(stuck >= 1)
@@ -375,6 +375,33 @@ describe('길이 막혀 못 떠나는 개척단은 한 번만 알린다 (비평 
     assert.deepEqual(step(), [])
     const p = r.parties['pz']
     assert.ok(p === undefined || (p.march !== null && p.stuck === undefined))
+  })
+
+  /** 겨울에만 막히는 빈땅 앞에 채비를 마치고 선 개척단을 `from` 달째부터 `to` 달째 앞까지 — 알린 달과 까닭. `army` 인 달에는 그 빈땅에 남의 군대가 선다 */
+  function told(from: number, to: number, army: (season: number) => boolean, mark?: unknown): string[] {
+    const { r, me, cap } = wide(9)
+    const goal = Object.keys(r.nodes).sort().find((id) => r.nodes[id]!.owner === null && partyRoute(r, me, cap, id) === null && partyRoute(r, me, cap, id, true) !== null)!
+    const foe = Object.values(r.armies).find((a) => a.faction !== me)!, home = foe.at, out: string[] = []
+    foe.march = null
+    r.parties = { pz: { id: 'pz', faction: me, home: cap, at: cap, hh: 30, march: null, goal, ...(mark !== undefined ? { stuck: mark as 'cut' } : {}) } }
+    for (r.season = from; r.season < to; r.season++) {
+      foe.at = army(r.season) ? goal : home
+      const lines: ReportLine[] = []
+      stepParties(r, lines)
+      for (const l of lines) if (l.kind === 'partyWait') out.push(`${r.season}:${l.why}`)
+    }
+    return out
+  }
+
+  it('까닭이 바뀌면 그때 또 알린다 — 군대가 비켰는데 눈이 막고 있을 때 · 눈이 녹았는데 군대가 서 있을 때', () => {
+    // 8 = 11월 · 9~11 = 겨울 · 12 = 3월
+    assert.deepEqual(told(8, 12, (s) => s < 10), ['8:foe', '10:winterPass'])
+    assert.deepEqual(told(9, 15, (s) => s >= 12), ['9:winterPass', '12:foe'])
+  })
+
+  it('까닭 없이 표만 있는 저장(true)은 한 번 더 알리고, 그 뒤로는 되풀이하지 않는다', () => {
+    assert.deepEqual(told(9, 12, () => false, true), ['9:winterPass'])
+    assert.deepEqual(told(9, 12, () => false, 'winterPass'), [])
   })
 })
 
