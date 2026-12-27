@@ -1,6 +1,13 @@
-# 삼한열전 작업 진입점
+# 열국군웅전 (First Realms) 작업 진입점
 
-## ★★ C 드라이브 SSD 고장 중 — 모든 AI 는 C 를 건드리지 않는다 (형 11-30 「C는 앞으로 어떤 ai건 주의해서 망가진곳 안건드리게 명시해놔 · 아직 SSD살 돈이 없어」)
+## ★★ 지금 일하는 자리 (2026-12-28~)
+- **작업 폴더 `D:\에셋창고\tmp\wt-1221` · 가지 `wip/1224-launch-audit`.** 배포되는 가지는 `master`. `D:\flutter\arrow_game_one` 은 옛 가지에 멈춰 있으니 거기서 고치지 않는다(git 기록은 그 폴더의 `.git` 을 같이 쓴다).
+- **이번 주 실행은 Codex 가 한다** (형 12-27). 시작할 때 [HANDOFF.md](HANDOFF.md) 맨 위 절 → [넘김 문서](docs/realm/production/HANDOFF-CLAUDE-TO-CODEX-20261227.md) 차례로 읽는다. HANDOFF 의 나머지 절은 지난 기록이다.
+- [CLAUDE.md](CLAUDE.md) 를 읽을 때 세 가지는 옛말이다: 드라이브 문자 F · E 이야기는 12-16 하루뿐이고 지금은 다시 D 다 · 배포 주소는 realm.html · 시험 포트는 5174(5173 은 형 것).
+- 답은 한글로. 유료 API 는 쓰지 않는다. `rm -rf` · 강제 푸시 · `git reset --hard` 도 쓰지 않는다. 형에게 줄 주소는 https://retyper.github.io/hanbal/realm.html
+
+## (끝난 규칙 · 12-16 에 C 를 새 SSD 로 바꿨다. 아래는 기록) C 드라이브 SSD 고장 중 — 모든 AI 는 C 를 건드리지 않는다 (형 11-30 「C는 앞으로 어떤 ai건 주의해서 망가진곳 안건드리게 명시해놔 · 아직 SSD살 돈이 없어」)
+**아래 다섯 줄의 금지는 이제 걸리지 않는다.** 큰 임시 출력을 D 에 두는 버릇만 남긴다.
 - C: = ADATA SU650 240GB SSD(디스크 0). **11-13 부터 불량 블록(시스템 기록 disk ID 7)이 늘어 11-29 25번 · 11-30 45번**, 블루스크린 KERNEL_DATA_INPAGE_ERROR · 「Boot device」 화면으로 꺼졌다(11-21 · 11-23 · 11-30). 새 SSD 를 살 때까지 이대로 쓴다.
 - **금지:** C 전체·큰 폴더 훑기(du · `Get-ChildItem -Recurse` 를 C:\ · AppData · .codex · 사용자 폴더에) · chkdsk /r · 조각 모음 · 디스크 속도 시험 · C 에 큰 파일 쓰기(그림·영상·스냅샷·빌드·설치·캐시) · C 의 큰 폴더 옮기기/지우기(형이 시킬 때만).
 - **대신:** 임시 출력은 `D:/에셋창고/tmp/` 나 저장소 `tools/out/`. 헤드리스 크롬 도구는 tools/tmp-root.ts 로 이미 D:/에셋창고/tmp 를 쓴다(11-30) · 새 도구도 그 tmpdir 를 쓴다. 새 패키지·도구는 D 에.
