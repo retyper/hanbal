@@ -1750,7 +1750,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
    * 더 챙길 계절 수 — 판정(season.rationFor)이 정말 실을 만큼. 안 골랐으면 판정의 기본이다: 곳간이 넉넉할 때만 기본만큼 챙긴다
    * (전에는 화면만 늘 기본만큼 챙긴다고 해서, 곳간이 빠듯한 달엔 7달치라던 군대가 든 것만 지고 떠났다)
    */
-  const rationExtraOf = (r: Realm, a: Army, trip: number, want: Ration | undefined): number => rationFor(r, a, want, trip, grainForArmy(r, a))
+  const rationExtraOf = (r: Realm, a: Army, trip: number, want: Ration | undefined): number => rationFor(r, a, want, trip, packGrain(r, a))
 
   /** 군량 −·+ 의 다음 수 — 지고 갈 달이 정말 달라지는 데까지 건너뛴다 (이미 그만큼 지고 있으면 눌러도 그대로인 칸이 있었다). 더 없으면 undefined */
   function rationStep(r: Realm, a: Army, trip: number, extra: number, dir: 1 | -1): number | undefined {
@@ -1758,15 +1758,15 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return undefined
   }
 
-  /** 군량을 못 싣는 까닭 한 줄 (season.rationStop) — 군막 · 출정 판 · 군대 띠가 같은 말 */
-  function noLoadSay(r: Realm, a: Army, why: NonNullable<ReturnType<typeof rationStop>>): string {
-    return why === 'away' ? tr('sel.noLoadAway') : why === 'cut' ? tr('sel.noLoadCut', { n: rationGrainOf(r, a).toLocaleString('ko-KR') }) : tr('sel.noGrain')
+  /** 군량을 못 싣는 까닭 한 줄 (season.rationStop) — 군막 · 출정 판 · 군대 띠가 같은 말 · `grain` 은 그때 쓸 수 있는 곡식 */
+  function noLoadSay(why: NonNullable<ReturnType<typeof rationStop>>, grain: number): string {
+    return why === 'away' ? tr('sel.noLoadAway') : why === 'cut' ? tr('sel.noLoadCut', { n: grain.toLocaleString('ko-KR') }) : tr('sel.noGrain')
   }
 
   /** 더 실을 곡식이 없는 출정 — 든 군량과 까닭 한 줄만 (고를 것이 없으면 고르게 하지 않는다). 실을 수 있으면 빈 줄 */
   function noLoadHtml(r: Realm, a: Army, trip: number): string {
-    const why = rationStop(r, a, rationCost(r, a, trip, 1), grainForArmy(r, a))
-    return why === null ? '' : `<p class="mute tip">${icon('good-rice', 'rci')}${esc(tr('sel.rations', { left: turnsLabel(r, rationTurns(r, a, trip, 0)) }))} · ${esc(noLoadSay(r, a, why))}</p>`
+    const grain = packGrain(r, a), why = rationStop(r, a, rationCost(r, a, trip, 1), grain)
+    return why === null ? '' : `<p class="mute tip">${icon('good-rice', 'rci')}${esc(tr('sel.rations', { left: turnsLabel(r, rationTurns(r, a, trip, 0)) }))} · ${esc(noLoadSay(why, grain))}</p>`
   }
 
   /** 지도 말 위의 쌀 표 — 끊긴 고을이면 foodWarnTurns 달 아래로 남았을 때부터, 그 밖에는 바닥났을 때. 달수는 군대 띠와 같은 셈 (economy.foodMonths) */
@@ -1792,6 +1792,21 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   function grainForArmy(r: Realm, a: Army): number {
     if (isolatedGarrison(r, a) !== undefined) return rationGrainOf(r, a)
     return Math.min(left().grain, rationGrainOf(r, a))
+  }
+
+  /** 떠날 때 실을 곡식 — 출정은 고른 차례로 치르니, 먼저 고른 군대가 같은 곳에서 가져갈 군량을 뺀다 (빠듯한 달 둘째 군대에게도 6달치를 팔고 1달치만 지고 떠났다) */
+  function packGrain(r: Realm, a: Army): number {
+    const net = supplyNetwork(r, a.faction), town = isolatedGarrison(r, a, net)
+    let g = grainForArmy(r, a)
+    for (const [id, c] of Object.entries(pick)) {
+      if (id === a.id) break
+      if (id === openArmy && a.id === SORTIE) continue // 나눠 떠나면 남는 무리의 출정은 거둔다
+      const b = r.armies[id], ed = c !== undefined ? r.edges[c.edge] : undefined
+      if (c === undefined || b === undefined || ed === undefined || b.march !== null || r.nodes[b.at]?.owner !== b.faction || isolatedGarrison(r, b, net) !== town) continue
+      const trip = tripTurns(r, b, ed, c.approach)
+      g -= rationCost(r, b, trip, rationFor(r, b, c.ration, trip, g))
+    }
+    return g
   }
 
   /** 깃발 줄 맨 앞의 「내 길」 알약 (가7) — 그림표 + 찬 몫 · 누르면 나라 판의 승리 조건 */
@@ -2952,7 +2967,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const dry = rationStop(p, a, turnRationPrice(p, a), grainForArmy(p, a))
       // 끊긴 고을이면 버티는 달은 아래 상자가 말한다 — 든 것만 따로 적으면 같은 군대에 수가 둘이다 (비평 12-27)
       h += `<span class="sb-supply">${isolatedGarrison(p, a) !== undefined ? '' : `${icon('good-rice', 'rci')}${tr('sel.rations', { left: turnsLabel(r, Number.isFinite(months) ? months : food) })} `}<span class="sb-morale">${tr('sel.morale', { n: Math.round(a.morale * 100) })}</span></span>`
-      h += `${a.march === null ? townFoodHtml(p, a.at, true, a) : ''}<div class="sb-ration-actions"><button class="btn sm" data-act="stock-rations" data-army="${a.id}" data-v="fill"${!ready ? noBtn(tr('sel.notHome')) : food >= homeFoodTarget(p) ? noBtn(tr('sel.fullUp')) : dry !== null ? noBtn(noLoadSay(p, a, dry)) : ''}>${tr('sel.fill')}</button><button class="btn sm" data-act="stock-rations" data-army="${a.id}" data-v="empty"${!ready ? noBtn(tr('sel.notHome')) : food <= 0 ? noBtn(tr('sel.noneLoaded')) : ''}>${tr('sel.empty')}</button></div>`
+      h += `${a.march === null ? townFoodHtml(p, a.at, true, a) : ''}<div class="sb-ration-actions"><button class="btn sm" data-act="stock-rations" data-army="${a.id}" data-v="fill"${!ready ? noBtn(tr('sel.notHome')) : food >= homeFoodTarget(p) ? noBtn(tr('sel.fullUp')) : dry !== null ? noBtn(noLoadSay(dry, grainForArmy(p, a))) : ''}>${tr('sel.fill')}</button><button class="btn sm" data-act="stock-rations" data-army="${a.id}" data-v="empty"${!ready ? noBtn(tr('sel.notHome')) : food <= 0 ? noBtn(tr('sel.noneLoaded')) : ''}>${tr('sel.empty')}</button></div>`
     }
     return h + `</div><button class="sbx" data-act="selclose" aria-label="${tr('sel.unpick')}">✕</button>` + (swap && leadPop === first.id ? leadPickHtml(r, first) : '')
   }
@@ -3094,7 +3109,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       canLead: (id) => leadCands(r, a).some((x) => x.id === id),
       rationNow: rationExtraOf(r, probe, trip, ration),
       rationCost: (e) => rationCost(r, probe, trip, e),
-      grain: grainForArmy(r, probe),
+      grain: packGrain(r, probe),
       trip,
       plotHand: (op, target, other) => councilPlotHand(r, op, target, other),
       armyFree: (id) => pick[id] === undefined && !armyOrders.some((o) => (o.kind === 'split' || o.kind === 'merge') && o.army === id),
@@ -3417,10 +3432,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     h += `<div class="ration">${icon('good-rice', 'rci')}<b>${tr('mc.ration', { when: turnsLabel(r, total) })}</b>`
     h += `<span class="stepper sm"><button data-act="ration" data-army="${key}" data-v="less"${rationStep(r, a, trip, extra, -1) === undefined ? noBtn(tr('mc.noLess')) : ''}>−</button><b>${total}</b>`
     const up = rationStep(r, a, trip, extra, 1)
-    h += `<button data-act="ration" data-army="${key}" data-v="more"${up === undefined || rationCost(r, a, trip, up) > grainForArmy(r, a) ? noBtn(tr('mc.noMore')) : ''}>+</button></span>`
+    h += `<button data-act="ration" data-army="${key}" data-v="more"${up === undefined || rationCost(r, a, trip, up) > packGrain(r, a) ? noBtn(tr('mc.noMore')) : ''}>+</button></span>`
     h += cost > 0 ? costHtml({ grain: cost }) : `<span class="mute">${tr('mc.noGrain')}</span>`
     // 국고 — 지금 남은 곡식과 이 군량을 챙긴 뒤 (형 10-29: "군량 컨트롤은 지금 국고도 같이 보여줘야") · 끊긴 고을이면 그 고을 곡식
-    const base = grainForArmy(r, a)
+    const base = packGrain(r, a)
     h += `<span class="treas">${isolatedGarrison(r, a) !== undefined ? tr('mc.localGrain') : tr('mc.treasury')} ${icon(GOOD_ICON.grain, 'tri')}<b>${base.toLocaleString('ko-KR')}</b> → <b class="${base - cost < 0 ? 'neg' : ''}">${(base - cost).toLocaleString('ko-KR')}</b></span>`
     h += `<button class="btn ghost sm${extra === P.realm.rationReserve ? ' on' : ''}" data-act="ration" data-army="${key}" data-v="full">${tr('mc.basic')}</button></div>`
     if (total <= trip) h += `<p class="mute tip">${tr('mc.runOut')}</p>`
