@@ -30,9 +30,11 @@ import { setHeroSkin } from './render/foeart.ts'
 import { sprite } from './render/sprites.ts'
 import { t as tr } from './i18n/index.ts'
 import { guardMedia } from './ui/media-guard.ts'
+import { watchMarks } from './ui/marks.ts'
 import { soundVolume } from './ui/realm/sound.ts'
 import { KIT, KIT_ART, kitCss, kitImg as img, stampImg } from './ui/framekit.ts'
 guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
+watchMarks(document.body, `${import.meta.env.BASE_URL}realm/`) // 글 속 이모지를 게임 표식 그림으로 (12-27)
 
 const canvas = document.getElementById('night') as HTMLCanvasElement
 const ui = document.getElementById('night-ui') as HTMLDivElement

@@ -138,6 +138,11 @@ const SAY = '\u0001'
 const q = (h: Hero, s: string): string => `${SAY}${h.id}${SAY}${s}`
 /** 자막 표(data/cards.ts)의 따옴표 줄을 그 사람의 말로 — 의형제의 맹세 · 옛 깃발을 든 이 (얼굴·이름·말로 그린다 · 형 12-26) */
 export const saidBy = (h: Hero, beat: string): string => (beat.startsWith('"') && beat.endsWith('"') ? q(h, beat.slice(1, -1)) : beat)
+/** 영어 자막 표의 「"말": {a}」 줄도 그 사람의 말로 — 영어 화면만 옛 꼴(명언집처럼 이름을 뒤에 단 글)로 남아 있었다 (12-27) */
+export function saidByEither(beat: string, a: Hero, b: Hero): string {
+  const m = /^"(.+)": \{([ab])\}$/.exec(beat)
+  return m === null ? beat : q(m[2] === 'a' ? a : b, m[1]!)
+}
 /** 그 자막이 장수의 말이면 누구 · 무슨 말 */
 export function sayOfBeat(beat: string): { hero: string; line: string } | null {
   if (!beat.startsWith(SAY)) return null
@@ -146,14 +151,18 @@ export function sayOfBeat(beat: string): { hero: string; line: string } | null {
 }
 
 /**
- * 자막을 누름 한 번에 보일 묶음으로 — 이어진 짧은 해설 줄 둘은 한 묶음(글자 수 합이 join 이하), 장수의 말은 늘 한 줄씩.
+ * 자막을 누름 한 번에 보일 묶음으로 — 이어진 짧은 해설 줄 둘은 한 묶음(글자 수 합이 join 이하), 장수의 말은 한 줄씩.
+ * 두 사람이 주고받는 짧은 말 둘은 한 묶음 — 거는 말과 받는 말이 한눈에 보인다 (12-27)
  * 한 줄짜리 글 넷을 네 번 눌러야 고름이 나왔다 (비평 12-26 #24)
  */
 export function beatSteps(beats: readonly string[], join: number): string[][] {
   const out: string[][] = []
   for (const b of beats) {
     const last = out[out.length - 1]
-    if (last !== undefined && last.length === 1 && sayOfBeat(b) === null && sayOfBeat(last[0]!) === null && last[0]!.length + b.length <= join) last.push(b)
+    const say = sayOfBeat(b), was = last === undefined ? null : sayOfBeat(last[0]!)
+    const pair = say === null ? was === null : was !== null && was.hero !== say.hero
+    const size = (was?.line ?? last?.[0] ?? '').length + (say?.line ?? b).length
+    if (last !== undefined && last.length === 1 && pair && size <= join) last.push(b)
     else out.push([b])
   }
   return out

@@ -852,7 +852,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .mcard.fulld .askc .an { justify-content: center; } .ap .mcard.fulld .askc .an .rface { width: 64px; height: 64px; } .ap .mcard.fulld .askc .an .fn b { font-size: 16px; }
 .ap .mcard.fulld .askc > p { font-size: 16px; line-height: 1.5; text-align: center; }
 .ap .mcard.fulld .askc .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; } .ap .mcard.fulld .askc .btns .btn { justify-content: center; padding: 14px 16px; font-size: 17px; } .ap .mcard.fulld .askc .btns > .mute { grid-column: 1 / -1; text-align: center; }
-.ap .mcard.fulld .rdecide.full > .cardc, .ap .mcard.fulld .rdecide.full > .askc { width: min(100%, 760px); align-self: center; }
+/* 폭에 안쪽 여백까지 넣어 센다: 폰에서 카드 테두리가 화면 양 끝에 붙었다 (12-27) */
+.ap .mcard.fulld .rdecide.full > .cardc, .ap .mcard.fulld .rdecide.full > .askc { box-sizing: border-box; width: min(100% + 12px, 788px); max-width: none; margin: 0 -6px; align-self: center; }
 .ap .mcard.fulld .cardc .copt { justify-content: center; min-height: 64px; } .ap .mcard.fulld .cardc .copt .cof { width: 72px; height: 72px; }
 /* 고르기가 셋이면 (장수 다툼 · 연정 소문) 옆으로 셋을 세우면 폰 폭(390px)에서 화면 밖으로 밀려났다 — 세로로 쌓고 얼굴은 왼쪽에 작게 · 그림은 낮게 (형 10-29) */
 .ap .cardc.n3 .copts { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); }
@@ -863,6 +864,25 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .mcard.fulld .cardc.n3 .cimg { width: min(100%, calc(26vh * 1.5)); }
 /* 답 셋은 왼쪽 끝을 맞춘다: 저마다 가운데로 몰려 글 시작이 들쭉날쭉했다 (12-27) */
 @media (min-height: 521px) { .ap .mcard.fulld .cardc.n3 .copt { justify-content: flex-start; padding-left: 16px; } }
+/* PC 의 넓은 창: 그림이 위에 작게 서고 양옆이 비었다. 폰 가로처럼 그림을 왼쪽에 크게, 이름 · 말 · 물음 · 답은 오른쪽에 세운다 (12-27) */
+@media (min-height: 521px) and (min-width: 960px) and (min-aspect-ratio: 5/4) {
+  .ap .mcard.fulld .rdecide.full > .cardc.cardc { width: min(100% + 12px, 1180px); display: grid; grid-template-columns: minmax(0, 53%) minmax(0, 1fr); align-items: center; gap: 0 24px; padding: 16px 18px 16px 16px; }
+  .ap .mcard.fulld .rdecide.full > .cardc.cardc .cimg.cimg.cimg { grid-column: 1; align-self: center; width: 100%; height: auto; max-height: calc(100dvh - 150px); aspect-ratio: 3 / 2; border-radius: 12px; }
+  .ap .mcard.fulld .rdecide.full > .cardc.cardc .cb { grid-column: 2; display: flex; flex-direction: column; justify-content: center; }
+  .ap .mcard.fulld .rdecide.full > .cardc.cardc .cb > b { font-size: 22px; }
+  .ap .mcard.fulld .rdecide.full > .cardc.cardc .cask { margin: 10px 0 12px; text-align: left; font-size: 18.5px; line-height: 1.5; }
+  .ap .mcard.fulld .rdecide.full > .cardc.cardc .cguest { margin: 10px 0 0; justify-content: flex-start; }
+  .ap .mcard.fulld .rdecide.full > .cardc.cardc .wtr { justify-content: flex-start; }
+  .ap .mcard.fulld .rdecide.full > .cardc.cardc .copts { display: grid; grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ap .mcard.fulld .rdecide.full > .cardc.cardc .copt { flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; min-height: 64px; padding: 9px 14px; text-align: left; }
+  .ap .mcard.fulld .rdecide.full > .cardc.cardc .copt .cot { align-items: flex-start; min-width: 0; }
+  .ap .mcard.fulld .rdecide.full > .cardc.cardc .copt .cfx { justify-content: flex-start; flex-wrap: wrap; }
+  .ap .mcard.fulld .rdecide.full > .cardc.cardc .copt .cof { width: 56px; height: 56px; }
+  .ap .mcard.fulld .rdecide.full > .cardc.courtc .courtlt { order: 9; align-self: flex-start; margin: 12px 0 0; } /* 「다음에」는 답들 아래로 — 물음과 답 사이에 끼어 있었다 */
+}
+/* 큰 모니터에서는 카드째 키운다 — 1920×1080 에서 화면 넓이의 61%만 써서 작아 보였다 (12-27) */
+@media (min-height: 860px) and (min-width: 1500px) and (min-aspect-ratio: 5/4) { .ap .mcard.fulld .rdecide.full > :is(.cardc.cardc, .aud) { zoom: 1.2; } }
+@media (min-height: 940px) and (min-width: 1800px) and (min-aspect-ratio: 5/4) { .ap .mcard.fulld .rdecide.full > :is(.cardc.cardc, .aud) { zoom: 1.42; } }
 /* 얼굴 줄이 있는 고르는 카드는 그림을 조금 줄인다 (붉은 돛 · 1280×720 에서 답 아래가 잘렸다 · 12-27) */
 @media (min-height: 521px) { .ap .mcard.fulld .cardc:not(.story):not(.n3):has(.cguest) .cimg { width: min(100%, calc(32vh * 1.5)); } }
 /* 사건 카드 — 자막 두 줄씩 (누르면 다음) · 다 보면 물음 한 줄 */
@@ -890,7 +910,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 /* 폰 가로 고르는 사건 카드 다시 (형 11-30 「폰 가로게임 스크린에서 ui배치가 영 마음에안듦」 — 넓은 상자에 작은 그림 · 물음이 오른쪽 가운데 둥둥 · 빈 칸)
    위: 그림을 왼쪽에 크게 · 오른쪽에 이름과 물음(왼쪽 맞춤) / 아래: 답을 화면 폭 한 줄에 나란히 (셋이어도 굴리지 않게) */
 @media (max-height: 520px) and (min-aspect-ratio: 4/3) {
-  .ap .mcard.fulld .rdecide.full > .cardc:not(.story) { width: min(100%, 920px); }
+  .ap .mcard.fulld .rdecide.full > .cardc:not(.story) { width: min(100% + 12px, 946px); }
   .ap .mcard.fulld .cardc:not(.story) { grid-template-columns: minmax(0, 38%) minmax(0, 1fr); grid-template-rows: auto 1fr auto; align-items: start; gap: 6px 18px; padding: 10px 12px 12px; }
   .ap .mcard.fulld .cardc:not(.story) .cimg { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; width: 100%; height: min(40dvh, 210px); aspect-ratio: auto; object-fit: cover; object-position: center 35%; border-radius: 10px; }
   .ap .mcard.fulld .cardc:not(.story) .cb > b { font-size: 19px; margin-top: 4px; }
@@ -918,7 +938,9 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 @media (max-height: 390px) and (max-width: 800px) and (min-aspect-ratio: 4/3) { .ap .mcard.fulld .cardc.n3:not(.story):has(.codd) .cimg { height: min(26dvh, 110px); } }
 @media (max-height: 390px) and (min-aspect-ratio: 4/3) { /* 굴리는 답이 없는 두 답 카드는 짧다: 그림을 키워 채운다 */ .ap .mcard.fulld .cardc:not(.story):not(.n3):not(:has(.codd)) .cimg { height: min(39dvh, 160px); } .ap.ap .mcard.fulld:has(.cardc:not(.story)) { padding-bottom: 6px; } }
 /* 답이 셋이라도 굴림·얼굴 줄이 없으면 짧다: 넓은 폰에서는 그림을 키운다 (풍년 카드가 위아래로 비었다 · 12-27) */
-@media (max-height: 440px) and (min-width: 801px) and (min-aspect-ratio: 4/3) { .ap .mcard.fulld .cardc.n3:not(.story):not(:has(.codd)):not(:has(.cguest)) .cimg { height: min(44dvh, 176px); } }
+@media (max-height: 440px) and (min-width: 761px) and (min-aspect-ratio: 4/3) { .ap .mcard.fulld .cardc.n3:not(.story):not(:has(.codd)):not(:has(.cguest)) .cimg { height: min(44dvh, 176px); } }
+/* 각성한 장수의 세로 영상: 낮고 넓은 칸에서는 이마와 눈만 남았다. 세로 칸으로 세워 얼굴과 어깨를 보인다 (12-27) */
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) { .ap .mcard.fulld .cardc:not(.story) .cimg.cwake.cwake.cwake { justify-self: center; width: auto; height: min(47dvh, 230px); aspect-ratio: 1; object-position: 50% 8%; } }
 /* 가장 낮은 폰(780×360): 영어처럼 물음이 두 줄이면 답이 화면 밖으로 넘쳤다. 얼굴·여백을 줄인다 (12-27) */
 @media (max-height: 370px) and (min-aspect-ratio: 4/3) {
   .ap .mcard.fulld .cardc:not(.story) .cguest { margin: 0; } .ap .mcard.fulld .cardc:not(.story) .cguest .cof { width: 36px; height: 36px; }
@@ -926,12 +948,15 @@ html.duel-open .ap * { animation-play-state: paused !important; }
   .ap .mcard.fulld .cardc:not(.story) .copt, .ap .mcard.fulld .cardc.n3:not(.story) .copt { padding: 3px 8px; }
   .ap .mcard.fulld .cardc:not(.story):not(.n3):has(.codd) .cimg { height: 29dvh; }
 }
-.ap .cardc .csub { margin: 8px 0 4px; padding: 12px 14px; min-height: calc(2 * 1.5em + 24px); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16.5px; line-height: 1.5; color: #fff4dc; background: #0008; border-radius: 10px; animation: csubin .25s ease-out; }
+.ap .cardc .csub { margin: 8px 0 4px; padding: 12px 14px; min-height: calc(2 * 1.5em + 24px); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16.5px; line-height: 1.5; color: #fff4dc; background: #0008; border-radius: 10px; word-break: keep-all; overflow-wrap: anywhere; animation: csubin .25s ease-out; }
+.ap .cardc .cask, .ap .askc p, .ap .wandc p { word-break: keep-all; overflow-wrap: anywhere; } /* 「누구 손 / 에」처럼 낱말 가운데서 줄이 갈렸다 (12-27) */
 .ap .cardc .csub.csay { justify-content: flex-start; gap: 12px; text-align: left; padding: 10px 14px 10px 10px; }
 /* 짧은 해설 두 줄이 한 번에 뜰 때 — 상자 둘을 붙여 한 덩이로, 둘째 줄은 조금 늦게 (비평 12-26 #24) */
 .ap .cardc .cb:has(> .csub + .csub) > .csub { min-height: 0; margin: 0; padding: 9px 14px; border-radius: 0; }
 .ap .cardc .cb:has(> .csub + .csub) > .csub:first-of-type { margin-top: 8px; border-radius: 10px 10px 0 0; padding-top: 14px; }
 .ap .cardc .cb > .csub + .csub { margin-bottom: 4px !important; border-radius: 0 0 10px 10px !important; padding-bottom: 14px !important; animation-delay: .35s; animation-fill-mode: both; }
+/* 주고받는 말 둘이 한 번에 뜰 때 — 낮은 폰에서도 두 줄이 다 들어가게 얼굴을 조금 줄인다 (12-27) */
+.ap .cardc .cb:has(> .csay + .csay) .csay .cwf { width: 44px; height: 44px; } .ap .cardc .cb:has(> .csay + .csay) > .csay.csub { padding: 8px 14px 8px 10px !important; }
 .ap .cardc .csay .cwho { flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .ap .cardc .csay .cwf { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; object-position: top; box-sizing: border-box; border: 2px solid #c9a45a; box-shadow: 0 2px 6px #000a; }
 .ap .cardc .csay .cwho small { max-width: 64px; font-size: 11.5px; line-height: 1.2; color: #e8cf94; text-align: center; word-break: keep-all; }
@@ -1906,7 +1931,7 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) .legend .lg[data-land-fold-hidden='1'] { display: none !important; }
   .ap:not(.choosing) .legend .crownrow { flex: none; gap: 1px; padding: 1px 3px; margin-right: 0; }
   .ap:not(.choosing) .legend .crownrow img { width: 16px; height: 16px; }
-  .ap:not(.choosing) .legend .askpill { flex: none; font-size: 12px !important; padding: 2px 4px; }
+  .ap:not(.choosing) .legend .askpill { flex: none; min-width: 78px; justify-content: center; font-size: 12px !important; padding: 2px 4px; }
   .ap:not(.choosing) .legend-more { flex: none; height: 24px; border: 1px solid #6a5236; border-radius: 12px; background: #1f1710; color: #e9e2d4; padding: 1px 6px; cursor: var(--cur-ptr, pointer); }
   .ap:not(.choosing) .legend[data-expanded='true'] { top: var(--toph); right: auto; width: min(420px, calc(100vw - var(--land-legend-left, 110px) - var(--rail) - env(safe-area-inset-right) - 8px)); height: auto; max-height: calc(100dvh - var(--toph) - 8px); padding: 6px; box-sizing: border-box; flex-wrap: wrap; overflow-y: auto; background: #1f1710f5; border: 1px solid #6a5236; border-radius: 8px; }
   .ap:not(.choosing) .legend[data-expanded='true'] .lg span { display: inline; }

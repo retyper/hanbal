@@ -10,9 +10,11 @@ import { mountDuel } from './duel/view.ts'
 import { loadRoster } from './raid/link.ts'
 import { GEN_OWN, HERO_BUST } from './realm/data/art.ts'
 import { guardMedia } from './ui/media-guard.ts'
+import { watchMarks } from './ui/marks.ts'
 import { P } from './tune/params.ts'
 declare const __DUEL_CAST_NAMES__: Readonly<Record<string, string | undefined>>
 guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
+watchMarks(document.body, `${import.meta.env.BASE_URL}realm/`) // 글 속 이모지를 게임 표식 그림으로 (12-27)
 
 const params = new URLSearchParams(location.search)
 const num = (k: string, d: number): number => { const v = Number(params.get(k)); return params.get(k) !== null && Number.isFinite(v) ? v : d }

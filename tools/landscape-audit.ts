@@ -548,18 +548,22 @@ const MEASURE = (noScroll: string, notchL: number): string => `(() => {
   // f 빈 띠 — 판(.sheet · .modal 안 첫 카드 · .plbox)의 머리와 내용 사이
   // 12-24 PC 창(높이 600px 넘음)은 가운데 놓인 판의 위아래 여백이 본래 넓다 — 문턱을 화면 높이에 맞춘다(12% · 14%) · 폰 크기는 40px · 60px 그대로
   const FH = VH >= 600 ? Math.max(40, VH * 0.12) : 40, FG = VH >= 600 ? Math.max(60, VH * 0.14) : 60
-  const panels = [...document.querySelectorAll('.ap.sheet-open .sheet, .ap .modal > *, .ap .plbox > *, .ap .mcard')].filter((p) => vis(p) && p.getBoundingClientRect().height > 80)
+  // 전면 카드(.mcard.fulld)는 상자가 아니라 화면 전체다 — 상자인 .cardc 도 따로 잰다 (12-27)
+  const panels = [...document.querySelectorAll('.ap.sheet-open .sheet, .ap .modal > *, .ap .plbox > *, .ap .mcard, .ap .mcard.fulld .rdecide.full > :is(.cardc, .aud)')].filter((p) => vis(p) && p.getBoundingClientRect().height > 80)
   for (const p of panels) {
     const pb = p.getBoundingClientRect(); const ps = getComputedStyle(p)
     const inner = pb.top + parseFloat(ps.borderTopWidth) + parseFloat(ps.paddingTop)
     // 내용 = 글·단추·그림 + 바탕 그림을 깐 칸(초상·카드 그림은 div 바탕이 많다) + svg(능력치 별 그림)
-    const kids = shown.filter(([e, b]) => p.contains(e) && e !== p && !e.matches('.grip') && (ownText(e) || isClick(e) || e.tagName === 'IMG' || e.tagName === 'CANVAS' || (b.width >= 24 && b.height >= 24 && getComputedStyle(e).backgroundImage.includes('url(')))).map(([, b]) => b).concat([...p.querySelectorAll('svg')].map((s) => s.getBoundingClientRect()).filter((b) => b.width > 8)).filter((b) => b.bottom > pb.top && b.top < pb.bottom)
+    const kids = shown.filter(([e, b]) => p.contains(e) && e !== p && !e.matches('.grip') && (ownText(e) || isClick(e) || e.tagName === 'IMG' || e.tagName === 'CANVAS' || e.tagName === 'VIDEO' || (b.width >= 24 && b.height >= 24 && getComputedStyle(e).backgroundImage.includes('url(')))).map(([, b]) => b).concat([...p.querySelectorAll('svg')].map((s) => s.getBoundingClientRect()).filter((b) => b.width > 8)).filter((b) => b.bottom > pb.top && b.top < pb.bottom)
     if (kids.length === 0) continue
     const first = Math.min(...kids.map((b) => b.top))
     if (first - inner > FH && p.scrollTop < 4) hit(p, 'f', '머리 빈 띠 ' + Math.round(first - inner) + 'px')
     const iv = kids.map((b) => [b.top, b.bottom]).sort((x, y) => x[0] - y[0])
     let end = iv[0][1]
-    for (const [t0, t1] of iv.slice(1)) { if (t0 - end > FG) { hit(p, 'f', '안쪽 빈 칸 ' + Math.round(t0 - end) + 'px @' + Math.round(end - pb.top)); break } end = Math.max(end, t1) }
+    // PC 창의 전면 카드가 세로 가운데에 놓였으면(위아래 여백 차이가 화면 높이의 10% 아래) 날짜 줄과 카드 사이는 빈 칸이 아니라 여백이다 · 카드 안은 위에서 따로 잰다
+    const mb = VH >= 600 && p.matches('.mcard.fulld') ? p.querySelector('.rdecide.full > :is(.cardc, .aud)')?.getBoundingClientRect() : undefined
+    const mid = mb !== undefined && Math.abs((mb.top - pb.top) - (pb.bottom - mb.bottom)) < VH * 0.1
+    for (const [t0, t1] of iv.slice(1)) { if (t0 - end > FG && !(mid && t0 >= mb.top - 2 && end <= mb.top + 2)) { hit(p, 'f', '안쪽 빈 칸 ' + Math.round(t0 - end) + 'px @' + Math.round(end - pb.top)); break } end = Math.max(end, t1) }
   }
   return { vw: VW, vh: VH, hits: out, hscroll: document.documentElement.scrollWidth > VW + 1 }
 })()`

@@ -57,7 +57,9 @@ import { placeIcon } from './ui/realm/settlement-growth.ts'
 import { preloadSoldiers } from './ui/realm/soldier-strip.ts'
 import { generalSprite, MIGRANT_ANIM, genArtOf } from './realm/data/art.ts'
 import { guardMedia } from './ui/media-guard.ts'
+import { watchMarks } from './ui/marks.ts'
 guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
+watchMarks(document.body, `${import.meta.env.BASE_URL}realm/`) // 글 속 이모지를 게임 표식 그림으로 (12-27)
 
 const KEY = 'hanbal.realm.v2'
 /** 한 계절 앞의 저장 — 지금 것이 깨졌으면 이걸로 되살린다 */

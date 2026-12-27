@@ -6,14 +6,18 @@
  * keyed — 자리만 보지 않고 꼴(태그 + data-k 또는 첫 클래스)로 맞춘다. 가운데에 하나가 끼거나 빠지면 그 뒤가 한 칸씩
  * 밀려 모두 남의 속성·그림으로 덮어써지던 것을, 낀 것만 넣고 빠진 것만 뺀다 (형 10-31: 전투에서 합이 풀릴 때·끝날 때 낱낱이 깜빡).
  */
+import { markTree } from '../marks.ts'
+
 export function morph(el: Element, html: string, keyed = false): void {
   const tpl = document.createElement('template')
   tpl.innerHTML = html
+  markTree(tpl.content) // 화면의 옛 글은 이미 이모지가 표식으로 바뀌어 있다. 새 글도 같은 꼴로 바꿔 놓고 견준다
   children(el, tpl.content, keyed)
 }
 
 /** 만들어 둔 조각(template.content 등)으로 — 문자열을 다시 읽지 않고 */
 export function morphInto(el: Element, frag: Node, keyed = false): void {
+  markTree(frag)
   children(el, frag, keyed)
 }
 

@@ -178,7 +178,7 @@ import { playEnding, playOpening } from './opening.ts'
 import { playTrailer } from './trailer.ts'
 import { TIER_TINT, goalBeats, BOARDS, FRONT_CSS, PROLOGUE_STEPS, cutImg, prologueBeats, chronicleOf, customsHtml, winNeed, boardHtml, detailHtml, endingHtml, firstNation, sideNation, pickable, prologueHtml, slotsHtml, titleHtml, type FrontKit, type History, type SlotInfo } from './front.ts'
 import { VOLUME_CSS, makeMusic, playOnce, preRoll, setSoundVolume, snd, sndFile, soundVolume, tapSlot, volumeRowsHtml, warmOnce } from './sound.ts'
-import { exileArt, exileBeats, fugitiveBeats, fugitiveSeen, quarrelArt, quarrelBeats, romanceBeats, romanceFlip, saidBy, sayOfBeat, beatSteps } from './card-lines.ts'
+import { exileArt, exileBeats, fugitiveBeats, fugitiveSeen, quarrelArt, quarrelBeats, romanceBeats, romanceFlip, saidBy, saidByEither, sayOfBeat, beatSteps } from './card-lines.ts'
 import { HERO_POOL } from '../../realm/data/heroes-pool.ts'
 import { HEO_HWANGOK } from '../../realm/data/heo.ts'
 import { chiefCastOf, hireVoicePath, voiceGate, voiceKind, voicePath, type VoiceLine } from './voice.ts'
@@ -4184,7 +4184,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // 영어 화면은 카드의 짧은 자막(cardInfo · i18n/content-en.ts) — 사람마다 짜는 긴 자막(card-lines.ts)은 아직 한국어뿐이다
     // 의형제의 맹세와 옛 깃발을 든 이의 말은 그 사람 얼굴 곁에 (두 말 다 같은 표에서)
     const says = c.kind === 'sworn' ? r.heroes[c.hero ?? ''] : c.kind === 'oldFlag' ? guest : undefined
-    const beats = (says !== undefined ? info.beats.map((b) => saidBy(says, b)) : lang() === 'en' || c.was !== undefined ? info.beats : c.kind === 'quarrel' && two ? quarrelBeats(r, c, qa, qb)
+    const beats = (says !== undefined ? info.beats.map((b) => saidBy(says, b)) : lang() === 'en' || c.was !== undefined ? (two ? info.beats.map((b) => saidByEither(b, qa, qb)) : info.beats) : c.kind === 'quarrel' && two ? quarrelBeats(r, c, qa, qb)
       : c.kind === 'romance' && two ? romanceBeats(r, c, qa, qb)
         : c.kind === 'exile' && guest !== undefined ? exileBeats(r, c, guest)
           : c.kind === 'fugitive' ? fugitiveBeats(r, c) ?? info.beats : info.beats).map(sub)
@@ -4238,20 +4238,22 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const heldFor = grand ? (held !== undefined && pick === i ? held : undefined) : i === 1 ? held : undefined
       const pv = cardPreview(rp, c, i === 2 ? 2 : i === 0 ? 0 : 1, bare, heldFor, cardPerfect[`card:${c.season}`] === true, base)
       let fx = ''
+      // 「이루면 · 어긋나면」 한 줄 — 얻고 잃을 것이 없는 쪽은 뺀다 (길 잃은 사신 「이루면 곡식 0」 · 12-27)
+      const row = (word: string, x: Parameters<typeof fxHtml>[1] | undefined): string => { const z = fxHtml(r, x ?? {}); return z.includes('class="cnone"') ? '' : `<span class="cfx"><small>${word}</small>${z}</span>` }
       if (pv !== null) {
         const sure = fxHtml(r, pv.sure)
         if (pv.hand === true) {
           // 직접 쏜다 — 확률이 아니라 활 · 다 막으면 · 첫 물결에 뚫리면 (오래 버틸수록 덜 잃는다)
           fx = grand
             ? `<span class="cfx"><small>${tr(i === 0 ? 'cd.ifHit' : 'cd.ifWin')}</small>${fxHtml(r, pv.win ?? {})}</span>${((lz) => lz.includes('class="cnone"') ? '' : `<span class="cfx"><small>${tr(i === 0 ? 'cd.ifMiss' : 'cd.ifLose')}</small>${lz}</span>`)(fxHtml(r, pv.lose ?? {}))}`
-            : `<span class="codd">🏹 ${tr('cd.byHand')}</span><span class="cfx"><small>${tr('cd.ifBlock')}</small>${fxHtml(r, pv.win ?? {})}</span><span class="cfx"><small>${tr('cd.ifBreak')}</small>${fxHtml(r, pv.lose ?? {})}</span>`
+            : `<span class="codd">🏹 ${tr('cd.byHand')}</span>${row(tr('cd.ifBlock'), pv.win)}${row(tr('cd.ifBreak'), pv.lose)}`
         } else if (grand && pv.good !== undefined && heldFor !== undefined) fx = `<span class="codd">${i === 0 ? (pv.good ? tr('cd.hit') : tr('cd.missed')) : (pv.good ? tr('cd.won') : tr('cd.lost'))}</span><span class="cfx">${sure}</span>`
         else if (pv.good !== undefined && held !== undefined && i === 1) fx = `<span class="codd">🏹 ${held}/3</span><span class="cfx">${sure}</span>`
         else if (pv.chance === undefined) fx = `<span class="cfx">${sure}</span>`
         else {
           if (!sure.includes('cnone')) fx += `<span class="cfx">${sure}</span>`
           fx += `<span class="codd">${chanceFeel(pv.chance)}</span>`
-          fx += `<span class="cfx"><small>${tr('cd.ifOk')}</small>${fxHtml(r, pv.win ?? {})}</span><span class="cfx"><small>${tr('cd.ifFail')}</small>${fxHtml(r, pv.lose ?? {})}</span>`
+          fx += row(tr('cd.ifOk'), pv.win) + row(tr('cd.ifFail'), pv.lose)
         }
       }
       // 답은 이름 한 마디 + 얻고 잃는 그림 — 긴 뜻은 길게 누르면 (data-tip)
@@ -4714,11 +4716,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     let h = `<h3 class="qh">${tr('dip.title')} ${guideBtn(diploMode)}</h3><div class="seg dseg"><button class="${diploMode === 'envoy' ? 'on' : ''}" data-act="dmode" data-v="envoy">${tr('dip.envoy')}</button><button class="${diploMode === 'plot' ? 'on' : ''}" data-act="dmode" data-v="plot">${tr('dip.plot')} ${plots.length > 0 ? plots.length : ''}</button><button class="${diploMode === 'scout' ? 'on' : ''}" data-act="dmode" data-v="scout">${tr('dip.scout')} ${scouts.length}/${scoutCap(r, me())}</button></div>`
     // 정찰은 사람 손을 안 쓴다 — 장수 얼굴 줄 대신 정찰꾼 그림 (형 10-23: "정찰에는 장수 얼굴을 보여 줄 필요 없으니 정찰꾼 그래픽")
     if (diploMode === 'scout') return h + scoutSheet(r)
-    h += handsHtml(r)
-    if (diploMode === 'plot') return h + plotSheet(r)
+    if (diploMode === 'plot') return h + handsHtml(r) + plotSheet(r)
     const only = diploOnly !== '' && r.factions[diploOnly] !== undefined ? diploOnly : ''
-    if (only !== '') h += `<button class="btn ghost sm dall" data-act="diplo-all">${tr('dip.allNations')}</button>`
+    // 온 사신의 청이 먼저: 「보낼 사람」 아래에 두니 폰에서는 화면 밖으로 밀려 무엇을 답하라는지 안 보였다 (12-27)
     if (only === '') h += asksHtml()
+    h += handsHtml(r)
+    if (only !== '') h += `<button class="btn ghost sm dall" data-act="diplo-all">${tr('dip.allNations')}</button>`
     const out = Object.values(envoys).filter((e) => only === '' || e.to === only)
     for (const e of out) h += sentBanner(r, e, true)
     // 맺으면 뭐가 되는지는 ? 안에 (GUIDE.envoy — 형 10-23: "탭마다 있는 설명 고봉밥들은 전부 다 물음표에")

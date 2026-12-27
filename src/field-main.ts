@@ -15,6 +15,7 @@ import { groundMaterialVersion } from './field/viewGroundMaterial.ts'
 import { P } from './tune/params.ts'
 import { startGfxSafe } from './ui/gfxsafe.ts'
 import { guardMedia } from './ui/media-guard.ts'
+import { watchMarks } from './ui/marks.ts'
 import { fieldCapturable, fieldEndButton, missionSetup, type CampaignFrame } from './realm/field-command.ts'
 import { labSetup, withFormation, LAB_DEFAULT, mvpSetup, prepareCavalryRescue, plainSetup, siteSeasons, type LabConfig } from './field/scenario.ts'
 import { practiceConfig } from './field/practice.ts'
@@ -65,6 +66,7 @@ declare const __DUEL_CAST_NAMES__: Readonly<Record<string, string | undefined>>
 
 startGfxSafe()
 guardMedia()
+watchMarks(document.body, `${import.meta.env.BASE_URL}realm/`) // 글 속 이모지를 게임 표식 그림으로 (12-27)
 
 const query = new URLSearchParams(location.search)
 const num = (key: string, dflt: number): number => { const v = Number(query.get(key)); return Number.isFinite(v) && query.has(key) ? Math.trunc(v) : dflt }

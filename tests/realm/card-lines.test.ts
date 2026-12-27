@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import type { Card, Hero } from '../../src/realm/types.ts'
-import { exileArt, exileBeats, fugitiveBeats, quarrelArt, quarrelBeats, romanceBeats, sayOfBeat, beatSteps } from '../../src/ui/realm/card-lines.ts'
+import { exileArt, exileBeats, fugitiveBeats, quarrelArt, quarrelBeats, romanceBeats, saidByEither, sayOfBeat, beatSteps } from '../../src/ui/realm/card-lines.ts'
 
 const R = byeonhanMini(1)
 const hero = (id: string, look: 'g' | 'w', more: Partial<Hero> = {}): Hero => ({
@@ -106,6 +106,17 @@ describe('자막 묶음 (비평 12-26 #24: 한 줄짜리 글 넷을 네 번 눌�
   const say = (h: string, l: string): string => `\u0001${h}\u0001${l}`
   it('이어진 짧은 해설 줄은 둘씩 한 묶음 · 셋 이상은 안 뭉친다', () => {
     assert.deepEqual(beatSteps(['비가 오지 않는다.', '논이 갈라진다.', '소도에서 북이 운다.', '사람들이 하늘을 본다.'], 64), [['비가 오지 않는다.', '논이 갈라진다.'], ['소도에서 북이 운다.', '사람들이 하늘을 본다.']])
+  })
+  it('두 사람이 주고받는 짧은 말은 한 묶음 · 한 사람이 잇는 말과 긴 말은 따로 (12-27)', () => {
+    assert.deepEqual(beatSteps([say('h1', '내가 먼저 넘었소!'), say('h2', '길은 내가 열었소!'), '둘 다 칼을 쥔다.'], 64).map((x) => x.length), [2, 1])
+    assert.deepEqual(beatSteps([say('h1', '하나.'), say('h1', '둘.')], 64).map((x) => x.length), [1, 1])
+    assert.deepEqual(beatSteps([say('h1', '가'.repeat(40)), say('h2', '나'.repeat(40))], 64).map((x) => x.length), [1, 1])
+    assert.deepEqual(beatSteps([say('h1', '하나.'), say('h2', '둘.'), say('h1', '셋.')], 64).map((x) => x.length), [2, 1])
+  })
+  it('영어 자막의 「"말": {a}」 도 그 사람의 말로 그린다', () => {
+    const a = { id: 'h1' } as Hero, b = { id: 'h2' } as Hero
+    assert.deepEqual(sayOfBeat(saidByEither('"The townsfolk follow me.": {b}', a, b)), { hero: 'h2', line: 'The townsfolk follow me.' })
+    assert.equal(sayOfBeat(saidByEither('Neither will back down.', a, b)), null)
   })
   it('장수의 말은 늘 한 줄씩 · 긴 해설도 혼자', () => {
     const long = '가'.repeat(70)

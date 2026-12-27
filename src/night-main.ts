@@ -38,7 +38,9 @@ import { guardOf, kindOf, PRACTICE_STAGES, stageTitle, type Guard } from './nigh
 import { rehearsalSeed, reportsResult, type NightMode } from './night/mission.ts'
 import { t as tr } from './i18n/index.ts'
 import { guardMedia } from './ui/media-guard.ts'
+import { watchMarks } from './ui/marks.ts'
 guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
+watchMarks(document.body, `${import.meta.env.BASE_URL}realm/`) // 글 속 이모지를 게임 표식 그림으로 (12-27)
 
 const RESULT_KEY = 'hanbal.night.result'
 /** 틀 안의 판이 눕혔는지 — 칠십팔국이 「닫기」를 같이 눕힌다 */

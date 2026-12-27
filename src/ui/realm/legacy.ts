@@ -125,7 +125,7 @@ export const LEGACY_CSS = `
 .ap .cardc .cguest > b { min-width: 0; word-break: keep-all; line-height: 1.25; }
 .ap .cardc .cguest .cof { width: 56px; height: 56px; flex: none; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid #8a7040; }
 .ap .cardc .cb { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px; } .ap .cardc .cb > b { color: var(--gold); display: flex; align-items: center; gap: 6px; }
-.ap .cardc .cic { width: 22px; height: 22px; } .ap .cardc p { margin: 0; font-size: 13.5px; }
+.ap .cardc .cic { width: 24px; height: 24px; filter: drop-shadow(0 0 1px #f3dfaecc); } .ap .cardc p { margin: 0; font-size: 13.5px; }
 /* 고를 것은 한 줄에 나란히 (형 10-25: "1열 n행 말고 1행 n열") */
 .ap .cardc .copts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 /* 장수 쪽을 고르는 답 — 얼굴이 곁에 */

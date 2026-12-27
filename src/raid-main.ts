@@ -88,10 +88,12 @@ import { warmDom, type WarmLayer } from './raid/warm-dom.ts'
 import { HAEBI_WARM as WARM } from './tune/params.ts'
 import { skillTreeHtml, drawTreeLinks, flashTreeParents, highlightTreePath } from './raid/skill-tree-view.ts'
 import { guardMedia } from './ui/media-guard.ts'
+import { watchMarks } from './ui/marks.ts'
 import { haptics } from './ui/haptics.ts'
 /** 금은 글자 대신 동전 그림 (형 11-19 「금도 아이콘으로 해야겠음 텍스트 말고」) */
 const COIN = `<img class="coin" src="${import.meta.env.BASE_URL}realm/raid/coins.png" alt="${t('raid.m.gold')}" draggable="false">`
 guardMedia() // 그림 길게 누름 메뉴·끌기 막기 (11-19)
+watchMarks(document.body, `${import.meta.env.BASE_URL}realm/`) // 글 속 이모지를 게임 표식 그림으로 (12-27)
 
 const root = document.querySelector<HTMLDivElement>('#raid')!
 root.addEventListener('dragstart', event => { if (event.target instanceof HTMLImageElement) event.preventDefault() })
