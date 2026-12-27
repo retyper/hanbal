@@ -3792,6 +3792,8 @@ export const ko = {
   'mood.say.nearBig': '바로 곁의 우리가 훨씬 크니 겁을 먹은 듯합니다.',
   'mood.why.leads': '우리가 앞서간다고 본다',
   'mood.say.leads': '우리가 앞서간다고 보고 눈여겨보는 듯합니다.',
+  'mood.why.leadsRich': '집이 부쩍 늘어난 우리를 경계한다',
+  'mood.say.leadsRich': '우리 마을에 집이 부쩍 늘어난 것을 눈여겨보는 듯합니다.',
   'mood.why.leadsNear': '{top|을/를} 모르고 우리를 가장 세게 본다',
   'mood.say.leadsNear': '{top|을/를} 아직 모르는 모양입니다. 아는 나라 가운데 우리가 가장 세다고 보는 듯합니다.',
   'mood.why.leadsOver': '{top}보다 우리를 더 세게 본다',

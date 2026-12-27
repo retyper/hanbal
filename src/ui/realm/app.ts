@@ -7984,7 +7984,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const kind = isCapital(r, x.node) ? tr('rp.capital') : NODE_KIND_NAME[n.kind]
     const who = x.other !== null ? (r.factions[x.other]?.name ?? '') : ''
     return {
-      key: x.key, good: x.won, art: x.won ? 'event-take-town' : 'event-invade-raid', flags: emblem(x.won ? me() : x.other, 'fem'),
+      key: x.key, good: x.won, art: !x.won ? 'event-invade-raid' : isCapital(r, x.node) ? 'event-capital-taken' : 'event-take-town', flags: emblem(x.won ? me() : x.other, 'fem'),
       title: tr(x.won ? 'rp.took' : 'rp.lostTown', { name: before?.nodes[x.node]?.name ?? n.name }), // 주인이 바뀐 순간의 이름 (빼앗은 도읍도 빼앗긴 도읍도 곧 「옛터」가 된다)
       sub: x.won ? (who !== '' ? tr('rp.wasOf', { who, kind }) : '') : (who !== '' ? tr('rp.heldBy', { who }) : tr('rp.leftUs')),
       small: tr('rp.kindHH', { kind, n: Math.floor(n.hh).toLocaleString('ko-KR') }),
@@ -8165,11 +8165,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
 
   /** 소식판 맨 위 큰 칸 — 그림 · 깃발 · 무슨 일 · 한 줄 (headline.ts). 말과 그림은 땅의 큰 장(landBig) · 무너진 나라 띠와 같다 */
   function headTile(r: Realm, x: Headline, t: number): string {
-    const tile = (art: string, good: boolean, face: string, flag: string, title: string, sub: string): string =>
-      `<div class="scene rhead${good ? '' : ' rhlost'} rv" style="--t:${t}s"><img class="ev" src="${ART}event/${art}.jpg" alt="">${face}<div class="brag"><b>${flag}<span>${esc(title)}</span></b>${sub !== '' ? `<small>${tx(sub)}</small>` : ''}</div></div>`
-    if (x.kind === 'land') { const b = landBig(r, x.land); return tile(b.art, b.good, '', b.flags, b.title, b.sub) }
+    const tile = (art: string, tone: 'good' | 'bad' | 'plain', face: string, flag: string, title: string, sub: string): string =>
+      `<div class="scene rhead${tone === 'bad' ? ' rhlost' : tone === 'plain' ? ' rhnews' : ''} rv" style="--t:${t}s"><img class="ev" src="${ART}event/${art}.jpg" alt="">${face}<div class="brag"><b>${flag}<span>${esc(title)}</span></b>${sub !== '' ? `<small>${tx(sub)}</small>` : ''}</div></div>`
+    if (x.kind === 'land') { const b = landBig(r, x.land); return tile(b.art, b.good ? 'good' : 'bad', '', b.flags, b.title, b.sub) }
     const w = fallWords(r, x.nation)
-    return tile(w.ours ? 'event-take-town' : 'event-invade-raid', w.ours, bust(w.lord, 'who'), emblem(x.nation, 'fem'), w.title, w.sub)
+    // 남이 무너뜨린 나라는 우리가 진 일이 아니다 — 붉은 칸이 아니라 차분한 소식 칸으로 (12-27)
+    return tile('event-nation-falls', w.ours ? 'good' : 'plain', bust(w.lord, 'who'), emblem(x.nation, 'fem'), w.title, w.sub)
   }
 
   /**

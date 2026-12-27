@@ -11,6 +11,7 @@
  */
 import { favorOf, relationOf } from '../../realm/diplomacy.ts'
 import { knows } from '../../realm/discovery.ts'
+import { hhOf } from '../../realm/economy.ts'
 import { borders, leaderOf, tookRecently } from '../../realm/stance.ts'
 import type { Realm } from '../../realm/types.ts'
 import { lazyTable, t as tr, type Key } from '../../i18n/index.ts'
@@ -23,7 +24,7 @@ export const MOOD_WORD: Readonly<Record<Mood, string>> = lazyTable('moodWord', [
 const lands = (r: Realm, f: string): number => Object.values(r.nodes).filter((n) => n.owner === f).length
 
 /** 까닭의 이름 — 말은 mood.why.<이름> (까닭 한 줄) · mood.say.<이름> (신하의 짐작) */
-type WhyId = 'warBig' | 'tookLand' | 'atWar' | 'allyWarm' | 'ally' | 'truceWarm' | 'truce' | 'truceCold' | 'hate' | 'fond' | 'nearBig' | 'leads' | 'leadsNear' | 'leadsOver' | 'leadsSelf' | 'dislike' | 'none'
+type WhyId = 'warBig' | 'tookLand' | 'atWar' | 'allyWarm' | 'ally' | 'truceWarm' | 'truce' | 'truceCold' | 'hate' | 'fond' | 'nearBig' | 'leads' | 'leadsRich' | 'leadsNear' | 'leadsOver' | 'leadsSelf' | 'dislike' | 'none'
 
 /** `them` 의 군장이 `me` 를 보는 얼굴과 그 까닭 */
 export function moodOf(r: Realm, me: string, them: string): { mood: Mood; why: string; say: string } {
@@ -39,6 +40,8 @@ export function moodOf(r: Realm, me: string, them: string): { mood: Mood; why: s
 function leadsWhy(r: Realm, me: string, them: string): WhyId {
   const top = leaderOf(r, me)
   if (top === null || top === me) return 'leads'
+  // 거의 언제나 살림 때문이다: 저들이 아는 나라 가운데 우리 집이 가장 많으면 앞서간다고 본다 (stance.leaderNow · 봇 네 판 240달에 300~440번)
+  if (Object.keys(r.factions).every((x) => x === me || (x !== them && !knows(r, them, x)) || hhOf(r, x) < hhOf(r, me))) return 'leadsRich'
   return top === them ? 'leadsSelf' : knows(r, them, top) ? 'leadsOver' : 'leadsNear'
 }
 

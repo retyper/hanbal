@@ -3776,6 +3776,8 @@ export const en: Partial<Record<Key, string>> = {
   'mood.say.nearBig': 'We are far larger and right next door, so they seem frightened.',
   'mood.why.leads': 'Sees us pulling ahead',
   'mood.say.leads': 'They see us pulling ahead and seem to be watching us closely.',
+  'mood.why.leadsRich': 'Wary of how many homes we have',
+  'mood.say.leadsRich': 'They seem to have noticed how fast our villages are filling with homes.',
   'mood.why.leadsNear': 'Has not met {top} and rates us the strongest',
   'mood.say.leadsNear': 'They must not know {top} yet. Of the nations they know, they seem to rate us the strongest.',
   'mood.why.leadsOver': 'Rates us stronger than {top}',

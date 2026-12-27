@@ -998,6 +998,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 /* 바탕은 판과 같은 빛으로 꽉 채운다 — 비치는 바탕이라 소식 칸이 확인 단추 밑에 반쯤 가려 보였다 (비평 12-27) */
 .ap .mcard .repfoot { position: sticky; bottom: -4px; margin: 8px -4px -4px; padding: 8px 4px 4px; background: #1d1711; border-top: 1px solid var(--line); z-index: 2; }
 .ap .mcard .repfoot .btn:disabled { opacity: .75; }
+/* 확인 띠 아래 판의 안쪽 여백으로 뒤 칸이 비쳐 나왔다 (12-27): 여백까지 같은 빛으로 덮는다 */
+.ap .mcard .repfoot::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 6px; background: #1d1711; }
 .ap .rv { animation: bkin .45s ease-out calc(var(--t0, 0s) + var(--t, 0s)) both; }
 .ap .modal.fast { animation: none; } .ap .modal.fast .rv { animation-delay: 0s !important; animation-duration: .01s !important; }
 @media (prefers-reduced-motion: reduce) { .ap .rv { animation-duration: .01s !important; animation-delay: 0s !important; } .ap .modal.late { animation-delay: .6s; } }
@@ -1243,8 +1245,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 /* 머리 소식 — 무너진 나라 · 도읍 · 고을의 바뀜 (headline.ts · 얻었으면 금빛, 잃었으면 붉게) */
 .ap .repw .scene.rhead { background: linear-gradient(90deg, #3a2a12, #1f1710); border: 1px solid #c9a45a; } .ap .repw .scene.rhead.rhlost { background: linear-gradient(90deg, #3a1814, #1f1710); border-color: #a0503a; }
 .ap .repw .scene.rhead img.ev { height: 132px; } .ap .repw .scene.rhead .who { width: 84px; aspect-ratio: 1; flex: none; } .ap .repw .scene.rhead .brag { flex: 1; min-width: 0; }
-.ap .repw .scene.rhead .brag b { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 1.25; } .ap .repw .scene.rhead.rhlost .brag b { color: #ff9a80; }
-.ap .repw .scene.rhead .brag small { display: block; margin-top: 4px; font-size: 14.5px; font-weight: 400; color: #cfc6b4; }
+.ap .repw .scene.rhead .brag b { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 1.25; } .ap .repw .scene.rhead.rhlost .brag b { color: #ff9a80; } .ap .repw .scene.rhead.rhnews { background: linear-gradient(90deg, #2b2620, #1a1612); border-color: #6f5f45; } .ap .repw .scene.rhead.rhnews .brag b { color: #eadfc6; }
+.ap .repw .scene.rhead .brag small { display: block; word-break: keep-all; margin-top: 4px; font-size: 14.5px; font-weight: 400; color: #cfc6b4; }
 @media (max-width: 560px) { .ap .repw .scene.rhead { flex-wrap: wrap; padding: 0 12px 10px; } .ap .repw .scene.rhead img.ev { width: calc(100% + 24px); height: 120px; margin: 0 -12px; } .ap .repw .scene.rhead .who { width: 60px; } .ap .repw .scene.rhead .brag b { font-size: 20px; } }
 .ap .rtally { display: flex; gap: 6px; margin: 0 0 8px; }
 .ap .rtc { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 5px 7px; border-radius: 8px; background: #0006; }
