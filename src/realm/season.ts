@@ -700,8 +700,28 @@ export function draftable(node: RNode, r?: Realm, faction?: string): readonly Un
   return hasCustom(r, faction, 'sonoe') ? [...built, 'crossbow'] : built
 }
 
-/** 징병 (FLOW §2) — 규칙에 안 맞으면 아무 일도 없다. 그 고을에 쉬는 제 군대가 있으면 거기 든다 */
-function draftArmy(r: Realm, o: Extract<Order, { kind: 'draft' }>, lines: ReportLine[]): void {
+/** 이번 턴에 떠날 군대인가 — 출정 · 서 있는 고을 치기 · 먼 갈 곳(goal.ts · 이번 턴에 거두면 머문다) */
+function leaving(a: Army, orders: readonly Order[]): boolean {
+  if (orders.some((o) => (o.kind === 'march' || o.kind === 'assault') && o.army === a.id)) return true
+  const to = orders.reduce((g, o) => (o.kind === 'goal' && o.army === a.id ? o.node : g), a.goal ?? null)
+  return to !== null && to !== a.at
+}
+
+/**
+ * 새로 뽑은 군사가 들 군대 — 그 고을에 쉬는 제 군대(빌려준 것 빼고) 가운데 머무는 가장 큰 군대. 머무는 군대가 없으면 떠날 군대 가운데서, 아무도 없으면 없다.
+ * 이름 차례로 첫 군대에 넣었더니 큰 군대가 서 있어도 곁의 작은 무리로 들거나 막 떠나는 군대를 따라갔다 (비평 12-27).
+ * 손으로 뽑기 · 알아서 뽑기 · 대신 뽑기 · AI 징병이 모두 이 셈이다
+ */
+function draftInto(r: Realm, faction: string, node: string, orders: readonly Order[]): Army | undefined {
+  const here = armiesAt(r, node).filter((a) => a.faction === faction && a.lent === undefined)
+  if (here.length < 2) return here[0]
+  const stay = here.filter((a) => !leaving(a, orders))
+  const men = (a: Army): number => headcount(forceOf(r, a))
+  return (stay.length > 0 ? stay : here).reduce((m, a) => (men(a) > men(m) ? a : m))
+}
+
+/** 징병 (FLOW §2) — 규칙에 안 맞으면 아무 일도 없다. 그 고을에 쉬는 제 군대가 있으면 거기 든다 (draftInto · `orders` 는 이번 턴의 명령 — 떠날 군대를 안다) */
+function draftArmy(r: Realm, o: Extract<Order, { kind: 'draft' }>, orders: readonly Order[], lines: ReportLine[]): void {
   const node = r.nodes[o.node]
   if (node === undefined || node.owner !== o.faction || r.factions[o.faction] === undefined) return
   if (!Number.isInteger(o.n) || o.n < 1 || o.n > draftLimit(r, o.faction, o.node, o.unit)) return
@@ -718,7 +738,7 @@ function draftArmy(r: Realm, o: Extract<Order, { kind: 'draft' }>, lines: Report
   const ironFixed = pay.iron + need.iron
   if (ironFixed + (up?.iron ?? 0) > stockOf(r, o.faction).iron || pay.grain > Math.max(0, stockOf(r, o.faction).grain)) return
   const tier: Equip = ironhandAt(r, node.id) ? 'iron' : (up?.to ?? r.factions[o.faction]!.equip)
-  let army = armiesAt(r, node.id).find((a) => a.faction === o.faction && a.lent === undefined)
+  let army = draftInto(r, o.faction, node.id, orders)
   if (army === undefined) {
     if (Object.values(r.armies).filter((x) => x.faction === o.faction).length >= P.realm.armyMax) return
     const id = newArmyId(r, o.faction)
@@ -747,7 +767,7 @@ function draftArmy(r: Realm, o: Extract<Order, { kind: 'draft' }>, lines: Report
  * 고을마다(id 순) 뽑을 수 있는 병종에 몫(draftMix*)대로, 군량 autoDraftReserve 계절치는 남기고, 모자란 몫은 창병·방패병·궁병 차례로.
  * 봄 징병은 농사를 깎으므로 봄엔 쉰다 (AI 와 같다). 한 번에 몇 명을 뽑을지는 draftLimit 이 정한다 — 판 규칙 안에서만
  */
-function applyAutoDrafts(r: Realm, lines: ReportLine[]): void {
+function applyAutoDrafts(r: Realm, orders: readonly Order[], lines: ReportLine[]): void {
   const R = P.realm
   if (seasonOf(r) === 'spring') return
   const MIX: Partial<Record<UnitKind, number>> = { spear: R.draftMixSpear, bow: R.draftMixBow, shield: R.draftMixShield, horse: R.draftMixHorse, boat: R.draftMixBoat, crossbow: R.draftMixBow,
@@ -766,7 +786,7 @@ function applyAutoDrafts(r: Realm, lines: ReportLine[]): void {
         while (k > 0 && draftPay(r, f, k, 0, unit).grain > grain) k = Math.floor(k * 0.8)
         if (k <= 0) return
         const had = stockOf(r, f).grain
-        draftArmy(r, { kind: 'draft', faction: f, node: n.id, unit, n: k }, lines)
+        draftArmy(r, { kind: 'draft', faction: f, node: n.id, unit, n: k }, orders, lines)
         grain -= had - stockOf(r, f).grain
       }
       if (sum > 0) for (const u of [...units].sort((a, b) => w(b) - w(a))) take(u, Math.floor((lim * w(u)) / sum))
@@ -853,7 +873,7 @@ function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]
     if (o.kind === 'split') splitArmy(r, o, lines)
     else if (o.kind === 'merge') { if (!mergeArmy(r, o, lines)) later.push(o) }
     else if (o.kind === 'rationStock') { const a = r.armies[o.army]; if (a !== undefined && a.faction === r.player) stockRations(r, a, o.fill) }
-    else if (o.kind === 'draft') draftArmy(r, o, lines)
+    else if (o.kind === 'draft') draftArmy(r, o, orders, lines)
     else if (o.kind === 'disband') disbandArmy(r, o, lines)
     else if (o.kind === 'turnBack') turnBack(r, o, lines)
     else if (o.kind === 'settle') settleLand(r, o, lines)
@@ -896,7 +916,7 @@ function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]): v
   // 칠 채비 — 이번 턴이 칠 턴이었던 채비는 걷는다 (AI 가 이번 턴 출정으로 냈거나 거뒀다). 옛 판엔 채비가 없다
   for (const a of Object.values(r.armies)) if (a.strike !== undefined && a.strike.at <= r.season) delete a.strike
   applyArmyOrders(r, orders, lines)
-  applyAutoDrafts(r, lines) // 대장군의 대신 뽑기 — 우리 징병 명령 뒤에 (palace.ts)
+  applyAutoDrafts(r, orders, lines) // 대장군의 대신 뽑기 — 우리 징병 명령 뒤에 (palace.ts)
   // 서 있는 고을을 친다 — 그 고을이 남의 땅이고 싸울 사이(동맹·화친이 아님)일 때만. 들어온 길로 한 계절에 닿은 것으로 친다
   for (const o of orders) {
     if (o.kind !== 'assault') continue
@@ -960,7 +980,7 @@ function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]): v
     a.food = rationTurns(r, a, left, extra) // 군량은 턴으로 센다 (달 시계면 계절치 하나가 석 달)
     a.march = { from: a.at, to, edge: ed.id, left, ambush: approach !== 'road', ...(approach !== 'road' && approach !== 'night' ? { approach } : {}), ...(why !== null ? { hard: why } : {}), ...(o.follow === true ? { follow: true } : {}), ...(o.adviser !== undefined && r.heroes[o.adviser]?.faction === a.faction ? { adviser: o.adviser } : {}), aim: owner, ...(o.force === true ? { force: true as const } : {}) }
   }
-  // 칠 채비 — 떠나지 않고 제 자리에 모여 다음 턴에 그 길로 친다 (ai.ts poised · 지도가 「다음 달 친다」로 보여 준다). 달 시계에서만
+  // 칠 채비 — 떠나지 않고 제 자리에 모여 다음 턴에 그 길로 친다 (ai.ts poised · 지도가 「칠 채비」로 보여 준다). 달 시계에서만
   for (const o of orders) {
     if (o.kind !== 'poise' || !monthly(r)) continue
     const a = r.armies[o.army]

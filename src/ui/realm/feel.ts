@@ -84,6 +84,8 @@ function chip(tiers: readonly Tier[], lo: number, hi: number, pct = false): stri
 }
 
 export const fightFeel = (lo: number, hi: number): string => chip(FIGHT, lo, hi)
+/** 그 칩이 가장 높은 단계(압도)인가 — 전략 회의가 이 판세에는 이기는 길을 묻지 않는다 (council-agenda.ts) */
+export const fightSure = (lo: number, hi: number): boolean => tierOf(FIGHT, (lo + hi) / 2) === FIGHT[0]
 /** 지킬 가망 — 우리 고을로 오는 적을 막을 확률 (적이 온다 예고 · realm/warn.ts) · 저들 군사를 범위로만 아니 범위 % */
 const HOLD: readonly Tier[] = [
   { at: 0.85, get word() { return tr('feel.hold.0') }, color: '#3f8f3a' },

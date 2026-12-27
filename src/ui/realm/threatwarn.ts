@@ -1,6 +1,7 @@
 /**
- * 적이 온다 예고 (FIRST-HOUR-20261122 TOP 1) — 이번 달 끝에 우리 고을을 칠 적 하나를 지도 위에 크게.
- * 누가 · 몇 명쯤(범위) · 어디를 · 지킬 가망(범위 %) · 누르면 바로 하는 답 하나(이번 달 안에 닿는 우리 군대를 보낸다 · 없으면 그 고을 보기).
+ * 적이 온다 예고 (FIRST-HOUR-20261122 TOP 1) — 우리 고을을 곧 칠 적 하나를 지도 위에 크게.
+ * 누가 · 몇 명쯤(범위) · 어디를 · 빠르면 어느 달에 · 지킬 가망(범위 %) · 누르면 바로 하는 답 하나(그보다 늦지 않게 닿는 우리 군대를 보낸다 · 없으면 그 고을 보기).
+ * 저들이 거둘 수도 있으니(ai.strikes 의 aiStrikeCallOff) 친다고 못 박지 않고 노린다고 말한다 (비평 12-27).
  * 저절로 걷히고(threatWarnMs + 글 길이) 카드를 누르면 걷힌다 (메모리: 알림은 반드시 걷힌다). 판의 셈은 realm/warn.ts — 여기는 그리기만.
  */
 import type { Threat } from '../../realm/warn.ts'
@@ -17,6 +18,8 @@ export interface WarnKit {
   readonly nodeName: (id: string) => string
   readonly foeName: (f: string) => string
   readonly armyName: (army: string) => string
+  /** 지금부터 그만큼 뒤의 날짜 (3년 9월) */
+  readonly when: (turns: number) => string
 }
 
 /** 저들의 군사 — 바깥으로 둥글린 범위 (`430~530`) · 한 값이면 그 값 */
@@ -32,7 +35,7 @@ export function threatHtml(th: Threat, k: WarnKit): string {
   const btn = th.send !== null
     ? `<button class="btn pri thwgo" data-act="thw-send" data-army="${k.esc(th.send.army)}" data-edge="${k.esc(th.send.edge)}" data-node="${k.esc(th.to)}">${k.face(th.send.army)}<b>${k.esc(tr('thw.send', { name: k.armyName(th.send.army) }))}</b>${holdFeel(th.send.hold[0], th.send.hold[1])}</button>`
     : `<button class="btn thwgo" data-act="thw-look" data-node="${k.esc(th.to)}"><b>${k.esc(tr('thw.look', { to: k.nodeName(th.to) }))}</b></button>`
-  return `<div class="thwh"><i class="thwx" aria-hidden="true">⚔</i>${k.emblem(th.foe)}<b>${k.esc(head)}</b><small>${tr('thw.when')}</small></div>${hold}${btn}`
+  return `<div class="thwh"><i class="thwx" aria-hidden="true">⚔</i>${k.emblem(th.foe)}<b>${k.esc(head)}</b><small>${k.esc(tr('thw.when', { when: k.when(th.turns) }))}</small></div>${hold}${btn}`
 }
 
 export const THREAT_CSS = `

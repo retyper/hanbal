@@ -148,6 +148,35 @@ describe('까닭 있는 안 — 기억에서', () => {
     const all = k2.voices.find((x) => x.opt.k === 'take' && x.opt.share === 1)!
     if (all.hero !== null) assert.ok(all.line.includes('쪼개 갔다가'), all.line)
   })
+
+  it('남기고도 이긴 일은 이번에도 그리하자고 · 털린 일은 되풀이하지 말자고 · 우리 고을이 아니면 비운다는 말을 안 꺼낸다 (비평 12-27)', () => {
+    const { r, a, m, def, me } = setup()
+    // 마디는 턴마다 달리 뽑힌다 — 여러 턴을 돌려 두 마디를 다 본다
+    const said = (n: number, over: { res?: 'won' | 'lost'; raid?: 1 }): string[] => {
+      const out = new Set<string>()
+      for (let s = 4; s < 16; s++) {
+        r.season = s
+        r.lessons = { [me]: { [def]: [{ s: s - 1, k: 's', at: a.at, n, ...over }] } }
+        const v = agendasOf(r, a, m.to).find((x) => x.id === 'keep')?.voices[0]
+        if (v !== undefined) { polite(v.line, 'keep'); out.add(v.line) }
+      }
+      return [...out]
+    }
+    const won = said(10, { res: 'won' })
+    assert.ok(won.length >= 2, won.join(' / '))
+    for (const l of won) {
+      assert.ok(l.includes('1할을 남기고 가서도') && l.includes('이겼사옵니다'), l)
+      assert.ok(/이번에도|그때처럼/.test(l) && !/또 겪|비우면|이번에는/.test(l), `이긴 일을 겁낼 일로 말한다: ${l}`)
+    }
+    const lost = said(10, { raid: 1 })
+    assert.ok(lost.length >= 2, lost.join(' / '))
+    for (const l of lost) assert.ok(l.includes('짓밟혔사옵니다') && /또 겪사옵니다|이번에는/.test(l) && !/이번에도|그때처럼/.test(l), `털린 일을 좋은 일로 말한다: ${l}`)
+    // 반 할도 안 남긴 떠남은 다 데려간 것 — 「0할을 남기고」는 없다
+    assert.deepEqual(said(3, { res: 'won' }), [])
+    // 조공국·동맹의 고을에 서 있던 군대 — 이긴 일도 털린 일도 「여기를 비우면」으로 잇지 않는다
+    r.nodes[a.at]!.owner = Object.keys(r.factions).find((f) => f !== me && f !== def)!
+    assert.deepEqual([...said(10, { res: 'won' }), ...said(10, { raid: 1 })], [])
+  })
 })
 
 describe('새 안건 — 먼저 공작 · 두 갈래 · 동맹', () => {

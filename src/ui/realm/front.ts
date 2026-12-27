@@ -19,7 +19,7 @@ import { introLine, introOf, openingHint, type CampaignIntro } from '../../realm
 import { rn } from '../../i18n/roman.ts'
 import { DEMO, demoLocked } from '../../realm/edition.ts'
 import { placeOf } from '../../realm/data/regions/index.ts'
-import { seasonOf, yearOf } from '../../realm/calendar.ts'
+import { seasonOf, shownYear } from '../../realm/calendar.ts'
 import { lazyTable, t, t as tr, tk } from '../../i18n/index.ts'
 import { lang } from '../../i18n/lang.ts'
 import { UNIT_NAME as UNIT_NAME_KO, battleName, dateLabel, josa, seasonLabel } from '../../realm/data/prose.ts'
@@ -746,7 +746,7 @@ export function endingHtml(k: FrontKit, r: Realm, history: History, keep = '', f
   const ranked = [...events.filter((e) => e.big), ...events.filter((e) => !e.big)]
   const pickd = ranked.slice(0, 9).sort((a, b) => a.s - b.s)
   const shots = ranked.slice(0, SHOTS).sort((a, b) => a.s - b.s)
-  const years = yearOf(r, r.outcome?.season ?? r.season) + 1
+  const years = shownYear(r, r.outcome?.season ?? r.season) // 곁에 적힌 날짜의 해와 같은 수
   // 어느 길로 끝났나 — 맹주(진왕)면 제목이 다르다 (VICTORY §1-2)
   const path = r.outcome?.path
   const by = name(r.outcome?.by ?? '')

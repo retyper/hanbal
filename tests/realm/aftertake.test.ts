@@ -23,8 +23,7 @@ const men = (a: Army | undefined): number => a === undefined ? 0 : Object.values
 /** 우리가 지난달 이웃 고을 하나를 빼앗은 판 — 적군 하나가 그 곁으로 물러나 있다 */
 function won(seed = 1): { r: Realm; me: string; node: string; foe: Army } {
   const r = byeonhanMini(seed)
-  const me = r.armies['a-us']!.faction
-  r.player = me
+  const me = r.player
   r.season = 3
   const node = Object.values(r.nodes).find((n) => n.owner !== null && n.owner !== me && n.kind !== 'sodo' && n.hh > 200)!
   node.owner = me

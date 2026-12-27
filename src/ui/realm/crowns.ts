@@ -21,6 +21,18 @@ export function crownCount(r: Realm, me: string): { held: number; need: number }
   return { held, need }
 }
 
+/**
+ * 섬기겠다는 나라를 받으면 그 도읍이 정복 셈에서 빠지나 — 속국은 제 도읍을 그대로 쥐고 우리는 속국을 못 치는데, 판정은 우리가 쥔 도읍만 센다
+ * (season.checkOutcome). 정복을 고른 판(아직 안 골랐으면 목표 띠대로 정복)이면 쥐어야 할 도읍 수, 다른 길을 골랐거나 그 도읍이 그 나라 손에 없으면 null
+ * (비평 12-27: 속국 되기를 청하는 카드에 곡식 +20 뿐이라 받고 나서야 셈이 줄어든 것을 알았다)
+ */
+export function vassalCrown(r: Realm, me: string, from: string, path: string | null): number | null {
+  const c = crownCount(r, me)
+  const cap = r.factions[from]?.capital
+  if (c === null || (path !== null && path !== 'conquest') || cap === undefined || r.nodes[cap]?.owner !== from) return null
+  return c.need
+}
+
 /** 왕관을 보일 때인가 — 정복이 crownShowAt 몫을 넘었다 */
 export function crownPhase(r: Realm, me: string): boolean {
   const c = crownCount(r, me)

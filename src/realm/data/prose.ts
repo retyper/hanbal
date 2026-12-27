@@ -9,7 +9,7 @@ import { P } from '../../tune/params.ts'
 import type { Equip, Outcome, UnitKind } from '../battle.ts'
 import type { Art, Ask, BuildWhat, Deed, Cmd, DiscoverHow, EdgeKind, Good, Grp, PlotOp, EnvoyAsk, NodeKind, TrapWhat, Realm, Relation, ReportLine, RoundLog, RoundOrder, SeasonOfYear, Tag, Why } from '../types.ts'
 import { groupOf } from '../tactics.ts'
-import { monthly, monthOf, seasonOf, seasons, yearOf, type ClockKind, type Clocked } from '../calendar.ts'
+import { monthly, monthOf, seasonOf, seasons, shownYear, yearOf, type ClockKind, type Clocked } from '../calendar.ts'
 import type { ConcealWhy } from '../season.ts'
 import { lang, t } from '../../i18n/index.ts'
 import { nameTable, nameTable2, tnFrom } from '../../i18n/names.ts'
@@ -94,13 +94,13 @@ export const BLOCKED_LINE = {
 /** 그 턴의 이름 — 옛 판 0 = "1년 봄" · 달 시계 0 = "1년 3월 · 봄" (calendar.ts) */
 export function seasonLabel(c: Clocked, turn: number = c.season): string {
   const s = t(`season.${seasonOf(c, turn)}`)
-  const y = yearOf(c, turn) + 1
+  const y = shownYear(c, turn)
   return monthly(c) ? t('date.monthSeason', { y, m: monthOf(c, turn), s }) : t('date.seasonOnly', { y, s })
 }
 
 /** 위 띠의 날짜 — 달 시계는 「1년 3월」 (철은 곁의 그림이 말한다 · 형 11-01) · 옛 판은 seasonLabel 그대로 */
 export function dateLabel(c: Clocked, turn: number = c.season): string {
-  return monthly(c) ? t('date.month', { y: yearOf(c, turn) + 1, m: monthOf(c, turn) }) : seasonLabel(c, turn)
+  return monthly(c) ? t('date.month', { y: shownYear(c, turn), m: monthOf(c, turn) }) : seasonLabel(c, turn)
 }
 
 /** 턴 단위 이름 — 옛 판 「계절」 · 달 시계 「달」 */

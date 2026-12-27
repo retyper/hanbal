@@ -28,6 +28,7 @@ import type { Approach, Army, Hero, Order, Realm } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { councilFact, grainSeen, heroRouteFact, heroSplitFact, lostLast, nationRouteFacts, nationSplitFact, plotFact, whenSaid, type RouteFact } from './council-recall.ts'
 import { schemeSay, type Scheme } from './council-schemes.ts'
+import { fightSure } from './feel.ts'
 import { askOf, fill, introOf, pickIdx, sageuk, sayOf, VOLUNTEER, type Move as SayMove } from './council-says.ts'
 import { voiceKind } from './voice.ts'
 import { lazyList, lazyTable, lazyTree, t as tr, type Key } from '../../i18n/index.ts'
@@ -205,8 +206,9 @@ const countWord = (n: number): string => (n >= 1 && n <= 5 ? tr(`agenda.count.${
 
 /** 지난 길의 말을 맺는 한 마디 — 그 길로 이겼으니 이번에도 */
 const RECALL_ASK: readonly string[] = lazyList('recallAsk', 2)
-/** 지난 떠남으로 남기자는 말 — 이웃에 보이는 적이 없어도 */
+/** 지난 떠남으로 남기자는 말 — 이웃에 보이는 적이 없어도. 털린 일 뒤엔 되풀이하지 말자고, 남기고도 이긴 일 뒤엔 이번에도 그리하자고 (비평 12-27) */
 const KEEP_RECALL: readonly string[] = lazyList('keepRecall', 2)
+const KEEP_RECALL_WON: readonly string[] = lazyList('keepRecallWon', 2)
 /** 사실 한 마디를 말 앞에 — 사극 말투로 */
 const withWhy = (why: string, line: string): string => (why !== '' ? `${sageuk(why)} ${line}` : line)
 
@@ -217,6 +219,8 @@ const withWhy = (why: string, line: string): string => (why !== '' ? `${sageuk(w
  * 차례: 동맹(치지 말자 · 기다리자 · 이간) → 먼저 공작 → 때(기다릴까 · 동맹 안건이 서면 뺀다) → 두 갈래 → 군사 → 길 → 군량.
  * 앞의 셋(동맹 · 공작 · 때)에서 떠나지 않기로 고르면 나머지는 쓰이지 않는다.
  * 까닭은 기억에서 (council-recall) — 그 일을 겪은 장수가 먼저 말하고, 없으면 나라의 장부로. 사실이 없으면 지금 말 그대로.
+ * 판세가 「압도」로 보이면 이기는 길(공작 · 때 · 두 갈래 · 길 · 군량)은 묻지 않는다. 이겨도 달라지는 것 하나만 남긴다: 그 나라의 동맹까지 적이 되나,
+ * 아니면 비운 고을을 곁의 적이 노리나 (비평 12-27: 「압도」인 마지막 고을에 안건 셋 · 형 11-11: 압도적이면 군사회의 없이)
  */
 export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: readonly ApproachMove[], ctx: CouncilCtx): Agenda[] {
   const node = r.nodes[m.to]
@@ -240,6 +244,7 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
   const counter = (from: Set<string> = used): Hero | undefined => pickSeat((h) => h.mu + (bold(h) ? 5 : 0), (h) => !timid(h), from)
   const say = (h: Hero, move: SayMove, v: Readonly<Record<string, string>> = {}): string => sayOf(h, move, { ...base, ...v }, r.season)
   const sly = (h: Hero): number => (voiceKind(h) === 'w-sly' ? 3 : 0)
+  const sure = m.win !== null && fightSure(m.win[0], m.win[1])
 
   // ⓪-1 동맹 — 칠 나라가 튼튼한 동맹을 끼고 있으면: 치지 말자 · 때를 기다리자 · 이간하자 (거친 이는 그래도 치자)
   const allies = alliesOf(r, me, def)
@@ -291,7 +296,7 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
   const seen = grainSeen(r, me, def)
   const rich = seen !== null && seen.v >= P.realm.cnPlotRich
   const burnHand = ctx.plotHand?.('burn', def) ?? null
-  if (burnHand !== null && met(r, me, def)) {
+  if (!sure && burnHand !== null && met(r, me, def)) {
     const nationPlot = plotFact(r, me, def, null)
     if (rich || nationPlot !== '') {
       const mine = new Set<string>()
@@ -319,7 +324,7 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
     for (const t of threatsNear(r, me, n.id)) if (t.faction === def) nearFoe.set(t.at, Math.max(nearFoe.get(t.at) ?? 0, t.men))
   }
   const foeMen = [...nearFoe.values()].reduce((s, n) => s + n, 0)
-  if (!out.some((x) => x.id === 'ally') && r.factions[def]?.mind === 'greedy' && foeMen >= ours * P.realm.cnWaitFoe) {
+  if (!sure && !out.some((x) => x.id === 'ally') && r.factions[def]?.mind === 'greedy' && foeMen >= ours * P.realm.cnWaitFoe) {
     const wise = pickSeat((h) => h.ryak + (calm(h) ? 2 : 0) - (bold(h) ? 2 : 0), (h) => h.ryak >= P.realm.cnReadRyak)
     if (wise !== undefined) {
       const voices: Voice[] = [{ hero: wise, label: tr('agenda.l.waitS'), move: 'waitAdvise', line: say(wise, 'waitAdvise', { size: sizeWord(foeMen, ours) }), opt: { k: 'wait' } }]
@@ -334,7 +339,7 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
   // ①-3 하늘 — 한 번 기다리면 날씨가 돕는다 (형 11-05: "군사회의도 더 다양한 제안 · 쌓이는 게 아니라 다양성"):
   //   장마 끝물(지금 떠나면 길이 늘고 다음 턴엔 아니다) · 해자를 두른 고을에 기다리면 해자가 언 겨울에 닿는다 (fortMoat 는 겨울에 안 걸린다)
   //   지금 떠나도 다음에 떠나도 길이 막히지 않을 때만 · 다른 「때」 안건(동맹 · 기다림)이 섰으면 그쪽에 기다림이 있다
-  if (!out.some((x) => x.id === 'ally' || x.id === 'wait') && blockedWhy(m.edge, r, r.season + 1) === null) {
+  if (!sure && !out.some((x) => x.id === 'ally' || x.id === 'wait') && blockedWhy(m.edge, r, r.season + 1) === null) {
     const t1 = r.season + 1
     const now = marchTurns(r, m.edge)
     const later = marchTurns(r, m.edge, t1)
@@ -359,7 +364,7 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
   // ①-2 두 갈래 — 다른 우리 군대가 다른 길로 같은 계절에 닿을 수 있고, 성이 굳거나 · 지난번에 졌거나 · 승산이 빠듯하면
   const pin = pincerArmy(r, me, a, m, ctx)
   const lost = lostLast(r, me, def)
-  if (pin !== null && (m.walled || lost !== '' || m.win === null || m.win[0] < P.realm.cnCloseOdds)) {
+  if (!sure && pin !== null && (m.walled || lost !== '' || m.win === null || m.win[0] < P.realm.cnCloseOdds)) {
     const mine = new Set<string>()
     const bLead = pin.army.hero !== null ? r.heroes[pin.army.hero] : undefined
     // 그쪽 군대를 이끄는 이가 먼저 나선다 (겁쟁이·신중한 이가 아니면) — 아니면 자리의 통솔 높은 이
@@ -383,22 +388,25 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
 
   // ② 군사 — 이 고을 곁에 남의 군사가 있으면 다 비우지 말자 (같은 고을에 남는 우리 군대가 있으면 걱정 없다 · 나눌 수 없으면 안 낸다)
   //   지난 떠남에 털린 일이 있으면 곁에 보이는 적이 없어도 선다 — 그 일을 겪은 장수가 먼저 말한다
-  const stay = Object.values(r.armies).some((x) => x.faction === me && x.id !== a.id && x.at === a.at && x.march === null)
+  //   조공국·동맹의 고을에 서 있던 군대면 안 낸다 — 우리가 비우고 말고 할 고을이 아니다 (비평 12-27: 벽진국 성주를 두고 「성주를 비우면」)
+  const stay = r.nodes[a.at]?.owner !== me || Object.values(r.armies).some((x) => x.faction === me && x.id !== a.id && x.at === a.at && x.march === null)
   const go = takeCount(a, P.realm.cnKeepTake)
   const canSplit = go >= P.realm.splitMin && ours - go >= P.realm.splitMin && Object.values(r.armies).filter((x) => x.faction === me).length < P.realm.armyMax
   const th = stay || !canSplit ? [] : threatsNear(r, me, a.at, m.to)
   const nSplit = nationSplitFact(r, me)
   const wasThere = stay || !canSplit ? undefined : seats.find((h) => !used.has(h.id) && heroSplitFact(r, h.id) !== null)
-  const keepWhy = wasThere !== undefined ? heroSplitFact(r, wasThere.id)!.line : nSplit?.side === 'keep' ? nSplit.line : ''
+  const keepFact = wasThere !== undefined ? heroSplitFact(r, wasThere.id) : nSplit?.side === 'keep' ? nSplit : null
+  const keepWhy = keepFact?.line ?? ''
+  const recall = keepFact?.won === true ? KEEP_RECALL_WON : KEEP_RECALL
   const firstGarrison = r.region === 'tutorial' && r.season === 0 && a.at === 'tut-galdae' && m.to === 'tut-gaetgol'
-  if (th.length > 0 || (!stay && canSplit && (keepWhy !== '' || firstGarrison))) {
+  if (th.length > 0 || (!stay && canSplit && ((keepWhy !== '' && !sure) || firstGarrison))) {
     const t = th[0]
     const keepPct = Math.round((1 - P.realm.cnKeepTake) * 10)
     if (wasThere !== undefined) used.add(wasThere.id)
     const careful = wasThere ?? pickSeat((h) => h.tong + (calm(h) ? 3 : 0) - (bold(h) ? 5 : 0) - (hasTrait(h, 'drinker') ? 3 : 0))
     if (careful !== undefined) {
       const v = { tf: t !== undefined ? r.factions[t.faction]?.name ?? '' : '', tn: t !== undefined ? r.nodes[t.at]?.name ?? '' : '', size: t !== undefined ? sizeWord(t.men, ours) : '', go: tr('chr.men', { n: go.toLocaleString('ko-KR') }), stay: tr('chr.men', { n: (ours - go).toLocaleString('ko-KR') }) }
-      const kline = t !== undefined ? say(careful, 'keepAdvise', v) : firstGarrison ? tr('agenda.s.galdae', { here, there, stay: v.stay }) : sageuk(fill(KEEP_RECALL[pickIdx(`${careful.id}:keepRecall:${r.season}`, KEEP_RECALL.length)]!, { ...base, ...v }))
+      const kline = t !== undefined ? say(careful, 'keepAdvise', v) : firstGarrison ? tr('agenda.s.galdae', { here, there, stay: v.stay }) : sageuk(fill(recall[pickIdx(`${careful.id}:keepRecall:${r.season}`, recall.length)]!, { ...base, ...v }))
       const voices: Voice[] = [{ hero: careful, label: tr('agenda.l.take', { n: 10 - keepPct }), move: 'keepAdvise', line: withWhy(keepWhy, kline), opt: { k: 'take', share: P.realm.cnKeepTake } }]
       // 맞서는 말 — 승산이 빠듯하면 「수비가 단단하니 다 데려가자」, 넉넉하면 「빨리 끝내고 돌아오자」 · 지난 떠남이 받치면 그 일을 든다
       const close = m.win === null || m.win[0] < P.realm.cnCloseOdds
@@ -413,7 +421,7 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
   }
 
   // ③ 길 — 저마다 제 길. 지난번 이 나라를 쳐서 이긴 길을 기억하는 이가 먼저 · 읽은 장수는 적이 지킬 길목과 그 까닭을, 특성이 있는 장수는 그 길을 맡겠다고 나선다
-  if (moves.length >= 2) {
+  if (!sure && moves.length >= 2) {
     const fc = foeCmd(r, m.to, def)
     const ws = guardWeights(r, m.to, def, me, fc)
     const topW = ws.length > 1 ? [...ws].sort((x, y) => y.w - x.w)[0]! : null
@@ -510,7 +518,7 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
   // ④ 군량 — 성이 굳거나 길이 멀면 더 챙기자 · 국고가 빠듯하면 그대로
   const now = ctx.rationNow
   const more = Math.min(P.realm.rationMaxExtra, now + 1)
-  if ((m.walled || m.seasons >= 2) && more > now && ctx.rationCost(more) <= ctx.grain) {
+  if (!sure && (m.walled || m.seasons >= 2) && more > now && ctx.rationCost(more) <= ctx.grain) {
     // 아직 말하지 않은 이 가운데 내정이 가장 높은 이 — 다 말했으면 모두 가운데
     const steward = best(seats.filter((h) => !used.has(h.id)), (h) => h.chi) ?? best(seats, (h) => h.chi)
     if (steward !== undefined) {
@@ -530,7 +538,7 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
       out.push({ id: 'ration', title: tr('agenda.t.ration'), voices })
     }
   }
-  return recallCouncil(r, fewer(out))
+  return recallCouncil(r, sure ? out.slice(0, 1) : fewer(out))
 }
 
 

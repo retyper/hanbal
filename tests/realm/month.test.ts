@@ -10,12 +10,12 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
-  ageSeasons, blockedWhy, isMonsoon, isSeasonEnd, isSeasonStart, monthOf, perSeason, seasonEndTurn, seasonIdx, seasonOf, seasons, yearOf,
+  ageSeasons, blockedWhy, isMonsoon, isSeasonEnd, isSeasonStart, monthOf, perSeason, seasonEndTurn, seasonIdx, seasonOf, seasons, shownYear, yearOf,
 } from '../../src/realm/calendar.ts'
 import { aiOrders, decide } from '../../src/realm/ai.ts'
 import { ECHO_KINDS } from '../../src/realm/data/cards.ts'
 import { regionNations, startRegion } from '../../src/realm/data/regions/index.ts'
-import { seasonLabel, turnsLabel } from '../../src/realm/data/prose.ts'
+import { arriveWhen, dateLabel, seasonLabel, SEASON_LINE, turnsLabel } from '../../src/realm/data/prose.ts'
 import { draftLimit, spentThisSeason } from '../../src/realm/economy.ts'
 import { advance, marchTurns } from '../../src/realm/season.ts'
 import { P } from '../../src/tune/params.ts'
@@ -44,6 +44,14 @@ describe('달력', () => {
     assert.equal(seasonIdx(month(14)), 4)
     assert.equal(seasonLabel(month(4)), '1년 7월 · 여름')
   })
+  it('화면의 해는 1월에 바뀐다 — 2년 12월 다음은 3년 1월 · 규칙의 해(yearOf)는 봄 그대로 (비평 12-27)', () => {
+    assert.deepEqual([20, 21, 22, 23, 24].map((s) => dateLabel(month(s))), ['2년 11월', '2년 12월', '3년 1월', '3년 2월', '3년 3월'])
+    assert.equal(seasonLabel(month(22)), '3년 1월 · 겨울')
+    assert.equal(arriveWhen(month(21), 1, true), '다음 달(3년 1월 · 겨울)')
+    assert.deepEqual([21, 22, 23, 24].map((s) => yearOf(month(s))), [1, 1, 1, 2])
+    // 한 달 넘기면 날짜도 꼭 한 달 뒤다 — 거꾸로 가지 않는다
+    for (let s = 1; s < 60; s++) assert.equal(shownYear(month(s)) * 12 + monthOf(month(s)), shownYear(month(s - 1)) * 12 + monthOf(month(s - 1)) + 1, String(s))
+  })
   it('장마는 7·8월만 · 계절의 끝 달과 첫 달', () => {
     assert.deepEqual([3, 4, 5, 6].map((t) => isMonsoon(month(t))), [false, true, true, false])
     assert.deepEqual([0, 1, 2, 3].map((t) => isSeasonEnd(month(t))), [false, false, true, false])
@@ -61,6 +69,7 @@ describe('달력', () => {
     assert.ok(isSeasonEnd(c) && isSeasonStart(c) && isMonsoon(c))
     assert.equal(seasons(c, 2), 2)
     assert.equal(seasonLabel(c), '2년 여름')
+    assert.deepEqual([3, 4].map((season) => seasonLabel({ season })), ['1년 겨울', '2년 봄'])
     assert.equal(turnsLabel(c, 2), '2계절')
   })
 })
@@ -120,6 +129,14 @@ describe('달 시계의 박자', () => {
     assert.equal(seasonOf(r), 'winter')
     r.stock['guya']!.grain = 100000
     assert.equal(spentThisSeason(r, r.nodes[cap]!.drafted), 0) // 새 계절 — 장부가 비었다
+  })
+  it('가을 줄은 곳간이 찬다고 말하지 않는다 — 걷이는 9월 보고에 한 번, 10·11월은 먹기만 한다 (비평 12-27)', () => {
+    let r = startRegion('yeongnam', 2, 'guya')
+    const grain = [r.stock['guya']!.grain]
+    for (let t = 0; t < 8; t++) { r = advance(r, []).next; grain.push(r.stock['guya']!.grain) }
+    assert.deepEqual([6, 7, 8].map((t) => seasonOf(r, t)), ['autumn', 'autumn', 'autumn'])
+    assert.ok(grain[6]! > grain[5]! && grain[7]! < grain[6]! && grain[8]! < grain[7]!, String(grain))
+    assert.ok(!/찬다|가득|는다|늘/.test(SEASON_LINE.autumn), SEASON_LINE.autumn)
   })
   it('같은 씨앗 같은 명령이면 같은 판 — 저장했다 불러도 같다 (A1)', () => {
     const run = (): Realm => {

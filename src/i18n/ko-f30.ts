@@ -30,7 +30,7 @@ export const KO_F30 = {
   'mapv.freeTip': '주인 없는 터: 군사가 닿으면 쌓인 것을 거두고, 머무는 동안 달마다 거둡니다 · 우리 땅으로는 개척단',
   'mapv.taken': '점령',
   'mapv.held': '🛡 지켜 냈다',
-  'mapv.strikeNext': '다음 달 친다',
+  'mapv.strikeNext': '{when} 칠 채비',
   'mapv.settle': '개척단 필요',
   'mapv.ask': '명령?',
   'mapv.tokFoeN': '적 {n}',
@@ -83,7 +83,7 @@ export const KO_F30 = {
   // 계절 한 줄 · 보고 (prose.ts)
   'sline.spring': '씨 뿌리는 철 · 지금 뽑는 군사만큼 가을걷이가 준다',
   'sline.summer': '장마 · 나루가 막히고 행군이 느려진다',
-  'sline.autumn': '가을걷이 · 곳간이 찬다',
+  'sline.autumn': '가을걷이가 끝났다 · 겨울을 날 곡식을 챙길 때다',
   'sline.winter': '강이 얼고 고개가 막힌다 · 군량이 더 든다',
   'rpt.merchantCome': '떠돌이 상단이 {node}에 들렀다. 물건이 몇 가지 있다.',
   'rpt.merchantGo': '상단이 {node|을/를} 떠났다.',

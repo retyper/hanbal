@@ -872,7 +872,7 @@ export interface Army {
   /**
    * 칠 채비 (달 시계 · loop 리뷰 11-01: "치는 달이 늘 계절 첫 달이고 아무 낌새가 없다") — AI 가 플레이어 고을을 한 달 길로 치기 전에
    * 제 자리에서 한 달 모인다. `at` 턴에 `edge` 로 `node` 를 친다 · `est` 는 채비할 때 본 승률(가운데) — 그사이 크게 떨어지면 거둔다 (ai.ts strikes).
-   * 지도가 「다음 달 친다」로 보여 준다. 옛 저장·옛 판에는 없다
+   * 지도가 「칠 채비」로 보여 준다. 옛 저장·옛 판에는 없다
    */
   strike?: { readonly node: string; readonly edge: string; readonly at: number; readonly ambush: boolean; readonly est?: number }
 }
@@ -1181,7 +1181,7 @@ export type Order =
     }
   /** 모으기 — `army` 를 `into` 에 붓는다 */
   | { readonly kind: 'merge'; readonly army: string; readonly into: string }
-  /** 징병 (FLOW §2) — 그 고을의 가호에서 n 명. 그 고을에 쉬는 제 군대가 있으면 거기 들고, 없으면 새 군대 */
+  /** 징병 (FLOW §2) — 그 고을의 가호에서 n 명. 그 고을에 쉬는 제 군대가 있으면 거기 들고(여럿이면 머무는 가장 큰 군대 · season.draftInto), 없으면 새 군대 */
   /** iron — 철을 들여 한 단계 위 장비로 뽑는다 (economy.draftIronCost) */
   | { readonly kind: 'draft'; readonly faction: string; readonly node: string; readonly unit: UnitKind; readonly n: number; readonly iron?: boolean }
   /** 해산 — 제 고을에 쉬는 군대를 집으로 (사람은 그 고을 가호로 돌아간다) */

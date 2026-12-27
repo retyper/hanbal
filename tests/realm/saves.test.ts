@@ -8,6 +8,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
+import { seasonLabel } from '../../src/realm/data/prose.ts'
 import { startYeongnam } from '../../src/realm/data/regions/yeongnam.ts'
 import {
   SAVE_FV, SAVE_INDEX, cleanLabel, defaultLabel, dropSave, listSaves, makeSaveFile, parseSaveFile, readIndex, readSave, saveFileName, saveKey, serializeSave, writeSave,
@@ -100,6 +101,16 @@ describe('손 저장 — 파일 한 장', () => {
 })
 
 describe('손 저장 — 칸', () => {
+  it('달 시계 판 — 칸 목록의 날짜가 판의 날짜와 같다 (시계를 빠뜨리면 「6년 가을」로 적힌다)', () => {
+    const kv = new Mem()
+    const g = game(3)
+    const m = { ...g, realm: { ...g.realm, clock: 'month' as const, season: 22 } }
+    assert.ok(writeSave(kv, 1, makeSaveFile(m, null, '', '2026-12-27T01:00:00.000Z'), 6).ok)
+    const x = listSaves(kv, 6)[1]!
+    assert.equal(seasonLabel(x), '3년 1월 · 겨울')
+    assert.equal(x.label, '3년 1월 · 겨울 · 사로국')
+    assert.equal(seasonLabel(x), seasonLabel(m.realm))
+  })
   it('쓰기 · 덮어쓰기 · 비우기 — 목록이 칸을 따라간다', () => {
     const kv = new Mem()
     kv.setItem('hanbal.realm.v2', 'AUTOSAVE')

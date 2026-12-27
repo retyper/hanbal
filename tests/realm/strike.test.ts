@@ -11,6 +11,7 @@ import { aiMarchTurn, aiOrders, decide, marchPhase, strikeLive } from '../../src
 import { stockOf } from '../../src/realm/economy.ts'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
+import { dateLabel } from '../../src/realm/data/prose.ts'
 import { PEOPLE_SCALE as S } from '../../src/realm/migrate.ts'
 import { advance, marchTurns, neighbors, nodeStrength, otherEnd } from '../../src/realm/season.ts'
 import { mapHtml } from '../../src/ui/realm/mapview.ts'
@@ -119,7 +120,9 @@ describe('칠 채비 — 모였다가 다음 달에 친다', () => {
     assert.equal(a1.at, from)
     assert.deepEqual({ node: a1.strike?.node, at: a1.strike?.at }, { node: to, at: r.season + 1 })
     assert.ok(!s1.report.lines.some((l) => l.kind === 'battle' && l.node === to))
-    assert.ok(mapHtml(s1.next, s1.next.player, '', [], '').includes('class="strk'), '지도에 「다음 달 친다」')
+    const map1 = mapHtml(s1.next, s1.next.player, '', [], '')
+    assert.ok(map1.includes('class="strk'), '지도에 「칠 채비」')
+    assert.ok(map1.includes(`${dateLabel(s1.next, s1.next.season + marchTurns(s1.next, r.edges[edge]!))} 칠 채비`), '정말 닿는 달을 적는다')
     // 치는 달 — 그 길로 떠나 닿는다 · 채비는 걷힌다
     const o2 = aiOrders(s1.next)
     const m = marchOf(o2, 'a-atk')
@@ -142,7 +145,7 @@ describe('칠 채비 — 모였다가 다음 달에 친다', () => {
     assert.equal(marchOf(o2, 'a-atk'), undefined)
     assert.equal(poiseOf(o2, 'a-atk'), undefined)
   })
-  it('거둘 채비는 지도에 「다음 달 친다」로 안 뜬다 · 봇도 경계를 안 올린다 (strikeLive)', () => {
+  it('거둘 채비는 지도에 「칠 채비」로 안 뜬다 · 봇도 경계를 안 올린다 (strikeLive)', () => {
     const { r, to } = scene(true)
     const s1 = advance(r, aiOrders(r))
     const live = s1.next

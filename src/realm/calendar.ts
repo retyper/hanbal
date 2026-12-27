@@ -75,6 +75,14 @@ export function monthOf(c: Clocked, t: number = c.season): number {
   return mod(m0 + 2, 12) + 1
 }
 
+/**
+ * 화면에 적는 해 — 첫해가 1. 규칙의 해(yearOf)는 봄에 바뀌지만 유저는 달력으로 읽는다:
+ * 「2년 12월 → 2년 1월」이 거꾸로 간 것처럼 보였다 (비평 12-27). 달 시계의 1·2월은 새해로 적는다 · 옛 판은 달이 안 보이니 그대로
+ */
+export function shownYear(c: Clocked, t: number = c.season): number {
+  return yearOf(c, t) + 1 + (monthly(c) && monthOf(c, t) < monthOf(c, 0) ? 1 : 0)
+}
+
 /** 이 턴이 그 계절의 마지막 달인가 — 계절마다 한 번 도는 일(가을걷이 · 집 늘기 · 정 …)은 이때만. 옛 판은 늘 참 */
 export function isSeasonEnd(c: Clocked, t: number = c.season): boolean {
   return c.clock !== 'month' || mod(t, MONTHS_PER_SEASON) === MONTHS_PER_SEASON - 1

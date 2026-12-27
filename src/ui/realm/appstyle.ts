@@ -972,7 +972,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 @keyframes landin { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
 .ap .mcard.fulld .fdnote { margin: 12px 0 0; text-align: center; color: var(--mute); font-size: 13px; }
 .ap .mcard .rdecide .rdh { margin: 0 0 6px; color: #ffd27a; } .ap .mcard .rdecide .rdh b { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 11px; background: #c0392b; color: #fff; font-size: 13px; }
-.ap .mcard .repfoot { position: sticky; bottom: -4px; margin: 8px -4px -4px; padding: 8px 4px 4px; background: linear-gradient(#1a130c00, #1a130cf0 35%); z-index: 2; }
+/* 바탕은 판과 같은 빛으로 꽉 채운다 — 비치는 바탕이라 소식 칸이 확인 단추 밑에 반쯤 가려 보였다 (비평 12-27) */
+.ap .mcard .repfoot { position: sticky; bottom: -4px; margin: 8px -4px -4px; padding: 8px 4px 4px; background: #1d1711; border-top: 1px solid var(--line); z-index: 2; }
 .ap .mcard .repfoot .btn:disabled { opacity: .75; }
 .ap .rv { animation: bkin .45s ease-out calc(var(--t0, 0s) + var(--t, 0s)) both; }
 .ap .modal.fast { animation: none; } .ap .modal.fast .rv { animation-delay: 0s !important; animation-duration: .01s !important; }
@@ -1216,13 +1217,19 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .modal .mcard.repw:not(.fulld):not(.end) { width: min(920px, 96vw); }
 .ap .repw .scene { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 0 12px 0 0; border-radius: 8px; background: #0006; overflow: hidden; } .ap .repw .scene img.ev { width: 34%; height: 76px; object-fit: cover; object-position: center 35%; border-radius: 0; flex: none; }
 .ap .repw .scene img.who { position: static; width: 60px; flex: none; } .ap .repw .scene .brag { margin: 0; font-size: 17px; }
+/* 머리 소식 — 무너진 나라 · 도읍 · 고을의 바뀜 (headline.ts · 얻었으면 금빛, 잃었으면 붉게) */
+.ap .repw .scene.rhead { background: linear-gradient(90deg, #3a2a12, #1f1710); border: 1px solid #c9a45a; } .ap .repw .scene.rhead.rhlost { background: linear-gradient(90deg, #3a1814, #1f1710); border-color: #a0503a; }
+.ap .repw .scene.rhead img.ev { height: 132px; } .ap .repw .scene.rhead .who { width: 84px; aspect-ratio: 1; flex: none; } .ap .repw .scene.rhead .brag { flex: 1; min-width: 0; }
+.ap .repw .scene.rhead .brag b { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 1.25; } .ap .repw .scene.rhead.rhlost .brag b { color: #ff9a80; }
+.ap .repw .scene.rhead .brag small { display: block; margin-top: 4px; font-size: 14.5px; font-weight: 400; color: #cfc6b4; }
+@media (max-width: 560px) { .ap .repw .scene.rhead { flex-wrap: wrap; padding: 0 12px 10px; } .ap .repw .scene.rhead img.ev { width: calc(100% + 24px); height: 120px; margin: 0 -12px; } .ap .repw .scene.rhead .who { width: 60px; } .ap .repw .scene.rhead .brag b { font-size: 20px; } }
 .ap .rtally { display: flex; gap: 6px; margin: 0 0 8px; }
 .ap .rtc { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 5px 7px; border-radius: 8px; background: #0006; }
 .ap .rtc img.rti { width: 34px; height: 34px; grid-row: 1 / 3; } .ap .rtc small { display: none; }
 .ap .rtc b { font-size: 18px; line-height: 1.1; color: #f6ead0; } .ap .rtc i { font-style: normal; font-size: 13px; font-weight: 800; line-height: 1.1; min-height: 14px; } .ap .rtc.up i { color: #a5d977; } .ap .rtc.dn i { color: #ff8a70; }
 .ap .rgain { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; margin: 0 0 8px; }
 @media (min-width: 640px) { .ap .rmid.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: stretch; margin-bottom: 8px; } .ap .rmid.two .rgain, .ap .rmid.two .scene { margin: 0; } .ap .rmid.two .scene { height: 100%; } .ap .rmid.two .scene img.ev { height: 100%; min-height: 58px; max-height: 120px; } }
-@media (orientation: landscape) and (max-height: 520px) { .ap .repw .mt { margin-bottom: 4px; } .ap .repw .mt img.sic { width: 26px; height: 26px; } .ap .modal .mcard.repw .repfoot { margin-top: 2px; padding-top: 4px; } .ap .modal .mcard.repw .repfoot .btn.wide { min-height: 38px; padding-top: 2px; padding-bottom: 2px; } }
+@media (orientation: landscape) and (max-height: 520px) { .ap .repw .scene.rhead img.ev { height: 96px; } .ap .repw .scene.rhead .who { width: 68px; } .ap .repw .scene.rhead .brag b { font-size: 20px; } .ap .repw .scene.rhead .brag small { font-size: 13px; } .ap .repw .mt { margin-bottom: 4px; } .ap .repw .mt img.sic { width: 26px; height: 26px; } .ap .modal .mcard.repw .repfoot { margin-top: 2px; padding-top: 4px; } .ap .modal .mcard.repw .repfoot .btn.wide { min-height: 38px; padding-top: 2px; padding-bottom: 2px; } }
 .ap .rgc { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px 4px 4px; border-radius: 8px; background: #0006; } .ap .rgc img.rface { width: 44px; height: 44px; flex: none; }
 .ap .rgc.up { background: #5a401466; box-shadow: 0 0 0 1px #e8c15a inset; }
 .ap .rgb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .ap .rgb > b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ap .rgb em { font-style: normal; color: #ffe08a; } .ap .rgb small { color: #ffe08a; font-size: 12.5px; font-weight: 700; }

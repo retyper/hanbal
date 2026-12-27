@@ -9,7 +9,7 @@
  * 판을 읽기만 한다.
  */
 import { isOld } from '../../realm/age.ts'
-import { seasonIdx, seasonOf, seasons, type Clocked } from '../../realm/calendar.ts'
+import { seasonIdx, seasonOf, seasons, shownYear, type Clocked } from '../../realm/calendar.ts'
 import { bestRouteVs, councilRecord, heroBattlesVs, heroPlotVs, heroSplit, lastBattleVs, plotBeforeWin, splitLesson, worstRouteVs } from '../../realm/memory.ts'
 import type { Approach, Hero, Realm } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
@@ -27,10 +27,11 @@ export function whenSaid(r: Clocked, s: number): string {
   const name = tr(`season.${seasonOf(r, shown)}` as Key)
   const d = seasonIdx(r) - seasonIdx(r, shown)
   if (d <= 0) return tr('rc.when.now', { name })
-  if (d < 4) return tr('rc.when.last', { name })
-  if (d < 8) return tr('rc.when.lastYear', { name })
-  const y = Math.floor(d / 4)
-  return tr('rc.when.ago', { y: y >= 2 && y <= 4 ? tr(`agenda.count.${y}` as Key) : String(y), name })
+  // 해는 화면에 적힌 해로 센다 — 「3년 1월」에 「1년 6월」 일을 「지난해 여름」이라 하면 어긋난다
+  const y = shownYear(r) - shownYear(r, shown)
+  if (d < 4 || y <= 0) return tr('rc.when.last', { name })
+  if (y === 1) return tr('rc.when.lastYear', { name })
+  return tr('rc.when.ago', { y: y <= 4 ? tr(`agenda.count.${y}` as Key) : String(y), name })
 }
 
 const fresh = (r: Realm, s: number): boolean => r.season - s <= seasons(r, P.realm.cnMemAge)
@@ -81,18 +82,22 @@ export function nationRouteFacts(r: Realm, me: string, foe: string): { best: Rou
 /** 나눠 떠난 일의 까닭 — keep: 남기자는 쪽을 받치나 · all: 다 데려가자는 쪽을 받치나 */
 export interface SplitFact {
   readonly side: 'keep' | 'all'
+  /** 이긴 일인가 — 이긴 일은 이번에도 그리하자고, 털리거나 진 일은 되풀이하지 말자고 말한다 (비평 12-27: 이긴 일 뒤에 「같은 일을 또 겪습니다」) */
+  readonly won: boolean
   readonly own: boolean
   readonly line: string
 }
 
+/** 남긴 몫을 할로 — 반 할이 안 되면 0 이라 다 데려간 것으로 말한다 (「0할을 남기고」는 없다) */
+const partOf = (keep: number): number => Math.round(keep / 10)
 /** 떠난 사이 털린 일의 말 — 다 데려갔나 몇 할 남겼나 */
-const raidLine = (when: string, keep: number, node: string): string => (keep <= 0 ? tr('rc.raidAll', { when, node }) : tr('rc.raidPart', { when, n: Math.round(keep / 10), node }))
+const raidLine = (when: string, keep: number, node: string): string => (partOf(keep) <= 0 ? tr('rc.raidAll', { when, node }) : tr('rc.raidPart', { when, n: partOf(keep), node }))
 
 /** 이 장수가 겪은 나눠 떠남 — 떠난 사이 고을이 털렸으면 「남기자」의 까닭 */
 export function heroSplitFact(r: Realm, hero: string): SplitFact | null {
   const x = heroSplit(r, hero)
   if (x === null || !x.raid || !fresh(r, x.s)) return null
-  return { side: 'keep', own: true, line: raidLine(whenSaid(r, x.s), x.keep, nodeName(r, x.at)) }
+  return { side: 'keep', won: false, own: true, line: raidLine(whenSaid(r, x.s), x.keep, nodeName(r, x.at)) }
 }
 
 /** 나라의 장부 — 가장 최근의 나눠 떠남과 그 결과 */
@@ -101,10 +106,11 @@ export function nationSplitFact(r: Realm, me: string): SplitFact | null {
   if (x === null || !fresh(r, x.s)) return null
   const when = whenSaid(r, x.s)
   const foe = r.factions[x.foe]?.name ?? ''
-  if (x.raid) return { side: 'keep', own: false, line: raidLine(when, x.keep, nodeName(r, x.at)) }
-  if (x.res === 'lost' && x.keep > 0) return { side: 'all', own: false, line: tr('rc.splitLost', { when, foe }) }
-  if (x.res === 'won' && x.keep <= 0) return { side: 'all', own: false, line: tr('rc.allWon', { when, foe }) }
-  if (x.res === 'won' && x.keep > 0) return { side: 'keep', own: false, line: tr('rc.keepWon', { when, n: Math.round(x.keep / 10), foe }) }
+  const part = partOf(x.keep)
+  if (x.raid) return { side: 'keep', won: false, own: false, line: raidLine(when, x.keep, nodeName(r, x.at)) }
+  if (x.res === 'lost' && part > 0) return { side: 'all', won: false, own: false, line: tr('rc.splitLost', { when, foe }) }
+  if (x.res === 'won' && part <= 0) return { side: 'all', won: true, own: false, line: tr('rc.allWon', { when, foe }) }
+  if (x.res === 'won') return { side: 'keep', won: true, own: false, line: tr('rc.keepWon', { when, n: part, foe }) }
   return null
 }
 
