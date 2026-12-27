@@ -64,7 +64,7 @@ export const CONTENT_EN: Readonly<Record<string, string>> = {
   'nat.south.baekje.blurb': 'A young nation at Wirye on the Han River. It eyes Mokji, leader of Mahan, and faces Maek beyond the North Han River.',
   'nat.south.baekje.source': 'Samguk Sagi, Annals of Baekje: the nation Onjo founded at Wiryeseong. It grew out of one of the Mahan realms. The Book of Wei records it as Baekjeguk (伯濟國).',
   'nat.south.michuhol.place': 'Incheon',
-  'nat.south.michuhol.blurb': 'A salt nation by the sea. It holds the Han River mouth and the West Sea routes. The soil is salty, so grain runs short.',
+  'nat.south.michuhol.blurb': 'A salt nation by the sea. The Han River mouth meets the West Sea routes here. The soil is salty, so grain runs short.',
   'nat.south.michuhol.source': 'Samguk Sagi, Annals of Baekje: Biryu settled at Michuhol.',
   // 나라 소개 — 1장 (data/regions/mahan.ts)
   'nat.mahan.baekje.place': 'Wiryeseong, Hanam: Pungnap Fortress (theory)',

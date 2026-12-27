@@ -1134,7 +1134,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   /** 회유할 사람 고르기 상자를 띄운 포로 (woo-view.pickBoxHtml) */
   let wooPick: string | null = null
   /** 열어 둔 옥중 담판 (docs/realm/WOO.md) — 고른 거리 · 손을 내밀었나. 한 마디들은 그 포로의 회유 명령(talk)에 실린다 */
-  let wooTalk: { id: string; sel: WooApproach | null; hand: boolean } | null = null
+  let wooTalk: { id: string; sel: WooApproach | null; hand: boolean; first?: string } | null = null
   /** 이번 계절 담판을 마친(맡기거나 확인한) 포로 — 다시 저절로 뜨지 않는다 (초안과 함께 남는다) */
   const wooDone: Record<string, boolean> = {}
   /** 담판이 저절로 뜬 계절 — 한 계절에 하나만 (COUNCIL 결정 10) */
@@ -4124,7 +4124,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
           // 직접 쏜다 — 확률이 아니라 활 · 다 막으면 · 첫 물결에 뚫리면 (오래 버틸수록 덜 잃는다)
           fx = grand
             ? `<span class="cfx"><small>${tr(i === 0 ? 'cd.ifHit' : 'cd.ifWin')}</small>${fxHtml(r, pv.win ?? {})}</span>${((lz) => lz.includes('class="cnone"') ? '' : `<span class="cfx"><small>${tr(i === 0 ? 'cd.ifMiss' : 'cd.ifLose')}</small>${lz}</span>`)(fxHtml(r, pv.lose ?? {}))}`
-            : `<span class="codd">🏹</span><span class="cfx"><small>${tr('cd.ifBlock')}</small>${fxHtml(r, pv.win ?? {})}</span><span class="cfx"><small>${tr('cd.ifBreak')}</small>${fxHtml(r, pv.lose ?? {})}</span>`
+            : `<span class="codd">🏹 ${tr('cd.byHand')}</span><span class="cfx"><small>${tr('cd.ifBlock')}</small>${fxHtml(r, pv.win ?? {})}</span><span class="cfx"><small>${tr('cd.ifBreak')}</small>${fxHtml(r, pv.lose ?? {})}</span>`
         } else if (grand && pv.good !== undefined && heldFor !== undefined) fx = `<span class="codd">${i === 0 ? (pv.good ? tr('cd.hit') : tr('cd.missed')) : (pv.good ? tr('cd.won') : tr('cd.lost'))}</span><span class="cfx">${sure}</span>`
         else if (pv.good !== undefined && held !== undefined && i === 1) fx = `<span class="codd">🏹 ${held}/3</span><span class="cfx">${sure}</span>`
         else if (pv.chance === undefined) fx = `<span class="cfx">${sure}</span>`
@@ -5882,8 +5882,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (pz === undefined || pz.by === null || talkWhy(realm, id) === null) return false
       heroOrders = [...heroOrders, { kind: 'persuade', hero: id, by: pz.by, talk: [] }]
     } else if (wooOrder(id)!.talk === undefined) heroOrders = heroOrders.map((o) => (o.kind === 'persuade' && o.hero === id ? { ...o, talk: [] } : o))
-    showFirstUse('talk')
-    wooTalk = { id, sel: null, hand: false }
+    wooTalk = { id, sel: null, hand: false, first: firstLine('talk') } // 떠 있는 상자는 두 사람 얼굴을 덮었다 · 답 단추 위 한 줄로 (12-27)
     return true
   }
   /** 담판이 저절로 뜰 때 — 벽이 무너진 다음 계절 · 걸 거리가 새로 생겼을 때 (WOO §3). 한 계절에 하나 */
@@ -5938,7 +5937,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         ov = root.querySelector<HTMLElement>('.dpov')!
       }
       ov.className = 'dpov talk'
-      const html = talkBoxHtml(wooKit(plan()), WOO_LINES, realm, { id: wooTalk.id, by: tby, talk: o.talk ?? [], sel: wooTalk.sel, hand: wooTalk.hand, grain: left().grain })
+      const html = talkBoxHtml(wooKit(plan()), WOO_LINES, realm, { id: wooTalk.id, by: tby, talk: o.talk ?? [], sel: wooTalk.sel, hand: wooTalk.hand, grain: left().grain, first: wooTalk.first ?? '' })
       if (ov.dataset['html'] !== html) { ov.innerHTML = html; ov.dataset['html'] = html }
       return
     }

@@ -8,13 +8,13 @@ import { localized } from '../../i18n/content.ts'
 const YEONGNAM_NATIONS_KO: readonly NationInfo[] = [
   {
     id: 'saro', name: '사로국', place: '경주',
-    blurb: '동해 쪽 분지의 큰 나라. 토함산 산성과 감포 항구를 쥐었다. 이웃이 많아 사방에서 다툰다.',
+    blurb: '동해 쪽 분지의 큰 나라. 토함산과 감포 바다가 곁에 있다. 이웃이 많아 사방에서 다툰다.',
     source: '『삼국사기』 신라본기: 혁거세가 세운 나라, 뒤의 신라. 위서에는 사로국.',
     bars: { army: 5, grain: 4, militia: 4, terrain: 3 },
   },
   {
     id: 'guya', name: '가락국', place: '김해',
-    blurb: '쇠를 캐는 바닷가 큰 나라. 물금 철광과 낙동강 하구를 쥐었다.',
+    blurb: '쇠를 다루는 바닷가 큰 나라. 물금 철광과 낙동강 하구가 가깝다.',
     source: '『삼국유사』 가락국기: 수로왕의 나라, 뒤의 금관가야. 위서에는 구야국.',
     bars: { army: 5, grain: 2, militia: 3, terrain: 3 },
   },
@@ -50,7 +50,7 @@ const YEONGNAM_NATIONS_KO: readonly NationInfo[] = [
   },
   {
     id: 'dokro', name: '거칠산국', place: '동래',
-    blurb: '바다 건너와 맞댄 항구. 기장 포구까지 쥐었다. 철과 곡식이 바다로 들어온다.',
+    blurb: '바다 건너와 맞댄 항구. 기장 포구가 곁에 있다. 철과 곡식이 바다로 들어온다.',
     source: '『삼국사기』 거도전: 신라 장수 거도가 친 나라. 지리지에 동래는 "본래 거칠산군".',
     bars: { army: 3, grain: 3, militia: 3, terrain: 3 },
   },

@@ -15,13 +15,13 @@ const NEW: readonly NationInfo[] = [
   },
   {
     id: 'mokji', name: '목지국', place: '천안 직산 (설)',
-    blurb: '마한 여러 나라의 맹주. 집이 많고 아산만 포구를 쥐었다. 사방에서 나라들이 둘러싼다.',
+    blurb: '마한 여러 나라의 맹주. 집이 많고 아산만 포구가 가깝다. 사방에서 나라들이 둘러싼다.',
     source: '위서 동이전: 진왕이 목지국을 다스린다 [위서]. 『삼국사기』 백제본기의 「마한」이 이 나라로 보는 설이 있다.',
     bars: { army: 4, grain: 4, militia: 4, terrain: 2 },
   },
   {
     id: 'michuhol', name: '미추홀', place: '인천',
-    blurb: '바닷가 소금의 나라. 한강 어귀와 서해 뱃길을 쥐었다. 땅이 짜서 곡식이 모자란다.',
+    blurb: '바닷가 소금의 나라. 한강 어귀와 서해 뱃길이 만난다. 땅이 짜서 곡식이 모자란다.',
     source: '『삼국사기』 백제본기: 비류가 미추홀에 자리 잡았다.',
     bars: { army: 2, grain: 2, militia: 2, terrain: 3 },
   },
@@ -33,7 +33,7 @@ const NEW: readonly NationInfo[] = [
   },
   {
     id: 'sangdang', name: '상당국', place: '청주 (설)',
-    blurb: '국원(충주) 철광을 쥔 쇠의 나라. 새재·추풍령 너머 진한과 맞닿는다.',
+    blurb: '국원(충주) 철광을 곁에 둔 쇠의 나라. 새재·추풍령 너머 진한과 맞닿는다.',
     source: '『삼국사기』 지리지. 청주는 "본래 백제 상당" [설]. 충주는 철이 나던 고장.',
     bars: { army: 4, grain: 2, militia: 3, terrain: 3 },
   },
@@ -57,7 +57,7 @@ const NEW: readonly NationInfo[] = [
   },
   {
     id: 'balla', name: '발라국', place: '나주 (설)',
-    blurb: '영산강의 큰 무덤의 나라. 목포 포구로 바다를 쥐었다. 마한 남쪽의 맹주.',
+    blurb: '영산강의 큰 무덤의 나라. 목포 포구로 바다가 열려 있다. 마한 남쪽의 맹주.',
     source: '『삼국사기』 지리지. 나주는 "본래 백제 발라" [설]. 영산강 가 큰 독무덤의 고장.',
     bars: { army: 4, grain: 4, militia: 3, terrain: 2 },
   },

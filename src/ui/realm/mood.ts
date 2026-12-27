@@ -10,6 +10,7 @@
  * (형 2026-10-20: "전지적작가시점에서 정보전달하면안된다니까? 주변정보나 인물의 발언 같은걸로 해야해").
  */
 import { favorOf, relationOf } from '../../realm/diplomacy.ts'
+import { knows } from '../../realm/discovery.ts'
 import { borders, leaderOf, tookRecently } from '../../realm/stance.ts'
 import type { Realm } from '../../realm/types.ts'
 import { lazyTable, t as tr, type Key } from '../../i18n/index.ts'
@@ -22,12 +23,23 @@ export const MOOD_WORD: Readonly<Record<Mood, string>> = lazyTable('moodWord', [
 const lands = (r: Realm, f: string): number => Object.values(r.nodes).filter((n) => n.owner === f).length
 
 /** 까닭의 이름 — 말은 mood.why.<이름> (까닭 한 줄) · mood.say.<이름> (신하의 짐작) */
-type WhyId = 'warBig' | 'tookLand' | 'atWar' | 'allyWarm' | 'ally' | 'truceWarm' | 'truce' | 'truceCold' | 'hate' | 'fond' | 'nearBig' | 'leads' | 'dislike' | 'none'
+type WhyId = 'warBig' | 'tookLand' | 'atWar' | 'allyWarm' | 'ally' | 'truceWarm' | 'truce' | 'truceCold' | 'hate' | 'fond' | 'nearBig' | 'leads' | 'leadsNear' | 'leadsOver' | 'leadsSelf' | 'dislike' | 'none'
 
 /** `them` 의 군장이 `me` 를 보는 얼굴과 그 까닭 */
 export function moodOf(r: Realm, me: string, them: string): { mood: Mood; why: string; say: string } {
   const m = moodWhy(r, me, them)
-  return { mood: m.mood, why: tr(`mood.why.${m.why}` as Key), say: tr(`mood.say.${m.why}` as Key) }
+  const top = r.factions[leaderOf(r, me) ?? '']?.name ?? ''
+  return { mood: m.mood, why: tr(`mood.why.${m.why}` as Key, { top }), say: tr(`mood.say.${m.why}` as Key, { top }) }
+}
+
+/**
+ * 저들 눈에 우리가 앞서 보이는 까닭. 우리가 아는 앞선 나라가 따로 있으면 그 까닭을 짚어 말한다
+ * (외교 탭 맨 위는 「앞서가는 나라 압독」인데 바로 아래 신하는 「우리가 앞서간다고 본다」고만 했다 · 비평 12-27)
+ */
+function leadsWhy(r: Realm, me: string, them: string): WhyId {
+  const top = leaderOf(r, me)
+  if (top === null || top === me) return 'leads'
+  return top === them ? 'leadsSelf' : knows(r, them, top) ? 'leadsOver' : 'leadsNear'
 }
 
 function moodWhy(r: Realm, me: string, them: string): { mood: Mood; why: WhyId } {
@@ -50,7 +62,7 @@ function moodWhy(r: Realm, me: string, them: string): { mood: Mood; why: WhyId }
   if (fav <= -40) return { mood: 'angry', why: 'hate' }
   if (fav >= 40) return { mood: 'warm', why: 'fond' }
   if (big && near) return { mood: 'afraid', why: 'nearBig' }
-  if (leaderOf(r, them) === me) return { mood: 'wary', why: 'leads' }
+  if (leaderOf(r, them) === me) return { mood: 'wary', why: leadsWhy(r, me, them) }
   if (fav <= -10) return { mood: 'wary', why: 'dislike' }
   return { mood: 'calm', why: 'none' }
 }

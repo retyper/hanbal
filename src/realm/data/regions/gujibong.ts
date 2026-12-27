@@ -180,7 +180,7 @@ export const GUJI_NATION_IDS: readonly string[] = ['garak']
 const GUJI_NATIONS_KO: readonly NationInfo[] = [
   {
     id: 'garak', name: '가락', place: '구지봉: 김해 구산동 (설)',
-    blurb: '하늘에서 내린 금빛 알에서 난 임금. 땅은 도읍 한 고을뿐이지만 쇠촉이 있고 곁에 쇠를 캐는 언덕이 있다. 아홉 간의 마음을 모은다.',
+    blurb: '하늘에서 내린 금빛 알에서 난 임금. 땅은 도읍과 망산도 포구뿐이지만 쇠촉이 있고 곁에 쇠를 캐는 언덕이 있다. 아홉 간의 마음을 모은다.',
     source: '『삼국유사』 가락국기: 아홉 간이 구지봉에서 노래하니 금합에 알 여섯이 내려왔다. 맨 먼저 난 이를 수로라 하고 왕으로 세우니 나라 이름을 대가락이라 하였다.',
     bars: { army: 2, grain: 3, militia: 2, terrain: 3 },
   },

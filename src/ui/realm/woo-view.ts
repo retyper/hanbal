@@ -30,7 +30,7 @@ export interface WooKit {
 const pct = (p: number): string => `${Math.round(p * 100)}%`
 const n1 = (x: number): string => (Math.round(x * 10) / 10).toFixed(1)
 /** 넘어올 가망의 말 칩 (숫자 곁에 남긴다) */
-export const oddsWord = (p: number): string => tw(p >= 0.6 ? 'woo.oddsHigh' : p >= 0.35 ? 'woo.oddsHalf' : p >= 0.15 ? 'woo.oddsLow' : 'woo.oddsRare')
+export const oddsWord = (p: number): string => tw(p >= 0.6 ? 'woo.oddsHigh' : p >= 0.45 ? 'woo.oddsHalf' : p >= 0.15 ? 'woo.oddsLow' : 'woo.oddsRare')
 
 const PARTS = ['base', 'uiri', 'loyal', 'ruler', 'steadfast'] as const
 const PART_NAME = lazyTable('woo.part', PARTS)
@@ -180,6 +180,8 @@ export interface TalkState {
   readonly hand: boolean
   /** 지금 쓸 수 있는 곡식 (이익을 걸 수 있나) */
   readonly grain: number
+  /** 처음 앉은 자리의 안내 한 줄 (본 적 있으면 '') */
+  readonly first?: string
 }
 export interface TalkLines {
   readonly open: (r: Realm, x: Hero, by: string | null) => string
@@ -298,7 +300,7 @@ export function talkBoxHtml(k: WooKit, L: TalkLines, r: Realm, s: TalkState): st
   } else {
     const mom = last === undefined ? 0 : last.react === 'big' || last.react === 'sway' ? 1 : -1
     const gains = s.talk.filter((a) => a === 'gain').length
-    h += `<div class="dp-apps">`
+    h += `<div class="dp-apps">${s.first !== undefined && s.first !== '' && n === 0 ? `<p class="dp-first">${k.esc(s.first)}</p>` : ''}`
     for (const a of approachesOf(r, s.id, by.id)) {
       const sh = shownRange(r, by.id, chanceOf(r, s.id, by.id, a, mom))
       // 못 고르는 까닭 — 의형제 말은 한 번뿐 · 이익은 줄 곡식이 있어야
@@ -383,6 +385,7 @@ export const TALK_CSS = `
 @keyframes dpfly { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
 .ap .dp-stamp { display: inline-block; margin-bottom: 10px; padding: 4px 10px; border: 4px solid #c0392b; color: #e0402b; background: #2a0a06cc; font-style: normal; font-size: 30px; font-weight: 900; letter-spacing: .1em; transform: rotate(-12deg); animation: dpstamp .35s .25s cubic-bezier(.3, 1.6, .5, 1) both; pointer-events: none; }
 @keyframes dpstamp { from { transform: rotate(-12deg) scale(2.6); opacity: 0; } }
+.ap .dp-first { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 1.35; color: #dfc99e; text-align: center; }
 .ap .dp-apps { flex: none; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: auto; align-content: start; gap: clamp(4px, .8dvh, 6px); }
 .ap .dp-ap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: clamp(3px, .7dvh, 6px) 4px; line-height: 1.2; border-radius: 10px; border: 1px solid #6a5236; background: #241a10ee; color: #f3e3c0; cursor: var(--cur-ptr, pointer); min-width: 0; }
 .ap .dp-ap b { font-size: clamp(12.5px, 1.9dvh, 15px); } .ap .dp-ap .dp-p { font-size: clamp(12.5px, 1.9dvh, 15px); font-weight: 800; color: #f3d38a; } .ap .dp-ap small { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--mute); }
@@ -405,4 +408,6 @@ export const TALK_CSS = `
   .ap .dp-th { grid-area: th; } .ap .dp-fr { grid-area: fr; } .ap .dp-tw { grid-area: tw; min-height: 0; } .ap .dp-talk { grid-area: talk; align-self: end; max-height: 100%; }
   .ap .dp-tk > :is(.dp-apps, .dp-end) { grid-area: apps; } .ap .dp-go { grid-area: go; }
 }
+/* 가장 낮은 폰: 안내 한 줄을 머리줄 가운데로 올린다 (단추 위에 두면 첫 말풍선 윗줄이 잘렸다 · 12-27) */
+@media (orientation: landscape) and (max-height: 380px) { .ap .dp-first { position: absolute; top: clamp(6px, 1.2dvh, 10px); left: 50%; width: max-content; max-width: 62%; transform: translateX(-50%); } }
 `

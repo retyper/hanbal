@@ -120,14 +120,26 @@ export function attachZoom(wrap: HTMLElement): MapZoom {
   /** 칸·굴린 자리 재기 — 한 번에 읽는다. 단계 속성을 쓰기 전에 재 두고 cull 에 넘기면, 쓴 뒤 읽느라 배치를 또 하지 않는다 (카드 C) */
   const gauge = (m: HTMLElement): { mw: number; mh: number; ox: number; oy: number; cw: number; ch: number; sl: number; st: number } =>
     ({ mw: m.offsetWidth, mh: m.offsetHeight, ox: m.offsetLeft, oy: m.offsetTop, cw: wrap.clientWidth, ch: wrap.clientHeight, sl: wrap.scrollLeft, st: wrap.scrollTop })
+  /**
+   * 보이는 가운데가 판의 어디인가(몫) · 잰 때의 칸 크기와 바탕 배율. 창 크기가 바뀌거나 폰을 돌리면 이 자리로 돌려 놓는다
+   * (12-27: 배율은 칸 높이의 몫이라 지도는 따라 줄지만 굴린 자리(px)는 그대로라, 우리 땅이 화면 밖으로 나가고 판 아래 빈 어둠이 보였다)
+   */
+  let seat: { x: number; y: number; w: number; h: number; base: number } | null = null
+  const baseZ = (): number => Math.max(cover(), minZ())
+  function sit(g: ReturnType<typeof gauge>): void {
+    if (seat !== null && (seat.w !== g.cw || seat.h !== g.ch)) return // 칸이 막 바뀌었다: refit 이 옛 자리로 돌려 놓을 때까지 덮지 않는다
+    seat = { x: (g.sl + g.cw / 2 - g.ox) / g.mw, y: (g.st + g.ch / 2 - g.oy) / g.mh, w: g.cw, h: g.ch, base: baseZ() }
+  }
   function cull(force = false, g?: ReturnType<typeof gauge>): void {
     const now = performance.now()
     if (!force && now - cullAt < P.realm.mapCullMs) return
     cullAt = now
     const m = map()
     if (m === null) return
-    const { mw, mh, ox, oy, cw, ch, sl, st } = g ?? gauge(m)
-    if (mw <= 0 || mh <= 0) return
+    const now0 = g ?? gauge(m)
+    const { mw, mh, ox, oy, cw, ch, sl, st } = now0
+    if (mw <= 0 || mh <= 0 || cw <= 0 || ch <= 0) return
+    sit(now0)
     const pad = TOUCH ? P.realm.mapCullPadTouch : P.realm.mapCullPad
     const px = (cw * pad) / mw
     const py = (ch * pad) / mh
@@ -310,6 +322,25 @@ export function attachZoom(wrap: HTMLElement): MapZoom {
   wrap.addEventListener('pointerleave', end)
   wrap.addEventListener('pointercancel', end)
 
+  /** 창 크기 · 폰 방향이 바뀌었다: 보던 땅을 가운데에, 바탕 배율에 견준 크기도 그대로 */
+  function refit(): void {
+    const m = map()
+    const was = seat
+    if (m === null || was === null || z === 0) return
+    const cw = wrap.clientWidth
+    const ch = wrap.clientHeight
+    if (cw <= 0 || ch <= 0 || (was.w === cw && was.h === ch)) return
+    if (live !== null) { window.clearTimeout(commitTimer); live = null; m.style.transform = ''; m.style.transformOrigin = ''; m.style.willChange = '' }
+    z = clamp((z * baseZ()) / was.base)
+    seat = null
+    paintZ()
+    const [ox, oy] = off()
+    wrap.scrollLeft = was.x * m.offsetWidth + ox - cw / 2
+    wrap.scrollTop = was.y * m.offsetHeight + oy - ch / 2
+    retier()
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(refit).observe(wrap)
+
   // WASD moves the same scroll container as a mouse drag.
   window.addEventListener('keydown', (ev) => {
     const direction = KEY_PAN[ev.code as keyof typeof KEY_PAN]
@@ -335,6 +366,7 @@ export function attachZoom(wrap: HTMLElement): MapZoom {
       if (z === 0 || region !== zFor) z = Math.max(cover(), minZ())
       zFor = region
       z = clamp(z)
+      if (keep === undefined) seat = null // 처음 깐 판: 곧 우리 국읍으로 굴린다
       paintZ(keep)
     },
     step(dir) {

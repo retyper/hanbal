@@ -77,7 +77,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 @media (max-width: 370px) { .ap .top .tface { display: none; } .ap .top .tl .tlx { display: none; } }
 
 /* 지도 — 남은 자리를 꽉. 폰 세로에서는 옆으로 민다 */
-.ap .mapwrap { position: absolute; left: 0; right: 0; top: calc(var(--toph) + var(--legh)); bottom: var(--tabh); overflow: auto;
+.ap .mapwrap { position: absolute; left: 0; right: 0; top: calc(var(--toph) + var(--legh)); bottom: var(--tabh); overflow: auto; overflow-anchor: none; /* 브라우저가 이름표를 닻으로 삼아 굴린 자리를 몰래 옮기지 않게 (zoom.ts refit 과 겹쳐 땅이 위로 밀렸다 · 12-27) */
   background: #221d1a; scrollbar-width: none; touch-action: pan-x pan-y; cursor: var(--cur-def, default); }
 .ap .mapwrap.dragging { cursor: var(--cur-act, default); }
 /* 확대·축소 단추 — 지도 왼쪽 아래 */
@@ -607,7 +607,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 /* 사신 단추 — 한 열 · 가로 길게 · 낌새는 오른쪽 끝 (askButtons · 형 10-25) */
 .ap .btns.askl { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
 .ap .btns.askl > .btn { width: 100%; justify-content: flex-start; gap: 8px; padding: 8px 10px; text-align: left; white-space: normal; }
-.ap .btns.askl > .btn .al { flex: 1; min-width: 0; }
+.ap .btns.askl > .btn .al { flex: 1; min-width: 0; overflow-wrap: normal; word-break: keep-all; } .ap .btns.askl > .btn:has(.refwar) { flex-wrap: wrap; row-gap: 4px; } .ap .btns.askl > .btn:has(.refwar) .al { flex: 1 0 auto; }
 .ap .btns.askl > .btn.open { border-color: #e0bd78; background: #4a3822; box-shadow: 0 0 0 1px #e0bd78; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .ap .btns.askl > .btn.open + * { margin-top: -6px; border-top: 1px solid #e0bd78; border-top-left-radius: 0; border-top-right-radius: 0; } .ap .btns.askl > .btn .feel { flex: none; margin-left: auto; }
 .ap .acard > .ab > .splitp, .ap .acard > .ab > .rows { margin-left: -74px; } /* 얼굴 칸 밑까지 넓게 — 폰에서 단추가 접히지 않게 */
@@ -915,7 +915,17 @@ html.duel-open .ap * { animation-play-state: paused !important; }
   .ap .mcard.fulld .cardc:not(.story):has(.cguest) .cimg { grid-row: 1 / span 3; }
   .ap .mcard.fulld .cardc:not(.story) .cguest { margin: 2px 0; } .ap .mcard.fulld .cardc:not(.story) .cguest .cof { width: 44px; height: 44px; }
 }
-@media (max-height: 390px) and (min-aspect-ratio: 4/3) { .ap .mcard.fulld .cardc.n3:not(.story):has(.codd) .cimg { height: min(26dvh, 110px); } /* 굴리는 답이 없는 두 답 카드는 짧다: 그림을 키워 채운다 */ .ap .mcard.fulld .cardc:not(.story):not(.n3):not(:has(.codd)) .cimg { height: min(39dvh, 160px); } .ap.ap .mcard.fulld:has(.cardc:not(.story)) { padding-bottom: 6px; } }
+@media (max-height: 390px) and (max-width: 800px) and (min-aspect-ratio: 4/3) { .ap .mcard.fulld .cardc.n3:not(.story):has(.codd) .cimg { height: min(26dvh, 110px); } }
+@media (max-height: 390px) and (min-aspect-ratio: 4/3) { /* 굴리는 답이 없는 두 답 카드는 짧다: 그림을 키워 채운다 */ .ap .mcard.fulld .cardc:not(.story):not(.n3):not(:has(.codd)) .cimg { height: min(39dvh, 160px); } .ap.ap .mcard.fulld:has(.cardc:not(.story)) { padding-bottom: 6px; } }
+/* 답이 셋이라도 굴림·얼굴 줄이 없으면 짧다: 넓은 폰에서는 그림을 키운다 (풍년 카드가 위아래로 비었다 · 12-27) */
+@media (max-height: 440px) and (min-width: 801px) and (min-aspect-ratio: 4/3) { .ap .mcard.fulld .cardc.n3:not(.story):not(:has(.codd)):not(:has(.cguest)) .cimg { height: min(44dvh, 176px); } }
+/* 가장 낮은 폰(780×360): 영어처럼 물음이 두 줄이면 답이 화면 밖으로 넘쳤다. 얼굴·여백을 줄인다 (12-27) */
+@media (max-height: 370px) and (min-aspect-ratio: 4/3) {
+  .ap .mcard.fulld .cardc:not(.story) .cguest { margin: 0; } .ap .mcard.fulld .cardc:not(.story) .cguest .cof { width: 36px; height: 36px; }
+  .ap .mcard.fulld .cardc:not(.story) .cask { font-size: 14px; line-height: 1.3; }
+  .ap .mcard.fulld .cardc:not(.story) .copt, .ap .mcard.fulld .cardc.n3:not(.story) .copt { padding: 3px 8px; }
+  .ap .mcard.fulld .cardc:not(.story):not(.n3):has(.codd) .cimg { height: 29dvh; }
+}
 .ap .cardc .csub { margin: 8px 0 4px; padding: 12px 14px; min-height: calc(2 * 1.5em + 24px); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16.5px; line-height: 1.5; color: #fff4dc; background: #0008; border-radius: 10px; animation: csubin .25s ease-out; }
 .ap .cardc .csub.csay { justify-content: flex-start; gap: 12px; text-align: left; padding: 10px 14px 10px 10px; }
 /* 짧은 해설 두 줄이 한 번에 뜰 때 — 상자 둘을 붙여 한 덩이로, 둘째 줄은 조금 늦게 (비평 12-26 #24) */
@@ -1242,6 +1252,9 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .rgx { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
 .ap .lines .rtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 6px; } .ap .lines .rtiles .rrow { margin: 0; align-content: center; } .ap .lines .rtiles .rrow img.ri, .ap .lines .rtiles .rrow img.rl { width: 40px; height: 40px; }
 .ap .lines .rtiles .rrow .rflow { flex-wrap: wrap; } .ap .lines .rtiles .rrow .rtx { flex: 1 1 150px; }
+/* 칸이 여섯 넘으면(쇠·소금·나무·말까지 가진 나라) 좁은 폰에서 군사 수가 옆 칸 그림에 닿았다: 칸은 글 길이만큼, 그림은 작게 (12-27) */
+.ap .rtally:has(.rtc:nth-child(6)) .rtc { flex: 1 1 auto; }
+@media (max-width: 760px) { .ap .rtally:has(.rtc:nth-child(6)) .rtc { grid-template-columns: 26px 1fr; column-gap: 4px; padding: 5px 4px; } .ap .rtally:has(.rtc:nth-child(6)) .rtc img.rti { width: 26px; height: 26px; } .ap .rtally:has(.rtc:nth-child(6)) .rtc b { font-size: 16px; } }
 @media (max-width: 560px) { .ap .rtally { display: grid; grid-template-columns: repeat(4, 1fr); } .ap .rtc { grid-template-columns: 26px 1fr; padding: 4px; } .ap .rtc img.rti { width: 26px; height: 26px; } }
 .ap .lines .rmore summary { cursor: var(--cur-ptr, pointer); padding: 4px 8px; font-size: 13px; color: #cfc6b4; list-style: none; } .ap .lines .rmore summary::before { content: '▸ '; } .ap .lines .rmore[open] summary::before { content: '▾ '; }
 .ap .lines .rmore .rrow { opacity: 1; animation: none; }
@@ -1953,6 +1966,8 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) .tabs :is(.rec, .rqd, .dot) { width: 10px; height: 10px; }
   .ap:not(.choosing) .zbtns button { width: 46px; height: 46px; font-size: 25px; } .ap:not(.choosing) .zbtns .lyb { font-size: 23px; } .ap:not(.choosing) .layers { left: 64px; } .ap:not(.choosing) .layers .lyr span { font-size: 15px; }
   .ap:not(.choosing) .next { padding: 11px 16px; font-size: 19px; }
+  /* 「다음 달」 단추가 커진 만큼 그 위 줄도 올린다 (「다음 일까지」가 13px 겹쳐 있었다 · 12-27) */
+  .ap:not(.choosing) .soonb { bottom: calc(var(--tabh) + 92px); } .ap:not(.choosing):has(.soonb:not(:empty)) .todo { bottom: calc(var(--tabh) + 134px); }
 }
 /* 12-27 PC 의 고른 말 판: 아래에 가로로 떠서 남쪽 고을과 갈 곳 고리를 덮었다 → 고르는 동안 옅어지는 목표 판 자리(왼쪽 위)에 세로로 (비평 12-27 · 폰은 아래 규칙) */
 @media (orientation: landscape) and (min-height: 521px) {

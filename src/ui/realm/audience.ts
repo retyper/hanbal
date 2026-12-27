@@ -103,8 +103,8 @@ export const AUD_CSS = `
 .ap .pact.bad .psay { background: #2a0e0a; color: #ffd8cc; border: 1.5px solid #c8503a; }
 .ap .pact .psay i { font-style: normal; opacity: 0; animation: audch .01s linear var(--d) forwards; }
 /* 새 나라 소개 — 깃발 하나가 크게 튀어나오고, 왼쪽 아래에 도읍과 우리와의 사이 (discovery.stepMeet · FOCUS G) */
-.ap .pact.meetv .pflags { top: 12%; left: 38%; }
-.ap .pact.meetv .pflags .fem { width: clamp(60px, 17vw, 104px); height: clamp(60px, 17vw, 104px); animation: audpop .6s cubic-bezier(.3, 1.6, .5, 1) .45s both; }
+.ap .pact.meetv .pflags { top: auto; bottom: calc(8% + clamp(72px, 9.5vw, 84px)); left: 4%; transform: none; } /* 소식 그림 셋 모두 가운데에 사람 얼굴이 있다: 왼쪽 아래 도읍 표 위에 (12-27) */
+.ap .pact.meetv .pflags .fem { width: clamp(52px, min(17vw, 19dvh), 104px); height: clamp(52px, min(17vw, 19dvh), 104px); animation: audpop .6s cubic-bezier(.3, 1.6, .5, 1) .45s both; }
 .ap .pact .meetc { position: absolute; left: 4%; bottom: 8%; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; animation: audup .4s ease-out 1s both; }
 .ap .pact .meetc span { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 12px; border-radius: 14px; font-size: clamp(13px, 2vw, 16px); background: #1c2129d9; color: #efe6d2; box-shadow: 0 4px 12px #0008; }
 .ap .pact .meetc .mcap { width: 22px; height: 22px; object-fit: contain; }
