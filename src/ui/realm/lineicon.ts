@@ -73,7 +73,7 @@ export function lineIcon(l: ReportLine): string {
     case 'court': return COURT_ICON[l.act]
     case 'trap': return `settle-${l.what}`
     case 'trapUsed': return 'settle-pit'
-    case 'blocked': return 'settle-pass'
+    case 'blocked': case 'partyWait': return 'settle-pass'
     case 'guard': case 'discover': return 'settle-beacon'
     case 'rite': case 'pathRite': case 'omen': case 'relicSave': case 'spirit': case 'birth': return 'status-good-omen'
     case 'spirit-rival': case 'malgal-warning': case 'exile': return 'status-bad-omen'

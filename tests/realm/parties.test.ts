@@ -5,16 +5,20 @@
  *  - 빈땅에 닿으면 마을이 선다(settle 줄) · 우리 땅은 지나간다 · 남의 땅으로는 못 간다
  *  - 적 군대가 머무는 곳에 서면 흩어진다
  *  - 한 나라에 partyMax 까지 · 같은 판이면 같은 결과
+ *  - 단추와 지도가 말한 달에 정말 마을이 선다 · 길이 막혀 못 떠나면 한 번만 알린다 (비평 12-27)
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
-import { joinable, partyCost, partyMoves, partyRoute, partySize, partiesOf, stepParties } from '../../src/realm/parties.ts'
+import { joinable, partyCost, partyEta, partyMoves, partyRoute, partySize, partiesOf, stepParties } from '../../src/realm/parties.ts'
 import { advance } from '../../src/realm/season.ts'
+import { reportText } from '../../src/realm/data/prose.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
+import { forceLang, tIn } from '../../src/i18n/index.ts'
+import { reportEnAll } from '../../src/i18n/report-en.ts'
 import { P } from '../../src/tune/params.ts'
-import type { Realm } from '../../src/realm/types.ts'
+import type { Realm, ReportLine } from '../../src/realm/types.ts'
 
 /** 우리 고을 가운데 빈땅과 맞닿은 곳 하나 — (고을, 그 길, 빈땅) */
 function frontier(r: Realm): { from: string; edge: string; to: string } {
@@ -242,5 +246,148 @@ describe('개척단 갈 곳 — 길이 잠깐 막히면 기다린다 (리뷰 11-
       stepParties(r, [])
       assert.ok(r.parties['pz']?.march !== null || r.nodes[far]!.owner === me) // 비키면 떠난다
     }
+  })
+})
+
+/** 도읍 곁 빈땅 둘을 우리 마을로 삼아 고개와 나루 너머까지 걸어가는 판 — `month` 달째(0 = 3월)에 */
+function wide(month: number): { r: Realm; me: string; cap: string; goals: string[] } {
+  const r = rich(startRegion('yeongnam', 7, 'daegaya'))
+  const me = r.player, cap = r.factions[me]!.capital
+  r.season = month
+  r.card = null
+  for (const m of partyMoves(r, me, cap, true).filter((x) => x.found).slice(0, 2)) {
+    r.nodes[m.to]!.owner = me
+    r.nodes[m.to]!.hh = 40
+  }
+  return { r, me, cap, goals: Object.values(r.nodes).filter((n) => n.owner === null && partyRoute(r, me, cap, n.id) !== null).map((n) => n.id).sort() }
+}
+/** 가는 길에 `why` 로 막히는 첫 개척단 */
+function shut(why: 'winterPass' | 'summerFord'): { r: Realm; me: string; cap: string; goal: string; months: number } {
+  for (let month = 0; month < 12; month++) {
+    const w = wide(month)
+    for (const goal of w.goals) {
+      const e = partyEta(w.r, { kind: 'party', faction: w.me, node: w.cap, goal })
+      if (e?.wait === why) return { ...w, goal, months: e.months }
+    }
+  }
+  throw new Error(`${why} 로 막히는 길이 없다`)
+}
+
+describe('마을이 서기까지 몇 달 (partyEta · 비평 12-27: 「2달」이라던 개척단이 아홉 달 만에 마을을 열었다)', () => {
+  it('어느 달에 보내도 말한 달에 마을이 선다 · 지도의 남은 달은 달마다 하나씩 준다 · 철에 막히는 길이면 까닭도 댄다', () => {
+    const waits = new Set<string>()
+    let trips = 0, short = 0
+    for (let month = 0; month < 12; month++) {
+      const { r, me, cap, goals } = wide(month)
+      for (const goal of goals) {
+        const o = { kind: 'party', faction: me, node: cap, goal } as const, e = partyEta(r, o)
+        assert.ok(e !== null, `${month}: ${goal}`)
+        trips++
+        if (e.wait !== undefined) waits.add(e.wait)
+        assert.ok(e.months > partyRoute(r, me, cap, goal)!.turns, '채비하는 달이 든다')
+        if (e.months > partyRoute(r, me, cap, goal)!.turns + P.realm.partyPrepTurns) short++
+        let s = advance(r, [o])
+        for (let left = e.months - 1; left > 0; left--) {
+          const p = partiesOf(s.next, me)[0]
+          assert.ok(p !== undefined, `${month}: ${goal} 이(가) ${left}달 일찍 섰다`)
+          assert.equal(partyEta(s.next, p.id)?.months, left, `${month}: ${goal} 지도의 남은 달`)
+          s = advance(s.next, [])
+        }
+        assert.ok(s.report.lines.some((l) => l.kind === 'settle' && l.faction === me && l.to === goal), `${month}: ${goal} 이(가) ${e.months}달에 안 섰다`)
+      }
+    }
+    assert.ok(trips >= 30 && short > 0, '막혀서 기다리는 길이 섞여 있어야 한다')
+    assert.deepEqual([...waits].sort(), ['summerFord', 'winterPass'])
+  })
+
+  it('맞닿은 빈땅으로 보내는 단추(edge)도 같은 셈이고, 묻는 것은 판을 고치지 않는다', () => {
+    const r = rich(startRegion('yeongnam', 7, 'daegaya'))
+    const { from, edge, to } = frontier(r)
+    const was = JSON.stringify(r)
+    const e = partyEta(r, { kind: 'party', faction: r.player, node: from, edge })!
+    assert.equal(JSON.stringify(r), was)
+    let s = advance(r, [{ kind: 'party', faction: r.player, node: from, edge }])
+    for (let i = 1; i < e.months; i++) s = advance(s.next, [])
+    assert.ok(s.report.lines.some((l) => l.kind === 'settle' && l.to === to))
+  })
+
+  it('채비하는 동안 갈 곳을 바꾸면(partyGo) 바꾼 곳까지로 셈한다', () => {
+    const { r, me, cap } = wide(0)
+    const at = partyMoves(r, me, cap).find((m) => m.found && r.nodes[m.to]!.owner === null)!
+    const s = advance(r, [{ kind: 'party', faction: me, node: cap }]).next
+    const p = partiesOf(s, me)[0]!
+    assert.equal(partyEta(s, p.id), null, '갈 곳이 없으면 달도 없다')
+    const e = partyEta(s, { kind: 'partyGo', party: p.id, edge: at.edge })!
+    let q = advance(s, [{ kind: 'partyGo', party: p.id, edge: at.edge }])
+    for (let i = 1; i < e.months; i++) q = advance(q.next, [])
+    assert.ok(q.report.lines.some((l) => l.kind === 'settle' && l.to === at.to))
+  })
+
+  it('갈 곳에 남의 군대가 머물면 언제 설지 말하지 않는다', () => {
+    const { r, me, cap, goals } = wide(0)
+    const o = { kind: 'party', faction: me, node: cap, goal: goals[0]! } as const
+    const foe = Object.values(r.armies).find((a) => a.faction !== me)!
+    foe.at = goals[0]!
+    foe.march = null
+    assert.equal(partyEta(r, o), null)
+  })
+})
+
+describe('길이 막혀 못 떠나는 개척단은 한 번만 알린다 (비평 12-27)', () => {
+  for (const why of ['winterPass', 'summerFord'] as const) it(why === 'winterPass' ? '겨울 고개' : '장마 나루', () => {
+    const { r, me, cap, goal, months } = shut(why)
+    const seen: Array<Extract<ReportLine, { kind: 'partyWait' }>> = []
+    let s = advance(r, [{ kind: 'party', faction: me, node: cap, goal }]), prev = r, stuck = 0
+    for (let i = 1; i <= months; i++) {
+      for (const l of s.report.lines) if (l.kind === 'partyWait' && l.faction === me) {
+        seen.push(l)
+        assert.match(reportText(prev, s.next, l, me) ?? '', /떠나지 못했다/)
+        assert.equal(reportText(prev, s.next, l, 'saro'), null, '남의 개척단은 모른다')
+        forceLang('en')
+        const en = reportEnAll(prev, s.next, l, me)
+        forceLang('ko')
+        assert.match(en ?? '', /cannot leave/)
+        assert.doesNotMatch(en ?? '', /[가-힣]/)
+      }
+      const p = partiesOf(s.next, me)[0]
+      if (p?.stuck === true) { stuck++; assert.equal(p.march, null) }
+      if (i < months) { prev = s.next; s = advance(s.next, []) }
+    }
+    assert.ok(stuck >= 1)
+    assert.equal(seen.length, 1, '막힌 달마다 되풀이하지 않는다')
+    assert.equal(seen[0]!.why, why)
+    assert.equal(seen[0]!.to, goal)
+    assert.ok(s.report.lines.some((l) => l.kind === 'settle' && l.to === goal), '길이 열리면 떠나 마을을 세운다')
+  })
+
+  it('갈 곳에 군대가 머물면 그 까닭으로 한 번 · 다시 떠나면 표가 지워져 다음에 막힐 때 또 알린다', () => {
+    const { r, me, cap, goals } = wide(0)
+    const goal = goals[0]!
+    const foe = Object.values(r.armies).find((a) => a.faction !== me)!
+    const home = foe.at
+    foe.at = goal
+    foe.march = null
+    r.parties = { pz: { id: 'pz', faction: me, home: cap, at: cap, hh: 30, march: null, goal } }
+    const step = (): ReportLine[] => { const lines: ReportLine[] = []; stepParties(r, lines); return lines.filter((l) => l.kind === 'partyWait') }
+    assert.deepEqual(step().map((l) => l.kind === 'partyWait' && l.why), ['foe'])
+    assert.deepEqual(step(), [])
+    foe.at = home
+    assert.deepEqual(step(), [])
+    const p = r.parties['pz']
+    assert.ok(p === undefined || (p.march !== null && p.stuck === undefined))
+  })
+})
+
+describe('마을이 선 달의 글 (비평 12-27: 그림 제목이 「일구러 떠났다」였다)', () => {
+  it('보고 그림의 제목은 두 말 모두 마을이 섰다고 말하고, 꾸린 달의 줄은 떠났다고 하지 않는다', () => {
+    assert.equal(tIn('ko', 'sn.settle', { node: '양산 원동' }), '양산 원동에 새 마을이 섰다')
+    assert.equal(tIn('en', 'sn.settle', { node: 'Yangsan' }), 'A new village stands at Yangsan')
+    const r = rich(startRegion('yeongnam', 7, 'daegaya'))
+    const { from, edge } = frontier(r)
+    const s = advance(r, [{ kind: 'party', faction: r.player, node: from, edge }])
+    const l = s.report.lines.find((x) => x.kind === 'party')!
+    assert.match(reportText(r, s.next, l, r.player) ?? '', /꾸렸다/)
+    assert.doesNotMatch(reportText(r, s.next, l, r.player) ?? '', /떠났다/)
+    assert.doesNotMatch(reportEnAll(r, s.next, l, r.player) ?? '', /set out|left/)
   })
 })

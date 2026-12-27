@@ -545,7 +545,7 @@ export const MAP_CSS = `
 .map .tok b { position: relative; z-index: 2; margin-top: -6px; background: #201811; color: #9fd18b; border: 1px solid #9fd18b; border-radius: 8px; padding: 0 4px;
   font-size: clamp(10px, calc(1.6cqh / var(--z, 1) * var(--zs, 1)), 13px); line-height: 1.3; }
 .map .tok.ally b { color: #cfe8b8; border-color: var(--tc); }
-/* 채비하는 개척단 — 남은 달은 머리 위에 (수 곁에 붙이면 옆에 선 군대의 수를 덮었다 · 비평 12-26 #20) */
+/* 개척단 — 마을이 서기까지 남은 달은 머리 위에 (수 곁에 붙이면 옆에 선 군대의 수를 덮었다 · 비평 12-26 #20) */
 .map .tok .prept { position: absolute; left: 50%; bottom: 100%; translate: -64% 0; z-index: 3; white-space: nowrap; font-style: normal; background: #201811e0; color: #ffe2a0; border-radius: 8px; padding: 0 5px;
   font-size: clamp(10px, calc(1.6cqh / var(--z, 1) * var(--zs, 1)), 13px); line-height: 1.35; }
 .map .tok.ally img { border-style: double; border-width: 4px; }
@@ -1225,7 +1225,7 @@ export function mapHtml(
   const ours = (t: MapToken): boolean => t.foe === undefined && t.ally === undefined && t.party !== true
   const tokBtn = (t: MapToken, ang?: number): string =>
     `<button class="tok${t.squad !== undefined ? ' unit' : ''}${ours(t) && t.march === undefined && !t.going ? ' idle' : ''}${t.sel ? ' sel' : ''}${t.going ? ' going' : ''}${t.pin === true ? ' pin' : ''}${t.ally !== undefined ? ' ally' : ''}${t.party === true ? ' party' : ''}${t.foe !== undefined ? ` foe${t.sneak === true ? ' sneak' : ''}` : ''}" data-act="${t.foe !== undefined ? 'foetok' : t.party === true ? 'ptok' : 'tok'}" data-army="${t.army}" style="${tokKit(t)}">`
-    + `${t.hungry === true || t.food !== undefined ? `<i class="food-alert${t.hungry === true || t.food === 0 ? ' out' : ''}" role="img" aria-label="${tr(t.hungry === true || t.food === 0 ? 'sel.outOfRations' : 'sel.lowRations', { n: t.food ?? 0 })}"><img src="${art}icon/good-rice.png" alt="">${t.food ?? 0}</i>` : ''}${t.sel && t.squad === undefined ? GEM : ''}${ang !== undefined ? `<i class="dir" style="--a:${ang.toFixed(0)}deg"></i>` : ''}${t.wait === true ? `<i class="ask" style="--ae:${P.realm.mapAskEveryS}s;--ad:${(-(jit(t.army) * P.realm.mapAskEveryS)).toFixed(1)}s">${tr('mapv.ask')}</i>` : ''}${t.squad !== undefined ? `<span class="squad">${t.squad.map((q, j) => `<i class="sq${q.r !== undefined ? ' v2' : ''}${q.m === true ? ' mg' : ''}${q.general === true ? ' general' : ''}" style="--ar:${q.ar.toFixed(3)};${q.r !== undefined ? `--r:${q.r.toFixed(3)};` : ''}--j:${j};--k:${((([...t.army].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) + j * 53) % 97 + 97) % 97 / 97).toFixed(2)}"><u style="background-image:url('${q.src}')"></u></i>`).join('')}</span>` : ''}${t.squad === undefined ? `<img src="${t.img}" alt="">` : ''}${t.foe !== undefined && t.known !== true ? '<i class="unk">?</i>' : ''}${t.foe !== undefined ? '' : t.morale !== undefined ? `<i class="hp mor${t.morale < P.realm.mapMoraleLow ? ' low' : ''}" style="--p:${Math.max(0.06, Math.min(1, t.morale)).toFixed(2)}"></i>` : `<i class="hp" style="--p:${Math.max(0.08, t.men / topMen).toFixed(2)}"></i>`}<b>${t.foe !== undefined ? (t.known === true ? tr('mapv.tokFoeN', { n: t.men }) : tr('mapv.tokFoe')) : `${t.ally !== undefined ? tr('mapv.tokAlly') : t.party === true && !(t.prep !== undefined && t.prep > 0) ? tr('mapv.tokParty') : ''}${t.party === true ? homesN(t.men) : menN(t.men)}`}</b>${t.party === true && t.prep !== undefined && t.prep > 0 ? `<i class="prept">${tr('mapv.tokPrep', { n: t.prep })}</i>` : ''}</button>`
+    + `${t.hungry === true || t.food !== undefined ? `<i class="food-alert${t.hungry === true || t.food === 0 ? ' out' : ''}" role="img" aria-label="${tr(t.hungry === true || t.food === 0 ? 'sel.outOfRations' : 'sel.lowRations', { n: t.food ?? 0 })}"><img src="${art}icon/good-rice.png" alt="">${t.food ?? 0}</i>` : ''}${t.sel && t.squad === undefined ? GEM : ''}${ang !== undefined ? `<i class="dir" style="--a:${ang.toFixed(0)}deg"></i>` : ''}${t.wait === true ? `<i class="ask" style="--ae:${P.realm.mapAskEveryS}s;--ad:${(-(jit(t.army) * P.realm.mapAskEveryS)).toFixed(1)}s">${tr('mapv.ask')}</i>` : ''}${t.squad !== undefined ? `<span class="squad">${t.squad.map((q, j) => `<i class="sq${q.r !== undefined ? ' v2' : ''}${q.m === true ? ' mg' : ''}${q.general === true ? ' general' : ''}" style="--ar:${q.ar.toFixed(3)};${q.r !== undefined ? `--r:${q.r.toFixed(3)};` : ''}--j:${j};--k:${((([...t.army].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) + j * 53) % 97 + 97) % 97 / 97).toFixed(2)}"><u style="background-image:url('${q.src}')"></u></i>`).join('')}</span>` : ''}${t.squad === undefined ? `<img src="${t.img}" alt="">` : ''}${t.foe !== undefined && t.known !== true ? '<i class="unk">?</i>' : ''}${t.foe !== undefined ? '' : t.morale !== undefined ? `<i class="hp mor${t.morale < P.realm.mapMoraleLow ? ' low' : ''}" style="--p:${Math.max(0.06, Math.min(1, t.morale)).toFixed(2)}"></i>` : `<i class="hp" style="--p:${Math.max(0.08, t.men / topMen).toFixed(2)}"></i>`}<b>${t.foe !== undefined ? (t.known === true ? tr('mapv.tokFoeN', { n: t.men }) : tr('mapv.tokFoe')) : `${t.ally !== undefined ? tr('mapv.tokAlly') : t.party === true && (t.march !== undefined || t.eta === undefined) ? tr('mapv.tokParty') : ''}${t.party === true ? homesN(t.men) : menN(t.men)}`}</b>${t.eta !== undefined ? `<i class="prept">${tr('mapv.tokPrep', { n: t.eta })}</i>` : ''}</button>`
   let toks = ''
   // 길 위의 우리 군대 — 떠난 쪽에서 삼분의 일쯤 (가운데의 "n계절" 글씨를 안 가린다)
   for (const t of tokens) {
@@ -1239,7 +1239,7 @@ export function mapHtml(
     const a0 = seg[0]!
     const a1 = seg[seg.length - 1]!
     const ang = (Math.atan2(a1[1] - a0[1], a1[0] - a0[0]) * 180) / Math.PI
-    const left = t.march.left
+    const left = t.eta ?? t.march.left // 개척단은 거쳐 가는 고을이 아니라 마을이 서는 때로 — 머리 위의 남은 달과 같은 수
     const when = left <= 1 ? tr('mapv.nextTurn', { turn: turnWord(r) }) : tr('mapv.after', { t: turnsLabel(r, left) })
     // 우리 군대·개척단의 꼬리표는 고른 말에만 — 지도 가득 글이 깔렸다 (형 11-01: "선택하면 그 정보만") · 적은 늘 (위험은 먼저 보여야)
     const tag = t.foe !== undefined ? tr('mapv.foeArrive', { who: t.sneak === true ? tr('mapv.sneak') : tr('mapv.foe'), when }) : tr('mapv.moving', { when })
@@ -1362,8 +1362,8 @@ export interface MapToken {
   readonly ally?: string
   /** 개척단 — 흙빛 테 · 누르면 'ptok' · 수는 가구 (parties.ts) */
   readonly party?: boolean
-  /** 개척단이 도읍에서 채비하는 남은 턴 — 0 이면 떠날 수 있다 (parties.readyAt) */
-  readonly prep?: number
+  /** 개척단의 마을이 서기까지 남은 턴 (parties.partyEta) — 갈 곳이 없거나 언제 닿을지 모르면 없다 */
+  readonly eta?: number
   /** 보인 적의 군대 — 그 나라 id. 그 나라 빛 테 · 붉은 「적」 (형 10-27: "어느 마을로 오는지 텍스트 말고 동맹군 오듯이 유닛들이 아예 보이게") */
   readonly foe?: string
   /** 척후·첩자가 본 곳에서 떠난 적 — 군사 수·병종·장수가 보인다. 아니면 장수 칸에 「?」 (형 11-02) */

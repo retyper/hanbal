@@ -392,10 +392,18 @@ export function seenScoutedStationary(r: Realm, faction: string): Army[] {
     .sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))
 }
 
-/** 정보가 다루는 그 고을의 군세 — 머무는 군대와 장정 strength 의 합 (intel.ts 의 F) */
-export function nodeStrength(r: Realm, node: string, owner: string | null): number {
+/**
+ * 그 고을의 군세로 세는 군대 — 임자 있는 땅은 임자의 군대, 빈땅은 와 있는 군대 모두. `seer` 는 보는 나라다: 빈땅에서 제 군대와 동맹은 뺀다.
+ * 싸움이 나면 맞설 군대만 센다 (contested 와 같은 잣대 · 비평 12-27: 빈땅에 서 있던 우리 군사 4,000 을 척후가 적으로 셌다)
+ */
+function countedAt(r: Realm, node: string, owner: string | null, seer?: string): Army[] {
+  return armiesAt(r, node).filter((a) => (owner !== null ? a.faction === owner : seer === undefined || !allied(r, seer, a.faction)))
+}
+
+/** 정보가 다루는 그 고을의 군세 — 머무는 군대와 장정 strength 의 합 (intel.ts 의 F) · 척후와 첩자는 보는 나라(`seer`)를 함께 묻는다 */
+export function nodeStrength(r: Realm, node: string, owner: string | null, seer?: string): number {
   let f = 0
-  for (const a of armiesAt(r, node)) if (owner === null || a.faction === owner) f += strength(forceOf(r, a))
+  for (const a of countedAt(r, node, owner, seer)) f += strength(forceOf(r, a))
   const m = militiaOf(r, node)
   if (m !== null && m.faction === owner) f += strength(forceOf(r, m))
   return f
@@ -405,10 +413,9 @@ export function nodeStrength(r: Realm, node: string, owner: string | null): numb
  * 정찰·첩자가 보는 병종의 몫 (형: "정찰하면 '궁수가 많다' 같은 구성이 보이게") — 그 고을 주인의 머무는 군대와 장정(창병).
  * 몫을 seenMixStep 눈금으로 둥글린다 (사람 수는 안 보인다). 아무도 없으면 빈 것 — intel force 에 펼쳐 넣는다.
  */
-export function seenShares(r: Realm, node: string, owner: string | null): { mix?: Partial<Record<UnitKind, number>> } {
+export function seenShares(r: Realm, node: string, owner: string | null, seer?: string): { mix?: Partial<Record<UnitKind, number>> } {
   const sum: Partial<Record<UnitKind, number>> = {}
-  for (const a of armiesAt(r, node)) {
-    if (owner !== null && a.faction !== owner) continue
+  for (const a of countedAt(r, node, owner, seer)) {
     for (const [k, v] of Object.entries(a.mix) as Array<[UnitKind, number]>) sum[k] = (sum[k] ?? 0) + v
   }
   const m = militiaOf(r, node)
@@ -1092,7 +1099,7 @@ function resolveScouts(r: Realm, orders: readonly Order[], lines: ReportLine[]):
     if (detected) w.alert = Math.min(R.alertMax, w.alert + R.alertOnDetect)
     known[node.id] = {
       land: true,
-      force: { f0: nodeStrength(r, node.id, node.owner), src: 'scout', u: roll(r.seed, r.season, `scout-u:${o.faction}:${node.id}`), season: r.season, ...seenShares(r, node.id, node.owner) },
+      force: { f0: nodeStrength(r, node.id, node.owner, o.faction), src: 'scout', u: roll(r.seed, r.season, `scout-u:${o.faction}:${node.id}`), season: r.season, ...seenShares(r, node.id, node.owner, o.faction) },
       alert: { v: w.alert, season: r.season },
       // 그 고을 주인 나라의 곳간 — 척후가 곡식 수레·창고를 보고 온다 (회의의 「먼저 공작」 · 굴림 없음)
       ...(node.owner !== null && node.owner !== o.faction ? { grain: { v: stockOf(r, node.owner).grain, season: r.season } } : {}),
@@ -1992,7 +1999,7 @@ function resolveMarches(
         lines.push({ kind: 'recall', faction: a.faction, army: a.id, node: node.id, owner: held, why: 'held' })
       }
       const known = r.intel[lead.faction]
-      if (known !== undefined) known[node.id] = { land: true, alert: known[node.id]?.alert ?? null, force: { f0: nodeStrength(r, node.id, null), src: 'scout', u: roll(r.seed, r.season, `held-u:${lead.faction}:${node.id}`), season: r.season, ...seenShares(r, node.id, null) } }
+      if (known !== undefined) known[node.id] = { land: true, alert: known[node.id]?.alert ?? null, force: { f0: nodeStrength(r, node.id, null, lead.faction), src: 'scout', u: roll(r.seed, r.season, `held-u:${lead.faction}:${node.id}`), season: r.season, ...seenShares(r, node.id, null, lead.faction) } }
       continue
     }
     // 새내기 유예 — 판 첫 해엔 우리 군대 없는 우리 고을을 치지 않는다 (grace.freshSpared · FIRST-HOUR-20261122 TOP 1).

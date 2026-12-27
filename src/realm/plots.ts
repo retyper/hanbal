@@ -354,7 +354,7 @@ function spyLook(r: Realm, faction: string, node: string): void {
   const w = r.watch[node]
   known[node] = {
     land: true,
-    force: { f0: nodeStrength(r, node, n.owner), src: 'scout', u: roll(r.seed, r.season, `spy-u:${faction}:${node}`), season: r.season, ...seenShares(r, node, n.owner) },
+    force: { f0: nodeStrength(r, node, n.owner, faction), src: 'scout', u: roll(r.seed, r.season, `spy-u:${faction}:${node}`), season: r.season, ...seenShares(r, node, n.owner, faction) },
     alert: w !== undefined ? { v: w.alert, season: r.season } : null,
   }
 }

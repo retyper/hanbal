@@ -537,7 +537,16 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     }
     case 'party':
       if (line.faction !== viewer) return null
-      return `${node(line.node)}에서 개척단 ${homesN(line.n)}가구가 떠났다. 빈땅에 닿으면 마을을 연다.`
+      // 꾸린 달엔 아직 도읍에서 채비한다 — 「떠났다」라고 하면 석 달 뒤의 「떠나지 못했다」와 어긋난다 (비평 12-27)
+      return `${node(line.node)}에서 개척단 ${homesN(line.n)}가구를 꾸렸다. 빈땅에 닿으면 마을을 연다.`
+    case 'partyWait': {
+      if (line.faction !== viewer) return null
+      const who = `개척단 ${homesN(line.n)}가구가`, to = josa(node(line.to), '으로', '로')
+      return line.why === 'winterPass' ? `눈이 고개를 막아 ${who} ${to} 떠나지 못했다. 봄에 길이 열리면 떠난다.`
+        : line.why === 'summerFord' ? `장마로 나루를 건널 수 없어 ${who} ${to} 떠나지 못했다. 장마가 그치면 떠난다.`
+          : line.why === 'foe' ? `${node(line.to)}에 다른 나라 군대가 머물러 ${who} 떠나지 못했다. 군대가 비키면 떠난다.`
+            : `길이 막혀 ${who} ${to} 떠나지 못했다. 길이 열리면 떠난다.`
+    }
     case 'partyLost':
       if (line.faction !== viewer) return null
       return `개척단 ${homesN(line.n)}가구가 ${josa(node(line.node), '에서', '에서')} 적을 만나 흩어졌다.`

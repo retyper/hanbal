@@ -81,6 +81,27 @@ export function scoutTargets(r: Realm, faction: string): string[] {
   return out.sort((x, y) => x[1] - y[1] || (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0)).map((x) => x[0])
 }
 
+/**
+ * 정찰 판에 늘어놓는 차례 — 보낸 곳 → 우리 군대가 가는 곳 → 우리 군대의 곁 → 나머지. 묶음 안에서는 못 본 곳 → 오래된 곳 → 늘 보이는 이웃.
+ * `ids` 는 갈 수 있는 곳, `toward` 는 이번 턴 화면에서 고른 갈 곳(길 위의 군대는 판이 안다).
+ * 우리 군대가 서 있는 곳은 뺀다 (보낸 곳이면 거둘 수 있게 남긴다) — 가 있는 곳이 「못 봤다」로 맨 위에 서고, 치러 가는 곳은 다섯째였다 (비평 12-27).
+ * 우리 땅에 선 군대의 곁은 남의 고을만 앞세운다 — 맞닿은 빈땅까지 앞세우면 첫 달 여섯 줄이 볼 군세도 없는 빈땅으로 찬다
+ */
+export function scoutOrder(r: Realm, faction: string, ids: readonly string[], sent: readonly string[], toward: readonly string[] = []): string[] {
+  const known = r.intel[faction] ?? {}
+  const watched = new Set(watchedNodes(r, faction))
+  const mine = Object.values(r.armies).filter((a) => a.faction === faction)
+  const here = new Set(mine.filter((a) => a.march === null).map((a) => a.at))
+  const going = new Set([...mine.flatMap((a) => (a.march !== null ? [a.march.to] : [])), ...toward])
+  const adj = adjacency(r)
+  const beside = new Set(mine.map((a) => a.march?.to ?? a.at).flatMap((at) => (adj.get(at) ?? []).filter((id) => r.nodes[at]?.owner !== faction || r.nodes[id]?.owner !== null)))
+  const group = (id: string): number => (sent.includes(id) ? 0 : going.has(id) ? 1 : beside.has(id) ? 2 : 3)
+  const seen = (id: string): number => (watched.has(id) ? 2 : known[id]?.force ? 1 : 0)
+  const at = (id: string): number => known[id]?.force?.season ?? 0
+  return ids.map((id, i) => ({ id, i })).filter((x) => sent.includes(x.id) || !here.has(x.id))
+    .sort((x, y) => group(x.id) - group(y.id) || seen(x.id) - seen(y.id) || (seen(x.id) === 1 ? at(x.id) - at(y.id) : 0) || x.i - y.i).map((x) => x.id)
+}
+
 /** 범위의 폭 (위/아래 비) — 지금 이 정보가 얼마나 흐린가 */
 function spread(f: NonNullable<NodeIntel['force']>, age: number): number {
   const R = P.realm
