@@ -4,9 +4,10 @@ import assert from 'node:assert/strict'
 
 import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { draftLimit } from '../../src/realm/economy.ts'
-import { advance } from '../../src/realm/season.ts'
+import { partySize } from '../../src/realm/parties.ts'
+import { advance, planned } from '../../src/realm/season.ts'
 import type { Order } from '../../src/realm/types.ts'
-import { draftRoom, draftWant } from '../../src/ui/realm/draftn.ts'
+import { draftRoom, draftWant, fitDrafts } from '../../src/ui/realm/draftn.ts'
 
 it('누를 때마다 단추에 적힌 수가 명령에 들고, 끝까지 누르면 한도와 같다', () => {
   let odd = 0
@@ -39,4 +40,36 @@ it('−/＋ 로 고른 수는 남은 자리를 넘지 않고, 투석기는 한 �
   assert.equal(draftWant(50, undefined, 12), 12)
   assert.equal(draftWant(50, 30, 12), 24)
   assert.equal(draftWant(11, undefined, 12), 0)
+})
+
+it('끝까지 뽑기로 한 고을에서 개척단을 꾸려도 징병이 사라지지 않는다', () => {
+  let shrunk = 0
+  for (const [reg, me] of [['mahan', 'baekje'], ['yeongnam', 'guya'], ['jumong', 'goguryeo']] as const) {
+    const r = startRegion(reg, 5, me)
+    Object.assign(r.stock[me]!, { grain: 4000, wood: 400 })
+    const node = r.factions[me]!.capital
+    const limit = draftLimit(r, me, node, 'spear')
+    const draft: Order = { kind: 'draft', faction: me, node, unit: 'spear', n: limit }
+    const party: Order = { kind: 'party', faction: me, node }
+    if (limit < 1 || partySize(r, me, node, false) <= 0) continue
+    const board = planned(r, [party]) // 화면의 plan(): 개척을 먼저 해 본 판
+    const fit = fitDrafts(board, me, [draft])
+    assert.equal(fit.length, 1, `${reg}: 줄어든 징병이 남는다`)
+    const n = (fit[0] as { n: number }).n
+    assert.ok(n <= draftLimit(board, me, node, 'spear'))
+    if (n < limit) shrunk++
+    const got = (os: Order[]): number => advance(r, os).report.lines.reduce((t, l) => t + (l.kind === 'draft' && l.node === node ? l.n : 0), 0)
+    assert.equal(got([party, ...fit]), n, `${reg}: 적힌 만큼 뽑힌다`)
+    if (n < limit) assert.equal(got([party, draft]), 0, '맞추지 않으면 통째로 버려진다 (이 시험이 지키는 까닭)')
+  }
+  assert.ok(shrunk > 0, '한도가 줄어드는 판을 한 번은 봐야 한다')
+})
+
+it('징병 수를 맞출 때 다른 명령과 한도 안의 징병은 그대로 둔다', () => {
+  const r = startRegion('jumong', 5, 'goguryeo')
+  const node = r.factions['goguryeo']!.capital
+  const os: Order[] = [{ kind: 'tax', faction: 'goguryeo', node, level: 2 }, { kind: 'draft', faction: 'goguryeo', node, unit: 'spear', n: 5 }]
+  const fit = fitDrafts(r, 'goguryeo', os)
+  assert.deepEqual(fit, os)
+  assert.equal(fit[1], os[1])
 })

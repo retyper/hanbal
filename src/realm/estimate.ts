@@ -22,6 +22,9 @@ import {
 import { concealBonus, siegeFort } from './hooks.ts'
 import type { Approach, Army, EdgeKind, Realm, REdge } from './types.ts'
 
+/** 들킨 길마다의 판세 — 밤길과 산기슭 · 여울 · 벼랑 */
+export interface Noticed { readonly night: Range; readonly ford: Range; readonly cliff: Range }
+
 export interface Move {
   readonly edge: REdge
   readonly to: string
@@ -35,8 +38,12 @@ export interface Move {
   readonly win: readonly [number, number] | null
   /** 기습이 먹혔을 때 — 성·지형을 안 받고 장정이 없다. 모르면 null */
   readonly winAmbush: readonly [number, number] | null
-  /** 기습이 들켰을 때 — 기다리던 적에게 걸린다. 모르면 null */
+  /** 벼랑을 타고 들었을 때 — 성은 건너뛰지만 밤이 아니라 장정이 맞선다. 모르면 null */
+  readonly winClimb: readonly [number, number] | null
+  /** 기습이 들켰을 때 — 기다리던 적에게 걸린다. 모르면 null (남의 나라 두뇌가 재는 값) */
   readonly winCaught: readonly [number, number] | null
+  /** 들켰을 때 사람에게 보이는 값 — 맞붙기 전에 잃는 군사와 꺾인 사기까지 넣는다. 모르면 null */
+  readonly winNoticed: Noticed | null
   /** 정보의 나이 (계절). 모르면 Infinity */
   readonly age: number
   /** 기습 확률 (모르는 것은 P.realm.aiAssume* 로 본다). 큰 군대는 낮다 */
@@ -66,11 +73,11 @@ interface Group { readonly mates: readonly { readonly force: Force; readonly edg
  */
 function winVs(
   r: Realm, faction: string, to: string, myF: number, atk?: { force: Force; edge: EdgeKind; turns?: number; group?: Group },
-): { win: Range | null; ambush: Range | null; caught: Range | null; age: number } {
+): { win: Range | null; ambush: Range | null; climb: Range | null; caught: Range | null; noticed: Noticed | null; age: number } {
   const R = P.realm
   const node = r.nodes[to]!
   const k = (r.intel[faction] ?? {})[to]
-  const none = { win: null, ambush: null, caught: null }
+  const none = { win: null, ambush: null, climb: null, caught: null, noticed: null }
   if (node.owner === faction || node.kind === 'sodo' || !k?.force) return { ...none, age: Infinity }
   const age = ageSeasons(r, k.force.season) // 본 지 몇 계절 (달 시계면 석 달이 1)
   const range = visibleRange({ f0: k.force.f0, src: k.force.src, u: k.force.u }, age)
@@ -99,13 +106,23 @@ function winVs(
   const hi = (range[1] + extra) * later
   const span = (f: number, dLo: number, dHi: number): Range => [winChance(f, dHi), winChance(f, dLo)]
   // 함께 닿는 군대의 힘 (jointMove) — 저마다 제 길·병종으로 정면에서. 숨어 드는 배수는 이 군대에만 (판정의 groupPower 와 같은 셈)
-  const beside = (atk?.group?.mates ?? []).reduce((s, x) => s + strength(x.force) * roleMul(x.force, { ...front, edge: x.edge }, 'atk') * (foe !== null ? counterMul(x.force, foe) : 1), 0)
-  const ours = (mul: number, g: Field): number => (myF * mul * aMul(g) + beside) * (atk?.group?.mul ?? 1)
+  // 강을 건너 치면 힘이 깎인다 (겨울에는 언 강이라 아니다 · 판정 groupPower 와 같다). 사람이 보는 셈에만 넣는다: 빼고 말해 여울 건너 싸움이 열 점 넘게 나빴다 (검수 12-27)
+  const wade = (e: EdgeKind | undefined): number => (atk?.turns !== undefined && e === 'ford' && seasonOf(r, r.season + atk.turns - 1) !== 'winter' ? R.crossing : 1)
+  const beside = (atk?.group?.mates ?? []).reduce((s, x) => s + strength(x.force) * roleMul(x.force, { ...front, edge: x.edge }, 'atk') * (foe !== null ? counterMul(x.force, foe) : 1) * wade(x.edge), 0)
+  const ours = (mul: number, g: Field): number => (myF * mul * aMul(g) * wade(atk?.edge) + beside) * (atk?.group?.mul ?? 1)
+  // 들킨 군대는 맞붙기 전에 군사를 잃고 사기가 꺾인다 (판정 fight 와 같은 차례). 이것을 빼고 말해 여울은 쉰 번 가운데 마흔일곱 번이 말한 것보다 나빴다 (검수 12-27)
+  const mo = atk?.force.morale ?? 1
+  const shaken = Math.max(R.moraleFloor, mo - R.ambushCaughtMorale) / mo
+  const foul = (loss: number, mul: number): Range => span(ours(mul * (1 - Math.min(1, loss)) * shaken, front), lo * t * dMul(front), hi * t * dMul(front))
+  const climbed = (f: number): number => Math.max(0, f - mil) * (1 - R.ambushFirstStrike) + Math.min(f, mil)
   return {
     win: span(ours(1, front), lo * t * dMul(front), hi * t * dMul(front)),
     // 먹힌 기습 — 성·장정이 없고, 첫 칼에 지키는 쪽이 먼저 잃는다 (판정의 fight 와 같다)
     ambush: span(ours(R.ambushSuccess, hit), Math.max(0, lo - mil) * (1 - R.ambushFirstStrike) * dMul(hit), Math.max(0, hi - mil) * (1 - R.ambushFirstStrike) * dMul(hit)),
+    // 벼랑 — 자다 깬 군대는 먼저 잃지만 장정은 그대로 선다 (판정에서 장정이 못 모이는 것은 밤길과 여울뿐). 장정까지 빼고 말해 42~60% 라던 싸움이 26% 였다 (검수 12-27)
+    climb: span(ours(R.ambushSuccess, hit), climbed(lo) * dMul(hit), climbed(hi) * dMul(hit)),
     caught: span(ours(R.ambushCaught, front), lo * t * dMul(front), hi * t * dMul(front)),
+    noticed: { night: foul(R.ambushCaughtLoss, R.ambushCaught), ford: foul(R.ambushCaughtLoss + R.apFordCaughtLoss, R.ambushCaught), cliff: foul(R.apCliffFall, 1) },
     age,
   }
 }
@@ -207,7 +224,7 @@ export function jointMove(r: Realm, faction: string, a: Army, m: Move, group: re
     mates: mates.map((x) => ({ force: forceOf(r, x.army), edge: x.edge.kind })), all: mergeForces(r, group.map((x) => x.army)),
     lead: first.edge.kind, mul: new Set(group.map((x) => x.edge.id)).size >= 2 ? P.realm.pincer : 1,
   } })
-  return { ...m, win: v.win, winAmbush: v.ambush, winCaught: v.caught }
+  return { ...m, win: v.win, winAmbush: v.ambush, winClimb: v.climb, winCaught: v.caught, winNoticed: v.noticed }
 }
 
 /** 그 고을로 가는 우리 군대마다의 길과 닿기까지 남은 턴 — 이번 달 떠날 군대(`goes` · 고른 길)와 이미 길 위의 군대. 누가 함께 싸우는지는 fightGroups */
@@ -283,7 +300,7 @@ export function movesOf(r: Realm, faction: string, a: Army, seen = false): Move[
     const shut = blockedWhy(ed, r)
     out.push({
       edge: ed, to, seasons: tripTurns(r, a, ed), blocked: shut, hostile,
-      win: v.win, winAmbush: v.ambush, winCaught: v.caught, age: v.age, ambushP,
+      win: v.win, winAmbush: v.ambush, winClimb: v.climb, winCaught: v.caught, winNoticed: v.noticed, age: v.age, ambushP,
       ...concealBits(concealOf(r, ed.id, headcount(forceOf(r, a)), to)), walled: fortMul(node, season) > 1,
     })
   }
@@ -344,8 +361,8 @@ export function approachMoves(r: Realm, faction: string, a: Army, m: Move): Appr
     const p = ap === 'cliff'
       ? cliffChance(r, a)
       : ambushChance(conceal(m.edge, node, season) + approachConceal(ap) + concealBonus(r, faction, m.edge.kind, m.edge.waterway), myRyak, R.aiAssumeRyak, size, 0, al === null ? R.aiAssumeAlert : al[1])
-    const hit = ap === 'ridge' ? mid(m.win, m.winAmbush) : m.winAmbush
-    out.push({ ap, p, hide: hideOf(r, faction, m.to, ap, p), hit, miss: m.winCaught, seasons })
+    const hit = ap === 'ridge' ? mid(m.win, m.winAmbush) : ap === 'cliff' ? m.winClimb : m.winAmbush
+    out.push({ ap, p, hide: hideOf(r, faction, m.to, ap, p), hit, miss: m.winNoticed === null ? null : m.winNoticed[ap === 'ford' || ap === 'cliff' ? ap : 'night'], seasons })
   }
   return out
 }

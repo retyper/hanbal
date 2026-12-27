@@ -14,11 +14,13 @@ import assert from 'node:assert/strict'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { headcount } from '../../src/realm/battle.ts'
+import { readFileSync } from 'node:fs'
 import { aiOrders } from '../../src/realm/ai.ts'
 import { driftFavor, envoyTrueChance, favorOf, lentEta, makeVassal, pairKey, stepTribute } from '../../src/realm/diplomacy.ts'
 import { draftLimit, settleLimit } from '../../src/realm/economy.ts'
 import { cardFits, possibleCards } from '../../src/realm/events.ts'
 import { knows } from '../../src/realm/discovery.ts'
+import { approachMoves, movesSeen } from '../../src/realm/estimate.ts'
 import { homeOf } from '../../src/realm/heroes.ts'
 import { marketOf, stepMarket } from '../../src/realm/merchant.ts'
 import { stopOf } from '../../src/realm/nextstop.ts'
@@ -305,5 +307,49 @@ describe('부른 원군', () => {
       }
     }
     assert.ok(tried >= 6)
+  })
+})
+
+describe('길마다 미리 말한 승산과 실제 (검수 12-27)', () => {
+  it('벼랑을 올랐을 때도, 들켰을 때도 말한 범위가 실제를 크게 벗어나지 않는다', () => {
+    const seen: Record<string, number> = {}
+    for (let seed = 1; seed <= 5; seed++) {
+      for (const men of [60, 140, 240]) {
+        const r0 = startRegion('jumong', seed, 'goguryeo')
+        const foe = r0.nodes['jm-biryu-cap']!.owner!
+        r0.armies['a-jm-us']!.mix = { spear: men, bow: Math.round(men / 2) }
+        // 게임이 하는 그대로 먼저 정찰해서 본다
+        const r = advance(r0, [{ kind: 'scout', faction: 'goguryeo', node: 'jm-biryu-cap', hero: null }]).next
+        r.card = null
+        const a = r.armies['a-jm-us']!
+        const m = movesSeen(r, 'goguryeo', a).find((x) => x.to === 'jm-biryu-cap')!
+        assert.equal(r.nodes['jm-biryu-cap']!.owner, foe)
+        for (const am of approachMoves(r, 'goguryeo', a, m)) {
+          if (am.ap === 'road' || am.ap === 'ridge' || am.hit === null || am.miss === null || am.seasons !== 1) continue
+          const march: Order = { kind: 'march', army: a.id, edge: m.edge.id, ambush: true, approach: am.ap, ration: 0 }
+          const b = advance(r, [march]).report.lines.find((l): l is Extract<ReportLine, { kind: 'battle' }> => l.kind === 'battle' && l.node === m.to)
+          if (b === undefined || b.p === undefined) continue
+          const [lo, hi] = b.ambush === 'caught' ? am.miss : am.hit
+          assert.ok(b.p >= lo - 0.08 && b.p <= hi + 0.08, `${am.ap} ${b.ambush}: 말 ${lo.toFixed(2)}~${hi.toFixed(2)} 실제 ${b.p.toFixed(2)}`)
+          const k = `${am.ap}/${b.ambush}`
+          seen[k] = (seen[k] ?? 0) + 1
+        }
+      }
+    }
+    assert.ok((seen['cliff/success'] ?? 0) > 0, `벼랑을 오른 싸움을 봐야 한다 ${JSON.stringify(seen)}`)
+    assert.ok(Object.entries(seen).some(([k, n]) => k.endsWith('/caught') && n > 0), `들킨 싸움을 봐야 한다 ${JSON.stringify(seen)}`)
+  })
+})
+
+describe('화면이 규칙의 셈을 다시 만들지 않는다 (검수 12-27)', () => {
+  const app = readFileSync(new URL('../../src/ui/realm/app.ts', import.meta.url), 'utf8')
+  it('일터를 높이는 달수는 works.workTurnsOf 하나로 말한다', () => {
+    // 고을 판은 5달, 마을 안은 3달이라 했고 정말은 3달이었다
+    assert.ok(!app.includes('workLvTurnsMul'))
+  })
+  it('달이 바뀌면 새 판을 먼저 놓고 이번 달 명령을 비운다', () => {
+    // 거꾸로 하면 갓 차지한 고을로 정찰꾼을 또 보낸다
+    const end = app.slice(app.indexOf('function endSeason('))
+    assert.ok(end.indexOf('realm = res.next') < end.indexOf('resetTurn()'))
   })
 })

@@ -185,7 +185,7 @@ import { chiefCastOf, hireVoicePath, voiceGate, voiceKind, voicePath, type Voice
 import { WINFX_CSS, WIN_BUZZ, buzz } from './winfx.ts'
 import { haptics } from '../haptics.ts'
 import { canFull, isFull, onDesktop, onFull, phoneWeb, quitGame, toggleFull } from '../shell.ts'
-import { draftRoom, draftWant } from './draftn.ts'
+import { draftRoom, draftWant, fitDrafts } from './draftn.ts'
 import { ENTER_LAYERS, ESC_LAYERS, isCovered, topHit } from './esctop.ts'
 import { loadTip, tipHtml, tipReadMs } from './loadtips.ts'
 import { worldMapReady } from './worldmap.ts'
@@ -1075,6 +1075,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   /** 이번 달에 다른 고을에도 일터를 시켰나 — 첫 일터만 한 달이라(workTurnsOf) 둘째부터는 제 달 수를 적는다 */
   const workElsewhere = (node: string): boolean => musters.some((o) => o.kind === 'work' && o.node !== node)
   let settles: Order[] = [] // 개척 — 나누기처럼 먼저 해 본 판에 든다 (그래야 남은 몫·곡식이 맞게 보인다)
+  let fitFor: readonly Order[] = settles // 징병 수를 마지막으로 맞춘 개척 명령들 (바뀌었을 때만 다시 맞춘다)
   const pick: Record<string, { edge: string; ambush: boolean; approach?: Approach; ration?: Ration; goal?: string; rally?: boolean; follow?: boolean; adviser?: string; force?: true } | undefined> = {}
   /** 먼 갈 곳을 거둔 군대 — 이번 계절 「머문다」를 눌렀다 (형 10-25 · goal.ts) */
   let goalStop: string[] = []
@@ -2885,7 +2886,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const lock = workBlocked(r, me(), id, w)
       const short = shortOf(c as Partial<Record<Good, number>>)
       const why = queuedHere !== undefined && !queued ? tr('work.oneAtATime') : lock ?? (short !== '' ? short : null)
-      h += `<div class="btns wkb"><button class="btn${queued ? ' on' : ''}" data-act="work" data-node="${id}" data-what="${w}"${queued || why === null ? '' : noBtn(why)}>${icon(d.icon, 'wki')}<b>${tr('work.toLv', { name: d.name, lv: lv + 1 })}</b>${unitsOpenedBy(w).filter((u) => unitNeedLv(u) === lv + 1).map((u) => icon(UNIT_ICON[u], 'wki')).join('')} ${costHtml(c)}${whenChip(turnsLabel(r, Math.max(1, Math.round(P.realm.workTurns * P.realm.workLvTurnsMul))))}<small class="mute"> ${tr('work.effect', { x: (Math.round((lvGain(lv + 1) / lvGain(lv)) * 10) / 10) })}</small></button></div>`
+      h += `<div class="btns wkb"><button class="btn${queued ? ' on' : ''}" data-act="work" data-node="${id}" data-what="${w}"${queued || why === null ? '' : noBtn(why)}>${icon(d.icon, 'wki')}<b>${tr('work.toLv', { name: d.name, lv: lv + 1 })}</b>${unitsOpenedBy(w).filter((u) => unitNeedLv(u) === lv + 1).map((u) => icon(UNIT_ICON[u], 'wki')).join('')} ${costHtml(c)}${whenChip(turnsLabel(r, workTurnsOf(r, me(), lv + 1, workElsewhere(id), id)))}<small class="mute"> ${tr('work.effect', { x: (Math.round((lvGain(lv + 1) / lvGain(lv)) * 10) / 10) })}</small></button></div>`
     }
     if (going !== undefined && lvOf(n, going.what) === 0) h += `<div class="wkc">${icon(WORKS[going.what].icon, 'wki')}${tr('work.building', { name: WORKS[going.what].name, when: turnsLabel(r, Math.max(1, going.done - r.season + 1)) })}</div>`
     if (opts.length === 0) return h
@@ -9847,9 +9848,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       return
     }
     tp?.finish() // 앞 달 연출이 아직 돌고 있으면 끝 상태로 (보통은 누름이 먼저 끝낸다)
+    realm = res.next // 먼저 새 달로 바꾼다: 옛 판을 보고 정하면 이번에 차지한 고을로 정찰꾼을 또 보냈다 (검수 12-27)
     resetTurn()
     sheet = null
-    realm = res.next
     noteRaidIntro(prev, res.next, res.report.lines)
     if (raidIntroOpen(res.next)) noteSpiritArrival(res.next, openSpiritStages())
     noteJinwiTale(prev, res.next)
@@ -12052,6 +12053,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'scout-ask-no': scoutAsk = null; break
       case 'scout-keep': { const n = d['node']!; if (scoutKeep.includes(n)) setKeep(scoutKeep.filter((x) => x !== n)); else if (realm !== null && !scouts.includes(n)) toggleScout(realm, n); else setKeep([...scoutKeep, n]); break }
       default: return
+    }
+    // 개척단 · 백성 배치가 고을의 집을 줄였으면 적어 둔 징병도 새 한도로 줄인다 (draftn.fitDrafts)
+    if (settles !== fitFor) {
+      fitFor = settles
+      if (realm !== null && musters.some((o) => o.kind === 'draft')) musters = fitDrafts(plan(), me(), musters)
     }
     paint()
   })
