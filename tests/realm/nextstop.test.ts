@@ -8,7 +8,7 @@ import { graceOf } from '../../src/realm/grace.ts'
 import { isSeasonStart, perSeason } from '../../src/realm/calendar.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { foodMonths } from '../../src/realm/economy.ts'
-import { ourFight, stopOf, type Stop } from '../../src/realm/nextstop.ts'
+import { granaryMonths, ourFight, stopOf, type Stop } from '../../src/realm/nextstop.ts'
 import { partyEta, partyMoves, partyRoute, partiesOf, stepParties } from '../../src/realm/parties.ts'
 import { advance } from '../../src/realm/season.ts'
 import { ko } from '../../src/i18n/ko.ts'
@@ -99,7 +99,12 @@ describe('다음 일까지 — 어느 달에 멈추나', () => {
     const r = startRegion('jumong', 21, 'goguryeo')
     const stop: Stop = { why: 'food', node: 'jm-eomri' }
     assert.match(skipNoteOf(r, 3, stop), /엄리.*군량이 떨어졌습니다/)
-    assert.match(skipNoteOf(r, 3, { why: 'food' }), /군량이 모자랍니다/)
+    // 곳간이 까닭이면 몇 달치 남았는지 숫자로 — 곡식이 는 달에 「모자랍니다」만 뜨면 까닭을 모른다 (12-27)
+    const eat = granaryMonths(r, 'goguryeo')
+    assert.ok(eat >= 1 && Number.isFinite(eat))
+    assert.ok(skipNoteOf(r, 3, { why: 'food' }).includes(`곳간 곡식이 ${eat}달치 남았습니다`))
+    r.stock['goguryeo']!.grain = 0
+    assert.match(skipNoteOf(r, 3, { why: 'food' }), /한 달치도 안 남았습니다/)
     try {
       setLang('en')
       assert.match(skipNoteOf(r, 3, stop), /near .+ is out of rations/)
@@ -177,6 +182,15 @@ describe('개척단: 처음 막힌 달과 마을이 선 달에 멈춘다 (비평
     assert.equal(stopOf(r, next, lines, me, () => false, 0), null)
     const foe = Object.keys(r.factions).find((f) => f !== me)!
     assert.equal(stopOf(r, next, [{ kind: 'partyWait', faction: foe, party: 'x', from: cap, to: cap, why: 'winterPass', n: 30 }], me, () => false, 0), null)
+  })
+
+  // 12-27: 남이 우리 소문을 들은 달에 「새 소식이 있습니다」로 멈추고는 보고에 보여 줄 줄이 없었다
+  it('소식으로 멈추면 보고에 그 소식이 있다 — 남이 우리를 알게 된 달은 지나치고, 우리가 남을 알게 된 달은 멈춘다', () => {
+    const r = startRegion('yeongnam', 3, me), foe = Object.keys(r.factions).find((f) => f !== me)!
+    const next = { ...structuredClone(r), card: null, asks: [], outcome: null }
+    const heard = (faction: string, nation: string): ReportLine => ({ kind: 'discover', faction, nation, how: 'rumor' })
+    assert.equal(stopOf(r, next, [heard(foe, me)], me, () => false, 0), null)
+    assert.deepEqual(stopOf(r, next, [heard(me, foe)], me, () => false, 0), { why: 'news' })
   })
 })
 

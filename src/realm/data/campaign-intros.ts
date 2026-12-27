@@ -51,7 +51,7 @@ const INTRO: Partial<Record<RegionId, CampaignIntro>> = {
     scenes: [
       [line('부여 왕자들의 추격을 피해 강을 건넜소. 여기 졸본에 고구려를 세울 생각이오.', 'Buyeo’s riders pursued us here. Our banner will stand at Jolbon.'), line('나는 이웃 비류국의 왕 송양이오. 새 나라를 세우겠다니, 먼저 나와 활쏘기를 겨뤄 보시오.', 'Biryu already flies its banner on this river. If you call yourself a king, draw your bow.')],
       [line('겨뤄 봅시다. 그 뒤엔 두 나라가 서로 도울 수 있을지 이야기합시다.', 'Let us shoot. Afterward, we will talk about whether our countries can stand together.'), line('솜씨를 보이면 사신도 만나겠소. 군대를 보내면 협상은 끝이오.', 'Show me your skill and I will hear your envoy. Draw a sword on Biryu and the talks are over.')],
-      [line('송양과 활을 겨루는 게 첫 일이오. 그 뒤 비류와 동맹을 맺거나 조공을 받겠소.', 'First comes Songyang’s challenge. Bring Biryu to our side through an alliance or tribute.'), line('행인국과 북옥저로 군사를 보낼 때는 흘골에서 국내 들로 가시오. 개마가 그 길목이오.', 'When the army marches, go from Heulgol to Gungnae Field. The road through Gaema leads to the capitals of Haengin and Northern Okjeo.')],
+      [line('송양과 활을 겨루는 게 첫 일이오. 그 뒤 비류와 동맹을 맺거나 조공을 받겠소.', 'First comes Songyang’s challenge. Bring Biryu to our side through an alliance or tribute.'), line('행인국과 북옥저로 군사를 보낼 때는 흘골에서 국내 들로 가시오. 개마가 그 길목이오.', 'When the army marches, go from Heulgol to Gungnae Field. The road through Gaema leads to the capitals of Haengin and North Okjeo.')],
     ],
   },
   gujibong: {

@@ -177,7 +177,7 @@ export const HIRE_LINE_EN: Readonly<Record<string, string>> = {
   'sr-danbi': 'This bow guarded the well at Najeong. Now it will guard this nation.',
   'sr-yangsan-1': "I know the Alcheon waterways like a river bird. I'll guide the ship well!",
   'sr-goya-1': "Even the wind on Myeonghwalsan swerves around my arrows. I'll be an arrow worth having.",
-  'sr-jinji-1': "Even the tigers of Tohamsan backed off at the sight of my spear. I'll clear the foes ahead.",
+  'sr-jinji-1': "Even the tigers of Mount Toham backed off at the sight of my spear. I'll clear the foes ahead.",
   // 떠돌이
   'wander-01': "Life has taught me a well-fed house quarrels less. I'll set down my salt sacks and sow seed in this land.", // 다솜 · 원숙한 소금 장수
   'wander-02': "Ha! Everyone who looked down on my flower name came to regret it. Pay up and I'll put one between your enemy's eyes!", // 매화 · 쾌활한 셈꾼 궁수

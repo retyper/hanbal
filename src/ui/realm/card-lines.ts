@@ -228,11 +228,42 @@ export function quarrelBeats(r: Realm, c: Card, a: Hero, b: Hero): string[] {
   return out
 }
 
+/** 두 장수가 함께 나오는 카드 — 그림이 사내 둘 · 남녀 · 여인 둘로 나뉜다 (12-27: 의자매가 맺어지는데 그림은 사내 둘이었다) */
+export const PAIR_CARDS: ReadonlySet<string> = new Set(['quarrel', 'sworn', 'rival', 'mentor', 'feudMend'])
+/** 한 사람이 앞에 서거나 가르치는 그림 — 뒤집어도 누가 앞인지는 안 바뀌니, a 가 여인인 -wm 이 따로 있다 */
+const LED: ReadonlySet<string> = new Set(['event-rivals', 'event-master-pupil'])
+
 /** 그림 — 사내 둘은 기본, 남녀는 -mw(사내가 왼쪽 · a 가 여인이면 좌우를 뒤집는다), 여인 둘은 -ww */
-export function quarrelArt(base: string, a: Hero, b: Hero): { art: string; flip: boolean } {
+export function pairArt(base: string, a: Hero, b: Hero): { art: string; flip: boolean } {
   if (a.look === 'g' && b.look === 'g') return { art: base, flip: false }
   if (a.look === 'w' && b.look === 'w') return { art: `${base}-ww`, flip: false }
+  if (LED.has(base)) return { art: `${base}-${a.look === 'w' ? 'wm' : 'mw'}`, flip: false }
   return { art: `${base}-mw`, flip: a.look === 'w' }
+}
+
+/**
+ * 한 사람이 크게 나오는 그림 — 그 사람의 성별에 맞는 판 (12-27: 여장수를 사로잡았는데 묶인 사내가, 남장수가 돌아왔는데 뛰어내리는 여인이 보였다).
+ * 맨이름 그림이 어느 쪽인지는 그림마다 다르니 따로 있는 판만 적는다
+ */
+const HERO_ART: Readonly<Record<string, { readonly g?: string; readonly w?: string }>> = {
+  'event-wanderer-arrives': { g: '-g' }, 'event-expedition-return': { g: '-g' }, 'event-court-priest': { g: '-g' },
+  'event-capture': { w: '-w' }, 'event-captured-ours': { w: '-w' }, 'event-captive-persuade': { w: '-w' }, 'event-war-song': { w: '-w' },
+  'event-hometown-folk': { w: '-w' }, 'event-packed-saddle': { w: '-w' }, 'event-ritual-drums': { w: '-w' }, 'event-sodo-return': { w: '-w' },
+  'event-court-chancellor': { w: '-w' }, 'event-court-general': { w: '-w' },
+}
+export const heroArt = (base: string, h: Hero | undefined): string => base + (h === undefined ? '' : HERO_ART[base]?.[h.look] ?? '')
+/** 사로잡은 장면 — 맨이름 그림에는 여인 군장이 앉아 있다. 우리 군장이 사내면 군장이 등을 돌린 판(-g) */
+export const captureArt = (cap: Hero, ruler: Hero | undefined): string => cap.look === 'g' && ruler?.look === 'g' ? 'event-capture-g' : heroArt('event-capture', cap)
+
+/** {a} 가 그림에 크게 나오는 카드 · {b} 가 나오는 카드 · 찾아온 이가 나오는 카드 */
+const SOLO_A: ReadonlySet<string> = new Set(['gogak', 'homenews', 'song'])
+const SOLO_B: ReadonlySet<string> = new Set(['feudPack'])
+const SOLO_GUEST: ReadonlySet<string> = new Set(['exile', 'sodoThanks'])
+/** 사건 카드의 그림 — 나오는 사람들의 성별에 맞춘다. flip 은 좌우를 뒤집어 a 를 왼쪽에 둘 때 */
+export function cardArt(kind: string, base: string, a: Hero | undefined, b: Hero | undefined, guest?: Hero): { art: string; flip: boolean } {
+  if (PAIR_CARDS.has(kind)) return a !== undefined && b !== undefined ? pairArt(base, a, b) : { art: base, flip: false }
+  if (kind === 'romance') return { art: base, flip: a !== undefined && romanceFlip(a) }
+  return { art: heroArt(base, SOLO_A.has(kind) ? a : SOLO_B.has(kind) ? b : SOLO_GUEST.has(kind) ? guest : undefined), flip: false }
 }
 
 // ── 쫓겨 온 사람 — 받기 전에 누구인지 · 왜 쫓겨났나 · 어떤 사람인지 ─────────
@@ -301,9 +332,6 @@ export function exileBeats(r: Realm, c: Card, g: Hero): string[] {
     '군장의 말 한마디에 이 사람의 앞날이 걸렸다.',
   ]
 }
-
-/** 쫓겨 온 사람 그림 — 여인이 문 앞에 선 그림이 기본, 사내면 -g */
-export const exileArt = (base: string, g: Hero): string => (g.look === 'g' ? `${base}-g` : base)
 
 // ── 소도의 도망자 — 어느 나라에서 무슨 죄를 짓고 왔나 (그 나라가 내놓으라 한다) ─────
 

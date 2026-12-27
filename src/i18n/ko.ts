@@ -170,7 +170,7 @@ export const ko = {
   'skip.end': '판이 끝났습니다', 'skip.card': '정할 일이 생겼습니다', 'skip.ask': '사신이 왔습니다', 'skip.hire': '새 인재가 왔습니다',
   'skip.fight': '다음 달 {place}에서 싸움이 납니다', 'skip.threat': '적이 {place|을/를} 노립니다', 'skip.war': '전쟁이 났습니다', 'skip.land': '{place}의 주인이 바뀌었습니다',
   'skip.village': '{place}에 새 마을이 섰습니다', 'skip.stuck': '개척단이 {place|으로/로} 떠나지 못합니다',
-  'skip.captive': '포로가 달라졌습니다', 'skip.food': '군량이 모자랍니다', 'skip.foodAt': '{place} 쪽 군대의 군량이 떨어졌습니다', 'skip.done': '{place}에 짓던 것이 다 됐습니다', 'skip.doneAny': '짓던 것이 다 됐습니다',
+  'skip.captive': '포로가 달라졌습니다', 'skip.food': '곳간 곡식이 {n}달치 남았습니다', 'skip.food0': '곳간 곡식이 한 달치도 안 남았습니다', 'skip.foodAt': '{place} 쪽 군대의 군량이 떨어졌습니다', 'skip.done': '{place}에 짓던 것이 다 됐습니다', 'skip.doneAny': '짓던 것이 다 됐습니다',
   'skip.arrive': '군대가 {place}에 닿았습니다', 'skip.back': '장수가 돌아왔습니다', 'skip.draft': '징병이 끝났습니다', 'skip.news': '새 소식이 있습니다',
   'skip.season': '철이 바뀌었습니다', 'skip.tap': '멈췄습니다',
   'next.win': '승리',
@@ -183,7 +183,7 @@ export const ko = {
   // 깃발 줄
   'legend.ally': '동맹',
   'legend.war': '{name|과/와} 싸우는 중',
-  'legend.envoys': '사신 {n}',
+  'legend.contest': '활 겨루기', 'legend.envoys': '사신 {n}',
   // 할 일 띠
   'todo.market': '떠돌이 상단 · {place} · {turns}',
   'todo.wish': '주문 ✦',
@@ -2430,7 +2430,7 @@ export const ko = {
   'sn.settle': '{node}에 새 마을이 섰다',
   'sn.partyLost': '{node}에서 개척민 {n}호가 흩어졌다',
   'sn.ford': '장마에 나루가 막혔다',
-  'sn.build': '{node}에 {what|이/가} 섰다',
+  'sn.build': '{node}에 {what|이/가} 섰다', 'sn.moat': '{node}의 해자를 다 팠다',
   'sn.rumor': '{f}에서 첩보가 왔다',
   'sn.bow': '자객의 활이 {tier|이/가} 됐다',
   'sn.joint': '{f|과/와} 함께 쳤다',

@@ -5,7 +5,7 @@
 import { t } from '../../i18n/index.ts'
 import { rn } from '../../i18n/roman.ts'
 import { monthly } from '../../realm/calendar.ts'
-import type { Stop } from '../../realm/nextstop.ts'
+import { granaryMonths, type Stop } from '../../realm/nextstop.ts'
 import type { Realm, Report, ReportLine } from '../../realm/types.ts'
 
 export interface SkipRun<D, B> {
@@ -27,8 +27,9 @@ export const skipHtml = (r: Realm): string =>
 /** 멈춘 까닭 한 줄 */
 export function skipNoteOf(r: Realm, months: number, s: Stop): string {
   const place = s.node !== undefined ? rn(r.nodes[s.node]?.name ?? '') : ''
-  const key = s.why === 'done' && place === '' ? 'doneAny' : s.why === 'food' && place !== '' ? 'foodAt' : s.why
-  return `${t('skip.months', { n: months })} · ${t(`skip.${key}` as 'skip.end', { place })}`
+  const left = s.why === 'food' && place === '' ? granaryMonths(r, r.player) : 0
+  const key = s.why === 'done' && place === '' ? 'doneAny' : s.why === 'food' && place !== '' ? 'foodAt' : s.why === 'food' && left < 1 ? 'food0' : s.why
+  return `${t('skip.months', { n: months })} · ${t(`skip.${key}` as 'skip.end', { place, n: left })}`
 }
 
 /** 넘어가는 달 팻말 — 화면 아무 데나 누르면 멈춘다 */

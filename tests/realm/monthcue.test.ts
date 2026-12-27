@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import type { ReportLine } from '../../src/realm/types.ts'
 import { lineGoods, lineIcon, relTurn } from '../../src/ui/realm/lineicon.ts'
 import { monthCue } from '../../src/ui/realm/monthcue.ts'
-import { SCENE_SOUND } from '../../src/ui/realm/sound.ts'
+import { sceneSound } from '../../src/ui/realm/sound.ts'
 
 const rel = (state: 'war' | 'ally' | 'truce' | 'neutral', why?: string, by?: string): Extract<ReportLine, { kind: 'relation' }> =>
   ({ kind: 'relation', a: 'us', b: 'x', state, ...(why !== undefined ? { why } : {}), ...(by !== undefined ? { by } : {}) }) as Extract<ReportLine, { kind: 'relation' }>
@@ -62,9 +62,9 @@ test('한 달에 소리 하나 — 굶주림이 가장 먼저, 좋은 소식은 
 test('소식판 머리 그림마다 소리가 있다 (sceneOf 가 고르는 것 전부)', () => {
   const src = readFileSync('src/ui/realm/app.ts', 'utf8')
   const body = src.slice(src.indexOf('  function sceneOf('), src.indexOf('  function drillStrip('))
-  const used = new Set([...body.matchAll(/ev: '(event-[\w-]+)'/g)].map((m) => m[1]!))
+  const used = new Set([...body.matchAll(/'(event-[\w-]+)'/g)].map((m) => m[1]!))
   assert.ok(used.size > 15)
-  const mute = [...used].filter((x) => SCENE_SOUND[x] === undefined)
+  const mute = [...used].filter((x) => sceneSound(x) === undefined)
   assert.deepEqual(mute, [], `소리 없는 장면: ${mute.join(' ')}`)
   for (const x of used) assert.ok(existsSync(`public/realm/event/${x}.jpg`), `그림 없음 ${x}`)
 })

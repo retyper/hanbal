@@ -6,7 +6,7 @@ export const WOO_TUTORIAL_EN: Readonly<Record<string, WooBundle>> = {
     "held": {
       "open": {
         "pride": "My body may be locked in this cell, but you cannot lock away eyes that hold the new land of Wirye.",
-        "long": "The mists must be rising on the Hangang River by now. Every night I see the people who broke the first ground with me.",
+        "long": "The mists must be rising on the Han River by now. Every night I see the people who broke the first ground with me.",
         "hurt": "I strove to hold off Maekguk in the north and widen our ground in the south, but my nation's roots were still shallow, and so it came to this.",
         "greed": "We never even reaped the first harvest from our new fields. I worry that those who followed me are going hungry.",
         "fear": "I fear a young dream, barely begun, will be broken for nothing behind these cold bars."
@@ -33,7 +33,7 @@ export const WOO_TUTORIAL_EN: Readonly<Record<string, WooBundle>> = {
       ],
       "againMiss": [
         "However you dress your words, my answer is the same. You would do well to spare yourself the trouble.",
-        "My resolve is as firm as the rocks along the Hangang River. Waste no more time with the same words."
+        "My resolve is as firm as the rocks along the Han River. Waste no more time with the same words."
       ],
       "rage": {
         "insult": "So you take me for a petty soul who craves riches and trembles at a blade! Leave my sight at once!",

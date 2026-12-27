@@ -762,7 +762,7 @@ export const WOO_WORLD_EN: Readonly<Record<string, WooBundle>> = {
       },
       "miss": {
         "soothe": "Honeyed words are as bland as soup without salt. You cannot buy my heart with empty talk.",
-        "cause": "The sea roads of Dongokjeo are my life's work. I have no wish to go squat at someone else's stall.",
+        "cause": "The sea roads of East Okjeo are my life's work. I have no wish to go squat at someone else's stall.",
         "gain": "My stores are piled mountain-high with salt and dried fish. Do not try to haggle with me over a few handfuls of grain.",
         "fear": "I am a sailor who has weathered hundreds of storms. Do you think waving a blade will startle me into handing over my bundle?",
         "bond": "In trade, yesterday's partner is today's stranger. Do not try to cut my price with ties gone out of season."

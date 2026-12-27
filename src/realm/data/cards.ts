@@ -684,13 +684,13 @@ const REFUGEES_WAR: Pick<CardInfo, 'line' | 'beats'> = {
 }
 
 /**
- * 의형제의 잔: 맹세한 두 장수가 남자 둘이 아닐 때 — ww 여자 둘 · mw 남녀. 부르는 말과 그림이 갈린다 (남자 둘은 CARDS.sworn 그대로)
- * 남녀는 돌 위의 잔을 두고 손을 맞잡은 그림이 이미 있다 · 여자 둘은 전용 그림이 없어 사람이 안 나오는 큰 잔치 그림을 쓴다
+ * 의형제의 잔: 맹세한 두 장수가 남자 둘이 아닐 때 — ww 여자 둘 · mw 남녀. 부르는 말이 갈린다 (남자 둘은 CARDS.sworn 그대로)
+ * 그림은 화면이 두 사람의 성별로 고른다 (card-lines.pairArt)
  */
 export type SwornPair = 'ww' | 'mw'
-export const SWORN_PAIR: Readonly<Record<SwornPair, Pick<CardInfo, 'name' | 'line' | 'art'>>> = {
-  ww: { name: '의자매의 잔', line: '{a} · {b} 두 장수가 의자매를 맺겠다고 한다.', art: 'event-great-feast' },
-  mw: { name: '의남매의 잔', line: '{a} · {b} 두 장수가 의남매를 맺겠다고 한다.', art: 'event-alliance-oath' },
+export const SWORN_PAIR: Readonly<Record<SwornPair, Pick<CardInfo, 'name' | 'line'>>> = {
+  ww: { name: '의자매의 잔', line: '{a} · {b} 두 장수가 의자매를 맺겠다고 한다.' },
+  mw: { name: '의남매의 잔', line: '{a} · {b} 두 장수가 의남매를 맺겠다고 한다.' },
 }
 
 type CardSpec = {

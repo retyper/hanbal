@@ -71,7 +71,7 @@ export function nearGoals(r: Realm, take = 2): Array<{ readonly node: string; re
 function nearHtml(r: Realm, esc: (s: string) => string): string {
   const near = nearGoals(r)
   if (near.length === 0) return ''
-  return `<div class="gnear" title="${t('gb.near')}"><img src="${GOAL_ICON}" alt="${t('gb.near')}">${near.map((x) => `<button class="gnr" data-act="goal-at" data-to="${x.node}">${esc(rn(r.nodes[x.node]!.name))} <small>${t('gb.steps', { n: x.steps })}</small></button>`).join('')}</div>`
+  return `<div class="gnear" title="${t('gb.near')}"><img src="${GOAL_ICON}" alt="${t('gb.near')}">${near.map((x) => `<button class="gnr" data-act="goal-at" data-to="${x.node}">${esc(rn(r.nodes[x.node]!.name).replace(/ Capital$/, ''))} <small>${t('gb.steps', { n: x.steps })}</small></button>`).join('')}</div>`
 }
 
 /**
@@ -85,7 +85,10 @@ export function goalBandHtml(r: Realm, esc: (s: string) => string, folded = fals
   const done = r.outcome?.kind === 'win'
   const states = sc.win.map((g) => done || goalState({ ...r, scenario: sc }, g).done)
   const marks = states.map((ok) => (ok ? '◆' : '◇')).join('')
-  let h = `<button class="gbh" data-act="goal-fold" aria-expanded="${folded ? 'false' : 'true'}"><small>${chapterTag(ch.n)}</small><b>${esc(ch.name)}</b><span class="gmk">${folded ? marks : ''}</span><i class="gfold">${folded ? '▸' : '▾'}</i></button>`
+  // 낮은 폰 화면에서는 남은 계절을 머리에 — 한 줄을 아껴 왼쪽 아래 단추를 안 덮는다 (12-27). 넓은 화면은 아래 줄 그대로
+  const left = done ? null : seasonsLeft({ ...r, scenario: sc })
+  const clock = left === null ? '' : `<small class="gbt${left <= 2 ? ' warn' : ''}" aria-label="${esc(t('goal.left', { n: left }))}">⏳ ${left}</small>`
+  let h = `<button class="gbh" data-act="goal-fold" aria-expanded="${folded ? 'false' : 'true'}"><small>${chapterTag(ch.n)}</small><b>${esc(ch.name)}</b><span class="gmk">${folded ? marks : ''}</span>${clock}<i class="gfold">${folded ? '▸' : '▾'}</i></button>`
   // 접어도 가까운 자리 둘은 남는다 — 다음에 어디로 갈지는 늘 보인다
   const raid = r.malgalRaid
   const warning = raid == null ? ''
@@ -135,7 +138,7 @@ export function goalRowsHtml(r: Realm, esc: (s: string) => string): string {
   if (sc.id === 'daemusin' && !done) h += `<div class="gbr gleft warn" data-tip="${t('gb.daemuTip')}"><span class="gck">≋</span><span>${t('gb.daemuTxt')}</span></div>`
   if (sc.id === 'jumong' && !done && seasonIdx(r) < P.realm.pursuitSeasons) h += `<div class="gbr gleft warn" data-tip="${t('gb.jumongTip')}"><span class="gck">⚠</span><span>${t('gb.jumongTxt', { n: P.realm.pursuitSeasons - seasonIdx(r) })}</span></div>`
   const left = seasonsLeft({ ...r, scenario: sc })
-  if (left !== null && !done) h += `<div class="gbr gleft${left <= 2 ? ' warn' : ''}"><span class="gck">⏳</span><span>${t('goal.left', { n: left })}</span></div>`
+  if (left !== null && !done) h += `<div class="gbr gleft gtime${left <= 2 ? ' warn' : ''}"><span class="gck">⏳</span><span>${t('goal.left', { n: left })}</span></div>`
   return h
 }
 
@@ -170,10 +173,20 @@ export const GOAL_CSS = `
 .ap :is(.goalb, .chapg) .gbar > i { display: block; height: 100%; background: linear-gradient(90deg, #8a6a3a, #e8c070); }
 .ap .goalb .gnear { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 5px 0 2px; }
 .ap .goalb .gnear > img { width: 20px; height: 15px; object-fit: contain; }
-.ap .goalb .gnr { padding: 4px 5px; white-space: nowrap; border: 1px solid #8a7347; border-radius: 6px; background: #1b1410cc; color: #f3e6c8; font: inherit; font-size: 11.5px; cursor: var(--cur-ptr, pointer); }
+.ap .goalb .gnr { min-height: 30px; min-width: 76px; padding: 4px 5px; white-space: nowrap; border: 1px solid #8a7347; border-radius: 6px; background: #1b1410cc; color: #f3e6c8; font: inherit; font-size: 11.5px; cursor: var(--cur-ptr, pointer); }
 .ap .goalb .gnr small { color: #e8c070; font-size: 11px; } .ap .goalb .gnr:active { background: #3a2a16; }
 .ap .goalb .gfstep { display: block; width: 100%; box-sizing: border-box; min-height: 36px; margin: 4px 0 2px; padding: 5px 7px; border: 1px solid #e0b860; border-radius: 6px; background: #2a1f10; color: #ffe6b0; font: inherit; font-size: 12.5px; line-height: 1.3; text-align: left; }
 .ap .goalb .gfstep b { color: #f3d48a; } .ap .goalb button.gfstep { cursor: var(--cur-ptr, pointer); } .ap .goalb button.gfstep:active { background: #3a2a16; }
 .ap .goalb div.gfstep { border-color: #6a5236; }
 .ap.choosing .goalb { display: none; }
+.ap .goalb .gbh .gbt { display: none; white-space: nowrap; }
+/* 낮은 폰 화면: 띠가 길어 왼쪽 아래 단추를 덮었다 — 남은 계절은 머리로, 겨루기 청은 위 띠의 단추로 (12-27) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .ap .goalb .gbh .gbt { display: inline; margin-left: auto; color: #e8dcc0; letter-spacing: 0; } .ap .goalb .gbh .gbt.warn { color: #f0a080; } .ap .goalb .gbh .gbt + .gfold { margin-left: 4px; }
+  .ap .goalb .gbr.gtime, .ap .goalb .gcontest.done, .ap:has(.legend .ctp) .goalb .gcontest { display: none; }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  .ap:not(.choosing) .goalb { margin-top: -5px; } .ap .goalb .gnear { margin: 2px 0 1px; } .ap .goalb .gfstep { min-height: 33px; margin: 2px 0 0; padding: 4px 7px; }
+}
+@media (orientation: landscape) and (max-height: 368px) { .ap .goalb .gbr.gleft.warn { display: none; } }
 `

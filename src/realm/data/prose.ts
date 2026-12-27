@@ -943,6 +943,8 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       return line.faction === viewer ? `${node(line.node)}에 횃불을 늘리고 망을 세웠다.` : null
     case 'build':
       if (line.faction !== viewer) return null
+      // 해자는 서는 것이 아니라 파는 것이다 (12-27)
+      if (line.what === 'moat') return line.done ? `${node(line.node)}의 해자를 다 팠다.` : `${node(line.node)}에 해자를 파기 시작했다. ${monthly(after) ? '석 달 뒤에' : '이 계절이 끝나면'} 다 판다.`
       return line.done
         ? `${node(line.node)}에 ${josa(BUILD_NAME[line.what], "이", "가")} 섰다.`
         : `${node(line.node)}에 ${josa(BUILD_NAME[line.what], '을', '를')} 짓기 시작했다. ${monthly(after) ? '석 달 뒤에' : '이 계절이 끝나면'} 선다.`

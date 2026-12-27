@@ -6,7 +6,7 @@ export const WOO_MAHAN_EN: Readonly<Record<string, WooBundle>> = {
     "held": {
       "open": {
         "pride": "My flame-gold crown is caked in dust, but my resolve to found a new nation south of the river has not dimmed in the least.",
-        "long": "I can still see the sweat of the people raising the earthen walls of Wiryeseong. Every night the sound of the Hangang River beats at my ears.",
+        "long": "I can still see the sweat of the people raising the earthen walls of Wiryeseong. Every night the sound of the Han River beats at my ears.",
         "hurt": "I left my brother and barely carved out a home, yet between the shadow of Mokji and the blades of Maek I never had a moment to breathe.",
         "greed": "The seeds sown in the new land have not yet ripened. What I fear most is that those who followed me will go hungry.",
         "fear": "If I fade away in this dark cell before my kingship is even made, what will later ages write of me?"
@@ -154,7 +154,7 @@ export const WOO_MAHAN_EN: Readonly<Record<string, WooBundle>> = {
     "held": {
       "open": {
         "pride": "Hmm… I am beaten, yet you will not take the cap from a scholar who served in Wirye's pay.",
-        "long": "It must be the season when mist rises off the Hangang River. I keep seeing the lamp in my room where I unrolled my bamboo scrolls.",
+        "long": "It must be the season when mist rises off the Han River. I keep seeing the lamp in my room where I unrolled my bamboo scrolls.",
         "hurt": "I looked ten steps ahead and offered my plans, yet no one in Wirye will look after this one body of mine.",
         "greed": "My leather pouch has long been empty. A mind that makes schemes must first have a full belly, lest it wither.",
         "fear": "Cold frost settles in this cell. I must find a way to live before this body is broken under the blade."
@@ -228,7 +228,7 @@ export const WOO_MAHAN_EN: Readonly<Record<string, WooBundle>> = {
     "held": {
       "open": {
         "pride": "The quiver on my back is empty, but the fire in my eyes is not dead. Keep the ropes on if you like, but stand up straight and speak.",
-        "long": "I can see the waning moon between the bars. I miss mending the string of my Maek bow in the night wind by the Hangang River.",
+        "long": "I can see the waning moon between the bars. I miss mending the string of my Maek bow in the night wind by the Han River.",
         "hurt": "Night after night I kept the watchtower against enemies from the north, yet now that I spent my arrows and was taken, no soldier comes after me.",
         "greed": "The fingers that drew the bowstring are shaking with hunger. I need at least a lump of cold rice to get my strength back.",
         "fear": "I dreamed I died from an enemy arrow in the dark. Is there a way out of this deathtrap before my eyes close?"
@@ -302,7 +302,7 @@ export const WOO_MAHAN_EN: Readonly<Record<string, WooBundle>> = {
     "held": {
       "open": {
         "pride": "My red silk may be smeared with dust, but do not think the gold crown on my head has lost its shine.",
-        "long": "It is the season to sow the rich fields along the Hangang River. I worry who is tending the furrows I plowed.",
+        "long": "It is the season to sow the rich fields along the Han River. I worry who is tending the furrows I plowed.",
         "hurt": "I opened my granaries and fed the people to lay a nation's foundation, yet now that I am caught, Wirye sends not a single soldier to save me.",
         "greed": "Even in a cell I wonder what grain is fetching outside. With empty hands you cannot govern even a small village.",
         "fear": "My scrolls are full of plans for a nation yet to be built. I cannot end so emptily in a cold stone room like this."

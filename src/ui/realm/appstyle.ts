@@ -735,6 +735,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .askpill { margin-left: auto; flex: none; display: flex; align-items: center; gap: 2px; padding: 2px 10px 2px 4px; border-radius: 16px;
   border: 1px solid #e0bd78; background: linear-gradient(#a57a31, #7d5a22); color: #fff4dc; font: inherit; font-size: 13px; font-weight: 700;
   cursor: var(--cur-ptr, pointer); pointer-events: auto; animation: askpulse 1.6s ease-in-out 3; }
+.ap .askpill.ctp { display: none; gap: 4px; }
+@media (orientation: landscape) and (max-height: 520px) { .ap .legend .askpill.ctp { display: flex; } }
 @keyframes askpulse { 50% { box-shadow: 0 0 0 4px #e0bd7855; } }
 .ap .asks { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 6px 0 4px; }
 .ap .asks > div { padding: 6px 8px; border-radius: 10px; background: var(--card); display: flex; flex-direction: column; }
@@ -1267,6 +1269,8 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .modal .mcard.repw:not(.fulld):not(.end) { width: min(920px, 96vw); }
 .ap .repw .scene { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 0 12px 0 0; border-radius: 8px; background: #0006; overflow: hidden; } .ap .repw .scene img.ev { width: 34%; height: 76px; object-fit: cover; object-position: center 35%; border-radius: 0; flex: none; }
 .ap .repw .scene img.who { position: static; width: 60px; flex: none; } .ap .repw .scene .brag { margin: 0; font-size: 17px; }
+/* 그 달의 그림이 하나뿐이면 PC 에서는 크게 — 76px 띠로 자르면 사람의 머리가 잘렸다. 소식이 일곱 줄을 넘는 달은 그대로 (12-27) */
+@media (min-width: 900px) and (min-height: 640px) { .ap .repw:not(:has(.rtiles .rrow:nth-child(7))) .rmid:not(.two) .scene img.ev { width: 44%; height: 190px; object-position: center 30%; } .ap .repw:not(:has(.rtiles .rrow:nth-child(7))) .rmid:not(.two) .scene .brag { font-size: 21px; } }
 /* 머리 소식 — 무너진 나라 · 도읍 · 고을의 바뀜 (headline.ts · 얻었으면 금빛, 잃었으면 붉게) */
 .ap .repw .scene.rhead { background: linear-gradient(90deg, #3a2a12, #1f1710); border: 1px solid #c9a45a; } .ap .repw .scene.rhead.rhlost { background: linear-gradient(90deg, #3a1814, #1f1710); border-color: #a0503a; }
 .ap .repw .scene.rhead img.ev { height: 132px; } .ap .repw .scene.rhead .who { width: 84px; aspect-ratio: 1; flex: none; } .ap .repw .scene.rhead .brag { flex: 1; min-width: 0; }
@@ -1931,7 +1935,7 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) .legend .lg[data-land-fold-hidden='1'] { display: none !important; }
   .ap:not(.choosing) .legend .crownrow { flex: none; gap: 1px; padding: 1px 3px; margin-right: 0; }
   .ap:not(.choosing) .legend .crownrow img { width: 16px; height: 16px; }
-  .ap:not(.choosing) .legend .askpill { flex: none; min-width: 78px; justify-content: center; font-size: 12px !important; padding: 2px 4px; }
+  .ap:not(.choosing) .legend .askpill { flex: none; min-width: 78px !important; justify-content: center; font-size: 12px !important; padding: 2px 4px; }
   .ap:not(.choosing) .legend-more { flex: none; height: 24px; border: 1px solid #6a5236; border-radius: 12px; background: #1f1710; color: #e9e2d4; padding: 1px 6px; cursor: var(--cur-ptr, pointer); }
   .ap:not(.choosing) .legend[data-expanded='true'] { top: var(--toph); right: auto; width: min(420px, calc(100vw - var(--land-legend-left, 110px) - var(--rail) - env(safe-area-inset-right) - 8px)); height: auto; max-height: calc(100dvh - var(--toph) - 8px); padding: 6px; box-sizing: border-box; flex-wrap: wrap; overflow-y: auto; background: #1f1710f5; border: 1px solid #6a5236; border-radius: 8px; }
   .ap:not(.choosing) .legend[data-expanded='true'] .lg span { display: inline; }
@@ -1985,6 +1989,8 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) .legend { top: env(safe-area-inset-top); height: 36px; }
   .ap:not(.choosing) .legend .lg { overflow: visible; }
   .ap:not(.choosing) .legend .lg::after { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+  .ap:not(.choosing) .legend :is(.askpill, .legend-more) { position: relative; overflow: visible; min-width: 36px; }
+  .ap:not(.choosing) .legend :is(.askpill, .legend-more)::after { content: ''; position: absolute; left: 0; right: 0; top: -7px; bottom: -7px; }
   .ap:not(.choosing) .legend .lg .lgwin { border-radius: 0 0 0 12px; }
 }
 /* 1920x1080 PC 웹 — 위 띠·옆 탭·지도 단추가 1280 때 크기 그대로라 글이 작았다 (12-25). 폰·1280x720 은 이 규칙에 안 걸린다.

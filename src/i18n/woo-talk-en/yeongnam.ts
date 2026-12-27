@@ -6,7 +6,7 @@ export const WOO_YEONGNAM_EN: Readonly<Record<string, WooBundle>> = {
     "held": {
       "open": {
         "pride": "I wore the antlered gold crown and held the six villages of Saro together. A cell may hold my body, but not a king's dignity.",
-        "long": "I miss the sea wind of Gampo and the pine scent of Tohamsan. I can still see the days I laughed and shared rice cakes with my people.",
+        "long": "I miss the sea wind of Gampo and the pine scent of Mount Toham. I can still see the days I laughed and shared rice cakes with my people.",
         "hurt": "I quarreled with every neighbor and ended up caged here, and the ministers of Saro, it seems, are still holding council.",
         "greed": "I who once split the rice cake by my tooth marks cannot get a spoonful of cold rice. With an empty belly, even laughing fails me.",
         "fear": "If I perish here, who will care for the people of Saro? Their weeping frightens me more than any clash of swords."
@@ -22,7 +22,7 @@ export const WOO_YEONGNAM_EN: Readonly<Record<string, WooBundle>> = {
       },
       "miss": {
         "soothe": "Sweet words, but I can see what lies beneath. Only one who has shared rice cakes knows true kindness.",
-        "cause": "The fortress on Tohamsan still stands. A king cannot abandon his realm before it falls.",
+        "cause": "The fortress on Mount Toham still stands. A king cannot abandon his realm before it falls.",
         "gain": "I will not trade my nation and my loyalty for a few sacks of grain. My people's pride comes before the rice in my mouth.",
         "fear": "A blade can cut a rice cake, but never a man's heart. Threats will not win me.",
         "bond": "Do not cloud the greater cause with old ties. I will not forsake my people for private affection."
@@ -228,7 +228,7 @@ export const WOO_YEONGNAM_EN: Readonly<Record<string, WooBundle>> = {
     "held": {
       "open": {
         "pride": "Will one more scar on my face dim my eyes? The old tiger of Sabeol does not whimper even in a cage.",
-        "long": "Thin ice must be forming on the upper Nakdonggang by now. I wonder if my horses are getting even the dry grass by the river.",
+        "long": "Thin ice must be forming on the upper Nakdong by now. I wonder if my horses are getting even the dry grass by the river.",
         "hurt": "Far from the southern nations, we had no one to lean on, and in the end even the commanders in my fortress just watched from across the river.",
         "greed": "This iron armor feels so heavy only because I am starving. The rations of the soldiers left in the fortress must be gone too.",
         "fear": "My great axe taken, my bare hands bound. I feel like a boatman who has lost his oar in midstream."
@@ -255,7 +255,7 @@ export const WOO_YEONGNAM_EN: Readonly<Record<string, WooBundle>> = {
       ],
       "againMiss": [
         "Row a hundred times in the same spot, and does the boat climb the mountain? Hold your tongue.",
-        "Words once spoken are not taken back. If you mean to coax me, try turning the Nakdonggang upstream instead."
+        "Words once spoken are not taken back. If you mean to coax me, try turning the Nakdong upstream instead."
       ],
       "rage": {
         "insult": "You would put a dog's leash on this old commander's neck! Bound as I am, my glare will cut your throat!",

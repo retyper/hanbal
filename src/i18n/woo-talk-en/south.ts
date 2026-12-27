@@ -5,8 +5,8 @@ export const WOO_SOUTH_EN: Readonly<Record<string, WooBundle>> = {
   "baekje-ruler": {
     "held": {
       "open": {
-        "pride": "I am the Sinji who ruled Wiryeseong on the Hangang River. My body is bound, but do you think I have lost the dignity of my gold-flowered cap?",
-        "long": "I can still see the broad Hangang River from the towers of Wiryeseong. I miss even the state affairs I wrote on bamboo scrolls.",
+        "pride": "I am the Sinji who ruled Wiryeseong on the Han River. My body is bound, but do you think I have lost the dignity of my gold-flowered cap?",
+        "long": "I can still see the broad Han River from the towers of Wiryeseong. I miss even the state affairs I wrote on bamboo scrolls.",
         "hurt": "This young nation was raised with great effort, between foes beyond the Bukhangang and the watchful eyes of Mahan. I fear my absence leaves a gap in the walls.",
         "greed": "If the people and soldiers in the walls go hungry, even the highest wall crumbles like sand. What has become of our rations?",
         "fear": "I held great ambitions and set my sights on leading Mahan. I cannot fade away nameless on this cold cell floor."

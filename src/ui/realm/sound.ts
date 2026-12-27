@@ -192,8 +192,12 @@ export const SCENE_SOUND: Readonly<Record<string, Slot>> = {
   'event-famine': 'bad_big', 'event-pact-cooled': 'bad_small', 'event-people-quarrel': 'bad_small', 'event-captured-ours': 'bad_small', 'event-settlers-lost': 'bad_small',
   'event-expedition-return': 'horses', 'event-settle-village': 'tap_move', 'event-monsoon-ford': 'cmd_ford', 'event-divination': 'tap_rite',
   'event-court-hall': 'tap_brush', 'event-spy-rumor': 'tap_brush', 'event-bow-forge': 'arm_go', 'event-eight-harbours': 'envoy',
-  'event-capture': 'capture', 'event-marriage': 'wed', 'event-sniped-commander': 'tap_arms', 'event-palisade-build': 'tap_drum',
+  'event-capture': 'capture', 'event-marriage': 'wed', 'event-sniped-commander': 'tap_arms', 'event-palisade-build': 'tap_drum', 'event-moat-dig': 'tap_drum',
+  'event-night-raid': 'war_drums', 'event-winter-ambush': 'war_drums',
 }
+
+/** 그 장면의 소리 — 성별·짝에 맞춘 판(-w · -g · -ww · -mw · -wm)은 맨이름 그림과 같은 소리 */
+export const sceneSound = (ev: string): Slot | undefined => SCENE_SOUND[ev] ?? SCENE_SOUND[ev.replace(/-(?:g|w|ww|mw|wm)$/, '')]
 
 /** 소리 크기 — 음악은 뒤에 깔리게, 바람소리는 더 낮게 */
 const BGM_VOL = 0.22

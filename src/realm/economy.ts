@@ -1618,6 +1618,12 @@ export function stockRations(r: Realm, a: Army, fill: boolean, eat = false, conn
   return paid
 }
 
+/** 도읍 곳간에서 먹는 우리 군대가 한 달(턴)에 먹는 곡식 — 곳간이 비어도 먹는 양 그대로. monthSupplyDraw 는 있는 만큼만 세어, 빈 곳간을 「안 먹는다」로 읽게 한다 */
+export function monthEat(r: Realm, f: string): number {
+  const net = supplyNetwork(r, f)
+  return Object.values(r.armies).reduce((s, a) => s + (a.faction === f && a.march === null && net.has(a.at) ? turnRationPrice(r, a) : 0), 0)
+}
+
 /** 도읍과 연결되고 다음 달에도 서 있을 군대의 자동 보충 비용. */
 export function monthSupplyDraw(r: Realm, f: string, departing: ReadonlySet<string> = new Set(), available = r.stock[f]?.grain ?? 0): number {
   const connected = supplyNetwork(r, f)

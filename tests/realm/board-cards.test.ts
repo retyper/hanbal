@@ -26,7 +26,7 @@ import type { Card, Hero, RNode, Realm, ReportLine } from '../../src/realm/types
 import { wallOf } from '../../src/realm/woo.ts'
 import { wonderLeft, wonderWorkOf } from '../../src/realm/wonders.ts'
 import { P } from '../../src/tune/params.ts'
-import { saidBy, sayOfBeat } from '../../src/ui/realm/card-lines.ts'
+import { cardArt, saidBy, sayOfBeat } from '../../src/ui/realm/card-lines.ts'
 
 const R = P.realm
 const copy = (r: Realm): Realm => structuredClone(r)
@@ -270,7 +270,7 @@ describe('내 판이 부르는 카드: 때', () => {
       assert.equal(c.pair, pair)
       const info = cardInfo(c)
       assert.ok(info.name.startsWith(word) && info.line.includes(word), info.name)
-      assert.equal(info.art === CARDS.sworn.art, pair === undefined, '남자 둘이 그려진 그림은 남자 둘에게만')
+      assert.equal(cardArt(c.kind, info.art, r.heroes[c.hero!], r.heroes[c.hero2!]).art === CARDS.sworn.art, pair === undefined, '남자 둘이 그려진 그림은 남자 둘에게만')
       const x = pick(r, c, 0)
       const ko = reportText(r, x.r, x.line, r.player)!
       assert.ok(ko.includes(`「${word}의 잔」`) && ko.includes(`${word}가 됐다`), ko)

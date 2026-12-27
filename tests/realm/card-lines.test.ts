@@ -8,10 +8,12 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
+import { CARDS, QUARREL_WHYS, cardInfoKo, type CardKind } from '../../src/realm/data/cards.ts'
 import type { Card, Hero } from '../../src/realm/types.ts'
-import { exileArt, exileBeats, fugitiveBeats, quarrelArt, quarrelBeats, romanceBeats, saidByEither, sayOfBeat, beatSteps } from '../../src/ui/realm/card-lines.ts'
+import { captureArt, cardArt, exileBeats, fugitiveBeats, heroArt, pairArt, quarrelBeats, romanceBeats, saidByEither, sayOfBeat, beatSteps } from '../../src/ui/realm/card-lines.ts'
 
 const R = byeonhanMini(1)
 const hero = (id: string, look: 'g' | 'w', more: Partial<Hero> = {}): Hero => ({
@@ -67,10 +69,52 @@ describe('장수 다툼 자막', () => {
   it('그림은 성별로', () => {
     const g = hero('a', 'g')
     const w = hero('b', 'w')
-    assert.deepEqual(quarrelArt('event-quarrel-feast', g, hero('b', 'g')), { art: 'event-quarrel-feast', flip: false })
-    assert.deepEqual(quarrelArt('event-quarrel-feast', hero('a', 'w'), w), { art: 'event-quarrel-feast-ww', flip: false })
-    assert.deepEqual(quarrelArt('event-quarrel-feast', g, w), { art: 'event-quarrel-feast-mw', flip: false })
-    assert.deepEqual(quarrelArt('event-quarrel-feast', hero('a', 'w'), hero('b', 'g')), { art: 'event-quarrel-feast-mw', flip: true })
+    assert.deepEqual(pairArt('event-quarrel-feast', g, hero('b', 'g')), { art: 'event-quarrel-feast', flip: false })
+    assert.deepEqual(pairArt('event-quarrel-feast', hero('a', 'w'), w), { art: 'event-quarrel-feast-ww', flip: false })
+    assert.deepEqual(pairArt('event-quarrel-feast', g, w), { art: 'event-quarrel-feast-mw', flip: false })
+    assert.deepEqual(pairArt('event-quarrel-feast', hero('a', 'w'), hero('b', 'g')), { art: 'event-quarrel-feast-mw', flip: true })
+    // 앞에 선 이 · 가르치는 이가 여인인 그림은 뒤집지 않고 따로 있다
+    assert.deepEqual(pairArt('event-master-pupil', hero('a', 'w'), hero('b', 'g')), { art: 'event-master-pupil-wm', flip: false })
+    assert.deepEqual(pairArt('event-rivals', g, w), { art: 'event-rivals-mw', flip: false })
+  })
+
+  it('한 사람이 크게 나오는 그림도 그 사람의 성별로 · 적어 둔 그림 파일이 다 있다', () => {
+    const g = hero('a', 'g'), w = hero('b', 'w')
+    assert.equal(cardArt('song', 'event-war-song', w, undefined).art, 'event-war-song-w')
+    assert.equal(cardArt('feudPack', 'event-packed-saddle', g, w).art, 'event-packed-saddle-w')
+    assert.equal(cardArt('exile', 'event-wanderer-arrives', undefined, undefined, g).art, 'event-wanderer-arrives-g')
+    assert.equal(cardArt('poor', 'event-famine', w, undefined).art, 'event-famine', '사람이 안 나오는 그림은 그대로')
+    assert.equal(captureArt(g, w), 'event-capture', '여인 군장 앞의 사내는 맨이름 그림')
+    assert.equal(captureArt(g, g), 'event-capture-g')
+    assert.equal(captureArt(w, g), 'event-capture-w')
+    const src = readFileSync(new URL('../../src/ui/realm/card-lines.ts', import.meta.url), 'utf8')
+    const table = src.slice(src.indexOf('const HERO_ART'), src.indexOf('export const heroArt'))
+    const names = [...table.matchAll(/'(event-[a-z-]+)': \{([^}]*)\}/g)].flatMap((m) => [m[1]!, ...[...m[2]!.matchAll(/'(-[gw])'/g)].map((x) => m[1]! + x[1]!)])
+    for (const b of ['event-quarrel-feast', 'event-quarrel-spoils', 'event-quarrel-town', 'event-sworn', 'event-feud-mended']) names.push(b, `${b}-ww`, `${b}-mw`)
+    for (const b of ['event-rivals', 'event-master-pupil']) names.push(b, `${b}-ww`, `${b}-mw`, `${b}-wm`)
+    names.push('event-capture-g')
+    assert.ok(names.length > 40)
+    for (const n of names) assert.ok(existsSync(new URL(`../../public/realm/event/${n}.jpg`, import.meta.url)), `그림 파일 없음: ${n}`)
+  })
+
+  // 12-27: 의자매 카드가 「큰 잔치」 그림의 여인 판(없는 파일)을 찾아 그림 자리가 비었다
+  it('어떤 카드가 뜨든 · 누가 나오든 그림 파일이 있다', () => {
+    const specs = (Object.keys(CARDS) as CardKind[]).flatMap((kind) => [
+      { kind }, { kind, from: 'x' }, { kind, from: 'x', to: 'y' }, { kind, war: true as const }, { kind, calm: true as const }, { kind, early: true as const }, { kind, grand: true as const },
+      ...(kind === 'quarrel' ? QUARREL_WHYS.map((why) => ({ kind, why })) : []),
+      ...(kind === 'sworn' ? (['ww', 'mw'] as const).map((pair) => ({ kind, pair })) : []),
+      ...(['raidAgain', 'raidChief', 'weirFull'].includes(kind) ? (['pirates', 'bandits', 'flood'] as const).map((was) => ({ kind, was: { kind: was } })) : []),
+    ])
+    const looks = ['g', 'w'] as const, none = new Set<string>()
+    for (const c of specs) {
+      const base = cardInfoKo(c).art
+      for (const a of looks) for (const b of looks) for (const guest of looks) {
+        const { art } = cardArt(c.kind, base, hero('a', a), hero('b', b), hero('c', guest))
+        if (!existsSync(new URL(`../../public/realm/event/${art}.jpg`, import.meta.url))) none.add(`${c.kind}: ${art}`)
+      }
+      assert.ok(existsSync(new URL(`../../public/realm/event/${cardArt(c.kind, base, undefined, undefined).art}.jpg`, import.meta.url)), c.kind)
+    }
+    assert.deepEqual([...none], [])
   })
 })
 
@@ -82,7 +126,7 @@ describe('쫓겨 온 사람 · 소도 · 연정 소문 자막', () => {
     assert.ok(w.length >= 6)
     assert.ok(w[0]!.includes('여인') && w[0]!.includes(R.factions[other]!.name))
     assert.ok(w.some((s) => s.includes('팔아넘겼다')) && w.some((s) => s.includes('등에 칼')))
-    assert.equal(exileArt('event-wanderer-arrives', hero('g', 'g')), 'event-wanderer-arrives-g')
+    assert.equal(heroArt('event-wanderer-arrives', hero('g', 'g')), 'event-wanderer-arrives-g')
   })
 
   it('소도 — 내놓으라는 나라가 있을 때만 새 글', () => {

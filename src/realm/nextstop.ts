@@ -5,12 +5,13 @@
  */
 import { P } from '../tune/params.ts'
 import { openAsks } from './diplomacy.ts'
-import { isSeasonStart, perSeason } from './calendar.ts'
-import { foodMonths, stockOf, supplyNetwork, upkeepOf } from './economy.ts'
+import { isSeasonStart, monthly, perSeason } from './calendar.ts'
+import { foodMonths, monthEat, stockOf, supplyNetwork, upkeepOf } from './economy.ts'
 import { wanderersFor } from './heroes.ts'
 import { autoDraftOn } from './palace.ts'
 import { threatsTo } from './warn.ts'
 import { wonderRace, wonderWorkOf } from './wonders.ts'
+import { reportText } from './data/prose.ts'
 import type { Army, Realm, ReportLine } from './types.ts'
 
 /** 멈춘 까닭 — 앞에 있는 것이 먼저다. fight·tap 은 화면이 낸다 (다음 달에 우리 싸움이 난다 · 유저가 눌렀다) */
@@ -29,8 +30,15 @@ const NEWS: ReadonlySet<ReportLine['kind']> = new Set<ReportLine['kind']>([
 const names = (r: Realm, l: ReportLine, me: string): boolean =>
   l.kind === 'malgal-warning' || Object.values(l).some((v) => v === me || (typeof v === 'string' && r.heroes[v]?.faction === me))
 
+/** 곳간에서 한 달에 먹는 곡식 — 빈 곳간에서도 먹을 만큼 (있는 만큼만 세면 0 섬이 「넉넉하다」가 된다 · 12-27) */
+const eats = (r: Realm, me: string): number => (monthly(r) ? monthEat(r, me) : upkeepOf(r, me, true) / perSeason(r))
+/** 곳간 곡식이 군대 몇 달 먹을 것인가 (안 먹는 나라는 Infinity) — 멈춘 까닭에 숫자로 적는다 */
+export const granaryMonths = (r: Realm, me: string): number => {
+  const eat = eats(r, me)
+  return eat <= 0 ? Infinity : Math.floor(stockOf(r, me).grain / eat)
+}
 /** 곳간이 바닥나 간다 — 남은 곡식이 foodWarnTurns 달 먹을 것에 못 미친다 */
-const short = (r: Realm, me: string): boolean => stockOf(r, me).grain < (upkeepOf(r, me, true) / perSeason(r)) * P.realm.foodWarnTurns
+const short = (r: Realm, me: string): boolean => stockOf(r, me).grain < eats(r, me) * P.realm.foodWarnTurns
 
 /**
  * 먹을 것이 이 달에 떨어진 우리 군대 — 다음 달부터 사람이 빠진다. 0 이 된 달을 지나쳐 마흔이 떠난 뒤에야 멈췄다 (비평 12-27).
@@ -79,7 +87,8 @@ export function stopOf(prev: Realm, next: Realm, lines: readonly ReportLine[], m
   if (Object.values(next.heroes).some((h) => h.faction === me && ((prev.heroes[h.id]?.woundedUntil ?? -1) > prev.season) && !((h.woundedUntil ?? -1) > next.season))) return { why: 'back' }
   // 내가 시킨 징병 — 「알아서 뽑기」가 켜져 있으면 달마다 뽑으니 세지 않는다
   if (!autoDraftOn(next, me) && lines.some((l) => l.kind === 'draft' && l.faction === me)) return { why: 'draft' }
-  if (lines.some((l) => NEWS.has(l.kind) && names(next, l, me))) return { why: 'news' }
+  // 보고가 우리에게 말하는 소식만 — 남이 우리 소문을 들은 달(discover)에 「새 소식이 있습니다」로 멈추고는 보여 줄 것이 없었다 (12-27)
+  if (lines.some((l) => NEWS.has(l.kind) && names(next, l, me) && reportText(prev, next, l, me) !== null)) return { why: 'news' }
   // 남이 우리와 같은 큰 공사에 뛰어들었다 — 넘기는 사이에 지면 억울하다
   if (lines.some((l) => l.kind === 'wonder' && wonderRace(next, me, l) !== null && wonderWorkOf(next, me)?.what === l.what)) return { why: 'news' }
   if (P.realm.skipSeasonStop > 0 && months >= P.realm.skipSeasonStop && isSeasonStart(next)) return { why: 'season' }

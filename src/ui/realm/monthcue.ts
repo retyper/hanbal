@@ -5,7 +5,7 @@
 import type { ReportLine } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { lineGoods, relTurn } from './lineicon.ts'
-import { SCENE_SOUND, type Slot } from './sound.ts'
+import { sceneSound, type Slot } from './sound.ts'
 
 export interface MonthCue { readonly slot: Slot; readonly vol: number }
 export interface MonthSeen {
@@ -38,7 +38,7 @@ export function monthCue(x: MonthSeen): MonthCue | null {
   if (x.lines.some((l) => l.kind === 'hunger' && l.faction === x.me)) return { slot: 'bad_big', vol: R.repCueVol }
   if (x.fell === 'us') return { slot: 'horn_victory', vol: R.repCueVol }
   if (x.fell === 'other' || x.lines.some((l) => hurts(l, x.me))) return { slot: 'bad_small', vol: R.repCueVol }
-  const scene = x.scene !== undefined ? SCENE_SOUND[x.scene] : undefined
+  const scene = x.scene !== undefined ? sceneSound(x.scene) : undefined
   if (scene !== undefined) return { slot: scene, vol: R.repCueVol }
   // 옥의 장수 마음이 무너졌다 · 우리 청을 받아들였다 · 상단이 들렀다 · 얻은 물자가 있다
   if (x.lines.some((l) => l.kind === 'persuade' && l.faction === x.me && l.step === 'waver')) return { slot: 'woo_break', vol: R.repCueVol }

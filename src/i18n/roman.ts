@@ -7,6 +7,7 @@
  * 「국」으로 끝나는 나라 이름은 「국」을 뗀다(가락국 → Garak). 관례가 굳은 이름은 OVERRIDE 에.
  */
 import { lang } from './lang.ts'
+import { PLACE_EN } from './places-en.ts'
 
 const INI = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h']
 const MED = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i']
@@ -20,6 +21,11 @@ const OVERRIDE: Readonly<Record<string, string>> = {
   '삼한': 'Samhan',
   '열국군웅전': 'First Realms',
   '허황옥': 'Heo Hwang-ok', // 성과 이름을 띄어 널리 쓰는 표기
+  // 방위가 붙은 나라 — 글(이야기 · 나라 소개 · 출처)과 지도가 같은 이름을 쓴다. 지도만 Dongbuyeo 라 두 나라로 읽혔다 (12-27)
+  '동부여': 'East Buyeo', '북부여': 'North Buyeo', '북옥저': 'North Okjeo', '동옥저': 'East Okjeo',
+  '동부여 진영': 'East Buyeo Camp', // 「진영」이 땅 이름인 곳(김해 진영)도 있어 이 고을만
+  '왜인': 'Wa', // 글은 모두 the Wa
+  '대무신왕': 'King Daemusin',
 }
 
 type Syl = { i: number; m: number; f: number } | null
@@ -71,7 +77,7 @@ const cap = (x: string): string => (x === '' ? x : x[0]!.toUpperCase() + x.slice
 
 /** 이름 하나를 로마자로 — 띄어쓰기마다 첫 글자를 크게 · 한글이 없는 글은 그대로 */
 export function romanize(name: string): string {
-  const o = OVERRIDE[name]
+  const o = OVERRIDE[name] ?? PLACE_EN[name]
   if (o !== undefined) return o
   if (!/[가-힣]/.test(name)) return name
   let n = name
@@ -87,6 +93,8 @@ export function rn(name: string): string {
 /** 이름 속 흔한 낱말 — 고을 이름의 꼬리(위례 도읍 → Wirye Capital) */
 const WORDS: Readonly<Record<string, string>> = {
   '도읍': 'Capital', '마을': 'Village', '옛터': 'Old Capital', '소도': 'Sodo', '나루': 'Ferry', '포구': 'Harbor', '큰나무': 'Great Tree',
+  '읍락': 'Town', '산성': 'Fortress', '철광': 'Iron Mine',
+  '촌장': 'Elder', '우두머리': 'Chief', '산지기': 'Ranger', '뱃사람': 'Sailor', '궁수': 'Archer', '사냥꾼': 'Hunter',
   '빈땅': 'Wilds', '들': 'Field', '지기': 'Keeper', '진왕': 'Jin King', '왕': 'King', '대왕': 'Great King', '왕자': 'Prince', '공주': 'Princess', '장수': 'General', '군장': 'Chieftain',
 }
 

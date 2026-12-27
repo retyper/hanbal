@@ -154,7 +154,7 @@ export const WOO_JUMONG_EN: Readonly<Record<string, WooBundle>> = {
     "held": {
       "open": {
         "pride": "Hmph, seating the eldest son of Buyeo on this filthy straw. You lot must have lost your minds.",
-        "long": "The night feasts on the Songhwa River plains flicker before my eyes. Dust must be gathering in my golden cup.",
+        "long": "The night feasts on the Songhua River plains flicker before my eyes. Dust must be gathering in my golden cup.",
         "hurt": "The old men of the four Ga must be clapping in secret now that I am taken. Even my royal father turns his face from me.",
         "greed": "My mouth is so dry I can hardly bear it. Am I to force this moldy rice down my throat?",
         "fear": "I could never bear to see blood spatter this red silk. If I come to harm here, who will carry on the line of Buyeo?"
@@ -672,7 +672,7 @@ export const WOO_JUMONG_EN: Readonly<Record<string, WooBundle>> = {
     "held": {
       "open": {
         "pride": "My black bearskin cloak is soiled, but the eyes of an East Buyeo hunter are not dead.",
-        "long": "The wide Songhwa River plains and my people in white clothes haunt my eyes.",
+        "long": "The wide Songhua River plains and my people in white clothes haunt my eyes.",
         "hurt": "The four Ga tear at each other on every side; none even glance at a hero fallen on the battlefield.",
         "greed": "Lying on a cold floor with an empty belly, these arms that hunted bears shake like reeds.",
         "fear": "I never knew a hand that lost its gold-trimmed black bow would feel so cold. The darkness tightens around my breath."
@@ -688,7 +688,7 @@ export const WOO_JUMONG_EN: Readonly<Record<string, WooBundle>> = {
       },
       "miss": {
         "soothe": "Empty words are only the sound of wind. I speak with arrows; I do not make friends with my mouth.",
-        "cause": "Let no outsider carelessly judge the old ways of the Songhwa River plains.",
+        "cause": "Let no outsider carelessly judge the old ways of the Songhua River plains.",
         "gain": "A few handfuls of bait will not trap a great beast. Take it back.",
         "fear": "I am one who faced the black bear. Did you think I would blink at such threats?",
         "bond": "Private feeling will not turn a hunter's steps."

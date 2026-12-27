@@ -642,7 +642,7 @@ function card(after: Realm, line: Line<'card'>, viewer: string, H: Hn, F: Nm): s
   if (line.perfect === true) bits.push('We captured their leader')
   if (line.post !== undefined) bits.push(line.post ? 'They now govern the town' : 'They had already left on another road and could not take the town')
   if (line.short === true) bits.push('There was not enough grain to hold the wedding')
-  if (line.card === 'fishbridge' && line.pick === 0) bits.push('Scouts from Jolbon harried the Dongbuyeo troops by the river')
+  if (line.card === 'fishbridge' && line.pick === 0) bits.push('Scouts from Jolbon harried the East Buyeo troops by the river')
   if ((line.card === 'pirates' || line.card === 'bandits') && line.pick === 0) bits.push('Their leader gazed long at the granary, then turned away')
   if (line.card === 'feudPack' && line.pick === 1 && line.hero !== undefined) bits.push(`${line.name ?? H(line.hero)} has left us and stays in the capital for now`)
   if (line.card === 'exile' && line.hero !== undefined) bits.push(`${H(line.hero)} is now our hero`)

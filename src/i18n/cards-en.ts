@@ -13,14 +13,14 @@ export const CARDS_EN: Readonly<Record<string, string>> = {
 
   // 2장 졸본 — 엄리대수의 다리
   'card.fishbridge.name': 'Bridge on the Eomnidae',
-  'card.fishbridge.line': 'Legend says fish and turtles made a bridge for Jumong as he fled Buyeo. He has founded his nation at Jolbon, but Eastern Buyeo still threatens him.',
+  'card.fishbridge.line': 'Legend says fish and turtles made a bridge for Jumong as he fled Buyeo. He has founded his nation at Jolbon, but East Buyeo still threatens him.',
   'card.fishbridge.beat0': 'Jumong fled south with the princes of Buyeo at his heels.',
   'card.fishbridge.beat1': 'The great Eomni River blocked his way.',
   'card.fishbridge.beat2': 'Legend says fish and turtles formed a bridge that carried him across.',
-  'card.fishbridge.beat3': 'Jumong has founded his nation at Jolbon. Eastern Buyeo is still a threat.',
-  'card.fishbridge.ask': 'Jumong has settled at Jolbon. How should we respond to Eastern Buyeo?',
+  'card.fishbridge.beat3': 'Jumong has founded his nation at Jolbon. East Buyeo is still a threat.',
+  'card.fishbridge.ask': 'Jumong has settled at Jolbon. How should we respond to East Buyeo?',
   'card.fishbridge.opt0.name': 'Send scouts to the river',
-  'card.fishbridge.opt0.does': 'Disrupt Eastern Buyeo at the riverbank and lower its army morale.',
+  'card.fishbridge.opt0.does': 'Disrupt East Buyeo at the riverbank and lower its army morale.',
   'card.fishbridge.opt1.name': 'Tell the story of the crossing',
   'card.fishbridge.opt1.does': 'Tell the tale in Jolbon to raise our army morale and strengthen our bonds with heroes.',
 

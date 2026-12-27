@@ -117,7 +117,7 @@ export const LEGACY_CSS = `
 .ap .cardc { display: flex; gap: 10px; margin: 8px 0; padding: 10px; border-radius: 14px; border: 1px solid #6a5a3a; background: #201c16; text-align: left; flex-wrap: wrap; }
 .ap .cardc.bad { border-color: #7a4a3a; background: #221816; }
 .ap .cardc .cimg { width: min(180px, 100%); aspect-ratio: 3 / 2; object-fit: cover; border-radius: 10px; flex: none; }
-/* 남녀 다툼 그림은 사내가 왼쪽 — 먼저 나선 이({a})가 여인이면 좌우를 뒤집는다 (card-lines.quarrelArt) */
+/* 남녀 다툼 그림은 사내가 왼쪽 — 먼저 나선 이({a})가 여인이면 좌우를 뒤집는다 (card-lines.pairArt) */
 .ap .cardc .cimg.flip { transform: scaleX(-1); }
 /* 쫓겨 온 사람 — 받기 전에 얼굴·이름·특성 */
 .ap .cardc .cguest { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; } .ap .cardc .cguest > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
