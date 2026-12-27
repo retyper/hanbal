@@ -1006,7 +1006,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .stov .stbox { width: min(560px, 100%); height: 100%; display: flex; flex-direction: column; background: #1f1710; border-left: 1px solid #3a2c1e; border-right: 1px solid #3a2c1e; animation: stin .3s ease-out; }
 .ap .stov .sthd { flex: none; padding: 14px 16px 10px; border-bottom: 1px solid #4a3826; background: linear-gradient(#2a1f14, #1f1710); }
 .ap .stov .sthd h2 { margin: 0; font-family: 'Gowun Batang', serif; font-size: 22px; color: #ffd27a; }
-.ap .stov .sthd p { margin: 4px 0 0; font-size: 13.5px; color: #e8dcc0; } .ap .stov .sthd p b { color: #ffe0a0; }
+.ap .stov .sthd p { margin: 4px 0 0; font-size: 13.5px; color: #e8dcc0; } .ap .stov .sthd p b { color: #ffe0a0; } .ap .stov .sthd p .hno { font-size: inherit; color: #ff8a6a; }
 .ap .stov .sthd .sortie-river { color: #dfc99e; line-height: 1.35; }
 .ap .stov .sthd .sortie-river.ready { color: #ffdd9a; font-weight: 700; }
 .ap .stov .stbody { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 16px; }

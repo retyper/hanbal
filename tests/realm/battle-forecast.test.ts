@@ -7,14 +7,14 @@ import assert from 'node:assert/strict'
 import { startTutorial } from '../../src/realm/data/regions/tutorial.ts'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
-import { advance, forceOf } from '../../src/realm/season.ts'
+import { advance, forceOf, otherEnd, tripTurns } from '../../src/realm/season.ts'
 import { headcount } from '../../src/realm/battle.ts'
 import { aiOrders } from '../../src/realm/ai.ts'
 import { arrivalSupply, militiaMen, monthSupplyDraw } from '../../src/realm/economy.ts'
-import { foeHeads, movesOf, movesSeen } from '../../src/realm/estimate.ts'
+import { approachMoves, foeHeads, jointMove, legsTo, movesOf, movesSeen } from '../../src/realm/estimate.ts'
 import { rehearse } from '../../src/realm/warroom.ts'
 import { tallyOf } from '../../src/ui/realm/battletally.ts'
-import type { Order, ReportLine } from '../../src/realm/types.ts'
+import type { Army, Order, REdge, ReportLine } from '../../src/realm/types.ts'
 
 describe('싸우기 전의 셈', () => {
   it('배우는 판 — 적의 사람 수 범위가 나와 막는 장정까지 담고, 판세 범위가 닿았을 때의 이길 몫을 담는다', () => {
@@ -40,6 +40,43 @@ describe('싸우기 전의 셈', () => {
       }
     }
     assert.ok(seen >= 2, `견준 싸움 ${seen}`)
+  })
+
+  // 비평 12-27: 군막은 연 군대 하나만 셈해 35~45% 라고 했는데, 그 달 다른 군대도 같은 곳에 닿아 4,395명이 함께 섰다
+  it('같은 달 같은 고을에 닿는 우리 군대를 더한 판세 — 어느 군대로 열든 같고, 함께 선 군대와 이길 몫이 싸움과 맞는다', () => {
+    for (const men of [40, 60, 120]) {
+      const r = startRegion('mahan', 1, 'baekje'), me = r.player, to = 'mh-asan'
+      for (const a of Object.values(r.armies)) if (a.faction === me) delete r.armies[a.id]
+      const roads = Object.values(r.edges).filter((e) => otherEnd(e, to) !== null)
+      const put = (id: string, e: REdge, at: string, left?: number): Army => (r.armies[id] = {
+        id, faction: me, hero: null, mix: { spear: men }, equip: 'bronze', morale: 1, at, food: 9, foodValue: 0,
+        march: left === undefined ? null : { from: at, to, edge: e.id, left, ambush: false, aim: r.nodes[to]!.owner },
+      })
+      const [e1, e2] = roads.filter((e) => tripTurns(r, { mix: { spear: men }, faction: me, hero: null } as unknown as Army, e) === 1) as [REdge, REdge]
+      const one = put('a-one', e1, otherEnd(e1, to)!), two = put('a-two', e2, otherEnd(e2, to)!)
+      put('b-road', e1, otherEnd(e1, to)!, 1) // 지난달 떠나 이번 달 닿는다
+      put('c-late', e2, otherEnd(e2, to)!, 3) // 두 달 늦다 (한 달이면 뒤늦은 원군으로 끼어든다 · reliefReach)
+      put('d-home', e2, otherEnd(e2, to)!) // 떠나지 않는다
+      const legs = legsTo(r, me, to, { [one.id]: { edge: e1.id }, [two.id]: { edge: e2.id } })
+      assert.deepEqual(legs.map((x) => [x.army.id, x.seasons]), [['a-one', 1], ['a-two', 1], ['b-road', 1], ['c-late', 3]])
+      const now = legs.filter((x) => x.seasons === 1)
+      const seen = (a: Army, e: REdge) => {
+        const m = movesSeen(r, me, a).find((x) => x.edge.id === e.id)!
+        const mates = now.filter((x) => x.army.id !== a.id)
+        const j = jointMove(r, me, a, m, mates)
+        assert.equal(jointMove(r, me, a, m, []), m, '혼자면 그 군대의 셈 그대로')
+        assert.deepEqual(approachMoves(r, me, a, j).find((x) => x.ap === 'road')!.hit, j.win)
+        return { alone: m.win!, all: j.win! }
+      }
+      const s1 = seen(one, e1), s2 = seen(two, e2)
+      s1.all.forEach((p, i) => assert.ok(Math.abs(p - s2.all[i]!) < 1e-9, '어느 군대로 열든 같은 판세'))
+      const { report } = advance(r, [one, two].map((a, i) => ({ kind: 'march', army: a.id, edge: [e1, e2][i]!.id, ambush: false })))
+      const b = report.lines.find((l) => l.kind === 'battle' && l.node === to)
+      assert.ok(b?.kind === 'battle')
+      assert.deepEqual([b.attacker, ...b.allies].sort(), now.map((x) => x.army.id), '함께 선 군대')
+      assert.ok(s1.all[0] <= b.p && b.p <= s1.all[1], `${men}명씩: ${s1.all} 에 ${b.p}`)
+      assert.ok(s1.alone[1] < b.p, '하나만 셈하면 판세가 낮다')
+    }
   })
 
   it('명령을 고르는 셈(AI · 대리 진행)은 넓히지 않는다 (판의 흐름이 바뀌지 않게)', () => {

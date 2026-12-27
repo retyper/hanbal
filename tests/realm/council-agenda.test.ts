@@ -21,7 +21,7 @@ import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { REGION_IDS, regionNations, startRegion } from '../../src/realm/data/regions/index.ts'
 import { approachMoves, movesOf } from '../../src/realm/estimate.ts'
 import { hasTrait } from '../../src/realm/heroes.ts'
-import { marchTurns, otherEnd } from '../../src/realm/season.ts'
+import { marchTurns, otherEnd, rationCost, rationFor, rationGrainOf, rationTurns, tripTurns } from '../../src/realm/season.ts'
 import { isMonsoon, seasonOf } from '../../src/realm/calendar.ts'
 import type { Hero, Realm } from '../../src/realm/types.ts'
 import { P } from '../../src/tune/params.ts'
@@ -202,6 +202,33 @@ describe('전략 회의 — 사람다움과 작동 (모든 판)', () => {
     // 나눌 수 없을 만큼 작으면 안 선다
     a.mix = { spear: P.realm.splitMin + 2 }
     assert.ok(!agendasOf(r, a.id, edge).some((x) => x.id === 'keep'), '나눌 수 없는데 섰다')
+  })
+
+  // 비평 12-27: 우리 땅 밖에 선 군대에게 「군량을 더 · 4달치 · 곡식 17」을 팔았는데 골라도 아무것도 바뀌지 않았다
+  it('「군량을 더」는 정말 더 실릴 때만 묻고, 부르는 달수는 그 군대가 떠날 때 정말 지는 것이다', () => {
+    const ask = (set: (r: Realm) => void): { line: string; now: number; more: number } | null => {
+      const r = startRegion('jumong', 3, 'goguryeo')
+      const a = r.armies['a-jm-us']!
+      a.food = 1
+      set(r)
+      const m = movesOf(r, r.player, a).find((x) => x.to === 'jm-biryu-cap')! // 성을 두른 도읍
+      const trip = tripTurns(r, a, m.edge)
+      const rationNow = rationFor(r, a, undefined, trip)
+      // 나라 곳간 441 을 그대로 넘겨도 속지 않는다 — 화면이 값을 잘못 매겨도 실리지 않는 것은 팔지 않는다
+      const ags = councilAgendas(r, r.player, a, m, approachMoves(r, r.player, a, m), { ...CTX, rationNow, rationCost: (e) => rationCost(r, a, trip, e), grain: Math.max(441, rationGrainOf(r, a)), trip })
+      const v = ags.find((x) => x.id === 'ration')?.voices.find((x) => x.how === 'more')
+      return v === undefined ? null : { line: v.line, now: rationTurns(r, a, trip, rationNow), more: rationTurns(r, a, trip, v.opt.k === 'ration' ? v.opt.extra : 0) }
+    }
+    const home = ask(() => {})
+    assert.ok(home !== null && home.more > home.now)
+    assert.ok(home.line.includes(`${home.now}달`) && home.line.includes(`${home.more}달`), home.line)
+    // 곳간이 빠듯하면 그대로 두는 쪽은 든 것뿐이다 — 전에는 7달치라고 했다
+    const tight = ask((r) => { r.stock[r.player]!.grain = 25 })
+    assert.ok(tight !== null)
+    assert.equal(tight.now, 1)
+    assert.ok(tight.line.includes('1달'), tight.line)
+    assert.equal(ask((r) => { r.nodes['jm-jolbon-cap']!.owner = null }), null, '우리 땅 밖')
+    assert.equal(ask((r) => { r.armies['a-jm-us']!.food = 30 }), null, '이미 더 많이 지고 있다')
   })
 
   it('호전적인 나라가 곁에 큰 군사를 두면 「기다릴까」', () => {
