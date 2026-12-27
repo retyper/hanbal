@@ -13,5 +13,6 @@ import { WOO_TUTORIAL_EN } from './tutorial.ts'
 import { WOO_BYEONHAN_MINI_EN } from './byeonhan-mini.ts'
 
 export { RULER_GOES_EN, RULER_HELD_EN } from './ruler.ts'
+export { KIND_HELD_EN, KIND_SPEAK_EN } from './kinds.ts'
 
 export const WOO_TALK_EN: Readonly<Record<string, WooBundle>> = { ...WOO_BYEONHAN_MINI_EN, ...WOO_TUTORIAL_EN, ...WOO_MAHAN_EN, ...WOO_JUMONG_EN, ...WOO_SEORABEOL_EN, ...WOO_YEONGNAM_EN, ...WOO_SOUTH_EN, ...WOO_WORLD_EN }

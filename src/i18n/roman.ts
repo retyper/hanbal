@@ -19,6 +19,7 @@ const OVERRIDE: Readonly<Record<string, string>> = {
   '고조선': 'Gojoseon',
   '삼한': 'Samhan',
   '열국군웅전': 'First Realms',
+  '허황옥': 'Heo Hwang-ok', // 성과 이름을 띄어 널리 쓰는 표기
 }
 
 type Syl = { i: number; m: number; f: number } | null
