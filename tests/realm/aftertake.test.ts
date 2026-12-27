@@ -24,7 +24,6 @@ const men = (a: Army | undefined): number => a === undefined ? 0 : Object.values
 function won(seed = 1): { r: Realm; me: string; node: string; foe: Army } {
   const r = byeonhanMini(seed)
   const me = r.armies['a-us']!.faction
-  r.player = me
   r.season = 3
   const node = Object.values(r.nodes).find((n) => n.owner !== null && n.owner !== me && n.kind !== 'sodo' && n.hh > 200)!
   node.owner = me
