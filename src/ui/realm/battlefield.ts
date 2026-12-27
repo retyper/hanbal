@@ -3625,6 +3625,9 @@ html[data-lang="en"] .ap .wr.b0 .whelp::after { content: 'Details'; } html[data-
 @media ${WAR_LAND_MQ} and (max-width: 720px) { .ap .wr .wready { gap: 6px; } .ap .wr .wrchips { gap: 3px; }
   /* 12-25 가장 좁은 폰(667): 「맡긴다」가 장수 칩을 덮고 싸움 이름이 잘리던 것 — 완료 줄을 줄여 칩 넷이 다 보이게 · 남은 합은 때 칩 넷이 이미 보여 준다 */
   .ap .wr .wrrow { flex-basis: 262px; } .ap .wr .wrrow .wrgo { padding: 0 6px; font-size: 14px; } .ap .wr .wrh > .wclk > b { display: none; } }
+/* 12-28 깃발을 다 고르면 칩에 깃발 그림과 이름이 들어가 길어진다. 완료 줄은 제 글만큼만 쓰고, 가장 좁은 폰은 깃발 그림을 빼고 이름만 둔다 */
+@media ${WAR_LAND_MQ} and (max-width: 860px) { .ap .wr.ready .wrrow { flex: 0 0 auto; } .ap .wr.ready .wrrow .wrgo { flex: 0 0 auto; font-size: 16px; } }
+@media ${WAR_LAND_MQ} and (max-width: 720px) { .ap .wr.ready .wrc .wrf { display: none; } .ap .wr.ready .wrc { min-width: 76px; justify-content: center; } .ap .wr.ready .wrrow .wrgo { font-size: 14px; } }
 /* 12-28 영어: 무리 이름이 길어(Spearmen·Shieldmen) 「Auto」가 장수 칩을 덮고 싸움 이름이 잘렸다. 영어 글이 짧은 완료 줄을 줄이고, 남은 합은 때 칩 넷이 이미 보여 주니 뺀다 */
 @media ${WAR_LAND_MQ} and (max-width: 860px) { html[data-lang="en"] .ap .wr .wrrow { flex-basis: 290px; } }
 @media ${WAR_LAND_MQ} and (max-width: 800px) { html[data-lang="en"] .ap .wr .wrh > .wclk > b { display: none; } }
