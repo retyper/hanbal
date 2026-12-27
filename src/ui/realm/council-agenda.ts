@@ -513,7 +513,8 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
   // 정말 더 실리는 때만 묻는다 — 우리 땅 밖에서도 「4달치 · 곡식 17」을 팔고 아무것도 바뀌지 않았다 (비평 12-27). 달수는 떠날 때 정말 드는 것 (season.rationTurns)
   const now = ctx.rationNow
   const more = Math.min(P.realm.rationMaxExtra, now + 1)
-  const have = (extra: number): number => rationTurns(r, a, ctx.trip ?? m.seasons, extra)
+  const trip = ctx.trip ?? m.seasons
+  const have = (extra: number): number => rationTurns(r, a, trip, extra)
   if ((m.walled || m.seasons >= 2) && have(more) > have(now) && ctx.rationCost(more) <= ctx.grain) {
     // 아직 말하지 않은 이 가운데 내정이 가장 높은 이 — 다 말했으면 모두 가운데
     const steward = best(seats.filter((h) => !used.has(h.id)), (h) => h.chi) ?? best(seats, (h) => h.chi)
@@ -528,7 +529,8 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
       const fresh = others.filter((h) => !used.has(h.id))
       const frugal = best(fresh.length > 0 ? fresh : others, (h) => h.chi + (hasTrait(h, 'farmer') || hasTrait(h, 'trader') ? 3 : 0))
       const fmv: SayMove = tight ? 'rationFrugal' : 'rationEnough'
-      voices.push(frugal !== undefined
+      // 지금 것이면 된다는 말은 닿고도 남을 때만 — 0달치를 지고 떠나 굶을 군대에게 「0달치면 남사옵니다」라 했다 (비평 12-27). 모자라면 군주의 뜻으로만 둔다
+      voices.push(frugal !== undefined && have(now) > trip
         ? { hero: frugal, label: tr('agenda.l.rationSame'), move: fmv, how: 'same', line: say(frugal, fmv, rv), opt: { k: 'ration', extra: now } }
         : { hero: null, label: tr('agenda.l.rationSame'), how: 'same', line: tr('agenda.s.rationSame'), opt: { k: 'ration', extra: now } })
       out.push({ id: 'ration', title: tr('agenda.t.ration'), voices })

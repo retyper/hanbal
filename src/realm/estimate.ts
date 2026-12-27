@@ -17,7 +17,7 @@ import { freeSite, militiaMen } from './economy.ts'
 import { ambushTraitOf } from './heroes.ts'
 import { alertRange, seenMix, visibleRange } from './intel.ts'
 import {
-  approachConceal, approachOptions, blockedWhy, cliffChance, conceal, concealOf, forceOf, fortMul, marchTurns, mergeForces, otherEnd, seasonOf, seenMarches, terrainCommandOf, tripTurns,
+  approachConceal, approachOptions, blockedWhy, cliffChance, conceal, concealOf, forceOf, fortMul, marchTurns, mergeForces, otherEnd, reliefReachOf, seasonOf, seenMarches, terrainCommandOf, tripTurns,
 } from './season.ts'
 import { concealBonus, siegeFort } from './hooks.ts'
 import type { Approach, Army, EdgeKind, Realm, REdge } from './types.ts'
@@ -57,7 +57,7 @@ function byId<T extends { id: string }>(xs: Iterable<T>): T[] {
   return [...xs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 
-/** 함께 닿는 군대 (jointMove) — 다른 군대마다의 힘과 길 · 모두 합친 군사 · 지키는 쪽이 보는 길(판정처럼 id 가 앞선 군대의 길) · 길이 둘 이상이면 pincer */
+/** 함께 싸울 군대 (jointMove) — 다른 군대마다의 힘과 길 · 모두 합친 군사 · 지키는 쪽이 보는 길(판정처럼 먼저 닿고 id 가 앞선 군대의 길) · 길이 둘 이상이면 pincer */
 interface Group { readonly mates: readonly { readonly force: Force; readonly edge: EdgeKind }[]; readonly all: Force; readonly lead: EdgeKind; readonly mul: number }
 
 /**
@@ -177,25 +177,43 @@ export function jointWin(r: Realm, faction: string, legs: readonly { army: Army;
   return winVs(r, faction, to, f).win
 }
 
+/** 한 고을로 가는 군대 하나 — 길과 닿기까지 남은 턴 */
+export interface Leg { readonly army: Army; readonly edge: REdge; readonly seasons: number }
+
 /**
- * 같은 달 같은 고을에 닿는 우리 군대까지 더한 이 길의 판세 — 군막과 군대 판의 협공 띠가 같은 셈을 읽는다 (화면만 · AI 는 jointWin 그대로).
- * 군막은 이 군대 하나만 셈해서 35~45% 라던 싸움에 우리 4,395명이 함께 섰다 (비평 12-27). `turns` 는 함께 닿는 때까지의 턴.
+ * 한 싸움에 함께 설 무리들 (먼저 닿는 차례) — 첫 군대가 싸울 때 reliefReach 달 안에 닿을 군대까지 원군으로 붙는다 (판정 season.waveOf 와 같은 셈).
+ * 한 달 뒤 닿는 군대는 「따로 싸운다」며 빼고 25~35% 라던 싸움에 그 군대도 서서 68% 였다 (비평 12-27). 무리의 첫째는 판정이 앞세우는 군대다 (가장 먼저 닿고 id 가 앞선)
  */
-export function jointMove(r: Realm, faction: string, a: Army, m: Move, mates: readonly { readonly army: Army; readonly edge: REdge }[], turns = m.seasons): Move {
+export function fightGroups(r: Realm, legs: readonly Leg[]): Leg[][] {
+  const out: Leg[][] = []
+  for (const x of [...legs].sort((p, q) => p.seasons - q.seasons || (p.army.id < q.army.id ? -1 : 1))) {
+    const g = out[out.length - 1]
+    if (g !== undefined && x.seasons - g[0]!.seasons <= reliefReachOf(r)) g.push(x)
+    else out.push([x])
+  }
+  return out
+}
+
+/**
+ * 한 싸움에 함께 설 우리 군대까지 더한 이 길의 판세 — 군막과 군대 판의 협공 띠가 같은 셈을 읽는다 (화면만 · AI 는 jointWin 그대로).
+ * 군막은 이 군대 하나만 셈해서 35~45% 라던 싸움에 우리 4,395명이 함께 섰다 (비평 12-27). `group` 은 이 군대가 든 무리 (fightGroups).
+ */
+export function jointMove(r: Realm, faction: string, a: Army, m: Move, group: readonly Leg[]): Move {
+  const mates = group.filter((x) => x.army.id !== a.id)
   if (m.win === null || mates.length === 0) return m
-  const legs = [{ army: a, edge: m.edge }, ...mates]
+  const first = group[0]!
   const force = forceOf(r, a)
-  const v = winVs(r, faction, m.to, strength(force), { force, edge: m.edge.kind, turns, group: {
-    mates: mates.map((x) => ({ force: forceOf(r, x.army), edge: x.edge.kind })), all: mergeForces(r, legs.map((x) => x.army)),
-    lead: [...legs].sort((x, y) => (x.army.id < y.army.id ? -1 : 1))[0]!.edge.kind, mul: new Set(legs.map((x) => x.edge.id)).size >= 2 ? P.realm.pincer : 1,
+  const v = winVs(r, faction, m.to, strength(force), { force, edge: m.edge.kind, turns: first.seasons, group: {
+    mates: mates.map((x) => ({ force: forceOf(r, x.army), edge: x.edge.kind })), all: mergeForces(r, group.map((x) => x.army)),
+    lead: first.edge.kind, mul: new Set(group.map((x) => x.edge.id)).size >= 2 ? P.realm.pincer : 1,
   } })
   return { ...m, win: v.win, winAmbush: v.ambush, winCaught: v.caught }
 }
 
-/** 그 고을로 가는 우리 군대마다의 길과 닿기까지 남은 턴 — 이번 달 떠날 군대(`goes` · 고른 길)와 이미 길 위의 군대. 남은 턴이 같으면 함께 싸운다 (season.arrivalGroups) */
+/** 그 고을로 가는 우리 군대마다의 길과 닿기까지 남은 턴 — 이번 달 떠날 군대(`goes` · 고른 길)와 이미 길 위의 군대. 누가 함께 싸우는지는 fightGroups */
 export function legsTo(
   r: Realm, faction: string, to: string, goes: Readonly<Record<string, { readonly edge: string; readonly approach?: Approach }>>,
-): { readonly army: Army; readonly edge: REdge; readonly seasons: number }[] {
+): Leg[] {
   return byId(Object.values(r.armies)).flatMap((a) => {
     const go = goes[a.id]
     const edge = r.edges[a.march?.edge ?? go?.edge ?? '']

@@ -11,6 +11,7 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 import { roll } from '../../src/core/rng.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
@@ -329,6 +330,31 @@ describe('달 단위 보급', () => {
       assert.deepEqual(lived, says, `${season}턴 · 든 군량 ${packed}`)
       assert.ok(Object.values(says).every((n) => n > 0 && n < 15))
     }
+  })
+
+  // 비평 12-27: 끊긴 고을에서 뽑고 나니 군대 띠는 1달, 지도 · 군대 목록 · 고을 판은 3달이라 했다 — 화면은 이번 달 명령을 다 해 본 판에서만 읽는다 (app.armyMonths)
+  it('이번 달 뽑은 군사까지 해 본 판의 남은 달이 정말 굶는 달이다 — 뽑기 앞의 판은 더 길게 말한다', () => {
+    const r = startRegion('jumong', 21, 'goguryeo')
+    r.season = 7 // 가을걷이 뒤 — 새로 들어올 곡식 없이 먹기만
+    const town = r.nodes['jm-eomri']!, a = r.armies['a-jm-us2']!
+    for (const ed of Object.values(r.edges)) if (ed.a === town.id || ed.b === town.id) delete r.edges[ed.id]
+    Object.assign(a, { at: town.id, food: 0, foodValue: 0, mix: { spear: 100 } })
+    town.hh = Math.max(town.hh, 2000)
+    town.localGrain = turnRationPrice(r, a) * 3
+    const draft: Order = { kind: 'draft', faction: r.player, node: town.id, unit: 'spear', n: Math.min(150, draftLimit(r, r.player, town.id, 'spear')) }
+    const p = planned(r, [draft]), says = foodMonths(p, p.armies[a.id]!)
+    assert.ok(p.armies[a.id]!.mix.spear! > 100, '뽑히지 않았다')
+    assert.ok(says < foodMonths(r, a), `${says}달 · 뽑기 전 ${foodMonths(r, a)}달`)
+    let q = r, lived = -1
+    for (let i = 0; i < 6 && lived < 0; i++) {
+      const z = advance(q, i === 0 ? [draft] : [])
+      if (z.report.lines.some((l) => l.kind === 'hungry' && l.army === a.id)) lived = i
+      q = z.next
+    }
+    assert.equal(lived, says)
+    // 화면은 한 곳(armyMonths)에서만 센다 — 저마다 다른 판을 넘기면 다시 갈린다
+    const src = readFileSync(new URL('../../src/ui/realm/app.ts', import.meta.url), 'utf8')
+    assert.equal(src.match(/\bfoodMonths\(/g)?.length, 1)
   })
 
   it('이어진 고을에서는 곳간이 대는 한 떨어지지 않고, 곳간이 비면 든 군량뿐이다 · 군량을 적지 않은 군대는 밖에서 기본만큼 찬다', () => {

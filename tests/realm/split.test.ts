@@ -15,7 +15,9 @@ import { aiOrders as aiOrdersOf, decide, spared } from '../../src/realm/ai.ts'
 import { headcount } from '../../src/realm/battle.ts'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { PEOPLE_SCALE as S } from '../../src/realm/migrate.ts'
-import { advance, forceOf, newArmyId, otherEnd, planned } from '../../src/realm/season.ts'
+import { homeFoodTarget, stockOf, turnRationPrice } from '../../src/realm/economy.ts'
+import { startRegion } from '../../src/realm/data/regions/index.ts'
+import { advance, forceOf, newArmyId, otherEnd, planned, splitFed } from '../../src/realm/season.ts'
 import { P } from '../../src/tune/params.ts'
 import type { Army, Order, Realm, ReportLine } from '../../src/realm/types.ts'
 
@@ -107,6 +109,67 @@ describe('나누기 · 모으기', () => {
     const { next } = advance(r, orders)
     assert.equal(next.armies[id]!.at, 'our-north')
     assert.equal(next.armies['a-us']!.at, 'our-cap')
+  })
+})
+
+// 비평 12-27: 「군량 채우기」를 누르고 절반만 보냈더니 군막은 3달치라는데, 나누기를 먼저 치러 떠난 무리는 빈손이라 그 달 굶었다
+describe('군량을 채우고 일부만 보낸다', () => {
+  /** 곳간에 그 군대가 `months` 달 먹을 곡식만 있다 */
+  const setup = (months: number) => {
+    const r = startRegion('jumong', 3, 'goguryeo'), a = r.armies['a-jm-us']!
+    a.food = 0
+    a.foodValue = 0
+    stockOf(r, r.player).grain = months * turnRationPrice(r, a)
+    const id = newArmyId(r, r.player)
+    const split = { kind: 'split', army: a.id, id, take: { spear: Math.floor((a.mix.spear ?? 0) / 2) }, hero: false } as const
+    const edge = Object.values(r.edges).find((e) => otherEnd(e, a.at) !== null)!.id
+    return { r, a, id, split, edge }
+  }
+
+  it('떠나는 무리와 남는 무리가 채운 군량을 똑같이 지고, 곡식은 한 번만 든다', () => {
+    for (const [stock, months] of [[20, homeFoodTarget(startRegion('jumong', 3, 'goguryeo'))], [2, 2]] as const) {
+      const { r, a, id, split, edge } = setup(stock)
+      const fill: Order = { kind: 'rationStock', army: a.id, fill: true }
+      const whole = planned(r, [fill])
+      assert.equal(whole.armies[a.id]!.food, months)
+      const orders = splitFed(split, [fill], months).flat() // 화면은 채우기를 제자리에도 남긴다
+      const p = planned(r, orders)
+      assert.deepEqual([p.armies[id]!.food, p.armies[a.id]!.food], [months, months])
+      assert.equal(stockOf(p, r.player).grain, stockOf(whole, r.player).grain)
+      const hungry = (os: readonly Order[]): boolean => advance(r, [...os, { kind: 'march', army: id, edge, ambush: false, ration: 0 }]).report.lines.some((l) => l.kind === 'hungry' && l.army === id)
+      assert.ok(!hungry(orders), '떠난 무리가 굶었다')
+      assert.ok(hungry([split, fill]), '나누기를 먼저 치르면 떠난 무리는 빈손이다')
+    }
+  })
+
+  it('비우고 보내면 둘 다 빈손이고 산 곡식이 다 돌아온다 · 다른 군대의 채우기는 딸려 오지 않는다', () => {
+    const { r, a, id, split } = setup(20)
+    const full = planned(r, [{ kind: 'rationStock', army: a.id, fill: true }])
+    const empty: Order = { kind: 'rationStock', army: a.id, fill: false }
+    const p = planned(full, splitFed(split, [empty], 0).flat())
+    assert.deepEqual([p.armies[id]!.food, p.armies[a.id]!.food], [0, 0])
+    assert.equal(stockOf(p, r.player).grain, stockOf(r, r.player).grain)
+    const other: Order = { kind: 'rationStock', army: 'other', fill: true }
+    assert.deepEqual(splitFed(split, [other], 3), [[split], [other]])
+  })
+
+  it('빠듯한 곳간 — 채우기를 앞세워도 함께 건 징병이 빠지지 않고, 두 무리가 보인 달수를 진다', () => {
+    let tight = 0
+    for (const first of ['draft', 'fill'] as const) for (let stock = 1; stock <= 6; stock++) for (const n of [40, 60, 90]) {
+      const { r, a, id, split } = setup(stock)
+      r.season = 4 // 여름 — 봄 징병은 농사를 깎는다
+      const fill: Order = { kind: 'rationStock', army: a.id, fill: true }
+      const draft: Order = { kind: 'draft', faction: r.player, node: a.at, unit: 'spear', n }
+      const musters = first === 'draft' ? [draft, fill] : [fill, draft]
+      const whole = planned(r, musters), months = whole.armies[a.id]!.food!
+      const p = planned(r, splitFed(split, musters, months).flat())
+      const say = `${first} ${stock} ${n}`
+      assert.equal(factionMen(p, r.player), factionMen(whole, r.player), `${say}: 뽑기로 한 군사가 빠졌다`)
+      assert.deepEqual([p.armies[id]!.food, p.armies[a.id]!.food], [months, months], say)
+      assert.ok(stockOf(p, r.player).grain >= stockOf(whole, r.player).grain, say)
+      if (months < homeFoodTarget(r) && factionMen(whole, r.player) > factionMen(r, r.player)) tight++
+    }
+    assert.ok(tight > 0, '빠듯한 판이 없었다')
   })
 })
 

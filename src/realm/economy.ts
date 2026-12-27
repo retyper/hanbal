@@ -1597,20 +1597,20 @@ export function foodMonths(r: Realm, a: Army, connected: Set<string> = supplyNet
   }
 }
 
-function rationBuy(r: Realm, a: Army, grain: number, eat: boolean): { add: number; paid: number } {
+function rationBuy(r: Realm, a: Army, grain: number, eat: boolean, to = Infinity): { add: number; paid: number } {
   const unit = turnRationPrice(r, a)
-  const target = homeFoodTarget(r) + Number(eat)
+  const target = Math.min(to, homeFoodTarget(r) + Number(eat))
   const add = Math.max(0, Math.min(target - (a.food ?? 0), unit > 0 ? Math.floor(grain / unit) : target))
   return { add, paid: add * unit }
 }
 
-/** 곡식을 산 곳간 또는 현지 창고로 남은 유상 군량만 돌려준다. */
-export function stockRations(r: Realm, a: Army, fill: boolean, eat = false, connected?: Set<string>): number {
+/** 곡식을 산 곳간 또는 현지 창고로 남은 유상 군량만 돌려준다. `to` 를 주면 그 달수까지만 채운다 */
+export function stockRations(r: Realm, a: Army, fill: boolean, eat = false, connected?: Set<string>, to?: number): number {
   if (a.march !== null || r.nodes[a.at]?.owner !== a.faction) return 0
   const local = isolatedGarrison(r, a, connected)
   const stock = stockOf(r, a.faction)
   const grain = local === undefined ? stock.grain : local.localGrain ?? 0
-  const { add, paid } = fill ? rationBuy(r, a, grain, eat) : { add: -(a.food ?? 0), paid: (a.food ?? 0) > 0 ? -(a.foodValue ?? 0) : 0 }
+  const { add, paid } = fill ? rationBuy(r, a, grain, eat, to) : { add: -(a.food ?? 0), paid: (a.food ?? 0) > 0 ? -(a.foodValue ?? 0) : 0 }
   a.food = (a.food ?? 0) + add
   a.foodValue = (a.foodValue ?? 0) + paid
   if (local === undefined) stock.grain -= paid

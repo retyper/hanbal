@@ -683,6 +683,17 @@ export function planned(realm: Realm, orders0: readonly Order[]): Realm {
 }
 
 /**
+ * 일부만 떼어 보낼 때 — 이번 달 그 군대에 건 「군량 채우기·비우기」(`orders` 가운데)를 나누기 앞에 세워, 두 무리가 화면이 보인 달수(`months`)를 똑같이 진다.
+ * 나눈 뒤에 치르니 남는 무리만 채워져, 군막이 3달치라던 군대가 빈손으로 떠나 굶었다 (비평 12-27).
+ * 앞의 것도 제자리의 것도 그 달수까지만 — 다 찰 때까지 채우면 빠듯한 달엔 함께 건 징병의 곡식까지 먹어 징병이 말없이 빠진다. [먼저 치를 명령, 고친 `orders`]
+ */
+export function splitFed(split: Extract<Order, { kind: 'split' }>, orders: readonly Order[], months: number): [Order[], Order[]] {
+  const mine = (o: Order): boolean => o.kind === 'rationStock' && o.army === split.army
+  const rest = orders.map((o): Order => (mine(o) ? { ...o, to: months } as Order : o))
+  return [[...rest.filter(mine), split], rest]
+}
+
+/**
  * 먼저 해 본 판에 명령을 더 얹는다 — **planned() 가 돌려준 제 사본에만** 쓴다 (제자리에서 바꾼다).
  * AI 가 징병→개척→제사→경계를 차례로 정하며 판을 네 번 통째로 베끼던 것을 한 번으로 줄인다.
  * 나누기·모으기·장수 명령이 없는 명령(징병·개척·제사·경계)은 한꺼번에 얹은 것과 결과가 같다 (판 지문으로 확인).
@@ -859,7 +870,7 @@ function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]
   for (const o of orders) {
     if (o.kind === 'split') splitArmy(r, o, lines)
     else if (o.kind === 'merge') { if (!mergeArmy(r, o, lines)) later.push(o) }
-    else if (o.kind === 'rationStock') { const a = r.armies[o.army]; if (a !== undefined && a.faction === r.player) stockRations(r, a, o.fill) }
+    else if (o.kind === 'rationStock') { const a = r.armies[o.army]; if (a !== undefined && a.faction === r.player) stockRations(r, a, o.fill, false, undefined, o.to) }
     else if (o.kind === 'draft') draftArmy(r, o, lines)
     else if (o.kind === 'disband') disbandArmy(r, o, lines)
     else if (o.kind === 'turnBack') turnBack(r, o, lines)
@@ -1604,8 +1615,8 @@ function takeYielded(r: Realm, res: FightResult, win: 'a' | 'd' | null, winner: 
   return { side: win, n, join: given, hh }
 }
 
-/** 둘째 물결이 닿는 달 수 — 옛 판은 0 (같은 계절에 닿은 것만 · 예전 그대로) */
-function reliefReachOf(r: Realm): number {
+/** 둘째 물결이 닿는 달 수 — 옛 판은 0 (같은 계절에 닿은 것만 · 예전 그대로) · 화면이 함께 싸울 군대를 고를 때도 이 수 (estimate.fightGroups) */
+export function reliefReachOf(r: Realm): number {
   return monthly(r) ? Math.max(0, Math.round(P.realm.reliefReach)) : 0
 }
 

@@ -1165,7 +1165,7 @@ export type Order =
   | { readonly kind: 'goal'; readonly army: string; readonly node: string | null; readonly rally?: boolean }
   /** 서 있는 고을을 친다 — 동맹을 깨는 등으로 그 땅이 싸울 땅이 됐을 때, 길을 나서지 않고 그 자리에서 (형 10-24) */
   | { readonly kind: 'assault'; readonly army: string }
-  | { readonly kind: 'rationStock'; readonly army: string; readonly fill: boolean }
+  | { readonly kind: 'rationStock'; readonly army: string; readonly fill: boolean; /** 이 달수까지만 채운다 — 비우면 다 찰 때까지 (season.splitFed) */ readonly to?: number }
   /** 칠 채비 — 이번 달엔 떠나지 않고 모여, 다음 달 이 길로 친다 (Army.strike · AI 만 낸다 · 달 시계) */
   | { readonly kind: 'poise'; readonly army: string; readonly edge: string; readonly ambush: boolean; readonly est?: number }
   /** 전장에서 직접 내린 명령 — 그 판(key)의 라운드마다 (advance 가 tactics 로 받는다 · 판 기록에 남아 다시 돌려도 같다) */

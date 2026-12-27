@@ -138,3 +138,12 @@ export function goalSteps(r: Realm, orders: readonly Order[], lines?: ReportLine
   }
   return out
 }
+
+/**
+ * 이번 달 갈 곳을 따라 정말 떠날 걸음들 — 판은 바꾸지 않고 미리 본다 (화면이 「함께 싸운다」고 부를 군대).
+ * 길만 보고 셌더니 갈 곳이 싸우지 않는 나라 땅이 돼 멈춰 설 군대까지 함께 간다고 했다 (비평 12-27). `orders` 는 이번 달 명령 — 나누거나 합친 군대도 쉰다
+ */
+export function goalAhead(r: Realm, orders: readonly Order[]): { readonly army: string; readonly edge: string }[] {
+  const armies = Object.fromEntries(Object.entries(r.armies).map(([id, a]) => [id, { ...a }])) // goalSteps 는 멈춘 군대의 갈 곳을 지운다
+  return goalSteps({ ...r, armies }, orders).flatMap((o) => (o.kind === 'march' ? [{ army: o.army, edge: o.edge }] : []))
+}

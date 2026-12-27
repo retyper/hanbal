@@ -231,6 +231,28 @@ describe('전략 회의 — 사람다움과 작동 (모든 판)', () => {
     assert.equal(ask((r) => { r.armies['a-jm-us']!.food = 30 }), null, '이미 더 많이 지고 있다')
   })
 
+  // 비평 12-27: 0달치를 지고 한 달 길을 떠나 굶을 군대에게 장수가 「0달치면 남사옵니다. 남는 곡식은 곳간에 두시지요」라 했다
+  it('지금 군량이면 된다는 장수의 말은 닿고도 남을 때만 — 모자라면 군주의 뜻으로만 둔다', () => {
+    const seen = { enough: 0, short: 0 }
+    for (const food of [0, 1, 2, 3, 6]) for (const grain of [25, 60, 100, 150, 600]) {
+      const r = startRegion('jumong', 3, 'goguryeo')
+      const a = r.armies['a-jm-us']!
+      a.food = food
+      r.stock[r.player]!.grain = grain
+      for (const m of movesOf(r, r.player, a).filter((x) => x.hostile)) for (const far of [0, 2]) {
+        const trip = tripTurns(r, a, m.edge) + far // 먼 길도 — 세 달 길에 세 달치면 닿자마자 바닥이다
+        const rationNow = rationFor(r, a, undefined, trip)
+        const ags = councilAgendas(r, r.player, a, m, approachMoves(r, r.player, a, m), { ...CTX, rationNow, rationCost: (e) => rationCost(r, a, trip, e), grain, trip })
+        const same = ags.find((x) => x.id === 'ration')?.voices.find((x) => x.how === 'same')
+        if (same === undefined) continue
+        const have = rationTurns(r, a, trip, rationNow)
+        if (have <= trip) { seen.short++; assert.equal(same.hero, null, `길 ${trip}달에 ${have}달치: ${same.line}`) }
+        else if (same.hero !== null) seen.enough++
+      }
+    }
+    assert.ok(seen.enough > 0 && seen.short > 0, JSON.stringify(seen))
+  })
+
   it('호전적인 나라가 곁에 큰 군사를 두면 「기다릴까」', () => {
     const r = byeonhanMini(4)
     const a = Object.values(r.armies).find((x) => x.faction === r.player)!
