@@ -244,7 +244,10 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
   const counter = (from: Set<string> = used): Hero | undefined => pickSeat((h) => h.mu + (bold(h) ? 5 : 0), (h) => !timid(h), from)
   const say = (h: Hero, move: SayMove, v: Readonly<Record<string, string>> = {}): string => sayOf(h, move, { ...base, ...v }, r.season)
   const sly = (h: Hero): number => (voiceKind(h) === 'w-sly' ? 3 : 0)
-  const sure = m.win !== null && fightSure(m.win[0], m.win[1])
+  // 무엇을 물을지는 군대 전부의 판세로 정한다 — 회의를 열 때 보인 그 판세다. 떠날 무리(m)로 재면 「7할만」을 고른 뒤 판세가 내려앉아
+  // 숨긴 안건이 앞에 끼어들고 「군사를 얼마나」를 두 번 물었다 (검수 12-27)
+  const win = movesOf(r, me, a).find((x) => x.edge.id === m.edge.id)?.win ?? null
+  const sure = win !== null && fightSure(win[0], win[1])
 
   // ⓪-1 동맹 — 칠 나라가 튼튼한 동맹을 끼고 있으면: 치지 말자 · 때를 기다리자 · 이간하자 (거친 이는 그래도 치자)
   const allies = alliesOf(r, me, def)
@@ -364,7 +367,7 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
   // ①-2 두 갈래 — 다른 우리 군대가 다른 길로 같은 계절에 닿을 수 있고, 성이 굳거나 · 지난번에 졌거나 · 승산이 빠듯하면
   const pin = pincerArmy(r, me, a, m, ctx)
   const lost = lostLast(r, me, def)
-  if (!sure && pin !== null && (m.walled || lost !== '' || m.win === null || m.win[0] < P.realm.cnCloseOdds)) {
+  if (!sure && pin !== null && (m.walled || lost !== '' || win === null || win[0] < P.realm.cnCloseOdds)) {
     const mine = new Set<string>()
     const bLead = pin.army.hero !== null ? r.heroes[pin.army.hero] : undefined
     // 그쪽 군대를 이끄는 이가 먼저 나선다 (겁쟁이·신중한 이가 아니면) — 아니면 자리의 통솔 높은 이

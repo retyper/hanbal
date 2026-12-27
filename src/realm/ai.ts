@@ -28,6 +28,7 @@ import {
 } from './economy.ts'
 import { hasCustom } from './data/customs.ts'
 import { ambushWorth, jointWin, movesOf, type Move } from './estimate.ts'
+import { asksFirst } from './hooks.ts'
 import { hasTrait, idleHeroOrders, persuadeSeasons, wanderersFor } from './heroes.ts'
 import { limitHands } from './hands.ts'
 import { armiesAt, draftable, extendPlan, fortMul, heldBy, marchTurns, neighbors, newArmyId, otherEnd, planned, seasonOf, seenMarches } from './season.ts'
@@ -215,11 +216,11 @@ function strikes(r: Realm, faction: string): { orders: Order[]; armies: Set<stri
 }
 
 /**
- * 이 채비가 이번 턴에 떠나면 몇 턴 뒤에 닿나 — 이번 턴에 치지 않을 채비면 null. strikes 가 거두는 까닭을 지금 판으로 다 본다 (칠 턴이 아님 ·
+ * 이 채비가 이번 턴에 떠나면 몇 턴 뒤에 닿나 — 이번 턴에 거둘 채비면 null. strikes 가 거두는 까닭을 지금 판으로 다 본다 (칠 턴이 아님 ·
  * 길 위 · 추스름 · 연패 · 길이 막힘 · 고을 주인이 바뀜 · 화친/유예 · 승률이 aiStrikeCallOff 넘게 떨어짐). 턴 수는 떠날 때의 걸음과 같은 셈(movesOf.seasons):
  * 채비는 한 달 길에서만 서지만 장마(7·8월)에 떠나면 한 달 더 걸린다 (비평 12-27: 7월의 「다음 달」이 9월에 닿는 군대였다)
  */
-export function strikeTurns(r: Realm, a: Army): number | null {
+function strikeWalk(r: Realm, a: Army): number | null {
   const s = a.strike
   if (s === undefined || s.at !== r.season || a.march !== null || beatenResting(r, a.faction)) return null
   const ed = r.edges[s.edge]
@@ -230,9 +231,17 @@ export function strikeTurns(r: Realm, a: Army): number | null {
   return s.est === undefined || t.win === null || midOf(t.win) >= s.est - P.realm.aiStrikeCallOff ? t.seasons : null
 }
 
-/** 이 채비가 이번 턴에 정말 치나 — 지도의 「⚔ 칠 채비」와 봇의 경계 강화도 이것만 본다 */
+/**
+ * 화면의 예고(적이 온다 · 지도의 「⚔ 칠 채비」 · 「다음 달」의 ⚔)가 보는 그 턴 수. 이번 턴에는 싸움만 정하고 떠나지 않을 군대(hooks.asksFirst)는 뺀다
+ * (검수 12-27: 사로 군대가 제자리에 있을 달을 「빠르면 11월」이라 적었다)
+ */
+export function strikeTurns(r: Realm, a: Army): number | null {
+  return a.strike !== undefined && asksFirst(r, a.faction, a.strike.node) ? null : strikeWalk(r, a)
+}
+
+/** 이 채비가 이번 턴에 출정 명령을 내나 — strikes 와 봇의 경계 강화가 본다. 먼저 묻는 군대도 낸다: 그 명령이 곧 싸움을 정한다 */
 export function strikeLive(r: Realm, a: Army): boolean {
-  return strikeTurns(r, a) !== null
+  return strikeWalk(r, a) !== null
 }
 
 // 판 처음의 유예 셋 — 판정(season)도 같은 값을 물어 따로 뺐다 (grace.ts)

@@ -3,17 +3,21 @@
  *  - 나라마다 제 출정 달이 있다 (시드·나라 이름으로 · 같은 판이면 같은 달) · 계절에 한 번은 그대로
  *  - 플레이어 고을을 한 달 길로 칠 땐 한 달 먼저 제 자리에 모인다 (Army.strike) → 다음 달에 친다
  *  - 그사이 승률이 크게 떨어지면 거둔다 · 옛 판(시계 없음)은 예전 그대로 곧장 간다
+ *  - 싸움부터 정해야 하는 군대(사로)는 떠나지 않을 달을 예고하지 않는다 (검수 12-27)
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
-import { aiMarchTurn, aiOrders, decide, marchPhase, strikeLive } from '../../src/realm/ai.ts'
+import { aiMarchTurn, aiOrders, decide, marchPhase, strikeLive, strikeTurns } from '../../src/realm/ai.ts'
+import { pairKey, relationOf } from '../../src/realm/diplomacy.ts'
 import { stockOf } from '../../src/realm/economy.ts'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { dateLabel } from '../../src/realm/data/prose.ts'
 import { PEOPLE_SCALE as S } from '../../src/realm/migrate.ts'
 import { advance, marchTurns, neighbors, nodeStrength, otherEnd } from '../../src/realm/season.ts'
+import { threatsTo } from '../../src/realm/warn.ts'
 import { mapHtml } from '../../src/ui/realm/mapview.ts'
 import { P } from '../../src/tune/params.ts'
 import type { Order, Realm } from '../../src/realm/types.ts'
@@ -179,6 +183,32 @@ describe('칠 채비 — 모였다가 다음 달에 친다', () => {
     const tired = structuredClone(live)
     tired.factions[ATK]!.beaten = { n: 3, until: tired.season }
     assert.equal(bot(tired), false, '거둘 채비면 안 올린다')
+  })
+  it('여섯 마을에 먼저 묻는 군대는 닿는 달을 예고하지 않는다 — 그 달엔 싸움만 정하고 제자리다 · 이미 싸우는 사이면 예고대로 온다 (검수 12-27)', () => {
+    const { r, to } = scene(true)
+    const me = r.player
+    r.factions[ATK]!.customs = ['yeoseotmaeul']
+    r.relations[pairKey(ATK, me)] = { state: 'neutral', until: null }
+    const live = advance(r, aiOrders(r)).next
+    const a = live.armies['a-atk']!
+    assert.ok(a.strike !== undefined && a.strike.at === live.season)
+    // 적이 온다 카드 · 지도의 「칠 채비」 · 「다음 달」의 ⚔ 가 보는 셈
+    const warns = (n: Realm): boolean[] => [threatsTo(n, me, () => true).length > 0, mapHtml(n, me, '', [], '').includes('class="strk'), strikeTurns(n, n.armies['a-atk']!) !== null]
+    assert.deepEqual(warns(live), [false, false, false])
+    assert.ok(!readFileSync('src/ui/realm/app.ts', 'utf8').includes('strikeLive'), '화면은 명령이 나가는지가 아니라 닿는 달의 셈을 본다')
+    // AI 의 명령은 그대로 나간다 — 그 명령이 싸움을 정하고 군대는 떠나지 않는다
+    assert.ok(strikeLive(live, a))
+    const os = aiOrders(live)
+    assert.ok(marchOf(os, 'a-atk') !== undefined)
+    const s = advance(live, os)
+    assert.equal(relationOf(s.next, ATK, me).state, 'war')
+    assert.deepEqual([s.next.armies['a-atk']!.at, s.next.armies['a-atk']!.march], [a.at, null])
+    assert.ok(!s.report.lines.some((l) => l.kind === 'battle' && l.node === to))
+    // 이미 싸우는 사이
+    const war = structuredClone(live)
+    war.relations[pairKey(ATK, me)] = { state: 'war', until: null }
+    assert.deepEqual(warns(war), [true, true, true])
+    assert.ok(advance(war, aiOrders(war)).report.lines.some((l) => l.kind === 'battle' && l.node === to && l.attacker === 'a-atk'))
   })
   it('같은 판 같은 명령이면 같은 채비 (A1)', () => {
     const run = (): string => {

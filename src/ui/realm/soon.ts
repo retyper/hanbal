@@ -30,8 +30,8 @@ export function comingOf(r: Realm, me: string): Soon[] {
   if (pal !== undefined && cap !== undefined) out.push({ icon: 'emblem-crown', turns: pal - r.season + 1, node: cap, tip: t('soon.palace') })
   for (const a of Object.values(r.armies)) if (a.faction === me && a.march !== null) out.push({ icon: 'route-column', turns: a.march.left, node: a.march.to, tip: t('soon.army', { place: at(a.march.to) }) })
   for (const b of r.births ?? []) if (b.faction === me) out.push({ icon: 'status-good-omen', turns: b.due - r.season, tip: t('soon.birth', { a: nm(r.heroes[b.a]?.name ?? ''), b: nm(r.heroes[b.b]?.name ?? '') }) })
-  // 하늘의 달력 — 가을걷이는 가을 끝 달을 넘길 때 들어오고, 제사는 봄과 가을 첫 달부터 올릴 수 있다
-  out.push({ icon: GOOD_ICON.grain, turns: turnsTo(r, (x) => seasonOf(r, x - 1) === 'autumn' && isSeasonEnd(r, x - 1)), tip: t('soon.harvest') })
+  // 하늘의 달력 — 가을걷이는 여름 끝 달을 넘길 때 들어오고(economy.stepEconomy), 제사는 봄과 가을 첫 달부터 올릴 수 있다
+  out.push({ icon: GOOD_ICON.grain, turns: turnsTo(r, (x) => seasonOf(r, x - 1) === 'summer' && isSeasonEnd(r, x - 1)), tip: t('soon.harvest') })
   out.push({ icon: 'treasure-palju-bell', turns: turnsTo(r, (x) => isSeasonStart(r, x) && (seasonOf(r, x) === 'spring' || seasonOf(r, x) === 'autumn')), tip: t('soon.rite') })
   return out.filter((x) => x.turns >= 1).sort((a, b) => a.turns - b.turns)
 }

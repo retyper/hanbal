@@ -332,8 +332,8 @@ function customText(line: Extract<ReportLine, { kind: 'custom' }>, viewer: strin
   const m = line.m ?? 0
   switch (line.id) {
     case 'yeoseotmaeul':
-      if (ours) return `여섯 마을에 물었다. ${josa(o, '과', '와')} 싸우기로 뜻을 모았다. 군대는 다음 ${turnWord(c)}에 떠난다.`
-      if (line.other === viewer) return `${josa(f, '이', '가')} 여섯 마을에 묻고 우리와 싸우기로 했다. 다음 ${turnWord(c)}에 쳐들어온다.`
+      if (ours) return `여섯 마을에 물었다. ${josa(o, '과', '와')} 싸우기로 뜻을 모았다. 다음 ${turnWord(c)}부터 군대를 보낼 수 있다.` // 출정 명령은 달마다 비운다 — 그냥 넘기면 군대는 제자리다
+      if (line.other === viewer) return `${josa(f, '이', '가')} 여섯 마을에 묻고 우리와 싸우기로 했다.` // 언제 오는지는 예고(warn.ts)가 말한다 — 남의 나라는 달마다 출정을 정하지 않고 한 달 모이기까지 해서 「다음 달」에는 오지 않는다 (검수 12-27)
       return `소문. ${josa(f, '이', '가')} 여섯 마을에 묻고 ${josa(o, '과', '와')} 싸우기로 했다.`
     case 'judge':
       if (ours) return `수로왕의 판결: ${o}의 판결로 ${josa(w, '과', '와')} 싸움을 멈췄다. 판결 값으로 곡식 ${n}섬을 바쳤다.`
@@ -1136,7 +1136,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
           if (by === other) {
             const how = why === 'betray' ? '약조를 깨고 쳐들어왔다' : why === 'attack' ? '우리를 쳤다'
               : why === 'tribute' ? '바치라는 요구를 우리가 거절하자 칼을 뽑았다' : why === 'demand' ? '우리가 그 요구를 거절하자 칼을 뽑았다'
-                : why === 'plot' ? '우리가 보낸 공작이 드러나 노했다' : why === 'council' ? `여섯 마을에 묻고 싸우기로 뜻을 모았다 · 다음 ${turnWord(after)}에 쳐들어온다`
+                : why === 'plot' ? '우리가 보낸 공작이 드러나 노했다' : why === 'council' ? '여섯 마을에 묻고 싸우기로 뜻을 모았다'
                   : why === 'rescue' ? '우리가 그 동맹의 도읍을 에우자 구하러 나섰다' : '칼을 뽑았다'
             return `${josa(o, '이', '가')} 우리에게 전쟁을 걸어왔다. ${how}.`
           }

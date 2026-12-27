@@ -38,7 +38,7 @@ import {
   baggageSpoils, takeSpoils, catapultCrew,
 } from './economy.ts'
 import { hasCustom, noteCustom, noteOnce } from './data/customs.ts'
-import { concealBonus, passExtra, rescueCapital, riseState, siegeFort, stepCustoms } from './hooks.ts'
+import { asksFirst, concealBonus, passExtra, rescueCapital, riseState, siegeFort, stepCustoms } from './hooks.ts'
 import { blockedWhy, isMonsoon, isSeasonEnd, isSeasonStart, monthly, perSeason, seasonNo, seasonOf, seasons } from './calendar.ts'
 import { applyAfter } from './aftertake.ts'
 import { applyBowUps, refreshSpies, resolvePlots } from './plots.ts'
@@ -942,7 +942,7 @@ function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]): v
     const owner = r.nodes[to]?.owner ?? null
     if (r.factions[a.faction]?.mind !== 'player' && owner !== null && relationOf(r, a.faction, owner).state === 'truce') continue
     // 여섯 마을의 뜻(사로) — 사이가 무던한(중립) 나라는 불시에 치지 못한다. 이번 계절엔 묻고(싸움을 정하고) 다음 계절에 떠난다
-    if (owner !== null && owner !== a.faction && (asked.has(owner) || (relationOf(r, a.faction, owner).state === 'neutral' && r.nodes[to]!.kind !== 'sodo' && hasCustom(r, a.faction, 'yeoseotmaeul')))) {
+    if (owner !== null && owner !== a.faction && (asked.has(owner) || asksFirst(r, a.faction, to))) {
       if (!asked.has(owner)) {
         asked.add(owner)
         declareWar(r, a.faction, owner, lines, 'council')

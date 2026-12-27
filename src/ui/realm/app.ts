@@ -26,7 +26,7 @@ import { RAID_BANNER_CSS, raidBannerHtml } from './raid-banner.ts'
  * 루프·타이머가 없다 — 누르면 다시 그린다 (절대 규칙 4). 글은 FLOW §6: 짧게, AI 말투 금지.
  */
 import { faceFile, noteAscended } from './face.ts'
-import { aiOrders, strikeLive, strikeTurns } from '../../realm/ai.ts'
+import { aiOrders, strikeTurns } from '../../realm/ai.ts'
 import { gearMul, headcount, strength, wholeCrew, type Equip, type UnitKind } from '../../realm/battle.ts'
 import { bustOf, generalSprite, genArtOf, smallIcon, CUSTOM_ICON, FACTION_ART, GOOD_ICON, MIGRANT_ANIM, REGION_ART, SEASON_ICON, UNIT_ICON, flagIcon, kidBust, nodePos, noteGrowing, noteKids } from '../../realm/data/art.ts'
 import { AWAKEN2_LOOP, AWAKEN_ART, AWAKEN_LOOP, loopFile, loopTakes, loopTakes2 } from '../../realm/data/awaken-art.ts'
@@ -7911,8 +7911,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const who = x.other !== null ? (r.factions[x.other]?.name ?? '') : ''
     return {
       key: x.key, good: x.won, art: x.won ? 'event-take-town' : 'event-invade-raid', flags: emblem(x.won ? me() : x.other, 'fem'),
-      title: x.won ? tr('rp.took', { name: before?.nodes[x.node]?.name ?? n.name }) // 차지한 순간의 이름 (빼앗은 도읍은 곧 「옛터」가 된다)
-        : tr('rp.lostTown', { name: n.name }),
+      title: tr(x.won ? 'rp.took' : 'rp.lostTown', { name: before?.nodes[x.node]?.name ?? n.name }), // 주인이 바뀐 순간의 이름 (빼앗은 도읍도 빼앗긴 도읍도 곧 「옛터」가 된다)
       sub: x.won ? (who !== '' ? tr('rp.wasOf', { who, kind }) : '') : (who !== '' ? tr('rp.heldBy', { who }) : tr('rp.leftUs')),
       small: tr('rp.kindHH', { kind, n: Math.floor(n.hh).toLocaleString('ko-KR') }),
       sfx: x.won ? snd('horn_victory') : snd('bad_big'),
@@ -9418,7 +9417,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const vis = visibleNodes(r, me())
     const out = new Set<string>()
     for (const a of seenMarches(r, me())) if (a.march !== null && a.lent?.to !== me() && r.nodes[a.march.to]?.owner === me()) out.add(a.march.to)
-    for (const a of Object.values(r.armies)) if (a.faction !== me() && a.strike !== undefined && strikeLive(r, a) && r.nodes[a.strike.node]?.owner === me() && vis.has(a.at)) out.add(a.strike.node)
+    for (const a of Object.values(r.armies)) if (a.faction !== me() && a.strike !== undefined && strikeTurns(r, a) !== null && r.nodes[a.strike.node]?.owner === me() && vis.has(a.at)) out.add(a.strike.node)
     return out
   }
   /** 지도는 이미 새 판으로 그려졌다 — 그 위에서 지난 한 달을 펼치고, 끝나면 보고판 (판은 읽기만) */
