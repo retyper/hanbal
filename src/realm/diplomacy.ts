@@ -448,7 +448,7 @@ export function stepTribute(r: Realm, lines: ReportLine[]): void {
     }
     if (v.until - r.season > seasons(r, P.realm.tributeSeasons - 1)) continue // 이번 계절에 막 섬기기로 했다 — 첫 몫은 그때 바쳤다
     if (waiveLeft(r, v) > 0) continue // 올해 공물을 덜어 줬다 (사건 「속국의 하소연」)
-    if (from === undefined || r.factions[from] === undefined || r.factions[v.lord] === undefined) continue
+    if (from === undefined || !nationLives(r, from) || !nationLives(r, v.lord)) continue // 땅을 다 잃은 나라는 바칠 것도 받을 곳도 없다
     const give = tributeOf(r, from)
     if (give.grain <= 0 && give.iron <= 0) continue
     pay(r, from, v.lord, give)
@@ -601,7 +601,7 @@ function worth(x: Goods): number {
 function atWarWithSame(r: Realm, a: string, b: string): boolean {
   for (const x of Object.keys(r.factions)) {
     if (x === a || x === b) continue
-    if (relationOf(r, a, x).state === 'war' && relationOf(r, b, x).state === 'war') return true
+    if (relationOf(r, a, x).state === 'war' && relationOf(r, b, x).state === 'war' && nationLives(r, x)) return true // 망한 나라와의 전쟁 표는 지워지지 않는다
   }
   return false
 }

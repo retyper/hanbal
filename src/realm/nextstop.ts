@@ -8,6 +8,7 @@ import { openAsks } from './diplomacy.ts'
 import { isSeasonStart, monthly, perSeason } from './calendar.ts'
 import { foodMonths, monthEat, stockOf, supplyNetwork, upkeepOf } from './economy.ts'
 import { wanderersFor } from './heroes.ts'
+import { runOver } from './over.ts'
 import { autoDraftOn } from './palace.ts'
 import { threatsTo } from './warn.ts'
 import { wonderRace, wonderWorkOf } from './wonders.ts'
@@ -54,7 +55,7 @@ function ranDry(prev: Realm, next: Realm, me: string): Army | undefined {
 
 /** 이 달에 멈출 까닭 — 없으면 null. `sees` 는 화면이 보이는 고을인가 (warn.threatsTo 와 같은 물음) · `months` 는 이번에 넘긴 달 수 (한 달 만에 철로 멈추지 않게) */
 export function stopOf(prev: Realm, next: Realm, lines: readonly ReportLine[], me: string, sees: (node: string) => boolean, months = Infinity): Stop | null {
-  if (next.outcome != null) return { why: 'end' }
+  if (runOver(next)) return { why: 'end' }
   if (next.card != null && next.card.season === next.season) return { why: 'card' }
   if (openAsks(next, me).length > 0) return { why: 'ask' }
   const came = new Set(lines.flatMap((l) => (l.kind === 'wanderer' ? [l.hero] : [])))

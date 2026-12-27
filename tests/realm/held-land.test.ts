@@ -87,17 +87,52 @@ describe('빈 땅에 먼저 와 선 군대', () => {
     assert.equal(next.armies['a-miri']!.at, 'miri-cap')
   })
 
-  it('가는 사이 떠난 고을을 남이 차지했으면 그 자리에 서지 않고 걸어 돌아간다 — 한 고을에 두 나라가 서지 않는다', () => {
+  /** 우리 군대가 빈 땅 곰골에서 떠나 버들로 가는 사이, 고자의 군대가 곰골에 들었다 */
+  const gone = (rel: 'war' | 'neutral'): Realm => {
     const r = planned(byeonhanMini(1), [])
     r.armies['a-miri']!.at = LAND
     const a = r.armies['a-us']!
     a.at = 'wild-gomgol'
     a.march = { from: 'wild-gomgol', to: LAND, edge: 'e24', left: 1, ambush: false, aim: null }
     r.armies['a-goja']!.at = 'wild-gomgol'
+    if (rel === 'war') declareWar(r, 'us', 'goja', [], 'attack')
+    return r
+  }
+  it('떠난 빈 땅에 그 사이 적이 들었으면 걸어 돌아가 맞붙고, 싸우지 않는 군대면 그 곁에 선다', () => {
+    const war = advance(gone('war'), []).next
+    assert.equal(war.armies['a-us']!.march?.to, 'wild-gomgol')
+    const calm = advance(gone('neutral'), []).next
+    assert.equal(calm.armies['a-us']!.march, null)
+    assert.equal(calm.armies['a-us']!.at, 'wild-gomgol')
+    for (const x of ['miri', 'goja']) assert.notEqual(relationOf(calm, 'us', x).state, 'war')
+  })
+
+  it('떠난 빈 땅이 그 사이 남의 마을이 됐으면 — 그 마을을 치지 않고 닿은 빈 땅에 선다', () => {
+    const r = gone('neutral')
+    r.nodes['wild-gomgol']!.owner = 'goja'
+    r.nodes['wild-gomgol']!.hh = 50
+    let x = r
+    for (let i = 0; i < 4; i++) x = advance(x, []).next
+    assert.equal(x.armies['a-us']!.at, LAND)
+    assert.equal(x.armies['a-us']!.march, null)
+    for (const f of ['miri', 'goja']) assert.notEqual(relationOf(x, 'us', f).state, 'war')
+  })
+
+  it('돌아오던 군대는 다시 돌아서지 않는다 — 두 빈 땅 사이를 오가며 굶거나, 거둔 출정이 되살아나지 않는다 (검수 12-27)', () => {
+    // 버들에서 미리의 도읍을 치러 갔다가 회군하는 길, 버들엔 고자의 군대가 들어와 있다
+    const r = planned(byeonhanMini(1), [])
+    const a = r.armies['a-us']!
+    a.at = LAND
+    a.march = { from: 'miri-cap', to: LAND, edge: 'e38', left: 1, ambush: false, aim: null }
+    r.armies['a-goja']!.at = LAND
     const { next } = advance(r, [])
-    const back = next.armies['a-us']!
-    assert.equal(back.march?.to, 'wild-gomgol')
-    assert.notEqual(relationOf(next, 'us', 'miri').state, 'war')
+    assert.equal(next.armies['a-us']!.march, null)
+    assert.equal(next.armies['a-us']!.at, LAND)
+    const later = advance(next, []).next
+    for (const f of ['miri', 'goja']) assert.notEqual(relationOf(later, 'us', f).state, 'war')
+    // 멈춘 군대라 명령이 먹는다
+    const out = advance(next, [{ kind: 'march', army: 'a-us', edge: 'e24', ambush: false }]).next.armies['a-us']!
+    assert.ok(out.march !== null || out.at !== LAND)
   })
 
   it('소도 · 주인 있는 땅은 이 규칙이 보지 않는다', () => {

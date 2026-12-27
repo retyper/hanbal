@@ -16,6 +16,7 @@ import { P } from '../tune/params.ts'
 import { blockedWhy, monthly, perSeason, seasonEndTurn, seasonIdx, seasonOf, seasons, yearOf, type ClockKind } from './calendar.ts'
 import { tierMul } from './tier.ts'
 import { hasCustom, noteCustom, noteOnce } from './data/customs.ts'
+import { passable } from './diplomacy.ts'
 import { aiCapBonus } from './scale.ts'
 import { draftCapBonus, gluttonMen, growMul, harvestMul, militiaMul, postHero, riteMul } from './heroes.ts'
 import { guardOptions } from './council.ts'
@@ -711,7 +712,7 @@ export function settleLimit(r: Realm, faction: string, from: string, to: string)
   // 빈땅 · 주인 없는 철광·포구(군대로는 못 쥔다 · 개척으로 편입 · 형 11-05)
   if ((b.kind !== 'wild' && !freeSite(b)) || (b.owner !== null && b.owner !== faction)) return 0
   if (!openConnection(r, from, to)) return 0
-  if (Object.values(r.armies).some((x) => x.at === to && x.march === null && x.faction !== faction)) return 0
+  if (Object.values(r.armies).some((x) => x.at === to && x.march === null && x.faction !== faction && !passable(r, faction, x.faction))) return 0
   const sent = spentThisSeason(r, a.settledOut) // 달 시계 — 이번 계절에 이미 떠나보낸 집
   const share = Math.floor((a.hh + sent) * R.settleShare * shareOpen(r)) - sent
   const room = Math.max(0, homeRoom(b) - b.hh)

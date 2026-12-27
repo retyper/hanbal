@@ -12,6 +12,7 @@ import { strikeTurns } from './ai.ts'
 import { headcount } from './battle.ts'
 import { passable, relationOf } from './diplomacy.ts'
 import { movesOf } from './estimate.ts'
+import { runOver } from './over.ts'
 import { forceOf, frontOdds, seenMarches } from './season.ts'
 import type { Army, REdge, Realm } from './types.ts'
 
@@ -62,7 +63,7 @@ function passes(r: Realm, me: string, a: Army): boolean {
  * `busy` — 이번 달 이미 다른 명령을 받은 우리 군대 (답으로 내지 않는다)
  */
 export function threatsTo(r: Realm, me: string, sees: (node: string) => boolean, busy: (army: string) => boolean = () => false): Threat[] {
-  if (r.outcome != null || r.region === 'tutorial') return []
+  if (runOver(r) || r.region === 'tutorial') return []
   // 노리는 고을 · 나라 · 닿는 달마다 그 군대들 (달이 다르면 한꺼번에 치지 않는다)
   const groups = new Map<string, { to: string; foe: string; turns: number; legs: { army: Army; edge: REdge }[] }>()
   const add = (a: Army, to: string, edgeId: string, turns: number): void => {

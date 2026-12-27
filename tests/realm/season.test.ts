@@ -12,6 +12,7 @@ import assert from 'node:assert/strict'
 
 import { roll } from '../../src/core/rng.ts'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
+import { relationOf } from '../../src/realm/diplomacy.ts'
 import { PEOPLE_SCALE as S } from '../../src/realm/migrate.ts'
 import {
   advance, armiesAt, blockedWhy, conceal, marchSeasons, neighbors, otherEnd, preview, seasonOf,
@@ -162,10 +163,13 @@ describe('한 계절이 돈다', () => {
           assert.equal(h.status === 'captive', h.captor !== null)
         }
         for (const w of Object.values(r.watch)) assert.ok(w.alert >= 0 && w.alert <= 0.6 + 1e-12)
-        // 머무는 군대의 고을은 그 나라의 땅이거나 소도다 (남의 땅에 머물면 싸움이 났어야 한다)
+        // 머무는 군대의 고을은 그 나라의 땅이거나 소도다 (남의 땅에 머물면 싸움이 났어야 한다).
+        // 빈 땅만은 다르다: 돌아선 군대가 떠난 곳마저 남의 땅이 됐으면, 싸우지 않는 나라의 군대 곁에 선다 (12-27 · 이 200판에서 한 번). 싸우는 사이는 거기서도 함께 서지 않는다
         for (const n of Object.values(r.nodes)) {
-          const factions = new Set(armiesAt(r, n.id).map((a) => a.faction))
-          if (n.kind !== 'sodo') assert.ok(factions.size <= 1, `${n.id} 에 두 나라가 함께 머문다 (시드 ${seed} 계절 ${r.season})`)
+          if (n.kind === 'sodo') continue
+          const factions = [...new Set(armiesAt(r, n.id).map((a) => a.faction))]
+          const beside = n.owner === null && factions.every((f, k) => factions.slice(k + 1).every((g) => relationOf(r, f, g).state !== 'war'))
+          assert.ok(factions.length <= 1 || beside, `${n.id} 에 ${factions.join(' · ')} 가 함께 머문다 (시드 ${seed} 계절 ${r.season})`)
         }
       }
       assert.equal(r.season, 40)

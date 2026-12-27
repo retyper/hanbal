@@ -185,7 +185,8 @@ function poised(r: Realm, faction: string, orders: readonly Order[]): Order[] {
   return orders.map((o): Order => {
     if (o.kind !== 'march') return o
     const a0 = r.armies[o.army]
-    if (a0 !== undefined && a0.march !== null) return o
+    // 원군(빌려준 군대)은 치러 오는 것이 아니다 — 채비 없이 바로 떠난다. 동맹이라 채비가 익는 달마다 거둬져 열두 달이 지나도 안 왔다 (검수 12-27)
+    if (a0 !== undefined && (a0.march !== null || a0.lent !== undefined)) return o
     const from = a0?.at ?? splitAt.get(o.army)
     const ed = r.edges[o.edge]
     const to = from !== undefined && ed !== undefined ? otherEnd(ed, from) : null

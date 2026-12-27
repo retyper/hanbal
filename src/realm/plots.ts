@@ -316,7 +316,7 @@ export function plotAgents(r: Realm, faction: string): string[] {
 
 function valid(r: Realm, o: Plot): boolean {
   if (r.factions[o.faction] === undefined || r.factions[o.target] === undefined || o.target === o.faction) return false
-  if (!PLOT_OPS.includes(o.op) || !alive(r, o.target) || !knows(r, o.faction, o.target)) return false
+  if (!PLOT_OPS.includes(o.op) || !alive(r, o.faction) || !alive(r, o.target) || !knows(r, o.faction, o.target)) return false // 망한 나라는 걸지도 걸리지도 않는다
   if (o.op === 'assassin') {
     const v = o.hero !== undefined ? r.heroes[o.hero] : undefined
     if (v === undefined || v.status !== 'free' || v.faction !== o.target || isRuler(r, v.id) || !heroSeen(r, o.faction, v.id)) return false

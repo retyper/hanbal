@@ -117,7 +117,7 @@ function candidates(r: Realm, f: string, season: number): Array<{ card: Card; w:
   if (y === 1 && river.length > 0 && !isDry(r, season)) add('flood', P.realm.cardFloodW, { node: river[0]! })
   const pickOf = <T>(xs: readonly T[], key: string): T | undefined => (xs.length > 0 ? xs[Math.floor(roll(r.seed, season, key) * xs.length)] : undefined)
   // 다툼은 같은 고을에 있는 둘 사이에서 난다 (비평 12-27 · 며칠 길 떨어진 두 장수가 한 상에서 술잔을 던졌다)
-  const duo = pickOf(heroes.flatMap((a) => heroes.filter((b) => inOnePlace(r, a.id, b.id)).map((b) => [a, b] as const)), 'card-q1')
+  const duo = pickOf(heroes.flatMap((a) => heroes.filter((b) => b.id !== a.id && inOnePlace(r, a.id, b.id)).map((b) => [a, b] as const)), 'card-q1')
   if (duo !== undefined) {
     // 까닭 — 고을 맡기는 맡은 이가 없고 둘 다 맡으러 갈 수 있는 고을이 있을 때만 · 덩이쇠 몫은 요즘 이긴 싸움이 있고 창고에 쇠가 있을 때만
     const cap = r.factions[f]?.capital
@@ -281,6 +281,7 @@ const FROM_PEACE: ReadonlySet<CardKind> = new Set<CardKind>(['gift', 'exile', 'f
  */
 export function cardFits(r: Realm, c: Card): boolean {
   const f = r.player
+  if (c.hero !== undefined && c.hero === c.hero2) return false // 한 사람이 저와 다투지는 않는다 (한때 그렇게 뽑힌 카드가 저장에 남아 있을 수 있다 · 검수 12-27)
   for (const id of c.kind === 'rival' ? [c.hero] : c.grand === true || c.kind === 'captiveKin' ? [] : [c.hero, c.hero2]) {
     if (id !== undefined && (r.heroes[id]?.awayUntil ?? -1) >= r.season) return false
   }

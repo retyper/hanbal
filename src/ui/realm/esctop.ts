@@ -10,7 +10,8 @@ export interface TopLayer {
   readonly close?: readonly string[]
 }
 interface Node1<E> { querySelector(sel: string): E | null }
-export type TopHit<E> = { readonly kind: 'click'; readonly el: E } | { readonly kind: 'hold' } | { readonly kind: 'none' }
+/** box — 맨 위에 뜬 그 판 */
+export type TopHit<E> = { readonly kind: 'click'; readonly el: E; readonly box: E } | { readonly kind: 'hold'; readonly box: E } | { readonly kind: 'none' }
 
 const act = (a: string): string => `[data-act="${a}"]:not([aria-disabled="true"], [disabled])`
 
@@ -66,9 +67,14 @@ export function topHit<E extends Node1<E>>(doc: Node1<E>, layers: readonly TopLa
     if (box === null) continue
     for (const c of l.close ?? []) {
       const el = c === '' ? box : box.querySelector(c)
-      if (el !== null) return { kind: 'click', el }
+      if (el !== null) return { kind: 'click', el, box }
     }
-    return { kind: 'hold' }
+    return { kind: 'hold', box }
   }
   return { kind: 'none' }
+}
+
+/** 초점이 있는 단추가 맨 위 판에 덮여 있나 — 그 판 바깥의 단추면 자판이 닿으면 안 된다 */
+export function isCovered<E extends { matches(sel: string): boolean; contains(x: E): boolean }>(hit: TopHit<E>, at: E): boolean {
+  return hit.kind !== 'none' && at.matches('button, a, summary, [role="button"]') && !hit.box.contains(at)
 }

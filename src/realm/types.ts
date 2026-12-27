@@ -1302,7 +1302,7 @@ export type Order =
   | { readonly kind: 'clearLot'; readonly faction: string; readonly node: string }
   /** 큰 공사에 한 단을 붓는다 (wonders.ts) · 큰 잔치를 연다 */
   | { readonly kind: 'wonder'; readonly faction: string; readonly what: import('./wonders.ts').WonderId }
-  | { readonly kind: 'feast'; readonly faction: string }
+  | { readonly kind: 'feast'; readonly faction: string; /** 미리 해 보는 판에서만 (season.planned): 곡식만 붓고 굴리지 않는다 */ readonly dry?: true }
   /** 궁궐에 한 번 붓는다 (palace.ts) · 조정 자리에 장수를 앉힌다(hero null 이면 비운다) · 대장군의 대신 뽑기를 켜고 끈다 */
   | { readonly kind: 'palace'; readonly faction: string }
   | { readonly kind: 'seat'; readonly faction: string; readonly seat: import('./palace.ts').Seat; readonly hero: string | null }

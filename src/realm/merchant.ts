@@ -14,6 +14,7 @@ import { hhOf, realmScale } from './scale.ts'
 import { roll } from '../core/rng.ts'
 import { P } from '../tune/params.ts'
 import { addGood, goodOf, isCoast, nodeYield, stockOf, worthOf } from './economy.ts'
+import { homeOf } from './heroes.ts'
 import { bestWorkLv } from './works.ts'
 import { setHarvest } from './events.ts'
 import { addFavor } from './diplomacy.ts'
@@ -53,11 +54,11 @@ function hurtHeroes(r: Realm, faction: string): Hero[] {
   return Object.values(r.heroes).filter((h) => h.faction === faction && h.status === 'free' && h.woundedUntil !== undefined && h.woundedUntil > r.season)
 }
 
-/** 상단이 설 고을 — 사람 사는 바닷가 우리 고을 가운데 큰 곳, 없으면 도읍 */
+/** 상단이 설 고을 — 사람 사는 바닷가 우리 고을 가운데 큰 곳, 없으면 도읍 (도읍을 빼앗겼으면 피한 조정이 있는 우리 고을) */
 function marketNode(r: Realm, faction: string): string | null {
   const coast = Object.values(r.nodes).filter((n) => n.owner === faction && n.hh > 0 && n.kind !== 'sodo' && isCoast(r, n.id))
     .sort((a, b) => b.hh - a.hh || (a.id < b.id ? -1 : 1))[0]
-  return coast?.id ?? r.factions[faction]?.capital ?? null
+  return coast?.id ?? homeOf(r, faction)
 }
 
 /** 다음에 들를 턴 — 장터가 있으면 더 자주 */
@@ -118,10 +119,10 @@ export const seedSeason = (r: Realm): boolean => { const s = seasonOf(r); return
 /** 좋은 씨앗이 붙는 해 — 해는 봄에 바뀌므로 봄에 사면 그해, 그 밖(겨울 · 옛 판에 남은 여름·가을 상단)은 다음 해 가을걷이 */
 export const seedYear = (r: Realm): number => yearOf(r) + (seasonOf(r) === 'spring' ? 0 : 1)
 
-/** 그 나라에 지금 머무는 상단 */
+/** 그 나라에 지금 머무는 상단 — 그 고을을 빼앗겼으면 없다 (산 용병이 적 고을 한복판에 섰다 · 검수 12-27) */
 export function marketOf(r: Realm, faction: string): Market | null {
   const m = r.markets?.[faction]
-  return m !== undefined && m.until >= r.season ? m : null
+  return m !== undefined && m.until >= r.season && r.nodes[m.at]?.owner === faction ? m : null
 }
 
 /** 다음 상단이 오기까지 남은 턴 (지금 머물면 0) */

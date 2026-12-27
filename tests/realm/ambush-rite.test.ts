@@ -172,7 +172,7 @@ describe('소도 제사', () => {
     const need = riteCost(r, 'us').grain
     r.stock['us']!.grain = need - 1
     r.stock['us']!.salt = 400
-    r.markets = { us: { faction: 'us', at: 'us-cap', until: r.season + 1, sold: 0, offers: [] } }
+    r.markets = { us: { faction: 'us', at: r.factions['us']!.capital!, until: r.season + 1, sold: 0, offers: [] } } // 상단은 우리 고을에 섰을 때만 있다
     assert.equal(riteAllowed(r, 'us'), false)
     assert.equal(riteWhy(r, 'us'), null) // 막는 것은 곳간뿐이다. 화면은 고른 거래를 얹은 곳간으로 단추를 켠다
     const n = sellLimit(r, 'us', 'salt')

@@ -287,6 +287,7 @@ export function applyFeast(r: Realm, o: Extract<Order, { kind: 'feast' }>, lines
   const odds = feastOdds(r, o.faction)
   stockOf(r, o.faction).grain -= grain
   ;(r.feastAt ??= {})[o.faction] = r.season
+  if (o.dry === true) { lines.push({ kind: 'feast', faction: o.faction, grain, got: 'joy', p: 0 }); return }
   const x = roll(r.seed, r.season, `feast:${o.faction}`)
   const got: FeastGot = x < odds.guest ? 'guest' : x < odds.guest + odds.king ? 'king' : 'joy'
   const p = odds[got]

@@ -185,7 +185,8 @@ import { chiefCastOf, hireVoicePath, voiceGate, voiceKind, voicePath, type Voice
 import { WINFX_CSS, WIN_BUZZ, buzz } from './winfx.ts'
 import { haptics } from '../haptics.ts'
 import { canFull, isFull, onDesktop, onFull, phoneWeb, quitGame, toggleFull } from '../shell.ts'
-import { ENTER_LAYERS, ESC_LAYERS, topHit } from './esctop.ts'
+import { draftRoom, draftWant } from './draftn.ts'
+import { ENTER_LAYERS, ESC_LAYERS, isCovered, topHit } from './esctop.ts'
 import { loadTip, tipHtml, tipReadMs } from './loadtips.ts'
 import { worldMapReady } from './worldmap.ts'
 import { loadBar } from './loadbar.ts'
@@ -1408,7 +1409,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
    * 이번 계절 고른 것을 다 치르고 남는 것 (형: "철이부족해도 강화 선택이 가능해져버려있고") — 징병·무장·목책·경계는 엔진과 같은 함수로
    * 먼저 해 보고, 제사·공작·자객의 활·사신 선물은 값만 뺀다. 단추는 이 남은 몫으로 켜고 끈다. 그리기 한 번에 한 번 셈한다.
    */
-  let leftCache: { key: string; st: Record<Good, number>; p: Realm } | null = null
+  let leftCache: { key: string; st: Record<Good, number>; p: Realm; /** 이번 달 열기로 한 큰 잔치에 정말 붓는 곡식 */ feast: number | null } | null = null
   /** 이번 계절 고른 것(징병·장터 저울·곳간 열기 등 musters 까지)을 다 해 본 판 — 한도를 셀 때 (검토 11-04: plan() 은 musters 가 빠져 저울·곳간이 한도를 넘겨 쌓였다) */
   function leftPlan(): Realm { leftBare(); return leftCache!.p }
   /** 사건 카드에 고른 답의 값까지 뺀 것. 답은 다른 명령을 다 치른 뒤에 걸려서, 안 빼면 곡식을 두 번 쓰게 된다 (비평 12-27) */
@@ -1428,16 +1429,18 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const yes = openAsks(realm!, me()).filter((a) => answers[a.id] === true).map((a): Order => ({ kind: 'answer', ask: a.id, yes: true })) // 받기로 한 청
     const key = JSON.stringify([realm!.season, armyOrders, settles, heroOrders, musters, guards, guardAp, rite, plots, envoys, yes, pick, goalStop])
     if (leftCache !== null && leftCache.key === key) return leftCache.st
+    const did: ReportLine[] = []
     const p = planned(realm!, soldFirst([
-      // 큰 잔치는 굴림이 든 일이라 미리 해 보지 않는다 — 부을 곡식만 아래에서 뺀다 (결과가 먼저 보이지 않게)
-      ...armyOrders, ...settles, ...musters.filter((o) => o.kind !== 'disband' && o.kind !== 'feast'),
+      // 큰 잔치도 누른 차례 그대로 — 곡식만 붓고 굴리지 않는다 (season.planned). 맨 끝에 따로 셈하니 남은 곡식이 실제와 달랐고, 늦게 누른 잔치는 말없이 안 열렸다 (검수 12-27)
+      ...armyOrders, ...settles, ...musters.filter((o) => o.kind !== 'disband'),
       ...guards.map(guardOrder),
       ...heroOrders.filter((o) => o.kind === 'hire' || o.kind === 'assign' || o.kind === 'lead'),
       ...yes,
       // 이번 달 떠날 군대와 멈춘 군대: 새로 뽑은 군사는 머무는 군대에 든다 (season.draftInto · 다음 달 군량 예보가 판정과 같게)
       ...Object.entries(pick).flatMap(([army, c]): Order[] => (c === undefined ? [] : [{ kind: 'march', army, edge: c.edge, ambush: c.ambush }])),
       ...goalStop.map((army): Order => ({ kind: 'goal', army, node: null })),
-    ]))
+    ]), did)
+    const poured = did.find((l) => l.kind === 'feast' && l.faction === me())
     const st = Object.fromEntries(GOODS.map((g) => [g, goodOf(p.stock[me()], g)])) as Record<Good, number>
     const pay = (c: { grain: number; iron: number } | null): void => {
       if (c !== null) { st.grain -= c.grain; st.iron -= c.iron }
@@ -1445,11 +1448,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (rite) pay(riteCost(realm!, me()))
     for (const o of plots) if (o.kind === 'plot') pay(plotCost(o.op, o.agent ?? null))
     if (musters.some((o) => o.kind === 'bowUp')) pay(bowUpCost(realm!, me()))
-    if (musters.some((o) => o.kind === 'feast')) st.grain -= feastPour(p, me())
     for (const e of Object.values(envoys)) for (const g of GOODS) st[g] -= e.give[g] ?? 0
     // 원정 길 양식 — 계절을 넘길 때 징병·등용 뒤에 치른다. 여기서 안 빼면 「보낼 수 있다」고 해 놓고 말없이 빠진다 (형 10-24)
     for (const o of heroOrders) if (o.kind === 'expedition') st.grain -= P.realm.expGrainPer * EXP_SEASONS[o.len]
-    leftCache = { key, st, p }
+    // 혼인 잔치도 징병·일터 뒤에 치른다: 안 빼면 같은 달 다른 일을 시켰을 때 혼인이 말없이 없던 일이 된다 (검수 12-27)
+    for (const o of heroOrders) if (o.kind === 'wed') st.grain -= wedCost(realm!, o.a, o.b)
+    leftCache = { key, st, p, feast: poured?.kind === 'feast' ? poured.grain : null }
     return st
   }
 
@@ -2049,7 +2053,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }
   /** 합종 알림 — 섰을 때 깃발들이 끌려와 묶이고, 깼을 때 줄이 끊긴다 (league.ts · 위원회 11-08 ⑤) */
   function leagueToast(next: Realm, lines: readonly ReportLine[]): void {
-    if (next.outcome != null) return
+    if (runOver(next)) return
     const t = leagueToastHtml(next, me(), lines, (f) => emblem(f, 'fem'))
     if (t !== null) queueToast(t.html, t.big ? 'big' : '', t.slot)
   }
@@ -2083,7 +2087,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }
   /** 새로 생긴 외교 추천 — 그 계절에 한 번 알린다 (가장 급한 것 하나) */
   function diploToast(prev: Realm, next: Realm): void {
-    if (next.outcome != null) return
+    if (runOver(next)) return
     const was = new Set(diploTips(prev, me()).map((t) => t.key))
     const fresh = diploTips(next, me()).filter((t) => !was.has(t.key))
     const t = fresh.find((x) => x.kind === 'chance') ?? fresh.find((x) => x.kind === 'strong') ?? fresh[0]
@@ -3959,6 +3963,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const [ic, why] = w === 'grain' ? [GOOD_ICON.grain, tr('lw.grain')] : w === 'cap' ? ['unit-spear', tr('lw.cap')] : w === 'goods' ? [u === 'horse' || u === 'scout' ? GOOD_ICON.horse : u === 'boat' || u === 'pike' || u === 'firebow' || (u === 'axe' && axeShort() === 'wood') ? GOOD_ICON.wood : GOOD_ICON.iron, unitWhy(u)] : ['settle-farm-village', tr('lw.season')]
     return `<button class="limwhy" data-act="busy"${noBtn(why)}>${mark(ic, 'cgi')}</button>`
   }
+  /** 이 고을에서 고른 병종으로 더 뽑을 수 있는 수 · 단추를 누르면 뽑을 수 (draftn.ts) */
+  const roomAt = (r: Realm, id: string): number => draftRoom(r, me(), id, draftUnit[id] ?? 'spear', musters)
+  const wantAt = (r: Realm, id: string): number => draftWant(roomAt(r, id), draftN[id], draftUnit[id] === 'catapult' ? catapultCrew() : 1) // 투석기는 한 대씩
   function draftCard(r: Realm, id: string, big: boolean): string {
     const n = r.nodes[id]!
     const pending = musters.filter((o): o is Extract<Order, { kind: 'draft' }> => o.kind === 'draft')
@@ -3968,11 +3975,11 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       const unit = draftUnit[n.id] ?? 'spear'
       const limAll = Math.max(0, draftLimit(r, me(), n.id) - done)
       // 기병은 말이, 수군은 배 지을 나무가 있어야 뽑는다 (땅마다 나는 것)
-      const lim = Math.max(0, Math.min(limAll, draftLimit(r, me(), n.id, unit) - done))
+      const lim = roomAt(r, n.id)
       // 투석기는 한 대씩 (다루는 사람 한 묶음)
       const crew = unit === 'catapult' ? catapultCrew() : 1
       const step = unit === 'catapult' ? crew : Math.max(1, Math.round(lim / 10))
-      const want = Math.floor(Math.min(lim, draftN[n.id] ?? Math.min(lim, Math.max(20, crew))) / crew) * crew
+      const want = wantAt(r, n.id)
       h += `<div class="ncard draftc${big ? ' big' : ''}"><div class="an">${big ? `<b>${tr('dc.here')}</b>` : `${icon(placeIcon(r, r.player, n), 'nic')}<b>${esc(n.name)}</b>`}`
       h += `<span class="mute">${tx(tr('dc.stat', { hh: Math.floor(n.hh), men: militiaMen(r, n.id), doing: done > 0 ? tr('dc.doing', { n: done }) : '' }))}</span></div>`
       // 고을 판 — 이 고을에서 이번 계절 뽑기로 한 것 (다 뽑아 한도가 찼어도 보이고 취소할 수 있게)
@@ -4301,8 +4308,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         + opt('1', got?.pick === 1, over, tr('court.no'), '', '') + '</div></div></div>'
     }
     // 이미 고른 다른 명령을 치른 판으로 센다 (건의는 그 뒤에 걸린다)
-    const mine = musters.filter((o) => o.kind !== 'court' && o.kind !== 'disband' && o.kind !== 'feast')
-    const pr = mine.length + armyOrders.length + settles.length > 0 ? planned(r0, soldFirst([...armyOrders, ...settles, ...mine])) : r0
+    const mine = musters.filter((o) => o.kind !== 'court' && o.kind !== 'disband')
+    const pr = planned(r0, soldFirst([...armyOrders, ...settles, ...mine]), [])
     const rows = c.voices.map((v, i) => {
       const h = voiceHero(r0, v)
       if (h === null) return ''
@@ -6092,7 +6099,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const cands = all.filter((y) => heroBusy(r, y.id) === null)
     const tied = all.filter((y) => heroBusy(r, y.id) !== null)
     if (all.length === 0) return ''
-    const grain = r.stock[me()]?.grain ?? 0
+    const grain = left().grain // 이번 달 다른 일에 쓴 것까지 빼고
     let h = `<div class="wed"><b>${tr('wed.h')}</b><span class="mute">${tr('wed.intro', { span: spanLabel(r, P.realm.wedSeasons), pct: Math.round(P.realm.wedSurprise * 100) })}</span>`
     for (const y of cands) {
       const inh = inheritOf(r, x.id, y.id)
@@ -6370,8 +6377,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (greatOpen(r, me())) {
       const queued = musters.some((o) => o.kind === 'feast')
       const odds = feastOdds(r, me())
-      const pour = feastPour(r, me())
-      const why = queued ? null : r.season < feastNext(r, me()) ? tr('fs.again', { when: turnsLabel(r, feastNext(r, me()) - r.season) }) : whyL(feastBlocked(r, me()))
+      // 이번 달 다른 일에 쓰고 남은 곳간으로 — 이미 열기로 했으면 정말 붓는 곡식
+      const rest = leftPlan()
+      const pour = (queued ? leftCache?.feast : null) ?? feastPour(rest, me())
+      const why = queued ? null : r.season < feastNext(r, me()) ? tr('fs.again', { when: turnsLabel(r, feastNext(r, me()) - r.season) }) : whyL(feastBlocked(rest, me()))
       const chip = (ic: string, pp: number, tip: string): string => pp <= 0 ? '' : `<b class="fodd" data-tip="${esc(tip)}">${icon(ic, 'cgi')}${Math.round(pp * 100)}%</b>`
       h += `<h3>${icon('wonder-feast', 'wki')} ${tr('fs.head')}</h3><div class="wfeast${queued ? ' on' : ''}" style="--wsc:url(${ART}event/event-great-feast.jpg)"><div class="fodds">`
         + chip('unit-general', odds.guest, tr('fs.guest'))
@@ -6619,7 +6628,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (settleRec(r) !== null) out.set('people', tr('rec.settle'))
     // 곳간을 부을 곳 — 짓던 큰 공사의 다음 단을 쌓을 수 있거나 큰 잔치를 열 수 있으면 (wonders.ts · 위원회 11-08 ⑦)
     const ww = wonderWorkOf(r, me())
-    if (!musters.some((o) => o.kind === 'wonder' || o.kind === 'feast') && ((ww !== null && canWonder(r, me(), ww.what)) || (greatOpen(r, me()) && feastBlocked(r, me()) === null))) out.set('nation', tr('rec.wonder'))
+    if (!musters.some((o) => o.kind === 'wonder' || o.kind === 'feast') && ((ww !== null && canWonder(r, me(), ww.what)) || (greatOpen(r, me()) && feastBlocked(leftPlan(), me()) === null))) out.set('nation', tr('rec.wonder'))
     // 일터를 한 번도 안 지었다 — 도읍에 지금 지을 수 있는 가장 싼 것 (recommend.ts workRec)
     const fw = workRec(r, me(), left())
     if (fw !== null && !out.has('nation') && !musters.some((o) => o.kind === 'work')) out.set('nation', tr('rec.idleBuild', { town: fw.town, work: WORKS[fw.work].name, grain: fw.grain, wood: fw.wood }))
@@ -10298,10 +10307,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (ev.key === 'Escape') { ev.preventDefault(); escOne(); return }
     if (ev.key !== 'Enter' && ev.key !== ' ') return
     const hit = topHit<HTMLElement>(document, ENTER_LAYERS)
+    // 판이 떴는데 초점은 그 밑(방금 누른 「다음 달」)에 남아 있다 — 두면 브라우저가 그 단추를 눌러 보고와 사건 카드를 못 본 채 달이 넘어간다 (검수 12-27)
+    const covered = at !== null && isCovered(hit, at)
+    if (covered) ev.preventDefault()
     if (hit.kind !== 'click') return
     // 판 안의 단추에 초점이 있으면 브라우저가 그 단추를 누른다 · Space 는 서막에서만
     const talk = hit.el.closest('.prologue') !== null
-    if (at !== null && at.matches('button, a, summary, [role="button"]') && (at === hit.el || at.closest('.modal, .cere, .prologue') !== null)) return
+    if (!covered && at !== null && at.matches('button, a, summary, [role="button"]') && (at === hit.el || at.closest('.modal, .cere, .prologue') !== null)) return
     if (ev.key === ' ' && !talk) return
     ev.preventDefault()
     hit.el.click()
@@ -11599,15 +11611,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'diron': draftIron[d['node']!] = draftIron[d['node']!] !== true; break
       case 'dn': {
         const node = d['node']!
-        const lim = draftLimit(r!, me(), node, draftUnit[node] ?? 'spear')
-        const crew = draftUnit[node] === 'catapult' ? catapultCrew() : 1 // 투석기는 한 대씩
-        draftN[node] = Math.max(0, Math.min(lim, Math.floor((draftN[node] ?? Math.min(lim, Math.max(20, crew))) / crew) * crew + Number(d['d'])))
+        draftN[node] = Math.max(0, Math.min(roomAt(r!, node), wantAt(r!, node) + Number(d['d'])))
         break
       }
       case 'draft': {
         const node = d['node']!
-        const crew = draftUnit[node] === 'catapult' ? catapultCrew() : 1
-        const n = Math.floor((draftN[node] ?? Math.min(draftLimit(r!, me(), node, draftUnit[node] ?? 'spear'), Math.max(20, crew))) / crew) * crew
+        const n = wantAt(r!, node)
         // 철을 들이기로 했어도 남은 철이 모자라면 그냥 뽑는다 — 미리 알린다
         const ironOk = draftIron[node] === true && (draftIronCost(r!, me(), n, draftUnit[node] ?? 'spear')?.iron ?? Infinity) <= left().iron
         if (draftIron[node] === true && !ironOk) { note = tr('nt.noIron'); denyPop(t, note) }

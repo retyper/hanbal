@@ -683,10 +683,13 @@ function cloneForPlan(realm: Realm): Realm {
 /**
  * 나누기·모으기·징병·해산만 먼저 해 본 판 — 화면이 "떼어 낸 별동대"·"새로 뽑은 군대"에게 길을 고르게 할 때 쓴다.
  * 받은 realm 은 건드리지 않는다. advance 의 1단계와 같은 함수를 지난다.
+ * 큰 잔치는 부을 곡식만 뺀다: 굴린 결과가 미리 보이지 않게.
+ * `screen` 은 화면이 부를 때: 길 위의 백성이 닿는 것까지 advance 와 같은 차례로 치르고(궁궐·큰 공사 값이 집 수를 따라 오른다), 치른 일의 줄을 여기에 담는다.
+ * 남의 나라 두뇌는 제 사본에 여러 번 부르므로 넘기지 않는다 (부를 때마다 백성이 닿는다)
  */
-export function planned(realm: Realm, orders0: readonly Order[]): Realm {
+export function planned(realm: Realm, orders0: readonly Order[], screen?: ReportLine[]): Realm {
   const r = cloneForPlan(realm)
-  const orders = oneJobPerHero(r, orders0)
+  const orders = oneJobPerHero(r, orders0).map((o): Order => (o.kind === 'feast' ? { ...o, dry: true } : o))
   migrate(r)
   // 답하지 않은 사건 카드는 미리 치르지 않는다: 「안 고르면 걸리는 답」의 값이 곳간에서 미리 빠지고 호감이 움직였다 (12-27)
   if (!orders.some((o) => o.kind === 'card')) r.card = null
@@ -699,7 +702,8 @@ export function planned(realm: Realm, orders0: readonly Order[]): Realm {
     resolveAnswers(r, orders, [])
     r.asks = asks.filter((a) => !yes.has(a.id))
   }
-  applyArmyOrders(r, orders, [], after)
+  if (screen !== undefined) stepInbound(r)
+  applyArmyOrders(r, orders, screen ?? [], after)
   return r
 }
 
@@ -760,10 +764,14 @@ function draftInto(r: Realm, faction: string, node: string, orders: readonly Ord
 }
 
 /** 징병 (FLOW §2) — 규칙에 안 맞으면 아무 일도 없다. 그 고을에 쉬는 제 군대가 있으면 거기 든다 (draftInto · `orders` 는 이번 턴의 명령 — 떠날 군대를 안다) */
-function draftArmy(r: Realm, o: Extract<Order, { kind: 'draft' }>, orders: readonly Order[], lines: ReportLine[]): void {
-  const node = r.nodes[o.node]
-  if (node === undefined || node.owner !== o.faction || r.factions[o.faction] === undefined) return
-  if (!Number.isInteger(o.n) || o.n < 1 || o.n > draftLimit(r, o.faction, o.node, o.unit)) return
+function draftArmy(r: Realm, o0: Extract<Order, { kind: 'draft' }>, orders: readonly Order[], lines: ReportLine[]): void {
+  const node = r.nodes[o0.node]
+  if (node === undefined || node.owner !== o0.faction || r.factions[o0.faction] === undefined) return
+  // 남의 나라는 달 처음 판으로 수를 정한다: 같은 달 우리 징병이 그 상한을 낮췄으면 넘친 만큼만 깎는다 (통째로 버렸다 · 검수 12-27). 우리 것은 화면이 한도를 보이니 그대로 거절한다
+  const lim = draftLimit(r, o0.faction, o0.node, o0.unit)
+  const cut = r.factions[o0.faction]!.mind !== 'player' && Number.isInteger(o0.n) && o0.n > lim
+  const o = !cut ? o0 : { ...o0, n: o0.unit === 'catapult' ? Math.floor(lim / catapultCrew()) * catapultCrew() : Math.floor(lim) }
+  if (!Number.isInteger(o.n) || o.n < 1 || o.n > lim) return
   if (!draftable(node, r, o.faction).includes(o.unit)) return
   if (o.unit === 'catapult' && o.n % catapultCrew() !== 0) return // 투석기는 한 대씩
   const need = draftNeeds(o.unit, o.n, r, o.faction) // 배의 나무 · 기병의 말 · 쇠뇌의 쇠
@@ -967,7 +975,7 @@ function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[], af
     a.food = Math.max(a.food ?? 0, 1)
     a.march = { from: a.at, to: a.at, edge: ed.id, left: 1, ambush: false, aim: node.owner }
   }
-  // 여섯 마을의 뜻(사로) — 이번 계절에 물은 나라: 같은 계절의 다른 군대도 그 나라로는 떠나지 않는다
+  // 여섯 마을의 뜻(사로) — 이번 계절에 물은 나라: 같은 계절 그 나라(사로)의 다른 군대도 그리로는 떠나지 않는다 (물은 나라와 물린 나라 둘로 적는다: 남의 출정까지 막았다 · 검수 12-27)
   const asked = new Set<string>()
   // 먼 갈 곳이 있는 군대 — 이번 걸음을 명령으로 (goal.ts)
   for (const o of [...orders, ...goalSteps(r, orders, lines)]) {
@@ -981,9 +989,10 @@ function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[], af
     const owner = r.nodes[to]?.owner ?? null
     if (r.factions[a.faction]?.mind !== 'player' && owner !== null && relationOf(r, a.faction, owner).state === 'truce') continue
     // 여섯 마을의 뜻(사로) — 사이가 무던한(중립) 나라는 불시에 치지 못한다. 이번 계절엔 묻고(싸움을 정하고) 다음 계절에 떠난다
-    if (owner !== null && owner !== a.faction && (asked.has(owner) || asksFirst(r, a.faction, to))) {
-      if (!asked.has(owner)) {
-        asked.add(owner)
+    const askKey = `${a.faction}|${owner ?? ''}`
+    if (owner !== null && owner !== a.faction && (asked.has(askKey) || asksFirst(r, a.faction, to))) {
+      if (!asked.has(askKey)) {
+        asked.add(askKey)
         declareWar(r, a.faction, owner, lines, 'council')
         noteCustom(r, lines, a.faction, 'yeoseotmaeul', { node: to, other: owner })
       }
@@ -2054,9 +2063,15 @@ function resolveMarches(
       for (const a of live) {
         const m = a.march!
         const home = r.nodes[m.from]!
-        // 떠난 고을을 그 사이 남이 차지했거나 남의 군대가 들었으면 그냥 설 수 없다 — 다른 회군처럼 걸어 돌아가 거기서 맞붙는다 (한 고을에 두 나라가 서지 않게)
-        const lost = (home.owner !== null && !allied(r, a.faction, home.owner)) || armiesAt(r, m.from).some((d) => !allied(r, a.faction, d.faction))
-        a.march = lost ? { from: m.to, to: m.from, edge: m.edge, left: 1, ambush: false, aim: home.owner } : null
+        const war = (f: string): boolean => relationOf(r, a.faction, f).state === 'war'
+        // 떠난 고을을 그 사이 적이 차지했거나 적의 군대가 들었으면 걸어 돌아가 거기서 맞붙는다.
+        // 이미 돌아오던 길(떠난 곳이 여기다)이면 다시 돌리지 않고 선다: 되돌리면 두 빈 땅 사이를 영영 오가며 굶거나, 거둔 출정이 되살아나 묻지도 않은 전쟁이 났다 (검수 12-27)
+        const fightBack = a.at !== m.to && ((home.owner !== null && war(home.owner)) || armiesAt(r, m.from).some((d) => war(d.faction)))
+        if (fightBack) a.march = { from: m.to, to: m.from, edge: m.edge, left: 1, ambush: false, aim: home.owner }
+        else {
+          a.march = null
+          if (home.owner !== null && !allied(r, a.faction, home.owner)) a.at = m.to // 그 사이 남의 마을이 된 곳에는 못 선다. 닿은 빈 땅 한켠에 선다
+        }
         delete a.goal
         delete a.goalAim
         delete a.rally
@@ -2118,6 +2133,11 @@ function spendFieldFood(r: Realm, a: Army, lines: ReportLine[]): void {
   const before = headcount(forceOf(r, a))
   const morale = a.morale
   scaleMix(a, 1 - R.rationHungryLoss / perSeason(r))
+  // 적어도 한 명은 떠난다: 병종마다 반올림해서 서른 명 아래 무리는 몇 해를 굶어도 줄지 않았다 (검수 12-27)
+  if (headcount(forceOf(r, a)) >= before) {
+    const big = (Object.entries(a.mix) as Array<[UnitKind, number]>).filter(([k, n]) => k !== 'catapult' && n > 0).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))[0]
+    if (big !== undefined) takeMen(a, { [big[0]]: 1 })
+  }
   a.morale = Math.max(Math.min(R.moraleFloor, morale), morale - R.rationHungryMorale / perSeason(r))
   lines.push({ kind: 'hungry', army: a.id, lost: Math.max(0, before - headcount(forceOf(r, a))), morale: Math.round((a.morale - morale) * 100), ...(r.nodes[a.at]?.owner === a.faction && a.march === null ? { node: a.at } : {}) })
 }

@@ -12,6 +12,7 @@
 import { P } from '../tune/params.ts'
 import { foundCost, freeSite, goodOf, homeRoom, stockOf } from './economy.ts'
 import { blockedWhy } from './calendar.ts'
+import { passable } from './diplomacy.ts'
 import { marchTurns } from './season.ts'
 import type { Order, Party, Realm, ReportLine } from './types.ts'
 
@@ -49,9 +50,9 @@ export function foundable(r: Realm, faction: string, node: string): boolean {
   return n !== undefined && (freeSite(n) || (n.kind === 'wild' && (n.owner === null || n.owner === faction) && homeRoom(n) - n.hh > 0))
 }
 
-/** 적 군대가 머문다 — 개척단이 서면 흩어진다 */
+/** 남의 군대가 머문다 — 개척단이 서면 흩어진다. 지켜 달라고 부른 동맹과 조공하는 사이의 군대는 아니다 (검수 12-27) */
 function hostileHere(r: Realm, faction: string, node: string): boolean {
-  return Object.values(r.armies).some((x) => x.at === node && x.march === null && x.faction !== faction)
+  return Object.values(r.armies).some((x) => x.at === node && x.march === null && x.faction !== faction && !passable(r, faction, x.faction))
 }
 
 /** `at` 에서 개척단이 이번 계절 갈 수 있는 곳 — 길 하나씩. found 면 닿자마자 마을이 선다. `anySeason` 이면 이 철에 막힌 길도 열린 셈 친다 (stuckWhy) */
