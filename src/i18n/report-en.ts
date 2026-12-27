@@ -113,6 +113,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
   const A = (id: string): string => army(before.armies[id] !== undefined ? before : after, id)
   const F = (id: string | undefined): string => rn(id !== undefined ? after.factions[id]?.name ?? '?' : '?')
   const N = (id: string): string => rn(after.nodes[id]?.name ?? id)
+  const W = (id: string): string => rn((before.nodes[id] ?? after.nodes[id])?.name ?? id) // 주인이 바뀌던 때의 이름 (prose.reportText 의 was)
   const H = (id: string | null | undefined, or = 'a hero'): string => { const h = id != null ? after.heroes[id] ?? before.heroes[id] : undefined; return h !== undefined ? rn(h.name) : or }
   const oursNow = (id: string): boolean => (after.armies[id] ?? before.armies[id])?.faction === viewer
   const oursWas = (id: string): boolean => before.armies[id]?.faction === viewer
@@ -152,8 +153,8 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'merge': return oursWas(line.army) ? `${capEn(A(line.army))} joined ${A(line.into)}.` : null
     case 'take':
       if (line.faction !== viewer && !touches(after, line.node, viewer)) return null
-      return `${line.faction === viewer ? 'We' : F(line.faction)} took ${N(line.node)}.`
-    case 'battle': return battle(before, after, line, viewer, A, F, N, H)
+      return `${line.faction === viewer ? 'We' : F(line.faction)} took ${W(line.node)}.`
+    case 'battle': return battle(before, after, line, viewer, A, F, W, H)
     case 'harvest': return line.faction === viewer ? `Harvest: ${line.grain} grain went into the granary.` : null
     case 'draft': return line.faction === viewer ? `Drafted ${menN(line.n)} ${unitsEn(line.unit)} in ${N(line.node)}.` : null
     case 'disband': return oursWas(line.army) ? `${capEn(A(line.army))} was sent home. ${homesN(line.n)} households returned to ${N(line.node)}.` : null
@@ -183,8 +184,8 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'spoils': {
       const got = goodsLine({ ...(line.grain > 0 ? { grain: line.grain } : {}), ...(line.iron > 0 ? { iron: line.iron } : {}) })
       const more = line.underdog === true ? ' We won against the odds and took more.' : ''
-      if (line.faction === viewer) return line.how === 'take' ? `We seized the stores of ${N(line.node)}: ${got}.${more}` : `We took the supplies the enemy left behind: ${got}.${more}`
-      if (line.from === viewer) return line.how === 'take' ? `We lost the stores of ${N(line.node)}: ${got}.` : `We lost supplies in the retreat: ${got}.`
+      if (line.faction === viewer) return line.how === 'take' ? `We seized the stores of ${W(line.node)}: ${got}.${more}` : `We took the supplies the enemy left behind: ${got}.${more}`
+      if (line.from === viewer) return line.how === 'take' ? `We lost the stores of ${W(line.node)}: ${got}.` : `We lost supplies in the retreat: ${got}.`
       return null
     }
     case 'after':

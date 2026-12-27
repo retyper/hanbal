@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { t as tr } from '../../src/i18n/index.ts'
+import { reportEnAll } from '../../src/i18n/report-en.ts'
+import { reportText } from '../../src/realm/data/prose.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { advance, otherEnd } from '../../src/realm/season.ts'
 import type { Realm, ReportLine } from '../../src/realm/types.ts'
@@ -78,6 +80,10 @@ describe('소식판의 머리 소식', () => {
     const l = report.lines.find((x): x is Extract<ReportLine, { kind: 'battle' }> => x.kind === 'battle' && x.node === cap)!
     const html = battleCard(r, next, l, ME, '', 0)
     assert.ok(html.includes(tr('bc.lost', { place: name })) && !html.includes('옛터'), html)
+    // 그 달의 다른 줄(싸움 · 차지 · 곳간)도 같은 이름이다 — 한 화면에서 한 고을을 두 이름으로 부르지 않는다
+    const said = report.lines.flatMap((x) => ((x.kind === 'battle' || x.kind === 'take' || x.kind === 'spoils') && x.node === cap ? [x] : []))
+    assert.deepEqual(said.map((x) => x.kind).sort(), ['battle', 'spoils', 'take'])
+    for (const who of [ME, foe.faction]) for (const x of said) for (const text of [reportText(r, next, x, who), reportEnAll(r, next, x, who)]) assert.ok(text === null || (text.includes(name) && !text.includes('옛터')), text ?? '')
     // 큰 칸과 큰 장의 제목도 같은 이름이다 (app.landBig)
     const src = readFileSync('src/ui/realm/app.ts', 'utf8')
     assert.ok(src.includes("title: tr(x.won ? 'rp.took' : 'rp.lostTown', { name: before?.nodes[x.node]?.name ?? n.name })"))

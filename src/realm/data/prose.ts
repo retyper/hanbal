@@ -404,6 +404,8 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
   const nameArmy = (id: string): string => (before.armies[id] !== undefined ? armyName(before, id) : armyName(after, id))
   const fname = (id: string): string => rn(after.factions[id]?.name ?? '?')
   const node = (id: string): string => nodeName(after, id)
+  /** 주인이 바뀌던 때의 이름 — 빼앗긴 도읍은 그 달에 「옛터」가 된다 (season.ruinName). 소식판의 큰 칸 · 싸움 카드와 같은 이름으로 (검수 12-27) */
+  const was = (id: string): string => nodeName(before.nodes[id] !== undefined ? before : after, id)
   switch (line.kind) {
     case 'scout':
       if (line.faction !== viewer) return null
@@ -458,7 +460,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     case 'take':
       // 남이 먼 빈 땅을 차지한 것은 우리 땅에 맞닿은 곳만 (loop-lens 11-01 · 위 settle 과 같다)
       if (line.faction !== viewer && !Object.values(after.edges).some((e) => (e.a === line.node && after.nodes[e.b]?.owner === viewer) || (e.b === line.node && after.nodes[e.a]?.owner === viewer))) return null
-      return `${josa(fname(line.faction), '이', '가')} ${josa(node(line.node), '을', '를')} 차지했다.`
+      return `${josa(fname(line.faction), '이', '가')} ${josa(was(line.node), '을', '를')} 차지했다.`
     case 'battle': {
       // 이번 달 나눠 보낸 군대는 넘기기 전 판(before)에 없다. 그래서 내 승리가 「소문」으로 나왔다 (12-25) → 줄에 적힌 친 나라로 본다
       const weAtk = (line.atkFaction ?? before.armies[line.attacker]?.faction) === viewer
@@ -480,7 +482,7 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       const fieldAt = line.field === true && line.edge !== undefined ? fieldName(after, line.edge) : null
       const head = fieldAt !== null
         ? `${fieldAt}에서 마주쳤다. ${who} ${josa(fname(line.defender), '과', '와')} 맞붙어 ${OUTCOME_LINE[line.outcome]}.`
-        : `${node(line.node)} 싸움. ${who} ${line.via !== undefined ? (VIA_LINE[line.via] ?? '') : ''}${josa(fname(line.defender), '을', '를')} 쳐서 ${OUTCOME_LINE[line.outcome]}.`
+        : `${was(line.node)} 싸움. ${who} ${line.via !== undefined ? (VIA_LINE[line.via] ?? '') : ''}${josa(fname(line.defender), '을', '를')} 쳐서 ${OUTCOME_LINE[line.outcome]}.`
       // 승산은 숫자로 안 나간다 (형: 숫자나오면 재미없다) — 판세를 뒤집었을 때만 한마디
       const atkWon = line.outcome === 'rout' || line.outcome === 'win'
       const atkLost = line.outcome === 'lose' || line.outcome === 'routed'
@@ -548,8 +550,8 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       // 전리품 — 우리가 거뒀거나 우리가 빼앗긴 것만 (형 12-24)
       const got = goodsLine({ ...(line.grain > 0 ? { grain: line.grain } : {}), ...(line.iron > 0 ? { iron: line.iron } : {}) })
       const more = line.underdog === true ? ' 열세를 뒤집어 더 많이 거뒀다.' : ''
-      if (line.faction === viewer) return line.how === 'take' ? `${node(line.node)}의 곳간을 거뒀다: ${got}.${more}` : `물러난 적이 버린 군량을 거뒀다: ${got}.${more}`
-      if (line.from === viewer) return line.how === 'take' ? `${node(line.node)}의 곳간을 빼앗겼다: ${got}.` : `물러나며 군량을 빼앗겼다: ${got}.`
+      if (line.faction === viewer) return line.how === 'take' ? `${was(line.node)}의 곳간을 거뒀다: ${got}.${more}` : `물러난 적이 버린 군량을 거뒀다: ${got}.${more}`
+      if (line.from === viewer) return line.how === 'take' ? `${was(line.node)}의 곳간을 빼앗겼다: ${got}.` : `물러나며 군량을 빼앗겼다: ${got}.`
       return null
     }
     case 'after': {
