@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
-import { cardValid, drawCard, resolveCard } from '../../src/realm/events.ts'
+import { cardFits, cardValid, drawCard, resolveCard } from '../../src/realm/events.ts'
 import { bondOf } from '../../src/realm/heroes.ts'
 import { pairKey } from '../../src/realm/diplomacy.ts'
 import { advance } from '../../src/realm/season.ts'
@@ -78,8 +78,9 @@ describe('사건 — 이웃 나라 (비평 12-27)', () => {
     const c: Card = { kind: 'gift', season: r.season, from }
     assert.equal(cardValid(r, c), true)
     r.relations[pairKey(r.player, from)] = { state: 'war', until: null }
-    assert.equal(cardValid(r, c), false)
+    assert.equal(cardValid(r, c) && cardFits(r, c), false)
     r.relations[pairKey(r.player, from)] = { state: 'neutral', until: null }
+    assert.equal(cardFits(r, c), true)
     for (const n of Object.values(r.nodes)) if (n.owner === from) n.owner = null
     assert.equal(cardValid(r, c), false)
   })

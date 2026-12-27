@@ -24,9 +24,10 @@ const byId = <T extends { id: string }>(xs: Iterable<T>): T[] => [...xs].sort((a
 /** 우리 장수 가운데 자유롭고 군주가 아니고 자리에 있는 이 */
 export const freeHeroes = (r: Realm, f: string): Hero[] =>
   byId(Object.values(r.heroes)).filter((h) => h.faction === f && h.status === 'free' && !isRuler(r, h.id) && !(h.awayUntil !== undefined && h.awayUntil >= r.season))
-/** 산골 마을: 산적이 노리는 우리 고을 (솔숲·높은 땅 표지가 있는 마을을 먼저 · 없으면 바다 아닌 아무 마을) */
+/** 산골 마을: 산적이 노리는 우리 고을 (솔숲·높은 땅 표지가 있는 마을을 먼저 · 없으면 아무 마을 · 뱃길로만 닿는 섬에는 산적이 안 온다) */
 export const hillOf = (r: Realm, f: string): string | null => {
-  const own = byId(Object.values(r.nodes)).filter((n) => n.owner === f && (n.kind === 'village' || n.kind === 'fort' || n.kind === 'ironMine'))
+  const byLand = new Set(Object.values(r.edges).flatMap((e) => (e.kind === 'sea' ? [] : [e.a, e.b])))
+  const own = byId(Object.values(r.nodes)).filter((n) => n.owner === f && (n.kind === 'village' || n.kind === 'fort' || n.kind === 'ironMine') && byLand.has(n.id))
   return (own.find((n) => n.tags.includes('pines') || n.tags.includes('high')) ?? own[0])?.id ?? null
 }
 /** 우리 고을을 큰 것부터 */
@@ -91,12 +92,14 @@ export function noteEcho(r: Realm, c: Card, pick: 0 | 1 | 2, got: { readonly pai
   ;(r.echoes ??= []).push({ id, kind: c.kind, pick, made: r.season, due, ...more })
 }
 
-/** 다툰 뒤 둘이 같은 싸움을 이겼나 (장수의 기억에서) */
-function wonTogether(r: Realm, a: string, b: string, since: number): boolean {
-  const won = (id: string): Set<string> => new Set((r.heroes[id]?.mem ?? []).flatMap((m) => (m.k === 'battle' && m.res === 'won' && m.s >= since ? [`${m.s}|${m.at ?? ''}`] : [])))
-  const x = won(a)
-  return [...won(b)].some((k) => x.has(k))
+/** 둘이 같은 싸움을 치렀나 (장수의 기억에서). only 를 주면 그 결과만 · since 턴부터 */
+export function foughtTogether(r: Realm, a: string, b: string, since = 0, only?: 'won'): boolean {
+  const fights = (id: string): Set<string> => new Set((r.heroes[id]?.mem ?? []).flatMap((m) => (m.k === 'battle' && (only === undefined || m.res === only) && m.s >= since ? [`${m.s}|${m.at ?? ''}`] : [])))
+  const x = fights(a)
+  return [...fights(b)].some((k) => x.has(k))
 }
+/** 다툰 뒤 둘이 같은 싸움을 이겼나 */
+const wonTogether = (r: Realm, a: string, b: string, since: number): boolean => foughtTogether(r, a, b, since, 'won')
 
 /** 땅 위에서 맞닿은 나라 가운데 우리가 아는 나라 (전쟁 중은 빼고 · id 차례 첫째) */
 function neighborOf(r: Realm, f: string): string | null {
@@ -125,7 +128,7 @@ function echoCard(r: Realm, e: Echo, season: number): Card | null {
   const base = { season, was: { kind: e.kind, pick: e.pick, season: e.made, ...(e.why !== undefined ? { why: e.why } : {}) } }
   switch (e.id) {
     case 'sodo': {
-      if (e.pick === 1) return { ...base, kind: 'sodoBrother', from: e.from!, node: e.node!, sev: 2 }
+      if (e.pick === 1) return { ...base, kind: 'sodoBrother', from: e.from!, node: e.node!, sev: 2, ...(relationOf(r, f, e.from!).state === 'war' ? { war: true as const } : {}) }
       const pool = poolFree(r)
       const g = pool[Math.floor(roll(r.seed, e.made, 'echo-guest') * pool.length)]
       return g !== undefined ? { ...base, kind: 'sodoThanks', from: e.from!, guest: g.id } : null
@@ -134,7 +137,9 @@ function echoCard(r: Realm, e: Echo, season: number): Card | null {
       const free = new Set(freeHeroes(r, f).map((h) => h.id))
       if (!free.has(e.hero!) || !free.has(e.hero2!)) return null
       const who = { hero: e.hero!, hero2: e.hero2! }
-      if (wonTogether(r, e.hero!, e.hero2!, e.made) || tieOf(r, e.hero!, e.hero2!) > (e.n ?? 0)) return { ...base, kind: 'feudMend', ...who }
+      if (wonTogether(r, e.hero!, e.hero2!, e.made)) return { ...base, kind: 'feudMend', ...who }
+      // 함께 이긴 싸움 없이 한 고을에서 지내며 풀린 사이면 글이 다르다 (비평 12-27 · 싸움이 한 번도 없던 판에서 「내 등을 지켰으니」)
+      if (tieOf(r, e.hero!, e.hero2!) > (e.n ?? 0)) return { ...base, kind: 'feudMend', ...who, calm: true }
       const b = r.heroes[e.hero2!]!
       // 혼인했거나 조정에 앉은 장수는 짐을 싸지 않는다 (떠나보내면 남은 짝과 빈자리가 어긋난다)
       if (b.spouse !== undefined || heroSeat(r, b.id) !== null || (bondOf(r, b) ?? 100) >= P.realm.echoPackBond) return null
@@ -158,7 +163,7 @@ function pruneEchoes(r: Realm, lines: ReportLine[]): void {
   if (r.echoes === undefined || r.echoes.length === 0) return
   r.echoes = r.echoes.filter((e) => {
     if (broken(r, e)) {
-      if (e.id === 'weir' && e.node !== undefined && r.nodes[e.node] !== undefined) lines.push({ kind: 'echoLost', faction: r.player, node: e.node })
+      if (e.id === 'weir' && e.node !== undefined && r.nodes[e.node] !== undefined) lines.push({ kind: 'echoLost', faction: r.player, node: e.node, ...(e.kind === 'flood' ? { dike: true as const } : {}) })
       return false
     }
     return r.season <= e.due + months(r, P.realm.echoWait)

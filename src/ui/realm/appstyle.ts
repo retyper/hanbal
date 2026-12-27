@@ -861,6 +861,10 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .cardc.n3 .copt .cfx { justify-content: flex-start; }
 .ap .mcard.fulld .cardc.n3 .copt { min-height: 0; padding: 8px 12px; } .ap .mcard.fulld .cardc.n3 .copt .cof { width: 48px; height: 48px; }
 .ap .mcard.fulld .cardc.n3 .cimg { width: min(100%, calc(26vh * 1.5)); }
+/* 답 셋은 왼쪽 끝을 맞춘다: 저마다 가운데로 몰려 글 시작이 들쭉날쭉했다 (12-27) */
+@media (min-height: 521px) { .ap .mcard.fulld .cardc.n3 .copt { justify-content: flex-start; padding-left: 16px; } }
+/* 얼굴 줄이 있는 고르는 카드는 그림을 조금 줄인다 (붉은 돛 · 1280×720 에서 답 아래가 잘렸다 · 12-27) */
+@media (min-height: 521px) { .ap .mcard.fulld .cardc:not(.story):not(.n3):has(.cguest) .cimg { width: min(100%, calc(32vh * 1.5)); } }
 /* 사건 카드 — 자막 두 줄씩 (누르면 다음) · 다 보면 물음 한 줄 */
 .ap .cardc .cthen { flex: none; display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-family: var(--font-body, inherit); font-size: 12.5px; font-weight: 400; letter-spacing: 0; color: #d9cba8; }
 .ap .cardc .cthen img { width: 42px; height: 28px; object-fit: cover; border-radius: 4px; }
@@ -905,6 +909,13 @@ html.duel-open .ap * { animation-play-state: paused !important; }
   .ap .mcard.fulld .cardc:not(.story) .copt .cfx { font-size: 11.5px; gap: 2px; }
   .ap .mcard.fulld .cardc:not(.story) .copt .cof { width: 32px; height: 32px; }
 }
+/* 얼굴 줄이 있는 고르는 카드(연정 · 망명객 · 붉은 돛): 물음까지 그림 오른쪽에 (물음이 그림 아래로 밀려 답이 화면 밖으로 넘쳤다 · 12-27) */
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .ap .mcard.fulld .cardc:not(.story):has(.cguest) { grid-template-rows: auto auto 1fr auto; }
+  .ap .mcard.fulld .cardc:not(.story):has(.cguest) .cimg { grid-row: 1 / span 3; }
+  .ap .mcard.fulld .cardc:not(.story) .cguest { margin: 2px 0; } .ap .mcard.fulld .cardc:not(.story) .cguest .cof { width: 44px; height: 44px; }
+}
+@media (max-height: 390px) and (min-aspect-ratio: 4/3) { .ap .mcard.fulld .cardc.n3:not(.story):has(.codd) .cimg { height: min(26dvh, 110px); } /* 굴리는 답이 없는 두 답 카드는 짧다: 그림을 키워 채운다 */ .ap .mcard.fulld .cardc:not(.story):not(.n3):not(:has(.codd)) .cimg { height: min(39dvh, 160px); } .ap.ap .mcard.fulld:has(.cardc:not(.story)) { padding-bottom: 6px; } }
 .ap .cardc .csub { margin: 8px 0 4px; padding: 12px 14px; min-height: calc(2 * 1.5em + 24px); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16.5px; line-height: 1.5; color: #fff4dc; background: #0008; border-radius: 10px; animation: csubin .25s ease-out; }
 .ap .cardc .csub.csay { justify-content: flex-start; gap: 12px; text-align: left; padding: 10px 14px 10px 10px; }
 /* 짧은 해설 두 줄이 한 번에 뜰 때 — 상자 둘을 붙여 한 덩이로, 둘째 줄은 조금 늦게 (비평 12-26 #24) */
@@ -1284,6 +1295,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 /* 재해 세기 — 붉은 칸 셋 가운데 켜진 수 (형 11-05) */
 .ap .sevp { display: inline-flex; gap: 2px; margin-left: 8px; vertical-align: middle; font-style: normal; } .ap .sevp u { width: 9px; height: 14px; border-radius: 2px; background: #ffffff22; border: 1px solid #ffffff33; } .ap .sevp u.on { background: #e0503a; border-color: #ff9a7a; box-shadow: 0 0 6px #ff5a3a88; } .ap .sevp.s3 u.on { background: #ff2a1a; animation: sevpulse .8s ease-in-out infinite alternate; } @keyframes sevpulse { to { box-shadow: 0 0 10px #ff3a1acc; } }
 .ap .cost .cgi { width: 16px; height: 16px; object-fit: contain; }
+.ap b > .cgi.cgf { width: 22px; height: 22px; margin: -2px 2px -2px 0; border-radius: 50%; object-fit: cover; object-position: center top; object-view-box: inset(2% 20% 38% 20%); } /* 얼굴 쪽만 크게: 초상 온 장은 이 크기에서 어깨만 보였다 */ .ap b > .cgi.cgf + .cgf { margin-left: -7px; box-shadow: -1px 0 0 1px #17110c; }
 .ap .gk { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; } .ap .gk .cgi { width: 1.35em; height: 1.35em; object-fit: contain; } .ap .chk input:disabled { pointer-events: none; }
 .ap .btn.pri .cost .cg { background: #2a0e08e0; }
 /* 드는 값은 금빛 중립 · 모자라서 못 하는 단추 안에서만 붉다 — 「드는 값」과 「안 된다」가 같은 붉은빛이라 할 수 있는 것도 망설였다 (위원회 11-04 UX ⑥) */

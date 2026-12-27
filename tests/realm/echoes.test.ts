@@ -75,7 +75,7 @@ describe('사건 — 빈 답이 없다', () => {
       met.add('rival')
       bad.push(...empties(r, c))
       const [a, b] = [Object.values(r.heroes).find((h) => h.look === 'g' && h !== foe && !isRuler(r, h.id))!, Object.values(r.heroes).find((h) => h.look === 'w' && h !== foe && !isRuler(r, h.id))!]
-      for (const h of [a, b]) { h.faction = r.player; h.status = 'free'; h.bond = 40; delete h.spouse }
+      for (const h of [a, b]) { h.faction = r.player; h.status = 'free'; h.bond = 40; h.at = null; delete h.spouse } // 자리를 안 적으면 도읍에 있다
       a.mu = 90; b.mu = 60
       for (const x of possibleCards(r)) if (x.kind === 'mentor') { met.add('mentor'); bad.push(...empties(r, x)) }
       addTie(r, a.id, b.id, 90)

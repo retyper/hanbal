@@ -373,6 +373,8 @@ export interface Hero {
   relicAdd?: Partial<Record<GrowStat, number>>
   /** 이 판에 이미 쓴 판마다 몇 번짜리 유물 효과 — 오리모양 토기 escape · 진묘수 ward (relics.spendRelic) */
   relicSpent?: Partial<Record<'escape' | 'ward', number>>
+  /** 우리 집에서 자라 장수로 나선 계절 (heroes.stepGrowing) — 「갓 자란」 말은 이때부터 네 계절 안에만. 옛 저장에는 없다 */
+  came?: number
   /**
    * 기억 (docs/realm/MEMORY.md §3 · memory.ts) — 최근 P.realm.memMax 줄, 계절 차례. 판정이 이미 낸 보고 줄에서 옮겨 적는다(굴림 없음).
    * 아직 판을 바꾸지 않는다 — 회의·회유가 읽을 것. 옛 저장에는 없다 (빈 기억)
@@ -456,6 +458,12 @@ export interface Card {
   readonly paid?: number
   /** 대장장이의 새 틀: 투석기를 곧장 놓을 우리 대장간 고을 (놓을 자리가 있을 때만) */
   readonly engine?: string
+  /** 그 나라와 싸우는 중에 온 카드 — 글이 갈린다 (마한왕의 꾸짖음 · 사냥 · 이웃에서 온 형) */
+  readonly war?: true
+  /** 장수 화해: 함께 이긴 싸움 없이 풀린 사이 — 글이 갈린다 */
+  readonly calm?: true
+  /** 풍년 조짐이 봄에 왔다 (이삭이 패기 전) — 글이 갈린다 */
+  readonly early?: true
 }
 
 /** 뒷일의 갈래 (echoes.ts): 소도에서 나온 사람 · 외면당한 장수 · 길값을 기억하는 무리 · 그해 쌓은 보 · 꿔 준 곡식 */
@@ -1607,11 +1615,20 @@ export type ReportLine =
       readonly spied?: { readonly faction: string; readonly n: number; readonly grain: number }
       readonly waived?: { readonly faction: string; readonly turns: number }
       readonly haste?: number
+      /** 카드에 떠 있던 답의 이름을 그대로 적으려고: 그 일이 난 나라 · 돌아온 뒷일의 갈래 · 그 나라와 싸우는 중 · 붉은 돛 배의 손님 */
+      readonly from?: string
+      readonly was?: CardKind
+      readonly war?: true
+      readonly guest?: string
+      /** 장수 다툼 「고을 맡기」: 고른 장수가 정말 맡았나 (그달에 길을 떠났으면 false) */
+      readonly post?: boolean
+      /** 짝지어 주려 했으나 혼례를 치르지 못했다 (곡식이 모자랐다) */
+      readonly short?: true
     }
   /** 뒷일이 깨졌다: 보를 쌓은 고을을 빼앗겼다 (echoes.ts) */
-  | { readonly kind: 'echoLost'; readonly faction: string; readonly node: string }
+  | { readonly kind: 'echoLost'; readonly faction: string; readonly node: string; /** 보가 아니라 큰물 때 쌓은 둑 */ readonly dike?: true }
   /** 점괘 — 다음 계절 카드를 엿봤다 (card null 이면 조용한 계절). right 는 맞았나 — 화면에는 안 보인다 */
-  | { readonly kind: 'omen'; readonly faction: string; readonly card: CardKind | null; readonly right: boolean; readonly shaman: boolean }
+  | { readonly kind: 'omen'; readonly faction: string; readonly card: CardKind | null; readonly right: boolean; readonly shaman: boolean; /** 제천 대회 (궁궐이 여는 큰 하늘 제사) */ readonly grand?: true }
   /** 원정을 떠났다 · 돌아왔다 (got 을 풀었다) */
   | { readonly kind: 'expGo'; readonly faction: string; readonly hero: string; readonly dest: ExpDest; readonly back: number }
   | { readonly kind: 'expBack'; readonly faction: string; readonly hero: string; readonly dest: ExpDest; readonly got: ExpGot }

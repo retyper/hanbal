@@ -279,6 +279,23 @@ export function heroSeen(r: Realm, faction: string, hero: string): boolean {
 
 // ───────── 명령 (1 단계 — planned 에도 든다)
 
+/**
+ * 이 장수에게 그 고을을 맡길 수 있나 (명령 「맡긴다」와 사건 「고을 맡기 다툼」이 같이 묻는다).
+ * 군주와 조정에 앉은 장수, 도읍과 소도는 안 된다. 군대를 이끌면 그 고을에 멈춰 서 있어야 하고, 멀리 있으면 우리 땅으로 이어져 있어야 한다
+ */
+export function canPost(r: Realm, hero: string, node: string): boolean {
+  const h = r.heroes[hero]
+  const n = r.nodes[node]
+  if (h === undefined || n === undefined || h.status !== 'free' || isRuler(r, hero) || heroSeat(r, hero) !== null) return false // 조정에 앉은 장수는 도읍에 머문다 (palace.ts)
+  if (n.owner !== h.faction || n.kind === 'sodo' || r.factions[h.faction]?.capital === node) return false // 도읍은 군주의 자리
+  const a = armyOfHero(r, hero)
+  if (a !== null) return a.at === node && a.march === null
+  return h.at === node || (h.at !== null && !(h.awayUntil !== undefined && h.awayUntil >= r.season) && migratePath(r, h.faction, h.at, node) !== null)
+}
+
+/** 사건이 고을을 맡긴다 — 명령과 똑같이 (그달에 군대를 이끌고 떠났으면 맡지 못한다) */
+export const postTo = (r: Realm, hero: string, node: string, lines: ReportLine[]): void => assignHero(r, { kind: 'assign', hero, node }, lines)
+
 function assignHero(r: Realm, o: Extract<Order, { kind: 'assign' }>, lines: ReportLine[]): void {
   const h = r.heroes[o.hero]
   if (h === undefined || h.status !== 'free') return
@@ -290,21 +307,15 @@ function assignHero(r: Realm, o: Extract<Order, { kind: 'assign' }>, lines: Repo
     if (a !== null && a.march === null) { a.hero = null; h.at = a.at }
     return
   }
-  if (isRuler(r, h.id)) return
-  if (heroSeat(r, h.id) !== null) return // 조정에 앉은 장수는 도읍에 머문다 (palace.ts)
-  if (r.factions[h.faction]?.capital === o.node) return // 도읍은 군주의 자리
-  const node = r.nodes[o.node]
-  if (node === undefined || node.owner !== h.faction || node.kind === 'sodo') return
+  if (!canPost(r, h.id, o.node)) return
   const a = armyOfHero(r, h.id)
   if (a !== null) {
-    if (a.at !== o.node || a.march !== null) return
     a.hero = null
   } else if (h.at !== o.node) {
     // 멀리 맡기기 — 우리 땅으로 이어져 있으면 정예 호위를 거느리고 그 고을로 간다. 그 계절은 길에 있다
     // (형 10-23: "군사랑 같이 이동시켜야 다른 마을로 가서 맡길 수 있는 거야? … 장수들이 어딜 가면 항상 혼자 안 가잖아")
-    if (h.at === null || (h.awayUntil !== undefined && h.awayUntil >= r.season) || migratePath(r, h.faction, h.at, o.node) === null) return
     // 재상이 보낸 것이면 재상의 한 줄이 길 떠난 것까지 말한다
-    if (o.by !== 'chancellor') lines.push({ kind: 'heroGo', faction: h.faction, hero: h.id, from: h.at, to: o.node })
+    if (o.by !== 'chancellor') lines.push({ kind: 'heroGo', faction: h.faction, hero: h.id, from: h.at!, to: o.node })
     h.awayUntil = r.season
   }
   if (o.by === 'chancellor') lines.push({ kind: 'chancellor', faction: h.faction, hero: h.id, node: o.node, ...(a === null && h.at !== o.node ? { far: true } : {}) })
@@ -1091,6 +1102,20 @@ export function together(r: Realm, a: string, b: string): boolean {
   return x.at === y.at && !away(a) && !away(b)
 }
 
+/**
+ * 둘이 지금 한 고을에 있나 (사건 카드): 군대를 이끌고 서 있는 이도 친다. 길 위거나 자리를 비운 이는 아니다.
+ * 부부의 together 는 아무도 이끌지 않는 이만 본다
+ */
+export function inOnePlace(r: Realm, a: string, b: string): boolean {
+  const at = (id: string): string | null => {
+    const h = r.heroes[id]
+    if (h === undefined || h.status !== 'free' || (h.awayUntil !== undefined && h.awayUntil >= r.season) || (armyOfHero(r, id)?.march ?? null) !== null) return null
+    return heroAt(r, id) ?? homeOf(r, h.faction)
+  }
+  const x = at(a)
+  return x !== null && x === at(b)
+}
+
 /** 짝에게 갈 수 있나 — 짝이 있고 둘 다 판 위에 있고, 아직 떨어져 있으며, 우리 땅으로 이어져 있다. 짝이 길 위의 군대를 이끌면 못 간다 */
 export function canCohabit(r: Realm, hero: string): boolean {
   const h = r.heroes[hero]
@@ -1128,10 +1153,15 @@ export function isKin(x: Hero, y: Hero): boolean {
 const BLOOD_PAIRS: ReadonlyArray<readonly [string, string]> = [['mh-soseono', 'mh-onjo']]
 export const bloodPair = (a: string, b: string): boolean => BLOOD_PAIRS.some(([p, c]) => (p === a && c === b) || (p === b && c === a))
 
+/** 사서와 설화가 왕비로 적은 이와 그 왕: 왕이 살아 있으면 다른 이와는 맺지 않는다 (혁거세의 왕비 알영과 신하 호공의 연정 소문을 왕에게 물었다 · 비평 12-27) */
+const QUEENS: ReadonlyArray<readonly [queen: string, king: string]> = [['sr-aryeong', 'sr-hyeokgeose'], ['gj-heo', 'gj-suro']]
+const promised = (r: Realm, a: string, b: string): boolean =>
+  QUEENS.some(([q, k]) => (q === a || q === b) && k !== a && k !== b && r.heroes[k] !== undefined && r.heroes[k]!.status !== 'dead')
+
 export function canWed(r: Realm, faction: string, a: string, b: string): boolean {
   const x = r.heroes[a]
   const y = r.heroes[b]
-  if (x === undefined || y === undefined || a === b || bloodPair(a, b)) return false
+  if (x === undefined || y === undefined || a === b || bloodPair(a, b) || promised(r, a, b)) return false
   if (x.faction !== faction || y.faction !== faction || x.status !== 'free' || y.status !== 'free') return false
   if (x.look === y.look || x.spouse !== undefined || y.spouse !== undefined || isKin(x, y)) return false
   return !(r.births ?? []).some((v) => v.a === a || v.b === a || v.a === b || v.b === b)
@@ -1229,7 +1259,7 @@ function stepGrowing(r: Realm, lines: ReportLine[]): void {
   for (const g of ready) {
     const home = homeOf(r, g.hero.faction)
     if (home === null || r.heroes[g.hero.id] !== undefined) continue
-    r.heroes[g.hero.id] = { ...g.hero, at: home }
+    r.heroes[g.hero.id] = { ...g.hero, at: home, came: r.season }
     lines.push({ kind: 'grown', faction: g.hero.faction, hero: g.hero.id })
   }
 }

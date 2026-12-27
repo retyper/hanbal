@@ -38,7 +38,13 @@ for (const look of ['g', 'w'] as const) {
 const g = ours.find((h) => h.look === 'g' && !h.id.endsWith('-ruler'))!
 const w = ours.find((h) => h.look === 'w' && !h.id.endsWith('-ruler'))!
 const other = Object.keys(next.factions).find((f) => f !== next.player)!
-const town = Object.values(next.nodes).find((n) => n.owner === next.player && n.id !== next.factions[next.player]!.capital)?.id
+let town = Object.values(next.nodes).find((n) => n.owner === next.player && n.id !== next.factions[next.player]!.capital)?.id
+// 고을 다툼은 맡은 이 없는 고을이 있어야 온다: 고을이 도읍 하나뿐인 판이면 곁의 빈 마을을 우리 것으로
+if (kind === 'quarrel-town' && town === undefined) {
+  const cap = next.factions[next.player]!.capital
+  town = Object.values(next.edges).flatMap((e) => (e.a === cap ? [e.b] : e.b === cap ? [e.a] : [])).find((id) => next.nodes[id]!.owner === null && next.nodes[id]!.kind !== 'sodo')
+  if (town !== undefined) next.nodes[town]!.owner = next.player
+}
 const cards: Record<string, Card | null> = {
   'quarrel-town': { kind: 'quarrel', season: next.season, hero: g.id, hero2: w.id, why: 'town', ...(town !== undefined ? { node: town } : {}) },
   'quarrel-feast': { kind: 'quarrel', season: next.season, hero: g.id, hero2: w.id, why: 'feast' },
@@ -51,10 +57,18 @@ const cards: Record<string, Card | null> = {
   raidagain: { kind: 'raidAgain', season: next.season, node: next.factions[next.player]!.capital, paid: 60, sev: 3, was: { kind: 'bandits', pick: 0, season: next.season - 7 } },
   weirfull: { kind: 'weirFull', season: next.season, node: next.factions[next.player]!.capital, from: other, was: { kind: 'drought', pick: 1, season: next.season - 13 } },
   smithbig: { kind: 'smith', season: next.season, node: next.factions[next.player]!.capital, engine: next.factions[next.player]!.capital },
+  // 비평 12-27: 곡식이 모자라 못 고르는 답 · 막으러 갈 장수가 있는 도적 · 붉은 돛의 손님 · 이긴 뒤 이어 하는 판의 카드
+  'romance-poor': { kind: 'romance', season: next.season, hero: g.id, hero2: w.id },
+  bandits: { kind: 'bandits', season: next.season, node: next.factions[next.player]!.capital, sev: 2 },
+  redsail: { kind: 'redsail', season: next.season, node: next.factions[next.player]!.capital, guest: 'gj-heo' },
+  'romance-endless': { kind: 'romance', season: next.season, hero: g.id, hero2: w.id },
   bountylend: { kind: 'bounty', season: next.season, from: other },
   none: null,
 }
 next.card = cards[kind] ?? null
+if (kind === 'romance-poor') next.stock[next.player]!.grain = 12
+if (kind === 'romance-endless') { Object.assign(next.stock[next.player]!, { grain: 900 }); next.outcome = { kind: 'win', season: next.season } as unknown as typeof next.outcome; next.endless = true }
+if (kind === 'redsail') next.stock[next.player]!.grain = 400
 // 내 판이 부르는 카드 (형 12-26) — 까닭(잡아 둔 장수 · 이웃의 전쟁 · 망한 나라 · 속국 · 큰 공사 · 각성)을 세우고 그 카드를 끼운다
 if (kind.startsWith('my-')) {
   const me = next.player

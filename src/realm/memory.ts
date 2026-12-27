@@ -255,7 +255,8 @@ export function noteMemory(r: Realm, lines: readonly ReportLine[], orders: reado
 
 /**
  * 받아들인 회의 안의 결과 — 굴림 없이 이번 계절의 보고 줄로:
- *  - 떠나지 않는 안(wait · hold): 그 계절에 쳐들어온 그 나라에 졌으면 lost · 막았으면 won · 아니면 ok
+ *  - 떠나지 않는 안(wait · hold): 그 계절에 쳐들어온 그 나라에 졌으면 lost · 막았으면 won · 아니면 ok.
+ *    탈 없다고 적은 뒤에도 cnCouncilWatch 안에 그 나라에 지면 lost 로 고친다 (비평 12-27 · 다음 달 고을을 빼앗기고도 탈이 없었다고 자랑했다)
  *  - 이간(sow): 그 공작이 먹혔나 (ok · fail)
  *  - 방화(burn): 실패면 fail · 먹혔으면 그 고을 싸움을 기다리고(cnCouncilWatch), 싸움 없이 지나면 ok
  *  - 나머지(길 · 군사 · 두 갈래 · 군량 · 곧장): 그 고을을 친 우리 싸움의 결과 (cnCouncilWatch 안)
@@ -266,14 +267,16 @@ function noteCouncil(r: Realm, lines: readonly ReportLine[]): void {
   for (const h of Object.values(r.heroes)) {
     if (h.mem === undefined || r.factions[h.faction] === undefined) continue
     for (const m of h.mem) {
-      if (m.k !== 'council' || m.n !== 1 || m.res !== undefined || m.foe === undefined || s - m.s > W) continue
+      if (m.k !== 'council' || m.n !== 1 || m.foe === undefined || s - m.s > W) continue
       const how = m.how ?? ''
       if (STAY_HOW.has(how)) {
-        if (m.s !== s) continue
+        if (m.res === 'lost') continue
         const vs = lines.filter((l): l is Battle => l.kind === 'battle' && l.pending === undefined && l.atkFaction === m.foe && l.defender === h.faction)
-        m.res = vs.some((l) => sideRes(l.outcome, false) === 'lost') ? 'lost' : vs.some((l) => sideRes(l.outcome, false) === 'won') ? 'won' : 'ok'
+        if (vs.some((l) => sideRes(l.outcome, false) === 'lost')) m.res = 'lost'
+        else if (m.s === s) m.res = vs.some((l) => sideRes(l.outcome, false) === 'won') ? 'won' : 'ok'
         continue
       }
+      if (m.res !== undefined) continue
       if (how === 'sow' || how === 'burn') {
         const pl = lines.find((l): l is Extract<ReportLine, { kind: 'plot' }> => l.kind === 'plot' && l.faction === h.faction && l.op === how && l.target === m.foe)
         if (m.s === s && pl !== undefined && !pl.ok) { m.res = 'fail'; continue }

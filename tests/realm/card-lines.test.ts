@@ -58,7 +58,7 @@ describe('장수 다툼 자막', () => {
   })
 
   it('갓 자란 자식 장수 · 옛 저장(까닭 없음)도 덩이쇠 몫으로', () => {
-    const kid = hero('a', 'g', { parents: ['p', 'q'] })
+    const kid = hero('a', 'g', { parents: ['p', 'q'], came: R.season })
     const beats = quarrelBeats(R, card(undefined), kid, hero('b', 'g'))
     assert.ok(beats.some((s) => s.includes('갓 자라')))
     assert.ok(beats[0]!.includes('덩이쇠'))

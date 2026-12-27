@@ -14,7 +14,7 @@ import { PEOPLE_SCALE } from '../../migrate.ts'
 import { pairKey } from '../../diplomacy.ts'
 import { chapterScenario } from '../campaign.ts'
 import type { NationInfo } from '../nations.ts'
-import type { Army, Faction, Hero, NodeIntel, REdge, Realm, Relation, RNode, Stock, Wanderer, Watch } from '../../types.ts'
+import type { Army, Faction, Hero, NodeIntel, REdge, Realm, Relation, RNode, Stock, Watch } from '../../types.ts'
 import { localized } from '../../../i18n/content.ts'
 
 const node = (id: string, name: string, kind: RNode['kind'], tags: RNode['tags'], owner: string | null, hh: number): RNode =>
@@ -149,9 +149,6 @@ const HEROES: Hero[] = [
   h('gj-tahae-1', '뱃사람 너울', 'tahae', 'w', [6, 6, 5, 4, 4, 6], ['river']),
 ]
 
-/** 허황옥 — 아유타국에서 붉은 돛 배로 와 망산도 포구에 머문다. 맞아들이면(떠돌이 들이기) 우리 사람이 된다 */
-export const HEO_HWANGOK: Hero = h('gj-heo', '허황옥', 'garak', 'w', [3, 5, 8, 9, 9, 10], ['trader'])
-
 const a = (id: string, faction: string, hero: string | null, at: string, mix0: Army['mix'], equip: Army['equip']): Army => {
   const mix = Object.fromEntries(Object.entries(mix0).map(([k, n]) => [k, (n ?? 0) * PEOPLE_SCALE])) as Army['mix']
   return { id, faction, hero, mix, equip, kit: Object.fromEntries(Object.entries(mix).map(([k, n]) => [k, { [equip]: n }])), morale: 1, at, march: null }
@@ -226,8 +223,6 @@ export function startGujibong(seed: number): Realm {
     relations[pairKey('tahae', g)] = { state: 'truce', until: null }
   })
   relations[pairKey('garak', 'tahae')] = { state: 'war', until: null }
-  // 허황옥의 배 — 처음부터 망산도 포구에 닿아 머문다 (사서로는 수로왕 7년 · 장의 짧은 때에 맞춰 앞당겼다)
-  const wanderers: Wanderer[] = [{ hero: structuredClone(HEO_HWANGOK), node: 'gj-mangsan', until: 36, price: 80 }]
   return {
     seed: seed >>> 0,
     season: 0,
@@ -242,7 +237,8 @@ export function startGujibong(seed: number): Realm {
     player: 'garak',
     stock,
     relations,
-    wanderers,
+    // 허황옥(data/heo.ts)의 배는 「붉은 돛」 카드와 함께 망산도 포구에 닿는다 (events.redsail · cardRedSailSeason). 처음부터 포구에 와 있으면서 석 달 뒤에 「배가 들어온다」고 했다 (비평 12-27)
+    wanderers: [],
     poolUsed: ['gj-heo'],
     outcome: null,
     scale: PEOPLE_SCALE,

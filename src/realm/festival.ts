@@ -12,9 +12,11 @@ import { P } from '../tune/params.ts'
 import { monthOf, yearOf } from './calendar.ts'
 import { kyeolOf } from './data/customs.ts'
 import { HERO_POOL } from './data/heroes-pool.ts'
-import { knownOf, livingKnown, nationLives } from './discovery.ts'
+import { relationOf } from './diplomacy.ts'
+import { livingKnown, nationLives } from './discovery.ts'
 import { hasTrait, isRuler } from './heroes.ts'
 import { palaceTier, seatHero } from './palace.ts'
+import { runOver } from './over.ts'
 import type { Card, Hero, Realm } from './types.ts'
 
 const byId = <T extends { id: string }>(xs: Iterable<T>): T[] => [...xs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
@@ -39,8 +41,16 @@ export function festOpen(r: Realm, f: string | undefined = r.player): boolean {
 /** 이번 턴이 제천 달이고 올해 아직 안 열었나 */
 export function festDue(r: Realm): boolean {
   const f = r.player
-  if (f === undefined || !festOpen(r, f) || (r.outcome != null && r.endless !== true)) return false
+  if (f === undefined || !festOpen(r, f) || runOver(r)) return false
   return monthOf(r) === festMonth(f) && r.festYear !== yearOf(r)
+}
+
+/** 그 턴들 사이(두 끝 포함)에 제천 대회가 열리나 — 점괘가 묻는다 */
+export function festWithin(r: Realm, from: number, to: number): boolean {
+  const f = r.player
+  if (f === undefined || !festOpen(r, f)) return false
+  for (let t = from; t <= to; t++) if (monthOf(r, t) === festMonth(f) && r.festYear !== yearOf(r, t)) return true
+  return false
 }
 
 /**
@@ -61,10 +71,17 @@ export function festHero(r: Realm, f: string): Hero | null {
   return ok.sort((a, b) => b.mu - a.mu || (a.id < b.id ? -1 : 1))[0] ?? null
 }
 
-/** 이웃의 이름난 장수 — 우리가 아는 나라(없으면 모든 나라)의 자유로운 장수 가운데 무예 높은 셋 중 굴려서 */
+/** 우리와 싸우는 나라인가 — 잔치에 손님으로 오지 않는다 */
+const atWar = (r: Realm, f: string, x: string): boolean => relationOf(r, f, x).state === 'war'
+
+/**
+ * 이웃의 이름난 장수 — 우리가 아는 나라(없으면 모든 나라)의 자유로운 장수 가운데 무예 높은 셋 중 굴려서.
+ * 싸우는 나라의 장수와 남의 나라 군주는 오지 않는다 (비평 12-27 · 전쟁 중인 나라의 왕이 우리 잔치에 놀러 와 겨뤘다)
+ */
 export function festFoe(r: Realm, f: string, season: number): Hero | null {
-  const known = new Set(knownOf(r, f))
-  const all = byId(Object.values(r.heroes)).filter((h) => h.faction !== f && h.status === 'free' && nationLives(r, h.faction))
+  const known = new Set(livingKnown(r, f))
+  const all = byId(Object.values(r.heroes)).filter((h) => h.faction !== f && h.status === 'free' && nationLives(r, h.faction) && !isRuler(r, h.id) && !atWar(r, f, h.faction)
+    && !(h.awayUntil !== undefined && h.awayUntil >= r.season) && !(h.woundedUntil !== undefined && h.woundedUntil > r.season))
   const near = all.filter((h) => known.has(h.faction))
   const top = (near.length > 0 ? near : all).sort((a, b) => b.mu - a.mu || (a.id < b.id ? -1 : 1)).slice(0, 3)
   return top.length > 0 ? top[Math.floor(roll(r.seed, season, 'fest-foe') * top.length)]! : null
@@ -81,7 +98,7 @@ export function festArcher(r: Realm, season: number): string | null {
 
 /** 이웃 한 나라 — 활쏘기에서 호감이 오를 나라 */
 function festNeighbor(r: Realm, f: string, season: number): string | null {
-  const known = livingKnown(r, f)
+  const known = livingKnown(r, f).filter((x) => !atWar(r, f, x))
   return known.length > 0 ? known[Math.floor(roll(r.seed, season, 'fest-neighbor') * known.length)]! : null
 }
 

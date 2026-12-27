@@ -21,6 +21,7 @@ import { startMahan } from './data/regions/mahan.ts'
 import { startJumong } from './data/regions/jumong.ts'
 import { startSeorabeol } from './data/regions/seorabeol.ts'
 import { startGujibong } from './data/regions/gujibong.ts'
+import { HEO_HWANGOK } from './data/heo.ts'
 import { startDaemusin } from './data/regions/daemusin.ts'
 import { met } from './discovery.ts'
 import { heroSeen, wanderersFor } from './heroes.ts'
@@ -92,7 +93,7 @@ export function dexCatalog(): readonly DexHero[] {
     { board: 'mahan', ...chapter(startMahan(1)) },
     { board: 'jumong', ...chapter(startJumong(1)) },
     { board: 'seorabeol', ...chapter(startSeorabeol(1)) },
-    { board: 'gujibong', ...chapter(startGujibong(1)) },
+    ...((g) => [{ board: 'gujibong' as const, ...g, heroes: [...g.heroes, HEO_HWANGOK] }])(chapter(startGujibong(1))), // 허황옥은 붉은 돛 배로 뒤에 온다 (맞아들여도 영웅전에 안 올랐다)
     { board: 'daemusin', ...chapter(startDaemusin(1)) },
   ]
   for (const b of boards) {

@@ -3,7 +3,7 @@
  * 고증 검토(lore-lens)가 코드를 안 읽고 이 파일만 본다. 숫자는 여기 없다 (P.realm).
  */
 import { homesN, menN } from '../../i18n/heads.ts'
-import { CARDS, GRAND_FEST, RAID_KINDS, SWORN_PAIR } from './cards.ts'
+import { CARDS, GRAND_FEST, RAID_KINDS, cardInfoKo, specOfLine } from './cards.ts'
 import { DESTS } from './dests.ts'
 import { P } from '../../tune/params.ts'
 import type { Equip, Outcome, UnitKind } from '../battle.ts'
@@ -23,7 +23,7 @@ import { WONDERS, wonderEffect, wonderRace, wonderWorkOf } from '../wonders.ts'
 import { PALACE_NAME, SEAT_DEFS, type PalaceTier } from '../palace.ts'
 import { knows } from '../discovery.ts'
 import { HERO_POOL } from './heroes-pool.ts'
-import { ascendNeed } from '../heroes.ts'
+import { ascendNeed, hasTrait } from '../heroes.ts'
 import { hasAwakeningTrial } from '../trial-rules.ts'
 
 export const SEASON_NAME: Record<SeasonOfYear, string> = {
@@ -804,16 +804,20 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     // 사건 카드 · 점괘 (SYSTEMS §9) — 우리 것만
     case 'card': {
       if (line.faction !== viewer) return null
-      const c = line.grand === true ? GRAND_FEST : line.pair !== undefined ? { ...CARDS.sworn, ...SWORN_PAIR[line.pair] } : CARDS[line.card]
+      const c = cardInfoKo(specOfLine(line)) // 카드에 떠 있던 그 글의 답 이름 (내놓으라는 나라가 있는 도망자 · 둑과 보 · 싸우는 중의 마한왕)
+      const guest = line.guest !== undefined ? HERO_POOL.find((h) => h.id === line.guest) : undefined
       const who = line.hero !== undefined ? (after.heroes[line.hero]?.name ?? '?') : ''
-      const what = line.card === 'quarrel' ? (line.pick === 2 ? '두 장수의 다툼에 침묵했다' : `${who} 편을 들었다`) : (c.opts[line.pick]?.name ?? '')
+      const what = line.card === 'quarrel' ? (line.pick === 2 ? '두 장수의 다툼에 침묵했다' : line.why === 'town' ? `${who} 장수를 골랐다` : `${who} 편을 들었다`) : (c.opts[line.pick]?.name ?? '')
       const bits: string[] = []
       if (line.card === 'quarrel' && line.good !== undefined) bits.push(line.good ? '둘이 스스로 풀고 술잔을 나눴다' : '앙금이 남았다: 둘 다 서운해한다')
       else if (line.card === 'romance' && line.good !== undefined) bits.push(line.good ? '둘의 마음이 깊어졌다' : '소문은 잠잠해졌다')
-      else if (line.grand === true && line.good !== undefined) bits.push(line.pick === 0 ? (line.good ? '과녁을 맞혔다: 이름난 궁수가 도읍을 찾아왔다' : '화살이 빗나갔다') : (line.good ? '겨루기를 이겼다: 그 장수의 마음이 우리 쪽으로 기울었다' : '겨루기에 졌다'))
-      else if (line.good === true) bits.push(RAID_KINDS.has(line.card) ? (line.held !== undefined ? '물결 셋을 다 막았다: 도적을 물리쳤다' : '도적을 물리쳤다') : line.card === 'gogak' ? '부분노가 비류국의 북과 뿔나팔을 가져왔다' : line.card === 'lostEnvoy' ? '뜯은 자국은 들키지 않았다' : line.card === 'oldFlag' ? `${who !== '' ? josa(who, '이', '가') : '우리 군사가'} 무리를 흩고 옛 깃발을 내렸다` : '다행히 그냥 지나갔다')
+      else if (line.card === 'redsail' && line.good !== undefined) bits.push(line.good ? '손님이 신하를 따라왔다' : '손님이 「가벼이 따라가지 않겠다」 했다: 배는 포구에 머문다')
+      else if (line.grand === true && line.good !== undefined) bits.push(line.pick === 0 ? (!line.good ? '화살이 빗나갔다' : guest === undefined ? '과녁을 맞혔다: 구경 온 이들이 손뼉을 쳤다' : `과녁을 맞혔다: 이름난 ${hasTrait(guest, 'archer') ? '궁수' : '무사'} ${josa(guest.name, '이', '가')} 도읍을 찾아왔다`) : (line.good ? '겨루기를 이겼다: 그 장수의 마음이 우리 쪽으로 기울었다' : '겨루기에 졌다'))
+      else if (line.good === true) bits.push(RAID_KINDS.has(line.card) ? (line.held !== undefined ? '물결 셋을 다 막았다: 도적을 물리쳤다' : '도적을 물리쳤다') : line.card === 'gogak' ? `${who !== '' ? josa(who, '이', '가') : '우리 장수가'} 비류국의 북과 뿔나팔을 가져왔다` : line.card === 'lostEnvoy' ? '뜯은 자국은 들키지 않았다' : line.card === 'oldFlag' ? `${who !== '' ? josa(who, '이', '가') : '우리 군사가'} 무리를 흩고 옛 깃발을 내렸다` : '다행히 그냥 지나갔다')
       else if (line.good === false) bits.push(RAID_KINDS.has(line.card) ? (line.held !== undefined ? `${['첫', '둘째', '셋째'][line.held] ?? '셋째'} 물결에 목책이 뚫렸다` : '도적에게 당했다') : line.card === 'gogak' ? '들켰다: 송양이 크게 노했다' : line.card === 'lostEnvoy' ? '뜯은 자국을 들켰다' : line.card === 'oldFlag' ? '무리가 먼저 알아채고 고을에 불을 놓았다' : '운이 나빴다')
       if (line.perfect === true) bits.push('두목을 사로잡았다')
+      if (line.post !== undefined) bits.push(line.post ? '이제 그 고을의 고을지기다' : '그새 길을 떠나 고을을 맡지 못했다')
+      if (line.short === true) bits.push('곡식이 모자라 혼례를 치르지 못했다')
       if (line.card === 'fishbridge' && line.pick === 0) bits.push('졸본의 정찰대가 강가에서 동부여군을 교란했다')
       if ((line.card === 'pirates' || line.card === 'bandits') && line.pick === 0) bits.push('두목이 고을 창고를 오래 바라보다 돌아섰다')
       if (line.card === 'feudPack' && line.pick === 1 && line.hero !== undefined) bits.push(`${line.name ?? who} 장수가 우리를 떠나 도읍에 머문다`)
@@ -835,19 +839,16 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       if (line.bond !== undefined) bits.push(`장수와의 정 최대 ${delta(line.bond)}`)
       if (line.watch !== undefined) bits.push(`고을 경계 최대 ${delta(line.watch)}%p`)
       if (line.joined !== undefined && line.card !== 'exile') bits.push(`${josa(after.heroes[line.joined]?.name ?? '새 장수', '이', '가')} 합류했다`)
-      if (line.harvest !== undefined) bits.push(`올가을 수확 전망 ${delta(line.harvest)}%`)
-      else if (line.card === 'drought' || line.card === 'bounty' || line.card === 'locust') {
-        const m = after.harvestMod?.[viewer]
-        if (m !== undefined && m.year === yearOf(after, after.season - 1) && m.mul !== 1) bits.push(`올 가을걷이 ${m.mul > 1 ? '+' : ''}${Math.round((m.mul - 1) * 100)}%`)
-      }
+      // 가을과 겨울에 고른 것은 이듬해 몫이다 (events.harvestYear)
+      if (line.harvest !== undefined) bits.push(`${(after.harvestMod?.[viewer]?.year ?? 0) > yearOf(after, after.season - 1) ? '다음 가을' : '올가을'} 수확 전망 ${delta(line.harvest)}%`)
       return `「${c.name}」: ${what}.${bits.length > 0 ? ` ${bits.join(' · ')}.` : ''}`
     }
     case 'echoLost':
-      return line.faction === viewer ? `${after.nodes[line.node]?.name ?? '그 고을'}에 쌓은 보에서 이제 남의 논으로 물이 든다.` : null
+      return line.faction !== viewer ? null : line.dike === true ? `${after.nodes[line.node]?.name ?? '그 고을'}에 쌓은 둑 안의 논이 이제 남의 것이 됐다.` : `${after.nodes[line.node]?.name ?? '그 고을'}에 쌓은 보에서 이제 남의 논으로 물이 든다.`
     case 'omen': {
       if (line.faction !== viewer) return null
       const by = line.shaman ? '무당 핏줄 장수가 점을 쳤다' : '제사 끝에 점을 쳤다'
-      return `${by}: 다음 계절, ${line.card !== null ? `「${CARDS[line.card].name}」의 조짐이 보인다` : '조용한 계절이 보인다'}. 점괘는 틀릴 때도 있다.`
+      return `${by}: 다음 계절, ${line.card !== null ? `「${line.grand === true ? GRAND_FEST.name : CARDS[line.card].name}」의 조짐이 보인다` : '조용한 계절이 보인다'}. 점괘는 틀릴 때도 있다.`
     }
     // 원정 (SYSTEMS §15-4) — 우리 것만
     case 'spirit':

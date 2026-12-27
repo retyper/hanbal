@@ -18,7 +18,7 @@ import { relationOf, waiveLeft } from './diplomacy.ts'
 import { livingKnown, nationLives } from './discovery.ts'
 import { bigNodes, freeHeroes, poolFree } from './echoes.ts'
 import { menOf } from './economy.ts'
-import { bloodPair, canWed, homeOf, isKin, tieOf, wooable } from './heroes.ts'
+import { bloodPair, canWed, homeOf, inOnePlace, isKin, tieOf, wooable } from './heroes.ts'
 import { spyFresh } from './plots.ts'
 import type { Card, Hero, Realm } from './types.ts'
 import { wonderLeft, wonderWorkOf } from './wonders.ts'
@@ -138,7 +138,7 @@ function causes(r: Realm, f: string, kind: BoardKind, season: number): With[] {
     case 'sworn': {
       const free = freeHeroes(r, f)
       return free.flatMap((a, i) => free.slice(i + 1)
-        .filter((b) => tieOf(r, a.id, b.id) >= R.swornTie && a.spouse !== b.id && !isKin(a, b) && !bloodPair(a.id, b.id) && !canWed(r, f, a.id, b.id))
+        .filter((b) => tieOf(r, a.id, b.id) >= R.swornTie && inOnePlace(r, a.id, b.id) && a.spouse !== b.id && !isKin(a, b) && !bloodPair(a.id, b.id) && !canWed(r, f, a.id, b.id))
         .map((b) => ({ hero: a.id, hero2: b.id, ...(a.look === 'g' && b.look === 'g' ? {} : { pair: a.look === b.look ? 'ww' as const : 'mw' as const }) }))).filter(fresh)
     }
   }

@@ -14,6 +14,7 @@
  *
  * 판의 셈은 읽기만 한다 (A1). 끈 기록은 화면 쪽 저장 칸(REC_KEY) 하나에 판(씨앗 · 나라)마다 둔다.
  */
+import { runOver } from '../../realm/over.ts'
 import type { Hero, Realm } from '../../realm/types.ts'
 import { ascendTrialOpen, hasAwakeningTrial } from '../../realm/trial-rules.ts'
 import { sealsOf } from '../../realm/person.ts'
@@ -108,7 +109,7 @@ export function yardHasUpgrade(drill: DrillStore, relics: RelicStore, bodyOf: (i
 }
 /** 일터를 한 번도 안 지었고, 도읍에 지금 곧바로 지을 수 있는 가장 싼 일터 (없으면 null) — 아래 「나라」 탭 딱지 */
 export function workRec(r: Realm, me: string, have: Readonly<Partial<Record<Good, number>>>): { town: string; work: WorkWhat; grain: number; wood: number } | null {
-  if (r.region === 'tutorial' || r.outcome) return null
+  if (r.region === 'tutorial' || runOver(r)) return null
   if (Object.values(r.nodes).some((n) => n.owner === me && sitesOf(n).length > 0)) return null
   const cap = r.factions[me]?.capital
   if (cap === undefined || r.nodes[cap]?.owner !== me) return null
@@ -120,7 +121,7 @@ export function workRec(r: Realm, me: string, have: Readonly<Partial<Record<Good
 
 /** 지금 추천할 장수 — 무조건 먼저, 그다음 가벼운 것 (recHeroMax 까지) */
 export function recsOf(r: Realm, me: string, face: (id: string) => string | undefined, dex: Readonly<Record<string, { readonly f: number } | undefined>>, book: RecBook, idle: readonly string[] = []): Rec[] {
-  if (r.region === 'tutorial' || r.outcome) return []
+  if (r.region === 'tutorial' || runOver(r)) return []
   const R = P.realm, ours = recHeroes(r, me, face)
   const hard: Rec[] = []
   const v2 = !ascendTrialOpen()

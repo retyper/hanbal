@@ -15,22 +15,25 @@
 import { roll } from '../core/rng.ts'
 import { isDry, isSeasonStart, monthly, perSeason, seasonIdx, seasonNo, seasonOf, seasons, yearOf } from './calendar.ts'
 import { P } from '../tune/params.ts'
-import { festDue, festOpen, festSeatMul } from './festival.ts'
+import { festDue, festOpen, festSeatMul, festWithin } from './festival.ts'
 import { realmScale, wealthThreat } from './scale.ts'
 import { BOARD_KINDS, CARDS, CARD_KINDS, QUARREL_WHYS, RETIRED, SEV_KINDS, cardFallback, cardPicks, isSeaRaid, type CardKind, type QuarrelWhy } from './data/cards.ts'
 import { boardCards, boardDue, boardStands, onceKey } from './boardcards.ts'
 import { bigNodes, echoResting, freeHeroes, hillOf, noteEcho, openEcho, peekEcho, poolFree } from './echoes.ts'
-import { catapultCrew, catapultRoom, isRiverside } from './economy.ts'
+import { catapultCrew, catapultRoom, isRiverside, sodoNeighbors } from './economy.ts'
 import { addMen, newArmyId } from './kit.ts'
 import { sitesOf } from './works.ts'
 import { HERO_POOL } from './data/heroes-pool.ts'
+import { HEO_HWANGOK } from './data/heo.ts'
 import { addFavor, favorOf, relationOf, waiveTribute } from './diplomacy.ts'
 import { livingKnown, nationLives } from './discovery.ts'
-import { addBond, addTie, armyOfHero, bondOf, canWed, hasTrait, homeOf, leanHero, poolPrice, postHero, releaseHero, tieOf, wed, wedCost } from './heroes.ts'
+import { addBond, addTie, armyOfHero, bondOf, canPost, canWed, hasTrait, homeOf, inOnePlace, isRuler, leanHero, poolPrice, postHero, postTo, releaseHero, tieOf, wed, wedCost } from './heroes.ts'
 import { rivalOf } from './memory.ts'
+import { runOver } from './over.ts'
 import { spyFresh, spyNation } from './plots.ts'
+import { isVassal } from './suzerain.ts'
 import { shiftWonder, wonderWorkOf } from './wonders.ts'
-import type { Card, GrowStat, Hero, Order, Realm, ReportLine } from './types.ts'
+import type { Card, GrowStat, Hero, Order, Realm, ReportLine, Stock } from './types.ts'
 
 const byId = <T extends { id: string }>(xs: Iterable<T>): T[] => [...xs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 
@@ -44,12 +47,22 @@ export function engineSpot(r: Realm, f: string): string | null {
   return (stood ?? (ours.length < P.realm.armyMax ? smithies[0] : undefined))?.id ?? null
 }
 
+/** 우리가 아는 나라 가운데 지금 싸우지 않는 나라 — 손님으로 부르고 노래를 퍼뜨릴 이들. 싸우는 적에게 우리 군대를 기리는 노래를 들려주고 호감을 얻었다 (비평 12-27) */
+const peaceKnown = (r: Realm, f: string): string[] => livingKnown(r, f).filter((x) => relationOf(r, f, x).state !== 'war')
+const grainOf = (r: Realm, f: string): number => r.stock[f]?.grain ?? 0
+/** 곡식을 꾸러 올 만한 나라: 사이가 나쁘지 않고 곳간이 우리보다 빈 나라 (「씨앗이 모자란」 나라가 우리보다 부자였다) */
+const needsSeed = (r: Realm, f: string, x: string): boolean => nationLives(r, x) && relationOf(r, f, x).state !== 'war' && grainOf(r, x) < grainOf(r, f)
+/** 그 고을을 맡은 우리 장수가 없나 (잠깐 자리를 비운 태수도 맡은 이로 친다) */
+const unkept = (r: Realm, f: string, node: string): boolean => !Object.values(r.heroes).some((h) => h.faction === f && h.status === 'free' && h.post === node)
+/** 요즘(네 계절 안) 이긴 싸움에 나섰던 이인가 — 전리품 몫을 다툴 만한가 */
+export const wonLately = (r: Realm, h: Hero): boolean => (h.mem ?? []).some((m) => m.k === 'battle' && m.res === 'won' && r.season - m.s <= seasons(r, P.realm.cardSpoilsFresh))
+
 /**
  * 우리가 아는 이웃 나라 하나 (없으면 null) — 사건이 그 나라 이름으로 일어난다.
  * 망한 나라와 지금 우리와 싸우는 나라는 뺀다: 고을을 뺏긴 바로 그 달에 선물을 들고 오고, 망한 나라가 곡식을 꾸러 왔다 (비평 12-27)
  */
-function pickKnown(r: Realm, f: string, season: number, key: string): string | null {
-  const known = livingKnown(r, f).filter((x) => relationOf(r, f, x).state !== 'war')
+function pickKnown(r: Realm, f: string, season: number, key: string, ok: (x: string) => boolean = () => true): string | null {
+  const known = peaceKnown(r, f).filter(ok)
   return known.length > 0 ? known[Math.floor(roll(r.seed, season, key) * known.length)]! : null
 }
 
@@ -90,32 +103,33 @@ function candidates(r: Realm, f: string, season: number): Array<{ card: Card; w:
   }
   // 가뭄 든 해에는 풍년 조짐도 범람도 안 온다 — 하늘은 한 해에 한 얼굴
   if ((y === 0 || y === 1) && !isDry(r, season)) {
-    add('drought', P.realm.cardDroughtW)
+    // 「올해는 풍년이 들겠다」 한 해에는 가뭄도 안 온다 (비평 12-27 · 3월에 풍년 조짐, 6월에 가뭄이 왔다)
+    const good = seenAt(r, 'bounty')
+    if (good === undefined || yearOf(r, good) !== yearOf(r, season)) add('drought', P.realm.cardDroughtW)
     // 풍년 조짐: 아는 나라가 있으면 곡식을 꿔 줄 수도 있다 (씨 뿌린 뒤 잔치와 하나로 · 형 12-25)
-    const poor = pickKnown(r, f, season, 'card-lend')
-    add('bounty', P.realm.cardBountyW, poor !== null ? { from: poor } : {})
+    const poor = pickKnown(r, f, season, 'card-lend', (x) => needsSeed(r, f, x))
+    add('bounty', P.realm.cardBountyW, { ...(poor !== null ? { from: poor } : {}), ...(y === 0 ? { early: true as const } : {}) })
   }
   if (y === 1) add('locust', 0.6)
   if ((y === 1 || y === 2) && big.length > 0) add('plague', 0.7, { node: big[0]! })
   // 강 범람 — 여름 장마 · 강가 고을이 있을 때 (가장 큰 강가 고을)
   const river = big.filter((id) => isRiverside(r, id))
   if (y === 1 && river.length > 0 && !isDry(r, season)) add('flood', P.realm.cardFloodW, { node: river[0]! })
-  if (heroes.length >= 2) {
-    const i = Math.floor(roll(r.seed, season, 'card-q1') * heroes.length)
-    let j = Math.floor(roll(r.seed, season, 'card-q2') * (heroes.length - 1))
-    if (j >= i) j++
-    // 까닭 — 고을 맡기는 도읍 말고 우리 고을이 있을 때만 (그 고을 이름이 글에 들어간다)
+  const pickOf = <T>(xs: readonly T[], key: string): T | undefined => (xs.length > 0 ? xs[Math.floor(roll(r.seed, season, key) * xs.length)] : undefined)
+  // 다툼은 같은 고을에 있는 둘 사이에서 난다 (비평 12-27 · 며칠 길 떨어진 두 장수가 한 상에서 술잔을 던졌다)
+  const duo = pickOf(heroes.flatMap((a) => heroes.filter((b) => inOnePlace(r, a.id, b.id)).map((b) => [a, b] as const)), 'card-q1')
+  if (duo !== undefined) {
+    // 까닭 — 고을 맡기는 맡은 이가 없고 둘 다 맡으러 갈 수 있는 고을이 있을 때만 · 덩이쇠 몫은 요즘 이긴 싸움이 있고 창고에 쇠가 있을 때만
     const cap = r.factions[f]?.capital
-    const town = big.find((id) => id !== cap)
-    const whys = QUARREL_WHYS.filter((w) => w !== 'town' || town !== undefined)
+    const town = big.find((id) => id !== cap && unkept(r, f, id) && duo.every((h) => canPost(r, h.id, id)))
+    const whys = QUARREL_WHYS.filter((w) => (w === 'town' ? town !== undefined : w !== 'spoils' || ((r.stock[f]?.iron ?? 0) >= 1 && duo.some((h) => wonLately(r, h)))))
     const why: QuarrelWhy = whys[Math.floor(roll(r.seed, season, 'card-qwhy') * whys.length)]!
     // 다툼은 반으로 — 장수끼리 싸우기만 했다 (형 10-31)
-    add('quarrel', 0.3, { hero: heroes[i]!.id, hero2: heroes[j]!.id, why, ...(why === 'town' ? { node: town! } : {}) })
+    add('quarrel', 0.3, { hero: duo[0].id, hero2: duo[1].id, why, ...(why === 'town' ? { node: town! } : {}) })
   }
   // ── 좋은 것 둘 가운데 하나 (형 10-31 · EVENTS-1031.md)
   const G = P.realm.cardGoodW
-  const pickOf = <T>(xs: readonly T[], key: string): T | undefined => (xs.length > 0 ? xs[Math.floor(roll(r.seed, season, key) * xs.length)] : undefined)
-  if (y === 2 && !festOpen(r, f)) add('skyfest', P.realm.cardFestW) // 가을걷이 뒤 — 고구려 동맹 · 동예 무천 (10월) · 궁궐 3단부터는 제천 대회가 달에 맞춰 대신 온다 (festival.ts)
+  if (y === 2 && !festOpen(r, f) && peaceKnown(r, f).length > 0) add('skyfest', P.realm.cardFestW) // 가을걷이 뒤 — 고구려 동맹 · 동예 무천 (10월) · 궁궐 3단부터는 제천 대회가 달에 맞춰 대신 온다 (festival.ts)
   if (y === 3 && heroes.length >= 2) add('hunt', G)
   // 스승과 제자 — 무예가 cardMentorGap 넘게 앞선 장수가 뒤진 장수를
   const pairsM: Array<readonly [Hero, Hero]> = []
@@ -130,7 +144,7 @@ function candidates(r: Realm, f: string, season: number): Array<{ card: Card; w:
     const spot = engineSpot(r, f)
     add('smith', G, { node: mine.id, ...(spot !== null ? { engine: spot } : {}) })
   }
-  const kin = pickOf(heroes, 'card-home')
+  const kin = pickOf(heroes.filter((h) => h.parents === undefined), 'card-home') // 우리 도읍에서 난 아이의 고향은 우리 도읍이다
   const home = homeOf(r, f)
   if (kin !== undefined && home !== null) add('homenews', P.realm.cardHomeW, { hero: kin.id, node: home })
   // 노래꾼 — 덕 높은 셋 가운데 굴려서 (위원회 11-04 F8 · 늘 같은 사람이었다)
@@ -158,14 +172,14 @@ function candidates(r: Realm, f: string, season: number): Array<{ card: Card; w:
     const from = pickKnown(r, f, season, 'card-exile-from')
     if (from !== null) add('exile', P.realm.cardExileW * need, { guest, from }) // 쫓아낸 나라가 없으면 돌려보내도 아무 일이 없다
   }
-  if (Object.values(r.nodes).some((n) => n.kind === 'sodo')) {
+  if (sodoNeighbors(r, f).length > 0) { // 「우리 쪽 소도」 — 우리 고을과 맞닿은 소도가 있을 때
     const from = pickKnown(r, f, season, 'card-fug-from')
     if (from !== null) add('fugitive', P.realm.cardFugitiveW, { from })
   }
   // 연정 소문 — 혼인 안 한 우리 남녀 장수 둘 (핏줄·부부 아님)
   // 정이 tieCrush 만큼은 쌓인 둘에게만 — 아무나 엮지 않는다 (형 11-11: "정 쌓이기도 전에 난다") · 가장 가까운 둘 · 가까울수록 소문이 잘 난다
   const pairs: Array<readonly [string, string, number]> = []
-  for (const x of heroes) for (const y of heroes) if (x.look === 'g' && y.look === 'w' && canWed(r, f, x.id, y.id)) {
+  for (const x of heroes) for (const y of heroes) if (x.look === 'g' && y.look === 'w' && canWed(r, f, x.id, y.id) && inOnePlace(r, x.id, y.id)) {
     const tie = tieOf(r, x.id, y.id)
     if (tie >= P.realm.tieCrush) pairs.push([x.id, y.id, tie])
   }
@@ -181,6 +195,17 @@ function candidates(r: Realm, f: string, season: number): Array<{ card: Card; w:
   return out
 }
 
+/** 비류국의 북과 뿔나팔을 두고 다툴 때인가: 비류국이 남아 있고, 아직 우리를 따르지 않고(동맹·속국), 송양이 제 나라에 있다 */
+const biryuProud = (r: Realm): boolean => {
+  const yang = r.heroes['jm-songyang']
+  return nationLives(r, 'biryuna') && relationOf(r, r.player, 'biryuna').state !== 'ally' && !isVassal(r, 'biryuna', r.player)
+    && yang !== undefined && yang.faction === 'biryuna' && yang.status === 'free'
+}
+const RED_SAIL_PORT = 'gj-mangsan' // 망산도 포구
+/** 붉은 돛 배가 아직 안 왔고, 배를 댈 포구가 우리 것인가 (옛 저장은 허황옥이 처음부터 포구에 와 있다 — 카드는 안 온다) */
+const redSailDue = (r: Realm): boolean =>
+  r.heroes[HEO_HWANGOK.id] === undefined && !(r.wanderers ?? []).some((w) => w.hero.id === HEO_HWANGOK.id) && r.nodes[RED_SAIL_PORT]?.owner === r.player
+
 /**
  * 2장 졸본만의 사건 — 정해진 계절에 반드시 온다 (점검 10-25: 장만의 이야기 사건이 없었다).
  * 엄리대수의 다리는 추격 때(둘째 계절) · 비류국의 고각은 송양이 아직 안 따를 때(다섯째 계절)
@@ -192,15 +217,19 @@ function chapterCard(r: Realm, season: number): Card | null {
   // 3장 주몽 — 엄리대수의 다리 · 비류국의 고각
   if (id === 'jumong' && r.player === 'goguryeo') {
     if (at(R.cardFishSeason)) return { kind: 'fishbridge', season }
-    if (at(R.cardGogakSeason) && nationLives(r, 'biryuna')) return { kind: 'gogak', season }
+    // 북과 뿔나팔을 가지러 나서는 이는 우리 장수 가운데 지략이 가장 높은 이 (비평 12-27 · 사서의 부분노는 이 판에 없는 사람이었다)
+    const thief = [...freeHeroes(r, r.player)].sort((a, b) => b.ryak - a.ryak || (a.id < b.id ? -1 : 1))[0]
+    if (at(R.cardGogakSeason) && biryuProud(r) && thief !== undefined) return { kind: 'gogak', season, hero: thief.id }
   }
   // 1장 마한 · 2장 서라벌 · 4장 구지봉 · 5장 대무신왕 — 사서의 한 장면 (위원회 11-04 역사 ③)
   if (id === 'mahan' && r.player === 'baekje' && nationLives(r, 'mokji')) {
-    if (at(R.cardMhScoldSeason)) return { kind: 'mhscold', season }
-    if (at(R.cardMhHuntSeason)) return { kind: 'mhhunt', season }
+    // 이 장은 마한과 싸우며 시작한다 — 싸우는 사이면 글이 다르다 (비평 12-27)
+    const war = relationOf(r, r.player, 'mokji').state === 'war' ? { war: true as const } : {}
+    if (at(R.cardMhScoldSeason)) return { kind: 'mhscold', season, ...war }
+    if (at(R.cardMhHuntSeason)) return { kind: 'mhhunt', season, ...war }
   }
   if (id === 'seorabeol' && r.player === 'saro' && at(R.cardOpenGateSeason)) return { kind: 'opengate', season }
-  if (id === 'gujibong' && r.player === 'garak' && at(R.cardRedSailSeason)) return { kind: 'redsail', season }
+  if (id === 'gujibong' && r.player === 'garak' && at(R.cardRedSailSeason) && redSailDue(r)) return { kind: 'redsail', season, node: RED_SAIL_PORT, guest: HEO_HWANGOK.id }
   if (id === 'daemusin' && r.player === 'goguryeo' && at(R.cardSelfPotSeason)) return { kind: 'selfpot', season }
   return null
 }
@@ -244,9 +273,27 @@ export function drawCard(r: Realm, season: number): Card | null {
   return c[c.length - 1]!.card
 }
 
-/** 사이가 나쁘지 않아야 말이 되는 카드 — 선물 · 곡식을 꾸러 옴 · 쫓겨 온 사람과 달아난 죄인을 돌려보내는 일 (미리 뽑아 둔 사이에 전쟁이 났으면 다른 카드로) */
-const FROM_PEACE: ReadonlySet<CardKind> = new Set<CardKind>(['gift', 'bounty', 'exile', 'fugitive'])
-/** 카드를 펼 때 — 그새 장수가 떠났거나 포구를 잃었으면 그 카드는 오지 않는다 */
+/** 사이가 나쁘지 않아야 말이 되는 카드 — 선물 · 쫓겨 온 사람과 달아난 죄인을 돌려보내는 일 (미리 뽑아 둔 사이에 전쟁이 났으면 다른 카드로) */
+const FROM_PEACE: ReadonlySet<CardKind> = new Set<CardKind>(['gift', 'exile', 'fugitive'])
+/**
+ * 카드를 펼 때만 보는 것: 글이 지금 판과 맞나 — 카드는 석 달 앞서 뽑아 두니 그새 원정을 떠난 이가 술상을 걷어차기도 했다 (비평 12-27).
+ * 답을 걸 때(resolveCard)는 묻지 않는다: 그달의 다른 명령이 먼저 걸린 뒤라, 물으면 고른 답이 말없이 사라진다
+ */
+export function cardFits(r: Realm, c: Card): boolean {
+  const f = r.player
+  for (const id of c.kind === 'rival' ? [c.hero] : c.grand === true || c.kind === 'captiveKin' ? [] : [c.hero, c.hero2]) {
+    if (id !== undefined && (r.heroes[id]?.awayUntil ?? -1) >= r.season) return false
+  }
+  if (c.from !== undefined && FROM_PEACE.has(c.kind) && relationOf(r, f, c.from).state === 'war') return false
+  if (c.kind === 'romance') return inOnePlace(r, c.hero!, c.hero2!)
+  if (c.kind === 'skyfest') return c.grand === true || peaceKnown(r, f).length > 0
+  if (c.kind !== 'quarrel') return true
+  if (!inOnePlace(r, c.hero!, c.hero2!)) return false
+  if (c.why === 'town') return unkept(r, f, c.node!) && canPost(r, c.hero!, c.node!) && canPost(r, c.hero2!, c.node!)
+  return c.why === 'feast' || (r.stock[f]?.iron ?? 0) >= 1
+}
+
+/** 카드에 적힌 사람·고을·나라가 그대로인가 (펼 때와 답을 걸 때) — 그새 장수가 떠났거나 포구를 잃었으면 그 카드는 오지 않는다 */
 export function cardValid(r: Realm, c: Card): boolean {
   const f = r.player
   if (f === undefined) return false
@@ -260,10 +307,10 @@ export function cardValid(r: Realm, c: Card): boolean {
   if (c.kind === 'rival') { const y = c.hero2 !== undefined ? r.heroes[c.hero2] : undefined; if (y === undefined || y.faction === f || y.status !== 'free') return false }
   // 장 카드의 상대 나라가 그새 망했으면 안 편다 (sim-lens 11-04)
   if ((c.kind === 'mhscold' || c.kind === 'mhhunt') && !nationLives(r, 'mokji')) return false
-  if (c.kind === 'gogak' && !nationLives(r, 'biryuna')) return false
+  if (c.kind === 'gogak' && !biryuProud(r)) return false
+  if (c.kind === 'redsail' && !redSailDue(r)) return false
   if (c.node !== undefined && r.nodes[c.node]?.owner !== f) return false
   if (c.from !== undefined && !nationLives(r, c.from)) return false
-  if (c.from !== undefined && FROM_PEACE.has(c.kind) && relationOf(r, f, c.from).state === 'war') return false
   if (c.kind === 'sodoThanks' && !poolFree(r).some((h) => h.id === c.guest)) return false
   if (c.kind === 'exile' && (poolFree(r).length === 0 || (c.guest !== undefined && !poolFree(r).some((h) => h.id === c.guest)))) return false
   if (c.kind === 'romance' && !canWed(r, f, c.hero ?? '', c.hero2 ?? '')) return false
@@ -326,12 +373,16 @@ export interface CardFx {
   readonly watch?: number
   /** 그 나라들의 호감 ± — 갈래마다 (내놓으라는 나라는 오르고 다른 나라는 내린다) */
   readonly favor?: ReadonlyArray<{ readonly to: readonly string[]; readonly d: number }>
-  /** 두 장수를 혼인시킨다 (연정 소문 · heroes.wed — 혼례 곡식이 든다) */
+  /** 두 장수를 혼인시킨다 (연정 소문). 혼례 곡식은 heroes.wed 가 치른다: 이 갈래의 grain 은 화면에 보이는 값이고 따로 걸지 않는다 */
   readonly wed?: readonly [string, string]
   /** 그 나라 군대의 사기가 꺾인다 */
   readonly foe?: { readonly faction: string; readonly d: number }
   /** 새로 오는 장수 */
   readonly join?: string
+  /** 그 고을을 이 장수에게 맡긴다 (장수 다툼 「고을 맡기」 · heroes.postTo) */
+  readonly post?: readonly [hero: string, node: string]
+  /** 타고 온 배를 대고 그 고을에 떠돌이로 머문다: 곡식을 들여 맞을 수 있다 (붉은 돛) */
+  readonly moor?: readonly [hero: string, node: string]
   /** 고을마다 느는 집 (고향 소식 · 새 샘) */
   readonly gain?: ReadonlyArray<readonly [node: string, hh: number]>
   /** 한 장수의 능력치가 오른다 (스승과 제자) — 판 안에서 자란 몫(grown)으로 센다 */
@@ -385,14 +436,16 @@ export function pirateLossMul(held: number): number {
 
 /**
  * 도적을 맡길 때 나서는 장수 — 우리 장수 가운데 무예가 가장 높은 이 (형 12-26 「가장 확률 높은 장수 보내야」).
- * 사로잡혔거나 자리를 비운(사신·원정) 이는 못 나선다. 같으면 id 차례 (결정론)
+ * 사로잡혔거나, 자리를 비웠거나(사신·원정), 자객에게 다쳐 누웠거나, 군대를 이끌고 길 위에 있는 이는 못 나선다.
+ * 군주는 다른 장수가 하나도 없을 때만 (군주가 몸소 나서는 것은 「맞선다」다). 같으면 id 차례 (결정론)
  */
 export function raidSender(r: Realm): Hero | null {
   const f = r.player
   if (f === undefined) return null
-  return Object.values(r.heroes)
-    .filter((h) => h.faction === f && h.status === 'free' && !(h.awayUntil !== undefined && h.awayUntil >= r.season))
-    .sort((a, b) => b.mu - a.mu || (a.id < b.id ? -1 : 1))[0] ?? null
+  const able = Object.values(r.heroes)
+    .filter((h) => h.faction === f && h.status === 'free' && (h.awayUntil ?? -1) < r.season && (h.woundedUntil ?? -1) <= r.season && (armyOfHero(r, h.id)?.march ?? null) === null)
+    .sort((a, b) => b.mu - a.mu || (a.id < b.id ? -1 : 1))
+  return able.find((h) => !isRuler(r, h.id)) ?? able[0] ?? null
 }
 
 /** 바다도적 막기에 넘길 것 — 시드(계절·포구) · 포구 장수의 무예 · 포구 경계 · 세기 (판 쪽 src/pirate/waves.ts 가 목책·근력으로 바꾼다) */
@@ -481,8 +534,8 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
         return { sure: {}, chance: R.cardQuarrelHushOk, die: 'hush', win: { ties: [[c.hero!, c.hero2!, R.cardQuarrelMendTie]] }, lose: both(-R.cardQuarrelHush) } // 풀리면 스스로 가까워진다 (위원회 11-04 F12)
       }
       const [win, lose] = pick === 0 ? [c.hero!, c.hero2!] : [c.hero2!, c.hero!]
-      // 편들면 둘 사이에 앙금이 남는다 (위원회 11-04 F12)
-      return { sure: { bonds: [[win, R.cardQuarrel], [lose, -R.cardQuarrel]], ties: [[win, lose, -R.cardQuarrelGrudge]] }, hero: win }
+      // 편들면 둘 사이에 앙금이 남는다 (위원회 11-04 F12) · 고을을 두고 다퉜으면 고른 이가 정말 그 고을을 맡는다 (비평 12-27 · 정만 오르고 고을은 빈 채였다)
+      return { sure: { bonds: [[win, R.cardQuarrel], [lose, -R.cardQuarrel]], ties: [[win, lose, -R.cardQuarrelGrudge]], ...(c.why === 'town' && c.node !== undefined ? { post: [win, c.node] as const } : {}) }, hero: win }
     }
     case 'waship':
       if (pick === 0) {
@@ -502,7 +555,8 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
       return raid({ grain: -Math.min(st.grain, ask) }, paid > 0 ? { grain: paid } : {})
     }
     case 'sodoBrother':
-      return raid({ grain: cost(R.echoBrotherPay), favor: [{ to: [c.from!], d: R.echoBrotherFavor }], gain: grow(c.node!, R.echoHome) })
+      // 그 나라와 싸우는 중이면 몸값을 보내는 것이 아니라 몰래 빼 온다 — 호감이 오를 일이 없다
+      return raid({ grain: cost(R.echoBrotherPay), ...(relationOf(r, f, c.from!).state !== 'war' ? { favor: [{ to: [c.from!], d: R.echoBrotherFavor }] } : {}), gain: grow(c.node!, R.echoHome) })
     case 'exile': {
       // 돌려보낸다 — 쫓아낸 나라가 우리를 좋게 본다 · 받으면 그 나라가 노한다 (위원회 11-04 F5 · 돌려보내기가 아무 일 없어 늘 밀렸다)
       if (pick === 1) return { sure: c.from !== undefined ? { favor: [{ to: [c.from], d: R.cardExileReturnFavor }] } : {} }
@@ -519,12 +573,12 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
           : { sure: { grain: earn(R.cardFugitiveGrain), favor: [{ to: [c.from], d: R.cardFavorUp }, ...(others.length > 0 ? [{ to: others, d: -R.cardFavorDown }] : [])] } }
       }
       return pick === 0
-        ? { sure: { favor: [{ to: livingKnown(r, f), d: R.cardFavorUp }], bond: R.cardFugitiveBond } }
+        ? { sure: { favor: [{ to: peaceKnown(r, f), d: R.cardFavorUp }], bond: R.cardFugitiveBond } }
         : { sure: { grain: earn(R.cardFugitiveGrain), favor: [{ to: livingKnown(r, f), d: -R.cardFavorDown }] } }
     }
     case 'romance': {
       const both = (d: number): CardFx => ({ bonds: [[c.hero!, d], [c.hero2!, d]] })
-      if (pick === 0) return { sure: { grain: -Math.min(st.grain, wedCost(r, c.hero!, c.hero2!)), wed: [c.hero!, c.hero2!] }, hero: c.hero! }
+      if (pick === 0) return { sure: { grain: -wedCost(r, c.hero!, c.hero2!), wed: [c.hero!, c.hero2!] }, hero: c.hero! }
       if (pick === 1) return { sure: {}, chance: R.cardRomanceOk, die: 'love', win: both(R.cardRomanceBond), lose: { ties: [[c.hero!, c.hero2!, -R.cardRomanceCool]] } }
       // 떼어 놓는다 — 군기가 선다 (위원회 11-04 F1 · does 에 적어 놓고 셈에 없었다)
       return { sure: { ...both(-R.cardRomanceSplit), morale: R.cardRomanceDrill } }
@@ -537,7 +591,7 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
     case 'skyfest':
       if (c.grand === true) return grandFest(r, f, c, pick, held)
       // 이웃을 부른다 — 잔치를 여니 곡식이 든다 (위원회 11-04 F4 · 공짜였다)
-      return { sure: pick === 0 ? { grain: cost(R.cardFeastGrain), favor: [{ to: livingKnown(r, f), d: R.cardSkyGuestFavor }] } : { morale: R.cardSkyMorale } }
+      return { sure: pick === 0 ? { grain: cost(R.cardFeastGrain), favor: [{ to: peaceKnown(r, f), d: R.cardSkyGuestFavor }] } : { morale: R.cardSkyMorale } }
     case 'hunt':
       return { sure: pick === 0 ? cheer : { grain: earn(R.cardGoodGrain) } }
     // ── 장마다 사서의 한 장면 (위원회 11-04 역사 ③)
@@ -546,13 +600,16 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
     case 'mhhunt':
       return { sure: pick === 0 ? scare('mokji', R.cardChapFoeMorale) : cheer }
     case 'opengate':
-      return { sure: pick === 0 ? { favor: [{ to: livingKnown(r, f), d: R.cardSkyFavor }], bond: R.cardBond } : { watch: R.cardHaloWatch } }
-    case 'redsail':
-      if (pick === 0) return { sure: {}, chance: R.cardRedSailOk, die: 'greet', win: { bond: R.cardChapBond, morale: R.cardSkyMorale }, lose: { bond: -R.cardRedSailSnub } }
-      return { sure: { grain: cost(R.cardFeastGrain), bond: R.cardChapBond, morale: R.cardSkyMorale } }
+      return { sure: pick === 0 ? { favor: [{ to: peaceKnown(r, f), d: R.cardSkyFavor }], bond: R.cardBond } : { watch: R.cardHaloWatch } }
+    case 'redsail': {
+      // 『삼국유사』 가락국기: 아홉 간을 보내 모시려 하니 「내가 그대들을 모르는데 어찌 가벼이 따라가겠는가」 했고, 왕이 산 밑에 장막을 치고 몸소 기다렸다
+      const come: CardFx = { join: HEO_HWANGOK.id, bond: R.cardChapBond, morale: R.cardSkyMorale }
+      if (pick === 0) return { sure: {}, chance: R.cardRedSailOk, die: 'greet', win: come, lose: { moor: [HEO_HWANGOK.id, c.node ?? RED_SAIL_PORT], bond: -R.cardRedSailSnub } }
+      return { sure: { grain: cost(R.cardFeastGrain), ...come } }
+    }
     case 'selfpot': {
       if (pick === 0) return { sure: { grain: earn(R.cardChapGrain) } }
-      const pool = poolFree(r)
+      const pool = poolFree(r).filter((h) => h.look === 'g') // 솥을 지고 온 이는 사내다 (글과 그림)
       const p = pool[Math.floor(roll(r.seed, r.season, 'card-res:selfpot:who') * pool.length)]
       return p !== undefined && homeOf(r, f) !== null ? { sure: { join: p.id }, hero: p.id } : { sure: { bond: R.cardBond } }
     }
@@ -560,7 +617,8 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
       // 도전장 — 다음에 만나면 결판 · 그 장수가 칼을 간다(무예 +) · 술 한 동이 — 곡식을 내어 원한을 풀고 그 나라 호감 (뒤에 데려오기 쉽게)
       if (pick === 0) return { sure: { stat: [c.hero!, 'mu', R.cardMentorStat], bonds: [[c.hero!, R.cardRivalBond]] }, hero: c.hero! }
       const foeF = r.heroes[c.hero2!]?.faction
-      return { sure: { grain: cost(R.cardRivalWine), soothe: c.hero2!, ...(foeF !== undefined ? { favor: [{ to: [foeF], d: R.cardRivalFavor }] } : {}) } }
+      // 원한은 옥에서 노엽게 했던 이에게만 있다 — 없는 원한을 푼다고 적지 않는다
+      return { sure: { grain: cost(R.cardRivalWine), ...((r.heroes[c.hero2!]?.grudge ?? 0) > 0 ? { soothe: c.hero2! } : {}), ...(foeF !== undefined ? { favor: [{ to: [foeF], d: R.cardRivalFavor }] } : {}) } }
     }
     case 'mentor':
       return pick === 0
@@ -579,7 +637,7 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
       return pick === 0 ? { sure: { gain: [[c.node!, add]], grain: cost(R.cardExileCost) } } : { sure: { bonds: [[c.hero!, R.cardHomeBond]] }, hero: c.hero! }
     }
     case 'song':
-      return { sure: pick === 0 ? { morale: R.cardMorale } : { favor: [{ to: livingKnown(r, f), d: R.cardSkyFavor }] }, hero: c.hero! }
+      return { sure: pick === 0 ? { morale: R.cardMorale } : { favor: [{ to: peaceKnown(r, f), d: R.cardSkyFavor }] }, hero: c.hero! }
     case 'spring': {
       const n = r.nodes[c.node!]
       const add = n !== undefined ? Math.max(R.cardHomeMin, Math.round(n.hh * R.cardHomeShare)) : 0
@@ -649,7 +707,7 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
           : { haste: R.cardTiredTurn, hurt: hurt([c.node!], R.cardTiredHurt), bond: -R.cardTiredBond } }
     case 'awakenCrowd':
       return pick === 0
-        ? { sure: { gain: grow(c.node!, R.cardCrowdHome), favor: [{ to: livingKnown(r, f), d: R.cardSkyFavor }] }, hero: c.hero! }
+        ? { sure: { gain: grow(c.node!, R.cardCrowdHome), favor: [{ to: peaceKnown(r, f), d: R.cardSkyFavor }] }, hero: c.hero! }
         : { sure: { stat: [c.hero2!, 'mu', R.cardCrowdStat], ties: [[c.hero!, c.hero2!, R.cardCrowdTie]] }, hero: c.hero2! }
     case 'omenCalf':
       // 『삼국사기』 온조왕 25년: 왕이 듣고 기뻐하여 이웃을 아우를 마음을 먹었다. 이웃은 그 말을 달가워하지 않는다
@@ -668,7 +726,7 @@ export function cardPreview(r: Realm, c: Card, pick: 0 | 1 | 2, have?: { readonl
     case 'gogak':
       // 『삼국사기』 동명성왕 2년 — 부분노가 비류국의 고각을 가져와 송양이 감히 다투지 못했다 · 들키면 노한다
       if (pick === 1) return { sure: { favor: [{ to: ['biryuna'], d: R.cardGogakFavor }] } }
-      return { sure: {}, chance: R.cardGogakOk, die: 'steal', win: scare('biryuna', R.cardGogakMorale), lose: { favor: [{ to: ['biryuna'], d: -R.cardGogakAngry }] } }
+      return { sure: {}, chance: R.cardGogakOk, die: 'steal', win: scare('biryuna', R.cardGogakMorale), lose: { favor: [{ to: ['biryuna'], d: -R.cardGogakAngry }] }, ...(c.hero !== undefined ? { hero: c.hero } : {}) }
   }
 }
 
@@ -717,7 +775,8 @@ export function fxMoves(r: Realm, f: string, fx: CardFx): boolean {
   if (fx.foe !== undefined && armies.some((a) => a.faction === fx.foe!.faction && a.morale > R.cardFishFloor)) return true
   if (fx.spy !== undefined && spyFresh(r, f, fx.spy).length > 0) return true
   if ((fx.haste ?? 0) !== 0 && wonderWorkOf(r, f) !== null) return true
-  return fx.stat !== undefined || fx.wed !== undefined || fx.wander !== undefined || fx.lean !== undefined || fx.join !== undefined || fx.leave !== undefined || (fx.quiet ?? 0) > 0 || fx.engine !== undefined || fx.free !== undefined || fx.waive !== undefined
+  if (fx.post !== undefined && r.heroes[fx.post[0]]?.post !== fx.post[1] && canPost(r, fx.post[0], fx.post[1])) return true
+  return fx.stat !== undefined || fx.wed !== undefined || fx.moor !== undefined || fx.wander !== undefined || fx.lean !== undefined || fx.join !== undefined || fx.leave !== undefined || (fx.quiet ?? 0) > 0 || fx.engine !== undefined || fx.free !== undefined || fx.waive !== undefined
 }
 
 /** 이 답을 고르면 무슨 일이든 일어날 수 있나 (굴리거나 쏘는 답은 어느 한쪽이라도) */
@@ -729,11 +788,31 @@ export function answerMoves(r: Realm, c: Card, pick: 0 | 1 | 2): boolean {
 /** 빈 답이 하나도 없는 카드인가 (형 12-25 · 「고를 게 없는」 카드는 뽑지 않는다) */
 export const cardWhole = (r: Realm, c: Card): boolean => cardPicks(c).every((p) => answerMoves(r, c, p))
 
+/**
+ * 이 답의 값을 못 치르나: 곡식이 값의 cardPayLeast 만큼도 없다 (혼례는 온 값을 다 내야 치른다).
+ * 곡식 한 톨 없이 둑을 쌓고, 도적이 곡식 1 을 받고 돌아섰다 (비평 12-27). 쇠를 사고파는 것처럼 낸 만큼 받는 답도 같은 자로 잰다
+ */
+export function cardCant(r: Realm, c: Card, pick: 0 | 1 | 2, have: Pick<Stock, 'grain' | 'iron'> = r.stock[r.player] ?? { grain: 0, iron: 0 }, base: Pick<Stock, 'grain' | 'iron'> = have): boolean {
+  const sure = cardPreview(r, c, pick, { grain: Infinity, iron: Infinity }, undefined, undefined, base)?.sure
+  const price = -(sure?.grain ?? 0)
+  return price > 0 && have.grain < price * (sure!.wed !== undefined ? 1 : P.realm.cardPayLeast)
+}
+
+/** 고르지 않으면 걸리는 답 — cardFallback 의 답. 그 값을 못 치르면 치를 수 있는 다른 답 (손으로 쏘는 답은 빼고 · 하나도 없으면 본래 답) */
+export function cardDefault(r: Realm, c: Card, have?: Pick<Stock, 'grain' | 'iron'>, base?: Pick<Stock, 'grain' | 'iron'>): 0 | 1 | 2 {
+  const first = cardFallback(c.kind, c.kind === 'skyfest' && c.grand === true)
+  if (!cardCant(r, c, first, have, base)) return first
+  return cardPicks(c).find((p) => p !== first && cardPreview(r, c, p)?.hand !== true && !cardCant(r, c, p, have, base)) ?? first
+}
+
+/** 아직 우리 판에 없는 손님의 사람됨: 떠돌이 명단의 사람 · 붉은 돛 배의 허황옥 */
+export const guestOf = (id: string | undefined): Hero | undefined => HERO_POOL.find((h) => h.id === id) ?? (id === HEO_HWANGOK.id ? HEO_HWANGOK : undefined)
+
 /** 한 갈래의 일을 판에 건다 — 실제로 오간 곡식·쇠·집을 tally 에 */
 function applyFx(r: Realm, f: string, fx: CardFx, tally: { grain: number; iron: number; hh: number }, lines: ReportLine[]): void {
   const R = P.realm
   const st = (r.stock[f] ??= { grain: 0, iron: 0 })
-  if (fx.grain !== undefined) { const d = Math.max(-st.grain, fx.grain); st.grain += d; tally.grain += d }
+  if (fx.grain !== undefined && fx.wed === undefined) { const d = Math.max(-st.grain, fx.grain); st.grain += d; tally.grain += d } // 혼례 값은 아래 wed 가 치른다 (두 번 냈다 · 비평 12-27)
   if (fx.iron !== undefined) { const d = Math.max(-st.iron, fx.iron); st.iron += d; tally.iron += d }
   for (const [id, d] of fx.hurt ?? []) { const n = r.nodes[id]; if (n !== undefined) { n.hh -= d; tally.hh -= d } }
   for (const [id, d] of fx.gain ?? []) { const n = r.nodes[id]; if (n !== undefined && n.owner === f) { n.hh += d; tally.hh += d } }
@@ -754,6 +833,7 @@ function applyFx(r: Realm, f: string, fx: CardFx, tally: { grain: number; iron: 
   if (fx.watch !== undefined) for (const n of Object.values(r.nodes)) if (n.owner === f) { const w = (r.watch[n.id] ??= { alert: 0, lull: 0 }); w.alert = Math.min(1, w.alert + fx.watch) }
   for (const fv of fx.favor ?? []) for (const o of fv.to) addFavor(r, f, o, fv.d)
   for (const [a, b, d] of fx.ties ?? []) addTie(r, a, b, d)
+  if (fx.post !== undefined) postTo(r, fx.post[0], fx.post[1], lines)
   if (fx.soothe !== undefined) { const y = r.heroes[fx.soothe]; if (y !== undefined && (y.grudge ?? 0) > 0) y.grudge = Math.max(0, y.grudge! - 1) }
   if (fx.wed !== undefined) {
     const g0 = st.grain
@@ -766,6 +846,13 @@ function applyFx(r: Realm, f: string, fx: CardFx, tally: { grain: number; iron: 
     if (p !== undefined && at !== undefined && r.heroes[p.id] === undefined && !(r.wanderers ?? []).some((w) => w.hero.id === p.id)) {
       ;(r.wanderers ??= []).push({ hero: structuredClone(p), node: at, until: r.season + seasons(r, R.wandererStay * R.festArcherStayMul), price: Math.round(poolPrice(p) * R.festArcherPriceMul) })
       ;(r.poolUsed ??= []).push(p.id)
+    }
+  }
+  if (fx.moor !== undefined) {
+    const p = guestOf(fx.moor[0])
+    if (p !== undefined && r.heroes[p.id] === undefined && !(r.wanderers ?? []).some((w) => w.hero.id === p.id)) {
+      ;(r.wanderers ??= []).push({ hero: structuredClone(p), node: fx.moor[1], until: r.season + seasons(r, R.cardMoorStay), price: R.cardMoorPrice })
+      if (!(r.poolUsed ?? []).includes(p.id)) (r.poolUsed ??= []).push(p.id)
     }
   }
   if (fx.quiet !== undefined) r.quietUntil = Math.max(r.quietUntil ?? 0, r.season + seasons(r, fx.quiet))
@@ -798,7 +885,7 @@ function applyFx(r: Realm, f: string, fx: CardFx, tally: { grain: number; iron: 
   if (fx.waive !== undefined) waiveTribute(r, fx.waive.faction, f, r.season + fx.waive.turns)
   if (fx.haste !== undefined) shiftWonder(r, f, fx.haste)
   if (fx.join !== undefined) {
-    const p = HERO_POOL.find((h) => h.id === fx.join)
+    const p = guestOf(fx.join)
     const at = homeOf(r, f)
     if (p !== undefined && at !== null) r.heroes[p.id] = { ...structuredClone(p), faction: f, status: 'free', captor: null, at, post: null, bond: R.bondHired }
   }
@@ -816,7 +903,7 @@ export function resolveCard(r: Realm, orders: readonly Order[], lines: ReportLin
   // 고르지 않으면 첫째 — 다만 망명자는 돌려보낸다 (가만히 있는데 장수가 느는 일이 없게 · 받으려면 눌러서) · 장수 다툼은 침묵
   const picks = cardPicks(c)
   const grand = c.kind === 'skyfest' && c.grand === true
-  let pick: 0 | 1 | 2 = o !== undefined && picks.includes(o.pick) ? o.pick : o !== undefined ? 0 : cardFallback(c.kind, grand)
+  let pick: 0 | 1 | 2 = o !== undefined && picks.includes(o.pick) ? o.pick : o !== undefined ? 0 : cardDefault(r, c, undefined, base)
   // 손으로 쏘는 답(바다도적 막기)을 골랐는데 판을 안 쐈으면(옛 초안 · 쏘지 않고 닫음) 장수에게 맡긴다 (굴림)
   const perfect = o?.perfect === true
   const held = o !== undefined && typeof o.held === 'number' && Number.isFinite(o.held) ? Math.max(0, Math.min(3, Math.floor(o.held))) : undefined
@@ -828,10 +915,9 @@ export function resolveCard(r: Realm, orders: readonly Order[], lines: ReportLin
   const bondBefore = freeHeroes(r, f).map(h => ({ hero: h, bond: h.bond ?? 0 }))
   const harvestBefore = r.harvestMod?.[f]
   const watchBefore = Object.values(r.nodes).filter(n => n.owner === f).map(n => [n.id, r.watch[n.id]?.alert ?? 0] as const)
-  const newHero = plan.sure.join
+  const known = new Set(Object.keys(r.heroes))
   const leaver = plan.sure.leave !== undefined ? r.heroes[plan.sure.leave]?.name : undefined
   const tie0 = c.hero !== undefined && c.hero2 !== undefined ? tieOf(r, c.hero, c.hero2) : 0
-  const wasRecruited = newHero !== undefined && r.heroes[newHero] !== undefined
   const { free, spy, waive, haste } = plan.sure
   const read = spy !== undefined ? spyFresh(r, f, spy).length : 0
   applyFx(r, f, plan.sure, tally, lines)
@@ -850,11 +936,16 @@ export function resolveCard(r: Realm, orders: readonly Order[], lines: ReportLin
   const favor = Math.round(largest(favorBefore.map(([o, was]) => favorOf(r, f, o) - was)))
   const bond = Math.round(largest(bondBefore.map(x => (x.hero.bond ?? 0) - x.bond)))
   const watch = Math.round(100 * largest(watchBefore.map(([id, alert]) => (r.watch[id]?.alert ?? 0) - alert)))
-  const joined = newHero !== undefined && !wasRecruited && r.heroes[newHero] !== undefined ? newHero : undefined
+  const joined = [plan.sure.join, plan.win?.join, plan.lose?.join].find((id) => id !== undefined && !known.has(id) && r.heroes[id] !== undefined)
+  const { post, wed: pair } = plan.sure
   const harvestNow = r.harvestMod?.[f]
   const harvest = harvestNow !== undefined ? Math.round((harvestNow.mul - 1) * 100) : 0
   lines.push({
     kind: 'card', faction: f, card: c.kind, pick, ...(grand ? { grand: true as const } : {}), ...(c.why !== undefined ? { why: c.why } : {}), ...(c.pair !== undefined ? { pair: c.pair } : {}),
+    // 답의 이름은 카드에 떠 있던 그대로 적는다 (내놓으라는 나라가 있는 도망자 · 둑과 보 · 싸우는 중의 마한왕)
+    ...(c.from !== undefined ? { from: c.from } : {}), ...(c.was !== undefined ? { was: c.was.kind } : {}), ...(c.war === true ? { war: true as const } : {}), ...(c.guest !== undefined ? { guest: c.guest } : {}),
+    ...(post !== undefined ? { post: r.heroes[post[0]]?.post === post[1] } : {}),
+    ...(pair !== undefined && r.heroes[pair[0]]?.spouse !== pair[1] ? { short: true as const } : {}),
     ...(plan.good !== undefined && held !== undefined ? { held } : {}),
     ...(plan.good === true && perfect && held === 3 ? { perfect: true } : {}),
     ...(grain !== 0 ? { grain } : {}), ...(iron !== 0 ? { iron } : {}), ...(hh !== 0 ? { hh } : {}),
@@ -883,8 +974,12 @@ function canDivine(r: Realm, f: string, lines: readonly ReportLine[]): { ok: boo
   return { ok: shaman || rite, shaman }
 }
 
-/** 펼 때 다시 맞춘다: 그새 대장간이나 놓을 자리가 사라졌으면 투석기 답을 뺀다 */
+/** 펼 때 다시 맞춘다: 그새 대장간이나 놓을 자리가 사라졌으면 투석기 답을, 꾸러 올 나라와 싸우게 됐거나 그 곳간이 찼으면 꿔 주는 답을 뺀다 */
 function fitCard(r: Realm, c: Card): Card {
+  if (c.kind === 'bounty' && c.from !== undefined && !needsSeed(r, r.player, c.from)) {
+    const { from: _f, ...rest } = c
+    return rest
+  }
   if (c.kind !== 'smith') return c
   const { engine: _e, ...rest } = c
   const spot = engineSpot(r, r.player)
@@ -892,7 +987,7 @@ function fitCard(r: Realm, c: Card): Card {
 }
 
 /** 카드를 안 펴는 판인가: 배우는 판 · 끝난 판 */
-const cardsOff = (r: Realm): boolean => r.player === undefined || r.region === 'tutorial' || (r.outcome != null && r.endless !== true)
+const cardsOff = (r: Realm): boolean => r.player === undefined || r.region === 'tutorial' || runOver(r)
 
 /** 이 계절의 카드: 장 카드 → 뒷일 → (뒷일이 온 다음 계절은 쉰다) → 미리 뽑아 둔 카드. 미리 뽑은 것이 그새 못 쓰게 됐으면 지금 사정으로 다시 뽑는다 */
 function cardNow(r: Realm, lines: ReportLine[]): Card | null {
@@ -903,9 +998,12 @@ function cardNow(r: Realm, lines: ReportLine[]): Card | null {
   if (echoResting(r)) return null
   const next = r.cardNext
   if (next === null) return null // 조용한 계절로 정해졌다
-  const usable = (c: Card | null | undefined): c is Card => c != null && c.season === r.season && !RETIRED.has(c.kind) && cardValid(r, c) && boardDue(r, c) && cardWhole(r, c)
-  const c = usable(next) ? next : drawCard(r, r.season)
-  return usable(c) ? fitCard(r, c) : null
+  const open = (x: Card | null | undefined): Card | null => {
+    if (x == null || x.season !== r.season || RETIRED.has(x.kind)) return null
+    const c = fitCard(r, x)
+    return cardValid(r, c) && cardFits(r, c) && boardDue(r, c) && cardWhole(r, c) ? c : null
+  }
+  return open(next) ?? open(drawCard(r, r.season))
 }
 
 /**
@@ -927,20 +1025,24 @@ export function stepCards(r: Realm, lines: ReportLine[]): void {
   const dv = canDivine(r, f, lines)
   if (!dv.ok) return
   const acc = Math.min(0.95, P.realm.omenRight + (dv.shaman ? P.realm.omenShaman : 0))
-  // 다음 계절에 펴질 것: 장 카드 → 뒷일 → 쉬는 계절이면 없음 → 뽑아 둔 카드 (cardNow 와 같은 차례)
-  const truth = (chapterCard(r, soon) ?? peekEcho(r, soon, (c) => cardWhole(r, c)))?.kind ?? (echoResting(r, soon) ? null : r.cardNext?.kind ?? null)
-  const right = roll(r.seed, r.season, 'omen') < acc
-  let shown: CardKind | null = truth
-  if (!right) {
-    const other: Array<CardKind | null> = [null, ...CARD_KINDS].filter((x) => x !== truth)
-    shown = other[Math.floor(roll(r.seed, r.season, 'omen-wrong') * other.length)] ?? null
-  }
-  lines.push({ kind: 'omen', faction: f, card: shown, right, shaman: dv.shaman })
+  // 다음 계절에 펴질 것: 장 카드 → 뒷일 → 쉬는 계절이면 없음 → 뽑아 둔 카드 (cardNow 와 같은 차례).
+  // 첫 달이 비었으면 그 계절 둘째 · 셋째 달에 올 것까지: 제천 대회 → 뒷일 (맞는 점괘가 「조용한 계절」이라 한 가을에 나라에서 가장 큰 잔치가 열렸다 · 비평 12-27)
+  const whole = (c: Card): boolean => cardWhole(r, c)
+  const last = soon + perSeason(r) - 1
+  const first = (chapterCard(r, soon) ?? peekEcho(r, soon, whole))?.kind ?? (echoResting(r, soon) ? null : r.cardNext?.kind ?? null)
+  const fest = first === null && festWithin(r, soon, last)
+  const truth: CardKind | null = first ?? (fest ? 'skyfest' : peekEcho(r, last, whole)?.kind ?? null)
+  // 헛점괘도 이 판의 그 계절에 정말 올 수 있는 일만 본다 (자유 판에 「붉은 돛」이, 봄을 앞두고 「사냥 대회」가 보였다)
+  const may = new Set<CardKind>(candidates(r, f, soon).map((x) => x.card.kind))
+  const other: Array<CardKind | null> = [null, ...CARD_KINDS.filter((k) => may.has(k))].filter((x) => x !== truth)
+  const right = other.length === 0 || roll(r.seed, r.season, 'omen') < acc
+  const shown = right ? truth : other[Math.floor(roll(r.seed, r.season, 'omen-wrong') * other.length)]!
+  lines.push({ kind: 'omen', faction: f, card: shown, right, shaman: dv.shaman, ...(right && fest ? { grand: true as const } : {}) })
 }
 
 /** 달마다 (제천 대회까지 편 뒤): 이번 달 카드 자리가 비었으면 때가 된 뒷일을 편다 (echoes.ts) */
 export function stepEchoes(r: Realm, lines: ReportLine[]): void {
   if (cardsOff(r) || isSeasonStart(r) || (r.card != null && r.card.season === r.season)) return
-  const c = openEcho(r, lines, (c) => cardWhole(r, c))
+  const c = openEcho(r, lines, (x) => cardWhole(r, x))
   if (c !== null) r.card = c
 }

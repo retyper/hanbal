@@ -9,10 +9,13 @@
  * 말투는 목소리 결(voice.voiceKind)로 높임을 가른다 — 젊은이·밝은·약은 여인은 '합니다', 나머지는 '하오'.
  * 이름·고을·나라를 그 자리에서 넣고 조사는 josa() 로 (josa 규칙). 글만 고르고 판에는 손대지 않는다 — 효과는 events.cardPreview.
  */
-import { seasonOf } from '../../realm/calendar.ts'
+import { seasonOf, seasons } from '../../realm/calendar.ts'
+import { livingKnown } from '../../realm/discovery.ts'
+import { foughtTogether, freeHeroes } from '../../realm/echoes.ts'
+import { wonLately } from '../../realm/events.ts'
 import type { QuarrelWhy } from '../../realm/data/cards.ts'
 import { isOld } from '../../realm/age.ts'
-import { tieOf } from '../../realm/heroes.ts'
+import { heroAt, tieOf } from '../../realm/heroes.ts'
 import { P } from '../../tune/params.ts'
 import { josa } from '../../realm/data/prose.ts'
 import type { Card, Hero, Realm } from '../../realm/types.ts'
@@ -41,12 +44,18 @@ function kin(a: Hero, b: Hero): string | null {
   return null
 }
 
-/** 갓 자란 자식 장수 — 혼인에서 난 아이가 자라 처음 맞는 다툼 (부모와 맞선 것은 kin 이 말한다) */
-function fresh(a: Hero, b: Hero): string | null {
-  if (a.parents !== undefined && b.parents === undefined) return `갓 자라 장수가 된 ${a.name}, 처음 세운 공을 빼앗길 수 없다는 얼굴이다.`
-  if (b.parents !== undefined && a.parents === undefined) return `갓 자라 장수가 된 ${b.name}, 어른들 앞에서도 지지 않는다.`
+/** 갓 자란 자식 장수: 혼인에서 난 아이가 자라 처음 맞는 다툼 (부모와 맞선 것은 kin 이 말한다). 장수가 된 지 몇 계절 안일 때만 (비평 12-27 · 열두 해가 지나도 「갓 자란」이었다) */
+function fresh(r: Realm, why: QuarrelWhy, a: Hero, b: Hero): string | null {
+  const young = (h: Hero): boolean => h.parents !== undefined && h.came !== undefined && r.season - h.came <= seasons(r, P.realm.cardGrownFresh)
+  if (young(a) && !young(b)) return why === 'town' ? `갓 자라 장수가 된 ${a.name}, 처음 맡을 고을을 남에게 내줄 수 없다는 얼굴이다.` : `갓 자라 장수가 된 ${a.name}, 제 몫을 빼앗길 수 없다는 얼굴이다.`
+  if (young(b) && !young(a)) return `갓 자라 장수가 된 ${b.name}, 어른들 앞에서도 지지 않는다.`
   return null
 }
+
+/** 싸움터에 나가 본 이인가 (장수의 기억에서) */
+const fought = (h: Hero): boolean => (h.mem ?? []).some((m) => m.k === 'battle')
+/** 그 싸움에 없던 이가 내세울 만한 것: 싸움터 밖에서 거든 것 가운데 잘하는 것 (비평 12-27 · 나가지도 않은 이가 성문 빗장을 부쉈다고 했다) */
+const helpOf = (h: Hero): Stat => (['ryak', 'chi', 'deok'] as const).reduce((x, y) => (h[y] > h[x] ? y : x))
 
 // ── 장수 다툼 ─────────────────────────────────────────────
 
@@ -66,6 +75,8 @@ const FAULT: Readonly<Record<Stat, readonly [string, string]>> = {
   chi: ['그쪽은 군량 수레를 반이나 길에 흘렸소', '그쪽은 군량 수레를 반이나 길에 흘렸습니다'],
   deok: ['장정들은 그쪽 깃발 아래로는 오지 않았소', '장정들은 그쪽 깃발 아래로는 오지 않았습니다'],
 }
+/** 그 싸움에 나서지도 않은 이에게 [하오, 합니다] */
+const ABSENT: readonly [string, string] = ['그쪽은 그 싸움터에 서 보지도 않았소', '그쪽은 그 싸움터에 서 보지도 않으셨습니다']
 /** 고을을 맡을 만한 까닭 — 다스리는 데 쓰이는 솜씨 (…사람) */
 const CAN: Readonly<Record<Stat, string>> = {
   chi: '곳간과 물길을 셈할 줄 아는',
@@ -91,6 +102,11 @@ const TAUNT: Readonly<Record<Stat | 'coward', readonly [string, string]>> = {
   deok: ['그쪽 깃발 아래엔 따르는 장정이 없다던데.', '그쪽 깃발 아래엔 따르는 장정이 없다 들었습니다.'],
   coward: ['싸움터에서 제일 먼저 등을 보인 사람이 누구더라.', '싸움터에서 제일 먼저 등을 보이신 분이 누구더라?'],
 }
+/** 싸움터에 나가 본 적 없는 이에게 거는 시비: 싸움 이야기를 꺼내지 않는다 (비평 12-27) */
+const TAUNT_CALM: Readonly<Partial<Record<Stat, readonly [string, string]>>> = {
+  tong: ['제 군사도 못 추스르면서 목소리만 크구려.', '제 군사도 못 추스르시면서 목소리만 크십니다.'],
+  ryak: ['꾀는 없고 목청만 좋은 사람이 큰소리요?', '꾀는 없고 목청만 좋으신 분이 큰소리를 치십니다.'],
+}
 /** 시비를 받은 쪽이 어떻게 일어서나 (결마다) */
 const RISE: Readonly<Record<VoiceKind, (n: string) => string>> = {
   'm-gruff': (n) => `${n}, 술상을 걷어차고 일어선다.`,
@@ -114,7 +130,7 @@ const OLD_RISE: Readonly<Partial<Record<VoiceKind, (n: string) => string>>> = {
 const riseOf = (h: Hero): string => ((isOld(h) ? OLD_RISE[voiceKind(h)] : undefined) ?? RISE[voiceKind(h)])(h.name)
 /** 잔치의 때 — 계절마다 */
 const FEAST_AT: Readonly<Record<'spring' | 'summer' | 'autumn' | 'winter', string>> = {
-  spring: '봄 제사를 마친', summer: '모내기를 마친', autumn: '가을걷이를 마친', winter: '한 해를 보내는',
+  spring: '긴 겨울을 난', summer: '모내기를 마친', autumn: '가을걷이를 마친', winter: '한 해를 보내는',
 }
 
 /** 장수의 말 한 마디 — 자막이 아니라 얼굴·이름·말로 그린다 (app.ts cardHtml · 형 10-29: "「"어쩌구" — 이름」은 명언집이지 대사가 아니다") */
@@ -152,17 +168,18 @@ export function quarrelBeats(r: Realm, c: Card, a: Hero, b: Hero): string[] {
   const sb = bestOf(b)
   const wa = worstOf(a)
   const wb = worstOf(b)
-  const tie = kin(a, b) ?? (why === 'feast' ? null : fresh(a, b))
+  const tie = kin(a, b) ?? (why === 'feast' ? null : fresh(r, why, a, b))
   const out: string[] = []
   if (why === 'spoils') {
+    const inA = wonLately(r, a), inB = wonLately(r, b)
     out.push(
       '지난 싸움에서 거둬 온 덩이쇠가 창고 앞에 쌓였다.',
-      '덩이쇠는 곧 창날이고 화살촉이다. 몫을 많이 받은 쪽 군사가 다음 싸움에서 더 세다.',
+      '덩이쇠는 곧 창날이고 화살촉이다. 몫을 적게 받은 쪽은 오래 서운해한다.',
       `나누는 자리에서 ${iga(a)} 먼저 일어섰다.`,
-      q(a, `${DEED[sa]} ${pa ? '저였습니다' : '나였소'}. 덩이쇠는 ${pa ? '제' : '내'} 군사들이 먼저 받아야 ${pa ? '합니다' : '하오'}.`),
+      q(a, `${DEED[inA ? sa : helpOf(a)]} ${pa ? '저였습니다' : '나였소'}. 덩이쇠는 ${pa ? '제' : '내'} 군사들이 먼저 받아야 ${pa ? '합니다' : '하오'}.`),
       `${iga(b)} 곧바로 맞받았다.`,
-      q(b, `${FAULT[wa][pb]}. ${DEED[sb]} ${pb ? '저입니다' : '나요'}.`),
-      q(a, `${pa ? '말씀이 지나치십니다' : '말이 지나치오'}. ${FAULT[wb][pa]}.`),
+      q(b, `${(inA ? FAULT[wa] : ABSENT)[pb]}. ${DEED[inB ? sb : helpOf(b)]} ${pb ? '저입니다' : '나요'}.`),
+      q(a, `${pa ? '말씀이 지나치십니다' : '말이 지나치오'}. ${(inB ? FAULT[wb] : ABSENT)[pa]}.`),
     )
     if (tie !== null) out.push(tie)
     out.push('둘을 따르는 군사들까지 웅성대기 시작했다. 둘 다 칼자루에 손이 갔다.', '덩이쇠를 어떻게 나눌지는 군장이 정할 일이다.')
@@ -185,19 +202,20 @@ export function quarrelBeats(r: Realm, c: Card, a: Hero, b: Hero): string[] {
   }
   // 술자리 시비 — b 가 a 의 약한 곳을 찌른다
   const at = FEAST_AT[seasonOf(r)]
-  const sting = a.traits.includes('coward') ? TAUNT.coward : TAUNT[wa]
+  const war = fought(a) || fought(b)
+  const sting = !fought(a) ? TAUNT_CALM[wa] ?? TAUNT[wa] : a.traits.includes('coward') ? TAUNT.coward : TAUNT[wa]
   out.push(
     `${at} 잔치 날 밤, 큰 집에 장수들이 모였다.`,
-    '술동이가 몇 번 돌자 지난 싸움 이야기가 나왔다.',
+    war ? '술동이가 몇 번 돌자 지난 싸움 이야기가 나왔다.' : '술동이가 몇 번 돌자 목소리들이 커졌다.',
     `${iga(b)} 잔을 내려놓으며 ${a.name}에게 말을 던졌다.`,
     q(b, sting[pb]),
     '자리가 순간 조용해졌다.',
     riseOf(a),
-    q(a, `${pa ? '말 다 하셨습니까' : '말 다 했소'}? ${FAULT[wb][pa]}.`),
-    '곁의 장수들이 둘을 뜯어말렸지만, 술잔 깨지는 소리가 밖까지 들렸다.',
+    q(a, `${pa ? '말 다 하셨습니까' : '말 다 했소'}? ${(!war ? UNFIT[wb] : fought(b) ? FAULT[wb] : ABSENT)[pa]}.`),
+    `${freeHeroes(r, a.faction).length >= 3 ? '곁의 장수들이' : '곁의 사람들이'} 둘을 뜯어말렸지만, 술잔 깨지는 소리가 밖까지 들렸다.`,
   )
   if (tie !== null) out.push(tie)
-  out.push('날이 밝으면 이 일은 온 군중의 입에 오를 것이다. 군장이 누구 편을 드느냐에 따라 앙금의 크기가 달라진다.')
+  out.push('날이 밝으면 이 일은 온 군중의 입에 오를 것이다. 군장이 누구 편을 들든 둘 사이에는 앙금이 남는다.')
   return out
 }
 
@@ -216,8 +234,8 @@ const EXILE_WHY: Readonly<Record<string, string>> = {
   shaman: '새 군장이 무당을 내치자 방울 하나만 들고 쫓겨났다고 한다.',
   coward: '싸움터에서 달아났다가 쫓겨났다고 한다.',
   charm: '군장 집안의 미움을 사서 쫓겨났다고 한다.',
-  smith: '솜씨를 탐낸 군장에게 붙잡혀 있다가 몰래 도망쳤다고 한다.',
-  ironhand: '솜씨를 탐낸 군장에게 붙잡혀 있다가 몰래 도망쳤다고 한다.',
+  smith: '군장이 탐낸 칼을 끝내 만들어 주지 않다가 쫓겨났다고 한다.',
+  ironhand: '군장이 탐낸 칼을 끝내 만들어 주지 않다가 쫓겨났다고 한다.',
   farmer: '흉년에 곳간을 열어 백성을 먹였다가 쫓겨났다고 한다.',
   trader: '셈이 꼬여 큰 빚을 지고 쫓겨났다고 한다.',
   archer: '군장의 사냥에서 군장보다 큰 짐승을 잡았다가 미움을 샀다고 한다.',
@@ -233,7 +251,7 @@ const EXILE_WHY: Readonly<Record<string, string>> = {
 /** 문 앞에 섰을 때의 모습 — 그 사람이 가장 잘하는 것이 드러난다 */
 const LOOK: Readonly<Record<Stat, string>> = {
   mu: '해진 옷에 봇짐 하나였지만, 허리에 찬 칼은 손질이 잘 돼 있었다.',
-  tong: '데려온 종자 둘이 군기 있게 뒤를 따랐다.',
+  tong: '지친 몸으로도 허리가 꼿꼿했다.',
   ryak: '눈빛이 날카로워 문지기가 저도 모르게 비켜섰다.',
   chi: '봇짐 속에서 셈 막대와 씨앗 자루가 나왔다.',
   deok: '지나온 마을마다 사람들이 길을 일러 주었다고 한다.',
@@ -283,6 +301,14 @@ export const exileArt = (base: string, g: Hero): string => (g.look === 'g' ? `${
 const CRIME: readonly string[] = ['사람을 해치고', '곳간을 털고', '군장의 말을 훔쳐']
 const CRIME_MORE: readonly string[] = ['죽은 이는 그 나라 군장의 먼 친척이라고 한다.', '털린 곳간은 그 나라 사람들이 겨울을 날 곡식이었다.', '훔친 말은 그 나라 군장이 아끼던 흰 말이었다.']
 
+/** 그 나라가 우리 땅과 뱃길로만 닿나: 밖으로 나가는 길이 모두 바다 (왜인 섬 사신이 말을 달려왔다 · 비평 12-27) */
+function overSea(r: Realm, f: string): boolean {
+  const out = Object.values(r.edges).filter((e) => (r.nodes[e.a]?.owner === f) !== (r.nodes[e.b]?.owner === f))
+  return out.length > 0 && out.every((e) => e.kind === 'sea')
+}
+/** 내놓으라는 나라 말고도 우리를 지켜볼 나라가 있나 */
+export const fugitiveSeen = (r: Realm, c: Card): boolean => r.player !== undefined && livingKnown(r, r.player).some((x) => x !== c.from)
+
 export function fugitiveBeats(r: Realm, c: Card): string[] | null {
   const f = c.from !== undefined ? r.factions[c.from]?.name : undefined
   if (f === undefined) return null
@@ -291,10 +317,10 @@ export function fugitiveBeats(r: Realm, c: Card): string[] | null {
     `${f} 땅에서 ${CRIME[i]!} 달아난 자가 우리 쪽 소도로 숨어들었다.`,
     '소도는 큰 나무에 방울과 북을 단 신성한 숲이다. 그 안에 든 사람은 누구도 잡아가지 못한다.',
     CRIME_MORE[i]!,
-    `${f} 사신이 말을 달려와 그자를 내놓으라 한다.`,
+    `${f} 사신이 ${overSea(r, c.from!) ? '배를 타고' : '말을 달려'} 와 그자를 내놓으라 한다.`,
     '"넘겨주지 않으면 이 일을 잊지 않겠소.": 사신',
     '소도를 지키는 천군은 고개를 저었다. "신성한 땅에서 사람을 끌어내면 하늘이 노합니다."',
-    '이웃 나라들도 우리가 어찌하는지 지켜보고 있다.',
+    ...(fugitiveSeen(r, c) ? ['이웃 나라들도 우리가 어찌하는지 지켜보고 있다.'] : []),
   ]
 }
 
@@ -335,20 +361,22 @@ export function romanceBeats(r: Realm, _c: Card, a: Hero, b: Hero): string[] {
   const kb = voiceKind(b)
   // 같은 결이면 둘째는 다른 말로 — 같은 말을 두 번 하지 않게
   const sb = kb === ka ? '…부디 모르는 척해 주십시오.' : loveSayOf(b)
-  const place = a.at !== null && a.at === b.at ? r.nodes[a.at]?.name : undefined
+  const at = heroAt(r, a.id)
+  const place = at !== null && at === heroAt(r, b.id) ? r.nodes[at]?.name : undefined
   const tie = tieOf(r, a.id, b.id)
   const deep = tie >= P.realm.tieLove
   const names = `${josa(a.name, '과', '와')} ${b.name}`
+  const war = foughtTogether(r, a.id, b.id) // 함께 싸운 적이 없는 둘에게 죽을 고비를 말하지 않는다 (비평 12-27)
   return [
-    place !== undefined ? `${names}, 둘은 ${place}에서 여러 계절을 함께 났다.` : `${names}, 둘은 같은 깃발 아래 싸움터를 함께 누볐다.`,
-    deep ? '진영에서 서로를 가장 믿는 사이라는 것은 모두가 안다.' : '죽을 고비를 같이 넘기며 말수가 늘었다.',
+    place !== undefined ? `${names}, 둘은 ${place}에서 여러 계절을 함께 났다.` : war ? `${names}, 둘은 같은 깃발 아래 싸움터를 함께 누볐다.` : `${names}, 둘은 여러 계절을 함께 났다.`,
+    deep ? '진영에서 서로를 가장 믿는 사이라는 것은 모두가 안다.' : war ? '죽을 고비를 같이 넘기며 말수가 늘었다.' : '한솥밥을 먹으며 서로 말수가 늘었다.',
     `그런데 요즘 ${LOVE_AT[seasonOf(r)]}에서 둘이 함께 있는 것을 본 이가 여럿이다.`,
     '소문은 금세 진영에 퍼졌다.',
     q(a, loveSayOf(a)),
     q(b, sb),
     '혼례를 올리면 잔치에 곡식이 들지만, 둘 사이에서 난 아이는 언젠가 장수로 자랄 것이다.',
-    '한편 군기가 흐트러진다며 못마땅해하는 장수들도 있다.',
-    '장수들이 군장의 뜻을 기다린다.',
+    '한편 군기가 흐트러진다며 못마땅해하는 이들도 있다.',
+    '둘은 군장의 뜻을 기다린다.',
   ]
 }
 

@@ -6,14 +6,14 @@
 import type { Ask, PlotOp, Realm, ReportLine, Why } from '../realm/types.ts'
 import type { Outcome } from '../realm/battle.ts'
 import { dateLabel, exposedOf, fieldName, goodsLine, raidNewsLines, arriveWhen, seasonLabel, spanLabel, trapList, turnsLabel, turnWord } from '../realm/data/prose.ts'
-import { RAID_KINDS, cardInfo } from '../realm/data/cards.ts'
+import { RAID_KINDS, cardInfo, specOfLine } from '../realm/data/cards.ts'
 import { DESTS } from '../realm/data/dests.ts'
 import { HERO_POOL } from '../realm/data/heroes-pool.ts'
 import { RELIC } from '../realm/data/relics.ts'
 import { WORKS } from '../realm/works.ts'
 import { WONDERS, wonderEffect, wonderRace, wonderWorkOf } from '../realm/wonders.ts'
 import { knows } from '../realm/discovery.ts'
-import { ascendNeed } from '../realm/heroes.ts'
+import { ascendNeed, hasTrait } from '../realm/heroes.ts'
 import { hasAwakeningTrial } from '../realm/trial-rules.ts'
 import { monthly, yearOf } from '../realm/calendar.ts'
 import { P } from '../tune/params.ts'
@@ -308,11 +308,11 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'ascend': return mineHero(line.hero) ? `${H(line.hero)} has awakened! All stats +${P.realm.ascendBonus}.` : null
     case 'fade': return mineHero(line.hero) ? `All flames of ${H(line.hero)} have gone out. Win a tough fight to light them again.` : null
     case 'card': return card(after, line, viewer, H, F)
-    case 'echoLost': return line.faction === viewer ? `The weir we built at ${after.nodes[line.node]?.name ?? 'that town'} now waters fields that are no longer ours.` : null
+    case 'echoLost': return line.faction !== viewer ? null : `The ${line.dike === true ? 'dike' : 'weir'} we built at ${after.nodes[line.node]?.name ?? 'that town'} now ${line.dike === true ? 'guards' : 'waters'} fields that are no longer ours.`
     case 'omen': {
       if (line.faction !== viewer) return null
       const by = line.shaman ? 'A hero of shaman blood read the omens' : 'Omens were read after the rite'
-      return `${by}: next season, ${line.card !== null ? `signs of "${cardInfo({ kind: line.card }).name}"` : 'all looks quiet'}. Omens are sometimes wrong.`
+      return `${by}: next season, ${line.card !== null ? `signs of "${cardInfo({ kind: line.card, ...(line.grand === true ? { grand: true as const } : {}) }).name}"` : 'all looks quiet'}. Omens are sometimes wrong.`
     }
     case 'spirit':
       return line.faction === viewer ? [t('spirit.back', { hero: H(line.hero), name: t(`spirit.name.${line.stage}`) }), t('rb.news.reward', { grain: line.grain, iron: line.iron }), ...raidNewsLines(after, line.effects)].join(' · ') : null
@@ -619,16 +619,20 @@ function plot(after: Realm, line: Line<'plot'>, viewer: string, F: Nm, N: (id: s
 function card(after: Realm, line: Line<'card'>, viewer: string, H: Hn, F: Nm): string | null {
   if (line.faction !== viewer) return null
   const grand = line.grand === true
-  const c = cardInfo({ kind: line.card, ...(line.why !== undefined ? { why: line.why } : {}), ...(grand ? { grand: true as const } : {}) })
+  const c = cardInfo(specOfLine(line))
+  const guest = line.guest !== undefined ? HERO_POOL.find((h) => h.id === line.guest) : undefined
   const raiders = RAID_KINDS.has(line.card)
-  const what = line.card === 'quarrel' ? (line.pick === 2 ? 'we stayed out of the quarrel' : `we sided with ${H(line.hero)}`) : c.opts[line.pick]?.name ?? ''
+  const what = line.card === 'quarrel' ? (line.pick === 2 ? 'we stayed out of the quarrel' : line.why === 'town' ? `we chose ${H(line.hero)}` : `we sided with ${H(line.hero)}`) : c.opts[line.pick]?.name ?? ''
   const bits: string[] = []
   if (line.card === 'quarrel' && line.good !== undefined) bits.push(line.good ? 'The two made up over a drink' : 'Bad blood remains and both feel slighted')
   else if (line.card === 'romance' && line.good !== undefined) bits.push(line.good ? 'The two grew closer' : 'The rumor died down')
-  else if (grand && line.good !== undefined) bits.push(line.pick === 0 ? (line.good ? 'A hit! A famous archer came to the capital' : 'The arrow missed') : line.good ? 'We won the bout, and that hero now leans toward us' : 'We lost the bout')
-  else if (line.good === true) bits.push(raiders ? (line.held !== undefined ? 'All three waves held: the raiders were driven off' : 'The raiders were driven off') : line.card === 'gogak' ? 'Bubunno brought back the drum and horns of Biryu' : line.card === 'lostEnvoy' ? 'No one noticed the broken seal' : line.card === 'oldFlag' ? `${H(line.hero, 'Our troops')} scattered the band and took down the old flag` : 'Luckily, it passed')
+  else if (line.card === 'redsail' && line.good !== undefined) bits.push(line.good ? 'The guest came with our retainer' : '"I will not follow so lightly," said the guest. Her ship stays in the harbor')
+  else if (grand && line.good !== undefined) bits.push(line.pick === 0 ? (!line.good ? 'The arrow missed' : guest === undefined ? 'A hit! The crowd cheered' : `A hit! ${rn(guest.name)}, a famed ${hasTrait(guest, 'archer') ? 'archer' : 'warrior'}, came to the capital`) : line.good ? 'We won the bout, and that hero now leans toward us' : 'We lost the bout')
+  else if (line.good === true) bits.push(raiders ? (line.held !== undefined ? 'All three waves held: the raiders were driven off' : 'The raiders were driven off') : line.card === 'gogak' ? `${H(line.hero, 'Our hero')} brought back the drum and horns of Biryu` : line.card === 'lostEnvoy' ? 'No one noticed the broken seal' : line.card === 'oldFlag' ? `${H(line.hero, 'Our troops')} scattered the band and took down the old flag` : 'Luckily, it passed')
   else if (line.good === false) bits.push(raiders ? (line.held !== undefined ? `The palisade broke in wave ${Math.min(3, line.held + 1)}` : 'The raiders got through') : line.card === 'gogak' ? 'We were caught, and Songyang is furious' : line.card === 'lostEnvoy' ? 'The broken seal was noticed' : line.card === 'oldFlag' ? 'The band saw us coming and set fire to the town' : 'Luck was not with us')
   if (line.perfect === true) bits.push('We captured their leader')
+  if (line.post !== undefined) bits.push(line.post ? 'They now govern the town' : 'They had already left on another road and could not take the town')
+  if (line.short === true) bits.push('There was not enough grain to hold the wedding')
   if (line.card === 'fishbridge' && line.pick === 0) bits.push('Scouts from Jolbon harried the Dongbuyeo troops by the river')
   if ((line.card === 'pirates' || line.card === 'bandits') && line.pick === 0) bits.push('Their leader gazed long at the granary, then turned away')
   if (line.card === 'feudPack' && line.pick === 1 && line.hero !== undefined) bits.push(`${line.name ?? H(line.hero)} has left us and stays in the capital for now`)
@@ -648,11 +652,7 @@ function card(after: Realm, line: Line<'card'>, viewer: string, H: Hn, F: Nm): s
   if (line.bond !== undefined) bits.push(`Hero bond up to ${signed(line.bond)}`)
   if (line.watch !== undefined) bits.push(`Town alert up to ${signed(line.watch)}%`)
   if (line.joined !== undefined && line.card !== 'exile') bits.push(`${H(line.joined, 'A new hero')} joined us`)
-  if (line.harvest !== undefined) bits.push(`Autumn harvest ${signed(line.harvest)}%`)
-  else if (line.card === 'drought' || line.card === 'bounty' || line.card === 'locust') {
-    const m = after.harvestMod?.[viewer]
-    if (m !== undefined && m.year === yearOf(after, after.season - 1) && m.mul !== 1) bits.push(`This year's harvest ${signed(Math.round((m.mul - 1) * 100))}%`)
-  }
+  if (line.harvest !== undefined) bits.push(`${(after.harvestMod?.[viewer]?.year ?? 0) > yearOf(after, after.season - 1) ? 'Next year\'s' : 'This year\'s'} harvest ${signed(line.harvest)}%`)
   return `${c.name}: ${what}.${bits.length > 0 ? ` ${bits.join(' · ')}.` : ''}`
 }
 
