@@ -17,9 +17,9 @@ import { freeSite, militiaMen } from './economy.ts'
 import { ambushTraitOf } from './heroes.ts'
 import { alertRange, seenMix, visibleRange } from './intel.ts'
 import {
-  approachConceal, approachOptions, blockedWhy, cliffChance, conceal, concealOf, forceOf, fortMul, marchCut, marchTurns, otherEnd, seasonOf, seenMarches, terrainCommandOf,
+  approachConceal, approachOptions, blockedWhy, cliffChance, conceal, concealOf, forceOf, fortMul, marchTurns, mergeForces, otherEnd, reliefReachOf, seasonOf, seenMarches, terrainCommandOf, tripTurns,
 } from './season.ts'
-import { concealBonus, passExtra, siegeFort } from './hooks.ts'
+import { concealBonus, siegeFort } from './hooks.ts'
 import type { Approach, Army, EdgeKind, Realm, REdge } from './types.ts'
 
 export interface Move {
@@ -57,12 +57,15 @@ function byId<T extends { id: string }>(xs: Iterable<T>): T[] {
   return [...xs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 
+/** 함께 싸울 군대 (jointMove) — 다른 군대마다의 힘과 길 · 모두 합친 군사 · 지키는 쪽이 보는 길(판정처럼 먼저 닿고 id 가 앞선 군대의 길) · 길이 둘 이상이면 pincer */
+interface Group { readonly mates: readonly { readonly force: Force; readonly edge: EdgeKind }[]; readonly all: Force; readonly lead: EdgeKind; readonly mul: number }
+
 /**
  * 제 정보로 본 그 고을에 대한 승률 범위 셋 — 정면 · 기습이 먹힘 · 들킴. 모르면 셋 다 null. 도하는 넣지 않는다.
  * 기습이 먹히면 장정이 못 모인다 — 장정 몫은 가호로 셈한다 (땅·가호는 누구나 안다, 모르는 것은 군대뿐이다).
  */
 function winVs(
-  r: Realm, faction: string, to: string, myF: number, atk?: { force: Force; edge: EdgeKind; turns?: number },
+  r: Realm, faction: string, to: string, myF: number, atk?: { force: Force; edge: EdgeKind; turns?: number; group?: Group },
 ): { win: Range | null; ambush: Range | null; caught: Range | null; age: number } {
   const R = P.realm
   const node = r.nodes[to]!
@@ -76,11 +79,12 @@ function winVs(
   // 투석기 — 우리가 끌고 가면 성의 덤이 깎인다 (판정 battle.power 와 같은 셈)
   // 병종의 쓰임 — 우리 쪽은 안다(길·공수). 저쪽 구성은 정찰로 본 몫이 있을 때만 넣는다 (판정의 battle.power 와 같은 셈 · 정찰의 보상)
   const seen = seenMix(r, faction, to)?.mix
-  const t = fortVs(siegeFort(r, faction, node, fortMul(node, seasonOf(r))), atk?.force.mix ?? {}, seen)
+  const whole = atk?.group?.all ?? atk?.force // 성을 깎는 것과 저쪽의 상성에는 함께 온 군사 전부가 걸린다
+  const t = fortVs(siegeFort(r, faction, node, fortMul(node, seasonOf(r))), whole?.mix ?? {}, seen)
   const foe: Force | null = seen !== undefined ? { mix: seen, equip: 'bronze', mu: 1, morale: 1 } : null
   const ground = (fort: number, ambushed: boolean): Field => ({ fort, crossing: false, ambush: 'none', snipeAtk: 1, snipeDef: 1, ...(atk !== undefined ? { edge: atk.edge } : {}), ambushed })
   const aMul = (g: Field): number => (atk === undefined ? 1 : roleMul(atk.force, g, 'atk') * (foe !== null ? counterMul(atk.force, foe) : 1))
-  const dMul = (g: Field): number => (foe === null ? 1 : roleMul(foe, g, 'def') * (atk !== undefined ? counterMul(foe, atk.force) : 1))
+  const dMul = (g: Field): number => (foe === null ? 1 : roleMul(foe, atk?.group !== undefined ? { ...g, edge: atk.group.lead } : g, 'def') * (whole !== undefined ? counterMul(foe, whole) : 1))
   const front = ground(t, false)
   const hit = ground(1, true)
   // 행군은 보인다 (FLOW §7 #2) — 그 고을 주인이 보내는 보인 증원은 범위 위쪽에 더한다 (언제 닿을지는 모른다)
@@ -94,11 +98,14 @@ function winVs(
     ? Math.pow(1 + R.intelGrowMax, atk.turns / perSeason(r)) * (1 + R.cnRoadHold) : 1
   const hi = (range[1] + extra) * later
   const span = (f: number, dLo: number, dHi: number): Range => [winChance(f, dHi), winChance(f, dLo)]
+  // 함께 닿는 군대의 힘 (jointMove) — 저마다 제 길·병종으로 정면에서. 숨어 드는 배수는 이 군대에만 (판정의 groupPower 와 같은 셈)
+  const beside = (atk?.group?.mates ?? []).reduce((s, x) => s + strength(x.force) * roleMul(x.force, { ...front, edge: x.edge }, 'atk') * (foe !== null ? counterMul(x.force, foe) : 1), 0)
+  const ours = (mul: number, g: Field): number => (myF * mul * aMul(g) + beside) * (atk?.group?.mul ?? 1)
   return {
-    win: span(myF * aMul(front), lo * t * dMul(front), hi * t * dMul(front)),
+    win: span(ours(1, front), lo * t * dMul(front), hi * t * dMul(front)),
     // 먹힌 기습 — 성·장정이 없고, 첫 칼에 지키는 쪽이 먼저 잃는다 (판정의 fight 와 같다)
-    ambush: span(myF * R.ambushSuccess * aMul(hit), Math.max(0, lo - mil) * (1 - R.ambushFirstStrike) * dMul(hit), Math.max(0, hi - mil) * (1 - R.ambushFirstStrike) * dMul(hit)),
-    caught: span(myF * R.ambushCaught * aMul(front), lo * t * dMul(front), hi * t * dMul(front)),
+    ambush: span(ours(R.ambushSuccess, hit), Math.max(0, lo - mil) * (1 - R.ambushFirstStrike) * dMul(hit), Math.max(0, hi - mil) * (1 - R.ambushFirstStrike) * dMul(hit)),
+    caught: span(ours(R.ambushCaught, front), lo * t * dMul(front), hi * t * dMul(front)),
     age,
   }
 }
@@ -170,6 +177,51 @@ export function jointWin(r: Realm, faction: string, legs: readonly { army: Army;
   return winVs(r, faction, to, f).win
 }
 
+/** 한 고을로 가는 군대 하나 — 길과 닿기까지 남은 턴 */
+export interface Leg { readonly army: Army; readonly edge: REdge; readonly seasons: number }
+
+/**
+ * 한 싸움에 함께 설 무리들 (먼저 닿는 차례) — 첫 군대가 싸울 때 reliefReach 달 안에 닿을 군대까지 원군으로 붙는다 (판정 season.waveOf 와 같은 셈).
+ * 한 달 뒤 닿는 군대는 「따로 싸운다」며 빼고 25~35% 라던 싸움에 그 군대도 서서 68% 였다 (비평 12-27). 무리의 첫째는 판정이 앞세우는 군대다 (가장 먼저 닿고 id 가 앞선)
+ */
+export function fightGroups(r: Realm, legs: readonly Leg[]): Leg[][] {
+  const out: Leg[][] = []
+  for (const x of [...legs].sort((p, q) => p.seasons - q.seasons || (p.army.id < q.army.id ? -1 : 1))) {
+    const g = out[out.length - 1]
+    if (g !== undefined && x.seasons - g[0]!.seasons <= reliefReachOf(r)) g.push(x)
+    else out.push([x])
+  }
+  return out
+}
+
+/**
+ * 한 싸움에 함께 설 우리 군대까지 더한 이 길의 판세 — 군막과 군대 판의 협공 띠가 같은 셈을 읽는다 (화면만 · AI 는 jointWin 그대로).
+ * 군막은 이 군대 하나만 셈해서 35~45% 라던 싸움에 우리 4,395명이 함께 섰다 (비평 12-27). `group` 은 이 군대가 든 무리 (fightGroups).
+ */
+export function jointMove(r: Realm, faction: string, a: Army, m: Move, group: readonly Leg[]): Move {
+  const mates = group.filter((x) => x.army.id !== a.id)
+  if (m.win === null || mates.length === 0) return m
+  const first = group[0]!
+  const force = forceOf(r, a)
+  const v = winVs(r, faction, m.to, strength(force), { force, edge: m.edge.kind, turns: first.seasons, group: {
+    mates: mates.map((x) => ({ force: forceOf(r, x.army), edge: x.edge.kind })), all: mergeForces(r, group.map((x) => x.army)),
+    lead: first.edge.kind, mul: new Set(group.map((x) => x.edge.id)).size >= 2 ? P.realm.pincer : 1,
+  } })
+  return { ...m, win: v.win, winAmbush: v.ambush, winCaught: v.caught }
+}
+
+/** 그 고을로 가는 우리 군대마다의 길과 닿기까지 남은 턴 — 이번 달 떠날 군대(`goes` · 고른 길)와 이미 길 위의 군대. 누가 함께 싸우는지는 fightGroups */
+export function legsTo(
+  r: Realm, faction: string, to: string, goes: Readonly<Record<string, { readonly edge: string; readonly approach?: Approach }>>,
+): Leg[] {
+  return byId(Object.values(r.armies)).flatMap((a) => {
+    const go = goes[a.id]
+    const edge = r.edges[a.march?.edge ?? go?.edge ?? '']
+    if (a.faction !== faction || edge === undefined || (a.march?.to ?? otherEnd(edge, a.at)) !== to) return []
+    return [{ army: a, edge, seasons: a.march?.left ?? tripTurns(r, a, edge, go?.approach) }]
+  })
+}
+
 /** 숨어 닿을지 — 저들이 이 길목을 비웠을 때 · 지켰을 때 (주사위 말고 조건 · 형 11-05) · g 는 저들이 이 길목을 지킬 몫(길목 무게 · 남의 속이라 범위로만 말한다) */
 export interface Hide {
   readonly free: boolean
@@ -228,10 +280,9 @@ export function movesOf(r: Realm, faction: string, a: Army, seen = false): Move[
     const p0 = ambushChance(conceal(ed, node, season) + concealBonus(r, faction, ed.kind, ed.waterway), myRyak, R.aiAssumeRyak, size + ambushTraitOf(a.hero !== null ? (r.heroes[a.hero] ?? null) : null, ed.kind), 0, al === null ? R.aiAssumeAlert : al[1])
     // 숨어 닿을 몫 — 조건(숨음 ≥ 문턱)과 저들이 밤길을 지킬 몫으로 (형 11-05: 주사위 말고 조건)
     const ambushP = hideShare(hideOf(r, faction, to, 'night', p0))
-    // 풍습 — 고갯목은 고갯길 한 계절 더 (hooks.passExtra · 판정 season.applyOrders 와 같다)
     const shut = blockedWhy(ed, r)
     out.push({
-      edge: ed, to, seasons: Math.max(1, marchTurns(r, ed) + passExtra(r, faction, ed.kind) + (shut !== null ? R.hardExtra : 0) - marchCut(r, a, ed)), blocked: shut, hostile,
+      edge: ed, to, seasons: tripTurns(r, a, ed), blocked: shut, hostile,
       win: v.win, winAmbush: v.ambush, winCaught: v.caught, age: v.age, ambushP,
       ...concealBits(concealOf(r, ed.id, headcount(forceOf(r, a)), to)), walled: fortMul(node, season) > 1,
     })
@@ -285,7 +336,7 @@ export function approachMoves(r: Realm, faction: string, a: Army, m: Move): Appr
   const mid = (x: Range | null, y: Range | null): Range | null => (x === null || y === null ? null : [(x[0] + y[0]) / 2, (x[1] + y[1]) / 2])
   const out: ApproachMove[] = []
   for (const ap of approachOptions(r, m.edge, m.to)) {
-    const seasons = m.seasons + (ap === 'ridge' ? R.apRidgeExtra : 0)
+    const seasons = tripTurns(r, a, m.edge, ap)
     if (ap === 'road') {
       out.push({ ap, p: 1, hide: { free: false, guarded: false, g: 0 }, hit: m.win, miss: m.win, seasons })
       continue

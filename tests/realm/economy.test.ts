@@ -11,16 +11,18 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 import { roll } from '../../src/core/rng.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
 import { NATIONS } from '../../src/realm/data/nations.ts'
 import { NATION_IDS, byeonhanMini, startRealm } from '../../src/realm/data/regions/byeonhan-mini.ts'
-import { draftCost, draftLimit, fieldMul, goodOf, hhOf, menOf, militiaMen, nodeYield, upkeepOf, homeFoodTarget, monthSupplyDraw, stockRations, supplyNetwork, townFood, turnRationPrice } from '../../src/realm/economy.ts'
+import { draftCost, draftLimit, fieldMul, foodMonths, goodOf, hhOf, menOf, militiaMen, nodeYield, upkeepOf, homeFoodTarget, monthSupplyDraw, stockRations, supplyNetwork, townFood, turnRationPrice } from '../../src/realm/economy.ts'
 import { militiaMul } from '../../src/realm/heroes.ts'
-import { advance, otherEnd, planned, seenMarches } from '../../src/realm/season.ts'
+import { movesSeen } from '../../src/realm/estimate.ts'
+import { advance, approachOptions, otherEnd, planned, rationCost, rationFor, rationGrainOf, rationStop, rationTurns, seenMarches, tripTurns } from '../../src/realm/season.ts'
 import { P } from '../../src/tune/params.ts'
-import type { Order, Realm, ReportLine } from '../../src/realm/types.ts'
+import type { Army, Order, Realm, ReportLine } from '../../src/realm/types.ts'
 
 const harvestOf = (lines: readonly ReportLine[], f: string): number =>
   lines.filter((l): l is Extract<ReportLine, { kind: 'harvest' }> => l.kind === 'harvest' && l.faction === f).reduce((s, l) => s + l.grain, 0)
@@ -330,6 +332,123 @@ describe('달 단위 보급', () => {
     assert.ok(f.next === null || (f.next.n > 0 && f.next.turns >= 1))
     let p = r
     for (let i = 0; i < 2; i++) { const z = advance(p, []); assert.ok(!z.report.lines.some((l) => l.kind === 'hungry' && l.army === a.id), `${i + 1}달째 굶지 않는다`); p = z.next }
+  })
+
+  // 비평 12-27: 같은 달 같은 군대를 지도는 0 · 군대 띠는 0 · 군막은 1 달이라고 했다 — 이제 셈이 하나(foodMonths)고, 그 셈이 정말 굶는 달이다
+  it('남은 달(foodMonths)은 정말 굶는 달이다 — 한 곳간을 나눠 먹는 군대들 · 겨울 · 우리 땅 밖', () => {
+    for (const season of [0, 5, 9]) for (const packed of [[0, 0], [2, 0], [1, 4]] as const) {
+      const r = startRegion('jumong', 21, 'goguryeo')
+      r.season = season
+      const town = r.nodes['jm-eomri']!
+      for (const ed of Object.values(r.edges)) if (ed.a === town.id || ed.b === town.id) delete r.edges[ed.id]
+      Object.assign(town, { hh: 0, sown: 0 }) // 새로 들어올 곡식 없이 먹기만
+      const two = [r.armies['a-jm-us2']!, { ...r.armies['a-jm-us']!, id: 'a-jm-zz', hero: null, mix: { spear: 260 } }]
+      two.forEach((a, i) => { Object.assign(a, { at: town.id, food: packed[i], foodValue: 0 }); r.armies[a.id] = a })
+      const out = { ...two[1]!, id: 'a-jm-out', at: Object.values(r.nodes).find((n) => n.owner === null && n.kind !== 'sodo')!.id, food: 3 }
+      r.armies[out.id] = out
+      town.localGrain = Math.round((turnRationPrice(r, two[0]!) + turnRationPrice(r, two[1]!)) * 3.5)
+      const says = Object.fromEntries([...two, out].map((a) => [a.id, foodMonths(r, a)]))
+      assert.equal(townFood(r, town.id)!.left, Math.min(says[two[0]!.id]!, says[two[1]!.id]!), '고을 판은 가장 먼저 떨어지는 군대')
+      const lived: Record<string, number> = {}
+      let p = r
+      for (let i = 0; i < 15; i++) {
+        const z = advance(p, [])
+        for (const l of z.report.lines) if (l.kind === 'hungry' && says[l.army] !== undefined) lived[l.army] ??= i
+        p = z.next
+      }
+      assert.deepEqual(lived, says, `${season}턴 · 든 군량 ${packed}`)
+      assert.ok(Object.values(says).every((n) => n > 0 && n < 15))
+    }
+  })
+
+  // 비평 12-27: 끊긴 고을에서 뽑고 나니 군대 띠는 1달, 지도 · 군대 목록 · 고을 판은 3달이라 했다 — 화면은 이번 달 명령을 다 해 본 판에서만 읽는다 (app.armyMonths)
+  it('이번 달 뽑은 군사까지 해 본 판의 남은 달이 정말 굶는 달이다 — 뽑기 앞의 판은 더 길게 말한다', () => {
+    const r = startRegion('jumong', 21, 'goguryeo')
+    r.season = 7 // 가을걷이 뒤 — 새로 들어올 곡식 없이 먹기만
+    const town = r.nodes['jm-eomri']!, a = r.armies['a-jm-us2']!
+    for (const ed of Object.values(r.edges)) if (ed.a === town.id || ed.b === town.id) delete r.edges[ed.id]
+    Object.assign(a, { at: town.id, food: 0, foodValue: 0, mix: { spear: 100 } })
+    town.hh = Math.max(town.hh, 2000)
+    town.localGrain = turnRationPrice(r, a) * 3
+    const draft: Order = { kind: 'draft', faction: r.player, node: town.id, unit: 'spear', n: Math.min(150, draftLimit(r, r.player, town.id, 'spear')) }
+    const p = planned(r, [draft]), says = foodMonths(p, p.armies[a.id]!)
+    assert.ok(p.armies[a.id]!.mix.spear! > 100, '뽑히지 않았다')
+    assert.ok(says < foodMonths(r, a), `${says}달 · 뽑기 전 ${foodMonths(r, a)}달`)
+    let q = r, lived = -1
+    for (let i = 0; i < 6 && lived < 0; i++) {
+      const z = advance(q, i === 0 ? [draft] : [])
+      if (z.report.lines.some((l) => l.kind === 'hungry' && l.army === a.id)) lived = i
+      q = z.next
+    }
+    assert.equal(lived, says)
+    // 화면은 한 곳(armyMonths)에서만 센다 — 저마다 다른 판을 넘기면 다시 갈린다
+    const src = readFileSync(new URL('../../src/ui/realm/app.ts', import.meta.url), 'utf8')
+    assert.equal(src.match(/\bfoodMonths\(/g)?.length, 1)
+  })
+
+  it('이어진 고을에서는 곳간이 대는 한 떨어지지 않고, 곳간이 비면 든 군량뿐이다 · 군량을 적지 않은 군대는 밖에서 기본만큼 찬다', () => {
+    const r = startRegion('jumong', 21, 'goguryeo')
+    const a = r.armies['a-jm-us']!
+    a.food = 2
+    assert.equal(foodMonths(r, a), Infinity)
+    r.stock[r.player]!.grain = 0
+    assert.equal(foodMonths(r, a), 2)
+    a.at = Object.values(r.nodes).find((n) => n.owner === null && n.kind !== 'sodo')!.id
+    delete a.food
+    const says = foodMonths(r, a)
+    assert.equal(advance(r, []).next.armies[a.id]!.food, says - 1)
+  })
+
+  it('군량을 못 싣는 까닭 — 우리 땅 밖 · 도읍과 끊긴 고을 · 빈 곳간. 우리 땅 밖에서는 더 챙기라고 해도 한 달도 늘지 않는다', () => {
+    const r = startRegion('jumong', 21, 'goguryeo')
+    const a = r.armies['a-jm-us2']!, town = r.nodes['jm-eomri']!
+    const need = (): number => rationCost(r, a, 1, 1)
+    a.food = 1
+    assert.equal(rationStop(r, a, need()), null)
+    r.stock[r.player]!.grain = 0
+    assert.equal(rationStop(r, a, need()), 'short')
+    r.stock[r.player]!.grain = 441
+    for (const ed of Object.values(r.edges)) if (ed.a === town.id || ed.b === town.id) delete r.edges[ed.id]
+    a.at = town.id
+    town.localGrain = 3
+    assert.equal(rationGrainOf(r, a), 3, '나라 곳간 441 은 이 고을에 닿지 않는다')
+    assert.equal(rationStop(r, a, need()), 'cut')
+    town.localGrain = need()
+    assert.equal(rationStop(r, a, need()), null)
+    a.at = Object.values(r.nodes).find((n) => n.owner === null && n.kind !== 'sodo')!.id
+    assert.equal(rationStop(r, a, need()), 'away')
+    for (const extra of [0, 1, P.realm.rationMaxExtra]) assert.equal(rationTurns(r, a, 2, extra), 1)
+  })
+
+  it('떠나기 전에 보인 길 달수와 군량이 떠난 군대의 것과 같다 — 산기슭 · 말 탄 군대 · 눈 덮인 고개 · 끊긴 고을 · 우리 땅 밖 · 빠듯한 곳간', () => {
+    let gone = 0, snow = 0
+    const put = (r: Realm, a: Army, how: string): void => {
+      a.food = 1
+      if (how === 'poor') r.stock[r.player]!.grain = 25
+      if (how === 'away') r.nodes[a.at]!.owner = null
+      if (how === 'cut') { Object.assign(r.factions[r.player]!, { capital: 'nowhere' }); r.nodes[a.at]!.localGrain = 60 } // 이 고을에서 닿지 않는 도읍
+    }
+    for (const [region, nation] of [['jumong', 'goguryeo'], ['yeongnam', 'saro']] as const) for (const season of [0, 4, 9]) for (const mix of [{ spear: 200 }, { horse: 200 }]) for (const how of ['rich', 'poor', 'cut', 'away']) {
+      const r = startRegion(region, 3, nation)
+      r.season = season
+      const a = Object.assign(Object.values(r.armies).find((x) => x.faction === nation)!, { mix })
+      put(r, a, how)
+      for (const m of movesSeen(r, r.player, a)) for (const approach of approachOptions(r, m.edge, m.to)) {
+        const trip = tripTurns(r, a, m.edge, approach)
+        if (approach === 'road') assert.equal(trip, m.seasons)
+        const extra = rationFor(r, a, undefined, trip)
+        const says = { left: trip - 1, food: rationTurns(r, a, trip, extra) - 1 }
+        if (trip < 2) continue
+        const { next, report } = advance(r, [{ kind: 'march', army: a.id, edge: m.edge.id, ambush: approach !== 'road', approach }])
+        const b = next.armies[a.id]!
+        assert.deepEqual({ left: b.march!.left, food: b.food }, says, `${season}턴 ${how} ${approach} ${m.to}`)
+        const frost = report.lines.find((l) => l.kind === 'blocked')
+        assert.equal(frost?.kind === 'blocked' ? frost.why : null, m.blocked, '군막의 눈길 경고(Move.blocked)와 판정이 같은 길을 말한다')
+        if (m.blocked !== null) snow++
+        gone++
+      }
+    }
+    assert.ok(gone >= 20 && snow >= 4, `견준 출정 ${gone} · 막힌 길 ${snow}`)
   })
 
   it('군량을 반복해서 싣고 내려도 창고나 지참 군량이 복제되지 않는다', () => {

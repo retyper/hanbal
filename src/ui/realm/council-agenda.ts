@@ -23,7 +23,7 @@ import { met } from '../../realm/discovery.ts'
 import { movesSeen as movesOf, type ApproachMove, type Move } from '../../realm/estimate.ts'
 import { hasTrait, isAway, isRuler } from '../../realm/heroes.ts'
 import { foeAlliesWhenStruck, lastBattleVs } from '../../realm/memory.ts'
-import { forceOf, marchTurns, otherEnd } from '../../realm/season.ts'
+import { forceOf, marchTurns, otherEnd, rationTurns } from '../../realm/season.ts'
 import type { Approach, Army, Hero, Order, Realm } from '../../realm/types.ts'
 import { P } from '../../tune/params.ts'
 import { councilFact, grainSeen, heroRouteFact, heroSplitFact, lostLast, nationRouteFacts, nationSplitFact, plotFact, whenSaid, type RouteFact } from './council-recall.ts'
@@ -75,16 +75,20 @@ export interface Agenda {
 export interface CouncilCtx {
   /** 이 장수가 이 군대를 이끌 수 있나 (그 고을에 있고 쉬는 중) */
   readonly canLead: (id: string) => boolean
-  /** 지금 고른 군량의 더 챙김 · 그 군량값 · 국고의 곡식 */
+  /** 지금 고른 군량의 더 챙김 · 그 군량값 · 이 군대가 쓸 수 있는 곡식 (끊긴 고을이면 그 고을 것 · 우리 땅 밖이면 0 · season.rationGrainOf) */
   readonly rationNow: number
   readonly rationCost: (extra: number) => number
   readonly grain: number
+  /** 고른 길로 닿기까지의 턴 (산기슭이면 더 걸린다 · season.tripTurns) — 없으면 길 그대로 */
+  readonly trip?: number
   /** 이번 계절 이 공작을 걸 수 있나 — 보낼 이(가장 솜씨 좋은 쉬는 장수 · 없으면 고용 밀정 null)와 값. 못 걸면 null (자리·곡식·사람) */
   readonly plotHand?: (op: 'burn' | 'sow', target: string, other?: string) => { readonly agent: string | null; readonly grain: number } | null
   /** 이 군대를 두 갈래의 다른 한쪽으로 부를 수 있나 (이번 계절 다른 곳으로 걸어 둔 군대는 빼고) */
   readonly armyFree?: (id: string) => boolean
   /** 이번 계절 떠나는 장수 (원정을 고른 이) — 회의에 앉지 않는다. 이미 떠나 있는 이는 판이 안다 (heroes.isAway) */
   readonly leaving?: (id: string) => boolean
+  /** 회의를 열 때 머리에 보인 판세 — 군대 전부에 함께 싸울 우리 군대까지 더한 것 (모르면 null) · 비우면 이 군대 전부의 판세 */
+  readonly openWin?: Move['win']
 }
 
 /** 안의 종류 — 장수의 기억에 적는 이름 (길 · keep · all · wait · go · hold · burn · sow · pincer · more · same) */
@@ -246,7 +250,7 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
   const sly = (h: Hero): number => (voiceKind(h) === 'w-sly' ? 3 : 0)
   // 무엇을 물을지는 군대 전부의 판세로 정한다 — 회의를 열 때 보인 그 판세다. 떠날 무리(m)로 재면 「7할만」을 고른 뒤 판세가 내려앉아
   // 숨긴 안건이 앞에 끼어들고 「군사를 얼마나」를 두 번 물었다 (검수 12-27)
-  const win = movesOf(r, me, a).find((x) => x.edge.id === m.edge.id)?.win ?? null
+  const win = ctx.openWin !== undefined ? ctx.openWin : movesOf(r, me, a).find((x) => x.edge.id === m.edge.id)?.win ?? null
   const sure = win !== null && fightSure(win[0], win[1])
 
   // ⓪-1 동맹 — 칠 나라가 튼튼한 동맹을 끼고 있으면: 치지 말자 · 때를 기다리자 · 이간하자 (거친 이는 그래도 치자)
@@ -519,15 +523,18 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
   }
 
   // ④ 군량 — 성이 굳거나 길이 멀면 더 챙기자 · 국고가 빠듯하면 그대로
+  // 정말 더 실리는 때만 묻는다 — 우리 땅 밖에서도 「4달치 · 곡식 17」을 팔고 아무것도 바뀌지 않았다 (비평 12-27). 달수는 떠날 때 정말 드는 것 (season.rationTurns)
   const now = ctx.rationNow
   const more = Math.min(P.realm.rationMaxExtra, now + 1)
-  if (!sure && (m.walled || m.seasons >= 2) && more > now && ctx.rationCost(more) <= ctx.grain) {
+  const trip = ctx.trip ?? m.seasons
+  const have = (extra: number): number => rationTurns(r, a, trip, extra)
+  if (!sure && (m.walled || m.seasons >= 2) && have(more) > have(now) && ctx.rationCost(more) <= ctx.grain) {
     // 아직 말하지 않은 이 가운데 내정이 가장 높은 이 — 다 말했으면 모두 가운데
     const steward = best(seats.filter((h) => !used.has(h.id)), (h) => h.chi) ?? best(seats, (h) => h.chi)
     if (steward !== undefined) {
       const mv: SayMove = m.walled ? 'rationWall' : 'rationFar'
       const tight = ctx.grain - ctx.rationCost(more) < ctx.rationCost(more)
-      const rv = { rnow: tr('agenda.worth', { span: turnsLabel(r, m.seasons + seasons(r, now)) }), rmore: tr('agenda.worth', { span: turnsLabel(r, m.seasons + seasons(r, more)) }), rcost: `${Math.max(0, ctx.rationCost(more) - ctx.rationCost(now)).toLocaleString('ko-KR')}` }
+      const rv = { rnow: tr('agenda.worth', { span: turnsLabel(r, have(now)) }), rmore: tr('agenda.worth', { span: turnsLabel(r, have(more)) }), rcost: `${Math.max(0, ctx.rationCost(more) - ctx.rationCost(now)).toLocaleString('ko-KR')}` }
       used.add(steward.id)
       const voices: Voice[] = [{ hero: steward, label: tr('agenda.l.rationMore'), move: mv, how: 'more', line: say(steward, mv, rv), opt: { k: 'ration', extra: more } }]
       // 맞서는 말 — 국고가 빠듯하면 「곳간을 아끼자」, 아니면 「이 길이면 지금 것으로 넉넉하다」(아직 말하지 않은 이 먼저)
@@ -535,7 +542,8 @@ export function councilAgendas(r: Realm, me: string, a: Army, m: Move, moves: re
       const fresh = others.filter((h) => !used.has(h.id))
       const frugal = best(fresh.length > 0 ? fresh : others, (h) => h.chi + (hasTrait(h, 'farmer') || hasTrait(h, 'trader') ? 3 : 0))
       const fmv: SayMove = tight ? 'rationFrugal' : 'rationEnough'
-      voices.push(frugal !== undefined
+      // 지금 것이면 된다는 말은 닿고도 남을 때만 — 0달치를 지고 떠나 굶을 군대에게 「0달치면 남사옵니다」라 했다 (비평 12-27). 모자라면 군주의 뜻으로만 둔다
+      voices.push(frugal !== undefined && have(now) > trip
         ? { hero: frugal, label: tr('agenda.l.rationSame'), move: fmv, how: 'same', line: say(frugal, fmv, rv), opt: { k: 'ration', extra: now } }
         : { hero: null, label: tr('agenda.l.rationSame'), how: 'same', line: tr('agenda.s.rationSame'), opt: { k: 'ration', extra: now } })
       out.push({ id: 'ration', title: tr('agenda.t.ration'), voices })

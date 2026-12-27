@@ -611,7 +611,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #17110c; ove
 .ap .btns.askl > .btn.open { border-color: #e0bd78; background: #4a3822; box-shadow: 0 0 0 1px #e0bd78; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .ap .btns.askl > .btn.open + * { margin-top: -6px; border-top: 1px solid #e0bd78; border-top-left-radius: 0; border-top-right-radius: 0; } .ap .btns.askl > .btn .feel { flex: none; margin-left: auto; }
 .ap .acard > .ab > .splitp, .ap .acard > .ab > .rows { margin-left: -74px; } /* 얼굴 칸 밑까지 넓게 — 폰에서 단추가 접히지 않게 */
-.ap .sprow { display: flex; align-items: center; gap: 8px; } .ap .sprow .stepper { flex-wrap: nowrap; } .ap .sprow .spn { width: 4em; font-size: 14px; }
+.ap .sprow { display: flex; align-items: center; gap: 8px; } .ap .sprow .stepper { flex-wrap: nowrap; } .ap .sprow .spn { width: 4em; font-size: 14px; } .ap .sprow img.spi { width: 24px; height: 24px; object-fit: contain; flex: none; }
 .ap .spsum { font-size: 14px; color: #cfc6b4; } .ap .spsum b { color: var(--gold); }
 .ap .splitp .seg button { white-space: normal; }
 /* 출정 판 — 단계 머리 · 맨 아래 고정 띠 (판이 굴러도 늘 보인다) */
@@ -1014,7 +1014,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .selbar .sb-supply img { width: 16px; height: 16px; object-fit: contain; }
 .ap .selbar .sb-morale { margin-left: 6px; color: #f5d59a; }
 .ap .selbar .sb-ration-actions { display: flex; gap: 6px; margin-top: 3px; }
-.ap .selbar .sb-ration-actions .btn { white-space: nowrap; min-height: 36px; }
+.ap .selbar .sb-ration-actions .btn { white-space: nowrap; min-height: 36px; margin: 0; }
 .ap .food-alert { position: absolute; top: -8px; right: -10px; z-index: 5; display: flex; align-items: center; gap: 1px; height: 18px; padding: 0 5px 0 2px; border: 1px solid #d9a852; border-radius: 9px; background: #3a2a14; color: #ffe2a0; font: 800 12px/1 system-ui; pointer-events: none; }
 .ap .food-alert img { width: 14px; height: 14px; object-fit: contain; animation: none; }
 .ap .food-alert.out { border-color: #ffb09a; background: #83261b; color: #fff4ce; }
@@ -1032,7 +1032,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .stov .stbox { width: min(560px, 100%); height: 100%; display: flex; flex-direction: column; background: #1f1710; border-left: 1px solid #3a2c1e; border-right: 1px solid #3a2c1e; animation: stin .3s ease-out; }
 .ap .stov .sthd { flex: none; padding: 14px 16px 10px; border-bottom: 1px solid #4a3826; background: linear-gradient(#2a1f14, #1f1710); }
 .ap .stov .sthd h2 { margin: 0; font-family: 'Gowun Batang', serif; font-size: 22px; color: #ffd27a; }
-.ap .stov .sthd p { margin: 4px 0 0; font-size: 13.5px; color: #e8dcc0; } .ap .stov .sthd p b { color: #ffe0a0; }
+.ap .stov .sthd p { margin: 4px 0 0; font-size: 13.5px; color: #e8dcc0; } .ap .stov .sthd p b { color: #ffe0a0; } .ap .stov .sthd p .hno { font-size: inherit; color: #ff8a6a; }
 .ap .stov .sthd .sortie-river { color: #dfc99e; line-height: 1.35; }
 .ap .stov .sthd .sortie-river.ready { color: #ffdd9a; font-weight: 700; }
 .ap .stov .stbody { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 16px; }
@@ -1993,6 +1993,11 @@ export const LANDSCAPE_MAP_CSS = `
   .ap:not(.choosing) .selbar { left: calc(env(safe-area-inset-left) + 52px); right: auto; bottom: calc(env(safe-area-inset-bottom) + 8px); padding: 0 2px; gap: 4px; border-width: 9px; border-image-width: 9px;
     box-sizing: border-box; max-width: calc(100% - var(--rail) - env(safe-area-inset-left) - env(safe-area-inset-right) - 284px); /* 왼쪽 52 + 「다음 달」 가장 넓을 때 215(영어) + 틈 17 (12-27: 667폭에서 ✕ 가 그 단추 밑에 깔렸다) */ }
   .ap:not(.choosing) .selbar .sbface { width: 30px; height: 30px; }
+  /* 끊긴 고을의 군량 상자 — 이름표와 수를 한 줄에 (지도에서 갈 곳을 고를 수 있게 낮게 · 12-27) */
+  .ap .selbar .tfood { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 2px 0; } .ap .selbar .tfood .tfh { font-size: 14px; }
+  .ap .selbar .tfood .tfr { gap: 0 10px; margin: 0; } .ap .selbar .tfood .tfc { flex-direction: row; align-items: baseline; gap: 4px; } .ap .selbar .tfood .tfc b { font-size: 14px; }
+  .ap .selbar .tfood p { flex: 1 0 100%; margin: 0; font-size: 12.5px; line-height: 1.35; }
+  .ap .selbar .sbt:has(> .tfood) { flex-flow: row wrap; align-items: center; gap: 0 8px; max-width: 440px; } .ap .selbar .sbt:has(> .tfood) > :is(.tfood, .sb-ration-actions) { flex: 1 0 100%; }
   /* 12-01 얼굴 단추·✕ 가 30px 남짓이라 엄지로 누르기 좁았다 (landscape-audit d) — 띠 높이(36px) 만큼 */
   .ap:not(.choosing) .selbar .sbfb { min-width: 36px; min-height: 36px; } .ap:not(.choosing) .selbar .sbx { min-width: 36px; min-height: 36px; }
   .ap:not(.choosing) .selbar .sbt { min-width: 0; margin-left: 8px; } .ap:not(.choosing) .selbar .sbt b { font-size: 13.5px; }
@@ -2009,7 +2014,11 @@ export const LANDSCAPE_MAP_CSS = `
 /* 12-01 낮은 가로 화면은 폭과 상관없이 손잡이를 얇게 — 폭 900 이상(오른쪽 곁판)에선 22px 빈 갈색 띠가 판 머리에 남았다 (형 12-01 스크린샷) */
 @media (orientation: landscape) and (max-height: 600px) { .ap:not(.choosing) .sheet .grip { height: 12px; margin-bottom: 2px; } .ap:not(.choosing) .sheet .grip::after { top: 4px; } }
 /* 징병 판의 −/＋ (34px)와 쇠 장비 칸(23px) — 엄지로 누르기 좁았다 (landscape-audit d) · 가로(PC 포함)만, 세로 폰의 칸 폭은 그대로 */
-@media (orientation: landscape) { .ap .stepper button { width: 36px; height: 36px; } .ap .draftc label.chk { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+@media (orientation: landscape) { .ap .stepper button { width: 36px; height: 36px; }
+  /* 회의의 「직접 정한다」 판 — −/＋ 28px, 전부·절반 33px, 상성 줄 19px 이라 누르기 좁았다 (12-27) */
+  .ap .sortiep .stepper.sm button { width: 36px; height: 36px; font-size: 19px; } .ap .sortiep .seg.sm button, .ap .sortiep .ration .btn { min-height: 36px; } .ap .sortiep .hintd > summary { display: flex; align-items: center; min-height: 36px; }
+  .ap .acard .btns .btn[data-act="sortie-cancel"] { max-width: 100%; min-width: 0; flex-wrap: wrap; white-space: normal; } /* 두 군대 칸이 나란한 667폭에서 「출정 거두기 ○○ → ○○」이 판 밖으로 28px 나갔다 (12-27) */
+  .ap .draftc label.chk { display: flex; align-items: center; gap: 6px; min-height: 36px; }
   /* 같은 까닭: 군대 「해산」(35px) · 소리 크기 줄(20px) · 놀이 도감의 접는 제목(17~21px) */
   .ap .btns.dis .btn, .ap .hback { min-height: 36px; } .ap .volumes .volrow { min-height: 36px; } .realm-book summary { min-height: 36px; box-sizing: border-box; } }
 @media (orientation: landscape) and (max-height: 600px) { .ap .draftc .seg button { min-height: 45px; } .ap .btns.dgo { position: sticky; bottom: 0; z-index: 3; margin: 4px 0 0; padding: 2px 0; background: #1e150e; } .ap .btns.dgo .btn { min-height: 46px; padding-top: 6px; padding-bottom: 6px; } }

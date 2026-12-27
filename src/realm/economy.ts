@@ -1546,17 +1546,18 @@ export function turnRationPrice(r: Realm, a: Army): number {
 export interface TownFood {
   /** 그 고을에 쌓인 곡식 */ readonly grain: number
   /** 머무는 병사가 한 달(턴)에 먹는 곡식 */ readonly eat: number
-  /** 병사들이 버티는 달(턴) — 든 군량까지 · Infinity 면 먹을 군사가 없다 */ readonly left: number
+  /** 병사들이 버티는 달(턴) — 든 군량까지 · 군대가 여럿이면 가장 먼저 떨어지는 군대 (foodMonths) · Infinity 면 먹을 군사가 없다 */ readonly left: number
   /** 다음에 들어올 곡식(약) 과 그때까지 남은 달(턴) · 한 해 안에 없으면 null */ readonly next: { readonly n: number; readonly turns: number } | null
   /** 눈·물이 길을 막아서만 끊겼다 (풀리면 이어진다) */ readonly road: boolean
 }
 export function townFood(r: Realm, node: string, connected?: Set<string>): TownFood | null {
   const n = r.nodes[node]
-  if (n === undefined || n.owner === null || (connected ?? supplyNetwork(r, n.owner)).has(node)) return null
+  if (n === undefined || n.owner === null) return null
+  const net = connected ?? supplyNetwork(r, n.owner)
+  if (net.has(node)) return null
   const men = Object.values(r.armies).filter((a) => a.faction === n.owner && a.march === null && a.at === node)
   const eat = men.reduce((s, a) => s + turnRationPrice(r, a), 0)
   const grain = n.localGrain ?? 0
-  const packed = men.reduce((s, a) => s + (a.food ?? 0) * turnRationPrice(r, a), 0)
   const step = perSeason(r)
   const first = seasonEndTurn(r) - r.season + 1
   let next: TownFood['next'] = null
@@ -1565,23 +1566,51 @@ export function townFood(r: Realm, node: string, connected?: Set<string>): TownF
     const got = goodOf(nodeYield(r, node, s), 'grain') + (s === 'summer' ? nodeHarvest(r, node) : 0)
     if (got > 0) next = { n: got, turns: first + i * step }
   }
-  return { grain, eat, left: eat > 0 ? Math.floor((grain + packed) / eat) : Infinity, next, road: supplyNetwork(r, n.owner, true).has(node) }
+  return { grain, eat, left: Math.min(Infinity, ...men.map((a) => foodMonths(r, a, net))), next, road: supplyNetwork(r, n.owner, true).has(node) }
 }
 
-function rationBuy(r: Realm, a: Army, grain: number, eat: boolean): { add: number; paid: number } {
+/**
+ * 이 군대가 먹을 것이 몇 달(턴)치 남았나 — 지도의 쌀 표 · 군대 띠 · 고을 판 · 「다음 일까지」가 모두 이 셈 하나를 읽는다
+ * (비평 12-27: 같은 달 같은 군대를 화면마다 0 · 0 · 1 달이라고 했다).
+ * 도읍과 끊긴 우리 고을에 섰으면 그 고을 곡식까지 — 그 고을의 군대가 이름 차례로 채우고 먹는 달 보급(season.advance)을 그대로 앞당겨 센다. 새로 들어올 곡식은 넣지 않는다.
+ * 길 위나 우리 땅 밖이면 든 군량뿐 (군량을 적지 않은 군대는 밖에 서는 달에 기본만큼 찬다 — season.stepFood). 도읍과 이어진 고을에서는 곳간이 한 달 치를 대는 한 떨어지지 않는다 (Infinity).
+ */
+export function foodMonths(r: Realm, a: Army, connected: Set<string> = supplyNetwork(r, a.faction)): number {
+  const town = isolatedGarrison(r, a, connected)
+  if (town === undefined) {
+    if (a.march !== null || r.nodes[a.at]?.owner !== a.faction) return a.food ?? seasons(r, P.realm.rationReserve)
+    return stockOf(r, a.faction).grain >= turnRationPrice(r, a) ? Infinity : a.food ?? 0
+  }
+  if (turnRationPrice(r, a) <= 0) return Infinity
+  const here = [a, ...Object.values(r.armies).filter((x) => x.id !== a.id && x.faction === a.faction && x.march === null && x.at === a.at)]
+    .map((x) => ({ ...x })).sort((x, y) => (x.id < y.id ? -1 : 1))
+  let grain = town.localGrain ?? 0
+  for (let m = 0; ; m++) {
+    const then = { ...r, season: r.season + m } // 겨울 달은 더 먹는다
+    for (const x of here) {
+      const { add, paid } = rationBuy(then, x, grain, true)
+      grain -= paid
+      x.food = (x.food ?? 0) + add
+      if (x.food > 0) x.food--
+      else if (x.id === a.id) return m
+    }
+  }
+}
+
+function rationBuy(r: Realm, a: Army, grain: number, eat: boolean, to = Infinity): { add: number; paid: number } {
   const unit = turnRationPrice(r, a)
-  const target = homeFoodTarget(r) + Number(eat)
+  const target = Math.min(to, homeFoodTarget(r) + Number(eat))
   const add = Math.max(0, Math.min(target - (a.food ?? 0), unit > 0 ? Math.floor(grain / unit) : target))
   return { add, paid: add * unit }
 }
 
-/** 곡식을 산 곳간 또는 현지 창고로 남은 유상 군량만 돌려준다. */
-export function stockRations(r: Realm, a: Army, fill: boolean, eat = false, connected?: Set<string>): number {
+/** 곡식을 산 곳간 또는 현지 창고로 남은 유상 군량만 돌려준다. `to` 를 주면 그 달수까지만 채운다 */
+export function stockRations(r: Realm, a: Army, fill: boolean, eat = false, connected?: Set<string>, to?: number): number {
   if (a.march !== null || r.nodes[a.at]?.owner !== a.faction) return 0
   const local = isolatedGarrison(r, a, connected)
   const stock = stockOf(r, a.faction)
   const grain = local === undefined ? stock.grain : local.localGrain ?? 0
-  const { add, paid } = fill ? rationBuy(r, a, grain, eat) : { add: -(a.food ?? 0), paid: (a.food ?? 0) > 0 ? -(a.foodValue ?? 0) : 0 }
+  const { add, paid } = fill ? rationBuy(r, a, grain, eat, to) : { add: -(a.food ?? 0), paid: (a.food ?? 0) > 0 ? -(a.foodValue ?? 0) : 0 }
   a.food = (a.food ?? 0) + add
   a.foodValue = (a.foodValue ?? 0) + paid
   if (local === undefined) stock.grain -= paid
@@ -1664,6 +1693,25 @@ export function takeSpoils(r: Realm, winner: string, loser: string | null, node:
   to.grain += grain
   to.iron += iron
   lines.push({ kind: 'spoils', faction: winner, from: loser, node, how: 'take', grain, iron, ...(underdog ? { underdog: true as const } : {}) })
+}
+
+/** 다음 가을걷이까지 남은 턴 — 여름이 끝나는 턴에 거둔다 (stepEconomy). 바로 그 턴이면 0 */
+function toHarvest(r: Realm): number {
+  let t = seasonEndTurn(r)
+  while (seasonOf(r, t) !== 'summer') t += perSeason(r)
+  return t - r.season
+}
+
+/**
+ * 차지한 고을에 남는 곡식 — 한 해 거둔 것 가운데 다음 가을걷이까지 먹을 몫 (비평 12-27: 갓 빼앗은 고을은 사이 땅이 비어 거의 늘 도읍과 끊기고 그 고을 곳간도 비어서,
+ * 나라 곡식이 넉넉해도 한두 달 뒤부터 지키는 군사가 빠져나갔다). 도읍과 이어진 고을은 나라 곳간이 먹이니 두지 않고, 이미 더 있으면 줄이지 않는다.
+ * 나라 곳간으로 가는 전리품(takeSpoils)과는 따로다. 주인이 바뀐 **뒤에** 부른다 — 새 주인의 도읍에서 끊겼는지를 본다. 어느 나라나 같다.
+ */
+export function leaveTownGrain(r: Realm, node: string): void {
+  const n = r.nodes[node]
+  if (n === undefined || n.owner === null || supplyNetwork(r, n.owner).has(node)) return
+  const kept = Math.floor((nodeHarvest(r, node) * toHarvest(r) * P.realm.takenGrain) / seasons(r, 4))
+  if (kept > (n.localGrain ?? 0)) n.localGrain = kept
 }
 
 /**

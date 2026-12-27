@@ -7,13 +7,16 @@ import { callerOf } from '../../src/realm/caller.ts'
 import { graceOf } from '../../src/realm/grace.ts'
 import { isSeasonStart, perSeason } from '../../src/realm/calendar.ts'
 import { startRegion } from '../../src/realm/data/regions/index.ts'
+import { foodMonths } from '../../src/realm/economy.ts'
 import { ourFight, stopOf, type Stop } from '../../src/realm/nextstop.ts'
 import { partyEta, partyMoves, partyRoute, partiesOf, stepParties } from '../../src/realm/parties.ts'
 import { advance } from '../../src/realm/season.ts'
 import { ko } from '../../src/i18n/ko.ts'
 import { en } from '../../src/i18n/en.ts'
 import { threatsTo } from '../../src/realm/warn.ts'
+import { setLang } from '../../src/i18n/index.ts'
 import { visibleNodes } from '../../src/ui/realm/mapview.ts'
+import { skipNoteOf } from '../../src/ui/realm/skipto.ts'
 import { P } from '../../src/tune/params.ts'
 import type { Realm, ReportLine } from '../../src/realm/types.ts'
 
@@ -48,6 +51,60 @@ describe('다음 일까지 — 어느 달에 멈추나', () => {
       }
     }
     assert.ok(stops < months * 0.75, `넘어갈 달이 있어야 한다: ${stops}/${months}`)
+  })
+
+  // 비평 12-27: 군량이 0 이 된 달을 지나쳐, 마흔이 떠난 뒤에야 멈췄다
+  it('우리 군대의 군량이 떨어지는 달에 그 곳에서 멈춘다 — 사람이 떠나기 전에 · 우리 땅 밖, 끊긴 고을, 길 위', () => {
+    const cases: [string, (r: Realm) => string][] = [
+      ['우리 땅 밖', (r) => { const a = r.armies['a-jm-us2']!; a.at = Object.values(r.nodes).find((n) => n.owner === null && n.kind !== 'sodo')!.id; a.food = 3; return a.at }],
+      ['끊긴 고을', (r) => {
+        const a = r.armies['a-jm-us2']!, town = r.nodes['jm-eomri']!
+        for (const e of Object.values(r.edges)) if (e.a === town.id || e.b === town.id) delete r.edges[e.id]
+        a.at = town.id; a.food = 3; delete town.localGrain
+        return town.id
+      }],
+      ['길 위', (r) => {
+        const a = r.armies['a-jm-us2']!, e = Object.values(r.edges).find((x) => x.a === a.at || x.b === a.at)!
+        const to = e.a === a.at ? e.b : e.a
+        a.food = 3; a.march = { from: a.at, to, edge: e.id, left: 9, ambush: false }
+        return to
+      }],
+    ]
+    for (const [name, set] of cases) {
+      let r = startRegion('jumong', 21, 'goguryeo')
+      const where = set(r)
+      const id = 'a-jm-us2', men = r.armies[id]!.mix
+      const seen: (Stop | null)[] = []
+      let lines: readonly ReportLine[] = []
+      while (seen.length < 4) {
+        const x = advance(r, [])
+        lines = x.report.lines
+        // 카드 · 청 · 들어온 사람은 먼저 멈추는 다른 까닭이다 — 군량만 본다
+        for (const p of [r, x.next]) { p.card = null; p.asks = [] }
+        seen.push(stopOf(r, x.next, lines.filter((l) => l.kind === 'hungry'), 'goguryeo', () => false, 0))
+        r = x.next
+        const left = foodMonths(r, r.armies[id]!)
+        assert.equal(left, Math.max(0, 3 - seen.length), `${name} ${seen.length}달`)
+        if (left > 0) assert.notEqual(seen.at(-1)?.why, 'food', `${name}: 아직 ${left}달 남았다`)
+        else if (seen.length === 3) {
+          assert.deepEqual(seen.at(-1), { why: 'food', node: where }, name)
+          assert.ok(!lines.some((l) => l.kind === 'hungry' && l.army === id), `${name}: 떠난 사람이 없다`)
+          assert.deepEqual(r.armies[id]!.mix, men)
+        } else assert.equal(seen.at(-1)?.why, 'food', `${name}: 사람이 빠지는 달에도 멈춘다`)
+      }
+    }
+  })
+
+  it('멈춘 까닭이 곳을 말한다 — 두 말 모두', () => {
+    const r = startRegion('jumong', 21, 'goguryeo')
+    const stop: Stop = { why: 'food', node: 'jm-eomri' }
+    assert.match(skipNoteOf(r, 3, stop), /엄리.*군량이 떨어졌습니다/)
+    assert.match(skipNoteOf(r, 3, { why: 'food' }), /군량이 모자랍니다/)
+    try {
+      setLang('en')
+      assert.match(skipNoteOf(r, 3, stop), /near .+ is out of rations/)
+      assert.doesNotMatch(skipNoteOf(r, 3, stop), /[가-힣]/)
+    } finally { setLang('ko') }
   })
 })
 

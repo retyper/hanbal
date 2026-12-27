@@ -25,12 +25,13 @@ import { GOLDEN_N, POLICIES, goldenA, goldenB, RUNS, RUNS_MONTH } from './battle
 // 12-27 B 의 jumong 1: 새로 뽑은 군사가 그 고을에 머무는 가장 큰 군대에 드는 것(season.draftInto · 전에는 이름 차례로 첫 군대) 때문에 다시 구웠다 — 그 고르기를 옛것으로 돌리면 아홉 다 옛 값과 같다. 싸움 수와 나머지 여덟은 그대로
 // 12-27 낮 B·C 의 mahan 2 · jumong 1: 사건 카드가 판의 실제와 맞는 이·고을·나라에게만 오게 고쳤다(events.cardFits · 연정 값 두 번 치르던 것 · 마한과 싸우는 사이의 글 · 북과 뿔나팔을 가지러 갈 이).
 //   달마다 카드를 펴는 줄(season 의 stepCards)을 끄면 고치기 전후 아홉 다 같다. 싸움 수는 그대로
+// 12-27 B 의 mahan 2 만: 도읍과 끊긴 고을을 차지하면 그 고을에 곡식이 남는 것(takenGrain · economy.leaveTownGrain) 때문에 다시 구웠다 — 0 으로 돌리면 아홉 다 옛 값과 같다. 싸움 수는 그대로
 const GOLDEN: Record<string, string> = {
   'A auto': '459e7134 oc[draw:31,lose:56,rout:109,routed:38,win:66] ew[captured:69,draw:31,morale:69,retreat:3,share:116,withdraw:12]',
   'A good': '2b74986 oc[draw:23,lose:28,rout:179,routed:27,win:43] ew[captured:89,draw:23,morale:122,share:50,withdraw:16]',
   'A still': 'c6eeb3a1 oc[draw:41,lose:57,rout:97,routed:28,win:77] ew[captured:13,draw:41,morale:108,share:128,withdraw:10]',
   'B tutorial 1': '9e8a63b9 dfb1ee6 ours:2',
-  'B mahan 2': '8e2d89b3 bb72f7d3 ours:19',
+  'B mahan 2': 'f542c7b3 8eabcb80 ours:19',
   'B jumong 1': '3c6d5f4b 7793aa9c ours:7',
   'C tutorial 1': '925b975d f9876372 ours:2',
   'C mahan 2': 'ceb62078 586f1085 ours:3',

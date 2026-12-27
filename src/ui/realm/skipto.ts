@@ -27,7 +27,8 @@ export const skipHtml = (r: Realm): string =>
 /** 멈춘 까닭 한 줄 */
 export function skipNoteOf(r: Realm, months: number, s: Stop): string {
   const place = s.node !== undefined ? rn(r.nodes[s.node]?.name ?? '') : ''
-  return `${t('skip.months', { n: months })} · ${t(`skip.${s.why}${s.why === 'done' && place === '' ? 'Any' : ''}` as 'skip.end', { place })}`
+  const key = s.why === 'done' && place === '' ? 'doneAny' : s.why === 'food' && place !== '' ? 'foodAt' : s.why
+  return `${t('skip.months', { n: months })} · ${t(`skip.${key}` as 'skip.end', { place })}`
 }
 
 /** 넘어가는 달 팻말 — 화면 아무 데나 누르면 멈춘다 */

@@ -6,12 +6,12 @@
 import { P } from '../tune/params.ts'
 import { openAsks } from './diplomacy.ts'
 import { isSeasonStart, perSeason } from './calendar.ts'
-import { stockOf, upkeepOf } from './economy.ts'
+import { foodMonths, stockOf, supplyNetwork, upkeepOf } from './economy.ts'
 import { wanderersFor } from './heroes.ts'
 import { autoDraftOn } from './palace.ts'
 import { threatsTo } from './warn.ts'
 import { wonderRace, wonderWorkOf } from './wonders.ts'
-import type { Realm, ReportLine } from './types.ts'
+import type { Army, Realm, ReportLine } from './types.ts'
 
 /** 멈춘 까닭 — 앞에 있는 것이 먼저다. fight·tap 은 화면이 낸다 (다음 달에 우리 싸움이 난다 · 유저가 눌렀다) */
 export type StopWhy = 'end' | 'card' | 'ask' | 'hire' | 'fight' | 'threat' | 'war' | 'land' | 'village' | 'stuck' | 'captive' | 'food' | 'done' | 'arrive' | 'back' | 'draft' | 'news' | 'season' | 'tap'
@@ -31,6 +31,18 @@ const names = (r: Realm, l: ReportLine, me: string): boolean =>
 
 /** 곳간이 바닥나 간다 — 남은 곡식이 foodWarnTurns 달 먹을 것에 못 미친다 */
 const short = (r: Realm, me: string): boolean => stockOf(r, me).grain < (upkeepOf(r, me, true) / perSeason(r)) * P.realm.foodWarnTurns
+
+/**
+ * 먹을 것이 이 달에 떨어진 우리 군대 — 다음 달부터 사람이 빠진다. 0 이 된 달을 지나쳐 마흔이 떠난 뒤에야 멈췄다 (비평 12-27).
+ * 지난달에도 0 이던 군대는 이미 멈춰 알렸으니 다시 세지 않는다. 화면의 남은 달과 같은 셈 (economy.foodMonths)
+ */
+function ranDry(prev: Realm, next: Realm, me: string): Army | undefined {
+  const was = supplyNetwork(prev, me), now = supplyNetwork(next, me)
+  return Object.values(next.armies).find((a) => {
+    const before = prev.armies[a.id]
+    return a.faction === me && before?.faction === me && foodMonths(next, a, now) <= 0 && foodMonths(prev, before, was) > 0
+  })
+}
 
 /** 이 달에 멈출 까닭 — 없으면 null. `sees` 는 화면이 보이는 고을인가 (warn.threatsTo 와 같은 물음) · `months` 는 이번에 넘긴 달 수 (한 달 만에 철로 멈추지 않게) */
 export function stopOf(prev: Realm, next: Realm, lines: readonly ReportLine[], me: string, sees: (node: string) => boolean, months = Infinity): Stop | null {
@@ -53,7 +65,10 @@ export function stopOf(prev: Realm, next: Realm, lines: readonly ReportLine[], m
   const stuck = lines.find((l) => l.kind === 'partyWait' && l.faction === me)
   if (stuck !== undefined && stuck.kind === 'partyWait') return { why: 'stuck', node: stuck.to }
   if (Object.values(next.heroes).some((h) => (h.status === 'captive' && h.captor === me) !== (prev.heroes[h.id]?.status === 'captive' && prev.heroes[h.id]?.captor === me))) return { why: 'captive' }
-  if ((short(next, me) && !short(prev, me)) || lines.some((l) => (l.kind === 'hunger' && l.faction === me) || (l.kind === 'hungry' && prev.armies[l.army]?.faction === me))) return { why: 'food' }
+  const starved = lines.flatMap((l) => (l.kind === 'hungry' ? [next.armies[l.army] ?? prev.armies[l.army]] : [])).find((a) => a?.faction === me)
+  const dry = ranDry(prev, next, me) ?? starved
+  if (dry !== undefined) return { why: 'food', node: dry.march?.to ?? dry.at }
+  if ((short(next, me) && !short(prev, me)) || lines.some((l) => l.kind === 'hunger' && l.faction === me)) return { why: 'food' }
   const done = lines.find((l) => (l.kind === 'work' || l.kind === 'build' || l.kind === 'clearLot') && l.faction === me && l.done)
   if (done !== undefined && 'node' in done) return { why: 'done', node: done.node as string }
   if (lines.some((l) => (l.kind === 'palace' || l.kind === 'wonder') && l.faction === me && l.ev !== 'pour')) return { why: 'done' }

@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { startMahan } from '../../src/realm/data/regions/mahan.ts'
 import { startYeongnam } from '../../src/realm/data/regions/yeongnam.ts'
-import { goalReach } from '../../src/realm/goal.ts'
+import { goalAhead, goalReach } from '../../src/realm/goal.ts'
 import { relationOf } from '../../src/realm/diplomacy.ts'
 import { advance } from '../../src/realm/season.ts'
 import type { Army, Order, Realm } from '../../src/realm/types.ts'
@@ -159,6 +159,31 @@ describe('먼 곳으로 — 가는 사이 주인이 바뀐 갈 곳 (비평 12-26
     assert.equal(b.goalAim, undefined)
     assert.notEqual(b.at, to)
     assert.notEqual(b.march?.to, to)
+  })
+
+  // 비평 12-27: 군막이 「마리와 함께 압도」라 했는데, 마리의 갈 곳은 싸우지 않는 나라 땅이 돼 판정이 그 달에 세웠다
+  it('화면이 미리 보는 걸음(goalAhead)은 판정이 정말 내보낼 군대뿐이다 · 판은 그대로 둔다', () => {
+    const s = setup()
+    assert.ok(s !== null)
+    const { r, a, to, other } = s
+    const b = r.armies[a.id]!
+    b.goal = to
+    b.goalAim = null
+    const go = [{ army: a.id, edge: goalReach(r, r.player, a.at).get(to)!.edge }]
+    const real = (orders: Order[]): boolean => advance(r, orders).next.armies[a.id]!.march !== null || advance(r, orders).next.armies[a.id]!.at !== a.at
+    const before = JSON.stringify(r)
+    assert.deepEqual(goalAhead(r, []), go)
+    assert.ok(real([]))
+    const stop: Order[] = [{ kind: 'goal', army: a.id, node: null }]
+    assert.deepEqual(goalAhead(r, stop), [])
+    assert.ok(!real(stop))
+    const take = Object.fromEntries(Object.entries(b.mix).map(([k, n]) => [k, Math.floor(n / 2)]))
+    assert.deepEqual(goalAhead(r, [{ kind: 'split', army: a.id, id: 'x-part', take, hero: false }]), [], '이번 달 나눈 군대는 쉰다')
+    assert.equal(JSON.stringify(r), before)
+    r.nodes[to]!.owner = other
+    assert.deepEqual(goalAhead(r, []), [], '싸우지 않는 나라 땅이 됐다')
+    assert.equal(r.armies[a.id]!.goal, to, '미리 보기는 갈 곳을 지우지 않는다')
+    assert.ok(!real([]))
   })
 
   it('주인이 그대로면 멈추지 않는다', () => {

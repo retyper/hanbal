@@ -23,7 +23,7 @@ import { byeonhanMini } from '../../src/realm/data/regions/byeonhan-mini.ts'
 import { REGION_IDS, regionNations, startRegion } from '../../src/realm/data/regions/index.ts'
 import { approachMoves, movesOf, movesSeen, type Move as MarchMove } from '../../src/realm/estimate.ts'
 import { hasTrait } from '../../src/realm/heroes.ts'
-import { marchTurns, nodeStrength, otherEnd } from '../../src/realm/season.ts'
+import { marchTurns, nodeStrength, otherEnd, rationCost, rationFor, rationGrainOf, rationTurns, tripTurns } from '../../src/realm/season.ts'
 import { isMonsoon, seasonOf } from '../../src/realm/calendar.ts'
 import type { Army, Hero, Realm } from '../../src/realm/types.ts'
 import { P } from '../../src/tune/params.ts'
@@ -297,6 +297,73 @@ describe('전략 회의 — 사람다움과 작동 (모든 판)', () => {
     const from = Object.values(r.edges).filter((e) => e.id !== edge && otherEnd(e, to) !== null).map((e) => otherEnd(e, to)!).find((n) => n !== a.at && r.nodes[n]!.owner !== r.nodes[to]!.owner)!
     r.armies['a-us-b'] = { ...a, id: 'a-us-b', at: from, hero: null, mix: { ...a.mix }, march: null }
     assert.ok(scan().close > 0, '빠듯해지는 자리를 못 지났다')
+  })
+
+  it('무엇을 물을지는 회의 머리에 보인 판세로 — 함께 싸울 군대까지 더해 압도면 이 군대 혼자는 아니어도 묻지 않는다', () => {
+    const r = byeonhanMini(4)
+    const me = r.player
+    const a = Object.values(r.armies).find((x) => x.faction === me)!
+    const m0 = movesOf(r, me, a).find((x) => x.hostile)!
+    const foe = Object.values(r.armies).find((x) => x.faction !== me)!
+    for (const x of Object.values(r.armies)) if (x.faction !== me) x.at = 'nowhere'
+    for (const k of Object.keys(r.relations)) (r.relations[k] as { state: string }).state = 'war'
+    r.lessons = { [me]: { [foe.faction]: [{ s: r.season - 1, k: 's', at: a.at, n: 0, raid: 1 }] } }
+    see(r, m0.to, nodeStrength(r, a.at, me))
+    const m = movesOf(r, me, a).find((x) => x.edge.id === m0.edge.id)!
+    const ids = (openWin?: MarchMove['win']): string[] => councilAgendas(r, me, a, m, approachMoves(r, me, a, m), { ...CTX, ...(openWin !== undefined ? { openWin } : {}) }).map((x) => x.id)
+    assert.ok(!chipSure(m))
+    assert.ok(ids().includes('keep'), '혼자의 판세로는 묻는다')
+    assert.deepEqual(ids([0.93, 0.97]), [], '함께 가서 압도인데 물었다')
+    assert.ok(ids(null).includes('keep'), '모르면 묻는다')
+  })
+
+  // 비평 12-27: 우리 땅 밖에 선 군대에게 「군량을 더 · 4달치 · 곡식 17」을 팔았는데 골라도 아무것도 바뀌지 않았다
+  it('「군량을 더」는 정말 더 실릴 때만 묻고, 부르는 달수는 그 군대가 떠날 때 정말 지는 것이다', () => {
+    const ask = (set: (r: Realm) => void): { line: string; now: number; more: number } | null => {
+      const r = startRegion('jumong', 3, 'goguryeo')
+      const a = r.armies['a-jm-us']!
+      a.food = 1
+      set(r)
+      const m = movesOf(r, r.player, a).find((x) => x.to === 'jm-biryu-cap')! // 성을 두른 도읍
+      const trip = tripTurns(r, a, m.edge)
+      const rationNow = rationFor(r, a, undefined, trip)
+      // 나라 곳간 441 을 그대로 넘겨도 속지 않는다 — 화면이 값을 잘못 매겨도 실리지 않는 것은 팔지 않는다
+      const ags = councilAgendas(r, r.player, a, m, approachMoves(r, r.player, a, m), { ...CTX, rationNow, rationCost: (e) => rationCost(r, a, trip, e), grain: Math.max(441, rationGrainOf(r, a)), trip })
+      const v = ags.find((x) => x.id === 'ration')?.voices.find((x) => x.how === 'more')
+      return v === undefined ? null : { line: v.line, now: rationTurns(r, a, trip, rationNow), more: rationTurns(r, a, trip, v.opt.k === 'ration' ? v.opt.extra : 0) }
+    }
+    const home = ask(() => {})
+    assert.ok(home !== null && home.more > home.now)
+    assert.ok(home.line.includes(`${home.now}달`) && home.line.includes(`${home.more}달`), home.line)
+    // 곳간이 빠듯하면 그대로 두는 쪽은 든 것뿐이다 — 전에는 7달치라고 했다
+    const tight = ask((r) => { r.stock[r.player]!.grain = 25 })
+    assert.ok(tight !== null)
+    assert.equal(tight.now, 1)
+    assert.ok(tight.line.includes('1달'), tight.line)
+    assert.equal(ask((r) => { r.nodes['jm-jolbon-cap']!.owner = null }), null, '우리 땅 밖')
+    assert.equal(ask((r) => { r.armies['a-jm-us']!.food = 30 }), null, '이미 더 많이 지고 있다')
+  })
+
+  // 비평 12-27: 0달치를 지고 한 달 길을 떠나 굶을 군대에게 장수가 「0달치면 남사옵니다. 남는 곡식은 곳간에 두시지요」라 했다
+  it('지금 군량이면 된다는 장수의 말은 닿고도 남을 때만 — 모자라면 군주의 뜻으로만 둔다', () => {
+    const seen = { enough: 0, short: 0 }
+    for (const food of [0, 1, 2, 3, 6]) for (const grain of [25, 60, 100, 150, 600]) {
+      const r = startRegion('jumong', 3, 'goguryeo')
+      const a = r.armies['a-jm-us']!
+      a.food = food
+      r.stock[r.player]!.grain = grain
+      for (const m of movesOf(r, r.player, a).filter((x) => x.hostile)) for (const far of [0, 2]) {
+        const trip = tripTurns(r, a, m.edge) + far // 먼 길도 — 세 달 길에 세 달치면 닿자마자 바닥이다
+        const rationNow = rationFor(r, a, undefined, trip)
+        const ags = councilAgendas(r, r.player, a, m, approachMoves(r, r.player, a, m), { ...CTX, rationNow, rationCost: (e) => rationCost(r, a, trip, e), grain, trip })
+        const same = ags.find((x) => x.id === 'ration')?.voices.find((x) => x.how === 'same')
+        if (same === undefined) continue
+        const have = rationTurns(r, a, trip, rationNow)
+        if (have <= trip) { seen.short++; assert.equal(same.hero, null, `길 ${trip}달에 ${have}달치: ${same.line}`) }
+        else if (same.hero !== null) seen.enough++
+      }
+    }
+    assert.ok(seen.enough > 0 && seen.short > 0, JSON.stringify(seen))
   })
 
   it('호전적인 나라가 곁에 큰 군사를 두면 「기다릴까」', () => {

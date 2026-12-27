@@ -35,7 +35,7 @@ import {
 import {
   addGood, applyArm, applyBuild, applyGuard, applyWork, applyClearLot, stepWorks, stepClears, draftIronCost, foundCost, draftLimit, draftNeeds, draftPay, upkeepOf, militiaMen, onTake, resolveRites, settleCost, settleLimit, stepBuilds, stepEconomy,
   applyCall, applyRush, applyTax, freeSite, haulAt, stepSites, migrateHouses, placeHouses, setMigrateAuto, spentThisSeason, stepInbound, stepMigration, stockOf, isolatedGarrison, supplyNetwork, stockRations,
-  baggageSpoils, takeSpoils, catapultCrew,
+  baggageSpoils, takeSpoils, leaveTownGrain, catapultCrew,
 } from './economy.ts'
 import { hasCustom, noteCustom, noteOnce } from './data/customs.ts'
 import { asksFirst, concealBonus, passExtra, rescueCapital, riseState, siegeFort, stepCustoms } from './hooks.ts'
@@ -278,6 +278,13 @@ export function marchCut(r: Realm, a: Army, ed?: REdge): number {
   return relicSum(heroOf(r, a), 'march') + horse
 }
 
+/** 떠나서 닿기까지의 턴 — 길에 고갯목 풍습(hooks.passExtra) · 산기슭 · 눈과 물에 막힌 길의 덤을 얹고 빨라진 걸음(marchCut)을 뺀다. 떠날 때의 판정과 화면이 이 셈 하나를 읽는다 */
+export function tripTurns(r: Realm, a: Army, ed: REdge, approach: Approach = 'road'): number {
+  const R = P.realm
+  const slow = (approach === 'ridge' ? R.apRidgeExtra : 0) + (blockedWhy(ed, r) !== null ? R.hardExtra : 0)
+  return Math.max(1, marchTurns(r, ed) + passExtra(r, a.faction, ed.kind) + slow - marchCut(r, a, ed))
+}
+
 /** 진묘수 — 이 나라(faction)가 그 고을에 쳐들어가면 싸움 없이 돌려보낼 고을지기 (남은 횟수가 있을 때 · relics.ts) */
 function wardOf(r: Realm, node: string, faction: string): Hero | null {
   const owner = r.nodes[node]?.owner ?? null
@@ -287,7 +294,7 @@ function wardOf(r: Realm, node: string, faction: string): Hero | null {
 }
 
 /** 여러 군대를 한 판정 입력으로 — 병력과 병종마다 무장은 더하고, 지휘는 가장 센 장수의 것 */
-function mergeForces(r: Realm, armies: readonly Army[]): Force {
+export function mergeForces(r: Realm, armies: readonly Army[]): Force {
   const mix: Partial<Record<UnitKind, number>> = {}
   const kit: Kit = {}
   let biggest: Army | null = null
@@ -697,6 +704,17 @@ export function planned(realm: Realm, orders0: readonly Order[]): Realm {
 }
 
 /**
+ * 일부만 떼어 보낼 때 — 이번 달 그 군대에 건 「군량 채우기·비우기」(`orders` 가운데)를 나누기 앞에 세워, 두 무리가 화면이 보인 달수(`months`)를 똑같이 진다.
+ * 나눈 뒤에 치르니 남는 무리만 채워져, 군막이 3달치라던 군대가 빈손으로 떠나 굶었다 (비평 12-27).
+ * 앞의 것도 제자리의 것도 그 달수까지만 — 다 찰 때까지 채우면 빠듯한 달엔 함께 건 징병의 곡식까지 먹어 징병이 말없이 빠진다. [먼저 치를 명령, 고친 `orders`]
+ */
+export function splitFed(split: Extract<Order, { kind: 'split' }>, orders: readonly Order[], months: number): [Order[], Order[]] {
+  const mine = (o: Order): boolean => o.kind === 'rationStock' && o.army === split.army
+  const rest = orders.map((o): Order => (mine(o) ? { ...o, to: months } as Order : o))
+  return [[...rest.filter(mine), split], rest]
+}
+
+/**
  * 먼저 해 본 판에 명령을 더 얹는다 — **planned() 가 돌려준 제 사본에만** 쓴다 (제자리에서 바꾼다).
  * AI 가 징병→개척→제사→경계를 차례로 정하며 판을 네 번 통째로 베끼던 것을 한 번으로 줄인다.
  * 나누기·모으기·장수 명령이 없는 명령(징병·개척·제사·경계)은 한꺼번에 얹은 것과 결과가 같다 (판 지문으로 확인).
@@ -892,7 +910,7 @@ function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]
   for (const o of orders) {
     if (o.kind === 'split') splitArmy(r, o, lines)
     else if (o.kind === 'merge') { if (!mergeArmy(r, o, lines)) later.push(o) }
-    else if (o.kind === 'rationStock') { const a = r.armies[o.army]; if (a !== undefined && a.faction === r.player) stockRations(r, a, o.fill) }
+    else if (o.kind === 'rationStock') { const a = r.armies[o.army]; if (a !== undefined && a.faction === r.player) stockRations(r, a, o.fill, false, undefined, o.to) }
     else if (o.kind === 'draft') draftArmy(r, o, orders, lines)
     else if (o.kind === 'disband') disbandArmy(r, o, lines)
     else if (o.kind === 'turnBack') turnBack(r, o, lines)
@@ -976,19 +994,15 @@ function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[], af
     // 옛 명령 · AI 의 기습 — 강 있는 길이면 여울로 건넌다 (갈대에 더 숨는다)
     const want = o.approach ?? (o.ambush ? (opts.includes('ford') ? 'ford' : 'night') : 'road')
     const approach: Approach = opts.includes(want) ? want : o.ambush && opts.includes('night') ? 'night' : 'road'
-    // 고갯목(땅) — 그 나라 군대는 고갯길이 한 계절 더 (hooks.passExtra)
-    let left = marchTurns(r, ed) + passExtra(r, a.faction, ed.kind)
-    if (approach === 'ridge') left += P.realm.apRidgeExtra
     // 계절에 막힌 길 (형: "불가능하게 만들지 말고 패널티") — 더 걸리고, 얼거나 떠내려가 사람을 잃는다
     const why = blockedWhy(ed, r)
     if (why !== null) {
       const before = headcount(forceOf(r, a))
       scaleMix(a, 1 - (why === 'winterPass' ? P.realm.hardFrostLoss : P.realm.hardFloodLoss))
       a.morale = Math.max(P.realm.moraleFloor, a.morale - P.realm.hardMorale)
-      left += P.realm.hardExtra
       lines.push({ kind: 'blocked', army: a.id, edge: ed.id, why, lost: Math.max(0, before - headcount(forceOf(r, a))) })
     }
-    left = Math.max(1, left - marchCut(r, a, ed)) // 수레바퀴모양 토기 (relics.ts) · 말 탄 군대
+    const left = tripTurns(r, a, ed, approach)
     // 군량 — 길 계절에 더해 몇 계절치를 챙기나. 더 챙길수록 곡식이 들고, 0 이면 닿자마자 바닥이다
     const extra = rationFor(r, a, o.ration, left)
     const local = isolatedGarrison(r, a)
@@ -1056,11 +1070,11 @@ export function rationExtra(want: Ration | undefined): number | undefined {
  * 실제로 챙길 계절 수 (길 계절에 더해).
  *  - 옛 'full': 기본만큼 — 곡식이 모자라면 0 (옛 규칙 그대로, 옛 판 다시 돌리기가 같게)
  *  - 수: 그 수까지 곡식이 대는 만큼
- *  - 고르지 않았으면(AI): 곡식이 군량 값의 aiRationRich 배 넘게 있어야 기본만큼 (나라 살림이 마르지 않게)
+ *  - 고르지 않았으면(AI · 군량을 건드리지 않은 유저): 곡식이 군량 값의 aiRationRich 배 넘게 있어야 기본만큼 (나라 살림이 마르지 않게)
+ * `grain` — 이 군대가 쓸 곡식. 화면은 이번 달 다른 데 쓰기로 한 몫을 뺀 것을 준다
  */
-export function rationFor(r: Realm, a: Army, want: Ration | undefined, left: number): number {
+export function rationFor(r: Realm, a: Army, want: Ration | undefined, left: number, grain = rationGrainOf(r, a)): number {
   const R = P.realm
-  const grain = rationGrainOf(r, a)
   if (want === undefined) return grain >= rationCost(r, a, left) * R.aiRationRich ? R.rationReserve : 0
   if (want === 'full') return grain >= rationCost(r, a, left) ? R.rationReserve : 0
   let n = rationExtra(want)!
@@ -1079,6 +1093,16 @@ export function rationGrainOf(r: Realm, a: Army): number {
   const local = isolatedGarrison(r, a)
   if (local !== undefined) return local.localGrain ?? 0
   return r.nodes[a.at]?.owner === a.faction ? stockOf(r, a.faction).grain : 0
+}
+
+/**
+ * 군량을 못 싣는 까닭 — 화면이 고르게 하기 전에 먼저 묻는다 (비평 12-27: 우리 땅 밖에서도 「군량을 더」를 팔고, 끊긴 고을에선 곳간 탓을 했다). 실을 수 있으면 null.
+ * away 우리 고을이 아니다 · cut 도읍과 끊긴 고을이라 그 고을 곡식뿐인데 모자란다 · short 나라 곳간이 모자란다. `need` 는 한 몫의 값 · `grain` 은 이 군대가 쓸 곡식(rationGrainOf)
+ */
+export function rationStop(r: Realm, a: Army, need: number, grain = rationGrainOf(r, a)): 'away' | 'cut' | 'short' | null {
+  if (a.march !== null || r.nodes[a.at]?.owner !== a.faction) return 'away'
+  if (grain >= need) return null
+  return isolatedGarrison(r, a) !== undefined ? 'cut' : 'short'
 }
 
 /** 절벽 타기가 될 확률 — 적을수록 · 무예 높을수록 · 산사람이면 */
@@ -1632,8 +1656,8 @@ function takeYielded(r: Realm, res: FightResult, win: 'a' | 'd' | null, winner: 
   return { side: win, n, join: given, hh }
 }
 
-/** 둘째 물결이 닿는 달 수 — 옛 판은 0 (같은 계절에 닿은 것만 · 예전 그대로) */
-function reliefReachOf(r: Realm): number {
+/** 둘째 물결이 닿는 달 수 — 옛 판은 0 (같은 계절에 닿은 것만 · 예전 그대로) · 화면이 함께 싸울 군대를 고를 때도 이 수 (estimate.fightGroups) */
+export function reliefReachOf(r: Realm): number {
   return monthly(r) ? Math.max(0, Math.round(P.realm.reliefReach)) : 0
 }
 
@@ -1891,6 +1915,7 @@ function fight(
       onTake(r, node.id)
       freeAtCapital(r, node.id, node.owner, a.faction, lines)
       node.owner = a.faction
+      leaveTownGrain(r, node.id) // 도읍과 끊긴 고을이면 지킬 군사가 먹을 곡식이 남는다
       ruinName(r, node)
       node.takenAt = r.season
       lines.push({ kind: 'take', faction: a.faction, node: node.id })
@@ -1983,6 +2008,7 @@ function walkIn(r: Realm, live: readonly Army[], node: RNode, lines: ReportLine[
     if (node.owner !== null) onTake(r, node.id)
     freeAtCapital(r, node.id, node.owner, lead.faction, lines)
     node.owner = lead.faction
+    leaveTownGrain(r, node.id)
     ruinName(r, node)
     node.takenAt = r.season
     lines.push({ kind: 'take', faction: lead.faction, node: node.id })
