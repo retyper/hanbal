@@ -459,6 +459,7 @@ const END_HERO: Readonly<Record<string, string>> = {
 const END_STILL_POSITION: Readonly<Record<string, string>> = {
   seorabeol: '0%',
   jumong: '14%',
+  daemusin: '0%',
 }
 
 /**
