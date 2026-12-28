@@ -213,6 +213,30 @@ describe('개척단 갈 곳(goal) — 도읍에 맞닿지 않은 빈땅 (형 11-
 })
 
 describe('개척단 갈 곳 — 길이 잠깐 막히면 기다린다 (리뷰 11-01)', () => {
+  it('채비 중 다른 나라가 목적지를 차지하면 이유를 한 번 알리고 다시 보낼 수 있다', () => {
+    const r = rich(startRegion('jumong', 11, 'goguryeo'))
+    const home = r.factions[r.player]!.capital
+    const goal = 'jm-gaema'
+    const made = advance(r, [{ kind: 'party', faction: r.player, node: home, goal }]).next
+    const party = partiesOf(made, r.player)[0]!
+    assert.equal(party.goal, goal)
+    made.nodes[goal]!.owner = 'haengin'
+    made.nodes[goal]!.hh = 41
+    made.season = party.readyAt!
+    const { next, report } = advance(made, [])
+    const stopped = next.parties![party.id]!
+    assert.equal(stopped.goal, undefined)
+    assert.equal(stopped.at, home)
+    assert.equal(stopped.hh, party.hh)
+    const line = report.lines.find((l) => l.kind === 'partyWait' && l.party === party.id)
+    assert.equal(line?.why, 'goalLost')
+    assert.ok(line)
+    assert.match(reportText(made, next, line, r.player) ?? '', /새로 갈 곳/)
+    assert.match(reportEnAll(made, next, line, r.player) ?? '', /new destination/)
+    assert.ok(joinable(next, stopped))
+    assert.ok(!advance(next, []).report.lines.some((l) => l.kind === 'partyWait' && l.party === party.id))
+  })
+
   it('지나갈 우리 마을에 적 군대가 머물면 목표를 쥔 채 서 있다가, 비키면 다시 간다', () => {
     const r = rich(startRegion('yeongnam', 7, 'golbeol'))
     const me = r.player

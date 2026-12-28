@@ -1998,7 +1998,7 @@ export const ko = {
   'party.snowed': '{to|으로/로} 가는 고개가 눈에 막혔습니다',
   'party.flooded': '{to|으로/로} 가는 나루가 장마에 막혔습니다',
   'party.next': '{to|으로/로} 다음 {turn} 떠납니다',
-  'party.pick': '보낼 곳을 선택한다',
+  'party.pick': '정해 둔 목적지가 없습니다. 지도에서 갈 곳을 선택하세요.',
   'party.noWay': '지금 갈 수 있는 길이 없다',
   'party.settle': '여기 자리 잡기',
   'party.unform': '꾸리기 거두기',

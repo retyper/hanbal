@@ -98,7 +98,7 @@ export function partyRoute(r: Realm, faction: string, from: string, goal: string
 }
 
 /** 갈 곳이 있는 개척단이 왜 못 떠나나 — 철에 막힌 길만 열리면 갈 수 있으면 그 철의 까닭 · 갈 곳에 남의 군대가 머물면 foe · 나머지는 cut (길이 끊겼거나 가는 길에 군대가 섰다) */
-function stuckWhy(r: Realm, p: Party, goal: string): Extract<ReportLine, { kind: 'partyWait' }>['why'] {
+function stuckWhy(r: Realm, p: Party, goal: string): NonNullable<Party['stuck']> {
   const shut = Object.values(r.edges).map((ed) => blockedWhy(ed, r)).find((w) => w !== null) ?? null // 고개는 겨울 · 나루는 장마 — 한 달에 막히는 까닭은 하나다
   if (shut !== null && partyRoute(r, p.faction, p.at, goal, true) !== null) return shut
   return hostileHere(r, p.faction, goal) ? 'foe' : 'cut'
@@ -112,7 +112,12 @@ function stuckWhy(r: Realm, p: Party, goal: string): Extract<ReportLine, { kind:
  */
 function goOn(r: Realm, p: Party, lines: ReportLine[]): void {
   if (p.goal === undefined || p.march !== null) return
-  if (!foundable(r, p.faction, p.goal)) { delete p.goal; return }
+  if (!foundable(r, p.faction, p.goal)) {
+    lines.push({ kind: 'partyWait', faction: p.faction, party: p.id, from: p.at, to: p.goal, why: 'goalLost', n: p.hh })
+    delete p.goal
+    delete p.stuck
+    return
+  }
   const route = partyRoute(r, p.faction, p.at, p.goal)
   const why = route === null ? stuckWhy(r, p, p.goal) : undefined
   if (why !== undefined && why !== p.stuck) {

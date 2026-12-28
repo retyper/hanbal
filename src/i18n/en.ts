@@ -1982,7 +1982,7 @@ export const en: Partial<Record<Key, string>> = {
   'party.snowed': 'Snow has closed the pass to {to}',
   'party.flooded': 'The rains have closed the ford to {to}',
   'party.next': 'Leaves for {to} next {turn}',
-  'party.pick': 'Pick where to send them',
+  'party.pick': 'No destination set. Choose where to send them on the map.',
   'party.noWay': 'No road open right now',
   'party.settle': 'Settle here',
   'party.unform': 'Cancel forming',

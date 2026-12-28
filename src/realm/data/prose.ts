@@ -541,6 +541,13 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
     case 'partyWait': {
       if (line.faction !== viewer) return null
       const who = `개척단 ${homesN(line.n)}가구가`, to = josa(node(line.to), '으로', '로')
+      if (line.why === 'goalLost') {
+        const owner = after.nodes[line.to]?.owner
+        const cause = owner != null && owner !== viewer
+          ? `${josa(fname(owner), '이', '가')} ${josa(node(line.to), '을', '를')} 먼저 차지했다.`
+          : `${node(line.to)}에 더는 마을을 세울 수 없다.`
+        return `${cause} ${who} 새로 갈 곳을 기다린다.`
+      }
       return line.why === 'winterPass' ? `눈이 고개를 막아 ${who} ${to} 떠나지 못했다. 봄에 길이 열리면 떠난다.`
         : line.why === 'summerFord' ? `장마로 나루를 건널 수 없어 ${who} ${to} 떠나지 못했다. 장마가 그치면 떠난다.`
           : line.why === 'foe' ? `${node(line.to)}에 다른 나라 군대가 머물러 ${who} 떠나지 못했다. 군대가 비키면 떠난다.`

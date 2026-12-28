@@ -182,6 +182,13 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'partyWait': {
       if (line.faction !== viewer) return null
       const who = `${homesN(line.n)} households of settlers`
+      if (line.why === 'goalLost') {
+        const owner = after.nodes[line.to]?.owner
+        const cause = owner != null && owner !== viewer
+          ? `${F(owner)} claimed ${N(line.to)} first.`
+          : `A village can no longer be founded at ${N(line.to)}.`
+        return `${cause} Our ${who} await a new destination.`
+      }
       return line.why === 'winterPass' ? `Snow has closed the pass, so ${who} cannot leave for ${N(line.to)}. They will set out when it opens in spring.`
         : line.why === 'summerFord' ? `Summer rains have closed the ford, so ${who} cannot leave for ${N(line.to)}. They will set out when the rains end.`
           : line.why === 'foe' ? `Another nation's army is staying at ${N(line.to)}, so ${who} cannot leave. They will set out once it moves.`
