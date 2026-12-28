@@ -19,7 +19,8 @@ const expectedProfile = distDir === 'dist-demo' ? 'samhan-desktop-demo' : 'samha
 
 function run(phase) {
   return new Promise((resolve) => {
-    let cmd, args
+    let cmd
+    const args = ['--mute-audio']
     const env = { ...process.env, SAMHAN_OUT: outDir }
     if (userData === null) delete env.SAMHAN_USER_DATA
     else env.SAMHAN_USER_DATA = userData
@@ -27,10 +28,9 @@ function run(phase) {
       const executable = readdirSync(packedDir).find((n) => n.endsWith('.exe') && !/^(elevate|crashpad)/i.test(n))
       if (!executable) throw new Error('검수용 실행 파일 없음: ' + packedDir)
       cmd = join(packedDir, executable)
-      args = []
       env.SAMHAN_VERIFY_PHASE = phase
     }
-    else { cmd = createRequire(import.meta.url)('electron'); args = [join(here, 'verify-main.cjs'), phase] }
+    else { cmd = createRequire(import.meta.url)('electron'); args.push(join(here, 'verify-main.cjs'), phase) }
     const t0 = Date.now()
     const p = spawn(cmd, args, { cwd: here, env })
     let out = ''
