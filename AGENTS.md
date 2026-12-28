@@ -3,7 +3,7 @@
 ## ★★ 지금 일하는 자리 (2026-12-28~)
 - **작업 폴더 `D:\에셋창고\tmp\wt-1221` · 가지 `wip/1224-launch-audit`.** 배포되는 가지는 `master`. `D:\flutter\arrow_game_one` 은 옛 가지에 멈춰 있으니 거기서 고치지 않는다(git 기록은 그 폴더의 `.git` 을 같이 쓴다).
 - **이번 주 실행은 Codex 가 한다** (형 12-27). 시작할 때 [HANDOFF.md](HANDOFF.md) 맨 위 절 → [넘김 문서](docs/realm/production/HANDOFF-CLAUDE-TO-CODEX-20261227.md) 차례로 읽는다. HANDOFF 의 나머지 절은 지난 기록이다.
-- [CLAUDE.md](CLAUDE.md) 를 읽을 때 세 가지는 옛말이다: 드라이브 문자 F · E 이야기는 12-16 하루뿐이고 지금은 다시 D 다 · 배포 주소는 realm.html · 시험 포트는 5174(5173 은 형 것).
+- 드라이브는 D 다(F 는 없다) · 배포 주소는 `/hanbal/realm.html` · 시험 포트는 5174(5173 은 형 것). [CLAUDE.md](CLAUDE.md) 도 12-28 에 이대로 고쳤다.
 - 답은 한글로. 유료 API 는 쓰지 않는다. `rm -rf` · 강제 푸시 · `git reset --hard` 도 쓰지 않는다. 형에게 줄 주소는 https://retyper.github.io/hanbal/realm.html
 
 ## (끝난 규칙 · 12-16 에 C 를 새 SSD 로 바꿨다. 아래는 기록) C 드라이브 SSD 고장 중 — 모든 AI 는 C 를 건드리지 않는다 (형 11-30 「C는 앞으로 어떤 ai건 주의해서 망가진곳 안건드리게 명시해놔 · 아직 SSD살 돈이 없어」)

@@ -16,7 +16,7 @@
 - `D:\flutter\arrow_game_one` 은 **옛 가지**(`wip/1210-cursor-map`)에 멈춰 있다. 추적 안 하는 그림 파일이 천 개 넘게 있으니 가지를 바꾸거나 치우지 않는다. 거기서 일하지 않는다.
 - 작업 폴더는 git worktree 라서 기록이 `D:\flutter\arrow_game_one\.git` 에 있다. 샌드박스가 커밋을 막으면 그 폴더에도 쓰기를 허락해야 한다.
 - 명령줄(`codex exec -s read-only`)로 띄우니 윈도우 권한 창을 부르다가 취소되어(오류 1223) 파일을 하나도 못 읽었다. 앱에서도 처음에 권한 창이 뜨면 형이 「예」를 눌러야 한다. 파일이 안 읽히면 다른 길로 돌아가지 말고 형에게 그 창을 말한다.
-- `CLAUDE.md` 를 읽을 때 세 가지는 옛말이다. 드라이브가 F · E 로 바뀌었다는 줄은 12-16 하루 이야기고 **지금은 다시 D** 다(F 는 없다). 배포 주소는 `/hanbal/realm.html`, 시험 포트는 5174 가 맞다.
+- `CLAUDE.md` 의 옛말 세 가지는 12-28 에 고쳤다(형 「어해」). 드라이브는 **D** 다(F 는 없다). 배포 주소는 `/hanbal/realm.html`, 시험 포트는 5174 다.
 - `node_modules` 는 `D:\flutter\arrow_game_one\node_modules` 로 가는 링크다. 여기서 패키지를 깔면 그 폴더가 바뀐다. 링크도 그 폴더도 지우지 않는다.
 - `tools/out/` 은 git 에 없지만 버릴 것이 아니다. 그림 주문 큐(`act8`) · 검수 도구 · 체험판 묶는 스크립트 · 시험 기록이 거기 있다. 통째로 치우지 않는다.
 - 시작하면 먼저: `git fetch origin` → `git status --short` → `git rev-list --left-right --count origin/master...HEAD`.
