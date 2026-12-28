@@ -409,8 +409,21 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
     let ready = false // 카드가 다 놓이기 전의 누름은 받지 않는다 — 결과를 빨리 넘기던 누름이 보지도 않은 카드를 골랐다 (12-27)
     const deal = (): void => {
       el.classList.add('btl-dealt')
-      for (const v of el.querySelectorAll<HTMLVideoElement>('.btl-face video')) awvFree(v)
-      if (T.rank !== null) el.querySelector('.btl-hd')!.insertAdjacentHTML('beforeend', `<span class="btl-mini"><img src="${host.art}ui/badge/won-${MEDAL[T.rank]}.png" alt=""><b>${T.rank}</b><i>${esc(T.praise ?? tr('bt.rank'))}${T.why !== undefined ? `<u>${tr('bt.whyAsk', { rank: T.rank })} ›</u>` : ''}</i></span>`)
+      const heading = el.querySelector<HTMLElement>('.btl-hd')!
+      const portrait = el.querySelector<HTMLElement>('.btl-face')
+      const video = portrait?.querySelector('video')
+      if (video) awvFree(video)
+      if (T.great && face !== null && portrait !== null) {
+        if (video) {
+          const still = new Image()
+          still.src = face.still
+          still.alt = ''
+          portrait.replaceChildren(still)
+          portrait.classList.remove('vid')
+        }
+        heading.firstElementChild!.after(portrait)
+      }
+      if (T.rank !== null) heading.insertAdjacentHTML('beforeend', `<span class="btl-mini"><img src="${host.art}ui/badge/won-${MEDAL[T.rank]}.png" alt=""><b>${T.rank}</b><i>${esc(T.praise ?? tr('bt.rank'))}${T.why !== undefined ? `<u>${tr('bt.whyAsk', { rank: T.rank })} ›</u>` : ''}</i></span>`)
       stage.insertAdjacentHTML('afterend', `<div class="btl-after"><b class="btl-q">${esc(tr('bt.after', { place: T.place }))}</b><div class="btl-picks">${picks.map(pickHtml).join('')}</div></div>`)
       el.querySelector<HTMLElement>('.btl-bank')!.hidden = false
       bank('grain').querySelector('b')!.textContent = num(G[1])
@@ -507,7 +520,7 @@ export const TALLY_CSS = `
 /* 액자 구멍(900×472 그림의 가로 92~809 · 세로 90~378)에 꼭 맞게 그 싸움의 장면을 어둡게: 작게 잡아 그림 둘레에 검은 띠가 남았다 (12-26) */
 .ap .btly .btl-stage-body { position: absolute; inset: 19.4% 10.3% 20% 10.4%; display: grid; place-items: center; container-type: size; overflow: hidden; background: linear-gradient(#0b0906a6, #0b0906a6), var(--sc) center 35% / cover no-repeat, #0b0906; }
 .ap .btly:not(.lose)::before { content: ''; position: absolute; inset: 0; background: url(__ART__ui/kit/burst.jpg) center / cover no-repeat; opacity: .42; pointer-events: none; } /* screen 섞기를 뺐다 — 바탕이 거의 검정(#06080b)이라 그냥 얹어도 빛 차이가 화소 값 5/255 아래다 (보통·저사양 단계는 원래 섞기 없이 그렸다) */
-.ap .btly .btl-hd img { height: clamp(44px, 17dvh, 156px); width: auto; margin: 0; }
+.ap .btly .btl-hd > img { height: clamp(44px, 17dvh, 156px); width: auto; margin: 0; }
 .ap .btly .btl-now { display: grid; justify-items: center; gap: 2px; max-width: 96cqw; text-align: center; animation: btl-in var(--btl-in, .24s) cubic-bezier(.2,1.5,.4,1) both; }
 .ap .btly .btl-now > img { width: min(42cqh, 25cqw); aspect-ratio: 1; object-fit: contain; }
 .ap .btly .btl-now span { font-size: clamp(11px, min(13cqh, 6cqw), 32px); line-height: 1.15; color: #e6d6b4; letter-spacing: .08em; }
@@ -545,7 +558,7 @@ export const TALLY_CSS = `
 .ap .btly.lose .btl-face > img { filter: grayscale(.7) brightness(.7); }
 .ap .btly.lose .btl-face.vid::after { content: ''; position: absolute; inset: 0; background: #2e3238; opacity: .55; pointer-events: none; } /* 도는 영상에는 filter 를 걸지 않는다 (매 장 다시 거른다) — 어두운 잿빛 덮개 한 겹으로 같은 느낌 */
 .ap .btly .btl-list { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 0; }
-.ap .btly .btl-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; height: clamp(28px, 9.2dvh, 76px); padding: 0 5% 0 3%; border-image: url(__ART__ui/bar.png) 10 fill / clamp(6px, 1.35dvh, 10px) stretch; animation: btl-row .22s ease-out both; }
+.ap .btly .btl-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; height: clamp(28px, 9.2dvh, 76px); padding: 0 5% 0 3%; background: #1d1814 url(__ART__ui/bar.png) center / auto 100% repeat-x; animation: btl-row .22s ease-out both; }
 .ap .btly .btl-list:has(> .btl-row:nth-child(9)) { gap: 2px; } .ap .btly .btl-list:has(> .btl-row:nth-child(9)) .btl-row { height: clamp(24px, 7.7dvh, 66px); } .ap .btly .btl-list:has(> .btl-row:nth-child(9)) .btl-row.tx b { font-size: clamp(11px, 3dvh, 25px); }
 .ap .btly .btl-row img { width: clamp(20px, 7dvh, 58px); height: clamp(20px, 7dvh, 58px); object-fit: contain; }
 .ap .btly .btl-row span { font-size: clamp(12px, 3.6dvh, 28px); color: #e6d6b4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -562,7 +575,8 @@ export const TALLY_CSS = `
 .ap .btly .btl-go[hidden] { display: block; visibility: hidden; animation: none; }
 .ap .btly .btl-coin { position: fixed; left: -18px; top: -18px; width: 36px; height: 36px; object-fit: contain; pointer-events: none; z-index: 2; }
 /* 차지한 고을을 어떻게 할지 — 장수와 액자가 있던 자리에 그림 카드 셋 · 등급은 머리로 올라간다 */
-.ap .btly.btl-dealt .btl-stage, .ap .btly.btl-dealt .btl-face { display: none; }
+.ap .btly.btl-dealt .btl-stage, .ap .btly.btl-dealt .btl-in > .btl-face { display: none; }
+.ap .btly .btl-hd > .btl-face { flex: none; box-sizing: border-box; width: clamp(44px, 14dvh, 104px); aspect-ratio: 1; background: #181710; }
 .ap .btly .btl-after { grid-column: 1; grid-row: 2; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.2dvh; }
 .ap .btly.btl-lead .btl-after { grid-column: 1 / 3; }
 .ap .btly .btl-q { text-align: center; font: 400 clamp(14px, 4.4dvh, 32px) / 1.15 var(--serif); color: #fff3cf; text-shadow: 0 2px 4px #000; word-break: keep-all; animation: btl-row .3s ease-out both; }
