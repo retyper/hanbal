@@ -164,7 +164,7 @@ const CSS = `
 @keyframes opflash { 0% { opacity: .85; } 100% { opacity: 0; } }
 #opening .opvid { animation: none; transform: none; will-change: auto; }
 #opening .opend-portrait { transform-origin: 50% 0; }
-#opening .opend-portrait img { object-position: 50% 0; }
+#opening .opend-portrait img { object-position: 50% var(--op-portrait-y, 0%); }
 #opening .oplogo { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 45%, #1d1812 0, #0a0907 70%); }
 #opening .oplogobox { position: relative; display: inline-block; opacity: 0; transition: opacity 1s ease; }
 #opening .oplogobox.on { opacity: 1; }
@@ -475,7 +475,13 @@ export function playEnding(base: string, chapterId: string, onDone?: () => void)
   box.innerHTML = `<div class="opimg on"></div><div class="opscrim"></div><div class="opcap" style="animation-delay:.3s">${esc(t(`ending.line.${chapterId}` as Key))}</div>`
   const holder = box.querySelector<HTMLElement>('.opimg')!
   if (portrait) holder.classList.add('opend-portrait')
-  if (hero !== undefined && AWAKEN_LOOP.has(hero)) {
+  // 주몽 영상은 세로 구도라 넓은 화면에서 얼굴 하단이 잘려, 끝맺음에는 각성 원화를 쓴다.
+  const useHeroLoop = chapterId !== 'jumong' && hero !== undefined && AWAKEN_LOOP.has(hero)
+  if (chapterId === 'jumong') {
+    holder.style.setProperty('--op-portrait-y', '14%')
+    box.style.setProperty('--kt', MOTION.drift[1])
+  }
+  if (useHeroLoop) {
     holder.classList.add('opvid')
     const inner = awakenBox(base, hero, '')
     inner.style.cssText = 'width:100%;height:100%'
