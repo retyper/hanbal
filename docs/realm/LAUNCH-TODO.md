@@ -244,6 +244,12 @@
 - Steam은 1920×1080 이상의 실제 플레이 화면 5장 이상, 플레이 트레일러, 기본 브랜치 본편 빌드, Steam 클라이언트 실행 5분을 대조한다. 출고 그림·영상·음성과 생성 AI 사용 범위는 설문 초안과 일치시킨다. 배포 소재의 상업 이용권, 한국 등급 번호와 Steam 한국 적용, 양쪽 스토어 계정 권한은 확인이 남았다. [상점 이미지](https://partner.steamgames.com/doc/store/assets/standard) · [검수](https://partner.steamgames.com/doc/store/review_process) · [콘텐츠 설문](https://partner.steamgames.com/doc/gettingstarted/contentsurvey)
 
 
+### Windows 제출 빌드 확인
+
+- 상점 본편 설치 공간은 실제 포장 크기 약 3.33GB에 맞춰 4GB로, 별도 체험판은 약 1.62GB에 맞춰 2GB로 정리했다. Windows 11 Home에서 x64 패키지를 검수했다. 최소 RAM과 Windows 10, Steam Deck 표기는 실기기 검증이 남았다.
+- 이번 검수 빌드의 Electron 45 지원 종료 예정일은 2027-04-27이다. 현재 계획인 2027년 7월 출시 전에 당시 지원 버전으로 다시 포장하고, 두 판의 저장 분리·실행·전장을 재검수한다. [Electron 지원 일정](https://releases.electronjs.org/schedule)
+- Steam 리뷰는 기본 브랜치 빌드로 진행된다. 상품과 개발 검수 패키지의 Depot 구성을 대조한 후, Steam 클라이언트의 플레이 버튼으로 설치본을 열어 5분 이상 확인한다. [Steam 빌드 검수](https://partner.steamgames.com/doc/store/review_process)
+
 ### 실제 Windows 포장 파일의 재배포 기록
 
 - 포장 시험의 게임 리소스에서 글꼴 5종을 확인했다. 현재 소스에는 Google Fonts 공급처의 각 저작권·OFL 본문을 `public/fonts/licenses/`에 동봉했다.

@@ -89,15 +89,18 @@ Strategy · Turn-Based Strategy · Grand Strategy · Historical · Collectathon 
 
 ## 8. AI 사용 신고 (스팀 「콘텐츠 설문」 AI 항목 초안)
 
-> **Pre-Generated:** 이 게임의 장수 초상·각성 그림·일부 배경과 아이콘은 생성형 이미지 도구(ChatGPT·Gemini)로 만든 뒤 사람이 고르고 손봤다. 각성 초상의 움직이는 영상은 Google Veo/Flow 로 만들었다. 장수 목소리는 Google AI Studio 음성 합성으로 만들었고, 일부 배경음과 승패 음악은 Google Lyria로 만들었다. 게임 실행 중 새로 생성하는 콘텐츠는 없다(Live-Generated 없음).
+> **사전 생성 콘텐츠**　개발 중 ChatGPT와 Gemini를 사용해 장수 초상, 각성 그림, 일부 배경과 아이콘을 제작하고 편집했습니다. 각성 영상에는 Google Veo와 Flow, 장수 음성과 내레이션에는 Google AI Studio, 일부 배경음악과 승패 음악에는 Google Lyria를 사용했습니다. 일부 이야기와 장수 대사의 초안, 영어 현지화에도 AI를 사용했습니다. 완성된 이미지, 영상, 음원과 텍스트를 게임에 넣었으며, 플레이 중 AI로 생성하는 콘텐츠는 없습니다.
+
+> **Pre-generated content**　We used ChatGPT and Gemini during development to create and edit character portraits, awakened forms, and some backgrounds and icons. We used Google Veo and Flow for animated portraits, Google AI Studio for character voices and narration, and Google Lyria for some background music and victory and defeat cues. AI also assisted with drafts of some story text and character dialogue, and with English localization. The game uses these finished assets and does not generate AI content during play.
+
+이 문안은 실제 제출 파일의 소재·출처 검토를 거쳐 확정한다. [Steam 콘텐츠 설문](https://partner.steamgames.com/doc/gettingstarted/contentsurvey)
 
 - 효과음·음악의 파일별 출처와 미확인 항목은 [출처 장부](../../public/realm/sfx/CREDITS.txt)와 [실제 패키지 대조](LAUNCH-TODO.md#실제-windows-포장-파일의-재배포-기록) · 도트 실험 그림(LPC, CC-BY-SA)은 연습 싸움 전용 실험이라 출시판에서 빼거나 표기.
 
-## 9. 시스템 요구 (데스크톱판 실측 전 초안)
+## 9. Windows 설치 조건 검토본
 
-- 최소: Windows 10 64bit · 4GB RAM · 내장 그래픽 · 저장 공간 2GB
-- 권장: 8GB RAM · 저장 공간 2GB
-- 스팀 데크: 확인 전 (MEGAHIT 4단계)
+- 본편 설치 공간은 4GB로 안내한다. Windows 본편 포장 파일의 실측 합계는 약 3.33GB다. 체험판은 약 1.62GB이며 별도 상품에는 2GB로 안내한다.
+- 현재 Windows x64 후보를 Windows 11 Home에서 실행했다. Windows 10 실기기, 최소 메모리, 내장 그래픽 및 Steam Deck은 별도 검수가 필요하다. 최소·권장 사양 표에는 검증된 조건을 입력한다.
 
 ## 10. 남은 결정 (형)
 
