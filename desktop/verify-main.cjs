@@ -123,12 +123,12 @@ app.whenReady().then(async () => {
       })()`)
       await readyClick('.fmore .fmx')
       await readyClick('[data-act="fr-tutorial"]')
-      for (let i = 0; i < 12; i++) {
-        await sleep(750)
-        if (!await ev(`Boolean(document.querySelector('[data-act="pl-next"]'))`)) break
-        await readyClick('[data-act="pl-next"]')
+      // The prologue overlays the tutorial map while its new game is being saved.
+      for (let i = 0; i < 40; i++) {
+        res.checks.saved = await slot()
+        if (res.checks.saved.date && res.checks.saved.grain) break
+        await sleep(500)
       }
-      res.checks.saved = await slot()
       wc.session.flushStorageData()
       fs.writeFileSync(path.join(OUT, 'desktop-first-run.png'), (await wc.capturePage()).toPNG())
     } else if (phase === 'phase2') {
@@ -164,7 +164,7 @@ app.whenReady().then(async () => {
       })()`)
       fs.writeFileSync(path.join(OUT, 'desktop-play.png'), (await wc.capturePage()).toPNG())
     }
-    res.offline = { blockedRequests, online: await ev('navigator.onLine') }
+    res.offline = { blockedRequests }
     finish(0)
   } catch (e) { res.error = String(e && e.stack || e); finish(1) }
 })

@@ -25,3 +25,5 @@ East Sea Dokdo (동해 독도) 400 — SIL Open Font License 1.1
 woff2 조각과 unicode-range는 Google Fonts가 만든 것 그대로다 — 손대지 않았다.
 브라우저는 화면에 실제로 나온 글자가 든 조각만 받는다 (한글 95조각 중 보통 2~4개).
 다시 받으려면: tools/fetch-gfont.mjs (fonts.googleapis.com/css2 의 CSS를 받아 url() 만 상대경로로 바꾼다).
+
+재배포 라이선스 원문 및 저작권 고지: licenses/ 아래에 글꼴별 OFL.txt를 동봉한다.
