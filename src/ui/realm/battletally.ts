@@ -540,12 +540,12 @@ export const TALLY_CSS = `
 .ap .btly .btl-todo i { padding: .1em .5em; border-radius: 3px; background: #7a5a1e; color: #fff3cf; font-style: normal; font-size: .86em; }
 .ap .btly.btl-lead .btl-in { grid-template-columns: minmax(0, .62fr) minmax(0, 1.2fr) minmax(0, 1fr); }
 .ap .btly.btl-lead .btl-stage { grid-column: 2; } .ap .btly.btl-lead .btl-bank { grid-column: 1 / 3; justify-content: center; } .ap .btly.btl-lead .btl-list, .ap .btly.btl-lead .btl-go { grid-column: 3; }
-.ap .btly .btl-face { position: relative; grid-column: 1; grid-row: 2; min-height: 0; overflow: hidden; border: clamp(5px, 1.55dvh, 14px) solid transparent; border-image: url(__ART__ui/frame-portrait.png) 60 / 1 stretch; animation: btl-row .45s ease-out both; }
+.ap .btly .btl-face { position: relative; grid-column: 1; grid-row: 2; min-height: 0; overflow: hidden; border: clamp(8px, 1.9dvh, 16px) solid transparent; border-image: url(__ART__ui/frame-portrait.png) 60 / 1 stretch; animation: btl-row .45s ease-out both; }
 .ap .btly .btl-face > * { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; }
 .ap .btly.lose .btl-face > img { filter: grayscale(.7) brightness(.7); }
 .ap .btly.lose .btl-face.vid::after { content: ''; position: absolute; inset: 0; background: #2e3238; opacity: .55; pointer-events: none; } /* 도는 영상에는 filter 를 걸지 않는다 (매 장 다시 거른다) — 어두운 잿빛 덮개 한 겹으로 같은 느낌 */
 .ap .btly .btl-list { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 0; }
-.ap .btly .btl-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; height: clamp(28px, 9.2dvh, 76px); padding: 0 5% 0 3%; background: url(__ART__ui/bar.png) center / 100% 100% no-repeat; animation: btl-row .22s ease-out both; }
+.ap .btly .btl-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; height: clamp(28px, 9.2dvh, 76px); padding: 0 5% 0 3%; border-image: url(__ART__ui/bar.png) 10 fill / clamp(6px, 1.35dvh, 10px) stretch; animation: btl-row .22s ease-out both; }
 .ap .btly .btl-list:has(> .btl-row:nth-child(9)) { gap: 2px; } .ap .btly .btl-list:has(> .btl-row:nth-child(9)) .btl-row { height: clamp(24px, 7.7dvh, 66px); } .ap .btly .btl-list:has(> .btl-row:nth-child(9)) .btl-row.tx b { font-size: clamp(11px, 3dvh, 25px); }
 .ap .btly .btl-row img { width: clamp(20px, 7dvh, 58px); height: clamp(20px, 7dvh, 58px); object-fit: contain; }
 .ap .btly .btl-row span { font-size: clamp(12px, 3.6dvh, 28px); color: #e6d6b4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
