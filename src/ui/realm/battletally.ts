@@ -234,12 +234,13 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
     el.innerHTML = `<div class="btl-in">`
       + `<div class="btl-hd">${T.good ? `<img src="${host.art}ui/${T.great ? 'great-win-logo' : 'win-logo'}${lang() === 'en' ? '-en' : ''}.png" alt="${esc(T.word)}">` : `<b>${esc(T.word)}</b>`}<span>${esc(T.place)}</span></div>`
       + (face === null ? '' : `<div class="btl-face${face.video !== null ? ' vid' : ''}">${face.video !== null ? `<video ${face.video} poster="${face.still}" autoplay muted playsinline preload="auto"></video>` : `<img src="${face.still}" alt="">`}</div>`)
-      + `<div class="btl-stage" style="--sc:url('${host.art}${T.scene}')"></div>`
+      + `<div class="btl-stage" style="--sc:url('${host.art}${T.scene}')"><div class="btl-frame"><div class="btl-stage-body"></div></div></div>`
       + `<div class="btl-list"></div>`
       + `<div class="btl-bank"${banked ? '' : ' hidden'}><span class="btl-bk" data-g="grain">${ic(GOOD_ICON.grain)}<b>${num(G[0])}</b></span><span class="btl-bk" data-g="iron">${ic(GOOD_ICON.iron)}<b>${num(I[0])}</b></span></div>`
       + `<button class="btl-go" hidden>${tr(page + 1 < tallies.length ? 'bt.next' : 'bt.go')}</button>`
       + `</div>`
     const stage = el.querySelector<HTMLElement>('.btl-stage')!
+    const body = stage.querySelector<HTMLElement>('.btl-stage-body')!
     const list = el.querySelector<HTMLElement>('.btl-list')!
     const go = el.querySelector<HTMLButtonElement>('.btl-go')!
     const bank = (g: 'grain' | 'iron'): HTMLElement => el.querySelector<HTMLElement>(`.btl-bk[data-g="${g}"]`)!
@@ -262,7 +263,7 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
       chip.innerHTML = rowHtml(r, null)
       list.append(chip)
     }
-    const fly = (g: 'grain' | 'iron', n: number, source: HTMLElement = stage): void => {
+    const fly = (g: 'grain' | 'iron', n: number, source: HTMLElement = body): void => {
       const count = R.tallyCoins <= 0 ? 0 : Math.max(R.tallyCoinMin, Math.round((PHONE ? R.tallyCoinPhone : 1) * R.tallyCoins))
       if (n <= 0 || count <= 0 || typeof el.animate !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
       const to = bank(g).getBoundingClientRect(), from = source.getBoundingClientRect()
@@ -292,25 +293,24 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
       phase = 'in'
       const s = steps[i]
       if (s === undefined) {
-        stage.replaceChildren()
-        stage.classList.add('done')
-        if (T.rank !== null) stage.innerHTML = `<div class="btl-rank fin"><img src="${host.art}ui/badge/won-${MEDAL[T.rank]}.png" alt=""><b>${T.rank}</b><span class="btl-why">${esc(T.praise ?? tr('bt.rank'))}</span>${T.why !== undefined ? `<u class="btl-ask">${tr('bt.whyAsk', { rank: T.rank })} ›</u>` : ''}</div>`
+        body.replaceChildren()
+        if (T.rank !== null) body.innerHTML = `<div class="btl-rank fin"><img src="${host.art}ui/badge/won-${MEDAL[T.rank]}.png" alt=""><b>${T.rank}</b><span class="btl-why">${esc(T.praise ?? tr('bt.rank'))}</span>${T.why !== undefined ? `<u class="btl-ask">${tr('bt.whyAsk', { rank: T.rank })} ›</u>` : ''}</div>`
         // 진 판: 「대패」는 머리에 이미 있다. 액자에는 가장 크게 밀린 까닭과 할 일 하나 (12-26 · 전에는 같은 글자가 두 번 떴다)
-        else if (T.loss !== undefined) stage.innerHTML = `<div class="btl-rank fin btl-loss"><img src="${host.art}${T.loss.icon}" alt=""><span class="btl-why">${esc(T.loss.line)}</span>${T.loss.todo !== undefined ? `<span class="btl-todo"><i>${tr('hw.banner')}</i>${esc(T.loss.todo)}</span>` : ''}</div>`
+        else if (T.loss !== undefined) body.innerHTML = `<div class="btl-rank fin btl-loss"><img src="${host.art}${T.loss.icon}" alt=""><span class="btl-why">${esc(T.loss.line)}</span>${T.loss.todo !== undefined ? `<span class="btl-todo"><i>${tr('hw.banner')}</i>${esc(T.loss.todo)}</span>` : ''}</div>`
         if (T.loss !== undefined && T.rank === null) sound(host.snd('bad_small'), R.tallyVolRank)
         if (picks.length > 0) { deal(); return }
         go.hidden = false
         return
       }
       if (s.kind === 'row') {
-        stage.innerHTML = `<div class="btl-now t-${s.row.tone}${s.row.value === undefined ? ' tx' : ''}">${rowHtml(s.row, s.row.value !== undefined ? 0 : null)}</div>`
+        body.innerHTML = `<div class="btl-now t-${s.row.tone}${s.row.value === undefined ? ' tx' : ''}">${rowHtml(s.row, s.row.value !== undefined ? 0 : null)}</div>`
         sound(host.snd('tap_drum'), R.tallyVolRow, 1 + i * R.tallyRowPitch)
       } else if (s.kind === 'rank') {
-        stage.innerHTML = `<div class="btl-rank"><img src="${host.art}ui/badge/won-${MEDAL[T.rank!]}.png" alt=""><b>${T.rank}</b><span>${tr('bt.rank')}</span></div>`
+        body.innerHTML = `<div class="btl-rank"><img src="${host.art}ui/badge/won-${MEDAL[T.rank!]}.png" alt=""><b>${T.rank}</b><span>${tr('bt.rank')}</span></div>`
         sound(host.snd('dex_new'), R.tallyVolRank)
         host.buzz(T.rank === 'S' ? R.tallyBuzzS : R.tallyBuzz)
       } else {
-        stage.innerHTML = `<div class="btl-now t-good">${ic(GOOD_ICON.grain)}<span>${tr('bt.bank')}</span></div>`
+        body.innerHTML = `<div class="btl-now t-good">${ic(GOOD_ICON.grain)}<span>${tr('bt.bank')}</span></div>`
         sound(host.snd('coins'), R.tallyVolBank)
         fly('grain', T.grain[1] - T.grain[0])
         fly('iron', T.iron[1] - T.iron[0])
@@ -355,7 +355,7 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
         const k = span <= 0 ? 1 : Math.min(1, dt / span)
         const ease = 1 - (1 - k) * (1 - k)
         if (s.kind === 'row' && s.row.value !== undefined) {
-          const b = stage.querySelector('b')
+          const b = body.querySelector('b')
           if (b !== null) b.textContent = `${s.row.sign ?? ''}${num(s.row.value * ease)}`
         } else if (s.kind === 'bank') {
           bank('grain').querySelector('b')!.textContent = num(G[0] + (G[1] - G[0]) * ease)
@@ -366,7 +366,7 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
           const want = Math.floor(k * R.tallyTicks)
           if (want > ticked) { ticked = want; sound(host.snd('tap_coin'), R.tallyVolTick, R.tallyTickRate + R.tallyTickRateUp * k) }
         }
-        if (k >= 1) { phase = 'hold'; t0 = now; stage.firstElementChild?.classList.add('pop') }
+        if (k >= 1) { phase = 'hold'; t0 = now; body.firstElementChild?.classList.add('pop') }
         return
       }
       if (phase === 'hold' && dt >= R.tallyHoldMs * (s.kind === 'rank' ? R.tallyRankHold : s.kind === 'row' && s.row.faces !== undefined ? R.tallyFaceHold : 1)) { finishStep(); enter(now) }
@@ -452,9 +452,9 @@ export function openTally(root: HTMLElement, tallies: readonly Tally[], host: Ta
       const card = (e.target as HTMLElement).closest<HTMLElement>('.btl-pick')
       if (card !== null) { choose(card, picks[Number(card.dataset['k'])]!); return }
       // 등급(메달이나 그 아래 글)을 누르면 깎인 까닭 (형 12-25)
-      const ask = stage.querySelector<HTMLElement>('.btl-ask')
+      const ask = body.querySelector<HTMLElement>('.btl-ask')
       if (ask !== null && T.why !== undefined && (e.target as HTMLElement).closest('.btl-rank') !== null) {
-        const line = stage.querySelector<HTMLElement>('.btl-why')!
+        const line = body.querySelector<HTMLElement>('.btl-why')!
         line.textContent = T.why
         line.classList.add('btl-off')
         ask.remove()
@@ -502,33 +502,33 @@ export const TALLY_CSS = `
 .ap .btly .btl-hd b { font-family: var(--display); font-weight: 400; font-size: clamp(26px, 8dvh, 72px); color: var(--gold); letter-spacing: 3px; text-shadow: 0 2px 0 #000, 0 0 18px #c99a3a66; }
 .ap .btly.lose .btl-hd b { color: #b9c0c8; text-shadow: 0 2px 0 #000; }
 .ap .btly .btl-hd span { font-size: clamp(14px, 4dvh, 34px); color: #e6d6b4; }
-.ap .btly .btl-stage { position: relative; container-type: size; grid-column: 1; grid-row: 2; display: grid; place-items: center; min-height: 0; background: url(__ART__ui/frame-panel.png) center / 100% 100% no-repeat; padding: 9% 12%; }
+.ap .btly .btl-stage { container-type: size; grid-column: 1; grid-row: 2; display: grid; place-items: center; min-width: 0; min-height: 0; }
+.ap .btly .btl-frame { position: relative; width: min(100%, calc(100cqh * 900 / 472)); aspect-ratio: 900 / 472; background: url(__ART__ui/frame-panel.png) center / contain no-repeat; }
 /* 액자 구멍(900×472 그림의 가로 92~809 · 세로 90~378)에 꼭 맞게 그 싸움의 장면을 어둡게: 작게 잡아 그림 둘레에 검은 띠가 남았다 (12-26) */
-.ap .btly .btl-stage::before { content: ''; position: absolute; inset: 19.4% 10.3% 20% 10.4%; background: linear-gradient(#0b0906a6, #0b0906a6), var(--sc) center 35% / cover no-repeat, #0b0906; pointer-events: none; }
-.ap .btly .btl-stage > * { position: relative; }
+.ap .btly .btl-stage-body { position: absolute; inset: 19.4% 10.3% 20% 10.4%; display: grid; place-items: center; container-type: size; overflow: hidden; background: linear-gradient(#0b0906a6, #0b0906a6), var(--sc) center 35% / cover no-repeat, #0b0906; }
 .ap .btly:not(.lose)::before { content: ''; position: absolute; inset: 0; background: url(__ART__ui/kit/burst.jpg) center / cover no-repeat; opacity: .42; pointer-events: none; } /* screen 섞기를 뺐다 — 바탕이 거의 검정(#06080b)이라 그냥 얹어도 빛 차이가 화소 값 5/255 아래다 (보통·저사양 단계는 원래 섞기 없이 그렸다) */
 .ap .btly .btl-hd img { height: clamp(44px, 17dvh, 156px); width: auto; margin: 0; }
-.ap .btly .btl-now { display: grid; justify-items: center; gap: 2px; text-align: center; animation: btl-in var(--btl-in, .24s) cubic-bezier(.2,1.5,.4,1) both; }
-.ap .btly .btl-now img { width: clamp(48px, 17dvh, 150px); height: clamp(48px, 17dvh, 150px); object-fit: contain; }
-.ap .btly .btl-now span { font-size: clamp(14px, 4.4dvh, 36px); color: #e6d6b4; letter-spacing: .08em; }
-.ap .btly .btl-now b { font-family: 'Bahnschrift', 'Barlow Condensed', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: clamp(30px, 12dvh, 108px); line-height: 1; color: #fff3cf; text-shadow: 0 2px 0 #000; }
-.ap .btly .btl-now.tx b { font-family: var(--serif); font-size: clamp(20px, 7dvh, 64px); line-height: 1.15; }
+.ap .btly .btl-now { display: grid; justify-items: center; gap: 2px; max-width: 96cqw; text-align: center; animation: btl-in var(--btl-in, .24s) cubic-bezier(.2,1.5,.4,1) both; }
+.ap .btly .btl-now > img { width: min(42cqh, 25cqw); aspect-ratio: 1; object-fit: contain; }
+.ap .btly .btl-now span { font-size: clamp(11px, min(13cqh, 6cqw), 32px); line-height: 1.15; color: #e6d6b4; letter-spacing: .08em; }
+.ap .btly .btl-now b { font-family: 'Bahnschrift', 'Barlow Condensed', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: clamp(16px, min(30cqh, 12cqw), 90px); line-height: 1; color: #fff3cf; text-shadow: 0 2px 0 #000; }
+.ap .btly .btl-now.tx b { font-family: var(--serif); font-size: clamp(12px, min(17cqh, 7cqw), 52px); line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
 .ap .btly .btl-now.t-good b { color: #ffe08a; } .ap .btly .btl-now.t-bad b { color: #ff9a8a; }
 /* 사로잡은 적장 — 둥근 얼굴 (쇠 테) · 초상의 얼굴 자리를 당겨 그린다 */
 .ap .btly .btl-caps { display: inline-flex; } .ap .btly .btl-caps i { display: block; flex: none; width: clamp(22px, 7.4dvh, 60px); aspect-ratio: 1; overflow: hidden; border-radius: 50%; border: 2px solid #9aa3ad; background: #10151d; box-shadow: 0 1px 4px #000; } .ap .btly .btl-caps i + i { margin-left: -9%; }
-.ap .btly .btl-caps img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.9); transform-origin: 50% 12%; } .ap .btly .btl-now .btl-caps i { width: clamp(64px, 24dvh, 200px); border-width: 3px; }
+.ap .btly .btl-caps img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.9); transform-origin: 50% 12%; } .ap .btly .btl-now .btl-caps i { width: min(40cqh, 24cqw); border-width: 3px; }
 .ap .btly .btl-now.pop b { animation: btl-pop .28s ease-out; }
-.ap .btly .btl-rank { position: relative; display: grid; justify-items: center; animation: btl-slam .42s cubic-bezier(.2,1.6,.3,1) both; }
+.ap .btly .btl-rank { position: relative; display: grid; justify-items: center; max-width: 94cqw; animation: btl-slam .42s cubic-bezier(.2,1.6,.3,1) both; }
 .ap .btly .btl-rank.fin { animation: none; }
-.ap .btly .btl-rank img { width: clamp(84px, 34dvh, 300px); height: clamp(84px, 34dvh, 300px); object-fit: contain; }
+.ap .btly .btl-rank img { width: 60cqh; height: 60cqh; object-fit: contain; }
 /* 다 끝난 모습 — 메달 · 칭찬 한 줄 · 까닭 단추가 액자 구멍(액자 높이의 60%) 안에 든다. 메달이 액자 위로 솟고 글이 테두리에 걸렸다 (형 12-26) */
 .ap .btly .btl-rank.fin { align-content: center; gap: 0; }
 .ap .btly .btl-rank.fin img { width: 42cqh; height: 42cqh; }
 .ap .btly .btl-rank.fin b { top: 8cqh; font-size: 20cqh; }
 .ap .btly .btl-rank.fin .btl-why { margin-top: -2cqh; font-size: clamp(12px, 5.6cqh, 30px); line-height: 1.2; max-width: 88cqw; }
 .ap .btly .btl-rank.fin .btl-ask { min-height: 0; padding-top: 1cqh; font-size: clamp(11px, 4.8cqh, 25px); line-height: 1.2; }
-.ap .btly .btl-rank b { position: absolute; top: 20%; font-family: var(--display); font-weight: 400; font-size: clamp(34px, 15dvh, 130px); line-height: 1; color: #fff7dc; text-shadow: 0 3px 0 #000, 0 0 14px #000; }
-.ap .btly .btl-rank span { margin-top: -6%; font-size: clamp(12px, 3.6dvh, 28px); color: #e6d6b4; letter-spacing: .14em; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+.ap .btly .btl-rank b { position: absolute; top: 20%; font-family: var(--display); font-weight: 400; font-size: 30cqh; line-height: 1; color: #fff7dc; text-shadow: 0 3px 0 #000, 0 0 14px #000; }
+.ap .btly .btl-rank span { margin-top: -3cqh; font-size: clamp(11px, 11cqh, 28px); color: #e6d6b4; letter-spacing: .14em; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 .ap .btly .btl-rank .btl-why { font-size: clamp(12px, 3dvh, 24px); letter-spacing: 0; text-align: center; word-break: keep-all; text-wrap: balance; color: #ffe08a; }
 .ap .btly .btl-rank .btl-off { color: #ffd9b0; }
 .ap .btly .btl-rank.fin { cursor: var(--cur-p, pointer); }
@@ -540,7 +540,7 @@ export const TALLY_CSS = `
 .ap .btly .btl-todo i { padding: .1em .5em; border-radius: 3px; background: #7a5a1e; color: #fff3cf; font-style: normal; font-size: .86em; }
 .ap .btly.btl-lead .btl-in { grid-template-columns: minmax(0, .62fr) minmax(0, 1.2fr) minmax(0, 1fr); }
 .ap .btly.btl-lead .btl-stage { grid-column: 2; } .ap .btly.btl-lead .btl-bank { grid-column: 1 / 3; justify-content: center; } .ap .btly.btl-lead .btl-list, .ap .btly.btl-lead .btl-go { grid-column: 3; }
-.ap .btly .btl-face { position: relative; grid-column: 1; grid-row: 2; min-height: 0; overflow: hidden; border-radius: 6px; animation: btl-row .45s ease-out both; }
+.ap .btly .btl-face { position: relative; grid-column: 1; grid-row: 2; min-height: 0; overflow: hidden; border: clamp(5px, 1.55dvh, 14px) solid transparent; border-image: url(__ART__ui/frame-portrait.png) 60 / 1 stretch; animation: btl-row .45s ease-out both; }
 .ap .btly .btl-face > * { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; }
 .ap .btly.lose .btl-face > img { filter: grayscale(.7) brightness(.7); }
 .ap .btly.lose .btl-face.vid::after { content: ''; position: absolute; inset: 0; background: #2e3238; opacity: .55; pointer-events: none; } /* 도는 영상에는 filter 를 걸지 않는다 (매 장 다시 거른다) — 어두운 잿빛 덮개 한 겹으로 같은 느낌 */
