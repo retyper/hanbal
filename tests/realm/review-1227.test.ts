@@ -25,7 +25,7 @@ import { homeOf } from '../../src/realm/heroes.ts'
 import { marketOf, stepMarket } from '../../src/realm/merchant.ts'
 import { stopOf } from '../../src/realm/nextstop.ts'
 import { formParty, partiesOf } from '../../src/realm/parties.ts'
-import { advance, forceOf, planned } from '../../src/realm/season.ts'
+import { advance, forceOf, marchWeather, planned, prepareDepartures, rationCost, rationFor, rationTurns, tripTurns } from '../../src/realm/season.ts'
 import { threatsTo } from '../../src/realm/warn.ts'
 import { WONDER_ORDER, canWonder } from '../../src/realm/wonders.ts'
 import type { Army, Order, Realm, ReportLine } from '../../src/realm/types.ts'
@@ -58,6 +58,67 @@ describe('다툼 카드의 두 사람', () => {
     const r = startRegion('yeongnam', 1, 'saro')
     const h = Object.values(r.heroes).find((x) => x.faction === 'saro')!
     for (const kind of ['quarrel', 'feudMend'] as const) assert.equal(cardFits(r, { kind, season: 0, hero: h.id, hero2: h.id, why: 'feast' }), false)
+  })
+})
+
+describe('답하지 않은 카드와 출정 군량', () => {
+  it('다음 달에 자동으로 적용될 가뭄 답값을 뺀 뒤 출발 군량을 셈한다', () => {
+    const r = startRegion('byeonhan-mini', 7, 'us')
+    const a = armyOf(r, r.player)
+    r.card = { kind: 'drought', season: r.season }
+    r.stock[r.player]!.grain = 25
+    a.food = 4
+    const orders: Order[] = [{ kind: 'march', army: a.id, edge: 'e01', ambush: false, approach: 'road', ration: 2 }]
+    const before = structuredClone(r)
+    const { r: p, lines: previewLines } = prepareDepartures(r, orders)
+    assert.deepEqual(r, before, '미리 보기는 원본 판을 바꾸지 않는다')
+    const ready = p.armies[a.id]!
+    const trip = tripTurns(p, ready, p.edges['e01']!, 'road')
+    const shown = rationTurns(p, ready, trip, rationFor(p, ready, 2, trip))
+    const { next, report } = advance(r, orders)
+    assert.equal(next.armies[a.id]?.at, other(r.edges['e01']!, a.at))
+    const actual = next.armies[a.id]!.food! + 1 // 빈땅까지 한 달 걷는 동안 한 달치를 먹었다.
+    assert.equal(shown, actual, '출정 화면 군량과 실제로 싣고 떠난 군량')
+    assert.equal(shown, 4)
+    const card = report.lines.find((l) => l.kind === 'card')
+    assert.equal(card?.pick, 0)
+    assert.equal(card?.grain, -15)
+    assert.deepEqual(previewLines.find((l) => l.kind === 'card'), card)
+  })
+
+  it('곡식이 부족해 첫 답을 못 쓰면 실제로 적용할 무료 대체 답을 예고한다', () => {
+    const r = startRegion('byeonhan-mini', 7, 'us')
+    r.card = { kind: 'flood', season: r.season, node: r.factions[r.player]!.capital }
+    r.lastHarvest = 50_000
+    r.stock[r.player]!.grain = 1
+    const predicted = prepareDepartures(r, []).lines.find((l) => l.kind === 'card')
+    const actual = advance(r, []).report.lines.find((l) => l.kind === 'card')
+    assert.deepEqual(predicted, actual)
+    assert.equal(predicted?.pick, 1)
+    assert.equal(predicted?.grain ?? 0, 0)
+  })
+
+  it('겨울 고개에서는 눈길 손실 뒤의 병력으로 짐을 싣는다', () => {
+    const r = startRegion('byeonhan-mini', 7, 'us')
+    r.season = 9
+    const a = armyOf(r, r.player)
+    a.food = 2
+    const ed = { ...r.edges['e01']!, kind: 'pass' as const }
+    r.edges[ed.id] = ed
+    r.card = { kind: 'halo', season: r.season }
+    const trip = tripTurns(r, a, ed, 'road')
+    r.stock[r.player]!.grain = rationCost(r, a, trip, 3) - 1
+    const orders: Order[] = [{ kind: 'march', army: a.id, edge: ed.id, ambush: false, approach: 'road', ration: 3 }]
+    const { r: p } = prepareDepartures(r, orders)
+    const ready = p.armies[a.id]!
+    const weather = marchWeather(p, ready, ed)
+    assert.equal(weather.why, 'winterPass')
+    const extra = rationFor(p, weather.army, 3, trip)
+    assert.equal(extra, 3)
+    assert.ok(rationFor(p, ready, 3, trip) < extra)
+    const { next, report } = advance(r, orders)
+    assert.ok(report.lines.some((l) => l.kind === 'blocked' && l.army === a.id && (l.lost ?? 0) > 0))
+    assert.equal(next.armies[a.id]!.food! + 1, rationTurns(p, weather.army, trip, extra))
   })
 })
 

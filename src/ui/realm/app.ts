@@ -64,7 +64,7 @@ import {
 import { goalAhead, goalReach, goalRoute } from '../../realm/goal.ts'
 import { approachMoves, armyPower, fightGroups, foeHeads, jointMove, legsTo, matchupHints, movesSeen as movesOf, riverGuideStatus, type ApproachMove, type Leg, type Move } from '../../realm/estimate.ts'
 import { alertRange, seenMix } from '../../realm/intel.ts'
-import { type ConcealWhy, advance, concealOf, draftable, forceOf, heldBy, heroOf, lessonOn, newArmyId, otherEnd, planned, rationCost, rationExtra, rationFor, rationGrainOf, rationStop, rationTurns, scoutSeesNode, seasonOf, seenMarches, seenScoutedStationary, splitFed, tripTurns } from '../../realm/season.ts'
+import { type ConcealWhy, advance, concealOf, draftable, forceOf, heldBy, heroOf, lessonOn, marchWeather, newArmyId, otherEnd, planned, prepareDepartures, rationCost, rationExtra, rationFor, rationGrainOf, rationStop, rationTurns, scoutSeesNode, seasonOf, seenMarches, seenScoutedStationary, splitFed, tripTurns } from '../../realm/season.ts'
 import { MONTHS_PER_SEASON, ageSeasons, isSeasonEnd, isSeasonStart, monthly, perSeason, seasonIdx, seasons, type ClockKind } from '../../realm/calendar.ts'
 import { draftScouts, parseScoutKeep, scoutCap, scoutOrder, scoutTargets, townCount, watchedNodes } from '../../realm/scouts.ts'
 import { NIGHT_OPS, PLOT_OPS, exposeChance, assassinArrows, assassinBow, assassinGuard, bowUpCost, escapeChance, plotAgents, plotCap, plotChance, plotCost, plotTargets, rescueGuard } from '../../realm/plots.ts'
@@ -1776,13 +1776,36 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return realm?.armies[a.id]?.goal
   }
 
+  const unansweredCard = (r: Realm): Card | null => r.card != null && r.card.season === r.season && cardPicked(r) === null ? r.card : null
+  const turnAi = new WeakMap<Realm, Order[]>()
+  function aiForTurn(r: Realm): Order[] {
+    if (unansweredCard(r) === null) return aiOrders(r)
+    const cached = turnAi.get(r)
+    if (cached !== undefined) return cached
+    const orders = aiOrders(r)
+    turnAi.set(r, orders)
+    return orders
+  }
+
+  let cardDeparture: { realm: Realm; key: string; plan: ReturnType<typeof prepareDepartures> } | null = null
+  function pendingDeparture(r: Realm): ReturnType<typeof prepareDepartures> | null {
+    if (unansweredCard(r) === null) return null
+    const key = JSON.stringify([armyOrders, settles, heroOrders, musters, councils, pick, goalStop, scouts, rite, answers, guards, guardAp, envoys, plots, r.autoIdle, r.manual?.[r.player]])
+    if (cardDeparture?.realm === r && cardDeparture.key === key) return cardDeparture.plan
+    const plan = prepareDepartures(r, [...ordersNow(), ...chancellorOrders(), ...aiForTurn(r)])
+    cardDeparture = { realm: r, key, plan }
+    return plan
+  }
+
   function ordersNow(): Order[] {
     const p = plan()
     const out: Order[] = soldFirst([...armyOrders, ...settles, ...heroOrders, ...musters, ...councils])
     for (const [army, c] of Object.entries(pick)) {
       const a = p.armies[army], ed = c !== undefined ? p.edges[c.edge] : undefined
       // 군량은 화면이 보인 만큼 적어 보낸다 — 비워 보내면 판정이 그때의 곳간으로 다시 정해 보인 달수와 달라진다
-      const ration = c !== undefined && a !== undefined && ed !== undefined ? rationExtraOf(p, a, tripTurns(p, a, ed, c.approach), c.ration) : undefined
+      const load = a !== undefined && ed !== undefined && realm !== null && unansweredCard(realm) === null ? marchWeather(p, a, ed).army : undefined
+      const ration = c !== undefined && load !== undefined && ed !== undefined
+        ? rationExtraOf(p, load, tripTurns(p, load, ed, c.approach), c.ration) : c?.ration
       if (c !== undefined && a !== undefined && a.march === null) out.push({ kind: 'march', army, edge: c.edge, ambush: c.ambush, ...(c.approach !== undefined ? { approach: c.approach } : {}), ...(ration !== undefined ? { ration } : {}), ...(c.follow === true ? { follow: true } : {}), ...(c.adviser !== undefined ? { adviser: c.adviser } : {}), ...(c.force === true ? { force: true as const } : {}) })
       if (c?.goal !== undefined && a !== undefined && a.march === null) out.push({ kind: 'goal', army, node: c.goal, ...(c.rally === true ? { rally: true } : {}) })
     }
@@ -1860,7 +1883,14 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return h + `</div>${say === '' ? '' : `<p>${say}</p>`}</div>`
   }
 
+  function marchLoadArmy(r: Realm, a: Army, ed: REdge): Army {
+    const ready = realm !== null ? pendingDeparture(realm)?.r.armies[a.id] : undefined
+    return marchWeather(r, ready ?? a, ed).army
+  }
+
   function grainForArmy(r: Realm, a: Army): number {
+    const departure = realm !== null ? pendingDeparture(realm) : null
+    if (departure !== null) return rationGrainOf(departure.r, a)
     if (isolatedGarrison(r, a) !== undefined) return rationGrainOf(r, a)
     return Math.min(left().grain, rationGrainOf(r, a))
   }
@@ -1874,8 +1904,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (id === openArmy && a.id === SORTIE) continue // 나눠 떠나면 남는 무리의 출정은 거둔다
       const b = r.armies[id], ed = c !== undefined ? r.edges[c.edge] : undefined
       if (c === undefined || b === undefined || ed === undefined || b.march !== null || r.nodes[b.at]?.owner !== b.faction || isolatedGarrison(r, b, net) !== town) continue
-      const trip = tripTurns(r, b, ed, c.approach)
-      g -= rationCost(r, b, trip, rationFor(r, b, c.ration, trip, g))
+      const load = marchLoadArmy(r, b, ed)
+      const trip = tripTurns(r, load, ed, c.approach)
+      g -= rationCost(r, load, trip, rationFor(r, load, c.ration, trip, g))
     }
     return g
   }
@@ -2184,9 +2215,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       if (c === undefined || a === undefined || ed === undefined || a.march !== null) continue
       const m = movesOf(r, me(), a).find((x) => x.edge.id === ed.id)
       if (m === undefined) continue
-      const turns = tripTurns(r, a, ed, c.approach), extra = rationExtraOf(r, a, turns, c.ration)
-      if (isolatedGarrison(r, a) === undefined) packed += rationCost(r, a, turns, extra)
-      if (turns <= 1) leaving.push({ army: id, to: m.to, food: rationTurns(r, a, turns, extra) })
+      const load = marchLoadArmy(r, a, ed)
+      const turns = tripTurns(r, load, ed, c.approach), extra = rationExtraOf(r, load, turns, c.ration)
+      if (isolatedGarrison(r, a) === undefined) packed += rationCost(r, load, turns, extra)
+      if (turns <= 1) leaving.push({ army: id, to: m.to, food: rationTurns(r, load, turns, extra) })
     }
     const room = Math.max(0, left().grain + income - packed)
     const held = monthSupplyDraw(leftPlan(), me(), departing, room)
@@ -3186,7 +3218,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const inner = on && m !== undefined ? agendaHtml(r, a, probe, m, ags[step]!, beat)
       : `<div class="stbody">${note !== '' ? `<div class="banner bad">${tx(note)}</div>` : ''}${summaryHtml(ags, route)}`
         + (ags.length > 0 ? `<button class="stman${man ? ' on' : ''}" data-act="st-man"><span>${tr('cn.manual')}</span><i>${man ? '▴' : '▾'}</i></button>` : '')
-        + `${man ? sortiePanel(r, a, 'strat') : m !== undefined ? noLoadHtml(r, probe, trip) : ''}</div>${sortieBar(r, a)}`
+        + `${man ? sortiePanel(r, a, 'strat') : m !== undefined ? noLoadHtml(r, marchLoadArmy(r, probe, m.edge), trip) : ''}</div>${sortieBar(r, a)}`
     ov.innerHTML = `<div class="stbox${ags.length > 0 ? ' cnx' : ''}" style="--bg:url('${ART}event/${COUNCIL_ART}.jpg')">${head}${inner}</div>`
     showFirstUse('council', ov.querySelector<HTMLElement>('.sthd'))
     const body = ov.querySelector<HTMLElement>('.stbody')
@@ -3206,14 +3238,15 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
 
   /** 이 출정의 안건들 (council-agenda.ts) — a 는 군대 전부, probe 는 출정할 무리(판세·길은 그 힘으로) */
   function agendasFor(r: Realm, a: Army, probe: Army, m: Move, ration: Ration | undefined): Agenda[] {
-    const trip = tripTurns(r, probe, m.edge, sortieD.approach)
+    const load = marchLoadArmy(r, probe, m.edge)
+    const trip = tripTurns(r, load, m.edge, sortieD.approach)
     const whole = movesOf(r, me(), a).find((x) => x.edge.id === m.edge.id)
     return councilAgendas(r, me(), a, withMates(r, probe, m, m.seasons, false).m, waysOf(r, probe, m, false), {
       openWin: whole === undefined ? null : withMates(r, a, whole, whole.seasons, false).m.win,
       canLead: (id) => leadCands(r, a).some((x) => x.id === id),
-      rationNow: rationExtraOf(r, probe, trip, ration),
-      rationCost: (e) => rationCost(r, probe, trip, e),
-      grain: packGrain(r, probe),
+      rationNow: rationExtraOf(r, load, trip, ration),
+      rationCost: (e) => rationCost(r, load, trip, e),
+      grain: packGrain(r, load),
       trip,
       plotHand: (op, target, other) => councilPlotHand(r, op, target, other),
       armyFree: (id) => pick[id] === undefined && !armyOrders.some((o) => (o.kind === 'split' || o.kind === 'merge') && o.army === id),
@@ -3335,8 +3368,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       return `${label}${lead !== undefined ? tr('cn.leadsSfx', { name: lead.name }) : ''}`
     }
     if (o.k === 'ration') {
-      const trip = tripTurns(r, probe, m.edge, sortieD.approach)
-      return tr('cn.rationCost', { when: turnsLabel(r, rationTurns(r, probe, trip, o.extra)), grain: rationCost(r, probe, trip, o.extra).toLocaleString('ko-KR') })
+      const load = marchLoadArmy(r, probe, m.edge)
+      const trip = tripTurns(r, load, m.edge, sortieD.approach)
+      return tr('cn.rationCost', { when: turnsLabel(r, rationTurns(r, load, trip, o.extra)), grain: rationCost(r, load, trip, o.extra).toLocaleString('ko-KR') })
     }
     if (o.k === 'pincer') {
       const b = r.armies[o.army]
@@ -3527,19 +3561,20 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     }
     // 군량 — 몇 계절치를 챙기나 (형: "넉넉히랑 안듦 두개밖에 없는데 이거 기본수치로 주고 줄일수 있게").
     // 길 계절은 늘 챙기고, 그 위에 더 챙길 계절을 고른다. 기본은 옛 "넉넉히"(rationReserve). 더 챙길수록 곡식이 든다
-    const trip = tripTurns(r, a, m.edge, c?.approach)
-    const none = noLoadHtml(r, a, trip)
+    const load = marchLoadArmy(r, a, m.edge)
+    const trip = tripTurns(r, load, m.edge, c?.approach)
+    const none = noLoadHtml(r, load, trip)
     if (none !== '') return h + none
-    const extra = rationExtraOf(r, a, trip, c?.ration)
-    const cost = rationCost(r, a, trip, extra)
-    const total = rationTurns(r, a, trip, extra)
+    const extra = rationExtraOf(r, load, trip, c?.ration)
+    const cost = rationCost(r, load, trip, extra)
+    const total = rationTurns(r, load, trip, extra)
     h += `<div class="ration">${icon('good-rice', 'rci')}<b>${tr('mc.ration', { when: turnsLabel(r, total) })}</b>`
-    h += `<span class="stepper sm"><button data-act="ration" data-army="${key}" data-v="less"${rationStep(r, a, trip, extra, -1) === undefined ? noBtn(tr('mc.noLess')) : ''}>−</button><b>${total}</b>`
-    const up = rationStep(r, a, trip, extra, 1)
-    h += `<button data-act="ration" data-army="${key}" data-v="more"${up === undefined || rationCost(r, a, trip, up) > packGrain(r, a) ? noBtn(tr('mc.noMore')) : ''}>+</button></span>`
+    h += `<span class="stepper sm"><button data-act="ration" data-army="${key}" data-v="less"${rationStep(r, load, trip, extra, -1) === undefined ? noBtn(tr('mc.noLess')) : ''}>−</button><b>${total}</b>`
+    const up = rationStep(r, load, trip, extra, 1)
+    h += `<button data-act="ration" data-army="${key}" data-v="more"${up === undefined || rationCost(r, load, trip, up) > packGrain(r, load) ? noBtn(tr('mc.noMore')) : ''}>+</button></span>`
     h += cost > 0 ? costHtml({ grain: cost }) : `<span class="mute">${tr('mc.noGrain')}</span>`
     // 국고 — 지금 남은 곡식과 이 군량을 챙긴 뒤 (형 10-29: "군량 컨트롤은 지금 국고도 같이 보여줘야") · 끊긴 고을이면 그 고을 곡식
-    const base = packGrain(r, a)
+    const base = packGrain(r, load)
     h += `<span class="treas">${isolatedGarrison(r, a) !== undefined ? tr('mc.localGrain') : tr('mc.treasury')} ${icon(GOOD_ICON.grain, 'tri')}<b>${base.toLocaleString('ko-KR')}</b> → <b class="${base - cost < 0 ? 'neg' : ''}">${(base - cost).toLocaleString('ko-KR')}</b></span>`
     h += `<button class="btn ghost sm${extra === P.realm.rationReserve ? ' on' : ''}" data-act="ration" data-army="${key}" data-v="full">${tr('mc.basic')}</button></div>`
     if (total <= trip) h += `<p class="mute tip">${tr(total < trip ? 'mc.runShort' : 'mc.runOut')}</p>` // 길보다 짧으면 닿기 전부터 사람이 빠진다 (season.spendFieldFood)
@@ -4169,6 +4204,46 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
    * 사건 카드 — 이번 계절 우리에게 온 일 (events.ts · 림월드 스토리텔러). 선택 둘, 고르지 않으면 첫째.
    * 보고판 꼬리와 나라 판 맨 위에 같은 카드
    */
+  function cardWords(r: Realm, c: Card, text: string): string {
+    return text.replaceAll('{a}', nm(r.heroes[c.hero ?? '']?.name ?? '')).replaceAll('{b}', nm(r.heroes[c.hero2 ?? '']?.name ?? '')).replaceAll('{n}', nm(r.nodes[c.node ?? '']?.name ?? '') || tr('ev.someTown')) // 고을을 못 찾으면 「그 고을」 (11-22 가로 점검: 「다투는 곳, . 누구 손에」)
+      .replaceAll('{g}', rn(guestOf(c.guest)?.name ?? '')).replaceAll('{f}', nm(r.factions[c.from ?? '']?.name ?? '')).replaceAll('{t}', nm(r.factions[c.to ?? '']?.name ?? ''))
+  }
+
+  let approvedCard: Realm | null = null
+  function confirmUnanswered(r: Realm, trigger: HTMLElement): boolean {
+    if (approvedCard === r) return false
+    const c = unansweredCard(r)
+    if (c === null) return false
+    const line = pendingDeparture(r)?.lines.find((l) => l.kind === 'card' && l.faction === r.player)
+    if (line === undefined || line.kind !== 'card') return false
+    if (root.querySelector('.card-default-dialog') !== null) return true
+    const info = cardInfo(c)
+    const opt = info.opts[line.pick]
+    if (opt === undefined) return false
+    const answer = cardWords(r, c, opt.name)
+    const grain = Math.max(0, -(line.grain ?? 0))
+    const price = grain > 0 ? tr('cd.passCost', { n: grain.toLocaleString('ko-KR') }) : tr('cd.passFree')
+    const dialog = document.createElement('dialog')
+    dialog.className = 'realm-book card-default-dialog'
+    dialog.setAttribute('aria-labelledby', 'card-default-title')
+    dialog.innerHTML = '<header><h2 id="card-default-title">' + esc(tr('cd.passTitle')) + '</h2></header>'
+      + '<div class="bookpages"><p><b>' + esc(info.name) + '</b></p>'
+      + '<p>' + esc(tr('cd.passAnswer', { answer })) + '</p><p>' + esc(price) + '</p>'
+      + '<div class="card-default-actions"><button type="button" autofocus>' + esc(tr('cd.passBack')) + '</button>'
+      + '<button type="button" class="card-default-yes">' + esc(tr('cd.passGo')) + '</button></div></div>'
+    dialog.querySelector('button')!.addEventListener('click', () => dialog.close())
+    dialog.querySelector('.card-default-yes')!.addEventListener('click', () => {
+      dialog.close()
+      if (realm !== r || !trigger.isConnected) return
+      approvedCard = r
+      try { trigger.click() } finally { approvedCard = null }
+    })
+    dialog.addEventListener('close', () => dialog.remove(), { once: true })
+    root.append(dialog)
+    dialog.showModal()
+    return true
+  }
+
   function cardHtml(r: Realm): string {
     const c = r.card
     if (c === undefined || c === null || c.season !== r.season || runOver(r)) return ''
@@ -4176,8 +4251,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const grand = c.kind === 'skyfest' && c.grand === true
     // 쫓겨 온 사람 · 옛 깃발의 우두머리 · 붉은 돛 배의 손님: 아직 우리 장수가 아니라 떠돌이 명단에서 (뽑을 때 정해 둔 사람)
     const guest = c.kind === 'exile' || c.kind === 'sodoThanks' || c.kind === 'oldFlag' || c.kind === 'redsail' ? guestOf(c.guest) : undefined
-    const sub = (s: string): string => s.replaceAll('{a}', nm(r.heroes[c.hero ?? '']?.name ?? '')).replaceAll('{b}', nm(r.heroes[c.hero2 ?? '']?.name ?? '')).replaceAll('{n}', nm(r.nodes[c.node ?? '']?.name ?? '') || tr('ev.someTown')) // 고을을 못 찾으면 「그 고을」 (11-22 가로 점검: 「다투는 곳, . 누구 손에」)
-      .replaceAll('{g}', rn(guest?.name ?? '')).replaceAll('{f}', nm(r.factions[c.from ?? '']?.name ?? '')).replaceAll('{t}', nm(r.factions[c.to ?? '']?.name ?? ''))
+    const sub = (text: string): string => cardWords(r, c, text)
     const pick = cardPicked(r)
     // 자막처럼 — 두 줄씩, 누르면 다음 장. 다 보면 한 줄 물음과 짧은 답 둘 (형 10-27 지인: "성세천하처럼 자막 두 줄 · 질문 한 줄 · 선택지 세 마디")
     // 사람이 나오는 사건은 누가 나오나(말투·성별·사이)에 따라 자막과 그림을 고른다 (card-lines.ts)
@@ -4226,7 +4300,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     // 답의 값과 나설 장수는 다른 명령을 다 치른 판으로 센다: 카드는 그 뒤에 걸린다 (이번 달 길을 떠난 장수가 도적을 막으러 나섰다 · 비평 12-27)
     const bare = leftBare(), base = r.stock[me()], plan = leftPlan(), rp: Realm = { ...r, heroes: plan.heroes, armies: plan.armies }
     // 고르지 않았을 때 걸리는 답 — 엔진(events.resolveCard)과 같은 셈
-    const fallback = cardDefault(rp, c, bare, base)
+    const auto = pick === null && realm === r ? pendingDeparture(r)?.lines.find((l) => l.kind === 'card' && l.faction === me()) : undefined
+    const fallback = auto?.kind === 'card' ? auto.pick : cardDefault(rp, c, bare, base)
     info.opts.forEach((o, i) => {
       if (!picks.includes(i as 0 | 1 | 2)) return // 지금 사정에 없는 답 (꿔 줄 나라 · 투석기 놓을 자리)
       // 뒷일이 생길 답 — 모래시계 하나 · 길게 누르면 말로 (무엇이 올지는 쓰지 않는다)
@@ -7743,7 +7818,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         : courtPick() === undefined && courtHtml(realm!) !== '' ? courtHtml(realm!)
         : openAsks(realm!, me()).filter((a) => answers[a.id] === undefined).map((a) => audienceHtml(a))[0]
           ?? wandArrivals().filter((w) => answers[wandKey(w.hero.id)] === undefined).map(wandCard)[0] ?? ''
-      return `<div class="mcard fulld"><div class="mt">${icon(SEASON_ICON[season], 'sic')}<b>${esc(seasonLabel(r))}</b><span>${skipNote !== '' ? `${esc(skipNote)} · ` : ''}${tr('rep.todoLabel')} <b class="rdn">${todo}</b></span></div>`
+      const back = unansweredCard(realm!) === null ? '' : `<button class="btn ghost sm card-defer" data-act="rep-close">${tr('cd.planFirst')}</button>`
+      return `<div class="mcard fulld"><div class="mt">${icon(SEASON_ICON[season], 'sic')}<b>${esc(seasonLabel(r))}</b><span>${skipNote !== '' ? `${esc(skipNote)} · ` : ''}${tr('rep.todoLabel')} <b class="rdn">${todo}</b></span>${back}</div>`
         + `<div class="rdecide full">${first}</div></div>` // 「고르면 이 달의 소식이 이어진다」 안내 줄 뺌 (12-09 형 「이건 없애버려」 · 남은 수는 위 띠에)
     }
     const bigs = told.filter((x) => !landSeen.has(x.key))
@@ -9766,7 +9842,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   function skipStep(run: Run): void {
     if (skip !== run || realm === null) return
     if (document.visibilityState !== 'visible' && run.months > 0) { skipEnd(run, { why: 'tap' }); return } // 가려진 탭에서는 넘기지 않는다 (규칙 4)
-    const prev = realm, orders = [...ordersNow(), ...chancellorOrders()], ai = aiOrders(prev)
+    const prev = realm, orders = [...ordersNow(), ...chancellorOrders()], ai = aiForTurn(prev)
     let res: ReturnType<typeof advance>
     try { res = advance(prev, [...orders, ...ai]) } catch (e) { failNote(e); skipEnd(run, { why: 'tap' }); return }
     // 우리 싸움이 나는 달은 넘기지 않는다 — 그 앞에서 멈추고, 싸움은 「다음 달」로 들어간다
@@ -10966,7 +11042,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         if (root.querySelector('.btly') !== null) return
         if (root.querySelector('.wr') !== null) return // 싸움 화면이 떠 있으면 다음 계절을 또 열지 않는다 · 겹쳐 눌러 싸움 판이 셋 쌓였다(10-29 시험)
         // 「다음 일까지」 — 떠나려는 출정이 있으면 군막부터 (아래 「다음 달」 길로)
-        if (d['act'] === 'skip-to' && councilDue(plan()) === null) { skipStart(); return }
+        if (d['act'] === 'skip-to' && councilDue(plan()) === null) {
+          if (!confirmUnanswered(realm, t)) skipStart()
+          return
+        }
         // 문명의 "명령을 기다리는 유닛" — 쉬는 장수가 있거나 정찰을 안 보냈으면 한 번은 그 판으로 데려간다. 한 번 더 누르면 그냥 넘긴다
         // 판 첫 계절은 붙잡지 않는다 — 첫 「다음 달」에 달 대신 정찰 판이 떠 막혔다 (긴급 위원회 11-04 · loop B4)
         if (nudgedAt !== seasonIdx(realm) && realm.region !== 'tutorial' && seasonIdx(realm) > 0) {
@@ -10996,9 +11075,10 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
             }
           }
         }
+        if (confirmUnanswered(realm, t)) return
         // 재상의 일은 우리 명령 뒤에 — 같은 장수에게 군주가 고른 일이 먼저다 (oneJobPerHero)
         const orders = [...ordersNow(), ...chancellorOrders()]
-        const ai = aiOrders(realm)
+        const ai = aiForTurn(realm)
         const prev = realm
         fastNext = false
         threatDrop()
@@ -11437,19 +11517,21 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
           if (oa === undefined || r === null) break
           const probe = sortieProbe(oa)
           const m = movesOf(r, me(), probe).find((x) => x.edge.id === sortieD.edge)
-          const trip = m !== undefined ? tripTurns(r, probe, m.edge, sortieD.approach) : 1
-          const cur = rationExtraOf(r, probe, trip, sortieD.ration)
-          sortieD.ration = d['v'] === 'full' ? P.realm.rationReserve : rationStep(r, probe, trip, cur, d['v'] === 'more' ? 1 : -1) ?? cur
+          const load = m !== undefined ? marchLoadArmy(r, probe, m.edge) : probe
+          const trip = m !== undefined ? tripTurns(r, load, m.edge, sortieD.approach) : 1
+          const cur = rationExtraOf(r, load, trip, sortieD.ration)
+          sortieD.ration = d['v'] === 'full' ? P.realm.rationReserve : rationStep(r, load, trip, cur, d['v'] === 'more' ? 1 : -1) ?? cur
           break
         }
         const p = pick[d['army']!]
         const a = r?.armies[d['army']!]
         if (p === undefined || a === undefined || r === null) break
         const m = movesOf(r, me(), a).find((x) => x.edge.id === p.edge)
-        const trip = m !== undefined ? tripTurns(r, a, m.edge, p.approach) : 1
-        const cur = rationExtraOf(r, a, trip, p.ration)
+        const load = m !== undefined ? marchLoadArmy(r, a, m.edge) : a
+        const trip = m !== undefined ? tripTurns(r, load, m.edge, p.approach) : 1
+        const cur = rationExtraOf(r, load, trip, p.ration)
         const v = d['v']
-        p.ration = v === 'full' ? P.realm.rationReserve : rationStep(r, a, trip, cur, v === 'more' ? 1 : -1) ?? cur
+        p.ration = v === 'full' ? P.realm.rationReserve : rationStep(r, load, trip, cur, v === 'more' ? 1 : -1) ?? cur
         break
       }
       case 'sq': {

@@ -12,6 +12,10 @@ export const APP_CSS = `
 .realm-book h3 { font-size:15px; margin:16px 0 5px; }
 .realm-book button { cursor: var(--cur-ptr, pointer); font:inherit; color:inherit; background:#38332a; border:1px solid #786b52; border-radius:5px; padding:6px 12px; }
 .realm-book .bookpages { overflow:auto; padding:0 18px 18px; overscroll-behavior:contain; }
+.card-default-dialog { width:min(420px,92vw); }
+.card-default-dialog .bookpages { padding-top:14px; }
+.card-default-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+.card-default-actions .card-default-yes { color:#20170c; background:#e8bd77; border-color:#e8bd77; }
 .realm-book details { border-bottom:1px solid #524a3d; }
 .realm-book summary { cursor: var(--cur-ptr, pointer); padding:8px 2px; }
 .realm-book p { line-height:1.55; margin:0 0 10px; color:#e3d8c6; }
@@ -839,6 +843,7 @@ html.duel-open .ap * { animation-play-state: paused !important; }
 .ap .modal:has(.mcard.fulld) { padding: 0; align-items: stretch; }
 .ap.ap .mcard.fulld { width: 100%; max-width: none; max-height: none; height: 100%; border: 0; border-image: none; border-radius: 0; padding: max(12px, env(safe-area-inset-top)) 14px 18px; background: radial-gradient(ellipse at 50% 0%, #3a2a16, #17110c 70%); display: flex; flex-direction: column; overflow-y: auto; }
 .ap .mcard.fulld .mt { margin-bottom: 8px; } .ap .mcard.fulld .mt .rdn { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 11px; background: #c0392b; color: #fff; font-size: 13px; margin-left: 4px; }
+.ap .mcard.fulld .mt .card-defer { margin-inline-start: auto; }
 .ap .mcard.fulld .rdecide.full { flex: 1; margin: 0; padding: 0; border: 0; background: none; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
 .ap .mcard.fulld .cardc { flex-direction: column; gap: 10px; margin: 0; padding: 12px; border-color: #e0b860; box-shadow: 0 0 0 1px #e0b86033 inset, 0 10px 30px #000a; }
 /* 넓은 창(PC 앱)에서 가로만 꽉 차고 높이가 34vh 에 막혀 그림 가운데 가슴께만 남았다 (형 10-25 해무리) — 그림 비율(3:2)을 지키며 폭을 줄이고 얼굴 쪽을 남긴다 */

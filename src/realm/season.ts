@@ -958,12 +958,31 @@ function applyArmyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]
   settleAfter(r, after) // 차지한 뒤 고른 것의 집 — 이달 명령을 다 치른 뒤에 떠나고 돌아온다
 }
 
-/** 1 — 명령 확정: 나누기·모으기를 먼저 하고, 출정 명령을 군대에 싣는다. 막힌 길은 보고에 남기고 떠나지 않는다 */
-function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[], after: AfterPaid): void {
+/** 출발 전에 내정 명령, 사건 카드의 답, 자동 징병을 차례대로 처리한다. */
+function readyForMarches(r: Realm, orders: readonly Order[], lines: ReportLine[], after: AfterPaid): void {
   // 칠 채비 — 이번 턴이 칠 턴이었던 채비는 걷는다 (AI 가 이번 턴 출정으로 냈거나 거뒀다). 옛 판엔 채비가 없다
   for (const a of Object.values(r.armies)) if (a.strike !== undefined && a.strike.at <= r.season) delete a.strike
   applyArmyOrders(r, orders, lines, after)
   applyAutoDrafts(r, orders, lines) // 대장군의 대신 뽑기 — 우리 징병 명령 뒤에 (palace.ts)
+}
+
+function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[], after: AfterPaid): void {
+  readyForMarches(r, orders, lines, after)
+  applyMarchOrders(r, orders, lines)
+}
+
+/** 눈이나 장맛물 피해를 입고 출발할 병력. 군량은 이 병력으로 계산한다. */
+export function marchWeather(r: Realm, a: Army, ed: REdge): { army: Army; why: ReturnType<typeof blockedWhy> } {
+  const why = blockedWhy(ed, r)
+  if (why === null) return { army: a, why }
+  const army = plainClone(a)
+  scaleMix(army, 1 - (why === 'winterPass' ? P.realm.hardFrostLoss : P.realm.hardFloodLoss))
+  army.morale = Math.max(P.realm.moraleFloor, a.morale - P.realm.hardMorale)
+  return { army, why }
+}
+
+/** 출정 명령을 적용하고 군량을 싣는다. */
+function applyMarchOrders(r: Realm, orders: readonly Order[], lines: ReportLine[]): void {
   // 서 있는 고을을 친다 — 그 고을이 남의 땅이고 싸울 사이(동맹·화친이 아님)일 때만. 들어온 길로 한 계절에 닿은 것으로 친다
   for (const o of orders) {
     if (o.kind !== 'assault') continue
@@ -1004,11 +1023,11 @@ function applyOrders(r: Realm, orders: readonly Order[], lines: ReportLine[], af
     const want = o.approach ?? (o.ambush ? (opts.includes('ford') ? 'ford' : 'night') : 'road')
     const approach: Approach = opts.includes(want) ? want : o.ambush && opts.includes('night') ? 'night' : 'road'
     // 계절에 막힌 길 (형: "불가능하게 만들지 말고 패널티") — 더 걸리고, 얼거나 떠내려가 사람을 잃는다
-    const why = blockedWhy(ed, r)
+    const weather = marchWeather(r, a, ed)
+    const why = weather.why
     if (why !== null) {
       const before = headcount(forceOf(r, a))
-      scaleMix(a, 1 - (why === 'winterPass' ? P.realm.hardFrostLoss : P.realm.hardFloodLoss))
-      a.morale = Math.max(P.realm.moraleFloor, a.morale - P.realm.hardMorale)
+      Object.assign(a, weather.army)
       lines.push({ kind: 'blocked', army: a.id, edge: ed.id, why, lost: Math.max(0, before - headcount(forceOf(r, a))) })
     }
     const left = tripTurns(r, a, ed, approach)
@@ -2266,23 +2285,30 @@ export function checkOutcome(r: Realm): 'win' | 'lose' | null {
   return held >= Math.min(need, Object.keys(r.factions).length) ? 'win' : null
 }
 
+/** 달을 넘길 때 군량을 싣기 직전의 사본과 그때까지의 보고. 화면도 같은 처리 순서를 사용한다. */
+export function prepareDepartures(realm: Realm, commands: readonly Order[]) {
+  const r = plainClone(realm)
+  migrate(r)
+  const orders = oneJobPerHero(r, commands)
+  const lines: ReportLine[] = []
+  const after = applyAfter(r, orders, lines)
+  resolveAnswers(r, orders, lines)
+  const wasMarching = new Set(Object.values(r.armies).filter((a) => a.march !== null).map((a) => a.id))
+  stepInbound(r)
+  readyForMarches(r, orders, lines, after)
+  return { r, orders, lines, wasMarching }
+}
+
 export function advance(
   realm: Realm,
-  orders: readonly Order[],
+  commands: readonly Order[],
   snipes: Readonly<Record<string, SnipeZone>> = {},
   tactics: Readonly<Record<string, Tactic>> = {},
 ): { next: Realm; report: Report } {
-  const r = plainClone(realm)
-  migrate(r) // 옛 판이면 사람의 눈금을 키운다
-  orders = oneJobPerHero(r, orders) // 한 장수 한 계절 한 가지 일
-  const lines: ReportLine[] = []
+  const { r, orders, lines, wasMarching } = prepareDepartures(realm, commands)
   const fought = new Set<string>()
   const season = seasonNo(r)
-  const after = applyAfter(r, orders, lines) // 맨 앞 — 지난달 차지한 고을에서 고른 것 (청의 답이 곡식을 먼저 쓰거나 쫓을 적과 화친하기 전에 · aftertake.ts)
-  resolveAnswers(r, orders, lines) // 1 — 지난 계절에 온 청에 답한다 (답이 없으면 거절)
-  const wasMarching = new Set(Object.values(r.armies).filter((a) => a.march !== null).map((a) => a.id))
-  stepInbound(r) // 1 앞 — 지난 계절까지 옮긴 백성이 길 위에서 조금씩 닿는다 (이번 계절 배치는 다음 계절부터)
-  applyOrders(r, orders, lines, after) // 1
+  applyMarchOrders(r, orders, lines)
   const departs = departures(r, wasMarching, lines) // 기억의 「나눠 떠남」 — 판을 바꾸지 않는다
   resolveScouts(r, orders, lines) // 2
   // 사신·공작은 보낼 사람만큼 (hands.ts) — 맡기기·이끌기를 다 적용한 판으로 센다
