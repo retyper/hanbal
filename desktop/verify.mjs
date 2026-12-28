@@ -1,4 +1,4 @@
-// 데스크톱 포장 시험. 숨긴 창으로 두 번 띄워(저장 유지 확인) 제목 화면·mp4·오디오·localStorage·종료를 검사한다.
+// 데스크톱 포장 시험. 숨긴 창으로 세 번 띄워(저장 유지 확인) 제목 화면·mp4·오디오·localStorage·종료를 검사한다.
 // 사용: node verify.mjs [--packed]   (--packed 면 dist/win-unpacked 의 실행 파일을, 아니면 개발용 electron 을 쓴다)
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
@@ -32,8 +32,9 @@ function run(phase) {
 
 const r1 = await run('phase1')
 const r2 = await run('phase2')
-console.log(JSON.stringify({ r1, r2 }, null, 1))
-const c1 = r1.result?.checks ?? {}, c2 = r2.result?.checks ?? {}
+const r3 = await run('phase3')
+console.log(JSON.stringify({ r1, r2, r3 }, null, 1))
+const c1 = r1.result?.checks ?? {}, c2 = r2.result?.checks ?? {}, c3 = r3.result?.checks ?? {}
 const rows = [
   ['제목 화면 렌더(스플래시 걷힘, PNG>200KB)', c1.title?.bytes > 200000 && r1.result?.splash === 'gone'],
   ['mp4(H.264) 재생', !!c1.video?.ok],
@@ -42,10 +43,14 @@ const rows = [
   ['localStorage 쓰기', c1.lsWrite === 'persist-42'],
   ['재실행 뒤 localStorage 유지', c2.lsRead === 'persist-42'],
   ['시험 키 제거', c2.lsAfterRemove === null],
-  ['1장을 새로 시작해 몇 달을 넘김', !!c2.play?.ok],
-  ['없는 파일을 부르지 않음', (r1.result?.miss ?? ['?']).length === 0 && (r2.result?.miss ?? ['?']).length === 0],
+  ['외부 통신 차단 상태에서 더보기와 로그인 요구 없음', c1.noLogin === true],
+  ['배우는 판 첫 실행·종료·이어 하기에서 날짜와 곡식 일치',
+    !!c1.saved?.date && !!c1.saved?.grain && c1.saved.date === c2.resumed?.date && c1.saved.grain === c2.resumed?.grain],
+  ['1장을 새로 시작해 몇 달을 넘김', !!c3.play?.ok],
+  ['없는 파일을 부르지 않음', [r1, r2, r3].every((r) => r.result?.miss?.length === 0)],
   ['정상 종료(1회차)', r1.code === 0 && !r1.timeout],
   ['정상 종료(2회차)', r2.code === 0 && !r2.timeout],
+  ['정상 종료(3회차)', r3.code === 0 && !r3.timeout],
 ]
 let fail = 0
 for (const [n, ok] of rows) { console.log((ok ? 'PASS ' : 'FAIL ') + n); if (!ok) fail++ }

@@ -1,9 +1,9 @@
 // 시험 전용 진입점: node verify.mjs 가 `electron verify-main.cjs <phase>` 로 부른다. 결과는 한 줄 JSON 으로 stdout 에.
-const { app } = require('electron')
+const { app, session } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const { createWindow, registerProtocol } = require('./main.cjs')
-const phase = process.argv.find((a) => /^phase[12]$/.test(a))
+const phase = process.argv.find((a) => /^phase[123]$/.test(a))
 const KEY = 'samhan.desktop.verify.test'
 const OUT = process.env.SAMHAN_OUT || 'D:/tmp-node'
 const res = { phase, checks: {} }
@@ -14,9 +14,47 @@ app.whenReady().then(async () => {
   // 게임이 부른 파일 가운데 포장에 없는 것 (체험판에서 뺀 그림을 부르면 여기 걸린다)
   const miss = (res.miss = [])
   registerProtocol((rel) => { if (!miss.includes(rel) && !/favicon|\.map$/.test(rel)) miss.push(rel) })
+  let blockedRequests = 0
+  session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_request, callback) => {
+    blockedRequests++
+    callback({ cancel: true })
+  })
   const win = createWindow({ show: false })
   const wc = win.webContents
   const ev = (code) => wc.executeJavaScript(code, true)
+  const slot = () => ev(`({
+    date: document.querySelector('.top .tl b')?.textContent ?? '',
+    grain: document.querySelector('.top [data-g="grain"] b')?.textContent ?? '',
+  })`)
+  async function readyClick(selector) {
+    const query = JSON.stringify(selector)
+    for (let i = 0; i < 40; i++) {
+      const clicked = await ev(`(() => {
+        const button = document.querySelector(${query})
+        if (!button || button.disabled) return false
+        const r = button.getBoundingClientRect()
+        if (!button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) return false
+        button.click()
+        return true
+      })()`)
+      if (clicked) return
+      await sleep(250)
+    }
+    throw new Error('누를 수 없음 ' + selector)
+  }
+  async function leaveSplash() {
+    for (let i = 0; i < 10; i++) {
+      if (await ev(`(() => {
+        const b = document.querySelector('[data-act="fr-new"]')
+        if (!b) return false
+        const r = b.getBoundingClientRect()
+        return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      })()`)) return
+      for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: 'Space' })
+      await sleep(700)
+    }
+    throw new Error('첫 화면을 열 수 없음')
+  }
   try {
     await new Promise((r) => wc.once('did-finish-load', r))
     res.visibility = await ev('document.visibilityState')
@@ -77,18 +115,34 @@ app.whenReady().then(async () => {
       await ev(`document.getElementById('verify-field')?.remove()`)
       // 4) localStorage 쓰기
       res.checks.lsWrite = await ev(`(()=>{ localStorage.setItem(${JSON.stringify(KEY)}, 'persist-' + 42); return localStorage.getItem(${JSON.stringify(KEY)}) })()`)
-    } else {
+      await leaveSplash()
+      await readyClick('.title .fmore summary')
+      res.checks.noLogin = await ev(`(() => {
+        const menu = document.querySelector('.title .fmore')
+        return menu?.open === true && !menu.querySelector('[data-act="acct-in"], .acctl')
+      })()`)
+      await readyClick('.fmore .fmx')
+      await readyClick('[data-act="fr-tutorial"]')
+      for (let i = 0; i < 12; i++) {
+        await sleep(750)
+        if (!await ev(`Boolean(document.querySelector('[data-act="pl-next"]'))`)) break
+        await readyClick('[data-act="pl-next"]')
+      }
+      res.checks.saved = await slot()
+      wc.session.flushStorageData()
+      fs.writeFileSync(path.join(OUT, 'desktop-first-run.png'), (await wc.capturePage()).toPNG())
+    } else if (phase === 'phase2') {
       res.checks.lsRead = await ev(`localStorage.getItem(${JSON.stringify(KEY)})`)
       await ev(`localStorage.removeItem(${JSON.stringify(KEY)})`)
       res.checks.lsAfterRemove = await ev(`localStorage.getItem(${JSON.stringify(KEY)})`)
-    }
-    if (phase === 'phase2') {
-      // 5) 1장(마한)을 새로 시작해 여섯 달을 넘긴다 — 체험판에서 그림을 뺀 뒤에도 판이 열리고 도는가
-      for (let i = 0; i < 6; i++) { // 「아무 키나 누르세요」
-        for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: 'Space' })
-        await sleep(700)
-        if (await ev(`(()=>{const b=document.querySelector('[data-act="fr-new"]');if(!b)return false;const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()`)) break
-      }
+      await leaveSplash()
+      await readyClick('[data-act="continue"]')
+      await sleep(1500)
+      res.checks.resumed = await slot()
+      fs.writeFileSync(path.join(OUT, 'desktop-resumed.png'), (await wc.capturePage()).toPNG())
+    } else {
+      // Campaign coverage uses a separate unlocked test fixture.
+      await leaveSplash()
       res.checks.play = await ev(`(async () => {
         const W = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s)
         const clk = async (s, ms) => { for (let i = 0; !$(s) && i < 40; i++) await W(200); if (!$(s)) throw new Error('없음 ' + s); $(s).click(); await W(ms) }
@@ -102,7 +156,7 @@ app.whenReady().then(async () => {
           for (let i = 0; i < 12 && $('[data-act="pl-next"]'); i++) await clk('[data-act="pl-next"]', 900)
           for (let i = 0; i < 40 && seen.length < 7; i++) {
             const d = date(); if (d && seen.at(-1) !== d) seen.push(d)
-            const c = $('[data-act="rep-close"]') ?? $('.next'); if (c) c.click()
+            const c = $('.card-default-yes') ?? $('[data-act="rep-close"]') ?? $('.next'); if (c) c.click()
             await W(1800)
           }
         } catch (e) { errs.push(String(e)) }
@@ -110,6 +164,7 @@ app.whenReady().then(async () => {
       })()`)
       fs.writeFileSync(path.join(OUT, 'desktop-play.png'), (await wc.capturePage()).toPNG())
     }
+    res.offline = { blockedRequests, online: await ev('navigator.onLine') }
     finish(0)
   } catch (e) { res.error = String(e && e.stack || e); finish(1) }
 })
