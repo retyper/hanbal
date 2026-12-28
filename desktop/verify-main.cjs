@@ -13,6 +13,7 @@ const finish = (code) => { console.log('VERIFY_RESULT ' + JSON.stringify(res)); 
 app.whenReady().then(async () => {
   // 게임이 부른 파일 가운데 포장에 없는 것 (체험판에서 뺀 그림을 부르면 여기 걸린다)
   const miss = (res.miss = [])
+  res.profile = path.basename(app.getPath('userData'))
   registerProtocol((rel) => { if (!miss.includes(rel) && !/favicon|\.map$/.test(rel)) miss.push(rel) })
   let blockedRequests = 0
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_request, callback) => {
@@ -116,6 +117,7 @@ app.whenReady().then(async () => {
       // 4) localStorage 쓰기
       res.checks.lsWrite = await ev(`(()=>{ localStorage.setItem(${JSON.stringify(KEY)}, 'persist-' + 42); return localStorage.getItem(${JSON.stringify(KEY)}) })()`)
       await leaveSplash()
+      res.checks.cleanStart = await ev(`document.querySelector('[data-act="continue"]') === null`)
       await readyClick('.title .fmore summary')
       res.checks.noLogin = await ev(`(() => {
         const menu = document.querySelector('.title .fmore')

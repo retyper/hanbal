@@ -4,6 +4,7 @@ const { app, BrowserWindow, protocol, net, Menu, shell, ipcMain } = require('ele
 const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
+const demo = require('./package.json').samhanEdition === 'demo'
 
 const SCHEME = 'app'
 const HOST = 'game'
@@ -15,8 +16,19 @@ function gameRoot() {
   return app.isPackaged ? packed : path.join(__dirname, 'game')
 }
 
-// 시험용으로 저장 위치를 바꿀 수 있다 (verify 가 진짜 판을 건드리지 않게)
-if (process.env.SAMHAN_USER_DATA) app.setPath('userData', process.env.SAMHAN_USER_DATA)
+// 본편은 기존 Electron 저장 폴더를 계속 사용한다. 체험판은 저장과 단일 실행 잠금을 따로 둔다.
+const testAppData = process.env.SAMHAN_VERIFY_PHASE && process.env.SAMHAN_VERIFY_APP_DATA
+const profileDir = process.env.SAMHAN_USER_DATA || (app.isPackaged
+  ? path.join(testAppData || app.getPath('appData'), demo ? 'samhan-desktop-demo' : 'samhan-desktop')
+  : null)
+if (profileDir) {
+  fs.mkdirSync(profileDir, { recursive: true })
+  app.setPath('userData', profileDir)
+  app.setPath('sessionData', profileDir)
+}
+if (process.platform === 'win32' && app.isPackaged) {
+  app.setAppUserModelId(demo ? 'kr.samhan.yeoljeon.demo' : 'kr.samhan.yeoljeon')
+}
 
 protocol.registerSchemesAsPrivileged([
   { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
