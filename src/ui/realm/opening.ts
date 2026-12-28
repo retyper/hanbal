@@ -455,6 +455,12 @@ const END_HERO: Readonly<Record<string, string>> = {
   gujibong: 'g-96-garak-suro', daemusin: 'g-95-goguryeo-daemusin',
 }
 
+// 세로로 확대된 영상에서 얼굴과 자막이 겹치는 장은 원화의 얼굴을 기준으로 잡는다.
+const END_STILL_POSITION: Readonly<Record<string, string>> = {
+  seorabeol: '0%',
+  jumong: '14%',
+}
+
 /**
  * 장을 이긴 뒤 「끝맺음 보기」 — 장 주인공(각성 영상, 없으면 각성 그림, 없으면 장 그림) + 끝 글 한 줄 → 크레딧 두루마리.
  * 자동으로 틀지 않는다(이긴 화면은 그대로). 주인공 장면에서 누르면 바로 크레딧으로, 크레딧 도중에 누르면 끝.
@@ -475,10 +481,10 @@ export function playEnding(base: string, chapterId: string, onDone?: () => void)
   box.innerHTML = `<div class="opimg on"></div><div class="opscrim"></div><div class="opcap" style="animation-delay:.3s">${esc(t(`ending.line.${chapterId}` as Key))}</div>`
   const holder = box.querySelector<HTMLElement>('.opimg')!
   if (portrait) holder.classList.add('opend-portrait')
-  // 주몽 영상은 세로 구도라 넓은 화면에서 얼굴 하단이 잘려, 끝맺음에는 각성 원화를 쓴다.
-  const useHeroLoop = chapterId !== 'jumong' && hero !== undefined && AWAKEN_LOOP.has(hero)
-  if (chapterId === 'jumong') {
-    holder.style.setProperty('--op-portrait-y', '14%')
+  const stillPosition = END_STILL_POSITION[chapterId]
+  const useHeroLoop = stillPosition === undefined && hero !== undefined && AWAKEN_LOOP.has(hero)
+  if (stillPosition !== undefined) {
+    holder.style.setProperty('--op-portrait-y', stillPosition)
     box.style.setProperty('--kt', MOTION.drift[1])
   }
   if (useHeroLoop) {
