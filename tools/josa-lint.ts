@@ -10,11 +10,13 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { ko } from '../src/i18n/ko.ts'
 
 const DIRS = ['src/ui/realm', 'src/realm', 'src/field']
 // '로' 와 '을(를)' 같은 둘 다 적기도 잡는다 (2026-10-20 끝 화면의 "골포국로 다시" · "마을을(를) 쥐었다")
 const PARTICLES = ['이', '가', '을', '를', '은', '는', '과', '와', '으로', '로', '이다', '이었다', '이고', '이며', '을\\(를\\)', '를\\(을\\)', '이\\(가\\)', '은\\(는\\)', '과\\(와\\)', '와\\(과\\)', '\\(으\\)로']
 const RE = new RegExp('\\$\\{([^{}]{1,120})\\}(' + PARTICLES.join('|') + ')(?=[\\s.,!?·)<`\'"—:;]|$)', 'g')
+const I18N_RE = new RegExp('(?<!\\$)\\{\\w+\\}(' + PARTICLES.join('|') + ')(?=[\\s.,!?·)<"“”]|$)', 'u')
 /** 받침이 정해진 것을 내는 식 — 숫자(·명·집 같은 단위 없이 끝나도 조사가 안 붙는 곳에서만 쓰인다) · josa 를 이미 거친 것 */
 const SAFE = /josa\(/
 
@@ -36,6 +38,12 @@ export function lint(): Array<{ file: string; line: number; text: string }> {
     }
   }
   for (const d of DIRS) walk(d)
+  const file = 'src/i18n/ko.ts'
+  const source = fs.readFileSync(file, 'utf8').split(/\r?\n/)
+  const lines = new Map(source.flatMap((row, i) => Array.from(row.matchAll(/'([^']+)': /g), (m) => [m[1]!, i + 1] as const)))
+  for (const [key, value] of Object.entries(ko)) {
+    if (I18N_RE.test(value)) out.push({ file, line: lines.get(key) ?? 0, text: key + ': ' + value })
+  }
   return out
 }
 

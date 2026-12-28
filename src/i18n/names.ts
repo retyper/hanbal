@@ -7,7 +7,7 @@ import { lang } from './lang.ts'
 
 export type NameNs = 'good' | 'build' | 'unit' | 'ask' | 'askKind' | 'plot' | 'approach' | 'rel'
   | 'stat' | 'grade' | 'trait' | 'traitLine' | 'tier' | 'equip' | 'gear' | 'palace' | 'seat' | 'grp' | 'nodeKind' | 'soil' | 'tagNow'
-  | 'endTitle' | 'endTitleLine' | 'edge' | 'meetHow' | 'conceal' | 'bow' | 'bApproach' | 'bAmbush'
+  | 'tagLine' | 'matchup' | 'wishGrade' | 'sure' | 'endTitle' | 'endTitleLine' | 'edge' | 'meetHow' | 'conceal' | 'bow' | 'bApproach' | 'bAmbush'
 
 const EN: Record<NameNs, Readonly<Record<string, string>>> = {
   good: { grain: 'Grain', iron: 'Iron', salt: 'Salt', wood: 'Timber', horse: 'Horses' },
@@ -101,6 +101,33 @@ const EN: Record<NameNs, Readonly<Record<string, string>>> = {
     '해모수': 'Like the king who came down from the sky, you won the will of Heaven with the Grand rite.',
     '비류': 'Like the brother whose dream ended at Michuhol, your road ends here.',
   },
+  tagLine: {
+    reeds: 'The reeds stand taller than a person.',
+    shallows: 'The water is shallow enough to show the ford.',
+    pines: 'Pine woods cover the road. Horses struggle to pass.',
+    high: 'It sits on a hill with only one way up.',
+    palisade: 'A log palisade surrounds it.',
+    moat: 'Water has been drawn into a moat in front of the palisade.',
+    fog: 'Fog fills the valley every dawn.',
+    iron: 'Red earth shows on the hills.',
+    sodo: 'Sacred ground for rites to Heaven. Bells and a drum hang from a great tree, and no one enters with a blade. (Records of the Three Kingdoms, Mahan)',
+    pasture: 'Wide grassland. Once people settle here, they can raise horses.',
+    earthwall: 'A high wall of rammed earth, far stronger than a palisade.',
+  },
+  matchup: {
+    '숲길이라 우리 궁수가 힘을 못 쓴다': 'Forest path: our archers lose much of their power',
+    '들길이라 창병이 세다': 'Open road: spearmen are strong',
+    '좁은 고갯길이라 창병이 창을 못 휘두른다': 'Narrow mountain pass: spearmen have no room to use their spears',
+    '도끼병이 목책과 성문을 찍어 낸다': 'Axemen hack through palisades and gates',
+    '불화살병이 목책과 성문을 태운다': 'Fire archers burn palisades and gates',
+    '성 위에 궁수가 많다. 방패병이 화살을 막는다': 'Many archers on the walls. Shieldmen stop their arrows',
+    '적은 궁수가 많다. 방패병이 화살을 막는다': 'The enemy has many archers. Shieldmen stop their arrows',
+    '적은 창병이 많다. 궁수가 멀리서 잘 맞힌다': 'The enemy has many spearmen. Archers hit them well from afar',
+    '적은 방패병이 많다. 창병과 도끼병이 방패 벽을 뚫는다': 'The enemy has many shieldmen. Spearmen and axemen break a shield wall',
+    '성 위의 궁수는 지킬 때 세다. 정찰하면 구성이 보인다': 'Archers on the walls are strong in defense. Scouting reveals which troops are there',
+  },
+  wishGrade: { 1: 'Small Order', 2: 'Large Order', 3: 'Royal Order' },
+  sure: { 문헌: 'Written records', 고고학: 'Archaeology', 전승: 'Legend', 땅: 'The land' },
   tagNow: { fog: 'Fog season: armies coming this way hide easily.', moat: 'The moat is frozen. It gives no protection in winter.' },
 }
 

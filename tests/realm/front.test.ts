@@ -106,6 +106,14 @@ describe('판의 앞과 끝', () => {
     assert.ok(!dock.includes('data-act="tomb-open"'), '상자가 없으면 단추도 없다')
     assert.ok(h.includes('으로 다시') && !/국로 다시/.test(h), '「○○국으로 다시」 — 「골포국로」가 아니다')
   })
+  it('기한이 지난 패배와 도읍을 빼앗긴 패배는 제목이 다르다', () => {
+    const r = startYeongnam(1, 'saro')
+    r.outcome = { kind: 'lose', season: 9 }
+    assert.match(endingHtml(KIT, r, []), /기한 안에 뜻을 이루지 못했다/)
+    r.nodes[r.factions['saro']!.capital]!.owner = 'guya'
+    assert.match(endingHtml(KIT, r, []), /도읍이 무너졌다/)
+  })
+
   it('본기 — 싸움은 서로 몇 명으로 붙어 몇 명 남았나 · 들인 장수는 누가 어디서 어떻게 (형 11-08)', () => {
     const r = startYeongnam(1, 'saro')
     const cap = r.factions['guya']!.capital

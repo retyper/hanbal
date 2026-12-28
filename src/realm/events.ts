@@ -913,7 +913,7 @@ export function resolveCard(r: Realm, orders: readonly Order[], lines: ReportLin
   const tally = { grain: 0, iron: 0, hh: 0 }
   const armies = Object.values(r.armies).map(a => ({ army: a, morale: a.morale }))
   const favorBefore = Object.keys(r.factions).filter(o => o !== f).map(o => [o, favorOf(r, f, o)] as const)
-  const bondBefore = freeHeroes(r, f).map(h => ({ hero: h, bond: h.bond ?? 0 }))
+  const bondBefore = freeHeroes(r, f).map(h => ({ hero: h, bond: bondOf(r, h) ?? 0 }))
   const harvestBefore = r.harvestMod?.[f]
   const watchBefore = Object.values(r.nodes).filter(n => n.owner === f).map(n => [n.id, r.watch[n.id]?.alert ?? 0] as const)
   const known = new Set(Object.keys(r.heroes))
@@ -935,7 +935,7 @@ export function resolveCard(r: Realm, orders: readonly Order[], lines: ReportLin
   const morale = Math.round(100 * largest(armies.filter(x => x.army.faction === f).map(x => x.army.morale - x.morale)))
   const foeMorale = Math.round(100 * largest(armies.filter(x => x.army.faction !== f).map(x => x.army.morale - x.morale)))
   const favor = Math.round(largest(favorBefore.map(([o, was]) => favorOf(r, f, o) - was)))
-  const bond = Math.round(largest(bondBefore.map(x => (x.hero.bond ?? 0) - x.bond)))
+  const bond = Math.round(largest(bondBefore.map(x => (bondOf(r, x.hero) ?? 0) - x.bond)))
   const watch = Math.round(100 * largest(watchBefore.map(([id, alert]) => (r.watch[id]?.alert ?? 0) - alert)))
   const joined = [plan.sure.join, plan.win?.join, plan.lose?.join].find((id) => id !== undefined && !known.has(id) && r.heroes[id] !== undefined)
   const { post, wed: pair } = plan.sure

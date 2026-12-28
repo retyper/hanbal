@@ -68,7 +68,7 @@ export function customsHtml(k: Pick<FrontKit, 'esc'> & Partial<Pick<FrontKit, 'i
       const c = customDef(id)
       const tip = c.verb !== '' ? `${c.source}: ${c.verb}` : c.source
       const ic = CUSTOM_ICON[id] !== undefined && k.icon !== undefined ? k.icon(CUSTOM_ICON[id]!, 'cuic') : ''
-      const peek = `<small>${tierLabel(c.tier)} · ${c.sure}</small><b>${k.esc(c.name)}</b><span class="pd">+ ${k.esc(c.does)}</span><span class="pc">− ${k.esc(c.cost)}</span>${tip !== '' ? `<span class="pp">${k.esc(tip)}</span>` : ''}`
+      const peek = `<small>${tierLabel(c.tier)} · ${tnFrom('sure', c.sure, c.sure)}</small><b>${k.esc(c.name)}</b><span class="pd">+ ${k.esc(c.does)}</span><span class="pc">− ${k.esc(c.cost)}</span>${tip !== '' ? `<span class="pp">${k.esc(tip)}</span>` : ''}`
       h += `<div class="cust t-${c.tier}" data-peek>${ic}<b>${k.esc(c.name)}</b><span class="peek">${peek}</span></div>`
     }
     h += '</div>'
@@ -477,7 +477,7 @@ function carriedHtml(k: FrontKit, r: Realm): string {
   if (ids.length === 0) return ''
   const faces = ids.map((id) => { const src = k.bust?.(id) ?? null; return src !== null ? `<img src="${src}" alt="">` : '' }).join('')
   const names = ids.map((id) => r.heroes[id]?.name ?? '').filter((x) => x !== '')
-  return `<p class="carried">${faces}<span>${t('fr.carried', { names: k.esc(names.join(' · ')) })}</span></p>`
+  return `<p class="carried">${faces}<span>${t('fr.carried', { names: k.esc(names.map(rn).join(' · ')) })}</span></p>`
 }
 
 /** 서막 한 장면 안의 말 차례 수 — 장면마다 두 사람이 한 마디씩, 마지막 장면은 그 뒤에 지령 한 번 더 */
@@ -762,7 +762,7 @@ export function endingHtml(k: FrontKit, r: Realm, history: History, keep = '', f
   }
   const title = win
     ? (all ? HEAD_ALL[region] : (path !== undefined ? PATH_WIN[path] : undefined) ?? HEAD[region])
-    : (path !== undefined ? PATH_LOSE[path] : undefined) ?? t('end.fall')
+    : (path !== undefined ? PATH_LOSE[path] : undefined) ?? t(r.nodes[r.factions[me]?.capital ?? '']?.owner === me ? 'end.late' : 'end.fall')
   // 마지막 장 그림 — 이긴 길마다 한 장 (맹주·쇠의 바다·큰 제사·통일) · 지면 무너진 목책 (realm/end · 10-24 제미나이 Argon — 아래 30% 는 제목 자리로 어둡게)
   // 배우는 판·1장은 그 판의 끝 그림 (11-29 · 미추홀을 얻다 · 마한을 아우르다)
   const regionEnd = region === 'tutorial' || region === 'mahan' ? region : 'unify'

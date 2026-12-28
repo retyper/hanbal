@@ -5,6 +5,8 @@
  * 배포마다 dist/version.txt 에 빌드 이름이 적힌다 (vite.config.ts). 화면이 다시 보일 때와 누를 때만 들여다본다 —
  * 타이머로 돌지 않는다 (절대 규칙 4). 다르면 위에 띠 하나: 누르면 저장하고 새로 고친다. 띠는 저절로 걷히고, 다음에 또 들여다볼 때 다시 뜬다.
  */
+import { t } from '../../i18n/index.ts'
+
 /** 이만큼(ms) 안에는 다시 들여다보지 않는다 */
 const CHECK_GAP_MS = 120_000
 /** 띠가 떠 있는 시간(ms) — 알림은 반드시 걷힌다 */
@@ -15,7 +17,7 @@ export function watchUpdates(root: HTMLElement, beforeReload: () => void): void 
   let last = -Infinity
   const show = (): void => {
     if (root.querySelector('.updbar') !== null) return
-    root.insertAdjacentHTML('beforeend', '<button class="updbar">새 판이 올라왔습니다 · 누르면 새로 고칩니다</button>')
+    root.insertAdjacentHTML('beforeend', `<button class="updbar">${t('save.update')}</button>`)
     const el = root.querySelector<HTMLElement>('.updbar')!
     el.addEventListener('click', (e) => { e.stopPropagation(); beforeReload(); location.reload() })
     window.setTimeout(() => el.remove(), BAR_MS)

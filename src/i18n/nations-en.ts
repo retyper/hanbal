@@ -123,7 +123,7 @@ export const NATIONS_EN: Readonly<Record<string, string>> = {
   'nat.daemusin.goguryeo.blurb': 'A nation in the Amnok River valleys, ruled by Muhyul, grandson of Jumong. Its land is only Gungnae and the old capital Jolbon, but its hill forts are high and its heroes swift. Buyeo is far away.',
   'nat.daemusin.goguryeo.source': 'Samguk Sagi, Annals of Goguryeo: King Daemusin was wise from birth, and grew up to be bold and full of great plans. In the 12th month, winter of year 4, he sent out troops and struck Buyeo.',
   'nat.daemusin.buyeo.place': 'On the Songhua River: Jilin (theory)',
-  'nat.daemusin.buyeo.blurb': 'The Buyeo of King Daeso. Many horses and wide plains. It has long looked on Goguryeo as beneath it. South of the capital lies a muddy mire, hard to cross in the monsoon.',
+  'nat.daemusin.buyeo.blurb': 'The Buyeo of King Daeso. Many horses and wide plains. It has long looked on Goguryeo as beneath it. The South Buyeo Mire lies just below the capital and is hard to cross in the monsoon.',
   'nat.daemusin.buyeo.source': 'Samguk Sagi, Annals of Goguryeo: King Daeso of Buyeo came out with the troops of the whole nation, and when his horse sank into the mire and could not get out, Goeyu drew his sword and cut off his head.',
 
   // 나라 소개 — 4장 구지봉의 노래 (data/regions/gujibong.ts)

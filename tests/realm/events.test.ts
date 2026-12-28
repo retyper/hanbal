@@ -19,6 +19,21 @@ import type { Card, Realm, ReportLine } from '../../src/realm/types.ts'
 
 const lines = (): ReportLine[] => []
 
+it('곳간의 곡식을 나눴을 때 사건 보고는 첫 장수의 기본 정을 빼고 증가분만 적는다', () => {
+  const r = byeonhanMini(5)
+  const hero = Object.values(r.heroes).find((h) => h.faction === r.player && h.status === 'free' && h.id !== r.factions[r.player]!.ruler)!
+  delete hero.bond
+  const before = bondOf(r, hero)!
+  r.card = { kind: 'granaryRats', season: r.season }
+  const out = lines()
+  resolveCard(r, [{ kind: 'card', faction: r.player, pick: 0 }], out)
+  const result = out.find((line) => line.kind === 'card')
+  assert.ok(result)
+  const delta = bondOf(r, hero)! - before
+  assert.ok(delta > 0)
+  assert.equal(result.bond, delta)
+})
+
 describe('사건 — 뽑기', () => {
   it('같은 판·같은 계절이면 같은 카드 · 배우는 판엔 없다', () => {
     for (let s = 0; s < 12; s++) assert.deepEqual(drawCard(byeonhanMini(5), s), drawCard(byeonhanMini(5), s))

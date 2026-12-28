@@ -38,11 +38,8 @@ export const NODE_KIND_NAME: Readonly<Record<NodeKind, string>> = nameTable('nod
   capital: '도읍', village: '마을', sodo: '소도 · 제사터', port: '항구', fort: '산성', ironMine: '철광', wild: '빈땅',
 })
 
-/** 빈땅을 일군 뒤의 이름 — kind 는 그대로 'wild' 지만 사람이 살면 새 마을이다 */
-export const SETTLED_NAME = '새 마을'
-
 /** 지형 꼬리표의 문장 (SYSTEMS §1-2) — 화면에는 숫자가 아니라 이 문장이 나간다 */
-export const TAG_LINE: Record<Tag, string> = {
+export const TAG_LINE: Readonly<Record<Tag, string>> = nameTable('tagLine', {
   reeds: '갈대가 사람 키를 넘는다.',
   shallows: '물이 얕아 여울목이 보인다.',
   pines: '솔숲이 길을 덮었다. 말이 지나기 어렵다.',
@@ -54,7 +51,7 @@ export const TAG_LINE: Record<Tag, string> = {
   sodo: '하늘에 제사 지내는 성스러운 터, 큰 나무에 방울과 북을 달았다. 칼을 들고 들어가지 않는다. (삼국지 동이전 마한조)',
   pasture: '풀이 너른 들이다. 사람이 살면 말을 칠 수 있다.',
   earthwall: '흙을 다져 높은 성을 쌓았다. 목책보다 훨씬 굳다.',
-}
+})
 
 /**
  * 계절따라 달라지는 꼬리표 — 지금 계절에 규칙이 걸리면 한 줄 (지도의 안개·❄ 표와 같은 것, season.conceal · fortMul).
@@ -957,11 +954,11 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
       return line.come ? `떠돌이 상단이 ${node(line.node)}에 들렀다. 물건이 몇 가지 있다.` : `상단이 ${josa(node(line.node), '을', '를')} 떠났다.`
     case 'buy':
       if (line.faction !== viewer) return null
-      return line.what === 'merc' && line.unit !== undefined ? `상단에서 ${UNIT_NAME[line.unit]} 용병 ${menN(line.n)}명을 곡식 ${line.price}에 샀다.`
-        : line.what === 'drum' ? `상단에서 큰 북을 곡식 ${line.price}에 샀다. 우리 군대의 사기가 올랐다.`
-        : line.what === 'heal' ? `상단에서 약초와 꿀을 곡식 ${line.price}에 샀다. 다쳐 누웠던 장수들이 일어났다.`
-        : line.what === 'seed' ? `상단에서 좋은 씨앗을 곡식 ${line.price}에 샀다. 다가오는 가을걷이가 늘겠다.`
-        : line.what === 'silk' ? `상단에서 비단을 곡식 ${line.price}에 사서 이웃 나라들에 보냈다.`
+      return line.what === 'merc' && line.unit !== undefined ? `상단에서 ${UNIT_NAME[line.unit]} 용병 ${menN(line.n)}명을 곡식 ${line.price}섬에 샀다.`
+        : line.what === 'drum' ? `상단에서 큰 북을 곡식 ${line.price}섬에 샀다. 우리 군대의 사기가 올랐다.`
+        : line.what === 'heal' ? `상단에서 약초와 꿀을 곡식 ${line.price}섬에 샀다. 다쳐 누웠던 장수들이 일어났다.`
+        : line.what === 'seed' ? `상단에서 좋은 씨앗을 곡식 ${line.price}섬에 샀다. 다가오는 가을걷이가 늘겠다.`
+        : line.what === 'silk' ? `상단에서 비단을 곡식 ${line.price}섬에 사서 이웃 나라들에 보냈다.`
           : `상단에서 ${line.good !== undefined ? GOOD_NAME[line.good] : ''} ${line.n}단을 곡식 ${line.price}섬에 샀다.`
     case 'call':
       return line.faction === viewer ? `${node(line.node)}에 곳간을 열었다. 곡식 ${line.grain}섬을 내자 떠도는 백성 ${homesN(line.n)}집이 길을 따라 들어온다.` : null
@@ -1203,7 +1200,10 @@ export function reportText(before: Realm, after: Realm, line: ReportLine, viewer
           ? '여러 나라 군장이 모여 우리 군장을 진왕으로 받들었다. 맹주가 되었다.'
           : `${josa(fname(line.by ?? ''), '이', '가')} 진왕이 되었다. 여러 나라가 그 아래 섰다. 우리 판은 여기까지다.`
       }
-      return line.outcome === 'win' ? '도읍을 넉넉히 차지했다. 이 판의 맹주가 되었다.' : '도읍을 끝내 되찾지 못했다. 나라가 무너졌다.'
+      if (line.outcome === 'win') return '도읍을 넉넉히 차지했다. 이 판의 맹주가 되었다.'
+      return after.nodes[after.factions[viewer]?.capital ?? '']?.owner === viewer
+        ? '기한 안에 뜻을 이루지 못했다. 우리 판은 여기까지다.'
+        : '도읍을 끝내 되찾지 못했다. 나라가 무너졌다.'
     case 'coalition': {
       // 합종 (coalition.ts) — 연합의 과녁이 본다. 이름은 깃발 줄이 먼저 보여 주니 글은 짧게
       if (line.against !== viewer) return null

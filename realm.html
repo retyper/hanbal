@@ -75,6 +75,7 @@
         try { s = localStorage.getItem('hanbal.lang') } catch (e) {}
         if ((p(q) || p(s) || p(navigator.language) || 'ko') !== 'en') return
         document.documentElement.setAttribute('lang', 'en')
+        document.title = 'First Realms'
         document.querySelector('#splash .spnote').textContent = 'This game is a work of fiction inspired by historical records. Characters, nations and events may differ from actual history.'
       })()
     </script>

@@ -65,11 +65,11 @@ const INTRO: Partial<Record<RegionId, CampaignIntro>> = {
   },
   daemusin: {
     cast: ['dm-daemusin', 'dm-gwaeyu'],
-    first: { kind: 'march', army: 'a-dm-us', target: 'dm-biryusu', hint: line('괴유 부대를 {target}(으)로 이동', 'Move Gwaeyu’s troops to {target}') },
+    first: { kind: 'march', army: 'a-dm-us', target: 'dm-biryusu', hint: line('괴유 부대를 {target}(으)로 이동', 'Move Goeyu’s troops to {target}') },
     scenes: [
-      [line('부여의 대소왕은 주몽 때부터 우리와 맞섰소. 국내에 군사를 모았으니 이번에는 우리가 북으로 가겠소.', 'Daeso still watches us from Buyeo. Our troops are gathered at Gungnae. This time we march north.'), line('부여 도읍 앞에 수렁이 있습니다. 장맛물이 불면 말과 수레가 빠져 곧장 가기 어렵습니다.', 'The mire before Buyeo is the trouble. When the rains come, horses and carts cannot cross.')],
-      [line('수렁 앞에서 기다리다간 군량이 다 떨어지겠소. 돌아갈 길이 있소?', 'We will run out of grain staring at that mire. Show me another road.'), line('비류수 가에서 적곡으로 돌아 서쪽 목장을 잡으십시오. 그쪽에서 수렁을 피해 부여 도읍에 갈 수 있습니다.', 'Turn from the Biryu River through Jeokgok to the Western Pastures. Take the pastures and we can assault Buyeo without crossing the mire.')],
-      [line('괴유, 국내의 부대를 비류수 가로 보내시오. 서쪽 목장을 거쳐 부여 도읍을 치겠소.', 'Move Gwaeyu’s force from Gungnae to the Biryu River. Take the Western Pastures first, then march on Buyeo’s capital.'), line('도읍을 잡은 뒤에도 대소가 군사를 모을 수 있습니다. 대소를 사로잡거나 쓰러뜨려야 끝납니다.', 'The capital alone will not end it. We keep the army in the field until Daeso is captured or defeated.')],
+      [line('부여의 대소왕은 주몽 때부터 우리와 맞섰소. 국내에 군사를 모았으니 이번에는 우리가 북으로 가겠소.', 'Daeso still watches us from Buyeo. Our troops are gathered at Gungnae. This time we march north.'), line('부여 도읍 앞에 수렁이 있습니다. 장맛물이 불면 말과 수레가 빠져 곧장 가기 어렵습니다.', 'The South Buyeo Mire is the trouble. When the rains come, horses and carts cannot cross.')],
+      [line('수렁 앞에서 기다리다간 군량이 다 떨어지겠소. 돌아갈 길이 있소?', 'We will run out of grain staring at that mire. Show me another road.'), line('비류수 가에서 적곡으로 돌아 서쪽 목장을 잡으십시오. 그쪽에서 수렁을 피해 부여 도읍에 갈 수 있습니다.', 'Turn from Biryu Riverside through Jeokgok Valley to the West Buyeo Pastures. Take the pastures and we can assault Buyeo without crossing the mire.')],
+      [line('괴유, 국내의 부대를 비류수 가로 보내시오. 서쪽 목장을 거쳐 부여 도읍을 치겠소.', 'Move Goeyu’s force from Gungnae to Biryu Riverside. Take the West Buyeo Pastures first, then march on Buyeo’s capital.'), line('도읍을 잡은 뒤에도 대소가 군사를 모을 수 있습니다. 대소를 사로잡거나 쓰러뜨려야 끝납니다.', 'The capital alone will not end it. We keep the army in the field until Daeso is captured or defeated.')],
     ],
   },
 }

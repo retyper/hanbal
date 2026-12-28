@@ -38,7 +38,7 @@ export const CONTENT_EN: Readonly<Record<string, string>> = {
   'ch.daemusin.name': 'King Daemusin Strikes Buyeo',
   'ch.daemusin.era': '22 CE · East Buyeo',
   'ch.daemusin.hero': 'King Daemusin',
-  'ch.daemusin.hook': 'The same Buyeo that once hunted his grandfather Jumong. The field before the Buyeo capital is a mire, impassable in the monsoon.',
+  'ch.daemusin.hook': 'The same Buyeo that once hunted his grandfather Jumong. The South Buyeo Mire is impassable in the monsoon.',
   'ch.daemusin.goal': 'Take the Buyeo capital and bring down King Daeso (capture or slay him)',
   'ch.daemusin.source': 'Samguk Sagi, Annals of Goguryeo, King Daemusin year 5: Goguryeo struck Buyeo, and Goeyu took the head of King Daeso.',
   'ch.jamyeonggo.name': 'The Self-Sounding Drum',

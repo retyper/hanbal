@@ -8,14 +8,20 @@ import { readFileSync } from 'node:fs'
 
 import { SAYS_EN, VOLUNTEER_ASK_EN, VOLUNTEER_EN } from '../../src/i18n/council-en.ts'
 import { tc } from '../../src/i18n/content.ts'
-import { t, tk } from '../../src/i18n/index.ts'
+import { t, tk, tIn, type Key } from '../../src/i18n/index.ts'
+import { ko } from '../../src/i18n/ko.ts'
 import { forceLang } from '../../src/i18n/lang.ts'
 import { tnFrom } from '../../src/i18n/names.ts'
 import { learnRealmNames, rn } from '../../src/i18n/roman.ts'
 import { whyL } from '../../src/i18n/seat-why.ts'
+import { reportEnAll } from '../../src/i18n/report-en.ts'
+import { annalOf } from '../../src/realm/data/annals.ts'
+import { TAG_LINE } from '../../src/realm/data/prose.ts'
+import { nameHtml } from '../../src/ui/realm/heroview.ts'
+import { WISH_GRADE_NAME } from '../../src/realm/merchant.ts'
 import { KYEOL_MIX, NATION_MIX } from '../../src/realm/data/armymix.ts'
 import { REGION_IDS, regionNations, startRegion } from '../../src/realm/data/regions/index.ts'
-import { approachMoves, movesOf } from '../../src/realm/estimate.ts'
+import { approachMoves, matchupHints, movesOf } from '../../src/realm/estimate.ts'
 import { titleOf } from '../../src/realm/title.ts'
 import type { Realm } from '../../src/realm/types.ts'
 import type { BattleLine } from '../../src/realm/warroom.ts'
@@ -54,6 +60,57 @@ describe('영어 화면에 한글이 없다', () => {
       clean(textOf(h), name)
     }
     for (const p of [0.7, 0.4, 0.2, 0.05]) clean(oddsWord(p), 'odds')
+  })
+
+  it('다른 판 장수의 이름과 사서, 고을 지형 설명이 영어로 나온다', () => {
+    clean(textOf(nameHtml('읍차 가람')), 'Heroes book')
+    for (const id of ['tut-onjo', 'jm-jumong', 'sr-aryeong', 'gj-suro', 'dm-gwaeyu']) {
+      const a = annalOf(id)
+      assert.ok(a, id)
+      clean([a.name, a.book, ...a.lines].join(' '), id)
+    }
+    for (const [tag, line] of Object.entries(TAG_LINE)) clean(line, tag)
+  })
+
+  it('고을 이름, 상단 주문, 풍습 출처, 출정 상성은 영어 표에서 읽는다', () => {
+    assert.equal(t('node.settled'), 'New Village')
+    assert.equal(rn('부여 남쪽 수렁'), 'South Buyeo Mire')
+    assert.equal(rn('부여 서쪽 목장'), 'West Buyeo Pastures')
+    for (const grade of [1, 2, 3] as const) clean(t('wish.head', { g: tnFrom('wishGrade', String(grade), WISH_GRADE_NAME[grade]) }), '상단 주문')
+    for (const sure of ['문헌', '고고학', '전승', '땅']) clean(tnFrom('sure', sure, sure), '풍습 출처')
+
+    const r = startRegion('byeonhan-mini', 7, 'us')
+    const capital = r.factions[r.player]!.capital
+    for (const [edge, mix, expected] of [
+      ['forest', { bow: 100 }, /Forest path.*archers/],
+      ['field', { spear: 100 }, /Open road.*spearmen/],
+      ['pass', { spear: 100 }, /Narrow mountain pass.*spearmen/],
+    ] as const) {
+      const hint = matchupHints(r, r.player, mix, capital, edge)[0]
+      assert.ok(hint)
+      assert.match(tnFrom('matchup', hint, hint), expected)
+    }
+  })
+
+  it('한 군대와 두 군대를 구분하고 쇠의 수에 맞는 조사를 붙인다', () => {
+    const vars = { to: 'Wirye', when: 'May' }
+    assert.match(t('toast.gather', { ...vars, n: 1 }), /1 army gathers/)
+    assert.match(t('toast.gather', { ...vars, n: 2 }), /2 armies gather/)
+    const iron = Object.entries(ko).find(([, line]) => line.includes('쇠 {iron|을/를} 얻었다'))
+    assert.ok(iron)
+    assert.match(tIn('ko', iron[0] as Key, { iron: 2 }), /쇠 2를 얻었다/)
+    assert.match(tIn('ko', iron[0] as Key, { iron: 3 }), /쇠 3을 얻었다/)
+  })
+
+  it('보고에는 무장한 실제 인원과 보가 있던 고을의 영어 이름이 나온다', () => {
+    const r = startRegion('byeonhan-mini', 7, 'us')
+    const node = r.nodes[r.factions[r.player]!.capital]!
+    const armed = reportEnAll(r, r, { kind: 'court', faction: r.player, hero: r.factions[r.player]!.ruler!, seat: 'general', act: 'arm', n: 1, men: 40 }, r.player)
+    assert.match(armed ?? '', /200 troops were armed/)
+    const lost = reportEnAll(r, r, { kind: 'echoLost', faction: r.player, node: node.id }, r.player)
+    assert.ok(lost !== null && lost.includes(rn(node.name)), String(lost))
+    clean(lost, '잃은 보')
+    assert.match(reportEnAll(r, r, { kind: 'end', outcome: 'lose', faction: r.player, path: 'conquest' }, r.player) ?? '', /Time ran out before we reached our goal/)
   })
 
   it('군대의 결 — 풀이와 출처', () => {

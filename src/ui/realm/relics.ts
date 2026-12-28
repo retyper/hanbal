@@ -152,7 +152,7 @@ export function tombStripHtml(k: RelicKit, r: Realm): string {
     const sub = up === null ? tr('rl.subGot', { era: k.esc(d.era) }) : up.now > up.was ? k.esc(relicLine(d.id, up.now)) : tr('rl.maxed')
     return `<div class="tbstrip got"><img class="tbsr" src="${img(k, d.id)}" alt=""><div><b>${head}</b><small>${sub}</small></div></div>`
   }
-  let h = `<div class="tbstrip"><h4>${tr('rl.tombOpened')} <small>${tr('rl.chestsOf', { n: countWord(t.ids.length) })}</small></h4><div class="tbsl${t.ids.length > 3 ? ' n4' : ''}">`
+  let h = `<div class="tbstrip"><h4>${tr('rl.tombOpened')} <small>${tr('rl.chestsOf', { n: countWord(t.ids.length).toLowerCase() })}</small></h4><div class="tbsl${t.ids.length > 3 ? ' n4' : ''}">`
   for (const id of t.ids) h += `<img class="tbsc t-${RELIC[id]!.tier}${id === t.rare ? ' rarebox' : ''}" src="${chestImg(k, id)}" alt="${TIER_NAME[RELIC[id]!.tier]}">`
   return h + `</div><button class="btn pri big tbopen" data-act="tomb-open">${tr('rl.pickChest')}</button></div>`
 }

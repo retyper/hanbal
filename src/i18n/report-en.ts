@@ -178,7 +178,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       if (line.node === undefined) return null
       return line.far === true ? t('rpt.govFar', { name: H(line.hero), node: N(line.node), n: P.realm.escortMen }) : t('rpt.govHere', { name: H(line.hero), node: N(line.node) })
     }
-    case 'party': return line.faction === viewer ? `${homesN(line.n)} households of settlers gathered at ${N(line.node)}. They will found a village when they reach open land.` : null
+    case 'party': return line.faction === viewer ? `${homesN(line.n)} households of settlers gathered at ${N(line.node)}. They will found a village when they reach the Wilds.` : null
     case 'partyWait': {
       if (line.faction !== viewer) return null
       const who = `${homesN(line.n)} households of settlers`
@@ -317,7 +317,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'ascend': return mineHero(line.hero) ? `${H(line.hero)} has awakened! All stats +${P.realm.ascendBonus}.` : null
     case 'fade': return mineHero(line.hero) ? `All flames of ${H(line.hero)} have gone out. Win a tough fight to light them again.` : null
     case 'card': return card(after, line, viewer, H, F)
-    case 'echoLost': return line.faction !== viewer ? null : `The ${line.dike === true ? 'dike' : 'weir'} we built at ${after.nodes[line.node]?.name ?? 'that town'} now ${line.dike === true ? 'guards' : 'waters'} fields that are no longer ours.`
+    case 'echoLost': return line.faction !== viewer ? null : `The ${line.dike === true ? 'dike' : 'weir'} we built at ${after.nodes[line.node] !== undefined ? N(line.node) : 'that town'} now ${line.dike === true ? 'guards' : 'waters'} fields that are no longer ours.`
     case 'omen': {
       if (line.faction !== viewer) return null
       const by = line.shaman ? 'A hero of shaman blood read the omens' : 'Omens were read after the rite'
@@ -337,7 +337,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       if (line.outcome === 'held') return t('malgal.held', { place, grain: line.grain, iron: line.iron })
       return line.outcome === 'looted' ? t('malgal.looted', { place, homes: line.households }) : t('malgal.cancelled', { place })
     }
-    case 'expGo': return line.faction === viewer ? `${H(line.hero)} left on an expedition to ${DESTS[line.dest].name} and will be back in ${turnsLabel(after, line.back - after.season + 1)}.` : null
+    case 'expGo': return line.faction === viewer ? `${H(line.hero)} left on an expedition to ${line.dest === 'juho' ? 'the ' : ''}${DESTS[line.dest].name} and will be back in ${turnsLabel(after, line.back - after.season + 1)}.` : null
     case 'expStay': return line.faction === viewer ? `${H(line.hero)} could not leave for ${DESTS[line.dest].name}${/[가-힣]/.test(line.why) ? '' : `: ${line.why}`}.` : null
     case 'expBack': {
       if (line.faction !== viewer) return null
@@ -371,7 +371,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
     case 'build': {
       if (line.faction !== viewer) return null
       const what = name('build', line.what)
-      return line.done ? `${what} finished in ${N(line.node)}.` : `Work began on a ${low(what)} in ${N(line.node)}. It will be ready ${monthly(after) ? 'in three months' : 'when this season ends'}.`
+      return line.done ? `${what} finished in ${N(line.node)}.` : `Work began on the ${low(what)} in ${N(line.node)}. It will be ready ${monthly(after) ? 'in three months' : 'when this season ends'}.`
     }
     case 'trap': return line.faction === viewer ? t('rpt.trap', { node: N(line.node), what: t(line.what === 'pit' ? 'trap.pit' : 'trap.caltrop') }) : null
     case 'trapUsed': return line.faction === viewer ? t('rpt.trapUsed', { node: N(line.node), list: trapList(line) }) : null
@@ -419,7 +419,7 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       switch (line.ev) {
         case 'pour': return `Stage ${line.stage} of raising the palace to ${p} is under way. ${line.grain ?? 0} grain was spent.`
         case 'stage': return `Stage ${line.stage} of the palace is done.`
-        case 'done': return `The palace is now ${p}!`
+        case 'done': return `The palace is now the ${p}!`
         case 'fall': return `We lost the capital, and the palace dropped to ${p}.`
       }
       return null
@@ -436,10 +436,10 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       switch (line.act) {
         case 'call': return line.morale !== undefined ? `${who}we filled the soldiers' pots. Morale +${line.morale}%.${pay}` : `${who}we opened the granary. ${homesN(line.hh ?? 0)} wandering households are heading for ${at}.${pay}`
         case 'rush': return line.levy !== undefined ? `${who}we set the tax ledgers right and collected ${line.levy} grain from ${at}.` : `${who}we finished the works in ${at} this month.${pay}`
-        case 'arm': return `${who}${line.men ?? 0} troops were armed one tier better.${pay}`
+        case 'arm': return `${who}${menN(line.men ?? 0)} troops were armed one tier better.${pay}`
         case 'guard': return `${who}we posted more torches and lookouts in ${at}.`
         case 'heaven': return line.rite === true ? `${who}we held a rite to heaven.${pay}` : `${who}we asked heaven. ${line.omen != null ? `Next season shows signs of "${cardInfo({ kind: line.omen }).name}".${line.eased === true ? ' Devotion has softened the blow.' : ''}` : 'Next season will be quiet.'}`
-        case 'heart': return line.wall !== undefined ? `${who}we spoke with ${H(line.heroes?.[0])}. Resistance −${line.wall.toFixed(1)}` : `${who}we comforted our heroes. ${(line.heroes ?? []).map((h) => H(h)).join(', ')}: bond +${line.bond ?? 0}`
+        case 'heart': return line.wall !== undefined ? `${who}we spoke with ${H(line.heroes?.[0])}. Resolve −${line.wall.toFixed(1)}` : `${who}we comforted our heroes. ${(line.heroes ?? []).map((h) => H(h)).join(', ')}: bond +${line.bond ?? 0}`
       }
       return null
     }
@@ -525,7 +525,10 @@ export function reportEnAll(before: Realm, after: Realm, line: ReportLine, viewe
       if (line.path === 'ironsea') return win ? 'The iron of Byeonjin flows through our sea lanes, and every neighbor buys from us. We rule the sea.' : `${F(line.by)} seized the iron and the sea lanes, and every neighbor buys from them. ${over}`
       if (line.path === 'rite') return win ? 'All the land gathered to bow to Heaven. The grand rite was held, and the chieftains stood before our Sodo.' : `${F(line.by)} held the grand rite, and all the land bowed before its Sodo. ${over}`
       if (line.path === 'suzerain') return win ? 'The chieftains gathered and raised ours as King of Jin. We are the Overlord.' : `${F(line.by)} has the King of Jin, and many nations stand below. ${over}`
-      return win ? 'We hold capitals enough. We are the overlord of this land.' : 'We never retook the capital. The nation has fallen.'
+      if (win) return 'We hold capitals enough. We are the overlord of this land.'
+      return after.nodes[after.factions[viewer]?.capital ?? '']?.owner === viewer
+        ? 'Time ran out before we reached our goal.'
+        : 'We never retook the capital. The nation has fallen.'
     }
     case 'coalition': {
       if (line.against !== viewer) return null
@@ -644,12 +647,12 @@ function card(after: Realm, line: Line<'card'>, viewer: string, H: Hn, F: Nm): s
   if (line.short === true) bits.push('There was not enough grain to hold the wedding')
   if (line.card === 'fishbridge' && line.pick === 0) bits.push('Scouts from Jolbon harried the East Buyeo troops by the river')
   if ((line.card === 'pirates' || line.card === 'bandits') && line.pick === 0) bits.push('Their leader gazed long at the granary, then turned away')
-  if (line.card === 'feudPack' && line.pick === 1 && line.hero !== undefined) bits.push(`${line.name ?? H(line.hero)} has left us and stays in the capital for now`)
+  if (line.card === 'feudPack' && line.pick === 1 && line.hero !== undefined) bits.push(`${line.name !== undefined ? rn(line.name) : H(line.hero)} has left us and stays in the capital for now`)
   if (line.card === 'exile' && line.hero !== undefined) bits.push(`${H(line.hero)} is now our hero`)
   if (line.freed !== undefined) bits.push(`${H(line.freed)} went home`)
   if (line.card === 'captiveKin' && line.pick === 1 && line.hero !== undefined) bits.push(`${H(line.hero)} leans much closer to us`)
   if (line.card === 'sworn' && line.pick === 0) bits.push('The two are now sworn siblings')
-  if (line.spied !== undefined) bits.push(`We learned the troops of ${line.spied.n} ${line.spied.n === 1 ? 'town' : 'towns'} of ${F(line.spied.faction)}`, `Their granary holds ${line.spied.grain}`)
+  if (line.spied !== undefined) bits.push(`We learned the troop numbers in ${line.spied.n} ${line.spied.n === 1 ? 'town' : 'towns'} of ${F(line.spied.faction)}`, `Their granary holds ${line.spied.grain}`)
   if (line.waived !== undefined) bits.push(`No tribute from ${F(line.waived.faction)} for ${turnsLabel(after, line.waived.turns)}`)
   if (line.haste !== undefined) bits.push(line.haste > 0 ? `The great work will end ${turnsLabel(after, line.haste)} sooner` : `The great work will end ${turnsLabel(after, -line.haste)} later`)
   if (line.grain !== undefined) bits.push(`Grain ${signed(line.grain)}`)

@@ -12,7 +12,7 @@ export const PLACE_EN: Readonly<Record<string, string>> = {
   '알영 우물 들': 'Aryeong Well', '토함산 소도': 'Mount Toham Sodo', '형산강 들': 'Hyeongsan River Field', '동해 바닷가': 'East Sea Coast', '앞바다 왜인 섬': 'Wa Isle',
   '강어귀 갈대밭': 'Estuary Reeds', '신어산 소도': 'Mount Sineo Sodo', '황산강 나루 들': 'Hwangsan River Ferry', '탈해의 섬': 'Talhae\'s Isle',
   '졸본 옛 도읍': 'Old Jolbon Capital', '비류수 가': 'Biryu Riverside', '이물림': 'Imul Forest', '적곡 골': 'Jeokgok Valley',
-  '부여 남쪽 수렁': 'South Buyeo Bog', '부여 서쪽 목장': 'West Buyeo Pastures', '송화강 마을': 'Songhua River Village',
+  '부여 남쪽 수렁': 'South Buyeo Mire', '부여 서쪽 목장': 'West Buyeo Pastures', '송화강 마을': 'Songhua River Village',
   '함안 여항산': 'Mount Yeohang', '남강 어귀': 'Nam River Mouth', '남강 산성': 'Nam River Fortress',
   '경주 토함산': 'Mount Toham', '대구 팔공산': 'Mount Palgong', '청도 가지산': 'Mount Gaji', '합천 가야산': 'Mount Gaya',
   '서울 한강': 'Han River, Seoul', '서울 송파·하남': 'Songpa & Hanam, Seoul', '수원·오산': 'Suwon & Osan', '공주': 'Gongju',

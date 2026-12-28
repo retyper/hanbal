@@ -495,7 +495,7 @@ export const KIND_SPEAK_EN: Readonly<Record<BaseKind, WooSpeak>> = {
       third: 'These are hard words, and I know it. But someone has to say them to you. Come to {ours}.',
     },
     gain: [
-      'I will send {grain} to your house. You have my name on it.',
+      'I will send {grain} to your house. You have my word on it.',
       '{grain}, and a corner of my own land besides. I will see that you have ground to stand on again.',
       'I am not buying you with grain. I am keeping your family from hunger. {grain}, even if my own store runs empty.',
     ],

@@ -4,6 +4,9 @@
  * 사서를 그대로 옮기지 않고 쉬운 말로 줄였다. 장수 id 가 판마다 달라도 같은 사람이면 같은 글을 쓴다 (ANNAL_OF).
  */
 
+import { ANNALS_EN } from '../../i18n/annals-en.ts'
+import { lang } from '../../i18n/lang.ts'
+
 export interface Annal {
   /** 화면 제목 — 그 사람의 이름 */
   readonly name: string
@@ -13,7 +16,7 @@ export interface Annal {
   readonly lines: readonly string[]
 }
 
-const ANNALS: Readonly<Record<string, Annal>> = {
+const ANNALS: Readonly<Record<keyof typeof ANNALS_EN, Annal>> = {
   onjo: {
     name: '온조', book: '『삼국사기』 백제본기 시조 온조왕',
     lines: [
@@ -165,7 +168,7 @@ const ANNALS: Readonly<Record<string, Annal>> = {
 }
 
 /** 장수 id → 사서의 사람 */
-const ANNAL_OF: Readonly<Record<string, string>> = {
+const ANNAL_OF: Readonly<Partial<Record<string, keyof typeof ANNALS_EN>>> = {
   'tut-onjo': 'onjo', 'mh-onjo': 'onjo', 'tut-biryu': 'biryu', 'tut-ogan': 'ogan', 'mh-ogan': 'ogan', 'tut-maryeo': 'maryeo',
   'mh-eureum': 'eureum', 'mh-soseono': 'soseono',
   'sr-hyeokgeose': 'hyeokgeose', 'sr-aryeong': 'aryeong', 'sr-hogong': 'hogong', 'sr-alpyeong': 'alpyeong', 'sr-sobeol': 'sobeol',
@@ -180,5 +183,5 @@ const ANNAL_OF: Readonly<Record<string, string>> = {
 /** 이 장수가 사서에 남은 사람이면 그 이야기 — 지어낸 사람이면 undefined */
 export function annalOf(heroId: string): Annal | undefined {
   const k = ANNAL_OF[heroId]
-  return k !== undefined ? ANNALS[k] : undefined
+  return k === undefined ? undefined : (lang() === 'en' ? ANNALS_EN : ANNALS)[k]
 }
