@@ -23,7 +23,7 @@
 > **뽑기 없는 장수 수집 전략.** 적장을 이기면 포승줄이 세 번 흔들린다. 잡히면 옥에 가두고, 말로 마음을 돌리면 내 장수가 된다.
 
 - **사로잡고 회유한다** — 이긴 싸움마다 적장 생포의 기회. 담판으로 마음을 돌리거나 풀어 주거나.
-- **장수가 깨어난다** — 내리 이기면 불꽃이 차고 각성한다. 각성한 장수는 숨 쉬는 초상으로 움직인다.
+- **장수가 깨어난다** — 내리 이기면 불꽃이 차고 각성한다. 각성으로 모습이 바뀌고, 일부 각성 초상은 영상으로 움직인다.
 - **장수 겨루기 · 활 한 발** — 큰 싸움 한가운데 적장과 일대일 겨루기, 밤 지붕 위에서 적장을 노리는 한 발.
 - **삼한의 일흔여덟 나라** — 마한·진한·변한, 부여와 고구려. 이야기 장(온조·주몽 …)과 자유 판.
 - **장수 열전** — 모은 장수 하나로 몰려오는 적을 베어 넘기는 20분 생존 판. 무기 일곱(도끼·활·창·칼·단검·방울·돌팔매)마다 다른 능력과 비기, 조합을 열면 판이 뒤집힌다.
@@ -34,7 +34,7 @@
 > **Hero-collecting strategy without the gacha.** Win a battle and the rope shakes three times. Capture the enemy general, keep them in your jail, and talk them into joining you.
 
 - **Capture and persuade**: every victory is a chance to take an enemy general alive. Win them over in a face-to-face talk, or let them go.
-- **Heroes awaken**: win in a row and the flames fill. Awakened heroes come alive as breathing, animated portraits.
+- **Heroes awaken**: win in a row and the flames fill. Awakening changes a hero’s appearance. Selected awakened portraits are animated.
 - **Duels and the single arrow**: a one-on-one duel with the enemy general in the middle of battle, and a lone shot from the night rooftops.
 - **Seventy-eight kingdoms of the Samhan**: Mahan, Jinhan and Byeonhan, Buyeo and Goguryeo. Story chapters (Onjo, Jumong …) and free play.
 - **Hunt**: take any hero you have collected into a 20-minute survival run against endless waves. Seven weapons (axe, bow, spear, sword, dagger, spirit bell, sling), each with its own powers, ultimate and combos that turn the run around.
@@ -89,9 +89,9 @@ Strategy · Turn-Based Strategy · Grand Strategy · Historical · Collectathon 
 
 ## 8. AI 사용 신고 (스팀 「콘텐츠 설문」 AI 항목 초안)
 
-> **Pre-Generated:** 이 게임의 장수 초상·각성 그림·일부 배경과 아이콘은 생성형 이미지 도구(ChatGPT·Gemini)로 만든 뒤 사람이 고르고 손봤다. 각성 초상의 움직이는 영상은 Google Veo/Flow 로 만들었다. 장수 목소리는 Google AI Studio 음성 합성으로 만들었다. 게임 실행 중에 새로 생성하는 콘텐츠는 없다(Live-Generated 없음).
+> **Pre-Generated:** 이 게임의 장수 초상·각성 그림·일부 배경과 아이콘은 생성형 이미지 도구(ChatGPT·Gemini)로 만든 뒤 사람이 고르고 손봤다. 각성 초상의 움직이는 영상은 Google Veo/Flow 로 만들었다. 장수 목소리는 Google AI Studio 음성 합성으로 만들었고, 일부 배경음과 승패 음악은 Google Lyria로 만들었다. 게임 실행 중 새로 생성하는 콘텐츠는 없다(Live-Generated 없음).
 
-- 효과음·음악 출처는 credits.html (공유마당·Freesound CC0·CC BY) · 도트 실험 그림(LPC, CC-BY-SA)은 연습 싸움 전용 실험이라 출시판에서 빼거나 표기.
+- 효과음·음악의 파일별 출처와 미확인 항목은 [출처 장부](../../public/realm/sfx/CREDITS.txt)와 [실제 패키지 대조](LAUNCH-TODO.md#실제-windows-포장-파일의-재배포-기록) · 도트 실험 그림(LPC, CC-BY-SA)은 연습 싸움 전용 실험이라 출시판에서 빼거나 표기.
 
 ## 9. 시스템 요구 (데스크톱판 실측 전 초안)
 

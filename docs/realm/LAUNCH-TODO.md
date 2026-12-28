@@ -239,12 +239,21 @@
 
 ## 7-3. 12-28 제출 전 대조
 
-- 보관한 영상의 재생 시간은 초기 338.23초, 중반 411.73초, 후반 348.43초다. 초반과 후반은 각각 6분을 넘어야 한다. 기존 설명서와 그림은 가져올 수 있으며 최신 등급 목표 빌드에 대응하는지 다시 대조한다. 심사 영상은 장면별 플레이 원본과 해당하는 모든 엔딩·내용정보 장면을 담고, 대사·내레이션·UI 언어 파일을 함께 준비한다. [스토브 이용등급 가이드](https://developers.onstove.com/docs/stove-studio/release/age-rating)
+- 보관한 영상의 재생 시간은 초기 338.23초, 중반 411.73초, 후반 348.43초다. 초기 보관본의 초반과 후반이 6분에 못 미쳤다. 갯골·미추홀 전투를 끝내고 1장까지 들어간 초반, 소서노·오간으로 열전을 마친 후반을 새로 확보했다. 체험판 검토 영상 세 편은 각각 369.30초, 411.73초, 472.25초이며 끝까지 디코딩했다. 중반과 상점 스크린샷은 12-26 기록을 재사용했다. 심사 영상은 장면별 플레이 원본과 해당하는 모든 엔딩·내용정보 장면을 담고, 대사·내레이션·UI 언어 파일을 함께 준비한다. [스토브 이용등급 가이드](https://developers.onstove.com/docs/stove-studio/release/age-rating)
 - 스토브는 한국어·영어·일본어·중국어 간체·번체 상품 정보, 전시 미디어, 지원 언어, 사양, 지원 연락처를 요구한다. 실제 게임 제공 언어는 한국어·영어로 기재한다. PC SDK 미연동 후보는 DRM Maker 적용과 실제 스토브 클라이언트 기동·종료 검사가 남는다. [상품 페이지](https://developers.onstove.com/docs/stove-studio/release/product/store-page) · [빌드 업로드](https://developers.onstove.com/docs/stove-studio/release/build/upload) · [출시 검수](https://developers.onstove.com/docs/stove-studio/release/submission)
 - Steam은 1920×1080 이상의 실제 플레이 화면 5장 이상, 플레이 트레일러, 기본 브랜치 본편 빌드, Steam 클라이언트 실행 5분을 대조한다. 출고 그림·영상·음성과 생성 AI 사용 범위는 설문 초안과 일치시킨다. 배포 소재의 상업 이용권, 한국 등급 번호와 Steam 한국 적용, 양쪽 스토어 계정 권한은 확인이 남았다. [상점 이미지](https://partner.steamgames.com/doc/store/assets/standard) · [검수](https://partner.steamgames.com/doc/store/review_process) · [콘텐츠 설문](https://partner.steamgames.com/doc/gettingstarted/contentsurvey)
 
 
-## 8. 출처 (모두 2026-12-25 확인)
+### 실제 Windows 포장 파일의 재배포 기록
+
+- 포장 시험의 게임 리소스에서 글꼴 5종을 확인했다. 현재 소스에는 Google Fonts 공급처의 각 저작권·OFL 본문을 `public/fonts/licenses/`에 동봉했다.
+- 체험판에 있는 방진 쇠판 `cmd_hold_h1.mp3`, 전투 시작 함성 `war_cry_h1.mp3`, 시위 긴장음 `duel/riser_h.mp3`는 사용처가 있고 이용허락 기록이 비어 있다. 회피음 `duel/evade.wav`는 12-12 직접 합성 코드로 재생성해 저장소와 최종 패키지 두 판의 SHA-256 일치를 확인했다. 출고 전 원본 취득 기록이나 재배포 허락으로 대조한다. `duel/perfect_h.mp3`는 출처 장부상 쓰지 않는 구본이다. [효과음 출처](../../public/realm/sfx/CREDITS.txt)
+- 체험판에 각성 영상 41편, 전투·열전 음성, Lyria 음악 5곡, 트레일러 2편이 들어 있다. 생성 기록으로 확인할 수 있는 소재와 당시 서비스의 상업 이용조건 확인을 나눠 기록한다. 구미호 음성은 기존 생성 기록과 파일명 대조가 필요하다. 트레일러에 삽입한 음원도 범위에 포함된다.
+- 출처를 입증하지 못한 소리 셋은 출시 자료 폴더의 `출시용-효과음-비교`에 직접 합성한 후보를 마련했다. 귀로 고른 소리를 전장과 오프닝에서 확인한 뒤 적용한다.
+- 상점 설명의 생성 AI 고지는 출고 자료와 대조한다. 미리 생성한 장수 초상·각성 영상·배경·합성 음성·Lyria 음악을 포함하고, 모드 또는 잠금과 별개로 실제로 포장된 파일을 콘텐츠 설문에 반영한다. [Steam 콘텐츠 설문](https://partner.steamgames.com/doc/gettingstarted/contentsurvey)
+
+
+## 8. 출처 (2026-12-25 최초 대조, §7-3의 링크는 12-28 재확인)
 
 **스토브**
 - S1 [사업자 & 은행 정보 설정](https://studiodocs.onstove.com/settlement/business-info)
