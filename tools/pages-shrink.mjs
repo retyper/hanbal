@@ -143,6 +143,19 @@ for (const p of [join(DIST, '_tmp'), ...readdirSync(DIST).filter((n) => n.starts
 const bundle = readdirSync(join(DIST, 'assets')).filter((n) => n.endsWith('.js')).map((n) => readFileSync(join(DIST, 'assets', n), 'utf8')).join('\n')
 const dropped = []
 const drop = (p, why) => { dropped.push([rel(p), statSync(p).size, why]); rmSync(p) }
+// 동검 원본 사진은 로고·아이콘 제작용이다. 웹과 Windows에 건네는 사본에서만 뺀다.
+const releaseReferences = JSON.parse(readFileSync(join(ROOT, 'tools', 'release-reference-images.json'), 'utf8'))
+const referenceNames = releaseReferences.map((path) => path.split('/').at(-1).toLowerCase())
+for (const file of before) {
+  if (!/\.(html|css|js|mjs|json|webmanifest|svg)$/i.test(file) || !existsSync(file)) continue
+  const content = readFileSync(file, 'utf8').toLowerCase()
+  const referenced = referenceNames.find((name) => content.includes(name))
+  if (referenced !== undefined) throw new Error('배포용 파일이 작업 참고 사진을 참조함: ' + rel(file) + ' → ' + referenced)
+}
+for (const path of releaseReferences) {
+  const file = join(DIST, path)
+  if (existsSync(file)) drop(file, '로고·아이콘 제작용 참고 사진')
+}
 {
   // 각성 숨 영상: 주소를 만드는 곳은 loopFile·loopTakes·loopFile2·loopTakes2(awaken-art.ts)와 raid-main 의 HERO.video 뿐이고
   // 모두 AWAKEN_LOOP · AWAKEN2_LOOP 에 든 장수만 고른다 (HERO.video 도 본편이 AWAKEN_LOOP.has 로 넘긴다). 등록 전 영상은 형 판정 기다림.
