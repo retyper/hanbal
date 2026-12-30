@@ -538,8 +538,42 @@ function writeSheet(check, items, users, extraRefs = []) {
   return png
 }
 
+// 반려된 사건 그림은 파일 이름을 바꿔도 다시 배포할 수 없다.
+function checkRejectedEventArt() {
+  const rejected = new Map([
+    ['3f03832fd292cdc9e8edf9f485045c2ec28263a6ee413c37447589ba35dd8245',
+      '그해 쌓은 보 · 농부의 두 팔이 같은 어깨에서 나온 것처럼 보임'],
+    ['10c92ef434bb96880399155201598f99a7525d3a6a422b48f52c42a6ec49e82d',
+      '그해 쌓은 보 v2 · 오른팔이 왼팔처럼 그려짐'],
+  ])
+  let count = 0
+  let failed = false
+  for (const dir of ['event', 'event-v']) {
+    const folder = `public/realm/${dir}`
+    for (const file of readdirSync(P(folder), { withFileTypes: true })) {
+      if (!file.isFile()) continue
+      const rel = `${folder}/${file.name}`
+      const sha = createHash('sha256').update(readFileSync(P(rel))).digest('hex')
+      const reason = rejected.get(sha)
+      if (reason !== undefined) {
+        console.error(`반려된 사건 그림: ${rel} · ${reason}`)
+        failed = true
+      }
+      count++
+    }
+  }
+  if (!failed) console.log(`사건 그림 ${count}개 · 반려된 파일 0개`)
+  return !failed
+}
+
 // ── 본문 ────────────────────────────────────────────────────────────────────
 async function main() {
+  if (!checkRejectedEventArt()) {
+    process.exitCode = 1
+    return
+  }
+  if (args.has('--event-art-only')) return
+
   const t0 = Date.now()
   const man = JSON.parse(readFileSync(P(MANIFEST), 'utf8'))
   const { heroes, art } = await loadHeroes()

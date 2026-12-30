@@ -444,9 +444,9 @@ export const CARDS: Readonly<Record<CardKind, CardInfo>> = {
     ],
   },
   weirFull: {
-    name: '그해 쌓은 보', kind: 'sky', bad: false, icon: 'status-good-omen', art: 'event-weir-full',
+    name: '그해 쌓은 보', kind: 'sky', bad: false, icon: 'status-good-omen', art: 'event-weir-full-v3',
     line: '그해 {n}에 쌓은 보에 봄물이 가득 찼다.',
-    beats: ['그해 {n}에 쌓은 보에 봄물이 가득 찼다.', '늙은 농부가 군장의 소매를 잡아끈다.', '"보십시오. 그때는 여기가 다 못 쓰는 땅이었습니다."'],
+    beats: ['그해 {n}에 쌓은 보에 봄물이 가득 찼다.', '늙은 농부가 군장의 옷자락을 잡아당긴다.', '"보십시오. 그때는 여기가 다 못 쓰는 땅이었습니다."'],
     ask: '넘치는 물을 어디로 돌릴까?',
     opts: [
       { name: '새 논을 연다', does: '올가을 수확량이 늘어난다 · {n}의 집이 는다 · 앞으로 오는 가뭄이 한 단 약해진다' },
@@ -674,7 +674,7 @@ const FUGITIVE_FROM: Pick<CardInfo, 'line' | 'beats' | 'ask' | 'opts'> = {
 const WEIR_FLOOD: Pick<CardInfo, 'name' | 'line' | 'beats'> = {
   name: '그해 쌓은 둑',
   line: '그해 {n}에 쌓은 둑 안쪽에 봄물이 가득 찼다.',
-  beats: ['그해 {n}에 쌓은 둑 안쪽에 봄물이 가득 찼다.', '늙은 농부가 군장의 소매를 잡아끈다.', '"보십시오. 그때는 여기가 다 못 쓰는 땅이었습니다."'],
+  beats: ['그해 {n}에 쌓은 둑 안쪽에 봄물이 가득 찼다.', '늙은 농부가 군장의 옷자락을 잡아당긴다.', '"보십시오. 그때는 여기가 다 못 쓰는 땅이었습니다."'],
 }
 
 /** 국경을 넘은 사람들: 그 나라와 싸우는 나라를 우리가 알면 */

@@ -369,7 +369,7 @@ export const CARDS_EN: Readonly<Record<string, string>> = {
   'card.weirFull.name': 'The Weir We Built',
   'card.weirFull.line': 'The weir we built at {n} brims with spring water.',
   'card.weirFull.beat0': 'The weir we built at {n} brims with spring water.',
-  'card.weirFull.beat1': 'An old farmer tugs at your sleeve.',
+  'card.weirFull.beat1': 'An old farmer tugs at your robe.',
   'card.weirFull.beat2': '"Look. Back then, all of this was useless land."',
   'card.weirFull.flood.name': 'The Dike We Built',
   'card.weirFull.flood.line': 'Spring water brims behind the dike we built at {n}.',
