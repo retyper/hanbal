@@ -39,7 +39,6 @@ import { placeIcon, settlementMark, siteLabel } from './settlement-growth.ts'
 import { marketOf } from '../../realm/merchant.ts'
 import { crownTargets } from './crowns.ts'
 import { wonderMark } from './wondermap.ts'
-import { leagueRopeSvg } from './league.ts'
 import { redrawMapCanvases, registerMapCanvas, type CloudSpec, type MapCanvasData, type RoadOp } from './mapcanvas.ts'
 import { smoothArea, smoothLines } from './mapsmooth.ts'
 import { registerMapFx, type MapFxWeather } from './mapfx.ts'
@@ -950,8 +949,6 @@ export function mapHtml(
     }
   }
   svg += `</g>`
-  // 합종 — 연합 나라 도읍을 붉은 새끼줄로 잇는다 (길 위 · 화살 밑 · league.ts)
-  svg += leagueRopeSvg(r, me, px, seen, lw)
   // 출정 화살은 따로 떼어 고을·말·이름표보다 위의 막에 그린다 (형 10-31: "화살표는 다른 어떤 오브젝트보다도 위에 · 적국에서 올 때도 잘 안 보임")
   const arrowAt = svg.length
   svg += `<g class="ly-marches">` // 출정 화살

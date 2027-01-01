@@ -1,5 +1,5 @@
 /**
- * 트레일러 — 처음 켤 때 한 번, 부팅 카드 다음 · 스플래시(로딩바) 앞에 화면 가득 튼다 · 설정의 「트레일러 보기」로 다시
+ * 트레일러 — 영상 버전마다 처음 켤 때 한 번, 부팅 카드 다음 · 스플래시(로딩바) 앞에 화면 가득 튼다 · 설정의 「트레일러 보기」로 다시
  * (형 12-07 「게임 시작할 때에도」 · 12-08 「영상 → 로딩바 → 아무 키나 누르세요 → 시작 메뉴 차례로」)
  * 끝까지 보면 마지막 장면으로 trailerHoldMs 머문 뒤 trailerOutMs 동안 걷힌다 (형 12-08 「너무 짧게 끊긴다」).
  *
@@ -12,15 +12,17 @@ import { t, lang } from '../../i18n/index.ts'
 import type { OpeningHooks } from './opening.ts'
 import { P } from '../../tune/params.ts'
 
+declare const __TRAILER_REVISION__: string
+const REVISION = typeof __TRAILER_REVISION__ === 'undefined' ? 'trailer-test' : __TRAILER_REVISION__
 const SEEN_KEY = 'hanbal.trailer.seen'
 const FILE = { ko: 'realm/trailer/first-realms-60s-ko.mp4', en: 'realm/trailer/first-realms-60s.mp4' } as const
 /** 띄우자마자 들어온 누름(시작 화면을 넘긴 바로 그 누름)으로 꺼지지 않게 잠깐 */
 const ARM_MS = 600
 const FADE_MS = 320
 
-/** 이 기기에서 트레일러를 봤나 (건너뛰어도 본 것으로) · 처음 켤 때만 제작사 카드 바로 뒤에 튼다 — 켤 때마다 다시 나와 매번 넘겨야 했다 (PC 점검 12-25 · 다시 보기는 「더 보기 → 트레일러 보기」) */
+/** 이 기기에서 현재 트레일러를 끝까지 봤거나 직접 건너뛰었나 */
 export function trailerSeen(): boolean {
-  try { return localStorage.getItem(SEEN_KEY) === '1' } catch { return true }
+  try { return localStorage.getItem(SEEN_KEY) === REVISION } catch { return false }
 }
 
 const CSS = `
@@ -41,7 +43,6 @@ const CSS = `
  */
 export function playTrailer(base: string, onDone?: () => void, hooks?: OpeningHooks): boolean {
   if (document.hidden || document.getElementById('ktrailer') !== null) return false
-  try { localStorage.setItem(SEEN_KEY, '1') } catch { /* 못 남기면 다음에 또 볼 뿐 */ }
   if (document.getElementById('ktrailer-css') === null) {
     const st = document.createElement('style')
     st.id = 'ktrailer-css'
@@ -53,7 +54,7 @@ export function playTrailer(base: string, onDone?: () => void, hooks?: OpeningHo
   el.setAttribute('role', 'dialog')
   el.setAttribute('aria-label', t('trailer.aria'))
   const video = document.createElement('video')
-  video.src = `${base}${lang() === 'ko' ? FILE.ko : FILE.en}`
+  video.src = `${base}${lang() === 'ko' ? FILE.ko : FILE.en}?v=${REVISION}`
   video.playsInline = true
   video.preload = 'auto'
   video.muted = hooks?.muted?.() === true
@@ -66,9 +67,12 @@ export function playTrailer(base: string, onDone?: () => void, hooks?: OpeningHo
 
   let holdT = 0
   /** slow: 끝까지 본 뒤 천천히 걷힌다 · 건너뛰면 짧게 */
-  const finish = (slow = false): void => {
+  const finish = (slow = false, watched = false): void => {
     if (done) return
     done = true
+    if (watched) {
+      try { localStorage.setItem(SEEN_KEY, REVISION) } catch { /* 다음 실행에서 다시 재생할 수 있다 */ }
+    }
     window.clearTimeout(holdT)
     window.removeEventListener('keydown', onKey, true)
     document.removeEventListener('visibilitychange', onVis)
@@ -88,7 +92,7 @@ export function playTrailer(base: string, onDone?: () => void, hooks?: OpeningHo
   const ended = (): void => {
     if (done || holdT !== 0) return
     el.classList.add('held')
-    holdT = window.setTimeout(() => finish(true), P.realm.trailerHoldMs)
+    holdT = window.setTimeout(() => finish(true, true), P.realm.trailerHoldMs)
   }
   const armed = (): boolean => performance.now() - openedAt >= ARM_MS
   const onKey = (e: KeyboardEvent): void => {
@@ -96,13 +100,13 @@ export function playTrailer(base: string, onDone?: () => void, hooks?: OpeningHo
     if (/^(Shift|Control|Alt|Meta|AltGraph|CapsLock|NumLock|ScrollLock|Fn|FnLock|OS|F\d{1,2})$/.test(e.key)) return
     e.preventDefault()
     e.stopImmediatePropagation() // 같은 창에 연결한 로비 입력까지 막는다
-    if (armed()) finish()
+    if (armed()) finish(false, true)
   }
   const onVis = (): void => {
     if (document.hidden) video.pause()
     else if (!done) void video.play().catch(() => { /* 다시 막히면 「건너뛰기」로 */ })
   }
-  el.addEventListener('pointerup', (e) => { e.stopPropagation(); if (armed()) finish() })
+  el.addEventListener('pointerup', (e) => { e.stopPropagation(); if (armed()) finish(false, true) })
   /** 소리 있는 자동 재생이 막혀 소리 없이 도는 중이면 「소리 켜기」 (첫 화면은 아직 누른 적이 없어 브라우저가 소리를 막는다) */
   const soundButton = (): void => {
     if (hooks?.muted?.() === true || el.querySelector('.ktr-snd') !== null) return

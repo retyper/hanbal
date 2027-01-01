@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -27,6 +28,15 @@ const stripTuneLabels = (): Plugin => ({
  * 빌드 이름 — 번들 안(__BUILD_ID__)과 dist/version.txt 에 같은 것을 적는다. 켜 둔 판이 새 배포를 알아채게 (src/ui/realm/update.ts · 형 10-24)
  */
 const BUILD_ID = (process.env.GITHUB_SHA ?? '').slice(0, 10) || String(Date.now())
+// 예고편 원본이 바뀔 때만 시청 기록과 영상 캐시의 버전이 바뀐다.
+const trailerRevision = (): string => {
+  const hash = createHash('sha256')
+  for (const file of ['first-realms-60s-ko.mp4', 'first-realms-60s.mp4']) {
+    const url = new URL('./public/realm/trailer/' + file, import.meta.url)
+    if (existsSync(url)) hash.update(readFileSync(url))
+  }
+  return hash.digest('hex').slice(0, 16)
+}
 const buildStamp = (): Plugin => ({
   name: 'hanbal-build-stamp',
   apply: 'build',
@@ -97,6 +107,7 @@ export default defineConfig(({ command, mode }) => ({
   // 도구 결과물은 안 본다 — landscape-audit 가 saves 폴더를 지웠다 만들자 Windows 감시 핸들이 「rename」을 초당 600번씩 끝없이 내 vite 가 놀면서 코어 1.9개를 먹었다 (12-09 · 37시간)
   server: { watch: { ignored: ['**/tools/out/**'] } },
   define: {
+    __TRAILER_REVISION__: JSON.stringify(trailerRevision()),
     __DUEL_CAST_NAMES__: JSON.stringify(duelCastNames()),
     __BUILD_ID__: JSON.stringify(command === 'build' ? BUILD_ID : 'dev'), __START_ART__: JSON.stringify(START_ART),
     __R19_STILLS__: JSON.stringify(command === 'serve' && mode === 'r19' ? r19Stills() : []),

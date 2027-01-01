@@ -11,7 +11,8 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { startRealm } from '../../src/realm/data/regions/byeonhan-mini.ts'
-import { startRegion } from '../../src/realm/data/regions/index.ts'
+import { REGION_IDS, regionNations, startRegion } from '../../src/realm/data/regions/index.ts'
+import { leagueChipHtml } from '../../src/ui/realm/league.ts'
 import { startTutorial } from '../../src/realm/data/regions/tutorial.ts'
 import { startYeongnam } from '../../src/realm/data/regions/yeongnam.ts'
 import { nodeSpecials } from '../../src/realm/economy.ts'
@@ -19,6 +20,29 @@ import type { Realm } from '../../src/realm/types.ts'
 import { mapHtml, routeSign, visibleNodes, type MapTarget, type MapToken } from '../../src/ui/realm/mapview.ts'
 
 describe('지도 겉모습', () => {
+  for (const region of REGION_IDS) it(`${region} — 연맹은 다음 달 옆에 표시하고 도읍 사이에 직선이나 고리를 그리지 않는다`, () => {
+    const me = regionNations(region)[0]!
+    const r = startRegion(region, 7, me)
+    // 장과 배우는 판도 같은 표시기를 쓴다. 모든 도읍이 보이는 상태에서 상대가 하나인 판도 확인한다.
+    delete r.known
+    const rivals = Object.keys(r.factions).filter(f => f !== me && r.nodes[r.factions[f]!.capital] !== undefined)
+    const members = ['sabeol', 'samul', ...rivals].filter((f, i, a) => rivals.includes(f) && a.indexOf(f) === i)
+    assert.ok(members.length >= 1, region)
+    if (members[0] === 'sabeol') r.nodes[r.factions.sabeol!.capital]!.owner = me
+    const draw = () => mapHtml(r, me, '/', [], '')
+    const before = draw()
+    assert.ok(before.includes(`data-region="${region}"`))
+    for (const n of [1, 2, 3]) {
+      if (members.length < n) continue
+      r.coalition = { against: me, members: members.slice(0, n), head: members[0]!, formed: 0,
+        strikeAt: r.season + (n === 3 ? 0 : 3), endAt: r.season + 6, bound: [], defeats: {}, took: 0 }
+      const chip = leagueChipHtml(r, me, f => `[${f}]`)
+      assert.ok(chip.includes(members.slice(0, n).map(f => `[${f}]`).join('')))
+      assert.ok(chip.includes(n === 3 ? '<b>⚔6</b>' : '<b>3</b>'))
+      assert.ok(draw() === before, `${region} 연맹 ${n}개국에서 지도에 선이 추가됨`)
+    }
+  })
+
   it('첫 지도는 아군 깃발과 도읍 표시로 구별된다', () => {
     const r = startYeongnam(1, 'saro')
     const cap = r.factions.saro!.capital

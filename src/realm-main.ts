@@ -26,7 +26,7 @@ import { isOldTutorial, migrate, remapOldTutorial, remapOldTutorialJson } from '
 import type { Hero, Order, Realm, RegionId, ReportLine } from './realm/types.ts'
 import { ding, mountRealmApp, warmSfx } from './ui/realm/app.ts'
 import { snd } from './ui/realm/sound.ts'
-import { openStartGate, startPreload, wantStartGate, type StartGate } from './ui/realm/startgate.ts'
+import { allowsStartPresentation, openStartGate, startPreload, type StartGate } from './ui/realm/startgate.ts'
 import { trailerSeen } from './ui/realm/trailer.ts'
 import { takeRetainers } from './ui/realm/legacy.ts'
 import { clanHeroes } from './ui/realm/dex.ts'
@@ -491,11 +491,11 @@ clearTimeout((window as unknown as { __bootSafe?: number }).__bootSafe)
 armCursorPress()
 if (credits) { document.documentElement.classList.remove('booting'); void openCredits(import.meta.env.BASE_URL) }
 /**
- * 시작 차례 (형 12-08): 부팅 카드 → 트레일러(이 기기에서 처음 켤 때 한 번) → 스플래시 로딩바 → 「아무 키나 누르세요」 → 시작 메뉴.
+ * 시작 차례 (형 12-08): 부팅 카드 → 트레일러(이 영상 버전당 한 번) → 스플래시 로딩바 → 「아무 키나 누르세요」 → 시작 메뉴.
  * 트레일러가 도는 동안은 스플래시 안(도움말·막대)을 가려 둔다(html.booting) — 걷힐 때 로딩바 화면이 이어 보인다.
  */
 const introDone = (credits ? Promise.resolve() : showBoot(import.meta.env.BASE_URL)).then(() => new Promise<void>((ok) => {
-  if (credits || trailerSeen() || document.hidden || !wantStartGate(location.search)) { ok(); return }
+  if (credits || trailerSeen() || document.hidden || !allowsStartPresentation(location.search)) { ok(); return }
   const html = document.documentElement
   html.classList.add('booting')
   const done = (): void => { html.classList.remove('booting'); ok() }

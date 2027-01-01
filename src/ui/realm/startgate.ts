@@ -58,12 +58,15 @@ const automated = (): boolean => typeof navigator !== 'undefined' && (navigator.
  * 시작 화면을 띄울 때인가 — 이번 접속에 이미 눌렀거나 · 크레딧 주소(?credits=1)거나 · 자동 시험 브라우저면 건너뛴다
  * (시험 도구 phone-shot · layout-check · store-shots … 가 찍는 판을 가리지 않게). ?start=1 이면 늘 띄우고 · ?start=0 이면 늘 건너뛴다
  */
-export function wantStartGate(search: string): boolean {
+export function allowsStartPresentation(search: string): boolean {
   const q = new URLSearchParams(search)
   if (q.get('start') === '1') return true
   if (q.get('start') === '0' || q.get('credits') === '1') return false
-  if (automated()) return false
-  return !seen()
+  return !automated()
+}
+
+export function wantStartGate(search: string): boolean {
+  return allowsStartPresentation(search) && (new URLSearchParams(search).get('start') === '1' || !seen())
 }
 
 /** 스플래시가 띄우는 동안 미리 받아 둘 정지 그림 (로비 그림이면 스플래시가 이미 받는다) — 띄우지 않을 접속이면 null */
