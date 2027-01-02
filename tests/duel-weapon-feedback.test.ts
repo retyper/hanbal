@@ -46,3 +46,28 @@ test('a ground finisher connects the planted weapon to the struck fighters feet 
   assert.deepEqual(lines,[])
 })
 
+
+import { castWeapon, type CastActor } from '../src/duel/cast-motion.ts'
+import { trailStroke } from '../src/duel/weapon-trail.ts'
+
+test('이랑·온산의 올려 찌르기와 물결의 비기는 그림의 타격 칸에서 무기 끝을 읽는다', () => {
+  const actors: CastActor[] = JSON.parse(readFileSync(new URL('../public/realm/omake/new-cast/motions.json', import.meta.url), 'utf8'))
+  for (const row of [
+    { id: 'irang', action: 'basicB', cel: 7, tip: [159, 61], shape: 'stab' },
+    { id: 'base-g-24-wansan-onsan', action: 'basicB', cel: 7, tip: [228, 71], shape: 'stab' },
+    { id: 'base-g-20-samul-sea-lord', action: 'skill', cel: 11, tip: [304, 292], shape: 'arc' },
+  ] as const) {
+    const actor = actors.find(item => item.sprite === row.id)
+    assert.ok(actor, row.id)
+    const frame = actor.actions[row.action].find(item => item.contact)
+    assert.equal(frame?.id, row.cel, row.id)
+    const trace = trailStroke(row.id, row.action)
+    assert.equal(trace?.cel, row.cel, row.id)
+    assert.equal(trace?.shape, row.shape, row.id)
+    assert.ok(frame)
+    assert.deepEqual(castWeapon(actor, row.action)?.tip, {
+      x: frame.rect[0] + row.tip[0],
+      y: frame.rect[1] + row.tip[1],
+    }, row.id)
+  }
+})

@@ -273,6 +273,7 @@ html, body { overscroll-behavior: none; }
 #character:has(#portrait-toggle:not([hidden])) #combo-badges { right: 50px; }
 /* 싸우는 동안 초상 옆 글을 걷는다 (11-16 형) — 메뉴에선 그대로 */
 #layout.in-run .portrait-title span,#layout.in-run #rank-title,#layout.in-run #reaction{display:none}
+#layout.in-run #character:after{background:none}
 /* 판 안 각성 막대 (11-17 · RAID-LINK §1) — 체력 막대 밑 가는 띠 · 각성은 금빛, 투지는 붉은빛 · 각성(투지) 동안은 남은 시간이 줄어든다 */
 #wake-bar{height:6px;margin:2px calc(26px*85/68) 0;background:#0c1311d9;border:1px solid #6e5f3e;border-radius:3px;overflow:hidden}
 #wake-fill{display:block;height:100%;width:0;background:linear-gradient(90deg,#a87a26,#ffe08a)}

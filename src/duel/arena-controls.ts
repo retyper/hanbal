@@ -172,6 +172,7 @@ export function arenaControls(host: HTMLElement, advanceScreen?: () => boolean, 
     }
   }
   function keyboard(e: KeyboardEvent) {
+    if (e.type === 'keydown' && document.querySelector('.duelhow')) return // 시작·재지정은 설명창이 받는다
     if (bindCapture.on || !bindings.has(e.code) || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
     if (panel.hidden) {
       if (e.type === 'keydown' && !e.repeat && (attackKeys.has(e.code) || guardKeys.has(e.code)) && advanceScreen?.()) {

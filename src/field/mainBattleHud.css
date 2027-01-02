@@ -13,6 +13,21 @@
   color: var(--fd-parchment); background: var(--fd-panel);
   box-shadow: inset 0 1px #ffffff10, 0 2px 4px #080a0890;
 }
+#field #fd-hud #fd-follow { white-space: nowrap; min-width: 82px; }
+#field #fd-hud #fd-follow::before {
+  content: ''; display: inline-block; width: 16px; height: 12px; margin-right: 6px;
+  background: currentColor; clip-path: polygon(0 8%, 67% 8%, 67% 35%, 100% 8%, 100% 92%, 67% 65%, 67% 92%, 0 92%);
+}
+@media (max-width: 979px) {
+  #field #fd-hud #fd-follow { min-width: 62px; font-size: 12px; padding-inline: 5px; }
+  #field #fd-hud #fd-follow::before { display: none; }
+}
+@media (max-width: 645px) {
+  #field.field-mvp #fd-objective { left: 46%; max-width: calc(92% - 145px); }
+  #field.field-mvp #fd-edge .fd-mor { display: none; }
+  #field.field-mvp #fd-edge { gap: 2px; padding-inline: 2px; }
+  #field.field-mvp #fd-edge .fd-vs { margin: 0; }
+}
 #field #fd-hud .fd-spd { gap: 0; }
 #field #fd-hud .fd-spd button { border-radius: 0; min-width: 35px; }
 #field #fd-hud .fd-spd button:first-child { border-radius: 3px 0 0 3px; }
@@ -124,7 +139,7 @@
 #field.field-mvp .fd-opt.cooling img { filter: saturate(.4); }
 #field.field-mvp .fd-passive:not(.fd-pv-on) { background: #22261f; border-style: dashed; }
 #field.field-mvp .fd-go {
-  min-height: 52px; padding-inline: 24px; border-radius: 3px;
+  min-height: 52px; padding-inline: 16px; border-radius: 3px; white-space: nowrap;
   color: #251f14; border: 1px solid #ffe2a4;
   background: linear-gradient(#e3c48a,#caa368); box-shadow: inset 0 0 0 2px #e5cd9b,0 3px 6px #0708078c;
 }
@@ -174,11 +189,11 @@
 }
 #field.touch.field-mvp #fd-orders { position: static; flex: 0 0 auto; transform: none; }
 @media (max-width: 760px) {
-  #field.touch.field-mvp #fd-strip { --go-bottom: calc(76px + env(safe-area-inset-bottom)); --go-height: 46px; }
-  #field.touch.field-mvp #fd-strip:has(.fd-go:not([hidden])) .fd-practice {
+  #field.field-mvp #fd-strip { --go-bottom: calc(76px + env(safe-area-inset-bottom)); --go-height: 46px; }
+  #field.field-mvp #fd-strip:has(.fd-go:not([hidden])) .fd-practice {
     bottom: calc(var(--go-bottom) + var(--go-height) + 4px);
   }
-  #field.touch.field-mvp .fd-go {
+  #field.field-mvp .fd-go {
     position: absolute; right: calc(8px + env(safe-area-inset-right));
     bottom: var(--go-bottom);
   }

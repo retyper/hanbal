@@ -95,7 +95,7 @@ test('도끼병은 방패병을 창병보다 세게 치고, 기병에는 창병�
   assert.ok(axeHold.taken > spearHold.taken * 1.5, `방진: 도끼 ${axeHold.taken} · 창 ${spearHold.taken}`)
 })
 
-test('도끼병은 성문과 목책을 axePiecePermille 배로 깎는다', () => {
+test('정문은 일반 근접 피해를 줄이고 도끼병은 그 저항을 건너뛴다', () => {
   const cut = (kind: UnitKind): number => {
     const s = createField({ ...plainSetup(5, 1200, false, fortMap(1, true, true)), mvp: true })
     const gate = s.map.pieces.find(p => p.kind === 'gate')!
@@ -111,7 +111,8 @@ test('도끼병은 성문과 목책을 axePiecePermille 배로 깎는다', () =>
   }
   const axe = cut('axe'), spear = cut('spear')
   assert.ok(spear > 0, '창병도 깎는다')
-  assert.ok(Math.abs(axe / spear - P.field.axePiecePermille / 1000) < .1, `도끼 ${axe} · 창 ${spear}`)
+  const ratio = P.field.axePiecePermille / P.field.fortGateMeleePermille
+  assert.ok(Math.abs(axe / spear / ratio - 1) < .1, `도끼 ${axe} · 창 ${spear}`)
 })
 
 test('장창병은 기병을 창병보다 세게 치고, 다른 상대는 창병보다 약하게 친다 (본편과 같은 값)', () => {

@@ -258,6 +258,8 @@ export const AWAKEN_TAKES: Readonly<Record<string, number>> = { 'l-L2-soseono': 
 export const loopTakes = (id: string): string[] => [loopFile(id), ...Array.from({ length: Math.max(0, (AWAKEN_TAKES[id] ?? 1) - 1) }, (_, i) => `awaken-loop/${id}.${i + 2}.mp4`)]
 
 const LOOP_ALL: ReadonlySet<string> = new Set([
+  // 01-01 Jay · 금하의 거울과 쇠보의 망치 동작은 반복 경계만 보정. 호진은 원본.
+  'g-66-buyeo-geumha', 'g-69-guya-soebo', 'g-82-saro-hojin',
   // 11-15 형이 awaken-loop 폴더를 직접 정리(지울 것 지우고 보관은 이름 바꿈) → 남긴 영상은 쓴다
   // 11-24 형 「일단 다 넣어봐」 — 흠이 있어 미뤘던 넷 · 후순위로 다시 굽기(인수인계 「영상 후순위 다시 굽기」)
   'w-99-garak-yucheongan', // 끝에 말하는 입 · 중간 얼굴 변형 · 항아리 사라짐

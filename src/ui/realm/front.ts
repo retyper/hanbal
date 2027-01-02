@@ -483,6 +483,18 @@ function carriedHtml(k: FrontKit, r: Realm): string {
 /** 서막 한 장면 안의 말 차례 수 — 장면마다 두 사람이 한 마디씩, 마지막 장면은 그 뒤에 지령 한 번 더 */
 export const prologueBeats = (step: number): number => (step >= PROLOGUE_STEPS - 1 ? 3 : 2)
 
+/** 서막과 옥중 담판에서 같은 인물 배치와 이름패를 쓴다. */
+export function storyFigureHtml(side: 'l' | 'r', active: boolean, portrait: string): string {
+  return `<figure class="sfig ${side}${active ? ' on' : ''}" aria-hidden="true">${portrait}</figure>`
+}
+
+export function storySpeechHtml(side: 'l' | 'r', name: string, line: string): string {
+  return `<div class="sbox ${side}"><b class="sname">${name}</b><p>${line}</p><i class="snext" aria-hidden="true"></i></div>`
+}
+
+export const storySkipHtml = (action: 'pl-skip' | 'dp-parley-skip'): string =>
+  `<button class="sskip" data-act="${action}">${lang() === 'ko' ? '건너뛰기' : 'Skip'}</button>`
+
 /** 장의 서막 = 대화 (형 12-07 「이게 대화하는 느낌이라고 생각해?? 너무 심각하게 ai슬롭」 · 「임진록2 도 이거보단 낫겠다」).
  *  한 번에 한 사람만 말한다: 말하는 사람은 크게 밝게 · 듣는 사람은 어둡게 · 아래 이름패와 말 · 화면 어디를 눌러도 다음 말. */
 function campaignPrologue(k: FrontKit, r: Realm, ch: Chapter, intro: CampaignIntro, step: number, beat: number): string {
@@ -494,18 +506,17 @@ function campaignPrologue(k: FrontKit, r: Realm, ch: Chapter, intro: CampaignInt
     const hero = r.heroes[id]
     const small = k.bust?.(id) ?? null
     const img = small !== null ? cutImg(small) : k.face(hero?.faction ?? r.player, 'story-face')
-    return `<figure class="sfig ${i === 0 ? 'l' : 'r'}${i === who ? ' on' : ''}" aria-hidden="true">${img}</figure>`
+    return storyFigureHtml(i === 0 ? 'l' : 'r', i === who, img)
   }).join('')
   const speaker = who >= 0 ? r.heroes[intro.cast[who]!] : undefined
   const title = `<header class="stitle${step === 0 && beat === 0 ? ' big' : ''}" aria-hidden="true"><small>${k.esc(ch.era)}</small><h2>${k.esc(ch.name)}</h2></header>`
   const bottom = order
     ? `<div class="sorder" data-opening-target="${intro.first.target}"><small>${t('fr.goalTag')}</small><strong>${k.esc(ch.goal)}</strong><p><em>${t('fr.firstMove')}</em> ${k.esc(openingHint(r, intro.first))}</p>`
       + `<button class="btn pri big" data-act="pl-next">${korean ? '지도 펼치기' : 'Open the map'}</button></div>`
-    : `<div class="sbox ${who === 0 ? 'l' : 'r'}"><b class="sname">${k.esc(rn(speaker?.name ?? ''))}</b>`
-      + `<p>${k.esc(introLine(words[who]!))}</p><i class="snext" aria-hidden="true"></i></div>`
+    : storySpeechHtml(who === 0 ? 'l' : 'r', k.esc(rn(speaker?.name ?? '')), k.esc(introLine(words[who]!)))
   return `<div class="prologue cinematic talk s${step} b${beat}${order ? ' ord' : ''}"${order ? '' : ' data-act="pl-next"'} style="--story-art:url('${k.art}${ch.art}')" aria-label="${k.esc(ch.name)}">`
     + figs + title + bottom
-    + (order ? '' : `<button class="sskip" data-act="pl-skip">${korean ? '건너뛰기' : 'Skip'}</button>`)
+    + (order ? '' : storySkipHtml('pl-skip'))
     + '</div>'
 }
 

@@ -1,8 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { battleColors, battleNations } from '../../src/field/viewLivery.ts'
-import { nationKit, deltaE } from '../../src/ui/realm/kitcolor.ts'
+import { battleColors, battleNations, moraleFill } from '../../src/field/viewLivery.ts'
+import { nationKit, deltaE, luminance } from '../../src/ui/realm/kitcolor.ts'
 import { P } from '../../src/tune/params.ts'
+
+test('사벌국 보조색이 걸려도 양쪽 사기 막대는 바탕과 구분된다', () => {
+  const [, away] = battleColors(['miri', 'sabeol'])
+  assert.equal(away.c, nationKit('sabeol').c2)
+  for (const color of [away.c, nationKit('sabeol').c, '#000000', '#ffffff']) {
+    const fill = moraleFill(color)
+    assert.ok((luminance(fill) + 0.05) / (luminance('#111511') + 0.05) >= 4.5, fill)
+  }
+  assert.equal(moraleFill('#5f9ea0'), '#5f9ea0')
+})
 
 test('the field reads the saved player and the opposing army or site owner', () => {
   const realm = { player: 'saro', nodes: { home: { owner: 'saro' }, foreign: { owner: 'goguryeo' } },

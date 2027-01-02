@@ -1,11 +1,12 @@
 {
  "gen-adogan": {
-  "sha1": "bf76ae57986330322627b822a3093a93280eda77",
-  "problems": [],
-  "notes": "Reviewed all 20 frames. Eight new walk steps retain the long white beard, topknot, cream blue-cuffed robe and rounded bronze staff. Both trouser legs are clearly dark brown throughout, matching idle. Existing fight animation is unchanged.",
-  "model": "codex-local-visual",
+  "schema": 2,
+  "sha1": "01ed11f5e888785f2669208c20069b5c76224e28",
   "same": true,
-  "schema": 2
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "회색 수염과 지팡이, 젖힌 소매. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-alpyeong": {
   "schema": 2,
@@ -102,23 +103,21 @@
  },
  "gen-aw1-adogan": {
   "schema": 2,
-  "sha1": "039f0e5ade0d19a36b62c0e4e3f908552a0b62ed",
+  "sha1": "dcc076c05e9a9348fe6d6b2dfad70bb72dc5d3cc",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "금색 견갑과 철퇴, 머리 매듭. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-alpyeong": {
   "schema": 2,
-  "sha1": "abf2c7bd2ded1b7fc48969c207ce6681e751f0cc",
+  "sha1": "da2831bbcfe972da1b19984117473bdbc0d15331",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "끝에 깃이 달린 지팡이와 검은 관. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-ara": {
   "schema": 2,
@@ -157,13 +156,12 @@
  },
  "gen-aw1-aryeong": {
   "schema": 2,
-  "sha1": "f0c29de0d074d0424e0f732ff297c314dc001ef3",
+  "sha1": "c138fca8a5fb861334492227f09a6e3959afe402",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "흰 도포의 금빛 가장자리, 드러난 녹색 아랫단. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-bakdal": {
   "schema": 2,
@@ -199,13 +197,12 @@
  },
  "gen-aw1-base-g-03-sea-trader": {
   "schema": 2,
-  "sha1": "035df2690c374269a7934eb6892688663d0be7f2",
+  "sha1": "e16cf9540dde6bd75725cb9b43365e382f392b74",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "본 띠 스무 칸 같은 사람 · 공격 12~17 을 서기와 같은 몸으로 새로 그리고 결을 맞춤 (Codex h1225g·h)",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "가죽 견갑과 파란 허리띠, 창. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-g-09-farmer-conscript": {
   "schema": 2,
@@ -218,13 +215,12 @@
  },
  "gen-aw1-base-g-17-saro-isageum": {
   "schema": 2,
-  "sha1": "5d00e9a876e33f5afe8904f80d7d40b08ff86f47",
+  "sha1": "cc80a49b967f16e96d041096edf1e5843a9c27a2",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "왕관과 보라 망토, 검. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-g-19-sabeol-veteran": {
   "schema": 2,
@@ -248,32 +244,30 @@
  },
  "gen-aw1-base-g-23-sangdang-soedal": {
   "schema": 2,
-  "sha1": "82463b2e5fee2fd24ea5d0f9e5d6731a635ffcfd",
-  "same": true,
-  "confidence": 1,
-  "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
- },
- "gen-aw1-base-g-26-gampyeong-gaetbeol": {
-  "schema": 2,
-  "sha1": "1b00fdabbc524f6195e0f52b1060a150019ae7a3",
-  "same": true,
-  "confidence": 1,
-  "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
- },
- "gen-aw1-base-g-27-maek-maekdol": {
-  "schema": 2,
-  "sha1": "52658af3e1a06b94087b94de9094d7f9e10d1371",
+  "sha1": "1954324e4c4b5af16dac77d4c30c214715f08a00",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "Reviewed all twenty cells. Cells 0–18 preserve the installed motion. The last sprite has the same shaggy hair, cheek, cloak, quiver and bronze bands; both boots, arm and the full recurve bow now fit inside. No chroma outline.",
-  "at": "2026-12-04"
+  "notes": "투구와 붉은 망토, 내려놓은 검. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
+ },
+ "gen-aw1-base-g-26-gampyeong-gaetbeol": {
+  "schema": 2,
+  "sha1": "17e17aef919aa6fcd42e12ebf557075df1e03f65",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "세 갈래 창끝과 겹친 갑판. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
+ },
+ "gen-aw1-base-g-27-maek-maekdol": {
+  "schema": 2,
+  "sha1": "8180a620135084f6af45147e10c36ab42e833889",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "어깨 가죽과 화살통, 활. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-g-30-gwanna-soemoe": {
   "schema": 2,
@@ -338,22 +332,22 @@
   "at": "2026-12-25"
  },
  "gen-aw1-base-g-51-biryuna-mulgyeol": {
-  "sha1": "89333fa6104936315cdfb474e7dc377a1f42324d",
+  "schema": 2,
+  "sha1": "78020d499b80e484694e8ff519a6fefddbf6bed6",
   "same": true,
-  "confidence": 0.8,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "푸른 갑옷과 노의 둥근 끝. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-g-54-mokji-mahan": {
   "schema": 2,
-  "sha1": "8212d8f4bb5f7c7476504993958150b2d0162e47",
+  "sha1": "19d0c8f2d4d4d33ba8945f95af24c2f464d4d653",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "백발과 금색 어깨, 수술 창. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-g-55-saro-bakdal": {
   "schema": 2,
@@ -388,41 +382,39 @@
  },
  "gen-aw1-base-g-63-chopal-yeoul": {
   "schema": 2,
-  "sha1": "c4172d2479379e45db39f18b92bae0fd48f4cb48",
+  "sha1": "10896ce0665f8a0b1b51fbde7c2643171811e67c",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "깃털 망토와 창, 옆으로 누운 갑주. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-g-63-heomcheuk-beogeum": {
-  "sha1": "a375caa879b79776456b6bb8ea4aa791c44990c4",
+  "schema": 2,
+  "sha1": "6b9071e8736421e3d5af5aacd6aa959d11c14abf",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "머리띠와 팔 보호대, 내지른 주먹. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-g-65-sangdang-soemangchi": {
   "schema": 2,
-  "sha1": "396187d015fb97545440b5760b917e9ad57a3093",
+  "sha1": "44a5b610f784c24b9183127e85c209d0aa32e16e",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "모피 장식과 두 손에 쥔 망치. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-g-67-gosaburi-buri": {
   "schema": 2,
-  "sha1": "ef783b72a237adf492329f550d568736d753d677",
+  "sha1": "ce0e6876e7c254ceb0d16395d3d94eec3a4b01bf",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "푸른 망토와 깃 장식, 활. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-g-70-siljik-pado": {
   "schema": 2,
@@ -436,13 +428,12 @@
  },
  "gen-aw1-base-g-88-wander-soeul": {
   "schema": 2,
-  "sha1": "0f2b586b21e8129fc8440d8c9f34a738d3a7928a",
+  "sha1": "26f12c321b88e14b655f31c513f88a4cab9afa1b",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "검은 상투와 어깨 망치. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-02-goguryeo-lady": {
   "schema": 2,
@@ -536,13 +527,12 @@
  },
  "gen-aw1-base-w-10-pirate-captain": {
   "schema": 2,
-  "sha1": "efacf0b98794e6431f74904b36be3c6862584a4d",
+  "sha1": "c9442deed5019dc77e1b34018eadbf7c803c60bb",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "높은 붉은 머리와 창, 등 쪽 가죽. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-102-garak-dana": {
   "schema": 2,
@@ -562,12 +552,12 @@
  },
  "gen-aw1-base-w-12-court-dancer": {
   "schema": 2,
-  "sha1": "7d7c690799c250671be4461dee2373b1227b96c4",
+  "sha1": "fc3287ee55186a5e33378950d9ec0ddb3443605c",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "all twenty compared. The recoil keeps the red cropped top, gold coins and two ivory wrist ribbons. The same separate beltline, cloth folds and ribbons are present in the side-down pose, with hands and boots intact.",
-  "at": "2026-12-04"
+  "notes": "흰 비단과 붉은 치마 주름. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-13-young-archer": {
   "schema": 2,
@@ -580,12 +570,13 @@
   "at": "2026-12-25"
  },
  "gen-aw1-base-w-14-feast-spy": {
-  "sha1": "a4026813a183aa4fd2f43aefd184172ff2926bd8",
+  "schema": 2,
+  "sha1": "d0247412a39be8176afd1989c2be55dc05065402",
   "same": true,
-  "confidence": 0.75,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "자주 두건과 단도, 뒤집힌 보랏빛 옷자락. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-17-mahan-pearl-diver": {
   "schema": 2,
@@ -599,32 +590,30 @@
  },
  "gen-aw1-base-w-18-jinhan-salt-widow": {
   "schema": 2,
-  "sha1": "2b059bb7e10782d0435a8c03e1df0ff129850d5f",
+  "sha1": "adec86517d1265657eef973291ae0c5006b4847c",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "compared all twenty: gold-trimmed violet cropped wrap, circular belt and low bun remain. With the knees bent the wrap and the skirt still read as separate. Both boots, low gold hair pin and split hems are present when down.",
-  "at": "2026-12-04"
+  "notes": "금색 허리 장식과 자주색 소매 뒷면. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 18·19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-21-baekje-court-dancer": {
   "schema": 2,
-  "sha1": "89c530568ed7eb9139bcb18f77869455a4b69236",
+  "sha1": "606fa60c171ced753415e82b684d63fbc8d6a419",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "새 공격 여섯 칸을 서기 칸 옆에 놓고 직접 봄(tools/out/h1224/aw4-view2.png) · 서기·걷기는 tools/out/h1224/aw6-*.png 에서 봄: 백제 무희(각성)·단검 찌르기·함은 왼손에 그대로 · 머리 크기·키·옷 색·머리 장식이 서기와 같음 · 발 줄 154 · 잘림 없음",
-  "at": "2026-12-24"
+  "model": "codex-local-visual",
+  "notes": "붉은 머리끈과 치마, 땅에 놓인 장식. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-22-dongye-tiger-huntress": {
   "schema": 2,
-  "sha1": "bc13f8ee27c1d96daffafa22ef3cbd3242bcd2fa",
+  "sha1": "b5cf5cf64018d9940f85fa574aae0383c1fb1749",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "호피와 뻗은 창날. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-23-usisan-whale-queen": {
   "schema": 2,
@@ -638,12 +627,12 @@
  },
  "gen-aw1-base-w-24-apdok-queen": {
   "schema": 2,
-  "sha1": "46e52d871113f1c8f868655694d93fc0f2199116",
+  "sha1": "a91dc6ebb65772613816dc1998fee6281c47d944",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "reviewed all twenty. The green and gold short robe still opens over independent green trousers in recoil and while down. Her pinned hair, gold circlet and wrapped brown boots remain stable and are fully visible.",
-  "at": "2026-12-04"
+  "notes": "금관과 벼 이삭, 숙일 때 드러나는 초록색 옷감. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 18·19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-25-bihwa-priestess": {
   "schema": 2,
@@ -695,13 +684,12 @@
  },
  "gen-aw1-base-w-31-dabeol-dalbit": {
   "schema": 2,
-  "sha1": "e3b97db91bdf709caef7cdbcc9b9e5fb6be928f3",
+  "sha1": "789b6218e783adcfce824217df81473159058fb6",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "깃 장식과 화살통, 등 뒤로 펼친 깃털. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-34-chopal-deulme": {
   "schema": 2,
@@ -753,22 +741,21 @@
  },
  "gen-aw1-base-w-41-hwanna-beodeul": {
   "schema": 2,
-  "sha1": "efc6b0eea990958d98e1ab9da1d54ec92af52c3b",
-  "same": true,
-  "confidence": 1,
-  "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
- },
- "gen-aw1-base-w-43-uga-nuri": {
-  "schema": 2,
-  "sha1": "be66e74f83897b1cc69021af8a16cc346528e4df",
+  "sha1": "eee4e5918e97914d88fa0338e8683067714486b3",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "reviewed all twenty. The large fur cap, brown braid, ivory-and-copper short wrap and coil read consistently through recoil and side-down. Same layered sleeves and tucked trousers with both complete boots.",
-  "at": "2026-12-04"
+  "notes": "깃털 머리 장식과 활, 화살통과 팔의 겹침. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
+ },
+ "gen-aw1-base-w-43-uga-nuri": {
+  "schema": 2,
+  "sha1": "f6a586f1d9d36226bab05736cf5545b3a1b781c9",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "큰 모피 모자와 밧줄, 숙일 때 가려지는 얼굴. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 18·19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-48-mujin-mudeung": {
   "schema": 2,
@@ -782,13 +769,12 @@
  },
  "gen-aw1-base-w-53-hwanna-gabi": {
   "schema": 2,
-  "sha1": "3e3361da24ddeb234ed850f12807aa7d76cf0f5f",
+  "sha1": "b8da1e247baa423626bec01ae6140552ed8d3c19",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "네 배로 키워 서기·피격·쓰러짐을 견줘 봄. 피격 칸은 서기와 같은 얼굴·옷·무기이고 테두리 밝기를 맞춤. 나머지 칸은 앞서 본 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "주황 깃털과 녹색 갑주, 짧은 칼. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-56-dongokjeo-sogeum": {
   "schema": 2,
@@ -826,13 +812,12 @@
  },
  "gen-aw1-base-w-64-miri-dallae": {
   "schema": 2,
-  "sha1": "8f860b45f87564747560161387d0cf5085ab2f89",
+  "sha1": "2fde3d474d1072468ff56ddea69e0c4fa5161624",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "금색 머리 장식과 남색 옷의 뒷면. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-71-yeonna-neoul": {
   "schema": 2,
@@ -862,23 +847,21 @@
  },
  "gen-aw1-base-w-76-gampyeong-baetsagong": {
   "schema": 2,
-  "sha1": "debf811d91a7f96825820a25848c001c722349be",
+  "sha1": "cf03fe2996cca5f487296641931ca812a9e06d83",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "노의 나뭇결과 파란 옷의 금실. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-79-yangmaek-solmae": {
   "schema": 2,
-  "sha1": "02d6da95098f24eecca6f71e0b42c42df167ee08",
+  "sha1": "c6fa966c9a518dba4929386c55ed455eaac54abb",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "흩날리는 모피와 활, 남은 화살통. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-base-w-80-usan-gangchi": {
   "schema": 2,
@@ -937,13 +920,12 @@
  },
  "gen-aw1-beombal": {
   "schema": 2,
-  "sha1": "55d4ab4edb458b6d3c28c805d1c529037bd1af4d",
+  "sha1": "92145d45b9a4d73c5a9ec16c0c16a822bde2a51f",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "머리끈과 짧은 칼, 검은 가죽옷. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-beomi": {
   "schema": 2,
@@ -980,13 +962,12 @@
  },
  "gen-aw1-byeol": {
   "schema": 2,
-  "sha1": "ec06107e7a91570458f5d81dd2dbec744c168e60",
+  "sha1": "985542b8c84738dbc85ce6e30396c68d9d2fc5ff",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "청보라 천과 은빛 어깨 비늘, 직검. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 은빛 견갑과 남보라색 검객 복식 유지. 추가 18칸과 돌진도 대조.",
+  "at": "2027-01-01"
  },
  "gen-aw1-daeso": {
   "schema": 2,
@@ -1080,13 +1061,12 @@
  },
  "gen-aw1-eomni": {
   "schema": 2,
-  "sha1": "fdc227ee85d2028362dcf1e45d3fe0f6cc3d219b",
+  "sha1": "e8d245b6897b7ab978a11116f5bae42fd71a0f7d",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "갈색 모피와 흰 종아리 감개. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-gamsil": {
   "schema": 2,
@@ -1107,12 +1087,13 @@
   "at": "2026-12-04"
  },
  "gen-aw1-gaon": {
-  "sha1": "699d2b9421b9f3c677ab0022e6179d791c99c3b8",
+  "schema": 2,
+  "sha1": "29e0483f5735fb0896efec1335339225817b5198",
   "same": true,
-  "confidence": 0.86,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "흰 모피 모자와 눈꽃, 등을 돌린 흰 도포. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-goeun": {
   "schema": 2,
@@ -1161,23 +1142,21 @@
  },
  "gen-aw1-gureum": {
   "schema": 2,
-  "sha1": "bb327763b27c38f32de6910ff5fa56a0dd09a9a0",
+  "sha1": "80eaa7d262ad8afbf11b6ed561a916b0e5c11238",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "흰 소매와 옆으로 누운 푸른 치마. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-haebi": {
   "schema": 2,
-  "sha1": "182f0258b52993602ef16d0ac608456eb6aa5b6f",
+  "sha1": "9ad0d3af8b6e16e29f96ab0930b1621d7410c0db",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "붉은 끈과 도끼, 어두운 등판과 장화. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-haedal": {
   "schema": 2,
@@ -1209,13 +1188,12 @@
  },
  "gen-aw1-halla": {
   "schema": 2,
-  "sha1": "35e34f0d9e542629c99a8044386492d286ae4713",
+  "sha1": "3766c311241481199ec9ea99ef52f7e1ea374189",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "본 띠 스무 칸 같은 사람 · 공격 12~17 을 서기와 같은 몸으로 새로 그리고 결을 맞춤 (Codex h1225g·h)",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "방울 달린 지팡이와 붉은 옷자락. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-heo": {
   "schema": 2,
@@ -1313,12 +1291,12 @@
  },
  "gen-aw1-maehwa": {
   "schema": 2,
-  "sha1": "cbf93f5b8ee1e35410496b2886f75a45101e0604",
+  "sha1": "d4765b62c460d4b3191ca88e47dbc961e3e5db97",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "기본 20칸. 붉은 챙모자와 깃, 짙은 붉은 옷을 유지한다. 14번 화살과 시위 두 줄이 손에서 만나고 15·16번 화살 방출과 곧아지는 시위를 확인했다. 발사 후 따로 그려졌던 공중 중복 화살 제거.",
-  "at": "2026-12-04"
+  "notes": "원화의 붉은 두건과 깃, 활시위를 놓는 손. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-malgalgi": {
   "schema": 2,
@@ -1346,13 +1324,12 @@
  },
  "gen-aw1-mari": {
   "schema": 2,
-  "sha1": "c2cb9e84b703c0e6990a97ae820ca2b5ef6e821b",
+  "sha1": "fa234ab3ed36f07180541cc1266ea84c1697ab4d",
   "same": true,
-  "confidence": 0.55,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "votes": 3,
-  "at": "2026-12-14"
+  "model": "codex-local-visual",
+  "notes": "20칸 직접 대조. 상투와 수염, 어깨의 금속 띠, 적갈색 자락이 유지된다. 4~11에서 뒷발과 디딘 발이 교차하고, 13~16 양손이 창대를 낮춰 찌른다. 19에서 몸 앞에 창날까지 남는다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-maro": {
   "schema": 2,
@@ -1366,13 +1343,12 @@
  },
  "gen-aw1-maryeo": {
   "schema": 2,
-  "sha1": "10f6315e89c443421b22da01758a4d9b2dc6faf4",
+  "sha1": "9c5a24706da76fb55c4e076b26a8b410f562e79b",
   "same": true,
-  "confidence": 0.5,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "votes": 3,
-  "at": "2026-12-14"
+  "model": "codex-local-visual",
+  "notes": "20칸 직접 대조. 황금빛 등짐, 암갈색 허리띠와 붉은 끈, 묶은 머리가 유지된다. 4~11에서 발이 번갈아 디디고 낫자루와 굽은 날이 연결된다. 13에서 올린 낫이 14~16에서 아래로 떨어지며 19에서도 끝이 남는다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-mdallae": {
   "schema": 2,
@@ -1392,12 +1368,12 @@
  },
  "gen-aw1-mir": {
   "schema": 2,
-  "sha1": "77c30c9fb2265a1412f49ff488b268726eb01ccc",
+  "sha1": "2937fbb8a8e92e76d4b25c7d600ccb746e663ef5",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "기본·HD 20칸 및 양 배경 합성 검수. 13–16번에도 기존 올림 머리밴드의 좁은 황갈색 깃을 복원했다. 공격 14·15번에 활 양끝부터 시위, 화살목과 은색 화살촉이 이어지고 16번 빈 손과 곧은 시위 확인.",
-  "at": "2026-12-04"
+  "notes": "보라색 천과 붉은 술, 활. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-mir_hd": {
   "schema": 2,
@@ -1410,81 +1386,75 @@
  },
  "gen-aw1-mulbeom": {
   "schema": 2,
-  "sha1": "03c43cffebd9ded06868a56fbadfbccc2afc8219",
+  "sha1": "693672ea43de5b118da007afd1022f9d2d3d42a1",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "reviewed all twenty. Recoil and side-down preserve the recognizably spotted tan cloak over the same short navy wrap, dark hair, pale boot rings and the complete leaf spear.",
-  "at": "2026-12-04"
+  "notes": "점박이 가죽과 흑청색 바지. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-mulsae": {
   "schema": 2,
-  "sha1": "3d62038b9560e1d97fd6a6df1b4b56be25cf41f1",
-  "same": true,
-  "confidence": 1,
-  "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
- },
- "gen-aw1-musoe": {
-  "schema": 2,
-  "sha1": "221fe950608fc3c12f201338cf1e1cc22f51c83d",
-  "same": true,
-  "confidence": 1,
-  "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
- },
- "gen-aw1-nuri": {
-  "schema": 2,
-  "sha1": "bbb7f9eec2f80fd9b9d30fa27638fc97dbffb404",
+  "sha1": "ac41b5c87c23a940d5565260a734c6b3d6f0b9ad",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "Compared all twenty. New flinch keeps the original ivory short coat, white knot ornament, wrapped calves, dark trousers and spear. The down sprite shows both boots and the same short tunic and separate trousers, complete leaf spear, and the expected fine coat and hair texture without a studio outline. All eighteen earlier poses are exact.",
-  "at": "2026-12-04"
+  "notes": "흰 목 장식과 파란 소매 없는 옷. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
+ },
+ "gen-aw1-musoe": {
+  "schema": 2,
+  "sha1": "589d14adbbfe967ce2a63ef64016752b4523c198",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "갈색 갑판과 네모난 망치. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
+ },
+ "gen-aw1-nuri": {
+  "schema": 2,
+  "sha1": "d46c3e6acf4f507d95823722a1e598e5fa30d6f6",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "흰 두건과 모피, 팔로 가려진 얼굴. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 18·19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-ocheongan": {
   "schema": 2,
-  "sha1": "7838cdbc7e313e957ba16cb388749d2c46bfe9ee",
+  "sha1": "de75d942d29a2ba557bc1131f108b3d351a42af7",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "털옷과 머리띠, 나무 노. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-odi": {
   "schema": 2,
-  "sha1": "7b3acf741f603f87c1892fe077292ab53884353d",
+  "sha1": "5e38a617076193b6623dbe73f4fbb509c0d8bcc7",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "꽃 장식과 흰 겉옷, 보라색 아랫단. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-odogan": {
   "schema": 2,
-  "sha1": "6eba4db0490c8d88277c5a772906442529457eaa",
+  "sha1": "a554aee3723d54cb3f5f74af8c6c8f2061cc09ec",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "베이지 소매와 파란 허리띠. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-ogan": {
   "schema": 2,
-  "sha1": "6534e404436800054e2452d65e45366a20b33319",
+  "sha1": "d652bbc35893ac9fa4375428345151f91073a3b3",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "깃 장식 투구와 활, 보라색 갑주. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-oi": {
   "schema": 2,
@@ -1517,13 +1487,12 @@
  },
  "gen-aw1-sagong": {
   "schema": 2,
-  "sha1": "04f993c13899ffbd4935d300481098308cc68f57",
+  "sha1": "f77aec00c25fe2af16b6bcdae695cbdaf330713b",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "머리띠와 나무 노, 파란 치마 뒷면. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-aw1-sdallae": {
   "schema": 2,
@@ -1547,13 +1516,12 @@
  },
  "gen-aw1-sinneoul": {
   "schema": 2,
-  "sha1": "45f8a23401dcd484a30b32f6444054aa3ec4307e",
+  "sha1": "1f2b4c9a0223becbbeae65be6f6bd474facaac1e",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "굽은 갈고리와 화살통, 청록색 옷. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-soebi": {
   "schema": 2,
@@ -1656,12 +1624,13 @@
   "at": "2026-12-14"
  },
  "gen-aw1-tahae": {
-  "sha1": "40f0b7b597a2df0d0bb305c031c485379959f752",
+  "schema": 2,
+  "sha1": "3d65ceb4b9e7c9f6ea29fd5edbc83b3ef7d5ca70",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "검과 비스듬히 뒤로 젖혀진 갑주. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-aw1-yeodogan": {
   "sha1": "1ba565f72d7a3fe5a0fdf957910f8d36ba374f08",
@@ -1689,13 +1658,12 @@
  },
  "gen-aw1-yusugan": {
   "schema": 2,
-  "sha1": "ca591b65ded73413d6e13d84e2183e86ed05bf85",
+  "sha1": "2d7ea9abc66c9137697c0dd083f335e1e0e8269c",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "스무 칸을 늘어놓고 봄(결을 맞춘 뒤 얼굴·옷·무기를 다시 봄). 새 피격 칸(18)은 서기와 같은 얼굴·옷·무기로 뒤로 젖혀지고 무기를 손에 쥠. 나머지 칸은 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "금빛 통발과 창, 찌르고 거두는 손. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 장비와 손이 이어진다.",
+  "at": "2027-01-01"
  },
  "gen-bakdal": {
   "schema": 2,
@@ -1847,12 +1815,13 @@
   "at": "2026-12-15"
  },
  "gen-base-g-18-daegaya-king": {
-  "sha1": "ae0dd23f26ea69a0c628df6f0b989ed220de56b8",
+  "schema": 2,
+  "sha1": "cb10e3b28abf6057d5558ee3145385a22739be62",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "가야금과 금관, 초록 소매. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-base-g-19-sabeol-veteran": {
   "sha1": "b7a7cccf8bbe19d7b00be16b376ba32769ca62cb",
@@ -2061,12 +2030,13 @@
   "at": "2026-12-16"
  },
  "gen-base-g-45-dabeol-deulgae": {
-  "sha1": "160dc278081a6b91ad783d91d8fec64a4af7edbc",
+  "schema": 2,
+  "sha1": "cec0b408de5efc511678a626db6247fdd3a5d2ab",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "모피와 검, 넓어진 어깨선. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-base-g-46-uga-nureongso": {
   "schema": 2,
@@ -2169,12 +2139,13 @@
   "at": "2026-12-15"
  },
  "gen-base-g-56-haseulla-gwahama": {
-  "sha1": "e78eadd1397dc54cebe1093a616de53abf2ac49f",
+  "schema": 2,
+  "sha1": "5f830099401362bacc8ab1df3e43b5f1c12caff4",
   "same": true,
-  "confidence": 0.86,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "활과 화살통, 투구 깃. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-base-g-57-bihwa-neup": {
   "schema": 2,
@@ -2403,12 +2374,12 @@
  },
  "gen-base-g-85-wander-ure": {
   "schema": 2,
-  "sha1": "04e6524d5795b8cfc2b72fe211af7b744fcb0f71",
+  "sha1": "a669d46a9a491c748c702087e6fee3857152e6a7",
   "same": true,
-  "confidence": 0.68,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-07"
+  "model": "codex-local-visual",
+  "notes": "20칸 직접 대조. 상투, 어두운 남색과 금박, 띠와 호리병 유지. 4~11 발 디딤과 허리 연결, 12에서 들어올린 언월도를 15에서 앞으로 내리고 16에서 낮춘다. 19에서 몸과 떨어진 칼날 끝도 보인다.",
+  "at": "2027-01-01"
  },
  "gen-base-g-88-wander-soeul": {
   "schema": 2,
@@ -3569,36 +3540,21 @@
  },
  "gen-base-w-83-gyeonji-beodeul": {
   "schema": 2,
-  "sha1": "922ff73ce53cb7c19dda201f09359adfbab79bd9",
+  "sha1": "2613f15e9f6c554019515818886fc4182763b1da",
   "same": true,
-  "confidence": 0.55,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "votes": 3,
-  "fallRule": true,
-  "fall": {
-   "pass": true,
-   "votes": {
-    "wrong_view": 0,
-    "lump": 0,
-    "wrung": 0,
-    "mound": 0,
-    "folded": 0,
-    "lost_limb": 0,
-    "no_neck": 0,
-    "head_right": 0,
-    "line_hidden": 1
-   }
-  },
-  "at": "2026-12-14"
+  "model": "codex-local-visual",
+  "notes": "등짐과 팔 아래 낫. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-bdanbi": {
-  "sha1": "f0ef67c752926163e677ee64a7750bd38a1a447d",
+  "schema": 2,
+  "sha1": "0d9bdb9ebd153e0a173e51f39f44c3872c25f973",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "흰 두건과 낫, 갈색 바지. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-beom": {
   "schema": 2,
@@ -3762,12 +3718,12 @@
  },
  "gen-dallae2": {
   "schema": 2,
-  "sha1": "45b66904b6a6020d3dfbb22ed4f40bd226a8a49e",
+  "sha1": "1fae6627853a1dfc8f6251fdbd72df0baacc9c3f",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "Reviewed all 20 cells. Downed figure retains dark brown trousers beneath the crimson sash, the tied dark ponytail, the wrap boots and a curved dagger in her near hand. No change to the existing attack or face.",
-  "at": "2026-12-04"
+  "notes": "양손 단도와 붉은 머리끈. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 보행의 앞뒤 다리가 교대한다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-dalli": {
   "schema": 2,
@@ -3907,12 +3863,12 @@
  },
  "gen-eomni": {
   "schema": 2,
-  "sha1": "ea350234b34812589d7880583a25ba2bb99c8096",
+  "sha1": "234f3c8a1ccae3d7450244c567ffa269e71c0895",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "Reviewed all twenty cells against the current idle. Frames 15 and 16 keep the feathered mantle, braided side hair, two-handed right lunge and boots, with a complete bound stone point visible. The rest of the sheet is preserved.",
-  "at": "2026-12-04"
+  "notes": "어깨의 검은 모피와 양손 창. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-eureum": {
   "schema": 2,
@@ -3934,13 +3890,12 @@
  },
  "gen-g-spear": {
   "schema": 2,
-  "sha1": "fc9eefe910c349bfec9adb105c38fa0f80dd592a",
+  "sha1": "ed43d2b1268b15d2f4d124b3299b191ab155ea57",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "본 띠 스무 칸 같은 사람 · 날만 곧은 버들잎 창날로 바꿈(몸 화소 그대로) · 맞은 칸의 잘리던 날 끝도 온전함 (형 12-25)",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "20칸 직접 대조. 검은 투구와 술, 짙은 녹색 망토, 판갑 유지. 4~11에서 무릎을 들고 발을 뻗을 때 골반과 다리가 연결된다. 14~16에 손과 창날이 뻗고 19에서 창은 몸 아래에 있다.",
+  "at": "2027-01-01"
  },
  "gen-g-sword": {
   "sha1": "5e39749ea4f23e63355f9b29433d00c98c7d678d",
@@ -4028,13 +3983,12 @@
  },
  "gen-geumbawi": {
   "schema": 2,
-  "sha1": "e275a99687438d00d3af9320c6cc0e0c964bd177",
+  "sha1": "4c2dff93e5636ddb5a4593bc1008a4986a973e6b",
   "same": true,
-  "confidence": 0.5,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "votes": 3,
-  "at": "2026-12-14"
+  "model": "codex-local-visual",
+  "notes": "갈색 웃옷과 단검 궤적. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-geumha": {
   "schema": 2,
@@ -4247,20 +4201,21 @@
  },
  "gen-hneoul": {
   "schema": 2,
-  "sha1": "b01a8ab55c5dc3f6be901cbe9f2158d0bbcd0a32",
+  "sha1": "e75d17dc79bbfd794bc7cfdc2d1a3622e4354cb4",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "Reviewed all 20 cells. Downed figure keeps the tightly bound hair, pale fur and layered waist panels, with the folded charcoal trouser legs and quiver retained. The original face, walking and bow remain in cells 0–18.",
-  "at": "2026-12-04"
+  "notes": "등의 화살통과 흰 모피. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-hogong": {
-  "sha1": "6e52eae8fa602452f352fab7a3d8e4daed88da9f",
+  "schema": 2,
+  "sha1": "a9d1d00fbaf6b5671d8a890c5e89c4797a2738c1",
   "same": true,
-  "confidence": 0.86,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "푸른 겉옷과 단검, 휘두를 때의 잔상. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-hojin": {
   "schema": 2,
@@ -4374,12 +4329,12 @@
  },
  "gen-jumong": {
   "schema": 2,
-  "sha1": "8e36173e947ae8ea830fd3f2a15aa40d2e34040e",
+  "sha1": "cc0a457066d276452b20ed5ac27ac5a9f2769549",
   "same": true,
-  "confidence": 0.55,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-13"
+  "model": "codex-local-visual",
+  "notes": "깃털 관과 화살통, 붉은 갑주. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-keundol": {
   "schema": 2,
@@ -4470,12 +4425,13 @@
   "at": "2026-12-13"
  },
  "gen-maro": {
+  "schema": 2,
+  "sha1": "3f737b1d898f75295d260855c26d719d24361e9c",
   "same": true,
   "problems": [],
-  "schema": 2,
-  "notes": "Compared all 20. Attack frames 12–17 and recoil 18 retain the same curly brown updo and beard, compact body, leather wrap, tawny fur collar and spear with a small hanging bell. The recoil leans back with a matching adult face and proportions and a complete visible weapon. All margins clear.",
-  "sha1": "56407a9bde064aeaa95aaf8be4ddd47770be0dff",
-  "model": "codex-local-visual"
+  "model": "codex-local-visual",
+  "notes": "모피와 창대에 매달린 장식. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-maryeo": {
   "schema": 2,
@@ -4489,13 +4445,12 @@
  },
  "gen-mdallae": {
   "schema": 2,
-  "sha1": "c696a8e3b2547be68e509ce5f5d7b03c2d93a253",
+  "sha1": "e87da3f740360c30e7086c780da221fac11cd523",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "12-25 공격 칸 12~17 다시 그림(Codex h1225e): 스무 칸을 열어 봄 · 서기와 같은 얼굴·머리:몸 비율·키 · 털가죽 어깨·가죽 옷·술 치마·장화 같음 · 창 한 자루 곧음 · 팔 둘 손 둘 다리 둘 · 발 줄 같음 · 칸 17 은 그 뒤 서기 칸 0 화소로 바꿈(원본이 같은 그림)",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "머리끈과 젖힌 흰 팔, 모피 등판. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-mir": {
   "schema": 2,
@@ -4549,23 +4504,21 @@
  },
  "gen-mulsae": {
   "schema": 2,
-  "sha1": "02401e221d4d33f98179853e399dc25e0483dab2",
+  "sha1": "7ffebd500303de9cfe20745ecfc5ae638a0d3aee",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "맞음 18 · 쓰러짐 19 를 서기 칸 옆에 놓고 직접 봄(tools/out/h1224/hf-view.png): 같은 얼굴·올림머리·푸른 저고리·흰 치마·샌들 · 맞음은 서기와 같은 키 · 쓰러짐은 옆으로 누움(창은 몸 곁) · 나머지 칸은 12-24 에 본 그대로",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "파란 허리 도포와 바닥에 누운 창. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-musoe": {
   "schema": 2,
-  "sha1": "a655776fce5cacbc720acd2f8b87cc9ebc1c6e07",
+  "sha1": "4920e82a5fa3025fba403ed09d47d5373f6d4d7e",
   "same": true,
   "problems": [],
-  "confidence": null,
   "model": "codex-local-visual",
-  "notes": "Compared all twenty frames. Only downed 19 changes. Original master preserves leather apron, tied black hair, greaves and the whole hammer within the cell.",
-  "at": "2026-12-04"
+  "notes": "가죽옷과 쓰러진 망치. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-noeul": {
   "schema": 2,
@@ -4594,54 +4547,39 @@
  },
  "gen-nuri": {
   "schema": 2,
-  "sha1": "2431eecac38da1cb7cc72e34b6ff018fe800f41f",
+  "sha1": "6c65ce9abb451f56c78bde0d35e5040204a988a2",
   "same": true,
-  "confidence": 0.55,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "votes": 3,
-  "fallRule": true,
-  "fall": {
-   "pass": true,
-   "votes": {
-    "wrong_view": 0,
-    "lump": 0,
-    "wrung": 0,
-    "mound": 0,
-    "folded": 0,
-    "lost_limb": 0,
-    "no_neck": 0,
-    "head_right": 0,
-    "line_hidden": 0
-   }
-  },
-  "at": "2026-12-14"
+  "model": "codex-local-visual",
+  "notes": "흰색 털옷과 바닥에 놓인 창. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-ocheongan": {
   "schema": 2,
-  "sha1": "47e079a8d2b294009208d59168c50750d63a853c",
+  "sha1": "4eb272cb4c0732be08be0e102641cd4c1e2cc9bf",
   "same": true,
   "problems": [],
-  "confidence": null,
   "model": "codex-local-visual",
-  "notes": "Compared all twenty frames. Only downed 19 changes. The cloth headband, belted tunic and entire paddle keep the same design in the restored pose.",
-  "at": "2026-12-04"
+  "notes": "머리띠와 털옷, 노의 둥근 끝. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-odi": {
-  "sha1": "f585d7035f7c8585df54807df98f7039350fcba7",
+  "schema": 2,
+  "sha1": "1a9f92eb92b6efecaa535e1326995abf9e986d5f",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "머리 꽃과 흰 도포, 갈색 바지. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다. 자세 차이로 남은 그림체 경고 19칸은 별도 기록.",
+  "at": "2027-01-01"
  },
  "gen-odogan": {
-  "sha1": "fdaf44a7c933d790be30f587c9b8fef99c405454",
+  "schema": 2,
+  "sha1": "afae2da0af98af4a594cb83f373e0859ba02950c",
   "same": true,
-  "confidence": 0.86,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "남색 허리띠와 옅은색 웃옷. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-ogan": {
   "schema": 2,
@@ -4725,20 +4663,22 @@
   "at": "2026-12-13"
  },
  "gen-sdallae": {
-  "sha1": "fe4b6027d367a6103e62ca66f37d1d541c3931a5",
+  "schema": 2,
+  "sha1": "cf7a4858b6fd9603ba0608fc367b4c9e49fb1b08",
   "same": true,
-  "confidence": 0.72,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "화살통과 갈색 치마, 활. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-sincheongan": {
-  "sha1": "f2a87f8e702baab76be3ba38868e31c2907bead6",
+  "schema": 2,
+  "sha1": "4d3755556b071eff716a8aea79b807fbebc4b253",
   "same": true,
-  "confidence": 0.85,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "방울 지팡이와 옅은색 소매. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-singwigan": {
   "schema": 2,
@@ -4767,12 +4707,12 @@
  },
  "gen-sinneoul": {
   "schema": 2,
-  "sha1": "3a8e4e30bbea4189c67886dcb4a4e8876cc55b36",
+  "sha1": "3e7d1c066fdb75a103663eec6b3e4aaf0a0e950c",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "Reviewed all 20 cells. Formerly missing woven net bag and crook are both present along the prone body, left-facing from behind. Same hair, beige wrap, leather shorts and bandages as idle. The faint key residue was cleared on the approved replacement.",
-  "at": "2026-12-04"
+  "notes": "등 바구니와 갈고리 날 전체. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 14~16칸의 굽은 날이 끊기지 않는다.",
+  "at": "2027-01-01"
  },
  "gen-sobeol": {
   "schema": 2,
@@ -4963,21 +4903,22 @@
   "at": "2026-12-13"
  },
  "gen-tahae": {
-  "sha1": "b897ed45eeba43c8f8083b78b233bd3d4e525ae1",
-  "same": true,
-  "confidence": 0.85,
-  "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
- },
- "gen-tneoul": {
   "schema": 2,
-  "sha1": "6815057f106200f0c00f6064085aabe659ed58ac",
+  "sha1": "1f41e9f79b4a91dfa0449b9c37bfcc0d19f0fc6d",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "Reviewed all twenty. Kept original standing, walk, hit and fall. The six attack cells keep her loose dark curls, tan cloth, trousers and wrapped boots. The same oval wooden oar advances and comes back, with the entire blade visible in the two extended strikes.",
-  "at": "2026-12-04"
+  "notes": "검과 흩날리는 모피. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
+ },
+ "gen-tneoul": {
+  "schema": 2,
+  "sha1": "e9396fd843c3afadc45c8830e853f43d98ad0ba6",
+  "same": true,
+  "problems": [],
+  "model": "codex-local-visual",
+  "notes": "갈색 머리와 노의 넓은 끝. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 장비와 손이 이어진다.",
+  "at": "2027-01-01"
  },
  "gen-w-bow": {
   "sha1": "682513dd9afebecf28b5359a942b24214170d2a3",
@@ -4989,23 +4930,21 @@
  },
  "gen-w-spear": {
   "schema": 2,
-  "sha1": "680cf5518a82071725330b27d472f1feeb930d99",
+  "sha1": "7a41f873b46f7f179660a85769080ef0f2ff789c",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "20칸 같은 갑옷·붉은 망토 · 15~17 창날 또렷",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "20칸 직접 대조. 붉은 망토와 갑옷, 투구와 머리 장식이 이어진다. 4~11에서 지지발과 무릎이 바뀐다. 12에서 들어올린 창을 13~15에서 수평으로 내밀고 회수한다. 19에서 엎드린 몸과 창이 칸 안에 남는다.",
+  "at": "2027-01-01"
  },
  "gen-waechief": {
   "schema": 2,
-  "sha1": "c18606d5a05faea6bb358c273f95b7092f796391",
+  "sha1": "f23091831aa75058802fadaa961f9552b2d5dd1e",
   "same": true,
-  "confidence": 1,
   "problems": [],
-  "model": "claude-code-self-review",
-  "note": "본 띠 스무 칸 같은 사람 · 공격 칸 새로 그림 · 결과 윤곽선 밝기를 서기 칸에 맞춤 (Codex h1225g·h)",
-  "at": "2026-12-25"
+  "model": "codex-local-visual",
+  "notes": "검은 털가죽과 칼날. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-wan": {
   "schema": 2,
@@ -5033,12 +4972,13 @@
   "at": "2026-12-14"
  },
  "gen-yeodogan": {
-  "sha1": "de42273337f216d2c328ec15f834c2bfbe974892",
+  "schema": 2,
+  "sha1": "0c31d75425f83cf2b161f3b3762234ed2e92233f",
   "same": true,
-  "confidence": 0.86,
   "problems": [],
-  "model": "claude-opus-5-5",
-  "at": "2026-12-02"
+  "model": "codex-local-visual",
+  "notes": "등의 볏단과 낫. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 위치와 실루엣을 유지했다.",
+  "at": "2027-01-01"
  },
  "gen-youth": {
   "schema": 2,
@@ -5077,11 +5017,11 @@
  },
  "gen-yusugan": {
   "schema": 2,
-  "sha1": "a9fbd9f61899d0efb7b8957971f1f167ece21034",
+  "sha1": "01cdd60d7390cddee57b276902f7eaff9b030b5a",
   "same": true,
   "problems": [],
   "model": "codex-local-visual",
-  "notes": "Reviewed all 20 cells. In the six new attacks he keeps his woven basket, dark trousers, tan tunic and the leaf-point spear. Guard, wind-up, downward step, long thrust and raised recovery are visually distinct. Old face, walk, hit and fall pixels elsewhere remain unchanged.",
-  "at": "2026-12-04"
+  "notes": "등의 통발과 창을 잡는 두 손. 서기·보행·공격·피격·쓰러짐 20칸 직접 대조. 장비와 손이 이어진다.",
+  "at": "2027-01-01"
  }
 }

@@ -119,6 +119,16 @@ export function setHeroAwakeningAppearance(kv: KV, id: string, on: boolean): Awa
   if (!awakeningPersonAllowed(id) || entry?.unlocked !== true) return { ok: false, changed: false, why: t('awk.onlyAwake') }
   return write(kv, old.before, { ...profile, people: { ...profile.people, [key]: { ...entry, appearanceAwake: on } } })
 }
+/** A borrowed tutorial awakening belongs to this save only. A real unlock still uses the account preference. */
+export function checkpointBorrowedLook(kv: KV, realm: Realm, id: string, checkpoint: (next: Realm) => string | null) {
+  const h = realm.heroes[id]
+  if (id !== 'tut-malgalgi' || !h?.ascended || h.faction !== realm.player || h.trialCleared || readHeroAwakening(kv, id).permanentAwake) return null
+  const next = structuredClone(realm)
+  next.heroes[id]!.awakeningLook = h.awakeningLook === false
+  const why = checkpoint(next)
+  return { next: why === null ? next : realm, why }
+}
+
 /** Actual checkpoint boundary shared with tests. Failed saves never adopt the candidate. */
 export function checkpointCampaignAwakening(realm: Realm, profile: AwakeningProfile, checkpoint: (next: Realm) => string | null): { next: Realm; changed: boolean; lines: ReportLine[]; why: string | null } {
   const candidate = applyCampaignAwakening(realm, profile)

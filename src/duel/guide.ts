@@ -36,7 +36,7 @@ const CSS = `
 
 type Key = BindAction<'duel'>
 /** 조작법 판 — 키 글자는 키 묶음 표에서 읽고, 글자를 누른 뒤 새 키를 누르면 바뀐다 (Esc 는 그만둠). 닫으면 next */
-function panel(host: HTMLElement, next: () => void, master: boolean, title: string, done: string, onClose: () => void): void {
+function panel(host: HTMLElement, next: () => void, master: boolean, title: string, done: string, onClose: () => void, start = false): void {
   const el = document.createElement('div')
   el.className = 'duelhow'
   const chip = (a: Key): string => `<kbd data-bind="${a}" role="button" tabindex="0" title="${t('duel.keysHint')}">${bindLabel('duel', a)}</kbd>`
@@ -49,8 +49,35 @@ function panel(host: HTMLElement, next: () => void, master: boolean, title: stri
   let waiting: HTMLElement | null = null
   const stop = (): void => { waiting = null; bindCapture.on = false; paint() }
   const onKey = (e: KeyboardEvent): void => {
-    if (waiting === null) return
+    if (waiting === null) {
+      if (!el.isConnected || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return
+      // 멈춘 전투의 조작 버튼으로 초점이 빠져나가지 않게 한다. 터치 화면은 시작 버튼만 보인다.
+      if (e.key === 'Tab') {
+        const first = chips.find(c => c.getClientRects().length > 0) ?? button
+        if (e.shiftKey ? e.target === first : e.target === button) {
+          e.preventDefault()
+          const target = e.shiftKey ? button : first
+          target.focus({ preventScroll: true })
+        }
+        return
+      }
+      if (e.key === 'Enter' || e.code === 'Space') {
+        const chip = chips.find(c => c === e.target)
+        if (chip) {
+          e.preventDefault(); e.stopImmediatePropagation()
+          if (!e.repeat) chip.click()
+          return
+        }
+        if (e.target === reset) return
+      }
+      if (!start) return
+      if (e.key !== 'Enter' && e.key.length !== 1 && !/^(Key[A-Z]|Digit\d|Arrow(Up|Down|Left|Right)|Space)$/.test(e.code)) return
+      e.preventDefault(); e.stopImmediatePropagation()
+      if (!e.repeat) button.click()
+      return
+    }
     e.preventDefault(); e.stopImmediatePropagation()
+    if (e.repeat) return // 변경을 시작한 키를 계속 누르고 있어도 새 키로 등록하지 않는다
     if (e.code !== 'Escape' && e.code !== '') setBind('duel', waiting.dataset['bind'] as Key, e.code)
     stop()
   }
@@ -60,7 +87,8 @@ function panel(host: HTMLElement, next: () => void, master: boolean, title: stri
     paint(); waiting = c; bindCapture.on = true
     c.classList.add('wait'); c.textContent = t('duel.keysPress')
   })
-  el.querySelector('.keyreset')!.addEventListener('click', () => { resetBinds('duel'); stop() })
+  const reset = el.querySelector<HTMLButtonElement>('.keyreset')!
+  reset.addEventListener('click', () => { resetBinds('duel'); stop() })
   const button = el.querySelector<HTMLButtonElement>('.go')!
   button.addEventListener('click', () => {
     stop(); window.removeEventListener('keydown', onKey, true)
@@ -76,6 +104,6 @@ export function duelGuide(host: HTMLElement, next: () => void, master: boolean):
   let seen = false
   try { seen = localStorage.getItem(SEEN) === '1' } catch { /* 저장이 막힌 곳 */ }
   if (seen && !master) return false
-  panel(host, next, master, t('duel.howTitle'), t('duel.howGo'), () => { try { localStorage.setItem(SEEN, '1') } catch { /* 저장이 막힌 곳 */ } })
+  panel(host, next, master, t('duel.howTitle'), t('duel.howGo'), () => { try { localStorage.setItem(SEEN, '1') } catch { /* 저장이 막힌 곳 */ } }, true)
   return true
 }

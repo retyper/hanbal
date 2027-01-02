@@ -12,7 +12,7 @@ import { roll } from '../core/rng.ts'
 import { P } from '../tune/params.ts'
 import { seasons } from './calendar.ts'
 import { bondOf, deokOf, hasTrait, isKin, isRuler, persuadeDropOf, recruitChance, resistOf, turnCaptive } from './heroes.ts'
-import type { Hero, Order, Realm, ReportLine, WooApproach, WooReact } from './types.ts'
+import type { Hero, Mem, Order, Realm, ReportLine, WooApproach, WooReact } from './types.ts'
 
 export const WOO_APPROACHES: readonly WooApproach[] = ['soothe', 'cause', 'gain', 'fear']
 /** 거리마다 쓰는 우리 장수의 능력치 (인연은 능력치를 쓰지 않는다) */
@@ -181,6 +181,55 @@ export interface WooTalk {
   readonly grudge: number
   /** 「이익」으로 더 낸 곡식 */
   readonly grain: number
+}
+
+/** 포로가 눈앞의 장수와 직접 겪은 일. 같은 나라였다는 사실만으로 면식이 생기지는 않는다. */
+export function wooEncounter(r: Realm, hero: string, by: string): Mem | null {
+  const captive = r.heroes[hero]
+  let last: Mem | null = null
+  for (const event of captive?.mem ?? []) {
+    if (event.who !== by) continue
+    if (event.k === 'captured' ? event.foe == null || event.foe !== captive?.captor : event.k !== 'duel' && event.k !== 'battle') continue
+    // 한 싸움이 패전과 생포로 함께 남으면 더 구체적인 쪽을 쓴다.
+    if (last === null || event.s > last.s || (event.s === last.s && last.k === 'battle' && event.k !== 'battle')) last = event
+  }
+  return last
+}
+
+/** 장수가 상대의 반응을 보고 스스로 고른 말. 그다음 마디의 판정은 말부터 고른 뒤에 읽는다. */
+export function parleyPlan(r: Realm, hero: string, by: string, available: number): WooApproach[] {
+  const speaker = r.heroes[by]
+  if (speaker === undefined || available < P.realm.persuadeGrain) return []
+  const encounter = wooEncounter(r, hero, by)
+  const previousParley = r.heroes[hero]?.mem?.slice().reverse().find((event) => event.k === 'woo' && event.on === 1)
+  const sorePoint = previousParley?.res === 'fail' ? previousParley.how?.split('+').at(-1) : undefined
+  const read = Math.max(0, Math.min(1, (speaker.ryak - 2) / 7))
+  const pool = approachesOf(r, hero, by)
+  const picks: WooApproach[] = []
+  let previous: WooBeat | undefined
+  for (let i = 0; i < WOO_BEATS; i++) {
+    let chosen: WooApproach = 'soothe'
+    let best = -Infinity
+    const momentum = previous === undefined ? 0 : previous.react === 'hold' ? -1 : 1
+    for (const approach of pool) {
+      if (approach === 'gain' && (picks.includes('gain') || available < P.realm.persuadeGrain + P.realm.wooGainGrain)) continue
+      if (approach === 'bond' && picks.includes('bond')) continue
+      let score = chanceOf(r, hero, by, approach, momentum)
+      // 지략이 낮으면 마음을 읽는 판단이 흔들린다. 같은 장수와 포로라면 다시 열어도 같은 말이다.
+      score += (roll(r.seed, r.season, `woo-judgment:${hero}:${by}:${i}:${approach}`) - 0.5) * (1 - read) * 0.60
+      if (approach === 'gain') score -= 0.08
+      if (approach === sorePoint) score -= 0.12 + read * 0.18
+      if (approach === previous?.a) score -= previous.react === 'hold' ? 0.24 : 0.10
+      if (i === 0 && approach === 'bond') score += 0.14
+      if (i === 0 && encounter !== null && approach === (encounter.k === 'duel' ? 'cause' : 'soothe')) score += 0.10 + read * 0.09
+      if (score > best) { best = score; chosen = approach }
+    }
+    picks.push(chosen)
+    const result = talkRun(r, hero, by, picks, false)
+    if (result.end !== 'done') break
+    previous = result.beats.at(-1)
+  }
+  return picks
 }
 
 /** 남은 벽 — 회유 중이면 그 벽, 아니면 처음 벽 */

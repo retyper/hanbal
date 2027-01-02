@@ -18,9 +18,10 @@ const ASPECT = 1264 / 848
 const MAX_OVER_COVER = 2.2 // PC · 폰은 P.realm.mapZoomMaxTouch (형 11-11: 폰에서 확대가 더 안 돼 부대가 이름표와 겹쳐 못 누른다)
 const STEP = 1.35
 const DRAG_PX = 6
-const KEY_PAN = { KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0] } as const
-const KEY_PAN_STEP = 48
-const KEY_PAN_REPEAT = 18
+const KEY_PAN = {
+  KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
+  ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0],
+} as const
 /** 밝혀진 땅 둘레에 두는 여백 (지도 너비·높이의 몫) */
 const SEEN_PAD = 0.07
 
@@ -343,22 +344,59 @@ export function attachZoom(wrap: HTMLElement, onRefit?: () => void): MapZoom {
   }
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(refit).observe(wrap)
 
-  // WASD moves the same scroll container as a mouse drag.
+  // OS의 키 반복 지연 대신 화면 시계로 움직인다. 짧은 탭도 한 번은 이동한다.
+  const held = new Set<keyof typeof KEY_PAN>()
+  let frame = 0, last = 0, vx = 0, vy = 0, rx = 0, ry = 0
+  function stopPan(): void {
+    cancelAnimationFrame(frame)
+    held.clear()
+    frame = last = vx = vy = rx = ry = 0
+  }
+  function canPan(): boolean {
+    return wrap.isConnected && map() !== null && drag === null && pinch === null &&
+      !wrap.closest('.choosing, .sheet-open, .modal-open') &&
+      !document.querySelector('#bootcards, #ktrailer, #splash:not(.out), iframe[data-campaign]:not([hidden]), .duelhow, .guidebox, .duelx') &&
+      !document.activeElement?.closest('input, textarea, select, [contenteditable], [role="dialog"]') &&
+      getComputedStyle(wrap).visibility === 'visible'
+  }
+  function panFrame(now: number): void {
+    if (!canPan()) { stopPan(); return }
+    const dt = Math.max(0, Math.min(0.033, (now - last) / 1000))
+    last = now
+    let x = 0, y = 0
+    for (const code of held) { x += KEY_PAN[code][0]; y += KEY_PAN[code][1] }
+    const speed = 650 / Math.max(1, Math.hypot(x, y))
+    const k = 1 - Math.exp(-dt * (held.size ? 18 : 26))
+    vx += (x * speed - vx) * k
+    vy += (y * speed - vy) * k
+    rx += vx * dt; ry += vy * dt
+    const dx = Math.round(rx), dy = Math.round(ry)
+    rx -= dx; ry -= dy
+    if (dx || dy) wrap.scrollBy(dx, dy)
+    if (!held.size && Math.hypot(vx, vy) < 8) { stopPan(); return }
+    frame = requestAnimationFrame(panFrame)
+  }
   window.addEventListener('keydown', (ev) => {
-    const direction = KEY_PAN[ev.code as keyof typeof KEY_PAN]
-    if (!direction || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return
-    const target = ev.target
-    if (target instanceof Element && target.closest('input, textarea, select, [contenteditable], [role="dialog"]')) return
-    if (!wrap.isConnected || map() === null || drag !== null || pinch !== null ||
-      wrap.closest('.choosing, .sheet-open, .modal-open') ||
-      document.querySelector('#bootcards, #ktrailer, #splash:not(.out)') ||
-      getComputedStyle(wrap).visibility !== 'visible') return
-
-    if (live !== null) commit()
-    const step = ev.repeat ? KEY_PAN_REPEAT : KEY_PAN_STEP
-    wrap.scrollBy(direction[0] * step, direction[1] * step)
+    if (!Object.hasOwn(KEY_PAN, ev.code) || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing || !canPan()) return
     ev.preventDefault()
+    if (ev.repeat) return
+    if (live !== null) commit()
+    const code = ev.code as keyof typeof KEY_PAN
+    if (!held.size) {
+      // 감속 중에 다시 짧게 눌러도 입력이 한 프레임 사이에서 사라지지 않게 한다.
+      vx = KEY_PAN[code][0] * 250; vy = KEY_PAN[code][1] * 250
+    }
+    held.add(code)
+    if (!frame) {
+      last = performance.now()
+      frame = requestAnimationFrame(panFrame)
+    }
   })
+  window.addEventListener('keyup', (ev) => held.delete(ev.code as keyof typeof KEY_PAN), true)
+  window.addEventListener('blur', stopPan)
+  document.addEventListener('visibilitychange', stopPan)
+  wrap.addEventListener('pointerdown', stopPan)
+  wrap.addEventListener('wheel', stopPan)
 
   return {
     apply(keep) {

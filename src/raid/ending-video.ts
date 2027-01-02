@@ -7,11 +7,9 @@ type Entry={host:HTMLElement;run:object;kind:string;low:boolean;visible:boolean;
  * 11-21~24 Claude Flow(Omni 1.1 · 4초) · tools/veo/ending-install.py 로 넣음. 그림이 온 장수의 줄은 12-25 에 걷었다(그림이 먼저라 영상은 불리지 않았다 · mp4 는 12-25 에 D:/에셋창고/ending-video-unused-20261225 로 옮겼다)
  */
 const clips:Record<string,Partial<Record<'victory'|'defeat',string>>>={
- 'w-02-goguryeo-lady':{victory:'victory_w-02-goguryeo-lady',defeat:'defeat_w-02-goguryeo-lady'},
- 'w-13-young-archer':{victory:'victory_w-13-young-archer',defeat:'defeat_w-13-young-archer'},
- 'w-91-saro-mulsae':{victory:'victory_w-91-saro-mulsae',defeat:'defeat_w-91-saro-mulsae'},
- // 해적 두목: 승리는 그림이 왔다 · 패배만 영상
- 'w-10-pirate-captain':{defeat:'defeat_w-10-pirate-captain'},
+ 'w-02-goguryeo-lady':{victory:'victory_w-02-goguryeo-lady'},
+ 'w-13-young-archer':{victory:'victory_w-13-young-archer'},
+ 'w-91-saro-mulsae':{victory:'victory_w-91-saro-mulsae'},
 }
 const BOTH=['victory','defeat'] as const
 /**
@@ -23,7 +21,7 @@ export const AWAKE_VICTORY:ReadonlySet<string>=new Set(['g-01-master-smith','g-0
 /**
  * 승패 전용 그림이 있는 장수 (realm/raid/ending/<victory|defeat>_<그림 id>.jpg).
  * 11-29 형: 「승패는 영상 대신 전용 그림 — 승리는 성격대로 정말 이긴 모습 · 패배는 옷이 찢기고 정말 진 모습」. 그림이 오면 여기에 그림 id 를 더한다.
- * 해적 두목 패배만 빼고 모두 승패 둘 다 있다
+ * 승리 영상이 있는 세 장수는 패배 때만 전용 그림을 쓴다.
  */
 const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  // 11-29 Codex ES 묶음 · 체험판 남장수 여섯 (패배는 사람마다 다른 자세 · 옷이 뜯겨 웃통이 드러남)
@@ -77,8 +75,8 @@ const stills:Readonly<Record<string,readonly('victory'|'defeat')[]>>={
  // 열한째·열두째 줄 (11-30) — 신천간 패배 19세 원본은 assets_r19 · 단비(변한) 패배는 12-03 전용 그림
  'w-76-gampyeong-baetsagong':BOTH,'w-78-wansan-wan':BOTH,'w-79-yangmaek-solmae':BOTH,'w-80-usan-gangchi':BOTH,'w-81-byeokjin-byeolbit':BOTH,'w-82-ungcheon-gom':BOTH,'w-84-salhae-dallae':BOTH,'w-92-saro-dallae':BOTH,'w-93-saro-beomi':BOTH,'w-96-haengin-neoul':BOTH,'w-99-garak-yucheongan':BOTH,'w-101-garak-singwigan':BOTH,
  'w-83-gyeonji-beodeul':BOTH,'w-85-sinji-neoul':BOTH,'w-98-byeonhan-danbi':BOTH,'w-100-garak-sincheongan':BOTH,'w-102-garak-dana':BOTH,'w-30-guya-soebi':BOTH,'w-05-baekje-queen':BOTH,
- // 해적 두목: 패배 그림이 아직 없다 → 패배는 영상(clips)
- 'w-10-pirate-captain':['victory'],
+ 'w-10-pirate-captain':BOTH,
+ 'w-02-goguryeo-lady':['defeat'],'w-13-young-archer':['defeat'],'w-91-saro-mulsae':['defeat'],
 }
 /** 그림 id 로 쓸 수 있는 글자만 (주소 조각으로 들어간다) */
 const safeKey=(key:string)=>/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(key)

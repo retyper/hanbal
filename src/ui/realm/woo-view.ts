@@ -8,10 +8,11 @@ import { monthly, seasons } from '../../realm/calendar.ts'
 import { deokOf, hasTrait, persuadeDropOf, persuadeSeasons, recruitChance, resistOf } from '../../realm/heroes.ts'
 import { TRAIT } from '../../realm/data/traits.ts'
 import type { Hero, Realm, WooApproach, WooReact } from '../../realm/types.ts'
-import { approachesOf, chanceOf, shownRange, talkRun, wallOf, wallParts, wooOutlook, WOO_BEATS, type WooTalk } from '../../realm/woo.ts'
+import { approachesOf, chanceOf, shownRange, talkRun, wooEncounter, wallOf, wallParts, wooOutlook, WOO_BEATS, type WooTalk } from '../../realm/woo.ts'
 import { P } from '../../tune/params.ts'
 import { lang, lazyTable, t as tw } from '../../i18n/index.ts'
 import { rn } from '../../i18n/roman.ts'
+import { storyFigureHtml, storySkipHtml, storySpeechHtml } from './front.ts'
 
 export interface WooKit {
   /** 그림 바탕 주소 (realm/) */
@@ -318,6 +319,63 @@ export function talkBoxHtml(k: WooKit, L: TalkLines, r: Realm, s: TalkState): st
   else h += `<button class="btn ghost" data-act="dp-leave">${tw('woo.leave')}</button><button class="btn pri" data-act="dp-say"${s.sel === null ? ` aria-disabled="true" data-why="${k.esc(tw('woo.pick'))}"` : ''}>${s.sel === null ? tw('woo.pick') : tw('woo.say')}</button>`
   return h + `</div></div>`
 }
+
+export interface ParleyState {
+  readonly id: string
+  readonly by: string
+  readonly picks: readonly WooApproach[]
+  readonly shown: number
+  readonly committed: boolean
+}
+
+function encounterLine(r: Realm, by: Hero, x: Hero): string | null {
+  const event = wooEncounter(r, x.id, by.id)
+  if (event === null || x.persuade?.talkAt !== undefined) return null
+  const place = event.at !== undefined ? r.nodes[event.at]?.name : undefined
+  const kind = event.k === 'duel' ? (event.res === 'won' ? 'duelWon' : event.res === 'lost' ? 'duelLost' : 'duel')
+    : event.k === 'captured' ? 'captured' : 'battle'
+  return tw(`parley.${kind}${place === undefined ? '' : 'At'}`, { where: lang() === 'en' && place !== undefined ? rn(place) : place ?? '' })
+}
+
+/** 포로의 첫마디부터 나머지 설득과 대답을 한 사람씩 보여 준다. */
+export const parleyLineCount = (picks: readonly WooApproach[]): number => 1 + picks.length * 2
+
+export function parleyBoxHtml(k: WooKit, L: TalkLines, r: Realm, scene: ParleyState, portrait: (h: Hero) => string): string {
+  const x = r.heroes[scene.id]
+  const by = r.heroes[scene.by]
+  if (x === undefined || by === undefined) return ''
+  const t = talkRun(r, x.id, by.id, scene.picks, false)
+  const final = scene.shown >= parleyLineCount(scene.picks)
+  const left = scene.shown % 2 === 1
+  const title = tw('woo.title')
+  const figures = storyFigureHtml('l', !final && left, portrait(by)) + storyFigureHtml('r', !final && !left, portrait(x))
+  const heading = `<header class="stitle"><h2>${title}</h2></header>`
+  const frame = `<div class="prologue cinematic talk parley b${scene.shown}${final ? ' ord' : ''}"${final ? '' : ' data-act="dp-parley-next"'} role="dialog" aria-modal="true" aria-label="${title}" style="--story-art:url('${k.art}event/event-court-hall.jpg')">`
+  if (!final) {
+    const i = Math.floor((scene.shown - 1) / 2)
+    const reacts = t.beats.slice(0, i + 1).map((b) => b.react)
+    const line = i < 0 ? encounterLine(r, by, x) ?? L.open(r, x, by.id)
+      : left ? L.pitch(r, by, x, scene.picks, i, reacts) : L.react(r, by, x, scene.picks, i, reacts)
+    return frame + figures + heading + storySpeechHtml(left ? 'l' : 'r', k.name(left ? by.name : x.name), k.esc(line))
+      + storySkipHtml('dp-parley-skip') + '</div>'
+  }
+  const result = t.hand !== null ? tw('parley.offer')
+    : t.end === 'rage' ? tw('parley.angered')
+    : t.resist < t.from ? tw('parley.opened') : tw('parley.withstood')
+  const turn = monthly(r) ? 'month' : 'season'
+  const cost = k.cost({ grain: P.realm.persuadeGrain + t.grain }, tw(`parley.${turn}`))
+  const confirm = scene.committed ? ''
+    : `<button class="btn pri" data-act="dp-parley-commit">${tw(t.end === 'rage' ? 'parley.confirmAnyway' : 'parley.confirm')}</button>`
+  return frame + figures + heading + `<div class="sorder parley-terms"><strong>${result}</strong><div>${cost}</div>
+    <div class="parley-actions"><button class="btn ghost" data-act="dp-parley-close">${tw(scene.committed ? 'more.close' : 'parley.wait')}</button>${confirm}</div></div></div>`
+}
+
+export const PARLEY_CSS = `
+.ap .dpov.parley-open { padding: 0; }
+.ap .parley .sorder { width: min(520px, 90vw); }
+.ap .parley .parley-actions { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.ap .parley .parley-actions .btn { min-height: 36px; }
+`
 
 export const TALK_CSS = `
 .ap .dp-tk { position: relative; width: 100%; max-width: 430px; height: 100%; max-height: 760px; display: flex; flex-direction: column; gap: clamp(4px, 1dvh, 8px); padding: clamp(6px, 1.2dvh, 10px) 12px 0; box-sizing: border-box; overflow: hidden;

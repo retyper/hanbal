@@ -17,7 +17,7 @@ import { fieldGrade } from '../realm/field-grade.ts'
 import { lineSvg } from './mainFlags.ts'
 import { cmdIcon } from './mainCmdIcons.ts'
 
-export interface HudHandlers { onZoom(): void; onPause(): void; onAgain(): void; onHelp(): void; /** 결과 한 장에서 우리 진(0~2)을 눌렀다: 그 진으로 곧바로 다음 판 */ onNext(line: number): void; /** 시험판(?mvp)의 빠르기 단추: 0 멈춤 · 1 보통 · 2 두 배 */ onSpeed?(n: 0 | 1 | 2): void }
+export interface HudHandlers { onZoom(): void; onFollow(): void; onPause(): void; onAgain(): void; onHelp(): void; /** 결과 한 장에서 우리 진(0~2)을 눌렀다: 그 진으로 곧바로 다음 판 */ onNext(line: number): void; /** 시험판(?mvp)의 빠르기 단추: 0 멈춤 · 1 보통 · 2 두 배 */ onSpeed?(n: 0 | 1 | 2): void }
 /** 결과 한 장의 다음 판 미리보기: 다음 적의 진 · 우리 비기가 큰 외침인가 */
 export interface EndNext { foe: number; shout: boolean }
 /** 사기 막대의 채움 비율. 0이면 부대가 무너진다. */
@@ -72,6 +72,7 @@ export type EndCap = 'caught' | 'away'
 export interface EndWhy { by: Readonly<Record<Cause, number>>; won: boolean; morale: readonly [number, number] }
 export interface Hud {
   setZoom(level: number): void
+  setFollow(on: boolean): void
   setPaused(paused: boolean): void
   /** 시험판(?mvp)의 빠르기 단추 셋 가운데 켠 것 (0 멈춤 · 1 보통 · 2 두 배) */
   setSpeed(n: 0 | 1 | 2): void
@@ -108,8 +109,8 @@ const CSS = `
 #fd-edge .fd-s0 i{left:0}
 #fd-edge .fd-s1 i{right:0}
 #fd-edge .fd-side i.gh{background:#fff;opacity:.75;transition:width .35s ease-in}
-#fd-edge .fd-s0 i.fill{background:var(--fd-side-0);box-shadow:inset 0 -2px var(--fd-trim-0)}
-#fd-edge .fd-s1 i.fill{background:var(--fd-side-1);box-shadow:inset 0 -2px var(--fd-trim-1)}
+#fd-edge .fd-s0 i.fill{background:var(--fd-morale-0,var(--fd-side-0));box-shadow:inset 0 -2px var(--fd-trim-0)}
+#fd-edge .fd-s1 i.fill{background:var(--fd-morale-1,var(--fd-side-1));box-shadow:inset 0 -2px var(--fd-trim-1)}
 #fd-edge .fd-bl{position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:0 6px;background:#000c;border-radius:8px;font-size:13px;font-weight:800;line-height:1;color:#fff;z-index:1}
 #fd-edge .fd-s0 .fd-bl{color:#ff8a7a}
 #fd-edge .fd-bl[hidden]{display:none}
@@ -209,7 +210,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   document.head.append(style)
   const hud = document.createElement('div')
   hud.id = 'fd-hud'
-  hud.innerHTML = `<button id="fd-zoom" type="button"></button><button id="fd-pause" type="button"></button>${mvp ? `<span class="fd-spd">${['pause', 'play', 'fast'].map((g, i) => `<button type="button" data-spd="${i}" aria-pressed="false" aria-label="${t(`field.spd.${i}` as Key)}"><i class="fd-speed-icon ${g}" aria-hidden="true"></i></button>`).join('')}</span>` : ''}<button id="fd-helpbtn" type="button" aria-label="?">?</button><span style="flex:1"></span><button id="fd-again" type="button"></button>`
+  hud.innerHTML = `<button id="fd-zoom" type="button"></button><button id="fd-pause" type="button"></button>${mvp ? `<span class="fd-spd">${['pause', 'play', 'fast'].map((g, i) => `<button type="button" data-spd="${i}" aria-pressed="false" aria-label="${t(`field.spd.${i}` as Key)}"><i class="fd-speed-icon ${g}" aria-hidden="true"></i></button>`).join('')}</span>` : ''}<button type="button" id="fd-follow"></button><button id="fd-helpbtn" type="button" aria-label="?">?</button><span style="flex:1"></span><button id="fd-again" type="button"></button>`
   const edge = document.createElement('div')
   edge.id = 'fd-edge'
   // 막대 둘: 우리는 왼쪽 끝에서 · 적은 오른쪽 끝에서 줄어든다 (잔상 gh 가 채움 fill 뒤에 있다) · 바깥 끝에 편 사기 %
@@ -301,6 +302,7 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   }
   zoom.addEventListener('click', () => h.onZoom())
   pause.addEventListener('pointerdown', e => { e.preventDefault(); h.onPause() })
+  $('fd-follow').addEventListener('click', h.onFollow)
   $('fd-helpbtn').addEventListener('click', () => h.onHelp())
   again.addEventListener('click', () => {
     h.onAgain() // 확인 상자 없이 곧바로 새 판
@@ -325,6 +327,12 @@ export function mountHud(root: HTMLElement, h: HudHandlers, base = '', mvp = fal
   }
 
   return {
+    setFollow(on) {
+      const button = $('fd-follow')
+      button.setAttribute('aria-pressed', String(on))
+      button.classList.toggle('on', on)
+      button.textContent = t(on ? 'field.followOn' : 'field.followOff')
+    },
     setZoom(level) { zoom.textContent = t(`field.zoom.${level}` as Key); zoom.classList.toggle('on', level > 0) },
     setPaused(p) { pause.textContent = t(p ? 'field.resume' : 'field.pause'); pause.classList.toggle('on', p) },
     setSpeed(n) {

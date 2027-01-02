@@ -1,6 +1,6 @@
 import { lobbyFilm } from './title-film.ts'
 import { awakeningVisible } from '../../realm/awakening.ts'
-import { AWAKENING_KEY, campaignAwakeningProofs, checkpointCampaignAwakening, freezePalisadeAwakening, mergeAwakeningProofs, readAwakeningProfile, setHeroAwakeningAppearance } from './awakening-store.ts'
+import { AWAKENING_KEY, campaignAwakeningProofs, checkpointBorrowedLook, checkpointCampaignAwakening, freezePalisadeAwakening, mergeAwakeningProofs, readAwakeningProfile, setHeroAwakeningAppearance } from './awakening-store.ts'
 import { mapSquad } from './map-unit.ts'
 import { homesN, men, menN } from '../../i18n/heads.ts'
 import { hasAwakeningTrial, legacyAwakeningOpen } from '../../realm/trial-rules.ts'
@@ -117,9 +117,9 @@ import { LEVEL_LINE as LEVEL_LINE_KO, TIER_MAX, levelName as levelNameKo } from 
 import { tc } from '../../i18n/content.ts'
 import { FIT_CSS, MQ_CSS, fitLabels, marquee } from './fit.ts'
 import { annalOf } from '../../realm/data/annals.ts'
-import { TALK_CSS, WOO_CSS, outlookHtml, miniHtml, pickBoxHtml, progressHtml, talkBoxHtml, talkOver, wallHtml, whoHtml, wooBest, type TalkLines, type WooKit } from './woo-view.ts'
+import { PARLEY_CSS, TALK_CSS, WOO_CSS, parleyBoxHtml, parleyLineCount, outlookHtml, miniHtml, pickBoxHtml, progressHtml, talkBoxHtml, talkOver, wallHtml, whoHtml, wooBest, type ParleyState, type TalkLines, type WooKit } from './woo-view.ts'
 import { wooKneelLine, wooLordLine, wooNotYetLine, wooOpenLine, wooPitchLine, wooReactLine, wooWonLine } from './woo-lines.ts'
-import { talkAuto, talkRun, talkWhy, wallOf } from '../../realm/woo.ts'
+import { parleyPlan, talkAuto, talkRun, talkWhy, wallOf } from '../../realm/woo.ts'
 import { GROW_CSS, HERO_CSS, TITLE_MEAN, artChip, bondChip, growthHtml, heroRadar, nameHtml, roleLine, splitTitle, statLines, traitChips, xpBar } from './heroview.ts'
 import { APP_CSS, CLOUD_CSS, SEASONP_CSS, UI_CSS, LANDSCAPE_MAP_CSS } from './appstyle.ts'
 import { UIKIT_CSS } from './uikit.ts'
@@ -942,7 +942,7 @@ type Front = { kind: 'title' } | { kind: 'boards' } | { kind: 'detail'; region: 
 
 export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm | null, before: Realm | null, report: Report | null, fresh?: boolean): void; cloudChanged(): void; introOver(): void; trailer(onDone?: () => void): boolean; opening(): boolean } {
   const style = document.createElement('style')
-  style.textContent = FIT_CSS + SOON_CSS + SKIP_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + TALLY_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + GREAT_CSS + ARMORY_CSS + recCss() + LANDSCAPE_MAP_CSS.replaceAll('__ART__', ART) + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
+  style.textContent = FIT_CSS + SOON_CSS + SKIP_CSS + MQ_CSS + TIP_CSS + THREAT_CSS + UPDATE_CSS + APP_CSS.replaceAll('__ART__', ART) + TALLY_CSS.replaceAll('__ART__', ART) + LOG_CSS + TINT_CSS + MOOD_CSS + AUD_CSS.replaceAll('__ART__', ART) + MAP_CSS.replaceAll('__ART__', ART) + FEEL_CSS + BATTLE_CSS + WAR_CSS.replaceAll('__ART__', ART) + SKFX_CSS.replaceAll('__ART__', ART) + HERO_CSS.replaceAll('__ART__', ART) + GROW_CSS + WOO_CSS.replaceAll('__ART__', ART) + TALK_CSS.replaceAll('__ART__', ART) + PARLEY_CSS + DEX_CSS.replaceAll('__ART__', ART) + BOND_CSS + LEGACY_CSS + HRING_CSS + RAID_BANNER_CSS + DRILL_CSS.replaceAll('__ART__', ART) + RELIC_CSS.replaceAll('__ART__', ART) + CLOUD_CSS + WINFX_CSS + SAVE_CSS + (FRONT_CSS + SEASONP_CSS + UI_CSS + GOAL_CSS).replaceAll('__ART__', ART) + HOWWIN_CSS + QUALITY_CSS + VOLUME_CSS + MEM_CSS + ASCEND_CSS.replaceAll('__ART__', ART) + HILITE_CSS + TOWN_CSS.replaceAll('__ART__', ART) + RISE_CSS + BOOK_CSS + CROWN_CSS + LEAGUE_CSS + WONDER_CSS + GREAT_CSS + ARMORY_CSS + recCss() + LANDSCAPE_MAP_CSS.replaceAll('__ART__', ART) + TURNPLAY_CSS + UIKIT_CSS.replaceAll('__ART__', ART) + CAPFX_CSS
   document.head.appendChild(style)
   root.classList.add('ap')
   // 그래픽 단계 저사양 · 보통 · 고사양 (quality.ts · 형 10-29: 폰 절전 모드에서 그림이 다 깨졌다)
@@ -958,11 +958,12 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return `지도${sheet !== null ? ':' + sheet.kind : ''}${root.classList.contains('modal-open') ? ':상자' : ''}${size}`
   })
   installTips(root, ink)
+  const wakeVideoSelector = 'video:is([loop], [data-takes])'
   // 숨 쉬는 각성 영상 — 탭이 숨으면 멈추고 돌아오면 다시 (절대 규칙 4 · 배터리)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') playHomeCue()
     // 판이 여럿인 영상(data-takes)은 loop 가 없다 — 그것도 함께 멈춘다 (12-24: 둘째 판이 있는 장수만 숨은 탭에서 계속 돌았다)
-    for (const v of root.querySelectorAll<HTMLVideoElement>('video[loop], video[data-takes]')) {
+    for (const v of root.querySelectorAll<HTMLVideoElement>(wakeVideoSelector)) {
       if (document.visibilityState === 'visible') void v.play().catch(() => undefined)
       else v.pause()
     }
@@ -972,15 +973,21 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   const voiceLoop = (v: HTMLVideoElement): void => {
     if (v.dataset['quiet'] !== undefined) return
     if (muted()) return
-    for (const o of root.querySelectorAll<HTMLVideoElement>('video[loop]')) if (o !== v) o.muted = true
+    for (const o of root.querySelectorAll<HTMLVideoElement>(wakeVideoSelector)) if (o !== v) o.muted = true
     v.volume = P.realm.loopVolume * soundVolume('sfx')
     v.muted = false
-    void v.play().catch(() => { v.muted = true; void v.play().catch(() => undefined) })
+    // 판 교체·일시 정지로 끊긴 이전 재생 요청이 새 판의 음소거 설정을 덮지 않게 한다.
+    const src = v.getAttribute('src')
+    void v.play().catch((err: unknown) => {
+      if (!v.isConnected || v.getAttribute('src') !== src || (err instanceof DOMException && err.name === 'AbortError')) return
+      v.muted = true
+      void v.play().catch(() => undefined)
+    })
   }
   new MutationObserver((ms) => {
     for (const m of ms) for (const n of m.addedNodes) {
-      const v = n instanceof HTMLVideoElement ? n : n instanceof HTMLElement ? n.querySelector<HTMLVideoElement>('video[loop]') : null
-      if (v !== null && v.loop) voiceLoop(v)
+      const v = n instanceof HTMLVideoElement ? n : n instanceof HTMLElement ? n.querySelector<HTMLVideoElement>(wakeVideoSelector) : null
+      if (v !== null && v.matches(wakeVideoSelector)) voiceLoop(v)
     }
   }).observe(root, { childList: true, subtree: true })
   /** 오프닝이 도는 동안 판 음악은 쉰다 (오프닝이 제 음악을 깐다) */
@@ -1137,7 +1144,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   /** 회유할 사람 고르기 상자를 띄운 포로 (woo-view.pickBoxHtml) */
   let wooPick: string | null = null
   /** 열어 둔 옥중 담판 (docs/realm/WOO.md) — 고른 거리 · 손을 내밀었나. 한 마디들은 그 포로의 회유 명령(talk)에 실린다 */
-  let wooTalk: { id: string; sel: WooApproach | null; hand: boolean; first?: string } | null = null
+  let parley: ParleyState | null = null
+   let wooTalk: { id: string; sel: WooApproach | null; hand: boolean; first?: string } | null = null
   /** 이번 계절 담판을 마친(맡기거나 확인한) 포로 — 다시 저절로 뜨지 않는다 (초안과 함께 남는다) */
   const wooDone: Record<string, boolean> = {}
   /** 담판이 저절로 뜬 계절 — 한 계절에 하나만 (COUNCIL 결정 10) */
@@ -1454,6 +1462,14 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     for (const o of heroOrders) if (o.kind === 'expedition') st.grain -= P.realm.expGrainPer * EXP_SEASONS[o.len]
     // 혼인 잔치도 징병·일터 뒤에 치른다: 안 빼면 같은 달 다른 일을 시켰을 때 혼인이 말없이 없던 일이 된다 (검수 12-27)
     for (const o of heroOrders) if (o.kind === 'wed') st.grain -= wedCost(realm!, o.a, o.b)
+    // 확정한 담판의 곡식을 남겨 둔다. 위 planned에는 회유가 빠져 있다.
+    if (realm!.region !== 'tutorial') {
+      for (const o of heroOrders) {
+        if (o.kind === 'persuade' && o.talk !== undefined && o.talk.length > 0) {
+          st.grain -= P.realm.persuadeGrain + talkRun(realm!, o.hero, o.by, o.talk, false).grain
+        }
+      }
+    }
     leftCache = { key, st, p, feast: poured?.kind === 'feast' ? poured.grain : null }
     return st
   }
@@ -1488,6 +1504,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     councils = []
     for (const k of Object.keys(hands)) delete hands[k]
     heroOrders = []
+    parley = null
     wooTalk = null
     for (const k of Object.keys(wooDone)) delete wooDone[k]
     plotOpen = null
@@ -3965,7 +3982,20 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     return `<button class="limwhy" data-act="busy"${noBtn(why)}>${mark(ic, 'cgi')}</button>`
   }
   /** 이 고을에서 고른 병종으로 더 뽑을 수 있는 수 · 단추를 누르면 뽑을 수 (draftn.ts) */
-  const roomAt = (r: Realm, id: string): number => draftRoom(r, me(), id, draftUnit[id] ?? 'spear', musters)
+  function draftBudget(r: Realm): Realm {
+    if (realm?.region === 'tutorial' || !heroOrders.some((o) => o.kind === 'persuade' && (o.talk?.length ?? 0) > 0)) return r
+    const side = me()
+    const stock = stockOf(r, side)
+    const grain = Math.max(0, left().grain)
+    return grain >= stock.grain ? r : { ...r, stock: { ...r.stock, [side]: { ...stock, grain } } }
+  }
+
+  function roomAt(r: Realm, id: string): number {
+    const unit = draftUnit[id] ?? 'spear'
+    const room = draftRoom(r, me(), id, unit, musters)
+    const budget = draftBudget(r)
+    return budget === r ? room : Math.min(room, draftLimit(budget, me(), id, unit))
+  }
   const wantAt = (r: Realm, id: string): number => draftWant(roomAt(r, id), draftN[id], draftUnit[id] === 'catapult' ? catapultCrew() : 1) // 투석기는 한 대씩
   function draftCard(r: Realm, id: string, big: boolean): string {
     const n = r.nodes[id]!
@@ -4017,7 +4047,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
         h += `</div>`
       }
       // 채비 값 — 덩이쇠(변한)는 쌓인 쇠·모자란 곡식 몫을 쇠로 낸다 (economy.draftPay · 계획판 위에서) · 쇠는 값 칩에 보인다
-      const dp = draftPay(plan(), me(), Math.max(0, want), 0, unit)
+      const dp = draftPay(draftBudget(plan()), me(), Math.max(0, want), 0, unit)
       const nd = draftNeeds(unit, Math.max(1, want), r, me())
       if (unit === 'crossbow') h += `<p class="mute">${lim > 0 ? `${costHtml({ iron: nd.iron })} ${tx(tr('dc.xbowOnly'))}` : tx(tr('dc.xbowNone'))}</p>`
       if (unit === 'horse') h += `<p class="mute">${lim > 0 ? costHtml({ horse: nd.horse }) : tr('dc.horseNone')}</p>`
@@ -5852,7 +5882,8 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const tw = x.faction === me() && TRUE_WAKE.has(x.id) && bo !== undefined
     const woke2 = tw && (r.trueWoke ?? []).includes(x.id)
     const loop2s = tw && AWAKEN2_LOOP.has(bo!) && !lowQ ? loopTakes2(bo!).map((t) => ART + t) : null
-    const hloops = woke2 && loop2s !== null ? loop2s : awakeningVisible(x) && bo !== undefined && AWAKEN_LOOP.has(bo) && !lowQ ? loopTakes(bo).map((t) => ART + t) : null
+    // 진각성 영상이 없으면 진각성 원화를 유지한다. 1차 영상은 그 원화를 덮으면 안 된다.
+    const hloops = woke2 ? loop2s : awakeningVisible(x) && bo !== undefined && AWAKEN_LOOP.has(bo) && !lowQ ? loopTakes(bo).map((t) => ART + t) : null
     const loop2 = loop2s?.[0] ?? null
     const hloop = hloops?.[0] ?? null
     const hpost = woke2 ? `${ART}awaken2-hd/${bo}.jpg` : `${ART}awaken-hd/${bo}.jpg`
@@ -6010,9 +6041,34 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     if (by === undefined || by.status !== 'free' || by.faction !== me() || heroJob(r, by.id) !== null) return `<p class="mute">${tr('tk.busy', { turn: turnWord(r) })}</p>`
     return `<button class="btn pri" data-act="dp-talk" data-id="${id}">${tr('tk.sit')}${why !== 'free' ? ` <i class="recst">${tr('tk.now')}</i>` : ''}</button>`
   }
+  function canParley(id: string, by: string): boolean {
+    if (realm === null || wooOrder(id) !== undefined || talkWhy(realm, id) === null || !wooable(realm, id)) return false
+    const r = plan()
+    const captive = r.heroes[id]
+    const speaker = r.heroes[by]
+    return captive?.status === 'captive' && captive.captor === me() && speaker?.status === 'free'
+      && speaker.faction === me() && heroJob(r, by) === null
+  }
+
+  function openParley(id: string, chosen?: string): boolean {
+    if (realm === null) return false
+    const order = wooOrder(id)
+    if (order?.by != null && order.talk !== undefined && order.talk.length > 0) {
+      parley = { id, by: order.by, picks: order.talk, shown: 0, committed: true }
+      return true
+    }
+    const by = chosen ?? realm.heroes[id]?.persuade?.by
+    if (by == null || !canParley(id, by)) return false
+    const picks = parleyPlan(realm, id, by, left().grain)
+    if (picks.length === 0) return false
+    parley = { id, by, picks, shown: 0, committed: false }
+    return true
+  }
+
   /** 담판을 연다 — 이미 회유 중이면 이번 계절 명령을 새로 얹는다 (달래던 이가 마주 앉는다) */
   function openTalk(id: string): boolean {
     if (realm === null) return false
+    if (realm.region !== 'tutorial') return openParley(id)
     if (wooOrder(id) === undefined) {
       const pz = realm.heroes[id]?.persuade
       if (pz === undefined || pz.by === null || talkWhy(realm, id) === null) return false
@@ -6062,8 +6118,25 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
   }
   /** 회유할 사람 고르기 상자 — 떴다 사라진다 (굴리지 않는다 · 한 줄에 셋) */
   function wooPaint(): void {
-    if (wooTalk === null && wooPick === null) wooAuto()
+    if (parley === null && wooTalk === null && wooPick === null) wooAuto()
     let ov = root.querySelector<HTMLElement>('.dpov')
+    if (parley !== null && realm !== null && front === null) {
+      const scene = parley
+      if (ov === null) {
+        root.insertAdjacentHTML('beforeend', '<div class="dpov parley-open"></div>')
+        ov = root.querySelector<HTMLElement>('.dpov')!
+      }
+      ov.className = 'dpov parley-open'
+      const html = parleyBoxHtml(wooKit(realm), WOO_LINES, realm, scene, (h) => bustHd(h, 'nocut') || bust(h, 'nocut'))
+      if (ov.dataset['html'] !== html) {
+        const focused = ov.contains(document.activeElement)
+        ov.innerHTML = html
+        ov.dataset['html'] = html
+        if (focused) (ov.querySelector<HTMLElement>('.sskip') ?? ov.querySelector<HTMLElement>('.parley-actions .ghost'))?.focus({ preventScroll: true })
+      }
+      return
+    }
+    if (parley !== null) parley = null
     // 옥중 담판 — 한 장 · 다시 그릴 때 같은 글이면 그대로 둔다 (조각 · 도장 움직임이 다시 돌지 않게)
     const o = wooTalk !== null ? wooOrder(wooTalk.id) : undefined
     const tby = o?.by != null && realm !== null ? realm.heroes[o.by] : undefined
@@ -6078,7 +6151,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       return
     }
     if (wooTalk !== null) wooTalk = null
-    if (ov !== null && ov.classList.contains('talk')) { ov.remove(); ov = null }
+    if (ov !== null && (ov.classList.contains('talk') || ov.classList.contains('parley-open'))) { ov.remove(); ov = null }
     const r = realm !== null && front === null && wooPick !== null ? plan() : null
     const x = r !== null && wooPick !== null ? r.heroes[wooPick] : undefined
     if (r === null || x === undefined || x.status !== 'captive' || x.captor !== me()) { ov?.remove(); wooPick = null; return }
@@ -10413,7 +10486,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
     const out = input.closest('.volrow')?.querySelector('output')
     if (out !== null && out !== undefined) out.textContent = `${input.value}%`
     if (channel === 'bgm') music.refreshVolume()
-    if (channel === 'sfx') for (const v of root.querySelectorAll<HTMLVideoElement>('video[loop]')) v.volume = P.realm.loopVolume * soundVolume('sfx')
+    if (channel === 'sfx') for (const v of root.querySelectorAll<HTMLVideoElement>(wakeVideoSelector)) v.volume = P.realm.loopVolume * soundVolume('sfx')
   })
   // 숨 쉬는 영상의 판이 여럿이면 끝날 때 다음 판으로 (data-takes · takeAttrs) — 'ended' 는 거품이 안 올라 잡기(capture)로 듣는다
   root.addEventListener('ended', (ev) => {
@@ -10521,6 +10594,7 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       // 탭으로 여는 판은 제목 밑에 한 줄로 — 떠 있는 상자가 판 제목과 장수 이름을 덮었다 (12-26) · 궁전은 판이 아니라 도읍 마을이라 상자 그대로
       if (d['act'] === 'tab' && d['tab'] !== undefined && d['tab'] !== 'palace') tabFirst = { tab: d['tab'], line: firstLine(d['tab'] === 'draft' ? 'draft' : 'tab-' + d['tab']) }
       else if (tab) showFirstUse('tab-' + tab)
+      else if (basic?.[0] === 'persuade' && realm.region !== 'tutorial' && d['by']) firstLine('persuade')
       else if (basic) showFirstUse(basic[0])
       else if (feature) showFirstUse(feature.id)
     }
@@ -10692,6 +10766,13 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'awakening-look': {
         const h = realm?.heroes[d['id'] ?? '']
         if (!h || h.faction !== realm?.player || h.ascended !== true) return
+        const local = checkpointBorrowedLook(awakeningKV, realm!, h.id, next => host.onCheckpoint ? host.onCheckpoint(next) : tr('awk.noReward'))
+        if (local) {
+          if (local.why !== null) { goToast(local.why); return }
+          realm = local.next
+          paint()
+          return
+        }
         const merged = mergeAwakeningProofs(awakeningKV, campaignAwakeningProofs(realm!))
         const result = merged.ok ? setHeroAwakeningAppearance(awakeningKV, h.id, !awakeningVisible(h)) : merged
         if (!result.ok) { goToast(result.why ?? tr('awk.noLook')); return }
@@ -10934,9 +11015,9 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'mute': {
         try { localStorage.setItem(MUTE_KEY, muted() ? '0' : '1') } catch { /* 저장 못 하는 곳 */ }
         music.refresh()
-        for (const v of root.querySelectorAll<HTMLVideoElement>('video[loop]')) v.muted = true
+        for (const v of root.querySelectorAll<HTMLVideoElement>(wakeVideoSelector)) v.muted = true
         if (!muted()) {
-          const active = root.querySelector<HTMLVideoElement>('.ascfx video[loop], .bview video[loop], .hpic video[loop]')
+          const active = root.querySelector<HTMLVideoElement>(`:is(.ascfx, .bview, .hpic) ${wakeVideoSelector}`)
           if (active !== null) voiceLoop(active)
         }
         break
@@ -12002,8 +12083,51 @@ export function mountRealmApp(root: HTMLElement, host: AppHost): { show(r: Realm
       case 'dp-x': wooPick = null; break
       case 'dp-by': persuadeBy[d['id']!] = d['by']!; wooPick = null; bark(d['by'], 'tap'); break
       // 처음 회유하면 옥중 담판이 뜬다 (WOO §3 · 첫 담판이 그 사람을 읽는 자리)
-      case 'persuade': heroOrders = [...heroOrders, { kind: 'persuade', hero: d['id']!, by: d['by'] ? d['by'] : null, ...(d['by'] ? { talk: [] } : {}) }]; obey(d['by']); if (d['by']) wooTalk = { id: d['id']!, sel: null, hand: false }; break
-      case 'dp-talk': if (wooDone[d['id']!] === true && wooOrder(d['id']!)?.talk !== undefined) wooTalk = { id: d['id']!, sel: null, hand: true }; else openTalk(d['id']!); break
+      case 'persuade': {
+        const id = d['id']!
+        const by = d['by']
+        if (realm?.region !== 'tutorial' && by) {
+          if (!openParley(id, by) && left().grain < P.realm.persuadeGrain) denyPop(t, tr('parley.short'))
+          break
+        }
+        heroOrders = [...heroOrders, { kind: 'persuade', hero: id, by: by || null, ...(by ? { talk: [] } : {}) }]
+        obey(by)
+        if (by) wooTalk = { id, sel: null, hand: false }
+        break
+      }
+      case 'dp-talk': {
+        const id = d['id']!
+        if (realm?.region !== 'tutorial') {
+          if (!openParley(id) && left().grain < P.realm.persuadeGrain) denyPop(t, tr('parley.short'))
+        } else if (wooDone[id] === true && wooOrder(id)?.talk !== undefined) wooTalk = { id, sel: null, hand: true }
+        else openTalk(id)
+        break
+      }
+      case 'dp-parley-next':
+      case 'dp-parley-skip':
+        if (parley !== null) {
+          const final = parleyLineCount(parley.picks)
+          const shown = d['act'] === 'dp-parley-skip' ? final : Math.min(final, parley.shown + 1)
+          parley = { ...parley, shown }
+          wooPaint()
+          return
+        }
+        break
+      case 'dp-parley-close':
+        if (parley !== null) wooDone[parley.id] = true
+        parley = null
+        break
+      case 'dp-parley-commit': {
+        const scene = parley
+        if (scene === null || scene.committed || scene.shown < parleyLineCount(scene.picks) || realm === null || !canParley(scene.id, scene.by)) break
+        const cost = P.realm.persuadeGrain + talkRun(realm, scene.id, scene.by, scene.picks, false).grain
+        if (left().grain < cost) { denyPop(t, tr('parley.short')); break }
+        heroOrders = [...heroOrders, { kind: 'persuade', hero: scene.id, by: scene.by, talk: scene.picks }]
+        wooDone[scene.id] = true
+        obey(scene.by)
+        parley = null
+        break
+      }
       case 'dp-sel': if (wooTalk !== null) wooTalk = { ...wooTalk, sel: wooTalk.sel === d['a'] ? null : (d['a'] as WooApproach) }; break
       case 'dp-say': {
         const w = wooTalk

@@ -11,9 +11,11 @@ import { personOf, sameIds, DEX_AWOKE, DEX_DEMON } from '../../src/realm/person.
 import { HERO_BUST } from '../../src/realm/data/hero-bust.ts'
 import { migrate } from '../../src/realm/migrate.ts'
 import { applyCampaignAwakening, awakeningVisible, campaignAwakeningProofs } from '../../src/realm/awakening.ts'
-import { AWAKENING_KEY, mergeAwakeningProofs, readAwakeningProfile, readHeroAwakening, setHeroAwakeningAppearance, checkpointCampaignAwakening } from '../../src/ui/realm/awakening-store.ts'
+import { AWAKENING_KEY, awakenWithSouls, startSoulEra, mergeAwakeningProofs, readAwakeningProfile, readHeroAwakening, setHeroAwakeningAppearance, checkpointBorrowedLook, checkpointCampaignAwakening } from '../../src/ui/realm/awakening-store.ts'
 import { makeSaveFile, writeSave, readSave, saveKey, serializeSave, parseSaveFile, type KV, type Saved } from '../../src/ui/realm/saves.ts'
 import { generalSprite } from '../../src/realm/data/art.ts'
+import { faceFile, noteAscended } from '../../src/ui/realm/face.ts'
+import { equipSoul, gainSoul, loadSouls, saveSouls } from '../../src/raid/souls.ts'
 
 class Mem implements KV {
   data = new Map<string, string>(); fail = false
@@ -38,6 +40,56 @@ function roundTrip(kv: Mem, saved: Saved): Saved {
   migrate(parsed.file.game.realm)
   return parsed.file.game
 }
+
+test('three boss souls change both campaign portraits and battle strips across saves', () => {
+  const id = 'tut-haebi', kv = new Mem(), saved = fixture()
+  assert.ok(startSoulEra(kv))
+  const souls = loadSouls(kv)
+  for (const stage of ['forest', 'ford', 'palisade'] as const) {
+    assert.equal(gainSoul(souls, stage), stage)
+    assert.ok(equipSoul(souls, id, stage))
+  }
+  assert.ok(saveSouls(kv, souls))
+  assert.ok(awakenWithSouls(kv, id).ok)
+  assert.deepEqual(loadSouls(kv).have, { forest: 0, ford: 0, palisade: 0 })
+  let realm = saved.realm
+  try {
+    for (const show of [true, false, true]) {
+      assert.ok(setHeroAwakeningAppearance(kv, id, show).ok)
+      const step = checkpointCampaignAwakening(realm, readAwakeningProfile(kv), () => null)
+      assert.equal(step.why, null)
+      realm = roundTrip(kv, { ...saved, realm: step.next }).realm
+      noteAscended(realm)
+      assert.equal(faceFile(id), (show ? '../awaken-hd/' : '') + 'w-95-michuhol-haebi')
+      assert.equal(generalSprite(realm.heroes[id]!), show ? 'aw1-haebi' : 'haebi')
+      assert.equal(realm.heroes[id]!.ascended, true)
+    }
+  } finally { noteAscended(null) }
+})
+
+test('a tutorial appearance switch survives reload without unlocking Malgalgi on the account', () => {
+  const kv = new Mem(), saved = fixture(), id = 'tut-malgalgi', h = saved.realm.heroes[id]!
+  assert.equal(checkpointBorrowedLook(kv, saved.realm, id, () => null), null)
+  h.ascended = true
+  h.flames = 3
+  const failed = checkpointBorrowedLook(kv, saved.realm, id, () => 'full')!
+  assert.equal(failed.next, saved.realm)
+  assert.equal(failed.why, 'full')
+  assert.equal(generalSprite(h), 'aw1-malgalgi')
+  const off = checkpointBorrowedLook(kv, saved.realm, id, () => null)!
+  const reload = roundTrip(kv, { ...saved, realm: off.next }).realm
+  const base = reload.heroes[id]!
+  assert.equal(generalSprite(base), 'malgalgi')
+  assert.equal(awakeningVisible(base), false)
+  assert.equal(base.ascended, true)
+  assert.equal(base.flames, 3)
+  assert.deepEqual(STATS.map(s => base[s]), STATS.map(s => h[s]))
+  assert.equal(readHeroAwakening(kv, id).permanentAwake, false)
+  const on = checkpointBorrowedLook(kv, reload, id, () => null)!
+  assert.equal(generalSprite(on.next.heroes[id]!), 'aw1-malgalgi')
+  assert.ok(mergeAwakeningProofs(kv, [{ heroId: id, unlocked: true }]).ok)
+  assert.equal(checkpointBorrowedLook(kv, reload, id, () => null), null)
+})
 
 test('56-A product closes legacy Haebi trial and merit bypass for both old switches', () => {
   assert.equal(P.realm.legacyAwakeningOpen, 0)

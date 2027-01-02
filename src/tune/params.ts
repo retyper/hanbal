@@ -817,7 +817,7 @@ export const HAEBI_SOUL_VIEW = { burstMs: 900, setVol: .5, setRate: [1, 1.125, 1
 export const HAEBI_DOOM_VIEW = { color: '#d0200f', dark: '#3a0603', base: .14, fillMax: .5, rimWidth: 7, rimDarkWidth: 13, pulse: 7, pulseUp: 14, flash: .45, flashColor: '#fff1d6' } as const
 export const HAEBI_BOSS_FIX = { partHead: 1.5, partOther: .4, spill: .1, headCrit: .3, groggyDecay: .55, groggyMin: .6,
   /** 즉사기 (형 「피하지 않으면 즉사하는 기술 · 몬헌 제노지바같이」) · doomFirst 나오고 몇 초 뒤 첫 번 · doomEvery 다음까지 · doomTell 예고 초 · doomTrack 장수 발밑 원이 따라오는 초(뒤는 멈춤) · doomSelfR 보스 둘레 원 · doomMarkR 발밑 원(px) · doomFloor 최대 체력의 몇 배를 깎나 · hitScale 보스 평타 피해 배 · hp 최종 보스 체력 배 */
-  doomFirst: 12, doomEvery: 22, doomTell: 3, doomTrack: 1.6, doomSelfR: 430, doomMarkR: 210, doomFloor: 9, hitScale: 1.5,
+  doomFirst: 20, doomEvery: 42, doomTell: 3, doomTrack: 1.6, doomSelfR: 430, doomMarkR: 210, doomFloor: 9, hitScale: 1.5,
   /** 최종 거대 보스 체력 배 (봇 판 보스전 가운데값 약 60초 → 몬헌·던파처럼 2~3분 · 12-15 잼: tools/raid-stage-balance.ts BOSSFIX=on) */
   hp: 2.4,
   /** 보스전 시간 한도에 더하는 초 — 체력이 늘어 거의 다 잡고 시간 초과로 지던 판(12-15 잼 숲 칼·마법) */
@@ -4301,6 +4301,7 @@ export const SPEC = {
     firebowEngineReachPermille: k(2800, 1000, 4000, 100, '불화살병이 투석기를 맞힐 수 있는 거리 배 (천분율 · 큰 나무틀이라 멀리서도 맞는다 — 투석기는 활 사거리 밖(engineStandCells)에 서므로 이 배가 없으면 못 닿는다)'),
     firebowEnginePermille: k(150, 0, 2000, 10, '불화살병이 닿는 거리의 투석기에서 사람을 쓰러뜨리는 세기 (천분율 · 달라붙은 병사 = 1000)'),
     axePiecePermille: k(2500, 1000, 5000, 100, '도끼병이 목책 마디·문을 깎는 세기 배 (천분율 · 여느 병사 = 1000)'),
+    fortGateMeleePermille: k(350, 100, 1000, 50, '전술 정문이 일반 근접 공격에서 받는 피해 (천분율 · 도끼병 제외)'),
     gateBreakMoraleLoss: k(50, 0, 500, 10, '목책 문이 부서지면 지키는 편 대마다 꺾이는 사기 (천분율)'),
     campBreakMoraleLoss: k(30, 0, 500, 10, '적이 진영 앞줄 선을 넘어 진영 자리까지 들어오면 그 편 대마다 한 번 꺾이는 사기 (천분율 · 목책 너머에 선 적은 안 센다)'),
     campBreakCells: k(4, 2, 20, 1, '적 대가 진영 자리에서 이만큼 안에 들면 진영이 무너진 것', '칸'),
@@ -4381,11 +4382,12 @@ export const SPEC = {
     engineRangeCells: k(34, 15, 50, 1, '투석기: 가장 먼 거리', '칸'),
     engineStandCells: k(26, 10, 45, 1, '투석기: 문 앞에 자리 잡는 거리 (벽 뒤 수비대까지 닿게)', '칸'),
     engineMinCells: k(10, 0, 20, 1, '투석기: 이보다 가까우면 못 쏜다', '칸'),
-    engineSpeedPermille: k(2000, 500, 6000, 100, '투석기: 걸음 (천분의 일 칸/초)'),
+    engineSpeedPermille: k(4200, 500, 6000, 100, '투석기: 걸음 (천분의 일 칸/초)'),
     engineSetSec: k(8, 0, 30, 1, '투석기: 자리 잡는 시간 (움직이거나 적이 붙으면 처음부터)', '초'),
     engineReloadSec: k(6, 1, 20, 0.5, '투석기: 다음 돌까지', '초'),
     engineWarnSec: k(1.5, 0.5, 5, 0.1, '투석기: 떨어질 자리가 먼저 보이는 시간', '초'),
-    engineWallPermille: k(200, 20, 1000, 10, '투석기: 돌 하나가 깎는 벽·문 (처음 체력의 천분율)'),
+    engineWallPermille: k(200, 20, 1000, 10, '투석기: 돌 하나가 깎는 목책 (처음 체력의 천분율)'),
+    engineGatePermille: k(450, 20, 1000, 10, '투석기: 돌 하나가 깎는 정문 (처음 체력의 천분율)'),
     engineBlastCells: k(5, 1, 10, 1, '투석기: 돌이 다치게 하는 반경', '칸'),
     engineHitMen: k(12, 1, 200, 1, '투석기: 돌 하나에 한 부대가 잃는 사람 (가장 많아도)', '명'),
     engineHitPermille: k(80, 10, 600, 10, '투석기: 돌 하나에 한 부대가 잃는 몫(천분율)'),
@@ -4551,7 +4553,7 @@ export const SPEC = {
     earthCrestCells: k(4, 2, 6, 1, '토성 목책 안쪽에서 병사가 설 수 있는 둑마루 너비', '칸'),
     moatWidthCells: k(3, 2, 6, 1, '해자 폭', '칸'),
     fortWallHp: k(240, 50, 1500, 10, '구간별 목책 체력'),
-    fortGateHp: k(160, 50, 1500, 10, '전술 목책의 문 체력'),
+    fortGateHp: k(240, 50, 1500, 10, '전술 목책의 정문 체력'),
     fortPassHp: k(80, 20, 1500, 10, '샛길을 막은 얕은 목책 체력 (형 12-15 「샛길은 뚫어놓지 말고 더 약한 목책으로」)'),
     moatWorkHp: k(120, 50, 1500, 10, '해자 한 구간을 메우는 작업량'),
     fortCoverPermille: k(650, 200, 1000, 50, '실제로 목책에 가려진 부대의 화살 피해'),

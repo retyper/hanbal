@@ -2,12 +2,13 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {P} from '../../src/tune/params.ts'
 import {fortMap,groundAt} from '../../src/field/map.ts'
-import {plainSetup} from '../../src/field/scenario.ts'
+import {LAB_DEFAULT, labSetup, plainSetup, PRACTICE_GROUND, type LabSide} from '../../src/field/scenario.ts'
 import {bladeLine,createField,stepField} from '../../src/field/sim.ts'
 import {G_BLOCK,G_PLAIN,OP_BREACH,OP_HERO_DIR,OP_MOVE} from '../../src/field/types.ts'
 import {heroInput} from '../../src/field/hero.ts'
 import {readField} from '../../src/field/viewRead.ts'
 import {keepOnly} from './kit.ts'
+import {missionSetup} from '../../src/realm/field-command.ts'
 
 const U=P.field.unit
 for(const [g,grp] of [[0,'front'],[1,'bows'],[2,'horse'],[3,'hero']] as const){
@@ -125,3 +126,57 @@ test('돌파 명령은 선택한 구간만 깎고, 뒤이어 보낸 이동은 �
   for (let i = 0; i < 2 * P.field.hz; i++) stepField(s)
   assert.equal(gate.hp, left, '후퇴시키면 그 틱부터 성문 공격을 멈춘다')
 })
+
+test('캠페인 목책의 정문은 일반 보병이 붙어도 몇 초 만에 무너지지 않는다', () => {
+  const men = { front: 845, bows: 195, horse: 260 }
+  const s = createField(missionSetup({
+    key: 'gate-breach', seed: 7, defender: 1, waves: [], weather: {},
+    ground: { nodeKind: 'capital', edgeKind: 'field', tags: { palisade: true }, approach: 'march', ambush: 'none', water: false, field: false },
+    sides: [
+      { men, kinds: { spear: men.front, bow: men.bows, horse: men.horse }, player: true, seen: true, form: 0, F: 0, morale: 900, hero: { id: 'hero', mu: 50 } },
+      { men: { front: 500, bows: 160, horse: 0 }, kinds: { spear: 500, bow: 160 }, player: false, seen: true, form: 0, F: 0, morale: 700, hero: { id: 'foe', mu: 50 } },
+    ],
+  })!)
+  const gate = s.map.pieces.find(p => p.kind === 'gate')!
+  const firstHp = gate.hp
+  let contact = -1
+  while (gate.hp > 0 && s.end === null && s.tick < 50 * P.field.hz) {
+    const orders = s.tick % (6 * P.field.hz) === 0
+      ? ([0, 2, 3, 4] as const).map(g => ({ tick: s.tick, g, op: OP_BREACH, u: gate.id, v: 0 }))
+      : []
+    stepField(s, orders)
+    if (contact < 0 && gate.hp < firstHp) contact = s.tick
+  }
+  assert.ok(contact >= 0, '진영에서 출발한 군대가 문을 타격한다')
+  assert.equal(gate.hp, 0, '정문은 공성 중에 뚫을 수 있어야 한다')
+  const seconds = (s.tick - contact) / P.field.hz
+  assert.ok(seconds >= 8, `통상 병력의 첫 피해부터 파괴까지 ${seconds}초`)
+})
+
+for (const map of ['fort', 'site'] as const) {
+  test(`정문 돌파에서 도끼병과 투석기는 일반 병력보다 빠르다 · ${map}`, () => {
+    const run = (kind: 'spear' | 'axe', engines: number) => {
+      const attacker: LabSide = { front: { kind, men: 780 - engines * P.field.engineCrew }, shield: 380, bows: { kind: 'bow', men: 180 }, horse: 240 }
+      const defender: LabSide = { front: { kind: 'spear', men: 460 }, bows: { kind: 'bow', men: 140 }, horse: 0 }
+      const s = createField(labSetup({
+        ...LAB_DEFAULT, map, foe: 1000, spread: 0, seed: 7, sides: [attacker, defender], engines: [engines, 0],
+        ...(map === 'site' ? { ground: { ...PRACTICE_GROUND, palisade: true, moat: true, earthwall: true } } : {}),
+      }))
+      const gate = s.map.pieces.find(p => p.kind === 'gate')!
+      while (gate.hp > 0 && s.end === null && s.tick < 80 * P.field.hz) {
+        const orders = s.tick % (6 * P.field.hz) === 0
+          ? ([0, 2, 3, 4] as const).map(g => ({ tick: s.tick, g, op: OP_BREACH, u: gate.id, v: 0 }))
+          : []
+        stepField(s, orders)
+      }
+      assert.equal(gate.hp, 0, `${kind}·투석기 ${engines}대가 정문에 도달해 돌파한다`)
+      if (engines) assert.ok(s.log.events.some(e => e.kind === 'stone' && e.n === 0), '투석기가 정문 돌파 전에 벽을 맞힌다')
+      return s.tick
+    }
+    const regular = run('spear', 0)
+    const axes = run('axe', 0)
+    const stones = run('spear', 1)
+    assert.ok(regular - axes >= 4 * P.field.hz, `정문 돌파 틱: 일반 ${regular}, 도끼 ${axes}`)
+    assert.ok(regular - stones >= 4 * P.field.hz, `정문 돌파 틱: 일반 ${regular}, 투석기 ${stones}`)
+  })
+}

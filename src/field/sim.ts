@@ -1148,22 +1148,33 @@ const steadied = (lost0: number): number => mul(lost0, MILLI - m(P.realm.tacWall
  */
 function hitPieces(s: FieldState, K: Kit): void {
   const unit = P.field.unit
+  const axeReach2 = sq(P.field.meleeRangeCells * unit + idiv(unit, 2))
   for (const p of s.map.pieces) {
     if (p.hp <= 0 || p.open) continue
     // 칸은 반열림 [u0, u1) — 닫힌 끝은 u1 × unit - 1 (거울이 맞게)
     const loU = p.u0 * unit, hiU = p.u1 * unit - 1, loV = p.v0 * unit, hiV = p.v1 * unit - 1
-    let men = 0
+    const fortGate = p.kind === 'gate' && s.map.fort !== undefined
+    let melee = 0, siege = 0
     for (const q of s.squads) {
       if (q.side === p.owner || q.men <= 0 || q.grp === 'bows' || q.sleep > 0 || q.flee === 1) continue
       if (still(s, q.side) && (q.breach !== p.id || q.manual !== 1 || q.order !== ORD_MOVE)) continue
       if (p.kind === 'moat' && (q.grp !== 'front' || !q.goal || q.order === ORD_HOLD || !clearLine(s.map,q,{u:clamp(q.u,loU,hiU),v:clamp(q.v,loV,hiV)}))) continue
-      if (dist2(q.u, q.v, clamp(q.u, loU, hiU), clamp(q.v, loV, hiV)) <= K.meleeR2) men += q.kind === 'axe' ? mul(q.men, P.field.axePiecePermille) : q.men
+      // 정문을 지시받은 도끼병은 대형의 선두에서 문을 친다. 대형 중심은 엄호 병력에 밀릴 수 있다.
+      const orderedAxes = fortGate && q.kind === 'axe' && q.breach === p.id
+      const nearU = clamp(q.u, loU, hiU), nearV = clamp(q.v, loV, hiV)
+      const halfDepth = orderedAxes ? idiv(groundBodyU(q), 2) : 0
+      const atU = q.u + clamp(nearU - q.u, -halfDepth, halfDepth)
+      if (dist2(atU, q.v, nearU, nearV) > (orderedAxes ? axeReach2 : K.meleeR2)) continue
+      if (q.kind === 'axe') siege += mul(q.men, P.field.axePiecePermille)
+      else melee += q.men
     }
-    for (const q of s.squads) if (q.burn?.piece === p.id) men += mul(q.men, P.field.firebowPiecePermille) // 불화살 (fight 가 겨눈 것)
+    for (const q of s.squads) if (q.burn?.piece === p.id) siege += mul(q.men, P.field.firebowPiecePermille)
     for (const h of s.heroes) {
-      if (h.breach === p.id && h.side !== p.owner && h.hp > 0 && !h.stun && dist2(h.u,h.v,clamp(h.u,loU,hiU),clamp(h.v,loV,hiV)) <= K.meleeR2) men += Math.max(1,h.mu)
+      if (h.breach === p.id && h.side !== p.owner && h.hp > 0 && !h.stun && dist2(h.u,h.v,clamp(h.u,loU,hiU),clamp(h.v,loV,hiV)) <= K.meleeR2) melee += Math.max(1,h.mu)
     }
-    const num = men * P.field.pieceHitPerManPerSec + (p.rem ?? 0)
+    const power = P.field.pieceHitPerManPerSec
+    const meleeHit = fortGate ? mul(melee * power, P.field.fortGateMeleePermille) : melee * power
+    const num = siege * power + meleeHit + (p.rem ?? 0)
     const dmg = idiv(num, K.perTickDen)
     p.rem = num - dmg * K.perTickDen
     p.hp = Math.max(0, p.hp - dmg)

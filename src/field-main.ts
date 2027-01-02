@@ -23,7 +23,7 @@ import { mountLab, savedLabConfig, type Lab, type LabRecord } from './field/main
 import { approachBend } from './realm/data/regions/field-approach.ts'
 import { mvpHighMap, nightRaidMap, mvpMap, fortMap, riverMap, fieldMapForSite, forestMap, passMap, openMap } from './field/map.ts'
 import type { NodeKind } from './realm/types.ts'
-import { battleNations, fieldKits, setFieldNations } from './field/viewLivery.ts'
+import { battleNations, fieldKits, moraleFill, setFieldNations } from './field/viewLivery.ts'
 import type { Saved } from './ui/realm/saves.ts'
 import { bustOf, genArtOf, GEN_OWN } from './realm/data/art.ts'
 import { applyFieldFormation, beatsKind, createField, fieldArmyFormation, marchFormation, fieldFormationAvailable, liveDuelPair, FORMATION_MAX_WIDTH, FORMATION_MIN_WIDTH, groupMoveTargets, liveCaptureChance, stepField, type MoveTarget } from './field/sim.ts'
@@ -137,6 +137,7 @@ const siteWeather = siteSeasons(saved?.realm, MVP_SEASON)
 setFieldNations(campaign?.nations ?? battleNations(saved?.realm ?? null, battleSite, query.get('from'), query.get('role') === 'defend'))
 for (const side of [0, 1] as const) {
   root.style.setProperty(`--fd-side-${side}`, fieldKits[side].c)
+  root.style.setProperty(`--fd-morale-${side}`, moraleFill(fieldKits[side].c))
   root.style.setProperty(`--fd-trim-${side}`, fieldKits[side].c2)
 }
 const art = loadArt(import.meta.env.BASE_URL + 'realm/')
@@ -331,6 +332,19 @@ let heroStart: { u: number; v: number } | null = null
 const nudgeAt = [0, 0, 0, 0, 0, 0]
 /** 카메라: 장수를 따라가는 것이 기본 · Tab 은 싸움을 따라감 · Y 는 풀기(화살표·가장자리·휠로 옮긴다) */
 let camFree = false
+const FOLLOW_KEY = 'hanbal.field.autoCamera'
+let autoCamera = true
+try { autoCamera = localStorage.getItem(FOLLOW_KEY) !== 'off' } catch { /* 저장이 막힌 환경 */ }
+// 수동 전환 순간의 시야를 보관한다. 전투 개시나 저사양 모드 전환 때도 되돌아가지 않는다.
+let manual: { x: number; y: number; zoom: number } | null = null
+function toggleCamera(): void {
+  autoCamera = !autoCamera
+  manual = autoCamera ? null : { x: cam.x, y: cam.y, zoom: cam.zoom }
+  pan = null; miniHero = null; tgt = null; userZoom = 1
+  hud.setFollow(autoCamera)
+  paintKey.x = NaN
+  try { localStorage.setItem(FOLLOW_KEY, autoCamera ? 'on' : 'off') } catch { /* 이 전투에만 적용 */ }
+}
 /** 시험·촬영용 카메라 고정 (sim 단위 자리 · 배율) — window.__fieldCam(u, v, zoom) · 인자 없이 부르면 푼다 */
 let camLock: { u: number; v: number; zoom: number } | null = null
 /** 미니맵을 눌러 옮긴 카메라가 풀려 돌아오는 때를 가리는 장수 자리 (장수가 움직이면 곧바로 돌아온다) */
@@ -412,7 +426,16 @@ function followTarget(dt: number, snap = false): void {
   let zt: number | undefined
   let direct = false
   const hero = heroNow()
-  if (MVP) {
+  if (manual !== null) {
+    if (pan !== null) { manual.x = pan.x; manual.y = pan.y }
+    manual.zoom = Math.max(wholeZoom(vp, b), manual.zoom)
+    const center = clampCenter(manual.zoom, manual.x, manual.y, vp, b)
+    manual.x = center.x; manual.y = center.y
+    pan = null
+    raw = center
+    zt = manual.zoom
+    direct = true
+  } else if (MVP) {
     // 시험판(?mvp): 두 편의 산(안 달아나는) 대를 다 담는 네모에 맞춘다 — 멀리 떨어진 처음은 넓게, 다가올수록 당겨 든다 (배율은 판을 채우는 배율 ~ mvpZoomMax)
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
     // 우리 원군은 저절로 담는 네모에서 뺀다 — 멀리서 오는 원군과 본대 사이 빈 땅을 비추던 것 (형 11-30) · 본대가 다 쓰러지면 원군도 담는다
@@ -460,7 +483,7 @@ function followTarget(dt: number, snap = false): void {
   }
   const relief = cavalryScene.focus()
   const rider = relief >= 0 ? cur.squads.find(q => q.id === relief && q.men > 0) : undefined
-  if (rider && !pan) {
+  if (rider && !pan && !manual) {
     const opponent = cur.squads[rider.target]
     raw = opponent && opponent.side !== rider.side && opponent.men > 0
       ? { x: pxOf((rider.u + opponent.u) / 2), y: pxOf((rider.v + opponent.v) / 2) }
@@ -471,8 +494,9 @@ function followTarget(dt: number, snap = false): void {
   if (tgt === null || snap || pan !== null || direct) tgt = raw
   else { const k = 1 - Math.exp(-P.field.camTargetRate * dt); tgt = { x: tgt.x + (raw.x - tgt.x) * k, y: tgt.y + (raw.y - tgt.y) * k } }
   followCam(cam, tgt.x, tgt.y, dt, vp, b, snap, zt)
+  if (!autoCamera && manual === null) manual = { x: cam.x, y: cam.y, zoom: cam.zoom }
   // 싸우는 동안 우리 장수는 늘 화면 가운데 camHeroBoxPermille 상자 안 — 벗어나면 카메라를 곧바로 그만큼 옮긴다 (손으로 둘러보는 동안은 빼고)
-  if (ui.phase === 'play' && hero !== undefined && pan === null && !camFree && !MVP) {
+  if (ui.phase === 'play' && hero !== undefined && pan === null && !camFree && !MVP && autoCamera) {
     const half = P.field.camHeroBoxPermille / 2000, mx = vp.w * half / cam.zoom, my = vp.h * half / cam.zoom
     const hx = pxOf(hero.u), hy = pxOf(hero.v)
     const c = clampCenter(cam.zoom, Math.max(hx - mx, Math.min(hx + mx, cam.x)), Math.max(hy - my, Math.min(hy + my, cam.y)), vp, b)
@@ -520,7 +544,7 @@ function restart(): void {
   volleyAt = null
   heroDirSent = -1; padDir = -1; foeFlash.length = 0; lastWhyTick = 0; lastGrpWhyTick.fill(0)
   leadK = 1; cmdNow.fill(-1); sentGroup = false; usedCharge = false; aiming = -1; flashStep = -1; playMs = 0; heroOrdered = false; firstDone = false; heroStart = null
-  camFree = false; camFight = false; cam.level = 0; hud.setZoom(0); userZoom = 1
+  manual = null; camFree = false; camFight = false; cam.level = 0; hud.setZoom(0); userZoom = 1
   hud.showEnd(null)
   markEpoch++
   followTarget(0, true)
@@ -1402,8 +1426,14 @@ function spanOf(): number {
   const [a, b] = [...ptrs.values()]
   return a === undefined || b === undefined ? 0 : Math.hypot(a.x - b.x, a.y - b.y)
 }
-/** 시험판: 손 배율(휠·두 손가락) — 판 전체가 보이는 데부터 저절로 담는 배율의 mvpUserZoomMaxPermille 배까지 */
+/** 휠·두 손가락 배율. 추적 중에는 자동 배율의 배수, 수동에서는 화면의 절대 배율이다. */
 function setUserZoom(z: number): void {
+  if (manual !== null) {
+    const max = Math.max(fitZoom(vp, bounds()), P.field.mvpZoomMax) * P.field.mvpUserZoomMaxPermille / 1000
+    manual.zoom = Math.max(wholeZoom(vp, bounds()), Math.min(max, z))
+    paintKey.x = NaN
+    return
+  }
   const auto = cam.zoom / userZoom
   userZoom = Math.max(wholeZoom(vp, bounds()) / auto, Math.min(P.field.mvpUserZoomMaxPermille / 1000, z))
   paintKey.x = NaN
@@ -1565,7 +1595,7 @@ function onDown(e: PointerEvent): void {
   if (!mouse && ptrs.size >= 2) {
     clearDrag()
     const m = midOf()
-    two = { sx: m.x, sy: m.y, cx: pan?.x ?? tgt?.x ?? cam.x, cy: pan?.y ?? tgt?.y ?? cam.y, d0: spanOf(), z0: userZoom }
+    two = { sx: m.x, sy: m.y, cx: pan?.x ?? tgt?.x ?? cam.x, cy: pan?.y ?? tgt?.y ?? cam.y, d0: spanOf(), z0: manual?.zoom ?? userZoom }
     return
   }
   // 폰의 공격 이동은 손을 뗀 자리로 (두 손가락으로 지도를 옮기는 동안에는 나가지 않는다)
@@ -1660,13 +1690,17 @@ function boxNow(): Box | null {
   return { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }
 }
 
-/** 푼 카메라(또 시작 화면)를 화살표·가장자리로 옮긴다 */
+function canPanCamera(): boolean {
+  return !autoCamera || camFree || ui.phase === 'ready' || MVP
+}
+
+/** 추적을 끈 뒤에는 가장자리에 마우스를 두어도 화살표 입력만 반영한다. */
 function movePan(dt: number): void {
-  if (!(camFree || ui.phase === 'ready' || MVP)) return
+  if (!canPanCamera()) return
   const held = (names: readonly string[]): boolean => names.some(n => keysHeld.has(n))
   let dx = (held(KEYS.camRight) ? 1 : 0) - (held(KEYS.camLeft) ? 1 : 0), dy = (held(KEYS.camDown) ? 1 : 0) - (held(KEYS.camUp) ? 1 : 0)
   // 시험판·실험실은 마우스 가장자리로 카메라를 옮기지 않는다 (멈춰 둔 마우스가 화면 끝에 있으면 판이 저절로 흘러 찍은 자리가 어긋나던 것) — 화살표·휠·미니맵으로
-  if (mouse.in && !touchMode && !blocked && !MVP) {
+  if (mouse.in && !touchMode && !blocked && !MVP && autoCamera) {
     const e = P.field.camEdgePx
     if (mouse.x < e) dx--; else if (mouse.x > vp.w - e) dx++
     if (mouse.y < e) dy--; else if (mouse.y > vp.h - e) dy++
@@ -1675,7 +1709,7 @@ function movePan(dt: number): void {
   if (MVP) {
     const e = P.field.camEdgePx
     const ex = mouse.x < e ? -1 : mouse.x > vp.w - e ? 1 : 0, ey = mouse.y < e ? -1 : mouse.y > vp.h - e ? 1 : 0
-    const at = mouse.in && !touchMode && !blocked && mvpRunning() && (ex !== 0 || ey !== 0)
+    const at = autoCamera && mouse.in && !touchMode && !blocked && mvpRunning() && (ex !== 0 || ey !== 0)
     const now = performance.now()
     if (!at) edgeSince = -1
     else if (edgeSince < 0) edgeSince = now
@@ -2155,11 +2189,11 @@ for (const kind of ['contextmenu', 'selectstart', 'dragstart'] as const) root.ad
 })
 cv.addEventListener('wheel', e => {
   e.preventDefault()
-  if (!(camFree || ui.phase === 'ready' || MVP) || blocked) return
+  if (!canPanCamera() || blocked) return
   // 시험판: 휠은 당기고 밀기 (판 전체가 보이는 데까지 민다)
-  if (MVP) {
+  if (MVP || manual !== null) {
     // 판 전체(wholeZoom)에서 저절로 담는 배율의 mvpUserZoomMaxPermille 배까지 (형 11-30: "확대 축소가 자유롭지 못하고")
-    setUserZoom(userZoom * Math.exp(-e.deltaY * P.field.mvpWheelZoomPermille / 1e5))
+    setUserZoom((manual?.zoom ?? userZoom) * Math.exp(-e.deltaY * P.field.mvpWheelZoomPermille / 1e5))
     return
   }
   const base = pan ?? { x: tgt?.x ?? cam.x, y: tgt?.y ?? cam.y }
@@ -2215,7 +2249,7 @@ addEventListener('keydown', e => {
   const a = actionOf(e.code)
   if (a === null) return
   if (a === 'slow') { slow = true; return }
-  if (a === 'camLeft' || a === 'camRight' || a === 'camUp' || a === 'camDown') { if (camFree || ui.phase === 'ready' || MVP) e.preventDefault(); return }
+  if (a === 'camLeft' || a === 'camRight' || a === 'camUp' || a === 'camDown') { if (canPanCamera()) e.preventDefault(); return }
   if (e.repeat) { if (a === 'go') e.preventDefault(); return }
   if (helpOpen && (a === 'pause' || a === 'help')) { e.preventDefault(); toggleHelp(); return }
   e.preventDefault()
@@ -2273,9 +2307,11 @@ hud = mountHud(root, {
   onAgain: () => restart(),
   onNext: (line: number) => { lineChoice = line; restart(); goBattle() },
   onHelp: toggleHelp,
+  onFollow: toggleCamera,
   onSpeed: setSpeed,
 }, import.meta.env.BASE_URL + 'realm/', MVP, !!campaign, fieldEndButton(campaign))
 hud.setZoom(0)
+hud.setFollow(autoCamera)
 mini = mountMini(root, { onOrder: MVP ? (x, y, chain) => { if (ui.phase !== 'end' && cur.end === null) mvpGive({ kind: attackMoveArmed ? 'attackMove' : 'move', u: Math.max(0, Math.min(cur.mapUUnits, unitsOf(x))), v: Math.max(0, Math.min(cur.mapVUnits, unitsOf(y))) }, performance.now(), chain) } : undefined, onPan: (x, y) => { const hh = heroNow(); pan = { x, y, until: ui.phase === 'ready' ? Infinity : performance.now() + P.field.miniPanMs }; miniHero = hh === undefined ? null : { u: hh.u, v: hh.v }; paintKey.x = NaN } })
 flags = mountFlags(root, import.meta.env.BASE_URL + 'realm/', handlers, !query.has('campaign'))
 // 못 하는 까닭이 뜰 때마다 작은 딸깍 — 잇달아 떠도 soundWhyGapMs 에 한 번 (결과를 알리는 말은 sayQuiet 로 소리 없이)

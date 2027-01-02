@@ -1,4 +1,4 @@
-import { deltaE, inkOn, nationKit, type NationKit } from '../ui/realm/kitcolor.ts'
+import { deltaE, inkOn, luminance, rgbOf, nationKit, type NationKit } from '../ui/realm/kitcolor.ts'
 import { P } from '../tune/params.ts'
 
 type Nations = readonly [string | null, string | null]
@@ -19,6 +19,18 @@ export function battleNations(realm: BattleRealm | null, site: string | null, fr
     a.march?.to === site && (!from || a.march.from === from))
   const owner = from ? realm.nodes[from]?.owner : null
   return [realm.player, invader?.faction ?? (owner === realm.player ? null : owner) ?? null]
+}
+
+/** 국기는 유지하고 어두운 전투복의 사기 막대만 밝힌다. 바탕 #111511과 4.5:1 이상. */
+export function moraleFill(color: string): string {
+  const min = 4.5 * (luminance('#111511') + 0.05) - 0.05
+  if (luminance(color) >= min) return color
+  const rgb = rgbOf(color)
+  for (let step = 1; step <= 20; step++) {
+    const tint = '#' + rgb.map(v => Math.round(v + (255 - v) * step / 20).toString(16).padStart(2, '0')).join('')
+    if (luminance(tint) >= min) return tint
+  }
+  return '#ffffff'
 }
 
 function reverse(kit: NationKit): NationKit {

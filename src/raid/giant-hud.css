@@ -1,4 +1,14 @@
-.giant-hud{position:absolute;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(74%,760px);pointer-events:none;z-index:2;text-align:center;color:#f5e1ac;text-shadow:1px 2px 2px #000}
+/* 회피·기술의 재사용 시간과 투지까지 들어갈 오른쪽 칸을 항상 비운다.
+   번역 등으로 더 길어지면 실제 회피 단추 왼쪽에서 끝낸다. */
+#arena #dash{anchor-name:--raid-dash}
+.giant-hud{
+  --side:calc(14px + var(--fk,0px)*.45);
+  --controls:calc(var(--side) + min(58%,324px));
+  position:absolute;left:var(--side);right:var(--controls);
+  right:max(var(--controls),calc(anchor(--raid-dash left,0px) + 12px));
+  bottom:calc(92px + var(--fk,0px)*.48 + env(safe-area-inset-bottom,0px));
+  max-width:760px;margin-inline:auto;pointer-events:none;z-index:2;text-align:center;color:#f5e1ac;text-shadow:1px 2px 2px #000
+}
 .giant-hud[hidden]{display:none}.giant-name{display:block;margin-bottom:5px;font:clamp(12px,2.1vw,20px)/1.2 var(--display);opacity:var(--giant-enter,1);transform:translateY(calc((1 - var(--giant-enter,1))*100%))}
 .giant-meter{height:9px;position:relative;overflow:hidden;border:1px solid #bca36a;background:#17100be8;box-shadow:0 1px 4px #000;border-radius:2px}
 .giant-meter>i{position:absolute;inset:0 auto 0 0}.giant-trail{background:#e9bf4c}.giant-fill{background:linear-gradient(#c64432,#7d1a13)}.giant-phase{position:absolute;top:0;bottom:0;border-left:1px solid #e9debb;opacity:.9}.giant-hud.enraged .giant-meter{border-color:#df724c}

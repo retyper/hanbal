@@ -12,7 +12,7 @@ import type { Kit } from '../src/raid/haebi.ts'
 
 type Pixel = readonly number[]
 type Trace = { j: readonly Pixel[]; w: readonly Pixel[]; arrowTip?: Pixel }
-type Measured = { cel: number; body: number; pivot: Pixel; root?: Pixel; tip?: Pixel; path?: readonly Pixel[]; why?: string }
+type Measured = { cel: number; body: number; pivot: Pixel; root?: Pixel; tip?: Pixel; path?: readonly Pixel[]; why?: string; shape?: Shape }
 type Frame = { source: string; id: number; crop: readonly number[]; contact?: boolean }
 type Pose = { pivot: Pixel; root: Pixel; tip: Pixel }
 type Shape = 'arc' | 'thrust' | 'stab' | 'lash' | 'burst' | 'ring'
@@ -124,7 +124,9 @@ export function trailTracesText(): string {
       const pose = (m: Measured): Pose => ({ pivot: m.pivot, root: m.root!, tip: m.tip! })
       if (!contact.tip) return []
       const size = contact.body && actor[action][0]!.source.includes('/') ? sizes(sprite, action, contact.cel) : [0, 0, 0]
-      const made = stroke(actor.kit, action, contact.cel, size.slice(0, 2), contact.body, size[2]!, [...(prior.tip ? [pose(prior)] : []), pose(contact)])
+      const trace = stroke(actor.kit, action, contact.cel, size.slice(0, 2), contact.body, size[2]!, [...(prior.tip ? [pose(prior)] : []), pose(contact)])
+      // 칼날의 기울기만으로 구별할 수 없는 동작은 원본의 진행 방향을 보고 표시한다.
+      const made = { ...trace, shape: contact.shape ?? trace.shape }
       return [after(made, next?.cel ?? -1, pose(contact), next?.tip ? pose(next) : undefined)]
     })
     lines.push(`  ${JSON.stringify(sprite)}: ${JSON.stringify(entry)},`)

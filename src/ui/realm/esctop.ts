@@ -29,7 +29,7 @@ export const ESC_LAYERS: readonly TopLayer[] = [
   { sel: '.ap .ascfx' },
   // 전략 회의 — 「그대로 간다」(data-v=keep)는 달을 넘기니 누르지 않는다
   { sel: '.ap .stov', close: ['[data-act="strat-x"]:not([data-v="keep"])'] },
-  { sel: '.ap .dpov', close: [act('dp-x')] },
+  { sel: '.ap .dpov', close: [act('dp-parley-close'), act('dp-parley-skip'), act('dp-x')] },
   // 장면 — 확인으로 닫는 것만. 침략(싸움 시작)은 붙든다 · 싸움 결과 판은 다 센 뒤의 「계속」(세는 동안은 battletally 가 듣는다)
   { sel: '.ap .cere.invade' }, { sel: '.ap .cere.btly', close: ['.btl-go:not([hidden], [disabled])'] }, { sel: '.ap .cere:not(.out)', close: ['.cok', ''] },
   { sel: '.ap .nightov', close: ['[data-close]'] },
@@ -51,6 +51,7 @@ export const ESC_LAYERS: readonly TopLayer[] = [
 /** Enter 로 넘어가는 것 — 그 판에 단추가 하나뿐인 자리만 (고를 것이 있는 판은 없다) */
 export const ENTER_LAYERS: readonly TopLayer[] = [
   { sel: 'dialog[open]' }, { sel: '#bootcards' }, { sel: '#ktrailer' }, { sel: '#opening' }, { sel: '#crwrap' }, { sel: '#kstart:not(.ks-under)' }, { sel: '.ap .loadcov:not(.out)' }, { sel: '.ap.tply-on' },
+  { sel: '.ap .dpov.parley-open', close: [act('dp-parley-next')] },
   { sel: '.ap :is(.cloudpick, .warnpop, .bringov, .rbov, .saveov, .scaskpop, .bview, .guidebox, .ascfx, .stov, .dpov, .nightov)' },
   { sel: '.ap .cere.btl-dealt' }, // 고를 카드가 놓인 판 — Enter 로 고르기를 버리지 않는다 (12-27)
   { sel: '.ap .cere.btly', close: ['.btl-go:not([hidden], [disabled])'] },

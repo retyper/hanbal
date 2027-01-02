@@ -1,5 +1,5 @@
 /**
- * 투석기 (시험장만 · battle-study/58 §4) — 성을 치는 편에 딸린 장치. LiveSetup.engines 가 없으면 이 파일은 아무것도 안 한다.
+ * 투석기 (battle-study/58 §4) — 성을 치는 편에 딸린 장치. LiveSetup.engines 가 없으면 이 파일은 아무것도 안 한다.
  * 스스로 성벽이 닿는 데까지 가서 자리를 잡고(움직이면 다시), 벽·문을 먼저, 그다음 서 있는 부대를 쏜다.
  * 돌이 떨어질 자리는 미리 정해지므로 그사이 비키면 안 맞는다. 적이 달라붙으면 다루는 사람이 줄고, 다 줄면 부서진다.
  * 적 머리의 대응 셋: 투석기를 지킨다(guard) · 떨어질 자리에서 비킨다(dodge) · 문을 열고 나와 친다(sally). 정수 셈만 (A1).
@@ -113,16 +113,18 @@ export function engineTick(s: FieldState): void {
   const F = P.field
   for (const e of s.engines ?? []) {
     if (!up(e)) continue
-    // 처음에는 문 앞 정한 거리까지 간다 (벽 뒤 수비대까지 닿는 자리) · 그 뒤에는 쏠 것이 없을 때만 움직인다
-    const gate = s.map.pieces.filter(p => p.owner !== e.side && p.kind === 'gate' && p.hp > 0).map(wallMid)[0]
-    const far = e.fired === 0 && gate !== undefined && dist2(gate.u, gate.v, e.u, e.v) > sq(cells(F.engineStandCells))
-    const aim = far ? null : aimAt(s, e)
+    const gatePiece = s.map.pieces.find(p => p.owner !== e.side && p.kind === 'gate' && p.hp > 0)
+    const gate = gatePiece && wallMid(gatePiece)
+    // 정문이 사거리에 들어오면 더 다가가지 않고 그 자리에서 사격 준비를 한다.
+    const approach = gate !== undefined && dist2(gate.u, gate.v, e.u, e.v) > sq(cells(F.engineRangeCells))
+    const aim = approach ? null : aimAt(s, e)
     if (!aim) {
       e.set = 0
       const foes = liveOn(s, (1 - e.side) as 0 | 1)
-      // 문으로 갈 때는 제 줄을 지켜 곧게 간다 (두 대가 한 점에 겹치지 않게)
-      const goal = gate ? { u: gate.u, v: e.v } : foes.sort((a, b) => dist2(a.u, a.v, e.u, e.v) - dist2(b.u, b.v, e.u, e.v) || a.id - b.id)[0]
-      if (goal && dist2((gate ?? goal).u, (gate ?? goal).v, e.u, e.v) > sq(cells(F.engineStandCells))) {
+      // 정문 중심에서 가로로 비켜 서되, 사정거리보다 옆으로 나간 장비는 가까운 사격 줄에 붙인다.
+      const lane = cells(Math.min(F.engineStandCells, F.engineRangeCells - 1))
+      const goal = gate ? { u: gate.u, v: clamp(e.v, gate.v - lane, gate.v + lane) } : foes.sort((a, b) => dist2(a.u, a.v, e.u, e.v) - dist2(b.u, b.v, e.u, e.v) || a.id - b.id)[0]
+      if (goal && (gate ? approach : dist2(goal.u, goal.v, e.u, e.v) > sq(cells(F.engineStandCells)))) {
         const p = stepToward(e.u, e.v, goal.u, goal.v, idiv(F.engineSpeedPermille * F.unit, MILLI * F.hz))
         e.u = p.u; e.v = p.v
       }
@@ -144,7 +146,8 @@ export function engineStrike(s: FieldState, dmg: number[], hits: number[][], per
       e.shot = null
       const p = s.map.pieces.find(p => p.id === shot.piece)
       if (p && p.hp > 0) {
-        p.rem = (p.rem ?? 0) + Math.max(1, idiv((p.maxHp ?? p.hp) * F.engineWallPermille, MILLI)) * perTickDen
+        const permille = p.kind === 'gate' ? F.engineGatePermille : F.engineWallPermille
+        p.rem = (p.rem ?? 0) + Math.max(1, idiv((p.maxHp ?? p.hp) * permille, MILLI)) * perTickDen
       } else for (const q of s.squads) {
         if (q.men <= 0 || q.side === e.side || dist2(q.u, q.v, shot.u, shot.v) > sq(cells(F.engineBlastCells))) continue
         const lost = Math.min(F.engineHitMen * MILLI, idiv(q.hp * F.engineHitPermille, MILLI))
