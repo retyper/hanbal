@@ -60,7 +60,7 @@ export const WOO_MAHAN_EN: Readonly<Record<string, WooBundle>> = {
         "third": "Three times now I have come to ask your will. It is time to leave your narrow walls and look upon the wide world."
       },
       "gain": [
-        "So your household will not go hungry, I have already sent {grain}. A small token of my goodwill.",
+        "So your household will not go hungry, I will send {grain} first. A small token of my goodwill.",
         "How could I greet a worthy general empty-handed? I will send another {grain} to honor your toil.",
         "I will open the granary and give you {grain} on top of that. That is how far my trust goes, so please take my hand."
       ],
